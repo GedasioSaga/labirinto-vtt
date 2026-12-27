@@ -418,8 +418,37 @@ describe('hostBridge: segurança do canal dos sons', () => {
 // ─── Revisão da F4 (23/10): segurança do host ───
 
 describe('hostBridge: a pré-carga segue a audiência, e o liberado é por conexão', () => {
+  it('o favorito que ainda não tocou não vai a ninguém; depois de tocar, vai a quem chega', async () => {
+    const m = await mesa()
+    expect(m.bridge.precarregarSonsAoVivo([ID_GRITO, ID_CHUVA])).toBe(0)
+    m.entra('c-duda', 'Duda', 't-duda')
+    expect(m.sons()).toEqual([])
+    expect(m.bridge.midiasDeSomLiberadas()).toEqual([])
+    // Só para a Bia: para os outros continua surpresa.
+    m.bridge.tocarSomAoVivo(curto('chuva', CHUVA), { tipo: 'escolhidos', playerIds: [m.ids.bia] })
+    m.bridge.tocarSomAoVivo(curto('grito', GRITO), { tipo: 'todos' })
+    m.cai('c-duda')
+    m.limpa()
+    m.entra('c-duda2', 'Duda', 't-duda')
+    expect(m.sons()).toEqual([{ clientId: 'c-duda2', msg: { type: 'som.precarregar', midias: [ID_GRITO] } }])
+
+    // Tocado com a mesa vazia, ninguém o ouviu: segue surpresa para quem entra. O loop chega a ela tocando, e daí em diante já tocou.
+    for (const clientId of ['c-ana', 'c-bia', 'c-caio', 'c-duda2', 'tv']) m.cai(clientId)
+    expect(m.bridge.tocarSomAoVivo(curto('chuva', CHUVA), { tipo: 'todos' })).toEqual({ ok: true, enviados: 0 })
+    m.limpa()
+    m.entra('c-duda3', 'Duda', 't-duda')
+    expect(m.sons().map(({ msg }) => msg)).toEqual([{ type: 'som.precarregar', midias: [ID_GRITO] }])
+    m.cai('c-duda3')
+    m.bridge.tocarSomAoVivo(loop('chuva', CHUVA), { tipo: 'todos' })
+    m.entra('c-duda4', 'Duda', 't-duda')
+    m.limpa()
+    m.entra('c-gui', 'Gui', 't-ana')
+    expect(m.sons('c-gui').map(({ msg }) => msg)).toContainEqual({ type: 'som.precarregar', midias: [ID_GRITO, ID_CHUVA] })
+  })
+
   it('quem está fora da cena não recebe o id de um som "só a cena", nem o tem liberado', async () => {
     const m = await mesa()
+    m.bridge.tocarSomAoVivo(curto('grito', GRITO), { tipo: 'cena', sceneId: TAVERNA })
     expect(m.bridge.precarregarSonsAoVivo([ID_GRITO], { tipo: 'cena', sceneId: TAVERNA })).toBe(3)
     expect(m.quem('som.precarregar').sort()).toEqual(['c-ana', 'c-bia', 'tv'])
     expect(JSON.stringify(m.enviados.filter((e) => e.clientId === 'c-caio'))).not.toContain(ID_GRITO)
@@ -429,6 +458,7 @@ describe('hostBridge: a pré-carga segue a audiência, e o liberado é por conex
 
   it('"Escolhidos": só os marcados conectados recebem a pré-carga; a TV nunca', async () => {
     const m = await mesa()
+    m.bridge.tocarSomAoVivo(curto('grito', GRITO), { tipo: 'escolhidos', playerIds: [m.ids.bia] })
     expect(m.bridge.precarregarSonsAoVivo([ID_GRITO], { tipo: 'escolhidos', playerIds: [m.ids.bia] })).toBe(1)
     expect(m.quem('som.precarregar')).toEqual(['c-bia'])
     expect(m.bridge.midiasDeSomLiberadas('tv')).toEqual([])
@@ -436,6 +466,8 @@ describe('hostBridge: a pré-carga segue a audiência, e o liberado é por conex
 
   it('mudar o alvo reconcilia: a audiência nova recebe; quem chega à cena depois também; quem fica fora, nada', async () => {
     const m = await mesa()
+    m.bridge.tocarSomAoVivo(curto('grito', GRITO), { tipo: 'cena', sceneId: TAVERNA })
+    m.bridge.tocarSomAoVivo(curto('chuva', CHUVA), { tipo: 'cena', sceneId: CRIPTA })
     m.bridge.precarregarSonsAoVivo([ID_GRITO], { tipo: 'cena', sceneId: TAVERNA })
     m.limpa()
     expect(m.bridge.precarregarSonsAoVivo([ID_CHUVA], { tipo: 'cena', sceneId: CRIPTA })).toBe(1)

@@ -1,15 +1,22 @@
 /**
  * O PASSO DOS MORADORES (População usa os cômodos): à noite cada um vai à sua cama, abrindo porta e subindo escada; o
- * lojista fica no balcão no horário dela e volta para casa; quem não chega guarda o motivo.
+ * lojista fica no balcão no horário dela e volta para casa; quem não chega guarda o motivo. E o lojista que vira ficha
+ * segue a mesma vida: o mesmo balcão, a mesma cama, a mesma escada.
  */
 import { describe, expect, it } from 'vitest'
 import type { MapData, Periodo, Prop, Stair, TipoMobilia, Wall } from '../../../types/map'
+import type { LinhaDoDia } from '../../../types/mapa/diaDaFicha'
+import { comLojaMudada } from '../../../regras/moradia/mudancas'
 import { comMoradiaSeguida } from '../../../regras/moradia/seguir'
+import { censoDasCasas } from '../../../regras/populacao/quemE'
 import { comPortasDoNpc, motorImediato } from '../../caminhamento/tiqueDosNpcs'
 import { mulberry32 } from '../../dados3d/acaso'
 import { createEmptyMap } from '../../mapFactory'
 import { parede, porta, sala } from '../../perigoPlanta.fixture'
-import { type Figurante, PASSO_DA_GENTE_MS } from '../tipos'
+import { comFichasMovidas, type FichasComVida, passoDasFichasComVida } from '../fichas'
+import { comFichaNasHoras } from '../gente/horasDoLojista'
+import { comFichaDoMorador } from '../gente/moradorViraFicha'
+import { type Figurante, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS } from '../tipos'
 import { passoDosMoradores } from './passo'
 
 const G = 50
@@ -70,10 +77,29 @@ function cena(inicial: MapData, periodoInicial: Periodo) {
   }
 }
 
+/** O lojista já virou ficha: ela anda pelo dia dela, e devolve em que piso e onde parou. */
+function lojistaAndando(inicial: MapData) {
+  let map = inicial
+  let fichas: FichasComVida = new Map()
+  let agora = 0
+  const motor = motorImediato()
+  const sorte = mulberry32(3)
+  return (segundos: number, periodo: Periodo): { piso: number; x: number; y: number } => {
+    for (const fim = agora + segundos * 1000; agora < fim; agora += PASSO_DA_VIDA_MS) {
+      const tique = passoDasFichasComVida({ sceneId: 'v', map, fichas, agora, dtMs: PASSO_DA_VIDA_MS, sorte, motor, paradas: new Set(), periodo })
+      map = comPortasDoNpc(comFichasMovidas(map, tique.movimentos), tique.portas)
+      fichas = tique.fichas
+    }
+    const [ela] = map.tokens
+    if (ela === undefined) throw new Error('a ficha sumiu')
+    return { piso: ela.piso ?? 0, x: Math.round(ela.x), y: Math.round(ela.y) }
+  }
+}
+
 const fases = (gente: readonly Figurante[]): (string | undefined)[] => gente.map((f) => f.morador?.fase)
 
 describe('o passo dos moradores', () => {
-  it('o dia inteiro: o lojista atravessa a rua e fica no balcão; à noite os três sobem a escada e cada um dorme na sua cama', () => {
+  it('o dia inteiro: o lojista atravessa a rua e fica no balcão; à noite os três sobem a escada e cada um dorme na sua cama; o lojista que vira ficha faz o mesmo', () => {
     const c = cena(vila(), 'noite')
     // Ao abrir já de noite, todos estão deitados, sem ninguém andar até a cama.
     c.andar(1, 'noite')
@@ -95,6 +121,31 @@ describe('o passo dos moradores', () => {
     expect(new Set(c.gente().map((f) => `${f.x},${f.y}`)).size).toBe(3)
     // Quem abriu a porta fechou: a casa não passa a noite aberta.
     expect(c.map().walls.filter((w) => w.door?.open === true)).toEqual([])
+
+    // O lojista vira ficha numa casa só de paredes, com a cama do vizinho mais perto do balcão que a dele.
+    const soParedes = vila(false, {
+      walls: [...vila().walls, ...casa('v', 600, 100, 900, 500)],
+      regions: [sala('l', 'Armazém', 1000, 100, 1400, 500)],
+      props: [...vila().props, movel('doVizinho', 'catre', 800, 200)],
+      moradia: {
+        casas: [{ id: 'casa-1', lugar: { x: 300, y: 300 }, moradores: 3 }, { id: 'casa-2', lugar: { x: 750, y: 300 }, moradores: 1 }],
+        lojas: [{ id: 'loja-1', lugar: { sala: 'l' }, dono: { casa: 'casa-1', n: 0 } }],
+      },
+    })
+    const { zona, numeros } = censoDasCasas(soParedes, 'v', undefined)
+    const virou = comFichaDoMorador(soParedes, { morador: { casa: 'casa-1', n: 0 }, ponto: { x: 1200, y: 203, piso: 0 }, tokenId: 'lojista', cor: '#aa7744', nome: 'Lojista', censo: { semente: 'casas', zona: zona.id, n: numeros.get('casa-1#0') ?? -1 } })
+    // À tarde o mestre a pôs a conversar, com a loja aberta de dia e de tarde.
+    const conversa: LinhaDoDia = { faz: 'conversa', onde: { t: 'ponto', x: 1100, y: 400 } }
+    const aMao: MapData = { ...virou, tokens: virou.tokens.map((t) => (t.vida?.dia === undefined ? t : { ...t, vida: { ...t.vida, dia: { ...t.vida.dia, tarde: conversa } } })) }
+    const comHoras = (map: MapData, abre: Periodo[]): MapData => comFichaNasHoras(map, comLojaMudada(map, 'loja-1', { abre }), 'loja-1')
+    const oDiaTodo = comHoras(aMao, ['dia', 'tarde', 'noite'])
+    const noBalcao = { faz: 'atende', onde: { t: 'movel', id: 'balcao' } }
+    expect(oDiaTodo.tokens[0]?.vida?.dia, 'a tarde já estava aberta: é do mestre').toMatchObject({ dia: noBalcao, tarde: conversa, noite: noBalcao })
+    const tardeENoite = comHoras(oDiaTodo, ['tarde', 'noite'])
+    expect(tardeENoite.tokens[0]?.vida?.dia, 'a cama de volta é a dela, e não a do vizinho').toMatchObject({ dia: { faz: 'dorme', onde: { t: 'movel', id: 'casal' } }, tarde: conversa, noite: noBalcao })
+    const viver = lojistaAndando(tardeENoite)
+    expect(viver(120, 'dia'), 'sobe a escada e dorme no quarto dela').toEqual({ piso: 1, x: 388, y: 200 })
+    expect(viver(120, 'noite'), 'desce e atende no térreo').toEqual({ piso: 0, x: 1200, y: 203 })
   })
 
   it('a loja completa: a ajudante atrás do balcão e a fila na frente, que anda; fechou a loja, a fila volta para casa', () => {

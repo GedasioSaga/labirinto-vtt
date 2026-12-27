@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { FloorPiece, MapData, Region, Wall } from '../types/map'
 import { createExploration, markRings } from './exploration'
+import { foraDoChaoLivre } from './offFloor'
 import { emptyPlanMemory, filterMapForPlayer, type PlanMemory, type PlayerMapView } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
 
 /**
  * TERRENO (peça de Chão com material) em lugar que o jogador NÃO CONHECE
- * (F-N02 e F-N14 da 0.5.62). O chão de todo lugar ainda não visto vai no
- * recorte (a forma: a do cômodo Q abaixo vai), e as Texturas não saem do lugar
- * que ele não conhece. A peça com material é as duas coisas: a forma vai como
- * o chão de lá (Lisa), e o material, que é a textura dela, só quando ele
- * conhece algum pedaço dela. Sem isso a praça de Q ia inteira desde o 1º
- * quadro, e trocar só o material dela mudava as beiradas do terreno que ele vê.
+ * (F-N02 e F-N14 da 0.5.62). Desde 27/12/2026 ela não vai, lisa nem com material. Vai a
+ * que tem algum pedaço no que ele conhece, até a lasca que a visão só raspou.
  *
  * Mapa de 1000 × 1000 px (25 × 25 casas de 40): cômodo Q fechado em
  * 600..900 × 100..400; o herói longe dele, com memória da planta como o host.
@@ -59,7 +56,7 @@ function jogador() {
 const peca = (view: PlayerMapView, id: string) => view.map.floor.find((f) => f.id === id)
 
 describe('recorte: terreno em lugar que o jogador não conhece', () => {
-  it('a praça do cômodo nunca visto vai Lisa, como o chão de lá, e o recorte é o mesmo com calçamento ou terra nela; vista por dentro, o material vai', () => {
+  it('a praça do cômodo nunca visto não vai, e o recorte é o mesmo com ela ou sem ela; vista por dentro, vai com o material', () => {
     const floor = (material: string) => [
       ret('liso-q', 820, 320, 80, 80),
       ret('praca-q', 700, 200, 120, 120, { material, borda: 0.6 }),
@@ -67,15 +64,11 @@ describe('recorte: terreno em lugar que o jogador não conhece', () => {
     ]
     const longe = { x: 150, y: 850 }
     const comCalcamento = jogador()(mapa(longe, floor('calcamento')))
-    const comTerra = jogador()(mapa(longe, floor('terra')))
-    // A forma vai (o chão do lugar não visto vai, como o Liso de lá), sem material e sem borda.
-    expect(peca(comCalcamento, 'liso-q')).toBeDefined()
-    expect(peca(comCalcamento, 'praca-q')).toEqual(ret('praca-q', 700, 200, 120, 120))
+    const semNada = jogador()(mapa(longe, floor('calcamento').slice(2)))
     // A trilha que ele vê guarda o material dela.
     expect(peca(comCalcamento, 'trilha')).toMatchObject({ material: 'terra', borda: 0.6 })
-    // Trocar só o material escondido não muda nada do que ele recebe.
-    expect(JSON.stringify(comTerra.map)).toBe(JSON.stringify(comCalcamento.map))
-    expect(JSON.stringify(comCalcamento.map)).not.toContain('calcamento')
+    // Nada do que ele recebe conta o chão de lá.
+    expect(JSON.stringify(comCalcamento.map)).toBe(JSON.stringify(semNada.map))
 
     // Dentro de Q ele conhece o cômodo: a praça vai com o material.
     const dentro = jogador()(mapa({ x: 750, y: 300 }, floor('calcamento')))
@@ -97,8 +90,36 @@ describe('recorte: terreno em lugar que o jogador não conhece', () => {
     expect(peca(perto, 'estrada')).toMatchObject({ material: 'calcamento' })
     const longe = ver(mapa({ x: 900, y: 950 }, [estrada]))
     expect(peca(longe, 'estrada')).toMatchObject({ material: 'calcamento', borda: 0.6 })
-    // Controle: quem nunca chegou perto recebe a estrada Lisa.
+    // Controle: quem nunca chegou perto não recebe a estrada.
     const nunca = jogador()(mapa({ x: 900, y: 950 }, [estrada]))
-    expect(peca(nunca, 'estrada')?.material).toBeUndefined()
+    expect(peca(nunca, 'estrada')).toBeUndefined()
+  })
+
+  it('vai a lasca que a visão raspou e o buraco da sala em que ele está; o que só encosta na parede, ou está no cômodo nunca visto, não', () => {
+    // A parede em y = 300 tem uma fresta de 8 px na frente do herói: do outro lado ele vê só uma tira fina.
+    const cena = (heroi: { x: number; y: number }, floor: FloorPiece[]): MapData => {
+      const base = mapa(heroi, floor)
+      return { ...base, offFloor: 'blocked', walls: [...base.walls, parede('fresta-o', 0, 300, 329, 300), parede('fresta-l', 337, 300, 590, 300)] }
+    }
+    const buraco = (id: string, cx: number, cy: number, w: number, h: number) => ret(id, cx, cy, w, h, { op: 'subtract' })
+    const chao = [
+      // A tira passa entre as amostras dela, e só a borda da visão a corta.
+      ret('lasca', 500, 420, 1000, 40),
+      ret('atras-da-parede', 450, 320, 100, 40),
+      buraco('buraco-da-sala', 250, 200, 40, 40),
+      buraco('buraco-atras-da-parede', 240, 320, 60, 40),
+      buraco('buraco-de-q', 750, 200, 80, 80),
+    ]
+    const ver = jogador()
+    const recebidas = (view: PlayerMapView) => view.map.floor.map((f) => f.id)
+    expect(recebidas(ver(cena({ x: 333, y: 250 }, chao)))).toEqual(['chao', 'lasca', 'buraco-da-sala'])
+    // Longe dali, pela lembrança.
+    expect(recebidas(ver(cena({ x: 850, y: 900 }, chao)))).toEqual(['chao', 'lasca', 'buraco-da-sala'])
+
+    // Sem o campo "Fora do Chão", a tela dele segue a resposta da cena, e não a da lista cortada.
+    const soLonge: MapData = { ...mapa({ x: 150, y: 850 }, []), offFloor: undefined, floor: [ret('trilha', 150, 850, 200, 60, { material: 'terra' }), ret('longe', 800, 150, 100, 100)] }
+    const semCampo = jogador()(soLonge)
+    expect(recebidas(semCampo)).toEqual(['trilha'])
+    expect(foraDoChaoLivre(semCampo.map)).toBe(foraDoChaoLivre(soLonge))
   })
 })

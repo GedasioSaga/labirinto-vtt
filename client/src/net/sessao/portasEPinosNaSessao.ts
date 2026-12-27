@@ -577,7 +577,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     now, randomId, byClient, sceneFor, inPausedScene, backgroundSceneId, reply, pinoAoAlcance, periodoAqui, acervo, itemParaElas,
     nomeDoJogador: (playerId) => players.get(playerId)?.name ?? '', jogando: (playerId) => players.has(playerId) && statusOf(playerId) === 'playing',
   })
-  const { handleBalcaoFalar, handleBalcaoVender, memoriaDoBalcao } = balcao
+  const { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao } = balcao
 
   function handlePinBuy(clientId: string, msg: PinBuyMessage, world: HostWorld): HostResult {
     const playerId = byClient.get(clientId)
@@ -733,7 +733,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
   return {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
-    handleBalcaoFalar, handleBalcaoVender, memoriaDoBalcao,
+    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao,
     findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   }
 }

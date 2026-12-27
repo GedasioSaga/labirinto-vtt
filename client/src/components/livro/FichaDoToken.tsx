@@ -255,9 +255,10 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       corpo: props.rotinaDaFicha,
     })
   }
-  // O MORADOR COM MEMÓRIA (População, fatia 3): a pessoa do censo que esta ficha é, e o que ela lembra do grupo.
+  // O MORADOR COM MEMÓRIA (População, fatia 3): a pessoa do censo que esta ficha é, e o que ela lembra do grupo. É o 1º cartão: o aviso
+  // do "Falo com aquele ali" manda para ele, e no fim da lista ele ficava fora da tela.
   if (MORADOR_COM_MEMORIA && token.censo !== undefined) {
-    cartoes.push({ id: 'pessoa', rotulo: QUEM_E, icone: 'pessoa', resumo: RESUMO_DA_PESSOA, ligado: true, corpo: <PessoaDaFicha token={token} /> })
+    cartoes.unshift({ id: 'pessoa', rotulo: QUEM_E, icone: 'pessoa', resumo: RESUMO_DA_PESSOA, ligado: true, corpo: <PessoaDaFicha token={token} /> })
   }
   // O NPC ENTREGA (N2, 02/12): a mochila do NPC (com ficha, a da cópia; sem ficha, `Token.mochila`) e o "Entregar item".
   // Mostra no token que não é de jogador (a marca "Ficha de jogador" ou a ficha ligada do tipo Jogador ficam de fora).

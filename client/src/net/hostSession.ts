@@ -514,7 +514,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
-    handleBalcaoFalar, handleBalcaoVender, memoriaDoBalcao, findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
+    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao, findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   } = criarPortasEPinosNaSessao({
     now, randomId, players, byClient, ownership, lastDoorToggleAt, pendingDoors, lastDoorRequestAt, pendingHides,
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
@@ -765,7 +765,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     mudancaDaEntrega, avisosDaEntrega, findPendingPurchase, pendingPurchases, randomId, sceneFor, pendingTrades, hiddenFromPlayer,
     askText, tradeTokenNow, closeTradeWith, tradeUpdateOf, openCalls, masterCallOf, findOpenCall, tokenTargetOf,
     pendingPointActions, newDiceRoll, diceOutbound, masterChat, masterChatSend, masterChatDelete, waits, findPendingTokenAction,
-    pendingTokenActions, tokenActionNotices, avancarViewEpoch: () => {
+    pendingTokenActions, tokenActionNotices, ofertasDeNovo, avancarViewEpoch: () => {
       viewEpoch += 1
     },
   })

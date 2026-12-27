@@ -13,6 +13,7 @@ import { registrarSalvarAoFechar } from '../aoFechar'
 import { avisarMudanca } from '../janela/mudancas'
 import { esquecerODisco, gravarTempoJunto, gravarVerbeteJunto, lembrarDoDisco } from './gravarJunto'
 import { relerLigacoes } from './ligacoes'
+import { rascunhoSeguraAPagina } from './rascunhos'
 import { relerTeia } from './teia'
 import { umaPorVezNoApp } from './umaPorVezNoApp'
 import type { MudancaNoPreparo } from '../janela/protocolo'
@@ -130,16 +131,15 @@ interface EstadoDoPreludio {
   avisoDoTempo: string | null
   carregar: () => Promise<void>
   fechar: () => Promise<void>
-  /** Vai a outro lugar e guarda o de agora no `historico`. `voltar` = o lugar de onde veio (o quadro), para a página oferecer a volta. */
+  /** Vai a outro lugar e guarda o de agora no `historico`; com um rascunho aberto, fica. `voltar` = o lugar de onde veio (o quadro), para a página oferecer a volta. */
   ir: (lugar: Lugar, voltar?: Volta) => void
   /** A volta que a página aberta oferece ("‹ Voltar ao quadro"); qualquer outro `ir` a esquece. */
   voltar: Volta | null
   /** Por onde a pessoa passou, o mais recente no fim (o "‹" do topo, Alt+← e o botão de voltar do mouse); fechar o Prelúdio esquece. */
   historico: readonly Passo[]
   /**
-   * Volta um passo: ao lugar anterior, com a volta que a página oferecia lá.
-   * Pula o verbete que não existe mais. Sem passo para trás, sobe um nível na
-   * trilha do topo (`lugarDeCima`); no Início, nada acontece.
+   * Volta um passo: ao lugar anterior, com a volta que a página oferecia lá. Pula o verbete que não existe mais. Sem passo
+   * para trás, sobe um nível na trilha do topo (`lugarDeCima`); no Início, ou com um rascunho aberto, nada acontece.
    */
   voltarUmPasso: () => void
   escolherCampanha: (campanhaId: string | null) => void
@@ -821,12 +821,14 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
 
   ir(lugar, voltar) {
     const { lugar: agora, voltar: voltaDeAgora, historico } = get()
+    if (!mesmoLugar(agora, lugar) && rascunhoSeguraAPagina()) return
     // Ir aonde já está não é passo: o "‹" pareceria não fazer nada.
     const passos = mesmoLugar(agora, lugar) ? historico : [...historico, { lugar: agora, voltar: voltaDeAgora }].slice(-PASSOS_LEMBRADOS)
     set({ lugar, voltar: voltar ?? null, historico: passos })
   },
 
   voltarUmPasso() {
+    if (rascunhoSeguraAPagina()) return
     const { lugar, historico, verbetes, carga } = get()
     // Enquanto o Prelúdio lê, não dá para saber o que sumiu: o passo vale. O verbete na Lixeira conta como sumido: voltar não cai numa página guardada.
     const sumiu = (passo: Passo) => {

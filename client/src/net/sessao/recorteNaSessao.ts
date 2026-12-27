@@ -334,9 +334,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     memory.secretasFechadas = new Map(cut.closedSecretRooms.map((r) => [r.id, r.points]))
     // CABINE DE TRANSPORTE: só as paradas que o recorte JÁ mandou ganham o
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
-    // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora".
+    // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora"; o lembrado, só o horário.
     const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, periodoDaCena(map, sessionPeriod())) } }
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, periodoDaCena(map, sessionPeriod()), new Set(cut.visiblePinIds)) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.
