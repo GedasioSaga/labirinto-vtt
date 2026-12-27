@@ -1,9 +1,9 @@
 // Junta o resultado de todas as máquinas num resumo só, em português simples.
 //
 //   node .github/testes/resumo.cjs <pasta> --codigo 8 --tela 20 --tipos success
-//   node .github/testes/resumo.cjs <pasta> --tela 20 --repetir   -> só os arquivos de tela que falharam, para outra máquina
+//   node .github/testes/resumo.cjs <pasta> --tela 20 --repetir tela   -> só os arquivos que falharam, para outra máquina
 //
-// Se a pasta tem tela-de-novo.json (a repetição), quem passou lá conta como passou na 2ª tentativa.
+// Se a pasta tem tela-de-novo.json ou codigo-de-novo.json (a repetição), quem passou lá conta como passou na 2ª tentativa.
 // Sai com 1 se houver falha nova, máquina que não entregou o resultado ou erro de tipos.
 // `so-no-pc.json` guarda o que só vale no PC do dono (placa de vídeo, medida de tempo, máquina lenta).
 // Arquivo inteiro de tela nem roda aqui (so-no-pc.cjs); item com `teste` roda, mas a falha não conta.
@@ -60,9 +60,11 @@ function lerPlaywright(json) {
 
 // A máquina do GitHub é lenta e oscila: de uma rodada para a outra, na mesma versão, 10 de 984 testes de
 // tela, e depois 8 de 963, mudaram de "passou" para "falhou" (27/12/2026), quase sempre nas duas tentativas da mesma
-// máquina. Por isso o que falhou roda de novo em outra máquina (job tela-de-novo).
-function paraRepetir(testes) {
-  const arquivos = [...new Set(testes.filter((t) => t.estado === 'failed' && t.arquivo.startsWith('e2e/')).map((t) => t.arquivo))]
+// máquina. No código é raro, mas há teste que mede tempo (menos de 30 ms) e perde na máquina lenta.
+// Por isso o que falhou roda de novo em outra máquina (jobs tela-de-novo e codigo-de-novo).
+function paraRepetir(testes, tipo) {
+  const doTipo = (arquivo) => arquivo !== '?' && arquivo.startsWith('e2e/') === (tipo === 'tela')
+  const arquivos = [...new Set(testes.filter((t) => t.estado === 'failed' && doTipo(t.arquivo)).map((t) => t.arquivo))]
   return arquivos.length > MAX_REPETIDOS ? [] : arquivos
 }
 
@@ -124,8 +126,8 @@ function principal(args) {
       else faltando.push(tipo + ' ' + parte)
     }
   }
-  if (args.includes('--repetir')) return console.log(paraRepetir(testes).join(' '))
-  testes = comRepeticao(testes, abrir('tela-de-novo', lerPlaywright) ?? [])
+  if (opcao('repetir')) return console.log(paraRepetir(testes, opcao('repetir')).join(' '))
+  testes = comRepeticao(testes, [...(abrir('tela-de-novo', lerPlaywright) ?? []), ...(abrir('codigo-de-novo', lerVitest) ?? [])])
   const soNoPc = JSON.parse(fs.readFileSync(path.join(__dirname, 'so-no-pc.json'), 'utf8')).testes
   const { ok, texto } = resumir({ testes, faltando, tipos: opcao('tipos'), soNoPc, comTela: Number(opcao('tela') ?? 0) > 0 })
   console.log(texto)

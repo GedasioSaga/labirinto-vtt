@@ -62,6 +62,38 @@ jobs:
         if: always()
         with: { name: 'codigo-${{ matrix.parte }}', path: resultado, retention-days: 7 }
 
+  # Há teste de código que mede tempo e perde na máquina lenta: o que falhou roda de novo em outra.
+  codigo-de-novo:
+    needs: codigo
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: 'codigo-*', path: primeira, merge-multiple: true }
+      - name: O que repetir
+        id: quais
+        run: echo "arquivos=$(node .github/testes/resumo.cjs primeira --codigo 8 --repetir codigo)" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: steps.quais.outputs.arquivos != ''
+        with: { node-version: 22, cache: npm }
+      - if: steps.quais.outputs.arquivos != ''
+        run: npm ci
+      - name: Testes de código, de novo
+        if: steps.quais.outputs.arquivos != ''
+        continue-on-error: true
+        working-directory: client
+        run: >-
+          npx vitest run --project rapido $ARQUIVOS
+          --exclude '**/plantaAntes/**' --testTimeout=60000
+          --reporter=default --reporter=json --outputFile.json=../resultado/codigo-de-novo.json
+        env:
+          ARQUIVOS: ${{ steps.quais.outputs.arquivos }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && steps.quais.outputs.arquivos != '' }}
+        with: { name: codigo-de-novo, path: resultado, retention-days: 7 }
+
   # Windows de propósito: sem placa de vídeo, o Windows desenha o mapa bem mais rápido que o Linux
   # (medido em 26/12/2026 nos mesmos 84 testes: Windows 7 falhas, Linux 68). 1 navegador por máquina.
   # Os arquivos de so-no-pc.json não rodam aqui: ficam para o PC do dono.
@@ -113,7 +145,7 @@ jobs:
       - name: O que repetir
         id: quais
         shell: bash
-        run: echo "arquivos=$(node .github/testes/resumo.cjs primeira --tela 20 --repetir)" | tee -a "$GITHUB_OUTPUT"
+        run: echo "arquivos=$(node .github/testes/resumo.cjs primeira --tela 20 --repetir tela)" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
         if: steps.quais.outputs.arquivos != ''
         with: { node-version: 22, cache: npm }
@@ -136,7 +168,7 @@ jobs:
         with: { name: tela-de-novo, path: resultado, retention-days: 7 }
 
   resumo:
-    needs: [tipos, codigo, tela, tela-de-novo]
+    needs: [tipos, codigo, codigo-de-novo, tela, tela-de-novo]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -73,11 +73,14 @@ test('repetição em outra máquina: passou lá vira "oscilou"; falhou de novo, 
   assert.deepEqual(comRepeticao(primeira, []), primeira)
 })
 
-test('para repetir: cada arquivo de tela uma vez; falha demais não é oscilação, então não repete', () => {
+test('para repetir: cada arquivo uma vez, tela e código separados; falha demais não é oscilação, então não repete', () => {
   const muitas = Array.from({ length: 31 }, (_, i) => ({ ...falha, arquivo: 'e2e/' + i + '.spec.ts' }))
-  assert.deepEqual(paraRepetir([falha, { ...falha, teste: 'fecha' }, { ...falha, arquivo: '?' }, { ...falha, arquivo: 'e2e/b.spec.ts', estado: 'oscilou' }]), ['e2e/a.spec.ts'])
-  assert.equal(paraRepetir(muitas.slice(1)).length, 30)
-  assert.deepEqual(paraRepetir(muitas), [])
+  assert.deepEqual(paraRepetir([falha, { ...falha, teste: 'fecha' }, { ...falha, arquivo: '?' }, { ...falha, arquivo: 'e2e/b.spec.ts', estado: 'oscilou' }], 'tela'), ['e2e/a.spec.ts'])
+  assert.equal(paraRepetir(muitas.slice(1), 'tela').length, 30)
+  assert.deepEqual(paraRepetir(muitas, 'tela'), [])
+  const misto = [falha, { ...falha, arquivo: 'src/a.test.ts' }, { ...falha, arquivo: 'vitest.projetos.test.mjs' }, { ...falha, arquivo: '?' }]
+  assert.deepEqual(paraRepetir(misto, 'tela'), ['e2e/a.spec.ts'])
+  assert.deepEqual(paraRepetir(misto, 'codigo'), ['src/a.test.ts', 'vitest.projetos.test.mjs'])
 })
 
 test('rodada só de código diz que a tela não rodou, em vez de contar só os arquivos do PC', () => {
