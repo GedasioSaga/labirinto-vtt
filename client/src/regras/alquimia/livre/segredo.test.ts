@@ -12,10 +12,11 @@ const DE_VALOR = /(?:^|\n)\s*(?:import|export)(?!\s+type\b|\s*\{\s*type\b[^,}]*(
 /** O projeto não tem os tipos do Node: vêm pelo `importActual`, como nos testes de CSS. */
 async function andarilho(): Promise<(entrada: string) => Map<string, string>> {
   const { existsSync, readFileSync } = await vi.importActual<{ existsSync(caminho: string): boolean; readFileSync(caminho: string, codificacao: 'utf8'): string }>('node:fs')
-  const { fileURLToPath, URL: Endereco } = await vi.importActual<{ fileURLToPath(url: string): string; URL: typeof URL }>('node:url')
+  const { fileURLToPath, pathToFileURL, URL: Endereco } = await vi.importActual<{ fileURLToPath(url: string): string; pathToFileURL(caminho: string): URL; URL: typeof URL }>('node:url')
   const SRC = fileURLToPath(new Endereco('../../../', import.meta.url).href).split('\\').join('/')
+  // `pathToFileURL`, e não `file:///` na mão: no Linux do GitHub o caminho já começa com barra, cada volta somava mais uma e não acabava.
   const arquivoDe = (de: string, caminho: string): string | null => {
-    const base = fileURLToPath(new Endereco(caminho, `file:///${de}`).href).split('\\').join('/')
+    const base = fileURLToPath(new Endereco(caminho, pathToFileURL(de)).href).split('\\').join('/')
     return [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find((um) => existsSync(um)) ?? null
   }
   return (entrada) => {
