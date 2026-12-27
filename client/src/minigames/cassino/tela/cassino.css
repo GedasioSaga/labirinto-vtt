@@ -15,6 +15,7 @@
   --display: 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, serif;
   --sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --sai: cubic-bezier(0.23, 1, 0.32, 1);
+  --anda: cubic-bezier(0.77, 0, 0.175, 1);
 
   position: fixed;
   inset: 0;
@@ -62,8 +63,8 @@
 
 /* ─── A sala: máquina, prêmios e a mesa embaixo ─────────────────────────── */
 .cas-sala { position: relative; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 340px; }
-.cas-palco { position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; overflow: hidden; background: radial-gradient(ellipse 60% 62% at 50% 52%, #2f2622 0%, #1b1819 60%, #131316 100%); }
-.cas-maquina { position: relative; width: min(96cqw, calc(96cqh * 760 / 720)); aspect-ratio: 760 / 720; container-type: inline-size; }
+.cas-palco { grid-area: 1 / 1; position: relative; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; overflow: hidden; background: radial-gradient(ellipse 60% 62% at 50% 52%, #2f2622 0%, #1b1819 60%, #131316 100%); }
+.cas-maquina { position: relative; isolation: isolate; width: min(96cqw, calc(96cqh * 760 / 720)); aspect-ratio: 760 / 720; container-type: inline-size; transition: transform 240ms var(--sai); }
 .cas-corpo { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 
 /* A batalha começou com os rolos no ar: por cima da máquina, até ela sair da frente. */
@@ -98,9 +99,10 @@
   font-variant-numeric: lining-nums tabular-nums;
   white-space: nowrap;
 }
+.cas-letreiro[data-apagado] { color: transparent; }
 
 /* ─── Os rolos ──────────────────────────────────────────────────────────── */
-.cas-vidro { position: absolute; display: flex; gap: 0.7%; padding: 0.7%; border-radius: 1.2cqw; background: #2a2119; overflow: hidden; contain: paint; }
+.cas-vidro { position: absolute; z-index: 2; display: flex; gap: 0.7%; padding: 0.7%; border-radius: 1.2cqw; background: #2a2119; overflow: hidden; contain: paint; }
 .cas-rolo { position: relative; flex: 1; min-width: 0; overflow: hidden; border-radius: 0.6cqw; background: #f6efdf; }
 .cas-rolo::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#3a2a1a 0%, rgba(58, 42, 26, 0.34) 9%, rgba(255, 252, 240, 0) 27%, rgba(255, 252, 240, 0) 73%, rgba(58, 42, 26, 0.34) 91%, #3a2a1a 100%); }
 /* 36 casas: três cabem no vidro. */
@@ -151,26 +153,92 @@
 .cassino .cas-teclas button:active:not(:disabled) { transform: translateY(0.4cqw); }
 .cas-teclas button:disabled { cursor: default; }
 
-/* ─── Luzes: paradas acesas pela metade; na festa, revezam a 2 por segundo ── */
+/* ─── Luzes: paradas acesas pela metade; na festa, a luz corre pelas lâmpadas, uma volta por segundo ── */
 .cas-lampada__apagada { fill: #b98a2e; }
 .cas-lampada__acesa { fill: #ffd65a; opacity: 0.55; transition: opacity 200ms ease; }
 .cas-lampadas.rosa .cas-lampada__apagada { fill: #94346a; }
 .cas-lampadas.rosa .cas-lampada__acesa { fill: #ff6fb5; }
 .cas-maquina[data-correndo] .cas-lampada__acesa { opacity: 1; }
-.cas-maquina:is([data-festa='bom'], [data-festa='otimo'], [data-festa='grande']):not([data-calmo]) .cas-lampada__acesa { animation: cas-reveza 1000ms ease-in-out infinite; }
-.cas-maquina .cas-lampada.impar .cas-lampada__acesa { animation-delay: -500ms; }
-@keyframes cas-reveza { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
+.cas-maquina:is([data-festa='bom'], [data-festa='otimo'], [data-festa='grande']) .cas-lampada__acesa { opacity: 1; }
+.cas-maquina:is([data-festa='bom'], [data-festa='otimo'], [data-festa='grande']):not([data-calmo]) .cas-lampada__acesa { animation: cas-corre 1000ms linear infinite; animation-delay: calc(var(--vez) * 250ms - 1000ms); }
+@keyframes cas-corre { 0%, 45%, 100% { opacity: 1; } 70% { opacity: 0.12; } }
 .cas-olho { fill: #e0452f; opacity: 0; transition: opacity 400ms ease; }
 .cas-maquina:is([data-correndo], [data-festa='otimo'], [data-festa='grande']) .cas-olho { opacity: 0.9; }
 
-/* ─── Festa e baú ───────────────────────────────────────────────────────── */
-.cas-festa { position: absolute; inset: 0; pointer-events: none; }
-.cas-festa__chuva { position: absolute; width: 0; height: 100cqw; }
-.cas-festa__chuva img { position: absolute; left: 0; top: 0; width: 6cqw; height: 6cqw; will-change: transform; }
-.cas-festa__placa, .cas-bau {
+/* ─── O momento parado: a sala apaga, e só o vidro fica aceso ───────────── */
+.cassino :is(.cas-topo, .cas-premios, .cas-mesa) { transition: opacity 260ms ease; }
+.cassino[data-segura] :is(.cas-topo, .cas-premios, .cas-mesa) { opacity: 0.18; }
+.cas-sombra { position: absolute; z-index: 1; inset: -70%; background: rgba(9, 7, 9, 0.84); opacity: 0; pointer-events: none; transition: opacity 130ms ease; }
+.cas-maquina[data-segura] .cas-sombra { opacity: 1; transition-duration: 420ms; }
+.cas-maquina[data-segura]:not([data-calmo]) { transform: scale(1.05); transition: transform 1000ms var(--anda); }
+.cas-maquina[data-segura] .cas-lampada__acesa { opacity: 0; }
+.cas-maquina[data-segura] .cas-casa[data-acesa] { box-shadow: inset 0 0 0 0.7cqw #ffe08a, inset 0 0 5cqw rgba(255, 214, 110, 0.9); }
+
+/* ─── A máquina acesa: raios por trás, e a luz dela no corpo e no vidro ── */
+.cas-raios {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 52%;
+  width: 210%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 196, 84, 0) 0deg 3deg, rgba(255, 206, 104, 0.6) 7deg 9deg, rgba(255, 196, 84, 0) 13deg 18deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 22%, transparent 88%);
+  mask-image: radial-gradient(closest-side, #000 22%, transparent 88%);
+  transition: opacity 500ms ease;
+}
+.cas-maquina[data-festa='grande'] .cas-raios { opacity: var(--luzes); }
+.cas-maquina[data-festa='otimo'] .cas-raios { opacity: calc(var(--luzes) * 0.42); }
+.cas-maquina:is([data-festa='otimo'], [data-festa='grande']):not([data-calmo]) .cas-raios { animation: cas-gira 26s linear infinite; }
+@keyframes cas-gira { to { rotate: 1turn; } }
+.cas-acesa { position: absolute; inset: -9% -7%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 233, 170, 0.5), rgba(255, 199, 92, 0.3) 52%, rgba(255, 170, 60, 0)); transition: opacity 400ms ease; }
+.cas-maquina[data-festa='grande'] .cas-acesa { opacity: var(--luzes); }
+.cas-maquina[data-festa='otimo'] .cas-acesa { opacity: calc(var(--luzes) * 0.55); }
+.cas-maquina[data-festa='bom'] .cas-acesa { opacity: calc(var(--luzes) * 0.28); }
+.cas-maquina[data-festa='grande']:not([data-calmo]) .cas-acesa { animation: cas-respira 1400ms var(--anda) infinite alternate; }
+@keyframes cas-respira { from { opacity: calc(var(--luzes) * 0.55); } to { opacity: var(--luzes); } }
+.cas-vidro::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.8cqw #ffd05a, inset 0 0 4cqw rgba(255, 205, 90, 0.8); opacity: 0; pointer-events: none; transition: opacity 300ms ease; }
+.cas-maquina:is([data-festa='otimo'], [data-festa='grande']) .cas-vidro::after { opacity: var(--luzes); }
+
+/* ─── Por cima de tudo: o clarão, as fichas e o valor ───────────────────── */
+.cas-chuva, .cas-clarao { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.cas-chuva { width: 100%; height: 100%; transition: opacity 240ms ease; }
+.cas-chuva[data-some] { opacity: 0; }
+.cas-clarao { z-index: 7; opacity: 0; background: radial-gradient(circle at calc(50% - 170px) 50%, #fffef6 0, #fff1c0 16%, rgba(255, 214, 118, 0.86) 40%, rgba(255, 183, 74, 0.5) 72%, rgba(255, 160, 50, 0.3) 100%); }
+/* O mesmo lugar e o mesmo tamanho da máquina, na frente das fichas: o valor nunca some atrás delas. */
+.cas-frente { grid-area: 1 / 1; z-index: 6; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; overflow: hidden; pointer-events: none; }
+.cas-frente > div { position: relative; width: min(96cqw, calc(96cqh * 760 / 720)); aspect-ratio: 760 / 720; container-type: inline-size; }
+.cas-placa {
   position: absolute;
   left: 50%;
-  top: 14%;
+  top: 1%;
+  display: grid;
+  justify-items: center;
+  gap: 0.4cqw;
+  padding: 2.4cqw 9cqw 2.8cqw;
+  background: radial-gradient(closest-side, rgba(22, 11, 4, 0.94) 62%, rgba(22, 11, 4, 0));
+  color: #ffe3a1;
+  font-size: 2.8cqw;
+  line-height: 1.05;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity 160ms var(--sai), transform 320ms var(--sai);
+}
+.cas-placa strong { font: 700 4.6cqw/1 var(--display); color: #ffd05a; }
+.cas-placa__valor { font: 800 9cqw/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.02em; color: #ffe9a6; text-shadow: 0 0.35cqw 0 #8a5209, 0 0.7cqw 0 #4a2704, 0 0 3.4cqw rgba(255, 190, 70, 0.75); }
+.cas-placa.grande strong { font-size: 6.2cqw; }
+.cas-placa.grande .cas-placa__valor { font-size: 15cqw; }
+.cas-placa.bom { grid-auto-flow: column; align-items: baseline; gap: 1.6cqw; padding: 1.6cqw 6cqw; translate: 0 -50%; }
+.cas-placa.bom strong { font-size: 3.4cqw; }
+.cas-placa.bom .cas-placa__valor { font-size: 5cqw; }
+.cas-bau {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 30%;
   display: grid;
   justify-items: center;
   gap: 0.8cqw;
@@ -186,15 +254,8 @@
   transition: opacity 220ms var(--sai), transform 320ms var(--sai);
 }
 @starting-style {
-  .cas-festa__placa, .cas-bau { opacity: 0; transform: translateX(-50%) translateY(10%) scale(0.94); }
+  .cas-placa, .cas-bau { opacity: 0; transform: translateX(-50%) translateY(10%) scale(0.94); }
 }
-.cas-festa__placa strong { font: 700 5.4cqw/1 var(--display); color: #ffd05a; }
-.cas-festa.bom .cas-festa__placa { grid-auto-flow: column; align-items: baseline; gap: 1.6cqw; padding: 1.1cqw 2.6cqw; translate: 0 -50%; }
-.cas-festa.bom .cas-festa__placa strong { font-size: 3.6cqw; }
-.cas-festa.otimo .cas-festa__placa { top: 12.5%; }
-.cas-festa.grande .cas-festa__placa strong { font-size: 8.4cqw; }
-.cas-festa.grande .cas-festa__placa { padding: 3cqw 6cqw; }
-.cas-bau { top: 30%; }
 .cas-bau img { width: 16cqw; height: 16cqw; }
 .cas-bau strong { font: 700 4cqw/1.1 var(--display); }
 
@@ -223,7 +284,7 @@
 
 /* ─── A mesa: fichas, aposta e recado ───────────────────────────────────── */
 /* Altura fixa: o recado que quebra em duas linhas não pode empurrar a máquina no meio do giro. */
-.cas-mesa { display: flex; align-items: center; gap: 24px; height: 76px; box-sizing: border-box; padding: 8px 20px; border-top: 1px solid var(--linha); background: var(--pedra); }
+.cas-mesa { grid-area: 2 / 1; display: flex; align-items: center; gap: 24px; height: 76px; box-sizing: border-box; padding: 8px 20px; border-top: 1px solid var(--linha); background: var(--pedra); }
 .cas-saldo { min-width: 128px; color: var(--apagado); white-space: nowrap; }
 .cas-saldo strong { color: var(--pergaminho); font: 600 30px/1 var(--display); font-variant-numeric: lining-nums tabular-nums; }
 .cas-aposta { display: flex; align-items: center; gap: 6px; }
@@ -268,6 +329,7 @@
   .cas-aposta { flex: 1; }
 }
 @media (max-width: 980px) {
+  .cas-clarao { background-image: radial-gradient(circle at 50% 36%, #fffef6 0, #fff1c0 16%, rgba(255, 214, 118, 0.86) 40%, rgba(255, 183, 74, 0.5) 72%, rgba(255, 160, 50, 0.3) 100%); }
   .cas-sala { grid-template: minmax(320px, 1fr) auto auto / minmax(0, 1fr); overflow: auto; }
   .cas-premios { grid-row: 3; grid-column: 1; border-left: 0; }
   .cas-mesa { height: auto; flex-wrap: wrap; gap: 12px 20px; }
@@ -280,9 +342,9 @@
 .cassino[data-palco] .cas-mesa { height: auto; padding: 6px 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cas-festa__placa, .cas-bau, .cassino .cas-aviso { transition: opacity 220ms ease; }
+  .cas-placa, .cas-bau, .cassino .cas-aviso { transition: opacity 220ms ease; }
   @starting-style {
-    .cas-festa__placa, .cas-bau { transform: translateX(-50%); }
+    .cas-placa, .cas-bau { transform: translateX(-50%); }
     .cas-aviso { transform: none; }
   }
   .cassino :is(.cas-pequeno, .cas-acao, .cas-aposta button):active:not(:disabled) { transform: none; }

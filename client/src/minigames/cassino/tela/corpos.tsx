@@ -2,7 +2,7 @@
  * O CORPO DE CADA MÁQUINA: a mesma peça do mapa, vista de perto (`cacaNiquelAntigo`, `cacaNiquelModerno`, `cacaNiquelPirata`,
  * `balcaoDeFichas`), com as mesmas cores. Uma tela de 760 x 720 (o balcão, 760 x 392); a janela dos rolos, a alavanca e os botões entram por cima, nas medidas de `MEDIDAS`.
  */
-import type { JSX } from 'react'
+import type { CSSProperties, JSX } from 'react'
 import type { MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 
 interface Medida {
@@ -12,25 +12,25 @@ interface Medida {
   letreiro: { x: number; y: number; w: number; h: number }
   /** O botão vermelho de girar; o antigo tem a alavanca. */
   botao?: { x: number; y: number; r: number }
-  /** De onde as fichas caem na festa. */
-  bandeja: { x: number; y: number }
+  /** O fundo da bandeja, onde o monte de fichas da festa assenta: o meio e a largura. */
+  bandeja: { x: number; y: number; w: number }
 }
 
 export const LARGURA = 760
 export const ALTURA = 720
 
 export const MEDIDAS: Readonly<Record<MaquinaDoCassino, Medida>> = {
-  antigo: { vidro: { x: 152, y: 246, w: 372, h: 276 }, letreiro: { x: 222, y: 178, w: 232, h: 46 }, bandeja: { x: 338, y: 604 } },
-  moderno: { vidro: { x: 118, y: 190, w: 524, h: 300 }, letreiro: { x: 250, y: 104, w: 260, h: 44 }, botao: { x: 606, y: 562, r: 44 }, bandeja: { x: 380, y: 664 } },
-  pirata: { vidro: { x: 118, y: 208, w: 524, h: 300 }, letreiro: { x: 262, y: 150, w: 236, h: 40 }, botao: { x: 612, y: 574, r: 42 }, bandeja: { x: 380, y: 660 } },
+  antigo: { vidro: { x: 152, y: 246, w: 372, h: 276 }, letreiro: { x: 222, y: 178, w: 232, h: 46 }, bandeja: { x: 338, y: 616, w: 236 } },
+  moderno: { vidro: { x: 118, y: 190, w: 524, h: 300 }, letreiro: { x: 250, y: 104, w: 260, h: 44 }, botao: { x: 606, y: 562, r: 44 }, bandeja: { x: 380, y: 684, w: 348 } },
+  pirata: { vidro: { x: 118, y: 208, w: 524, h: 300 }, letreiro: { x: 262, y: 150, w: 236, h: 40 }, botao: { x: 612, y: 574, r: 42 }, bandeja: { x: 380, y: 684, w: 264 } },
 }
 
-/** Lâmpadas numa curva; as pares e as ímpares se revezam quando a máquina festeja. */
+/** Lâmpadas numa curva; quando a máquina festeja, a luz corre de uma para a outra. */
 function Lampadas({ pontos, cor, r = 9 }: { pontos: readonly (readonly [number, number])[]; cor: 'ouro' | 'rosa'; r?: number }): JSX.Element {
   return (
     <g className={`cas-lampadas ${cor}`}>
       {pontos.map(([x, y], i) => (
-        <g key={i} className={i % 2 === 0 ? 'cas-lampada par' : 'cas-lampada impar'}>
+        <g key={i} className={i % 2 === 0 ? 'cas-lampada par' : 'cas-lampada impar'} style={{ '--vez': i % 4 } as CSSProperties}>
           <circle cx={x} cy={y} r={r + 2.5} fill="#5b3a16" />
           <circle className="cas-lampada__apagada" cx={x} cy={y} r={r} />
           <circle className="cas-lampada__acesa" cx={x} cy={y} r={r} />

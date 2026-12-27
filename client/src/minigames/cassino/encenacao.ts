@@ -22,6 +22,8 @@ export type EventoDaPuxada =
   | { tipo: 'rodada'; indice: number; rodada: Rodada }
   | { tipo: 'proxima'; indice: number }
   | { tipo: 'tesouro' }
+  /** O prêmio grande está no vidro, e tudo para um instante antes da festa. */
+  | { tipo: 'segura'; ms: number }
   | { tipo: 'fim' }
 
 /** Tudo o que pode aparecer no vidro: o que paga, o curinga, o mapa e o baú. */
@@ -32,7 +34,7 @@ export function simbolosDaMaquina(maquina: MaquinaDoCassino): SimboloDoCassino[]
   return [...pagam, ...(curinga === undefined ? [] : [curinga]), ...outros]
 }
 
-type Fase = 'parada' | 'correndo' | 'mostrando' | 'tesouro'
+type Fase = 'parada' | 'correndo' | 'mostrando' | 'tesouro' | 'segurando'
 
 export class PuxadaEmCena {
   fase: Fase = 'parada'
@@ -41,6 +43,7 @@ export class PuxadaEmCena {
   private rolos: PlanoDoRolo[]
   private comeco = 0
   private giro: Giro | null = null
+  private pausaMs = 0
   private indice = 0
   private pararam = 0
   private postas = 0
@@ -74,10 +77,11 @@ export class PuxadaEmCena {
     this.arrancar(agora)
   }
 
-  /** O mestre respondeu. */
-  chegou(giro: Giro, agora: number): void {
+  /** O mestre respondeu. `pausaMs` = o momento parado antes da festa, zero em quase toda puxada. */
+  chegou(giro: Giro, agora: number, pausaMs = 0): void {
     if (this.fase !== 'correndo' || this.giro !== null) return
     this.giro = giro
+    this.pausaMs = pausaMs
     this.planejar(agora)
     if (this.comPressa) this.apressar(agora)
   }
@@ -96,7 +100,7 @@ export class PuxadaEmCena {
 
   /** Apertou de novo com os rolos correndo: param todos agora, no que já estava decidido. Nos giros grátis, os que faltam também aceleram. */
   apressar(agora: number): void {
-    if (this.fase === 'tesouro' || this.fase === 'mostrando') this.ate = agora
+    if (this.fase === 'tesouro' || this.fase === 'mostrando' || this.fase === 'segurando') this.ate = agora
     if (this.fase === 'parada') return
     if (this.giro === null) {
       this.comPressa = true
@@ -194,6 +198,12 @@ export class PuxadaEmCena {
       this.fase = 'tesouro'
       this.ate = agora + TESOURO_MS
       this.avisar({ tipo: 'tesouro' })
+      return
+    }
+    if (this.fase !== 'segurando' && this.pausaMs > 0) {
+      this.fase = 'segurando'
+      this.ate = agora + this.pausaMs
+      this.avisar({ tipo: 'segura', ms: this.pausaMs })
       return
     }
     this.fase = 'parada'

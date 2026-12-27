@@ -145,6 +145,15 @@ export function girar(maquina: MaquinaDoCassino, nivel: NivelDoCassino, aposta: 
   return { giro: { rodadas, premio, ...(tesouro === undefined ? {} : { tesouro }), ...(saiuOGrande ? { grande: { doPote } } : {}) }, pote: guardado }
 }
 
+/** Uma puxada de mostra, com o prêmio grande na linha do meio, para o mestre ver a festa ("Ver o prêmio grande"). Não paga ninguém. `pote` em fichas. */
+export function giroDeMostra(maquina: MaquinaDoCassino, aposta: Aposta, pote: number, sorteio: Sorteio): Giro {
+  const { linhas, grande } = FRENTE_DA_MAQUINA[maquina]
+  const janela = pararOsRolos(maquina, 'normal', sorteio)
+  janela.forEach((rolo, i) => (rolo[linhas[0][i]] = grande))
+  const rodada = lerAsLinhas(maquina, janela, aposta, false)
+  return { rodadas: [rodada], premio: rodada.premio + pote, grande: { doPote: pote } }
+}
+
 function sortearTesouro(sorteio: Sorteio): number {
   let resto = sorteio()
   const qual = CHANCE_DO_TESOURO.findIndex((chance) => (resto -= chance) < 0)

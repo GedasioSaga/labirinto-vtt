@@ -1,0 +1,36 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { CassinoAoVivo } from '../net/cassinoNoHost'
+import { premioNoAr } from '../regras/cassino/fichas'
+import { useCassinoDoMestreStore } from './cassinoDoMestreStore'
+
+/** O MESTRE LÊ JUNTO COM ELA: o prêmio entra no mapa na puxada, e o painel só o conta quando os rolos dela já pararam. */
+
+const MESA: CassinoAoVivo = { sessao: 's', pinId: 'd1', propId: 'maq', playerId: 'p', nome: 'Ana', status: 'jogando', giros: 0, ultima: null, ultimaMs: 0 }
+const loja = () => useCassinoDoMestreStore.getState()
+const guardado = () => premioNoAr('ana', 'mentira', loja().escondidas)
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => void vi.useRealTimers())
+
+it('o prêmio grande só aparece para o mestre depois do último rolo, e o giro curto que veio depois não volta atrás', () => {
+  loja().trocar([MESA])
+  loja().esconder({ de: 'ana', modo: 'mentira', premio: 4_000, poteAntes: 900, ms: 5_000 }, 'cena')
+  loja().trocar([{ ...MESA, giros: 1, ultima: 'grande', ultimaMs: 5_000 }])
+  vi.advanceTimersByTime(5_000)
+  expect([guardado(), loja().vistas.s], 'os rolos dela ainda correm').toEqual([4_000, undefined])
+  vi.advanceTimersByTime(400)
+  expect([guardado(), loja().vistas.s]).toEqual([0, { giros: 1, ultima: 'grande' }])
+
+  // Ela apressa um giro comprido e puxa outro, curto: o painel fica com o mais novo.
+  loja().trocar([{ ...MESA, giros: 2, ultima: 'bom', ultimaMs: 9_000 }])
+  loja().trocar([{ ...MESA, giros: 3, ultima: 'nada', ultimaMs: 1_000 }])
+  vi.advanceTimersByTime(20_000)
+  expect(loja().vistas.s).toEqual({ giros: 3, ultima: 'nada' })
+})
+
+it('se o mapa não aceitou a puxada, nada fica escondido', () => {
+  const desistir = loja().esconder({ de: 'ana', modo: 'mentira', premio: 50, poteAntes: 0, ms: 5_000 }, 'cena')
+  expect(guardado()).toBe(50)
+  desistir()
+  expect(guardado()).toBe(0)
+})

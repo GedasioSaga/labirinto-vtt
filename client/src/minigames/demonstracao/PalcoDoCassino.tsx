@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { criarSorteio } from '../../lib/jogosDeMesa/sorteio'
 import type { CassinoDoJogador } from '../../player/estadoDoCassino'
-import { custoDaAposta, type Aposta, type MaquinaDoCassino } from '../../regras/cassino/maquinas'
+import { duracaoDaFesta, pausaDaFestaMs } from '../../regras/cassino/festa'
+import { custoDaAposta, tamanhoDaFesta, type Aposta, type MaquinaDoCassino } from '../../regras/cassino/maquinas'
 import { duracaoDoGiro } from '../../regras/cassino/ritmo'
 import { CENTESIMOS, girar } from '../../regras/cassino/rolos'
 import { CassinoOverlay, type AcoesDoCassino } from '../cassino/tela/CassinoOverlay'
@@ -49,10 +50,11 @@ export default function PalcoDoCassino({ raiz, semente, aoAcabar }: PropsDoPalco
       const vez = mesa.current.giros + 1
       mesa.current = { pote, giros: vez, saldo: mesa.current.saldo - custoDaAposta(maquina, aposta) + giro.premio }
       const { saldo } = mesa.current
+      const festa = duracaoDaFesta(tamanhoDaFesta(giro.premio, custoDaAposta(maquina, aposta), giro.grande !== undefined), 1)
       setCassino((antes) => ({ ...antes, vez, esperando: true }))
       relogio.current = setTimeout(() => {
         setCassino((antes) => ({ ...antes, esperando: false, encenar: true, giro: { vez, aposta, giro }, conta: { ...antes.conta, saldo, pote: Math.floor(pote / CENTESIMOS) } }))
-        relogio.current = setTimeout(() => (vez < GIROS ? mao.current?.agir() : acabar.current()), duracaoDoGiro(maquina, giro) + ENTRE_PUXADAS_MS)
+        relogio.current = setTimeout(() => (vez < GIROS ? mao.current?.agir() : acabar.current()), duracaoDoGiro(maquina, giro) + pausaDaFestaMs(giro, 1) + festa + ENTRE_PUXADAS_MS)
       }, RESPOSTA_MS)
       return true
     },

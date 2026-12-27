@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useMovimentoReduzido } from '../../../fechaduras/useMovimentoReduzido'
 import type { ContaNaTela } from '../../../net/protocoloDoCassino'
 import { textoDaRecusaDoCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
+import { valorContado } from '../../../regras/cassino/festa'
 import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, type Aposta, type MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { ganhoDaMesa } from '../../danca/tela/audioDaDanca'
@@ -10,9 +11,11 @@ import { MULTIPLOS_DA_APOSTA, NOME_DA_PECA } from '../tipos'
 import { abrirSom, type SomDaMaquina } from './audio'
 import { Balcao } from './Balcao'
 import { CorpoDoBalcao } from './corpos'
+import { Festa } from './Festa'
 import { Maquina, type MaoNaMaquina } from './Maquina'
 import { usePreferencia } from './preferencias'
 import { Premios } from './Premios'
+import { forcasDaTela, useFestaEmCena } from './useFestaEmCena'
 import './cassino.css'
 
 /**
@@ -48,8 +51,8 @@ const PRESSA_MS = 120
 const LE_O_RESULTADO_MS = 1400
 const numero = (n: number): string => n.toLocaleString('pt-BR')
 
-/** O saldo na tela: desce na hora, e sobe contando. */
-function Saldo({ valor, calmo }: { valor: number; calmo: boolean }): JSX.Element {
+/** O saldo na tela: desce na hora, e sobe contando; na festa, junto com o valor do prêmio (`contagemMs`). */
+function Saldo({ valor, calmo, contagemMs }: { valor: number; calmo: boolean; contagemMs?: number }): JSX.Element {
   const no = useRef<HTMLElement>(null)
   const visto = useRef(valor)
   useLayoutEffect(() => {
@@ -65,12 +68,12 @@ function Saldo({ valor, calmo }: { valor: number; calmo: boolean }): JSX.Element
     let comeco = 0
     let quadro = requestAnimationFrame(function passo(agora) {
       if (comeco === 0) comeco = agora
-      const s = Math.min(1, (agora - comeco) / CONTAGEM_MS)
-      mostrar(Math.round(de + (valor - de) * (1 - Math.pow(1 - s, 3))))
+      const s = Math.min(1, (agora - comeco) / (contagemMs ?? CONTAGEM_MS))
+      mostrar(contagemMs === undefined ? Math.round(de + (valor - de) * (1 - Math.pow(1 - s, 3))) : de + valorContado(valor - de, s))
       if (s < 1) quadro = requestAnimationFrame(passo)
     })
     return () => cancelAnimationFrame(quadro)
-  }, [calmo, valor])
+  }, [calmo, contagemMs, valor])
   return <strong ref={no} />
 }
 
@@ -151,6 +154,10 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false
     if (somAtivo) useSomStore.getState().fazerSoar(['efeitos'])
   }, [somAtivo])
 
+  const forcaDaFesta = comFesta ? convite.festa : 0
+  const forcas = useMemo(() => forcasDaTela(forcaDaFesta, convite.partes, calmo), [calmo, convite.partes, forcaDaFesta])
+  const [festa, maoDaFesta] = useFestaEmCena(forcas.contagem, som)
+
   // O foco vem para a tela e volta para onde estava.
   const tela = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -230,7 +237,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false
           ? 'Faltam fichas para esta aposta. Baixe a aposta ou as linhas.'
           : semFichas && !convite.balcaoAqui
             ? 'Suas fichas acabaram. O balcão de fichas fica nesta sala.'
-            : noAr ? '' : resultado(cassino)
+            : noAr || festa?.fase === 'contando' ? '' : resultado(cassino)
 
   // A batalha começou: o que falta da puxada corre, ela lê o que deu, e a máquina sai da frente. Fora da máquina ela lê de novo.
   const parada = !noAr && !esperando
@@ -245,13 +252,14 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false
   useEffect(() => {
     if (!emBatalha) return
     if (parada) {
+      maoDaFesta.pular()
       const saida = setTimeout(() => sair.current(), viuParar.current ? LE_O_RESULTADO_MS : 0)
       return () => clearTimeout(saida)
     }
     if (noAr) viuParar.current = true
     const pressa = setInterval(() => mao.current?.apressar(), PRESSA_MS)
     return () => clearInterval(pressa)
-  }, [emBatalha, noAr, parada])
+  }, [emBatalha, maoDaFesta, noAr, parada])
 
   const balcao = (
     <Balcao
@@ -262,7 +270,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false
   )
 
   return (
-    <div className="cassino" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} onClick={devolverOFoco} data-palco={raiz !== undefined || undefined}>
+    <div className="cassino" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} onClick={devolverOFoco} data-palco={raiz !== undefined || undefined} data-segura={festa?.fase === 'segura' || undefined}>
       <header className="cas-topo">
         <div className="cas-topo__nome">
           <h1>{convite.npc}</h1>
@@ -275,7 +283,7 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false
       {perguntando ? (
         <div className="cas-convite">
           <div className="cas-convite__peca" data-peca={convite.peca} inert aria-hidden="true">
-            {maquina === null ? <CorpoDoBalcao saldo={conta.saldo} /> : <Maquina maquina={maquina} encenar={false} linhas={linhas} grande={GRANDE_VEZES * valor + conta.pote} festa={0} calmo som={() => null} aoPuxar={() => false} aoEscolherLinhas={() => undefined} aoMexer={() => undefined} />}
+            {maquina === null ? <CorpoDoBalcao saldo={conta.saldo} /> : <Maquina maquina={maquina} encenar={false} linhas={linhas} grande={GRANDE_VEZES * valor + conta.pote} festa={null} forcas={forcas} calmo som={() => null} aoPuxar={() => false} aoEscolherLinhas={() => undefined} aoMexer={() => undefined} />}
           </div>
           <div className="cas-convite__texto">
             <h2>{maquina === null ? 'O mestre chamou você ao balcão' : 'O mestre chamou você para jogar'}</h2>
@@ -293,17 +301,16 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false
           <div className="cas-palco">
             <Maquina
               ref={guardarMao} maquina={maquina} encenar={cassino.encenar} linhas={linhas} calmo={calmo} som={som}
-              grande={GRANDE_VEZES * valor + conta.pote} festa={comFesta ? convite.festa / 100 : 0}
+              grande={GRANDE_VEZES * valor + conta.pote} festa={festa} maoDaFesta={maoDaFesta} forcas={forcas}
               aoPuxar={puxar} aoEscolherLinhas={(quantas) => { setFalta(false); setLinhas(quantas) }} aoMexer={aoMexer}
               {...(giro === undefined ? {} : { giro })}
               {...(recusa === undefined ? {} : { recusa: recusa.id })}
-              {...(convite.premio === undefined ? {} : { premio: convite.premio.nome })}
             />
             {emBatalha && <p className="cas-aviso" role="alert">A batalha começou. A máquina sai da frente assim que os rolos pararem.</p>}
           </div>
           <Premios maquina={maquina} aposta={valor} linhas={linhas} pote={conta.pote} {...(convite.premio === undefined ? {} : { premio: convite.premio.nome })} />
           <footer className="cas-mesa">
-            <p className="cas-saldo"><Saldo valor={saldo} calmo={calmo} /> {saldo === 1 ? 'ficha' : 'fichas'}</p>
+            <p className="cas-saldo"><Saldo valor={saldo} calmo={calmo} {...(festa?.fase === 'contando' ? { contagemMs: festa.contagemMs } : {})} /> {saldo === 1 ? 'ficha' : 'fichas'}</p>
             <div className="cas-aposta" role="radiogroup" aria-label="Aposta">
               {MULTIPLOS_DA_APOSTA.map((quantas) => (
                 <button key={quantas} type="button" role="radio" aria-checked={quantas === vezes} disabled={noAr} onClick={() => mudarAposta(quantas)}>{numero(quantas * apostaMinima)}</button>
@@ -313,6 +320,12 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, emBatalha = false
             <p className="cas-recado" role="status" aria-live="polite">{recado}</p>
             {convite.balcaoAqui && <button type="button" className={`cas-acao${semFichas ? ' forte' : ''}`} disabled={noAr} onClick={() => setNoBalcao(true)}>{conta.modo === 'moedas' ? 'Trocar fichas' : 'Pegar fichas'}</button>}
           </footer>
+          {festa !== null && giro !== undefined && forcaDaFesta > 0 && (
+            <Festa
+              maquina={maquina} festa={festa} premio={giro.giro.premio} forcas={forcas} calmo={calmo} raiz={tela}
+              {...(giro.levouOPremio === true && convite.premio !== undefined ? { item: convite.premio.nome } : {})}
+            />
+          )}
           {noBalcao && (
             <div className="cas-gaveta" onClick={(e) => { if (e.target === e.currentTarget) setNoBalcao(false) }}>
               <div role="dialog" aria-label="Fichas">

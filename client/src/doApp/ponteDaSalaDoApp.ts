@@ -160,7 +160,11 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // (`applyItemsInScene`): um Ctrl+Z do mestre não devolve a chave ao
     // chão com ela ainda na mochila de alguém.
     applyItems: (change) => {
+      // CASSINO: o prêmio entra no mapa já; o painel do mestre só o conta quando os rolos dela pararem.
+      const noAr = change.cassino?.noAr
+      const mostrarJa = noAr === undefined ? undefined : useCassinoDoMestreStore.getState().esconder(noAr, change.sceneId ?? useAdventureStore.getState().activeSceneId)
       const gravou = applyItemsInScene(change)
+      if (!gravou) mostrarJa?.()
       // ITENS REFEITOS, E6b (decisão 9): o "Dar" do jogador na batalha recarrega o pente vazio de quem recebeu munição.
       useBatalhaStore.getState().recebeuNaLuta({ tokenIds: change.mochilas.map((mudanca) => mudanca.tokenId) }, { tipo: 'mestre' }, null)
       return gravou

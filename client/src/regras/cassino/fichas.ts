@@ -78,7 +78,27 @@ export function venderFichas(cassino: CassinoDaCena | undefined, conta: ContaDoC
 export interface MudancaDoCassino {
   conta?: ContaDoCassino
   pote?: number
+  /** Só na puxada: o que os rolos dela ainda vão mostrar. Não vai ao mapa. */
+  noAr?: PuxadaNoAr
 }
+
+/**
+ * A PUXADA QUE AINDA RODA NA TELA DELA. O mapa já tem o prêmio (nada se perde se a mesa fechar no meio), mas o que o mestre LÊ
+ * espera os rolos pararem (`stores/cassinoDoMestreStore.ts`): sem isto ele sabia do prêmio grande antes de quem puxou.
+ */
+export interface PuxadaNoAr {
+  /** De quem é a conta (`ContaDoCassino.de`), e em que modo a puxada foi paga. */
+  de: string
+  modo: ModoDasFichas
+  premio: number
+  poteAntes: number
+  /** Em quanto tempo a tela dela mostra tudo. */
+  ms: number
+}
+
+/** O que ainda não se pode ler no saldo desta conta. */
+export const premioNoAr = (de: string, modo: ModoDasFichas, noAr: readonly PuxadaNoAr[]): number =>
+  noAr.reduce((soma, puxada) => (puxada.de === de && puxada.modo === modo ? soma + puxada.premio : soma), 0)
 
 export function mapaComCassino(map: MapData, { conta, pote }: MudancaDoCassino): MapData {
   const antes = map.cassino ?? {}

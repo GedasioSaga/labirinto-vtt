@@ -6,10 +6,27 @@
 import type { TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import { envelope, filtro, fonteRuido, mtof, tom, vca } from '../pesca/som'
 
-/** Ganho do barramento: os efeitos saem baixos, e a soma de uma festa grande não passa de 0 dB. */
-export const GANHO_DO_CASSINO = 0.9
+/**
+ * Ganho do barramento, medido: no volume de fábrica (35%), a máquina girando fica na altura da pesca, do tiro, do baú e da dança
+ * (perto de -36 LUFS), e o prêmio grande sobe uns 10 dB acima dela. Quem segura o pico é o limitador, que também sobe o som uns 5 dB.
+ */
+export const GANHO_DO_CASSINO = 1.5
 
 type Ctx = BaseAudioContext
+
+/** A saída da máquina: o volume, e depois dele um limitador, para o volume alto sair cheio sem estalar. */
+export function saidaDoCassino(ctx: Ctx, ganho: number): GainNode {
+  const volume = ctx.createGain()
+  volume.gain.value = ganho * GANHO_DO_CASSINO
+  const limite = ctx.createDynamicsCompressor()
+  limite.threshold.value = -9
+  limite.knee.value = 4
+  limite.ratio.value = 20
+  limite.attack.value = 0.001
+  limite.release.value = 0.14
+  volume.connect(limite).connect(ctx.destination)
+  return volume
+}
 
 /** Uma pancada curta: corpo grave que cai e um estalo de metal. */
 function pancada(ctx: Ctx, out: AudioNode, t: number, { corpo, forca, metal }: { corpo: number; forca: number; metal: number }): void {
@@ -87,38 +104,123 @@ export function ficha(ctx: Ctx, out: AudioNode, t: number, forca = 1): void {
   tom(ctx, out, 'sine', f * 1.51, t, 0.04 * forca, 0.001, 0.11)
 }
 
-/** Quanto dura cada festa, em ms. A tela usa o mesmo número. */
-export const FESTA_MS: Readonly<Record<TamanhoDaFesta, number>> = { nada: 0, devolveu: 0, pequeno: 700, bom: 1400, otimo: 2600, grande: 4600 }
-
 const ACORDE: readonly number[] = [72, 76, 79, 84]
+/** A escala que a contagem sobe: maior de cinco notas, que não briga com nenhum acorde da festa. */
+const DEGRAUS: readonly number[] = [0, 2, 4, 7, 9]
 
-/** O prêmio maior também soa mais alto: a batida do rolo não pode cobrir a festa. */
-const VOLUME_DA_FESTA = { bom: 1.2, otimo: 1.6, grande: 2 } as const
+/** Ruído filtrado com volume próprio: o prato, o estouro e o que incha antes dele. */
+function sopro(ctx: Ctx, out: AudioNode, t: number, { tipo, f, q, forca, ataque, queda }: { tipo: BiquadFilterType; f: number; q: number; forca: number; ataque: number; queda: number }): void {
+  const g = vca(ctx)
+  envelope(g.gain, t, forca, ataque, queda)
+  fonteRuido(ctx, t, ataque + queda + 0.05).connect(filtro(ctx, tipo, f, q)).connect(g).connect(out)
+}
 
-/** A festa: duas notas no pequeno, o acorde no bom, a subida com fichas no ótimo, e no grande a fanfarra que cresce até o fim. */
-export function festa(ctx: Ctx, saida: AudioNode, tamanho: TamanhoDaFesta, t: number): void {
-  if (tamanho === 'nada' || tamanho === 'devolveu') return
+/** Os metais: duas serras quase iguais por nota, abafadas. */
+function metais(ctx: Ctx, out: AudioNode, notas: readonly number[], t: number, forca: number, dura: number): void {
+  for (const nota of notas) {
+    for (const desafina of [-5, 6]) {
+      const o = tom(ctx, out, 'sawtooth', mtof(nota), t, forca / 2, 0.025, dura, 1900)
+      o.detune.value = desafina
+    }
+  }
+}
+
+/** O momento parado: duas batidas de coração e um sopro que incha até a hora do estouro. O resto cala. */
+export function segura(ctx: Ctx, out: AudioNode, t: number, dura: number): void {
+  for (const [quando, forca] of [[0.08, 0.5], [0.24, 0.32], [0.5, 0.62], [0.66, 0.4]] as const) tom(ctx, out, 'sine', 54, t + quando * dura, forca, 0.008, 0.16)
+  sopro(ctx, out, t + dura * 0.35, { tipo: 'bandpass', f: 2600, q: 0.6, forca: 0.22, ataque: dura * 0.63, queda: 0.03 })
+  const sobe = tom(ctx, out, 'triangle', 220, t + dura * 0.35, 0.09, dura * 0.63, 0.04)
+  sobe.frequency.setValueAtTime(220, t + dura * 0.35)
+  sobe.frequency.exponentialRampToValueAtTime(880, t + dura)
+}
+
+/** O estouro do clarão: um grave que despenca, o prato e um acorde de metais. */
+function estouro(ctx: Ctx, out: AudioNode, t: number, forca: number): void {
+  const grave = tom(ctx, out, 'sine', 44, t, 0.95 * forca, 0.004, 0.95)
+  grave.frequency.setValueAtTime(150, t)
+  grave.frequency.exponentialRampToValueAtTime(40, t + 0.28)
+  sopro(ctx, out, t, { tipo: 'lowpass', f: 900, q: 0.5, forca: 0.6 * forca, ataque: 0.003, queda: 0.32 })
+  sopro(ctx, out, t, { tipo: 'highpass', f: 5200, q: 0.5, forca: 0.2 * forca, ataque: 0.004, queda: 1.7 })
+  metais(ctx, out, [48, 55, 60, 64, 67], t, 0.13 * forca, 1.1)
+}
+
+/** Quanto cada festa pesa. O prêmio maior soa mais alto: a batida do rolo não pode cobrir a festa. */
+const PESO = { pequeno: 0.7, bom: 0.9, otimo: 1.15, grande: 1.45 } as const
+type ComFesta = keyof typeof PESO
+const temFesta = (tamanho: TamanhoDaFesta): tamanho is ComFesta => Object.hasOwn(PESO, tamanho)
+
+function barramento(ctx: Ctx, saida: AudioNode, ganho: number): GainNode {
+  const g = ctx.createGain()
+  g.gain.value = ganho
+  g.connect(saida)
+  return g
+}
+
+const nada = (): void => undefined
+
+/**
+ * O começo da festa e o valor subindo por `contagem` segundos: cada tique mais agudo e mais perto do outro, com as fichas
+ * caindo por cima. Devolve como parar no meio, quando ela manda pular.
+ */
+export function comemora(ctx: Ctx, saida: AudioNode, tamanho: TamanhoDaFesta, t: number, contagem: number): (quando: number) => void {
+  if (!temFesta(tamanho)) return nada
+  if (tamanho === 'grande' || tamanho === 'otimo') estouro(ctx, barramento(ctx, saida, PESO[tamanho]), t, tamanho === 'grande' ? 1 : 0.5)
+  if (contagem <= 0) return nada
+  const out = barramento(ctx, saida, PESO[tamanho])
+  const tiques = Math.round(contagem * 15)
+  for (let i = 0; i < tiques; i++) {
+    // A raiz junta os tiques no fim, como o valor, que acelera.
+    const s = Math.pow((i + 1) / tiques, 0.72)
+    const degrau = Math.floor(s * (tamanho === 'grande' ? 14 : tamanho === 'otimo' ? 9 : 5))
+    const nota = 67 + 12 * Math.floor(degrau / DEGRAUS.length) + DEGRAUS[degrau % DEGRAUS.length]
+    tom(ctx, out, 'triangle', mtof(nota), t + s * contagem, 0.1 + 0.07 * s, 0.002, 0.075)
+    tom(ctx, out, 'square', mtof(nota + 12), t + s * contagem, 0.012 + 0.012 * s, 0.002, 0.04, 5200)
+    if (i % 2 === 0) ficha(ctx, out, t + s * contagem + 0.03 + 0.02 * Math.sin(i * 7.3), 0.5 + 0.6 * s)
+  }
+  if (tamanho === 'grande') {
+    // Por baixo, a harmonia anda para cima a cada quarto da contagem, e o rufo cresce até o fecho.
+    const passos = [[48, 55, 64], [50, 57, 65], [53, 60, 69], [55, 62, 71]]
+    passos.forEach((notas, i) => metais(ctx, out, notas, t + 0.35 + (i * (contagem - 0.35)) / passos.length, 0.045 + 0.02 * i, contagem / passos.length))
+    sopro(ctx, out, t + contagem * 0.55, { tipo: 'bandpass', f: 3400, q: 0.5, forca: 0.17, ataque: contagem * 0.44, queda: 0.05 })
+  }
+  return (quando) => {
+    out.gain.cancelScheduledValues(quando)
+    out.gain.setTargetAtTime(0, quando, 0.012)
+  }
+}
+
+/** O valor chegou: duas notas no pequeno, o acorde no bom, e a fanfarra no prêmio grande. */
+export function fecho(ctx: Ctx, saida: AudioNode, tamanho: TamanhoDaFesta, t: number): void {
+  if (!temFesta(tamanho)) return
+  const out = barramento(ctx, saida, PESO[tamanho])
   if (tamanho === 'pequeno') {
-    sininho(ctx, saida, 79, t)
-    sininho(ctx, saida, 84, t + 0.09)
+    sininho(ctx, out, 79, t)
+    sininho(ctx, out, 84, t + 0.09)
     return
   }
-  const out = ctx.createGain()
-  out.gain.value = VOLUME_DA_FESTA[tamanho]
-  out.connect(saida)
-  const voltas = tamanho === 'bom' ? 1 : tamanho === 'otimo' ? 2 : 4
-  for (let volta = 0; volta < voltas; volta++) {
-    ACORDE.forEach((nota, i) => sininho(ctx, out, nota + volta * 2, t + volta * 0.52 + i * 0.1, 1, 0.55))
+  if (tamanho === 'bom') {
+    ACORDE.forEach((nota, i) => sininho(ctx, out, nota, t + i * 0.07, 1.1, 0.8))
+    return
   }
-  const fim = t + voltas * 0.52
-  for (const nota of ACORDE) sininho(ctx, out, nota + (voltas - 1) * 2, fim, 0.8, tamanho === 'grande' ? 1.9 : 0.9)
-  if (tamanho === 'bom') return
-  const chuva = (FESTA_MS[tamanho] / 1000) * 0.72
-  const quantas = Math.round(chuva * 13)
-  for (let i = 0; i < quantas; i++) ficha(ctx, out, t + 0.25 + (chuva * i) / quantas + 0.02 * Math.sin(i * 7.3), 0.75)
-  if (tamanho !== 'grande') return
-  // Os metais por baixo, só no prêmio grande.
-  for (const [i, nota] of [48, 53, 55, 60].entries()) tom(ctx, out, 'sawtooth', mtof(nota), t + i * 0.52, 0.09, 0.04, i === 3 ? 1.7 : 0.5, 1100)
+  if (tamanho === 'otimo') {
+    metais(ctx, out, [60, 64, 67, 72], t, 0.12, 1.1)
+    ACORDE.forEach((nota, i) => sininho(ctx, out, nota + 5 * (i % 2), t + i * 0.06, 1.2, 1.1))
+    for (let i = 0; i < 16; i++) ficha(ctx, out, t + 0.1 + i * 0.075, 0.8)
+    return
+  }
+  // Tá, tá, tá, TAAA: a batida que todo mundo reconhece de longe, e os sinos despencando depois.
+  for (const quando of [0, 0.15, 0.3]) metais(ctx, out, [55, 60, 64, 67], t + quando, 0.15, 0.13)
+  estouro(ctx, out, t + 0.47, 0.75)
+  metais(ctx, out, [48, 55, 60, 64, 67, 72], t + 0.47, 0.17, 2.6)
+  for (let i = 0; i < 20; i++) sininho(ctx, out, ACORDE[i % 4] + 12 * (1 + (i % 3) - Math.floor(i / 8)), t + 0.5 + i * 0.085, 0.85 - i * 0.025, 0.9)
+  for (let i = 0; i < 44; i++) ficha(ctx, out, t + 0.5 + i * 0.055 + 0.02 * Math.sin(i * 7.3), 1 - i * 0.014)
+}
+
+/** Uma máquina festejando no mapa de quem está por perto: o estouro e o fecho, mais curtos, sem a contagem. */
+export function festaNoMapa(ctx: Ctx, saida: AudioNode, tamanho: TamanhoDaFesta, t: number): void {
+  const out = barramento(ctx, saida, 0.75)
+  comemora(ctx, out, tamanho, t, 0)
+  fecho(ctx, out, tamanho, t + (tamanho === 'grande' ? 0.7 : 0.1))
 }
 
 /** O baú destranca e abre. */

@@ -1,5 +1,5 @@
 import type { TamanhoDaFesta } from '../../../regras/cassino/maquinas'
-import { abriuOBau, denteDaAlavanca, festa, ficha, GANHO_DO_CASSINO, negado, parouORolo, puxou, rolando, suspense } from '../som'
+import { abriuOBau, comemora, denteDaAlavanca, fecho, festaNoMapa, ficha, GANHO_DO_CASSINO, negado, parouORolo, puxou, rolando, saidaDoCassino, segura, suspense } from '../som'
 
 /** O som da máquina aberta. Nasce no primeiro gesto de quem joga: antes disso o navegador não deixa tocar. */
 export interface SomDaMaquina {
@@ -8,7 +8,13 @@ export interface SomDaMaquina {
   rolando(): void
   parou(rolo: number, ultimo: boolean): void
   suspense(duraS: number): void
-  festa(tamanho: TamanhoDaFesta): void
+  segura(duraS: number): void
+  /** O estouro e a contagem do valor, por `contagemS` segundos. */
+  comemora(tamanho: TamanhoDaFesta, contagemS: number): void
+  /** O valor chegou, ou ela mandou pular a contagem. */
+  fecho(tamanho: TamanhoDaFesta): void
+  /** A festa de outra pessoa, ouvida do mapa. */
+  noMapa(tamanho: TamanhoDaFesta): void
   bau(): void
   ficha(): void
   negado(): void
@@ -24,14 +30,13 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
   if (typeof AudioContext !== 'function') return null
   try {
     const ctx = new AudioContext()
-    const volume = ctx.createGain()
-    volume.gain.value = ganho * GANHO_DO_CASSINO
-    volume.connect(ctx.destination)
+    const volume = saidaDoCassino(ctx, ganho)
     let calarRolos: ((quando: number) => void) | null = null
     const calar = (): void => {
       calarRolos?.(ctx.currentTime)
       calarRolos = null
     }
+    let pararContagem: ((quando: number) => void) | null = null
     return {
       dente: () => denteDaAlavanca(ctx, volume, ctx.currentTime),
       puxou: () => puxou(ctx, volume, ctx.currentTime),
@@ -44,7 +49,16 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
         if (ultimo) calar()
       },
       suspense: (duraS) => suspense(ctx, volume, ctx.currentTime, duraS),
-      festa: (tamanho) => festa(ctx, volume, tamanho, ctx.currentTime),
+      segura: (duraS) => segura(ctx, volume, ctx.currentTime, duraS),
+      comemora: (tamanho, contagemS) => {
+        pararContagem = comemora(ctx, volume, tamanho, ctx.currentTime, contagemS)
+      },
+      fecho: (tamanho) => {
+        pararContagem?.(ctx.currentTime)
+        pararContagem = null
+        fecho(ctx, volume, tamanho, ctx.currentTime)
+      },
+      noMapa: (tamanho) => festaNoMapa(ctx, volume, tamanho, ctx.currentTime),
       bau: () => abriuOBau(ctx, volume, ctx.currentTime),
       ficha: () => ficha(ctx, volume, ctx.currentTime),
       negado: () => {

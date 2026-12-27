@@ -148,12 +148,38 @@ describe('o cassino no fio e no mapa', () => {
       m.manda('ana', { type: 'cassino.girar', sessao, vez, valor: 1, linhas: 1 })
       festa = m.fio.find(({ para, texto }) => para === 'bia' && texto.includes('"cassino.festa"'))?.texto
     }
-    expect(Object.keys(JSON.parse(festa ?? '{}') as object).sort(), 'sem nome nem valor').toEqual(['emMs', 'forca', 'propId', 'tamanho', 'type'])
+    expect(Object.keys(JSON.parse(festa ?? '{}') as object).sort(), 'sem nome nem valor').toEqual(['emMs', 'forca', 'propId', 'som', 'tamanho', 'type'])
     m.abre('bia')
     m.difunde()
     const saldos = (useMapStore.getState().map.cassino?.contas ?? []).map(({ mentira }) => String(mentira))
     for (const segredo of [String(SALDO_DA_ANA), ...saldos, '"contas"', '"nome":"ana"']) expect(daBia(), segredo).not.toContain(segredo)
     const tudo = m.fio.map(({ texto }) => texto).join('\n')
     for (const segredo of ['nivel', 'impiedoso', 'item-secreto', 'premioItemId', 'devolucao', 'chance', 'pesos']) expect(tudo, segredo).not.toContain(segredo)
+  })
+
+  it('o mestre esconde a máquina com ela jogando: o que ele prepara ali não chega, nem na volta da queda, e a recusa é a de uma peça que saiu', () => {
+    const depoisDe = (some: (map: MapData) => MapData) => {
+      const m = sala(casino({ contas: [{ de: 'ana', nome: 'ana', mentira: 100 }] }))
+      const { sessao } = m.abre('ana')
+      m.fio.splice(0)
+      useMapStore.setState((s) => ({ map: some(s.map) }))
+      m.difunde()
+      const gesto = m.manda('ana', { type: 'cassino.girar', sessao, vez: 1, valor: 1, linhas: 1 }).map(({ msg }) => msg)
+      const pedido = m.manda('ana', { type: 'cassino.pedir', pinId: 'd1' }).map(({ msg }) => msg)
+      m.cai('ana')
+      m.entra('ana', 'ana-2')
+      m.difunde()
+      return { gesto, pedido, fio: m.fio.map(({ texto }) => texto).join('\n') }
+    }
+    const preparada = (map: MapData): MapData => ({
+      ...map,
+      props: map.props.map((prop) => ({ ...prop, secret: true })),
+      desafios: map.desafios?.map((d) => (d.minigame.jogo === 'cassino' ? { ...d, minigame: { ...d.minigame, npc: 'Crupiê Fantasma', fala: 'Ninguém devia ler isto.', apostaMinima: 25 } } : d)),
+    })
+    const escondida = depoisDe(preparada)
+    const tirada = depoisDe((map) => ({ ...map, props: [], desafios: [] }))
+    for (const segredo of ['Crupiê Fantasma', 'Ninguém devia ler isto.']) expect(escondida.fio, segredo).not.toContain(segredo)
+    expect(escondida.gesto).toEqual([{ type: 'cassino.recusado', pinId: 'd1', motivo: 'sumiu' }])
+    expect([escondida.gesto, escondida.pedido], 'escondida e tirada se leem iguais').toEqual([tirada.gesto, tirada.pedido])
   })
 })

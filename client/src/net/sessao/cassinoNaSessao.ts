@@ -1,9 +1,9 @@
 import { carriedItemsOf } from '../../lib/items'
 import { pinoDeMinigameDoMapa } from '../../lib/desafios'
 import type { MapData } from '../../types/map'
-import type { FestaDoCassino, PecaNaHora, SaidaDoCassino } from '../cassinoNoHost'
-import type { CassinoMotivoDaRecusa, CassinoPlayerMessage } from '../protocoloDoCassino'
-import { fichaNoPino, type FichaNoPino, type PorQueNaoAlcanca } from './fichaNoPino'
+import type { FestaDoCassino, PecaAberta, PecaNaHora, SaidaDoCassino } from '../cassinoNoHost'
+import type { CassinoPlayerMessage } from '../protocoloDoCassino'
+import { fichaNoPino, type FichaNoPino } from './fichaNoPino'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
@@ -43,7 +43,7 @@ const pecaNaHora = ({ scene, token, minigame }: FichaNoPino<'cassino'>): PecaNaH
 })
 
 export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao {
-  const { byClient, players, cassinoNoHost, autoriaDosItens, statusOf, sceneFor, memoryFor, inPausedScene, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
+  const { byClient, players, cassinoNoHost, autoriaDosItens, statusOf, sceneFor, memoryFor, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
   let acesasAntes = ''
 
   const verQuemEstaAceso = (): Pick<HostResult, 'acesasMudaram'> => {
@@ -63,20 +63,16 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
       return [{ clientId, msg: { type: 'cassino.festa' as const, ...festa } }]
     })
 
-  /** Sem conferir a distância: para mostrar a conta e a volta de uma queda. Gastar sempre passa pela conferência inteira. */
-  const pecaDe = (world: HostWorld) => (playerId: string, pinId: string, tokenId: string): PecaNaHora | null => {
+  /**
+   * Sem conferir a distância: para mostrar a conta e a volta de uma queda. Gastar sempre passa pela conferência inteira. A peça
+   * tem de estar na última tela dela: escondida, o que o mestre prepara ali não sai. Quem ele chamou joga até sem vê-la no mapa.
+   */
+  const pecaDe = (world: HostWorld) => ({ playerId, pinId, tokenId, chamada }: PecaAberta): PecaNaHora | null => {
+    if (!chamada && telaDoJogador.get(playerId)?.pins.some(({ id }) => id === pinId) !== true) return null
     const scene: HostScene | null = sceneFor(playerId, world)
     const minigame = scene === null ? undefined : pinoDeMinigameDoMapa(scene.map, pinId)?.minigame
     const token = scene?.map.tokens.find(({ id }) => id === tokenId)
     return scene === null || token === undefined || minigame?.jogo !== 'cassino' ? null : pecaNaHora({ scene, token, minigame })
-  }
-
-  /** O "não dá" com o motivo que ela pode entender: a cena em pausa, ou a peça que o mestre tirou. */
-  const porQueNao = (motivo: PorQueNaoAlcanca, playerId: string, pinId: string, world: HostWorld): CassinoMotivoDaRecusa => {
-    const scene = sceneFor(playerId, world)
-    if (motivo !== 'indisponivel' || scene === null) return motivo
-    if (inPausedScene(scene)) return 'pausa'
-    return pinoDeMinigameDoMapa(scene.map, pinId) === undefined ? 'sumiu' : motivo
   }
 
   return {
@@ -91,14 +87,14 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
       if (statusOf(playerId) !== 'playing') return { outbound: [] }
       if (msg.type === 'cassino.pedir') {
         const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: msg.pinId }, world)
-        if (typeof achada === 'string') return reply(clientId, { type: 'cassino.recusado', pinId: msg.pinId, motivo: porQueNao(achada, playerId, msg.pinId, world) })
+        if (typeof achada === 'string') return reply(clientId, { type: 'cassino.recusado', pinId: msg.pinId, motivo: achada })
         return { outbound: cassinoNoHost.abrir(playerId, msg.pinId, objetoDaPeca(achada.scene.map, msg.pinId), pecaNaHora(achada), false), ...verQuemEstaAceso() }
       }
       const aberta = cassinoNoHost.abertaDe(playerId, msg.sessao)
       if (aberta === null) return { outbound: [] }
       // A mesma ficha que abriu: a conta e a bolsa não trocam de dona no meio.
       const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: aberta.pinId, tokenId: aberta.tokenId, deLonge: aberta.chamada }, world)
-      if (typeof achada === 'string') return { outbound: cassinoNoHost.recusar(playerId, porQueNao(achada, playerId, aberta.pinId, world)) }
+      if (typeof achada === 'string') return { outbound: cassinoNoHost.recusar(playerId, achada) }
       const { outbound, mudanca, bolsa, mochila, festa, seNaoGravar } = cassinoNoHost.gesto(playerId, msg, pecaNaHora(achada))
       if (mudanca === undefined) return { outbound }
       return {
@@ -131,7 +127,7 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
       return { outbound, ...verQuemEstaAceso(), convite: outbound.length > 0 ? { ok: true, chamadas: outbound.length } : { ok: false, motivo: peca ? 'ninguem' : 'pino' } }
     },
 
-    entrou: (playerId, world) => cassinoNoHost.entrou(playerId, (pinId, tokenId) => pecaDe(world)(playerId, pinId, tokenId)),
+    entrou: (playerId, world) => cassinoNoHost.entrou(playerId, pecaDe(world)),
     contasQueMudaram: (world) => cassinoNoHost.contasQueMudaram(pecaDe(world)),
     verQuemEstaAceso,
   }

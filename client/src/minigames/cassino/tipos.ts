@@ -1,5 +1,6 @@
 import { FRENTE_DA_MAQUINA, PECAS_DO_CASSINO, type PecaDoCassino } from '../../regras/cassino/maquinas'
 import { CASSINO_COM_JOGO } from '../../regras/cassino/chave'
+import type { PartesDaFesta } from '../../regras/cassino/festa'
 import type { NivelDoCassino } from '../../regras/cassino/niveis'
 
 /**
@@ -16,8 +17,7 @@ export const APOSTAS_MINIMAS = [1, 5, 10, 25] as const
 /** O que ela escolhe na máquina, em vezes a aposta mínima. */
 export const MULTIPLOS_DA_APOSTA = [1, 2, 5, 10] as const
 
-/** Som e festa de cada máquina, em por cento. Zero = desligado. */
-export const FORCA_CHEIA = 100
+export { FORCA_CHEIA } from '../../regras/cassino/festa'
 
 export interface MinigameCassino {
   jogo: 'cassino'
@@ -32,6 +32,8 @@ export interface MinigameCassino {
   /** Ausente = 100. */
   som?: number
   festa?: number
+  /** A força de cada parte da festa (`regras/cassino/festa.ts`), vezes a da festa. Ausente = 100. */
+  partes?: PartesDaFesta
 }
 
 export const NOME_DA_PECA: Readonly<Record<PecaDoCassino, string>> = {

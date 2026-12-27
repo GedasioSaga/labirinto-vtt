@@ -80,6 +80,28 @@ it('com o prêmio grande já pago, o saldo, a tabela e o letreiro só mudam quan
   expect(naTela()).toMatchObject({ saldo: '493', tabela: '401', letreiro: 'Prêmio grande 401', recado: 'Prêmio grande: 402 fichas!', botao: 'Girar' })
 })
 
+it('no prêmio grande a tela para um instante, depois o valor sobe; o primeiro toque o traz inteiro, e só o segundo gira', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  Element.prototype.animate ??= () => ({ cancel: () => undefined }) as unknown as Animation
+  cassino = { ...cassino, sessao: 'f', convite: { ...cassino.convite, sessao: 'f', festa: 100 } }
+  await mostrar()
+  await girar()
+  chega({ ...GRANDE, sessao: 'f' })
+  await mostrar()
+  const segura = () => document.querySelector('.cassino')?.hasAttribute('data-segura') === true
+  for (let i = 0; i < 60 && !segura(); i++) await passar(100)
+  expect(segura()).toBe(true)
+  expect(naTela(), 'parada, a tela ainda não diz quanto').toMatchObject({ saldo: '91', recado: '' })
+  await passar(1_100)
+  expect(naTela()).toMatchObject({ botao: 'Pular', recado: '' })
+  const antes = cassino.vez
+  await act(async () => document.querySelector<HTMLButtonElement>('.cas-botao')?.click())
+  await passar(800)
+  expect([texto('.cas-placa__valor'), naTela().saldo, cassino.vez]).toEqual(['+402', '493', antes])
+  await girar()
+  expect(cassino.vez).toBe(antes + 1)
+})
+
 it('o pedido que se perdeu na queda: os rolos param, nada foi cobrado, e ela pode girar de novo', async () => {
   await girar()
   await passar(1_000)

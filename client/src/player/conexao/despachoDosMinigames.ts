@@ -13,7 +13,8 @@ import { parseDocumentoHostMessage } from '../../net/protocoloDoDocumento'
 import { parseAlquimiaHostMessage, type AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { ALQUIMIA_RECUSA_AVISO_MS, receberAlquimia } from '../estadoDaAlquimia'
 import { parseCassinoHostMessage, type CassinoPlayerMessage } from '../../net/protocoloDoCassino'
-import { CASSINO_RECUSA_AVISO_MS, FESTA_NO_MAPA_MS, receberCassino, textoDaRecusaDoCassino } from '../estadoDoCassino'
+import { CASSINO_RECUSA_AVISO_MS, receberCassino, textoDaRecusaDoCassino } from '../estadoDoCassino'
+import { festaNoMapaMs } from '../../regras/cassino/festa'
 import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import { parsePescaHostMessage, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
 import { parseJogoDeMesaHostMessage } from '../../net/protocoloDoJogoDeMesa'
@@ -243,7 +244,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
           setTimeout(() => {
             const restam = ctx.state.festasDoCassino?.filter((outra) => outra.id !== id) ?? []
             ctx.setState({ festasDoCassino: restam.length === 0 ? undefined : restam })
-          }, festa.emMs + FESTA_NO_MAPA_MS)
+          }, festa.emMs + festaNoMapaMs(festa.tamanho))
           return
         }
         const aberta = ctx.state.cassino
@@ -254,6 +255,16 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         if (msg.type === 'cassino.recusado' && aberta?.convite.pinId !== msg.pinId) {
           avisarNoMapaDoCassino(ctx, textoDaRecusaDoCassino(msg.motivo), CASSINO_RECUSA_AVISO_MS)
           return
+        }
+        // Outra levou o que a mesa juntou: a placa dela só desce quando os rolos da outra pararem, senão ela sabe do prêmio antes.
+        const poteDeAntes = aberta?.conta.pote
+        if (msg.type === 'cassino.conta' && msg.poteEmMs !== undefined && poteDeAntes !== undefined) {
+          const { pote } = msg.conta
+          setTimeout(() => {
+            const agora = ctx.state.cassino
+            if (agora?.sessao === msg.sessao && agora.conta.pote === poteDeAntes) ctx.setState({ cassino: { ...agora, conta: { ...agora.conta, pote } } })
+          }, msg.poteEmMs)
+          msg.conta = { ...msg.conta, pote: poteDeAntes }
         }
         const cassino = receberCassino(aberta, msg)
         if (cassino !== aberta) ctx.setState({ cassino, avisoDoCassino: undefined })

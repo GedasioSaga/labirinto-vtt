@@ -35,8 +35,6 @@ export const CASSINO_RECUSA_AVISO_MS = 4000
 export const CASSINO_BATALHA_AVISO_MS = 9000
 /** Sem resposta depois disto, o mesmo gesto sai de novo: pelo número dele, o mestre não cobra duas vezes. */
 export const CASSINO_REPETE_MS = 5000
-/** Depois do último rolo, quanto a festa fica no mapa. */
-export const FESTA_NO_MAPA_MS = 4500
 
 /** Por que não valeu, e o que fazer. Nada foi gasto em nenhum dos casos. */
 export function textoDaRecusaDoCassino(motivo: MotivoNaTela): string {

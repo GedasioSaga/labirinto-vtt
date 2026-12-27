@@ -1,5 +1,6 @@
 import { isRecord } from '../lib/fio/validar'
 import { FALA_MAX_LENGTH, NPC_MAX_LENGTH } from '../minigames/cassino/tipos'
+import { lerPartesDaFesta, type PartesDaFesta } from '../regras/cassino/festa'
 import { NOME_DO_SIMBOLO, PECAS_DO_CASSINO, type Aposta, type GanhoNaLinha, type Giro, type PecaDoCassino, type Rodada, type SimboloDoCassino, type TamanhoDaFesta } from '../regras/cassino/maquinas'
 import type { ModoDasFichas } from '../types/mapa/cassino'
 
@@ -29,7 +30,7 @@ const NOME_DO_PREMIO_MAX = 120
 /**
  * Por que o mestre não deixou: `longe` = nenhuma ficha dela encostada; `batalha` = a cena está em combate; `fichas` = não tem
  * para esta aposta; `moedas` = a bolsa não dá, ou não cabe; `aposta` = a máquina não aceita mais este valor; `pausa` = a cena
- * está em pausa; `sumiu` = a peça saiu do mapa; `indisponivel` = o resto.
+ * está em pausa; `sumiu` = a peça saiu do mapa, ou da tela dela; `indisponivel` = o resto.
  */
 const MOTIVOS = ['longe', 'batalha', 'fichas', 'moedas', 'aposta', 'pausa', 'sumiu', 'indisponivel'] as const
 export type CassinoMotivoDaRecusa = (typeof MOTIVOS)[number]
@@ -71,6 +72,8 @@ export interface CassinoMaquinaMessage {
   /** Som e festa, de 0 a 100. */
   som: number
   festa: number
+  /** As partes da festa que o mestre mexeu. Ausente = todas no cheio. */
+  partes?: PartesDaFesta
   /** O mestre chamou: ela escolhe entrar ou não. */
   convite?: true
   /** O mestre mexeu na peça com ela aberta: as regras de agora, sem tocar no que está no ar. */
@@ -100,6 +103,8 @@ export interface CassinoContaMessage {
   conta: ContaNaTela
   /** O gesto dela que esta conta responde. Ausente = mudou sem ela pedir. */
   vez?: number
+  /** Outra levou o que a mesa juntou: o prêmio novo só aparece na placa dela depois disto. */
+  poteEmMs?: number
 }
 
 export interface CassinoRecusadoMessage {
@@ -116,6 +121,8 @@ export interface CassinoFestaMessage {
   emMs: number
   /** A força da festa desta máquina, de 0 a 100. */
   forca: number
+  /** O volume do som dela no mapa, de 0 a 100. Ausente = muda. */
+  som?: number
 }
 
 export type CassinoHostMessage = CassinoMaquinaMessage | CassinoGiroMessage | CassinoContaMessage | CassinoRecusadoMessage | CassinoFestaMessage
@@ -224,11 +231,13 @@ function lerMaquina(valor: Record<string, unknown>, sessao: string): CassinoMaqu
   const conta = lerConta(valor.conta)
   if (!ehId(pinId) || !ehId(tokenId) || peca === undefined || conta === null || !ehTexto(npc, NPC_MAX_LENGTH) || !ehTexto(fala, FALA_MAX_LENGTH) || !ehInteiro(apostaMinima, 1) || !ehInteiro(valor.vez, 0, VEZ_MAX)) return null
   const ultimo = valor.ultimo === undefined ? null : lerGiroNaTela(valor.ultimo)
+  const partes = lerPartesDaFesta(valor.partes)
   return {
     type: 'cassino.maquina', sessao, pinId, tokenId, peca, npc, fala, apostaMinima, conta, vez: valor.vez,
     balcaoAqui: valor.balcaoAqui === true,
     som: ehInteiro(som, 0, 100) ? som : 100,
     festa: ehInteiro(festa, 0, 100) ? festa : 100,
+    ...(partes === undefined ? {} : { partes }),
     ...(isRecord(premio) && ehTexto(premio.nome, NOME_DO_PREMIO_MAX) && premio.nome !== '' ? { premio: { nome: premio.nome } } : {}),
     ...(valor.convite === true ? { convite: true as const } : {}),
     ...(valor.mudou === true ? { mudou: true as const } : {}),
@@ -251,13 +260,13 @@ export function parseCassinoHostMessage(valor: unknown): CassinoHostMessage | nu
   }
   if (type === 'cassino.festa') {
     const tamanho = TAMANHOS.find((nome) => nome === valor.tamanho)
-    return ehId(valor.propId) && tamanho !== undefined && ehInteiro(valor.emMs, 0, ESPERA_DA_FESTA_MAX_MS) && ehInteiro(valor.forca, 0, 100) ? { type, propId: valor.propId, tamanho, emMs: valor.emMs, forca: valor.forca } : null
+    return ehId(valor.propId) && tamanho !== undefined && ehInteiro(valor.emMs, 0, ESPERA_DA_FESTA_MAX_MS) && ehInteiro(valor.forca, 0, 100) ? { type, propId: valor.propId, tamanho, emMs: valor.emMs, forca: valor.forca, ...(ehInteiro(valor.som, 0, 100) ? { som: valor.som } : {}) } : null
   }
   if (!ehId(sessao)) return null
   if (type === 'cassino.maquina') return lerMaquina(valor, sessao)
   const conta = lerConta(valor.conta)
   if (conta === null) return null
-  if (type === 'cassino.conta') return { type, sessao, conta, ...(ehInteiro(valor.vez, 1, VEZ_MAX) ? { vez: valor.vez } : {}) }
+  if (type === 'cassino.conta') return { type, sessao, conta, ...(ehInteiro(valor.vez, 1, VEZ_MAX) ? { vez: valor.vez } : {}), ...(ehInteiro(valor.poteEmMs, 0, ESPERA_DA_FESTA_MAX_MS) ? { poteEmMs: valor.poteEmMs } : {}) }
   if (type !== 'cassino.giro') return null
   const giro = lerGiroNaTela(valor)
   return giro === null ? null : { type, sessao, ...giro, conta }

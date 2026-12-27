@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type JSX, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type JSX, type Ref } from 'react'
 import type { GiroNaTela } from '../../../net/protocoloDoCassino'
-import { custoDaAposta, FRENTE_DA_MAQUINA, ROLOS_PARA_ABRIR, tamanhoDaFesta, type MaquinaDoCassino, type Rodada, type TamanhoDaFesta } from '../../../regras/cassino/maquinas'
+import { pausaDaFestaMs } from '../../../regras/cassino/festa'
+import { custoDaAposta, FRENTE_DA_MAQUINA, ROLOS_PARA_ABRIR, tamanhoDaFesta, type MaquinaDoCassino, type Rodada } from '../../../regras/cassino/maquinas'
 import { PuxadaEmCena, simbolosDaMaquina, type EventoDaPuxada } from '../encenacao'
 import { casaDoAlto, VOLTA } from '../movimento'
-import { FESTA_MS } from '../som'
 import { Alavanca, type MaoNaAlavanca } from './Alavanca'
 import type { SomDaMaquina } from './audio'
 import { ALTURA, Corpo, LARGURA, MEDIDAS } from './corpos'
-import { Festa } from './Festa'
 import { imagemDoSimbolo, prepararRastros, rastroDoSimbolo } from './simbolos'
+import { festejando, type FestaEmCena, type ForcasDaFesta, type MaoNaFesta } from './useFestaEmCena'
 
 /**
- * A MÁQUINA ABERTA: o corpo, os rolos, a alavanca (ou o botão) e a festa. Quem anda os rolos é a `PuxadaEmCena`; aqui ela é
+ * A MÁQUINA ABERTA: o corpo, os rolos, a alavanca (ou o botão) e as luzes da festa. Quem anda os rolos é a `PuxadaEmCena`; aqui ela é
  * pintada quadro a quadro, só com `transform`. Nada desta tela decide prêmio: ela mostra o que o mestre mandou.
  */
 
@@ -33,10 +33,11 @@ interface MaquinaProps {
   linhas: number
   /** O prêmio grande que ela já pode ver, em fichas: o da aposta mais o que a mesa juntou. */
   grande: number
-  /** De 0 a 1. */
-  festa: number
+  /** A festa que a tela mostra agora, e quem a conduz. */
+  festa: FestaEmCena | null
+  maoDaFesta?: MaoNaFesta
+  forcas: ForcasDaFesta
   calmo: boolean
-  premio?: string
   som(): SomDaMaquina | null
   /** Manda a puxada ao mestre. `false` = não saiu, e os rolos nem arrancam. */
   aoPuxar(): boolean
@@ -56,7 +57,6 @@ interface Vista {
   /** Pediu pressa nos giros grátis. */
   ligeiro: boolean
   bau: boolean
-  festa: TamanhoDaFesta
 }
 
 const CASAS = VOLTA + 4
@@ -72,11 +72,11 @@ const casasDoGanho = (maquina: MaquinaDoCassino, rodada: Rodada | null, i: numbe
 }
 
 export function Maquina(props: MaquinaProps): JSX.Element {
-  const { ref, maquina, giro, encenar, recusa, linhas, grande, festa: forca, calmo, premio, som, aoPuxar, aoEscolherLinhas, aoMexer } = props
+  const { ref, maquina, giro, encenar, recusa, linhas, grande, festa, maoDaFesta, forcas, calmo, som, aoPuxar, aoEscolherLinhas, aoMexer } = props
   const frente = FRENTE_DA_MAQUINA[maquina]
-  const { vidro, letreiro, botao, bandeja } = MEDIDAS[maquina]
+  const { vidro, letreiro, botao } = MEDIDAS[maquina]
   const parada = giro !== undefined && !encenar ? (giro.giro.rodadas[giro.giro.rodadas.length - 1] ?? null) : null
-  const [vista, setVista] = useState<Vista>({ correndo: false, pararam: frente.rolos, suspense: false, rodada: parada, indice: 0, parando: false, ligeiro: false, bau: false, festa: 'nada' })
+  const [vista, setVista] = useState<Vista>({ correndo: false, pararam: frente.rolos, suspense: false, rodada: parada, indice: 0, parando: false, ligeiro: false, bau: false })
   const [linhaVista, setLinhaVista] = useState(0)
 
   const fitas = useRef<(HTMLDivElement | null)[]>([])
@@ -141,27 +141,34 @@ export function Maquina(props: MaquinaProps): JSX.Element {
       } else if (evento.tipo === 'tesouro') {
         som()?.bau()
         setVista((v) => ({ ...v, bau: true }))
+      } else if (evento.tipo === 'segura') {
+        maoDaFesta?.segurar(atual?.vez ?? 0, evento.ms)
       } else {
         const tamanho = atual === undefined ? 'nada' : tamanhoDaFesta(atual.giro.premio, custoDaAposta(maquina, atual.aposta), atual.giro.grande !== undefined)
-        som()?.festa(tamanho)
-        setVista((v) => ({ ...v, correndo: false, bau: false, festa: tamanho }))
+        maoDaFesta?.comecar(atual?.vez ?? 0, tamanho)
+        setVista((v) => ({ ...v, correndo: false, bau: false }))
         aoMexer(false)
       }
     }
   })
 
   // A resposta do mestre, ou a puxada que ficou no ar quando a conexão caiu: aí os rolos arrancam agora.
+  const pausa = useRef(forcas.pausa)
+  useLayoutEffect(() => {
+    pausa.current = forcas.pausa
+  }, [forcas.pausa])
   const vezVista = useRef(encenar ? 0 : (giro?.vez ?? 0))
   useEffect(() => {
     if (giro === undefined || giro.vez === vezVista.current) return
     vezVista.current = giro.vez
     const agora = performance.now()
     if (cena.fase === 'parada') cena.puxar(agora)
-    cena.chegou(giro.giro, agora)
-    setVista((v) => ({ ...v, correndo: true, parando: false, rodada: null, festa: 'nada', pararam: 0 }))
+    cena.chegou(giro.giro, agora, pausaDaFestaMs(giro.giro, pausa.current))
+    maoDaFesta?.limpar()
+    setVista((v) => ({ ...v, correndo: true, parando: false, rodada: null, pararam: 0 }))
     aoMexer(true)
     andar()
-  }, [andar, aoMexer, cena, giro])
+  }, [andar, aoMexer, cena, giro, maoDaFesta])
 
   useEffect(() => {
     if (recusa === undefined) return
@@ -180,14 +187,11 @@ export function Maquina(props: MaquinaProps): JSX.Element {
     if (!calmo) prepararRastros(simbolosDaMaquina(maquina)).catch(() => undefined)
   }, [calmo, maquina])
 
-  // A festa acaba sozinha, e as linhas que pagaram se revezam enquanto a máquina está parada; no prêmio grande, só depois da festa.
-  useEffect(() => {
-    if (vista.festa === 'nada' || vista.festa === 'devolveu') return
-    const fim = setTimeout(() => setVista((v) => ({ ...v, festa: 'nada' })), FESTA_MS[vista.festa])
-    return () => clearTimeout(fim)
-  }, [vista.festa])
+  // As linhas que pagaram se revezam enquanto a máquina está parada; no prêmio grande, só depois da festa.
   const quantosGanhos = vista.rodada?.ganhos.length ?? 0
-  const noGrande = vista.festa === 'grande'
+  const noGrande = festa?.tamanho === 'grande' && festa.fase !== 'sobra'
+  const contando = festa?.fase === 'contando'
+  const acesa = festejando(festa) && forcas.luzes > 0 ? festa.tamanho : 'nada'
   useEffect(() => {
     if (quantosGanhos < 2 || noGrande) return
     const troca = setInterval(() => setLinhaVista((i) => i + 1), TROCA_DE_LINHA_MS)
@@ -203,17 +207,23 @@ export function Maquina(props: MaquinaProps): JSX.Element {
       apressar()
       return
     }
+    // O valor ainda sobe: o primeiro toque o traz inteiro, e só o seguinte gira.
+    if (contando) {
+      maoDaFesta?.pular()
+      return
+    }
     if (!aoPuxar()) {
       som()?.negado()
       return
     }
     som()?.puxou()
     som()?.rolando()
-    setVista((v) => ({ ...v, correndo: true, rodada: null, indice: 0, ligeiro: false, festa: 'nada', pararam: 0, suspense: false }))
+    maoDaFesta?.limpar()
+    setVista((v) => ({ ...v, correndo: true, rodada: null, indice: 0, ligeiro: false, pararam: 0, suspense: false }))
     aoMexer(true)
     cena.puxar(performance.now())
     andar()
-  }, [andar, aoMexer, aoPuxar, apressar, cena, som])
+  }, [andar, aoMexer, aoPuxar, apressar, cena, contando, maoDaFesta, som])
   useImperativeHandle(ref, () => ({ agir: () => (braco.current === null ? agir() : braco.current.puxar()), apressar }), [agir, apressar])
 
   const ganhoVisto = quantosGanhos === 0 ? null : linhaVista % quantosGanhos
@@ -221,13 +231,23 @@ export function Maquina(props: MaquinaProps): JSX.Element {
   const ganho = ganhoVisto === null ? undefined : vista.rodada?.ganhos[ganhoVisto]
   const gratis = giro !== undefined && vista.indice > 0 ? `Giro grátis ${vista.indice} de ${giro.giro.rodadas.length - 1}` : null
   const acelera = gratis !== null && !vista.ligeiro
-  const nomeDoGesto = vista.correndo ? (acelera ? 'Acelerar os giros grátis' : 'Parar os rolos') : maquina === 'antigo' ? 'Puxar a alavanca' : 'Girar'
+  /** O valor do prêmio grande só aparece contando: escrito na linha antes, ele estragaria a festa. */
+  const escondeOValor = contando || (vista.correndo && giro?.giro.grande !== undefined) || (festejando(festa) && festa.tamanho === 'grande')
+  /** A placa do valor passa por cima do letreiro: ele apaga, em vez de os dois se misturarem. */
+  const comAPlaca = festejando(festa) && festa.tamanho !== 'bom'
+  const nomeDoGesto = contando ? 'Pular a contagem' : vista.correndo ? (acelera ? 'Acelerar os giros grátis' : 'Parar os rolos') : maquina === 'antigo' ? 'Puxar a alavanca' : 'Girar'
 
   return (
-    <div className="cas-maquina" data-maquina={maquina} data-festa={vista.festa} data-correndo={vista.correndo || undefined} data-calmo={calmo || undefined}>
+    <div
+      className="cas-maquina" data-maquina={maquina} data-correndo={vista.correndo || undefined} data-calmo={calmo || undefined} style={{ '--luzes': forcas.luzes } as CSSProperties}
+      data-festa={acesa} data-segura={festa?.fase === 'segura' || undefined}
+    >
+      <div className="cas-raios" />
       <Corpo maquina={maquina} />
-      <output className="cas-letreiro" style={{ left: pct(letreiro.x, LARGURA), top: pct(letreiro.y, ALTURA), width: pct(letreiro.w, LARGURA), height: pct(letreiro.h, ALTURA) }}>
-        {gratis ?? `Prêmio grande ${grande.toLocaleString('pt-BR')}`}
+      <div className="cas-acesa" />
+      <div className="cas-sombra" />
+      <output className="cas-letreiro" data-apagado={comAPlaca || undefined} style={{ left: pct(letreiro.x, LARGURA), top: pct(letreiro.y, ALTURA), width: pct(letreiro.w, LARGURA), height: pct(letreiro.h, ALTURA) }}>
+        {acesa === 'grande' ? 'Prêmio grande!' : gratis ?? `Prêmio grande ${grande.toLocaleString('pt-BR')}`}
       </output>
       <div className="cas-vidro" ref={vidroRef} style={{ left: pct(vidro.x, LARGURA), top: pct(vidro.y, ALTURA), width: pct(vidro.w, LARGURA), height: pct(vidro.h, ALTURA) }}>
         {Array.from({ length: frente.rolos }, (_, i) => (
@@ -245,7 +265,7 @@ export function Maquina(props: MaquinaProps): JSX.Element {
         <svg className="cas-linhas" viewBox={`0 0 ${frente.rolos * 100} 300`} preserveAspectRatio="none" aria-hidden="true">
           {ganho !== undefined && <polyline key={ganho.linha} points={frente.linhas[ganho.linha].map((altura, i) => `${i * 100 + 50},${altura * 100 + 50}`).join(' ')} />}
         </svg>
-        {ganho !== undefined && <b className="cas-valor" data-em-cima={frente.linhas[ganho.linha][Math.floor(frente.rolos / 2)] === 2 || undefined}>+{ganho.valor.toLocaleString('pt-BR')}</b>}
+        {ganho !== undefined && !escondeOValor && <b className="cas-valor" data-em-cima={frente.linhas[ganho.linha][Math.floor(frente.rolos / 2)] === 2 || undefined}>+{ganho.valor.toLocaleString('pt-BR')}</b>}
         <span className="cas-seta esquerda" /><span className="cas-seta direita" />
       </div>
       {botao !== undefined && (
@@ -253,7 +273,7 @@ export function Maquina(props: MaquinaProps): JSX.Element {
           type="button" className="cas-botao" aria-label={nomeDoGesto} title={nomeDoGesto} data-comprido={(vista.correndo && (acelera || vista.parando)) || undefined} onClick={agir}
           style={{ left: pct(botao.x - botao.r, LARGURA), top: pct(botao.y - botao.r, ALTURA), width: pct(botao.r * 2, LARGURA), height: pct(botao.r * 2, ALTURA) }}
         >
-          {!vista.correndo ? 'Girar' : vista.parando ? 'Parando' : acelera ? 'Acelerar' : 'Parar'}
+          {contando ? 'Pular' : !vista.correndo ? 'Girar' : vista.parando ? 'Parando' : acelera ? 'Acelerar' : 'Parar'}
         </button>
       )}
       {maquina === 'antigo' && (
@@ -276,13 +296,6 @@ export function Maquina(props: MaquinaProps): JSX.Element {
           <strong>O baú abriu: {giro.giro.tesouro.vezes} vezes a aposta</strong>
           <span>{ROLOS_PARA_ABRIR} baús no vidro abrem o tesouro</span>
         </div>
-      )}
-      {giro !== undefined && (
-        <Festa
-          key={giro.vez} tamanho={vista.festa} premio={giro.giro.premio} forca={forca} calmo={calmo}
-          bandeja={{ x: (bandeja.x / LARGURA) * 100, y: (bandeja.y / ALTURA) * 100 }}
-          {...(giro.levouOPremio === true && premio !== undefined ? { item: premio } : {})}
-        />
       )}
     </div>
   )

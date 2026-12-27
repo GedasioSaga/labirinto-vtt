@@ -1,10 +1,12 @@
 import { useEffect, useId, useState } from 'react'
-import { applyItemsInScene } from '../../stores/adventureStore'
+import { applyItemsInScene, useAdventureStore } from '../../stores/adventureStore'
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
-import { ponteDoCassino, useCassinoDoMestreStore } from '../../stores/cassinoDoMestreStore'
+import { ponteDoCassino, useCassinoDoMestreStore, type OQueJaSeViu, type PuxadaEscondida } from '../../stores/cassinoDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
+import { BotaoVerOPremioGrande } from '../../minigames/cassino/tela/VerOPremioGrande'
 import { APOSTAS_MINIMAS, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
-import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, modoDasFichas, saldoDaConta } from '../../regras/cassino/fichas'
+import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, modoDasFichas, premioNoAr, saldoDaConta } from '../../regras/cassino/fichas'
+import { NOME_DA_PARTE, PARTES_DA_FESTA, type ParteDaFesta } from '../../regras/cassino/festa'
 import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, PECAS_DO_CASSINO, type MaquinaDoCassino, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import { NIVEIS_DO_CASSINO, type NivelDoCassino } from '../../regras/cassino/niveis'
 import { GIROS_DA_NOITE } from '../../regras/cassino/noites'
@@ -13,6 +15,7 @@ import { verbeteDoItemDoAcervo } from '../../regras/itemDoAcervoParaElas'
 import type { ContaDoCassino, ModoDasFichas } from '../../types/mapa/cassino'
 import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
 import { Botao } from '../grimorio/Botao'
+import { GrupoAvancado } from '../grimorio/Nota'
 import { Deslizante } from '../livro/BrilhoESomDoObjetoFicha'
 import { NomeDoPreludio } from '../livro/NomeDoPreludio'
 import { CampoDeTexto, Pastilhas } from './campos'
@@ -87,6 +90,8 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
             <legend className="lb-label">Som e festa desta máquina</legend>
             <Deslizante rotulo="Som" valor={minigame.som ?? FORCA_CHEIA} mostra={forca(minigame.som)} min={0} max={100} passo={5} onChange={(som) => mudar({ som })} />
             <Deslizante rotulo="Festa" valor={minigame.festa ?? FORCA_CHEIA} mostra={forca(minigame.festa)} min={0} max={100} passo={5} onChange={(festa) => mudar({ festa })} />
+            <BotaoVerOPremioGrande maquina={peca} minigame={minigame} className="lb-btn lb-btn--sm" />
+            <PartesDaFesta minigame={minigame} onChange={onChange} />
           </fieldset>
         </>
       )}
@@ -126,6 +131,23 @@ function NoitesNoLucro({ maquina, nivel, apostaMinima }: { maquina: MaquinaDoCas
 
 const forca = (valor = FORCA_CHEIA): string => (valor === 0 ? 'Desligado' : `${valor}%`)
 
+/** Cada parte da festa, com a força dela: zero desliga só aquela. */
+function PartesDaFesta({ minigame, onChange }: Pick<PainelDoCassinoProps, 'minigame' | 'onChange'>) {
+  const { partes, ...semPartes } = minigame
+  const mudar = (parte: ParteDaFesta, valor: number) => {
+    const { [parte]: _antes, ...outras } = partes ?? {}
+    const novas = valor === FORCA_CHEIA ? outras : { ...outras, [parte]: valor }
+    onChange(Object.keys(novas).length === 0 ? semPartes : { ...semPartes, partes: novas })
+  }
+  return (
+    <GrupoAvancado rotulo="As partes da festa">
+      {PARTES_DA_FESTA.map((parte) => (
+        <Deslizante key={parte} rotulo={NOME_DA_PARTE[parte]} valor={partes?.[parte] ?? FORCA_CHEIA} mostra={forca(partes?.[parte])} min={0} max={100} passo={5} onChange={(valor) => mudar(parte, valor)} />
+      ))}
+    </GrupoAvancado>
+  )
+}
+
 function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<PainelDoCassinoProps, 'minigame' | 'onChange'>) {
   const itens = useAcervoDeItensStore((s) => s.itens)
   useEffect(() => void lerOAcervoSeFaltar(), [])
@@ -143,8 +165,15 @@ function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<Painel
   )
 }
 
+/** A linha de quem joga conta só o que a tela dela já mostrou. */
+function oQueSeSabe({ giros }: { giros: number }, visto: OQueJaSeViu = { giros: 0, ultima: null }): string {
+  if (giros > visto.giros) return 'os rolos estão girando'
+  return `${giros === 1 ? '1 giro' : `${giros} giros`}${visto.ultima === null ? '' : `, ${O_QUE_SAIU[visto.ultima]}`}`
+}
+
 function QuemJoga({ pinId }: { pinId: string }) {
   const pecas = useCassinoDoMestreStore((s) => s.pecas).filter((mesa) => mesa.pinId === pinId)
+  const vistas = useCassinoDoMestreStore((s) => s.vistas)
   const [recado, setRecado] = useState('')
   const chamar = () => {
     const ponte = ponteDoCassino()
@@ -162,7 +191,7 @@ function QuemJoga({ pinId }: { pinId: string }) {
       {pecas.length === 0 && <span className="lb-label">Ninguém. Quem encosta a ficha na peça joga sozinho, sem você chamar.</span>}
       {pecas.map((mesa) => (
         <span key={mesa.sessao} className="lb-label">
-          {mesa.nome}: {mesa.status === 'jogando' ? `${mesa.giros === 1 ? '1 giro' : `${mesa.giros} giros`}${mesa.ultima === null ? '' : `, ${O_QUE_SAIU[mesa.ultima]}`}` : 'chamada, ainda não entrou'}
+          {mesa.nome}: {mesa.status === 'jogando' ? oQueSeSabe(mesa, vistas[mesa.sessao]) : 'chamada, ainda não entrou'}
         </span>
       ))}
       <Botao onClick={chamar}>Chamar quem está na sala</Botao>
@@ -177,7 +206,8 @@ function FichasDaCena() {
   const tokens = useMapStore((s) => s.map.tokens)
   const { ajustarCassino } = useMapStore.getState()
   const modo = modoDasFichas(cassino)
-  const pote = Math.floor((cassino?.pote ?? 0) / CENTESIMOS)
+  const noAr = usePuxadasNoAr()
+  const pote = Math.floor((noAr[0]?.poteAntes ?? cassino?.pote ?? 0) / CENTESIMOS)
   // Quem já jogou aqui, e os personagens que estão na cena.
   const contas = new Map<string, ContaDoCassino>((cassino?.contas ?? []).map((conta) => [conta.de, conta]))
   for (const token of tokens) {
@@ -206,15 +236,23 @@ function FichasDaCena() {
   )
 }
 
+/** As puxadas desta cena que ainda rodam na tela de alguém, a mais antiga primeiro. */
+function usePuxadasNoAr(): PuxadaEscondida[] {
+  const cena = useAdventureStore((s) => s.activeSceneId)
+  return useCassinoDoMestreStore((s) => s.escondidas).filter((puxada) => puxada.cena === cena)
+}
+
 function LinhaDaConta({ conta }: { conta: ContaDoCassino }) {
   const id = useId()
   const cassino = useMapStore((s) => s.map.cassino)
-  const saldo = saldoDaConta(cassino, conta)
+  // O prêmio que os rolos dela ainda não mostraram fica fora do número, e entra de volta no que o mestre escrever aqui.
+  const guardado = premioNoAr(conta.de, modoDasFichas(cassino), usePuxadasNoAr())
+  const saldo = Math.max(0, saldoDaConta(cassino, conta) - guardado)
   const gravar = (texto: string) => {
     const novo = Math.trunc(Number(texto.replaceAll('.', '')))
     if (!Number.isSafeInteger(novo) || novo < 0 || novo === saldo) return
     // Pela mesma porta do jogo: dar ficha não entra no desfazer, e um Ctrl+Z não some com o que ela já ganhou.
-    applyItemsInScene({ mochilas: [], cassino: { conta: contaComSaldo(cassino, conta, novo) } })
+    applyItemsInScene({ mochilas: [], cassino: { conta: contaComSaldo(cassino, conta, novo + guardado) } })
   }
   return (
     <div className="lb-field">
