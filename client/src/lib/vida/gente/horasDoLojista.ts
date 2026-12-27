@@ -2,6 +2,7 @@ import { horaDeDormir } from '../../../regras/moradia/horaDeDormir'
 import type { Leito } from '../../../regras/moradia/leitos'
 import { pontoNoLugar, type LugarDaCena } from '../../../regras/moradia/lugares'
 import { camasDasFichas, moradiaDaCena, type LojaComDono, type PostoDoBalcao } from '../../../regras/moradia/quemMoraOnde'
+import { numeroDaCama } from '../../../regras/populacao/quemE'
 import { linhaDoPeriodo, PERTO_DO_BICHO_CASAS } from '../../../regras/vida/jeitos'
 import type { MapData, Periodo, Prop, Token } from '../../../types/map'
 import type { DiaDaFicha, LinhaDoDia, PontoDoDia } from '../../../types/mapa/diaDaFicha'
@@ -34,19 +35,22 @@ export function dormeNo(leito: Pick<Leito, 'propId' | 'piso'>, lugar: LugarDaCen
 export const atendeNo = (posto: Pick<PostoDoBalcao, 'propId' | 'x' | 'y'>): LinhaDoDia => ({ faz: 'atende', onde: { t: 'movel', id: posto.propId, x: Math.round(posto.x), y: Math.round(posto.y) } })
 
 /**
- * Em casa, fora do sono e da loja: passeia na sala dela. A casa só de paredes não tem Sala para passear, então ela fica ao lado da cama; sem
- * cama também, por perto de onde está.
+ * Em casa, fora do sono e da loja: passeia na sala dela. A casa só de paredes não tem Sala para passear, então ela fica ao lado da cama (e a
+ * linha diz a cama, que pode ser em outro andar); sem cama também, por perto de onde está.
  */
 export function emCasa(sala: string | undefined, dorme: LinhaDoDia | null, aqui: PontoDoDia): LinhaDoDia {
   if (sala !== undefined) return { faz: 'passeia', onde: { t: 'sala', id: sala } }
-  if (dorme?.onde.t === 'movel') return { faz: 'fica', onde: { t: 'ponto', x: dorme.onde.x, y: dorme.onde.y } }
+  if (dorme?.onde.t === 'movel') return { faz: 'fica', onde: dorme.onde }
   return { faz: 'passeia', onde: { t: 'perto', x: aqui.x, y: aqui.y, raio: PERTO_DO_BICHO_CASAS } }
 }
 
 export interface HorasDoLojista {
   /** As horas da loja; vazio = ela não cuida mais de nenhuma. */
   readonly abre: readonly Periodo[]
-  readonly balcaoId: string
+  /** As horas de antes desta mudança. */
+  readonly abria: readonly Periodo[]
+  /** O móvel é o balcão dela, ou o que já esteve no lugar dele e saiu do mapa. */
+  readonly ehOBalcao: (movelId: string) => boolean
   readonly atende: LinhaDoDia
   /** `null` = sem cama: na hora de dormir ela fica em casa. */
   readonly dorme: LinhaDoDia | null
@@ -54,19 +58,21 @@ export interface HorasDoLojista {
 }
 
 /**
- * O dia com as horas da loja. A hora fechada só muda se nela ela atendia NESTE balcão, ou se o sono mudou de hora (a linha de dormir de
- * antes sai junto); o que o mestre escreveu nas outras fica como ele deixou.
+ * O dia com as horas da loja. Atende na hora que acabou de abrir e na que já atendia NESTE balcão; a hora fechada só muda se nela atendia
+ * aqui, ou se o sono mudou de hora (a linha de dormir de antes sai junto). O que o mestre escreveu nas outras fica como ele deixou, e o
+ * sono não toma o lugar disso.
  */
-export function diaDoLojista(dia: DiaDaFicha, { abre, balcaoId, atende, dorme, emCasa: casa }: HorasDoLojista): DiaDaFicha {
+export function diaDoLojista(dia: DiaDaFicha, { abre, abria, ehOBalcao, atende, dorme, emCasa: casa }: HorasDoLojista): DiaDaFicha {
   const era = (p: Periodo): LinhaDoDia => linhaDoPeriodo(dia, p)
   const atendiaEm = (p: Periodo): boolean => {
     const { faz, onde } = era(p)
-    return faz === 'atende' && onde.t === 'movel' && onde.id === balcaoId
+    return faz === 'atende' && onde.t === 'movel' && ehOBalcao(onde.id)
   }
   const sono = horaDeDormir(abre)
-  const mudouOSono = atendiaEm(sono) || sono !== horaDeDormir(PERIODOS.filter(atendiaEm))
+  const livreEm = (p: Periodo): boolean => era(p).faz === 'dorme' || JSON.stringify(era(p)) === JSON.stringify(casa)
+  const mudouOSono = atendiaEm(sono) || (sono !== horaDeDormir(abria) && livreEm(sono))
   const linha = (p: Periodo): LinhaDoDia => {
-    if (abre.includes(p)) return atende
+    if (abre.includes(p)) return atendiaEm(p) || !abria.includes(p) ? atende : era(p)
     if (p === sono) return mudouOSono ? (dorme ?? casa) : era(p)
     return atendiaEm(p) || (mudouOSono && era(p).faz === 'dorme') ? casa : era(p)
   }
@@ -76,49 +82,65 @@ export function diaDoLojista(dia: DiaDaFicha, { abre, balcaoId, atende, dorme, e
   return sempreIgual === true && todasIguais ? { ...novo, sempreIgual } : novo
 }
 
-/** Uma cama sem dono na casa da ficha: a dela, quando a loja aberta o dia todo a deixou sem hora de dormir. */
-function camaVagaEmCasa(map: MapData, salaId: string | undefined): LinhaDoDia | null {
-  if (salaId === undefined) return null
-  const { casas, lugares } = moradiaDaCena(map)
-  const lugar = lugares.find((l) => l.partes.some((p) => p.tipo === 'sala' && p.salas.some((s) => s.id === salaId)))
-  if (lugar === undefined) return null
-  const tomadas = new Set(casas.flatMap((c) => [...c.camas.values()].map((l) => l.chave)))
-  const dasFichas = new Set(camasDasFichas(map.tokens))
-  const vaga = lugar.leitos.find((l) => !tomadas.has(l.chave) && !dasFichas.has(l.propId))
-  return vaga === undefined ? null : dormeNo(vaga, lugar, map.grid)
+/** As vagas em que um morador dorme agora. */
+const leitosDosMoradores = (map: MapData): Leito[] => moradiaDaCena(map).casas.flatMap((c) => [...c.camas.values()])
+
+/** O mapa sem as camas dos moradores: o palpite do dia pega a mais perto que achar, e quem virou ficha não toma a cama de outro. */
+export function semCamasDosMoradores(map: MapData): MapData {
+  const deles = new Set(leitosDosMoradores(map).map((l) => l.propId))
+  return deles.size === 0 ? map : { ...map, props: map.props.filter((p) => !deles.has(p.id)) }
 }
 
-/** Onde a ficha dorme: a cama que o dia dela já diz, senão uma vaga na casa dela, senão a do palpite. */
+/**
+ * Uma cama sem dono na casa da ficha, de preferência a que era dela: a loja aberta o dia todo a deixou sem hora de dormir, e o dia não
+ * guarda mais onde era. A casa se acha pela Sala; a que é só de paredes, pela cama que deu à ficha o número dela no censo.
+ */
+function camaVagaEmCasa(map: MapData, { vida, censo }: Token): LinhaDoDia | null {
+  const { lugares } = moradiaDaCena(map)
+  const tomadas = new Set(leitosDosMoradores(map).map((l) => l.chave))
+  const dasFichas = new Set(camasDasFichas(map.tokens))
+  const vaga = (l: Leito): boolean => !tomadas.has(l.chave) && !dasFichas.has(l.propId)
+  const eraDela = (l: Leito): boolean => censo !== undefined && numeroDaCama(censo.zona, l.chave) === censo.n
+  const salaId = vida?.sala
+  const temSala = (l: LugarDaCena): boolean => salaId !== undefined && l.partes.some((p) => p.tipo === 'sala' && p.salas.some((s) => s.id === salaId))
+  const casa = lugares.find(temSala) ?? lugares.find((l) => l.leitos.some((c) => eraDela(c) && vaga(c))) ?? lugares.find((l) => l.leitos.some(eraDela))
+  const cama = casa?.leitos.find((l) => eraDela(l) && vaga(l)) ?? casa?.leitos.find(vaga)
+  return casa === undefined || cama === undefined ? null : dormeNo(cama, casa, map.grid)
+}
+
+/** Onde a ficha dorme: a cama que o dia dela já diz, senão uma vaga na casa dela, senão a do palpite, nunca a de um morador. */
 function camaDaFicha(map: MapData, ficha: Token, dia: DiaDaFicha): LinhaDoDia | null {
   const doDia = PERIODOS.map((p) => dia[p]).find((l) => l.faz === 'dorme' && l.onde.t === 'movel')
   if (doDia !== undefined) return doDia
-  const vaga = camaVagaEmCasa(map, ficha.vida?.sala)
+  const vaga = camaVagaEmCasa(map, ficha)
   if (vaga !== null) return vaga
-  const { noite } = palpiteDoDia(map, ficha, 'vendedor').dia
+  const { noite } = palpiteDoDia(semCamasDosMoradores(map), ficha, 'vendedor').dia
   return noite.faz === 'dorme' && noite.onde.t === 'movel' ? noite : null
 }
 
-/** O mapa com o dia da ficha refeito pelas horas `abre` daquela loja; nada mudou: o MESMO mapa. */
-function comODiaDaLoja(map: MapData, loja: LojaComDono | undefined, abre: readonly Periodo[]): MapData {
+/** O mapa com o dia da ficha refeito pelas horas `abre` daquela loja, que antes abria em `abria`; nada mudou: o MESMO mapa. */
+function comODiaDaLoja(map: MapData, loja: LojaComDono | undefined, abre: readonly Periodo[], abria: readonly Periodo[]): MapData {
   const ficha = loja === undefined || loja.ficha === null ? undefined : map.tokens.find((t) => t.id === loja.ficha)
   const vida = ficha?.vida
   const posto = loja?.posto ?? null
   if (ficha === undefined || vida?.dia === undefined || posto === null) return map
   const dorme = camaDaFicha(map, ficha, vida.dia)
-  const dia = diaDoLojista(vida.dia, { abre, balcaoId: posto.propId, atende: atendeNo(posto), dorme, emCasa: emCasa(vida.sala, dorme, ficha) })
+  const ehOBalcao = (id: string): boolean => id === posto.propId || !map.props.some((p) => p.id === id)
+  const dia = diaDoLojista(vida.dia, { abre, abria, ehOBalcao, atende: atendeNo(posto), dorme, emCasa: emCasa(vida.sala, dorme, ficha) })
   if (JSON.stringify(dia) === JSON.stringify(vida.dia)) return map
   return { ...map, tokens: map.tokens.map((t) => (t.id === ficha.id ? { ...t, vida: { ...vida, dia } } : t)) }
 }
 
 const lojaPeloId = (map: MapData, lojaId: string): LojaComDono | undefined => moradiaDaCena(map).lojas.find((l) => l.loja.id === lojaId)
 
-/** As horas da loja mudaram: a ficha que cuida dela muda o dia junto. */
-export function comFichaNasHoras(map: MapData, lojaId: string): MapData {
+/** As horas da loja mudaram de `antes` para `map`: a ficha que cuida dela muda o dia junto. */
+export function comFichaNasHoras(antes: MapData, map: MapData, lojaId: string): MapData {
   const loja = lojaPeloId(map, lojaId)
-  return comODiaDaLoja(map, loja, loja?.abre ?? [])
+  return comODiaDaLoja(map, loja, loja?.abre ?? [], lojaPeloId(antes, lojaId)?.abre ?? [])
 }
 
 /** A ficha deixa a loja (o mestre pôs outro no balcão ou fechou a loja de vez): sem isto, ela seguiria atrás do balcão com o novo. */
 export function comFichaForaDaLoja(map: MapData, lojaId: string): MapData {
-  return comODiaDaLoja(map, lojaPeloId(map, lojaId), [])
+  const loja = lojaPeloId(map, lojaId)
+  return comODiaDaLoja(map, loja, [], loja?.abre ?? [])
 }

@@ -42,7 +42,7 @@ export function criarFatiaDaMoradia(ctx: ContextoDaStore): AcoesDaMoradia {
         // Outro no balcão: a ficha que atendia vai para casa. Só depois dela sair a loja esquece de quem era.
         const antes = muda.dono === undefined ? map : comFichaForaDaLoja(map, lojaId)
         const depois = comLojaMudada(antes, lojaId, muda)
-        return muda.abre === undefined ? depois : comFichaNasHoras(depois, lojaId)
+        return muda.abre === undefined ? depois : comFichaNasHoras(antes, depois, lojaId)
       }),
     mudarLojaPorDentro: (lojaId, muda) => ctx.passoSeMudou((map) => comLojaPorDentro(map, lojaId, muda), `loja:${lojaId}:${Object.keys(muda).join()}`),
     porMercadorias: (lojaId, pino) => ctx.passoSeMudou((map) => comMercadorias(map, lojaId, pino)),

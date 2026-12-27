@@ -4,7 +4,7 @@ import type { MapData, Token } from '../../../types/map'
 import type { DiaDaFicha } from '../../../types/mapa/diaDaFicha'
 import type { CensoDaFicha } from '../../../types/populacao'
 import { vidaComJeito } from '../jeitos/palpite'
-import { atendeNo, diaDoLojista, dormeNo, emCasa } from './horasDoLojista'
+import { atendeNo, diaDoLojista, dormeNo, emCasa, semCamasDosMoradores } from './horasDoLojista'
 
 /**
  * "FALO COM AQUELE ALI" NUM MORADOR (População, fatia 3): ele vira ficha no mesmo lugar, com o nome que o censo dá a ele e a mesma vida de
@@ -33,7 +33,7 @@ export function comFichaDoMorador(map: MapData, e: MoradorQueViraFicha): MapData
   const aqui = { x: Math.round(e.ponto.x), y: Math.round(e.ponto.y) }
   // O nome do censo é do mestre até ele o mostrar em "Nome para os jogadores".
   const ficha: Token = { id: e.tokenId, characterId: null, name: e.nome, ...aqui, size: 1, image: null, color: e.cor, npc: true, publicName: null, censo: e.censo, ...(piso === 0 ? {} : { piso }) }
-  const { vida } = vidaComJeito(semEle, ficha, loja === null ? 'morador' : 'vendedor')
+  const { vida } = vidaComJeito(semCamasDosMoradores(semEle), ficha, loja === null ? 'morador' : 'vendedor')
   const sala = casa.lugar !== null && 'sala' in casa.lugar.ref ? casa.lugar.ref.sala : undefined
   const dorme = leito === undefined || casa.lugar === null ? null : dormeNo(leito, casa.lugar, map.grid)
   const dentroDeCasa = emCasa(sala, dorme, aqui)
@@ -42,10 +42,10 @@ export function comFichaDoMorador(map: MapData, e: MoradorQueViraFicha): MapData
     if (loja !== null && posto !== null) {
       // O palpite procura o balcão mais perto, que pode ser de outra loja: parte do dele, o dia todo, e as horas da loja tiram o resto.
       const atende = atendeNo(posto)
-      return diaDoLojista({ dia: atende, tarde: atende, noite: atende }, { abre: loja.abre, balcaoId: posto.propId, atende, dorme, emCasa: dentroDeCasa })
+      return diaDoLojista({ dia: atende, tarde: atende, noite: atende }, { abre: loja.abre, abria: loja.abre, ehOBalcao: (id) => id === posto.propId, atende, dorme, emCasa: dentroDeCasa })
     }
-    // Quem estava na fila de uma loja passeia em casa, e não na loja.
-    return { ...dia, ...(dia.dia.faz === 'passeia' ? { dia: dentroDeCasa } : {}), ...(dorme === null ? {} : { noite: dorme }) }
+    // Quem estava na fila de uma loja passeia em casa, e não na loja. Sem cama e sem uma livre por perto, a noite também é em casa.
+    return { ...dia, ...(dia.dia.faz === 'passeia' ? { dia: dentroDeCasa } : {}), noite: dorme ?? (dia.noite.onde.t === 'movel' ? dia.noite : dentroDeCasa) }
   }
   return { ...semEle, tokens: [...semEle.tokens, { ...ficha, vida: { ...vida, ...(sala === undefined ? {} : { sala }), ...(vida.dia === undefined ? {} : { dia: diaDele(vida.dia) }) } }] }
 }

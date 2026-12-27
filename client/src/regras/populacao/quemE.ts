@@ -47,6 +47,9 @@ export function zonaDasCasasNova({ id, name }: Pick<MapData, 'id' | 'name'>): Zo
   return { id: zonaDasCasas(id), nome: name.trim() === '' ? 'Casas' : `Casas de ${name.trim()}`, uso: 'moradia', padrao: 'medio', moradores: MORADORES_DAS_CASAS }
 }
 
+/** O número que a cama dá a quem mora nela (`<id do objeto>#<vaga>`; sem cama, a chave do morador). Dois no mesmo número: o segundo anda para o próximo livre. */
+export const numeroDaCama = (zonaId: string, chave: string, moradores = MORADORES_DAS_CASAS): number => sementeDoTexto(`${zonaId}|${chave}`) % Math.max(1, moradores)
+
 export interface CensoDasCasas {
   readonly cidade: Cidade | null
   readonly zona: Zona
@@ -64,7 +67,7 @@ export function censoDasCasas(map: MapData, sceneId: string, populacao: Populaca
   for (const { casa, quem, camas } of moradiaDaCena(map).casas) {
     for (const n of quem) {
       const morador = { casa: casa.id, n }
-      let numero = sementeDoTexto(`${zona.id}|${camas.get(n)?.chave ?? chaveDoMorador(morador)}`) % Math.max(1, zona.moradores)
+      let numero = numeroDaCama(zona.id, camas.get(n)?.chave ?? chaveDoMorador(morador), zona.moradores)
       for (let k = 0; k < zona.moradores && usados.has(numero); k += 1) numero = (numero + 1) % zona.moradores
       usados.add(numero)
       numeros.set(chaveDoMorador(morador), numero)
