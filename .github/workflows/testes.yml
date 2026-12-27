@@ -1,0 +1,84 @@
+# Só tipos e código: a tela lá falha por falta de placa de vídeo (ensaio de 26/12/2026).
+# Os testes grandes, nas máquinas do GitHub, para não ocuparem o PC do dono (26/12/2026).
+# Não trava versão: quem decide se segura é o condutor, lendo o resumo. O job "resumo" é o único
+# que fica vermelho por teste; os outros só entregam o resultado deles.
+# Repositório público: nada de segredo aqui, e nada da campanha do dono nos testes.
+name: Testes
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'release/**', 'testes/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tipos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Em 27/12/2026 a cópia do repositório ficou 44 min parada em 2 das 8 máquinas: 5 min e tenta de novo.
+      - uses: actions/checkout@v7
+        id: copia
+        timeout-minutes: 5
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.copia.outcome != 'success'
+        timeout-minutes: 10
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Guarda do código
+        run: node scripts/guarda-do-codigo.cjs
+      - name: Tipos
+        if: always()
+        run: npm run typecheck
+        env: { NODE_OPTIONS: --max-old-space-size=12288 }
+
+  codigo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      # Em 27/12/2026 a cópia do repositório ficou 44 min parada em 2 das 8 máquinas: 5 min e tenta de novo.
+      - uses: actions/checkout@v7
+        id: copia
+        timeout-minutes: 5
+        continue-on-error: true
+      - uses: actions/checkout@v7
+        if: steps.copia.outcome != 'success'
+        timeout-minutes: 10
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Testes de código
+        id: testes
+        continue-on-error: true
+        working-directory: client
+        run: >-
+          npx vitest run --project rapido --shard=${{ matrix.parte }}/${{ strategy.job-total }}
+          --exclude '**/plantaAntes/**' --testTimeout=60000
+          --reporter=default --reporter=json --outputFile.json=../resultado/codigo-${{ matrix.parte }}.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'codigo-${{ matrix.parte }}', path: resultado, retention-days: 7 }
+
+  resumo:
+    needs: [tipos, codigo]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { sparse-checkout: .github }
+      - uses: actions/download-artifact@v8
+        with: { path: resultado, merge-multiple: true }
+      - run: node .github/testes/resumo.cjs resultado --codigo 8 --tela 0 --tipos ${{ needs.tipos.result }}
