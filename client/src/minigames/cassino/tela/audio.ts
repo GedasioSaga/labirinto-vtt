@@ -1,4 +1,5 @@
 import type { TamanhoDaFesta } from '../../../regras/cassino/maquinas'
+import { acertou, bolinhas, tocDaBola, ultimaPousou } from '../keno/som'
 import { abriuOBau, comemora, denteDaAlavanca, fecho, festaNoMapa, ficha, GANHO_DO_CASSINO, negado, parouORolo, puxou, rolando, saidaDoCassino, segura, suspense } from '../som'
 
 /** O som da máquina aberta. Nasce no primeiro gesto de quem joga: antes disso o navegador não deixa tocar. */
@@ -16,6 +17,14 @@ export interface SomDaMaquina {
   /** A festa de outra pessoa, ouvida do mapa. */
   noMapa(tamanho: TamanhoDaFesta): void
   bau(): void
+  /** KENO: as bolas rolando no globo, de 0 (paradas) a 1. */
+  bolinhas(forca: number): void
+  /** KENO: a bola `i` pousou na bandeja. */
+  bola(i: number): void
+  /** KENO: com esta são `quantos` números dela. */
+  acerto(quantos: number): void
+  /** KENO: a última bola pousou. */
+  ultima(dourada: boolean): void
   ficha(): void
   negado(): void
   definirGanho(ganho: number): void
@@ -37,6 +46,7 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
       calarRolos = null
     }
     let pararContagem: ((quando: number) => void) | null = null
+    let mudarBolinhas: ((forca: number, quando: number) => void) | null = null
     return {
       dente: () => denteDaAlavanca(ctx, volume, ctx.currentTime),
       puxou: () => puxou(ctx, volume, ctx.currentTime),
@@ -60,6 +70,14 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
       },
       noMapa: (tamanho) => festaNoMapa(ctx, volume, tamanho, ctx.currentTime),
       bau: () => abriuOBau(ctx, volume, ctx.currentTime),
+      bolinhas: (forca) => {
+        if (mudarBolinhas !== null) mudarBolinhas(forca, ctx.currentTime)
+        else if (forca > 0) mudarBolinhas = bolinhas(ctx, volume, ctx.currentTime, forca)
+        if (forca === 0) mudarBolinhas = null
+      },
+      bola: (i) => tocDaBola(ctx, volume, i, ctx.currentTime),
+      acerto: (quantos) => acertou(ctx, volume, quantos, ctx.currentTime),
+      ultima: (dourada) => ultimaPousou(ctx, volume, dourada, ctx.currentTime),
       ficha: () => ficha(ctx, volume, ctx.currentTime),
       negado: () => {
         calar()

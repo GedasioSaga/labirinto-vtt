@@ -3,17 +3,20 @@ import { applyItemsInScene, useAdventureStore } from '../../stores/adventureStor
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
 import { ponteDoCassino, useCassinoDoMestreStore, type OQueJaSeViu, type PuxadaEscondida } from '../../stores/cassinoDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
+import { BotaoVerOKeno } from '../../minigames/cassino/keno/VerOKeno'
 import { BotaoVerOPremioGrande } from '../../minigames/cassino/tela/VerOPremioGrande'
 import { APOSTAS_MINIMAS, ehNomeDaPeca, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
 import { COMECA, comecaCom, contaComSaldo, contaDaFicha, COTACAO, cotacaoDe, modoDasFichas, premioNoAr, saldoDaConta } from '../../regras/cassino/fichas'
 import { NOME_DA_PARTE, PARTES_DA_FESTA, type ParteDaFesta } from '../../regras/cassino/festa'
-import { custoDaAposta, FRENTE_DA_MAQUINA, GRANDE_VEZES, PECAS_DO_CASSINO, type MaquinaDoCassino, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
+import { custoDaAposta, ehMaquina, FRENTE_DA_MAQUINA, GRANDE_VEZES, PECAS_DO_CASSINO, type MaquinaDoCassino, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import { NIVEIS_DO_CASSINO, type NivelDoCassino } from '../../regras/cassino/niveis'
 import { GIROS_DA_NOITE } from '../../regras/cassino/noites'
 import { CENTESIMOS, devolucaoMedia } from '../../regras/cassino/rolos'
 import { verbeteDoItemDoAcervo } from '../../regras/itemDoAcervoParaElas'
+import type { CassinoAoVivo } from '../../tipos/rede'
 import type { ContaDoCassino, ModoDasFichas } from '../../types/mapa/cassino'
 import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
+import { CasaDoKeno, PlacarDoKeno } from '../cassino/PainelDoKeno'
 import { Botao } from '../grimorio/Botao'
 import { GrupoAvancado } from '../grimorio/Nota'
 import { Deslizante } from '../livro/BrilhoESomDoObjetoFicha'
@@ -50,7 +53,8 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
   const baseId = useId()
   const id = (nome: string) => `${baseId}-${nome}`
   const mudar = (patch: Partial<MinigameCassino>) => onChange({ ...minigame, ...patch })
-  const { peca, nivel } = minigame
+  const { peca, nivel, apostaMinima } = minigame
+  const fichas = useFichasDeQuemChega()
   return (
     <>
       {!naFicha && (
@@ -76,36 +80,45 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
           <fieldset className="lb-minigame__grupo">
             <legend className="lb-label">Quanto a casa leva</legend>
             <Pastilhas rotulo="Quanto a casa leva" opcoes={NIVEIS} classe="lb-seg--grid" valor={nivel} onChange={(novo) => mudar({ nivel: novo })} />
-            <span className="lb-label">
-              Só você vê: de cada 100 fichas apostadas, a casa fica com {Math.round((1 - devolucaoMedia(peca, nivel)) * 100)}. O prêmio grande sai em cerca de 1 a cada 5.000 giros.
-            </span>
-            <NoitesNoLucro maquina={peca} nivel={nivel} apostaMinima={minigame.apostaMinima} />
+            {ehMaquina(peca) ? (
+              <>
+                <span className="lb-label">
+                  Só você vê: de cada 100 fichas apostadas, a casa fica com {Math.round((1 - devolucaoMedia(peca, nivel)) * 100)}. O prêmio grande sai em cerca de 1 a cada 5.000 giros.
+                </span>
+                <NoitesNoLucro maquina={peca} nivel={nivel} apostaMinima={apostaMinima} fichas={fichas} />
+              </>
+            ) : (
+              <CasaDoKeno nivel={nivel} apostaMinima={apostaMinima} fichas={fichas} />
+            )}
           </fieldset>
           <fieldset className="lb-minigame__grupo">
             <legend className="lb-label">Aposta mínima, em fichas</legend>
-            <Pastilhas rotulo="Aposta mínima" opcoes={APOSTAS} valor={String(minigame.apostaMinima)} onChange={(valor) => mudar({ apostaMinima: Number(valor) })} />
+            <Pastilhas rotulo="Aposta mínima" opcoes={APOSTAS} valor={String(apostaMinima)} onChange={(valor) => mudar({ apostaMinima: Number(valor) })} />
           </fieldset>
           <PremioDoAcervo id={id('premio')} minigame={minigame} onChange={onChange} />
           <fieldset className="lb-minigame__grupo">
-            <legend className="lb-label">Som e festa desta máquina</legend>
+            <legend className="lb-label">{ehMaquina(peca) ? 'Som e festa desta máquina' : 'Som e festa deste painel'}</legend>
             <Deslizante rotulo="Som" valor={minigame.som ?? FORCA_CHEIA} mostra={forca(minigame.som)} min={0} max={100} passo={5} onChange={(som) => mudar({ som })} />
             <Deslizante rotulo="Festa" valor={minigame.festa ?? FORCA_CHEIA} mostra={forca(minigame.festa)} min={0} max={100} passo={5} onChange={(festa) => mudar({ festa })} />
-            <BotaoVerOPremioGrande maquina={peca} minigame={minigame} className="lb-btn lb-btn--sm" />
+            {ehMaquina(peca) ? <BotaoVerOPremioGrande maquina={peca} minigame={minigame} className="lb-btn lb-btn--sm" /> : <BotaoVerOKeno minigame={minigame} className="lb-btn lb-btn--sm" />}
             <PartesDaFesta minigame={minigame} onChange={onChange} />
           </fieldset>
         </>
       )}
-      <QuemJoga pinId={pinId} />
+      <QuemJoga pinId={pinId} ehKeno={peca === 'keno'} />
       <FichasDaCena />
     </>
   )
 }
 
-/** Quantas noites acabam no lucro com o que está escolhido agora; no moderno, com cada quantidade de linhas, porque ela escolhe. */
-function NoitesNoLucro({ maquina, nivel, apostaMinima }: { maquina: MaquinaDoCassino; nivel: NivelDoCassino; apostaMinima: number }) {
+/** Com moedas, quem compra decide com quanto chega: a conta das noites é a do começo de fábrica. */
+function useFichasDeQuemChega(): number {
   const cassino = useMapStore((s) => s.map.cassino)
-  // Com moedas, quem compra decide com quanto chega: a conta é a do começo de fábrica.
-  const fichas = modoDasFichas(cassino) === 'moedas' ? COMECA.padrao : comecaCom(cassino)
+  return modoDasFichas(cassino) === 'moedas' ? COMECA.padrao : comecaCom(cassino)
+}
+
+/** Quantas noites acabam no lucro com o que está escolhido agora; no moderno, com cada quantidade de linhas, porque ela escolhe. */
+function NoitesNoLucro({ maquina, nivel, apostaMinima, fichas }: { maquina: MaquinaDoCassino; nivel: NivelDoCassino; apostaMinima: number; fichas: number }) {
   const { opcoesDeLinhas } = FRENTE_DA_MAQUINA[maquina]
   const medidas = useNoitesNoLucro(maquina, nivel, apostaMinima, fichas)
   const comLinhas = (linhas: number) => `com ${linhas === 1 ? '1 linha' : `${linhas} linhas`}`
@@ -152,11 +165,12 @@ function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<Painel
   const itens = useAcervoDeItensStore((s) => s.itens)
   useEffect(() => void lerOAcervoSeFaltar(), [])
   const { premioItemId, ...semPremio } = minigame
+  const ehKeno = minigame.peca === 'keno'
   return (
     <div className="lb-field">
-      <label className="lb-label" htmlFor={id}>Junto com o prêmio grande</label>
+      <label className="lb-label" htmlFor={id}>{ehKeno ? 'Ao acertar tudo com 7 números ou mais' : 'Junto com o prêmio grande'}</label>
       <select id={id} className="lb-select" value={premioItemId ?? ''} onChange={(e) => onChange(e.target.value === '' ? semPremio : { ...semPremio, premioItemId: e.target.value })}>
-        <option value="">Só fichas ({GRANDE_VEZES} vezes a aposta e o que a mesa juntou)</option>
+        <option value="">{ehKeno ? 'Só as fichas da tabela' : `Só fichas (${GRANDE_VEZES} vezes a aposta e o que a mesa juntou)`}</option>
         {premioItemId !== undefined && !itens.some((item) => item.id === premioItemId) && <option value={premioItemId}>Item que saiu do Acervo</option>}
         {itens.map((item) => <option key={item.id} value={item.id}>{item.nome}</option>)}
       </select>
@@ -166,12 +180,13 @@ function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<Painel
 }
 
 /** A linha de quem joga conta só o que a tela dela já mostrou. */
-function oQueSeSabe({ giros }: { giros: number }, visto: OQueJaSeViu = { giros: 0, ultima: null }): string {
-  if (giros > visto.giros) return 'os rolos estão girando'
-  return `${giros === 1 ? '1 giro' : `${giros} giros`}${visto.ultima === null ? '' : `, ${O_QUE_SAIU[visto.ultima]}`}`
+function oQueSeSabe({ giros, keno }: Pick<CassinoAoVivo, 'giros' | 'keno'>, visto: OQueJaSeViu = { giros: 0, ultima: null }): string {
+  if (giros > visto.giros) return keno === undefined ? 'os rolos estão girando' : 'as bolas estão caindo'
+  const vezes = keno === undefined ? (giros === 1 ? '1 giro' : `${giros} giros`) : giros === 1 ? '1 rodada' : `${giros} rodadas`
+  return `${keno?.confirmou === true ? 'cartela na mesa, ' : ''}${vezes}${visto.ultima === null ? '' : `, ${O_QUE_SAIU[visto.ultima]}`}`
 }
 
-function QuemJoga({ pinId }: { pinId: string }) {
+function QuemJoga({ pinId, ehKeno }: { pinId: string; ehKeno: boolean }) {
   const cena = useMapStore((s) => s.map.id)
   const pecas = useCassinoDoMestreStore((s) => s.pecas).filter((mesa) => mesa.pinId === pinId && mesa.mapId === cena)
   const vistas = useCassinoDoMestreStore((s) => s.vistas)
@@ -187,17 +202,20 @@ function QuemJoga({ pinId }: { pinId: string }) {
     setRecado(feito.ok ? `${feito.chamadas === 1 ? '1 pessoa chamada' : `${feito.chamadas} pessoas chamadas`}. Cada uma escolhe se entra.` : feito.motivo === 'pino' ? 'Ninguém com ficha nesta cena.' : 'Ninguém para chamar agora.')
   }
   return (
-    <fieldset className="lb-minigame__grupo">
-      <legend className="lb-label">Quem está aqui</legend>
-      {pecas.length === 0 && <span className="lb-label">Ninguém. Quem encosta a ficha na peça joga sozinho, sem você chamar.</span>}
-      {pecas.map((mesa) => (
-        <span key={mesa.sessao} className="lb-label">
-          {mesa.nome}: {mesa.status === 'jogando' ? oQueSeSabe(mesa, vistas[mesa.sessao]) : 'chamada, ainda não entrou'}
-        </span>
-      ))}
-      <Botao onClick={chamar}>Chamar quem está na sala</Botao>
-      {recado !== '' && <span className="lb-label" role="status">{recado}</span>}
-    </fieldset>
+    <>
+      {ehKeno && <PlacarDoKeno mesas={pecas} />}
+      <fieldset className="lb-minigame__grupo">
+        <legend className="lb-label">Quem está aqui</legend>
+        {pecas.length === 0 && <span className="lb-label">{ehKeno ? 'Ninguém. Quem encosta a ficha no painel joga sem você chamar, e quem está nele divide a mesma rodada.' : 'Ninguém. Quem encosta a ficha na peça joga sozinho, sem você chamar.'}</span>}
+        {pecas.map((mesa) => (
+          <span key={mesa.sessao} className="lb-label">
+            {mesa.nome}: {mesa.status === 'jogando' ? oQueSeSabe(mesa, vistas[mesa.sessao]) : 'chamada, ainda não entrou'}
+          </span>
+        ))}
+        <Botao onClick={chamar}>Chamar quem está na sala</Botao>
+        {recado !== '' && <span className="lb-label" role="status">{recado}</span>}
+      </fieldset>
+    </>
   )
 }
 
@@ -253,7 +271,7 @@ function LinhaDaConta({ conta }: { conta: ContaDoCassino }) {
     const novo = Math.trunc(Number(texto.replaceAll('.', '')))
     if (!Number.isSafeInteger(novo) || novo < 0 || novo === saldo) return
     // Pela mesma porta do jogo: dar ficha não entra no desfazer, e um Ctrl+Z não some com o que ela já ganhou.
-    applyItemsInScene({ mochilas: [], cassino: { conta: contaComSaldo(cassino, conta, novo + guardado) } })
+    applyItemsInScene({ mochilas: [], cassino: { contas: [contaComSaldo(cassino, conta, novo + guardado)] } })
   }
   return (
     <div className="lb-field">

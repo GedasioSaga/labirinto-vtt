@@ -66,7 +66,7 @@ it('a mochila que o mestre vê no Grupo só mostra o prêmio do Acervo depois do
   const mundo = () => ({ open: { sceneId: 's', name: 'Salão', map: useMapStore.getState().map }, background: [] })
   // Como `doApp/ponteDaSalaDoApp.ts`: a puxada paga avisa o painel do mestre antes de o mapa mudar.
   const vale = ({ applyItems, outbound }: HostResult) => {
-    if (applyItems?.cassino?.noAr !== undefined) useCassinoDoMestreStore.getState().esconder(applyItems.cassino.noAr, 's')
+    for (const puxada of applyItems?.cassino?.noAr ?? []) useCassinoDoMestreStore.getState().esconder(puxada, 's')
     if (applyItems !== undefined) applyItemsInScene(applyItems)
     return outbound.map(({ msg }) => msg)
   }

@@ -45,6 +45,7 @@ import type { PedidosDeImagem } from './envioDeImagem'
 import type { PedidosDaCampanha } from './pedidosDaCampanha'
 import type { OQuePreparar } from '../../regras/alquimia/bancadaLivre'
 import type { Aposta } from '../../regras/cassino/maquinas'
+import type { CartelaDoKeno } from '../../regras/cassino/keno/cartela'
 import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
 
@@ -746,6 +747,12 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   trocarNoCassino(oQue: 'comprar' | 'vender', moedas: number): boolean
   /** CASSINO: a pilha nova de quem ficou sem ficha (só a de mentira). */
   pilhaDoCassino(): boolean
+  /** KENO: põe esta cartela na rodada aberta, ou troca a que já está lá. Nada se cobra antes de a rodada fechar. */
+  apostarNoKeno(cartela: CartelaDoKeno): boolean
+  /** KENO: tira a cartela da rodada aberta. */
+  tirarDoKeno(): boolean
+  /** KENO: esta tela já mostrou o sorteio inteiro. Quando todos viram, a próxima rodada abre. */
+  viOKeno(rodada: string): void
   /** CASSINO: a tela fechou. As fichas ficam na conta do personagem. `porque` = o que dizer no mapa, quando não foi ela que saiu. */
   fecharCassino(porque?: string): void
   /**

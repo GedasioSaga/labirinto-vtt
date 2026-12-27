@@ -38,6 +38,9 @@ import type { BolhaNoHost } from '../bolhaNoHost'
 import type { AlavancaNoHost } from '../alavancaNoHost'
 import type { AlquimiaNoHost } from '../alquimiaNoHost'
 import type { CassinoNoHost } from '../cassinoNoHost'
+import type { KenoNoHost } from '../kenoNoHost'
+import type { ItemParaDar } from '../../lib/items'
+import type { Sorteio } from '../../lib/jogosDeMesa/sorteio'
 import type { PescaNoHost } from '../pescaNoHost'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import { criarAlquimiaNaSessao } from './alquimiaNaSessao'
@@ -64,6 +67,12 @@ export interface ContextoDosMinijogos {
   alavancaNoHost: AlavancaNoHost
   alquimiaNoHost: AlquimiaNoHost
   cassinoNoHost: CassinoNoHost
+  kenoNoHost: KenoNoHost
+  /** O gerador do cassino: o do sistema, ou o da semente do teste. */
+  sorteioDoCassino: Sorteio
+  /** O item do Acervo como ele pode ir a ela: o de um verbete oculto vai como "Item desconhecido". */
+  premioDoCassino: (itemId: string) => ItemParaDar | null
+  randomId: () => string
   /** O recorte que está na tela de cada um. */
   telaDoJogador: ReadonlyMap<string, MapData>
   /** O `viewEpoch += 1` do closure (é `let`): todas as telas saem de novo no próximo envio. */
@@ -703,7 +712,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     },
 
     cassino() {
-      return ctx.cassinoNoHost.aoVivo()
+      return cassinoNaSessao.aoVivo()
     },
 
     ofertaDaMesa(propId, source) {
