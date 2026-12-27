@@ -56,12 +56,12 @@ function portaFecha(s: number): readonly Voz[] {
   ]
 }
 
-/** A grade no trilho: o ronco do ferro correndo, mais forte no meio do caminho, os roletes, e a batida no fim. */
+/** A grade no trilho: o ronco do ferro correndo, mais forte onde ela anda mais depressa, os roletes, e a batida no fim. */
 function gradeCorre(s: number, batida: readonly Voz[]): readonly Voz[] {
-  const roletes = Array.from({ length: 7 }, (_, i) => ferro(s * (0.2 + i * 0.095), 420 + (i % 3) * 52, 0.045, 0.06)).flat()
+  const roletes = Array.from({ length: 7 }, (_, i) => ferro(s * (0.1 + i * 0.11), 420 + (i % 3) * 52, 0.045, 0.06)).flat()
   return [
-    { fonte: 'ruido', inicio: 0, ataque: s * 0.4, sustentar: s * 0.2, duracao: s, pico: 0.085, filtro: { tipo: 'bandpass', hz: 480, q: 0.9 } },
-    { fonte: 'osc', forma: 'sine', hzIni: 88, hzFim: 96, inicio: 0, ataque: s * 0.4, sustentar: s * 0.2, duracao: s, pico: 0.06 },
+    { fonte: 'ruido', inicio: 0, ataque: s * 0.25, sustentar: s * 0.3, duracao: s, pico: 0.085, filtro: { tipo: 'bandpass', hz: 480, q: 0.9 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 88, hzFim: 96, inicio: 0, ataque: s * 0.25, sustentar: s * 0.3, duracao: s, pico: 0.06 },
     ...roletes,
     ...batida,
   ]

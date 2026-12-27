@@ -47,8 +47,8 @@ const naDobradica = (t: number): number => 1 + 1.7 * (t - 1) ** 3 + 0.7 * (t - 1
 /** A porta empurrada: ganha embalo e para no batente. */
 const noBatente = (t: number): number => (t < 0.6 ? 1.2 * t * t : 1 - 0.568 * ((1 - t) / 0.4) ** 1.8)
 
-/** No trilho: o ferro pesado ganha embalo, corre e freia no batente, nos dois sentidos. */
-const noTrilho = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3)
+/** No trilho: o ferro ganha embalo logo (parado no começo, o clique parecia não ter valido), corre e freia no batente, nos dois sentidos. */
+const noTrilho = (t: number): number => 1 - (1 - t ** 1.5) ** 1.8
 
 const CAMINHO: Readonly<Record<JeitoDaFolha, { readonly abrir: (t: number) => number; readonly fechar: (t: number) => number }>> = {
   sobe: { abrir: naCorrente, fechar: naQueda },

@@ -132,9 +132,11 @@ const montarGrade = (como: ComoEstaAGrade): MontarMovel => (c, cena) => {
   // ---------- no chão: o sulco, o furo de cada barra e as chapas de ancoragem dos batentes ----------
   if (como !== 'folha') {
   const vao = (barras[0] + barras[1]) / 2
-  L.push(P(comMeioEm(caixa(-xb, -MEIO_SULCO, xb, MEIO_SULCO, 1), vao, BATENTE_DE_TRAVES + 0.6), SULCO, { bisel: 0, contorno: 0, alfa: 0.55, suave: 0.8, semente: 9901 }))
+  // Sem a grade em cima, o sulco sai bem mais claro: na força da inteira, de longe ele lia como a travessa, e a aberta como fechada.
+  const [doSulco, doFuro] = como === 'inteira' ? [0.55, 0.92] : [0.2, 0.36]
+  L.push(P(comMeioEm(caixa(-xb, -MEIO_SULCO, xb, MEIO_SULCO, 1), vao, BATENTE_DE_TRAVES + 0.6), SULCO, { bisel: 0, contorno: 0, alfa: doSulco, suave: 0.8, semente: 9901 }))
   for (const x of barras) {
-    L.push(P(comMeioEm(elipse(x, 0.1, MEIA_LUVA + 0.65, 1), x, BATENTE_DE_TRAVES + 0.6), FURO, { bisel: 0, contorno: 0, alfa: 0.92, suave: 0.3, semente: 9903 }))
+    L.push(P(comMeioEm(elipse(x, 0.1, MEIA_LUVA + 0.65, 1), x, BATENTE_DE_TRAVES + 0.6), FURO, { bisel: 0, contorno: 0, alfa: doFuro, suave: 0.3, semente: 9903 }))
   }
   batentes.forEach((_, i) => {
     const x = i === 0 ? -xb : xb
