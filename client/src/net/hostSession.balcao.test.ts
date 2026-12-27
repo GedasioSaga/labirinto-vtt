@@ -62,6 +62,8 @@ function mesa(map: MapData = armazem(), visionRadius = 700) {
     comprar: (itemId: string, pedido = `p-${itemId}`) => mandar({ type: 'pin.buy', pinId: 'banca', itemId, pedido }),
     vender: (vagaId: string, pedido = `v-${vagaId}`) => mandar({ type: 'balcao.vender', pinId: 'banca', vagaId, pedido }),
     falar: () => mandar({ type: 'balcao.falar', pinId: 'banca' }),
+    /** O mestre diz "Vender" ao pedido que a compra fez. */
+    aprovar: (r: HostResult) => s.approvePurchase(r.purchaseRequest?.requestId ?? '', world),
     gravar: (r: HostResult) => {
       if (r.applyItems === undefined) throw new Error('esperava applyItems')
       world = { ...world, open: { ...world.open, map: applyItemChange(world.open.map, r.applyItems) } }
@@ -131,13 +133,20 @@ describe('comprar do lojista', () => {
     expect(t.comprar('corda', 'toque-2').applyItems).toBeDefined()
   })
 
-  it('fechada, sem dono ou escondida, não vende; com "perguntar a mim", o pedido vai ao mestre como sempre', () => {
+  it('fechada, sem dono ou escondida, não vende; com "perguntar a mim", o pedido vai ao mestre como sempre, e o comprado já pode ser vendido', () => {
     const t = mesa()
     expect(resposta(t.comprar('adaga'))).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
     t.virar('noite')
     expect(resposta(t.comprar('corda'))).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
-    const pergunta = mesa(armazem({ pergunta: true })).comprar('corda')
-    expect([pergunta.purchaseRequest?.itemName, pergunta.applyItems]).toEqual(['Corda', undefined])
+    const comPergunta = mesa(armazem({ pergunta: true }, { mochila: [] }))
+    const pergunta = comPergunta.comprar('pocao')
+    expect([pergunta.purchaseRequest?.itemName, pergunta.applyItems]).toEqual(['Poção', undefined])
+    const aprovada = comPergunta.aprovar(pergunta)
+    comPergunta.gravar(aprovada)
+    expect(aprovada.outbound.map((o) => o.msg)).toEqual([
+      { type: 'pin.buy.answer', answer: 'sold', nome: 'Poção' },
+      { type: 'balcao.conversa', pinId: 'banca', ofertas: [{ vagaId: comPergunta.ana()?.mochila?.[0]?.id, paga: 20 }] },
+    ])
   })
 })
 

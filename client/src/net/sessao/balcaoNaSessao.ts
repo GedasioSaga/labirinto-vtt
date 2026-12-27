@@ -1,4 +1,4 @@
-import { carriedItemsOf } from '../../lib/items'
+import { carriedItemsOf, type ItemChange } from '../../lib/items'
 import { itemAVenda, precoDoAcervoDeAgora, precoEmBerries } from '../../lib/loja'
 import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import { pinMasterLabel } from '../../lib/pins'
@@ -91,9 +91,8 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     if (item === null || typeof entrega === 'string') return ctx.reply(clientId, { type: 'pin.buy.rejected', reason: typeof entrega === 'string' ? entrega : 'unavailable' })
     const resposta: HostMessage = { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome }
     lembrar(playerId, pedido, resposta)
-    const mochila = entrega.change.mochilas.find((m) => m.tokenId === token.id)?.mochila
     return {
-      outbound: [{ clientId, msg: resposta }, ...(mochila === undefined ? [] : ofertasDeNovo(scene.map, pin, token, mochila).map((msg) => ({ clientId, msg })))],
+      outbound: [{ clientId, msg: resposta }, ...ofertasDeNovo(scene.map, pin, token, entrega.change).map((msg) => ({ clientId, msg }))],
       applyItems: { ...ctx.backgroundSceneId(scene, world), ...entrega.change },
       seNaoGravar: () => {
         esquecer(playerId, pedido)
@@ -133,11 +132,13 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
 
   /**
    * O que ela comprou já pode ser vendido: o lojista diz de novo o que compra, da mochila de depois da compra (a tela só guarda a lista da
-   * última conversa). O boato vai junto só se ela já o ouviu; comprar não é falar. A loja que não compra não diz nada.
+   * última conversa). O boato vai junto só se ela já o ouviu; comprar não é falar. A loja que não compra não diz nada. Vale também para a
+   * compra que o mestre aprovou (`respostasDoMestreNaSessao.ts`).
    */
-  function ofertasDeNovo(map: MapData, pin: Pin, token: Token, mochila: NonNullable<Token['mochila']>): HostMessage[] {
+  function ofertasDeNovo(map: MapData, pin: Pin, token: Token, { mochilas }: Pick<ItemChange, 'mochilas'>): HostMessage[] {
     const loja = lojaDoPino(map, pin.id)
-    if (loja === null || quantoPaga(loja.loja) <= 0) return []
+    const mochila = mochilas.find((m) => m.tokenId === token.id)?.mochila
+    if (loja === null || mochila === undefined || quantoPaga(loja.loja) <= 0) return []
     const { boato, ...ofertas } = conversa(loja, pin, { mochila })
     const jaOuviu = comQuemOuviu(loja.loja, token.name) === loja.loja
     return [{ ...ofertas, ...(boato === undefined || !jaOuviu ? {} : { boato }) }]
@@ -184,5 +185,5 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     }
   }
 
-  return { handleBalcaoFalar, handleBalcaoVender, venderNaHora, vendeSozinha, fechada, jaAtendido, memoriaDoBalcao: { ultimoPedido, atendidos } }
+  return { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, venderNaHora, vendeSozinha, fechada, jaAtendido, memoriaDoBalcao: { ultimoPedido, atendidos } }
 }
