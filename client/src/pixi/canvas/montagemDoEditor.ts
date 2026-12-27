@@ -114,7 +114,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
-    claroDasJanelasContainer, areasPresasDoMapa, sombrasNoEditor, bordasNoEditor,
+    claroDasJanelasContainer, areasPresasDoMapa, sombrasNoEditor, bordasNoEditor, barrasPorCima,
   } = criarCamadasDoMapa(contextoDasCamadasDoMapa)
   let camera: Camera = useMapStore.getState().camera
   const contextoDaCameraDoEditor: ContextoDaCameraDoEditor = {
@@ -457,6 +457,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     get fantasmaRenderer() { return fantasmaRenderer },
     fantasmaDeTesteRef,
     carimbos,
+    redrawBarras: () => redrawBarras(),
   }
   const { redrawJudge, redrawTokens, redrawFantasma } = criarFichasNoMapa(contextoDasFichasNoMapa)
 
@@ -512,8 +513,9 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     redrawMapBounds,
     redrawTokens,
     pisoDeBaixo,
+    barrasPorCima,
   }
-  const { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBackground, redrawPisoDeBaixo, redrawScene } = criarCenaDoMapa(contextoDaCenaDoMapa)
+  const { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBarras, redrawBackground, redrawPisoDeBaixo, redrawScene } = criarCenaDoMapa(contextoDaCenaDoMapa)
   // AS SOMBRAS DAS FICHAS (22/12/2026, item 4): seguem o invólucro desenhado, que só existe daqui para baixo.
   sombrasNoEditor.ligarFichas((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null)
   // A VIDA (R0.3): a gente de fundo, os cones e o barulho da cena aberta, pelo `vidaStore`. Sem vida, parada.

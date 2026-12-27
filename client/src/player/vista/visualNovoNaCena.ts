@@ -5,6 +5,7 @@
 import type { Application, Container, Graphics } from 'pixi.js'
 import type { DesenhoSobPedido } from '../../pixi/desenhoSobPedido'
 import type { ClarosDasJanelasNoMapa } from '../../pixi/luz/clarosDasJanelas'
+import { criarBarrasPorCima, type BarrasPorCima } from '../../pixi/passagens/barrasPorCima'
 import { criarAreasNaCena, criarFaixaDasAreas, type AreasNaCena } from './areasNaCena'
 import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
 import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
@@ -25,6 +26,8 @@ export interface PartesDoVisualNovo {
   readonly tetosDeDentro: TetosDeDentro
   /** OS VÍDEOS postos no mapa (item 29), divididos pelos desenhistas dos objetos. */
   readonly videos: VideosNaCena
+  /** AS BARRAS DA JAULA por cima da ficha presa (27/12/2026), só com o que o recorte dela trouxe. */
+  readonly barrasPorCima: BarrasPorCima
 }
 
 /** As faixas novas de `FAIXAS_JOGADOR` que nascem aqui. A das copas nasce com os carimbos (`carimbosNaCena.ts`). */
@@ -38,6 +41,7 @@ export type FaixaDoVisualNovo =
   | 'areasPresasDoMapa'
   | 'tetosDeDentro'
   | 'sombrasDasFichas'
+  | 'barrasDasJaulas'
 
 export function montarVisualNovoNaCena(
   el: HTMLElement,
@@ -51,6 +55,7 @@ export function montarVisualNovoNaCena(
   const areasPresasDoMapa = criarFaixaDasAreas()
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
   const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
+  const barrasPorCima = criarBarrasPorCima()
   return {
     faixas: {
       claroDasJanelasMask,
@@ -62,7 +67,8 @@ export function montarVisualNovoNaCena(
       areasPresasDoMapa,
       tetosDeDentro: tetosDeDentro.camada,
       sombrasDasFichas,
+      barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { sombras, clarosDasJanelas, bordas, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, sombras, clarosDasJanelas, bordas, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

@@ -83,13 +83,13 @@ import type { criarGestos } from './gestos'
 export function criarRedesenho(
   ctx: Pick<ContextoDaVista, 'latestRef' | 'containerRef' | 'revisitMemoryRef' | 'modoLeve'>,
   deps: Pick<ReturnType<typeof criarMedidaERotulos>, 'readObstacles' | 'syncMeasure' | 'startRevisitPulse' | 'playArrivalVeil' | 'stopRevisitPulse'> &
-    Pick<ReturnType<typeof criarCamadasDoMapa>, 'redrawGridLayer' | 'redrawStairsLayer' | 'redrawPropsLayer' | 'atualizarPilha' | 'redrawWallsLayer' | 'redrawPortasNoTelhado' | 'redrawLights' | 'redrawFarLights' | 'redrawDoorHints' | 'paintPins' | 'pinsForaDoZoom' | 'redrawSelosDosObjetos' | 'syncLastSeen'> &
+    Pick<ReturnType<typeof criarCamadasDoMapa>, 'redrawGridLayer' | 'redrawStairsLayer' | 'redrawPropsLayer' | 'redrawBarras' | 'atualizarPilha' | 'redrawWallsLayer' | 'redrawPortasNoTelhado' | 'redrawLights' | 'redrawFarLights' | 'redrawDoorHints' | 'paintPins' | 'pinsForaDoZoom' | 'redrawSelosDosObjetos' | 'syncLastSeen'> &
     Pick<ReturnType<typeof criarGestos>, 'startTokenDrag'>,
 ) {
   const { latestRef, containerRef, revisitMemoryRef, modoLeve } = ctx
   const {
     readObstacles, syncMeasure, startRevisitPulse, playArrivalVeil, stopRevisitPulse, redrawGridLayer, redrawStairsLayer,
-    redrawPropsLayer, atualizarPilha, redrawWallsLayer, redrawPortasNoTelhado, redrawLights, redrawFarLights, redrawDoorHints,
+    redrawPropsLayer, redrawBarras, atualizarPilha, redrawWallsLayer, redrawPortasNoTelhado, redrawLights, redrawFarLights, redrawDoorHints,
     paintPins, pinsForaDoZoom, redrawSelosDosObjetos, syncLastSeen, startTokenDrag,
   } = deps
 
@@ -528,6 +528,7 @@ export function criarRedesenho(
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
     // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
+    naCamada('barras da jaula', () => redrawBarras(scene))
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))
     // Já, e não no próximo quadro: o toque que chega antes dele acharia a ordem velha.
     for (const { no } of scene.pilha.nosDaFaixa('tokens')) no.sortChildren()

@@ -78,6 +78,8 @@ export interface ContextoDasFichasNoMapa {
   readonly fantasmaDeTesteRef: RefObject<FantasmaDeTeste | null>
   /** COPAS (22/12/2026, item 20): a árvore abre uma clareira em volta da ficha. */
   readonly carimbos: Pick<CarimbosComCopas, 'abrir'>
+  /** AS BARRAS DA JAULA (27/12/2026): a ficha que entra ou sai dela acende ou apaga as barras por cima. */
+  readonly redrawBarras: () => void
 }
 
 export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
@@ -166,6 +168,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
       { ...aparenciaDasFichas(map), corpo: { resolucao: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis } },
     )
     naPlataforma.mostrar(vistas, fichasDoPiso, !prefersReducedMotion())
+    ctx.redrawBarras()
     ctx.redesenharFios(campo)
     ctx.redesenharAlcance(campo)
     // O cone acompanha o guarda no arrasto e a direção escolhida no painel, e

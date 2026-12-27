@@ -46,6 +46,7 @@ import { type ContextoDoPiso, criarCamadaDePiso } from '../pisoDesenhado'
 import { ENDIREITAR_FANTASMA_LABEL } from '../straightenGhost'
 import { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { Camera } from '../world'
+import { criarBarrasPorCima } from '../passagens/barrasPorCima'
 import { FAIXAS_DE_VISTA_UNICA, prefersReducedMotion } from './apoioDoCanvas'
 import type { criarRascunhosDoTracado } from './ponteiro/rascunhosDoTracado'
 import { type Application, Container, Graphics, Sprite, Texture } from 'pixi.js'
@@ -410,6 +411,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   // SOMBRAS (22/12/2026, itens 1, 2 e 4, `pixi/sombra/`): a do chão, embaixo de carimbo, parede e móvel, e a das fichas.
+  // AS BARRAS DA JAULA por cima da ficha presa nela (27/12/2026).
+  const barrasPorCima = criarBarrasPorCima()
   const sombrasNoEditor = criarSombrasNoEditor({ app: ctx.app, el: ctx.el, pedir: () => ctx.desenho.pedir() })
   // GÁS PINTADO (`gasNoEditor.ts`, Perigo › Gás): a camada do gás do piso em edição e o pincel; o rascunho usa o draft.
   const gasNoEditor = criarGasNoEditor({
@@ -544,6 +547,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     nomesDosLugaresContainer,
     sombrasDasFichas: sombrasNoEditor.fichas,
     tokensContainer,
+    barrasDasJaulas: barrasPorCima.camada,
     concealZonesContainer,
     pinsContainer,
     telhadosContainer,
@@ -676,6 +680,6 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
-    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
+    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima,
   }
 }

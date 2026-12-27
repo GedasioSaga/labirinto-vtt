@@ -92,12 +92,12 @@ export interface PalcoDaCena {
 /** Cria as camadas na ordem de sempre, liga o conserto do quadro e devolve a cena e as camadas que o efeito ainda usa. */
 export function montarCena(
   ctx: Pick<ContextoDaVista, 'latestRef' | 'sceneRef' | 'modoLeve'>,
-  deps: Pick<ReturnType<typeof criarCamadasDoMapa>, 'redrawPropsLayer'>,
+  deps: Pick<ReturnType<typeof criarCamadasDoMapa>, 'redrawPropsLayer' | 'redrawBarras'>,
   palco: PalcoDaCena,
 ) {
   const { latestRef, sceneRef, modoLeve } = ctx
   const {
-    redrawPropsLayer,
+    redrawPropsLayer, redrawBarras,
   } = deps
   const {
     app, el, desenho, ehVistaDeBaixo, definirConsertarQuadro, destruido,
@@ -726,7 +726,7 @@ export function montarCena(
     criarLooks: () => createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos),
     aoChegar: () => redrawPropsLayer(scene),
   })
-  const passagensAndando = criarPassagensAndando({ ticker: app.ticker, aoParar: () => redrawPropsLayer(scene) })
+  const passagensAndando = criarPassagensAndando({ ticker: app.ticker, aoParar: () => { redrawPropsLayer(scene); redrawBarras(scene) } })
   // O gráfico do movimento (e2e): onde cada estátua que desliza está desenhada agora, em px de mundo.
   if (!ehVistaDeBaixo) registrarNaSonda('estatuasDeslizandoJogador', () => estatuasDeslizando.desenhadas())
 
