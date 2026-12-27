@@ -1,0 +1,174 @@
+/**
+ * OS EVENTOS DA CIDADE na aba População (Cidade viva, parte 2, B8, 27/12/2026): a Feira, a Festa e o Toque de recolher, cada um num botão. O
+ * ligado mostra a força dele e diz o que está fazendo nesta cena agora, ou o que falta, com o botão que resolve. Só tela e só do mestre: a
+ * conta é de `regras/populacao/eventos.ts` e `eventosNaCena.ts`, e a ação é `mudarEvento` da store (um passo do desfazer da população).
+ */
+import type { ReactNode } from 'react'
+import { EVENTOS_DE_UM_BOTAO, type EventoDeUmBotao, eventoDaTela, eventoLigado, horaDoToque, type MudancaDoEvento, ondeDaFesta, USO_DA_FEIRA, zonasDeFesta } from '../../regras/populacao/eventos'
+import { cidadeDosEventos } from '../../regras/populacao/eventosNaCena'
+import { zonaDasCasas } from '../../regras/populacao/quemE'
+import { useAdventureStore } from '../../stores/adventureStore'
+import { useFerramentaDaZona } from '../../stores/ferramentaDaZona'
+import { useMapStore } from '../../stores/mapStore'
+import { usePausaDosNpcsStore } from '../../stores/pausaDosNpcsStore'
+import { MAPA_SOLTO, useVidaStore } from '../../stores/vidaStore'
+import { BANCAS_DA_FEIRA, type Cidade, EVENTOS_DA_CIDADE_PADRAO, type UsoDaZona, type Zona } from '../../types/populacao'
+import { Botao } from '../grimorio/Botao'
+import { CampoFaixa } from '../grimorio/CampoFaixa'
+import { CampoLiga } from '../grimorio/CampoLiga'
+import { CampoNum } from '../grimorio/CampoNum'
+import { CampoSel } from '../grimorio/CampoTexto'
+import { Nota } from '../grimorio/Nota'
+import { FichaDaPagina } from '../livro/FichaDaPagina'
+import { useCenaDaqui } from './cenaDaqui'
+import { efeitoDaFeira, efeitoDaFesta, efeitoDoToque } from './efeitoDosEventos'
+import './eventos.css'
+import * as E from './rotulosDosEventos'
+
+export function EventosDaCidade({ cidade }: { cidade: Cidade }) {
+  const ligados = EVENTOS_DE_UM_BOTAO.filter((nome) => eventoLigado(cidade, nome) !== null)
+  return (
+    <FichaDaPagina id="pop-eventos" titulo={E.EVENTOS} icone="carroca" padrao lazy resumo={E.resumoDosEventos(ligados)}>
+      <div className="pop-eventos">
+        {EVENTOS_DE_UM_BOTAO.map((nome) => (
+          <Evento key={nome} cidade={cidade} nome={nome} />
+        ))}
+      </div>
+      {ligados.length > 0 && <AvisosDaCena cidade={cidade} />}
+      <Nota>{E.NOTA_DOS_EVENTOS}</Nota>
+    </FichaDaPagina>
+  )
+}
+
+function Evento({ cidade, nome }: { cidade: Cidade; nome: EventoDeUmBotao }) {
+  const { ligado, valor, bancas } = eventoDaTela(cidade, nome)
+  const { min, max } = EVENTOS_DA_CIDADE_PADRAO[nome]
+  const lugares = nome === 'festa' ? zonasDeFesta(cidade).map((z) => ({ valor: z.id, rotulo: z.nome })) : []
+  // O arrasto do deslizante vira um passo só do desfazer, pela chave.
+  const mudar = (mudanca: MudancaDoEvento, campo?: string): void => {
+    useAdventureStore.getState().mudarEvento(cidade.id, nome, mudanca, campo === undefined ? undefined : `evento:${cidade.id}:${nome}:${campo}`)
+  }
+  return (
+    <div className="pop-evento" data-ligado={ligado}>
+      <CampoLiga rotulo={E.NOME_DO_EVENTO[nome]} ajuda={E.AJUDA_DO_EVENTO[nome]} ligado={ligado} onChange={(liga) => mudar({ ligado: liga })} />
+      {ligado && (
+        <div className="pop-evento__corpo">
+          {lugares.length > 0 && <CampoSel rotulo={E.ONDE} opcoes={lugares} valor={ondeDaFesta(cidade) ?? ''} onChange={(onde) => mudar({ onde })} />}
+          <CampoFaixa rotulo={E.FORCA_DO_EVENTO[nome]} valor={valor} min={min} max={max} formatar={(n) => E.forcaEscrita(nome, n)} onChange={(n) => mudar({ valor: n }, 'valor')} />
+          {nome === 'feira' && <CampoNum rotulo={E.BANCAS_POR_SALA} valor={bancas ?? BANCAS_DA_FEIRA.padrao} min={0} max={BANCAS_DA_FEIRA.max} onChange={(n) => mudar({ bancas: n }, 'bancas')} />}
+          {nome === 'feira' && <AgoraDaFeira cidade={cidade} />}
+          {nome === 'festa' && <AgoraDaFesta cidade={cidade} />}
+          {nome === 'recolher' && <AgoraDoToque cidade={cidade} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Agora({ texto }: { texto: string | null }) {
+  return texto === null ? null : <p className="pop-evento__agora">{texto}</p>
+}
+
+/** O que falta para o evento aparecer, com o botão que resolve. */
+function Falta({ texto, children }: { texto: string; children?: ReactNode }) {
+  return (
+    <div className="pop-moradia__aviso">
+      <p className="pop-moradia__falta">{texto}</p>
+      {children}
+    </div>
+  )
+}
+
+function CriarZona({ cidade, nome, uso }: { cidade: Cidade; nome: string; uso: UsoDaZona }) {
+  return (
+    <Botao variante="latao" tamanho="p" onClick={() => useAdventureStore.getState().criarZona(cidade.id, { nome, uso, padrao: 'medio' })}>
+      {E.criarAZona(nome)}
+    </Botao>
+  )
+}
+
+/** Nenhuma sala desta cena é da zona: põe o pincel na mão, já com ela escolhida. */
+function PintarASala({ zona }: { zona: Zona }) {
+  const pintar = (): void => {
+    useFerramentaDaZona.getState().escolherZona(zona.id)
+    useMapStore.getState().setActiveTool('zona')
+  }
+  return (
+    <Falta texto={E.semSalaDaZona(zona.nome)}>
+      <Botao variante="latao" tamanho="p" onClick={pintar}>
+        {E.PINTAR_COM_O_PINCEL}
+      </Botao>
+    </Falta>
+  )
+}
+
+function AgoraDaFeira({ cidade }: { cidade: Cidade }) {
+  const efeito = efeitoDaFeira(useCenaDaqui(), cidade)
+  const zona = cidade.zonas.find((z) => z.uso === USO_DA_FEIRA)
+  return (
+    <>
+      <Agora texto={E.agoraNaFeira(efeito)} />
+      {zona === undefined && (
+        <Falta texto={E.SEM_COMERCIO}>
+          <CriarZona cidade={cidade} nome={E.ZONA_DO_MERCADO} uso={USO_DA_FEIRA} />
+        </Falta>
+      )}
+      {zona !== undefined && efeito.salas === 0 && <PintarASala zona={zona} />}
+    </>
+  )
+}
+
+function AgoraDaFesta({ cidade }: { cidade: Cidade }) {
+  const cena = useCenaDaqui()
+  const efeito = efeitoDaFesta(cena, cidade)
+  const saiuDeCasa = useVidaStore((s) => (s.gente.get(cena.sceneId) ?? []).filter((f) => f.morador?.meta === 'festa').length)
+  const zona = efeito.zonas[0]
+  return (
+    <>
+      <Agora texto={E.agoraNaFesta(efeito, saiuDeCasa)} />
+      {zona === undefined && (
+        <Falta texto={E.SEM_LUGAR_DE_FESTA}>
+          <CriarZona cidade={cidade} nome={E.ZONA_DA_PRACA} uso="parque" />
+        </Falta>
+      )}
+      {zona !== undefined && efeito.salas === 0 && <PintarASala zona={zona} />}
+    </>
+  )
+}
+
+function AgoraDoToque({ cidade }: { cidade: Cidade }) {
+  const cena = useCenaDaqui()
+  if (!horaDoToque(cena.periodo)) return <Agora texto={E.DE_DIA_NINGUEM_SE_RECOLHE} />
+  const texto = E.agoraNoToque(efeitoDoToque(cena, cidade))
+  return texto === null ? <Falta texto={E.NADA_PARA_RECOLHER} /> : <Agora texto={texto} />
+}
+
+/** O que segura os três de uma vez: os NPCs parados, ou as casas e as lojas daqui serem de outra cidade. */
+function AvisosDaCena({ cidade }: { cidade: Cidade }) {
+  const { map, sceneId, populacao } = useCenaDaqui()
+  const parados = usePausaDosNpcsStore((s) => s.pausadaDesde !== null)
+  const dona = cidadeDosEventos(populacao, sceneId, map)
+  // A cena sem casa nem loja não perde nada por ser de outra: a gente das salas segue a zona pintada.
+  const temCasaOuLoja = (map.moradia?.casas ?? []).length + (map.moradia?.lojas ?? []).length > 0
+  const deOutra = temCasaOuLoja && sceneId !== MAPA_SOLTO && dona?.id !== cidade.id
+  const presaNaOutra = dona !== null && dona.zonas.some((z) => z.id === zonaDasCasas(map.id))
+  return (
+    <>
+      {parados && (
+        <Falta texto={E.NPCS_PAUSADOS}>
+          <Botao variante="latao" tamanho="p" onClick={() => usePausaDosNpcsStore.getState().retomar()}>
+            {E.RETOMAR_NPCS}
+          </Botao>
+        </Falta>
+      )}
+      {deOutra && presaNaOutra && <Falta texto={`${E.cenaDeOutra(dona.nome)} ${E.liguePorLa(dona.nome)}`} />}
+      {deOutra && !presaNaOutra && (
+        <Falta texto={E.cenaDeOutra(dona?.nome ?? null)}>
+          <Botao variante="latao" tamanho="p" onClick={() => useAdventureStore.getState().trazerACena(cidade.id, sceneId)}>
+            {E.trazerParaCa(cidade.nome)}
+          </Botao>
+        </Falta>
+      )}
+    </>
+  )
+}

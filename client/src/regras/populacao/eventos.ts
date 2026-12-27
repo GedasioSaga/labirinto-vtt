@@ -20,6 +20,7 @@ import { QUANTIDADE_MAXIMA_DA_AREA } from '../../types/mapa/vida'
 import { BANCAS_DA_FEIRA, type Cidade, EVENTOS_DA_CIDADE_PADRAO, type EventoDaCidade, type EventosDaCidade, type UsoDaZona, type Zona } from '../../types/populacao'
 import { EVENTOS_NA_CIDADE } from './chaveDosEventos'
 import { FILA_MAX } from './loja/limites'
+import { eZonaDasCasas } from './zonaDasCasas'
 
 /** Os eventos que têm botão na aba, na ordem da tela. */
 export const EVENTOS_DE_UM_BOTAO = ['feira', 'festa', 'recolher'] as const
@@ -53,13 +54,17 @@ function naTardeENaNoite(hora: Readonly<GenteNaHora>, muda: (agora: number) => n
   return { ligada: true, dia, tarde: muda(tarde), noite: muda(noite) }
 }
 
+/** As zonas em que a festa pode ser: a lista de quem mora nas casas de um mapa não é lugar para ninguém se juntar. */
+export const zonasDeFesta = ({ zonas }: Pick<Cidade, 'zonas'>): Zona[] => zonas.filter((z) => !eZonaDasCasas(z.id))
+
 /**
  * Onde a festa é agora: a zona que o mestre escolheu; sem escolha, ou com a zona apagada, o Parque (a praça), senão o Comércio, senão a
- * primeira zona. `undefined` = a cidade não tem zona. Resolvido na hora de ler: ligar a festa não grava onde.
+ * primeira zona. `undefined` = a cidade não tem zona para ela. Resolvido na hora de ler: ligar a festa não grava onde.
  */
 export function ondeDaFesta(cidade: Pick<Cidade, 'zonas' | 'eventos'>): string | undefined {
   const escolhida = cidade.eventos?.festa?.onde
-  const zona = cidade.zonas.find((z) => z.id === escolhida) ?? cidade.zonas.find((z) => z.uso === 'parque') ?? cidade.zonas.find((z) => z.uso === 'comercio') ?? cidade.zonas[0]
+  const zonas = zonasDeFesta(cidade)
+  const zona = zonas.find((z) => z.id === escolhida) ?? zonas.find((z) => z.uso === 'parque') ?? zonas.find((z) => z.uso === 'comercio') ?? zonas[0]
   return zona?.id
 }
 

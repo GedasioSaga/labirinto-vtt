@@ -24,7 +24,9 @@ import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
 import { DICA_DO_FALO } from './pessoa/rotulosDaPessoa'
+import './eventos.css'
 import * as R from './rotulosDaPopulacao'
+import { nomesDosEventos } from './rotulosDosEventos'
 
 export function ZonaNestaCena({ zona }: { zona: Zona }) {
   const tituloId = useId()
@@ -55,9 +57,13 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
           <ul className="pop-salas" aria-label={R.salasDaZonaNestaCena(zona.nome)}>
             {areas.map((a) => {
               const nome = nomeDaSala(a.sala)
+              const eventos = efetivoDaArea(a, zonas).eventos
               return (
                 <li key={a.id} className="pop-sala">
-                  <span className="pop-sala__nome">{nome}</span>
+                  <span className="pop-sala__nome">
+                    {nome}
+                    {eventos.length > 0 && <small>{nomesDosEventos(eventos)}</small>}
+                  </span>
                   <span className="pop-sala__num">{R.naTelaAgora(quantosAgoraNaSala(semGenteNasCasas(map), a.sala, periodo, zonas))}</span>
                   <Botao variante="fantasma" tamanho="p" aria-label={R.tirarDaZona(nome)} onClick={() => useMapStore.getState().tirarAGente(a.id)}>
                     {R.TIRAR}
