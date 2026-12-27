@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { useFundoSendoPintado } from '../../stores/fundoNoEditorStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { FloorPiece } from '../../types/map'
 import { FundoDaCena } from './FundoDaCena'
@@ -63,6 +64,11 @@ it('"Fundo no lugar do escuro" nasce ligado nos fundos novos, e a cena escura o 
   act(() => useMapStore.setState((s) => ({ map: { ...s.map, ladoDeFora: { paisagem: 'marAberto', altura: 'rente' } } })))
   const chave = () => [...caixa.querySelectorAll('label')].find((l) => l.textContent === 'Fundo no lugar do escuro')?.querySelector('input')
   expect(chave()?.checked).toBe(true)
+  act(() => useFundoSendoPintado.setState({ pintando: true }))
+  expect(caixa.querySelector('[role="status"]')?.textContent).toBe('Pintando o fundo...')
+  expect(caixa.querySelector('[data-fundo="marAberto"]')?.textContent).toContain('Pintando')
+  act(() => useFundoSendoPintado.setState({ pintando: false }))
+  expect(caixa.querySelector('[role="status"]')?.textContent).toBe('')
   act(() => chave()?.click())
   expect(useMapStore.getState().map.ladoDeFora?.noEscuro).toBe(false)
   act(() => chave()?.click())

@@ -46,7 +46,7 @@ import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo } from '../../fundoDaCena'
 import { efeitoDeFora } from '../../../regras/vistaDoPredio'
-import { fundoNoMapaDoMestre, useFundoNoEditor } from '../../../stores/fundoNoEditorStore'
+import { fundoNoMapaDoMestre, useFundoNoEditor, useFundoSendoPintado } from '../../../stores/fundoNoEditorStore'
 import { criarPorNo } from '../../pilhaDeCamadas'
 import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
@@ -245,6 +245,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       ctx.el.dataset.fundoDaCena = paisagem
       ctx.desenho.pedir()
     },
+    aoPintar: (pintando) => useFundoSendoPintado.setState({ pintando }),
   })
   let fundoLido: { fora: MapData['ladoDeFora']; mostrar: boolean; largura: number; altura: number; grid: number } | null = null
   const lerFundo = (map: MapData) => {
