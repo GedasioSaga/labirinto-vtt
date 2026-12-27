@@ -245,7 +245,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
     const fichasDele = new Set(fichasDoPersonagem(playerId, world).map(({ token }) => token.id))
-    const recortar = (planta: PlayerMemory['plan']): PlayerMapView =>
+    const recortar = (planta: PlayerMemory['plan'] | undefined): PlayerMapView =>
       filterMapForPlayer(
         mapaDoRecorte,
         playerId,

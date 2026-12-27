@@ -17,7 +17,7 @@ const formatoGravado = (texto: string): unknown => JSON.parse(texto).versaoDoFor
 
 it('cada fundo da cena volta igual depois de salvar e abrir, e grava o formato 13', () => {
   for (const paisagem of FUNDOS_DA_CENA) {
-    const fundo: LadoDeFora = { paisagem, altura: 'rente', cor: '#3a7f5c', hora: 'noite', fino: { tamanho: 120, desfoque: 2, escuro: 30 } }
+    const fundo: LadoDeFora = { paisagem, altura: 'rente', cor: '#3a7f5c', hora: 'noite', fino: { tamanho: 120, desfoque: 2, escuro: 30 }, noEscuro: false }
     const texto = gravar(fundo)
     expect(formatoGravado(texto), paisagem).toBe(13)
     expect(deserializeMap(texto).ladoDeFora, paisagem).toEqual(fundo)
@@ -29,6 +29,7 @@ it('a vista do alto de antes grava como antes; cor torta, hora torta e "rente" n
   expect(formatoGravado(gravar(antiga))).toBeUndefined()
   expect(deserializeMap(gravar(antiga)).ladoDeFora).toEqual(antiga)
   expect(formatoGravado(gravar({ ...antiga, hora: 'tarde' }))).toBe(13)
+  expect(formatoGravado(gravar({ ...antiga, noEscuro: true }))).toBe(13)
   const torto = JSON.parse(gravar(antiga))
   torto.ladoDeFora = { paisagem: 'mar', altura: 'rente', cor: 'url(x)', hora: 'madrugada' }
   expect(deserializeMap(JSON.stringify(torto)).ladoDeFora).toEqual({ paisagem: 'mar', altura: 'media' })

@@ -9,10 +9,12 @@ import { passarAHora } from './fundos/horaDoFundo'
 
 export const ehVistaDoAlto = (id: string): id is IdDaPaisagem => PAISAGENS.some((p) => p === id)
 
-/** A paisagem cobre o lado maior da tela com esta folga, para a paralaxe e o vento não mostrarem a beira dela. */
+/** No tamanho 100, quanto a paisagem passa da tela, deitada ou em pé: a folga para a paralaxe andar. */
 const FOLGA_DA_PAISAGEM = 1.4
 /** A paralaxe: quanto a paisagem anda com o mapa (0 = parada, 1 = junto). */
 const PARALAXE_DA_PAISAGEM = 0.35
+/** O que o vento leva para cada lado (`VistaDoPredioNaTela.tsx`), em px: sobra em volta da tela. */
+const BEIRA_DO_VENTO = 16
 /** Quanto da cor escolhida entra na pintura, sem mexer no claro e escuro dela. */
 const FORCA_DA_COR = 0.75
 
@@ -52,13 +54,18 @@ export function paisagemComEfeito(fora: VistaDoAltoNaTela): HTMLCanvasElement | 
   return c
 }
 
-/** Onde a pintura cai na tela: parada como o chão lá embaixo, anda menos que o mapa (paralaxe). */
+/** Onde a pintura cai na tela: parada como o chão lá embaixo, anda menos que o mapa (paralaxe). Cobre sempre a tela inteira. */
 export function lugarDaPaisagem(cam: { readonly x: number; readonly y: number }, tamanhoPedido: number, img: { readonly width: number; readonly height: number }, w: number, h: number): { x: number; y: number; largura: number; altura: number } {
-  const largura = (tamanhoPedido / 100) * Math.max(w, h) * FOLGA_DA_PAISAGEM
+  const cobre = Math.max(w + 2 * BEIRA_DO_VENTO, (h + 2 * BEIRA_DO_VENTO) * (img.width / img.height))
+  const largura = Math.max(1, (tamanhoPedido / 100) * FOLGA_DA_PAISAGEM) * cobre
   const altura = img.height * (largura / img.width)
+  const eixo = (camera: number, daTela: number, daPintura: number): number => {
+    const lugar = daTela / 2 + (camera - daTela / 2) * PARALAXE_DA_PAISAGEM - daPintura / 2
+    return Math.min(-BEIRA_DO_VENTO, Math.max(daTela + BEIRA_DO_VENTO - daPintura, lugar))
+  }
   return {
-    x: w / 2 + (cam.x - w / 2) * PARALAXE_DA_PAISAGEM - largura / 2,
-    y: h / 2 + (cam.y - h / 2) * PARALAXE_DA_PAISAGEM - altura / 2,
+    x: eixo(cam.x, w, largura),
+    y: eixo(cam.y, h, altura),
     largura,
     altura,
   }

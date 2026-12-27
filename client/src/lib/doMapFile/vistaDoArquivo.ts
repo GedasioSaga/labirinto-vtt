@@ -85,6 +85,7 @@ export function lerLadoDeFora(v: unknown): LadoDeFora | undefined {
     ...(cor === undefined ? {} : { cor }),
     ...(hora === undefined ? {} : { hora }),
     ...(fino === undefined ? {} : { fino }),
+    ...(typeof v.noEscuro === 'boolean' ? { noEscuro: v.noEscuro } : {}),
     ...(v.desligado === true ? { desligado: true as const } : {}),
   }
 }

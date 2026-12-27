@@ -1,10 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { cenaTemChao, foraDoChaoLivre } from '../../lib/offFloor'
+import { selectionOfItem } from '../../lib/selectionModel'
+import { chaoQueCobreOMapa } from '../../lib/vista/chaoSobreOFundo'
 import { miniaturaDaVistaDoAlto, miniaturaDoFundo } from '../../lib/vista/miniaturasDosFundos'
 import { ehVistaDoAlto } from '../../lib/vista/paisagemNaTela'
-import { ehFundoDaCena, FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
+import { ehFundoDaCena, FICHA_DO_FUNDO, fundoNoLugarDoEscuro } from '../../regras/fundoDaCena'
 import { efeitoDeFora, frasedeFora } from '../../regras/vistaDoPredio'
 import { useFundoNoEditor } from '../../stores/fundoNoEditorStore'
+import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { PAISAGENS, type IdDaPaisagem, type Periodo } from '../../types/map'
 import { FUNDOS_DA_CENA, type AjusteFinoDeFora, type AlturaDoFundo, type IdDoFundo, type LadoDeFora } from '../../types/mapa/vista'
@@ -27,6 +30,12 @@ const T = {
   voltarAoAjuste: 'Voltar ao ajuste da altura',
   soNoChao: 'Nesta cena os jogadores só enxergam dentro do Chão: em volta dele fica preto, e o fundo só aparece além do mapa. O botão muda "Fora do Chão" para Livre: eles veem o fundo em volta e também podem andar ali. Parede continua barrando.',
   emVoltaDoChao: 'Mostrar em volta do Chão',
+  chaoCobre: 'O Chão desta cena cobre o mapa inteiro, então o fundo só aparece em volta dele. Para ver o fundo dentro do mapa, esconda ou apague esse Chão.',
+  escolherOChao: 'Escolher esse Chão no mapa',
+  noEscuro: 'Fundo no lugar do escuro',
+  comNoEscuro: 'Os jogadores veem o fundo em tudo o que ainda não descobriram.',
+  semNoEscuro: 'O que os jogadores ainda não descobriram fica preto.',
+  cenaEscura: 'Esta cena está escura: o que os jogadores não veem fica preto.',
   noMeuMapa: 'Mostrar no meu mapa',
   escondido: 'Escondido só para você, neste computador. Os jogadores continuam vendo.',
 } as const
@@ -57,6 +66,8 @@ const HORAS_DO_FUNDO: readonly OpcaoDoSeg<HoraEscolhida>[] = [{ valor: 'cena', r
 const HORAS_DA_VISTA: readonly OpcaoDoSeg<HoraEscolhida>[] = [{ valor: 'cena', rotulo: 'Da pintura' }, ...HORAS]
 
 type AjusteComBarra = 'tamanho' | 'desfoque' | 'escuro'
+/** Menor que isto, a pintura da vista do alto não cobriria a tela (`lugarDaPaisagem`). */
+const MENOR_VISTA_DO_ALTO = 70
 /** As faixas são as que o arquivo aceita (`lib/doMapFile/vistaDoArquivo.ts`). */
 const AJUSTES: readonly { readonly id: AjusteComBarra; readonly nome: string; readonly min: number; readonly max: number; readonly passo: number; readonly unidade: string }[] = [
   { id: 'tamanho', nome: 'Tamanho', min: 40, max: 200, passo: 5, unidade: '%' },
@@ -74,6 +85,7 @@ function trocar(antes: LadoDeFora | undefined, paisagem: IdDoFundo | IdDaPaisage
     altura: ehFundoDaCena(paisagem) ? FICHA_DO_FUNDO[paisagem].altura : 'media',
     ...(antes?.hora === undefined ? {} : { hora: antes.hora }),
     ...(mesmoTipo && antes.fino !== undefined ? { fino: antes.fino } : {}),
+    ...(mesmoTipo && antes.noEscuro !== undefined ? { noEscuro: antes.noEscuro } : {}),
   }
 }
 
@@ -172,13 +184,38 @@ function Ajustes({ fora }: { fora: LadoDeFora }) {
         {AJUSTES.map(({ id, nome, min, max, passo, unidade }) => (
           <label key={id} className="lb-fundo__barra">
             <span>{nome}</span>
-            <input className="lb-range" type="range" min={min} max={max} step={passo} value={efeito[id]} onChange={(e) => ajustar(id, Number(e.target.value))} />
+            <input className="lb-range" type="range" min={ficha === null && id === 'tamanho' ? MENOR_VISTA_DO_ALTO : min} max={max} step={passo} value={efeito[id]} onChange={(e) => ajustar(id, Number(e.target.value))} />
             <output>{efeito[id]}{unidade}</output>
           </label>
         ))}
         {fora.fino !== undefined && <button type="button" className="lb-btn lb-btn--compact lb-fundo__voltar" onClick={semFino}>{T.voltarAoAjuste}</button>}
       </div>
       {frase !== null && <p className={frase.bom ? 'lb-fundo__aviso lb-fundo__aviso--bom' : 'lb-fundo__aviso'}>{frase.texto}</p>}
+    </div>
+  )
+}
+
+/** A peça de Chão que tapa o fundo: escolhida no mapa e com a ficha dela aberta, onde o mestre a esconde ou apaga. */
+function escolherOChao(id: string): void {
+  const mapa = useMapStore.getState()
+  if (mapa.pisoAtivo !== 0) mapa.setPisoAtivo(0)
+  mapa.setSelection(selectionOfItem({ kind: 'floor', id }))
+  useLivroDoMestreStore.getState().abrirPagina('ficha')
+}
+
+/** Por que o fundo não aparece dentro do mapa, com o botão que resolve. */
+function AvisoDoChao({ noEscuro }: { noEscuro: boolean }) {
+  const map = useMapStore((s) => s.map)
+  const soltarOChao = useMapStore((s) => s.setSceneOffFloor)
+  const textoId = useId()
+  const cobre = useMemo(() => chaoQueCobreOMapa(map), [map])
+  if (cobre === null && (noEscuro || !cenaTemChao(map) || foraDoChaoLivre(map))) return null
+  return (
+    <div className="lb-field">
+      <p id={textoId} className="lb-field__hint lb-field__hint--fixa">{cobre === null ? T.soNoChao : T.chaoCobre}</p>
+      <button type="button" className="lb-btn lb-btn--compact" aria-describedby={textoId} onClick={() => (cobre === null ? soltarOChao('free') : escolherOChao(cobre))}>
+        {cobre === null ? T.emVoltaDoChao : T.escolherOChao}
+      </button>
     </div>
   )
 }
@@ -191,15 +228,21 @@ function Ajustes({ fora }: { fora: LadoDeFora }) {
 export function FundoDaCena() {
   const fora = useMapStore((s) => s.map.ladoDeFora)
   const setFora = useMapStore((s) => s.setLadoDeFora)
-  const soNoChao = useMapStore((s) => cenaTemChao(s.map) && !foraDoChaoLivre(s.map))
+  const cenaEscura = useMapStore((s) => s.map.dark === true)
   const mostrar = useFundoNoEditor((s) => s.mostrar)
   const definirMostrar = useFundoNoEditor((s) => s.definir)
   const doAltoId = useId()
   const dicaId = useId()
-  const soNoChaoId = useId()
-  const soltarOChao = useMapStore((s) => s.setSceneOffFloor)
+  const noEscuroId = useId()
   const ligado = fora !== undefined && fora.desligado !== true ? fora : undefined
   const escolhido = ligado?.paisagem ?? null
+  const noEscuro = ligado !== undefined && !cenaEscura && fundoNoLugarDoEscuro(ligado)
+  const mudarNoEscuro = (valor: boolean) => {
+    if (ligado === undefined) return
+    const { noEscuro: _antes, ...resto } = ligado
+    // O valor de fábrica não vai para o arquivo.
+    setFora(valor === fundoNoLugarDoEscuro(resto) ? resto : { ...resto, noEscuro: valor })
+  }
   const escolher = (id: IdDoFundo | IdDaPaisagem | null) => {
     if (id === escolhido) return
     setFora(id === null ? undefined : trocar(fora, id))
@@ -219,12 +262,11 @@ export function FundoDaCena() {
           </div>
           {ligado !== undefined && (
             <>
-              {soNoChao && (
-                <div className="lb-field">
-                  <p id={soNoChaoId} className="lb-field__hint">{T.soNoChao}</p>
-                  <button type="button" className="lb-btn lb-btn--compact" aria-describedby={soNoChaoId} onClick={() => soltarOChao('free')}>{T.emVoltaDoChao}</button>
-                </div>
-              )}
+              <AvisoDoChao noEscuro={noEscuro} />
+              <div className="lb-field">
+                <Toggle label={T.noEscuro} checked={noEscuro} disabled={cenaEscura} onChange={mudarNoEscuro} describedBy={noEscuroId} />
+                <p id={noEscuroId} className="lb-field__hint lb-field__hint--fixa">{cenaEscura ? T.cenaEscura : noEscuro ? T.comNoEscuro : T.semNoEscuro}</p>
+              </div>
               <Ajustes fora={ligado} />
               <div className="lb-field">
                 <Toggle label={T.noMeuMapa} checked={mostrar} onChange={definirMostrar} describedBy={mostrar ? undefined : dicaId} />

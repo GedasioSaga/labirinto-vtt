@@ -37,6 +37,7 @@ import {
   NO_DOORS_TO_CROSS,
   MAX_PERDAS_DE_CONTEXTO,
   JANELA_DAS_PERDAS_MS,
+  lugarDoFundo,
 } from './vista/constantes'
 import { OWN_TOKEN_CSS } from './vista/fichas'
 import { avisarCamadaQueFalhou } from './vista/naCamada'
@@ -195,6 +196,7 @@ function PlayerViewDoCanvas({
   espelhoDaCamera,
   corpoNaTela,
   fundoTransparente = false,
+  fundoNoEscuro = false,
   fichasDeCima = SEM_FICHAS_DE_CIMA,
 }: PlayerViewProps & { onContextoPerdido: () => void; onNaoIniciou: (motivo: string) => void; modoLeve: boolean }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -234,6 +236,7 @@ function PlayerViewDoCanvas({
     rastros,
     aberturasDaVista,
     fundoDaCena,
+    fundoNoEscuro,
     fundo,
     somPelaPorta,
     avisosDaVida,
@@ -394,7 +397,7 @@ function PlayerViewDoCanvas({
         return
       }
       initialized = true
-      aplicarFundoDoCanvas(app.renderer, latestRef.current.fundoTransparente)
+      aplicarFundoDoCanvas(app.renderer, latestRef.current.fundoTransparente || latestRef.current.fundoNoEscuro)
       // TERRENO ALTO: a vista do piso de baixo não toma a sonda da tela do jogador (o `ux-driver` mede a de cima).
       const ehVistaDeBaixo = latestRef.current.vistaDeBaixo !== undefined
       if (!ehVistaDeBaixo) registrarNaSonda('appJogador', app)
@@ -458,18 +461,19 @@ function PlayerViewDoCanvas({
       // A grade e as paredes da imagem dependem de ela estar na tela: colou o primeiro pedaço (ou saiu o último), redesenha.
       fundoRef.current = criarFundoNaCena({ pai: scene.faixaDoFundo, el, aoMudarDeTer: () => redraw(scene) })
       fundoRef.current.mostrar(latestRef.current.fundo, latestRef.current.map.grid)
-      // O FUNDO DA CENA (26/12/2026): o primeiro filho do palco, por baixo do mundo e da névoa.
+      // O FUNDO DA CENA (26/12/2026): por baixo do mundo e da névoa, e só com fundo escolhido.
       fundoDaCenaRef.current = criarFundoDaCena({
         palco: app.stage,
         mundo: world,
         tela: () => app.screen,
+        conhecido: scene.knownMask.context,
         aoTrocar: (paisagem) => {
           el.dataset.fundoDaCena = paisagem
           desenho.pedir()
         },
       })
       fundoDaCenaRef.current.iluminar(luzDaTinta(tintaDoJogador(latestRef.current.luz)))
-      fundoDaCenaRef.current.mostrar(latestRef.current.fundoDaCena ?? null, mapaDoFundo(latestRef.current.map))
+      fundoDaCenaRef.current.mostrar(latestRef.current.fundoDaCena ?? null, mapaDoFundo(latestRef.current.map), lugarDoFundo(latestRef.current))
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
@@ -695,8 +699,8 @@ function PlayerViewDoCanvas({
   const temFundoDaCena = fundoDaCena !== undefined
   // O FUNDO DA CENA: a câmera ele lê sozinho; aqui só o que o mestre escolheu, o tamanho do mapa e a luz.
   useEffect(() => {
-    fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ width: map.width, height: map.height, grid: map.grid }))
-  }, [fundoDaCena, map.width, map.height, map.grid])
+    fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ width: map.width, height: map.height, grid: map.grid }), lugarDoFundo({ fundoNoEscuro, fundoTransparente }))
+  }, [fundoDaCena, fundoNoEscuro, fundoTransparente, map.width, map.height, map.grid])
   useEffect(() => {
     fundoDaCenaRef.current?.iluminar(luzDaTinta(tintaDoJogador(luz)))
   }, [luz])
@@ -705,10 +709,10 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     const scene = sceneRef.current
     if (scene === null) return
-    aplicarFundoDoCanvas(scene.app.renderer, fundoTransparente)
+    aplicarFundoDoCanvas(scene.app.renderer, fundoTransparente || fundoNoEscuro)
     scene.lastGridKey = ''
     redraw(scene)
-  }, [fundoTransparente, temFundoDaCena])
+  }, [fundoTransparente, fundoNoEscuro, temFundoDaCena])
 
   // MODO BATALHA (B5): ligar ou desligar a batalha só mexe na grade de batalha, sem redesenhar a cena.
   useEffect(() => {

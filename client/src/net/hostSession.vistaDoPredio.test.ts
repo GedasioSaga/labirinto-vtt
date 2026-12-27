@@ -32,6 +32,23 @@ function mundo(mostrar: AberturaParaBaixo['mostrar']): HostWorld {
 
 const paraBia = (r: HostResult) => r.outbound.filter((o) => o.clientId === 'c-bia').map((o) => o.msg)
 
+it('"Fundo no lugar do escuro" vai para a jogadora nos fundos novos, e não na vista do alto de antes nem na cena escura', () => {
+  const chega = (extra: Partial<MapData>): boolean | undefined => {
+    const aberta: HostWorld = { open: cena('s-mar', { predio: '', rotulo: '' }, { tokens: [ficha('bia', 'Bia', 275, 200)], ...extra }), background: [] }
+    const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => 'id' })
+    const welcome = s.handleMessage('c-bia', { type: 'join', code: CODE, name: 'Bia' }, aberta).outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'bia')
+    const vista = paraBia(s.broadcast(aberta)).find((m) => m.type === 'vista.predio')
+    if (vista?.type !== 'vista.predio' || vista.fora === undefined) throw new Error('o fundo deveria chegar')
+    return vista.fora.noEscuro
+  }
+  expect(chega({ ladoDeFora: { paisagem: 'marAberto', altura: 'rente' } })).toBe(true)
+  expect(chega({ ladoDeFora: { paisagem: 'marAberto', altura: 'rente', noEscuro: false } })).toBeUndefined()
+  expect(chega({ ladoDeFora: { paisagem: 'marAberto', altura: 'rente' }, dark: true })).toBeUndefined()
+  expect(chega({ ladoDeFora: { paisagem: 'mar', altura: 'alta' } })).toBeUndefined()
+})
+
 describe('a vista do jogador não entrega o segredo', () => {
   it('sem o N07, sem nomes escondidos e sem o guarda na imagem parada; ao vivo, o guarda aparece', () => {
     const pedidos: PedidoDoRetrato[] = []

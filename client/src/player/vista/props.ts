@@ -95,6 +95,11 @@ export interface PlayerViewProps {
   fundo?: FundoRecebido
   /** O FUNDO DA CENA (`pixi/fundoDaCena.ts`): um dos 15, atrás de tudo. As três vistas do alto vão por baixo do canvas (`VistaDoPredioNaTela`). */
   fundoDaCena?: ForaNoFio
+  /**
+   * FUNDO NO LUGAR DO ESCURO: o que ela não vê nem lembra é apagado, em vez de pintado de preto, e ali aparece o que está
+   * atrás do mapa: o fundo da cena, a vista do alto ou o piso de baixo. Usa só a máscara do que ela já conhece.
+   */
+  fundoNoEscuro?: boolean
   /** SOM PELA PORTA: o que as fichas dela ouvem (`vista/arcosDoSomNaCena.ts` desenha o lado e a força). Ausente = nada. */
   somPelaPorta?: readonly SomPelaPortaNoFio[]
   ownTokens: string[]

@@ -4,7 +4,7 @@
  * Quem chama: `vistaDoPredio.ts` (`efeitoDeFora`), `lib/doMapFile/` (leitura e formato 13), `lib/vista/fundos/ladrilho.ts`
  * (a cor de fábrica), `pixi/fundoDaCena.ts` (o desenho dos dois lados) e `components/fundo/FundoDaCena.tsx` (o painel).
  */
-import { FUNDOS_DA_CENA, type AjusteFinoDeFora, type AlturaDoFundo, type IdDoFundo } from '../types/mapa/vista'
+import { FUNDOS_DA_CENA, type AjusteFinoDeFora, type AlturaDoFundo, type IdDoFundo, type LadoDeFora } from '../types/mapa/vista'
 
 export interface FichaDoFundo {
   readonly nome: string
@@ -40,6 +40,9 @@ export const FICHA_DO_FUNDO: Readonly<Record<IdDoFundo, FichaDoFundo>> = {
 
 const TODOS: ReadonlySet<string> = new Set(FUNDOS_DA_CENA)
 export const ehFundoDaCena = (id: string): id is IdDoFundo => TODOS.has(id)
+
+/** "Fundo no lugar do escuro" como o mestre deixou: ligado de fábrica nos 15, desligado nas três vistas do alto. */
+export const fundoNoLugarDoEscuro = ({ paisagem, noEscuro }: Pick<LadoDeFora, 'paisagem' | 'noEscuro'>): boolean => noEscuro ?? ehFundoDaCena(paisagem)
 
 /** Uma cor de tinta como o arquivo e o fio a aceitam. */
 export const COR_DO_FUNDO = /^#[0-9a-f]{6}$/i

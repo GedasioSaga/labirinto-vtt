@@ -7,7 +7,9 @@ import type { Rgb } from '../../lib/minimapRaster'
 import type { PlayerHazard } from '../../lib/hazards'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import { ehEstrelaDeItem } from '../../lib/itemNoMapa'
+import type { NoLugarDoEscuro } from '../../pixi/fundoDaCena'
 import { multiplySemTamparOFundo } from '../../pixi/multiplySemTamparOFundo'
+import { ensinarPorTras } from '../../pixi/pintarPorTras'
 import type { DestinationMark, SignalMark } from '../../lib/signals'
 import type { LaserTrail, RemoteLaser } from '../../lib/laser'
 import type { PersonalNote } from '../personalNotes'
@@ -35,12 +37,18 @@ export const OUTSIDE_BACKGROUND = 0x111111
  * de baixo por trás). Transparente é PRETO com alfa 0: o Pixi limpa com a cor sem multiplicar pelo alfa, e o
  * cinza de fora com alfa 0 somava 17 a cada canal da vista de baixo (o canvas é de alfa pré-multiplicado).
  * O multiply também passa a guardar o alfa (`multiplySemTamparOFundo`). Opaco: tudo como antes.
+ * O "Fundo no lugar do escuro" também a usa: o fundo da cena entra por último, por trás do mapa (`pintarPorTras.ts`).
  */
 export function aplicarFundoDoCanvas(renderer: Renderer, transparente: boolean): void {
   renderer.background.color = transparente ? 0x000000 : OUTSIDE_BACKGROUND
   renderer.background.alpha = transparente ? 0 : 1
   multiplySemTamparOFundo(renderer, transparente)
+  ensinarPorTras(renderer)
 }
+
+/** Onde o fundo da cena entra (`pixi/fundoDaCena.ts`). A tela já transparente com um dos 15 fundos é a de quem está no alto, com o piso de baixo por trás. */
+export const lugarDoFundo = ({ fundoNoEscuro, fundoTransparente }: { readonly fundoNoEscuro: boolean; readonly fundoTransparente: boolean }): NoLugarDoEscuro =>
+  fundoNoEscuro && fundoTransparente ? 'soNoNuncaVisto' : fundoNoEscuro
 export const DEFAULT_FLOOR: Rgb = [200, 200, 200]
 /** Destaque da porta que o token alcança: sem ele ninguém descobre que dá para tocar na porta. */
 export const DOOR_HINT_COLOR = 0xe8c170

@@ -41,6 +41,8 @@ export interface ForaNoFio {
   readonly escuro: number
   readonly mexe: number
   readonly beirada: boolean
+  /** FUNDO NO LUGAR DO ESCURO: o que ela não vê nem lembra mostra o fundo, por igual. Ausente = o preto. */
+  readonly noEscuro?: true
 }
 
 /** O andar de baixo já levado para a tela de cima (px do mapa dela), só o que cai na abertura. */
@@ -100,7 +102,7 @@ function lerForaNoFio(v: unknown): ForaNoFio | null {
   if (!ehNumeroFinito(tamanho) || !ehNumeroFinito(desfoque) || !ehNumeroFinito(escuro) || !ehNumeroFinito(mexe)) return null
   const cor = typeof v.cor === 'string' && COR_DO_FUNDO.test(v.cor) ? v.cor : undefined
   const hora = v.hora === 'dia' || v.hora === 'tarde' || v.hora === 'noite' ? v.hora : undefined
-  return { paisagem: v.paisagem, ...(cor === undefined ? {} : { cor }), ...(hora === undefined ? {} : { hora }), tamanho, desfoque, escuro, mexe, beirada: v.beirada !== false }
+  return { paisagem: v.paisagem, ...(cor === undefined ? {} : { cor }), ...(hora === undefined ? {} : { hora }), tamanho, desfoque, escuro, mexe, beirada: v.beirada !== false, ...(v.noEscuro === true ? { noEscuro: true as const } : {}) }
 }
 
 function lerBaixoNoFio(v: unknown): BaixoNoFio | null {

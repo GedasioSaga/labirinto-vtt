@@ -69,6 +69,11 @@ export interface LadoDeFora {
   hora?: Periodo
   /** "Ajuste fino": o que o mestre mudou do padrão da altura. Ausente = o da altura. */
   fino?: AjusteFinoDeFora
+  /**
+   * FUNDO NO LUGAR DO ESCURO: na tela dos jogadores, o que eles não veem nem lembram mostra o fundo em vez do preto.
+   * Ausente = ligado nos 15 fundos e desligado nas três vistas do alto, como elas sempre foram (`fundoNoLugarDoEscuro`).
+   */
+  noEscuro?: boolean
   desligado?: true
 }
 

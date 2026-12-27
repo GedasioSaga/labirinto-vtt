@@ -33,8 +33,12 @@ export function corposDaNevoa(scene: Scene, map: MapData, vision: RegionPoint[][
  * no EIXO da parede que barra a vista; sem as faixas do corpo, a metade de lá
  * da parede com textura ficava sob o preto (o print 21 do mestre). As faixas
  * da visão entram nas duas máscaras; as do contorno lembrado, só na do conhecido.
+ *
+ * `fundoNoEscuro` (26/12/2026): em vez de pintar o nunca visto, a névoa o APAGA do canvas transparente, com a mesma máscara,
+ * e o que está atrás do mapa aparece ali (`pixi/pintarPorTras.ts`). Nada do que chegou sobra no ponto apagado: sala secreta,
+ * sala por descobrir e lugar vazio dão a mesma cor, a do fundo. O véu do lembrado passa a escurecer só o que o mapa pintou.
  */
-export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[]): void {
+export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[], fundoNoEscuro = false): void {
   const width = map.width * map.grid
   const height = map.height * map.grid
   const penumbra = scene.penumbra
@@ -43,7 +47,10 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   scene.fogUnknown.clear().rect(0, 0, width, height).fill({ color: penumbra === null ? 0x000000 : AJUSTE_DA_PENUMBRA.nuncaVisto, alpha: 1 })
   scene.fogDim.clear().rect(0, 0, width, height).fill({ color: 0x000000, alpha: 1 - brightness })
   scene.fogDim.visible = penumbra === null
+  scene.fogUnknown.blendMode = fundoNoEscuro ? 'erase' : 'inherit'
+  scene.fogDim.blendMode = fundoNoEscuro ? 'multiply' : 'inherit'
   penumbra?.definirBrilho(brightness)
+  penumbra?.definirFundoNoEscuro(fundoNoEscuro)
 
   // As máscaras só mudam com snapshot novo (ou paredes novas); o slider de brilho só repinta a camada acima.
   if (vision === scene.lastVision && explored === scene.lastExplored && corpos === scene.lastFogCorpos) return

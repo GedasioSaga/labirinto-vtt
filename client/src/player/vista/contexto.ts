@@ -40,6 +40,7 @@ type PropsComPadrao =
   | 'personalNotes'
   | 'noteArmed'
   | 'fundoTransparente'
+  | 'fundoNoEscuro'
   | 'fichasDeCima'
 
 /** As props que vão ao `latest` como chegaram. */

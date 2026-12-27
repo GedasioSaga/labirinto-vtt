@@ -1,4 +1,4 @@
-import type { Agua, FloorPiece, MapData } from '../../types/map'
+import type { Agua, FloorPiece } from '../../types/map'
 import { larguraDoRio, pontosMinimos } from './dados'
 import { curvaGuardada } from './forma'
 

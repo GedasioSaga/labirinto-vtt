@@ -176,6 +176,7 @@ export function Session(props: SessionProps) {
               espelhoDaCamera={espelhoDaCamera}
               corpoNaTela={efeitosDoCorpo}
               fundoDaCena={fundoDaCena}
+              fundoNoEscuro={fora?.noEscuro}
             />
           )}
           <PlayerView
@@ -199,8 +200,10 @@ export function Session(props: SessionProps) {
             avisosDaVida={state.avisosDaVida}
             rastros={state.rastros}
             aberturasDaVista={state.vistaDoPredio?.baixo}
-            // O FUNDO DA CENA: atrás do piso mais baixo que ela vê.
-            fundoDaCena={vistaDeBaixo === undefined ? fundoDaCena : undefined}
+            // O FUNDO DA CENA: atrás do piso mais baixo que ela vê. No lugar do escuro, também aqui: o nunca visto deste piso
+            // não pode mostrar o piso de baixo (com uma vista do alto, continua preto).
+            fundoDaCena={vistaDeBaixo === undefined || fora?.noEscuro === true ? fundoDaCena : undefined}
+            fundoNoEscuro={fora?.noEscuro === true && (vistaDeBaixo === undefined || fundoDaCena !== undefined)}
             // SOM PELA PORTA: os arcos do lado de onde vem o som, em volta da ficha dela.
             somPelaPorta={state.somPelaPorta}
             ownTokens={ownTokens}

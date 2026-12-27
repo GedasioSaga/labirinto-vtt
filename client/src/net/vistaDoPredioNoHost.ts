@@ -15,6 +15,7 @@ import { allPlayerTokens, type PlayerMapView } from '../lib/fogFilter'
 import { andarVistoDeCima } from '../lib/nevoa/andarVistoDeCima'
 import { tokenAsSeenByPlayer } from '../lib/tokenPublicName'
 import { COR_DA_SALA_DE_BAIXO, corBoa, letraECorDaFicha } from '../lib/vista/coresDaVista'
+import { fundoNoLugarDoEscuro } from '../regras/fundoDaCena'
 import { andaresDoPredio, andaresNaImagem, comporRetrato, efeitoDeFora, ordemDosAndares, retratoQueVale } from '../regras/vistaDoPredio'
 import { alcancaAbertura, amostrasDaAbertura, areaVistaDeCima, caixaDe, deBaixoParaCima, dentroDoPoligono, focoDoOlho, olhoPermitido, paredesAMostra, quemApareceDeCima, salasAMostra, TAMANHO_DE_BAIXO } from '../regras/olharParaBaixo'
 import type { PlayerMemory } from './memoriaNoHost'
@@ -57,7 +58,15 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
   function foraDe(map: MapData): ForaNoFio | undefined {
     const fora = map.ladoDeFora
     if (fora === undefined || fora.desligado === true) return undefined
-    return { paisagem: fora.paisagem, ...(fora.cor === undefined ? {} : { cor: fora.cor }), ...(fora.hora === undefined ? {} : { hora: fora.hora }), ...efeitoDeFora(fora) }
+    // Na cena escura (só se vê onde há luz) o escuro é da cena: o que ela não vê continua preto.
+    const noEscuro = map.dark !== true && fundoNoLugarDoEscuro(fora)
+    return {
+      paisagem: fora.paisagem,
+      ...(fora.cor === undefined ? {} : { cor: fora.cor }),
+      ...(fora.hora === undefined ? {} : { hora: fora.hora }),
+      ...efeitoDeFora(fora),
+      ...(noEscuro ? { noEscuro: true as const } : {}),
+    }
   }
 
   /** As fichas dela neste mapa, pelo centro. */

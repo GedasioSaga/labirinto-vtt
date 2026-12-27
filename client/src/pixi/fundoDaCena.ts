@@ -1,19 +1,24 @@
 /**
  * O FUNDO DA CENA NO PALCO (26/12/2026): o que fica atrás de tudo no mapa, na tela da jogadora e na do mestre, com a mesma
- * conta. É o primeiro filho do palco, por baixo do mundo: aparece onde não há chão, e a névoa continua valendo por cima.
+ * conta. Só entra no palco com fundo escolhido. É o primeiro filho dele, por baixo do mundo: aparece onde não há chão, e a
+ * névoa continua valendo por cima.
  *
+ * - FUNDO NO LUGAR DO ESCURO (`noEscuro`, só na tela da jogadora): ele entra logo DEPOIS do mundo, pintando por trás
+ *   (`pintarPorTras.ts`). Ali o canvas é transparente e a névoa apaga o nunca visto: onde o mapa não pintou, é fundo, sempre na
+ *   mesma cor, sem o véu do lembrado nem a beira preta. Como a luz da cena não o alcança, a tinta da hora vai nele inteiro.
  * - Um dos 15 fundos: o ladrilho (`lib/vista/fundos/ladrilho.ts`) repetido na tela inteira por um `TilingSprite`. Antes de
  *   cada quadro ele lê a câmera do mundo (`onRender`): sem relógio próprio, tela parada continua sem redesenhar.
  * - Uma das três vistas do alto, só no editor (`comVistasDoAlto`): a jogadora a desenha em DOM, como antes.
  * - A tinta da cena (tarde, noite) só cobre o retângulo do mapa (`mapaDeLuz.ts`); aqui ela cobre o resto do fundo, para a
  *   noite não acabar numa linha reta na borda do mapa.
  */
-import { CanvasSource, Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js'
+import { CanvasSource, Container, Graphics, type GraphicsContext, Sprite, Texture, TilingSprite } from 'pixi.js'
 import type { PedidoDoLadrilho } from '../lib/vista/fundos/ladrilho'
 import { lugarDaPaisagem, paisagemComEfeito } from '../lib/vista/paisagemNaTela'
 import { ehFundoDaCena, FICHA_DO_FUNDO } from '../regras/fundoDaCena'
 import type { Periodo } from '../types/map'
 import type { Tinta } from './mapaDeLuz'
+import { definirPorTras } from './pintarPorTras'
 
 /** O fundo como o mestre o escolheu, já com o efeito da altura (`efeitoDeFora`). */
 export interface FundoEscolhido {
@@ -47,9 +52,15 @@ export const luzDaTinta = (tinta: Tinta | null): LuzNoFundo => ({ periodo: tinta
 
 export const mapaDoFundo = ({ width, height, grid }: { readonly width: number; readonly height: number; readonly grid: number }): MapaDoFundo => ({ largura: width * grid, altura: height * grid, casa: grid })
 
+/**
+ * O fundo no lugar do escuro: `false` = embaixo do mundo, como sempre; `true` = por trás do mapa, onde ele não pintou;
+ * `'soNoNuncaVisto'` = o mesmo, mas só onde ela não conhece (no alto, o que o mapa deixa vazio mostra o piso de baixo).
+ */
+export type NoLugarDoEscuro = boolean | 'soNoNuncaVisto'
+
 export interface FundoDaCenaNoPalco {
   readonly camada: Container
-  mostrar(fundo: FundoEscolhido | null, mapa: MapaDoFundo): void
+  mostrar(fundo: FundoEscolhido | null, mapa: MapaDoFundo, noEscuro?: NoLugarDoEscuro): void
   iluminar(luz: LuzNoFundo): void
   /** Roda `fn` com o fundo cobrindo uma imagem deste tamanho, e não a tela (o "Exportar imagem"), sem a tinta da hora. */
   comTamanho<T>(tamanho: { width: number; height: number }, fn: () => T): T
@@ -62,6 +73,8 @@ interface Opcoes {
   readonly tela: () => { readonly width: number; readonly height: number }
   /** O editor desenha aqui também as três vistas do alto. */
   readonly comVistasDoAlto?: boolean
+  /** O que a jogadora já conhece, em px do mundo (a máscara da névoa). Só o `'soNoNuncaVisto'` a usa. */
+  readonly conhecido?: GraphicsContext
   /** O fundo pronto entrou na tela (a prova lê). */
   readonly aoTrocar?: (paisagem: string) => void
 }
@@ -73,8 +86,11 @@ const LONGE = 200_000
 const DIA: LuzNoFundo = { periodo: 'dia', tinta: null }
 
 const juntar = (canal: (i: number) => number): number => [0, 1, 2].reduce<number>((cor, i) => (cor << 8) | Math.round(Math.min(255, Math.max(0, canal(i)))), 0)
-const tintaDoEscuro = (escuro: number): number => juntar((i) => 255 + ((ESCURO[i] ?? 0) - 255) * (escuro / 100))
 const canalDe = (rgb: number, i: number): number => (rgb >> (16 - i * 8)) & 0xff
+const BRANCO = 0xffffff
+const tintaDoEscuro = (escuro: number): number => juntar((i) => 255 + ((ESCURO[i] ?? 0) - 255) * (escuro / 100))
+const tintaDaHora = ({ tinta }: LuzNoFundo): number => (tinta === null ? BRANCO : juntar((i) => 255 + (canalDe(tinta.rgb, i) - 255) * tinta.alfa))
+const vezes = (a: number, b: number): number => juntar((i) => (canalDe(a, i) * canalDe(b, i)) / 255)
 
 /** O ladrilho pedido: a hora do fundo é a escolhida ou a da cena; quando é a mesma da cena, quem escurece é a tinta dela. */
 export function pedidoDoLadrilho(fundo: FundoEscolhido, luz: LuzNoFundo): PedidoDoLadrilho | null {
@@ -109,7 +125,7 @@ export function lugarDoLadrilho(
   return { escala, x: eixo(camera.x, mapa.largura, tela.width, ladrilho.casas[0]), y: eixo(camera.y, mapa.altura, tela.height, ladrilho.casas[1]) }
 }
 
-export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, aoTrocar }: Opcoes): FundoDaCenaNoPalco {
+export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, conhecido, aoTrocar }: Opcoes): FundoDaCenaNoPalco {
   const camada = new Container()
   camada.label = 'fundoDaCena'
   camada.eventMode = 'none'
@@ -118,6 +134,8 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
   let fundo: FundoEscolhido | null = null
   let mapa: MapaDoFundo = { largura: 1, altura: 1, casa: 1 }
   let luz = DIA
+  let noEscuro: NoLugarDoEscuro = false
+  let mascara: Graphics | null = null
   let tamanhoDaImagem: { width: number; height: number } | null = null
   let destruido = false
   /** O que está na tela agora: a cor lisa de espera, o ladrilho ou uma vista do alto. */
@@ -165,8 +183,7 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
 
   /** A tinta da cena no fundo que passa do mapa: os quatro lados em volta dele. */
   function pintarForaDoMapa(): void {
-    const { tinta } = luz
-    if (tinta === null || fundo === null) {
+    if (luz.tinta === null || fundo === null || noEscuro !== false) {
       if (foraDoMapa !== null) foraDoMapa.visible = false
       return
     }
@@ -187,15 +204,18 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
         .fill(0xffffff)
     }
     foraDoMapa.visible = true
-    foraDoMapa.tint = juntar((i) => 255 + (canalDe(tinta.rgb, i) - 255) * tinta.alfa)
+    foraDoMapa.tint = tintaDaHora(luz)
   }
+
+  /** O "Escuro" do painel e, com o fundo no lugar do escuro, a hora da cena no fundo inteiro. */
+  const tintaDoFundo = (): number => vezes(tintaDoEscuro(fundo?.escuro ?? 0), noEscuro === false ? BRANCO : tintaDaHora(luz))
 
   function porLiso(cor: string): void {
     if (liso === null) {
       liso = new Sprite(Texture.WHITE)
       camada.addChildAt(liso, 0)
     }
-    liso.tint = cor
+    liso.tint = vezes(Number.parseInt(cor.slice(1), 16), tintaDoFundo())
     liso.visible = true
   }
 
@@ -222,7 +242,7 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     // Enquanto desenhava, o mestre já pediu outro: vale o último.
     if (imagem === null || destruido || chavePedida !== chave || fundo === null) return
     const no = new TilingSprite({ texture: new Texture({ source: new CanvasSource({ resource: imagem, autoGenerateMipmaps: true }) }), width: 1, height: 1 })
-    no.tint = tintaDoEscuro(fundo.escuro)
+    no.tint = tintaDoFundo()
     soltar(ladrilho?.no ?? null)
     ladrilho = { no, casas: [CASAS_DE_LARGURA, CASAS_DE_ALTURA], pontosPorCasa: PONTOS_POR_CASA }
     camada.addChildAt(no, 0)
@@ -232,12 +252,30 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     aoTrocar?.(pedido.fundo)
   }
 
+  /** Só no nunca visto: a máscara do que ela conhece, ao contrário, presa ao mundo para andar com a câmera. */
+  function recortar(): void {
+    const pede = noEscuro === 'soNoNuncaVisto' && conhecido !== undefined
+    if (pede === (mascara !== null)) return
+    if (!pede) {
+      camada.mask = null
+      mascara?.destroy()
+      mascara = null
+      return
+    }
+    mascara = new Graphics(conhecido)
+    mascara.eventMode = 'none'
+    mundo.addChildAt(mascara, 0)
+    camada.setMask({ mask: mascara, inverse: true })
+  }
+
   function atualizar(): void {
     const mostra = fundo !== null && (ehFundoDaCena(fundo.paisagem) || comVistasDoAlto)
     camada.visible = mostra
     // Só entra no palco com fundo escolhido: sem fundo, o mundo continua a ser o primeiro filho dele.
-    if (!mostra) camada.removeFromParent()
-    else if (camada.parent === null) palco.addChildAt(camada, 0)
+    camada.removeFromParent()
+    definirPorTras(camada, noEscuro !== false)
+    recortar()
+    if (mostra) palco.addChildAt(camada, noEscuro !== false ? palco.getChildIndex(mundo) + 1 : 0)
     if (fundo === null || !mostra) {
       chavePedida = ''
       chaveNaTela = ''
@@ -270,7 +308,7 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
     soltar(vista)
     vista = null
     const chave = JSON.stringify(pedido)
-    if (ladrilho !== null) ladrilho.no.tint = tintaDoEscuro(fundo.escuro)
+    if (ladrilho !== null) ladrilho.no.tint = tintaDoFundo()
     if (ladrilho === null) porLiso(fundo.cor ?? FICHA_DO_FUNDO[pedido.fundo].cor)
     if (chave !== chavePedida) {
       chavePedida = chave
@@ -287,9 +325,10 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
 
   return {
     camada,
-    mostrar(novo, novoMapa) {
+    mostrar(novo, novoMapa, novoNoEscuro = false) {
       fundo = novo
       mapa = novoMapa
+      noEscuro = novoNoEscuro
       atualizar()
     },
     iluminar(nova) {

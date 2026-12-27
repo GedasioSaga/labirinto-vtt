@@ -6,4 +6,4 @@ O cartão abriu no quadro em 26/12/2026 às 22:28, depois de a obra já estar fe
 - 176ed535e: as fotos.
 - fd1da4df6 e 860b9007a: o botão "Mostrar em volta do Chão" e o teste dele.
 
-Chave: não tem. O mapa sem fundo escolhido não muda nada.
+Chave: "Fundo no lugar do escuro", no painel Fundo da cena, só para essa parte (27/12/2026). O mapa sem fundo escolhido não muda nada.
