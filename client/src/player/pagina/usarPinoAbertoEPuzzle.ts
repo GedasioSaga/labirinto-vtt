@@ -13,6 +13,7 @@ import { aquecerJogoDaBolha } from '../../minigames/bolha/aquecer'
 import { acharItemNoMapa, fichaAlcancaItem } from '../../lib/itemNoMapa'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { alcancaPino } from '../../regras/alcance'
+import { alcancaOBalcao } from '../../regras/populacao/loja/encostar'
 import { alcancaAPassagem } from '../../regras/veiculo/passagem'
 import { NO_TRAVELERS } from './constantes'
 import { pinTravelChoices, passagemCongelada, passagemABordo } from '../../lib/pinTravelers'
@@ -111,6 +112,9 @@ export function usarPinoAbertoEPuzzle(ctx: EntradaDeUsarPinoAbertoEPuzzle) {
   // BARRAR A PASSAGEM: só com uma ficha dele encostada no pino aberto — a mesma conta do host.
   const alcancaPinoAberto =
     openPin !== null && map !== undefined && map.tokens.some((t) => ownTokens.includes(t.id) && alcancaPino(t, openPin, map.grid, pelosObjetos))
+  // LOJA: nenhuma ficha dela encostada na banca, ou em qualquer lado do balcão dela. A mesma conta do host (`pinoAoAlcance`).
+  const longeDaBanca =
+    openPin === null || map === undefined || pelosObjetos === undefined || !map.tokens.some((t) => ownTokens.includes(t.id) && alcancaOBalcao(t, openPin, map, pelosObjetos))
   // PUZZLE: a primeira ficha dele encostada no selo, a mesma régua do host (`fichaNoPuzzle`: `alcancaPino`, pelo objeto também).
   const fichaQueAlcancaOSelo = useCallback(
     (seloId: string): Token | null => {
@@ -169,7 +173,7 @@ export function usarPinoAbertoEPuzzle(ctx: EntradaDeUsarPinoAbertoEPuzzle) {
     return () => window.clearTimeout(id)
   }, [idDoPuzzleFechado])
   return {
-    pelosObjetos, openPin, changeSettings, itemAberto, itemAbertoLonge, openPinFar, openPinCongelado, openPinABordo, pinTravelers, alcancaPinoAberto,
+    pelosObjetos, openPin, changeSettings, itemAberto, itemAbertoLonge, openPinFar, openPinCongelado, openPinABordo, pinTravelers, alcancaPinoAberto, longeDaBanca,
     examinarPuzzle, avisoCongelado, euNoPuzzle, pvNoPuzzle, agirNoPuzzle, sairDoPuzzle, puzzleFoiFechado,
   }
 }
