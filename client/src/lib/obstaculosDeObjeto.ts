@@ -8,12 +8,12 @@ import { ehMovelDoChao, ehMovelQueBarra, ehMovelRedondo, vistaDoMovel } from './
 import { construcaoTapaDeFabrica, ehConstrucao, medidaPeloMenorLado } from './mobilia/construcoes'
 import { contornoDaFaixa, distanciaAoEixo, eixoDoMuro, simplificarEixo, TOLERANCIA_DO_CONTORNO } from './mobilia/muroDeFogo'
 import { pisoDe } from './pisos'
-import { distanciaAoObjeto } from './retanguloDoObjeto'
 import { rotatePointAround, rotationTrig } from './roomRotation'
 import { stairCenterline } from './stairCurve'
 import { circuloDaEscada } from './escadaDeBueiro'
 import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjeto'
 import { abreEFechaLigado, contornosDaPassagem } from '../regras/abreEFecha/estado'
+import { maoAlcancaPeca } from '../regras/maoNaPeca'
 
 /**
  * OBJETO GRANDE BARRA A FICHA DO JOGADOR (pedido do mestre de 12/11/2026: "esse
@@ -570,9 +570,10 @@ export function mapaParaAndarDoJogador(map: MapData, piso: number, de: Point | n
 
 /**
  * De onde o alcance pelo objeto lê os objetos e as escadas: o RECORTE do
- * jogador (na tela, o mapa que chegou; no host, o `view.map` dele).
+ * jogador (na tela, o mapa que chegou; no host, o `view.map` dele). As paredes
+ * só servem ao desafio preso a um objeto; ausentes = nenhuma no caminho.
  */
-export type ObjetosDoAlcance = Pick<MapData, 'grid' | 'props' | 'stairs'>
+export type ObjetosDoAlcance = Pick<MapData, 'grid' | 'props' | 'stairs'> & Partial<Pick<MapData, 'walls'>>
 
 /**
  * Distância do ponto à escada como ela se desenha e se toca (`findStairAt`):
@@ -606,12 +607,12 @@ function alcancaPelaEscada(escadas: readonly Stair[], ficha: Pick<Token, 'x' | '
 
 /**
  * O DESAFIO PRESO A UM OBJETO (26/12/2026): o selo mora no centro da peça, e a ilha de três máquinas é mais larga que o
- * alcance. Quem encosta em qualquer lado dela, com a folga de sempre, alcança o selo, barre a peça ou não. O objeto vem do
- * recorte: o que ele não recebe não conta.
+ * alcance. Quem encosta em qualquer lado dela, com a folga de sempre, alcança o selo, barre a peça ou não; do outro lado da
+ * parede, não (`regras/maoNaPeca.ts`, a mesma conta do canhão). O objeto vem do recorte: o que ele não recebe não conta.
  */
-function alcancaPelaBeira(props: readonly Prop[], ficha: Pick<Token, 'x' | 'y' | 'piso'>, objetoId: string, alcance: number): boolean {
+function alcancaPelaBeira({ grid, props, walls = [] }: ObjetosDoAlcance, ficha: Pick<Token, 'x' | 'y' | 'piso'>, objetoId: string, alcance: number): boolean {
   const prop = props.find((p) => p.id === objetoId)
-  return prop !== undefined && pisoDe(prop) === pisoDe(ficha) && distanciaAoObjeto(prop, ficha) <= alcance
+  return prop !== undefined && pisoDe(prop) === pisoDe(ficha) && maoAlcancaPeca(prop, ficha, { grid, walls }, alcance, prop)
 }
 
 /** Distância do ponto à forma do obstáculo: zero dentro dela (ou em cima da borda). */
@@ -644,7 +645,7 @@ function distanciaAoObstaculo(obstaculo: ObstaculoDeObjeto, p: Point): number {
 export function alcancaPeloObjeto(objetos: ObjetosDoAlcance, ficha: Pick<Token, 'x' | 'y' | 'piso'>, ponto: PontoDoAlcance, alcance: number): boolean {
   if (!(alcance >= 0) || ![ficha.x, ficha.y, ponto.x, ponto.y].every(Number.isFinite)) return false
   if (ponto.escadaId !== undefined && alcancaPelaEscada(objetos.stairs, ficha, ponto.escadaId, alcance)) return true
-  if (ponto.objetoId !== undefined && alcancaPelaBeira(objetos.props, ficha, ponto.objetoId, alcance)) return true
+  if (ponto.objetoId !== undefined && alcancaPelaBeira(objetos, ficha, ponto.objetoId, alcance)) return true
   for (const obstaculo of obstaculosDeObjeto(objetos.props, objetos.grid, pisoDe(ficha))) {
     if (pontoNoObstaculo(obstaculo, ponto) && distanciaAoObstaculo(obstaculo, ficha) <= alcance) return true
   }

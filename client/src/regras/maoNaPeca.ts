@@ -1,13 +1,13 @@
 import { moveCrossesWall } from '../lib/collision'
-import { distanciaAoObjeto, pontoDoObjetoNoMapa, pontoMaisPertoDoObjeto } from '../lib/itemNoMapa'
 import { distanciaAoTrecho } from '../lib/linhaDeVisao'
 import { pisoDe } from '../lib/pisoDaEntidade'
+import { distanciaAoObjeto, pontoDoObjetoNoMapa, pontoMaisPertoDoObjeto } from '../lib/retanguloDoObjeto'
 import type { MapData, Prop, Wall } from '../types/map'
 import { paredesComVaoDasPortas } from './vaoDaPorta'
 
 /**
  * A MÃO NA PEÇA (25/12/2026): a ficha alcança esta peça do mapa, sem atravessar parede? Nasceu no canhão da muralha e
- * vale também para o que se colhe do objeto. A mão tem de chegar a um ponto da beira da peça e, dali, por dentro dela, ao
+ * vale também para o que se colhe do objeto e para o desafio preso a ele. A mão tem de chegar a um ponto da beira da peça e, dali, por dentro dela, ao
  * `miolo` (a culatra do canhão, o meio da horta), sem parede em nenhum dos dois trechos: quem está do outro lado da
  * parede em que a estante encosta não a alcança por trás. Vale qualquer ponto ao alcance, e não só o mais perto.
  */

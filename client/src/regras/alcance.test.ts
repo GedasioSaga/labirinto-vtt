@@ -18,7 +18,7 @@ interface Caso {
   ficha: Ficha
   ponto: PontoDoAlcance
   grid: number
-  objeto?: 'sim' | 'nao' | 'escada' | 'ilha'
+  objeto?: 'sim' | 'nao' | 'escada' | 'ilha' | 'ilhaNaParede'
   alcanca: boolean
 }
 
@@ -35,6 +35,10 @@ const ILHA = { x: 500, y: 500 }
 function mapaComIlha(): MapData {
   const ilha: Prop = { id: 'ilha', src: '', ...ILHA, width: 150, height: 100, rotation: 0, mobilia: 'ilhaDeCacaNiqueis' }
   return { ...createEmptyMap('m', 'Cassino', 40, 40, 50), props: [ilha] }
+}
+/** A mesma ilha encostada, por trás, na parede que separa o salão da sala ao lado. */
+function mapaComIlhaNaParede(): MapData {
+  return { ...mapaComIlha(), walls: [{ id: 'parede', x1: 0, y1: ILHA.y - 50, x2: 2000, y2: ILHA.y - 50, blocksMove: true, blocksLight: true, door: null }] }
 }
 /** As doze casas em volta da ilha: três por lado comprido, duas por lado curto e as quinas de cada lado. */
 const EM_VOLTA_DA_ILHA = [-100, -50, 0, 50, 100].flatMap((dx) => [-75, 75].map((dy) => ({ x: ILHA.x + dx, y: ILHA.y + dy }))).concat([-100, 100].flatMap((dx) => [-25, 25].map((dy) => ({ x: ILHA.x + dx, y: ILHA.y + dy }))))
@@ -54,14 +58,19 @@ const casos: Caso[] = [
   ...EM_VOLTA_DA_ILHA.map((lugar): Caso => ({ nome: `ilha: encostado em ${lugar.x - ILHA.x}, ${lugar.y - ILHA.y}`, ficha: { ...lugar, size: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilha', alcanca: true })),
   { nome: 'ilha: uma casa e meia longe da beira', ficha: { x: ILHA.x + 151, y: ILHA.y, size: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilha', alcanca: false },
   { nome: 'ilha: encostado, mas noutro piso', ficha: { x: ILHA.x + 100, y: ILHA.y, size: 1, piso: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilha', alcanca: false },
+  { nome: 'ilha encostada na parede: do outro lado dela', ficha: { x: ILHA.x + 50, y: ILHA.y - 75, size: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilhaNaParede', alcanca: false },
+  { nome: 'ilha encostada na parede: do lado, na sala dela', ficha: { x: ILHA.x + 100, y: ILHA.y - 25, size: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilhaNaParede', alcanca: true },
   { nome: 'ilha que não veio no recorte não conta', ficha: { x: ILHA.x + 100, y: ILHA.y, size: 1 }, ponto: { ...ILHA, objetoId: 'outra' }, grid: 50, objeto: 'ilha', alcanca: false },
   { nome: 'pino comum na boca da escada, na ponta de cima', ficha: { x: ESCADA.x, y: 80, size: 1 }, ponto: ESCADA, grid: 50, objeto: 'escada', alcanca: false },
 ]
 
+const MAPAS: Partial<Record<NonNullable<Caso['objeto']>, () => MapData>> = { escada: mapaComEscada, ilha: mapaComIlha, ilhaNaParede: mapaComIlhaNaParede }
+
 /** O objeto de mentira anota o que recebeu: a ficha, o ponto e o alcance (raio + uma casa). */
 function objetoQueAnota(caso: Caso, anotado: unknown[]): AlcancePeloObjeto | undefined {
   if (caso.objeto === undefined) return undefined
-  const real = caso.objeto === 'escada' ? alcancePeloObjeto(mapaComEscada()) : caso.objeto === 'ilha' ? alcancePeloObjeto(mapaComIlha()) : undefined
+  const mapa = MAPAS[caso.objeto]?.()
+  const real = mapa === undefined ? undefined : alcancePeloObjeto(mapa)
   return (ficha, ponto, alcance) => {
     anotado.push([ficha, ponto, alcance])
     if (real !== undefined) return real(ficha, ponto, alcance)
