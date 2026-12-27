@@ -4,7 +4,7 @@ import { type HostResult } from './resultadoDaSessao'
 import { type Outbound, type PlayerStatus, type TravelCancelled } from './tiposDosPedidos'
 import { pistaDaFala } from './utilidadesDaSessao'
 import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
-import { pinClueForPlayer, memoryVetoRings, playerEyeTokens, playerBlockedRings, type PlayerClueContent } from '../../lib/fogFilter'
+import { pinClueForPlayer, aneisQueNaoPassam, memoryVetoRings, playerEyeTokens, type PlayerClueContent } from '../../lib/fogFilter'
 import { type PlayerRecord } from './registrosDaSessao'
 import { CLUE_SHOW_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS } from './limitesDaSessao'
 import type { MapData, Pin, TokenContract } from '../../types/map'
@@ -262,8 +262,8 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
    * mesma cena agora. O traço PODE atravessar o que ele ainda não viu: é o
    * caso do pedido (apontar a saída que ele nunca viu), e a névoa dele continua
    * cobrindo a planta embaixo — a linha dá a direção, não a sala. Saem só os
-   * pontos fora do mapa e os de zona oculta ativa e de sala secreta, que nem
-   * quem mede enxerga. Sem 2 pontos que sobrem, nada chega ao colega.
+   * pontos fora do mapa, os de teto e os de sala secreta que só quem mede
+   * conhece (`aneisQueNaoPassam`): o vão no traço diria onde ela está. Sem 2 pontos que sobrem, nada chega ao colega.
    *
    * A resposta a quem mede NÃO depende do filtro: com colega válido e fora do
    * intervalo, é sempre `ok: true`. Se dependesse, cada envio seria uma sonda
@@ -287,7 +287,9 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     }
     lastRouteShowAt.set(playerId, at)
     const map = scene.map
-    const blocked = playerBlockedRings(map)
+    const chao = floorMapOf(playerId, map)
+    const quemVe = (id: string) => ({ olhos: playerEyeTokens(chao, id, ownership, loansFor(id)), descobertas: existingMemory(id, map)?.secretRooms })
+    const blocked = aneisQueNaoPassam(chao, quemVe(playerId), quemVe(target.playerId))
     const shareable = msg.points.filter(
       (p) =>
         p.x >= 0 &&

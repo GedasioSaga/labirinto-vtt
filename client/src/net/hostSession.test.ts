@@ -947,17 +947,17 @@ describe('hostSession: sinal do jogador', () => {
     expect(toClient(t.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, withZone(true)), 'c2')).toHaveLength(1)
   })
 
-  it('segurança: ponto dentro de sala secreta não é repassado nem a quem vê o lugar; sem segredo, é', () => {
+  it('segurança: ponto dentro de sala secreta que ninguém descobriu é repassado como em qualquer chão (o sinal que some só ali a denunciaria)', () => {
     const t = signalSetup()
     const square = [{ x: 700, y: 200 }, { x: 900, y: 200 }, { x: 900, y: 400 }, { x: 700, y: 400 }]
     const withRoom = (secret: boolean): MapData => ({ ...t.map, regions: [{ ...roomRegion('cofre', 'Cofre', square), secret }] })
     const hidden = t.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, withRoom(true))
-    expect(JSON.stringify(toClient(hidden, 'c2'))).toBe('[]')
-    expect(toClient(hidden, 'c1')).toHaveLength(1)
+    expect(toClient(hidden, 'c2')).toHaveLength(1)
+    expect(JSON.stringify(hidden.outbound)).not.toContain('Cofre')
     expect(hidden.signal).toBeDefined()
 
     t.advance(SIGNAL_MIN_INTERVAL_MS)
-    expect(toClient(t.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, withRoom(false)), 'c2')).toHaveLength(1)
+    expect(t.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, withRoom(false)).outbound).toEqual(hidden.outbound)
   })
 
   it('segurança: nome repetido de outro jogador ganha sufixo; o sinal não se passa pelo outro; resume mantém o nome', () => {
@@ -1040,7 +1040,9 @@ describe('hostSession: sinal do jogador', () => {
       regions: [{ id: 'cofre', points: cantos, tag: '', fillColor: '#654', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Cofre' }, secret: true }],
     }
     t2.s.handleMessage('c1', { type: 'signal', x: 800, y: 300, audience: 'master' }, cofre)
-    expect(t2.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, cofre)).toEqual({ outbound: [] })
+    const comum = signalSetup()
+    comum.s.handleMessage('c1', { type: 'signal', x: 800, y: 300, audience: 'master' }, comum.map)
+    expect(t2.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, cofre)).toEqual(comum.s.handleMessage('c1', { type: 'signal', x: 800, y: 300 }, comum.map))
   })
 
   it('limita a 1 sinal por segundo por jogador, sem afetar os outros', () => {

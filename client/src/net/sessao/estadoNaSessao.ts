@@ -396,7 +396,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
   // e o piso onde a pôs. Uma por jogador; fica até ele tirar, perder a ficha
   // ou sair daquela cena ou piso (`pruneDestinations`). Sobrevive a
   // disconnect; só o kick apaga.
-  const destinations = porJogador.registrar('jogador', new Map<string, { scene: string; piso: number; x: number; y: number }>())
+  const destinations = porJogador.registrar('jogador', new Map<string, { scene: string; piso: number; x: number; y: number; segredos?: readonly string[] }>())
   // Por playerId: quando pôs a última marca (DESTINATION_MIN_INTERVAL_MS).
   const lastDestinationAt = porJogador.registrar('jogador', new Map<string, number>())
   // Por playerId: a última lista de marcas mandada a ele (JSON). Só sai lista

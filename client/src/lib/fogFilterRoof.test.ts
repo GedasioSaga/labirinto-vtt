@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Drawing, MapData, Pin, Prop, Region, Stair, Token, Wall } from '../types/map'
 import { createExploration, markRings } from './exploration'
-import { filterMapForPlayer, playerBlockedRings } from './fogFilter'
+import { aneisQueNaoPassam, filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
 
 /**
@@ -216,8 +216,8 @@ describe('filterMapForPlayer — teto de construção', () => {
   })
 
   it('"Revelar planta" não abre teto: a sala com teto entra nas áreas bloqueadas do mapa', () => {
-    const anelis = playerBlockedRings(mapaDaCasa(true, FORA))
+    const anelis = aneisQueNaoPassam(mapaDaCasa(true, FORA), { olhos: [] }, { olhos: [] })
     expect(anelis).toContainEqual(CASA)
-    expect(playerBlockedRings(mapaDaCasa(undefined, FORA))).toEqual([])
+    expect(aneisQueNaoPassam(mapaDaCasa(undefined, FORA), { olhos: [] }, { olhos: [] })).toEqual([])
   })
 })

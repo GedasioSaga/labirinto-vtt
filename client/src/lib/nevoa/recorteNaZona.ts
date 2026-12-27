@@ -455,7 +455,7 @@ export function regionOutsideZones(points: RegionPoint[], zones: readonly ZonePr
  * passagem que termina lá dentro), como a Sala sai no recorte. Sem zona no
  * caminho, o próprio `points`; `null` se a Sala some inteira debaixo da zona.
  *
- * A zona é chão para a memória (fora de `playerBlockedRings`): o veto do
+ * A zona é chão para a memória (fora de `memoryVetoRings`): o veto do
  * `markRings` não a pega, e o contorno cru iria inteiro para `explored.rings`,
  * com o formato do que ela esconde. As zonas são as do mapa todo, sem o pincel
  * e sem o "Revelar para…" de cada jogador: a régua conservadora que o mapa de

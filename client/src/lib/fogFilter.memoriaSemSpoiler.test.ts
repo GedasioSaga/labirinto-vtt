@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DoorState, FloorPiece, MapData, Pin, Region, Token, Wall } from '../types/map'
 import { createExploration, markAll, markRings } from './exploration'
-import { emptyPlanMemory, filterMapForPlayer, planOfWholeMap, playerBlockedRings, type PlanMemory, type PlayerMapView } from './fogFilter'
+import { emptyPlanMemory, filterMapForPlayer, memoryVetoRings, planOfWholeMap, type PlanMemory, type PlayerMapView } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
 
 /**
@@ -211,7 +211,7 @@ describe('filterMapForPlayer: memória da planta sem spoiler', () => {
   /** "Revelar planta" como o host faz: marca o explorado fora do bloqueado e guarda a planta de agora. */
   function revelar(map: MapData) {
     const j = jogador(planOfWholeMap(map))
-    markAll(j.exp, playerBlockedRings(map))
+    markAll(j.exp, memoryVetoRings(map, []))
     return j
   }
 

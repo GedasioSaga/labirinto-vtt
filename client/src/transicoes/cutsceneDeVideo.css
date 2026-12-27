@@ -23,13 +23,6 @@
   color: #ffb4a6;
 }
 
-.lb-cutscene-selo__titulo {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lb-cutscene-selo__texto {
   opacity: 0.8;
   font-variant-numeric: tabular-nums;

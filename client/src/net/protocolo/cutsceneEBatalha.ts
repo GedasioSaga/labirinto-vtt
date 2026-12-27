@@ -118,6 +118,7 @@ export interface CutsceneVideoPrepararMessage {
   exibicao: number
   /** `<sha256>.<mp4|webm>`, o id da mídia da mesa. */
   video: string
+  /** Sempre `CUTSCENE_SEM_TITULO`: o `preparar` chega minutos antes do vídeo, e o nome dele contaria o que vem. */
   titulo: string
   /** A mesa já largou: baixar e tocar do início, sem esperar ordem. */
   jaLargou?: boolean
@@ -157,6 +158,9 @@ export type CutsceneVideoDoJogador = CutsceneVideoProgressoMessage | CutsceneVid
 
 /** Título do vídeo na mesa e na Galeria, em caracteres. */
 export const CUTSCENE_TITULO_MAX = 80
+
+/** O título que vai no `preparar`. O campo fica no fio porque o jogador de versão antiga recusa a mensagem sem ele. */
+export const CUTSCENE_SEM_TITULO = 'Cutscene'
 export { ehIdDeVideo }
 
 /** Valida o `preparar` que o jogador recebe (e que o mestre monta antes de mandar). */

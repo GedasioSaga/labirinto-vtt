@@ -206,12 +206,19 @@ const paredesSemEdicao = new WeakMap<Wall, Wall>()
  * planta da casa (`planta`: o id da sala e a assinatura; a parede chega como
  * qualquer parede). Mesma referência enquanto a parede não muda, e quando não há
  * o que tirar.
+ *
+ * A parede que "Deixa passar" sai como a que barra: o campo contaria que ela é
+ * falsa, e o clique para andar faria o caminho por dentro dela. Quem decide o
+ * passo é o mestre, com a parede de verdade: arrastar a ficha por ela continua
+ * passando, e é assim que se descobre.
  */
 export function wallForPlayer(wall: Wall): Wall {
-  if (wall.desenhoId === undefined && wall.locked === undefined && wall.hidden === undefined && wall.planta === undefined) return wall
+  const falsa = wall.door === null && !wall.blocksMove
+  if (!falsa && wall.desenhoId === undefined && wall.locked === undefined && wall.hidden === undefined && wall.planta === undefined) return wall
   const pronta = paredesSemEdicao.get(wall)
   if (pronta !== undefined) return pronta
-  const { desenhoId: _desenho, locked: _cadeado, hidden: _escondida, planta: _planta, ...nova } = wall
+  const { desenhoId: _desenho, locked: _cadeado, hidden: _escondida, planta: _planta, ...resto } = wall
+  const nova: Wall = falsa ? { ...resto, blocksMove: true } : resto
   paredesSemEdicao.set(wall, nova)
   return nova
 }

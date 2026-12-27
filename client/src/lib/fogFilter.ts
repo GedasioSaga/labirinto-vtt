@@ -47,7 +47,7 @@ export { comCegueira, type MarcaDaCegueira, raioDaNoite, type RaioDaNoite, raioD
 import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 export type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SalaSecreta, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 import { boxRings, inAnyRing, inRoomStrictly } from './nevoa/caixas'
-export { activeConcealRings, giftableRoomsOf, memoryVetoRings, playerBlockedRings, playerHiddenRings, salasSecretasPara } from './nevoa/salaSecreta'
+export { activeConcealRings, giftableRoomsOf, aneisQueNaoPassam, memoryVetoRings, playerHiddenRings, salasSecretasPara, type QuemVe } from './nevoa/salaSecreta'
 export { raioDaFichaParaOMestre } from './nevoa/raioDaSala'
 export { roomOutlineOutsideZones } from './nevoa/recorteNaZona'
 import { DOOR_EXPLORED_PROBE_CELLS, doorSamples, interiorSamples, mostly } from './nevoa/amostras'
@@ -92,7 +92,7 @@ import { faseDoPacote } from './nevoa/faseDoPacote'
  *
  * NÃO entra o que está num lugar escondido NA HORA de revelar (zona oculta
  * ativa, sala secreta, interior de teto): lá o explorado também não é marcado
- * (`playerBlockedRings`), então o jogador nunca viu nem explorou o lugar. Se
+ * (`memoryVetoRings`), então o jogador nunca viu nem explorou o lugar. Se
  * entrasse, desligar a zona ou tirar o teto depois, com o jogador longe,
  * mandaria pela rede a versão "lembrada" de uma sala que ele nunca viu.
  * Também não entra item oculto ou secreto: ele não foi mostrado.

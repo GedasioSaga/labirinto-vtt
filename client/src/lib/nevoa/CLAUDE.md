@@ -29,7 +29,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   amostras dentro de anéis. Ponto dentro de anel, sala ou teto é por `lib/faixasDoPoligono.ts` (0.6.39): a mesma resposta
   de `pointInRing`, `pointInPolygonInclusive` e `pointOnPolygonBorder`, lendo só as arestas na altura do ponto. A faixa é
   guardada pela lista de pontos: só pergunte por ela de lista imutável. Nova pergunta por ponto neste recorte usa essas.
-- `salaSecreta.ts`: zona oculta ativa, sala secreta, teto; os anéis que o jogador não vê nem lembra (a zona oculta não entra neles); Salas que podem ser dadas.
+- `salaSecreta.ts`: zona oculta ativa, sala secreta, teto; os anéis que o jogador não vê nem lembra (a zona oculta não entra neles); Salas que podem ser dadas; `aneisQueNaoPassam` (27/12/2026): onde sinal, laser, régua e marca não passam de uma jogadora a outra (teto, e sala secreta aberta para quem aponta e fechada para quem recebe). A regra: com e sem o segredo, a tela é igual. Prova: `net/hostSession.apontarNoSegredo.test.ts`.
 - `raioDaSala.ts`: o raio de visão que a Sala impõe a quem está dentro.
 - `amostras.ts`: os pontos testados em parede, porta, desenho, objeto, escada, chão e borda da ficha.
 - `vislumbres.ts`: o que se vê de dentro do prédio fechado pela porta ou janela aberta.

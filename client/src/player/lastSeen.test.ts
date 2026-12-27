@@ -68,6 +68,15 @@ describe('rememberSnapshot / liveGhosts', () => {
     expect(liveGhosts(memory, T0 + 2000)).toEqual([])
   })
 
+  it('o vulto (o mesmo id, sem nome) não apaga o contorno com nome, nem toma o lugar dele quando some; de rosto à mostra, apaga', () => {
+    const vulto = ficha('bruno', '', 700, 250)
+    const comVulto = [pacote('cena', [ANA, ficha('bruno', 'Bruno', 300, 250)]), pacote('cena', [ANA]), pacote('cena', [ANA, vulto])]
+    const contorno = [expect.objectContaining({ tokenId: 'bruno', name: 'Bruno', x: 300, y: 250, lostAt: T0 + 1000 })]
+    expect(liveGhosts(lembra(comVulto), T0 + 2000)).toEqual(contorno)
+    expect(liveGhosts(lembra([...comVulto, pacote('cena', [ANA])]), T0 + 3000)).toEqual(contorno)
+    expect(liveGhosts(lembra([...comVulto, pacote('cena', [ANA, ficha('bruno', 'Bruno', 700, 250)])]), T0 + 3000)).toEqual([])
+  })
+
   it('o fantasma some sozinho depois de 2 minutos', () => {
     const memory = lembra([pacote('cena', [ANA, ficha('bruno', 'Bruno', 300, 250)]), pacote('cena', [ANA])])
     const lostAt = T0 + 1000

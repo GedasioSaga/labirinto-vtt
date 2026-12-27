@@ -32,6 +32,11 @@ describe('claimableTokensForPlayer', () => {
     ])
   })
 
+  it('sai o nome que a mesa lê, nunca o de trabalho do mestre', () => {
+    const m = mapa([ficha('t-a', 'Espião da Rainha', { playerCharacter: true, publicName: 'Mercador' }), ficha('t-b', 'Assassina', { playerCharacter: true, publicName: null })])
+    expect(claimableTokensForPlayer([m], new Set())).toEqual([{ tokenId: 't-b', name: '' }, { tokenId: 't-a', name: 'Mercador' }])
+  })
+
   it('ficha em camada oculta pelo mestre não entra', () => {
     const m = mapa([ficha('t-a', 'Ana', { playerCharacter: true })], ['tokens'])
     expect(claimableTokensForPlayer([m], new Set())).toEqual([])

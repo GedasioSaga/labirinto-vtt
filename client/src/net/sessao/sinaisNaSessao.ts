@@ -4,7 +4,7 @@ import { isPointExplored } from '../../lib/exploration'
 import { signalAsToken, nearestTokenTo, inAnyRing, tokensTheTableSees } from './utilidadesDaSessao'
 import { type HostScene, type HostWorld, sceneKey } from './mundoDaSessao'
 import { type Outbound, type HostSignal, PEEK_DURATION_MS, type PointActionRequest, type PlayerStatus } from './tiposDosPedidos'
-import { playerBlockedRings, filterMapForPlayer, diceRollForPlayer, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
+import { aneisQueNaoPassam, playerEyeTokens, salasSecretasPara, type QuemVe, filterMapForPlayer, diceRollForPlayer, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
 import { hazardsOf } from '../../lib/hazards'
 import { type SignalMessage, type HostMessage, type DoorPeekMessage, type DiceRollMessage, type DestinationMessage, type PlayerLaserMessage, type PointActionMessage } from '../protocol'
 import { type HostResult } from './resultadoDaSessao'
@@ -44,7 +44,8 @@ export interface ContextoDosSinais {
   pinAudiences: Map<string, Set<string>>
   pendingPointActions: Map<string, { playerId: string; action: PointActionKind }>
   lastPointActionAt: Map<string, number>
-  destinations: Map<string, { scene: string; piso: number; x: number; y: number }>
+  /** `segredos` = as salas secretas em volta do ponto que o dono já conhecia ao marcar. */
+  destinations: Map<string, { scene: string; piso: number; x: number; y: number; segredos?: readonly string[] }>
   lastDestinationAt: Map<string, number>
   sentDestinations: Map<string, string>
   secretReveals: Map<string, Set<string>>
@@ -77,6 +78,12 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     return memory.vision.some((ring) => ring.length >= 3 && pointInRing(point, ring)) || isPointExplored(memory.exp, point)
   }
 
+  /** Os olhos de um jogador e as salas secretas que ele já descobriu, no piso `chao`. */
+  const quemVe = (playerId: string, map: MapData, chao: MapData): QuemVe => ({
+    olhos: playerEyeTokens(chao, playerId, ownership, loansFor(playerId)),
+    descobertas: existingMemory(playerId, map)?.secretRooms,
+  })
+
   /**
    * Como a ficha de quem sinaliza ou aponta chega a OUTRO jogador
    * (`receiverId`): a mais perto do ponto entre as que a mesa pode ver
@@ -97,15 +104,16 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
 
   /**
    * O repasse do sinal aos colegas: só quem joga na mesma cena e já conhece o
-   * ponto, e nunca ponto em sala secreta ou sob teto — senão o sinal diria que
-   * existe algo naquele lugar. Na zona oculta ele passa: ali todos veem chão, e
-   * o sinal que sumisse só ali é que a denunciaria. Cada colega lê a ficha como ela
+   * ponto, e nunca ponto sob teto nem em sala secreta que só quem sinaliza
+   * conhece (`aneisQueNaoPassam`). Na zona oculta e na sala secreta fechada para
+   * os dois ele passa: ali todos veem chão, e o sinal que sumisse só ali é que
+   * as denunciaria. Cada colega lê a ficha como ela
    * chegou a ele (`signalOriginFor`), nunca o nome da jogadora.
    */
   function relaySignalToColleagues(playerId: string, scene: HostScene, point: RegionPoint, tableTokens: readonly Token[], world: HostWorld): Outbound[] {
     const map = scene.map
-    // Sala secreta: repassar o sinal diria aos outros que ali existe algo.
-    if (playerBlockedRings(floorMapOf(playerId, map)).some((ring) => ring.length >= 3 && pointInRing(point, ring))) return []
+    const chao = floorMapOf(playerId, map)
+    const deQuem = quemVe(playerId, map, chao)
     const outbound: Outbound[] = []
     const piso = pisoOf(playerId, map)
     for (const [otherClient, otherId] of byClient) {
@@ -116,6 +124,7 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
       // PISOS: nem quem está em outro piso — o sinal diria que alguém anda lá.
       if (pisoOf(otherId, map) !== piso) continue
       if (!knowsPoint(otherId, map, point)) continue
+      if (inAnyRing(aneisQueNaoPassam(chao, deQuem, quemVe(otherId, map, chao)), point)) continue
       outbound.push({ clientId: otherClient, msg: { type: 'signal', x: point.x, y: point.y, ...signalOriginFor(otherId, tableTokens, map, point) } })
     }
     return outbound
@@ -135,12 +144,14 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
    * à vista pode não ver o ponto e o eco sair cheio mesmo assim.
    *
    * Por que não perguntar "alguém recebeu?" (`toOthers`): a resposta diria
-   * - o formato da sala secreta: dentro dela ninguém recebe, logo ao lado sim;
+   * - o formato da sala secreta em que a ficha dele está: dentro dela ninguém
+   *   recebe, logo ao lado sim;
    * - o que um colega explorou dentro da névoa de quem sinaliza (a planta);
    * - que há colega na cena mesmo sem a ficha dele à vista.
    * As visões usadas aqui são as enviadas, montadas SEM as paredes da sala
-   * secreta; então dentro e ao lado da sala o eco é o mesmo, e dentro da sala
-   * ele sai cheio embora ninguém receba (o preço de não desenhar a sala).
+   * secreta; então dentro e ao lado da sala o eco é o mesmo, e a entrega também
+   * quando ninguém a descobriu. Só quem já está nela tem o eco cheio sem que os
+   * outros recebam (o preço de não desenhar a sala).
    * Colega que só lembra o ponto (explorado, fora da visão) recebe o sinal,
    * mas não conta aqui: a exploração dele não passa na borda da sala secreta.
    *
@@ -358,8 +369,9 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
   /**
    * As marcas que `playerId` pode ver agora: só as da cena DELE; a própria
    * sempre; a dos outros só em ponto que ele já conhece (visão do último
-   * snapshot ou explorado) e fora de sala secreta e de teto — a mesma regra
-   * do sinal, porque a marca diria que ali existe algo. Quem
+   * snapshot ou explorado), fora de teto e de sala secreta que o dono da marca
+   * conhecia ao marcar e ele ainda não — a mesma regra do sinal. Vale a hora da
+   * marca: se o dono descobre a sala depois, a marca não some da tela dos outros. Quem
    * aguarda, ou não está em cena nenhuma, vê lista vazia.
    */
   const destinationsFor = (playerId: string, world: HostWorld): DestinationMark[] => {
@@ -367,7 +379,10 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     const scene = sceneFor(playerId, world)
     if (scene === null) return []
     const key = sceneKey(scene)
-    const blocked = playerBlockedRings(floorMapOf(playerId, scene.map))
+    const chao = floorMapOf(playerId, scene.map)
+    const eu = quemVe(playerId, scene.map, chao)
+    const tetos = aneisQueNaoPassam(chao, eu, eu)
+    const fechadas = new Set(salasSecretasPara(chao, eu.olhos, eu.descobertas).fechadas.map((sala) => sala.id))
     const piso = pisoOf(playerId, scene.map)
     const marks: DestinationMark[] = []
     for (const [ownerId, mark] of destinations) {
@@ -378,7 +393,7 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
       const mine = ownerId === playerId
       if (!mine) {
         const point = { x: mark.x, y: mark.y }
-        if (blocked.some((ring) => ring.length >= 3 && pointInRing(point, ring))) continue
+        if (inAnyRing(tetos, point) || mark.segredos?.some((id) => fechadas.has(id)) === true) continue
         if (!knowsPoint(playerId, scene.map, point)) continue
       }
       marks.push({ x: mark.x, y: mark.y, from: owner.name, color: mine ? laserColorOf(ownerId, scene.map) : corParaColegas(ownerId, scene.map), mine })
@@ -427,7 +442,10 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     const last = lastDestinationAt.get(playerId)
     if (last !== undefined && at - last < DESTINATION_MIN_INTERVAL_MS) return { outbound: [] }
     lastDestinationAt.set(playerId, at)
-    destinations.set(playerId, { scene: sceneKey(scene), piso: pisoOf(playerId, map), x: msg.x, y: msg.y })
+    const chao = floorMapOf(playerId, map)
+    const eu = quemVe(playerId, map, chao)
+    const segredos = salasSecretasPara(chao, eu.olhos, eu.descobertas).abertas.filter((sala) => inAnyRing([sala.points], msg)).map((sala) => sala.id)
+    destinations.set(playerId, { scene: sceneKey(scene), piso: pisoOf(playerId, map), x: msg.x, y: msg.y, segredos })
     return { outbound: destinationUpdates(world) }
   }
 
@@ -465,9 +483,9 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
   /**
    * LASER DO JOGADOR. Vai ao mestre (inteiro) e a quem joga NA MESMA CENA — e,
    * de cada lote, cada um recebe só os pontos que já conhece (visão do último
-   * snapshot ou explorado) e que estão fora de zona oculta ativa e de sala
-   * secreta: a mesma regra do sinal, ponto a ponto, porque o rastro que
-   * atravessa o escuro desenharia o formato do que o outro nunca viu. Lote de
+   * snapshot ou explorado) e fora do que não passa entre os dois
+   * (`aneisQueNaoPassam`): a mesma regra do sinal, ponto a ponto, porque o rastro
+   * que atravessa o escuro desenharia o formato do que o outro nunca viu. Lote de
    * quem aguarda, fora do mapa ou acima do teto por segundo morre em silêncio.
    * Quem aponta não recebe eco: a tela dele desenha o próprio rastro na hora.
    */
@@ -537,8 +555,8 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     const origins = laserTableOrigins.get(playerId) ?? { key: `laser-${(laserGestureCount += 1)}`, byClient: new Map() }
     laserTableOrigins.set(playerId, origins)
     // PISOS: o veto é o do piso de quem aponta.
-    const blocked = playerBlockedRings(floorMapOf(playerId, map))
-    const shareable = inside.filter((p) => !blocked.some((ring) => ring.length >= 3 && pointInRing(p, ring)))
+    const chao = floorMapOf(playerId, map)
+    const deQuem = quemVe(playerId, map, chao)
     const piso = pisoOf(playerId, map)
     const outbound: Outbound[] = []
     const here = sceneKey(scene)
@@ -554,7 +572,8 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
       if (sceneFor(otherId, world) !== scene) continue
       // PISOS: outro piso também não — o rastro diria onde alguém anda lá.
       if (pisoOf(otherId, map) !== piso) continue
-      const visible = shareable.filter((p) => knowsPoint(otherId, map, p))
+      const blocked = aneisQueNaoPassam(chao, deQuem, quemVe(otherId, map, chao))
+      const visible = inside.filter((p) => !inAnyRing(blocked, p) && knowsPoint(otherId, map, p))
       if (visible.length === 0) continue
       const origin = signalOriginFor(otherId, tableTokens, map, firstInside)
       origins.byClient.set(otherClient, origin)

@@ -181,7 +181,7 @@ describe('hostSession: eco do sinal — o eco não revela o que Ana não sabe', 
     expect(para(revelado, 'c-ana')).toEqual([{ type: 'signal', x: 300, y: 300, ...ECO }])
   })
 
-  it('DIVERGE DO PEDIDO — sala secreta não descoberta: dentro ninguém recebe e o eco sai cheio; sinal dentro e logo ao lado dão o MESMO eco, embora só o de fora seja repassado', () => {
+  it('sala secreta não descoberta: sinal dentro e logo ao lado chegam a Bia do mesmo jeito e dão o MESMO eco', () => {
     // Mesmo cenário da evidência do revisor: sala secreta em 600..900 x 500..800,
     // Ana em (700,200) e Bia em (800,200) veem as duas pontas; raio 900.
     const sala = buildRoomFromDraft('sec', ['sw1', 'sw2', 'sw3', 'sw4'], { x: 600, y: 500 }, { x: 900, y: 800 }, undefined, undefined, 'Cofre')
@@ -192,9 +192,9 @@ describe('hostSession: eco do sinal — o eco não revela o que Ana não sabe', 
     const t = montar(map, 900)
     const fora = t.sinal({ x: 750, y: 450 })
     const dentro = t.sinal({ x: 750, y: 650 })
-    // A entrega não mudou: dentro da sala ninguém recebe.
+    // Dentro da sala Bia recebe como fora: para as duas ali é chão.
     expect(para(fora, 'c-bia')).toHaveLength(1)
-    expect(para(dentro, 'c-bia')).toEqual([])
+    expect(para(dentro, 'c-bia')).toHaveLength(1)
     // O eco de Ana é o mesmo nos dois: sem isso, um sinal por segundo desenharia a sala.
     expect(ecoSemPonto(dentro)).toEqual(ecoSemPonto(fora))
     expect(para(dentro, 'c-ana')).toEqual([{ type: 'signal', x: 750, y: 650, ...ECO }])

@@ -394,6 +394,8 @@ export function faseDoPacote(ctx: {
           room: {
             ...room,
             name: nameHidden ? '' : r.room.name,
+            // O jeito do nome escondido sai com ele: a cor, o tamanho e o lugar já diriam que há um nome ali.
+            ...(nameHidden ? { labelOffset: undefined, labelPlate: undefined, labelScale: undefined, labelColor: undefined, labelVertical: undefined } : {}),
             roof: roofClosed ? true : undefined,
             // MODELO E COR DO TELHADO: o jogador pinta o telhado com eles
             // (`pixi/telhadosRenderer.ts`). Seguem o `roof`: só com o teto fechado,

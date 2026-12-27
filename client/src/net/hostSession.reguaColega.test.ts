@@ -84,15 +84,14 @@ describe('hostSession: caminho da régua para um colega', () => {
     expect(JSON.stringify(para(r, 'c3'))).not.toContain('cofre')
   })
 
-  it('segurança: ponto dentro de sala secreta não chega ao colega', () => {
+  it('segurança: ponto dentro de sala secreta que os dois não conhecem chega no traço como os outros (o vão a desenharia)', () => {
     const quadrado = [{ x: 400, y: 200 }, { x: 600, y: 200 }, { x: 600, y: 400 }, { x: 400, y: 400 }]
     const sala: Region = { id: 'cofre', points: quadrado, tag: '', fillColor: '#654', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Cofre' }, secret: true }
     const t = mesa(mundoCom({ regions: [sala] }))
     const traco = [{ x: 200, y: 300 }, { x: 500, y: 300 }, { x: 700, y: 300 }]
     const r = t.s.handleMessage('c1', { type: 'route.show', to: 'Caio', points: traco }, t.mundo)
     const chegou = para(r, 'c3')
-    expect(chegou).toHaveLength(1)
-    expect(JSON.stringify(chegou)).not.toContain('500')
+    expect(chegou).toEqual([{ clientId: 'c3', msg: expect.objectContaining({ points: traco }) }])
     expect(JSON.stringify(chegou)).not.toContain('Cofre')
   })
 

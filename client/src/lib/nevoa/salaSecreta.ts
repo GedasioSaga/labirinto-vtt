@@ -58,26 +58,31 @@ export function roofRoomsOf(regions: readonly Region[]): Region[] {
   return regions.filter((r) => roomHasRoof(r.room))
 }
 
+/** Com que olhos alguém está neste mapa: as fichas que são os olhos dele e as salas que já descobriu. */
+export interface QuemVe {
+  olhos: readonly Token[]
+  descobertas?: ReadonlySet<string>
+}
+
 /**
- * Áreas onde nada é repassado de um jogador a outro (sinal, laser, marca,
- * rota): salas secretas e salas com teto. A zona oculta fica de fora (0.6.39):
- * para os jogadores ela é chão comum, e o sinal que some só ali contaria que o
- * mestre esconde alguma coisa.
- *
- * O teto entra aqui inteiro (sem olhar token) porque esta função não é do
- * recorte por jogador.
+ * Áreas onde nada passa de um jogador a outro (sinal, laser, rota): as salas com
+ * teto, inteiras, e a sala secreta ABERTA para quem aponta e FECHADA para quem
+ * recebe. A fechada para os dois não entra, nem a zona oculta (0.6.39): para eles
+ * o lugar é chão comum, e o traço que some só ali desenha o contorno do segredo.
+ * A regra: com e sem o segredo, a tela é igual.
  */
-export function playerBlockedRings(map: MapData): RegionPoint[][] {
+export function aneisQueNaoPassam(map: MapData, deQuem: QuemVe, paraQuem: QuemVe): RegionPoint[][] {
+  const fechadas = new Set(salasSecretasPara(map, paraQuem.olhos, paraQuem.descobertas).fechadas.map((sala) => sala.id))
   return [
-    ...secretRoomsOf(map).map((r) => r.points),
     ...roofRoomsOf(map.regions).filter((r) => isUsablePolygon(r.points)).map((r) => r.points),
+    ...salasSecretasPara(map, deQuem.olhos, deQuem.descobertas).abertas.filter((sala) => fechadas.has(sala.id)).map((sala) => sala.points),
   ]
 }
 
 /**
  * O veto das SOMAS à memória de um jogador (caça de 12/11/2026, N3): a planta
  * revelada (`markAll`), a memória da ficha que é olho dele, o "Dar o que o
- * grupo viu", o mapa de papel. Salas com teto, como em `playerBlockedRings`
+ * grupo viu", o mapa de papel. Salas com teto, como em `aneisQueNaoPassam`
  * (o teto abre andando para dentro, e só para quem andou), e as salas secretas
  * que já ABRIRAM para ele (uma ficha `olhos` estritamente dentro, ou
  * `descobertas`): o que vem de outra memória ou da planta não pode lembrá-lo de

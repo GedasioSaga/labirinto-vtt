@@ -95,6 +95,8 @@ describe('Visão de jogador — a cutscene em vídeo no modo treino', () => {
     // Só uma tela (a do teste), pronta na hora: a mesa larga e o vídeo toca do disco, sem blob.
     await vi.waitFor(() => expect(janela.conexao().getState().cutsceneVideo?.largouEm).toBeDefined())
     expect(janela.conexao().getState().cutsceneVideo).toMatchObject({ url: `${BASE}${VIDEO}`, pct: 100 })
+    // O nome do vídeo é do mestre: na tela dela chegaria minutos antes, enquanto o vídeo baixa.
+    expect(JSON.stringify(janela.conexao().getState().cutsceneVideo)).not.toContain(CUTSCENE.titulo)
     expect(useCutscenesStore.getState().exibicaoDoTeste).toMatchObject({ cutsceneId: CUTSCENE.id, fase: 'tocando' })
     expect(useCutscenesStore.getState().exibicao).toBeNull()
     expect(mesa.tocar).not.toHaveBeenCalled()

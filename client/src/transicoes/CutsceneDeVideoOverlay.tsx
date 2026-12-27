@@ -37,7 +37,6 @@ function SeloDaBaixa({ cutscene }: { cutscene: CutsceneVideoNoJogador }) {
   const texto = cutscene.falhou === true ? 'Cutscene: o vídeo não chegou' : cutscene.url === undefined ? `Cutscene: ${cutscene.pct}%` : 'Cutscene pronta: esperando a mesa'
   return (
     <div className="lb-cutscene-selo" role="status" aria-live="polite" data-falhou={cutscene.falhou === true}>
-      <span className="lb-cutscene-selo__titulo">{cutscene.titulo}</span>
       <span className="lb-cutscene-selo__texto">{texto}</span>
       {cutscene.url === undefined && cutscene.falhou !== true && (
         <span className="lb-cutscene-selo__barra" aria-hidden="true">
@@ -98,7 +97,7 @@ function TelaDoVideo({ cutscene, url, volume, aoTerminar, aoFalhar }: TelaDoVide
   }
 
   return createPortal(
-    <div className="lb-cutscene-video" data-saindo={saindo} role="dialog" aria-modal="true" aria-label={`Cutscene: ${cutscene.titulo}`}>
+    <div className="lb-cutscene-video" data-saindo={saindo} role="dialog" aria-modal="true" aria-label="Cutscene">
       <video
         ref={videoRef}
         className="lb-cutscene-video__filme"

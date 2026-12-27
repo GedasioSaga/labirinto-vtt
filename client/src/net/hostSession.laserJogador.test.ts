@@ -93,12 +93,13 @@ describe('hostSession: laser do jogador', () => {
     expect(r.playerLaser?.update).toEqual({ points: [{ x: 200, y: 300 }, { x: 500, y: 300 }, { x: 700, y: 300 }] })
   })
 
-  it('segurança: ponto dentro de sala secreta também não é repassado', () => {
+  it('segurança: ponto dentro de sala secreta que os dois não conhecem também vai no lote', () => {
     const quadrado = [{ x: 400, y: 200 }, { x: 600, y: 200 }, { x: 600, y: 400 }, { x: 400, y: 400 }]
     const sala: Region = { id: 'cofre', points: quadrado, tag: '', fillColor: '#654', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Cofre' }, secret: true }
     const t = mesa(mundoCom({ regions: [sala] }))
     const r = t.s.handleMessage('c1', { type: 'laser', points: [{ x: 500, y: 300 }] }, t.mundo)
-    expect(para(r, 'c3')).toEqual([])
+    expect(para(r, 'c3')).toEqual([{ clientId: 'c3', msg: expect.objectContaining({ points: [{ x: 500, y: 300 }] }) }])
+    expect(JSON.stringify(para(r, 'c3'))).not.toContain('Cofre')
   })
 
   it('segurança: ponto que o outro nunca viu (atrás da parede) não chega a ele', () => {

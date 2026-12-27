@@ -5,6 +5,7 @@
  */
 import type { ToastSink } from '../avisosDaPonte'
 import type { HostResult, HostSession, HostWorld } from '../hostSession'
+import { CUTSCENE_SEM_TITULO } from '../protocolo/cutsceneEBatalha'
 import { lerCutsceneVideoPreparar, type CutsceneVideoDoJogador, type CutsceneVideoPararMessage, type CutsceneVideoTocarMessage } from '../protocol'
 import { combinarLargadaSemPrazo, type CombinadoSemPrazo } from '../../transicoes/largada'
 import type { CutsceneParaTocar, LugarDaCutscene, RedeDaCutscene, ResultadoDoTocar } from '../redeDaCutscene'
@@ -99,7 +100,7 @@ export function criarCutsceneEmVideoNaPonte(ctx: ContextoDaCutsceneEmVideo) {
       type: 'cutscene.video.preparar',
       exibicao: atual.numero,
       video: atual.cutscene.video,
-      titulo: atual.cutscene.titulo,
+      titulo: CUTSCENE_SEM_TITULO,
       ...(atual.largou ? { jaLargou: true } : {}),
     })
     if (msg === null) return

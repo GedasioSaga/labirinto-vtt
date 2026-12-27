@@ -22,6 +22,12 @@ import { ehCamadaPadrao } from '../lib/camadas/padrao'
  * ficha que era a única dela e saiu da visão perde o contorno (nada vaza).
  */
 
+/**
+ * O VULTO NÃO APAGA O CONTORNO. A ficha que chega sem rosto (`asShadow`: nome em branco) tem o mesmo id da que sumiu com
+ * nome: apagar "Barão · há 12 s" no instante em que um vulto aparece longe diria quem ele é.
+ */
+const viuQuemEra = (visto: Pick<SeenToken, 'name'>): boolean => visto.name !== ''
+
 /** Quanto tempo o contorno fica na tela depois que a ficha sai da visão. */
 export const LAST_SEEN_TTL_MS = 120_000
 
@@ -133,17 +139,21 @@ export function rememberSnapshot(
   const ghosts = new Map<string, LastSeenGhost>()
   const guardar = (ghost: LastSeenGhost): void => {
     ghosts.set(ghost.tokenId, ghost)
-    camadas.set(ghost.tokenId, camadaAntes(ghost.tokenId))
+    if (!seen.has(ghost.tokenId)) camadas.set(ghost.tokenId, camadaAntes(ghost.tokenId))
   }
   if (sameScene) {
     for (const [id, ghost] of memory.ghosts) {
-      if (!seen.has(id) && !own.has(id) && isLive(ghost, now) && camadaNoPacote(camadaAntes(id), snapshot)) guardar(ghost)
+      const agora = seen.get(id)
+      const segue = agora === undefined || (viuQuemEra(ghost) && !viuQuemEra(agora))
+      if (segue && !own.has(id) && isLive(ghost, now) && camadaNoPacote(camadaAntes(id), snapshot)) guardar(ghost)
     }
   }
   for (const [id, last] of before) {
     if (seen.has(id) || own.has(id) || !camadaNoPacote(camadaAntes(id), snapshot)) continue
     // "Virar objeto de novo": ele não sumiu, está ali parado como objeto.
     if (last.corpo === true && (snapshot.props ?? []).some((p) => p.x === last.x && p.y === last.y)) continue
+    // O vulto que some não toma o lugar do contorno com nome.
+    if (!viuQuemEra(last) && ghosts.has(id)) continue
     guardar({ tokenId: id, ...last, lostAt: now })
   }
   return { mapId: snapshot.id, ...(piso === 0 ? {} : { piso }), seen, ghosts, camadas }
