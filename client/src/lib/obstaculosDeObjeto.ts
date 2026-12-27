@@ -8,6 +8,7 @@ import { ehMovelDoChao, ehMovelQueBarra, ehMovelRedondo, vistaDoMovel } from './
 import { construcaoTapaDeFabrica, ehConstrucao, medidaPeloMenorLado } from './mobilia/construcoes'
 import { contornoDaFaixa, distanciaAoEixo, eixoDoMuro, simplificarEixo, TOLERANCIA_DO_CONTORNO } from './mobilia/muroDeFogo'
 import { pisoDe } from './pisos'
+import { distanciaAoObjeto } from './retanguloDoObjeto'
 import { rotatePointAround, rotationTrig } from './roomRotation'
 import { stairCenterline } from './stairCurve'
 import { circuloDaEscada } from './escadaDeBueiro'
@@ -603,6 +604,16 @@ function alcancaPelaEscada(escadas: readonly Stair[], ficha: Pick<Token, 'x' | '
   return distanciaAEscada(escada, ficha) <= alcance
 }
 
+/**
+ * O DESAFIO PRESO A UM OBJETO (26/12/2026): o selo mora no centro da peça, e a ilha de três máquinas é mais larga que o
+ * alcance. Quem encosta em qualquer lado dela, com a folga de sempre, alcança o selo, barre a peça ou não. O objeto vem do
+ * recorte: o que ele não recebe não conta.
+ */
+function alcancaPelaBeira(props: readonly Prop[], ficha: Pick<Token, 'x' | 'y' | 'piso'>, objetoId: string, alcance: number): boolean {
+  const prop = props.find((p) => p.id === objetoId)
+  return prop !== undefined && pisoDe(prop) === pisoDe(ficha) && distanciaAoObjeto(prop, ficha) <= alcance
+}
+
 /** Distância do ponto à forma do obstáculo: zero dentro dela (ou em cima da borda). */
 function distanciaAoObstaculo(obstaculo: ObstaculoDeObjeto, p: Point): number {
   if (pontoNoObstaculo(obstaculo, p)) return 0
@@ -633,6 +644,7 @@ function distanciaAoObstaculo(obstaculo: ObstaculoDeObjeto, p: Point): number {
 export function alcancaPeloObjeto(objetos: ObjetosDoAlcance, ficha: Pick<Token, 'x' | 'y' | 'piso'>, ponto: PontoDoAlcance, alcance: number): boolean {
   if (!(alcance >= 0) || ![ficha.x, ficha.y, ponto.x, ponto.y].every(Number.isFinite)) return false
   if (ponto.escadaId !== undefined && alcancaPelaEscada(objetos.stairs, ficha, ponto.escadaId, alcance)) return true
+  if (ponto.objetoId !== undefined && alcancaPelaBeira(objetos.props, ficha, ponto.objetoId, alcance)) return true
   for (const obstaculo of obstaculosDeObjeto(objetos.props, objetos.grid, pisoDe(ficha))) {
     if (pontoNoObstaculo(obstaculo, ponto) && distanciaAoObstaculo(obstaculo, ficha) <= alcance) return true
   }

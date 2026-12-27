@@ -23,7 +23,8 @@ export function raioDaFicha(ficha: Pick<Token, 'size'>, grid: number): number {
  * `alcancePeloObjeto` do recorte): o ponto no meio de um objeto que barra se
  * alcança encostando no objeto, com a mesma folga; ausente = só a distância.
  * Pino de escada (`escadaId`): encostar em qualquer parte da escada alcança o
- * pino da boca (a conta mora em `pelosObjetos`).
+ * pino da boca. Desafio preso a um objeto (`objetoId`): encostar em qualquer
+ * lado do objeto alcança o selo do centro. As duas contas moram em `pelosObjetos`.
  */
 export function alcancaPino(ficha: Pick<Token, 'x' | 'y' | 'size' | 'piso'>, ponto: PontoDoAlcance, grid: number, pelosObjetos?: AlcancePeloObjeto): boolean {
   const alcance = raioDaFicha(ficha, grid) + grid * ALCANCE_DE_TOQUE_CASAS

@@ -3,7 +3,7 @@ import { alcancaPino, ALCANCE_DE_TOQUE_CASAS, raioDaFicha } from './alcance'
 import { createEmptyMap } from '../lib/mapFactory'
 import { alcancePeloObjeto } from '../lib/obstaculosDeObjeto'
 import type { AlcancePeloObjeto, PontoDoAlcance } from '../lib/tipoDoAlcancePeloObjeto'
-import type { MapData, Stair, Token } from '../types/map'
+import type { MapData, Prop, Stair, Token } from '../types/map'
 
 /**
  * A régua única do "encostado". A tabela foi caracterizada contra as três
@@ -18,7 +18,7 @@ interface Caso {
   ficha: Ficha
   ponto: PontoDoAlcance
   grid: number
-  objeto?: 'sim' | 'nao' | 'escada'
+  objeto?: 'sim' | 'nao' | 'escada' | 'ilha'
   alcanca: boolean
 }
 
@@ -29,6 +29,15 @@ function mapaComEscada(): MapData {
   const escada: Stair = { id: 'escada', shape: 'straight', direction: 'up', segments: [{ x1: ESCADA.x, y1: ESCADA.y, x2: ESCADA.x, y2: 50 }], stepWidth: 50 }
   return { ...createEmptyMap('m', 'Torre', 40, 10, 50), stairs: [escada] }
 }
+
+/** A ilha de caça-níqueis, 3 por 2 casas, que não barra a ficha: o selo do desafio está no centro dela. */
+const ILHA = { x: 500, y: 500 }
+function mapaComIlha(): MapData {
+  const ilha: Prop = { id: 'ilha', src: '', ...ILHA, width: 150, height: 100, rotation: 0, mobilia: 'ilhaDeCacaNiqueis' }
+  return { ...createEmptyMap('m', 'Cassino', 40, 40, 50), props: [ilha] }
+}
+/** As doze casas em volta da ilha: três por lado comprido, duas por lado curto e as quinas de cada lado. */
+const EM_VOLTA_DA_ILHA = [-100, -50, 0, 50, 100].flatMap((dx) => [-75, 75].map((dy) => ({ x: ILHA.x + dx, y: ILHA.y + dy }))).concat([-100, 100].flatMap((dx) => [-25, 25].map((dy) => ({ x: ILHA.x + dx, y: ILHA.y + dy }))))
 
 const casos: Caso[] = [
   { nome: 'encostado exato, tamanho 1', ficha: { x: 275, y: 200, size: 1 }, ponto: PINO, grid: 50, alcanca: true },
@@ -42,13 +51,17 @@ const casos: Caso[] = [
   { nome: 'longe, objeto diz não', ficha: { x: 500, y: 200, size: 2, piso: 1 }, ponto: PINO, grid: 50, objeto: 'nao', alcanca: false },
   { nome: 'pino de escada, na ponta de cima', ficha: { x: ESCADA.x, y: 80, size: 1 }, ponto: { ...ESCADA, escadaId: 'escada' }, grid: 50, objeto: 'escada', alcanca: true },
   { nome: 'pino de escada, longe da escada', ficha: { x: ESCADA.x + 200, y: 80, size: 1 }, ponto: { ...ESCADA, escadaId: 'escada' }, grid: 50, objeto: 'escada', alcanca: false },
+  ...EM_VOLTA_DA_ILHA.map((lugar): Caso => ({ nome: `ilha: encostado em ${lugar.x - ILHA.x}, ${lugar.y - ILHA.y}`, ficha: { ...lugar, size: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilha', alcanca: true })),
+  { nome: 'ilha: uma casa e meia longe da beira', ficha: { x: ILHA.x + 151, y: ILHA.y, size: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilha', alcanca: false },
+  { nome: 'ilha: encostado, mas noutro piso', ficha: { x: ILHA.x + 100, y: ILHA.y, size: 1, piso: 1 }, ponto: { ...ILHA, objetoId: 'ilha' }, grid: 50, objeto: 'ilha', alcanca: false },
+  { nome: 'ilha que não veio no recorte não conta', ficha: { x: ILHA.x + 100, y: ILHA.y, size: 1 }, ponto: { ...ILHA, objetoId: 'outra' }, grid: 50, objeto: 'ilha', alcanca: false },
   { nome: 'pino comum na boca da escada, na ponta de cima', ficha: { x: ESCADA.x, y: 80, size: 1 }, ponto: ESCADA, grid: 50, objeto: 'escada', alcanca: false },
 ]
 
 /** O objeto de mentira anota o que recebeu: a ficha, o ponto e o alcance (raio + uma casa). */
 function objetoQueAnota(caso: Caso, anotado: unknown[]): AlcancePeloObjeto | undefined {
   if (caso.objeto === undefined) return undefined
-  const real = caso.objeto === 'escada' ? alcancePeloObjeto(mapaComEscada()) : undefined
+  const real = caso.objeto === 'escada' ? alcancePeloObjeto(mapaComEscada()) : caso.objeto === 'ilha' ? alcancePeloObjeto(mapaComIlha()) : undefined
   return (ficha, ponto, alcance) => {
     anotado.push([ficha, ponto, alcance])
     if (real !== undefined) return real(ficha, ponto, alcance)

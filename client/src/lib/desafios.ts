@@ -352,6 +352,7 @@ export function pinoDoDesafio(desafio: Desafio, props: readonly Prop[], paraQuem
     escala: tamanho === 1 ? undefined : tamanho,
     anguloDoSelo: angulo === 0 ? undefined : angulo,
   }
+  if (desafio.lugar.tipo === 'objeto') pino.objetoId = desafio.lugar.propId
   if (paraQuem === 'mestre') pino.nome = desafio.nome
   return pino
 }
@@ -470,11 +471,13 @@ export function outroLugarDoDesafio(desafio: Pick<Desafio, 'outrosLugares'>, pon
  */
 export function pinoDoOutroPonto(desafio: Desafio, ponto: number, props: readonly Prop[], paraQuem: ParaQuem): Pin | null {
   if (!Number.isInteger(ponto) || ponto < 1 || ponto >= pontosDoDesafio(desafio)) return null
-  const centro = pontoDoDesafio(outroLugarDoDesafio(desafio, ponto), props)
+  const outro = outroLugarDoDesafio(desafio, ponto)
+  const centro = pontoDoDesafio(outro, props)
   if (centro === null) return null
   const tamanho = tamanhoDoSelo(desafio)
   const pino: Pin = { id: idDoSeloDoPonto(desafio.id, ponto), x: centro.x, y: centro.y, piso: centro.piso, kind: 'minigame', description: '', image: null, minigame: desafio.minigame }
   if (tamanho !== 1) pino.escala = tamanho
+  if (outro.lugar.tipo === 'objeto') pino.objetoId = outro.lugar.propId
   if (paraQuem === 'mestre') pino.nome = `${desafio.nome} · ponto ${ponto + 1}`
   return pino
 }

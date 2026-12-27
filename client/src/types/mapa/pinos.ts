@@ -390,6 +390,12 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    */
   escadaId?: string
   /**
+   * Só do pino derivado de um desafio preso a um objeto (`lib/desafios.ts`): o objeto em que ele está. Quem encosta em
+   * qualquer lado do objeto alcança o pino, que mora no centro (`alcancaPeloObjeto`). Nunca vai ao disco, e ao jogador só
+   * chega junto com o objeto.
+   */
+  objetoId?: string
+  /**
    * PINO PRESO A UMA FICHA (navio, carroça, elevador): o id da ficha DESTA
    * cena que o pino acompanha. Quando a ficha anda, o pino anda o mesmo tanto
    * (`lib/pinAttach.ts`, chamado de `setTokenPosition` e `moveAreaSelection`),

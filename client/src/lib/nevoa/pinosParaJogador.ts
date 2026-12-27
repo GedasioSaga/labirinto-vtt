@@ -193,6 +193,8 @@ export function pinForPlayer(
   // Escada: o id da ESCADA desta cena, que o jogador já recebe — é por ele que
   // o toque na escada acha o pino. Só chega aqui pino de escada que saiu.
   if (pin.escadaId !== undefined) forPlayer.escadaId = pin.escadaId
+  // O objeto em que o desafio está: o selo só sai com ele (`objetoChega`), e é por ele que a tela mede o alcance pela beira.
+  if (pin.objetoId !== undefined) forPlayer.objetoId = pin.objetoId
   // Pino trancado MUDO: a marca vai, para o cartão não oferecer "Pedir ao
   // mestre" que o host recusaria. Em qualquer outro modo ela não diz nada e
   // fica de fora (sobra de quando o pino era trancado).

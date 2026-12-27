@@ -18,9 +18,12 @@ export type AlcancePeloObjeto = (ficha: Pick<Token, 'x' | 'y' | 'piso'>, ponto: 
 /**
  * O ponto que se quer alcançar. `escadaId` (o pino invisível de uma escada,
  * `Pin.escadaId`): a escada inteira é o alvo, não só a boca onde o pino mora.
+ * `objetoId` (o selo do desafio preso a um objeto, `Pin.objetoId`): o alvo é o
+ * objeto inteiro, não só o centro dele.
  */
 export interface PontoDoAlcance {
   x: number
   y: number
   escadaId?: string
+  objetoId?: string
 }

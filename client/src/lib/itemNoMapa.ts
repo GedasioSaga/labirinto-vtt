@@ -1,6 +1,5 @@
 import type { CarriedItem, MapData, Pin, PinItem, Prop, Token } from '../types/map'
 import { tokenRadiusOf } from './doorReach'
-import { rotationToRadians } from './itemTransform'
 import {
   carriedItemsOf,
   darDoAcervoChange,
@@ -13,9 +12,12 @@ import {
   type ItemParaDar,
 } from './items'
 import { comPiso, pisoDe } from './pisos'
+import { distanciaAoObjeto, pontoDoObjetoNoMapa, pontoMaisPertoDoObjeto } from './retanguloDoObjeto'
 import type { AlcancePeloObjeto } from './tipoDoAlcancePeloObjeto'
 import { alcancaPino } from '../regras/alcance'
 import { comOSegredoDeBaixo, soOMovelEsconde } from '../regras/interior/oQueEstaEmCima'
+
+export { distanciaAoObjeto, pontoDoObjetoNoMapa, pontoMaisPertoDoObjeto }
 
 /**
  * ITEM NO MAPA (entrega 5 dos sistemas de RPG) — regras puras do item que o
@@ -79,33 +81,6 @@ export function acharItemNoMapa(map: Pick<MapData, 'pins' | 'props'>, id: string
   const prop = map.props.find((p) => p.id === id)
   const item = prop === undefined ? null : itemDoObjeto(prop)
   return prop === undefined || item === null ? null : { forma: formaNoChao(prop), id, item, prop }
-}
-
-/** O ponto no sistema do objeto (sem a rotação dele), com o centro na origem. */
-function pontoNoObjeto(prop: Pick<Prop, 'x' | 'y' | 'rotation'>, ponto: { x: number; y: number }): { x: number; y: number } {
-  const angulo = -rotationToRadians(prop.rotation)
-  const dx = ponto.x - prop.x
-  const dy = ponto.y - prop.y
-  return { x: dx * Math.cos(angulo) - dy * Math.sin(angulo), y: dx * Math.sin(angulo) + dy * Math.cos(angulo) }
-}
-
-/** O contrário: do sistema do objeto para o mapa. */
-export function pontoDoObjetoNoMapa(prop: Pick<Prop, 'x' | 'y' | 'rotation'>, local: { x: number; y: number }): { x: number; y: number } {
-  const angulo = rotationToRadians(prop.rotation)
-  return { x: prop.x + local.x * Math.cos(angulo) - local.y * Math.sin(angulo), y: prop.y + local.x * Math.sin(angulo) + local.y * Math.cos(angulo) }
-}
-
-/** O ponto do retângulo do objeto (girado) mais perto de `ponto`; o próprio ponto, se ele está dentro. */
-export function pontoMaisPertoDoObjeto(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation'>, ponto: { x: number; y: number }): { x: number; y: number } {
-  const local = pontoNoObjeto(prop, ponto)
-  return pontoDoObjetoNoMapa(prop, { x: Math.min(Math.max(local.x, -prop.width / 2), prop.width / 2), y: Math.min(Math.max(local.y, -prop.height / 2), prop.height / 2) })
-}
-
-/** Distância do ponto ao retângulo do objeto (girado); 0 dentro dele. */
-export function distanciaAoObjeto(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation'>, ponto: { x: number; y: number }): number {
-  const local = pontoNoObjeto(prop, ponto)
-  const fora = (valor: number, metade: number): number => Math.max(Math.abs(valor) - metade, 0)
-  return Math.hypot(fora(local.x, prop.width / 2), fora(local.y, prop.height / 2))
 }
 
 /**
