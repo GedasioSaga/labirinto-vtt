@@ -26,17 +26,21 @@ export function lojaDoPino(map: MapData, pinId: string): LojaComDono | null {
 /** Tem quem atenda e é hora dela. */
 export const abertaAgora = (loja: LojaComDono, periodo: Periodo): boolean => loja.falta === null && loja.abre.includes(periodo)
 
-/** O que a jogadora sabe do balcão: se há quem atenda agora. Quem é, a fila, a equipe e o boato ficam com o mestre. */
+/** O que a jogadora sabe do balcão: se a loja está aberta. Quem atende, a fila, a equipe e o boato ficam com o mestre. */
 export interface BalcaoNoPino {
   aberta: boolean
 }
 
-/** Os pinos do recorte dela com o balcão de cada loja. Só mexe em pino que já passou pela névoa. */
-export function comBalcaoParaJogador(pins: readonly Pin[], map: MapData, periodo: Periodo): Pin[] {
+/**
+ * Os pinos do recorte dela com o balcão de cada loja. Só mexe em pino que já passou pela névoa. No que ela vê AGORA (`aVista`), aberta = há
+ * quem atenda. No que ela só lembra, vale o horário e nada mais: a loja que perdeu o dono ou o balcão longe dela contaria isso. A compra é
+ * sempre decidida pela regra inteira (`abertaAgora`).
+ */
+export function comBalcaoParaJogador(pins: readonly Pin[], map: MapData, periodo: Periodo, aVista: ReadonlySet<string>): Pin[] {
   if (!LOJA_COMPLETA || map.moradia?.lojas?.some((l) => l.banca !== undefined) !== true) return [...pins]
   return pins.map((pin) => {
     const loja = lojaDoPino(map, pin.id)
-    return loja === null ? pin : { ...pin, balcao: { aberta: abertaAgora(loja, periodo) } }
+    return loja === null ? pin : { ...pin, balcao: { aberta: aVista.has(pin.id) ? abertaAgora(loja, periodo) : loja.abre.includes(periodo) } }
   })
 }
 

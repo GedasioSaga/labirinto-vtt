@@ -6,8 +6,10 @@
  *
  * O MORADOR COM MEMÓRIA (População, fatia 3, 27/12/2026): quem mora numa casa também vira ficha (`moradorViraFicha.ts`), e os dois saem do
  * censo: nome, ofício, casa e o que lembram do grupo (`PessoaDaFicha.tsx`). A consulta é um passo do desfazer da população, a ficha é um do mapa.
+ * Quem JÁ é ficha não vira outra: o clique nela marca que falaram de novo nesta sessão. Só vale quem está no piso aberto.
  */
 import { lerAparencia } from '../../lib/vida/gente/aparencia'
+import { pisoDe } from '../../lib/pisoDaEntidade'
 import { figuranteMaisPerto } from '../../lib/vida/gente/aVista'
 import { desenhoDasAreas } from '../../lib/vida/gente/lugar'
 import { nomeDoFigurante } from '../../lib/vida/gente/virarFicha'
@@ -22,12 +24,13 @@ import { cenaAbertaDaVida, useVidaStore } from '../../stores/vidaStore'
 import { selectionOfItem } from '../../lib/selectionModel'
 import type { Figurante } from '../../lib/vida/tipos'
 import { chaveDoMorador, temMoradores } from '../../regras/moradia/quemMoraOnde'
-import { moradorDaVaga, type PessoaDoCenso } from '../../regras/populacao/censo'
+import { lembrancas, moradorDaVaga, type PessoaDoCenso } from '../../regras/populacao/censo'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
-import { censoDasCasas, SEMENTE_SEM_CIDADE } from '../../regras/populacao/quemE'
+import { OFICIO_NA_LOJA } from '../../regras/populacao/consultaDoMorador'
+import { censoDasCasas, cidadeDaPessoa, SEMENTE_SEM_CIDADE } from '../../regras/populacao/quemE'
 import type { MapData } from '../../types/map'
 import type { CensoDaFicha } from '../../types/populacao'
-import { CENSO_CHEIO, NINGUEM_ALI as NINGUEM_DE_NENHUM_JEITO, virouPessoa } from '../populacao/pessoa/rotulosDaPessoa'
+import { CENSO_CHEIO, NINGUEM_ALI as NINGUEM_DE_NENHUM_JEITO, reencontrou, virouPessoa } from '../populacao/pessoa/rotulosDaPessoa'
 import { NINGUEM_ALI_SO_MORADOR } from '../populacao/rotulosDaMoradia'
 import { NINGUEM_ALI, viraramFicha } from './rotulosDaGente'
 
@@ -56,16 +59,67 @@ function pessoaDoFigurante(map: MapData, f: Figurante): { pessoa: PessoaDoCenso;
     const usados = new Set([...map.tokens.flatMap((t) => (t.censo?.zona === zona.id ? [t.censo.n] : [])), ...(zona.id === casas.zona.id ? casas.numeros.values() : [])])
     for (let k = 0; k < zona.moradores && usados.has(n); k += 1) n = (n + 1) % zona.moradores
   }
-  const r = useAdventureStore.getState().consultarNaCena({ cidadeId: cidade?.id ?? null, nova: { id: `cid_${crypto.randomUUID()}`, nome: map.name.trim() || 'Vila' }, zona, n, sceneId })
+  const papel = f.morador?.naLoja?.papel ?? 'fila'
+  const r = useAdventureStore.getState().consultarNaCena({
+    cidadeId: cidade?.id ?? null,
+    nova: { id: `cid_${crypto.randomUUID()}`, nome: map.name.trim() || 'Vila' },
+    zona,
+    n,
+    sceneId,
+    ...(papel === 'fila' ? {} : { oficio: OFICIO_NA_LOJA[papel] }),
+  })
   return r.ok ? { pessoa: r.pessoa, censo: { semente: r.semente, zona: r.endereco.zona, n: r.endereco.n } } : null
 }
 
-/** A ficha nasce de quem está mais perto do ponto. Devolve o aviso para o mestre, ou `null` se não havia ninguém ali. */
+/** Quem está no piso aberto: o morador no andar em que ele anda, a gente de fundo no da sala dela. */
+function doPisoAberto(map: MapData, gente: readonly Figurante[], piso: number): Figurante[] {
+  const salaDaArea = new Map((map.gente ?? []).map((a) => [a.id, a.sala]))
+  return gente.filter((f) => {
+    if (f.morador !== undefined) return f.morador.piso === piso
+    const sala = map.regions.find((r) => r.id === salaDaArea.get(f.area))
+    return sala === undefined || pisoDe(sala) === piso
+  })
+}
+
+interface QuemJaEFicha {
+  readonly tokenId: string
+  readonly censo: CensoDaFicha
+  readonly cidadeId: string
+  readonly longe: number
+}
+
+/** A ficha com pessoa do censo mais perto do ponto. A de uma cidade que saiu da campanha não conta: ninguém guarda o que ela lembra. */
+function fichaMaisPerto(map: MapData, ponto: { x: number; y: number }, piso: number): QuemJaEFicha | null {
+  const populacao = useAdventureStore.getState().adventure?.populacao
+  let melhor: QuemJaEFicha | null = null
+  for (const token of map.tokens) {
+    const { id, censo } = token
+    const longe = Math.hypot(token.x - ponto.x, token.y - ponto.y)
+    if (censo === undefined || pisoDe(token) !== piso || longe > (melhor?.longe ?? ALCANCE_DO_CLIQUE_CASAS * map.grid)) continue
+    const onde = cidadeDaPessoa(populacao, censo)
+    if (onde !== null && censo.n < onde.zona.moradores) melhor = { tokenId: id, censo, cidadeId: onde.cidade.id, longe }
+  }
+  return melhor
+}
+
+/** O grupo fala de novo com quem já é ficha: a conversa conta nesta sessão e o cartão dela abre. */
+function falarDeNovo(map: MapData, { tokenId, censo, cidadeId }: QuemJaEFicha): string {
+  const endereco = { zona: censo.zona, n: censo.n }
+  const cuidaDaLoja = map.moradia?.lojas?.some((l) => l.ficha === tokenId) === true
+  const r = useAdventureStore.getState().consultarPessoa(cidadeId, endereco, cuidaDaLoja ? OFICIO_NA_LOJA.atende : undefined)
+  if (r === null || !r.ok) return CENSO_CHEIO
+  useMapStore.getState().setSelection(selectionOfItem({ kind: 'token', id: tokenId }))
+  return reencontrou(r.pessoa.nome, lembrancas(r.cidade, endereco, useAdventureStore.getState().adventure?.populacao?.sessao ?? 1).length > 0)
+}
+
+/** A ficha nasce de quem está mais perto do ponto; quem já é ficha fala de novo. Devolve o aviso para o mestre, ou `null` se não havia ninguém ali. */
 export function faloComQuemEsta(ponto: { x: number; y: number }): string | null {
-  const map = useMapStore.getState().map
+  const { map, pisoAtivo } = useMapStore.getState()
   // Lida antes da consulta: o mapa solto que vira aventura muda a chave da cena, e a multidão ainda está na de antes.
   const cenaDaGente = cenaAbertaDaVida()
-  const quem = figuranteMaisPerto(useVidaStore.getState().gente.get(cenaDaGente) ?? [], ponto, ALCANCE_DO_CLIQUE_CASAS * map.grid)
+  const quem = figuranteMaisPerto(doPisoAberto(map, useVidaStore.getState().gente.get(cenaDaGente) ?? [], pisoAtivo), ponto, ALCANCE_DO_CLIQUE_CASAS * map.grid)
+  const jaEFicha = fichaMaisPerto(map, ponto, pisoAtivo)
+  if (jaEFicha !== null && (quem === null || jaEFicha.longe <= Math.hypot(quem.x - ponto.x, quem.y - ponto.y))) return falarDeNovo(map, jaEFicha)
   if (quem === null) return null
   const zonas = zonasDaCampanha(useAdventureStore.getState().adventure?.populacao)
   const { cara, lugar, padrao } = lerAparencia(aparenciaDoFigurante(quem.id, desenhoDasAreas(map, zonas).get(quem.area)))

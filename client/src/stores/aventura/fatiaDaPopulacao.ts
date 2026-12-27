@@ -213,10 +213,10 @@ export function criarFatiaDaPopulacao(ctx: ContextoDaAventura) {
         c.zonas.some((z) => z.id === zonaId) ? { ...c, zonas: c.zonas.filter((z) => z.id !== zonaId), consultados: c.consultados.filter((p) => p.zona !== zonaId) } : c,
       ),
 
-    consultarPessoa: (cidadeId, endereco) => {
+    consultarPessoa: (cidadeId, endereco, oficio) => {
       const atual = cidadeComSessao(cidadeId)
       if (atual === null) return null
-      const resultado = consultar(atual.cidade, endereco, atual.populacao.sessao)
+      const resultado = consultar(atual.cidade, endereco, atual.populacao.sessao, oficio)
       // A consulta repetida na mesma sessão devolve a mesma cidade: `comCidade` devolve a mesma população, sem passo.
       if (resultado.ok) aplicar(comCidade(atual.populacao, cidadeId, () => resultado.cidade))
       return resultado

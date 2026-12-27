@@ -1,5 +1,6 @@
 import type { MapData, Periodo, Prop, Wall } from '../../../types/map'
 import { ehRenteAoPiso } from '../../../regras/interior/rentesAoPiso'
+import { horaDeDormir } from '../../../regras/moradia/horaDeDormir'
 import type { Leito } from '../../../regras/moradia/leitos'
 import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
 import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
@@ -12,7 +13,7 @@ import { distanciaAoTraco, folgaDaParede, type MapaDoCaminho } from '../../camin
 import type { MotorDosNpcs, MudancaDePorta } from '../../caminhamento/tiqueDosNpcs'
 import { paredesDoNpc } from '../../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../pisos'
-import { stairMidpoint } from '../../stairCurve'
+import { escadaPara } from '../escadas'
 import { chaveDoFigurante } from '../gente/passo'
 import { salaDaVida, sortearPontoNaSala } from '../sala'
 import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte, VELOCIDADE_DO_FIGURANTE, virar } from '../tipos'
@@ -122,38 +123,15 @@ class Cena {
     const folga = folgaDaParede(CORPO_DO_FIGURANTE * this.e.map.grid, this.e.map.grid)
     return this.mapaDoMotor(piso).walls.every((w) => !w.blocksMove || distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) >= folga)
   }
-
-  /** A escada que leva de `de` para mais perto de `para`: a mais perto de `aqui`. */
-  escada(de: number, para: number, aqui: Ponto): Destino | null {
-    let melhor: Destino | null = null
-    let menor = Number.POSITIVE_INFINITY
-    for (const s of this.e.map.stairs) {
-      const leva = s.levaAoPiso
-      if (leva === undefined || s.secret === true || leva === pisoDe(s)) continue
-      const outro = pisoDe(s) === de ? leva : leva === de ? pisoDe(s) : null
-      if (outro === null || Math.abs(outro - para) >= Math.abs(de - para)) continue
-      const meio = stairMidpoint(s)
-      if (meio === null) continue
-      const d = Math.hypot(meio.x - aqui.x, meio.y - aqui.y)
-      if (d < menor) {
-        menor = d
-        melhor = { ponto: { x: meio.x, y: meio.y }, piso: outro }
-      }
-    }
-    return melhor
-  }
 }
 
-/** Dorme à noite; quem trabalha à noite dorme na primeira hora em que a loja está fechada. */
-function horaDeDormir(loja: LojaComDono | null): Periodo {
-  const abre = loja === null || loja.falta !== null ? [] : loja.abre
-  return (['noite', 'dia', 'tarde'] as const).find((p) => !abre.includes(p)) ?? 'noite'
-}
+/** As horas em que a loja o segura; sem loja, ou com ela sem poder abrir, nenhuma. */
+const horasDaLoja = (loja: LojaComDono | null): readonly Periodo[] => (loja === null || loja.falta !== null ? [] : loja.abre)
 
 /** O que ele quer nesta hora. */
 export function metaDaHora(quem: { leito: Leito | null; loja: LojaComDono | null }, periodo: Periodo): MetaDoMorador {
   if (quem.loja !== null && quem.loja.posto !== null && quem.loja.abre.includes(periodo)) return 'balcao'
-  return quem.leito !== null && horaDeDormir(quem.loja) === periodo ? 'cama' : 'casa'
+  return quem.leito !== null && horaDeDormir(horasDaLoja(quem.loja)) === periodo ? 'cama' : 'casa'
 }
 
 /** Ao lado da cama: dentro da casa e longe da parede; cama cercada, deita direto de onde se chega (o meio dela). */
@@ -196,7 +174,7 @@ function pontoNaParte(cena: Cena, parte: ParteDoLugar): Ponto | null {
 
 /** Um ponto qualquer da casa: no piso em que ele está ou, com escada, em outro. */
 function pontoDaCasa(cena: Cena, quem: QuemE, piso: number, aqui: Ponto): Destino | null {
-  const servem = quem.lugar.partes.filter((p) => p.piso === piso || cena.escada(piso, p.piso, aqui) !== null)
+  const servem = quem.lugar.partes.filter((p) => p.piso === piso || escadaPara(cena.e.map, piso, p.piso, aqui) !== null)
   const parte = servem[Math.floor(cena.e.sorte() * servem.length)] ?? quem.lugar.partes[0]
   const ponto = parte === undefined ? null : pontoNaParte(cena, parte)
   return parte === undefined || ponto === null ? null : { ponto, piso: parte.piso }
@@ -231,7 +209,7 @@ function andar(cena: Cena, f: Figurante, m: EstadoDoMorador, destinar: Destinar,
   if (atual.trecho === null) {
     const destino = destinar(atual)
     if (destino === null) return { f: { ...f, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: atual, chegou: false }
-    const escada = destino.piso === atual.piso ? null : cena.escada(atual.piso, destino.piso, f)
+    const escada = destino.piso === atual.piso ? null : escadaPara(map, atual.piso, destino.piso, f)
     if (destino.piso !== atual.piso && escada === null) {
       const preso: MoradorPreso | undefined = atual.meta === 'casa' ? undefined : { meta: atual.meta, motivo: 'sem-escada', portas: [] }
       return { f: { ...f, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...atual, ...(preso === undefined ? {} : { preso }) }, chegou: false }

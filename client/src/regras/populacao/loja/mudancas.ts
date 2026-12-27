@@ -57,8 +57,10 @@ export function comMercadorias(map: MapData, lojaId: string, pino: Pin): MapData
   return comLojaPorDentro({ ...map, pins: [...map.pins, pino] }, lojaId, { banca: pino.id })
 }
 
+/** Um ponto "!" serve a uma loja só: ligado a esta, sai da outra, senão as duas venderiam a mesma estante e o cartão só leria as horas de uma. */
 export function comLojaPorDentro(map: MapData, lojaId: string, muda: MudancaDaLoja): MapData {
   const lojas = map.moradia?.lojas ?? []
-  const novas = lojas.map((l) => (l.id === lojaId ? mudada(l, muda) : l))
+  const banca = muda.banca ?? null
+  const novas = lojas.map((l) => (l.id === lojaId ? mudada(l, muda) : banca !== null && l.banca === banca ? com(l, { banca: undefined }) : l))
   return novas.every((l, i) => JSON.stringify(l) === JSON.stringify(lojas[i])) ? map : comMoradia(map, map.moradia?.casas ?? [], novas)
 }
