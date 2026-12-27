@@ -1,5 +1,6 @@
 import type { MapData, Periodo, Prop, Wall } from '../../../types/map'
 import { ehRenteAoPiso } from '../../../regras/interior/rentesAoPiso'
+import { horaDeDormir } from '../../../regras/moradia/horaDeDormir'
 import type { Leito } from '../../../regras/moradia/leitos'
 import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
 import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
@@ -144,16 +145,13 @@ class Cena {
   }
 }
 
-/** Dorme à noite; quem trabalha à noite dorme na primeira hora em que a loja está fechada. */
-function horaDeDormir(loja: LojaComDono | null): Periodo {
-  const abre = loja === null || loja.falta !== null ? [] : loja.abre
-  return (['noite', 'dia', 'tarde'] as const).find((p) => !abre.includes(p)) ?? 'noite'
-}
+/** As horas em que a loja o segura; sem loja, ou com ela sem poder abrir, nenhuma. */
+const horasDaLoja = (loja: LojaComDono | null): readonly Periodo[] => (loja === null || loja.falta !== null ? [] : loja.abre)
 
 /** O que ele quer nesta hora. */
 export function metaDaHora(quem: { leito: Leito | null; loja: LojaComDono | null }, periodo: Periodo): MetaDoMorador {
   if (quem.loja !== null && quem.loja.posto !== null && quem.loja.abre.includes(periodo)) return 'balcao'
-  return quem.leito !== null && horaDeDormir(quem.loja) === periodo ? 'cama' : 'casa'
+  return quem.leito !== null && horaDeDormir(horasDaLoja(quem.loja)) === periodo ? 'cama' : 'casa'
 }
 
 /** Ao lado da cama: dentro da casa e longe da parede; cama cercada, deita direto de onde se chega (o meio dela). */
