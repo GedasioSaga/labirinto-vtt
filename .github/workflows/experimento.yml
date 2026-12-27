@@ -1,0 +1,58 @@
+# Experimento (ramo testes/experimento): qual jeito de rodar os testes de tela funciona nas máquinas do GitHub.
+name: Experimento de tela
+
+on:
+  push:
+    branches: ['testes/experimento']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experimento
+  cancel-in-progress: true
+
+jobs:
+  tela:
+    name: ${{ matrix.nome }}
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: linux-2, maquina: ubuntu-latest, trabalhadores: 2, canal: '', args: '' }
+          - { nome: linux-1, maquina: ubuntu-latest, trabalhadores: 1, canal: '', args: '' }
+          - { nome: linux-1-inteiro, maquina: ubuntu-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist' }
+          - { nome: linux-1-lavapipe, maquina: ubuntu-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=vulkan --enable-features=Vulkan --disable-vulkan-surface --ignore-gpu-blocklist' }
+          - { nome: mac-1, maquina: macos-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=metal --ignore-gpu-blocklist --enable-gpu-rasterization' }
+          - { nome: windows-1, maquina: windows-latest, trabalhadores: 1, canal: chromium, args: '--use-angle=d3d11 --ignore-gpu-blocklist --enable-gpu-rasterization' }
+    env:
+      TELA_CANAL: ${{ matrix.canal }}
+      TELA_ARGS: ${{ matrix.args }}
+      PW_WORKERS: ${{ matrix.trabalhadores }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - if: contains(matrix.nome, 'lavapipe')
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - run: npx playwright install --with-deps chromium
+      - name: Placa
+        run: node .github/testes/placa.mjs
+      - name: Testes de tela
+        continue-on-error: true
+        working-directory: client
+        shell: bash
+        run: >-
+          npx playwright test --config ../.github/testes/tela.config.mts --reporter=list,json
+          e2e/task-player- fechadura-cofre dados-3d-jornada task-jornada-encruzilhada task-jornada-seguir-jogador
+          task-hud-do-jogador task-meio-termo-moveis-ligado veiculo-volante task-jornada-barra-de-vida
+          lc3-condicao cartaz-de-procurado task-conceal-zone task-jornada-so-a-propria task-jornada-ficha-anda-suave
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/resultado/tela-1.json
+          PORTAO_ARTEFATOS: ${{ github.workspace }}/resultado/fotos
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'exp-${{ matrix.nome }}', path: resultado, retention-days: 3 }
