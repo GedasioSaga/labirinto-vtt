@@ -7,6 +7,9 @@ Uma página, fonte única. Quando uma memória antiga do Claude disser outra coi
 - Decisão não trivial (custo de errar alto): passar pelo conselho antes.
 - Nunca cortar pedido em silêncio. Pendência de agente entra na fila na hora.
 
+- **SEM PERGUNTAR, ELE TESTA NA VERSÃO (dono, 27/12/2026 00:50, literal: "e não precisa ficar me perguntando, eu testo quando lanaçar a versão"):** o Claude decide pelo recomendado, anota como DECISÃO DO CLAUDE e publica quando a conferência por outro agente passar. O "ok" de cada feature vem depois, com ele jogando a versão; o que ele não gostar passa na frente da fila. Continuam sendo perguntados só gasto de dinheiro, apagar dado dele e credencial.
+- **6 AGENTES (dono, 27/12/2026, literal: "Ta então vamos aumentar o nivel, coloque 6 agentes em paralelo"):** até 6 ao mesmo tempo; até 3 escrevendo código, em arquivos diferentes; 1 teste pesado por vez na máquina.
+
 ## Modelo e agentes
 - **Exceção do goal de 22/12/2026** (dono: "dessa vez não vai ter limite pode usar quantos quiser contanto que [não] destrua o desempenho do computador ou atrapalhe um ao outro"): só durante `docs/planos/goal-2026-12-22.md`, valem os números de lá para agentes, escritores, effort max no item 16, conselho (2 passagens) e testes (3 por item). Fora dele, valem as regras abaixo.
 - Padrão: Opus 5.5 com esforço xhigh. Fable só quando o dono pedir.
