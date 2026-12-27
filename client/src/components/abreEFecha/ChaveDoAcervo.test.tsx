@@ -44,7 +44,7 @@ describe('ChaveDoAcervo', () => {
     const itens = ['Tocha', 'Chave do carcereiro'].map((nome) => ({ ...novoItemDoCatalogo(), id: nome, nome }))
     useAcervoDeItensStore.setState({ itens, recarregar: async () => undefined })
     const peca: Prop = { ...criarMovel('jaulaDeChao', { x: 100, y: 100 }, 50, 'j1'), abreEFecha: { jogador: true, trancado: true } }
-    useMapStore.setState({ map: { ...createEmptyMap('m1', 'Cadeia'), props: [peca] } })
+    useMapStore.setState({ map: { ...createEmptyMap('m1', 'Cadeia', 10, 10, 50), props: [peca] } })
     const Ficha = () => <AbreEFechaDoObjeto prop={useMapStore((s) => s.map.props[0])} />
     act(() => root.render(<Ficha />))
 
