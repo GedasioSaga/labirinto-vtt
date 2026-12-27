@@ -111,7 +111,7 @@ export interface ContextoDaRota {
   handleBolha: (clientId: string, msg: BolhaPlayerMessage, world: HostWorld) => HostResult
   handleAlavanca: (clientId: string, msg: AlavancaPlayerMessage, world: HostWorld) => HostResult
   handleAlquimia: (clientId: string, msg: AlquimiaPlayerMessage, world: HostWorld) => HostResult
-  cassinoNaSessao: Pick<CassinoNaSessao, 'handle'>
+  cassinoNaSessao: Pick<CassinoNaSessao, 'handle' | 'handleKeno'>
   handlePesca: (clientId: string, msg: PescaPlayerMessage, world: HostWorld) => HostResult
   handleObjeto: (clientId: string, msg: ObjetoPlayerMessage, world: HostWorld) => HostResult
   handleColheita: (clientId: string, msg: ColheitaPlayerMessage, world: HostWorld) => HostResult
