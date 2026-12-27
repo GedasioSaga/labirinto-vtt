@@ -2,6 +2,7 @@ import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarMovel } from '../../lib/mobilia'
+import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
 import { ConcealZoneControls } from '../ConcealZoneControls'
@@ -204,6 +205,26 @@ describe('Zona oculta e "Virar porta"', () => {
     montar(<ConcealZoneControls {...props} revealed />)
     expect(avisa()).toBe(false)
     act(() => useMapStore.setState((s) => ({ map: { ...s.map, background: { type: 'color', src: '#2b2b2b' }, fundoDoJogador: undefined } })))
+    // Quem está dentro dela: a ficha com dono na sala conta como a marcada "Ficha de jogador", e a do mestre não.
+    const noMapa = (id: string, x: number, extra = {}) => ({ id, characterId: null, name: id, x, y: 50, size: 1, image: null, ...extra })
+    const antes = useMapStore.getState().map
+    act(() => {
+      useDonosDasFichasStore.setState({ posse: { p1: ['Ana', 'Duda'] } })
+      useMapStore.setState({
+        map: {
+          ...antes,
+          concealZones: [{ id: 'z1', name: 'Alçapão', revealed: false, points: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }] }],
+          tokens: [noMapa('Ana', 50), noMapa('Bia', 60, { playerCharacter: true }), noMapa('Guarda', 70), noMapa('Duda', 500)],
+        },
+      })
+    })
+    montar(<ConcealZoneControls {...props} />)
+    expect(container.textContent).toContain('Ana e Bia estão dentro dela agora.')
+    act(() => {
+      useDonosDasFichasStore.getState().clear()
+      useMapStore.setState({ map: antes })
+    })
+    expect(container.textContent).not.toContain('dentro dela agora')
     montar(<ConcealZoneControls {...props} estado={<p>estado da zona</p>} />)
     expect(titulosDasFichas()).toEqual(['Depende do estado'])
     expect(fechada('Depende do estado')).toBe(true)

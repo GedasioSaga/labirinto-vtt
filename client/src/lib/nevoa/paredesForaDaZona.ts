@@ -6,15 +6,16 @@
  * - Inteira na zona: some, mesmo de beira a beira.
  * - Termina na zona: fica o pedaço de fora. Só passa por ela: fica inteira, e segura lá dentro também.
  * - Porta, janela ou grade com o meio na zona: a parede lisa em volta dela, mesmo aberta; se a parede some, some junto.
- * - Em cima da BEIRA (a ferramenta da zona gruda no mesmo ímã da parede): a da Sala que saiu com a zona sai com ela, nos
- *   quatro lados. A solta e a da Sala que ficou na tela são de fora: sem elas, a sala vizinha perderia a parede dela.
+ * - Em cima da BEIRA (a ferramenta da zona gruda no mesmo ímã da parede): a que só fecha o escondido sai com ele, seja de uma
+ *   Sala ou solta. A que também é parede de um lugar que ela vê fica (`comodoNaBeira.ts`).
  */
-import type { MapData, Region, RegionPoint, Wall } from '../../types/map'
+import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { pointInRing } from '../floorContour'
 import { wallMidpoint, wallSamples } from './amostras'
-import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
+import { type LugarNaZona, paredesDaBeira, type ParedeDaBeira, semOsTrechosDaBeira } from './comodoNaBeira'
+import { chaveDasZonas, chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import { reguaDaZona, type ZonasAtivas } from './moraNaZona'
-import { mergeSecretDoorSeams, secretDoorAsWall, vestirComoAVizinha } from './paredesDaPortaSecreta'
+import { mergeSecretDoorSeams, secretDoorAsWall, vestirComoAVizinha, type WallLine } from './paredesDaPortaSecreta'
 import { wallRunsWhere, wallStepSamples } from './pincelNoChao'
 import { clippedIslandId } from './recorteNaZona'
 import { salasSemAZona } from './salasForaDaZona'
@@ -38,8 +39,8 @@ const FORA: NaZona = { comeca: false, termina: false, some: () => false }
 const DENTRO: NaZona = { comeca: true, termina: true, some: () => true }
 
 export interface ReguaDasParedes {
-  /** As Salas que saíram com a zona: as paredes delas em cima da beira saem junto. */
-  cobertas: ReadonlySet<string>
+  /** As zonas e as Salas de que o corte depende, para guardá-lo. */
+  chave: string
   cortar: (walls: Wall[]) => Wall[]
   /** A porta, janela ou grade que a zona esconde: na tela dela, parede lisa ou nada. */
   passagemEscondida: (wall: Wall) => boolean
@@ -56,22 +57,26 @@ function passagemComoParede(wall: Wall): Wall {
 
 const ehPassagem = (w: Wall): boolean => w.door !== null || w.janela === true
 
-export function reguaDasParedes(regions: Region[], zonas: ZonasAtivas): ReguaDasParedes {
+const beirasGuardadas = cortesPorLista<Wall, ReadonlyMap<string, ParedeDaBeira>>()
+const NENHUMA_NA_BEIRA: ReadonlyMap<string, ParedeDaBeira> = new Map()
+
+export function reguaDasParedes({ walls: doMapa, regions, grid }: Pick<MapData, 'walls' | 'regions' | 'grid'>, zonas: ZonasAtivas): ReguaDasParedes {
   const { zones, inConcealZone: escondido } = zonas
   const { pintada, noAnel } = reguaDaZona(zonas)
   const salasQueFicam = salasSemAZona(regions, zonas)
   const ficaram = new Set(salasQueFicam.map((r) => r.id))
   const cobertas = new Set(regions.filter((r) => !ficaram.has(r.id)).map((r) => r.id))
   const daSalaQueSaiu = (w: Wall): boolean => w.regionId !== undefined && cobertas.has(w.regionId)
+  const chave = [chaveDasZonas(zonas.playerConcealZones), [...cobertas].join(), chaveDosObjetos(salasQueFicam.map((r) => r.points)), regions.filter((r) => r.secret === true).map((r) => r.id)].join('|')
 
   const emVolta = (p: RegionPoint): RegionPoint[] => LADOS.map((lado) => ({ x: p.x + lado.x, y: p.y + lado.y }))
-  const lugarDe = (p: RegionPoint): 'dentro' | 'beira' | 'fora' => {
+  const lugarDe = (p: RegionPoint): LugarNaZona => {
     const escondidos = emVolta(p).filter(escondido).length
     return escondidos === 0 ? 'fora' : escondidos === LADOS.length ? 'dentro' : 'beira'
   }
   const encostaNaZona = (p: RegionPoint): boolean => lugarDe(p) !== 'fora'
 
-  const pertoDaZona = (w: Wall): boolean =>
+  const pertoDaZona = (w: WallLine): boolean =>
     zones.some(
       (z) => Math.max(w.x1, w.x2) >= z.minX - BEIRA && Math.min(w.x1, w.x2) <= z.maxX + BEIRA && Math.max(w.y1, w.y2) >= z.minY - BEIRA && Math.min(w.y1, w.y2) <= z.maxY + BEIRA,
     )
@@ -142,13 +147,29 @@ export function reguaDasParedes(regions: Region[], zonas: ZonasAtivas): ReguaDas
   const emendaVale = (emendada: Wall, pedacos: readonly Wall[]): boolean =>
     pintada || !perdeUmPedaco(emendada) || pedacos.some((w) => perdeUmPedaco(w) && aparada(w).length > 0)
 
+  const daParaSalaAVista = (w: Wall): boolean => emVolta(wallMidpoint(w)).some((p) => !escondido(p) && salasQueFicam.some((r) => r.room !== undefined && pointInRing(p, r.points)))
+  /** As paredes que correm em cima da beira e o que sobra de cada uma. Com o pincel, a beira fica como era. */
+  const naBeira = (): ReadonlyMap<string, ParedeDaBeira> =>
+    pintada
+      ? NENHUMA_NA_BEIRA
+      : beirasGuardadas(doMapa, chave, (walls) => paredesDaBeira({ walls, salas: regions, salasQueFicam, cobertas, grid, beira: BEIRA, lugarDe, escondido, pertoDaZona, daParaSalaAVista }))
+  const semABeira = (walls: Wall[]): Wall[] => {
+    const decididas = naBeira()
+    if (!walls.some((w) => decididas.has(w.id))) return walls
+    return walls.flatMap((w) => {
+      const decidida = decididas.get(w.id)
+      return decidida === undefined ? [w] : semOsTrechosDaBeira(w, decidida)
+    })
+  }
+
   const passagemEscondida = (w: Wall): boolean => {
     const meio = wallMidpoint(w)
     if (escondido(meio)) return true
-    // Em cima da beira do sul ou do leste, a porta da Sala que saiu ficaria sozinha no chão liso. A que dá para uma Sala
-    // que ela vê fica, na parede daquela.
-    if (pintada || !daSalaQueSaiu(w) || lugarDe(meio) !== 'beira') return false
-    return !emVolta(meio).some((p) => !escondido(p) && salasQueFicam.some((r) => r.room !== undefined && pointInRing(p, r.points)))
+    if (pintada || lugarDe(meio) !== 'beira') return false
+    // Em cima da beira do sul ou do leste, a porta do escondido ficaria sozinha no chão liso. A que está na parede de um
+    // lugar que ela vê fica.
+    const decidida = naBeira().get(w.id)
+    return decidida === undefined ? daSalaQueSaiu(w) && !daParaSalaAVista(w) : semOsTrechosDaBeira(w, decidida).length === 0
   }
 
   /**
@@ -156,7 +177,8 @@ export function reguaDasParedes(regions: Region[], zonas: ZonasAtivas): ReguaDas
    * (`mergeSecretDoorSeams`, a da porta secreta); as paredes que se encontram lá dentro emendam também, senão a parede
    * feita em dois pedaços ficaria com um vão do tamanho da zona.
    */
-  const cortar = (walls: Wall[]): Wall[] => {
+  const cortar = (todas: Wall[]): Wall[] => {
+    const walls = semABeira(todas)
     const dentro = new Set<string>()
     /** As que só têm uma ponta lá: emendam depois, que a corrente com uma de dentro já foi olhada. */
     const entram = new Set<string>()
@@ -177,12 +199,12 @@ export function reguaDasParedes(regions: Region[], zonas: ZonasAtivas): ReguaDas
     return mergeSecretDoorSeams(mergeSecretDoorSeams(vestirComoAVizinha(lisas, passagens), dentro, emendaVale), entram, emendaVale).flatMap(aparada)
   }
 
-  return { cobertas, cortar, passagemEscondida }
+  return { chave, cortar, passagemEscondida }
 }
 
 const paredesCortadas = cortesPorLista<Wall>()
 
 /** As paredes do mapa sem as zonas ativas. A mesma lista quando nada saiu. */
-export function paredesSemAZona(map: Pick<MapData, 'walls' | 'regions'>, zonas: ZonasAtivas, regua: ReguaDasParedes = reguaDasParedes(map.regions, zonas)): Wall[] {
-  return paredesCortadas(map.walls, `${chaveDasZonas(zonas.playerConcealZones)}|${[...regua.cobertas].join()}`, regua.cortar)
+export function paredesSemAZona(map: Pick<MapData, 'walls' | 'regions' | 'grid'>, zonas: ZonasAtivas, regua: ReguaDasParedes = reguaDasParedes(map, zonas)): Wall[] {
+  return paredesCortadas(map.walls, regua.chave, regua.cortar)
 }

@@ -12,12 +12,12 @@ import { hasHiddenStretch } from './pincelNoChao'
 
 /**
  * As fichas de jogador que estão dentro da zona agora, pelo nome, para o aviso ao mestre: para elas ali é chão liso, e ao revelar
- * as paredes voltam em volta delas. Só no painel dele: nada disto vai pela rede.
+ * as paredes voltam em volta delas. Só no painel dele: nada disto vai pela rede. `deJogador`: `fichasDeJogadorNoMapa` (`lib/npcWatch.ts`).
  */
-export function fichasDeJogadorNaZona(map: MapData, zonaId: string): string[] {
+export function fichasDeJogadorNaZona(map: MapData, zonaId: string, deJogador: ReadonlySet<string>): string[] {
   const zona = map.concealZones.find((z) => z.id === zonaId)
   if (zona === undefined) return []
-  return map.tokens.filter((t) => t.playerCharacter === true && pisoDe(t) === pisoDe(zona) && pointInRing(t, zona.points)).map((t) => t.name)
+  return map.tokens.filter((t) => deJogador.has(t.id) && pisoDe(t) === pisoDe(zona) && pointInRing(t, zona.points)).map((t) => t.name)
 }
 
 export function salaNaZonaOculta(map: MapData, sala: Pick<Region, 'points' | 'piso'>, zonaRevelada: (zoneId: string) => boolean = () => false): boolean {

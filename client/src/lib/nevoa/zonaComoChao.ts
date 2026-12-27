@@ -98,7 +98,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const foraDaZona = (p: RegionPoint): boolean => !escondido(p)
   const reguaSalas = reguaDasSalas(ctx.zonas)
   const { celulasPintadas, sondas, entraEm } = reguaSalas
-  const reguaParedes = reguaDasParedes(map.regions, ctx.zonas)
+  const reguaParedes = reguaDasParedes(map, ctx.zonas)
 
   // ------------------------------------------------------------------ o chão, as Salas e os desenhos
 

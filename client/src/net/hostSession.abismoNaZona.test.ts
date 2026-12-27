@@ -50,7 +50,7 @@ function abrirMesa(extra: Partial<MapData>) {
     ...createEmptyMap('m', 'Campo', 30, 20, G),
     offFloor: 'free',
     props: [{ id: 'carro', src: '', x: 3 * G, y: 16 * G, width: 3 * G, height: 1.5 * G, linkedMapPath: null, mobilia: 'carroModerno' }],
-    tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 3.5 * G, y: 14.5 * G, size: 1, image: null, playerCharacter: true }],
+    tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 3.5 * G, y: 14.5 * G, size: 1, image: null, playerCharacter: true, mochila: [{ id: 'corda', nome: 'Corda' }] }],
   }
   useMapStore.getState().loadMap(objetoViraVeiculo({ ...base, ...extra }, 'carro', 'v-carro'))
   const mapa = (): MapData => useMapStore.getState().map
@@ -85,6 +85,11 @@ function abrirMesa(extra: Partial<MapData>) {
     for (let i = 1; i <= partes; i += 1) trilha.push([v.x + ((x * G - v.x) * i) / partes, v.y + ((y * G - v.y) * i) / partes, rumo])
     return manda({ type: 'token.move', reqId: 'm', tokenId: 'ana', x: x * G, y: y * G, trilha })
   }
+  /** Arrasta a corda da mochila para a casa: a resposta do mestre. */
+  const larga = (col: number, row: number): unknown => {
+    agora += 1000
+    return s.handleMessage('ana', JSON.stringify({ type: 'mochila.soltar', reqId: 'l', tokenId: 'ana', vagaId: 'corda', quantidade: 1, col, row }), mapa()).respostaDaMochila?.msg
+  }
   const desce = (): HostMessage | undefined => manda({ type: 'vehicle.leave', reqId: 'd', tokenId: 'ana' })
   /** O mestre mexe no mapa, e as telas saem de novo. */
   const muda = (mexe: (m: MapData) => MapData): void => {
@@ -109,7 +114,7 @@ function abrirMesa(extra: Partial<MapData>) {
     if (ficha === undefined) throw new Error('sem a Ana')
     return { x: ficha.x / G, y: ficha.y / G }
   }
-  return { recados, anda, sobe, dirige, desce, muda, poe, revelaSoAEla, tela, ana }
+  return { recados, anda, larga, sobe, dirige, desce, muda, poe, revelaSoAEla, tela, ana }
 }
 type Mesa = ReturnType<typeof abrirMesa>
 
@@ -227,6 +232,13 @@ const comSala = (salas: Salas, id: string, [x0, y0, x1, y1]: readonly [number, n
   return { regions: m.regions, walls: m.walls }
 }
 const solta = (id: string, x0: number, y0: number, x1: number, y1: number, extra: Partial<Wall> = {}): Wall => ({ ...buildWallFromDraft(id, { x: x0 * G, y: y0 * G }, { x: x1 * G, y: y1 * G }), ...extra })
+/** O cômodo do jeito que o dono faz: quatro paredes soltas, sem Sala. */
+const deParedes = (id: string, [x0, y0, x1, y1]: readonly [number, number, number, number]): Wall[] => [
+  solta(`${id}-n`, x0, y0, x1, y0),
+  solta(`${id}-l`, x1, y0, x1, y1),
+  solta(`${id}-s`, x0, y1, x1, y1),
+  solta(`${id}-o`, x0, y0, x0, y1),
+]
 const porta = (extra: Partial<DoorState>): DoorState => ({ open: false, locked: false, kind: 'normal', ...extra })
 /** A porta no meio de cada parede da Sala. */
 const comPortas = (salas: Salas, id: string, estado: Partial<DoorState>): Salas => {
@@ -252,6 +264,16 @@ describe('a parede na zona oculta', () => {
       'a Sala secreta': comSala(NADA, 'segredo-sala', FOLGADA, { secret: true }),
       'a Sala secreta com a zona em cima das paredes': comSala(NADA, 'segredo-sala', NO_IMA, { secret: true }),
       'a divisória solta de beira a beira': { walls: divisorias },
+      'o cômodo só de paredes soltas, com a zona em cima delas': { walls: deParedes('segredo-comodo', NO_IMA) },
+      'o mesmo cômodo, com divisórias e a porta trancada na beira': {
+        walls: [
+          ...deParedes('segredo-comodo', NO_IMA).slice(0, 3),
+          solta('segredo-o1', 10, 5, 10, 9),
+          solta('segredo-porta', 10, 9, 10, 10, { door: porta({ locked: true }) }),
+          solta('segredo-o2', 10, 10, 10, 15),
+          ...divisorias,
+        ],
+      },
       'a porta trancada': comPortas(comum, 'segredo-sala', { locked: true }),
       'a porta aberta em cima da beira': comPortas(comSala(NADA, 'segredo-sala', NO_IMA), 'segredo-sala', { open: true }),
       'a janela com grade': { ...comum, walls: janelas },
@@ -271,6 +293,9 @@ describe('a parede na zona oculta', () => {
         expect(dentro, `${caso}: de carro`).not.toHaveProperty('parou')
         mesa.desce()
         expect(mesa.anda(14.5, 2.5), `${caso}: a pé, saindo do carro`).toMatchObject({ type: 'token.move.accepted' })
+        // O item solto na casa do outro lado da parede que ela não vê.
+        mesa.anda(14.5, 5.5)
+        for (const row of [4, 6]) expect(mesa.larga(14, row), `${caso}: soltar o item na linha ${row}`).toMatchObject({ ok: true })
       })
       const comSegredo: MapData = { ...campo, ...extra, concealZones: zona() }
       expect(followStep(comSegredo, levada, 11 * G, 0).x, `${caso}: quem vai junto`).toBe(14.5 * G)
@@ -309,6 +334,32 @@ describe('a parede na zona oculta', () => {
       expect(JSON.stringify(mesa.recados)).not.toContain('segredo')
       expect(mesa.anda(14.5, 9.5), `de dentro da sala vizinha em ${lugar.join()}`).toMatchObject(barra)
     }
+    // A parede que ela divide com o escondido é a única do lugar que ela vê: fica, sem o nome da Sala que saiu, e o resto some.
+    const escondidos: Record<string, Salas> = { 'a Sala': comSala(NADA, 'segredo-sala', NO_IMA), 'o cômodo de paredes soltas': { regions: [], walls: deParedes('segredo-comodo', NO_IMA) } }
+    const corredor = [solta('c1', 20, 1, 20, 5), solta('c2', 20, 15, 20, 19), solta('c3', 22, 1, 22, 19)]
+    const aoLado = deParedes('quarto', [4, 5, 10, 15]).filter((w) => w.id !== 'quarto-l')
+    for (const [caso, escondido] of Object.entries(escondidos)) {
+      for (const [lugar, dele, parede, onde] of [['o corredor', corredor, '20,5,20,15', [21, 9.5]], ['o quarto ao lado', aoLado, '10,5,10,15', [8.5, 9.5]]] as const) {
+        const mesa = abrirMesa({ concealZones: zona(), regions: escondido.regions, walls: [...escondido.walls, ...dele] })
+        mesa.poe(onde[0], onde[1])
+        const { walls } = mesa.tela()
+        const naReta = (w: Wall): string => [Math.min(w.x1, w.x2), Math.min(w.y1, w.y2), Math.max(w.x1, w.x2), Math.max(w.y1, w.y2)].map((n) => n / G).join()
+        expect(walls.map(naReta).sort(), `${lugar}, com ${caso}`).toEqual([...linhas(dele), parede].sort())
+        expect(walls.every((w) => w.regionId === undefined), `${lugar}, com ${caso}`).toBe(true)
+        expect(mesa.anda(14.5, 9.5), `${lugar}, com ${caso}: para dentro da zona`).toMatchObject(barra)
+      }
+    }
+    // O fundo do quarto comprido, atrás de uma divisória: ela vê o quarto fechado na divisória, sem o resto das paredes compridas.
+    const comprido = [solta('n', 4, 5, 20, 5), solta('s', 4, 15, 20, 15), solta('o', 4, 5, 4, 15), solta('l', 20, 5, 20, 15), solta('d', 10, 5, 10, 15)]
+    const mesaDoComprido = abrirMesa({ concealZones: zona(), walls: comprido })
+    mesaDoComprido.poe(8.5, 9.5)
+    expect(linhas(mesaDoComprido.tela().walls)).toEqual(['10,5,10,15', '4,15,10,15', '4,5,10,5', '4,5,4,15'])
+    // O armário no canto do quarto: as paredes dele somem, e as do quarto ficam inteiras.
+    const quarto = deParedes('quarto', [4, 2, 20, 15])
+    const mesaDoArmario = abrirMesa({ concealZones: zona(), walls: [...quarto, solta('segredo-a1', 10, 5, 10, 15), solta('segredo-a2', 10, 5, 20, 5)] })
+    mesaDoArmario.poe(8.5, 9.5)
+    expect(linhas(mesaDoArmario.tela().walls)).toEqual(linhas(quarto))
+    expect(mesaDoArmario.anda(14.5, 9.5), 'pelo armário').toMatchObject(passa)
     // O Salão com a zona na metade de cima está na tela inteiro, com a parede do norte.
     const salao = comSala(NADA, 'salao', [10, 2, 20, 14])
     const mesaDoSalao = abrirMesa({ concealZones: zona().map((z) => ({ ...z, points: caixa(10, 2, 20, 8) })), ...salao })
@@ -351,5 +402,15 @@ describe('a parede na zona oculta', () => {
     expect(mesa.anda(14.5, 9.5), 'aberta só a ela').toMatchObject(barra)
     mesa.revelaSoAEla(false)
     expect(mesa.anda(14.5, 9.5), 'fechada de novo').toMatchObject(passa)
+
+    // O cômodo só de paredes, com a zona em cima delas: ligada depois de ela ver, a lembrança delas também sai da tela.
+    const comodo = deParedes('comodo', NO_IMA)
+    const doComodo = abrirMesa({ concealZones: zona().map((z) => ({ ...z, revealed: true })), walls: comodo })
+    doComodo.poe(14.5, 9.5)
+    expect(linhas(doComodo.tela().walls)).toEqual(linhas(comodo))
+    doComodo.muda((m) => ({ ...m, concealZones: zona() }))
+    expect(doComodo.tela().walls, 'a zona ligada depois').toEqual([])
+    doComodo.muda((m) => ({ ...m, concealZones: [] }))
+    expect(linhas(doComodo.tela().walls), 'sem a zona de novo').toEqual(linhas(comodo))
   })
 })

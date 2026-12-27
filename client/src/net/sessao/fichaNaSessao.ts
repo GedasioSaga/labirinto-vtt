@@ -5,8 +5,7 @@ import { type HostWorld, type HostScene, allScenes, tableSceneKey, type RpgDoMun
 import { type HostResult } from './resultadoDaSessao'
 import { PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, TOKEN_JEITO_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { filterMapForPlayer } from '../../lib/fogFilter'
-import { escondidosDosJogadores, semParedesDaZona } from '../../lib/nevoa/escondidoDosJogadores'
-import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
+import { escondidosDosJogadores, semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
 import { congeladaPresaA } from '../../lib/congelar'
 import { escadaDaFicha, mapaDoPiso, pisoDe } from '../../lib/pisos'
@@ -200,9 +199,8 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     // O próprio veículo sempre conta: ela não desce em cima dele.
     const unseen = new Set(scene.map.tokens.filter((t) => !seen.has(t.id) && t.id !== vehicle.id).map((t) => t.id))
     // Nem da parede que a zona oculta esconde: a casa escolhida contaria onde ela está.
-    const mapaDela = semAsZonasAbertasA(scene.map, playerId, secretReveals)
-    const semSegredo = semParedesDaZona(mapaDela, pisoDe(token))
-    const spot = disembarkSpot(mapaDoPiso(semSegredo, pisoDe(token)), vehicle, token, unseen, escondidosDosJogadores(mapaDela))
+    const mapaDela = semParedesDaZonaPara(scene.map, pisoDe(token), playerId, secretReveals)
+    const spot = disembarkSpot(mapaDoPiso(mapaDela, pisoDe(token)), vehicle, token, unseen, escondidosDosJogadores(mapaDela))
     if (spot === null) return reply(clientId, { type: 'vehicle.rejected', reason: 'sem_saida' })
     return { outbound: [], applyVehicle: { op: 'leave', tokenId: token.id, x: spot.x, y: spot.y, ...backgroundSceneId(scene, world) } }
   }

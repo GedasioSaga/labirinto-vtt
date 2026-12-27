@@ -64,7 +64,7 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
   const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
   const zonas = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
   const { inConcealZone } = zonas
-  const { passagemEscondida } = reguaDasParedes(map.regions, zonas)
+  const { passagemEscondida } = reguaDasParedes(map, zonas)
   const { inSecretRoom, portaNaSecreta, secretRoomRings } = salasFechadasPara(map, abriu.salasDescobertas)
   const naParedeDaSecreta = penduradoNaSecreta(map.walls, map.grid, secretRoomRings)
   const camadas = contextoDeCamadas(map)

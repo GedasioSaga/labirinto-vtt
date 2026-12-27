@@ -1,6 +1,7 @@
 import type { TiroNaVez } from '../../lib/batalha/ponte'
 import { pisoDoJogador } from '../../lib/fogFilter'
 import { escondidoDela } from '../../lib/nevoa/escondidoDela'
+import { semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { gastarBala, quantasBalas } from '../../lib/canhao/municaoNaMochila'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
@@ -145,6 +146,9 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     return map.tokens.filter((t) => minhas.has(t.id))
   }
 
+  /** O mapa em que a mão dela alcança: a parede que a zona oculta esconde não fica entre ela e o canhão que ela vê. */
+  const mapaDaMao = (playerId: string, map: MapData, ficha: Token): MapData => semParedesDaZonaPara(map, pisoDe(ficha), playerId, ctx.secretReveals)
+
   /** Os nomes que a tela dela mostra agora, entre estas fichas. O vulto sem nome não conta. */
   function naTelaDela(playerId: string, mapId: string, ids: ReadonlySet<string>): Token[] {
     const tela = ctx.telaDoJogador.get(playerId)
@@ -184,7 +188,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const peca = scene.map.props.find((p) => p.id === mao.peca)
     if (peca === undefined) return 'mudou'
     // Antes do "mudou": quem desce a escada também deixa de ver o canhão, e o que ela fez foi andar.
-    if (pisoDe(ficha) !== pisoDe(peca) || !encostadaNoCanhao(peca, ficha, scene.map, FOLGA_DE_QUEM_SEGURA_CASAS)) {
+    if (pisoDe(ficha) !== pisoDe(peca) || !encostadaNoCanhao(peca, ficha, mapaDaMao(playerId, scene.map, ficha), FOLGA_DE_QUEM_SEGURA_CASAS)) {
       if (ficha.x !== mao.ficha.x || ficha.y !== mao.ficha.y || pisoDe(ficha) !== pisoDe(mao.ficha)) return 'andou'
       const { noChao } = mao
       const parado = (['x', 'y', 'width', 'height', 'rotation'] as const).every((k) => peca[k] === noChao[k]) && pisoDe(peca) === pisoDe(noChao)
@@ -206,7 +210,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (marca === undefined || !canhaoLigado(peca)) return recusar('indisponivel')
     if (marca === 'mestre') return recusar('soMestre')
     const perto = minhasFichas(playerId, scene.map)
-      .filter((t) => pisoDe(t) === pisoDe(peca) && podePegar(peca, t, scene.map) === null)
+      .filter((t) => pisoDe(t) === pisoDe(peca) && podePegar(peca, t, mapaDaMao(playerId, scene.map, t)) === null)
       .sort((a, b) => distanciaAoObjeto(peca, a) - distanciaAoObjeto(peca, b))
     const ficha = perto.find((t) => !estaCongelada(t))
     if (perto.length === 0) return recusar('longe')

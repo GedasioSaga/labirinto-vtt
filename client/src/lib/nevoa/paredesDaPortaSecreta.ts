@@ -11,7 +11,7 @@ import { idOpaco } from './idOpaco'
 import { gradeSoNaJanela, wallForPlayer } from './paredeParaJogador'
 
 /** Só a reta de uma parede: o que as contas de continuidade e cobertura olham. */
-type WallLine = Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>
+export type WallLine = Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>
 
 /** `other` continua `wall` na mesma reta: encosta numa ponta dela e as duas pontas dele estão na reta dela. */
 function continuesInLine(wall: WallLine, other: WallLine): boolean {
@@ -43,7 +43,7 @@ function comoSai(wall: Wall): Wall {
 }
 
 /** Parede lisa que segura a visão: a que pode dar a cara dela a um trecho disfarçado. Porta aberta e janela deixam ver. */
-function daACara(wall: Wall): boolean {
+export function daACara(wall: Wall): boolean {
   return !wall.hidden && wall.door === null && wall.blocksLight && wall.janela !== true
 }
 
@@ -278,7 +278,7 @@ interface SpanEnd {
  * cobrem — nada de ponto interpolado, que deixaria um fio de vão por
  * arredondamento.
  */
-function uncoveredSpans(wall: Wall, covers: readonly Wall[]): [SpanEnd, SpanEnd][] {
+export function uncoveredSpans(wall: WallLine, covers: readonly WallLine[]): [SpanEnd, SpanEnd][] {
   const len = Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1)
   if (len === 0) return []
   const tol = NESTING_TOLERANCE / len
@@ -390,7 +390,7 @@ function correnteDoTrecho(line: WallLine, trechos: readonly TrechoSecreto[]): Wa
  * parede secreta, cuja espessura ou `regionId` já seriam a pista. O vínculo só vem de parede de sala do jogador
  * (`playerRegionIds`): sem ele o trecho sairia como um pedaço sem sala no meio da borda dela.
  */
-function trechoDisfarcado(id: string, line: WallLine, corrente: WallLine, naBorda: readonly Region[], looksFirst: readonly Wall[], playerRegionIds: ReadonlySet<string>): Wall {
+export function trechoDisfarcado(id: string, line: WallLine, corrente: WallLine, naBorda: readonly Region[], looksFirst: readonly Wall[], playerRegionIds: ReadonlySet<string>): Wall {
   const naReta = looksFirst.find((o) => continuesInLine(corrente, o))
   if (naReta !== undefined) return comACaraDe(naReta, id, line, naReta.regionId === undefined || playerRegionIds.has(naReta.regionId) ? vinculoDe(naReta) : {})
   const daSala = looksFirst.filter((o) => naBorda.some((r) => r.id === o.regionId))

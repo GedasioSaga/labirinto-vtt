@@ -532,7 +532,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     hiddenFromPlayer, askText, tradeTokenNow, closeTradeWith, tradeUpdateOf,
   } = criarTrocasNaSessao({
     options, randomId, players, byClient, ownership, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt,
-    loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
+    secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
     esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens, itemParaElas,
   })
 
@@ -656,12 +656,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // O QUE SE COLHE AQUI (sessao/colheitaNaSessao.ts): o objeto só dá o que o mestre pôs na lista.
   const handleColheita = criarColheitaNaSessao({
-    players, byClient, ownership, pinAudiences, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
+    players, byClient, ownership, pinAudiences, secretReveals, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
     diaDoMapa: () => options.getDiaDoMapa?.(), randomId, itemParaElas,
   })
 
   // A GRADE, A JAULA E O PORTÃO (sessao/passagemNaSessao.ts): a mão da jogadora na peça que o mestre deixou mover.
-  const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
+  const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, secretReveals, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
 
   // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
   const {

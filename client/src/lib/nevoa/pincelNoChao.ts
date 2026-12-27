@@ -139,7 +139,7 @@ export function wallRunsWhere(wall: Wall, shown: (p: RegionPoint) => boolean): W
  * mesma malha de `wallRunsWhere`. `null` = coordenada não-finita ou parede
  * enorme: quem pergunta escolhe o lado de esconder.
  */
-export function wallStepSamples(wall: Wall): RegionPoint[] | null {
+export function wallStepSamples(wall: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>): RegionPoint[] | null {
   const steps = Math.ceil(Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) / BRUSH_WALL_STEP)
   if (!Number.isFinite(steps) || steps > BRUSH_WALL_MAX_STEPS) return null
   const n = Math.max(1, steps)

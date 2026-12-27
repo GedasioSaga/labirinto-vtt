@@ -8,11 +8,11 @@ import type { ConcealZone } from '../../types/map'
 const MAX_CORTES_POR_LISTA = 8
 
 /**
- * O corte de uma lista do mapa, guardado pela referência dela e pelas zonas: a ficha andando não muda nenhuma das duas,
- * e a lista cortada tem de voltar a MESMA, senão o contorno do chão e o "só o que mudou" refazem tudo a cada passo.
+ * O corte de uma lista do mapa (ou outra conta sobre ela), guardado pela referência dela e pelas zonas: a ficha andando não muda
+ * nenhuma das duas, e a lista cortada tem de voltar a MESMA, senão o contorno do chão e o "só o que mudou" refazem tudo a cada passo.
  */
-export function cortesPorLista<T>(): (lista: T[], chave: string, cortar: (lista: T[]) => T[]) => T[] {
-  const guardados = new WeakMap<T[], Map<string, T[]>>()
+export function cortesPorLista<T, R = T[]>(): (lista: T[], chave: string, cortar: (lista: T[]) => R) => R {
+  const guardados = new WeakMap<T[], Map<string, R>>()
   return (lista, chave, cortar) => {
     let cortes = guardados.get(lista)
     const guardado = cortes?.get(chave)
@@ -31,19 +31,24 @@ export function cortesPorLista<T>(): (lista: T[], chave: string, cortar: (lista:
   }
 }
 
-const numeroDaZona = new WeakMap<ConcealZone, number>()
-let ultimoNumeroDeZona = 0
-/** As zonas numa chave curta: a store é imutável, então zona mexida (ou pintada pelo pincel) é objeto novo e ganha outro número. */
-export function chaveDasZonas(zonas: readonly ConcealZone[]): string {
-  return zonas
-    .map((zona) => {
-      let numero = numeroDaZona.get(zona)
+const numeros = new WeakMap<object, number>()
+let ultimoNumero = 0
+/** Os objetos do mapa numa chave curta: a store é imutável, então o que foi mexido é objeto novo e ganha outro número. */
+export function chaveDosObjetos(objetos: readonly object[]): string {
+  return objetos
+    .map((objeto) => {
+      let numero = numeros.get(objeto)
       if (numero === undefined) {
-        ultimoNumeroDeZona += 1
-        numero = ultimoNumeroDeZona
-        numeroDaZona.set(zona, numero)
+        ultimoNumero += 1
+        numero = ultimoNumero
+        numeros.set(objeto, numero)
       }
       return numero
     })
     .join(',')
+}
+
+/** As zonas numa chave curta: a pintada pelo pincel também é objeto novo. */
+export function chaveDasZonas(zonas: readonly ConcealZone[]): string {
+  return chaveDosObjetos(zonas)
 }

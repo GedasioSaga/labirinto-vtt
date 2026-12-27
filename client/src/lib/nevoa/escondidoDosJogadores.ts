@@ -13,7 +13,7 @@ import { mapaDoPiso, pisoDe } from '../pisos'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { aguaMoraNaZona } from './moraNaZona'
 import { paredesSemAZona } from './paredesForaDaZona'
-import { activeConcealZones, playerHiddenRings, salasSecretasPara, secretRoomsOf, type QuemVe } from './salaSecreta'
+import { activeConcealZones, playerHiddenRings, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, type QuemVe } from './salaSecreta'
 import { propSamplePoints } from './amostras'
 import { pointInRing } from '../floorContour'
 import { moraEm } from '../agua/recorte'
@@ -151,6 +151,15 @@ export function semParedesDaZona(map: MapData, piso: number): MapData {
     if (walls !== map.walls) paredesDoPasso.set(walls, { ...guardado, porPiso: new Map([[piso, walls]]) })
   }
   return walls === map.walls ? map : { ...map, walls }
+}
+
+/**
+ * O mesmo para uma jogadora só: a zona que o mestre abriu a ela ("Revelar para…") não esconde nada na tela dela, e as paredes de lá
+ * seguram. É o mapa das perguntas do mestre que não são um passo: o item que ela solta, o que a mão dela alcança, onde ela desce e
+ * onde ela chega. A resposta "tem uma parede" onde ela vê chão contaria a sala.
+ */
+export function semParedesDaZonaPara(map: MapData, piso: number, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>): MapData {
+  return semParedesDaZona(semAsZonasAbertasA(map, playerId, secretReveals), piso)
 }
 
 /**

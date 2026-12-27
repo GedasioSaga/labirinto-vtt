@@ -46,7 +46,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `escondidoDela.ts` (22/12/2026): o objeto ou a porta que o recorte de UMA jogadora não entrega (camada, piso, zona oculta com o pincel, sala secreta fechada), para as mensagens que correm ao lado do recorte. Quem chama: `andarVistoDeCima.ts`, `net/sessao/canhaoNaSessao.ts` e `net/sessao/recadosDoMundoNaSessao.ts`. `salasFechadasPara` serve também a imagem exportada (`lib/imagemDosJogadores.ts` e `lib/fundo/fundoDaImagem.ts`, 23/12/2026), que usa ainda `mapaSemOQueMoraNaZona` e `paredesComoElaConhece`: mudou o que o recorte esconde, a imagem muda junto. Mensagem nova que aponte peça ou lugar pergunta aqui, e não só à luz e ao teto: `memory.covered` não tem a zona oculta desde a 0.6.39. Desde 22/12 (sobras) responde também pela luz (`luz`): a escondida, a de outra camada ou piso, a da zona ou da sala secreta, e a tocha de ficha escondida.
 - `penduradoNaSecreta.ts` (24/12/2026): o espelho, o cabide e o que mais pende da parede são da sala para onde a FRENTE olha (`ladoDaFrenteNaParede`, em `lib/faixasDaParede.ts`), e não da do centro: na Muita o espelho da sala secreta tinha o centro do lado de fora e chegava à jogadora. Quem chama: a fase dos objetos (`faseDasParedesTetosEVisao.ts`), `escondidoDela.ts`, `regras/salaSecretaApagada.ts` e a imagem exportada (`lib/mapImageExport.ts`). O que pende do lado de fora da mesma parede segue visível. Sem giro a frente é o sul de fábrica, e não uma escolha: esse só é da sala com o centro dentro dela, senão o espelho que o mestre arrasta para fora da parede norte sumia. Prova: `penduradoNaSecreta.test.ts`.
 - `andarVistoDeCima.ts` (22/12/2026): o andar de baixo pela abertura (salas, paredes e fichas do térreo) com o corte do recorte, e a parede que a imagem de um mapa pronto pinta conta como parede comum (`comParedesDaImagem`); a névoa e o teto não entram. As paredes disfarçadas ficam guardadas por referência (roda a cada tela de cada jogadora). Quem chama: `net/vistaDoPredioNoHost.ts` e a miniatura do mestre (`components/vista/ContornoDaAberturaNoMapa.tsx`). Prova: `net/hostSession.vistaDoPredio.test.ts`.
-- `salaNaZonaOculta.ts` (22/12/2026): a sala que mora na zona oculta ativa (a régua `mora` do `zonaComoChao.ts`). Quem chama: `regras/somPelaPorta.ts` e `components/SomDaSalaControls.tsx`. `fichasDeJogadorNaZona` (27/12/2026): os nomes de quem está em cima da zona, só para o painel do mestre (`components/ConcealZoneControls.tsx`).
+- `salaNaZonaOculta.ts` (22/12/2026): a sala que mora na zona oculta ativa (a régua `mora` do `zonaComoChao.ts`). Quem chama: `regras/somPelaPorta.ts` e `components/SomDaSalaControls.tsx`. `fichasDeJogadorNaZona` (27/12/2026): os nomes de quem está em cima da zona, só para o painel do mestre (`components/ConcealZoneControls.tsx`, com `fichasDeJogadorNoMapa`: conta também a ficha com dono na sala).
 - `pincelNoChao.ts`: chão, parede e desenho cortados nas células do pincel de revelar; o chão sem o nome do mestre.
 - `fichasParaJogador.ts`: a ficha como o jogador a recebe, as que ele pode pegar e as ondas dos olhos cegos.
 - `passagemPorAchar.ts` (24/12/2026): a passagem que a alavanca abriu (`regras/passagemQueAbre.ts`) e que ela, longe dali, ainda
@@ -84,10 +84,14 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   nunca pergunte por ponto se ela está escondida.
 - `paredesForaDaZona.ts` (27/12/2026): segura o passo a parede que está na tela dela, do jeito que está lá. A conta é uma só
   (`paredesSemAZona`), para o recorte (`zonaComoChao.ts`) e para o juiz do passo (`mapaDoPasso`): regra nova de parede na zona
-  entra aqui, nunca num dos dois. Em cima da BEIRA, a parede da Sala que saiu com a zona sai com ela nos quatro lados; a solta
-  e a da Sala que ficou são de fora (`pointInRing` conta só o norte e o oeste como dentro: não decida a beira por ele). A zona
-  aberta só a uma jogadora sai antes, por `semAsZonasAbertasA` (`salaSecreta.ts`). A ficha com o centro bem em cima da linha
-  sai dela para os dois lados (`semAParedeSobEla`). Prova: `net/hostSession.abismoNaZona.test.ts`.
+  entra aqui, nunca num dos dois. A zona aberta só a uma jogadora sai antes, por `semAsZonasAbertasA` (`salaSecreta.ts`). A
+  pergunta do mestre que não é um passo (soltar o item, a mão no canhão, na colheita e na grade, descer, chegar) usa
+  `semParedesDaZonaPara` (`escondidoDosJogadores.ts`): "tem uma parede" onde ela vê chão conta a sala. A ficha com o centro bem
+  em cima da linha sai dela para os dois lados (`semAParedeSobEla`). Prova: `net/hostSession.abismoNaZona.test.ts`.
+- `comodoNaBeira.ts` (27/12/2026): a parede em cima da BEIRA da zona, de Sala ou solta, trecho por trecho. A que só fecha o
+  escondido sai; a que também é parede de um lugar que ela vê fica, com a cara da vizinha se era da Sala que saiu. Pergunta aos
+  espaços que as paredes fecham, porque o dono faz cômodos sem Sala. `pointInRing` conta só o norte e o oeste como dentro: não
+  decida a beira por ele. A conta é cara (o mapa inteiro) e fica guardada por lista de paredes: não a chame fora de `reguaDasParedes`.
 - `salasForaDaZona.ts`, `cortesDaZona.ts` e `paredeParaJogador.ts` (27/12/2026): as Salas sem a zona, os cortes guardados por
   lista e a parede no fio; módulos à parte porque o juiz do passo também os usa, e pelo `zonaComoChao.ts` fecharia um ciclo.
 - `chaoConhecido.ts` (27/12/2026): a peça de chão que ela nunca viu não vai, nem lisa. Vai a que a borda da visão, ou da
