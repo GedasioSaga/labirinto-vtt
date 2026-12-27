@@ -453,5 +453,9 @@
  * 26/12/2026 (o arrasto de quem dirige), tudo aditivo. `token.move` leva `trilha` (por onde o carro andou na mão dela, até
  * `POSES_DA_TRILHA_MAX` poses `[x, y, giro]`), `token.move.accepted` leva `rumo` (para onde ele ficou olhando) e a ficha de
  * quem dirige, `aBordo.soNaAgua`. O mestre antigo ignora a trilha e anda em linha reta; a página antiga não a manda.
+ *
+ * 27/12/2026 (o veículo de disco na mão), aditivo. A ficha de quem dirige um veículo de disco leva `aBordo.leva`: os ids das
+ * fichas que andam com ela, só entre as que já estão no recorte dela. Sem o campo (mestre antigo), o veículo vem depois de
+ * soltar, como era; a página antiga o ignora.
  */
 export const PROTOCOL_VERSION = 1

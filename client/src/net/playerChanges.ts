@@ -17,7 +17,7 @@ import { aBordoNoVolante, boardVehicle, comMotorista, leaveVehicle } from '../li
 import { hopVehicleSeated } from '../lib/vehicleHop'
 import type { SeatHold } from '../lib/gatherParty'
 import type { Personagem } from '../lib/personagem'
-import type { AppliedLock, AppliedMark, AppliedPersonagem, AppliedPiso, AppliedTokenEdit, AppliedVehicle } from './hostSession'
+import type { AppliedLock, AppliedMark, AppliedMove, AppliedPersonagem, AppliedPiso, AppliedTokenEdit, AppliedVehicle } from './hostSession'
 import { comAutor, problemaNaMesa } from './nuvem/emissor'
 import { mapaComObjetoAberto, type AppliedObjetoAberto } from './objetoNoHost'
 import { mapaComPuzzle, type AppliedPuzzle } from './puzzleNoHost'
@@ -198,8 +198,8 @@ export interface DestinoDasMudancas {
   melhorarOBarco?: (sceneId: string | undefined, transform: MapTransform) => void
   /** Onde a marca `markId` está AGORA, no formato de `aplicar`; `null` = em cena nenhuma. */
   cenaComMarca(markId: string): string | undefined | null
-  /** Em volta do passo do jogador (o editor marca a ficha para deslizar). Ausente = só aplica. */
-  emVoltaDoPasso?: (tokenId: string, aplicar: () => void) => void
+  /** Em volta do passo do jogador (o editor marca a ficha para deslizar, e o veículo pelo `caminho`). Ausente = só aplica. */
+  emVoltaDoPasso?: (tokenId: string, aplicar: () => void, caminho?: AppliedMove['caminho']) => void
   /** Em volta do empurrão de uma estátua no mapa (o editor marca a estátua e a ficha para deslizar). Ausente = só aplica. */
   emVoltaDoEmpurrao?: (propId: string, tokenId: string, aplicar: () => void) => void
   /** FICHA DE PERSONAGEM: grava o personagem inteiro (troca o de mesmo id, ou entra no fim). */
@@ -213,8 +213,8 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
   const emVoltaDoPasso = destino.emVoltaDoPasso ?? ((_tokenId: string, aplicar: () => void) => aplicar())
   const emVoltaDoEmpurrao = destino.emVoltaDoEmpurrao ?? ((_propId: string, _tokenId: string, aplicar: () => void) => aplicar())
   return {
-    applyMove: (tokenId: string, x: number, y: number, sceneId?: string, rumo?: number): void =>
-      emVoltaDoPasso(tokenId, () => destino.aplicar(sceneId, moveToken(tokenId, x, y, rumo), tokenId)),
+    applyMove: (tokenId: string, x: number, y: number, sceneId?: string, rumo?: number, caminho?: AppliedMove['caminho']): void =>
+      emVoltaDoPasso(tokenId, () => destino.aplicar(sceneId, moveToken(tokenId, x, y, rumo), tokenId), caminho),
     // VEÍCULO no ATALHO NA MESMA CENA: salta com todos a bordo, sem deslizar — é
     // passagem, não passo —, e cada um assenta numa casa livre (`hopVehicleSeated`).
     applyVehicleHop: (vehicleId: string, x: number, y: number, sceneId?: string, hold?: SeatHold): void =>

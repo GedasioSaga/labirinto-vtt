@@ -11,6 +11,7 @@ import { type TokenAction } from '../../lib/tokenActions'
 import { type LetterVia } from '../../lib/correio'
 import { type Personagem } from '../../lib/personagem'
 import { type ImagemDoChat } from '../../regras/imagemDoChat'
+import { type Pose } from '../../regras/veiculo/estrada'
 import { type AutoriaDaMesa } from '../nuvem/emissor'
 
 // OS PEDIDOS E O QUE A SESSÃO APLICA: os tipos que a sessão troca com o integrador
@@ -36,6 +37,8 @@ export interface AppliedMove {
   sceneId?: string
   /** VEÍCULO COM CORPO: para onde ele ficou olhando, em graus. Ausente = ficha comum. */
   rumo?: number
+  /** VEÍCULO COM CORPO: por onde ele andou no arrasto dela, para a tela do mestre não cortar a quina. Ausente = em linha reta. */
+  caminho?: readonly Pose[]
 }
 
 /**

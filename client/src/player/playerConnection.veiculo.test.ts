@@ -5,7 +5,7 @@
  * desça para andar".
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createEmptyMap } from '../lib/mapFactory'
+import { buildPin, createEmptyMap } from '../lib/mapFactory'
 import type { Token } from '../types/map'
 import { latestActionNotice } from './moveNotice'
 import { createPlayerConnection, MOVE_NOTICE_TTL_MS, travelPhaseOfSceneChange, type SocketLike } from './playerConnection'
@@ -129,6 +129,40 @@ describe('veículo no cliente do jogador', () => {
     expect(naTela()[0]).toEqual({ id: 'carro', x: 240, y: 300, rotation: 200 })
     socket.receive({ type: 'token.move.accepted', reqId: 'm2', x: 230, y: 230, rumo: 135 })
     expect(naTela()[0]).toEqual({ id: 'carro', x: 230, y: 230, rotation: 135 })
+  })
+
+  it('o veículo de disco também vai na hora, com quem a mesa disse e a porta dele, sem virar; a recusa devolve tudo', () => {
+    const { connection, socket } = conectado()
+    const porta = (x: number, minhas: string[]) => ({ ...buildPin(`porta-${x}`, { x, y: 200 }, 'viagem'), doVeiculo: { minhas } })
+    const fichas = [ficha('barco', 200, { y: 200, rotation: 90 }), ficha('lia', 220, { y: 180, aBordo: { motorista: true, leva: ['barco', 'bia'] } }), ficha('bia', 150, { y: 230 }), ficha('rute', 350, { y: 350 })]
+    const mapa = (rev: number, tokens = fichas) => {
+      const s = snapshot(rev, tokens, ['lia'])
+      return { ...s, map: { ...s.map, pins: [porta(200, ['lia']), porta(400, [])] } }
+    }
+    socket.receive(mapa(1))
+    const naTela = () => {
+      const map = connection.getState().map
+      return [...(map?.tokens ?? []), ...(map?.pins ?? [])].map(({ x, y }) => [x, y])
+    }
+    const antes = naTela()
+    const depois = [[300, 220], [320, 200], [250, 250], [350, 350], [300, 220], [400, 200]]
+    expect(connection.requestMove('lia', 320, 200)).toBe(true)
+    expect(naTela()).toEqual(depois)
+    expect(connection.getState().map?.tokens[0]?.rotation).toBe(90)
+    // A tela do mestre que saiu antes do passo não puxa o barco de volta.
+    socket.receive(mapa(2))
+    expect(naTela()).toEqual(depois)
+    socket.receive({ type: 'token.move.rejected', reqId: 'm1', reason: 'wall' })
+    expect(naTela()).toEqual(antes)
+    // A mesa parou o barco antes: todos ficam onde ela disse.
+    connection.requestMove('lia', 320, 200)
+    socket.receive({ type: 'token.move.accepted', reqId: 'm2', x: 270, y: 180 })
+    expect(naTela()).toEqual([[250, 200], [270, 180], [200, 230], [350, 350], [250, 200], [400, 200]])
+
+    // O mestre antigo não manda quem vai junto: só a ficha dela anda, como era.
+    socket.receive(mapa(3, fichas.map((t) => (t.id === 'lia' ? { ...t, aBordo: { motorista: true } } : t))))
+    connection.requestMove('lia', 320, 200)
+    expect(naTela().slice(0, 4)).toEqual([[200, 200], [320, 200], [150, 230], [350, 350]])
   })
 
   it('o passo de quem vai a bordo sem dirigir volta: a ficha fica e o aviso diz para descer', () => {

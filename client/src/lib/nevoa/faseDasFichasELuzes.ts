@@ -15,7 +15,7 @@ import { stairMidpoint } from '../stairCurve'
 import { farLightPoint, lightForPlayer, luzSemDono } from './pecasParaJogador'
 import { computeVisibility, hasLineOfSight, type Segment, visionSegments } from '../visibility'
 import { passoDoVeiculo, vehicleOf } from '../vehicle'
-import { marcaABordo } from '../../regras/veiculo'
+import { marcaABordo, quemAndaComEla } from '../../regras/veiculo'
 import { tokenPublicNameMode } from '../tokenPublicName'
 import { barraVistaPeloJogador } from '../vidaDaFicha'
 import { segundaVistaPeloJogador } from '../segundaBarra'
@@ -376,7 +376,11 @@ export function faseDasFichasELuzes(ctx: {
   // VEÍCULO: a conta é no mapa INTEIRO (a lista de quem vai a bordo é do
   // mestre). Sai só a marca de cada ficha (`marcaABordo`, `regras/veiculo.ts`): nem lugares nem a lista.
   const boardable = new Set(mapaInteiro.tokens.filter((t) => t.veiculo !== undefined && vehicleOf(t) !== null).map((t) => t.id))
-  const aboardOf = (tokenId: string): TokenAboard | undefined => (boardable.size === 0 ? undefined : marcaABordo(mapaInteiro, tokenId))
+  const aboardOf = (tokenId: string): TokenAboard | undefined => {
+    const marca = boardable.size === 0 ? undefined : marcaABordo(mapaInteiro, tokenId)
+    const leva = marca?.motorista === true ? quemAndaComEla(mapaInteiro, tokenId, deliveredTokenIds) : undefined
+    return marca === undefined || leva === undefined ? marca : { ...marca, leva }
+  }
   const fichasSemDono = new Set<string>()
   const tokens = playerTokens.map((t) => {
     const alert = alerts.get(t.id) ?? null

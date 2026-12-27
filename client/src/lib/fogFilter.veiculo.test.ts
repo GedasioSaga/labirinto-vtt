@@ -39,4 +39,18 @@ describe('recorte do jogador — veículo', () => {
     expect('veiculo' in view.map.tokens[0]).toBe(false)
     expect(JSON.stringify(view)).not.toContain('vulto')
   })
+
+  it('quem dirige um veículo de disco recebe quem anda com ela, só entre as fichas que já estão na tela dela; a passageira não', () => {
+    const map = cena([
+      ficha('barco', 420, { npc: true, veiculo: { lugares: 4, passageiros: ['gui', 'bia', 'espiao-secreto'] } }),
+      ficha('gui', 400),
+      ficha('bia', 460),
+      ficha('espiao-secreto', 440, { secret: true }),
+      ficha('na-praia', 520),
+    ])
+    const marca = (quem: string) => filterMapForPlayer(map, JOGADOR, { [JOGADOR]: [quem] }, 700).map.tokens.find((t) => t.id === quem)?.aBordo
+    expect(marca('gui')).toEqual({ motorista: true, leva: ['barco', 'bia'] })
+    expect(marca('bia')).toEqual({ motorista: false })
+    expect(marca('na-praia')).toBeUndefined()
+  })
 })

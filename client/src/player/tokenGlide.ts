@@ -50,7 +50,7 @@ export function createTokenGlides(): TokenGlides {
 }
 
 /** Sai rápido e assenta devagar: começa a andar no mesmo quadro em que o movimento chega. */
-function easeOutQuad(t: number): number {
+export function saiRapidoEAssenta(t: number): number {
   return 1 - (1 - t) * (1 - t)
 }
 
@@ -59,7 +59,7 @@ export function glidePosition(track: GlideTrack, now: number): GlidePoint & { do
   const elapsed = now - track.start
   if (elapsed >= TOKEN_GLIDE_MS) return { x: track.toX, y: track.toY, done: true }
   const t = Math.max(0, elapsed) / TOKEN_GLIDE_MS
-  const k = track.linear ? t : (track.curva ?? easeOutQuad)(t)
+  const k = track.linear ? t : (track.curva ?? saiRapidoEAssenta)(t)
   return { x: track.fromX + (track.toX - track.fromX) * k, y: track.fromY + (track.toY - track.fromY) * k, done: false }
 }
 

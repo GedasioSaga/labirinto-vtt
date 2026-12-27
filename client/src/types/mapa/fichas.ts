@@ -568,6 +568,11 @@ export interface TokenAboard {
   motorista: boolean
   /** O veículo que ela dirige só anda na água: na mão dela ele para na margem, como no mestre. Ausente = anda em terra. */
   soNaAgua?: true
+  /**
+   * Só na ficha de quem dirige um veículo de DISCO (27/12/2026): as fichas que andam junto com a dela, o veículo e quem vai
+   * nele, para irem na mão. Só ids que já estão na tela dela. Ausente = nenhuma (a pé, veículo com corpo, mestre antigo).
+   */
+  leva?: string[]
 }
 
 /** Quem joga com a ficha: nome do jogador e a cor de sinal dele (`#rrggbb`, `lib/signals.ts`). */

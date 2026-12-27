@@ -105,7 +105,7 @@ describe('a trilha no mestre', () => {
   it('anda de novo o que ela andou; a parede que só ele conhece segura o carro ali, com o rumo daquele ponto', () => {
     const { v, fim } = arrastar(patio([3, 3]), [[3, 3], [8, 3], [9, 3.6], [9, 9]], 3.4)
     const livre = patio([3, 3])
-    expect(ateOndeATrilhaVai(livre, oCarro(livre), v.trilha, sempre)).toEqual({ ok: true, pose: fim })
+    expect(ateOndeATrilhaVai(livre, oCarro(livre), v.trilha, sempre)).toEqual({ ok: true, pose: fim, caminho: v.trilha.slice(1) })
 
     const segredo = patio([3, 3], [parede('s', 5, 7, 13, 7, { hidden: true })])
     const parou = ateOndeATrilhaVai(segredo, oCarro(segredo), v.trilha, sempre)
@@ -120,7 +120,7 @@ describe('a trilha no mestre', () => {
     const carro = oCarro(map)
     const daqui: Pose = { x: carro.x, y: carro.y, rotation: 90 }
     const deCasaEmCasa = Array.from({ length: 9 }, (_, i): Pose => ({ x: (3 + i) * G, y: 5 * G, rotation: 90 }))
-    expect(ateOndeATrilhaVai(map, carro, deCasaEmCasa, sempre)).toEqual({ ok: true, pose: deCasaEmCasa[2] })
+    expect(ateOndeATrilhaVai(map, carro, deCasaEmCasa, sempre)).toEqual({ ok: true, pose: deCasaEmCasa[2], caminho: deCasaEmCasa.slice(1, 3) })
     expect(ateOndeATrilhaVai(map, carro, [daqui, { x: 11 * G, y: 5 * G, rotation: 90 }], sempre)).toBeNull()
     expect(ateOndeATrilhaVai(map, carro, [daqui, { x: 1e308, y: -1e308, rotation: 90 }], sempre)).toBeNull()
     expect(ateOndeATrilhaVai(map, carro, [{ ...daqui, x: 9 * G }, { x: 11 * G, y: 5 * G, rotation: 90 }], sempre)).toBeNull()

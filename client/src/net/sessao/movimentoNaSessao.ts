@@ -16,7 +16,7 @@ import { carriedBy } from '../../lib/carry'
 import { vehicleCarrying, driverOf, passengerIdsOf, driveTarget, moveTokenWithVehicle, withRiders } from '../../lib/vehicle'
 import { mapaComOJeitoDoVeiculo } from '../../regras/movimento/jeito'
 import { temCorpo } from '../../regras/veiculo/corpo'
-import type { NaTelaDeQuemDirige } from '../../regras/veiculo/estrada'
+import type { NaTelaDeQuemDirige, Pose } from '../../regras/veiculo/estrada'
 import { terraNoCaminho } from '../../regras/veiculo/naAgua'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 import { ateOndeATrilhaVai, ondeOVeiculoPodeParar } from '../../regras/veiculo/trilha'
@@ -60,7 +60,7 @@ export interface ContextoDoMovimento {
 }
 
 /** O passo do veículo que ela dirige. `rumo`: para onde ele ficou olhando no fim do arrasto; ausente = o giro do passo reto. */
-type PassoDoVeiculo = { ok: true; vehicleId: string; x: number; y: number; rumo?: number } | { ok: false; reason: TokenMoveRejection }
+type PassoDoVeiculo = { ok: true; vehicleId: string; x: number; y: number; rumo?: number; caminho?: readonly Pose[] } | { ok: false; reason: TokenMoveRejection }
 
 export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   const {
@@ -316,7 +316,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
     // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
     const moved = drive === null ? { tokenId: msg.tokenId, x: result.x, y: result.y } : { tokenId: drive.vehicleId, x: drive.x, y: drive.y }
-    const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world), ...rumo }
+    const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world), ...rumo, ...(drive?.caminho === undefined ? {} : { caminho: drive.caminho }) }
     // VEÍCULO: dirigindo, quem anda é o grupo inteiro a bordo — o pedido de
     // passagem conta cada ficha dele no lugar novo, não só a motorista.
     const cancelled = travelLeftBehind(playerId, scene, drive === null ? new Map([[msg.tokenId, { x: result.x, y: result.y }]]) : drivenTo(scene.map, drive))
@@ -338,7 +338,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const fim = ateOndeATrilhaVai(map, vehicle, trilha.map(([x, y, rotation]) => ({ x, y, rotation })), ondeOVeiculoPodeParar(map, vehicle, quemDirige, occupants), naTela)
     if (fim === null) return null
     if (!fim.ok) return travaDoVeiculo(map, vehicle) ?? fim
-    return travaDoVeiculo(map, vehicle) ?? { ok: true, vehicleId: vehicle.id, x: fim.pose.x, y: fim.pose.y, rumo: fim.pose.rotation }
+    return travaDoVeiculo(map, vehicle) ?? { ok: true, vehicleId: vehicle.id, x: fim.pose.x, y: fim.pose.y, rumo: fim.pose.rotation, caminho: fim.caminho }
   }
 
   /**

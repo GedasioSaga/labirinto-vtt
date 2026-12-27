@@ -93,8 +93,8 @@ export interface HostBridgeDeps {
    * `getMap` (mapa solto), e todo jogador vê a cena aberta, como antes.
    */
   getWorld?: () => HostWorld
-  /** `sceneId`: cena de FUNDO onde o token está; ausente = a cena aberta no editor. */
-  applyMove: (tokenId: string, x: number, y: number, sceneId?: string, rumo?: number) => void
+  /** `sceneId`: cena de FUNDO onde o token está; ausente = a cena aberta no editor. `caminho`: por onde o veículo andou, só para o desenho. */
+  applyMove: (tokenId: string, x: number, y: number, sceneId?: string, rumo?: number, caminho?: AppliedMove['caminho']) => void
   /**
    * VEÍCULO no ATALHO NA MESMA CENA: a motorista passou pelo pino e o veículo
    * SALTA para (x, y) com todos a bordo (o passo de `applyMove` conferiria o

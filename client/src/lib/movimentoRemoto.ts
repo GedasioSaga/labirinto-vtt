@@ -16,19 +16,30 @@
  */
 
 import { passengerIdsOf } from './vehicle'
+import type { Pose } from '../regras/veiculo/estrada'
 import type { MapData } from '../types/map'
 
 let marcadas = new Set<string>()
 const NENHUMA: ReadonlySet<string> = new Set()
+/** VEÍCULO COM CORPO (27/12/2026): por onde o passo sendo aplicado agora levou cada um. */
+const caminhos = new Map<string, readonly Pose[]>()
+const SEM_CAMINHO: readonly Pose[] = []
 
-/** Aplica um movimento do jogador com `tokenId` marcado. Use em volta da mudança na store. */
-export function comMovimentoRemoto(tokenId: string, aplicar: () => void): void {
+/** Aplica um movimento do jogador com `tokenId` marcado. Use em volta da mudança na store. `caminho`: as poses do veículo no arrasto dela. */
+export function comMovimentoRemoto(tokenId: string, aplicar: () => void, caminho?: readonly Pose[]): void {
   marcadas.add(tokenId)
+  if (caminho !== undefined) caminhos.set(tokenId, caminho)
   try {
     aplicar()
   } finally {
     marcadas.delete(tokenId)
+    caminhos.delete(tokenId)
   }
+}
+
+/** Por onde o veículo `tokenId` andou no passo sendo aplicado agora; vazio = em linha reta. */
+export function caminhoDoPassoAgora(tokenId: string): readonly Pose[] {
+  return caminhos.get(tokenId) ?? SEM_CAMINHO
 }
 
 /**

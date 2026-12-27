@@ -386,9 +386,10 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     if (result.chatChanged === true) notifyMasterChat()
     if (result.seatClaim !== undefined) askSeatClaim(result.seatClaim)
     if (result.applyMove !== undefined) {
-      const { tokenId, x, y, sceneId, rumo } = result.applyMove
+      const { tokenId, x, y, sceneId, rumo, caminho } = result.applyMove
       // Cena aberta: a mesma chamada de sempre, sem o quarto argumento. O rumo só vem do veículo com corpo.
-      if (rumo !== undefined) deps.applyMove(tokenId, x, y, sceneId, rumo)
+      if (caminho !== undefined) deps.applyMove(tokenId, x, y, sceneId, rumo, caminho)
+      else if (rumo !== undefined) deps.applyMove(tokenId, x, y, sceneId, rumo)
       else if (sceneId === undefined) deps.applyMove(tokenId, x, y)
       else deps.applyMove(tokenId, x, y, sceneId)
       // Caça 12/11 (O1): a tela de quem andou sai já; a dos colegas da cena dele, uma por tarefa logo em seguida.

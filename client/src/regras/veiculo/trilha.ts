@@ -21,7 +21,8 @@ const SALTO = 1
 /** O passo máximo devolve px inteiros: até esta distância, em px, o ponto ainda é o mesmo. */
 const ARREDONDOU = 2
 
-export type FimDaTrilha = { ok: true; pose: Pose } | { ok: false; reason: OQueSegura | 'occupied' }
+/** `caminho`: as poses andadas, até `pose` inclusive. */
+export type FimDaTrilha = { ok: true; pose: Pose; caminho: readonly Pose[] } | { ok: false; reason: OQueSegura | 'occupied' }
 
 /**
  * Até onde a trilha leva o veículo. `podeParar`: o alcance do passo e o lugar ocupado, que só contam onde ele para. `null` = a
@@ -37,15 +38,17 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   const estrada = estradaDoVeiculo(map, veiculo, { escondidos, naTela })
   const boia = ondeBoia(map, veiculo, escondidos)
   let aqui: Pose = { x: veiculo.x, y: veiculo.y, rotation: veiculo.rotation ?? 0 }
-  let parou: Pose | null = null
+  /** Quantas poses foram andadas até a última em que ele pode parar. */
+  let parouEm = 0
   let segurou: OQueSegura | null = null
-  for (const pose of poses) {
+  for (const [i, pose] of poses.entries()) {
     segurou = noTrechoInteiro(estrada, aqui, pose, grid)
     if (segurou !== null) break
     aqui = pose
-    if ((boia === null || boia(pose)) && podeParar(pose)) parou = pose
+    if ((boia === null || boia(pose)) && podeParar(pose)) parouEm = i + 1
   }
-  if (parou !== null) return { ok: true, pose: parou }
+  const parou = poses[parouEm - 1]
+  if (parou !== undefined) return { ok: true, pose: parou, caminho: poses.slice(0, parouEm) }
   if (segurou !== null) return { ok: false, reason: segurou }
   if (boia === null || boia(aqui)) return { ok: false, reason: 'occupied' }
   return { ok: false, reason: naTela?.lugar(aqui) === false ? 'wall' : 'fora_da_agua' }

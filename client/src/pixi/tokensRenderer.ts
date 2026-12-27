@@ -48,6 +48,7 @@ import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDoBalao } from './fi
 import { SEM_APARENCIA, type AparenciaDasFichas } from './fichas/aparenciaDasFichas'
 import { raioDaFoto } from './fichas/moldura/medidas'
 import { contornarCorpo, girarCorpos, reescalarCorpo, sincronizarCorpo } from './fichas/corpoDoVeiculo'
+import { andarAsViagens, criarViagens, poseNaTela, seguirViagem } from './fichas/viagemDoVeiculo'
 import { createTokenTurns } from '../player/tokenTurn'
 import { meiaCaixaDoCorpo, temCorpo } from '../regras/veiculo/corpo'
 import { encaixarDentro, sincronizarMoldura, soltarMoldura, topoDaMoldura } from './fichas/moldura/vistaDaMoldura'
@@ -110,6 +111,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
   const glides = createTokenGlides()
   /** Veículos com corpo virando para onde andam (`fichas/corpoDoVeiculo.ts`). */
   const girosDoCorpo = createTokenTurns()
+  /** Veículos que a jogadora dirigiu, andando pelo caminho deles (`fichas/viagemDoVeiculo.ts`). */
+  const viagens = criarViagens()
   /** A ficha na mão do mestre (`levantar`). */
   let handId: string | null = null
   /** A cena do último `draw` com deslize: só se desliza dentro da mesma. */
@@ -173,6 +176,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       }
     }
     girarCorpos(girosDoCorpo, now, (id) => cache.get(id)?.corpo)
+    andarAsViagens(viagens, girosDoCorpo, now, (id) => cache.get(id))
     // O pino gira e flutua: só a pirâmide é redesenhada, o resto só anda.
     // "Reduzir movimento" ligado no meio da sessão para o pino na pose parada
     // já neste quadro, sem esperar a próxima repintura das fichas.
@@ -192,7 +196,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       }
       if (ring === null || t >= 1) pulsoDaVez = null
     }
-    if (scaleTweens.size === 0 && glides.size === 0 && girosDoCorpo.size === 0 && pinosGirando.size === 0 && pulsoDaVez === null) stopTicking()
+    if (scaleTweens.size === 0 && glides.size === 0 && viagens.size === 0 && girosDoCorpo.size === 0 && pinosGirando.size === 0 && pulsoDaVez === null) stopTicking()
   }
 
   /** Começa a chegada ou a batida do anel de `id` (se ele tem anel e dá para animar). */
@@ -606,6 +610,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         scaleTweens.delete(id)
         glides.delete(id)
         girosDoCorpo.delete(id)
+        viagens.delete(id)
         pinosGirando.delete(id)
         alvosPiscando.delete(id)
       }
@@ -687,6 +692,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       entry.wrapper.position.set(at.x, at.y)
       // Na mão do mestre ele vira junto com o ponteiro; o passo do jogador e o Ctrl+Z giram até a frente nova.
       const animar = token.corpo !== undefined && sameScene && token.id !== handId && canAnimate()
+      seguirViagem(viagens, token, tokens, gridSize, poseNaTela(shown, entry.corpo), { desliza: animate, andou: remoteMoveIds.has(token.id), now })
       entry.corpo = sincronizarCorpo(entry.corpo, pinos.has(token.id) ? { ...token, corpo: undefined } : token, gridSize, entry.ring, { escala: lastCameraScale, resolucao: 1, ...aparencia.corpo }, { giros: girosDoCorpo, now, animar })
       // O zoom de `draw` vale para todo nome, repintado ou não (só escala; o texto não muda).
       applyLabelSizing(entry)
@@ -982,7 +988,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       if (entry !== undefined) posarSinal(entry)
     }
     atualizarPulsoDosAlvos()
-    if (glides.size > 0 || pinosGirando.size > 0 || girosDoCorpo.size > 0) startTicking()
+    if (glides.size > 0 || viagens.size > 0 || pinosGirando.size > 0 || girosDoCorpo.size > 0) startTicking()
     // Depois da pintura: o anel da vez nova já existe. Movimento reduzido (lido só na troca): o anel aparece parado.
     if (vezMudou && vezTokenId !== null) pulsar(vezTokenId, 'chegada')
     if (vezTokenId !== null) agendarBatida()
