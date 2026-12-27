@@ -104,6 +104,24 @@ describe('applyItemsInScene: a pegada entra em todo passo do desfazer', () => {
     expect(estado(useMapStore.getState().map)).toEqual({ pinos: [], mochila: undefined })
   })
 
+  it.each([
+    ['solta e dá Ctrl+Z', (antes: MapData) => { useMapStore.getState().commitDragHistory(antes); useMapStore.getState().undo() }],
+    ['dá Esc', (antes: MapData) => useMapStore.getState().cancelDragLive(antes)],
+  ])('o mestre arrasta uma ficha, a chave é pega e uma aposta é paga no meio, e ele %s: só o arrasto volta', (_como, desfazer) => {
+    useMapStore.getState().addPin(pinoChave())
+    useMapStore.getState().addToken(diego())
+    const antes = useMapStore.getState().map
+    useMapStore.getState().moveTokenLive('diego', 160, 64)
+    pegar()
+    const conta = { de: 'p_diego', nome: 'Diego', mentira: 490 }
+    applyItemsInScene({ mochilas: [], cassino: { conta, pote: 12 } })
+    desfazer(antes)
+    const { map } = useMapStore.getState()
+    expect(map.tokens.find((t) => t.id === 'diego')?.x, 'o arrasto voltou').toBe(diego().x)
+    expect(estado(map)).toEqual({ pinos: [], mochila: [CHAVE] })
+    expect(map.cassino, 'a conta e o prêmio que cresce ficam').toEqual({ pote: 12, contas: [conta] })
+  })
+
   it('a cena da pegada virou a aberta antes de gravar (o mestre trocou no meio): grava no editor, não no cache velho', () => {
     const { vale } = valeAoFundo()
     useAdventureStore.getState().switchScene(vale)

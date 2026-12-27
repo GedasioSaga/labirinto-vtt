@@ -549,7 +549,8 @@ function syncTravelLinks(after: MapData, before: MapData): void {
  * ausente ou quando é a própria cena aberta (o mestre pode ter trocado de
  * cena entre a decisão e aqui).
  *
- * Vale para TODO passo do desfazer da cena, aberta OU de fundo, como a
+ * Vale para TODO passo do desfazer da cena, aberta OU de fundo (e para o passo
+ * do arrasto que o mestre ainda não soltou, `mudarNaAberta`), como a
  * travessia do `transferToken`: gravar só o mapa atual deixaria o `past` com a
  * chave no chão, e um Ctrl+Z do mestre depois a devolveria ao mapa ainda na
  * mochila de alguém (duplica) ou a tiraria da mochila (some). Também não é um
@@ -579,8 +580,7 @@ export function applyItemsInScene(change: AppliedItems): boolean {
   // Conserto das fichas F1 (bug 11): a ficha recusada não mudou, então o mapa também não muda (senão o item some do chão sem chegar à mochila, ou fica nos dois).
   if (fichasMudaram === 'recusada') return false
   if (deFundo === null || slot === null) {
-    const { map, past, future } = useMapStore.getState()
-    useMapStore.setState({ map: aplicar(map), past: past.map(aplicar), future: future.map(aplicar) })
+    mudarNaAberta(aplicar)
   } else {
     // Lido de novo: gravar as fichas trocou o estado (a pasta ou a aventura, não o cache — mas sem contar com isso).
     const atual = useAdventureStore.getState()
@@ -637,10 +637,23 @@ function gravarFichasDonas(novas: readonly Personagem[]): FichasGravadas {
  * devolveria a ela (duplica). O editor marca o Salvar sozinho.
  */
 function espelharNaAberta(fichas: readonly Personagem[]): void {
-  const { map, past, future } = useMapStore.getState()
   const todo = todoBonecoMostraAFicha(useAdventureStore.getState())
-  const espelhado = { map: mapaComAsFichas(map, fichas, todo), past: passosComAsFichas(past, fichas, todo), future: passosComAsFichas(future, fichas, todo) }
-  if (espelhado.map !== map || espelhado.past !== past || espelhado.future !== future) useMapStore.setState(espelhado)
+  mudarNaAberta((map) => mapaComAsFichas(map, fichas, todo))
+}
+
+/**
+ * A mudança da mesa no mapa aberto e em cada passo do desfazer. Pelo `applyPlayerChange`, que a anota: com o mestre no meio de
+ * um arrasto, o passo que o soltar empilha também a recebe, e o Ctrl+Z dele não desfaz a aposta nem devolve o item ao chão.
+ */
+function mudarNaAberta(transform: (map: MapData) => MapData): void {
+  const { map, past, future, applyPlayerChange } = useMapStore.getState()
+  if (transform(map) !== map) {
+    applyPlayerChange(transform)
+    return
+  }
+  // O mapa de agora já está certo (a ficha que o mestre apagou): só os passos guardados mudam.
+  const guardados = { past: past.map(transform), future: future.map(transform) }
+  if (guardados.past.some((passo, i) => passo !== past[i]) || guardados.future.some((passo, i) => passo !== future[i])) useMapStore.setState(guardados)
 }
 
 /**

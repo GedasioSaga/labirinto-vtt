@@ -319,6 +319,16 @@ describe('troca e pagamento entre dois personagens', () => {
     expect([bonecoDa('t_luffy_goa', GOA).moedas, bonecoDa('t_luffy_goa', GOA).mochila]).toEqual([70, undefined])
   })
 
+  it('o que ele ganha em Goa fica no boneco da cena aberta também quando o mestre estava arrastando ali e desfaz o arrasto', async () => {
+    await abrir('pasta', { personagens: ricos() })
+    const antes = useMapStore.getState().map
+    useMapStore.getState().moveTokenLive('t_luffy_sky', bonecoDa('t_luffy_sky').x + 64, bonecoDa('t_luffy_sky').y)
+    expect(applyItemsInScene({ sceneId: GOA, mochilas: [{ tokenId: 't_luffy_goa', mochila: [VAGA_DA_POCAO] }], bolsas: [{ tokenId: 't_luffy_goa', moedas: 7 }] })).toBe(true)
+    useMapStore.getState().commitDragHistory(antes)
+    useMapStore.getState().undo()
+    expect(bonecoDa('t_luffy_sky')).toMatchObject({ x: antes.tokens.find((t) => t.id === 't_luffy_sky')?.x, moedas: 7, mochila: [VAGA_DA_POCAO] })
+  })
+
   it('cena que não está disponível: nada muda, nem as fichas', async () => {
     await abrir('pasta', { personagens: ricos(), goaChega: 'indisponivel' })
     const antes = personagensAtivos(useAdventureStore.getState())

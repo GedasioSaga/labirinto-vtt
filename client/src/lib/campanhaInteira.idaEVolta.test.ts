@@ -138,7 +138,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, FICHAS_DO_SALAO, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, CARRO_NO_SALAO, FICHAS_DO_SALAO, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1313,6 +1313,29 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const { cassino, desafios } = useMapStore.getState().map
     expect(cassino).toEqual({ ...FICHAS_DO_SALAO, pote: 12_355, contas: [conta, FICHAS_DO_SALAO.contas?.[1]] })
     expect(desafios).toEqual(salaoDoCassino().desafios)
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o salão com as partes da festa dosadas grava no formato 13, e com o fundo da cena e o carro que virou veículo no mesmo mapa, no 14; tudo volta igual (0.6.64)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_salao_cheio`
+    const caminho = `${pasta}/map.json`
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: salaoComPartesDaFesta() }])
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'a 0.6.63 apagaria as partes ao salvar: ela abre só para leitura').toMatchObject({ versaoDoFormato: 13 })
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: salaoComTudo() }])
+    await abrirComoOApp(caminho)
+    expect(useMapStore.getState().virarVeiculo(CARRO_NO_SALAO.id)).toBeNull()
+    const guardado = () => {
+      const { cassino, desafios, ladoDeFora, props, tokens } = useMapStore.getState().map
+      return { cassino, desafios, ladoDeFora, props, tokens }
+    }
+    const antes = guardado()
+    expect(antes).toMatchObject({ cassino: FICHAS_DO_SALAO, desafios: salaoComTudo().desafios, ladoDeFora: salaoComTudo().ladoDeFora, tokens: [{ corpo: { objeto: CARRO_NO_SALAO } }] })
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null')).toMatchObject({ versaoDoFormato: 14 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    expect(guardado()).toEqual(antes)
     expect(hasUnsavedWork()).toBe(false)
   })
 

@@ -1,12 +1,15 @@
 /**
  * O CASSINO (K1, 26/12/2026) no teste da campanha: um salão com a máquina pirata e o balcão ligados, o antigo desligado, as
- * fichas compradas com moedas e o prêmio que cresce. Todo valor foge do padrão.
+ * fichas compradas com moedas e o prêmio que cresce. Todo valor foge do padrão. `salaoComTudo` junta o que a 0.6.64 trouxe: as
+ * partes da festa, o fundo da cena e o carro que vira veículo, no mesmo mapa.
  */
 import { cassinoDaPeca } from '../../minigames/cassino/tipos'
 import type { Desafio, MapData, Prop } from '../../types/map'
+import { FUNDOS_DA_CENA } from '../../types/mapa/vista'
 import { ADVENTURE_VERSION, type Adventure } from '../adventure'
 import { novaPecaDoCassino } from '../desafios'
 import { createEmptyMap } from '../mapFactory'
+import { CARRO_NO_CAIS } from './campanhaDoVeiculo'
 
 const peca = (id: string, mobilia: NonNullable<Prop['mobilia']>, x: number): Prop => ({ id, src: '', x, y: 128, width: 64, height: 64, rotation: 0, linkedMapPath: null, mobilia })
 
@@ -27,3 +30,13 @@ export const AVENTURA_DO_CASSINO: Adventure = { version: ADVENTURE_VERSION, id: 
 /** O salão sem ninguém ter ligado nada: como um mapa de antes do cassino. */
 export const salaoDeAntes = (): MapData => ({ ...createEmptyMap('map_salao', 'Salão', 1280, 960, 64), props: [peca('o_pirata', 'cacaNiquelPirata', 128), peca('o_balcao', 'balcaoDeFichas', 320), peca('o_antigo', 'cacaNiquelAntigo', 512)] })
 export const salaoDoCassino = (): MapData => ({ ...salaoDeAntes(), desafios: [MAQUINA_DO_SALAO, BALCAO_DO_SALAO], cassino: FICHAS_DO_SALAO })
+
+/** A mesma máquina, com a festa dosada parte por parte. */
+const MAQUINA_DOSADA: Desafio = { ...MAQUINA_DO_SALAO, minigame: { ...cassinoDaPeca('pirata'), festa: 80, partes: { pausa: 0, tremor: 35, somNoMapa: 60 } } }
+export const salaoComPartesDaFesta = (): MapData => ({ ...salaoDoCassino(), desafios: [MAQUINA_DOSADA, BALCAO_DO_SALAO] })
+export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640 }
+export const salaoComTudo = (): MapData => ({
+  ...salaoComPartesDaFesta(),
+  props: [...salaoDeAntes().props, CARRO_NO_SALAO],
+  ladoDeFora: { paisagem: FUNDOS_DA_CENA[0], altura: 'rente', cor: '#3a7f5c', hora: 'noite', fino: { tamanho: 120, escuro: 30 }, noEscuro: false },
+})

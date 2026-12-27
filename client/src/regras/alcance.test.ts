@@ -33,14 +33,14 @@ function mapaComEscada(): MapData {
 /** A ilha de caça-níqueis, 3 por 2 casas, que não barra a ficha: o selo do desafio está no centro dela. */
 const ILHA = { x: 500, y: 500 }
 function mapaComIlha(): MapData {
-  const ilha: Prop = { id: 'ilha', src: '', ...ILHA, width: 150, height: 100, rotation: 0, mobilia: 'ilhaDeCacaNiqueis' }
+  const ilha: Prop = { id: 'ilha', src: '', ...ILHA, width: 150, height: 100, linkedMapPath: null, mobilia: 'ilhaDeCacaNiqueis' }
   return { ...createEmptyMap('m', 'Cassino', 40, 40, 50), props: [ilha] }
 }
 /** A mesma ilha encostada, por trás, na parede que separa o salão da sala ao lado. */
 function mapaComIlhaNaParede(): MapData {
   return { ...mapaComIlha(), walls: [{ id: 'parede', x1: 0, y1: ILHA.y - 50, x2: 2000, y2: ILHA.y - 50, blocksMove: true, blocksLight: true, door: null }] }
 }
-/** As doze casas em volta da ilha: três por lado comprido, duas por lado curto e as quinas de cada lado. */
+/** As catorze casas em volta da ilha: três por lado comprido, duas por lado curto e as quatro quinas. */
 const EM_VOLTA_DA_ILHA = [-100, -50, 0, 50, 100].flatMap((dx) => [-75, 75].map((dy) => ({ x: ILHA.x + dx, y: ILHA.y + dy }))).concat([-100, 100].flatMap((dx) => [-25, 25].map((dy) => ({ x: ILHA.x + dx, y: ILHA.y + dy }))))
 
 const casos: Caso[] = [

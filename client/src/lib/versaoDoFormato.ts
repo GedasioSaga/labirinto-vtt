@@ -24,7 +24,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  */
 
 /** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). 7 = o ralo que suga o gás. 8 = o visual novo, o movimento e os campos das peças de 22/12/2026 (`doMapFile/formato8.ts`). 9 = o som do YouTube na sala e no objeto, o rastro "Sempre deixa" da ficha, o aviso de que dá para usar, o cofre com conteúdo ou senha, a força da animação da luz e o mato de uma beira só (`doMapFile/formato9.ts`). 10 = o que se colhe do objeto (`doMapFile/formato10.ts`). 11 = o veículo com mapa de dentro, de mais de 12 lugares ou com o volante marcado, e o objeto de onde se pilota (`doMapFile/formato11.ts`). */
-/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). */
+/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora, e as partes da festa do cassino (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
