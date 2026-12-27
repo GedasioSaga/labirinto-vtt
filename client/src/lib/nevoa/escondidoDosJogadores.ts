@@ -4,7 +4,10 @@
  * (Fase 3 do plano de arrumação).
  */
 import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token } from '../../types/map'
+import { abismoMoraEm } from '../abismo'
 import { contextoDeCamadas } from '../camadas/consulta'
+import { mapaDoPiso, pisoDe } from '../pisos'
+import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { aguaMoraNaZona } from './moraNaZona'
 import { activeConcealZones, playerHiddenRings, secretRoomsOf } from './salaSecreta'
 import { propSamplePoints } from './amostras'
@@ -69,13 +72,29 @@ export function carimboEscondidoDosJogadores(map: MapData): (carimbo: Carimbo) =
 /**
  * ABISMO (16/11/2026, `lib/abismo.ts`), no molde do carimbo acima: o abismo que
  * o host NÃO usa para segurar o passo do jogador, porque o recorte nunca o
- * entrega: todos, com a camada Terreno escondida dos jogadores; e o que tem a
- * boca inteira em lugar escondido dele (zona oculta, teto).
+ * entrega: todos, com a camada Terreno escondida dos jogadores; e o que MORA na
+ * zona oculta ativa ou na sala secreta do piso dele (`abismoMoraEm`, a régua do
+ * recorte, com o pincel de revelar). Pedir a boca inteira lá dentro deixava a
+ * ponta de fora segurar o passo onde a tela só mostra chão (27/12/2026). O que
+ * só passa por elas está inteiro na tela, e segura lá dentro como em volta.
  */
 export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => boolean {
   if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return () => true
-  const aneis = playerHiddenRings(map).filter((anel) => anel.length >= 3)
-  return (abismo) => aneis.length > 0 && abismo.pontos.every((p) => aneis.some((anel) => pointInRing(p, anel)))
+  if (playerHiddenRings(map).length === 0) return () => false
+  const porPiso = new Map<number, (p: RegionPoint) => boolean>()
+  const lugarEscondido = (piso: number): ((p: RegionPoint) => boolean) => {
+    const pronto = porPiso.get(piso)
+    if (pronto !== undefined) return pronto
+    const doPiso = mapaDoPiso(map, piso)
+    const { inConcealZone } = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: () => false })
+    const salas = secretRoomsOf(doPiso)
+      .map((r) => r.points)
+      .filter((anel) => anel.length >= 3)
+    const novo = (p: RegionPoint): boolean => inConcealZone(p) || salas.some((anel) => pointInRing(p, anel))
+    porPiso.set(piso, novo)
+    return novo
+  }
+  return (abismo) => abismoMoraEm(abismo, map.grid, lugarEscondido(pisoDe(abismo)))
 }
 
 /**
