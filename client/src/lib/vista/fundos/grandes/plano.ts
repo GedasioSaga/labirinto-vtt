@@ -7,7 +7,7 @@
  */
 import { sorteio, type Ctx } from '../pincel'
 
-const { floor, imul } = Math
+const { ceil, floor, imul, max } = Math
 
 export interface Caixa {
   readonly x: number
@@ -26,6 +26,24 @@ export interface PlanoPintado {
   pintarRegiao(x: Ctx, res: number, z: Caixa): Promise<void>
   /** As luzes, por cima da hora. Só quem tem lampião. */
   acender?(x: Ctx, z: Caixa, quanto: LuzAcesa): void
+}
+
+/** O que uma tela de 1920 px de largura mostra com o zoom mais longe (10%) e casas de 50 px. */
+const CASAS_QUE_A_TELA_ALCANCA = 400
+
+/**
+ * Quanto o desenho passa da borda, em casas, para a imagem espelhada nunca aparecer com o mapa enquadrado: meio mapa de cada
+ * lado, e num mapa pequeno o bastante para o zoom mais longe. Mais que isso borraria a imagem de longe.
+ */
+export const folgaDoPlano = (lado: number): number => ceil(max(lado * 2, CASAS_QUE_A_TELA_ALCANCA) / 2 - lado / 2)
+
+/** Os pontos medidos por lado: acima disto a grade abre o passo. As quatro tabelas de um mapa gigante pediriam 144 MB. */
+const PONTOS_DA_GRADE = 800
+
+/** A grade em que um plano mede o terreno, para um desenho de `total` casas de lado: o passo dela, em casas, e os pontos por lado, com um de sobra antes e dois depois. */
+export function gradeDoCampo(total: number): { readonly passo: number; readonly n: number } {
+  const passo = max(1, total / PONTOS_DA_GRADE)
+  return { passo, n: ceil(total / passo) + 3 }
 }
 
 /** `lado` = casas do desenho, no quadrado que cobre o mapa. */

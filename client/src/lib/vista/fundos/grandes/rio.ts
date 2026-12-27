@@ -4,13 +4,10 @@
  */
 import { alfa, bola, COR, fio, limitar, linha, mancha, mistura, noTom, pedra, pintar, respiro, rgb, sorteio, suave, type Ctx, type Ponto, type Rgb } from '../pincel'
 import { misturar, PERTO, pintarBosque, pintarPedras, pintarRelva, pontoAPonto } from './mato'
-import { fbm, naCaixa, ruido, sorte, type Caixa, type PlanoPintado } from './plano'
+import { fbm, folgaDoPlano, gradeDoCampo, naCaixa, ruido, sorte, type Caixa, type PlanoPintado } from './plano'
 
 const { PI, sin, cos, floor, abs, exp, max, min, sqrt, tanh } = Math
 
-const FOLGA_MINIMA = 60
-/** O desenho continua por meio mapa de cada lado: com o mapa inteiro na tela, a imagem espelhada nunca aparece. */
-const folgaDo = (lado: number): number => Math.max(FOLGA_MINIMA, Math.ceil(lado / 2))
 /** O leito anda de `PASSO` em `PASSO` casas, e entra e sai bem longe da borda. */
 const PASSO = 0.6
 const ANTES_DA_BORDA = 26
@@ -38,7 +35,7 @@ interface Lugar {
 
 /** A curva dos rios de verdade: o rumo vai e volta como um seno, com passos e força que mudam pelo caminho. */
 function tracarLeito(lado: number): { leito: readonly PontoDoLeito[]; ilhota: number } {
-  const folga = folgaDo(lado)
+  const folga = folgaDoPlano(lado)
   const r = sorteio(7)
   const crus: { x: number; y: number; rumo: number; s: number; meia: number }[] = []
   let x = -folga - ANTES_DA_BORDA
@@ -73,16 +70,16 @@ function tracarLeito(lado: number): { leito: readonly PontoDoLeito[]; ilhota: nu
   return { leito, ilhota }
 }
 
-/** A grade de 1 em 1 casa com a distância ao leito: o resto só consulta, sem medir ponto a ponto. */
+/** A grade, de casa em casa (mais aberta num mapa gigante), com a distância ao leito: o resto só consulta, sem medir ponto a ponto. */
 async function medirCampo(lado: number, leito: readonly PontoDoLeito[]) {
-  const folga = folgaDo(lado)
-  const n = lado + folga * 2 + 3
+  const folga = folgaDoPlano(lado)
+  const { passo, n } = gradeDoCampo(lado + folga * 2)
   const [q, meia, dobra, s] = [new Float32Array(n * n), new Float32Array(n * n), new Float32Array(n * n), new Float32Array(n * n)]
   const longe2 = (t: number, a: number, b: number) => (leito[t].x - a) ** 2 + (leito[t].y - b) ** 2
   for (let j = 0; j < n; j += 1) {
     for (let i = 0; i < n; i += 1) {
-      const a = i - folga - 1
-      const b = j - folga - 1
+      const a = (i - 1) * passo - folga
+      const b = (j - 1) * passo - folga
       let perto = Infinity
       let k = 0
       for (let t = 0; t < leito.length; t += 6) { const d = longe2(t, a, b); if (d < perto) { perto = d; k = t } }
@@ -98,8 +95,8 @@ async function medirCampo(lado: number, leito: readonly PontoDoLeito[]) {
     if (j % 8 === 0) await respiro()
   }
   const ler = (v: Float32Array, a: number, b: number): number => {
-    const u = limitar(a + folga + 1, 0, n - 1.001)
-    const w = limitar(b + folga + 1, 0, n - 1.001)
+    const u = limitar((a + folga) / passo + 1, 0, n - 1.001)
+    const w = limitar((b + folga) / passo + 1, 0, n - 1.001)
     const i = floor(u)
     const j = floor(w)
     const f = u - i
@@ -115,7 +112,7 @@ const degrausDaAgua = (cor: string): readonly (readonly [number, Rgb])[] =>
   [[0, noTom(cor, 0.13, -0.03)], [0.5, noTom(cor, 0.075)], [1.3, noTom(cor, 0.025)], [2.6, cor], [4.6, noTom(cor, -0.045)], [8, noTom(cor, -0.075)]].map(([d, h]) => [Number(d), rgb(String(h))])
 
 export async function criarRio(lado: number, cor: string): Promise<PlanoPintado> {
-  const folga = folgaDo(lado)
+  const folga = folgaDoPlano(lado)
   const { leito, ilhota } = tracarLeito(lado)
   const campo = await medirCampo(lado, leito)
   const AGUA = degrausDaAgua(cor)
