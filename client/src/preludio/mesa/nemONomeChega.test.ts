@@ -15,6 +15,7 @@ import { itemDoAcervoNoMapa, objetoDeItem, pinoDeItem } from '../../lib/itemNoMa
 import { itemParaDar } from '../../lib/itemParaDar'
 import { applyItemChange, darDoAcervoChange, type ItemChange } from '../../lib/items'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
@@ -242,6 +243,8 @@ const PUZZLES = [
   puzzleAoLado('estaleiro', { futuro: { ...barcoPadrao(), avarias: [{ id: 'casco', materiais: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome, quantidade: 1 }], escondida: false }] } }),
 ]
 const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
+/** A mesma mercadoria no balcão de uma loja da População: quem atende vende na hora, sem o mestre, e compra da mochila. */
+const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
 const LOJISTA: Token = { id: 'lojista', characterId: null, name: 'Lojista', x: 225, y: 275, size: 1, image: null }
 /** O que ela já leva sem saber o que é: a peça do verbete oculto, e a que o mestre escondeu à mão. */
 const SEM_SABER: readonly CarriedItem[] = [
@@ -256,7 +259,7 @@ const JAULAS = [
   aoLado('jaula-trancada', { mobilia: 'jaulaDeChao', mobiliaVersao: 'fechadaVazia', abreEFecha: { trancado: true, chave: 'ISCA-CHAVE', jogador: true } }),
   aoLado('jaula-livre', { mobilia: 'jaulaDeChao', mobiliaVersao: 'fechadaVazia', abreEFecha: { chave: 'ISCA-CHAVE', dano: 7, jogador: true } }),
 ]
-const COM_O_ITEM_DO_ACERVO = ['bau', 'horta', 'sorteio', ...PUZZLES.map((um) => um.id), BANCA.id, LOJISTA.id]
+const COM_O_ITEM_DO_ACERVO = ['bau', 'horta', 'sorteio', ...PUZZLES.map((um) => um.id), BANCA.id, BANCA_DO_LOJISTA.id, LOJISTA.id]
 const comOItemDoAcervo = (map: MapData): MapData => ({
   ...map,
   props: [
@@ -266,9 +269,12 @@ const comOItemDoAcervo = (map: MapData): MapData => ({
     aoLado('sorteio', { mobilia: 'horta', colheita: seColhe('sorteado') }),
     ...PUZZLES.map((um) => aoLado('mesa-de-' + um.id)),
     ...JAULAS,
+    aoLado('balcao', { mobilia: 'balcao', y: 145, width: 80 }),
   ],
-  pins: [...map.pins, BANCA],
-  tokens: [...map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...(um.mochila ?? []), { id: 'pedra', nome: 'Pedra', itemId: 'pedra' }] } : um)), LOJISTA],
+  regions: [...map.regions, sala('sala-da-loja', '', 0, 0, 1000, 1000)],
+  moradia: { ...map.moradia, lojas: [{ id: 'loja', lugar: { sala: 'sala-da-loja' }, balcao: 'balcao', banca: BANCA_DO_LOJISTA.id, ficha: LOJISTA.id, boato: { texto: 'O moinho acende sozinho.' } }] },
+  pins: [...map.pins, BANCA, BANCA_DO_LOJISTA],
+  tokens: [...map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...(um.mochila ?? []), { id: 'pedra', nome: 'Pedra', itemId: 'pedra' }, { id: 'corda', nome: 'Corda', preco: 30 }] } : um)), LOJISTA],
   desafios: [...(map.desafios ?? []), ...PUZZLES],
 })
 
@@ -504,6 +510,8 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'puzzle.acao': (_, sala) => NO_PUZZLE(sala, 'botoes', O_BOTAO_CERTO),
   'objeto.venceu': (_, sala) => NO_BAU(sala),
   'pin.buy': () => ({ pinId: BANCA.id, itemId: 'mercadoria' }),
+  'balcao.falar': () => ({ pinId: BANCA_DO_LOJISTA.id }),
+  'balcao.vender': () => ({ pinId: BANCA_DO_LOJISTA.id, vagaId: 'corda', pedido: 'toque' }),
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'passagem.mover': () => ({ abrir: true }),
   'canhao.pegar': () => ({ propId: CANHAO.id }),
@@ -639,6 +647,7 @@ const CAMINHOS_DO_ACERVO: Readonly<Record<string, (sala: Sala) => string | undef
     sala.guardar(sala.s.approvePurchase(pedido?.requestId ?? '', sala.mundo()))
     return pedido?.itemName
   },
+  'o lojista que vende sozinho': (sala) => daAna(sala, { type: 'pin.buy', pinId: BANCA_DO_LOJISTA.id, itemId: 'mercadoria' }).avisoDaLoja,
   'o NPC que entrega': (sala) => {
     const entregou = sala.s.entregarDoNpc({ npcTokenId: LOJISTA.id, paraTokenId: 'ana', origem: { de: 'acervo', item: DO_ACERVO, quantidade: 1 } }, sala.mundo())
     sala.guardar(entregou)
@@ -654,6 +663,14 @@ it('o item do Acervo que nasceu de um verbete oculto sai de cada lugar como "Ite
     return { caminho, doMestre: doMestre?.includes('ISCA-ITEM'), naMochila: vaga?.nome, guardado: vaga?.doVerbete?.guardado?.nome, vazou: onde(/ISCA/, sala.acabar()) }
   })
   expect(lido).toEqual(Object.keys(CAMINHOS_DO_ACERVO).map((caminho) => ({ caminho, doMestre: true, naMochila: 'Item desconhecido', guardado: 'ISCA-ITEM', vazou: null })))
+})
+
+it('o balcão da varredura vai até o fim: conta o boato, compra a corda, e não dá preço à peça oculta que ele mesmo vende (diria qual é)', () => {
+  const sala = abrirSala(SEM_SABER)
+  const falou = daAna(sala, { type: 'balcao.falar', pinId: BANCA_DO_LOJISTA.id }).outbound[0]?.msg
+  expect(falou).toEqual({ type: 'balcao.conversa', pinId: BANCA_DO_LOJISTA.id, boato: 'O moinho acende sozinho.', ofertas: [{ vagaId: 'corda', paga: 15 }] })
+  expect(daAna(sala, { type: 'balcao.vender', pinId: BANCA_DO_LOJISTA.id, vagaId: 'corda', pedido: 'toque' }).outbound[0]?.msg).toMatchObject({ vendeu: { vagaId: 'corda', recebeu: 15 } })
+  expect(onde(/ISCA/, sala.acabar())).toBeNull()
 })
 
 it('a peça certa serve mesmo oculta, no encaixe e no barco; a que o mestre escondeu à mão pede para revelar, e não diz se servia', () => {

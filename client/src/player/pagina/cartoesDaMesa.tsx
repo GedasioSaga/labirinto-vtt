@@ -18,6 +18,7 @@ import { PlayerPinChooser } from '../PlayerPinChooser'
 import { PlayerItemCard } from '../PlayerItemCard'
 import { isPlayerSafePinImage } from '../../lib/pins'
 import { carriedItemsOf } from '../../lib/items'
+import type { CarriedItem, Token } from '../../types/map'
 import { moedasDe } from '../../lib/troca'
 import { revelacaoDoPino } from '../../cenario/revelacao/doPino'
 import { PlayerPeek } from '../PlayerPeek'
@@ -34,6 +35,12 @@ import { compraNoticeText } from '../compraNotice'
 
 type EntradaDeCartoesDaMesa = Pick<ReturnType<typeof usarMenusNotasECaminho>, 'noteDraft' | 'changePersonalNotes' | 'setNoteDraft' | 'cancelNoteDraft' | 'setOpenTokenId'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'shownPin' | 'closeShownPin' | 'pinChoice' | 'choosePin' | 'closePinChoice' | 'closeItemCard' | 'closePinPeloCartao' | 'abrirRevelacao' | 'closePeek' | 'openToken' | 'closeTokenCard' | 'openClue' | 'closeClue' | 'semPinoNaTela' | 'closeShownClue'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'openPin' | 'itemAberto' | 'itemAbertoLonge' | 'openPinFar' | 'openPinCongelado' | 'openPinABordo' | 'pinTravelers' | 'alcancaPinoAberto' | 'examinarPuzzle'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'setOpenPinId'> & Pick<ReturnType<typeof usarFichasEInventario>, 'map' | 'ownTokens' | 'servePersonagens' | 'inventory' | 'canOpenInventory' | 'inventoryList' | 'closeInventory' | 'itemTexts' | 'ficha' | 'closeFicha' | 'inventarioDoPersonagem'> & Pick<ReturnType<typeof usarDocumentos>, 'gavetaDeDocumentos' | 'linhasDosDocumentos' | 'lerDaLista' | 'fecharGavetaDeDocumentos'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'noCardOnTop'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'askCluePeers'> & {
   state: EstadoNaMesa
+}
+
+/** O que o balcão mostra dela: a mochila das fichas dela e a bolsa. Com mais de uma ficha não se sabe quem paga, e a bolsa não aparece. */
+function oQueElaLeva(tokens: readonly Token[], ownTokens: readonly string[]): { mochila: CarriedItem[]; moedas: number | undefined } {
+  const dela = tokens.filter((token) => ownTokens.includes(token.id))
+  return { mochila: dela.flatMap((token) => carriedItemsOf(token)), moedas: dela.length === 1 ? moedasDe(dela[0]) : undefined }
 }
 
 /**
@@ -133,8 +140,7 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           // O BALCÃO DA LOJA: a conversa com o lojista fica no cartão e acaba quando ele fecha.
           balcao={{
             longe: !alcancaPinoAberto,
-            mochila: ownTokens.flatMap(carriedItemsOf),
-            moedas: ownTokens.length === 1 ? moedasDe(ownTokens[0]) : undefined,
+            ...oQueElaLeva(state.map.tokens, ownTokens),
             conversa: state.balcao?.pinId === openPin.id ? state.balcao : undefined,
             onFalar: () => connection.falarNoBalcao(openPin.id),
             onVender: (vagaId) => connection.venderNoBalcao(openPin.id, vagaId),
