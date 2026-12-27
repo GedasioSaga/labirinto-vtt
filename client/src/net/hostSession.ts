@@ -485,7 +485,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     dropPendingTravel, objetoNaTela, handleMove, handleTravelCancel, dropFrozenTravels,
   } = criarMovimentoNaSessao({
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
-    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, validTravel,
+    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
   })
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
@@ -542,7 +542,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleVehicleLeave,
   } = criarFichaNaSessao({
     options, now, players, byClient, ownership, awayPlayers, lastPisoChangeAt, lastVehicleActionAt, lastTokenPhotoAt, lastTokenJeitoAt,
-    pinAudiences, loans, helperLoans, lastViews, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor,
+    pinAudiences, secretReveals, loans, helperLoans, lastViews, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor,
     inPausedScene, backgroundSceneId, resendView, reply, fichasDoPersonagem, personagensDeJogador, npcDoMestre,
     autoriaDosItens, masterChatSend,
   })

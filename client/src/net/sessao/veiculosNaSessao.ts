@@ -1,7 +1,8 @@
 import { type HostScene, type HostWorld, allScenes, noLadoDeChegada } from './mundoDaSessao'
 import { type ValidTravel } from './registrosDaSessao'
-import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
+import { escondidosDosJogadores, semParedesDaZona } from '../../lib/nevoa/escondidoDosJogadores'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
+import { pisoDe } from '../../lib/pisos'
 import { veiculoDaPorta, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { lotacaoDoVeiculo, veiculoSemLugar, type EhDeJogador } from '../../regras/veiculo/lotacao'
 import { casaDeSaida } from '../../regras/veiculo/saida'
@@ -28,7 +29,8 @@ export function recusaDaPortaDoVeiculo(travel: ValidTravel, quem: readonly Token
   if (veiculoSemLugar(cenas, travel.from.sceneId, travel.to.sceneId, quem, deJogador(cenas, world, posse)) !== null) return 'cheio'
   if (veiculoDaPorta(travel.to.map, travel.partner) === null) return null
   const naChegada = noLadoDeChegada(travel.token, travel.to.map, travel.from.sceneId !== travel.to.sceneId)
-  return casaDeSaida(travel.to.map, travel.partner, naChegada, naChegada.size, escondidosDosJogadores(travel.to.map)) === null ? 'sem_saida' : null
+  // A parede que a zona oculta esconde não conta: "sem saída" num lugar que para ela é chão aberto diria que há parede ali.
+  return casaDeSaida(semParedesDaZona(travel.to.map, pisoDe(travel.partner)), travel.partner, naChegada, naChegada.size, escondidosDosJogadores(travel.to.map)) === null ? 'sem_saida' : null
 }
 
 /** O "Subir": o veículo `vehicleId` de `scene` já não tem lugar, contando quem está no mapa de dentro. */
