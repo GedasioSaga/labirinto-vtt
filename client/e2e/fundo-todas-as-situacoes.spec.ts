@@ -223,6 +223,8 @@ async function abrirMesa(mestre: Page, browser: Browser, baseURL: string | undef
   }
   const mede: Mesa['mede'] = async (rotulo, regra = 'normal') => {
     await chave(true)
+    // O desenho grande leva um instante: antes dele a tela dela é só a cor, e a comparação pegava a troca no meio.
+    await expect(dela.locator('[data-fundo-da-cena]:not([data-fundo-da-cena=""])').first()).toBeAttached({ timeout: ESPERA })
     const ligada = await foto()
     await chave(false)
     const desligada = await foto()
