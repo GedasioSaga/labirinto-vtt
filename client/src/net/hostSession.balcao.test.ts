@@ -152,8 +152,10 @@ describe('o boato', () => {
   it('a tela dela diz só se há quem atenda: aberta de dia, fechada à noite', () => {
     const t = mesa()
     const pino = () => t.tela().map.pins[0]
-    expect(pino()?.balcao).toEqual({ aberta: true })
-    expect(pino()?.loja?.map((i) => i.nome)).toEqual(['Corda', 'Poção'])
+    // Uma difusão só: com nada mudado, a sessão não manda a tela de novo.
+    const deDia = pino()
+    expect(deDia?.balcao).toEqual({ aberta: true })
+    expect(deDia?.loja?.map((i) => i.nome)).toEqual(['Corda', 'Poção'])
     t.virar('noite')
     expect(pino()?.balcao).toEqual({ aberta: false })
   })
