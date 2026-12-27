@@ -24,6 +24,7 @@ import { criarBolhaNoHost } from '../bolhaNoHost'
 import { criarAlavancaNoHost } from '../alavancaNoHost'
 import { criarAlquimiaNoHost } from '../alquimiaNoHost'
 import { criarCassinoNoHost } from '../cassinoNoHost'
+import { criarKenoNoHost } from '../kenoNoHost'
 import { sorteioDoSistema } from '../../lib/jogosDeMesa/sorteio'
 import { itemDoAcervoParaElas, itemGuardadoParaElas, type ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import { criarPescaNoHost } from '../pescaNoHost'
@@ -447,16 +448,25 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     desenhoDoFrasco: (forma, cor) => options.desenhoDoFrasco?.(forma, cor) ?? null,
   })
   // CASSINO: a peça aberta de cada jogador. Quem sorteia é o gerador do sistema; o teste injeta uma semente.
+  const sorteioDoCassino = options.sorteioDoCassino ?? sorteioDoSistema
+  // O prêmio é dito antes de alguém ganhar: o item de um verbete oculto vai como "Item desconhecido".
+  const premioDoCassino = (itemId: string) => {
+    const item = pecaDoAcervo(itemId)
+    return item === null ? null : itemDoAcervoParaElas(item, itemId, options.getPreludio?.() ?? null)
+  }
   const cassinoNoHost = criarCassinoNoHost({
     conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null,
     nomeDe: (playerId) => players.get(playerId)?.name ?? '',
     randomId: () => randomId(),
-    sorteio: options.sorteioDoCassino ?? sorteioDoSistema,
-    // O prêmio é dito antes de alguém ganhar: o item de um verbete oculto vai como "Item desconhecido".
-    pecaDoAcervo: (itemId) => {
-      const item = pecaDoAcervo(itemId)
-      return item === null ? null : itemDoAcervoParaElas(item, itemId, options.getPreludio?.() ?? null)
-    },
+    sorteio: sorteioDoCassino,
+    pecaDoAcervo: premioDoCassino,
+  })
+  // KENO: a rodada de cada painel, com o relógio da sessão. Quem está em cada um é o cassino que diz.
+  const kenoNoHost = criarKenoNoHost({
+    agora: () => now(),
+    randomId: () => randomId(),
+    conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null,
+    quemJoga: () => cassinoNoHost.noKeno(),
   })
   // MINIGAME DE PESCA: uma sessão por pino (a de agora ou a última), para o painel.
   const pescaNoHost = criarPescaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId() })
@@ -573,7 +583,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     pendingHides, lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt,
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
-    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, pescaNoHost,
+    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, kenoNoHost, sorteioDoCassino, premioDoCassino, pescaNoHost,
     tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, itemParaElas,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,

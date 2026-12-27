@@ -37,13 +37,14 @@ export function CassinoDoObjetoFicha({ propId, peca }: { propId: string; peca: P
     if (desafio !== undefined) useMapStore.getState().updateDesafio(desafio.id, { minigame: novo })
   }
   const ehBalcao = peca === 'balcao'
+  const ehKeno = peca === 'keno'
   return (
     <>
-      <Toggle label={ehBalcao ? 'Trocar fichas neste balcão' : 'Jogar nesta máquina'} checked={minigame !== null} onChange={ligar} describedBy={explicacaoId} />
+      <Toggle label={ehBalcao ? 'Trocar fichas neste balcão' : ehKeno ? 'Jogar neste painel' : 'Jogar nesta máquina'} checked={minigame !== null} onChange={ligar} describedBy={explicacaoId} />
       <span className="lb-label" id={explicacaoId}>
-        {minigame === null ? 'Desligado, é só um móvel.' : ehBalcao ? 'Quem encosta a ficha no balcão toca nele e pega ou troca fichas.' : 'Quem encosta a ficha na máquina toca nela e joga.'}
+        {minigame === null ? 'Desligado, é só um móvel.' : ehBalcao ? 'Quem encosta a ficha no balcão toca nele e pega ou troca fichas.' : ehKeno ? 'Quem encosta a ficha no painel toca nele e joga, todos na mesma rodada.' : 'Quem encosta a ficha na máquina toca nela e joga.'}
       </span>
-      {minigame !== null && !ehBalcao && <VerETestar jogo="cassino" />}
+      {minigame !== null && !ehBalcao && !ehKeno && <VerETestar jogo="cassino" />}
       {desafio !== undefined && minigame !== null && <PainelDoCassino pinId={desafio.id} minigame={minigame} onChange={mudar} naFicha pecaFixa />}
     </>
   )

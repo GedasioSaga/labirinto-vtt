@@ -6,7 +6,7 @@ import { miniaturaDaVistaDoAlto, miniaturaDoFundo } from '../../lib/vista/miniat
 import { ehVistaDoAlto } from '../../lib/vista/paisagemNaTela'
 import { ehFundoDaCena, FICHA_DO_FUNDO, fundoNoLugarDoEscuro } from '../../regras/fundoDaCena'
 import { efeitoDeFora, frasedeFora } from '../../regras/vistaDoPredio'
-import { useFundoNoEditor } from '../../stores/fundoNoEditorStore'
+import { useFundoNoEditor, useFundoSendoPintado } from '../../stores/fundoNoEditorStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { PAISAGENS, type IdDaPaisagem, type Periodo } from '../../types/map'
@@ -22,6 +22,8 @@ const T = {
   titulo: 'Fundo da cena',
   sobre: 'Aparece atrás do mapa, onde não há chão. Os jogadores veem o mesmo.',
   sem: 'Sem fundo',
+  pintando: 'Pintando o fundo...',
+  naMiniatura: 'Pintando',
   doAlto: 'Vistas do alto',
   altura: 'Altura',
   voltarACor: 'Voltar à cor de fábrica',
@@ -124,10 +126,11 @@ function Miniatura({ id }: { id: IdDoFundo | IdDaPaisagem }) {
   )
 }
 
-function Opcao({ id, nome, escolhida, focavel, onEscolher }: { id: IdDoFundo | IdDaPaisagem | null; nome: string; escolhida: boolean; focavel: boolean; onEscolher: () => void }) {
+function Opcao({ id, nome, escolhida, focavel, pintando, onEscolher }: { id: IdDoFundo | IdDaPaisagem | null; nome: string; escolhida: boolean; focavel: boolean; pintando: boolean; onEscolher: () => void }) {
   return (
     <button type="button" role="radio" className="lb-fundo__opcao" aria-checked={escolhida} tabIndex={focavel ? 0 : -1} data-fundo={id ?? 'nenhum'} onClick={onEscolher}>
       {id === null ? <span className="lb-fundo__figura lb-fundo__figura--sem" /> : <Miniatura id={id} />}
+      {pintando && <span className="lb-fundo__pintando" aria-hidden="true">{T.naMiniatura}</span>}
       <span className="lb-fundo__nome">{nome}</span>
     </button>
   )
@@ -231,11 +234,13 @@ export function FundoDaCena() {
   const cenaEscura = useMapStore((s) => s.map.dark === true)
   const mostrar = useFundoNoEditor((s) => s.mostrar)
   const definirMostrar = useFundoNoEditor((s) => s.definir)
+  const sendoPintado = useFundoSendoPintado((s) => s.pintando)
   const doAltoId = useId()
   const dicaId = useId()
   const noEscuroId = useId()
   const ligado = fora !== undefined && fora.desligado !== true ? fora : undefined
   const escolhido = ligado?.paisagem ?? null
+  const pintando = sendoPintado && mostrar && escolhido !== null
   const noEscuro = ligado !== undefined && !cenaEscura && fundoNoLugarDoEscuro(ligado)
   const mudarNoEscuro = (valor: boolean) => {
     if (ligado === undefined) return
@@ -248,7 +253,7 @@ export function FundoDaCena() {
     setFora(id === null ? undefined : trocar(fora, id))
   }
   const opcao = (id: IdDoFundo | IdDaPaisagem | null) => (
-    <Opcao key={id ?? 'nenhum'} id={id} nome={id === null ? T.sem : nomeDe(id)} escolhida={id === escolhido} focavel={id === escolhido} onEscolher={() => escolher(id)} />
+    <Opcao key={id ?? 'nenhum'} id={id} nome={id === null ? T.sem : nomeDe(id)} escolhida={id === escolhido} focavel={id === escolhido} pintando={pintando && id === escolhido} onEscolher={() => escolher(id)} />
   )
   return (
     <div className="gr-paginas gr-paginas__corpo">
@@ -260,6 +265,7 @@ export function FundoDaCena() {
             <h4 className="lb-fundo__divisa" id={doAltoId}>{T.doAlto}</h4>
             <div className="lb-fundo__grade" role="group" aria-labelledby={doAltoId}>{PAISAGENS.map(opcao)}</div>
           </div>
+          <p role="status" className="lb-sr-only">{pintando ? T.pintando : ''}</p>
           {ligado !== undefined && (
             <>
               <AvisoDoChao noEscuro={noEscuro} />

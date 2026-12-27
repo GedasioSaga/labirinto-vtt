@@ -418,6 +418,10 @@
  * `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.voltar` e `cassino.sair`. Página antiga
  * ignora; mestre antigo recusa (`error invalid_message`) e nenhuma ficha se gasta.
  *
+ * 27/12/2026 (o keno, `protocoloDoKeno.ts`), tudo aditivo. O painel abre pela `cassino.maquina`, com `peca` 'keno' e o campo novo
+ * `dourada`. Mestre -> jogador, só a quem o abriu: `keno.mesa` e `keno.sorteio`. Jogador -> mestre: `keno.apostar`, `keno.tirar` e
+ * `keno.vi`. A página antiga não conhece a peça e não a abre; o mestre antigo nunca a manda.
+ *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e
