@@ -40,6 +40,11 @@ export interface DesenhoNoPalco {
   /** A tinta de uma cópia, em frações por canal; passa de 1 quando o "Escuro" fica abaixo do de fábrica. */
   tingir(copia: 0 | 1, tinta: readonly [number, number, number]): void
   sincronizar(quadro: QuadroDoFundo): void
+  /**
+   * Antes do "Exportar imagem": pinta o que a imagem pede e a tela não tem. O que volta solta isso. Ausente = o desenho já sai
+   * nítido em qualquer tamanho.
+   */
+  prepararImagem?(quadro: QuadroDoFundo): Promise<() => void>
   destruir(): void
 }
 
@@ -58,6 +63,20 @@ const RENTE = 1e6
 /** A escala que o tamanho do MAPA pede: mapa maior, desenho maior, com a mesma composição. */
 export const escalaDoMapa = (lado: number): number => (lado >= LADO_DE_REFERENCIA ? lado / LADO_DE_REFERENCIA : Math.max(MENOR_ESCALA, Math.sqrt(lado / LADO_DE_REFERENCIA)))
 export const escalaDoTamanho = (tamanho: number): number => (Math.max(1, tamanho) / TAMANHO_DE_REFERENCIA) ** FORCA_DO_TAMANHO
+
+/** A imagem de um mapa inteiro mostra o céu, o mar e a areia como uma tela deste lado, em px. */
+const LADO_DA_IMAGEM_NA_TELA = 1000
+
+/**
+ * O quadro com que o desenho macio faz a conta. A lente lê o tamanho da casa em px: numa imagem com o dobro dos px, a nuvem
+ * sairia noutra composição, e não a mesma mais nítida. Então a conta é a de uma tela menor, e o desenho sai `k` vezes maior.
+ */
+export function quadroDaImagem(quadro: QuadroDoFundo): { readonly quadro: QuadroDoFundo; readonly k: number } {
+  const { tela, camera } = quadro
+  const k = quadro.dePassagem ? Math.max(1, Math.max(tela.width, tela.height) / LADO_DA_IMAGEM_NA_TELA) : 1
+  if (k === 1) return { quadro, k }
+  return { quadro: { ...quadro, tela: { width: tela.width / k, height: tela.height / k }, camera: { x: camera.x / k, y: camera.y / k, escala: camera.escala / k } }, k }
+}
 
 export interface LenteDoFundo {
   /** O ponto do desenho no meio da tela, em casas do desenho, contadas do meio do mapa. */

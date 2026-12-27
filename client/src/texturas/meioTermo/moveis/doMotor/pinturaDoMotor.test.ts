@@ -37,15 +37,17 @@ describe('caracterização do motor dos móveis', () => {
     const tresQuartos = doCodigo.map((t) => linhaDoTipo(t, 'tres-quartos'))
     // 23/12/2026: 526 -> 575 tipos, com os 48 da arte nova (item 16) e a mesa de alquimia (079b55619). A digital só dos 526
     // de antes, medida à parte, continua 58315499 de cima e 335884541 na 3/4: nenhum móvel antigo mudou.
+    // 27/12/2026 (a chave `GRADES_QUE_ABREM` ligada): só `jaulaDeChao`, porque a jaula nova nasce vazia, para caber uma ficha. Com ela na
+    // versão de partida (o preso desenhado, a das jaulas já postas), as digitais seguem 3274289694 e 177462952.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 3274289694,
+        "deCima": 2509973878,
         "tipos": 575,
-        "tresQuartos": 177462952,
+        "tresQuartos": 2942116061,
       }
     `)
   }, 600_000)

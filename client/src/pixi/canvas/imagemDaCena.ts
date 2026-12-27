@@ -126,6 +126,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     cena: MapData
     /** A chave do terreno pintado à parte: a exportação e a miniatura não dividem a pintura uma da outra. */
     cenaDoTerreno: string
+    /** Pinta o fundo da cena na nitidez da imagem, o que leva alguns segundos. A miniatura é pequena e não paga por isso. */
+    fundoNitido: boolean
     /** O que só esta imagem esconde, além das camadas de trabalho (a miniatura: os nomes, borrão numa caixa de 40 px). */
     esconderTambem: readonly Container[]
     /** Tira a imagem do palco já trocado (`frame` em px da imagem). Roda UMA vez, dentro da troca. */
@@ -155,8 +157,20 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const fundoDaImagem = telaDoFundo === null ? null : Texture.from(telaDoFundo, true)
     // BORDAS VIVAS (22/12/2026, itens 6 e 7): as da imagem saem do mapa DELA, sem as da sala secreta.
     const bordasDaImagem = ctx.destroyed ? null : await ctx.bordasNoEditor.pintarAParte(mapaDaImagem)
+    const daImagem = new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale)))
+    // O canto do quadro vai para o canto da imagem.
+    const cameraDaImagem: Camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
+    let soltarFundoNitido = (): void => undefined
+    if (pedido.fundoNitido && !ctx.destroyed) {
+      try {
+        soltarFundoNitido = await ctx.fundoDaCena.prepararImagem(daImagem, { x: cameraDaImagem.x, y: cameraDaImagem.y, escala: scale })
+      } catch (erro: unknown) {
+        console.warn('[exportar] o fundo da cena na nitidez da imagem falhou; ela sai com o da tela', erro)
+      }
+    }
     // O mapa fechou durante a espera: o palco já não existe para trocar.
     if (ctx.destroyed) {
+      soltarFundoNitido()
       bordasDaImagem?.destroy({ children: true })
       fundoDaImagem?.destroy(true)
       for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
@@ -256,8 +270,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)
       const bordasDoPalco = ctx.bordasNoEditor.camada
       if (bordasDaImagem !== null) bordasDoPalco.parent?.addChildAt(bordasDaImagem, bordasDoPalco.parent.getChildIndex(bordasDoPalco) + 1)
-      // O canto do quadro vai para o canto da imagem.
-      ctx.camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
+      ctx.camera = cameraDaImagem
       ctx.world.position.set(ctx.camera.x, ctx.camera.y)
       ctx.world.scale.set(scale)
       ctx.roomNamesRenderer.setCameraScale(scale)
@@ -287,10 +300,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.syncTextResolution()
       // As sombras da imagem saem na hora, do mapa dela: a do palco é desenhada pelo relógio, e aqui não há relógio.
       ctx.sombrasNoEditor.desenharJa(mapaDaImagem, quadro, scale)
-      const daImagem = new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale)))
       return ctx.fundoDaCena.comTamanho(daImagem, () => pedido.extrair(daImagem))
     } finally {
       ctx.exportScene = null
+      soltarFundoNitido()
       tirarCamadasDaImagem()
       ctx.backgroundSprite.texture = texturaDoFundo
       fundoDaImagem?.destroy(true)
@@ -354,6 +367,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       paraJogadores: !options.masterOnly,
       tapaOSegredo: !options.masterOnly,
       cenaDoTerreno: `${source.id}|imagem`,
+      fundoNitido: true,
       esconderTambem: [],
       extrair: (frame) => ctx.app.renderer.extract.base64({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR, format: 'png' }),
     })
@@ -382,6 +396,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       paraJogadores: true,
       tapaOSegredo: false,
       cenaDoTerreno: `${plano.mapa.id}|miniatura`,
+      fundoNitido: false,
       esconderTambem: [ctx.roomNamesContainer, ctx.nomesDosLugaresContainer, ctx.textLabelsContainer],
       extrair: (frame) => ctx.app.renderer.extract.canvas({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR }),
     })

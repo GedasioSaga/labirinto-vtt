@@ -12,6 +12,7 @@ import { type DoorKeyUse, type BarDispute, type TrancaAviso, type DoorRequest, t
 import { type Ferrolho, type PendingDoor, type PendingHide, type PendingItem, type PendingPurchase, type PlayerRecord, type PendingBarDispute, type Barra } from './registrosDaSessao'
 import { passageOf, pinSummary } from '../../lib/pins'
 import { alcancaPino } from '../../regras/alcance'
+import { alcancaOBalcao } from '../../regras/populacao/loja/encostar'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { clampTokenActionReply } from '../../lib/tokenActions'
 import { type ItemNoMapa, acharItemNoMapa, fichaAlcancaItem, pegarItemChange } from '../../lib/itemNoMapa'
@@ -563,9 +564,9 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const noRecorte = view.map.pins.find((p) => p.id === pin.id)
     if (noRecorte === undefined) return null
     const owned = new Set(ownership[playerId] ?? [])
-    // ALCANCE PELO OBJETO (J9): a banca no meio do objeto que barra, pelo recorte dele.
+    // ALCANCE PELO OBJETO (J9): a banca no meio do objeto que barra, ou em cima do balcão, pelo recorte dele.
     const pelosObjetos = alcancePeloObjeto(view.map)
-    const reaching = view.map.tokens.filter((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, pelosObjetos))
+    const reaching = view.map.tokens.filter((t) => owned.has(t.id) && alcancaOBalcao(t, noRecorte, view.map, pelosObjetos))
     // A ficha do MAPA DO MESTRE, não a do recorte: é a mochila dela que cresce.
     const token = reaching.map((t) => map.tokens.find((m) => m.id === t.id)).find((t): t is Token => t !== undefined)
     return { pin, noRecorte, token: token ?? null }

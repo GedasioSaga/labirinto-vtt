@@ -10,7 +10,7 @@ export const LIGAR = 'Ligar a um evento'
 export const LIGAR_MAIS = 'Ligar a mais um evento'
 export const CANCELAR = 'Cancelar'
 export const NO_TETO = 'Chegou ao teto de 12 eventos nesta alavanca. Tire um para ligar outro.'
-export const NADA_ALI = 'Aí não há nada para ligar. Clique numa comporta, ralo, porta, água, luz, gás ou sala.'
+export const NADA_ALI = 'Aí não há nada para ligar. Clique numa comporta, grade, jaula, ralo, porta, água, luz, gás ou sala.'
 export const NAO_COUBE = 'Não deu para ligar: esta alavanca já tem 12 eventos.'
 
 /** O aviso sobre o mapa enquanto o clique está armado. */
@@ -20,7 +20,7 @@ export function avisoNoMapa(): string {
 
 /** A dica embaixo da frase, sem nenhum evento ainda. */
 export function dicaSemEvento(gesto: GestoDoAcionavel): string {
-  return gesto === 'girar' ? 'Aponte no mapa o que esta válvula mexe: a comporta, uma porta, uma água, uma luz, a sala ou o gás.' : 'Aponte no mapa o que esta alavanca mexe: a comporta, uma porta, uma água, uma luz, a sala ou o gás.'
+  return gesto === 'girar' ? 'Aponte no mapa o que esta válvula mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.' : 'Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.'
 }
 
 export const QUEM_ACIONA_ROTULO = 'Quem aciona'

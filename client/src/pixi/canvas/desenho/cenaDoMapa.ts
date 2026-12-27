@@ -4,7 +4,7 @@ import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { compileFloor } from '../../../lib/floorSdf'
 import { forcaDoFundo } from '../../../lib/fundoDoJogador'
 import { isHidden } from '../../../lib/itemTransform'
-import { visibleProps } from '../../../lib/layers'
+import { visibleProps, visibleTokens } from '../../../lib/layers'
 import { layoutMapFrame } from '../../../lib/mapFrame'
 import { hexToRgb, rasterizeMinimap } from '../../../lib/minimapRaster'
 import { estatuasEmpurradasAgora } from '../../../lib/movimentoRemoto'
@@ -26,6 +26,7 @@ import { createFantasmaDeTesteRenderer } from '../../fantasmaDeTeste'
 import type { createFogosDoMapa } from '../../fogosDoMapa'
 import { registrarFichasDoImpacto } from '../../impactoNasFichas'
 import { comoNoPasso } from '../../passagens/comoNoPasso'
+import type { BarrasPorCima } from '../../passagens/barrasPorCima'
 import { criarPassagensAndando } from '../../passagens/passagensAndando'
 import { type criarPilha, type criarPorNo, distribuir, noDoItem } from '../../pilhaDeCamadas'
 import type { criarPisoDeBaixoNoEditor } from '../../pisoDeBaixoNoEditor'
@@ -70,6 +71,7 @@ export interface ContextoDaCenaDoMapa {
   readonly redrawMapBounds: () => void
   readonly redrawTokens: () => void
   readonly pisoDeBaixo: ReturnType<typeof criarPisoDeBaixoNoEditor>
+  readonly barrasPorCima: BarrasPorCima
 }
 
 export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
@@ -167,6 +169,7 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     soltarSoOImpacto()
     soltarPecasVivas()
     passagens.destruir()
+    ctx.barrasPorCima.destruir()
   }
   const fantasmaRenderer = createFantasmaDeTesteRenderer(ctx.fantasmaDeTesteContainer, { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion })
   ctx.redrawFantasmaRef.current = ctx.redrawFantasma
@@ -215,6 +218,19 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
   // A GRADE E A PORTA QUE ANDAM (26/12/2026): a folha sai num nó por cima até chegar.
   const passagens = criarPassagensAndando({ ticker: ctx.app.ticker, aoParar: () => redrawProps() })
 
+  /** AS BARRAS DA JAULA por cima da ficha presa (27/12/2026): no fim dos objetos e no fim das fichas, que são as duas metades da conta. */
+  const redrawBarras = () => {
+    const { map } = ctx.sceneState()
+    ctx.barrasPorCima.mostrar(visibleProps(map.props, map), visibleTokens(map.tokens, map), {
+      escala: ctx.camera.scale,
+      resolucao: ctx.app.renderer.resolution,
+      vistaDosMoveis: map.vistaDosMoveis,
+      grade: map.grid,
+      anda: passagens.anda,
+      alfa: (p) => (isHidden(p) ? HIDDEN_PROP_GHOST_ALPHA : 1),
+    })
+  }
+
   const redrawProps = () => {
     // Par que ganhou ou perdeu nó por causa de um móvel: paredes, linhas e cia. repintam pelos portões.
     if (ctx.atualizarPilha().formas) ctx.redrawShapes()
@@ -247,6 +263,7 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     // Mesmo motivo do redraw de tokens: `movePropLive` não acorda o redraw
     // de formas, e sem isto as alças ficam na posição de onde o prop saiu.
     ctx.redrawEditHandles()
+    redrawBarras()
   }
 
   let backgroundLoadToken = 0
@@ -306,5 +323,5 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     ctx.redrawTokens()
     redrawProps()
   }
-  return { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBackground, redrawPisoDeBaixo, redrawScene }
+  return { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBarras, redrawBackground, redrawPisoDeBaixo, redrawScene }
 }

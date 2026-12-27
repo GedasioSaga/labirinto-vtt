@@ -123,7 +123,8 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   // A cisterna do esgoto (08/12/2026, protótipo aprovado `docs/design/agua-niveis/`): com água parada (a de partida) ou seca.
   cisterna: { rotulo: 'Água', opcoes: [{ id: 'comAgua', nome: 'Com água' }, { id: 'seca', nome: 'Seca' }] },
   raloDeMasmorra: { rotulo: 'Versão', opcoes: [{ id: 'seco', nome: 'Seco' }, { id: 'transbordando', nome: 'Transbordando' }] },
-  gradeDeCorredor: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'arrombada', nome: 'Arrombada' }] },
+  // A aberta (27/12/2026, abre e fecha) corre para dentro da parede: entra no fim, e a inteira segue a de partida.
+  gradeDeCorredor: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'arrombada', nome: 'Arrombada' }, ...(GRADES_QUE_ABREM ? [{ id: 'aberta', nome: 'Aberta' }] : [])] },
   // Lote L06: a cidade medieval. A placa de hoje é a da caneca (a taverna); a Correndo da fonte tem o fio de água.
   placaDeLoja: {
     rotulo: 'Ofício',
