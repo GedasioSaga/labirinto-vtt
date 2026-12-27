@@ -15,7 +15,7 @@
 //   3. o Gui, motorista, toca o poço e passa: lê "Você chegou"; o cesto, ele e a
 //      Bia chegam ao Poço, a bordo, no mesmo afastamento; a Bia lê "Você viajou
 //      no veículo" (e não "O mestre levou você"); as duas telas mostram
-//      "No veículo · motorista" e "No veículo";
+//      "Você dirige" e "Gui dirige";
 //   4. INICIATIVA: na vez da Bia, o Gui perde o "Descer do veículo"; na vez dele, volta.
 // O lado do mestre no app Tauri (painel, Caixa de Pedidos) NÃO é aberto aqui;
 // o "Deixar ir" e o atalho na mesma cena estão nos testes da sessão

@@ -7,8 +7,8 @@
 // task-jornada-so-a-propria-ficha-arrasta.spec.ts. O mapa do mestre muda pelas
 // regras puras de verdade (mapFactory.setTokenPosition, lib/vehicle.ts): é o
 // que o App faz com o `applyMove`/`applyVehicle` da sessão, sem as stores.
-//   1. o Gui, encostado no cesto, vê "Subir no veículo", sobe e lê "No veículo · motorista";
-//   2. a Bia sobe depois e lê só "No veículo";
+//   1. o Gui, encostado no cesto, vê "Subir no veículo", sobe e lê "Você dirige";
+//   2. a Bia sobe depois e lê "Gui dirige";
 //   3. o Gui arrasta a ficha dele: o cesto e a Bia andam junto, mesmo deslocamento;
 //   4. a Bia arrasta a dela: não anda, e a tela diz "A bordo: desça para andar";
 //   5. o Gui toca "Descer do veículo": fica a pé e a Bia vira a motorista.
