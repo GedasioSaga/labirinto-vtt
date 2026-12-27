@@ -105,7 +105,7 @@ function passoDaGenteNoTique(sceneId: string, indice: number, agora: number, dtD
 }
 
 /** Onde a vida anda agora: a cena aberta e as de fundo que abriram; no mapa solto, só ele. */
-function cenasDaVida(): readonly CenaDaVida[] {
+export function cenasDaVida(): readonly CenaDaVida[] {
   const cenas = useAdventureStore.getState().cenasDaRotina()
   return cenas.length > 0 ? cenas : [{ sceneId: MAPA_SOLTO, map: useMapStore.getState().map }]
 }
