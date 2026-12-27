@@ -82,6 +82,7 @@ export function PlayerBalcao({ aberta, longe, mochila, moedas, conversa, onFalar
               ))}
             </ul>
           )}
+          {aVender.length > 0 && aVender.length < mochila.length && <p className="pp-balcao__nota">O resto da sua mochila ele não compra: não tem preço ou está em uso.</p>}
         </>
       )}
       <p className="pp-balcao__status" role="status">

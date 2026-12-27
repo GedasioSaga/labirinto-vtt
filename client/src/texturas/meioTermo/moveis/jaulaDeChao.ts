@@ -133,7 +133,8 @@ function porta(giro: number, comCadeado: boolean, comEstrutura: boolean): Montar
   }
 }
 
-const montarJaula = (como: ComoEstaAJaula): MontarMovel => (c, cena) => {
+/** `comChao` = com a palha, o preso e a corrente; sem eles é só o ferro, o que passa por cima da ficha presa. */
+const montarJaula = (como: ComoEstaAJaula, comChao = true): MontarMovel => (c, cena) => {
   const comPreso = como === 'preso'
   const vaoAberto = como === 'aberta' || como === 'semPorta'
   const { hw, hh, peca: P } = c
@@ -188,6 +189,7 @@ const montarJaula = (como: ComoEstaAJaula): MontarMovel => (c, cena) => {
   }
 
   // ---------- no chão: o ninho de palha, o preso e a corrente ----------
+  if (comChao) {
   const px = -2.2 * k
   const py = 1.6 * k
   // O ninho: um monte só, embaixo e atrás do preso, de fiapos curtos quase paralelos (espalhada, a palha virava
@@ -234,6 +236,7 @@ const montarJaula = (como: ComoEstaAJaula): MontarMovel => (c, cena) => {
     const cy = ey + (ay - 1.6 - ey) * t + Math.sin(t * Math.PI) * 1.6 * k
     const a = Math.atan2(ay - ey, ax - ex)
     L.push(P(noChao(elo(cx, cy, a, i % 2 === 0, k)), ferro, { tabua: 0, bisel: 0.5, contorno: 0.34, tom: 0.92, metal: 0.5, semente: 9340 + i }))
+  }
   }
   }
 
@@ -287,5 +290,7 @@ export const montarJaulaDeChao = montarJaula('preso')
 export const montarJaulaVazia = montarJaula('vazia')
 export const montarJaulaAberta = montarJaula('aberta')
 export const montarJaulaSemPorta = montarJaula('semPorta')
+/** Só o ferro, por cima da ficha presa: na versão com o preso desenhado a porta é outra, e aberta ela já saiu do caminho. */
+export const montarFerroDaJaula = (como: 'preso' | 'vazia' | 'semPorta'): MontarMovel => montarJaula(como, false)
 /** A folha da porta fechada, sozinha e já sem o cadeado: a tela a gira na dobradiça. */
 export const montarPortaDaJaula = porta(0, false, false)

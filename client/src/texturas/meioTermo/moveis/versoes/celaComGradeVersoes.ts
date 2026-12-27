@@ -126,14 +126,14 @@ function sombraNoPiso(P: CriarPeca, L: Peca[], forma: Forma, m: MedidasDaCela, s
   L.push(P(f, SOMBRA_NO_PISO, { bisel: 0, contorno: 0, alfa: ALFA_DA_SOMBRA_NO_PISO, suave, semente }))
 }
 
-/** A folha aberta: girou `ABERTURA` para dentro no eixo das dobradiças, no batente da esquerda. */
-function folhaAberta(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela): void {
+/** A folha girada `angulo` para dentro no eixo das dobradiças, no batente da esquerda. A que a tela gira vai sem a sombra das lajes, que rodaria com ela. */
+function folhaGirada(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela, angulo: number, comSombra: boolean): void {
   const P = c.peca
   const ferro = c.m.grade
   const L = cena.partes
   const { k } = m
-  const ux = Math.cos(-ABERTURA)
-  const uy = Math.sin(-ABERTURA)
+  const ux = Math.cos(-angulo)
+  const uy = Math.sin(-angulo)
   const hx = -m.porta
   const hy = m.Y
   const comprido = 2 * m.porta
@@ -144,10 +144,10 @@ function folhaAberta(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela): void {
   const montantes: Ponto[] = [ponto(m.folga + m.rb), ponto(comprido - m.folga)]
   const [sx, sy] = [SOMBRA_X * m.altura, SOMBRA_Y * m.altura]
   // A sombra da folha nas lajes: cada barra e o trilho, deitados para baixo à direita.
-  ;[...barras, ...montantes].forEach(([x, y], i) => sombraNoPiso(P, L, capsula(x, y, x + sx, y + sy, m.rb * 1.1), m, 1.1, 14000 + i))
+  if (comSombra) [...barras, ...montantes].forEach(([x, y], i) => sombraNoPiso(P, L, capsula(x, y, x + sx, y + sy, m.rb * 1.1), m, 1.1, 14000 + i))
   const [ax, ay] = ponto(m.folga)
   const [bx, by] = ponto(comprido - m.folga * 0.4)
-  sombraNoPiso(P, L, barra(ax + sx, ay + sy, bx + sx, by + sy, 2 * m.mt), m, 2, 14010)
+  if (comSombra) sombraNoPiso(P, L, barra(ax + sx, ay + sy, bx + sx, by + sy, 2 * m.mt), m, 2, 14010)
   barras.forEach(([x, y], i) => {
     const forma = elipse(x, y, m.rb, m.rb)
     cena.sombras.push({ forma, z: m.altura, ...SOMBRA_DA_BARRA })
@@ -296,7 +296,7 @@ function folhaCaida(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela): void {
 const montarCelaAberta: MontarMovel = (c, cena) => {
   const m = medidas(c)
   celaSemAPorta(c, cena, m, true)
-  folhaAberta(c, cena, m)
+  folhaGirada(c, cena, m, ABERTURA, true)
   cadeadoNoChao(c, cena, m)
 }
 
@@ -306,6 +306,10 @@ const montarCelaArrombada: MontarMovel = (c, cena) => {
   folhaCaida(c, cena, m)
   dobradicasArrancadas(c, cena, m)
 }
+
+/** O que não se mexe enquanto a porta gira na tela, e a porta sozinha, fechada e já sem o cadeado (`../passagensDesenhadas.ts`). */
+export const montarCelaSemPorta: MontarMovel = (c, cena) => celaSemAPorta(c, cena, medidas(c), true)
+export const montarPortaDaCela: MontarMovel = (c, cena) => folhaGirada(c, { partes: cena.partes, sombras: [] }, medidas(c), 0, false)
 
 export const versoesDoCelaComGrade: VersoesDesenhadas = {
   aberta: montarCelaAberta,

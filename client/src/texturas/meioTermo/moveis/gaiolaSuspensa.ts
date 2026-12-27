@@ -37,7 +37,7 @@ import { G, QUARTO, type MontarMovel } from './contexto'
 // ---------- os materiais fixos ----------
 
 /** O ferro batido das tiras, do braço e das cintas (o da placa de loja). */
-const FERRO: MaterialDaPeca = { classe: 'metal', rgb: rgb(tomDoMeio('ferro', 0.9)) }
+export const FERRO: MaterialDaPeca = { classe: 'metal', rgb: rgb(tomDoMeio('ferro', 0.9)) }
 /** O latão do cadeado, escurecido. */
 const LATAO: MaterialDaPeca = { classe: 'metal', rgb: rgb(tomDoMeio('latao', 0.82)) }
 /** O escuro do buraco da chave e da sombra pintada de cima. */
@@ -828,23 +828,28 @@ function sombrasNoChao(pl: Planta, cena: Cena): void {
 export const montarGaiolaSuspensa: MontarMovel = (c, cena) => {
   const q = quartosDoGiro(c.giro)
   const k = limitar(Math.min(c.w, c.h) / G, ESCALA_MINIMA, ESCALA_MAXIMA)
-  const pl: Planta = {
+  const plantaGirada = (quartos: number): Planta => ({
     k,
     mad: c.m.madeira,
-    poste: girarPonto(POSTE_X * c.hw, LINHA_Y * c.hh, q),
-    gaiola: girarPonto(GAIOLA_X * c.hw, LINHA_Y * c.hh, q),
-    rumo: girarPonto(1, 0, q),
+    poste: girarPonto(POSTE_X * c.hw, LINHA_Y * c.hh, quartos),
+    gaiola: girarPonto(GAIOLA_X * c.hw, LINHA_Y * c.hh, quartos),
+    rumo: girarPonto(1, 0, quartos),
     vao: (GAIOLA_X - POSTE_X) * c.hw,
-    porta: -q * QUARTO,
-  }
+    porta: -quartos * QUARTO,
+  })
+  const pl = plantaGirada(q)
+  // Girada e vista de cima (27/12/2026): o alto sai sem giro, e a volta da cena inteira o põe no lugar. As faixas da 3/4 ficam
+  // de fora: sem subir, elas se empilhavam no chão, e a gaiola girada aparecia picada.
+  const soDeCima = q !== 0 && c.vista !== 'tres-quartos'
   cena.corDoPiso = ESCURO_DO_FERRO
 
   // 1. As sombras no chão, que as duas vistas mostram.
   sombrasNoChao(pl, cena)
 
-  // 2. De cima (sem giro; girada, a cena só serve à 3/4): a cruz, a gaiola, o braço e o alto do poste.
-  if (q === 0) {
-    for (const grupo of [cruzDeCima(pl), gaiolaDeCima(pl), bracoDeCima(pl), posteDeCima(pl)]) porDeCima(c.peca, cena, grupo)
+  // 2. De cima: a cruz, a gaiola, o braço e o alto do poste. A cena girada da 3/4 não os leva.
+  if (q === 0 || soDeCima) {
+    const alto = plantaGirada(0)
+    for (const grupo of [cruzDeCima(alto), gaiolaDeCima(alto), bracoDeCima(alto), posteDeCima(alto)]) porDeCima(c.peca, cena, grupo)
   }
 
   // 3. A 3/4, de trás para a frente. A gaiola atrás do poste (o braço apontando para o fundo) vem antes de tudo;
@@ -872,7 +877,7 @@ export const montarGaiolaSuspensa: MontarMovel = (c, cena) => {
     corrente(pl, por)
     gaiola(pl, por)
   }
-  fatiar(pecaNaTela(c.peca, q), cena, frente, q === 0)
+  if (!soDeCima) fatiar(pecaNaTela(c.peca, q), cena, frente, q === 0)
 
   // 4. Girada, as sombras (e os pinos, que são sombras) saem desgiradas: a volta da 3/4 as põe no lugar.
   if (q !== 0) {

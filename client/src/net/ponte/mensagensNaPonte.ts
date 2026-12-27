@@ -9,6 +9,7 @@ import { linhasDoAviso } from '../../lib/ajusteDaFicha'
 import { isRecord } from '../../lib/fio/validar'
 import { useTentativasNasFechadurasStore } from '../../stores/tentativasNasFechadurasStore'
 import type { Combinado } from '../../transicoes/largada'
+import type { ApelidosDoVulto } from '../apelidosDoVulto'
 import type { ToastSink } from '../avisosDaPonte'
 import type { DancaDesfechoSinal } from '../dancaNoHost'
 import type { AppliedDocumento } from '../documentoNoHost'
@@ -117,6 +118,7 @@ export interface ContextoDasMensagens {
   announceCabineCall: (chamada: ChamadaParaMestre) => void
   tellLockAttempt: (attempt: LockAttempt) => void
   tellMarkPlaced: (mark: AppliedMark) => void
+  apelidos: ApelidosDoVulto
 }
 
 export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
@@ -198,6 +200,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     announceCabineCall,
     tellLockAttempt,
     tellMarkPlaced,
+    apelidos,
   } = ctx
 
   const onMessage = (event: { payload: unknown }) => {
@@ -211,7 +214,8 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     // `som.falhou` (e o `som.tocou`, que o desfaz), e nada de som passa pela sessão: ninguém faz o host tocar ou parar. Antes da
     // marca de "aba de lado": o `som.falhou` sai da F5 sozinho, não prova que alguém olha a aba.
     // Quem não entrou segue para a sessão, que recusa e derruba (`concludeMessage`), como todo lixo.
-    const crua: unknown = event.payload.msg
+    // O VULTO tem id próprio no fio: daqui para dentro vale o do mapa.
+    const crua: unknown = apelidos.naEntrada(clientId, event.payload.msg)
     if (isRecord(crua) && typeof crua.type === 'string' && crua.type.startsWith('som.') && entrouNaSala(session, clientId)) {
       const falha = parseSomFalhou(crua) ?? parseSomTocou(crua)
       if (falha !== null) receberFalhaDeSom(clientId, falha)
@@ -247,7 +251,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       return
     }
     // Só o ping diz em que plano está a aba; qualquer outra mensagem vem de quem está olhando.
-    const parsed = parsePlayerMessage(event.payload.msg)
+    const parsed = parsePlayerMessage(crua)
     if (parsed?.type === 'ping' && parsed.away === true) awayClients.add(clientId)
     else awayClients.delete(clientId)
     // O motor do minigame só acaba quando um ping diz: o "Pronto" e as entradas do jogo saem com ele ainda travando a página.
@@ -277,7 +281,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       void sendThenKick({ outbound: [{ clientId, msg: { type: 'account.refused', reason: 'unavailable' } }] }, clientId)
       return
     }
-    concludeMessage(clientId, session.handleMessage(clientId, event.payload.msg, world()), before, wasJoined)
+    concludeMessage(clientId, session.handleMessage(clientId, crua, world()), before, wasJoined)
   }
 
   /**

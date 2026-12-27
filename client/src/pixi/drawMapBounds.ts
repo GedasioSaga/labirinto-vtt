@@ -139,32 +139,51 @@ function drawOutsideShade(graphics: Graphics, bounds: MapBoundsRect, viewport: V
   graphics.fill({ color: OUTSIDE_SHADE_COLOR, alpha: OUTSIDE_SHADE_ALPHA })
 }
 
-/** A margem escurece aos poucos por esta distância, em casas, e em tantas faixas que nenhuma se nota. */
-const CASAS_DA_PENUMBRA = 16
-const FAIXAS_DA_PENUMBRA = 32
-const ALFA_DA_PENUMBRA = 0.28
+/** A margem escurece aos poucos por esta distância, em casas, e em tantos anéis que nenhum se nota. */
+const CASAS_DA_PENUMBRA = 40
+const ANEIS_DA_PENUMBRA = 32
+const ALFA_DA_PENUMBRA = 0.12
 const COR_DA_PENUMBRA = 0x00000a
 /** As marcas de canto, em px de tela. */
 const BRACO_DO_CANTO = 26
 const TRACOS_DO_CANTO = [{ px: 3, color: 0x0a0e18, alpha: 0.35 }, { px: 1.25, color: 0xf4f0e4, alpha: 0.8 }] as const
+
+export interface AnelDaPenumbra {
+  readonly alpha: number
+  readonly rects: readonly ShadeRect[]
+}
+
+/**
+ * O escuro da margem em anéis que não se sobrepõem: cada ponto recebe UMA mistura só, já com o escuro da distância dele.
+ * Somar 32 misturas fracas no mesmo ponto arredondava 32 vezes, e a margem saía manchada de outra cor. O último anel é tudo o
+ * que passa da maior distância; dentro do mapa não há nenhum.
+ */
+export function aneisDaPenumbra(bounds: MapBoundsRect, casa: number, viewport: Viewport): AnelDaPenumbra[] {
+  const suave = (t: number) => t * t * (3 - 2 * t)
+  const aberto = (i: number): MapBoundsRect => {
+    const longe = ((i + 0.5) / ANEIS_DA_PENUMBRA) * CASAS_DA_PENUMBRA * casa
+    return { minX: bounds.minX - longe, minY: bounds.minY - longe, maxX: bounds.maxX + longe, maxY: bounds.maxY + longe }
+  }
+  const aneis: AnelDaPenumbra[] = []
+  for (let i = 0; i < ANEIS_DA_PENUMBRA; i += 1) {
+    const ate = aberto(i + 1)
+    // O pedaço da vista que este anel alcança: o que passa dele é dos anéis de fora.
+    const vista = i === ANEIS_DA_PENUMBRA - 1
+      ? viewport
+      : { left: Math.max(viewport.left, ate.minX), top: Math.max(viewport.top, ate.minY), right: Math.min(viewport.right, ate.maxX), bottom: Math.min(viewport.bottom, ate.maxY) }
+    const rects = outsideShadeRects(aberto(i), vista)
+    if (rects.length > 0) aneis.push({ alpha: ALFA_DA_PENUMBRA * suave((i + 1) / ANEIS_DA_PENUMBRA), rects })
+  }
+  return aneis
+}
 
 /**
  * A borda do mapa por cima de um fundo da cena: o escuro nasce na beira e cresce devagar para fora, sem degrau, e só os
  * quatro cantos têm marca. `umPx` = 1 px de tela em px de mundo.
  */
 function desenharBordaSobreOFundo(graphics: Graphics, bounds: MapBoundsRect, casa: number, viewport: Viewport, umPx: number): void {
-  const suave = (t: number) => t * t * (3 - 2 * t)
-  let coberto = 0
-  for (let i = 0; i < FAIXAS_DA_PENUMBRA; i += 1) {
-    const longe = ((i + 0.5) / FAIXAS_DA_PENUMBRA) * CASAS_DA_PENUMBRA * casa
-    const aberto = { minX: bounds.minX - longe, minY: bounds.minY - longe, maxX: bounds.maxX + longe, maxY: bounds.maxY + longe }
-    const faixas = outsideShadeRects(aberto, viewport)
-    if (faixas.length === 0) break
-    // Cada faixa cobre as de fora também: só soma o que falta para o escuro daquela distância.
-    const alvo = ALFA_DA_PENUMBRA * suave((i + 1) / FAIXAS_DA_PENUMBRA)
-    const alpha = (alvo - coberto) / (1 - coberto)
-    coberto = alvo
-    for (const r of faixas) graphics.rect(r.x, r.y, r.w, r.h)
+  for (const { alpha, rects } of aneisDaPenumbra(bounds, casa, viewport)) {
+    for (const r of rects) graphics.rect(r.x, r.y, r.w, r.h)
     graphics.fill({ color: COR_DA_PENUMBRA, alpha })
   }
   const braco = Math.min(BRACO_DO_CANTO * umPx, (bounds.maxX - bounds.minX) / 6, (bounds.maxY - bounds.minY) / 6)

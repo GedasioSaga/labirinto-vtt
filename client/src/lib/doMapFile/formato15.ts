@@ -12,6 +12,7 @@ export type MapaDoFormato15 = Pick<MapData, 'props' | 'pins'>
 const VERSOES_NOVAS: Partial<Record<TipoMobilia, readonly string[]>> = {
   portaoComGradeLevadica: ['fechada'],
   jaulaDeChao: ['fechadaVazia', 'aberta'],
+  gradeDeCorredor: ['aberta'],
 }
 
 const temEfeitoDaPassagem = ({ automacao }: { automacao?: AutomacaoDoAcionavel }): boolean => (automacao?.efeitos ?? []).some(({ tipo }) => tipo === 'passagem')

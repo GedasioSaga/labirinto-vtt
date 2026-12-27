@@ -77,8 +77,14 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
 - `moraNaZona.ts` (27/12/2026): a régua do que MORA na zona (`reguaDaZona`), a mesma para o recorte (`zonaComoChao.ts`) e
   para a água que segura o passo (`aguaMoraNaZona`, em `escondidoDosJogadores.ts`). A do abismo é `abismoMoraEm`
-  (`lib/abismo.ts`), também uma só para o recorte e o passo. A água que só passa pela zona é uma só:
+  (`lib/abismo.ts`), também uma só para o recorte e o passo; a do barranco, `oQueMoraNoBarranco` (`lib/barranco.ts`). O passo, o
+  veículo e quem vai junto andam no mapa de `semORelevoEscondido` (`escondidoDosJogadores.ts`), sem o barranco e o vão da
+  plataforma que o recorte nunca entrega. A sala secreta que já abriu para ele não esconde: `salasAbertas`
+  (`TokenMoveOptions`) leva as descobertas, e a ficha dentro dela a abre. A água que só passa pela zona é uma só:
   nunca pergunte por ponto se ela está escondida.
+- `chaoConhecido.ts` (27/12/2026): a peça de chão que ela nunca viu não vai, nem lisa. Vai a que a borda da visão, ou da
+  lembrança, raspou por dentro. O buraco (`subtract`) de cena bloqueada segura o olhar na beira dele: encostar nela já conta,
+  menos onde há uma parede entre os dois. O céu das nuvens segue contando a caixa do chão inteiro da camada (`chaoDoCeu`).
 - `recorteNaZona.ts`: a forma que só ENTRA na zona oculta (o corredor, o nicho) cortada na borda dela; quem chama é o
   `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).
 - `idOpaco.ts`: o id sem origem que o jogador recebe quando o de verdade contaria um segredo (ilha do chão cortado, luz de item).
