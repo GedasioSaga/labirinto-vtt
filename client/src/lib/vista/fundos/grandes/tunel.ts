@@ -19,6 +19,8 @@ const PASSAGEM = 1.5
 const LAMPIAO_A_CADA = 8
 /** Um bolsão na rocha em cada quadrado deste lado, em casas, quando a sorte deixa. */
 const CASAS_POR_BOLSAO = 54
+/** O risco mais comprido da rocha, do começo dele à ponta do último galho, em casas: quem pinta um bloco procura começos até aqui. */
+const ALCANCE_DO_RISCO = 23
 
 /** Um pedaço do túnel dentro da caixa que se pinta. */
 export interface Trecho {
@@ -181,10 +183,11 @@ export async function criarTunelCom(lado: number, tamanho: number, estilo: Estil
 
   /** Riscos compridos que atravessam a rocha e se abrem em galhos: a fenda escura e o veio claro. */
   function riscos(x: Ctx, res: number, z: Caixa, passo: number, semente: number, cor: string, luz: string, grosso: number, vale: (a: number, b: number) => boolean): void {
-    for (let j = floor(z.y / passo) - 1; j <= (z.y + z.h) / passo + 1; j += 1) for (let i = floor(z.x / passo) - 1; i <= (z.x + z.w) / passo + 1; i += 1) {
+    const longe = ALCANCE_DO_RISCO
+    for (let j = floor((z.y - longe) / passo); j <= (z.y + z.h + longe) / passo; j += 1) for (let i = floor((z.x - longe) / passo); i <= (z.x + z.w + longe) / passo; i += 1) {
       if (sorte(i, j, semente) < 0.35) continue
       let [a, b] = [(i + sorte(i, j, semente + 1)) * passo, (j + sorte(i, j, semente + 2)) * passo]
-      if (!naCaixa(a, b, 22, z)) continue
+      if (!naCaixa(a, b, longe, z)) continue
       let vira = (sorte(i, j, semente + 3) - 0.5) * 1.5 - 0.34 + (sorte(i, j, semente + 4) > 0.5 ? PI : 0)
       const n = 7 + floor(sorte(i, j, semente + 5) * 8)
       const larg = grosso * (0.6 + sorte(i, j, semente + 6))
@@ -277,7 +280,10 @@ export async function criarTunelCom(lado: number, tamanho: number, estilo: Estil
       const perto = res > PERTO
       const lista = bolsoes(z)
       await pontoAPonto(x, z, res > 20 ? 16 : perto ? min(10, res) : res * 0.5, chao(lista, perto ? 0.2 : 0.45))
-      const foraDoBolsao = (a: number, b: number): boolean => ateOBolsao(lista, a, b) > 0.4 && naRochaNua(a, b, 0.6)
+      // O risco para no bolsão, até num que fica fora daqui: sem ele, o bloco vizinho pararia o mesmo risco noutro ponto.
+      const [longe, dobro] = [ALCANCE_DO_RISCO, ALCANCE_DO_RISCO * 2]
+      const doRisco = bolsoes({ x: z.x - longe, y: z.y - longe, w: z.w + dobro, h: z.h + dobro })
+      const foraDoBolsao = (a: number, b: number): boolean => ateOBolsao(doRisco, a, b) > 0.4 && naRochaNua(a, b, 0.6)
       if (perto) lascas(x, z, 3.1, 0.3, 0.9, 550, 0.3)
       riscos(x, res, z, 27, 560, estilo.veio, noTom(rocha, -0.3), 0.34, foraDoBolsao)
       riscos(x, res, z, 19, 570, noTom(rocha, -0.36), noTom(rocha, 0.05), 0.3, foraDoBolsao)
