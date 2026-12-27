@@ -3,6 +3,7 @@ import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { AvisoDasDuasVersoes } from '../AvisoDasDuasVersoes'
+import { AvisoDoRascunho } from '../AvisoDoRascunho'
 import { BuscaGeral } from '../busca/BuscaGeral'
 import { precarregarEditor } from '../editor/sobDemanda'
 import { lugarDeCima, usePreludio, type AbaDaSessao, type Lugar } from '../estado/preludio'
@@ -322,6 +323,7 @@ function PreludioNoPainel({ aberto, painel, aoAbrirNaMesa }: ConteudoDoPainelPro
       </header>
       <Vistas sessaoId={sessaoDasVistas} />
       <AvisoDasDuasVersoes />
+      <AvisoDoRascunho />
       {salvamento.t === 'falhou' && (
         <div className="pr-ao-lado__falha" role="alert">
           <p>Não salvou: {salvamento.motivo} O texto continua aqui.</p>

@@ -8,6 +8,7 @@ import { temTexto } from '../roteiro/TextoDoRoteiro'
 import { SecaoDoVerbete } from '../enciclopedia/PaginaDoVerbete'
 import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import { usePreludio, type AbaDaSessao } from '../estado/preludio'
+import { rascunhoSeguraAPagina } from '../estado/rascunhos'
 import { FluxoDaSessao } from '../fluxo/FluxoDaSessao'
 import { AbasDaSessao, ID_DO_PAINEL_DA_SESSAO, idDaAba } from './AbasDaSessao'
 import { LadosDaSessao } from './LadosDaSessao'
@@ -132,6 +133,7 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
   const mudarForma = (fazer: (atual: Forma) => Forma) => mudar((atual) => ({ ...atual, formas: atual.formas.map((outra) => (outra.id === forma.id ? fazer(outra) : outra)) }))
   const mudarSecao = (secaoId: string, fazer: (atual: Secao) => Secao) => mudarForma((atual) => ({ ...atual, secoes: atual.secoes.map((secao) => (secao.id === secaoId ? fazer(secao) : secao)) }))
   const novaPagina = async () => {
+    if (ladoALado !== true && rascunhoSeguraAPagina()) return
     const ultima = paginas[paginas.length - 1]
     const nova = verbeteNovo('pagina', 'Página sem nome', { campanhas: sessao.campanhas, paiId: sessao.id, ordem: ultima === undefined ? 0 : (ordemDe(ultima) ?? paginas.length) + 1 })
     await criarVerbete(nova)

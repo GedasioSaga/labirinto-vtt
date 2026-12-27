@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import type { OndeEsta } from '../estado/lugar'
+import { rascunhoSeguraAPagina } from '../estado/rascunhos'
 import type { FocoNoPreludio } from '../janela/portaDaJanela'
 
 /**
@@ -59,6 +60,13 @@ export function receberDaJanela(onde: OndeEsta): void {
 
 export function fecharAoLado(peloTeclado = false): void {
   usePainelAoLado.setState({ aberto: false, peloTeclado })
+}
+
+/** O painel vai sair da tela (o menu, a janela própria): `true` = há nele um texto por salvar, e ele fica à vista, com o motivo. */
+export function oPainelTemDeFicar(): boolean {
+  if (!rascunhoSeguraAPagina()) return false
+  abrirAoLado()
+  return true
 }
 
 let gravarTudo: (() => Promise<boolean>) | null = null

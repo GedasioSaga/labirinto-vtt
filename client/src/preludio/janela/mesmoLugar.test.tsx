@@ -98,7 +98,6 @@ let rascunhoNaJanela: AnotarRascunho
 let rascunhoNoPainel: AnotarRascunho
 let ladoDoMapa: typeof import('../aoLado/estado')
 let porta: typeof import('./portaDaJanela')
-const avisar = vi.fn()
 let casa: HTMLElement
 let editor: Root
 let abrirOEditor: () => void
@@ -164,7 +163,7 @@ beforeAll(async () => {
   porta = await import('./portaDaJanela')
   const { PreludioAoLado } = await import('../aoLado/PreludioAoLado')
   const abrirNaMesa = async () => ({ t: 'abriu' as const })
-  porta.registrarDepsDaMesa({ abrirNaMesa, avisar })
+  porta.registrarDepsDaMesa({ abrirNaMesa, avisar: vi.fn() })
   casa = document.body.appendChild(document.createElement('div'))
   abrirOEditor = () => {
     editor = createRoot(casa)
@@ -174,7 +173,6 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   window.localStorage.clear()
-  avisar.mockClear()
   noPainel.getState().escolherCampanha(null)
 })
 afterEach(async () => {
@@ -220,17 +218,36 @@ it('o filtro "Campanha" vai e volta com o lugar: a Linha do tempo é a da mesma 
   await ficaEm(noPainel, { lugar: { secao: 'tempo' }, campanhaId: 'serra' })
 })
 
-it('o que ainda não foi salvo segura a troca, com o motivo, nos dois sentidos; salvo, ela anda', async () => {
+it('o que ainda não foi salvo segura a troca de casa, nos dois sentidos, e a de página no painel, com o motivo; salvo, elas andam', async () => {
   const AVISO = 'Há um evento inventado por salvar: salve ou cancele antes.'
   await abrirOPainel()
   noPainel.getState().ir(NOUTRO_LUGAR)
   rascunhoNoPainel('teste', AVISO)
-  botao('Pôr em janela própria').click()
-  await ate(() => expect(avisar).toHaveBeenCalledWith(AVISO))
-  await ficaEm(noPainel, { lugar: NOUTRO_LUGAR })
+  // O painel fica onde está, com o motivo à vista até o texto ser salvo.
+  const segura = async (tentar: () => void) => {
+    tentar()
+    await ate(() => expect(casa.textContent).toContain(AVISO))
+    await ficaEm(noPainel, { lugar: NOUTRO_LUGAR })
+    rascunhoNoPainel('teste', null)
+    await ate(() => expect(casa.textContent).not.toContain(AVISO))
+    rascunhoNoPainel('teste', AVISO)
+  }
+  await segura(() => botao('Pôr em janela própria').click())
   expect(popup).toBeNull()
   expect(ladoDoMapa.usePainelAoLado.getState()).toMatchObject({ aberto: true, montado: true })
+  // Outra página do painel, o link do mapa e a sessão nova do mapa também tirariam o formulário da tela.
+  await segura(() => botao('Teia').click())
+  await segura(() => botao('Voltar').click())
+  await segura(() => ladoDoMapa.abrirAoLado({ foco: { verbeteId: 'ana', aba: null } }))
+  ladoDoMapa.fecharAoLado()
+  await ate(() => expect(casa.querySelector('[data-aberto]')).toBeNull())
+  noPainel.setState({ emJogo: 'sessao-3' })
+  await segura(() => ladoDoMapa.abrirAoLado())
+  noPainel.setState({ emJogo: null })
   rascunhoNoPainel('teste', null)
+  botao('Teia').click()
+  await ficaEm(noPainel, { lugar: { secao: 'teia' } })
+  noPainel.getState().ir(NOUTRO_LUGAR)
   await porEmJanela()
 
   await reabrirOPainel()

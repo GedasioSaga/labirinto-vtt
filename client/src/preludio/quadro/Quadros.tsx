@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { usePreludio } from '../estado/preludio'
+import { rascunhoSeguraAPagina } from '../estado/rascunhos'
 import { quadroQueJaEstaNaSessao, quadrosNaLixeira, quadrosSoltos, resumoDaContagem, useQuadros, type ResumoDoQuadro } from './estadoDosQuadros'
 import { QuadroSobDemanda } from './sobDemanda'
 
@@ -39,7 +40,7 @@ export function useNovoQuadro(): () => Promise<void> {
   const campanhaId = usePreludio((estado) => estado.campanhaId)
   const ir = usePreludio((estado) => estado.ir)
   return async () => {
-    if (usePreludio.getState().travado) return
+    if (usePreludio.getState().travado || rascunhoSeguraAPagina()) return
     const id = await useQuadros.getState().criar(campanhaId)
     ir({ secao: 'quadros', quadroId: id })
   }
