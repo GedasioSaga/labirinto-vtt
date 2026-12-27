@@ -29,7 +29,7 @@ it('cada ponto da margem recebe um escuro só, que nunca clareia para longe; den
     if (i.action !== 'fill') return []
     const { alpha } = i.data.style
     return i.data.path.instructions.filter((p) => p.action === 'rect').map((p) => {
-      const [x, y, w, h] = p.data as readonly [number, number, number, number]
+      const [x, y, w, h]: readonly number[] = p.data
       return { x, y, w, h, alpha }
     })
   })
