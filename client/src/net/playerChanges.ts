@@ -5,6 +5,7 @@ import { useMapStore } from '../stores/mapStore'
 import type { MapData, MarcaNoLugar } from '../types/map'
 import { openPinLock } from '../lib/pinLock'
 import { comNivelDaAgua } from '../lib/lever'
+import { comPassagemNoMapa } from '../regras/abreEFecha/trocar'
 import { comUsoDoAviso } from '../regras/avisoDeUso'
 import { comPassagensReveladas } from '../regras/passagemQueAbre'
 import { adicionarMarca, apagarMarca } from '../lib/marcas'
@@ -224,6 +225,8 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
     applyDoor: (wallId: string, open: boolean, sceneId?: string): void => destino.aplicar(sceneId, (map) => comPortaDoJogador(map, wallId, open)),
     // ALAVANCA LIGADA A UMA ÁGUA (08/12/2026): o nível que a sessão validou, fora do Ctrl+Z do mestre, como a porta.
     applyNivelDaAgua: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string): void => destino.aplicar(sceneId, (map) => comNivelDaAgua(map, aguaId, nivel)),
+    // A GRADE, A JAULA E O PORTÃO (26/12/2026): a troca e o empurrão, fora do Ctrl+Z do mestre, como a porta.
+    applyPassagem: (propId: string, abrir: boolean, destranca: boolean, sceneId?: string): void => destino.aplicar(sceneId, (map) => comPassagemNoMapa(map, propId, abrir, destranca)),
     applyUsoDoAviso: (pinId: string, sceneId?: string): void => destino.aplicar(sceneId, (map) => comUsoDoAviso(map, { tipo: 'pino', id: pinId }, true)),
     // A FOTO SEGUE A FICHA: a foto nova no token e, quando o retrato da ficha ligada venceria, no retrato dela também.
     applyTokenEdit: (edit: AppliedTokenEdit): void => {

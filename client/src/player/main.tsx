@@ -13,6 +13,7 @@ import type { PlayerConnection } from './playerConnection'
 import { PlayerView } from './PlayerView'
 import { CanhaoDaJogadora } from './vista/CanhaoDaJogadora'
 import { ColheitaDaJogadora } from './vista/ColheitaDaJogadora'
+import { PassagemDaJogadora } from './vista/PassagemDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
 import { jogoPorCima } from './AvisoDeViagem'
@@ -135,6 +136,8 @@ export function Session(props: SessionProps) {
         <CanhaoDaJogadora map={otherFloor === null ? state.map : null} grid={state.map.grid} minhasFichas={ownTokens} canhao={state.canhao} connection={connection} espelho={espelhoDaCamera} obstaculos={mapObstacles} onIr={menusNotasECaminho.focusOnPoint} />
         {/* O QUE SE COLHE AQUI: o "Colher" de quem encosta e a lista que o mestre mandou. */}
         <ColheitaDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} colheita={state.colheita} connection={connection} />
+        {/* A GRADE, A JAULA E O PORTÃO: o "Abrir" de quem encosta e o "Está trancado". */}
+        <PassagemDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} aviso={state.passagem} connection={connection} />
         {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, as vistas do alto e as aberturas, já cortados para ela. */}
         <VistaDoPredioNaTela vista={state.vistaDoPredio} fichas={fichasNoRetrato(state.map.tokens, ownTokens)} />
         {otherFloor !== null ? (
@@ -298,6 +301,7 @@ export function Session(props: SessionProps) {
             onObjetoAcionar={(propId) => connection.acionarObjeto(propId)}
             onCanhaoTocar={(propId) => void connection.pegarCanhao(propId)}
             onColheitaTocar={(propId) => void connection.abrirColheita(propId)}
+            onPassagemTocar={(propId, abrir) => void connection.moverPassagem(propId, abrir)}
             onMesaTocar={(propId) => connection.abrirMesaDeJogo(propId)}
             onPinsChoose={openPinChoice}
             onRoomOpen={(regionId) => connection.openRoomText(regionId)}

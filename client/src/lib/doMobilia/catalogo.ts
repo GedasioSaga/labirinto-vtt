@@ -1,4 +1,5 @@
 import type { FogoDoMovel, FormaDoTapete, FormaDosPratos, MapData, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
+import { passagemAoNascer } from '../../regras/abreEFecha/estado'
 import { CORTE_PADRAO } from '../agua/comporta'
 import { STAIR_CURVE_MAX_TURN_DEGREES } from '../stairCurve'
 import { TIPOS_MOBILIA } from '../mobilia/tipos'
@@ -593,6 +594,8 @@ export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, 
     // A COMPORTA nova já corta a água (14/12/2026, `lib/agua/comporta.ts`), mas nasce ABERTA: posta num rio, não seca
     // nada até o mestre fechar. A de antes, sem o campo, não corta até ser aberta ou fechada pelo menu ou pela ficha.
     ...(tipo === 'comporta' ? { cortaAgua: { ...CORTE_PADRAO }, mobiliaVersao: 'aberta' } : {}),
+    // A grade, a jaula e o portão novos já abrem e fecham (26/12/2026); os de antes, só quando o mestre ligar.
+    ...passagemAoNascer(tipo),
   }
 }
 

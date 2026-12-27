@@ -19,6 +19,9 @@ import { versoesDoPlacaDePressao } from './placaDePressaoVersoes'
 import { versoesDoEscadaDeMao } from './escadaDeMaoVersoes'
 import { versoesDoCorrentePendurada } from './correntePenduradaVersoes'
 import { versoesDoPortaoDeJaula } from './portaoDeJaulaVersoes'
+import { GRADES_QUE_ABREM } from '../../../../regras/abreEFecha/chave'
+import { versoesDoPortaoComGradeLevadica } from './portaoComGradeLevadicaVersoes'
+import { versoesDoJaulaDeChao } from './jaulaDeChaoVersoes'
 import { versoesDoLaminaPendular } from './laminaPendularVersoes'
 import { versoesDoBraseiro } from './braseiroVersoes'
 import { versoesDoTochaDeParede } from './tochaDeParedeVersoes'
@@ -143,6 +146,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   escadaDeMao: versoesDoEscadaDeMao,
   correntePendurada: versoesDoCorrentePendurada,
   portaoDeJaula: versoesDoPortaoDeJaula,
+  // A grade e a jaula que abrem e fecham: só com a chave ligada (`regras/abreEFecha/chave.ts`).
+  ...(GRADES_QUE_ABREM ? { portaoComGradeLevadica: versoesDoPortaoComGradeLevadica, jaulaDeChao: versoesDoJaulaDeChao } : {}),
   // Lote L02 (a lâmina pendular entrou em 29/11/2026, com o animador `oscilar` ligado na tela).
   laminaPendular: versoesDoLaminaPendular,
   braseiro: versoesDoBraseiro,

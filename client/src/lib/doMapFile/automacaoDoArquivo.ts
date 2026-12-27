@@ -9,6 +9,7 @@
  */
 import { ehNumeroFinito, isRecord } from '../fio/validar'
 import { cleanItemName } from '../leituraDoItem'
+import { GRADES_QUE_ABREM } from '../../regras/abreEFecha/chave'
 import { limitarNaFaixa, type Faixa } from '../../regras/faixa'
 import {
   ATE_DA_ENCHENTE,
@@ -30,6 +31,7 @@ import {
   VERBOS_DA_PORTA,
   VERBOS_DO_GAS,
   VERBOS_DO_RALO,
+  VERBOS_DA_PASSAGEM,
   VERBOS_DO_NIVEL,
   VERBOS_DO_PERIGO,
   VERBOS_DO_RELOGIO,
@@ -98,6 +100,8 @@ function efeitoComTipo(base: BaseDoEfeito, bruto: Record<string, unknown>): Efei
       return umDe(VERBOS_DO_GAS, valor) ? { ...base, tipo: 'gas', valor } : undefined
     case 'ralo':
       return umDe(VERBOS_DO_RALO, valor) ? { ...base, tipo: 'ralo', valor } : undefined
+    case 'passagem':
+      return GRADES_QUE_ABREM && umDe(VERBOS_DA_PASSAGEM, valor) ? { ...base, tipo: 'passagem', valor } : undefined
     case 'esteira':
       if (valor !== 'avancar') return undefined
       return { ...base, tipo: 'esteira', valor, rodadas: numeroNaFaixa(bruto.rodadas, RODADAS_DA_ESTEIRA), cadaS: numeroNaFaixa(bruto.cadaS, CADA_S_DA_ESTEIRA) }

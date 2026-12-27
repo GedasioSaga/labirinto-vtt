@@ -53,6 +53,7 @@ import type { EstrelasDosItens } from '../../pixi/estrelasDosItens'
 import type { JudgeDoMapa } from '../../pixi/judgeDoMapa'
 import type { PropLooksCount, PropLooksRenderer } from '../../pixi/drawPropLooks'
 import type { EstatuasDeslizando } from '../estatuasDeslizando'
+import type { PassagensAndando } from '../../pixi/passagens/passagensAndando'
 import type { GradeDaBatalha } from '../../pixi/gradeDaBatalha'
 import type { CampoDaBatalha } from '../../lib/batalha/marcasNoCampo'
 import type { CampoNoJogador } from '../campoNoJogador'
@@ -203,6 +204,8 @@ export interface Scene extends PartesDoVisualNovo {
    */
   /** ESTÁTUAS NO MAPA: a empurrada desliza num nó próprio até a casa nova (`player/estatuasDeslizando.ts`). */
   estatuasDeslizando: EstatuasDeslizando
+  /** A GRADE E A PORTA QUE ANDAM (26/12/2026): a folha num nó por cima da peça até chegar. */
+  passagensAndando: PassagensAndando
   naParede: {
     silhuetas: Graphics
     chamasNo: Container

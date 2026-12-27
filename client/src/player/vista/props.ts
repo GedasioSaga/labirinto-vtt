@@ -256,6 +256,8 @@ export interface PlayerViewProps {
   onCanhaoTocar?: (propId: string) => void
   /** O QUE SE COLHE AQUI (25/12/2026): o toque no objeto em que o mestre pôs algo (`Prop.colheNaTela`). */
   onColheitaTocar?: (propId: string) => void
+  /** A GRADE, A JAULA E O PORTÃO (26/12/2026): o toque na peça que ela move com a mão (`Prop.passagemNaTela.toca`); `abrir` = está fechada. */
+  onPassagemTocar?: (propId: string, abrir: boolean) => void
   /**
    * JOGOS DE MESA (F6): toque curto numa mesa de jogo (`ehMesaDeJogo`) pede ao
    * host a oferta dela ("Jogar nesta mesa"). Ausente = a mesa não é tocável.

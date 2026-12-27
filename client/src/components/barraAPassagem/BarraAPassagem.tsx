@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, type RefObject } from 'react'
 import { barraPassagemEscolhida, objetoBarraPassagem, passagemDosVarios, porQueNaoBarra } from '../../lib/obstaculosDeObjeto'
+import { abreEFechaLigado, passagemFechada, passagemQuebrada } from '../../regras/abreEFecha/estado'
+import { verboDaPassagem } from '../../regras/abreEFecha/textos'
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
 import { ControleParado, MotivoDeEstarParado } from '../controleParado/ControleParado'
@@ -20,16 +22,22 @@ interface BarraNaFichaProps {
  */
 export function BarraNaFicha({ prop, onMostrar }: BarraNaFichaProps) {
   const setPropBarraPassagem = useMapStore((state) => state.setPropBarraPassagem)
+  const moverPassagem = useMapStore((state) => state.moverPassagem)
   const textoId = useId()
   const campo = useRef<HTMLDivElement>(null)
   const nunca = porQueNaoBarra(prop)
-  const barra = barraPassagemEscolhida(prop)
+  // Na peça que abre e fecha, a chave parada mostra o que ela faz agora.
+  const barra = abreEFechaLigado(prop) ? passagemFechada(prop) : barraPassagemEscolhida(prop)
   // Escondido, o objeto não barra: seria uma parede invisível que conta que há algo ali.
   const esperaAparecer = barra && !objetoBarraPassagem(prop)
   return (
     <div className="lb-field" ref={campo}>
-      <Toggle label={BARRA_A_PASSAGEM} checked={barra} disabled={nunca !== null} onChange={(ligada) => setPropBarraPassagem(prop.id, ligada)} describedBy={esperaAparecer ? undefined : textoId} />
-      {nunca !== null ? (
+      <Toggle label={BARRA_A_PASSAGEM} checked={barra} disabled={nunca !== null} onChange={(ligada) => setPropBarraPassagem(prop.id, ligada)} describedBy={esperaAparecer || abreEFechaLigado(prop) ? undefined : textoId} />
+      {nunca !== null && abreEFechaLigado(prop) && !passagemQuebrada(prop) ? (
+        <ControleParado botao={verboDaPassagem(prop, passagemFechada(prop))} aoResolver={() => moverPassagem(prop.id)} controle={campo}>
+          {nunca}
+        </ControleParado>
+      ) : nunca !== null ? (
         <MotivoDeEstarParado id={textoId}>{nunca}</MotivoDeEstarParado>
       ) : esperaAparecer ? (
         <ControleParado botao="Mostrar aos jogadores" aoResolver={onMostrar} controle={campo}>

@@ -224,6 +224,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   atirarDoCanhao(x: number, y: number, firmeza: number): boolean
   /** Larga na hora, sem esperar o mestre. */
   largarCanhao(): void
+  /** A GRADE, A JAULA E O PORTÃO: pede para abrir ou fechar a peça encostada. O "não" chega em `PlayerState.passagem`. `false` = nada saiu. */
+  moverPassagem(propId: string, abrir: boolean): boolean
   /** O QUE SE COLHE AQUI: pede a lista do objeto `propId`, encostada. A resposta chega em `PlayerState.colheita`. `false` = nada saiu. */
   abrirColheita(propId: string): boolean
   /** Colhe do objeto aberto: a `linha`, ou tudo. */

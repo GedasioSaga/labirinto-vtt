@@ -12,6 +12,7 @@ import { type CampoDaTela } from '../protocol'
 import type { ContaNaSala } from '../../lib/contasDosJogadores'
 import { type MochilaResultadoMessage } from '../protocoloDaMochila'
 import type { ToqueDaAutomacao } from './automacaoNaSessao'
+import type { AppliedPassagem } from './passagemNaSessao'
 import type { PassoDoVolante } from './tiposDosPedidos'
 import { type TrocaEntregueMessage, type TrocaResultadoMessage } from '../protocoloDaTroca'
 import type { DarDevagarMessage } from '../protocoloDoDevagar'
@@ -50,6 +51,8 @@ export interface HostResult {
   alquimiaDoGrupo?: AlquimiaDoGrupo
   /** O QUE SE COLHE AQUI: o aviso discreto do mestre (o do mesmo objeto e da mesma jogadora toma o lugar do anterior). O item já está em `applyItems`. */
   colheitaFeita?: { chave: string; texto: string }
+  /** A GRADE, A JAULA E O PORTÃO: a peça que a mão dela moveu; o integrador troca no mapa, difunde e avisa o mestre. */
+  applyPassagem?: AppliedPassagem
   /** CASSINO: alguém sentou ou levantou de uma máquina; a ponte manda as telas, com ela acesa ou apagada. */
   acesasMudaram?: true
   /** CASSINO: alguém ganhou bem; o mapa do mestre festeja em `emMs`, depois do último rolo de quem joga. */

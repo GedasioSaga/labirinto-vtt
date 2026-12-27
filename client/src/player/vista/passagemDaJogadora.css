@@ -1,0 +1,4 @@
+/* A GRADE E A JAULA: o botão e o recado são os do "Colher" (`colheitaDaJogadora.css`). Encostada também onde se colhe, ela fica embaixo. */
+:root:has(.lb-colheita-dela:not(.lb-passagem-dela) > :is(.lb-colheita-dela__bt, .lb-colheita-dela__cartao)) .lb-passagem-dela {
+  margin-top: 64px;
+}

@@ -73,7 +73,9 @@ export type MovelParaImagem = Pick<
 > &
   // A lápide e as peças de `JEITOS_PELO_ID` leem o id: a variação do desenho sai dele (`varianteDoId`).
   // O giro: o quarto de volta é pintado na imagem (`giroDaImagem`).
-  Partial<Pick<Prop, 'id' | 'rotation'>>
+  Partial<Pick<Prop, 'id' | 'rotation'>> &
+  // A peça cuja folha anda num nó à parte (`pixi/passagens/`): a imagem é a parte parada.
+  { readonly semFolha?: true }
 
 /**
  * O giro que a IMAGEM já traz pintado, em graus, em quartos de volta (o mais
@@ -289,8 +291,9 @@ export function subidaDoVaporNaTresQuartos(prop: MovelParaImagem): number {
  * cima, num nó da tela (`pecasQueMexem.ts`), no repouso com "menos movimento". Na 3/4 (`vista`), na versão que não
  * mexe e em tipo sem textura: `undefined`, a imagem inteira de sempre.
  */
-export function parteParadaDoMovel(prop: Pick<MovelParaImagem, 'mobilia' | 'mobiliaVersao'>, vista?: 'tres-quartos'): ParteDoMovel | undefined {
+export function parteParadaDoMovel(prop: Pick<MovelParaImagem, 'mobilia' | 'mobiliaVersao' | 'semFolha'>, vista?: 'tres-quartos'): ParteDoMovel | undefined {
   const tipo = prop.mobilia
   if (vista !== undefined || !temTextura(tipo)) return undefined
+  if (prop.semFolha === true) return 'parada'
   return movelQueMexeDoRegistro(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)) === null ? undefined : 'parada'
 }

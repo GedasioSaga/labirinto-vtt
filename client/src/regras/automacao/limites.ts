@@ -28,7 +28,7 @@ export const ID_DA_AUTOMACAO_MAX = 200
 /** O verbo (ou o valor) que cada tipo aceita. */
 export type ValorDoEfeito<T extends TipoDeEfeito> = Extract<EfeitoDaAutomacao, { tipo: T }>['valor']
 
-export const TIPOS_DE_EFEITO: readonly TipoDeEfeito[] = ['estado', 'nivel', 'enchente', 'comporta', 'porta', 'luz', 'perigo', 'gas', 'esteira', 'relogio', 'avisar', 'versao', 'ralo']
+export const TIPOS_DE_EFEITO: readonly TipoDeEfeito[] = ['estado', 'nivel', 'enchente', 'comporta', 'porta', 'luz', 'perigo', 'gas', 'esteira', 'relogio', 'avisar', 'versao', 'ralo', 'passagem']
 export const QUEM_ACIONA: readonly QuemAciona[] = ['sozinho', 'aprova', 'mestre']
 export const DE_NOVO_DA_LISTA: readonly DeNovoDaLista[] = ['volta', 'repete', 'nada']
 export const VERBOS_DO_NIVEL: readonly ValorDoEfeito<'nivel'>[] = ['baixa', 'alta', 'inverter']
@@ -43,6 +43,8 @@ export const VERBOS_DO_RELOGIO: readonly ValorDoEfeito<'relogio'>[] = ['somar', 
 export const PARA_QUEM_AVISAR: readonly ValorDoEfeito<'avisar'>[] = ['quemTocou', 'sala']
 /** O ralo que suga o gás (21/12/2026, `regras/ralo.ts`). */
 export const VERBOS_DO_RALO: readonly ValorDoEfeito<'ralo'>[] = ['sugar', 'parar']
+/** A grade, a jaula e o portão (26/12/2026, `regras/abreEFecha/`). */
+export const VERBOS_DA_PASSAGEM: readonly ValorDoEfeito<'passagem'>[] = ['abrir', 'fechar']
 
 /** O acionável novo, pelas decisões 1 e 2 do dono (19/12): o jogador sozinho, só de perto, puxar de novo volta tudo. */
 export function novaAutomacao(): AutomacaoDoAcionavel {

@@ -12,6 +12,7 @@ import { rotatePointAround, rotationTrig } from './roomRotation'
 import { stairCenterline } from './stairCurve'
 import { circuloDaEscada } from './escadaDeBueiro'
 import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjeto'
+import { abreEFechaLigado, contornosDaPassagem } from '../regras/abreEFecha/estado'
 
 /**
  * OBJETO GRANDE BARRA A FICHA DO JOGADOR (pedido do mestre de 12/11/2026: "esse
@@ -94,7 +95,8 @@ export function objetoPodeBarrar(prop: Pick<Prop, 'mobilia' | 'item'>): boolean 
 }
 
 /** Por que este objeto nunca barra; `null` = ele pode barrar. */
-export function porQueNaoBarra(prop: Pick<Prop, 'mobilia' | 'item'>): string | null {
+export function porQueNaoBarra(prop: Pick<Prop, 'mobilia' | 'item' | 'mobiliaVersao' | 'abreEFecha' | 'passagemNaTela'>): string | null {
+  if (abreEFechaLigado(prop)) return 'Quem decide é o “Abre e fecha”: fechada, barra; aberta, deixa passar.'
   if (objetoPodeBarrar(prop)) return null
   return prop.item === undefined ? 'Fica no chão: a ficha pisa em cima dele.' : 'É um item no chão: a ficha pisa nele para pegar.'
 }
@@ -116,6 +118,8 @@ export function barraPassagemEscolhida(prop: Pick<Prop, 'mobilia' | 'item' | 'ba
  */
 export function objetoBarraPassagem(prop: Prop): boolean {
   if (prop.hidden === true || prop.secret === true) return false
+  // ABRE E FECHA (26/12/2026): quem decide é o estado da peça, parte por parte, e não a caixa inteira.
+  if (abreEFechaLigado(prop)) return contornosDaPassagem(prop).length > 0
   return barraPassagemEscolhida(prop)
 }
 
@@ -157,7 +161,7 @@ export interface PassagemDosVarios {
 
 export function passagemDosVarios(props: readonly Prop[], ids: ReadonlySet<string>): PassagemDosVarios {
   const escolhidos = props.filter((prop) => ids.has(prop.id))
-  const podem = escolhidos.filter(objetoPodeBarrar)
+  const podem = escolhidos.filter((prop) => porQueNaoBarra(prop) === null)
   return {
     podem: podem.map((prop) => prop.id),
     barram: podem.filter(barraPassagemEscolhida).length,
@@ -361,11 +365,21 @@ function obstaculoDe(prop: Prop, grid: number, piso: number): ObstaculoDeObjeto 
   if (prop.mobilia === 'muroDeFogo' && faixa === null) return null
   const contorno = faixa !== null ? contornoDaFaixa(faixa.pontos, faixa.meia) : contornoDoObjeto(prop, grid * FOLGA_DO_OBJETO_EM_CASAS)
   if (contorno === null || contorno.length === 0) return null
-  const paredes = contorno.map((a, k): Wall => {
-    const b = contorno[(k + 1) % contorno.length] ?? a
-    return { id: `${PREFIXO_DO_ID}${prop.id}:${k}`, x1: a.x, y1: a.y, x2: b.x, y2: b.y, blocksLight: false, blocksMove: true, door: null, ...(piso !== 0 ? { piso } : {}) }
-  })
+  const paredes = paredesDoContorno(prop, contorno, piso, 0)
   return faixa !== null ? { prop, contorno, paredes, faixa } : { prop, contorno, paredes }
+}
+
+/** Um lado do contorno por parede; `primeiro` numera as partes de uma peça só (a grade e as torres dela). */
+function paredesDoContorno(prop: Prop, contorno: readonly RegionPoint[], piso: number, primeiro: number): Wall[] {
+  return contorno.map((a, k): Wall => {
+    const b = contorno[(k + 1) % contorno.length] ?? a
+    return { id: `${PREFIXO_DO_ID}${prop.id}:${primeiro + k}`, x1: a.x, y1: a.y, x2: b.x, y2: b.y, blocksLight: false, blocksMove: true, door: null, ...(piso !== 0 ? { piso } : {}) }
+  })
+}
+
+/** A peça que abre e fecha: um obstáculo por parte, para a ficha dentro da jaula estar fora de todos eles e continuar presa. */
+function obstaculosDaPassagem(prop: Prop, piso: number): ObstaculoDeObjeto[] {
+  return contornosDaPassagem(prop).map((contorno, parte) => ({ prop, contorno, paredes: paredesDoContorno(prop, contorno, piso, parte * 10) }))
 }
 
 const SEM_OBSTACULOS: readonly ObstaculoDeObjeto[] = []
@@ -389,6 +403,10 @@ export function obstaculosDeObjeto(props: readonly Prop[], grid: number, piso: n
   const feitos: ObstaculoDeObjeto[] = []
   for (const prop of props) {
     if (pisoDe(prop) !== piso || !objetoBarraPassagem(prop)) continue
+    if (abreEFechaLigado(prop)) {
+      feitos.push(...obstaculosDaPassagem(prop, piso))
+      continue
+    }
     const obstaculo = obstaculoDe(prop, grid, piso)
     if (obstaculo !== null) feitos.push(obstaculo)
   }
@@ -443,7 +461,7 @@ function juntarParedes(base: Wall[], obstaculos: readonly ObstaculoDeObjeto[], v
     porChave = new Map()
     porObstaculos.set(obstaculos, porChave)
   }
-  const chave = valem.length === obstaculos.length ? '' : valem.map((o) => o.prop.id).join('|')
+  const chave = valem.length === obstaculos.length ? '' : valem.map((o) => o.paredes[0]?.id ?? o.prop.id).join('|')
   const guardado = porChave.get(chave)
   if (guardado !== undefined) return guardado
   const todas = [...base, ...valem.flatMap((o) => o.paredes)]

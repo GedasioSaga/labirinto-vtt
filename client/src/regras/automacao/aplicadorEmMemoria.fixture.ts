@@ -30,6 +30,7 @@ function valorDaIda(efeito: EfeitoDaAutomacao, atual: string): string {
     case 'luz':
       return efeito.valor === 'acender' ? 'acesa' : 'apagada'
     case 'comporta':
+    case 'passagem':
       return efeito.valor === 'abrir' ? 'aberta' : 'fechada'
     case 'avisar':
     case 'esteira':

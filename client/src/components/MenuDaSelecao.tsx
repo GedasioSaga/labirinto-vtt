@@ -7,6 +7,8 @@ import { propBoundingBox } from '../lib/objectTransform'
 import type { MapData, Prop } from '../types/map'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { comportaFechada, ehComporta } from '../lib/agua/comporta'
+import { abreEFechaLigado, passagemFechada, passagemQuebrada } from '../regras/abreEFecha/estado'
+import { verboDaPassagem } from '../regras/abreEFecha/textos'
 import { ehMovelDoChao } from '../lib/mobilia'
 import { aceitaTresQuartos, movelEmTresQuartos, tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { useAdventureStore } from '../stores/adventureStore'
@@ -239,9 +241,12 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
 
   /** A COMPORTA (14/12/2026): só ela no clique, o menu abre ou fecha (o mesmo passo do desfazer da ficha). */
   const comporta = objetos.length === 1 && fichas.length === 0 ? map.props.find((p) => p.id === objetos[0] && ehComporta(p)) : undefined
+  // A GRADE, A JAULA E O PORTÃO (26/12/2026) no mesmo lugar do menu: um objeto nunca é os dois.
+  const passagem = objetos.length === 1 && fichas.length === 0 ? map.props.find((p) => p.id === objetos[0] && abreEFechaLigado(p) && !passagemQuebrada(p)) : undefined
   const abrirOuFecharComporta = () => {
-    if (comporta === undefined) return
-    useMapStore.getState().trocarComporta(comporta.id, comportaFechada(comporta) ? 'aberta' : 'fechada')
+    if (passagem !== undefined) useMapStore.getState().moverPassagem(passagem.id)
+    else if (comporta !== undefined) useMapStore.getState().trocarComporta(comporta.id, comportaFechada(comporta) ? 'aberta' : 'fechada')
+    else return
     onClose()
   }
 
@@ -429,7 +434,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
       {fichas.length > 0 && (
         <ItensRapidosDaFicha tokenIds={fichas} aberto={rapidoAberto} onAbrir={abrirRapido} vidaRef={vidaRef} abrirRef={abrirFichaRef} pertoRef={pertoRef} condicoesRef={condicoesRef} onPassar={fecharSubmenus} onClose={onClose} />
       )}
-      {comporta !== undefined && (
+      {(comporta ?? passagem) !== undefined && (
         <button
           ref={comportaRef}
           type="button"
@@ -442,7 +447,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
           }}
           onClick={abrirOuFecharComporta}
         >
-          <span>{comportaFechada(comporta) ? 'Abrir comporta' : 'Fechar comporta'}</span>
+          <span>{passagem !== undefined ? verboDaPassagem(passagem, passagemFechada(passagem)) : comporta !== undefined && comportaFechada(comporta) ? 'Abrir comporta' : 'Fechar comporta'}</span>
         </button>
       )}
       <button

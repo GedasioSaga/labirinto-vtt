@@ -125,7 +125,7 @@ describe('Trocar seguro: o que o mestre deu ao objeto o segura', () => {
 })
 
 // O ALVO DA AUTOMAÇÃO (24/12/2026, segunda conferência): a manivela, o baú e o ralo que outra alavanca move não têm campo
-// nenhum do mestre, e o Trocar os apagava sem aviso. A tabela tem os 13 tipos: efeito novo não compila sem entrar aqui.
+// nenhum do mestre, e o Trocar os apagava sem aviso. A tabela tem os 14 tipos: efeito novo não compila sem entrar aqui.
 describe('Trocar seguro: o que outro acionável move fica', () => {
   it('o alvo de cada tipo de efeito, de objeto e de pino, ligado ou não, fica e o aviso diz quem usa', () => {
     const base = { ligado: false, alvo: 'alvo' }
@@ -143,6 +143,7 @@ describe('Trocar seguro: o que outro acionável move fica', () => {
       avisar: { ...base, tipo: 'avisar', valor: 'sala', frase: 'Um estalo.' },
       versao: { ...base, tipo: 'versao', valor: 'aberto' },
       ralo: { ...base, tipo: 'ralo', valor: 'sugar' },
+      passagem: { ...base, tipo: 'passagem', valor: 'abrir' },
     }
     const doFuturo = Object.assign({ ...base, tipo: 'versao' as const, valor: 'aberto' }, { alvo: 'outro', tipoQueAindaVaiNascer: { alvos: ['alvo'] } })
     const lista = (efeito: EfeitoDaAutomacao): AutomacaoDoAcionavel => ({ quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 0, efeitos: [efeito] })

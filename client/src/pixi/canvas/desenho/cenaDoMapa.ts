@@ -25,7 +25,9 @@ import { type createPropsRenderer, HIDDEN_PROP_GHOST_ALPHA } from '../../drawPro
 import { createFantasmaDeTesteRenderer } from '../../fantasmaDeTeste'
 import type { createFogosDoMapa } from '../../fogosDoMapa'
 import { registrarFichasDoImpacto } from '../../impactoNasFichas'
-import { type criarPilha, type criarPorNo, distribuir } from '../../pilhaDeCamadas'
+import { comoNoPasso } from '../../passagens/comoNoPasso'
+import { criarPassagensAndando } from '../../passagens/passagensAndando'
+import { type criarPilha, type criarPorNo, distribuir, noDoItem } from '../../pilhaDeCamadas'
 import type { criarPisoDeBaixoNoEditor } from '../../pisoDeBaixoNoEditor'
 import { createTokensRenderer } from '../../tokensRenderer'
 import type { Camera } from '../../world'
@@ -164,6 +166,7 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
   const soltarImpactoDasFichas = () => {
     soltarSoOImpacto()
     soltarPecasVivas()
+    passagens.destruir()
   }
   const fantasmaRenderer = createFantasmaDeTesteRenderer(ctx.fantasmaDeTesteContainer, { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion })
   ctx.redrawFantasmaRef.current = ctx.redrawFantasma
@@ -209,6 +212,9 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     }
   }
 
+  // A GRADE E A PORTA QUE ANDAM (26/12/2026): a folha sai num nó por cima até chegar.
+  const passagens = criarPassagensAndando({ ticker: ctx.app.ticker, aoParar: () => redrawProps() })
+
   const redrawProps = () => {
     // Par que ganhou ou perdeu nó por causa de um móvel: paredes, linhas e cia. repintam pelos portões.
     if (ctx.atualizarPilha().formas) ctx.redrawShapes()
@@ -222,9 +228,17 @@ export function criarCenaDoMapa(ctx: ContextoDaCenaDoMapa) {
     const vista = { cameraScale: ctx.camera.scale, rendererResolution: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis, gradeDoMapa: map.grid }
     // CASSINO: a máquina em que alguém joga aparece acesa, só no desenho; o mapa guardado não muda.
     const parados = visibleProps(mapaComMaquinasAcesas(map, maquinasAcesas(useCassinoDoMestreStore.getState())).props, map)
-    const propsVisiveis = temPecaViva() ? parados.map((p) => propDaPose(p, poseDaPeca(p.id))) : parados
+    const andando = passagens.acompanhar(parados, ctx.cenaAberta(), ctx.exportScene === null && !prefersReducedMotion(), map.vistaDosMoveis)
+    const comPoses = temPecaViva() ? parados.map((p) => propDaPose(p, poseDaPeca(p.id))) : parados
+    const propsVisiveis = andando.size === 0 ? comPoses : comPoses.map((p) => (andando.has(p.id) ? comoNoPasso(p) : p))
     for (const { no, itens } of distribuir(propsVisiveis, ctx.pilha.nosDaFaixa('propsContainer'), (p: Prop) => camadas.camadaDe('objeto', p))) {
       ctx.propsPorNo.de(no).draw(no, itens, single?.kind === 'prop' ? single.id : null, vista)
+    }
+    if (andando.size > 0) {
+      const noDaCamada = noDoItem(ctx.pilha.nosDaFaixa('propsContainer'), (p: Prop) => camadas.camadaDe('objeto', p))
+      const unico = ctx.pilha.nosDaFaixa('propsContainer')[0]?.no
+      const daVez = parados.filter((p) => andando.has(p.id) && (noDaCamada?.(p) ?? unico) !== undefined)
+      passagens.desenhar(daVez, (p) => noDaCamada?.(p) ?? unico, { escala: vista.cameraScale, resolucao: vista.rendererResolution, vistaDosMoveis: vista.vistaDosMoveis, alfa: (p) => (isHidden(p) ? HIDDEN_PROP_GHOST_ALPHA : 1) })
     }
     // Já no lugar deste instante: o primeiro quadro não pode mostrar a estátua na casa nova.
     if (rastroDasEstatuas.deslizes.size > 0) quadroDasEstatuas()

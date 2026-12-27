@@ -15,6 +15,7 @@
  *
  * Sem import de Pixi nem de `types/map.ts`: só a lista de tipos (`tipos.ts`, que não importa nada), sem ciclo.
  */
+import { GRADES_QUE_ABREM } from '../../regras/abreEFecha/chave'
 import { porMovelDaArteNova } from './doMovelDaArteNova/moveis'
 import { MOVEIS_DA_MARINHA } from './doMovelDeImagem/marinha'
 import { MOVEIS_DO_CASSINO } from './doMovelDeImagem/cassino'
@@ -111,6 +112,13 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   saidaDeEsgoto: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'escorrendo', nome: 'Escorrendo' }] },
   // A comporta abre e fecha no meio do jogo (14/12/2026, `lib/agua/comporta.ts`): a outra versão fica pré-pintada.
   comporta: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }], trocaEmJogo: true },
+  // ABRE E FECHA (26/12/2026, `regras/abreEFecha/tabela.ts`): o portão de antes é o aberto, e a jaula de antes, a do preso.
+  ...(GRADES_QUE_ABREM
+    ? {
+        portaoComGradeLevadica: { rotulo: 'Versão', opcoes: [{ id: 'aberta', nome: 'Grade erguida' }, { id: 'fechada', nome: 'Grade abaixada' }], trocaEmJogo: true },
+        jaulaDeChao: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada, com um preso' }, { id: 'fechadaVazia', nome: 'Fechada e vazia' }, { id: 'aberta', nome: 'Aberta' }], trocaEmJogo: true },
+      }
+    : {}),
   bueiro: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
   // A cisterna do esgoto (08/12/2026, protótipo aprovado `docs/design/agua-niveis/`): com água parada (a de partida) ou seca.
   cisterna: { rotulo: 'Água', opcoes: [{ id: 'comAgua', nome: 'Com água' }, { id: 'seca', nome: 'Seca' }] },

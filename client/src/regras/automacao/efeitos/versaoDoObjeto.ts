@@ -6,11 +6,13 @@
  * junto, na ida e na volta, como no painel (`comPegadaDaVersao`).
  *
  * A COMPORTA fica de fora: a versão dela (aberta, fechada) é o estado da água, e quem a troca é o efeito 4, com o
- * corte do rio e o empurrão das fichas (`comComportaTrocada`). Trocar só o desenho a deixaria mentindo.
+ * corte do rio e o empurrão das fichas (`comComportaTrocada`). Trocar só o desenho a deixaria mentindo. A grade, a jaula e o portão com "Abre e fecha" ligado também: é
+ * o efeito 14, que empurra quem está embaixo.
  */
 import { comPegadaDaVersao } from '../../../lib/doMobilia/tamanhoDaVersao'
 import { normalizarVersaoDoMovel, versaoEmVigor } from '../../../lib/mobilia/versoes'
 import type { MapData, Prop } from '../../../types/map'
+import { abreEFechaLigado } from '../../abreEFecha/estado'
 import { trocadoComOsDeCima } from '../../interior/oQueEstaEmCima'
 import type { AplicadorDeEfeitos } from '../aplicador'
 import { comMapa, type MundoDaAutomacao } from '../mundo'
@@ -23,7 +25,7 @@ const objetoDoMapa = (mapa: MapData, id: string): Prop | undefined => mapa.props
 /** O objeto nesta versão; o MESMO mapa quando o tipo não a tem, quando já está nela ou quando o objeto sumiu. */
 function comVersao(mapa: MapData, propId: string, versao: string): MapData {
   const alvo = objetoDoMapa(mapa, propId)
-  if (alvo === undefined || alvo.mobilia === VERSAO_DE_OUTRO_EFEITO) return mapa
+  if (alvo === undefined || alvo.mobilia === VERSAO_DE_OUTRO_EFEITO || abreEFechaLigado(alvo)) return mapa
   const emVigor = versaoEmVigor(alvo.mobilia, alvo.mobiliaVersao)
   const aceita = versaoEmVigor(alvo.mobilia, versao) === versao
   if (emVigor === undefined || !aceita || emVigor === versao) return mapa
@@ -39,7 +41,7 @@ export const efeitoDeVersao: AplicadorDeEfeitos<MundoDaAutomacao> = {
     if (efeito.tipo !== 'versao') return null
     const objeto = objetoDoMapa(mundo.mapa, efeito.alvo)
     if (objeto === undefined) return null
-    if (objeto.mobilia === VERSAO_DE_OUTRO_EFEITO) return ''
+    if (objeto.mobilia === VERSAO_DE_OUTRO_EFEITO || abreEFechaLigado(objeto)) return ''
     return versaoEmVigor(objeto.mobilia, objeto.mobiliaVersao) ?? ''
   },
   aplicar(passo, mundo) {

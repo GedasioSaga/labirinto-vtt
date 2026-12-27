@@ -3,6 +3,7 @@ import type { CronometroNoFio } from '../../net/protocoloDoCronometro'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
+import type { AvisoDaPassagem } from './passagemNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
 import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import type { HazardKind, MapData, PinCard, RegionPoint } from '../../types/map'
@@ -522,6 +523,8 @@ export interface PlayerState {
   canhao?: CanhaoDaPagina
   /** O QUE SE COLHE AQUI: o objeto aberto na tela dela e o último recado (`colheitaNaConexao.ts`). */
   colheita?: ColheitaDaPagina
+  /** A GRADE, A JAULA E O PORTÃO: por que a última não se moveu (`passagemNaConexao.ts`). */
+  passagem?: AvisoDaPassagem
   /** O VOLANTE: quem dirige o veículo em que ela está, e o que ela pode fazer (`volanteNaConexao.ts`). Ausente = o mestre nunca mandou. */
   volante?: VolanteDaPagina
   /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o fundo da cena e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */

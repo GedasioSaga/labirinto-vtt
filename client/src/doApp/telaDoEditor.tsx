@@ -33,6 +33,7 @@ import { VigiaDosRastros } from './vigiaDosRastros'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { VigiaDoGas } from './vigiaDoGas'
+import { VigiaDaPassagem } from './vigiaDaPassagem'
 import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
 import type { useFichaAFrente } from '../components/livro/useFichaAFrente'
 import { MundoDoLivro } from '../components/livros/MundoDoLivro'
@@ -521,6 +522,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <VigiaDosRastros />
       {/* GÁS PINTADO: a ficha de jogador que entra no gás faz a Caixa perguntar (dano, condição ou nada). */}
       <VigiaDoGas />
+      <VigiaDaPassagem />
       <VigiaDasAreas />
       <VigiaDosJogadoresDaVida jogadores={roomPlayers} />
       {/* CRONÔMETRO: o vigia do zero (sem desenho), montado sempre: o zero vale com o livro fechado. */}

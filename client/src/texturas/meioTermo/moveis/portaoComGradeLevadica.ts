@@ -26,6 +26,10 @@
  *   na fachada, na altura certa (planta y = frente - altura + alto do pino);
  * - parapeitos e ameias são tampos soltos uma e duas fiadas acima do piso.
  *
+ * A GRADE ABAIXADA (26/12/2026, `regras/abreEFecha/`): de cima, a folha sai em escorço na frente do vão, com as pontas no
+ * calçamento, e a fenda do adarve fica vazia; na 3/4, o decalque da grade desce até o chão. Enquanto ela anda, a tela pinta
+ * o portão sem grade e move a folha por cima (`passagensDesenhadas.ts`, `pixi/passagens/`).
+ *
  * Não lê `c.giro`: o portão tem frente (o vão olha para o sul da planta).
  * Planta em casas (4 x 2 de partida: o menor lado é a casa), alturas em casas.
  * Material: `pedra`; o ferro da grade e o escuro do vão são fixos.
@@ -60,6 +64,10 @@ const PASSAGEM: MaterialDaPeca = { classe: 'pedra', rgb: [0x7c, 0x79, 0x74] }
 /** A grade erguida: a altura das pontas (casas), quantas barras, as alturas das travessas. */
 const GRADE = { pontas: 0.55, barras: 7, travessas: [0.7, 0.9, 1.1] }
 const RAIO_DA_BARRA = 0.022
+/** A grade abaixada na 3/4: as pontas rente ao chão e mais travessas. */
+const GRADE_ABAIXADA = { pontas: 0.08, barras: 7, travessas: [0.24, 0.47, 0.7, 0.9, 1.1] }
+/** A folha abaixada vista de cima, em casas: até onde sai na frente do vão, as barras e a altura das travessas nela. */
+const FOLHA = { acaba: 0.88, barras: 7, raio: 0.031, travessas: [0.1, 0.225], ponta: 0.07 }
 /** As seteiras de cada torre: [de, até, alto do pino] em casas. */
 const SETEIRAS: readonly (readonly [number, number, number])[] = [[0.62, 0.98, 0.52], [1.5, 1.88, 1.4]]
 const MEIA_SETEIRA = 0.034
@@ -119,7 +127,34 @@ function metadeDeCima(f: Forma, cy: number): Forma {
   return { b: [f.b[0], f.b[1], f.b[2], Math.min(f.b[3], cy)], d: (x, y) => Math.max(f.d(x, y), y - cy) }
 }
 
-export const montarPortaoComGradeLevadica: MontarMovel = (c, cena) => {
+/** Onde a grade está: erguida (aberto, o desenho de sempre), abaixada (fechado) ou nenhuma (ela anda por cima, na tela). */
+type GradeDoPortao = 'erguida' | 'abaixada' | 'nenhuma'
+
+/** A folha da grade na frente do vão, vista de cima: a cabeça, as barras com a ponta afinando e as travessas. */
+export const montarFolhaDaGradeDoPortao: MontarMovel = (c, cena) => {
+  const k = Math.min(c.hw, c.hh)
+  const [ow, raio] = [k * VAO.l, k * FOLHA.raio]
+  const [y0, y1] = [k * CORPO.frente + VAO_SAI * 0.5, k * FOLHA.acaba]
+  const [x0, passo, ponta] = [-ow + raio, (2 * (ow - raio)) / (FOLHA.barras - 1), k * FOLHA.ponta]
+  const folha: Forma = {
+    b: [-ow, y0, ow, y1],
+    d(x, y) {
+      const i = Math.max(0, Math.min(FOLHA.barras - 1, Math.round((x - x0) / passo)))
+      const afina = Math.max(0, (y - (y1 - ponta)) / ponta)
+      return Math.max(Math.abs(x - (x0 + passo * i)) - raio * (1 - 0.85 * afina), y0 - y, y - y1)
+    },
+  }
+  const ferro: OpcoesDaPeca = { tabua: 0, bisel: 1, contorno: 0.3, metal: 0.5, tom: 1.22 }
+  cena.partes.push(c.peca(folha, PREGO, { ...ferro, eixo: Math.PI / 2, semente: 18840, projeta: { dist: 3.6, forca: 0.44, suave: 1.2 } }))
+  FOLHA.travessas.forEach((h, i) => {
+    const y = k * (CORPO.frente + h)
+    cena.partes.push(c.peca(caixa(-ow, y - raio * 0.95, ow, y + raio * 0.95, raio * 0.4), PREGO, { ...ferro, tom: 1.34, semente: 18841 + i, projeta: { dist: 1.2, forca: 0.4, suave: 0.8 } }))
+  })
+}
+
+const montarPortao = (grade0: GradeDoPortao): MontarMovel => (c, cena) => {
+  const medidas = grade0 === 'abaixada' ? GRADE_ABAIXADA : GRADE
+  const emTresQuartos = c.vista === 'tres-quartos'
   const P = c.peca
   const k = Math.min(c.hw, c.hh)
   const q = (v: number): number => v * k
@@ -176,7 +211,7 @@ export const montarPortaoComGradeLevadica: MontarMovel = (c, cena) => {
   pore(ameias(-cx, cFrente - fundo, cx, cFrente, q(AMEIA.largura), q(AMEIA.vao), true), zCorpo + 2 * e)
   // O arco escuro e as aduelas nascem em zPe; a grade fica pendurada até as pontas.
   const zDoArco = zPe - q(0.1)
-  const zDaGrade = q(GRADE.pontas) - q(0.06)
+  const zDaGrade = q(medidas.pontas) - q(0.06)
   const pinoDoArco = decalque(-q(0.2), yDosPinos, zDoArco)
   const pinoDaGrade = decalque(0, yDosPinos, zDaGrade)
   const pinoDasAduelas = decalque(q(0.2), yDosPinos, zDoArco)
@@ -226,15 +261,15 @@ export const montarPortaoComGradeLevadica: MontarMovel = (c, cena) => {
   L.push(P(noPino(metadeDeCima(caixa(-ow, yDoArco - ow, ow, yDoArco + 1, ow), yDoArco + 0.5), pinoDoArco), ESCURO, { tabua: 0, bisel: 0, contorno: 0.2, tom: 0.62, semente: 18823 }))
   // A grade numa peça só (cada peça de decalque tem a caixa até o pino: muitas peças pesam): as barras do arco até
   // as pontas, com a ponta afinando, e as travessas.
-  const passoDaBarra = (2 * ow) / (GRADE.barras + 1)
+  const passoDaBarra = (2 * ow) / (medidas.barras + 1)
   const rb = q(RAIO_DA_BARRA)
   const yDaGrade = (h: number): number => naAltura(frenteDoVao, h, zDaGrade)
-  const [yDoAlto, yDasPontas] = [yDaGrade(zPe + ow), yDaGrade(q(GRADE.pontas))]
-  const travessas = GRADE.travessas.map((h) => ({ y: yDaGrade(q(h)), meia: Math.sqrt(Math.max(0, ow * ow - Math.max(0, q(h) - zPe) ** 2)) - 1 }))
+  const [yDoAlto, yDasPontas] = [yDaGrade(zPe + ow), yDaGrade(q(medidas.pontas))]
+  const travessas = medidas.travessas.map((h) => ({ y: yDaGrade(q(h)), meia: Math.sqrt(Math.max(0, ow * ow - Math.max(0, q(h) - zPe) ** 2)) - 1 }))
   const grade: Forma = {
     b: [-ow, yDoAlto, ow, yDasPontas],
     d(x, y) {
-      const i = Math.max(1, Math.min(GRADE.barras, Math.round((x + ow) / passoDaBarra)))
+      const i = Math.max(1, Math.min(medidas.barras, Math.round((x + ow) / passoDaBarra)))
       const xb = -ow + passoDaBarra * i
       // A barra vai do arco até a ponta; nos últimos px ela afina até a ponta.
       const topo = yDaGrade(zPe + Math.sqrt(Math.max(0, ow * ow - xb * xb)) - 1)
@@ -244,7 +279,8 @@ export const montarPortaoComGradeLevadica: MontarMovel = (c, cena) => {
       return d
     },
   }
-  L.push(P(noPino(grade, pinoDaGrade), PREGO, { tabua: 0, bisel: 0.6, contorno: 0.3, metal: 0.45, eixo: Math.PI / 2, semente: 18830 }))
+  // A grade abaixada só existe em decalque na 3/4: de cima, ela é a folha na frente do vão.
+  if (grade0 === 'erguida' || (grade0 === 'abaixada' && emTresQuartos)) L.push(P(noPino(grade, pinoDaGrade), PREGO, { tabua: 0, bisel: 0.6, contorno: 0.3, metal: 0.45, eixo: Math.PI / 2, semente: 18830 }))
   // As aduelas em volta do arco numa peça só, com a junta em leque; a chave no alto, mais clara.
   const ra = ow + q(ADUELAS.largura)
   const yDasAduelas = naAltura(frenteDoVao, zPe, zDoArco)
@@ -294,7 +330,7 @@ export const montarPortaoComGradeLevadica: MontarMovel = (c, cena) => {
   L.push(P(caixa(-cx, cTras, cx, cFrente, 1), pedra, daPedra(18882, { textura: lajesDoAdarve })))
   const yDaFenda = cFrente - fundo - q(0.14)
   L.push(P(caixa(-ow - 2, yDaFenda - q(0.04), ow + 2, yDaFenda + q(0.04), 0.4), ESCURO, { tabua: 0, bisel: 0, contorno: 0.2, tom: 0.6, semente: 18883 }))
-  L.push(P(caixa(-ow, yDaFenda - q(0.016), ow, yDaFenda + q(0.016), 0.6), PREGO, { tabua: 0, bisel: 0.5, contorno: 0.3, metal: 0.45, semente: 18884 }))
+  if (grade0 === 'erguida') L.push(P(caixa(-ow, yDaFenda - q(0.016), ow, yDaFenda + q(0.016), 0.6), PREGO, { tabua: 0, bisel: 0.5, contorno: 0.3, metal: 0.45, semente: 18884 }))
   L.push(P(caixa(-cx, cTras, cx, cTras + fundo, 0.8), pedra, daPedra(18885, { tom: 1.06 })))
   L.push(P(naFaixa(caixa(-cx, cFrente - fundo, cx, cFrente, 0.8), true, true), pedra, daPedra(18886, { tom: 1.06 })))
   L.push(P(naFaixa(ameias(-cx, cFrente - fundo, cx, cFrente, la, va, true), true, false), pedra, daPedra(18887, { tom: 1.12, bisel: 1 })))
@@ -324,4 +360,9 @@ export const montarPortaoComGradeLevadica: MontarMovel = (c, cena) => {
     lados.forEach((lado, i) => L.push(P(lado, pedra, daPedra(18894 + it * 4 + i, { tom: 1.06 }))))
     ameiasDaTorre.forEach((a, i) => L.push(P(naFaixa(a, i < 2, false), pedra, daPedra(18902 + it * 4 + i, { tom: 1.12, bisel: 1 }))))
   })
+  if (grade0 === 'abaixada' && !emTresQuartos) montarFolhaDaGradeDoPortao(c, cena)
 }
+
+export const montarPortaoComGradeLevadica = montarPortao('erguida')
+export const montarPortaoComGradeAbaixada = montarPortao('abaixada')
+export const montarPortaoSemGrade = montarPortao('nenhuma')

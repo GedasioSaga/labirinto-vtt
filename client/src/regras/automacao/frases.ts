@@ -9,7 +9,7 @@
  * Pura: o nome de cada alvo chega pronto (`NomeNaFrase`, de `nomes.ts`); sem React, Pixi, rede nem store.
  */
 import type { AutomacaoDoAcionavel, DeNovoDaLista, EfeitoDaAutomacao } from '../../types/map'
-import { CADA_S_DA_ESTEIRA, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO, VERBOS_DA_COMPORTA, VERBOS_DA_ENCHENTE, VERBOS_DA_LUZ, VERBOS_DA_PORTA, VERBOS_DO_GAS, VERBOS_DO_NIVEL, VERBOS_DO_PERIGO, VERBOS_DO_RALO, VERBOS_DO_RELOGIO } from './limites'
+import { CADA_S_DA_ESTEIRA, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO, VERBOS_DA_COMPORTA, VERBOS_DA_ENCHENTE, VERBOS_DA_LUZ, VERBOS_DA_PASSAGEM, VERBOS_DA_PORTA, VERBOS_DO_GAS, VERBOS_DO_NIVEL, VERBOS_DO_PERIGO, VERBOS_DO_RALO, VERBOS_DO_RELOGIO } from './limites'
 import { comoVolta } from './plano'
 
 /** Como a frase diz uma coisa: o artigo e o nome ("a" + "Grande Comporta", "o" + "Canal do coletor"). */
@@ -38,6 +38,7 @@ export type AlvoDoClique =
   | { tipo: 'sala'; id: string; perigo: 'vapor' | 'fumaca' | null; esteira: boolean }
   | { tipo: 'gas'; id: string }
   | { tipo: 'ralo'; id: string; sugando: boolean }
+  | { tipo: 'passagem'; id: string; fechada: boolean }
 
 /** O nome de quem sumiu do mapa: a frase continua legível e sem id. */
 const SUMIDO: Readonly<Record<EfeitoDaAutomacao['tipo'], NomeNaFrase>> = {
@@ -54,6 +55,7 @@ const SUMIDO: Readonly<Record<EfeitoDaAutomacao['tipo'], NomeNaFrase>> = {
   avisar: { artigo: 'a', nome: 'sala que sumiu' },
   versao: { artigo: 'o', nome: 'objeto que sumiu' },
   ralo: { artigo: 'o', nome: 'ralo que sumiu' },
+  passagem: { artigo: 'a', nome: 'grade que sumiu' },
 }
 
 const com = (n: NomeNaFrase): string => `${n.artigo} ${n.nome}`
@@ -76,6 +78,7 @@ export function partesDoEfeito(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | nu
   const n = nome ?? SUMIDO[efeito.tipo]
   switch (efeito.tipo) {
     case 'comporta':
+    case 'passagem':
     case 'porta':
     case 'luz':
     case 'gas':
@@ -150,6 +153,7 @@ export function verboDaVolta(efeito: EfeitoDaAutomacao): string | null {
   if (comoVolta(efeito) === null || efeito.umaVezSo === true) return null
   switch (efeito.tipo) {
     case 'comporta':
+    case 'passagem':
       return efeito.valor === 'fechar' ? 'abre' : 'fecha'
     case 'porta':
       return { abrir: 'fecha', fechar: 'abre', trancar: 'destranca', destrancar: 'tranca' }[efeito.valor]
@@ -240,6 +244,8 @@ export function propostasDoAlvo(alvo: AlvoDoClique): EfeitoDaAutomacao[] {
     case 'ralo':
       // Como a comporta: o que muda o estado de agora vem primeiro (o ralo que já suga oferece Parar).
       return (alvo.sugando ? (['parar', 'sugar'] as const) : (['sugar', 'parar'] as const)).map((valor) => ({ ...b, tipo: 'ralo', valor }))
+    case 'passagem':
+      return (alvo.fechada ? (['abrir', 'fechar'] as const) : (['fechar', 'abrir'] as const)).map((valor) => ({ ...b, tipo: 'passagem', valor }))
   }
 }
 
@@ -270,6 +276,8 @@ export function verboSeguinte(efeito: EfeitoDaAutomacao): EfeitoDaAutomacao | nu
       return { ...efeito, valor: proximo(VERBOS_DO_GAS, efeito.valor) }
     case 'ralo':
       return { ...efeito, valor: proximo(VERBOS_DO_RALO, efeito.valor) }
+    case 'passagem':
+      return { ...efeito, valor: proximo(VERBOS_DA_PASSAGEM, efeito.valor) }
     case 'relogio': {
       const valor = proximo(VERBOS_DO_RELOGIO, efeito.valor)
       // O somar que nasce do botão leva o tempo padrão (1 min), nunca "somar 0 s".

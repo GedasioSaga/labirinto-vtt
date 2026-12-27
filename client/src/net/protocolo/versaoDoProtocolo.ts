@@ -439,6 +439,11 @@
  * desconhecido; com `levou`, o que entrou na mochila) e `colheita.recusado`. Página antiga ignora; o mestre antigo não manda
  * a marca, e a nova não pede.
  *
+ * 26/12/2026 (a grade, a jaula e o portão, `protocoloDaPassagem.ts`), tudo aditivo. Campo novo na peça do recorte: `passagemNaTela`
+ * (a peça abre e fecha; `toca` = com a mão dela; o tempo e o som), sem a tranca nem a chave. Jogador -> mestre: `passagem.mover`
+ * (com `abrir`). Mestre -> jogador, só a quem tentou: `passagem.recusado`. Página antiga vê a peça trocar de desenho, sem o
+ * movimento; o mestre antigo não manda a marca, e a nova não pede.
+ *
  * 26/12/2026 (o volante dos veículos, `protocoloDoVolante.ts`), tudo aditivo. Jogador -> mestre: `volante.dirigir`,
  * `volante.pedir`, `volante.passar` (com `para`), `volante.responder` (com `pedidoId` e `aceita`) e `volante.largar`. Mestre ->
  * jogador, só a quem está a bordo ou dentro do veículo: `volante.estado` (quem dirige e o que ela pode fazer; `null` = saiu

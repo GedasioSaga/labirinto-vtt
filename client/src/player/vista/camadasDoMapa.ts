@@ -20,6 +20,7 @@ import { tintaDoJogador } from '../../pixi/mapaDeLuz'
 import { drawFarLights, farLightPoints } from '../../pixi/drawFarLights'
 import { drawStairs } from '../../pixi/drawStairs'
 import { drawPropSilhouettes } from '../../pixi/drawPropSilhouettes'
+import { comoNoPasso } from '../../pixi/passagens/comoNoPasso'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import { construcoesComFichaAtras } from '../../lib/mobilia/construcaoComFichaAtras'
 import { sincronizarChamas } from '../../pixi/chamasDasFogueiras'
@@ -88,7 +89,10 @@ export function criarCamadasDoMapa(
     const todos = visibleProps(currentMap.props, currentMap.hiddenLayers)
     // ESTÁTUAS NO MAPA: a que andou uma casa desliza num nó próprio e sai do desenho de todos enquanto anda.
     const deslizando = scene.estatuasDeslizando.acompanhar(todos, currentMap.id, currentMap.grid, !prefersReducedMotion())
-    const props = deslizando.size === 0 ? todos : todos.filter((p) => !deslizando.has(p.id))
+    const paradas = deslizando.size === 0 ? todos : todos.filter((p) => !deslizando.has(p.id))
+    // A GRADE E A PORTA QUE ANDAM: a peça sai sem a folha, que anda num nó por cima.
+    const andando = scene.passagensAndando.acompanhar(paradas, currentMap.id, !prefersReducedMotion(), currentMap.vistaDosMoveis)
+    const props = andando.size === 0 ? paradas : paradas.map((p) => (andando.has(p.id) ? comoNoPasso(p) : p))
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
     const nos = FAIXAS_DOS_MOVEIS.map((faixa) => scene.pilha.assinaturaDa(faixa)).join(';')
@@ -100,6 +104,16 @@ export function criarCamadasDoMapa(
     const key = JSON.stringify([props, scale, res, currentMap.grid, currentMap.width, currentMap.height, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando], assinaturaDasPoses()])
     if (key === scene.lastPropsKey) return
     scene.lastPropsKey = key
+    if (andando.size > 0) {
+      const camadasDaFolha = contextoDoJogador(currentMap)
+      const nosDasImagens = scene.pilha.nosDaFaixa('propImages')
+      const noDaCamada = noDoItem(nosDasImagens, (p: Prop) => camadasDaFolha.camadaDe('objeto', p))
+      scene.passagensAndando.desenhar(
+        paradas.filter((p) => andando.has(p.id)),
+        (p) => (ehConstrucao(p.mobilia) ? scene.construcoes.imagens : (noDaCamada?.(p) ?? nosDasImagens[0]?.no ?? scene.propImages)),
+        { escala: scale, resolucao: res, vistaDosMoveis },
+      )
+    }
     if (deslizando.size > 0) {
       const camadasDoDeslize = contextoDoJogador(currentMap)
       const nosDasImagens = scene.pilha.nosDaFaixa('propImages')

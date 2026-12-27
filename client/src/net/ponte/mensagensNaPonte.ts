@@ -398,6 +398,12 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     // Com `applyItems` as telas já saíram, no `completeItems` acima.
     if (result.acesasMudaram === true && result.applyItems === undefined) broadcastNow()
     if (result.colheitaFeita !== undefined) toastSink.push('info', result.colheitaFeita.texto, undefined, { chave: result.colheitaFeita.chave })
+    if (result.applyPassagem !== undefined) {
+      const { propId, abrir, destranca, sceneId, texto } = result.applyPassagem
+      deps.applyPassagem?.(propId, abrir, destranca, sceneId)
+      broadcastNow()
+      toastSink.push('info', texto)
+    }
     // Antes da porta e da água: a tela que elas difundem já vai sem o aviso que some depois de usado.
     if (result.usoDaAlavanca !== undefined) deps.applyUsoDoAviso?.(result.usoDaAlavanca.pinId, result.usoDaAlavanca.sceneId)
     if (result.applyDoor !== undefined) {

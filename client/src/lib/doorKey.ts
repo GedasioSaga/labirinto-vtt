@@ -15,7 +15,7 @@ function comparableName(nome: string): string {
 }
 
 /** A primeira ficha de `tokens` com o item de nome igual a `abreCom`. `null` = ninguém abre. */
-function keyNamed(abreCom: string | undefined, tokens: readonly Token[]): { token: Token; item: CarriedItem } | null {
+export function keyNamed(abreCom: string | undefined, tokens: readonly Token[]): { token: Token; item: CarriedItem } | null {
   if (abreCom === undefined) return null
   const wanted = comparableName(abreCom)
   if (wanted === '') return null

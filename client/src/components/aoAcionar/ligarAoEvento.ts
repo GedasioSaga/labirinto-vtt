@@ -12,6 +12,8 @@ import { findDoorAt, findLightAt, findSelectableAt } from '../../lib/selectionHi
 import { propostasDoAlvo, type AlvoDoClique, type NomeNaFrase } from '../../regras/automacao/frases'
 import { nomeDoAlvo } from '../../regras/automacao/nomes'
 import { gasEm } from '../../regras/gas'
+import { passagemFechada } from '../../regras/abreEFecha/estado'
+import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { ehRalo } from '../../regras/ralo'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore, type AcionavelDoMapa } from '../../stores/mapStore'
@@ -42,6 +44,7 @@ export function alvoNoPonto(map: MapData, ponto: Ponto, piso: number, acionavel:
     if (prop !== undefined && ehComporta(prop)) return { tipo: 'comporta', id: prop.id, fechada: comportaFechada(prop) }
     // O RALO QUE SUGA (21/12/2026): a peça vem antes do gás, então o clique no ralo pega o ralo, não o gás embaixo.
     if (prop !== undefined && ehRalo(prop)) return { tipo: 'ralo', id: prop.id, sugando: prop.ralo?.sugando === true }
+    if (prop !== undefined && pecaQueAbre(prop.mobilia) !== undefined) return { tipo: 'passagem', id: prop.id, fechada: passagemFechada(prop) }
   }
   const porta = findDoorAt(doPiso, ponto)
   if (porta?.door != null) return { tipo: 'porta', id: porta.id, aberta: porta.door.open, trancada: porta.door.locked }

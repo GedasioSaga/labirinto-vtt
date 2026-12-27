@@ -36,7 +36,7 @@ export interface EmperradaQuando {
   fraseAoJogador: boolean
 }
 
-/** Os 13 tipos de efeito (os 12 da v1, plano §3, e o ralo de 21/12/2026). União fechada: tipo novo entra aqui e no leitor. */
+/** Os 14 tipos de efeito (os 12 da v1, plano §3, o ralo de 21/12/2026 e a passagem de 26/12/2026). União fechada: tipo novo entra aqui e no leitor. */
 export type TipoDeEfeito =
   | 'estado'
   | 'nivel'
@@ -51,6 +51,7 @@ export type TipoDeEfeito =
   | 'avisar'
   | 'versao'
   | 'ralo'
+  | 'passagem'
 
 /** O que todo efeito tem. `antes` e `usado` são marcas gravadas pela regra, nunca pela ficha. */
 export interface BaseDoEfeito {
@@ -104,6 +105,8 @@ export type EfeitoDaAutomacao =
   | (BaseDoEfeito & { tipo: 'versao'; valor: string })
   /** 13. Ralo (21/12/2026, `regras/ralo.ts`): o ralo `alvo` suga o gás em volta ou para. */
   | (BaseDoEfeito & { tipo: 'ralo'; valor: 'sugar' | 'parar' })
+  /** 14. Passagem (26/12/2026, `regras/abreEFecha/`): a grade, a jaula ou o portão `alvo` abre ou fecha. */
+  | (BaseDoEfeito & { tipo: 'passagem'; valor: 'abrir' | 'fechar' })
 
 /** A automação de um acionável (`Prop.automacao`, `Pin.automacao`). */
 export interface AutomacaoDoAcionavel {

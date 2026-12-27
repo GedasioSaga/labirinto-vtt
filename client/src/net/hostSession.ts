@@ -17,6 +17,7 @@ import { type PlayerStatus } from './sessao/tiposDosPedidos'
 import { type HostResult } from './sessao/resultadoDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarColheitaNaSessao } from './sessao/colheitaNaSessao'
+import { criarPassagemNaSessao } from './sessao/passagemNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
 import { criarCorreioEChatNaSessao } from './sessao/correioEChatNaSessao'
 import { criarMesaAoVivoNaSessao } from './sessao/mesaAoVivoNaSessao'
@@ -653,6 +654,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     diaDoMapa: () => options.getDiaDoMapa?.(), randomId, itemParaElas,
   })
 
+  // A GRADE, A JAULA E O PORTÃO (sessao/passagemNaSessao.ts): a mão da jogadora na peça que o mestre deixou mover.
+  const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
+
   // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
   const {
     handleObjeto,
@@ -743,7 +747,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handleVolante, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handleVolante, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
 

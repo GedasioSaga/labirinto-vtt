@@ -42,6 +42,7 @@ import { createEstrelasDosItens } from '../../pixi/estrelasDosItens'
 import { createJudgeDoMapa } from '../../pixi/judgeDoMapa'
 import { createPropLooksRenderer, type PropLooksRenderer } from '../../pixi/drawPropLooks'
 import { criarEstatuasDeslizando } from '../estatuasDeslizando'
+import { criarPassagensAndando } from '../../pixi/passagens/passagensAndando'
 import { criarGradeDaBatalha } from '../../pixi/gradeDaBatalha'
 import { criarCampoNoJogador } from '../campoNoJogador'
 import { criarFiosDaBatalha } from '../../pixi/fiosDaBatalha'
@@ -725,6 +726,7 @@ export function montarCena(
     criarLooks: () => createPropLooksRenderer(undefined, estrelas, visualNovo.partes.videos),
     aoChegar: () => redrawPropsLayer(scene),
   })
+  const passagensAndando = criarPassagensAndando({ ticker: app.ticker, aoParar: () => redrawPropsLayer(scene) })
   // O gráfico do movimento (e2e): onde cada estátua que desliza está desenhada agora, em px de mundo.
   if (!ehVistaDeBaixo) registrarNaSonda('estatuasDeslizandoJogador', () => estatuasDeslizando.desenhadas())
 
@@ -770,6 +772,7 @@ export function montarCena(
     propLooksRenderer: looksPorNo.de(propImages),
     looksPorNo,
     estatuasDeslizando,
+    passagensAndando,
     naParede: {
       silhuetas: silhuetasNaParede,
       chamasNo: chamasNaParede,

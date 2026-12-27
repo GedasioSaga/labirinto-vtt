@@ -18,6 +18,8 @@ import {
   voltaDaCerca,
   type RegiaoDoMovel,
 } from '../lib/mobilia'
+import { abreEFechaLigado } from '../regras/abreEFecha/estado'
+import { comoNoPasso } from './passagens/comoNoPasso'
 import { artesDeReserva } from '../lib/canhao/pecaViva'
 import { tentarDeNovo } from '../lib/tentarDeNovo'
 import { parseHexColor } from '../lib/tokenColor'
@@ -137,7 +139,10 @@ export type PropSilhouette = Pick<
   | 'luminoso'
   // O traço do muro de fogo (15/11/2026): a imagem e o desenho de linhas seguem a linha do mestre.
   | 'tracado'
-> &
+  // A grade, a jaula e o portão que abrem e fecham (26/12/2026): a folha fica pintada à parte, para andar sem esperar.
+  | 'abreEFecha'
+  | 'passagemNaTela'
+> & /** A folha anda agora num nó por cima (`passagens/passagensAndando.ts`): aqui sai o resto. */ { readonly semFolha?: true } &
   // O id só escolhe a variação da lápide (`varianteDaLapide`) e a altura do móvel de baixo; quem chama passa o objeto inteiro.
   Partial<Pick<Prop, 'id'>> & {
     /** O veículo que vira para onde anda (V3, 26/12/2026): as artes dos outros quartos de volta são pedidas junto. */
@@ -564,12 +569,18 @@ function drawTexturedFurniture(
   // acontece, e elas não saem do cache enquanto o móvel estiver na tela). Sem isso, a 1ª troca da sessão mostrava o
   // desenho de linhas provisório até a imagem nova ficar pronta.
   for (const versao of versoesParaPrePintar(prop.mobilia, prop.mobiliaVersao)) {
-    const outra = { ...prop, mobiliaVersao: versao }
+    const outra = { ...prop, mobiliaVersao: versao, semFolha: undefined }
     raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
+  }
+  if (vista === undefined && abreEFechaLigado(prop)) {
+    const semFolha = comoNoPasso(prop)
+    for (const parte of ['parada', 'peca:0'] as const) raster.imagemParaDesenhar(semFolha, cameraScale, rendererResolution, vista, gradeDoMapa, parte)
   }
   // O canhão na mão de alguém (26/12/2026): a arte recuada e a do quarto de volta são pedidas junto, e a que já estava
   // na tela segue nela até a nova ficar pronta.
   let mostrar = imagem.mostrar
+  // A parte sem a folha ainda na fila: a peça inteira fica no lugar, em vez da mancha.
+  if (mostrar === null && prop.semFolha === true) mostrar = raster.imagemParaDesenhar({ ...prop, semFolha: undefined }, cameraScale, rendererResolution, vista, gradeDoMapa)?.mostrar ?? null
   for (const reserva of [...artesDeReserva(prop), ...nosOutrosQuartos(prop)]) {
     const outra = raster.imagemParaDesenhar(reserva, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(reserva, vista))
     mostrar ??= outra?.mostrar ?? null

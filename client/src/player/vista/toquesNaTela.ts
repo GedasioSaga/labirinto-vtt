@@ -211,6 +211,10 @@ export function criarToquesNaTela(
   const colheitaAtScreen = (scene: Scene, screenX: number, screenY: number): string | null =>
     latestRef.current.onColheitaTocar === undefined ? null : marcadoAtScreen(scene, screenX, screenY, (p) => p.colheNaTela === true)
 
+  /** A GRADE, A JAULA E O PORTÃO (26/12/2026): só a peça que o mestre deixou mover com a mão. */
+  const passagemAtScreen = (scene: Scene, screenX: number, screenY: number): string | null =>
+    latestRef.current.onPassagemTocar === undefined ? null : marcadoAtScreen(scene, screenX, screenY, (p) => p.passagemNaTela?.toca === true)
+
   /**
    * JOGOS DE MESA: a mesa de jogo sob o dedo (a de cima vence). Sem folga: só
    * DENTRO do tampo, para o toque perto da porta continuar sendo da porta.
@@ -289,6 +293,7 @@ export function criarToquesNaTela(
       objetoAcionavelAtScreen(scene, screenX, screenY) !== null ||
       canhaoAtScreen(scene, screenX, screenY) !== null ||
       colheitaAtScreen(scene, screenX, screenY) !== null ||
+      passagemAtScreen(scene, screenX, screenY) !== null ||
       mesaDeJogoAtScreen(scene, screenX, screenY) !== null ||
       tapTargetAtScreen(scene, screenX, screenY).kind !== 'map' ||
       roomTextAtScreen(scene, screenX, screenY) !== null
@@ -297,6 +302,6 @@ export function criarToquesNaTela(
 
   return {
     tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen, papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen,
-    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, colheitaAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
+    fichaNaTela, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, colheitaAtScreen, passagemAtScreen, mesaDeJogoAtScreen, pinsAtScreen, roomTextAtScreen, toqueAcionaria,
   }
 }

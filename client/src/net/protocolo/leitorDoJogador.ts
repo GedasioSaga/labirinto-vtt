@@ -20,6 +20,7 @@ import { parseCassinoPlayerMessage } from '../protocoloDoCassino'
 import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
+import { parsePassagemPlayerMessage } from '../protocoloDaPassagem'
 import { parseVolantePlayerMessage } from '../protocoloDoVolante'
 import { parsePuzzlePlayerMessage } from '../protocoloDoPuzzle'
 import { parseDocumentoPlayerMessage } from '../protocoloDoDocumento'
@@ -480,6 +481,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'colheita.abrir':
     case 'colheita.colher':
       return parseColheitaPlayerMessage(value)
+    case 'passagem.mover':
+      return parsePassagemPlayerMessage(value)
     case 'volante.dirigir':
     case 'volante.pedir':
     case 'volante.passar':

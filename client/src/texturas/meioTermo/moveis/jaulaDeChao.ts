@@ -45,6 +45,9 @@ const SUAVE_DA_FAIXA = 2.2
 const MEIO_POSTE = 1.9
 /** O menor lado da pegada de partida (1 casa): o preso, o ninho e a corrente são medidos nele. */
 const LADO_DE_PARTIDA = G
+/** A porta aberta: quanto gira para fora na dobradiça do canto (rad), e a barra de cima que fica no vão (px). */
+export const GIRO_DA_PORTA_DA_JAULA = (105 * Math.PI) / 180
+const RAIO_DA_VERGA = 0.8
 /** O ninho de palha: quantos fiapos, o rumo comum deles (rad), o tom e a transparência. */
 const FIAPOS = 48
 const RUMO_DA_PALHA = 0.42
@@ -97,7 +100,42 @@ function elo(cx: number, cy: number, a: number, deitado: boolean, k: number): Fo
   return menos(elipseGirada(cx, cy, 2.1 * k, 1.35 * k, a), elipseGirada(cx, cy, 1.2 * k, 0.5 * k, a))
 }
 
-export const montarJaulaDeChao: MontarMovel = (c, cena) => {
+/** Quem está dentro e a porta: o preso de sempre, a vazia, a aberta e a sem porta (ela gira por cima, na tela). */
+type ComoEstaAJaula = 'preso' | 'vazia' | 'aberta' | 'semPorta'
+
+/** A folha da porta girada `giro` na dobradiça do canto: a barra de cima, as barras de pé e o cadeado na ponta livre. */
+function porta(giro: number, comCadeado: boolean, comEstrutura: boolean): MontarMovel {
+  return (c, cena) => {
+    const ferro = c.m.grade
+    const k = Math.min(c.w, c.h) / LADO_DE_PARTIDA
+    const [ax, ay] = [c.hw - RECUO, c.hh - RECUO]
+    const [cos, sin] = [Math.cos(giro), Math.sin(giro)]
+    const naFolha = (d: number, fora = 0): [number, number] => [-ax + d * cos - fora * sin, ay + d * sin + fora * cos]
+    const quantas = Math.max(3, Math.round((ax * 2) / PASSO_DA_BARRA))
+    const barras = Array.from({ length: quantas - 1 }, (_, i) => naFolha(((i + 1) * ax * 2) / quantas))
+    const cabeca = capsula(...naFolha(0), ...naFolha(ax * 2), MEIO_QUADRO)
+    if (comEstrutura) {
+      for (const [x, y] of barras) {
+        const pe = elipse(x, y, RAIO_DA_BARRA, RAIO_DA_BARRA)
+        cena.sombras.push({ forma: pe, z: ALTURA_DA_JAULA, forca: 0 }, { forma: capsula(x, y, x + SOMBRA_X * ALTURA_DA_JAULA, y + SOMBRA_Y * ALTURA_DA_JAULA, RAIO_DA_BARRA), z: 0, forca: 0.22, suave: SUAVE_DA_FAIXA }, contato(pe, 0.3))
+      }
+      cena.sombras.push({ forma: cabeca, z: ALTURA_DA_JAULA, solta: true, forca: 0.2 })
+    }
+    cena.partes.push(c.peca(cabeca, ferro, { eixo: giro, tabua: 0, bisel: 1, contorno: 0.32, tom: 0.94, metal: 0.42, semente: 9371, projeta: { dist: 5.2, forca: 0.34, suave: 1.1 } }))
+    for (const [x, y] of barras) cena.partes.push(c.peca(elipse(x, y, 1.05, 1.05), ferro, { bisel: 0.7, contorno: 0.3, tom: 1.16, metal: 0.55, semente: 9380 }))
+    if (!comCadeado) return
+    const longe = ax * 2 - 6.4 * k
+    const [mx, my] = naFolha(longe)
+    const [cx, cy] = naFolha(longe, 3.9 * k)
+    cena.partes.push(c.peca(comMeioEm(menos(elipse(cx, cy - 1.7 * k, 1.6 * k, 1.9 * k), elipse(cx, cy - 1.7 * k, 0.8 * k, 1.1 * k)), mx, my), ferro, { tabua: 0, bisel: 0.5, contorno: 0.34, tom: 1.08, metal: 0.55, semente: 9391 }))
+    cena.partes.push(c.peca(comMeioEm(caixa(cx - 2.2 * k, cy - 1.7 * k, cx + 2.2 * k, cy + 1.7 * k, 0.9 * k), mx, my), ferro, { tabua: 0, bisel: 0.9, contorno: 0.36, tom: 0.9, metal: 0.5, semente: 9392, projeta: { dist: 1, forca: 0.4 } }))
+    cena.partes.push(c.peca(comMeioEm(elipse(cx, cy + 0.3 * k, 0.45 * k, 0.75 * k), mx, my), BURACO_DA_CHAVE, { bisel: 0, contorno: 0, tom: 1, semente: 9393 }))
+  }
+}
+
+const montarJaula = (como: ComoEstaAJaula): MontarMovel => (c, cena) => {
+  const comPreso = como === 'preso'
+  const vaoAberto = como === 'aberta' || como === 'semPorta'
   const { hw, hh, peca: P } = c
   const ferro = c.m.grade
   const L = cena.partes
@@ -118,7 +156,7 @@ export const montarJaulaDeChao: MontarMovel = (c, cena) => {
   cena.sombras.push(contato(caixa(-ax, -ay, ax, ay, 1), 0.16))
   const pes: { x: number; y: number; poste: boolean }[] = []
   xs.forEach((x, i) => {
-    for (const y of [-ay, ay]) pes.push({ x, y, poste: i === 0 || i === nx })
+    for (const y of [-ay, ay]) if (comPreso || y < 0 || i === 0 || i === nx) pes.push({ x, y, poste: i === 0 || i === nx })
   })
   ys.slice(1, -1).forEach((y) => {
     for (const x of [-ax, ax]) pes.push({ x, y, poste: false })
@@ -138,7 +176,7 @@ export const montarJaulaDeChao: MontarMovel = (c, cena) => {
   }
   const quadro: Forma[] = [
     caixa(-ax - MEIO_QUADRO, -ay - MEIO_QUADRO, ax + MEIO_QUADRO, -ay + MEIO_QUADRO, 0.5),
-    caixa(-ax - MEIO_QUADRO, ay - MEIO_QUADRO, ax + MEIO_QUADRO, ay + MEIO_QUADRO, 0.5),
+    comPreso ? caixa(-ax - MEIO_QUADRO, ay - MEIO_QUADRO, ax + MEIO_QUADRO, ay + MEIO_QUADRO, 0.5) : capsula(-ax, ay, ax, ay, RAIO_DA_VERGA),
     caixa(-ax - MEIO_QUADRO, -ay + MEIO_QUADRO, -ax + MEIO_QUADRO, ay - MEIO_QUADRO, 0.3),
     caixa(ax - MEIO_QUADRO, -ay + MEIO_QUADRO, ax + MEIO_QUADRO, ay - MEIO_QUADRO, 0.3),
   ]
@@ -168,6 +206,7 @@ export const montarJaulaDeChao: MontarMovel = (c, cena) => {
     L.push(P(noChao(fiapo), PALHA, { eixo: rumo, bisel: 0.25, contorno: 0.16, tom: TOM_DA_PALHA + (hash(i, 5, 9302) - 0.5) * 0.14, alfa: ALFA_DA_PALHA, semente: 9310 + (i % 24) }))
   }
 
+  if (comPreso) {
   // O preso: encolhido de frente para o sul, a cabeça baixa sobre os joelhos e os braços em volta deles. Os ombros e
   // a nuca vão claros, num anel em volta da cabeça escura, para ela saltar entre as barras.
   cena.sombras.push(contato(elipse(px, py + 1.8 * k, 10.5 * k, 11.5 * k), 0.32))
@@ -195,6 +234,7 @@ export const montarJaulaDeChao: MontarMovel = (c, cena) => {
     const cy = ey + (ay - 1.6 - ey) * t + Math.sin(t * Math.PI) * 1.6 * k
     const a = Math.atan2(ay - ey, ax - ex)
     L.push(P(noChao(elo(cx, cy, a, i % 2 === 0, k)), ferro, { tabua: 0, bisel: 0.5, contorno: 0.34, tom: 0.92, metal: 0.5, semente: 9340 + i }))
+  }
   }
 
   // ---------- o teto: as barras finas, as travessas, o quadro, os rebites e os postes ----------
@@ -224,14 +264,28 @@ export const montarJaulaDeChao: MontarMovel = (c, cena) => {
   }
 
   // ---------- a porta da frente: as dobradiças e o cadeado pendurado para fora ----------
-  const porta = xs[Math.floor(nx / 2)]
-  for (const dx of [-5.4 * k, -1.8 * k]) {
-    L.push(P(caixa(porta + dx - 1.2 * k, ay - MEIO_QUADRO - 0.6, porta + dx + 1.2 * k, ay + MEIO_QUADRO + 0.6, 0.4), ferro, { tabua: 0, bisel: 0.6, contorno: 0.34, tom: 0.74, semente: 9390 }))
+  if (!comPreso) {
+    if (!vaoAberto) porta(0, true, true)(c, cena)
+    else if (como === 'aberta') porta(GIRO_DA_PORTA_DA_JAULA, false, true)(c, cena)
+    // A dobradiça no poste do canto, em que a folha gira.
+    L.push(P(caixa(-ax - 2.3, ay - 2.3, -ax + 2.3, ay + 2.3, 1), ferro, { tabua: 0, bisel: 0.9, contorno: 0.34, tom: 0.74, metal: 0.4, semente: 9390 }))
+    return
   }
-  const cx = porta + 3.2 * k
+  const meioDaFrente = xs[Math.floor(nx / 2)]
+  for (const dx of [-5.4 * k, -1.8 * k]) {
+    L.push(P(caixa(meioDaFrente + dx - 1.2 * k, ay - MEIO_QUADRO - 0.6, meioDaFrente + dx + 1.2 * k, ay + MEIO_QUADRO + 0.6, 0.4), ferro, { tabua: 0, bisel: 0.6, contorno: 0.34, tom: 0.74, semente: 9390 }))
+  }
+  const cx = meioDaFrente + 3.2 * k
   const cadeado = caixa(cx - 2.2 * k, ay + 2.2 * k, cx + 2.2 * k, ay + 5.6 * k, 0.9 * k)
   const argola = menos(elipse(cx, ay + 2.2 * k, 1.6 * k, 1.9 * k), elipse(cx, ay + 2.2 * k, 0.8 * k, 1.1 * k))
   L.push(P(comMeioEm(argola, cx, ay), ferro, { tabua: 0, bisel: 0.5, contorno: 0.34, tom: 1.08, metal: 0.55, semente: 9391 }))
   L.push(P(comMeioEm(cadeado, cx, ay), ferro, { tabua: 0, bisel: 0.9, contorno: 0.36, tom: 0.9, metal: 0.5, semente: 9392, projeta: { dist: 1, forca: 0.4 } }))
   L.push(P(comMeioEm(elipse(cx, ay + 4.2 * k, 0.45 * k, 0.75 * k), cx, ay), BURACO_DA_CHAVE, { bisel: 0, contorno: 0, tom: 1, semente: 9393 }))
 }
+
+export const montarJaulaDeChao = montarJaula('preso')
+export const montarJaulaVazia = montarJaula('vazia')
+export const montarJaulaAberta = montarJaula('aberta')
+export const montarJaulaSemPorta = montarJaula('semPorta')
+/** A folha da porta fechada, sozinha e já sem o cadeado: a tela a gira na dobradiça. */
+export const montarPortaDaJaula = porta(0, false, false)

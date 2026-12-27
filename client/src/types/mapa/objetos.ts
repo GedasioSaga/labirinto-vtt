@@ -325,6 +325,10 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   colheita?: ColheitaDoObjeto
   /** Campo de FIO: "aqui se colhe". O jogador não recebe a lista: pede encostado. No mapa do mestre fica sempre ausente (`propForPlayer`). */
   colheNaTela?: true
+  /** ABRE E FECHA (26/12/2026, `./abreEFecha.ts`): as regras do mestre. Ausente = só enfeite. O estado é a `mobiliaVersao`. Grava o formato 15. */
+  abreEFecha?: import('./abreEFecha').AbreEFecha
+  /** Campo de FIO, só no recorte do jogador: a peça que ele vê abre e fecha. A leitura do disco o descarta. */
+  passagemNaTela?: import('./abreEFecha').PassagemNaTela
   /** "DAQUI SE PILOTA" (V2 dos veículos, 26/12/2026): o timão, o painel, no mapa de dentro. Só do mestre: a página sabe pelo aviso do volante. */
   comando?: true
   /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `./avisoDeUso.ts`), só do objeto que se aciona. Ausente = segue a cena. Só do mestre. */

@@ -25,6 +25,7 @@ const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
   comporta: 'prop',
   versao: 'prop',
   ralo: 'prop',
+  passagem: 'prop',
   porta: 'wall',
   nivel: 'agua',
   enchente: 'agua',

@@ -27,6 +27,7 @@ import type { TokenJeitoMessage } from '../protocoloDoJeito'
 import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
+import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
 import type { DiceRolarMessage } from '../protocoloDosDados'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
@@ -794,6 +795,8 @@ export type PlayerMessage =
   | CanhaoPlayerMessage
   // O QUE SE COLHE AQUI (26/12/2026): encostada no objeto, ver a lista e colher (`protocoloDaColheita.ts`).
   | ColheitaPlayerMessage
+  // A GRADE, A JAULA E O PORTÃO (26/12/2026): encostada, abrir e fechar (`protocoloDaPassagem.ts`).
+  | PassagemPlayerMessage
   // O VOLANTE (26/12/2026): dirigir, pedir o lugar, passar, responder e largar (`protocoloDoVolante.ts`).
   | VolantePlayerMessage
   | ItemAcenderMessage

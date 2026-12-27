@@ -41,6 +41,7 @@ import { criarDespachoDoCronometro } from './conexao/despachoDoCronometro'
 import { criarDespachoDoSomPelaPorta } from './conexao/despachoDoSomPelaPorta'
 import { criarCanhaoNaConexao } from './conexao/canhaoNaConexao'
 import { criarColheitaNaConexao } from './conexao/colheitaNaConexao'
+import { criarPassagemNaConexao } from './conexao/passagemNaConexao'
 import { criarVolanteNaConexao } from './conexao/volanteNaConexao'
 import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
@@ -483,6 +484,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharSomPelaPorta } = criarDespachoDoSomPelaPorta(ctx)
   const { despacharCanhao, pedidosDoCanhao } = criarCanhaoNaConexao(ctx)
   const { despacharColheita, pedidosDaColheita } = criarColheitaNaConexao(ctx)
+  const { despacharPassagem, pedidosDaPassagem } = criarPassagemNaConexao(ctx)
   const { despacharVolante, pedidosDoVolante } = criarVolanteNaConexao(ctx)
   const { despacharVista } = criarDespachoDaVista(ctx)
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
@@ -547,6 +549,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'colheita.vista':
       case 'colheita.recusado':
         despacharColheita(data)
+        return
+      case 'passagem.recusado':
+        despacharPassagem(data)
         return
       case 'volante.estado':
       case 'volante.nao':
@@ -834,6 +839,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...pedidosDaFurtividade,
     ...pedidosDoCanhao,
     ...pedidosDaColheita,
+    ...pedidosDaPassagem,
     ...pedidosDoVolante,
     reconnect: restart,
     wake() {

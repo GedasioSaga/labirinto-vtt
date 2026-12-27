@@ -37,6 +37,8 @@ import { ehRalo, raloPadrao } from '../../regras/ralo'
 import { RaloDoObjetoFicha } from '../ralo/RaloDoObjetoFicha'
 import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
+import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
+import { AbreEFechaDoObjeto, resumoDoAbreEFecha } from '../abreEFecha/AbreEFechaDoObjeto'
 import { abreSemJogo, conteudoDe, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { temSecaoDeColheita } from '../../regras/colheita/moveis'
 import { DaquiSePilota, resumoDeOndeSePilota, temDaquiSePilota, useVeiculoDaCena } from '../veiculo/DaquiSePilota'
@@ -265,6 +267,12 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         {objetoMudaOMundo(prop.mobilia) && (
           <FichaDoObjetoLembrada id="muda-o-mundo" titulo="Muda o mundo" icone="cadeado" padrao resumo={prop.mudaOMundo === undefined ? 'Nada' : 'Ligado'}>
             <MudaOMundoFicha alvo={{ tipo: 'objeto', id: prop.id }} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* A GRADE, A JAULA E O PORTÃO (26/12/2026): abrir, fechar e quem move. */}
+        {pecaQueAbre(prop.mobilia) !== undefined && (
+          <FichaDoObjetoLembrada id="abre-e-fecha" titulo="Abre e fecha" icone="cadeado" padrao resumo={resumoDoAbreEFecha(prop)}>
+            <AbreEFechaDoObjeto prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {ehComporta(prop) && (

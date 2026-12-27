@@ -17,6 +17,7 @@ import type { Drag, Scene } from './cena'
 import { applyCamera, releaseTokenLift } from './cameraDaCena'
 import { devolverOVeiculo } from './veiculoNaMao'
 import type { ligarRelogiosDaCena } from './relogiosDaCena'
+import { passagemFechada } from '../../regras/abreEFecha/estado'
 import type { ContextoDaVista } from './contexto'
 import type { criarMedidaERotulos } from './medidaERotulos'
 import type { criarToquesNaTela } from './toquesNaTela'
@@ -33,14 +34,14 @@ export interface PalcoDosGestos {
 export function ligarGestosNoPalco(
   ctx: Pick<ContextoDaVista, 'latestRef' | 'direitoNaFichaRef'>,
   deps: Pick<ReturnType<typeof criarMedidaERotulos>, 'syncMeasure' | 'syncTokenDrag' | 'preverArrasto' | 'applyMeasureEvent'> &
-    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'portaNaFichaAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'canhaoAtScreen' | 'colheitaAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
+    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'portaNaFichaAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'canhaoAtScreen' | 'colheitaAtScreen' | 'passagemAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
     Pick<ReturnType<typeof criarGestos>, 'endOwnLaser' | 'recenterOnDrop'>,
   palco: PalcoDosGestos,
 ) {
   const { latestRef, direitoNaFichaRef } = ctx
   const {
     syncMeasure, syncTokenDrag, preverArrasto, applyMeasureEvent, tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen,
-    papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, colheitaAtScreen, mesaDeJogoAtScreen,
+    papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, colheitaAtScreen, passagemAtScreen, mesaDeJogoAtScreen,
     pinsAtScreen, roomTextAtScreen, toqueAcionaria, endOwnLaser, recenterOnDrop,
   } = deps
   const {
@@ -385,6 +386,12 @@ export function ligarGestosNoPalco(
       const colheita = colheitaAtScreen(scene, drag.startX, drag.startY)
       if (colheita !== null) {
         latestRef.current.onColheitaTocar?.(colheita)
+        return
+      }
+      const passagem = passagemAtScreen(scene, drag.startX, drag.startY)
+      const peca = passagem === null ? undefined : latestRef.current.map.props.find((p) => p.id === passagem)
+      if (peca !== undefined) {
+        latestRef.current.onPassagemTocar?.(peca.id, passagemFechada(peca))
         return
       }
       // JOGOS DE MESA (F6): a mesa de jogo, depois do baú e antes da porta.

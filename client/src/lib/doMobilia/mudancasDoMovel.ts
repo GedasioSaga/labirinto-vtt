@@ -30,6 +30,7 @@ import {
 } from '../mobilia/pintura'
 import { ehObjetoTracado } from '../mobilia/fio'
 import { comLuminoso, lerLuminoso, luminosoEmVigor } from '../mobilia/luminosos'
+import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
 import { normalizarVersaoDoMovel, versoesDoMovel } from '../mobilia/versoes'
 import { comPegadaDaVersao, pegadaDeFabrica } from './tamanhoDaVersao'
@@ -114,8 +115,11 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   const comImagem = comImagemGravada(curvado, normalizarImagemDaPintura(tipo, prop.mobiliaImagem))
   // As luzes que andam e o letreiro só ficam no tipo que também os tem.
   const movel = comLuminoso(comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo), prop.luminoso)
-  if (!ehPecaNova(tipo) || !('mobiliaPreenchido' in movel)) return movel
-  const { mobiliaPreenchido: _preenchido, ...semPreenchido } = movel
+  // O "Abre e fecha" é da grade, da jaula e do portão: a cadeira que era jaula não guarda tranca nem chave.
+  const { abreEFecha, ...semRegras } = movel
+  const comRegras = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras
+  if (!ehPecaNova(tipo) || !('mobiliaPreenchido' in comRegras)) return comRegras
+  const { mobiliaPreenchido: _preenchido, ...semPreenchido } = comRegras
   return semPreenchido
 }
 
@@ -501,6 +505,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('mobiliaTresQuartos' in prop) &&
     !('emCima' in prop) &&
     !('desgaste' in prop) &&
+    !('abreEFecha' in prop) &&
     !('luminoso' in prop)
   ) {
     return prop
@@ -521,6 +526,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     mobiliaTresQuartos: _tresQuartos,
     emCima: _emCima,
     desgaste: _desgaste,
+    abreEFecha: _abreEFecha,
     luminoso: _luminoso,
     tracado: _tracado,
     ...comum

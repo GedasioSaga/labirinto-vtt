@@ -1,4 +1,5 @@
 import { useId, useRef, type CSSProperties } from 'react'
+import { abreEFechaLigado } from '../regras/abreEFecha/estado'
 import {
   FORMAS_DO_TAPETE,
   FORMAS_DOS_PRATOS,
@@ -658,7 +659,8 @@ export function MobiliaControls({
         {/* A COMPORTA fica fora (volta 3 do conselho, 14/12/2026): abrir e fechar é a seção Comporta da ficha
             (`trocarComporta`, que liga o "Corta a água" da comporta antiga). Dois controles do mesmo estado, e o
             daqui baixava a folha sem secar o rio. */}
-        {versoes !== undefined && tipo !== 'pintura' && tipo !== 'comporta' && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
+        {/* A grade, a jaula e o portão ligados também: a versão é o aberto e o fechado do "Abre e fecha". */}
+        {versoes !== undefined && tipo !== 'pintura' && tipo !== 'comporta' && !abreEFechaLigado(prop) && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
             {/* Quatro nomes não cabem numa fila na largura do livro (o "De viagem" da mesa de alquimia saía do painel). */}
