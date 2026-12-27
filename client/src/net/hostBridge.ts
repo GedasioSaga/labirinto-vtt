@@ -1,4 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core'
+import { criarApelidosDoVulto } from './apelidosDoVulto'
 import { PILHA_DO_EDITOR, type ToastSink } from './avisosDaPonte'
 import type { StoredToken } from '../lib/storedTokens'
 import { CHEGADA_TOAST_MS, createArrivalAnnouncer } from './avisoDeChegada'
@@ -278,7 +279,10 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   })
   const { aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
 
+  // O VULTO COM ID PRÓPRIO: a mesma lista na saída (`saidaNaPonte.ts`) e na entrada (`mensagensNaPonte.ts`).
+  const apelidos = criarApelidosDoVulto()
   const { dispatch, forgetScreen } = criarSaidaNaPonte({
+    apelidos,
     deps,
     isTauri,
     lerSessao: () => session,
@@ -579,6 +583,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
   const {
     onMessage,
   } = criarMensagensNaPonte({
+    apelidos,
     deps,
     now,
     toastSink,
@@ -781,6 +786,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       session = null
       // Quem aguardava sem tela não recebe `room.closed` com mapa: some junto.
       if (screens.clear()) notifyScreens()
+      apelidos.esquecerTodos()
       // Sala nova começa sem ninguém no olhar: quem já estava lá avisa de novo.
       esquecerVigiasVistos()
       pruneTravelToasts()

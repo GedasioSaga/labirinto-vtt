@@ -9,6 +9,7 @@ import { comAVisaoNoFio } from '../../lib/fogFilter'
 import { useMiraNaMesa } from '../../stores/batalha/miraNaMesa'
 import type { HostResult, HostSession } from '../hostSession'
 import { midiasDaMensagem } from '../liberacaoDosSons'
+import type { ApelidosDoVulto } from '../apelidosDoVulto'
 import { criarSaidaEmOrdem } from '../pacoteComprimido'
 import type { PlayerScreens } from '../playerScreens'
 import type { HostBridgeDeps } from './tiposDaPonte'
@@ -29,10 +30,12 @@ export interface ContextoDaSaida {
   notifyPinCluesIfChanged: () => void
   notifyPlayersIfChanged: () => void
   reportError: (context: string, error: unknown) => void
+  /** O vulto sai com id próprio (`net/apelidosDoVulto.ts`): a última coisa antes do fio. O espelho e a sessão ficam com o do mapa. */
+  apelidos: ApelidosDoVulto
 }
 
 export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
-  const { deps, isTauri, lerSessao, screens, notifyScreens, gzipClients, notifyPinCluesIfChanged, notifyPlayersIfChanged, reportError } = ctx
+  const { deps, isTauri, lerSessao, screens, notifyScreens, gzipClients, notifyPinCluesIfChanged, notifyPlayersIfChanged, reportError, apelidos } = ctx
   /** Quem pede algo ao mestre, na última saída. */
   let pedindoAntes = ''
 
@@ -45,7 +48,7 @@ export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
    * `batalha.estado` passava na frente do mapa da entrada, a tela em espera o descartava e, depois do F5,
    * o jogador ficava sem a batalha até a vez andar.
    */
-  const sendToClient = criarSaidaEmOrdem((clientId, carga, original) => {
+  const porNaFila = criarSaidaEmOrdem((clientId, carga, original) => {
     // A sessão de AGORA: a falha chega depois, talvez com a sala já fechada ou reaberta.
     const owner = lerSessao()
     // SONS AO VIVO (F5): o áudio que ESTA mensagem entrega a ESTA conexão sai liberado no mesmo envio
@@ -74,6 +77,7 @@ export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
       },
     )
   }, { sempreEmFila: deps.enviosEmFila ?? isTauri() })
+  const sendToClient = (clientId: string, msg: object, gzip: boolean): Promise<void> => porNaFila(clientId, apelidos.naSaida(clientId, msg), gzip)
 
   /** Envia tudo; a promise nunca rejeita — falha vira toast, nunca silêncio. */
   const dispatch = (result: HostResult): Promise<void> => {
@@ -116,6 +120,7 @@ export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
 
   /** A conexão acabou (caiu ou foi expulsa): a tela dela sai do espelho. */
   const forgetScreen = (clientId: string) => {
+    apelidos.esquecer(clientId)
     if (screens.forget(clientId)) notifyScreens()
   }
 
