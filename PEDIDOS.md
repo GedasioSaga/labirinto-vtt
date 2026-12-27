@@ -7,6 +7,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **OS FUNDOS ESTÃO FEIOS EM MAPA GRANDE (27/12/2026, registro 13:42; por escrito, com 3 fotos de um mapa dele de 200 x 200 casas na 0.6.64, literal):** Nuvens: "isso ta bem horrivel"; Rio: "isso ta horrivel tambem"; Estrelas: "isso ta horrivel". Antes: "como eu coloco o fundo ?" (não achava a seção). Causa: o desenho tem só 40 x 30 casas e se repete; as fotos aprovadas eram de perto, num mapa pequeno. **PRIMEIRO DA 0.6.65:** uma técnica nova para os 15 fundos, sem repetição que se note, julgada num mapa de 200 x 200 visto inteiro; um rio só, um céu só; protótipo e foto no enquadramento dele antes de publicar. "Fundo da cena" sobe para o começo da página Cena.
+
 - **0.6.64 PUBLICADA (27/12/2026 13:28; registro 13:30):** quinze fundos da cena, com cor e hora; bote e carro viram veículo; caça-níqueis funcionando; texto do Prelúdio que não se perde; segredos antigos fechados. Saiu com um defeito conhecido, avisado nas notas: com "Fundo no lugar do escuro" ligado, num andar de cima, o chão de baixo que a jogadora já viu vira fundo quando ela anda. Conserto na 0.6.65.
 
 - **PUBLICAR LOGO (27/12/2026, tarde; por escrito, literal):** "publica logo a nova versão e dpeois trabalha no resto". FEITO: 0.6.64. Leitura do Claude: o fundo continua, e o conserto dele é o primeiro da 0.6.65.
