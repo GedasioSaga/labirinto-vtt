@@ -89,7 +89,9 @@ describe('rasterDosMoveis: as chaves de antes do corte', () => {
     expect(contagem).toEqual({ chaves: 6312, erros: 0 })
     // 23/12/2026 (`ae19e9cf0`): só a sombra da `prateleiraDePotes` girada mudou de lugar (duas linhas em 7891, comparadas uma a
     // uma com 04e2145cc), porque girada e vista de cima ela saía com o desenho da 3/4. O hash de antes era d545641d…31e8f.
-    expect(await hash(linhas.join('\n'))).toBe('a96e34055e4afe2815b68b18ca93b0c4b8cc4f43a8612e90b168a4efa19151b1')
+    // 26/12/2026 (`ba5f02bad`): só `portaoComGradeLevadica`, 3 das 7891 linhas (`desvioDaSombraDaPeca` da folha da grade, que
+    // passou a ser peça própria). A imagem dele e a de todos os outros tipos saiu igual, comparada ponto a ponto com a 0.6.63.
+    expect(await hash(linhas.join('\n'))).toBe('2e186d8f13ed23fc56b06ccb2bd4746229b24e572585a7523295431e6a6da0b5')
     // Com as 6312 chaves, a máquina ocupada passou dos 5 s do padrão (15/12/2026).
   }, 60_000)
 

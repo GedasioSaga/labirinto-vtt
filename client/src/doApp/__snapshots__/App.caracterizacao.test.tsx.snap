@@ -243,7 +243,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Avisar em tudo que tem evento: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Molduras desenhadas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
-  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Sombra macia no chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "Mato na beira de trilha e água: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
   "O telhado abre só no que a ficha vê: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":false,"blocksMove":false,"door":null,"janela":true,"grade":true,"wallKind":"interior","locked":true},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":false,"kind":"normal"}}]",
@@ -275,7 +274,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Quem anda deixa rastro: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Avisar em tudo que tem evento: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Molduras desenhadas: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
-  "Mostrar a paisagem além da beira do prédio: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Sombra macia no chão: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "Mato na beira de trilha e água: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
   "O telhado abre só no que a ficha vê: [{"id":"parede-c","x1":100,"y1":100,"x2":300,"y2":100,"blocksLight":true,"blocksMove":true,"door":null},{"id":"porta-c","x1":100,"y1":300,"x2":300,"y2":300,"blocksLight":true,"blocksMove":true,"door":{"open":false,"locked":true,"kind":"normal","secret":true},"wallKind":"interior","locked":true}]",
@@ -305,7 +303,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Avisar em tudo que tem evento: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Molduras desenhadas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Sombra macia no chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Mato na beira de trilha e água: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "O telhado abre só no que a ficha vê: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"solid","data":{}}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3,"secret":true,"locked":true,"paredes":{"ativo":true,"invisivel":false,"passagem":"bloqueia"}},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -338,7 +335,6 @@ exports[`App: caracterização antes de partir o arquivo > cada caixa de marcar 
   "Quem anda deixa rastro: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Avisar em tudo que tem evento: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Molduras desenhadas: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
-  "Mostrar a paisagem além da beira do prédio: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Sombra macia no chão: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "Mato na beira de trilha e água: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
   "O telhado abre só no que a ficha vê: {"regions":[{"id":"regiao-c","points":[{"x":100,"y":400},{"x":300,"y":400},{"x":300,"y":600}],"tag":"","fillColor":"#335577","fillPattern":"hatch","data":{},"filled":false,"agua":true,"custoDeAndar":2,"locked":true,"secret":true}],"drawings":[{"id":"linha-c","kind":"line","x1":400,"y1":100,"x2":600,"y2":200,"color":"#aa3322","width":3},{"id":"texto-c","kind":"text","x":400,"y":400,"text":"Olá","color":"#112233","fontSize":18}]}",
@@ -989,20 +985,41 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -2613,7 +2630,7 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -3332,20 +3349,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -4956,7 +4994,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -5331,20 +5369,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -6955,7 +7014,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -7452,20 +7511,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -9076,7 +9156,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -9417,20 +9497,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -11041,7 +11142,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -11504,20 +11605,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -13128,7 +13250,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -13576,20 +13698,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -15200,7 +15343,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -15656,20 +15799,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -17280,7 +17444,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -17738,20 +17902,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -19362,7 +19547,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -19704,20 +19889,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -21328,7 +21534,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -21696,20 +21902,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -23320,7 +23547,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -23710,20 +23937,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -25334,7 +25582,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -26153,20 +26401,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -27777,7 +28046,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -28228,20 +28497,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -29852,7 +30142,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -30390,20 +30680,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -32014,7 +32325,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -32729,20 +33040,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -34353,7 +34685,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -34905,20 +35237,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -36529,7 +36882,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -36958,20 +37311,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -38582,7 +38956,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -39213,20 +39587,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -40837,7 +41232,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -41441,20 +41836,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -43065,7 +43481,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -43359,6 +43775,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Bolha d'Água</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Alavanca</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Alquimia</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Cassino</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">Puzzle</button>
 </div>
 </fieldset>
@@ -43651,20 +44068,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -45275,7 +45713,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -45923,20 +46361,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -47547,7 +48006,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>
@@ -48132,20 +48591,41 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="fundo-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M4.5 5.5h15v13h-15z M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5">
+</path>
+<circle cx="15.5" cy="9" r="1.5">
+</circle>
+</svg>
+</span>
+<span class="gr-ficha__tit">Fundo da cena</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <section class="lb-vista" aria-label="A vista do jogador">
 <h3 class="lb-vista__titulo">A vista do jogador</h3>
 <fieldset class="lb-vista__grupo">
 <legend>Andar do prédio</legend>
 <label class="lb-vista__linha">Prédio<input class="lb-input" maxlength="60" value="">
-</label>
-</fieldset>
-<fieldset class="lb-vista__grupo">
-<legend>Lado de fora</legend>
-<label class="lb-switch">
-<span>Mostrar a paisagem além da beira do prédio</span>
-<span class="lb-switch__track">
-<input class="lb-switch__input" type="checkbox">
-</span>
 </label>
 </fieldset>
 <fieldset class="lb-vista__grupo">
@@ -49756,7 +50236,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-folha" data-pagina="jogos" hidden="">
 <div class="lb-inspector__body lb-scroll">
 <h2 class="gr-titulo-pagina">Jogos</h2>
-<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia e puzzle.</p>
+<p class="gr-sub-pagina">Os desafios desta cena: dança, pesca, tiro, fogo, bolha, alavanca, alquimia, cassino e puzzle.</p>
 <div class="lb-zona gr-paginas">
 <div class="mg-abas" role="tablist" aria-label="Tipos de jogo">
 <button type="button" role="tab" class="mg-aba" data-aba="acao" aria-selected="true" tabindex="0">Ação <small>0</small>

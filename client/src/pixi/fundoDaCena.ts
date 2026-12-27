@@ -114,7 +114,6 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
   camada.label = 'fundoDaCena'
   camada.eventMode = 'none'
   camada.visible = false
-  palco.addChildAt(camada, 0)
 
   let fundo: FundoEscolhido | null = null
   let mapa: MapaDoFundo = { largura: 1, altura: 1, casa: 1 }
@@ -236,6 +235,9 @@ export function criarFundoDaCena({ palco, mundo, tela, comVistasDoAlto = false, 
   function atualizar(): void {
     const mostra = fundo !== null && (ehFundoDaCena(fundo.paisagem) || comVistasDoAlto)
     camada.visible = mostra
+    // Só entra no palco com fundo escolhido: sem fundo, o mundo continua a ser o primeiro filho dele.
+    if (!mostra) camada.removeFromParent()
+    else if (camada.parent === null) palco.addChildAt(camada, 0)
     if (fundo === null || !mostra) {
       chavePedida = ''
       chaveNaTela = ''

@@ -26,10 +26,12 @@ import { createHostSession } from '../../net/hostSession'
 import { mapaComObjetoAberto, type AppliedObjetoAberto } from '../../net/objetoNoHost'
 import { parsePlayerMessage } from '../../net/protocol'
 import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
+import type { AppliedPassagem } from '../../net/sessao/passagemNaSessao'
 import { desafioDePuzzleDoMapa, mapaComPuzzle, progressoDoDesafio, type AppliedPuzzle } from '../../net/puzzleNoHost'
 import { barcoPadrao } from '../../puzzles/barco/barco'
 import { misturaPadrao } from '../../puzzles/mistura/mistura'
 import type { Puzzle } from '../../puzzles/tipos'
+import { comPassagemNoMapa } from '../../regras/abreEFecha/trocar'
 import { pegosPelasBalas } from '../../regras/canhao'
 import { girar } from '../../regras/cassino/rolos'
 import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
@@ -40,6 +42,8 @@ import fonteDoProtocolo from '../janela/protocolo.ts?raw'
 
 // Com o cassino escondido a máquina não abre: a varredura vale para o dia em que a chave ligar.
 vi.mock('../../regras/cassino/chave', () => ({ CASSINO_COM_JOGO: true }))
+// O mesmo com a grade e a jaula, que ainda são só enfeite.
+vi.mock('../../regras/abreEFecha/chave', () => ({ GRADES_QUE_ABREM: true }))
 vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => null), urlDaMidia: () => null }))
 const mapasFeitos = vi.hoisted(() => [] as unknown[])
 vi.mock('@tauri-apps/api/path', async (original) => ({ ...(await original<typeof import('@tauri-apps/api/path')>()), join: async (...partes: string[]) => partes.join('/') }))
@@ -244,6 +248,14 @@ const SEM_SABER: readonly CarriedItem[] = [
   { id: 'do-verbete', ...escondido(DO_ACERVO, 'vb-item') },
   { id: 'do-mestre', ...escondido({ nome: 'ISCA-TABUA', itemId: 'tabua' }, ESCONDIDO_PELO_MESTRE) },
 ]
+/**
+ * AS JAULAS que a mão da Ana alcança (26/12/2026): a trancada, que só abre com uma chave de nome secreto, e a destrancada, que
+ * abre. Não contam entre as coisas postas pelo Prelúdio.
+ */
+const JAULAS = [
+  aoLado('jaula-trancada', { mobilia: 'jaulaDeChao', mobiliaVersao: 'fechadaVazia', abreEFecha: { trancado: true, chave: 'ISCA-CHAVE', jogador: true } }),
+  aoLado('jaula-livre', { mobilia: 'jaulaDeChao', mobiliaVersao: 'fechadaVazia', abreEFecha: { chave: 'ISCA-CHAVE', dano: 7, jogador: true } }),
+]
 const COM_O_ITEM_DO_ACERVO = ['bau', 'horta', 'sorteio', ...PUZZLES.map((um) => um.id), BANCA.id, LOJISTA.id]
 const comOItemDoAcervo = (map: MapData): MapData => ({
   ...map,
@@ -253,6 +265,7 @@ const comOItemDoAcervo = (map: MapData): MapData => ({
     aoLado('horta', { mobilia: 'horta', colheita: seColhe('tudo') }),
     aoLado('sorteio', { mobilia: 'horta', colheita: seColhe('sorteado') }),
     ...PUZZLES.map((um) => aoLado('mesa-de-' + um.id)),
+    ...JAULAS,
   ],
   pins: [...map.pins, BANCA],
   tokens: [...map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...(um.mochila ?? []), { id: 'pedra', nome: 'Pedra', itemId: 'pedra' }] } : um)), LOJISTA],
@@ -294,6 +307,10 @@ function abrirSala(naMao: readonly CarriedItem[] = []) {
       else if (chave === 'applyItems') map = applyItemChange(map, valor as ItemChange) // é o que o campo é, em toda resposta da sessão
       else if (chave === 'applyPuzzle') map = mapaComPuzzle(map, valor as AppliedPuzzle) // idem
       else if (chave === 'applyObjetoAberto') map = mapaComObjetoAberto(map, valor as AppliedObjetoAberto) // idem
+      else if (chave === 'applyPassagem') {
+        const { propId, abrir, destranca } = valor as AppliedPassagem // idem
+        map = comPassagemNoMapa(map, propId, abrir, destranca)
+      }
       else if (chave === 'result') guardar(valor)
     }
   }
@@ -326,7 +343,7 @@ const postas = () => [
   ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
   ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
   ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
-  ...[PINO_DO_CASSINO, ...COM_O_ITEM_DO_ACERVO].map((id) => ({ id, falaId: 'sem-fala' })),
+  ...[PINO_DO_CASSINO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
 ]
 
 /** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
@@ -488,6 +505,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'objeto.venceu': (_, sala) => NO_BAU(sala),
   'pin.buy': () => ({ pinId: BANCA.id, itemId: 'mercadoria' }),
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
+  'passagem.mover': () => ({ abrir: true }),
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, naMaquina])),
@@ -567,6 +585,17 @@ it('o tiro de canhão da varredura vai até o fim: sai, cai na isca, e a Ana lê
   sala.guardar(sala.s.broadcast(sala.mundo()))
   expect(sala.saidas.slice(antes).join()).toContain('"municao":{"nome":"Bala de canhão","tem":98}')
   expect(sala.saidas.slice(antes).join()).not.toMatch(/ISCA/)
+})
+
+it('a jaula da varredura vai até o fim: a trancada só diz que está trancada, a livre abre, e o nome da chave e o dano ficam com o mestre', () => {
+  const sala = abrirSala()
+  const antes = sala.saidas.length
+  for (const { id } of JAULAS) daAna(sala, { type: 'passagem.mover', propId: id, abrir: true })
+  expect(sala.saidas.slice(antes).join()).toContain('{"type":"passagem.recusado","propId":"jaula-trancada","motivo":"trancado"}')
+  expect(sala.mundo().open.map.props.filter((um) => um.mobilia === 'jaulaDeChao').map((um) => um.mobiliaVersao)).toEqual(['fechadaVazia', 'aberta'])
+  const tudo = sala.acabar()
+  for (const chega of ['jaula-livre', '"mobiliaVersao":"aberta"', '"passagemNaTela":{"toca":true}']) expect(tudo).toContain(chega)
+  expect(tudo).not.toMatch(/ISCA|abreEFecha|"dano":7/)
 })
 
 it('o caça-níqueis da varredura paga o prêmio grande, e o item do verbete oculto chega como "Item desconhecido", com o de verdade guardado só no mestre', () => {

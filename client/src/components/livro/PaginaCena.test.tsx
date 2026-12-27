@@ -148,10 +148,11 @@ describe('PaginaCena: o resumo de cada ficha fechada', () => {
   afterEach(encerrar)
 
   // "Alavancas do mapa" (automação, fatia d2, f1826b46b, 20/12/2026) não é opcional: aparece sempre, fechada, entre o
-  // Chão do mapa e as Camadas ("Nenhuma nesta cena" sem acionável).
-  it('sem os opcionais a página só tem O corpo na tela, Chão do mapa, Alavancas do mapa e Camadas, com o título da cena', () => {
+  // Chão do mapa e as Camadas ("Nenhuma nesta cena" sem acionável). O "Fundo da cena" (26/12/2026) também: fechado, com "Sem fundo".
+  it('sem os opcionais a página só tem O corpo na tela, Fundo da cena, Chão do mapa, Alavancas do mapa e Camadas, com o título da cena', () => {
     pagina(props())
-    expect(titulos()).toEqual(['O corpo na tela', 'Chão do mapa', 'Alavancas do mapa', 'Camadas'])
+    expect(titulos()).toEqual(['O corpo na tela', 'Fundo da cena', 'Chão do mapa', 'Alavancas do mapa', 'Camadas'])
+    expect(resumo('Fundo da cena')).toBe('Sem fundo')
     expect(container.textContent).toContain('Cripta, 30 × 20 casas de 64 px')
   })
 
@@ -194,7 +195,7 @@ describe('PaginaCena: o resumo de cada ficha fechada', () => {
 
   it('Território vem antes do Chão do mapa, sem o alerta da cena no resumo nem na ficha (escondido em 24/12/2026)', () => {
     pagina(props({ territorio: territorio('cacada') }))
-    expect(titulos()).toEqual(['O corpo na tela', 'Território', 'Chão do mapa', 'Alavancas do mapa', 'Camadas'])
+    expect(titulos()).toEqual(['O corpo na tela', 'Fundo da cena', 'Território', 'Chão do mapa', 'Alavancas do mapa', 'Camadas'])
     expect(resumo('Território')).toBeNull()
     expect(container.textContent).toContain('Quem manda aqui')
     expect(container.textContent).not.toMatch(/Alerta|Caçada/)
