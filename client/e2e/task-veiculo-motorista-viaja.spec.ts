@@ -225,9 +225,9 @@ test('a motorista passa pelo poço levando o cesto e a passageira; a passageira 
 
   // 1. Os dois sobem: o Gui primeiro (motorista), a Bia depois.
   await gui.getByRole('button', { name: 'Subir no veículo' }).click()
-  await expect(gui.getByText('No veículo · motorista', { exact: true })).toBeVisible({ timeout: ESPERA })
+  await expect(gui.getByText('Você dirige', { exact: true })).toBeVisible({ timeout: ESPERA })
   await bia.getByRole('button', { name: 'Subir no veículo' }).click()
-  await expect(bia.getByText('No veículo', { exact: true })).toBeVisible({ timeout: ESPERA })
+  await expect(bia.getByText('Gui dirige', { exact: true })).toBeVisible({ timeout: ESPERA })
   expect(passengerIdsOf(mesa.mapa(CENA_PATIO) as MapData, 'cesto')).toEqual(['gui', 'bia'])
 
   // 2. A Bia, passageira, abre o poço: o cartão já diz que não dá, sem "Passar" para clicar.
@@ -254,12 +254,12 @@ test('a motorista passa pelo poço levando o cesto e a passageira; a passageira 
   const cesto = posicao(poco, 'cesto') as Ponto
   expect(posicao(poco, 'gui')).toEqual({ x: cesto.x + (GUI.x - CESTO.x), y: cesto.y + (GUI.y - CESTO.y) })
   expect(posicao(poco, 'bia')).toEqual({ x: cesto.x + (BIA.x - CESTO.x), y: cesto.y + (BIA.y - CESTO.y) })
-  // A Bia não pediu e o mestre não levou: quem dirigiu foi o Gui, que ela não precisa saber quem é.
+  // A Bia não pediu e o mestre não levou: quem dirigiu foi o Gui.
   await expect(bia.getByText('Você viajou no veículo').first()).toBeVisible({ timeout: ESPERA })
   await expect(bia.getByText('O mestre levou você para outro lugar')).toHaveCount(0)
   // As duas telas, já no Poço, continuam a bordo.
-  await expect(gui.getByText('No veículo · motorista', { exact: true })).toBeVisible({ timeout: ESPERA })
-  await expect(bia.getByText('No veículo', { exact: true })).toBeVisible({ timeout: ESPERA })
+  await expect(gui.getByText('Você dirige', { exact: true })).toBeVisible({ timeout: ESPERA })
+  await expect(bia.getByText('Gui dirige', { exact: true })).toBeVisible({ timeout: ESPERA })
   await gui.waitForTimeout(600)
   await foto(gui, '2-gui-chegou-no-cesto')
   await foto(bia, '3-bia-chegou-a-bordo')
@@ -270,7 +270,7 @@ test('a motorista passa pelo poço levando o cesto e a passageira; a passageira 
   mesa.batalha(true)
   await gui.waitForTimeout(600)
   await expect(descerGui).toBeVisible()
-  await expect(gui.getByText('No veículo · motorista', { exact: true })).toBeVisible()
+  await expect(gui.getByText('Você dirige', { exact: true })).toBeVisible()
   await expect(bia.getByRole('button', { name: 'Descer do veículo' })).toBeVisible({ timeout: ESPERA })
   await foto(gui, '4-gui-em-batalha')
 })

@@ -36,8 +36,8 @@ test('1. engrenagem abre a janela; trocar o modo de medição grava na store; Es
   await expect(dialog).toBeVisible()
   await expect(dialog).toHaveAttribute('aria-modal', 'true')
   await expect(gear).toHaveAttribute('aria-expanded', 'true')
-  // Foco inicial no primeiro campo (formato da grade), dentro da janela.
-  await expect(dialog.getByRole('radiogroup', { name: 'Formato da grade' }).getByRole('radio').first()).toBeFocused()
+  // Foco inicial no primeiro campo ("Mostrar grade"), dentro da janela.
+  await expect(dialog.getByRole('checkbox', { name: 'Mostrar grade' })).toBeFocused()
 
   // Nada disso fica mais empilhado no painel.
   const inspector = page.locator('.lb-inspector')

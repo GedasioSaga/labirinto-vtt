@@ -148,13 +148,13 @@ test('jogadores sobem no cesto, o motorista dirige levando a passageira, ela nã
   await expect(subirGui).toBeVisible({ timeout: 10_000 })
   await foto(gui, '1-gui-subir')
   await subirGui.click()
-  await expect(gui.getByText('No veículo · motorista', { exact: true })).toBeVisible({ timeout: 8000 })
+  await expect(gui.getByText('Você dirige', { exact: true })).toBeVisible({ timeout: 8000 })
   expect(passengerIdsOf(mesa.mapa(), 'cesto')).toEqual(['gui'])
   await foto(gui, '2-gui-motorista')
 
   // 2. A Bia sobe depois: passageira.
   await bia.getByRole('button', { name: 'Subir no veículo' }).click()
-  await expect(bia.getByText('No veículo', { exact: true })).toBeVisible({ timeout: 8000 })
+  await expect(bia.getByText('Gui dirige', { exact: true })).toBeVisible({ timeout: 8000 })
   expect(passengerIdsOf(mesa.mapa(), 'cesto')).toEqual(['gui', 'bia'])
   await foto(bia, '3-bia-passageira')
 
@@ -181,9 +181,9 @@ test('jogadores sobem no cesto, o motorista dirige levando a passageira, ela nã
 
   // 5. O Gui desce: fica onde está, a pé; a Bia vira a motorista.
   await gui.getByRole('button', { name: 'Descer do veículo' }).click()
-  await expect(gui.getByText('No veículo · motorista', { exact: true })).toBeHidden({ timeout: 8000 })
+  await expect(gui.getByText('Você dirige', { exact: true })).toBeHidden({ timeout: 8000 })
   await expect(gui.getByRole('button', { name: 'Subir no veículo' })).toBeVisible({ timeout: 8000 })
-  await expect(bia.getByText('No veículo · motorista', { exact: true })).toBeVisible({ timeout: 8000 })
+  await expect(bia.getByText('Você dirige', { exact: true })).toBeVisible({ timeout: 8000 })
   expect(passengerIdsOf(mesa.mapa(), 'cesto')).toEqual(['bia'])
   expect(posicao(mesa.mapa(), 'gui')).toEqual(destinoGui)
   await foto(gui, '7-gui-desceu')
