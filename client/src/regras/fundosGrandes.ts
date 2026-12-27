@@ -6,6 +6,9 @@
  */
 import type { IdDoFundo } from '../types/mapa/vista'
 
-export const FUNDOS_GRANDES: readonly IdDoFundo[] = ['nuvens', 'rio', 'estrelas', 'marAberto', 'marDeTempestade', 'fundoDoMar', 'deserto', 'neve']
+export const FUNDOS_GRANDES: readonly IdDoFundo[] = [
+  'nuvens', 'rio', 'estrelas', 'marAberto', 'marDeTempestade', 'fundoDoMar', 'deserto', 'neve',
+  'campo', 'mata', 'cidade', 'trilhos', 'tunel', 'tunelCongelado', 'ponteSobreOAbismo',
+]
 
 export const fundoGrande = (fundo: string | undefined): boolean => FUNDOS_GRANDES.some((id) => id === fundo)

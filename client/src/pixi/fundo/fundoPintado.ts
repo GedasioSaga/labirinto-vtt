@@ -12,13 +12,11 @@
 import { CanvasSource, Container, Sprite, Texture } from 'pixi.js'
 import { passarAHora } from '../../lib/vista/fundos/horaDoFundo'
 import { PONTOS_POR_CASA, tela, type Ctx } from '../../lib/vista/fundos/pincel'
-import { folgaDoPlano, type Caixa, type CriarPlano, type PlanoPintado } from '../../lib/vista/fundos/grandes/plano'
-import { criarRio } from '../../lib/vista/fundos/grandes/rio'
+import { folgaDoPlano, type Caixa, type PlanoPintado } from '../../lib/vista/fundos/grandes/plano'
+import { PLANOS } from '../../lib/vista/fundos/grandes/planos'
 import { FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
 import type { IdDoFundo } from '../../types/mapa/vista'
 import { ladoDoDesenho, lugarDoPintado, type DesenhoNoPalco, type PedidoDoDesenho, type QuadroDoFundo } from './desenhoNoPalco'
-
-const PLANOS: Partial<Readonly<Record<IdDoFundo, CriarPlano>>> = { rio: criarRio }
 
 export const ehPintado = (fundo: IdDoFundo): boolean => PLANOS[fundo] !== undefined
 
@@ -117,7 +115,7 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
     noLugar(t.x)
     await pintarEmFaixas(t.x, res, c)
     if (comHora && !jaEscuro) passarAHora(t.x, t.c.width, t.c.height, hora)
-    if (hora !== 'dia') plano.acender?.(t.x, c, hora === 'noite' ? 1 : 0.4)
+    if (comHora && hora !== 'dia') plano.acender?.(t.x, c, hora === 'noite' ? 1 : 0.4)
     if (sobra === 0) return t.c
     const s = tela(largura, largura)
     if (s === null) return t.c
@@ -279,7 +277,9 @@ export async function criarFundoPintado(pedido: PedidoDoDesenho, { vale, aoMudar
 
   const chaveDoPlano = ({ fundo, cor, hora: h, jaEscuro: j = false, desfoque: d = 0, lado: l, tamanho }: PedidoDoDesenho): string => {
     const doDesenho = ladoDoDesenho(l, tamanho)
-    return [fundo, cor, h, j, d, doDesenho, folgaDoPlano(doDesenho, tamanho)].join('|')
+    // O túnel é igual a qualquer hora: trocar de dia para noite não pinta tudo de novo.
+    const daHora = FICHA_DO_FUNDO[fundo].semHora === undefined ? [h, j] : []
+    return [fundo, cor, ...daHora, d, doDesenho, folgaDoPlano(doDesenho, tamanho)].join('|')
   }
   const chave = chaveDoPlano(pedido)
 
