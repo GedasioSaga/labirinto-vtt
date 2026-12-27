@@ -8,22 +8,22 @@
  *
  * Só roda com zona ativa para este jogador: sem ela, o recorte segue com o mapa de sempre, sem custo.
  */
-import type { ConcealZone, Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, Region, RegionPoint, Token, Wall } from '../../types/map'
+import type { Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, RegionPoint, Token } from '../../types/map'
 import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { reguaDaZona } from './moraNaZona'
-import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples, wallMidpoint, wallSamples } from './amostras'
-import { drawingOutline, floorInCells, hasHiddenStretch, listaSemIds, wallRunsWhere, wallStepSamples } from './pincelNoChao'
-import { mergeSecretDoorSeams, secretDoorAsWall, vestirComoAVizinha } from './paredesDaPortaSecreta'
-import { clippedIslandId, drawingAreaRing, floorOutsideZones, regionOutsideZones, type ZoneProbe, zoneProbes, zonesRevealedByFloor, zonesRevealedByOutline } from './recorteNaZona'
+import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
+import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples } from './amostras'
+import { drawingOutline, floorInCells, listaSemIds } from './pincelNoChao'
+import { paredesSemAZona, reguaDasParedes } from './paredesForaDaZona'
+import { clippedIslandId, drawingAreaRing, floorOutsideZones, zonesRevealedByFloor } from './recorteNaZona'
+import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
 import { carrierIdOf } from '../carry'
 import { passengerIdsOf } from '../vehicle'
 import { stairMidpoint } from '../stairCurve'
-import { cellCenter } from '../concealBrush'
-import { pointInRing, signedArea } from '../floorContour'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
 
 /** O que o recorte usa no lugar do mapa quando há zona oculta ativa. */
@@ -38,62 +38,9 @@ export interface MapaSemAZona {
   devolverALembranca: (plan: PlanMemory) => PlanMemory
 }
 
-/** Recortes guardados por lista; passou disso, descarta o mais antigo (zona nova a cada edição, então é raro). */
-const MAX_CORTES_POR_LISTA = 8
-
-/**
- * O corte de uma lista do mapa, guardado pela referência dela e pelas zonas: a ficha andando não muda nenhuma das duas,
- * e a lista cortada tem de voltar a MESMA, senão o contorno do chão e o "só o que mudou" refazem tudo a cada passo.
- */
-function cortesPorLista<T>(): (lista: T[], chave: string, cortar: (lista: T[]) => T[]) => T[] {
-  const guardados = new WeakMap<T[], Map<string, T[]>>()
-  return (lista, chave, cortar) => {
-    let cortes = guardados.get(lista)
-    const guardado = cortes?.get(chave)
-    if (guardado !== undefined) return guardado
-    const cortada = cortar(lista)
-    if (cortes === undefined) {
-      cortes = new Map()
-      guardados.set(lista, cortes)
-    }
-    if (cortes.size >= MAX_CORTES_POR_LISTA) {
-      const maisAntigo = cortes.keys().next()
-      if (maisAntigo.done !== true) cortes.delete(maisAntigo.value)
-    }
-    cortes.set(chave, cortada)
-    return cortada
-  }
-}
-const paredesCortadas = cortesPorLista<Wall>()
 const chaoCortado = cortesPorLista<FloorPiece>()
-const salasCortadas = cortesPorLista<Region>()
 const desenhosCortados = cortesPorLista<Drawing>()
 const texturasCortadas = cortesPorLista<PinceladaDeTextura>()
-
-/** O contorno de antes do corte, por Sala cortada na zona. Só o recorte o lê (`contornoAntesDaZona`); no pacote vai o cortado. */
-const contornoInteiro = new WeakMap<Region, RegionPoint[]>()
-
-/** O escuro e o raio de visão da Sala valem nela inteira: só até o corte, o pedaço na zona seria diferente e a desenharia. */
-export function contornoAntesDaZona(sala: Region): RegionPoint[] {
-  return contornoInteiro.get(sala) ?? sala.points
-}
-
-const numeroDaZona = new WeakMap<ConcealZone, number>()
-let ultimoNumeroDeZona = 0
-/** As zonas numa chave curta: a store é imutável, então zona mexida (ou pintada pelo pincel) é objeto novo e ganha outro número. */
-function chaveDasZonas(zonas: readonly ConcealZone[]): string {
-  return zonas
-    .map((zona) => {
-      let numero = numeroDaZona.get(zona)
-      if (numero === undefined) {
-        ultimoNumeroDeZona += 1
-        numero = ultimoNumeroDeZona
-        numeroDaZona.set(zona, numero)
-      }
-      return numero
-    })
-    .join(',')
-}
 
 /** O gás sem as casas da zona: `{ gas }` com o que sobra, ou `{ gas: undefined }` (o campo sai do recorte). */
 function comGasForaDaZona(gas: GasDaCena, foraDaZona: (p: RegionPoint) => boolean): { gas: GasDaCena | undefined } {
@@ -104,15 +51,6 @@ function comGasForaDaZona(gas: GasDaCena, foraDaZona: (p: RegionPoint) => boolea
 function ficam<T>(lista: T[], fica: (item: T) => boolean): T[] {
   const restam = lista.filter(fica)
   return restam.length === lista.length ? lista : restam
-}
-
-/**
- * A passagem escondida (porta, alçapão, janela) como a parede lisa que o jogador conhece ali: segura o olhar e o passo,
- * sem porta, janela nem grade. É a regra da porta secreta (`secretDoorAsWall`), para o que a zona esconde.
- */
-function passagemComoParede(wall: Wall): Wall {
-  const { janela: _janela, janelaDePerto: _perto, grade: _grade, ...lisa } = wall
-  return { ...lisa, blocksLight: true, blocksMove: true, door: null }
 }
 
 /**
@@ -154,93 +92,13 @@ export function mapaSemOQueMoraNaZona(ctx: {
 }): MapaSemAZona {
   const { map, mapaInteiro, remembered } = ctx
   const fichasQueFicam = comQuemVaiJunto(map, ctx.fichasQueFicam)
-  const { playerConcealZones, zones, inConcealZone: escondido, anyInConcealZone: algumEscondido } = ctx.zonas
+  const { playerConcealZones, inConcealZone: escondido, anyInConcealZone: algumEscondido } = ctx.zonas
   const chave = chaveDasZonas(playerConcealZones)
   const { pintada, noAnel, mora, aguaMora } = reguaDaZona(ctx.zonas)
   const foraDaZona = (p: RegionPoint): boolean => !escondido(p)
-  /** As células que o pincel pintou e que nenhuma outra zona esconde. */
-  const celulasPintadas = [
-    ...new Set(
-      zones.flatMap((zona) =>
-        [...zona.unveiled].filter((celula) => {
-          const centro = cellCenter(celula)
-          return centro !== null && pointInRing(centro, zona.ring) && !escondido(centro)
-        }),
-      ),
-    ),
-  ]
-
-  const sondas = zoneProbes(playerConcealZones.map((zona) => zona.points))
-  /** As zonas em que a forma só ENTRA, com um pedaço que termina lá dentro. Com pincel, só se sobra trecho escondido. */
-  const entraEm = (contorno: RegionPoint[]): ZoneProbe[] => {
-    const entrou = zonesRevealedByOutline(contorno, sondas)
-    return entrou.length > 0 && pintada && !hasHiddenStretch({ points: contorno, closed: true }, escondido) ? [] : entrou
-  }
-
-  // ------------------------------------------------------------------ as paredes
-
-  const pertoDaZona = (w: Wall): boolean =>
-    zones.some((z) => Math.max(w.x1, w.x2) >= z.minX && Math.min(w.x1, w.x2) <= z.maxX && Math.max(w.y1, w.y2) >= z.minY && Math.min(w.y1, w.y2) <= z.maxY)
-  /** Com pincel, a parede inteira dentro da zona sai só nos trechos pintados, mesmo com as duas pontas pintadas. */
-  const inteiraNoAnel = (w: Wall): boolean => pintada && (wallStepSamples(w) ?? wallSamples(w)).every(noAnel)
-  /** A porta pintada só no meio: o batente escondido faria sombra fora do pintado, então ela vai só com o trecho à mostra. */
-  const passagemNoPintado = (w: Wall): Wall[] => {
-    const meio = wallMidpoint(w)
-    const aMostra = wallRunsWhere(w, (p) => !escondido(p)).find(
-      (t) => meio.x >= Math.min(t.x1, t.x2) - 1 && meio.x <= Math.max(t.x1, t.x2) + 1 && meio.y >= Math.min(t.y1, t.y2) - 1 && meio.y <= Math.max(t.y1, t.y2) + 1,
-    )
-    return aMostra === undefined ? [w] : [{ ...aMostra, id: w.id }]
-  }
-  /**
-   * A parede que TERMINA na zona é aparada na borda, um passo antes dela (`wallRunsWhere`); a que tem as duas pontas
-   * fora atravessa inteira. O pedaço leva o id da parede: um sufixo contaria que ali houve corte.
-   */
-  const aparada = (w: Wall): Wall[] => {
-    if (!pertoDaZona(w)) return [w]
-    const comecaDentro = escondido({ x: w.x1, y: w.y1 })
-    const terminaDentro = escondido({ x: w.x2, y: w.y2 })
-    if (w.door !== null || w.janela === true) return pintada && (comecaDentro || terminaDentro) ? passagemNoPintado(w) : [w]
-    if (!comecaDentro && !terminaDentro && !inteiraNoAnel(w)) return [w]
-    const deFora = wallRunsWhere(w, (p) => !escondido(p))
-    if (deFora.length === 0) return []
-    if (pintada) return deFora.map((trecho, i) => ({ ...trecho, id: i === 0 ? w.id : clippedIslandId(`parede|${w.id}`, i) }))
-    const primeiro = deFora[0]
-    const ultimo = deFora[deFora.length - 1]
-    return [
-      {
-        ...w,
-        ...(comecaDentro ? { x1: primeiro.x1, y1: primeiro.y1 } : {}),
-        ...(terminaDentro ? { x2: ultimo.x2, y2: ultimo.y2 } : {}),
-      },
-    ]
-  }
-  /**
-   * As paredes sem a zona. A passagem com o meio na zona vira parede lisa e some na emenda das vizinhas da mesma reta
-   * (`mergeSecretDoorSeams`, a da porta secreta); as paredes que se encontram lá dentro emendam também, senão a parede
-   * feita em dois pedaços ficaria com um vão do tamanho da zona.
-   */
-  const semAZonaNasParedes = (walls: Wall[]): Wall[] => {
-    const dentro = new Set<string>()
-    const encostam = new Set<string>()
-    const passagens = new Set<string>()
-    // Porta secreta com o pincel por cima: vira parede e emenda ANTES do corte, senão o pedaço pintado sairia com o id dela.
-    const secretas = new Set(pintada ? walls.filter((w) => pertoDaZona(w) && secretDoorAsWall(w) !== w).map((w) => w.id) : [])
-    const semSecretas = secretas.size === 0 ? walls : mergeSecretDoorSeams(vestirComoAVizinha(walls.map((w) => (secretas.has(w.id) ? secretDoorAsWall(w) : w)), secretas), secretas)
-    const lisas = semSecretas.map((w) => {
-      if (!pertoDaZona(w)) return w
-      const passagem = w.door !== null || w.janela === true
-      const comecaDentro = escondido({ x: w.x1, y: w.y1 })
-      const terminaDentro = escondido({ x: w.x2, y: w.y2 })
-      if (passagem ? !escondido(wallMidpoint(w)) : !comecaDentro && !terminaDentro && !inteiraNoAnel(w)) return w
-      encostam.add(w.id)
-      if (passagem || (comecaDentro && terminaDentro)) dentro.add(w.id)
-      if (!passagem) return w
-      passagens.add(w.id)
-      return passagemComoParede(w)
-    })
-    if (encostam.size === 0) return walls
-    return mergeSecretDoorSeams(mergeSecretDoorSeams(vestirComoAVizinha(lisas, passagens), dentro), encostam).flatMap(aparada)
-  }
+  const reguaSalas = reguaDasSalas(ctx.zonas)
+  const { celulasPintadas, sondas, entraEm } = reguaSalas
+  const reguaParedes = reguaDasParedes(map.regions, ctx.zonas)
 
   // ------------------------------------------------------------------ o chão, as Salas e os desenhos
 
@@ -258,36 +116,6 @@ export function mapaSemOQueMoraNaZona(ctx: {
       return pedaco === null ? deFora : [...deFora, { ...pedaco, id: moraNela ? peca.id : clippedIslandId(`${peca.id}|pincel`, 1) }]
     })
     return mudou ? saida : floor
-  }
-  /** A Sala que guarda o que há nela: secreta, ou sob teto. Fora do mapa, o que é dela apareceria. */
-  const guardaOQueEDela = (r: Region): boolean => r.secret === true || r.room?.roof === true
-  /**
-   * A Sala que guarda o que há nela (secreta, ou sob teto) e tem um pedaço pintado continua no mapa: sem ela, o pincel
-   * mostraria o que é dela. A secreta fechada não vai no pacote.
-   */
-  const guardaOPintado = (r: Region): boolean =>
-    guardaOQueEDela(r) &&
-    celulasPintadas.some((celula) => {
-      const centro = cellCenter(celula)
-      return centro !== null && pointInRing(centro, r.points)
-    })
-  const salaFica = (r: Region): boolean => guardaOPintado(r) || !mora(interiorSamples(r.points, r.points), () => ({ points: r.points, closed: true }))
-  const semAZonaNasSalas = (lista: Region[]): Region[] => {
-    const saida = lista.flatMap((sala): Region[] => {
-      if (guardaOPintado(sala)) return [sala]
-      const entrou = entraEm(sala.points)
-      if (entrou.length === 0) return salaFica(sala) ? [sala] : []
-      const points = regionOutsideZones(sala.points, entrou)
-      if (points === null) return []
-      // A área manda: o nicho cheio de cantos dentro da zona não some com a cozinha que está quase toda fora dela.
-      const quaseTodaFora = Math.abs(signedArea(points)) * 2 > Math.abs(signedArea(sala.points))
-      // A que guarda o que há nela fica com o pedaço de fora, por menor que seja: a ficha dali apareceria (22/12/2026).
-      if (!quaseTodaFora && !guardaOQueEDela(sala) && !salaFica(sala)) return []
-      const cortada = { ...sala, points }
-      contornoInteiro.set(cortada, sala.points)
-      return [cortada]
-    })
-    return saida.length === lista.length && saida.every((sala, i) => sala === lista[i]) ? lista : saida
   }
   // Traço com uma ponta na zona desenharia o que ela esconde, e a forma com área que só entra nela também: saem inteiros,
   // que desenho não se corta. A que mora nela segue a régua da maioria.
@@ -348,9 +176,9 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const noLugarFica = (d: NonNullable<MapData['documentos']>[number] | NonNullable<MapData['desafios']>[number]): boolean =>
     d.lugar.tipo !== 'ponto' || foraDaZona(d.lugar)
 
-  const walls = paredesCortadas(map.walls, chave, semAZonaNasParedes)
+  const walls = paredesSemAZona(map, ctx.zonas, reguaParedes)
   const floor = chaoCortado(map.floor, chave, semAZonaNoChao)
-  const regions = salasCortadas(map.regions, chave, semAZonaNasSalas)
+  const regions = salasSemAZona(map.regions, ctx.zonas, reguaSalas)
   const drawings = desenhosCortados(map.drawings, chave, (lista) => ficam(lista, desenhoFica))
   const texturas = map.texturas === undefined ? undefined : texturasCortadas(map.texturas, chave, semAZonaNasTexturas)
   const cortado: MapData = {
@@ -433,9 +261,9 @@ export function mapaSemOQueMoraNaZona(ctx: {
     return porId
   }
   const lembrancaCortada = (r: PlanMemory): PlanMemory => ({
-    walls: cortarLembranca(r.walls, semAZonaNasParedes, (plan, novo) => ({ ...plan, walls: novo }), (plan) => plan.walls),
+    walls: cortarLembranca(r.walls, reguaParedes.cortar, (plan, novo) => ({ ...plan, walls: novo }), (plan) => plan.walls),
     floor: cortarLembranca(r.floor, semAZonaNoChao, (plan, novo) => ({ ...plan, floor: novo }), (plan) => plan.floor),
-    regions: cortarLembranca(r.regions, semAZonaNasSalas, (plan, novo) => ({ ...plan, regions: novo }), (plan) => plan.regions),
+    regions: cortarLembranca(r.regions, reguaSalas.cortar, (plan, novo) => ({ ...plan, regions: novo }), (plan) => plan.regions),
     drawings: cortarLembranca(r.drawings, (lista) => ficam(lista, desenhoFica), (plan, novo) => ({ ...plan, drawings: novo }), (plan) => plan.drawings),
     markers: cortarLembranca(r.markers, (lista) => ficam(lista, marcadorFica), (plan, novo) => ({ ...plan, markers: novo }), (plan) => plan.markers),
     lines: cortarLembranca(r.lines, (lista) => ficam(lista, linhaFica), (plan, novo) => ({ ...plan, lines: novo }), (plan) => plan.lines),

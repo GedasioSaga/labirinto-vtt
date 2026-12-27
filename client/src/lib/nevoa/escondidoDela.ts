@@ -11,10 +11,11 @@ import type { Light, MapData, Prop, Region, Token, Wall } from '../../types/map'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive } from '../roomNesting'
-import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints, wallMidpoint, wallSamples } from './amostras'
+import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints, wallSamples } from './amostras'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { reguaDasParedes } from './paredesForaDaZona'
 import { penduradoNaSecreta } from './penduradoNaSecreta'
 import { isUsablePolygon, strictlyInside } from './salaSecreta'
 
@@ -61,7 +62,9 @@ export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<st
 export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { objeto: (prop: Prop) => boolean; porta: (wall: Wall) => boolean; luz: (light: Light) => boolean } {
   const reveladoAEla = abriu.reveladoAEla ?? NADA_REVELADO
   const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
-  const { inConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
+  const zonas = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
+  const { inConcealZone } = zonas
+  const { passagemEscondida } = reguaDasParedes(map.regions, zonas)
   const { inSecretRoom, portaNaSecreta, secretRoomRings } = salasFechadasPara(map, abriu.salasDescobertas)
   const naParedeDaSecreta = penduradoNaSecreta(map.walls, map.grid, secretRoomRings)
   const camadas = contextoDeCamadas(map)
@@ -76,13 +79,13 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       !camadas.jogadorVeItem('objeto', prop) ||
       propSamplePoints(prop).some(lugarEscondido) ||
       naParedeDaSecreta(prop),
-    // A porta com o meio na zona, a secreta e a da sala fechada vão como parede lisa, ou não vão.
+    // A porta que a zona esconde, a secreta e a da sala fechada vão como parede lisa, ou não vão.
     porta: (wall) =>
       wall.hidden === true ||
       wall.door?.secret === true ||
       pisoDe(wall) !== piso ||
       !camadas.jogadorVeItem('parede', wall) ||
-      inConcealZone(wallMidpoint(wall)) ||
+      passagemEscondida(wall) ||
       portaNaSecreta(wall),
     // Apagada pelo estado do mundo não conta: é a mudança que o recado diz. A tocha presa segue a ficha que a leva.
     luz: (light) => {

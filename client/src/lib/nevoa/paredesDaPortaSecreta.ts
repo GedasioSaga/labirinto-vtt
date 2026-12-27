@@ -8,7 +8,7 @@ import type { Region, RegionPoint, Wall } from '../../types/map'
 import { NESTING_TOLERANCE, pertoDoSegmento, pointOnPolygonBorder } from '../roomNesting'
 import { wallLineSamples } from './amostras'
 import { idOpaco } from './idOpaco'
-import { gradeSoNaJanela, wallForPlayer } from './pecasParaJogador'
+import { gradeSoNaJanela, wallForPlayer } from './paredeParaJogador'
 
 /** Só a reta de uma parede: o que as contas de continuidade e cobertura olham. */
 type WallLine = Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>
@@ -143,11 +143,12 @@ export function vestirComoAVizinha(walls: Wall[], ids: ReadonlySet<string>, pode
  */
 function seamChain(seam: Wall, walls: readonly Wall[]): Wall[] {
   const chain = [seam]
+  // A reta é a do começo: separada antes, a corrente comprida não relê o mapa inteiro a cada pedaço.
+  const naReta = walls.filter((other) => other.door === null && onSameLine(seam, other))
   // O for...of do Array enxerga o que é empurrado durante a volta: é a busca em largura.
   for (const current of chain) {
-    for (const other of walls) {
-      if (other.door !== null || chain.includes(other)) continue
-      if (sharesEnd(current, other) && onSameLine(seam, other) && sameWallLook(seam, other)) chain.push(other)
+    for (const other of naReta) {
+      if (!chain.includes(other) && sharesEnd(current, other) && sameWallLook(seam, other)) chain.push(other)
     }
   }
   return chain
@@ -176,7 +177,8 @@ function joinChain(seam: Wall, chain: readonly Wall[], seamIds: ReadonlySet<stri
   const owner = plain[0]?.w ?? seam
   const aoContrario = along({ x: owner.x1, y: owner.y1 }) > along({ x: owner.x2, y: owner.y2 })
   const [de, ate] = aoContrario ? [end.p, start.p] : [start.p, end.p]
-  return { ...owner, x1: de.x, y1: de.y, x2: ate.x, y2: ate.y }
+  // A que "Deixa passar" vai para a tela igual às que seguram (`wallForPlayer`): emendada nelas, segura inteira, como está lá.
+  return { ...owner, blocksMove: chain.some((w) => w.blocksMove), x1: de.x, y1: de.y, x2: ate.x, y2: ate.y }
 }
 
 /**
@@ -197,16 +199,24 @@ function joinChain(seam: Wall, chain: readonly Wall[], seamIds: ReadonlySet<stri
  * - pintado só sobre a porta, o pedaço dela saía sozinho, com o id dela.
  * Vizinha de outra cara (espessura, tipo, sala) não entra: a quebra ali já
  * existia no mapa do mestre antes de qualquer porta.
+ *
+ * `vale`: quem chama pode recusar uma emenda, e os pedaços dela ficam como estavam (`paredesForaDaZona.ts`).
  */
-export function mergeSecretDoorSeams(walls: Wall[], seamIds: ReadonlySet<string>): Wall[] {
+export function mergeSecretDoorSeams(walls: Wall[], seamIds: ReadonlySet<string>, vale: (emendada: Wall, pedacos: readonly Wall[]) => boolean = () => true): Wall[] {
   if (seamIds.size === 0 || !walls.some((w) => seamIds.has(w.id))) return walls
   // Parede da corrente → a junção (na posição da primeira da lista) ou `null` (absorvida).
   const replaced = new Map<Wall, Wall | null>()
+  // A corrente é a mesma a partir de qualquer pedaço dela: recusada uma vez, não se monta de novo.
+  const recusadas = new Set<Wall>()
   for (const seam of walls) {
-    if (!seamIds.has(seam.id) || replaced.has(seam)) continue
+    if (!seamIds.has(seam.id) || replaced.has(seam) || recusadas.has(seam)) continue
     const chain = seamChain(seam, walls)
     if (chain.length < 2) continue
     const joined = joinChain(seam, chain, seamIds)
+    if (!vale(joined, chain)) {
+      for (const w of chain) recusadas.add(w)
+      continue
+    }
     const first = walls.find((w) => chain.includes(w)) ?? seam
     for (const w of chain) replaced.set(w, w === first ? joined : null)
   }
