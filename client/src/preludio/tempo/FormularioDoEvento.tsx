@@ -1,8 +1,10 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { igual } from '../../lib/preparo/juntarMudancas'
 import { lerAno, lerDia, lerMes, type DadosDoEvento } from '../../lib/preparo/linhaDoTempo'
 import type { Era, Verbete } from '../../lib/preparo/tipos'
 import { EscolherVerbete } from '../ligacoes/EscolherVerbete'
 import { usePreludio } from '../estado/preludio'
+import { useRascunhoAberto } from '../estado/rascunhos'
 
 /**
  * O EVENTO ABERTO NO LUGAR (E3c): título, era (ou "Sem data", que deixa na
@@ -75,6 +77,7 @@ function validar(rascunho: RascunhoDoEvento): { erros: Erros; dados: DadosDoEven
 export function FormularioDoEvento({ novo, inicial, eras, sessoes, tituloDaSessao, focarNoAno, aoSalvar, aoCancelar, aoApagar }: FormularioDoEventoProps) {
   const id = useId()
   const [rascunho, setRascunho] = useState(inicial)
+  useRascunhoAberto(igual(rascunho, inicial) ? null : 'Na Linha do tempo há um evento que ainda não foi salvo: salve ou cancele antes.')
   const [erros, setErros] = useState<Erros>({})
   const [gravando, setGravando] = useState(false)
   const [escolhendo, setEscolhendo] = useState(false)

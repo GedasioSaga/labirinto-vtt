@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { abrirAoLado, darLugarAJanela, prefereAoLado } from '../aoLado/estado'
+import { abrirAoLado, darLugarAJanela, oPainelTemDeFicar, prefereAoLado } from '../aoLado/estado'
 import type { AlvoDaCitacao } from '../editor/citacao'
 import type { OndeEsta } from '../estado/lugar'
 import type { AbrirNaMesa } from '../mesa/ponte'
@@ -79,6 +79,7 @@ export function mostrarAJanela(foco: FocoNoPreludio | null): void {
 
 /** Abre a janela do Prelúdio, ou traz para a frente a que existe, e leva ao `foco` (`null` = onde ela está). */
 export function abrirOPreludioEmJanela(foco: FocoNoPreludio | null, deps: DepsDaMesa): void {
+  if (oPainelTemDeFicar()) return
   // Dois Prelúdios não ficam abertos juntos: o painel ao lado do mapa grava e sai antes.
   void darLugarAJanela().then((saiu) => {
     if (!saiu) return deps.avisar(PAINEL_NAO_GRAVOU)
