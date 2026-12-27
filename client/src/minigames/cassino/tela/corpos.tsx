@@ -5,15 +5,19 @@
 import type { CSSProperties, JSX } from 'react'
 import type { MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 
-interface Medida {
-  /** O vidro dos rolos, em unidades do desenho. */
+/** De onde a festa sai, em unidades do desenho: o vidro estoura, e as fichas assentam na bandeja. */
+export interface LugarDaFesta {
+  /** O vidro dos rolos, ou o globo do keno. */
   vidro: { x: number; y: number; w: number; h: number }
+  /** O fundo da bandeja, onde o monte de fichas da festa assenta: o meio e a largura. */
+  bandeja: { x: number; y: number; w: number }
+}
+
+interface Medida extends LugarDaFesta {
   /** O letreiro com o prêmio que cresce. */
   letreiro: { x: number; y: number; w: number; h: number }
   /** O botão vermelho de girar; o antigo tem a alavanca. */
   botao?: { x: number; y: number; r: number }
-  /** O fundo da bandeja, onde o monte de fichas da festa assenta: o meio e a largura. */
-  bandeja: { x: number; y: number; w: number }
 }
 
 export const LARGURA = 760
@@ -26,7 +30,7 @@ export const MEDIDAS: Readonly<Record<MaquinaDoCassino, Medida>> = {
 }
 
 /** Lâmpadas numa curva; quando a máquina festeja, a luz corre de uma para a outra. */
-function Lampadas({ pontos, cor, r = 9 }: { pontos: readonly (readonly [number, number])[]; cor: 'ouro' | 'rosa'; r?: number }): JSX.Element {
+export function Lampadas({ pontos, cor, r = 9 }: { pontos: readonly (readonly [number, number])[]; cor: 'ouro' | 'rosa' | 'azul'; r?: number }): JSX.Element {
   return (
     <g className={`cas-lampadas ${cor}`}>
       {pontos.map(([x, y], i) => (
@@ -46,7 +50,7 @@ const noArco = (cx: number, cy: number, rx: number, ry: number, quantas: number)
     const a = Math.PI - (Math.PI * i) / (quantas - 1)
     return [cx + rx * Math.cos(a), cy - ry * Math.sin(a)]
   })
-const naReta = (x1: number, y1: number, x2: number, y2: number, quantas: number): [number, number][] =>
+export const naReta = (x1: number, y1: number, x2: number, y2: number, quantas: number): [number, number][] =>
   Array.from({ length: quantas }, (_, i) => [x1 + ((x2 - x1) * i) / (quantas - 1), y1 + ((y2 - y1) * i) / (quantas - 1)])
 
 /** Fichas na bandeja: sempre as mesmas, no mesmo lugar. */
@@ -71,7 +75,7 @@ function Fichas({ x, y, w, quantas, joias = false }: { x: number; y: number; w: 
   )
 }
 
-function Degrades(): JSX.Element {
+export function Degrades(): JSX.Element {
   return (
     <defs>
       <linearGradient id="cas-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d3d6d8" /><stop offset="0.45" stopColor="#aeb2b5" /><stop offset="1" stopColor="#84898d" /></linearGradient>

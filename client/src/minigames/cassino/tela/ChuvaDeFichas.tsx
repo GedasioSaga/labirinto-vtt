@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type JSX, type RefObject } from 'react'
-import type { MaquinaDoCassino, TamanhoDaFesta } from '../../../regras/cassino/maquinas'
+import type { TamanhoDaFesta } from '../../../regras/cassino/maquinas'
 import { adiantarChuva, alturaNoMonte, lugarDoVoo, planejarChuva, type PlanoDaChuva } from '../chuva'
-import { LARGURA, MEDIDAS } from './corpos'
+import { LARGURA, type LugarDaFesta } from './corpos'
 import { porFicha } from './desenhoDaFicha'
 
 /**
@@ -10,7 +10,7 @@ import { porFicha } from './desenhoDaFicha'
  */
 
 interface ChuvaDeFichasProps {
-  maquina: MaquinaDoCassino
+  medidas: LugarDaFesta
   tamanho: TamanhoDaFesta
   /** De 0 a 1. */
   forca: number
@@ -39,7 +39,7 @@ function lugarDaMaquina(raiz: HTMLElement): { x: number; y: number; escala: numb
   return { x, y, escala: maquina.offsetWidth / LARGURA }
 }
 
-export function ChuvaDeFichas({ maquina, tamanho, forca, contagemMs, contando, some, calmo, raiz }: ChuvaDeFichasProps): JSX.Element {
+export function ChuvaDeFichas({ medidas, tamanho, forca, contagemMs, contando, some, calmo, raiz }: ChuvaDeFichasProps): JSX.Element {
   const tela = useRef<HTMLCanvasElement>(null)
   const cena = useRef<{ plano: PlanoDaChuva; comeco: number; refazer: () => void } | null>(null)
 
@@ -56,7 +56,7 @@ export function ChuvaDeFichas({ maquina, tamanho, forca, contagemMs, contando, s
       canvas.height = Math.round(h * dpr)
       const lugar = lugarDaMaquina(caixa)
       if (lugar === null) return null
-      const { vidro, bandeja } = MEDIDAS[maquina]
+      const { vidro, bandeja } = medidas
       const { x, y, escala } = lugar
       return planejarChuva({
         tamanho, forca, contagemMs, escala, tela: { w, h },
@@ -103,7 +103,7 @@ export function ChuvaDeFichas({ maquina, tamanho, forca, contagemMs, contando, s
       cancelAnimationFrame(quadro)
       cena.current = null
     }
-  }, [calmo, contagemMs, forca, maquina, raiz, tamanho])
+  }, [calmo, contagemMs, forca, medidas, raiz, tamanho])
 
   useLayoutEffect(() => {
     const agora = cena.current

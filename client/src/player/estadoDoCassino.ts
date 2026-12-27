@@ -1,3 +1,5 @@
+import type { KenoHostMessage } from '../net/protocoloDoKeno'
+import { kenoNaVolta, receberKeno, semPedido, temCartela, type KenoDoJogador } from './estadoDoKeno'
 import type { CassinoFestaMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, ContaNaTela, GiroNaTela } from '../net/protocoloDoCassino'
 
 /**
@@ -26,6 +28,8 @@ export interface CassinoDoJogador {
   encenar: boolean
   /** O gesto não valeu, com a peça aberta; `id` novo a cada vez. */
   recusa?: RecusaNaTela & { id: number }
+  /** Só no painel de keno: a rodada, a cartela dela e o sorteio. */
+  keno?: KenoDoJogador
 }
 
 /** `reaberta`: o pedido é de uma mesa de antes, e as fichas na tela já são as de agora. */
@@ -104,9 +108,18 @@ export const pararDeEsperar = (atual: CassinoDoJogador): CassinoDoJogador => ({ 
 /** A peça de novo na tela que já a mostrava: o que dizer do que estava no ar. `null` = nada mudou para ela. */
 function oQueHouveNaVolta(mesma: CassinoDoJogador, { sessao, conta, vez }: CassinoMaquinaMessage): MotivoNaTela | null {
   const semResposta = mesma.recusa?.motivo === 'semResposta'
-  if (sessao !== mesma.sessao) return mesma.esperando || semResposta || conta.saldo !== mesma.conta.saldo ? 'reaberta' : null
+  if (sessao !== mesma.sessao) return mesma.esperando || semResposta || conta.saldo !== mesma.conta.saldo || temCartela(mesma.keno) ? 'reaberta' : null
   const pedido = mesma.esperando ? mesma.vez : semResposta ? mesma.vez + 1 : 0
   return vez < pedido ? 'perdido' : null
+}
+
+/** O pedido do keno ficou sem resposta. Ele nunca leva número: a cartela repetida só troca a de antes. */
+export const desistirDoKeno = (atual: CassinoDoJogador): CassinoDoJogador => ({ ...atual, ...recusada(atual, 'semResposta'), esperando: atual.esperando, ...(atual.keno === undefined ? {} : { keno: semPedido(atual.keno) }) })
+
+/** A mensagem do keno aplicada ao estado. As fichas já são as do fim da rodada: quem espera a última bola é a tela. */
+export function receberDoKeno(atual: CassinoDoJogador | undefined, msg: KenoHostMessage, agora: number): CassinoDoJogador | undefined {
+  if (atual === undefined || atual.sessao !== msg.sessao) return atual
+  return { ...atual, keno: receberKeno(atual.keno, msg, agora), ...(msg.type === 'keno.sorteio' && msg.conta !== undefined ? { conta: msg.conta } : {}) }
 }
 
 /** A mensagem do cassino aplicada ao estado. O que não é da peça que está na tela é atrasado, e cai. */
@@ -125,13 +138,14 @@ export function receberCassino(atual: CassinoDoJogador | undefined, msg: Exclude
       perguntando: msg.convite === true && mesma?.perguntando !== false,
       encenar: novo ? mesma !== undefined : (mesma?.encenar ?? false),
       ...(giro === undefined ? {} : { giro }),
+      ...(msg.peca === 'keno' ? { keno: kenoNaVolta(mesma?.keno, mesma?.sessao === msg.sessao) } : {}),
       ...(mesma === undefined || motivo === null ? {} : recusada(mesma, motivo)),
     }
   }
   if (msg.type === 'cassino.recusado') {
     if (atual?.convite.pinId !== msg.pinId) return atual
     const { esperando, recusa } = recusada(atual, msg.motivo)
-    return { ...atual, esperando, ...(msg.conta === undefined ? {} : { conta: msg.conta }), ...(recusa === undefined ? {} : { recusa: { ...recusa, ...(msg.reaberta === true ? { reaberta: true as const } : {}) } }) }
+    return { ...atual, esperando, ...(atual.keno === undefined ? {} : { keno: semPedido(atual.keno) }), ...(msg.conta === undefined ? {} : { conta: msg.conta }), ...(recusa === undefined ? {} : { recusa: { ...recusa, ...(msg.reaberta === true ? { reaberta: true as const } : {}) } }) }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   const { recusa: _recusa, ...resto } = atual

@@ -1,0 +1,132 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { criarSorteio } from '../../../lib/jogosDeMesa/sorteio'
+import type { CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
+import type { KenoHostMessage } from '../../../net/protocoloDoKeno'
+import { receberDoKeno, type CassinoDoJogador } from '../../../player/estadoDoCassino'
+import { BOLAS, premioDaCartela } from '../../../regras/cassino/keno/cartela'
+import { DURACAO_DO_SORTEIO_MS, QUEDAS_MS } from '../../../regras/cassino/keno/ritmo'
+import { sortearBolas } from '../../../regras/cassino/keno/sorteio'
+import { CassinoOverlay, type AcoesDoCassino } from '../tela/CassinoOverlay'
+import { andar, criarGlobo, encenar, lugarDaQueda, noGlobo, PRENDE_MS, RAIO, RITMO, sossegou } from './encenacao'
+
+/**
+ * O GLOBO E A TELA DO KENO. O globo é um gráfico do movimento, amostrado a cada 0,1 s, sem desenhar nada. A tela é o que ela conta
+ * e quando: o mestre já pagou quando a primeira bola cai, e nada pode dizer isso antes da última.
+ */
+
+const QUADRO_MS = 1000 / 60
+
+describe('o globo', () => {
+  it('gira com as 80 dentro, e solta as 20 do mestre, na ordem e na hora de cada uma', () => {
+    for (const semente of [1, 2, 3]) {
+      const bolas = sortearBolas(criarSorteio(semente))
+      const globo = criarGlobo(semente)
+      expect(sossegou(globo)).toBe(true)
+      const pousos: number[] = []
+      let amostra = 0
+      globo.alvo = RITMO.sorteando
+      for (let ms = 0; ms <= DURACAO_DO_SORTEIO_MS; ms += QUADRO_MS) {
+        globo.alvo = ms >= PRENDE_MS ? RITMO.ultima : RITMO.sorteando
+        andar(globo, QUADRO_MS)
+        encenar(globo, ms, bolas)
+        globo.saidas.forEach((saida, i) => {
+          if (pousos[i] === undefined && lugarDaQueda(saida, i, ms).s === 1) pousos[i] = ms
+        })
+        if (ms < amostra) continue
+        amostra += 100
+        const dentro = Array.from({ length: 80 }, (_, i) => i).filter((i) => noGlobo(globo, i))
+        expect(dentro).toHaveLength(80 - globo.saidas.length)
+        const fora = dentro.filter((i) => Math.hypot(globo.x[i], globo.y[i]) > 1 - RAIO + 1e-9)
+        expect(fora, `${semente}: ${ms} ms`).toEqual([])
+        const mexem = dentro.filter((i) => Math.hypot(globo.vx[i], globo.vy[i]) > 0.3)
+        if (ms > 600 && ms < PRENDE_MS) expect(mexem.length / dentro.length, `${semente}: ${ms} ms`).toBeGreaterThan(0.25)
+      }
+      expect(globo.saidas.map(({ bola }) => globo.numero[bola])).toEqual(bolas)
+      expect([...globo.numero].sort((a, b) => a - b)).toEqual(Array.from({ length: 80 }, (_, i) => i + 1))
+      expect(pousos).toHaveLength(BOLAS)
+      pousos.forEach((ms, i) => expect(Math.abs(ms - QUEDAS_MS[i]), `bola ${i + 1}`).toBeLessThanOrEqual(50))
+    }
+  })
+})
+
+const NUMEROS = [3, 12, 27, 41, 58, 66, 80]
+/** Cinco dela, e a última é uma: só com a 20ª dá para saber quanto ganhou. */
+const CAIRAM = [5, 3, 9, 12, 14, 27, 30, 41, 33, 35, 36, 44, 47, 50, 52, 61, 63, 70, 71, 58]
+const VALOR = 2
+const DOURADA = 3
+const GANHO = premioDaCartela({ numeros: NUMEROS, valor: VALOR }, CAIRAM, DOURADA)
+const CONTA = { saldo: 100, modo: 'mentira', cotacao: 10, bolsa: 0, pilha: 0, pote: 0 } as const
+const PAINEL: CassinoMaquinaMessage = { type: 'cassino.maquina', sessao: 's', pinId: 'k1', tokenId: 'ana', peca: 'keno', npc: 'Painel de keno', fala: '', apostaMinima: 1, dourada: DOURADA, conta: CONTA, vez: 0, balcaoAqui: true, som: 0, festa: 0 }
+
+describe('a tela dela', () => {
+  let raiz: Root
+  let cassino: CassinoDoJogador
+  const apostar = vi.fn((_cartela: { numeros: readonly number[]; valor: number }) => true)
+  const viu = vi.fn()
+  const acoes: AcoesDoCassino = { entrarNoCassino: () => undefined, girarNoCassino: () => false, trocarNoCassino: () => false, pilhaDoCassino: () => false, fecharCassino: () => undefined, apostarNoKeno: apostar, tirarDoKeno: () => true, viOKeno: viu }
+
+  const mostrar = () => act(async () => raiz.render(<CassinoOverlay cassino={cassino} acoes={acoes} />))
+  const passar = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+  const chega = async (msg: KenoHostMessage, saldo: number) => {
+    cassino = { ...receberDoKeno(cassino, msg, performance.now()), conta: { ...CONTA, saldo } }
+    await mostrar()
+  }
+  const texto = (seletor: string): string => document.querySelector(`.kn ${seletor}`)?.textContent ?? ''
+  const botao = (rotulo: string) => [...document.querySelectorAll<HTMLButtonElement>('.kn button')].find((no) => no.textContent === rotulo)
+  const clicar = (no: HTMLElement | null | undefined) => act(async () => no?.click())
+  const acesos = () => [...document.querySelectorAll('.kn-quadro [data-saiu]')].map((no) => Number(no.textContent)).sort((a, b) => a - b)
+
+  beforeEach(async () => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    // Aqui só importa o que está escrito; as bolas têm a prova de cima.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    apostar.mockClear()
+    viu.mockClear()
+    const caixa = document.createElement('div')
+    document.body.append(caixa)
+    raiz = createRoot(caixa)
+    const { type: _type, conta, vez, ...convite } = PAINEL
+    cassino = { sessao: 's', convite, perguntando: false, conta, vez, esperando: false, encenar: false }
+    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r1', naMesa: 1, prontos: 0 }, 100)
+  })
+
+  afterEach(async () => {
+    await act(async () => raiz.unmount())
+    document.body.replaceChildren()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('marca, confirma, e o saldo e o recado só contam o prêmio depois da última bola', async () => {
+    for (const n of NUMEROS) await clicar(document.querySelector<HTMLElement>(`.kn-quadro [data-n="${n}"]`))
+    await clicar(document.querySelector<HTMLElement>('.cas-aposta [role="radio"]:nth-of-type(2)'))
+    await clicar(botao('Confirmar'))
+    expect(apostar).toHaveBeenCalledWith({ numeros: NUMEROS, valor: VALOR })
+    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r1', naMesa: 1, prontos: 1, faltaMs: 1_500, minha: { numeros: NUMEROS, valor: VALOR } }, 100)
+    expect(texto('.cas-saldo strong')).toBe('100')
+    expect(botao('Tirar a cartela')).toBeDefined()
+
+    const { acertos, premio, douradaDela } = GANHO
+    expect([acertos, douradaDela]).toEqual([5, true])
+    const depois = 100 - VALOR + premio
+    await chega({ type: 'keno.sorteio', sessao: 's', rodada: 'r1', bolas: CAIRAM, dourada: DOURADA, passaramMs: 0, minha: { numeros: NUMEROS, valor: VALOR, acertos, premio, douradaDela: true } }, depois)
+    await chega({ type: 'keno.mesa', sessao: 's', rodada: 'r2', naMesa: 1, prontos: 0 }, depois)
+    for (let ms = 100; ms < QUEDAS_MS[BOLAS - 1]; ms += 100) {
+      await passar(100)
+      const jaCairam = QUEDAS_MS.filter((queda) => ms >= queda).length
+      expect({ saldo: texto('.cas-saldo strong'), recado: texto('.cas-recado'), acesos: acesos() }, `${ms} ms`).toEqual({ saldo: '98', recado: '', acesos: CAIRAM.slice(0, jaCairam).sort((a, b) => a - b) })
+    }
+    expect(viu).not.toHaveBeenCalled()
+    await passar(DURACAO_DO_SORTEIO_MS - QUEDAS_MS[BOLAS - 1] + 200)
+    expect(viu).toHaveBeenCalledWith('r1')
+    expect(texto('.cas-saldo strong')).toBe(String(depois))
+    expect(texto('.cas-recado')).toBe(`Acertou 5 de 7: ganhou ${premio} fichas, com a dourada.`)
+    expect(acesos()).toHaveLength(BOLAS)
+    expect(botao('Repetir a cartela')).toBeDefined()
+  })
+})
