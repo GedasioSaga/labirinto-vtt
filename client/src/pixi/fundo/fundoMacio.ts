@@ -11,9 +11,14 @@ import { FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
 import type { Periodo } from '../../types/map'
 import type { IdDoFundo } from '../../types/mapa/vista'
 import { aquecerPrograma } from '../aquecerPrograma'
+import { ALTURA_DO_DESERTO, coresDoDeserto, PIXEL_DO_DESERTO } from './areiaGrande'
 import { ALTURA_DAS_NUVENS, coresDasNuvens, LUZ_DAS_NUVENS, PIXEL_DAS_NUVENS } from './ceuAberto'
 import { coresDasEstrelas, coresDasNebulosas, NUMEROS_POR_ESTRELA, PIXEL_DAS_ESTRELAS, PIXEL_DAS_NEBULOSAS, sortearEstrelas, VERTICE_DAS_ESTRELAS } from './ceuDeEstrelas'
 import { escalaDoMapa, escalaDoTamanho, lenteDoFundo, type DesenhoNoPalco, type PedidoDoDesenho, type QuadroDoFundo } from './desenhoNoPalco'
+import { ALTURA_DO_FUNDO_DO_MAR, coresDoFundoDoMar, PIXEL_DO_FUNDO_DO_MAR } from './fundoDoMarGrande'
+import { LUZ_DO_CHAO } from './luzDoChao'
+import { ALTURA_DA_TEMPESTADE, ALTURA_DO_MAR, coresDaTempestade, coresDoMar, LUZ_DAS_ONDAS, PIXEL_DA_TEMPESTADE, PIXEL_DO_MAR } from './marGrande'
+import { ALTURA_DA_NEVE, coresDaNeve, PIXEL_DA_NEVE } from './neveGrande'
 import { PIXEL_DO_DETALHE, PIXEL_DO_RUIDO_LARGO, VERTICE_DA_TELA, VERTICE_DE_ASSAR } from './ruidoDoFundo'
 import { fracoes } from './tintasDoFundo'
 
@@ -26,6 +31,8 @@ const QUADRADOS_POR_QUADRO = 2
 /** Quantas vezes o lado do mapa o desenho cobre antes de repetir: mais do que a tela alcança com o zoom mais longe. */
 const COBRE = 1.45
 const CORES_NO_SHADER = 8
+/** O lado do desenho dos fundos rentes ao mapa: cobre o mapa de 200 x 200 e a margem antes de repetir. */
+const PERIODO_DO_CHAO = 160
 
 interface FichaMacia {
   /** Assado antes, para o mapa inteiro. Sem isto, a tela só usa o ruído largo e o detalhe. */
@@ -40,6 +47,11 @@ interface FichaMacia {
 
 const FICHAS: Partial<Readonly<Record<IdDoFundo, FichaMacia>>> = {
   nuvens: { base: { altura: ALTURA_DAS_NUVENS, luz: LUZ_DAS_NUVENS }, pixel: PIXEL_DAS_NUVENS, cores: coresDasNuvens, periodo: 320, escuroDeFabrica: 14 },
+  marAberto: { base: { altura: ALTURA_DO_MAR, luz: LUZ_DAS_ONDAS }, pixel: PIXEL_DO_MAR, cores: coresDoMar, periodo: PERIODO_DO_CHAO, escuroDeFabrica: 0 },
+  marDeTempestade: { base: { altura: ALTURA_DA_TEMPESTADE, luz: LUZ_DAS_ONDAS }, pixel: PIXEL_DA_TEMPESTADE, cores: coresDaTempestade, periodo: PERIODO_DO_CHAO, escuroDeFabrica: 0 },
+  fundoDoMar: { base: { altura: ALTURA_DO_FUNDO_DO_MAR, luz: LUZ_DO_CHAO }, pixel: PIXEL_DO_FUNDO_DO_MAR, cores: coresDoFundoDoMar, periodo: PERIODO_DO_CHAO, escuroDeFabrica: 0 },
+  deserto: { base: { altura: ALTURA_DO_DESERTO, luz: LUZ_DO_CHAO }, pixel: PIXEL_DO_DESERTO, cores: coresDoDeserto, periodo: PERIODO_DO_CHAO, escuroDeFabrica: 0 },
+  neve: { base: { altura: ALTURA_DA_NEVE, luz: LUZ_DO_CHAO }, pixel: PIXEL_DA_NEVE, cores: coresDaNeve, periodo: PERIODO_DO_CHAO, escuroDeFabrica: 0 },
   estrelas: { pixel: PIXEL_DAS_NEBULOSAS, cores: coresDasEstrelas, periodo: 520, comEstrelas: { quantas: 6200, menorLado: 140 }, escuroDeFabrica: 24 },
 }
 
@@ -211,7 +223,7 @@ export async function criarFundoMacio(renderer: Renderer, pedido: PedidoDoDesenh
     for (const c of copias) {
       cores.forEach((q, i) => c.cor.set(fracoes(q), i * 3))
       if (doCeu !== null) { c.nebulosas?.a.set(doCeu.a); c.nebulosas?.b.set(doCeu.b) }
-      c.medida.set([periodo, desfoqueEmNiveis(desfoque), detalheCom(desfoque), Math.max(comEstrelas?.menorLado ?? 0, pedido.lado / escalaDoMapa(pedido.lado))])
+      c.medida.set([periodo, desfoqueEmNiveis(desfoque), detalheCom(desfoque), comEstrelas === undefined ? pedido.lado : Math.max(comEstrelas.menorLado, pedido.lado / escalaDoMapa(pedido.lado))])
     }
   }
   pintar(pedido)

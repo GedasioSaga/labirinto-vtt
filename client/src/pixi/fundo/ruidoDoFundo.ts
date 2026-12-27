@@ -48,7 +48,8 @@ out vec4 finalColor;
 uint h1(uint x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
 uint hc(ivec2 c, uint s) { return h1(uint(c.x) * 73856093u ^ h1(uint(c.y) * 19349663u ^ (s * 2654435761u + ${semente}u))); }
 vec2 r2(ivec2 c, uint s) { uint a = hc(c, s); return vec2(float(a & 0xffffu), float(a >> 16)) / 65535.0; }
-int mo(int a, int n) { return ((a % n) + n) % n; }
+// O resto de número negativo não é garantido em toda placa: soma antes, para nunca haver um.
+int mo(int a, int n) { return (a + n * 64) % n; }
 float gn(vec2 p, ivec2 n, uint s) {
   vec2 i = floor(p), f = p - i;
   ivec2 c = ivec2(i);
@@ -119,7 +120,7 @@ out vec4 finalColor;
 uniform vec2 uCam;
 // x: px por casa; y: escala do desenho; z: quanto a fundura se achata (muito = rente ao mapa); w: pontos da tela por px.
 uniform vec4 uLente;
-// x: o lado da textura em casas do desenho; y: desfoque (níveis); z: força do detalhe; w: o lado do mapa no desenho.
+// x: o lado da textura em casas do desenho; y: desfoque (níveis); z: força do detalhe; w: o lado do mapa em casas (no céu, o lado do desenho das estrelas).
 uniform vec4 uMedida;
 uniform vec3 uTinta;
 uniform vec3 uCor[8];
