@@ -33,14 +33,14 @@ export interface BalcaoNoPino {
 
 /**
  * Os pinos do recorte dela com o balcão de cada loja. Só mexe em pino que já passou pela névoa. No que ela vê AGORA (`aVista`), aberta = há
- * quem atenda. No que ela só lembra, vale o horário e nada mais: a loja que perdeu o dono ou o balcão longe dela contaria isso. A compra é
- * sempre decidida pela regra inteira (`abertaAgora`).
+ * quem atenda. No que ela só lembra, vale o horário e nada mais: a loja que perdeu o dono ou o balcão longe dela contaria isso, e o toque
+ * de recolher (`fechadas`) também, então ele só fecha a que ela vê. A compra é sempre decidida pela regra inteira (`abertaAgora`).
  */
-export function comBalcaoParaJogador(pins: readonly Pin[], map: MapData, periodo: Periodo, aVista: ReadonlySet<string>): Pin[] {
+export function comBalcaoParaJogador(pins: readonly Pin[], map: MapData, periodo: Periodo, aVista: ReadonlySet<string>, fechadas = false): Pin[] {
   if (!LOJA_COMPLETA || map.moradia?.lojas?.some((l) => l.banca !== undefined) !== true) return [...pins]
   return pins.map((pin) => {
     const loja = lojaDoPino(map, pin.id)
-    return loja === null ? pin : { ...pin, balcao: { aberta: aVista.has(pin.id) ? abertaAgora(loja, periodo) : loja.abre.includes(periodo) } }
+    return loja === null ? pin : { ...pin, balcao: { aberta: aVista.has(pin.id) ? !fechadas && abertaAgora(loja, periodo) : loja.abre.includes(periodo) } }
   })
 }
 
