@@ -24,7 +24,7 @@ import './janela.css'
 const ESPERA_PARA_GRAVAR_MS = 4000
 /** Por quanto tempo o segundo X fecha sem avisar de novo: mais tarde na sessão, o que está por salvar já é outro texto. */
 const O_AVISO_VALE_MS = 60_000
-const AINDA_GRAVANDO ='O Prelúdio ainda está gravando as últimas mudanças.'
+const AINDA_GRAVANDO = 'O Prelúdio ainda está gravando as últimas mudanças.'
 const FALTOU = 'Uma mudança do Prelúdio ainda não foi para o disco.'
 
 /** Tira o foco do campo (o editor segura o texto 250 ms) e grava tudo. `null` = tudo no disco, e nenhum formulário por salvar. */
