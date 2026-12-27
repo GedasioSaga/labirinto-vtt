@@ -20,9 +20,6 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['mapLinesGraphics', ['paredes', 'portas']],
   ['regionsContainer', ['salas']],
   ['perigosGraphics', ['salas']],
-  ['areaTriggersGraphics', ['salas']],
-  ['faccoesGraphics', []],
-  ['conveyorsGraphics', ['salas']],
   ['drawingsGraphics', ['desenhos']],
   ['secretDrawingsGraphics', ['desenhos']],
   ['texturas', ['terreno']],
@@ -36,6 +33,10 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['relevoContainer', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, a luz do sol no chão.
   ['claroDasJanelas', ['chao']],
+  // 27/12/2026: as marcas do mestre no chão passaram para cima dele (a textura as cobria).
+  ['areaTriggersGraphics', ['salas']],
+  ['faccoesGraphics', []],
+  ['conveyorsGraphics', ['salas']],
   // 26/11/2026: a grade passou para cima de todo o chão (o chão com material a cobria).
   ['gridFloorMask', []],
   ['gridOutsideMask', []],
@@ -401,6 +402,20 @@ function onde(ordem: readonly EntradaDaOrdem[], faixa: string, camada: CamadaId)
   return ordem.findIndex((e) => e.faixa === faixa && e.camadas.includes(camada))
 }
 
+describe('as marcas do mestre no chão aparecem', () => {
+  it('gatilho, território e esteira: por cima de todo o chão pintado, embaixo da grade, das paredes, dos objetos e das fichas', () => {
+    const ordem = FAIXAS_EDITOR.map((f) => f.id)
+    for (const marca of ['areaTriggersGraphics', 'faccoesGraphics', 'conveyorsGraphics']) {
+      for (const chao of ['texturas', 'terrenoDoChao', 'aguaDoMapa', 'relevoContainer']) expect(ordem.indexOf(marca), `${marca} acima de ${chao}`).toBeGreaterThan(ordem.indexOf(chao))
+      for (const acima of ['gridGraphics', 'regionStrokesContainer', 'wallsGraphics', 'propsContainer', 'tokensContainer']) expect(ordem.indexOf(marca), `${marca} abaixo de ${acima}`).toBeLessThan(ordem.indexOf(acima))
+    }
+  })
+
+  it('o jogador não ganha faixa do território nem da esteira', () => {
+    expect(FAIXAS_JOGADOR.map((f) => f.id).filter((id) => /facc|conveyor|esteira/i.test(id))).toEqual([])
+  })
+})
+
 describe('ordemDeRender: a lista manda, mesmo com Salas dona de faixas lá no alto', () => {
   it('Chão logo acima de Salas fica ABAIXO de paredes, portas, móveis, luzes e fichas (editor e jogador)', () => {
     const m = modelo(moverPara('chao', 'salas'))
@@ -412,7 +427,7 @@ describe('ordemDeRender: a lista manda, mesmo com Salas dona de faixas lá no al
     }
     // O bloco do Chão cai entre a última faixa de Salas antes de Desenhos e a primeira de Desenhos. Desde 12/11/2026
     // o bloco leva junto o terreno do chão e a água (moram em Chão), e desde 22/12 o claro da janela; o chão molhado é fixo e fica no lugar.
-    expect(ids(editor).slice(chao - 2, chao + 7)).toEqual(['conveyorsGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'pocasDoMapa', 'plataformasDoMapa', 'claroDasJanelas', 'drawingsGraphics'])
+    expect(ids(editor).slice(chao - 2, chao + 7)).toEqual(['perigosGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'pocasDoMapa', 'plataformasDoMapa', 'claroDasJanelas', 'drawingsGraphics'])
 
     const jogador = ordemDeRender(m, FAIXAS_JOGADOR)
     const chaoJ = onde(jogador, 'floor', 'chao')

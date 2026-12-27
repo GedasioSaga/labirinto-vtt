@@ -65,9 +65,6 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('mapLinesGraphics', ['linha', 'marcador'], ['paredes', 'portas']),
   faixa('regionsContainer', ['regiao'], ['salas']),
   faixa('perigosGraphics', [], ['salas']),
-  faixa('areaTriggersGraphics', [], ['salas']),
-  faixa('faccoesGraphics', [], FIXA),
-  faixa('conveyorsGraphics', [], ['salas']),
   faixa('drawingsGraphics', ['desenho'], ['desenhos']),
   faixa('secretDrawingsGraphics', ['desenho'], ['desenhos']),
   faixa('texturas', [], ['terreno']),
@@ -87,6 +84,11 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('relevoContainer', [], ['terreno']),
   // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelas', [], ['chao']),
+  // AS MARCAS DO MESTRE NO CHÃO (27/12/2026): o gatilho de área, o "Quem manda aqui" e as setas da esteira ficavam logo
+  // acima das salas, e a textura do chão as cobria: ligar não mudava nada na tela. Por cima de todo o chão, embaixo da grade.
+  faixa('areaTriggersGraphics', [], ['salas']),
+  faixa('faccoesGraphics', [], FIXA),
+  faixa('conveyorsGraphics', [], ['salas']),
   // GRADE POR CIMA DO CHÃO (qualidade de vida, 26/11/2026): antes ficava logo acima das salas e
   // o chão com material (Tábuas), as Texturas e a água cobriam a grade que a batalha usa. Agora
   // passa por cima de todo o chão e fica abaixo da borda da sala, das paredes e das portas.

@@ -104,6 +104,16 @@ describe('PropPlayerControls — o que o jogador fica sabendo do objeto', () => 
     expect(pianoNoStore()?.id).toBe('piano')
   })
 
+  it('móvel desenhado pelo programa: parado, com o motivo à vista; a imagem que já estava gravada ainda sai', () => {
+    const montar = (showImage: boolean) => act(() => root.render(<PropPlayerControls label="" showImage={showImage} semArquivo onLabelChange={vi.fn()} onShowImageChange={vi.fn()} />))
+    montar(false)
+    expect(interruptorDaImagem().disabled).toBe(true)
+    expect(container.querySelector('.lb-parado')?.textContent).toContain('desenhado pelo programa')
+    montar(true)
+    expect(interruptorDaImagem().disabled).toBe(false)
+    expect(container.querySelector('.lb-parado')).toBeNull()
+  })
+
   it('"Mostrar imagem ao jogador" começa desligado e o clique pede para ligar', () => {
     const onShowImageChange = vi.fn()
     renderDoStore(onShowImageChange)

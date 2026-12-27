@@ -41,6 +41,7 @@ import { Essencial } from './grimorio/Cartoes'
 import { NadaSelecionado } from './NadaSelecionado'
 import { MolduraDaFicha } from './painelDePropriedades/MolduraDaFicha'
 import { BOTAO_NOVO_TOKEN_ID, NovoTokenForm } from './NovoTokenForm'
+import { cenaInterior } from '../lib/periodo'
 import { selectEndireitarMudaria, useMapStore } from '../stores/mapStore'
 import { portaComFechadura } from '../lib/fechaduras/fechadura'
 import { DoorKindControls } from './DoorKindControls'
@@ -344,6 +345,8 @@ export function PropertiesPanel({
     floorLayers !== undefined &&
     (floorLayers.floor.length > 0 || floorLayers.pincel !== undefined) &&
     ((activeTool === 'floor' && groups.has('floorStyle')) || groups.has('floorPiece'))
+
+  const luzEmInterior = useMapStore((state) => cenaInterior(state.map))
 
   // `semTitulo`: dentro da ficha "Parede em volta" da porta, que já tem o seu.
   // O Avançado da parede ("Ponta e canto"), montado uma vez: o bloco inteiro
@@ -809,6 +812,7 @@ export function PropertiesPanel({
               vistaDeLonge={selectedLight.vistaDeLonge === true}
               porEstado={selectedLight.porEstado}
               acesaEm={selectedLight.acesaEm}
+              onLigarExterna={luzEmInterior ? () => useMapStore.getState().setOutdoor(true) : undefined}
               ritmo={selectedLight.ritmo}
               {...lightControls}
               estado={estadoDaLuz}

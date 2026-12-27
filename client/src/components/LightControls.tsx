@@ -1,9 +1,10 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { lerAcesaEm } from '../lib/periodo'
 import type { Light, Periodo } from '../types/map'
 import { RitmoDaLuzControls } from './RitmoDaLuzControls'
 import { Toggle } from './Toggle'
+import { ControleParado } from './controleParado/ControleParado'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { Essencial } from './grimorio/Cartoes'
 import { Fichas } from './grimorio/Ficha'
@@ -36,6 +37,8 @@ export interface LightControlsProps {
   estado?: ReactNode
   /** `Light.porEstado`, a regra que o `EstadoDaLuz` edita: dá o resumo da ficha, como na porta. */
   porEstado?: Light['porEstado']
+  /** Cena interior: "Acesa em" não vale nela e fica parado; este é o botão que resolve. Ausente = cena externa. */
+  onLigarExterna?: () => void
   /** `Light.acesaEm` (Luz L3). Sem `onAcesaEmChange` a escolha "Acesa em" não aparece. */
   acesaEm?: Light['acesaEm']
   /** Grava os períodos marcados (`comAcesaEm`): os três tiram o campo. */
@@ -60,6 +63,7 @@ interface AcesaEmProps {
   onChange: (periodos: Periodo[]) => void
   /** A luz obedece a um estado do mundo: o período não manda nela. */
   porEstado: boolean
+  onLigarExterna?: () => void
 }
 
 /**
@@ -68,7 +72,10 @@ interface AcesaEmProps {
  * três marcados (sempre acesa). Com a regra do estado, ela manda e a escolha
  * fica parada, dizendo por quê.
  */
-function AcesaEm({ acesaEm, onChange, porEstado }: AcesaEmProps) {
+function AcesaEm({ acesaEm, onChange, porEstado, onLigarExterna }: AcesaEmProps) {
+  const periodos = useRef<HTMLDivElement>(null)
+  // A regra do estado vence a da cena (`luzAcesaNoPeriodo`): com as duas, o motivo é o estado.
+  const interior = onLigarExterna !== undefined && !porEstado
   const rotuloId = `${useId()}-acesa-em`
   const dicaId = `${rotuloId}-dica`
   const marcados = lerAcesaEm(acesaEm) ?? ESCOLHAS_DE_PERIODO.map((e) => e.periodo)
@@ -79,27 +86,33 @@ function AcesaEm({ acesaEm, onChange, porEstado }: AcesaEmProps) {
       <span className="lb-label" id={rotuloId}>
         Acesa em
       </span>
-      <div className="lb-seg" role="group" aria-labelledby={rotuloId} aria-describedby={dicaId}>
+      <div ref={periodos} className="lb-seg" role="group" aria-labelledby={rotuloId} aria-describedby={dicaId}>
         {ESCOLHAS_DE_PERIODO.map(({ periodo, rotulo }) => (
           <button
             key={periodo}
             type="button"
             className="lb-seg__option"
             aria-pressed={marcados.includes(periodo)}
-            disabled={porEstado}
+            disabled={porEstado || interior}
             onClick={() => alternar(periodo)}
           >
             {rotulo}
           </button>
         ))}
       </div>
-      <p className="lb-field__hint" id={dicaId}>
-        {porEstado
-          ? 'Esta luz segue o estado do mundo, não o período.'
-          : marcados.length === 0
-            ? 'Nenhum período marcado: a luz não acende nas cenas externas.'
-            : 'Nas cenas externas, acende e apaga sozinha quando o período muda. Em cena interior, fica acesa.'}
-      </p>
+      {interior ? (
+        <ControleParado id={dicaId} botao="Ligar Cena externa" aoResolver={onLigarExterna} controle={periodos}>
+          Esta cena é interior: a luz fica sempre acesa. A escolha vale em cena externa.
+        </ControleParado>
+      ) : (
+        <p className="lb-field__hint" id={dicaId}>
+          {porEstado
+            ? 'Esta luz segue o estado do mundo, não o período.'
+            : marcados.length === 0
+              ? 'Nenhum período marcado: a luz não acende nas cenas externas.'
+              : 'Nas cenas externas, acende e apaga sozinha quando o período muda. Em cena interior, fica acesa.'}
+        </p>
+      )}
     </div>
   )
 }
@@ -150,6 +163,7 @@ export function LightControls({
   porEstado,
   acesaEm,
   onAcesaEmChange,
+  onLigarExterna,
   ritmo,
   onRitmoChange,
   forma,
@@ -190,7 +204,7 @@ export function LightControls({
           </div>
           {onRitmoChange !== undefined && <RitmoDaLuzControls ritmo={ritmo} cor={color} onChange={onRitmoChange} />}
           {onFormaChange !== undefined && <FormaDaLuzControls forma={forma} onChange={onFormaChange} />}
-          {onAcesaEmChange !== undefined && <AcesaEm acesaEm={acesaEm} onChange={onAcesaEmChange} porEstado={porEstado !== undefined} />}
+          {onAcesaEmChange !== undefined && <AcesaEm acesaEm={acesaEm} onChange={onAcesaEmChange} porEstado={porEstado !== undefined} onLigarExterna={onLigarExterna} />}
           {onVistaDeLongeChange !== undefined && (
             <>
               <Toggle label="Vista de longe" checked={vistaDeLonge === true} onChange={onVistaDeLongeChange} describedBy={farHintId} />

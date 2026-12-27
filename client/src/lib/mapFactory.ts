@@ -43,6 +43,7 @@ export type { LadoDaPilha } from './fabricaDoMapa/objetos'
 export {
   addWall, removeWall, updateWallPoint, moveWall, setWallKindForWall, setWallThicknessForWall, setWallLineStyleForWall, setWallJanela, definirGrade, definirJanelaDePerto, comAlturaDaParede,
   definirFeitioDaParede, definirMaterialDaParede, setWallPassagem, setWallColor,
+  portaTemParedeEmVolta,
 } from './fabricaDoMapa/paredes'
 export {
   addDrawing, removeDrawing, replaceDrawingWithMany, updateLinePoint, insertCurvePoint, removeCurvePoint, moveCurve, moveDrawing,

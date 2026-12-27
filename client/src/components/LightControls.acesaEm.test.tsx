@@ -79,6 +79,20 @@ describe('LightControls — Acesa em', () => {
     expect(document.body.textContent).toContain('Nenhum período marcado')
   })
 
+  it('cena interior: parada, com o motivo à vista e o botão que liga a Cena externa; o estado do mundo vence', () => {
+    const onLigarExterna = vi.fn()
+    montar({ onLigarExterna })
+    expect(botao('Dia').disabled).toBe(true)
+    const motivo = document.querySelector('.lb-parado')
+    expect(motivo?.textContent).toContain('Esta cena é interior')
+    expect(grupo()?.getAttribute('aria-describedby')).toBe(motivo?.querySelector('p')?.id)
+    act(() => motivo?.querySelector('button')?.click())
+    expect(onLigarExterna).toHaveBeenCalledOnce()
+    act(() => root?.unmount())
+    montar({ onLigarExterna, porEstado: { estadoId: 'energia', efeitos: [] } })
+    expect(document.querySelector('.lb-parado')).toBeNull()
+  })
+
   it('com a regra do estado: os botões ficam parados e a dica diz que o estado manda', () => {
     montar({ acesaEm: ['noite'], porEstado: { estadoId: 'energia', efeitos: [] } })
     expect(botao('Noite').disabled).toBe(true)

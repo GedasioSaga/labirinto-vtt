@@ -9,6 +9,7 @@ import {
   type WallThickness,
 } from '../pixi/drawWalls'
 import { Toggle } from './Toggle'
+import { MotivoDeEstarParado } from './controleParado/ControleParado'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { AmostraDoMaterial } from './AmostraDoMaterial'
 import { MATERIAIS_DA_PAREDE } from '../texturas/paredes/catalogo'
@@ -32,6 +33,7 @@ const WALL_WIDTH_INPUT_ID = 'lb-wall-thickness'
 const WALL_WIDTH_HINT_ID = 'lb-wall-thickness-hint'
 
 const WALL_COLOR_INPUT_ID = 'lb-wall-color'
+const PORTA_SOLTA_ID = 'lb-wall-porta-solta'
 
 /** A frase do "Desenho" (Pedra | Linha), que o campo explica sob demanda. */
 const WALL_FEITIO_HINT_ID = 'lb-wall-feitio-hint'
@@ -166,6 +168,8 @@ export interface WallStyleControlsProps {
    * nem a ponta da linha, então "Parede interna" e "Ponta e canto" não entram (27/12/2026).
    */
   emPedra?: boolean
+  /** Porta sem parede encostada: a cor, o tipo e a ponta são da parede em volta, e não há nenhuma. Só o Ajuste fino muda a folha. */
+  portaSolta?: boolean
   /** Sem o título "Parede": dentro da ficha "Parede em volta" da porta, que já tem o seu. */
   semTitulo?: boolean
   /**
@@ -206,6 +210,7 @@ export function WallStyleControls({
   acabamento,
   avancado,
   emPedra = false,
+  portaSolta = false,
   semTitulo = false,
   parte,
 }: WallStyleControlsProps) {
@@ -225,9 +230,12 @@ export function WallStyleControls({
   return (
     <section className="lb-section">
       {parte === undefined && !semTitulo && <h2 className="lb-eyebrow">Parede</h2>}
+      {portaSolta && <MotivoDeEstarParado id={PORTA_SOLTA_ID}>Esta porta não tem parede encostada nela. Só o Ajuste fino muda a porta.</MotivoDeEstarParado>}
       {mostra('tipo') && !emPedra && (
         <Toggle
           label="Parede interna"
+          disabled={portaSolta}
+          describedBy={portaSolta ? PORTA_SOLTA_ID : undefined}
           checked={wallKind === 'interior'}
           onChange={(checked) => onWallKindChange(checked ? 'interior' : 'exterior')}
         />
@@ -331,6 +339,7 @@ export function WallStyleControls({
             <CampoDeCorComPipeta
               id={WALL_COLOR_INPUT_ID}
               value={cor.color ?? WALL_COLOR_HEX}
+              disabled={portaSolta}
               rotuloDaPipeta="Pegar do mapa a cor da parede"
               onChange={cor.onColorChange}
             />
@@ -355,7 +364,7 @@ export function WallStyleControls({
               role="radiogroup"
               aria-label="Espessura da parede"
               aria-describedby={WALL_WIDTH_HINT_ID}
-              aria-disabled={onThicknessChange ? undefined : true}
+              aria-disabled={onThicknessChange && !portaSolta ? undefined : true}
             >
               {THICKNESS_OPTIONS.map(({ value, label }) => (
                 <button
@@ -364,7 +373,7 @@ export function WallStyleControls({
                   role="radio"
                   aria-checked={activePreset === value}
                   className="lb-seg__option"
-                  disabled={!onThicknessChange}
+                  disabled={!onThicknessChange || portaSolta}
                   // Ausência de onThicknessChange é caso legítimo (call site
                   // ainda não integrado, ver doc de WallStyleControlsProps) — o
                   // botão já nasce disabled acima, então este `?.` nunca dispara

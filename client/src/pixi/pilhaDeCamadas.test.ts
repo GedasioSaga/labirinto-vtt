@@ -171,7 +171,7 @@ describe('pilha de camadas: a lista manda', () => {
       for (const acima of ['drawingsGraphics', 'secretDrawingsGraphics', 'texturas', 'relevoContainer', 'carimbos']) expect(em(escada), `${escada} abaixo de ${acima}`).toBeLessThan(em(acima))
     }
     // O bloco cai entre a última faixa de Salas antes de Desenhos e a primeira de Desenhos (como em ordem.test.ts).
-    expect(nomes(pai).slice(em('stairsGraphics') - 1, em('secretStairsGraphics') + 2)).toEqual(['conveyorsGraphics', 'stairsGraphics', 'secretStairsGraphics', 'drawingsGraphics'])
+    expect(nomes(pai).slice(em('stairsGraphics') - 1, em('secretStairsGraphics') + 2)).toEqual(['perigosGraphics', 'stairsGraphics', 'secretStairsGraphics', 'drawingsGraphics'])
     expect(pilha.criados()).toBe(0)
   })
 

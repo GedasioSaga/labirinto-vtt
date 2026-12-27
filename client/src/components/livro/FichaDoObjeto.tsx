@@ -85,7 +85,7 @@ export interface FichaDoObjetoProps {
   /** Ligação do item no chão; ausente, o objeto de item cai no corpo do móvel, como antes. */
   itemNoChao?: Omit<ItemNoChaoControlsProps, 'item' | 'forma'>
   transform: Omit<ItemTransformControlsProps, 'title' | 'rotation' | 'locked' | 'hidden' | 'secret'>
-  player: Omit<PropPlayerControlsProps, 'label' | 'showImage'>
+  player: Omit<PropPlayerControlsProps, 'label' | 'showImage' | 'semArquivo'>
 }
 
 /** Ficha do objeto com a escolha lembrada: vale para todo objeto e entre sessões. */
@@ -125,7 +125,8 @@ function resumoNoMapa(prop: Prop, camada: string): string {
 function resumoParaOsJogadores(prop: Prop): string {
   const rotulo = prop.playerLabel?.trim() ?? ''
   if (rotulo !== '') return rotulo
-  return prop.playerImage !== undefined ? 'Com imagem' : 'Só a silhueta'
+  if (prop.playerImage !== undefined) return 'Com imagem'
+  return prop.mobilia !== undefined ? 'O desenho' : 'Só a silhueta'
 }
 
 export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: FichaDoObjetoProps) {
@@ -301,7 +302,7 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         <VideoDoObjetoFicha prop={prop} />
         {!ehItem && (
           <FichaDoObjetoLembrada id="jogadores" titulo="Para os jogadores" icone="pessoa" padrao={false} resumo={resumoParaOsJogadores(prop)}>
-            <PropPlayerControls label={prop.playerLabel ?? ''} showImage={prop.playerImage !== undefined} {...player} />
+            <PropPlayerControls label={prop.playerLabel ?? ''} showImage={prop.playerImage !== undefined} semArquivo={prop.mobilia !== undefined && prop.src === ''} {...player} />
           </FichaDoObjetoLembrada>
         )}
       </Fichas>

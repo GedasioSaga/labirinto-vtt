@@ -3,6 +3,7 @@ import type { PropertiesPanel } from '../components/PropertiesPanel'
 import { chaveDaCorDaPorta, portaComCor } from '../lib/corDaPorta'
 import { setDoorKey } from '../lib/doorKey'
 import { estiloDoMapa } from '../lib/estiloDoMapa'
+import { portaTemParedeEmVolta } from '../lib/mapFactory'
 import { portaComAnimacao } from '../portas/animacoesDePorta'
 import type { MapStoreState } from '../stores/mapa/estado'
 import { useMapStore } from '../stores/mapStore'
@@ -129,6 +130,8 @@ export function propsDaParedeNoPainel(ctx: ContextoDaParedeNoPainel): PropsDaPar
     acoes.setWallLineStyle(lineStyle)
   }
 
+  const portaSolta = selectedWall !== null && selectedWall.door !== null && !portaTemParedeEmVolta(map.walls, selectedWall)
+
   return {
     selectedWall: selectedWall,
     wallDoor: {
@@ -154,7 +157,8 @@ export function propsDaParedeNoPainel(ctx: ContextoDaParedeNoPainel): PropsDaPar
       thickness: selectedWall ? selectedWall.thickness : wallThickness,
       onThicknessChange: handleWallThicknessChange,
       lineStyle: selectedWall ? selectedWall.lineStyle : wallLineStyle,
-      onLineStyleChange: handleWallLineStyleChange,
+      onLineStyleChange: portaSolta ? undefined : handleWallLineStyleChange,
+      portaSolta,
       // Janela só na parede selecionada e sem porta (`setWallJanela`).
       janela: selectedWall?.janela === true,
       onJanelaChange: selectedWall && selectedWall.door === null ? (on: boolean) => acoes.setWallJanela(selectedWall.id, on) : undefined,

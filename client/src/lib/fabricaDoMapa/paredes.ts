@@ -50,10 +50,29 @@ export function moveWall(map: MapData, wallId: string, dx: number, dy: number): 
   }
 }
 
+/**
+ * Quem recebe a cor, a espessura, o tipo e a ponta. A parede lisa: só ela. A PORTA: a parede em volta dela, os pedaços da
+ * mesma parede (27/12/2026) — a folha da porta não os mostra (só a espessura, quando passa da dela), e a ficha se chama "Parede em volta".
+ */
+function idsDoAjuste(walls: readonly Wall[], wallId: string): ReadonlySet<string> {
+  const alvo = walls.find((w) => w.id === wallId)
+  return alvo === undefined || alvo.door === null ? new Set([wallId]) : pedacosDaMesmaParede(walls, alvo)
+}
+
+function comOAjuste(walls: readonly Wall[], wallId: string, mudar: (w: Wall) => Wall): Wall[] {
+  const ids = idsDoAjuste(walls, wallId)
+  return walls.map((w) => (ids.has(w.id) ? mudar(w) : w))
+}
+
+/** A porta tem parede encostada na mesma reta? Solta (num vão entre desenhos), a "Parede em volta" não tem o que mudar. */
+export function portaTemParedeEmVolta(walls: readonly Wall[], porta: Wall): boolean {
+  return pedacosDaMesmaParede(walls, porta).size > 1
+}
+
 export function setWallKindForWall(map: MapData, wallId: string, wallKind: Wall['wallKind']): MapData {
   return {
     ...map,
-    walls: map.walls.map((w) => (w.id === wallId ? { ...w, wallKind } : w)),
+    walls: comOAjuste(map.walls, wallId, (w) => ({ ...w, wallKind })),
   }
 }
 
@@ -62,7 +81,7 @@ export function setWallKindForWall(map: MapData, wallId: string, wallKind: Wall[
 export function setWallThicknessForWall(map: MapData, wallId: string, thickness: Wall['thickness']): MapData {
   return {
     ...map,
-    walls: map.walls.map((w) => (w.id === wallId ? { ...w, thickness } : w)),
+    walls: comOAjuste(map.walls, wallId, (w) => ({ ...w, thickness })),
   }
 }
 
@@ -71,7 +90,7 @@ export function setWallThicknessForWall(map: MapData, wallId: string, thickness:
 export function setWallLineStyleForWall(map: MapData, wallId: string, lineStyle: Wall['lineStyle']): MapData {
   return {
     ...map,
-    walls: map.walls.map((w) => (w.id === wallId ? { ...w, lineStyle } : w)),
+    walls: comOAjuste(map.walls, wallId, (w) => ({ ...w, lineStyle })),
   }
 }
 
@@ -252,12 +271,13 @@ export function setWallPassagem(map: MapData, wallId: string, patch: { blocksMov
 
 /** Cor da parede (`#rrggbb`); `null` volta à cor padrão e tira o campo. */
 export function setWallColor(map: MapData, wallId: string, color: string | null): MapData {
-  const target = map.walls.find((w) => w.id === wallId)
-  if (target === undefined || (target.color ?? null) === color) return map
+  const ids = idsDoAjuste(map.walls, wallId)
+  const muda = (w: Wall): boolean => ids.has(w.id) && (w.color ?? null) !== color
+  if (!map.walls.some(muda)) return map
   return {
     ...map,
     walls: map.walls.map((w) => {
-      if (w.id !== wallId) return w
+      if (!muda(w)) return w
       if (color !== null) return { ...w, color }
       const { color: _color, ...padrao } = w
       return padrao
