@@ -7,7 +7,7 @@ import { dadosDaSessao } from '../../lib/preparo/sessoes'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { useToastStore } from '../../stores/toastStore'
 import { usePreludio } from '../estado/preludio'
-import { abrirOPreludio, janelaDoPreludioAberta, type FocoNoPreludio } from '../janela/portaDaJanela'
+import { abrirOPreludio, type FocoNoPreludio } from '../janela/portaDaJanela'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import { verbeteDoCartao } from '../quadro/cartaoSemTldraw'
@@ -20,8 +20,8 @@ import './moldurasDaSessao.css'
  * AS MOLDURAS DO QUADRO DA SESSÃO, na aba Roteiro (28/12/2026): quem prepara a
  * sessão no quadro tem ali o roteiro dela. Uma linha por moldura, na ordem de
  * leitura, com os cartões, o resumo e o Mostrar de cada um; a do mapa aberto vem
- * primeiro. Só lê: o quadro muda no Prelúdio, e a aba relê ao aparecer (e quando o
- * mestre volta da janela do Prelúdio). Só na tela do mestre.
+ * primeiro. Só lê: o quadro muda no Prelúdio, e a aba relê ao aparecer; com ela à
+ * vista, o que se grava lá (também na janela dele) chega pela lista. Só na tela do mestre.
  */
 
 const CARTOES_POR_VEZ = 20
@@ -154,16 +154,9 @@ export function MoldurasDaSessao({ sessao, campanhaId, chaveDoMapa, comTexto, aV
   const leitura = quadro?.leitura ?? null
   const linhas = useMemo(() => (quadroId === undefined || leitura === null ? [] : linhasDoQuadro(quadroId, leitura, verbetes, mapas, chaveDoMapa)), [quadroId, leitura, verbetes, mapas, chaveDoMapa])
 
-  // A lista de quadros só se lê com o Prelúdio aberto; e o quadro mudado na janela dele não avisa esta.
+  // A lista de quadros só se lê com o Prelúdio aberto: aqui, quem a pede é a aba.
   useEffect(() => {
-    if (!aVista) return
-    const reler = () => void useQuadros.getState().relerDaSessao(sessao.id)
-    const aoVoltar = () => {
-      if (janelaDoPreludioAberta()) reler()
-    }
-    reler()
-    window.addEventListener('focus', aoVoltar)
-    return () => window.removeEventListener('focus', aoVoltar)
+    if (aVista) void useQuadros.getState().relerDaSessao(sessao.id)
   }, [aVista, sessao.id])
 
   const lendo = lista.t === 'nao-lida' || lista.t === 'lendo'

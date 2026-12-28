@@ -4,6 +4,7 @@ import { lerFoto, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro
 import { contarFormas, ehPlanta, gravarQuadro, idDeQuadroNovo, lerQuadro, listarQuadros, quadroNaLista, quadroNovo, type ContagemDoQuadro, type QuadroNaLista } from '../../lib/preparo/quadros'
 import type { Quadro, Verbete } from '../../lib/preparo/tipos'
 import { gravacaoPendente, usePreludio } from '../estado/preludio'
+import { avisarMudanca } from '../janela/mudancas'
 
 /**
  * A LISTA DOS QUADROS (mapa mental) do Prelúdio: o resumo de cada um (nome,
@@ -40,9 +41,13 @@ interface EstadoDosQuadros {
   avisoDaCriacao: string | null
   recarregar: () => Promise<void>
   /**
-   * Relê só o quadro da aba Quadro desta sessão: com o Prelúdio na janela dele,
-   * o mestre muda o quadro lá e esta janela não fica sabendo. A lista que ainda
-   * não foi lida, ou que não tem quadro desta sessão, é lida inteira.
+   * Relê do disco só este quadro (a outra janela o gravou, criou ou mandou para a
+   * Lixeira). A lista que ninguém abriu continua por ler: quem abrir lê o de agora.
+   */
+  reler: (id: string) => Promise<void>
+  /**
+   * Relê só o quadro da aba Quadro desta sessão. A lista que ainda não foi lida,
+   * ou que não tem quadro desta sessão, é lida inteira.
    */
   relerDaSessao: (sessaoId: string) => Promise<void>
   /**
@@ -172,29 +177,34 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
     }
   },
 
-  async relerDaSessao(sessaoId) {
+  async reler(id) {
     const lista = get().lista
-    if (lista.t === 'lendo') return
-    const resumo = quadroDaSessao(lista, sessaoId)
-    if (resumo === undefined) {
-      await get().recarregar()
-      return
-    }
-    const minha = marcarMudanca(resumo.id)
-    // O arquivo que não abriu continua sendo o quadro desta sessão: a aba diz o motivo, e não que falta criar um.
-    const semAbrir = (aviso: string | null): ResumoDoQuadro => ({ ...resumo, contagem: null, leitura: null, aviso })
+    // A leitura da lista pode já ter passado por este arquivo, com o de antes: começa outra.
+    if (lista.t === 'lendo') return get().recarregar()
+    if (lista.t !== 'pronta') return
+    const minha = marcarMudanca(id)
+    const antes = lista.quadros.find((cada) => cada.id === id)
+    // O arquivo que não abriu continua sendo o quadro da sessão dele: a aba diz o motivo, e não que falta criar um.
+    const semAbrir = (aviso: string | null): ResumoDoQuadro => (antes === undefined ? resumoDaLista({ id, quadro: null, soLeitura: true, aviso }) : { ...antes, contagem: null, leitura: null, aviso })
     let relido: ResumoDoQuadro | null
     try {
-      const atual = await lerQuadroAtual(resumo.id)
-      const item = atual.t === 'naoGravado' ? { id: resumo.id, quadro: atual.quadro, soLeitura: false, aviso: null } : quadroNaLista(resumo.id, atual.lido)
+      const atual = await lerQuadroAtual(id)
+      const item = atual.t === 'naoGravado' ? { id, quadro: atual.quadro, soLeitura: false, aviso: null } : quadroNaLista(id, atual.lido)
       relido = item === null ? null : item.quadro === null ? semAbrir(item.aviso) : resumoDaLista(item)
     } catch (erro) {
       relido = semAbrir(`Não deu para ler o quadro: ${motivo(erro)}.`)
     }
     const agora = get().lista
-    if (agora.t !== 'pronta' || mudancas.get(resumo.id) !== minha) return
-    const outros = agora.quadros.filter(({ id }) => id !== resumo.id)
+    if (agora.t !== 'pronta' || mudancas.get(id) !== minha) return
+    const outros = agora.quadros.filter((cada) => cada.id !== id)
     set({ lista: { t: 'pronta', quadros: emOrdem(relido === null ? outros : [...outros, relido]) } })
+  },
+
+  async relerDaSessao(sessaoId) {
+    const lista = get().lista
+    if (lista.t === 'lendo') return
+    const resumo = quadroDaSessao(lista, sessaoId)
+    await (resumo === undefined ? get().recarregar() : get().reler(resumo.id))
   },
 
   async criar(campanhaId, opcoes = {}) {
@@ -206,6 +216,7 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
       set({ avisoDaCriacao: `O quadro novo não foi gravado: ${motivo(erro)}` })
       return null
     }
+    avisarMudanca({ o: 'quadro', id })
     marcarMudanca(id)
     const lista = get().lista
     const quadros = lista.t === 'pronta' ? lista.quadros : []
@@ -362,10 +373,11 @@ export function chaveDaGravacaoDoQuadro(id: string): string {
  */
 const naoGravados = new Map<string, Quadro>()
 
-/** Grava o quadro; até o disco aceitar, quem relê vê este (`lerQuadroAtual`). */
+/** Grava o quadro e avisa a outra janela; até o disco aceitar, quem relê vê este (`lerQuadroAtual`). */
 export async function gravarQuadroAtual(id: string, quadro: Quadro): Promise<void> {
   naoGravados.set(id, quadro)
   await gravarQuadro(id, quadro)
+  avisarMudanca({ o: 'quadro', id })
   if (naoGravados.get(id) === quadro) naoGravados.delete(id)
 }
 

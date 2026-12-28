@@ -10,6 +10,7 @@ import { ligarFioDoPreludio, type FioDoPreludio } from './fioDaJanela'
 import { aoPondo, definirFioDaMesa, useMesaNaJanela } from './mesaNaJanela'
 import { aoMudarDeLugar, irACitacao, irAoLugar, irAoVerbete, ondeEstou } from './irNoPreludio'
 import { definirAvisoDeMudanca } from './mudancas'
+import { relerOQueMudou } from './relerOQueMudou'
 import { nomeDoCanal, type EstadoDaMesa } from './protocolo'
 import './janela.css'
 
@@ -99,7 +100,7 @@ export function JanelaDoPreludio({ sessao }: { sessao: string }) {
       aoAbrirLugar: irAoLugar,
       aoPondo,
       aoNaMesa: (itens) => useMesaNaJanela.setState({ naMesa: itens }),
-      aoMudar: (mudanca) => void usePreludio.getState().relerDoDisco(mudanca),
+      aoMudar: (mudanca) => void relerOQueMudou(mudanca),
       salvarTudo: () => {
         contarOndeEstou(ligado)
         return salvarTudo()

@@ -22,6 +22,7 @@ import { lerCenarioAgora, type FimDoLerAgora } from '../../stores/mesaDoPino'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import type { Pin } from '../../types/map'
 import { fazerMapa } from './mapaQueNasce'
+import { relerOQueMudou } from './relerOQueMudou'
 import { gravarFichaPelaMesa } from './verbeteNaMesa'
 import {
   idDoMapaParaOFio,
@@ -223,7 +224,7 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   let ultimoEstado = ''
   let relogioDoEstado: ReturnType<typeof setTimeout> | null = null
   let gravacoes = 0
-  /** A última releitura do que a janela gravou, e quantas vezes ela já trocou de mão (abriu, fechou): `aJanelaSaiu`. */
+  /** As releituras do que a janela gravou, e quantas vezes ela já trocou de mão (abriu, fechou): `aJanelaSaiu`. */
   let relida: Promise<void> = Promise.resolve()
   let trocas = 0
   const esperandoGravacao = new Map<number, (motivo: string | null) => void>()
@@ -366,7 +367,8 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
       }
       case 'mudou':
         // Não deu para ler: a memória fica como está, e a próxima gravação junta as duas mudanças.
-        relida = usePreludio.getState().relerDoDisco(pedido.mudanca).catch(() => undefined)
+        // Junto com as de antes: a do quadro não entra na fila da loja, e o painel abriria sem esperar o texto que veio antes dela.
+        relida = Promise.all([relida, relerOQueMudou(pedido.mudanca).catch(() => undefined)]).then(() => undefined)
         return
       case 'gravou':
         esperandoGravacao.get(pedido.pedido)?.(pedido.motivo)

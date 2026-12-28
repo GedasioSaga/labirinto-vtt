@@ -16,6 +16,7 @@ import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { usePainelAoLado } from '../aoLado/estado'
 import { usePreludio } from '../estado/preludio'
+import { relerOQueMudou } from '../janela/relerOQueMudou'
 import { useCatalogoDaMesa } from '../mesa/catalogo'
 import { useQuadros } from '../quadro/estadoDosQuadros'
 import { PaginaRoteiro } from './PaginaRoteiro'
@@ -147,6 +148,11 @@ it('sem texto, o quadro é o roteiro: Este mapa em primeiro e aberta, o Mostrar 
   await irParaAPagina('roteiro')
   await vi.waitFor(() => expect(linhasNaTela().slice(0, 2)).toEqual([['Este mapaISCA-CAIS2 cartões', 'true'], ['ISCA-TAVERNAsem cartões', 'false']]))
   expect(corpo(0)?.textContent).toMatch(/Inventado ana.*Inventado beto/)
+
+  // Com a aba à vista e o Prelúdio na janela dele, o que ela grava aparece sem clique nenhum.
+  disco.quadros.set('q', quadroCom('shape:taverna'))
+  await act(() => relerOQueMudou({ o: 'quadro', id: 'q' }))
+  expect(linhasNaTela().slice(0, 2)).toEqual([['Este mapaISCA-CAIS1 cartão', 'true'], ['ISCA-TAVERNA1 cartão', 'false']])
 })
 
 it('com texto escrito, ele continua em cima e as molduras vêm depois, fechadas', async () => {
