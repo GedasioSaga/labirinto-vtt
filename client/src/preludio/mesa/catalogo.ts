@@ -154,6 +154,17 @@ export function cenaDoLink<C extends { readonly id: string; readonly raiz: boole
   return sceneId === '' ? cenas.find((cena) => cena.raiz) : cenas.find((cena) => cena.id === sceneId)
 }
 
+/** O id da cena que mora no map.json da raiz; `null` = o mapa não tem cenas, ou nenhuma mora lá. */
+export function raizDoMapa({ cenas }: Pick<MapaNoCatalogo, 'cenas'>): string | null {
+  return cenas?.find((cena) => cena.raiz)?.id ?? null
+}
+
+/** A cena do mapa que não tem o que escolher (sem cenas, ou com uma só); `null` = tem mais de uma. */
+export function cenaUnica({ chave, cenas }: Pick<MapaNoCatalogo, 'chave' | 'cenas'>): LigaCena | null {
+  if (cenas !== null && cenas.length > 1) return null
+  return { chave, sceneId: cenas?.at(0)?.id ?? '' }
+}
+
 /** O id da cena do link na aventura aberta: `null` = o mapa sem cenas, ou a cena da raiz que não existe mais (quem chama confere). */
 export function cenaDoLinkNaAventura(cenas: readonly SceneEntry[], sceneId: string): string | null {
   if (sceneId !== '') return sceneId

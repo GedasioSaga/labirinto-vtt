@@ -4,13 +4,15 @@
  * câmera a cada quadro de tela, então a posição nunca tem transição.
  */
 .pr-molduras { position: absolute; inset: 0; pointer-events: none; font-family: var(--lb-font-sans); }
-.pr-moldura { position: absolute; top: 0; left: 0; max-width: 280px; will-change: transform; }
+/* os botões cabem lado a lado; perto da borda da tela, quebram linha (a largura máxima vem do lugar da moldura) */
+.pr-moldura { position: absolute; top: 0; left: 0; width: max-content; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; will-change: transform; }
 .pr-moldura > * { pointer-events: auto; }
-.pr-moldura__fazer { box-shadow: var(--lb-shadow-float); white-space: nowrap; }
+.pr-moldura > .pr-moldura__bt { box-shadow: var(--lb-shadow-float); }
+.pr-moldura__bt { white-space: nowrap; }
 
 /* o selo é uma peça só: a planta em miniatura e o que o clique faz */
 .pr-moldura__selo {
-  display: flex; align-items: center; gap: var(--lb-space-2); max-width: 100%; padding: 4px 12px 4px 4px;
+  display: flex; align-items: center; gap: var(--lb-space-2); max-width: min(100%, 280px); padding: 4px 12px 4px 4px;
   border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md);
   background: var(--lb-gr-papel-alto); color: var(--lb-color-parchment); box-shadow: var(--lb-shadow-float);
   font: inherit; text-align: left; cursor: pointer;
@@ -19,7 +21,8 @@
 button.pr-moldura__selo:active { scale: 0.97; }
 .pr-moldura__selo:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 2px; }
 .pr-moldura[data-curto] .pr-moldura__selo { padding: 3px; }
-.pr-moldura__selo--sem-mapa { padding: 4px 4px 4px 12px; border-color: var(--lb-gr-filete-forte); cursor: default; }
+.pr-moldura__selo--sem-mapa { flex-wrap: wrap; max-width: min(100%, 420px); padding: 6px 6px 6px 12px; border-color: var(--lb-gr-filete-forte); cursor: default; }
+.pr-moldura__motivo { flex: 1 1 100%; font-size: var(--lb-font-size-sm); line-height: 1.35; }
 .pr-moldura__texto { min-width: 0; display: flex; flex-direction: column; }
 .pr-moldura__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lb-font-size-sm); line-height: 1.35; }
 .pr-moldura__acao { font-size: var(--lb-font-size-xs); line-height: 1.35; color: var(--lb-color-brass-bright); }

@@ -1,22 +1,25 @@
-import { createContext, useContext, useEffect, useRef, useState, type RefObject } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useEditor, useValue, type Editor, type TLComponents, type TLFrameShape, type TLShapeId } from 'tldraw'
 import { mapaDaMoldura, novosNaLista, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import type { Quadro } from '../../lib/preparo/tipos'
-import { mudarListaDaMoldura } from '../estado/mapasDasMolduras'
+import { desligarMapaDaMoldura, mudarListaDaMoldura } from '../estado/mapasDasMolduras'
 import { usePreludio } from '../estado/preludio'
 import { useEstadoDoLink } from '../mesa/catalogo'
+import { perguntarQualMapa } from '../mesa/perguntas'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import { useCampanhaDoQuadro } from './campanhaDoQuadro'
 import { conteudoDaMoldura, fazerMapaDaMoldura, pastaDaCampanha, verbetesDaMoldura, type ConteudoDaMoldura } from './fazerMapaDaMoldura'
 import { MiniaturaDoMapa } from './MiniaturaDoMapa'
 import { PerguntaDoMapa, type RespostaDoMapa } from './PerguntaDoMapa'
+import { usarMapaNaMoldura } from './usarMapaNaMoldura'
 import './moldurasComMapa.css'
 
 /**
  * A MOLDURA QUE VIRA MAPA, na tela do quadro (24/12/2026, plano P6): com uma
- * moldura escolhida, "Fazer um mapa daqui" no pé dela; a que já tem mapa mostra
- * sempre a miniatura e "Abrir na mesa". Fica por cima do quadro e por baixo dos
+ * moldura escolhida, "Usar um mapa meu" e "Fazer um mapa daqui" no pé dela; a que
+ * já tem mapa mostra sempre a miniatura e "Abrir na mesa", e escolhida também se
+ * desliga dele (o mapa não muda). Fica por cima do quadro e por baixo dos
  * menus do tldraw, e não é forma nenhuma: não entra no arquivo nem no desfazer.
  */
 
@@ -33,8 +36,7 @@ const Contexto = createContext<QuadroDasMolduras | null>(null)
 export const QuadroDasMoldurasProvider = Contexto.Provider
 
 const FOLGA_DO_PE = 10
-/** O que o selo ocupa: quando o pé da moldura sai da vista, ele fica encostado por dentro da borda, acima da barra do tldraw. */
-const ALTURA_DO_SELO = 48
+/** A barra do tldraw: quando o pé da moldura sai da vista, o selo fica encostado por dentro da borda, acima dela. */
 const PE_DA_TELA = 64
 const BORDA = 12
 /** Moldura menor que isto na tela: só a miniatura; menor ainda, nada (o quadro visto de longe, onde a miniatura tamparia a moldura). */
@@ -44,6 +46,8 @@ const LARGURA_MINIMA = 140
 interface LugarDoSelo {
   readonly x: number
   readonly y: number
+  /** Até onde o pé do selo pode descer. */
+  readonly fundo: number
   readonly curto: boolean
 }
 
@@ -57,12 +61,15 @@ function lugarDoSelo(editor: Editor, molduraId: TLShapeId, escolhida: boolean): 
   if (pe.x < BORDA || pe.y < 0 || alto.x > vista.w || alto.y > vista.h - PE_DA_TELA) return null
   const largura = pe.x - alto.x
   if (largura < LARGURA_MINIMA && !escolhida) return null
-  return { x: Math.min(pe.x, vista.w - BORDA), y: Math.min(pe.y + FOLGA_DO_PE, vista.h - PE_DA_TELA - ALTURA_DO_SELO), curto: largura < LARGURA_DO_TEXTO && !escolhida }
+  return { x: Math.min(pe.x, vista.w - BORDA), y: pe.y + FOLGA_DO_PE, fundo: vista.h - PE_DA_TELA, curto: largura < LARGURA_DO_TEXTO && !escolhida }
 }
 
 const ehMoldura = (forma: { readonly type: string } | null | undefined): forma is TLFrameShape => forma?.type === 'frame'
 
 const conta = (quantos: number, um: string, varios: string) => (quantos === 1 ? `1 ${um}` : `${quantos} ${varios}`)
+
+/** Os cartões que não têm o que virar num mapa. */
+const ficamOsGrupos = (quantos: number) => (quantos === 0 ? '' : ` ${conta(quantos, 'grupo fica', 'grupos ficam')} só no quadro.`)
 
 function MoldurasComMapa() {
   const editor = useEditor()
@@ -101,7 +108,7 @@ function MoldurasComMapa() {
           for (const registro of Object.values(changes.removed)) {
             if (registro.typeName !== 'shape' || registro.type !== 'frame' || quadroId === null) continue
             const tinha = mapaDaMoldura(usePreludio.getState().mapasDasMolduras, quadroId, registro.id)
-            if (tinha !== undefined) avisar.current?.(`A moldura saiu do quadro. O mapa ${tinha.moldura} continua em Carregar mapa; Ctrl+Z traz a moldura de volta, ligada a ele.`, false)
+            if (tinha !== undefined) avisar.current?.('A moldura saiu do quadro. O mapa dela continua em Carregar mapa; Ctrl+Z traz a moldura de volta, ligada a ele.', false)
           }
         },
         { scope: 'document', source: 'user' },
@@ -149,6 +156,9 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
   const lugar = useValue('lugar do selo', () => lugarDoSelo(editor, molduraId, escolhida), [editor, molduraId, escolhida])
   const [pergunta, setPergunta] = useState<Pedido | null>(null)
   const [fazendo, setFazendo] = useState(false)
+  /** Ligando ou desligando um mapa que já existe. */
+  const [ligando, setLigando] = useState(false)
+  const ocupado = fazendo || ligando || pergunta !== null
   const campanhas = usePreludio((estado) => estado.campanhas)
   const sessao = usePreludio((estado) => (contexto.quadro.sessaoId === undefined ? undefined : estado.verbetes.get(contexto.quadro.sessaoId)))
   const campanhaId = useCampanhaDoQuadro(contexto.quadro)
@@ -170,16 +180,16 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
     if (!fim.ok) return fim.motivo
     setPergunta(null)
     const { itens, ficamNoQuadro } = conteudo
-    const ficou = ficamNoQuadro === 0 ? '' : ` ${conta(ficamNoQuadro, 'grupo fica', 'grupos ficam')} só no quadro.`
     const espera = itens.length === 0 ? '' : `, com ${conta(itens.length, 'cartão', 'cartões')} para posicionar`
-    contexto.avisar(`O mapa ${fim.nomeDoMapa} está pronto${sessao === undefined ? '' : ' e ligado a esta sessão'}${espera}.${ficou}${fim.aviso === null ? '' : ` ${fim.aviso}`}`, false)
+    contexto.avisar(`O mapa ${fim.nomeDoMapa} está pronto${sessao === undefined ? '' : ' e ligado a esta sessão'}${espera}.${ficamOsGrupos(ficamNoQuadro)}${fim.aviso === null ? '' : ` ${fim.aviso}`}`, false)
     return null
   }
 
   const pedir = async () => {
     const moldura = editor.getShape(molduraId)
-    if (!ehMoldura(moldura) || fazendo) return
-    const nome = moldura.props.name.trim() || registro?.moldura || contexto.quadro.nome.trim() || 'Mapa da moldura'
+    if (!ehMoldura(moldura) || ocupado) return
+    // O mapa que nasceu daqui guardou o nome que ganhou; o que já existia, só o da moldura.
+    const nome = moldura.props.name.trim() || (registro?.sceneId === undefined ? registro?.moldura : '') || contexto.quadro.nome.trim() || 'Mapa da moldura'
     const conteudo = conteudoDaMoldura(editor, moldura, usePreludio.getState().verbetes)
     // O botão já para aqui: ler as pastas leva um instante, e o clique repetido pediria outra vez.
     setFazendo(true)
@@ -195,6 +205,36 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
     if (motivo !== null) contexto.avisar(motivo, true)
   }
 
+  const usar = async () => {
+    const moldura = editor.getShape(molduraId)
+    if (!ehMoldura(moldura) || ocupado) return
+    const alvo = await perguntarQualMapa({
+      titulo: 'Usar um mapa meu',
+      descricao: sessao === undefined ? 'A moldura mostra o mapa. Nada muda dentro dele.' : 'A moldura mostra o mapa, ele entra nesta sessão, e o Roteiro dele passa a abrir nela. Nada muda dentro dele.',
+      sessaoId: sessao?.id ?? null,
+      daMoldura: { quadroId: contexto.quadroId, molduraId },
+    })
+    if (alvo === null) return
+    setLigando(true)
+    const { itens, ficamNoQuadro } = verbetesDaMoldura(editor, moldura, usePreludio.getState().verbetes)
+    const fim = await usarMapaNaMoldura({ quadroId: contexto.quadroId, molduraId, moldura: moldura.props.name.trim() || 'sem nome', itens, sessaoId: sessao?.id ?? null, alvo })
+    setLigando(false)
+    // O botão clicado saiu da tela: o teclado volta para o quadro.
+    editor.focus()
+    if (!fim.ok) return contexto.avisar(fim.motivo, true)
+    const lista = itens.length === 0 ? '' : ` ${conta(itens.length, 'cartão', 'cartões')} na lista Para posicionar; quem já está no mapa não aparece nela.`
+    contexto.avisar(`Moldura ligada ao mapa ${fim.nomeDoMapa}.${lista}${ficamOsGrupos(ficamNoQuadro)}`, false)
+  }
+
+  const desligar = async () => {
+    if (registro === null || ocupado) return
+    setLigando(true)
+    const motivo = await desligarMapaDaMoldura(registro)
+    setLigando(false)
+    editor.focus()
+    contexto.avisar(motivo ?? `Moldura desligada do mapa. Ele continua em Carregar mapa${sessao === undefined ? '' : ' e na sessão'}.`, motivo !== null)
+  }
+
   const abrir = async () => {
     if (registro === null) return
     const moldura = editor.getShape(molduraId)
@@ -206,16 +246,52 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
   }
 
   const tela = contexto.tela.current
+  const usarUmMeu = (
+    <button type="button" className="gr-bt gr-bt--p pr-moldura__bt" disabled={ocupado} onClick={() => void usar()}>
+      Usar um mapa meu
+    </button>
+  )
+  const fazerUm = (rotulo: string) => (
+    <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-moldura__bt" disabled={ocupado} aria-busy={fazendo} onClick={() => void pedir()}>
+      {fazendo ? 'Fazendo o mapa…' : rotulo}
+    </button>
+  )
   return (
     <>
       {lugar !== null && (
-        <div className="pr-moldura" data-curto={lugar.curto ? 'sim' : undefined} style={{ transform: `translate(${lugar.x}px, ${lugar.y}px) translateX(-100%)` }}>
+        <div
+          className="pr-moldura"
+          data-curto={lugar.curto ? 'sim' : undefined}
+          // Os botões podem quebrar em duas linhas: o limite de baixo conta a altura que ele tem, e não uma medida fixa.
+          style={{ maxWidth: Math.max(LARGURA_MINIMA, lugar.x - BORDA), transform: `translate(-100%) translate(${lugar.x}px, min(${lugar.y}px, calc(${lugar.fundo}px - 100%)))` }}
+        >
           {registro === null ? (
-            <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-moldura__fazer" disabled={fazendo || pergunta !== null} aria-busy={fazendo} onClick={() => void pedir()}>
-              {fazendo ? 'Fazendo o mapa…' : 'Fazer um mapa daqui'}
-            </button>
+            <>
+              {usarUmMeu}
+              {fazerUm('Fazer um mapa daqui')}
+            </>
           ) : (
-            <MapaDaquiFeito registro={registro} curto={lugar.curto} fazendo={fazendo} podeRefazer={contexto.editavel} aoAbrir={() => void abrir()} aoRefazer={() => void pedir()} />
+            <MapaDaMolduraFeito
+              registro={registro}
+              curto={lugar.curto}
+              aoAbrir={() => void abrir()}
+              refazer={
+                contexto.editavel && (
+                  <>
+                    {fazerUm('Fazer outro')}
+                    {usarUmMeu}
+                  </>
+                )
+              }
+              desligar={
+                contexto.editavel &&
+                escolhida && (
+                  <button type="button" className="gr-bt gr-bt--p pr-moldura__bt" disabled={ocupado} title="A moldura fica sem mapa; o mapa não muda" onClick={() => void desligar()}>
+                    Desligar do mapa
+                  </button>
+                )
+              }
+            />
           )}
         </div>
       )}
@@ -238,40 +314,44 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
   )
 }
 
-interface MapaDaquiFeitoProps {
+interface MapaDaMolduraFeitoProps {
   registro: MapaDaMoldura
   curto: boolean
-  fazendo: boolean
-  podeRefazer: boolean
   aoAbrir: () => void
-  aoRefazer: () => void
+  /** Os botões de quando o mapa não existe mais; `false` = o quadro só para ver. */
+  refazer: ReactNode
+  /** O botão de soltar o mapa; `false` = a moldura não está escolhida, ou o quadro é só para ver. */
+  desligar: ReactNode
 }
 
-function MapaDaquiFeito({ registro, curto, fazendo, podeRefazer, aoAbrir, aoRefazer }: MapaDaquiFeitoProps) {
-  const link = useEstadoDoLink({ tipo: 'cena', chave: registro.chave, sceneId: registro.sceneId ?? '' })
+function MapaDaMolduraFeito({ registro, curto, aoAbrir, refazer, desligar }: MapaDaMolduraFeitoProps) {
+  const { chave, sceneId = '' } = registro
+  const link = useEstadoDoLink({ tipo: 'cena', chave, sceneId })
   if (link.t === 'quebrado') {
     if (curto) return null
     return (
       <div className="pr-moldura__selo pr-moldura__selo--sem-mapa">
-        <span className="pr-moldura__nome">O mapa {registro.moldura} foi apagado.</span>
-        {podeRefazer && (
-          <button type="button" className="gr-bt gr-bt--p gr-bt--latao" disabled={fazendo} aria-busy={fazendo} onClick={aoRefazer}>
-            {fazendo ? 'Fazendo o mapa…' : 'Fazer outro'}
-          </button>
-        )}
+        <span className="pr-moldura__motivo">{sceneId === '' ? 'O mapa' : 'O mapa ou a cena'} desta moldura não existe mais.</span>
+        {refazer}
+        {desligar}
       </div>
     )
   }
-  const nome = link.t === 'ok' ? link.nome : registro.moldura
+  // Enquanto lê: o mapa que nasceu daqui tem o nome da moldura; o que já existia, não se sabe.
+  const nome = link.t === 'ok' ? link.nome : registro.sceneId === undefined ? registro.moldura : 'Mapa desta moldura'
+  const onde = link.t === 'ok' ? link.onde : nome
   return (
-    <button type="button" className="pr-moldura__selo" aria-label={`Abrir o mapa ${nome} na mesa`} title={curto ? `${nome}: abrir na mesa` : undefined} onClick={aoAbrir}>
-      <MiniaturaDoMapa chave={registro.chave} sceneId={registro.sceneId ?? ''} fundo={registro.fundo} />
-      {!curto && (
-        <span className="pr-moldura__texto">
-          <span className="pr-moldura__nome">{nome}</span>
-          <span className="pr-moldura__acao">Abrir na mesa</span>
-        </span>
-      )}
-    </button>
+    <>
+      <button type="button" className="pr-moldura__selo" aria-label={`Abrir o mapa ${nome} na mesa`} title={curto || onde !== nome ? `${onde}: abrir na mesa` : undefined} onClick={aoAbrir}>
+        <MiniaturaDoMapa key={`${chave}\n${sceneId}`} chave={chave} sceneId={sceneId} fundo={registro.fundo} />
+        {!curto && (
+          <span className="pr-moldura__texto">
+            <span className="pr-moldura__nome">{nome}</span>
+            <span className="pr-moldura__acao">Abrir na mesa</span>
+          </span>
+        )}
+      </button>
+      {desligar}
+    </>
   )
 }
