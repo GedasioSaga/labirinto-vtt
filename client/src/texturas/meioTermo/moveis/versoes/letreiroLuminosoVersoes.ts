@@ -17,18 +17,18 @@ export const versoesDoLetreiroLuminoso = {
       if (beira > 1.6 && beira < 2.3) s[3] -= 0.12
     })
   }),
-  // O acrílico rachado, com os tubos à mostra, um fio solto e os cacos no chão.
+  // O acrílico partido à direita, com os tubos à mostra, um fio solto e os cacos no chão. À esquerda sobra lugar para o nome.
   quebrado: (c, cena) => comObra(c, cena, PEGADA_DO_LETREIRO, (raiz, a, b) => {
     const o = raiz.em(0, 0.6, 0.02)
     porHastes(o, [-a * 0.62], b)
     const vao = caixa(-a + 3, -b + 4.2, a - 3, b - 3.4, 1.4)
     porCaixaDeLuz(o, c.m.pintura, caixa(-a + 0.8, -b + 2, a - 0.8, b - 1.2, 2.6), vao, tubosAMostra)
     for (const [i, caco] of ([
-      [[-a, -b], [-8, -b], [-15, -3], [-10, 2], [-19, b], [-a, b]],
-      [[13, -b], [a, -b], [a, b], [24, b], [27, 3], [18, 0]],
+      [[-a, -b], [15, -b], [8, -3], [13, 2], [6, b], [-a, b]],
+      [[33, -b], [a, -b], [a, b], [43, b], [46, 3], [37, 0]],
     ] as const).entries()) o.chapa(dentroDe(vao, poligono(caco)), ROSTO_DO_LETREIRO + 0.6, ACRILICO, 3 + i, { camada: 3, contorno: 0.36, pincel: acrilicoLiso(a - 3, b - 3.4) })
-    for (const [i, risco] of ([[[-20, -3], [-29, 1], [-33, 7]], [[32, 2], [40, -2], [46, -8]]] as const).entries()) o.chapa(cadeia(risco, 0.35), ROSTO_DO_LETREIRO + 0.8, [0x8a, 0x88, 0x80], 8 + i, { camada: 4, contorno: 0 })
-    o.bloco(cadeia([[4, 3], [6, 8], [3, 11.6]], 0.7), ROSTO_DO_LETREIRO + 0.8, ROSTO_DO_LETREIRO + 2, PRETO_FOSCO, 10, { camada: 4 })
-    for (const [i, [x, y]] of ([[-6, 9.6], [9, 11], [15, 8.6]] as const).entries()) raiz.chapa(poligono([[x - 2.4, y], [x + 0.6, y - 1.8], [x + 2.4, y + 0.8], [x - 0.4, y + 1.8]]), 0.3, ACRILICO, 12 + i, { camada: 1, contorno: 0.3 })
+    for (const [i, risco] of ([[[8, -3], [0, -6], [-3, -9]], [[44, 3], [47, -2], [51, -7]]] as const).entries()) o.chapa(cadeia(risco, 0.35), ROSTO_DO_LETREIRO + 0.8, [0x8a, 0x88, 0x80], 8 + i, { camada: 4, contorno: 0 })
+    o.bloco(cadeia([[24, 3], [26, 8], [23, 11.6]], 0.7), ROSTO_DO_LETREIRO + 0.8, ROSTO_DO_LETREIRO + 2, PRETO_FOSCO, 10, { camada: 4 })
+    for (const [i, [x, y]] of ([[14, 9.6], [27, 11], [34, 8.6]] as const).entries()) raiz.chapa(poligono([[x - 2.4, y], [x + 0.6, y - 1.8], [x + 2.4, y + 0.8], [x - 0.4, y + 1.8]]), 0.3, ACRILICO, 12 + i, { camada: 1, contorno: 0.3 })
   }),
 } as const satisfies VersoesDesenhadas

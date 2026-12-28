@@ -1,5 +1,5 @@
 /**
- * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M8 e M9 da Cidade viva): o giroflex da viatura e da ambulância, o brilho das
+ * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2, M3, M8 e M9 da Cidade viva): o giroflex da viatura e da ambulância, o brilho das
  * telas e as luzinhas. É a mesma luz do Cassino (`luminosos.ts` e `pixi/luzesQueAndam.ts`), com o mesmo liga e desliga e a mesma
  * força da ficha: aqui mora só onde cada lâmpada fica. A imagem da tela é a VERSÃO da peça, pintada no desenho; esta luz é o
  * clarão em volta. Versão sem linha não tem luz, e a ficha não mostra chave nenhuma.
@@ -28,6 +28,7 @@ const DA_TELA = '#b4d8ff'
 const DO_AVISO = '#ffd29a'
 const VERDE = '#92f0a0'
 const AMBAR = '#ffc470'
+const LEITOSA = '#fff1cf'
 
 /**
  * O clarão que o giroflex joga no chão, na beira do carro. Quem dirige senta no meio do teto, e a ficha tapa a barra: é por ele que
@@ -77,6 +78,18 @@ function daTela(pontos: readonly PontoDeLuz[], corre: 'fixa' | 'respira' = 'fixa
 
 function luzinha(pontos: readonly PontoDeLuz[], cor: string, nome = 'Luzinha'): LampadasDoObjeto {
   return { nome, cor, corre: 'respira', pontos }
+}
+
+/** O clarão que cobre o acrílico do letreiro, mais o que ele joga em volta, na parede. */
+function doLetreiro(pontos: readonly PontoDeLuz[]): LampadasDoObjeto {
+  return { nome: 'Luz do letreiro', cor: LEITOSA, corre: 'fixa', pontos }
+}
+
+const DO_FREEZER: LampadasDoObjeto = {
+  nome: 'Luz do freezer',
+  cor: '#dcefff',
+  corre: 'fixa',
+  pontos: [-21, 21].map((x) => lampada(x, 0, 22, 32, { claro: EM_VOLTA_DA_TELA, clarao: 1.4 })),
 }
 
 /** Quatro das luzinhas da frente do rack, em volta de `x`. A frente dele deita: a mais alta é a mais para trás. */
@@ -140,6 +153,14 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
     semSinal: daTela([lampada(0, 1, 44, 43, { claro: EM_VOLTA_DA_TELA, clarao: 1.8 })]),
     comMesa: daTela([lampada(0, -13, 40, 43, { claro: EM_VOLTA_DA_TELA, clarao: 2 })], 'respira'),
   },
+  // A loja e a rua (28/12/2026): a versão com a tampa cega, a vazia e o letreiro quebrado não têm luz.
+  letreiroLuminoso: {
+    caixa: doLetreiro([...[-42, -14, 14, 42].map((x) => lampada(x, 0.8, 15, 33.6, { claro: 0.85, clarao: 1.7 })), lampada(0, 0.8, 34, 33.6, { claro: 0.4, clarao: 2.3 })]),
+    bandeira: doLetreiro([lampada(0, 1.6, 26, 33.6, { claro: 0.9, clarao: 1 }), lampada(0, 1.6, 42, 33.6, { claro: 0.35, clarao: 1 })]),
+  },
+  freezerHorizontal: { sorvetes: DO_FREEZER, tampaAberta: DO_FREEZER },
+  parquimetro: { digital: luzinha([lampada(5.4, 5.6, 1.6, 51.6)], VERDE) },
+  maquinaDeCafe: { profissional: luzinha([lampada(0, 4, 1.7, 18.5)], VERMELHO), automatica: luzinha([lampada(9.6, 3.8, 1.5, 28.4)], VERDE) },
   // A tela acesa e a que toca já estavam nos mapas antes de o celular ter brilho; a inteira é nova.
   celularNoChao: {
     aceso: { ...daTela(DO_CELULAR), nasceDesligada: true },

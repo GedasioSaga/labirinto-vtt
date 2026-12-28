@@ -2,13 +2,15 @@
  * AS LUZES QUE ANDAM E O LETREIRO (26/12/2026, o Cassino): o caça-níquel jogando, a roda girando, o painel sorteando e o
  * letreiro de néon têm lâmpadas pequenas no desenho. O lugar delas vem do estúdio, e quem as acende é
  * `pixi/luzesQueAndam.ts`, no relógio das peças animadas, igual para o mestre e o jogador. Desde 28/12/2026 as peças modernas
- * (o giroflex, a tela, a luzinha) usam o mesmo caminho, com o lugar das lâmpadas em `luzesDosModernos.ts`.
+ * (o giroflex, a tela, a luzinha) usam o mesmo caminho, com o lugar das lâmpadas em `luzesDosModernos.ts`, e a placa de rua e o
+ * letreiro luminoso, com o lugar da letra em `letreiros.ts`.
  *
  * `Prop.luminoso` guarda só o que o mestre mudou: o texto do letreiro, a força e o desligado. Ausente = como nasce. Pura.
  */
 import type { LuminosoDoObjeto, Prop, TipoMobilia } from '../../types/mapa/objetos'
 import { grafemas, PONTOS_POR_CARACTERE_MAX } from '../camadas/arquivo'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
+import { letreiroDoTipo } from './letreiros'
 import { LUZES_DOS_MODERNOS } from './luzesDosModernos'
 import { versaoEmVigor } from './versoes'
 
@@ -42,10 +44,12 @@ export interface LampadasDoObjeto {
 }
 
 export const FORCA_DAS_LUZES = { minima: 0.1, maxima: 1, padrao: 0.8 } as const
-/** Letras que a pessoa vê: a família de emoji é uma só. */
-export const LETRAS_DO_LETREIRO = 24
-/** O teto do campo, que o navegador conta em meias letras: larga para 24 emojis de várias peças. Quem corta é `limparTexto`. */
-export const TETO_DO_CAMPO_DO_LETREIRO = LETRAS_DO_LETREIRO * PONTOS_POR_CARACTERE_MAX * 2
+/** Letras que a pessoa vê, no letreiro de néon: a família de emoji é uma só. O teto da placa e do letreiro de hoje está na tabela deles. */
+const LETRAS_DO_NEON = 24
+const letrasDoLetreiro = (tipo: string | undefined): number => letreiroDoTipo(tipo)?.letras ?? LETRAS_DO_NEON
+
+/** O teto do campo, que o navegador conta em meias letras: larga para emojis de várias peças. Quem corta é `limparTexto`. */
+export const tetoDoCampoDoLetreiro = (tipo: string | undefined): number => letrasDoLetreiro(tipo) * PONTOS_POR_CARACTERE_MAX * 2
 
 const EMOJI = /\p{Extended_Pictographic}/u
 const INVISIVEIS = /[\p{Cc}\p{Cf}]+/gu
@@ -62,7 +66,7 @@ export function lampadasDoTipo(tipo: TipoMobilia | undefined, versao?: string): 
 
 /** O texto de fábrica do letreiro; `null` = o tipo não tem letreiro. */
 export function textoDeFabrica(tipo: string | undefined): string | null {
-  return ehMovelDasSalas(tipo) ? (MOVEIS_DAS_SALAS[tipo].texto ?? null) : null
+  return (ehMovelDasSalas(tipo) ? MOVEIS_DAS_SALAS[tipo].texto : letreiroDoTipo(tipo)?.deFabrica) ?? null
 }
 
 /** O tipo tem luz ou letreiro em alguma versão. */
@@ -93,9 +97,10 @@ function limparTexto(tipo: TipoMobilia | undefined, valor: unknown): string | un
   const texto = grafemas(valor)
     .filter((letra) => Array.from(letra).length <= PONTOS_POR_CARACTERE_MAX)
     .map((letra) => (EMOJI.test(letra) ? letra : letra.replace(INVISIVEIS, ' ')))
-    .slice(0, LETRAS_DO_LETREIRO)
+    .slice(0, letrasDoLetreiro(tipo))
     .join('')
-  return texto === deFabrica ? undefined : texto
+  // Só espaços é nada escrito: a placa que nasce lisa volta a ser lisa.
+  return texto === deFabrica || (deFabrica === '' && texto.trim() === '') ? undefined : texto
 }
 
 /**
