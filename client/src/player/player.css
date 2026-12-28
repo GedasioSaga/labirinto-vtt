@@ -4144,6 +4144,12 @@ html.pp-arrastando * {
   overflow-wrap: anywhere;
 }
 
+/* A descrição é do nome logo acima: 4 px, menos que o passo de 10 px entre as peças. */
+.pp-pincard__item .pp-pincard__text {
+  margin: 4px var(--lb-space-4, 16px) 0;
+  overflow-wrap: anywhere;
+}
+
 /* Passagem trancada: frase, não botão — não há o que tocar. A mesma moldura
    de linha fina da pergunta, para ler como estado da porta e não como erro. */
 .pp-pincard__locked {
