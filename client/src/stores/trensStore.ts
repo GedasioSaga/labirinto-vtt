@@ -13,10 +13,10 @@ import type { HostScene, HostWorld } from '../net/hostSession'
 import { acompanharALinha, type LugarDoTrem } from '../regras/ferrovia/acompanhar'
 import { cabeNaLinha, escalaDoTrem, MEDIDAS, pontasNoPercurso, posicionar, sDentroDaLinha } from '../regras/ferrovia/composicao'
 import { quemAvisar, type FichaAvisada } from '../regras/ferrovia/aviso'
-import { comAParteAVista, lugarDoTremNoMapa, lugarEscondido, lugarNoTunel, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
+import { comAParteAVista, lugarDoTremNoMapa, lugarEscondido, lugarNoTunel, quemEstaDebaixo, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
 import { alcanceDoOlhar, folgaDoCarro, longeDaLinha, quemEstaNaFrente, RASPA, type FichaNoCaminho } from '../regras/ferrovia/naFrente'
 import { daquiDoPercurso, percursoDoTrem, type Percurso } from '../regras/ferrovia/percurso'
-import { lugarNoMapa, lugarNoTrem } from '../regras/ferrovia/quemVai'
+import { lugarNoMapa, lugarNoTrem, noTamanhoDoCarro } from '../regras/ferrovia/quemVai'
 import { faltaAteAPonta, faltaAteOutroTrem, FREIO, JA_CHEGOU, passoDoTrem, tremParado, type EstadoDoTrem, type Marcha, type PorqueParado } from '../regras/ferrovia/trem'
 import { carrierOf } from '../lib/carry'
 import { disembarkSpot, GATHER_MAX_RING } from '../lib/gatherParty'
@@ -185,15 +185,6 @@ function mudouDeLugar(antes: TremVivo, trilhos: readonly Trilho[], trem: Trem): 
   if (antes.trilhos === trilhos) return !mesmoLugar(antes.guardado, trem)
   const deveria = acompanharALinha(antes.trilhos, trilhos, antes.guardado, antes.grid)
   return deveria !== null && (deveria.trilho !== trem.trilho || deveria.sentido !== trem.sentido || Math.abs(deveria.pos - trem.pos) > FOLGA_DO_LUGAR)
-}
-
-/** Para fora da ponta do carro que encolheu, a ficha ficaria no trilho. Em casas. */
-const DENTRO_DO_CARRO = 0.1
-
-/** O mesmo lugar no carro, preso ao tamanho dele: a bitola menor encolhe o vagão. */
-function noTamanhoDoCarro({ frente, lado }: { frente: number; lado: number }, { comprimento, largura }: CarroNaCena, grid: number): { frente: number; lado: number } {
-  const [f, l] = [Math.max(0, comprimento / 2 / grid - DENTRO_DO_CARRO), Math.max(0, largura / 2 / grid - DENTRO_DO_CARRO)]
-  return { frente: Math.min(f, Math.max(-f, frente)), lado: Math.min(l, Math.max(-l, lado)) }
 }
 
 /** O trem vivo desta ficha de trem: o de antes, acertado ao que mudou no mapa, ou um novo, parado. */
@@ -471,20 +462,19 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
 }
 
 /** As fichas de jogadora que este trem está para alcançar. Só avisa: não para o trem e não fere ninguém. */
-function quemEAvisado(vivo: TremVivo, map: MapData, agora: number, m: Miudezas): AvisoDoTrem['fichas'] {
+function quemEAvisado(vivo: TremVivo, map: MapData, agora: number, m: Miudezas, estavaParado: boolean): AvisoDoTrem['fichas'] {
   const { trem, percurso, carros, estado, grid, bordo } = vivo
-  // O trem que parou já chegou: partindo de novo, avisa de novo.
-  if (estado.v === 0) m.avisados.clear()
+  // O trem que parou já chegou, por alguém ou pela pausa da cena: partindo de novo, avisa de novo.
+  if (estavaParado) m.avisados.clear()
+  for (const [id, { visto }] of m.avisados) if (agora - visto > ESQUECE_O_AVISO_MS) m.avisados.delete(id)
   if (trem.aviso === undefined || trem.secret === true || estado.v === 0) return []
   const [aVista, aBordo] = [fichasAVista(map), new Set(bordo.map((p) => p.tokenId))]
   const noChao = map.tokens.filter((t) => deJogadora(t) && aVista.has(t.id) && !aBordo.has(t.id) && t.noTunel === undefined && pisoDe(t) === percurso.piso && !noMorro(vivo, t))
-  const fichas = quemAvisar(percurso, trem, carros, estado, noChao.map((t) => ({ id: t.id, x: t.x, y: t.y, raio: (t.size * grid) / 2 })), grid).map((f) => {
+  return quemAvisar(percurso, trem, carros, estado, noChao.map((t) => ({ id: t.id, x: t.x, y: t.y, raio: (t.size * grid) / 2 })), grid).map((f) => {
     const vez = m.avisados.get(f.tokenId)?.vez ?? (vezDoAviso += 1)
     m.avisados.set(f.tokenId, { vez, visto: agora })
     return { ...f, vez }
   })
-  for (const [id, { visto }] of m.avisados) if (agora - visto > ESQUECE_O_AVISO_MS) m.avisados.delete(id)
-  return fichas
 }
 
 /** A ficha em pé em cima do morro do túnel não está no trilho. */
@@ -513,7 +503,8 @@ function tirarDeBaixo(vivo: TremVivo, map: MapData, outros: readonly TremVivo[],
   const aVista = fichasAVista(map)
   // Outro trem que parou neste mesmo tique já pode ter posto alguém ao lado.
   let andar = mapaDoPiso(mudanca.fichas.size === 0 ? map : { ...map, tokens: map.tokens.map((t) => ({ ...t, ...mudanca.fichas.get(t.id) })) }, percurso.piso)
-  const debaixo = quemEstaEmCima(andar.tokens, comoCena(vivo), grid, podeIr).filter((p) => !vao.has(p.tokenId))
+  const parado = comoCena(vivo)
+  const debaixo = [...quemEstaEmCima(andar.tokens, parado, grid, podeIr), ...quemEstaDebaixo(andar.tokens.filter((t) => !noMorro(vivo, t)), parado, grid, podeIr)].filter((p) => !vao.has(p.tokenId))
   const feitas = new Set<string>()
   for (const { tokenId } of debaixo) {
     if (feitas.has(tokenId)) continue
@@ -697,7 +688,7 @@ export const useTrensStore = create<TrensState>()((set, get) => {
           const passo = andar(vivo, map, outros, dt, agora, m)
           vivo = passo.vivo
           if (passo.apitou) apitos.push({ sceneId, tremId: trem.id })
-          const fichas = quemEAvisado(vivo, map, agora, m)
+          const fichas = quemEAvisado(vivo, map, agora, m, comeco.estado.v === 0)
           if (fichas.length > 0) avisos.push({ sceneId, tremId: trem.id, fichas })
           for (const t of passo.passouPor) useToastStore.getState().push('info', `O trem passou por ${t.name}, que está oculto. Os jogadores não souberam.`)
         }

@@ -98,15 +98,33 @@ describe('o trem arrastado pelo mestre', () => {
     expect(daFicha('ana')?.noTunel).toBeUndefined()
 
     // A criatura de três casas no trilho, com campo livre dos dois lados: oculta, o trem passa por ela, para em cima e ela sai para o lado.
-    abrir(patio([trem('t', 30)], [ficha('ogro', 37 * G, Y, { size: 3, hidden: true })]))
-    useTrensStore.getState().acelerar('t')
-    useTrensStore.getState().acelerar('t')
-    for (let i = 0; i < 100 && vivo('t').carros[0].x < 32 * G; i += 1) tiques(1)
-    useTrensStore.getState().frear('t')
-    useTrensStore.getState().frear('t')
-    tiques(30)
-    expect(vivo('t').estado.v).toBe(0)
-    expect(quemVaiNoTrem(vivo('t'), mapa().tokens)).toEqual([])
-    expect(Math.abs((daFicha('ogro')?.y ?? Y) - Y)).toBeGreaterThanOrEqual(3 * G)
+    const irEParar = (tokens: Token[]): void => {
+      abrir(patio([trem('t', 30)], tokens))
+      useTrensStore.getState().acelerar('t')
+      useTrensStore.getState().acelerar('t')
+      for (let i = 0; i < 200 && vivo('t').carros[0].x < 52 * G; i += 1) tiques(1)
+      useTrensStore.getState().frear('t')
+      useTrensStore.getState().frear('t')
+      tiques(30)
+      expect(vivo('t').estado.v).toBe(0)
+    }
+    irEParar([])
+    const [loco] = vivo('t').carros
+    const daFrente = loco.x + loco.comprimento / 2
+    const doVao = loco.x - loco.comprimento / 2 - G / 2
+    // O guarda oculto encosta no lado do trem, sem nada do corpo debaixo dele: esse fica.
+    const guarda = ficha('guarda', loco.x, Y + loco.largura / 2 + 0.4 * G, { hidden: true })
+    const casos: [string, number, number][] = [
+      ['debaixo do vagão', loco.x + 2 * G, 3],
+      ['no vão entre dois vagões', doVao, 3],
+      ['no vão, a de uma casa', doVao, 1],
+      ['com o corpo debaixo da frente', daFrente + 1.1 * G, 3],
+    ]
+    for (const [onde, x, size] of casos) {
+      irEParar([ficha('ogro', x, Y, { size, hidden: true }), guarda])
+      expect.soft(quemVaiNoTrem(vivo('t'), mapa().tokens), onde).toEqual([])
+      expect.soft(Math.abs((daFicha('ogro')?.y ?? Y) - Y), onde).toBeGreaterThanOrEqual((1.5 + size / 2) * G)
+      expect.soft(daFicha('guarda'), onde).toEqual(guarda)
+    }
   })
 })
