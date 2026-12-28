@@ -479,6 +479,7 @@ describe('a bala para no que cada tela tem (28/12/2026)', () => {
     /** O tiro do mestre como o editor o monta: a mira, a carta e a porta no mapa da bala. */
     const doMestre = (t: ReturnType<typeof mesa>, map: MapData) => {
       const [p] = map.props
+      if (p.canhao === undefined) throw new Error('a peça do teste não é canhão')
       const canhao = resolverCanhao(p.canhao)
       const origem = bocaDoCanhao(p)
       const mira = mirar(canhao, origem, frenteDaPeca(p), ALVO, G)
