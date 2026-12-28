@@ -46,7 +46,7 @@ export interface PlanoDaLigacao {
 type TokenDaLigacao = Pick<Token, 'id' | 'name' | 'characterId'>
 
 /** A família da ficha: ela, o modelo-raiz e toda cópia do mesmo modelo. Token ligado a qualquer uma já está "com esta ficha". */
-function familiaDa(ficha: Personagem, personagens: readonly Personagem[]): Set<string> {
+export function familiaDa(ficha: Personagem, personagens: readonly Personagem[]): Set<string> {
   const raiz = ficha.combate?.modeloId ?? ficha.id
   const familia = new Set<string>([ficha.id, raiz])
   for (const personagem of personagens) if (personagem.combate?.modeloId === raiz) familia.add(personagem.id)
