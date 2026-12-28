@@ -122,10 +122,6 @@ function TelaDoCassino({ cassino, acoes, reconectando = false, aoReconectar, emB
   )
   /** O mestre não respondeu ao giro: o botão que resolve fica ao lado do aviso. */
   const deNovo = !noAr && !reconectando && recusa?.motivo === 'semResposta' && cassino.pedido === 'giro'
-  // O botão que tinha o foco saiu da tela (aceitou o convite, fechou as fichas): sem isto a barra de espaço não chega aqui.
-  useEffect(() => {
-    if (document.activeElement === document.body) trazerOFoco()
-  }, [deNovo, noBalcao, perguntando, trazerOFoco])
 
   const puxar = (): boolean => {
     if (emBatalha) return false

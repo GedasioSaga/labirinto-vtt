@@ -69,6 +69,30 @@ function pagina(recebidos: readonly Trecho[]): EstadoDaMaquina {
   return estado
 }
 
+/** A vida de cada bola no gráfico, quadro a quadro. */
+function vidasNo(quadros: readonly Quadro[]): Quadro['bolas'][] {
+  const vidas = new Map<number, Quadro['bolas']>()
+  for (const { bolas } of quadros) {
+    for (const bola of bolas) {
+      const vida = vidas.get(bola.n)
+      if (vida === undefined) vidas.set(bola.n, [bola])
+      else vida.push(bola)
+    }
+  }
+  return [...vidas.values()]
+}
+
+/** O maior tempo, em segundos, em que ela não andou nem 1 mm de um quadro para o outro. */
+function maiorParada(vida: Quadro['bolas']): number {
+  let [maior, agora] = [0, 0]
+  vida.forEach(({ x, y }, i) => {
+    const antes = vida[i - 1]
+    agora = antes !== undefined && Math.abs(x - antes.x) < 1 && Math.abs(y - antes.y) < 1 ? agora + 1 : 0
+    maior = Math.max(maior, agora)
+  })
+  return maior / 10
+}
+
 afterEach(() => vi.restoreAllMocks())
 
 describe('a física', () => {
@@ -77,24 +101,27 @@ describe('a física', () => {
     const { mestre, recebidos } = robo(200, 2612)
     expect(conferencia(pagina(recebidos))).toBe(conferencia(mestre))
     // O número de hoje: mudou a física ou a mesa, as duas telas mudam juntas, e só então ele troca.
-    expect(conferencia(mestre)).toBe(3400738089)
+    expect(conferencia(mestre)).toBe(3372479001)
   })
 
   it('no gráfico de 0,1 s, a bola cai com peso: não sai da mesa, não para no ar e não fica presa', () => {
     const { quadros, eventos } = robo(400, 7)
     expect(quadros).toHaveLength(400 * 6)
     expect(quadros.flatMap(({ bolas }) => bolas).filter((bola) => !dentroDaMesa(bola))).toEqual([])
-    const vidas = new Map<number, Quadro['bolas']>()
-    for (const { bolas } of quadros) for (const bola of bolas) vidas.set(bola.n, [...(vidas.get(bola.n) ?? []), bola])
-    const segundos = [...vidas.values()].map((vida) => vida.length / 10)
+    const vidas = vidasNo(quadros)
+    const segundos = vidas.map((vida) => vida.length / 10)
     expect(Math.max(...segundos)).toBeLessThanOrEqual(VIDA_DA_BOLA / PASSOS_POR_SEGUNDO)
     // De cada 100 bolas, no máximo 1 parece presa: mais de 8 s para cair a mesa toda.
     expect(segundos.filter((vida) => vida > 8).length / segundos.length).toBeLessThan(0.01)
     // Ela quica: sobe de novo depois de bater, e bate muitas vezes no caminho.
-    const batidas = eventos.filter(({ tipo }) => tipo === 'bateu').length / vidas.size
+    const batidas = eventos.filter(({ tipo }) => tipo === 'bateu').length / vidas.length
     expect(batidas).toBeGreaterThan(12)
-    expect([...vidas.values()].filter((vida) => vida.some(({ vy, y }, i) => i > 8 && vy < -40 && y > 100)).length / vidas.size).toBeGreaterThan(0.8)
-  })
+    expect(vidas.filter((vida) => vida.some(({ vy, y }, i) => i > 8 && vy < -40 && y > 100)).length / vidas.length).toBeGreaterThan(0.8)
+    // Nenhuma se equilibra em cima de um prego, nem entre ele e a parede.
+    const muitas = vidasNo(robo(4_500, 28).quadros)
+    expect(muitas.length).toBeGreaterThan(3_000)
+    expect(muitas.map(maiorParada).filter((parada) => parada > 1.2)).toEqual([])
+  }, 30_000)
 })
 
 describe('as metas', () => {

@@ -405,7 +405,8 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
     const calada = dono === undefined || sairam.length === NUMEROS ? 0 : dono.caladaAte - sairam.length
     const quemGanhou = (premio: PremioDoBingo): QuemGanhou | null => {
       const nomes = [...new Set(vencedores[premio].map(({ nome }) => nome))].slice(0, NOMES_NA_FOTO)
-      return nomes.length === 0 ? null : { nomes, bola: vencedores[premio][0].bola }
+      if (nomes.length === 0) return null
+      return { nomes, bola: vencedores[premio][0].bola, ...(vencedores[premio].some(({ quem }) => quem === playerId) ? { seu: true as const } : {}) }
     }
     const [linha, bingo, ouviu] = [quemGanhou('linha'), quemGanhou('bingo'), oQueOuviu(mesa, playerId)]
     return {

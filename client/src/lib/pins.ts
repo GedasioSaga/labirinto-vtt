@@ -23,6 +23,25 @@ export const PIN_HEIGHT = 34
 export const PIN_HEAD_RADIUS = 11
 /** Centro da cabeça fica esta distância acima do ponto cravado. */
 export const PIN_HEAD_OFFSET = PIN_HEIGHT - PIN_HEAD_RADIUS
+/** Meia diagonal do losango do selo do desafio: um pouco maior que a cabeça do pino, como no protótipo. */
+export const SELO_MEIA_DIAGONAL = PIN_HEAD_RADIUS * 1.3
+/** Entre a ponta do selo e o desenho do objeto: quase encostado, para ler como "deste objeto". */
+const FOLGA_DO_SELO_NO_OBJETO = 2
+
+/**
+ * De onde a cabeça sobe e quanto, antes do fator de tamanho: no pino, da ponta cravada; no selo preso a um objeto
+ * (`Pin.topoDoObjeto`), do topo do desenho dele. Assim o selo inteiro fica acima do objeto em qualquer zoom.
+ */
+export function baseDaCabeca(pin: Pick<Pin, 'y' | 'topoDoObjeto'>): { y: number; sobe: number } {
+  if (pin.topoDoObjeto === undefined) return { y: pin.y, sobe: PIN_HEAD_OFFSET }
+  return { y: pin.topoDoObjeto, sobe: SELO_MEIA_DIAGONAL + FOLGA_DO_SELO_NO_OBJETO }
+}
+
+/** O `y` do meio da cabeça, com o fator em que o pino aparece (`fatorDoPino`): o mesmo do desenho e do toque. */
+export function alturaDaCabeca(pin: Pick<Pin, 'y' | 'topoDoObjeto'>, fator: number): number {
+  const { y, sobe } = baseDaCabeca(pin)
+  return y - sobe * fator
+}
 
 /**
  * Altura mínima do pino na TELA, em px. O pino é desenhado em px de mundo e,
@@ -794,16 +813,16 @@ function pinHit(pin: Pin, point: RegionPoint, rawTolerance: number, rawSizeScale
   const relativo = rawSizeScale > 0 ? sizeScale / rawSizeScale : escalaDoPino(pin)
   const tolerance = rawTolerance * Math.min(1, relativo)
   const headRadius = PIN_HEAD_RADIUS * sizeScale
-  const headOffset = PIN_HEAD_OFFSET * sizeScale
   const height = PIN_HEIGHT * sizeScale
   const dx = point.x - pin.x
   const dy = point.y - pin.y
   // Cabeça: círculo em torno do centro dela.
-  if (Math.hypot(dx, dy + headOffset) <= headRadius + tolerance) return true
+  if (Math.hypot(dx, point.y - alturaDaCabeca(pin, sizeScale)) <= headRadius + tolerance) return true
   // Sem haste, o vão até a ponta é chão: tocar ali não abre o pino (nem
   // esconde o pino de baixo), senão o alvo seria um retângulo que ninguém vê.
   if (pin.semHaste === true) return false
-  // Haste: faixa vertical entre a ponta e a base da cabeça.
+  // Haste: faixa vertical entre a ponta e a base da cabeça. No selo preso a um objeto a cabeça está acima dele, e a
+  // faixa é o meio do objeto: clicar na máquina também abre o jogo dela.
   return Math.abs(dx) <= headRadius / 2 + tolerance && dy <= tolerance && dy >= -height - tolerance
 }
 
@@ -819,8 +838,8 @@ export function findPinsAt(pins: readonly Pin[], point: RegionPoint, tolerance =
   for (let i = pins.length - 1; i >= 0; i--) {
     const pin = pins[i]
     // A distância mede até o centro da cabeça DESTE pino, já no tamanho dele.
-    const headOffset = PIN_HEAD_OFFSET * fatorDoPino(pin, sizeScale, sizeFloor)
-    if (pinHit(pin, point, tolerance, sizeScale, sizeFloor)) hits.push({ pin, distance: Math.hypot(point.x - pin.x, point.y - pin.y + headOffset) })
+    const headY = alturaDaCabeca(pin, fatorDoPino(pin, sizeScale, sizeFloor))
+    if (pinHit(pin, point, tolerance, sizeScale, sizeFloor)) hits.push({ pin, distance: Math.hypot(point.x - pin.x, point.y - headY) })
   }
   // `sort` é estável: no empate fica a ordem de cima para baixo montada acima.
   return hits.sort((a, b) => a.distance - b.distance).map((hit) => hit.pin)

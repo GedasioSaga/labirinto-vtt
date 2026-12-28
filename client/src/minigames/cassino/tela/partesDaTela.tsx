@@ -73,7 +73,11 @@ export function prenderOFoco(e: KeyboardEvent<HTMLDivElement>): void {
   }
 }
 
-/** O foco vem para a tela e volta para onde estava. Dentro de uma caixa do mestre (`raiz`), ele não sai de onde está. */
+/**
+ * O foco vem para a tela e volta para onde estava. Dentro de uma caixa do mestre (`raiz`), ele não sai de onde está.
+ * O navegador larga na página o foco do botão que saiu da tela ou se desligou (o "Confirmar" com o pedido no caminho), e
+ * dali o Esc e a barra de espaço não chegam aqui: a cada mudança da tela ele é trazido de volta.
+ */
 export function useFocoNaTela(raiz: Element | undefined): { tela: RefObject<HTMLDivElement | null>; trazerOFoco: () => void } {
   const tela = useRef<HTMLDivElement>(null)
   const trazerOFoco = useCallback(() => {
@@ -87,6 +91,11 @@ export function useFocoNaTela(raiz: Element | undefined): { tela: RefObject<HTML
       if (antes instanceof HTMLElement && antes.isConnected) antes.focus({ preventScroll: true })
     }
   }, [raiz, trazerOFoco])
+  // Sem lista: qualquer mudança pode ser a que desligou ou tirou o botão. Ainda desligado nele, o foco cai no próximo quadro.
+  useEffect(() => {
+    const foco = document.activeElement
+    if (foco === document.body || (foco instanceof HTMLButtonElement && foco.disabled && tela.current?.contains(foco) === true)) trazerOFoco()
+  })
   return { tela, trazerOFoco }
 }
 

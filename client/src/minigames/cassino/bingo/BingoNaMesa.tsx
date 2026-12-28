@@ -67,6 +67,12 @@ export function BingoNaMesa({ cassino, acoes, reconectando = false, aoReconectar
   const forcas = useMemo(() => forcasDaTela(forcaDaFesta, convite.partes, calmo), [calmo, convite.partes, forcaDaFesta])
   const [festa, maoDaFesta] = useFestaEmCena(forcas.contagem, som)
   useFestaDaRodada(mesa, maoDaFesta, forcas)
+  const linhaEmFesta = festa?.vez === FESTA_DA_LINHA
+  const linhaSobrou = linhaEmFesta && festa.fase === 'sobra'
+  useEffect(() => {
+    // A bola seguinte rola nessa mesma calha, e nela se lê quem gritou: as moedas da linha não ficam ali até o fim da rodada.
+    if (linhaSobrou) maoDaFesta.limpar()
+  }, [linhaSobrou, maoDaFesta])
 
   const naFrente = useBolasNaFrente(mesa, som)
   const { marcados, marcar, guardar } = useMarcas(bingo, naFrente, sozinho)
@@ -93,10 +99,6 @@ export function BingoNaMesa({ cassino, acoes, reconectando = false, aoReconectar
   }, [comSom, girando, perguntando, som])
 
   const { tela, trazerOFoco } = useFocoNaTela(raiz)
-  // O botão que tinha o foco saiu da tela (aceitou o convite, a venda fechou): sem isto as teclas não chegam aqui.
-  useEffect(() => {
-    if (document.activeElement === document.body) trazerOFoco()
-  }, [fase, noBalcao, perguntando, trazerOFoco])
 
   const tenho = pedido?.quantas ?? minhas?.length ?? 0
   const podeGritar = correndo && minhas !== undefined && naFrente.length > 0 && calada === undefined && !parada && !reconectando && !emBatalha
@@ -206,12 +208,12 @@ export function BingoNaMesa({ cassino, acoes, reconectando = false, aoReconectar
     return () => clearTimeout(saida)
   }, [emBatalha, maoDaFesta, tinhaRodada])
 
-  const acertou = grito?.deu === 'certo' && (fase === 'conferindo' || fase === 'fim') ? grito : null
-  const levou = acertou?.seu === true ? acertou.premio : undefined
+  const acertou = fase === 'conferindo' && grito?.deu === 'certo' ? grito : null
+  // Pelo prêmio, e não pelo último grito: no empate quem gritou antes também levou.
+  const levou = (fase === 'conferindo' || fase === 'fim') && mesa?.ganhou[premio]?.seu === true ? premio : undefined
   const premiada = useMemo(() => (levou === undefined ? undefined : { premio: levou, sairam: new Set(mesa?.sairam) }), [levou, mesa?.sairam])
-  const faixa = alarme !== null ? (alarme.seu === true ? 'Alarme falso!' : `${alarme.quem} gritou à toa!`) : fase === 'conferindo' && acertou !== null ? `${acertou.seu === true ? 'Você' : acertou.quem} gritou ${GRITO[acertou.premio]}` : ''
+  const faixa = alarme !== null ? (alarme.seu === true ? 'Alarme falso!' : `${alarme.quem} gritou à toa!`) : acertou !== null ? `${acertou.seu === true ? 'Você' : acertou.quem} gritou ${GRITO[acertou.premio]}` : ''
   const acesa = festejando(festa) && forcas.luzes > 0 ? festa.tamanho : 'nada'
-  const linhaEmFesta = festa?.vez === FESTA_DA_LINHA
 
   return (
     <div className="cassino bg" ref={tela} role="dialog" aria-modal={raiz === undefined} aria-label={convite.npc} tabIndex={-1} onKeyDown={teclar} onClick={devolverOFoco} data-segura={segura || undefined}>

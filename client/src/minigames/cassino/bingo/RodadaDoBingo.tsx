@@ -17,7 +17,8 @@ interface QuemLe {
 function Agora({ mesa, naFrente, souOMestre }: QuemLe & { mesa: MesaDoBingo }): JSX.Element {
   const { fase, parada, premio, proximaEm, mestreCanta } = mesa
   if (fase === 'fim') return proximaEm === undefined ? <strong>Fim da rodada</strong> : <Contagem key={proximaEm} fechaEm={proximaEm} diz="Outra em" />
-  if (parada === true) return <strong>{fase === 'aberta' ? 'Esperando a cena voltar' : 'O globo está parado'}</strong>
+  // Na venda, só para quando todos os que têm cartela caíram (`net/esperaDaRodada.ts`); a pausa da cena para o globo, e não a venda.
+  if (parada === true) return <strong>{fase === 'aberta' ? 'Esperando quem tem cartela voltar' : 'O globo está parado'}</strong>
   if (fase === 'aberta') return proximaEm === undefined ? <strong>Venda aberta</strong> : <Contagem key={proximaEm} fechaEm={proximaEm} />
   if (fase === 'conferindo') return <strong>Conferindo a cartela</strong>
   if (naFrente === NUMEROS) return <strong>Acabaram as bolas</strong>
