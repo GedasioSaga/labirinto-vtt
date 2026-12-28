@@ -506,6 +506,21 @@ export function formaDaLisa(lisa: PecaLisa, entorno: EntornoDaAgua): FormaDoEnto
   return forma
 }
 
+/**
+ * O chão que a tela mostra por cima DESTA água, ponto a ponto: as salas, menos as de fundo dela, e o Chão Liso que passa por
+ * cima dela (o que `formasDoBuraco` recorta, `corpos.ts`). O Chão Liso é medido sem traçar o contorno, que custa caro e só o
+ * desenho usa. `null` = nada a cobre.
+ */
+export function chaoPorCimaDaAgua(agua: Agua, grid: number, entorno: EntornoDaAgua): ((x: number, y: number) => boolean) | null {
+  const fundo = salasDeFundo(agua, grid, entorno)
+  const salas = entorno.porCima.filter((f) => !fundo.includes(f)).map((f) => salaIndexada(f, grid))
+  const lisas = lisasDaAgua(agua, grid, entorno).map((lisa) => ({ lisa, sample: compileFloor(lisa.pecas).sample }))
+  if (salas.length === 0 && lisas.length === 0) return null
+  const naLisa = (x: number, y: number): boolean =>
+    lisas.some(({ lisa, sample }) => x >= lisa.x0 && x <= lisa.x1 && y >= lisa.y0 && y <= lisa.y1 && sample(x, y) < 0)
+  return (x, y) => salas.some((f) => dentroDaForma(f, x, y)) || naLisa(x, y)
+}
+
 /** As formas que tocam a caixa (px de mundo). */
 export function formasNaCaixa(formas: readonly FormaDoEntorno[], x0: number, y0: number, x1: number, y1: number): FormaDoEntorno[] {
   return formas.filter((f) => f.x1 >= x0 && f.x0 <= x1 && f.y1 >= y0 && f.y0 <= y1)

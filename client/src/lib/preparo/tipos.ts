@@ -479,7 +479,10 @@ export const REVELACAO = objeto({
   /** Quando foi revelado (ISO 8601). */
   quando: texto(),
   sessaoId: opcional(texto()),
-  /** Só na forma (28/12/2026): vão o nome do verbete e o retrato dela, sem resumo, galeria nem o nome da forma. Ausente = a forma inteira. */
+  /**
+   * O que foi revelado só em parte (28/12/2026). Na forma: vão o nome do verbete e o retrato dela, sem resumo, galeria nem
+   * o nome da forma. No verbete: vai só o nome, e o item dele espera, para quem ainda não vê forma nenhuma. Ausente = inteiro.
+   */
   so: opcional(umDe('nomeERetrato')),
 })
 

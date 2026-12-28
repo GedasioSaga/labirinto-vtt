@@ -53,6 +53,8 @@ export interface EstadoDoMorador {
   readonly preso?: MoradorPreso
   /** A hora mudou o que ele quer: até este instante segue no que fazia. */
   readonly mudaEm?: number
+  /** Quantas vezes seguidas os móveis e a água fecharam o caminho até a meta dele; ausente = nenhuma. */
+  readonly semCaminho?: number
   /** As portas que ele abriu e ainda não fechou, do trecho anterior. */
   readonly deixou?: readonly string[]
   /** Ausente = não trabalha nem espera em loja nenhuma agora. Só do mestre. */

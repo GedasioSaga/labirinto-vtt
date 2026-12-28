@@ -1,0 +1,3 @@
+/* "Nos quadros" na página do verbete: o nome do quadro e o da moldura são do mestre e podem ser compridos, então vão um embaixo do outro. */
+.pr-ligacoes__item.pr-nos-quadros__item { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding-block: var(--lb-space-1); overflow-wrap: anywhere; }
+.pr-nos-quadros__item > span { min-width: 0; max-width: 100%; }

@@ -7,12 +7,14 @@ import { DANO_MAX, MEMBROS_DO_BANDO_MAX, MODS_POR_SELO_MAX, NOME_DA_FORMA_MAX, N
 import { ehAlvoDeMod, type SeloQueSoma, selosDoToken } from '../selos'
 import { selosParaACarta } from '../../../regras/batalha/selosDaCarta'
 import { mudancaDoSelo } from '../../../regras/batalha/alcance'
+import { regraDaFichaNaTela } from '../../../regras/batalha/regraDaFicha'
 import { provocacaoDe, tipoDoSelo } from '../condicoes'
 import { PILHAS_MAX, PILHAS_MIN } from '../../condicoes/modelo'
 import type { CondicaoPropria } from '../../../types/map'
 import { idsDasCriadasNasFichas } from '../../condicoes/criadasNasFichas'
 import { condicaoParaOJogador } from '../../condicoes/paraOJogador'
 import { traduzirCondicao } from '../../condicoes/traducao'
+import { cartaoEstaOculto, temOculta } from '../../habilidadeOculta'
 import { montarCondicao } from '../../condicoes/montadaDaAntiga'
 import { acoesDoInvocado } from '../invocacao'
 import { corDaEquipe, equipeDe, equipesNaLeitura, ladoNaBatalha, type LadosDaBatalha, NOME_DA_EQUIPE_MAX, NOME_DA_EQUIPE_PADRAO, quemDaAEquipeNaCarta, quemLutaPeloDono } from '../equipes'
@@ -125,7 +127,22 @@ function seloNaCarta(selo: SeloDaBatalha, nome: string, turnos: TurnosDaCena, ct
   // LC-2 (i) (o 23): a criada do mestre cuja regra o selo congelou; a lista sai junto (`criadasDasCartas`).
   const criada = criadaDoSelo(selo, ctx.condicoesCriadas)
   if (criada !== null) saida.criada = criada.id
+  // B34: a regra que mora numa técnica vai lida por quem pode ler aquela ficha (e nunca junto da `criada`).
+  const daFicha = criada === null ? regraDaFichaNaTela(selo, (personagemId) => leATecnicaDoSelo(personagemId, selo, turnos, ctx)) : undefined
+  if (daFicha !== undefined) saida.regraDaFicha = daFicha
   return saida
+}
+
+/**
+ * B34: a tela de quem olha já mostra a técnica que pôs este selo? A ficha é dele, ou de um aliado que ele vê sem disfarce, e
+ * a técnica não está escondida (`habilidadeOculta.ts`). Sem saber de qual técnica o selo veio, uma escondida já basta para não ler.
+ */
+function leATecnicaDoSelo(personagemId: string, selo: SeloDaBatalha, turnos: TurnosDaCena, ctx: ContextoDoJogador): boolean {
+  const doAliadoAVista = (): boolean => ctx.aliados.has(personagemId) && turnos.cartas.some((carta) => carta.personagemId === personagemId && ctx.tokensNoRecorte.has(carta.tokenId) && !ehDisfarce(carta, ctx))
+  if (!ctx.meusPersonagens.has(personagemId) && !doAliadoAVista()) return false
+  const personagem = ctx.personagens.find((candidato) => candidato.id === personagemId)
+  if (personagem === undefined) return false
+  return selo.cartaoId === undefined ? !temOculta(personagem) : !cartaoEstaOculto(personagem, selo.cartaoId)
 }
 
 /**

@@ -18,10 +18,10 @@ import { LinkDoLivro } from '../livro/LinkDoLivro'
 import * as Z from './rotulosDaZona'
 
 /** O que da cena já segue a zona: as salas, e as casas pintadas na rua (de todos os andares). */
-function naCenaCom(gente: readonly AreaDeGente[] | undefined, zonaId: string | null): { salas: number; casas: number } {
-  if (gente === undefined || zonaId === null) return { salas: 0, casas: 0 }
+function naCenaCom(gente: readonly AreaDeGente[] | undefined, zonaId: string | null): { salas: number; ruas: number; casas: number } {
+  if (gente === undefined || zonaId === null) return { salas: 0, ruas: 0, casas: 0 }
   const ruas = gente.filter(ehRua).filter((a) => a.zona === zonaId)
-  return { salas: areasNaZona(gente, zonaId) - ruas.length, casas: ruas.reduce((soma, a) => soma + casasDaMancha(a.mancha).length, 0) }
+  return { salas: areasNaZona(gente, zonaId) - ruas.length, ruas: ruas.length, casas: ruas.reduce((soma, a) => soma + casasDaMancha(a.mancha).length, 0) }
 }
 
 export function ZonaControls() {
@@ -31,8 +31,9 @@ export function ZonaControls() {
   const tamanho = useFerramentaDaZona((s) => s.tamanho)
   const { escolherModo, escolherTamanho, escolherZona } = useFerramentaDaZona.getState()
   const gente = useMapStore((s) => s.map.gente)
-  const feira = useMapStore((s) => (zonaId === null ? null : Z.feiraNaRua(bancasNasRuas(s.map, zonaId))))
+  const bancas = useMapStore((s) => (zonaId === null ? null : bancasNasRuas(s.map, zonaId)))
   const naCena = useMemo(() => naCenaCom(gente, zonaId), [gente, zonaId])
+  const feira = Z.feiraNaRua(bancas, naCena.ruas)
   const campoId = useId()
   const tamanhoId = useId()
   const dicaId = useId()

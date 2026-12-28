@@ -1,7 +1,10 @@
+import type { LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { estaNaLixeira } from './lixeira'
 import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type NoDoPacote, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
-import { alvoDaForma, alvoDoVerbete, chaveDoAlvo, comRevelacoes, formasQueEsperam, paraDe, revelacoesPorAlvo, reveladoVazio, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from './revelado'
+import { mudancasParaRevelar, oQueOMestreGuarda } from './preludioDaMesa'
+import { alvoDaForma, alvoDoVerbete, chaveDoAlvo, comRevelacoes, formasQueEsperam, paraDe, revelacoesPorAlvo, reveladoVazio, soDe, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import { alvosParaRevelar, formaParaRevelar } from './sessoes'
-import type { ParaRevelar, Revelacao, Verbete } from './tipos'
+import type { ParaRevelar, Revelacao, Revelado, Verbete } from './tipos'
 
 /**
  * MOSTRAR UM VERBETE NA HORA (28/12/2026): os dois jeitos do "Revelar hoje", só
@@ -9,7 +12,8 @@ import type { ParaRevelar, Revelacao, Verbete } from './tipos'
  * cada um. A linha não tem conta própria: ela lê o mesmo pacote que segue para a
  * jogadora (`pacoteDoJogador.ts`), montado com a mudança que o botão faria, e por
  * isso nunca promete menos do que vai. O item do mapa e da mochila sai por outra
- * porta, com a mesma regra dela (`formasQueEsperam`). Puro.
+ * porta, com a mesma regra dela (`oQueOMestreGuarda`). Os botões do mapa e do "Pôr
+ * no mapa" usam a mesma linha (`oQueVaiATodos`). Puro.
  */
 
 type FormaDoItem = Pick<ParaRevelar, 'formaId'>
@@ -34,11 +38,12 @@ export function mudancasDeTudo(verbete: Verbete, item: FormaDoItem, para: ParaQu
   return alvosParaRevelar(verbete, item).map((alvo) => ({ alvo, para }))
 }
 
-/** Só troca quem vê o que já foi revelado: o que está oculto continua oculto, e a forma só com o retrato continua assim. */
+/** Só troca quem vê o que já foi revelado: o que está oculto continua oculto, e o que foi só com o nome ou o retrato continua assim. */
 export function mudancasDoPublico(verbete: Verbete, item: FormaDoItem, porAlvo: PorAlvo, para: ParaQuem): MudancaDeRevelacao[] {
   return alvosParaRevelar(verbete, item).flatMap((alvo): MudancaDeRevelacao[] => {
     if (paraDe(porAlvo, alvo) === null) return []
-    return [soNomeERetrato(porAlvo, alvo) ? { alvo, para, so: 'nomeERetrato' } : { alvo, para }]
+    const so = soDe(porAlvo, alvo)
+    return [so === undefined ? { alvo, para } : { alvo, para, so }]
   })
 }
 
@@ -56,6 +61,8 @@ export interface ParteQueChega {
 
 /** O que o item do Acervo diz e o verbete não: a cura, o dano, a nota que o mestre escreveu nele. */
 const DO_ITEM: ParteQueChega = { chave: 'item', nome: 'o que o item faz' }
+/** O mesmo, sem a forma à vista: a descrição e a imagem dele saem dela e chegam só por ele, então a linha as diz aqui. */
+const DO_ITEM_INTEIRO: ParteQueChega = { ...DO_ITEM, nome: 'a descrição, a imagem e o que o item faz' }
 
 /** A campanha postiça da cópia: a linha vale também para quem ainda está fora da campanha, ou na Lixeira. */
 const CAMPANHA_DA_PREVIA = 'previa'
@@ -86,23 +93,39 @@ function partesDoPacote(verbete: VerbeteDoPacote, temOutraForma: boolean): Parte
   return partes
 }
 
-/** O que deste verbete chega a alguém, com as `mudancas` já feitas; sem elas, o que chega agora. Vazio = nada. */
-export function oQueChega(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[] = []): ParteQueChega[] {
+/** As revelações deste verbete, com as `mudancas` já feitas. */
+function comoFica(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[]): Revelado {
   const deste = [...porAlvo.values()].filter(({ alvo }) => (alvo.verbeteId ?? alvo.id) === verbete.id)
-  const revelado = comRevelacoes({ ...reveladoVazio(), revelacoes: deste }, mudancas, '')
+  return comRevelacoes({ ...reveladoVazio(), revelacoes: deste }, mudancas, '')
+}
+
+/** As partes deste verbete que chegam a alguma destas contas. */
+function chegaA(verbete: Verbete, revelado: Revelado, contas: Iterable<string | null>): ParteQueChega[] {
   const { lixeira: _guardado, ...copia } = { ...verbete, campanhas: [CAMPANHA_DA_PREVIA] }
-  // Cada conta escolhida pode receber partes diferentes: a linha junta o que chega a qualquer uma delas.
-  const contas = new Set<string | null>([null])
-  for (const { para } of revelado.revelacoes) if (para !== 'todos') for (const conta of para) contas.add(conta)
+  const porAlvo = revelacoesPorAlvo(revelado)
+  const esperam = formasQueEsperam(porAlvo, verbete)
+  const soONome = soDe(porAlvo, alvoDoVerbete(verbete.id)) !== undefined
   const partes = new Map<string, ParteQueChega>()
+  let doItem: ParteQueChega | null = null
   for (const contaId of contas) {
     const [doPacote] = montarPacoteDoJogador({ campanhaId: CAMPANHA_DA_PREVIA, contaId, verbetes: [copia], revelado }).verbetes
     if (doPacote === undefined) continue
     for (const parte of partesDoPacote(doPacote, verbete.formas.length > 1)) if (!partes.has(parte.chave)) partes.set(parte.chave, parte)
+    // O item do mapa e da mochila não passa pelo pacote: com nada dele guardado, ele vai com tudo o que é dele.
+    if (verbete.tipo !== 'item' || oQueOMestreGuarda(doPacote, esperam, soONome) !== undefined) continue
+    if (doPacote.formas.length < verbete.formas.length) doItem = DO_ITEM_INTEIRO
+    else doItem ??= DO_ITEM
   }
-  // O item do mapa e da mochila não passa pelo pacote: com o nome à vista e nenhuma forma à espera, ele vai com tudo o que é dele.
-  if (partes.size > 0 && verbete.tipo === 'item' && formasQueEsperam(revelacoesPorAlvo(revelado), verbete).size === 0) partes.set(DO_ITEM.chave, DO_ITEM)
-  return [...partes.values()]
+  return doItem === null ? [...partes.values()] : [...partes.values(), doItem]
+}
+
+/** O que deste verbete chega a alguém, com as `mudancas` já feitas; sem elas, o que chega agora. Vazio = nada. */
+export function oQueChega(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[] = []): ParteQueChega[] {
+  const revelado = comoFica(verbete, porAlvo, mudancas)
+  // Cada conta escolhida pode receber partes diferentes: a linha junta o que chega a qualquer uma delas.
+  const contas = new Set<string | null>([null])
+  for (const { para } of revelado.revelacoes) if (para !== 'todos') for (const conta of para) contas.add(conta)
+  return chegaA(verbete, revelado, contas)
 }
 
 /** O que chega depois e ainda não chega agora. */
@@ -129,4 +152,22 @@ export function partesEmTexto(partes: readonly ParteQueChega[]): string {
     porForma.set(forma, daForma)
   }
   return [...soltas, ...[...porForma].map(([forma, nomes]) => (nomes.length === 0 ? `forma ${forma}` : `forma ${forma} (${nomes.join(', ')})`))].join(', ')
+}
+
+/**
+ * O que todo jogador passa a ler se o mestre revelar estas fontes: "nome, retrato, História"; de mais de um verbete, "Guarda
+ * (nome, retrato); Porto (nome, resumo)". Vazio = nada, como o que está na Lixeira. `porAlvoDe`: as revelações da campanha
+ * em que cada verbete se revela; `null` = em nenhuma.
+ */
+export function oQueVaiATodos(fontes: readonly LigacaoComVerbete[], porAlvoDe: (verbete: Verbete) => PorAlvo | null, verbetes: ReadonlyMap<string, Verbete>): string {
+  const vao = [...new Set(fontes.map(({ verbeteId }) => verbeteId))].flatMap((id) => {
+    const verbete = verbetes.get(id)
+    const porAlvo = verbete === undefined || estaNaLixeira(verbete) ? null : porAlvoDe(verbete)
+    if (verbete === undefined || porAlvo === null) return []
+    const deste = fontes.filter(({ verbeteId }) => verbeteId === id)
+    const partes = partesEmTexto(chegaA(verbete, comoFica(verbete, porAlvo, mudancasParaRevelar(deste, porAlvo, verbetes)), [null]))
+    return partes === '' ? [] : [{ titulo: verbete.titulo.trim() || 'Sem nome', partes }]
+  })
+  const [unico] = vao
+  return vao.length === 1 && unico !== undefined ? unico.partes : vao.map(({ titulo, partes }) => `${titulo} (${partes})`).join('; ')
 }

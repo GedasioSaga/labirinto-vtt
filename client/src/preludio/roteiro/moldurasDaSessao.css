@@ -1,0 +1,41 @@
+/*
+ * AS MOLDURAS DO QUADRO na aba Roteiro (28/12/2026): uma linha por moldura, na
+ * página estreita do livro (262 px). O anel de foco vem da roteiro.css, e os
+ * cartões, da sessoes.css (o mesmo item do "Revelar hoje").
+ */
+
+.pr-no-quadro > .pr-quieto { margin: 0 0 var(--lb-space-2); }
+.pr-no-quadro__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pr-no-quadro__linha { border-bottom: 1px solid var(--lb-gr-filete); }
+.pr-no-quadro__linha:last-child { border-bottom: 0; }
+.pr-no-quadro__cabeca { margin: 0; font: inherit; }
+.pr-no-quadro__abrir {
+  width: 100%; min-height: 36px; display: flex; align-items: center; gap: var(--lb-space-2); padding: var(--lb-space-1) 0;
+  border: 0; border-radius: var(--lb-radius-sm); background: none; color: var(--lb-color-parchment); text-align: left; cursor: pointer;
+}
+/* A seta gira; o conteúdo aparece inteiro, sem animar a altura: abrir e fechar é coisa de toda hora. */
+.pr-no-quadro__abrir > .gr-ic {
+  flex: none; width: 14px; height: 14px; color: var(--lb-color-parchment-faint); transform: rotate(-90deg);
+  transition: transform var(--lb-motion-fast) var(--lb-gr-ease-out);
+}
+.pr-no-quadro__abrir[aria-expanded='true'] > .gr-ic { transform: none; }
+.pr-no-quadro__abrir:active { background: var(--lb-gr-hover); }
+.pr-no-quadro__nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font: 400 var(--lb-font-size-md)/1.3 var(--lb-font-display); overflow-wrap: anywhere; }
+.pr-no-quadro__nome > strong { font-weight: 400; color: var(--lb-color-brass-bright); }
+.pr-no-quadro__nome > small { font: 400 var(--lb-font-size-xs)/1.35 var(--lb-font-sans); color: var(--lb-color-parchment-faint); }
+.pr-no-quadro__conta { flex: none; font: 400 var(--lb-font-size-xs)/1.2 var(--lb-font-sans); color: var(--lb-color-parchment-faint); }
+.pr-no-quadro__corpo { display: flex; flex-direction: column; align-items: stretch; gap: var(--lb-space-1); padding-bottom: var(--lb-space-3); }
+.pr-no-quadro__corpo > .pr-quieto { margin: 0; }
+.pr-no-quadro__corpo > .gr-bt { align-self: flex-start; }
+.pr-no-quadro__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lb-space-1); }
+.pr-no-quadro__motivo { flex-basis: 100%; font-size: var(--lb-font-size-xs); line-height: 1.4; color: var(--lb-color-parchment-dim); }
+.pr-no-quadro .pr-hoje__item:last-child { border-bottom: 0; }
+/* Aqui o resumo é o que o mestre lê para jogar: inteiro, com as quebras de linha, e não cortado em quatro como no pop da menção. */
+.pr-no-quadro .pr-hoje__resumo { display: block; overflow: visible; margin-bottom: var(--lb-space-1); white-space: pre-line; overflow-wrap: anywhere; }
+
+@media (hover: hover) and (pointer: fine) {
+  .pr-no-quadro__abrir:hover { background: var(--lb-gr-hover); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-no-quadro__abrir > .gr-ic { transition: none; }
+}

@@ -54,10 +54,11 @@ export type AnulacaoNoGolpe =
    * Anulou: o texto do registro, o SP a cobrar do alvo (0 = nada), o combate dele com o uso contado (`null` =
    * não mudou) e o `dano` que sobra (0 = tudo; o corte em parte deixa o resto, que segue pelos cortes do dano).
    * `passiva` = o cartão da passiva que anulou (B26: quem conta os disparos); ausente = foi o corte ou a condição.
+   * `textoPublico` = o que aconteceu, sem o que é da ficha do alvo (B34); ausente = o `texto` serve a todos.
    */
-  | { anulou: true; texto: string; paga: number; combate: CombateDoPersonagem | null; dano: number; passiva?: string; testes?: readonly TesteNaTela[] }
-  /** Nenhuma fonte valeu, e alguma tentou: o motivo, para o registro. */
-  | { anulou: false; texto: string; testes?: readonly TesteNaTela[] }
+  | { anulou: true; texto: string; textoPublico?: string; paga: number; combate: CombateDoPersonagem | null; dano: number; passiva?: string; testes?: readonly TesteNaTela[] }
+  /** Nenhuma fonte valeu, e alguma tentou: o motivo, para o registro. `textoPublico` como acima ('' = nada a dizer). */
+  | { anulou: false; texto: string; textoPublico?: string; testes?: readonly TesteNaTela[] }
 
 /** O que o golpe leva para as exceções: os tipos dele e os nomes da técnica, das condições e das formas ligadas de quem bate. */
 function oQueOGolpeTem(pedido: PedidoDaAnulacao): OQueOGolpeTem {
@@ -81,11 +82,11 @@ function motivoDaTentativa(tentativa: Tentativa): string {
   return `teste ${teste.d20} ${teste.modificador < 0 ? '-' : '+'} ${Math.abs(teste.modificador)} = ${teste.total} contra CD ${teste.cd}, não passou`
 }
 
-/** O que o corte deixa do dano e a linha do registro: tudo = "Intangível: X tomou 0 de dano"; em parte = "X anulou 15 do dano (45 → 30)". */
-function comOCorte(nomeDoAlvo: string, de: string, dano: number, corte: CorteDoAnula | undefined): { texto: string; dano: number } {
-  if (anulaTudo(corte)) return { texto: textoDoAnulado(nomeDoAlvo, de), dano: 0 }
+/** O que o corte deixa do dano e a linha do registro: tudo = "Intangível: X tomou 0 de dano"; em parte = "X anulou 15 do dano (45 → 30)". `semAFonte` = a mesma linha sem dizer de onde veio. */
+function comOCorte(nomeDoAlvo: string, de: string, dano: number, corte: CorteDoAnula | undefined): { texto: string; semAFonte: string; dano: number } {
+  if (anulaTudo(corte)) return { texto: textoDoAnulado(nomeDoAlvo, de), semAFonte: textoDoAnulado(nomeDoAlvo, ''), dano: 0 }
   const depois = danoDepoisDoCorte(dano, corte)
-  return { texto: textoDoAnuladoEmParte(nomeDoAlvo, de, dano, depois), dano: depois }
+  return { texto: textoDoAnuladoEmParte(nomeDoAlvo, de, dano, depois), semAFonte: textoDoAnuladoEmParte(nomeDoAlvo, '', dano, depois), dano: depois }
 }
 
 /** Os motivos das fontes que tentaram antes e não valeram, na frente do texto da que anulou. */
@@ -97,13 +98,20 @@ function comOsMotivos(motivos: readonly string[], texto: string): string {
 export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | null {
   const { turnos, alvo, sistema, nomeDoAlvo } = pedido
   const total = pedido.reducoes.find((reducao) => reducao.porcento >= PORCENTO_QUE_ANULA)
-  if (total !== undefined) return { anulou: true, texto: textoDoAnulado(nomeDoAlvo, total.nome), paga: 0, combate: null, dano: 0 }
+  const selosDele = selosDoToken(turnos.selos, pedido.alvoTokenId)
+  if (total !== undefined) {
+    // O selo do corte de um tipo só leva o tipo no nome ("Congelado (Impacto)").
+    const doSelo = selosDele.some((selo) => total.nome === selo.nome || total.nome.startsWith(`${selo.nome} (`))
+    return { anulou: true, texto: textoDoAnulado(nomeDoAlvo, total.nome), ...(doSelo ? {} : { textoPublico: textoDoAnulado(nomeDoAlvo, '') }), paga: 0, combate: null, dano: 0 }
+  }
   const temOGolpe = oQueOGolpeTem(pedido)
-  const { vale, motivos } = anulaDosSelos(selosDoToken(turnos.selos, pedido.alvoTokenId), temOGolpe, pedido.golpe.fatos)
+  const { vale, motivos: dosSelos } = anulaDosSelos(selosDele, temOGolpe, pedido.golpe.fatos)
   if (vale !== null) {
     const cortado = comOCorte(nomeDoAlvo, vale.nome, pedido.dano, vale.corte)
-    return { anulou: true, paga: 0, combate: null, dano: cortado.dano, texto: comOsMotivos(motivos, cortado.texto) }
+    return { anulou: true, paga: 0, combate: null, dano: cortado.dano, texto: comOsMotivos(dosSelos, cortado.texto) }
   }
+  // As condições do alvo estão à vista de todos; os motivos das passivas entram só no `texto`.
+  const motivos = [...dosSelos]
   const combate = turnos.combate?.[alvo.id] ?? combateVazio()
   const lembradas = combate.lembradas ?? []
   // Dados 3D, E3: os testes que as passivas rolaram (o alvo do golpe, contra a CD), para o efeito 'teste' (origem 'anular').
@@ -133,9 +141,10 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
     const depois: CombateDoPersonagem | null = comOUso === lembradas ? null : { ...combate, lembradas: comOUso.slice(-LEMBRADAS_MAX) }
     const cortado = comOCorte(nomeDoAlvo, nome, pedido.dano, regra.corte)
     // Bug G1-03 (28/11/2026): o porquê da fonte que tentou antes ("Intangível não anulou: o golpe tem Haki") fica na linha.
-    const anulou: AnulacaoNoGolpe = { anulou: true, texto: comOsMotivos(motivos, `${cortado.texto}${tentativa === null ? '' : ` (${tentativa.texto})`}`), paga, combate: depois, dano: cortado.dano, passiva: cartaoId }
+    const anulou: AnulacaoNoGolpe = { anulou: true, texto: comOsMotivos(motivos, `${cortado.texto}${tentativa === null ? '' : ` (${tentativa.texto})`}`), textoPublico: comOsMotivos(dosSelos, cortado.semAFonte), paga, combate: depois, dano: cortado.dano, passiva: cartaoId }
     return testes.length === 0 ? anulou : { ...anulou, testes }
   }
   if (motivos.length === 0) return null
-  return testes.length === 0 ? { anulou: false, texto: motivos.join('; ') } : { anulou: false, texto: motivos.join('; '), testes }
+  const semAnular: AnulacaoNoGolpe = { anulou: false, texto: motivos.join('; '), ...(motivos.length === dosSelos.length ? {} : { textoPublico: dosSelos.join('; ') }) }
+  return testes.length === 0 ? semAnular : { ...semAnular, testes }
 }

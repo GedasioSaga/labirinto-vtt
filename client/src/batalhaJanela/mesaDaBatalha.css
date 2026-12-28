@@ -209,6 +209,8 @@
 .mb-linha__quem > span { display: flex; align-items: center; min-width: 0; }
 .mb-linha__quem b { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mb-linha__quem small { font-size: 11px; color: var(--lb-color-parchment-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* As condições quebram a linha em vez de sumir no corte (B34): são elas que dizem por que a vez vai ser diferente. */
+.mb-linha__quem .mb-linha__marcas { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
 /* O nome abre o menu da carta (o mesmo da faixa do mestre). A seta só aparece na linha apontada ou com o foco: oito setas acesas poluem. */
 button.mb-linha__quem {
   margin: -4px -6px;

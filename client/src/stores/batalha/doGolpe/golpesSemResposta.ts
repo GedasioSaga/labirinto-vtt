@@ -4,10 +4,10 @@
  */
 import type { AlvoDoGolpe, GolpeDaBatalha } from '../../../lib/batalha/combate'
 import { efeitosDoLote, type TesteDaOrigem } from '../../../lib/batalha/efeitoDoTeste'
-import { resolverAlvo, textoDoGolpe } from '../../../lib/batalha/golpe'
+import { resolverAlvo, textosDoGolpe } from '../../../lib/batalha/golpe'
 import { golpeComOAlvo } from '../../../lib/batalha/marca'
 import { saidaDoPassar } from '../../../lib/batalha/reacao'
-import { novoIdDeLinha, type Reversao } from '../../../lib/batalha/registro'
+import { comAsNotas, novoIdDeLinha, type Reversao } from '../../../lib/batalha/registro'
 import type { TurnosDaCena } from '../../../lib/batalha/turnos'
 import { MESTRE, type LinhaNova, comMudanca, type EfeitoNovo, comEfeitos, nomeDoTokenNa, linhaAtualizada, partesDosLembretes } from '../cena'
 import { comOSelado } from '../selos'
@@ -92,15 +92,14 @@ export function criarGolpesSemResposta({ nucleo, fatiaDosSelos, paraAnular }: Pi
       const nomes = resolvidos.map((alvo) => nomeDoToken(alvo.tokenId))
       const quem = nomes.length === 1 ? (nomes[0] ?? '') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1] ?? ''}`
       // Kit magnético (E2): mais o que os acumuladores com "só em" ou teto fizeram ("Carga Magnética +1 (só nos golpes corpo a corpo)").
-      const doAcumulador = rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`
-      const texto = `${quem} não ${nomes.length === 1 ? 'reagiu' : 'reagiram'} ${porque} (${golpe.nome} de ${nomeDoToken(golpe.atacanteTokenId)})${doAcumulador}`
+      const textos = comAsNotas({ texto: `${quem} não ${nomes.length === 1 ? 'reagiu' : 'reagiram'} ${porque} (${golpe.nome} de ${nomeDoToken(golpe.atacanteTokenId)})` }, rastreado.notas)
       const linhaId = novoIdDeLinha()
-      const linha: LinhaNova = { id: linhaId, tipo: 'reacao', texto, tokenIds: [...new Set([golpe.atacanteTokenId, ...resolvidos.map((alvo) => alvo.tokenId)])], reversao: { tipo: 'composta', partes } }
+      const linha: LinhaNova = { id: linhaId, tipo: 'reacao', ...textos, tokenIds: [...new Set([golpe.atacanteTokenId, ...resolvidos.map((alvo) => alvo.tokenId)])], reversao: { tipo: 'composta', partes } }
       const personagemIds = resolvidos.flatMap((alvo) => (alvo.personagemId === null ? [] : [alvo.personagemId]))
       if (personagemIds.length > 0) linha.personagemIds = personagemIds
       // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.
       const atual = cenaDe(sceneKey) ?? cena
-      const comOGolpe = { ...atual, registro: linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(golpe, nomeDoToken), []) }
+      const comOGolpe = { ...atual, registro: linhaAtualizada(atual.registro, golpe.linhaId, textosDoGolpe(golpe, nomeDoToken), []) }
       gravarCena(sceneKey, { ...comMudanca(comOGolpe, novos, linha), efeitos: comEfeitos(atual.efeitos, efeitos) })
       avisarQuemCaiu(sceneKey, MESTRE)
       linhas.push(linhaId)

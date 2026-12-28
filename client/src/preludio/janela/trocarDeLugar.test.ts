@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { textoPlano, verbeteNovo } from '../../lib/preparo/enciclopedia'
-import type { TextoRico, Verbete } from '../../lib/preparo/tipos'
+import type { Quadro, TextoRico, Verbete } from '../../lib/preparo/tipos'
 import type { Canal } from '../../net/visaoDeTeste/canal'
 
 // As duas cópias da loja, numa máquina ocupada, passam dos 5 s de costume.
@@ -16,9 +16,12 @@ vi.setConfig({ testTimeout: 60_000 })
 const ID = 'vb-sessao-inventada'
 const ANTES = 'O cais dorme.'
 const MUDOU = { o: 'verbete', id: ID } as const
-const disco = vi.hoisted(() => ({ verbetes: new Map<string, string>(), demora: 5 }))
+const QUADRO = 'quadro-inventado'
+const disco = vi.hoisted(() => ({ verbetes: new Map<string, string>(), quadros: new Map<string, string>(), demora: 5 }))
 const fio = vi.hoisted(() => ({ daMesa: null as unknown }))
-const demorar = () => new Promise<void>((pronto) => setTimeout(pronto, disco.demora))
+const demorar = (ms = disco.demora) => new Promise<void>((pronto) => setTimeout(pronto, ms))
+/** Ler ou gravar um quadro, sempre depressa. */
+const DEMORA_DO_QUADRO_MS = 5
 
 vi.mock('../../lib/preparo/disco', async (importar) => ({
   ...(await importar<typeof import('../../lib/preparo/disco')>()),
@@ -37,6 +40,23 @@ vi.mock('../../lib/preparo/disco', async (importar) => ({
   },
   lerTempo: async () => ({ estado: 'novo' }),
 }))
+vi.mock('../../lib/preparo/quadros', async (importar) => {
+  const real = await importar<typeof import('../../lib/preparo/quadros')>()
+  const lerQuadro = async (id: string) => {
+    const guardado = disco.quadros.get(id)
+    await demorar(DEMORA_DO_QUADRO_MS)
+    return guardado === undefined ? { estado: 'novo' as const } : { estado: 'ok' as const, valor: JSON.parse(guardado) as Quadro, aviso: null }
+  }
+  return {
+    ...real,
+    lerQuadro,
+    listarQuadros: async () => (await Promise.all([...disco.quadros.keys()].map(async (id) => real.quadroNaLista(id, await lerQuadro(id))))).filter((um) => um !== null),
+    gravarQuadro: async (id: string, quadro: Quadro) => {
+      await demorar(DEMORA_DO_QUADRO_MS)
+      disco.quadros.set(id, JSON.stringify(quadro))
+    },
+  }
+})
 vi.mock('../../lib/preparo/ligacoes', () => ({ lerLigacoes: async () => ({ estado: 'novo' }), ligacoesVazias: () => ({ formato: 1, ligacoes: [] }) }))
 vi.mock('../midia', () => ({ prepararMidia: async () => null }))
 vi.mock('../../net/visaoDeTeste/canal', async (importar) => ({
@@ -72,6 +92,7 @@ async function osDoisLados() {
   fio.daMesa = daMesa
   const { usePreludio: principal } = await import('../estado/preludio')
   const { useDuasVersoes: avisoDaPrincipal } = await import('../estado/duasVersoes')
+  const { useQuadros: quadrosDaPrincipal } = await import('../quadro/estadoDosQuadros')
   const porta = await import('./portaDaJanela')
   const painel = await import('../aoLado/estado')
   const { mesaDoPreludio, sessaoDaMesa } = await import('./mesaDoPreludio')
@@ -81,7 +102,10 @@ async function osDoisLados() {
   const sessao = sessaoDaMesa(window.sessionStorage)
 
   vi.resetModules()
-  const { usePreludio: janela } = await import('../estado/preludio')
+  const { usePreludio: janela, agendarGravacaoDeFora } = await import('../estado/preludio')
+  const { chaveDaGravacaoDoQuadro, gravarQuadroAtual } = await import('../quadro/estadoDosQuadros')
+  /** O que o editor do quadro faz na janela a cada mudança: grava 800 ms depois dela. */
+  const desenhar = (quadro: Quadro) => agendarGravacaoDeFora(chaveDaGravacaoDoQuadro(QUADRO), () => gravarQuadroAtual(QUADRO, quadro))
   const { definirAvisoDeMudanca } = await import('./mudancas')
   const { ligarFioDoPreludio } = await import('./fioDaJanela')
   const abrirAJanela = () => {
@@ -104,13 +128,14 @@ async function osDoisLados() {
     desligar = () => ligado.desligar()
   }
   await Promise.all([principal.getState().carregar(), janela.getState().carregar(), andar(500)])
-  return { principal, avisoDaPrincipal, janela, porta, painel, mesa, abrirAJanela }
+  return { principal, avisoDaPrincipal, quadrosDaPrincipal, janela, desenhar, porta, painel, mesa, abrirAJanela }
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
   disco.demora = 5
   disco.verbetes.clear()
+  disco.quadros.clear()
   disco.verbetes.set(ID, JSON.stringify(comLinhas(verbeteNovo('sessao', 'Noite inventada', { campanhas: [] }, () => ID), ANTES)))
 })
 afterEach(() => {
@@ -147,6 +172,46 @@ it.each([
   escrever(principal, `${noPainel} E foge.`)
   await andar(9_000)
   expect(noDisco()).toBe('O barqueiro mente. E foge.')
+})
+
+it('o quadro mudado na janela: quem já voltou ao mapa vê o de agora, e o painel que abre em seguida ainda espera o texto', async () => {
+  /** O quadro da sessão, com o cartão do barqueiro na moldura pedida. */
+  const comCartaoNa = (moldura: string): Quadro => {
+    const forma = (id: string, type: string, parentId: string, props: object) => ({ id: `shape:${id}`, typeName: 'shape', type, parentId, x: 0, y: 0, props })
+    const registros = [{ id: 'page:p', typeName: 'page', index: 'a1' }, forma('cais', 'frame', 'page:p', { name: 'Cais', w: 300, h: 200 }), forma('ponte', 'frame', 'page:p', { name: 'Ponte', w: 300, h: 200 }), forma('barqueiro', 'character-card', `shape:${moldura}`, { personagemId: 'barqueiro', w: 90, h: 60 })]
+    return { formato: 1, nome: 'Quadro inventado', sessaoId: ID, tldraw: { store: Object.fromEntries(registros.map((um) => [um.id, um])) } }
+  }
+  disco.quadros.set(QUADRO, JSON.stringify(comCartaoNa('cais')))
+  const { principal, quadrosDaPrincipal, janela, desenhar, porta, mesa, abrirAJanela } = await osDoisLados()
+  const moldurasDoCartao = () => {
+    const { lista } = quadrosDaPrincipal.getState()
+    return lista.t === 'pronta' ? lista.quadros.map(({ leitura }) => leitura?.cartoes.map(({ molduraId }) => molduraId)) : lista.t
+  }
+  vi.spyOn(window, 'open').mockReturnValue({ closed: false, focus: () => undefined, close: () => undefined } as unknown as Window)
+  await mesa.abrir(null)
+  abrirAJanela()
+  // A aba Roteiro leu o quadro; o mestre arrasta o cartão na janela e volta ao mapa: o quadro só grava 800 ms depois, e a aba não pergunta de novo.
+  void quadrosDaPrincipal.getState().relerDaSessao(ID)
+  await andar(50)
+  expect(moldurasDoCartao()).toEqual([['shape:cais']])
+  desenhar(comCartaoNa('ponte'))
+  await andar(2_000)
+  expect(moldurasDoCartao()).toEqual([['shape:ponte']])
+
+  // O texto demora a ser relido, e o aviso do quadro chega no meio e termina antes: o painel não abre sem o texto.
+  disco.demora = 300
+  let noPainel = '(ainda na janela)'
+  porta.useJanelaDoPreludio.subscribe(({ aberta }) => {
+    if (!aberta) noPainel = naMemoria(principal)
+  })
+  escrever(janela, 'O barqueiro mente.')
+  await andar(700)
+  desenhar(comCartaoNa('cais'))
+  await andar(850)
+  expect([noDisco(), naMemoria(principal), moldurasDoCartao()]).toEqual(['O barqueiro mente.', ANTES, [['shape:cais']]])
+  const fim = mesa.fechar()
+  await andar(9_000)
+  expect([await fim, noPainel, moldurasDoCartao()]).toEqual([null, 'O barqueiro mente.', [['shape:cais']]])
 })
 
 it('do lado do mapa para a janela: o que o editor só entrega ao sair da tela já está no disco quando ela abre', async () => {

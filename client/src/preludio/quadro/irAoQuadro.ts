@@ -3,6 +3,7 @@ import { lugarDoVerbete } from '../enciclopedia/ListaDeVerbetes'
 import type { AlvoDaCitacao } from '../editor/citacao'
 import { usePreludio, type Lugar } from '../estado/preludio'
 import { quadroDaSessao, useQuadros } from './estadoDosQuadros'
+import { quadroAberto } from './quadroAtivo'
 
 /** De um quadro para fora e de volta: o verbete do cartão, a menção no texto dele e a citação de um ponto de outro quadro. */
 
@@ -19,8 +20,17 @@ export function abrirVerbeteDoQuadro(verbete: Verbete): void {
   ir(lugarDoVerbete(verbete, verbetes), { lugar: voltaDoQuadro(lugar), rotulo: 'Voltar ao quadro' })
 }
 
-/** Abre o quadro citado naquele ponto: o da sessão, na aba Quadro dela; os outros, em Quadros. */
+/**
+ * Abre o quadro citado naquele ponto: o da sessão, na aba Quadro dela; os outros,
+ * em Quadros. O que já está na tela só leva a câmera: o lugar seria o mesmo, e
+ * pedir a mesma forma pela segunda vez não faria nada.
+ */
 export function abrirCitacao(alvo: AlvoDaCitacao): void {
+  const naTela = quadroAberto()
+  if (alvo.formaId !== null && naTela?.id === alvo.quadroId) {
+    naTela.irAoCartao(alvo.formaId)
+    return
+  }
   const { verbetes, ir } = usePreludio.getState()
   const lista = useQuadros.getState().lista
   const resumo = lista.t === 'pronta' ? lista.quadros.find((quadro) => quadro.id === alvo.quadroId) : undefined

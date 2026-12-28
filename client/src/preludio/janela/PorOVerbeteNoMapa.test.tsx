@@ -49,8 +49,11 @@ it('verbete oculto: pergunta antes de pôr; "Pôr sem nome" põe, "Revelar o nom
   await clicar('Pôr sem nome')
   expect([vi.mocked(porVerbeteNoMapa).mock.calls.length, revelar.mock.calls.length]).toEqual([1, 0])
   await clicar('Pôr no mapa')
+  // A linha ligada ao botão diz o que vai, antes do clique.
+  const linhaDoBotao = botao('Revelar o nome e pôr')?.getAttribute('aria-describedby') ?? ''
+  expect(document.getElementById(linhaDoBotao)?.textContent).toContain('vai: nome. A descrição, a imagem e o que ele faz continuam com você.')
   await clicar('Revelar o nome e pôr')
-  expect(revelar).toHaveBeenCalledWith('camp', [{ alvo: alvoDoVerbete('vb'), para: 'todos' }])
+  expect(revelar).toHaveBeenCalledWith('camp', [{ alvo: alvoDoVerbete('vb'), para: 'todos', so: 'nomeERetrato' }])
   expect(porVerbeteNoMapa).toHaveBeenCalledTimes(2)
   // Já revelado: põe direto.
   act(() => usePreludio.setState({ revelados: new Map([['camp', { revelado: comRevelacoes(reveladoVazio(), [{ alvo: alvoDoVerbete('vb'), para: 'todos' }], '2026-12-24T10:00:00.000Z'), soLeitura: null }]]) as never })) // idem

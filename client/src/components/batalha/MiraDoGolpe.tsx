@@ -18,6 +18,7 @@ import { pegadaDaCasa, type Casa, type LadoDaMira } from '../../lib/batalha/area
 import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMover'
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
 import { descreverAlcance, olhaNaDiagonal } from '../../lib/batalha/alcance/forma'
+import type { ForaDasCasas } from '../../lib/batalha/alcance/quemEntra'
 import { ouvirCliqueNoMapa, useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
 import { ehNomeDeSelo } from '../../lib/batalha/selos'
 import { BotaoDaCalculadora, CalculadoraDeDano } from './CalculadoraDeDano'
@@ -44,7 +45,7 @@ import {
   type GolpeNaTela,
 } from './dadosDoMenu'
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
-import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, foraDaMira, formaOlhaParaUmLado, ladoDoPedidoDaMira, marcasDaAreaVirada, quemSaiAoMandar, TEXTO_SEM_O_CENTRO, textoDoForaDoAlcance } from './regraDaMira'
+import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, foraDaMira, formaOlhaParaUmLado, ladoDoPedidoDaMira, marcasDaAreaVirada, TEXTO_SEM_O_CENTRO, textoDoForaDoAlcance, todosQueSaemAoMandar } from './regraDaMira'
 import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
 import { alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoBotaoDeLancar, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
 import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
@@ -204,8 +205,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const [erro, setErro] = useState<string | null>(null)
   // Fase C do alcance: as casas só mostram; mandar com alvo, centro ou marcado fora delas pede "usar mesmo assim?".
   const [pedindoForaDoAlcance, setPedindoForaDoAlcance] = useState(false)
-  /** Fase E: quem ficou fora das casas ('centro' = o centro da área); `null` = a recusa veio do host (parede que a tela não mostra). */
-  const [foraQuem, setForaQuem] = useState<string | null>(null)
+  /** Fase E: quem ficou fora das casas (e o centro da área); `null` = a recusa veio do host (parede que a tela não mostra). */
+  const [foraQuem, setForaQuem] = useState<ForaDasCasas | null>(null)
   const botaoDoForaDoAlcance = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (pedindoForaDoAlcance) botaoDoForaDoAlcance.current?.focus({ preventScroll: true })
@@ -427,7 +428,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     const direcaoDoPedido = ladoDoPedidoDaMira(golpe, alvos, escolhaAgora)
     if (direcaoDoPedido !== null && direcaoDoPedido !== direcao) setDirecao(direcaoDoPedido)
     // Fase E do alcance: a conta com as condições de quem usa, como o host.
-    const quemSai = confirmouForaDoAlcance ? null : quemSaiAoMandar(golpe, alvos, { ...escolhaAgora, direcao: direcaoDoPedido }, oportunidade)
+    const quemSai = confirmouForaDoAlcance ? null : todosQueSaemAoMandar(golpe, alvos, { ...escolhaAgora, direcao: direcaoDoPedido }, oportunidade)
     if (quemSai !== null) {
       setErro(null)
       setForaQuem(quemSai)
@@ -737,7 +738,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
         {golpe.reviver === true && !alvos.some((alvo) => caidoQueOReviverServe(golpe, alvo)) && (
           <p className="bt-mira__nota">{golpe.contraInimigos === true ? 'Nenhum inimigo caiu' : 'Ninguém do seu lado caiu'}: reviver só vale em quem está com 0 de vida.</p>
         )}
-        {golpe.divide !== undefined && <p className="bt-mira__nota">{textoDoDanoDividido(base, marcados.length, golpe.divide)}</p>}
+        {golpe.divide !== undefined && <p className="bt-mira__nota">{textoDoDanoDividido(base, marcados.length - (golpe.area === undefined ? 0 : quantosFora), golpe.divide)}</p>}
         {balas.length > 0 && (
           <fieldset className="bt-mira__balas">
             <legend>{golpe.tipo === 'habilidade' ? 'Bala · entra no "Dano da Bala" da técnica' : 'Bala · a conta do dano muda com ela'}</legend>
@@ -952,7 +953,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                 Fora do alcance, usar mesmo assim?
               </p>
               <p className="bt-mira__fora-texto" id={`${idBase}-fora-texto`}>
-                {textoDoForaDoAlcance(foraQuem, alvos)}
+                {textoDoForaDoAlcance(foraQuem, alvos, golpe, marcados)}
               </p>
               <div className="bt-pendente__acoes">
                 <button ref={botaoDoForaDoAlcance} type="button" className="bt-botao bt-botao--batalha" onClick={() => lancar(undefined, true)}>

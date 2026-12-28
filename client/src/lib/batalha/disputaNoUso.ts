@@ -1,11 +1,11 @@
 import type { SistemaDeRpg } from '../sistemaDeRpg'
-import type { AlvoDoGolpe, CombateDoPersonagem, TesteNaTela } from './combate'
+import { comOsSegredos, type AlvoDoGolpe, type CombateDoPersonagem, type TesteNaTela } from './combate'
 import { quemUsaVence, rolarDisputa, textoDaDisputa, type FichaNaDisputa } from './disputa'
 import { testeDaDisputa } from './efeitoDoTeste'
 import type { GolpeLancado } from './golpe'
 import type { DisputaAMao } from './mecanicasAMao'
 import type { CategoriaDoTeste } from './mecanica/pecas'
-import { disputaComAResistencia, textoDaResistencia, type ResistenciaNoTeste } from './resiste'
+import { disputaComAResistencia, textoDaResistencia, trechosDaResistencia, type ResistenciaNoTeste } from './resiste'
 
 /**
  * A DISPUTA ROLADA LOGO AO USAR (conserto das fichas F2, fatia D; resposta
@@ -60,15 +60,16 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
   if (golpe === null) return { lancado, venceuEm: [], naoGastou: false, testes: [] }
   const venceuEm: string[] = []
   const testes: TesteNaTela[] = []
-  const alvos = golpe.alvos.map((alvo): AlvoDoGolpe => {
-    const doAlvo = ctx.fichaDoAlvo(alvo)
+  const alvos = golpe.alvos.map((noGolpe): AlvoDoGolpe => {
+    const doAlvo = ctx.fichaDoAlvo(noGolpe)
     if (doAlvo === null) {
-      venceuEm.push(alvo.tokenId)
-      return disputa.avisaSemFicha === true ? { ...alvo, disputa: TEXTO_DO_ALVO_SEM_FICHA } : alvo
+      venceuEm.push(noGolpe.tokenId)
+      return disputa.avisaSemFicha === true ? { ...noGolpe, disputa: TEXTO_DO_ALVO_SEM_FICHA } : noGolpe
     }
     const alvoTesta = disputa.testa === 'alvo'
     // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem no d20 dele ou o deixa passar sem rolar.
-    const resistencia = disputa.categoria === undefined ? null : (ctx.resistenciaDoAlvo?.(alvo, disputa.categoria) ?? null)
+    const resistencia = disputa.categoria === undefined ? null : (ctx.resistenciaDoAlvo?.(noGolpe, disputa.categoria) ?? null)
+    const alvo = comOsSegredos(noGolpe, trechosDaResistencia(resistencia, doAlvo.personagem))
     const daResistencia = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
     const comAResistencia = resistencia?.como === 'imune' ? null : disputaComAResistencia(disputa, resistencia)
     const resultado = comAResistencia === null ? null : rolarDisputa(comAResistencia, { testa: alvoTesta ? doAlvo : ctx.usa, usa: ctx.usa, resiste: alvoTesta ? ctx.usa : doAlvo, alvo: doAlvo }, ctx.sistema, ctx.carga, ctx.rolarD20)
@@ -91,7 +92,9 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
     // Resistir não é esquivar (07/12/2026): a saída "esquiva" fecha o alvo sem dano nem selo, e a marca tira o "Esquivar" e o "Ao esquivar".
     return { ...alvo, disputa: `${textoDoTeste}, não pegou: nada acontece`, podeReagir: false, saida: 'esquiva', danoFinal: 0, semDano: true, resistiuNoUso: true }
   })
-  const naoGastou = venceuEm.length === 0 && disputa.seQuemUsaPerde?.devolveOCusto === true
+  // B34: com todos os marcados fora da área não houve teste nenhum: "usar mesmo assim" gasta o golpe.
+  const ninguemNaArea = golpe.alvos.length === 0 && golpe.foraDaArea !== undefined
+  const naoGastou = venceuEm.length === 0 && !ninguemNaArea && disputa.seQuemUsaPerde?.devolveOCusto === true
   const novo = { ...golpe, alvos: naoGastou ? alvos.map((alvo) => ({ ...alvo, disputa: `${alvo.disputa ?? ''} (não gastou SP nem uso)`.trim() })) : alvos }
   const resolvidos = novo.alvos.filter((alvo) => alvo.danoFinal !== undefined)
   if (!naoGastou) return { lancado: { ...lancado, golpe: novo, resolvidos }, venceuEm, naoGastou, testes }

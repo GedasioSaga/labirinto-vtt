@@ -141,7 +141,7 @@ export function cleanTradeTerms(raw: TradeProposal): TradeProposal | null {
   return { de: cleanTradeFrom(raw.de), dou, peco: { itemIds, moedas: raw.peco.moedas } }
 }
 
-/** As coisas do Acervo limpas como a mochila as lê, só as que têm nome entre os itens dados e com `itemId`; uma por nome. */
+/** As coisas do Acervo limpas como a mochila as lê, só as que têm nome entre os itens dados e com `itemId` (ou a do verbete oculto, que só leva o nome); uma por nome. */
 function coisasDaTroca(brutas: readonly ItemParaDar[], itens: readonly string[]): ItemParaDar[] {
   const nomes = new Set(itens)
   const vistas = new Set<string>()
@@ -150,7 +150,7 @@ function coisasDaTroca(brutas: readonly ItemParaDar[], itens: readonly string[])
     const nome = cleanItemName(bruta.nome)
     const { nome: _nome, quantidade: _quantidade, ...resto } = bruta
     const dados = dadosDoItemLidos(resto)
-    if (!nomes.has(nome) || vistas.has(nome) || dados.itemId === undefined) continue
+    if (!nomes.has(nome) || vistas.has(nome) || (dados.itemId === undefined && dados.doVerbete?.solto === undefined)) continue
     vistas.add(nome)
     coisas.push({ ...dados, nome })
   }

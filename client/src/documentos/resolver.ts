@@ -63,11 +63,14 @@ export function embaralhar(texto: string, semente: number): string {
   return [...texto].map((letra) => (/\s/.test(letra) ? letra : LETRAS_DO_EMBARALHADO[Math.floor(proxima() * LETRAS_DO_EMBARALHADO.length)])).join('')
 }
 
-/** Os `itemId` das mochilas de quem lê (a da ficha, a do boneco): o que abre um trecho cifrado. */
-export function itensDeQuemLe(...mochilas: readonly (readonly Pick<CarriedItem, 'itemId'>[] | undefined)[]): Set<string> {
+/** Os `itemId` das mochilas de quem lê (a da ficha, a do boneco): o que abre um trecho cifrado. A chave que o mestre chama de outro jeito ainda abre. */
+export function itensDeQuemLe(...mochilas: readonly (readonly Pick<CarriedItem, 'itemId' | 'doVerbete'>[] | undefined)[]): Set<string> {
   const itens = new Set<string>()
   for (const mochila of mochilas) {
-    for (const vaga of mochila ?? []) if (vaga.itemId !== undefined) itens.add(vaga.itemId)
+    for (const vaga of mochila ?? []) {
+      const itemId = vaga.itemId ?? vaga.doVerbete?.solto?.peca
+      if (itemId !== undefined) itens.add(itemId)
+    }
   }
   return itens
 }

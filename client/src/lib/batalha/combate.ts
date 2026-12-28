@@ -294,6 +294,16 @@ export interface RolagemDaReacao {
   critico?: number
 }
 
+/** B34: um trecho do que aconteceu com uma ficha, com a versão de quem não a lê. */
+export interface TrechoDaFicha {
+  /** Como está no texto que o leva (o `disputa` ou o `reducaoDe` do alvo, a `notaDosRequisitos` do golpe). */
+  trecho: string
+  /** O que entra no lugar; '' = nada. */
+  publico: string
+  /** O personagem de quem a ficha é. */
+  de: string
+}
+
 export interface AlvoDoGolpe {
   tokenId: string
   personagemId: string | null
@@ -332,6 +342,8 @@ export interface AlvoDoGolpe {
   reducaoDe?: string
   /** F2 (fatia B): a disputa que o app rolou no acerto (Corta Cenoura), já em texto para o registro: "disputa d20 15+1 = 16 contra d20 8+2 = 10, o selo pegou". */
   disputa?: string
+  /** B34: os trechos do registro que têm outra versão para quem não lê a ficha (`textosDoGolpe`). Ausente = o mesmo texto para todos. */
+  segredos?: readonly TrechoDaFicha[]
   /** F2 (fatia D, Revigorar): o que a técnica fez no alvo além do dano, em texto para o registro ("tirou 2 debuffs, curou 100"). */
   nota?: string
   /**
@@ -356,6 +368,8 @@ export interface GolpeDaBatalha {
   nome: string
   /** Fase C do alcance: saiu com alvo ou centro fora das casas acesas, confirmado; a linha diz "(fora do alcance)". */
   foraDoAlcance?: true
+  /** B34: os marcados que ficaram fora da área do golpe confirmado: não estão nos `alvos` (o golpe não os pega), e a linha diz quem são. */
+  foraDaArea?: readonly string[]
   surpresa: boolean
   overload: boolean
   /** Q4: o dano vai direto ao HP, sem gastar o Escudo. O mestre pode trocar enquanto há alvo esperando. */
@@ -439,6 +453,8 @@ export interface GolpeDaBatalha {
    * reescrita alvo a alvo. Ausente = nada.
    */
   notaDosRequisitos?: string
+  /** B34: os trechos da `notaDosRequisitos` com outra versão para quem não lê a ficha (o teste na zona que o golpe deixou). */
+  segredosDaNota?: readonly TrechoDaFicha[]
 }
 
 /**
@@ -738,6 +754,11 @@ export const ROTULO_DO_NUMERO_MAX = 40
 export const NOME_DA_FORMA_MAX = 80
 /** F3: teto de um número da forma no fio (o mesmo do dano). */
 export const NUMERO_DA_FORMA_MAX = DANO_MAX
+
+/** B34: o alvo com mais estes trechos da ficha. Nenhum = o MESMO alvo. */
+export function comOsSegredos(alvo: AlvoDoGolpe, trechos: readonly TrechoDaFicha[]): AlvoDoGolpe {
+  return trechos.length === 0 ? alvo : { ...alvo, segredos: [...(alvo.segredos ?? []), ...trechos] }
+}
 
 /** O combate de quem ainda não fez nada nesta batalha. */
 export function combateVazio(): CombateDoPersonagem {

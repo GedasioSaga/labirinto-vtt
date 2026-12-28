@@ -65,6 +65,11 @@ export function contextoDeCamadas(map: CamposDeCamadas): ContextoDeCamadas {
   return novo
 }
 
+/** O que muda a resposta de `jogadorVe` e `jogadorVeItem`: a parte da chave de quem guarda uma conta feita com elas. */
+export function olhosDosJogadores(map: CamposDeCamadas): readonly unknown[] {
+  return [map.hiddenLayers, map.ocultasDoJogador, map.versaoDasCamadas, map.modeloCamadas]
+}
+
 /** Só o que `canInteract` olha. Carimbo, linha e marcador não têm `locked`: contam como destravados. */
 function trancaDoItem(item: object): Lockable {
   return 'locked' in item && typeof item.locked === 'boolean' ? { locked: item.locked } : {}

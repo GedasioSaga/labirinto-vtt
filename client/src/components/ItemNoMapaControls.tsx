@@ -175,7 +175,7 @@ export function ItemNoChaoControls({ item, forma, onChange, onTrocarForma }: Ite
           if (event.key === 'Enter') gravarNome()
         }}
       />
-      <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} />
+      <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} doItem={item.doVerbete} />
       <Toggle label="Pega sem pedir ao mestre" checked={item.livre === true} onChange={(livre) => onChange(comModoDePegar(item, livre))} />
       <DadosDoItemNoMapa item={item} forma={forma} onChange={onChange} onTrocarForma={onTrocarForma} />
     </>

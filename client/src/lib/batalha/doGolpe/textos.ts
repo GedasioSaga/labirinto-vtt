@@ -6,8 +6,10 @@
  * Texto do registro (seção 3.6): nunca HP, SP nem custo.
  */
 
-import { type VantagemNaRolagem, type RolagemDaReacao, type SaidaDaReacao, type AlvoDoGolpe, type GolpeDaBatalha, PERFURACAO_MAX } from '../combate'
+import { type VantagemNaRolagem, type RolagemDaReacao, type SaidaDaReacao, type AlvoDoGolpe, type GolpeDaBatalha, type TrechoDaFicha, PERFURACAO_MAX } from '../combate'
+import type { TextosDaLinha } from '../doRegistro/tipos'
 import { linhaComOGasto, textoDaSobra } from '../itemNaBatalha'
+import { listaComE } from '../mecanica/doResumo/numerosNaFrase'
 import { MULTIPLICADOR_DA_MARCA } from '../marca'
 import { porcentagemQuePerfura } from '../reacao'
 
@@ -127,6 +129,42 @@ export function textoDoGolpe(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: strin
   return golpe.sobraDoItem === undefined ? corpo : linhaComOGasto(corpo, textoDaSobra(golpe.sobraDoItem))
 }
 
+/** B34: o texto com a versão pública de cada trecho; o que some leva junto o "; " que o prendia aos outros. */
+export function comOsTrechosPublicos(texto: string, trechos: readonly TrechoDaFicha[]): string {
+  return trechos.reduce((atual, { trecho, publico }) => {
+    const semSobra = publico === '' ? atual.split(`; ${trecho}`).join('').split(`${trecho}; `).join('') : atual
+    return semSobra.split(trecho).join(publico)
+  }, texto)
+}
+
+/** De quem são os trechos, cada ficha uma vez. */
+function donosDosTrechos(trechos: readonly TrechoDaFicha[]): string[] {
+  return [...new Set(trechos.map((trecho) => trecho.de))]
+}
+
+/** B34: os textos de uma linha que não é a do golpe (a zona, a reação com técnica). Sem trecho: um texto só. */
+export function textosComOsTrechos(texto: string, trechos: readonly TrechoDaFicha[]): TextosDaLinha {
+  return trechos.length === 0 ? { texto } : { texto, publico: { texto: comOsTrechosPublicos(texto, trechos), segredoDe: donosDosTrechos(trechos) } }
+}
+
+function alvoNaVersaoPublica(alvo: AlvoDoGolpe): AlvoDoGolpe {
+  const { segredos, disputa, reducaoDe, ...resto } = alvo
+  if (segredos === undefined) return alvo
+  const daDisputa = comOsTrechosPublicos(disputa ?? '', segredos)
+  return { ...resto, ...(daDisputa === '' ? {} : { disputa: daDisputa }), ...(reducaoDe === undefined ? {} : { reducaoDe: comOsTrechosPublicos(reducaoDe, segredos) }) }
+}
+
+/** B34: a linha do golpe e, quando um alvo ou a nota têm trecho da ficha, a versão de quem não a lê. A troca vem antes do teto do registro. */
+export function textosDoGolpe(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string, depois = ''): TextosDaLinha {
+  const texto = textoDoGolpe(golpe, nomeDoToken, depois)
+  const daNota = golpe.segredosDaNota ?? []
+  const segredoDe = donosDosTrechos([...golpe.alvos.flatMap((alvo) => alvo.segredos ?? []), ...daNota])
+  if (segredoDe.length === 0) return { texto }
+  const semOsNomes: GolpeDaBatalha = { ...golpe, alvos: golpe.alvos.map(alvoNaVersaoPublica) }
+  if (golpe.notaDosRequisitos !== undefined) semOsNomes.notaDosRequisitos = comOsTrechosPublicos(golpe.notaDosRequisitos, daNota)
+  return { texto, publico: { texto: textoDoGolpe(semOsNomes, nomeDoToken, depois), segredoDe } }
+}
+
 function textoDoGolpeSemBala(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string): string {
   const marcas = [
     golpe.surpresa ? 'Surpresa' : null,
@@ -135,9 +173,11 @@ function textoDoGolpeSemBala(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: strin
     golpe.contraDe !== undefined ? 'contra-ataque' : null,
     // Fase C do alcance: o mestre lê depois que o golpe saiu confirmado fora das casas acesas.
     golpe.foraDoAlcance === true ? 'fora do alcance' : null,
+    // B34: quem estava marcado e o golpe de área não pegou.
+    golpe.foraDaArea === undefined ? null : `fora da área: ${listaComE(golpe.foraDaArea.map(nomeDoToken))}`,
   ].filter((marca): marca is string => marca !== null)
   const nomes = golpe.alvos.map((alvo) => nomeDoToken(alvo.tokenId))
-  const emQuem = nomes.length === 0 ? '' : ` em ${nomes.length === 1 ? (nomes[0] ?? '') : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1] ?? ''}`}`
+  const emQuem = nomes.length === 0 ? '' : ` em ${listaComE(nomes)}`
   const acao = golpe.bala === undefined ? `usa ${nomeComEscolha(golpe)}` : `atira com ${golpe.nome} (${golpe.bala.nome})`
   const comeco = `${nomeDoToken(golpe.atacanteTokenId)} ${acao}${emQuem}${marcas.length > 0 ? ` (${marcas.join(', ')})` : ''}`
   const [unico] = golpe.alvos

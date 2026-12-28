@@ -221,7 +221,8 @@ export interface Achado {
 const ANTES_DO_TRECHO = 48
 const DEPOIS_DO_TRECHO = 96
 
-function trechoEm(entrada: EntradaDaBusca, palavra: string): Trecho | undefined {
+/** O pedaço do texto em volta da palavra (já sem acento), para a lista mostrar onde bateu. */
+export function trechoEm(entrada: Pick<EntradaDaBusca, 'corpo' | 'corpoSemAcento'>, palavra: string): Trecho | undefined {
   const { texto, origem } = entrada.corpoSemAcento
   const posicao = texto.indexOf(palavra)
   if (posicao < 0) return undefined

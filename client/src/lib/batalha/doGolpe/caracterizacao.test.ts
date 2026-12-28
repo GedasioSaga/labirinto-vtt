@@ -109,8 +109,8 @@ describe('corte de golpe.ts: nada muda', () => {
       .sort()
     expect({ quantos: superficie.length, digital: digital(superficie.join(',')) }).toMatchInlineSnapshot(`
       {
-        "digital": "2c0374f5",
-        "quantos": 32,
+        "digital": "5fc59f13",
+        "quantos": 36,
       }
     `)
   })
