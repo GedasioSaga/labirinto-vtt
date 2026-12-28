@@ -29,6 +29,7 @@ import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostra
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import { mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
+import { comRetrato as comEsteRetrato } from '../../lib/preparo/retratoDaForma'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type ParaQuem } from '../../lib/preparo/revelado'
 import { ARQUIVO_DO_REVELADO, type Fluxo, type Revelado, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { cleanTradeTerms, tradeChange } from '../../lib/troca'
@@ -52,7 +53,7 @@ import { percursoDoTrem } from '../../regras/ferrovia/percurso'
 import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
 import { itemDaOferta } from '../../regras/itemDoAcervoParaElas'
 import { escondido, itemComNomeDoMestre, itemEmDia } from '../../regras/nomeDoVerbete'
-import { soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { LUGAR_INTEIRO, soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token, Trilho } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
@@ -139,7 +140,7 @@ const COMO_POR: Readonly<Record<ComoVaiAoMapa | TipoParaOMapa, () => Promise<voi
 /** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
 const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 'nada'>> = {
   'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'fazer-mapa': 'mapa',
-  ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada',
+  ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada', 'retrato-no-boneco': 'nada',
 }
 
 const QUANDO = '2026-12-24T11:00:00.000Z'
@@ -883,6 +884,40 @@ it('"Revelar o nome" leva só o nome, sem a foto da galeria no lugar do retrato;
 
   await porNoPreludio([...antes.verbetes.values()], antes.revelado)
   useMapStore.getState().loadMap(antes.map)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
+it('trocado o retrato de quem só mostra o nome e o retrato, a imagem de antes, que está no item e no "!" do mapa, não vai a ninguém', async () => {
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), posto: mapaPosto }
+  const comImagem = (letra: string, de: readonly Verbete[]) => de.map((um) => ({ ...um, formas: um.formas.map((forma) => comEsteRetrato(forma, `midia/${letra.repeat(64)}.png`)) }))
+  const [noItem, noPino] = [`midia:${FOTO}.png`, 'data:image/png;base64,SVNDQURFQU5URVM=']
+  const IMAGEM_DE_ANTES = new RegExp(`${noItem}|${noPino}|retratoTrocado|ISCA-(?:PESSOA|LUGAR|ITEM)-RESUMO`)
+  const naMesa = async (verbetes: readonly Verbete[], revelado: Revelado) => {
+    useMapStore.getState().loadMap({
+      ...antes.posto,
+      pins: antes.posto.pins.map((pin) => (pin.fonte?.secaoId === LUGAR_INTEIRO ? { ...pin, image: noPino } : pin)),
+      props: antes.posto.props.map((prop) => (prop.item?.doVerbete === undefined ? prop : { ...prop, item: { ...prop.item, imagem: noItem } })),
+    })
+    await porNoPreludio(verbetes, revelado)
+    mapaPosto = useMapStore.getState().map
+  }
+  const [umRosto, outro] = [comImagem('a', ocultos), comImagem('c', comImagem('a', ocultos))]
+  // O "!" só leva imagem quando há o que ler nele: uma seção do lugar vai junto.
+  const soORosto = comRevelacoes(antes.revelado, [...umRosto.flatMap((um) => mudancasDoNomeERetrato(um, {}, revelacoesPorAlvo(antes.revelado), 'todos')), { alvo: alvoDaSecao('vb-lugar', 'f', 's'), para: 'todos' }], QUANDO)
+
+  // Sem troca, a cópia do mapa é o retrato que elas já veem. No chão o item é só um brilho: quem mostra a imagem é a mochila.
+  const naMao: CarriedItem[] = [{ id: 'do-verbete', ...escondido(DO_ACERVO, 'vb-item') }]
+  await naMesa(umRosto, soORosto)
+  const semTroca = abrirSala(naMao).acabar()
+  for (const chega of [noItem, noPino]) expect(semTroca).toContain(chega)
+
+  await naMesa(outro, soORosto)
+  expect(onde(IMAGEM_DE_ANTES, abrirSala(naMao).acabar())).toBeNull()
+  const { vazou, naoRodou } = varrerOMestre(IMAGEM_DE_ANTES)
+  expect({ vazou, naoRodou, pedidos: varrerOsJogadores(IMAGEM_DE_ANTES).vazou }).toEqual({ vazou: [], naoRodou: [], pedidos: [] })
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.posto)
   mapaPosto = antes.posto
 }, PRAZO_MS)
 
