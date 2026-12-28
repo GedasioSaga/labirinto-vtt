@@ -1,6 +1,7 @@
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../lib/roomNesting'
 import type { Region } from '../types/map'
-import type { EfeitoDoPredio, JeitoDoPredio, MaterialDoPredio, PredioDaSala } from '../types/mapa/predios'
+import type { Epoca } from '../types/mapa/epoca'
+import { MATERIAIS_MODERNOS, type EfeitoDoPredio, type JeitoDoPredio, type MaterialDoPredio, type PredioDaSala } from '../types/mapa/predios'
 import { arestasDoContorno, fichasAtras, SUL_MINIMO, type FichaParaOVeu, type PredioNaTela } from './predio'
 
 /*
@@ -54,7 +55,22 @@ export const MATERIAL_DO_JEITO: Readonly<Record<JeitoDoPredio, MaterialDoPredio>
   templo: 'pedra',
 }
 
-export const materialDoPredio = (predio: Pick<PredioDaSala, 'jeito' | 'material'>): MaterialDoPredio => predio.material ?? MATERIAL_DO_JEITO[predio.jeito]
+/** A mesma tabela na cena moderna. O templo continua de pedra: igreja antiga existe em toda cidade de hoje. */
+const MATERIAL_DE_HOJE: Readonly<Record<JeitoDoPredio, MaterialDoPredio>> = {
+  casa: 'reboco',
+  sobrado: 'tijolo',
+  apartamento: 'concreto',
+  torre: 'vidro',
+  templo: 'pedra',
+}
+
+/** A parede do prédio: a que o mestre escolheu, senão a do jeito na época da cena. */
+export const materialDoPredio = (predio: Pick<PredioDaSala, 'jeito' | 'material'>, epoca?: Epoca): MaterialDoPredio =>
+  predio.material ?? (epoca === 'moderno' ? MATERIAL_DE_HOJE : MATERIAL_DO_JEITO)[predio.jeito]
+
+/** Janela de alumínio e porta de metal e vidro: em toda cena moderna, e na parede de hoje de qualquer cena. No templo, nunca. */
+export const fachadaDeHoje = (predio: Pick<PredioDaSala, 'jeito' | 'material'>, epoca?: Epoca): boolean =>
+  predio.jeito !== 'templo' && (epoca === 'moderno' || MATERIAIS_MODERNOS.has(materialDoPredio(predio, epoca)))
 
 /** O mais perto da parede em que alguém lê a placa: meia casa para fora. */
 const FORA_DA_FRENTE_EM_CASAS = 0.5

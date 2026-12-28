@@ -28,6 +28,8 @@ const VARIACOES_DA_PINTURA = 8
 export interface PredioParaDesenhar {
   readonly predio: PredioNaTela
   readonly material: MaterialDoPredio
+  /** Janela e porta de hoje (`fachadaDeHoje`). Ausente = as de sempre. */
+  readonly moderna?: true
   /** `#rrggbb` já resolvida. */
   readonly corDaParede: string
   /** Vazia = sem placa. */
@@ -151,7 +153,7 @@ export function criarPrediosRenderer(opcoes: { readonly movimento?: MovimentoDos
       const pe = semEvento(new Container())
       // A face girada deita junto com a parede, mas as janelas continuam em pé.
       pe.setFromMatrix(new Matrix(dx / largura, dy / largura, 0, 1, face.de.x * grade, face.de.y * grade))
-      pe.addChild(pintura(p, { largura, altura: corpo.altura, porAndar: predio.alturaDoAndar, portas, material: item.material, cor: item.corDaParede, semente }, grade))
+      pe.addChild(pintura(p, { largura, altura: corpo.altura, porAndar: predio.alturaDoAndar, portas, material: item.material, moderna: item.moderna, cor: item.corDaParede, semente }, grade))
       return pe
     })
   }
@@ -163,7 +165,7 @@ export function criarPrediosRenderer(opcoes: { readonly movimento?: MovimentoDos
     const portas = predio.portas
       .filter((porta) => porta.deX >= torre.x0 && porta.ateX <= torre.x1)
       .map((porta): PortaNaFace => ({ de: porta.deX - torre.x0, ate: porta.ateX - torre.x0, cor: porta.parede.door?.cor ?? null }))
-    const face = pintura(p, { largura, altura: torre.altura, porAndar: predio.alturaDoAndar, portas, andaresTapados: predio.andares, material: item.material, cor: item.corDaParede, semente: 0 }, grade)
+    const face = pintura(p, { largura, altura: torre.altura, porAndar: predio.alturaDoAndar, portas, andaresTapados: predio.andares, material: item.material, moderna: item.moderna, cor: item.corDaParede, semente: 0 }, grade)
     const pe = semEvento(new Container())
     pe.position.set(torre.x0 * grade, torre.y1 * grade)
     pe.addChild(face)
@@ -245,7 +247,7 @@ export function criarPrediosRenderer(opcoes: { readonly movimento?: MovimentoDos
 
   function chaveDe(item: PredioParaDesenhar, grade: number): string {
     const { predio } = item
-    return JSON.stringify([grade, item.material, item.corDaParede, item.placa, predio.andares, predio.alturaDoAndar, predio.contorno, predio.pecas, predio.portas.map((p) => [p.aresta, p.deX, p.ateX, p.parede.door?.cor ?? null])])
+    return JSON.stringify([grade, item.material, item.moderna ?? null, item.corDaParede, item.placa, predio.andares, predio.alturaDoAndar, predio.contorno, predio.pecas, predio.portas.map((p) => [p.aresta, p.deX, p.ateX, p.parede.door?.cor ?? null])])
   }
 
   // ---------- o corte e o véu ----------
