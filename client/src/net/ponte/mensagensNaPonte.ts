@@ -23,6 +23,7 @@ import type { AppliedPuzzle } from '../puzzleNoHost'
 import { PREFIXO_DA_IMAGEM_DO_CHAT } from '../protocoloDaImagemDoChat'
 import type { CampanhaNaPonte } from './campanhaNaPonte'
 import { avisarConexao } from './conexaoNaPonte'
+import type { EcoNaPonte, PedidoDeEco } from './ecoNaPonte'
 import type { ImagemDoChatNaPonte } from './imagemDoChatNaPonte'
 import { accountCredentialOf, entrouNaSala, parseClientId, type AccountCredential } from './leitoresDaPonte'
 import { KICK_ON_JOIN_ERROR, PLAYER_JOINED_TOAST_MS } from './limitesDaPonte'
@@ -88,12 +89,14 @@ export interface ContextoDasMensagens {
   askPedidoAoNpc: (pedido: PedidoAoNpc) => void
   askPurchase: (request: PurchaseRequest) => void
   announceTrade: (update: TradeUpdate) => void
-  applyDoorAndBroadcast: (door: AppliedDoor) => void
+  applyDoorAndBroadcast: (door: AppliedDoor, eco?: PedidoDeEco | null) => void
   applyNivelDaAguaAndBroadcast: (agua: AppliedNivelDaAgua) => void
   /** O MUNDO QUE MUDA (ideia 8): o gatilho acionado, para o mestre deixar (ou mudar na hora). */
   pedirMudancaDoMundo: (pedido: PedidoDoMundo) => void
   /** A AUTOMAÇÃO (fatia e): o toque que a lista deixou seguir, para rodar na hora ou pedir o Deixar. */
   pedirAutomacao: (toque: ToqueDaAutomacao) => void
+  /** O ECO DO MECANISMO: o da alavanca ligada direto na porta ou na água, e a frase de quem puxou. */
+  ecoDaPonte: Pick<EcoNaPonte, 'pedidoDe' | 'frase'>
   announceTranca: (aviso: TrancaAviso) => void
   announceDoacao: (doacao: Doacao) => void
   askBarDispute: (dispute: BarDispute) => void
@@ -176,6 +179,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     applyNivelDaAguaAndBroadcast,
     pedirMudancaDoMundo,
     pedirAutomacao,
+    ecoDaPonte,
     announceTranca,
     announceDoacao,
     askBarDispute,
@@ -416,14 +420,16 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     }
     // Antes da porta e da água: a tela que elas difundem já vai sem o aviso que some depois de usado.
     if (result.usoDaAlavanca !== undefined) deps.applyUsoDoAviso?.(result.usoDaAlavanca.pinId, result.usoDaAlavanca.sceneId)
+    const eco = result.usoDaAlavanca === undefined ? null : ecoDaPonte.pedidoDe({ tipo: 'pino', id: result.usoDaAlavanca.pinId }, result.usoDaAlavanca.sceneId)
     if (result.applyDoor !== undefined) {
       // Todos veem a porta nova: o mestre pela store, os jogadores pelo snapshot imediato.
-      applyDoorAndBroadcast(result.applyDoor)
+      applyDoorAndBroadcast(result.applyDoor, eco)
       // Com a chave, o aviso é o `doorKeyLine` logo abaixo (e sem quem destranque a porta nem abriu).
       // Com o ferrolho, é o da tranca: "passou o ferrolho" já diz que fechou.
       if (result.applyDoor.unlock !== true && result.trancaAviso === undefined) announceDoor(result.applyDoor)
     }
     if (result.applyNivelDaAgua !== undefined) applyNivelDaAguaAndBroadcast(result.applyNivelDaAgua)
+    ecoDaPonte.frase({ clientId }, eco)
     if (result.mudarOMundo !== undefined) pedirMudancaDoMundo(result.mudarOMundo)
     // A lista roda depois da ligação antiga (plano §3: "o antigo roda primeiro e a lista depois").
     if (result.automacao !== undefined) pedirAutomacao(result.automacao)

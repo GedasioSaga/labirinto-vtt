@@ -472,5 +472,13 @@
  *
  * 27/12/2026 (o caminho do veículo de disco), aditivo. `token.move.trilha` vai também no arrasto dele, com o giro em 0: o mestre
  * só a desenha, e o passo continua reto. O mestre antigo a ignora; sem ela, ele desliza em linha reta.
+ *
+ * 27/12/2026 (o eco do mecanismo, `protocoloDoEco.ts`), tudo aditivo. Mestre -> jogador: `eco.lugar` (os vãos do que ela viu se
+ * mexer e a força do efeito). Campos novos: `noise` leva `oQue` (a frase no lugar de "Um ruído") e `som`; `pin.lever.answer`
+ * leva `frase`, só a quem puxou. A página antiga ignora o tipo e os campos: lê "Um ruído a leste" e "Você puxou a alavanca".
+ *
+ * 27/12/2026 (os marcados da mira), aditivo. `batalha.mira` leva `alvos`, as fichas que a jogadora marcou, até `ALVOS_MAX`: o
+ * mestre pinta de vermelho a casa delas no mapa dele. Não vão em `batalha.miraNaMesa`: os outros jogadores seguem sem saber
+ * quem ela mira. O mestre antigo os ignora; a página antiga não os manda, e o mestre vê só as casas, como era.
  */
 export const PROTOCOL_VERSION = 1

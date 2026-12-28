@@ -5,6 +5,7 @@ import type { SignalMark, DestinationMark } from '../../lib/signals'
 import type { RemoteLaser } from '../../lib/laser'
 import type { NoteEntry, ClueEntry } from '../../net/protocol'
 import type { DiceRollEntry } from '../../lib/dice'
+import type { EcoNaTela } from '../../lib/eco/desenhoDoEco'
 import type { Pin, Stair, RegionPoint, Token, AlturaDoPiso } from '../../types/map'
 import type { VisitedPlace } from '../playerPlaces'
 import type { PersonalNote } from '../personalNotes'
@@ -26,6 +27,8 @@ export const NO_SIGNALS: SignalMark[] = []
 export const NO_DESTINATIONS: DestinationMark[] = []
 
 export const NO_PLAYER_LASERS: RemoteLaser[] = []
+
+export const SEM_ECOS: readonly EcoNaTela[] = []
 
 export const NO_NOTES: NoteEntry[] = []
 

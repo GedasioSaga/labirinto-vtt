@@ -88,6 +88,7 @@ describe('automacaoNoApp: o que roda pelo relógio e o que vai a outro dono', ()
         telas += 1
       },
       tocarSomAoVivo: () => ({ ok: true, enviados: 0 }),
+      soltarEco: () => undefined,
     }
     ligarSalaAAutomacao(() => sala)
     acionarDoMestre(ONDE)

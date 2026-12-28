@@ -29,7 +29,7 @@ export function emPeNaSala(map: MapaDeQuemEsta, sala: Region): RetanguloGirado[]
 /** A grade com as casas deles reservadas. Sala vazia de gente: a mesma grade. */
 export function comQuemEstaDePe(map: MapaDaGrade, grade: GradeDaSala, emPe: readonly RetanguloGirado[]): GradeDaSala {
   if (emPe.length === 0) return grade
-  const obstaculos = emPe.map((c, n) => ({ id: `em-pe-${n}`, x: c.x, y: c.y, width: c.largura, height: c.altura }))
+  const obstaculos = emPe.map((c, n) => ({ id: `em-pe-${n}`, x: c.x, y: c.y, width: c.largura, height: c.altura, rotation: c.giro }))
   const deles = gradeDaSala(map, grade.salaId, { obstaculos })?.ocupada
   return deles === undefined ? grade : { ...grade, reservada: grade.reservada?.map((v, i) => v | deles[i]) ?? deles }
 }

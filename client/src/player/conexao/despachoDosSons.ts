@@ -30,7 +30,6 @@ import {
   type SomHostMessage,
 } from '../../net/protocol'
 import type { PointNotice } from '../../lib/pointActions'
-import type { NoiseDirection } from '../../lib/noise'
 import { ehNumeroFinito as isFiniteNumber } from '../../lib/fio/validar'
 import type { DoorRequestPhase } from './avisos'
 import type { PlayerState } from './estado'
@@ -53,7 +52,7 @@ export interface ContextoDoDespachoDosSons {
   readonly closeSecretCheckCard: (kind: SecretCheckNoticeKind) => void
   readonly showPointNotice: (notice: PointNotice | undefined) => void
   readonly settlePointAction: (reply: PointActionReply) => void
-  readonly showNoise: (id: string, dir: NoiseDirection) => void
+  readonly showNoise: (noise: NonNullable<PlayerState['noise']>) => void
   readonly updateLaser: (next: LaserTrail) => void
   readonly updatePlayerLasers: (next: RemoteLaser[]) => void
   readonly setState: (patch: Partial<PlayerState>) => void
@@ -105,7 +104,8 @@ export function criarDespachoDosSons(ctx: ContextoDoDespachoDosSons) {
         if (ctx.state.status !== 'playing') return
         const noise = parseNoiseMessage(data)
         if (noise === null) return
-        ctx.showNoise(noise.id, noise.dir)
+        const { type: _tipo, ...ouvido } = noise
+        ctx.showNoise(ouvido)
         return
       }
       case 'laser': {

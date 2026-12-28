@@ -7,7 +7,8 @@
  * 3. "Ligar a um evento": o próximo clique no mapa escolhe o alvo, e o menu junto dele, a frase;
  * 4. "Acionar agora" (fatia d2): testa a lista na hora, com a frase do que fez e o Ctrl+Z;
  * 5. as ações de apoio (fatia d2): "Outros eventos" (estado, relógio pelo nome, aviso), "Modelos", copiar e colar;
- * 6. "Quem aciona" e o "Mais opções" fechado.
+ * 6. "Quem aciona" e o "Mais opções" fechado;
+ * 7. o "Eco" (27/12/2026): o que a sala sente quando isto move algo pesado longe daqui.
  */
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
@@ -22,6 +23,7 @@ import { AcoesDaLista } from '../aoAcionar/AcoesDaLista'
 import { LinhaDoEfeito } from '../aoAcionar/LinhaDoEfeito'
 import { useNomesDeFora } from '../aoAcionar/nomesDeFora'
 import { AvisoDeUsoDaPeca } from '../aoAcionar/AvisoDeUsoDaPeca'
+import { EcoDoAcionavel } from '../aoAcionar/EcoDoAcionavel'
 import { OpcoesDoAcionavel } from '../aoAcionar/OpcoesDoAcionavel'
 import * as R from '../aoAcionar/rotulosDoAoAcionar'
 import { IconeDoLivro } from './icones'
@@ -92,6 +94,7 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
       )}
       <AcoesDaLista acionavel={acionavel} nomes={nomes} abrirMaisOpcoes={() => setAbrirMais((n) => n + 1)} />
       <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} estados={estados} abrirMais={abrirMais} />
+      <EcoDoAcionavel acionavel={acionavel} />
       <AvisoDeUsoDaPeca key={`${acionavel.tipo}:${acionavel.id}`} acionavel={acionavel} />
     </section>
   )

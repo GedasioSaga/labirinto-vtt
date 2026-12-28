@@ -365,6 +365,9 @@ describe('a mira do golpe, antes do corte', () => {
               "cartaoId": "cartao",
               "tipo": "habilidade",
             },
+            "alvos": [
+              "tok_judge",
+            ],
             "centroId": "tok_judge",
           },
           "forma": {
@@ -414,6 +417,9 @@ describe('a mira do golpe, antes do corte', () => {
               "cartaoId": "cartao",
               "tipo": "habilidade",
             },
+            "alvos": [
+              "tok_judge",
+            ],
           },
           "forma": {
             "ate": 1,
@@ -508,6 +514,9 @@ describe('a mira do golpe, antes do corte', () => {
               "cartaoId": "cartao",
               "tipo": "habilidade",
             },
+            "alvos": [
+              "tok_judge",
+            ],
             "ponto": {
               "col": 6,
               "row": 5,

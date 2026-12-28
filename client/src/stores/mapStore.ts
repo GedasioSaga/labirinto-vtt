@@ -55,6 +55,7 @@ import { criarFatiaDoRalo } from './mapa/fatiaDoRalo'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
 import { criarFatiaDaAutomacao } from './mapa/fatiaDaAutomacao'
 import { criarFatiaDoAvisoDeUso } from './mapa/fatiaDoAvisoDeUso'
+import { criarFatiaDoEco } from './mapa/fatiaDoEco'
 import { criarFatiaDaEdicaoEmMassa } from './mapa/fatiaDaEdicaoEmMassa'
 import { criarFatiaDaMasmorra } from './mapa/fatiaDaMasmorra'
 import { criarFatiaDasAreasPresas } from './mapa/fatiaDasAreasPresas'
@@ -448,6 +449,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoInterior(ctx),
     ...criarFatiaDaAutomacao(ctx),
     ...criarFatiaDoAvisoDeUso(ctx),
+    ...criarFatiaDoEco(ctx),
     ...criarFatiaDoVisualNovo(ctx),
     ...criarFatiaDasSombras(ctx),
     ...criarFatiaDasBordas(ctx),
