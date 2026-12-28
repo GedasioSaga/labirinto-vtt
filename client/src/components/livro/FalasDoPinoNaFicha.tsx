@@ -81,7 +81,7 @@ function TextoLigado({ fonte, texto, situacao, onDesligar }: TextoLigadoProps) {
       <p className="lb-pino-ligado__texto">{texto.trim() === '' ? 'A seção ainda não tem texto.' : texto}</p>
       {situacao === 'segredo' && <Nota>Esta seção virou segredo no Prelúdio. Os jogadores não leem nada até você tirar o segredo ou desligar a entrada.</Nota>}
       {situacao === 'sumiu' && <Nota>A fonte sumiu do Prelúdio (o verbete ou a seção foram apagados), e os jogadores não leem mais este texto. Desligar deixa a cópia na entrada.</Nota>}
-      {situacao !== 'segredo' && situacao !== 'sumiu' && <QuemLeDoPreludio fonte={fonte} />}
+      {situacao !== 'segredo' && situacao !== 'sumiu' && <QuemLeDoPreludio fonte={fonte} seDesligar="Se você desligar, o texto copiado passa a ser do pino, e os jogadores leem quando ele for dito ou estiver Livre." />}
       <Acoes>
         <Botao variante="latao" tamanho="p" onClick={() => abrirNoPreludio({ verbeteId: fonte.verbeteId, aba: null, secaoId: fonte.secaoId })}>
           Abrir no Prelúdio

@@ -72,6 +72,9 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
       if (next !== map) withHistory(() => next)
     },
     setTokenImage: (id, image, imageData = null) => withHistory((map) => mapFactory.setTokenImage(map, id, image, imageData)),
+    porImagemNosTokens: (ids, image, imageData) => {
+      if (ids.length > 0) withHistory((map) => ids.reduce((acc, id) => mapFactory.setTokenImage(acc, id, image, imageData), map))
+    },
     renameToken: (id, name) => withHistory((map) => mapFactory.renameToken(map, id, name), `token-name:${id}`),
     updateToken: (id, patch) => withHistory((map) => {
       const next = { ...map, tokens: map.tokens.map((t) => (t.id === id ? { ...t, ...patch } : t)) }

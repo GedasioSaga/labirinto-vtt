@@ -23,6 +23,7 @@ import { consultaDaTerra, regioesDaTerra } from '../../lib/relevo'
 import { useToastStore } from '../toastStore'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { barradoPeloTrem } from './tremNaLinha'
 import { CHAVE_DOS_TRAVADOS, textoDosTravadosQueFicaram } from './textos'
 import { TEXTURA_ESCOLHIDA_PADRAO, texturaNaCena, CARIMBO_ESCOLHIDO_PADRAO, escolhaDoCarimbo, carimboNaCena } from './escolhasDasFerramentas'
 
@@ -185,6 +186,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
         useToastStore.getState().push('info', 'Esta cena já tem trilhos demais. Apague uma linha para traçar outra.')
         return false
       }
+      if (barradoPeloTrem(get().map, depois)) return false
       withHistory((m) => comTrilhos(m, depois), juntar === undefined ? undefined : `trilhos-${juntar}`)
       return true
     },

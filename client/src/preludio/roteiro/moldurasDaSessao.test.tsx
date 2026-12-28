@@ -141,6 +141,10 @@ it('sem texto, o quadro é o roteiro: Este mapa em primeiro e aberta, o Mostrar 
   act(() => useCatalogoDaMesa.setState({ mapas: { t: 'lido', valor: new Map([['map_ponte', { chave: 'map_ponte', nome: 'A ponte', caminho: '', cenas: null, abriu: true }]]) } }))
   await clicar('Ir ao mapa', corpo(2))
   expect(abertos).toEqual([{ chave: 'map_ponte', sceneId: '' }])
+  // Os de fora não têm moldura: o botão leva ao primeiro cartão deles.
+  await abrirLinha(3)
+  await clicar('Ver no quadro', corpo(3))
+  expect(usePainelAoLado.getState().pedido?.foco).toEqual({ quadroId: 'q', formaId: 'shape:caio' })
 
   // O mestre arrastou o Beto para a moldura do mapa: ao voltar à aba, a lista é a de agora.
   await irParaAPagina('ficha')

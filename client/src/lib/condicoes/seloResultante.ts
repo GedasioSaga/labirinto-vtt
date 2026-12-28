@@ -90,14 +90,16 @@ function semAEscolha(pedido: SeloDoGolpe): SeloDoGolpe {
  * pôs (a Marca "só de quem pôs"); `null` = o mestre. Condições personalizáveis (D1, D6): a condição é a que o pedido
  * escolheu (`condicaoDoPedido`), com as pilhas e a força dele; a variação leva a base e o rótulo (`regras.base`,
  * `regras.variacao`) e o nome da pílula; o "só o nome" nasce sem regra nenhuma (`SeloDaBatalha.semRegra`). B34: nas três
- * escolhas que moram na técnica, o selo diz de quem é a ficha (`SeloDaBatalha.regraDe`).
+ * escolhas que moram na técnica, o selo diz de quem é a ficha (`SeloDaBatalha.regraDe`). B33: também quando o número é dela (a
+ * regra própria, a força), que a tela de quem olha não lê pelo nome.
  */
 export function pedidoComACondicao(pedido: SeloDoGolpe, criadas: readonly CondicaoPropria[], quemPos: string | null): SeloDoGolpe {
   if (pedido.regras !== undefined) return semAEscolha(pedido)
   const daFicha: Pick<SeloDoGolpe, 'regraDe'> = quemPos === null ? {} : { regraDe: quemPos }
   if (pedido.semRegra === true) return { ...semAEscolha(pedido), semRegra: true, ...daFicha }
   const escolhida = condicaoDoPedido(pedido, criadas)
-  if (escolhida === null) return semAEscolha(pedido)
+  const comNumeroProprio = pedido.regra !== undefined || pedido.forca !== undefined
+  if (escolhida === null) return comNumeroProprio ? { ...semAEscolha(pedido), ...daFicha } : semAEscolha(pedido)
   // As pilhas do selo saem da tradução (no teto da condição), nunca do pedido cru.
   const { pilhas, ...resto } = semAEscolha(pedido)
   const comONome: SeloDoGolpe = escolhida.base === undefined || escolhida.variacao === undefined ? resto : { ...resto, nome: nomeDoSeloDaVariacao(escolhida.base, escolhida.variacao) }
@@ -106,7 +108,7 @@ export function pedidoComACondicao(pedido: SeloDoGolpe, criadas: readonly Condic
   // L5e (GUA (g)): a condição positiva sem natureza no pedido (o Guardado criado na técnica) nasce "buff": a pílula pinta
   // pela natureza, e sem ela o selo contava como debuff (vermelho, e o "limpa debuffs" o tiraria).
   if (selo.natureza === undefined && selo.regras?.tipo === 'positiva') selo.natureza = 'buff'
-  return pedido.propria === undefined && escolhida.base === undefined ? selo : { ...selo, ...daFicha }
+  return pedido.propria === undefined && escolhida.base === undefined && !comNumeroProprio ? selo : { ...selo, ...daFicha }
 }
 
 /**

@@ -55,6 +55,19 @@ describe('telas do item pegável', () => {
     expect([...container.querySelectorAll('button')].map((b) => b.textContent)).not.toContain('Pegar')
   })
 
+  // Item inteiro num pino sem texto: a descrição chegava, e o cartão dizia que o mestre não escreveu nada.
+  it('cartão: pino sem texto mostra a descrição que veio com o item, sem dizer que o mestre não escreveu nada', () => {
+    const textos = (pino: Partial<Pin>) => {
+      act(() => root.render(<PlayerPinCard pin={{ ...CHAVE, description: '', ...pino }} stairs={[]} onClose={vi.fn()} onTakeItem={vi.fn()} />))
+      expect(container.querySelector('.pp-pincard__question')?.textContent).toBe('Chave do Escudo')
+      return [...container.querySelectorAll('.pp-pincard__text')].map((um) => um.textContent)
+    }
+    expect(textos({ item: { nome: 'Chave do Escudo', descricao: 'Abre a porta do porão.' } })).toEqual(['Abre a porta do porão.'])
+    // Sem descrição, ou com o verbete ainda oculto, o cartão só diz o nome.
+    expect(textos({})).toEqual([])
+    expect(textos({ longe: true })).toEqual(['Chegue mais perto para ler.'])
+  })
+
   // 04/12/2026: o "Comigo" virou o "Inventário" do painel (pedido do dono).
   it('Inventário do painel: lista o que o jogador carrega; vazio diz que não há nada', () => {
     act(() => root.render(<PlayerBackpack items={[]} colleagues={[]} onGive={vi.fn()} />))

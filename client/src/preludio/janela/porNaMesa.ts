@@ -8,6 +8,7 @@ import { usePreludio } from '../estado/preludio'
 import { useMapaNaTela } from '../mesa/mapaNaTela'
 import { rumoDoNome } from '../mesa/nomesEmDia'
 import { ligarReveladoNaMesa } from '../mesa/reveladoNaMesa'
+import { contarIdaAoMapa } from './mesaNaJanela'
 import type { ComoVaiAoMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
 import { prepararVerbeteNaMesa } from './verbeteNaMesa'
 
@@ -43,6 +44,7 @@ function comoOsJogadoresPodemLer(coisa: CoisaDoVerbete): CoisaDoVerbete {
 export async function porVerbeteNaMesa(pedido: number, fonte: VerbeteParaOMapa, como: ComoVaiAoMapa, ficha: LigaFicha | null): Promise<string | null> {
   if (!haMapaNaTela()) return SEM_MAPA
   ligarReveladoNaMesa()
+  contarIdaAoMapa()
   const preparado = await prepararVerbeteNaMesa(fonte, como, ficha)
   if (!preparado.ok) return preparado.motivo
   comecarColocacao({ pedido, kind: 'exclamacao', nome: preparado.nome, coisa: comoOsJogadoresPodemLer(preparado.coisa) })

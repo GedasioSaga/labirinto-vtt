@@ -85,14 +85,18 @@ it('com a sessão 3 na tela, "bento" acha a nota da sessão 1, a segunda página
   expect(opcoes()).toEqual(['Nos quadrosRotasquadroRotas (Sessão 1)'])
 })
 
-it('com o quadro na tela, vale o que está escrito nele agora, e o Enter só leva a câmera', async () => {
-  const irAoCartao = vi.fn()
-  definirQuadroAberto({ id: 'rotas', nome: 'Rotas', editavel: true, cartoes: () => [], leitura: () => lerFoto(foto(forma('agora', 'note', 'page:1', { richText: rico('Bento acabou de fugir') }))), irAoCartao, porNoQuadro: vi.fn() })
+it('com o quadro na tela, vale o que está escrito nele agora, o nome também, e o Enter só leva a câmera', async () => {
+  const [irAoCartao, verTudo] = [vi.fn(), vi.fn()]
+  definirQuadroAberto({ id: 'rotas', nome: 'Rotas', editavel: true, cartoes: () => [], leitura: () => lerFoto(foto(forma('agora', 'note', 'page:1', { richText: rico('Bento acabou de fugir') }))), irAoCartao, verTudo, porNoQuadro: vi.fn() })
   await naTela(<BuscaGeral aoFechar={fechou} />)
   await procurar('bento')
   expect(opcoes()).toEqual(['Neste quadroBento acabou de fugirnota', 'Nos quadrosA casa do BentonotaDo Grimório'])
   await teclar('Enter')
   expect(irAoCartao).toHaveBeenCalledExactlyOnceWith('shape:agora')
+  await procurar('rotas')
+  expect(opcoes()).toEqual(['Neste quadroRotasquadro'])
+  await teclar('Enter')
+  expect(verTudo).toHaveBeenCalledOnce()
   expect(usePreludio.getState().lugar).toEqual({ secao: 'sessoes', sessaoId: 'sessao-3' })
 })
 

@@ -3,10 +3,11 @@ import { EditorContent, ReactRenderer, useEditor, useEditorState, type Editor, t
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion'
 import { create } from 'zustand'
 import { compararTitulos, ROTULO_DO_TIPO, semAcento, textoPlano } from '../../lib/preparo/enciclopedia'
+import { verbeteDaFicha } from '../../lib/preparo/fichaDoVerbete'
 import { igual } from '../../lib/preparo/juntarMudancas'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { alvoParaGravar, type AlvoNaMesa } from '../../lib/preparo/sessoes'
-import type { TextoRico, Verbete } from '../../lib/preparo/tipos'
+import type { TextoRico } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { estadoDoLink, mapaDaTelaAgora, pedirLeitura, useCatalogoDaMesa } from '../mesa/catalogo'
 import { EscolherNaMesa } from '../mesa/EscolherNaMesa'
@@ -173,14 +174,6 @@ function desenhoDaSugestao() {
 
 // ─── Links para a mesa ───────────────────────────────────────────────────────
 
-/** O verbete ligado à ficha (pela ficha do Livro do verbete): é para ele que o link de ficha leva, dentro do Prelúdio. */
-function verbeteDaFicha(alvo: Extract<AlvoNaMesa, { tipo: 'ficha' }>): Verbete | undefined {
-  for (const verbete of usePreludio.getState().verbetes.values()) {
-    if (verbete.liga?.fichas.some((ficha) => ficha.pastaId === alvo.pastaId && ficha.personagemId === alvo.personagemId) === true) return verbete
-  }
-  return undefined
-}
-
 function estadoDaMesa(alvo: AlvoNaMesa): EstadoDaMesaNoTexto {
   // O mapa aberto no editor vale pela memória (o que ainda não foi salvo conta); os outros, pelo disco.
   const estado = estadoDoLink(alvo, useCatalogoDaMesa.getState(), mapaDaTelaAgora())
@@ -189,7 +182,8 @@ function estadoDaMesa(alvo: AlvoNaMesa): EstadoDaMesaNoTexto {
   if (alvo.tipo === 'ficha') {
     // "Vigia: NPC na pasta Ilha." Sem baixar a primeira letra do "onde": "NPC" viraria "nPC".
     const sobre = estado.t === 'ok' ? `${estado.nome}: ${estado.onde}.` : 'Ficha do Livro do mestre.'
-    const verbete = verbeteDaFicha(alvo)
+    // O verbete ligado à ficha: é para ele que o link dela leva, dentro do Prelúdio.
+    const verbete = verbeteDaFicha(alvo, usePreludio.getState().verbetes)
     return verbete === undefined
       ? { quebrado: false, dica: `${sobre} Na mesa, clicar seleciona o boneco dela.`, abre: false }
       : { quebrado: false, dica: `${sobre} Abrir o verbete ${verbete.titulo || 'sem nome'}.`, abre: true }
@@ -203,7 +197,7 @@ function abrirDaMesa(alvo: AlvoNaMesa): void {
     void abrirNaMesaPeloPreludio(alvo.pinoId === undefined ? { chave: alvo.chave, sceneId: alvo.sceneId } : { chave: alvo.chave, sceneId: alvo.sceneId, pinoId: alvo.pinoId })
     return
   }
-  const verbete = verbeteDaFicha(alvo)
+  const verbete = verbeteDaFicha(alvo, usePreludio.getState().verbetes)
   if (verbete !== undefined) usePreludio.getState().ir({ secao: 'enciclopedia', tipo: verbete.tipo, verbeteId: verbete.id })
 }
 

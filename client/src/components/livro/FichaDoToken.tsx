@@ -48,6 +48,7 @@ import { TokenSizeControls, type TokenSizeControlsProps } from '../TokenSizeCont
 import { VeiculoDaFicha, type VeiculoDaFichaProps } from '../veiculo/VeiculoDaFicha'
 import type { TokenWatchControlsProps } from '../TokenWatchControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
+import { BonecoNoPreludio } from './BonecoNoPreludio'
 import { NomeDoPreludio } from './NomeDoPreludio'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { estaCongelada } from '../../regras/congelado'
@@ -405,6 +406,8 @@ export function FichaDoToken(props: FichaDoTokenProps) {
       />
       {/* Primeiro depois do tipo: é a pergunta que o mestre faz em voz alta no meio da cena. */}
       {props.tokenSeenBy !== undefined && <TokenSeenBy tokenId={token.id} {...props.tokenSeenBy} />}
+      {/* Fora do bloco Nome, que o mestre pode ter recolhido. */}
+      <BonecoNoPreludio key={token.id} token={token} />
       <Fichas>
         <FichaDoTokenLembrada id="nome" titulo="Nome" icone="ficha" padrao resumo={resumoDoNome(token)}>
           {/* `key` pela ficha: o "Outro nome" digitado e não confirmado não passa para a ficha seguinte. */}

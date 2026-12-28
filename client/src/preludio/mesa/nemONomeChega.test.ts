@@ -9,20 +9,30 @@
  * ou escrever por que ele não carrega nada do Prelúdio. Dados inventados (repositório público).
  */
 import { beforeAll, expect, it, vi } from 'vitest'
+import { itensParaJogador } from '../../lib/batalha/itemNaBatalha'
+import { definirMunicoesDasArmas } from '../../lib/batalha/municoesDoAcervo'
 import { trocaDeNomes } from '../../lib/batalha/nomesParaOJogador'
 import { novoDesafio } from '../../lib/desafios'
 import { itemDoAcervoNoMapa, objetoDeItem, pinoDeItem } from '../../lib/itemNoMapa'
 import { itemParaDar } from '../../lib/itemParaDar'
 import { applyItemChange, darDoAcervoChange, type ItemChange } from '../../lib/items'
+import { converterFichas } from '../../lib/itens/conversao/ficha'
+import { semAsPecasDoEfeito } from '../../lib/leituraDoItem'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { mochilaComAVagaEditada } from '../../lib/mochila/editarVaga'
+import { comAsCopiasEmDia, fichaComOEfeitoDoItem } from '../../lib/mochila/efeitoNasCopias'
 import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
 import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
+import type { Personagem } from '../../lib/personagem'
+import { mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
+import { comRetrato as comEsteRetrato } from '../../lib/preparo/retratoDaForma'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type ParaQuem } from '../../lib/preparo/revelado'
 import { ARQUIVO_DO_REVELADO, type Fluxo, type Revelado, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
+import { cleanTradeTerms, tradeChange } from '../../lib/troca'
 import { cassinoDaPeca } from '../../minigames/cassino/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { mapaComObjetoAberto, type AppliedObjetoAberto } from '../../net/objetoNoHost'
@@ -31,6 +41,7 @@ import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
 import type { AppliedPassagem } from '../../net/sessao/passagemNaSessao'
 import { desafioDePuzzleDoMapa, mapaComPuzzle, progressoDoDesafio, type AppliedPuzzle } from '../../net/puzzleNoHost'
 import { barcoPadrao } from '../../puzzles/barco/barco'
+import { idDaPeca } from '../../puzzles/doMotor/idDaPeca'
 import { misturaPadrao } from '../../puzzles/mistura/mistura'
 import type { Puzzle } from '../../puzzles/tipos'
 import { comPassagemNoMapa } from '../../regras/abreEFecha/trocar'
@@ -40,7 +51,9 @@ import { posicionar } from '../../regras/ferrovia/composicao'
 import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../../regras/ferrovia/naCena'
 import { percursoDoTrem } from '../../regras/ferrovia/percurso'
 import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
-import { escondido } from '../../regras/nomeDoVerbete'
+import { itemDaOferta } from '../../regras/itemDoAcervoParaElas'
+import { escondido, itemComNomeDoMestre, itemEmDia } from '../../regras/nomeDoVerbete'
+import { LUGAR_INTEIRO, soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token, Trilho } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
@@ -127,7 +140,7 @@ const COMO_POR: Readonly<Record<ComoVaiAoMapa | TipoParaOMapa, () => Promise<voi
 /** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
 const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 'nada'>> = {
   'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'fazer-mapa': 'mapa',
-  ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada',
+  ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada', 'retrato-no-boneco': 'nada',
 }
 
 const QUANDO = '2026-12-24T11:00:00.000Z'
@@ -259,7 +272,9 @@ const comOCassino = (map: MapData): MapData => ({
  */
 /** O que ele é e faz, além do texto do verbete: a frase do efeito, a nota do mestre e a categoria também são dele. */
 const O_QUE_ELE_FAZ = { descricao: PREMIO_DO_ACERVO.descricao, categoria: 'ISCA-TEXTO-CATEGORIA', efeitoResumo: 'ISCA-TEXTO-EFEITO', notaDaVaga: 'ISCA-TEXTO-NOTA' }
-const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ }
+/** A primeira foto da galeria: sem retrato, é ela que o item leva para o mapa e para o Acervo. */
+const FOTO = 'b'.repeat(64)
+const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, imagem: `midia:${FOTO}.png`, ...O_QUE_ELE_FAZ }
 const aoLado = (id: string, resto: Partial<Prop> = {}): Prop => ({ id, src: '', x: 225, y: 185, width: 40, height: 40, rotation: 0, linkedMapPath: null, ...resto })
 const seColhe = (sai: ColheitaDoObjeto['sai']): ColheitaDoObjeto => ({ itens: [{ id: 'linha', item: DO_ACERVO, quantidade: 1 }], vezes: 'sempre', para: 'jogador', sai })
 function puzzleAoLado(id: string, mudanca: Partial<Puzzle>): Desafio {
@@ -275,9 +290,9 @@ const PUZZLES = [
   puzzleAoLado('receita', { futuro: { ...misturaPadrao(), modo: 'receita', ingredientes: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome }] } }),
   puzzleAoLado('estaleiro', { futuro: { ...barcoPadrao(), avarias: [{ id: 'casco', materiais: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome, quantidade: 1 }], escondida: false }] } }),
 ]
-const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
+const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, imagem: DO_ACERVO.imagem, ...O_QUE_ELE_FAZ } }] }
 /** A mesma mercadoria no balcão de uma loja da População: quem atende vende na hora, sem o mestre, e compra da mochila. */
-const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
+const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, imagem: DO_ACERVO.imagem, ...O_QUE_ELE_FAZ } }] }
 const LOJISTA: Token = { id: 'lojista', characterId: null, name: 'Lojista', x: 225, y: 275, size: 1, image: null }
 /** O que ela já leva sem saber o que é: a peça do verbete oculto, e a que o mestre escondeu à mão. */
 const SEM_SABER: readonly CarriedItem[] = [
@@ -833,6 +848,79 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
   mapaPosto = antes.posto
 }, PRAZO_MS)
 
+it('"Revelar o nome" leva só o nome, sem a foto da galeria no lugar do retrato; revelar uma seção leva a seção, e não o resto da forma', async () => {
+  const comFoto = ocultos.map((um) => ({ ...um, formas: um.formas.map((forma) => ({ ...forma, imagens: [{ midia: `midia/${FOTO}.png`, legenda: 'ISCA-TEXTO-LEGENDA' }] })) }))
+  const verbetes = new Map(comFoto.map((um) => [um.id, um]))
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), map: useMapStore.getState().map, posto: mapaPosto }
+  // O item que o mestre pôs no mapa também nasceu com a foto.
+  useMapStore.getState().loadMap({
+    ...antes.map,
+    props: antes.map.props.map((prop) => {
+      const ligacao = prop.item?.doVerbete
+      return prop.item === undefined || ligacao?.guardado === undefined ? prop : { ...prop, item: { ...prop.item, doVerbete: { ...ligacao, guardado: { ...ligacao.guardado, ...O_QUE_ELE_FAZ, imagem: DO_ACERVO.imagem } } } }
+    }),
+  })
+  const revelar = async (revelado: Revelado, fontes: readonly LigacaoComVerbete[]): Promise<Revelado> => {
+    const novo = comRevelacoes(revelado, mudancasParaRevelar(fontes, revelacoesPorAlvo(revelado), verbetes), QUANDO)
+    await porNoPreludio(comFoto, novo)
+    mapaPosto = useMapStore.getState().map
+    return novo
+  }
+  const varrer = (isca: RegExp) => {
+    const { vazou, naoRodou } = varrerOMestre(isca)
+    return { vazou, naoRodou, pedidos: varrerOsJogadores(isca).vazou }
+  }
+  const NADA = { vazou: [], naoRodou: [], pedidos: [] }
+
+  const comONome = await revelar(antes.revelado, comFoto.map((um) => soONome(um.id)))
+  expect(varrer(new RegExp(`${TEXTO_DO_VERBETE.source}|${FOTO}`))).toEqual(NADA)
+  const oNome = abrirSala(SEM_SABER).acabar()
+  for (const nome of ['ISCA-LUGAR', 'ISCA-PESSOA', 'ISCA-ITEM']) expect(oNome).toContain(`"${nome}"`)
+
+  await revelar(comONome, comFoto.map((um) => ({ verbeteId: um.id, formaId: 'f', secaoId: 's' })))
+  expect(varrer(new RegExp(`ISCA-\\w+-(?:RESUMO|FORMA)|ISCA-TEXTO-|${FOTO}`))).toEqual(NADA)
+  const aSecao = abrirSala(SEM_SABER).acabar()
+  for (const chega of ['ISCA-LUGAR-SECAO', 'ISCA-ITEM-SECAO', 'ISCA-TEXTO']) expect(aSecao).toContain(chega)
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.map)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
+it('trocado o retrato de quem só mostra o nome e o retrato, a imagem de antes, que está no item e no "!" do mapa, não vai a ninguém', async () => {
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), posto: mapaPosto }
+  const comImagem = (letra: string, de: readonly Verbete[]) => de.map((um) => ({ ...um, formas: um.formas.map((forma) => comEsteRetrato(forma, `midia/${letra.repeat(64)}.png`)) }))
+  const [noItem, noPino] = [`midia:${FOTO}.png`, 'data:image/png;base64,SVNDQURFQU5URVM=']
+  const IMAGEM_DE_ANTES = new RegExp(`${noItem}|${noPino}|retratoTrocado|ISCA-(?:PESSOA|LUGAR|ITEM)-RESUMO`)
+  const naMesa = async (verbetes: readonly Verbete[], revelado: Revelado) => {
+    useMapStore.getState().loadMap({
+      ...antes.posto,
+      pins: antes.posto.pins.map((pin) => (pin.fonte?.secaoId === LUGAR_INTEIRO ? { ...pin, image: noPino } : pin)),
+      props: antes.posto.props.map((prop) => (prop.item?.doVerbete === undefined ? prop : { ...prop, item: { ...prop.item, imagem: noItem } })),
+    })
+    await porNoPreludio(verbetes, revelado)
+    mapaPosto = useMapStore.getState().map
+  }
+  const [umRosto, outro] = [comImagem('a', ocultos), comImagem('c', comImagem('a', ocultos))]
+  // O "!" só leva imagem quando há o que ler nele: uma seção do lugar vai junto.
+  const soORosto = comRevelacoes(antes.revelado, [...umRosto.flatMap((um) => mudancasDoNomeERetrato(um, {}, revelacoesPorAlvo(antes.revelado), 'todos')), { alvo: alvoDaSecao('vb-lugar', 'f', 's'), para: 'todos' }], QUANDO)
+
+  // Sem troca, a cópia do mapa é o retrato que elas já veem. No chão o item é só um brilho: quem mostra a imagem é a mochila.
+  const naMao: CarriedItem[] = [{ id: 'do-verbete', ...escondido(DO_ACERVO, 'vb-item') }]
+  await naMesa(umRosto, soORosto)
+  const semTroca = abrirSala(naMao).acabar()
+  for (const chega of [noItem, noPino]) expect(semTroca).toContain(chega)
+
+  await naMesa(outro, soORosto)
+  expect(onde(IMAGEM_DE_ANTES, abrirSala(naMao).acabar())).toBeNull()
+  const { vazou, naoRodou } = varrerOMestre(IMAGEM_DE_ANTES)
+  expect({ vazou, naoRodou, pedidos: varrerOsJogadores(IMAGEM_DE_ANTES).vazou }).toEqual({ vazou: [], naoRodou: [], pedidos: [] })
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.posto)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
 // ─── Renomeado antes de revelar ──────────────────────────────────────────────
 
 /** O título de antes, e o rótulo guardado nas menções. O resumo, a forma e a seção (`ISCA-PESSOA-RESUMO`) são texto, não cópia do título. */
@@ -921,6 +1009,20 @@ it('o que se põe depois da troca nasce com o título de agora, e o texto do ite
   expect([doAcervo?.item?.nome, novo?.item?.nome, novo?.item?.descricao]).toEqual(['NOVO-ITEM', 'NOVO-ITEM', 'Pertence a alguém'])
 })
 
+/** Como a coisa está no Acervo de agora: a foto, o texto, a regra e o efeito que a cópia na mochila segue. */
+const NOVO_NO_ACERVO = {
+  id: 'item_verbete_vb-novo',
+  nome: 'ISCA-NOVO',
+  imagem: `midia:${FOTO}.png`,
+  descricao: 'ISCA-TEXTO',
+  categoria: 'ISCA-TEXTO-CATEGORIA',
+  preco: 40,
+  empilhavel: true,
+  tipo: 'consumivel' as const,
+  etiquetas: ['ISCA-TEXTO-ETIQUETA'],
+  efeito: { mecanica: { versao: 1, acao: 'simples', alvo: { quem: 'aliados', forma: { tipo: 'um' } }, efeitos: [{ tipo: 'cura', recurso: 'hp', quanto: { fixo: 50 }, emQuem: 'alvo' }] }, gasta: 'um' as const, onde: 'sempre' as const },
+}
+
 it('o item do Acervo que o mestre põe no chão ou dá na mão também segue o verbete: oculto, ela lê "Item desconhecido"', async () => {
   await noPreludio([...renomeados, verbete('item', 'vb-novo', 'ISCA-NOVO', texto())], false)
   const paraDar = itemParaDar({ id: 'item_verbete_vb-novo', nome: 'ISCA-NOVO', imagem: null, descricao: 'ISCA-TEXTO', categoria: '', preco: null, empilhavel: true }, [])
@@ -934,4 +1036,33 @@ it('o item do Acervo que o mestre põe no chão ou dá na mão também segue o v
   const { pins, props, tokens } = useMapStore.getState().map
   const itens = [pins[0]?.item, props[0]?.item, tokens[0]?.mochila?.[0]]
   expect(itens.map((um) => [um?.nome, um?.doVerbete?.guardado?.nome])).toEqual(itens.map(() => ['Item desconhecido', 'ISCA-NOVO']))
+
+  // Com o nome escrito pelo mestre (na oferta de troca, no "Editar" da mochila, no item do mapa, no item novo) vai ele, e mais nada do verbete.
+  const deAgora = itemParaDar(NOVO_NO_ACERVO, [])
+  const semSaber = itemEmDia(deAgora, () => 'esconde')
+  const soComONome = itemEmDia(deAgora, () => 'soNome')
+  const termos = cleanTradeTerms({ de: '', dou: { itens: ['ISCA-NOVO'], moedas: 0, doAcervo: [itemDaOferta(deAgora, 'ISCA-NOVO', usePreludioNaMesa.getState().mesa)] }, peco: { itemIds: [], moedas: 0 } })
+  const trocado = termos === null ? null : tradeChange(ficha('ana', 225), termos.dou, termos.peco, () => 'trocada')
+  const renomeada = (item: typeof deAgora) => mochilaComAVagaEditada([{ id: 'vaga', ...item }], 'vaga', { nome: 'ISCA-NOVO', descricao: '', categoria: '', preco: null, quantidade: 1 })?.[0]
+  const escritaAMao = { id: 'a-mao', nome: 'ISCA-NOVO', empilhavel: true as const }
+  const comOutroNome = [escritaAMao, trocado?.mochilas[0]?.mochila[0], ...[semSaber, { ...soComONome, nome: 'Frasco' }].flatMap((item) => [renomeada(item), { id: 'do-mapa', ...itemComNomeDoMestre(item, 'ISCA-NOVO') }])]
+  // O que ela recebe depois de o mapa abrir, a batalha começar e a coisa ser salva no Acervo: é ali que a cópia segue o de agora.
+  const depoisDeSeguir = (vaga: CarriedItem) => {
+    const { personagens } = converterFichas([NOVO_NO_ACERVO], [{ id: 'f', nome: 'Ana', escolhas: {}, abas: {}, mochila: [vaga] } as unknown as Personagem]) // só o que a conversão e as cópias leem
+    const [emDia] = comAsCopiasEmDia(personagens, [NOVO_NO_ACERVO])
+    return emDia === undefined ? [] : (fichaComOEfeitoDoItem(emDia, NOVO_NO_ACERVO).mochila ?? [])
+  }
+  for (const vaga of comOutroNome) {
+    if (vaga === undefined) throw new Error('faltou o item com outro nome')
+    const [levada] = depoisDeSeguir(vaga)
+    expect(levada).toEqual({ id: vaga.id, nome: 'ISCA-NOVO', empilhavel: true, doVerbete: { verbeteId: 'vb-novo', solto: { peca: NOVO_NO_ACERVO.id } } })
+    // Só o mestre sabe que peça ela é: o puzzle que a pede continua aceitando.
+    expect(levada === undefined ? undefined : idDaPeca(levada)).toBe(NOVO_NO_ACERVO.id)
+  }
+  // Enquanto o que ele é espera o mestre, a lista de itens da batalha não diz nem o tipo dele.
+  definirMunicoesDasArmas([NOVO_NO_ACERVO])
+  const esperando = [semSaber, soComONome].flatMap((item, i) => depoisDeSeguir({ id: `espera-${i}`, ...item }))
+  expect(onde(new RegExp(`${TEXTO_DO_VERBETE.source}|${FOTO}|consumivel`), JSON.stringify(esperando.map(semAsPecasDoEfeito)))).toBeNull()
+  expect(itensParaJogador(esperando)).toEqual([])
+  definirMunicoesDasArmas([])
 })

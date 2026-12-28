@@ -16,11 +16,12 @@ import { pedirNaTeia } from '../teia/pedidoNaTeia'
 import { NaLinhaDoTempo } from '../tempo/NaLinhaDoTempo'
 import { EscolherLugar } from './EscolherLugar'
 import { FichaDoLivro } from './FichaDoLivro'
-import { Galeria, Retrato } from './Imagens'
+import { Galeria } from './Imagens'
 import { IconeLixeira } from './Lixeira'
 import { mandarParaALixeira, restaurarDaLixeira } from './lixeiraDoPreludio'
 import { moverLugares } from './moverLugares'
 import { NosQuadros } from './NosQuadros'
+import { RetratoDaPagina, UsarNoBoneco, type TrocaDoRetrato } from './RetratoDaPagina'
 import { AvisoDaLista, type Aviso } from './pastas/partesDaLista'
 import './lixeira.css'
 import './resumo.css'
@@ -299,6 +300,8 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
   /** A janela "Pôr dentro de…" (só o lugar). */
   const [escolhendoOnde, setEscolhendoOnde] = useState(false)
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  /** O retrato que acabou de ser posto: enquanto ele estiver à vista, dá para levá-lo ao boneco. */
+  const [retratoPosto, setRetratoPosto] = useState<{ readonly formaId: string; readonly midia: string } | null>(null)
   const artigo = useRef<HTMLElement>(null)
 
   const forma = verbete === undefined ? undefined : formaDe(verbete, formaVista)
@@ -386,6 +389,10 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
     if (movidos !== null) avisar(movidos.texto, movidos.desfazer)
   }
   const mudarForma = (formaId: string, fazer: (atual: Forma) => Forma) => mudar((atual) => ({ ...atual, formas: atual.formas.map((outra) => (outra.id === formaId ? fazer(outra) : outra)) }))
+  const trocouRetrato = ({ antes, midia, desfazer }: TrocaDoRetrato) => {
+    setRetratoPosto(midia === null ? null : { formaId: forma.id, midia })
+    avisar(midia === null ? 'Retrato tirado.' : antes === null ? 'Retrato posto.' : 'Retrato trocado.', desfazer)
+  }
   const mudarSecao = (secaoId: string, fazer: (atual: Secao) => Secao) =>
     mudarForma(forma.id, (atual) => ({ ...atual, secoes: atual.secoes.map((secao) => (secao.id === secaoId ? fazer(secao) : secao)) }))
 
@@ -493,7 +500,7 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
         )}
 
         <header className={`pr-verbete__cabeca ${documento ? 'pr-verbete__cabeca--doc' : ''}`}>
-          {!documento && <Retrato nome={verbete.titulo} midia={forma.retrato} tamanho="g" />}
+          {!documento && <RetratoDaPagina verbete={verbete} forma={forma} editavel={editavel} aoTrocar={trocouRetrato} />}
           <div className="pr-verbete__nomes">
             <h2 className="pr-sr" id="pr-verbete-titulo">
               {verbete.titulo || 'Sem nome'}
@@ -546,6 +553,10 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
             )}
           </div>
         </header>
+        {/* Só gente vira boneco. O retrato desfeito, tirado ou de outra forma leva a oferta embora. */}
+        {editavel && verbete.tipo === 'personagem' && retratoPosto?.formaId === forma.id && retratoPosto.midia === forma.retrato && (
+          <UsarNoBoneco key={retratoPosto.midia} verbeteId={verbete.id} formaId={forma.id} />
+        )}
 
         {revelavel && <RevelarVerbete verbete={verbete} forma={forma} documento={documento} campanha={campanha} revelacoes={revelacoes} />}
 
@@ -562,7 +573,8 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
                   alvo={alvoDaForma(verbete.id, forma.id)}
                   nome={`a forma ${forma.nome || 'sem nome'}`}
                   prefixo={verbete.formas.length > 1 ? 'Esta forma' : 'Forma'}
-                  explica="O jogador vê o nome, o retrato, o resumo e a galeria desta forma. As seções se revelam uma a uma."
+                  explica={`O jogador vê o nome, o retrato e o resumo desta forma. Sem retrato, vai a primeira imagem da galeria. ${verbete.formas.length > 1 ? 'Com mais de uma forma à vista, o cartão mostra a imagem da primeira que tem uma. ' : ''}As seções se revelam uma a uma.`}
+                  doItem={verbete.tipo === 'item'}
                   feminino
                   pequeno
                   acimaOculto={verbeteOculto ? 'O verbete ainda está oculto: esta forma só aparece depois que ele for revelado.' : null}

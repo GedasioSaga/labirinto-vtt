@@ -13,6 +13,8 @@
  * isso o estado nunca diverge entre as janelas.
  */
 
+import type { DivisaoDoGolpe, ExtraNaConta } from '../components/batalha/doMenu/contaDoGolpe'
+import type { CortesNaMira } from '../components/batalha/doMenu/cortesNaMira'
 import type { Direcao, LadoDaMira } from '../lib/batalha/area'
 import type { VidaNaLinha } from '../lib/batalha/registro'
 import type { ProximoCtrlZ } from '../regras/batalha/desfazerAUltima'
@@ -130,10 +132,24 @@ export interface GolpeNoEspelho {
    */
   salto?: SaltoNoEspelho
   /**
-   * B27: o que o golpe faz de diferente em cada ficha (o id dela → o texto), pela regra da mira: "fora do alcance" ou
-   * "Intangível: chega 0". A área que vira não entra aqui: quem fica fora dela muda com o lado (`area.pega`). Ausente = nada.
+   * B27: quem o golpe não pega de onde quem usa está (o id da ficha → "fora do alcance"), pela regra da mira. A área que vira
+   * não entra aqui: quem fica fora dela muda com o lado (`area.pega`). B33: e quem o dano não fere ("sem dano: só nos
+   * inimigos"). Ausente = ninguém.
    */
   notas?: Readonly<Record<string, string>>
+  /**
+   * B33: o que corta ou soma no dano em cada ficha (o id dela → a conta, `cortesNaMira`). A janela faz a frase com o Dano base e
+   * a Surpresa do ajuste. Ausente = nada corta em ninguém. Os três últimos campos são o resto da conta: só vêm com ela ou com a divisão.
+   */
+  cortes?: Readonly<Record<string, CortesNaMira>>
+  /** B33: o dano se divide entre os marcados: até quantos, e se é só a base. Ausente = cada um toma inteiro. */
+  divide?: DivisaoDoGolpe
+  /** Os multiplicadores da técnica em cada ficha com corte, ou em todas no golpe que se divide ("× 2 Execução"). */
+  extras?: Readonly<Record<string, readonly ExtraNaConta[]>>
+  /** A concentração guardada de quem bate; ausente = nenhuma. */
+  carga?: number
+  /** A técnica montada não multiplica a Surpresa. */
+  semSurpresa?: true
 }
 
 /** L8e: o salto que a mesa pergunta: quantos no máximo e, de cada ficha, quem cabe (do mais perto ao mais longe, com as casas). */

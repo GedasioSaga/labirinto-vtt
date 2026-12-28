@@ -85,6 +85,7 @@ import { AmbienteControls } from './AmbienteControls'
 import { AguaControls } from './AguaControls'
 import { TrilhoEscolhido, TrilhosControls } from './TrilhosControls'
 import { useFerramentaDosTrilhos } from '../stores/ferramentaDosTrilhos'
+import { apagarOTrilho } from '../stores/mudarOsTrilhos'
 import { PocaControls } from './PocaControls'
 import { GasControls } from './GasControls'
 import { ZonaControls } from './gente/ZonaControls'
@@ -266,7 +267,6 @@ export function PropertiesPanel({
   // TRILHOS (28/12/2026): a linha escolhida pela ferramenta ganha a mesma cabeça; pelo Selecionar, a mesma ficha.
   const idDoTrilhoNaFerramenta = useFerramentaDosTrilhos((s) => s.escolhido)
   const escolherTrilho = useFerramentaDosTrilhos((s) => s.escolher)
-  const apagarTrilho = useMapStore((state) => state.apagarTrilho)
   const trilhoDaFerramenta = useMapStore((state) =>
     activeTool !== 'trilhos' || idDoTrilhoNaFerramenta === null ? null : ((mapaDoPiso(state.map, state.pisoAtivo).trilhos ?? []).find((t) => t.id === idDoTrilhoNaFerramenta) ?? null),
   )
@@ -449,7 +449,7 @@ export function PropertiesPanel({
             identidade={{ icon: 'trilhos', type: 'Trilho', name: trilhoDaFerramenta.nome ?? null }}
             rotuloApagar="Apagar a linha inteira"
             onApagar={() => {
-              apagarTrilho(trilhoDaFerramenta.id)
+              apagarOTrilho(trilhoDaFerramenta.id)
               escolherTrilho(null)
             }}
             acoes={[]}

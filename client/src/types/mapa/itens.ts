@@ -102,13 +102,17 @@ export interface DadosDoItem {
 /**
  * `guardado`: o item de verdade enquanto o verbete está oculto; ausente = já revelado, e o item é ele mesmo.
  * `aindaOculto`: mostrado só com o nome e o retrato, o que ainda é só do mestre: tudo o que diz o que o item é ou faz (e a
- * imagem, se ela também espera). Vazio = o item não tem nada disso, mas segue mostrado pela metade. Os dois nunca andam
- * juntos. `type`: viaja como JSON.
+ * imagem, se ela também espera). Vazio = o item não tem nada disso, mas segue mostrado pela metade.
+ * `solto` (28/12/2026): o mestre deu outro nome ao que os jogadores não conheciam por inteiro. O item é dele e não segue mais
+ * nem o verbete nem o Acervo: sem o `itemId` à vista, nada de lá volta a ele. `peca` = que item do Acervo ele ainda é, só para
+ * o puzzle que o pede e para as contas do mestre.
+ * Dos três, um item só tem um. `type`: viaja como JSON.
  */
 export type ItemDoVerbete = {
   verbeteId: string
   guardado?: { nome: string } & Omit<DadosDoItem, 'doVerbete' | 'quantidade' | 'luz'>
   aindaOculto?: Omit<DadosDoItem, 'doVerbete' | 'quantidade' | 'luz' | 'itemId' | 'empilhavel'>
+  solto?: { peca?: string }
 }
 
 /** O bloco de requisitos guardado no item e na vaga: JSON puro (a vaga viaja como JSON da nuvem, como as peças do efeito). */

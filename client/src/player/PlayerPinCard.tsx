@@ -212,10 +212,15 @@ export function PlayerPinCard({
   // texto vazio é o do JOGO, nunca o de ponto de interesse nem o da dança.
   const textosDoSelo = textosDoJogoDoSelo(pin.minigameVisivel)
   const textosDoJogo = pin.kind === 'minigame' ? textosDoSelo : null
+  // ITEM PEGÁVEL: vem no recorte, numa cópia limpa (`lib/fogFilter.ts`). A descrição dele sai embaixo do nome. No pino sem texto
+  // a frase do "ainda não escreveu" some em todo item, também no que veio sem descrição: dizer uma coisa num e outra no outro
+  // contaria qual o mestre ainda guarda.
+  const item = itemOfPin(pin)
+  const descricaoDoItem = item?.descricao?.trim() ?? ''
   const textoDoCartao = longeParaLer
     ? 'Chegue mais perto para ler.'
     : descricao === ''
-      ? ehLoja || (textosDoJogo !== null && pin.minigameVisivel?.fala !== undefined)
+      ? ehLoja || item !== null || (textosDoJogo !== null && pin.minigameVisivel?.fala !== undefined)
         ? null
         : (textosDoJogo?.vazio ?? 'O mestre ainda não escreveu nada sobre este ponto.')
       : descricao
@@ -377,8 +382,6 @@ export function PlayerPinCard({
   const barrada = viagem && pin.barradaDaqui === true
   // Fechada (a chave ou com segredo) já não passa ninguém: barrar não muda nada.
   const podeBarrar = viagem && !pinoTrancado && !trancadaComSegredo && onBarrar !== undefined
-  // ITEM PEGÁVEL: o nome vem no recorte, numa cópia limpa (`lib/fogFilter.ts`).
-  const item = itemOfPin(pin)
   // SÓ IDA: o par é a chegada oculta. No pino de uma saída vem em `semVolta`;
   // numa encruzilhada, por saída (`soIda`). O destino continua sem aparecer.
   const semVolta = viagem && !encruzilhada && pin.semVolta === true
@@ -489,6 +492,7 @@ export function PlayerPinCard({
           // no livre o item só troca do chão para a mochila — "Dar a…" desfaz.
           <div className="pp-pincard__item">
             <p className="pp-pincard__question">{item.nome}</p>
+            {descricaoDoItem !== '' && descricaoDoItem !== descricao && <p className="pp-pincard__text">{descricaoDoItem}</p>}
             {onTakeItem !== undefined && (
               // Longe, apagado com o motivo, como o cartão do item no chão
               // (`PlayerItemCard`): `longe` é a mesma régua do "Pegar" no host.

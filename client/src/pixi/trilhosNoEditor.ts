@@ -2,30 +2,34 @@ import type { Graphics } from 'pixi.js'
 import type { RegionPoint, Trilho } from '../types/map'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDosTrilhos, type ModoDosTrilhos } from '../stores/ferramentaDosTrilhos'
+import { apagarOTrecho, apagarOTrilho, trocarOsTrilhos } from '../stores/mudarOsTrilhos'
 import { mapaDoPiso } from '../lib/pisos'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
 import { abismoNoPonto } from '../lib/abismo'
 import { abismosDoMapa } from '../lib/abismoPintado'
 import { pontoNaAgua } from '../lib/agua/forma'
-import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio, tirarBolinha } from '../lib/agua/bolinhas'
+import { apertoNaLinha, bolinhaNaLinha, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio } from '../lib/agua/bolinhas'
 import { tracoComReta } from '../lib/agua/formasRapidas'
 import { naBordaDoMapa } from '../lib/agua/pincel'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores } from '../lib/nevoa/escondidoDosJogadores'
 import { CAMADA_DOS_TRILHOS, trilhoNoPonto } from '../lib/trilhosNaSelecao'
+import { bolinhasDoTrilho, puxarLinha, semBolinha } from '../regras/ferrovia/ajuste'
 import { ALCANCE_DO_ENCAIXE, comPonteSozinha, linhaDoTraco, type LinhaDoTraco, type TracoDoMestre } from '../regras/ferrovia/ligarTraco'
-import { curvasFechadas, ehVolta, linhaDoTrilho, lugarNaLinha, maisPerto, naLinha, posDoS, raioPedido, sDaPos, type LinhaDoTrilho } from '../regras/ferrovia/linha'
+import { curvasFechadas, ehVolta, linhaDoTrilho, lugarNaLinha, maisPerto, naLinha, posDoS, sDaPos, type LinhaDoTrilho } from '../regras/ferrovia/linha'
 import { comPontasLigadas, encaixeNoPonto } from '../regras/ferrovia/malha'
+import { raioPedidoNaLinha } from '../regras/ferrovia/raio'
 import { LARGURA_DO_ACO, larguraDoLeito } from '../regras/ferrovia/tabelas'
-import { cortarTrecho, marcarTrecho, remapearTrechos } from '../regras/ferrovia/trechos'
+import { marcarTrecho, remapearTrechos } from '../regras/ferrovia/trechos'
+import { FECHAMENTO_DOIS_TOQUES_JANELA_MS, FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX } from './canvas/ponteiro/folgas'
 import { mapBoundsRect } from './drawMapBounds'
 import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOINT_RADIUS, HANDLE_VISUAL_RADIUS, SELECTION_COLOR, STROKE_WEIGHT } from './constants'
 
 /**
  * TRILHOS no editor (28/12/2026): os gestos da ferramenta. O painel diz o que o arrasto faz: traçar a linha (à mão ou ponto a ponto),
  * ajustar os pontos da escolhida, ou marcar o pedaço por onde o mouse passa (ponte, túnel, chão, apagar). Clicar sem arrastar escolhe a
- * linha em qualquer modo. Cada arrasto é UM passo do desfazer, e o mapa muda no máximo uma vez por quadro.
+ * linha em qualquer modo; ponto a ponto, o clique na que já está escolhida começa o ramal. Cada arrasto é UM passo do desfazer, e o mapa muda no máximo uma vez por quadro.
  */
 
 /** Arrasto menor que isto (casas) é clique. */
@@ -81,6 +85,8 @@ type Gesto =
   | { tipo: 'trecho'; modo: ModoDeTrecho; id: string; em: RegionPoint; de: number; andado: number; ultimo: RegionPoint }
   /** O apertar já fez tudo. */
   | { tipo: 'feito' }
+  /** Ponto a ponto: o apertar escolheu uma linha, e nenhum traçado começou. */
+  | { tipo: 'escolheu'; em: RegionPoint }
 
 /** Os pontos que têm bolinha, pela identidade: assim elas não pulam de lugar depois de um arrasto nem de um Ctrl+Z. */
 const comBolinha = new WeakSet<RegionPoint>()
@@ -94,7 +100,7 @@ function bolinhasDo(trilho: Trilho, grid: number): number[] {
   const fechada = ehVolta(trilho)
   const marcadas = pontos.flatMap((p, i) => (comBolinha.has(p) ? [i] : []))
   if (marcadas.length >= (fechada ? 3 : 2) && (fechada || (marcadas[0] === 0 && marcadas[marcadas.length - 1] === pontos.length - 1))) return marcadas
-  const novas = bolinhasDaForma(pontos, fechada, grid, false)
+  const novas = bolinhasDoTrilho(trilho, grid)
   marcar(pontos, novas)
   return novas
 }
@@ -118,6 +124,8 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
   let previa: readonly Trilho[] | null = null
   let cliques: RegionPoint[] = []
   let cursor: RegionPoint | null = null
+  /** O toque que acabou de escolher uma linha: o segundo do duplo clique, no mesmo lugar, não começa um traçado. */
+  let escolheu: { em: RegionPoint; quando: number } | null = null
 
   const grid = (): number => useMapStore.getState().map.grid
   const escala = (): number => {
@@ -133,7 +141,8 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     const { escolhido: id } = useFerramentaDosTrilhos.getState()
     return id === null ? undefined : (previa ?? doPiso()).find((t) => t.id === id)
   }
-  const escolherNoPonto = (p: RegionPoint): void => useFerramentaDosTrilhos.getState().escolher(trilhoNoPonto(doPiso(), useMapStore.getState().pisoAtivo, grid(), p))
+  const linhaNoPonto = (p: RegionPoint): Trilho | null => trilhoNoPonto(doPiso(), useMapStore.getState().pisoAtivo, grid(), p)
+  const escolherNoPonto = (p: RegionPoint): void => useFerramentaDosTrilhos.getState().escolher(linhaNoPonto(p))
   const temRascunho = (): boolean => cliques.length > 0 || gesto.tipo === 'mao' || gesto.tipo === 'ponto' || gesto.tipo === 'trecho'
 
   function descarregar(): void {
@@ -180,7 +189,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     }
     const trilho = useFerramentaDosTrilhos.getState().ponteSozinha ? comPonteSozinha(nova, vazioDaCena(), grid()) : nova.trilho
     if (!aMao) marcar(trilho.pontos, trilho.pontos.map((_, i) => i))
-    const entrou = useMapStore.getState().trocarTrilhos((trilhos) => (nova.continua ? trilhos.map((t) => (t.id === trilho.id ? trilho : t)) : [...trilhos, trilho]))
+    const entrou = trocarOsTrilhos((trilhos) => (nova.continua ? trilhos.map((t) => (t.id === trilho.id ? trilho : t)) : [...trilhos, trilho]))
     if (entrou) useFerramentaDosTrilhos.getState().escolher(trilho)
   }
 
@@ -201,7 +210,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     if (previa === null) return
     const depois = [...previa]
     previa = null
-    if (valeu) useMapStore.getState().trocarTrilhos(() => depois)
+    if (valeu) trocarOsTrilhos(() => depois)
     dep.prever(null)
   }
 
@@ -220,8 +229,11 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     g.stroke({ ...estilo, cap: 'round', join: 'miter' })
   }
 
+  /** Pelo mapa, e nunca pela prévia: o trem está na linha guardada, e o caminho dele só muda no soltar. */
+  const raioDaLinha = (trilho: Trilho): number => raioPedidoNaLinha(useMapStore.getState().map, trilho)
+
   function marcarCurvasFechadas(trilho: Trilho, linha: LinhaDoTrilho): void {
-    for (const { de, ate } of curvasFechadas(linha, raioPedido(trilho.bitola), grid())) {
+    for (const { de, ate } of curvasFechadas(linha, raioDaLinha(trilho), grid())) {
       tracar(linha, de, ate, 0, { width: larguraDoLeito(trilho.bitola) * grid(), color: COR_DO_APERTO, alpha: 0.28 })
     }
   }
@@ -300,12 +312,11 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     const fimDaFaixa = inteira ? linha.fim : posDoS(linha, naLinha(linha, b))
     // Na volta fechada a faixa pode passar pelo começo: o fim dela vem uma volta depois.
     const posB = linha.fechada && fimDaFaixa < posA ? fimDaFaixa + linha.fim : fimDaFaixa
-    const { trocarTrilhos } = useMapStore.getState()
     if (modo === 'apagar') {
-      trocarTrilhos((trilhos) => trilhos.flatMap((t) => (t.id === id ? cortarTrecho(trilho, posA, posB, grid(), () => crypto.randomUUID()) : [t])))
+      apagarOTrecho(trilho, posA, posB)
       return
     }
-    trocarTrilhos((trilhos) => trilhos.map((t) => (t.id === id ? marcarTrecho(trilho, posA, posB, modo === 'chao' ? null : modo, grid()) : t)))
+    trocarOsTrilhos((trilhos) => trilhos.map((t) => (t.id === id ? marcarTrecho(trilho, posA, posB, modo === 'chao' ? null : modo, grid()) : t)))
   }
 
   /** No Ajustar, com a escolhida: a bolinha (Alt tira), o meio ou a própria linha (nasce uma bolinha), o leito (move tudo). */
@@ -324,11 +335,11 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
         return true
       }
       const minimo = fechada ? 3 : 2
-      const sem = tirarBolinha(pontos, marcadas, naBolinha, fechada, minimo)
+      const sem = semBolinha(trilho, marcadas, naBolinha, minimo, grid())
       if (sem === null) dep.avisar(`O trilho precisa de pelo menos ${minimo} pontos.`)
       else {
         marcar(sem.pontos, sem.marcadas)
-        useMapStore.getState().trocarTrilhos(() => trocar(todos, remapearTrechos(trilho, sem.pontos, grid())))
+        trocarOsTrilhos(() => trocar(todos, remapearTrechos(trilho, sem.pontos, grid())))
       }
       gesto = { tipo: 'feito' }
       return true
@@ -370,6 +381,22 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     if (trilho === undefined || ehVolta(trilho) || !naPonta) return livre
     const outros = g.todos.filter((t) => t.id !== g.id && Math.abs(t.bitola - trilho.bitola) < 0.05)
     return encaixeNoPonto(outros, livre, trilho, ALCANCE_DO_ENCAIXE * grid(), grid())?.em ?? livre
+  }
+
+  /** Ponto a ponto, sem traçado aberto: `true` = este toque foi para escolher uma linha. */
+  function escolherAntesDoTracado(em: RegionPoint): boolean {
+    const antes = escolheu
+    escolheu = null
+    const deNovo = antes !== null && performance.now() - antes.quando <= FECHAMENTO_DOIS_TOQUES_JANELA_MS && Math.hypot(em.x - antes.em.x, em.y - antes.em.y) * escala() <= FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX
+    if (deNovo) {
+      gesto = { tipo: 'feito' }
+      return true
+    }
+    const linha = linhaNoPonto(em)
+    if (linha === null || linha.id === useFerramentaDosTrilhos.getState().escolhido) return false
+    useFerramentaDosTrilhos.getState().escolher(linha)
+    gesto = { tipo: 'escolheu', em }
+    return true
   }
 
   function andarNoTrecho(g: Extract<Gesto, { tipo: 'trecho' }>, p: RegionPoint): void {
@@ -414,7 +441,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
         return
       }
       if (modo !== 'desenhar') {
-        const trilho = trilhoNoPonto(doPiso(), useMapStore.getState().pisoAtivo, grid(), em)
+        const trilho = linhaNoPonto(em)
         if (trilho === null) {
           gesto = { tipo: 'escolher', em }
           return
@@ -424,6 +451,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
         return
       }
       if (traco === 'pontos') {
+        if (cliques.length === 0 && escolherAntesDoTracado(em)) return
         cliques = [...cliques, em]
         cursor = em
         gesto = { tipo: 'ponto' }
@@ -459,7 +487,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
         noQuadro(() => {
           const trilho = g.todos.find((t) => t.id === g.id)
           if (trilho === undefined) return
-          const pontos = arrastarBolinha(g.pontos, g.marcadas, g.k, alvo, ehVolta(trilho))
+          const pontos = puxarLinha(g.pontos, g.marcadas, g.k, alvo, ehVolta(trilho), raioDaLinha(trilho), grid())
           marcar(pontos, g.marcadas)
           mostrarPrevia(trocar(g.todos, remapearTrechos(trilho, pontos, grid())))
         })
@@ -485,6 +513,8 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
       }
       descarregar()
       gesto = { tipo: 'nenhum' }
+      // A pausa do duplo clique conta do soltar do primeiro toque.
+      if (g.tipo === 'escolheu') escolheu = { em: g.em, quando: performance.now() }
       largarPrevia(true)
       if (g.tipo === 'mao') {
         if (p !== null) {
@@ -511,9 +541,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
       const pontos = semRepetir(cliques, PONTOS_JUNTOS_PX / escala())
       cliques = []
       gesto = { tipo: 'nenhum' }
-      // Um clique só em cima de uma linha é escolher, como no traço à mão.
       if (pontos.length > 1) criar(pontos, false)
-      else if (pontos.length === 1) escolherNoPonto(pontos[0])
       desenharEscolhido()
     },
     tirarUltimoPonto() {
@@ -539,7 +567,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     apagarEscolhido() {
       const trilho = escolhido()
       if (trilho === undefined) return false
-      useMapStore.getState().apagarTrilho(trilho.id)
+      apagarOTrilho(trilho.id)
       useFerramentaDosTrilhos.getState().escolher(null)
       return true
     },

@@ -189,6 +189,8 @@ export interface AcoesDosObjetos {
   releaseCarriedToken: (carriedId: string) => void
   /** `imageData`: cópia auto-contida que viaja até o jogador (ver lib/tokenPhoto.ts). Omitido = sem cópia. */
   setTokenImage: (id: string, image: string | null, imageData?: string | null) => void
+  /** A mesma imagem em vários tokens (os bonecos de uma pessoa só), num passo só do Ctrl+Z. */
+  porImagemNosTokens: (ids: readonly string[], image: string, imageData: string | null) => void
   /** Campo Nome do painel do token — com histórico, mesmo padrão de `setRoomName`. */
   renameToken: (id: string, name: string) => void
   /**

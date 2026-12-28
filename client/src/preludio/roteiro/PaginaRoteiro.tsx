@@ -150,7 +150,7 @@ interface SessaoNoLivroProps {
   chaveDoMapa: string | null
   /** A sessão guardada com este mapa; `null` = nenhuma ainda. */
   gravada: string | null
-  /** A página está na tela (o Livro a mantém montada fechada): é quando o quadro se relê. */
+  /** A página está na tela (o Livro a mantém montada fechada): ao aparecer, o quadro se relê; ao sair, a linha pela metade entra na lista. */
   aVista: boolean
   aoAbrirNaMesa: AbrirNaMesa
 }
@@ -210,7 +210,7 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
         <RevelarHoje key={sessao.id} sessao={sessao} editavel={false} tituloId={tituloDoRevelar} campanha={campanha} />
       </div>
       <div className="pr-roteiro__bloco">
-        <OQueAconteceu key={sessao.id} sessao={sessao} editavel={podeAnotar} noLivro />
+        <OQueAconteceu key={sessao.id} sessao={sessao} editavel={podeAnotar} noLivro aVista={aVista} />
       </div>
 
       {(sessao.liga?.cenas.length ?? 0) > 0 && <CenasNoLivro cenas={sessao.liga?.cenas ?? []} aoAbrirNaMesa={aoAbrirNaMesa} />}

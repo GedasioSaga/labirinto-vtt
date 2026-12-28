@@ -1,5 +1,5 @@
 import { useMiraNoMapa, type MiraNoMapa } from '../stores/batalha/miraNoMapa'
-import { caixaDasCasas, casasDaMiraInteira, enquadrarAMira, mesmaCamera } from './cameraDaMira'
+import { caixaDasCasas, casasDaMiraInteira, enquadrarAMira, mesmaCamera, pontosDaAmostra } from './cameraDaMira'
 import type { Camera } from './world'
 
 /**
@@ -38,6 +38,8 @@ export type PontoLivre = (x: number, y: number) => boolean
 /** A amostra da tela para achar onde o mapa aparece: colunas x linhas. */
 const AMOSTRA_COLUNAS = 16
 const AMOSTRA_LINHAS = 10
+/** Quanto a amostra da mira pode segurar cada quadro (ms): o resto do quadro é do mapa e da interface. */
+const FATIA_DA_AMOSTRA_MS = 8
 /** Entre as casas quase tão abertas quanto a mais aberta (esta fração da folga dela), vence a mais perto da ficha. */
 const QUASE_TAO_ABERTA = 0.8
 
@@ -45,6 +47,7 @@ const QUASE_TAO_ABERTA = 0.8
  * T4 (10/11): medido no mapa do mestre em 1366x768, a câmera punha a ficha da vez no meio da tela, que é onde ficam
  * a faixa da ordem e o menu do centro: o golpe, o recuo e o tombo aconteciam embaixo deles. Aqui o mapa "aparece"
  * num ponto quando o elemento no topo ali é o próprio canvas (ou quem o contém).
+ * Cada pergunta à tela custa caro com a batalha cheia (0,15 ms com 20 fichas, B33): quem pergunta muito pergunta aos poucos.
  */
 export function livreNaTela(canvas: HTMLElement): PontoLivre {
   const caixa = canvas.getBoundingClientRect()
@@ -161,15 +164,28 @@ function aindaNaDaMira(tela: TelaDaCamera, alvo: Camera): boolean {
   return mesmaCamera(tela.camera(), alvo) || mesmaCamera(tela.destino?.() ?? null, alvo)
 }
 
-function enquadrarEmCadaTela(mira: MiraNoMapa): void {
+/**
+ * B33 (28/12/2026): em passos, um por ponto da tela, para quem chama parar entre eles. Medido na versão de produção: a amostra
+ * inteira num quadro só segurava o app de 120 a 446 ms a cada vez de NPC (a mesa abre a mira junto com a vez).
+ */
+function* enquadrarEmCadaTela(mira: MiraNoMapa): Generator<void, void> {
   if (sessaoDesligada || !cameraDaBatalhaLigada() || arrastandoAgora()) return
   const caixa = caixaDasCasas(casasDaMiraInteira(mira), mira.mapa.grade)
   if (caixa === null) return
-  for (const tela of telas) {
+  for (const tela of [...telas]) {
     const elemento = tela.elemento?.() ?? null
     if (elemento === null) continue
+    const tamanho = tela.tela()
+    const livre = livreNaTela(elemento)
+    const vistos = new Map<string, boolean>()
+    for (const { x, y } of pontosDaAmostra(tamanho)) {
+      vistos.set(`${x},${y}`, livre(x, y))
+      yield
+    }
+    // Entre um quadro e outro alguém pode ter pegado o mapa, ou a tela saiu: a câmera não puxa.
+    if (arrastandoAgora() || !telas.has(tela)) continue
     const camera = tela.camera()
-    const alvo = enquadrarAMira({ camera, tela: tela.tela(), caixa, livre: livreNaTela(elemento) })
+    const alvo = enquadrarAMira({ camera, tela: tamanho, caixa, livre: (x, y) => vistos.get(`${x},${y}`) ?? livre(x, y) })
     if (alvo === null) continue
     // Outra mira abriu sem a câmera sair da anterior: a volta continua sendo para a de antes da primeira.
     const anterior = enquadradas.get(tela)
@@ -186,13 +202,23 @@ function voltarDeCadaTela(): void {
 
 /**
  * Ouve a mira desta tela (`useMiraNoMapa.local`). Abrir (ou trocar de quem mira) enquadra dois quadros depois: o
- * menu da mira já está no lugar dele quando a tela é amostrada. Fechar volta.
+ * menu da mira já está no lugar dele quando a tela é amostrada. Fechar volta. A amostra sai em fatias, um pouco por
+ * quadro; fechar no meio (ou abrir a de outra ficha) a larga onde estiver.
  */
 function vigiarAMira(): () => void {
   let quadro: number | null = null
   const cancelarQuadro = () => {
     if (quadro !== null) cancelAnimationFrame(quadro)
     quadro = null
+  }
+  const emFatias = (passos: Iterator<void, void>) => {
+    quadro = null
+    const ate = performance.now() + FATIA_DA_AMOSTRA_MS
+    while (passos.next().done !== true) {
+      if (performance.now() < ate) continue
+      quadro = requestAnimationFrame(() => emFatias(passos))
+      return
+    }
   }
   const parar = useMiraNoMapa.subscribe((agora, antes) => {
     const aberta = agora.local
@@ -213,7 +239,7 @@ function vigiarAMira(): () => void {
       quadro = requestAnimationFrame(() => {
         quadro = null
         const mira = useMiraNoMapa.getState().local
-        if (mira !== null && mira.tokenId === aberta.tokenId) enquadrarEmCadaTela(mira)
+        if (mira !== null && mira.tokenId === aberta.tokenId) emFatias(enquadrarEmCadaTela(mira))
       })
     })
   })

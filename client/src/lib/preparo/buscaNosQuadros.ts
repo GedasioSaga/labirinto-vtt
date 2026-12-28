@@ -11,7 +11,7 @@ import type { EscritoLido, LeituraDoQuadro } from './leituraDoQuadro'
 
 export interface QuadroNaBusca {
   readonly id: string
-  /** Vazio = o nome não entra na busca (o quadro que já está na tela). */
+  /** Vazio = o quadro não tem nome, e só o que está escrito nele entra na busca. */
   readonly nome: string
   readonly leitura: LeituraDoQuadro
 }

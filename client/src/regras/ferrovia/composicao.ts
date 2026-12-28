@@ -14,7 +14,8 @@ export const MEDIDAS: Readonly<Record<TipoDeVagao, { comprimento: number; largur
   tanque: { comprimento: 8, largura: 3 },
   minerio: { comprimento: 7, largura: 3 },
 }
-const ENGATE = 1
+/** O vão entre dois carros, em casas. */
+export const ENGATE = 1
 /** O erro do engate com que a conta para, em casas. */
 const ERRO_DO_ENGATE = 1e-6
 /** Em quantas partes o comprimento do carro vai no fio e no corte da boca do túnel. */
