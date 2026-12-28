@@ -18,6 +18,7 @@ import type { FaltaDoArranjo } from '../../regras/interior/arranjo'
 import { objetosDoComodo, tirarOsSoltos, type CitadoQueFicou, type ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala } from '../../regras/interior/gradeDaSala'
 import { aplicarPlanta, type PedidoDeAplicar, type PlantaAplicada } from '../../regras/interior/planta/aplicarPlanta'
+import { semParedesDoMestre } from '../../regras/interior/planta/paredesDoMestre'
 import type { PlantaGerada } from '../../regras/interior/planta/gerador'
 import { comAsMarcasNoLugar, contarMudancas, moveisMexidos, paredesMudadas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
 import { comPortasDeFora, deForaQueSaem, ehParedeDaPlanta, ehPedacoDeFora, portasDeFora, semPortasDeFora } from '../../regras/interior/planta/portasDeFora'
@@ -31,6 +32,8 @@ export interface PedidoDaPlantaNaCasa extends PedidoDeAplicar {
   readonly planta: PlantaGerada
   /** O que a sessão sabe e o mapa não (a mesa com jogo, o assento ocupado): o móvel citado fica. */
   readonly fora?: ListasDeFora
+  /** "Trocar a planta" da casa com as paredes do dono: elas saem no mesmo passo em que a planta entra. */
+  readonly refazerParedes?: boolean
 }
 
 /** "Outros móveis": a mesma planta, as mesmas paredes, outra vez dos móveis. */
@@ -246,7 +249,7 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
   const sala = salaDaCasa(map, pedido.salaId)
   const vazio = { map, salaId: pedido.salaId, piso: sala === undefined ? 0 : pisoDe(sala), moveis: [], comodos: [], ficaram: [], paredes: [], portas: [] }
   if (sala === undefined) return { ...vazio, recusa: 'sem-sala' }
-  const limpo = semAPlanta(map, sala.id, { todas: true, fora: pedido.fora })
+  const limpo = semAPlanta(pedido.refazerParedes === true ? semParedesDoMestre(map, sala.id) : map, sala.id, { todas: true, fora: pedido.fora })
   const grade = gradeDaSala(limpo.map, sala.id)
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
   const aplicada = aplicarPlanta(limpo.map, grade, pedido.planta, pedido, novoId)

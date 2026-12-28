@@ -211,12 +211,12 @@ export function nomeDaVariante(modelo: ModeloDeInterior, id: string | undefined)
 }
 
 /** A peça do mapa como a miniatura a pinta. */
-function pecaDaMiniatura(p: Prop, tom: TomDaPeca): PecaDaMiniatura {
+export function pecaDaMiniatura(p: Prop, tom: TomDaPeca): PecaDaMiniatura {
   return { id: p.id, x: p.x, y: p.y, giro: p.rotation ?? 0, largura: p.width, altura: p.height, tom, chao: ehMovelDoChao(p.mobilia), glifo: glifoDe(p) }
 }
 
 /** O de chão primeiro: o tapete fica por baixo da mesa, como no mapa. */
-const deChaoPrimeiro = (pecas: PecaDaMiniatura[]): PecaDaMiniatura[] => pecas.sort((a, b) => Number(b.chao) - Number(a.chao))
+export const deChaoPrimeiro = (pecas: PecaDaMiniatura[]): PecaDaMiniatura[] => pecas.sort((a, b) => Number(b.chao) - Number(a.chao))
 
 /** O desenho de um modelo nesta sala: o clique simulado, sem store. A mesma vez e as mesmas opções dão o mesmo. */
 export function desenhoDaMiniatura(map: MapData, pedido: PedidoDoInterior): DesenhoDaMiniatura {

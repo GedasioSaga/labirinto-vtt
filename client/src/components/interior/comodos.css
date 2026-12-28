@@ -1,0 +1,101 @@
+/* OS CÔMODOS QUE A CASA JÁ TEM (27/12/2026): a casa numerada em miniatura e uma linha por cômodo. Só tokens; as cores do
+   chão, das paredes e das portas são as da planta da casa (`interior.css`). */
+
+/* A casa na proporção dela, na largura do trilho; a casa muito alta não empurra a lista para fora da vista. */
+.lb-comodos__quadro {
+  max-height: 320px;
+}
+
+.lb-comodos__numero circle {
+  fill: var(--lb-color-ink);
+  stroke: var(--lb-color-parchment);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-comodos__numero text {
+  fill: var(--lb-color-parchment);
+  font-weight: var(--lb-font-weight-semibold);
+  text-anchor: middle;
+}
+
+/* A linha com o mouse ou o foco acende o cômodo dela. Troca na hora: é gesto de dezenas de vezes. */
+.lb-comodos__aceso {
+  fill: var(--lb-color-brass);
+  fill-opacity: 0.38;
+  stroke: var(--lb-color-brass);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.lb-comodos__numero[data-aceso] circle {
+  fill: var(--lb-color-brass);
+}
+
+.lb-comodos__numero[data-aceso] text {
+  fill: var(--lb-color-ink);
+}
+
+/* A secreta é porta para o mestre: tracejada no violeta, como nas outras miniaturas. */
+.lb-miniatura__porta-de-dentro.lb-comodos__secreta {
+  stroke: var(--lb-color-arcane);
+  stroke-dasharray: 2 2;
+}
+
+.lb-comodos__lista {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* O título e o palpite em cima; o modelo e o botão embaixo, na mesma linha em todos os cômodos. */
+.lb-comodos__linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  gap: 2px var(--lb-space-2);
+  padding: var(--lb-space-2) 0;
+  border-top: 1px solid var(--lb-color-line);
+}
+
+.lb-comodos__titulo,
+.lb-comodos__texto {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.lb-comodos__titulo {
+  font-size: var(--lb-font-size-sm);
+  font-weight: var(--lb-font-weight-medium);
+  color: var(--lb-color-parchment);
+}
+
+.lb-comodos__texto {
+  font-size: var(--lb-font-size-xs);
+  line-height: var(--lb-font-leading-tight);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-comodos__texto[data-pronto] {
+  color: var(--lb-color-brass);
+}
+
+.lb-comodos__linha > .lb-input,
+.lb-comodos__linha > .lb-btn {
+  min-height: 30px;
+  margin-top: var(--lb-space-1);
+  padding: 0 var(--lb-space-2);
+}
+
+/* Enquanto os cômodos saem um a um, os botões esperam sem perder o foco do teclado. */
+.lb-comodos .lb-btn[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* A casa feita só de paredes: a frase do que o programa achou, em cima dos botões. */
+.lb-comodos__achado {
+  margin: 0;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment);
+}

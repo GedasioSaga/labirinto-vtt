@@ -33,6 +33,7 @@ const SEM_PISTA: Omit<Palpite, 'comodoId'> = { modelo: null, porque: { de: 'aper
 const SALA = 'salaDeEstar'
 const COZINHA = 'cozinha'
 const BANHEIRO = 'banheiro'
+const QUARTO = 'quarto'
 const DEPOSITO = 'deposito'
 
 /** Corredor: estreito, comprido e com duas saídas. */
@@ -44,13 +45,13 @@ const MENOR_COM_MOVEL = 4
 const MAIOR_PEQUENO = 8
 /** A cozinha sem nome pede ao menos isto, em casas. */
 const MENOR_COZINHA = 9
-/** Quarto maior que isto, em casas, é sala. */
+/** Do segundo quarto em diante, maior que isto, em casas, é sala. */
 const MAIOR_QUARTO = 40
 
-const MODELO_DA_FAMILIA: Readonly<Partial<Record<FamiliaDoMovel, string>>> = { cama: 'quarto', cozinha: COZINHA, frio: COZINHA, banheiro: BANHEIRO, oficina: 'ferraria', animal: 'estabulo' }
+const MODELO_DA_FAMILIA: Readonly<Partial<Record<FamiliaDoMovel, string>>> = { cama: QUARTO, cozinha: COZINHA, frio: COZINHA, banheiro: BANHEIRO, oficina: 'ferraria', animal: 'estabulo' }
 /** Os que dizem o cômodo e não estão nas famílias da régua, ou estão numa que não diz (o caixão não faz um templo). */
 const MODELO_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, string>>> = {
-  balcao: 'loja', balcaoDeTaverna: 'taverna', altar: 'templo', altarRedondo: 'templo', latrinaDeCela: 'cela', tinaDeMadeira: BANHEIRO, redeDeDormir: 'quarto',
+  balcao: 'loja', balcaoDeTaverna: 'taverna', altar: 'templo', altarRedondo: 'templo', latrinaDeCela: 'cela', tinaDeMadeira: BANHEIRO, redeDeDormir: QUARTO,
 }
 
 const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
@@ -130,7 +131,8 @@ export function oQueParecem(map: MapaDasPistas, comodos: readonly ComodoAchado[]
     const colada = servem.find((c) => sala !== undefined && c.vizinhos.includes(sala.id)) ?? servem[0]
     if (colada !== undefined) palpites.set(colada.id, { modelo: COZINHA, porque: { de: 'pertoDaSala' } })
   }
-  for (const c of semPalpite()) palpites.set(c.id, { modelo: c.casas <= MAIOR_QUARTO ? 'quarto' : SALA, porque: { de: 'resto' } })
+  // Uma casa sem quarto é mais estranha que um quarto grande: o menor que sobra é quarto em qualquer tamanho.
+  for (const c of semPalpite().sort(menorPrimeiro)) palpites.set(c.id, { modelo: c.casas <= MAIOR_QUARTO || ja(QUARTO) === undefined ? QUARTO : SALA, porque: { de: 'resto' } })
 
   return comodos.map((c) => {
     const { modelo, porque } = palpites.get(c.id) ?? SEM_PISTA
