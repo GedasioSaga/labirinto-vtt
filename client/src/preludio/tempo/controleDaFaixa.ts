@@ -109,7 +109,9 @@ export class ControleDaFaixa extends ControleDaVista {
     this.eras = regua.eras.flatMap(({ era, x0, x1 }) => {
       const faixa = faixas.get(era.id)
       const nome = faixa?.firstElementChild
-      return faixa === undefined || !(nome instanceof HTMLElement) ? [] : [{ x0, x1, faixa, nome, larguraDoNome: nome.offsetWidth }]
+      if (faixa === undefined || !(nome instanceof HTMLElement)) return []
+      nome.style.maxWidth = ''
+      return [{ x0, x1, faixa, nome, larguraDoNome: nome.offsetWidth }]
     })
     this.dispor(trilhas.map(({ id, eventos }) => ({ id, pecas: eventos.map((evento) => ({ chave: chaveDaPeca(id, evento.id), eventoId: evento.id, x: xDaData(regua, evento.quando) ?? 0 })) })))
     if (antes === null) return
@@ -170,7 +172,9 @@ export class ControleDaFaixa extends ControleDaVista {
     this.mundo.style.transform = `translate(${x}px, ${y}px)`
     this.partes.pistas.style.transform = `translateY(${y}px)`
     this.partes.nomes.style.transform = `translateY(${y}px)`
-    const { largura } = this.tela()
+    const { largura, altura } = this.tela()
+    // A roda aproxima, e não rola: sem um sinal, a trilha que ficou embaixo passaria despercebida.
+    this.parede.toggleAttribute('data-ha-mais', y + this.alturaDeTudo > altura)
     for (const [chave, { xNoZoom }] of this.postas) {
       const peca = this.elementos.get(chave)
       const longe = xNoZoom + x > largura + FOLGA_FORA || xNoZoom + x + PECA_LARGURA < -FOLGA_FORA
@@ -185,8 +189,9 @@ export class ControleDaFaixa extends ControleDaVista {
       if (faixa.hidden) continue
       faixa.style.transform = `translateX(${comeco}px)`
       faixa.style.width = `${deLargura}px`
-      // O nome fica preso à esquerda enquanto a era passa.
+      // O nome fica preso à esquerda enquanto a era passa, e se encurta quando não cabe nela.
       nome.style.transform = `translateX(${entre(-comeco, 0, Math.max(0, deLargura - larguraDoNome))}px)`
+      nome.style.maxWidth = deLargura < larguraDoNome ? `${deLargura}px` : ''
     }
     const hoje = this.regua?.hoje ?? null
     const lugarDoHoje = this.regua === null || hoje === null ? null : xDaData(this.regua, hoje)
@@ -297,8 +302,11 @@ export class ControleDaFaixa extends ControleDaVista {
     const { largura } = this.tela()
     const inteira = this.regua?.largura ?? 0
     if (inteira === 0 || largura === 0) return { x: 0, y: 0, z: 1 }
-    const z = entre((largura - RESPIRO * 2) / inteira, 0, INTEIRA_ATE)
-    return { x: (largura - inteira * z) / 2, y: 0, z }
+    const livre = largura - RESPIRO * 2
+    // A última peça começa na data dela e segue para a direita: ela também tem de caber.
+    const ultima = Math.max(1, ...this.pistas.flatMap(({ pecas }) => pecas.map(({ x }) => x)))
+    const z = Math.min(livre / inteira, Math.max(0.1, livre - PECA_LARGURA) / ultima, INTEIRA_ATE)
+    return { x: (largura - Math.max(inteira * z, ultima * z + PECA_LARGURA)) / 2, y: 0, z }
   }
 
   /** Está enquadrando tudo (ou mais de longe): o botão "Eras" fica aceso. */
@@ -352,6 +360,12 @@ export class ControleDaFaixa extends ControleDaVista {
   /** A gaveta abriu por cima da faixa e tapa este tanto dela (zeros = fechou). */
   tapar(tapado: { readonly direita: number; readonly baixo: number }): void {
     this.tapado = tapado
+  }
+
+  /** A faixa sem o que a gaveta tapa de lado: é na beirada dela que o arrasto faz a vista andar, e não atrás da gaveta. */
+  molduraLivre(): { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } {
+    const { left, top, right, bottom } = this.parede.getBoundingClientRect()
+    return { left, top, right: right - this.tapado.direita, bottom }
   }
 
   /** A peça aparece inteira, fora da gaveta, andando o mínimo. */

@@ -49,10 +49,10 @@
 .fd-pilula:active { transform: scale(0.97); }
 
 /* ------------------------------------------------------------------ a faixa */
-.fd-corpo { position: relative; flex: 1; min-height: 0; display: flex; border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); overflow: clip; background: var(--lb-gr-papel); }
+.fd-corpo { position: relative; flex: 1; min-height: 0; display: flex; border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); overflow: clip; background: var(--lb-gr-papel-alto); }
 .fd-nomes { position: relative; flex: none; width: 156px; overflow: clip; border-right: 1px solid var(--lb-gr-filete-latao); }
 /* a régua não sobe junto: os nomes passam por baixo desta tampa */
-.fd-nomes::before { content: ''; position: absolute; inset: 0 0 auto; height: 66px; z-index: 1; background: var(--lb-gr-papel); border-bottom: 1px solid var(--lb-gr-filete); }
+.fd-nomes::before { content: ''; position: absolute; inset: 0 0 auto; height: 66px; z-index: 1; background: var(--lb-gr-papel-alto); border-bottom: 1px solid var(--lb-gr-filete); }
 .fd-nomes__dentro { position: absolute; inset: 0; }
 .fd-nomes__um { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; padding: 0 8px; box-sizing: border-box; border-bottom: 1px solid var(--lb-gr-filete); }
 .fd-nome { max-width: 100%; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--lb-color-parchment); font: 400 var(--lb-font-size-md)/1.25 var(--lb-font-display); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -62,6 +62,8 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 
 .fd-parede { position: relative; flex: 1; min-width: 0; overflow: clip; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .fd[data-gesto='fundo'] .fd-parede { cursor: grabbing; }
+/* há trilha abaixo do que se vê: arrastar o fundo, ou rolar sobre os nomes, chega nela */
+.fd-parede[data-ha-mais]::after { content: ''; position: absolute; inset: auto 0 0; height: 36px; z-index: 5; pointer-events: none; background: linear-gradient(transparent, var(--lb-gr-papel-alto)); }
 .fd-pistas, .fd-mundo { position: absolute; left: 0; top: 0; width: 100%; height: 0; }
 .fd-mundo { will-change: transform; }
 .fd-pista { position: absolute; left: 0; width: 100%; box-sizing: border-box; border-bottom: 1px solid var(--lb-gr-filete); }
@@ -70,14 +72,14 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 /* a era: uma faixa de cima a baixo, com o nome preso à esquerda enquanto ela passa */
 .fd-eras { position: absolute; inset: 0; }
 .fd-era { position: absolute; left: 0; top: 0; bottom: 0; box-sizing: border-box; overflow: clip; border-left: 1px solid var(--lb-gr-filete-latao); background: linear-gradient(90deg, rgba(224, 164, 74, 0.05), transparent 220px); }
-.fd-era__nome { position: relative; z-index: 3; display: inline-block; padding: 7px 12px 0; font: 400 15px/1.1 var(--lb-font-display); color: var(--lb-gr-gravado-forte); white-space: nowrap; }
+.fd-era__nome { position: relative; z-index: 3; display: inline-block; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; padding: 7px 12px 0; font: 400 15px/1.1 var(--lb-font-display); color: var(--lb-gr-gravado-forte); white-space: nowrap; }
 
 /* a régua: era, ano, e embaixo o mês, o dia ou quantos anos há no vazio */
 .fd-marcas { position: absolute; left: 0; right: 0; top: 0; height: 66px; z-index: 2; pointer-events: none; border-bottom: 1px solid var(--lb-gr-filete); }
 .fd-marca { position: absolute; left: 0; box-sizing: border-box; overflow: hidden; white-space: nowrap; font-family: var(--lb-font-utility); font-variant-numeric: tabular-nums; }
 .fd-marca--ano { top: 27px; height: 39px; padding-left: 5px; border-left: 1px solid var(--lb-gr-filete-latao); font-size: 14px; line-height: 1; color: var(--lb-color-brass); }
-.fd-marca--mes { top: 47px; height: 19px; padding-left: 4px; border-left: 1px solid var(--lb-gr-filete); font-size: 11px; line-height: 13px; color: var(--lb-color-parchment-dim); }
-.fd-marca--dia { top: 57px; height: 9px; font-size: 9px; line-height: 9px; border-left: 1px solid var(--lb-gr-filete); padding-left: 2px; color: var(--lb-color-parchment-faint); }
+.fd-marca--mes { top: 43px; height: 23px; padding-left: 4px; border-left: 1px solid var(--lb-gr-filete); font-size: 11px; line-height: 12px; color: var(--lb-color-parchment-dim); }
+.fd-marca--dia { top: 56px; height: 10px; font-size: 10px; line-height: 10px; border-left: 1px solid var(--lb-gr-filete); padding-left: 2px; color: var(--lb-color-parchment-faint); }
 .fd-marca--vazio { top: 49px; height: 15px; font-size: 11px; line-height: 15px; text-align: center; color: var(--lb-color-parchment-faint); background: repeating-linear-gradient(135deg, transparent 0 5px, var(--lb-gr-filete) 5px 6px); }
 
 /* ------------------------------------------------------------------ a peça */
@@ -99,6 +101,7 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 .fd-hoje, .fd-guia { position: absolute; left: 0; top: 26px; bottom: 0; width: 0; pointer-events: none; }
 .fd-hoje { border-left: 2px dashed var(--lb-color-tide); }
 .fd-hoje__rot { position: absolute; left: 5px; bottom: 6px; padding: 2px 6px; border-radius: 4px; background: var(--lb-color-tide); color: var(--lb-color-brass-contrast); font: 600 11px/1.2 var(--lb-font-utility); }
+.fd-parede[data-ha-mais] .fd-hoje__rot { bottom: 40px; }
 .fd-guia { z-index: 4; border-left: 2px solid var(--lb-color-brass-bright); box-shadow: 0 0 0 3px rgba(243, 186, 102, 0.18); }
 
 /* ------------------------------------------------------------------ a gaveta */
@@ -130,11 +133,17 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
   .fd-pilha__um:hover { background: var(--lb-gr-hover-forte); }
 }
 
+/* no painel, os botões do alto numa linha só: a altura que sobra é da faixa */
+.pr-ao-lado .lt--faixa .lt-cab { row-gap: var(--lb-space-2); }
+.pr-ao-lado .lt--faixa .lt-cab__acoes { gap: 6px; }
+.pr-ao-lado .lt--faixa .lt-cab__acoes select { max-width: 96px; }
+
 /* o painel ao lado do mapa: nomes mais curtos e a gaveta embaixo */
 @container faixa (max-width: 760px) {
   .fd-nomes { width: 104px; }
   .fd-nomes__um { padding: 0 4px; }
   .fd-barra__nota { order: 3; width: 100%; }
+  .fd-separar { margin-left: 0; }
   .fd-gaveta { top: auto; left: 0; width: auto; max-height: 60%; border-left: 0; border-top: 1px solid var(--lb-gr-filete-latao); animation-name: fd-gaveta-de-baixo; }
 }
 @keyframes fd-gaveta-de-baixo { from { opacity: 0; transform: translateY(12px); } }

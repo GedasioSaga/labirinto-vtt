@@ -19,6 +19,7 @@ import type { DestinoDoEvento } from '../../lib/preparo/linhaDoTempo'
 
 const DISTANCIA_PARA_COMECAR = 6
 const DESLOCAMENTO_DO_FANTASMA = { x: 14, y: 12 }
+const FOLGA_DA_JANELA = 8
 /** A faixa perto da borda do palco que rola, e quanto ela rola por quadro no máximo. */
 const BORDA_QUE_ROLA = 70
 const PASSO_MAXIMO_DA_ROLAGEM = 14
@@ -75,8 +76,10 @@ export function criarFantasma(titulo: string): { fantasma: HTMLDivElement; dica:
   return { fantasma, dica }
 }
 
+/** Perto da borda direita ele para antes dela: cortado, não diria onde o evento vai cair. */
 export function moverFantasma(fantasma: HTMLElement, x: number, y: number): void {
-  fantasma.style.transform = `translate(${x + DESLOCAMENTO_DO_FANTASMA.x}px, ${y + DESLOCAMENTO_DO_FANTASMA.y}px)`
+  const esquerda = Math.min(x + DESLOCAMENTO_DO_FANTASMA.x, window.innerWidth - fantasma.offsetWidth - FOLGA_DA_JANELA)
+  fantasma.style.transform = `translate(${esquerda}px, ${y + DESLOCAMENTO_DO_FANTASMA.y}px)`
 }
 
 export function escreverDica(dica: HTMLDivElement | null, antes: string, forte: string, depois: string): void {

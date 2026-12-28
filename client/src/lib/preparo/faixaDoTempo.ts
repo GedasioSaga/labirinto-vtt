@@ -304,6 +304,12 @@ function nomeQueCabe(nome: string, mes: number, largura: number): string {
   return nome === mesSemNome(mes) ? String(mes) : nome.slice(0, 3)
 }
 
+/** O nome acompanha a beirada da tela enquanto o trecho dele passa: de bem perto, o começo do ano fica longe dela. */
+function naBeira(x: number, largura: number, texto: string): { x: number; largura: number } {
+  const preso = Math.max(x, Math.min(0, x + largura - (texto.length * LETRA + 12)))
+  return { x: preso, largura: x + largura - preso }
+}
+
 function marcasDoVazio(marcas: MarcaDaRegua[], { era, x0 }: Trecho, de: number, ate: number, x: number, largura: number, tela: number): void {
   const anos = ate - de + 1
   const texto = anos === 1 ? '1 ano' : `${anos} anos`
@@ -326,7 +332,8 @@ function marcasDoAno(marcas: MarcaDaRegua[], regua: Regua, era: string, ano: num
     const doMes = { x: x + de * largura, largura: (ate - de) * largura }
     const mes = regua.meses[indice]
     if (mes === undefined || doMes.x > tela || doMes.x + doMes.largura < 0) return
-    marcas.push({ chave: `m${era}:${ano}:${indice}`, t: 'mes', ...doMes, texto: nomeQueCabe(mes.nome, indice + 1, doMes.largura) })
+    const texto = nomeQueCabe(mes.nome, indice + 1, doMes.largura)
+    marcas.push({ chave: `m${era}:${ano}:${indice}`, t: 'mes', ...naBeira(doMes.x, doMes.largura, texto), texto })
     if (nivel !== 'dias') return
     const deUm = (doMes.largura * (1 - SEM_DIA)) / mes.dias
     const passo = deUm >= CABE_UM_DIA ? 1 : 5
@@ -352,7 +359,7 @@ export function marcasDaRegua(regua: Regua, vista: { readonly x: number; readonl
     if (trecho.oQue.t !== 'ano' || x - ultimoRisco < RISCO_A_RISCO) continue
     const texto = String(trecho.oQue.ano)
     const cabe = x - ultimoTexto >= texto.length * LETRA + 12
-    marcas.push({ chave: `a${trecho.era}:${texto}`, t: 'ano', x, largura, texto: cabe ? texto : '' })
+    marcas.push({ chave: `a${trecho.era}:${texto}`, t: 'ano', ...naBeira(x, largura, texto), texto: cabe ? texto : '' })
     ultimoRisco = x
     if (cabe) ultimoTexto = x
     if (nivel === 'meses' || nivel === 'dias') marcasDoAno(marcas, regua, trecho.era, trecho.oQue.ano, x, largura, larguraDaTela, nivel)

@@ -74,7 +74,6 @@ type Gesto = { readonly deX: number; readonly deY: number; andou: boolean } & (
       readonly chave: string | null
       /** Do começo da peça até o ponteiro: quem mira a data é o começo dela. */
       readonly pega: number
-      readonly moldura: DOMRect
       readonly borda: BordaQueAnda
       ponteiro: Ponto
       lugar: LugarNaFaixa | null
@@ -245,6 +244,8 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
       }
       const { left, top } = caixa.getBoundingClientRect()
       controle.current?.aproximar(Math.exp(-Math.max(-160, Math.min(160, pixels(evento, evento.deltaY))) * 0.0018), { x: evento.clientX - left, y: evento.clientY - top })
+      // Com um evento na mão, a roda escolhe o detalhe (ano, mês ou dia), e a data debaixo dele muda junto.
+      if (gesto.current?.t === 'mao') controle.current?.desenhar(acoes.current.levarNaMao)
     }
     const aoRodarNosNomes = (evento: WheelEvent) => {
       evento.preventDefault()
@@ -281,10 +282,9 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
     const chave = peca?.dataset.peca ?? null
     const eventoId = (pilula?.dataset.pilula ?? peca?.dataset.pecaEvento) || null
     if (eventoId !== null && evento.button === 0) {
-      const moldura = caixa.getBoundingClientRect()
       const x = chave === null ? null : agora.xDaPeca(chave)
-      const pega = x === null ? 0 : (agora.xEm(evento.clientX, moldura) - x) * agora.vistaDeAgora().z
-      gesto.current = { t: 'mao', eventoId, chave, pega, moldura, borda: new BordaQueAnda(), ponteiro: { x: evento.clientX, y: evento.clientY }, lugar: null, fantasma: null, ...base }
+      const pega = x === null ? 0 : (agora.xEm(evento.clientX, agora.molduraLivre()) - x) * agora.vistaDeAgora().z
+      gesto.current = { t: 'mao', eventoId, chave, pega, borda: new BordaQueAnda(), ponteiro: { x: evento.clientX, y: evento.clientY }, lugar: null, fantasma: null, ...base }
     } else gesto.current = { t: 'fundo', vista: agora.vistaDeAgora(), chave: null, ...base }
     raiz.current?.setPointerCapture(evento.pointerId)
   }
@@ -338,7 +338,8 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
     const atual = gesto.current
     const agora = controle.current
     if (agora === null || atual?.t !== 'mao' || !atual.andou) return
-    const { moldura, ponteiro } = atual
+    const { ponteiro } = atual
+    const moldura = agora.molduraLivre()
     const dentro = ponteiro.x >= moldura.left && ponteiro.x <= moldura.right && ponteiro.y >= moldura.top && ponteiro.y <= moldura.bottom
     // A pílula só ganha data por cima da faixa; a peça, que já era dela, em qualquer altura.
     const mira = dentro || atual.chave !== null
@@ -348,6 +349,8 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
     const lugar = mira ? agora.lugarEm(agora.xEm(x, moldura)) : null
     if (JSON.stringify(lugar) !== JSON.stringify(atual.lugar)) dizerOnde(atual, lugar, agora.nivel())
     atual.lugar = lugar
+    // Depois de a dica mudar: é pela largura nova que ele sabe onde parar.
+    if (atual.fantasma !== null) moverFantasma(atual.fantasma.fantasma, ponteiro.x, ponteiro.y)
     agora.guiar(lugar)
     if (anda !== null) agora.desenhar(levarNaMao)
   }
@@ -370,7 +373,6 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
       return
     }
     atual.ponteiro = { x: evento.clientX, y: evento.clientY }
-    if (atual.fantasma !== null) moverFantasma(atual.fantasma.fantasma, evento.clientX, evento.clientY)
     agora.desenhar(levarNaMao)
   }
 
@@ -421,8 +423,8 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
   }
 
   // Esc com um evento na mão devolve, antes de qualquer outro Esc da página; e sair da página no meio do arrasto não deixa o fantasma para trás.
-  const acoes = useRef({ largar, limparDaMao })
-  acoes.current = { largar, limparDaMao }
+  const acoes = useRef({ largar, limparDaMao, levarNaMao })
+  acoes.current = { largar, limparDaMao, levarNaMao }
   useEffect(() => {
     const aoTeclarNaPagina = (evento: globalThis.KeyboardEvent) => {
       if (evento.key !== 'Escape' || gesto.current?.t !== 'mao' || !gesto.current.andou) return

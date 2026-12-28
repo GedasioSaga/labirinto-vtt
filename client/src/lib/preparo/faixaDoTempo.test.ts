@@ -1,6 +1,6 @@
 /** A régua da faixa do tempo sem tela: data vira lugar, lugar vira data, e o arrasto não apaga o que o zoom não mostra. */
 import { expect, it } from 'vitest'
-import { dataEm, eraDoHoje, mesesDaFaixa, montarRegua, xDaData, type DataNaFaixa } from './faixaDoTempo'
+import { dataEm, eraDoHoje, marcasDaRegua, mesesDaFaixa, montarRegua, xDaData, type DataNaFaixa } from './faixaDoTempo'
 import { campanhaDaSessaoEm, comDataNova, linhaDaCampanha, type NivelDaData } from './linhaDoTempo'
 import type { Evento, Tempo } from './tipos'
 
@@ -44,6 +44,9 @@ it('cada data tem um lugar só, na ordem, e o lugar devolve a mesma data em cada
   }
   expect(dataEm(regua, lugar({ era: 'reis', ano: 1524, mes: 3, dia: 9 }), 'meses')).toEqual({ t: 'data', era: 'reis', ano: 1524, mes: 3 })
   expect(dataEm(regua, regua.largura, 'dias')).toEqual({ t: 'era', era: 'vazia' })
+  // De bem perto, com o começo do ano e o do mês fora da tela, a régua ainda diz em que ano e em que mês se está.
+  const naBeira = marcasDaRegua(regua, { x: -lugar({ era: 'reis', ano: 1524, mes: 3, dia: 9 }) * 60, z: 60 }, 400).filter(({ x, t }) => x === 0 && t !== 'dia')
+  expect(naBeira.map(({ texto }) => texto)).toEqual(['1524', 'Lua 3'])
 })
 
 it('soltar no mesmo ano, no zoom dos anos, guarda o mês e o dia; noutro ano, muda só a data', () => {
