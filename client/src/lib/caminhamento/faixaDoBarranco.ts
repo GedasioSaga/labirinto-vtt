@@ -13,25 +13,13 @@ import { segmentsIntersect } from '../collision'
 import { caixaDosPontos, repartirPelasCasas, type CaixaNoMapa, type PorCasa } from '../../regras/movimento/porCasa'
 import type { MapData, RegionPoint } from '../../types/map'
 import { maisPerto } from '../doBarranco/curvas'
+import type { FaixaDoBarranco } from './tipoDaFaixa'
 
 /**
  * Quanto o caminho guarda da linha do barranco, em fração da casa. A linha já vem afastada pelo corpo: outra folga inteira
  * em cima dela fecharia a rampa em diagonal, que tem 2 casas de boca.
  */
 const RENTE_AO_BARRANCO = 0.05
-
-export interface FaixaDoBarranco {
-  /** Quanto o caminho guarda da linha do barranco (px). */
-  readonly rente: number
-  /** A parede deste id é uma linha do barranco (já vem afastada pelo corpo). */
-  ehLinha(paredeId: string): boolean
-  /** O ponto está na terra ou na margem dela (até a linha que segura quem anda, com o triz do `RENTE_AO_BARRANCO`). */
-  dentro(p: RegionPoint): boolean
-  /** O ponto está em cima da terra. */
-  naTerra(p: RegionPoint): boolean
-  /** A reta cruza a terra. Quem já está em cima dela (`de`) pode sair pelo lado mais perto, e só por ele. */
-  cruzaATerra(de: RegionPoint, ate: RegionPoint): boolean
-}
 
 type Quina = readonly [RegionPoint, RegionPoint, RegionPoint, RegionPoint]
 
