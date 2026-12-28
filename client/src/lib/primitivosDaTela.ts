@@ -15,10 +15,8 @@ export function classes(...partes: (string | false | null | undefined)[]): strin
   return partes.filter(Boolean).join(' ')
 }
 
-/** Sem `matchMedia` (jsdom, WebView antiga) vale o movimento normal. */
-export function movimentoReduzido(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
+/** A escolha de animações da pessoa, e o sistema quando ela não escolheu. */
+export { movimentoReduzido } from './movimento'
 
 /** O ancestral que rola o conteúdo onde `el` está; `null` = nada rola. */
 export function quemRola(el: HTMLElement): HTMLElement | null {

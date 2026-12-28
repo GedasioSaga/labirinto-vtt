@@ -5,7 +5,8 @@
  *   - `aVista`: o que ela vê agora (deste piso e, no alto, do de baixo);
  *   - `lembrado`: o que ela já viu deste piso;
  *   - `lembradoDeBaixo`: no alto, o chão de baixo que ela já viu daqui de cima e agora não vê (`anotarOQueVe` vai guardando);
- *   - `nunca`: dentro do mapa, o que ela nunca viu;
+ *   - `nunca`: dentro do mapa e fora das salas e do chão que ela conhece, o que ela nunca viu;
+ *   - `nuncaNoChao`: o nunca visto por dentro de uma sala ou de um chão que ela conhece (pode ficar escuro, `escuroDeDentro.ts`);
  *   - `foraDoMapa`: além da borda do mapa.
  * A beira entre o conhecido e o nunca visto (`BEIRA_PX`) fica à parte: ali o ponto é meio um, meio outro. O que mexe sozinho
  * na tela (duas fotos com a chave ligada que não batem) também sai da conta, em `mexeSozinho`.
@@ -29,7 +30,7 @@ export interface Classe {
   pretosDesligada: number
 }
 
-export type NomeDaClasse = 'aVista' | 'lembrado' | 'lembradoDeBaixo' | 'nunca' | 'foraDoMapa' | 'beira'
+export type NomeDaClasse = 'aVista' | 'lembrado' | 'lembradoDeBaixo' | 'nunca' | 'nuncaNoChao' | 'foraDoMapa' | 'beira'
 
 export type Conta = Record<NomeDaClasse, Classe> & { mexeSozinho: number }
 
@@ -42,13 +43,37 @@ export interface EstadoDela {
   temFundo: boolean
 }
 
-/** Roda na página dela: acha as props do `PlayerView` que mora no elemento. Só leitura. */
+/**
+ * Roda na página dela: acha as props do `PlayerView` que mora no elemento. Só leitura. O React guarda duas cópias de cada nó, e o
+ * elemento pode apontar para a velha: `atual` sobe as duas até a raiz e fica com a que está na tela (sem isto, o piso lido era o
+ * de antes de ela subir).
+ */
 const LER_PROPS = `(el) => {
+  const atual = (f) => {
+    const alt = f.alternate
+    if (alt === null) return f
+    let a = f, b = alt
+    for (;;) {
+      const pa = a.return
+      if (pa === null) break
+      const pb = pa.alternate
+      if (pb === null) { if (pa.return !== null) { a = b = pa.return; continue } break }
+      if (pa.child === pb.child) {
+        for (let c = pa.child; c; c = c.sibling) { if (c === a) return f; if (c === b) return alt }
+        break
+      }
+      if (a.return !== b.return) { a = pa; b = pb; continue }
+      let achou = false
+      for (let c = pa.child; c; c = c.sibling) { if (c === a) { achou = true; a = pa; b = pb; break } if (c === b) { achou = true; b = pa; a = pb; break } }
+      if (!achou) for (let c = pb.child; c; c = c.sibling) { if (c === a) { a = pb; b = pa; break } if (c === b) { b = pb; a = pa; break } }
+    }
+    return a.stateNode && a.stateNode.current === a ? f : alt
+  }
   const chave = Object.keys(el).find((k) => k.indexOf('__reactFiber$') === 0)
   let no = chave === undefined ? null : el[chave]
   while (no !== null && no !== undefined) {
     const p = no.memoizedProps
-    if (p !== null && typeof p === 'object' && 'vision' in p && 'map' in p && 'ownTokens' in p) return p
+    if (p !== null && typeof p === 'object' && 'vision' in p && 'map' in p && 'ownTokens' in p) return atual(no).memoizedProps
     no = no.return
   }
   return null
@@ -196,6 +221,9 @@ export async function comparar(page: Page, fotos: Fotos, arquivo: string, noAlto
     const deBaixo = mascara(noAlto ? (Reflect.get(window, '__vistoDeCima') ?? []) : [], undefined)
     // O chão do piso de cima tapa o de baixo: só conta como chão de baixo o que passa dele.
     const chaoDeCima = mascara(noAlto ? p.map.regions.map((r: { points: P[] }) => r.points) : [], undefined)
+    const doChao = (p.map.floor ?? []).map(({ shape: s }: { shape: { kind: string; cx: number; cy: number; w: number; h: number; points?: P[] } }) =>
+      s.kind === 'rect' ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x = 0, y = 0]) => ({ x: s.cx + (x * s.w) / 2, y: s.cy + (y * s.h) / 2 })) : (s.points ?? []))
+    const chaoDela = mascara([...p.map.regions.map((r: { points: P[] }) => r.points), ...doChao], undefined)
     const conhecido = new Uint8Array(w * h)
     for (let i = 0; i < conhecido.length; i += 1) conhecido[i] = vista[i] || lembrado[i] ? 1 : 0
     const pertoDoConhecido = crescer(conhecido, beiraPx, 1)
@@ -216,10 +244,10 @@ export async function comparar(page: Page, fotos: Fotos, arquivo: string, noAlto
     const largura = p.map.width * p.map.grid
     const altura = p.map.height * p.map.grid
     const classe = () => ({ pontos: 0, mudaram: 0, pretosLigada: 0, pretosDesligada: 0 })
-    const conta = { aVista: classe(), lembrado: classe(), lembradoDeBaixo: classe(), nunca: classe(), foraDoMapa: classe(), beira: classe(), mexeSozinho: 0 }
+    const conta = { aVista: classe(), lembrado: classe(), lembradoDeBaixo: classe(), nunca: classe(), nuncaNoChao: classe(), foraDoMapa: classe(), beira: classe(), mexeSozinho: 0 }
     const { c: telaDif, g: gDif } = novaTela()
     const dif = gDif.createImageData(w, h)
-    const CORES = { aVista: [70, 110, 70], lembrado: [60, 60, 100], lembradoDeBaixo: [110, 90, 50], nunca: [25, 25, 25], foraDoMapa: [45, 45, 45], beira: [90, 90, 90] } as const
+    const CORES = { aVista: [70, 110, 70], lembrado: [60, 60, 100], lembradoDeBaixo: [110, 90, 50], nunca: [25, 25, 25], nuncaNoChao: [40, 25, 25], foraDoMapa: [45, 45, 45], beira: [90, 90, 90] } as const
     const claro = (d: Uint8ClampedArray, i: number) => Math.max(d[i] ?? 0, d[i + 1] ?? 0, d[i + 2] ?? 0)
     const difere = (a: Uint8ClampedArray, b: Uint8ClampedArray, i: number) => [0, 1, 2].some((k) => Math.abs((a[i + k] ?? 0) - (b[i + k] ?? 0)) > igual)
     for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
@@ -235,14 +263,14 @@ export async function comparar(page: Page, fotos: Fotos, arquivo: string, noAlto
       const naBeira = dentro && (conhecido[k] === 1 ? pertoDoNunca[k] === 1 : pertoDoConhecido[k] === 1)
       // A beira do próprio mapa também: o ponto cortado é meio mapa, meio fora.
       const naBorda = Math.min(Math.abs(mx), Math.abs(my), Math.abs(mx - largura), Math.abs(my - altura)) * escala < beiraPx
-      const nome = !dentro && !naBorda ? 'foraDoMapa' : naBeira || naBorda ? 'beira' : vista[k] === 1 ? 'aVista' : deBaixo[k] === 1 && chaoDeCima[k] !== 1 ? 'lembradoDeBaixo' : lembrado[k] === 1 ? 'lembrado' : 'nunca'
+      const nome = !dentro && !naBorda ? 'foraDoMapa' : naBeira || naBorda ? 'beira' : vista[k] === 1 ? 'aVista' : deBaixo[k] === 1 && chaoDeCima[k] !== 1 ? 'lembradoDeBaixo' : lembrado[k] === 1 ? 'lembrado' : chaoDela[k] === 1 ? 'nuncaNoChao' : 'nunca'
       const alvo = conta[nome]
       const mudou = [0, 1, 2].some((c) => (on[i + c] ?? 0) < Math.min(off[i + c] ?? 0, antes[i + c] ?? 0) - igual || (on[i + c] ?? 0) > Math.max(off[i + c] ?? 0, antes[i + c] ?? 0) + igual)
-      const cor = mudou ? (nome === 'nunca' && !noAlto ? [40, 90, 160] : nome === 'beira' ? [230, 200, 60] : [255, 40, 40]) : CORES[nome]
+      const cor = mudou ? ((nome === 'nunca' || nome === 'nuncaNoChao') && !noAlto ? [40, 90, 160] : nome === 'beira' ? [230, 200, 60] : [255, 40, 40]) : CORES[nome]
       for (const c of [0, 1, 2]) dif.data[i + c] = cor[c] ?? 0
       if (mudou) alvo.mudaram += 1
       // No nunca visto, os pretos só contam longe do conhecido (o corpo da parede é escuro com a chave dos dois jeitos).
-      if (nome === 'nunca' && quaseConhecido[k] === 1) continue
+      if ((nome === 'nunca' || nome === 'nuncaNoChao') && quaseConhecido[k] === 1) continue
       alvo.pontos += 1
       if (claro(on, i) < quasePreto) alvo.pretosLigada += 1
       if (claro(off, i) < quasePreto) alvo.pretosDesligada += 1
@@ -263,6 +291,32 @@ export async function comparar(page: Page, fotos: Fotos, arquivo: string, noAlto
     writeFileSync(arquivo, Buffer.from(folha, 'base64'))
   }
   return conta
+}
+
+/** A cor média de cada ponto (px do mapa) em cada foto, num quadradinho de 7 px da tela. */
+export async function coresNosPontos(page: Page, fotos: readonly string[], pontos: readonly Ponto[]): Promise<number[][][]> {
+  const naTela: Ponto[] = []
+  for (const p of pontos) naTela.push(await pontoNaTela(page, p))
+  return page.evaluate(async ({ fotos, naTela }) => {
+    const LADO = 7
+    return Promise.all(fotos.map(async (b64) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const g = c.getContext('2d')
+      if (g === null) throw new Error('sem canvas 2d')
+      g.drawImage(img, 0, 0)
+      return naTela.map(({ x, y }) => {
+        const { data } = g.getImageData(Math.round(x) - 3, Math.round(y) - 3, LADO, LADO)
+        const soma = [0, 0, 0]
+        for (let i = 0; i < data.length; i += 1) if (i % 4 < 3) soma[i % 4] = (soma[i % 4] ?? 0) + (data[i] ?? 0)
+        return soma.map((s) => Math.round(s / (LADO * LADO)))
+      })
+    }))
+  }, { fotos, naTela })
 }
 
 /** Quantos pontos do mapa são diferentes entre as telas de duas jogadoras na mesma câmera (a prova do que o mestre esconde). `semIsto`: o nome da ficha de cada uma. */

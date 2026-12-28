@@ -75,7 +75,7 @@ function festaNaCena(cidade: Cidade, map: MapData): FestaNaCena | null {
   if (festa === null) return null
   const zona = ondeDaFesta(cidade)
   const casas = salasDeCasa(map)
-  const salas = (map.gente ?? []).filter((a) => a.zona !== undefined && a.zona === zona && !casas.has(a.sala) && map.regions.some((r) => r.id === a.sala && r.room !== undefined)).map((a) => a.sala)
+  const salas = (map.gente ?? []).filter((a) => a.zona !== undefined && a.zona === zona && !casas.has(a.sala) && (a.mancha !== undefined || map.regions.some((r) => r.id === a.sala && r.room !== undefined))).map((a) => a.sala)
   return salas.length === 0 ? null : { salas: [...new Set(salas)], valor: festa.valor }
 }
 

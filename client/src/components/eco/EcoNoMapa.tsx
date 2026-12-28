@@ -5,6 +5,7 @@ import { aquecerAsNuvens } from '../../lib/canhao/tintaDoCanhao'
 import { tremerOMapa } from '../../lib/canhao/tremerOMapa'
 import { desenharEco, ecoVivo, pedacosDoEco, type EcoNaTela } from '../../lib/eco/desenhoDoEco'
 import { tocarEco } from '../../lib/eco/somDoEco'
+import { movimentoReduzido } from '../../lib/movimento'
 import './eco.css'
 
 /**
@@ -26,8 +27,6 @@ const TREMOR = { px: 3, s: 0.9 } as const // literal: a força do mestre multipl
 /** Um eco que chegou há mais que isto (aba escondida, volta de uma queda) não soa nem treme atrasado. */
 const VELHO_DEMAIS_MS = 400
 
-const menosMovimento = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-
 export function EcoNoMapa({ seletorDoMapa, ecos, grid }: EcoNoMapaProps) {
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const palcoRef = useRef<HTMLCanvasElement | null>(null)
@@ -45,7 +44,7 @@ export function EcoNoMapa({ seletorDoMapa, ecos, grid }: EcoNoMapaProps) {
       sentidos.current.add(id)
       if (performance.now() - inicio > VELHO_DEMAIS_MS) continue
       tocarEco('raspa', som)
-      if (mapa?.parentElement != null && !menosMovimento()) tremerOMapa(mapa.parentElement, { px: TREMOR.px * tremor, s: TREMOR.s })
+      if (mapa?.parentElement != null && !movimentoReduzido()) tremerOMapa(mapa.parentElement, { px: TREMOR.px * tremor, s: TREMOR.s })
     }
   }, [ecos, seletorDoMapa])
 
@@ -53,7 +52,7 @@ export function EcoNoMapa({ seletorDoMapa, ecos, grid }: EcoNoMapaProps) {
     const palco = palcoRef.current
     const c = palco?.getContext('2d') ?? null
     if (alvo === null || palco === null || c === null || ecos.length === 0) return undefined
-    const calmo = menosMovimento()
+    const calmo = movimentoReduzido()
     const listas = ecos.map((eco) => ({ eco, pedacos: pedacosDoEco(eco, grid, calmo) }))
     let quadro = 0
     const desenhar = () => {

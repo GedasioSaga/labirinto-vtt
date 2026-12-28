@@ -9,6 +9,10 @@
  * que mudou (a peça que assenta, o clarão do castigo, o cartão).
  */
 
+import { movimentoReduzido } from '../../lib/movimento'
+
+export { movimentoReduzido }
+
 /** O ease-out forte do Emil (o `--lb-gr-ease-out` do tema). */
 export const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 /** O ease-in-out forte: o que se move NA tela (o pedestal que sobe e volta). */
@@ -21,11 +25,6 @@ const SACUDIR_MS = 340
 const CLARAO_MS = 560
 const VOAR_MS = 280
 const PEDESTAL_MS = 520
-
-/** Sem `matchMedia` (jsdom, WebView antiga) vale o movimento normal. */
-export function movimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 function animar(el: Element | null | undefined, quadros: Keyframe[], opcoes: KeyframeAnimationOptions, reduzidos?: Keyframe[]): Animation | null {
   if (el === null || el === undefined || typeof el.animate !== 'function') return null

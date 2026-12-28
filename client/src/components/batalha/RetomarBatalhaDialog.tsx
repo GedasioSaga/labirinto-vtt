@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { CenaOferecida, OfertaDaBatalhaSalva } from '../../stores/batalhaSalvaNaMesa'
+import { movimentoReduzido } from '../../lib/movimento'
 
 /**
  * "Retomar a batalha?" (conserto das fichas F1, fatia S5; P8): a mesa aberta
@@ -46,7 +47,7 @@ export function RetomarBatalhaDialog({ oferta, onRetomar, onEncerrar }: RetomarB
     const caixa = caixaRef.current
     // `animate` não existe no jsdom, e quem pediu menos movimento recebe a caixa já no lugar.
     if (!caixa || typeof caixa.animate !== 'function') return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (movimentoReduzido()) return
     caixa.animate([{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ENTRADA_MS, easing: 'ease-out' })
   }, [])
 

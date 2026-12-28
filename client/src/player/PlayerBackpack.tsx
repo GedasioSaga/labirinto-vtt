@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { moedasLabel } from '../lib/troca'
 import { casasParaSoltar, SOLTE_PERTO, type CasaDoMapa } from '../lib/soltarNaCasa'
+import { movimentoReduzido } from '../lib/movimento'
 import type { CarriedItem, MapData } from '../types/map'
 import { fraseDoFeito } from './acoesDaMochila'
 import { Actions, quantosDaVaga, useAcoesDaVaga, type MensagensDaVaga } from './AcoesDaVaga'
@@ -257,7 +258,7 @@ export function PlayerBackpack(props: PlayerBackpackProps) {
   useEffect(() => {
     const caixa = detalheRef.current
     if (chaveDoEscolhido === null || caixa === null || typeof caixa.scrollIntoView !== 'function') return
-    const suave = !instante && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const suave = !instante && !movimentoReduzido()
     caixa.scrollIntoView({ block: 'nearest', behavior: suave ? 'smooth' : 'auto' })
   }, [chaveDoEscolhido, acoes.step, instante])
 

@@ -3,6 +3,7 @@ import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { VOO_DA_PEDRA_MS } from '../../regras/vida/furtividade'
 import type { RespostaDaPedra } from '../conexao/pedidosDaFurtividade'
 import { MAPA_DA_JOGADORA } from './seletorDoMapa'
+import { movimentoReduzido } from '../../lib/movimento'
 
 /**
  * A PEDRA NO MAPA (23/12/2026): enquanto ela mira, o círculo tracejado de até onde a pedra vai; jogada, a pedra voa em
@@ -47,7 +48,7 @@ export function PedraNoMapa({ alcance, pedra, grid }: Props) {
     const palco = palcoRef.current
     const c = palco?.getContext('2d') ?? null
     if (palco === null || c === null || (!mirando && voo === undefined)) return undefined
-    const parada = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    const parada = movimentoReduzido()
     let quadro = 0
     const desenhar = () => {
       const alvo = document.querySelector<HTMLCanvasElement>(MAPA_DA_JOGADORA)

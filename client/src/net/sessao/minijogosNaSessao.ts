@@ -39,6 +39,7 @@ import type { AlavancaNoHost } from '../alavancaNoHost'
 import type { AlquimiaNoHost } from '../alquimiaNoHost'
 import type { CassinoNoHost } from '../cassinoNoHost'
 import type { KenoNoHost } from '../kenoNoHost'
+import type { BingoNoHost } from '../bingoNoHost'
 import type { ItemParaDar } from '../../lib/items'
 import type { Sorteio } from '../../lib/jogosDeMesa/sorteio'
 import type { PescaNoHost } from '../pescaNoHost'
@@ -68,6 +69,7 @@ export interface ContextoDosMinijogos {
   alquimiaNoHost: AlquimiaNoHost
   cassinoNoHost: CassinoNoHost
   kenoNoHost: KenoNoHost
+  bingoNoHost: BingoNoHost
   /** O gerador do cassino: o do sistema, ou o da semente do teste. */
   sorteioDoCassino: Sorteio
   /** O item do Acervo como ele pode ir a ela: o de um verbete oculto vai como "Item desconhecido". */

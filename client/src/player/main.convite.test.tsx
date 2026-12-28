@@ -61,7 +61,9 @@ beforeAll(async () => {
   window.localStorage.clear()
   window.sessionStorage.clear()
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
-  window.history.replaceState(null, '', `/player#entrar=${BILHETE}`)
+  // O aparelho dela pede menos movimento, e no Lobby ela já ligou as animações: a escolha vem no mesmo link.
+  vi.stubGlobal('matchMedia', (consulta: string) => ({ matches: consulta.includes('reduced-motion'), media: consulta, addEventListener: () => undefined, removeEventListener: () => undefined }))
+  window.history.replaceState(null, '', `/player#entrar=${BILHETE}&animacoes=ligadas`)
   document.body.innerHTML = '<div id="root"></div>'
   await act(async () => {
     await import('./boot')
@@ -79,6 +81,9 @@ describe('entrar pelo convite do Lobby', () => {
     expect(window.location.hash).toBe('')
     expect(window.location.href).not.toContain('entrar')
     expect(window.location.pathname).toBe('/player')
+    // As animações já valem aqui, e o aviso que ela respondeu no Lobby não volta.
+    expect(window.localStorage.getItem('labirinto.animacoes')).toBe('ligadas')
+    expect(document.querySelector('.lb-mov-aviso')).toBeNull()
     // Nada do bilhete foi para storage.
     const guardado = [window.localStorage, window.sessionStorage].flatMap((s) => Object.keys(s).map((k) => s.getItem(k) ?? ''))
     expect(guardado.some((valor) => valor.includes(BILHETE))).toBe(false)

@@ -64,6 +64,7 @@ Rode todos de PowerShell. Os caminhos partem da raiz do repo.
 - **Tela sem rede**: `components/` e `screens/` não importam `net/` (muro `tela-sem-rede` da guarda). O valor vem da fachada do assunto em `client/src/servicos/`, e o tipo, de `client/src/tipos/rede.ts`.
 - **Sala não é só região.** O dono faz casas e cômodos só com paredes, às vezes com textura por área (nos mapas dele, tijolo marca cômodo e lajota marca chão ou corredor). Ao listar ou nomear salas de um mapa dele, conte também os espaços fechados por paredes e não trate toda textura de área como corredor. Dúvida: mostre um print e pergunte (decisão do dono, 21/12/2026).
 - **Código compartilhado**: `components/batalha/` e `lib/batalha/` também entram no site do Lobby (`lobby-site/telas/treino`, `telas/luta`). Mudança ali muda o site.
+- **Animação**: pergunte a `client/src/lib/movimento.ts`, nunca ao `matchMedia` (a guarda reprova). Página nova importa `lib/ligarAnimacoes` no alto da entrada; sem isso o CSS dela ignora a escolha da pessoa.
 - **Janelas extras** (batalha, sons, prelúdio, visão de jogador): só mostram o espelho. Ação aplicada fora da `main` não vale.
 
 ## Regra permanente para recurso novo (Fase 4 do plano)

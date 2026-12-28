@@ -15,6 +15,7 @@ import {
   type EventoDeSom,
   type PlanoDeDatilografia,
 } from './tempo'
+import { movimentoReduzido } from '../../lib/movimento'
 import './revelacao.css'
 
 /** A imagem do pino e a animação do cenário que roda dentro da moldura. */
@@ -78,10 +79,6 @@ const ESPERA_DA_IMAGEM_MS = 1500
 const INSTANTES_DO_AQUECIMENTO = [0.3, 0.5, 0.75, 1.0]
 const aquecidas = new Set<string>()
 
-function prefereMenosMovimento(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 /** Tamanho original da imagem (a moldura nunca a amplia). */
 function medirImagem(src: string): Promise<MedidasDaImagem> {
   return new Promise((resolver) => {
@@ -125,7 +122,7 @@ export function RevelacaoDoLocal({ imagem, nome, descricao, volume, previa = fal
   const temPainel = temNome || temTexto
   const src = imagem?.src ?? null
   const [medidas, setMedidas] = useState<MedidasDaImagem | null>(null)
-  const [reduzirAoMontar] = useState(prefereMenosMovimento)
+  const [reduzirAoMontar] = useState(movimentoReduzido)
   const reduzir = reduzirPedido ?? reduzirAoMontar
   const [fechar, setFechar] = useState(false)
   const [pulado, setPulado] = useState(false)

@@ -3,7 +3,8 @@
 //
 // A REGRA:
 //   - o que ela vê e o que já viu ficam iguais, ponto a ponto, com a chave ligada e desligada;
-//   - só o que ela nunca viu troca o preto pelo fundo;
+//   - só o que ela nunca viu troca o preto pelo fundo, e só do lado de fora: a sala fechada no meio do chão que ela conhece
+//     continua escura (28/12/2026, `src/player/vista/escuroDeDentro.ts`);
 //   - num andar de cima fica o escuro de sempre, e o chão de baixo aparece igual ao da chave desligada;
 //   - o que o mestre esconde não aparece na comparação entre uma cena com o escondido e outra sem.
 //
@@ -16,7 +17,8 @@ import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import { PIN_HEAD_OFFSET } from '../src/lib/pins'
 import type { Light, MapData, Pin, Region, Stair, Token, Wall } from '../src/types/map'
-import { anotarOQueVe, comparar, estadoDela, MAPA_DELA, pontoNaTela, telasDiferentes, type Conta, type NomeDaClasse, type Ponto } from './helpers/fundoNaTela'
+import { FICHA as FICHA_DAS_SITUACOES, SITUACOES, type Situacao } from '../src/player/vista/escuroDeDentro.fixture'
+import { anotarOQueVe, comparar, coresNosPontos, estadoDela, MAPA_DELA, pontoNaTela, telasDiferentes, type Conta, type Fotos, type NomeDaClasse, type Ponto } from './helpers/fundoNaTela'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
 import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
@@ -43,6 +45,8 @@ const FICHA = 'Lara'
 const VISAO = 7
 /** A parte dos pontos conhecidos que pode mudar: o arredondamento da beira das paredes. */
 const FOLGA = 0.0005
+/** Onde a vista acabou no meio do chão, a mancha escura passa um pouco da linha da sala: ela não sabe que a parede continua. */
+const MANCHA_NA_BEIRA = 0.015
 /** O corredor livre do meio do mapa: a ficha anda nele. */
 const Y = 8.5
 const casa = (x: number, y: number): Ponto => ({ x: x * G, y: y * G })
@@ -134,6 +138,8 @@ interface Mesa {
   /** Depois de ela reconectar: a escuta do fundo recomeça no socket novo. */
   escuta(): void
   foto(): Promise<string>
+  /** Ligada, desligada e ligada de novo. */
+  tresFotos(): Promise<Fotos>
   /** Fotografa ligada, desligada e ligada de novo, conta os pontos e cobra a regra. `noAlto`: num andar de cima, nada muda. */
   mede(rotulo: string, regra?: 'normal' | 'noAlto'): Promise<Conta>
 }
@@ -171,18 +177,20 @@ function diz(rotulo: string, regra: string, c: Conta): void {
   console.log(`[conta] ${JSON.stringify({ titulo: test.info().titlePath.slice(1).join(' › '), rotulo, regra, ...Object.fromEntries(Object.entries(c).map(([k, v]) => [k, typeof v === 'number' ? v : [v.mudaram, v.pontos, v.pretosLigada, v.pretosDesligada]])) })}`)
 }
 
-function cobrar(rotulo: string, c: Conta, regra: 'normal' | 'noAlto'): void {
+/** `soOConhecido`: o nunca visto é cobrado à parte, ponto a ponto. */
+function cobrar(rotulo: string, c: Conta, regra: 'normal' | 'noAlto' | 'soOConhecido'): void {
   const mudaram = (nome: NomeDaClasse) => c[nome].mudaram
   const teto = (nome: NomeDaClasse) => Math.ceil(c[nome].pontos * FOLGA)
-  const iguais: NomeDaClasse[] = ['aVista', 'lembrado', 'lembradoDeBaixo', 'foraDoMapa', ...(regra === 'noAlto' ? ['nunca' as const] : [])]
+  const iguais: NomeDaClasse[] = ['aVista', 'lembrado', 'lembradoDeBaixo', 'foraDoMapa', ...(regra === 'noAlto' ? ['nunca' as const, 'nuncaNoChao' as const] : [])]
   for (const nome of iguais) expect.soft(mudaram(nome), `${rotulo}: ${nome} mudou em ${mudaram(nome)} de ${c[nome].pontos} pontos`).toBeLessThanOrEqual(teto(nome))
-  if (regra === 'noAlto') return
-  expect.soft(c.nunca.pontos, `${rotulo}: há nunca visto na tela`).toBeGreaterThan(5_000)
-  expect.soft(c.nunca.pretosDesligada / c.nunca.pontos, `${rotulo}: desligada, o nunca visto é escuro`).toBeGreaterThan(0.95)
-  expect.soft(c.nunca.pretosLigada / c.nunca.pontos, `${rotulo}: ligada, o nunca visto é o fundo`).toBeLessThan(0.005)
+  if (regra !== 'normal') return
+  const pontos = c.nunca.pontos + c.nuncaNoChao.pontos
+  expect.soft(pontos, `${rotulo}: há nunca visto na tela`).toBeGreaterThan(5_000)
+  expect.soft((c.nunca.pretosDesligada + c.nuncaNoChao.pretosDesligada) / pontos, `${rotulo}: desligada, o nunca visto é escuro`).toBeGreaterThan(0.95)
+  if (c.nunca.pontos > 0) expect.soft(c.nunca.pretosLigada / c.nunca.pontos, `${rotulo}: ligada, o nunca visto do lado de fora é o fundo`).toBeLessThan(MANCHA_NA_BEIRA)
 }
 
-async function abrirMesa(mestre: Page, browser: Browser, baseURL: string | undefined, cenas: readonly MapData[], opcoes: { menosMovimento?: boolean; relogio?: boolean } = {}): Promise<Mesa> {
+async function abrirMesa(mestre: Page, browser: Browser, baseURL: string | undefined, cenas: readonly MapData[], opcoes: { menosMovimento?: boolean; relogio?: boolean; vistaDoAlto?: boolean } = {}): Promise<Mesa> {
   if (baseURL === undefined) throw new Error('sem baseURL no playwright.config')
   mestre.setDefaultTimeout(ESPERA)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -221,22 +229,26 @@ async function abrirMesa(mestre: Page, browser: Browser, baseURL: string | undef
     await arrastaAte(dela, ate)
     await anotarOQueVe(dela)
   }
-  const mede: Mesa['mede'] = async (rotulo, regra = 'normal') => {
+  const tresFotos = async (): Promise<Fotos> => {
     await chave(true)
     // O desenho grande leva um instante: antes dele a tela dela é só a cor, e a comparação pegava a troca no meio.
-    await expect(dela.locator('[data-fundo-da-cena]:not([data-fundo-da-cena=""])').first()).toBeAttached({ timeout: ESPERA })
+    // As três Vistas do alto moram noutro canvas, sem esse aviso.
+    if (opcoes.vistaDoAlto !== true) await expect(dela.locator('[data-fundo-da-cena]:not([data-fundo-da-cena=""])').first()).toBeAttached({ timeout: ESPERA })
     const ligada = await foto()
     await chave(false)
     const desligada = await foto()
     await chave(true)
-    const deNovo = await foto()
+    return { ligada, desligada, deNovo: await foto() }
+  }
+  const mede: Mesa['mede'] = async (rotulo, regra = 'normal') => {
+    const fotos = await tresFotos()
     const { temVistaDeBaixo, piso } = await estadoDela(dela)
-    const c = await comparar(dela, { ligada, desligada, deNovo }, FOTOS === '' ? '' : `${FOTOS}/${nomeDoArquivo(titulo, rotulo)}.jpg`, piso > 0)
+    const c = await comparar(dela, fotos, FOTOS === '' ? '' : `${FOTOS}/${nomeDoArquivo(titulo, rotulo)}.jpg`, piso > 0)
     diz(`${rotulo}${temVistaDeBaixo ? ' (com vista para baixo)' : ''}`, regra, c)
     cobrar(rotulo, c, regra)
     return c
   }
-  return { mestre, dela, rede, anda, chave, abreOFundo, escuta, foto, mede }
+  return { mestre, dela, rede, anda, chave, abreOFundo, escuta, foto, tresFotos, mede }
 }
 
 /** O arrasto mais longo de uma vez, em casas: o destino tem de caber na tela dela. */
@@ -401,7 +413,7 @@ test.describe('andar de baixo', () => {
   })
 
   test('Vistas do alto', async ({ page, browser, baseURL }) => {
-    const m = await abrirMesa(page, browser, baseURL, [comFicha(terreo({ ladoDeFora: { paisagem: 'mar', altura: 'media', noEscuro: true } }), casa(6, Y))])
+    const m = await abrirMesa(page, browser, baseURL, [comFicha(terreo({ ladoDeFora: { paisagem: 'mar', altura: 'media', noEscuro: true } }), casa(6, Y))], { vistaDoAlto: true })
     for (const ate of NO_TERREO) await m.anda(ate)
     await m.mede('depois de andar')
   })
@@ -488,6 +500,66 @@ async function noPasso(m: Mesa, de: Ponto, ate: Ponto, regra: 'normal' | 'noAlto
   }
 }
 
+// ── O nunca visto de dentro ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** A tela dela, para o mapa inteiro caber. */
+const TELA_LARGA = { width: 1600, height: 900 }
+/** Do escuro e do fundo: até onde a cor bate com a da chave desligada, e quanto o fundo passa dela. */
+const MESMA_COR = 3
+const OUTRA_COR = 8
+
+/** Com a roda, como ela faria: o mapa inteiro no meio da tela dela. */
+async function mapaInteiro(pagina: Page, mapa: MapData): Promise<void> {
+  const escala = Math.min(TELA_LARGA.width / (mapa.width * G + 2 * G), (TELA_LARGA.height - 120) / (mapa.height * G + 2 * G), 1)
+  const meio = { x: TELA_LARGA.width / 2, y: TELA_LARGA.height / 2 }
+  await pagina.mouse.move(meio.x, meio.y)
+  const agora = Number(((await pagina.locator(MAPA_DELA).getAttribute('data-camera')) ?? '').split(' ')[2])
+  await pagina.mouse.wheel(0, Math.log(agora / escala) * 1000)
+  await pagina.waitForTimeout(400)
+  const p = await pontoNaTela(pagina, { x: (mapa.width * G) / 2, y: (mapa.height * G) / 2 })
+  await pagina.mouse.wheel(Math.abs(p.x - meio.x) < 0.5 ? 0.5 : p.x - meio.x, p.y - meio.y)
+  await pagina.waitForTimeout(400)
+}
+
+test.describe('o nunca visto de dentro continua escuro', () => {
+  test.setTimeout(300_000)
+
+  const [navio] = SITUACOES
+  const escondido: Partial<MapData> = {
+    walls: [...navio.mapa.walls, muro('s1', 10, 8, 13, 8), muro('s2', 10, 9, 13, 9)],
+    regions: [...navio.mapa.regions, sala('segredo', 'Cripta', 10, 8, 13, 9, '#ff00ff', { secret: true })],
+    concealZones: [{ id: 'z', name: 'Zona', points: [casa(17.5, 7.8), casa(21.5, 7.8), casa(21.5, 9), casa(17.5, 9)], revealed: false }],
+  }
+  const casos: readonly Situacao[] = [
+    ...SITUACOES,
+    { ...navio, nome: 'navio de noite', mapa: { ...navio.mapa, periodoFixo: 'noite' } },
+    { ...navio, nome: 'navio com sala secreta e zona oculta nas cabines', mapa: { ...navio.mapa, ...escondido } },
+  ]
+  for (const { nome, mapa, caminho, escuros, fundos } of casos) {
+    test(nome, async ({ page, browser, baseURL }) => {
+      const [inicio, ...resto] = caminho.map(([x, y]) => casa(x, y))
+      if (inicio === undefined) throw new Error('situação sem caminho')
+      const m = await abrirMesa(page, browser, baseURL, [comFicha(mapa, inicio, { id: FICHA_DAS_SITUACOES })])
+      await m.dela.setViewportSize(TELA_LARGA)
+      for (const ate of resto) await m.anda(ate)
+      await mapaInteiro(m.dela, mapa)
+      const fotos = await m.tresFotos()
+      const c = await comparar(m.dela, fotos, FOTOS === '' ? '' : `${FOTOS}/${nomeDoArquivo('dentro', nome)}.jpg`, false)
+      diz(nome, 'soOConhecido', c)
+      cobrar(nome, c, 'soOConhecido')
+      const pontos = [...escuros, ...fundos]
+      const [ligada = [], desligada = []] = await coresNosPontos(m.dela, [fotos.ligada, fotos.desligada], pontos.map(([x, y]) => casa(x, y)))
+      for (const [i, onde] of pontos.entries()) {
+        const [cor = [], semFundo = []] = [ligada[i], desligada[i]]
+        const longe = Math.max(...cor.map((v, k) => Math.abs(v - (semFundo[k] ?? 0))))
+        const diga = `${nome}, ${onde.join(' x ')}: ${cor.join()} com o fundo no lugar do escuro, ${semFundo.join()} sem`
+        if (i < escuros.length) expect.soft(longe, `${diga}; é de dentro e fica escuro`).toBeLessThanOrEqual(MESMA_COR)
+        else expect.soft(longe, `${diga}; é do lado de fora e mostra o fundo`).toBeGreaterThan(OUTRA_COR)
+      }
+    })
+  }
+})
+
 // ── Na cena escura ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 test.describe('cena escura', () => {
@@ -553,7 +625,7 @@ test.describe('andar de cima', () => {
   })
 
   test('Vistas do alto', async ({ page, browser, baseURL }) => {
-    const m = await abrirMesa(page, browser, baseURL, [comFicha(comPisoDeCima({ ladoDeFora: { paisagem: 'mar', altura: 'media', noEscuro: true } }), casa(14, Y), EM_CIMA)])
+    const m = await abrirMesa(page, browser, baseURL, [comFicha(comPisoDeCima({ ladoDeFora: { paisagem: 'mar', altura: 'media', noEscuro: true } }), casa(14, Y), EM_CIMA)], { vistaDoAlto: true })
     await m.anda(casa(22, Y))
     await m.mede('depois de andar', 'noAlto')
   })

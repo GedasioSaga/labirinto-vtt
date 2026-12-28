@@ -44,7 +44,21 @@ export const ROTULO_DA_ZONA = 'Zona do pincel'
 export const SEM_ZONAS_NA_CAMPANHA = 'Nenhuma zona ainda. Crie a cidade e as zonas na aba População do Livro do mestre.'
 export const IR_PARA_POPULACAO = 'Ir para População'
 export const NENHUMA_ESCOLHIDA = 'Escolha uma zona'
-export const DICA_DO_PINCEL = 'Clique ou arraste sobre as salas. A sala vazia ganha a gente da zona; a que já tem gente passa a seguir a zona. Ctrl+Z desfaz a pincelada inteira.'
+export const DICA_DO_PINCEL = 'Fora das salas, pinte a rua: a gente da zona anda ali, sem entrar nas casas nem na água. Sobre as salas, clique ou arraste: a sala segue a zona. Ctrl+Z desfaz a pincelada inteira.'
+export const DICA_DE_APAGAR = 'Na rua, tira só o que o pincel tocar, de qualquer zona. Numa sala, tira a gente dela. Ctrl+Z desfaz a pincelada inteira.'
+export const MODO_DO_PINCEL = 'O que o pincel faz'
+export const PINTAR = 'Pintar'
+export const APAGAR = 'Apagar'
+
+/** "Tamanho do pincel na rua: 3 casas". */
+export function tamanhoDoPincel(casas: number): string {
+  return `Tamanho do pincel na rua: ${casas === 1 ? '1 casa' : `${casas} casas`}`
+}
+
+/** "Rua pintada: 96 casas." */
+export function ruaPintada(casas: number): string {
+  return `Rua pintada: ${casas === 1 ? '1 casa' : `${casas} casas`}.`
+}
 
 /** "2 salas desta cena seguem esta zona". */
 export function salasNaZona(quantas: number): string {

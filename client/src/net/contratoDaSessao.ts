@@ -41,7 +41,7 @@ import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../regras/
 import type { VistoPelosJogadores } from '../regras/salaSecretaApagada'
 import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { SessaoDoVolante } from './sessao/volanteNaSessao'
-import type { SessaoDoKeno } from './sessao/kenoNaSessao'
+import type { SessaoDasRodadas } from './sessao/rodadaNaSessao'
 import type { SessaoDoEco } from './sessao/ecoNaSessao'
 import type { SessaoDoCanhao } from './sessao/canhaoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
@@ -69,7 +69,7 @@ export interface ImagemDoJogador {
   imagem: ImagemDoChat
 }
 
-export interface HostSession extends SessaoDoVolante, SessaoDoKeno, SessaoDoEco, SessaoDoCanhao {
+export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDoEco, SessaoDoCanhao {
   handleMessage(clientId: string, raw: unknown, source: HostMapSource): HostResult
   /**
    * CONTAS DOS JOGADORES: a entrada de quem a ponte JÁ conferiu (nome + PIN ou

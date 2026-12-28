@@ -1,4 +1,5 @@
 import type { TamanhoDaFesta } from '../../../regras/cassino/maquinas'
+import { carimbo, gritoAToa, gritoCerto, sinoDaBola, tensao } from '../bingo/som'
 import { acertou, bolinhas, tocDaBola, ultimaPousou } from '../keno/som'
 import { abriuOBau, comemora, denteDaAlavanca, fecho, festaNoMapa, ficha, GANHO_DO_CASSINO, negado, parouORolo, puxou, rolando, saidaDoCassino, segura, suspense } from '../som'
 
@@ -17,7 +18,7 @@ export interface SomDaMaquina {
   /** A festa de outra pessoa, ouvida do mapa. */
   noMapa(tamanho: TamanhoDaFesta): void
   bau(): void
-  /** KENO: as bolas rolando no globo, de 0 (paradas) a 1. */
+  /** KENO e BINGO: as bolas rolando no globo, de 0 (paradas) a 1. */
   bolinhas(forca: number): void
   /** KENO: a bola `i` pousou na bandeja. */
   bola(i: number): void
@@ -25,6 +26,16 @@ export interface SomDaMaquina {
   acerto(quantos: number): void
   /** KENO: a última bola pousou. */
   ultima(dourada: boolean): void
+  /** BINGO: a bola cantada chegou à frente. */
+  bolaDoBingo(numero: number): void
+  /** BINGO: o dedo marcou a cartela. */
+  carimbo(): void
+  /** BINGO: alguém gritou certo, linha ou cartela cheia. */
+  gritoCerto(cheio: boolean): void
+  /** BINGO: alguém gritou à toa. */
+  gritoAToa(): void
+  /** BINGO: falta uma para ela. */
+  tensao(): void
   ficha(): void
   negado(): void
   definirGanho(ganho: number): void
@@ -78,6 +89,11 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
       bola: (i) => tocDaBola(ctx, volume, i, ctx.currentTime),
       acerto: (quantos) => acertou(ctx, volume, quantos, ctx.currentTime),
       ultima: (dourada) => ultimaPousou(ctx, volume, dourada, ctx.currentTime),
+      bolaDoBingo: (numero) => sinoDaBola(ctx, volume, numero, ctx.currentTime),
+      carimbo: () => carimbo(ctx, volume, ctx.currentTime),
+      gritoCerto: (cheio) => gritoCerto(ctx, volume, cheio, ctx.currentTime),
+      gritoAToa: () => gritoAToa(ctx, volume, ctx.currentTime),
+      tensao: () => tensao(ctx, volume, ctx.currentTime),
       ficha: () => ficha(ctx, volume, ctx.currentTime),
       negado: () => {
         calar()

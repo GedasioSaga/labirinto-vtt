@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { PlayerMeasureLabel } from './PlayerMeasureLabel'
 import { Application } from 'pixi.js'
+import { ouvirMovimento } from '../lib/movimento'
 import { registrarNaSonda } from '../lib/sondaDeDesempenho'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
 import { centeredCamera } from './playerCamera'
@@ -583,6 +584,7 @@ function PlayerViewDoCanvas({
         scene.sombras.destruir()
         scene.clarosDasJanelas.destruir()
         app.ticker.remove(tickPenumbra)
+        scene.escuroDeDentro.destruir()
         scene.penumbra?.destruir()
         for (const animador of [...scene.portasPorNo.todos(), ...scene.portasNoTelhadoPorNo.todos()]) animador.cancelar()
         scene.predios.destruir()
@@ -669,6 +671,19 @@ function PlayerViewDoCanvas({
     // `arrivalKey` também: a chegada que só muda a chave (levado enquanto olhava outro andar) fica registrada já.
     // BATALHA F3: a forma que liga ou desliga e o selo que entra, conta ou sai repintam as fichas (raro: um por ação).
   }, [map, vision, explored, concealed, glimpses, hazards, gatilhos, peek, porAtravessar, olhares, ownTokens, waitingTokens, settings, arrivalKey, fotoDaForma, selosNasFichas, fichasDeCima])
+
+  // ANIMAÇÕES: ela ligou ou reduziu com o mapa aberto (ou o sistema dela mudou). O redesenho troca o que é parado pelo que se
+  // move, e a câmera no mesmo lugar acorda a água e a cachoeira, que só religam o relógio com ela.
+  useEffect(
+    () =>
+      ouvirMovimento(() => {
+        const scene = sceneRef.current
+        if (scene === null) return
+        redraw(scene)
+        applyCamera(scene)
+      }),
+    [],
+  )
 
   // CEGUEIRA: as ondas andam sozinhas (escala e alfa no ticker); aqui só entram, saem e mudam de lugar.
   useEffect(() => {

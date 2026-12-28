@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { tocarTransicao, type ControleDeTransicao } from './motor'
 import type { TransicaoEscolhida } from './catalogo'
+import { movimentoReduzido } from '../lib/movimento'
 import './transicoes.css'
 
 interface TransicaoTelaProps {
@@ -77,7 +78,7 @@ export function TransicaoTela({ escolha, volume, repetir = false, rodada = 0, an
     let vivo = true
     // Quem saiu durante o preparo (pulou, fechou a prévia) para o motor ali mesmo, sem montar a cena à toa.
     const desistencia = new AbortController()
-    const reduzirMovimento = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduzirMovimento = movimentoReduzido()
     void tocarTransicao({
       canvas,
       escolha,

@@ -6,6 +6,7 @@
  */
 import type { JogoDoMinigame, MinigameVisivel } from './tipos'
 import { nomeDaPeca } from './cassino/tipos'
+import type { PecaDoCassino } from '../regras/cassino/maquinas'
 
 /**
  * O REGISTRO DOS JOGOS no cartão: o que cada um diz quando o mestre não
@@ -36,13 +37,18 @@ const TEXTOS_DA_ALAVANCA_DO_CANHAO = {
   vazio: 'Uma alavanca ao lado das lajes do baluarte.',
   doMestre: 'Alavanca do canhão. O mestre chama quando for a hora.',
 }
+/** As peças do cassino que não são máquina de rolos. */
+const VAZIO_DA_PECA: Readonly<Partial<Record<PecaDoCassino, string>>> = {
+  balcao: 'Aqui se pega, se compra e se troca ficha.',
+  keno: 'O globo está cheio de bolas, e o painel espera a sua cartela.',
+  bingo: 'As cadeiras se enchem e a gaiola de bolas espera a manivela. Pegue a sua cartela.',
+}
 /** Os textos do jogo deste selo: os do registro do cartão, com a cena da alavanca. */
 export function textosDoJogoDoSelo(visivel: MinigameVisivel | undefined): { titulo: string; vazio: string; doMestre: string } {
   const jogo = visivel?.jogo ?? 'danca'
   if (jogo === 'alavanca' && visivel?.cena === 'canhao') return TEXTOS_DA_ALAVANCA_DO_CANHAO
   if (jogo === 'cassino' && visivel?.peca !== undefined) {
-    const vazio = visivel.peca === 'balcao' ? 'Aqui se pega, se compra e se troca ficha.' : visivel.peca === 'keno' ? 'O globo está cheio de bolas, e o painel espera a sua cartela.' : TEXTOS_DO_JOGO.cassino.vazio
-    return { ...TEXTOS_DO_JOGO.cassino, titulo: nomeDaPeca({ npc: visivel.npc, peca: visivel.peca }), vazio }
+    return { ...TEXTOS_DO_JOGO.cassino, titulo: nomeDaPeca({ npc: visivel.npc, peca: visivel.peca }), vazio: VAZIO_DA_PECA[visivel.peca] ?? TEXTOS_DO_JOGO.cassino.vazio }
   }
   return TEXTOS_DO_JOGO[jogo] ?? TEXTOS_DO_JOGO.danca
 }

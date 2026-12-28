@@ -4,6 +4,7 @@ import { CASA_DA_ARENA, centroDaCasaSob } from '../lib/arena/grade'
 import type { PalcoDaArenaProps } from '../lib/arena/tipos'
 import { direcaoDaRotacao, type Direcao } from '../lib/batalha/area'
 import { tokenRadiusOf } from '../lib/doorReach'
+import { movimentoReduzido as prefersReducedMotion } from '../lib/movimento'
 import type { CondicaoPropria, Token } from '../types/map'
 import { mirasParaDesenhar, useMiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
@@ -88,11 +89,6 @@ const COR_DO_FUNDO = 0x141417
 const COR_DO_CHAO = 0x3b3934
 const COR_DA_BORDA = 0x5a564d
 const BORDA_DO_CHAO_PX = 2
-
-/** `prefers-reduced-motion` do sistema: ligado, nada anima (anel parado, Judge na pose fixa). */
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 /** Algum sprite de foto ainda sem textura (a carga é assíncrona e não pede quadro sozinha)? */
 /** L4 (9b-SOS (a)): a seta da frente: quanto passa do aro, quanto entra nele e a meia largura (px do mundo). */

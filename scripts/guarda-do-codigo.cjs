@@ -19,6 +19,9 @@
  *      `pacotesProibidos` nem caminho de `caminhosProibidos`. Vale também para
  *      `import type`. As violações de hoje estão na base como conhecidas (como o
  *      Packwerk da Shopify): só as novas reprovam.
+ *   3. Textos proibidos: arquivo que casa com `de` não escreve `texto` no código
+ *      (comentário não conta), a não ser os de `permitidos`. Não tem linha de
+ *      base: achou, reprova.
  *
  * SAÍDA: os problemas novos e, no fim, sempre as duas contagens (tudo que existe,
  * base incluída) e o veredito "GUARDA OK" ou "GUARDA REPROVOU: <motivo>".
@@ -189,6 +192,7 @@ function lerConfig() {
       caminhosProibidos: muro.caminhosProibidos.map(globParaRegex),
     }
   })
+  const textosProibidos = lerTextosProibidos(bruta.textosProibidos)
   return {
     limite,
     pastas: tamanho.pastas,
@@ -196,7 +200,29 @@ function lerConfig() {
     excecoes: tamanho.excecoes.map(globParaRegex),
     aliases: Object.entries(aliases),
     muros,
+    textosProibidos,
   }
+}
+
+function lerTextosProibidos(bruta) {
+  if (bruta === undefined) return []
+  if (!Array.isArray(bruta)) throw new ErroDeUso('config: textosProibidos precisa ser lista')
+  const ids = new Set()
+  return bruta.map((regra) => {
+    if (typeof regra.id !== 'string' || ids.has(regra.id)) throw new ErroDeUso('config: cada textosProibidos precisa de id único')
+    ids.add(regra.id)
+    if (typeof regra.texto !== 'string' || regra.texto === '') throw new ErroDeUso(`config: textosProibidos[${regra.id}].texto precisa ser texto`)
+    if (typeof regra.descricao !== 'string') throw new ErroDeUso(`config: textosProibidos[${regra.id}].descricao precisa ser texto`)
+    exigirListaDeTexto(regra.de, `textosProibidos[${regra.id}].de`)
+    exigirListaDeTexto(regra.permitidos, `textosProibidos[${regra.id}].permitidos`)
+    return {
+      id: regra.id,
+      descricao: regra.descricao,
+      texto: regra.texto,
+      de: regra.de.map(globParaRegex),
+      permitidos: regra.permitidos.map(globParaRegex),
+    }
+  })
 }
 
 /** Base ausente = base vazia (tudo acima do limite reprova). */
@@ -339,6 +365,20 @@ function pacoteProibido(padrao, pacote) {
   return pacote === padrao || pacote.startsWith(padrao + '/')
 }
 
+/** Cada linha do código (fora de comentário) que escreve um texto proibido. */
+function acharTextosProibidos(regras, arquivo, texto) {
+  const achados = []
+  for (const regra of regras) {
+    // O arquivo quase nunca tem o texto: só limpa os comentários de quem tem.
+    if (!texto.includes(regra.texto)) continue
+    const limpo = limparCodigo(texto)
+    for (let i = limpo.indexOf(regra.texto); i !== -1; i = limpo.indexOf(regra.texto, i + regra.texto.length)) {
+      achados.push({ regra: regra.id, descricao: regra.descricao, arquivo, linha: linhaDoIndice(texto, i) })
+    }
+  }
+  return achados
+}
+
 function medir(config) {
   const arquivosConhecidos = new Set()
   const deLogica = []
@@ -353,14 +393,17 @@ function medir(config) {
   const tamanhos = new Map()
   /** muro -> chave "arquivo -> alvo" -> primeira ocorrência */
   const violacoes = new Map(config.muros.map((muro) => [muro.id, new Map()]))
+  const textos = []
   for (const arquivo of deLogica) {
     const naExcecao = casaAlgum(config.excecoes, arquivo)
     const muros = EXTENSOES_COM_IMPORT.some((ext) => arquivo.endsWith(ext))
       ? config.muros.filter((muro) => casaAlgum(muro.de, arquivo))
       : []
-    if (naExcecao && muros.length === 0) continue
+    const regrasDeTexto = config.textosProibidos.filter((regra) => casaAlgum(regra.de, arquivo) && !casaAlgum(regra.permitidos, arquivo))
+    if (naExcecao && muros.length === 0 && regrasDeTexto.length === 0) continue
     const texto = fs.readFileSync(path.join(RAIZ, arquivo), 'utf8')
     if (!naExcecao) tamanhos.set(arquivo, contarLinhas(texto))
+    textos.push(...acharTextosProibidos(regrasDeTexto, arquivo, texto))
     if (muros.length === 0) continue
     for (const { especificador, indice } of extrairImports(texto)) {
       const alvo = resolverImport(especificador, arquivo, config, arquivosConhecidos)
@@ -375,7 +418,7 @@ function medir(config) {
       }
     }
   }
-  return { arquivosDeLogica: deLogica.length, tamanhos, violacoes }
+  return { arquivosDeLogica: deLogica.length, tamanhos, violacoes, textos }
 }
 
 // ---------- base: criar e abaixar ----------
@@ -444,6 +487,10 @@ function comparar(config, base, medicao) {
     }
   }
 
+  for (const { regra, descricao, arquivo, linha } of medicao.textos) {
+    problemas.push(`${arquivo}:${linha} texto proibido [${regra}]: ${descricao}`)
+  }
+
   let melhorias = 0
   for (const [arquivo, gravado] of base.tamanho) {
     const atual = medicao.tamanhos.get(arquivo)
@@ -458,6 +505,7 @@ function comparar(config, base, medicao) {
   if (novosAcima > 0) motivos.push(`${plural(novosAcima, 'arquivo novo', 'arquivos novos')} acima de ${config.limite} linhas`)
   if (cresceram > 0) motivos.push(`${plural(cresceram, 'arquivo da base cresceu', 'arquivos da base cresceram')}`)
   if (importsNovos > 0) motivos.push(`${plural(importsNovos, 'import proibido novo', 'imports proibidos novos')}`)
+  if (medicao.textos.length > 0) motivos.push(plural(medicao.textos.length, 'texto proibido', 'textos proibidos'))
   return { problemas, motivos, melhorias }
 }
 
@@ -477,6 +525,7 @@ function imprimirRelatorio(config, medicao, resultado, segundos) {
   for (const chaves of medicao.violacoes.values()) proibidos += chaves.size
   console.log(`${acima} arquivos de lógica acima de ${config.limite} linhas`)
   console.log(`${proibidos} imports proibidos`)
+  console.log(`${medicao.textos.length} textos proibidos`)
   console.log(resultado.motivos.length === 0 ? 'GUARDA OK' : `GUARDA REPROVOU: ${resultado.motivos.join('; ')}`)
 }
 

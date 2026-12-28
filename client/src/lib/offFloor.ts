@@ -201,6 +201,15 @@ export function chaoQueLimita(map: Pick<MapData, 'floor' | 'offFloor'> & Partial
 }
 
 /**
+ * Onde há chão na cena, limite ou não: a tinta, as formas cheias e as peças, na ordem em que se somam e se tiram. Vale com
+ * "Fora do Chão" livre e na cena sem peça de Chão, que `chaoQueLimita` responde com nada. Quem lê: o escuro de dentro da tela da
+ * jogadora (`player/vista/escuroDeDentro.ts`). Sem a água: ela a recebe já recortada, sem forma.
+ */
+export function chaoDesenhado(map: CamposDoChao & Pick<MapData, 'floor'>): FloorPiece[] {
+  return [...formasETintaComoPecas(map), ...pecasQueLimitam(map.floor)]
+}
+
+/**
  * A cena tem Chão de verdade: alguma peça que soma, não está escondida e conta
  * como Chão (sem `soPintura`), a mesma conta de `compileFloor` (`bounds`).
  * Sem nenhuma, a borda não existe e a opção não muda nada: a janela da cena

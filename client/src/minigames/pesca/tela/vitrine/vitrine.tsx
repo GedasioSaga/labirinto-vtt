@@ -11,6 +11,7 @@ import { DIF, DT, PEIXES, politicaSegue, type Politica } from '../../sim'
 import { MINIGAME_PESCA_PADRAO, type DificuldadePesca, type MinigamePesca } from '../../tipos'
 import { AMBIENTE_DO_NAVEGADOR, MotorDaPesca, type AmbienteDaPesca } from '../motor'
 import { desfechoDe, PescaOverlay, type AcoesDaPesca } from '../PescaOverlay'
+import { movimentoReduzido } from '../../../../lib/movimento'
 
 /**
  * VITRINE DA PESCA — só para desenvolvimento e provas, fora do build (não está
@@ -169,7 +170,7 @@ const ambiente: AmbienteDaPesca = {
       f(agora)
     }),
 }
-motor = new MotorDaPesca(ambiente, matchMedia('(prefers-reduced-motion: reduce)').matches)
+motor = new MotorDaPesca(ambiente, movimentoReduzido())
 
 // ------------------------------------------------------------------ medida do quadro
 

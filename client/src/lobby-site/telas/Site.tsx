@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, type ComponentType } from 'react'
 import { ImagemDaMesa } from '../../components/ImagemDaMesa'
+import { AvisoDeMovimento } from '../../components/animacoes/AvisoDeMovimento'
 import { pendentesACaminho } from '../dados/chatDaCampanha'
 import { campanhaDaRota, enderecoDaRota, type Rota } from '../dados/rotas'
 import { Cabeca } from './Cabeca'
@@ -168,6 +169,11 @@ export function Site() {
       </a>
       <Cabeca />
       <main id="conteudo" className="lo-principal" tabIndex={-1}>
+        {eu.t === 'pronto' && (
+          <div className="lo-animacoes">
+            <AvisoDeMovimento botoes={['lo-btn lo-btn--primario', 'lo-btn lo-btn--fantasma']} trocarDepois="no menu da sua conta" />
+          </div>
+        )}
         {/* O aviso fixado do mestre, ao entrar em qualquer tela da mesa, até a pessoa marcar como lido (M2). No lobby
             os avisos têm lugar próprio, no alto da página (H1): a faixa ali repetiria o mesmo aviso duas vezes. */}
         {eu.t === 'pronto' && rota.tela !== 'campanha' && <FaixaDeAvisos />}

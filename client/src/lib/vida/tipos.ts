@@ -37,6 +37,8 @@ export const PASSO_DA_GENTE_MS = 2 * PASSO_DA_VIDA_MS
 export const MAIOR_PASSO_DA_VIDA_MS = 1000
 /** Teto de figurantes por cena (`DESENHO.md`): a área que pede mais espera vaga. */
 export const TETO_DE_GENTE_POR_CENA = 80
+/** Cidade viva, B5: o teto da gente nas ruas pintadas da cena, contado à parte do das Salas. Juntos, 300. */
+export const TETO_DE_GENTE_NA_RUA = 220
 
 /** O figurante anda a isto, vezes um sorteio de 0,8 a 1,2 (o `gente.vel` do protótipo). */
 export const VELOCIDADE_DO_FIGURANTE = 1.2
@@ -96,6 +98,8 @@ export interface Figurante {
    * olhar. Só nas áreas com zona (`gente/passo.ts`). Ausente = fica.
    */
   vaiEmbora?: 'sai' | 'chegou' | 'sem-saida'
+  /** Vai e vem na rua (B5): está só de passagem. Segue com o `vaiEmbora` até uma ponta da rua e sai, mesmo sem sobrar ninguém. */
+  dePassagem?: true
 }
 
 /**
