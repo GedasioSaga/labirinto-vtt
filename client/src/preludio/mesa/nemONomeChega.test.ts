@@ -418,6 +418,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   origem: () => ({ sceneId: 's', x: 225, y: 225 }),
   textos: () => ({ perto: 'Tremeu', medio: 'Tremeu', longe: 'Tremeu' }),
   robos: () => 0,
+  piso: () => 0,
   ...Object.fromEntries(['como', 'modo', 'dificuldade', 'ferramenta', 'jogo', 'alvo', 'escopo'].map((nome) => [nome, () => ({ como: 'vazia', modo: 'coop', dificuldade: 'normal', ferramenta: 'pederneira', jogo: 'damas', alvo: { tipo: 'todos' }, escopo: { tipo: 'cena', sceneId: 's' } })[nome]])),
 }
 

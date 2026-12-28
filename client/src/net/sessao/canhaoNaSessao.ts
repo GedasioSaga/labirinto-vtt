@@ -11,7 +11,7 @@ import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, marcaDoCanhao, mirar, resolverCanhao, soltarTiro, ultimaQuedaDoTiro, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
-import { paredesDoTiro } from '../../regras/paradaDoTiro'
+import { paredesDoTiro, quedasNoMapa } from '../../regras/paradaDoTiro'
 import { encostadaNoCanhao, FOLGA_DE_QUEM_SEGURA_CASAS, podePegar } from '../../regras/pegaDoCanhao'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import type { MapData, Prop, Token } from '../../types/map'
@@ -47,12 +47,28 @@ import { inAnyRing } from './utilidadesDaSessao'
  * quantas ELA tem.
  *
  * NA BATALHA, só na vez dela, e o tiro gasta a ação (`TiroNaVez`): quem sabe a regra é a store da batalha.
+ *
+ * ONDE A BALA PARA (28/12/2026): só em parede que está na tela de quem olha (`mapaDaBalaPara`). A bala do mestre para na que
+ * pelo menos uma jogadora da cena conhece, e cada tela a vê parar pelas paredes que ELA tem (`tiroDeCanhao`).
  */
+export interface SessaoDoCanhao {
+  /** O tiro a cada jogadora da cena, cortado pela luz dela e com a bala parando nas paredes da tela dela. */
+  tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
+  /** A última bala do tiro caiu: quem não viu nada dele sente o chão agora (`canhao.tremor`). Só a primeira chamada conta. */
+  quedaDoCanhao(tiroId: string): HostResult
+  /** O mestre tira a jogadora do canhão `peca`; livre, nada acontece. */
+  tirarDoCanhao(peca: string): HostResult
+  /** A decisão da carta do tiro de uma jogadora: vai só a ela, com os nomes que ela viu serem pegos. */
+  resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): HostResult
+  /** `map` com as paredes que seguram a bala do mestre no andar `piso`: as que alguém nesta cena já tem na tela. Sem ninguém nela, o próprio `map`. */
+  mapaDaBala(map: MapData, piso: number): MapData
+}
+
 export interface ContextoDoCanhao {
   byClient: Map<string, string>
   statusOf: (playerId: string) => PlayerStatus
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
-  existingMemory: (playerId: string, map: MapData) => PlayerMemory | undefined
+  existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
   ownership: Record<string, string[]>
   /** "Revelar para…": por zona ou peça, a quem o mestre a abriu. Ausente = escondida de todos. */
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
@@ -265,16 +281,15 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if ('recusa' in naVez) return recusar(naVez.recusa)
     const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
     // A bala dela para no que a tela dela mostra, e na parede que a névoa cobre: cair antes da hora no vazio contaria o que o mestre escondeu.
-    const memoria = ctx.existingMemory(playerId, map)
-    const daTela = comoElaConhece(map, pisoDe(peca), { salasDescobertas: memoria?.secretRooms, reveladoAEla: zonaAbertaA(playerId, ctx.secretReveals), paredesEsbarradas: esbarradasNoLugar(map.walls, memoria?.paredesReveladas) })
-    const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(daTela, peca))
+    const mapaDaBala = (m: MapData): MapData => mapaDaBalaPara(m, pisoDe(peca), [playerId])
+    const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(mapaDaBala(map), peca))
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
     const tiro: TiroDoMestre = {
       id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
       tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas, rumos: solto.rumos, atiradora: playerId,
     }
     acoes.tiroDaJogadora({
-      tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),
+      tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, mapaDaBala, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),
       ...(naVez.linha === null ? {} : { acao: { cena: tableSceneKey(scene), linha: naVez.linha } }),
       ...(gasta === undefined ? {} : { bala: { mapId: map.id, sceneId: scene.sceneId, tokenId: ficha.id, vaga: gasta.vaga } }),
     })
@@ -322,8 +337,30 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     return outbound.length === 0 ? result : { ...result, outbound: [...result.outbound, ...outbound] }
   }
 
-  const metodosDoCanhao = {
-    tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult {
+  /** Os mapas da bala já feitos: a mira do mestre pergunta a cada quadro. A chave é tudo o que o grupo conhece dele. */
+  const mapasDaBala = new WeakMap<MapData, Map<string, MapData>>()
+
+  /** `map` só com as paredes do andar `piso` que alguém de `quem` tem na tela, ou que só a névoa cobre: o que cada uma sabe, somado. */
+  function mapaDaBalaPara(map: MapData, piso: number, quem: readonly string[]): MapData {
+    const memorias = quem.map((playerId) => ctx.existingMemory(playerId, map, piso))
+    const salas = new Set(memorias.flatMap((m) => [...(m?.secretRooms ?? [])]))
+    const esbarradas = new Set(memorias.flatMap((m) => [...(esbarradasNoLugar(map.walls, m?.paredesReveladas) ?? [])]))
+    const reveladas = new Set([...ctx.secretReveals].flatMap(([id, a]) => (quem.some((playerId) => a.has(playerId)) ? [id] : [])))
+    const chave = JSON.stringify([piso, ...[salas, esbarradas, reveladas].map((ids) => [...ids].sort())])
+    const doMapa = mapasDaBala.get(map) ?? new Map<string, MapData>()
+    mapasDaBala.set(map, doMapa)
+    const feito = doMapa.get(chave) ?? comoElaConhece(map, piso, { salasDescobertas: salas, reveladoAEla: (id) => reveladas.has(id), paredesEsbarradas: esbarradas })
+    doMapa.set(chave, feito)
+    return feito
+  }
+
+  const metodosDoCanhao: SessaoDoCanhao = {
+    mapaDaBala(map, piso) {
+      const naCena = [...new Set(ctx.byClient.values())].filter((playerId) => ctx.statusOf(playerId) === 'playing' && ctx.telaDoJogador.get(playerId)?.id === map.id)
+      return naCena.length === 0 ? map : mapaDaBalaPara(map, piso, naCena)
+    },
+
+    tiroDeCanhao(tiro, source) {
       const world = toWorld(source)
       disparos.set(tiro.peca, { em: ctx.now(), ultimaQueda: ultimaQuedaDoTiro(tiro) })
       const outbound: Outbound[] = []
@@ -346,12 +383,14 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
             salasDescobertas: memoria.secretRooms,
             reveladoAEla: zonaAbertaA(playerId, ctx.secretReveals),
           }).objeto(peca)
-        const corte = tiroParaJogadora(tiro, naLuz, fichas, scene.map.grid, temOCanhao, tiro.atiradora === playerId)
+        // Parar no vazio, ou seguir por uma parede que ela conhece, contaria o que outra tela mostra: as quedas dela saem das paredes dela.
+        const dela = !noAndarDela || peca === undefined ? tiro : { ...tiro, quedas: quedasNoMapa(resolverCanhao(peca.canhao), tiro, mapaDaBalaPara(scene.map, pisoDela, [playerId])) }
+        const corte = tiroParaJogadora(dela, naLuz, fichas, scene.map.grid, temOCanhao, tiro.atiradora === playerId)
         if (corte !== null) {
           outbound.push({ clientId, msg: { type: 'canhao.tiro', tiro: corte } })
           continue
         }
-        const tremor = tremorParaJogadora(tiro, naLuz, fichas, scene.map.grid)
+        const tremor = tremorParaJogadora(dela, naLuz, fichas, scene.map.grid)
         if (tremor !== null) sentem.push({ playerId, tremor })
       }
       if (sentem.length > 0) {
@@ -361,7 +400,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       return { outbound }
     },
 
-    quedaDoCanhao(tiroId: string): HostResult {
+    quedaDoCanhao(tiroId) {
       const sentem = tremores.get(tiroId) ?? []
       tremores.delete(tiroId)
       return {
@@ -372,7 +411,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       }
     },
 
-    resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): HostResult {
+    resultadoDoCanhao(tiroId, decisao) {
       const tiro = aDecidir.get(tiroId)
       const clientId = tiro === undefined ? undefined : conexaoDe(tiro.playerId)
       if (tiro === undefined || clientId === undefined) return { outbound: [] }
@@ -387,7 +426,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       return ctx.reply(clientId, { type: 'canhao.resultado', decisao, pegos })
     },
 
-    tirarDoCanhao(peca: string): HostResult {
+    tirarDoCanhao(peca) {
       const dela = [...maos].find(([, m]) => m.peca === peca)
       if (dela === undefined) return { outbound: [] }
       const clientId = conexaoDe(dela[0])

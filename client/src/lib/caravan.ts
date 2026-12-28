@@ -3,8 +3,10 @@ import { carrierIdOf } from './carry'
 import { tokenRadiusOf } from './doorReach'
 import { gatherSpots } from './gatherParty'
 import { arrivalSpot, isArrivalOnly, resolvePinTravel, type TravelScene } from './pinTravel'
+import { semAtravessar, type ChaoDaChegada } from './nevoa/chegadaDela'
 import { passageOf } from './pins'
 import { TOKEN_SIZE_DEFAULT, tokenSizeInSquares, type Point } from './tokenSize'
+import { withSeats, type Seat } from './travelTogether'
 
 /**
  * CARAVANA NO MAPA-MUNDI. Numa cena marcada como mapa-mundi (`MapData.worldMap`)
@@ -191,10 +193,19 @@ export function caravanCity(
 
 /**
  * Onde cada ficha do grupo assenta na cidade: as casas livres em volta do
- * pino par (`gatherSpots`), na ordem de `members`. Sem casa livre, a ficha
- * chega na ponta do pino (`arrivalSpot`), como na passagem de um só.
+ * pino par (`gatherSpots`), uma por vez, na ordem de `members`. Sem casa livre,
+ * a ficha chega na ponta do pino (`arrivalSpot`), como na passagem de um só.
+ * `chaoDe`: a cidade como a dona de cada ficha a tem na tela
+ * (`lib/nevoa/chegadaDela.ts`); ausente, a cidade inteira.
  */
-export function landingSpots(city: MapData, partner: Pin, members: readonly Token[]): Point[] {
-  const spots = gatherSpots(city, partner, members.map(tokenSizeInSquares))
-  return members.map((t, i) => spots[i] ?? arrivalSpot(city, partner, tokenSizeInSquares(t)))
+export function landingSpots(city: MapData, partner: Pin, members: readonly Token[], chaoDe?: (member: Token) => Pick<ChaoDaChegada, 'mapa' | 'cortada'>): Point[] {
+  const dadas: Seat[] = []
+  return members.map((member) => {
+    const size = tokenSizeInSquares(member)
+    const chao = chaoDe?.(member) ?? { mapa: city, cortada: () => false }
+    const [livre] = gatherSpots(withSeats(chao.mapa, dadas), partner, [size], new Set(), [], (casa) => !chao.cortada(partner, casa))
+    if (livre === undefined || livre === null) return semAtravessar(chao, partner, arrivalSpot(chao.mapa, partner, size))
+    dadas.push({ x: livre.x, y: livre.y, size })
+    return livre
+  })
 }

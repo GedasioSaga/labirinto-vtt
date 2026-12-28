@@ -506,3 +506,99 @@ describe('a parede na zona oculta', () => {
     expect(linhas(doComodo.tela().walls), 'sem a zona de novo').toEqual(linhas(comodo))
   })
 })
+
+describe('o que segura o passo é o que está na tela dela (28/12/2026)', () => {
+  beforeEach(() => useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, G)))
+
+  it('a sala secreta que ela abriu segura com o que há nela; a parede da camada escondida, não; e a saída do cômodo sem porta não muda por uma sala que ela não vê', () => {
+    const passa = { type: 'token.move.accepted' }
+    const LUGAR = caixa(12, 8, 17, 11)
+    const naSala: Record<string, readonly [reason: string, Partial<MapData>]> = {
+      'o abismo': ['abismo', { abismos: [{ id: 'segredo-abismo', pontos: LUGAR }] }],
+      'a água que barra': ['agua', { aguas: [{ id: 'segredo-agua', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: LUGAR }] }],
+      'o objeto': ['objeto', { props: [{ id: 'segredo-caixa', src: '', x: 12 * G, y: 8 * G, width: 5 * G, height: 3 * G, linkedMapPath: null, mobilia: 'caixa', barraPassagem: true }] }],
+      'o carimbo': ['objeto', { carimbos: [{ id: 'segredo-pinheiro', tipo: 'pinheiro', x: 14.5 * G, y: 9.5 * G, tamanho: 6 * G, giro: 0, barra: true }] }],
+    }
+    const carro = { id: 'carro', src: '', x: 3 * G, y: 16 * G, width: 3 * G, height: 1.5 * G, linkedMapPath: null, mobilia: 'carroModerno' } as const
+    for (const [caso, [reason, extra]] of Object.entries(naSala)) {
+      const comTudo: Partial<MapData> = { regions: [SALA_SECRETA], ...extra, props: [carro, ...(extra.props ?? [])] }
+      comparar(comTudo, {}, (mesa) => {
+        mesa.anda(3.5, 9.5)
+        expect.soft(mesa.anda(24.5, 9.5), `${caso}, com a sala fechada: a pé`).toMatchObject(passa)
+        mesa.anda(3.5, 9.5)
+        mesa.anda(3.5, 14.5)
+        mesa.sobe()
+        mesa.dirige(4, 9.5)
+        expect.soft(mesa.dirige(24.5, 9.5), `${caso}, com a sala fechada: de carro`).not.toHaveProperty('parou')
+      })
+
+      const mesa = abrirMesa(comTudo)
+      mesa.anda(3.5, 6)
+      expect.soft(mesa.anda(14.5, 6), `${caso}: entrar na sala`).toMatchObject(passa)
+      expect.soft(mesa.anda(14.5, 13.5), `${caso}: dentro dela`).toMatchObject({ type: 'token.move.rejected', reason })
+      mesa.poe(3.5, 9.5)
+      expect.soft(mesa.anda(24.5, 9.5), `${caso}: por fora, depois de sair`).toMatchObject({ type: 'token.move.rejected', reason })
+      mesa.poe(3.5, 14.5)
+      mesa.sobe()
+      mesa.dirige(4, 9.5)
+      expect.soft(mesa.dirige(18.5, 9.5), `${caso}: de carro, depois de sair`).toHaveProperty('parou', reason)
+    }
+
+    // A camada Paredes fechada aos jogadores: o cômodo não está na tela dela, e nem a porta trancada dele com a camada Portas fechada.
+    const camadas = { versaoDasCamadas: 2, ocultasDoJogador: ['paredes', 'portas'] } satisfies Partial<MapData>
+    const trancado = comPortas({ regions: [], walls: deParedes('segredo', NO_IMA) }, 'segredo', { locked: true })
+    comparar({ ...camadas, ...trancado }, camadas, (mesa) => {
+      passeio(mesa)
+      expect.soft(mesa.desce(), 'descer do carro lá dentro, sem recusa').toBeUndefined()
+      mesa.anda(14.5, 5.5)
+      expect.soft(mesa.larga(14, 4), 'soltar o item do outro lado da parede').toMatchObject({ ok: true })
+      expect.soft(mesa.avisos).toEqual([])
+    })
+    // No mapa de antes das camadas novas a vista dela para ali, e o passo também.
+    const deAntes = abrirMesa({ ...trancado, versaoDasCamadas: undefined, ocultasDoJogador: ['paredes', 'portas'] })
+    deAntes.anda(3.5, 9.5)
+    expect.soft(deAntes.anda(14.5, 9.5), 'no mapa de antes').toMatchObject({ type: 'token.move.rejected', reason: 'wall' })
+
+    // O quarto de quinas abertas, sem porta, no meio de um pátio fechado: ela sai pela quina para o pátio.
+    const patio = [
+      ...deParedes('patio', [1, 1, 11, 11]),
+      solta('q-n', 3.15, 3, 6.85, 3),
+      solta('q-l', 7, 3.15, 7, 6.85),
+      solta('q-s', 3.15, 7, 6.85, 7),
+      solta('q-o', 3, 3.15, 3, 6.85),
+    ]
+    const comASecreta = (lugar: readonly [number, number, number, number]): Salas => {
+      const secreta = comPortas(comSala(NADA, 'segredo-sala', lugar, { secret: true }), 'segredo-sala', { locked: true })
+      return { regions: secreta.regions, walls: [...patio, ...secreta.walls] }
+    }
+    // A sala secreta maior que o pátio, atrás de uma porta trancada nele: contada, ela faria do pátio um lugar trancado.
+    comparar(comASecreta([11, 1, 29, 19]), { walls: patio }, (mesa) => {
+      mesa.poe(6.5, 6.5)
+      expect.soft(mesa.anda(7.5, 7.5), 'pela quina, para o pátio').toMatchObject(passa)
+      expect.soft(mesa.avisos).toEqual([])
+    })
+    // A sala secreta que divide a quina aberta com o quarto: a fresta não leva para dentro dela, e o lado em que ela parou fica na tela como
+    // o de uma parede qualquer, assim que ela o tem à vista: dali só se vê uma nesga, e do pátio, inteiro.
+    const vizinha = comASecreta([7, 7, 11, 11])
+    const daQuina = (v: number): number => (v === 7 * G ? 7.15 * G : v)
+    const quinaAberta = vizinha.walls.map((w) => (w.regionId !== 'segredo-sala' || w.x1 + w.y1 > 18 * G || w.x2 + w.y2 > 18 * G ? w : { ...w, ...(w.y1 === w.y2 ? { x1: daQuina(w.x1), x2: daQuina(w.x2) } : { y1: daQuina(w.y1), y2: daQuina(w.y2) }) }))
+    const naQuina = abrirMesa({ ...vizinha, walls: quinaAberta })
+    naQuina.poe(6.5, 6.5)
+    const olhaDoPatio = (): number => {
+      const daSala = [[9, 5], [5, 9]].flatMap(([x, y]) => {
+        naQuina.poe(x, y)
+        return naQuina.tela().walls.filter((w) => {
+          const daPonta = Math.min(Math.hypot(w.x1 - 7 * G, w.y1 - 7 * G), Math.hypot(w.x2 - 7 * G, w.y2 - 7 * G))
+          return daPonta < 0.2 * G && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) > 3.8 * G
+        })
+      })
+      naQuina.poe(6.5, 6.5)
+      return new Set(daSala.map((w) => w.id)).size
+    }
+    expect.soft(olhaDoPatio(), 'antes de esbarrar, nada da sala').toBe(0)
+    expect.soft(naQuina.anda(7.5, 7.5), 'pela quina, para a sala secreta').toMatchObject({ type: 'token.move.rejected', reason: 'wall' })
+    expect.soft(olhaDoPatio(), 'a parede em que ela parou está na tela').toBe(1)
+    expect.soft(naQuina.avisos).toContain('ana: escondida')
+    expect.soft(JSON.stringify(naQuina.recados)).not.toContain('segredo')
+  })
+})

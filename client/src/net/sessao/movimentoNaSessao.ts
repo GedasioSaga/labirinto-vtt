@@ -26,13 +26,14 @@ import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { TERRENO_NEUTRO, terrenoDaCena, type TerrenoDaCena } from '../../regras/movimento/terreno'
 import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { aQueSegurou, esbarradasNoLugar } from '../../lib/nevoa/esbarraoNaSecreta'
 import { paredesComASecretaFechada, salasFechadasPara } from '../../lib/nevoa/escondidoDela'
 import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
 import { type Outbound, type AppliedMove, type TravelCancelled, type FrozenTravel } from './tiposDosPedidos'
 import { objetoEscondidoDosJogadores, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
 import { isPointKnown } from '../../lib/knownPath'
-import { escondidosDosJogadores, mapaDoPasso, semAParedeSobEla } from '../../lib/nevoa/escondidoDosJogadores'
+import { comAsSecretasAbertas, escondidosDosJogadores, mapaDoPasso, semAParedeSobEla } from '../../lib/nevoa/escondidoDosJogadores'
 import { alcancaPino } from '../../regras/alcance'
 import { soNaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import { type HostSessionOptions } from '../contratoDaSessao'
@@ -64,6 +65,7 @@ export interface ContextoDoMovimento {
   secretReveals: Map<string, Set<string>>
   lastViews: Map<string, ViewInputs>
   forgetSentView: (playerId: string) => void
+  chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token) => ChaoDaChegada
   validTravel: (playerId: string, pinId: string, exitId: string, world: HostWorld, withKey?: boolean, passaCadeado?: boolean, tokenIds?: readonly string[], chosenReach?: number) => TravelCheck
 }
 
@@ -79,7 +81,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   const {
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
     existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
-    lastViews, forgetSentView,
+    lastViews, forgetSentView, chaoDeQuemChega,
   } = ctx
 
   const { folegoDoPasso } = criarFolegoNaSessao(options.now ?? Date.now)
@@ -311,13 +313,18 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const folego = ficha === undefined || carrier !== null || batalha !== undefined ? null : folegoDoPasso(scene, msg.tokenId)
     const ate = folego === null || ficha === undefined ? msg : ateOndeOFolegoDeixa(scene.map, ficha, msg, folego.resta)
     const lugarConhecido = lugarNaTela(playerId, scene.map)
+    /** Por onde ela sai de um cômodo sem porta: contado nas paredes da tela dela, uma vez por pedido. */
+    let chao: ChaoDaChegada | undefined
+    const chaoDaTela = quemAnda === undefined ? undefined : (): ChaoDaChegada => (chao ??= chaoDeQuemChega(playerId, scene.map, quemAnda))
     /** O passo pedido, no `mapa`: o dela ou, se uma parede o segurou, ele sem as da sala secreta fechada (`semASecreta`). */
     const tentar = (mapa: MapData): PassoTentado => {
+      // Só no passo de verdade: nas tentativas que procuram qual parede o segurou, a resposta da tela dela a esconderia.
+      const saida = { chaoDaTela: mapa === mapaDela ? chaoDaTela : undefined }
       // O ARRASTO DE QUEM DIRIGE (26/12/2026): quem anda é o veículo, pose por pose. A ficha dela só responde pela posse e pela
       // trava, no lugar em que está. Sem trilha que sirva (página antiga, o mapa mudou no meio do gesto), o passo reto de sempre.
       const arrasto = msg.trilha === undefined || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(mapa, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, vaos: vaosAVista, peca: pecaAVista, lugar: lugarConhecido, salasAbertas })
       const alvo = arrasto === null || ficha === undefined ? { x: ate.x, y: ate.y, occupants } : { x: ficha.x, y: ficha.y, occupants: [] }
-      const result = validateTokenMove(mapa === mapaDela ? floorMap : mapaDaFicha(mapa), { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, vaosAVista, terreno, salasAbertas })
+      const result = validateTokenMove(mapa === mapaDela ? floorMap : mapaDaFicha(mapa), { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, vaosAVista, terreno, salasAbertas, ...saida })
       if (!result.ok) return { ok: false, recusa: { reason: result.reason } }
       const semFolego = ate !== msg && ate.x === ficha?.x && ate.y === ficha.y
       if (folego !== null && semFolego && result.landing === undefined) return { ok: false, recusa: { reason: 'locked', folego: folego.noFio() } }
@@ -330,7 +337,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
       // ali, o passo inteiro não vale. Depois da posse: a ficha de outro já leu `not_owner`.
       if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return { ok: false, recusa: { reason: 'congelado' } }
       // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`), ou o arrasto dele, já andado.
-      const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(mapa, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, vaosAVista, salasAbertas, pecaAVista, lugarConhecido, encaixa: batalha === undefined })
+      const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(mapa, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, vaosAVista, salasAbertas, pecaAVista, lugarConhecido, encaixa: batalha === undefined, ...saida })
       return drive === null || drive.ok ? { ok: true, result, drive } : { ok: false, recusa: { reason: drive.reason } }
     }
     const recusar = (recusa: Recusa): HostResult => reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, ...recusa })
@@ -453,7 +460,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     driverId: string,
     x: number,
     y: number,
-    { encaixa, lugarConhecido, pecaAVista, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista' | 'vaosAVista' | 'salasAbertas'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean; pecaAVista: (paredeId: string) => boolean },
+    { encaixa, lugarConhecido, pecaAVista, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista' | 'vaosAVista' | 'salasAbertas' | 'chaoDaTela'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean; pecaAVista: (paredeId: string) => boolean },
   ): PassoDoVeiculo | null {
     const target = driveTarget(map, driverId, x, y)
     const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
@@ -462,7 +469,9 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (trava !== null) return trava
     const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, ...aVista })
     if (!step.ok) return { ok: false, reason: step.reason }
-    const escondidos = escondidosDosJogadores(map)
+    const doPasso = mapaDoPasso(map, vehicle, { olhos: [], descobertas: aVista.salasAbertas })
+    // No mapa do passo a sala secreta que ela abriu já é sala comum: o que há nela segura o veículo, como a ela a pé.
+    const escondidos = escondidosDosJogadores(mapaDoPiso(doPasso, pisoDe(vehicle)))
     const emTerra = (para: { x: number; y: number }): { ok: false; reason: 'wall' | 'fora_da_agua' } | null => {
       const terra = terraNoCaminho(map, vehicle, para, escondidos)
       return terra === null ? null : { ok: false, reason: lugarConhecido(terra) ? 'fora_da_agua' : 'wall' }
@@ -470,7 +479,6 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (!temCorpo(vehicle)) return emTerra(target) ?? { ok: true, ...target }
     // V3 (26/12/2026): o meio passa; o corpo inteiro também precisa passar, e chega de lado meia casa no máximo para caber. Na
     // batalha as casas mandam: sem esse acerto. A recusa só diz que foi um objeto se passaria sem os que ela está vendo.
-    const doPasso = mapaDoPasso(map, vehicle, { olhos: [], descobertas: aVista.salasAbertas })
     const passo = passoDoCorpo(doPasso, vehicle, target, { encaixa, escondidos })
     if (passo === null) return { ok: false, reason: passoDoCorpo(doPasso, vehicle, target, { encaixa, escondidos, ignora: pecaAVista }) === null ? 'wall' : 'objeto' }
     return emTerra(passo) ?? { ok: true, vehicleId: vehicle.id, x: passo.x, y: passo.y, rumo: passo.rotation }
@@ -513,8 +521,11 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // (filterMapForPlayer): ficha escondida pelo mestre não segura o pedido
     // nem vaza, por andar, que está perto do pino.
     // ALCANCE PELO OBJETO (J9): sem recorte aqui (a conta corre a cada passo), os objetos do mestre
-    // menos os que nenhum jogador recebe (`objetoEscondidoDosJogadores`; `hidden`/`secret` já não barram).
-    const escondido = objetoEscondidoDosJogadores(scene.map)
+    // menos os que ela não recebe (`objetoEscondidoDosJogadores`; `hidden`/`secret` já não barram): os da sala secreta que ela
+    // já abriu estão na tela dela, e contam.
+    const pisoDoPino = pisoDe(pin)
+    const descobertas = existingMemory(playerId, scene.map, pisoDoPino)?.secretRooms
+    const escondido = objetoEscondidoDosJogadores(comAsSecretasAbertas(mapaDoPiso(scene.map, pisoDoPino), pisoDoPino, { olhos: [], descobertas }))
     // A escada do pino (a inteira é o alcance) vem do mapa do mestre: a secreta já foi recusada no pedido.
     const pelosObjetos = alcancePeloObjeto({ grid: scene.map.grid, props: scene.map.props.filter((p) => !escondido(p)), stairs: scene.map.stairs })
     const stillReaches = fichasNaCamadaDoJogador(scene.map).some((t) => {

@@ -2,7 +2,7 @@ import { type HostScene, type HostWorld, sceneKey, sceneChangedFor, noLadoDeCheg
 import { type AppliedTransfer, type Outbound, type EntourageSeat, type LockAttempt, type TransferCompanion, type PlayerStatus } from './tiposDosPedidos'
 import { type HostResult } from './resultadoDaSessao'
 import { carriedBy } from '../../lib/carry'
-import { type Token, type MapData, type Pin, type MarcaNoLugar, type TokenContract } from '../../types/map'
+import { type Token, type MapData, type Pin, type MarcaNoLugar, type RegionPoint, type TokenContract } from '../../types/map'
 import { companionArrivals } from '../../lib/carryArrival'
 import { type AwayMessage, type PinAnswerMessage, type MarkPlaceMessage, type MarkPlaceRefusal, type PinPeekRequestMessage, type PinPeekRejection, type HostMessage } from '../protocol'
 import { type ValidTravel, type PlayerRecord, type PendingTravel, type Barra } from './registrosDaSessao'
@@ -11,11 +11,11 @@ import { passengerIdsOf } from '../../lib/vehicle'
 import { veiculoDaPorta } from '../../lib/veiculo/mapaDeDentro'
 import { veiculoQuePassa } from '../../regras/veiculo/passagem'
 import { casaDeSaida } from '../../regras/veiculo/saida'
-import { arrivalSpot, isArrivalOnly, pinSeat, resolvePinTravel, SAIDA_PRINCIPAL } from '../../lib/pinTravel'
+import { arrivalPoint, arrivalSpot, arrivalSpotWithoutPin, isArrivalOnly, pinSeat, resolvePinTravel, SAIDA_PRINCIPAL } from '../../lib/pinTravel'
 import { semAsCongeladas } from '../../lib/congelar'
 import { type Seat, entourageNear, entourageSeats } from '../../lib/travelTogether'
 import { fichasNaCamadaDoJogador, filterMapForPlayer, espiadaPeloPino } from '../../lib/fogFilter'
-import { chaoDaChegada, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
+import { chaoDaChegada, semAtravessar, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { esbarradasNoLugar } from '../../lib/nevoa/esbarraoNaSecreta'
 import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { pinClearance, gatherSpots } from '../../lib/gatherParty'
@@ -87,8 +87,8 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
    * fichas que fica com a principal para trás continua onde está, mandando
    * nela, com o pedido que tinha. Um aviso por dono, mesmo levando duas dele.
    * Ninguém levado: `transfer` vazio, e o `applyTransfer` fica como sempre foi.
-   * `chao`: o mapa em que se procura a casa de cada um. No pino é o que ela vê ao chegar (`seenOnArrival`); ausente, o inteiro.
-   * A casa `cortada` por uma parede que ela não vê vira a de quem leva, como a que não coube.
+   * `chegada`: a cena como ela a vê ao chegar (`seenOnArrival`), em que se procura a casa de cada um. A cortada por uma parede que
+   * ela não vê vira a de quem leva, como a que não coube.
    */
   function carriedAlong(
     carrierPlayerId: string,
@@ -98,7 +98,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     spot: { x: number; y: number },
     world: HostWorld,
     by: 'master' | 'gather',
-    { mapa: chao, cortada }: ChaoDaChegada = { mapa: to.map, cortada: () => false },
+    chegada: ChaoDaChegada,
   ): { transfer: Pick<AppliedTransfer, 'junto'>; outbound: Outbound[]; lost: Pick<HostResult, 'lostTravels'> } {
     const carrier = from.map.tokens.find((t) => t.id === carrierId)
     const carried = carriedBy(from.map, carrierId)
@@ -128,7 +128,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const muda = from.sceneId !== to.sceneId
     const chegando = (t: Token): Token => noLadoDeChegada(t, to.map, muda)
     return {
-      transfer: { junto: companionArrivals(chao, chegando(carrier), spot, carried.map(chegando)).map((lugar) => (cortada(spot, lugar) ? { ...lugar, x: spot.x, y: spot.y } : lugar)) },
+      transfer: { junto: companionArrivals(chegada.mapa, chegando(carrier), spot, carried.map(chegando)).map((lugar) => ({ ...lugar, ...semAtravessar(chegada, spot, { x: lugar.x, y: lugar.y }) })) },
       outbound,
       lost: lostTravels.length === 0 ? {} : { lostTravels },
     }
@@ -196,15 +196,13 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const aBordo = veiculo === null ? [] : passengerIdsOf(travel.from.map, veiculo.id)
     const going = new Set([travel.token.id, lead.id, ...aBordo])
     const chegada = seenOnArrival(playerId, travel.to.map, travel.token, { x: travel.partner.x, y: travel.partner.y, piso: pisoDoPar }, going)
-    const { mapa: seen, cortada } = chegada
+    const { mapa: seen } = chegada
     // TAMANHO AO ENTRAR: a casa da frente (e de quem vai junto) no lado com que ela entra na outra cena.
     const mudaDeCena = travel.from.sceneId !== travel.to.sceneId
     const leadNaChegada = noLadoDeChegada(lead, travel.to.map, mudaDeCena)
     // Saindo de um veículo, primeiro uma casa fora da água; sem nenhuma, o mestre deixou assim mesmo.
     const noChao = veiculoDaPorta(travel.to.map, travel.partner) === null ? null : casaDeSaida(seen, travel.partner, leadNaChegada, leadNaChegada.size, escondidosDosJogadores(seen))
-    const livre = noChao ?? arrivalSpot(seen, travel.partner, leadNaChegada.size, lead.id)
-    // Do outro lado de uma parede que ela não vê, ela não chega: fica na casa do pino, como no pino sem casa livre em volta.
-    const spot = [livre, pinSeat(seen, travel.partner, leadNaChegada.size)].find((casa) => !cortada(travel.partner, casa)) ?? { x: travel.partner.x, y: travel.partner.y }
+    const spot = casaNoPino(chegada, travel.partner, leadNaChegada, noChao)
     // A cena dele passa a ser a de destino a partir daqui: é ela que o
     // próximo broadcast manda, com a memória que ele tem DELA.
     currentScene.set(playerId, sceneKey(travel.to))
@@ -225,7 +223,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const portaDe = veiculoDaPorta(travel.from.map, travel.pin)
     if (portaDe !== null) levados.add(portaDe.id)
     const acompanham = semAsFichas(semAsCongeladas(travel.from.map), levados)
-    const companions = loanedFollowers(playerId, acompanham, seen, leadNaChegada, spot, mudaDeCena, cortada)
+    const companions = loanedFollowers(playerId, acompanham, chegada, leadNaChegada, spot, mudaDeCena)
     const along = carriedAlong(playerId, travel.token.id, travel.from, travel.to, spot, world, 'master', chegada)
     const applyTransfer: AppliedTransfer = {
       ...along.transfer,
@@ -308,17 +306,17 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     if (near.length === 0) return []
     const keepClear = pin === null ? [] : pinClearance(pin)
     const going = new Set([lead.id, ...near.map((t) => t.id)])
-    const { mapa: destination, cortada } = seenOnArrival(transfer.playerId, to, lead, transfer, going)
+    const chegada = seenOnArrival(transfer.playerId, to, lead, transfer, going)
     // TAMANHO AO ENTRAR: dono e séquito no lado com que chegam (no atalho, o de sempre).
     const lado = (t: Token): number => noLadoDeChegada(t, to, transfer.fromSceneId !== transfer.toSceneId).size
     // O dono que volta pelo Desfazer chega com o lado de antes (`transfer.tamanho`): o séquito assenta em volta dele.
-    const seats = entourageSeats(destination, transfer, [{ x: transfer.x, y: transfer.y, size: transfer.tamanho ?? lado(lead) }, ...taken], near.map(lado), keepClear)
+    const seats = entourageSeats(chegada.mapa, transfer, [{ x: transfer.x, y: transfer.y, size: transfer.tamanho ?? lado(lead) }, ...taken], near.map(lado), keepClear)
     const entourage: EntourageSeat[] = []
     const used: Seat[] = []
     near.forEach((token, index) => {
       const livre = seats[index] ?? null
       if (livre === null) return
-      const seat = cortada(transfer, livre) ? { x: transfer.x, y: transfer.y } : livre
+      const seat = semAtravessar(chegada, transfer, livre)
       entourage.push({ tokenId: token.id, x: seat.x, y: seat.y })
       used.push({ x: seat.x, y: seat.y, size: lado(token) })
     })
@@ -357,13 +355,33 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
       secretReveals,
     )
     const inView = new Set(view.map.tokens.map((t) => t.id))
-    const { mapa, cortada } = chaoDeQuemChega(playerId, to, landed)
-    return { mapa: { ...mapa, tokens: others.filter((t) => inView.has(t.id)) }, cortada }
+    const chao = chaoDeQuemChega(playerId, to, landed)
+    return { ...chao, mapa: { ...chao.mapa, tokens: others.filter((t) => inView.has(t.id)) } }
   }
 
-  /** O chão de `to` para `playerId`, com a `ficha` dele já no lugar em que chega: só com as paredes da tela dele. */
-  function chaoDeQuemChega(playerId: string, to: MapData, ficha: Token): ChaoDaChegada {
-    const memory = existingMemory(playerId, to, pisoDe(ficha))
+  /**
+   * A casa da `ficha`, já com o lado com que ela entra, junto do `pino` da `chegada`. `primeira`: a que quem chama já achou (a saída
+   * de um veículo quer uma fora da água). Do outro lado de uma parede que ela não vê, ela não chega: fica na casa do pino, como no
+   * pino sem casa livre em volta.
+   */
+  function casaNoPino({ mapa, cortada }: ChaoDaChegada, pino: Pin, ficha: Token, primeira: RegionPoint | null = null): RegionPoint {
+    const livre = primeira ?? arrivalSpot(mapa, pino, ficha.size, ficha.id)
+    return [livre, pinSeat(mapa, pino, ficha.size)].find((casa) => !cortada(pino, casa)) ?? { x: pino.x, y: pino.y }
+  }
+
+  /**
+   * "Mandar para…" SEM PINO: a casa da `ficha` no meio da cena `to`, com as paredes e as fichas da tela dela. Nunca dentro de uma sala
+   * secreta fechada, que a chegada abriria: quem quer isso escolhe o pino, ou a própria sala na busca.
+   */
+  function casaSemPino(playerId: string, to: MapData, ficha: Token): RegionPoint {
+    const { tokens } = seenOnArrival(playerId, to, ficha, arrivalPoint(to), new Set([ficha.id])).mapa
+    const { mapa, naSecreta } = chaoDeQuemChega(playerId, to, null)
+    return arrivalSpotWithoutPin({ ...mapa, tokens }, ficha.size, ficha.id, (casa) => !naSecreta(casa))
+  }
+
+  /** O chão de `to` para `playerId`, com a `ficha` dele já no lugar em que chega (`null` = ainda sem lugar): só com as paredes da tela dele. */
+  function chaoDeQuemChega(playerId: string, to: MapData, ficha: Token | null): ChaoDaChegada {
+    const memory = existingMemory(playerId, to, ficha === null ? 0 : pisoDe(ficha))
     return chaoDaChegada(to, ficha, { playerId, secretReveals, salasDescobertas: memory?.secretRooms, paredesEsbarradas: esbarradasNoLugar(to.walls, memory?.paredesReveladas) })
   }
 
@@ -513,7 +531,8 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
    * por uma parede que ela não vê? Assenta na casa de quem viaja: empilhado
    * ainda é melhor que perdido em outra cena.
    */
-  function loanedFollowers(playerId: string, fromMap: MapData, toMap: MapData, traveler: Token, spot: { x: number; y: number }, mudaDeCena: boolean, cortada: ChaoDaChegada['cortada'] = () => false): TransferCompanion[] {
+  function loanedFollowers(playerId: string, fromMap: MapData, chegada: ChaoDaChegada, traveler: Token, spot: RegionPoint, mudaDeCena: boolean): TransferCompanion[] {
+    const toMap = chegada.mapa
     const loaned = loansFor(playerId)
     const following = fromMap.tokens.filter((t) => t.id !== traveler.id && loaned.has(t.id))
     if (following.length === 0) return []
@@ -523,7 +542,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const seats = gatherSpots(withTraveler, spot, following.map((t) => tokenSizeInSquares(noLadoDeChegada(t, toMap, mudaDeCena))))
     return following.map((t, index) => {
       const livre = seats[index] ?? null
-      const seat = livre === null || cortada(spot, livre) ? spot : livre
+      const seat = livre === null ? spot : semAtravessar(chegada, spot, livre)
       return { tokenId: t.id, x: seat.x, y: seat.y }
     })
   }
@@ -624,5 +643,6 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
   return {
     doPisoDe, onBoardTokens, transferResult, handlePeek, handlePinAnswer, handleMarkPlace, handleAway, withEntourage,
     loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
+    seenOnArrival, casaNoPino, casaSemPino,
   }
 }
