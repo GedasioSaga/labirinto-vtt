@@ -76,7 +76,9 @@ export const VOLTAR_AO_DO_USO = 'Voltar ao do uso'
 export const SUSTO_E_BALANCO = 'Susto e balanço'
 /** O vai e vem na rua pintada (B5): parte da gente só está de passagem. */
 export const VAI_E_VEM = 'Vai e vem na rua'
-export const DICA_DO_VAI_E_VEM = 'Na rua pintada, parte da gente só está de passagem: sai por uma ponta, e outra pessoa chega. Na feira e na festa todos ficam. Nas salas não muda nada.'
+export const DICA_DO_VAI_E_VEM = 'Na rua pintada, parte da gente só está de passagem: sai pela beira do mapa ou por uma porta, e outra pessoa chega. Na feira e na festa todos ficam. Nas salas não muda nada.'
+/** A rua com o vai e vem ligado e sem beira do mapa nem porta (`regras/populacao/rua/ruaViva.ts`, `saidas`). */
+export const RUA_SEM_SAIDA = 'Sem saída: a gente fica nesta rua. Leve a pintura até a beira do mapa ou até uma porta.'
 export const chanceDePassagem = (chance: number): string => `Só de passagem: ${chance}%`
 export const VOLTAR_AO_DE_FABRICA = 'Voltar ao de fábrica'
 export const VAI_E_VEM_DESTA_ZONA = 'Vale nas ruas desta zona.'

@@ -11,6 +11,7 @@ import { useEffect, useId } from 'react'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { nomeDoLugar } from '../../regras/populacao/rua/nome'
+import { ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
@@ -57,7 +58,8 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
           <ul className="pop-salas" aria-label={R.salasDaZonaNestaCena(zona.nome)}>
             {areas.map((a) => {
               const nome = nomeDoLugar(map, a.sala) || R.SALA_SEM_NOME
-              const eventos = efetivoDaArea(a, zonas).eventos
+              const { eventos, passagem } = efetivoDaArea(a, zonas)
+              const semSaida = passagem.ligada && ruaViva(map, a.sala)?.saidas.length === 0
               return (
                 <li key={a.id} className="pop-sala">
                   <span className="pop-sala__nome">
@@ -68,6 +70,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
                   <Botao variante="fantasma" tamanho="p" aria-label={R.tirarDaZona(nome)} onClick={() => useMapStore.getState().tirarAGente(a.id)}>
                     {R.TIRAR}
                   </Botao>
+                  {semSaida && <p className="pop-sala__aviso">{R.RUA_SEM_SAIDA}</p>}
                 </li>
               )
             })}

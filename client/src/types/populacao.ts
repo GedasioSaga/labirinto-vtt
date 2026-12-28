@@ -49,7 +49,7 @@ export interface Zona {
   susto?: SustoDaGente
   /** O balanço do corpo ao andar, com a força. */
   balanco?: BalancoDaGente
-  /** Vai e vem na rua pintada (B5): a chance de quem escolhe um destino estar só de passagem e sair pela ponta. Ausente = o de fábrica. */
+  /** Vai e vem na rua pintada (B5): a chance de quem escolhe um destino estar só de passagem e sair pela beira do mapa ou por uma porta. Ausente = o de fábrica. */
   passagem?: PassagemDaGente
 }
 
