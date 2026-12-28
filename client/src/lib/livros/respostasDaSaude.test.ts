@@ -38,7 +38,8 @@ function umaCarta(campos: Record<string, string>, resto: Partial<CartaoDaFicha> 
 }
 
 describe('Corrigir em lote: as respostas', () => {
-  it('12 respostas leem as 300 cartas, cada uma com o número e o atributo dela, e desfazer devolve as fichas iguais', () => {
+  it('lê as 300 cartas com o número de cada uma e desfaz igual; na dúvida não grava; e a jogadora só vê o que é dela', () => {
+    // 12 respostas, 300 cartas: cada uma com o número e o atributo dela, e desfazer devolve as fichas iguais.
     const deAntes = fichasDoKit()
     let fichas = deAntes
     const feitos: AntesDaCarta[][] = []
@@ -63,17 +64,15 @@ describe('Corrigir em lote: as respostas', () => {
     }
     expect(lerSaude(fichas, SISTEMA_ONE_PIECE).achados.filter((achado) => achado.leitura.estado === 'naoLe')).toEqual([])
     expect(feitos.reverse().reduce<Personagem[]>((atuais, antes) => desfazerResposta(atuais, antes).personagens, fichas)).toEqual(deAntes)
-  })
 
-  it('na dúvida não grava: texto mudado no meio, aviso da batalha, número que não casa, edição depois do lote; e a jogadora só vê o que é dela', () => {
-    const fichas = fichasDoKit()
-    const usos = gruposDe(fichas).find((grupo) => ideiaDaCarta(grupo.modelo.cartaoId) === 'usos')
+    // Na dúvida não grava: texto mudado no meio, aviso da batalha, número que não casa, edição depois do lote.
+    const usos = gruposDe(deAntes).find((grupo) => ideiaDaCarta(grupo.modelo.cartaoId) === 'usos')
     if (usos === undefined) throw new Error('sem o grupo dos usos')
     const resposta = respostaPadrao(usos, 'usos')
     const [primeira, segunda] = usos.cartas
 
     // O mestre mudou o texto em outra janela depois de a pergunta aparecer: a carta fica como ele deixou.
-    const mudada = fichas.map((ficha) => (ficha.id === primeira.personagemId ? corrigirCampo(ficha, primeira.cartaoId, 'tempo', '5 turnos') : ficha))
+    const mudada = deAntes.map((ficha) => (ficha.id === primeira.personagemId ? corrigirCampo(ficha, primeira.cartaoId, 'tempo', '5 turnos') : ficha))
     const feito = aplicarResposta(mudada, SISTEMA_ONE_PIECE, usos.cartas, resposta)
     expect(feito.antes).toHaveLength(usos.cartas.length - 1)
     expect(daFicha(feito.personagens, primeira.personagemId, primeira.cartaoId).campos.tempo).toBe('5 turnos')
