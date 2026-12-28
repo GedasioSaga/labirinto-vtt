@@ -1,8 +1,9 @@
 /**
  * ANDAR NA RUA (Cidade viva, B5): 24 pessoas, 60 s, numa rua de 40x4 pintada de beira a beira. Depois da pintura entraram uma
  * casa de paredes com a porta aberta, um lago que estreita a rua, um barranco, a banca e a mesa da feira e uma Sala colada. No
- * segundo minuto a gente trabalha num cais sem objeto nenhum, e as bancas caem em cima de quem já andava ali. Por fim, com uma
- * jogadora olhando: ninguém some nem surge à vista dela fora da beira do mapa, e a rua sem saída enche aos poucos.
+ * segundo minuto a gente trabalha num cais sem objeto nenhum, e as bancas caem em cima de quem já andava ali. Depois, com uma
+ * jogadora olhando: ninguém some nem surge à vista dela fora da beira do mapa, e a rua sem saída enche aos poucos. Por fim, só o
+ * mestre olha e a rua Cheia passa a Pouca: quem sobra sai andando, e ninguém some no meio dela.
  */
 import { describe, expect, it } from 'vitest'
 import type { Casa } from '../../../regras/gas'
@@ -191,5 +192,42 @@ describe('a gente anda na rua pintada', () => {
     expect(conta.cheiaEm).toBeGreaterThanOrEqual(20_000)
     expect(conta.cheiaEm).toBeLessThanOrEqual(45_000)
     expect(Math.max(...porSegundo.values())).toBeLessThanOrEqual(4)
+  })
+
+  it.each([
+    { rua: 'de beira a beira', trecho: [0, 60] as const, walls: CASA, temSaida: true },
+    { rua: 'sem saída', trecho: [15, 45] as const, walls: [], temSaida: false },
+  ])('a rua $rua que cai de 60 para 18 pessoas, sem jogadora por perto, esvazia aos poucos diante do mestre', ({ trecho, walls, temSaida }) => {
+    const [MUDA_MS, ESVAZIA_MS] = [20_000, 120_000]
+    const com = (quantidade: number): MapData => {
+      const map = comJogadora(60, trecho, 30, walls)
+      return { ...map, tokens: [], gente: (map.gente ?? []).map((a) => ({ ...a, quantidade })) }
+    }
+    const [cheia, pouca] = [com(60), com(18)]
+    const porSegundo = new Map<number, number>()
+    const conta = { eram: 0, sobram: 0, longeDaSaida: 0, caiuEm: 0 }
+    umMinuto((agora) => (agora < MUDA_MS ? cheia : pouca), (agora, de, para) => {
+      if (agora < MUDA_MS) {
+        conta.sobram += Number(de === undefined) - Number(para === undefined)
+        conta.eram = conta.sobram
+        return
+      }
+      if (para !== undefined) {
+        conta.sobram += Number(de === undefined)
+        return
+      }
+      conta.sobram -= 1
+      const segundo = Math.floor(agora / 1000)
+      porSegundo.set(segundo, (porSegundo.get(segundo) ?? 0) + 1)
+      if (de !== undefined && longeDaSaida(pouca, de)) conta.longeDaSaida += 1
+      if (conta.caiuEm === 0 && conta.sobram <= 18) conta.caiuEm = agora - MUDA_MS
+    }, { duraMs: MUDA_MS + ESVAZIA_MS })
+    expect(conta.eram).toBeGreaterThanOrEqual(50)
+    expect(Math.max(...porSegundo.values())).toBeLessThanOrEqual(6)
+    expect(conta.caiuEm).toBeGreaterThanOrEqual(10_000)
+    // De passagem, um ou outro pode ter acabado de sair: quem o repõe está chegando.
+    expect(conta.sobram).toBeLessThanOrEqual(18)
+    expect(conta.sobram).toBeGreaterThanOrEqual(15)
+    if (temSaida) expect(conta.longeDaSaida).toBe(0)
   })
 })

@@ -84,7 +84,10 @@ function saidaMaisLonge(saidas: readonly Ponto[], sorte: Sorte, longeDe: Ponto |
  * sumir diante da jogadora, mesmo numa porta fechada, é o que ela estranha.
  */
 function saidaDaRuaAgora({ saidas }: RuaViva, sorte: Sorte, aceita: AceitaPonto | undefined, aVista: ((p: Ponto) => boolean) | undefined, longeDe?: Ponto): Ponto | null {
-  const servem = algumas(saidas, sorte).filter((s) => aceita === undefined || aceita(s.ponto))
+  const serve = (s: SaidaDaRua): boolean => aceita === undefined || aceita(s.ponto)
+  const sorteadas = algumas(saidas, sorte).filter(serve)
+  // O pedaço de uma saída só, numa rua de centenas, quase nunca a sorteava: antes de dizer que não há, olha todas.
+  const servem = sorteadas.length > 0 ? sorteadas : saidas.filter(serve)
   const semNinguem = servem.filter((s) => aVista?.(s.ponto) !== true)
   const lista = semNinguem.length > 0 ? semNinguem : servem.filter((s) => s.onde === 'mapa')
   return saidaMaisLonge(lista.map((s) => s.ponto), sorte, longeDe)
