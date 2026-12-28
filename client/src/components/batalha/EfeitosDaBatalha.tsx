@@ -460,7 +460,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     ultimaVez.current = chaveDaVez
     if (antes === undefined || chaveDaVez === null || chaveDaVez === antes || vez === undefined || vez === null) return
     // Já, e não quando a faixa tocar: a mira da vez pode abrir antes, e o gesto feito daqui até lá vale mais que ela (B37).
-    if (vez.tokenId !== undefined && vez.tokenId !== null) aVezTrocou(vez.tokenId)
+    if (vez.tokenId !== undefined) aVezTrocou(vez.tokenId)
     const minha = vez.minha
     const nome = vez.nome.trim()
     // D3: o mesmo dono jogando a vez seguinte (dois personagens do jogador, dois NPC do mestre): a faixa curta.
