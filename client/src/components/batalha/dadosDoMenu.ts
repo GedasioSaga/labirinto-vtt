@@ -3,6 +3,7 @@ import { ehInvocacao } from '../../lib/batalha/invocacao'
 import { cartaoDoItem, fichaComOItem, itensQueNarram, vagasDeUsarNaBatalha, type ItemParaJogador } from '../../lib/batalha/itemNaBatalha'
 import { quantidadeDe } from '../../lib/items'
 import { armaPadraoEntre, comAPadraoNaFrente } from '../../lib/batalha/mecanica/arma'
+import { armaDaTecnica, type ArmaParaATecnica, type QuemUsaATecnica } from '../../regras/batalha/armaDaTecnica'
 import { bonusParaOGolpe, golpeDoBonus, type FatosDoGolpe } from '../../lib/batalha/bonusDoGolpe'
 import { resumoDaMecanica } from '../../lib/batalha/mecanica/resumo'
 import type { MultiplicadorExtra } from '../../lib/batalha/mecanica/modelo'
@@ -24,7 +25,7 @@ import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preench
 import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
-import { balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntaAArma, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta } from '../../lib/batalha/mecanicasAMao'
+import { balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta } from '../../lib/batalha/mecanicasAMao'
 import { categoriasQueOGolpeTesta } from '../../lib/batalha/resiste'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
@@ -270,12 +271,8 @@ function golpeDaTecnica(
   const bonus = bonusParaOGolpe(bonusDaVez, golpeDoBonus(tecnica.cartao, arma))
   // L4 (FOR, nº 9b): as prévias leem o acumulador de quem usa pelo nome, como o host.
   const balas = balasDaTecnica(tecnica.cartao, personagem, sistema, arma, bonus, combate?.acumuladores)
-  // F2 (fatia F, Siegfried): qual arma, quando o dano muda com ela (a técnica com "Dano da Arma").
-  // Construtor C8: a técnica montada pergunta pela peça (`arma: 'perguntar'`), já marcada a arma padrão.
-  const perguntaQualArma = perguntaAArma(idsDosCartoes(personagem)) || pecasDoCartao(tecnica.cartao)?.dano?.arma === 'perguntar'
-  const armas = perguntaQualArma ? armasDaTecnica(tecnica.cartao, personagem, sistema, combate, bonusDaVez) : null
-  // B07: a bala do pente já entra no dano, como no Atacar. Na que pergunta a arma, não: a bala é da arma que escolherem.
-  const doPente = arma === null || balas.length === 0 || armas !== null ? null : balaDoPedido(arma, undefined)
+  // B07: a bala do pente já entra no dano, como no Atacar (B38: a da arma com que a técnica sai).
+  const doPente = arma === null || balas.length === 0 ? null : balaDoPedido(arma, undefined)
   const balaQueSai = balas.find((bala) => bala.id === doPente?.id)
   const semBala = { dano: danoNaTela(tecnica.dano), perfurante: tecnica.perfurante }
   const dano = balaQueSai?.dano ?? semBala.dano
@@ -386,7 +383,6 @@ function golpeDaTecnica(
   const comSoSe = extrasComSoSe(multiplicadores?.extra)
   if (comSoSe.length > 0) golpe.multiplicadoresSoSe = comSoSe
   if (multiplicadores?.surpresa === false) golpe.semSurpresa = true
-  if (armas !== null) golpe.armas = armas
   // F2 (fatia E, Fúria do Dragão): sem Parte acima, apagada com o motivo (a mesma frase do host).
   const subida = subidaDeParte(personagem, sistema, id)
   if (golpe.motivo === null && subida !== null && 'motivo' in subida) golpe.motivo = subida.motivo
@@ -464,6 +460,26 @@ function comOsRequisitosNaTira(golpe: GolpeNaTela, cartao: Pick<CartaoDaFicha, '
 }
 
 /**
+ * B38: a técnica com a arma que entra na conta dela (`armaDaTecnica`). `montar` faz o golpe inteiro com uma arma: a conta,
+ * a bala do pente dela e as prévias. Com mais de uma equipada, a mira pergunta qual, e cada opção guarda o golpe com ela.
+ */
+function golpeComAsArmas(tecnica: TecnicaNoMenu, quem: QuemUsaATecnica, montar: (tecnica: TecnicaNoMenu, arma: ArmaDaFicha | null) => GolpeNaTela): GolpeNaTela | null {
+  const { cartao } = tecnica
+  const escolha = armaDaTecnica(cartao, quem)
+  if (escolha === null) return null
+  const comOAviso = (golpe: GolpeNaTela, aviso: string | null): GolpeNaTela => (aviso === null ? golpe : { ...golpe, avisoDaArma: aviso })
+  if (escolha.marcada === null) return comOAviso(montar(tecnica, null), escolha.aviso)
+  const { personagem, sistema, acumuladores } = quem
+  const comEla = ({ arma, aviso }: ArmaParaATecnica): GolpeNaTela => {
+    const dano = danoDaTecnica(cartao, { personagem, sistema, arma, bonusDaBatalha: bonusParaOGolpe(quem.bonus, golpeDoBonus(cartao, arma)), acumuladores })
+    return comOAviso(montar({ ...tecnica, dano }, arma), aviso)
+  }
+  const golpe = comEla(escolha.marcada)
+  if (escolha.armas.length < 2) return golpe
+  return { ...golpe, armas: escolha.armas.map((uma) => ({ id: uma.arma.id, nome: uma.arma.nome.trim() || 'Arma sem nome', dano: danoNaTela(uma.dano), nota: uma.nota, comEla: () => comEla(uma) })) }
+}
+
+/**
  * As técnicas (Habilidades + as das transformações ligadas), com o motivo de
  * cada apagada. `acoes` null = fora da vez (contra-ataque). `bonus` (tipos de
  * habilidade F2) = o `bonusDaBatalha` de quem age: entra na conta do dano. `selosDeQuemAge` = os selos dele com a regra
@@ -482,12 +498,16 @@ export function golpesDeHabilidade(
   const todas = tecnicasDe(personagem, sistema)
   // REQUISITOS C: `requisitos` = o retrato de quem age (o mestre vê tudo; o jogador, o recorte): o que FALTA apaga com o motivo.
   // Rework das condições (D10): o bloqueio de quem age (Silenciado, Confuso) apaga a técnica com o motivo, como o host recusa.
-  return tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus, requisitos).map((tecnica) => comOBloqueioDaTecnica(golpeDaTecnica(tecnica, personagem, sistema, combate, arma, bonus, todas, acoes, requisitos), requisitos, false, selosDeQuemAge))
+  const montar = (tecnica: TecnicaNoMenu, comArma: ArmaDaFicha | null): GolpeNaTela => comOBloqueioDaTecnica(golpeDaTecnica(tecnica, personagem, sistema, combate, comArma, bonus, todas, acoes, requisitos), requisitos, false, selosDeQuemAge)
+  const quem = { personagem, sistema, bonus, acumuladores: combate?.acumuladores }
+  // Quem chama sem a arma, de quem tem arma (o invocado), não quer nenhuma na conta.
+  const semArma = arma === null && armasDe(personagem).length > 0
+  return tecnicasNoMenu(personagem, sistema, combate, acoes, arma, bonus, requisitos).map((tecnica) => (semArma ? null : golpeComAsArmas(tecnica, quem, montar)) ?? montar(tecnica, arma))
 }
 
 /** Fase 8: o golpe da técnica do item com a cara do item: a chave, o nome, a frase e quantos tem. */
 function comACaraDoItem(golpe: GolpeNaTela, item: { vagaId: string; nome: string; resumo: string; quantos: number; gasta: boolean }): GolpeNaTela {
-  const { evolucao: _evolucao, opcoes: _opcoes, perguntas: _perguntas, respostasMudam: _respostasMudam, armas: _armas, ...semExtras } = golpe
+  const { evolucao: _evolucao, opcoes: _opcoes, perguntas: _perguntas, respostasMudam: _respostasMudam, ...semExtras } = golpe
   return {
     ...semExtras,
     chave: `item:${item.vagaId}`,
@@ -584,20 +604,6 @@ export function golpesDosItensDoJogador(itens: readonly ItemParaJogador[], acoes
     base.semAjuste = true
     return comACaraDoItem(base, item)
   })
-}
-
-/**
- * F2 (fatia F, Siegfried): cada arma levada com o dano da técnica com ela.
- * Construtor C8: a arma padrão da ficha vem na frente (a mira abre marcada
- * nela); sem padrão, a ordem das levadas. `null` = uma arma só, ou o dano não
- * muda com a arma (a técnica não usa "Dano da Arma").
- */
-function armasDaTecnica(cartao: CartaoDaFicha, personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, bonus: BonusDaBatalha | undefined): { id: string; nome: string; dano: DanoNaTela }[] | null {
-  const armas = comAPadraoNaFrente(armasNaBatalha(personagem, combate))
-  if (armas.length < 2) return null
-  const comDano = armas.map((arma) => ({ id: arma.id, nome: arma.nome.trim() || 'Arma sem nome', dano: danoNaTela(danoDaTecnica(cartao, { personagem, sistema, arma, bonusDaBatalha: bonusParaOGolpe(bonus, golpeDoBonus(cartao, arma)), acumuladores: combate?.acumuladores })) }))
-  const valores = new Set(comDano.map((arma) => arma.dano.valor))
-  return valores.size < 2 ? null : comDano
 }
 
 /** As armas que valem nesta batalha: as levadas (Q8) ou, sem escolha, todas da aba Armas. */
@@ -701,8 +707,8 @@ export function recargasNoMenu(personagem: Personagem | null, acoes: AcoesDaVez 
 }
 
 /**
- * Construtor C8: a arma que entra no "Dano da arma" das técnicas: a padrão da
- * ficha, se foi levada; senão a 1ª levada (como antes). `null` = sem arma.
+ * Construtor C8: a arma de quem age: a padrão da ficha, se foi levada; senão a 1ª levada (como antes). `null` = sem arma.
+ * B38: a técnica com "Dano da Arma" ou "Dano da Bala" escolhe a dela (`armaDaTecnica`); nas outras, vale esta.
  */
 export function armaPadraoNaBatalha(personagem: Personagem | null, combate: Pick<CombateDoPersonagem, 'armas'> | undefined): ArmaDaFicha | null {
   return armaPadraoEntre(armasNaBatalha(personagem, combate))

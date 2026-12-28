@@ -431,11 +431,6 @@ export function soOMestreReage(cartao: ChaveDaMecanica): string | null {
   return mecanicaDoCartao(cartao)?.reacao?.soOMestre ?? null
 }
 
-/** F2 (fatia F): o dono pede a arma nas técnicas com "Dano da Arma" (a linha da ficha do Siegfried). */
-export function perguntaAArma(chaves: readonly ChaveDaMecanica[]): boolean {
-  return chaves.some((chave) => mecanicaDoCartao(chave)?.perguntaAArma === true)
-}
-
 /**
  * ITENS REFEITOS, E6b (decisão 13): a técnica sem regra própria: não é montada (sem peças), não tem
  * linha à mão e não tem Dano escrito. O que ela pede da mochila sai pelos requisitos, como nas outras,

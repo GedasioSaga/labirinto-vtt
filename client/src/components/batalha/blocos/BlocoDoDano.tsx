@@ -1,6 +1,6 @@
 import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 import { CAMPO_DO_DANO } from '../../../lib/batalha/formula'
-import { danoUsaArma, EXTRAS_MAX, FORMULA_MAX, SALTO_CASAS_MAX, SALTOS_MAX, SOMA_DO_EXTRA_MAX, type DanoDaMecanica, type MultiplicadorExtra, type Porcento, type SaltoDoGolpe, type SegundoGolpeDaPeca } from '../../../lib/batalha/mecanica/modelo'
+import { EXTRAS_MAX, FORMULA_MAX, SALTO_CASAS_MAX, SALTOS_MAX, SOMA_DO_EXTRA_MAX, type DanoDaMecanica, type MultiplicadorExtra, type Porcento, type SaltoDoGolpe, type SegundoGolpeDaPeca } from '../../../lib/batalha/mecanica/modelo'
 import { frasesDoDano } from '../../../lib/batalha/mecanica/resumo'
 import type { CartaoDaFicha } from '../../../lib/personagem'
 import { CampoDeDano } from '../../CampoDeDano'
@@ -58,7 +58,7 @@ function saltoTrocado(salto: SaltoDoGolpe, mudou: { casas?: number; saltos?: num
   return { ...resto, casas: mudou.casas ?? salto.casas, saltos: mudou.saltos ?? salto.saltos, ...(paraSeErrar === true ? { paraSeErrar } : {}), ...(escolhe === true ? { escolhe } : {}) }
 }
 
-export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: BlocosProps) {
+export function BlocoDoDano({ mecanica, cartao, ficha, onChange }: BlocosProps) {
   const { dano } = mecanica
   const pelaVida = dano !== undefined && 'porcento' in dano.base ? dano.base : null
   const formula = dano === undefined || 'porcento' in dano.base ? '' : textoDoNumero(dano.base)
@@ -73,7 +73,7 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
   const trocarFormula = (texto: string) => {
     if (dano === undefined) return
     const comArma = DANO_DA_ARMA.test(texto)
-    // Quem já marcou "perguntar qual arma" continua perguntando enquanto a fórmula tiver o Dano da Arma.
+    // B38: a mira pergunta a arma em toda técnica que a usa; o "perguntar" de antes fica gravado como está, sem mudar nada.
     const arma = dano.arma === 'perguntar' ? 'perguntar' : 'padrao'
     trocarDano({ ...sem(dano, 'arma'), base: { formula: texto.slice(0, FORMULA_MAX) }, ...(comArma ? { arma } : {}) })
   }
@@ -197,9 +197,6 @@ export function BlocoDoDano({ mecanica, cartao, ficha, onChange, naArma }: Bloco
           <div className="lb-mec__marcas">
             <Marcar rotulo="Multiplica com a Concentração" marcado={dano.multiplicadores.concentracao} onChange={(concentracao) => trocarDano({ ...dano, multiplicadores: { ...dano.multiplicadores, concentracao } })} />
             <Marcar rotulo="Multiplica com a Surpresa" marcado={dano.multiplicadores.surpresa} onChange={(surpresa) => trocarDano({ ...dano, multiplicadores: { ...dano.multiplicadores, surpresa } })} />
-            {naArma !== true && danoUsaArma(dano) && (
-              <Marcar rotulo="Pergunta qual arma na hora (já vem marcada a padrão)" marcado={dano.arma === 'perguntar'} onChange={(sim) => trocarDano({ ...dano, arma: sim ? 'perguntar' : 'padrao' })} />
-            )}
           </div>
           {extras.map((extra, indice) => (
             <div key={`${indice}-${extras.length}`} className="lb-mec__linha lb-mec__linha--recuo">

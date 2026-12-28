@@ -1,10 +1,10 @@
-import { CAMPO_DO_DANO, formulaUsaBala, normalizar } from '../batalha/formula'
+import { armaDaTecnica, type EscolhaDaArma } from '../../regras/batalha/armaDaTecnica'
+import { CAMPO_DO_DANO, normalizar, type LeituraDoDano } from '../batalha/formula'
 import {
   ABA_DAS_TECNICAS,
   CAMPO_DA_ACAO,
   CAMPO_DO_CUSTO,
   CAMPO_DO_TEMPO,
-  armasDe,
   recursoDoCusto,
   type LeituraDaAcao,
   type LeituraDoCusto,
@@ -167,13 +167,24 @@ function motivoDoNaoEntende(texto: string): string {
   return 'O app não entende esta conta. Ele lê números, atributos (Força, FOR), "Dano da arma", "Dano da Bala" e "% da vida do alvo".'
 }
 
-/** O "Dano da Bala" sai da bala escolhida na mira. */
-const MOTIVO_DA_BALA = 'O "Dano da Bala" vem da bala escolhida na mira (0 sem bala especial).'
+const MOTIVO_SEM_ARMA = 'Pede o "Dano da arma" e a ficha não tem arma equipada.'
+
+/**
+ * B38: o dano com a arma que a mira marca (`armaDaTecnica`) e a bala do pente dela, e a frase que diz qual é. `semArma` =
+ * a mesma conta sem arma nenhuma, para quando a ficha não tem uma equipada ou o dano dela é digitado.
+ */
+function danoNaHora({ armas, marcada, aviso }: EscolhaDaArma, semArma: Extract<LeituraDoDano, { tipo: 'valor' | 'precisaArma' }>): DanoDoCartao {
+  if (marcada === null) return { estado: 'naHora', leitura: semArma.conta, motivo: aviso ?? MOTIVO_SEM_ARMA, valor: semArma.tipo === 'valor' ? semArma.valor : null }
+  const { arma, dano } = marcada
+  const lido = dano.tipo === 'valor' ? dano : null
+  const motivo = [`Com ${arma.nome}${armas.length > 1 ? ': na batalha dá para trocar a arma' : ''}.`, aviso, lido?.aviso].filter((frase) => typeof frase === 'string').join(' ')
+  return { estado: 'naHora', leitura: lido === null ? semArma.conta : `${lido.conta} (com ${arma.nome})`, motivo, valor: lido === null ? null : lido.valor }
+}
 
 /**
  * O Dano do cartão pelos funis da batalha (`lerDano`, já com a força). Valor
- * = Lido; "Dano da arma" = Lê na hora (o número sai com a PRIMEIRA arma da
- * ficha, como no detalhe do NPC; sem arma, sem número); "% da vida do alvo" =
+ * = Lido; "Dano da arma" e "Dano da Bala" = Lê na hora (o número sai com a arma
+ * que a mira marca; sem arma, sem o dela); "% da vida do alvo" =
  * Lê na hora sem número; o resto com texto = Não lê, salvo `aMao` (À mão,
  * mesmo com o texto ainda lá: o "Deixar à mão" do dado não apaga o "2d6").
  * `null` = fora: "-" (suporte) ou vazio sem `aMao`.
@@ -182,22 +193,15 @@ export function lerDanoDoCartao(texto: string, cartao: CartaoDaFicha, personagem
   // F2 (fatia A): o dano pela mesma leitura do menu da batalha (`danoDaTecnica`).
   const comTexto = { campos: { [CAMPO_DO_DANO]: texto } }
   const lido = danoDaTecnica(comTexto, { personagem, sistema, arma: null })
+  const escolha = armaDaTecnica(comTexto, { personagem, sistema })
+  if (escolha !== null && (lido.tipo === 'valor' || lido.tipo === 'precisaArma')) return danoNaHora(escolha, lido)
   switch (lido.tipo) {
     case 'semDano':
       return null
     case 'valor':
-      // "Dano da Bala": o número muda com a bala escolhida na mira (aqui, sem bala = 0).
-      if (formulaUsaBala(texto)) return { estado: 'naHora', leitura: lido.conta, motivo: MOTIVO_DA_BALA, valor: lido.valor }
       return { estado: 'lido', leitura: lido.conta, motivo: lido.aviso ?? '', valor: lido.valor }
-    case 'precisaArma': {
-      const arma = armasDe(personagem)[0]
-      if (arma === undefined) return { estado: 'naHora', leitura: lido.conta, motivo: 'Pede o "Dano da arma" e a ficha não tem arma na aba Armas.', valor: null }
-      const comArma = danoDaTecnica(comTexto, { personagem, sistema, arma })
-      const motivo = formulaUsaBala(texto) ? `Usa a arma escolhida na hora do golpe. ${MOTIVO_DA_BALA}` : 'Usa a arma escolhida na hora do golpe.'
-      return comArma.tipo === 'valor'
-        ? { estado: 'naHora', leitura: `${comArma.conta} (com ${arma.nome})`, motivo: comArma.aviso === undefined ? motivo : `${motivo} ${comArma.aviso}`, valor: comArma.valor }
-        : { estado: 'naHora', leitura: lido.conta, motivo, valor: null }
-    }
+    case 'precisaArma':
+      return { estado: 'naHora', leitura: lido.conta, motivo: MOTIVO_SEM_ARMA, valor: null }
     case 'precisaAlvo':
       return { estado: 'naHora', leitura: '% da vida do alvo', motivo: 'Lê só quando quem usa vê a vida do alvo: o mestre vê; o jogador, contra NPC, digita o número.', valor: null }
     case 'naoEntende':
