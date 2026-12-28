@@ -9,9 +9,9 @@ import { mapaDoPiso, pisoDe } from '../pisos'
 import { propSamplePoints } from './amostras'
 import { activeConcealZones } from './salaSecreta'
 
-/** A peça ainda está onde ela a largou. */
+/** A peça ainda está onde ela a largou. O `?.` é para a marca torta de um arquivo mexido à mão: ela não vale, e o mapa abre. */
 export const largadoAqui = ({ x, y, largadaNaZona }: RegionPoint & { largadaNaZona?: RegionPoint }): boolean =>
-  largadaNaZona !== undefined && largadaNaZona.x === x && largadaNaZona.y === y
+  largadaNaZona?.x === x && largadaNaZona.y === y
 
 /** O item que ela acaba de soltar, com a marca se alguma ponta dele cai numa zona oculta do andar dele: o recorte pergunta pelas mesmas. */
 export function comAMarcaDaZona(map: MapData, prop: Prop): Prop {
