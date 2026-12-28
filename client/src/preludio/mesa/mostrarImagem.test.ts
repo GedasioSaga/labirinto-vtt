@@ -14,7 +14,7 @@ import { lerFoto } from '../../lib/preparo/leituraDoQuadro'
 import type { HostScene, HostWorld } from '../../net/hostSession'
 import { ponteComPaginas } from '../../player/conexao/ponteComPaginas.fixture'
 import type { RecorteDaImagem } from '../../regras/imagemDoChat'
-import type { ParaQuemVaiAImagem } from '../../stores/imagemAosJogadoresStore'
+import { useImagemAosJogadores, type ParaQuemVaiAImagem } from '../../stores/imagemAosJogadoresStore'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import type { Token } from '../../types/map'
 import { lerPedidoDoPreludio, pedidoDoPreludio } from '../janela/protocolo'
@@ -95,9 +95,10 @@ async function mesa() {
     useImagemAosJogadoresNoApp({ current: ponte.bridge }, ponte.bridge.players())
     return null
   }
-  act(() => raiz.render(createElement(App)))
+  const contarQuemEsta = () => act(() => raiz.render(createElement(App)))
+  contarQuemEsta()
   desmontar = () => act(() => raiz.unmount())
-  return { ...ponte, ana, bia, so: (pagina: typeof ana): ParaQuemVaiAImagem => ({ so: pagina.estado().playerId ?? '' }) }
+  return { ...ponte, ana, bia, contarQuemEsta, so: (pagina: typeof ana): ParaQuemVaiAImagem => ({ so: pagina.estado().playerId ?? '' }) }
 }
 
 let desmontar: () => void = () => undefined
@@ -143,6 +144,14 @@ it('a imagem vai a quem o mestre escolheu, abre na hora, fica no chat, e nada ma
   expect(t.ana.estado().sussurros?.at(-1)?.imagem).toMatchObject({ largura: 800 })
   expect(t.tudoPara(t.ana.clientId())).toContain('"abrir":true')
   expect(t.tudoPara(t.bia.clientId())).toBe('')
+
+  // "Volto já": a página da Bia guarda sem abrir, e o painel do mestre já a conta como fora da mesa.
+  t.bia.conexao.setAway(true)
+  t.contarQuemEsta()
+  expect(useImagemAosJogadores.getState().jogadores.map(({ nome, agora }) => [nome, agora])).toEqual([['Ana', true], ['Bia', false]])
+  expect(await mostrar('inteira', t.so(t.bia))).toBeNull()
+  expect(t.bia.estado().sussurros).toHaveLength(1)
+  expect(t.bia.estado().imagensMostradas).toHaveLength(1)
 
   // Fora do ar: a imagem espera no chat dela. Quem volta relê tudo, e nada pula na tela.
   t.ana.cai()

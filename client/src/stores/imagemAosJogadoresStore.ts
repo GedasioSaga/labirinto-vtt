@@ -11,7 +11,7 @@ import type { RecusaDaImagem } from '../regras/imagemDoChat'
 export interface JogadorNaMesa {
   readonly id: string
   readonly nome: string
-  /** Conectado e com ficha: a imagem abre na tela dele na hora. Fora disso, ele a vê no chat quando voltar. */
+  /** Conectado, com ficha e sem "Volto já": a imagem abre na tela dele na hora. Fora disso, ele a vê no chat quando voltar. */
   readonly agora: boolean
 }
 

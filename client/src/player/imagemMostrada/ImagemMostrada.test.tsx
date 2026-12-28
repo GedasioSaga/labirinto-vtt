@@ -7,6 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { createPlayerConnection, type PlayerConnection, type SocketLike } from '../playerConnection'
+import { PlayerInventory } from '../PlayerInventory'
 import { ImagemMostrada } from './ImagemMostrada'
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
@@ -25,14 +26,15 @@ class FakeSocket implements SocketLike {
 }
 
 const fechouORevelado = vi.fn()
+const fechouOInventario = vi.fn()
 
 function Pagina({ connection, comJogo, cartao }: { connection: PlayerConnection; comJogo: boolean; cartao: boolean }) {
   const { imagensMostradas } = useSyncExternalStore(connection.subscribe, connection.getState)
   return (
     <>
       <textarea aria-label="Mensagem" />
-      {cartao && <div role="dialog" aria-label="Carta inventada" />}
-      <ImagemMostrada mostradas={imagensMostradas} comJogo={comJogo} antesDeVer={fechouORevelado} acoes={connection} />
+      {cartao && <PlayerInventory characters={[]} onGive={() => false} onPay={() => false} onClose={fechouOInventario} />}
+      <ImagemMostrada mostradas={imagensMostradas} comJogo={comJogo} abaixoDoPlacar={comJogo} antesDeVer={fechouORevelado} acoes={connection} />
     </>
   )
 }
@@ -51,6 +53,8 @@ const campo = () => {
   if (achado === null) throw new Error('sem o campo')
   return achado
 }
+/** O inventário tira de cena o que fica atrás dele. */
+const livre = (seletor: string) => document.querySelector(seletor)?.closest('[inert]') === null
 const clicar = (seletor: string) => act(() => document.querySelector<HTMLElement>(seletor)?.click())
 /** A tecla sai de onde está o foco; volta `true` se chegou lá, e não parou na imagem. */
 function tecla(key: string): boolean {
@@ -70,6 +74,7 @@ function naMesa() {
   socket.receive({ type: 'welcome', playerId: 'p1', resumeToken: 'tok', name: 'Ana' })
   socket.receive({ type: 'snapshot', rev: 1, map: createEmptyMap('m1', '', 10, 10, 50), vision: [], ownTokens: [], concealed: [] })
   const container = document.body.appendChild(document.createElement('div'))
+  container.id = 'root'
   raiz = createRoot(container)
   const pintar = ({ comJogo = false, cartao = false }) => act(() => raiz.render(<Pagina connection={connection} comJogo={comJogo} cartao={cartao} />))
   pintar({})
@@ -81,6 +86,7 @@ afterEach(() => {
   act(() => raiz.unmount())
   document.body.replaceChildren()
   fechouORevelado.mockClear()
+  fechouOInventario.mockClear()
   vi.useRealTimers()
 })
 
@@ -119,33 +125,49 @@ it('abre na hora sem tirar ninguém do que escreve, fecha com Esc ou clicando fo
   expect(naTela()).toBeNull()
 })
 
-it('com um cartão ou um jogo aberto ele continua, e vem o aviso; o prazo dele só conta com a tela livre', () => {
+it('com um cartão ou um jogo aberto ele continua, e vem o aviso; o prazo dele só conta com a tela livre', async () => {
   const { socket, connection, pintar } = naMesa()
   pintar({ cartao: true })
   socket.receive(chat('1', 'a', true))
   expect([naTela(), aviso()]).toEqual([null, 'O mestre mostrou uma imagemVer'])
   act(() => vi.advanceTimersByTime(12_000))
-  expect(aviso()).not.toBeNull()
+  await act(async () => {})
+  expect(livre('.im-aviso')).toBe(true)
+  // O "Ver" abre por cima do inventário, e o Esc fecha só a imagem.
+  clicar('.im-aviso button')
+  await act(async () => {})
+  expect([naTela(), aviso(), livre('.ic-visor')]).toEqual(['a', null, true])
+  expect(fechouORevelado).toHaveBeenCalledOnce()
+  tecla('Escape')
+  expect(naTela()).toBeNull()
+  expect(fechouOInventario).not.toHaveBeenCalled()
+
   // Fechar o cartão não faz a imagem pular: quem abre é o "Ver".
+  socket.receive(chat('2', 'b', true))
   pintar({})
   expect(naTela()).toBeNull()
   clicar('.im-aviso button')
-  expect([naTela(), aviso()]).toEqual(['a', null])
-  expect(fechouORevelado).toHaveBeenCalledOnce()
+  expect([naTela(), aviso()]).toEqual(['b', null])
 
   // Outra chega com esta aberta: também espera, e o "Ver" troca uma pela outra.
-  socket.receive(chat('2', 'b', true))
-  expect([naTela(), aviso()]).toEqual(['a', 'O mestre mostrou uma imagemVer'])
+  socket.receive(chat('3', 'c', true))
+  expect([naTela(), aviso()]).toEqual(['b', 'O mestre mostrou uma imagemVer'])
   clicar('.im-aviso button')
-  expect([naTela(), aviso()]).toEqual(['b', null])
+  expect([naTela(), aviso()]).toEqual(['c', null])
 
   // O jogo toma a tela: a imagem vira aviso sem botão, e espera por ela depois dele.
   pintar({ comJogo: true })
   expect([naTela(), aviso()]).toEqual([null, 'O mestre mostrou uma imagem. Ela está no chat.'])
+  // O CSS apaga este aviso depois de lido: a imagem seguinte traz outro, e não troca o texto do que já sumiu.
+  const lido = document.querySelector('.pp-notice--por-cima.pp-notice--abaixo-do-placar')
+  expect(lido).not.toBeNull()
+  socket.receive(chat('4', 'd', true))
+  expect([naTela(), aviso()]).toEqual([null, 'O mestre mostrou 2 imagens. Elas estão no chat.'])
+  expect(lido?.isConnected).toBe(false)
   pintar({})
   act(() => vi.advanceTimersByTime(8000))
-  expect(aviso()).toBe('O mestre mostrou uma imagemVer')
+  expect(aviso()).toBe('O mestre mostrou 2 imagensVer')
   act(() => vi.advanceTimersByTime(1500))
   expect([naTela(), aviso()]).toEqual([null, null])
-  expect(connection.getState().chat?.global).toHaveLength(2)
+  expect(connection.getState().chat?.global).toHaveLength(4)
 })

@@ -21,12 +21,14 @@ interface ImagemMostradaProps {
   mostradas: readonly Mostrada[] | undefined
   /** Um jogo por cima do mapa: o aviso não pega clique, para a jogada seguir. */
   comJogo: boolean
+  /** Na Bolha o placar mora no meio do alto: o aviso desce para baixo dele, como o da viagem. */
+  abaixoDoPlacar?: boolean
   /** O "Ver" fecha a revelação do local antes: ela cobre a tela toda. */
   antesDeVer: () => void
   acoes: Pick<PlayerConnection, 'largarImagemMostrada'>
 }
 
-export function ImagemMostrada({ mostradas = NENHUMA, comJogo, antesDeVer, acoes }: ImagemMostradaProps) {
+export function ImagemMostrada({ mostradas = NENHUMA, comJogo, abaixoDoPlacar = false, antesDeVer, acoes }: ImagemMostradaProps) {
   const resolver = useImagemDaMesa()
   const chegaram = useRef(new Set<string>())
   const [aberta, setAberta] = useState<string | null>(null)
@@ -66,11 +68,13 @@ export function ImagemMostrada({ mostradas = NENHUMA, comJogo, antesDeVer, acoes
   }, [ultima, comJogo])
 
   const [primeira] = esperando
+  const classeNoJogo = abaixoDoPlacar ? 'pp-notice pp-notice--por-cima pp-notice--abaixo-do-placar' : 'pp-notice pp-notice--por-cima'
   return (
     <>
       {naTela !== undefined && <NoVisor key={naTela.id} mostrada={naTela} resolver={resolver} onFechar={fechar} />}
       {primeira !== undefined && (
-        <div className={comJogo ? 'pp-notice pp-notice--por-cima' : 'im-aviso'} role="status" aria-live="polite">
+        // Por cima do jogo o CSS apaga o aviso depois de lido: cada imagem nova monta outro, senão só a primeira avisaria.
+        <div key={comJogo ? ultima : 'no-pe'} className={comJogo ? classeNoJogo : 'im-aviso'} role="status" aria-live="polite">
           <span>
             {esperando.length === 1 ? 'O mestre mostrou uma imagem' : `O mestre mostrou ${esperando.length} imagens`}
             {comJogo && (esperando.length === 1 ? '. Ela está no chat.' : '. Elas estão no chat.')}
