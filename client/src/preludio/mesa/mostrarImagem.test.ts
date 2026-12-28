@@ -26,7 +26,7 @@ const SESSAO = '00000000-0000-4000-8000-00000000000a'
 const midiaDe = (letra: string) => `midia/${letra.repeat(64)}.png`
 const [CORTADA, INTEIRA, SUMIDA] = [midiaDe('a'), midiaDe('b'), midiaDe('c')]
 
-const oficina = vi.hoisted(() => ({ cortes: [] as unknown[] }))
+const oficina = vi.hoisted((): { cortes: unknown[] } => ({ cortes: [] }))
 vi.mock('../../lib/imagem/oficinaDaImagemDoChat', async (original) => ({
   ...(await original<typeof import('../../lib/imagem/oficinaDaImagemDoChat')>()),
   reduzirImagemDoChat: async (fonte: Blob, recorte?: RecorteDaImagem): Promise<ImagemReduzida> => {
