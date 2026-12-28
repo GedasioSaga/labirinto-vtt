@@ -8680,8 +8680,15 @@ button.pp-colecao__casa:focus-visible {
   align-items: center;
   gap: 8px;
   width: min(420px, calc(100vw - 24px));
-  /* Acima da oferta de troca e embaixo do teste secreto (rodape.css): o que eles tomam sai da altura, e ela rola. */
-  max-height: calc(100dvh - 32px - var(--pp-avisos-sobem, 0px) - var(--pp-pe-subida, 0px) - var(--pp-lugar-do-teste, 0px));
+  /* Acima da oferta de troca e embaixo do teste secreto (rodape.css), sem entrar na faixa da ordem nem no cronômetro: o que
+     eles tomam sai da altura, e ela rola. O piso é para o cartão nunca sumir quando está tudo aberto ao mesmo tempo. */
+  max-height: max(
+    96px,
+    calc(
+      100dvh - 16px - max(16px, calc(var(--pp-faixa-fundo, 0px) + 12px), var(--pp-crono-fundo, 0px)) - var(--pp-avisos-sobem, 0px) - var(--pp-pe-subida, 0px) -
+        var(--pp-lugar-do-teste, 0px)
+    )
+  );
   overflow-y: auto;
   transform: translateX(-50%);
   pointer-events: none;

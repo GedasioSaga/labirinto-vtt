@@ -70,6 +70,12 @@ describe('o rodapé da jogadora', () => {
         expect(postas[0].pe, caso).toBeGreaterThanOrEqual(topoDoBotao)
         expect(postas.at(-1)?.topo, caso).toBeLessThanOrEqual(altura - (relogio ? topoDoRelogio + placa : FUNDO_DA_FAIXA_PX))
       }
+
+      // Sem a REAÇÃO, a oferta e o "Jogar nesta mesa" ficam inteiros: a mesa, em cima, rola em vez de entrar no relógio.
+      const daMesa = regraBase(player, '.pp-jogo-de-mesa-cartoes')
+      const v = new Map([...variaveis(player), ['--pp-faixa-fundo', '207px'], ['--pp-crono-fundo', '300px'], ['--pp-avisos-sobem', '60px'], ['--pp-pe-subida', '187px']])
+      const topoDaMesa = altura - px(daMesa.get('bottom'), v) - 187 - px(daMesa.get('max-height')?.replaceAll('100dvh', `${altura}px`), v)
+      expect(topoDaMesa, `${largura} x ${altura}, a mesa acima da oferta`).toBeGreaterThanOrEqual(300)
     }
   })
 
