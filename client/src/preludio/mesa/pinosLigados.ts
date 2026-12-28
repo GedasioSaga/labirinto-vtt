@@ -65,7 +65,8 @@ function aplicar(): void {
     if (pin.fonte !== undefined) porPino.set(pin.id, situacaoDaFonte(pin.fonte, verbetes).t)
     for (const fala of pin.falas ?? []) if (fala.fonte !== undefined) porPino.set(chaveDaFala(pin.id, fala.id), situacaoDaFonte(fala.fonte, verbetes).t)
   }
-  contarSituacaoDosPinosLigados(true, porPino, personagensQueDizem(verbetes))
+  // E a do boneco, a página de quem ele é.
+  contarSituacaoDosPinosLigados(true, porPino, personagensQueDizem(verbetes), verbetes)
   const aventura = useAdventureStore.getState()
   for (const [sceneId, slot] of Object.entries(aventura.cache)) {
     if (sceneId === aventura.activeSceneId || slot.status !== 'ok') continue

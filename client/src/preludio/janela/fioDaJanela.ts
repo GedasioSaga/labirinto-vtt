@@ -42,6 +42,7 @@ export const MESA_NAO_GRAVOU_A_FICHA = 'A janela do mapa não respondeu a tempo.
 /** Criar o mapa pode trazer uma imagem grande para o fundo. */
 const ESPERA_DO_MAPA_NOVO_MS = 45_000
 export const MESA_NAO_FEZ_O_MAPA = 'A janela do mapa não respondeu a tempo, e o mapa pode não ter nascido. Clique de novo: se ele já existir, não nasce outro.'
+const MESA_NAO_TROCOU_O_BONECO = 'A janela do mapa não respondeu a tempo. O boneco pode não ter trocado de imagem: confira no mapa.'
 export const VIVA_MS = 6000
 /** Quanto o link espera a mesa abrir o mapa: a leitura, a tela do editor e a cena (`irParaAMesa.ts`) cabem aqui. */
 const ESPERA_DO_MAPA_MS = 30_000
@@ -89,6 +90,8 @@ export interface FioDoPreludio {
   gravarFicha(pastaId: string, personagem: Personagem): Promise<string | null>
   /** P6 "Fazer um mapa daqui": a mesa cria e salva o mapa. `null` = está no disco; senão, o motivo. */
   fazerMapa(mapa: PedidoDeMapa): Promise<string | null>
+  /** "Usar também no boneco": a mesa troca a imagem dos bonecos do verbete na cena. `null` = trocou (ou, com `conferir`, há boneco); senão, o motivo. */
+  retratoNoBoneco(fonte: VerbeteParaOMapa, conferir: boolean): Promise<string | null>
   /** "Ler agora" (P4): a mesa lê o "!" para todos da cena dele e responde com `resposta` (o aviso, se não deu). */
   lerAgora(alvo: LigaCena): void
   desligar(): void
@@ -101,7 +104,7 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
   let viva = false
   let n = 0
   let pedidos = 0
-  /** Os "gravar-ficha" e os "fazer-mapa" esperando a `resposta` da mesa, pelo número do pedido. */
+  /** Os "gravar-ficha", os "fazer-mapa" e os "retrato-no-boneco" esperando a `resposta` da mesa, pelo número do pedido. */
   const esperandoGravar = new Map<number, { readonly responder: (motivo: string | null) => void; readonly semResposta: string; readonly semMotivo: string }>()
   /** Os "ir-a-mesa" esperando a mesa abrir o mapa. */
   const esperandoMapa = new Map<number, (abertura: Abertura) => void>()
@@ -241,6 +244,9 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
     },
     fazerMapa(mapa) {
       return pedirQueGrave((pedido) => ({ tipo: 'fazer-mapa', pedido, mapa: { ...mapa, nome: nomeParaOFio(mapa.nome) } }), ESPERA_DO_MAPA_NOVO_MS, MESA_NAO_FEZ_O_MAPA, 'A mesa não criou o mapa.')
+    },
+    retratoNoBoneco(fonte, conferir) {
+      return pedirQueGrave((pedido) => ({ tipo: 'retrato-no-boneco', pedido, fonte, conferir }), ESPERA_DA_FICHA_MS, MESA_NAO_TROCOU_O_BONECO, 'A mesa não trocou a imagem do boneco.')
     },
     lerAgora(alvo) {
       pedidos += 1

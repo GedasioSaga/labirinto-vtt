@@ -105,15 +105,24 @@ export function motivoDaOutraPasta(ficha: Pick<Personagem, 'tipo' | 'nome'> | nu
   return `${qual} mora na pasta ${pastaDaFicha}, ${onde}. Abra um mapa de ${pastaDaFicha} e tente de novo.`
 }
 
-/** O verbete do disco, pronto para o clique; ou o motivo de não ir. */
-export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoVaiAoMapa, ficha: LigaFicha | null): Promise<VerbetePreparado> {
+type VerbeteLido = { readonly ok: true; readonly verbete: Verbete; readonly verbetes: ReadonlyMap<string, Verbete> } | { readonly ok: false; readonly motivo: string }
+
+/** O verbete como está no disco: quem pediu pode ser a janela do Prelúdio, que acabou de gravar. */
+export async function verbeteDoDisco(verbeteId: string): Promise<VerbeteLido> {
   const preludio = usePreludio.getState()
-  if (preludio.carga.t === 'pronta') await preludio.relerDoDisco({ o: 'verbete', id: fonte.verbeteId })
+  if (preludio.carga.t === 'pronta') await preludio.relerDoDisco({ o: 'verbete', id: verbeteId })
   else await preludio.carregar()
   const { carga, verbetes } = usePreludio.getState()
   if (carga.t !== 'pronta') return { ok: false, motivo: 'A janela do mapa não conseguiu ler o Prelúdio.' }
-  const verbete = verbetes.get(fonte.verbeteId)
-  if (verbete === undefined) return { ok: false, motivo: 'Este verbete ainda não está no disco. Espere o Prelúdio gravar e tente de novo.' }
+  const verbete = verbetes.get(verbeteId)
+  return verbete === undefined ? { ok: false, motivo: 'Este verbete ainda não está no disco. Espere o Prelúdio gravar e tente de novo.' } : { ok: true, verbete, verbetes }
+}
+
+/** O verbete do disco, pronto para o clique; ou o motivo de não ir. */
+export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoVaiAoMapa, ficha: LigaFicha | null): Promise<VerbetePreparado> {
+  const lido = await verbeteDoDisco(fonte.verbeteId)
+  if (!lido.ok) return lido
+  const { verbete, verbetes } = lido
   if (verbete.tipo !== TIPO_DO_COMO[como]) return { ok: false, motivo: 'O tipo deste verbete mudou. Abra-o de novo e tente outra vez.' }
   const forma = verbete.formas.find((uma) => uma.id === fonte.formaId) ?? verbete.formas[0]
   if (forma === undefined) return { ok: false, motivo: 'Este verbete não tem forma para pôr no mapa.' }
@@ -152,11 +161,11 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
   }
 
   // Token.
-  if (ficha === null) {
+  const fotoDoVerbete = async (): Promise<string | null> => {
     const blob = await blobDaMidia(imagem)
-    const foto = blob === null ? null : await talvez(() => buildTokenPhotoData(blob))
-    return { ok: true, nome, coisa: { o: 'token', characterId: null, npc: true, foto, verbeteId: verbete.id } }
+    return blob === null ? null : talvez(() => buildTokenPhotoData(blob))
   }
+  if (ficha === null) return { ok: true, nome, coisa: { o: 'token', characterId: null, npc: true, foto: await fotoDoVerbete(), verbeteId: verbete.id } }
   const pasta = useAdventureStore.getState().pasta
   if (pasta === null || pasta.pastaId !== ficha.pastaId || pasta.proprio === true) {
     // Só no caminho do "não vai": o nome da pasta da ficha e de quem é a ficha, para dizer qual mapa abrir.
@@ -168,8 +177,10 @@ export async function prepararVerbeteNaMesa(fonte: VerbeteParaOMapa, como: ComoV
   }
   const personagem = pasta.personagens.find((um) => um.id === ficha.personagemId)
   if (personagem === undefined) return { ok: false, motivo: 'A ficha ligada a este verbete não está mais na pasta.' }
+  // O retrato da ficha manda; o NPC que não tem nasce com o do verbete, como o boneco sem ficha.
+  const foto = personagem.tipo === 'npc' && personagem.retrato === null ? await fotoDoVerbete() : await fotoDoRetrato(personagem.retrato)
   // O token de jogador não segue verbete nenhum: o nome é o da ficha dele.
-  return { ok: true, nome: (personagem.tipo === 'npc' && nome) || personagem.nome || nome, coisa: { o: 'token', characterId: personagem.id, npc: personagem.tipo === 'npc', foto: await fotoDoRetrato(personagem.retrato), ...(personagem.tipo === 'npc' ? { verbeteId: verbete.id } : {}) } }
+  return { ok: true, nome: (personagem.tipo === 'npc' && nome) || personagem.nome || nome, coisa: { o: 'token', characterId: personagem.id, npc: personagem.tipo === 'npc', foto, ...(personagem.tipo === 'npc' ? { verbeteId: verbete.id } : {}) } }
 }
 
 /** "Virar NPC" pela mesa: a ficha entra na pasta (ou troca a de mesmo id) por `editarRpgDaPasta`, que também põe na cópia aberta. */
