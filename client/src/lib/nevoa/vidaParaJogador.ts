@@ -113,11 +113,15 @@ export function sobCopaQueEsconde(vista: Pick<PlayerMapView, 'map' | 'vision' | 
   })
 }
 
-/** A onda nascida aqui conta um segredo: sala secreta fechada, zona oculta não revelada a ela ou copa fechada que esconde. */
-export function lugarEscondidoDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vista' | 'zonaReveladaAEla'>): (p: RegionPoint) => boolean {
+/**
+ * A onda nascida aqui conta um segredo: sala secreta fechada, zona oculta não revelada a ela ou copa fechada que esconde. `oPincelAbre`: a
+ * casa da zona que o mestre já revelou com o pincel não é segredo (o aviso do trem, `net/sessao/trensNaSessao.ts`).
+ */
+export function lugarEscondidoDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vista' | 'zonaReveladaAEla'>, oPincelAbre = false): (p: RegionPoint) => boolean {
   const zonas = activeConcealZones(e.mapa).filter((zona) => !e.zonaReveladaAEla(zona.id))
+  const naZona = (p: RegionPoint): boolean => zonas.some((zona) => dentroDoAnel(p, zona.points) && !(oPincelAbre && unveiledCellsOf(zona).has(cellKeyAt(p))))
   const naFolhagem = sobCopaQueEsconde(e.vista)
-  return (p) => e.vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points)) || zonas.some((zona) => dentroDoAnel(p, zona.points)) || naFolhagem?.(p) === true
+  return (p) => e.vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points)) || naZona(p) || naFolhagem?.(p) === true
 }
 
 const noFio = (px: number, grid: number): number => Math.round((px * POSICAO_POR_CASA) / grid)

@@ -134,7 +134,7 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
 
   /** A última tela da mesa, a mesma para todas as TVs; `null` = a TV está à espera, ou a cena dela não tem trem. */
   let vistaDaMesa: (VistaDoTrem & { piso: number }) | null = null
-  /** Por jogadora e ficha, a última chegada de que ela já foi avisada. */
+  /** Por jogadora, trem e ficha, a última chegada de que ela já foi avisada. Sem o trem, dois chegando juntos se desmentiriam a cada tique. */
   const avisadas = new Map<string, number>()
 
   const olharDela = (playerId: string, { map }: HostScene): QuemOlha => ({
@@ -145,10 +145,11 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     zonaReveladaAEla: (zoneId) => secretReveals.get(zoneId)?.has(playerId) === true,
   })
 
-  /** Os vagões que quem olha vê agora. Sem a tela desta cena, nenhum. */
+  /** Os vagões que quem olha vê agora. Sem a tela desta cena, nenhum; com o terreno escondido dos jogadores, também: os trilhos não vão. */
   function vagoesAVista(scene: HostScene, { vista, piso, minhas, mapa, zonaReveladaAEla }: QuemOlha): VagaoAVista[] {
     if (scene.trens === undefined || vista === undefined || vista === null || vista.cena !== sceneKey(scene)) return []
     const { map } = scene
+    if (!contextoDeCamadas(map).jogadorVe('terreno')) return []
     let ve: ReturnType<typeof pontoAVistaDela> | null = null
     const aVista = (carro: CarroNaCena, parte: readonly [number, number]): boolean => {
       ve ??= pontoAVistaDela({ mapa: mapa(map), vista: vista.view, zonaReveladaAEla })
@@ -334,13 +335,15 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     const { vista, piso, minhas, mapa, zonaReveladaAEla } = olharDela(playerId, scene)
     if (vista === undefined || vista === null || vista.cena !== sceneKey(scene) || trem.piso !== piso || !contextoDeCamadas(scene.map).jogadorVe('terreno')) return null
     const naTela = fichasNaTela(vista)
-    const novas = fichas.filter((f) => minhas.has(f.tokenId) && naTela.has(f.tokenId) && avisadas.get(`${playerId}|${f.tokenId}`) !== f.vez)
+    const chave = (tokenId: string): string => `${playerId}|${tremId}|${tokenId}`
+    const novas = fichas.filter((f) => minhas.has(f.tokenId) && naTela.has(f.tokenId) && avisadas.get(chave(f.tokenId)) !== f.vez)
     if (novas.length === 0) return null
-    const segredo = lugarEscondidoDela({ mapa: mapa(scene.map), vista: vista.view, zonaReveladaAEla })
+    // O pincel do mestre abre a zona casa a casa: ali ela vê o trem, como no corte dos vagões.
+    const segredo = lugarEscondidoDela({ mapa: mapa(scene.map), vista: vista.view, zonaReveladaAEla }, true)
     // Debaixo de telhado fechado ela também não vê o trem.
     const naoVe = (p: RegionPoint): boolean => segredo(p) || vista.view.roofs.some((teto) => pointInPolygonInclusive(p, teto))
     const dela = novas.filter((f) => !f.caminho.some(naoVe))
-    for (const { tokenId, vez } of dela) avisadas.set(`${playerId}|${tokenId}`, vez)
+    for (const { tokenId, vez } of dela) avisadas.set(chave(tokenId), vez)
     // Duas fichas dela no mesmo trilho são um aviso só.
     return dela.length === 0 ? null : { type: 'trem.aviso', lado: dela[0].lado, tremor: trem.trem.aviso.tremor, apito: forcaDoEfeito(trem.trem.efeitos, 'apito') }
   }

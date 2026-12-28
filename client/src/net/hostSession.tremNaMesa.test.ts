@@ -4,6 +4,7 @@
  * uma vez, e nunca conta de um trem que ela não pode ver.
  */
 import { describe, expect, it } from 'vitest'
+import { strokeCells } from '../lib/concealBrush'
 import { createEmptyMap } from '../lib/mapFactory'
 import { quemAvisar } from '../regras/ferrovia/aviso'
 import { pontasNoPercurso, posicionar } from '../regras/ferrovia/composicao'
@@ -42,12 +43,12 @@ function tremEm(map: MapData, s: number, trem: Trem): TremNaCena {
 }
 
 /** O que o relógio do mestre diz da sala com o trem aqui, a toda. */
-function avisosEm(map: MapData, s: number, trem: Trem) {
+function avisosEm(map: MapData, s: number, trem: Trem, vez = 1) {
   const percurso = percursoDoTrem(map.trilhos, trem.trilho, G)
   if (percurso === null) throw new Error('sem percurso')
   const { carros, bordo } = tremEm(map, s, trem)
   const noChao = map.tokens.filter((t) => !bordo.some((p) => p.tokenId === t.id)).map((t) => ({ id: t.id, x: t.x, y: t.y, raio: G / 2 }))
-  return quemAvisar(percurso, trem, carros, { ...tremParado(s * G, 1), v: trem.velocidade, marcha: 2 }, noChao, G).map((f) => ({ ...f, vez: 1 }))
+  return quemAvisar(percurso, trem, carros, { ...tremParado(s * G, 1), v: trem.velocidade, marcha: 2 }, noChao, G).map((f) => ({ ...f, vez }))
 }
 
 /** De quantos segundos antes de o trem encostar nela é o aviso, com o trem parado em `s`. */
@@ -62,17 +63,25 @@ interface Mesa {
   /** Onde o trem está a cada tique, em casas; ausente = a mesa sem trem. */
   passos?: readonly number[]
   trem?: Trem
+  /** Um segundo trem, e onde ele está quando o primeiro está em `casa`. */
+  outro?: { trem: Trem; em: (casa: number) => number }
   /** A cena de trás: é lá que está a ficha do grupo. */
   longe?: MapData
 }
 
 /** O que cada conexão recebe, e o que recebe a segunda TV, que entra só no fim. */
-function mesa({ map, passos, trem = TREM, longe }: Mesa) {
+function mesa({ map, passos, trem = TREM, outro, longe }: Mesa) {
   let n = 0
   let agora = 0
   const s = createHostSession({ code: CODIGO, visionRadius: 400, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: () => 0.5, tableKey: CHAVE })
+  const trensEm = (casa: number) => [{ trem, casa }, ...(outro === undefined ? [] : [{ trem: outro.trem, casa: outro.em(casa) }])]
   const mundo = (casa?: number): HostWorld => ({
-    open: { sceneId: 'c1', name: 'Pátio', map: casa === undefined ? map : { ...map, trens: [{ ...trem, pos: casa }] }, ...(casa === undefined ? {} : { trens: [tremEm(map, casa, trem)] }) },
+    open: {
+      sceneId: 'c1',
+      name: 'Pátio',
+      map: casa === undefined ? map : { ...map, trens: trensEm(casa).map((t) => ({ ...t.trem, pos: t.casa })) },
+      ...(casa === undefined ? {} : { trens: trensEm(casa).map((t) => tremEm(map, t.casa, t.trem)) }),
+    },
     background: longe === undefined ? [] : [{ sceneId: 'c2', name: 'Longe', map: longe }],
   })
   const primeiro = passos?.[0]
@@ -88,7 +97,8 @@ function mesa({ map, passos, trem = TREM, longe }: Mesa) {
   const avisouEm: number[] = []
   for (const casa of passos ?? []) {
     agora += 200
-    const aviso = s.tremAvisou(mundo(casa), { sceneId: 'c1', tremId: trem.id, fichas: avisosEm(map, casa, trem) }).outbound
+    // Como no relógio: cada trem tem a `vez` dele, e a repete enquanto a chegada dura.
+    const aviso = trensEm(casa).flatMap((t, i) => s.tremAvisou(mundo(casa), { sceneId: 'c1', tremId: t.trem.id, fichas: avisosEm(map, t.casa, t.trem, i + 1) }).outbound)
     if (aviso.length > 0) avisouEm.push(casa)
     saiu.push(...aviso)
     saiu.push(...s.tremAndou(mundo(casa)).outbound, ...s.tremApitou(mundo(casa), 'c1', trem.id, true).outbound)
@@ -110,14 +120,16 @@ describe('o trem para quem está à mesa', () => {
       'dentro do túnel': { map: mapa(linha(TUNEL), [ficha('ana', 34, 9)]), passos: anda(42, 44) },
       'na linha oculta': { map: mapa(linha({ secret: true }), [naLinha]), passos: anda(18, 40) },
       'na zona oculta': { map: mapa(linha(), [naLinha], { concealZones: [{ id: 'z', name: 'Depósito', points: [0, 70].flatMap((x) => [{ x: x * G, y: (x === 0 ? 3 : 8) * G }, { x: x * G, y: (x === 0 ? 8 : 3) * G }]), revealed: false }] }), passos: anda(18, 40) },
+      'com o terreno escondido deles': { map: mapa(linha(), [naLinha], { ocultasDoJogador: ['terreno'] }), passos: anda(18, 40) },
       'longe da vista': { map: mapa(linha(), [ficha('ana', 5, 9)]), passos: anda(40, 60) },
       'com o grupo noutra cena': { map: mapa(linha(), []), passos: anda(18, 40), longe: { ...mapa(linha(), [naLinha]), id: 'm2' } },
     }
     for (const [caso, com] of Object.entries(escondidos)) {
-      const { tv, tarde } = mesa(com)
+      const { tv, tarde, ana } = mesa(com)
       const sem = mesa({ ...com, passos: undefined })
       expect(tv, caso).toEqual(sem.tv)
       expect(tarde, `${caso}, e a TV que entrou depois`).toEqual(sem.tarde)
+      expect(vistas(ana), `${caso}, e a jogadora`).toEqual([])
     }
 
     // À vista do grupo: os dois vagões, sem nome nem id, sem túnel e sem apito. Quem vai em cima dele vai também na TV.
@@ -163,7 +175,20 @@ describe('o trem para quem está à mesa', () => {
       const { aviso: _sem, ...mudo } = com.trem ?? QUE_AVISA
       expect(mesa(com).ana, caso).toEqual(mesa({ ...com, trem: mudo }).ana)
     }
-    // Saindo da zona, o trem já à vista ainda avisa.
+    // Saindo da zona, o trem já à vista ainda avisa. E na linha que o mestre abriu com o pincel ele nunca esteve escondido.
     expect(avisos(mesa({ map: mapa(linha(), [noTrilho, aoLado], NA_ZONA), passos: anda(18, 42), trem: QUE_AVISA }).ana)).toHaveLength(1)
+    const NO_PINCEL: Partial<MapData> = { concealZones: NA_ZONA.concealZones?.map((zona) => ({ ...zona, unveiledCells: strokeCells([{ x: 2 * G, y: 6 * G }, { x: 40 * G, y: 6 * G }], 2 * G) })) }
+    expect.soft(avisos(mesa({ map: mapa(linha(), [noTrilho, aoLado], NO_PINCEL), passos: anda(18, 34), trem: QUE_AVISA }).ana)).toHaveLength(1)
+
+    // Dois trens para cima dela, um de cada lado: um aviso de cada um, e não um a cada tique.
+    const deLa: Trilho = { id: 'linha_do_sul', tipo: 'carga', bitola: 1.4, pontos: Array.from({ length: 57 }, (_, i) => ({ x: (60 - i) * G, y: 6.4 * G })) }
+    const soALocomotiva = { ...QUE_AVISA, vagoes: QUE_AVISA.vagoes.slice(0, 1) }
+    const osDois = mesa({
+      map: { ...mapa(linha(), [ficha('ana', 32, 6)]), trilhos: [linha(), deLa] },
+      passos: anda(14, 26),
+      trem: soALocomotiva,
+      outro: { trem: { ...soALocomotiva, id: 'trem_do_sul', trilho: 'linha_do_sul' }, em: (casa) => casa - 3 },
+    })
+    expect(avisos(osDois.ana).map((m) => m.type === 'trem.aviso' && m.lado)).toEqual([6, 2])
   })
 })
