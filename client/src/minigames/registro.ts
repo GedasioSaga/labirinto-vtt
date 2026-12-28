@@ -267,7 +267,7 @@ export const REGISTRO_DE_MINIGAMES: { readonly [J in JogoDoMinigame]: DefinicaoD
   },
   cassino: {
     id: 'cassino',
-    resumo: 'Caça-níqueis, o keno, o bingo e o balcão de fichas.',
+    resumo: 'Caça-níqueis, o keno, o bingo, o pachinko e o balcão de fichas.',
     nome: 'Cassino',
     categoria: 'acao',
     icone: 'cassino',

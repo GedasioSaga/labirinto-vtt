@@ -21,7 +21,7 @@ type EmCamadas = Generator<void, Float32Array>
 type Filtro = readonly [tipo: TipoDeFiltro, hz: number, q: number]
 
 /** Leva o volume médio da onda para `alvo`, no lugar. */
-function nivelar(onda: Float32Array, alvo: number): Float32Array {
+export function nivelar(onda: Float32Array, alvo: number): Float32Array {
   let soma = 0
   for (const v of onda) soma += v * v
   const ganho = alvo / (Math.sqrt(soma / onda.length) || 1)
@@ -30,19 +30,19 @@ function nivelar(onda: Float32Array, alvo: number): Float32Array {
 }
 
 /** Chiado filtrado, já no volume médio pedido. */
-const sopro = (oficina: Oficina, filtros: readonly Filtro[], volume: number): Float32Array =>
+export const sopro = (oficina: Oficina, filtros: readonly Filtro[], volume: number): Float32Array =>
   nivelar(filtros.reduce((onda, [tipo, hz, q]) => filtrar(onda, oficina.taxa, tipo, hz, q), ruido(oficina)), volume)
 
 /** Uma onda lenta que fecha `voltas` inteiras no laço. */
 const lenta = (i: number, total: number, voltas: number, fase = 0): number => Math.sin((VOLTA * voltas * i) / total + fase)
 
 /** Mistura `camada` em `onda`, com o volume de cada instante. */
-function misturar(onda: Float32Array, camada: Float32Array, volume: (i: number) => number): void {
+export function misturar(onda: Float32Array, camada: Float32Array, volume: (i: number) => number): void {
   for (let i = 0; i < onda.length; i += 1) onda[i] += camada[i] * volume(i)
 }
 
 /** Tons graves de motor, com o ar da casa de máquinas, batendo devagar. */
-function motor(oficina: Oficina, tons: readonly (readonly [hz: number, forca: number, fase: number])[], ar: number, batidas: number, volume: number): Float32Array {
+export function motor(oficina: Oficina, tons: readonly (readonly [hz: number, forca: number, fase: number])[], ar: number, batidas: number, volume: number): Float32Array {
   const { total, taxa, segundos } = oficina
   const onda = sopro(oficina, [['grave', ar, 0.8]], 0.35)
   for (const [hz, forca, fase] of tons) {

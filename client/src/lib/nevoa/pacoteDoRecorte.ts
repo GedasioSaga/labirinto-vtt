@@ -302,6 +302,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // TRILHOS (28/12/2026): a linha inteira diria para onde ela vai; o jogador recebe só os blocos do que conhece.
   trilhos: 'fica',
   trilhosVistos: 'vai',
+  // TRENS (28/12/2026): onde andam e quantos são é do mestre; o vagão à vista vai por mensagem própria (`net/sessao/trensNaSessao.ts`).
+  trens: 'fica',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',

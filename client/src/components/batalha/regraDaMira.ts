@@ -1,9 +1,11 @@
 import { DIRECOES, LADOS_DA_MIRA, type Direcao, type LadoDaMira } from '../../lib/batalha/area'
 import { alcanceComCondicoes, type AlcanceComCondicoes, type GrupoDoAlcance, type SeloQueMudaOAlcance } from '../../lib/batalha/alcance/condicoes'
 import { olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from '../../lib/batalha/alcance/forma'
+import type { ForaDasCasas } from '../../lib/batalha/alcance/quemEntra'
 import { ALVOS_MAX } from '../../lib/batalha/combate'
+import { listaComE } from '../../lib/batalha/mecanica/doResumo/numerosNaFrase'
 import type { AreaAMao } from '../../lib/batalha/mecanicasAMao'
-import { alvosNaAreaPelaGrade, areaComFrente, direcaoDaAreaAoAbrir, golpeDeAjuda, miraComGrade, quemSaiDoAlcanceNaMira, type AlvoNaMira, type EscolhaNoAlcance, type GolpeNaTela } from './dadosDoMenu'
+import { alvosNaAreaPelaGrade, areaComFrente, direcaoDaAreaAoAbrir, golpeDeAjuda, miraComGrade, type AlvoNaMira, type EscolhaNoAlcance, type GolpeNaTela } from './dadosDoMenu'
 import { quemFicaForaNaMira } from './doMenu/alvosDaMira'
 
 /**
@@ -83,13 +85,14 @@ export function marcasDaAreaVirada(golpe: GolpeNaTela, alvos: readonly AlvoNaMir
 }
 
 /**
- * Fase E do alcance: o que sai das casas acesas ao mandar (`'centro'`, o primeiro marcado fora, ou `null`), com as condições de
- * quem usa, como o host. L7d (p): `oportunidade` = quem fugiu (ou chegou) de perto no ataque de oportunidade, alcançado da
- * casa de onde saiu (a mesma conta do host, `golpeForaDasCasas`): fica fora da conta. `null` = todos os marcados contam.
+ * Fase E do alcance: o que sai das casas acesas ao mandar (o centro da área longe e TODOS os marcados de fora, B34), com as
+ * condições de quem usa, como o host; `null` = nada sai. L7d (p): `oportunidade` = quem fugiu (ou chegou) de perto no ataque
+ * de oportunidade, alcançado da casa de onde saiu (a mesma conta do host, `golpeForaDasCasas`): fica fora da conta.
  */
-export function quemSaiAoMandar(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance, oportunidade: string | null = null): string | 'centro' | null {
+export function todosQueSaemAoMandar(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance, oportunidade: string | null = null): ForaDasCasas | null {
   const marcados = oportunidade === null ? escolha.marcados : escolha.marcados.filter((tokenId) => tokenId !== oportunidade)
-  return quemSaiDoAlcanceNaMira({ formaDoAlcance: alcanceDosAlvos(golpe, alvos)?.forma }, alvos, { ...escolha, marcados })
+  const fora = quemFicaForaNaMira({ formaDoAlcance: alcanceDosAlvos(golpe, alvos)?.forma }, alvos, { ...escolha, marcados })
+  return fora === null || (!fora.centro && fora.alvos.length === 0) ? null : fora
 }
 
 /**
@@ -106,7 +109,7 @@ export function ladoQueCabeSemChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMir
   const forma = alcanceDosAlvos(golpe, alvos)?.forma
   const todos: readonly LadoDaMira[] = forma !== undefined && olhaNaDiagonal(forma) ? LADOS_DA_MIRA : DIRECOES
   const lados = [escolha.direcao, ...todos.filter((lado) => lado !== escolha.direcao)]
-  return lados.find((lado) => quemSaiAoMandar(golpe, alvos, { ...escolha, direcao: lado }) === null) ?? null
+  return lados.find((lado) => todosQueSaemAoMandar(golpe, alvos, { ...escolha, direcao: lado }) === null) ?? null
 }
 
 /** O que a mira escolheu, com o lado que ela mostra. */
@@ -134,7 +137,8 @@ export function foraDaMira(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], esc
   if (semCentro) return new Map(marcados.map((tokenId) => [tokenId, TEXTO_SEM_O_CENTRO]))
   const fora = quemFicaForaNaMira({ formaDoAlcance: forma }, alvos, { ...escolha, marcados, direcao: ladoDoPedidoDaMira(golpe, alvos, escolha) })
   if (fora === null || fora.alvos.length === 0) return NINGUEM_FORA
-  const texto = textoDeQuemFicaFora(forma.tipo, golpe.area?.centro !== undefined)
+  // Sem área (a arma ou a técnica só com o alcance em linha), o golpe vale no alvo de fora, como a pergunta diz: ele está só longe.
+  const texto = golpe.area === undefined ? 'fora do alcance' : textoDeQuemFicaFora(forma.tipo, golpe.area.centro !== undefined)
   return new Map(fora.alvos.map((tokenId) => [tokenId, texto]))
 }
 
@@ -144,11 +148,21 @@ function textoDeQuemFicaFora(tipo: FormaDoAlcance['tipo'], comCentro: boolean): 
   return tipo === 'alvo' || tipo === 'si' ? 'fora do alcance' : 'fora da área'
 }
 
-/** Fase E do alcance: o porquê da confirmação: quem ficou fora das casas acesas, ou a recusa do host. */
-export function textoDoForaDoAlcance(quem: string | null, alvos: readonly AlvoNaMira[]): string {
-  const registro = 'As casas só mostram o alcance: o golpe sai, e o registro anota "(fora do alcance)".'
-  if (quem === 'centro') return `O centro da área está fora das casas acesas. ${registro}`
-  const nome = quem === null ? undefined : alvos.find((alvo) => alvo.tokenId === quem)?.nome
-  if (nome !== undefined) return `${nome} está fora das casas acesas. ${registro}`
-  return `O mestre conta o alcance com uma parede ou condição que esta tela não mostra. ${registro}`
+/**
+ * Fase E do alcance: o porquê da confirmação e o que ela faz. B34: cita todos os de fora e diz o mesmo que o golpe. Na área,
+ * quem está fora não é pego (`foraDaAreaNoPedido`, no host); no alvo escolhido, o golpe vale no alvo longe. `fora` null = a
+ * recusa veio do host, e a tela não sabe quem ficou de fora.
+ */
+export function textoDoForaDoAlcance(fora: ForaDasCasas | null, alvos: readonly AlvoNaMira[], golpe: GolpeNaTela, marcados: readonly string[]): string {
+  const naArea = golpe.area !== undefined
+  if (fora === null) return `O mestre conta o alcance com uma parede ou condição que esta tela não mostra. ${naArea ? 'Quem ficar fora da área não é atingido.' : 'O golpe sai e vale mesmo assim; o registro anota "(fora do alcance)".'}`
+  const nomes = fora.alvos.map((tokenId) => alvos.find((alvo) => alvo.tokenId === tokenId)?.nome ?? 'Alguém')
+  const quem = `${listaComE(nomes)} ${nomes.length === 1 ? 'está' : 'estão'}`
+  if (!naArea) return `${quem} fora das casas acesas. O golpe sai e vale mesmo assim; o registro anota "(fora do alcance)".`
+  const doCentro = fora.centro ? ['O centro da área está fora das casas acesas: o golpe sai lá mesmo assim, e o registro anota "(fora do alcance)".'] : []
+  if (nomes.length === 0) return doCentro.join(' ')
+  const forma = alcanceDosAlvos(golpe, alvos)?.forma
+  const onde = forma === undefined ? 'fora da área' : textoDeQuemFicaFora(forma.tipo, golpe.area?.centro !== undefined)
+  const quemSobra = marcados.length > nomes.length ? 'Ele sai só para quem está dentro.' : 'O golpe sai, gasta a ação e não pega ninguém.'
+  return [...doCentro, `${quem} ${onde}: o golpe não chega lá.`, quemSobra].join(' ')
 }

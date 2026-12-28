@@ -35,6 +35,18 @@
   top: calc(var(--lb-layout-edge-gap) * 2 + var(--lb-topo-altura, 48px));
 }
 
+/* A Mesa da batalha encostada deixa pouco mapa entre ela e o livro da esquerda (tela de 1280): a pilha fica no mesmo canto e
+   estreita até caber ali, sem cobrir a lombada do livro (B34). A largura vem por `max-width`, nunca por `left`: a pilha
+   mede a própria largura para achar o lugar (`useLugarDaPilha`, Toast.tsx). */
+.lb-editor[data-batalha='mestre'] .lb-toaststack {
+  max-width: min(320px, max(196px, calc(100% - var(--lb-livroesq-espaco, 0px) - var(--lb-coldir-espaco, 0px) - 2 * var(--lb-layout-edge-gap))));
+}
+/* Estreita, a mensagem cede o lugar para o × continuar na linha dela. */
+.lb-editor[data-batalha='mestre'] .lb-toaststack .gr-torrada__msg {
+  flex-basis: 0;
+  min-width: 0;
+}
+
 /* Na Arena o canto de cima à direita é do "Sair da arena" e, logo abaixo, do placar e do registro (B29, 28/12/2026): a
    pilha desce para o pé, onde a coluna da direita já acabou, e para antes da caixa REAÇÃO do meio. */
 :root:has(.ar-tela, .dba-tela) .lb-toaststack {

@@ -12,10 +12,11 @@ import {
   nomeDoAutor,
   novoIdDeLinha,
   proximoSeq,
-  textoDaLinha,
+  textosNoTeto,
   type CausaDaLinha,
   type LinhaDoRegistro,
   type Reversao,
+  type TextosDaLinha,
   type TipoDaLinha,
 } from '../../lib/batalha/registro'
 import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
@@ -72,11 +73,10 @@ export function nomeDaCarta(carta: CartaDaOrdem | null | undefined, personagens:
   return personagem?.nome ?? 'Ficha'
 }
 
-export interface LinhaNova {
+export interface LinhaNova extends TextosDaLinha {
   /** Ausente = id novo. O golpe já nasce apontando para a linha que o atualiza. */
   id?: string
   tipo: TipoDaLinha
-  texto: string
   tokenIds?: readonly string[]
   personagemIds?: readonly string[]
   reversao: Reversao
@@ -101,7 +101,7 @@ function linhaDaCena(cena: BatalhaDaCena, turnos: TurnosDaCena, linha: LinhaNova
     autor,
     ...(causa === undefined ? {} : { causa }),
     tipo: linha.tipo,
-    texto: textoDaLinha(linha.texto),
+    ...textosNoTeto(linha),
     envolve: { tokenIds: linha.tokenIds ?? [], personagemIds: linha.personagemIds ?? [] },
     reversao: linha.reversao,
   }
@@ -181,14 +181,15 @@ export function nomeDoBandoNa(turnos: TurnosDaCena, personagens: readonly Person
   return (donoTokenId) => `Bando de ${nomeDoToken(donoTokenId)}`
 }
 
-/** A linha do registro com outro texto e mais partes na reversão (o golpe que se resolve alvo a alvo). */
-export function linhaAtualizada(registro: readonly LinhaDoRegistro[], linhaId: string, texto: string, maisPartes: readonly Reversao[]): readonly LinhaDoRegistro[] {
+/** A linha do registro com outros textos (o público de antes sai) e mais partes na reversão (o golpe que se resolve alvo a alvo). */
+export function linhaAtualizada(registro: readonly LinhaDoRegistro[], linhaId: string, textos: TextosDaLinha, maisPartes: readonly Reversao[]): readonly LinhaDoRegistro[] {
   const indice = registro.findIndex((linha) => linha.id === linhaId)
   const linha = registro[indice]
   if (linha === undefined) return registro
   const reversao: Reversao = maisPartes.length === 0 ? linha.reversao : { tipo: 'composta', partes: [...(linha.reversao.tipo === 'composta' ? linha.reversao.partes : [linha.reversao]), ...maisPartes] }
+  const { publico: _antigo, ...semOPublico } = linha
   const lista = [...registro]
-  lista[indice] = { ...linha, texto: textoDaLinha(texto), reversao }
+  lista[indice] = { ...semOPublico, ...textosNoTeto(textos), reversao }
   return lista
 }
 

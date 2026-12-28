@@ -59,6 +59,7 @@ export interface ContextoDoMovimento {
   existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   inPausedScene: (scene: HostScene | null) => boolean
+  presaNoTrem: (scene: HostScene, tokenId: string) => boolean
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
   reply: (clientId: string, msg: HostMessage) => HostResult
   occupantsSeenBy: (playerId: string, map: MapData) => readonly Token[] | undefined
@@ -80,7 +81,7 @@ type PassoTentado = { ok: true; result: Extract<TokenMoveResult, { ok: true }>; 
 export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   const {
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
-    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
+    existingMemory, sceneFor, inPausedScene, presaNoTrem, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
     lastViews, forgetSentView, chaoDeQuemChega,
   } = ctx
 
@@ -254,6 +255,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (!(ownership[playerId] ?? []).includes(msg.tokenId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'not_owner' })
     // VOLTO JÁ: a ficha de quem saiu da mesa fica travada, como a que o mestre trava.
     if (awayPlayers.has(playerId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
+    // TREM: de um trem que anda não se pula, e do que parou no túnel só se sai quando ele sair de lá.
+    if (presaNoTrem(scene, msg.tokenId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'no_trem' })
     // CLICAR PARA ANDAR: o mestre desligou a caminhada nesta cena; o arrasto (sem a marca) segue.
     if (msg.caminhada === true && !cliqueParaAndarLigado(scene.map)) {
       return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'caminhada_desligada' })

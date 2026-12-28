@@ -31,6 +31,8 @@ import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
 import { VigiaDosRastros } from './vigiaDosRastros'
 import { VigiaDaViagem } from './vigiaDaViagem'
+import { ConsoleDoTrem } from '../components/ferrovia/ConsoleDoTrem'
+import { VigiaDosTrens } from './vigiaDosTrens'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { DetectorNoEditor } from './detectorNoEditor'
@@ -538,6 +540,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         pausarCena={(sceneId) => handleToggleScenePause(sceneId, true)}
         fichasDosJogadores={() => new Set(roomPlayers.flatMap((player) => player.tokenIds))}
       />
+      <VigiaDosTrens pausadas={pausedScenes} />
+      <ConsoleDoTrem />
       {/* CANHÃO QUE ATIRA (ideia 18): a mira do canhão pego, a bala, a queda e a carta do tiro. */}
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}

@@ -4,10 +4,12 @@ import { useMovimentoReduzido } from '../../../fechaduras/useMovimentoReduzido'
 import { textoDaRecusaDoCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
 import type { PremioDoBingo } from '../../../regras/cassino/bingo/cartela'
 import type { CartelaDoKeno } from '../../../regras/cassino/keno/cartela'
+import type { PedidoDeTrecho } from '../../../net/protocoloDoPachinko'
 import { custoDaAposta, ehMaquina, FRENTE_DA_MAQUINA, GRANDE_VEZES, type Aposta, type MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 import { MULTIPLOS_DA_APOSTA, nomeDaPeca } from '../tipos'
 import { BingoNaMesa } from '../bingo/BingoNaMesa'
 import { KenoNaMesa } from '../keno/KenoNaMesa'
+import { PachinkoNaMesa } from '../pachinko/PachinkoNaMesa'
 import { CorpoDoBalcao, MEDIDAS } from './corpos'
 import { Festa } from './Festa'
 import { Maquina, type MaoNaMaquina } from './Maquina'
@@ -35,6 +37,9 @@ export interface AcoesDoCassino {
   /** Só o globo de bingo usa: quantas cartelas ela quer (0 devolve; `trocar` = outras no lugar das de agora), e o grito. */
   cartelasDoBingo?(quantas: number, trocar?: boolean): boolean
   gritarNoBingo?(premio: PremioDoBingo): boolean
+  /** Só a máquina de pachinko usa: o próximo trecho, com a força da mão dela, e a foto da mesa de novo. */
+  andarNoPachinko?(trecho: PedidoDeTrecho): boolean
+  verOPachinko?(): boolean
   /** `porque` = o que dizer no mapa, quando não foi ela que saiu. */
   fecharCassino(porque?: string): void
 }
@@ -67,7 +72,7 @@ const PRESSA_MS = 120
 
 export function CassinoOverlay(props: CassinoOverlayProps): JSX.Element {
   const { peca } = props.cassino.convite
-  const Peca = peca === 'keno' ? KenoNaMesa : peca === 'bingo' ? BingoNaMesa : TelaDoCassino
+  const Peca = peca === 'keno' ? KenoNaMesa : peca === 'bingo' ? BingoNaMesa : peca === 'pachinko' ? PachinkoNaMesa : TelaDoCassino
   return createPortal(<Peca key={props.cassino.tela ?? props.cassino.sessao} {...props} />, props.raiz ?? document.body)
 }
 

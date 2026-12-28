@@ -22,6 +22,7 @@ import type { AlquimiaHostMessage } from '../protocoloDaAlquimia'
 import type { CassinoHostMessage } from '../protocoloDoCassino'
 import type { KenoHostMessage } from '../protocoloDoKeno'
 import type { BingoHostMessage } from '../protocoloDoBingo'
+import type { PachinkoHostMessage } from '../protocoloDoPachinko'
 import type { PescaHostMessage } from '../protocoloDaPesca'
 import type { ObjetoHostMessage } from '../protocoloDoObjeto'
 import type { PuzzleHostMessage } from '../protocoloDoPuzzle'
@@ -49,6 +50,7 @@ import type { FundoDaViagemHostMessage } from '../protocoloDaViagem'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { EcoLugarHostMessage } from '../protocoloDoEco'
+import type { TremHostMessage } from '../protocoloDoTrem'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
 import type { FurtividadeHostMessage } from '../protocoloDaFurtividade'
 import type { FolegoNoFio } from '../../regras/vida/folego'
@@ -264,6 +266,8 @@ export type HostMessage =
   | KenoHostMessage
   // BINGO: a foto da rodada como ela a pode ver (`protocoloDoBingo.ts`).
   | BingoHostMessage
+  // PACHINKO: a semente de cada trecho, a foto da mesa e a conta gravada (`protocoloDoPachinko.ts`).
+  | PachinkoHostMessage
   // MINIGAME DE PESCA: convite, estado, pausa e encerramento (`protocoloDaPesca.ts`).
   | PescaHostMessage
   // BAÚ, CAIXA E BARRIL: o jogo, o desfecho e a recusa (`protocoloDoObjeto.ts`).
@@ -308,6 +312,8 @@ export type HostMessage =
   | FundoHostMessage
   // ECO DO MECANISMO: onde algo pesado se moveu, só a quem o tem na luz (`protocoloDoEco.ts`).
   | EcoLugarHostMessage
+  // TREM: os vagões que ela vê, o apito e a recusa de subir ou descer (`protocoloDoTrem.ts`).
+  | TremHostMessage
   // PUXAR A TELA: o ponto, e quantas casas mostrar (`protocoloDaPuxada.ts`).
   | TelaPuxarMessage
   // FURTIVIDADE: a pedra dela foi, ou por que não foi; só a quem jogou (`protocoloDaFurtividade.ts`).

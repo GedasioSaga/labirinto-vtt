@@ -36,6 +36,7 @@ import { saveOpenMap } from '../stores/sessionStore'
 import { gravarTentativasAgora } from '../stores/tentativasNasFechadurasStore'
 import { trocasDepoisDaCopia } from '../stores/trocasAbertas'
 import { useToastStore, type ToastKind } from '../stores/toastStore'
+import { useTrensStore } from '../stores/trensStore'
 import type { PassoDaVolta, ResultadoDaVolta } from '../tipos/voltaNoTempo'
 import type { MapData } from '../types/map'
 import type { Screen } from '../types/screen'
@@ -204,12 +205,13 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
   }
 
   /**
-   * Sair para o menu encerra a sessão de jogo: as rotinas e patrulhas param,
-   * senão os jogadores seguiam vendo o NPC andar.
+   * Sair para o menu encerra a sessão de jogo: as rotinas, as patrulhas e os
+   * trens param, senão os jogadores seguiam vendo o NPC andar.
    */
   const pararAndancasDaSessao = () => {
     useRotinaAndandoStore.getState().reset()
     usePatrulhaAndandoStore.getState().reset()
+    useTrensStore.getState().pararTodos()
   }
 
   /**

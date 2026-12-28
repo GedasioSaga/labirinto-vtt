@@ -106,6 +106,8 @@ export type PedidosDosMinigames = Pick<
   | 'viOKeno'
   | 'cartelasDoBingo'
   | 'gritarNoBingo'
+  | 'andarNoPachinko'
+  | 'verOPachinko'
   | 'fecharCassino'
   | 'pedirPesca'
   | 'prontoPesca'
@@ -513,6 +515,21 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const cassino = ctx.state.cassino
       const mesa = cassino?.bingo?.mesa
       return cassino !== undefined && mesa !== undefined && ctx.send({ type: 'bingo.gritar', sessao: cassino.sessao, rodada: mesa.rodada, premio })
+    },
+
+    // Quem espera a resposta e pede de novo é a cena (`minigames/cassino/pachinko/cena.ts`): a bola não pode parar cinco segundos.
+    andarNoPachinko(trecho) {
+      const cassino = ctx.state.cassino
+      if (cassino === undefined) return false
+      const { sessao, convite: { pinId, tokenId } } = cassino
+      return ctx.send({ type: 'pachinko.andar', sessao, pinId, tokenId, ...trecho })
+    },
+
+    verOPachinko() {
+      const cassino = ctx.state.cassino
+      if (cassino === undefined) return false
+      const { sessao, convite: { pinId, tokenId } } = cassino
+      return ctx.send({ type: 'pachinko.ver', sessao, pinId, tokenId })
     },
 
     fecharCassino(porque) {

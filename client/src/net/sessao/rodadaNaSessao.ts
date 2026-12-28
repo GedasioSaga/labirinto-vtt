@@ -10,13 +10,14 @@ import type { SessaoDoBingo } from './bingoNaSessao'
 import type { FichaNoPino } from './fichaNoPino'
 import type { SessaoDoKeno } from './kenoNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
+import type { SessaoDoPachinko } from './pachinkoNaSessao'
 import type { HostResult } from './resultadoDaSessao'
 
 // AS RODADAS DO CASSINO NA SESSÃO: o que o keno e o bingo têm em comum. Todos jogam a mesma rodada, a venda fecha numa hora
 // só, e aí cada cartela é conferida outra vez, com o mundo e as fichas de agora.
 
-/** O que a ponte chama: o relógio das rodadas mora nela, e só corre com uma rodada aberta. */
-export interface SessaoDasRodadas extends SessaoDoKeno, SessaoDoBingo {}
+/** O que a ponte chama: o relógio das rodadas mora nela, e só corre com uma rodada aberta, ou com conta do pachinko por gravar. */
+export interface SessaoDasRodadas extends SessaoDoKeno, SessaoDoBingo, SessaoDoPachinko {}
 
 /** O que o cassino faz pelas rodadas: a mesa reaberta, quem vê a festa e quem está aceso no mapa. */
 export interface PeloCassino {

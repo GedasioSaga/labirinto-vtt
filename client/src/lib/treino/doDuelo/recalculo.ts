@@ -2,7 +2,7 @@
 import { motivoNoFio } from '../../../net/protocoloDaBatalha'
 import { type BatalhaDaCena } from '../../../stores/batalhaFabrica'
 import { tecnicasNoMenu } from '../../batalha/acoes'
-import { casaNaArea, DIRECOES } from '../../batalha/area'
+import { casaNaArea, DIRECOES, ladoReto, type Direcao } from '../../batalha/area'
 import type { AcaoDaTecnica, LembreteDaMarca, PedidoDeAcao, PedidoDeAlvo, PedidoDeMarca, PedidoDeReacao } from '../../batalha/combate'
 import { preenchimentoDaVariante, varianteDoPedido } from '../../batalha/escolhaEEvolucao'
 import { acoesDaCarta, danoSugeridoDoAtaque } from '../../batalha/golpe'
@@ -196,20 +196,31 @@ type PosicoesNaGrade = Readonly<Record<string, CasaDoTreino>>
  * que aponta para um lado (linha, quadrado à frente) vale virada para qualquer
  * dos 4, desde que todos os alvos caibam no MESMO lado. Quem usa não fica
  * "fora" da própria técnica (se ela vale nele, quem diz é a regra da
- * batalha); ficha sem casa na grade não é medida. `null` = sem área, ou todos
- * dentro. O teto de alvos ("um", "vários até N") a regra da batalha já recusa.
+ * batalha); ficha sem casa na grade não é medida. Todos dentro, ou sem área =
+ * os alvos do pedido. O teto de alvos ("um", "vários até N") a regra da
+ * batalha já recusa.
+ *
+ * B34 (28/12/2026): com "usar mesmo assim" (`foraDoAlcance`), quem está fora
+ * sai do golpe e ele segue só para quem está dentro (ninguém = gasta a ação e
+ * não pega ninguém), como a pergunta da mira diz e como na mesa
+ * (`foraDaAreaNoPedido`). O lado é o do pedido, o que a pergunta mediu; sem
+ * ele, o que pega mais. Sem a confirmação, o pedido é recusado (`motivo`).
  */
-function motivoDoAlvoForaDaArea(pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }>, quem: QuemAge, posicoes: PosicoesNaGrade, sistema: SistemaDeRpg): string | null {
+function alvosNaAreaDaTecnica(pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }>, quem: QuemAge, posicoes: PosicoesNaGrade, sistema: SistemaDeRpg): readonly PedidoDeAlvo[] | { motivo: string } {
+  const { alvos } = pedido
   const cartao = tecnicaPorId(quem.personagem, sistema, pedido.cartaoId)?.cartao
   const area = cartao === undefined ? undefined : mecanicaDoCartao(cartao)?.area
   const origem = posicoes[quem.carta.tokenId]
-  if (cartao === undefined || area === undefined || origem === undefined) return null
-  const casas = pedido.alvos.flatMap((alvo) => {
-    const casa = alvo.tokenId === quem.carta.tokenId ? undefined : posicoes[alvo.tokenId]
-    return casa === undefined ? [] : [casa]
-  })
-  const cabem = DIRECOES.some((direcao) => casas.every((casa) => casaNaArea(area.forma, origem, direcao, casa)))
-  return cabem ? null : `${cartao.nome.trim() || 'A técnica'} só acerta quem está na área dela`
+  if (cartao === undefined || area === undefined || origem === undefined) return alvos
+  const dentroDe = (direcao: Direcao): readonly PedidoDeAlvo[] =>
+    alvos.filter((alvo) => {
+      const casa = alvo.tokenId === quem.carta.tokenId ? undefined : posicoes[alvo.tokenId]
+      return casa === undefined || casaNaArea(area.forma, origem, direcao, casa)
+    })
+  if (DIRECOES.some((direcao) => dentroDe(direcao).length === alvos.length)) return alvos
+  if (pedido.foraDoAlcance !== true) return { motivo: `${cartao.nome.trim() || 'A técnica'} só acerta quem está na área dela` }
+  if (pedido.direcao !== undefined) return dentroDe(ladoReto(pedido.direcao))
+  return DIRECOES.map(dentroDe).reduce((mais, destes) => (destes.length > mais.length ? destes : mais))
 }
 
 export function acaoRecalculada(pedido: PedidoDeAcao, quem: QuemAge, cena: BatalhaDaCena, posicoes: PosicoesNaGrade, sistema: SistemaDeRpg): Recalculo<PedidoDeAcao> {
@@ -228,8 +239,9 @@ export function acaoRecalculada(pedido: PedidoDeAcao, quem: QuemAge, cena: Batal
       const refeito = tecnicaRecalculada(pedido, quem, cena, sistema)
       if (!refeito.ok) return refeito
       // Nenhum pedido aceito aqui (nem o que segue sem número) leva alvo de fora da área da ficha.
-      const foraDaArea = motivoDoAlvoForaDaArea(pedido, quem, posicoes, sistema)
-      return foraDaArea === null ? refeito : recusa('regra', foraDaArea)
+      const naArea = alvosNaAreaDaTecnica(pedido, quem, posicoes, sistema)
+      if ('motivo' in naArea) return recusa('regra', naArea.motivo)
+      return naArea === pedido.alvos ? refeito : tecnicaRecalculada({ ...pedido, alvos: naArea }, quem, cena, sistema)
     }
     // Fase 8: o item só traz a vaga e os alvos; o dano e o efeito saem da cópia do servidor (a regra da batalha confere a posse).
     case 'item': {

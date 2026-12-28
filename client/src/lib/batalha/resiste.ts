@@ -1,4 +1,5 @@
-import type { VantagemDoDado } from './combate'
+import type { Personagem } from '../personagem'
+import type { TrechoDaFicha, VantagemDoDado } from './combate'
 import type { ContraDaDisputa, QuemRola } from './disputa'
 import type { CategoriaDoTeste } from './mecanica/pecas'
 import type { MecanicaAMao, ResisteAMao } from './mecanicasAMao'
@@ -72,6 +73,15 @@ export function disputaComAResistencia<T extends { testa: 'quemUsa' | 'alvo'; ro
 /** "resiste com vantagem (Âncora Magnética)" ou "imune (Âncora Magnética): passou sem rolar". */
 export function textoDaResistencia(resistencia: ResistenciaNoTeste): string {
   return resistencia.como === 'imune' ? `imune (${resistencia.nome}): passou sem rolar` : `resiste com vantagem (${resistencia.nome})`
+}
+
+/** O mesmo, sem o nome da passiva. */
+const RESISTENCIA_SEM_O_NOME: Readonly<Record<ResistenciaNoTeste['como'], string>> = { imune: 'imune: passou sem rolar', vantagem: 'resiste com vantagem' }
+
+/** B34: o texto da Resiste com a versão de quem não lê a ficha de quem testou. Ficha de jogador, ou sem Resiste: nenhum trecho. */
+export function trechosDaResistencia(resistencia: ResistenciaNoTeste | null, quemTesta: Pick<Personagem, 'id' | 'tipo'> | undefined): TrechoDaFicha[] {
+  if (resistencia === null || quemTesta?.tipo !== 'npc') return []
+  return [{ trecho: textoDaResistencia(resistencia), publico: RESISTENCIA_SEM_O_NOME[resistencia.como], de: quemTesta.id }]
 }
 
 /**

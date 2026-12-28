@@ -116,6 +116,20 @@ export function setCameraFromApp(scene: Scene, camera: Camera): void {
 }
 
 /**
+ * A FICHA QUE É LEVADA (o trem): a câmera anda o mesmo tanto que ela. Longe da vista, ou com um gesto na mão, a câmera fica: quem
+ * olha outro canto do mapa não é puxada de volta.
+ */
+export function levarCamera(scene: Scene, de: { x: number; y: number }, para: { x: number; y: number }): void {
+  if (scene.drag !== null || scene.touch.pinch !== null || scene.zoomAnimation !== null || scene.cameraGlide !== null) return
+  const { x, y, scale } = scene.camera
+  const { width, height } = scene.app.screen
+  const [naTelaX, naTelaY] = [x + de.x * scale, y + de.y * scale]
+  if (naTelaX < 0 || naTelaY < 0 || naTelaX > width || naTelaY > height) return
+  scene.camera = { ...scene.camera, x: x - (para.x - de.x) * scale, y: y - (para.y - de.y) * scale }
+  applyCamera(scene, 'noQuadro')
+}
+
+/**
  * Um degrau dos botões + e −, em volta do centro da tela. Animado para o
  * toque e o clique; inteiro de uma vez para o teclado e para quem pediu ao
  * sistema menos movimento.

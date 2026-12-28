@@ -47,6 +47,7 @@ import type { OQuePreparar } from '../../regras/alquimia/bancadaLivre'
 import type { Aposta } from '../../regras/cassino/maquinas'
 import type { PremioDoBingo } from '../../regras/cassino/bingo/cartela'
 import type { CartelaDoKeno } from '../../regras/cassino/keno/cartela'
+import type { PedidoDeTrecho } from '../../net/protocoloDoPachinko'
 import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
 
@@ -182,6 +183,9 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    */
   boardVehicle(tokenId: string, vehicleId: string): boolean
   leaveVehicle(tokenId: string): boolean
+  /** TREM: "Subir" no vagão `n` (o número dele em `PlayerState.trens`) e "Descer". O mestre decide; o "não" vem em `moveNotice`. */
+  subirNoTrem(tokenId: string, n: number): boolean
+  descerDoTrem(tokenId: string): boolean
   /**
    * Corre (`on`) ou tira o ferrolho da porta, do lado da ficha dele. O host
    * decide; a marca volta no recorte. `false` se não está jogando ou o socket não está aberto.
@@ -758,6 +762,10 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   cartelasDoBingo(quantas: number, trocar?: boolean): boolean
   /** BINGO: "Linha!" ou "Bingo!". Quem confere é o mestre, pelo que saiu do globo. `false` = sem conexão. */
   gritarNoBingo(premio: PremioDoBingo): boolean
+  /** PACHINKO: pede o trecho `n` da máquina, com esta força (`null` = nenhuma bola sai). Pedir de novo o mesmo `n` não cobra outra vez. `false` = sem conexão. */
+  andarNoPachinko(trecho: PedidoDeTrecho): boolean
+  /** PACHINKO: a mesa desta página não bate com a do mestre: pede a foto. */
+  verOPachinko(): boolean
   /** CASSINO: a tela fechou. As fichas ficam na conta do personagem. `porque` = o que dizer no mapa, quando não foi ela que saiu. */
   fecharCassino(porque?: string): void
   /**

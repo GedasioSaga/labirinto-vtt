@@ -3,14 +3,14 @@
  * aliados que ele poupa, e o que o mestre põe, edita e tira à mão (`porSelo`, `editarSelo`, `tirarSelo`).
  */
 import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
-import { NOME_DO_SELO_MAX, type AlvoDoGolpe, type CombateDoPersonagem, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe } from '../../lib/batalha/combate'
+import { comOsSegredos, NOME_DO_SELO_MAX, type AlvoDoGolpe, type CombateDoPersonagem, type GolpeDaBatalha, type MoverDoGolpe, type SeloDaBatalha, type SeloDoGolpe, type TesteDoSeloNoGolpe, type TrechoDaFicha } from '../../lib/batalha/combate'
 import { comCondicaoDaMantida } from '../../lib/batalha/custoPorTurno'
 import { tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
 import { distanciaEmCasas } from '../../lib/batalha/area'
 import { paradaBate, textoDoDeslocamento, textoDoMover } from '../../lib/batalha/deslocamento'
 import { casasDaMuralha } from '../../lib/batalha/zona'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
-import { disputaComAResistencia, textoDaResistencia } from '../../lib/batalha/resiste'
+import { disputaComAResistencia, textoDaResistencia, trechosDaResistencia } from '../../lib/batalha/resiste'
 import { testeDaDisputa, type AnotarTeste, type TesteDaOrigem } from '../../lib/batalha/efeitoDoTeste'
 import { resistenciaDaFicha, testeSempreDaFicha } from '../../lib/batalha/resisteNaFicha'
 import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
@@ -493,18 +493,19 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
   /**
    * Kit magnético (E3, D7): o teste do Mover no alvo (sempre "contra deslocamento"): a Resiste dele dá vantagem ou o deixa
    * imune; sem teste no Mover, o "testa sempre" da Resiste pede um (o atributo contra a CD fixa). `move` = falhou (ou não
-   * houve teste); `texto` = a rolagem para a linha do golpe ('' = nada rolado).
+   * houve teste); `texto` = a rolagem para a linha do golpe ('' = nada rolado), com os `segredos` dela (B34).
    */
-  const testeDoMover = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, mover: MoverDoGolpe, alvo: AlvoDoGolpe, anotar: AnotarTeste): { move: boolean; texto: string } => {
+  const testeDoMover = (turnos: TurnosDaCena, golpe: GolpeDaBatalha, mover: MoverDoGolpe, alvo: AlvoDoGolpe, anotar: AnotarTeste): { move: boolean; texto: string; segredos?: readonly TrechoDaFicha[] } => {
     const { personagens, sistema } = mesaDoRpg()
     const resiste = alvo.personagemId === null ? undefined : personagens.find((candidato) => candidato.id === alvo.personagemId)
     const combate = resiste === undefined ? undefined : turnos.combate?.[resiste.id]
     const selosDele = nomesDosSelos(turnos.selos, alvo.tokenId)
     const resistencia = resistenciaDaFicha(resiste, combate, 'deslocamento', sistema, selosDele, turnos)
-    if (resistencia?.como === 'imune') return { move: false, texto: `${textoDaResistencia(resistencia)}, não se move` }
+    const segredos = trechosDaResistencia(resistencia, resiste)
+    if (resistencia?.como === 'imune') return { move: false, texto: `${textoDaResistencia(resistencia)}, não se move`, segredos }
     const sempre = mover.teste === undefined ? testeSempreDaFicha(resiste, combate, 'deslocamento', sistema, selosDele, turnos) : null
     const teste: TesteDoSeloNoGolpe | null = mover.teste ?? (sempre === null ? null : { atributoId: sempre.atributoId, cd: { tipo: 'fixa', cd: sempre.cd }, contra: 'deslocamento' })
-    if (teste === null) return { move: true, texto: resistencia === null ? '' : textoDaResistencia(resistencia) }
+    if (teste === null) return { move: true, texto: resistencia === null ? '' : textoDaResistencia(resistencia), segredos }
     const usa = personagens.find((candidato) => candidato.id === golpe.atacantePersonagemId)
     // O "testa sempre" é contra a CD fixa da própria Resiste: não precisa da ficha de quem usa.
     if (resiste === undefined || sistema === null || (usa === undefined && sempre === null)) return { move: true, texto: TEXTO_DO_ALVO_SEM_FICHA }
@@ -520,8 +521,10 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const atributo = sistema.atributos.find((candidato) => candidato.id === teste.atributoId)?.nome.trim()
     const quem = atributo === undefined || atributo === '' ? teste.atributoId : atributo
     const antes = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
-    const daResiste = sempre === null ? '' : ` (${sempre.nome}: testa sempre)`
-    return { move, texto: `${antes}${quem}: ${textoDaDisputa(resultado)}${daResiste}${move ? '' : ', não se move'}` }
+    const rolagem = textoDaDisputa(resultado)
+    const comOSempre = sempre === null ? rolagem : `${rolagem} (${sempre.nome}: testa sempre)`
+    if (sempre !== null && resiste.tipo === 'npc') segredos.push({ trecho: comOSempre, publico: rolagem, de: resiste.id })
+    return { move, texto: `${antes}${quem}: ${comOSempre}${move ? '' : ', não se move'}`, segredos }
   }
 
   /** Kit magnético (E3): a colisão (dano comum, sem reação e sem tipo) na ficha do token; o Desfazer junto. Token sem ficha na luta = nada. */
@@ -547,13 +550,15 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     let selos: SeloDaBatalha[] = [...(turnos.selos ?? [])]
     const partes: Reversao[] = []
     const notas: string[] = []
+    let segredos: readonly TrechoDaFicha[] = []
     const fechar = (): { selado: { selos: SeloDaBatalha[]; parte: Reversao }; alvo: AlvoDoGolpe } => {
       const texto = notas.filter((nota) => nota !== '').join('; ')
       const comTexto: AlvoDoGolpe = texto === '' ? alvo : { ...alvo, disputa: alvo.disputa === undefined || alvo.disputa === '' ? texto : `${alvo.disputa}; ${texto}` }
-      return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comTexto }
+      return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comOsSegredos(comTexto, segredos) }
     }
     if (mover.quem === 'alvo') {
       const teste = testeDoMover(turnos, golpe, mover, alvo, anotar)
+      segredos = teste.segredos ?? []
       notas.push(teste.texto)
       if (!teste.move) return fechar()
     }
@@ -699,7 +704,8 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const quem = atributo === undefined || atributo === '' ? pega.atributoId : atributo
     // Kit magnético (E3): no teste com categoria, a Resiste do alvo dá vantagem ou o deixa passar sem rolar.
     const resistencia = resistenciaDaFicha(resiste, turnos.combate?.[resiste.id], pega.contra, sistema, nomesDosSelos(turnos.selos, alvo.tokenId), turnos)
-    if (resistencia?.como === 'imune') return { pega: false, alvo: comTexto(`${quem}: ${textoDaResistencia(resistencia)}, sem ${selo.nome}`) }
+    const segredos = trechosDaResistencia(resistencia, resiste)
+    if (resistencia?.como === 'imune') return { pega: false, alvo: comOsSegredos(comTexto(`${quem}: ${textoDaResistencia(resistencia)}, sem ${selo.nome}`), segredos) }
     const disputa = disputaComAResistencia(disputaDoTesteDoSelo(pega), resistencia)
     const resultado = rolarDisputa(disputa, { testa: doAlvo, usa: deQuemUsa, resiste: deQuemUsa, alvo: doAlvo }, sistema, golpe.carga ?? 0, deps.rolarD20)
     // Dados 3D, E3: o alvo resiste ao selo (o MESMO d20 do texto).
@@ -707,7 +713,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     if (naTela !== null) anotar('selo', naTela)
     const pegou = quemUsaVence(resultado, 'alvo')
     const antes = resistencia === null ? '' : `${textoDaResistencia(resistencia)}; `
-    return { pega: pegou, alvo: comTexto(`${antes}${quem}: ${textoDaDisputa(resultado)}, ${pegou ? selo.nome : `sem ${selo.nome}`}`) }
+    return { pega: pegou, alvo: comOsSegredos(comTexto(`${antes}${quem}: ${textoDaDisputa(resultado)}, ${pegou ? selo.nome : `sem ${selo.nome}`}`), segredos) }
   }
 
   /** O selo principal do golpe no alvo, depois do teste dele (`testeDoSelo`); sem selo = nada. */

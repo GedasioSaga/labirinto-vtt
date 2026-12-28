@@ -323,12 +323,17 @@ export interface LinhaDoRegistro {
   tipo: TipoDaLinha
   /** Montado com nomes, no máximo `REGISTRO_TEXTO_MAX`. O do mestre pode ter número de NPC: nunca sai a jogador sem passar pelo recorte. */
   texto: string
+  /** B34: a mesma linha para quem não lê as fichas de `segredoDe` (`registroParaJogador`). Ausente = o `texto` serve a todos. */
+  publico?: { texto: string; segredoDe: readonly string[] }
   /** Quem a linha toca, para o recorte do jogador. Vazio = a linha não fala de ninguém (regras). */
   envolve: { tokenIds: readonly string[]; personagemIds: readonly string[] }
   reversao: Reversao
   /** Desfeita: o nome de quem desfez ("Mestre" ou o do jogador) e quando. */
   desfeita?: { por: string; quando: number }
 }
+
+/** Os textos de uma linha: o inteiro e, quando difere, o de quem não lê todas as fichas. */
+export type TextosDaLinha = Pick<LinhaDoRegistro, 'texto' | 'publico'>
 
 /** O HP (ou o Escudo) de uma ficha antes e depois da linha, com o nome que quem olha dá a ela (`regras/batalha/vidasNoRegistro.ts`). */
 export interface VidaNaLinha {

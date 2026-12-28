@@ -24,6 +24,7 @@ import {
 import 'tldraw/tldraw.css'
 import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { comLigacao, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, setasDasLigacoes, tiposParaSugerir } from '../../lib/preparo/ligacoes'
+import { lerRegistros } from '../../lib/preparo/leituraDoQuadro'
 import { caminhosSemMidia, ehPlanta, extensaoDaImagem, fotoComMidia, gravarMidiaDoQuadro, midiaDoAsset, midiaNaTabela, tabelaDeMidiaDasImportacoes } from '../../lib/preparo/quadros'
 import type { Ligacao, Quadro, Verbete } from '../../lib/preparo/tipos'
 import { NoPainel } from '../aoLado/noPainel'
@@ -412,6 +413,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   useEffect(() => {
     if (editor === null) return
     definirQuadroAberto({
+      id,
       nome: nomeGravado.current,
       editavel: !somenteVer && !travado,
       cartoes: () => {
@@ -419,8 +421,10 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
         for (const [verbeteId, formas] of cartoesPorVerbete(editor, usePreludio.getState().verbetes)) for (const formaId of formas) lista.push({ formaId, verbeteId })
         return lista
       },
+      // Os registros do tldraw são objetos simples: a leitura é a mesma da foto gravada.
+      leitura: () => lerRegistros(editor.store.allRecords() as unknown as Record<string, unknown>[]),
       irAoCartao: (formaId) => {
-        mostrarForma(editor, formaId as TLShapeId, duracaoDaViagem())
+        if (!mostrarForma(editor, formaId as TLShapeId, duracaoDaViagem())) setResultado({ texto: 'Isso não está mais neste quadro.', falhou: true })
         editor.focus()
       },
       porNoQuadro: (verbeteId) => {
@@ -433,7 +437,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     return () => definirQuadroAberto(null)
     // `porVerbete` lê refs e o estado do Prelúdio na hora; o registro muda só com o editor e a trava.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, somenteVer, travado])
+  }, [editor, id, somenteVer, travado])
 
   // A seta desenhada entre dois cartões sem ligação: ao soltar o ponteiro, o quadro pergunta se cria a ligação.
   useEffect(() => {
@@ -902,8 +906,8 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
             />
           )}
         </div>
-        {/* O lugar da gaveta já nasce guardado: o quadro não muda de largura quando ela chega. */}
-        {gavetaAberta && editor !== null && !inteiro && <div className="pr-gaveta" aria-hidden="true" />}
+        {/* O lugar da gaveta já nasce guardado, antes do editor: a câmera que abre num ponto conta com a largura que o quadro vai ter. */}
+        {gavetaAberta && !inteiro && <div className="pr-gaveta" aria-hidden="true" />}
         {comGaveta && editor !== null && (
           <GavetaDeVerbetes
             id={ID_DA_GAVETA}

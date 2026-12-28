@@ -130,6 +130,7 @@ import {
   FRASES_DO_ECO,
   HEROINA,
   NOME_DA_LINHA,
+  NOME_DO_TREM,
   NOME_DA_NUVEM,
   NOME_DO_OLHO,
   PORTA_SECRETA,
@@ -146,7 +147,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_COM_FESTA, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPachinko, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1410,6 +1411,28 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
+  it('a máquina de pachinko ligada grava no formato 27 e volta igual, com todos os números, a festa pela metade e a sobra de uma ficha; o que vier torto volta ao de fábrica (pachinko, J03)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_pachinko`
+    const caminho = `${pasta}/map.json`
+    const comPachinko = salaoComPachinko()
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: comPachinko }])
+    const gravado = () => JSON.parse(disco.textos.get(caminho) ?? 'null')
+    expect(gravado(), 'o app de antes leria a máquina como um caça-níquel: ele abre só para leitura').toMatchObject({ versaoDoFormato: 27 })
+    await abrirComoOApp(caminho)
+    const { cassino, desafios } = useMapStore.getState().map
+    expect({ cassino, desafios }).toEqual({ cassino: FICHAS_COM_FESTA, desafios: comPachinko.desafios })
+    const tortos = comPachinko.desafios?.map((um) => ({ ...um, minigame: { ...um.minigame, pachinko: { ritmo: 'depressa', peso: 1e9, quique: null, aberturas: 6, chuva: 40 } } }))
+    const contas = [{ ...FICHAS_COM_FESTA.contas?.[0], pachinko: { moedas: { quintos: 5, festa: { tipo: 'enorme', aberturas: 4, entraram: 2, valor: 5 } } } }]
+    disco.textos.set(caminho, JSON.stringify({ ...gravado(), desafios: tortos, cassino: { ...FICHAS_COM_FESTA, contas } }))
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const { cassino: fichas, desafios: lidos = [] } = useMapStore.getState().map
+    expect(lidos.map(({ minigame }) => ('pachinko' in minigame ? minigame.pachinko : undefined)), 'só a máquina de pachinko guarda números, e o fora da faixa para na ponta').toEqual([undefined, undefined, undefined, undefined, { peso: 140 }])
+    expect(fichas?.contas).toEqual([{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2 }])
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
   /**
    * DINHEIRO DO JOGO, os três exemplos (27/12/2026): a ficha vai ao disco sozinha em 1 s e a cena só no Salvar. Cotação de 10:
    * 1. 1.200 moedas e 0 fichas, compra 5 moedas em fichas e fecha: volta com 1.195 e 50 (vale 1.200).
@@ -1542,7 +1565,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 24 a que tem trilhos, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 29 a que tem trilhos e trem, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1568,7 +1591,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 24], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 29], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1643,6 +1666,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato', '"tetoAberto"',
       '"avisosDeUso"', '"avisoDeUso"', '"avisoUsado"', '"someDepois"',
       '"trilhos"', NOME_DA_LINHA, 'Linha do porto', 'trilho_da_vila', 'trilho_secreto',
+      '"trens"', NOME_DO_TREM, 'trem_do_porto', 'vagao_do_ferro', '"noTunel"',
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
     ]

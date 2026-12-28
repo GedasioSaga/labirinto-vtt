@@ -12,7 +12,7 @@ import { naOrdemDoMover } from '../../../lib/batalha/deslocamento'
 import { curaComOsSelos, notaDosSelosNaCura, seloComBloqueio, selosQueSaemNoGolpe } from '../../../lib/batalha/condicoes'
 import { debuffsDobrados, selosQueALimpezaTira } from '../../../lib/batalha/debuffs'
 import { ajustesDoRecursoDaCura, curaPelaParteDoMaximo, notaDoRecursoDaCura, quantoCabeNoRecurso } from '../../../lib/batalha/curaDoRecurso'
-import { acoesDaCarta, ctxDoItem, lancarGolpe, PARTES_SEGUINTES_MAX, partesSeguintes, podeAgir, portaoDoPedido, textoDoGolpe, type ContextoDoGolpe } from '../../../lib/batalha/golpe'
+import { acoesDaCarta, ctxDoItem, lancarGolpe, PARTES_SEGUINTES_MAX, partesSeguintes, podeAgir, portaoDoPedido, textosDoGolpe, type ContextoDoGolpe } from '../../../lib/batalha/golpe'
 import { estouroDoItem, linhaComOGasto, linhaDoItemQueNarra, sobraDoUso, textoDoGasto, vagaQueNarra } from '../../../lib/batalha/itemNaBatalha'
 import { alvoDaFormula, lerCura } from '../../../lib/batalha/formula'
 import { disputaNoUso, formulaDaCura, itemQueATecnicaGasta, ladoVale, limpezaDe, mecanicaDoCartao, tecnicaSemRegraPropria, type ReviverAMao } from '../../../lib/batalha/mecanicasAMao'
@@ -21,7 +21,7 @@ import { resistenciaDaFicha } from '../../../lib/batalha/resisteNaFicha'
 import { recursoDeVida, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 import { tecnicaPorId, tecnicasDe } from '../../../lib/batalha/leituraDaFicha'
 import { ajustesDaCura, curaQueCabe, notaDaCura } from '../../../lib/batalha/reacao'
-import { novoIdDeLinha, type Reversao, type TipoDaLinha } from '../../../lib/batalha/registro'
+import { comAsNotas, novoIdDeLinha, type Reversao, type TextosDaLinha, type TipoDaLinha } from '../../../lib/batalha/registro'
 import type { AutorDaAcao, CartaDaOrdem, TurnosDaCena } from '../../../lib/batalha/turnos'
 import { foraDaVezDoGolpe } from '../../../lib/batalha/foraDaVez'
 import { revelacaoAoUsar } from '../../../lib/habilidadeOculta'
@@ -450,6 +450,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
         testesDoGolpe.push(...daZona.testes.map((teste): TesteDaOrigem => ({ origem: 'zona', teste })))
         const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, daZona.nota)
         if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
+        if (daZona.segredos.length > 0) golpe = { ...golpe, segredosDaNota: daZona.segredos }
       }
       // L7 (MOV): a casa escolhida (o salto, o teleporte): quem usa vai até ela agora, com o Desfazer na linha do golpe.
       const doSalto = saltoDoGolpe(sceneKey, novos, golpe)
@@ -733,31 +734,33 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     }
     const nomeDoToken = nomeDoTokenNa(turnos, personagens)
     const quemAge = nomeDoToken(carta.tokenId)
-    let texto: string
+    let textos: TextosDaLinha
     let tipo: TipoDaLinha
     const quemSaiu = textoDosQueSairam(caidos.nomes)
     if (golpe !== null) {
       // Fase 8: o gasto do item (`sobraDoItem`) vem por último, depois de quem saiu: o teto do registro não o come.
-      texto = textoDoGolpe(golpe, nomeDoToken, quemSaiu)
+      textos = textosDoGolpe(golpe, nomeDoToken, quemSaiu)
       tipo = pedido.tipo === 'habilidade' ? 'habilidade' : 'golpe'
     } else {
-      texto = pedido.tipo === 'concentrar' ? `${quemAge} concentrou (carga ${lancado.combate?.carga ?? 0}${lancado.acao === 'livre' ? ', sem gastar ação' : ''})` : `${quemAge} usou o contra-ataque para se mover`
+      let texto = pedido.tipo === 'concentrar' ? `${quemAge} concentrou (carga ${lancado.combate?.carga ?? 0}${lancado.acao === 'livre' ? ', sem gastar ação' : ''})` : `${quemAge} usou o contra-ataque para se mover`
       texto += quemSaiu
       if (doItem !== null) texto = linhaComOGasto(texto, textoDoGasto(doItem.uso.vaga))
+      textos = { texto }
       tipo = 'acao'
     }
-    const tokenIds = [...new Set([carta.tokenId, ...(golpe?.alvos.map((alvo) => alvo.tokenId) ?? [])])]
+    // B34: a linha também diz quem ficou fora da área: quem não vê uma dessas fichas não a recebe, como com os alvos.
+    const tokenIds = [...new Set([carta.tokenId, ...(golpe?.alvos.map((alvo) => alvo.tokenId) ?? []), ...(golpe?.foraDaArea ?? [])])]
     // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram no golpe ("Carga Magnética não sobe: já subiu 1 nesta rodada").
-    if (rastreado.notas.length > 0) texto = `${texto} (${rastreado.notas.join('; ')})`
+    textos = comAsNotas(textos, rastreado.notas)
     // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.
     const atual = cenaDe(sceneKey) ?? cena
     gravarCena(sceneKey, {
-      ...comMudanca(atual, novos, { id: linhaId, tipo, texto, autor, tokenIds, reversao: { tipo: 'composta', partes } }),
+      ...comMudanca(atual, novos, { id: linhaId, tipo, ...textos, autor, tokenIds, reversao: { tipo: 'composta', partes } }),
       efeitos: comEfeitos(atual.efeitos, efeitos),
     })
     for (const parte of seguintes) {
       const comALinha = cenaDe(sceneKey)
-      if (comALinha !== undefined) gravarCena(sceneKey, comMudanca(comALinha, comALinha.turnos, { id: parte.golpe.linhaId, tipo, texto: textoDoGolpe(parte.golpe, nomeDoToken), autor, tokenIds, reversao: { tipo: 'composta', partes: parte.partes } }))
+      if (comALinha !== undefined) gravarCena(sceneKey, comMudanca(comALinha, comALinha.turnos, { id: parte.golpe.linhaId, tipo, ...textosDoGolpe(parte.golpe, nomeDoToken), autor, tokenIds, reversao: { tipo: 'composta', partes: parte.partes } }))
     }
     // A alquimia (25/12/2026): o frasco de gás deixa a nuvem no mapa, onde estourou.
     const estouro = doItem === null || golpe === null ? null : estouroDoItem(doItem.uso)

@@ -76,5 +76,5 @@ export function porCamadasDaImagem(nos: NosDasCamadasDaImagem, renderer: Depende
   }
 }
 
-/** O que é da sessão de agora, e não do mapa: a gente andando, as pegadas e as áreas presas às fichas. */
-export const FAIXAS_DA_SESSAO = ['genteDaVida', 'rastrosDoMapa', 'areasPresasDoMapa'] as const
+/** O que é da sessão de agora, e não do mapa: a gente andando, as pegadas, as áreas presas às fichas e os trens. */
+export const FAIXAS_DA_SESSAO = ['genteDaVida', 'rastrosDoMapa', 'areasPresasDoMapa', 'trensDoMapa', 'fumacaDosTrens'] as const

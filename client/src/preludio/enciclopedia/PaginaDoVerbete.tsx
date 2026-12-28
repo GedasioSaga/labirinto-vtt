@@ -20,6 +20,7 @@ import { Galeria, Retrato } from './Imagens'
 import { IconeLixeira } from './Lixeira'
 import { mandarParaALixeira, restaurarDaLixeira } from './lixeiraDoPreludio'
 import { moverLugares } from './moverLugares'
+import { NosQuadros } from './NosQuadros'
 import { AvisoDaLista, type Aviso } from './pastas/partesDaLista'
 import './lixeira.css'
 import './resumo.css'
@@ -682,6 +683,8 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
             )}
           </section>
         )}
+
+        {!documento && !naLixeira && <NosQuadros verbete={verbete} />}
 
         <section className="pr-trilho__bloco" aria-labelledby="pr-citado-titulo">
           <h3 id="pr-citado-titulo" className="pr-trilho__titulo">
