@@ -5,7 +5,8 @@
  * mesma vai dentro do morro; `trem.apito`, com o
  * vagão que ela vê ou só a força, para quem o ouve sem ver; `trem.recusa`, por que não subiu ou não desceu.
  * `trem.aviso`, a quem está no trilho com o trem chegando: de que lado, a força do tremor e a do apito, e mais nada.
- * Jogadora -> mestre: `trem.subir` e `trem.descer`.
+ * `trem.dentro`, a quem está na cena de dentro do metrô: se dá para sair agora, e mais nada; sem `pode`, ela não está mais lá.
+ * Jogadora -> mestre: `trem.subir` e `trem.descer`, que no metrô com mapa de dentro são entrar e sair dele.
  *
  * O número de cada vagão é sorteado por conexão, a cada vez que ele aparece. Nada diz quantos vagões há fora da vista dela, nem que
  * trem é aquele. Números em 1/`PARTE_DA_CASA` de casa e giro em 1/`PARTES_DO_GIRO` de volta, para caber em 40 bytes por vagão.
@@ -44,7 +45,7 @@ export interface TremVistaHostMessage {
   readonly tunel?: 1
 }
 export type TremApitoHostMessage = { readonly type: 'trem.apito'; readonly n: number } | { readonly type: 'trem.apito'; readonly forca: 1 | 2 | 3 }
-const RECUSAS = ['andando', 'longe', 'cheio', 'paused', 'locked', 'sem_saida', 'tunel', 'batalha', 'portas'] as const
+const RECUSAS = ['andando', 'longe', 'cheio', 'paused', 'locked', 'sem_saida', 'tunel', 'batalha', 'portas', 'a_bordo'] as const
 export type RecusaDoTrem = (typeof RECUSAS)[number]
 export interface TremRecusaHostMessage {
   readonly type: 'trem.recusa'
@@ -58,7 +59,12 @@ export interface TremAvisoHostMessage {
   readonly tremor: number
   readonly apito: number
 }
-export type TremHostMessage = TremVistaHostMessage | TremApitoHostMessage | TremAvisoHostMessage | TremRecusaHostMessage
+/** Não diz a estação, a linha, a velocidade nem o nome de nada. */
+export interface TremDentroHostMessage {
+  readonly type: 'trem.dentro'
+  readonly pode?: 0 | 1
+}
+export type TremHostMessage = TremVistaHostMessage | TremApitoHostMessage | TremAvisoHostMessage | TremRecusaHostMessage | TremDentroHostMessage
 
 export type TremPlayerMessage = { type: 'trem.subir'; tokenId: string; n: number } | { type: 'trem.descer'; tokenId: string }
 
@@ -116,7 +122,7 @@ function lista<T>(campo: string, valor: unknown, teto: number, ler: (item: unkno
   return itens
 }
 
-export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: longe, lado, tremor, apito, reason }: Record<string, unknown>): TremHostMessage | null {
+export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: longe, lado, tremor, apito, reason, pode }: Record<string, unknown>): TremHostMessage | null {
   if (type === 'trem.vista') {
     if (typeof t !== 'number' || !Number.isFinite(t) || !Array.isArray(v)) return null
     return { type, t, v: lista('v', v, VAGOES_NO_FIO, lerVagao), novos: lista('novos', novos, VAGOES_NO_FIO, lerCara), gente: lista('gente', gente, GENTE_NO_FIO, lerPassageiro), ...(tunel === 1 ? { tunel } : {}) }
@@ -126,6 +132,7 @@ export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: l
     return longe === 1 || longe === 2 || longe === 3 ? { type, forca: longe } : null
   }
   if (type === 'trem.aviso') return inteiro(lado, 0, LADOS - 1) && forca(tremor) && forca(apito) ? { type, lado, tremor, apito } : null
+  if (type === 'trem.dentro') return pode === 0 || pode === 1 ? { type, pode } : { type }
   const recusa = RECUSAS.find((r) => r === reason)
   return type === 'trem.recusa' && recusa !== undefined ? { type, reason: recusa } : null
 }

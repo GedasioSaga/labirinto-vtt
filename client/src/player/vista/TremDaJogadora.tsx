@@ -10,9 +10,9 @@ import { VEICULO_PENDENTE_MAX_MS } from '../PlayerVeiculo'
 
 /**
  * O TREM NA TELA DA JOGADORA (28/12/2026), na coluna das ações do lugar: perto de um vagão parado, "Subir no trem"; em cima dele, "No trem"
- * e, parado, "Descer". No metrô, "Entrar" e "Sair", só com a porta aberta, e para entrar ela tem de estar do lado da porta. Na batalha os
- * dois botões saem: ali se sobe e se desce andando, pagando no passo. Os vagões chegam cinco vezes por segundo: a coluna só se refaz quando
- * a oferta muda.
+ * e, parado, "Descer". No metrô, "Entrar" e "Sair", só com a porta aberta, e para entrar ela tem de estar do lado da porta. Com mapa de
+ * dentro, "Entrar" a leva para lá, e a saída é a do `DentroDoMetro`. Na batalha os dois botões saem: ali se sobe e se desce andando,
+ * pagando no passo. Os vagões chegam cinco vezes por segundo: a coluna só se refaz quando a oferta muda.
  */
 interface Props {
   readonly trens: TrensNaPagina
@@ -61,9 +61,8 @@ export function ofertaDoTrem(trens: TrensNaPagina, map: MapData, minhas: readonl
   return null
 }
 
-export function TremDaJogadora({ trens, map, minhasFichas, paused, emBatalha, aviso, connection }: Props) {
-  // O texto da oferta: igual enquanto ela não muda, e é ele que decide se a coluna se refaz.
-  const chave = useSyncExternalStore(trens.ouvir, useCallback(() => JSON.stringify(ofertaDoTrem(trens, map, minhasFichas, paused, emBatalha)), [trens, map, minhasFichas, paused, emBatalha]))
+/** O pedido que foi e ainda não voltou: até a oferta mudar, a recusa chegar ou o prazo acabar, o botão espera. */
+function useEspera(chave: string, aviso: number | undefined): { esperando: boolean; pedir: (mandar: () => boolean) => void } {
   const [pendente, setPendente] = useState<string | null>(null)
   useEffect(() => setPendente(null), [chave, aviso])
   useEffect(() => {
@@ -71,14 +70,42 @@ export function TremDaJogadora({ trens, map, minhasFichas, paused, emBatalha, av
     const prazo = setTimeout(() => setPendente(null), VEICULO_PENDENTE_MAX_MS)
     return () => clearTimeout(prazo)
   }, [pendente])
-
-  const oferta = ofertaDoTrem(trens, map, minhasFichas, paused, emBatalha)
-  if (oferta === null) return null
   const esperando = pendente === chave
   const pedir = (mandar: () => boolean): void => {
     if (!esperando && mandar()) setPendente(chave)
   }
-  const { subir, noTrem, subindo, aBordo, descer, doTrem, descendo } = TEXTOS[oferta.metro ? 'metro' : 'trem']
+  return { esperando, pedir }
+}
+
+function ABordo({ metro, podeDescer, esperando, aoDescer }: { metro: boolean; podeDescer: boolean; esperando: boolean; aoDescer: () => void }) {
+  const { aBordo, descer, doTrem, descendo } = TEXTOS[metro ? 'metro' : 'trem']
+  return (
+    <div className="pp-veiculo">
+      <span className="pp-veiculo__rotulo" role="status">{aBordo}</span>
+      {podeDescer && (
+        <button type="button" className="pp-escada__button" aria-disabled={esperando} aria-label={esperando ? undefined : `${descer}${doTrem}`} onClick={aoDescer}>
+          {esperando ? descendo : <>{descer}<span className="pp-rotulo-resto">{doTrem}</span></>}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** No mapa de dentro do metrô: ela sabe que está nele e, quando dá, sai com a primeira ficha dela que pode andar. */
+export function DentroDoMetro({ pode, map, minhasFichas, paused, aviso, connection }: Omit<Props, 'trens' | 'emBatalha'> & { readonly pode: boolean }) {
+  const { esperando, pedir } = useEspera(`dentro-${pode}`, aviso)
+  const ficha = map.tokens.find((t) => minhasFichas.includes(t.id) && !fichaTravada(t, { paused }))
+  return <ABordo metro podeDescer={pode && ficha !== undefined} esperando={esperando} aoDescer={() => ficha !== undefined && pedir(() => connection.descerDoTrem(ficha.id))} />
+}
+
+export function TremDaJogadora({ trens, map, minhasFichas, paused, emBatalha, aviso, connection }: Props) {
+  // O texto da oferta: igual enquanto ela não muda, e é ele que decide se a coluna se refaz.
+  const chave = useSyncExternalStore(trens.ouvir, useCallback(() => JSON.stringify(ofertaDoTrem(trens, map, minhasFichas, paused, emBatalha)), [trens, map, minhasFichas, paused, emBatalha]))
+  const { esperando, pedir } = useEspera(chave, aviso)
+
+  const oferta = ofertaDoTrem(trens, map, minhasFichas, paused, emBatalha)
+  if (oferta === null) return null
+  const { subir, noTrem, subindo } = TEXTOS[oferta.metro ? 'metro' : 'trem']
   if (oferta.tipo === 'subir') {
     return (
       <div className="pp-veiculo">
@@ -88,14 +115,5 @@ export function TremDaJogadora({ trens, map, minhasFichas, paused, emBatalha, av
       </div>
     )
   }
-  return (
-    <div className="pp-veiculo">
-      <span className="pp-veiculo__rotulo" role="status">{aBordo}</span>
-      {oferta.podeDescer && (
-        <button type="button" className="pp-escada__button" aria-disabled={esperando} aria-label={esperando ? undefined : `${descer}${doTrem}`} onClick={() => pedir(() => connection.descerDoTrem(oferta.tokenId))}>
-          {esperando ? descendo : <>{descer}<span className="pp-rotulo-resto">{doTrem}</span></>}
-        </button>
-      )}
-    </div>
-  )
+  return <ABordo metro={oferta.metro} podeDescer={oferta.podeDescer} esperando={esperando} aoDescer={() => pedir(() => connection.descerDoTrem(oferta.tokenId))} />
 }

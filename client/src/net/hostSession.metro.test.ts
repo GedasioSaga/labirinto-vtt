@@ -1,13 +1,17 @@
 /**
  * O METRÔ E A ESTAÇÃO NO FIO (28/12/2026): a jogadora recebe só o pedaço de plataforma que conhece, e o nome da estação só com a placa à
  * vista; a estação que ela não pode ver não muda mensagem nenhuma. No metrô parado se entra e se sai pela porta aberta, e só do lado dela.
+ * Com mapa de dentro, a porta leva à cena dos vagões, e de lá nada diz onde o trem está.
  */
 import { describe, expect, it } from 'vitest'
+import { comOsCarrosPorDentro, tamanhoPorDentro } from '../lib/ferrovia/metroPorDentro'
 import { createEmptyMap } from '../lib/mapFactory'
 import { posicionar } from '../regras/ferrovia/composicao'
 import type { PortasAbertas } from '../regras/ferrovia/estacao'
 import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../regras/ferrovia/naCena'
+import { folgaDoCarro } from '../regras/ferrovia/naFrente'
 import { percursoDoTrem } from '../regras/ferrovia/percurso'
+import { naSala, ondeEstaLaDentro, salasDosCarros } from '../regras/ferrovia/porDentro'
 import type { MapData, Region, Token, Trilho } from '../types/map'
 import type { Estacao } from '../types/mapa/estacoes'
 import type { Trem } from '../types/mapa/trens'
@@ -69,6 +73,42 @@ function mesa(map: MapData, metro?: { s: number; portas: PortasAbertas; andando?
       agora += 1000
       const { outbound, applyMove } = s.handleMessage('c1', msg, mundo(map))
       return { respostas: outbound.map((o) => o.msg), applyMove }
+    },
+  }
+}
+
+/** A cena dos vagões, como "Criar mapa de dentro" a desenha, e o metrô ligado a ela. */
+const { map: VAGOES, salas: SALAS } = comOsCarrosPorDentro({ ...createEmptyMap('d', 'Composição azul por dentro', 0, 0, G), ...tamanhoPorDentro(METRO.vagoes.length) }, METRO.vagoes)
+const COM_DENTRO: Trem = { ...METRO, dentro: 's_vagoes', vagoes: METRO.vagoes.map((v, i) => ({ ...v, sala: SALAS[i] })) }
+
+/** A Ana na rua ou lá dentro, com o metrô na rua: o que ela recebe até agora, e a sessão para o que vier depois. */
+function mesaDeDentro(ana: { naRua?: Token; dentro?: Token }, jeito: { s: number; portas: PortasAbertas; andando?: boolean; trem?: Partial<Trem>; trilho?: Partial<Trilho> }) {
+  let n = 0
+  let agora = 0
+  const s = createHostSession({ code: 'TR12AB', visionRadius: RAIO, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: () => 0.5 })
+  const trem: Trem = { ...COM_DENTRO, ...jeito.trem }
+  const mundo = ({ s: onde, portas, andando = false }: { s: number; portas: PortasAbertas; andando?: boolean }): HostWorld => {
+    const rua: MapData = { ...createEmptyMap('r', 'Rua', 70, 20, G), trilhos: [linha(jeito.trilho)], trens: [trem], estacoes: [ESTACAO], tokens: ana.naRua === undefined ? [] : [ana.naRua] }
+    const vagoes: MapData = { ...VAGOES, tokens: ana.dentro === undefined ? [] : [ana.dentro] }
+    return {
+      open: { sceneId: 's_rua', name: 'Rua do porto', map: rua, trens: [{ ...metroEm(rua, onde, portas, andando), trem }] },
+      background: [{ sceneId: 's_vagoes', name: 'Composição azul por dentro', map: vagoes }],
+    }
+  }
+  const entrada = s.handleMessage('c1', { type: 'join', code: 'TR12AB', name: 'Ana' }, mundo(jeito)).outbound
+  const [welcome] = entrada.map((o) => o.msg)
+  if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+  s.handleMessage('c1', { type: 'view.patches' }, mundo(jeito))
+  s.assignToken(welcome.playerId, 'ana')
+  const fio = [...entrada, ...s.broadcast(mundo(jeito)).outbound, ...s.tremAndou(mundo(jeito)).outbound].map((o) => o.msg)
+  return {
+    fio,
+    /** O que chega quando o trem está noutro lugar. */
+    depois: (novo: { s: number; portas: PortasAbertas; andando?: boolean }): HostMessage[] => [...s.tremAndou(mundo(novo)).outbound, ...s.broadcast(mundo(novo)).outbound].map((o) => o.msg),
+    manda: (msg: PlayerMessage) => {
+      agora += 1000
+      const { outbound, applyTransfer } = s.handleMessage('c1', msg, mundo(jeito))
+      return { respostas: outbound.map((o) => o.msg), applyTransfer }
     },
   }
 }
@@ -144,5 +184,56 @@ describe('o metrô e a estação no fio da jogadora', () => {
     expect(passo(fora, 1, 30, 6).applyMove).toMatchObject({ tokenId: 'ana', y: 6 * G })
     expect(passo(dentro, 1, 30, 8).applyMove).toMatchObject({ tokenId: 'ana', y: 8 * G })
     expect(passo(dentro, 0, 28, 6).applyMove).toMatchObject({ tokenId: 'ana', x: 28 * G })
+  })
+
+  it('com mapa de dentro, a porta leva ao vagão e devolve ao lado do trem; lá dentro ela só sabe se dá para sair', () => {
+    const salas = salasDosCarros(COM_DENTRO, VAGOES)
+    expect(salas).toHaveLength(3)
+    // Entrar: pela porta aberta do carro da frente, para a sala dele. Fechada, ou andando, a mesma recusa de sempre.
+    const entrar = (portas: PortasAbertas, andando = false) => {
+      const sala = mesaDeDentro({ naRua: ficha('ana', 30, 8) }, { s: 32, portas, andando })
+      const vagao = sala.fio.flatMap((m) => (m.type === 'trem.vista' ? m.v : [])).find(([, x]) => Math.abs(x - 30 * 64) < 4 * 64)?.[0] ?? 0
+      return sala.manda({ type: 'trem.subir', tokenId: 'ana', n: vagao })
+    }
+    expect(entrar(0).respostas).toEqual([{ type: 'trem.recusa', reason: 'portas' }])
+    expect(entrar(1, true).respostas).toEqual([{ type: 'trem.recusa', reason: 'andando' }])
+    const { applyTransfer: entrou, respostas } = entrar(1)
+    expect(entrou).toMatchObject({ tokenId: 'ana', fromSceneId: 's_rua', toSceneId: 's_vagoes' })
+    expect(respostas).toContainEqual({ type: 'scene.changed' })
+    const chegou = { x: entrou?.x ?? -1, y: entrou?.y ?? -1 }
+    expect(naSala(salas[0], chegou)).toBe(true)
+    // Entrou pelo lado de baixo da linha, que é o direito do trem: chega na metade de baixo do vagão.
+    expect(ondeEstaLaDentro(salas, chegou).lado).toBe(1)
+
+    // Lá dentro: o mesmo fio com o trem em qualquer lugar, e nada de fora em mensagem nenhuma.
+    const noVagao = { ...ficha('ana', 0, 0), ...chegou }
+    const andando = { s: 20, portas: 0, andando: true } as const
+    const viajando = mesaDeDentro({ dentro: noVagao }, andando)
+    expect(viajando.fio).toEqual(mesaDeDentro({ dentro: noVagao }, { ...andando, s: 47 }).fio)
+    expect(viajando.fio).toContainEqual({ type: 'trem.dentro', pode: 0 })
+    expect(viajando.depois({ ...andando, s: 47 }).filter((m) => m.type.startsWith('trem.'))).toEqual([])
+    const parou = viajando.depois({ s: 32, portas: 1 })
+    expect(parou.filter((m) => m.type.startsWith('trem.'))).toEqual([{ type: 'trem.dentro', pode: 1 }])
+    const tudo = JSON.stringify([viajando.fio, parou])
+    for (const segredo of [NOME, ESTACAO.id, METRO.id, 'Composição azul', 'Rua do porto', 'linha_do_metro', 's_rua', 'v_ponta']) expect(tudo, segredo).not.toContain(segredo)
+
+    // Sair: do lado da porta que abriu, fora de todos os carros. Andando ou de porta fechada, só com o mestre deixando; no túnel, nunca.
+    const sair = (jeito: Parameters<typeof mesaDeDentro>[1]) => mesaDeDentro({ dentro: noVagao }, jeito).manda({ type: 'trem.descer', tokenId: 'ana' })
+    expect(sair({ s: 32, portas: 0 }).respostas).toEqual([{ type: 'trem.recusa', reason: 'portas' }])
+    expect(sair(andando).respostas).toEqual([{ type: 'trem.recusa', reason: 'andando' }])
+    const liberado = { ...andando, s: 32, trem: { saiAndando: true } } as const
+    expect(sair({ ...liberado, trilho: { trechos: [{ jeito: 'tunel', de: 15, ate: 45 }] } }).respostas).toEqual([{ type: 'trem.recusa', reason: 'tunel' }])
+    const saiu = (jeito: Parameters<typeof mesaDeDentro>[1]): number => {
+      const { applyTransfer } = sair(jeito)
+      expect(applyTransfer).toMatchObject({ tokenId: 'ana', fromSceneId: 's_vagoes', toSceneId: 's_rua' })
+      const casa = { x: applyTransfer?.x ?? 0, y: applyTransfer?.y ?? 0 }
+      const { carros } = metroEm(mapa(ficha('ana', 1, 1), []), jeito.s, jeito.portas, false)
+      expect(Math.min(...carros.map((c) => folgaDoCarro(c, { ...casa, raio: G / 2 })))).toBeGreaterThanOrEqual(0)
+      expect(folgaDoCarro(carros[0], { ...casa, raio: 0 }), 'ao lado do carro em que estava').toBeLessThan(3 * G)
+      return casa.y - 6 * G
+    }
+    expect(saiu({ s: 32, portas: 1 })).toBeGreaterThan(0)
+    expect(saiu({ s: 32, portas: 2 })).toBeLessThan(0)
+    expect(saiu(liberado)).toBeGreaterThan(0)
   })
 })

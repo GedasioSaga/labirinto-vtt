@@ -9,6 +9,7 @@ import type { Estacao } from '../../types/mapa/estacoes'
 import type { Trem, Vagao } from '../../types/mapa/trens'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
+import { seguraPorGenteNoTrem } from './genteNoTrem'
 
 export interface AcoesDosTrens {
   /** Falso = a cena já tem o tanto de trens que cabe, ou a camada está travada. */
@@ -22,7 +23,8 @@ export interface AcoesDosTrens {
   tirarVagao: (idDoTrem: string, idDoVagao: string) => void
   /** Uma posição para a frente (-1) ou para trás (1); a locomotiva e as pontas do metrô ficam onde estão. */
   moverVagao: (idDoTrem: string, idDoVagao: string, para: -1 | 1) => void
-  apagarTrem: (id: string) => void
+  /** Falso = há jogador no mapa de dentro dele (o aviso oferece tirá-los), ou a camada está travada. */
+  apagarTrem: (id: string) => boolean
   /** O trem arrastado, com quem vai nele, num passo só (`stores/arrastarOTrem.ts`). Falso = a camada está travada. */
   mudarTrens: (transformar: (map: MapData) => MapData) => boolean
   /** Falso = a cena já tem o tanto de estações que cabe, ou a camada está travada. */
@@ -58,8 +60,10 @@ export function criarFatiaDosTrens(ctx: ContextoDaStore) {
         return { ...t, vagoes }
       }),
     apagarTrem: (id) => {
-      if (get().map.trens?.some((t) => t.id === id) !== true || terrenoBarrado()) return
+      const trem = get().map.trens?.find((t) => t.id === id)
+      if (trem === undefined || terrenoBarrado() || seguraPorGenteNoTrem([trem])) return false
       withHistory((m) => comTrens(m, (m.trens ?? []).filter((t) => t.id !== id)))
+      return true
     },
     mudarTrens: (transformar) => {
       if (terrenoBarrado()) return false

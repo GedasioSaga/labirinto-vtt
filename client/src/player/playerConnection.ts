@@ -582,6 +582,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'trem.apito':
       case 'trem.aviso':
       case 'trem.recusa':
+      case 'trem.dentro':
         despacharTrem(data)
         return
       case 'furtiva.pedraFoi':

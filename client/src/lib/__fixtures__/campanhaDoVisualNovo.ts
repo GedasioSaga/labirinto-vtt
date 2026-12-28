@@ -163,10 +163,10 @@ const TREM_DO_PORTO: Trem = {
   id: 'trem_do_porto', nome: NOME_DO_TREM, trilho: 'trilho_da_vila', pos: 1.5, sentido: -1, velocidade: 7, sozinho: { esperaS: 9 }, secret: true, passa: true, aviso: { antesS: 3, tremor: 25 }, efeitos: { fumaca: 20, apito: 0 },
   vagoes: [{ id: 'vagao_maquina', tipo: 'diesel', cor: '#3f5d73' }, { id: 'vagao_do_ferro', tipo: 'minerio', carga: 'ferro' }, { id: 'vagao_do_oleo', tipo: 'tanque' }],
 }
-/** O METRÔ E AS ESTAÇÕES (28/12/2026): a composição que passa direto, oculta; a estação que a Nara vê, com a placa, e a oculta. */
+/** O METRÔ E AS ESTAÇÕES (28/12/2026): a composição que passa direto, oculta, com mapa de dentro; a estação que a Nara vê, com a placa, e a oculta. */
 const METRO_DA_VILA: Trem = {
-  id: 'metro_da_vila', trilho: 'trilho_da_vila', pos: 2, sentido: 1, velocidade: 4, passaDireto: true, secret: true,
-  vagoes: [{ id: 'carro_da_ponta', tipo: 'metroPonta' }, { id: 'carro_da_cauda', tipo: 'metroCauda' }],
+  id: 'metro_da_vila', trilho: 'trilho_da_vila', pos: 2, sentido: 1, velocidade: 4, passaDireto: true, secret: true, dentro: 'cena_do_metro_por_dentro', saiAndando: true, viagem: { fundo: 80, balanco: 0 },
+  vagoes: [{ id: 'carro_da_ponta', tipo: 'metroPonta', sala: 'sala_do_carro_da_ponta' }, { id: 'carro_da_cauda', tipo: 'metroCauda' }],
 }
 export const NOME_DA_ESTACAO = 'Largo da Vila'
 export const NOME_DA_ESTACAO_OCULTA = 'Parada do contrabando'

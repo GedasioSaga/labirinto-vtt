@@ -88,7 +88,7 @@ function dizer({ v, marcha, invertendo, cenaParada: semAndar, porque, parada }: 
   return velocidadeEscrita(v)
 }
 
-function Barra({ trem, indice }: { trem: Trem; indice: number }) {
+function Barra({ trem, indice, caminhoDoMapa }: { trem: Trem; indice: number; caminhoDoMapa: string | null }) {
   const { abrir, acelerar, frear, inverter, apitar, deixarPassar, mexerNasPortas } = useTrensStore.getState()
   const mudarTrem = useMapStore((s) => s.mudarTrem)
   const [montando, setMontando] = useState(false)
@@ -100,7 +100,7 @@ function Barra({ trem, indice }: { trem: Trem; indice: number }) {
   const nome = nomeDoTrem(trem, indice)
   return (
     <div className="lb-trem" role="group" aria-label={nome}>
-      {montando && <MontarOTrem trem={trem} />}
+      {montando && <MontarOTrem trem={trem} caminhoDoMapa={caminhoDoMapa} />}
       {parou !== null && (
         <div className="lb-trem__aviso" role="status">
           <span>O trem parou: {parou} está no trilho.</span>
@@ -190,7 +190,8 @@ function AvisoDoClique({ texto }: { texto: string }) {
   )
 }
 
-export function ConsoleDoTrem() {
+/** `caminhoDoMapa`: o do mapa solto aberto, que vira aventura quando o metrô ganha a cena de dentro. */
+export function ConsoleDoTrem({ caminhoDoMapa }: { caminhoDoMapa: string | null }) {
   const aberto = useTrensStore((s) => s.aberto)
   const ondeClicar = useEscolhaNoMapaStore((s) => ONDE_CLICAR[s.escolha?.dono ?? ''])
   const trens = useMapStore((s) => s.map.trens)
@@ -202,7 +203,7 @@ export function ConsoleDoTrem() {
   return createPortal(
     <div className="lb-trem-pe">
       {ondeClicar !== undefined && <AvisoDoClique texto={ondeClicar} />}
-      {trem !== undefined && <Barra key={trem.id} trem={trem} indice={indice} />}
+      {trem !== undefined && <Barra key={trem.id} trem={trem} indice={indice} caminhoDoMapa={caminhoDoMapa} />}
     </div>,
     casca,
   )

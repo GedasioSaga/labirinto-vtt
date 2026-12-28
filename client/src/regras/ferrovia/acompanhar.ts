@@ -55,6 +55,13 @@ export function temTremSoNasLigadas({ trilhos = [], trens = [], grid }: Pick<Map
   })
 }
 
+/** O trem que anda hoje ficaria sem por onde andar: a linha dele sai do mapa, ou muda de tipo. */
+export function ficariaSemLinha({ trilhos = [], grid }: Pick<MapData, 'trilhos' | 'grid'>, depois: readonly Trilho[], trem: Trem): boolean {
+  if (caminhoDoTrem(trilhos, trem, grid) === null) return false
+  const onde = acompanharALinha(trilhos, depois, trem, grid)
+  return onde === null || caminhoDoTrem(depois, { ...trem, ...onde }, grid) === null
+}
+
 /**
  * O primeiro trem que cabia na linha dele e não caberia mais. Apagar a linha inteira ou trocar o tipo dela não conta: aí o mestre quis
  * tirar o caminho, e o trem sai junto no mesmo Ctrl+Z.

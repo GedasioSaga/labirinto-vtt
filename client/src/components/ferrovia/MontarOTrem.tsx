@@ -9,6 +9,7 @@ import { COR_DE_FABRICA, CORES_DO_TREM } from '../../texturas/meioTermo/trem'
 import type { CargaDoMinerio, TipoDeVagao, Trem } from '../../types/mapa/trens'
 import { Toggle } from '../Toggle'
 import { Regua } from '../TrilhosControls'
+import { MapaDeDentroDoTrem } from './MapaDeDentroDoTrem'
 import { linhaDoTrem, NOME_DA_CARGA, NOME_DA_LINHA, NOME_DO_VAGAO } from './nomes'
 import { armarMudanca, novoVagao, porqueNaoCabe } from './porTrem'
 
@@ -25,7 +26,7 @@ const NOME_DA_COR = ['Verde-azulado', 'Azul', 'Verde', 'Ocre', 'Ferrugem', 'Vinh
 const emPorcento = (valor: number): string => (valor === 0 ? 'Desligado' : `${valor}%`)
 const pintado = (cor: string): CSSProperties => ({ '--lb-cor-do-vagao': cor }) as CSSProperties // a variável é nossa: o tipo do React não a conhece
 
-export function MontarOTrem({ trem }: { trem: Trem }) {
+export function MontarOTrem({ trem, caminhoDoMapa }: { trem: Trem; caminhoDoMapa: string | null }) {
   const { mudarTrem, porVagao, mudarVagao, tirarVagao, moverVagao, apagarTrem } = useMapStore.getState()
   const [escolhido, setEscolhido] = useState(trem.vagoes[0]?.id)
   const i = Math.max(0, trem.vagoes.findIndex((v) => v.id === escolhido))
@@ -132,6 +133,7 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
         const valor = forcaDoEfeito(trem.efeitos, qual)
         return <Regua key={qual} id={`lb-trem-${qual}`} rotulo={nome} valor={valor} min={0} max={100} passo={5} texto={emPorcento(valor)} onChange={(forca) => mudarTrem(trem.id, (t) => ({ ...t, efeitos: { ...t.efeitos, [qual]: forca } }), qual)} />
       })}
+      {linha === 'metro' && <MapaDeDentroDoTrem trem={trem} caminhoDoMapa={caminhoDoMapa} />}
       <div className="lb-trem__linha">
         <button type="button" className="lb-btn lb-btn--compact" onClick={() => armarMudanca(trem)}>
           Mudar de lugar
@@ -140,8 +142,8 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
           type="button"
           className="lb-btn lb-btn--compact"
           onClick={() => {
-            useTrensStore.getState().abrir(null)
-            apagarTrem(trem.id)
+            // Com jogador lá dentro ele fica, e o console também.
+            if (apagarTrem(trem.id)) useTrensStore.getState().abrir(null)
           }}
         >
           Apagar o trem

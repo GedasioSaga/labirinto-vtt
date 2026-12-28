@@ -27,6 +27,7 @@ import type { Trem } from '../types/mapa/trens'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useBatalhaDBTStore } from './batalhaDBTStore'
 import { useBatalhaStore } from './batalhaStore'
+import { ligarOLugarDosTrens } from './mapa/genteNoTrem'
 import { useMapStore } from './mapStore'
 import { usePausaDosNpcsStore } from './pausaDosNpcsStore'
 import { useToastStore } from './toastStore'
@@ -133,11 +134,16 @@ interface CenaComTrem {
   map: MapData
 }
 
-/** A cena aberta e as de fundo com ficha de jogador: na que ninguém olha, o trem espera. */
+/**
+ * A cena aberta e as de fundo com ficha de jogador: na que ninguém olha, o trem espera. Olha também quem está DENTRO do metrô: com todos
+ * lá, a cena dos trilhos fica vazia, e ele pararia assim que o último entrasse.
+ */
 function cenasQueAndam(): CenaComTrem[] {
   const aberta = cenaAbertaDaVida()
   const { fichasDosJogadores } = useVidaStore.getState()
-  return cenasDaVida().filter(({ sceneId, map }) => map.trens !== undefined && (sceneId === aberta || map.tokens.some((t) => fichasDosJogadores.has(t.id))))
+  const cenas = cenasDaVida()
+  const olhada = ({ sceneId, map }: CenaComTrem): boolean => sceneId === aberta || map.tokens.some((t) => fichasDosJogadores.has(t.id))
+  return cenas.filter((cena) => cena.map.trens !== undefined && (olhada(cena) || cena.map.trens.some(({ dentro }) => dentro !== undefined && cenas.some((la) => la.sceneId === dentro && olhada(la)))))
 }
 
 /** A cena está pausada ou em batalha: nenhum trem dela anda. */
@@ -708,6 +714,7 @@ export function mundoComOsTrens(world: HostWorld): HostWorld {
   return { ...world, open: comTrens(world.open), background: world.background.map(comTrens) }
 }
 
+ligarOLugarDosTrens(guardarOsTrensDeAgora)
 // Outro mapa, ou a mesma aventura de novo: a viagem era da sessão que saiu.
 const pararAoAbrir = subscribeToOpenings(() => useTrensStore.getState().reset())
 const seguirOMapa = useMapStore.subscribe((estado, antes) => {

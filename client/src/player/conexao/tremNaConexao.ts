@@ -116,6 +116,7 @@ const AVISO_DA_RECUSA: Readonly<Record<Exclude<RecusaDoTrem, 'paused'>, MoveNoti
   batalha: 'trem_na_batalha',
   portas: 'trem_portas',
   sem_saida: 'veiculo_sem_saida',
+  a_bordo: 'a_bordo',
   locked: 'locked',
 }
 
@@ -137,6 +138,8 @@ export function criarTremNaConexao(ctx: ContextoDoTremNaConexao): { despacharTre
       if (msg.type === 'trem.recusa') {
         // A pausa já tem a faixa dela.
         if (msg.reason !== 'paused' && ctx.state.status === 'playing') ctx.showMoveNotice(AVISO_DA_RECUSA[msg.reason])
+      } else if (msg.type === 'trem.dentro') {
+        ctx.setState({ noMetro: msg.pode === undefined ? undefined : { pode: msg.pode === 1 } })
       } else if (msg.type === 'trem.apito') {
         apitos += 1
         ctx.setState({ apitoDoTrem: 'n' in msg ? { vez: apitos, n: msg.n } : { vez: apitos, forca: msg.forca } })

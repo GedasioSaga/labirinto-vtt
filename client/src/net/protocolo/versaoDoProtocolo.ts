@@ -506,6 +506,7 @@
  * 28/12/2026 (o metrô e as estações), aditivo. No mapa recortado, `estacoesVistas` traz os pedaços de plataforma e as placas que ela
  * conhece. O vagão do metrô de portas abertas leva um oitavo número em `trem.vista`. `trem.recusa` ganha `portas` e
  * `token.move.rejected`, `trem_portas`. A página antiga vê os vagões sem portas nem plataforma, não desenha os carros do metrô, que não
- * conhece, e desfaz o passo sem frase.
+ * conhece, e desfaz o passo sem frase. O mapa de dentro do metrô: mestre -> jogador, `trem.dentro`, só a quem está lá; `trem.recusa`
+ * ganha `a_bordo`. A página antiga entra e vê os vagões como uma cena qualquer, sem o botão de sair: o mestre a tira.
  */
 export const PROTOCOL_VERSION = 1

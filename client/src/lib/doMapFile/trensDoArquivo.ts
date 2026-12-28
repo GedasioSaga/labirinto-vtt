@@ -3,11 +3,13 @@
  * resto fica. Mapa sem o campo abre igual.
  */
 import type { MapData, Token } from '../../types/map'
+import type { ViagemDoVeiculo } from '../../types/mapa/fichas'
 import type { AvisoNoTrilho, CargaDoMinerio, EfeitosDoTrem, TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
 import { MEDIDAS } from '../../regras/ferrovia/composicao'
-import { filaQueVale } from '../../regras/ferrovia/fila'
+import { filaQueVale, linhaDaFila } from '../../regras/ferrovia/fila'
 import { AVISO_NO_TRILHO, ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
+import { lerViagem } from '../../regras/veiculo/viagem'
 import { isRecord } from '../fio/validar'
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -32,6 +34,7 @@ function lerVagoes(valor: unknown): Vagao[] {
         tipo: v.tipo,
         ...(typeof v.cor === 'string' && COR.test(v.cor) ? { cor: v.cor } : {}),
         ...(carga === undefined ? {} : { carga }),
+        ...(typeof v.sala === 'string' && v.sala !== '' ? { sala: v.sala } : {}),
       },
     ]
   })
@@ -47,6 +50,17 @@ function lerEfeitos(valor: unknown): EfeitosDoTrem | undefined {
 function lerAviso({ antesS, tremor }: Record<string, unknown>): AvisoNoTrilho {
   const { minima, maxima, fabrica } = AVISO_NO_TRILHO.antesS
   return { antesS: numero(antesS) ? entre(antesS, minima, maxima) : fabrica, tremor: numero(tremor) ? Math.round(entre(tremor, 0, 100)) : AVISO_NO_TRILHO.tremor }
+}
+
+/** O MAPA DE DENTRO, só do metrô. No trem, quem diz se ele anda e para que lado é o próprio trem: só as forças são do arquivo. */
+function lerDentro({ dentro, saiAndando, viagem }: Record<string, unknown>): Pick<Trem, 'dentro' | 'saiAndando' | 'viagem'> {
+  const lida: ViagemDoVeiculo = lerViagem(viagem) ?? {}
+  const { modo: _modo, frente: _frente, ...forcas } = lida
+  return {
+    ...(typeof dentro === 'string' && dentro !== '' ? { dentro } : {}),
+    ...(saiAndando === true ? { saiAndando } : {}),
+    ...(Object.keys(forcas).length === 0 ? {} : { viagem: forcas }),
+  }
 }
 
 function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
@@ -70,6 +84,7 @@ function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
     ...(valor.passaDireto === true ? { passaDireto: true as const } : {}),
     ...(isRecord(valor.aviso) ? { aviso: lerAviso(valor.aviso) } : {}),
     ...(efeitos === undefined ? {} : { efeitos }),
+    ...(linhaDaFila(vagoes) === 'metro' ? lerDentro(valor) : {}),
   }
 }
 
