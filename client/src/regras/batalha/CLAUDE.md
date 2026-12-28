@@ -11,6 +11,9 @@ A conta que o host confere e que a tela do jogador (o app pela LAN e o site do L
   - `motivoDeQuemReage(selos)` e `saidasTiradasDeQuemReage(selos, peloAtacante)`: o "Não pode reagir/usar técnica" e as saídas tiradas. Quem chama: a caixa e o portão do host (`stores/batalha/doGolpe/reacaoComTecnica.ts`, `portaDaReacaoComTecnica` e `motivoDaSaidaTiradaNaReacao`);
   - `reacoesComOBloqueio` e `reacoesComOsRequisitos`: `components/batalha/requisitosNoMenu.ts` reexporta para a tela do mestre.
 
+- `vidasNoRegistro.ts`: a vida (e o Escudo) antes e depois de cada linha do registro, lida da reversão que a linha já guarda, e de quem a jogadora pode lê-la. Quem chama: `components/batalha/dadosDaFaixa.ts` (`leitorDoMestre`, mestre e Arena) e `lib/batalha/vistaDoJogador.ts` (o recorte dela).
+- `desfazerAUltima.ts`: qual linha o Desfazer volta (`ultimaLinhaQueSeDesfaz`), a hora de cada passo do mapa (`quandoDosPassos`) e a frase do Ctrl+Z. Quem chama: `batalhaJanela/` (a mesa e `ctrlZDaBatalha.ts`) e `lib/arena/passos.ts` (a Arena).
+
 ## Imports
 - Como `regras/`: só `lib/` puro e `types/`. Nunca `stores/`, `net/`, `components/`, `pixi/`, `player/`. A guarda confere (`node scripts/guarda-do-codigo.cjs`).
 - Os testes (`*.test.ts`) ficam fora do muro: eles montam o host de verdade e a tela de verdade.
