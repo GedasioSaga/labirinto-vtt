@@ -76,7 +76,7 @@ function ResultadoEscrito({ achado: { tipo, trecho }, onde }: { achado: EscritoA
         </span>
         <span className="pr-busca__tipo">{O_QUE_E[tipo]}</span>
       </span>
-      {onde !== null && onde !== trecho.antes + trecho.achado + trecho.depois && <span className="pr-busca__onde">{tipo === 'quadro' ? onde : `No quadro ${onde}`}</span>}
+      {onde !== null && onde !== trecho.antes + trecho.achado + trecho.depois && <span className="pr-busca__onde">{onde}</span>}
     </>
   )
 }

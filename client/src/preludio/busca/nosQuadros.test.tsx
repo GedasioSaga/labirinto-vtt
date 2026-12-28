@@ -71,16 +71,16 @@ it('com a sessão 3 na tela, "bento" acha a nota da sessão 1, a segunda página
   await naTela(<BuscaGeral aoFechar={fechou} />)
   await procurar('bento')
   expect(opcoes()).toEqual([
-    'Nos quadrosO taverneiro Bento sabe da chavenotaNo quadro Rotas (Sessão 1)',
-    'Bento, de novotextoNo quadro Rotas (Sessão 1)',
-    'A casa do BentonotaNo quadro Do Grimório',
+    'Nos quadrosO taverneiro Bento sabe da chavenotaRotas (Sessão 1)',
+    'Bento, de novotextoRotas (Sessão 1)',
+    'A casa do BentonotaDo Grimório',
   ])
   await teclar('Enter')
   expect(fechou).toHaveBeenCalledOnce()
   expect(usePreludio.getState().lugar).toEqual({ secao: 'sessoes', sessaoId: 'sessao-1', aba: 'quadro', alvo: 'shape:nota' })
 
   await procurar('porao')
-  expect(opcoes()).toEqual(['Nos quadrosO porãomolduraNo quadro Rotas (Sessão 1)'])
+  expect(opcoes()).toEqual(['Nos quadrosO porãomolduraRotas (Sessão 1)'])
   await procurar('rotas')
   expect(opcoes()).toEqual(['Nos quadrosRotasquadroRotas (Sessão 1)'])
 })
@@ -90,7 +90,7 @@ it('com o quadro na tela, vale o que está escrito nele agora, e o Enter só lev
   definirQuadroAberto({ id: 'rotas', nome: 'Rotas', editavel: true, cartoes: () => [], leitura: () => lerFoto(foto(forma('agora', 'note', 'page:1', { richText: rico('Bento acabou de fugir') }))), irAoCartao, porNoQuadro: vi.fn() })
   await naTela(<BuscaGeral aoFechar={fechou} />)
   await procurar('bento')
-  expect(opcoes()).toEqual(['Neste quadroBento acabou de fugirnota', 'Nos quadrosA casa do BentonotaNo quadro Do Grimório'])
+  expect(opcoes()).toEqual(['Neste quadroBento acabou de fugirnota', 'Nos quadrosA casa do BentonotaDo Grimório'])
   await teclar('Enter')
   expect(irAoCartao).toHaveBeenCalledExactlyOnceWith('shape:agora')
   expect(usePreludio.getState().lugar).toEqual({ secao: 'sessoes', sessaoId: 'sessao-3' })

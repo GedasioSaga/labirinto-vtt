@@ -906,8 +906,8 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
             />
           )}
         </div>
-        {/* O lugar da gaveta já nasce guardado: o quadro não muda de largura quando ela chega. */}
-        {gavetaAberta && editor !== null && !inteiro && <div className="pr-gaveta" aria-hidden="true" />}
+        {/* O lugar da gaveta já nasce guardado, antes do editor: a câmera que abre num ponto conta com a largura que o quadro vai ter. */}
+        {gavetaAberta && !inteiro && <div className="pr-gaveta" aria-hidden="true" />}
         {comGaveta && editor !== null && (
           <GavetaDeVerbetes
             id={ID_DA_GAVETA}
