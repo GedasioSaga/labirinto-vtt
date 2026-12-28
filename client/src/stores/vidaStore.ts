@@ -6,8 +6,11 @@ import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora 
 import { estaCongelada } from '../regras/congelado'
 import { angulosDaCena, conesDasFichasComVida, conesDeQuemAindaOlha, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
-import { mapaComAsZonas } from '../lib/vida/gente/area'
+import { areasNaFeira, mapaComAsZonas } from '../lib/vida/gente/area'
+import { comOsEventosNasFichas } from '../lib/vida/eventosNasFichas'
 import { zonasDaCampanha } from '../regras/populacao/efetivo'
+import { eventoLigado, horaDoToque } from '../regras/populacao/eventos'
+import { eventosDaCena } from '../regras/populacao/eventosNaCena'
 import { comFichasSentadas } from '../lib/vida/gente/senta'
 import { assentosDaCena } from '../lib/vida/assentosDaCena'
 import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
@@ -102,7 +105,7 @@ function passoDaGenteNoTique(sceneId: string, indice: number, agora: number, dtD
 }
 
 /** Onde a vida anda agora: a cena aberta e as de fundo que abriram; no mapa solto, só ele. */
-function cenasDaVida(): readonly CenaDaVida[] {
+export function cenasDaVida(): readonly CenaDaVida[] {
   const cenas = useAdventureStore.getState().cenasDaRotina()
   return cenas.length > 0 ? cenas : [{ sceneId: MAPA_SOLTO, map: useMapStore.getState().map }]
 }
@@ -120,7 +123,7 @@ function mapaDaGente(map: MapData): MapData {
   return mapaComAsZonas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
 }
 
-function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
+export function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
   const aventura = useAdventureStore.getState()
   emFundo(() => {
     if (aventura.adventure === null || sceneId === aventura.activeSceneId) useMapStore.getState().applyPlayerChange(transform)
@@ -307,7 +310,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const paradas = paradasDaVida()
     const periodo = periodoDaSessao(useAdventureStore.getState())
     // Cidade viva, B4: a área com zona anda pelo que a zona dá (o mapa do passo é uma cópia, nunca gravada).
-    const zonas = zonasDaCampanha(useAdventureStore.getState().adventure?.populacao)
+    const populacao = useAdventureStore.getState().adventure?.populacao
+    const zonas = zonasDaCampanha(populacao)
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
     // Cidade viva, C3: a ocupação dos assentos de cada cena, de um passo da gente ao outro.
@@ -329,9 +333,11 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       let genteDoToque: readonly Figurante[] | null = null
       // R4.4: com luta na cena, os NPCs com vida param (menos os guardas que entraram nela).
       const luta = antes.lutas.get(cena.sceneId)
+      // B8: a feira, a festa e o toque de recolher da cidade desta cena, por cima da rotina de cada um.
+      const daCidade = eventosDaCena(populacao, cena.sceneId, cena.map, periodo)
       const paradasDaCena = luta === undefined ? paradas : new Set([...paradas, ...paradosPelaLuta(cena.map, antes.fichas, luta)])
       if (fichasComVidaDe(cena.map).size > 0) {
-        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: cena.map, fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas: paradasDaCena, periodo, recolhe: alarme.nivel === 'cacada', assentos: (salaId, corpo) => assentosDaCena(cena.map, salaId, corpo) })
+        const tique = passoDasFichasComVida({ sceneId: cena.sceneId, map: comOsEventosNasFichas(cena.map, daCidade, periodo), fichas: antes.fichas, agora, dtMs, sorte: Math.random, motor: motorDosNpcs, paradas: paradasDaCena, periodo, recolhe: alarme.nivel === 'cacada', assentos: (salaId, corpo) => assentosDaCena(cena.map, salaId, corpo) })
         // Escada do R0.3, degrau 2: a ficha com vida para em pixel inteiro; a posição viaja ao jogador a cada tique.
         const movimentos = tique.movimentos.map((m) => ({ ...m, x: Math.round(m.x), y: Math.round(m.y) }))
         const { portas } = tique
@@ -412,10 +418,11 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       ultimoPassoDaGente.set(cena.sceneId, agora)
       // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
       const { deFundo, moradores } = separarMoradores(figurantes)
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semGenteNasCasas(cena.map), zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
+      const semCasas = semGenteNasCasas(cena.map)
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semCasas, zonas), feira: areasNaFeira(semCasas, zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
       proximoFigurante = passo.proximoId
       // QUEM MORA ONDE (26/12/2026): os moradores das casas andam no mesmo compasso, com a hora da sessão, e mexem nas portas.
-      const casas = passoDosMoradores({ sceneId: cena.sceneId, map: cena.map, moradores, proximoId: proximoFigurante, agora, dtMs: dtDaGente, periodo, sorte: Math.random, motor: motorDosNpcs })
+      const casas = passoDosMoradores({ sceneId: cena.sceneId, map: cena.map, moradores, proximoId: proximoFigurante, agora, dtMs: dtDaGente, periodo, sorte: Math.random, motor: motorDosNpcs, eventos: daCidade })
       proximoFigurante = casas.proximoId
       if (casas.portas.length > 0) mudarNaCena(cena.sceneId, (map) => comPortasDoNpc(map, casas.portas))
       const todos = casas.moradores.length === 0 ? passo.figurantes : [...passo.figurantes, ...casas.moradores]
@@ -551,7 +558,8 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     let mudaram = 0
     for (const cena of cenasDaVida()) {
       const movimentos: MovimentoDaVida[] = []
-      for (const token of cena.map.tokens) {
+      const comEventos = comOsEventosNasFichas(cena.map, eventosDaCena(useAdventureStore.getState().adventure?.populacao, cena.sceneId, cena.map, periodo), periodo)
+      for (const token of comEventos.tokens) {
         const linha = linhaDeAgora(token, periodo)
         if (linha === null || paradas.has(token.id) || estaCongelada(token)) continue
         const lugar = lugarDaHora(cena.map, token, linha, Math.random)
@@ -792,13 +800,19 @@ export function cenaAbertaDaVida(): string {
 
 /**
  * O MUNDO DA SALA COM A GENTE (R0.2a): cada cena servida leva os figurantes dela agora (`HostScene.gente`) e, desde
- * o R0.3, os cones das fichas com vida e os avisos no ar (`cones`, `avisos`). Quem recorta e sorteia o número de
+ * o R0.3, os cones das fichas com vida e os avisos no ar (`cones`, `avisos`); com o toque de recolher, que as lojas dela
+ * estão fechadas (`lojasFechadas`). Quem recorta e sorteia o número de
  * cada um para cada jogadora é a sessão (`net/vidaNoHost.ts`). Sem nada disso, o mundo volta o mesmo objeto.
  */
 export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
   const { gente, cones, avisos, telasDaFurtividade } = useVidaStore.getState()
-  if (gente.size === 0 && cones.size === 0 && avisos.size === 0 && telasDaFurtividade.size === 0) return world
-  const zonas = zonasDaCampanha(useAdventureStore.getState().adventure?.populacao)
+  const aventura = useAdventureStore.getState()
+  const populacao = aventura.adventure?.populacao
+  const periodo = periodoDaSessao(aventura)
+  // B8: o toque de recolher fecha as lojas também na cena sem ninguém à vista.
+  const haToque = horaDoToque(periodo) && populacao?.cidades.some((c) => eventoLigado(c, 'recolher') !== null) === true
+  if (gente.size === 0 && cones.size === 0 && avisos.size === 0 && telasDaFurtividade.size === 0 && !haToque) return world
+  const zonas = zonasDaCampanha(populacao)
   const comGente = (scene: HostScene): HostScene => {
     const chave = scene.sceneId ?? MAPA_SOLTO
     const lista = gente.get(chave)
@@ -806,7 +820,8 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
     const aviso = avisos.get(chave)
     // Desligada com o relógio parado (pausa, cena sem NPC), a tela de antes não segue: quem manda é o mapa de agora.
     const furtiva = furtividadeLigada(scene.map) ? telasDaFurtividade.get(chave) : undefined
-    if ((lista === undefined || lista.length === 0) && daCena === undefined && aviso === undefined && furtiva === undefined) return scene
+    const fechadas = haToque && (scene.map.moradia?.lojas ?? []).length > 0 && eventosDaCena(populacao, chave, scene.map, periodo)?.todosEmCasa === true
+    if ((lista === undefined || lista.length === 0) && daCena === undefined && aviso === undefined && furtiva === undefined && !fechadas) return scene
     const comVida: HostScene = { ...scene }
     if (lista !== undefined && lista.length > 0) {
       comVida.gente = lista
@@ -816,6 +831,7 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
     if (daCena !== undefined) comVida.cones = daCena
     if (aviso !== undefined) comVida.avisos = aviso
     if (furtiva !== undefined) comVida.furtiva = furtiva
+    if (fechadas) comVida.lojasFechadas = true
     return comVida
   }
   return { ...world, open: comGente(world.open), background: world.background.map(comGente) }

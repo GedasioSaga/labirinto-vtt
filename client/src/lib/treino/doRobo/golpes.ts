@@ -3,7 +3,7 @@ import { danoSugeridoDoAtaque, type SugestaoDoNpc } from '../../batalha/golpe'
 import { motivoDoAtacar, type TecnicaNoMenu } from '../../batalha/acoes'
 import { type PedidoDeAcao, type PedidoDeAlvo } from '../../batalha/combate'
 import { type ContextoDaFormula } from '../../batalha/formula'
-import { balaDaArma, type ArmaDaFicha } from '../../batalha/leituraDaFicha'
+import { balaDaArma, balaDoPedido, type ArmaDaFicha } from '../../batalha/leituraDaFicha'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../../batalha/leituraDaTecnica'
 import { cartaoMontado, extrasNoAlvo, multiplicadoresDasPecas, pecasDoCartao } from '../../batalha/mecanica/leitura'
 import type { MecanicaV1 } from '../../batalha/mecanica/modelo'
@@ -64,16 +64,19 @@ function ataqueCom(vez: VezDoRobo, arma: ArmaDaFicha | null, alvo: string): Golp
   if (montada && !opcoes.armaMontada) return null
   const lido = arma !== null && montada ? danoDaTecnica(arma, { personagem, sistema, arma, bonusDaBatalha: vez.bonus }) : null
   const semBala = lido === null ? danoSugeridoDoAtaque(personagem, sistema, arma) : lido.tipo === 'valor' ? lido.valor : null
-  // B5 (`consumiveis`): a bala de mais dano que a mochila tem, quando ela passa o tiro sem escolha.
+  // B5 (`consumiveis`): a bala de mais dano que a mochila tem, quando ela passa o tiro sem bala.
   const bala = opcoes.consumiveis && arma !== null && !montada ? melhorBala(personagem, sistema, arma, semBala) : null
-  const valor = bala?.dano ?? semBala
+  // B07: sem escolha, a arma que exige munição atira a bala que sai (a do pente), e o dano é o do tiro com ela, como no host e na mira.
+  const balaQueSai = arma === null || montada || bala !== null ? null : balaDoPedido(arma, undefined)
+  const valor = bala?.dano ?? (balaQueSai === null ? semBala : danoSugeridoDoAtaque(personagem, sistema, arma, balaQueSai))
   if (valor === null) return null
   const dano = danoNoTeto(valor)
   const armaId = arma?.id ?? null
   const respostas = comImbuir(arma !== null && montada ? respostasPadrao(arma) : undefined, vez.imbuir)
   const extras = { ...(bala === null ? {} : { balaId: bala.balaId }), ...(respostas === undefined ? {} : { respostas }) }
   const alcance = alcanceDoCandidato(vez, arma, 'armas', alvo, 'fora')
-  return { dano, cartaoId: null, armaId, alcance, pedido: { tipo: 'atacar', armaId, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante: false, ...extras } }
+  const perfurante = (bala === null || arma === null ? balaQueSai : balaDaArma(arma, bala.balaId))?.perfurante === true
+  return { dano, cartaoId: null, armaId, alcance, pedido: { tipo: 'atacar', armaId, alvos: [{ tokenId: alvo, dano }], surpresa: false, perfurante, ...extras } }
 }
 
 /**

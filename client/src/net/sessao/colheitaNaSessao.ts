@@ -1,6 +1,8 @@
 import { congeladaPresaA } from '../../lib/congelar'
 import { filterMapForPlayer } from '../../lib/fogFilter'
 import { carriedItemsOf } from '../../lib/items'
+import { semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
+import { pisoDe } from '../../lib/pisos'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
 import { colher } from '../../regras/colheita/colher'
 import { mapaComColhido, PRIMEIRO_DIA } from '../../regras/colheita/registro'
@@ -29,10 +31,10 @@ interface NoObjeto {
 type ContextoDaColheita = Pick<
   ContextoDosMinijogos,
   'players' | 'byClient' | 'ownership' | 'pinAudiences' | 'emBatalha' | 'autoriaDosItens' | 'loansFor' | 'tokenRadiusIn' | 'statusOf' | 'memoryFor' | 'sceneFor' | 'inPausedScene' | 'backgroundSceneId' | 'reply'
-> & { diaDoMapa: () => number | undefined; randomId: () => string; itemParaElas: ItemParaElas }
+> & { secretReveals: ReadonlyMap<string, ReadonlySet<string>>; diaDoMapa: () => number | undefined; randomId: () => string; itemParaElas: ItemParaElas }
 
 export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: string, msg: ColheitaPlayerMessage, world: HostWorld) => HostResult {
-  const { players, byClient, ownership, pinAudiences, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, diaDoMapa, randomId, itemParaElas } = ctx
+  const { players, byClient, ownership, pinAudiences, secretReveals, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, diaDoMapa, randomId, itemParaElas } = ctx
   /** Quem está com a lista de qual objeto na tela: a colheita de uma muda a lista das outras na hora. */
   const naTela = new Map<string, string>()
 
@@ -50,8 +52,8 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
     // Decisão do Claude, 26/12/2026: como a mesa de alquimia, no meio da batalha não se colhe.
     if (emBatalha(scene)) return 'batalha'
     const noRecorte = new Set(view.map.tokens.map(({ id }) => id))
-    // A parede e o andar saem do mapa do mestre: o recorte dela esconde parede que ela não conhece.
-    const encostadas = map.tokens.filter((t) => noRecorte.has(t.id) && ownership[playerId]?.includes(t.id) === true && alcancaAColheita(prop, t, map))
+    // A parede e o andar saem do mapa do mestre, que o recorte dela não tem as que ela ainda não viu. A da zona oculta não conta.
+    const encostadas = map.tokens.filter((t) => noRecorte.has(t.id) && ownership[playerId]?.includes(t.id) === true && alcancaAColheita(prop, t, semParedesDaZonaPara(map, pisoDe(t), playerId, secretReveals)))
     if (encostadas.length === 0) return 'longe'
     const token = encostadas.find((t) => congeladaPresaA(map, [t.id]) === null)
     return token === undefined ? 'parado' : { scene, prop, token }

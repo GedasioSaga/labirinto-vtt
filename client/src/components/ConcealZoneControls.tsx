@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react'
 import { fundoQueVaiAoJogador } from '../lib/fundoDoJogador'
+import { fichasDeJogadorNaZona } from '../lib/nevoa/salaNaZonaOculta'
+import { fichasDeJogadorNoMapa } from '../lib/npcWatch'
+import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
+import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { useMapStore } from '../stores/mapStore'
-import type { ConcealZone } from '../types/map'
+import type { ConcealZone, MapData } from '../types/map'
 import { Essencial } from './grimorio/Cartoes'
 import { Fichas } from './grimorio/Ficha'
 import { Nota } from './grimorio/Nota'
@@ -34,6 +38,14 @@ export interface ConcealZoneControlsProps {
 /** Chave da escolha lembrada da ficha: a família `lb-section:<id>` das seções recolhíveis. */
 const PREFIXO_LEMBRADO = 'lb-section:ficha-zona-'
 
+const juntar = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
+
+/** Quem está em cima da zona agora, já em frase; vazio = ninguém. Texto, e não lista: o seletor só acorda a ficha quando ele muda. */
+function quemEstaDentro(map: MapData, zonaId: string, deJogador: ReadonlySet<string>): string {
+  const nomes = fichasDeJogadorNaZona(map, zonaId, deJogador)
+  return nomes.length === 0 ? '' : `${juntar.format(nomes)} ${nomes.length === 1 ? 'está' : 'estão'} dentro dela agora. Ao revelar, as paredes voltam a segurar: arraste a ficha se ela ficar presa.`
+}
+
 /**
  * FICHA DA ZONA OCULTA (A5; fatia 16a do design consolidado, decisão 4.1: a
  * gramática da porta, sem perder controle). A cabeça — medalha da zona, nome e
@@ -42,8 +54,11 @@ const PREFIXO_LEMBRADO = 'lb-section:ficha-zona-'
  * "Revelar para jogadores" não apaga a zona: o mestre pode esconder de novo
  * sem redesenhar.
  */
-export function ConcealZoneControls({ name, onNameChange, revealed, onRevealedChange, reveal = null, estado, porEstado }: ConcealZoneControlsProps) {
+export function ConcealZoneControls({ id, name, onNameChange, revealed, onRevealedChange, reveal = null, estado, porEstado }: ConcealZoneControlsProps) {
   const imagemAMostra = useMapStore((s) => fundoQueVaiAoJogador(s.map) !== null)
+  const personagens = useAdventureStore(personagensAtivos)
+  const posse = useDonosDasFichasStore((s) => s.posse)
+  const dentro = useMapStore((s) => (revealed ? '' : quemEstaDentro(s.map, id, fichasDeJogadorNoMapa(s.map.tokens, personagens, posse))))
   return (
     <section className="lb-ficha-da-zona">
       {/* O título que as jornadas procuram ("Zona oculta"), só para o leitor de tela: a cabeça já diz o tipo. */}
@@ -57,6 +72,12 @@ export function ConcealZoneControls({ name, onNameChange, revealed, onRevealedCh
             <input id="lb-conceal-zone-name" className="lb-input" value={name} onChange={(event) => onNameChange(event.target.value)} />
           </div>
           <Toggle label="Revelar para jogadores" checked={revealed} onChange={onRevealedChange} />
+          {!revealed && (
+            <Nota>
+              Para os jogadores, a zona é chão liso: o que está nela não aparece nem segura o passo. Parede em cima da beira some junto, a não ser que também seja parede de um lugar que eles veem.
+            </Nota>
+          )}
+          {dentro !== '' && <Nota>{dentro}</Nota>}
           {imagemAMostra && !revealed && (
             <Nota>
               Neste mapa, o desenho faz parte da imagem. Os jogadores não veem o que está na zona, mas podem notar a emenda na beira dela. Evite cortar móveis e trilhas ao meio.

@@ -1,22 +1,11 @@
 /**
- * A BALA NA MIRA: a bala com que a mira abre, a quantidade que ela mostra e a opção de bala (o rádio com o dano, o
- * efeito e o "Ao acertar"). Saiu de `MiraDoGolpe.tsx` no corte da Fase 3; só a mira a usa.
+ * A BALA NA MIRA: a quantidade que ela mostra e a opção de bala (o rádio com o dano, o efeito e o "Ao acertar"). A bala
+ * com que a mira abre é a `balaQueSai` do golpe. Saiu de `MiraDoGolpe.tsx` no corte da Fase 3; só a mira a usa.
  */
 
-import { formatarNumero, type BalaNaTela, type DanoNaTela, type GolpeNaTela } from '../dadosDoMenu'
+import { formatarNumero, type BalaNaTela, type DanoNaTela } from '../dadosDoMenu'
 
 export const SEM_BALAS: readonly BalaNaTela[] = []
-
-/**
- * MUNIÇÃO: a bala com que a mira abre. Na arma que exige munição é a primeira que tem (não há "Sem bala
- * especial"); `null` = sem bala especial. Conserto de 27/11/2026 (Bala de Prata, 72 que chegava 55): o Dano
- * base, o Perfurante e a bala marcada abrem todos por ela; antes o Dano base abria com o da arma sem bala, e
- * clicar na bala já marcada não refazia a conta.
- */
-export function balaAoAbrir(golpe: GolpeNaTela): BalaNaTela | null {
-  if (golpe.exigeMunicao !== true) return null
-  return (golpe.balas ?? SEM_BALAS).find((bala) => (bala.municao ?? 0) > 0) ?? null
-}
 
 /** "3 na mochila" (bala ligada à munição da mochila) ou "Qtd. 6" (o texto da ficha, só mostra); vazio = nada a dizer. */
 export function quantidadeDaBala(bala: Pick<BalaNaTela, 'municao' | 'quantidade' | 'doPente'>): string {

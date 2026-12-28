@@ -78,7 +78,7 @@ function porQueNoMapa(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): string 
   if ((golpe.opcoes?.length ?? 0) > 0) return 'Tem opções para escolher: use o menu do mapa.'
   if ((golpe.perguntas?.length ?? 0) > 0) return 'Faz perguntas na hora: use o menu do mapa.'
   if ((golpe.armas?.length ?? 0) > 1) return 'Pede a arma: use o menu do mapa.'
-  // ITENS REFEITOS, E6a: a arma de pente atira a bala que está no pente, sem escolha (o host a acha pelo `balaDoPedido`).
+  // ITENS REFEITOS, E6a: a arma de pente atira a bala que está no pente, sem escolha (B07: o golpe já vem com ela, `balaQueSai`).
   const soOPente = golpe.balas?.length === 1 && golpe.balas[0]?.doPente === true
   if (!soOPente && ((golpe.balas?.length ?? 0) > 0 || golpe.exigeMunicao === true)) return 'Pede a bala: use o menu do mapa.'
   if ((golpe.area !== undefined || golpe.areaPelaGrade === true) && !aMesaMarcaAArea(golpe, alvos)) return 'Marca a área no mapa: use o menu do mapa.'
@@ -137,7 +137,9 @@ function saltoNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Pick<
 }
 
 function detalheDoGolpe(golpe: GolpeNaTela): string {
-  const dano = golpe.dano.semDano ? 'sem dano' : golpe.dano.valor === null ? 'dano pela vida' : `dano ${formatarNumero(golpe.dano.valor)}`
+  const bala = golpe.balas?.find((candidata) => candidata.id === golpe.balaQueSai)
+  const comBala = bala === undefined ? '' : ` com ${bala.nome}`
+  const dano = golpe.dano.semDano ? 'sem dano' : golpe.dano.valor === null ? 'dano pela vida' : `dano ${formatarNumero(golpe.dano.valor)}${comBala}`
   return [golpe.acaoTexto, dano, golpe.custoTexto, golpe.tempoTexto].filter((parte): parte is string => typeof parte === 'string' && parte !== '').join(' · ')
 }
 
@@ -174,8 +176,7 @@ function golpeNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Golpe
     alvosMax: teto,
     alvosPermitidos: null,
     dano: comNumero ? golpe.dano.valor : null,
-    // Pedido de 26/11: a arma só com o pente (a mesa atira com a bala dele) perfura quando a bala é perfurante.
-    perfurante: golpe.perfurante || (golpe.balas?.length === 1 && golpe.balas[0]?.doPente === true && golpe.balas[0].perfurante === true),
+    perfurante: golpe.perfurante,
     ajustavel: comNumero,
     ...ladoEAreaNoEspelho(golpe, alvos),
     ...saltoNoEspelho(golpe, alvos),
@@ -498,6 +499,7 @@ function acaoDoGolpe(golpe: GolpeNaTela, alvos: readonly string[], ajuste: Ajust
     custo: null,
     acao: null,
     selo,
+    ...(golpe.balaQueSai === undefined ? {} : { balaId: golpe.balaQueSai }),
     ...alcance,
     // L8e: os saltos que o mestre escolheu na mesa (o host confere cada um, como no menu da vez).
     ...(saltos === undefined ? {} : { saltos }),

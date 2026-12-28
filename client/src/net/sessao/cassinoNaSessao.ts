@@ -131,8 +131,11 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
     }
     const aberta = cassinoNoHost.abertaDe(playerId, msg.sessao)
     if (aberta === null) return daMesaDeAntes(clientId, playerId, msg, world)
-    // Foi só a rede que caiu: a peça já saiu para ela junto da entrada (`entrou`).
-    if (msg.type === 'cassino.voltar') return { outbound: [] }
+    // Ela aceitou o convite, ou foi só a rede que caiu (a peça já saiu para ela em `entrou`): nos dois casos está na peça.
+    if (msg.type === 'cassino.voltar') {
+      cassinoNoHost.aprontar(playerId)
+      return { outbound: [], ...verQuemEstaAceso() }
+    }
     // A mesma ficha que abriu: a conta e a bolsa não trocam de dona no meio.
     const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: aberta.pinId, tokenId: aberta.tokenId, deLonge: aberta.chamada }, world)
     if (typeof achada === 'string') return { outbound: cassinoNoHost.recusar(playerId, achada) }

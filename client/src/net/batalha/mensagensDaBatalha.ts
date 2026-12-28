@@ -260,10 +260,10 @@ export type BatalhaHostMessage = BatalhaEstadoMessage | BatalhaAliadosMessage | 
  * Jogador → host: a mira que ele tem aberta, no molde do laser (leve, fora do `batalha.estado`,
  * sem `reqId` nem resposta). Só o id da ação: a forma e a cor quem resolve é o host, pelo cartão
  * dele. Sai ao abrir, ao virar, ao escolher o ponto ou o centro e ao fechar (`off`); o passar do
- * mouse fica só na tela dele.
+ * mouse fica só na tela dele. `alvos` (B07, 27/12/2026): as fichas marcadas, só para o mestre.
  */
 export type BatalhaMiraMessage =
-  | { type: 'batalha.mira'; tokenId: string; acao: AcaoDaMira; direcao?: LadoDaMira; ponto?: Casa; centroId?: string; poupadas?: Casa[] }
+  | { type: 'batalha.mira'; tokenId: string; acao: AcaoDaMira; direcao?: LadoDaMira; ponto?: Casa; centroId?: string; poupadas?: Casa[]; alvos?: string[] }
   | { type: 'batalha.mira'; off: true }
 
 /**
@@ -282,6 +282,14 @@ export interface MiraNaMesaNoFio {
   centroId?: string
   /** Fila 8 (22/12/2026): as casas que quem mira poupou. Não diz quem está nelas. */
   poupadas?: Casa[]
+}
+
+/**
+ * B07 (27/12/2026): a mira de um jogador como a TELA DO MESTRE a recebe, com as fichas marcadas (a casa vermelha). Não é
+ * mensagem: não sai do computador dele. Aos outros jogadores vai só a `MiraNaMesaNoFio`.
+ */
+export interface MiraNaTelaDoMestre extends MiraNaMesaNoFio {
+  alvos?: readonly string[]
 }
 
 /** Host → cada tela que vê a ficha de quem mira. `off` = a mira fechou, a vez passou ou a ficha sumiu da tela dele. */

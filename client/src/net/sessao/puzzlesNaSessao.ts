@@ -31,6 +31,7 @@ import { acaoDeControle } from '../../puzzles/combinacao'
 import { isWorldMap } from '../../lib/caravan'
 import { mapaDoPiso } from '../../lib/pisos'
 import { casasDaMuralha } from '../../lib/batalha/zona'
+import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
 import { agirNaFechadura } from '../fechaduraNoHost'
 import type { DocumentoMotivoDaRecusa, DocumentoPlayerMessage } from '../protocoloDoDocumento'
 import { documentosDoMapa } from '../../documentos/noMapa'
@@ -465,7 +466,8 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (!objetoNaTela(playerId, scene.map.id)({ id: propId } as Prop)) return recusa('indisponivel')
     const tokenId = msg.acao.tokenId
     if (congeladaPresaA(scene.map, [tokenId]) !== null) return recusa('congelado')
-    const floorMap = mapaDoPiso(scene.map, tokenPisoOf(tokenId, scene.map))
+    // REVELAR PARA ELA: a zona que o mestre abriu só a ela não esconde nada na tela dela.
+    const floorMap = mapaDoPiso(semAsZonasAbertasA(scene.map, playerId, secretReveals), tokenPisoOf(tokenId, scene.map))
     const muralha = emBatalha(scene) ? casasDaMuralha(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.turnos.zonas) : []
     const resultado = empurrarNoMapaNoHost({
       map: scene.map,

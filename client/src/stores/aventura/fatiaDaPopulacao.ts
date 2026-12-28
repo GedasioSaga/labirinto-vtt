@@ -15,6 +15,7 @@
 import type { Adventure } from '../../lib/adventure'
 import { consultar, esquecer, lembrar, limitarMoradores, memoriaDaSessao, moradoresDasZonasNovas } from '../../regras/populacao/censo'
 import { consultarNaCena } from '../../regras/populacao/consultaDoMorador'
+import { comEventoMudado } from '../../regras/populacao/eventos'
 import { balancoPreso, lotacaoPresa, sentaPreso, sustoPreso } from '../../regras/populacao/genteDaZona'
 import { PORCENTAGEM_MAXIMA_DA_HORA, type GenteNaHora } from '../../types/mapa/genteDeFundo'
 import { TETO_DE_CIDADES, TETO_DE_ZONAS_DA_CIDADE, type Cidade, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
@@ -183,6 +184,19 @@ export function criarFatiaDaPopulacao(ctx: ContextoDaAventura) {
     },
 
     mudarCidade: (cidadeId, mudanca, chave) => mudarACidade(cidadeId, (c) => cidadeMudada(c, mudanca), chave),
+
+    mudarEvento: (cidadeId, evento, mudanca, chave) => mudarACidade(cidadeId, (c) => comEventoMudado(c, evento, mudanca), chave),
+
+    trazerACena: (cidadeId, sceneId) => {
+      const populacao = get().adventure?.populacao
+      const destino = populacao?.cidades.find((c) => c.id === cidadeId)
+      if (populacao === undefined || destino === undefined || destino.cenas.includes(sceneId)) return false
+      const cidades = populacao.cidades.map((c) => {
+        if (c.id === cidadeId) return { ...c, cenas: [...c.cenas, sceneId] }
+        return c.cenas.includes(sceneId) ? { ...c, cenas: c.cenas.filter((cena) => cena !== sceneId) } : c
+      })
+      return aplicar({ ...populacao, cidades })
+    },
 
     apagarCidade: (cidadeId) => mudarACidade(cidadeId, () => null),
 

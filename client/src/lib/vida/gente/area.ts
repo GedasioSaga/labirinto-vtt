@@ -2,6 +2,7 @@ import type { MapData, Periodo } from '../../../types/map'
 import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente } from '../../../types/mapa/vida'
 import type { Figurante } from '../tipos'
 import { efetivoDaArea, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
+import { moradoresComEventos } from '../../../regras/populacao/eventos'
 import {
   FAZER_DA_GENTE_PADRAO,
   type FazerDaGente,
@@ -149,7 +150,8 @@ export function semZonaNaArea(map: MapData, areaId: string): MapData {
   return { ...map, gente: gente.map((a) => (a === antes ? solta : a)) }
 }
 
-const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[] }>()
+const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[]; naFeira: ReadonlySet<string> }>()
+const NENHUMA_AREA: ReadonlySet<string> = new Set()
 
 /**
  * O TETO DOS MORADORES (Cidade viva, parte 6, fatia c; PARTE-6 §3): reparte os `moradores` de uma zona pelas salas dela
@@ -195,7 +197,9 @@ function comTetoDosMoradores(efetivas: AreaDeGente[], zonas: ZonasDaCampanha): A
   })
   const comTeto = [...efetivas]
   for (const [zonaId, indices] of porZona) {
-    const moradores = zonas.get(zonaId)?.zona.moradores ?? 0
+    const achada = zonas.get(zonaId)
+    // Na feira e na festa vem gente de fora da zona (B8): o teto sobe junto.
+    const moradores = achada === undefined ? 0 : achada.emEvento === undefined ? achada.zona.moradores : moradoresComEventos(achada.zona, achada.emEvento)
     const pedidos = indices.map((i) => comTeto[i]?.quantidade ?? 0)
     const partes = repartirNoTeto(pedidos, moradores)
     indices.forEach((i, k) => {
@@ -219,14 +223,24 @@ export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
   if (gente === undefined || zonas.size === 0 || !gente.some((a) => a.zona !== undefined && zonas.has(a.zona))) return map
   const antes = mapasComZonas.get(gente)
   if (antes !== undefined && antes.zonas === zonas) return { ...map, gente: antes.gente }
+  const naFeira = new Set<string>()
   const efetivas = gente.map((a) => {
     if (a.zona === undefined || !zonas.has(a.zona)) return a
     const e = efetivoDaArea(a, zonas)
+    // A festa na mesma zona vence: a gente assiste em vez de fazer compras.
+    if (e.eventos.includes('feira') && !e.eventos.includes('festa')) naFeira.add(a.id)
     return { ...a, quantidade: e.quantidade, ligada: e.ligada, fazer: e.fazer, porHora: { ...e.porHora }, senta: { ...e.senta }, susto: { ...e.susto }, balanco: { ...e.balanco } }
   })
   const comTeto = comTetoDosMoradores(efetivas, zonas)
-  mapasComZonas.set(gente, { zonas, gente: comTeto })
+  mapasComZonas.set(gente, { zonas, gente: comTeto, naFeira })
   return { ...map, gente: comTeto }
+}
+
+/** As áreas em feira agora (os ids), para o passo repartir a gente pelas bancas. O `map` é o de verdade, o mesmo que entra em `mapaComAsZonas`. */
+export function areasNaFeira(map: MapData, zonas: ZonasDaCampanha): ReadonlySet<string> {
+  mapaComAsZonas(map, zonas)
+  const guardado = map.gente === undefined ? undefined : mapasComZonas.get(map.gente)
+  return guardado !== undefined && guardado.zonas === zonas ? guardado.naFeira : NENHUMA_AREA
 }
 
 /**

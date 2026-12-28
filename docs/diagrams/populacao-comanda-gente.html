@@ -129,7 +129,7 @@
       <rect x="272" y="112" width="180" height="80" rx="6" fill="#f5f5f5"/>
       <rect x="272" y="112" width="180" height="80" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
       <text x="362" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Cidade</text>
-      <text x="362" y="162" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">moradores 10 a 50.000</text>
+      <text x="362" y="162" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">moradores · eventos</text>
       <text x="362" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Adventure.populacao</text>
 
       <!-- Zona (foco) -->
@@ -157,7 +157,7 @@
       <rect x="772" y="112" width="176" height="80" rx="6" fill="#f5f5f5"/>
       <rect x="772" y="112" width="176" height="80" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
       <text x="860" y="144" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Cópia do passo</text>
-      <text x="860" y="162" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">efetivo + teto da zona</text>
+      <text x="860" y="162" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">efetivo · eventos · teto</text>
       <text x="860" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">mapaComAsZonas</text>
 
       <!-- Figurantes (só na memória) -->
@@ -187,7 +187,9 @@
       de gente da sala guarda só a sala, a quantidade de antes e o id da zona. A cópia do passo (<code>mapaComAsZonas</code>,
       <code>lib/vida/gente/area.ts</code>) junta as duas pelo efetivo (<code>regras/populacao/efetivo.ts</code>) e reparte os
       moradores da zona pelas salas da cena (<code>repartirNoTeto</code>): a vila de 10 nunca mostra mais de 10. A área sem
-      zona (a de antes) segue sozinha, igual; "Levar para a População" cria a zona com os mesmos valores.
+      zona (a de antes) segue sozinha, igual; "Levar para a População" cria a zona com os mesmos valores. A Feira, a Festa e o
+      Toque de recolher moram na cidade e entram só na cópia do passo (<code>regras/populacao/eventos.ts</code>): desligar
+      devolve tudo.
     </p>
   </div>
 </body>

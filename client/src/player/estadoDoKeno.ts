@@ -37,8 +37,8 @@ export interface KenoDoJogador {
   sorteio?: SorteioDoKeno
   /** Saiu, e o mestre ainda não respondeu. */
   pedido?: PedidoDoKeno & { rodada: string }
-  /** A rodada fechou antes de a cartela dela chegar ao mestre. */
-  tarde?: true
+  /** A rodada que fechou antes de a cartela dela chegar ao mestre. Vale até o sorteio seguinte. */
+  tarde?: string
 }
 
 /** Tinha cartela na mesa ou a caminho: se a mesa é outra, é preciso dizer. */
@@ -60,7 +60,8 @@ export function receberKeno(atual: KenoDoJogador | undefined, msg: KenoHostMessa
   if (msg.type === 'keno.sorteio') {
     const { rodada, bolas, dourada, passaramMs, minha } = msg
     const mesmo = antes.sorteio?.rodada === rodada ? antes.sorteio : undefined
-    const { mesa, ...semMesa } = pedido?.rodada === rodada ? semPedido(antes) : antes
+    const { mesa, tarde, ...semMesa } = pedido?.rodada === rodada ? semPedido(antes) : antes
+    const chegouTarde = tarde === rodada || (pedido?.rodada === rodada && pedido.tipo === 'apostar' && minha === undefined)
     return {
       ...semMesa,
       // Esta rodada fechou: até o mestre abrir a outra não há mesa.
@@ -68,7 +69,7 @@ export function receberKeno(atual: KenoDoJogador | undefined, msg: KenoHostMessa
       emDia: true,
       // A mesma rodada outra vez (a volta de uma queda): as bolas seguem de onde estavam.
       sorteio: mesmo ?? { rodada, vez: (antes.sorteio?.vez ?? 0) + 1, bolas, dourada, comecouEm: agora - passaramMs, parado: passaramMs >= DURACAO_DO_SORTEIO_MS, ...(minha === undefined ? {} : { minha }) },
-      ...(pedido?.rodada === rodada && pedido.tipo === 'apostar' && minha === undefined ? { tarde: true as const } : {}),
+      ...(chegouTarde ? { tarde: rodada } : {}),
     }
   }
   const { rodada, naMesa, prontos, faltaMs, minha } = msg
@@ -78,6 +79,6 @@ export function receberKeno(atual: KenoDoJogador | undefined, msg: KenoHostMessa
     ...(deOutra || respondido ? semPedido(antes) : antes),
     emDia: true,
     mesa: { rodada, naMesa, prontos, ...(faltaMs === undefined ? {} : { fechaEm: agora + faltaMs }), ...(minha === undefined ? {} : { minha }) },
-    ...(deOutra && pedido.tipo === 'apostar' ? { tarde: true as const } : {}),
+    ...(deOutra && pedido.tipo === 'apostar' ? { tarde: pedido.rodada } : {}),
   }
 }

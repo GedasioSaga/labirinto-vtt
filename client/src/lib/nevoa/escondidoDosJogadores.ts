@@ -3,14 +3,17 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import type { Abismo, Agua, BarrancoDoMapa, Carimbo, MapData, Prop, RegionPoint, Token } from '../../types/map'
+import type { Abismo, Agua, BarrancoDoMapa, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
 import { abismoMoraEm } from '../abismo'
 import { barrancoSemOQueMora } from '../barranco'
 import { contextoDeCamadas } from '../camadas/consulta'
+import { segmentsIntersect } from '../collision'
+import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { aguaMoraNaZona } from './moraNaZona'
-import { activeConcealZones, playerHiddenRings, salasSecretasPara, secretRoomsOf, type QuemVe } from './salaSecreta'
+import { paredesSemAZona } from './paredesForaDaZona'
+import { activeConcealZones, playerHiddenRings, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, type QuemVe } from './salaSecreta'
 import { propSamplePoints } from './amostras'
 import { pointInRing } from '../floorContour'
 import { moraEm } from '../agua/recorte'
@@ -123,6 +126,63 @@ function barrancoDoPasso(map: MapData, barranco: BarrancoDoMapa, abertas: Readon
   return pronto
 }
 
+/** As paredes de cada piso sem a zona, guardadas pela lista do mapa: a ficha andando não a muda, e o passo é julgado muitas vezes. */
+const paredesDoPasso = new WeakMap<Wall[], { zonas: MapData['concealZones']; salas: MapData['regions']; porPiso: Map<number, Wall[]> }>()
+
+/**
+ * PAREDE, PORTA, JANELA E GRADE (27/12/2026): o mapa do `piso` com as paredes que a zona oculta deixa na tela de quem joga, cortadas
+ * pela mesma conta do recorte (`paredesForaDaZona.ts`). O que some lá não segura aqui; o que só passa pela zona está lá inteiro, e
+ * segura. Só as do piso voltam: quem chama anda num piso só. Nada saiu, ou não há zona ativa: o mesmo mapa.
+ */
+export function semParedesDaZona(map: MapData, piso: number): MapData {
+  if (activeConcealZones(map).length === 0) return map
+  let guardado = paredesDoPasso.get(map.walls)
+  if (guardado === undefined || guardado.zonas !== map.concealZones || guardado.salas !== map.regions) {
+    guardado = { zonas: map.concealZones, salas: map.regions, porPiso: new Map() }
+    paredesDoPasso.set(map.walls, guardado)
+  }
+  let walls = guardado.porPiso.get(piso)
+  if (walls === undefined) {
+    const doPiso = mapaDoPiso(comParedesDaImagem(map), piso)
+    const cortadas = paredesSemAZona(doPiso, faseDasZonasOcultas({ map: doPiso, revealedToPlayer: () => false }))
+    walls = cortadas === doPiso.walls ? map.walls : cortadas
+    guardado.porPiso.set(piso, walls)
+    // O pedido passa por aqui mais de uma vez (a sessão e o passo): o que já foi cortado volta igual.
+    if (walls !== map.walls) paredesDoPasso.set(walls, { ...guardado, porPiso: new Map([[piso, walls]]) })
+  }
+  return walls === map.walls ? map : { ...map, walls }
+}
+
+/**
+ * O mesmo para uma jogadora só: a zona que o mestre abriu a ela ("Revelar para…") não esconde nada na tela dela, e as paredes de lá
+ * seguram. É o mapa das perguntas do mestre que não são um passo: o item que ela solta, o que a mão dela alcança, onde ela desce e
+ * onde ela chega. A resposta "tem uma parede" onde ela vê chão contaria a sala.
+ */
+export function semParedesDaZonaPara(map: MapData, piso: number, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>): MapData {
+  return semParedesDaZona(semAsZonasAbertasA(map, playerId, secretReveals), piso)
+}
+
+/**
+ * A PAREDE BEM EMBAIXO DELA (27/12/2026): o mestre revelou a zona e a ficha ficou com o centro em cima da linha, de onde todo passo,
+ * para qualquer lado, cruza a parede. Essa não a segura na saída. Só a linha exata: é a mesma conta que nunca deixa um passo ACABAR
+ * em cima de uma parede (`wallContact`), e com folga ela encostaria em qualquer parede e a atravessaria no passo seguinte.
+ */
+export function semAParedeSobEla<T extends Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>>(paredes: T[], ela: RegionPoint): T[] {
+  const embaixo = (w: T): boolean => segmentsIntersect(ela, ela, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })
+  return paredes.some(embaixo) ? paredes.filter((w) => !embaixo(w)) : paredes
+}
+
+/**
+ * O MAPA EM QUE QUEM JOGA ANDA, para a `ficha` (a dela, a levada ou o veículo): sem o relevo e as paredes que o recorte nunca entrega,
+ * e sem a parede bem embaixo dela. É a porta única do passo, a pé e no veículo. Nada saiu: o mesmo mapa.
+ */
+export function mapaDoPasso(map: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData {
+  const piso = pisoDe(ficha)
+  const semOEscondido = semParedesDaZona(semORelevoEscondido(map, piso, quem), piso)
+  const walls = semAParedeSobEla(semOEscondido.walls, ficha)
+  return walls === semOEscondido.walls ? semOEscondido : { ...semOEscondido, walls }
+}
+
 /**
  * BARRANCO E VÃO DA PLATAFORMA (27/12/2026), o par do abismo acima: o mapa em que quem joga anda no `piso`, sem os que o
  * recorte nunca entrega. São os da camada que ela não vê (o barranco mora em Terreno, a plataforma em Chão) e os que MORAM na zona oculta
@@ -130,7 +190,7 @@ function barrancoDoPasso(map: MapData, barranco: BarrancoDoMapa, abertas: Readon
  * segura lá dentro como em volta. A sala secreta que já abriu para `quem` está na tela dele, e o que há nela segura. Nada
  * saiu: o mesmo mapa.
  */
-export function semORelevoEscondido(map: MapData, piso: number, quem: QuemVe): MapData {
+function semORelevoEscondido(map: MapData, piso: number, quem: QuemVe): MapData {
   const { barranco, plataformas } = map
   if (barranco === undefined && plataformas === undefined) return map
   const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))

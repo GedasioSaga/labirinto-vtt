@@ -25,7 +25,7 @@ import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protoc
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
 import type { KenoPlayerMessage } from '../../net/protocoloDoKeno'
 import type { PedidoDoKeno } from '../estadoDoKeno'
-import { CASSINO_BATALHA_AVISO_MS, CASSINO_DESISTE_MS, CASSINO_REPETE_MS, desistirDoKeno, pararDeEsperar, type CassinoDoJogador } from '../estadoDoCassino'
+import { CASSINO_BATALHA_AVISO_MS, CASSINO_DESISTE_MS, CASSINO_REPETE_MS, desistirDoKeno, estouNaPeca, pararDeEsperar, type CassinoDoJogador } from '../estadoDoCassino'
 import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
@@ -453,7 +453,10 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     entrarNoCassino() {
       const cassino = ctx.state.cassino
-      if (cassino?.perguntando === true) ctx.setState({ cassino: { ...cassino, perguntando: false } })
+      if (cassino?.perguntando !== true) return
+      ctx.setState({ cassino: { ...cassino, perguntando: false } })
+      // O mestre precisa saber já, e não na primeira aposta: a rodada do keno espera por quem está na mesa.
+      ctx.enviarCassino(estouNaPeca(cassino))
     },
 
     girarNoCassino({ valor, linhas }) {

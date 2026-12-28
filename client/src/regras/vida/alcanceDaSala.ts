@@ -1,4 +1,4 @@
-import type { MapData, RegionPoint, Wall } from '../../types/map'
+import type { DoorState, MapData, RegionPoint, Wall } from '../../types/map'
 import { distanciaAoTraco } from '../../lib/caminhamento/malha'
 import { segmentsIntersect } from '../../lib/collision'
 import { mapaDoPiso } from '../../lib/pisos'
@@ -62,11 +62,14 @@ function longeDoContorno(pontos: readonly RegionPoint[], p: Ponto): number {
 const PORTA_NO_CONTORNO_CASAS = 0.25
 const PARA_DENTRO_DA_PORTA_CASAS: readonly number[] = [0.5, 0.75, 1]
 
-/** O ponto livre logo para dentro de cada porta no contorno da sala (a secreta também: ela também dá na sala). */
-function sementesDasPortas(map: MapData, s: SalaDaVida, livre: (p: Ponto) => boolean): Ponto[] {
+/**
+ * O ponto livre logo para dentro de cada porta no contorno da sala (a secreta também: ela também dá na sala). `serve` deixa
+ * só as portas que quem pergunta quer (`gente/beira.ts`: ninguém sai de uma porta secreta à vista do jogador).
+ */
+export function sementesDasPortas(map: MapData, s: SalaDaVida, livre: (p: Ponto) => boolean, serve: (porta: DoorState) => boolean = () => true): Ponto[] {
   const g = s.grid
   const out: Ponto[] = []
-  const portas: readonly Wall[] = mapaDoPiso(map, s.piso).walls.filter((w) => w.door !== null)
+  const portas: readonly Wall[] = mapaDoPiso(map, s.piso).walls.filter((w) => w.door !== null && serve(w.door))
   for (const w of portas) {
     const meio = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }
     const comprimento = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)

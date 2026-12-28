@@ -5,6 +5,7 @@ import type { Leito } from '../../../regras/moradia/leitos'
 import { meioDaCasinha } from '../../../regras/moradia/espacoDeParedes'
 import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regras/moradia/lugares'
 import { camasGravadas, chaveDoMorador, moradiaDaCena, repartirAsCamas, type CasaComGente, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
+import { type EventosNasCasas, quemVaiAFesta } from '../../../regras/populacao/eventosNaCena'
 import { type PessoaDaLoja, pessoasDasLojas } from '../../../regras/populacao/loja/pessoas'
 import { paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { abismosDoMapa } from '../../abismoPintado'
@@ -13,7 +14,9 @@ import { distanciaAoTraco, folgaDaParede, type MapaDoCaminho } from '../../camin
 import type { MotorDosNpcs, MudancaDePorta } from '../../caminhamento/tiqueDosNpcs'
 import { paredesDoNpc } from '../../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../pisos'
+import { alcanceDaCena } from '../assentosDaCena'
 import { escadaPara } from '../escadas'
+import { alvoDoFazer } from '../gente/fazer'
 import { chaveDoFigurante } from '../gente/passo'
 import { salaDaVida, sortearPontoNaSala } from '../sala'
 import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte, VELOCIDADE_DO_FIGURANTE, virar } from '../tipos'
@@ -24,6 +27,8 @@ import type { EstadoDoMorador, LugarNaLoja, MetaDoMorador, MoradorPreso } from '
  * escada); quem cuida de loja vai ao balcão no horário dela e volta depois; à noite cada um vai para a sua cama e deita.
  * Diferente da gente de fundo (`gente/passo.ts`), que não sai da sala nem abre porta: aqui quem anda é o mesmo andarilho
  * da ficha com rotina (`lib/caminhamento/andarilho.ts`), com a mesma agenda e a mesma malha.
+ * Os EVENTOS DA CIDADE (27/12/2026) mudam só o que cada um quer agora: na feira há mais gente na fila das lojas; no toque de recolher
+ * ninguém tem loja, então cada um vai para casa (de noite, para a cama); na festa, parte dos que não trabalham vai à sala dela.
  *
  * Puro: entra a cena, saem as pessoas e as portas mexidas. Quem não chega à cama ou ao balcão guarda o motivo (`preso`).
  */
@@ -39,6 +44,8 @@ export interface EntradaDosMoradores {
   periodo: Periodo
   sorte: Sorte
   motor: MotorDosNpcs
+  /** O que os eventos da cidade fazem com esta cena agora; `null` ou ausente = nenhum. */
+  eventos?: EventosNasCasas | null
 }
 
 export interface PassoDosMoradores {
@@ -59,6 +66,9 @@ const ESPERA_EM_CASA_MIN_MS = 5000
 const ESPERA_EM_CASA_SORTEIO_MS = 14000
 /** Quem não achou caminho tenta de novo depois disto. */
 const TENTAR_DE_NOVO_MS = 20_000
+/** Quanto olha a festa de um lugar antes de ir a outro. */
+const ESPERA_NA_FESTA_MIN_MS = 9000
+const ESPERA_NA_FESTA_SORTEIO_MS = 12_000
 /** O lado da cama: a esta distância da beira dela, em casas. */
 const LADO_DA_CAMA_CASAS = 0.3
 const GIRO_POR_SEGUNDO = 7
@@ -70,6 +80,8 @@ const FORA_DE_TUDO: Ponto = { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_IN
 interface Destino {
   readonly ponto: Ponto
   readonly piso: number
+  /** Para onde olha ao chegar; ausente = como chegou. */
+  readonly olha?: number
 }
 
 /** O que cada morador precisa saber neste tique. */
@@ -81,6 +93,8 @@ interface QuemE {
   readonly loja: LojaComDono | null
   /** Atende, ajuda, vigia ou espera na fila de uma loja (`regras/populacao/loja/pessoas.ts`). */
   readonly naLoja: LugarNaLoja | null
+  /** As salas da festa, se ele vai a ela agora; `null` = não vai. */
+  readonly festa: readonly string[] | null
 }
 
 /** O ponto cai em cima do móvel, com o giro dele. */
@@ -128,11 +142,13 @@ class Cena {
 /** As horas em que a loja o segura; sem loja, ou com ela sem poder abrir, nenhuma. */
 const horasDaLoja = (loja: LojaComDono | null): readonly Periodo[] => (loja === null || loja.falta !== null ? [] : loja.abre)
 
-/** O que ele quer nesta hora. */
+/** O que ele quer nesta hora, sem a festa. */
 export function metaDaHora(quem: { leito: Leito | null; loja: LojaComDono | null }, periodo: Periodo): MetaDoMorador {
   if (quem.loja !== null && quem.loja.posto !== null && quem.loja.abre.includes(periodo)) return 'balcao'
   return quem.leito !== null && horaDeDormir(horasDaLoja(quem.loja)) === periodo ? 'cama' : 'casa'
 }
+
+const metaDe = (quem: QuemE, periodo: Periodo): MetaDoMorador => (quem.festa === null ? metaDaHora(quem, periodo) : 'festa')
 
 /** Ao lado da cama: dentro da casa e longe da parede; cama cercada, deita direto de onde se chega (o meio dela). */
 export function ladoDaCama(cena: Cena, quem: QuemE, leito: Leito): Ponto {
@@ -180,9 +196,20 @@ function pontoDaCasa(cena: Cena, quem: QuemE, piso: number, aqui: Ponto): Destin
   return parte === undefined || ponto === null ? null : { ponto, piso: parte.piso }
 }
 
+/** Um lugar na festa, em meia roda na frente do que há para ver, onde se chega da porta da sala; `null` = não há. */
+function pontoDaFesta(cena: Cena, quem: QuemE): Destino | null {
+  const { map, sorte } = cena.e
+  const salas = quem.festa ?? []
+  const sala = salaDaVida(map, salas[Math.floor(sorte() * salas.length)] ?? '')
+  if (sala === null) return null
+  const alcance = alcanceDaCena(map, sala.sala.id)
+  const alvo = alvoDoFazer(map, sala, 'assiste', folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid), sorte, quem.n, (p) => (alcance === null || alcance.chega(p)) && cena.foraDosMoveis(sala.piso, p))
+  return alvo === null ? null : { ponto: alvo.ponto, piso: sala.piso, ...(alvo.olha === undefined ? {} : { olha: alvo.olha }) }
+}
+
 function nascer(cena: Cena, quem: QuemE, id: number): Figurante | null {
   const { agora, sorte, periodo } = cena.e
-  const meta = metaDaHora(quem, periodo)
+  const meta = metaDe(quem, periodo)
   const comum = { id, area: areaDaCasa(quem.casa), angAlvo: null, vel: VELOCIDADE_DO_FIGURANTE * (0.8 + sorte() * 0.4), alvo: null, caminho: null, proximo: 0, aguardando: false, desisteEm: 0 }
   const estado = { casa: quem.casa, n: quem.n, cama: quem.leito?.chave ?? null, meta, desde: agora, trecho: null }
   if (meta === 'cama' && quem.leito !== null) {
@@ -191,6 +218,11 @@ function nascer(cena: Cena, quem: QuemE, id: number): Figurante | null {
   }
   const posto = meta === 'balcao' ? (quem.loja?.posto ?? null) : null
   if (posto !== null) return { ...comum, x: posto.x, y: posto.y, ang: posto.olha, esperaAte: 0, morador: { ...estado, piso: posto.piso, fase: 'atende' } }
+  const naFesta = meta === 'festa' ? pontoDaFesta(cena, quem) : null
+  if (naFesta !== null) {
+    const { ponto, piso, olha } = naFesta
+    return { ...comum, x: ponto.x, y: ponto.y, ang: olha ?? sorte() * Math.PI * 2, esperaAte: agora + sorte() * ESPERA_NA_FESTA_SORTEIO_MS, morador: { ...estado, piso, fase: 'anda' } }
+  }
   const pisoDele = quem.leito?.piso ?? quem.lugar.pisos[0] ?? 0
   const parte = quem.lugar.partes.find((p) => p.piso === pisoDele) ?? quem.lugar.partes[0]
   const ponto = parte === undefined ? null : pontoNaParte(cena, parte)
@@ -201,17 +233,19 @@ function nascer(cena: Cena, quem: QuemE, id: number): Figurante | null {
 type Destinar = (m: EstadoDoMorador) => Destino | null
 
 /** Anda um tique rumo ao destino da meta; `chegou` diz que está nele. */
-function andar(cena: Cena, f: Figurante, m: EstadoDoMorador, destinar: Destinar, portas: MudancaDePorta[]): { f: Figurante; m: EstadoDoMorador; chegou: boolean } {
+function andar(cena: Cena, parado: Figurante, m: EstadoDoMorador, destinar: Destinar, portas: MudancaDePorta[]): { f: Figurante; m: EstadoDoMorador; chegou: boolean } {
   const { agora, dtMs, motor, map, sceneId } = cena.e
   const { agenda } = motor
-  const chave = chaveDoFigurante(sceneId, f.id)
+  const chave = chaveDoFigurante(sceneId, parado.id)
+  let f = parado
   let atual = m
   if (atual.trecho === null) {
     const destino = destinar(atual)
     if (destino === null) return { f: { ...f, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: atual, chegou: false }
+    f = { ...f, olhaNoAlvo: destino.olha }
     const escada = destino.piso === atual.piso ? null : escadaPara(map, atual.piso, destino.piso, f)
     if (destino.piso !== atual.piso && escada === null) {
-      const preso: MoradorPreso | undefined = atual.meta === 'casa' ? undefined : { meta: atual.meta, motivo: 'sem-escada', portas: [] }
+      const preso: MoradorPreso | undefined = atual.meta === 'cama' || atual.meta === 'balcao' ? { meta: atual.meta, motivo: 'sem-escada', portas: [] } : undefined
       return { f: { ...f, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...atual, ...(preso === undefined ? {} : { preso }) }, chegou: false }
     }
     const { escadaPara: _velha, deixou = [], ...resto } = atual
@@ -246,6 +280,8 @@ function andar(cena: Cena, f: Figurante, m: EstadoDoMorador, destinar: Destinar,
   if (fim.tipo === 'desistiu') {
     const semTrecho = { ...atual, ...largarTrecho({ trecho: tique.andarilho }) }
     if (atual.meta === 'casa') return { f: { ...andou, esperaAte: agora + ESPERA_EM_CASA_MIN_MS }, m: semTrecho, chegou: false }
+    // Não chegar à festa não é problema para o mestre resolver: ele tenta de novo depois.
+    if (atual.meta === 'festa') return { f: { ...andou, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: semTrecho, chegou: false }
     return { f: { ...andou, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: { ...semTrecho, preso: { meta: atual.meta, motivo: fim.motivo, portas: fim.portas } }, chegou: false }
   }
   if (atual.escadaPara !== undefined) {
@@ -305,7 +341,7 @@ function mover(cena: Cena, antes: Figurante, estado: EstadoDoMorador, quem: Quem
   const { leito } = quem
   const camaDele = leito?.chave ?? null
   const mudouDeCama = estado.cama !== camaDele
-  const pronto = comMetaDaHora(cena, antes, mudouDeCama ? { ...estado, cama: camaDele, trecho: null } : estado, metaDaHora(quem, periodo))
+  const pronto = comMetaDaHora(cena, antes, mudouDeCama ? { ...estado, cama: camaDele, trecho: null } : estado, metaDe(quem, periodo))
   const { f, m } = pronto
   const ficar = (): Figurante => (f === antes && m === antes.morador ? antes : { ...f, morador: m })
 
@@ -329,6 +365,7 @@ function mover(cena: Cena, antes: Figurante, estado: EstadoDoMorador, quem: Quem
   const destinar: Destinar = (dele) => {
     if (dele.meta === 'balcao') return posto === null ? null : { ponto: { x: posto.x, y: posto.y }, piso: posto.piso }
     if (dele.meta === 'cama' && leito !== null) return { ponto: ladoDaCama(cena, quem, leito), piso: leito.piso }
+    if (dele.meta === 'festa') return pontoDaFesta(cena, quem)
     return pontoDaCasa(cena, quem, dele.piso, f)
   }
   const andou = andar(cena, f, m.fase === 'anda' ? m : { ...m, fase: 'anda' }, destinar, portas)
@@ -338,6 +375,7 @@ function mover(cena: Cena, antes: Figurante, estado: EstadoDoMorador, quem: Quem
   if (m.meta === 'cama' && leito !== null) {
     return { ...andou.f, ang: leito.cabeca, morador: { ...chegou, fase: 'deita', desde: agora, de: { x: andou.f.x, y: andou.f.y }, ate: { x: leito.x, y: leito.y } } }
   }
+  if (m.meta === 'festa') return { ...andou.f, ang: andou.f.olhaNoAlvo ?? andou.f.ang, esperaAte: agora + ESPERA_NA_FESTA_MIN_MS + sorte() * ESPERA_NA_FESTA_SORTEIO_MS, morador: chegou }
   return { ...andou.f, esperaAte: agora + ESPERA_EM_CASA_MIN_MS + sorte() * ESPERA_EM_CASA_SORTEIO_MS, morador: chegou }
 }
 
@@ -395,13 +433,23 @@ function comLugarNaLoja(f: Figurante, agora: LugarNaLoja | null): Figurante {
   return antes?.lojaId === agora.lojaId && antes.papel === agora.papel && antes.lugar === agora.lugar ? f : { ...f, morador: { ...resto, naLoja: agora } }
 }
 
+/** Quem vai à festa agora, pela chave: a força dela em % dos que não trabalham nem esperam em loja nenhuma nesta hora. */
+function naFesta(casas: readonly CasaComGente[], daLoja: ReadonlyMap<string, PessoaDaLoja>, e: EntradaDosMoradores): ReadonlySet<string> {
+  const festa = e.eventos?.festa
+  if (festa === undefined || festa === null) return new Set()
+  const livres = casas.flatMap(({ casa, quem }) => quem.map((n) => chaveDoMorador({ casa: casa.id, n }))).filter((chave) => metaDaHora({ leito: null, loja: daLoja.get(chave)?.loja ?? null }, e.periodo) !== 'balcao')
+  return quemVaiAFesta(livres, festa.valor)
+}
+
 /** Um tique dos moradores da cena. Sem casa ligada, ninguém. */
 export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
   const { casas } = moradiaDaCena(e.map)
   const daChave = new Map<string, Figurante>()
   for (const f of e.moradores) if (f.morador !== undefined) daChave.set(chaveDoMorador(f.morador), f)
   // Quem atende, a equipe e a fila: cada um com o lugar dele no balcão.
-  const daLoja = new Map(pessoasDasLojas(e.map, e.periodo, e.agora).map((p) => [chaveDoMorador(p.quem), p]))
+  const trabalham = e.eventos?.todosEmCasa === true ? [] : pessoasDasLojas(e.map, e.periodo, e.agora, e.eventos?.filaDaFeira ?? 0)
+  const daLoja = new Map(trabalham.map((p) => [chaveDoMorador(p.quem), p]))
+  const vao = naFesta(casas, daLoja, e)
   const cena = new Cena(e)
   const moradores: Figurante[] = []
   const portas: MudancaDePorta[] = []
@@ -412,8 +460,9 @@ export function passoDosMoradores(e: EntradaDosMoradores): PassoDosMoradores {
     if (lugar === null) return []
     const camas = camasDaCasa(c, daChave)
     return quem.map((n): QuemE => {
-      const pessoa = daLoja.get(chaveDoMorador({ casa: casa.id, n }))
-      return { casa: casa.id, n, lugar, leito: camas.get(n) ?? null, loja: pessoa?.loja ?? null, naLoja: naLojaDe(pessoa) }
+      const chave = chaveDoMorador({ casa: casa.id, n })
+      const pessoa = daLoja.get(chave)
+      return { casa: casa.id, n, lugar, leito: camas.get(n) ?? null, loja: pessoa?.loja ?? null, naLoja: naLojaDe(pessoa), festa: vao.has(chave) ? (e.eventos?.festa?.salas ?? null) : null }
     })
   })
   const eram = reconhecer(e.moradores, daChave, pedidos)

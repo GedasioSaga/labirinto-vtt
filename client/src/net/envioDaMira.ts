@@ -3,7 +3,7 @@ import type { BatalhaMiraMessage } from './protocoloDaBatalha'
 
 /**
  * FASE D DO ALCANCE (docs/design/habilidades/ALCANCE.md §6): a mira desta tela vai à mesa. Só sai
- * quando o que a mesa vê muda (a ação, o lado, o ponto, o centro): o mouse que corre dentro da
+ * quando o que a mesa vê muda (a ação, o lado, o ponto, o centro; para o mestre, os marcados): o mouse que corre dentro da
  * mesma casa não manda nada. E no máximo uma a cada `INTERVALO_DA_MIRA_MS` (o host tem teto de 10
  * por segundo): a última fica guardada e sai no fim do intervalo. Fechar sai na hora.
  *
@@ -24,6 +24,7 @@ export function mensagemDaMira(mira: MiraNoMapa | null): BatalhaMiraMessage {
     ...(mira.direcao === null ? {} : { direcao: mira.direcao }),
     ...(fio.ponto === undefined ? {} : { ponto: fio.ponto }),
     ...(fio.centroId === undefined ? {} : { centroId: fio.centroId }),
+    ...(fio.alvos === undefined ? {} : { alvos: [...fio.alvos] }),
   }
 }
 

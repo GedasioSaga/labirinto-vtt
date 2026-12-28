@@ -48,7 +48,7 @@ import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, l
 import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
 import { alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
 import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
-import { balaAoAbrir, OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
+import { OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
 import { LinhaDoAlvo } from './daMiraDoGolpe/LinhaDoAlvo'
 import { ChavesDosAjustes } from './daMiraDoGolpe/ChavesDosAjustes'
 import { SeloDaMira } from './daMiraDoGolpe/SeloDaMira'
@@ -72,8 +72,8 @@ export { type EscolhaDaMira, pedidoDoGolpe } from './daMiraDoGolpe/pedidoDaMira'
  * alvo que o golpe acerta (Q6). Atacar com arma de balas: a escolha da bala
  * ("Sem bala especial" = o dano da arma) refaz o Dano base e a conta, e o
  * pedido leva o `balaId`. Na técnica cuja fórmula diz "Dano da Bala" (tipos
- * de habilidade F1), a mesma escolha refaz a conta da técnica; o pedido de
- * habilidade não tem `balaId`: a bala vai no dano de cada alvo.
+ * de habilidade F1), a mesma escolha refaz a conta da técnica. A mira abre com
+ * a bala que sai sem escolha, a do pente (`balaQueSai`).
  *
  * Tipos de habilidade F2: Buff começa marcado em quem usa (aliados também
  * marcáveis) e não pede reação; Debuff mira um inimigo, que reage (esquivou,
@@ -169,14 +169,12 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const [armaId, setArmaId] = useState<string | null>(golpe.armas?.[0]?.id ?? null)
   const armaEscolhida = golpe.armas?.find((arma) => arma.id === armaId) ?? null
   const [foco, setFoco] = useState<string | null>(() => marcados[0] ?? null)
-  const [baseTexto, setBaseTexto] = useState(() => {
-    const dano = balaAoAbrir(golpe)?.dano ?? golpe.dano
-    return dano.valor === null ? '' : String(dano.valor)
-  })
+  // O dano do golpe já é o do tiro com a bala que sai (`balaQueSai`, a mesma conta da Mesa do mestre e do host).
+  const [baseTexto, setBaseTexto] = useState(golpe.dano.valor === null ? '' : String(golpe.dano.valor))
   const [editados, setEditados] = useState<Readonly<Record<string, string>>>({})
   const [surpresa, setSurpresa] = useState(false)
-  // Pedido de 26/11: a bala perfurante com que a mira abre (a primeira com munição) já liga o Perfurante.
-  const [perfurante, setPerfurante] = useState(() => golpe.perfurante || balaAoAbrir(golpe)?.perfurante === true)
+  // Pedido de 26/11: a bala perfurante com que a mira abre já vem no Perfurante do golpe.
+  const [perfurante, setPerfurante] = useState(golpe.perfurante)
   // Quanto perfura: o número que a habilidade diz ("perfura 50%") ou 100 (tudo direto no HP).
   const [perfuracaoTexto, setPerfuracaoTexto] = useState(String(golpe.perfuracao ?? PERFURACAO_MAX))
   const [custoTexto, setCustoTexto] = useState(golpe.custo.tipo === 'pergunta' && golpe.custo.sugestao !== null ? String(golpe.custo.sugestao) : '')
@@ -191,7 +189,9 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const [respostasDosRequisitos, setRespostasDosRequisitos] = useState<Readonly<Record<string, string | number>>>({})
   const perguntasDosRequisitos = useMemo(() => (golpe.forcarRequisitos === true || golpe.perguntasDosRequisitos === undefined ? [] : golpe.perguntasDosRequisitos(respostasDosRequisitos)), [golpe, respostasDosRequisitos])
   const mudanca = mudancaNaMira(golpe, respostas)
-  const danoDaOpcao = opcao?.dano ?? mudanca.dano ?? armaEscolhida?.dano ?? golpe.dano
+  // B07: o golpe sem bala nenhuma; sem `balaQueSai`, o próprio golpe.
+  const semBala = golpe.semBala ?? golpe
+  const danoDaOpcao = opcao?.dano ?? mudanca.dano ?? armaEscolhida?.dano ?? semBala.dano
   // F3: o selo sugerido começa marcado; desmarcar tira do golpe.
   const sugerido = opcao?.selo ?? (mudanca.selo === undefined ? golpe.selo : mudanca.selo) ?? null
   const [comSelo, setComSelo] = useState(sugerido !== null)
@@ -213,9 +213,15 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   // A bala da arma (Atacar com arma de fogo ou híbrida): `null` = sem bala especial, o dano da arma.
   const balas = golpe.balas ?? SEM_BALAS
   // MUNIÇÃO: a arma do Acervo que exige munição abre com a primeira que a mochila tem (não há "Sem bala especial").
-  const [balaId, setBalaId] = useState<string | null>(() => balaAoAbrir(golpe)?.id ?? null)
+  const [balaId, setBalaId] = useState<string | null>(golpe.balaQueSai ?? null)
   const balaEscolhida = balaId === null ? null : (balas.find((bala) => bala.id === balaId) ?? null)
   const danoAtual = balaEscolhida?.dano ?? danoDaOpcao
+  /** Troca a bala marcada e o Perfurante com ela (pedido de 26/11): a perfurante o liga; a comum e o sem bala voltam ao do golpe. */
+  const marcarBala = (id: string | null) => {
+    if (id === balaId) return
+    setBalaId(id)
+    setPerfurante(semBala.perfurante || balas.find((bala) => bala.id === id)?.perfurante === true)
+  }
   const caixas = useRef<Map<string, HTMLInputElement>>(new Map())
   // D8: os ajustes finos (Dano base, Calcular, o dano de cada alvo, Surpresa, Perfurante) atrás do "Ajustar".
   const [ajustando, setAjustando] = useState(false)
@@ -480,7 +486,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
    * Tipos de habilidade F4: trocar a opção refaz o Dano base (o do texto dela,
    * ou o da técnica) e o selo sugerido (o dela, ou o da técnica), marcado de
    * novo; os danos editados por alvo voltam à conta. A opção com dano próprio
-   * tira a bala (a conta da bala é a da fórmula da técnica).
+   * tira a bala (a conta da bala é a da fórmula da técnica); a sem, volta à que sai.
    */
   const escolherOpcao = (chave: string) => {
     const escolhida = opcoes?.find((candidata) => candidata.chave === chave)
@@ -489,7 +495,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     const selo = escolhida.selo ?? golpe.selo ?? null
     setErro(null)
     setOpcaoChave(chave)
-    if (escolhida.dano !== null) setBalaId(null)
+    marcarBala(escolhida.dano === null ? (golpe.balaQueSai ?? null) : null)
     setBaseTexto(dano.valor === null ? '' : String(dano.valor))
     setEditados({})
     setComSelo(selo !== null)
@@ -507,10 +513,12 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     if (respostas[chave] === valor) return
     const novas = { ...respostas, [chave]: valor }
     const depois = mudancaNaMira(golpe, novas)
-    const dano = opcao?.dano ?? depois.dano ?? golpe.dano
+    const proprio = opcao?.dano ?? depois.dano ?? null
+    const dano = proprio ?? golpe.dano
     setErro(null)
     setRespostas(novas)
-    setBalaId(null)
+    // Como na opção: o dano próprio da resposta tira a bala; sem ele, a mira volta à que sai.
+    marcarBala(proprio === null ? (golpe.balaQueSai ?? null) : null)
     setBaseTexto(dano.valor === null ? '' : String(dano.valor))
     setEditados({})
     if (depois.selo !== undefined) {
@@ -535,9 +543,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const escolherBala = (id: string | null) => {
     const dano = id === null ? danoDaOpcao : (balas.find((bala) => bala.id === id)?.dano ?? danoDaOpcao)
     setErro(null)
-    setBalaId(id)
-    // Pedido de 26/11: a bala perfurante liga o Perfurante (a mesma regra do golpe perfurante); a comum volta ao do golpe.
-    setPerfurante(golpe.perfurante || (id !== null && balas.find((bala) => bala.id === id)?.perfurante === true))
+    marcarBala(id)
     setBaseTexto(dano.valor === null ? '' : String(dano.valor))
     setEditados({})
   }
@@ -740,7 +746,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                 marcada={balaId === null}
                 titulo="Sem bala especial"
                 danoTexto={golpe.tipo === 'habilidade' ? 'bala 0' : 'o da arma'}
-                total={golpe.dano}
+                total={semBala.dano}
                 detalhe={golpe.tipo === 'habilidade' ? 'O "Dano da Bala" da fórmula vale 0.' : 'Atira com o dano da própria arma.'}
                 onEscolher={() => escolherBala(null)}
               />

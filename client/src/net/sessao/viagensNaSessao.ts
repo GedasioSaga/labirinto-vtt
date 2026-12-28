@@ -352,7 +352,7 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     if (!check.ok) return reject(check.reason)
     const { travel } = check
     // VEÍCULO COM MAPA DE DENTRO: cheio, ou sem chão em volta para sair. Só no pedido dele: o "Deixar ir" passa por cima.
-    const recusa = recusaDaPortaDoVeiculo(travel, quemPassa(playerId, travel), world, ownership)
+    const recusa = recusaDaPortaDoVeiculo(travel, quemPassa(playerId, travel), world, ownership, { playerId, secretReveals })
     if (recusa !== null) return reject(recusa)
     // BARRADA do outro lado (um jogador barrou o par): nada vai direto — nem
     // livre, nem passe, nem chave —, vira pedido ao mestre, que decide a
