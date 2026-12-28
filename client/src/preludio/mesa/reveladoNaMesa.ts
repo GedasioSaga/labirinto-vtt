@@ -63,15 +63,21 @@ function lerRetratos(midias: readonly string[]): void {
   ).then(publicar)
 }
 
+/** A campanha do mapa aberto agora, com o Prelúdio já lido (`campanhaDaMesa`). */
+export function campanhaDoMapaAberto(): string | null {
+  const { verbetes, campanhas, emJogo } = usePreludio.getState()
+  const pastaId = useAdventureStore.getState().pasta?.pastaId ?? null
+  return campanhaDaMesa(pastaId, emJogo === null ? null : (verbetes.get(emJogo) ?? null), campanhas)
+}
+
 function publicar(): void {
-  const { carga, verbetes, revelados, campanhas, emJogo } = usePreludio.getState()
+  const { carga, verbetes, revelados } = usePreludio.getState()
   // Lendo de novo: vale o que já se sabia. Não abriu: ninguém lê nada do Prelúdio.
   if (carga.t !== 'pronta') {
     if (carga.t === 'falhou') usePreludioNaMesa.setState({ mesa: null, campanhaId: null, revelar: null, oQueVai: null })
     return
   }
-  const pastaId = useAdventureStore.getState().pasta?.pastaId ?? null
-  const campanhaId = campanhaDaMesa(pastaId, emJogo === null ? null : (verbetes.get(emJogo) ?? null), campanhas)
+  const campanhaId = campanhaDoMapaAberto()
   lerRetratos(retratosDaMesa(campanhaId, verbetes, revelados))
   const mesa = montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe: (midia) => retratos.get(midia) })
   // Antes de avisar as pontes: ocultar tira o nome do mapa na mesma mensagem que oculta o resto.

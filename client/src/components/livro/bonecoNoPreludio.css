@@ -1,3 +1,6 @@
 /* A página do boneco no Prelúdio, no alto da ficha: uma linha só, para não empurrar o Nome e as Condições para baixo. */
 .lb-pino-ligado.lb-boneco-no-preludio { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 12px; }
 .lb-boneco-no-preludio__quem { flex: 1 1 120px; min-width: 0; }
+/* O que o Guardar, ou o Desfazer dele, acabou de fazer: na linha de baixo, da largura toda. */
+.lb-boneco-no-preludio__frase { flex: 1 0 100%; margin: 0; color: var(--lb-color-parchment-dim); font: 400 var(--lb-font-size-sm)/1.4 var(--lb-font-sans); }
+.lb-boneco-no-preludio__frase[role='alert'] { color: #f0897f; }
