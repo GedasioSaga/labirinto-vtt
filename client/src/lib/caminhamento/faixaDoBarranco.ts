@@ -12,7 +12,7 @@ import { corridas, ehParedeDoBarranco, geosDoBarranco, pontoAfastado, segmentosQ
 import { segmentsIntersect } from '../collision'
 import { caixaDosPontos, repartirPelasCasas, type CaixaNoMapa, type PorCasa } from '../../regras/movimento/porCasa'
 import type { MapData, RegionPoint } from '../../types/map'
-import { maisPerto } from './curvas'
+import { maisPerto } from '../doBarranco/curvas'
 
 /**
  * Quanto o caminho guarda da linha do barranco, em fração da casa. A linha já vem afastada pelo corpo: outra folga inteira

@@ -1,7 +1,7 @@
 import type { Point } from '../../pixi/world'
 import type { MapData, Token } from '../../types/map'
 import { abismosDoMapa } from '../abismoPintado'
-import { faixaDoBarranco } from '../doBarranco/faixa'
+import { faixaDoBarranco } from './faixaDoBarranco'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
 import { atravessaOBarranco, atravessaOBuraco } from '../../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, porCimaDoQueElaPassa } from '../../regras/movimento/paredes'
