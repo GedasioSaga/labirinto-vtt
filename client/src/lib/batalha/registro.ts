@@ -13,9 +13,9 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { vidasDaLinha, type LeitorDasVidas } from '../../regras/batalha/vidasNoRegistro'
 import type { AutorDaAcao } from './turnos'
 import type { TrocaDeNomes } from './nomesParaOJogador'
-import type { LinhaDoRegistro, LinhaParaJogador, ParteDaFicha, Reversao, TipoDaLinha } from './doRegistro/tipos'
+import type { LinhaDoRegistro, LinhaParaJogador, ParteDaFicha, Reversao, TextosDaLinha, TipoDaLinha } from './doRegistro/tipos'
 import { partesDe } from './doRegistro/vez'
-export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, CausaDaLinha, LinhaDoRegistro, LinhaParaJogador, VidaNaLinha } from './doRegistro/tipos'
+export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, CausaDaLinha, LinhaDoRegistro, LinhaParaJogador, TextosDaLinha, VidaNaLinha } from './doRegistro/tipos'
 export { mudancasDaVez, vezSemOsSelosDesfeitos, semOGastoNaFotoDaVez, semARecargaNasVezes } from './doRegistro/vez'
 export { reverterTurnos } from './doRegistro/reverter'
 
@@ -119,6 +119,12 @@ function escondeOAutor({ autor, envolve }: LinhaDoRegistro, ctx: ContextoDoRegis
   return autor.tipo === 'jogador' && autor.playerId !== ctx.playerId && envolve.tokenIds.some((id) => ctx.disfarcadas?.has(id) === true)
 }
 
+/** O texto da linha para ele: o inteiro, ou o público se falta a ele uma das fichas de `segredoDe` (na Arena, onde todas são de todos, não falta). */
+function textoParaJogador({ texto, publico, envolve }: LinhaDoRegistro, ctx: ContextoDoRegistro): string {
+  const dele = publico === undefined || publico.segredoDe.every((id) => ctx.personagensVisiveis.has(id)) ? texto : publico.texto
+  return (ctx.nomes === undefined ? dele : ctx.nomes(dele, envolve.tokenIds)).slice(0, REGISTRO_TEXTO_MAX)
+}
+
 /**
  * O registro como o jogador o vê: só as linhas cujas fichas estão todas no
  * recorte dele e cujos personagens são dele ou de aliado; nunca a de ficha de
@@ -138,7 +144,7 @@ export function registroParaJogador(linhas: readonly LinhaDoRegistro[], ctx: Con
       id: linha.id,
       rodada: linha.rodada,
       autor: semAutor ? AUTOR_SEM_NOME : nomeNoFio(autor),
-      texto: (ctx.nomes === undefined ? linha.texto : ctx.nomes(linha.texto, linha.envolve.tokenIds)).slice(0, REGISTRO_TEXTO_MAX),
+      texto: textoParaJogador(linha, ctx),
       podeDesfazer: podeDesfazer(linha, quem, ctx.minhaVez),
     }
     if (linha.desfeita !== undefined) paraJogador.desfeita = { por: semAutor && linha.desfeita.por === autor ? AUTOR_SEM_NOME : nomeNoFio(linha.desfeita.por) }
@@ -170,6 +176,16 @@ export function proximoSeq(registro: readonly LinhaDoRegistro[]): number {
 /** O texto da linha no teto do fio. */
 export function textoDaLinha(texto: string): string {
   return texto.length <= REGISTRO_TEXTO_MAX ? texto : `${texto.slice(0, REGISTRO_TEXTO_MAX - 1)}…`
+}
+
+/** Os textos da linha, cada um no teto do fio. */
+export function textosNoTeto({ texto, publico }: TextosDaLinha): TextosDaLinha {
+  return { texto: textoDaLinha(texto), ...(publico === undefined ? {} : { publico: { ...publico, texto: textoDaLinha(publico.texto) } }) }
+}
+
+/** Os textos com `mais` no fim de cada um. */
+export function comNoFim({ texto, publico }: TextosDaLinha, mais: string): TextosDaLinha {
+  return { texto: `${texto}${mais}`, ...(publico === undefined ? {} : { publico: { ...publico, texto: `${publico.texto}${mais}` } }) }
 }
 
 /** A linha riscada: `por` já é o nome que aparece ("Mestre", "Lia", "Mestre (em parte)"). Já desfeita: a mesma lista. */

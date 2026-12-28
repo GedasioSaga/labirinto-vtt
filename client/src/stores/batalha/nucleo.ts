@@ -7,11 +7,11 @@ import type { StoreApi } from 'zustand/vanilla'
 import { combateVazio, CONTRAS_MAX, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type SoForaDaVez } from '../../lib/batalha/combate'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
 import { agarroesEmDia, textoDosPares, textoDosSoltos, type ContextoDoAgarrao } from '../../lib/batalha/agarrao'
-import { novoIdDeLinha, textoDaLinha } from '../../lib/batalha/registro'
+import { comNoFim, novoIdDeLinha, textosNoTeto, type TextosDaLinha } from '../../lib/batalha/registro'
 import { textoDoPermitido } from '../../lib/batalha/foraDaVez'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import { recursoDoCusto, recursoDoEscudo, tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
-import { ajustesDoCusto, textoDoGolpe } from '../../lib/batalha/golpe'
+import { ajustesDoCusto, textosDoGolpe } from '../../lib/batalha/golpe'
 import { avisoAoCairDe, mecanicaDoCartao } from '../../lib/batalha/mecanicasAMao'
 import { GATILHOS_DE_PERTO } from '../../lib/batalha/mecanica/pecas'
 import type { Casa } from '../../lib/batalha/blocos'
@@ -462,7 +462,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       const tokenIds = [...new Set([...feito.entraram, ...feito.sairam.map(({ selo }) => selo)].map((selo) => selo.tokenId))]
       return comMudanca(cena, novos, { tipo: 'selo', texto, causa: 'sozinha', tokenIds, reversao: partes.length === 1 ? partes[0] : { tipo: 'composta', partes } })
     }
-    const junto = { ...ultima, texto: textoDaLinha(`${ultima.texto} · ${texto}`), reversao: { tipo: 'composta', partes: [ultima.reversao, ...partes] } satisfies Reversao }
+    const junto = { ...ultima, ...textosNoTeto(comNoFim(ultima, ` · ${texto}`)), reversao: { tipo: 'composta', partes: [ultima.reversao, ...partes] } satisfies Reversao }
     return { ...cena, turnos: novos, registro: [...cena.registro.slice(0, -1), junto] }
   }
 
@@ -671,7 +671,10 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       gravarCena(sceneKey, comMudanca(cena, novos, { tipo: 'habilidade', texto: `${nomeDoTokenNa(turnos, personagens)(disparo.tokenId)}: ${texto}`, tokenIds: [disparo.tokenId], personagemIds: [disparo.personagemId], reversao: parte }))
       return
     }
-    const junto = { ...ultima, texto: textoDaLinha(`${ultima.texto} · ${texto}`), reversao: { tipo: 'composta', partes: [ultima.reversao, parte] } satisfies Reversao }
+    const nosDois = comNoFim(ultima, ` · ${texto}`)
+    // B34: a pergunta da passiva de NPC é do mestre: o texto público fica como estava.
+    const textos: TextosDaLinha = dono?.tipo !== 'npc' ? nosDois : { texto: nosDois.texto, publico: { texto: ultima.publico?.texto ?? ultima.texto, segredoDe: [...new Set([...(ultima.publico?.segredoDe ?? []), dono.id])] } }
+    const junto = { ...ultima, ...textosNoTeto(textos), reversao: { tipo: 'composta', partes: [ultima.reversao, parte] } satisfies Reversao }
     gravarCena(sceneKey, { ...cena, turnos: novos, registro: [...cena.registro.slice(0, -1), junto] })
   }
 
@@ -897,7 +900,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       // L8c (b): e a linha de cada salto que a reação tinha parado ("não saiu") volta a esperar, como a do golpe.
       for (const id of [parte.golpe.id, ...(parte.saltosParados ?? []).map((parado) => parado.id)]) {
         const voltou = feito.cena.turnos.golpes?.find((golpe) => golpe.id === id)
-        if (voltou !== undefined) registro = linhaAtualizada(registro, voltou.linhaId, textoDoGolpe(voltou, nomeDoToken), [])
+        if (voltou !== undefined) registro = linhaAtualizada(registro, voltou.linhaId, textosDoGolpe(voltou, nomeDoToken), [])
       }
     }
     // Transformações, rodada 2 (motor-4): a forma que esta linha ligou desligou; os invocados "enquanto a forma" que os

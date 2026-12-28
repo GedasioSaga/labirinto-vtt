@@ -91,7 +91,9 @@ export function comADisputaNoUso(lancado: GolpeLancado, disputa: DisputaAMao, ct
     // Resistir não é esquivar (07/12/2026): a saída "esquiva" fecha o alvo sem dano nem selo, e a marca tira o "Esquivar" e o "Ao esquivar".
     return { ...alvo, disputa: `${textoDoTeste}, não pegou: nada acontece`, podeReagir: false, saida: 'esquiva', danoFinal: 0, semDano: true, resistiuNoUso: true }
   })
-  const naoGastou = venceuEm.length === 0 && disputa.seQuemUsaPerde?.devolveOCusto === true
+  // B34: com todos os marcados fora da área não houve teste nenhum: "usar mesmo assim" gasta o golpe.
+  const ninguemNaArea = golpe.alvos.length === 0 && golpe.foraDaArea !== undefined
+  const naoGastou = venceuEm.length === 0 && !ninguemNaArea && disputa.seQuemUsaPerde?.devolveOCusto === true
   const novo = { ...golpe, alvos: naoGastou ? alvos.map((alvo) => ({ ...alvo, disputa: `${alvo.disputa ?? ''} (não gastou SP nem uso)`.trim() })) : alvos }
   const resolvidos = novo.alvos.filter((alvo) => alvo.danoFinal !== undefined)
   if (!naoGastou) return { lancado: { ...lancado, golpe: novo, resolvidos }, venceuEm, naoGastou, testes }

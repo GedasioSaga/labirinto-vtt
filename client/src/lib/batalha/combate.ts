@@ -294,6 +294,16 @@ export interface RolagemDaReacao {
   critico?: number
 }
 
+/** B34: um trecho do que aconteceu com o alvo, com a versão de quem não lê a ficha dele. */
+export interface TrechoDaFicha {
+  /** Como está no `disputa` ou no `reducaoDe` do alvo. */
+  trecho: string
+  /** O que entra no lugar; '' = nada. */
+  publico: string
+  /** O personagem de quem a ficha é. */
+  de: string
+}
+
 export interface AlvoDoGolpe {
   tokenId: string
   personagemId: string | null
@@ -332,6 +342,8 @@ export interface AlvoDoGolpe {
   reducaoDe?: string
   /** F2 (fatia B): a disputa que o app rolou no acerto (Corta Cenoura), já em texto para o registro: "disputa d20 15+1 = 16 contra d20 8+2 = 10, o selo pegou". */
   disputa?: string
+  /** B34: os trechos do registro que têm outra versão para quem não lê a ficha (`textosDoGolpe`). Ausente = o mesmo texto para todos. */
+  segredos?: readonly TrechoDaFicha[]
   /** F2 (fatia D, Revigorar): o que a técnica fez no alvo além do dano, em texto para o registro ("tirou 2 debuffs, curou 100"). */
   nota?: string
   /**
@@ -356,6 +368,8 @@ export interface GolpeDaBatalha {
   nome: string
   /** Fase C do alcance: saiu com alvo ou centro fora das casas acesas, confirmado; a linha diz "(fora do alcance)". */
   foraDoAlcance?: true
+  /** B34: os marcados que ficaram fora da área do golpe confirmado: não estão nos `alvos` (o golpe não os pega), e a linha diz quem são. */
+  foraDaArea?: readonly string[]
   surpresa: boolean
   overload: boolean
   /** Q4: o dano vai direto ao HP, sem gastar o Escudo. O mestre pode trocar enquanto há alvo esperando. */

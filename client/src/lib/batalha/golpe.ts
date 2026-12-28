@@ -29,7 +29,7 @@ import { tiposDoGolpe } from './doGolpe/dano'
 import { motivoDosSaltos, comOsSaltos } from './doGolpe/saltos'
 import { bonusDeQuemAge, contextoDosRequisitosDoGolpe, custoEmSp, combateDe, armaDoPedido, ctxDoItem, contraDoPedido, nomeDaTecnicaDoPedido, acoesDaCarta, semCustoSeDeGraca, fichaDoToken, cartoesDoDono, ligadasDoGolpe, valorNaFichaDe } from './doGolpe/contexto'
 import { motivoDoDanoDasPecas, motivoDaCuraSemConta, motivoDoAlvoDasPecas, type MultiplicadoresNoGolpe, reageSemDanoNoAtacar, comODanoDasPecas, multiplicadoresNoGolpe, furtivoNoAtacar, danoDaArmadilha } from './doGolpe/pecas'
-import { motivoDoAlcance, cartaoDeAjuda, grupoDoCartao, golpeForaDasCasas } from './doGolpe/mira'
+import { motivoDoAlcance, cartaoDeAjuda, foraDaAreaNoPedido, grupoDoCartao, golpeForaDasCasas } from './doGolpe/mira'
 import { tecnicaPedida, motivoDoAtacarComArmaMontada, comOPagoPeloAliado, motivoDoDivide, tecnicaDaArma } from './doGolpe/tecnicaPedida'
 import { comDanoPelaVida, comDanoDividido, comSomaNoDano, semDanoNosAliados, danoSoNoLado, seloDaTecnicaNoGolpe, seloDaPecaNoGolpe, seloDoDiminui, comOsSelosNovos, balaDoGolpe, comOsSelosDoItem, custosDoGolpe, ajustesDoCusto, ajustesDoHpQueCusta } from './doGolpe/partesDoLancar'
 import { MOTIVO_ARMA_NAO_EQUIPADA, motivoSemMunicaoDoPedido, motivoDosAlvos, motivoDoTetoDaArma, motivoDoAlvoProibido, motivoDasRespostasDoPedido, motivoDaLimpeza, motivoDoReviver, motivoDaAreaLonge, motivoDoMetal, motivoDaCuraSemFerido, tecnicaDeAjuda } from './doGolpe/motivos'
@@ -41,7 +41,7 @@ export { sugestaoParaNpc, danoSugeridoDoAtaque } from './doGolpe/npc'
 export { acoesDaCarta, bonusDeQuemAge, contextoDosRequisitosDoGolpe, ctxDoItem, custoEmSp } from './doGolpe/contexto'
 export { tiposDaCausaDoCartao, tiposDoGolpe } from './doGolpe/dano'
 export { rolarReacao, resolverAlvo, passarSemDano, golpePendente } from './doGolpe/reacao'
-export { textoDaRolagem, textoDaReacaoComTecnica, textoDoGolpe } from './doGolpe/textos'
+export { comOsTrechosPublicos, textoDaRolagem, textoDaReacaoComTecnica, textoDoGolpe, textosDoGolpe } from './doGolpe/textos'
 export type { ContextoDoGolpe, GolpeLancado, ContextoDaMesa, SugestaoDoNpc } from './doGolpe/tipos'
 
 /**
@@ -365,19 +365,19 @@ function alvosDoGolpe(ctx: ContextoDoGolpe, alvos: readonly PedidoDeAlvo[], carg
   })
 }
 
-export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: IdsDaParte & { segundo?: IdsDaParte; seguintes?: readonly IdsDaParte[] }): GolpeLancado {
-  const contra = contraDoPedido(ctx, pedido) ?? null
+export function lancarGolpe(ctx: ContextoDoGolpe, daMira: PedidoDeAcao, ids: IdsDaParte & { segundo?: IdsDaParte; seguintes?: readonly IdsDaParte[] }): GolpeLancado {
+  const contra = contraDoPedido(ctx, daMira) ?? null
   const combate = combateDe(ctx)
   const gastoAtual = ctx.turnos.gastos[ctx.carta.id] ?? { simples: 0, movimento: 0, bonus: 0, blocos: 0 }
   const vazio: GolpeLancado = { golpe: null, resolvidos: [], gasto: null, combate: null, custo: [], contraUsado: contra, acao: null, cargaUsada: 0 }
   // F3: Ativar e Desfazer a forma não lançam golpe (a regra deles mora em `transformacao.ts`).
-  if (pedido.tipo === 'mover' || pedido.tipo === 'transformar' || pedido.tipo === 'destransformar') return vazio
+  if (daMira.tipo === 'mover' || daMira.tipo === 'transformar' || daMira.tipo === 'destransformar') return vazio
   // Fase 8: o item lança a técnica dele, pela ficha com o cartão do item (o gasto da pilha é da store, como a munição).
-  if (pedido.tipo === 'item') {
-    const uso = ctxDoItem(ctx, pedido)
+  if (daMira.tipo === 'item') {
+    const uso = ctxDoItem(ctx, daMira)
     return typeof uso === 'string' ? vazio : lancarGolpe(uso.ctx, uso.uso.pedido, ids)
   }
-  if (pedido.tipo === 'concentrar') {
+  if (daMira.tipo === 'concentrar') {
     const acao = acaoDoConcentrar(acoesDaCarta(ctx), combate.carga)
     // Até `CARGA_MAX` (3): o Concentrar com carga 3 já sai apagado em `podeAgir`.
     const cargaNova: CombateDoPersonagem['carga'] = combate.carga === 0 ? 1 : combate.carga === 1 ? 2 : 3
@@ -387,6 +387,9 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     if (acao !== 'livre') concentrado.concentrouCom = { acao, linhaId: ids.linha }
     return { ...vazio, gasto: acao === 'livre' ? null : gastarAcao(gastoAtual, acao), combate: concentrado, acao }
   }
+  // B34: na área confirmada fora do alcance, quem está fora dela sai do golpe inteiro (dano, condição, divisão e reação) de uma vez.
+  const foraDaArea = foraDaAreaNoPedido(ctx, daMira)
+  const pedido = foraDaArea.length === 0 ? daMira : { ...daMira, alvos: daMira.alvos.filter((alvo) => !foraDaArea.includes(alvo.tokenId)) }
   const { personagem, sistema } = ctx
   const arma = armaDoPedido(ctx, pedido.armaId) ?? null
   // Construtor C8: o Atacar com a arma montada (o Boomerang) vira a "técnica" do golpe: dano, selo, custo e usos pelas peças.
@@ -516,6 +519,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     const grupo = pedido.tipo === 'habilidade' ? grupoDoCartao(pedido.cartaoId) : 'armas'
     if (cartaoDoAlcance !== null && golpeForaDasCasas(ctx, cartaoDoAlcance, grupo, pedido) === true) golpe.foraDoAlcance = true
   }
+  if (foraDaArea.length > 0) golpe.foraDaArea = foraDaArea
   // Fase ED4: a técnica do golpe, para o "+N se acertar" do acumulador (o rastro da store lê no acerto).
   if (tecnica !== null && pedido.tipo === 'habilidade') golpe.tecnicaId = tecnica.cartao.id
   // Kit magnético (E2): os fatos do golpe (corpo a corpo, etiquetas da arma e da bala), só do host: o "só em" do acumulador e do gatilho.
@@ -565,7 +569,7 @@ export function lancarGolpe(ctx: ContextoDoGolpe, pedido: PedidoDeAcao, ids: Ids
     const armadilha = golpe.zona?.armadilha
     if (golpe.zona !== undefined && armadilha !== undefined) {
       const formula = personagem === null || sistema === null ? null : { personagem, sistema, arma, bala: balaDaFormula, bonusDaBatalha: bonusDeQuemAge(ctx, golpeDoBonus(tecnica.cartao, arma, balaDaFormula), gastosDeAcumuladorDoPortao(portaoDoPedido(ctx, pedido))), acumuladores: combateDe(ctx).acumuladores }
-      golpe.zona = { ...golpe.zona, armadilha: { ...armadilha, dano: danoDaArmadilha(tecnica.cartao, formula, pedido.alvos) } }
+      golpe.zona = { ...golpe.zona, armadilha: { ...armadilha, dano: danoDaArmadilha(tecnica.cartao, formula, daMira.alvos) } }
     }
   }
   // F2 (fatia C): quem bate com a Bênção de uma Raposa recupera parte do dano (o selo de agora); a carga vai junto para a CD da disputa.

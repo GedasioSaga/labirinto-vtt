@@ -30,14 +30,14 @@ import {
   resolverAlvo,
   rolarReacao,
   textoDaRolagem,
-  textoDoGolpe,
+  textosDoGolpe,
   alcanceDaMira,
 } from '../../lib/batalha/golpe'
 import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante } from '../../lib/batalha/mecanicasAMao'
 import { reagirComTecnica } from '../../lib/batalha/reacaoComTecnica'
 import { armasDe, limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDoDano, perfuracaoValida, rolarComVantagem, rolarODadoDaEsquiva, saidaDoPassar, saidasDaRolagem } from '../../lib/batalha/reacao'
-import { nomeDoAutor, type Reversao } from '../../lib/batalha/registro'
+import { comNoFim, nomeDoAutor, type Reversao } from '../../lib/batalha/registro'
 import { cartaDaVez, contraGanhoAgora, type AcoesExtras, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
 import type { BatalhaDaCena, BatalhaState } from './tipos'
@@ -357,7 +357,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const atual = cenaDe(sceneKey) ?? cena
       // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram neste alvo vai no fim da linha do golpe.
       const doAcumulador = rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`
-      const registro = comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, `${textoDoGolpe(novo, nomeDoToken)}${doAcumulador}${textoDosQueSairam(caidos?.nomes ?? [])}`, partes), turnos.golpes, novo, nomeDoToken)
+      const registro = comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, comNoFim(textosDoGolpe(novo, nomeDoToken), `${doAcumulador}${textoDosQueSairam(caidos?.nomes ?? [])}`), partes), turnos.golpes, novo, nomeDoToken)
       gravarCena(sceneKey, { ...atual, turnos: novos, registro, efeitos: comEfeitos(atual.efeitos, efeitos), turnosRev: atual.turnosRev + 1 })
       avisarQuemCaiu(sceneKey, autor)
       return true
@@ -486,7 +486,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       if (golpe.perfurante === perfurante && golpe.perfuracao === porcentagem) return false
       const { perfuracao: _antiga, ...semPorcentagem } = golpe
       const novo: GolpeDaBatalha = porcentagem === undefined ? { ...semPorcentagem, perfurante } : { ...semPorcentagem, perfurante, perfuracao: porcentagem }
-      const registro = linhaAtualizada(cena.registro, golpe.linhaId, textoDoGolpe(novo, nomeDoTokenNa(cena.turnos, mesaDoRpg().personagens)), [])
+      const registro = linhaAtualizada(cena.registro, golpe.linhaId, textosDoGolpe(novo, nomeDoTokenNa(cena.turnos, mesaDoRpg().personagens)), [])
       gravarCena(sceneKey, { ...cena, turnos: { ...cena.turnos, golpes: comGolpe(cena.turnos.golpes, novo) }, registro, turnosRev: cena.turnosRev + 1 })
       return true
     },

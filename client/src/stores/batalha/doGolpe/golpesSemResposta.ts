@@ -4,7 +4,7 @@
  */
 import type { AlvoDoGolpe, GolpeDaBatalha } from '../../../lib/batalha/combate'
 import { efeitosDoLote, type TesteDaOrigem } from '../../../lib/batalha/efeitoDoTeste'
-import { resolverAlvo, textoDoGolpe } from '../../../lib/batalha/golpe'
+import { resolverAlvo, textosDoGolpe } from '../../../lib/batalha/golpe'
 import { golpeComOAlvo } from '../../../lib/batalha/marca'
 import { saidaDoPassar } from '../../../lib/batalha/reacao'
 import { novoIdDeLinha, type Reversao } from '../../../lib/batalha/registro'
@@ -100,7 +100,7 @@ export function criarGolpesSemResposta({ nucleo, fatiaDosSelos, paraAnular }: Pi
       if (personagemIds.length > 0) linha.personagemIds = personagemIds
       // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.
       const atual = cenaDe(sceneKey) ?? cena
-      const comOGolpe = { ...atual, registro: linhaAtualizada(atual.registro, golpe.linhaId, textoDoGolpe(golpe, nomeDoToken), []) }
+      const comOGolpe = { ...atual, registro: linhaAtualizada(atual.registro, golpe.linhaId, textosDoGolpe(golpe, nomeDoToken), []) }
       gravarCena(sceneKey, { ...comMudanca(comOGolpe, novos, linha), efeitos: comEfeitos(atual.efeitos, efeitos) })
       avisarQuemCaiu(sceneKey, MESTRE)
       linhas.push(linhaId)

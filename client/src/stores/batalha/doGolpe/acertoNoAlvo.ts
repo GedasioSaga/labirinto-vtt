@@ -7,7 +7,7 @@ import { efeitosDosTestes } from '../../../lib/batalha/efeitoDoTeste'
 import { acertoNaMarca, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../../lib/batalha/marca'
 import { soltosPeloDano } from '../../../lib/batalha/agarrao'
 import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos } from '../../../lib/batalha/condicoes'
-import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos } from '../../../lib/batalha/reducaoDoDano'
+import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos, type ReducaoDoDano } from '../../../lib/batalha/reducaoDoDano'
 import { anulacaoNoGolpe, type AnulacaoNoGolpe } from '../../../lib/batalha/anulacaoNoGolpe'
 import { ajusteDoRecurso } from '../../../lib/batalha/recursosDaBatalha'
 import { cartoesLigados, chavesDoDono, formaQueMarca, idDaChave, marcaDoCartao } from '../../../lib/batalha/mecanicasAMao'
@@ -16,9 +16,10 @@ import type { MesaDaBatalha } from '../../../lib/batalha/mesa'
 import { ajustesDaCura, ajustesDoDano } from '../../../lib/batalha/reacao'
 import type { Reversao } from '../../../lib/batalha/registro'
 import { tokensCaidos, type AutorDaAcao, type TurnosDaCena } from '../../../lib/batalha/turnos'
-import { nomeNaBatalha } from '../../../lib/habilidadeOculta'
+import { listaComE } from '../../../lib/batalha/mecanica/doResumo/numerosNaFrase'
+import { nomeNaBatalha, ocultoNaBatalha } from '../../../lib/habilidadeOculta'
 import { formasAntesDoDano } from '../../../lib/batalha/passivas'
-import { formaPeloNome } from '../../../lib/batalha/transformacao'
+import { efeitosDasFormasLigadas, formaPeloNome } from '../../../lib/batalha/transformacao'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { nomesDosSelos } from '../../../lib/batalha/requisitos/montar'
 import type { Personagem } from '../../../lib/personagem'
@@ -67,6 +68,26 @@ export function notaDosCortes(alvo: AlvoDoGolpe): string {
 /** O texto a mais no alvo (o pedaço dele na linha do golpe), depois do que ele já tinha. Vazio = o MESMO alvo. */
 export function comNotaNoAlvo(alvo: AlvoDoGolpe, texto: string): AlvoDoGolpe {
   return texto === '' ? alvo : { ...alvo, disputa: alvo.disputa === undefined || alvo.disputa === '' ? texto : `${alvo.disputa}; ${texto}` }
+}
+
+/** B34: o trecho que já está no alvo ganha a versão pública, se a ficha é de NPC (a de jogador diz os nomes a todos). */
+function comTrechoDaFicha(alvo: AlvoDoGolpe, dele: Personagem, trecho: string, publico: string): AlvoDoGolpe {
+  if (dele.tipo !== 'npc' || trecho === '' || trecho === publico) return alvo
+  return { ...alvo, segredos: [...(alvo.segredos ?? []), { trecho, publico, de: dele.id }] }
+}
+
+/** A nota no alvo com a versão pública dela ('' = nada). */
+function comNotaDaFicha(alvo: AlvoDoGolpe, dele: Personagem, texto: string, publico: string): AlvoDoGolpe {
+  return comTrechoDaFicha(comNotaNoAlvo(alvo, texto), dele, texto, publico)
+}
+
+/** Os cortes do dano na versão pública: o da forma ligada e os das condições com o nome (estão na carta); os outros, "corte". */
+function nomesPublicosDosCortes(reducoes: readonly ReducaoDoDano[], dosSelos: readonly ReducaoDoDano[], dele: Personagem, sistema: SistemaDeRpg): string {
+  const { formaDaReducao } = efeitosDasFormasLigadas(dele, sistema)
+  const forma = formaDaReducao === null ? null : formaPeloNome(dele, sistema, formaDaReducao)
+  const aVista = new Set(dosSelos.map((reducao) => reducao.nome))
+  if (formaDaReducao !== null && (forma === null || !ocultoNaBatalha(dele, forma))) aVista.add(formaDaReducao)
+  return listaComE([...new Set(reducoes.map((reducao) => (aVista.has(reducao.nome) ? reducao.nome : 'corte')))])
 }
 
 /**
@@ -146,7 +167,10 @@ function acertoComAGuarda(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: Gol
   const partes: Reversao[] = [...acerto.partes, ...cortado.partes, ...(tomou === null ? [] : reversaoDaFicha(guarda.personagemId, tomou)), ...saiu.partes]
   const texto = `${guarda.nome}: ${valor} foi para ${contexto.nomeDoToken(guarda.tokenId)} (${guarda.porcento}% de ${dano}${notaDosCortes(saiu.alvo)})`
   const efeitos: EfeitoNovo[] = valor <= 0 ? [] : [{ tipo: 'dano', tokenId: guarda.tokenId, valor, saida: 'semReacao' }]
-  return { acerto: { turnos: saiu.turnos, partes, alvo: comNotaNoAlvo({ ...alvo, danoFinal: dano - parte }, texto) }, efeitos }
+  // Os trechos de quem guarda estão dentro deste texto, na linha do alvo.
+  const segredos = [...(alvo.segredos ?? []), ...(saiu.alvo.segredos ?? [])]
+  const comOResto: AlvoDoGolpe = { ...alvo, danoFinal: dano - parte, ...(segredos.length === 0 ? {} : { segredos }) }
+  return { acerto: { turnos: saiu.turnos, partes, alvo: comNotaNoAlvo(comOResto, texto) }, efeitos }
 }
 
 /**
@@ -154,7 +178,8 @@ function acertoComAGuarda(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: Gol
  * tomou 0 de dano" vai no alvo, o uso do limite fica no combate do dono e o SP sai da ficha dele (o Desfazer
  * da linha devolve os dois). `null` = a mesa recusou cobrar o SP: o dano segue como sempre.
  */
-function acertoAnulado(mesa: MesaDaBatalha, acerto: AcertoNaMarca, personagemId: string, anulacao: Extract<AnulacaoNoGolpe, { anulou: true }>, quem: string): AcertoNaMarca | null {
+function acertoAnulado(mesa: MesaDaBatalha, acerto: AcertoNaMarca, dele: Personagem, anulacao: Extract<AnulacaoNoGolpe, { anulou: true }>, quem: string): AcertoNaMarca | null {
+  const personagemId = dele.id
   const partes: Reversao[] = [...acerto.partes]
   let turnos = acerto.turnos
   if (anulacao.paga > 0) {
@@ -176,7 +201,7 @@ function acertoAnulado(mesa: MesaDaBatalha, acerto: AcertoNaMarca, personagemId:
     turnos = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: anulacao.combate } }
   }
   // Pedido de 28/11/2026: o corte em parte deixa o resto do dano (`anulacao.dano`), que segue pelos cortes do dano.
-  return { turnos, partes, alvo: comNotaNoAlvo({ ...acerto.alvo, danoFinal: anulacao.dano }, anulacao.texto) }
+  return { turnos, partes, alvo: comNotaDaFicha({ ...acerto.alvo, danoFinal: anulacao.dano }, dele, anulacao.texto, anulacao.textoPublico ?? anulacao.texto) }
 }
 
 /**
@@ -220,7 +245,7 @@ function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, de
     const forma = formaPeloNome(ficha, sistema, gatilho.forma)
     if (forma === null) {
       // L5d ("Ficou da L5c" (h)): a ficha sem a forma do gatilho: o golpe passa inteiro e a linha diz por quê.
-      atual = { ...atual, alvo: comNotaNoAlvo(atual.alvo, `${gatilho.nome}: sem a forma ${gatilho.forma}`) }
+      atual = { ...atual, alvo: comNotaDaFicha(atual.alvo, dele, `${gatilho.nome}: sem a forma ${gatilho.forma}`, '') }
       continue
     }
     if (ficha.cartoesAtivos.includes(forma.id)) continue
@@ -228,7 +253,8 @@ function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, de
     if (ligada === null) continue
     mesa.passivaDisparou?.(dele.id, gatilho.cartaoId)
     ficha = mesa.personagens().find((personagem) => personagem.id === dele.id) ?? ficha
-    atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaNoAlvo(atual.alvo, `${gatilho.nome}: ${nomeNaBatalha(ficha, forma, 'a forma')} ligou${ligada.notas.map((nota) => ` · ${nota}`).join('')}`) }
+    const ligou = `${nomeNaBatalha(ficha, forma, 'a forma')} ligou`
+    atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaDaFicha(atual.alvo, dele, `${gatilho.nome}: ${ligou}${ligada.notas.map((nota) => ` · ${nota}`).join('')}`, ligou) }
   }
   return { acerto: atual, dele: ficha }
 }
@@ -257,12 +283,12 @@ export function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMa
   // Pedido de 27/11/2026: a raça com 100%, a condição Intangível e o "Anula o dano" da passiva, pela mesma função.
   const anulacao = anulacaoNoGolpe({ turnos: acerto.turnos, golpe, alvoTokenId: alvo.tokenId, alvo: dele, sistema, ...(atacante === undefined ? {} : { atacante }), reducoes: doAlvo, nomeDoAlvo: contexto.nomeDoToken(alvo.tokenId), rolarD20: contexto.rolarD20, dano: danoFinal, semPassivas: mesa.semPassivasQueDisparam === true })
   for (const teste of anulacao?.testes ?? []) contexto.anotarTeste?.(teste)
-  const anulado = anulacao !== null && anulacao.anulou ? acertoAnulado(mesa, acerto, dele.id, anulacao, contexto.quem) : null
+  const anulado = anulacao !== null && anulacao.anulou ? acertoAnulado(mesa, acerto, dele, anulacao, contexto.quem) : null
   if (anulado !== null && anulacao?.anulou === true && anulacao.passiva !== undefined) mesa.passivaDisparou?.(dele.id, anulacao.passiva)
   // Pedido de 28/11/2026: o "anula só uma parte" deixa o resto, que passa pelos cortes do dano como o golpe inteiro passaria.
   if (anulado !== null && (anulado.alvo.danoFinal ?? 0) <= 0) return anulado
   // A fonte que tentou e não valeu deixa o porquê no alvo ("Corpo de Fumaça não anulou: o golpe tem Haki").
-  const comMotivo: AcertoNaMarca = anulado ?? (anulacao !== null && !anulacao.anulou ? { ...acerto, alvo: comNotaNoAlvo(acerto.alvo, anulacao.texto) } : acerto)
+  const comMotivo: AcertoNaMarca = anulado ?? (anulacao !== null && !anulacao.anulou ? { ...acerto, alvo: comNotaDaFicha(acerto.alvo, dele, anulacao.texto, anulacao.textoPublico ?? anulacao.texto) } : acerto)
   const danoQueFica = comMotivo.alvo.danoFinal ?? danoFinal
   const deQuemBate = reducoesDoDanoCausado(acerto.turnos.selos, golpe.atacanteTokenId)
   const reducoes = [...doAlvo, ...deQuemBate]
@@ -270,9 +296,12 @@ export function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMa
   const acrescimos = [...acrescimosDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos), ...acrescimosDoDanoCausado(acerto.turnos.selos, golpe.atacanteTokenId)]
   if (reducoes.length === 0 && acrescimos.length === 0) return comMotivo
   const comAsPorcentagens = danoComAsReducoes(danoQueFica, reducoes)
-  const reduzido: AlvoDoGolpe = { ...comMotivo.alvo, danoFinal: danoComOsAcrescimos(comAsPorcentagens, acrescimos) }
+  let reduzido: AlvoDoGolpe = { ...comMotivo.alvo, danoFinal: danoComOsAcrescimos(comAsPorcentagens, acrescimos) }
   if (reducoes.length > 0) reduzido.reducao = porcentoDasReducoes(reducoes)
   // Só a forma: o registro segue "(forma −20%)", como antes.
-  if (dosSelosDoAlvo.length > 0 || deQuemBate.length > 0 || reducoes.some((reducao) => reducao.nome === 'Determinação')) reduzido.reducaoDe = nomesDasReducoes(reducoes)
+  if (dosSelosDoAlvo.length > 0 || deQuemBate.length > 0 || reducoes.some((reducao) => reducao.nome === 'Determinação')) {
+    const reducaoDe = nomesDasReducoes(reducoes)
+    reduzido = comTrechoDaFicha({ ...reduzido, reducaoDe }, dele, reducaoDe, nomesPublicosDosCortes(reducoes, [...dosSelosDoAlvo, ...deQuemBate], dele, sistema))
+  }
   return { ...comMotivo, alvo: comNotaNoAlvo(reduzido, notaDosAcrescimos(acrescimos)) }
 }
