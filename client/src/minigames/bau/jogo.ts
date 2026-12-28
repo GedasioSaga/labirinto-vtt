@@ -27,8 +27,8 @@ export const JOGO_BAU: JogoDeAbrir<Estado> = {
   nome: 'Baú',
   instrucao: 'Toque no fecho quando a barrinha dele estiver no âmbar; com todos abertos a tampa sobe. Fecho que acende: toque já.',
   objetivo: 'Mantenha os fechos abertos até a tampa subir. Toque no fecho quando a barra ficar âmbar.',
-  // Faixa de parede acima da tampa: os alvos dos fechos começam em y = 30 e o halo da vela em x = 208.
-  areaDaDica: [4, 2, 200, 27],
+  // O chão logo abaixo das barrinhas, no meio: é para elas que se olha. O toque atravessa a dica, e o fecho responde.
+  areaDaDica: [32, 107, 176, 27],
   teclas: TECLAS_DO_BAU,
   // a3 só existe no Difícil (4 fechos); no Normal a amostra não tem essa chave.
   grafico: [
