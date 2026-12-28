@@ -251,7 +251,7 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
           </div>
         </section>
 
-        <OQueAconteceu sessao={sessao} editavel={editavel} />
+        <OQueAconteceu key={sessao.id} sessao={sessao} editavel={editavel} />
       </article>
 
       <aside className="pr-trilho" aria-label={`Ao redor de ${sessao.titulo || 'sessão sem nome'}`}>
@@ -278,7 +278,7 @@ export function PaginaDaSessao({ id, aba: abaPedida, alvo }: { id: string; aba?:
             </button>
           )}
         </section>
-        <p className="pr-quieto pr-trilho__origem">No mapa, o marcador Roteiro do Livro do mestre mostra a sessão guardada com aquele mapa, só para leitura, com os links e o Revelar.</p>
+        <p className="pr-quieto pr-trilho__origem">No mapa, o marcador Roteiro do Livro do mestre mostra a sessão guardada com aquele mapa, com os links. O texto não muda por lá, mas dali você revela e anota.</p>
       </aside>
     </div>
   )

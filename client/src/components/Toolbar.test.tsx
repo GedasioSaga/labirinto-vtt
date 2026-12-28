@@ -345,7 +345,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     render('select', 'brush')
     act(() => botao('Opções de Objeto').click())
     expect(gruposDoMenu('Objeto')).toEqual(['Colocar', ...PARTES_DO_OBJETO])
-    expect(radiosDe('Objeto', 'Colocar').map((r) => r.getAttribute('aria-label'))).toEqual(['Móvel', 'Imagem'])
+    expect(radiosDe('Objeto', 'Colocar').map((r) => r.getAttribute('aria-label'))).toEqual(['Móvel', 'Imagem', 'Trilhos'])
     const radios = radiosDoObjeto()
     // Os 133 móveis de imagem das 8 salas (20/12/2026) têm a lista à parte (`moveisDeImagem.test.ts`): aqui, a conta e
     // o ícone emprestado de um parente. Os da arte nova (22/12/2026), a conta e o ícone próprio.
@@ -474,8 +474,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // arte nova (22/12/2026) têm cada um o seu: 499. E a mesa de alquimia (23/12/2026, 079b55619), com o dela: 500.
     // Os 18 da Marinha (25/12/2026) emprestam também, 4 deles de Construções (a torre de rádio, o farol, a guarita e a
     // antena parabólica): 504. O caça-níquel e o pachinko deixaram de dividir um ícone (27/12/2026, 2762ee9fb): 506.
-    // Os 10 da cena do crime (28/12/2026), cada um com o seu: 516.
-    expect(new Set(desenhos).size).toBe(516)
+    // Os 10 da cena do crime (28/12/2026), cada um com o seu: 516. E os 12 da delegacia (28/12/2026): 528.
+    expect(new Set(desenhos).size).toBe(528)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

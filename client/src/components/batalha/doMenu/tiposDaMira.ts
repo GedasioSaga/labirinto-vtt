@@ -37,6 +37,8 @@ export interface AlvoNaMira {
    * Ausente = pode, ou quem monta não sabe os selos dele.
    */
   selosDoNaoAlvo?: readonly SeloComARegra[]
+  /** B27: as condições à vista neste alvo que anulam o dano (a Intangível), para a mira dizer "chega 0" (`anulaNaMira`). Ausente = nenhuma. */
+  selosQueAnulam?: readonly SeloComARegra[]
   /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
   nomesDosSelos?: readonly string[]
   /**
@@ -68,6 +70,8 @@ export interface AlvoNaMira {
 export interface VidaNaMira {
   atual: number
   maximo: number
+  /** B27: o Escudo de agora, só da ficha que quem olha tem; ausente = sem Escudo (ou não sabe). */
+  escudo?: number
 }
 
 /** A cura num alvo da mira: o número, o "sem cura" do lado, ou `null` (quem olha não vê a vida, ou a conta não fecha). */

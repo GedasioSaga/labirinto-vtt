@@ -84,6 +84,22 @@
   pointer-events: auto;
 }
 
+/* A dica da ferramenta (`.lb-hint`, da barra do pé) fala na mesma faixa: enquanto ela está na tela, a legenda sobe. */
+.lb-legenda-da-gente {
+  transition: translate 180ms var(--lb-gr-ease-out);
+}
+
+.lb-editor:has(.lb-hint) .lb-legenda-da-gente {
+  /* A altura da dica mais comprida, a da Água (seis linhas), com um respiro. */
+  translate: 0 -8.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-legenda-da-gente {
+    transition: none;
+  }
+}
+
 .lb-legenda-da-gente ul {
   display: grid;
   gap: var(--lb-space-1);

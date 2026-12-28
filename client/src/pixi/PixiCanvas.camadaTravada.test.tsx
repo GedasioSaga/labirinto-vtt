@@ -7,7 +7,8 @@ import { buildPin, createEmptyMap } from '../lib/mapFactory'
 import { criarMovel } from '../lib/mobilia'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
-import type { MapData, Pin, Prop, Region, Token } from '../types/map'
+import type { FloorPiece, MapData, Pin, Prop, Region, Token, Trilho } from '../types/map'
+import { malhaDosTrilhos } from '../regras/ferrovia/malha'
 import type { DrawingTool } from '../types/tools'
 import { PixiCanvas } from './PixiCanvas'
 
@@ -182,6 +183,15 @@ function semMudanca(antes: MapData): void {
   expect(useMapStore.getState().past).toHaveLength(0)
 }
 
+/** A linha que atravessa a sala, o ramal que sai dela, e a linha de outro lugar com a ponta no caminho de quem a arrasta. */
+const TRILHOS: Trilho[] = [
+  { id: 'principal', pontos: [0, 320, 480, 640, 900].map((x) => ({ x, y: 480 })), tipo: 'carga', bitola: 1.4 },
+  { id: 'ramal', pontos: [{ x: 480, y: 480 }, { x: 800, y: 1000 }], tipo: 'carga', bitola: 1.4 },
+  { id: 'alheia', pontos: [{ x: 250, y: 560 }, { x: 250, y: 1000 }], tipo: 'carga', bitola: 1.4 },
+]
+/** Peça de chão embaixo da sala e da linha inteira. */
+const CHAO: FloorPiece = { id: 'chao', shape: { kind: 'rect', cx: 600, cy: 600, w: 1200, h: 1200 }, op: 'add', modifiers: {} }
+
 /** A ficha no meio da sala: a sala está logo embaixo dela. */
 const FICHA: Token = { id: 'ana', characterId: null, name: 'Ana', x: 480, y: 480, size: 1, image: null }
 
@@ -275,7 +285,7 @@ describe('pino × camada Anotações travada, no gesto', () => {
     expect(avisos()).toEqual([])
   })
 
-  it('arrastar o pino não move nada (nem a sala de baixo), UM aviso', async () => {
+  it('arrastar o pino não move nada (nem a sala de baixo), UM aviso; o trilho por cima da sala também não a entrega, e solto ele leva o ramal', async () => {
     abrir(mapaBase({ pins: [PINO], lockedLayers: ['anotacoes'] }), 'select')
     await monta()
     const antes = useMapStore.getState().map
@@ -287,6 +297,49 @@ describe('pino × camada Anotações travada, no gesto', () => {
     expect(useMapStore.getState().selection).toEqual([])
     expect(useMapStore.getState().selectedPinId).toBeNull()
     expect(avisos()).toEqual(['A camada Anotações está travada'])
+
+    // O TRILHO é desenhado por cima da sala e do chão: com o Terreno travado o gesto para nele, e não pega o de baixo.
+    const noTrilho = { x: 400, y: 490 }
+    /** Outro mapa na tela já aberta: a câmera do enquadramento fica. */
+    const trocar = (extra: Partial<MapData>): void => {
+      act(() => useMapStore.setState({ map: mapaBase({ floor: [CHAO], trilhos: TRILHOS, ...extra }), selection: [], past: [], future: [] }))
+      useToastStore.setState({ toasts: [] })
+    }
+    trocar({ lockedLayers: ['terreno'] })
+    clica(noTrilho)
+    clica({ x: 60, y: 490 })
+    expect(useMapStore.getState().selection).toEqual([])
+    expect(avisos()).toEqual(['A camada Terreno está travada'])
+
+    // Destravado, o clique é do trilho, sobre a sala e sobre o chão; fora dele, da sala.
+    trocar({})
+    clica({ x: 400, y: 600 })
+    expect(useMapStore.getState().selection).toEqual([{ kind: 'region', id: 'sala' }])
+    clica({ x: 60, y: 490 })
+    expect(useMapStore.getState().selection).toEqual([{ kind: 'trilho', id: 'principal' }])
+    clica({ x: 400, y: 600 })
+    clica(noTrilho)
+    expect(useMapStore.getState().selection).toEqual([{ kind: 'trilho', id: 'principal' }])
+
+    // Escolhido, ele anda no arrasto com a ponta do ramal presa nele; a ponta por que ele só passou fica. Um Ctrl+Z volta tudo.
+    const andou = (): void => {
+      const [principal, ramal, alheia] = useMapStore.getState().map.trilhos ?? []
+      expect(principal.pontos[2].y).toBeGreaterThan(530)
+      expect(malhaDosTrilhos([principal, ramal], GRADE).desvios).toMatchObject([{ ramo: 'ramal', ponta: 'comeco', principal: 'principal' }])
+      expect(ramal.pontos[1]).toEqual(TRILHOS[1].pontos[1])
+      expect(alheia).toEqual(TRILHOS[2])
+      expect(useMapStore.getState().past).toHaveLength(1)
+      act(() => useMapStore.getState().undo())
+      expect(useMapStore.getState().map.trilhos).toEqual(TRILHOS)
+    }
+    ponteiro('pointerdown', noTrilho)
+    for (let y = 500; y <= 590; y += 10) ponteiro('pointermove', { x: 400, y })
+    ponteiro('pointerup', { x: 400, y: 590 })
+    andou()
+    // E nas setas.
+    act(() => useMapStore.getState().setSelection([{ kind: 'trilho', id: 'principal' }]))
+    act(() => useMapStore.getState().moveSelectionBy(0, 100))
+    andou()
   })
 
   it('destravada, arrastar move o pino num passo só do Ctrl+Z', async () => {

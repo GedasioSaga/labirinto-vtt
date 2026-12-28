@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { Pop } from '../../components/grimorio/Pop'
 import { classes } from '../../components/grimorio/comum'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, paraNormal, revelacoesPorAlvo, type ParaQuem } from '../../lib/preparo/revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, paraNormal, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
 import type { AlvoDaRevelacao, Campanha, Forma, Revelacao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
@@ -186,15 +186,27 @@ export function ControleDeRevelacao({
   const grupo = useId()
   const para = paraDe(revelacoes.porAlvo, alvo)
   const motivo = bloqueio ?? revelacoes.bloqueio
-  const estado = estadoEmTexto(para, contas, feminino)
+  // Mostrado só com nome e retrato, no "Revelar hoje"; na página, só com o título.
+  const soORetrato = soNomeERetrato(revelacoes.porAlvo, alvo)
+  const soOTitulo = junto.some((outro) => soNomeERetrato(revelacoes.porAlvo, outro))
+  const estado = `${estadoEmTexto(para, contas, feminino)}${soORetrato ? ', só nome e retrato' : soOTitulo ? ', só o título' : ''}`
   const marcadas = para === null || para === 'todos' ? [] : para
 
+  /** Trocar quem vê não solta o que ainda não foi mostrado: marcar mais uma conta levaria o resumo junto. */
+  const comNovoPublico = (outro: AlvoDaRevelacao, novo: ParaQuem | null): MudancaDeRevelacao[] => {
+    if (novo === null) return [{ alvo: outro, para: null }]
+    if (soNomeERetrato(revelacoes.porAlvo, outro)) return [{ alvo: outro, para: novo, so: 'nomeERetrato' }]
+    return soOTitulo && paraDe(revelacoes.porAlvo, outro) === null ? [] : [{ alvo: outro, para: novo }]
+  }
   const mudar = (novo: ParaQuem | null) => {
     if (campanhaId === null || motivo !== null) return
     void revelar(
       campanhaId,
-      [alvo, ...junto].map((outro) => ({ alvo: outro, para: novo })),
+      [alvo, ...junto].flatMap((outro) => comNovoPublico(outro, novo)),
     )
+  }
+  const mostrarORestoDaForma = () => {
+    if (campanhaId !== null && para !== null) void revelar(campanhaId, [{ alvo, para }])
   }
   const alternarConta = (contaId: string, marcada: boolean) => {
     const novas = marcada ? [...marcadas, contaId] : marcadas.filter((outra) => outra !== contaId)
@@ -260,9 +272,14 @@ export function ControleDeRevelacao({
                   ))}
                 </ul>
               )}
-              <p className="pr-revelar-pop__explica">{explica}</p>
+              <p className="pr-revelar-pop__explica">{soORetrato ? 'Por enquanto o jogador só vê o nome do verbete e o retrato.' : soOTitulo ? 'Por enquanto o jogador só vê o título.' : explica}</p>
               <QuandoChega campanhaId={campanhaId} className="pr-revelar-pop__explica" />
               {acimaOculto !== null && <p className="pr-revelar-pop__explica pr-revelar-pop__espera">{acimaOculto}</p>}
+              {soORetrato && (
+                <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" onClick={mostrarORestoDaForma}>
+                  Mostrar também o resumo e a galeria
+                </button>
+              )}
               {para !== null && extra?.(para)}
             </>
           )}
@@ -309,7 +326,10 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
         ...outra.secoes.filter((secao, indice) => indice === 0 && secao.titulo === '' && !secao.segredo).map((secao) => alvoDaSecao(verbete.id, outra.id, secao.id)),
       ])
     : []
-  const atrasados = paraDaPagina === null ? [] : semBotao.filter((alvo) => JSON.stringify(paraNormal(paraDe(revelacoes.porAlvo, alvo))) !== JSON.stringify(paraNormal(paraDaPagina)))
+  // A página mostrada só com o título espera inteira.
+  const soOTitulo = junto.some((alvo) => soNomeERetrato(revelacoes.porAlvo, alvo))
+  const falta = (alvo: AlvoDaRevelacao) => soNomeERetrato(revelacoes.porAlvo, alvo) || JSON.stringify(paraNormal(paraDe(revelacoes.porAlvo, alvo))) !== JSON.stringify(paraNormal(paraDaPagina))
+  const atrasados = paraDaPagina === null ? [] : (soOTitulo ? junto : semBotao).filter(falta)
 
   const revelarJunto = (alvos: readonly AlvoDaRevelacao[], para: ParaQuem) => {
     if (campanhaId === null) return
@@ -334,7 +354,7 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
         }
         feminino={documento}
         junto={junto}
-        acimaOculto={atrasados.length > 0 ? 'Parte do texto desta página ainda está oculta: foi começada depois de a página ser revelada.' : null}
+        acimaOculto={atrasados.length > 0 && !soOTitulo ? 'Parte do texto desta página ainda está oculta: foi começada depois de a página ser revelada.' : null}
         bloqueio={bloqueioDoVerbete(verbete)}
         extra={
           documento
@@ -342,7 +362,7 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
               ? undefined
               : (para) => (
                   <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" onClick={() => revelarJunto(atrasados, para)}>
-                    Incluir o texto novo
+                    {soOTitulo ? 'Mostrar também o texto' : 'Incluir o texto novo'}
                   </button>
                 )
             : (para) => (

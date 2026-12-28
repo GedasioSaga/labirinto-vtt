@@ -118,7 +118,7 @@ function desfazerALinha(sceneKey: string, linhaId: string): boolean {
  */
 export function desfazerComABatalha(sceneKey: string): boolean {
   if (linhaDoMestre(sceneKey) === undefined) return false
-  const avisar = (texto: string) => useToastStore.getState().push('info', texto, undefined, { chave: AVISO_DO_DESFAZER })
+  const avisar = (texto: string) => useToastStore.getState().push('info', texto, undefined, { chave: AVISO_DO_DESFAZER, lugar: 'registro' })
   const proximo = proximoCtrlZ(sceneKey)
   if (proximo === null) {
     avisar('Nada seu para desfazer agora. A jogada de um jogador volta pelo Desfazer da linha dela, no registro.')

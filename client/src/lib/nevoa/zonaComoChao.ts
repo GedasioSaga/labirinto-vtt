@@ -24,6 +24,7 @@ import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
 import { carrierIdOf } from '../carry'
 import { passengerIdsOf } from '../vehicle'
 import { stairMidpoint } from '../stairCurve'
+import { trilhosSemAZona } from './trilhosParaJogador'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
 
 /** O que o recorte usa no lugar do mapa quando há zona oculta ativa. */
@@ -206,6 +207,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
           aguas: ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)),
         }),
     ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
+    // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
+    ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(map.trilhos, escondido, chave, map.grid) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
     ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),

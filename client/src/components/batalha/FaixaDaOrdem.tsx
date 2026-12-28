@@ -69,6 +69,8 @@ export interface FaixaDaOrdemProps {
   lugarDoRegistro?: HTMLElement | null
   /** Mestre: o que o Ctrl+Z desfaz agora, a frase inteira, no alto do painel do registro. */
   ctrlZ?: string | null
+  /** Mestre: o aviso do Desfazer (`avisoNoRegistro`), no pé do painel do registro. */
+  avisoDoRegistro?: string
 }
 
 /** Só no desenho `jogador`: quantas linhas o nome pode tomar antes do "…". */
@@ -167,7 +169,7 @@ function moverVoltando(el: HTMLElement, dx: number): void {
   el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: VOLTA_MS, easing: CURVA_DA_VOLTA })
 }
 
-export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, abrePerfil, onPassarVez, passandoVez, travaDoPassar = null, regras, registro, onDesfazer, pendentes, className, onSelo, onApontar, desenho = 'mesa', perdas, lugarDoRegistro, ctrlZ }: FaixaDaOrdemProps) {
+export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, abrePerfil, onPassarVez, passandoVez, travaDoPassar = null, regras, registro, onDesfazer, pendentes, className, onSelo, onApontar, desenho = 'mesa', perdas, lugarDoRegistro, ctrlZ, avisoDoRegistro }: FaixaDaOrdemProps) {
   const doMestre = papel === 'mestre'
   const doJogador = desenho === 'jogador'
   const arrasta = doMestre && onMover !== undefined
@@ -621,7 +623,7 @@ export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil
         {regrasAbertas && <RegrasDoCampoDialog regras={regras} doMestre={doMestre} onFechar={() => setRegrasAbertas(false)} />}
       </section>
       {registroAberto && (
-        <RegistroFixo id={registroId} total={registro.length} faixa={secao} lugar={lugarDoRegistro} ctrlZ={ctrlZ} onRecolher={trocarRegistro}>
+        <RegistroFixo id={registroId} total={registro.length} faixa={secao} lugar={lugarDoRegistro} ctrlZ={ctrlZ} aviso={avisoDoRegistro} onRecolher={trocarRegistro}>
           <RegistroDaBatalha linhas={registro} onDesfazer={onDesfazer} pendentes={pendentes} />
         </RegistroFixo>
       )}

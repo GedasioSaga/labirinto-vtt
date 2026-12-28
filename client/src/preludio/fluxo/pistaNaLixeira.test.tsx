@@ -72,15 +72,15 @@ it('a caixa avisa, o Revelar fica parado com o motivo escrito, e trazer de volta
   // Ao lado da folha, durante o jogo, e no painel da caixa: é o mesmo Revelar.
   for (const antes of [() => undefined, () => escolher('cx-pista')]) {
     antes()
-    const [revelar] = botoes('Revelar')
-    expect(revelar?.disabled).toBe(true)
-    expect(revelar?.closest('li')?.textContent).toContain('Está na Lixeira e não chega aos jogadores')
+    const [mostrar] = botoes('Mostrar')
+    expect(mostrar?.disabled).toBe(true)
+    expect(mostrar?.closest('li')?.textContent).toContain('Está na Lixeira e não chega aos jogadores')
   }
   apertar(botoes('Trazer O farol de volta')[0])
   expect(estaNaLixeira(usePreludio.getState().verbetes.get(FAROL))).toBe(false)
   expect(caixa('cx-pista')).not.toContain('na Lixeira')
-  expect(botoes('Revelar')[0]?.disabled).toBe(false)
-  expect(document.activeElement).toBe(botoes('Revelar')[0])
+  expect(botoes('Mostrar')[0]?.disabled).toBe(false)
+  expect(document.activeElement).toBe(botoes('Mostrar')[0])
 })
 
 it('quem está num encontro e foi para a Lixeira não se põe no mapa: a caixa avisa e traz de volta', () => {

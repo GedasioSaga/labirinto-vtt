@@ -331,7 +331,9 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
   it('a vez do NPC: trocar de golpe e de alvo muda a mira e o pedido', async () => {
     montar(espelhoOP())
     const vistos: unknown[] = []
-    for (const nome of ['Onda de Choque', 'Fogo Sagrado', 'Escolha Dupla', 'Salto Encadeado', 'Zé', 'Kaido']) {
+    // 'CA 14, PV 40' é a linha da Lia na lista de alvos. O mouse está ao norte no mapa: a Onda vira para lá e não pega ninguém
+    // que possa ser alvo, então a Lia, a leste, sai marcada só quando alguém a marca (28/12/2026).
+    for (const nome of ['Onda de Choque', 'Fogo Sagrado', 'Escolha Dupla', 'Salto Encadeado', 'CA 14, PV 40', 'Zé', 'Kaido']) {
       const alvo = [...raiz.querySelectorAll<HTMLElement>('button, [role="radio"], [role="option"], label')].find((candidato) => (candidato.textContent ?? '').includes(nome)) ?? null
       if (alvo === null) {
         vistos.push([nome, 'sem botão'])
@@ -344,9 +346,9 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
       [
         [
           "Onda de Choque",
-          "fe15a7af/8455",
+          "c6fa63ab/8508",
           [
-            "Lançar Onda de Choque em LiaEnter",
+            "(x) Lançar Onda de ChoqueEnter",
             "TransformaçãoAtiva: Híbrida · abre no mapa",
             "Passivas1 ativa · abre no mapa",
             "(x) Usar itemSem ação",
@@ -354,9 +356,9 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         ],
         [
           "Fogo Sagrado",
-          "c2a03134/6998",
+          "5c9c5d4a/7058",
           [
-            "Usar Fogo Sagrado mesmo assim",
+            "(x) Usar Fogo Sagrado mesmo assim",
             "TransformaçãoAtiva: Híbrida · abre no mapa",
             "Passivas1 ativa · abre no mapa",
             "(x) Usar itemSem ação",
@@ -374,6 +376,16 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         ],
         [
           "Salto Encadeado",
+          "bdf81035/6955",
+          [
+            "(x) Lançar Salto EncadeadoEnter",
+            "TransformaçãoAtiva: Híbrida · abre no mapa",
+            "Passivas1 ativa · abre no mapa",
+            "(x) Usar itemSem ação",
+          ],
+        ],
+        [
+          "CA 14, PV 40",
           "92516f2f/7281",
           [
             "Lançar Salto Encadeado em LiaEnter",
@@ -428,9 +440,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         {
           "acao": "mira",
           "mira": {
-            "alvos": [
-              "tok-lia",
-            ],
+            "alvos": [],
             "direcao": "norte",
             "golpe": "tecnica:onda",
             "id": "r2:c-kaido:1",
@@ -441,9 +451,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         {
           "acao": "mira",
           "mira": {
-            "alvos": [
-              "tok-lia",
-            ],
+            "alvos": [],
             "golpe": "tecnica:fogo",
             "id": "r2:c-kaido:1",
             "tipo": "vez",
@@ -453,10 +461,18 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         {
           "acao": "mira",
           "mira": {
-            "alvos": [
-              "tok-lia",
-            ],
+            "alvos": [],
             "golpe": "tecnica:opcao",
+            "id": "r2:c-kaido:1",
+            "tipo": "vez",
+          },
+          "sceneKey": "cena-1",
+        },
+        {
+          "acao": "mira",
+          "mira": {
+            "alvos": [],
+            "golpe": "tecnica:salto",
             "id": "r2:c-kaido:1",
             "tipo": "vez",
           },

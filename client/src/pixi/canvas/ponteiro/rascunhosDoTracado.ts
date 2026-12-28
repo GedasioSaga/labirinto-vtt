@@ -21,6 +21,7 @@ import type { FloorShape, Region, Wall } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
 import type { criarGestoDoAbismo } from '../../abismoNoEditor'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
+import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
 import type { criarGestoDosBlocos } from '../../blocosNoEditor'
 import type { criarGestoDoCarimbo } from '../../carimboNoEditor'
@@ -74,6 +75,7 @@ export interface ContextoDosRascunhos {
   readonly endGuides: () => void
   readonly esconderPontaPuxada: () => void
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
+  readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
   readonly pocasNoEditor: PocasNoEditor
   readonly gasNoEditor: GasNoEditor
@@ -133,6 +135,9 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     // Água: idem — o traço cancelado não vira água.
     ctx.gestoDaAgua.cancelar()
     if (ctx.gesto.mode === 'painting-agua') ctx.gesto.mode = 'idle'
+    // Trilhos: idem.
+    ctx.gestoDosTrilhos.cancelar()
+    if (ctx.gesto.mode === 'painting-trilhos') ctx.gesto.mode = 'idle'
     // Muro de fogo: idem — o traço cancelado não vira muro.
     ctx.gestoDoMuroDeFogo.cancelar()
     if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gesto.mode = 'idle'
@@ -176,6 +181,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (comGuiaDeDesenho) ctx.endGuides()
     // Água: o rascunho limpo acima levava junto o contorno da escolhida (e as bolinhas); a ferramenta Água o põe de volta.
     ctx.gestoDaAgua.redesenhar()
+    ctx.gestoDosTrilhos.redesenhar()
     // Zona: com o pincel na mão, as salas e as ruas da zona escolhida voltam a aparecer.
     if (useMapStore.getState().activeTool === 'zona') rascunharZona(ctx)
   }
@@ -585,6 +591,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.gesto.pathDraftPoints.length > 0 ||
     ctx.gesto.corridorDraftPoints.length > 0 ||
     ctx.gestoDaAgua.cantosDoTracado() > 0 ||
+    ctx.gestoDosTrilhos.pontosDoTracado() > 0 ||
     ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0
 
   /** O Muro de fogo ponto a ponto está na mão (a ferramenta Objeto com ele escolhido e a forma "Ponto a ponto")? */
@@ -610,7 +617,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * um arrasto e simplesmente não têm traçado aberto para fechar.
    */
   const fazTracadoPontoAPonto = (tool: DrawingTool): boolean =>
-    tool === 'path' || tool === 'polygon' || tool === 'floor' || tool === 'agua' || ctx.usaTracadoPontoAPonto(tool) || (tool === 'mobilia' && tracaMuroDeFogoPontoAPonto())
+    tool === 'path' || tool === 'polygon' || tool === 'floor' || tool === 'agua' || tool === 'trilhos' || ctx.usaTracadoPontoAPonto(tool) || (tool === 'mobilia' && tracaMuroDeFogoPontoAPonto())
 
   const contagemDoTracado = (tool: DrawingTool): { tem: number; minimo: number; oQue: string } | null => {
     if (tool === 'mobilia') {
@@ -635,6 +642,10 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
       const tem = ctx.gestoDaAgua.cantosDoTracado()
       const tipo = useFerramentaDaAgua.getState().tipo
       return tem > 0 ? { tem, minimo: pontosMinimos(tipo), oQue: tipo === 'rio' ? 'O rio' : tipo === 'mar' ? 'O mar' : 'O lago' } : null
+    }
+    if (tool === 'trilhos') {
+      const tem = ctx.gestoDosTrilhos.pontosDoTracado()
+      return tem > 0 ? { tem, minimo: 2, oQue: 'O trilho' } : null
     }
     if (ctx.usaTracadoPontoAPonto(tool)) {
       const tem = normalizeDraftPolygonPoints(ctx.gesto.regionDraftPoints).length
@@ -693,6 +704,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     else if (tool === 'polygon') finishPolygon()
     else if (tool === 'floor') finishCorridor()
     else if (tool === 'agua') ctx.gestoDaAgua.fecharPontoAPonto()
+    else if (tool === 'trilhos') ctx.gestoDosTrilhos.terminar()
     else if (tool === 'mobilia') ctx.gestoDoMuroDeFogo.fechar()
     else finishRegion()
     return true

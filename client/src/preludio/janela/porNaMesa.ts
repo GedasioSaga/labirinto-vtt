@@ -32,7 +32,11 @@ function haMapaNaTela(): boolean {
 function comoOsJogadoresPodemLer(coisa: CoisaDoVerbete): CoisaDoVerbete {
   if (coisa.o !== 'item') return coisa
   const { mesa } = usePreludioNaMesa.getState()
-  return { ...coisa, item: itemEmDia(coisa.item, (verbeteId) => (rumoDoNome(mesa, verbeteId) === 'mostra' ? 'mostra' : 'esconde')) }
+  const rumoDe = (verbeteId: string) => {
+    const rumo = rumoDoNome(mesa, verbeteId)
+    return rumo === 'fica' ? 'esconde' : rumo
+  }
+  return { ...coisa, item: itemEmDia(coisa.item, rumoDe) }
 }
 
 /** O verbete inteiro, pelo tipo (E3): a mesa prepara a ficha, o item ou a imagem (`verbeteNaMesa.ts`). */

@@ -241,9 +241,10 @@ export const PARA_QUEM: Molde<typeof TODOS | string[]> = {
 // ─── Sessão (F4) ─────────────────────────────────────────────────────────────
 
 /**
- * Um verbete da lista "Revelar hoje". O botão Revelar revela, de uma vez, o
+ * Um verbete da lista "Revelar hoje". O "Mostrar tudo" revela, de uma vez, o
  * verbete, a forma (a escolhida aqui, senão a ativa na hora do clique) e as
- * seções comuns dela, para quem está em `para` (`lib/preparo/sessoes.ts`).
+ * seções comuns dela, para quem está em `para` (`lib/preparo/sessoes.ts`); o
+ * "Mostrar nome e retrato", só isso (`lib/preparo/mostrarOVerbete.ts`).
  */
 export const PARA_REVELAR = objeto({
   verbeteId: texto(),
@@ -478,6 +479,8 @@ export const REVELACAO = objeto({
   /** Quando foi revelado (ISO 8601). */
   quando: texto(),
   sessaoId: opcional(texto()),
+  /** Só na forma (28/12/2026): vão o nome do verbete e o retrato dela, sem resumo, galeria nem o nome da forma. Ausente = a forma inteira. */
+  so: opcional(umDe('nomeERetrato')),
 })
 
 export const REVELADO = objeto({

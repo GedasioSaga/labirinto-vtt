@@ -1,0 +1,2 @@
+/* A linha sob o Resumo que diz quem o lê: no mesmo recuo do texto dele. */
+.pr-resumo__quem-le { margin: 0 0 var(--lb-space-3); padding-left: calc(var(--lb-space-3) + 2px); font-size: var(--lb-font-size-sm); line-height: 1.4; color: var(--lb-color-parchment-faint); }

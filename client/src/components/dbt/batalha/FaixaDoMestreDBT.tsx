@@ -6,6 +6,7 @@ import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } fro
 import { useBatalhaDBTStore } from '../../../stores/batalhaDBTStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { sistemaPorId, useRpgStore } from '../../../stores/rpgStore'
+import { avisoNoRegistro, useToastStore } from '../../../stores/toastStore'
 import { abertoNaCena, abrirPelaCarta, fecharOAbertoPelaCarta, useAbertoPelaCarta } from '../../batalha/abertoPelaCarta'
 import type { ItemDoMenuDaCarta } from '../../batalha/MenuDaCarta'
 import { PerfilDaCarta } from '../../batalha/PerfilDaCarta'
@@ -82,6 +83,7 @@ export function FaixaDoMestreDBT({ sceneKey, className }: FaixaDoMestreDBTProps)
   const linhas = useMemo(() => (registro === undefined ? [] : linhasDoMestreDBT(registro)), [registro])
   const lados = useMemo(() => ladosDaBatalhaDBT(equipes), [equipes])
   const ctrlZ = useFraseDoCtrlZ(sceneKey)
+  const avisoDoRegistro = useToastStore(avisoNoRegistro)
 
   const enviar = useCallback(
     (comando: ComandoDBT): boolean => {
@@ -120,6 +122,7 @@ export function FaixaDoMestreDBT({ sceneKey, className }: FaixaDoMestreDBTProps)
         onPassarVez={vez === null ? undefined : () => enviar({ tipo: 'passar', vez: { combatenteId: vez.id, rodada: cena.ordem.rodada, turno: vez.turnosJogados } })}
         registro={linhas}
         ctrlZ={ctrlZ}
+        avisoDoRegistro={avisoDoRegistro}
         onDesfazer={(linhaId) => {
           const ok = useBatalhaDBTStore.getState().desfazer(sceneKey, linhaId, MESTRE)
           setAviso(ok ? null : 'Só a última linha de pé se desfaz: desfaça as de cima primeiro.')

@@ -1,0 +1,7 @@
+/* O PÓRTICO DETECTOR: a luz vermelha por cima do mapa, sem toque. O lugar e o tamanho vêm do canvas do mapa. */
+.lb-detector-no-mapa {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}

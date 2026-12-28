@@ -47,22 +47,26 @@ const SEPARAR: readonly { readonly valor: SepararPor; readonly rotulo: string }[
 
 const SETAS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
-/** A data do meio da tela, e não px: reabrir noutra largura olha para o mesmo lugar. */
-interface VistaDaFaixa {
-  readonly campanha: string
-  readonly z: number
-  readonly data: DataNaFaixa
-}
+/**
+ * O que se guarda para reabrir noutra largura: que se via a linha inteira (o
+ * zoom dela muda com a tela) ou, de mais perto, a data do meio da tela, e não px.
+ */
+type VistaDaFaixa = { readonly campanha: string } & ({ readonly t: 'inteira' } | { readonly t: 'perto'; readonly z: number; readonly data: DataNaFaixa })
 
 function lerVistaDaFaixa(bruto: unknown): VistaDaFaixa | null {
-  if (typeof bruto !== 'object' || bruto === null || !('campanha' in bruto) || !('z' in bruto) || !('data' in bruto)) return null
-  const { campanha, z, data } = bruto
-  if (typeof campanha !== 'string' || typeof z !== 'number' || !(z > 0) || typeof data !== 'object' || data === null || !('era' in data) || !('ano' in data)) return null
+  if (typeof bruto !== 'object' || bruto === null || !('campanha' in bruto)) return null
+  const { campanha } = bruto
+  if (typeof campanha !== 'string') return null
+  if ('t' in bruto && bruto.t === 'inteira') return { campanha, t: 'inteira' }
+  // Sem `t`: guardada antes de 28/12/2026, sempre de perto.
+  if (!('z' in bruto) || !('data' in bruto)) return null
+  const { z, data } = bruto
+  if (typeof z !== 'number' || !(z > 0) || typeof data !== 'object' || data === null || !('era' in data) || !('ano' in data)) return null
   const { era, ano } = data
   if (typeof era !== 'string' || typeof ano !== 'number') return null
   const mes = 'mes' in data && typeof data.mes === 'number' ? data.mes : undefined
   const dia = 'dia' in data && typeof data.dia === 'number' ? data.dia : undefined
-  return { campanha, z, data: { era, ano, mes, dia } }
+  return { campanha, t: 'perto', z, data: { era, ano, mes, dia } }
 }
 
 type Gesto = { readonly deX: number; readonly deY: number; andou: boolean } & (
@@ -95,6 +99,7 @@ interface PecaProps {
 
 /** O lugar, o "+N", o Tab e o `hidden` são do controle: aqui eles nunca mudam. */
 const Peca = memo(function Peca({ chave, evento, meses, aberta, chegou, aoAcenderAcabar }: PecaProps) {
+  const titulo = evento.titulo || 'Evento sem título'
   const quando = [String(evento.quando.ano), rotuloDoQuando(evento.quando, true, meses)].filter((parte) => parte !== '').join(', ')
   return (
     <button
@@ -104,10 +109,10 @@ const Peca = memo(function Peca({ chave, evento, meses, aberta, chegou, aoAcende
       data-peca-evento={evento.id}
       tabIndex={-1}
       aria-expanded={aberta}
-      title={evento.titulo || 'Evento sem título'}
+      title={`${titulo}\n${quando}`}
       onAnimationEnd={chegou ? aoAcenderAcabar : undefined}
     >
-      <span className="fd-peca__tit">{evento.titulo || 'Evento sem título'}</span>
+      <span className="fd-peca__tit">{titulo}</span>
       <span className="fd-peca__quando">
         {quando}
         {evento.segredo && <span className="pr-sr">, segredo</span>}
@@ -184,10 +189,14 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
     setNivel(agora.vendoTudo() ? 'eras' : agora.nivel())
     window.clearTimeout(relogio.current)
     relogio.current = window.setTimeout(() => {
+      if (controle.current?.vendoTudo() === true) {
+        setGuardada({ campanha, t: 'inteira' })
+        return
+      }
       const meio = controle.current?.meio()
       if (meio?.t !== 'data') return
       const { era, ano, mes, dia } = meio
-      setGuardada({ campanha, z, data: { era, ano, mes, dia } })
+      setGuardada({ campanha, t: 'perto', z, data: { era, ano, mes, dia } })
     }, GUARDAR_DEPOIS_MS)
   }
   useEffect(() => () => window.clearTimeout(relogio.current), [])
@@ -215,9 +224,11 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
     agora.ligar(regua, trilhas, unica, quem?.quando ?? null)
     if (!primeira.current) return
     primeira.current = false
-    const deAntes = guardada !== null && guardada.campanha === campanha ? agora.vistaNaData(guardada.data, guardada.z) : null
+    const deAntes = guardada !== null && guardada.campanha === campanha && guardada.t === 'perto' ? agora.vistaNaData(guardada.data, guardada.z) : null
     const pedida = mostrar === null ? null : agora.vistaDoEvento(mostrar, Math.max(1, deAntes?.z ?? 1))
     agora.levar(new Map(), pedida ?? deAntes ?? agora.vistaInteira(), false)
+    // Numa tela menor, ou com a linha mudada, o que se guardou pode não mostrar evento nenhum.
+    if (pedida === null && !agora.temEventoAVista()) agora.levar(new Map(), agora.vistaInteira(), false)
     // O que se guardou e o que outra página pediu só valem na abertura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [regua, trilhas, unica])
@@ -506,7 +517,7 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
   const levarA = (vista: Vista | null | undefined, evento: MouseEvent) => {
     if (vista !== null && vista !== undefined) controle.current?.levar(new Map(), vista, evento.detail !== 0)
   }
-  const irAoNivel = (para: (typeof NIVEIS)[number], evento: MouseEvent) => levarA(para.nivel === 'eras' ? controle.current?.vistaInteira() : controle.current?.vistaNoNivel(para.z, aberto), evento)
+  const irAoNivel = ({ nivel: qual, z }: (typeof NIVEIS)[number], evento: MouseEvent) => levarA(qual === 'eras' ? controle.current?.vistaInteira() : controle.current?.vistaNoNivel(qual, z, aberto), evento)
   const irAoHoje = (evento: MouseEvent) => {
     const agora = controle.current
     if (agora !== null && regua.hoje !== null) levarA(agora.vistaNaData(regua.hoje, Math.max(1, agora.vistaDeAgora().z)), evento)

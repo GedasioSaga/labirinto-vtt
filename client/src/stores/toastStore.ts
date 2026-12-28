@@ -127,6 +127,8 @@ export interface ToastMessage {
   botoesIguais?: boolean
   /** TROCA COM NPC (N1, 02/12): a imagem do item do pedido (a referência da vaga, `useImagemDaMesa` resolve). Ausente = sem desenho. */
   imagem?: string
+  /** `registro`: com o painel do registro aberto, este aviso é a linha do pé dele, e não uma torrada por cima (`avisoNoRegistro`). */
+  lugar?: 'registro'
 }
 
 /** Extras de `push`: botões, o que o × faz, o grupo, se ele abre a caixa sozinho, o campo de resposta, a urgência, a linha viva e a chave. */
@@ -142,6 +144,7 @@ export interface ToastExtras {
   /** Nenhum botão é a resposta esperada: todos com o mesmo peso (a pergunta do gás sem resposta pronta). */
   botoesIguais?: boolean
   imagem?: string
+  lugar?: 'registro'
 }
 
 /**
@@ -232,6 +235,11 @@ const prazos = new Map<string, Prazo>()
 /** A pilha está pausada (`pausar`): aviso novo, ou repetido, guarda o prazo sem pôr o relógio para correr. */
 let pausada = false
 
+/** O aviso que mora no pé do registro da batalha (`lugar: 'registro'`): o texto do mais novo, ou `''`. */
+export function avisoNoRegistro(state: Pick<ToastState, 'toasts'>): string {
+  return state.toasts.filter((toast) => toast.lugar === 'registro').at(-1)?.text ?? ''
+}
+
 export const useToastStore = create<ToastState>()((set, get) => {
   /** Põe o prazo do aviso para correr: some em `ms`, salvo nova pausa. */
   const correr = (id: string, ms: number) => {
@@ -264,6 +272,7 @@ export const useToastStore = create<ToastState>()((set, get) => {
       if (extras.detalhe !== undefined) toast.detalhe = extras.detalhe
       if (extras.chave !== undefined) toast.chave = extras.chave
       if (extras.imagem !== undefined) toast.imagem = extras.imagem
+      if (extras.lugar !== undefined) toast.lugar = extras.lugar
       // Repetido: troca no lugar, com o id de antes e o prazo contando de novo.
       const repetido = avisoRepetido(get().toasts, toast)
       const id = repetido?.id ?? crypto.randomUUID()

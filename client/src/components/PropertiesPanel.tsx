@@ -83,6 +83,8 @@ import { AbismoControls } from './AbismoControls'
 import { TexturasControls } from './TexturasControls'
 import { AmbienteControls } from './AmbienteControls'
 import { AguaControls } from './AguaControls'
+import { TrilhoEscolhido, TrilhosControls } from './TrilhosControls'
+import { useFerramentaDosTrilhos } from '../stores/ferramentaDosTrilhos'
 import { PocaControls } from './PocaControls'
 import { GasControls } from './GasControls'
 import { ZonaControls } from './gente/ZonaControls'
@@ -261,6 +263,17 @@ export function PropertiesPanel({
   const aguaDaFerramenta = useMapStore((state) =>
     activeTool !== 'agua' || idDaAguaNaFerramenta === null ? null : ((mapaDoPiso(state.map, state.pisoAtivo).aguas ?? []).find((a) => a.id === idDaAguaNaFerramenta) ?? null),
   )
+  // TRILHOS (28/12/2026): a linha escolhida pela ferramenta ganha a mesma cabeça; pelo Selecionar, a mesma ficha.
+  const idDoTrilhoNaFerramenta = useFerramentaDosTrilhos((s) => s.escolhido)
+  const escolherTrilho = useFerramentaDosTrilhos((s) => s.escolher)
+  const apagarTrilho = useMapStore((state) => state.apagarTrilho)
+  const trilhoDaFerramenta = useMapStore((state) =>
+    activeTool !== 'trilhos' || idDoTrilhoNaFerramenta === null ? null : ((mapaDoPiso(state.map, state.pisoAtivo).trilhos ?? []).find((t) => t.id === idDoTrilhoNaFerramenta) ?? null),
+  )
+  const trilhoSelecionado = useMapStore((state) => {
+    const unica = state.selection.length === 1 ? state.selection[0] : undefined
+    return activeTool === 'trilhos' || unica === undefined || unica.kind !== 'trilho' ? null : ((state.map.trilhos ?? []).find((t) => t.id === unica.id) ?? null)
+  })
   const acoesDaSelecao = [
     ...(portaSelecionada === null ? [] : doorActions(portaSelecionada, wallDoor)),
     // "Virar porta" da parede lisa (fatia 16a): saiu do corpo da ficha, como o "Virar parede sólida" da porta.
@@ -430,6 +443,20 @@ export function PropertiesPanel({
             acaoRapida={acaoDoNivelDaAgua(aguaDaFerramenta, mudarAgua)}
           />
         )}
+        {trilhoDaFerramenta !== null && selection.selection === null && pinoAberto === null && (
+          <CabecaDaSelecao
+            key={`trilho:${trilhoDaFerramenta.id}`}
+            identidade={{ icon: 'trilhos', type: 'Trilho', name: trilhoDaFerramenta.nome ?? null }}
+            rotuloApagar="Apagar a linha inteira"
+            onApagar={() => {
+              apagarTrilho(trilhoDaFerramenta.id)
+              escolherTrilho(null)
+            }}
+            acoes={[]}
+            notaDasAcoes={null}
+          />
+        )}
+        {trilhoSelecionado !== null && !subFichaAberta && <TrilhoEscolhido trilho={trilhoSelecionado} />}
         {/* O pino fica fora do resumo da seleção: a cabeça dele sai do próprio pino (fatia 12). */}
         {pinoAberto !== null && selection.selection === null && (
           <CabecaDaSelecao
@@ -526,6 +553,9 @@ export function PropertiesPanel({
         </ToolPropertiesSection>
         <ToolPropertiesSection group="agua" groups={groups}>
           <AguaControls />
+        </ToolPropertiesSection>
+        <ToolPropertiesSection group="trilhos" groups={groups}>
+          <TrilhosControls />
         </ToolPropertiesSection>
         <ToolPropertiesSection group="poca" groups={groups}>
           <PocaControls />

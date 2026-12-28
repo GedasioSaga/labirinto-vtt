@@ -12,11 +12,13 @@ import { comFichaPropriaNasCopias } from '../../stores/fichaPropriaDoToken'
 import type { CameraOrigin } from '../../stores/followStore'
 import { useLaserStore } from '../../stores/laserStore'
 import { runClipboardShortcut } from '../../stores/mapClipboard'
+import { useFerramentaDosTrilhos } from '../../stores/ferramentaDosTrilhos'
 import { useMapStore } from '../../stores/mapStore'
 import { alternarPausaDosNpcs } from '../../stores/npcsAndando'
 import type { PinKind, MapData } from '../../types/map'
 import type { DrawingTool } from '../../types/tools'
 import type { criarGestoDaAgua } from '../aguaNoEditor'
+import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
 import type { createCarimboAlcaGesture } from '../carimboAlcaGesture'
 import type { createCercaCurvaGesture } from '../cercaCurvaGesture'
@@ -131,6 +133,7 @@ export interface ContextoDoTeclado {
   readonly seloGesture: Pick<ReturnType<typeof createSeloNoMapaGesture>, 'cancelar'>
   readonly roomRotateGesture: Pick<ReturnType<typeof createRoomRotateGesture>, 'cancel' | 'setShift' | 'setLivre'>
   readonly gestoDaAgua: Pick<ReturnType<typeof criarGestoDaAgua>, 'teclas' | 'cantosDoTracado' | 'fecharPontoAPonto'>
+  readonly gestoDosTrilhos: Pick<GestoDosTrilhos, 'pontosDoTracado'>
   readonly gestoDoMuroDeFogo: Pick<ReturnType<typeof criarGestoDoMuroDeFogo>, 'pontosDoTracado'>
   readonly gestoDoBarranco: Pick<ReturnType<typeof criarGestoDoBarranco>, 'virarEscolhido'>
   readonly escolhaNoCanvas: Pick<ReturnType<typeof criarEscolhaNoCanvas>, 'soltarTerrenoNoEsc' | 'soltarPainelNoEsc' | 'apagar'>
@@ -385,6 +388,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
         if (ctx.gesto.corridorDraftPoints.length > 0) ctx.finishCorridor()
         // Água: com menos de 3 cantos o Enter avisa e deixa o traçado aberto, como o do Polígono.
         else if (gestoDaAgua.cantosDoTracado() > 0) gestoDaAgua.fecharPontoAPonto()
+        else if (ctx.gestoDosTrilhos.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('trilhos')
         // Muro de fogo: pela saída única do traçado (com 1 canto só, avisa o que faltou e descarta).
         else if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('mobilia')
         else if (ctx.gesto.polygonDraftPoints.length > 0) ctx.finishPolygon()
@@ -446,7 +450,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       !ctx.hasPointDraft() &&
       estadoNoEsc.selection.length === 0 &&
       estadoNoEsc.selectedPinId === null &&
-      estadoNoEsc.barrancoEscolhido === null
+      estadoNoEsc.barrancoEscolhido === null &&
+      (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null)
     ctx.clearDrafts()
     // O risco do Barranco e a água escolhidos soltam.
     escolhaNoCanvas.soltarTerrenoNoEsc()

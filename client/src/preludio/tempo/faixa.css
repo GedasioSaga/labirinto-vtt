@@ -7,8 +7,12 @@
  * mora) quando aberta pelo ponteiro; pela tecla, aparece na hora. O que chegou
  * acende um anel que some em 900 ms, como na lista. Nada mais se mexe sozinho.
  *
- * As medidas da régua (66 px) e da peça (168 por 40 px) são as de
+ * As medidas da régua (66 px) e da peça (168 por 44 px) são as de
  * `controleDaFaixa.ts`: mude nos dois lugares.
+ *
+ * A data é o que mais se lê: 13 px em dourado apagado (`gravado`, mais de 6,8
+ * para 1 em todo cartão). O latão vivo fica para a régua e a gaveta: em 200
+ * peças juntas ele brigaria com os títulos.
  */
 
 /* ------------------------------------------------------------------ o palco */
@@ -80,18 +84,18 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 .fd-marcas { position: absolute; left: 0; right: 0; top: 0; height: 66px; z-index: 2; pointer-events: none; border-bottom: 1px solid var(--lb-gr-filete); }
 .fd-marca { position: absolute; left: 0; box-sizing: border-box; overflow: hidden; white-space: nowrap; font-family: var(--lb-font-utility); font-variant-numeric: tabular-nums; }
 .fd-marca--ano { top: 27px; height: 39px; padding-left: 5px; border-left: 1px solid var(--lb-gr-filete-latao); font-size: 14px; line-height: 1; color: var(--lb-color-brass); }
-.fd-marca--mes { top: 43px; height: 23px; padding-left: 4px; border-left: 1px solid var(--lb-gr-filete); font-size: 11px; line-height: 12px; color: var(--lb-color-parchment-dim); }
-.fd-marca--dia { top: 56px; height: 10px; font-size: 10px; line-height: 10px; border-left: 1px solid var(--lb-gr-filete); padding-left: 2px; color: var(--lb-color-parchment-faint); }
-.fd-marca--vazio { top: 49px; height: 15px; font-size: 11px; line-height: 15px; text-align: center; color: var(--lb-color-parchment-faint); background: repeating-linear-gradient(135deg, transparent 0 5px, var(--lb-gr-filete) 5px 6px); }
+.fd-marca--mes { top: 43px; height: 23px; padding-left: 4px; border-left: 1px solid var(--lb-gr-filete); font-size: 12px; line-height: 12px; color: var(--lb-color-parchment-dim); }
+.fd-marca--dia { top: 55px; height: 11px; font-size: 11px; line-height: 11px; border-left: 1px solid var(--lb-gr-filete); padding-left: 2px; color: var(--lb-color-parchment-dim); }
+.fd-marca--vazio { top: 49px; height: 15px; font-size: 11px; line-height: 15px; text-align: center; color: var(--lb-color-parchment-dim); background: repeating-linear-gradient(135deg, transparent 0 5px, var(--lb-gr-filete) 5px 6px); }
 
 /* ------------------------------------------------------------------ a peça */
 .fd-peca {
-  position: absolute; left: 0; top: 0; width: 168px; height: 40px; box-sizing: border-box; padding: 4px 8px 4px 11px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  position: absolute; left: 0; top: 0; width: 168px; height: 44px; box-sizing: border-box; padding: 4px 8px 4px 11px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
   border: 1px solid var(--lb-gr-filete-forte); border-left: 2px solid var(--lb-color-brass); border-radius: 0 var(--lb-radius-sm) var(--lb-radius-sm) 0; background: var(--lb-gr-cartao); color: var(--lb-color-parchment); text-align: left;
   cursor: grab; transition: background-color var(--lb-motion-fast) ease, border-color var(--lb-motion-fast) ease;
 }
 .fd-peca__tit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/1.2 var(--lb-font-display); }
-.fd-peca__quando { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/1.2 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-color-parchment-faint); }
+.fd-peca__quando { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 var(--lb-font-size-md)/1.15 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-gr-gravado); }
 .fd-peca--segredo { border-color: rgba(171, 147, 214, 0.4); border-left-color: var(--lb-color-arcane); background: linear-gradient(0deg, rgba(171, 147, 214, 0.1), rgba(171, 147, 214, 0.1)), var(--lb-gr-cartao); }
 .fd-peca[aria-expanded='true'] { background: var(--lb-gr-cartao-alto); border-color: var(--lb-color-brass); z-index: 1; }
 .fd-peca[data-levado], .fd-pilula[data-levado] { opacity: 0.35; }
@@ -113,7 +117,7 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 .fd-gaveta__fechar { position: absolute; right: 10px; top: 10px; }
 .fd-gaveta__fechar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .fd-ev { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.fd-ev__quando { margin: 0; padding-right: 36px; font: 500 var(--lb-font-size-sm)/1.4 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-color-brass); }
+.fd-ev__quando { margin: 0; padding-right: 36px; font: 500 var(--lb-font-size-md)/1.4 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-color-brass); }
 .fd-ev__tit { margin: 0; font: 400 22px/1.2 var(--lb-font-display); color: var(--lb-color-parchment); overflow-wrap: anywhere; text-wrap: balance; }
 .fd-ev__resumo { margin: 0; font: 400 14px/1.55 var(--pr-fonte-texto); color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; white-space: pre-line; }
 .fd-ev .lt-ev__fichas { padding: 0; }
@@ -122,7 +126,7 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 .fd-pilha__um { width: 100%; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--lb-gr-filete); border-left: 2px solid var(--lb-color-brass); border-radius: 0 var(--lb-radius-sm) var(--lb-radius-sm) 0; background: var(--lb-gr-cartao); color: var(--lb-color-parchment); text-align: left; cursor: pointer; transition: background-color var(--lb-motion-fast) ease; }
 .fd-pilha__um--segredo { border-left-color: var(--lb-color-arcane); }
 .fd-pilha__tit { font: 400 var(--lb-font-size-md)/1.25 var(--lb-font-display); overflow-wrap: anywhere; }
-.fd-pilha__quando { font: 500 11px/1.2 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-color-parchment-faint); }
+.fd-pilha__quando { font: 500 var(--lb-font-size-md)/1.2 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-gr-gravado); }
 /* o formulário de sempre, na largura da gaveta: a moldura dele é a dela */
 .fd-gaveta .lt-form { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; border: 0; background: none; animation: none; }
 .fd-gaveta :is(.lt-form__c2, .lt-form__c3, .lt-form__c6) { grid-column: 1 / -1; }
