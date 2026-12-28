@@ -11,14 +11,14 @@
 import { create } from 'zustand'
 import type { HostScene, HostWorld } from '../net/hostSession'
 import { acompanharALinha, type LugarDoTrem } from '../regras/ferrovia/acompanhar'
-import { cabeNaLinha, pontasNoPercurso, posicionar, sDentroDaLinha } from '../regras/ferrovia/composicao'
+import { cabeNaLinha, escalaDoTrem, MEDIDAS, pontasNoPercurso, posicionar, sDentroDaLinha } from '../regras/ferrovia/composicao'
 import { comAParteAVista, lugarDoTremNoMapa, lugarEscondido, lugarNoTunel, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
 import { alcanceDoOlhar, folgaDoCarro, longeDaLinha, quemEstaNaFrente, RASPA, type FichaNoCaminho } from '../regras/ferrovia/naFrente'
 import { daquiDoPercurso, percursoDoTrem, type Percurso } from '../regras/ferrovia/percurso'
 import { lugarNoMapa, lugarNoTrem } from '../regras/ferrovia/quemVai'
 import { faltaAteAPonta, faltaAteOutroTrem, FREIO, JA_CHEGOU, passoDoTrem, tremParado, type EstadoDoTrem, type Marcha, type PorqueParado } from '../regras/ferrovia/trem'
 import { carrierOf } from '../lib/carry'
-import { disembarkSpot } from '../lib/gatherParty'
+import { disembarkSpot, GATHER_MAX_RING } from '../lib/gatherParty'
 import { travaDaFichaDoJogador } from '../lib/moveValidation'
 import { escondidosDosJogadores, fichasNaCamadaDoJogador } from '../lib/nevoa/escondidoDosJogadores'
 import { pisoDe } from '../lib/pisoDaEntidade'
@@ -531,6 +531,16 @@ function grupoDaFicha(andar: MapData, tokenId: string, debaixo: ReadonlySet<stri
   return [{ ficha: raiz, quemLeva: null }, ...juntas]
 }
 
+/** Quem está debaixo do trem procura lugar até aqui, em casas. */
+const PROCURA_MAXIMA = 12
+
+/** Até que anel procurar: a borda do trem, a criatura e quem vai com ela, e duas casas de sobra. Com os três de sempre, a de 3 casas não sai. */
+function aneisDoGrupo({ percurso, grid }: TremVivo, grupo: readonly FichaDoGrupo[]): number {
+  const [{ ficha: raiz }] = grupo
+  const dela = Math.max(...grupo.map(({ ficha }) => Math.hypot(ficha.x - raiz.x, ficha.y - raiz.y) / grid + ficha.size / 2))
+  return Math.min(PROCURA_MAXIMA, Math.max(GATHER_MAX_RING, Math.ceil((MEDIDAS.diesel.largura * escalaDoTrem(percurso.bitola)) / 2 + RASPA + dela) + 2))
+}
+
 /**
  * A casa livre mais perto em que o grupo todo cabe: fora deste trem e da linha dele, fora dos outros trens e, se der, dos outros trilhos.
  * `elasVeem`: do trem e da linha que as jogadoras não veem ninguém desvia, porque o desvio contaria que há algo ali; o NPC que cairia em
@@ -555,8 +565,9 @@ function lugarAoLado(vivo: TremVivo, andar: MapData, grupo: readonly FichaDoGrup
     }) && vaoJunto(casa)
   const foraDosTrilhos = (casa: RegionPoint): boolean => noLugar(casa).every((t) => linhas.every((l) => longeDaLinha(l, t, (t.size * grid) / 2, grid, elasVeem ? l.escondido : l.tunel)))
   const semLugar = new Set([...naoOcupam, ...grupo.map(({ ficha }) => ficha.id)])
+  const aneis = aneisDoGrupo(vivo, grupo)
   const procurar = (serve: (casa: RegionPoint) => boolean): RegionPoint | null => {
-    const casa = disembarkSpot(andar, { ...raiz, id: `trem-${raiz.id}` }, raiz, semLugar, escondidosDosJogadores(andar), serve)
+    const casa = disembarkSpot(andar, { ...raiz, id: `trem-${raiz.id}` }, raiz, semLugar, escondidosDosJogadores(andar), serve, aneis)
     return casa === null || !serve(casa) ? null : { x: casa.x, y: casa.y }
   }
   const casa = procurar((c) => cabem(c) && foraDosTrilhos(c)) ?? procurar(cabem)
