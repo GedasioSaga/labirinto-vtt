@@ -153,7 +153,8 @@ describe('B33: na tela do mestre', () => {
     const pedido = pedidoDoGolpe(golpe, { alvos: marcados.map((tokenId) => ({ tokenId, dano: golpe.dano.valor })), surpresa: false, perfurante: false, perfuracao: null, custo: null, acao: null, selo: null })
     expect(loja.getState().agir(CENA, MESTRE, { cartaId: turnos.vez, rodada: turnos.rodada }, pedido)).toBe(true)
     const golpeId = naCena().turnos.golpes?.[0]?.id
-    for (const tokenId of golpeId === undefined ? [] : marcados) loja.getState().reagir(CENA, MESTRE, { tipo: 'naoReagir', golpeId, tokenId })
+    // Sem golpe à espera (ninguém pode reagir), ele já se resolveu.
+    if (golpeId !== undefined) for (const tokenId of marcados) loja.getState().reagir(CENA, MESTRE, { tipo: 'naoReagir', golpeId, tokenId })
     return { linha, tirou: antes - hp() }
   }
 
