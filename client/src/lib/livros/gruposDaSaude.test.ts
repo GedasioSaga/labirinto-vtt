@@ -1,11 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
 import { agruparSaude } from './gruposDaSaude'
-import { lerSaude } from './saude'
-import { CARTAS_POR_IDEIA, FICHAS_DO_KIT, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS } from './saudeEmLote.testkit'
+import { lerSaude, type CampoDaSaude } from './saude'
+import { CARTAS_POR_IDEIA, FICHAS_DO_KIT, fichasComTextos, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS } from './saudeEmLote.testkit'
 
 /** O teto do pedido: com 40 fichas e 300 textos, ler e agrupar cabem em 1 segundo. */
 const TETO_MS = 1_000
+
+/** Uma palavra trocada, e a regra do jogo é outra: cada par tem de virar duas perguntas. */
+const PARES_QUE_NAO_SE_JUNTAM: readonly [CampoDaSaude, string, string][] = [
+  ['custo', 'Gasta 10 de SP no total', 'Gasta 30 de HP no total'],
+  ['custo', 'Gasta 10 de SP por turno', 'Gasta 8 de SP'],
+  ['custo', 'Gasta 10 de SP no total', 'Gasta 10 de SP por aliado'],
+  ['acao', 'Gasta a ação bônus do turno', 'Gasta a ação completa do turno'],
+  ['acao', 'Usa a ação bônus do turno', 'Não usa a ação bônus do turno'],
+  ['tempo', '3 vezes por batalha, no máximo', '1 vez por dia, no máximo'],
+  ['tempo', '1 vez por dia, no máximo', '1 vez por turno, no máximo'],
+  ['tempo', 'Espera 3 turnos depois de usar', 'Dura 4 turnos depois de usar'],
+  ['tempo', 'Espera 3 turnos para usar de novo', 'Espera 2 a 4 turnos para usar de novo'],
+]
+
+const gruposDosTextos = (campo: CampoDaSaude, textos: readonly string[]) => {
+  const fichas = fichasComTextos(campo, textos)
+  return agruparSaude(lerSaude(fichas, SISTEMA_ONE_PIECE).achados, fichas, SISTEMA_ONE_PIECE, new Set()).grupos
+}
 
 describe('Corrigir em lote: os grupos', () => {
   it('40 fichas e 300 textos viram um grupo por ideia, sem misturar, em até 1 s; a carta pulada sai da fila', () => {
@@ -37,9 +55,12 @@ describe('Corrigir em lote: os grupos', () => {
     // Os maiores primeiro: o que perdeu uma ficha vai para o fim.
     expect(depois.grupos.at(-1)?.chave).toBe(grupos[1].chave)
 
-    // Negação não se junta com quem não a tem: "não usa a ação bônus" é o contrário.
-    const comNao = fichas.map((ficha) => ({ ...ficha, abas: { ...ficha.abas, habilidades: ficha.abas.habilidades.map((carta) => (carta.id === 'bonus-01' ? { ...carta, campos: { acao: 'Não usa a ação bônus do turno' } } : carta)) } }))
-    const doContrario = agruparSaude(lerSaude(comNao, SISTEMA_ONE_PIECE).achados, comNao, SISTEMA_ONE_PIECE, new Set()).grupos.find((grupo) => grupo.cartas.some((carta) => carta.cartaoId === 'bonus-01'))
-    expect(doContrario?.cartas).toHaveLength(1)
+    // Parecidos na escrita, diferentes na regra: nunca na mesma pergunta.
+    expect(PARES_QUE_NAO_SE_JUNTAM.filter(([campo, um, outro]) => gruposDosTextos(campo, [um, outro]).length !== 2)).toEqual([])
+
+    // A pergunta mostra o jeito de escrever mais repetido, contado sem o número: "Só 2" e "Só 3" são o mesmo jeito.
+    const [deUsos, ...resto] = gruposDosTextos('tempo', ['1 vez por batalha, no máximo', 'Só 3 vezes por batalha', 'Só 2 vezes por batalha'])
+    expect(resto).toEqual([])
+    expect(deUsos.modelo.texto).toBe('Só 2 vezes por batalha')
   })
 })

@@ -12,7 +12,8 @@ import { sugestoesPara, type RegraDaSugestao } from './sugestoes'
  *
  * Dois textos são a mesma ideia quando a mesma regra de sugestão os conserta,
  * ou quando dizem quase as mesmas palavras trocando só o número e o atributo
- * ("2 vezes por luta" e "Só 3 vezes na batalha").
+ * ("2 vezes por luta" e "Só 3 vezes na batalha"). A palavra que muda a regra do
+ * jogo separa sempre: HP não é SP, "por dia" não é "por batalha".
  */
 
 /** O que muda de uma carta para outra dentro da mesma frase. */
@@ -42,19 +43,23 @@ export const TOKEN_DO_NUMERO = '#'
 export const TOKEN_DO_ATRIBUTO = '@'
 export const TOKEN_DO_DADO = 'dado'
 export const TOKEN_DO_PORCENTO = 'porcento'
+const TOKENS_DE_VAGA: ReadonlySet<string> = new Set([TOKEN_DO_NUMERO, TOKEN_DO_ATRIBUTO, TOKEN_DO_DADO])
 
-/** Dado, número, palavra ou "%"; o resto é pontuação e sai. */
-const PEDACO = /((?:\d+ ?)?d\d+(?![\p{L}\d]))|(\d+(?:[.,]\d+)?)|([\p{L}\p{M}]+)|(%)/giu
+/** Dado, número, palavra, "%" ou "/" (o "por" de "10 SP/alvo"); o resto é pontuação e sai. */
+const PEDACO = /((?:\d+ ?)?d\d+(?![\p{L}\d]))|(\d+(?:[.,]\d+)?)|([\p{L}\p{M}]+)|(%)|(\/)/giu
 
-/** "uma vez", "duas rodadas": número por extenso só conta colado na contagem ("um golpe" não é número). */
+/** "uma vez", "duas batalhas": número por extenso só conta colado no que se conta ("dois golpes" não é número). */
 const NUMERO_POR_EXTENSO: Readonly<Record<string, string>> = { um: '1', uma: '1', dois: '2', duas: '2', tres: '3', quatro: '4', cinco: '5', seis: '6', sete: '7', oito: '8', nove: '9', dez: '10' }
 const CONTADOS: ReadonlySet<string> = new Set(['vez', 'turno'])
+/** Destes, "um" é artigo ("em uma batalha"); de "dois" para cima é conta ("a cada duas batalhas"). */
+const PRAZOS: ReadonlySet<string> = new Set(['combate', 'dia', 'noite', 'sessao', 'cena', 'hora', 'minuto', 'semana', 'mes'])
+const UM: ReadonlySet<string> = new Set(['um', 'uma'])
 
 /** Terminam em "s" sem ser plural. */
 const SEM_PLURAL: ReadonlySet<string> = new Set(['apos', 'depois', 'antes', 'apenas', 'bonus', 'simples', 'mais', 'menos', 'gratis'])
 
 /** Palavras diferentes para a mesma coisa na mesa (já no singular). */
-const SINONIMOS: Readonly<Record<string, string>> = { batalha: 'combate', luta: 'combate', rodada: 'turno', vida: 'hp', uso: 'vez', apos: 'depois' }
+const SINONIMOS: Readonly<Record<string, string>> = { batalha: 'combate', luta: 'combate', rodada: 'turno', vida: 'hp', uso: 'vez', apos: 'depois', mese: 'mes' }
 
 /** Palavras que não mudam o sentido: ficam fora da comparação (já no singular). */
 const VAZIAS: ReadonlySet<string> = new Set([
@@ -62,8 +67,74 @@ const VAZIAS: ReadonlySet<string> = new Set([
   'pode', 'poder', 'usar', 'usa', 'usado', 'usada', 'ser', 'isso', 'isto', 'este', 'esta', 'esse', 'essa', 'ele', 'ela', 'seu', 'sua',
 ])
 
-/** "Pode usar" e "não pode usar" diferem numa palavra só: a negação nunca junta com quem não a tem. */
-const NEGACOES: readonly string[] = ['nao', 'sem', 'nunca', 'nem']
+/** Os prazos menores que a batalha, ou de fora dela. */
+export const PRAZOS_QUE_NAO_SAO_A_BATALHA = ['turno', 'dia', 'noite', 'sessao', 'cena', 'hora', 'minuto', 'semana', 'mes'] as const
+
+/** As palavras que mudam a regra do jogo: "30 de HP" e "30 de SP" diferem numa só, e são preços diferentes. */
+const PALAVRAS_DE_REGRA = [
+  'sp',
+  'hp',
+  TOKEN_DO_PORCENTO,
+  'combate',
+  ...PRAZOS_QUE_NAO_SAO_A_BATALHA,
+  'simples',
+  'completa',
+  'bonus',
+  'livre',
+  'movimento',
+  'passiva',
+  'reacao',
+  'overload',
+  'transformacao',
+  'antes',
+  'menos',
+  'minimo',
+  'curto',
+  'longo',
+  'alvo',
+  'aliado',
+  'inimigo',
+] as const
+
+/** "10 SP por aliado" conta por cabeça: é "por <coisa>", e não só uma frase que fala em aliado. */
+const PESSOAS: ReadonlySet<string> = new Set(['alvo', 'aliado', 'inimigo'])
+
+/** O que uma palavra de regra diz. "por <coisa>" = conta por algo que não é prazo nem recurso ("10 SP por metro"). */
+export type Sentido = (typeof PALAVRAS_DE_REGRA)[number] | 'nega' | 'espera' | 'dura' | `por ${string}`
+
+const SENTIDO_DA_PALAVRA: ReadonlyMap<string, Sentido> = new Map<string, Sentido>([
+  ...PALAVRAS_DE_REGRA.map((palavra): [string, Sentido] => [palavra, palavra]),
+  ...['nao', 'sem', 'nunca', 'nem'].map((palavra): [string, Sentido] => [palavra, 'nega']),
+  ...['espera', 'esperar', 'esperando', 'recarga', 'recarrega', 'recarregar', 'descansa', 'descansar', 'aguarda', 'aguardar', 'intervalo', 'novo', 'novamente'].map((palavra): [string, Sentido] => [palavra, 'espera']),
+  ...['dura', 'durar', 'duracao', 'durante', 'enquanto', 'permanece', 'ativo', 'ativa'].map((palavra): [string, Sentido] => [palavra, 'dura']),
+  ['completo', 'completa'],
+  ['passivo', 'passiva'],
+])
+
+/**
+ * O que o texto diz que muda a regra do jogo. Dois textos só se juntam quando
+ * dizem o mesmo aqui: "por dia" e "por batalha" são quase a mesma frase e regras diferentes.
+ */
+export function sentidosDe(tokens: readonly string[], campo: CampoDaSaude): Set<Sentido> {
+  const sentidos = new Set<Sentido>()
+  tokens.forEach((token, i) => {
+    const sentido = SENTIDO_DA_PALAVRA.get(token)
+    // Na Ação, "do turno" só diz quando se usa a ação; "por turno" (abaixo) pesa em qualquer campo.
+    if (sentido !== undefined && !(campo === 'acao' && sentido === 'turno')) sentidos.add(sentido)
+    if (token !== 'por' && token !== 'cada') return
+    // "por 3 turnos" é quanto dura; "a cada 3 turnos" é de quanto em quanto.
+    if (tokens[i + 1] === TOKEN_DO_NUMERO) {
+      if (token === 'por' && tokens[i + 2] === 'turno') sentidos.add('dura')
+      return
+    }
+    const medida = tokens.slice(i + 1).find((seguinte) => !VAZIAS.has(seguinte))
+    // "por uso" é o caso comum: não muda nada.
+    if (medida === undefined || medida === 'vez' || medida === 'cada' || TOKENS_DE_VAGA.has(medida)) return
+    const conhecida = PESSOAS.has(medida) ? undefined : SENTIDO_DA_PALAVRA.get(medida)
+    sentidos.add(conhecida ?? (`por ${medida}` as const))
+  })
+  return sentidos
+}
 
 /** Na régua de Dice (0 a 1): abaixo disto as frases já dizem coisas diferentes. */
 const SEMELHANCA_MINIMA = 0.7
@@ -98,7 +169,7 @@ function nomesDosAtributos(sistema: SistemaDeRpg): { palavras: string[]; nome: s
 interface Bruto {
   inicio: number
   fim: number
-  tipo: 'dado' | 'numero' | 'palavra' | 'porcento'
+  tipo: 'dado' | 'numero' | 'palavra' | 'porcento' | 'barra'
   chave: string
 }
 
@@ -107,7 +178,7 @@ export function pedacosDoTexto(texto: string, campo: CampoDaSaude, sistema: Sist
   const brutos: Bruto[] = [...texto.matchAll(PEDACO)].map((achado) => ({
     inicio: achado.index,
     fim: achado.index + achado[0].length,
-    tipo: achado[1] !== undefined ? 'dado' : achado[2] !== undefined ? 'numero' : achado[3] !== undefined ? 'palavra' : 'porcento',
+    tipo: achado[1] !== undefined ? 'dado' : achado[2] !== undefined ? 'numero' : achado[3] !== undefined ? 'palavra' : achado[4] !== undefined ? 'porcento' : 'barra',
     chave: normalizar(achado[0]),
   }))
   const atributos = campo === 'dano' ? nomesDosAtributos(sistema) : []
@@ -126,6 +197,11 @@ export function pedacosDoTexto(texto: string, campo: CampoDaSaude, sistema: Sist
       pedacos.push({ inicio, fim, token: TOKEN_DO_PORCENTO })
       continue
     }
+    if (tipo === 'barra') {
+      // "10 SP/alvo" é "10 SP por alvo"; na Ação a barra separa duas ações ("Reação/Bônus").
+      if (campo !== 'acao') pedacos.push({ inicio, fim, token: 'por' })
+      continue
+    }
     const atributo = atributos.find(({ palavras }) => palavras.every((palavra, passo) => brutos[i + passo]?.tipo === 'palavra' && brutos[i + passo].chave === palavra))
     if (atributo !== undefined) {
       const ultimo = brutos[i + atributo.palavras.length - 1]
@@ -137,7 +213,8 @@ export function pedacosDoTexto(texto: string, campo: CampoDaSaude, sistema: Sist
     }
     const seguinte = brutos[i + 1]
     const porExtenso = NUMERO_POR_EXTENSO[chave]
-    if (porExtenso !== undefined && seguinte?.tipo === 'palavra' && CONTADOS.has(tokenDaPalavra(seguinte.chave))) {
+    const contado = porExtenso === undefined || seguinte?.tipo !== 'palavra' ? '' : tokenDaPalavra(seguinte.chave)
+    if (porExtenso !== undefined && (CONTADOS.has(contado) || (PRAZOS.has(contado) && !UM.has(chave)))) {
       pedacos.push({ inicio, fim, token: TOKEN_DO_NUMERO, vaga: { tipo: 'numero', texto: porExtenso } })
       continue
     }
@@ -157,6 +234,8 @@ export function moldeDoTexto(texto: string, campo: CampoDaSaude, sistema: Sistem
 export interface CartaDoLote extends AchadoDaSaude {
   /** A identidade dela na fila (`marcaDoAchado`). */
   marca: string
+  /** A frase dela sem o que muda (`moldeDoTexto`): duas com o mesmo molde estão escritas do mesmo jeito. */
+  molde: string
   personagem: Personagem
   cartao: CartaoDaFicha
 }
@@ -168,7 +247,7 @@ export interface GrupoDaSaude {
   familia: RegraDaSugestao | null
   /** A carta com o jeito de escrever mais repetido: é a que a pergunta mostra. */
   modelo: CartaDoLote
-  /** Os textos diferentes do grupo e em quantas cartas cada um está, do mais repetido para o menos. */
+  /** Os textos diferentes do grupo e em quantas cartas cada um está, do jeito mais repetido para o menos. */
   escritos: readonly { texto: string; quantas: number }[]
   /** Na ordem das fichas e dos cartões. */
   cartas: readonly CartaDoLote[]
@@ -206,13 +285,16 @@ function cartoesPorId(personagem: Personagem): Map<string, CartaoDaFicha> {
 interface MoldeComCartas {
   molde: string
   palavras: ReadonlySet<string>
-  nega: boolean
+  /** O que ele diz que muda a regra, e quantas vagas tem: só se junta com quem tem o mesmo. */
+  regra: string
   cartas: CartaDoLote[]
 }
 
-function novoMolde(carta: CartaDoLote, { molde, tokens }: MoldeDoTexto): MoldeComCartas {
+function novoMolde(carta: CartaDoLote, { molde, tokens, vagas }: MoldeDoTexto): MoldeComCartas {
   const cheias = tokens.filter((token) => !VAZIAS.has(token))
-  return { molde, palavras: new Set(cheias.length === 0 ? tokens : cheias), nega: tokens.some((token) => NEGACOES.includes(token)), cartas: [carta] }
+  // "Espera 3 turnos" e "Espera 2 a 4 turnos" têm as mesmas palavras: a conta das vagas é que separa.
+  const regra = [...sentidosDe(tokens, carta.campo), ...vagas.map((vaga) => vaga.tipo)].sort().join('|')
+  return { molde, palavras: new Set(cheias.length === 0 ? tokens : cheias), regra, cartas: [carta] }
 }
 
 /** Dice: o dobro das palavras em comum sobre a soma das duas frases. */
@@ -234,7 +316,7 @@ function juntarParecidos(moldes: MoldeComCartas[]): MoldeComCartas[] {
     let melhor: MoldeComCartas | null = null
     let nota = SEMELHANCA_MINIMA
     for (const grupo of grupos) {
-      if (grupo.nega !== molde.nega) continue
+      if (grupo.regra !== molde.regra) continue
       const parecido = semelhanca(grupo.palavras, molde.palavras)
       if (parecido > nota || (parecido === nota && melhor === null)) {
         melhor = grupo
@@ -253,9 +335,15 @@ function compararTexto(a: string, b: string): number {
 }
 
 function montarGrupo(chave: string, campo: CampoDaSaude, familia: RegraDaSugestao | null, cartas: readonly CartaDoLote[]): GrupoDaSaude {
-  const quantas = new Map<string, number>()
-  for (const carta of cartas) quantas.set(carta.texto.trim(), (quantas.get(carta.texto.trim()) ?? 0) + 1)
-  const escritos = [...quantas].map(([texto, n]) => ({ texto, quantas: n })).sort((a, b) => b.quantas - a.quantas || compararTexto(a.texto, b.texto))
+  const doMolde = new Map<string, number>()
+  const porTexto = new Map<string, { texto: string; molde: string; quantas: number }>()
+  for (const { texto: escrito, molde } of cartas) {
+    const texto = escrito.trim()
+    doMolde.set(molde, (doMolde.get(molde) ?? 0) + 1)
+    porTexto.set(texto, { texto, molde, quantas: (porTexto.get(texto)?.quantas ?? 0) + 1 })
+  }
+  // O jeito mais repetido se conta sem o número: "Só 2 vezes" e "Só 3 vezes" são o mesmo jeito.
+  const escritos = [...porTexto.values()].sort((a, b) => (doMolde.get(b.molde) ?? 0) - (doMolde.get(a.molde) ?? 0) || compararTexto(a.molde, b.molde) || b.quantas - a.quantas || compararTexto(a.texto, b.texto))
   const modelo = cartas.find((carta) => carta.texto.trim() === escritos[0].texto) ?? cartas[0]
   return { chave, campo, familia, modelo, escritos, cartas, fichas: new Set(cartas.map((carta) => carta.personagemId)).size }
 }
@@ -286,9 +374,10 @@ export function agruparSaude(achados: readonly AchadoDaSaude[], personagens: rea
       puladas += 1
       continue
     }
-    const carta: CartaDoLote = { ...achado, marca, personagem, cartao }
-    ordem.set(marca, ordem.size)
     const { campo } = achado
+    const lido = moldeDoTexto(achado.texto, campo, sistema)
+    const carta: CartaDoLote = { ...achado, marca, molde: lido.molde, personagem, cartao }
+    ordem.set(marca, ordem.size)
     const familia = sugestoesPara(campo, cartao, personagem, sistema)[0]?.regra ?? null
     const base = `${campo}|${familia ?? ''}`
     if (familia !== null && REGRAS_QUE_JUNTAM.has(familia)) {
@@ -299,7 +388,6 @@ export function agruparSaude(achados: readonly AchadoDaSaude[], personagens: rea
     }
     const moldes = porMolde.get(base)?.moldes ?? new Map<string, MoldeComCartas>()
     porMolde.set(base, { campo, familia, moldes })
-    const lido = moldeDoTexto(achado.texto, campo, sistema)
     const doMolde = moldes.get(lido.molde)
     if (doMolde === undefined) moldes.set(lido.molde, novoMolde(carta, lido))
     else doMolde.cartas.push(carta)

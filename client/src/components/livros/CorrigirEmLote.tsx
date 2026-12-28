@@ -43,8 +43,9 @@ export function CorrigirEmLote({ achados, personagens, sistema, pastaId, onParar
   /** Gravando: a fila de antes fica na tela, parada, até tudo mudar junto (senão a pergunta piscava com o resto do grupo). */
   const [parada, setParada] = useState<FilaDaSaude | null>(null)
   const tituloRef = useRef<HTMLHeadingElement>(null)
-  const viva = useMemo(() => agruparSaude(achados, personagens, sistema, adiados), [achados, personagens, sistema, adiados])
-  const { grupos, puladas } = parada ?? viva
+  // Parada, não reagrupa: as fichas novas chegam no meio da gravação, e a fila delas só aparece depois.
+  const fila = useMemo(() => parada ?? agruparSaude(achados, personagens, sistema, adiados), [parada, achados, personagens, sistema, adiados])
+  const { grupos, puladas } = fila
   const grupo = grupos.at(0)
   const chave = grupo?.chave
 
@@ -53,41 +54,48 @@ export function CorrigirEmLote({ achados, personagens, sistema, pastaId, onParar
 
   const adiar = (marcas: ReadonlySet<string>) => setAdiados(guardarAdiados(pastaId, marcas, achados))
 
-  /** Um passo que mexe no disco: trava a tela, mantém o foco nela e conta a falha com a pergunta como estava. */
-  const gravando = async (passo: () => Promise<void>, falha: string) => {
+  /**
+   * Um passo que mexe no disco: trava a tela, mantém o foco nela e conta a falha
+   * com a pergunta como estava. `passo` devolve o que a tela mostra depois.
+   */
+  const gravando = async (passo: () => Promise<() => void>, falha: string) => {
     if (parada !== null) return
-    setParada(viva)
+    setParada(fila)
     tituloRef.current?.focus()
+    let mostrar = () => {}
     try {
-      await passo()
+      mostrar = await passo()
     } catch (erro) {
       useToastStore.getState().push('error', `${falha}: ${motivoDaFalhaDeDisco(erro)}`)
-    } finally {
-      setParada(null)
     }
+    // Gravar, reler as fichas e desenhar a pergunta nova de uma vez só travava a tela: a pergunta fica para o passo seguinte.
+    await new Promise((pronto) => setTimeout(pronto))
+    mostrar()
+    setParada(null)
   }
 
   const aplicar = (cartas: readonly CartaDoLote[], fora: readonly CartaDoLote[], resposta: RespostaDoLote) =>
     gravando(async () => {
       const antes = await confirmarCorrecao(pastaId, personagens, sistema, cartas, resposta)
-      if (antes.length === 0) {
-        setRecado('Nada gravado: o texto destas cartas mudou enquanto você respondia.')
-        return
-      }
+      if (antes.length === 0) return () => setRecado('Nada gravado: o texto destas cartas mudou enquanto você respondia.')
       const adiadas = fora.map((carta) => carta.marca)
-      if (adiadas.length > 0) adiar(new Set([...adiados, ...adiadas]))
-      setUltimo({ antes, adiadas, fichas: new Set(antes.map((deAntes) => deAntes.personagemId)).size })
-      setPassadas(passadas + 1)
-      setRecado('')
+      return () => {
+        if (adiadas.length > 0) adiar(new Set([...adiados, ...adiadas]))
+        setUltimo({ antes, adiadas, fichas: new Set(antes.map((deAntes) => deAntes.personagemId)).size })
+        setPassadas(passadas + 1)
+        setRecado('')
+      }
     }, 'Não deu para gravar a correção')
 
   const desfazer = (grupoGravado: UltimoGrupo) =>
     gravando(async () => {
       const voltaram = await desfazerCorrecao(pastaId, grupoGravado.antes)
-      if (grupoGravado.adiadas.length > 0) adiar(new Set([...adiados].filter((marca) => !grupoGravado.adiadas.includes(marca))))
-      setUltimo(null)
-      setPassadas(Math.max(0, passadas - 1))
-      setRecado(voltaram === 0 ? 'Nada a desfazer: estas cartas já mudaram depois.' : `Desfeito: ${contarCartas(voltaram)} como antes.`)
+      return () => {
+        if (grupoGravado.adiadas.length > 0) adiar(new Set([...adiados].filter((marca) => !grupoGravado.adiadas.includes(marca))))
+        setUltimo(null)
+        setPassadas(Math.max(0, passadas - 1))
+        setRecado(voltaram === 0 ? 'Nada a desfazer: estas cartas já mudaram depois.' : `Desfeito: ${contarCartas(voltaram)} como antes.`)
+      }
     }, 'Não deu para desfazer')
 
   const pular = (cartas: readonly CartaDoLote[]) => {

@@ -3,8 +3,8 @@ import { paraOFio, type CartaoDaFicha, type Personagem } from '../personagem'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
 import { agruparSaude, type GrupoDaSaude } from './gruposDaSaude'
 import { aplicarResposta, desfazerResposta, opcoesDoGrupo, podeGravar, respostaNaCarta, respostaPadrao, type AntesDaCarta, type IdDaOpcao, type RespostaDoLote } from './respostasDaSaude'
-import { cartaoDaFicha, corrigirCampo, lerSaude } from './saude'
-import { atributoDaCarta, contagemDaCarta, fichaDoKit, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS, numeroDaCarta, valorDaCarta, type NomeDaIdeia } from './saudeEmLote.testkit'
+import { cartaoDaFicha, corrigirCampo, lerSaude, type CampoDaSaude } from './saude'
+import { atributoDaCarta, contagemDaCarta, fichaDoKit, fichasComTextos, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS, numeroDaCarta, valorDaCarta, type NomeDaIdeia } from './saudeEmLote.testkit'
 
 /** O que o app recomenda para cada ideia, o que o mestre responde e como a carta `n` tem de ficar (o número e o atributo dela). */
 const RESPOSTAS: Record<NomeDaIdeia, { recomenda: IdDaOpcao | null; responde: IdDaOpcao; campo: string; fica: (n: number) => string }> = {
@@ -21,6 +21,31 @@ const RESPOSTAS: Record<NomeDaIdeia, { recomenda: IdDaOpcao | null; responde: Id
   escudo: { recomenda: 'regra:ignoraEscudo', responde: 'regra:ignoraEscudo', campo: 'dano', fica: (n) => `${atributoDaCarta(n)} + ${valorDaCarta(n)}` },
   conta: { recomenda: null, responde: 'escrever', campo: 'dano', fica: (n) => `${atributoDaCarta(n)} + ${valorDaCarta(n)}` },
 }
+
+/** O que o app recomenda para um texto sozinho; `null` = sem palpite seguro, e nada vem marcado. */
+const PALPITES: readonly [CampoDaSaude, string, IdDaOpcao | null][] = [
+  // Dois números, uma conta de batalhas ou uma duração: nenhuma das respostas prontas diz isso.
+  ['tempo', 'Uma vez a cada duas batalhas', null],
+  ['tempo', '2 vezes a cada 3 turnos', null],
+  ['tempo', 'Recarrega em 2 a 4 turnos', null],
+  ['tempo', '3 turnos ou 2 vezes', null],
+  ['tempo', 'Queima o alvo 3 turnos', null],
+  ['tempo', '1 vez por aliado', null],
+  ['tempo', '1 vez por dia, no máximo', null],
+  ['tempo', 'Dura 4 turnos depois de usar', null],
+  ['tempo', 'Só depois de 3 turnos', 'recarga'],
+  ['tempo', 'Recarrega em 4 turnos', 'recarga'],
+  ['tempo', 'Uma vez em cada batalha', 'usos'],
+  // Preço que cresce com outra coisa não é preço fixo.
+  ['custo', '10 SP por aliado', null],
+  ['custo', '5 SP por metro', null],
+  ['custo', 'Gasta 10 SP/alvo', null],
+  ['custo', 'Gasta até 30 de SP', null],
+  ['custo', 'Gasta 10 SP enquanto dura', null],
+  ['custo', 'Gasta 10 SP a cada turno', 'custoPorTurno'],
+  ['custo', 'Gasta 10 SP por uso', 'custoSp'],
+  ['acao', 'Só quando o alvo gasta a reação', null],
+]
 
 const daFicha = (fichas: readonly Personagem[], fichaId: string, cartaoId: string): CartaoDaFicha => {
   const ficha = fichas.find((candidata) => candidata.id === fichaId)
@@ -90,6 +115,29 @@ describe('Corrigir em lote: as respostas', () => {
     expect(opcoesDoGrupo(comSelo, SISTEMA_ONE_PIECE).some((opcao) => opcao.recomendada), '"durante 2 turnos" é duração, não espera').toBe(false)
     const semFrase = respostaNaCarta({ ...respostaPadrao(comSelo, 'semEspera'), guardarFrase: false }, comSelo.modelo, SISTEMA_ONE_PIECE)
     expect('semJeito' in semFrase || semFrase.aviso).toBe(undefined)
+
+    // Palpite só com certeza: na dúvida, nenhuma resposta vem marcada.
+    const recomendadaDe = (campo: CampoDaSaude, texto: string) => opcoesDoGrupo(gruposDe(fichasComTextos(campo, [texto]))[0], SISTEMA_ONE_PIECE).find((opcao) => opcao.recomendada)?.id ?? null
+    expect(PALPITES.map(([campo, texto]) => [campo, texto, recomendadaDe(campo, texto)])).toEqual(PALPITES)
+
+    // A carta que diz outra coisa que a da pergunta começa desmarcada, com o que ela diz de diferente.
+    const dosCustos = gruposDe(fichasComTextos('custo', ['Gasta 10 de SP']))[0]
+    const avisoCom = (texto: string, valor: number | null = null) => {
+      const resultado = respostaNaCarta({ ...respostaPadrao(dosCustos, 'custoSp'), valor }, { ...dosCustos.modelo, texto }, SISTEMA_ONE_PIECE)
+      return 'semJeito' in resultado ? resultado.semJeito : resultado.aviso
+    }
+    expect(avisoCom('Gasta 12 de SP')).toBe(undefined)
+    expect(avisoCom('Gasta 30 de HP')).toBe('Esta fala de HP, não de SP.')
+    expect(avisoCom('Gasta 8 de SP por turno')).toBe('Esta também fala de turno.')
+    expect(avisoCom('Gasta até 30 de SP')).toBe('Esta não diz o mesmo que a da pergunta.')
+    // Marcada assim mesmo, a frase dela não some: vai para a Descrição, mesmo sem palavra de sobra.
+    const porTurno = gruposDe(fichasComTextos('custo', ['Gasta 10 de SP por turno']))[0]
+    expect(respostaNaCarta(respostaPadrao(porTurno, 'custoPorTurno'), { ...porTurno.modelo, texto: 'Gasta 8 de SP' }, SISTEMA_ONE_PIECE)).toMatchObject({
+      sugestao: { campos: { custo: '8 SP por turno', descricao: 'Um golpe inventado.\n\nCusto: Gasta 8 de SP' } },
+      aviso: 'Esta não fala de turno.',
+    })
+    // "O mesmo para todas": o número é do mestre, então a carta sem número entra; a de HP continua com o aviso.
+    expect([avisoCom('Gasta uns bons SP', 10), avisoCom('Gasta 30 de HP', 10)]).toEqual([undefined, 'Esta fala de HP, não de SP.'])
 
     // Ensinar por uma carta: o número que mudou de lugar vai junto; o que não casa fica de fora, com o porquê.
     const { grupo } = umaCarta({ tempo: 'Usa 2 vezes e descansa 3 turnos' })

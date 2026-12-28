@@ -63,6 +63,10 @@ export function fichaDoKit(id: string, nome: string, cartas: CartaoDaFicha[]): P
   return { ...novoPersonagem(SISTEMA_ONE_PIECE, 'npc', nome), id, recursos: { hp: 300, sp: 100 }, maximos: { hp: 300, sp: 100 }, abas: { habilidades: cartas } }
 }
 
+/** Uma ficha para cada texto, com uma carta só ("carta-0", "carta-1"...). */
+export const fichasComTextos = (campo: CampoDaSaude, textos: readonly string[]): Personagem[] =>
+  textos.map((texto, n) => fichaDoKit(`ficha-${n}`, `Marujo ${n + 1}`, [{ ...novoCartao(`Golpe ${n + 1}`), id: `carta-${n}`, campos: { [CAMPO_DO_CARTAO[campo]]: texto, descricao: 'Um golpe inventado.' } }]))
+
 /** As 40 fichas com os 300 textos, espalhados de ficha em ficha; uma carta de cada 10 mora dentro de uma transformação. */
 export function fichasDoKit(): Personagem[] {
   const porFicha: CartaoDaFicha[][] = Array.from({ length: FICHAS_DO_KIT }, () => [])

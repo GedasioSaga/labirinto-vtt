@@ -5,7 +5,7 @@ import { lerTipo, modoDaReacao, seloDaReacao, seloSugeridoDaTecnica } from '../b
 import { normalizar } from '../normalizar'
 import type { CartaoDaFicha, Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
-import { ehPalavraVazia, pedacosDoTexto, TOKEN_DO_DADO, TOKEN_DO_PORCENTO, type CartaDoLote, type GrupoDaSaude, type PedacoDoTexto } from './gruposDaSaude'
+import { ehPalavraVazia, pedacosDoTexto, PRAZOS_QUE_NAO_SAO_A_BATALHA, sentidosDe, TOKEN_DO_DADO, TOKEN_DO_NUMERO, TOKEN_DO_PORCENTO, type CartaDoLote, type GrupoDaSaude, type PedacoDoTexto, type Sentido } from './gruposDaSaude'
 import { CAMPO_DO_CARTAO, NOME_DA_ACAO, ROTULO_DO_CAMPO, cartaoDaFicha, lerCampo, mudarCartao, type AchadoDaSaude, type CampoDaSaude, type LeituraDoCampo } from './saude'
 import { CAMPO_DA_DESCRICAO, SEPARADOR_DE_PARAGRAFO, abaTemCampo, aplicarSugestao, sugestoesPara, type MudancaDoCartao, type RegraDaSugestao } from './sugestoes'
 
@@ -66,9 +66,9 @@ export type ResultadoNaCarta =
       sugestao: MudancaDoCartao
       /** `null` = o campo ficou vazio, de propósito. */
       leitura: LeituraDoCampo | null
-      /** Há algo no texto antigo que o novo não diz e que a Descrição ainda não tem. */
+      /** O texto antigo diz algo que o novo não diz, e a Descrição ainda não o tem. */
       sobra: boolean
-      /** A batalha passaria a fazer outra coisa por causa desta troca: a carta começa desmarcada. */
+      /** Esta carta diz outra coisa que a da pergunta, ou a batalha passaria a fazer outra coisa com a troca: ela começa desmarcada. */
       aviso?: string
     }
   | { semJeito: string }
@@ -111,25 +111,32 @@ function numeroDaCarta(pedacos: readonly PedacoDoTexto[], unidade: Unidade): Num
   return numeros.length === 1 ? numeros[0] : null
 }
 
-/** O texto da carta para o indício: as palavras, quantos números e se é negado. */
+/** O texto da carta para o indício: as palavras, quantos números e o que ele diz da regra do jogo. */
 interface Fala {
   pedacos: readonly PedacoDoTexto[]
   /** As palavras com um espaço em cada ponta, para procurar expressão inteira. */
   corrida: string
   numeros: number
+  sentidos: ReadonlySet<Sentido>
   tem: (...tokens: string[]) => boolean
-  comeca: (...prefixos: string[]) => boolean
+  diz: (...sentidos: Sentido[]) => boolean
+  /** "10 SP por aliado": o número é por uma coisa, e não o total. */
+  porCoisa: boolean
 }
 
 function falaDaCarta(texto: string, campo: CampoDaSaude, sistema: SistemaDeRpg): Fala {
   const pedacos = pedacosDoTexto(texto, campo, sistema)
   const tokens = pedacos.map((pedaco) => pedaco.token)
+  const sentidos = sentidosDe(tokens, campo)
+  const corrida = ` ${tokens.join(' ')} `
   return {
     pedacos,
-    corrida: ` ${tokens.join(' ')} `,
+    corrida,
     numeros: pedacos.filter((pedaco) => pedaco.vaga?.tipo === 'numero').length,
+    sentidos,
     tem: (...procurados) => procurados.some((token) => tokens.includes(token)),
-    comeca: (...prefixos) => prefixos.some((prefixo) => tokens.some((token) => token.startsWith(prefixo))),
+    diz: (...procurados) => procurados.some((sentido) => sentidos.has(sentido)),
+    porCoisa: [...sentidos].some((sentido) => sentido.startsWith('por ')),
   }
 }
 
@@ -140,13 +147,32 @@ function dizQueNaoTem(fala: Fala, soltas: readonly string[], expressoes: readonl
   return fala.tem(...soltas) || expressoes.some((expressao) => fala.corrida.includes(` ${expressao} `))
 }
 
-const negada = (fala: Fala): boolean => fala.tem('nao', 'sem', 'nunca', 'nem')
+/** Um número só e sem negação: com dois ("2 vezes a cada 3 turnos"), escolher um deles calado mudaria a regra. */
+const umNumero = (fala: Fala): boolean => fala.numeros === 1 && !fala.diz('nega')
 
-/** "3 turnos" de espera, e não de duração ("dura 3 turnos", "por 3 turnos"). */
-function falaDeEspera(fala: Fala): boolean {
-  if (numeroColado(fala.pedacos, 'turno') === null || fala.tem('dura', 'duracao', 'durante', 'permanece', 'ativo', 'ativa')) return false
-  return !/ (?:por|durante) # turno /.test(fala.corrida)
+/** "2 vezes" na batalha, e não por dia, por turno ou por aliado. */
+function falaDeUsos(fala: Fala): boolean {
+  return umNumero(fala) && numeroColado(fala.pedacos, 'vez') !== null && !fala.porCoisa && !fala.diz(...PRAZOS_QUE_NAO_SAO_A_BATALHA)
 }
+
+/** Com só estas palavras em volta, "3 turnos" no Tempo é a espera ("Só depois de 3 turnos"). */
+const SO_O_PRAZO: ReadonlySet<string> = new Set([TOKEN_DO_NUMERO, 'turno', 'tempo', 'depois'])
+
+/** "3 turnos" de espera, e não de duração ("dura 3 turnos", "queima o alvo 3 turnos"): o texto diz que é espera, ou não diz mais nada. */
+function falaDeEspera(fala: Fala): boolean {
+  if (!umNumero(fala) || numeroColado(fala.pedacos, 'turno') === null || fala.porCoisa || fala.diz('dura', 'alvo', 'aliado', 'inimigo')) return false
+  return fala.diz('espera') || fala.pedacos.every(({ token }) => ehPalavraVazia(token) || SO_O_PRAZO.has(token))
+}
+
+/** "até 30 de SP", "10 SP a mais": o número não é o preço. */
+const PRECO_QUE_VARIA = ['ate', 'mais', 'menos', 'minimo', 'maximo', 'extra', 'adicional', 'metade', 'dobro'] as const
+/** Um número de um recurso só, e não por aliado, por metro... */
+const umPreco = (fala: Fala, recurso: 'sp' | 'hp'): boolean =>
+  umNumero(fala) && numeroColado(fala.pedacos, recurso) !== null && !fala.diz(recurso === 'sp' ? 'hp' : 'sp') && !fala.porCoisa && !fala.tem(...PRECO_QUE_VARIA)
+/** O preço de cada uso, e não por turno, por batalha ou enquanto dura. */
+const precoDoUso = (fala: Fala, recurso: 'sp' | 'hp'): boolean => umPreco(fala, recurso) && !fala.diz('combate', 'dura', ...PRAZOS_QUE_NAO_SAO_A_BATALHA)
+/** "por turno", "a cada turno", "todos os turnos"; "no turno em que usa" não é por turno. */
+const A_CADA_TURNO = / (?:por|cada|tod[oa](?: [oa])?) turno /
 
 // ───────────────────────────────────────────────────────────────────────────
 // Os significados
@@ -178,18 +204,11 @@ const soInteiro = (numero: NumeroDaCarta): boolean => !numero.porcento && /^[1-9
 const contado = (numero: NumeroDaCarta, um: string, varios: string): string | null => (soInteiro(numero) ? `${numero.texto} ${numero.texto === '1' ? um : varios}` : null)
 const gasto = (numero: NumeroDaCarta, recurso: 'SP' | 'HP'): string => (numero.porcento ? `${numero.texto}% do ${recurso}` : `${numero.texto} ${recurso}`)
 
-const ACOES: readonly { acao: AcaoDoLote; prefixo: string }[] = [
-  { acao: 'simples', prefixo: 'simpl' },
-  { acao: 'completa', prefixo: 'complet' },
-  { acao: 'bonus', prefixo: 'bonu' },
-  { acao: 'livre', prefixo: 'livr' },
-  { acao: 'movimento', prefixo: 'moviment' },
-  { acao: 'passiva', prefixo: 'passiv' },
-]
-const PREFIXOS_DAS_ACOES: readonly string[] = [...ACOES.map(({ prefixo }) => prefixo), 'reac', 'overl']
+const ACOES = ['simples', 'completa', 'bonus', 'livre', 'movimento', 'passiva'] as const satisfies readonly AcaoDoLote[]
+const TIPOS_DE_ACAO: readonly Sentido[] = [...ACOES, 'reacao', 'overload']
 
-/** O texto fala desta ação e de nenhuma outra ("simples ou bônus" não aponta para nenhuma das duas). */
-const soDestaAcao = (prefixo: string) => (fala: Fala) => !negada(fala) && PREFIXOS_DAS_ACOES.filter((candidato) => fala.comeca(candidato)).join() === prefixo
+/** O texto fala desta ação e de nenhuma outra ("simples ou bônus" não aponta para nenhuma das duas), e não da ação de outra pessoa. */
+const soDestaAcao = (acao: Sentido) => (fala: Fala) => !fala.diz('nega', 'alvo', 'aliado', 'inimigo') && TIPOS_DE_ACAO.filter((candidata) => fala.diz(candidata)).join() === acao
 
 function significadosDe(campo: CampoDaSaude, sistema: SistemaDeRpg): Significado[] {
   const sp = recursoDoCusto(sistema, 'sp')?.nome ?? 'SP'
@@ -202,10 +221,10 @@ function significadosDe(campo: CampoDaSaude, sistema: SistemaDeRpg): Significado
           rotulo: 'Dá para usar N vezes por batalha',
           unidade: 'vez',
           texto: (numero) => contado(numero, 'vez por batalha', 'vezes por batalha'),
-          indicio: (fala) => !negada(fala) && numeroColado(fala.pedacos, 'vez') !== null && !fala.tem('turno', 'dia', 'sessao', 'hora', 'semana', 'mes', 'cena'),
+          indicio: falaDeUsos,
           porque: 'O texto conta vezes.',
         },
-        { id: 'recarga', rotulo: 'Depois de usar, espera N turnos', unidade: 'turno', texto: (numero) => contado(numero, 'turno', 'turnos'), indicio: (fala) => !negada(fala) && falaDeEspera(fala), porque: 'O texto conta turnos de espera.' },
+        { id: 'recarga', rotulo: 'Depois de usar, espera N turnos', unidade: 'turno', texto: (numero) => contado(numero, 'turno', 'turnos'), indicio: falaDeEspera, porque: 'O texto conta turnos de espera.' },
         {
           id: 'semEspera',
           rotulo: 'Não tem espera: usa quando quiser',
@@ -214,27 +233,25 @@ function significadosDe(campo: CampoDaSaude, sistema: SistemaDeRpg): Significado
           indicio: (fala) => dizQueNaoTem(fala, ['nenhum', 'nenhuma', 'livre', 'sempre', 'ilimitado'], ['sem recarga', 'sem espera', 'sem tempo', 'nao tem']),
           porque: 'O texto diz que não há espera.',
         },
-        { id: 'tempoOverload', rotulo: 'É OVERLOAD', texto: () => 'OVERLOAD', indicio: (fala) => !negada(fala) && fala.comeca('overl'), porque: 'O texto fala em Overload.' },
+        { id: 'tempoOverload', rotulo: 'É OVERLOAD', texto: () => 'OVERLOAD', indicio: (fala) => fala.diz('overload') && !fala.diz('nega') && fala.numeros === 0, porque: 'O texto fala em Overload.' },
       ]
     case 'acao':
       return [
-        ...ACOES.map(({ acao, prefixo }): Significado => ({ id: `acao:${acao}`, rotulo: NOME_DA_ACAO[acao], texto: () => NOME_DA_ACAO[acao], indicio: soDestaAcao(prefixo), porque: `O texto só fala em ${NOME_DA_ACAO[acao]}.` })),
-        { id: 'acaoReacao', rotulo: 'Reação', texto: () => 'Reação', indicio: soDestaAcao('reac'), porque: 'O texto só fala em Reação.' },
-        { id: 'acaoOverload', rotulo: 'OVERLOAD', texto: () => 'OVERLOAD', indicio: soDestaAcao('overl'), porque: 'O texto só fala em Overload.' },
+        ...ACOES.map((acao): Significado => ({ id: `acao:${acao}`, rotulo: NOME_DA_ACAO[acao], texto: () => NOME_DA_ACAO[acao], indicio: soDestaAcao(acao), porque: `O texto só fala em ${NOME_DA_ACAO[acao]}.` })),
+        { id: 'acaoReacao', rotulo: 'Reação', texto: () => 'Reação', indicio: soDestaAcao('reacao'), porque: 'O texto só fala em Reação.' },
+        { id: 'acaoOverload', rotulo: 'OVERLOAD', texto: () => 'OVERLOAD', indicio: soDestaAcao('overload'), porque: 'O texto só fala em Overload.' },
       ]
-    case 'custo': {
-      // Dois números no custo é conta ("35 SP + 10 HP"): escolher um deles calado mudaria o preço.
-      const umNumero = (fala: Fala): boolean => fala.numeros === 1 && !negada(fala)
+    case 'custo':
       return [
-        { id: 'custoSp', rotulo: `Gasta N de ${sp}`, unidade: 'sp', texto: (numero) => gasto(numero, 'SP'), indicio: (fala) => umNumero(fala) && numeroColado(fala.pedacos, 'sp') !== null && !fala.tem('turno', 'hp'), porque: `O texto dá um número de ${sp}.` },
-        { id: 'custoHp', rotulo: `Gasta N de ${hp}`, unidade: 'hp', texto: (numero) => gasto(numero, 'HP'), indicio: (fala) => umNumero(fala) && numeroColado(fala.pedacos, 'hp') !== null && !fala.tem('turno', 'sp'), porque: `O texto dá um número de ${hp}.` },
+        { id: 'custoSp', rotulo: `Gasta N de ${sp}`, unidade: 'sp', texto: (numero) => gasto(numero, 'SP'), indicio: (fala) => precoDoUso(fala, 'sp'), porque: `O texto dá um número de ${sp}.` },
+        { id: 'custoHp', rotulo: `Gasta N de ${hp}`, unidade: 'hp', texto: (numero) => gasto(numero, 'HP'), indicio: (fala) => precoDoUso(fala, 'hp'), porque: `O texto dá um número de ${hp}.` },
         {
           id: 'custoPorTurno',
           rotulo: `Gasta N de ${sp} por turno`,
           unidade: 'sp',
           texto: (numero) => (numero.porcento ? null : `${gasto(numero, 'SP')} por turno`),
           dito: ['cada'],
-          indicio: (fala) => umNumero(fala) && numeroColado(fala.pedacos, 'sp') !== null && fala.tem('turno') && !fala.tem('hp'),
+          indicio: (fala) => umPreco(fala, 'sp') && A_CADA_TURNO.test(fala.corrida),
           porque: `O texto dá um número de ${sp} a cada turno.`,
         },
         {
@@ -246,7 +263,6 @@ function significadosDe(campo: CampoDaSaude, sistema: SistemaDeRpg): Significado
           porque: 'O texto diz que não há custo.',
         },
       ]
-    }
     case 'dano':
       return [
         {
@@ -276,15 +292,17 @@ const REGRAS_DO_LOTE = Object.keys(ROTULO_DA_REGRA) as (keyof typeof ROTULO_DA_R
  * As respostas que a pergunta do grupo oferece: as regras de sugestão que
  * servem para alguma carta, os significados do campo e "Escrever eu mesmo". A
  * recomendada é a primeira com indício no texto que lê em todas as cartas (ou,
- * se nenhuma lê em todas, a que lê em mais). Sem indício, nenhuma: palpite sem
- * base mudaria a batalha calado.
+ * se nenhuma lê em todas, a que lê em mais). O indício tem de estar no texto que
+ * a pergunta mostra e em pelo menos metade das cartas. Sem indício, nenhuma:
+ * palpite sem base mudaria a batalha calado.
  */
 export function opcoesDoGrupo(grupo: GrupoDaSaude, sistema: SistemaDeRpg): OpcaoDoLote[] {
   const { campo, cartas } = grupo
   const porques = new Map<RegraDaSugestao, string>()
   for (const carta of cartas) for (const sugestao of sugestoesPara(campo, carta.cartao, carta.personagem, sistema)) if (!porques.has(sugestao.regra)) porques.set(sugestao.regra, sugestao.porque)
   const falas = cartas.map((carta) => falaDaCarta(carta.texto, campo, sistema))
-  const comIndicio = ({ indicio }: Significado): boolean => falas.filter(indicio).length * 2 >= falas.length
+  const daPergunta = falaDaCarta(grupo.modelo.texto, campo, sistema)
+  const comIndicio = ({ indicio }: Significado): boolean => indicio(daPergunta) && falas.filter(indicio).length * 2 >= falas.length
   // Frase no Custo: ou ela diz "não custa nada", ou é uma condição que vai para a Descrição. As duas deixam o Custo vazio.
   const semPreco = porques.has('custoComFrase')
   const naoGasta = semPreco && significadosDe(campo, sistema).some((significado) => significado.id === 'semCusto' && comIndicio(significado))
@@ -410,8 +428,56 @@ function avisoDaBatalha(antes: CartaoDaFicha, depois: CartaoDaFicha, sistema: Si
   return invocacaoLida(depois) === invocacaoLida(semAFrase) ? undefined : 'Com a frase na Descrição, a batalha leria esta invocação de outro jeito.'
 }
 
+/** O que cada sentido é na tela ("Esta fala de HP, não de SP."); os outros só têm a frase geral. */
+const NOME_DO_SENTIDO: ReadonlyMap<Sentido, string> = new Map<Sentido, string>([
+  ['sp', 'SP'],
+  ['hp', 'HP'],
+  ['turno', 'turno'],
+  ['combate', 'batalha'],
+  ['dia', 'dia'],
+  ['noite', 'noite'],
+  ['sessao', 'sessão'],
+  ['cena', 'cena'],
+  ['hora', 'hora'],
+  ['minuto', 'minuto'],
+  ['semana', 'semana'],
+  ['mes', 'mês'],
+  ['espera', 'espera'],
+  ['dura', 'duração'],
+  ['alvo', 'alvo'],
+  ['aliado', 'aliado'],
+  ['inimigo', 'inimigo'],
+  ['reacao', 'Reação'],
+  ['overload', 'OVERLOAD'],
+  ['transformacao', 'Transformação'],
+  ...ACOES.map((acao): [Sentido, string] => [acao, NOME_DA_ACAO[acao]]),
+])
+
+/**
+ * A resposta se apoia no que a pergunta mostra ("o texto dá um número de SP");
+ * a carta cujo próprio texto não diz isso fala de outra coisa, e o mestre
+ * confere antes de ela entrar. `undefined` = diz o mesmo, ou a escolha é toda do mestre.
+ */
+function avisoDeOutroSentido({ modelo, valor }: RespostaDoLote, { indicio }: Significado, { campo, texto }: Pick<CartaDoLote, 'campo' | 'texto'>, sistema: SistemaDeRpg): string | undefined {
+  if (texto.trim() === modelo) return undefined
+  const dela = falaDaCarta(texto, campo, sistema)
+  if (indicio(dela)) return undefined
+  const daPergunta = falaDaCarta(modelo, campo, sistema)
+  if (!indicio(daPergunta)) return undefined
+  const soDela = [...dela.sentidos].filter((sentido) => !daPergunta.sentidos.has(sentido))
+  const soDaPergunta = [...daPergunta.sentidos].filter((sentido) => !dela.sentidos.has(sentido))
+  // "O mesmo para todas": se só faltava o número, o mestre acabou de dar.
+  if (valor !== null && soDela.length + soDaPergunta.length === 0) return undefined
+  const nomes = (sentidos: readonly Sentido[]): string => sentidos.flatMap((sentido) => NOME_DO_SENTIDO.get(sentido) ?? []).join(' e ')
+  const [fala, naoFala] = [nomes(soDela), nomes(soDaPergunta)]
+  if (soDela.includes('nega')) return 'Esta tem um "não" que a da pergunta não tem.'
+  if (fala !== '' && naoFala !== '') return `Esta fala de ${fala}, não de ${naoFala}.`
+  if (fala !== '') return `Esta também fala de ${fala}.`
+  return naoFala === '' ? 'Esta não diz o mesmo que a da pergunta.' : `Esta não fala de ${naoFala}.`
+}
+
 /** O texto novo do campo, ou o porquê de não haver um; `dito` = as palavras que ele já diz de outro jeito. */
-function textoNovo(resposta: RespostaDoLote, carta: Pick<CartaDoLote, 'campo' | 'texto'>, sistema: SistemaDeRpg): { texto: string; dito: readonly string[] } | { semJeito: string } {
+function textoNovo(resposta: RespostaDoLote, carta: Pick<CartaDoLote, 'campo' | 'texto'>, sistema: SistemaDeRpg): { texto: string; dito: readonly string[]; aviso?: string } | { semJeito: string } {
   if (resposta.opcao === 'escrever') {
     const feito = transpor(resposta.modelo, resposta.novo, carta.texto, carta.campo, sistema)
     return 'semJeito' in feito ? feito : { texto: feito.texto, dito: [] }
@@ -420,7 +486,7 @@ function textoNovo(resposta: RespostaDoLote, carta: Pick<CartaDoLote, 'campo' | 
   if (significado === undefined) return { semJeito: 'Esta resposta não serve para este campo.' }
   const numero = significado.unidade === undefined ? { texto: '', porcento: false } : resposta.valor === null ? numeroDaCarta(pedacosDoTexto(carta.texto, carta.campo, sistema), significado.unidade) : { texto: String(resposta.valor), porcento: false }
   const texto = numero === null ? null : significado.texto(numero)
-  return texto === null ? { semJeito: SEM_NUMERO } : { texto, dito: significado.dito ?? [] }
+  return texto === null ? { semJeito: SEM_NUMERO } : { texto, dito: significado.dito ?? [], aviso: avisoDeOutroSentido(resposta, significado, carta, sistema) }
 }
 
 /** Como a carta fica com a resposta. A mudança sai do cartão DELA, como está agora. */
@@ -448,11 +514,12 @@ export function respostaNaCarta(resposta: RespostaDoLote, carta: Pick<CartaDoLot
   const feito = textoNovo(resposta, carta, sistema)
   if ('semJeito' in feito) return feito
   const jaNaDescricao = normalizar(cartao.campos[CAMPO_DA_DESCRICAO] ?? '').includes(normalizar(carta.texto))
-  const sobra = !jaNaDescricao && abaTemCampo(sistema, CAMPO_DA_DESCRICAO) && temSobra(carta.texto, feito.texto, campo, feito.dito, sistema)
+  // A que diz outra coisa guarda sempre a frase dela: "8 de SP" virando "8 SP por turno" não deixa palavra de sobra, mas muda a regra.
+  const sobra = !jaNaDescricao && abaTemCampo(sistema, CAMPO_DA_DESCRICAO) && (feito.aviso !== undefined || temSobra(carta.texto, feito.texto, campo, feito.dito, sistema))
   const sugestao: MudancaDoCartao = { campos: { [campoId]: feito.texto, ...(sobra && resposta.guardarFrase ? { [CAMPO_DA_DESCRICAO]: descricaoComAFrase(cartao, campo, carta.texto) } : {}) } }
   const { depois, leitura } = lerDepois(sugestao)
-  const aviso = avisoDaBatalha(cartao, depois, sistema)
-  return { sugestao, leitura, sobra, ...(aviso === undefined ? {} : { aviso }) }
+  const avisos = [feito.aviso, avisoDaBatalha(cartao, depois, sistema)].filter((aviso) => aviso !== undefined)
+  return { sugestao, leitura, sobra, ...(avisos.length === 0 ? {} : { aviso: avisos.join(' ') }) }
 }
 
 /** Só se grava o que a batalha passa a ler (ou o campo deixado vazio, ou à mão, de propósito). */

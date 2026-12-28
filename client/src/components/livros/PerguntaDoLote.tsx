@@ -1,5 +1,5 @@
 import { memo, useCallback, useId, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
-import { moldeDoTexto, type CartaDoLote, type GrupoDaSaude } from '../../lib/livros/gruposDaSaude'
+import { moldeDoTexto, pedacosDoTexto, type CartaDoLote, type GrupoDaSaude } from '../../lib/livros/gruposDaSaude'
 import { opcoesDoGrupo, podeGravar, respostaNaCarta, respostaPadrao, type IdDaOpcao, type RespostaDoLote, type ResultadoNaCarta } from '../../lib/livros/respostasDaSaude'
 import { CAMPO_DO_CARTAO, ROTULO_DO_CAMPO } from '../../lib/livros/saude'
 import type { Personagem } from '../../lib/personagem'
@@ -31,15 +31,19 @@ function nomesDasFichas(cartas: readonly CartaDoLote[]): string {
   return nomes.length <= NOMES_MAX ? nomes.join(', ') : `${nomes.slice(0, NOMES_MAX).join(', ')} e mais ${nomes.length - NOMES_MAX}`
 }
 
-/** Os jeitos de escrever do grupo além do que a pergunta mostra. O que só muda o número ("Gasta 12 de SP", "Gasta 14 de SP") é o mesmo jeito. */
-function outrosJeitosDe(grupo: GrupoDaSaude): string[] {
+/** Os jeitos de escrever do grupo além do que a pergunta mostra. O que só muda o número ou o atributo ("Gasta 12 de SP", "Gasta 14 de SP") é o mesmo jeito. */
+function outrosJeitosDe(grupo: GrupoDaSaude, sistema: SistemaDeRpg): string[] {
   const porJeito = new Map<string, string>()
   for (const { texto } of grupo.escritos) {
-    const jeito = texto.toLowerCase().replace(/[0-9]+/g, '#')
+    const jeito = pedacosDoTexto(texto, grupo.campo, sistema)
+      .reduceRight((frase, { vaga, inicio, fim }) => (vaga === undefined ? frase : `${frase.slice(0, inicio)}#${frase.slice(fim)}`), texto)
+      .toLowerCase()
     if (!porJeito.has(jeito)) porJeito.set(jeito, texto)
   }
   return [...porJeito.values()].slice(1)
 }
+
+const temAviso = (resultado: ResultadoNaCarta | null): boolean => resultado !== null && 'aviso' in resultado && resultado.aviso !== undefined
 
 /** Uma carta na prévia: como fica (`null` = ainda sem resposta escolhida) e se entra no Aplicar. */
 interface LinhaDaPrevia {
@@ -172,8 +176,7 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
   const linhas = grupo.cartas.map((carta): LinhaDaPrevia => {
     const resultado = resultados.get(carta.marca) ?? null
     const travada = resultado !== null && !podeGravar(resultado)
-    const comAviso = resultado !== null && 'aviso' in resultado && resultado.aviso !== undefined
-    return { carta, resultado, travada, marcada: !travada && (mexidas[carta.marca] ?? !comAviso) }
+    return { carta, resultado, travada, marcada: !travada && (mexidas[carta.marca] ?? !temAviso(resultado)) }
   })
   const entram = resposta === null ? [] : linhas.filter((linha) => linha.marcada).map((linha) => linha.carta)
   const temSobra = linhas.some(({ resultado }) => resultado !== null && 'sobra' in resultado && resultado.sobra)
@@ -206,7 +209,7 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
     if (!evento.repeat) aplicar()
   }
 
-  const outrosJeitos = useMemo(() => outrosJeitosDe(grupo), [grupo])
+  const outrosJeitos = useMemo(() => outrosJeitosDe(grupo, sistema), [grupo, sistema])
   let restam = mostrar
 
   return (
@@ -343,5 +346,9 @@ function dicaDoPe(respondida: boolean, entram: number, linhas: readonly LinhaDaP
   if (!respondida) return 'Escolha uma resposta para aplicar.'
   if (entram === 0) return linhas.every((linha) => linha.travada) ? 'Com esta resposta o app não leria nenhuma destas cartas.' : 'Nenhuma carta marcada.'
   const fora = linhas.length - entram
-  return fora === 0 ? 'Enter aplica.' : `${contarCartas(fora)} de fora: ${fora === 1 ? 'fica' : 'ficam'} para depois.`
+  if (fora === 0) return 'Enter aplica.'
+  // A carta com aviso pode estar abaixo do "Mostrar mais": o rodapé é o que está sempre à vista.
+  const comAviso = linhas.filter((linha) => !linha.marcada && temAviso(linha.resultado)).length
+  const quais = comAviso === 0 ? '' : comAviso === fora ? ', com aviso' : `, ${formatarNumero(comAviso)} com aviso`
+  return `${contarCartas(fora)} de fora${quais}: ${fora === 1 ? 'fica' : 'ficam'} para depois.`
 }
