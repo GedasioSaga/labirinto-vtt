@@ -26,6 +26,7 @@ import { criarAlquimiaNoHost } from '../alquimiaNoHost'
 import { criarCassinoNoHost } from '../cassinoNoHost'
 import { criarKenoNoHost } from '../kenoNoHost'
 import { criarBingoNoHost } from '../bingoNoHost'
+import { criarPachinkoNoHost } from '../pachinkoNoHost'
 import { sorteioDoSistema } from '../../lib/jogosDeMesa/sorteio'
 import { itemDoAcervoParaElas, itemGuardadoParaElas, type ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import { criarPescaNoHost } from '../pescaNoHost'
@@ -478,6 +479,13 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     nomeDe: (playerId) => players.get(playerId)?.name ?? '',
     quemJoga: () => cassinoNoHost.naRodada('bingo'),
   })
+  // PACHINKO: a máquina de cada um. A semente de cada trecho sai do mesmo gerador, só depois de a força chegar.
+  const pachinkoNoHost = criarPachinkoNoHost({
+    agora: () => now(),
+    sorteio: sorteioDoCassino,
+    conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null,
+    quemJoga: () => cassinoNoHost.naRodada('pachinko'),
+  })
   // MINIGAME DE PESCA: uma sessão por pino (a de agora ou a última), para o painel.
   const pescaNoHost = criarPescaNoHost({ conexaoDe: (playerId) => players.get(playerId)?.clientId ?? null, randomId: () => randomId() })
   // MINIGAME DE TIRO: uma barraca por pino (a de agora ou a última), com as tentativas de cada um.
@@ -593,7 +601,7 @@ export function criarEstadoNaSessao(ctx: ContextoDoEstado) {
     pendingHides, lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt,
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
-    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, kenoNoHost, bingoNoHost, sorteioDoCassino, premioDoCassino, pescaNoHost,
+    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, kenoNoHost, bingoNoHost, pachinkoNoHost, sorteioDoCassino, premioDoCassino, pescaNoHost,
     tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, itemParaElas,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,

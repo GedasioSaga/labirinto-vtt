@@ -147,7 +147,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_COM_FESTA, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPachinko, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1408,6 +1408,28 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const lidos = (useMapStore.getState().map.desafios ?? []).map(({ minigame }) => minigame)
     expect(lidos).toHaveLength(4)
     for (const minigame of lidos) expect(minigame).not.toHaveProperty('bingo')
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('a máquina de pachinko ligada grava no formato 27 e volta igual, com todos os números, a festa pela metade e a sobra de uma ficha; o que vier torto volta ao de fábrica (pachinko, J03)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_pachinko`
+    const caminho = `${pasta}/map.json`
+    const comPachinko = salaoComPachinko()
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: comPachinko }])
+    const gravado = () => JSON.parse(disco.textos.get(caminho) ?? 'null')
+    expect(gravado(), 'o app de antes leria a máquina como um caça-níquel: ele abre só para leitura').toMatchObject({ versaoDoFormato: 27 })
+    await abrirComoOApp(caminho)
+    const { cassino, desafios } = useMapStore.getState().map
+    expect({ cassino, desafios }).toEqual({ cassino: FICHAS_COM_FESTA, desafios: comPachinko.desafios })
+    const tortos = comPachinko.desafios?.map((um) => ({ ...um, minigame: { ...um.minigame, pachinko: { ritmo: 'depressa', peso: 1e9, quique: null, aberturas: 6, chuva: 40 } } }))
+    const contas = [{ ...FICHAS_COM_FESTA.contas?.[0], pachinko: { moedas: { quintos: 5, festa: { tipo: 'enorme', aberturas: 4, entraram: 2, valor: 5 } } } }]
+    disco.textos.set(caminho, JSON.stringify({ ...gravado(), desafios: tortos, cassino: { ...FICHAS_COM_FESTA, contas } }))
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const { cassino: fichas, desafios: lidos = [] } = useMapStore.getState().map
+    expect(lidos.map(({ minigame }) => ('pachinko' in minigame ? minigame.pachinko : undefined)), 'só a máquina de pachinko guarda números, e o fora da faixa para na ponta').toEqual([undefined, undefined, undefined, undefined, { peso: 140 }])
+    expect(fichas?.contas).toEqual([{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2 }])
     expect(hasUnsavedWork()).toBe(false)
   })
 

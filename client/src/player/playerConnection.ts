@@ -681,6 +681,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'keno.mesa':
       case 'keno.sorteio':
       case 'bingo.mesa':
+      case 'pachinko.mesa':
+      case 'pachinko.trecho':
+      case 'pachinko.pago':
       case 'pesca.convite':
       case 'pesca.estado':
       case 'pesca.pausa':

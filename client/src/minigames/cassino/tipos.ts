@@ -3,6 +3,7 @@ import type { OpcoesDoBingo } from '../../regras/cassino/bingo/opcoes'
 import { CASSINO_COM_JOGO } from '../../regras/cassino/chave'
 import type { PartesDaFesta } from '../../regras/cassino/festa'
 import type { NivelDoCassino } from '../../regras/cassino/niveis'
+import type { OpcoesDoPachinko } from '../../regras/cassino/pachinko/opcoes'
 
 /**
  * UMA PEÇA DO CASSINO como minigame (`docs/planos/cassino-2026-12-26.md`): o que o mestre configura no desafio preso ao
@@ -37,6 +38,8 @@ export interface MinigameCassino {
   partes?: PartesDaFesta
   /** Só no globo de bingo, e só o que foge do padrão. */
   bingo?: OpcoesDoBingo
+  /** Só na máquina de pachinko, e só o que foge do padrão. */
+  pachinko?: OpcoesDoPachinko
 }
 
 export const NOME_DA_PECA: Readonly<Record<PecaDoCassino, string>> = {
@@ -45,17 +48,19 @@ export const NOME_DA_PECA: Readonly<Record<PecaDoCassino, string>> = {
   pirata: FRENTE_DA_MAQUINA.pirata.nome,
   keno: 'Painel de keno',
   bingo: 'Globo de bingo',
+  pachinko: 'Máquina de pachinko',
   balcao: 'Balcão de fichas',
 }
 
-/** Duas fileiras da máquina moderna num objeto só: o jogo é o dela, e o nome é o do objeto. */
-const NOME_DA_ILHA = 'Ilha de caça-níqueis'
+/** Várias máquinas iguais num objeto só: o jogo é o de uma, e o nome é o do objeto. */
+const NOME_DO_GRUPO: Readonly<Record<string, string>> = { ilhaDeCacaNiqueis: 'Ilha de caça-níqueis', fileiraDePachinko: 'Fileira de pachinko' }
 
 /** O nome com que a peça nasce neste objeto. */
-export const nomeNoObjeto = (mobilia: string | null | undefined, peca: PecaDoCassino): string => (mobilia === 'ilhaDeCacaNiqueis' ? NOME_DA_ILHA : NOME_DA_PECA[peca])
+export const nomeNoObjeto = (mobilia: string | null | undefined, peca: PecaDoCassino): string => NOME_DO_GRUPO[mobilia ?? ''] ?? NOME_DA_PECA[peca]
 
 /** Quem chama ainda é a própria peça, e não alguém que o mestre pôs. */
-export const ehNomeDaPeca = (npc: string | undefined, peca: PecaDoCassino): boolean => npc === NOME_DA_PECA[peca] || (peca === 'moderno' && npc === NOME_DA_ILHA)
+export const ehNomeDaPeca = (npc: string | undefined, peca: PecaDoCassino): boolean =>
+  npc === NOME_DA_PECA[peca] || Object.entries(NOME_DO_GRUPO).some(([mobilia, nome]) => nome === npc && PECA_DO_OBJETO[mobilia] === peca)
 
 /** O que a peça é, para quem lê: o nome do objeto dela, se ela ainda o traz. */
 export const nomeDaPeca = ({ npc, peca }: { npc?: string; peca: PecaDoCassino }): string => (npc !== undefined && ehNomeDaPeca(npc, peca) ? npc : NOME_DA_PECA[peca])
@@ -74,6 +79,8 @@ const PECA_DO_OBJETO: Readonly<Record<string, PecaDoCassino>> = {
   cacaNiquelPirata: 'pirata',
   painelDeKeno: 'keno',
   globoDeBingo: 'bingo',
+  maquinaDePachinko: 'pachinko',
+  fileiraDePachinko: 'pachinko',
   balcaoDeFichas: 'balcao',
 }
 

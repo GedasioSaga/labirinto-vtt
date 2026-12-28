@@ -223,18 +223,22 @@ const PINO_DO_KENO = 'pino-do-keno'
 /** O globo de bingo, com o mesmo prêmio: a foto da rodada leva o nome de quem gritou e de quem ganhou. */
 const GLOBO: Prop = { ...CACA_NIQUEIS, id: 'globo-de-bingo', mobilia: 'globoDeBingo' }
 const PINO_DO_BINGO = 'pino-do-bingo'
+/** A máquina de pachinko, com o mesmo prêmio: a foto da mesa e cada bola são só dela. */
+const PACHINKO: Prop = { ...CACA_NIQUEIS, id: 'maquina-de-pachinko', mobilia: 'maquinaDePachinko' }
+const PINO_DO_PACHINKO = 'pino-do-pachinko'
 const PREMIO_DO_ACERVO = { id: 'item_verbete_vb-item', nome: 'ISCA-ITEM', descricao: 'ISCA-TEXTO' }
 const APOSTA = { valor: 1, linhas: 1 }
 /** Onde cada rolo para, para toda puxada sair com o prêmio grande: procurado nas fitas de verdade. */
 const PARADAS = [0, 1, 2].map((rolo) => Array.from({ length: 200 }, (_, i) => i / 200).find((onde) => girar('antigo', 'cassino', APOSTA, 0, () => onde).giro.rodadas[0]?.janela[rolo]?.[1] === 'sete') ?? 0)
 const comOCassino = (map: MapData): MapData => ({
   ...map,
-  props: [...map.props, CACA_NIQUEIS, PAINEL_DE_KENO, GLOBO],
+  props: [...map.props, CACA_NIQUEIS, PAINEL_DE_KENO, GLOBO, PACHINKO],
   tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, moedas: 50 } : um)),
   desafios: [
     { ...novoDesafio(PINO_DO_CASSINO, 'cassino', { tipo: 'objeto', propId: CACA_NIQUEIS.id }), minigame: { ...cassinoDaPeca('antigo'), premioItemId: PREMIO_DO_ACERVO.id } },
     { ...novoDesafio(PINO_DO_KENO, 'cassino', { tipo: 'objeto', propId: PAINEL_DE_KENO.id }), minigame: { ...cassinoDaPeca('keno'), premioItemId: PREMIO_DO_ACERVO.id } },
     { ...novoDesafio(PINO_DO_BINGO, 'cassino', { tipo: 'objeto', propId: GLOBO.id }), minigame: { ...cassinoDaPeca('bingo'), premioItemId: PREMIO_DO_ACERVO.id, bingo: { mostraFaltas: true } } },
+    { ...novoDesafio(PINO_DO_PACHINKO, 'cassino', { tipo: 'objeto', propId: PACHINKO.id }), minigame: { ...cassinoDaPeca('pachinko'), premioItemId: PREMIO_DO_ACERVO.id } },
   ],
   cassino: { modo: 'moedas', contas: [{ de: 'ana', nome: 'ana', compradas: 500 }] },
 })
@@ -382,7 +386,7 @@ const postas = () => [
   ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
   ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
   ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
-  ...[PINO_DO_CASSINO, PINO_DO_KENO, PINO_DO_BINGO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
+  ...[PINO_DO_CASSINO, PINO_DO_KENO, PINO_DO_BINGO, PINO_DO_PACHINKO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
 ]
 
 /** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
@@ -524,6 +528,9 @@ const GESTOS_NO_KENO = ['keno.apostar', 'keno.tirar', 'keno.vi']
 /** As cartelas e o grito na rodada que o globo mostrou à Ana. */
 const noBingo = (coisa: { id: string }, sala: Sala) => ({ ...naMaquina(coisa, sala), pinId: PINO_DO_BINGO, rodada: /"type":"bingo\.mesa","sessao":"[^"]+","mesa":{"rodada":"([^"]+)"/.exec(sala.saidas.join())?.[1], quantas: 1, sorte: 1, preco: 1, premio: 'linha' })
 const GESTOS_NO_BINGO = ['bingo.cartelas', 'bingo.gritar']
+/** A próxima bola da máquina que a Ana abriu. */
+const noPachinko = (coisa: { id: string }, sala: Sala) => ({ ...naMaquina(coisa, sala), pinId: PINO_DO_PACHINKO, n: sala.saidas.join().split('"type":"pachinko.trecho"').length, forca: 50 })
+const GESTOS_NO_PACHINKO = ['pachinko.andar', 'pachinko.ver']
 const GESTOS_NA_MAQUINA = ['cassino.girar', 'cassino.comprar', 'cassino.vender', 'cassino.pilha', 'cassino.voltar', 'cassino.sair']
 /** O que cada mensagem pede além do corpo de cima. */
 const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala) => Record<string, unknown>>> = {
@@ -567,6 +574,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, naMaquina])),
   ...Object.fromEntries(GESTOS_NO_KENO.map((type) => [type, naCartela])),
   ...Object.fromEntries(GESTOS_NO_BINGO.map((type) => [type, noBingo])),
+  ...Object.fromEntries(GESTOS_NO_PACHINKO.map((type) => [type, noPachinko])),
 }
 /** O que a Ana faz antes, para o pedido não morrer na porta. */
 const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
@@ -576,6 +584,7 @@ const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_CASSINO }, sala.mundo()))])),
   ...Object.fromEntries(GESTOS_NO_KENO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_KENO }, sala.mundo()))])),
   ...Object.fromEntries(GESTOS_NO_BINGO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_BINGO }, sala.mundo()))])),
+  ...Object.fromEntries(GESTOS_NO_PACHINKO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_PACHINKO }, sala.mundo()))])),
 }
 /** Mensagens que nada do Prelúdio alcança, uma a uma, com o porquê. Mensagem nova não está aqui nem acima: o teste cai. */
 const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {

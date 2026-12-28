@@ -7,6 +7,24 @@
 /** De mentira: todos começam com o mesmo tanto. Moedas: compradas no balcão, com a bolsa do personagem, e trocadas de volta. */
 export type ModoDasFichas = 'mentira' | 'moedas'
 
+/** Uma festa do pachinko que ainda não acabou: ela volta ao abrir uma máquina de pachinko. */
+export interface FestaGuardada {
+  tipo: 'grande' | 'curta'
+  /** Quantas vezes o portão ainda abre, contando a de agora. */
+  aberturas: number
+  /** Bolas que já entraram na abertura de agora. */
+  entraram: number
+  /** Quanto cada bola dela vale, em quintos de ficha. */
+  valor: number
+}
+
+/** O que sobra do pachinko numa conta. Uma bola custa um quinto da aposta: a sobra é menor que uma ficha. */
+export interface RestoDoPachinko {
+  /** Quintos de ficha, de 1 a 4. Ausente = nenhum. */
+  quintos?: number
+  festa?: FestaGuardada
+}
+
 /** A conta de uma ficha do mapa. Os dois modos têm livros separados: trocar de modo nunca vira ficha de mentira em moeda. */
 export interface ContaDoCassino {
   /** O personagem, ou a ficha do mapa que não tem personagem. */
@@ -19,6 +37,8 @@ export interface ContaDoCassino {
   compradas?: number
   /** Quantas vezes pegou outra pilha de mentira no balcão. Ausente = nenhuma. */
   pilhas?: number
+  /** O que o pachinko ainda guarda, em cada livro. Ausente = nada. */
+  pachinko?: Partial<Record<ModoDasFichas, RestoDoPachinko>>
 }
 
 export interface CassinoDaCena {
