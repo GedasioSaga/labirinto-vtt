@@ -55,10 +55,11 @@ export const FRASE_DO_SEM_EFEITO = 'Sem efeito: não se gasta, o mestre narra'
 /**
  * ITENS REFEITOS, E6b (decisão 12): o consumível sem efeito (a Ração de Viagem) aparece no Usar da
  * batalha, mas não se gasta: a mesa só registra que o mestre narra. O tipo vem do Acervo de agora;
- * sem ele (o jogador, o Worker), da vaga.
+ * sem ele (o jogador, o Worker), da vaga. O do Prelúdio de que os jogadores ainda não sabem tudo não entra: a frase diria o
+ * tipo dele, e diria errado (o efeito existe, e espera com o mestre).
  */
 export function narraOItem(vaga: CarriedItem): boolean {
-  if (vaga.efeito !== undefined || quantidadeDe(vaga) < 1) return false
+  if (vaga.efeito !== undefined || quantidadeDe(vaga) < 1 || vaga.doVerbete?.guardado !== undefined || vaga.doVerbete?.aindaOculto !== undefined) return false
   return (regraNoAcervo(vaga.itemId)?.tipo ?? vaga.tipo) === 'consumivel'
 }
 

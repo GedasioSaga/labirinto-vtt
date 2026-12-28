@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { compararTitulos } from '../../lib/preparo/enciclopedia'
+import { lugaresDoQuadro } from '../../lib/preparo/leituraDoQuadro'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import { lugaresDoQuadro } from '../../lib/preparo/quadros'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { verbeteDoCartao } from '../quadro/cartaoSemTldraw'

@@ -8,6 +8,7 @@ import { pinosQueLiam } from '../../lib/preparo/pinosQueLiam'
 import { sceneMemoryId } from '../../net/memoriaNoHost'
 import { aoGravarExplorado, gravarExploradoDaMesa, lerExploradoDaMesa } from '../../stores/mesaDaSalaNoApp'
 import { frasesDosCitados, mostrarOsNomes } from '../revelar/citados'
+import { oQueVaiATodos } from '../../lib/preparo/mostrarOVerbete'
 import { campanhaDaMesa, campanhaDoVerbeteNaMesa, montarPreludioDaMesa, mudancasParaRevelar, retratosDaMesa } from '../../lib/preparo/preludioDaMesa'
 import { revelacoesPorAlvo } from '../../lib/preparo/revelado'
 import { TEXTO_INDISPONIVEL } from '../../lib/fonteNoPreludio'
@@ -66,7 +67,7 @@ function publicar(): void {
   const { carga, verbetes, revelados, campanhas, emJogo } = usePreludio.getState()
   // Lendo de novo: vale o que já se sabia. Não abriu: ninguém lê nada do Prelúdio.
   if (carga.t !== 'pronta') {
-    if (carga.t === 'falhou') usePreludioNaMesa.setState({ mesa: null, campanhaId: null, revelar: null })
+    if (carga.t === 'falhou') usePreludioNaMesa.setState({ mesa: null, campanhaId: null, revelar: null, oQueVai: null })
     return
   }
   const pastaId = useAdventureStore.getState().pasta?.pastaId ?? null
@@ -75,7 +76,7 @@ function publicar(): void {
   const mesa = montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe: (midia) => retratos.get(midia) })
   // Antes de avisar as pontes: ocultar tira o nome do mapa na mesma mensagem que oculta o resto.
   porNomesEmDia(mesa)
-  usePreludioNaMesa.setState({ campanhaId, mesa, revelar: revelarFontes })
+  usePreludioNaMesa.setState({ campanhaId, mesa, revelar: revelarFontes, oQueVai })
   avisarPinosDeAntes()
 }
 
@@ -83,7 +84,21 @@ const SEM_CAMPANHA = 'O verbete não está em nenhuma campanha: marque uma no Pr
 const QUAL_CAMPANHA = 'O verbete está em mais de uma campanha, e este mapa não está na pasta de nenhuma delas: ponha o mapa na pasta da campanha.'
 const NAO_GRAVA = 'As revelações desta campanha não abriram para gravar. Abra o Prelúdio para ver o motivo.'
 
-/** Revela a todos o verbete, a forma e a seção de cada fonte. */
+/** A linha do que os jogadores passam a ler com o "Revelar" destas fontes, na campanha em que cada uma se revela. */
+function oQueVai(fontes: readonly LigacaoComVerbete[]): string {
+  const { verbetes, revelados } = usePreludio.getState()
+  const { campanhaId } = usePreludioNaMesa.getState()
+  return oQueVaiATodos(
+    fontes,
+    (verbete) => {
+      const campanha = campanhaDoVerbeteNaMesa(verbete, campanhaId)
+      return campanha === null ? null : revelacoesPorAlvo(revelados.get(campanha)?.revelado ?? null)
+    },
+    verbetes,
+  )
+}
+
+/** Revela a todos o que cada fonte pede, e só isso (`mudancasParaRevelar`). */
 async function revelarFontes(fontes: readonly LigacaoComVerbete[]): Promise<string | null> {
   const { verbetes, revelados, travado, revelar } = usePreludio.getState()
   const { campanhaId: daMesa } = usePreludioNaMesa.getState()
@@ -101,7 +116,7 @@ async function revelarFontes(fontes: readonly LigacaoComVerbete[]): Promise<stri
       motivo = NAO_GRAVA
       continue
     }
-    await revelar(campanha, mudancasParaRevelar(dela, revelacoesPorAlvo(atual.revelado)))
+    await revelar(campanha, mudancasParaRevelar(dela, revelacoesPorAlvo(atual.revelado), verbetes))
   }
   avisarCitados(fontes)
   return motivo

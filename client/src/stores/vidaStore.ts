@@ -41,7 +41,7 @@ import { SONDA_LIGADA } from '../lib/sondaDeDesempenho'
 import type { MapData, Periodo } from '../types/map'
 import { semGenteNasCasas, separarMoradores } from '../lib/vida/moradores/naCena'
 import { passoDosMoradores } from '../lib/vida/moradores/passo'
-import { genteComAreaViva, sustoDaArea } from '../lib/vida/gente/area'
+import { genteComAreaViva, genteNaRuaCerta, sustoDaArea } from '../lib/vida/gente/area'
 import { vistaDosJogadores } from '../lib/vida/gente/aVista'
 import { assustarGente } from '../lib/vida/gente/susto'
 import type { HostScene, HostWorld } from '../net/hostSession'
@@ -194,6 +194,19 @@ function largarGenteSemArea(): void {
   if (nova === null) return
   regarAgenda()
   useVidaStore.setState({ gente: nova })
+}
+
+/** A rua se juntou a outra ou foi cortada (a pincelada, o Ctrl+Z): a gente que está nela passa à rua que tem aquela casa agora. */
+function passarARuaCerta(antes: MapData, map: MapData): void {
+  if (antes.id !== map.id) return
+  const sceneId = cenaAbertaDaVida()
+  const certa = (gente: VidaState['gente']): VidaState['gente'] => {
+    const lista = gente.get(sceneId) ?? []
+    const depois = genteNaRuaCerta(antes, map, lista)
+    return depois === lista ? gente : new Map(gente).set(sceneId, depois)
+  }
+  useVidaStore.setState((s) => ({ gente: certa(s.gente) }))
+  if (tiroPendente !== null) tiroPendente = { ...tiroPendente, gente: certa(tiroPendente.gente) }
 }
 
 /** O CONE SAI COM A FICHA (bug de 22/12/2026), pelo mesmo motivo: sem ficha com vida, ou com os NPCs pausados, não vem tique. */
@@ -850,6 +863,7 @@ const pararAoAbrir = subscribeToOpenings(() => useVidaStore.getState().reset())
 // Vida que aparece ou some (ficha, área de gente, casa com moradores, a Furtividade da cena, cena que carrega): o relógio liga ou desliga.
 const seguirOMapa = useMapStore.subscribe((estado, antes) => {
   if (estado.map.vidaDaCena !== antes.map.vidaDaCena) esquecerAFurtividade(estado.map)
+  if (estado.map.gente !== antes.map.gente) passarARuaCerta(antes.map, estado.map)
   if (estado.map.tokens !== antes.map.tokens || estado.map.gente !== antes.map.gente || estado.map.moradia !== antes.map.moradia || estado.map.vidaDaCena !== antes.map.vidaDaCena) {
     acertarRelogio()
     largarOQueSaiuDoMapa()

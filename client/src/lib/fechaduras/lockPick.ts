@@ -90,7 +90,7 @@ export function vagaDaPeca(mochila: readonly CarriedItem[], fechadura: Pick<Fech
   if (fechadura.peca === undefined) return undefined
   const itemId = fechadura.pecaItemId
   if (itemId === undefined) return vagaDoItem(mochila, fechadura.peca)
-  return mochila.find((vaga) => vaga.itemId === itemId && quantidadeDe(vaga) > 0)
+  return mochila.find((vaga) => (vaga.itemId ?? vaga.doVerbete?.solto?.peca) === itemId && quantidadeDe(vaga) > 0)
 }
 
 export function temLockPick(mochila: readonly CarriedItem[]): boolean {

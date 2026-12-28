@@ -85,6 +85,9 @@ export function criarTrensNaPagina(relogio: () => number): TrensNaPagina & { rec
       folga = folga === null ? agora - t : Math.min(agora - t, folga + DERIVA_MS)
       const ultimo = quadros.at(-1)
       if (ultimo !== undefined && t < ultimo.t) quadros = []
+      // A mesma hora outra vez (um vagão entrou ou saiu da vista dela): é o mesmo instante, visto de novo. Os dois juntos dariam um trem
+      // parado entre um e outro, e o som batia os engates.
+      else if (t === ultimo?.t) quadros = quadros.slice(0, -1)
       else if (ultimo !== undefined && t - ultimo.t > ESPACO_MAX_MS) quadros = [{ ...ultimo, t: t - UM_TIQUE_MS }]
       quadros = [...quadros, { t, vagoes, gente: gente.map(([tokenId, n, frente, lado]) => ({ tokenId, n, frente: frente / PARTE_DA_CASA, lado: lado / PARTE_DA_CASA })) }].slice(-QUADROS)
       for (const avisar of [...ouvintes]) avisar()

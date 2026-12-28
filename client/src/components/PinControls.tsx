@@ -314,7 +314,7 @@ export function PinItemControls({
               if (event.key === 'Enter') commit()
             }}
           />
-          <NomeDoPreludio verbeteId={value.doVerbete?.verbeteId} />
+          <NomeDoPreludio verbeteId={value.doVerbete?.verbeteId} doItem={value.doVerbete} />
           <Toggle label="Pega sem pedir ao mestre" checked={value.livre === true} onChange={(livre) => onChange(comModoDePegar(value, livre))} />
           {/* PINO DE ITEM (entrega 5): o item que veio do acervo mostra a imagem, a pilha e a troca para estrela ou imagem no chão. */}
           {temDadosDoAcervo(value) && onTrocarForma !== undefined && (

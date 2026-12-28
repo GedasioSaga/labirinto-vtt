@@ -20,6 +20,7 @@ import { Galeria, Retrato } from './Imagens'
 import { IconeLixeira } from './Lixeira'
 import { mandarParaALixeira, restaurarDaLixeira } from './lixeiraDoPreludio'
 import { moverLugares } from './moverLugares'
+import { NosQuadros } from './NosQuadros'
 import { AvisoDaLista, type Aviso } from './pastas/partesDaLista'
 import './lixeira.css'
 import './resumo.css'
@@ -562,6 +563,7 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
                   nome={`a forma ${forma.nome || 'sem nome'}`}
                   prefixo={verbete.formas.length > 1 ? 'Esta forma' : 'Forma'}
                   explica="O jogador vê o nome, o retrato, o resumo e a galeria desta forma. As seções se revelam uma a uma."
+                  doItem={verbete.tipo === 'item'}
                   feminino
                   pequeno
                   acimaOculto={verbeteOculto ? 'O verbete ainda está oculto: esta forma só aparece depois que ele for revelado.' : null}
@@ -681,6 +683,8 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
             )}
           </section>
         )}
+
+        {!documento && !naLixeira && <NosQuadros verbete={verbete} />}
 
         <section className="pr-trilho__bloco" aria-labelledby="pr-citado-titulo">
           <h3 id="pr-citado-titulo" className="pr-trilho__titulo">

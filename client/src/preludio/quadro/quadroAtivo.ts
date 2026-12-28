@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
 
 /**
  * O QUADRO ABERTO, visto de fora do editor e sem puxar o tldraw (fatia F3b):
@@ -14,11 +15,14 @@ export interface CartaoNoQuadroAberto {
 }
 
 export interface QuadroAberto {
+  readonly id: string
   readonly nome: string
   /** Pode receber cartão novo (não é só para ver nem está travado). */
   readonly editavel: boolean
   cartoes(): readonly CartaoNoQuadroAberto[]
-  /** Mostra e seleciona o cartão. */
+  /** O que está escrito nele agora, com o que ainda não foi ao disco. */
+  leitura(): LeituraDoQuadro
+  /** Leva a câmera até a forma (cartão, nota, moldura…), em qualquer página, e a seleciona. */
   irAoCartao(formaId: string): void
   /** Põe o cartão do verbete no meio da vista, com as setas das ligações. */
   porNoQuadro(verbeteId: string): void

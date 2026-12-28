@@ -51,8 +51,8 @@ export type LugarDaPeca =
 
 export type LugaresDasPecas = ReadonlyMap<string, readonly LugarDaPeca[]>
 
-/** O item que os jogadores ainda não conhecem também está em uso: sem isto o "Limpar" apagaria do Acervo a peça que alguém leva. */
-const idDeVerdade = (item: ItemDali): string | undefined => item.itemId ?? item.doVerbete?.guardado?.itemId
+/** O item que os jogadores ainda não conhecem, ou que o mestre chama de outro jeito, também está em uso: sem isto o "Limpar" apagaria do Acervo a peça que alguém leva. */
+const idDeVerdade = (item: ItemDali): string | undefined => item.itemId ?? item.doVerbete?.guardado?.itemId ?? item.doVerbete?.solto?.peca
 
 const copiaDe = (item: ItemDali): CopiaDaPeca => ({ nome: nomeParaOMestre(item), imagem: item.imagem ?? item.doVerbete?.guardado?.imagem })
 

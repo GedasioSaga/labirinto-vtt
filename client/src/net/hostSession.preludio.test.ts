@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import { alvosDaFonte, montarPreludioDaMesa } from '../lib/preparo/preludioDaMesa'
-import { alvoDoVerbete, comRevelacoes, reveladoVazio, type ParaQuem } from '../lib/preparo/revelado'
+import { montarPreludioDaMesa } from '../lib/preparo/preludioDaMesa'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio, type ParaQuem } from '../lib/preparo/revelado'
 import type { Revelado, TextoRico, Verbete } from '../lib/preparo/tipos'
 import { LUGAR_INTEIRO } from '../regras/reveladoNoPino'
 import type { FonteNoPreludio, MapData, Pin } from '../types/map'
@@ -33,6 +33,8 @@ const TAVERNA: Verbete = {
 }
 
 const fonte = (secaoId: string): FonteNoPreludio => ({ verbeteId: 'vb-taverna', formaId: 'dia', secaoId, verbete: 'ISCA-LIGACAO', secao: 'ISCA-LIGACAO' })
+/** O que tem de estar revelado para ela ler a seção: o verbete, a forma e a seção. */
+const alvosDaSecao = (secaoId: string) => [alvoDoVerbete('vb-taverna'), alvoDaForma('vb-taverna', 'dia'), alvoDaSecao('vb-taverna', 'dia', secaoId)]
 const pino = (id: string, resto: Partial<Pin>): Pin => ({ id, x: 240, y: 200, kind: 'exclamacao', description: '', image: null, ...resto })
 const MAPA: MapData = {
   ...createEmptyMap('m', 'M', 20, 20, 50),
@@ -77,11 +79,11 @@ function mesa(inicial: Verbete = TAVERNA, outros: readonly Verbete[] = []) {
     return { ana: de('ana'), bia: de('bia') }
   }
   const mostrar = (para: ParaQuem | null) => {
-    revelado = comRevelacoes(revelado, alvosDaFonte(fonte('comum')).map((alvo) => ({ alvo, para })), '2026-12-24T07:00:00.000Z')
+    revelado = comRevelacoes(revelado, alvosDaSecao('comum').map((alvo) => ({ alvo, para })), '2026-12-24T07:00:00.000Z')
     preludio = montar()
   }
   const revelar = (secoes: readonly string[]) => {
-    revelado = comRevelacoes(revelado, secoes.flatMap((id) => alvosDaFonte(fonte(id))).map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T07:00:00.000Z')
+    revelado = comRevelacoes(revelado, secoes.flatMap((id) => alvosDaSecao(id)).map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T07:00:00.000Z')
     preludio = montar()
   }
   const editar = (nova: Verbete) => { taverna = nova; preludio = montar() }

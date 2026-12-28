@@ -5,6 +5,9 @@ import type { PartyItemAction, PartyMember } from '../lib/party'
 import type { TradeProposal } from '../lib/troca'
 import type { TunnelState } from '../net/hostBridge'
 import type { PlayerInfo, TradeProposeResult } from '../net/hostSession'
+import type { ItemDoCatalogo } from '../lib/acervoDeItens'
+import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
+import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { abrirFicha } from './grupoTeste'
 import { PARTY_TRADE_REFUSAL_TEXT } from './PartySection'
 import { RoomPanel } from './RoomPanel'
@@ -119,6 +122,25 @@ describe('Grupo: moedas e troca do mestre', () => {
     act(() => botao('Propor').click())
     expect(onTrade).toHaveBeenCalledWith(BRUNO, { de: 'Zulmira', dou: { itens: ['Xarope', 'Vela nova'], moedas: 0 }, peco: { itemIds: ['faca'], moedas: 3 } })
     expect(container.querySelector('form[aria-label="Troca com Bruno"]')).toBeNull()
+
+    // A coisa do Acervo que nasceu do Prelúdio: o aviso diz, antes de propor, o que não vai e se ainda chega depois.
+    const sino: ItemDoCatalogo = { id: 'item_verbete_vb-sino', nome: 'Sino rachado', imagem: null, descricao: 'Chama a maré.', categoria: '', preco: null, empilhavel: false }
+    act(() => useAcervoDeItensStore.setState({ itens: [sino] }))
+    const avisoCom = (quem: 'todos' | 'ninguem', guarda?: 'textoEImagem'): string => {
+      act(() => usePreludioNaMesa.setState({ mesa: { campanhaId: 'c', leitorDe: () => () => ({ nome: true, texto: false, imagem: false, ...(guarda === undefined ? {} : { guarda }) }), quemLe: () => quem, reveladosPara: () => [] } }))
+      act(() => botao('Propor troca a Bruno').click())
+      digita('form[aria-label="Troca com Bruno"] input[name="dou-itens"]', 'Sino rachado')
+      const texto = container.querySelector('form[aria-label="Troca com Bruno"] .lb-field__hint')?.textContent ?? ''
+      act(() => botao('Cancelar').click())
+      return texto
+    }
+    expect(avisoCom('ninguem')).toMatch(/vai só o nome \(Sino rachado\).*não completa este item/)
+    expect(avisoCom('todos', 'textoEImagem')).toMatch(/\(Sino rachado\).*chega quando você revelar o resto/)
+    expect(avisoCom('todos')).toBe('')
+    act(() => {
+      useAcervoDeItensStore.setState({ itens: [] })
+      usePreludioNaMesa.setState({ mesa: null })
+    })
   })
 
   it('mais de 10 itens em "Dá itens": diz o motivo certo e não deixa propor', () => {
