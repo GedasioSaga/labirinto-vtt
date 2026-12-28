@@ -11,6 +11,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ADVENTURE_VERSION } from '../lib/adventure'
 import { disco } from '../lib/discoDeMentira.testkit'
+import { exportAdventureFolder } from '../lib/mapExport'
 import { buildPin, createEmptyMap } from '../lib/mapFactory'
 import { openMapFile, openMapFileFirst, saveAdventureToDisk } from '../lib/mapFileIO'
 import { fichaComMochila } from '../lib/mochila/juncao'
@@ -52,6 +53,7 @@ vi.mock('@tauri-apps/plugin-fs', async () => {
 const PASTA_DA_FEIRA = 'C:/appdata/maps/adv_feira'
 const CAMINHO = `${PASTA_DA_FEIRA}/map.json`
 const DIARIO = `${PASTA_DA_FEIRA}/${ARQUIVO_DAS_TROCAS}`
+const PASTA_EXPORTADA = 'D:/copia-da-feira'
 /** O tempo do gravador leve (1 s no app), com folga para máquina ocupada. */
 const ESPERA_DO_DISCO = { timeout: 10_000, interval: 50 }
 
@@ -67,7 +69,7 @@ function feira(): MapData {
   return {
     ...createEmptyMap('map_feira', 'Feira', 1280, 960, 64),
     cassino: { modo: 'moedas' },
-    pins: [{ ...buildPin('pin_loja', { x: 640, y: 320 }, 'loja'), loja: [{ id: 'm_tocha', nome: 'Tocha', preco: '10', estoque: 3 }] }],
+    pins: [{ ...buildPin('pin_loja', { x: 640, y: 320 }, 'exclamacao'), loja: [{ id: 'm_tocha', nome: 'Tocha', preco: '10', estoque: 3 }] }],
     props: [
       movel('o_bau', 128, { mobilia: 'bau', conteudo: { itens: [], moedas: 20, armadilha: null } }),
       movel('o_horta', 512, { mobilia: 'horta', colheita: { itens: [{ id: 'l_erva', item: { nome: 'Erva', itemId: 'acervo_erva', tipo: 'outros' }, quantidade: 2 }], vezes: 'uma', para: 'grupo', sai: 'tudo' } }),
@@ -233,6 +235,11 @@ describe('a moeda ao fechar: a troca entre a ficha e a cena', () => {
     // Apostou e ficou com 10: só a cena mudou, e quem a guarda é o Salvar.
     applyItemsInScene({ mochilas: [], cassino: { contas: [{ ...compra.conta, compradas: 10 }] } })
     expect(disco.textos.has(DIARIO)).toBe(true)
+    const { adventure } = useAdventureStore.getState()
+    if (adventure === null) throw new Error('a feira não está aberta')
+    await exportAdventureFolder({ adventure, dir: PASTA_DA_FEIRA, mapas: new Map([['s_feira', mapa()]]), tokens: [] }, PASTA_EXPORTADA)
+    const exportada = await openMapFile(`${PASTA_EXPORTADA}/map.json`)
+    expect(contaDaFicha(exportada.map.cassino, quem).compradas, 'a cópia exportada é a mesa de agora, sem o diário por cima').toBe(10)
     await salvar()
     expect(disco.textos.has(DIARIO), 'salvo, o diário some').toBe(false)
     fechar()

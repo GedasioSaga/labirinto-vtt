@@ -26,6 +26,8 @@ import {
 import { levarMidiaDaAventura, levarMidiaDoMapaSolto, PASTA_DE_MIDIA_DA_AVENTURA } from './midiaDaPasta'
 import { comHoraDoSalvar } from './mochila/horaDoSalvar'
 import { ARQUIVO_DE_SONS } from './sons/biblioteca'
+import { mapaComPassos } from './trocas/remendo'
+import { ARQUIVO_DAS_TROCAS, esquecerTrocas, lerTrocas, marcaDasTrocas, passosDoArquivo } from './trocas/trocasNoDisco'
 
 /** O mapa na raiz da pasta: é por ele que o Importar reconhece a pasta de um mapa. */
 const MAPA_DA_RAIZ = 'map.json'
@@ -131,6 +133,7 @@ export interface AventuraParaExportar {
  * continua na lista, sem o mapa, e a sem imagem vai com o mapa inteiro.
  */
 export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: AventuraParaExportar, destDir: string): Promise<FaltasDaExportacao> {
+  const marca = marcaDasTrocas()
   await invoke('grant_fs_access', { path: destDir })
   await exigirPastaLivre(destDir, {
     adventureId: adventure.id,
@@ -141,6 +144,7 @@ export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: A
   // Exportada na própria pasta: o resto já está lá, e o Windows recusa copiar um arquivo por cima dele mesmo.
   if (!samePath(dir, destDir)) await copiarRestoDaPasta(dir, destDir)
 
+  const trocas = await lerTrocas(dir)
   const semAbrir: string[] = []
   const semImagem: FaltasDaExportacao['semImagem'] = []
   const scenes: SceneEntry[] = []
@@ -149,7 +153,8 @@ export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: A
     // A cena da raiz pode ter outro nome (`torre.json` da área de trabalho): exportada, ela é o `map.json` que o Importar procura.
     const file = fileSegments(entry.file).length === 1 ? MAPA_DA_RAIZ : entry.file
     scenes.push({ ...entry, file })
-    const map = mapas.get(entry.id) ?? (await mapaDoDisco(dir, entry))
+    const doDisco = mapas.has(entry.id) ? null : await mapaDoDisco(dir, entry)
+    const map = mapas.get(entry.id) ?? (doDisco === null ? null : mapaComPassos(doDisco, passosDoArquivo(trocas, entry.file)))
     if (map === null) {
       semAbrir.push(entry.name)
       continue
@@ -159,6 +164,8 @@ export async function exportAdventureFolder({ adventure, dir, mapas, tokens }: A
     if (levado.motivo !== undefined) semImagem.push({ cena: entry.name, motivo: levado.motivo })
   }
   await saveAdventureToDisk(destDir, { ...adventure, scenes }, writes)
+  // Só importa ao exportar na própria pasta: as cenas de lá já são as de agora, e a troca velha voltaria por cima.
+  await esquecerTrocas(destDir, marca, new Set(writes.map((write) => write.file)), new Set(scenes.map((entry) => entry.file)))
   await levarMidiaDaAventura(destDir, { personagens: adventure.personagens, mapas: writes.map((write) => write.map), tokens })
   return { semAbrir, semImagem }
 }
@@ -197,8 +204,8 @@ async function exigirPastaLivre(destDir: string, { adventureId, daRaiz, dasCenas
   throw new ErroQueEnsina(PASTA_COM_OUTRO_MAPA)
 }
 
-/** O que `exportAdventureFolder` grava por conta própria. */
-const GRAVADOS_A_PARTE: ReadonlySet<string> = new Set([MAPA_DA_RAIZ, ADVENTURE_FILE])
+/** O que `exportAdventureFolder` grava por conta própria. O diário das trocas não vai: as cenas exportadas já as levam, e ele voltaria por cima. */
+const GRAVADOS_A_PARTE: ReadonlySet<string> = new Set([MAPA_DA_RAIZ, ADVENTURE_FILE, ARQUIVO_DAS_TROCAS])
 /** O que a pasta de uma aventura tem do app, além das cenas. */
 const DO_APP: ReadonlySet<string> = new Set([PASTA_DE_MIDIA_DA_AVENTURA, ARQUIVO_DE_SONS, ARQUIVO_DA_BATALHA_SALVA, ARQUIVO_DAS_TENTATIVAS])
 
