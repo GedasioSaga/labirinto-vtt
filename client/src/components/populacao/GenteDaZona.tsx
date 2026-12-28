@@ -1,9 +1,9 @@
 /**
  * A GENTE DA ZONA na aba População (Cidade viva, parte 6, fatia b; plano
  * `docs/planos/cidade-viva/PARTE-6-POPULACAO-COMANDA-TUDO.md`): o que fazem, a gente por sala, o liga, o senta, o susto
- * e o balanço de TODAS as salas que apontam para a zona. Cada controle mostra o que vale (o da zona ou, sem ele, o de
- * fábrica de cada sala) e grava na zona ao mexer; "Voltar ao de cada sala" tira o campo. Cada efeito liga e desliga, com
- * valor. Cada mudança é um passo do desfazer da população; o arrasto de um deslizante é um passo só (a `chave`).
+ * e o balanço de TODAS as salas e ruas que apontam para a zona, e o vai e vem das ruas (B5). Cada controle mostra o que
+ * vale (o da zona ou, sem ele, o de fábrica de cada sala) e grava na zona ao mexer; "Voltar ao de cada sala" tira o
+ * campo. Cada efeito liga e desliga, com valor. Cada mudança é um passo do desfazer da população; o arrasto de um deslizante é um passo só (a `chave`).
  *
  * Só tela: a regra é `regras/populacao/efetivo.ts` e `genteDaZona.ts`; a ação, `editarZona` da store. Desde a fatia c a
  * sala só mostra a zona (`components/gente/GenteDaSala.tsx`), e o Senta sem campo na zona mostra o das salas dela nesta
@@ -19,6 +19,7 @@ import {
   FAZERES_DA_GENTE,
   NIVEIS_DA_GENTE,
   type NivelDaGente,
+  PASSAGEM_DA_GENTE_PADRAO,
   QUANTIDADE_DO_NIVEL,
   SENTA_DA_GENTE_PADRAO,
   SENTA_LIGADO,
@@ -155,6 +156,20 @@ function SentaDaZona({ zona, editar }: { zona: Zona; editar: Editar }) {
   )
 }
 
+/** O vai e vem na rua pintada (B5): ligado de fábrica, com a chance de quem passeia estar só de passagem. */
+function VaiEVemDaZona({ zona, editar }: { zona: Zona; editar: Editar }) {
+  const passagem = zona.passagem ?? PASSAGEM_DA_GENTE_PADRAO
+  return (
+    <>
+      <CampoLiga rotulo={R.VAI_E_VEM} ajuda={R.DICA_DO_VAI_E_VEM} ligado={passagem.ligada} onChange={(ligada) => editar({ passagem: { ...passagem, ligada } })} />
+      {passagem.ligada && (
+        <CampoFaixa rotulo={R.chanceDePassagem(passagem.chance)} valor={passagem.chance} min={0} max={100} passo={PASSO_DA_CHANCE} formatar={porcento} onChange={(chance) => editar({ passagem: { ...passagem, chance } }, `zona:${zona.id}:passagem`)} />
+      )}
+      {zona.passagem !== undefined && <Nota ir={{ rotulo: R.VOLTAR_AO_DE_FABRICA, onClick: () => editar({ passagem: null }) }}>{R.VAI_E_VEM_DESTA_ZONA}</Nota>}
+    </>
+  )
+}
+
 /** O susto (foge com barulho, volta em N s) e o balanço ao andar, com a força: os ajustes, fechados de início. */
 function SustoEBalanco({ zona, editar }: { zona: Zona; editar: Editar }) {
   const susto = zona.susto ?? SUSTO_DA_GENTE_PADRAO
@@ -200,6 +215,7 @@ export function GenteDaZona({ cidade, zona }: { cidade: Cidade; zona: Zona }) {
       <SoNestaZona tem={zona.ligada !== undefined} onVoltar={() => editar({ ligada: null })} />
       <GentePorSala cidade={cidade} zona={zona} editar={editar} />
       <SentaDaZona zona={zona} editar={editar} />
+      <VaiEVemDaZona zona={zona} editar={editar} />
       <SustoEBalanco zona={zona} editar={editar} />
     </div>
   )

@@ -13,7 +13,7 @@ export const GENTE_DE_PASSAGEM = 'Gente de passagem'
 export const FORA_DAS_CENAS = 'Fora das cenas abertas'
 export const CASA_ABERTA = 'A casa ficou aberta ou saiu do mapa'
 export const O_GRUPO_CONHECE = 'o grupo conhece'
-export const NINGUEM_AQUI = 'Ninguém desta cidade está nas cenas abertas. Ponha moradores em "Casas desta cena" ou pinte salas com o pincel Zona (Sala › Zona).'
+export const NINGUEM_AQUI = 'Ninguém desta cidade está nas cenas abertas. Ponha moradores em "Casas desta cena" ou pinte ruas e salas com o pincel Zona (Sala › Zona).'
 export const nadaCom = (busca: string): string => `Nada com "${busca}". Busque por nome, ofício ou lugar.`
 export const mostrarMais = (faltam: number): string => `Mostrar mais (faltam ${faltam.toLocaleString('pt-BR')})`
 export const pessoas = (n: number): string => quantos(n, 'pessoa', 'pessoas')
@@ -28,19 +28,19 @@ const FAZ: Readonly<Record<FazAgora, readonly [string, string]>> = {
   festa: ['Na festa', 'Indo para a festa'],
   casa: ['Em casa', 'Voltando para casa'],
   cama: ['Dormindo', 'Indo dormir'],
-  vive: ['Costuma estar em', 'Costuma estar em'],
+  vive: ['Costuma estar', 'Costuma estar'],
 }
 const oQueFazAgora = ({ faz, chegou }: Pick<PessoaNaLista, 'faz' | 'chegou'>): string => FAZ[faz][chegou ? 0 : 1]
 
 /** "Na fila · Loja 2", "Costuma estar em Largo", "Indo para a festa · passando por Loja 2": a caminho, o lugar é por onde passa, e não o destino. */
 export function agoraDaPessoa(pessoa: Pick<PessoaNaLista, 'faz' | 'chegou'>, lugar: string, naRua: boolean): string {
-  if (pessoa.faz === 'vive') return `${oQueFazAgora(pessoa)} ${lugar}`
+  if (pessoa.faz === 'vive') return `${oQueFazAgora(pessoa)} ${naRua ? '' : 'em '}${lugar}`
   return `${oQueFazAgora(pessoa)} · ${pessoa.chegou || naRua ? '' : 'passando por '}${lugar}`
 }
 
 /** O nome do lugar, o mesmo das fichas "Casas" e "Lojas desta cena". */
 export function nomeDoLugarDeAgora(lugar: LugarDeAgora, moradia: MoradiaDaCena): string {
-  if (lugar.tipo === 'rua') return 'na rua'
+  if (lugar.tipo === 'rua') return lugar.nome ?? 'na rua'
   if (lugar.tipo === 'sala') return lugar.nome || SALA_SEM_NOME
   return lugaresComCama(moradia).some((l) => l.id === lugar.lugar.id) ? nomeDaCasa(lugar.lugar, moradia) : nomeDaLoja(lugar.lugar, moradia)
 }

@@ -115,6 +115,7 @@ import { gasEm, gravarBits } from '../regras/gas'
 import { definirPredioDaSala } from './fabricaDoMapa/predios'
 import type { EfeitosDosPredios, PredioDaSala } from '../types/mapa/predios'
 import type { PopulacaoDaCampanha } from '../types/populacao'
+import { manchaDasCasas } from '../regras/populacao/rua/mancha'
 import { lembrancas, pessoaDoCenso } from '../regras/populacao/censo'
 import type { HostDiceRoll } from './dice'
 import {
@@ -1053,7 +1054,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const cais = useMapStore.getState().map
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
-    expect(cais.gente, 'a área de gente com a zona').toEqual([GENTE_DO_CAIS])
+    expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
     expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
@@ -1141,8 +1142,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     if (porto === null) throw new Error('a zona não nasceu')
     expect(loja().consultarPessoa(cidadeId, { zona: porto, n: 9 })).toMatchObject({ ok: true, nova: true })
     // Parte 6, fatia b: a gente da zona (fazer, lotação, liga, senta, susto, balanço) grava e volta igual.
-    const genteDaZona = { fazer: 'trabalha', lotacao: 3, ligada: false, senta: { ligado: true, chance: 30, quantos: 50, minS: 10, maxS: 40 }, susto: { ligado: false, volta: 120 }, balanco: { ligado: true, forca: 1.4 } } as const
-    expect(loja().editarZona(cidadeId, porto, { ...genteDaZona, senta: { ...genteDaZona.senta }, susto: { ...genteDaZona.susto }, balanco: { ...genteDaZona.balanco } })).toBe(true)
+    const genteDaZona = { fazer: 'trabalha', lotacao: 3, ligada: false, senta: { ligado: true, chance: 30, quantos: 50, minS: 10, maxS: 40 }, susto: { ligado: false, volta: 120 }, balanco: { ligado: true, forca: 1.4 }, passagem: { ligada: true, chance: 60 } } as const
+    expect(loja().editarZona(cidadeId, porto, { ...genteDaZona, senta: { ...genteDaZona.senta }, susto: { ...genteDaZona.susto }, balanco: { ...genteDaZona.balanco }, passagem: { ...genteDaZona.passagem } })).toBe(true)
     expect(loja().adventure?.populacao?.cidades[0]?.zonas[0]).toMatchObject(genteDaZona)
     const antes = loja().adventure?.populacao
     expect(antes?.cidades[0]?.moradores).toBe(10)
@@ -1835,6 +1836,11 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
 const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel' }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
+/** A RUA PINTADA (28/12/2026, formato 23): as casas dentro da área, no 1º piso e com um buraco no meio. */
+const RUA_DO_CAIS: NonNullable<MapData['gente']>[number] = {
+  id: 'rua-1', sala: 'rua-1', quantidade: 30, zona: 'z_cais',
+  mancha: manchaDasCasas([[300, 40], [301, 40], [302, 40], [300, 41], [302, 41], [300, 42], [301, 42], [302, 42], [311, 42]], { casa: 64, piso: 1 }) ?? undefined,
+}
 /** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão, com tudo da LOJA COMPLETA (27/12). */
 const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
   casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
@@ -1871,5 +1877,5 @@ const AVENTURA_DA_CIDADE: Adventure = {
 }
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
 }
