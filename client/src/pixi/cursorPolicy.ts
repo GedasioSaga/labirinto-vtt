@@ -83,6 +83,8 @@ export type GestureMode =
   // Papel no chão (pixi/papelNoMapaGesture.ts): segurar/arrastar o corpo e o chip de canto.
   | 'dragging-papel'
   | 'resizing-papel'
+  // Trem (pixi/ferrovia/arrastoDoTrem.ts): segurar/arrastar pela linha.
+  | 'dragging-trem'
   // Selo do desafio (pixi/seloNoMapaGesture.ts): segurar/arrastar o corpo e o chip de canto.
   | 'dragging-selo'
   | 'resizing-selo'
@@ -411,6 +413,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     // `grabbing` (que é para quem segura um PONTO de um objeto maior).
     case 'dragging-pin':
     case 'dragging-papel':
+    case 'dragging-trem':
     case 'dragging-selo':
     case 'dragging-wall-body':
     case 'dragging-region-body':

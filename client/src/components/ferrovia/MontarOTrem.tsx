@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from 'react'
 import { lugarComEstesVagoes } from '../../regras/ferrovia/porNaLinha'
-import { ESPERA_NA_PONTA, forcaDoEfeito, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
+import { AVISO_NO_TRILHO, avisoDeFabrica, ESPERA_NA_PONTA, forcaDoEfeito, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import { mapaComOsTrensDeAgora, useTrensStore } from '../../stores/trensStore'
@@ -22,6 +22,7 @@ const FORCAS: readonly { qual: EfeitoDoTrem; nome: string }[] = [
 ]
 const NOME_DA_COR = ['Verde-azulado', 'Azul', 'Verde', 'Ocre', 'Ferrugem', 'Vinho', 'Cinza', 'Aço claro'] as const
 
+const emPorcento = (valor: number): string => (valor === 0 ? 'Desligado' : `${valor}%`)
 const pintado = (cor: string): CSSProperties => ({ '--lb-cor-do-vagao': cor }) as CSSProperties // a variável é nossa: o tipo do React não a conhece
 
 export function MontarOTrem({ trem }: { trem: Trem }) {
@@ -115,10 +116,17 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
         <Regua id="lb-trem-espera" rotulo="Espera na ponta da linha" valor={trem.sozinho.esperaS} min={ESPERA_NA_PONTA.minima} max={ESPERA_NA_PONTA.maxima} passo={1} texto={`${trem.sozinho.esperaS} s`} onChange={(esperaS) => mudarTrem(trem.id, (t) => ({ ...t, sozinho: { esperaS } }), 'espera')} />
       )}
       <Toggle label="Passar por cima de quem estiver no trilho" checked={trem.passa === true} onChange={(liga) => mudarTrem(trem.id, ({ passa: _antes, ...resto }) => (liga ? { ...resto, passa: true } : resto))} />
+      <Toggle label="Avisar quem está no trilho" checked={trem.aviso !== undefined} onChange={(liga) => mudarTrem(trem.id, ({ aviso: _antes, ...resto }) => (liga ? { ...resto, aviso: avisoDeFabrica() } : resto))} />
+      {trem.aviso !== undefined && (
+        <>
+          <Regua id="lb-trem-aviso" rotulo="Quanto antes" valor={trem.aviso.antesS} min={AVISO_NO_TRILHO.antesS.minima} max={AVISO_NO_TRILHO.antesS.maxima} passo={1} texto={`${trem.aviso.antesS} s`} onChange={(antesS) => mudarTrem(trem.id, (t) => ({ ...t, aviso: { ...avisoDeFabrica(), ...t.aviso, antesS } }), 'aviso')} />
+          <Regua id="lb-trem-tremor" rotulo="Força do tremor" valor={trem.aviso.tremor} min={0} max={100} passo={5} texto={emPorcento(trem.aviso.tremor)} onChange={(tremor) => mudarTrem(trem.id, (t) => ({ ...t, aviso: { ...avisoDeFabrica(), ...t.aviso, tremor } }), 'tremor')} />
+        </>
+      )}
       <Toggle label="Oculto para jogadores" checked={trem.secret === true} onChange={(liga) => mudarTrem(trem.id, ({ secret: _antes, ...resto }) => (liga ? { ...resto, secret: true } : resto))} />
       {FORCAS.map(({ qual, nome }) => {
         const valor = forcaDoEfeito(trem.efeitos, qual)
-        return <Regua key={qual} id={`lb-trem-${qual}`} rotulo={nome} valor={valor} min={0} max={100} passo={5} texto={valor === 0 ? 'Desligado' : `${valor}%`} onChange={(forca) => mudarTrem(trem.id, (t) => ({ ...t, efeitos: { ...t.efeitos, [qual]: forca } }), qual)} />
+        return <Regua key={qual} id={`lb-trem-${qual}`} rotulo={nome} valor={valor} min={0} max={100} passo={5} texto={emPorcento(valor)} onChange={(forca) => mudarTrem(trem.id, (t) => ({ ...t, efeitos: { ...t.efeitos, [qual]: forca } }), qual)} />
       })}
       <div className="lb-trem__linha">
         <button type="button" className="lb-btn lb-btn--compact" onClick={() => armarMudanca(trem)}>

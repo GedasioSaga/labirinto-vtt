@@ -43,10 +43,11 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   useEffect(
     () =>
       useTrensStore.subscribe((state, previous) => {
-        const { apito, levou } = state
+        const { apito, aviso, levou } = state
         if (levou !== null && levou !== previous.levou) notificarPontes((ponte) => ponte.notifyTremLevou(levou))
         else if (state.trens !== previous.trens) notificarPontes((ponte) => ponte.notifyTremAndou())
         if (apito !== null && apito !== previous.apito) notificarPontes((ponte) => ponte.notifyTremApitou(apito))
+        if (aviso !== null && aviso !== previous.aviso) notificarPontes((ponte) => ponte.notifyTremAvisou(aviso))
       }),
     [],
   )

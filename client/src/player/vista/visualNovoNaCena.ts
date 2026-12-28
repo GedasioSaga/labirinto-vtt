@@ -10,6 +10,7 @@ import { criarAreasNaCena, criarFaixaDasAreas, type AreasNaCena } from './areasN
 import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
 import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
 import { prefersReducedMotion } from './constantes'
+import { criarPorCimaDoTunel, type PorCimaDoTunel } from './porCimaDoTunel'
 import { criarPrediosNaCena, type PrediosNaCena } from './prediosNaCena'
 import { montarTrensNaCena, type TrensNaCena } from './trensNaCena'
 import { montarTrilhosNaCena, type TrilhosNaCena } from './trilhosNaCena'
@@ -28,6 +29,8 @@ export interface PartesDoVisualNovo {
   readonly trilhos: TrilhosNaCena
   /** TREM: os vagões que ela vê, e quem vai neles. */
   readonly trens: TrensNaCena
+  /** O TÚNEL do trem: o que fica por cima da névoa e a pedra não tapa sozinha. */
+  readonly porCimaDoTunel: PorCimaDoTunel
   /** ÁREAS PRESAS às fichas (item 32): só casas e cor. */
   readonly areasPresas: AreasNaCena
   /** O TELHADO do que ela não vê, dentro da casa em que está (item 20). */
@@ -52,6 +55,8 @@ export type FaixaDoVisualNovo =
   | 'trilhosContainer'
   | 'trensMask'
   | 'trensDoMapa'
+  | 'tunelMask'
+  | 'tunelDoTrem'
   | 'fumacaMask'
   | 'fumacaDosTrens'
   | 'areasPresasDoMapa'
@@ -91,6 +96,6 @@ export function montarVisualNovoNaCena(
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, trens, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, trens, porCimaDoTunel: criarPorCimaDoTunel(mascaras.visao, faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

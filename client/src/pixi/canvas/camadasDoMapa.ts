@@ -51,9 +51,11 @@ import { ENDIREITAR_FANTASMA_LABEL } from '../straightenGhost'
 import { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { Camera } from '../world'
 import { criarBarrasPorCima } from '../passagens/barrasPorCima'
+import { criarArrastoDoTrem } from '../ferrovia/arrastoDoTrem'
 import { criarTrensNoMapa } from '../ferrovia/trensNoMapa'
 import { criarPrediosNoEditor } from '../predios/prediosNoEditor'
 import { FAIXAS_DE_VISTA_UNICA, prefersReducedMotion } from './apoioDoCanvas'
+import { TRAVEL_CLICK_SLOP_PX } from './ponteiro/folgas'
 import type { criarRascunhosDoTracado } from './ponteiro/rascunhosDoTracado'
 import { type Application, Container, Graphics, Sprite, Texture } from 'pixi.js'
 
@@ -318,6 +320,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // TREM (28/12/2026, `pixi/ferrovia/trensNoMapa.ts`): os vagões embaixo das fichas e a fumaça por cima; o invólucro da ficha só existe no fim da montagem.
   let involucro: (tokenId: string) => Container | null = () => null
   const trensNoMapa = criarTrensNoMapa({ el: ctx.el, relogio: ctx.desenho.relogio, calmo: prefersReducedMotion, buscar: (tokenId) => involucro(tokenId) })
+  const arrastoDoTrem = criarArrastoDoTrem(TRAVEL_CLICK_SLOP_PX, trensNoMapa.prever)
   const ligarFichasAosTrens = (buscar: typeof involucro): void => {
     involucro = buscar
   }
@@ -730,6 +733,6 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
-    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, ligarFichasAosTrens,
+    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, arrastoDoTrem, ligarFichasAosTrens,
   }
 }

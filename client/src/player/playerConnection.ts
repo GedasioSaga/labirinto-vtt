@@ -580,6 +580,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'trem.vista':
       case 'trem.apito':
+      case 'trem.aviso':
       case 'trem.recusa':
         despacharTrem(data)
         return

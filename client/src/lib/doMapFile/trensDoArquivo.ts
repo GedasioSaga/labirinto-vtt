@@ -3,9 +3,9 @@
  * resto fica. Mapa sem o campo abre igual.
  */
 import type { MapData, Token } from '../../types/map'
-import type { CargaDoMinerio, EfeitosDoTrem, TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
+import type { AvisoNoTrilho, CargaDoMinerio, EfeitosDoTrem, TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
 import { MEDIDAS } from '../../regras/ferrovia/composicao'
-import { ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
+import { AVISO_NO_TRILHO, ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
 import { isRecord } from '../fio/validar'
 
@@ -43,6 +43,11 @@ function lerEfeitos(valor: unknown): EfeitosDoTrem | undefined {
   return Object.keys(efeitos).length === 0 ? undefined : efeitos
 }
 
+function lerAviso({ antesS, tremor }: Record<string, unknown>): AvisoNoTrilho {
+  const { minima, maxima, fabrica } = AVISO_NO_TRILHO.antesS
+  return { antesS: numero(antesS) ? entre(antesS, minima, maxima) : fabrica, tremor: numero(tremor) ? Math.round(entre(tremor, 0, 100)) : AVISO_NO_TRILHO.tremor }
+}
+
 function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
   if (!isRecord(valor) || typeof valor.id !== 'string' || valor.id === '' || typeof valor.trilho !== 'string' || !linhas.has(valor.trilho)) return null
   const vagoes = lerVagoes(valor.vagoes).slice(0, TETO_DE_VAGOES)
@@ -61,6 +66,7 @@ function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
       : {}),
     ...(valor.secret === true ? { secret: true as const } : {}),
     ...(valor.passa === true ? { passa: true as const } : {}),
+    ...(isRecord(valor.aviso) ? { aviso: lerAviso(valor.aviso) } : {}),
     ...(efeitos === undefined ? {} : { efeitos }),
   }
 }

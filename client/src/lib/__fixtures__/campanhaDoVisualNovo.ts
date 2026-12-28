@@ -159,7 +159,7 @@ const TRILHO_SECRETO: Trilho = { id: 'trilho_secreto', pontos: [{ x: 6 * CASA, y
 /** O trem que ela não vê: parado na linha, oculto, com tudo o que o mestre escolheu. */
 export const NOME_DO_TREM = 'Cargueiro da fuga'
 const TREM_DO_PORTO: Trem = {
-  id: 'trem_do_porto', nome: NOME_DO_TREM, trilho: 'trilho_da_vila', pos: 1.5, sentido: -1, velocidade: 7, sozinho: { esperaS: 9 }, secret: true, passa: true, efeitos: { fumaca: 20, apito: 0 },
+  id: 'trem_do_porto', nome: NOME_DO_TREM, trilho: 'trilho_da_vila', pos: 1.5, sentido: -1, velocidade: 7, sozinho: { esperaS: 9 }, secret: true, passa: true, aviso: { antesS: 3, tremor: 25 }, efeitos: { fumaca: 20, apito: 0 },
   vagoes: [{ id: 'vagao_maquina', tipo: 'diesel', cor: '#3f5d73' }, { id: 'vagao_do_ferro', tipo: 'minerio', carga: 'ferro' }, { id: 'vagao_do_oleo', tipo: 'tanque' }],
 }
 
