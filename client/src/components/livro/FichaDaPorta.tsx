@@ -21,6 +21,7 @@ import { BotaoProcurarAnimacoes } from '../ProcurarAnimacoes'
 import { CorDaPorta } from './CorDaPorta'
 import { Toggle } from '../Toggle'
 import { DoorKeyField, type WallDoorControlsProps } from '../WallDoorControls'
+import { InteriorDasParedes } from '../interior/InteriorDasParedes'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { IconeDoLivro } from './icones'
 import { notaDoLado, porQueOLadoNaoVale, resumoDeQuemAbre } from './quemAbreAPorta'
@@ -44,6 +45,8 @@ export interface FichaDaPortaProps extends Omit<WallDoorControlsProps, 'door' | 
   door: DoorState
   /** Largura do vão, em px de mundo (o comprimento da parede-porta). Ausente: a ficha confia no tipo. */
   largura?: number
+  /** A parede em que a porta mora: a casa feita só de paredes ganha a ficha Interior. Ausente: sem ela. */
+  paredeId?: string
   /** Tipo da porta selecionada (`setWallDoorKind`, com histórico). */
   onKindChange: (kind: DoorKind) => void
   /** O bloco "Parede" da parede em que a porta mora (espessura e estilo). */
@@ -149,6 +152,7 @@ export function FichaDaPorta({
   onCorChange,
   onKindChange,
   largura,
+  paredeId,
   paredeEmVolta,
   estadoDaPorta,
   onFechaduraChange,
@@ -266,6 +270,7 @@ export function FichaDaPorta({
             </Nota>
           </FichaDaPortaLembrada>
         )}
+        {paredeId !== undefined && <InteriorDasParedes key={paredeId} clique={{ parede: paredeId }} prefixo={PREFIXO_LEMBRADO} />}
       </Fichas>
     </div>
   )

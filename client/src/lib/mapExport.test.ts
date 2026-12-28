@@ -25,6 +25,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   readDir: readDirMock,
   writeTextFile: writeTextFileMock,
   readTextFile: readTextFileMock,
+  remove: vi.fn(async () => undefined),
 }))
 
 vi.mock('@tauri-apps/api/path', () => ({
