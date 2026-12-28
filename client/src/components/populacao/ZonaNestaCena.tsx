@@ -62,7 +62,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
               const { eventos, passagem } = efetivoDaArea(a, zonas)
               const semSaida = passagem.ligada && ruaViva(map, a.sala)?.saidas.length === 0
               return (
-                <li key={a.id} className="pop-sala">
+                <li key={a.id} className={a.mancha === undefined ? 'pop-sala' : 'pop-sala pop-sala--rua'}>
                   <span className="pop-sala__nome">
                     {nome}
                     {eventos.length > 0 && <small>{nomesDosEventos(eventos)}</small>}
