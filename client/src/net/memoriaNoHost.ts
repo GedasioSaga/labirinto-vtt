@@ -75,6 +75,8 @@ export interface PlayerMemory extends SceneMemory {
    * MODO BATALHA (regra de 27/10): paredes invisíveis em que a ficha dele
    * esbarrou neste mapa. Para ele deixam de ser invisíveis (entram no recorte
    * como parede comum); para os colegas, nada muda. Ausente = nenhuma.
+   * Também as da sala secreta fechada em que ele parou, dentro ou fora da
+   * batalha (27/12): o lado inteiro sai no recorte dele como parede lisa.
    */
   paredesReveladas?: Set<string>
   /** Fichas de OUTROS jogadores no último snapshot (`partyTokens`): os colegas que ele vê agora. */

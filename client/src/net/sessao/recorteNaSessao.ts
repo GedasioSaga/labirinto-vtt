@@ -301,6 +301,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         pastilhas,
         fichasDele,
         leitorPara(playerId),
+        // O esbarrão é só dela: a memória que passa adiante não o leva.
+        fichas === undefined ? memory.paredesReveladas : undefined,
       )
     // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte. O Chão é o da
     // visão DELE, contado por um recorte à parte, que só roda nessa troca: ele não depende do que está lembrado.

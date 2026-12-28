@@ -70,6 +70,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   playerId?: PlayerOnlyView['playerId']
   /** As paredes do piso antes do corte da zona oculta, para o olho do guarda; `null` = sem zona ativa, as de sempre. */
   paredesDeVerdade: MapData['walls'] | null
+  paredesEsbarradas: PlayerOnlyView['paredesEsbarradas']
   playerRegions: ReturnType<typeof faseDasSalasSecretas>['playerRegions']
   radiusByToken: ReturnType<typeof faseDasCamadasEDosOlhos>['radiusByToken']
   radiusOf: ReturnType<typeof faseDasSalasSecretas>['radiusOf']
@@ -82,7 +83,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, paredesDeVerdade, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -96,7 +97,7 @@ export function faseDasParedesTetosEVisao(ctx: {
    * pacote: com a estante aberta e a sala ainda secreta, nem a autoridade olha
    * para dentro — senão o que está lá sairia no pacote.
    */
-  const knownWalls = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions)
+  const knownWalls = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions, paredesEsbarradas)
 
   /**
    * TETO DE CONSTRUÇÃO. Sala com `room.roof` esconde o INTERIOR com o mesmo

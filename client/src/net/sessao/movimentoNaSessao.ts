@@ -25,6 +25,8 @@ import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { TERRENO_NEUTRO, terrenoDaCena, type TerrenoDaCena } from '../../regras/movimento/terreno'
 import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
+import { paredeSecretaNoCaminho } from '../../lib/nevoa/esbarraoNaSecreta'
+import { salasFechadasPara } from '../../lib/nevoa/escondidoDela'
 import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
 import { type Outbound, type AppliedMove, type TravelCancelled, type FrozenTravel } from './tiposDosPedidos'
 import { objetoEscondidoDosJogadores, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
@@ -35,6 +37,7 @@ import { soNaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import { type HostSessionOptions } from '../contratoDaSessao'
 import { type PlayerRecord, type PendingTravel, type TravelCheck } from './registrosDaSessao'
 import { type PlayerMemory } from '../memoriaNoHost'
+import { type ViewInputs } from '../telaEnviadaNoHost'
 import { type PlataformaVista } from '../../types/mapa/plataformas'
 
 // MOVIMENTO NA SESSÃO: o token.move do jogador (a caminhada pelo que ele conhece, as paredes
@@ -58,6 +61,8 @@ export interface ContextoDoMovimento {
   reply: (clientId: string, msg: HostMessage) => HostResult
   occupantsSeenBy: (playerId: string, map: MapData) => readonly Token[] | undefined
   secretReveals: Map<string, Set<string>>
+  lastViews: Map<string, ViewInputs>
+  forgetSentView: (playerId: string) => void
   validTravel: (playerId: string, pinId: string, exitId: string, world: HostWorld, withKey?: boolean, passaCadeado?: boolean, tokenIds?: readonly string[], chosenReach?: number) => TravelCheck
 }
 
@@ -68,6 +73,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   const {
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
     existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
+    lastViews, forgetSentView,
   } = ctx
 
   const { folegoDoPasso } = criarFolegoNaSessao(options.now ?? Date.now)
@@ -116,6 +122,22 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (ficha === undefined) return []
     const grade = { grid: floorMap.grid, colunas: floorMap.width, linhas: floorMap.height }
     return paredesQueBarramOCaminho(soConhecidas.caminho, paredesComVaoDasPortas(floorMap.walls), conhecidas, { x: ficha.x, y: ficha.y, tamanho: ficha.size }, grade)
+  }
+
+  /**
+   * ESBARRAR MOSTRA A PAREDE: estas passam a valer na tela dela, e só na dela. `true` = alguma é nova, e a próxima tela sai
+   * mesmo sem nada ter mudado no mapa.
+   */
+  function lembrarDoEsbarrao(playerId: string, map: MapData, paredes: readonly Wall[]): boolean {
+    const memoria = existingMemory(playerId, map)
+    if (memoria === undefined) return false
+    const reveladas = (memoria.paredesReveladas ??= new Set())
+    const novas = paredes.filter((w) => !reveladas.has(w.id))
+    if (novas.length === 0) return false
+    for (const w of novas) reveladas.add(w.id)
+    lastViews.delete(playerId)
+    forgetSentView(playerId)
+    return true
   }
 
   /**
@@ -282,7 +304,16 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const arrasto = msg.trilha === undefined || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(mapaDela, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, vaos: vaosAVista, peca: pecaAVista, lugar: lugarNaTela(playerId, scene.map), salasAbertas })
     const alvo = arrasto === null || ficha === undefined ? { x: ate.x, y: ate.y, occupants } : { x: ficha.x, y: ficha.y, occupants: [] }
     const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, vaosAVista, terreno, salasAbertas })
-    if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
+    // SALA SECRETA FECHADA (27/12/2026): `quem` parou, no `caminho`, numa parede dela que não está na tela. Agora está, e o mestre
+    // fica sabendo, como na batalha. A resposta do passo é a de qualquer parede.
+    const esbarrouNaSecreta = (quem: Token | undefined, caminho: readonly { x: number; y: number }[]): Pick<HostResult, 'telaMudou'> => {
+      const naTela = quem === undefined ? null : paredesDoRecorte(playerId, scene.map.id, quem)
+      const parede = quem === undefined || naTela === null ? null : paredeSecretaNoCaminho(floorMap, [quem, ...caminho], naTela, salasAbertas)
+      if (parede === null || !lembrarDoEsbarrao(playerId, scene.map, [parede])) return {}
+      options.onEsbarrouNaParede?.(players.get(playerId)?.name ?? playerId, true)
+      return { telaMudou: true }
+    }
+    if (!result.ok) return { ...reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason }), ...(result.reason === 'wall' ? esbarrouNaSecreta(ficha, [ate]) : {}) }
     const semFolego = ate !== msg && ate.x === ficha?.x && ate.y === ficha.y
     if (folego !== null && semFolego && result.landing === undefined) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked', folego: folego.noFio() })
     // CLICAR PARA ANDAR: o trecho marcado anda só no que ele conhece (a conta da
@@ -298,7 +329,14 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`), ou o arrasto dele, já andado.
     const lugarConhecido = lugarNaTela(playerId, scene.map)
     const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(mapaDela, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, vaosAVista, salasAbertas, pecaAVista, lugarConhecido, encaixa: batalha === undefined })
-    if (drive !== null && !drive.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason })
+    // No volante, conta o meio do veículo: pela trilha da mão dela ou, no passo reto, até onde ele iria.
+    const noVeiculo = (): Pick<HostResult, 'telaMudou'> => {
+      const reto = driveTarget(mapaDela, msg.tokenId, result.x, result.y)
+      return esbarrouNaSecreta(carrier ?? undefined, arrasto !== null && msg.trilha !== undefined ? msg.trilha.map(([x, y]) => ({ x, y })) : reto === null ? [] : [reto])
+    }
+    if (drive !== null && !drive.ok) return { ...reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason }), ...(drive.reason === 'wall' ? noVeiculo() : {}) }
+    // Parou no meio do arrasto: a tela já sai com o passo aceito.
+    if (drive?.parou === 'wall') noVeiculo()
     // MODO BATALHA: os blocos aceitos somam no caminho andado (no mestre; com terreno que pesa, o custo) e vão na resposta.
     const blocos = result.blocos === undefined ? {} : { blocos: result.blocos }
     if (result.blocos !== undefined && result.blocos > 0) {
@@ -309,13 +347,10 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // A resposta ao jogador não muda de forma: quem mostra a parede é o próximo recorte dele.
     const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha, { aguaAVista, terreno, salasAbertas, vaosDoJogador: batalha.vaosDoJogador })
     if (esbarrao.length > 0) {
-      const memoria = existingMemory(playerId, scene.map)
       // A da imagem importada nasce com `hidden` e não é segredo (item 27): esbarrar nela é esbarrar em parede comum.
-      const invisiveis = esbarrao.filter((w) => w.hidden === true && !soNaImagem(w))
-      if (memoria !== undefined && invisiveis.length > 0) {
-        memoria.paredesReveladas ??= new Set()
-        for (const w of invisiveis) memoria.paredesReveladas.add(w.id)
-      }
+      const { secretRoomIds } = salasFechadasPara(floorMap, salasAbertas)
+      const invisiveis = esbarrao.filter((w) => (w.hidden === true && !soNaImagem(w)) || (w.regionId !== undefined && secretRoomIds.has(w.regionId)))
+      lembrarDoEsbarrao(playerId, scene.map, invisiveis)
       options.onEsbarrouNaParede?.(players.get(playerId)?.name ?? playerId, invisiveis.length > 0)
     }
     // `landing` só leva o motivo; o ponto já passou pelo recorte em `validateTokenMove`
