@@ -3,7 +3,7 @@ import { imagemDaForma } from './doVerbeteParaOMapa'
 import { estaNaLixeira } from './lixeira'
 import { formaDaImagem, montarPacoteDoJogador, temImagem, textoDoPacoteEmLinhas, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
 import { leNoPacote, mudancasParaRevelar, oQueOMestreGuarda } from './preludioDaMesa'
-import { alvoDaForma, alvoDoVerbete, chaveDoAlvo, comRevelacoes, formasQueEsperam, paraDe, revelacoesPorAlvo, reveladoVazio, soDe, type MudancaDeRevelacao, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, comRevelacoes, deOsDois, formasQueEsperam, paraDe, paraNormal, quemLia, revelacoesPorAlvo, reveladoVazio, soDe, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import { alvosParaRevelar, formaParaRevelar } from './sessoes'
 import type { ParaRevelar, Revelacao, Revelado, Verbete } from './tipos'
 
@@ -14,10 +14,12 @@ import type { ParaRevelar, Revelacao, Revelado, Verbete } from './tipos'
  * jogadora (`pacoteDoJogador.ts`), montado com a mudança que o botão faria, e por
  * isso não promete nem mais nem menos do que vai. O item do mapa e da mochila sai por outra
  * porta, com a mesma regra dela (`oQueOMestreGuarda`). Os botões do mapa e do "Pôr
- * no mapa" usam a mesma linha (`oQueVaiATodos`). Puro.
+ * no mapa" usam a mesma linha (`oQueVaiATodos`), e "Mostrar esta parte" também (`paraMostrarAParte`). Puro.
  */
 
 type FormaDoItem = Pick<ParaRevelar, 'formaId'>
+/** A forma e o público que o item pede. */
+export type ItemParaMostrar = FormaDoItem & { readonly para: ParaQuem }
 type PorAlvo = ReadonlyMap<string, Revelacao>
 
 /**
@@ -154,6 +156,51 @@ export function oQueChega(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly
 export function oQueFaltaChegar(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[]): ParteQueChega[] {
   const agora = new Set(oQueChega(verbete, porAlvo).map(({ chave }) => chave))
   return oQueChega(verbete, porAlvo, mudancas).filter(({ chave }) => !agora.has(chave))
+}
+
+/** O que alguém de `para` passa a ler e ainda não lia, conta por conta: o que uma já via é novidade para a outra. */
+export function oQuePassaAChegar(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[], para: ParaQuem): ParteQueChega[] {
+  const [antes, depois] = [comoFica(verbete, porAlvo, []), comoFica(verbete, porAlvo, mudancas)]
+  const partes = new Map<string, ParteQueChega>()
+  for (const conta of para === 'todos' ? [null] : para) {
+    const tinha = new Set(chegaA(verbete, antes, [conta]).map(({ chave }) => chave))
+    for (const parte of chegaA(verbete, depois, [conta])) if (!tinha.has(parte.chave) && !partes.has(parte.chave)) partes.set(parte.chave, parte)
+  }
+  return [...partes.values()]
+}
+
+// ─── Uma parte só ────────────────────────────────────────────────────────────
+
+export interface ParteParaMostrar {
+  /** Quem passa a ler: do público do item, quem já vê o cartão; se nenhum deles vê, o público inteiro. */
+  readonly para: ParaQuem
+  readonly mudancas: readonly MudancaDeRevelacao[]
+  /** O que o clique leva, com o nome e o retrato de quem ainda está oculto. */
+  readonly vai: readonly ParteQueChega[]
+  /** A própria parte está no que vai? `false`: já chegou a eles, ou não há nela o que o jogador leia. */
+  readonly leva: boolean
+  /** Quem já lê esta parte; `null` = ninguém. */
+  readonly quemLe: ParaQuem | null
+}
+
+/**
+ * MOSTRAR UMA PARTE do cartão: a seção `secaoId`, ou o resumo (`LUGAR_INTEIRO`, que no mapa também é a forma com o resumo
+ * dela). Vai o mesmo que o "Revelar" de uma seção no mapa, para o público do item. `null` = não há como: a parte não
+ * existe, ou é de segredo.
+ */
+export function paraMostrarAParte(verbete: Verbete, item: ItemParaMostrar, secaoId: string, porAlvo: PorAlvo): ParteParaMostrar | null {
+  const forma = formaParaRevelar(verbete, item)
+  if (forma === undefined) return null
+  const doResumo = secaoId === LUGAR_INTEIRO
+  if (!doResumo && forma.secoes.find((secao) => secao.id === secaoId)?.segredo !== false) return null
+  const alvo = doResumo ? alvoDaForma(verbete.id, forma.id) : alvoDaSecao(verbete.id, forma.id, secaoId)
+  const para = deOsDois(paraDe(porAlvo, alvoDoVerbete(verbete.id)), item.para) ?? paraNormal(item.para) ?? []
+  const mudancas = mudancasParaRevelar([{ verbeteId: verbete.id, formaId: forma.id, secaoId }], porAlvo, new Map([[verbete.id, verbete]]), para)
+  const vai = oQuePassaAChegar(verbete, porAlvo, mudancas, para)
+  const chave = doResumo ? `${forma.id}/resumo` : `${forma.id}/secao/${secaoId}`
+  // A forma só com o nome e o retrato está à vista, mas o resumo dela não.
+  const quemLe = doResumo && soDe(porAlvo, alvo) !== undefined ? null : quemLia(porAlvo, alvo)
+  return { para, mudancas, vai, leva: vai.some((parte) => parte.chave === chave), quemLe }
 }
 
 export function temRetrato(partes: readonly ParteQueChega[]): boolean {

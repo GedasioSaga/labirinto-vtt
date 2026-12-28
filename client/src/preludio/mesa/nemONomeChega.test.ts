@@ -25,7 +25,7 @@ import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
-import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
+import { mudancasDeTudo, mudancasDoNomeERetrato, paraMostrarAParte } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import { mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
@@ -883,6 +883,58 @@ it('"Revelar o nome" leva só o nome, sem a foto da galeria no lugar do retrato;
   expect(varrer(new RegExp(`ISCA-\\w+-(?:RESUMO|FORMA)|ISCA-TEXTO-|${FOTO}`))).toEqual(NADA)
   const aSecao = abrirSala(SEM_SABER).acabar()
   for (const chega of ['ISCA-LUGAR-SECAO', 'ISCA-ITEM-SECAO', 'ISCA-TEXTO']) expect(aSecao).toContain(chega)
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.map)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
+it('"Mostrar esta parte" leva o nome, o retrato e a parte: o resumo, a outra seção e a de segredo não vão nem no fio, e quem está fora do público não lê nada', async () => {
+  const comPartes = ocultos.map((um) => ({
+    ...um,
+    formas: um.formas.map((forma) => ({
+      ...forma,
+      retrato: `midia/${'a'.repeat(64)}.png`,
+      secoes: [
+        ...forma.secoes,
+        { id: 'eventos', titulo: 'ISCA-EVENTOS', segredo: false, texto: texto(palavra('ISCA-DOS-EVENTOS')) as never }, // o texto é o JSON do editor, inventado aqui
+        { id: 'anotacoes', titulo: 'ISCA-ANOTACOES', segredo: true, texto: texto(palavra('ISCA-DAS-ANOTACOES')) as never }, // idem
+      ],
+    })),
+  }))
+  const O_RESTO = /ISCA-\w+-(?:RESUMO|FORMA)|ISCA-TEXTO-|ISCA-(?:DOS-)?EVENTOS|ISCA-(?:DAS-)?ANOTACOES/
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), map: useMapStore.getState().map, posto: mapaPosto }
+  const mostrar = async (secaoId: string, para: ParaQuem, base = antes.revelado): Promise<Revelado> => {
+    const mudancas = comPartes.flatMap((um) => paraMostrarAParte(um, { para }, secaoId, revelacoesPorAlvo(base))?.mudancas ?? [])
+    const novo = comRevelacoes(base, mudancas, QUANDO)
+    await porNoPreludio(comPartes, novo)
+    mapaPosto = useMapStore.getState().map
+    return novo
+  }
+  const le = (conta: string | null, secaoId: string) => comPartes.map((um) => usePreludioNaMesa.getState().mesa?.leitorDe(conta)({ verbeteId: um.id, formaId: 'f', secaoId }))
+
+  await mostrar('s', 'todos')
+  const { vazou, naoRodou } = varrerOMestre(O_RESTO)
+  expect({ vazou, naoRodou, pedidos: varrerOsJogadores(O_RESTO).vazou }).toEqual({ vazou: [], naoRodou: [], pedidos: [] })
+  const aParte = abrirSala(SEM_SABER).acabar()
+  for (const chega of ['"ISCA-LUGAR"', 'ISCA-LUGAR-SECAO', 'ISCA-ITEM-SECAO', 'ISCA-TEXTO']) expect(aParte).toContain(chega)
+
+  // Só para a Ana: ela lê a parte, e um jogador qualquer não sabe nem o nome. A sessão, que é do mestre, não vai a ninguém.
+  const soAAna = await mostrar('s', ['conta-ana'])
+  const deAntes = new Set(antes.revelado.revelacoes)
+  expect(soAAna.revelacoes.filter((uma) => !deAntes.has(uma)).map((uma) => uma.para)).toEqual(comPartes.flatMap(() => [['conta-ana'], ['conta-ana'], ['conta-ana']]))
+  expect(le('conta-ana', 's').map((dela) => dela?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
+  expect(le(null, 's').map((dele) => dele?.nome)).toEqual(comPartes.map(() => false))
+  expect(onde(O_RESTO, abrirSala(SEM_SABER).acabar())).toBeNull()
+
+  // Quem já lia tudo continua lendo tudo, e a parte de Eventos que era só dele não passa à Ana.
+  const doCaio = comRevelacoes(antes.revelado, comPartes.flatMap((um) => mudancasDeTudo(um, {}, ['conta-caio'])), QUANDO)
+  await mostrar('s', ['conta-ana'], doCaio)
+  for (const secaoId of ['s', 'eventos']) expect(le('conta-caio', secaoId).map((dele) => dele?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
+  expect(le('conta-ana', 'eventos').map((dela) => dela?.texto)).toEqual(comPartes.map(() => false))
+
+  // A parte de segredo não tem o que clicar, nem por engano.
+  expect(comPartes.map((um) => paraMostrarAParte(um, { para: 'todos' }, 'anotacoes', new Map()))).toEqual(comPartes.map(() => null))
 
   await porNoPreludio([...antes.verbetes.values()], antes.revelado)
   useMapStore.getState().loadMap(antes.map)
