@@ -15,6 +15,8 @@ import { tokenRadiusOf } from '../doorReach'
 import { gasSugado } from '../../regras/ralo'
 import { plataformasParaJogador } from './plataformasParaJogador'
 import { bordasVistasDoJogador } from './bordasParaJogador'
+import { chaveDosObjetos } from './cortesDaZona'
+import { trilhosParaJogador, trilhosSemASala } from './trilhosParaJogador'
 import { tetosAbertosDoRecorte } from './tetosAbertos'
 import { lerCoberturas } from '../../regras/coberturas'
 import { recalledList } from './memoriaDaPlanta'
@@ -301,6 +303,18 @@ export function faseDoPacote(ctx: {
           vaiASala: (id) => idsDasSalasDele.has(id),
         })
       : undefined,
+    // TRILHOS (28/12/2026, `trilhosParaJogador`): as linhas são do mestre (o nome, onde começam, onde acabam). Vão só os blocos do que
+    // ele conhece, já sem o que mora em segredo. Sempre presentes, para nunca virem pelo `...map`.
+    trilhos: undefined,
+    trilhosVistos:
+      terrenoVisivel && map.trilhos !== undefined
+        ? trilhosParaJogador(
+            trilhosSemASala(map.trilhos, inSecretRoom, chaveDosObjetos(map.regions.filter((r) => secretRoomIds.has(r.id))), map.grid),
+            map.grid,
+            conhecidoSemASalaSecreta,
+            escondidoSemASalaSecreta,
+          )
+        : undefined,
     // ÁREAS PRESAS (item 32): entram depois, em `fogFilter.ts`, que tem o pacote pronto. Aqui, sempre ausente.
     areasVistas: undefined,
     tokens,

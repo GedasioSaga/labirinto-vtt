@@ -140,6 +140,8 @@ export function comOSegredoDaSala(antes: MapData, depois: MapData, viu: OQueAMes
       ...(map.aguas === undefined
         ? {}
         : { aguas: comSegredo(map.aguas, (a) => noPiso(a, piso) && a.pontos.length > 0 && aguaEscondida(a) && !aguaSegueEscondida(a)) }),
+      // A linha que mora na sala apagada vira secreta com ela; a que só passa segue como estava.
+      ...(map.trilhos === undefined ? {} : { trilhos: comSegredo(map.trilhos, (t) => noPiso(t, piso) && mostly(t.pontos, abriu)) }),
       ...(map.gas === undefined ? {} : { gas: { ...map.gas, gases: comSegredo(map.gas.gases, gasMoraEm(map.gas, piso, abriu)) } }),
     }
   }, depois)
@@ -176,7 +178,7 @@ export function ficouAVistaPorDescoberta(antes: MapData, depois: MapData, viu: O
 
 const secretosDe = (map: MapData): Set<string> =>
   new Set(
-    [map.tokens, map.props, map.pins, map.stairs, map.drawings, map.regions, map.pocas, map.plataformas, map.aguas, map.gas?.gases].flatMap((lista: readonly (PlayerSecret & { id: string })[] = [], qual) =>
+    [map.tokens, map.props, map.pins, map.stairs, map.drawings, map.regions, map.pocas, map.plataformas, map.aguas, map.gas?.gases, map.trilhos].flatMap((lista: readonly (PlayerSecret & { id: string })[] = [], qual) =>
       lista.filter((item) => item.secret === true).map((item) => `${qual}:${item.id}`),
     ),
   )
