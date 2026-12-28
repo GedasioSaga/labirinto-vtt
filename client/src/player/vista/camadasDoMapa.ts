@@ -36,6 +36,7 @@ import { sameRefs, visibleWalls, drawPlayerGrid } from './chaoDoMapa'
 import { syncOwnerRing, placeCompanionLabel, separarNomesDasFichas, syncFacingNib, sizeTokenView, sizeTokenLabel } from './fichas'
 import { createGhostView, paintGhostView } from './fantasma'
 import type { Scene } from './cena'
+import { semAsPortasDosFundos } from './prediosNaCena'
 import { idDoTetoDeDentro, salaDoTelhado } from './tetosDeDentro'
 import { obstaculosDasLuzes, presosNaParede } from './chaoNaCena'
 import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
@@ -328,7 +329,8 @@ export function criarCamadasDoMapa(
     for (const [id, pontos] of scene.tetosDasPortas) if (visiveis.has(id) && !tetos.has(id)) tetos.set(id, pontos)
     scene.tetosDasPortas = tetos
     const salas = [...tetos].map(([id, points]) => ({ id, points }))
-    const portas = portasNoTelhado(portasDeFora(walls, salas, currentMap.grid), visiveis, currentVision, currentExplored)
+    const deFora = semAsPortasDosFundos(portasDeFora(walls, salas, currentMap.grid), salasDaVista, currentMap.predios)
+    const portas = portasNoTelhado(deFora, visiveis, currentVision, currentExplored)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
     // Dentro de casa, só a porta que ela não vê agora está debaixo da telha; a que ela vê segue com o selo.

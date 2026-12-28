@@ -83,7 +83,9 @@ describe('móveis do editor: a vista da cena chega ao desenho', () => {
 describe('guardas no fonte: editor e jogador pelo mesmo caminho', () => {
   it('o editor monta o telhado pelo helper e passa a vista aos móveis', async () => {
     const formas = await lerFonte('canvas/desenho/pinturaDasFormas.ts')
-    expect(formas).toMatch(/telhadoParaDesenhar\(r, /)
+    // Desde o prédio por fora (27/12/2026) quem chama o helper é `telhadosDaSala`, o mesmo nas duas telas.
+    expect(await lerFonte('predios/prediosNoEditor.ts')).toContain('telhadosDaSala(sala, ')
+    expect(await lerFonte('predios/prediosDaCena.ts')).toContain('telhadoParaDesenhar(sala, ')
     expect(formas).not.toContain('corDoTetoOuPadrao(')
     expect(await lerFonte('canvas/desenho/cenaDoMapa.ts')).toContain('vistaDosMoveis: map.vistaDosMoveis')
     expect(await lerFonte('canvas/reacoesDoMapa.ts')).toMatch(/subscribe\(\(state\) => state\.map\.vistaDosMoveis, \(\) => ctx\.redrawProps\(\)\)/)
@@ -92,7 +94,8 @@ describe('guardas no fonte: editor e jogador pelo mesmo caminho', () => {
   it('o jogador monta o telhado pelo helper (a chaminé na chave) e passa a vista aos móveis (a vista na chave)', async () => {
     const telhados = await lerFonte('../player/vista/telhadosNaCena.ts')
     const moveis = await lerFonte('../player/vista/camadasDoMapa.ts')
-    expect(telhados).toMatch(/telhadoParaDesenhar\(r, peekedSet\.has\(r\.id\) \? scene\.peekedRoofs : scene\.roofs\)/)
+    expect(telhados).toContain('(peekedSet.has(r.id) ? scene.peekedRoofs : scene.roofs)')
+    expect(telhados).toContain('telhadosDaSala(r, scene.predios, predios, camadaDe(r), grid)')
     expect(telhados).not.toContain('corDoTetoOuPadrao(')
     expect(telhados).toContain('r.room?.chamine ?? null')
     // Desde o Desenhado (29/10) o móvel mede na grade do mapa: a grade vai junto da vista.

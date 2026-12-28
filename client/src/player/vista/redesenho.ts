@@ -403,7 +403,7 @@ export function criarRedesenho(
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
-    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
+    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
     // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
     // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
     // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.
@@ -528,6 +528,7 @@ export function criarRedesenho(
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
     naCamada('barras da jaula', () => redrawBarras(scene))
+    naCamada('prédios', () => scene.predios.ajustar(currentMap))
     // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))
     // Já, e não no próximo quadro: o toque que chega antes dele acharia a ordem velha.
