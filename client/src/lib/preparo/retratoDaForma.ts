@@ -34,13 +34,13 @@ export function semATroca(forma: Forma, antes: Forma, foiAoMapa: boolean): Forma
 }
 
 /**
- * Alguém já vê, ou passa a ver assim que houver um, o retrato desta forma? Lê o mesmo pacote que segue para a jogadora
+ * Alguém já vê, ou passa a ver assim que houver um, o retrato desta forma no cartão? Lê o mesmo pacote que segue para a jogadora
  * (`oQueChega`), em cada campanha do verbete, com um retrato posto na cópia.
  */
 export function retratoAVista(verbete: Verbete, formaId: string, revelados: ReadonlyMap<string, { readonly revelado: Revelado | null }>): boolean {
   const comUm: Verbete = { ...verbete, formas: verbete.formas.map((forma) => (forma.id === formaId ? { ...forma, retrato: RETRATO_DA_PREVIA } : forma)) }
   return verbete.campanhas.some((campanha) => {
     const revelado = revelados.get(campanha)?.revelado ?? null
-    return revelado !== null && oQueChega(comUm, revelacoesPorAlvo(revelado)).some(({ chave }) => chave === `${formaId}/retrato`)
+    return revelado !== null && oQueChega(comUm, revelacoesPorAlvo(revelado)).some(({ chave, soNoPino }) => chave === `${formaId}/retrato` && soNoPino !== true)
   })
 }

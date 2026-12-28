@@ -5,10 +5,11 @@
  * mesma linha. Dados inventados (o repositório é público).
  */
 import { describe, expect, it } from 'vitest'
-import { soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
-import { mudancasDeTudo, mudancasDoNomeERetrato, mudancasDoPublico, oQueChega, oQueVaiATodos, partesEmTexto } from './mostrarOVerbete'
+import { LUGAR_INTEIRO, soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { mudancasDeTudo, mudancasDoNomeERetrato, mudancasDoPublico, oQueChega, oQueFaltaChegar, oQueVaiATodos, partesEmTexto } from './mostrarOVerbete'
 import { montarPacoteDoJogador } from './pacoteDoJogador'
 import { montarPreludioDaMesa, mudancasParaRevelar } from './preludioDaMesa'
+import { retratoAVista } from './retratoDaForma'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type MudancaDeRevelacao } from './revelado'
 import { situacaoDoItem } from './sessoes'
 import type { Forma, Revelado, TextoRico, Verbete } from './tipos'
@@ -69,6 +70,32 @@ describe('Mostrar nome e retrato', () => {
     expect(partesEmTexto(oQueChega(comGaleria, nada, tudo))).toBe('nome, resumo, 1 imagem da galeria, História')
     const naMesa = montarPreludioDaMesa({ campanhaId: 'camp-ilha', verbetes: new Map([[comGaleria.id, comGaleria]]), revelados: new Map([['camp-ilha', { revelado: com(reveladoVazio(), tudo) }]]), imagemDe: (qual) => qual })
     expect(naMesa.reveladosPara(null).map(({ imagem }) => imagem)).toEqual([midia('b')])
+
+    // Com duas formas à vista, o cartão mostra a imagem da primeira que tem uma: a linha não promete a da outra, nem o aviso
+    // da troca do retrato. No mapa, o "!" do lugar e o item copiaram a da forma deles, e essa a linha diz por onde vai.
+    const comODia = com(reveladoVazio(), mudancasDeTudo(vigia, {}, 'todos'))
+    const aNoite = mudancasDeTudo(vigia, { formaId: 'noite' }, 'todos')
+    const revelarANoite = (tipo: Verbete['tipo']) => {
+      const verbete: Verbete = { ...vigia, tipo, formas: [dia, { ...noite, retrato: undefined }] }
+      const revelados = new Map([['camp-ilha', { revelado: com(comODia, aNoite) }]])
+      const mesa = montarPreludioDaMesa({ campanhaId: 'camp-ilha', verbetes: new Map([[verbete.id, verbete]]), revelados, imagemDe: (qual) => qual })
+      return {
+        linha: partesEmTexto(oQueFaltaChegar(verbete, revelacoesPorAlvo(comODia), aNoite)),
+        noCartao: mesa.reveladosPara(null)[0]?.imagem,
+        noPino: mesa.leitorDe(null)({ verbeteId: verbete.id, formaId: 'noite', secaoId: LUGAR_INTEIRO }).imagem,
+        avisa: ['dia', 'noite'].map((forma) => retratoAVista(verbete, forma, revelados)),
+      }
+    }
+    const soODia = { noCartao: midia('a'), noPino: true, avisa: [true, false] }
+    expect(revelarANoite('personagem')).toEqual({ ...soODia, linha: 'forma De noite (resumo, História)' })
+    expect(revelarANoite('lugar')).toEqual({ ...soODia, linha: 'forma De noite (resumo, imagem só no "!" do mapa, História)' })
+    // A Bia só vê a noite: no cartão dela a imagem é essa, e trocar o retrato avisa.
+    const lugar: Verbete = { ...vigia, tipo: 'lugar' }
+    const comABia = com(com(reveladoVazio(), mudancasDeTudo(lugar, {}, ['conta-ana'])), mudancasDeTudo(lugar, { formaId: 'noite' }, ['conta-ana', 'conta-bia']))
+    expect(retratoAVista(lugar, 'noite', new Map([['camp-ilha', { revelado: comABia }]]))).toBe(true)
+    const item: Verbete = { ...vigia, tipo: 'item' }
+    expect(partesEmTexto(oQueChega(item, nada, mudancasDoNomeERetrato(item, {}, nada, 'todos')))).toBe('nome, retrato, a imagem do item')
+    expect(partesEmTexto(oQueChega(item, revelacoesPorAlvo(comODia), aNoite))).toBe('nome, a descrição, a imagem e o que o item faz, forma Vigia do Farol (retrato, resumo, História), forma De noite (resumo, História)')
 
     // Só trocar quem vê também leva texto a quem não via: a linha diz o que já foi mostrado, e não o que está oculto.
     const soAna = revelacoesPorAlvo(com(reveladoVazio(), mudancasDeTudo(vigia, {}, ['conta-ana'])))

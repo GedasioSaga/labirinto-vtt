@@ -378,6 +378,15 @@ export function textoDoPacoteEmLinhas(texto: TextoDoPacote): string {
   return linhasDoPacote(texto.content).join('\n')
 }
 
+/** O cartão do verbete mostra uma imagem só: a da primeira forma que tem uma. As das outras não chegam por ele. */
+export function formaDaImagem(formas: readonly FormaDoPacote[]): FormaDoPacote | undefined {
+  return formas.find(temImagem)
+}
+
+export function temImagem({ retrato, imagens }: FormaDoPacote): boolean {
+  return retrato !== undefined || imagens.length > 0
+}
+
 // ─── A montagem ──────────────────────────────────────────────────────────────
 
 function porId(a: { readonly id: string }, b: { readonly id: string }): number {

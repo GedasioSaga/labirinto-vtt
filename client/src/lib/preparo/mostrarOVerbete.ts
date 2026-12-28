@@ -1,7 +1,8 @@
-import type { LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { LUGAR_INTEIRO, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { imagemDaForma } from './doVerbeteParaOMapa'
 import { estaNaLixeira } from './lixeira'
-import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
-import { mudancasParaRevelar, oQueOMestreGuarda } from './preludioDaMesa'
+import { formaDaImagem, montarPacoteDoJogador, temImagem, textoDoPacoteEmLinhas, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
+import { leNoPacote, mudancasParaRevelar, oQueOMestreGuarda } from './preludioDaMesa'
 import { alvoDaForma, alvoDoVerbete, chaveDoAlvo, comRevelacoes, formasQueEsperam, paraDe, revelacoesPorAlvo, reveladoVazio, soDe, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import { alvosParaRevelar, formaParaRevelar } from './sessoes'
 import type { ParaRevelar, Revelacao, Revelado, Verbete } from './tipos'
@@ -57,12 +58,16 @@ export interface ParteQueChega {
   readonly nome: string
   /** O nome da forma, quando ele também vai e não é só o título repetido. */
   readonly forma?: string
+  /** A imagem desta forma não aparece no cartão, que mostra a de outra: só o "!" do mapa, que copiou esta, a leva. */
+  readonly soNoPino?: true
 }
 
 /** O que o item do Acervo diz e o verbete não: a cura, o dano, a nota que o mestre escreveu nele. */
 const DO_ITEM: ParteQueChega = { chave: 'item', nome: 'o que o item faz' }
-/** O mesmo, sem a forma à vista: a descrição e a imagem dele saem dela e chegam só por ele, então a linha as diz aqui. */
+/** O mesmo, com uma forma fora da vista, ou com a imagem fora do cartão: o que saiu dela chega só por ele, e a linha o diz aqui. */
 const DO_ITEM_INTEIRO: ParteQueChega = { ...DO_ITEM, nome: 'a descrição, a imagem e o que o item faz' }
+/** O texto dele ainda é do mestre, mas a imagem vai, e o cartão pode estar mostrando a de outra forma. */
+const A_IMAGEM_DO_ITEM: ParteQueChega = { chave: 'item/imagem', nome: 'a imagem do item' }
 
 /** A campanha postiça da cópia: a linha vale também para quem ainda está fora da campanha, ou na Lixeira. */
 const CAMPANHA_DA_PREVIA = 'previa'
@@ -72,22 +77,38 @@ function semTexto({ texto }: SecaoDoPacote): boolean {
   return textoDoPacoteEmLinhas(texto).trim() === ''
 }
 
-function partesDoPacote(verbete: VerbeteDoPacote, temOutraForma: boolean): ParteQueChega[] {
+/** `noPino`: o "!" posto no mapa a partir desta forma mostra a imagem dela? */
+function partesDoPacote(verbete: VerbeteDoPacote, temOutraForma: boolean, noPino: (formaId: string) => boolean): ParteQueChega[] {
   const partes: ParteQueChega[] = [{ chave: 'nome', nome: verbete.tipo === 'pagina' ? 'título' : 'nome' }]
-  for (const { id, nome, retrato, resumo, imagens, secoes } of verbete.formas) {
+  const doCartao = formaDaImagem(verbete.formas)
+  for (const daVez of verbete.formas) {
+    const { id, nome, retrato, resumo, secoes } = daVez
     // A mesma conta do cabeçalho do "Ver como jogador": o nome da forma só aparece quando diz algo a mais.
     const forma = nome.trim() !== '' && (temOutraForma || nome !== verbete.titulo) ? nome.trim() : undefined
-    const por = (chave: string, parte: string) => partes.push({ chave: `${id}/${chave}`, nome: parte, ...(forma === undefined ? {} : { forma }) })
+    const por = (chave: string, parte: string, mais: Pick<ParteQueChega, 'soNoPino'> = {}) => partes.push({ chave: `${id}/${chave}`, nome: parte, ...(forma === undefined ? {} : { forma }), ...mais })
+    const noCartao = daVez === doCartao
     if (forma !== undefined) por('nome', '')
-    if (retrato !== undefined) por('retrato', 'retrato')
+    if (noCartao && retrato !== undefined) por('retrato', 'retrato')
     if (resumo.trim() !== '') por('resumo', 'resumo')
-    if (imagens.length > 0) por('galeria', '1 imagem da galeria')
+    if (noCartao && retrato === undefined) por('galeria', '1 imagem da galeria')
+    // Com a chave de quando está no cartão: a imagem que ela já via não volta como novidade quando a de outra toma o lugar.
+    if (!noCartao && temImagem(daVez) && noPino(id)) por(retrato === undefined ? 'galeria' : 'retrato', 'imagem só no "!" do mapa', { soNoPino: true })
     const vazias = secoes.filter(semTexto).length
     for (const secao of secoes) if (!semTexto(secao)) por(`secao/${secao.id}`, secao.titulo.trim() || 'texto sem título')
     // A seção revelada e ainda sem texto leva o que o mestre escrever nela depois: ele precisa saber antes.
     if (vazias > 0) por(`vazias/${vazias}`, vazias === 1 ? '1 seção ainda sem texto' : `${vazias} seções ainda sem texto`)
   }
   return partes
+}
+
+/** O que vai pelo próprio item, no mapa e na mochila, que não passam pelo pacote. `null` = nada além do cartão. */
+function parteDoItem(doPacote: VerbeteDoPacote, verbete: Verbete, esperam: ReadonlySet<string>, soONome: boolean): ParteQueChega | null {
+  const guarda = oQueOMestreGuarda(doPacote, verbete, esperam, soONome)
+  if (guarda === 'textoEImagem') return null
+  // O item não diz de qual forma saiu, e o cartão mostra a imagem de uma só: havendo outra, pode ser a que vai por ele.
+  const outraImagem = verbete.formas.filter((forma) => imagemDaForma(forma) !== null).length > 1
+  if (guarda === 'texto') return outraImagem ? A_IMAGEM_DO_ITEM : null
+  return outraImagem || doPacote.formas.length < verbete.formas.length ? DO_ITEM_INTEIRO : DO_ITEM
 }
 
 /** As revelações deste verbete, com as `mudancas` já feitas. */
@@ -105,13 +126,17 @@ function chegaA(verbete: Verbete, revelado: Revelado, contas: Iterable<string | 
   const partes = new Map<string, ParteQueChega>()
   let doItem: ParteQueChega | null = null
   for (const contaId of contas) {
-    const [doPacote] = montarPacoteDoJogador({ campanhaId: CAMPANHA_DA_PREVIA, contaId, verbetes: [copia], revelado }).verbetes
+    const pacote = montarPacoteDoJogador({ campanhaId: CAMPANHA_DA_PREVIA, contaId, verbetes: [copia], revelado })
+    const [doPacote] = pacote.verbetes
     if (doPacote === undefined) continue
-    for (const parte of partesDoPacote(doPacote, verbete.formas.length > 1)) if (!partes.has(parte.chave)) partes.set(parte.chave, parte)
-    // O item do mapa e da mochila não passa pelo pacote: com nada dele guardado, ele vai com tudo o que é dele.
-    if (verbete.tipo !== 'item' || oQueOMestreGuarda(doPacote, verbete, esperam, soONome) !== undefined) continue
-    if (doPacote.formas.length < verbete.formas.length) doItem = DO_ITEM_INTEIRO
-    else doItem ??= DO_ITEM
+    const noPino = (formaId: string) => verbete.tipo === 'lugar' && leNoPacote(pacote, { verbeteId: verbete.id, formaId, secaoId: LUGAR_INTEIRO }, verbete, esperam, soONome).imagem
+    for (const parte of partesDoPacote(doPacote, verbete.formas.length > 1, noPino)) {
+      const antes = partes.get(parte.chave)
+      // A imagem que uma conta só tem no "!" pode estar no cartão de outra, que vê menos formas: vale a do cartão.
+      if (antes === undefined || (antes.soNoPino === true && parte.soNoPino !== true)) partes.set(parte.chave, parte)
+    }
+    const doItemDela = verbete.tipo === 'item' ? parteDoItem(doPacote, verbete, esperam, soONome) : null
+    if (doItem === null || doItemDela === DO_ITEM_INTEIRO) doItem = doItemDela
   }
   return doItem === null ? [...partes.values()] : [...partes.values(), doItem]
 }

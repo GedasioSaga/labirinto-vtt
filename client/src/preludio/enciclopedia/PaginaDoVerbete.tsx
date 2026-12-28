@@ -573,7 +573,7 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
                   alvo={alvoDaForma(verbete.id, forma.id)}
                   nome={`a forma ${forma.nome || 'sem nome'}`}
                   prefixo={verbete.formas.length > 1 ? 'Esta forma' : 'Forma'}
-                  explica="O jogador vê o nome, o retrato e o resumo desta forma. Sem retrato, vai a primeira imagem da galeria. As seções se revelam uma a uma."
+                  explica={`O jogador vê o nome, o retrato e o resumo desta forma. Sem retrato, vai a primeira imagem da galeria. ${verbete.formas.length > 1 ? 'Com mais de uma forma à vista, o cartão mostra a imagem da primeira que tem uma. ' : ''}As seções se revelam uma a uma.`}
                   doItem={verbete.tipo === 'item'}
                   feminino
                   pequeno

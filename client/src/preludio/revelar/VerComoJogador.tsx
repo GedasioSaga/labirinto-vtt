@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialogo } from '../../components/grimorio/Dialogo'
 import { compararTitulos, ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
-import { montarPacoteDoJogador, podeIrAoJogador, type FormaDoPacote, type VerbeteDoPacote } from '../../lib/preparo/pacoteDoJogador'
+import { formaDaImagem, montarPacoteDoJogador, podeIrAoJogador, temImagem, type FormaDoPacote, type VerbeteDoPacote } from '../../lib/preparo/pacoteDoJogador'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { Retrato } from '../enciclopedia/Imagens'
 import { usePreludio } from '../estado/preludio'
@@ -28,7 +28,7 @@ export function VerComoJogador({ aberto, aoFechar, verbeteId, campanhaId }: VerC
     <Dialogo
       aberto={aberto}
       titulo="Ver como jogador"
-      descricao="Montado pela mesma função que decide o que vai à mesa. Na tela do jogador chegam o nome, um retrato e estes textos. As imagens do meio do texto não vão."
+      descricao="Montado pela mesma função que decide o que vai à mesa. No cartão do jogador chegam o nome, uma imagem e estes textos. As imagens do meio do texto não vão."
       onFechar={aoFechar}
       classe="pr-jogador-dlg"
     >
@@ -151,7 +151,7 @@ function VistaDoJogador({ verbeteId, campanhaInicial }: { verbeteId: string; cam
 function FolhaDoJogador({ verbete, porId, aoAbrir }: { verbete: VerbeteDoPacote; porId: ReadonlyMap<string, VerbeteDoPacote>; aoAbrir: (id: string) => void }) {
   const pai = verbete.paiId === undefined ? undefined : porId.get(verbete.paiId)
   const citadoEm = verbete.citadoEm.map((id) => porId.get(id)).filter((quem): quem is VerbeteDoPacote => quem !== undefined)
-  const [primeira] = verbete.formas
+  const comImagem = formaDaImagem(verbete.formas)
   return (
     <article className="pr-jogador__verbete" aria-label={verbete.titulo || 'Sem nome'}>
       {pai !== undefined && (
@@ -162,15 +162,15 @@ function FolhaDoJogador({ verbete, porId, aoAbrir }: { verbete: VerbeteDoPacote;
         </nav>
       )}
       <header className="pr-jogador__cabeca">
-        {verbete.tipo !== 'pagina' && <Retrato nome={verbete.titulo} midia={primeira?.retrato} tamanho="g" />}
+        {verbete.tipo !== 'pagina' && <Retrato nome={verbete.titulo} midia={comImagem?.retrato} tamanho="g" />}
         <div className="pr-jogador__nomes">
           <h3 className="pr-jogador__titulo">{verbete.titulo || 'Sem nome'}</h3>
           <span className="pr-verbete__tipo">{ROTULO_DO_TIPO[verbete.tipo].um}</span>
         </div>
       </header>
       {verbete.formas.length === 0 && <p className="pr-quieto">Só o nome foi revelado: nenhuma forma ainda.</p>}
-      {verbete.formas.map((forma, indice) => (
-        <FormaDoJogador key={forma.id} forma={forma} titulo={verbete.titulo} comCabeca={verbete.formas.length > 1 || (forma.nome !== '' && forma.nome !== verbete.titulo)} comRetrato={indice > 0} aoAbrir={aoAbrir} />
+      {verbete.formas.map((forma) => (
+        <FormaDoJogador key={forma.id} forma={forma} titulo={verbete.titulo} comCabeca={verbete.formas.length > 1 || (forma.nome !== '' && forma.nome !== verbete.titulo)} imagemNoCartao={forma === comImagem} aoAbrir={aoAbrir} />
       ))}
       {citadoEm.length > 0 && (
         <section className="pr-jogador__citado" aria-label="Citado em">
@@ -196,22 +196,22 @@ interface FormaDoJogadorProps {
   readonly titulo: string
   /** Mais de uma forma, ou forma com outro nome: o nome dela aparece. */
   readonly comCabeca: boolean
-  /** O retrato da primeira já está no topo. */
-  readonly comRetrato: boolean
+  /** O cartão mostra uma imagem só: a desta forma? O retrato dela já está no topo. */
+  readonly imagemNoCartao: boolean
   readonly aoAbrir: (id: string) => void
 }
 
-function FormaDoJogador({ forma, titulo, comCabeca, comRetrato, aoAbrir }: FormaDoJogadorProps) {
+function FormaDoJogador({ forma, titulo, comCabeca, imagemNoCartao, aoAbrir }: FormaDoJogadorProps) {
   const raiz = useRaizDaMidia()
   const nome = forma.nome || 'Forma sem nome'
   return (
     <section className="pr-jogador__forma" aria-label={comCabeca ? nome : `Texto de ${titulo || 'sem nome'}`}>
       {comCabeca && (
         <div className="pr-jogador__forma-cabeca">
-          {comRetrato && <Retrato nome={forma.nome} midia={forma.retrato} tamanho="p" />}
           <h4 className="pr-jogador__forma-nome">{nome}</h4>
         </div>
       )}
+      {!imagemNoCartao && temImagem(forma) && <p className="pr-quieto">O cartão mostra uma imagem só, e não é a desta forma.</p>}
       {forma.resumo !== '' && <p className="pr-jogador__resumo">{forma.resumo}</p>}
       {forma.secoes.length === 0 && <p className="pr-quieto">Nenhuma seção revelada nesta forma.</p>}
       {forma.secoes.map((secao) => (
@@ -220,7 +220,7 @@ function FormaDoJogador({ forma, titulo, comCabeca, comRetrato, aoAbrir }: Forma
           <TextoDoJogador texto={secao.texto} aoAbrir={aoAbrir} />
         </section>
       ))}
-      {forma.imagens.length > 0 && (
+      {imagemNoCartao && forma.imagens.length > 0 && (
         <ul className="pr-galeria__grade pr-jogador__galeria" aria-label={`Galeria de ${nome}`}>
           {forma.imagens.map((imagem, indice) => {
             const url = raiz === null ? null : urlDaMidia(raiz, imagem.midia)
