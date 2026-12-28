@@ -260,7 +260,13 @@ export function criarPintura(): PinturaDoPachinko {
     c.setTransform(k, 0, 0, k, 0, 0)
   }
 
-  const pintarBrilhos = ({ c, agora, estado, calmo }: QuadroDoPachinko): void => {
+  const pintarBrilhos = ({ c, agora, estado, efeitos, calmo }: QuadroDoPachinko): void => {
+    const brilho = calmo ? 0 : efeitos.faisca / 100
+    // Desligado no meio da jogada: o que já estava aceso apaga junto.
+    if (brilho === 0) {
+      acesos.clear()
+      faiscas = []
+    }
     const { pregos } = mesaCom(estado.regras.folga)
     for (const [qual, desde] of acesos) {
       const resta = 1 - (agora - desde) / ACESO_MS
@@ -269,7 +275,7 @@ export function criarPintura(): PinturaDoPachinko {
         acesos.delete(qual)
         continue
       }
-      c.fillStyle = `rgba(255, 233, 160, ${(0.85 * resta).toFixed(3)})`
+      c.fillStyle = `rgba(255, 233, 160, ${(0.85 * resta * brilho).toFixed(3)})`
       c.beginPath()
       c.arc(lugar.x, lugar.y, 3.2 + 3 * resta, 0, 2 * Math.PI)
       c.fill()
@@ -295,8 +301,8 @@ export function criarPintura(): PinturaDoPachinko {
       const { x, y } = LUGAR_DA_BOCA[boca]
       const s = (agora - desde) / GANHO_MS
       const clarao = 1 - (agora - desde) / BOCA_MS
-      if (clarao > 0) {
-        c.fillStyle = `rgba(255, 240, 190, ${(0.6 * clarao).toFixed(3)})`
+      if (clarao > 0 && brilho > 0) {
+        c.fillStyle = `rgba(255, 240, 190, ${(0.6 * clarao * brilho).toFixed(3)})`
         c.beginPath()
         c.ellipse(x, y - 2, boca === 'portao' ? 52 : 20, 10, 0, 0, 2 * Math.PI)
         c.fill()
@@ -316,7 +322,7 @@ export function criarPintura(): PinturaDoPachinko {
     aconteceu(evento, agora, efeitos, valor) {
       switch (evento.tipo) {
         case 'bateu': {
-          if (evento.onde !== 'prego') return
+          if (evento.onde !== 'prego' || efeitos.faisca === 0) return
           acesos.set(evento.prego, agora)
           brilhar(agora, ACESO_MS)
           const quantas = evento.forca < FAISCA_DESDE ? 0 : Math.round((3 * efeitos.faisca) / 100)

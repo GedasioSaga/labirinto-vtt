@@ -88,6 +88,8 @@ export interface Trecho {
   quintos: number
   /** Os números que param neste trecho, na ordem. */
   numeros: readonly number[]
+  /** Ela não pode lançar agora (a cena em pausa, a peça longe): o que está no ar cai, e a festa espera. */
+  festaEspera?: true
 }
 
 export type EventoDaMaquina =
@@ -111,6 +113,9 @@ export const festaDeVolta = (guardada: Pick<FestaNaMesa, 'tipo' | 'aberturas' | 
 
 /** Nada caindo, girando nem esperando: só aqui se troca a aposta ou a regra. */
 export const vazia = ({ bolas, reservas, giro, festa }: EstadoDaMaquina): boolean => bolas.length === 0 && reservas === 0 && giro === null && festa === null
+
+/** Só a festa na mesa: nada cai nem gira, e o que falta é ela lançar. */
+export const soAFesta = ({ bolas, giro, festa }: Pick<EstadoDaMaquina, 'bolas' | 'giro' | 'festa'>): boolean => festa !== null && bolas.length === 0 && giro === null
 
 export const portaoAberto = ({ festa }: Pick<EstadoDaMaquina, 'festa'>): boolean => festa !== null && festa.passo >= 0
 
@@ -155,9 +160,15 @@ function girarNumeros(estado: EstadoDaMaquina, proximoNumero: () => number, aoAc
   if (giro.passo >= paradaDoNumero(2, giro.numeros) + A_VISTA) estado.giro = null
 }
 
-function andarFesta(estado: EstadoDaMaquina, aoAcontecer?: AoAcontecer): void {
-  const { festa } = estado
+/**
+ * O portão só gasta o tempo dele com quem pode lançar: aberto, ele espera quem o mestre diz que não pode (`espera`), e quem não tem
+ * fichas para a próxima bola, depois que a última caiu. Cheio, fecha do mesmo jeito.
+ */
+function andarFesta(estado: EstadoDaMaquina, espera: boolean, aoAcontecer?: AoAcontecer): void {
+  const { festa, bolas, quintos, valor } = estado
   if (festa === null) return
+  const semBola = bolas.length === 0 && quintos < valor
+  if (festa.passo >= 0 && festa.entraram < BOLAS_POR_ABERTURA && (espera || semBola)) return
   festa.passo++
   if (festa.passo === 0) aoAcontecer?.({ tipo: 'abriu' })
   if (festa.passo < 0 || (festa.entraram < BOLAS_POR_ABERTURA && festa.passo < ABERTO)) return
@@ -194,7 +205,7 @@ function pagar(estado: EstadoDaMaquina, boca: Boca, aoAcontecer?: AoAcontecer): 
 }
 
 /** Um passo da máquina inteira. Mexe no estado no lugar. `proximoNumero` só é chamado na hora em que um número para. */
-export function umPasso(estado: EstadoDaMaquina, sorte: Sorteio, proximoNumero: () => number, aoAcontecer?: AoAcontecer): void {
+export function umPasso(estado: EstadoDaMaquina, sorte: Sorteio, proximoNumero: () => number, aoAcontecer?: AoAcontecer, festaEspera = false): void {
   const { bolas, regras } = estado
   const antes = bolas.map(({ y }) => y)
   moverBolas(bolas, mesaCom(regras.folga), regras, sorte, aoAcontecer === undefined ? undefined : (bola, forca, onde, prego) => {
@@ -209,7 +220,7 @@ export function umPasso(estado: EstadoDaMaquina, sorte: Sorteio, proximoNumero: 
     return !sai
   })
   if (sairam) estado.bolas = ficam
-  andarFesta(estado, aoAcontecer)
+  andarFesta(estado, festaEspera, aoAcontecer)
   girarNumeros(estado, proximoNumero, aoAcontecer)
 }
 
@@ -230,7 +241,7 @@ export function comecarTrecho(estado: EstadoDaMaquina, { n, semente, forca, valo
 /** O trecho inteiro de uma vez: o mestre roda assim, e a página, quando volta de outra aba. */
 export function andarTrecho(estado: EstadoDaMaquina, trecho: Omit<Trecho, 'numeros'>, proximoNumero: () => number, aoAcontecer?: AoAcontecer): void {
   const sorte = comecarTrecho(estado, trecho, aoAcontecer)
-  for (let passo = passosDoTrecho(estado.regras); passo > 0; passo--) umPasso(estado, sorte, proximoNumero, aoAcontecer)
+  for (let passo = passosDoTrecho(estado.regras); passo > 0; passo--) umPasso(estado, sorte, proximoNumero, aoAcontecer, trecho.festaEspera === true)
 }
 
 const palavras = new Uint32Array(2)

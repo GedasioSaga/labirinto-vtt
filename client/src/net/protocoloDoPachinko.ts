@@ -10,8 +10,8 @@ import { ehId, ehInteiro, lerConta, type ContaNaTela } from './protocoloDoCassin
  *
  *  - jogador → mestre: `pachinko.andar` (a força do próximo trecho; `null` = nenhuma bola sai; repetido, ouve a mesma resposta) e
  *    `pachinko.ver` (a mesa desta página não bate com a do mestre: manda a foto);
- *  - mestre → jogador: `pachinko.trecho` (a semente do trecho pedido, e a soma que confere o estado depois dele), `pachinko.mesa` (a
- *    foto inteira) e `pachinko.pago` (o mapa do mestre gravou: as fichas dela na conta).
+ *  - mestre → jogador: `pachinko.trecho` (a semente do trecho pedido, a soma que confere o estado depois dele, e `festaEspera` se o
+ *    portão aberto não gasta o tempo dele porque ela não pode lançar agora), `pachinko.mesa` (a foto inteira) e `pachinko.pago` (o mapa do mestre gravou: as fichas dela na conta).
  *
  * A página roda a mesma física que o mestre (`regras/cassino/pachinko/maquina.ts`) e só escolhe a força. Recusa e saída usam o
  * `cassino.recusado` e o `cassino.sair`.
@@ -146,7 +146,7 @@ export function parsePachinkoHostMessage(valor: unknown): PachinkoHostMessage | 
     const { n, semente, forca, quintos, soma } = valor
     const numeros = lerNumeros(valor.numeros)
     if (!ehInteiro(n, 1, N_MAX) || !ehInteiro(semente) || !ehForca(forca) || !ehInteiro(valor.valor, 1) || !ehInteiro(quintos) || !ehInteiro(soma) || numeros === null) return null
-    return { type, sessao, n, semente, forca, valor: valor.valor, quintos, numeros, soma }
+    return { type, sessao, n, semente, forca, valor: valor.valor, quintos, numeros, soma, ...(valor.festaEspera === true ? { festaEspera: true as const } : {}) }
   }
   if (type === 'pachinko.mesa') {
     const estado = lerEstado(valor.estado)

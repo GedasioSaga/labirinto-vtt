@@ -21,6 +21,8 @@ interface EntradaDaCena {
   /** `null` = nenhuma bola sai. */
   forca: number | null
   valor: number
+  /** O convite ainda na tela, ou o balcão aberto: a festa que está na mesa espera. */
+  segura: boolean
   calmo: boolean
   som: () => SomDaMaquina | null
   acoes: Pick<AcoesDoCassino, 'andarNoPachinko' | 'verOPachinko'>
@@ -52,10 +54,10 @@ function soar(som: SomDaMaquina | null, evento: EventoDaMaquina, tique: number, 
 const mesmaFesta = (a: VistaDaCena['festa'], b: VistaDaCena['festa']): boolean =>
   a === b || (a !== null && b !== null && a.tipo === b.tipo && a.aberturas === b.aberturas && a.entraram === b.entraram && a.aberto === b.aberto && a.ganhou === b.ganhou)
 const mesmaVista = (a: VistaDaCena, b: VistaDaCena): boolean =>
-  a.pronta === b.pronta && a.quintos === b.quintos && a.valor === b.valor && a.reservas === b.reservas && a.vazia === b.vazia && a.girando === b.girando && a.regras === b.regras && a.esperando === b.esperando && mesmaFesta(a.festa, b.festa)
+  a.pronta === b.pronta && a.quintos === b.quintos && a.valor === b.valor && a.reservas === b.reservas && a.vazia === b.vazia && a.soAFesta === b.soAFesta && a.girando === b.girando && a.regras === b.regras && a.esperando === b.esperando && mesmaFesta(a.festa, b.festa)
 
 /** A cena andando quadro a quadro, com o som e a pintura. O React só ouve o que muda fora do vidro. */
-export function useCenaDoPachinko({ pachinko, recusa, forca, valor, calmo, som, acoes, aoAcontecer }: EntradaDaCena): { vista: VistaDaCena; viva: RefObject<HTMLCanvasElement | null> } {
+export function useCenaDoPachinko({ pachinko, recusa, forca, valor, segura, calmo, som, acoes, aoAcontecer }: EntradaDaCena): { vista: VistaDaCena; viva: RefObject<HTMLCanvasElement | null> } {
   const viva = useRef<HTMLCanvasElement>(null)
   const deAgora = useRef({ calmo, som, acoes, aoAcontecer })
   const [pintura] = useState(criarPintura)
@@ -82,6 +84,7 @@ export function useCenaDoPachinko({ pachinko, recusa, forca, valor, calmo, som, 
     deAgora.current = { calmo, som, acoes, aoAcontecer }
   })
   useLayoutEffect(() => cena.lancar(forca, valor), [cena, forca, valor])
+  useLayoutEffect(() => cena.segurar(segura), [cena, segura])
   useLayoutEffect(() => {
     if (recusa !== undefined) cena.recusado()
   }, [cena, recusa])

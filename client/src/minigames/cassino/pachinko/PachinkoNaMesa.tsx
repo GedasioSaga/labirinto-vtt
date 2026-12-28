@@ -42,6 +42,8 @@ const RENDEU = 'A festa rendeu'
 const emFichas = (quintos: number): number => Math.floor(quintos / BOLAS_POR_APOSTA)
 const fichas = (n: number): string => `${numero(n)} ${n === 1 ? 'ficha' : 'fichas'}`
 const textoDaRecusa = (recusa: RecusaNaTela): string => (recusa.motivo === 'aposta' && recusa.reaberta !== true ? 'O mestre mudou a aposta desta máquina. Escolha de novo e lance. Nada foi gasto.' : textoDaRecusaDoCassino(recusa))
+/** O que passa sozinho, ou com um passo dela: a festa não anda até lá. */
+const A_FESTA_ESPERA: readonly RecusaNaTela['motivo'][] = ['pausa', 'longe']
 
 /** O que acontece com as bolas dela se a tela sair da frente agora. */
 function seSair({ festa, vazia }: VistaDaCena): string | undefined {
@@ -88,18 +90,20 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
   const forcas = useMemo(() => forcasDaTela(forcaDaFesta, convite.partes, calmo), [calmo, convite.partes, forcaDaFesta])
   const [festa, maoDaFesta] = useFestaEmCena(forcas.contagem, som)
   const vezDaFesta = useRef(0)
-  const premiosAntes = useRef(0)
+  /** Quantos prêmios do Acervo as placas já contaram: ele chega com a festa, e se diz no fim dela. */
+  const premiosDitos = useRef(pachinko?.premios ?? 0)
 
   const aoAcontecer = (evento: EventoDaMaquina): void => {
     if (evento.tipo === 'soltou') {
       if (!jaSabe) setJaSabe(true)
       if (festa?.fase === 'sobra') maoDaFesta.limpar()
     } else if (evento.tipo === 'festa') {
-      premiosAntes.current = pachinko?.premios ?? 0
       setPlaca({ titulo: ABERTURA, premio: 0, item: false })
       maoDaFesta.comecar(++vezDaFesta.current, evento.festa === 'grande' ? 'otimo' : 'bom', true)
     } else if (evento.tipo === 'fim') {
-      setPlaca({ titulo: RENDEU, premio: emFichas(evento.ganhou), item: (pachinko?.premios ?? 0) > premiosAntes.current })
+      const premios = pachinko?.premios ?? 0
+      setPlaca({ titulo: RENDEU, premio: emFichas(evento.ganhou), item: premios > premiosDitos.current })
+      premiosDitos.current = premios
       if (evento.ganhou > 0) maoDaFesta.comecar(++vezDaFesta.current, evento.festa === 'grande' ? 'grande' : 'bom')
     } else if (evento.tipo === 'girou') {
       // Só sai a placa que já estava na tela: a festa pode acabar e o próximo giro começar no mesmo quadro.
@@ -110,12 +114,15 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
   const livre = !perguntando && !reconectando && !emBatalha && !noBalcao
   const querLancar = livre && (presa || segurando)
   const escolhida = vezes * apostaMinima
-  const { vista, viva } = useCenaDoPachinko({ pachinko, recusa, forca: querLancar ? forca : null, valor: escolhida, calmo, som, acoes, aoAcontecer })
+  const { vista, viva } = useCenaDoPachinko({ pachinko, recusa, forca: querLancar ? forca : null, valor: escolhida, segura: perguntando || noBalcao, calmo, som, acoes, aoAcontecer })
   // Com bola na mesa a aposta é a dela: só com a mesa vazia se troca.
   const valor = vista.vazia ? escolhida : vista.valor
   const semFichas = vista.quintos < valor
   const lancando = querLancar && !semFichas
-  const acabou = vista.pronta && semFichas && vista.vazia
+  /** Nada no ar, e as fichas não pagam a próxima bola: não há o que lançar. */
+  const naoDa = vista.pronta && semFichas && (vista.vazia || vista.soAFesta)
+  /** Nem baixando a aposta. Na festa ela não se troca: vale a da bola que a abriu. */
+  const acabou = naoDa && (!vista.vazia || vista.quintos < apostaMinima)
 
   const { tela, trazerOFoco } = useFocoNaTela(raiz)
   // O botão que tinha o foco saiu da tela (aceitou o convite, fechou as fichas): sem isto a barra de espaço não chega aqui.
@@ -125,7 +132,7 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
 
   const mexer = (): void => setLeuAAposta(apostaMinima)
   const prender = (): void => {
-    if (!livre || !vista.pronta || (!presa && acabou)) return
+    if (!livre || !vista.pronta || (!presa && naoDa)) return
     mexer()
     som()?.dente()
     setPresa(!presa)
@@ -178,20 +185,26 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
   const recado = reconectando
     ? 'A conexão caiu. A máquina espera como está, e suas fichas estão guardadas.'
     : recusa !== undefined && !lancando
-      ? textoDaRecusa(recusa)
+      ? `${textoDaRecusa(recusa)}${vista.festa !== null && A_FESTA_ESPERA.includes(recusa.motivo) ? ' A festa espera por você.' : ''}`
       : vista.esperando
         ? 'Esperando o mestre.'
         : leuAAposta !== apostaMinima
           ? `O mestre mudou a aposta desta máquina: agora começa em ${numero(apostaMinima)}.`
           : vista.festa !== null
-            ? 'Acerte o portão aberto, embaixo da mesa.'
+            ? !naoDa
+              ? 'Acerte o portão aberto, embaixo da mesa.'
+              : convite.balcaoAqui
+                ? 'Faltam fichas para mais uma bola. Pegue fichas: a festa espera por você.'
+                : 'Faltam fichas para mais uma bola. A festa espera enquanto você vai ao balcão desta sala.'
             : placa?.titulo === RENDEU && !festejando(festa)
               ? placa.premio === 0 ? 'A festa acabou, e nenhuma bola entrou no portão.' : `A festa rendeu ${fichas(placa.premio)}.`
               : acabou
                 ? convite.balcaoAqui ? 'Suas fichas acabaram.' : 'Suas fichas acabaram. O balcão de fichas fica nesta sala.'
-                : !jaSabe && vista.pronta && !lancando
-                  ? 'Segure a manopla para lançar, e arraste para mudar a força.'
-                  : ''
+                : naoDa
+                  ? 'Faltam fichas para esta aposta. Baixe a aposta.'
+                  : !jaSabe && vista.pronta && !lancando
+                    ? 'Segure a manopla para lançar, e arraste para mudar a força.'
+                    : ''
 
   // A batalha começou: a manopla solta, ela vê as bolas mais um instante, e a máquina sai da frente. O mestre conta o que faltou cair.
   const sair = useRef<() => void>(() => undefined)
@@ -246,9 +259,9 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
             <EscolhaDaAposta vezes={MULTIPLOS_DA_APOSTA.find((n) => n * apostaMinima === valor) ?? vezes} apostaMinima={apostaMinima} travada={!vista.vazia || !livre} aoMudar={mudarAposta}>{vista.vazia ? `por ${BOLAS_POR_APOSTA} bolas` : 'troca com a mesa vazia'}</EscolhaDaAposta>
             <p className="cas-recado" role="status" aria-live="polite">{recado}</p>
             {!noBalcao && reconectando && aoReconectar !== undefined && <BotaoDeReconectar aoReconectar={aoReconectar} />}
-            {convite.balcaoAqui && !reconectando && vista.vazia && !lancando && <button type="button" className={`cas-acao${acabou ? ' forte' : ''}`} onClick={() => setNoBalcao(true)}>{conta.modo === 'moedas' ? 'Trocar fichas' : 'Pegar fichas'}</button>}
+            {convite.balcaoAqui && !reconectando && (vista.vazia || vista.soAFesta) && !lancando && <button type="button" className={`cas-acao${acabou ? ' forte' : ''}`} onClick={() => setNoBalcao(true)}>{conta.modo === 'moedas' ? 'Trocar fichas' : 'Pegar fichas'}</button>}
             {festa?.fase === 'contando' && <button type="button" className="cas-acao" onClick={() => maoDaFesta.pular()}>Pular</button>}
-            <button type="button" className={`cas-acao pk-prender${acabou ? '' : ' forte'}`} disabled={!livre || !vista.pronta || (!presa && acabou)} onClick={prender}>{presa ? 'Soltar a manopla' : 'Prender a manopla'}</button>
+            <button type="button" className={`cas-acao pk-prender${naoDa ? '' : ' forte'}`} disabled={!livre || !vista.pronta || (!presa && naoDa)} onClick={prender}>{presa ? 'Soltar a manopla' : 'Prender a manopla'}</button>
           </footer>
           {festa !== null && placa !== null && forcaDaFesta > 0 && (
             <Festa medidas={MEDIDAS_DO_PACHINKO} festa={festa} premio={placa.premio} titulo={placa.titulo} forcas={forcas} calmo={calmo} raiz={tela} {...(placa.item && convite.premio !== undefined ? { item: convite.premio.nome } : {})} />

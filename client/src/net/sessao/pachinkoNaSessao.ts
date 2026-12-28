@@ -17,7 +17,7 @@ import type { AppliedItems } from './tiposDosPedidos'
 
 // O PACHINKO NA SESSÃO: quem pode lançar a bola e o que muda no mapa. As bolas, os números e a conta de cada máquina são do
 // `pachinkoNoHost`. Cada bola não pode custar o recorte inteiro da tela dela (`fichaNoPino`): ele se refaz ao começar e a cada dez
-// bolas, e entre uma vez e outra se olha só a cena, a pausa, a batalha e o que está na última tela dela. Quem grava é o relógio da
+// trechos, e entre uma vez e outra se olha só a cena, a pausa, a batalha e o que está na última tela dela. Quem grava é o relógio da
 // ponte: ficha, festa guardada e prêmio do Acervo numa gravação só.
 
 /** O que a ponte chama: o relógio só corre com conta por gravar. */
@@ -36,7 +36,7 @@ export interface PachinkoNaSessao {
   metodos: SessaoDoPachinko
 }
 
-export function criarPachinkoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, festaParaQuemVe, verQuemEstaAceso }: PeloCassino): PachinkoNaSessao {
+export function criarPachinkoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, festaParaQuemVe }: PeloCassino): PachinkoNaSessao {
   const { byClient, statusOf, sceneFor, telaDoJogador, cassinoNoHost, bingoNoHost, pachinkoNoHost, autoriaDosItens, backgroundSceneId, reply, randomId } = ctx
 
   const pecaDaCena = (scene: HostScene | null | undefined, pinId: string): MinigameCassino | null => {
@@ -85,16 +85,17 @@ export function criarPachinkoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes
     return presaEmOutra(scene, token, playerId) ? 'rodada' : null
   }
 
-  const andar = (clientId: string, playerId: string, msg: PachinkoAndarMessage, aberta: { pinId: string; tokenId: string; chamada: boolean }, world: HostWorld): HostResult => {
+  const andar = (clientId: string, playerId: string, msg: PachinkoAndarMessage, aberta: { pinId: string; tokenId: string; chamada: boolean; convidada: boolean }, world: HostWorld): HostResult => {
     const recusar = (motivo: CassinoMotivoDaRecusa): HostResult => reply(clientId, { type: 'cassino.recusado', pinId: msg.pinId, motivo })
-    const motivo = msg.forca === null ? null : porQueNaoLanca(playerId, aberta, world)
-    if (motivo !== null) return recusar(motivo)
-    cassinoNoHost.aprontar(playerId)
+    // Só o aceite do convite (`cassino.voltar`) põe a máquina para andar: a festa guardada não corre atrás da pergunta.
+    if (aberta.convidada) return recusar('indisponivel')
+    // Sem bola pedida, só a festa quer saber se ela pode lançar: ela não gasta o portão de quem não pode.
+    const motivo = msg.forca === null && !pachinkoNoHost.naFesta(playerId) ? null : porQueNaoLanca(playerId, aberta, world)
     // A foto vai antes do trecho: ele só faz sentido por cima da mesa certa.
     const fotos = mesasQueMudaram(world)
-    const trecho = pachinkoNoHost.andar(playerId, msg)
-    if (trecho === 'aposta') return { outbound: [...fotos, ...recusar('aposta').outbound] }
-    return { outbound: [...fotos, ...trecho, ...pachinkoNoHost.fotosQueMudaram()], ...verQuemEstaAceso() }
+    const trecho = pachinkoNoHost.andar(playerId, msg, motivo)
+    if (typeof trecho === 'string') return { outbound: [...fotos, ...recusar(trecho).outbound] }
+    return { outbound: [...fotos, ...trecho, ...pachinkoNoHost.fotosQueMudaram()] }
   }
 
   const gravar = (gravacao: GravacaoDoPachinko, world: HostWorld): HostResult => {

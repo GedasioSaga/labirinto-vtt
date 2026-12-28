@@ -62,7 +62,7 @@ function criarMostra(minigame: MinigameCassino, mostra: Mostra, aoMudar: (cassin
     andarNoPachinko(trecho) {
       daBola = true
       const saidas = mesa.andar(LUGAR.playerId, { sessao: LUGAR.sessao, ...trecho })
-      if (saidas !== 'aposta') receber(saidas.map(({ msg }) => msg))
+      if (typeof saidas !== 'string') receber(saidas.map(({ msg }) => msg))
       return true
     },
     verOPachinko() {

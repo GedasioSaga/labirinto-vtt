@@ -3,7 +3,7 @@ import { idNoAcervoDoVerbete } from '../regras/idDoVerbeteNoAcervo'
 import { criarSorteio } from '../lib/jogosDeMesa/sorteio'
 import { cassinoDaPeca } from '../minigames/cassino/tipos'
 import { contaDaFicha, quintosDaConta } from '../regras/cassino/fichas'
-import { comecarTrecho, conferencia, passosDoTrecho, umPasso, vazia, type EstadoDaMaquina, type EventoDaMaquina } from '../regras/cassino/pachinko/maquina'
+import { comecarTrecho, conferencia, PARADAS, passosDoTrecho, portaoAberto, SUSPENSE, umPasso, vazia, type EstadoDaMaquina, type EventoDaMaquina } from '../regras/cassino/pachinko/maquina'
 import type { OpcoesDoPachinko } from '../regras/cassino/pachinko/opcoes'
 import type { MapData, Prop, Token } from '../types/map'
 import type { HostResult } from './hostSession'
@@ -96,7 +96,7 @@ function sala(mapa: MapData) {
 
   /** O navegador dela: o estado é só o que as mensagens deram. */
   const pagina = (quem: string) => {
-    let [estado, sessao, conexao]: [EstadoDaMaquina | null, string, string] = [null, '', quem]
+    let [estado, sessao, conexao, vez]: [EstadoDaMaquina | null, string, string, number] = [null, '', quem, 0]
     const eventos: EventoDaMaquina[] = []
     const ouve = (saidas: readonly Saida[]): Saida[] => {
       const minhas = saidas.filter(({ para }) => para === conexao)
@@ -107,7 +107,7 @@ function sala(mapa: MapData) {
         if (msg?.type !== 'pachinko.trecho' || estado === null || msg.n !== estado.n + 1) continue
         const numeros = [...msg.numeros]
         const sorte = comecarTrecho(estado, msg, (evento) => eventos.push(evento))
-        for (let passo = passosDoTrecho(estado.regras); passo > 0; passo--) umPasso(estado, sorte, () => numeros.shift() ?? -1, (evento) => eventos.push(evento))
+        for (let passo = passosDoTrecho(estado.regras); passo > 0; passo--) umPasso(estado, sorte, () => numeros.shift() ?? -1, (evento) => eventos.push(evento), msg.festaEspera === true)
         expect(numeros, 'nenhum número antes da hora dele').toEqual([])
         expect(conferencia(estado), `trecho ${msg.n}`).toBe(msg.soma)
       }
@@ -122,6 +122,8 @@ function sala(mapa: MapData) {
       eventos, mesa, pede, ouve,
       abre: () => ouve(manda(conexao, { type: 'cassino.pedir', pinId: 'd1' })),
       sai: () => ouve(manda(conexao, { type: 'cassino.sair', sessao })),
+      /** Aceita o convite (`voltar`), ou pega outra pilha (`pilha`). */
+      gesto: (qual: 'voltar' | 'pilha') => ouve(manda(conexao, { type: `cassino.${qual}`, sessao, vez: (vez += 1), pinId: 'd1', tokenId: quem })),
       volta: (outra: string) => {
         conexao = outra
         return ouve(entra(quem, outra))
@@ -150,6 +152,9 @@ function sala(mapa: MapData) {
     difunde: () => vale(s.broadcast(mundo())),
     cai: (conexao: string) => vale(s.disconnect(conexao)),
     batalha: (vale_: boolean) => (naBatalha = vale_),
+    pausar: (pausada: boolean) => vale(s.setScenePaused('s', pausada, mundo())),
+    /** "Chamar", no painel do mestre. */
+    chamar: () => vale(s.chamarParaOCassino('d1', mundo())),
     recusarNoMapa: (recusa: boolean) => (mapaRecusa = recusa),
     /** O próximo giro sai 777, com qualquer nível. */
     sorteGrande: (ligada: boolean) => (dado = ligada ? () => 0 : semente),
@@ -159,6 +164,9 @@ function sala(mapa: MapData) {
 const cassino = () => useMapStore.getState().map.cassino
 const contaDe = (de: string) => contaDaFicha(cassino(), { id: de, characterId: null, name: de })
 const quintosDe = (de: string): number => quintosDaConta(cassino(), contaDe(de))
+/** O mestre mexe nas fichas de alguém no meio do jogo. */
+const darFichas = (de: string, para: (fichas: number) => number) =>
+  useMapStore.setState(({ map }) => ({ map: { ...map, cassino: { ...map.cassino, contas: map.cassino?.contas?.map((conta) => (conta.de === de ? { ...conta, mentira: para(conta.mentira ?? 0) } : conta)) } } }))
 const mochilaDe = (id: string) => (useMapStore.getState().map.tokens.find((token) => token.id === id)?.mochila ?? []).map(({ nome }) => nome)
 
 beforeEach(() => useAdventureStore.getState().reset())
@@ -251,9 +259,18 @@ describe('o pachinko no fio e no mapa', () => {
     expect(foto.map(({ msg }) => (msg.type === 'pachinko.mesa' ? msg.estado.giro?.numeros : [])), 'nem na foto').toEqual([[7, 7]])
     expect([mochilaDe('ana'), contaDe('ana').pachinko?.mentira?.festa], 'o mapa do mestre também não conta').toEqual([[], undefined])
 
-    ana.joga(20, null, () => ana.mesa().festa !== null)
+    // Falta um trecho para o terceiro 7, e a gravação de rotina vence logo depois dele: ela espera a festa aparecer na tela.
+    ana.ouve(m.corre(7_000))
+    ana.joga(20, 52, () => (ana.mesa().giro?.passo ?? 0) + passosDoTrecho(ana.mesa().regras) >= PARADAS[2] + SUSPENSE)
+    const rotina = m.s.esperaDoPachinko() ?? 0
+    expect(rotina, 'há bola por gravar').toBeGreaterThan(100)
+    m.corre(rotina - 100)
+    ana.pede(null)
+    expect(ana.mesa().festa, 'o terceiro 7').not.toBeNull()
+    ana.ouve(m.corre(1_400))
+    expect([mochilaDe('ana'), contaDe('ana').pachinko?.mentira?.festa], 'a tela dela pode ainda não ter mostrado').toEqual([[], undefined])
     m.recusarNoMapa(true)
-    ana.ouve(m.corre(2_000))
+    ana.ouve(m.corre(200))
     expect(mochilaDe('ana'), 'o mapa não aceitou').toEqual([])
     m.recusarNoMapa(false)
     ana.ouve(m.corre(7_000))
@@ -276,6 +293,57 @@ describe('o pachinko no fio e no mapa', () => {
     expect([quintosDe('ana'), mochilaDe('ana')]).toEqual([ana.mesa().quintos, [PREMIO_NA_MOCHILA]])
   })
 
+  it('a festa espera por quem não pode lançar: na pausa, sem fichas para uma bola, e com o convite do mestre ainda na tela', () => {
+    const m = sala(salao())
+    const ana = m.pagina('ana')
+    ana.abre()
+    m.sorteGrande(true)
+    ana.joga(140, 52, () => ana.mesa().festa !== null)
+    m.sorteGrande(false)
+    ana.joga(60, 52, () => portaoAberto(ana.mesa()) && ana.mesa().reservas > 0 && ana.mesa().bolas.length > 2)
+    const festa = () => structuredClone(ana.mesa().festa)
+
+    m.pausar(true)
+    expect(m.recusaDe(ana.pede(52)), 'na pausa ela não lança').toBe('pausa')
+    const [naPausa, noAr] = [festa(), ana.mesa().bolas.length]
+    expect(noAr).toBeGreaterThan(2)
+    ana.joga(200, null)
+    expect(ana.mesa().bolas, 'o que estava no ar acabou de cair').toEqual([])
+    expect(festa(), 'dois minutos de pausa não gastam o portão').toMatchObject({ aberturas: naPausa?.aberturas, passo: naPausa?.passo })
+    expect(m.recusaDe(ana.pede(null)), 'só com a festa na mesa, nada anda').toBe('pausa')
+    m.pausar(false)
+    ana.joga(2)
+    expect(festa()?.passo, 'voltou a lançar: o portão corre').toBeGreaterThan(naPausa?.passo ?? Infinity)
+
+    m.batalha(true)
+    ana.joga(40, null, () => ana.mesa().bolas.length === 0)
+    m.batalha(false)
+    ana.ouve(m.corre(7_000))
+    darFichas('ana', () => 0)
+    ana.ouve(m.difunde())
+    expect(ana.mesa().quintos, 'nem uma bola').toBeLessThan(APOSTA)
+    const [semNada, esperam] = [festa(), ana.mesa().reservas]
+    expect(esperam, 'giros esperando atrás da festa').toBeGreaterThan(0)
+    ana.joga(200, null)
+    expect(festa()).toMatchObject({ aberturas: semNada?.aberturas, entraram: semNada?.entraram })
+    expect(m.recusaDe(ana.gesto('pilha')), 'a festa que espera não prende as fichas').toBeUndefined()
+    ana.ouve(m.difunde())
+    expect(ana.mesa().quintos).toBeGreaterThanOrEqual(500)
+    expect([festa()?.ganhou, festa()?.aberturas, ana.mesa().reservas], 'a mesma mesa, com fichas').toEqual([semNada?.ganhou, semNada?.aberturas, esperam])
+    ana.joga(1)
+    expect(ana.mesa().bolas).toHaveLength(1)
+
+    ana.sai()
+    m.corre(3_000)
+    ana.ouve(m.chamar())
+    expect(festa(), 'a festa guardada, no convite').not.toBeNull()
+    const status = () => m.s.cassino().find(({ nome }) => nome === 'ana')?.status
+    expect([m.recusaDe(ana.pede(null)), m.recusaDe(ana.pede(52)), status(), ana.mesa().n]).toEqual(['indisponivel', 'indisponivel', 'convidada', 0])
+    ana.gesto('voltar')
+    ana.pede(52)
+    expect([status(), ana.mesa().n]).toEqual(['jogando', 1])
+  })
+
   it('na batalha ela não lança, e a bola que já saiu acaba de cair; as fichas que o mestre põe no meio entram na mesa', () => {
     const m = sala(salao({ portao: 30 }))
     const ana = m.pagina('ana')
@@ -285,7 +353,7 @@ describe('o pachinko no fio e no mapa', () => {
     m.batalha(true)
     expect(m.recusaDe(ana.pede(52))).toBe('batalha')
     const antes = ana.mesa().quintos
-    useMapStore.setState(({ map }) => ({ map: { ...map, cassino: { ...map.cassino, contas: map.cassino?.contas?.map((conta) => (conta.de === 'ana' ? { ...conta, mentira: (conta.mentira ?? 0) + 100 } : conta)) } } }))
+    darFichas('ana', (fichas) => fichas + 100)
     ana.pede(null)
     expect(ana.mesa().quintos).toBeGreaterThanOrEqual(antes + 500)
     ana.acaba()

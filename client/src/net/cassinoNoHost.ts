@@ -143,7 +143,8 @@ export interface CassinoNoHost {
   abrir(playerId: string, pinId: string, propId: string | null, peca: PecaNaHora, chamada: boolean): SaidaDoCassino[]
   /** A sessão que a página diz é de uma mesa de antes. A peça volta com as fichas de agora, e a contagem dos gestos segue da dela. */
   reabrir(playerId: string, pagina: Pick<CassinoGestoMessage, 'sessao' | 'vez' | 'pinId'>, propId: string | null, peca: PecaNaHora): SaidaDoCassino[]
-  abertaDe(playerId: string, sessao: string): { pinId: string; tokenId: string; chamada: boolean } | null
+  /** A peça que ela tem aberta. `convidada` = ainda não respondeu ao convite do mestre. */
+  abertaDe(playerId: string, sessao: string): { pinId: string; tokenId: string; chamada: boolean; convidada: boolean } | null
   gesto(playerId: string, msg: CassinoGestoMessage, peca: PecaNaHora): FeitoDoCassino
   sair(playerId: string, sessao: string): void
   recusar(playerId: string, motivo: CassinoMotivoDaRecusa): SaidaDoCassino[]
@@ -336,7 +337,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
 
     abertaDe(playerId, sessao) {
       const lugar = lugarDe(playerId, sessao)
-      return lugar === null ? null : { pinId: lugar.pinId, tokenId: lugar.tokenId, chamada: lugar.chamada }
+      return lugar === null ? null : { pinId: lugar.pinId, tokenId: lugar.tokenId, chamada: lugar.chamada, convidada: lugar.status === 'convidada' }
     },
 
     gesto(playerId, msg, peca) {

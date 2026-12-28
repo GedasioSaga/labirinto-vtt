@@ -39,8 +39,8 @@ export function receberPachinko(antes: PachinkoDoJogador | undefined, msg: Pachi
   const mesa = pachinkoNaVolta(antes)
   if (msg.type === 'pachinko.mesa') return { ...mesa, foto: { id: (mesa.foto?.id ?? 0) + 1, estado: msg.estado, efeitos: msg.efeitos }, trechos: [] }
   if (msg.type === 'pachinko.pago') return msg.levouOPremio === true ? { ...mesa, premios: mesa.premios + 1 } : mesa
-  const { n, semente, forca, valor, quintos, numeros, soma } = msg
+  const { n, semente, forca, valor, quintos, numeros, soma, festaEspera } = msg
   // Repetido (a resposta se perdeu e a página pediu de novo): já está aqui.
   if (mesa.trechos.some((outro) => outro.n === n)) return mesa
-  return { ...mesa, trechos: [...mesa.trechos, { n, semente, forca, valor, quintos, numeros, soma }].slice(-TRECHOS_GUARDADOS) }
+  return { ...mesa, trechos: [...mesa.trechos, { n, semente, forca, valor, quintos, numeros, soma, ...(festaEspera === true ? { festaEspera } : {}) }].slice(-TRECHOS_GUARDADOS) }
 }

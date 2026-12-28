@@ -4,11 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../../lib/mapFactory'
 import { criarSorteio } from '../../../lib/jogosDeMesa/sorteio'
 import { criarPachinkoNoHost, type SaidaDoPachinko } from '../../../net/pachinkoNoHost'
-import type { CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
+import type { CassinoMaquinaMessage, CassinoMotivoDaRecusa } from '../../../net/protocoloDoCassino'
 import { createPlayerConnection, type SocketLike } from '../../../player/playerConnection'
+import { maquinaVazia } from '../../../regras/cassino/pachinko/maquina'
+import { escolhasDoPachinko } from '../../../regras/cassino/pachinko/opcoes'
 import type { Token } from '../../../types/map'
+import type { ContaDoCassino } from '../../../types/mapa/cassino'
 import { CassinoOverlay } from '../tela/CassinoOverlay'
 import { cassinoDaPeca } from '../tipos'
+import { criarPintura } from './pintura'
 
 /**
  * A TELA DO PACHINKO ligada à conexão de verdade, com a máquina do mestre (`pachinkoNoHost`) do outro lado do fio: o que ela mostra
@@ -18,7 +22,7 @@ import { cassinoDaPeca } from '../tipos'
 const SALDO = 100
 const APOSTA = 2
 const CONTA = { saldo: SALDO, modo: 'mentira', cotacao: 10, bolsa: 0, pilha: 0, pote: 0 } as const
-const MAQUINA: CassinoMaquinaMessage = { type: 'cassino.maquina', sessao: 's', pinId: 'p', tokenId: 'ana', peca: 'pachinko', npc: 'Máquina de pachinko', fala: '', apostaMinima: APOSTA, conta: CONTA, vez: 0, balcaoAqui: true, som: 0, festa: 100 }
+const MAQUINA: CassinoMaquinaMessage = { type: 'cassino.maquina', sessao: 's', pinId: 'p', tokenId: 'ana', peca: 'pachinko', npc: 'Máquina de pachinko', fala: '', apostaMinima: APOSTA, conta: CONTA, vez: 0, balcaoAqui: true, som: 0, festa: 100, premio: { nome: 'Ficha de ouro' } }
 const LUGAR = { playerId: 'ana', sessao: 's', tokenId: 'ana', mapId: 'm', pinId: 'p', propId: null, chamada: false, jogando: true, conectada: true } as const
 const ANA: Token = { id: 'ana', characterId: null, name: 'ana', x: 0, y: 0, size: 1, image: null }
 const QUADRO_MS = 16
@@ -59,17 +63,18 @@ describe('a tela do pachinko', () => {
   const naPagina = async () => {
     const fio = new Fio()
     const mandou: Record<string, unknown>[] = []
-    const mestre = { mudo: false, mexer: (msg: object): object => msg, dado: criarSorteio(2812) }
+    const mestre = { mudo: false, mexer: (msg: object): object => msg, dado: criarSorteio(2812), naoLanca: null as CassinoMotivoDaRecusa | null }
     const maquina = criarPachinkoNoHost({ agora: () => performance.now(), sorteio: () => mestre.dado(), conexaoDe: () => 'tela', quemJoga: () => [LUGAR] })
-    const peca = { minigame: { ...cassinoDaPeca('pachinko'), apostaMinima: APOSTA }, cassino: { contas: [{ de: 'ana', nome: 'ana', mentira: SALDO }] }, token: ANA }
+    const peca = { minigame: { ...cassinoDaPeca('pachinko'), apostaMinima: APOSTA }, cassino: { contas: [{ de: 'ana', nome: 'ana', mentira: SALDO } as ContaDoCassino] }, token: ANA }
     const responde = (saidas: readonly SaidaDoPachinko[]) => saidas.forEach(({ msg }) => fio.recebe(mestre.mexer(msg)))
     fio.aoSair = (msg) => {
       mandou.push(msg)
       if (mestre.mudo || typeof msg.type !== 'string' || !msg.type.startsWith('pachinko.')) return
       maquina.acertar(LUGAR, peca)
       if (msg.type === 'pachinko.ver') maquina.ver('ana', 's')
-      const saidas = msg.type === 'pachinko.andar' ? maquina.andar('ana', msg as unknown as Parameters<typeof maquina.andar>[1]) : []
-      responde([...maquina.fotosQueMudaram(), ...(saidas === 'aposta' ? [] : saidas)])
+      const saidas = msg.type === 'pachinko.andar' ? maquina.andar('ana', msg as unknown as Parameters<typeof maquina.andar>[1], mestre.naoLanca) : []
+      responde([...maquina.fotosQueMudaram(), ...(typeof saidas === 'string' ? [] : saidas)])
+      if (typeof saidas === 'string') fio.recebe({ type: 'cassino.recusado', pinId: 'p', motivo: saidas })
     }
     const pagina = createPlayerConnection({ url: 'ws://host/ws', code: 'PR12AB', name: 'Ana', storage: null, createSocket: () => fio })
     largar = () => pagina.close()
@@ -98,11 +103,20 @@ describe('a tela do pachinko', () => {
       diz: (msg: object) => act(async () => fio.recebe(msg)),
       tecla: (key: string, mais: KeyboardEventInit = {}) => act(async () => void document.querySelector('.pk')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...mais }))),
       lutar: () => act(async () => { emBatalha = true; mostrar() }),
-      convidar: () => act(async () => { perguntando = true; mostrar() }),
+      convidar: (sim = true) => act(async () => { perguntando = sim; mostrar() }),
+      /** A conta dela no mapa do mestre muda, e a página ouve. */
+      conta: (nova: Partial<ContaDoCassino>) => act(async () => {
+        peca.cassino = { contas: [{ de: 'ana', nome: 'ana', ...nova }] }
+        maquina.acertar(LUGAR, peca)
+        responde(maquina.fotosQueMudaram())
+      }),
       pedidos: () => mandou.filter(({ type }) => type === 'pachinko.andar'),
     }
   }
   const texto = (seletor: string): string => document.querySelector(`.pk ${seletor}`)?.textContent ?? ''
+  const recado = (): string => texto('.cas-recado')
+  /** O botão das fichas: `null` = não está na tela; `true` = em destaque. */
+  const pegarFichas = (): boolean | null => [...document.querySelectorAll('.cas-mesa .cas-acao')].find((botao) => botao.textContent === 'Pegar fichas')?.classList.contains('forte') ?? null
   const saldo = (): number => Number(texto('.cas-saldo strong'))
   const bolas = (): number => Number(texto('.pk-bolas').replace(/\D/g, ''))
   /** Os três números do último quadro. */
@@ -160,6 +174,8 @@ describe('a tela do pachinko', () => {
     expect(numeros(), 'dois iguais, e o terceiro ainda gira').toBe('77?')
     expect([...vistos].filter((visto) => visto.includes('?')), 'nenhum número antes de parar').toEqual(expect.arrayContaining(['???', '7??']))
     expect(document.querySelector('.cas-placa'), 'a tela ainda não festeja').toBeNull()
+    // O mapa do mestre pode gravar o prêmio antes de o terceiro número parar aqui.
+    await m.diz({ type: 'pachinko.pago', sessao: 's', conta: CONTA, levouOPremio: true })
     m.mestre.dado = criarSorteio(5)
     await m.passar(3_600)
     expect([texto('.pk-agora strong'), document.querySelector('.cas-placa strong')?.textContent]).toEqual(['Hora da festa!', 'Hora da festa!'])
@@ -170,6 +186,7 @@ describe('a tela do pachinko', () => {
     await m.passar(300)
     expect(texto('.pk-agora strong')).toBe('Os números giram')
     expect([document.querySelector('.cas-placa strong')?.textContent, document.querySelector('.cas-placa__valor')?.textContent]).toEqual(['A festa rendeu', expect.stringMatching(/^\+[1-9]\d+$/)])
+    expect(document.querySelector('.cas-placa__fichas')?.textContent).toBe('fichas e Ficha de ouro na mochila')
 
     await m.tecla(' ')
     await m.passar(600)
@@ -227,5 +244,55 @@ describe('a tela do pachinko', () => {
     expect([m.pedidos().filter(({ forca }) => forca !== null).length, fechou]).toEqual([naBatalha, undefined])
     await m.passar(200)
     expect(fechou).toBe('A batalha começou, e você saiu do pachinko. As bolas que ainda caíam valem do mesmo jeito.')
+  })
+
+  it('a festa guardada espera por ela: no convite, sem fichas para uma bola e na pausa; e "acabaram" só se diz quando nem a menor aposta dá', async () => {
+    const m = await naPagina()
+    await m.conta({ mentira: 3 })
+    for (const _ of [1, 2, 3]) await m.tecla('+')
+    await m.passar(QUADRO_MS)
+    expect([recado(), pegarFichas(), bolas()], 'ainda dá na aposta menor').toEqual(['Faltam fichas para esta aposta. Baixe a aposta.', false, 0])
+    await m.conta({ mentira: 0 })
+    await m.passar(QUADRO_MS)
+    expect([recado(), pegarFichas()]).toEqual(['Suas fichas acabaram.', true])
+
+    const festa = { tipo: 'grande', aberturas: 6, entraram: 0, valor: APOSTA * 10 } as const
+    await m.convidar()
+    await m.conta({ mentira: SALDO, pachinko: { mentira: { festa } } })
+    await m.passar(3_000)
+    expect(m.pedidos(), 'o convite ainda está na tela').toEqual([])
+
+    await m.conta({ mentira: 3, pachinko: { mentira: { festa } } })
+    await m.convidar(false)
+    await m.passar(25_000)
+    expect([m.pedidos().length, texto('.pk-agora span'), recado(), pegarFichas()], 'o tempo de uma abertura inteira').toEqual([0, 'abertura 1 de 6', 'Faltam fichas para mais uma bola. Pegue fichas: a festa espera por você.', true])
+
+    await m.conta({ mentira: SALDO, pachinko: { mentira: { festa } } })
+    m.mestre.naoLanca = 'pausa'
+    await m.passar(5_000)
+    expect([m.pedidos().length, recado()], 'pergunta uma vez, e espera').toEqual([1, 'O mestre pausou a cena. Espere ele retomar. Nada foi gasto. A festa espera por você.'])
+    m.mestre.naoLanca = null
+    await m.tecla(' ')
+    await m.passar(3_000)
+    expect([texto('.pk-agora span'), recado(), saldo() < SALDO]).toEqual(['abertura 1 de 6', 'Acerte o portão aberto, embaixo da mesa.', true])
+  })
+
+  it('o prego que acende e o clarão da boca têm a força da faísca, e somem com as animações reduzidas', () => {
+    const estado = maquinaVazia(escolhasDoPachinko(), 1, 100)
+    /** Quantas formas o quadro pinta depois da batida e da bola que caiu na boca. */
+    const formas = (faisca: number, calmo: boolean, houve = true): number => {
+      let cheias = 0
+      const c = new Proxy(papel([]), { get: (deles, qual) => (qual === 'fill' ? () => void cheias++ : Reflect.get(deles, qual) as unknown) })
+      const pintura = criarPintura()
+      const efeitos = { rastro: 100, faisca, tique: 100, suspense: 100 }
+      if (houve) {
+        pintura.aconteceu({ tipo: 'bateu', onde: 'prego', forca: 100, x: 78, y: 92, prego: 0 }, 1_000, efeitos, 1)
+        pintura.aconteceu({ tipo: 'entrou', boca: 'meio', ganhou: 3 }, 1_000, efeitos, 1)
+      }
+      pintura.desenhar({ c, k: 1, agora: 1_010, estado, numeros: { parados: [3, 7, 5], passo: null }, efeitos, calmo })
+      return cheias
+    }
+    const parada = formas(100, false, false)
+    expect([formas(100, false), formas(0, false), formas(100, true)]).toEqual([parada + 2, parada, parada])
   })
 })

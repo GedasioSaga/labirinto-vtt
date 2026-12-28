@@ -4,12 +4,12 @@ import { contaDaFicha, modoDasFichas, quintosDaConta } from '../regras/cassino/f
 import type { TamanhoDaFesta } from '../regras/cassino/maquinas'
 import type { NivelDoCassino } from '../regras/cassino/niveis'
 import { sortearGiro } from '../regras/cassino/pachinko/casa'
-import { andarTrecho, conferencia, festaDeVolta, maquinaVazia, vazia, type EstadoDaMaquina, type EventoDaMaquina } from '../regras/cassino/pachinko/maquina'
+import { andarTrecho, conferencia, festaDeVolta, maquinaVazia, soAFesta, vazia, type EstadoDaMaquina, type EventoDaMaquina } from '../regras/cassino/pachinko/maquina'
 import { escolhasDoPachinko, type EscolhasDoPachinko } from '../regras/cassino/pachinko/opcoes'
 import type { Token } from '../types/map'
 import type { CassinoDaCena, ContaDoCassino, FestaGuardada, ModoDasFichas } from '../types/mapa/cassino'
 import type { LugarNaRodada } from './esperaDaRodada'
-import type { ContaNaTela } from './protocoloDoCassino'
+import type { CassinoMotivoDaRecusa, ContaNaTela } from './protocoloDoCassino'
 import { estadoNoFio, type PachinkoAndarMessage, type PachinkoHostMessage, type PachinkoTrechoMessage, type PedidoDeTrecho } from './protocoloDoPachinko'
 
 /**
@@ -19,6 +19,9 @@ import { estadoNoFio, type PachinkoAndarMessage, type PachinkoHostMessage, type 
  * A MÁQUINA SÓ ANDA QUANDO A PÁGINA PEDE, um trecho de cada vez. Ela diz a força; a semente se sorteia depois. Quem cai deixa a
  * máquina parada como estava, e volta pela foto. Quem sai de vez não leva a bola ruim de volta: a máquina sem dona acaba sozinha as
  * bolas e os giros que faltam, aqui, e aí grava.
+ *
+ * A FESTA NÃO ANDA SEM ELA: quem não pode lançar (a pausa, a distância, nenhuma ficha para a próxima bola) vê cair o que já saiu, e
+ * o portão aberto espera. Com só a festa na mesa as fichas dela ficam livres: é a hora de ir ao balcão.
  *
  * O DINHEIRO: `mapa` é quanto o mapa tem desta conta, como lido ou gravado por último. Grava-se a DIFERENÇA, por cima do que o
  * mapa disser na hora: o que o mestre mexer nas fichas dela no meio do jogo vale. A bola que ainda cai não conta na gravação; se o
@@ -73,11 +76,16 @@ export interface ContextoDoPachinko {
 export interface PachinkoNoHost {
   /** O que o mapa diz agora para quem está neste lugar. Sem máquina ainda, põe uma, com a festa que tenha ficado guardada. */
   acertar(lugar: LugarNaRodada, peca: PecaDoPachinko): void
-  /** O próximo trecho dela. `aposta` = a máquina não aceita mais este valor. Vazio = cedo demais: ela pede de novo. */
-  andar(playerId: string, msg: Pick<PachinkoAndarMessage, 'sessao'> & PedidoDeTrecho): SaidaDoPachinko[] | 'aposta'
+  /**
+   * O próximo trecho dela. `porQueNao` = por que ela não pode lançar agora: o que já saiu acaba de cair, e a festa espera. Uma
+   * recusa = nada andou. Vazio = cedo demais: ela pede de novo.
+   */
+  andar(playerId: string, msg: Pick<PachinkoAndarMessage, 'sessao'> & PedidoDeTrecho, porQueNao?: CassinoMotivoDaRecusa | null): SaidaDoPachinko[] | CassinoMotivoDaRecusa
+  /** A festa está na mesa dela. */
+  naFesta(playerId: string): boolean
   /** A mesa da página não bate: a foto vai outra vez. */
   ver(playerId: string, sessao: string): void
-  /** Passou de `CONFERE_A_CADA` bolas sem olhar o mundo inteiro. */
+  /** Passou de `CONFERE_A_CADA` trechos sem olhar o mundo inteiro. */
   faltaConferir(playerId: string): boolean
   conferida(playerId: string): void
   /** A foto para quem ainda não tem a mesa de agora. */
@@ -119,7 +127,8 @@ interface Maquina {
   tamanho: TamanhoDaFesta
   bolas: number
   noMeio: number
-  bolasNaConferencia: number | null
+  /** O trecho em que se olhou o mundo inteiro pela última vez. */
+  conferidaEm: number | null
   placar: PachinkoAoVivo
   /** O que a página tem: por qual conexão, em que sessão, com que regras. Vazio = manda a foto. */
   naTela: string
@@ -138,8 +147,10 @@ const festaGuardada = ({ festa }: EstadoDaMaquina): FestaGuardada | null => (fes
 /** As fichas sem a bola que ainda cai: ela não foi cobrada nem paga. */
 const comABolaNoAr = ({ quintos, bolas, valor }: EstadoDaMaquina): number => quintos + bolas.length * valor
 const parada = ({ bolas, reservas, giro }: EstadoDaMaquina): boolean => bolas.length === 0 && reservas === 0 && giro === null
+/** Algo cai, gira ou espera girar. A festa sozinha não corre: ela espera a próxima bola. */
+const correndo = (estado: EstadoDaMaquina): boolean => !parada(estado) && !soAFesta(estado)
 const porGravarEm = (maquina: Maquina): boolean => maquina.item || comABolaNoAr(maquina.estado) !== maquina.mapa || JSON.stringify(festaGuardada(maquina.estado)) !== maquina.festaNoMapa
-const presa = (maquina: Maquina): boolean => !parada(maquina.estado) || porGravarEm(maquina)
+const presa = (maquina: Maquina): boolean => correndo(maquina.estado) || porGravarEm(maquina)
 
 const gravacaoDe = ({ id, lugar: { playerId, tokenId, mapId, pinId, propId }, conta, modo, estado, mapa, item, tamanho }: Maquina): GravacaoDoPachinko => ({
   id, playerId, tokenId, mapId, pinId, propId, conta, modo, soma: comABolaNoAr(estado) - mapa, festa: festaGuardada(estado), item, tamanho,
@@ -157,7 +168,7 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
 
   const largar = (maquina: Maquina): void => {
     maquinas.delete(maquina.lugar.playerId)
-    if (presa(maquina)) semDona.set(maquina.id, maquina)
+    if (!parada(maquina.estado) || porGravarEm(maquina)) semDona.set(maquina.id, maquina)
   }
 
   /** Quem saiu, trocou de peça ou foi expulsa já não tem lugar. Abrir de novo a mesma peça continua na mesma máquina. */
@@ -193,10 +204,10 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
     maquina.gravaEm = ctx.agora() + APARECE_EM_MS
   }
 
-  const umTrecho = (maquina: Maquina, forca: number | null, valor: number): PachinkoTrechoMessage => {
+  const umTrecho = (maquina: Maquina, forca: number | null, valor: number, festaEspera: boolean): PachinkoTrechoMessage => {
     const { estado } = maquina
     const numeros: number[] = []
-    const trecho = { n: estado.n + 1, semente: sortearInteiro(ctx.sorteio, 2 ** 32), forca, valor, quintos: estado.quintos }
+    const trecho = { n: estado.n + 1, semente: sortearInteiro(ctx.sorteio, 2 ** 32), forca, valor, quintos: estado.quintos, ...(festaEspera ? { festaEspera: true as const } : {}) }
     andarTrecho(estado, trecho, proximoNumero(maquina, numeros), (evento) => anotar(maquina, evento))
     return { type: 'pachinko.trecho', sessao: maquina.lugar.sessao, ...trecho, numeros, soma: conferencia(estado) }
   }
@@ -211,7 +222,7 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
         guardada = juntarFestas(guardada, festaGuardada(estado))
         estado.festa = null
       }
-      umTrecho(maquina, null, estado.valor)
+      umTrecho(maquina, null, estado.valor, true)
     }
     const festa = juntarFestas(guardada, festaGuardada(estado))
     estado.festa = festa === null ? null : festaDeVolta(festa)
@@ -219,6 +230,8 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
 
   const venceEm = (maquina: Maquina): number | null => {
     if (!porGravarEm(maquina)) return null
+    // A festa acabou de sair: nem a gravação de rotina a conta antes da tela dela.
+    if (maquina.tamanho !== 'nada' && maquina.gravaEm !== null) return maquina.gravaEm
     return Math.min(maquina.gravaEm ?? Infinity, (maquina.sujaDesde ?? ctx.agora()) + GRAVA_A_CADA_MS)
   }
 
@@ -235,37 +248,50 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
       const antes = maquinas.get(lugar.playerId)
       const conta = contaDaFicha(cassino, token)
       const escolhas = escolhasDoPachinko(minigame.pachinko)
-      if (antes !== undefined && presa(antes)) {
-        // Correndo, valem as regras com que a bola saiu. O que se ouve e se vê muda na hora, e as fichas que o mestre mexeu também.
+      const modo = modoDasFichas(cassino)
+      const festa = conta.pachinko?.[modo]?.festa ?? null
+      const doMapa = { conta: { de: conta.de, nome: conta.nome }, modo, nivel: minigame.nivel, apostaMinima: minigame.apostaMinima }
+      const festaNoMapa = JSON.stringify(festa)
+      const mesmaConta = antes !== undefined && antes.conta.de === conta.de && antes.modo === modo
+      const livre = antes !== undefined && !presa(antes)
+      if (antes !== undefined && (!livre || (mesmaConta && !vazia(antes.estado)))) {
+        // Correndo ou na festa, valem as regras com que a bola saiu. O que se ouve e se vê muda na hora, e as fichas que o mestre mexeu também.
         const { rastro, faisca, tique, suspense } = escolhas
         antes.escolhas = { ...antes.escolhas, rastro, faisca, tique, suspense }
         const livro: CassinoDaCena = { ...cassino, modo: antes.modo === 'moedas' ? 'moedas' : undefined }
         const agora = quintosDaConta(livro, livro.contas?.find(({ de }) => de === antes.conta.de) ?? antes.conta)
+        // Parada, a página não pede trecho: só a foto leva as fichas novas.
+        if (agora !== antes.mapa && !correndo(antes.estado)) antes.naTela = ''
         antes.estado.quintos = Math.max(0, antes.estado.quintos + agora - antes.mapa)
         antes.mapa = agora
+        if (!livre) return
+        Object.assign(antes, doMapa)
+        if (antes.festaNoMapa === festaNoMapa) return
+        // Outra tela com o mesmo personagem jogou a festa que esperava aqui: vale a do mapa.
+        antes.estado.festa = festa === null ? null : festaDeVolta(festa)
+        Object.assign(antes, { festaNoMapa, naTela: '' })
         return
       }
-      const modo = modoDasFichas(cassino)
       const quintos = quintosDaConta(cassino, conta)
-      const festa = conta.pachinko?.[modo]?.festa ?? null
-      const doMapa = { conta: { de: conta.de, nome: conta.nome }, modo, nivel: minigame.nivel, apostaMinima: minigame.apostaMinima }
-      const festaNoMapa = JSON.stringify(festa)
-      if (antes !== undefined && antes.conta.de === conta.de && antes.modo === modo && antes.mapa === quintos && antes.festaNoMapa === festaNoMapa && JSON.stringify(antes.escolhas) === JSON.stringify(escolhas)) {
+      if (antes !== undefined && mesmaConta && antes.mapa === quintos && antes.festaNoMapa === festaNoMapa && JSON.stringify(antes.escolhas) === JSON.stringify(escolhas)) {
         Object.assign(antes, doMapa)
         return
       }
+      // Trocou de ficha ou de modo com giros guardados: eles acabam sozinhos, na conta de antes.
+      const ficouPorGirar = antes !== undefined && !parada(antes.estado)
+      if (antes !== undefined && ficouPorGirar) largar(antes)
       const { ritmo, peso, quique, folga, meio, lados, portao, aberturas } = escolhas
       const estado = maquinaVazia({ ritmo, peso, quique, folga, meio, lados, portao, aberturas }, festa?.valor ?? antes?.estado.valor ?? minigame.apostaMinima, quintos)
       estado.n = antes?.estado.n ?? 0
       if (festa !== null) estado.festa = festaDeVolta(festa)
       const placar: PachinkoAoVivo = { bolas: antes?.bolas ?? 0, noMeio: antes?.noMeio ?? 0, naFesta: festa !== null }
       maquinas.set(lugar.playerId, {
-        ...doMapa, id: antes?.id ?? ++ids, lugar, escolhas, estado, sorteado: [1, 2, 3], ultimo: null, ate: 0, mapa: quintos, festaNoMapa, sujaDesde: null, gravaEm: null, item: false,
-        tamanho: 'nada', bolas: placar.bolas, noMeio: placar.noMeio, bolasNaConferencia: antes?.bolasNaConferencia ?? null, placar, naTela: '',
+        ...doMapa, id: antes === undefined || ficouPorGirar ? ++ids : antes.id, lugar, escolhas, estado, sorteado: [1, 2, 3], ultimo: null, ate: 0, mapa: quintos, festaNoMapa, sujaDesde: null, gravaEm: null, item: false,
+        tamanho: 'nada', bolas: placar.bolas, noMeio: placar.noMeio, conferidaEm: antes?.conferidaEm ?? null, placar, naTela: '',
       })
     },
 
-    andar(playerId, { sessao, n, forca, valor }) {
+    andar(playerId, { sessao, n, forca, valor }, porQueNao = null) {
       const maquina = daSessao(playerId, sessao)
       const conexao = ctx.conexaoDe(playerId)
       if (maquina === null || conexao === null) return []
@@ -275,19 +301,22 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
         maquina.naTela = ''
         return []
       }
+      if (porQueNao !== null && (forca !== null || soAFesta(estado))) return porQueNao
       const [agora, ritmoMs] = [ctx.agora(), estado.regras.ritmo * 10]
       if (maquina.ate - agora > FOLGA_DE_TRECHOS * ritmoMs) return []
       const livre = vazia(estado)
       if (livre && forca !== null && !MULTIPLOS_DA_APOSTA.some((vezes) => vezes * maquina.apostaMinima === valor)) return 'aposta'
       const preco = livre && forca !== null ? valor : estado.valor
       maquina.ate = Math.max(maquina.ate, agora) + ritmoMs
-      maquina.ultimo = umTrecho(maquina, estado.quintos < preco ? null : forca, preco)
+      maquina.ultimo = umTrecho(maquina, estado.quintos < preco ? null : forca, preco, porQueNao !== null)
       if (porGravarEm(maquina)) {
         maquina.sujaDesde ??= agora
-        if (parada(estado)) maquina.gravaEm ??= agora + APARECE_EM_MS
+        if (!correndo(estado)) maquina.gravaEm ??= agora + APARECE_EM_MS
       }
       return [{ clientId: conexao, msg: maquina.ultimo }]
     },
+
+    naFesta: (playerId) => maquinas.get(playerId)?.estado.festa != null,
 
     ver(playerId, sessao) {
       const maquina = daSessao(playerId, sessao)
@@ -296,12 +325,12 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
 
     faltaConferir(playerId) {
       const maquina = maquinas.get(playerId)
-      return maquina === undefined || maquina.bolasNaConferencia === null || maquina.bolas - maquina.bolasNaConferencia >= CONFERE_A_CADA
+      return maquina === undefined || maquina.conferidaEm === null || maquina.estado.n - maquina.conferidaEm >= CONFERE_A_CADA
     },
 
     conferida(playerId) {
       const maquina = maquinas.get(playerId)
-      if (maquina !== undefined) maquina.bolasNaConferencia = maquina.bolas
+      if (maquina !== undefined) maquina.conferidaEm = maquina.estado.n
     },
 
     fotosQueMudaram() {

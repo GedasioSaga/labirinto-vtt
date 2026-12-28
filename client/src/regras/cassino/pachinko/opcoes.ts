@@ -22,7 +22,7 @@ export const AJUSTES_DO_PACHINKO = {
   portao: { minimo: 1, maximo: 60, padrao: 16, nome: 'Na festa, o portão paga', explica: 'Por bola que entra.' },
   aberturas: { minimo: 1, maximo: 12, padrao: 6, nome: 'Vezes que o portão abre', explica: 'Com o 777. As outras trincas abrem um terço disto.' },
   rastro: { minimo: 0, maximo: 100, padrao: 100, nome: 'Rastro da bola', explica: '', efeito: true },
-  faisca: { minimo: 0, maximo: 100, padrao: 100, nome: 'Faísca no prego', explica: '', efeito: true },
+  faisca: { minimo: 0, maximo: 100, padrao: 100, nome: 'Brilho e faísca nas batidas', explica: '', efeito: true },
   tique: { minimo: 0, maximo: 100, padrao: 100, nome: 'Tique dos pregos', explica: '', efeito: true },
   suspense: { minimo: 0, maximo: 100, padrao: 100, nome: 'Suspense do terceiro número', explica: '', efeito: true },
 } as const satisfies Record<string, Ajuste>
