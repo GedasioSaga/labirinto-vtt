@@ -3,6 +3,7 @@ import type { MinigameCassino } from '../../minigames/cassino/tipos'
 import { GIROS_DA_NOITE } from '../../regras/cassino/noites'
 import { BOLAS_POR_APOSTA } from '../../regras/cassino/pachinko/maquina'
 import { MAOS, type Mao, type MedidaDasNoites } from '../../regras/cassino/pachinko/noites'
+import { vaoDaBoca } from '../../regras/cassino/pachinko/mesa'
 import { AJUSTES, AJUSTES_DO_PACHINKO, ehEfeito, escolhasDoPachinko, mexeuNoJogo, opcoesDasEscolhas, type AjusteDoPachinko, type EscolhasDoPachinko } from '../../regras/cassino/pachinko/opcoes'
 import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
 import { Botao } from '../grimorio/Botao'
@@ -30,12 +31,13 @@ const DOS_EFEITOS = AJUSTES.filter(ehEfeito)
 const numero = (n: number): string => n.toLocaleString('pt-BR')
 const bolas = (n: number): string => `${numero(n)} ${n === 1 ? 'bola' : 'bolas'}`
 const porCento = (n: number): string => `${n}%`
+const emMm = (n: number): string => `${n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mm`
 /** Quanto cada − e + anda, e como o número se lê. */
 const JEITO: Readonly<Partial<Record<AjusteDoPachinko, { passo: number; mostra: (n: number) => string }>>> = {
   ritmo: { passo: 5, mostra: (n) => `${(n / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })} s` },
   peso: { passo: 5, mostra: porCento },
   quique: { passo: 5, mostra: porCento },
-  folga: { passo: 1, mostra: porCento },
+  folga: { passo: 1, mostra: (n) => emMm(vaoDaBoca(n)) },
   aberturas: { passo: 1, mostra: (n) => (n === 1 ? '1 vez' : `${n} vezes`) },
 }
 const EM_BOLAS = { passo: 1, mostra: bolas }
