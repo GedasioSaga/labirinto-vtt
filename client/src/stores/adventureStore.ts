@@ -22,6 +22,7 @@ import { aberturaComVisual, cenaComVisual } from './visualNovoSempreStore'
 import { donoDosPersonagens, espelhoDasFichas, fichasDonasDaMochila, personagensAtivos, todoBonecoMostraAFicha } from './donoDasFichas'
 import { ligarPersonagensDaMesa } from './mapa/oQueAMesaViu'
 import { gravarAventura, temTrabalhoPorSalvar } from './persistenciaDaAventura'
+import { trocaComAFicha } from './trocasAbertas'
 import type { SceneSlot, AdventureState } from './aventura/estado'
 import { type SceneState, pinScenesOf, stairTravelOf, travelSceneOptions } from './aventura/seletores'
 import { NADA_DA_LEITURA, aoAbrirACena } from './aventura/daLeitura'
@@ -565,9 +566,14 @@ function syncTravelLinks(after: MapData, before: MapData): void {
  * mapa da cena, como sempre, e ao boneco da mesma ficha nas outras cenas já
  * abertas (`espelharNasOutrasCenas`). NPC sem ficha não mexe em ficha: a
  * mochila dele continua só no boneco desta cena. Numa pasta publicada, a troca
- * e o pagamento também vão ao Lobby tudo ou nada (`comoTudoOuNada`, §4.6).
+ * e o pagamento também vão ao Lobby tudo ou nada (`comoTudoOuNada`, §4.6), e
+ * o lado da cena vai ao disco junto com a ficha (`trocaComAFicha`).
  */
 export function applyItemsInScene(change: AppliedItems): boolean {
+  return trocaComAFicha(useAdventureStore.getState, change.sceneId, () => aplicarItens(change))
+}
+
+function aplicarItens(change: AppliedItems): boolean {
   const aplicar = (map: MapData): MapData => applyItemChange(map, change)
   const { activeSceneId, cache } = useAdventureStore.getState()
   const deFundo = change.sceneId === undefined || change.sceneId === activeSceneId ? null : change.sceneId

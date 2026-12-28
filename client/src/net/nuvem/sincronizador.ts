@@ -124,6 +124,8 @@ export interface DependenciasDoSincronizador {
   avisar(mensagem: string): void
   /** Uma mudança local entrou na fila: o laço manda logo. */
   aoEnfileirar?(): void
+  /** Espera o lado da cena da troca (a conta do cassino, o item no chão) chegar ao disco antes de a ficha ir. Nunca rejeita. Ausente = não há o que esperar. */
+  antesDaFila?(): Promise<void>
 }
 
 export type ResultadoDoCiclo = { t: 'ok'; recebidas: number; enviadas: number; faltaEnviar: boolean } | FalhaDaNuvem
@@ -761,7 +763,11 @@ function montar(campanha: CampanhaPublicada, deps: DependenciasDoSincronizador, 
         if (fechado) return
         const espera: OpsACaminho = { ops }
         aCaminho.push(espera)
-        void emOrdem(() => receberLocais(espera))
+        void emOrdem(async () => {
+          // O app que cai no meio perde os dois lados da troca, ou nenhum: a cena primeiro, a ficha depois.
+          if (deps.antesDaFila !== undefined) await deps.antesDaFila()
+          await receberLocais(espera)
+        })
       },
     })
   }
