@@ -1,11 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { ABA_DAS_TECNICAS } from '../../lib/batalha/leituraDaFicha'
+import { lerAdiados } from '../../lib/livros/adiadosDaSaude'
 import { ehVariacao } from '../../lib/livros/combate'
+import { marcaDoAchado } from '../../lib/livros/gruposDaSaude'
 import {
   CAMPOS_DA_SAUDE,
   CAMPO_DO_CARTAO,
   ROTULO_DO_CAMPO,
-  ROTULO_DO_ESTADO,
   cartaoDaFicha,
   corrigirCampo,
   deixarAMao,
@@ -20,10 +20,11 @@ import {
 } from '../../lib/livros/saude'
 import { aplicarSugestao, sugestoesPara, type SugestaoDaFicha } from '../../lib/livros/sugestoes'
 import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
-import { abaDoSistema, type SistemaDeRpg } from '../../lib/sistemaDeRpg'
+import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { useMundoDoLivroStore, type MudancaDoMundo } from '../../stores/mundoDoLivroStore'
-import { gravarNoMundo, Retrato, trocarFicha } from './comum'
-import { IconeDoMundo } from './icones'
+import { formatarNumero, gravarNoMundo, Retrato, trocarFicha } from './comum'
+import { CorrigirEmLote } from './CorrigirEmLote'
+import { outrosCampos, Releitura, SeloDoEstado } from './saudeComum'
 
 /**
  * SAÚDE DA FICHA (M2, docs/planos/livros-de-regras-plano.md, seção M2): o
@@ -33,22 +34,9 @@ import { IconeDoMundo } from './icones'
  * ao vivo. Porte fiel da aba Saúde do protótipo aprovado
  * (docs/design/livros-de-regras/). As contas são de lib/livros/saude.ts e
  * sugestoes.ts; toda escrita passa pelo `gravarNoMundo` (o `mundo.mudar`),
- * com Desfazer no aviso. Variação não conta: corrige-se no modelo.
+ * com Desfazer no aviso. Variação não conta: corrige-se no modelo. O "Corrigir
+ * em lote" (`CorrigirEmLote`) toma o lugar da lista, com os medidores à vista.
  */
-
-function IconeDoEstado({ estado }: { estado: EstadoDaLeitura }) {
-  if (estado === 'aMao') return <IconeDoMundo nome="nota" />
-  return <IconeDoMundo nome={estado === 'lido' ? 'ok' : estado === 'naHora' ? 'relogio' : 'nao'} />
-}
-
-function SeloDoEstado({ estado }: { estado: EstadoDaLeitura }) {
-  return (
-    <span className={`mu-status mu-status--${estado}`}>
-      <IconeDoEstado estado={estado} />
-      {ROTULO_DO_ESTADO[estado]}
-    </span>
-  )
-}
 
 /** O título de cada medidor ("Ações lidas": o plural certo, que o protótipo errava). */
 const TITULO_DO_MEDIDOR: Readonly<Record<CampoDaSaude, string>> = { custo: 'Custos lidos', dano: 'Danos lidos', acao: 'Ações lidas', tempo: 'Tempos lidos' }
@@ -59,15 +47,10 @@ const FILTROS: readonly Filtro[] = ['todos', ...CAMPOS_DA_SAUDE]
 /** Não lê primeiro (é o que pede conserto), depois Lê na hora. */
 const ORDEM_DO_ESTADO: Readonly<Record<EstadoDaLeitura, number>> = { naoLe: 0, naHora: 1, aMao: 2, lido: 3 }
 
-const chaveDoAchado = (achado: AchadoDaSaude): string => `${achado.personagemId}|${achado.cartaoId}|${achado.campo}`
+/** Quantas linhas a lista de um a um desenha por vez: com centenas de uma vez, abrir a página travava. */
+const PASSO_DA_LISTA = 60
 
-/** Os nomes (como o sistema os escreve) dos campos que a sugestão muda além do medido: "Efeito", "Descrição". */
-function outrosCampos(campos: Readonly<Record<string, string>>, campoId: string, sistema: SistemaDeRpg): string[] {
-  const aba = abaDoSistema(sistema, ABA_DAS_TECNICAS)
-  return Object.keys(campos)
-    .filter((id) => id !== campoId)
-    .map((id) => aba?.campos.find((campo) => campo.id === id)?.rotulo ?? id)
-}
+const chaveDoAchado = (achado: AchadoDaSaude): string => `${achado.personagemId}|${achado.cartaoId}|${achado.campo}`
 
 /** "agora é lido", "continua sem leitura"...: o fim da frase do aviso depois de gravar. */
 function fraseDaReleitura(leitura: LeituraDoCampo | null): string {
@@ -76,41 +59,6 @@ function fraseDaReleitura(leitura: LeituraDoCampo | null): string {
   if (leitura.estado === 'naHora') return 'agora é lido na hora'
   if (leitura.estado === 'aMao') return 'fica à mão de propósito'
   return 'continua sem leitura'
-}
-
-/** A releitura ao vivo do "Corrigir", como o protótipo a escreve. */
-function Releitura({ campo, leitura }: { campo: CampoDaSaude; leitura: LeituraDoCampo | null }) {
-  if (leitura === null) {
-    return (
-      <>
-        <span className="mu-status mu-status--aMao">
-          <IconeDoMundo nome="nota" />
-          Vazio
-        </span>{' '}
-        {campo === 'dano' ? 'Sem dano: a técnica vira suporte.' : 'Sem valor neste campo.'}
-      </>
-    )
-  }
-  if (leitura.estado === 'naoLe') {
-    return (
-      <>
-        <SeloDoEstado estado="naoLe" /> Ainda não lê: {leitura.motivo}
-      </>
-    )
-  }
-  if (leitura.estado === 'aMao') {
-    return (
-      <>
-        <SeloDoEstado estado="aMao" /> {leitura.motivo}
-      </>
-    )
-  }
-  return (
-    <>
-      <SeloDoEstado estado={leitura.estado} /> O app lê: {leitura.leitura}
-      {leitura.estado === 'naHora' && leitura.motivo.length > 0 ? `. ${leitura.motivo}` : ''}
-    </>
-  )
 }
 
 interface MedidorProps {
@@ -327,8 +275,20 @@ export function PaginaSaude({ personagens, sistema }: PaginaSaudeProps) {
   const porId = useMemo(() => new Map(personagens.map((personagem) => [personagem.id, personagem])), [personagens])
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [correcao, setCorrecao] = useState<CorrecaoAberta | null>(null)
+  const [mostrar, setMostrar] = useState(PASSO_DA_LISTA)
+  const [emLote, setEmLote] = useState(false)
+  const pastaId = useMundoDoLivroStore((estado) => estado.aberto?.pastaId ?? null)
   const filtrosRef = useRef<HTMLDivElement>(null)
+  const botaoDoLoteRef = useRef<HTMLButtonElement>(null)
   const fichas = personagens.filter((personagem) => !ehVariacao(personagem)).length
+
+  const naoLidos = useMemo(() => saude.achados.filter((achado) => achado.leitura.estado === 'naoLe'), [saude])
+  /** Parou no meio outro dia: há carta pulada entre as que o app ainda não lê. */
+  const comPuladas = useMemo(() => {
+    if (pastaId === null || emLote) return false
+    const adiados = lerAdiados(pastaId)
+    return adiados.size > 0 && naoLidos.some((achado) => adiados.has(marcaDoAchado(achado)))
+  }, [pastaId, emLote, naoLidos])
 
   const lista = saude.achados
     .filter((achado) => filtro === 'todos' || achado.campo === filtro)
@@ -336,7 +296,19 @@ export function PaginaSaude({ personagens, sistema }: PaginaSaudeProps) {
 
   const trocarFiltro = (novo: Filtro) => {
     setFiltro(novo)
+    setMostrar(PASSO_DA_LISTA)
     setCorrecao(null)
+  }
+
+  const abrirLote = () => {
+    setCorrecao(null)
+    setEmLote(true)
+  }
+
+  /** Fecha o lote e devolve o foco ao botão que o abriu (ou aos filtros, se não sobrou nada para corrigir). */
+  const fecharLote = () => {
+    setEmLote(false)
+    requestAnimationFrame(() => (botaoDoLoteRef.current ?? filtrosRef.current)?.focus())
   }
 
   /** Gravou: a correção fecha e, se a linha sumiu com o foco nela, o foco vai para os filtros (não cai no corpo da página). */
@@ -356,6 +328,13 @@ export function PaginaSaude({ personagens, sistema }: PaginaSaudeProps) {
             O que a batalha automática não consegue ler nas fichas desta pasta, com uma sugestão de como escrever. Variação de NPC conta uma vez, pelo modelo.
           </p>
         </div>
+        {!emLote && pastaId !== null && naoLidos.length > 0 && (
+          <div className="mu-pg-acoes">
+            <button type="button" ref={botaoDoLoteRef} className="mu-bt mu-bt--latao" onClick={abrirLote}>
+              {comPuladas ? 'Continuar em lote' : 'Corrigir em lote'}
+            </button>
+          </div>
+        )}
       </header>
 
       {fichas === 0 ? (
@@ -369,59 +348,72 @@ export function PaginaSaude({ personagens, sistema }: PaginaSaudeProps) {
               <Medidor key={campo} campo={campo} contagem={saude.contagem[campo]} porcentagem={saude.porcentagem[campo]} />
             ))}
           </div>
-          <ul className="mu-legenda">
-            <li>
-              <SeloDoEstado estado="lido" /> o app faz a conta sozinho
-            </li>
-            <li>
-              <SeloDoEstado estado="naHora" /> precisa de algo na hora (arma, alvo ou confirmar um valor)
-            </li>
-            <li>
-              <SeloDoEstado estado="naoLe" /> o app pergunta ou você digita
-            </li>
-            <li>
-              <SeloDoEstado estado="aMao" /> fica fora da porcentagem, de propósito
-            </li>
-          </ul>
-
-          <div className="mu-filtros" role="group" aria-label="Filtrar por campo" ref={filtrosRef} tabIndex={-1}>
-            {FILTROS.map((chave) => {
-              const n = chave === 'todos' ? saude.achados.length : saude.achados.filter((achado) => achado.campo === chave).length
-              return (
-                <button key={chave} type="button" className="mu-chip mu-chip--sem-ret" aria-pressed={filtro === chave} onClick={() => trocarFiltro(chave)}>
-                  {chave === 'todos' ? 'Todos' : ROTULO_DO_CAMPO[chave]} · {n}
-                </button>
-              )
-            })}
-          </div>
-
-          {lista.length === 0 ? (
-            <div className="mu-vazio">
-              <p>{saude.achados.length === 0 ? 'Tudo lido: a batalha automática entende todas as fichas desta pasta.' : 'Nada neste filtro.'}</p>
-            </div>
+          {emLote && pastaId !== null ? (
+            <CorrigirEmLote achados={saude.achados} personagens={personagens} sistema={sistema} pastaId={pastaId} onParar={fecharLote} />
           ) : (
-            <ul className="mu-prob-lista">
-              {lista.map((achado) => {
-                const personagem = porId.get(achado.personagemId)
-                const cartao = personagem === undefined ? undefined : cartaoDaFicha(personagem, achado.cartaoId)
-                if (personagem === undefined || cartao === undefined) return null
-                const chave = chaveDoAchado(achado)
-                return (
-                  <LinhaDoAchado
-                    key={chave}
-                    achado={achado}
-                    personagem={personagem}
-                    cartao={cartao}
-                    sistema={sistema}
-                    correcao={correcao !== null && correcao.chave === chave ? correcao : null}
-                    onAbrir={(rascunho, sugestao) => setCorrecao({ chave, rascunho, sugestao })}
-                    onRascunho={(rascunho) => setCorrecao((atual) => (atual === null || atual.chave !== chave ? atual : { ...atual, rascunho }))}
-                    onFechar={() => setCorrecao(null)}
-                    onGravou={aoGravar}
-                  />
-                )
-              })}
-            </ul>
+            <>
+              <ul className="mu-legenda">
+                <li>
+                  <SeloDoEstado estado="lido" /> o app faz a conta sozinho
+                </li>
+                <li>
+                  <SeloDoEstado estado="naHora" /> precisa de algo na hora (arma, alvo ou confirmar um valor)
+                </li>
+                <li>
+                  <SeloDoEstado estado="naoLe" /> o app pergunta ou você digita
+                </li>
+                <li>
+                  <SeloDoEstado estado="aMao" /> fica fora da porcentagem, de propósito
+                </li>
+              </ul>
+
+              <div className="mu-filtros" role="group" aria-label="Filtrar por campo" ref={filtrosRef} tabIndex={-1}>
+                {FILTROS.map((chave) => {
+                  const n = chave === 'todos' ? saude.achados.length : saude.achados.filter((achado) => achado.campo === chave).length
+                  return (
+                    <button key={chave} type="button" className="mu-chip mu-chip--sem-ret" aria-pressed={filtro === chave} onClick={() => trocarFiltro(chave)}>
+                      {chave === 'todos' ? 'Todos' : ROTULO_DO_CAMPO[chave]} · {n}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {lista.length === 0 ? (
+                <div className="mu-vazio">
+                  <p>{saude.achados.length === 0 ? 'Tudo lido: a batalha automática entende todas as fichas desta pasta.' : 'Nada neste filtro.'}</p>
+                </div>
+              ) : (
+                <ul className="mu-prob-lista">
+                  {lista.slice(0, mostrar).map((achado) => {
+                    const personagem = porId.get(achado.personagemId)
+                    const cartao = personagem === undefined ? undefined : cartaoDaFicha(personagem, achado.cartaoId)
+                    if (personagem === undefined || cartao === undefined) return null
+                    const chave = chaveDoAchado(achado)
+                    return (
+                      <LinhaDoAchado
+                        key={chave}
+                        achado={achado}
+                        personagem={personagem}
+                        cartao={cartao}
+                        sistema={sistema}
+                        correcao={correcao !== null && correcao.chave === chave ? correcao : null}
+                        onAbrir={(rascunho, sugestao) => setCorrecao({ chave, rascunho, sugestao })}
+                        onRascunho={(rascunho) => setCorrecao((atual) => (atual === null || atual.chave !== chave ? atual : { ...atual, rascunho }))}
+                        onFechar={() => setCorrecao(null)}
+                        onGravou={aoGravar}
+                      />
+                    )
+                  })}
+                </ul>
+              )}
+              {lista.length > mostrar && (
+                <div className="mu-pg-acoes">
+                  <button type="button" className="mu-bt" onClick={() => setMostrar((atual) => atual + PASSO_DA_LISTA)}>
+                    Mostrar mais {formatarNumero(Math.min(PASSO_DA_LISTA, lista.length - mostrar))} (faltam {formatarNumero(lista.length - mostrar)})
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
