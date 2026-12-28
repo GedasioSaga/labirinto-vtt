@@ -123,6 +123,7 @@ export function LinhaDoAlvo({
             {alvo.vida !== undefined && (
               <small className="bt-alvo__vida-texto">
                 vida {formatarNumero(alvo.vida.atual)}/{formatarNumero(alvo.vida.maximo)}
+                {alvo.vida.escudo !== undefined && ` · escudo ${formatarNumero(alvo.vida.escudo)}`}
               </small>
             )}
           </span>

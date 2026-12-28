@@ -184,16 +184,20 @@ export function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado,
 
   // Item 16: quem usa andou com a escolha aberta: a área remarca da casa nova, como no menu da vez (conserto de 25/11).
   const casaDaArea = golpe?.area?.casa ?? null
-  const casaDasMarcas = useRef(casaDaArea)
+  const golpeDaArea = golpe?.chave ?? null
+  const casaDasMarcas = useRef({ golpe: golpeDaArea, casa: casaDaArea })
   const remarcar = useRef<() => void>(() => undefined)
   remarcar.current = () => {
     if (naArea !== null) setMarcados(naArea)
   }
   useEffect(() => {
-    if (casaDaArea === casaDasMarcas.current) return
-    casaDasMarcas.current = casaDaArea
-    if (casaDaArea !== null) remarcar.current()
-  }, [casaDaArea])
+    const antes = casaDasMarcas.current
+    if (casaDaArea === antes.casa && golpeDaArea === antes.golpe) return
+    casaDasMarcas.current = { golpe: golpeDaArea, casa: casaDaArea }
+    // Trocar de golpe já marcou quem a área pega, e o mouse no mapa pode já ter virado a forma: remarcar aqui poria de
+    // volta quem estava no lado de abrir, fora da área que está acesa.
+    if (casaDaArea !== null && golpeDaArea === antes.golpe) remarcar.current()
+  }, [casaDaArea, golpeDaArea])
 
   const alternar = (id: string) => {
     setMiraApagada(false)
@@ -324,16 +328,21 @@ export function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado,
             <p className="mb-nota">Ninguém pode ser alvo deste golpe agora.</p>
           ) : (
             <div className="mb-alvos">
-              {naLista.map((alvo) => (
-                <label key={alvo.id} className="mb-op mb-op--alvo" data-caiu={alvo.caiu ? 'sim' : undefined}>
-                  <input type={umSo ? 'radio' : 'checkbox'} name={`mb-alvo-${chave}`} checked={validos.includes(alvo.id)} onChange={() => alternar(alvo.id)} />
-                  <Avatar nome={alvo.nome} cor={null} />
-                  <span className="mb-op__alvo">
-                    <span className="mb-op__nome">{alvo.nome}</span>
-                    <small>{[alvo.lado === 'eu' ? 'ele mesmo' : alvo.lado === 'aliado' ? 'aliado' : null, alvo.caiu ? 'caiu' : null, alvo.detalhe].filter(Boolean).join(' · ') || 'outro lado'}</small>
-                  </span>
-                </label>
-              ))}
+              {naLista.map((alvo) => {
+                // B27: o que o golpe faz de diferente nele: marcado e fora da área, fora do alcance, ou a condição que corta o dano.
+                const nota = naArea !== null && validos.includes(alvo.id) && !naArea.includes(alvo.id) ? 'fora da área' : (golpe.notas?.[alvo.id] ?? null)
+                return (
+                  <label key={alvo.id} className="mb-op mb-op--alvo" data-caiu={alvo.caiu ? 'sim' : undefined}>
+                    <input type={umSo ? 'radio' : 'checkbox'} name={`mb-alvo-${chave}`} checked={validos.includes(alvo.id)} onChange={() => alternar(alvo.id)} />
+                    <Avatar nome={alvo.nome} cor={null} />
+                    <span className="mb-op__alvo">
+                      <span className="mb-op__nome">{alvo.nome}</span>
+                      <small>{[alvo.lado === 'eu' ? 'ele mesmo' : alvo.lado === 'aliado' ? 'aliado' : null, alvo.caiu ? 'caiu' : null, alvo.detalhe].filter(Boolean).join(' · ') || 'outro lado'}</small>
+                      {nota !== null && <small className="mb-op__nota">{nota}</small>}
+                    </span>
+                  </label>
+                )
+              })}
             </div>
           )}
           {naArea !== null && <p className="mb-nota">{textoDaAreaNaMira(naArea.length, vira)}</p>}

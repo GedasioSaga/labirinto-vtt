@@ -20,12 +20,12 @@ import type { ProximoCtrlZ } from '../regras/batalha/desfazerAUltima'
 /** O motor da batalha da cena aberta. */
 export type SistemaDaMesa = 'op' | 'dbt'
 
-/** Um recurso de atual e máximo (HP, SP, PV, Ki). */
+/** Um recurso de atual e máximo (HP, SP, Escudo, PV, Ki). */
 export interface RecursoNoEspelho {
   rotulo: string
   atual: number
   maximo: number
-  tom: 'vida' | 'energia' | 'neutro'
+  tom: 'vida' | 'energia' | 'escudo' | 'neutro'
 }
 
 /**
@@ -124,6 +124,11 @@ export interface GolpeNoEspelho {
    * não salta com escolha (ou ninguém está na grade): o host salta para o mais perto, como antes.
    */
   salto?: SaltoNoEspelho
+  /**
+   * B27: o que o golpe faz de diferente em cada ficha (o id dela → o texto), pela regra da mira: "fora do alcance" ou
+   * "Intangível: chega 0". A área que vira não entra aqui: quem fica fora dela muda com o lado (`area.pega`). Ausente = nada.
+   */
+  notas?: Readonly<Record<string, string>>
 }
 
 /** L8e: o salto que a mesa pergunta: quantos no máximo e, de cada ficha, quem cabe (do mais perto ao mais longe, com as casas). */

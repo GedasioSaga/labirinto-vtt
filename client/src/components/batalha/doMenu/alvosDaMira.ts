@@ -19,9 +19,9 @@ import type { FormaDoAlcance } from '../../../lib/batalha/alcance/forma'
 import { casasDaFormaDeQuemUsa, fichasNaForma, foraDasCasas, MAPA_SEM_PAREDES, todosForaDasCasas, type CandidatoNaForma, type ForaDasCasas, type GolpeNoAlcance } from '../../../lib/batalha/alcance/quemEntra'
 import { motivoDoAlvoDePe } from '../../../lib/batalha/golpe'
 import type { CartaParaJogador } from '../../../lib/batalha/vistaDoJogador'
-import type { Personagem } from '../../../lib/personagem'
+import { numeroDaFicha, type Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
-import { recursoDeVida, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
+import { recursoDeVida, recursoDoEscudo, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 import type { CuraNaMira, GolpeNaTela } from './tipos'
 import type { AberturaDaMira, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, GradeDaMira, MiraDoRecorte, VidaNaMira } from './tiposDaMira'
 import { selosQueAnulam } from './anulaNaMira'
@@ -50,7 +50,10 @@ export function vidaNaMira(personagem: Personagem | null | undefined, sistema: S
   const recurso = recursoDeVida(sistema)
   if (personagem === null || personagem === undefined || recurso === null) return undefined
   const vida = vidaDoPersonagem(personagem, recurso)
-  return vida === null ? undefined : { atual: vida.atual, maximo: vida.maximo }
+  if (vida === null) return undefined
+  const doEscudo = sistema === null ? null : recursoDoEscudo(sistema)
+  const escudo = doEscudo === null ? 0 : Math.round(numeroDaFicha(personagem.recursos, doEscudo.id))
+  return escudo > 0 ? { atual: vida.atual, maximo: vida.maximo, escudo } : { atual: vida.atual, maximo: vida.maximo }
 }
 
 /**
