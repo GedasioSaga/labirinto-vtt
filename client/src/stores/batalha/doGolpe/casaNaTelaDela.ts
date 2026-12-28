@@ -58,5 +58,15 @@ export function motivoDaCasaDela(mesa: MesaDaBatalha, sceneKey: string, daCarta:
   return mesa.soNaTelaDela(sceneKey, quemUsa, ida, tela) || mesa.soNaTelaDela(sceneKey, alvo, volta, tela, quemUsa) ? MOTIVO_DA_CASA : null
 }
 
+/**
+ * A tela de uma jogadora com o mapa de `tokenId` guardado, para quando a ficha que mede não está nela: o pedido que espera a ajuda (ela
+ * pode ter saído da mesa) e o invocado longe da vista. O mapa do mestre faria o golpe não sair por uma parede que ela não vê; sem mapa
+ * nenhum, a área pegaria quem está atrás da que ela vê.
+ */
+export function comATelaDaHora(tela: TelaDoPedido, tokenId: string): TelaDoPedido {
+  const daHora = tela.mapaDoAlcance(tokenId)
+  return { ...tela, mapaDoAlcance: (id) => tela.mapaDoAlcance(id) ?? daHora }
+}
+
 /** O portão só espera o dado, o sim do aliado ou o do mestre: o resto do pedido ainda pode valer. */
 export const soFaltaResposta = ({ tipo }: ResultadoDoPortao): boolean => tipo === 'teste' || tipo === 'perguntaAoAliado' || tipo === 'perguntaAoMestre'

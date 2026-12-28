@@ -39,7 +39,7 @@ import { reagirComTecnica } from '../../lib/batalha/reacaoComTecnica'
 import { armasDe, limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDoDano, perfuracaoValida, rolarComVantagem, rolarODadoDaEsquiva, saidaDoPassar, saidasDaRolagem } from '../../lib/batalha/reacao'
 import { comAsNotas, comNoFim, nomeDoAutor, type Reversao } from '../../lib/batalha/registro'
-import { cartaDaVez, contraGanhoAgora, type AcoesExtras, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
+import { cartaDaVez, contraGanhoAgora, type AcoesExtras, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
 import type { BatalhaDaCena, BatalhaState } from './tipos'
 import {
@@ -66,7 +66,8 @@ import { comOSelado, type SelosDaBatalha } from './selos'
 import { acertoComMarca, danoNoAlvo, saidasDoDano, type ContextoDaAnulacao } from './doGolpe/acertoNoAlvo'
 import { comGolpe, comOsSaltosParados } from './doGolpe/listaDeGolpes'
 import type { BaseDoGolpe } from './doGolpe/base'
-import { motivoDaCasaDela, soFaltaResposta } from './doGolpe/casaNaTelaDela'
+import { invocadoNaVez } from './doGolpe/cartaDoInvocado'
+import { comATelaDaHora, motivoDaCasaDela, soFaltaResposta } from './doGolpe/casaNaTelaDela'
 import { criarContextoDaCarta } from './doGolpe/contextoDaCarta'
 import { criarGolpesSemResposta } from './doGolpe/golpesSemResposta'
 import { criarAgirComACarta } from './doGolpe/agirComACarta'
@@ -74,6 +75,7 @@ import { criarReacaoComTecnica } from './doGolpe/reacaoComTecnica'
 
 /** O motivo da cena sem batalha, no `motivoDoAgir` e no `motivoDoReagir`. */
 const MOTIVO_SEM_BATALHA_NA_CENA = 'A batalha não está ligada nesta cena'
+const MOTIVO_DE_OUTRA_VEZ = 'Não é a vez desta ficha'
 /** W1c (d): o golpe que já fechou, ou o alvo que não espera mais (a mesma frase do duelo do site). */
 const MOTIVO_DO_GOLPE_RESOLVIDO = 'Esse golpe já foi resolvido'
 /** W1c (d): o d20 da reação com o modificador fora do teto do fio. */
@@ -174,21 +176,30 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   /** REQUISITOS E e J2: o aliado aceitou (ou o mestre aprovou); o pedido congelado roda o portão inteiro de novo, com o autor de quem pediu. */
   const agirComAjudaAceita = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, aceites: AceitesDoPedido): boolean => agirNaCena(sceneKey, autor, vez, pedido, telaDeQuemPediu.get(pedido), aceites)
 
+  /** Por que a regra recusa o pedido desta carta agora, com os turnos e a tela que ela lê; `null` = sai. */
+  const motivoDaCarta = (sceneKey: string, cena: BatalhaDaCena, autor: AutorDaAcao, carta: CartaDaOrdem, turnos: TurnosDaCena, pedido: PedidoDeAcao, tela: TelaDoPedido | undefined): string | null => {
+    const daCarta = contextoDaCarta(sceneKey, cena, autor, carta, turnos, tela)
+    const daCasa = motivoDaCasaDela(mesa, sceneKey, daCarta, pedido, tela)
+    // A casa vem antes do dado e do sim que faltam: o pedido que não a tira do lugar não chega a pedi-los.
+    return daCasa !== null && soFaltaResposta(portaoDoPedido(daCarta, pedido)) ? daCasa : (podeAgir(daCarta, pedido) ?? daCasa)
+  }
+
   const acoes: Pick<BatalhaState, 'motivoDoAgir' | 'motivoDoReagir' | 'alcanceDaMira' | 'agir' | 'reagir' | 'darDano' | 'darAcoesExtras' | 'escolherArmas' | 'zerarCarga' | 'trocarPerfurante'> = {
-    motivoDoAgir: (sceneKey, autor, vez, pedido, tela) => {
+    motivoDoAgir: (sceneKey, autor, vez, pedido, tela, invocado) => {
       const cena = cenaDe(sceneKey)
       if (cena === undefined) return MOTIVO_SEM_BATALHA_NA_CENA
       const { turnos } = cena
+      if (invocado !== undefined) {
+        const daVez = vez === null ? null : invocadoNaVez(turnos, autor, vez, invocado, tela)
+        return daVez === null ? MOTIVO_DE_OUTRA_VEZ : motivoDaCarta(sceneKey, cena, autor, daVez.carta, daVez.turnos, pedido, daVez.tela)
+      }
       const contraDe = pedido.tipo === 'concentrar' ? undefined : pedido.contraDe
       const contra = contraDe === undefined ? null : ((turnos.contras ?? []).find((candidato) => candidato.golpeId === contraDe) ?? null)
       if (contraDe !== undefined && contra === null) return 'Esse contra-ataque não existe mais'
       if (contra === null && (vez === null || turnos.vez !== vez.cartaId || turnos.rodada !== vez.rodada)) return 'A vez já passou'
       const carta = contra === null ? cartaDaVez(turnos) : (turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId) ?? null)
-      if (carta === null || carta.bando !== undefined) return 'Não é a vez desta ficha'
-      const daCarta = contextoDaCarta(sceneKey, cena, autor, carta, turnos, tela)
-      const daCasa = motivoDaCasaDela(mesa, sceneKey, daCarta, pedido, tela)
-      // A casa vem antes do dado e do sim que faltam: o pedido que não a tira do lugar não chega a pedi-los.
-      return daCasa !== null && soFaltaResposta(portaoDoPedido(daCarta, pedido)) ? daCasa : (podeAgir(daCarta, pedido) ?? daCasa)
+      if (carta === null || carta.bando !== undefined) return MOTIVO_DE_OUTRA_VEZ
+      return motivoDaCarta(sceneKey, cena, autor, carta, turnos, pedido, tela)
     },
 
     motivoDoReagir: (sceneKey, autor, pedido) => {
@@ -501,15 +512,6 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     },
   }
   return { agirComACarta, agirComAjudaAceita, fecharGolpesSemResposta, tecnicaForaDaVez, acoes }
-}
-
-/**
- * A tela de uma jogadora para o pedido que pode ficar esperando a ajuda: vale a de agora, e a da hora do pedido se ela saiu da mesa. O
- * mapa do mestre faria o golpe não sair por uma parede que ela não vê; sem mapa nenhum, a área pegaria quem está atrás da que ela vê.
- */
-function comATelaDaHora(tela: TelaDoPedido, tokenId: string): TelaDoPedido {
-  const daHora = tela.mapaDoAlcance(tokenId)
-  return { ...tela, mapaDoAlcance: (id) => tela.mapaDoAlcance(id) ?? daHora }
 }
 
 /** O que `criarGolpe` devolve. */
