@@ -55,7 +55,7 @@ async function sala(comeco: MapData, deps: Partial<HostBridgeDeps> = {}) {
     if (clientId !== 'c-ana') return undefined
     socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify(msg) }))
     const { map, ownTokens, semMarca } = pagina.getState()
-    if (map !== null) memoria = rememberSnapshot(memoria, map, ownTokens, (agora += 1000), semMarca)
+    if (map !== undefined) memoria = rememberSnapshot(memoria, map, ownTokens ?? [], (agora += 1000), semMarca)
     return undefined
   })
   const listen = vi.fn(async (nome: string, handler: (event: { payload: unknown }) => void) => {
@@ -81,7 +81,7 @@ async function sala(comeco: MapData, deps: Partial<HostBridgeDeps> = {}) {
     tudo: () => JSON.stringify(saiuPara('c-ana')),
     tela: (): MapData => {
       const { map } = pagina.getState()
-      if (map === null) throw new Error('a página deveria ter o mapa')
+      if (map === undefined) throw new Error('a página deveria ter o mapa')
       return map
     },
     contornos: () => [...memoria.ghosts.keys()],
