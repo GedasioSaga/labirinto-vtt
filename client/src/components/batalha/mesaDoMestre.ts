@@ -7,6 +7,7 @@ import type { CondicaoPropria, MapData } from '../../types/map'
 import { equipeDe, ladoNaBatalha, quemLutaPeloDono, type Equipe } from '../../lib/batalha/equipes'
 import { acoesDoInvocado, comunsQueSaem, membrosDoBando } from '../../lib/batalha/invocacao'
 import type { BatalhaEmTurnos } from '../../lib/batalha/ponte'
+import { passivasQueAnulamAgora } from '../../lib/batalha/anulacaoNoGolpe'
 import { reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante } from '../../lib/batalha/mecanicasAMao'
@@ -21,6 +22,7 @@ import { imagemDaCartaDoMestre, recursosDaCarta } from './dadosDaFaixa'
 import { nomeDoBando } from './dadosDaInvocacao'
 import type { AlvoDoDano } from './DarDanoDialog'
 import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, posicoesDaTela, vidaNaMira, type AlvoNaMira, type DadosDoAlvo } from './dadosDoMenu'
+import { danoDaFichaNaMira } from './doMenu/cortesNaMira'
 import type { MembroNaVez, PendenciaNaTela } from './InvocacoesDoMestre'
 import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
@@ -102,6 +104,15 @@ function resistenciasNaOrdem(mesa: MesaDoMestre, personagem: Personagem, tokenId
   return resistenciasDaFicha(personagem, turnos?.combate?.[personagem.id], mesa.sistema, nomesDosSelos(turnos?.selos, tokenId), turnos)
 }
 
+/** B33: o que a ficha do alvo faz no dano agora (o mestre a tem na mão, a do invocado também), pela leitura do golpe. */
+function danoNaOrdem({ cena, sistema }: MesaDoMestre, personagem: Personagem | undefined, tokenId: string): Pick<DadosDoAlvo, 'daFicha'> {
+  if (cena === undefined || sistema === null || personagem === undefined) return {}
+  const { turnos } = cena
+  const passivas = passivasQueAnulamAgora(personagem, sistema, { rodada: turnos.rodada, combate: turnos.combate?.[personagem.id], bonus: () => bonusDaBatalhaNaCena(turnos, tokenId, personagem, sistema) })
+  const daFicha = danoDaFichaNaMira(personagem, sistema, reducoesDoDanoNaCena(personagem, sistema, turnos, tokenId), passivas)
+  return daFicha === undefined ? {} : { daFicha }
+}
+
 /** Os alvos da mira do mestre: uma por ficha na ordem, do ponto de vista de quem age. A carta do bando vira os invocados dela. */
 export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[], quemAge: CartaDaOrdem): AlvoNaMira[] {
   const caidos = tokensCaidos(cartas, mesa.personagens, mesa.sistema)
@@ -133,6 +144,7 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
             vida: vidaDoInvocado(mesa, invocado) ?? undefined,
             // Rework das condições (D10, PENDENCIAS nº 11): os selos dele, para o "Não pode ser alvo" do Invisível.
             selos: selosDoToken(mesa.cena?.turnos.selos, invocado.tokenId),
+            ...danoNaOrdem(mesa, mesa.personagens.find((candidato) => candidato.id === invocado.personagemId), invocado.tokenId),
             ...provocadoEm(invocado.tokenId, invocado.personagemId),
           }),
         )
@@ -164,6 +176,7 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
         ...(personagem === undefined ? {} : { etiquetas: etiquetasDaFicha(personagem) }),
         // L4 (ACU 2, nº 9b): a Resiste que vale agora na ficha (a Âncora com Carga 1 ou mais), para a nota da mira.
         ...(personagem === undefined ? {} : { resistencias: resistenciasNaOrdem(mesa, personagem, carta.tokenId) }),
+        ...danoNaOrdem(mesa, personagem, carta.tokenId),
         ...provocadoEm(carta.tokenId, carta.personagemId),
       }),
     )

@@ -197,7 +197,7 @@ export interface GolpeNaTela {
   tiposDoGolpe?: readonly TipoNaTira[]
   /** REQUISITOS G: o que a técnica soma nos acumuladores (o selo dourado "+1 Polaridade"). Ausente = nada. */
   somas?: readonly SomaNaTira[]
-  /** B27: os tipos do golpe pelo motor e as formas ligadas de quem usa, para a exceção do "Anula o dano" do alvo (`anulaNaMira`). Ausente = não sei. */
+  /** B27: os tipos do golpe pelo motor e as formas ligadas de quem usa, para os cortes do alvo (`cortesNaMira`). Ausente = não sei. */
   levaParaOAnula?: OQueOGolpeTem
 }
 

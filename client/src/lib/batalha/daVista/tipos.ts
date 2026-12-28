@@ -1,6 +1,6 @@
 import type { DuracaoDaExtra, TurnoNoM } from '../turnos'
 import type { GrupoNaEscolha } from '../../caracteristicas/companions'
-import { type ArmadilhaParaJogador, type EfeitoDaBatalha, INVOCACOES_PENDENTES_MAX, type LembreteDaPassiva, MEMBROS_DO_BANDO_MAX, type ModDoSelo, type MuralhaDaZona, type NaturezaDoSelo, type RegrasDoSelo, type RolagemDaReacao, type SaidaDaReacao, type SoForaDaVez, type SubidaNaRodada } from '../combate'
+import { type ArmadilhaParaJogador, type EfeitoDaBatalha, INVOCACOES_PENDENTES_MAX, type LembreteDaPassiva, MEMBROS_DO_BANDO_MAX, type ModDoSelo, type MuralhaDaZona, type NaturezaDoSelo, type RegraDoSeloNaBatalha, type RegrasDoSelo, type RolagemDaReacao, type SaidaDaReacao, type SoForaDaVez, type SubidaNaRodada } from '../combate'
 import type { AlcanceDoSelo } from '../mecanica/modelo'
 import type { TipoDaCondicao } from '../../condicoes/modelo'
 import type { SaidaPagando } from '../condicoesNaVez'
@@ -147,7 +147,8 @@ export interface SeloParaJogador {
   criada?: string
   /**
    * B34: a regra deste selo mora numa técnica, e o nome não a conta. O que a mira usa dela, quando quem olha já lê aquela
-   * ficha; `'incerta'` = a mira não promete número (`regraDaFichaNaTela`). Ausente = vale o nome ou a `criada`. Aditivo.
+   * ficha; `'incerta'` = a mira não promete número (`regraDaFichaNaTela`). Ausente = vale o nome ou a `criada`. Presente,
+   * vence os dois (B33: a `criada` que o mestre mudou depois de posta). Aditivo.
    */
   regraDaFicha?: RegraDaFicha
   /**
@@ -156,6 +157,8 @@ export interface SeloParaJogador {
    * manda (`RegrasDoSelo` é só do host) e o leitor do fio não a lê.
    */
   regras?: RegrasDoSelo
+  /** B33: a outra parte da `criada`, o que vai na regra do selo ("recebe +25%"), lida e guardada como as `regras`: nunca no fio. */
+  regra?: RegraDoSeloNaBatalha
 }
 
 /**

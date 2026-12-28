@@ -845,7 +845,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                 perfuracao={perfuracao}
                 semDano={semDano}
                 fora={foraAgora.get(alvo.tokenId) ?? null}
-                selosDeQuemUsa={quemUsaNaLista?.nomesDosSelos}
+                quemUsa={quemUsaNaLista}
                 ajustesAbertos={ajustesAbertos}
                 pedindo={pedindo === alvo.tokenId}
                 confirmaOutroLado={confirmaOutroLado}

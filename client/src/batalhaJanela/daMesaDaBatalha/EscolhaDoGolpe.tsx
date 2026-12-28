@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as TeclaDoReact } from 'react'
 import type { LadoDaMira } from '../../lib/batalha/area'
+import { contaDoGolpe, textoDoQueChega } from '../../components/batalha/doMenu/contaDoGolpe'
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from '../../components/batalha/ladosDaMira'
 import { escolhaDoSaltoNaMesa, saltosNaMesa } from '../saltosDaMesa'
 import type { AjusteDoGolpe, AlvoNoEspelho, CliqueNoMapaDaMesa, GolpeNoEspelho, LanceDaMesa, RespostaDaMesa } from '../tipos'
@@ -42,6 +43,12 @@ function marcasDaArea(golpe: GolpeNoEspelho | null, lado: LadoDaMira | null): re
 /** Item 16: o lado de abrir do golpe, preso nele (trocar de golpe volta ao lado de abrir do outro). */
 function viradaAoAbrir(golpe: GolpeNoEspelho | null): { golpe: string; lado: LadoDaMira } | null {
   return golpe === null || golpe.lado === undefined ? null : { golpe: golpe.chave, lado: golpe.lado.aoAbrir }
+}
+
+/** B33: quanto chega nesta ficha, quando algo nela (ou em quem bate) mexe no dano, com o Dano base e a Surpresa do ajuste; `null` = nada mexe. */
+function oQueChega({ dano, cortes, carga, semSurpresa, extras }: GolpeNoEspelho, id: string, danoBase: number, surpresa: boolean): string | null {
+  const doAlvo = cortes?.[id]
+  return dano === null || doAlvo === undefined ? null : textoDoQueChega(contaDoGolpe(danoBase, carga ?? 0, surpresa && semSurpresa !== true, extras?.[id]), doAlvo)
 }
 
 interface EscolhaProps {
@@ -329,8 +336,8 @@ export function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado,
           ) : (
             <div className="mb-alvos">
               {naLista.map((alvo) => {
-                // B27: o que o golpe faz de diferente nele: marcado e fora da área, fora do alcance, ou a condição que corta o dano.
-                const nota = naArea !== null && validos.includes(alvo.id) && !naArea.includes(alvo.id) && golpe.area?.oportunidade !== alvo.id ? 'fora da área' : (golpe.notas?.[alvo.id] ?? null)
+                // B27: o que o golpe faz de diferente nele: marcado e fora da área, fora do alcance, ou o que chega com os cortes dele (B33).
+                const nota = naArea !== null && validos.includes(alvo.id) && !naArea.includes(alvo.id) && golpe.area?.oportunidade !== alvo.id ? 'fora da área' : (golpe.notas?.[alvo.id] ?? oQueChega(golpe, alvo.id, danoBase, surpresa))
                 return (
                   <label key={alvo.id} className="mb-op mb-op--alvo" data-caiu={alvo.caiu ? 'sim' : undefined}>
                     <input type={umSo ? 'radio' : 'checkbox'} name={`mb-alvo-${chave}`} checked={validos.includes(alvo.id)} onChange={() => alternar(alvo.id)} />
