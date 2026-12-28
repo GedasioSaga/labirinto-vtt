@@ -10,7 +10,7 @@
 import { useEffect, useId } from 'react'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
-import { nomeDaRua, nomeDoLugar } from '../../regras/populacao/rua/nome'
+import { nomeDeFabrica, nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
@@ -60,7 +60,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
             {areas.map((a) => {
               const nome = nomeDoLugar(map, a.sala) || R.SALA_SEM_NOME
               const { eventos, passagem } = efetivoDaArea(a, zonas)
-              const semSaida = passagem.ligada && ruaViva(map, a.sala)?.saidas.length === 0
+              const pedacos = passagem.ligada ? ruaViva(map, a.sala)?.pedacos : undefined
               return (
                 <li key={a.id} className={a.mancha === undefined ? 'pop-sala' : 'pop-sala pop-sala--rua'}>
                   <span className="pop-sala__nome">
@@ -73,10 +73,10 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
                   </Botao>
                   {a.mancha !== undefined && (
                     <div className="pop-sala__campo">
-                      <CampoDoNome rotulo={R.nomeDesta(a.mancha.cercada === true)} valor={a.nome ?? ''} placeholder={nomeDaRua(a.mancha)} onChange={(n) => useMapStore.getState().mudarAreaDeGente(a.id, { nome: n }, 'nome')} />
+                      <CampoDoNome rotulo={R.nomeDesta(a.mancha.cercada === true)} valor={a.nome ?? ''} placeholder={nomeDeFabrica(gente ?? [], a.sala, a.mancha)} onChange={(n) => useMapStore.getState().mudarAreaDeGente(a.id, { nome: n }, 'nome')} />
                     </div>
                   )}
-                  {semSaida && <p className="pop-sala__aviso">{R.RUA_SEM_SAIDA}</p>}
+                  {pedacos !== undefined && pedacos.semSaida > 0 && <p className="pop-sala__aviso">{pedacos.semSaida === pedacos.comGente ? R.RUA_SEM_SAIDA : R.PEDACO_SEM_SAIDA}</p>}
                 </li>
               )
             })}

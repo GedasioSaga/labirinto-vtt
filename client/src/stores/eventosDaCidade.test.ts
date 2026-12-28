@@ -41,6 +41,7 @@ const { bancasQueFaltam, comMudancaDasBancas } = await import('../regras/populac
 const { efetivoDaArea, zonasDaCampanha } = await import('../regras/populacao/efetivo')
 const { casasDaMancha } = await import('../regras/populacao/rua/mancha')
 const { ruaViva } = await import('../regras/populacao/rua/ruaViva')
+const { nomeDoLugar } = await import('../regras/populacao/rua/nome')
 const { validateTokenMove } = await import('../lib/moveValidation')
 const { efeitoDaFeira } = await import('../components/populacao/efeitoDosEventos')
 
@@ -238,10 +239,9 @@ it('a feira na rua pintada segue o tamanho dela: a banca movida fica, a apagada 
     vi.advanceTimersByTime(1)
   }
   const bancas = () => store().map.props
-  const mancha = () => store().map.gente?.[0]?.mancha
+  // Os traços soltos são ruas separadas: a banca cai na pintura de uma delas, da zona da feira.
   const foraDaPintura = () => {
-    const pintura = mancha()
-    const casas = new Set((pintura === undefined ? [] : casasDaMancha(pintura)).map(String))
+    const casas = new Set((store().map.gente ?? []).flatMap((a) => (a.mancha === undefined || a.zona !== 'z-mercado' ? [] : casasDaMancha(a.mancha))).map(String))
     return bancas().filter((b) => !casas.has(String([Math.floor(b.x / G), Math.floor(b.y / G)])))
   }
 
@@ -406,4 +406,49 @@ it('a feira arrumada volta igual no Ctrl+Z: a rua ou a Sala tirada, solta da zon
   store().loadMap({ ...createEmptyMap('patio', 'Pátio', 30, 20, G), regions: [sala('patio', 'Pátio', 100, 100, 1400, 900)], props: [movel('cama', 'catre', 150, 200, 50, 100)], gente: [{ id: 'g', sala: 'patio', quantidade: 12, zona: 'z-mercado' }] })
   tique()
   arrumarEMudar('Sala que virou casa', () => store().porMoradores([{ lugar: { sala: 'patio' }, moradores: 1 }]))
+
+  // Dois traços soltos são duas ruas, cada uma com o seu nome. O traço que encosta nas duas faz uma só, com as bancas e a gente das duas.
+  store().loadMap(createEmptyMap('ruas', 'Ruas', 60, 40, G))
+  const faixa = (c0: number, colunas: number) => ({ casas: Array.from({ length: colunas * 8 }, (_, i) => [c0 + (i % colunas), 10 + Math.floor(i / colunas)] as const), piso: 0 })
+  const nomes = () => (store().map.gente ?? []).map((a) => nomeDoLugar(store().map, a.sala))
+  store().pintarRua('z-mercado', faixa(2, 24), false)
+  store().pintarRua('z-mercado', faixa(34, 20), false)
+  expect(nomes()).toEqual(['Rua', 'Rua 2'])
+  store().mudarAreaDeGente(store().map.gente?.[1]?.id ?? '', { nome: 'Cais' }, 'nome')
+  andar(4, 'dia')
+  const [doCais] = (store().map.bancasDaFeira ?? []).filter((b) => b.sala === store().map.gente?.[1]?.sala)
+  const [mexida, foraDoCais] = doCais?.ids ?? []
+  const peca = store().map.props.find((p) => p.id === mexida)
+  if (doCais === undefined || peca === undefined || foraDoCais === undefined) throw new Error('sem bancas no Cais')
+  store().moveProp(peca.id, peca.x + G / 2, peca.y)
+  store().removeProp(foraDoCais)
+  tique()
+  const [duasRuas, quemEstava] = [daFeira(), gente()]
+  expect(new Set(quemEstava.map((f) => f.area)).size).toBe(2)
+  /** Ninguém sumiu, ninguém saiu do lugar, e cada um é da rua que tem a casa dele. */
+  const mesmaGente = (nome: string) => {
+    expect(gente().map(({ id, x, y }) => ({ id, x, y })), nome).toEqual(quemEstava.map(({ id, x, y }) => ({ id, x, y })))
+    expect(gente().filter((f) => ruaViva(store().map, f.area)?.dentro(f) !== true), `${nome}: cada um na rua dele`).toEqual([])
+  }
+  store().pintarRua('z-mercado', faixa(26, 8), false)
+  expect(nomes()).toEqual(['Cais'])
+  mesmaGente('juntar')
+  tique()
+  expect(store().map.props).toEqual(expect.arrayContaining(duasRuas.props))
+  expect(store().map.props.some((p) => p.id === foraDoCais)).toBe(false)
+  store().undo()
+  mesmaGente('desfazer a junção')
+  tique()
+  expect(nomes()).toEqual(['Rua', 'Cais'])
+  expect(daFeira()).toEqual(duasRuas)
+  store().redo()
+  // A borracha no meio faz duas outra vez: a maior fica com o nome, e cada uma com as bancas que estão nela.
+  const juntas = store().map.props.filter((p) => p.x < 26 * G || p.x > 34 * G)
+  store().apagarDaZona(faixa(26, 8), [])
+  expect(nomes()).toEqual(['Cais', 'Rua'])
+  mesmaGente('cortar')
+  tique()
+  expect(store().map.props).toEqual(expect.arrayContaining(juntas))
+  const naRuaCerta = (store().map.bancasDaFeira ?? []).flatMap((b) => b.ids.flatMap((id) => store().map.props.filter((p) => p.id === id).map((p) => ruaViva(store().map, b.sala)?.dentro(p))))
+  expect(new Set(naRuaCerta)).toEqual(new Set([true]))
 })

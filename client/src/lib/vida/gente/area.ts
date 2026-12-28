@@ -4,6 +4,8 @@ import type { Figurante } from '../tipos'
 import { efetivoDaArea, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
 import { moradoresComEventos } from '../../../regras/populacao/eventos'
 import { casasQueValem } from '../../../regras/populacao/rua/casasDaRua'
+import { ehRua, pontoNaPintura } from '../../../regras/populacao/rua/mancha'
+import { pisoDe } from '../../pisoDaEntidade'
 import {
   FAZER_DA_GENTE_PADRAO,
   type FazerDaGente,
@@ -279,4 +281,22 @@ export function genteComAreaViva(map: Pick<MapData, 'gente' | 'moradia'>, figura
   const [ids, camas] = [new Set(casas.map((c) => c.id)), new Set(casas.flatMap((c) => c.camas ?? []))]
   const ficam = figurantes.filter((f) => (f.morador === undefined ? vivas.has(f.area) : ids.has(f.morador.casa) || camas.has(f.morador.cama ?? '-')))
   return ficam.length === figurantes.length ? figurantes : ficam
+}
+
+/**
+ * A pincelada juntou duas ruas, a borracha cortou uma, ou o Ctrl+Z desfez isso: quem está numa casa que agora é de outra rua da mesma
+ * zona e andar passa a ela, no mesmo lugar. Sem isto a rua sumia e a gente dela sumia junto, à vista da jogadora. Ninguém muda: a MESMA lista.
+ */
+export function genteNaRuaCerta(antes: Pick<MapData, 'gente'>, depois: Pick<MapData, 'gente'>, figurantes: readonly Figurante[]): readonly Figurante[] {
+  const [eram, sao] = [new Map((antes.gente ?? []).filter(ehRua).map((a) => [a.id, a] as const)), (depois.gente ?? []).filter(ehRua)]
+  let mudou = false
+  const certos = figurantes.map((f) => {
+    const era = eram.get(f.area)
+    if (era === undefined || sao.some((a) => a.id === f.area && (a.mancha === era.mancha || pontoNaPintura(a.mancha, f)))) return f
+    const agora = sao.find((a) => a.zona === era.zona && pisoDe(a.mancha) === pisoDe(era.mancha) && pontoNaPintura(a.mancha, f))
+    if (agora === undefined) return f
+    mudou = true
+    return { ...f, area: agora.id }
+  })
+  return mudou ? certos : figurantes
 }

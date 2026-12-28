@@ -16,7 +16,7 @@ import { casinhaDe, comodoFechado, type EspacoDoPiso, espacoDoPiso } from '../mo
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
 import type { ZonasDaCampanha } from './efetivo'
 import { bancasPorSala, USO_DA_FEIRA } from './eventos'
-import { pontoNaPintura } from './rua/mancha'
+import { casasDaMancha, ehRua, pontoNaPintura } from './rua/mancha'
 import { areaDaRua, ruaViva } from './rua/ruaViva'
 
 /*
@@ -460,26 +460,43 @@ export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDa
 }
 
 /**
- * O pincel e a borracha de zona, no mesmo passo do Ctrl+Z: a banca da feira cuja casa saiu da rua dela (apagada, ou pintada com outra zona) sai
- * junto, e a rua que acabou leva todas as dela. A rua que mudou fica por conferir. Desfazer devolve as bancas onde estavam.
+ * O pincel e a borracha de zona, no mesmo passo do Ctrl+Z: a banca da feira segue a rua que tem a casa dela agora, na mesma zona e andar. A que
+ * ficou sem rua (apagada, ou pintada com outra zona) sai junto. A rua que se juntou a outra passa a ela todas as dela, as apagadas também; a que
+ * foi cortada passa as que caem em cada pedaço. A que mudou fica por conferir. Desfazer devolve as bancas onde estavam.
  */
 export function comBancasSoNaRua(antes: MapData, depois: MapData): MapData {
   const { bancasDaFeira } = depois
   if (bancasDaFeira === undefined || depois.gente === antes.gente) return depois
   const pecas = new Map(depois.props.map((p) => [p.id, p] as const))
   const saem = new Set<string>()
-  const ficam = bancasDaFeira.flatMap((b) => {
+  const ficam = new Map(bancasDaFeira.map((b) => [b.sala, b] as const))
+  for (const b of bancasDaFeira) {
     const [era, agora] = [areaDaRua(antes, b.sala), areaDaRua(depois, b.sala)]
-    if (era === null || era === agora) return [b]
-    const sai = (id: string): boolean => {
+    if (era === null || era === agora) continue
+    const zona = antes.gente?.find((a) => a.sala === b.sala)?.zona
+    const irmas = (depois.gente ?? []).filter(ehRua).filter((a) => a.zona === zona && pisoDe(a.mancha) === pisoDe(era))
+    // Quem se juntou a outra deixou nela todas as casas, então a primeira diz qual é.
+    const [coluna, linha] = casasDaMancha(era)[0] ?? [-1, -1]
+    const herdeira = agora !== null ? b.sala : irmas.find((a) => pontoNaPintura(a.mancha, { x: (coluna + 0.5) * era.casa, y: (linha + 0.5) * era.casa }))?.sala
+    const ruaDe = (id: string): string | undefined => {
       const banca = pecas.get(id)
-      return agora === null || (banca !== undefined && pisoDe(banca) === pisoDe(era) && pontoNaPintura(era, banca) && !pontoNaPintura(agora, banca))
+      if (banca === undefined || pisoDe(banca) !== pisoDe(era) || !pontoNaPintura(era, banca)) return herdeira
+      return irmas.find((a) => pontoNaPintura(a.mancha, banca))?.sala
     }
-    for (const id of b.ids) if (sai(id)) saem.add(id)
-    return agora === null ? [] : [{ ...b, ids: b.ids.filter((id) => !saem.has(id)), casas: POR_CONFERIR }]
-  })
+    const daqui = ficam.get(b.sala)
+    if (agora === null) ficam.delete(b.sala)
+    else if (daqui !== undefined) ficam.set(b.sala, { ...daqui, ids: daqui.ids.filter((id) => !b.ids.includes(id)), casas: POR_CONFERIR })
+    for (const id of b.ids) {
+      const rua = ruaDe(id)
+      if (rua === undefined) saem.add(id)
+      else {
+        const dela = ficam.get(rua) ?? { sala: rua, pedidas: b.pedidas, ids: [] }
+        ficam.set(rua, { ...dela, ids: [...dela.ids, id], casas: POR_CONFERIR })
+      }
+    }
+  }
   const { bancasDaFeira: _antes, ...resto } = depois
-  return { ...resto, props: saem.size === 0 ? depois.props : depois.props.filter((p) => !saem.has(p.id)), ...(ficam.length === 0 ? {} : { bancasDaFeira: ficam }) }
+  return { ...resto, props: saem.size === 0 ? depois.props : depois.props.filter((p) => !saem.has(p.id)), ...(ficam.size === 0 ? {} : { bancasDaFeira: [...ficam.values()] }) }
 }
 
 /** Quantas bancas da feira estão nas ruas pintadas desta zona; `sem-vao` = nenhuma coube; `null` = a feira não está em nenhuma delas. */

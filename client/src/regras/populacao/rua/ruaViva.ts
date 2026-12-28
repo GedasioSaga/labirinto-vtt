@@ -37,6 +37,8 @@ export interface RuaViva {
   /** O meio da casa mais perto do centro: o que se assiste, onde a câmera vai. */
   readonly meio: Ponto
   readonly saidas: readonly SaidaDaRua[]
+  /** Os pedaços soltos da rua onde há gente, e em quantos deles não há saída nenhuma: a gente de lá não vai embora. */
+  readonly pedacos: { readonly comGente: number; readonly semSaida: number }
   /** As pontas da pintura: por onde se chega à vista quando não há saída nem canto que ninguém veja. Ninguém sai por elas. */
   readonly pontas: readonly Ponto[]
   readonly alcance: AlcanceDaSala
@@ -339,6 +341,8 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
     return pedaco === undefined ? [] : [{ ponto, pedaco, onde: 'porta' }]
   })
 
+  const saidas = [...pelaBeira, ...pelaPorta]
+  const comSaida = new Set(saidas.map((s) => s.pedaco))
   const [x0, y0] = [(q.c0 + 1) * grid, (q.l0 + 1) * grid]
   const [x1, y1] = [(q.c0 + q.colunas - 1) * grid, (q.l0 + q.linhas - 1) * grid]
   const centro = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
@@ -352,7 +356,8 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
     quantas: validas.casas.length,
     pontos: andaveis.map((i) => meioDaCasa(q, i)),
     meio: doCentro < 0 ? centro : meioDaCasa(q, doCentro),
-    saidas: [...pelaBeira, ...pelaPorta],
+    saidas,
+    pedacos: { comGente: valem.length, semSaida: valem.filter((p) => !comSaida.has(p.numero)).length },
     pontas: valem.flatMap((p) => p.pontas),
   }
 }
