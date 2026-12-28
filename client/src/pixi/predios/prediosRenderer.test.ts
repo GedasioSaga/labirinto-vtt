@@ -1,12 +1,15 @@
 /**
  * OS PRÉDIOS NA CENA (Cidade viva, A2 e A3): a ordem pela base com o telhado erguido, o corte que vira no meio sem pular, o nó que
- * espera o telhado do outro desenhista e a troca de mapa. Sem GPU: a pintura é um `Texture` vazio e roda quando o teste manda.
+ * espera o telhado do outro desenhista, a troca de mapa e a imagem dos jogadores. Sem GPU: a pintura é um `Texture` vazio e roda quando o teste manda.
  */
-import { Container, Texture, Ticker } from 'pixi.js'
+import { Container, Texture, Ticker, type Renderer } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
+import { createEmptyMap } from '../../lib/mapFactory'
+import { useMapStore } from '../../stores/mapStore'
 import type { Region } from '../../types/map'
 import type { EfeitosDosPredios } from '../../types/mapa/predios'
 import { prediosParaDesenhar } from './prediosDaCena'
+import { criarPrediosNoEditor } from './prediosNoEditor'
 import { criarPrediosRenderer } from './prediosRenderer'
 
 const G = 50
@@ -109,5 +112,34 @@ describe('os prédios na cena', () => {
     m.desenhar([], 'outro mapa')
     expect(m.camada.children).toHaveLength(0)
     expect(telhado.destroyed).toBe(false)
+  })
+
+  it('na imagem dos jogadores, o prédio da sala secreta some na hora, também quando era o único, e volta inteiro depois dela', () => {
+    const [secreta, casa] = [sala('secreta', 2, 2), sala('casa', 10, 1)]
+    const map = { ...createEmptyMap('m', 'M', 1000, 1000, G), regions: [secreta, casa], predios: EFEITOS }
+    let imagem: { paraJogadores: boolean } | null = null
+    const editor = criarPrediosNoEditor({
+      sceneState: () => ({ ...useMapStore.getState(), map }),
+      imagem: () => imagem,
+      escala: () => 1,
+      renderer: {} as Renderer, // as: só a subida da textura o usa, e sem canvas não há textura
+      relogio: new Ticker(),
+      aoMudar: () => undefined,
+    })
+    const comum = new Container()
+    /** Tudo que se vê na camada: o relógio não anda entre o desenho e a foto. */
+    const aVista = () => editor.camada.children.filter((c) => c.label.startsWith('predio:') && c.visible && c.alpha > 0).map((c) => c.label)
+    const desenhar = (salas: Region[]) => editor.desenhar(salas, () => comum, comum)
+    desenhar([secreta, casa])
+    for (const daImagem of [[casa], []]) {
+      imagem = { paraJogadores: true }
+      desenhar(daImagem)
+      expect(aVista()).toEqual(daImagem.map((s) => `predio:${s.id}`))
+      imagem = null
+      desenhar([secreta, casa])
+      expect(aVista().sort()).toEqual(['predio:casa', 'predio:secreta'])
+      for (const no of editor.camada.children) if (no.label.startsWith('predio:')) expect(emPe(no), 'sem corte pela metade na volta').toBe(1)
+    }
+    editor.destruir()
   })
 })

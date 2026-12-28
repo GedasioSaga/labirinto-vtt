@@ -31,7 +31,7 @@ export function telhadosDaCena(regioes: readonly Region[], paredes: readonly Wal
     const alfa = alfaDe(r)
     if (alfa <= 0) continue
     const terreo = alturaDoTelhado(paredes.filter((w) => w.regionId === r.id))
-    const predio = r.room.predio
+    const predio = r.room?.predio
     const deCima = predio === undefined || terreo === 0 ? 0 : alturaDoPredioNaSombra(andaresNoDesenho(predio), casasPorAndar(predio, efeitos), daSombra)
     saida.push({ pontos: r.points, altura: terreo + deCima, alfa })
   }

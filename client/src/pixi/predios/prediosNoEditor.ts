@@ -100,15 +100,13 @@ export function criarPrediosNoEditor(ctx: ContextoDosPrediosNoEditor): PrediosDo
     // Na imagem do mestre o prédio sai como o telhado: ela mostra a planta.
     camada.visible = imagem === null || imagem.paraJogadores
     telhadosBaixos.alpha = alfaDoTelhadoNoEditor(1, imagem === null && useTelhadosNoEditor.getState().transparentes)
-    if (desenhados.length === 0) {
-      eraImagem = imagem !== null
-      avisar(0)
-      return
-    }
-    if (imagem !== null) {
-      renderer.concluirPinturas()
-      renderer.definirEstados(NENHUM, true)
-      eraImagem = true
+    const naHora = imagem !== null || eraImagem
+    eraImagem = imagem !== null
+    if (imagem !== null || desenhados.length === 0) {
+      if (imagem === null) avisar(0)
+      else renderer.concluirPinturas()
+      // Também sem prédio na lista: o que acabou de sair dela (o da sala secreta, na imagem dos jogadores) ainda está na tela.
+      if (naHora) renderer.definirEstados(NENHUM, true)
       return
     }
     const estado = ctx.sceneState()
@@ -124,8 +122,7 @@ export function criarPrediosNoEditor(ctx: ContextoDosPrediosNoEditor): PrediosDo
       },
       map.grid,
     )
-    renderer.definirEstados(estados, eraImagem)
-    eraImagem = false
+    renderer.definirEstados(estados, naHora)
     avisar([...estados.values()].filter((e) => e === 'aberto').length)
   }
 
