@@ -31,7 +31,7 @@ function uma(tipo: TipoMobilia, { fora, seFalta, enfeite, vezes = 1, ...quando }
 }
 const grupo = (monta: (c: CenaDoMeio) => GrupoDoMeio | null, quando: Partial<ReceitaDoMeio> = {}): ReceitaDoMeio => ({ vezes: 1, ...quando, monta })
 
-const semMesaDeEscrever = (c: CenaDoMeio): boolean => c.quantas('escrivaninha') + c.quantas('mesaComComputador') === 0
+const semMesaDeEscrever = (c: CenaDoMeio): boolean => c.quantas('escrivaninha') + c.quantas('mesaComComputador') + c.quantas('mesaDeEscritorio') === 0
 const escrivaninha = (c: CenaDoMeio): GrupoDoMeio | null => (semMesaDeEscrever(c) ? mesaNaParede('escrivaninha', cadeiraDaCena(c), { sul: 1 }) : null)
 
 const ENFERMARIA = ['enfermaria']

@@ -37,6 +37,18 @@ atual". 1 casa = 1 metro (a cama tem 1 x 2).
   dois bipes. O mestre escolhe o tempo aceso, a força da luz e o volume do apito.
 - Cada tela decide pelas fichas que ela mostra: um personagem escondido que cruza acende só na tela do mestre.
 
+## Como ficou (28/12/2026)
+
+- Os 12 estão no painel Objeto, em Escritório e delegacia, com época moderna (`client/src/lib/mobilia/doMovelDaArteNova/delegacia.ts`).
+- Nenhum barra a passagem de fábrica: quem quer que barre liga a chave "Barra a passagem" na ficha dele.
+- A cela moderna **abre e fecha** como a jaula e o portão, quando o mestre liga isso na ficha dela: a porta corre para o lado;
+  fechada, a grade barra a passagem e deixa ver, e aberta deixa passar.
+- O pórtico nasce desligado. Na ficha dele o mestre liga "Acende e apita quando alguém passa" e escolhe tempo, luz e volume.
+- O Mobiliar usa as peças novas em cinco salas modernas: recepção, sala dos investigadores e interrogatório (delegacia);
+  detetive particular e repartição (escritório). O interrogatório medieval continua com a mesa de ferro.
+- O pórtico, o armário de evidências, o extintor e a cela moderna o Mobiliar não põe sozinho: são escolha do mestre.
+- Não entrou: o pórtico **apitar só para quem leva metal** (ler a mochila). Fica para outro item.
+
 ## Referências
 
 Tudo é desenho nosso, por código. Das fontes saíram só medidas, cores e o jeito das coisas: nenhuma imagem foi copiada,

@@ -3,8 +3,8 @@ import { c, CANTO, cadeiras, junto, MEDIEVAL, MEIO, MODERNO, OBRIG, OBRIG_EM_FIL
 
 /*
  * AS VARIANTES DO POSTO DA GUARDA, a Delegacia no moderno (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, G1 a G6).
- * Fora, por FALTA: o estrado de dormir corrido, a escrivaninha de tampa de correr, o bebedouro, o detector de metais,
- * o armário de evidências, a máquina de café e o espelho falso. A cela da G3 é a sub-sala do modelo (`subSala`).
+ * Fora, por FALTA: o estrado de dormir corrido, a escrivaninha de tampa de correr, a máquina de café e o espelho falso.
+ * O pórtico detector e o armário de evidências já existem, mas são escolha do mestre: nenhuma variante os pede. A cela da G3 é a sub-sala do modelo (`subSala`).
  */
 
 export const VARIANTES_DO_POSTO: readonly VarianteDoInterior[] = [
@@ -45,19 +45,21 @@ export const VARIANTES_DO_POSTO: readonly VarianteDoInterior[] = [
   {
     id: 'recepcao', codigo: 'G4', nome: 'Recepção da delegacia', epoca: 'moderno', padroes: ['medio'], minimo: [5, 4], ideal: [8, 6], principal: 'balcao',
     pecas: [
-      peca('balcao', 'balcao', PAREDE_LONGE, [1, 1], [c('balcao')], OBRIG),
-      peca('espera', 'assento', PAREDE_PERTO, [1, 3], [c('bancoCorrido'), c('cadeiraDePlastico')]),
+      peca('balcao', 'balcao', PAREDE_LONGE, [1, 1], [c('balcaoDeAtendimento')], OBRIG),
+      peca('espera', 'assento', PAREDE_PERTO, [1, 3], [c('bancoDeEspera')]),
       peca('mesas', 'mesaComCadeiras', PAREDE_LONGE, [1, 2], [c('mesaComComputador')], { cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
-      peca('arquivo', 'armario', PAREDE, [1, 2], [c('armarioDeFerro')]),
+      peca('arquivo', 'armario', PAREDE, [1, 2], [c('gaveteiroDeArquivo')]),
       peca('avisos', 'enfeite', PAREDE, [1, 2], [c('quadroDeAvisos'), c('cartazDeProcurado')]),
+      peca('agua', 'enfeite', PAREDE, [0, 1], [c('bebedouro')]),
     ],
   },
   {
     id: 'investigadores', codigo: 'G5', nome: 'Sala dos investigadores', epoca: 'moderno', padroes: ['medio'], minimo: [7, 6], ideal: [10, 8], principal: 'mesas',
     pecas: [
       peca('mesas', 'mesaComCadeiras', MEIO, [2, 6, 10], [c('mesaComComputador')], { obrigatoria: true, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 2) }),
-      peca('quadro', 'enfeite', PAREDE, [1, 1], [c('quadroDeAvisos')]),
-      peca('arquivos', 'armario', PAREDE, [1, 3], [c('armarioDeFerro')]),
+      peca('quadro', 'enfeite', PAREDE, [1, 1], [c('quadroDeInvestigacao')]),
+      peca('arquivos', 'armario', PAREDE, [1, 3], [c('gaveteiroDeArquivo')]),
+      peca('quadroBranco', 'enfeite', PAREDE, [0, 1], [c('quadroBranco')]),
       peca('luz', 'enfeite', junto('mesas'), [0, 2], [c('luminariaArticulada')]),
       peca('retro', 'enfeite', junto('mesas'), [0, 1], [c('maquinaDeEscrever')]),
     ],
@@ -65,7 +67,7 @@ export const VARIANTES_DO_POSTO: readonly VarianteDoInterior[] = [
   {
     id: 'interrogatorio', codigo: 'G6', nome: 'Sala de interrogatório', epoca: 'ambas', padroes: ['pobre', 'medio'], minimo: [3, 3], ideal: [4, 4], principal: 'mesa',
     pecas: [
-      peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaDeFerro')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraDeFerro', MODERNO), c('cadeiraDeInterrogatorio', MEDIEVAL)], 2, 2) }),
+      peca('mesa', 'mesaComCadeiras', MEIO, [1, 1], [c('mesaDeInterrogatorio', MODERNO), c('mesaDeFerro', MEDIEVAL)], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraDeFerro', MODERNO), c('cadeiraDeInterrogatorio', MEDIEVAL)], 2, 2) }),
       peca('luz', 'enfeite', junto('mesa'), [0, 1], [c('luminariaArticulada', MODERNO), c('velaNoPires', MEDIEVAL)]),
       peca('ferros', 'fogo', CANTO, [0, 1], [c('braseiroComFerros', MEDIEVAL)]),
       peca('grilhoes', 'enfeite', PAREDE, [0, 1], [c('grilhoesDeParede', MEDIEVAL)]),
