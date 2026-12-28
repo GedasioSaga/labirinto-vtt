@@ -12,6 +12,7 @@ import type { Assento } from '../../regras/vida/assentos'
 import { estaCongelada } from '../../regras/congelado'
 import { chaveDaLinha, ESPERA_NA_RONDA_MS, FORA_DO_LUGAR_CASAS, linhaDeAgora, lugarFixo, pontoDaRondaMaisPerto, pontoDoPasseio } from './dia'
 import { escadaPara, pisoDaLinha } from './escadas'
+import type { FalaDaFicha } from './falaDoGuarda'
 import { type AjusteDoGuarda, GUARDA, type GuardaAtivo, guardaAndaSozinho, olharEmVolta, passoDoGuardaAtivo, semVolta } from './guarda'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
 import { ESPERA_NO_PONTO_MIN_MS, ESPERA_NO_PONTO_SORTEIO_MS, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, VELOCIDADE_DA_FICHA_COM_VIDA } from './tipos'
@@ -51,6 +52,8 @@ export interface FichaComVida {
   ignora?: Readonly<Record<string, number>>
   /** R4.2, "Parar o Tomé": parado pelo mestre desde tal instante; segue de onde está com "Fazer o Tomé andar". */
   parado?: { readonly desde: number }
+  /** O guarda que fala em balão: a hora em que ele está, até quando a frase fica e o que ele já disse. `falaDoGuarda.ts`. */
+  fala?: FalaDaFicha
   /** R4.3: os alarmes que ele achou de corda cortada (ids de objeto): não corre mais a eles. Da sessão. */
   sabeCorda?: readonly string[]
   /**
@@ -233,8 +236,8 @@ const PERIODO_DO_R0: Periodo = 'dia'
 const ESPERA_NO_LUGAR_MS = 2000
 
 /** O que a ficha carrega de guarda (R4.1) e que a troca de linha ou de ponto não apaga. */
-function doGuarda(estado: FichaComVida): Pick<FichaComVida, 'guarda' | 'ignora' | 'parado' | 'sabeCorda'> {
-  return { ...(estado.guarda === undefined ? {} : { guarda: estado.guarda }), ...(estado.ignora === undefined ? {} : { ignora: estado.ignora }), ...(estado.parado === undefined ? {} : { parado: estado.parado }), ...(estado.sabeCorda === undefined ? {} : { sabeCorda: estado.sabeCorda }) }
+function doGuarda(estado: FichaComVida): Pick<FichaComVida, 'guarda' | 'ignora' | 'parado' | 'sabeCorda' | 'fala'> {
+  return { ...(estado.guarda === undefined ? {} : { guarda: estado.guarda }), ...(estado.ignora === undefined ? {} : { ignora: estado.ignora }), ...(estado.parado === undefined ? {} : { parado: estado.parado }), ...(estado.sabeCorda === undefined ? {} : { sabeCorda: estado.sabeCorda }), ...(estado.fala === undefined ? {} : { fala: estado.fala }) }
 }
 
 /** O estado com a linha da hora: a linha mudou (a hora trocou, ou o mestre deu outro jeito), larga o que fazia. */

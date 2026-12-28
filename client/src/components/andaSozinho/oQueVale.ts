@@ -13,8 +13,11 @@ import { ROTULO_DO_CARTAO as O_DIA_DELE, NOME_DO_JEITO } from '../vida/rotulosDa
 /** Os três jeitos de a ficha andar sozinha, na ordem do cartão. */
 export type Andar = 'patrulha' | 'rotina' | 'dia'
 
-/** Como está cada um: `parada` = tem rota e espera o "Patrulhar sozinha"; `guardada` = o dia dele está na frente. */
-export type Marca = 'vale' | 'andando' | 'parada' | 'guardada'
+/**
+ * Como está cada um: `parada` = tem rota e espera o "Patrulhar sozinha"; `espera` = a rotina com a patrulha andando na frente,
+ * que só manda na próxima troca do Estado do mundo; `guardada` = o dia dele está na frente.
+ */
+export type Marca = 'vale' | 'andando' | 'parada' | 'espera' | 'guardada'
 
 export interface ComoAFichaAnda {
   /** A rota lida (`readTokenPatrol`); `null` = sem rota. */
@@ -51,7 +54,9 @@ export function marcaDe(andar: Andar, como: ComoAFichaAnda): Marca | null {
   if (andar === 'patrulha' ? rota === null : !temPosto(como)) return null
   if (vida !== undefined) return 'guardada'
   if (andar === 'patrulha') return patrulhando ? 'andando' : 'parada'
-  return rotinaAndando ? 'andando' : 'vale'
+  if (rotinaAndando) return 'andando'
+  // Só uma linha diz "agora": com a patrulha andando, a rotina espera a troca do estado (e aí larga a patrulha).
+  return patrulhando ? 'espera' : 'vale'
 }
 
 /** O resumo do cartão fechado: o que vale agora e, no fim, a vigia. */

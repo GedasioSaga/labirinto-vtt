@@ -766,12 +766,18 @@ describe('hostSession: a caçada e o alcance do guarda não vazam (R4)', () => {
     { tokenId: 'g-tome', sinal: '!', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'ficha', tokenId: 'f-cris' } },
   ]
 
+  /** 28/12/2026: na caçada o vigia também fala em balão, por causa da Cris, que a Ana não vê. */
+  const vigiaQueFala = (): Token => {
+    const base = vigia('pergunta')
+    return { ...base, fala: 'FALA_DO_VIGIA', falaPor: { tipo: 'ficha', tokenId: 'f-cris' }, vida: { ...base.vida, falas: { ligada: true, estranha: 'FRASE_DO_VIGIA' } } }
+  }
+
   it('caçada fora da vista e alcance na sala secreta: as mesmas mensagens, nos mesmos instantes, da mesa calma', () => {
     const calma = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia()], fichasComVida: parados, avisos: (_t, mapa) => avisosDaPraca(mapa) })
-    const comCacada = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia('pergunta')], fichasComVida: cacada, avisos: (t, mapa) => avisosDaPraca(mapa, t >= 1 ? FLAGRAS : []) })
+    const comCacada = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigiaQueFala()], fichasComVida: cacada, avisos: (t, mapa) => avisosDaPraca(mapa, t >= 1 ? FLAGRAS : []) })
     expect(comCacada.length).toBe(calma.length)
     comCacada.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(calma[i]))
-    expect(JSON.stringify(comCacada)).not.toContain('pergunta')
+    for (const segredo of ['pergunta', 'FALA_DO_VIGIA', 'FRASE_DO_VIGIA', 'falaPor']) expect(JSON.stringify(comCacada)).not.toContain(segredo)
   })
 
   it('controle: o "!" do vigia sem causa chega a ela (R4)', () => {

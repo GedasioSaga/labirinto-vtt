@@ -1,6 +1,7 @@
 import type { MapData, Region, Wall } from '../../types/map'
 import type { AreaDeGente } from '../../types/mapa/vida'
 import { abismosDoMapa } from '../abismoPintado'
+import { paredesParaAndar } from '../barranco'
 import { distanciaAoTraco, papelDaParede } from '../caminhamento/malha'
 import { segmentsIntersect } from '../collision'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
@@ -13,14 +14,14 @@ import type { Ponto, Sorte } from './tipos'
 /**
  * A SALA de quem tem vida: onde ele pode pisar e o que o barra. Serve ao figurante
  * (`gente/passo.ts`) e à ficha com vida (`fichas.ts`). O passo nunca sai do polígono
- * da sala nem cruza parede, porta fechada, porta trancada, objeto que barra ou beira
- * de abismo (`paredesDoNpc`, as mesmas do motor dos NPCs).
+ * da sala nem cruza parede, porta fechada, porta trancada, objeto que barra, beira
+ * de abismo ou terra de barranco (`paredesDoNpc`, as mesmas do motor dos NPCs).
  */
 export interface SalaDaVida {
   readonly sala: Region
   readonly piso: number
   readonly grid: number
-  /** As paredes do piso como o motor as vê (com os objetos que barram e os abismos). */
+  /** As paredes do piso como o motor as vê (com os objetos que barram, os abismos e a terra do barranco). */
   readonly paredes: Wall[]
   /** As que barram o passo agora e ficam perto da sala. */
   readonly barreiras: readonly Wall[]
@@ -86,7 +87,9 @@ export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
   if (sala.room === undefined || sala.points.length < 3) return null
   const piso = pisoDe(sala)
   const doPiso = mapaDoPiso(map, piso)
-  const paredes = paredesDoNpc(paredesComVaoDasPortas(doPiso.walls), map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
+  // O barranco entra na linha da terra mesmo: aqui a distância do corpo é a de toda barreira (`pontoLivre`, `passoPassa`).
+  const doChao = paredesParaAndar(paredesComVaoDasPortas(doPiso.walls), map, piso, 0)
+  const paredes = paredesDoNpc(doChao, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
   return { sala, piso, grid: map.grid, paredes, barreiras: barreirasDa(sala, paredes, map.grid) }
 }
 

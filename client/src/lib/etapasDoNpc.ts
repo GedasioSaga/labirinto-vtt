@@ -37,7 +37,8 @@ export interface Execucao {
 const LEITURA_MINIMA_MS = 2000
 const LEITURA_POR_LETRA_MS = 65
 
-function tempoDeLeitura(texto: string): number {
+/** Quanto a fala fica no balão (ms): o tempo de ler. Também a do guarda (`lib/vida/falaDoGuarda.ts`). */
+export function tempoDeLeitura(texto: string): number {
   return Math.max(LEITURA_MINIMA_MS, texto.length * LEITURA_POR_LETRA_MS)
 }
 

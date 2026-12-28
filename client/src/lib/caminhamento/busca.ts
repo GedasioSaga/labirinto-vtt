@@ -2,7 +2,7 @@ import type { Point } from '../../pixi/world'
 import type { Wall } from '../../types/map'
 import { isTokenPathClear, segmentsIntersect, wallBlocksToken } from '../collision'
 import { doorOpensFrom } from '../doorReach'
-import { DIRECOES, devolverMemoria, distanciaAoTraco, distanciaAteParede, type Malha, type MemoriaDaBusca, paredesAoLongo, pegarMemoria, pontoDoNo } from './malha'
+import { DIRECOES, devolverMemoria, distanciaAoTraco, distanciaAteParede, folgaDaParedeNaMalha, type Malha, type MemoriaDaBusca, paredesAoLongo, pegarMemoria, pontoDoNo } from './malha'
 import { avancarMalha } from './marcos'
 
 /**
@@ -232,18 +232,35 @@ function paraAColisao(w: Wall): Wall {
  * anda sozinho não precisa). É a perna curta entre o ponto real da ficha e a
  * rede — a ficha pode estar encostada na parede, e exigir a folga ali a
  * deixaria presa — e o teste do passo de quem anda. `casa`: a do mapa, quando
- * a malha tem outra (`ConsultaDeCaminho.casa`).
+ * a malha tem outra (`ConsultaDeCaminho.casa`). A linha do barranco, já afastada pelo corpo, só se cruza por quem está
+ * na margem dela ou vai parar lá, sem pisar na terra (`barrancoDeixa`); ela não entra na conta das frestas.
  */
 export function passaPeloArrasto(m: Malha, paredes: readonly Wall[], a: Point, b: Point, casa: number = m.grid): boolean {
   const perto: Wall[] = []
+  let noBarranco: 'longe' | 'perto' | 'cruza' = 'longe'
   for (const k of paredesAoLongo(m, a, b)) {
     const w = paredes[k]
     if (w === undefined) continue
+    if (m.linhaDoBarranco[k] === true) {
+      if (noBarranco !== 'cruza') noBarranco = segmentsIntersect(a, b, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }) ? 'cruza' : 'perto'
+      continue
+    }
     const comoColide = paraAColisao(w)
     if (wallBlocksToken(comoColide) && segmentsIntersect(a, b, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) return false
     perto.push(comoColide)
   }
+  if (noBarranco !== 'longe' && !barrancoDeixa(m, a, b, noBarranco === 'cruza')) return false
   return isTokenPathClear(a, b, perto, casa)
+}
+
+/**
+ * O traço a-b, que passa perto do barranco, respeita a terra. Fora da margem, quem segura é a linha (`cruza`). Na margem
+ * a linha já ficou para trás: o traço entra e sai dela, e só não cruza a terra.
+ */
+function barrancoDeixa(m: Malha, a: Point, b: Point, cruza: boolean): boolean {
+  const faixa = m.barranco
+  if (faixa === undefined || !(faixa.dentro(a) || (cruza && faixa.dentro(b)))) return !cruza
+  return !faixa.cruzaATerra(a, b)
 }
 
 /** A distância (px) que conta como "já estava tão perto" numa ponta da perna: erro de arredondamento. */
@@ -279,14 +296,18 @@ function pernaPassa(m: Malha, paredes: readonly Wall[], a: Point, b: Point, obst
  * alisado.
  */
 export function tracoLivre(m: Malha, paredes: readonly Wall[], a: Point, b: Point, obstaculos: readonly Obstaculo[] | null): boolean {
+  let pertoDoBarranco = false
   for (const k of paredesAoLongo(m, a, b)) {
     const papel = m.papeis[k]
     const w = paredes[k]
     if (w === undefined || papel === undefined || papel === 'ignora') continue
+    if (m.linhaDoBarranco[k] === true) pertoDoBarranco = true
     const aberta = papel === 'porta' && w.door !== null && w.door.open
     if (aberta && segmentsIntersect(a, b, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) continue
-    if (distanciaAteParede(a, b, w) < m.folga) return false
+    if (distanciaAteParede(a, b, w) < folgaDaParedeNaMalha(m, k)) return false
   }
+  // Os dois pontos na margem, um de cada lado da terra: nenhuma linha entre eles, só a terra.
+  if (pertoDoBarranco && !barrancoDeixa(m, a, b, false)) return false
   return obstaculos === null || fichaNoTraco(a, b, obstaculos) === null
 }
 
@@ -301,7 +322,8 @@ function noMaisPerto(m: Malha, p: Point): [number, number] {
  * vizinhos de casa primeiro; só sem nenhum, o anel de fora (até
  * `ALCANCE_DA_PERNA` casas) — a ficha quase sempre está num ponto da rede.
  * Com máscara, o ponto e a perna ficam nela (`chegando`: a perna vai do ponto
- * da rede a `p`, e `p` conta; saindo, `p` é onde a ficha já está).
+ * da rede a `p`, e `p` conta; saindo, `p` é onde a ficha já está). Na margem
+ * do barranco a rede não anda: a perna passa por cima dela até um ponto de fora.
  */
 function pontosEmVolta(b: Busca, p: Point, obstaculos: readonly Obstaculo[] | null, bloqueio: Uint8Array | null, chegando: boolean): Map<number, number> {
   const m = b.malha
@@ -320,7 +342,9 @@ function pontosEmVolta(b: Busca, p: Point, obstaculos: readonly Obstaculo[] | nu
         if (bloqueio !== null && bloqueio[no] === 1) continue
         if (!noNaMascara(b, no)) continue
         const c = pontoDoNo(m, no)
-        if (!pernaPassa(m, paredes, p, c, obstaculos, b.consulta)) continue
+        if (m.barranco?.dentro(c) === true) continue
+        // Sair da terra e subir nela não são a mesma coisa: com barranco, a perna vai no sentido em que se anda.
+        if (!(chegando && m.barranco !== undefined ? pernaPassa(m, paredes, c, p, obstaculos, b.consulta) : pernaPassa(m, paredes, p, c, obstaculos, b.consulta))) continue
         if (!(chegando ? tracoNaMascara(b, c, p) : tracoNaMascara(b, p, c))) continue
         pontos.set(no, Math.hypot(c.x - p.x, c.y - p.y))
       }
@@ -821,6 +845,7 @@ function semCaminho(motivo: MotivoSemCaminho, portas: string[], fichas: string[]
 function direto(b: Busca): boolean {
   const { de, para, fichas, folgaExtra } = b.consulta
   const m = b.malha
+  if (m.barranco?.naTerra(para) === true) return false
   const obstaculos = obstaculosPara(de, fichas, m.raio, m.grid, folgaExtra)
   const curto = Math.hypot(para.x - de.x, para.y - de.y) <= m.grid && pernaPassa(m, b.paredes, de, para, obstaculos, b.consulta)
   return (curto || tracoLivre(m, b.paredes, de, para, obstaculos)) && tracoNaMascara(b, de, para)
