@@ -9,21 +9,31 @@
  *   Unificação do combate (U2, 10/11/2026): na vez da ficha que ele opera (a
  *   emprestada, o NPC controlado) o motivo da regra sai também.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
 import { lerInvocacao } from '../lib/batalha/invocacao'
 import { ABA_DAS_TECNICAS } from '../lib/batalha/leituraDaFicha'
 import type { PecaInvocacao } from '../lib/batalha/mecanica/pecas'
 import { camposComTextoGerado } from '../lib/batalha/mecanica/textoGerado'
 import { CACA, siegCom } from '../lib/batalha/fichasDaFatiaF.testkit'
-import type { PonteDaBatalha, VezEsperada } from '../lib/batalha/ponte'
+import type { PonteDaBatalha, TelaDoPedido, VezEsperada } from '../lib/batalha/ponte'
 import { cartaDaVez, combatentesIniciais } from '../lib/batalha/turnos'
+import { comAs, saltoIlusorio, SISTEMA_DO_LABORATORIO, substituicao, tecnica, yumeEncantadora } from '../lib/laboratorio/personas.testkit'
+import { createEmptyMap } from '../lib/mapFactory'
 import type { CartaoDaFicha, MecanicaGuardada } from '../lib/personagem'
 import { LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from '../lib/treino/fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from '../lib/treino/mesaEmMemoria'
 import { criarBatalhaStore, type LojaDaBatalha } from '../stores/batalhaFabrica'
+import { useMapStore } from '../stores/mapStore'
+import { mesaDaAventura } from '../stores/mesaDaAventura'
+import type { MapData, Token, Wall } from '../types/map'
 import { criarBatalhaNoHost, type ConexaoNaBatalha } from './batalhaNoHost'
 import { parseBatalhaEstado, parseBatalhaResultado } from './protocoloDaBatalha'
+
+vi.mock('@tauri-apps/plugin-fs', () => ({ exists: vi.fn(async () => false), readTextFile: vi.fn(async () => ''), writeTextFile: vi.fn(async () => undefined) }))
+vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn(async () => null), open: vi.fn(async () => null) }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined), isTauri: () => false }))
 
 const CENA = 'cena_da_batalha'
 
@@ -34,8 +44,8 @@ function ponteDa(loja: LojaDaBatalha): PonteDaBatalha {
     passarVez: (sceneKey, autor, esperado) => s().passarVez(sceneKey, autor, esperado),
     desfazer: (sceneKey, linhaId, autor) => s().desfazer(sceneKey, linhaId, autor),
     registrarAjuste: () => {},
-    agir: (sceneKey, autor, vez, pedido) => s().agir(sceneKey, autor, vez, pedido),
-    motivoDoAgir: (sceneKey, autor, vez, pedido) => s().motivoDoAgir(sceneKey, autor, vez, pedido),
+    agir: (sceneKey, autor, vez, pedido, tela) => s().agir(sceneKey, autor, vez, pedido, tela),
+    motivoDoAgir: (sceneKey, autor, vez, pedido, tela) => s().motivoDoAgir(sceneKey, autor, vez, pedido, tela),
     reagir: (sceneKey, autor, pedido) => s().reagir(sceneKey, autor, pedido),
     darDano: (sceneKey, autor, tokenId, valor) => s().darDano(sceneKey, autor, tokenId, valor),
     escolherArmas: (sceneKey, autor, personagemId, armas) => s().escolherArmas(sceneKey, autor, personagemId, armas),
@@ -146,6 +156,82 @@ describe('bug 1: a recusa diz por quê', () => {
     expect(lida?.motivo).not.toBe('Essa ação não vale agora')
     // O reenvio do mesmo reqId devolve a mesma recusa, sem agir de novo.
     expect(host.agir(ana, { type: 'batalha.agir', reqId: 'r7', vez: vez(), pedido: ataque(doMarinheiro) }).saidas[0]?.msg).toEqual(daRegra)
+  })
+})
+
+describe('o golpe que leva quem usa, medido com a tela dela (28/12/2026)', () => {
+  const GRADE = 50
+  const ponto = (col: number, row: number) => ({ x: (col + 0.5) * GRADE, y: (row + 0.5) * GRADE })
+  const [DELA, DO_ALIADO, ALVO] = [ponto(2, 2), ponto(5, 2), { col: 4, row: 2 }]
+  const paredeEm = (col: number): Wall => ({ id: 'segredo-parede', x1: col * GRADE, y1: 0, x2: col * GRADE, y2: 10 * GRADE, blocksLight: true, blocksMove: true, door: null })
+  const vulto = (p: { x: number; y: number }): Token => ({ id: 'segredo-npc', characterId: null, name: 'segredo-npc', ...p, size: 1, image: null })
+  const passoPeloChao = (dono: Parameters<typeof saltoIlusorio>[0]): CartaoDaFicha =>
+    tecnica('Passo', dono, (golpe) => ({ ...golpe, custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 4 }, teste: { tipo: 'naoErra' }, dano: undefined, efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 4, ate: 'casa', pelo: 'chao' }] }))
+  const GOLPES = { salto: saltoIlusorio, passo: passoPeloChao, troca: substituicao }
+
+  /** A Yume usa `golpe` com `oculto` no mapa do mestre; `aVista`: a tela dela também o tem. O que ela recebe, onde ela fica e o que mudou na luta. */
+  const usa = (golpe: keyof typeof GOLPES, oculto: Partial<Pick<MapData, 'walls' | 'tokens'>>, aVista = false) => {
+    const base = yumeEncantadora.ficha
+    const carta = GOLPES[golpe](base)
+    const emMemoria = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([{ ficha: comAs(base, [carta]), lado: 'a' }, { ficha: LIA, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]))
+    const { posicaoDoToken, deslocarToken, voltarEmpurrao, soNaTelaDela } = mesaDaAventura
+    const loja = criarBatalhaStore({ ...emMemoria, posicaoDoToken, deslocarToken, voltarEmpurrao, soNaTelaDela, mapaDoAlcance: mesaDaAventura.mapaDoAlcance }, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    const tokens = emMemoria.tokens()
+    const [dela, doAliado] = [tokens.find((token) => token.name === base.nome), tokens.find((token) => token.name === 'Lia')]
+    const yume = emMemoria.personagens().find((personagem) => personagem.id === dela?.characterId)
+    if (dela === undefined || doAliado === undefined || yume === undefined) throw new Error('sem a Yume ou a Lia')
+    const lugares = new Map([[dela.id, DELA], [doAliado.id, DO_ALIADO]])
+    const semNada: MapData = { ...createEmptyMap(CENA, 'Luta', 12, 10, GRADE), tokens: tokens.map((token) => ({ ...token, ...(lugares.get(token.id) ?? ponto(10, 8)), size: 1 })) }
+    const doMestre: MapData = { ...semNada, walls: oculto.walls ?? [], tokens: [...(oculto.tokens ?? []), ...semNada.tokens] }
+    useMapStore.setState({ map: doMestre })
+    const naTela = aVista ? doMestre : semNada
+    const tela: TelaDoPedido = { mapaDoAlcance: () => mapaDoAlcance(naTela, 0), fichas: new Set(naTela.tokens.map(({ id }) => id)) }
+    loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, emMemoria.personagens(), emMemoria.sistema(), new Set(tokens.map(({ id }) => id))), regras: null, desempate: 'd20' })
+    const cena = () => {
+      const atual = loja.getState().cenas[CENA]
+      if (atual === undefined) throw new Error('sem a cena')
+      return atual
+    }
+    for (let passe = 0; passe < 3 && cartaDaVez(cena().turnos)?.tokenId !== dela.id; passe += 1) loja.getState().passarVez(CENA)
+    const antes = cena()
+    const { vez, rodada } = antes.turnos
+    if (vez === null) throw new Error('sem vez')
+    const host = criarBatalhaNoHost({ ponte: ponteDa(loja), agora: () => 1_000, paraOFio: (personagem) => personagem })
+    const ana: ConexaoNaBatalha = {
+      clientId: 'c-ana',
+      playerId: 'jogador_ana',
+      nome: 'Ana',
+      lugar: { sceneKey: CENA, meusTokens: new Set([dela.id]), fichasNaTela: naTela.tokens.map(({ id, name }) => ({ id, name })), meusPersonagens: new Set([yume.id]), personagemDaFicha: new Map([[dela.id, yume.id]]), tela },
+    }
+    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: carta.id, armaId: null, alvos: golpe === 'troca' ? [{ tokenId: doAliado.id, dano: null }] : [], surpresa: false, perfurante: false, custo: null, acao: null, ...(golpe === 'troca' ? {} : { ponto: ALVO }), ...(aVista ? { foraDoAlcance: true } : {}) }
+    const { saidas } = host.agir(ana, { type: 'batalha.agir', reqId: 'r1', vez: { cartaId: vez, rodada }, pedido })
+    const onde = useMapStore.getState().map.tokens.find(({ id }) => id === dela.id)
+    return { saidas, casa: onde === undefined ? null : Math.floor(onde.x / GRADE), nadaMudou: cena() === antes }
+  }
+
+  it('o que ela não vê e não a deixaria sair do lugar devolve o golpe inteiro, com uma frase só; à vista, o golpe sai e gasta, como sempre', () => {
+    const debaixoDela = { tokens: [vulto(DELA)] }
+    const noAlvo = { tokens: [vulto(ponto(ALVO.col, ALVO.row))] }
+    const casos: [keyof typeof GOLPES, string, Parameters<typeof usa>[1]][] = [
+      ['salto', 'parede', { walls: [paredeEm(3)] }],
+      ['salto', 'ficha', noAlvo],
+      ['passo', 'parede', { walls: [paredeEm(3)] }],
+      ['passo', 'ficha', { tokens: [vulto(ponto(3, 2))] }],
+      ['troca', 'parede', { walls: [paredeEm(3)] }],
+      ['troca', 'ficha na casa dela', debaixoDela],
+    ]
+    for (const [golpe, oque, oculto] of casos) {
+      const { saidas, casa, nadaMudou } = usa(golpe, oculto)
+      expect.soft(saidas.map(({ msg }) => msg), `${golpe}, ${oque}`).toEqual([{ type: 'batalha.resultado', reqId: 'r1', ok: false, motivo: 'Não dá para chegar lá agora. Nada foi gasto.' }])
+      expect.soft([casa, nadaMudou], `${golpe}, ${oque}: nada gasto nem escrito`).toEqual([2, true])
+      expect.soft(JSON.stringify(saidas), `${golpe}, ${oque}: a isca`).not.toMatch(/segredo|parede/i)
+      const visto = usa(golpe, oculto, true)
+      expect.soft([visto.saidas[0]?.msg, visto.casa, visto.nadaMudou], `${golpe}, ${oque}: à vista`).toEqual([expect.objectContaining({ ok: true }), 2, false])
+    }
+    // Livre: chega. Pelo chão, o que ela não vê mais adiante para a ficha antes, e o golpe vale.
+    expect.soft([usa('salto', {}).casa, usa('passo', {}).casa, usa('troca', {}).casa], 'livre').toEqual([4, 4, 5])
+    const parteDoCaminho = usa('passo', { walls: [paredeEm(4)] })
+    expect.soft([parteDoCaminho.saidas[0]?.msg, parteDoCaminho.casa], 'anda parte').toEqual([expect.objectContaining({ ok: true }), 3])
   })
 })
 

@@ -27,6 +27,7 @@ import { esquivaComDesvantagem, naoReageDoToken, saidasComOsSelos, motivosDaReac
 import { danoComAsReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import {
   podeAgir,
+  portaoDoPedido,
   resolverAlvo,
   rolarReacao,
   textoDaRolagem,
@@ -65,6 +66,7 @@ import { comOSelado, type SelosDaBatalha } from './selos'
 import { acertoComMarca, danoNoAlvo, saidasDoDano, type ContextoDaAnulacao } from './doGolpe/acertoNoAlvo'
 import { comGolpe, comOsSaltosParados } from './doGolpe/listaDeGolpes'
 import type { BaseDoGolpe } from './doGolpe/base'
+import { motivoDaCasaDela, soFaltaResposta } from './doGolpe/casaNaTelaDela'
 import { criarContextoDaCarta } from './doGolpe/contextoDaCarta'
 import { criarGolpesSemResposta } from './doGolpe/golpesSemResposta'
 import { criarAgirComACarta } from './doGolpe/agirComACarta'
@@ -183,7 +185,10 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       if (contra === null && (vez === null || turnos.vez !== vez.cartaId || turnos.rodada !== vez.rodada)) return 'A vez já passou'
       const carta = contra === null ? cartaDaVez(turnos) : (turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId) ?? null)
       if (carta === null || carta.bando !== undefined) return 'Não é a vez desta ficha'
-      return podeAgir(contextoDaCarta(sceneKey, cena, autor, carta, turnos, tela), pedido)
+      const daCarta = contextoDaCarta(sceneKey, cena, autor, carta, turnos, tela)
+      const daCasa = motivoDaCasaDela(mesa, sceneKey, daCarta, pedido, tela)
+      // A casa vem antes do dado e do sim que faltam: o pedido que não a tira do lugar não chega a pedi-los.
+      return daCasa !== null && soFaltaResposta(portaoDoPedido(daCarta, pedido)) ? daCasa : (podeAgir(daCarta, pedido) ?? daCasa)
     },
 
     motivoDoReagir: (sceneKey, autor, pedido) => {
@@ -504,7 +509,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
  */
 function comATelaDaHora(tela: TelaDoPedido, tokenId: string): TelaDoPedido {
   const daHora = tela.mapaDoAlcance(tokenId)
-  return { mapaDoAlcance: (id) => tela.mapaDoAlcance(id) ?? daHora }
+  return { ...tela, mapaDoAlcance: (id) => tela.mapaDoAlcance(id) ?? daHora }
 }
 
 /** O que `criarGolpe` devolve. */

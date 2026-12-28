@@ -71,6 +71,8 @@ export interface VezEsperada {
  */
 export interface TelaDoPedido {
   mapaDoAlcance(tokenId: string): MapaDoAlcance | null
+  /** Os ids das fichas que a tela dele mostra. Ausente = não se sabe: valem todas. */
+  fichas?: ReadonlySet<string>
 }
 
 /** Por que a batalha não deixa atirar do canhão agora. */
