@@ -1423,13 +1423,13 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const { cassino, desafios } = useMapStore.getState().map
     expect({ cassino, desafios }).toEqual({ cassino: FICHAS_COM_FESTA, desafios: comPachinko.desafios })
     const tortos = comPachinko.desafios?.map((um) => ({ ...um, minigame: { ...um.minigame, pachinko: { ritmo: 'depressa', peso: 1e9, quique: null, aberturas: 6, chuva: 40 } } }))
-    const contas = [{ ...FICHAS_COM_FESTA.contas?.[0], pachinko: { moedas: { quintos: 5, festa: { tipo: 'enorme', aberturas: 4, entraram: 2, valor: 5 } } } }]
+    const contas = [{ ...FICHAS_COM_FESTA.contas?.[0], pachinko: { moedas: { quintos: 5, festa: { tipo: 'enorme', aberturas: 4, entraram: 2, valor: 5 } }, mentira: { festa: { tipo: 'curta', aberturas: 4, entraram: 2, valor: 5, de: 2, ganhou: -3, trinca: 44 } } } }]
     disco.textos.set(caminho, JSON.stringify({ ...gravado(), desafios: tortos, cassino: { ...FICHAS_COM_FESTA, contas } }))
     esvaziarAMemoria()
     await abrirComoOApp(caminho)
     const { cassino: fichas, desafios: lidos = [] } = useMapStore.getState().map
     expect(lidos.map(({ minigame }) => ('pachinko' in minigame ? minigame.pachinko : undefined)), 'só a máquina de pachinko guarda números, e o fora da faixa para na ponta').toEqual([undefined, undefined, undefined, undefined, { peso: 140 }])
-    expect(fichas?.contas).toEqual([{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2 }])
+    expect(fichas?.contas, 'a festa vale mesmo sem a história dela').toEqual([{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2, pachinko: { mentira: { festa: { tipo: 'curta', aberturas: 4, entraram: 2, valor: 5 } } } }])
     expect(hasUnsavedWork()).toBe(false)
   })
 

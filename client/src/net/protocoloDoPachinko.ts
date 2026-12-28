@@ -75,7 +75,7 @@ export const estadoNoFio = ({ regras, valor, n, quintos, bolas, reservas, giro, 
   valor, n, quintos, reservas,
   bolas: bolas.map(({ n: qual, x, y, vx, vy, idade }) => ({ n: qual, x, y, vx, vy, idade })),
   giro: giro === null ? null : { passo: giro.passo, numeros: [...giro.numeros] },
-  festa: festa === null ? null : { tipo: festa.tipo, aberturas: festa.aberturas, entraram: festa.entraram, passo: festa.passo, valor: festa.valor, ganhou: festa.ganhou },
+  festa: festa === null ? null : { tipo: festa.tipo, aberturas: festa.aberturas, de: festa.de, entraram: festa.entraram, passo: festa.passo, valor: festa.valor, ganhou: festa.ganhou, ...(festa.trinca === undefined ? {} : { trinca: festa.trinca }) },
 })
 
 // ─── Leitura ────────────────────────────────────────────────────────────────
@@ -106,9 +106,10 @@ function lerGiro(valor: unknown): GiroDosNumeros | null {
 
 function lerFesta(valor: unknown): FestaNaMesa | null {
   if (!isRecord(valor)) return null
-  const { tipo, aberturas, entraram, passo, valor: daBola, ganhou } = valor
+  const { tipo, aberturas, de, entraram, passo, valor: daBola, ganhou, trinca } = valor
   if ((tipo !== 'grande' && tipo !== 'curta') || !ehInteiro(aberturas, 1) || !ehInteiro(entraram, 0, BOLAS_POR_ABERTURA) || !ehInteiro(passo, -PASSOS_MAX, PASSOS_MAX) || !ehInteiro(daBola, 1) || !ehInteiro(ganhou)) return null
-  return { tipo, aberturas, entraram, passo, valor: daBola, ganhou }
+  // O mestre de versão antiga não diz de quantas era nem com que números abriu.
+  return { tipo, aberturas, de: ehInteiro(de, aberturas) ? de : aberturas, entraram, passo, valor: daBola, ganhou, ...(ehNumeroDaTela(trinca) ? { trinca } : {}) }
 }
 
 /** As regras já dentro da faixa: um número torto não trava a tela nem vira NaN. */

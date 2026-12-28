@@ -2,7 +2,6 @@ import { Container, Graphics, Matrix, Text, type Texture } from 'pixi.js'
 import type { Pin } from '../types/map'
 import {
   PIN_GLYPH,
-  PIN_HEAD_OFFSET,
   PIN_HEAD_RADIUS,
   PIN_HEIGHT,
   PIN_NAME_FONT_SIZE,
@@ -10,6 +9,8 @@ import {
   PIN_LEVER_SYMBOL,
   PIN_SYMBOLS,
   PIN_TRAVEL_SYMBOL,
+  SELO_MEIA_DIAGONAL,
+  alturaDaCabeca,
   cleanPinName,
   corDoPino,
   fatorDoPino,
@@ -218,14 +219,13 @@ function drawLeverHead(graphics: Graphics, pin: Pin, headY: number, k: number, c
  * losango de couro com aro de latão e o símbolo do jogo em latão claro,
  * diferente do pino (cabeça redonda clara) e da ficha (círculo). Sem haste:
  * o desafio não é um pino cravado. Fica na altura da cabeça do pino, onde o
- * toque o procura (`findPinAt`). O mesmo desenho no mestre e no jogador.
+ * toque o procura (`findPinAt`); preso a um objeto, logo acima do desenho dele
+ * (`alturaDaCabeca`). O mesmo desenho no mestre e no jogador.
  */
 const SELO_COURO = 0x2a1d12
 const SELO_LATAO = 0xe0a44a
 const SELO_LATAO_CLARO = 0xf3ba66
 const SELO_ARO = 1.5
-/** Meia diagonal do losango: um pouco maior que a cabeça do pino, como no protótipo. */
-const SELO_MEIA_DIAGONAL = PIN_HEAD_RADIUS * 1.3
 
 function losango(graphics: Graphics, cx: number, cy: number, r: number): Graphics {
   return graphics.poly([cx, cy - r, cx + r, cy, cx, cy + r, cx - r, cy], true)
@@ -266,9 +266,9 @@ const SELO_MEIA_CAIXA = SELO_MEIA_DIAGONAL + SELECTED_RING_GAP + 1 + SELECTED_RI
  * cabeça. `sizeScale` e `sizeFloor` são os do desenho (`fatorDoPino`): a caixa
  * é o selo como ele aparece. Os chips de canto moram nas quinas.
  */
-export function caixaDoSelo(pin: Pick<Pin, 'x' | 'y' | 'escala'>, sizeScale: number, sizeFloor = 0): Box {
+export function caixaDoSelo(pin: Pick<Pin, 'x' | 'y' | 'escala' | 'topoDoObjeto'>, sizeScale: number, sizeFloor = 0): Box {
   const kp = fatorDoPino(pin, sizeScale, sizeFloor)
-  const centroY = pin.y - PIN_HEAD_OFFSET * kp
+  const centroY = alturaDaCabeca(pin, kp)
   const meia = SELO_MEIA_CAIXA * kp
   return { minX: pin.x - meia, minY: centroY - meia, maxX: pin.x + meia, maxY: centroY + meia }
 }
@@ -277,22 +277,25 @@ export function caixaDoSelo(pin: Pick<Pin, 'x' | 'y' | 'escala'>, sizeScale: num
  * O selo como a alça de girar o lê (`propRotateHandle`, a mesma alça do objeto):
  * a caixa do selo escolhido, girada pelo `anguloDoSelo` em volta da cabeça.
  */
-export function seloParaGirar(pin: Pick<Pin, 'x' | 'y' | 'escala' | 'anguloDoSelo'>, sizeScale: number, sizeFloor = 0): PropParaGirar {
+export function seloParaGirar(pin: Pick<Pin, 'x' | 'y' | 'escala' | 'topoDoObjeto' | 'anguloDoSelo'>, sizeScale: number, sizeFloor = 0): PropParaGirar {
   const caixa = caixaDoSelo(pin, sizeScale, sizeFloor)
   return { x: pin.x, y: (caixa.minY + caixa.maxY) / 2, width: caixa.maxX - caixa.minX, height: caixa.maxY - caixa.minY, rotation: pin.anguloDoSelo ?? 0 }
 }
 
+/** De onde o selo cresce: o ponto marcado, ou o topo do objeto dele, e quanto a cabeça sobe dali (`baseDaCabeca`). */
+export type AncoraDoSelo = Point & { sobe: number }
+
 /**
- * O canto puxado até `ponto`: o selo cresce a partir do ponto marcado, como o
+ * O canto puxado até `ponto`: o selo cresce a partir da âncora dele, como o
  * pino da Aparência (a cabeça sobe junto e a base fica onde está). A largura
  * segue o ponteiro dos dois lados; nos cantos de cima, a altura também; vale o
  * eixo mais longe. Sem a faixa: quem grava a põe (`tamanhoDoSeloNaFaixa`).
  */
-export function tamanhoPeloCantoDoSelo(ancora: Point, canto: Corner, ponto: Point, sizeScale: number): number {
+export function tamanhoPeloCantoDoSelo(ancora: AncoraDoSelo, canto: Corner, ponto: Point, sizeScale: number): number {
   const k = Number.isFinite(sizeScale) && sizeScale > 0 ? sizeScale : 1
   const pelaLargura = Math.abs(ponto.x - ancora.x) / (SELO_MEIA_CAIXA * k)
   const deCima = canto === 0 || canto === 1
-  const pelaAltura = deCima ? (ancora.y - ponto.y) / ((PIN_HEAD_OFFSET + SELO_MEIA_CAIXA) * k) : 0
+  const pelaAltura = deCima ? (ancora.y - ponto.y) / ((ancora.sobe + SELO_MEIA_CAIXA) * k) : 0
   return Math.max(pelaLargura, pelaAltura)
 }
 
@@ -301,7 +304,7 @@ export function tamanhoPeloCantoDoSelo(ancora: Point, canto: Corner, ponto: Poin
  * mesmo tamanho na TELA em qualquer zoom, como o papel no chão escolhido
  * (`drawPapelSelecionado`). Desenha POR CIMA do que `g` já tem (as alças do editor).
  */
-export function drawSeloSelecionado(g: Graphics, pin: Pick<Pin, 'x' | 'y' | 'escala'>, sizeScale: number, sizeFloor: number, cameraScale: number): void {
+export function drawSeloSelecionado(g: Graphics, pin: Pick<Pin, 'x' | 'y' | 'escala' | 'topoDoObjeto'>, sizeScale: number, sizeFloor: number, cameraScale: number): void {
   const caixa = caixaDoSelo(pin, sizeScale, sizeFloor)
   g.rect(caixa.minX, caixa.minY, caixa.maxX - caixa.minX, caixa.maxY - caixa.minY).stroke({ width: selectionOutlineWidth(cameraScale), color: SELECTION_COLOR })
   drawBoxResizeHandles(g, caixa, cameraScale)
@@ -550,7 +553,7 @@ export function createPinsRenderer(options: PinsRendererOptions = {}): PinsRende
       // (1 no pino sem escala, e o desenho fica exatamente o de antes), sem o
       // reduzido descer do piso de tela.
       const kp = fatorDoPino(pin, k, sizeFloor)
-      const headY = pin.y - PIN_HEAD_OFFSET * kp
+      const headY = alturaDaCabeca(pin, kp)
       const selo = pin.kind === 'minigame'
       if (pin.id === selectedId && selo) {
         const girou = girarSelo(graphics, pin, pin.x, headY)

@@ -14,7 +14,7 @@ import { chaoQueLimita } from '../../lib/offFloor'
 import { tokenReachesDoor } from '../../lib/doorReach'
 import { pinSizeFloorFor, pinSizeScale } from '../../lib/pins'
 import { visiblePins } from '../../lib/layers'
-import { cofresAbertosAVista, selosDosObjetos } from '../../pixi/selosDosObjetos'
+import { cofresAbertosAVista } from '../../pixi/selosDosObjetos'
 import { portaAVistaAntesEDepois } from '../quandoTocarSom'
 import { tintaDoJogador } from '../../pixi/mapaDeLuz'
 import { drawFarLights, farLightPoints } from '../../pixi/drawFarLights'
@@ -31,7 +31,7 @@ import { forgetExpired, lastSeenLabel, liveGhosts } from '../lastSeen'
 import { paredesVisiveis } from '../../regras/camadas'
 import { alturasDasCoisas } from '../../regras/interior/alturaDoTampo'
 import { MAP_BACKGROUND, prefersReducedMotion, DOOR_HINT_COLOR, DOOR_HINT_ALPHA, DOOR_HINT_WIDTH_PX, temSilhueta } from './constantes'
-import { folhagemFechada } from './copasNaCena'
+import { selosAVista } from './selosAVista'
 import { sameRefs, visibleWalls, drawPlayerGrid } from './chaoDoMapa'
 import { syncOwnerRing, placeCompanionLabel, separarNomesDasFichas, syncFacingNib, sizeTokenView, sizeTokenLabel } from './fichas'
 import { createGhostView, paintGhostView } from './fantasma'
@@ -482,14 +482,9 @@ export function criarCamadasDoMapa(
    * o renderer só repinta quando a lista ou o tamanho mudam.
    */
   function redrawSelosDosObjetos(scene: Scene): void {
-    const { map, vision, ownTokens } = latestRef.current
-    const k = pinSizeScale(scene.camera.scale)
-    // O selo mora por cima de tudo: o do objeto que a copa fechada esconde sai junto, senão ele o entregava (item 20).
-    const naFolhagem = folhagemFechada(map, ownTokens, vision)
-    const props = visibleProps(map.props, map.hiddenLayers)
-    const aVista = naFolhagem === null ? props : props.filter((p) => !naFolhagem(p))
-    const cofresAbertos = cofresAbertosAVista(aVista, vision)
-    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(aVista, vision, k), k, cofresAbertos)
+    const { objetos, selos, k } = selosAVista(latestRef.current, scene.camera.scale)
+    const cofresAbertos = cofresAbertosAVista(objetos, latestRef.current.vision)
+    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selos, k, cofresAbertos)
     const el = containerRef.current
     const abertos = String(cofresAbertos.length)
     if (el && el.dataset.cofresAbertos !== abertos) el.dataset.cofresAbertos = abertos

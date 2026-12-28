@@ -1,6 +1,7 @@
 import { Graphics } from 'pixi.js'
-import type { Prop, RegionPoint } from '../types/map'
-import { rotationToRadians } from '../lib/itemTransform'
+import type { Pin, Prop, RegionPoint } from '../types/map'
+import { escalaDoPino, SELO_MEIA_DIAGONAL } from '../lib/pins'
+import { type MapaDoTopo, topoDoObjeto } from '../regras/topoDoObjeto'
 import { desenharCofreAberto, ehCofreAberto } from './cofresAbertos'
 import { desenharSeloDoObjeto, SELO_DO_OBJETO_MEIA_DIAGONAL } from './drawPins'
 
@@ -14,8 +15,13 @@ import { desenharSeloDoObjeto, SELO_DO_OBJETO_MEIA_DIAGONAL } from './drawPins'
  * (23/12/2026) fica a porta aberta (`cofresAbertos.ts`), na mesma camada.
  */
 
-/** Quanto da meia diagonal desce sobre o objeto (o quarto de baixo do losango): o selo lê como "deste objeto". */
-const FRACAO_SOBRE_O_OBJETO = 0.5
+/** Entre a ponta do selo e o desenho do objeto, e entre os dois selos do mesmo objeto, em px de mundo. */
+const FOLGA_DO_SELO = 2
+
+/** O que a conta do lugar lê da cena: o que sobe cada peça na vista 3/4 e os pinos, para achar quem já tem o selo de um jogo. */
+export interface CenaDosSelos extends MapaDoTopo {
+  readonly pinos: readonly Pick<Pin, 'objetoId' | 'escala'>[]
+}
 
 export interface SeloDoObjeto {
   id: string
@@ -44,30 +50,37 @@ function naVisao(ponto: { x: number; y: number }, visao: readonly (readonly Regi
 
 /**
  * Onde vai cada selo: os objetos fechados que se abrem, com o meio na visão de
- * agora, o selo logo acima da borda de cima (girada) do objeto. `k` é o fator
+ * agora, o selo logo acima do desenho (girado) do objeto. `k` é o fator
  * de tela dos pinos (`pinSizeScale`): de longe o selo não vira um ponto.
  */
-export function selosDosObjetos(props: readonly Prop[], visao: readonly (readonly RegionPoint[])[], k: number): SeloDoObjeto[] {
+export function selosDosObjetos(props: readonly Prop[], visao: readonly (readonly RegionPoint[])[], k: number, cena: CenaDosSelos): SeloDoObjeto[] {
   return selosAcimaDosObjetos(
     props.filter((prop) => prop.abrivel === 'fechado' && naVisao(prop, visao)),
     k,
+    cena,
   )
 }
 
 /**
- * O selo logo acima da borda de cima (girada) de cada objeto dado, sem filtro:
- * quem chama escolhe. O jogador passa os `'fechado'` que ele vê agora
+ * O selo inteiro acima do desenho (girado) de cada objeto dado, sem filtro, e ao
+ * lado do selo do jogo quando o objeto também tem um: quem chama escolhe. O jogador passa os `'fechado'` que ele vê agora
  * (`selosDosObjetos`); o editor do mestre (pedido de 21/11/2026: "esse baú tem
  * minigame mas não aparece o ícone do diamante... para mim e para o jogador"),
  * os que o recorte daria como `'fechado'`, no mapa inteiro do piso em edição.
  */
-export function selosAcimaDosObjetos(props: readonly Prop[], k: number): SeloDoObjeto[] {
-  const meiaDiagonal = SELO_DO_OBJETO_MEIA_DIAGONAL * k
+export function selosAcimaDosObjetos(props: readonly Prop[], k: number, cena: CenaDosSelos): SeloDoObjeto[] {
   return props.map((prop) => {
-    const angulo = rotationToRadians(prop.rotation)
-    const meiaAltura = (Math.abs(prop.width * Math.sin(angulo)) + Math.abs(prop.height * Math.cos(angulo))) / 2
-    return { id: prop.id, x: prop.x, y: prop.y - meiaAltura - meiaDiagonal * (1 - FRACAO_SOBRE_O_OBJETO) }
+    // O maior dos selos de jogo do objeto (o reduzido, de longe, volta ao tamanho de sempre): o do baú fica à esquerda
+    // dele, porque à direita vai o nome que só o mestre lê.
+    const jogos = cena.pinos.filter((pino) => pino.objetoId === prop.id).map(escalaDoPino)
+    const aoLado = jogos.length === 0 ? 0 : (SELO_MEIA_DIAGONAL * Math.max(1, ...jogos) + SELO_DO_OBJETO_MEIA_DIAGONAL + FOLGA_DO_SELO) * k
+    return { id: prop.id, x: prop.x - aoLado, y: topoDoObjeto(prop, cena) - (SELO_DO_OBJETO_MEIA_DIAGONAL + FOLGA_DO_SELO) * k }
   })
+}
+
+/** O selo sob o ponto, na roda em volta do losango como ele está desenhado (o de cima vence). `k`: o mesmo do desenho. */
+export function seloDoObjetoNoPonto(selos: readonly SeloDoObjeto[], ponto: RegionPoint, k: number): SeloDoObjeto | undefined {
+  return selos.filter((selo) => Math.hypot(selo.x - ponto.x, selo.y - ponto.y) <= SELO_DO_OBJETO_MEIA_DIAGONAL * k).at(-1)
 }
 
 export interface SelosDosObjetos {
@@ -80,7 +93,7 @@ export interface SelosDosObjetos {
 export function criarSelosDosObjetos(): SelosDosObjetos {
   const camada = new Graphics()
   camada.label = 'selos-dos-objetos'
-  // O toque no objeto é por conta (`objetoAbrivelAtScreen`); o selo não pega o ponteiro.
+  // O toque no objeto e no selo é por conta (`objetoAbrivelAtScreen`); o desenho não pega o ponteiro.
   camada.eventMode = 'none'
   let ultimaChave = ''
   return {

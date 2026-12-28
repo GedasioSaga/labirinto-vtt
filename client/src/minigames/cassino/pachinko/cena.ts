@@ -9,7 +9,7 @@ import { estadoNoFio, type EfeitosDoPachinko, type PedidoDeTrecho } from '../../
 import type { PachinkoDoJogador, TrechoDaMesa } from '../../../player/estadoDoPachinko'
 import type { Sorteio } from '../../../lib/jogosDeMesa/sorteio'
 import { PASSOS_POR_SEGUNDO } from '../../../regras/cassino/pachinko/fisica'
-import { comecarTrecho, conferencia, NUMEROS_DA_TELA, PARADAS, passosDoTrecho, portaoAberto, soAFesta, umPasso, vazia, type AoAcontecer, type EstadoDaMaquina, type FestaDoPachinko, type RegrasDoPachinko } from '../../../regras/cassino/pachinko/maquina'
+import { comecarTrecho, conferencia, NUMEROS_DA_TELA, PARADAS, passosDoTrecho, portaoAberto, soAFesta, trincaDaFesta, umPasso, vazia, type AoAcontecer, type EstadoDaMaquina, type FestaDoPachinko, type RegrasDoPachinko } from '../../../regras/cassino/pachinko/maquina'
 import { escolhasDoPachinko } from '../../../regras/cassino/pachinko/opcoes'
 
 const MS_POR_PASSO = 1000 / PASSOS_POR_SEGUNDO
@@ -28,6 +28,8 @@ export interface FestaNaVista {
   tipo: FestaDoPachinko
   /** Quantas vezes o portão ainda abre, contando a de agora. */
   aberturas: number
+  /** Em quantas ela começou. */
+  de: number
   entraram: number
   aberto: boolean
   ganhou: number
@@ -121,6 +123,9 @@ export function criarCena({ pedir, verDeNovo, aoAcontecer, aoSaltar }: ContextoD
   const trocarPor = (foto: EstadoDaMaquina): void => {
     estado = estadoNoFio(foto)
     foto.giro?.numeros.forEach((numero, qual) => (ultimos = ultimos.map((antes, i) => (i === qual ? numero : antes))))
+    // A festa que já vinha de antes: esta tela não viu os números pararem, e eles são os que a abriram.
+    const { festa } = foto
+    if (festa !== null) ultimos = ultimos.map(() => trincaDaFesta(festa))
   }
 
   const acabouOTrecho = (agora: number): void => {
@@ -237,7 +242,7 @@ export function criarCena({ pedir, verDeNovo, aoAcontecer, aoSaltar }: ContextoD
       return {
         pronta: true, quintos, valor, reservas, vazia: vazia(estado) && rodando === null && fila.length === 0, soAFesta: soAFesta(estado), regras,
         girando: giro !== null && giro.numeros.length < PARADAS.length,
-        festa: festa === null ? null : { tipo: festa.tipo, aberturas: festa.aberturas, entraram: festa.entraram, aberto: portaoAberto(estado), ganhou: festa.ganhou },
+        festa: festa === null ? null : { tipo: festa.tipo, aberturas: festa.aberturas, de: festa.de, entraram: festa.entraram, aberto: portaoAberto(estado), ganhou: festa.ganhou },
         esperando: paradaDesde !== null && agora - paradaDesde > ESPERANDO_MS,
       }
     },

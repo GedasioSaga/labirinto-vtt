@@ -4,7 +4,7 @@ import { cassinoComConta, contaComPachinko, contaDaFicha, quintosDaConta } from 
 import type { MinigameCassino } from '../../minigames/cassino/tipos'
 import type { Token } from '../../types/map'
 import type { CassinoDaCena } from '../../types/mapa/cassino'
-import { contaNaTela, type CassinoAoVivo } from '../cassinoNoHost'
+import { contaNaTela, type CassinoAoVivo, type SaidaDoCassino } from '../cassinoNoHost'
 import type { GravacaoDoPachinko, SaidaDoPachinko } from '../pachinkoNoHost'
 import type { CassinoMotivoDaRecusa } from '../protocoloDoCassino'
 import type { PachinkoAndarMessage, PachinkoPlayerMessage } from '../protocoloDoPachinko'
@@ -30,8 +30,8 @@ export interface SessaoDoPachinko {
 
 export interface PachinkoNaSessao {
   handle(clientId: string, msg: PachinkoPlayerMessage, world: HostWorld): HostResult
-  /** A foto nova de cada máquina, depois de ler o mapa. */
-  mesasQueMudaram(world: HostWorld): SaidaDoPachinko[]
+  /** A foto nova de cada máquina, depois de ler o mapa, e o aviso a quem está numa que o mestre apagou. */
+  mesasQueMudaram(world: HostWorld): (SaidaDoPachinko | SaidaDoCassino)[]
   aoVivo(mesas: readonly CassinoAoVivo[]): CassinoAoVivo[]
   metodos: SessaoDoPachinko
 }
@@ -44,19 +44,37 @@ export function criarPachinkoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes
     return minigame?.jogo === 'cassino' && minigame.peca === 'pachinko' ? minigame : null
   }
 
-  /** As fichas, os números da ficha do mestre e a aposta mínima podem ter mudado desde a última bola. */
+  /** As fichas, os números da ficha do mestre e a aposta mínima podem ter mudado desde a última bola, e a máquina pode não estar mais lá. */
   const lerOMapa = (world: HostWorld): void => {
     for (const lugar of cassinoNoHost.naRodada('pachinko')) {
       const scene = allScenes(world).find(({ map }) => map.id === lugar.mapId)
+      if (scene === undefined) continue
       const minigame = pecaDaCena(scene, lugar.pinId)
-      const token = scene?.map.tokens.find(({ id }) => id === lugar.tokenId)
-      if (scene !== undefined && minigame !== null && token !== undefined) pachinkoNoHost.acertar(lugar, { minigame, cassino: scene.map.cassino, token })
+      const token = scene.map.tokens.find(({ id }) => id === lugar.tokenId)
+      if (minigame === null) pachinkoNoHost.semPeca(lugar)
+      else if (token !== undefined) pachinkoNoHost.acertar(lugar, { minigame, cassino: scene.map.cassino, token })
     }
   }
 
-  const mesasQueMudaram = (world: HostWorld): SaidaDoPachinko[] => {
+  const apagada = (playerId: string, world: HostWorld): boolean => {
+    const lugar = cassinoNoHost.naRodada('pachinko').find((um) => um.playerId === playerId)
+    const scene = allScenes(world).find(({ map }) => map.id === lugar?.mapId)
+    return lugar !== undefined && scene !== undefined && pecaDaCena(scene, lugar.pinId) === null
+  }
+
+  /** As sessões que já sabem que a máquina delas saiu do mapa. */
+  let jaSabem: ReadonlySet<string> = new Set()
+  /** A máquina parada não pede nada, e sem este aviso a tela dela seguia com a manopla acesa. Uma vez por sessão; quem caiu ouve quando voltar. */
+  const avisarQueSumiu = (world: HostWorld): SaidaDoCassino[] => {
+    const semPeca = cassinoNoHost.naRodada('pachinko').filter(({ playerId, conectada }) => conectada && apagada(playerId, world))
+    const novas = semPeca.filter(({ sessao }) => !jaSabem.has(sessao))
+    jaSabem = new Set(semPeca.map(({ sessao }) => sessao))
+    return novas.flatMap(({ playerId }) => cassinoNoHost.recusar(playerId, 'sumiu'))
+  }
+
+  const mesasQueMudaram: PachinkoNaSessao['mesasQueMudaram'] = (world) => {
     lerOMapa(world)
-    return pachinkoNoHost.fotosQueMudaram()
+    return [...pachinkoNoHost.fotosQueMudaram(), ...avisarQueSumiu(world)]
   }
 
   /** As fichas deste personagem já correm noutro lugar: no bingo, ou na máquina de quem joga com ele em outra tela. */
@@ -93,6 +111,8 @@ export function criarPachinkoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes
     const motivo = msg.forca === null && !pachinkoNoHost.naFesta(playerId) ? null : porQueNaoLanca(playerId, aberta, world)
     // A foto vai antes do trecho: ele só faz sentido por cima da mesa certa.
     const fotos = mesasQueMudaram(world)
+    // Apagada, a foto já é a da mesa parada: com bola ou sem bola, nada mais anda aqui.
+    if (apagada(playerId, world)) return { outbound: fotos.some(({ msg: { type } }) => type === 'cassino.recusado') ? fotos : [...fotos, ...recusar('sumiu').outbound] }
     const trecho = pachinkoNoHost.andar(playerId, msg, motivo)
     if (typeof trecho === 'string') return { outbound: [...fotos, ...recusar(trecho).outbound] }
     return { outbound: [...fotos, ...trecho, ...pachinkoNoHost.fotosQueMudaram()] }

@@ -9,6 +9,7 @@
  * O DINHEIRO anda em quintos de ficha: uma aposta são cinco bolas, e cada bola custa a aposta em quintos. Tudo é inteiro.
  */
 import { criarSorteio, type Sorteio } from '../../../lib/jogosDeMesa/sorteio'
+import type { FestaGuardada } from '../../../types/mapa/cassino'
 import { bolaNova, foiAoRalo, moverBolas, PASSOS_POR_SEGUNDO, type Bola, type OndeBateu } from './fisica'
 import { BOCAS, LUGAR_DA_BOCA, mesaCom, type Boca } from './mesa'
 import type { EscolhasDoPachinko } from './opcoes'
@@ -20,6 +21,8 @@ export const RESERVAS_MAX = 4
 /** O que os três números mostram. */
 export const NUMEROS_DA_TELA = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export const NUMERO_DA_SORTE = 7
+/** Os três iguais que a tabela de prêmios mostra na festa curta. */
+export const TRINCA_DO_EXEMPLO = 3
 
 const passos = (segundos: number): number => Math.round(segundos * PASSOS_POR_SEGUNDO)
 /** Quando cada número para, desde o começo do giro. */
@@ -53,6 +56,8 @@ export interface FestaNaMesa {
   tipo: FestaDoPachinko
   /** Quantas vezes o portão ainda abre, contando a de agora. */
   aberturas: number
+  /** Em quantas ela começou: o mestre pode mudar o número da máquina no meio, e esta festa não muda. */
+  de: number
   /** Bolas que entraram nesta abertura. */
   entraram: number
   /** Desde que abriu; negativo = ainda vai abrir. */
@@ -61,6 +66,8 @@ export interface FestaNaMesa {
   valor: number
   /** O que ela já pagou, em quintos. */
   ganhou: number
+  /** O número dos três iguais que a abriram, na curta. */
+  trinca?: number
 }
 
 export interface EstadoDaMaquina {
@@ -108,8 +115,11 @@ export type AoAcontecer = (evento: EventoDaMaquina) => void
 
 export const maquinaVazia = (regras: RegrasDoPachinko, valor: number, quintos: number): EstadoDaMaquina => ({ regras, valor, n: 0, quintos, bolas: [], reservas: 0, giro: null, festa: null })
 
-/** Uma festa que já vinha de antes: o portão abre de novo, do ponto em que ela estava. */
-export const festaDeVolta = (guardada: Pick<FestaNaMesa, 'tipo' | 'aberturas' | 'entraram' | 'valor'>): FestaNaMesa => ({ ...guardada, passo: -ABRE_EM, ganhou: 0 })
+/** Uma festa que já vinha de antes: o portão abre de novo, do ponto em que ela estava. A guardada por versão antiga conta do que falta. */
+export const festaDeVolta = (guardada: FestaGuardada): FestaNaMesa => ({ ...guardada, de: guardada.de ?? guardada.aberturas, passo: -ABRE_EM, ganhou: guardada.ganhou ?? 0 })
+
+/** Os três iguais que abriram a festa. A curta guardada sem eles mostra os do exemplo da tabela de prêmios. */
+export const trincaDaFesta = ({ tipo, trinca }: Pick<FestaNaMesa, 'tipo' | 'trinca'>): number => (tipo === 'grande' ? NUMERO_DA_SORTE : (trinca ?? TRINCA_DO_EXEMPLO))
 
 /** Nada caindo, girando nem esperando: só aqui se troca a aposta ou a regra. */
 export const vazia = ({ bolas, reservas, giro, festa }: EstadoDaMaquina): boolean => bolas.length === 0 && reservas === 0 && giro === null && festa === null
@@ -153,7 +163,8 @@ function girarNumeros(estado: EstadoDaMaquina, proximoNumero: () => number, aoAc
     const tipo = festaDosNumeros(giro.numeros)
     if (tipo === null) return
     estado.giro = null
-    estado.festa = { tipo, aberturas: aberturasDaFesta(tipo, estado.regras.aberturas), entraram: 0, passo: -ABRE_EM, valor: estado.valor, ganhou: 0 }
+    const aberturas = aberturasDaFesta(tipo, estado.regras.aberturas)
+    estado.festa = { tipo, aberturas, de: aberturas, entraram: 0, passo: -ABRE_EM, valor: estado.valor, ganhou: 0, ...(tipo === 'curta' ? { trinca: numero } : {}) }
     aoAcontecer?.({ tipo: 'festa', festa: tipo })
     return
   }

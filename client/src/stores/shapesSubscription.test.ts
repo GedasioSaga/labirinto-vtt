@@ -101,6 +101,9 @@ describe('subscribeToShapesRedraw', () => {
     expect(onChange).toHaveBeenCalledTimes(1)
     useMapStore.getState().setRelevo(true)
     expect(onChange).toHaveBeenCalledTimes(2)
+    // A vista dos móveis também não mexe em forma: sem ela aqui, o selo do jogo ficava na altura de antes, por cima da peça que subiu.
+    useMapStore.getState().definirVistaDosMoveis('tres-quartos')
+    expect(onChange).toHaveBeenCalledTimes(3)
     unsubscribe()
   })
 

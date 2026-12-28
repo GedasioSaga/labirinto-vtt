@@ -132,6 +132,7 @@ describe('a tela dela', () => {
         await atualizar()
       },
       volta: () => fio.abre(),
+      aberto: () => pagina.getState().cassino !== undefined,
     }
   }
   const texto = (seletor: string): string => document.querySelector(`.kn ${seletor}`)?.textContent ?? ''
@@ -199,6 +200,19 @@ describe('a tela dela', () => {
     expect(botao('Repetir a cartela')?.disabled).toBe(true)
     await chega(mesa('r2'), depois)
     expect(botao('Repetir a cartela')?.disabled).toBe(false)
+  })
+
+  it('o "Confirmar" se desliga com o pedido no caminho, e o foco volta para a tela: o Esc segue fechando', async () => {
+    const { toca, aberto } = await naPagina()
+    await marca({ numeros: NUMEROS, valor: VALOR })
+    const confirmar = botao('Confirmar')
+    confirmar?.focus()
+    await toca('Confirmar')
+    expect(confirmar?.disabled, 'o mestre ainda não respondeu').toBe(true)
+    // O navegador larga o foco do botão desligado na página, fora da tela que ouve as teclas.
+    expect(document.activeElement === document.querySelector('.cassino.kn'), 'o foco voltou para a tela').toBe(true)
+    await act(async () => void document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(aberto()).toBe(false)
   })
 
   it('a cartela que ela tira, ou que a pausa tira, continua marcada como estava, e não vira a da rodada passada', async () => {

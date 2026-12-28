@@ -3,6 +3,7 @@
  * fábrica. Número novo só entra na mesa vazia (`net/pachinkoNoHost.ts`): a bola que já caiu com um peso acaba de cair com ele.
  */
 import { limitarNaFaixa, type Faixa } from '../../faixa'
+import { RAIO_DA_BOLA } from './mesa'
 
 /** `efeito` = só o que se vê e se ouve: vale na hora, sem esperar a mesa. */
 interface Ajuste extends Faixa {
@@ -16,7 +17,7 @@ export const AJUSTES_DO_PACHINKO = {
   ritmo: { minimo: 40, maximo: 100, padrao: 60, nome: 'Tempo entre as bolas', explica: 'Quanto menos, mais bolas caem ao mesmo tempo.' },
   peso: { minimo: 60, maximo: 140, padrao: 100, nome: 'Peso da bola', explica: 'Mais pesada cai mais depressa.' },
   quique: { minimo: 40, maximo: 150, padrao: 100, nome: 'Quique', explica: 'Quanto a bola pula nos pregos.' },
-  folga: { minimo: 88, maximo: 140, padrao: 101, nome: 'Vão da boca do meio', explica: 'Mais aberto, mais bolas entram.' },
+  folga: { minimo: 88, maximo: 140, padrao: 101, nome: 'Vão da boca do meio', explica: `Mais aberto, mais bolas entram. A bola tem ${RAIO_DA_BOLA * 2} mm.` },
   meio: { minimo: 0, maximo: 10, padrao: 3, nome: 'A boca do meio paga', explica: 'Além de girar os três números.' },
   lados: { minimo: 0, maximo: 20, padrao: 7, nome: 'As bocas dos lados pagam', explica: '' },
   portao: { minimo: 1, maximo: 60, padrao: 16, nome: 'Na festa, o portão paga', explica: 'Por bola que entra.' },
