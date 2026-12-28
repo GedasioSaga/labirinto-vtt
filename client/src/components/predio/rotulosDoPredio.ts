@@ -24,7 +24,7 @@ export const PLACA_ESCONDIDA = 'Os jogadores não veem a placa: “Jogadores vee
 export const PLACA_LIDA = 'Cada jogador lê a placa depois de ver a frente do prédio.'
 
 export const NOME_DO_JEITO: Readonly<Record<JeitoDoPredio, string>> = { casa: 'Casa', sobrado: 'Sobrado', apartamento: 'Prédio', torre: 'Torre', templo: 'Templo' }
-export const NOME_DO_MATERIAL: Readonly<Record<MaterialDoPredio, string>> = { reboco: 'Reboco', pedra: 'Pedra', enxaimel: 'Enxaimel', madeira: 'Madeira' }
+export const NOME_DO_MATERIAL: Readonly<Record<MaterialDoPredio, string>> = { reboco: 'Reboco', pedra: 'Pedra', enxaimel: 'Enxaimel', madeira: 'Madeira', tijolo: 'Tijolo', concreto: 'Concreto', vidro: 'Vidro' }
 export const NOME_DA_ALTURA: Readonly<Record<AlturaDoAndar, string>> = { baixa: 'Baixa', media: 'Média', alta: 'Alta' }
 export const A_DA_CENA = 'A da cena'
 

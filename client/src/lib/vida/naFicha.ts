@@ -25,11 +25,11 @@ export function comVidaNaFicha(map: MapData, tokenId: string, vida: VidaDaFicha 
   return comFicha(map, tokenId, (token) => (token.vida === vida ? token : { ...token, vida }))
 }
 
-/** A ficha sai do dia dela: volta a ser a de antes, com a rotina e a ronda que já tinha. */
+/** A ficha sai do dia dela: volta a ser a de antes, com a rotina e a ronda que já tinha, e sem o balão que o guarda dizia. */
 export function semVidaNaFicha(map: MapData, tokenId: string): MapData {
   return comFicha(map, tokenId, (token) => {
     if (token.vida === undefined) return token
-    const { vida: _vida, ...semVida } = token
+    const { vida: _vida, fala: _fala, falaPor: _causa, ...semVida } = token
     return semVida
   })
 }

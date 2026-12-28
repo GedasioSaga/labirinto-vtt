@@ -174,13 +174,13 @@ export function palpiteDoDia(map: MapData, token: Token, jeito: JeitoDaFicha, sa
 }
 
 /**
- * A vida da ficha com o jeito novo e o dia do palpite. A sala do R0 e o "Cone de visão" da ficha ficam; a atenção, a cor
+ * A vida da ficha com o jeito novo e o dia do palpite. A sala do R0, o "Cone de visão" e as falas da ficha ficam; a atenção, a cor
  * e o jeito guardado de antes saem (R2.4): o jeito de fábrica volta ao normal, e o de "Meus jeitos" traz os dele.
  */
 export function vidaComJeito(map: MapData, token: Token, jeito: JeitoDaFicha, salvo?: JeitoSalvo): { vida: VidaDaFicha; faltou: FazerDoDia[] } {
   const { dia, faltou } = palpiteDoDia(map, token, jeito, salvo)
   const antes = token.vida ?? {}
-  const vida: VidaDaFicha = { ...(antes.sala === undefined ? {} : { sala: antes.sala }), jeito, dia, ...(antes.cone === undefined ? {} : { cone: antes.cone }) }
+  const vida: VidaDaFicha = { ...(antes.sala === undefined ? {} : { sala: antes.sala }), jeito, dia, ...(antes.cone === undefined ? {} : { cone: antes.cone }), ...(antes.falas === undefined ? {} : { falas: antes.falas }) }
   if (salvo !== undefined) {
     vida.meuJeito = salvo.id
     if (salvo.atencao !== undefined) vida.atencao = salvo.atencao

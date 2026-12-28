@@ -4,6 +4,7 @@ import { createEmptyMap } from '../lib/mapFactory'
 import type { Figurante } from '../lib/vida/tipos'
 import { type ConeDaFicha, conesDasFichasComVida } from '../lib/vida/cones'
 import { ALCANCE_DO_TIRO, ondaDoBarulho } from '../lib/vida/ouvir'
+import { lerAparencia } from '../lib/vida/gente/aparencia'
 import { type AvisosDaCena, SEM_AVISOS } from '../lib/vida/tiro'
 import type { MapData, Region, RegionPoint, Token } from '../types/map'
 // O bloco da auditoria do R0.3 (no fim) monta paredes; import à parte para as linhas de antes ficarem como estavam.
@@ -488,6 +489,17 @@ describe('hostSession: a vida da jogadora depois da auditoria do R0.3', () => {
     expect(vidas.at(-1)?.gente ?? []).toEqual([])
   })
 
+  it('relógio da vida parado: a época da cena muda, e a gente que a Ana vê troca de roupa na hora, com a mesma cara', () => {
+    const mapa = pracaDaAuditoria(false, { x: 700, y: 400 }, { gente: [{ id: 'g-praca', sala: 'r-praca', quantidade: 1 }] })
+    const gente = [figurante(1, 'g-praca', 500, 300)]
+    // A MESMA lista e a mesma vista: só a época é outra.
+    const vidas = vidasDaAna([{ mapa, gente }, { mapa: { ...mapa, epoca: 'moderno' }, gente }])
+    const roupas = vidas.flatMap((v) => (v?.gente ?? []).map((f) => lerAparencia(f[4])))
+    const [antes, depois] = [roupas.at(0), roupas.at(-1)]
+    expect([antes?.moderno, depois?.moderno]).toEqual([undefined, true])
+    expect(depois?.cara).toBe(antes?.cara)
+  })
+
   it('queda: a conexão nova não herda a vida nem as ondas que a velha já recebeu', () => {
     const mapa = pracaDaAuditoria(false)
     const avisos = ondaEm(mapa, { x: 600, y: 300 })
@@ -766,12 +778,18 @@ describe('hostSession: a caçada e o alcance do guarda não vazam (R4)', () => {
     { tokenId: 'g-tome', sinal: '!', ate: Number.POSITIVE_INFINITY, causa: { tipo: 'ficha', tokenId: 'f-cris' } },
   ]
 
+  /** 28/12/2026: na caçada o vigia também fala em balão, por causa da Cris, que a Ana não vê. */
+  const vigiaQueFala = (): Token => {
+    const base = vigia('pergunta')
+    return { ...base, fala: 'FALA_DO_VIGIA', falaPor: { tipo: 'ficha', tokenId: 'f-cris' }, vida: { ...base.vida, falas: { ligada: true, estranha: 'FRASE_DO_VIGIA' } } }
+  }
+
   it('caçada fora da vista e alcance na sala secreta: as mesmas mensagens, nos mesmos instantes, da mesa calma', () => {
     const calma = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia()], fichasComVida: parados, avisos: (_t, mapa) => avisosDaPraca(mapa) })
-    const comCacada = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigia('pergunta')], fichasComVida: cacada, avisos: (t, mapa) => avisosDaPraca(mapa, t >= 1 ? FLAGRAS : []) })
+    const comCacada = mesa({ gente: (t) => ({ praca: aVista(t), outra: [] }), difunde: A_CADA_TIQUE, guardas: [vigiaQueFala()], fichasComVida: cacada, avisos: (t, mapa) => avisosDaPraca(mapa, t >= 1 ? FLAGRAS : []) })
     expect(comCacada.length).toBe(calma.length)
     comCacada.forEach((e, i) => expect(e, `mensagem ${i}`).toEqual(calma[i]))
-    expect(JSON.stringify(comCacada)).not.toContain('pergunta')
+    for (const segredo of ['pergunta', 'FALA_DO_VIGIA', 'FRASE_DO_VIGIA', 'falaPor']) expect(JSON.stringify(comCacada)).not.toContain(segredo)
   })
 
   it('controle: o "!" do vigia sem causa chega a ela (R4)', () => {

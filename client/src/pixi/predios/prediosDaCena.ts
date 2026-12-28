@@ -5,20 +5,29 @@
 import type { Container } from 'pixi.js'
 import { corPadraoDoModelo } from '../../lib/telhado/paletas'
 import { prediosDoMapa } from '../../regras/predio'
-import { materialDoPredio, textoDaPlaca } from '../../regras/predioNaCena'
+import { fachadaDeHoje, materialDoPredio, textoDaPlaca } from '../../regras/predioNaCena'
 import { COR_DO_MATERIAL } from '../../texturas/fachada/pintarFachada'
 import type { MapData, Region } from '../../types/map'
 import { telhadoParaDesenhar, type TelhadoParaDesenhar } from '../telhadosRenderer'
 import type { PredioParaDesenhar, PrediosRenderer } from './prediosRenderer'
 
-export function prediosParaDesenhar(mapa: Pick<MapData, 'walls' | 'grid' | 'predios'>, salas: readonly Region[], camadaDe: (sala: Region) => Container): PredioParaDesenhar[] {
+export function prediosParaDesenhar(mapa: Pick<MapData, 'walls' | 'grid' | 'predios' | 'epoca'>, salas: readonly Region[], camadaDe: (sala: Region) => Container): PredioParaDesenhar[] {
   const porId = new Map(salas.map((s) => [s.id, s]))
   return prediosDoMapa({ ...mapa, regions: [...salas] }).flatMap((predio) => {
     const sala = porId.get(predio.salaId)
     const dado = sala?.room?.predio
     if (sala === undefined || dado === undefined) return []
-    const material = materialDoPredio(dado)
-    return [{ predio, material, corDaParede: dado.corDaParede ?? COR_DO_MATERIAL[material], placa: textoDaPlaca(sala), camada: camadaDe(sala) }]
+    const material = materialDoPredio(dado, mapa.epoca)
+    return [
+      {
+        predio,
+        material,
+        ...(fachadaDeHoje(dado, mapa.epoca) ? { moderna: true as const } : {}),
+        corDaParede: dado.corDaParede ?? COR_DO_MATERIAL[material],
+        placa: textoDaPlaca(sala),
+        camada: camadaDe(sala),
+      },
+    ]
   })
 }
 

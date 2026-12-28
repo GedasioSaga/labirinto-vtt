@@ -5,6 +5,7 @@ import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
+import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
@@ -49,6 +50,7 @@ import { moradiaDoArquivo } from './doMapFile/moradiaDoArquivo'
 import { cassinoDoArquivo } from './doMapFile/cassinoDoArquivo'
 import { fichaComCensoDoArquivo, fichaComVidaDoArquivo, genteDoArquivo, vidaDaCenaDoArquivo } from './doMapFile/vidaDoArquivo'
 import { prediosDoArquivo, salaComPredioDoArquivo } from './doMapFile/predioDoArquivo'
+import { epocaDoArquivo } from './doMapFile/epocaDoArquivo'
 import { fichaComAuraDoArquivo } from './auras'
 import { fichaComFormaDoArquivo } from './formaVisivel'
 import { perigosFromFile } from './perigo'
@@ -603,11 +605,11 @@ function deserializeMapFields(json: string): MapData {
     // ausente; só inteiro positivo até o teto fica (`readMoedas`).
     tokens: entityList(parsed.tokens).map((fichaDoArquivo) => {
       // FALA da patrulha só existe enquanto a ficha espera no ponto; salva no
-      // meio de uma fala, o mapa reaberto (patrulha parada) não a mostra.
+      // meio de uma fala, o mapa reaberto (patrulha parada) não a mostra. `falaPor` (a causa da fala do guarda) sai com ela.
       // `aBordo`, `embarcavel` e `passoDoBarco` (VEÍCULO na tela do jogador) são marcas de FIO: arquivo que as traga as perde.
       // `pino` (cor do pino no MAPA DE CONTINENTE, na tela do jogador) idem.
       // `fotoDaForma` (MUDAR FICHA na tela do jogador) idem: a imagem da forma só o recorte escreve.
-      const { fala: _falaDaRonda, aBordo: _aBordo, embarcavel: _embarcavel, passoDoBarco: _passoDoBarco, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
+      const { fala: _falaDaRonda, falaPor: _causaDaFala, aBordo: _aBordo, embarcavel: _embarcavel, passoDoBarco: _passoDoBarco, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
       // AURA e MUDAR FICHA (`aura`, `formaVisivel`): ausentes continuam ausentes; tortas somem e a ficha abre sem aura, na imagem base.
       // VIDA (rotina de NPC, R0.1) e CENSO (Cidade viva, V4): leitor tolerante, ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
       const lido = fichaDoFormato8(fichaComCensoDoArquivo(fichaComVidaDoArquivo(fichaComFormaDoArquivo(fichaComAuraDoArquivo(tokenVehicleFromFile(fichaComRotinaDoArquivo(withoutLentMark(withoutContract(tokenPublicNameFromFile(fichaComCorpoDoArquivo({ ...t, image: t.image ?? null }, lerObjetoDoArquivo)))))))))))
@@ -711,6 +713,7 @@ function deserializeMapFields(json: string): MapData {
     ...bancasDaFeiraDoArquivo(parsed.bancasDaFeira), // AS BANCAS DA FEIRA: quais objetos ela pôs, para sair com ela; ausente continua ausente.
     ...cassinoDoArquivo(parsed.cassino), // O CASSINO: as fichas de cada um e o prêmio que cresce (`doMapFile/cassinoDoArquivo.ts`); ausente continua ausente.
     ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
+    ...epocaDoArquivo(parsed.epoca), // A ÉPOCA DA CENA: ausente continua ausente.
     ...prediosDoArquivo(parsed.predios), // PRÉDIOS (Cidade viva, A0): os efeitos; o prédio da sala vem em `regions` (`doMapFile/predioDoArquivo.ts`).
     frame: parsed.frame ?? null,
     fog: parsed.fog ?? { mode: 'none', revealed: [] },
@@ -791,6 +794,8 @@ function deserializeMapFields(json: string): MapData {
     ...gasDoArquivo(parsed.gas),
     // RASTROS (16/12/2026): campo opcional, grava o formato 5; mapa sem ele abre igual (as marcas nunca vão ao arquivo).
     ...rastrosDoArquivo(parsed.rastros),
+    // TRILHOS (28/12/2026): campo opcional, grava o formato 24; mapa sem ele abre igual.
+    ...trilhosDoArquivo(parsed.trilhos),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

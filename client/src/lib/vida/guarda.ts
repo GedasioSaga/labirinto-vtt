@@ -1,8 +1,10 @@
 import type { MapData, Token } from '../../types/map'
 import type { AoFlagrar } from '../../types/mapa/vida'
 import { estaCongelada } from '../../regras/congelado'
+import { atravessaOBarranco } from '../../regras/movimento/jeito'
 import type { VistaDoJuiz } from '../../regras/vida/juiz'
 import { segmentsIntersect } from '../collision'
+import { faixaDoBarranco } from '../caminhamento/faixaDoBarranco'
 import type { TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
 import { pisoDe } from '../pisos'
 import { ALARME } from '../../regras/vida/alarme'
@@ -96,6 +98,8 @@ export const GUARDA = {
    * vendo a Ana pelo vão (o "sem ver" nunca vencia). 0 = desligado.
    */
   correParadoMs: 4000,
+  /** A mesma frase do guarda só volta ao balão passado isto (`falaDoGuarda.ts`). */
+  falaDeNovoMs: 15_000,
   /** Quem largou a caçada assim não liga para ela por isto (ms): outro guarda, que chega, fica com ela. */
   correParadoFolgaMs: 10_000,
   /**
@@ -237,20 +241,38 @@ export interface PassoDoGuarda {
   chave: string
 }
 
+/** Quem corre: onde está e o jeito de andar (quem escala ou voa passa por cima do barranco). */
+type QuemVem = Ponto & Pick<Token, 'movimento'>
+
+/** Os lados do alvo a que se chega: do mesmo lado da terra que ele e, se der, sem encostar nela. */
+function ladosForaDoBarranco(map: MapData, lados: Ponto[], alvo: Ponto, de: QuemVem, piso: number): Ponto[] {
+  const faixa = atravessaOBarranco(de) ? undefined : faixaDoBarranco(map, piso, map.grid / 2)
+  if (faixa === undefined) return lados
+  const doLadoDele = lados.filter((p) => !faixa.naTerra(p) && !faixa.cruzaATerra(p, alvo))
+  const folgados = doLadoDele.filter((p) => !faixa.dentro(p))
+  return folgados.length > 0 ? folgados : doLadoDele
+}
+
+/** A terra do barranco está no meio dos dois: a visão passa por cima dela, o braço não. */
+function barrancoEntre(map: MapData, guarda: Token, ela: Ponto): boolean {
+  return !atravessaOBarranco(guarda) && faixaDoBarranco(map, pisoDe(guarda), map.grid / 2)?.cruzaATerra(guarda, ela) === true
+}
+
 /** Um ponto livre colado na ficha `alvo`, do lado de quem vem de `de`: o destino de quem corre (a ficha em si barra). */
-export function pontoPertoDoAlvo(map: MapData, alvo: Ponto, de: Ponto, piso: number, tentativa: number): Ponto {
+export function pontoPertoDoAlvo(map: MapData, alvo: Ponto, de: QuemVem, piso: number, tentativa: number): Ponto {
   const g = map.grid
   const segmentos = segmentosDoPiso(map, piso)
   const livre = (a: Ponto, b: Ponto): boolean => !segmentos.some((s) => segmentsIntersect(a, b, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }))
   // Ponto com outra ficha em cima (fora quem anda) não serve: o caminho até ele diria "ocupado".
   const ocupado = (p: Ponto): boolean => map.tokens.some((t) => (t.x !== de.x || t.y !== de.y) && Math.hypot(t.x - p.x, t.y - p.y) < g * 0.8)
   // A 1 casa dela, nas 8 direções, e sem parede até 1,45 casa (o ponto não cola na parede): dali ela está ao alcance (1,5).
-  const lados: Ponto[] = []
+  const emVoltaDele: Ponto[] = []
   for (let k = 0; k < 8; k += 1) {
     const a = (k * Math.PI) / 4
     const p = { x: alvo.x + Math.cos(a) * g, y: alvo.y + Math.sin(a) * g }
-    if (p.x > 0 && p.y > 0 && livre(alvo, { x: alvo.x + Math.cos(a) * g * 1.45, y: alvo.y + Math.sin(a) * g * 1.45 }) && !ocupado(p)) lados.push(p)
+    if (p.x > 0 && p.y > 0 && livre(alvo, { x: alvo.x + Math.cos(a) * g * 1.45, y: alvo.y + Math.sin(a) * g * 1.45 }) && !ocupado(p)) emVoltaDele.push(p)
   }
+  const lados = ladosForaDoBarranco(map, emVoltaDele, alvo, de, piso)
   const centro = { x: (Math.floor(alvo.x / g) + 0.5) * g, y: (Math.floor(alvo.y / g) + 0.5) * g }
   if (lados.length === 0) return centro
   lados.sort((a, b) => Math.hypot(a.x - de.x, a.y - de.y) - Math.hypot(b.x - de.x, b.y - de.y))
@@ -374,7 +396,7 @@ function centroDaCasa(p: Ponto, grid: number): Ponto {
 }
 
 /** Até 3 pontos num raio de 5 casas do último lugar onde a viu: perto dele e outros sorteados na sala dele. */
-function pontosDaProcura(map: MapData, foco: Ponto, de: Ponto, piso: number, sorte: Sorte, ajuste: AjusteDoGuarda): Ponto[] {
+function pontosDaProcura(map: MapData, foco: Ponto, de: QuemVem, piso: number, sorte: Sorte, ajuste: AjusteDoGuarda): Ponto[] {
   const pontos: Ponto[] = [pontoPertoDoAlvo(map, foco, de, piso, 0)]
   const salaId = salaOnde(map, foco, piso)
   const sala = salaId === null ? null : salaDaVida(map, salaId)
@@ -544,7 +566,7 @@ export function guardasNaCena(e: EntradaDosGuardas): GuardasNaCena {
         const p0 = g.paradoEm
         const paradoEm = p0 !== undefined && Math.hypot(p0.x - token.x, p0.y - token.y) < PARADO_NA_CORRIDA_CASAS * grid ? p0 : { x: token.x, y: token.y, desde: agora }
         estado = { ...estado, guarda: { ...g, semVerDesde, foco, paradoEm, ...comVista } }
-        if (veEla && casasAte <= ajuste.alcanceCasas) {
+        if (veEla && casasAte <= ajuste.alcanceCasas && !barrancoEntre(map, token, ela)) {
           ir('alcancou', { foco, ...comVista })
           estado = encarar(alvo)
           eventos.push({ tipo: 'alcancou', guarda: token.id, ...(alvo === undefined ? {} : { ficha: alvo }), em: agora })
@@ -701,13 +723,14 @@ export function fazerAndar(fichas: Fichas, guarda: string, agora: number): Map<s
 }
 
 /**
- * Os prazos de uma ficha andam `ms`: a espera, a fase do guarda, a folga e o "parado desde". O "Fazer andar" e a PAUSA
+ * Os prazos de uma ficha andam `ms`: a espera, a fase do guarda, a folga, a fala e o "parado desde". O "Fazer andar" e a PAUSA
  * (R4.4: o relógio dos NPCs parou; o da mesa, não) usam o mesmo empurrão, e nada vence no tempo parado.
  */
 export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
   if (ms <= 0) return f
   const g = f.guarda
   const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.vistaEm === undefined ? {} : { vistaEm: g.vistaEm + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }), ...(g.paradoEm === undefined ? {} : { paradoEm: { ...g.paradoEm, desde: g.paradoEm.desde + ms } }) }
+  const fala = f.fala === undefined ? undefined : { ...f.fala, ...(f.fala.ate === undefined ? {} : { ate: f.fala.ate + ms }), ditas: Object.fromEntries(Object.entries(f.fala.ditas).map(([hora, em]): [string, number] => [hora, em + ms])) }
   const ignora = f.ignora === undefined ? undefined : Object.fromEntries(Object.entries(f.ignora).map(([id, ate]): [string, number] => [id, ate + ms]))
   return {
     ...f,
@@ -715,6 +738,7 @@ export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
     ...(f.olhaEmVolta === undefined ? {} : { olhaEmVolta: { ...f.olhaEmVolta, ate: f.olhaEmVolta.ate + ms } }),
     ...(guarda === undefined ? {} : { guarda }),
     ...(ignora === undefined ? {} : { ignora }),
+    ...(fala === undefined ? {} : { fala }),
     ...(f.parado === undefined ? {} : { parado: { desde: f.parado.desde + ms } }),
   }
 }

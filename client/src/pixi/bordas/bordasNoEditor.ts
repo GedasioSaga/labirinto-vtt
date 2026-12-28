@@ -3,9 +3,11 @@ import { noOcioso } from '../../lib/noOcioso'
 import type { Caixa } from '../../lib/texturas'
 import { mapaDoPiso } from '../../lib/pisos'
 import { contaDasBordas, pecasDaImagem, type MapaDasBordas } from '../../regras/bordas/pecas'
+import { blocosDosTrilhos } from '../../regras/ferrovia/blocos'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { BlocoDeBordas } from '../../types/mapa/bordas'
+import type { BlocoDeTrilhos } from '../../types/mapa/ferrovia'
 import { criarDesenhoDasBordas, type DesenhoDasBordas } from './desenhoDasBordas'
 
 export interface BordasNoEditor {
@@ -26,6 +28,12 @@ function chaves(map: MapaDasBordas, piso: number): readonly unknown[] {
   return [map.id, map.width, map.height, map.grid, map.bordas, map.floor, map.texturas, map.regions, map.drawings, map.walls, map.aguas, map.stairs, map.penhascos, piso]
 }
 
+/** Os trilhos que tiram o mato de cima deles: os do piso em edição (`matoNoTrilho.ts`). */
+function trilhosDoPiso(): readonly BlocoDeTrilhos[] {
+  const { map, pisoAtivo } = useMapStore.getState()
+  return map.trilhos === undefined ? [] : blocosDosTrilhos(mapaDoPiso(map, pisoAtivo).trilhos ?? [], map.grid, true)
+}
+
 /**
  * BORDAS VIVAS NO EDITOR (22/12/2026, itens 6 e 7): o capim, a pedra e a sujeira que nascem na beira e no pé da parede.
  * Assina a store sozinho e se desliga quando a camada é destruída.
@@ -39,9 +47,11 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
   let desenho: DesenhoDasBordas | null = null
   let vista: Caixa | null = null
   let desistir: (() => void) | null = null
+  let blocosNaTela: readonly BlocoDeBordas[] = []
 
   function mostrar(blocos: readonly BlocoDeBordas[], grid: number): void {
     camada.visible = true
+    blocosNaTela = blocos
     if (blocos.length === 0) {
       desenho?.destruir()
       desenho = null
@@ -51,7 +61,7 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
         desenho.ajustarAVista(vista)
         camada.addChild(desenho.no)
       }
-      desenho.atualizar(blocos, grid)
+      desenho.atualizar(blocos, grid, trilhosDoPiso())
     }
     el.dataset.bordas = String(desenho?.quantas() ?? 0)
   }
@@ -101,8 +111,16 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
     },
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
+  // O trilho não muda a conta do mato, só o que se desenha dele. Com uma conta em curso, ela mesma mostra no fim.
+  const pararDosTrilhos = useMapStore.subscribe(
+    (s) => s.map.trilhos,
+    () => {
+      if (desistir === null && desenho !== null) mostrar(blocosNaTela, useMapStore.getState().map.grid)
+    },
+  )
   camada.on('destroyed', () => {
     parar()
+    pararDosTrilhos()
     desistir?.()
     desenho?.destruir()
     desenho = null
@@ -118,7 +136,7 @@ export function criarBordasNoEditor({ el }: { el: HTMLElement }): BordasNoEditor
       const blocos = pecasDaImagem(map)
       if (blocos.length === 0) return null
       const daImagem = criarDesenhoDasBordas()
-      daImagem.atualizar(blocos, map.grid)
+      daImagem.atualizar(blocos, map.grid, blocosDosTrilhos(map.trilhos ?? [], map.grid, false))
       // Quem chama destrói o nó, e com ele o uso do atlas.
       daImagem.no.on('destroyed', () => daImagem.destruir())
       await daImagem.pronto()

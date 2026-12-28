@@ -6,7 +6,7 @@ import { DEFAULT_TEXT_FONT_FAMILY } from '../../lib/drawingFactory'
 import { contornoDoTom } from '../meioTermo/barranco'
 import { PALETA_MEIO_TERMO } from '../meioTermo/paleta'
 import { hash, luz, rgb } from '../ruido'
-import { css } from './pintarFachada'
+import { css } from './tracos'
 
 /** Em casas. A altura cabe entre a porta do térreo e a janela do andar de cima. */
 export const ALTURA_DA_PLACA = 0.4

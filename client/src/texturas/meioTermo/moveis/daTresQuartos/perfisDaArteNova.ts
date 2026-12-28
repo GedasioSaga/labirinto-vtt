@@ -69,4 +69,16 @@ export const PERFIS_DA_ARTE_NOVA = {
   barcoNaufragado: DE_LUZ_PROPRIA,
   mastroDeCima: DE_LUZ_PROPRIA,
   mesaDeAlquimia: DE_LUZ_PROPRIA,
+  // A cena do crime (28/12/2026): só a fita, que sobe nas estacas, e a maleta têm volume. O resto é rente ou miúdo
+  // demais para ganhar beirada: a tenda do marcador virava um bloco.
+  fitaDeIsolamento: DERIVADO,
+  marcadorDeProva: DE_LUZ_PROPRIA,
+  contornoDeGiz: DE_LUZ_PROPRIA,
+  capsulasNoChao: DE_LUZ_PROPRIA,
+  pegadasNoChao: DE_LUZ_PROPRIA,
+  maletaDePericia: DERIVADO,
+  marcaDeArrasto: DE_LUZ_PROPRIA,
+  manchaDeLuminol: DE_LUZ_PROPRIA,
+  pistolaNoChao: DE_LUZ_PROPRIA,
+  celularNoChao: DE_LUZ_PROPRIA,
 } as const satisfies Record<IdDaArteNova, PerfilDoTresQuartos>

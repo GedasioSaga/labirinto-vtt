@@ -20,6 +20,7 @@ import type { AcoesDasAreasPresas } from './fatiaDasAreasPresas'
 import type { AcoesDasBordas } from './fatiaDasBordas'
 import type { AcoesDasCoberturas } from './fatiaDasCoberturas'
 import type { AcoesDosPredios } from './fatiaDosPredios'
+import type { AcoesDaEpoca } from './fatiaDaEpoca'
 import type { AcoesDasSombras } from './fatiaDasSombras'
 import type { AcoesDoAvisoDeUso } from './fatiaDoAvisoDeUso'
 import type { AcoesDoEco } from './fatiaDoEco'
@@ -30,7 +31,7 @@ import type { AcoesDoVisualDasFichas } from './fatiaDoVisualDasFichas'
 import type { AcoesDoVisualNovo } from './fatiaDoVisualNovo'
 
 /** As ações do visual novo (goal de 22/12/2026), uma interface por assunto. */
-type AcoesDoGoal2212 = AcoesDoVisualNovo & AcoesDasSombras & AcoesDasBordas & AcoesDosConjuntos & AcoesDaMasmorra & AcoesDasCoberturas & AcoesDaEdicaoEmMassa & AcoesDoVideo & AcoesDoMovimento & AcoesDoVisualDasFichas & AcoesDasAreasPresas & AcoesDoAvisoDeUso & AcoesDoEco & AcoesDosPredios
+type AcoesDoGoal2212 = AcoesDoVisualNovo & AcoesDasSombras & AcoesDasBordas & AcoesDosConjuntos & AcoesDaMasmorra & AcoesDasCoberturas & AcoesDaEdicaoEmMassa & AcoesDoVideo & AcoesDoMovimento & AcoesDoVisualDasFichas & AcoesDasAreasPresas & AcoesDoAvisoDeUso & AcoesDoEco & AcoesDosPredios & AcoesDaEpoca
 
 /**
  * O estado inteiro da store do mapa (`useMapStore`, `stores/mapStore.ts`), em

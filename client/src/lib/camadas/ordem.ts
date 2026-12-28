@@ -85,6 +85,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // PLATAFORMAS (mecânica 3b, `pixi/plataformasNoEditor.ts`): acima das poças, abaixo do relevo. Contam como Chão.
   faixa('plataformasDoMapa', [], ['chao']),
   faixa('relevoContainer', [], ['terreno']),
+  // TRILHOS (28/12/2026, `pixi/ferrovia/trilhosNoMapa.ts`): por cima da água e do abismo, que a ponte atravessa. Contam como Terreno.
+  faixa('trilhosDoMapa', [], ['terreno']),
   // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelas', [], ['chao']),
   // AS MARCAS DO MESTRE NO CHÃO (27/12/2026): o gatilho de área, o "Quem manda aqui" e as setas da esteira ficavam logo
@@ -224,6 +226,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // BARRANCO: em Terreno, logo acima do relevo, com a máscara do conhecido (no editor mora dentro do relevoContainer).
   faixa('barrancoMask', [], ['terreno'], SOB),
   faixa('barrancoContainer', [], ['terreno'], SOB),
+  // TRILHOS (28/12/2026): como no editor, por cima da água e do abismo, com a máscara do conhecido.
+  faixa('trilhosMask', [], ['terreno'], SOB),
+  faixa('trilhosContainer', [], ['terreno'], SOB),
   // O CLARO DA JANELA (22/12/2026, item 13, `player/vista/clarosDasJanelasNaCena.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelasMask', [], ['chao'], SOB),
   faixa('claroDasJanelas', [], ['chao'], SOB),

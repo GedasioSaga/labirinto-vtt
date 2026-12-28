@@ -39,15 +39,17 @@ describe('caracterização do motor dos móveis', () => {
     // de antes, medida à parte, continua 58315499 de cima e 335884541 na 3/4: nenhum móvel antigo mudou.
     // 27/12/2026 (a chave `GRADES_QUE_ABREM` ligada): só `jaulaDeChao`, porque a jaula nova nasce vazia, para caber uma ficha. Com ela na
     // versão de partida (o preso desenhado, a das jaulas já postas), as digitais seguem 3274289694 e 177462952.
+    // 28/12/2026: 575 -> 585, com os 10 da cena do crime. Medida à parte, a digital dos 575 de antes continua 2509973878 de
+    // cima e 2942116061 na 3/4.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 2509973878,
-        "tipos": 575,
-        "tresQuartos": 2942116061,
+        "deCima": 3395457396,
+        "tipos": 585,
+        "tresQuartos": 2672578269,
       }
     `)
   }, 600_000)

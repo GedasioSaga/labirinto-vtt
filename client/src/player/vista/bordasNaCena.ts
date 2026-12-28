@@ -2,9 +2,11 @@ import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import { criarDesenhoDasBordas, type DesenhoDasBordas } from '../../pixi/bordas/desenhoDasBordas'
 import type { BlocoDeBordas } from '../../types/mapa/bordas'
+import type { BlocoDeTrilhos } from '../../types/mapa/ferrovia'
 
 export interface BordasNaCena {
-  atualizar: (blocos: readonly BlocoDeBordas[] | undefined, grid: number) => void
+  /** `trilhos` = os que ela vê: o mato que cai em cima deles não é desenhado. */
+  atualizar: (blocos: readonly BlocoDeBordas[] | undefined, grid: number, trilhos?: readonly BlocoDeTrilhos[]) => void
   ajustarAVista: (vista: Caixa | null) => void
 }
 
@@ -31,7 +33,7 @@ export function montarBordasNaCena(el: HTMLElement, knownMask: Graphics): { bord
     bordasMask,
     bordasContainer,
     bordas: {
-      atualizar(blocos, grid) {
+      atualizar(blocos, grid, trilhos) {
         if (blocos === undefined || blocos.length === 0) {
           desenho?.destruir()
           desenho = null
@@ -41,7 +43,7 @@ export function montarBordasNaCena(el: HTMLElement, knownMask: Graphics): { bord
             desenho.ajustarAVista(vista)
             bordasContainer.addChild(desenho.no)
           }
-          desenho.atualizar(blocos, grid)
+          desenho.atualizar(blocos, grid, trilhos)
         }
         bordasContainer.visible = desenho !== null
         el.dataset.bordas = String(desenho?.quantas() ?? 0)

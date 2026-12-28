@@ -1,7 +1,7 @@
 /**
  * A TABELA DOS TIPOS DO EDITOR (análise de 18/11/2026, seção 3, causa 1).
  *
- * O editor tem 14 tipos de objeto selecionável (`SelectionKind`), e cada
+ * O editor tem 15 tipos de objeto selecionável (`SelectionKind`), e cada
  * operação de conjunto tinha a própria lista deles escrita à mão: caixa,
  * mover, alinhar, levar ao piso, nascer no piso. Todo tipo novo das Fases 2 e
  * 4 (carimbo, pino, zona, água, risco do Barranco, abismo) escapou de alguma.
@@ -22,7 +22,7 @@
  * por quase todo o resto (carimbos, água, barranco, abismo). Um import de
  * valor daqui para qualquer um deles fecharia um ciclo.
  */
-import type { Abismo, Agua, Carimbo, ConcealZone, Drawing, FloorPiece, Light, MapData, NoPiso, Pin, Prop, Region, RiscoDeBarranco, Stair, Token, Wall } from '../types/map'
+import type { Abismo, Agua, Carimbo, ConcealZone, Drawing, FloorPiece, Light, MapData, NoPiso, Pin, Prop, Region, RiscoDeBarranco, Stair, Token, Trilho, Wall } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import type { AreaSelection } from './areaSelection'
 
@@ -41,6 +41,7 @@ export interface EntidadePorTipo {
   agua: Agua
   barranco: RiscoDeBarranco
   abismo: Abismo
+  trilho: Trilho
   floor: FloorPiece
 }
 
@@ -94,6 +95,11 @@ export const TIPOS_DO_EDITOR: { readonly [K in SelectionKind]: TipoDoEditor<K> }
     comLista: (map, abismos) => (map.abismos === undefined ? map : { ...map, abismos }),
     naArea: 'abismos',
   },
+  trilho: {
+    lista: (map) => map.trilhos ?? [],
+    comLista: (map, trilhos) => (map.trilhos === undefined ? map : { ...map, trilhos }),
+    naArea: 'trilhos',
+  },
   floor: { lista: (map) => map.floor, comLista: (map, floor) => ({ ...map, floor }), naArea: 'pecasDeChao' },
 }
 
@@ -103,7 +109,7 @@ export function ehTipoDoEditor(chave: string): chave is SelectionKind {
 }
 
 /**
- * Os 14 tipos, na ordem das linhas da tabela — a mesma em que a seleção por
+ * Os 15 tipos, na ordem das linhas da tabela — a mesma em que a seleção por
  * área sempre os listou, com a peça de chão (que entrou por último) no fim.
  * Sai das chaves da própria tabela: não há segunda lista para esquecer.
  */
