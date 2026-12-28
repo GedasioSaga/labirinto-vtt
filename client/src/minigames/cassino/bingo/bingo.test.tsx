@@ -55,6 +55,7 @@ describe('a tela do bingo', () => {
   const naPagina = async (...comeco: object[]) => {
     let fio = new Fio()
     const pagina = createPlayerConnection({ url: 'ws://host/ws', code: 'PR12AB', name: 'Ana', storage: null, createSocket: () => (fio = new Fio()) })
+    largar?.()
     largar = () => pagina.close()
     const atualizar = () => {
       const { cassino } = pagina.getState()
@@ -142,6 +143,34 @@ describe('a tela do bingo', () => {
     await passar(VOO_MS + 20)
     expect(marcadas()).toEqual([[2, 16], [7, 21]])
     expect(mandou('bingo.gritar'), 'ninguém grita por ela').toEqual([])
+  })
+
+  it('quem caiu e volta na mesma página, ou pelo convite, acha marcado o que saiu sem ela, e só isso; com o mestre cantando, a tela diz de quem é a vez', async () => {
+    const { diz, clica } = await naPagina(GLOBO, foto({ ...comigo, sairam: [] }, {}))
+    await diz(foto({ ...comigo, sairam: [2] }))
+    await passar(VOO_MS + 20)
+    await diz(foto({ ...comigo, sairam: [2, 7] }))
+    await passar(VOO_MS + 20)
+    await clica(casa(1, 7))
+    expect(marcadas(), 'o 2 ela deixou passar').toEqual([[], [7]])
+
+    const volta = { ...GLOBO, volta: true }
+    const caida = [2, 7, 1, 16, 31, 46, 3]
+    await diz(volta, foto({ ...comigo, sairam: caida }))
+    expect({ marcadas: marcadas(), falta: texto('.cas-recado') }, 'a última ainda voa: é com ela').toEqual({ marcadas: [[1, 16, 31, 46], [1, 7]], falta: 'Falta uma!' })
+    await passar(VOO_MS + 20)
+    await clica(casa(0, 16))
+    await diz(foto({ ...comigo, sairam: [...caida, 61] }))
+    await passar(VOO_MS + 20)
+    expect(marcadas(), 'o que ela tirou não volta, e a bola nova é com ela').toEqual([[1, 31, 46], [1, 7]])
+    await diz(volta, foto({ ...comigo, sairam: [...caida, 61, 62] }, { desdeMs: 1_500 }))
+    expect(marcadas(), 'uma bola só na queda, e já lida pela sala').toEqual([[1, 31, 46, 62], [1, 7]])
+
+    // Ela saiu com a cartela, e o mestre a chamou: a foto do convite não traz as bolas.
+    const pagina = await naPagina({ ...GLOBO, convite: true }, foto({ sairam: [] }, {}))
+    await pagina.clica(botao('Jogar'))
+    await pagina.diz(foto({ ...comigo, sairam: [1, 16, 31, 46, 61], mestreCanta: true }, { desdeMs: 9_000 }))
+    expect({ marcadas: marcadas()[0], pronta: botao('LINHA!')?.dataset.pronta, agora: texto('.cas-rodada strong') }).toEqual({ marcadas: [1, 16, 31, 46, 61], pronta: 'true', agora: 'O mestre canta a próxima' })
   })
 
   it('o grito: à toa carimba a cartela dela e cala; o dos outros só se lê; tarde não castiga; certo paga a linha na hora, e o bingo no fim', async () => {

@@ -85,6 +85,8 @@ export interface FotoDoBingo {
   meu?: MeuNoBingo
   /** Só com a opção do mestre ligada: quem está mais perto do prêmio em jogo. */
   faltas?: readonly FaltaDeAlguem[]
+  /** A próxima bola só sai quando o mestre apertar: sem isto a tela dela mostra um globo que gira sem fim. */
+  mestreCanta?: true
 }
 
 export interface BingoMesaMessage {
@@ -195,6 +197,7 @@ function lerFoto(valor: unknown): FotoDoBingo | null {
     ...(grito === null ? {} : { grito }),
     ...(meu === null ? {} : { meu }),
     ...(perto.length === 0 ? {} : { faltas: perto.slice(0, NOMES_NA_FOTO) }),
+    ...(valor.mestreCanta === true ? { mestreCanta: true as const } : {}),
   }
 }
 

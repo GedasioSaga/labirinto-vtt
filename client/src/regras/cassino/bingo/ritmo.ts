@@ -25,6 +25,8 @@ export const PRONTOS_MS = 5_000
 
 /** Do globo até a bola estar grande na tela: antes disso ninguém leu o número. */
 export const vooMs = (vao: number): number => Math.min(700, Math.round(vao * 0.35))
+/** O voo da última bola desta mesa, pelo que todo mundo vê dela. */
+export const vooDaVez = ({ premio, sairam, ritmo = 'normal' }: { premio: PremioDoBingo; sairam: readonly number[]; ritmo?: RitmoDoBingo }): number => vooMs(vaoMs(premio, sairam.length, ritmo))
 
 /** Gritaram: o globo para, e quem fechou com a mesma bola ainda reparte. */
 export const CONFERE_MS = 3_000

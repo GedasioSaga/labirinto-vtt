@@ -29,7 +29,7 @@ interface MestreNoBingoProps {
 export function MestreNoBingo({ minigame, bingo, mandar, aoFechar }: MestreNoBingoProps): JSX.Element {
   const mesa = useMemo(() => mesaDoMestre(bingo), [bingo])
   // Ele levantou e voltou no meio da rodada: o que já saiu vem marcado, como para quem recarregou a página.
-  const [jaMarcadas] = useState(() => ({ rodada: mesa.rodada, bolas: mesa.sairam.length }))
+  const [jaMarcadas] = useState(() => ({ rodada: mesa.rodada, numeros: mesa.sairam }))
   const { npc, apostaMinima, som, festa, partes, bingo: opcoes } = minigame
   const cassino: CassinoDoJogador = {
     sessao: 'mestre',

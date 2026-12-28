@@ -2,15 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { GritoNaTela } from '../../../net/protocoloDoBingo'
 import type { MesaDoBingo } from '../../../player/estadoDoBingo'
 import { festaDoBingo } from '../../../regras/cassino/bingo/festa'
-import { vaoMs, vooMs } from '../../../regras/cassino/bingo/ritmo'
+import { vooDaVez } from '../../../regras/cassino/bingo/ritmo'
 import { pausaDaFestaMs } from '../../../regras/cassino/festa'
 import type { SomDaMaquina } from '../tela/audio'
 import type { ForcasDaFesta, MaoNaFesta } from '../tela/useFestaEmCena'
 
 /** A RODADA EM CENA: quando a bola chega à frente, o grito que acabou de acontecer, e a festa de quem ganhou. */
-
-/** Da bola cantada até ela estar grande na tela. */
-export const vooDaVez = (mesa: Pick<MesaDoBingo, 'premio' | 'sairam' | 'ritmo'>): number => vooMs(vaoMs(mesa.premio, mesa.sairam.length, mesa.ritmo ?? 'normal'))
 
 /** A bola que chegou há mais que isto já estava na mesa quando a tela abriu, ou voltou: não toca. */
 const AINDA_TOCA_MS = 700

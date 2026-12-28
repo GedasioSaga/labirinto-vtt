@@ -130,7 +130,7 @@ function CantarAProxima({ desde, cantar }: { desde: number; cantar: () => void }
 function Rodada({ bingo, mandar }: { bingo: BingoAoVivo; mandar: (comando: ComandoNoBingo) => void }): JSX.Element {
   const mesa = useMemo(() => mesaDoMestre(bingo), [bingo])
   const naFrente = useBolasNaFrente(mesa, semSom)
-  const { fase, ganhou, proximaEm, prontos } = mesa
+  const { fase, ganhou, premio, proximaEm, prontos } = mesa
   const corre = fase === 'cantando' || fase === 'conferindo'
   return (
     <>
@@ -142,7 +142,7 @@ function Rodada({ bingo, mandar }: { bingo: BingoAoVivo; mandar: (comando: Coman
         {bingo.cantaDesde !== undefined && <CantarAProxima desde={bingo.cantaDesde} cantar={() => mandar({ tipo: 'cantar' })} />}
         {corre && <Botao onClick={() => mandar({ tipo: 'encerrar' })}>Encerrar a rodada</Botao>}
       </Acoes>
-      {corre && bingo.mesa.deGraca !== true && <span className="lb-label">Encerrando, ninguém paga cartela, e a linha que já saiu é paga.</span>}
+      {corre && bingo.mesa.deGraca !== true && <span className="lb-label">{fase === 'conferindo' && premio === 'bingo' ? 'O bingo já saiu: encerrando, a rodada é cobrada e paga agora.' : 'Encerrando, ninguém paga cartela, e a linha que já saiu é paga.'}</span>}
     </>
   )
 }

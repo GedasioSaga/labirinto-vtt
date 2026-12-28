@@ -3,6 +3,7 @@ import { useMovimentoReduzido } from '../../../fechaduras/useMovimentoReduzido'
 import { saldoNaRodada, type MesaDoBingo } from '../../../player/estadoDoBingo'
 import { textoDaRecusaDoCassino, type RecusaNaTela } from '../../../player/estadoDoCassino'
 import { faltam, NUMEROS } from '../../../regras/cassino/bingo/cartela'
+import { vooDaVez } from '../../../regras/cassino/bingo/ritmo'
 import { nomeDaPeca } from '../tipos'
 import type { CassinoOverlayProps, MestreNaPeca } from '../tela/CassinoOverlay'
 import { Festa } from '../tela/Festa'
@@ -16,7 +17,7 @@ import { GloboDoBingo } from './GloboDoBingo'
 import { PremiosDoBingo, RodadaDoBingo } from './RodadaDoBingo'
 import { GRITO, resultado } from './textos'
 import { useMarcas } from './useMarcas'
-import { FESTA_DA_LINHA, useAlarmeFalso, useBolasNaFrente, useFestaDaRodada, vooDaVez } from './useRodadaDoBingo'
+import { FESTA_DA_LINHA, useAlarmeFalso, useBolasNaFrente, useFestaDaRodada } from './useRodadaDoBingo'
 import { VendaDoBingo } from './VendaDoBingo'
 import './bingo.css'
 
@@ -232,7 +233,7 @@ export function BingoNaMesa({ cassino, acoes, reconectando = false, aoReconectar
             {emBatalha && <p className="cas-aviso" role="alert">A batalha começou. O globo já sai da frente.</p>}
           </div>
           <aside className="cas-premios bg-lado">
-            <RodadaDoBingo mesa={mesa} naFrente={naFrente.length} />
+            <RodadaDoBingo mesa={mesa} naFrente={naFrente.length} souOMestre={mestre !== undefined} />
             {fase === 'aberta' && <VendaDoBingo tenho={tenho} preco={semPreco ? null : preco} travada={pedido !== undefined || reconectando || emBatalha} aoPedir={pedir} />}
             <div className="bg-mesa">
               {minhas === undefined ? <p className="bg-vazio">{fase === 'aberta' ? 'As suas cartelas aparecem aqui.' : ''}</p> : <CartelasDoBingo cartelas={minhas} marcados={marcados} aoTocar={tocar} {...(premiada === undefined ? {} : { premiada })} />}

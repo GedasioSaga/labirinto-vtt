@@ -1,18 +1,27 @@
 import { useCallback, useMemo, useState } from 'react'
-import type { BingoDoJogador } from '../../../player/estadoDoBingo'
+import type { BingoDoJogador, BolasDaCasa } from '../../../player/estadoDoBingo'
 
 const NENHUMA: ReadonlySet<number> = new Set()
 
+interface Marcas {
+  chave: string
+  numeros: ReadonlySet<number>
+  /** A última lista da casa já somada: o que ela tirar depois não volta. */
+  daCasa: BolasDaCasa | undefined
+}
+
 /**
- * AS MARCAS DELA, que só existem nesta tela: o dedo marca e desmarca. Cartela nova começa limpa; a página que abriu no meio da
- * rodada já nasce com o que saiu antes. "Marcar sozinho" soma as bolas que chegaram à frente, e ao desligar elas ficam.
+ * AS MARCAS DELA, que só existem nesta tela: o dedo marca e desmarca. Cartela nova começa limpa; o que saiu com ela fora entra
+ * por cima do que ela já tinha marcado. "Marcar sozinho" soma as bolas que chegaram à frente, e ao desligar elas ficam.
  */
 export function useMarcas({ mesa, jaMarcadas }: BingoDoJogador, naFrente: readonly number[], sozinho: boolean): { marcados: ReadonlySet<number>; marcar: (numero: number) => void; guardar: () => void } {
   const chave = mesa?.minhas === undefined ? '' : `${mesa.rodada} ${mesa.sorte ?? 0}`
-  const [marcas, setMarcas] = useState<{ chave: string; numeros: ReadonlySet<number> }>({ chave: '', numeros: NENHUMA })
+  const daCasa = chave !== '' && jaMarcadas?.rodada === mesa?.rodada ? jaMarcadas : undefined
+  const [marcas, setMarcas] = useState<Marcas>({ chave: '', numeros: NENHUMA, daCasa: undefined })
   let agora = marcas
-  if (marcas.chave !== chave) {
-    agora = { chave, numeros: chave !== '' && jaMarcadas?.rodada === mesa?.rodada ? new Set(mesa?.sairam.slice(0, jaMarcadas?.bolas)) : NENHUMA }
+  if (marcas.chave !== chave || marcas.daCasa !== daCasa) {
+    const dela = marcas.chave === chave ? marcas.numeros : NENHUMA
+    agora = { chave, numeros: daCasa === undefined ? dela : new Set([...dela, ...daCasa.numeros]), daCasa }
     setMarcas(agora)
   }
   const { numeros } = agora

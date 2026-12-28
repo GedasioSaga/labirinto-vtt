@@ -332,6 +332,27 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
     agendar(mesa)
   }
 
+  /** Chegou a vez de quem estava agendado: o robô, ou a casa por quem caiu. */
+  const gritarPor = (mesa: Mesa, quem: string): void => {
+    const alguem = mesa.donos.get(quem) ?? mesa.robos.find((robo) => robo.quem === quem)
+    mesa.agendados.delete(quem)
+    if (alguem !== undefined) gritou(mesa, alguem)
+  }
+
+  /**
+   * A rodada fecha agora. O grito em conferência já foi julgado certo, e a sala já leu o nome: esse prêmio é pago, e quem ia
+   * repartir grita antes de fechar.
+   */
+  const fechar = (mesa: Mesa): void => {
+    if (mesa.fase === 'conferindo') {
+      for (const quem of [...mesa.agendados.keys()]) gritarPor(mesa, quem)
+      mesa.conferidos.add(mesa.premio)
+    }
+    mesa.encerrar = true
+  }
+  /** Fechou antes da hora, e as cartelas voltam. Com o bingo conferido a rodada acabou como sempre. */
+  const cortada = (mesa: Mesa): boolean => mesa.encerrar && !mesa.conferidos.has('bingo')
+
   /** O que ele ganhou num prêmio já conferido. `null` = não foi dele. */
   const ganhouEm = (mesa: Mesa, quem: string, premio: PremioDoBingo): { fichas: number; relampago: number } | null => {
     const todos = mesa.vencedores[premio]
@@ -344,7 +365,7 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
   const contaDe = (mesa: Mesa, { quem, cartelas }: Dono): MeuNoBingo => {
     const [linha, bingo] = [ganhouEm(mesa, quem, 'linha'), ganhouEm(mesa, quem, 'bingo')]
     return {
-      custo: mesa.regras.deGraca || mesa.encerrar || mesa.encerrada ? 0 : cartelas.length * mesa.regras.preco,
+      custo: mesa.regras.deGraca || cortada(mesa) || mesa.encerrada ? 0 : cartelas.length * mesa.regras.preco,
       ...(linha === null ? {} : { linha: linha.fichas }),
       ...(bingo === null ? {} : { bingo: bingo.fichas }),
       ...(bingo === null || bingo.relampago === 0 ? {} : { relampago: bingo.relampago }),
@@ -394,6 +415,7 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
       ...(calada > 0 ? { calada } : {}),
       ...(ouviu === null ? {} : { grito: ouviu }),
       ...(regras.mostraFaltas && corre(mesa) ? { faltas: quemEstaPerto(mesa, playerId) } : {}),
+      ...(fase === 'cantando' && sairam.length < NUMEROS && cantaOMestre(mesa) ? { mestreCanta: true as const } : {}),
     }
   }
 
@@ -442,9 +464,7 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
     const hora = relogio(mesa)
     const grito = corre(mesa) ? proximoGrito(mesa) : null
     if (grito !== null && grito.em <= hora) {
-      const alguem = mesa.donos.get(grito.quem) ?? mesa.robos.find(({ quem }) => quem === grito.quem)
-      mesa.agendados.delete(grito.quem)
-      if (alguem !== undefined) gritou(mesa, alguem)
+      gritarPor(mesa, grito.quem)
       return 'andou'
     }
     const vence = venceEm(mesa)
@@ -527,7 +547,7 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
 
     encerrar(lugar) {
       const mesa = mesaEm(lugar)
-      if (mesa !== undefined && corre(mesa)) mesa.encerrar = true
+      if (mesa !== undefined && corre(mesa)) fechar(mesa)
       else if (mesa?.fase === 'aberta') outraRodada(mesa)
     },
 
@@ -583,7 +603,7 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
       if (mesa === undefined || !corre(mesa)) return
       // A pausa não segura o resultado.
       const hora = relogio(mesa)
-      Object.assign(mesa, { contas, levaram, encerrada: mesa.encerrar, encerrar: false, fase: 'fim', atraso: ctx.agora() - hora, parouEm: null, fimDaFase: hora + FIM_MS })
+      Object.assign(mesa, { contas, levaram, encerrada: cortada(mesa), encerrar: false, fase: 'fim', atraso: ctx.agora() - hora, parouEm: null, fimDaFase: hora + FIM_MS })
     },
 
     anular(lugar) {

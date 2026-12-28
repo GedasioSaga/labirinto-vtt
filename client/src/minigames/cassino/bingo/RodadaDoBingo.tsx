@@ -8,17 +8,25 @@ import { fichas, lista } from './textos'
 
 const NOME: Readonly<Record<PremioDoBingo, string>> = { linha: 'Linha', bingo: 'Bingo cheio' }
 
-function Agora({ mesa, naFrente }: { mesa: MesaDoBingo; naFrente: number }): JSX.Element {
-  const { fase, parada, premio, proximaEm } = mesa
+interface QuemLe {
+  naFrente: number
+  /** Quem lê é o mestre, que joga também. */
+  souOMestre: boolean
+}
+
+function Agora({ mesa, naFrente, souOMestre }: QuemLe & { mesa: MesaDoBingo }): JSX.Element {
+  const { fase, parada, premio, proximaEm, mestreCanta } = mesa
   if (fase === 'fim') return proximaEm === undefined ? <strong>Fim da rodada</strong> : <Contagem key={proximaEm} fechaEm={proximaEm} diz="Outra em" />
   if (parada === true) return <strong>{fase === 'aberta' ? 'Esperando a cena voltar' : 'O globo está parado'}</strong>
   if (fase === 'aberta') return proximaEm === undefined ? <strong>Venda aberta</strong> : <Contagem key={proximaEm} fechaEm={proximaEm} />
   if (fase === 'conferindo') return <strong>Conferindo a cartela</strong>
   if (naFrente === NUMEROS) return <strong>Acabaram as bolas</strong>
+  // O prêmio em jogo já está aceso na lista e no botão do grito: aqui vai por quem a sala espera.
+  if (mestreCanta === true) return <strong>{souOMestre ? 'Você canta a próxima' : 'O mestre canta a próxima'}</strong>
   return <strong>{premio === 'linha' ? 'Valendo a linha' : 'Valendo o bingo cheio'}</strong>
 }
 
-export function RodadaDoBingo({ mesa, naFrente }: { mesa: MesaDoBingo | undefined; naFrente: number }): JSX.Element {
+export function RodadaDoBingo({ mesa, naFrente, souOMestre }: QuemLe & { mesa: MesaDoBingo | undefined }): JSX.Element {
   if (mesa === undefined) {
     return (
       <div className="cas-rodada">
@@ -32,7 +40,7 @@ export function RodadaDoBingo({ mesa, naFrente }: { mesa: MesaDoBingo | undefine
   const correndo = fase === 'cantando' || fase === 'conferindo'
   return (
     <div className="cas-rodada">
-      <Agora mesa={mesa} naFrente={naFrente} />
+      <Agora mesa={mesa} naFrente={naFrente} souOMestre={souOMestre} />
       <span>{correndo ? `Bola ${naFrente} de ${NUMEROS}` : fase === 'fim' ? `${naMesa} na mesa` : `${naMesa} na mesa${prontos === 0 ? '' : `, ${prontos} com cartela`}`}</span>
       <div className="cas-barra" aria-hidden="true">
         {correndo ? <i style={{ transform: `scaleX(${naFrente / NUMEROS})` }} /> : fase === 'aberta' && proximaEm !== undefined && <Escoa key={proximaEm} fechaEm={proximaEm} />}
