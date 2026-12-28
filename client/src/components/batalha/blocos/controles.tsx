@@ -17,7 +17,7 @@ export interface BlocosProps {
   cartao: CartaoDaFicha
   ficha: FichaDaPrevia
   onChange: (mecanica: MecanicaV1) => void
-  /** Construtor C8: montando o efeito da própria arma (não há "qual arma" a perguntar). */
+  /** Construtor C8: montando o efeito da própria arma (só em inimigo, sem linha nem área livre). */
   naArma?: boolean
 }
 

@@ -9,10 +9,35 @@ import type { IndiceDoPreparo, Verbete } from './tipos'
  * A chave é a do mapa na lista (`mapaNaMemoria`, `LigaCena.chave`): o nome da
  * pasta dele no disco. Mudar o nome do mapa ou levá-lo a outra pasta de mapas
  * não mexe nela, então a ligação fica.
+ *
+ * Um mapa pode servir a mais de uma sessão (28/12/2026): a moldura de um quadro
+ * usa uma cena dele, e a de outro quadro, outra. A cena da segunda moldura ganha
+ * uma sessão só dela, e as outras seguem com a do mapa.
  */
 
 /** Chave do mapa → id da sessão. */
 export type SessoesDosMapas = ReadonlyMap<string, string>
+
+/** A sessão de uma cena só. */
+export type SessaoDaCena = NonNullable<IndiceDoPreparo['sessoesDasCenas']>[number]
+
+/** O mapa aberto na mesa, com a cena que está na tela. */
+export interface OndeNoMapa {
+  readonly chave: string
+  /** `null` = o mapa sem cenas. */
+  readonly cena: string | null
+  /** O id da cena que mora no map.json da raiz; `null` = não há. */
+  readonly raiz: string | null
+}
+
+/**
+ * São a mesma cena do mesmo mapa? `''` (ou nada) e o id da cena que mora no
+ * map.json da raiz apontam para a mesma: o mapa solto que ganha cenas dá a ela
+ * um id. `raiz` = esse id; `null` = o mapa não tem cenas, ou não se sabe.
+ */
+export function mesmaCena(a: string | null | undefined, b: string | null | undefined, raiz: string | null): boolean {
+  return (a || raiz || '') === (b || raiz || '')
+}
 
 export function sessoesDosMapasDe(indice: IndiceDoPreparo | null): SessoesDosMapas {
   return new Map((indice?.sessoesDosMapas ?? []).map((uma) => [uma.chave, uma.sessaoId]))
@@ -29,6 +54,34 @@ export function comSessaoDoMapa(indice: IndiceDoPreparo, chave: string, sessaoId
         ? [...antes, { chave, sessaoId }]
         : antes.map((uma) => (uma === daqui ? { ...uma, sessaoId } : uma))
   return depois.length === 0 ? resto : { ...resto, sessoesDosMapas: depois }
+}
+
+export function sessoesDasCenasDe(indice: IndiceDoPreparo | null): readonly SessaoDaCena[] {
+  return indice?.sessoesDasCenas ?? []
+}
+
+/** A sessão que é só desta cena; `undefined` = ela segue a do mapa. */
+export function sessaoSoDaCena(sessoesDasCenas: readonly SessaoDaCena[], { chave, cena, raiz }: OndeNoMapa): SessaoDaCena | undefined {
+  return sessoesDasCenas.find((uma) => uma.chave === chave && mesmaCena(uma.sceneId, cena, raiz))
+}
+
+/** O que o mestre guardou para a cena aberta: a sessão só dela, senão a do mapa; `null` = nenhuma. */
+export function sessaoGuardada({ sessoesDosMapas, sessoesDasCenas }: { readonly sessoesDosMapas: SessoesDosMapas; readonly sessoesDasCenas: readonly SessaoDaCena[] }, onde: OndeNoMapa | null): string | null {
+  if (onde === null) return null
+  return sessaoSoDaCena(sessoesDasCenas, onde)?.sessaoId ?? sessoesDosMapas.get(onde.chave) ?? null
+}
+
+/** O índice com uma sessão só para esta cena: as outras do mapa ficam com a que tinham. */
+export function comSessaoSoDaCena(indice: IndiceDoPreparo, onde: OndeNoMapa, sessaoId: string): IndiceDoPreparo {
+  const antes = sessoesDasCenasDe(indice)
+  const daqui = sessaoSoDaCena(antes, onde)
+  return { ...indice, sessoesDasCenas: [...antes.filter((uma) => uma !== daqui), { ...daqui, chave: onde.chave, sceneId: onde.cena ?? '', sessaoId }] }
+}
+
+/** O índice com a sessão desta cena trocada, onde ela estiver guardada: na cena, se ela tem uma só sua, senão no mapa. */
+export function comSessaoNaCena(indice: IndiceDoPreparo, onde: OndeNoMapa, sessaoId: string | null): IndiceDoPreparo {
+  const soDela = sessaoId !== null && sessaoSoDaCena(sessoesDasCenasDe(indice), onde) !== undefined
+  return soDela ? comSessaoSoDaCena(indice, onde, sessaoId) : comSessaoDoMapa(indice, onde.chave, sessaoId)
 }
 
 export type PorqueDaSessao = 'do-mapa' | 'em-jogo' | 'mais-recente'

@@ -3,9 +3,11 @@ import { listSavedMaps } from '../../lib/mapFileIO'
 import { lerIndiceDasPastas, lerRpgDaPasta, lugarDoMapa } from '../../lib/pastasDeMapas'
 import { campanhaComPasta } from '../../lib/preparo/campanhaESistema'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import { imagemParaOFundo, mapaDaMoldura, type ImagemDaMoldura } from '../../lib/preparo/mapaDaMoldura'
+import { imagemParaOFundo, mapaDaMoldura, type ImagemDaMoldura, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
+import { mesmaCena } from '../../lib/preparo/sessaoDoMapa'
 import { midiaDoAsset } from '../../lib/preparo/quadros'
-import type { Campanha, Verbete } from '../../lib/preparo/tipos'
+import type { Campanha, LigaCena, Verbete } from '../../lib/preparo/tipos'
+import { guardarMapaDaMoldura } from '../estado/mapasDasMolduras'
 import { usePreludio } from '../estado/preludio'
 import { fazerMapaNaMesa } from '../janela/mesaNaJanela'
 import { COMO_DO_TIPO, type PedidoDeMapa } from '../janela/protocolo'
@@ -111,10 +113,11 @@ async function ligarCampanhaAPastaDoMapa(campanhaId: string, chave: string): Pro
   return usePreludio.getState().mudarCampanha(campanhaId, (atual) => campanhaComPasta(atual, pasta.id, rpg.ok ? rpg.rpg.sistemaDeRpg : undefined))
 }
 
-/** O mapa apagado que este substitui sai das cenas da sessão: um link quebrado a menos. */
-function tirarDaSessao(sessaoId: string, chave: string): void {
+/** O mapa apagado que este substitui sai das cenas da sessão: um link quebrado a menos. Da moldura que usava uma cena só, sai aquela cena. */
+function tirarDaSessao(sessaoId: string, { chave, sceneId }: MapaDaMoldura): void {
+  const daMoldura = (cena: LigaCena) => cena.chave === chave && (sceneId === undefined || mesmaCena(cena.sceneId, sceneId, null))
   usePreludio.getState().mudarVerbete(sessaoId, (sessao) =>
-    sessao.liga === undefined ? sessao : { ...sessao, liga: { ...sessao.liga, cenas: sessao.liga.cenas.filter((cena) => cena.chave !== chave) } },
+    sessao.liga === undefined ? sessao : { ...sessao, liga: { ...sessao.liga, cenas: sessao.liga.cenas.filter((cena) => !daMoldura(cena)) } },
   )
 }
 
@@ -124,13 +127,12 @@ export async function fazerMapaDaMoldura({ quadroId, molduraId, nome, itens, ses
   chavesPedidas.set(daMoldura, chave)
   const naoFez = await fazerMapaNaMesa({ chave, nome, pasta, fundo })
   if (naoFez !== null) return { ok: false, motivo: naoFez }
-  const loja = usePreludio.getState()
-  const anterior = mapaDaMoldura(loja.mapasDasMolduras, quadroId, molduraId)
-  const naoLigou = await loja.guardarMapaDaMoldura({ chave, quadroId, molduraId, moldura: nome, itens: [...itens], ...(fundo === null ? {} : { fundo }) }, sessaoId)
+  const anterior = mapaDaMoldura(usePreludio.getState().mapasDasMolduras, quadroId, molduraId)
+  const naoLigou = await guardarMapaDaMoldura({ chave, quadroId, molduraId, moldura: nome, itens: [...itens], ...(fundo === null ? {} : { fundo }) }, sessaoId)
   if (naoLigou !== null) return { ok: false, motivo: `O mapa ${nome} foi criado, mas a moldura não o guardou. ${naoLigou} Clique de novo: não nasce outro.` }
   chavesPedidas.delete(daMoldura)
   if (sessaoId !== null) {
-    if (anterior !== undefined) tirarDaSessao(sessaoId, anterior.chave)
+    if (anterior !== undefined) tirarDaSessao(sessaoId, anterior)
     ligarCena(sessaoId, { chave, sceneId: '' })
   }
   const aviso = campanhaSemPasta === null || pasta === null ? null : await ligarCampanhaAPastaDoMapa(campanhaSemPasta, chave)

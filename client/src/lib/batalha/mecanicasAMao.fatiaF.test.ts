@@ -67,7 +67,8 @@ describe('fatia F: Siegfried, qual arma e as leituras da tabela', () => {
       ['Gram', 64],
       ['Gilgamesh', 64],
     ])
-    expect(golpes.find((golpe) => golpe.cartaoId === LUA.id)).toMatchObject({ divide: 3, dano: { valor: 71 } })
+    // B38: sem Arma padrão, vem marcada a de maior dano (Gram), não a primeira equipada (Balmung, 71).
+    expect(golpes.find((golpe) => golpe.cartaoId === LUA.id)).toMatchObject({ divide: 3, armaId: alvorada?.armas?.[1]?.id, dano: { valor: 74 } })
   })
 
   it('Florescer é Livre (sem a Bônus); Chamas Celestes custa 10% do HP MÁXIMO (90) mesmo com 300 de HP', () => {

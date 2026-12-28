@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { QualMoldura } from '../../lib/preparo/mapaDaMoldura'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import type { RespostaDoNaoSalvo } from './ponte'
 
@@ -15,6 +16,8 @@ export interface PedidoDeMapa {
   readonly descricao: string
   /** A sessão de onde veio o pedido: os mapas ligados a ela vêm primeiro. */
   readonly sessaoId: string | null
+  /** O mapa é para esta moldura: a pergunta vai até a cena, e avisa a que já é de outra. */
+  readonly daMoldura?: QualMoldura
 }
 
 export type Pergunta =
