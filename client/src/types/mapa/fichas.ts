@@ -12,7 +12,7 @@ import type { EfeitoNaFicha, MovimentoDaFicha } from './movimento'
 import type { Prop } from './objetos'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
-import type { VidaDaFicha } from './vida'
+import type { CausaDaFala, VidaDaFicha } from './vida'
 import type { MolduraDaFicha, MolduraNaTela, SegundaBarraNaTela } from './visualDasFichas'
 import type { CensoDaFicha } from '../populacao'
 
@@ -418,10 +418,10 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    */
   fala?: string
   /**
-   * De quem é a causa da fala (o id da ficha que o guarda viu, `lib/vida/falaDoGuarda.ts`): só lê o balão quem vê essa ficha
-   * também. Da sessão: não vai ao arquivo nem ao jogador. Ausente = a fala não tem causa (a da patrulha e a da rotina).
+   * A causa da fala do guarda (`lib/vida/falaDoGuarda.ts`): só lê o balão quem vê a ficha que ele viu, ou quem ouviu o barulho
+   * que o chamou. Da sessão: não vai ao arquivo nem ao jogador. Ausente = a fala não tem causa (a da patrulha e a da rotina).
    */
-  falaPor?: string
+  falaPor?: CausaDaFala
   /** Token não pode ser movido/editado. `undefined` === false (comportamento
    *  idêntico ao de hoje) — sem linha de migração. */
   locked?: boolean

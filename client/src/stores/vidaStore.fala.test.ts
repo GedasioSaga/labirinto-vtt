@@ -67,7 +67,8 @@ function mesaPor(vida: VidaDaFicha, ms: number): { falas: (string | null)[]; cau
     vi.advanceTimersByTime(TIQUE_MS)
     const fala = tome()?.fala ?? null
     if (fala !== (falas.at(-1) ?? null)) falas.push(fala)
-    if (fala !== null) causas.add(tome()?.falaPor)
+    const por = tome()?.falaPor
+    if (fala !== null) causas.add(por?.tipo === 'ficha' ? por.tokenId : por?.tipo)
   }
   return { falas, causas, fase: fase() }
 }
@@ -79,6 +80,8 @@ describe('o guarda fala em balão', () => {
     useVidaStore.getState().reset()
   })
   afterEach(() => {
+    // Sem vida em cena nenhuma o relógio desliga ainda no relógio falso; ligado, o próximo teste herdaria um que não anda.
+    useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, GRID))
     useVidaStore.getState().reset()
     vi.useRealTimers()
   })
@@ -105,7 +108,7 @@ describe('o guarda fala em balão', () => {
   })
 
   it('a dona da ficha vista lê; quem vê só o guarda recebe o guarda calado; quem não vê o guarda não recebe nada', () => {
-    const guarda = ficha('tome', 250, 250, { npc: true, fala: 'Parado aí!', falaPor: 'cris', vida: { jeito: 'guarda', falas: { ligada: true, corre: 'FRASE_DA_FICHA' } } })
+    const guarda = ficha('tome', 250, 250, { npc: true, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 'cris' }, vida: { jeito: 'guarda', falas: { ligada: true, corre: 'FRASE_DA_FICHA' } } })
     const map: MapData = { ...createEmptyMap('m', 'Pátio', 20, 10, GRID), tokens: [guarda, ficha('cris', 450, 250), ficha('ana', 100, 250), ficha('bia', 950, 250)] }
     const donas = { pCris: ['cris'], pAna: ['ana'], pBia: ['bia'] }
     const vistaDe = (quem: string) => filterMapForPlayer(map, quem, donas, 300)
@@ -123,5 +126,42 @@ describe('o guarda fala em balão', () => {
       expect(fio).not.toContain('falaPor')
       expect(fio).not.toContain('FRASE_DA_FICHA')
     }
+  })
+
+  it('o barulho que ele vai ver também o faz falar: lê quem vê o guarda e ouviu; o que ninguém ouviu só o mestre lê, sem gastar a frase', () => {
+    const donas = { pCris: ['cris'], pDuda: ['duda'] }
+    // As duas veem o guarda. Os olhos dele não têm a quem estranhar: só o barulho o chama.
+    const abrir = (vida: VidaDaFicha) => {
+      useVidaStore.getState().reset()
+      const map = patio(vida)
+      useMapStore.getState().loadMap({ ...map, tokens: [...map.tokens, ficha('duda', 125, 375)] })
+      useVidaStore.getState().definirFichasDosJogadores(new Set())
+      vi.advanceTimersByTime(2 * TIQUE_MS)
+    }
+    const barulho = (jogadoresQueOuviram: string[]) => {
+      useVidaStore.getState().barulho({ x: 475, y: 225 }, { alcance: 17, jogadoresQueOuviram, modo: 'ouvem' })
+      vi.advanceTimersByTime(2 * TIQUE_MS)
+    }
+    const vistaDe = (quem: string) => filterMapForPlayer(useMapStore.getState().map, quem, donas, 300)
+    const le = (quem: string) => {
+      const guarda = vistaDe(quem).map.tokens.find((t) => t.id === 'tome')
+      return guarda === undefined ? 'sem o guarda' : (guarda.fala ?? 'calado')
+    }
+
+    abrir({ falas: { ligada: true } })
+    barulho([])
+    expect(tome()?.fala, 'o mestre lê').toBe('Quem está aí?')
+    expect([le('pCris'), le('pDuda')], 'ninguém na mesa ouviu').toEqual(['calado', 'calado'])
+    barulho(['pCris'])
+    expect([le('pCris'), le('pDuda')], 'a Cris ouviu este; a Duda não').toEqual(['Quem está aí?', 'calado'])
+    expect(JSON.stringify(vistaDe('pCris'))).not.toContain('ouviram')
+    vi.advanceTimersByTime(6000)
+    expect(tome()).not.toHaveProperty('fala')
+    expect(tome(), 'o balão some, com a causa').not.toHaveProperty('falaPor')
+
+    abrir({ falas: { ligada: true, estranha: '' } })
+    barulho(['pCris'])
+    expect(useVidaStore.getState().fichas.get('tome')?.vaiVer, 'ele vai ver').toBeDefined()
+    expect(tome(), 'e, com a frase vazia, calado').not.toHaveProperty('fala')
   })
 })

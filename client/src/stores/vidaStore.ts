@@ -395,7 +395,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
           genteDoToque = depoisDoAlarme.figurantes
         }
         // O balão do guarda (28/12/2026), fora do Ctrl+Z. Roda sem guarda também: cala o balão que ficou numa ficha.
-        const falas = falasDosGuardas({ map: depois, fichas, agora })
+        const falas = falasDosGuardas({ map: depois, fichas, marcas: aviso.marcas, agora })
         for (const [tokenId, ficha] of falas.fichas) fichas.set(tokenId, ficha)
         if (falas.mudancas.length > 0) mudarNaCena(cena.sceneId, (map) => comFalas(map, falas.mudancas))
         const correndo = depois.tokens.some((t) => { const fase = fichas.get(t.id)?.guarda?.fase; return fase === 'corre' || fase === 'alcancou' || fase === 'aoAlarme' || fase === 'tocando' })

@@ -769,7 +769,7 @@ describe('hostSession: a caçada e o alcance do guarda não vazam (R4)', () => {
   /** 28/12/2026: na caçada o vigia também fala em balão, por causa da Cris, que a Ana não vê. */
   const vigiaQueFala = (): Token => {
     const base = vigia('pergunta')
-    return { ...base, fala: 'FALA_DO_VIGIA', falaPor: 'f-cris', vida: { ...base.vida, falas: { ligada: true, estranha: 'FRASE_DO_VIGIA' } } }
+    return { ...base, fala: 'FALA_DO_VIGIA', falaPor: { tipo: 'ficha', tokenId: 'f-cris' }, vida: { ...base.vida, falas: { ligada: true, estranha: 'FRASE_DO_VIGIA' } } }
   }
 
   it('caçada fora da vista e alcance na sala secreta: as mesmas mensagens, nos mesmos instantes, da mesa calma', () => {

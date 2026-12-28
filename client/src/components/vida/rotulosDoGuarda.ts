@@ -23,7 +23,7 @@ export const QUANDO_FALA: Readonly<Record<MomentoDaFala, string>> = {
   corre: 'Quando corre',
   alcanca: 'Quando alcança',
 }
-export const DICA_DAS_FALAS = 'Uma frase por vez. Só lê quem vê o guarda e quem ele viu. Vazio, ele não fala nessa hora.'
+export const DICA_DAS_FALAS = 'Uma frase por vez. Só lê quem vê o guarda e quem ele viu. No barulho, fala quem vai ver, e lê quem também ouviu. Vazio, ele não fala nessa hora.'
 
 export const TITULO_DO_CARTAO = 'Guardas'
 

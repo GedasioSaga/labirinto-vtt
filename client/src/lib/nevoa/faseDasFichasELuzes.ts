@@ -2,6 +2,7 @@ import { areaDaLuz, noEixoDoCone } from '../../regras/luz/formaDaLuz'
 import { lerCoberturas } from '../../regras/coberturas'
 import { copaFechadaPara } from '../../regras/copas'
 import type { Carimbo, Light, MapData, Region, RegionPoint, Token, TokenAboard, WatchAlert } from '../../types/map'
+import type { CausaDaFala } from '../../types/mapa/vida'
 import { carrierIdOf } from '../carry'
 import { computeContourSamples, stairSamples, tokenRimSamples } from './amostras'
 import { pegadaDoCarimbo } from '../carimbosQueBarram'
@@ -381,6 +382,8 @@ export function faseDasFichasELuzes(ctx: {
     const leva = marca?.motorista === true ? quemAndaComEla(mapaInteiro, tokenId, deliveredTokenIds) : undefined
     return marca === undefined || leva === undefined ? marca : { ...marca, leva }
   }
+  /** A fala do guarda segue a regra da marca (`causaQueElaVe`): só a lê quem vê a ficha que ele viu, ou ouviu o barulho que o chamou. */
+  const leAFala = (por: CausaDaFala): boolean => (por.tipo === 'ficha' ? deliveredTokenIds.has(por.tokenId) : playerId !== undefined && por.ouviram.includes(playerId))
   const fichasSemDono = new Set<string>()
   const tokens = playerTokens.map((t) => {
     const alert = alerts.get(t.id) ?? null
@@ -422,8 +425,7 @@ export function faseDasFichasELuzes(ctx: {
       // fica: foi o mestre que a ligou para ser vista.
       fotoDaForma: disfarcada && otherPlayerTokenIds.has(t.id) ? undefined : formas?.get(t.id),
       pastilhas: pastilhas?.get(t.id),
-      // A fala do guarda segue a regra da marca: só a lê quem vê a ficha que ele viu (`causaQueElaVe`).
-      calada: t.falaPor !== undefined && !deliveredTokenIds.has(t.falaPor),
+      calada: t.falaPor !== undefined && !leAFala(t.falaPor),
     })
     return shadow ? asShadow(seen) : seen
   })
