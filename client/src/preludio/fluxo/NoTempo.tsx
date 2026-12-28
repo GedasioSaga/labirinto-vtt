@@ -3,6 +3,7 @@ import { acontecidosDoFluxo, fluxoDaSessao } from '../../lib/preparo/fluxo'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { levarAoTempo, tirarDoTempo } from '../estado/acontecidosDoFluxo'
 import { usePreludio } from '../estado/preludio'
+import { verNaLinha } from '../tempo/irNaLinha'
 import type { NomesDasCaixas } from './nomesDasCaixas'
 
 /**
@@ -42,7 +43,7 @@ export function NoTempo({ sessao, nomes, soDaCaixa }: NoTempoProps) {
           <button type="button" className="fx-link" disabled={parado} onClick={() => void tirarDoTempo(sessao.id, levados.map(({ linha }) => linha.id))}>
             Tirar
           </button>
-          <button type="button" className="fx-link" onClick={() => usePreludio.getState().ir({ secao: 'tempo' })}>
+          <button type="button" className="fx-link" onClick={() => levados[0] !== undefined && verNaLinha(levados[0].linha.id)}>
             Ver
           </button>
         </p>

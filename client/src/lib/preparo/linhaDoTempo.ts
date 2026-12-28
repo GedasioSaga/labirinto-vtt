@@ -1,3 +1,4 @@
+import type { MesDoCalendario } from '../../regras/calendario/tipos'
 import type { Era, Evento, Quando, Tempo, Verbete } from './tipos'
 
 /**
@@ -225,8 +226,8 @@ function quandoDosDados(antes: Quando | undefined, dados: DadosDoEvento): Quando
 
 /**
  * Cria (id novo) ou troca o evento. Data nova: o evento vai para o ano, antes
- * do primeiro de mês maior (sem mês, no fim do ano); sem data, para o fim da
- * bandeja. Sem mudar a data, ele fica onde estava.
+ * do primeiro de mês maior, ou de dia maior no mesmo mês (sem mês, no fim do
+ * ano); sem data, para o fim da bandeja. Sem mudar a data, ele fica onde estava.
  */
 export function comEventoSalvo(tempo: Tempo, id: string, dados: DadosDoEvento, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo {
   const antes = tempo.eventos.find((evento) => evento.id === id)
@@ -234,14 +235,38 @@ export function comEventoSalvo(tempo: Tempo, id: string, dados: DadosDoEvento, c
   const base: Evento = antes ?? { id, titulo: '', quando, verbetes: [], resumo: '', segredo: false }
   const { sessaoId: _sessaoId, ...semSessao } = base
   const evento = naCampanha({ ...semSessao, id, titulo: dados.titulo, quando, resumo: dados.resumo, segredo: dados.segredo, verbetes: dados.verbetes === undefined ? base.verbetes : [...new Set(dados.verbetes)], ...(dados.sessaoId === undefined ? {} : { sessaoId: dados.sessaoId }) }, campanha)
-  const mudouAData = antes === undefined || antes.quando.era !== quando.era || antes.quando.ano !== quando.ano || antes.quando.mes !== quando.mes
+  const mudouAData = antes === undefined || antes.quando.era !== quando.era || antes.quando.ano !== quando.ano || antes.quando.mes !== quando.mes || antes.quando.dia !== quando.dia
   if (antes !== undefined && !mudouAData) return { ...tempo, eventos: tempo.eventos.map((outro) => (outro.id === id ? evento : outro)) }
   const resto = tempo.eventos.filter((outro) => outro.id !== id)
   if (quando.era === '') return { ...tempo, eventos: [...resto, evento] }
   const doAno = (outro: Evento) => outro.quando.era === quando.era && outro.quando.ano === quando.ano && campanhaDoEvento(outro, tempo.eras, campanhaDaSessao) === campanha
-  const mes = quando.mes
-  const depois = mes === undefined ? undefined : resto.find((outro) => doAno(outro) && (outro.quando.mes ?? 0) > mes)
+  const { mes, dia } = quando
+  const vemDepois = (outro: Quando) => mes !== undefined && ((outro.mes ?? 0) > mes || (outro.mes === mes && dia !== undefined && (outro.dia ?? 0) > dia))
+  const depois = resto.find((outro) => doAno(outro) && vemDepois(outro.quando))
   return { ...tempo, eventos: inserirNoAno(resto, evento, depois?.id ?? null, doAno) }
+}
+
+/** Até onde a faixa do tempo mostra a data (o zoom dela): no de eras e no de anos, só o ano. */
+export type NivelDaData = 'eras' | 'anos' | 'meses' | 'dias'
+
+type DataDoEvento = Pick<Quando, 'era' | 'ano' | 'mes' | 'dia'>
+
+/** A mesma data, até onde este zoom mostra. */
+export function mesmaData(a: DataDoEvento, b: DataDoEvento, nivel: NivelDaData): boolean {
+  const mesmoMes = nivel === 'eras' || nivel === 'anos' || a.mes === b.mes
+  return a.era === b.era && a.ano === b.ano && mesmoMes && (nivel !== 'dias' || a.dia === b.dia)
+}
+
+/**
+ * Muda SÓ a data do evento (o arrasto na faixa). A mesma data até onde o zoom
+ * mostra devolve o mesmo `tempo`: o mês e o dia que não aparecem não se perdem
+ * por um arrasto que voltou ao mesmo ano.
+ */
+export function comDataNova(tempo: Tempo, eventoId: string, data: DataDoEvento, nivel: NivelDaData, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo {
+  const evento = tempo.eventos.find((um) => um.id === eventoId)
+  if (evento === undefined || mesmaData(evento.quando, data, nivel)) return tempo
+  const { titulo, resumo, segredo, sessaoId, verbetes } = evento
+  return comEventoSalvo(tempo, eventoId, { titulo, resumo, segredo, sessaoId, verbetes, era: data.era, ano: data.ano, mes: data.mes, dia: data.dia }, campanha, campanhaDaSessao)
 }
 
 export function comEraNova(tempo: Tempo, id: string, nome: string, campanha: string): Tempo {
@@ -283,17 +308,29 @@ export function lerAno(digitado: string): LeituraDaData {
   return lerInteiro(digitado, -ANO_EXTREMO, ANO_EXTREMO, 'Dê o ano do evento, ou escolha "Sem data".', 'O ano é um número inteiro, como 1520 (ou -300, antes do marco da era).')
 }
 
-export function lerMes(digitado: string): LeituraDaData {
-  return lerInteiro(digitado, 1, 12, null, 'O mês vai de 1 a 12, ou fica vazio.')
+/** `maximo` = quantos meses tem o ano do calendário do mapa. */
+export function lerMes(digitado: string, maximo = 12): LeituraDaData {
+  return lerInteiro(digitado, 1, maximo, null, `O mês vai de 1 a ${maximo}, ou fica vazio.`)
 }
 
-export function lerDia(digitado: string): LeituraDaData {
-  return lerInteiro(digitado, 1, 31, null, 'O dia vai de 1 a 31, ou fica vazio.')
+/** `maximo` = quantos dias tem o mês escolhido no calendário do mapa. */
+export function lerDia(digitado: string, maximo = 31): LeituraDaData {
+  return lerInteiro(digitado, 1, maximo, null, `O dia vai de 1 a ${maximo}, ou fica vazio.`)
 }
 
-/** O que aparece ao lado do título: "sem data" na bandeja, "mês 3, dia 9" com mês. */
-export function rotuloDoQuando(quando: Quando, comData: boolean): string {
+/** O nome do mês no calendário do mapa; vazio = ele não tem nome (só o número). */
+export function nomeDoMes(mes: number, meses: readonly MesDoCalendario[] | undefined): string {
+  const nome = meses?.[mes - 1]?.nome ?? ''
+  return nome === mesSemNome(mes) ? '' : nome
+}
+
+export const mesSemNome = (mes: number): string => `mês ${mes}`
+
+/** O que aparece ao lado do título: "sem data" na bandeja, "mês 3, dia 9" com mês, ou "9 de Brasamora" com os `meses` do calendário do mapa. */
+export function rotuloDoQuando(quando: Quando, comData: boolean, meses?: readonly MesDoCalendario[]): string {
   if (!comData) return 'sem data'
   if (quando.mes === undefined) return ''
+  const nome = nomeDoMes(quando.mes, meses)
+  if (nome !== '') return quando.dia === undefined ? nome : `${quando.dia} de ${nome}`
   return quando.dia === undefined ? `mês ${quando.mes}` : `mês ${quando.mes}, dia ${quando.dia}`
 }
