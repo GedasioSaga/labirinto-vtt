@@ -426,7 +426,16 @@ export function ligarRelogiosDaCena(
   // PENUMBRA, depois da câmera do quadro: segue a vista (refaz os campos só
   // se ela saiu da caixa) e anda a troca do passo, que só muda um número.
   let penumbraRefeitosPublicados = -1
+  let contasDoEscuroPublicadas = 0
   const tickPenumbra = () => {
+    const { escuroDeDentro } = scene
+    if (escuroDeDentro.quadro(performance.now())) desenho.pedir()
+    const { contas, ultimaMs, maiorMs: maiorDoEscuro } = escuroDeDentro.medidas
+    if (contas !== contasDoEscuroPublicadas) {
+      contasDoEscuroPublicadas = contas
+      el.dataset.escuroDeDentroMs = ultimaMs.toFixed(2)
+      el.dataset.escuroDeDentroMaiorMs = maiorDoEscuro.toFixed(2)
+    }
     const p = scene.penumbra
     if (p === null) return
     // A troca de 200 ms só muda um número do shader, que o Pixi não vê: pede o quadro.
