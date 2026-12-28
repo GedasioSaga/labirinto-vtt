@@ -562,6 +562,7 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
                   nome={`a forma ${forma.nome || 'sem nome'}`}
                   prefixo={verbete.formas.length > 1 ? 'Esta forma' : 'Forma'}
                   explica="O jogador vê o nome, o retrato, o resumo e a galeria desta forma. As seções se revelam uma a uma."
+                  doItem={verbete.tipo === 'item'}
                   feminino
                   pequeno
                   acimaOculto={verbeteOculto ? 'O verbete ainda está oculto: esta forma só aparece depois que ele for revelado.' : null}

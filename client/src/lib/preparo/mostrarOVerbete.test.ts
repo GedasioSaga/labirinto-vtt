@@ -1,12 +1,15 @@
 /**
  * MOSTRAR UM VERBETE NA HORA: o "Mostrar nome e retrato" não leva texto nenhum,
  * trocar o público não solta o que estava guardado, e a linha antes do clique diz
- * o mesmo que o pacote leva. Dados inventados (o repositório é público).
+ * o mesmo que o pacote leva. O "Revelar" do mapa e do "Pôr no mapa" segue a
+ * mesma linha. Dados inventados (o repositório é público).
  */
 import { describe, expect, it } from 'vitest'
-import { mudancasDeTudo, mudancasDoNomeERetrato, mudancasDoPublico, oQueChega, partesEmTexto } from './mostrarOVerbete'
+import { soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
+import { mudancasDeTudo, mudancasDoNomeERetrato, mudancasDoPublico, oQueChega, oQueVaiATodos, partesEmTexto } from './mostrarOVerbete'
 import { montarPacoteDoJogador } from './pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type MudancaDeRevelacao } from './revelado'
+import { montarPreludioDaMesa, mudancasParaRevelar } from './preludioDaMesa'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type MudancaDeRevelacao } from './revelado'
 import { situacaoDoItem } from './sessoes'
 import type { Forma, Revelado, TextoRico, Verbete } from './tipos'
 
@@ -71,4 +74,39 @@ describe('Mostrar nome e retrato', () => {
     expect(partesEmTexto(oQueChega(chave, revelacoesPorAlvo(rosto), [{ alvo: alvoDaForma(chave.id, 'dia'), para: null }]))).toBe('nome')
     expect(partesEmTexto(oQueChega(chave, revelacoesPorAlvo(rosto), mudancasDeTudo(chave, {}, 'todos')))).toBe('nome, retrato, resumo, o que o item faz')
   })
+})
+
+it('o "Revelar" do mapa leva só o que foi pedido, a linha diz o mesmo que o pacote, e quem já lia continua lendo', () => {
+  const chave: Verbete = { ...vigia, id: 'vb-chave', tipo: 'item', titulo: 'Chave do farol', formas: [{ ...dia, nome: '' }] }
+  const verbetes = new Map([[chave.id, chave]])
+  const nome = soONome(chave.id)
+  const historia: LigacaoComVerbete = { verbeteId: chave.id, formaId: 'dia', secaoId: 's-historia' }
+  const revelar = (revelado: Revelado, fonte: LigacaoComVerbete) => com(revelado, mudancasParaRevelar([fonte], revelacoesPorAlvo(revelado), verbetes))
+  const linha = (revelado: Revelado, fonte: LigacaoComVerbete) => oQueVaiATodos([fonte], () => revelacoesPorAlvo(revelado), verbetes)
+  /** O que chega a esta conta: a forma do cartão, e o que o item dela ainda guarda. */
+  const chegaA = (revelado: Revelado, contaId: string | null) => ({
+    forma: montarPacoteDoJogador({ campanhaId: 'camp-ilha', contaId, verbetes: [chave], revelado }).verbetes[0]?.formas[0],
+    guarda: montarPreludioDaMesa({ campanhaId: 'camp-ilha', verbetes, revelados: new Map([['camp-ilha', { revelado }]]), imagemDe: () => null }).leitorDe(contaId)(nome).guarda,
+  })
+  const soONomeChega = { forma: undefined, guarda: 'textoEImagem' }
+
+  const oculto = reveladoVazio()
+  expect([linha(oculto, nome), chegaA(revelar(oculto, nome), null)]).toEqual(['nome', soONomeChega])
+  expect(linha(oculto, historia)).toBe('nome, retrato, História')
+  expect(chegaA(revelar(oculto, historia), null)).toEqual({ forma: { id: 'dia', nome: '', retrato: midia('a'), resumo: '', imagens: [], secoes: [{ id: 's-historia', titulo: 'História', texto: expect.anything() }] }, guarda: 'texto' })
+
+  // A Ana já lia tudo: ela continua, e os outros recebem só o nome.
+  const soAna = com(oculto, mudancasDeTudo(chave, {}, ['conta-ana']))
+  const daAna = chegaA(soAna, 'conta-ana')
+  expect(daAna).toMatchObject({ forma: { resumo: 'é quem apaga a luz' }, guarda: undefined })
+  expect([linha(soAna, nome), chegaA(revelar(soAna, nome), 'conta-ana'), chegaA(revelar(soAna, nome), null)]).toEqual(['nome', daAna, soONomeChega])
+
+  // A forma e a seção já marcadas, à espera do verbete oculto, não pegam carona com o nome.
+  const aEspera = com(oculto, [alvoDaForma(chave.id, 'dia'), alvoDaSecao(chave.id, 'dia', 's-historia')].map((alvo) => ({ alvo, para: 'todos' as const })))
+  expect([linha(aEspera, nome), chegaA(revelar(aEspera, nome), null)]).toEqual(['nome', soONomeChega])
+
+  // O nome revelado antes de a marca existir já soltou o item: nada muda para quem o leu, e a linha diz que ele vai.
+  const antigo = com(oculto, [{ alvo: alvoDoVerbete(chave.id), para: 'todos' }])
+  expect([chegaA(antigo, null).guarda, revelar(antigo, nome)]).toEqual([undefined, antigo])
+  expect(linha(antigo, historia)).toBe('nome, retrato, resumo, 1 imagem da galeria, História, o que o item faz')
 })

@@ -204,10 +204,15 @@ function escFechaSo(fechar: () => void): (event: KeyboardEvent<HTMLElement>) => 
 }
 
 /**
- * Item de um verbete mostrado só com o nome e o retrato: quem lê a descrição que está no campo. `null` = o item é como
- * qualquer outro, e os jogadores a leem.
+ * Item que os jogadores ainda não conhecem, ou de um verbete mostrado só com o nome e o retrato: quem lê a descrição que
+ * está no campo. `null` = o item é como qualquer outro, e os jogadores a leem.
  */
 function quemLeADescricao(guardada: CarriedItem, vaga: CarriedItem, nome: string, descricao: string): string | null {
+  if (guardada.doVerbete?.guardado !== undefined) {
+    if (cleanItemName(nome) === vaga.nome) return 'Os jogadores não sabem o que este item é, mas leem o que você escrever aqui.'
+    if (escondidoPeloMestre(guardada)) return 'Com outro nome, o que você escondeu deste item não vai junto: os jogadores leem só o que está aqui.'
+    return 'Com outro nome, o item deixa de seguir o verbete, e o que ele é e faz não vai junto: os jogadores leem só o que está aqui.'
+  }
   if (guardada.doVerbete?.aindaOculto === undefined) return null
   if (cleanItemName(nome) === vaga.nome) return 'Os jogadores ainda não leem este texto: ele vai quando você revelar o resto deste verbete, no Prelúdio.'
   const seSolta = 'Com outro nome, o item deixa de seguir o verbete, e'
@@ -473,9 +478,9 @@ export function MochilaDoMestre({ itens, dono, vazio, gravar, mochilaDeAgora, ac
                 Revelar
               </button>
             ) : (
-              <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} />
+              // O nome de um oculto se troca no "Editar", que avisa ali mesmo.
+              <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} doItem={{ aindaOculto: item.doVerbete?.aindaOculto }} />
             )}
-            {Object.keys(item.doVerbete?.aindaOculto ?? {}).length > 0 && <p className="lb-field__hint">O que este item é e faz ainda é só seu, até você revelar o resto do verbete no Prelúdio.</p>}
             {/* Itens refeitos (E3): Equipar e Guardar, com o limite "Armas por batalha" da ficha. */}
             {seEquipa(item, acervo) && (
               <button type="button" className="lb-btn lb-btn--compact" aria-pressed={item.equipado === true} onClick={() => alternarEquipado(item)}>
