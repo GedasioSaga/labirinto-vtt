@@ -393,7 +393,7 @@ export function Session(props: SessionProps) {
         {telasPorCima({ ...estadoEFerramentas, ...revelacaoECartoes, ...props, ...fichasEInventario, ...documentos, ...pinoAbertoEPuzzle, ...medidaEConversa, state })}
         <CampanhaDoJogador campanha={state.campanha} acoes={connection} />
         <NarracaoNaTela narracoes={state.narracoes} comJogo={jogoPorCima(state)} acoes={connection} />
-        <ImagemMostrada mostradas={state.imagensMostradas} comJogo={jogoPorCima(state)} abaixoDoPlacar={state.bolha !== undefined} antesDeVer={revelacaoECartoes.fecharRevelacao} acoes={connection} />
+        <ImagemMostrada mostradas={state.imagensMostradas} comJogo={jogoPorCima(state)} abaixoDoPlacar={state.bolha !== undefined || state.fogo !== undefined} antesDeVer={revelacaoECartoes.fecharRevelacao} acoes={connection} />
       </PlayerErrorBoundary>
     )
   }

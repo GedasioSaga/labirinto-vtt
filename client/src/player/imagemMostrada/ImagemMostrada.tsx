@@ -21,7 +21,7 @@ interface ImagemMostradaProps {
   mostradas: readonly Mostrada[] | undefined
   /** Um jogo por cima do mapa: o aviso não pega clique, para a jogada seguir. */
   comJogo: boolean
-  /** Na Bolha o placar mora no meio do alto: o aviso desce para baixo dele, como o da viagem. */
+  /** Na Bolha e no Fogo o placar mora no meio do alto: o aviso desce para baixo dele, como o da conexão que caiu. */
   abaixoDoPlacar?: boolean
   /** O "Ver" fecha a revelação do local antes: ela cobre a tela toda. */
   antesDeVer: () => void
