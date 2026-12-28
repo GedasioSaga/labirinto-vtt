@@ -168,6 +168,10 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
 }
+/* Com o menu do NPC por cima, quem diz o aviso é a torrada (Toast.css): o pedaço que sobrava aqui era lido pela metade. */
+.bt-registro-fixo[data-aviso-coberto] .bt-registro-fixo__aviso > span {
+  visibility: hidden;
+}
 .bt-registro-fixo .bt-registro {
   gap: 9px;
   line-height: 1.35;

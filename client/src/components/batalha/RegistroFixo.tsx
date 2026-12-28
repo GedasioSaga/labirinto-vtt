@@ -34,11 +34,33 @@ function medirOFundo(painel: HTMLElement, faixa: HTMLElement): void {
   painel.style.setProperty('--bt-faixa-fundo', `${Math.round(faixa.getBoundingClientRect().bottom - alto)}px`)
 }
 
+/** De quanto em quanto tempo, com um aviso no pé, o painel confere se algo passou por cima dele: o menu do NPC abre e fecha com a vez. */
+const CONFERE_O_AVISO_A_CADA_MS = 150
+
+/**
+ * O menu do NPC (ou a mira, ou a caixa REAÇÃO) está por cima do texto do aviso? Na tela estreita eles avançam sobre o painel. As
+ * torradas não contam: a pilha muda de lugar pela resposta daqui, e contá-las faria as duas se trocarem sem parar. Painel escondido
+ * junto com a faixa (a mesa da batalha encostada) não é coberto: ali a torrada já sai (Toast.css).
+ */
+function avisoCoberto(painel: HTMLElement, texto: HTMLElement): boolean {
+  if (typeof document.elementsFromPoint !== 'function' || getComputedStyle(painel).visibility !== 'visible') return false
+  const { left, right, top, bottom, width } = texto.getBoundingClientRect()
+  if (width === 0) return false
+  return [left + 2, (left + right) / 2, right - 2].some((x) =>
+    [top + 3, bottom - 3].some((y) => {
+      const porCima = document.elementsFromPoint(x, y).find((elemento) => elemento.closest('.lb-toaststack') === null)
+      return porCima === undefined || !painel.contains(porCima)
+    }),
+  )
+}
+
 export function RegistroFixo({ id, total, faixa, lugar, ctrlZ = null, aviso, onRecolher, children }: RegistroFixoProps) {
   const tituloId = useId()
   const listaId = useId()
   const painel = useRef<HTMLElement>(null)
   const [tudo, setTudo] = useState(false)
+  const textoDoAviso = useRef<HTMLSpanElement>(null)
+  const [coberto, setCoberto] = useState(false)
 
   // Antes da pintura: o painel já nasce no lugar. A faixa cresce com a dica, o recado e as cartas que chegam.
   useLayoutEffect(() => {
@@ -55,9 +77,18 @@ export function RegistroFixo({ id, total, faixa, lugar, ctrlZ = null, aviso, onR
     }
   }, [faixa, lugar])
 
+  // Coberto, o aviso sai na torrada (Toast.css). Antes da pintura: ele nunca aparece nos dois lugares, nem em nenhum.
+  useLayoutEffect(() => {
+    const conferir = () => setCoberto(painel.current !== null && textoDoAviso.current !== null && avisoCoberto(painel.current, textoDoAviso.current))
+    conferir()
+    if (aviso === undefined || aviso === '') return
+    const relogio = window.setInterval(conferir, CONFERE_O_AVISO_A_CADA_MS)
+    return () => window.clearInterval(relogio)
+  }, [aviso, lugar])
+
   if (lugar === null) return null
   const conteudo = (
-    <aside ref={painel} id={id} className="bt-registro-fixo" aria-labelledby={tituloId} data-tudo={tudo ? 'sim' : 'nao'} data-lugar={lugar === undefined ? undefined : 'coluna'}>
+    <aside ref={painel} id={id} className="bt-registro-fixo" aria-labelledby={tituloId} data-tudo={tudo ? 'sim' : 'nao'} data-lugar={lugar === undefined ? undefined : 'coluna'} data-aviso-coberto={coberto ? 'sim' : undefined}>
       <header className="bt-registro-fixo__cab">
         <h3 className="bt-registro-fixo__titulo" id={tituloId}>
           Registro
@@ -81,7 +112,7 @@ export function RegistroFixo({ id, total, faixa, lugar, ctrlZ = null, aviso, onR
       {/* Montado mesmo vazio: o leitor de tela só anuncia o texto que chega numa região que já existia. */}
       {aviso !== undefined && (
         <p className="bt-registro-fixo__aviso" role="status">
-          {aviso !== '' && <span>{aviso}</span>}
+          {aviso !== '' && <span ref={textoDoAviso}>{aviso}</span>}
         </p>
       )}
     </aside>
