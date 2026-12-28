@@ -90,7 +90,7 @@ async function montar(roteiro: string): Promise<void> {
   const chave = useMapStore.getState().map.id
   disco.indice = {
     formato: 1,
-    campanhas: [{ id: 'mar', nome: 'Mar inventado', cor: null }],
+    campanhas: [{ id: 'mar', nome: 'Mar inventado' }],
     sessoesDosMapas: [{ chave, sessaoId: 'sessao' }],
     mapasDasMolduras: [
       { chave, quadroId: 'q', molduraId: 'shape:cais', moldura: 'ISCA-CAIS', itens: [] },
