@@ -66,7 +66,8 @@ export function companionsNear(requester: Point, grid: number, candidates: reado
  * ordem), em volta do pino par — `null` = não coube, e ele fica onde estava.
  * A casa de quem pediu (`leader`, que chega na casa livre junto do pino por `arrivalSpot`)
  * conta como ocupada: a transferência dele ainda não está no mapa quando a
- * conta é feita, e sem isto dois chegariam na mesma casa.
+ * conta é feita, e sem isto dois chegariam na mesma casa. `serve`, de quem
+ * chama, recusa casas (a que uma parede fora da tela dele corta do pino).
  */
 export function companionSpots(
   destination: MapData,
@@ -74,8 +75,9 @@ export function companionSpots(
   leader: { x: number; y: number; size: number },
   sizes: readonly number[],
   alsoTaken: readonly Seat[] = [],
+  serve?: (casa: Point) => boolean,
 ): (Point | null)[] {
-  return gatherSpots(withSeats(destination, [leader, ...alsoTaken]), pin, sizes)
+  return gatherSpots(withSeats(destination, [leader, ...alsoTaken]), pin, sizes, new Set(), [], serve)
 }
 
 /** Uma casa que já tem dono nesta viagem, mas cuja ficha ainda não está no mapa de destino. */
@@ -86,7 +88,7 @@ export interface Seat {
 }
 
 /** `destination` com `seats` ocupando casa, como fichas de mentira. */
-function withSeats(destination: MapData, seats: readonly Seat[]): MapData {
+export function withSeats(destination: MapData, seats: readonly Seat[]): MapData {
   const pseudo = seats.map((seat, index): Token => ({ id: `viajar-junto:casa-${index}`, characterId: null, name: '', x: seat.x, y: seat.y, size: seat.size, image: null }))
   return { ...destination, tokens: [...destination.tokens, ...pseudo] }
 }
@@ -109,7 +111,8 @@ export function entourageNear(lead: Token, own: readonly Token[], grid: number):
  * jogador vê (`withPlayerVisibleTokens`): se o pônei desviasse de um guarda
  * escondido, o lugar onde ele sentou entregaria o guarda. `keepClear` são os
  * círculos que o séquito não cobre — na chegada por pino, `pinClearance` do
- * pino par: a casa dele fica colada à do dono e entraria no anel.
+ * pino par: a casa dele fica colada à do dono e entraria no anel. `serve`, de
+ * quem chama, recusa casas.
  */
 export function entourageSeats(
   destination: MapData,
@@ -117,7 +120,8 @@ export function entourageSeats(
   taken: readonly Seat[],
   sizes: readonly number[],
   keepClear: readonly KeepClear[] = [],
+  serve?: (casa: Point) => boolean,
 ): (Point | null)[] {
   if (sizes.length === 0) return []
-  return gatherSpots(withSeats(withPlayerVisibleTokens(destination), taken), center, sizes, new Set(), keepClear)
+  return gatherSpots(withSeats(withPlayerVisibleTokens(destination), taken), center, sizes, new Set(), keepClear, serve)
 }

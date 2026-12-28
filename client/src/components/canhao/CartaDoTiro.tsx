@@ -37,6 +37,7 @@ export function CartaDoTiro({ carta, onAplicar, onNaoVale, onDesfazer, onFechar,
         )}
       </header>
       {carta.onde !== undefined && <p className="lb-canhao-carta__nota">{R.tiroNaCena(carta.onde)}</p>}
+      {carta.passouPorEscondida === true && <p className="lb-canhao-carta__nota">{R.PASSOU_POR_ESCONDIDA}</p>}
       {portas > 0 && carta.estado !== 'nao-vale' && <p className="lb-canhao-carta__nada">{R.arrombou(portas)}</p>}
       {carta.atingidos.length === 0 ? (
         <p className="lb-canhao-carta__nada">{R.NAO_PEGOU_NINGUEM}</p>

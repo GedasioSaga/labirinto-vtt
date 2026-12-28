@@ -8,7 +8,7 @@
  * `sessao/opcoesDaSessao.ts`; este arquivo reexporta.
  */
 import type { AbaloOrigem, AbaloTextos } from '../lib/abalo'
-import type { DecisaoDoTiro, TiroDoMestre } from './canhaoNoHost'
+import type { ChaoDaChegada } from '../lib/nevoa/chegadaDela'
 import type { RecadosDoMundo } from './sessao/recadosDoMundoNaSessao'
 import type { PercebemDoMundo } from '../regras/mundoQueMuda'
 import type { OpcoesDoRuido } from '../lib/vida/ruidoDoMestre'
@@ -43,6 +43,7 @@ import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { SessaoDoVolante } from './sessao/volanteNaSessao'
 import type { SessaoDasRodadas } from './sessao/rodadaNaSessao'
 import type { SessaoDoEco } from './sessao/ecoNaSessao'
+import type { SessaoDoCanhao } from './sessao/canhaoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
 import type { TradeProposal } from '../lib/troca'
 import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, CaravanArrival, CaravanFollow, EntradaComConta, EntregaDoNpc, GatherArrival, HeldTokens, HostMapSource, HostResult, HostWorld, LoanTerms, MapChangeCause, MasterCall, MasterChatState, PartesDoBroadcast, PinClueState, PlayerInfo, PlayerNoteDelivery, SecretCheckState, TradeProposeRefusal, TravelRequestStatus } from './hostSession'
@@ -68,7 +69,7 @@ export interface ImagemDoJogador {
   imagem: ImagemDoChat
 }
 
-export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDoEco {
+export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDoEco, SessaoDoCanhao {
   handleMessage(clientId: string, raw: unknown, source: HostMapSource): HostResult
   /**
    * CONTAS DOS JOGADORES: a entrada de quem a ponte JÁ conferiu (nome + PIN ou
@@ -469,14 +470,6 @@ export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDo
    * instante, não um recado da cena). `porFaixa`: o aviso do mestre.
    */
   abalo(origem: AbaloOrigem, textos: AbaloTextos, vizinhas: readonly string[], source: HostMapSource): AbaloResult
-  /** CANHÃO QUE ATIRA (ideia 18, `sessao/canhaoNaSessao.ts`): o tiro a cada jogadora da cena, cortado pela luz dela. */
-  tiroDeCanhao(tiro: TiroDoMestre, source: HostMapSource): HostResult
-  /** A última bala do tiro caiu: quem não viu nada dele sente o chão agora (`canhao.tremor`). Só a primeira chamada conta. */
-  quedaDoCanhao(tiroId: string): HostResult
-  /** O mestre tira a jogadora do canhão `peca`; livre, nada acontece. */
-  tirarDoCanhao(peca: string): HostResult
-  /** A decisão da carta do tiro de uma jogadora: vai só a ela, com os nomes que ela viu serem pegos. */
-  resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): HostResult
   /**
    * SOM PELA PORTA (ideia 7, `sessao/somPelaPortaNaSessao.ts`): a lista do que cada jogadora ouve, só a quem mudou.
    * `videoFalhou`: o vídeo do YouTube não tocou na tela dela, e a vez vai a outro que ela ouça.
@@ -720,6 +713,11 @@ export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDo
     gatherAt?: GatherArrival,
     tokenId?: string,
   ): HostResult
+  /**
+   * "Reunir o grupo aqui": a cena aberta como `playerId` a teria na tela com a ficha `tokenId` dele em `ponto`
+   * (`lib/nevoa/chegadaDela.ts`). É onde `planGather` procura a casa dela. Ficha que não existe: `null`.
+   */
+  chaoDaReuniao(playerId: string, tokenId: string, ponto: { x: number; y: number }, source: HostMapSource): ChaoDaChegada | null
   /**
    * "Desfazer" do diário de viagens: devolve a ficha `tokenId` do jogador à
    * cena `back.sceneId`, na casa (`back.x`, `back.y`) de onde ela saiu. Mesmo

@@ -12,11 +12,11 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import { bocaDoCanhao, canhaoPadraoDaPeca, frenteDaPeca, pegosPelasBalas, resolverCanhao, type Atingido } from '../regras/canhao'
-import { portasArrombadas } from '../regras/paradaDoTiro'
+import { bocaDoCanhao, canhaoPadraoDaPeca, frenteDaPeca, mirar, pegosPelasBalas, resolverCanhao, soltarTiro, type Atingido } from '../regras/canhao'
+import { paredesDoTiro, portasArrombadas } from '../regras/paradaDoTiro'
 import type { DoorState, MapData, Prop, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
-import type { AcoesDoCanhao, QuemNoCanhao, TiroDaJogadora } from './canhaoNoHost'
+import type { AcoesDoCanhao, QuemNoCanhao, TiroDaJogadora, TiroDoMestre } from './canhaoNoHost'
 import { parseCanhaoHostMessage } from './protocoloDoCanhao'
 
 const CODE = 'CN12AB'
@@ -53,16 +53,18 @@ function mesa(map: MapData, visionRadius = 1400) {
   const canhao: AcoesDoCanhao = {
     mestreEstaCom: (id) => app.mestreCom === id,
     mudouQuemUsa: (quem) => { app.quem = quem },
-    tiroDaJogadora: (tiro) => { tiros.push({ ...tiro, atingidos: pegosPelasBalas(tiro.canhao, tiro.tiro, map) }) },
+    tiroDaJogadora: (tiro) => { tiros.push({ ...tiro, atingidos: pegosPelasBalas(tiro.canhao, tiro.tiro, map, tiro.mapaDaBala(map)) }) },
     sorte: () => 0.5,
   }
   const s = createHostSession({ code: CODE, visionRadius, now: () => relogio.agora, randomId: () => `id-${(n += 1)}`, canhao })
   const mundo = (m: MapData): HostWorld => ({ open: { sceneId: 's-patio', name: 'Patio', map: m }, background: [] })
   const tudo: HostResult[] = []
   const guarda = (r: HostResult) => { tudo.push(r); return r }
+  const ids = new Map<string, string>()
   for (const [conexao, nome, token] of [['c-bia', 'Bia', 'tok-bia'], ['c-ana', 'Ana', 'tok-ana']] as const) {
     const welcome = guarda(s.handleMessage(conexao, { type: 'join', code: CODE, name: nome }, mundo(map))).outbound[0]?.msg
     if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    ids.set(conexao, welcome.playerId)
     s.assignToken(welcome.playerId, token)
   }
   guarda(s.broadcast(mundo(map)))
@@ -71,7 +73,7 @@ function mesa(map: MapData, visionRadius = 1400) {
   const pede = (conexao: string, msg: Record<string, unknown>, m: MapData = map) => doCanhao(guarda(s.handleMessage(conexao, msg, mundo(m))), conexao)
   const pega = (conexao: string, m: MapData = map) => pede(conexao, { type: 'canhao.pegar', propId: CANHAO }, m)
   const atira = (conexao: string, em = ALVO, m: MapData = map) => pede(conexao, { type: 'canhao.atirar', propId: CANHAO, x: em.x, y: em.y, firmeza: 1 }, m)
-  return { s, mundo, relogio, tiros, app, tudo, doCanhao, pega, atira, pede, guarda }
+  return { s, mundo, relogio, tiros, app, tudo, doCanhao, pega, atira, pede, guarda, ids }
 }
 
 describe('a jogadora no canhão', () => {
@@ -462,5 +464,95 @@ describe('a jogadora no canhão', () => {
     expect(pega([6.6, 5], [{ ...naCulatra, door: porta(false) }])).not.toBe('canhao.naMao')
     // O canhão torto na seteira: a quina mais perto da Bia já passou da parede, o corpo dele está do lado dela.
     expect(pega([10.5, 8], [janela({ ...naCulatra, id: 'w-seteira', x1: 11 * G, x2: 11 * G })], 45)).toBe('canhao.naMao')
+  })
+})
+
+describe('a bala para no que cada tela tem (28/12/2026)', () => {
+  it('a do mestre passa pela parede que nenhuma jogadora da cena tem na tela, na queda, em quem ela pega e na porta de trás; com uma sabendo e a outra não, cada tela vê a bala parar onde ela conhece', () => {
+    const emVolta = [{ x: 11 * G, y: 2 * G }, { x: 15 * G, y: 2 * G }, { x: 15 * G, y: 8 * G }, { x: 11 * G, y: 8 * G }]
+    const muro: Wall = { ...parede, id: 'segredo-muro', y1: 3 * G, y2: 7 * G }
+    const sala = { regions: [{ id: 'segredo-sala', points: emVolta, tag: 'segredo-sala', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true }] } satisfies Partial<MapData>
+    const portaDeTras: Wall = { ...parede, id: 'w-porta', x1: 16 * G, x2: 16 * G, y1: 4.5 * G, y2: 5.5 * G, door: { open: false, locked: true, kind: 'normal' } }
+    const tokens = [...patio().tokens, ficha('tok-orc', 'Orc', 15.5, 5)]
+    const semVerParedes = { versaoDasCamadas: 2, ocultasDoJogador: ['paredes'] } satisfies Partial<MapData>
+
+    /** O tiro do mestre como o editor o monta: a mira, a carta e a porta no mapa da bala. */
+    const doMestre = (t: ReturnType<typeof mesa>, map: MapData) => {
+      const [p] = map.props
+      if (p.canhao === undefined) throw new Error('a peça do teste não é canhão')
+      const canhao = resolverCanhao(p.canhao)
+      const origem = bocaDoCanhao(p)
+      const mira = mirar(canhao, origem, frenteDaPeca(p), ALVO, G)
+      if (mira.recusa !== null) throw new Error(mira.recusa)
+      const daBala = t.s.mapaDaBala(map, 0)
+      const solto = soltarTiro(canhao, origem, mira, 1, () => 0.5, G, paredesDoTiro(daBala, p))
+      const tiro: TiroDoMestre = {
+        id: 'tiro-do-mestre', peca: p.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area, tremor: canhao.tremor, inimigo: false,
+        efeitos: canhao.efeitos, origem, boca: origem, quedas: solto.quedas, miradas: solto.miradas, rumos: solto.rumos,
+      }
+      const r = t.guarda(t.s.tiroDeCanhao(tiro, t.mundo(map)))
+      return {
+        queda: solto.quedas[0]?.x, pegos: pegosPelasBalas(canhao, tiro, map, daBala).map((a) => a.id), portas: portasArrombadas(canhao, tiro, map, daBala),
+        daBia: t.doCanhao(r, 'c-bia'), daAna: t.doCanhao(r, 'c-ana'),
+      }
+    }
+    const sozinho = (extra: Partial<MapData>) => {
+      const map = patio({ tokens, ...extra })
+      return doMestre(mesa(map), map)
+    }
+    const vazio = sozinho({ walls: [portaDeTras] })
+    expect.soft([vazio.pegos, vazio.portas], 'o controle: o Orc e a porta de trás').toEqual([['tok-orc'], ['w-porta']])
+    expect.soft(sozinho({ walls: [muro, portaDeTras] }).queda, 'o controle: a parede à vista segura').toBeLessThan(13 * G)
+    const segredos: Record<string, Partial<MapData>> = {
+      'na sala secreta': sala,
+      'na zona oculta': { concealZones: [{ id: 'segredo-zona', name: 'segredo-zona', points: emVolta, revealed: false }] },
+    }
+    for (const [onde, segredo] of Object.entries(segredos)) expect.soft(sozinho({ walls: [muro, portaDeTras], ...segredo }), onde).toEqual(vazio)
+    // A porta fica na camada Portas, à vista: só a parede some da tela dela.
+    expect.soft(sozinho({ walls: [muro, portaDeTras], ...semVerParedes }), 'na camada escondida').toEqual(sozinho({ walls: [portaDeTras], ...semVerParedes }))
+
+    // A Ana já entrou na sala, e a Bia não.
+    const comAAnaSabendo = (extra: Partial<MapData>) => {
+      const map = patio({ tokens, ...extra })
+      const t = mesa(map)
+      t.s.broadcast(t.mundo({ ...map, tokens: tokens.map((f) => (f.id === 'tok-ana' ? { ...f, x: 14 * G, y: 5 * G } : f)) }))
+      t.s.broadcast(t.mundo(map))
+      return { t, map }
+    }
+    const quedaEm = (msgs: readonly { type: string }[]): unknown => msgs.flatMap((m) => (m.type === 'canhao.tiro' && 'tiro' in m ? [m.tiro] : []))[0]
+    const [com, sem] = [comAAnaSabendo({ walls: [muro], ...sala }), comAAnaSabendo({})]
+    const [tiroCom, tiroSem] = [doMestre(com.t, com.map), doMestre(sem.t, sem.map)]
+    expect.soft(tiroCom.queda, 'uma delas tem a parede na tela: a bala para').toBeCloseTo(12.85 * G)
+    expect.soft(quedaEm(tiroCom.daAna), 'a Ana, no tiro do mestre').toMatchObject({ quedas: [{ x: expect.closeTo(12.85 * G, 0) }] })
+    expect.soft(tiroCom.daBia, 'a Bia, no tiro do mestre').toEqual(tiroSem.daBia)
+    const daAna = ({ t, map }: ReturnType<typeof comAAnaSabendo>) => {
+      t.relogio.agora = 60_000
+      t.pega('c-ana', map)
+      t.relogio.agora = 63_000
+      const r = t.guarda(t.s.handleMessage('c-ana', { type: 'canhao.atirar', propId: CANHAO, x: ALVO.x, y: ALVO.y, firmeza: 1 }, t.mundo(map)))
+      return { daAna: t.doCanhao(r, 'c-ana'), daBia: t.doCanhao(r, 'c-bia') }
+    }
+    const [delaCom, delaSem] = [daAna(com), daAna(sem)]
+    expect.soft(quedaEm(delaCom.daAna), 'a Ana, no tiro dela').toMatchObject({ quedas: [{ x: expect.closeTo(12.85 * G, 0) }] })
+    expect.soft(delaCom.daBia, 'a Bia, no tiro da Ana').toEqual(delaSem.daBia)
+    expect.soft(delaSem.daBia, 'o controle: a Bia vê o tiro da Ana').toHaveLength(1)
+
+    // A emboscada: o canhão mora na mesma zona da parede, e ela está aberta só à Ana.
+    const zonaDoCanhao = { id: 'segredo-zona', name: 'segredo-zona', points: [{ x: 2 * G, y: 2 * G }, { x: 15 * G, y: 2 * G }, { x: 15 * G, y: 8 * G }, { x: 2 * G, y: 8 * G }], revealed: false }
+    const emboscada = (walls: Wall[]) => {
+      const map = patio({ tokens: [ficha('tok-bia', 'Bia', 18, 8.5), ficha('tok-ana', 'Ana', 10, 8.6)], concealZones: [zonaDoCanhao], walls })
+      const t = mesa(map)
+      t.s.setSecretReveal('segredo-zona', [t.ids.get('c-ana') ?? ''])
+      t.s.broadcast(t.mundo(map))
+      return doMestre(t, map)
+    }
+    const [deTras, deTrasSemMuro] = [emboscada([muro]), emboscada([])]
+    expect.soft(quedaEm(deTras.daAna), 'a Ana, com a emboscada aberta a ela').toMatchObject({ quedas: [{ x: expect.closeTo(12.85 * G, 0) }] })
+    expect.soft(quedaEm(deTrasSemMuro.daBia), 'o controle: a Bia vê a bala cair').toMatchObject({ quedas: [expect.anything()] })
+    expect.soft(deTras.daBia, 'a Bia, que não conhece o canhão nem a parede').toEqual(deTrasSemMuro.daBia)
+
+    // Nenhuma jogadora com esta cena na tela: valem as paredes do mapa.
+    const outra = { ...com.map, id: 'm-outro' }
+    expect.soft(com.t.s.mapaDaBala(outra, 0)).toBe(outra)
   })
 })
