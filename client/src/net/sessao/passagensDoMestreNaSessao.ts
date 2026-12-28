@@ -95,13 +95,16 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
    * DESFAZER: a `ficha` de volta em `antes`, o lugar de onde saiu, com o piso e o lado de lá. Alguém parou nele enquanto isso: volta ao
    * lado, sem empilhar (a de baixo sumia). TAMANHO AO ENTRAR: a volta também é entrar na cena de origem (o padrão dela, se tiver), a não
    * ser que quem desfaz saiba o lado de antes da ida: aí volta com ele. `sentadas`: as que já voltaram nesta mesma volta. A que voltou ao
-   * próprio lugar já dividia este com a `ficha` (a coruja no ombro, a caravana), e não o ocupa; a `desviada`, sim.
+   * próprio lugar já dividia este com a `ficha` (a coruja no ombro, a caravana), e não o ocupa; a `desviada`, sim. Quem está parado ali
+   * ela vê com os olhos de todas as que já voltaram: a sem dona (o ferido) não tem os seus, e sozinha não veria ninguém.
    */
   function casaDeAntes(playerId: string, to: MapData, ficha: Token, antes: Omit<LugarDeAntes, 'tokenId'>, saem: ReadonlySet<string>, sentadas: readonly FichaQueVoltou[]): FichaQueVoltou {
     const onde = { x: antes.x, y: antes.y, piso: antes.piso }
     const size = ladoDeAntes(antes) ?? noLadoDeChegada(ficha, to, true).size
-    const chegada = seenOnArrival(playerId, to, ficha, onde, saem)
-    const comAsQueVoltaram = (outras: readonly FichaQueVoltou[]): MapData => mapaDoPiso({ ...chegada.mapa, tokens: [...chegada.mapa.tokens, ...outras.map(({ nela }) => nela)] }, onde.piso ?? 0)
+    const moradoras = to.tokens.filter((t) => !saem.has(t.id))
+    const chegada = seenOnArrival(playerId, { ...to, tokens: [...moradoras, ...sentadas.map(({ nela }) => nela)] }, ficha, onde, new Set([ficha.id]))
+    const paradas = chegada.mapa.tokens.filter((t) => !saem.has(t.id))
+    const comAsQueVoltaram = (outras: readonly FichaQueVoltou[]): MapData => mapaDoPiso({ ...chegada.mapa, tokens: [...paradas, ...outras.map(({ nela }) => nela)] }, onde.piso ?? 0)
     const tomado = seatIsTaken(withPlayerVisibleTokens(comAsQueVoltaram(sentadas.filter((outra) => outra.desviada))), onde, size)
     const { x, y } = tomado ? freeSeatNear(comAsQueVoltaram(sentadas), onde, size, ficha.id, (p) => !chegada.cortada(onde, p)) : onde
     return { nela: { ...ficha, ...onde, size, x, y }, desviada: x !== onde.x || y !== onde.y }

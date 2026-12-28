@@ -678,7 +678,8 @@ export function ondeSeReune(ponto: Point, token: Token, viaja: boolean): Point &
  * MONTARIA E FAMILIAR (`PartyMember.entourageIds`) vêm junto, numa casa
  * colada à do dono. Os donos sentam PRIMEIRO, todos em volta do pino; o
  * séquito depois, em volta de cada dono — o pônei não toma de um jogador a
- * casa perto do pino.
+ * casa perto do pino. As escondidas pelo mestre, e o séquito delas, só depois
+ * das outras com o delas (`vezDeSentar`): o pônei também não desvia delas.
  *
  * VEÍCULO QUE JÁ ESTÁ NA CENA DO PINO: quem vai a bordo sem estar marcado
  * (NPC, jogador que o mestre não marcou) anda arrastado pelo veículo, no
@@ -739,9 +740,17 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     taken.push({ point: found.seat, size }, ...found.along.map((c) => ({ point: c.point, size: c.size })))
     return found.seat
   }
-  const porVez = joining.map((j, index) => ({ j, index, vez: vezDeSentar(j.token, chaos[index] ?? null) })).sort((a, b) => a.vez - b.vez)
+  const naVez = joining.map((j, index) => ({ j, index, vez: vezDeSentar(j.token, chaos[index] ?? null) }))
   const spots: (Point | null)[] = []
-  for (const { j, index } of porVez) spots[index] = casaDe(j, index)
+  const sequitos: EntourageSeat[][] = []
+  for (const vez of [...new Set(naVez.map((quem) => quem.vez))].sort((a, b) => a - b)) {
+    const juntas = naVez.filter((quem) => quem.vez === vez)
+    for (const { j, index } of juntas) spots[index] = casaDe(j, index)
+    for (const { j, index } of juntas) {
+      const spot = spots[index] ?? null
+      if (spot !== null) sequitos[index] = entourageSpots(chaos[index] ?? cenaInteira, spot, pin, j.entourage, moving, taken, (token) => ladoNaReuniao(token, j.travels))
+    }
+  }
   const seated = new Set(joining.filter((_j, index) => (spots[index] ?? null) !== null).map((j) => j.token.id))
   const moves: GatherMove[] = []
   const leftOut: string[] = []
@@ -767,7 +776,7 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
       ...(vemCom === null ? {} : { vemCom }),
       ...(vehicle === undefined ? {} : { carriedBy: vehicle }),
     }
-    const entourage = entourageSpots(chaos[index] ?? cenaInteira, spot, pin, j.entourage, moving, taken, (token) => ladoNaReuniao(token, j.travels))
+    const entourage = sequitos[index] ?? []
     if (entourage.length > 0) move.entourage = entourage
     moves.push(move)
   })
@@ -776,7 +785,7 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
   // solta o vínculo (`adventureStore.transferToken`): a reunião desfaria o
   // que o mestre prendeu.
   const along = (move: GatherMove): number => (broughtBy(move).length === 0 ? 0 : 1)
-  // Depois do séquito: `entourageSpots` pôs em `taken` as casas dele também.
+  // Com o séquito: `entourageSpots` pôs em `taken` as casas dele também.
   const hold: SeatHold = { seats: taken.map((seat) => ({ x: seat.point.x, y: seat.point.y, size: seat.size })), keepClear: pinClearance(pin) }
   return { moves: [...moves].sort((a, b) => along(a) - along(b)), leftOut, ridesAlong, hold }
 }

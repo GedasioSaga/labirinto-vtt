@@ -201,5 +201,18 @@ describe('as ações do mestre, no mapa de cada jogadora', () => {
       expect.soft(casas.lanterna, `o controle, com ${caso}`).not.toEqual(perto)
       expect.soft(semRepetir([perto, ...Object.values(casas)]), `${caso}: cada uma na sua casa`).toBe(3)
     }
+    // O pônei dela também: a ficha escondida de outra jogadora, marcada na mesma reunião, senta depois dele.
+    // Os guardas à vista deixam a quina do pino como a casa mais perto, para o pônei e para ela.
+    const guardas = [[1025, 225], [975, 325], [1075, 325], [1025, 375]].map(([x, y], i) => ficha(`guarda-${i}`, { x, y }))
+    const doPonei = (machado: Partial<Token> | null): Ponto | undefined => {
+      const { s, w } = mesa({ aberta: PORAO, porao: { tokens: guardas }, noSalao: [ficha('lanterna', { x: 850, y: 440 }), ficha('tocha', { x: 850, y: 390 }), ...(machado === null ? [] : [ficha('machado', { x: 900, y: 390 }, machado)])] })
+      const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja), true))
+      const casa = plano.moves.find((m) => m.tokenId === 'lanterna')?.entourage?.[0]
+      return casa === undefined ? undefined : { x: casa.x, y: casa.y }
+    }
+    const sozinho = doPonei(null)
+    expect.soft(sozinho, 'o pônei vem junto').toBeDefined()
+    expect.soft(doPonei({ hidden: true }), 'o pônei, com a escondida na reunião').toEqual(sozinho)
+    expect.soft(doPonei({}), 'o controle, com a colega à vista').not.toEqual(sozinho)
   })
 })
