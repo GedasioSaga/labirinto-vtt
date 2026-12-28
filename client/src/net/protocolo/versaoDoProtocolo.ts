@@ -481,6 +481,10 @@
  * mestre pinta de vermelho a casa delas no mapa dele. Não vão em `batalha.miraNaMesa`: os outros jogadores seguem sem saber
  * quem ela mira. O mestre antigo os ignora; a página antiga não os manda, e o mestre vê só as casas, como era.
  *
+ * 27/12/2026 (o fundo que corre, `protocoloDaViagem.ts`), aditivo. Mestre -> jogador: `fundo.viagem`, só a quem está dentro de
+ * um veículo que anda (vazia = parou). `vista.predio` leva `fora.vida`, a força do fundo que se mexe. A página antiga ignora os
+ * dois e vê o fundo parado.
+ *
  * 27/12/2026 (o prédio por fora), aditivo. No mapa recortado, a sala com o telhado leva `room.predio` e o mapa leva `predios`
  * (`lib/nevoa/predioParaJogador.ts`). A página antiga ignora os dois e desenha só o telhado, como era.
  */

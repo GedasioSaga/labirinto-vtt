@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { damas, domino, xadrez } from '../../lib/jogosDeMesa/index'
+import { damas, domino, poquer, xadrez } from '../../lib/jogosDeMesa/index'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
 import { JanelaDoJogoDeMesa } from './JanelaDoJogoDeMesa'
-import { botaoComTexto, casa, clicar, montar } from './testeDaMesa'
+import { botaoComTexto, casa, clicar, montar, trocar } from './testeDaMesa'
 import { propsDoTabuleiro } from './visaoNoFio'
 
 function estadoDeXadrez(extra: Partial<JogoDeMesaEstadoMessage> = {}): JogoDeMesaEstadoMessage {
@@ -68,6 +68,60 @@ describe('janela do jogo de mesa', () => {
     expect(pilula?.textContent).toContain('Sua vez')
     clicar(pilula)
     expect(tela.querySelector('.jm-tabuleiro')).not.toBeNull()
+  })
+
+  it('a cena parou: a janela se guarda na pílula "Mesa parada" e reabre quando a mesa volta, menos se a pessoa mexeu nela', () => {
+    const aoMinimizar = vi.fn()
+    const naTela = (extra: Partial<JogoDeMesaEstadoMessage>) => <JanelaDoJogoDeMesa estado={estadoDeXadrez(extra)} {...acoes()} onMinimizar={aoMinimizar} />
+    const tela = montar(naTela({}))
+    const guardada = (): boolean => tela.querySelector('.jm-tabuleiro') === null
+    trocar(naTela({ parada: true }))
+    expect(guardada()).toBe(true)
+    expect(tela.querySelector('.jm-pilula')?.textContent).toContain('Mesa parada')
+    trocar(naTela({}))
+    expect(guardada()).toBe(false)
+    expect(aoMinimizar.mock.calls).toEqual([[true], [false]])
+
+    // Reabriu com a mesa parada, e guardou de novo: a escolha é dela, e a volta não abre nada.
+    trocar(naTela({ parada: true }))
+    clicar(tela.querySelector('.jm-pilula'))
+    expect(guardada()).toBe(false)
+    clicar(botaoComTexto(tela, 'Minimizar'))
+    trocar(naTela({}))
+    expect(guardada()).toBe(true)
+  })
+
+  it('no pôquer, quem largou e mostra a mão depois do pote é visto por todos, e o relato conta', () => {
+    let e = poquer.comecar(3, 5)
+    const largou = poquer.vez(e) ?? 0
+    const joga = (lugar: number, tipo: string): void => {
+      const lance = poquer.lancesValidos(e, lugar).find((l) => l.tipo === tipo)
+      const r = lance === undefined ? null : poquer.jogar(e, lugar, lance)
+      if (r === null || !r.ok) throw new Error(`${tipo} não vale`)
+      e = r.estado
+    }
+    joga(largou, 'desistir')
+    joga(poquer.vez(e) ?? 0, 'desistir')
+    const quemVe = [0, 1, 2].find((l) => l !== largou) ?? 0
+    const estado = (): JogoDeMesaEstadoMessage => ({
+      type: 'jogoDeMesa.estado',
+      partida: 'p2',
+      jogo: 'poquer',
+      versao: 1,
+      lugar: quemVe,
+      nomes: ['Ana', 'Bia', 'Caio'],
+      vez: poquer.vez(e),
+      visao: JSON.parse(JSON.stringify(poquer.visaoDoLugar(e, quemVe))),
+      lances: JSON.parse(JSON.stringify(poquer.lancesValidos(e, quemVe))),
+    })
+    const tela = montar(<JanelaDoJogoDeMesa estado={estado()} {...acoes()} />)
+    const nome = estado().nomes[largou]
+    const cartas = (): Element | null => tela.querySelector(`.pq-lugar[aria-label^="${nome}"] .pq-cartas`)
+    expect(cartas()?.className).toContain('pq-cartas--largou')
+    joga(largou, 'mostrar')
+    trocar(<JanelaDoJogoDeMesa estado={estado()} {...acoes()} />)
+    expect(cartas()?.className).not.toContain('pq-cartas--largou')
+    expect(tela.querySelector('.un-relato')?.textContent).toContain(`${nome} abriu a mão.`)
   })
 
   it('o lugar que caiu aparece como "X caiu, esperando"; sem conectados, nada', () => {

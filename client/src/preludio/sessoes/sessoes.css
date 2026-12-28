@@ -175,7 +175,8 @@
 }
 .pr-aconteceu__campo:hover:not(:read-only), .pr-aconteceu__campo:focus-visible { border-color: var(--lb-gr-filete-forte); }
 .pr-tela .pr-aconteceu__campo:focus-visible { box-shadow: none; border-color: var(--lb-color-brass); }
-.pr-aconteceu__linha--evento { grid-template-columns: minmax(0, 1fr) auto auto; padding-left: var(--lb-space-2); }
+.pr-aconteceu__linha--evento { grid-template-columns: minmax(0, 1fr) repeat(3, auto); padding-left: var(--lb-space-2); }
+.pr-aconteceu__linha--evento .gr-bt { justify-self: end; }
 .pr-aconteceu__texto { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
 .pr-aconteceu__selo {
   padding: 2px var(--lb-space-2); border-radius: var(--lb-radius-sm); background: var(--lb-color-tide-soft);

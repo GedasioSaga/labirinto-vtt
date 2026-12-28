@@ -29,7 +29,7 @@ export type ArquivoComFormato = 'aventura' | 'mapa' | 'rpg' | 'indiceDePastas' |
 /** O maior formato que ESTA versão do app sabe ler e gravar sem perder nada. */
 export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
   aventura: 1,
-  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto; 11 = o veículo com mapa de dentro ou de mais de 12 lugares; 12 = o cassino da cena; 13 = os fundos da cena, com cor e hora; 14 = o objeto que virou veículo; 15 = a grade, a jaula e o portão que abrem e fecham; 16 = o painel de keno; 17 = o eco do mecanismo; 20 = a placa do prédio. */
+  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto; 11 = o veículo com mapa de dentro ou de mais de 12 lugares; 12 = o cassino da cena; 13 = os fundos da cena, com cor e hora; 14 = o objeto que virou veículo; 15 = a grade, a jaula e o portão que abrem e fecham; 16 = o painel de keno; 17 = o eco do mecanismo; 18 = o pôquer do cassino; 19 = o fundo que se mexe e a viagem do veículo; 20 = a placa do prédio. */
   mapa: 20,
   rpg: 1,
   indiceDePastas: 1,
@@ -42,7 +42,7 @@ export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
  * de ordem. O mapa gravado com um deles abre só para leitura, como o de número maior. Quem traz o recurso tira o número daqui, e
  * quem reserva um mais alto põe os que faltam: `versaoDoFormato.automacao.test.ts` confere pelos arquivos `doMapFile/formatoN.ts`.
  */
-export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18, 19]
+export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18]
 
 /** Gravar por cima de um arquivo com este número apagaria o que esta versão não conhece. */
 export function formatoDesconhecido(arquivo: ArquivoComFormato, formato: number): boolean {

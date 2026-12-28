@@ -30,6 +30,26 @@ export interface QuadroDoFundo {
   readonly dePassagem: boolean
 }
 
+/** O que o relógio do fundo (`relogioDoFundo.ts`) manda ao desenho. Tudo em zero = o fundo parado, como nasceu. */
+export interface MovimentoDoFundo {
+  /** Segundos de vida das ondas, das nuvens e do vento. */
+  readonly fase: number
+  /** A força da vida, de 0 a 1. */
+  readonly forca: number
+  /** Quantas casas do MAPA o veículo já andou, de lado e de alto. */
+  readonly casas: readonly [number, number]
+  /** Casas por segundo agora. */
+  readonly velocidade: number
+  /** O quarto de volta que a frente do veículo pede ao ladrilho, em radianos. */
+  readonly giro: number
+  /** Anda, ou ainda freia. */
+  readonly viajando: boolean
+  /** Já andou desde que este fundo entrou. */
+  readonly correu: boolean
+  /** Segundos desde o último aviso. */
+  readonly dt: number
+}
+
 export interface DesenhoNoPalco {
   /** Um nó por cópia. O segundo pinta por trás do mapa: nele, o que fica na frente entra ANTES. */
   readonly nos: readonly [Container, Container]
@@ -40,6 +60,8 @@ export interface DesenhoNoPalco {
   /** A tinta de uma cópia, em frações por canal; passa de 1 quando o "Escuro" fica abaixo do de fábrica. */
   tingir(copia: 0 | 1, tinta: readonly [number, number, number]): void
   sincronizar(quadro: QuadroDoFundo): void
+  /** O fundo se mexe: guarda para o próximo quadro. `true` = ainda está trocando de desenho e precisa de mais quadros. */
+  mover?(movimento: MovimentoDoFundo): boolean
   /**
    * Antes do "Exportar imagem": pinta o que a imagem pede e a tela não tem. O que volta solta isso. Ausente = o desenho já sai
    * nítido em qualquer tamanho.

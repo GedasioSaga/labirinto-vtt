@@ -6,7 +6,7 @@ import { createEmptyMap } from '../lib/mapFactory'
 import { ALT_TOQUE_JANELA_MS } from '../lib/toqueDeAlt'
 import { useMapStore } from '../stores/mapStore'
 import { useLaserStore } from '../stores/laserStore'
-import type { Camera } from './world'
+import type { Camera, Point } from './world'
 import type { Drawing, FloorPiece, MapData, Prop, Region, Stair, Token, Wall } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { SMART_GUIDE_COLOR, SMART_GUIDE_LABEL_COLOR } from './constants'
@@ -1029,6 +1029,59 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       ponteiro('pointermove', { x: 648, y: 300 })
       ponteiro('pointerup', { x: 648, y: 300 })
       expect(atual().walls.find((w) => w.regionId === undefined)).toMatchObject({ x2: 648, y2: 300 })
+    })
+
+    // Zoom 1,74, medido na tela em 27/12/2026: cada ponta parava 14 px de tela (8 de mundo) antes do canto, longe do ímã.
+    it('sala desenhada com 4 paredes que param perto do canto: elas crescem retas e fecham, num passo só do Ctrl+Z; com Ctrl ficam como desenhadas', async () => {
+      const tracos = [
+        [{ x: 200, y: 128 }, { x: 440, y: 128 }],
+        [{ x: 448, y: 136 }, { x: 448, y: 376 }],
+        [{ x: 440, y: 384 }, { x: 200, y: 384 }],
+        [{ x: 192, y: 376 }, { x: 192, y: 136 }],
+      ] as const
+      const desenha = (teclas: Teclas = {}, quais: readonly (readonly [Point, Point])[] = tracos): void => {
+        usa('wall')
+        for (const [de, ate] of quais) {
+          ponteiro('pointerdown', de)
+          ponteiro('pointermove', ate, teclas)
+          ponteiro('pointerup', ate, teclas)
+        }
+      }
+      /** As paredes do mapa, arredondadas a centésimos de px: a câmera de 1,74 deixa resto na última casa decimal. */
+      const paredes = (): number[][] => atual().walls.map((w) => [w.x1, w.y1, w.x2, w.y2].map((n) => Math.round(n * 100) / 100))
+
+      prepara(mapa([]))
+      await monta({ x: 0, y: 0, scale: 1.74 })
+      desenha()
+      expect(paredes()).toEqual([
+        [192, 128, 448, 128],
+        [448, 128, 448, 384],
+        [448, 384, 192, 384],
+        [192, 384, 192, 128],
+      ])
+      act(() => useMapStore.getState().undo())
+      expect(paredes()).toEqual([
+        [200, 128, 448, 128],
+        [448, 128, 448, 384],
+        [448, 384, 200, 384],
+      ])
+
+      act(() => prepara(mapa([])))
+      act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 } }))
+      desenha({ ctrl: true })
+      expect(paredes()).toEqual(tracos.map(([de, ate]) => [de.x, de.y, ate.x, ate.y]))
+
+      // A mão passou do canto e a outra parede parou antes dele: a nova não entorta nem sai do lugar, a outra é que cresce.
+      act(() => prepara(mapa([])))
+      act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 } }))
+      desenha({}, [
+        [{ x: 448, y: 146 }, { x: 448, y: 376 }],
+        [{ x: 192, y: 128 }, { x: 456, y: 128 }],
+      ])
+      expect(paredes()).toEqual([
+        [448, 128, 448, 376],
+        [192, 128, 456, 128],
+      ])
     })
   })
 

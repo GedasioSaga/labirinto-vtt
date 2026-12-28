@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { IdDoJogo } from '../../lib/jogosDeMesa/index'
 import type { JogoDeMesaEstadoMessage } from '../../net/protocoloDoJogoDeMesa'
+import type { TempoDaVez } from './AnelDoTempo'
 import { juntarNomes, NOME_DO_JOGO, nomeDoLugar, plural, textoDoConfronto } from './comum'
 import { MesaDeBlackjack } from './MesaDeBlackjack'
 import { MesaDeBuraco } from './MesaDeBuraco'
 import { MesaDeDomino } from './MesaDeDomino'
+import { MesaDePoquer } from './MesaDePoquer'
 import { MesaDeTruco } from './MesaDeTruco'
 import { MesaDeUno } from './MesaDeUno'
 import { TabuleiroDamas } from './TabuleiroDamas'
 import { TabuleiroXadrez } from './TabuleiroXadrez'
 import { classes } from '../../lib/primitivosDaTela'
-import { maosDoBuraco, maosDoTruco, maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
+import { textoDaColocacao } from './relatoDoPoquer'
+import { maosDoBuraco, maosDoPoquer, maosDoTruco, maosDoUno, propsDoTabuleiro, type TabuleiroNoFio } from './visaoNoFio'
 import './mesa.css'
 import './seloDoChat.css'
 
@@ -21,6 +24,8 @@ import './seloDoChat.css'
  * mostra "Partida indisponível" em vez de quebrar. Título com o jogo e quem
  * joga; Desistir com confirmação dentro da janela; Minimizar vira uma pílula
  * com a vez, que reabre; Fechar para quem assiste ou com a partida acabada.
+ * Quando a cena para (pausa ou batalha), a janela do jogo com relógio vai
+ * sozinha para a pílula, sai da frente do mapa e volta com a mesa.
  *
  * O mestre que assiste a um jogo de cartas ganha a chave "Ver as mãos"; com
  * ela ligada, a mesa inteira lê o aviso aqui em cima.
@@ -51,25 +56,35 @@ export interface PropsDaJanela {
 }
 
 /** Os jogos de cartas usam a janela larga: a mão precisa de espaço. */
-const DE_CARTAS: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['uno', 'truco', 'blackjack', 'buraco'])
+const DE_CARTAS: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['uno', 'truco', 'blackjack', 'buraco', 'poquer'])
 
 /** Nestes, mais de um pode ter o que fazer ao mesmo tempo, e a vez aponta só um. */
 const VARIOS_AO_MESMO_TEMPO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['truco', 'blackjack', 'buraco'])
 
-const COMO_TIRAR: Partial<Record<IdDoJogo, string>> = { blackjack: 'O que apostou fica com a banca, e os outros continuam', buraco: 'Um robô assume o lugar, com as cartas dele, e os outros continuam' }
+const COMO_TIRAR: Partial<Record<IdDoJogo, string>> = {
+  blackjack: 'O que apostou fica com a banca, e os outros continuam',
+  buraco: 'Um robô assume o lugar, com as cartas dele, e os outros continuam',
+  poquer: 'As fichas dele saem do jogo, e os outros continuam',
+}
 
-/** Espera-se algo desta tela? No Truco a dupla inteira responde ao pedido; no Blackjack todos apostam juntos; no Buraco, entre as mãos, qualquer um dá as cartas. */
-function ehComigo(estado: JogoDeMesaEstadoMessage): boolean {
+/** Espera-se algo desta tela? No Truco a dupla inteira responde ao pedido; no Blackjack todos apostam juntos; no Buraco, entre as mãos, qualquer um dá as cartas. No Pôquer, só enquanto se aposta: entre as mãos ninguém precisa fazer nada. */
+function ehComigo(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): boolean {
   if (estado.vez === null || estado.lugar === null) return false
+  if (tabuleiro?.jogo === 'poquer') return tabuleiro.visao.fase === 'apostando' && tabuleiro.lances.length > 0
   return estado.vez === estado.lugar || (VARIOS_AO_MESMO_TEMPO.has(estado.jogo) && (estado.lances?.length ?? 0) > 0)
 }
 
 function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): string {
   if (estado.vez === null) return 'Partida encerrada'
+  if (estado.parada === true) return 'Mesa parada'
   if (tabuleiro?.jogo === 'uno' && tabuleiro.visao.fimDaRodada !== null) return 'Fim da rodada'
   if ((tabuleiro?.jogo === 'truco' || tabuleiro?.jogo === 'buraco') && tabuleiro.visao.fimDaMao !== null) return 'Fim da mão'
-  if (tabuleiro?.jogo === 'blackjack' && tabuleiro.visao.fase === 'apostas') return ehComigo(estado) ? 'Faça a sua aposta' : 'Hora das apostas'
-  if (ehComigo(estado)) return tabuleiro?.jogo === 'truco' && tabuleiro.visao.pedido !== null ? 'Responda ao pedido' : 'Sua vez'
+  if (tabuleiro?.jogo === 'poquer') {
+    if (tabuleiro.visao.fase === 'fimDaMao') return 'Fim da mão'
+    if (tabuleiro.visao.fase === 'virando') return 'Virando as cartas'
+  }
+  if (tabuleiro?.jogo === 'blackjack' && tabuleiro.visao.fase === 'apostas') return ehComigo(estado, tabuleiro) ? 'Faça a sua aposta' : 'Hora das apostas'
+  if (ehComigo(estado, tabuleiro)) return tabuleiro?.jogo === 'truco' && tabuleiro.visao.pedido !== null ? 'Responda ao pedido' : 'Sua vez'
   return `Vez de ${nomeDoLugar(estado.nomes, estado.vez)}`
 }
 
@@ -80,7 +95,7 @@ export function PilulaDaPartida({ estado, onReabrir }: { estado: JogoDeMesaEstad
   const vez = textoDaVez(estado, tabuleiro)
   return (
     <button type="button" className="jm-pilula" aria-label={`Reabrir ${nomeDoJogo}, ${textoDoConfronto(estado.jogo, estado.nomes)}: ${vez}`} onClick={onReabrir}>
-      <span className={classes('jm-pilula-ponto', ehComigo(estado) && 'jm-pilula-ponto--minha')} aria-hidden="true" />
+      <span className={classes('jm-pilula-ponto', estado.parada !== true && ehComigo(estado, tabuleiro) && 'jm-pilula-ponto--minha')} aria-hidden="true" />
       <span className="jm-pilula-jogo">{nomeDoJogo}</span>
       <span className="jm-pilula-vez">{vez}</span>
     </button>
@@ -100,8 +115,8 @@ function BotaoDoChat({ novas, onAbrir }: { novas: number; onAbrir: () => void })
   )
 }
 
-function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoMessage; maos: string[][] | undefined; onLance: (indice: number) => void; onFechar: () => void }) {
-  const { tabuleiro, estado, maos, onLance, onFechar } = props
+function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoMessage; maos: string[][] | undefined; tempo: TempoDaVez | undefined; onLance: (indice: number) => void; onFechar: () => void }) {
+  const { tabuleiro, estado, maos, tempo, onLance, onFechar } = props
   const comuns = { nomes: estado.nomes, lugar: estado.lugar, encerrada: estado.vez === null && estado.resultado === undefined, onLance, onFechar }
   if (tabuleiro.jogo === 'xadrez') return <TabuleiroXadrez visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
   if (tabuleiro.jogo === 'damas') return <TabuleiroDamas visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
@@ -114,6 +129,20 @@ function Tabuleiro(props: { tabuleiro: TabuleiroNoFio; estado: JogoDeMesaEstadoM
   if (tabuleiro.jogo === 'blackjack') return <MesaDeBlackjack visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} {...comuns} />
   if (tabuleiro.jogo === 'buraco') {
     return <MesaDeBuraco visao={tabuleiro.visao} lances={tabuleiro.lances} conectados={estado.conectados} maosAbertas={maosDoBuraco(maos, tabuleiro.visao.lugares)} {...comuns} />
+  }
+  if (tabuleiro.jogo === 'poquer') {
+    return (
+      <MesaDePoquer
+        visao={tabuleiro.visao}
+        lances={tabuleiro.lances}
+        conectados={estado.conectados}
+        robos={estado.robos}
+        maosAbertas={maosDoPoquer(maos, tabuleiro.visao.lugares)}
+        tempo={tempo}
+        parada={estado.parada}
+        {...comuns}
+      />
+    )
   }
   return <MesaDeDomino visao={tabuleiro.visao} lances={tabuleiro.lances} {...comuns} />
 }
@@ -142,6 +171,15 @@ function saida(tabuleiro: TabuleiroNoFio | null, robos: readonly number[]): { se
     const temOutraPessoa = Array.from({ length: lugares }, (_, l) => l).some((l) => l !== lugar && !robos.includes(l))
     return { segue: lugares > 2, aviso: temOutraPessoa ? 'Sair da partida? Um robô assume o seu lugar, com as suas cartas, e os outros continuam.' : 'Sair da partida? Ela acaba agora: só sobram robôs na mesa.' }
   }
+  if (tabuleiro?.jogo === 'poquer') {
+    const { meuLugar, jogadores } = tabuleiro.visao
+    const posto = meuLugar === null ? null : (jogadores[meuLugar]?.colocacao ?? null)
+    const ficam = jogadores.flatMap((j, l) => (l !== meuLugar && j.colocacao === null ? [l] : []))
+    // Sempre "Sair da partida": "Desistir", aqui, é largar a mão, na barra de baixo.
+    if (posto !== null) return { segue: true, aviso: `Sair da partida? Você já ficou em ${textoDaColocacao(posto)}, e os outros continuam.` }
+    if (ficam.every((l) => robos.includes(l))) return { segue: true, aviso: 'Sair da partida? Ela acaba agora: só sobram robôs na mesa.' }
+    return { segue: true, aviso: ficam.length === 1 ? 'Sair da partida? Ela acaba agora, e quem ficou vence.' : 'Sair da partida? A sua pilha sai do jogo, e os outros continuam.' }
+  }
   if (tabuleiro?.jogo !== 'blackjack') return { segue: false, aviso: '' }
   const { lugar, lugarDaBanca, jogadores } = tabuleiro.visao
   // Mesa só com robôs o host encerra: não há "outros" para continuar.
@@ -157,6 +195,8 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const [minimizada, setMinimizada] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
   const tabuleiro = useMemo(() => propsDoTabuleiro(estado.jogo, estado.visao, estado.lances), [estado])
+  // Aqui, e não na mesa: a janela guardada na pílula desmonta a mesa, e o tempo continua correndo.
+  const tempo = useMemo<TempoDaVez | undefined>(() => (estado.restaMs === undefined ? undefined : { restaMs: estado.restaMs, acabaEm: performance.now() + estado.restaMs }), [estado])
 
   const acabou = estado.vez === null || estado.resultado !== undefined
   const sentado = estado.lugar !== null
@@ -170,7 +210,11 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const lugaresCaidos = acabou ? [] : estado.nomes.flatMap((_, i) => (estado.conectados?.[i] === false ? [i] : []))
   const caidos = lugaresCaidos.map((i) => nomeDoLugar(estado.nomes, i))
   const nomeDoJogo = NOME_DO_JOGO[estado.jogo]
+  const parada = estado.parada === true && !acabou
+  /** Foi a parada que guardou a janela: ela reabre com a mesa. Quem mexeu nela no meio decide sozinho. */
+  const guardadaPelaParada = useRef(false)
   const guardar = (sim: boolean): void => {
+    guardadaPelaParada.current = false
     setMinimizada(sim)
     onMinimizar?.(sim)
   }
@@ -182,9 +226,21 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   useEffect(() => {
     if (pedidoAtendido.current === guardarNoPedido) return
     pedidoAtendido.current = guardarNoPedido
+    guardadaPelaParada.current = false
     setMinimizada(true)
     onMinimizar?.(true)
   }, [guardarNoPedido, onMinimizar])
+  // Aberta com a mesa já parada, ela fica: quem abriu quis ver.
+  const paradaVista = useRef(parada)
+  useEffect(() => {
+    if (paradaVista.current === parada) return
+    paradaVista.current = parada
+    const reabre = !parada && !acabou && guardadaPelaParada.current
+    guardadaPelaParada.current = parada && !minimizada
+    if (!reabre && !guardadaPelaParada.current) return
+    setMinimizada(parada)
+    onMinimizar?.(parada)
+  }, [parada, acabou, minimizada, onMinimizar])
 
   if (minimizada) {
     return (
@@ -242,6 +298,11 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
           {verAsMaos === undefined ? 'O mestre está vendo as mãos.' : 'Você está vendo as mãos, e a mesa sabe disso.'}
         </p>
       )}
+      {parada && (
+        <p className="jm-aviso jm-mestre-ve" role="status">
+          Mesa parada: a cena está em pausa ou em batalha.
+        </p>
+      )}
       {confirmando && podeDesistir && (
         <div className="jm-confirmar" role="alertdialog" aria-label={seguemSemMim ? 'Sair da partida' : 'Desistir da partida'}>
           <p>{seguemSemMim ? avisoDeSair : `Desistir da partida? Ela acaba agora e ${derrota}.`}</p>
@@ -274,6 +335,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
             tabuleiro={tabuleiro}
             estado={estado}
             maos={verAsMaos?.ligado === true ? verAsMaos.maos : undefined}
+            tempo={tempo}
             onLance={(indice) => onLance({ partida: estado.partida, versao: estado.versao, indice })}
             onFechar={onFechar}
           />

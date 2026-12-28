@@ -16,19 +16,34 @@ const NA_TELA: Readonly<Record<ValorDaFicha, { esmalte: string; fundo: string; t
 const RAIO_DOS_DENTES = 42
 const VOLTA = 2 * Math.PI * RAIO_DOS_DENTES
 
-export function Ficha({ valor }: { valor: ValorDaFicha }) {
-  const { esmalte, fundo, tinta, dentes } = NA_TELA[valor]
+export interface PropsDoDesenhoDaFicha {
+  texto: string
+  esmalte: string
+  fundo: string
+  tinta: string
+  /** Quantos dentes na borda, e a cor deles. */
+  dentes: number
+  corDoDente?: string
+  tamanhoDoTexto: number
+}
+
+/** Uma ficha, com o valor que o jogo quiser: as do Blackjack e as do Pôquer são do mesmo barro. */
+export function DesenhoDaFicha({ texto, esmalte, fundo, tinta, dentes, corDoDente = '#f1e6cb', tamanhoDoTexto }: PropsDoDesenhoDaFicha) {
   const passo = VOLTA / dentes
   return (
     <svg className="bj-ficha" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="48" fill={esmalte} stroke={fundo} strokeWidth="3" />
-      <circle cx="50" cy="50" r={RAIO_DOS_DENTES} fill="none" stroke="#f1e6cb" strokeWidth="11" strokeDasharray={`${passo * 0.36} ${passo * 0.64}`} />
+      <circle cx="50" cy="50" r={RAIO_DOS_DENTES} fill="none" stroke={corDoDente} strokeWidth="11" strokeDasharray={`${passo * 0.36} ${passo * 0.64}`} />
       <circle cx="50" cy="50" r="33" fill={esmalte} stroke={fundo} strokeWidth="2.5" />
-      <text x="50" y="62" fill={tinta} fontSize={valor === 100 ? 32 : 36} fontWeight="700" textAnchor="middle">
-        {valor}
+      <text x="50" y="62" fill={tinta} fontSize={tamanhoDoTexto} fontWeight="700" textAnchor="middle">
+        {texto}
       </text>
     </svg>
   )
+}
+
+export function Ficha({ valor }: { valor: ValorDaFicha }) {
+  return <DesenhoDaFicha texto={String(valor)} {...NA_TELA[valor]} tamanhoDoTexto={valor === 100 ? 32 : 36} />
 }
 
 /** O valor em fichas, das maiores às menores. */

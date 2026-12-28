@@ -30,6 +30,7 @@ import { OpenRoom } from '../components/painelDaSala/AbrirSala'
 import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
 import { VigiaDosRastros } from './vigiaDosRastros'
+import { VigiaDaViagem } from './vigiaDaViagem'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { EcoNoEditor } from './ecoNoEditor'
@@ -523,6 +524,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {room !== null && <CamadaDeRolagens rolls={diceRolls} tela="mestre" />}
       <VigiaDasPocas />
       <VigiaDosRastros />
+      <VigiaDaViagem />
       {/* GÁS PINTADO: a ficha de jogador que entra no gás faz a Caixa perguntar (dano, condição ou nada). */}
       <VigiaDoGas />
       <VigiaDaPassagem />

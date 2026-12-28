@@ -4,6 +4,7 @@ import { dadosDaSessao, eventoDoAcontecimento } from '../../lib/preparo/sessoes'
 import type { Acontecimento, DadosDaSessao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { useRascunhoAberto } from '../estado/rascunhos'
+import { verNaLinha } from '../tempo/irNaLinha'
 
 /**
  * "O QUE ACONTECEU" (F4): depois do jogo, uma linha por acontecimento. Um
@@ -37,6 +38,9 @@ function Linha({ acontecimento, naLinhaDoTempo, editavel, parado, aoMudar, aoApa
       <li className="pr-aconteceu__linha pr-aconteceu__linha--evento">
         <span className="pr-aconteceu__texto">{acontecimento.texto}</span>
         <span className="pr-aconteceu__selo">Na linha do tempo</span>
+        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" title="Abre a linha do tempo neste evento" onClick={() => verNaLinha(acontecimento.id)}>
+          Ver
+        </button>
         {editavel && (
           <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" disabled={gravando || parado !== null} title={parado ?? 'Tira o evento da linha do tempo; a linha volta a poder mudar.'} onClick={() => agir(aoTirar)}>
             Tirar

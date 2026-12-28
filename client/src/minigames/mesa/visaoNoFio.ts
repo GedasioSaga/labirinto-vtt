@@ -5,6 +5,10 @@ import { ehCartaFrancesa } from '../../lib/jogosDeMesa/frances'
 import type { IdDoJogo, LanceDamas, LanceDomino, LanceXadrez, PecaDamas, PecaDomino, PecaXadrez, Resultado } from '../../lib/jogosDeMesa/index'
 import { CARTAS_POR_MAO, TENTOS_DA_PARTIDA, type EventoTruco, type JogadaVista, type LanceTruco, type VazaFeita, type VisaoTruco } from '../../lib/jogosDeMesa/truco'
 import { CORES_DO_UNO, ehCartaDoUno, type EventoUno, type FimDaRodada, type LanceUno, type VisaoUno } from '../../lib/jogosDeMesa/uno'
+import { CARTAS_NA_MESA, LUGARES_DO_POQUER, type EventoPoquer, type HistoricoPoquer, type LancePoquer, type NestaMao, type PotePago, type SituacaoPoquer } from '../../regras/cassino/poquer/estado'
+import { NOMES_DAS_MAOS } from '../../regras/cassino/poquer/maos'
+import type { Pote } from '../../regras/cassino/poquer/potes'
+import type { JogadorVisto, VisaoPoquer } from '../../regras/cassino/poquer/visao'
 import type { VisaoDoDomino } from './MesaDeDomino'
 import type { VisaoDasDamas } from './TabuleiroDamas'
 import type { VisaoDoXadrez } from './TabuleiroXadrez'
@@ -26,12 +30,13 @@ export type TabuleiroNoFio =
   | { jogo: 'truco'; visao: VisaoTruco; lances: readonly LanceTruco[] }
   | { jogo: 'blackjack'; visao: VisaoBlackjack; lances: readonly LanceBlackjack[] }
   | { jogo: 'buraco'; visao: VisaoBuraco; lances: readonly LanceBuraco[] }
+  | { jogo: 'poquer'; visao: VisaoPoquer; lances: readonly LancePoquer[] }
 
 const CASAS = 64
 const MAIOR_PONTO = 6
 const PECAS_NO_DOMINO = 28
 const LUGARES_DO_DOMINO = 4
-const LUGARES_MAX = 8
+const LUGARES_MAX = 9
 const CARTAS_DO_UNO = 108
 const LUGARES_NO_TRUCO = 4
 const CAMINHO_MAX = 16
@@ -503,6 +508,92 @@ export function maosDoBuraco(maos: unknown, lugares: number): string[][] | undef
   return ehLista(maos, ehCartasDoBuraco, lugares, lugares) ? maos : undefined
 }
 
+// ------------------------------------------------------------------ pôquer
+
+const CARTAS_NA_MAO_DE_POQUER = 2
+const CARTAS_DA_MELHOR_MAO = 5
+
+const ehNomeDaMao = umDe(NOMES_DAS_MAOS)
+const ehMaoDePoquer = (valor: unknown): valor is string[] => ehLista(valor, ehCartaFrancesa, 0, CARTAS_NA_MAO_DE_POQUER)
+const ehMelhorMao = (valor: unknown): valor is string[] => ehLista(valor, ehCartaFrancesa, 0, CARTAS_DA_MELHOR_MAO)
+const ehLugares = (valor: unknown): valor is number[] => ehLista(valor, ehLugar, 0, LUGARES_MAX)
+
+function ehLancePoquer(valor: unknown): valor is LancePoquer {
+  if (!ehRegistro(valor) || !ehQuantia(valor.jogada)) return false
+  if (valor.tipo === 'pagar') return ehFichas(valor.valor)
+  if (valor.tipo === 'aumentar') return ehFichas(valor.para)
+  return umDe(['desistir', 'passar', 'proxima', 'mostrar'] as const)(valor.tipo)
+}
+
+const ehTipoNoPoquer = umDe<EventoPoquer['tipo']>(['mao', 'cegas', 'cega', 'largou', 'passou', 'pagou', 'apostou', 'aumentou', 'devolveu', 'virou', 'abriu', 'ganhou', 'eliminado', 'tempo', 'saiu'])
+
+const ehEventoPoquer = (valor: unknown): valor is EventoPoquer =>
+  ehRegistro(valor) &&
+  ehQuantia(valor.n) &&
+  ehTipoNoPoquer(valor.tipo) &&
+  ehLugar(valor.lugar) &&
+  (valor.valor === undefined || ehQuantia(valor.valor)) &&
+  (valor.tudo === undefined || valor.tudo === true) &&
+  (valor.cartas === undefined || ehMelhorMao(valor.cartas)) &&
+  (valor.nome === undefined || ehNomeDaMao(valor.nome))
+
+const ehHistoricoPoquer = (valor: unknown): valor is HistoricoPoquer => ehRegistro(valor) && [valor.maos, valor.entrou, valor.aumentou, valor.largou].every(ehQuantia)
+const ehNestaMao = (valor: unknown): valor is NestaMao => ehRegistro(valor) && ehBooleano(valor.entrou) && [valor.aumentos, valor.apostas, valor.pagou].every(ehQuantia)
+const ehSituacaoPoquer = umDe<SituacaoPoquer>(['joga', 'largou', 'tudo', 'fora'])
+
+const ehJogadorPoquer = (valor: unknown): valor is JogadorVisto =>
+  ehRegistro(valor) &&
+  ehFichas(valor.fichas) &&
+  ehFichas(valor.naRua) &&
+  ehSituacaoPoquer(valor.situacao) &&
+  ehBooleano(valor.temCartas) &&
+  ouNulo(ehMaoDePoquer)(valor.cartas) &&
+  ouNulo(ehNomeDaMao)(valor.nomeDaMao) &&
+  ehBooleano(valor.pronto) &&
+  ouNulo((c: unknown): c is number => ehInteiro(c, 1, LUGARES_MAX))(valor.colocacao) &&
+  ehHistoricoPoquer(valor.historico) &&
+  ehNestaMao(valor.nestaMao)
+
+const ehPote = (valor: unknown): valor is Pote => ehRegistro(valor) && ehFichas(valor.valor) && ehLugares(valor.lugares)
+const ehPotePago = (valor: unknown): valor is PotePago =>
+  ehRegistro(valor) && ehFichas(valor.valor) && ehLugares(valor.lugares) && ehLugares(valor.vencedores) && ouNulo(ehNomeDaMao)(valor.nome) && ouNulo(ehMelhorMao)(valor.cartas)
+
+const ehMinhaForca = (valor: unknown): valor is NonNullable<VisaoPoquer['minhaForca']> => ehRegistro(valor) && ehNomeDaMao(valor.nome) && ehMelhorMao(valor.cartas)
+
+function ehVisaoDoPoquer(valor: unknown): valor is VisaoPoquer {
+  if (!ehRegistro(valor) || !ehInteiro(valor.lugares, LUGARES_DO_POQUER.min, LUGARES_DO_POQUER.max)) return false
+  return (
+    ehRegistro(valor.opcoes) &&
+    Object.values(valor.opcoes).every(ehQuantia) &&
+    ouNulo(ehLugar)(valor.meuLugar) &&
+    ehMaoDePoquer(valor.minhaMao) &&
+    ouNulo(ehMinhaForca)(valor.minhaForca) &&
+    ehLista(valor.jogadores, ehJogadorPoquer, valor.lugares, valor.lugares) &&
+    ehLista(valor.mesa, ehCartaFrancesa, 0, CARTAS_NA_MESA) &&
+    umDe(['apostando', 'virando', 'fimDaMao'] as const)(valor.fase) &&
+    ehLugar(valor.vezDe) &&
+    ehQuantia(valor.jogada) &&
+    ehLugar(valor.botao) &&
+    ehQuantia(valor.mao) &&
+    ehRegistro(valor.cegas) &&
+    ehQuantia(valor.cegas.menor) &&
+    ehQuantia(valor.cegas.maior) &&
+    ehQuantia(valor.sobemEm) &&
+    ehQuantia(valor.aposta) &&
+    ehQuantia(valor.minimo) &&
+    ehFichas(valor.pote) &&
+    ehLista(valor.potes, ehPote, 0, LUGARES_MAX) &&
+    ehLista(valor.pagos, ehPotePago, 0, LUGARES_MAX) &&
+    ehLista(valor.eventos, ehEventoPoquer) &&
+    ehFim(valor.fim)
+  )
+}
+
+/** As mãos que a ponte dá ao mestre que assiste ao Pôquer; fora do formato, nenhuma. */
+export function maosDoPoquer(maos: unknown, lugares: number): string[][] | undefined {
+  return ehLista(maos, ehMaoDePoquer, lugares, lugares) ? maos : undefined
+}
+
 /** Visão e lances do fio → props tipadas do tabuleiro do `jogo`; `null` se algo não confere. */
 export function propsDoTabuleiro(jogo: IdDoJogo, visao: unknown, lances: readonly unknown[] | undefined): TabuleiroNoFio | null {
   const lista = lances ?? []
@@ -511,6 +602,7 @@ export function propsDoTabuleiro(jogo: IdDoJogo, visao: unknown, lances: readonl
   if (jogo === 'truco') return ehVisaoDoTruco(visao) && ehLista(lista, ehLanceTruco) ? { jogo, visao, lances: lista } : null
   if (jogo === 'blackjack') return ehVisaoDoBlackjack(visao) && ehLista(lista, ehLanceBlackjack) ? { jogo, visao, lances: lista } : null
   if (jogo === 'buraco') return ehVisaoDoBuraco(visao) && ehLista(lista, ehLanceBuraco) ? { jogo, visao, lances: lista } : null
+  if (jogo === 'poquer') return ehVisaoDoPoquer(visao) && ehLista(lista, ehLancePoquer) ? { jogo, visao, lances: lista } : null
   if (jogo === 'uno') return ehVisaoDoUno(visao) && ehLista(lista, ehLanceUno) ? { jogo, visao, lances: lista } : null
   return ehVisaoDoDomino(visao) && ehLista(lista, ehLanceDomino) ? { jogo, visao, lances: lista } : null
 }

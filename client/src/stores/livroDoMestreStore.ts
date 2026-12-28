@@ -67,6 +67,10 @@ interface LivroDoMestreState {
   zonaPedida: string | null
   /** Abre a página pedida e tira a página de dentro da lombada, se estava recolhida. */
   abrirPagina: (pagina: PaginaDoMestre, animada?: boolean) => void
+  /** A ficha recolhível (`FichaDaPagina`, pelo id) a que um botão de outro lugar leva: ela abre, vem à vista e limpa (`fichaAtendida`). */
+  fichaPedida: string | null
+  abrirNaPagina: (pagina: PaginaDoMestre, ficha: string) => void
+  fichaAtendida: () => void
   /** "Abrir na População": a página População, aberta, com a zona pedida. */
   abrirZonaNaPopulacao: (zonaId: string) => void
   zonaAtendida: () => void
@@ -94,6 +98,9 @@ export const useLivroDoMestreStore = create<LivroDoMestreState>((set) => ({
   subFicha: null,
   zonaPedida: null,
   abrirPagina: (pagina, animada = false) => set({ pagina, recolhido: false, trocaAnimada: animada, subFicha: null }),
+  fichaPedida: null,
+  abrirNaPagina: (pagina, ficha) => set({ pagina, recolhido: false, trocaAnimada: false, subFicha: null, fichaPedida: ficha }),
+  fichaAtendida: () => set({ fichaPedida: null }),
   abrirZonaNaPopulacao: (zonaId) => set({ pagina: 'populacao', recolhido: false, trocaAnimada: false, subFicha: null, zonaPedida: zonaId }),
   zonaAtendida: () => set({ zonaPedida: null }),
   casaPedida: null,

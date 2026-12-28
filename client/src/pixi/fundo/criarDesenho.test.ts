@@ -11,7 +11,7 @@ vi.mock('./fundoMacio', () => ({ ehMacio: (fundo: string) => fundo === 'nuvens',
 vi.mock('./ladrilhoNoPalco', () => ({ criarLadrilhoNoPalco: async () => { visto.chamados.push('ladrilho'); return null } }))
 
 const PEDIDO: PedidoDoDesenho = { fundo: 'nuvens', hora: 'dia', lado: 200, tamanho: 62 }
-const pedir = () => criarDesenho(PEDIDO, { renderer: {} as Renderer, vale: () => true, aoMudar: () => undefined })
+const pedir = () => criarDesenho(PEDIDO, { renderer: {} as Renderer, vale: () => true, aoMudar: () => undefined, viajando: () => false })
 beforeEach(() => { visto.chamados.length = 0 })
 
 it('a placa que não roda o fundo grande fica com o ladrilho, e fora da lista ele nem é tentado', async () => {

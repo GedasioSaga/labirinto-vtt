@@ -44,6 +44,7 @@ import type { PassagemHostMessage } from '../protocoloDaPassagem'
 import type { VolanteHostMessage } from '../protocoloDoVolante'
 import type { BalcaoConversaMessage } from '../protocoloDoBalcao'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
+import type { FundoDaViagemHostMessage } from '../protocoloDaViagem'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { EcoLugarHostMessage } from '../protocoloDoEco'
@@ -298,6 +299,8 @@ export type HostMessage =
   | SomPelaPortaHostMessage
   // A VISTA DO JOGADOR: retrato do prédio, fundo da cena e olhar para baixo, já cortados por jogadora (`protocoloDaVista.ts`).
   | VistaDoPredioHostMessage
+  // A VIAGEM: o que ela sente dentro do veículo que anda (`protocoloDaViagem.ts`).
+  | FundoDaViagemHostMessage
   // A IMAGEM DE FUNDO: os pedaços do mapa importado que ela já conhece (`protocoloDoFundo.ts`).
   | FundoHostMessage
   // ECO DO MECANISMO: onde algo pesado se moveu, só a quem o tem na luz (`protocoloDoEco.ts`).
