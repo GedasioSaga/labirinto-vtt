@@ -10,6 +10,7 @@ import { mulberry32 } from '../../dados3d/acaso'
 import { ficha, parede, porta, sala } from '../../perigoPlanta.fixture'
 import { createEmptyMap } from '../../mapFactory'
 import { type Figurante, PASSO_DA_VIDA_MS, TETO_DE_GENTE_POR_CENA } from '../tipos'
+import { quantosAgoraNaSala } from './area'
 import { passoDaGente } from './passo'
 
 const GRID = 50
@@ -98,6 +99,8 @@ describe('o passo da gente de fundo', () => {
     }
     expect(maiorCena).toBe(TETO_DE_GENTE_POR_CENA)
     expect(figurantes).toHaveLength(TETO_DE_GENTE_POR_CENA)
+    // O painel diz a mesma conta, sala por sala: a soma é a gente da cena, e não os 100 que elas pedem.
+    expect(areas.map((a) => quantosAgoraNaSala(map, a.sala, 'dia', new Map()))).toEqual(areas.map((a) => figurantes.filter((f) => f.area === a.id).length))
     expect(paredesAtravessadas).toEqual([])
     expect(foraDaSala).toBe(0)
     // A prova não vale com a gente parada: em 10 min cada um anda muitas vezes.

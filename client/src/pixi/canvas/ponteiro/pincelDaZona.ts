@@ -176,7 +176,8 @@ function aplicarNaRua(traco: TracoDaRua, zonaId: string): void {
     if (motivo !== undefined) avisar(motivo[1])
     return
   }
-  const ruas = (): number => (useMapStore.getState().map.gente ?? []).filter(ehRua).length
+  // Só as da zona: a pincelada que corta a rua de outra ao meio também põe uma rua a mais no mapa.
+  const ruas = (): number => (useMapStore.getState().map.gente ?? []).filter((a) => ehRua(a) && a.zona === zonaId).length
   const antes = ruas()
   useMapStore.getState().pintarRua(zonaId, { casas: [...traco.casas.values()], piso: traco.piso }, traco.lugar !== 0)
   if (ruas() > antes) avisar('A rua ganhou a gente da zona. Ctrl+Z desfaz.')
