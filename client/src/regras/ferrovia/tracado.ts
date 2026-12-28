@@ -84,13 +84,6 @@ export function comPontosPorCasa(forma: FormaDoTrilho, grid: number): RegionPoin
   })
 }
 
-/** "Abrir as curvas": a mesma linha, amaciada mais uma vez. */
-export function abrirCurvas(forma: FormaDoTrilho, forca: number, grid: number): RegionPoint[] {
-  const linha = linhaDoTrilho(forma, grid)
-  const fino = Array.from({ length: linha.s.length - (linha.fechada ? 1 : 0) }, (_, i) => ({ x: linha.xy[i * 2], y: linha.xy[i * 2 + 1] }))
-  return suavizarTraco(fino, Math.max(0.25, forca), grid, linha.fechada)
-}
-
 /**
  * O começo do ramal, deitado na linha de onde ele sai: as primeiras casas viram uma curva que parte na direção dela (`angulo`, num
  * sentido ou no outro) e chega no traço da mão. Atravessado demais, o traço fica como está. Para o fim do traço, a lista ao contrário.

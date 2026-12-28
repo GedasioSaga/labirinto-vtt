@@ -7,7 +7,7 @@ import type { JeitoDoTrecho, TrechoDoTrilho, Trilho } from '../../types/mapa/fer
 import { linhaDoTrilho, lugarNaLinha, posDoS, sDaPos, type LinhaDoTrilho } from './linha'
 import { PASSO_DOS_PONTOS } from './tracado'
 
-/** Sobra de linha menor que isto (casas) some no corte. */
+/** Sobra de linha, de ponte ou de túnel menor que isto (casas) some no corte. */
 const SOBRA_MINIMA = 1
 /** Trecho menor que isto (em índice) não se vê. */
 const TRECHO_MINIMO = 0.05
@@ -45,19 +45,29 @@ export function comTrechos(trilho: Trilho, trechos: readonly TrechoDoTrilho[]): 
   return novos === undefined ? resto : { ...resto, trechos: novos }
 }
 
-/** O pedaço de `de` a `ate` (`pos`) vira ponte ou túnel, ou volta ao chão (`null`). O que passa do fim de uma volta segue pelo começo. */
+/**
+ * O pedaço de `de` a `ate` (`pos`) vira ponte ou túnel, ou volta ao chão (`null`). O que passa do fim de uma volta segue pelo começo.
+ * Do trecho cortado, a sobra de menos de uma casa some: era só a cabeceira de pedra, sem ponte nenhuma entre elas.
+ */
 export function marcarTrecho(trilho: Trilho, de: number, ate: number, jeito: JeitoDoTrecho | null, grid: number): Trilho {
-  const { fim, fechada } = linhaDoTrilho(trilho, grid)
+  const linha = linhaDoTrilho(trilho, grid)
+  const { fim, fechada } = linha
   const faixas = faixasDaLinha(de, ate, fim, fechada)
+  const inteiros = new Set(trilho.trechos)
   const ficam = faixas.reduce<TrechoDoTrilho[]>(
     (trechos, [a, b]) =>
-      trechos.flatMap((t) => [
-        ...(t.de < a ? [{ ...t, ate: Math.min(t.ate, a) }] : []),
-        ...(t.ate > b ? [{ ...t, de: Math.max(t.de, b) }] : []),
-      ]),
+      trechos.flatMap((t) => (b <= a || t.ate <= a || t.de >= b ? [t] : [...(t.de < a ? [{ ...t, ate: a }] : []), ...(t.ate > b ? [{ ...t, de: b }] : [])])),
     [...(trilho.trechos ?? [])],
   )
-  return comTrechos(trilho, jeito === null ? ficam : [...ficam, ...faixas.map(([a, b]) => ({ jeito, de: a, ate: b }))])
+  const tamanho = (t: TrechoDoTrilho): number => sDaPos(linha, t.ate) - sDaPos(linha, t.de)
+  /** O resto do mesmo trecho do outro lado do começo de uma volta fechada, em px. */
+  const doOutroLado = (t: TrechoDoTrilho): number =>
+    ficam.reduce((soma, o) => {
+      const encosta = (o.ate >= fim && t.de <= 0) || (o.de <= 0 && t.ate >= fim)
+      return fechada && o !== t && o.jeito === t.jeito && encosta ? soma + tamanho(o) : soma
+    }, 0)
+  const semSobras = ficam.filter((t) => inteiros.has(t) || t.jeito === jeito || tamanho(t) + doOutroLado(t) >= SOBRA_MINIMA * grid)
+  return comTrechos(trilho, jeito === null ? semSobras : [...semSobras, ...faixas.map(([a, b]) => ({ jeito, de: a, ate: b }))])
 }
 
 /** O jeito da linha num lugar da lista de pontos; `null` = no chão. */
