@@ -7,6 +7,12 @@
   border-block: 1px solid var(--lb-color-line);
 }
 
+/* Duas em cima e duas embaixo: na coluna estreita, as quatro numa linha cortavam "Automático". */
+.lb-viagem .gr-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .lb-viagem__agora,
 .lb-viagem__dica {
   margin: 0;

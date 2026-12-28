@@ -6,7 +6,6 @@ import { useMapStore } from '../../stores/mapStore'
 import { useViagemStore } from '../../stores/viagemStore'
 import type { Token } from '../../types/map'
 import type { LadoDeFora } from '../../types/mapa/vista'
-import { writeStoredOpen } from '../CollapsibleSection'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { Toggle } from '../Toggle'
 import './viagemDoVeiculo.css'
@@ -88,8 +87,7 @@ export function ViagemDoVeiculo({ token, fundo, irParaDentro }: ViagemDoVeiculoP
   )
   const escolherOFundo = () => {
     irParaDentro()
-    writeStoredOpen('fundo-da-cena', true)
-    useLivroDoMestreStore.getState().abrirPagina('cena')
+    useLivroDoMestreStore.getState().abrirNaPagina('cena', 'fundo-da-cena')
   }
   return (
     <div className="lb-viagem">
