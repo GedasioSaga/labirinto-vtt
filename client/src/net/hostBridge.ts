@@ -2,6 +2,7 @@ import { isTauri } from '@tauri-apps/api/core'
 import { criarApelidosDoVulto } from './apelidosDoVulto'
 import { PILHA_DO_EDITOR, type ToastSink } from './avisosDaPonte'
 import type { StoredToken } from '../lib/storedTokens'
+import { useLivroDaMesaStore } from '../stores/livroDaMesaStore'
 import { CHEGADA_TOAST_MS, createArrivalAnnouncer } from './avisoDeChegada'
 import {
   singleSceneWorld,
@@ -412,11 +413,14 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
 
   /** A TV entrou: sem cena escolhida ela fica esperando, e o aviso diz onde escolher. */
   const announceTable = () => {
-    const text =
-      session?.tableScene() === null
-        ? 'A tela da mesa conectou. Escolha a cena dela na página Mesa, em Tela da mesa.'
-        : 'A tela da mesa conectou.'
-    pushJoinToast(text)
+    if (session?.tableScene() !== null) {
+      pushJoinToast('A tela da mesa conectou.')
+      return
+    }
+    pushJoinToast('A tela da mesa conectou. Escolha a cena dela na página Mesa, em Tela da mesa.', {
+      chave: 'tela-da-mesa-sem-cena',
+      actions: [{ label: 'Ir para Mesa', run: () => useLivroDaMesaStore.getState().levarAPagina('mesa') }],
+    })
   }
 
   const {

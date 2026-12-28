@@ -1,5 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { travelClock, travelLine, undoableTravelIds, type TravelLogEntry } from '../lib/travelLog'
+import { irParaAMesa } from './livro/irPara'
+import { LinkDoLivro } from './livro/LinkDoLivro'
 
 export interface TravelLogSectionProps {
   /** A mais nova em cima (como a ponte entrega). */
@@ -76,9 +78,12 @@ export function TravelLogSection({ entries, onUndo, semTitulo = false }: TravelL
                 )}
               </div>
               {failedId === entry.id && (
-                <p className="lb-room__error" role="alert">
-                  {TRAVEL_UNDO_FAILED}
-                </p>
+                <>
+                  <p className="lb-room__error" role="alert">
+                    {TRAVEL_UNDO_FAILED}
+                  </p>
+                  <LinkDoLivro rotulo="Ir para Grupo" aoClicar={irParaAMesa('grupo')} />
+                </>
               )}
             </li>
           ))}

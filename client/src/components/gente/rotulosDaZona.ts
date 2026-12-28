@@ -34,12 +34,15 @@ export function resumoFechadoDaSala(agora: number, zonaOuFazer: string): string 
 export const ABRIR_NA_POPULACAO = 'Abrir na População'
 export const DICA_DA_SALA_NA_ZONA = 'Quanta gente, o que fazem, as horas, o senta e o susto moram na zona, na aba População.'
 export const SALA_SEM_GENTE = 'Sem gente de fundo. Para pôr gente, pinte esta sala com o pincel Zona (Sala › Zona): ela ganha a gente da zona.'
+/** O botão das frases que mandam pintar a sala. */
+export const PEGAR_O_PINCEL = 'Pegar o pincel Zona'
 export const SEM_ZONA = 'Gente sem zona'
 export const DICA_SEM_ZONA = 'Gente de antes da População: anda como sempre, e o arquivo fica igual. Para mudar, leve esta sala para a População.'
 export const ZONA_SUMIU = 'A zona desta sala não existe mais na campanha; vale o que a sala tinha.'
 
 export const ROTULO_DA_ZONA = 'Zona do pincel'
 export const SEM_ZONAS_NA_CAMPANHA = 'Nenhuma zona ainda. Crie a cidade e as zonas na aba População do Livro do mestre.'
+export const IR_PARA_POPULACAO = 'Ir para População'
 export const NENHUMA_ESCOLHIDA = 'Escolha uma zona'
 export const DICA_DO_PINCEL = 'Clique ou arraste sobre as salas. A sala vazia ganha a gente da zona; a que já tem gente passa a seguir a zona. Ctrl+Z desfaz a pincelada inteira.'
 

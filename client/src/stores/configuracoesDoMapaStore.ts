@@ -6,7 +6,7 @@ import { create } from 'zustand'
  */
 
 /** As seções a que algum botão de fora leva; o id é o da navegação da janela. */
-export type SecaoDasConfiguracoes = 'armadilhas'
+export type SecaoDasConfiguracoes = 'armadilhas' | 'sistema' | 'medicao'
 
 interface ConfiguracoesDoMapaState {
   aberta: boolean

@@ -11,6 +11,7 @@ import type { TamanhoDaVista } from '../stores/criarToken'
 import { mostrarNpcsNoAcervo } from '../stores/fichasNoAcervo'
 import { ligarFichaAosTokens } from '../stores/ligarFichaNoToken'
 import { casaSobOPonteiro, porPersonagemNoMapa, tokenSobOPonteiro, type CasaDoSoltar } from '../stores/porPersonagemNoMapa'
+import { useConfiguracoesDoMapaStore } from '../stores/configuracoesDoMapaStore'
 import { sistemaPorId, useRpgStore } from '../stores/rpgStore'
 import { comAventura } from '../stores/virarAventura'
 import { useAbertaGuardada } from './CollapsibleSection'
@@ -19,6 +20,7 @@ import { Ficha } from './grimorio/Ficha'
 import { SearchIcon } from './icons'
 import { ListaDePersonagens } from './ListaDePersonagens'
 import { IconeDoLivro } from './livro/icones'
+import { LinkDoLivro } from './livro/LinkDoLivro'
 import { useArrastoDaLinha, type TokenNaTela } from './useArrastoDaLinha'
 import './FichaDePersonagem.css'
 
@@ -188,11 +190,14 @@ export function PersonagensSection({
             </Botao>
           )}
           {sistema === undefined && (
-            <p className="lb-field__hint">
-              {sistemaId === undefined
-                ? 'Escolha o sistema de RPG em Configurações do mapa (a engrenagem do painel) para criar e importar personagens.'
-                : `O sistema ${sistemaId} não está neste computador: importe-o em Configurações do mapa para criar e importar personagens.`}
-            </p>
+            <>
+              <p className="lb-field__hint">
+                {sistemaId === undefined
+                  ? 'Escolha o sistema de RPG em Configurações do mapa para criar e importar personagens.'
+                  : `O sistema ${sistemaId} não está neste computador: importe-o em Configurações do mapa para criar e importar personagens.`}
+              </p>
+              <LinkDoLivro rotulo="Abrir Configurações do mapa" aoClicar={() => useConfiguracoesDoMapaStore.getState().abrir('sistema')} />
+            </>
           )}
           <div className="lb-cenas__acoes">
             <button type="button" className="lb-btn" disabled={sistema === undefined} onClick={onCriar}>
