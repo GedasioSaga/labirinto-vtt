@@ -405,6 +405,8 @@ export interface MapData {
   aberturas?: AberturaParaBaixo[]
   /** Só no recorte do jogador (`lib/nevoa/plataformasParaJogador.ts`): a plataforma ou o vão do piso dele, sem as paradas. */
   plataformasVistas?: PlataformaVista[]
+  /** Só no recorte do jogador (`lib/agua/areiaDoFundo.ts`): a areia pintada no mar do fundo, cortada ao que ele conhece. */
+  areiaDoFundo?: Agua
   /**
    * GÁS PINTADO (pedido de 15/12/2026, `types/mapa/gas.ts`): casas de gás pintadas a pincel, uma grade de bits por
    * gás e por andar. Ausente = nenhum. Grava o formato 4 do mapa. O jogador recebe só o que conhece, sem a resposta pronta.

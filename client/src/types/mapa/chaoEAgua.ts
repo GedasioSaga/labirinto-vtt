@@ -120,6 +120,11 @@ export interface RecorteDaAgua {
   celulas?: string[]
   /** Lago e mar: os trechos da margem que ele conhece (x, y, x, y...), com a água à esquerda de quem anda neles. */
   margens?: number[][]
+  /**
+   * Lago e mar com areia pintada (`Agua.bancos`): o pedaço dela que ele conhece, como o da água. As células com areia e
+   * os trechos da borda da areia, com ela do lado em que a água fica nas `margens`.
+   */
+  areia?: { celulas: string[]; margens: number[][] }
   /** Rio: os trechos do traço perto do que ele conhece (x, y, x, y...) e a distância, ao longo do rio, do primeiro ponto. */
   trechos?: { s0: number; pontos: number[] }[]
   /**
@@ -226,6 +231,12 @@ export interface Agua extends PlayerSecret, NoPiso {
   nome?: string
   /** Lago e mar: os traços do pincel de areia (13/11/2026). Ausente = a areia automática. Teto: 200 traços, 2000 pontos cada. */
   areia?: TracoDeAreia[]
+  /**
+   * AREIA NO MAR (28/12/2026, `lib/agua/bancos.ts`): a areia pintada, em qualquer lugar: a ilha, o banco de areia, a praia
+   * mais larga. Cada anel é [x, y, x, y...] em px de mundo; o de fora anda num sentido, o buraco dele no outro, e nenhum
+   * cruza outro. A água de verdade é o contorno menos esta areia. Pede o formato 22 do mapa. Ausente = nenhuma.
+   */
+  bancos?: number[][]
   /** Lago e mar: o contorno liga os pontos por linhas retas (retângulo, ponto a ponto). Ausente = curva suave. */
   reto?: true
   /**
@@ -250,6 +261,8 @@ export interface Agua extends PlayerSecret, NoPiso {
   enchente?: EnchenteDaAgua
   /** O mato na beira só desta água. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
+  /** SÓ NO APP, nunca no arquivo: a água de mentira do mar do fundo da cena (`lib/agua/areiaDoFundo.ts`): só a areia e o raso em volta dela se desenham. */
+  doFundo?: true
   /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */
   recorte?: RecorteDaAgua
 }

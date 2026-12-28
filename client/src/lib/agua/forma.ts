@@ -1,4 +1,5 @@
 import type { Agua, RegionPoint } from '../../types/map'
+import { caixaDosAneis, indiceGuardado } from './aneis'
 import { larguraDoRio } from './dados'
 
 /**
@@ -146,14 +147,15 @@ export function curvaGuardada(agua: Agua, grid: number): number[] {
   return xy
 }
 
-/** O ponto (px de mundo) está na água? O rio pela largura; o lago e o mar pelo contorno. */
+/** O ponto (px de mundo) está na água? O rio pela largura; o lago e o mar pelo contorno, fora da areia pintada (`Agua.bancos`). */
 export function pontoNaAgua(agua: Agua, grid: number, x: number, y: number): boolean {
   const xy = curvaGuardada(agua, grid)
   if (agua.tipo === 'rio') return distanciaAoTraco(xy, x, y) <= (larguraDoRio(agua) * grid) / 2
-  return xy.length >= 6 && dentroDoContorno(xy, x, y)
+  if (xy.length < 6 || !dentroDoContorno(xy, x, y)) return false
+  return agua.bancos === undefined || !indiceGuardado(agua.bancos, grid).dentro(x, y)
 }
 
-/** A caixa da água em px de mundo (o rio com a meia largura). */
+/** A caixa da água em px de mundo: o rio com a meia largura; o lago e o mar com a areia pintada, que pode passar da beira. */
 export function caixaDaAgua(agua: Agua, grid: number): { x0: number; y0: number; x1: number; y1: number } {
   const xy = curvaGuardada(agua, grid)
   const folga = agua.tipo === 'rio' ? (larguraDoRio(agua) * grid) / 2 : 0
@@ -167,6 +169,8 @@ export function caixaDaAgua(agua: Agua, grid: number): { x0: number; y0: number;
     x1 = Math.max(x1, xy[i])
     y1 = Math.max(y1, xy[i + 1])
   }
+  const areia = agua.bancos === undefined ? null : caixaDosAneis(agua.bancos)
+  if (areia !== null) return { x0: Math.min(x0, areia.x0), y0: Math.min(y0, areia.y0), x1: Math.max(x1, areia.x1), y1: Math.max(y1, areia.y1) }
   return { x0: x0 - folga, y0: y0 - folga, x1: x1 + folga, y1: y1 + folga }
 }
 
