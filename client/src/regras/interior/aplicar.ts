@@ -10,6 +10,7 @@ import { gradeDaSala, noPoligono, objetosDaSala } from './gradeDaSala'
 import { comOMeioDaSala } from './meioDaSala'
 import { comQuemEstaDePe, emPeNaSala } from './emPeNaSala'
 import { conferirNoMundo } from './naFace'
+import { frentesDasJanelas } from './janelasLivres'
 import { modeloDeInterior, type ModeloDeInterior } from './modelos'
 import { casaDividida } from './planta/casaDividida'
 import { comAQuantidade } from './quantidadeNaSala'
@@ -43,6 +44,8 @@ export interface PedidoDoInterior {
   readonly tirarAntes?: readonly string[]
   readonly opcoes?: OpcoesDaSaida
   readonly fora?: ListasDeFora
+  /** Nenhum móvel na frente das janelas (`janelasLivres.ts`). Ausente = o Mobiliar de sempre, que encosta móvel embaixo delas. */
+  readonly janelasLivres?: boolean
 }
 
 /** Por que a sala não foi mobiliada. */
@@ -119,7 +122,7 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
   // Nem do objeto de chão que o Trocar deixou (o ralo com automação, o tapete citado): ele tem uso, e embaixo da mesa some.
   const queFicaram = new Set(ficaram.map((f) => f.propId))
   const noChao = troca.map.props.filter((p) => ehMovelDoChao(p.mobilia) && queFicaram.has(p.id))
-  const emPe = [...emPeNaSala(map, sala), ...noChao.map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 }))]
+  const emPe = [...emPeNaSala(map, sala), ...noChao.map((p) => ({ x: p.x, y: p.y, largura: p.width, altura: p.height, giro: p.rotation ?? 0 })), ...(pedido.janelasLivres === true ? frentesDasJanelas(map, sala) : [])]
   const grade = comQuemEstaDePe(troca.map, semGente, emPe)
   // A Casa inteira não corta zonas por cima de parede de dentro (20/12/2026): recusa com o motivo, o mapa fica igual.
   if (modelo.casaInteira === true && temParedeDeDentro(grade)) return { ...vazio, recusa: 'parede-de-dentro' }

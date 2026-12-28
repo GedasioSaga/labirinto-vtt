@@ -495,6 +495,7 @@ export function PropertiesPanel({
         {selectedRegion && !selectedRegion.room && (
           <FichaDaRegiao
             key={selectedRegion.id}
+            regiaoId={selectedRegion.id}
             aparencia={aparenciaDaRegiao}
             trava={travaDaRegiao}
             gatilho={areaTrigger !== null && groups.has('playerVisibility') ? areaTrigger : undefined}
@@ -721,6 +722,7 @@ export function PropertiesPanel({
             {selectedWall !== null && <MovidaPor alvo={{ tipo: 'porta', id: selectedWall.id }} />}
             <FichaDaPorta
               door={portaSelecionada}
+              paredeId={selectedWall?.id}
               largura={selectedWall === null ? undefined : Math.hypot(selectedWall.x2 - selectedWall.x1, selectedWall.y2 - selectedWall.y1)}
               {...wallDoor}
               onKindChange={doorKind.onKindChange}

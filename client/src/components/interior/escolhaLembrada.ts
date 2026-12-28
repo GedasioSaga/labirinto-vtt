@@ -23,9 +23,13 @@ export interface EscolhaLembrada {
   readonly portao: boolean
   /** A cozinha e o banheiro da planta nascem com o chão deles. */
   readonly chaoPorComodo: boolean
+  /** Os cômodos que a casa já tem: nenhum móvel na frente das janelas. */
+  readonly janelasLivres: boolean
+  /** Os cômodos que a casa já tem: a passagem sem porta separa dois cômodos. */
+  readonly vaoSepara: boolean
 }
 
-let lembrada: EscolhaLembrada = { epoca: EPOCA_PADRAO, padrao: PADRAO_PADRAO, ajustes: AJUSTES_PADRAO, portasAbertas: true, portao: true, chaoPorComodo: true }
+let lembrada: EscolhaLembrada = { epoca: EPOCA_PADRAO, padrao: PADRAO_PADRAO, ajustes: AJUSTES_PADRAO, portasAbertas: true, portao: true, chaoPorComodo: true, janelasLivres: true, vaoSepara: true }
 
 /** A escolha da última vez (nesta sessão do app). */
 export function escolhaLembrada(): EscolhaLembrada {
