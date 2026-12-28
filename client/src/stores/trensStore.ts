@@ -9,6 +9,7 @@
  */
 import { create } from 'zustand'
 import type { HostScene, HostWorld } from '../net/hostSession'
+import { acompanharALinha, type LugarDoTrem } from '../regras/ferrovia/acompanhar'
 import { cabeNaLinha, pontasNoPercurso, posicionar, sDentroDaLinha } from '../regras/ferrovia/composicao'
 import { comAParteAVista, lugarDoTremNoMapa, lugarEscondido, lugarNoTunel, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
 import { alcanceDoOlhar, folgaDoCarro, quemEstaNaFrente, type FichaNoCaminho } from '../regras/ferrovia/naFrente'
@@ -17,6 +18,7 @@ import { lugarNoMapa, lugarNoTrem } from '../regras/ferrovia/quemVai'
 import { faltaAteOutroTrem, FREIO, passoDoTrem, tremParado, type EstadoDoTrem, type Marcha } from '../regras/ferrovia/trem'
 import { fichasNaCamadaDoJogador } from '../lib/nevoa/escondidoDosJogadores'
 import { pisoDe } from '../lib/pisoDaEntidade'
+import { mesmoLugar } from '../lib/trensNosTrilhos'
 import type { MapData, Token, Trilho } from '../types/map'
 import type { Trem } from '../types/mapa/trens'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
@@ -64,7 +66,7 @@ export interface TremVivo {
   /** Parou por causa desta ficha. */
   bloqueio: { tokenId: string; nome: string } | null
   /** O lugar que está no mapa. */
-  guardado: Pick<Trem, 'trilho' | 'pos' | 'sentido'>
+  guardado: LugarDoTrem
 }
 
 export interface ApitoDoTrem {
@@ -139,7 +141,24 @@ export function cenaParada(sceneId: string, map: Pick<MapData, 'id'>): boolean {
   )
 }
 
-const mesmoLugar = (a: TremVivo['guardado'], b: TremVivo['guardado']): boolean => a.trilho === b.trilho && a.pos === b.pos && a.sentido === b.sentido
+/** Dois passos de linha no mesmo tique levam o lugar em duas contas, e o relógio faz uma só: até aqui (em pontos da linha) é o mesmo. */
+const FOLGA_DO_LUGAR = 0.25
+
+/** O mestre pôs o trem noutro lugar? Só a linha ter mudado não conta: o lugar gravado mudou com ela, e a viagem segue. */
+function mudouDeLugar(antes: TremVivo, trilhos: readonly Trilho[], trem: Trem): boolean {
+  if (antes.trilhos === trilhos) return !mesmoLugar(antes.guardado, trem)
+  const deveria = acompanharALinha(antes.trilhos, trilhos, antes.guardado, antes.grid)
+  return deveria !== null && (deveria.trilho !== trem.trilho || deveria.sentido !== trem.sentido || Math.abs(deveria.pos - trem.pos) > FOLGA_DO_LUGAR)
+}
+
+/** Para fora da ponta do carro que encolheu, a ficha ficaria no trilho. Em casas. */
+const DENTRO_DO_CARRO = 0.1
+
+/** O mesmo lugar no carro, preso ao tamanho dele: a bitola menor encolhe o vagão. */
+function noTamanhoDoCarro({ frente, lado }: { frente: number; lado: number }, { comprimento, largura }: CarroNaCena, grid: number): { frente: number; lado: number } {
+  const [f, l] = [Math.max(0, comprimento / 2 / grid - DENTRO_DO_CARRO), Math.max(0, largura / 2 / grid - DENTRO_DO_CARRO)]
+  return { frente: Math.min(f, Math.max(-f, frente)), lado: Math.min(l, Math.max(-l, lado)) }
+}
 
 /** O trem vivo desta ficha de trem: o de antes, acertado ao que mudou no mapa, ou um novo, parado. */
 function acertado(cena: CenaComTrem, trem: Trem, antes: TremVivo | undefined, agora: number): TremVivo | null {
@@ -147,27 +166,31 @@ function acertado(cena: CenaComTrem, trem: Trem, antes: TremVivo | undefined, ag
   const { trilhos, grid } = map
   if (trilhos === undefined) return null
   if (antes !== undefined && antes.trem === trem && antes.trilhos === trilhos && antes.grid === grid) return antes
-  const mexido = antes === undefined || !mesmoLugar(antes.guardado, trem) || antes.grid !== grid
+  const mexido = antes === undefined || antes.grid !== grid || mudouDeLugar(antes, trilhos, trem)
   let onde = lugarDoTremNoMapa(map, trem)
   if (onde === null) return null
   if (antes !== undefined && !mexido) {
     // O mapa guarda um lugar de até 5 s atrás: quem manda é a viagem, passada para o caminho de agora.
-    const daqui = antes.trilhos === trilhos ? null : daquiDoPercurso(antes.percurso, antes.trilhos, antes.estado.s, antes.estado.rumo, grid)
-    if (daqui === null) onde = { percurso: onde.percurso, s: antes.estado.s, rumo: antes.estado.rumo }
-    else onde = lugarDoTremNoMapa(map, { ...trem, ...daqui }) ?? onde
+    if (antes.trilhos === trilhos) onde = { percurso: onde.percurso, s: antes.estado.s, rumo: antes.estado.rumo }
+    else {
+      const daqui = daquiDoPercurso(antes.percurso, antes.trilhos, antes.estado.s, antes.estado.rumo, grid)
+      const la = daqui === null ? null : acompanharALinha(antes.trilhos, trilhos, daqui, grid)
+      if (la !== null) onde = lugarDoTremNoMapa(map, { ...trem, ...la }) ?? onde
+    }
     if (cabeNaLinha(onde.percurso, trem.vagoes, grid)) onde = { ...onde, s: sDentroDaLinha(onde.percurso, trem.vagoes, onde.s, onde.rumo, grid) }
   }
   const { percurso, s, rumo } = onde
   const marchaDeAntes: Marcha = antes?.estado.marcha ?? 0
   const passouASozinho = trem.sozinho !== undefined && (antes === undefined || antes.trem.sozinho === undefined)
   const estado: EstadoDoTrem = mexido ? { ...tremParado(s, rumo), marcha: trem.sozinho === undefined ? 0 : 2 } : { ...antes.estado, s, rumo, marcha: passouASozinho && marchaDeAntes === 0 ? 2 : marchaDeAntes }
+  const carros = comAParteAVista(percurso, posicionar(percurso, trem.vagoes, s, rumo, grid))
   // Quem ia num vagão que saiu, ou que trocou de lugar na fila, é achado pelo vagão. O trem que ficou oculto larga a jogadora ali.
   const ficam = new Set(trem.secret === true ? map.tokens.flatMap((t) => (deJogadora(t) ? [] : [t.id])) : map.tokens.map((t) => t.id))
   const bordo = mexido
     ? []
     : antes.bordo.flatMap((p) => {
         const vagao = trem.vagoes.findIndex((v) => v.id === antes.trem.vagoes[p.vagao]?.id)
-        return vagao < 0 || !ficam.has(p.tokenId) ? [] : [{ ...p, vagao }]
+        return vagao < 0 || !ficam.has(p.tokenId) ? [] : [{ ...p, vagao, ...noTamanhoDoCarro(p, carros[vagao], grid) }]
       })
   const { trilho, pos, sentido } = trem
   return {
@@ -177,7 +200,7 @@ function acertado(cena: CenaComTrem, trem: Trem, antes: TremVivo | undefined, ag
     trilhos,
     grid,
     estado,
-    carros: comAParteAVista(percurso, posicionar(percurso, trem.vagoes, s, rumo, grid)),
+    carros,
     sDeAntes: s,
     quando: agora,
     bordo,
@@ -196,6 +219,25 @@ const podeIr = (t: Token, escondido: boolean): boolean => !escondido || !deJogad
 /** Quem vai em cima agora: o trem que anda tem a lista dele; do parado, a conta é do mapa. */
 export function quemVaiNoTrem(vivo: TremVivo, tokens: readonly Token[]): readonly QuemVai[] {
   return vivo.estado.v > 0 ? vivo.bordo : quemEstaEmCima(tokens, comoCena(vivo), vivo.grid, podeIr)
+}
+
+/** Quanto o vagão parado tem de sair do lugar para levar quem está nele, em casas: menos é só a conta da linha nova. */
+const SAIU_DO_LUGAR = 0.01
+
+/** O trem parado cuja linha mudou leva quem estava em cima dele; no que anda, quem vai já tem o lugar no vagão. */
+function levadosPelaLinha(antes: TremVivo, vivo: TremVivo, tokens: readonly Token[]): Passageiro[] {
+  const { grid, trem, carros } = vivo
+  if (antes.trilhos === vivo.trilhos || antes.grid !== grid || antes.estado.v > 0) return []
+  const porId = new Map(tokens.map((t) => [t.id, t]))
+  // O trem que acabou de ficar oculto já não leva a jogadora: vale a ficha dele de agora.
+  return quemEstaEmCima(tokens, { ...comoCena(antes), trem: { ...antes.trem, secret: trem.secret } }, grid, podeIr).flatMap((p): Passageiro[] => {
+    const vagao = trem.vagoes.findIndex((v) => v.id === antes.trem.vagoes[p.vagao]?.id)
+    const t = porId.get(p.tokenId)
+    if (vagao < 0 || t === undefined) return []
+    const lugar = noTamanhoDoCarro(p, carros[vagao], grid)
+    const { x, y } = lugarNoMapa(carros[vagao], lugar, grid)
+    return Math.hypot(x - t.x, y - t.y) < SAIU_DO_LUGAR * grid ? [] : [{ tokenId: p.tokenId, vagao, ...lugar, x, y }]
+  })
 }
 
 /** Foi um trem da cena aberta que pôs a ficha onde ela está agora? */
@@ -222,7 +264,8 @@ interface MudancaDaCena {
   fichas: Map<string, { x: number; y: number }>
   /** O trem do túnel em que a ficha está; `null` = saiu dele. */
   tunel: Map<string, string | null>
-  trens: Map<string, TremVivo['guardado']>
+  /** O lugar de cada trem, e as linhas em que ele foi medido. */
+  trens: Map<string, { lugar: LugarDoTrem; trilhos: readonly Trilho[] }>
 }
 
 const semMudanca = (): MudancaDaCena => ({ fichas: new Map(), tunel: new Map(), trens: new Map() })
@@ -232,7 +275,7 @@ function guardarOLugar(vivo: TremVivo, mudanca: MudancaDaCena): TremVivo {
   const { percurso, trilhos, estado, grid, carros, trem } = vivo
   const daqui = daquiDoPercurso(percurso, trilhos, estado.s, estado.rumo, grid)
   if (daqui === null) return vivo
-  mudanca.trens.set(trem.id, daqui)
+  mudanca.trens.set(trem.id, { lugar: daqui, trilhos })
   const bordo = vivo.bordo.map((p) => ({ ...p, ...lugarNoMapa(carros[p.vagao], p, grid) }))
   for (const { tokenId, x, y } of bordo) mudanca.fichas.set(tokenId, { x, y })
   return { ...vivo, bordo, guardado: daqui, trem: { ...trem, ...daqui } }
@@ -251,7 +294,17 @@ function comAMudanca(map: MapData, { fichas, tunel, trens }: MudancaDaCena): Map
           return nova === undefined ? resto : { ...resto, noTunel: nova }
         })
   if (map.trens === undefined || trens.size === 0) return tokens === map.tokens ? map : { ...map, tokens }
-  return { ...map, tokens, trens: map.trens.map((t) => (trens.has(t.id) ? { ...t, ...trens.get(t.id) } : t)) }
+  return {
+    ...map,
+    tokens,
+    trens: map.trens.map((t) => {
+      const novo = trens.get(t.id)
+      if (novo === undefined) return t
+      // O passo do desfazer que tem outras linhas guarda o mesmo lugar do chão na lista de pontos dele.
+      const lugar = novo.trilhos === map.trilhos ? novo.lugar : acompanharALinha(novo.trilhos, map.trilhos ?? [], novo.lugar, map.grid)
+      return lugar === null ? t : { ...t, ...lugar }
+    }),
+  }
 }
 
 function miudezasDe(chave: string, tokens: readonly Token[]): Miudezas {
@@ -417,11 +470,21 @@ export const useTrensStore = create<TrensState>()((set, get) => {
     const mudancas: { sceneId: string; mudanca: MudancaDaCena }[] = []
     const apitos: { sceneId: string; tremId: string }[] = []
     for (const cena of cenasQueAndam()) {
-      const { sceneId, map } = cena
+      const { sceneId } = cena
+      let { map } = cena
       const parada = parar || cenaParada(sceneId, map)
       const mudanca = semMudanca()
       const marcados = new Map<string, string>()
-      const vivos = (map.trens ?? []).flatMap((trem) => acertado(cena, trem, deAntes.get(chaveDoTrem(sceneId, trem.id)), agora) ?? [])
+      const vivos = (map.trens ?? []).flatMap((trem) => {
+        const antes = deAntes.get(chaveDoTrem(sceneId, trem.id))
+        const vivo = acertado(cena, trem, antes, agora)
+        if (vivo === null) return []
+        const bordo = antes === undefined ? [] : levadosPelaLinha(antes, vivo, cena.map.tokens)
+        for (const { tokenId, x, y } of bordo) mudanca.fichas.set(tokenId, { x, y })
+        return [bordo.length === 0 ? vivo : { ...vivo, bordo }]
+      })
+      // Daqui em diante vale a ficha já no lugar novo: no de antes ela estaria fora do vagão, e perderia a marca do túnel.
+      if (mudanca.fichas.size > 0) map = comAMudanca(map, { ...semMudanca(), fichas: mudanca.fichas })
       for (const comeco of vivos) {
         const { trem, grid } = comeco
         const chave = chaveDoTrem(sceneId, trem.id)
@@ -460,7 +523,7 @@ export const useTrensStore = create<TrensState>()((set, get) => {
     // A viagem sai antes do mapa: quem assina o mapa lê os carros já no lugar em que as fichas entram.
     if (novos.size !== deAntes.size || [...novos].some(([chave, vivo]) => deAntes.get(chave) !== vivo)) set({ trens: novos })
     for (const { sceneId, mudanca } of mudancas) gravarNaCena(sceneId, mudanca)
-    guardarOsLargados([...deAntes].flatMap(([chave, vivo]) => (novos.has(chave) ? [] : [vivo])))
+    guardarJa([...deAntes].flatMap(([chave, vivo]) => (novos.has(chave) ? [] : [vivo])))
     for (const { sceneId, tremId } of apitos) tocarApito(sceneId, tremId, false)
   }
   return {
@@ -519,9 +582,9 @@ function gravarNaCena(sceneId: string, mudanca: MudancaDaCena): void {
   if (map !== undefined) aceitarOMapa(sceneId, map)
 }
 
-/** O trem que ia andando quando o relógio o largou (a cena ficou sem ninguém, o mestre saiu) fica no mapa onde estava, e não onde foi gravado há até 5 s. */
-function guardarOsLargados(largados: readonly TremVivo[]): void {
-  for (const vivo of largados) {
+/** O trem que anda fica no mapa onde está, e não onde foi gravado há até 5 s: os que o relógio largou (a cena ficou sem ninguém, o mestre saiu) e os da linha que vai mudar. */
+function guardarJa(vivos: readonly TremVivo[]): void {
+  for (const vivo of vivos) {
     if (vivo.estado.v === 0) continue
     const map = cenasDaVida().find((c) => c.sceneId === vivo.sceneId)?.map
     const noMapa = map?.trens?.find((t) => t.id === vivo.trem.id)
@@ -529,9 +592,18 @@ function guardarOsLargados(largados: readonly TremVivo[]): void {
     if (map === undefined || noMapa === undefined || map.trilhos !== vivo.trilhos || !mesmoLugar(vivo.guardado, noMapa)) continue
     const mudanca = semMudanca()
     const bordo = vivo.bordo.filter((p) => map.tokens.some((t) => t.id === p.tokenId && t.x === p.x && t.y === p.y))
-    guardarOLugar({ ...vivo, bordo }, mudanca)
+    const guardado = guardarOLugar({ ...vivo, bordo }, mudanca)
+    const chave = chaveDoTrem(vivo.sceneId, vivo.trem.id)
+    const { trens } = useTrensStore.getState()
+    if (trens.get(chave) === vivo) useTrensStore.setState({ trens: new Map(trens).set(chave, guardado) })
     gravarNaCena(vivo.sceneId, mudanca)
   }
+}
+
+/** Antes de mudar as linhas da cena aberta: assim cada passo do desfazer tem o trem onde ele estava, e o corte o acha na metade certa. */
+export function guardarOsTrensDeAgora(): void {
+  const aberta = cenaAbertaDaVida()
+  guardarJa([...useTrensStore.getState().trens.values()].filter((vivo) => vivo.sceneId === aberta))
 }
 
 function acertarRelogio(): void {
@@ -545,7 +617,7 @@ function acertarRelogio(): void {
     relogio = null
     const largados = [...useTrensStore.getState().trens.values()]
     if (largados.length > 0) useTrensStore.setState({ trens: new Map() })
-    guardarOsLargados(largados)
+    guardarJa(largados)
   }
 }
 
