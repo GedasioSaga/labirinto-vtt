@@ -70,6 +70,8 @@ export function VisorDeImagem({ grande, mini, largura, altura, legenda, de, inst
 
   useEffect(() => {
     const aoTeclar = (event: KeyboardEvent): void => {
+      // A revelação do local passa por cima da imagem, e as teclas são dela até começar a sair: um Esc fecha uma coisa só, a de cima.
+      if (document.querySelector('.lb-revelacao-jogo:not([data-saindo="true"])') !== null) return
       if (semPedir && event.key !== 'Escape' && ehCampoDeTexto(event.target)) return
       event.stopPropagation()
       switch (event.key) {
