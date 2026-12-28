@@ -1,8 +1,8 @@
 import type { Point } from '../../pixi/world'
 import type { Wall } from '../../types/map'
-import { ehParedeDoBarranco } from '../barranco'
 import { segmentsIntersect } from '../collision'
-import { RENTE_AO_BARRANCO, type FaixaDoBarranco } from '../doBarranco/faixa'
+// Só o tipo: `lib/barranco.ts` chega a este módulo pelo caminho dele, e a volta em círculo o deixaria pela metade ao abrir.
+import type { FaixaDoBarranco } from '../doBarranco/faixa'
 
 /**
  * MALHA DE PASSOS — a parte do mapa que não muda enquanto o NPC anda: por
@@ -234,7 +234,7 @@ function rede(raio: number, grid: number, tamanho: number): { inicio: number; po
 
 /** Uma malha vazia, para montar por fatias com `avancarMalha`. */
 export function criarMalha(mapa: MapaDoCaminho, raio: number): Malha {
-  const { grid } = mapa
+  const { barranco, grid } = mapa
   const largura = Math.max(1, Math.ceil(mapa.width))
   const altura = Math.max(1, Math.ceil(mapa.height))
   const emX = rede(raio, grid, largura)
@@ -258,8 +258,8 @@ export function criarMalha(mapa: MapaDoCaminho, raio: number): Malha {
     trancaDaAresta: new Map(),
     baldes: new Map(),
     papeis,
-    barranco: mapa.barranco,
-    linhaDoBarranco: mapa.barranco === undefined ? [] : mapa.walls.map((w) => ehParedeDoBarranco(w.id)),
+    barranco,
+    linhaDoBarranco: barranco === undefined ? [] : mapa.walls.map((w) => barranco.ehLinha(w.id)),
     portas: papeis.flatMap((papel, k) => (papel === 'porta' ? [k] : [])),
     paredes: mapa.walls,
     feitas: 0,
@@ -272,7 +272,7 @@ export function criarMalha(mapa: MapaDoCaminho, raio: number): Malha {
 
 /** A folga que o caminho guarda da parede `k`: a da ficha, ou só um triz na linha do barranco, que já vem afastada. */
 export function folgaDaParedeNaMalha(m: Malha, k: number): number {
-  return m.linhaDoBarranco[k] === true ? m.grid * RENTE_AO_BARRANCO : m.folga
+  return m.barranco !== undefined && m.linhaDoBarranco[k] === true ? m.barranco.rente : m.folga
 }
 
 /** As paredes já entraram todas (falta, talvez, os marcos). */

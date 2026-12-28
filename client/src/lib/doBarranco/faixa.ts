@@ -8,7 +8,7 @@
  *
  * Pura. Guardada pelos barrancos do piso (`geosDoBarranco` devolve o mesmo array enquanto o barranco não muda).
  */
-import { corridas, geosDoBarranco, pontoAfastado, segmentosQueSeguram, type GeoDoBarranco, type SegmentoDeBarranco } from '../barranco'
+import { corridas, ehParedeDoBarranco, geosDoBarranco, pontoAfastado, segmentosQueSeguram, type GeoDoBarranco, type SegmentoDeBarranco } from '../barranco'
 import { segmentsIntersect } from '../collision'
 import { caixaDosPontos, repartirPelasCasas, type CaixaNoMapa, type PorCasa } from '../../regras/movimento/porCasa'
 import type { MapData, RegionPoint } from '../../types/map'
@@ -18,9 +18,13 @@ import { maisPerto } from './curvas'
  * Quanto o caminho guarda da linha do barranco, em fração da casa. A linha já vem afastada pelo corpo: outra folga inteira
  * em cima dela fecharia a rampa em diagonal, que tem 2 casas de boca.
  */
-export const RENTE_AO_BARRANCO = 0.05
+const RENTE_AO_BARRANCO = 0.05
 
 export interface FaixaDoBarranco {
+  /** Quanto o caminho guarda da linha do barranco (px). */
+  readonly rente: number
+  /** A parede deste id é uma linha do barranco (já vem afastada pelo corpo). */
+  ehLinha(paredeId: string): boolean
   /** O ponto está na terra ou na margem dela (até a linha que segura quem anda, com o triz do `RENTE_AO_BARRANCO`). */
   dentro(p: RegionPoint): boolean
   /** O ponto está em cima da terra. */
@@ -79,7 +83,8 @@ const pontas = (s: SegmentoDeBarranco): [RegionPoint, RegionPoint] => [
 ]
 
 function montarFaixa(geos: GeoDoBarranco[], grid: number, folga: number, doMapa: CaixaNoMapa): FaixaDoBarranco {
-  const margem = porCasaDosPedacos(pedacosDaTerra(geos, folga + grid * RENTE_AO_BARRANCO), grid, doMapa)
+  const rente = grid * RENTE_AO_BARRANCO
+  const margem = porCasaDosPedacos(pedacosDaTerra(geos, folga + rente), grid, doMapa)
   const terra = porCasaDosPedacos(pedacosDaTerra(geos, 0), grid, doMapa)
   const linhas = repartirPelasCasas(segmentosQueSeguram(geos).map((s) => ({ item: s, caixa: caixaDosPontos(pontas(s)) })), grid, doMapa)
   const em = (pedacos: PorCasa<Pedaco>, p: RegionPoint): boolean => pedacos.em(caixaDosPontos([p])).some((q) => noPedaco(p, q))
@@ -98,6 +103,8 @@ function montarFaixa(geos: GeoDoBarranco[], grid: number, folga: number, doMapa:
   }
 
   return {
+    rente,
+    ehLinha: ehParedeDoBarranco,
     dentro: (p) => em(margem, p),
     naTerra: (p) => em(terra, p),
     cruzaATerra: (de, ate) => {
