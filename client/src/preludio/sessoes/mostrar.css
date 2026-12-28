@@ -22,6 +22,8 @@
 .pr-hoje__lista.pr-hoje__escolhido { padding: var(--lb-space-1) var(--lb-space-3) var(--lb-space-2); border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md); }
 .pr-hoje__escolhido .pr-hoje__item { border-bottom: 0; }
 
+/* Em cima da lista, fora da rolagem: quem é de fora fica no fim dela, e não se via. */
+.pr-hoje__achados-nota { margin: 0; padding: 4px var(--lb-space-2) 6px; font-size: var(--lb-font-size-sm); line-height: 1.35; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
 /* O achado de outra campanha: o nome em cima, e embaixo o motivo com o botão que resolve. */
 .pr-hoje__achado--fora { flex-direction: column; gap: 2px; }
 .pr-hoje__achado-nome { width: 100%; display: flex; justify-content: space-between; gap: var(--lb-space-2); }

@@ -104,9 +104,11 @@ interface OQueAconteceuProps {
   focar?: boolean
   /** Na aba Roteiro, ao lado do mapa: sem o "Ver", que é do Prelúdio. */
   noLivro?: boolean
+  /** `false` = continua montada, mas fora da tela: o Livro guarda assim a aba que não está aberta. */
+  aVista?: boolean
 }
 
-export function OQueAconteceu({ sessao, editavel, focar = false, noLivro = false }: OQueAconteceuProps) {
+export function OQueAconteceu({ sessao, editavel, focar = false, noLivro = false, aVista = true }: OQueAconteceuProps) {
   const mudarVerbete = usePreludio((estado) => estado.mudarVerbete)
   const tempo = usePreludio((estado) => estado.tempo)
   const aviso = usePreludio((estado) => estado.avisoDoTempo)
@@ -144,6 +146,14 @@ export function OQueAconteceu({ sessao, editavel, focar = false, noLivro = false
     },
     [sessao.id],
   )
+  // Sair da aba do Livro não desmonta nada: a linha entra aqui. Com o Prelúdio travado ela espera no campo, em vez de sumir.
+  useEffect(() => {
+    if (aVista || !editavel || nova.trim() === '') return
+    porNaSessao(sessao.id, nova)
+    // Já, e não quando o campo se esvaziar: um desmonte logo depois a poria outra vez.
+    pelaMetade.current = ''
+    setNova('')
+  }, [aVista, editavel, nova, sessao.id])
   useEffect(() => {
     if (focar) campoNovo.current?.focus()
   }, [focar])

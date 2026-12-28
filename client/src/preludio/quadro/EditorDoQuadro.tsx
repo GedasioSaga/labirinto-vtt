@@ -38,7 +38,7 @@ import { chaveDaGravacaoDoQuadro, gravarQuadroAtual, lerQuadroAtual, useQuadros 
 import { exportarQuadro, type FormatoDeExportacao } from './exportarQuadro'
 import { GavetaDeVerbetes } from './GavetaDeVerbetes'
 import { criarGravadorDoQuadro } from './gravadorDoQuadro'
-import { cartoesPorVerbete, desenharSetasDasLigacoes, mostrarForma, pontasDaSeta, porCartao, rotularSeta, setasQueFaltam, textoDaSeta, verbeteDaForma } from './ligacoesNoQuadro'
+import { cartoesPorVerbete, desenharSetasDasLigacoes, mostrarForma, mostrarTudo, pontasDaSeta, porCartao, rotularSeta, setasQueFaltam, textoDaSeta, verbeteDaForma } from './ligacoesNoQuadro'
 import { PerguntaDaLigacao, type PerguntaDeLigacao } from '../ligacoes/PerguntaDaLigacao'
 import { estaNaLixeira, mudancaDaImagem, PerguntaDaImagem, type DestinoDaImagem, type JaRetrato } from './PerguntaDaImagem'
 import { registrarAtalhosDoQuadro } from './atalhosDoQuadro'
@@ -414,7 +414,10 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     if (editor === null) return
     definirQuadroAberto({
       id,
-      nome: nomeGravado.current,
+      // Lido na hora: o quadro pode ter mudado de nome depois de aberto.
+      get nome() {
+        return nomeGravado.current
+      },
       editavel: !somenteVer && !travado,
       cartoes: () => {
         const lista: { formaId: string; verbeteId: string }[] = []
@@ -425,6 +428,10 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
       leitura: () => lerRegistros(editor.store.allRecords() as unknown as Record<string, unknown>[]),
       irAoCartao: (formaId) => {
         if (!mostrarForma(editor, formaId as TLShapeId, duracaoDaViagem())) setResultado({ texto: 'Isso não está mais neste quadro.', falhou: true })
+        editor.focus()
+      },
+      verTudo: () => {
+        mostrarTudo(editor, duracaoDaViagem())
         editor.focus()
       },
       porNoQuadro: (verbeteId) => {

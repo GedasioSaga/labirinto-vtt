@@ -130,7 +130,13 @@ it('põe por arquivo e troca colando, só na forma à vista; o que não abre diz
   expect(antes?.imagem).toBe(segundo)
   await clicar('Trocar o retrato')
   await colar(png(3))
-  expect(document.querySelector('[role="note"]')?.textContent).toContain('Há jogadores que já veem este retrato')
+  const nota = () => document.querySelector('[role="note"]')?.textContent
+  expect(nota()).toBe('Há jogadores que já veem este retrato. A imagem nova aparece no cartão deles, e no de mais ninguém.')
+  // O item copia a imagem ao ir para o mapa: o aviso não promete que a cópia muda.
+  const comTipo = (tipo: Verbete['tipo']) => act(() => usePreludio.setState(({ verbetes }) => ({ verbetes: new Map([...verbetes].map(([id, um]) => [id, { ...um, tipo }])) })))
+  comTipo('item')
+  expect(nota()).toMatch(/no cartão deles.* O item que já está no mapa ou na mochila não recebe a imagem nova\.$/)
+  comTipo('personagem')
   expect(naLoja()).toEqual([segundo, undefined])
   await clicar('Usar e mostrar a eles')
   await assentar()

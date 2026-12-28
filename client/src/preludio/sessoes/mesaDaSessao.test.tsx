@@ -167,3 +167,35 @@ it('o cartão escolhido se mostra só com nome e retrato, trocar de cartão não
   act(() => livro.unmount())
   expect([rascunhoAberto(), anotado().at(-1)]).toEqual([null, 'A maré subiu'])
 })
+
+it('a busca mostra também quem é de fora da campanha quando os dela já enchem a lista, e diz o que não coube', async () => {
+  const { verbeteNovo } = await import('../../lib/preparo/enciclopedia')
+  const marujo = (qual: number, campanha: string): Verbete => ({ ...verbeteNovo('personagem', `Marujo ${campanha} ${qual}`, { campanhas: [campanha] }), id: `marujo-${campanha}-${qual}` })
+  const comMarujos = async (daqui: readonly number[], deFora: number) => {
+    // O que o teste de cima ainda não gravou (a sessão em duas campanhas) não volta por cima do disco.
+    await usePreludio.getState().salvarPendentes()
+    disco.verbetes = new Map([{ ...daLoja('sessao'), campanhas: ['mar'] }, ...daqui.map((qual) => marujo(qual, 'mar')), marujo(deFora, 'serra')].map((um) => [um.id, um]))
+    await act(async () => usePreludio.getState().carregar())
+  }
+  const achados = () => [...document.querySelectorAll('[role="option"]')].map((um) => um.querySelector('span span')?.textContent)
+  const procurar = async () => {
+    act(() => document.querySelector<HTMLInputElement>('input[aria-label="Pôr um verbete na lista"]')?.focus())
+    await escrever('marujo')
+  }
+  // O jsdom não tem o `scrollIntoView`, que traz à vista o achado marcado.
+  Element.prototype.scrollIntoView = () => undefined
+  await clicar('Revelar hoje')
+
+  await comMarujos([1, 2, 3, 4, 5, 6, 7, 8, 9], 1)
+  await procurar()
+  expect(achados()).toEqual([...[1, 2, 3, 4, 5, 6, 7, 8].map((qual) => `Marujo mar ${qual}`), 'Marujo serra 1'])
+  expect(document.querySelector('.pr-hoje__achados [role="status"]')?.textContent).toBe('1 de fora de Campanha mar, no fim da lista. Mais 1: escreva mais do nome.')
+  // Quem é de fora continua com o botão que resolve.
+  await clicar('Marcar e revelar')
+  await vi.waitFor(() => expect(elaRecebe()).toContain('Marujo serra 1'))
+
+  await comMarujos([1, 2, 3], 2)
+  await procurar()
+  expect(achados()).toEqual(['Marujo mar 1', 'Marujo mar 2', 'Marujo mar 3', 'Marujo serra 2'])
+  expect(document.querySelector('.pr-hoje__achados [role="status"]')?.textContent).toBe('1 de fora de Campanha mar, no fim da lista.')
+})
