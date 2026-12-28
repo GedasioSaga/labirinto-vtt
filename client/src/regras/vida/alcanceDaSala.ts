@@ -2,8 +2,8 @@ import type { DoorState, MapData, RegionPoint, Wall } from '../../types/map'
 import { distanciaAoTraco } from '../../lib/caminhamento/malha'
 import { segmentsIntersect } from '../../lib/collision'
 import { mapaDoPiso } from '../../lib/pisos'
-import { dentroDaSala, salaDaVida, type SalaDaVida } from '../../lib/vida/sala'
-import { CORPO_DO_FIGURANTE, type Ponto } from '../../lib/vida/tipos'
+import { dentroDaSala, type SalaDaVida } from '../../lib/vida/sala'
+import type { Ponto } from '../../lib/vida/tipos'
 
 /*
  * O ALCANCE DA SALA (Cidade viva, parte 5, 18/12/2026; a busca veio de `assentos.ts`, onde servia só à chegada do
@@ -41,6 +41,12 @@ export interface AlcanceDaSala {
    * medir; a diagonal conta como dois degraus). `Infinity` = não se alcança ou não se sabe. A busca roda na 1ª pergunta e serve às seguintes.
    */
   aPe(de: Ponto): (p: Ponto) => number
+}
+
+/** O alcance de uma Sala com o tamanho do chão, em pontos da rede: os livres, e destes os ligados à porta. */
+export interface AlcanceMedido extends AlcanceDaSala {
+  readonly chaoLivre: number
+  readonly chaoDaPorta: number
 }
 
 /** Dois pontos se alcançam a pé: algum pedaço de um é pedaço do outro. Vazio de qualquer lado = não. */
@@ -89,7 +95,7 @@ export function sementesDasPortas(map: MapData, s: SalaDaVida, livre: (p: Ponto)
  * que a malha do motor (`lib/caminhamento/`): o que ela liga, o figurante alcança. Ela não usa a malha do motor porque
  * aquela cobre o mapa inteiro e mora no cache da agenda (estado do app); esta fica na caixa da sala e não guarda nada.
  */
-export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoPedido: number): AlcanceDaSala {
+export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoPedido: number): AlcanceMedido {
   const g = s.grid
   const xs = s.sala.points.map((p) => p.x)
   const ys = s.sala.points.map((p) => p.y)
@@ -189,6 +195,12 @@ export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoP
   const daPorta = new Set(sementesDasPortas(map, s, livre).flatMap(pedacos))
   // Sem porta: o maior pedaço livre da sala.
   if (daPorta.size === 0 && maior.pedaco > 0) daPorta.add(maior.pedaco)
+  let [chaoLivre, chaoDaPorta] = [0, 0]
+  for (const pedaco of pedacoDoNo) {
+    if (pedaco === 0) continue
+    chaoLivre += 1
+    if (daPorta.has(pedaco)) chaoDaPorta += 1
+  }
   /** Degraus de `de` a cada nó pela rede (a busca em largura; -1 = não chega), feita só quando perguntam. */
   const aPe = (de: Ponto): ((p: Ponto) => number) => {
     let degraus: Int32Array | null = null
@@ -216,17 +228,5 @@ export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoP
       return menor
     }
   }
-  return { livre, chega: (p) => livre(p) && pedacos(p).some((x) => daPorta.has(x)), pedacos, aPe }
-}
-
-/**
- * O alcance da sala `salaId` para o corpo `corpoCasas` (ausente = o do figurante) no passo da busca de fábrica; `null`
- * se a sala não existe ou não é Sala.
- */
-export function alcanceDaSalaPorId(map: MapData, salaId: string, corpoCasas: number = CORPO_DO_FIGURANTE): AlcanceDaSala | null {
-  const s = salaDaVida(map, salaId)
-  if (s === null) return null
-  // A rua pintada já traz a busca dela, pelas casas (`regras/populacao/rua/ruaViva.ts`).
-  if (s.rua !== undefined && corpoCasas === CORPO_DO_FIGURANTE) return s.rua.alcance
-  return alcanceDaSala(map, s, corpoCasas * s.grid, Math.max(1, PASSO_DA_BUSCA_CASAS * s.grid))
+  return { chaoLivre, chaoDaPorta, livre, chega: (p) => livre(p) && pedacos(p).some((x) => daPorta.has(x)), pedacos, aPe }
 }

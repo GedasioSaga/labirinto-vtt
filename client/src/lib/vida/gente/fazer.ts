@@ -2,7 +2,7 @@ import type { MapData, Prop } from '../../../types/map'
 import type { FazerDaGente } from '../../../types/mapa/genteDeFundo'
 import { mapaDoPiso } from '../../pisos'
 import { movelServe } from '../jeitos/moveis'
-import { type AceitaPonto, dentroDaSala, pontoQueServe, type SalaDaVida, sortearPontoNaSala } from '../sala'
+import { type AceitaPonto, noContorno, pontoQueServe, type SalaDaVida, sortearPontoNaSala } from '../sala'
 import type { Ponto, Sorte } from '../tipos'
 
 /**
@@ -48,7 +48,7 @@ const PASSEIOS_OLHADOS_NA_RUA = 4
 
 /** Os objetos da sala (no piso dela). */
 function objetosDaSala(map: MapData, sala: SalaDaVida): Prop[] {
-  return mapaDoPiso(map, sala.piso).props.filter((p) => dentroDaSala(sala, p))
+  return mapaDoPiso(map, sala.piso).props.filter((p) => noContorno(sala, p))
 }
 
 /** O meio da caixa da sala; na rua torta ele cairia fora dela, e vale a casa mais perto. */

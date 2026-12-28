@@ -140,7 +140,8 @@ const VERBETE_ID_MAX = 200
 
 function doVerbeteLido(value: unknown): ItemDoVerbete | undefined {
   if (!isRecord(value) || typeof value.verbeteId !== 'string' || value.verbeteId === '' || value.verbeteId.length > VERBETE_ID_MAX) return undefined
-  const { verbeteId, guardado } = value
+  const { verbeteId, guardado, solto } = value
+  if (isRecord(solto)) return { verbeteId, solto: ehIdDeItemDoAcervo(solto.peca) ? { peca: solto.peca } : {} }
   if (!isRecord(guardado) || typeof guardado.nome !== 'string') return { verbeteId, ...aindaOcultoLido(value.aindaOculto) }
   const nome = cleanItemName(guardado.nome)
   if (nome === '') return { verbeteId }

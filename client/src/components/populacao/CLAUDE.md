@@ -32,9 +32,10 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   (`gente/rotulosDaGente.ts`, um nome só) mais os de `rotulosDaPopulacao.ts`.
 - `ZonaNestaCena.tsx` (Cidade viva parte 6, fatia c, 20/12/2026), no corpo da zona depois da gente: "Nesta cena", as
   salas da cena aberta que seguem a zona (lista "Salas de X nesta cena"), cada uma com "N na tela agora" (a mesma conta
-  do passo, `quantosAgoraNaSala` de `lib/vida/gente/area.ts`, com o teto dos moradores) e "Tirar" (`tirarAGente`, um
+  do passo, `quantosAgoraNaSala` de `lib/vida/gente/area.ts`, com o teto dos moradores e o da cena) e "Tirar" (`tirarAGente`, um
   passo do Ctrl+Z do mapa); os lugares para sentar; "Assustar a zona nesta cena" (`assustarAArea` de cada sala) e
-  "Falo com aquele ali" (`gente/faloComAqueleAli.ts`; a aba que fecha desarma). Eram do cartão da sala.
+  "Falo com aquele ali" (`gente/faloComAqueleAli.ts`; a aba que fecha desarma). Eram do cartão da sala. Cada rua pintada
+  solta tem a sua linha, o seu nome ("Rua", "Rua 2") e o seu aviso de rua sem saída (28/12/2026).
 - "ABRIR NA POPULAÇÃO" (fatia c): o cartão da sala chama `abrirZonaNaPopulacao(zonaId)` (`stores/livroDoMestreStore.ts`,
   campo `zonaPedida`); a página escolhe a cidade da zona e a `ListaDasZonas` abre a zona, põe o foco no cabeçalho e
   chama `zonaAtendida()`.

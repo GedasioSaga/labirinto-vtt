@@ -7,20 +7,23 @@ import { pontoNoLugar, type LugarDaCena, type ParteDoLugar } from '../../../regr
 import { camasGravadas, chaveDoMorador, moradiaDaCena, repartirAsCamas, type CasaComGente, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
 import { type EventosNasCasas, quemVaiAFesta } from '../../../regras/populacao/eventosNaCena'
 import { type PessoaDaLoja, pessoasDasLojas } from '../../../regras/populacao/loja/pessoas'
+import { aguaDoPiso } from '../../../regras/populacao/rua/aguaDoPiso'
+import { comOsMoveis } from '../../../regras/populacao/rua/paredesDaRua'
 import { paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { abismosDoMapa } from '../../abismoPintado'
 import { ehParedeDoBarranco, paredesParaAndar } from '../../barranco'
 import { novoAndarilho, tiqueDoAndarilho } from '../../caminhamento/andarilho'
+import type { ConsultaDeCaminho } from '../../caminhamento/busca'
 import { distanciaAoTraco, folgaDaParede, type MapaDoCaminho } from '../../caminhamento/malha'
 import type { MotorDosNpcs, MudancaDePorta } from '../../caminhamento/tiqueDosNpcs'
 import { faixaDoBarranco } from '../../caminhamento/faixaDoBarranco'
 import { paredesDoNpc } from '../../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../pisos'
-import { alcanceDaCena } from '../assentosDaCena'
+import { chaoDaGente } from '../assentosDaCena'
 import { escadaPara } from '../escadas'
 import { alvoDoFazer } from '../gente/fazer'
 import { chaveDoFigurante } from '../gente/passo'
-import { salaDaVida, sortearPontoNaSala } from '../sala'
+import { salaDaGente, salaDaVida, sortearPontoNaSala } from '../sala'
 import { CORPO_DO_FIGURANTE, type Figurante, type Ponto, type Sorte, VELOCIDADE_DO_FIGURANTE, virar } from '../tipos'
 import type { EstadoDoMorador, LugarNaLoja, MetaDoMorador, MoradorPreso } from './estado'
 
@@ -31,6 +34,9 @@ import type { EstadoDoMorador, LugarNaLoja, MetaDoMorador, MoradorPreso } from '
  * da ficha com rotina (`lib/caminhamento/andarilho.ts`), com a mesma agenda e a mesma malha.
  * Os EVENTOS DA CIDADE (27/12/2026) mudam só o que cada um quer agora: na feira há mais gente na fila das lojas; no toque de recolher
  * ninguém tem loja, então cada um vai para casa (de noite, para a cama); na festa, parte dos que não trabalham vai à sala dela.
+ * Os MÓVEIS E A ÁGUA (28/12/2026): ele contorna a mesa, o balcão, a banca e a água como a gente de fundo. Sem outro caminho (o
+ * balcão de parede a parede, a cama cercada), passa por eles: indo à cama ou ao balcão, logo; passeando, só se o segundo ponto
+ * sorteado também não serviu. O motivo de `preso` sai sempre da tentativa sem os móveis: ele diz porta trancada, e não mesa.
  *
  * Puro: entra a cena, saem as pessoas e as portas mexidas. Quem não chega à cama ou ao balcão guarda o motivo (`preso`).
  */
@@ -71,8 +77,10 @@ const TENTAR_DE_NOVO_MS = 20_000
 /** Quanto olha a festa de um lugar antes de ir a outro. */
 const ESPERA_NA_FESTA_MIN_MS = 9000
 const ESPERA_NA_FESTA_SORTEIO_MS = 12_000
-/** O lado da cama: a esta distância da beira dela, em casas. */
-const LADO_DA_CAMA_CASAS = 0.3
+/** O lado da cama: a esta distância da beira dela, em casas. Mais que a folga do corpo, senão a cama que barra o seguraria ali. */
+const LADO_DA_CAMA_CASAS = 0.35
+/** Quantas vezes seguidas sem caminho até ele passar por cima dos móveis. */
+const FALHAS_ATE_PASSAR = { cama: 1, balcao: 1, casa: 2, festa: 2 } as const satisfies Record<MetaDoMorador, number>
 const GIRO_POR_SEGUNDO = 7
 const TENTATIVAS_DO_PONTO = 8
 /** Longe de todo objeto: nenhum é "o que ele está dentro". */
@@ -109,6 +117,7 @@ function emCimaDe(movel: Prop, p: Ponto): boolean {
 /** Uma vez por tique: as paredes de cada piso como o motor as vê. */
 class Cena {
   private readonly mapas = new Map<number, MapaDoCaminho>()
+  private readonly comMoveis = new Map<number, MapaDoCaminho>()
   private readonly moveis = new Map<number, readonly Prop[]>()
 
   /** Quanto o corpo guarda de toda parede, e da terra do barranco. */
@@ -132,6 +141,18 @@ class Cena {
     return mapa
   }
 
+  /** O mesmo com os móveis que a gente contorna: é por aqui que ele tenta primeiro. */
+  mapaComMoveis(piso: number): MapaDoCaminho {
+    let mapa = this.comMoveis.get(piso)
+    if (mapa === undefined) {
+      const base = this.mapaDoMotor(piso)
+      const walls = comOsMoveis(base.walls, this.e.map, piso)
+      mapa = walls === base.walls ? base : { ...base, walls }
+      this.comMoveis.set(piso, mapa)
+    }
+    return mapa
+  }
+
   /** Fora de cima de cama, mesa e balcão, onde ninguém para de pé. O tapete e o que é rente ao piso não contam. */
   foraDosMoveis(piso: number, p: Ponto): boolean {
     let moveis = this.moveis.get(piso)
@@ -142,9 +163,8 @@ class Cena {
     return !moveis.some((m) => emCimaDe(m, p))
   }
 
-  /** O ponto cabe um corpo: longe de toda parede que barra e da terra do barranco (a linha dele já vem com a folga). */
-  livre(piso: number, p: Ponto): boolean {
-    const mapa = this.mapaDoMotor(piso)
+  /** O ponto cabe um corpo: longe de toda parede e móvel que barra e da terra do barranco (a linha dele já vem com a folga). */
+  livre(piso: number, p: Ponto, mapa: MapaDoCaminho = this.mapaComMoveis(piso)): boolean {
     if (mapa.barranco?.dentro(p) === true) return false
     return mapa.walls.every((w) => !w.blocksMove || ehParedeDoBarranco(w.id) || distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) >= this.folga)
   }
@@ -182,19 +202,18 @@ function pontoNaParte(cena: Cena, parte: ParteDoLugar): Ponto | null {
   const { map, sorte } = cena.e
   if (parte.tipo === 'sala') {
     const sala = parte.salas[Math.floor(sorte() * parte.salas.length)] ?? parte.raiz
-    const viva = salaDaVida(map, sala.id)
-    if (viva === null) return null
+    const [daGente, viva] = [salaDaGente(map, sala.id), salaDaVida(map, sala.id)]
+    if (daGente === null || viva === null) return null
     const folga = folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid)
     // Sala tomada de móveis: antes em cima de um do que fora de casa.
-    return sortearPontoNaSala(viva, folga, sorte, (p) => cena.foraDosMoveis(parte.piso, p)) ?? sortearPontoNaSala(viva, folga, sorte)
+    return sortearPontoNaSala(daGente, folga, sorte, (p) => cena.foraDosMoveis(parte.piso, p)) ?? sortearPontoNaSala(viva, folga, sorte)
   }
   const casinhas = [...parte.casinhas]
   let emMovel: Ponto | null = null
   for (let k = 0; k < TENTATIVAS_DO_PONTO; k += 1) {
     const p = meioDaCasinha(parte.espaco, casinhas[Math.floor(sorte() * casinhas.length)] ?? 0)
-    if (!cena.livre(parte.piso, p)) continue
-    if (cena.foraDosMoveis(parte.piso, p)) return p
-    emMovel ??= p
+    if (cena.livre(parte.piso, p) && cena.foraDosMoveis(parte.piso, p)) return p
+    if (emMovel === null && cena.livre(parte.piso, p, cena.mapaDoMotor(parte.piso))) emMovel = p
   }
   return emMovel
 }
@@ -211,10 +230,10 @@ function pontoDaCasa(cena: Cena, quem: QuemE, piso: number, aqui: Ponto): Destin
 function pontoDaFesta(cena: Cena, quem: QuemE): Destino | null {
   const { map, sorte } = cena.e
   const salas = quem.festa ?? []
-  const sala = salaDaVida(map, salas[Math.floor(sorte() * salas.length)] ?? '')
-  if (sala === null) return null
-  const alcance = alcanceDaCena(map, sala.sala.id)
-  const alvo = alvoDoFazer(map, sala, 'assiste', folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid), sorte, quem.n, (p) => (alcance === null || alcance.chega(p)) && cena.foraDosMoveis(sala.piso, p))
+  const chao = chaoDaGente(map, salas[Math.floor(sorte() * salas.length)] ?? '')
+  if (chao === null) return null
+  const { sala, alcance } = chao
+  const alvo = alvoDoFazer(map, sala, 'assiste', folgaDaParede(CORPO_DO_FIGURANTE * map.grid, map.grid), sorte, quem.n, (p) => alcance.chega(p) && cena.foraDosMoveis(sala.piso, p))
   return alvo === null ? null : { ponto: alvo.ponto, piso: sala.piso, ...(alvo.olha === undefined ? {} : { olha: alvo.olha }) }
 }
 
@@ -264,20 +283,25 @@ function andar(cena: Cena, parado: Figurante, m: EstadoDoMorador, destinar: Dest
   }
   const trecho = atual.trecho
   if (trecho === null) return { f, m: atual, chegou: false }
-  const mapa = cena.mapaDoMotor(atual.piso)
+  const falhas = atual.semCaminho ?? 0
+  const desvia = falhas < FALHAS_ATE_PASSAR[atual.meta]
+  const agua = desvia ? aguaDoPiso(map, atual.piso) : null
+  const mapa = desvia ? cena.mapaComMoveis(atual.piso) : cena.mapaDoMotor(atual.piso)
+  /** Pelo chão seco, enquanto ele desvia. */
+  const seco = (pedido: ConsultaDeCaminho): ConsultaDeCaminho => (agua === null ? pedido : { ...pedido, mascara: (x, y) => !agua(Math.floor(x / map.grid), Math.floor(y / map.grid)) })
   const raio = CORPO_DO_FIGURANTE * map.grid
   const mundo = { aqui: { x: f.x, y: f.y }, agora, passo: (f.vel * map.grid * dtMs) / 1000, malha: agenda.cache.malhaPara(mapa, raio), paredes: mapa.walls, fichas: [] }
   let resposta = trecho.aguardando ? agenda.pegar(chave) : undefined
   const perdido = trecho.aguardando && resposta === undefined && !agenda.pendente(chave)
   let tique = tiqueDoAndarilho(perdido ? { ...trecho, aguardando: false } : trecho, mundo, resposta)
   if (tique.pedido !== null) {
-    agenda.pedir(chave, mapa, raio, tique.pedido)
+    agenda.pedir(chave, mapa, raio, seco(tique.pedido))
     // O motor sem relógio (teste) responde já; o do app responde nos próximos tiques, no orçamento dele.
     if (motor.orcamentoDoTique === Number.POSITIVE_INFINITY) {
       agenda.rodar(motor.orcamentoDoTique)
       resposta = agenda.pegar(chave)
       if (resposta !== undefined) tique = tiqueDoAndarilho(tique.andarilho, mundo, resposta)
-      if (tique.pedido !== null) agenda.pedir(chave, mapa, raio, tique.pedido)
+      if (tique.pedido !== null) agenda.pedir(chave, mapa, raio, seco(tique.pedido))
     }
   }
   for (const acao of tique.acoes) portas.push({ wallId: acao.wallId, aberta: acao.tipo === 'abrir' })
@@ -287,9 +311,15 @@ function andar(cena: Cena, parado: Figurante, m: EstadoDoMorador, destinar: Dest
   const giro = (GIRO_POR_SEGUNDO * dtMs) / 1000
   const andou: Figurante = { ...f, x: para.x, y: para.y, ang: f.ang + Math.max(-giro, Math.min(giro, virar(f.ang, rumo))) }
   const { fim } = tique.andarilho
+  // Os móveis ou a água fecham o caminho: larga o trecho já, e o próximo tique escolhe outro ponto ou passa por cima.
+  if (desvia && (fim?.tipo === 'desistiu' || (fim === null && tique.andarilho.falhas > 0))) {
+    agenda.cancelar(chave)
+    const { escadaPara: _escada, ...semEscada } = atual
+    return { f: andou, m: { ...semEscada, ...largarTrecho({ trecho: tique.andarilho }), semCaminho: falhas + 1 }, chegou: false }
+  }
   if (fim === null) return { f: andou, m: { ...atual, trecho: tique.andarilho }, chegou: false }
   if (fim.tipo === 'desistiu') {
-    const semTrecho = { ...atual, ...largarTrecho({ trecho: tique.andarilho }) }
+    const semTrecho = { ...semFalhas(atual), ...largarTrecho({ trecho: tique.andarilho }) }
     if (atual.meta === 'casa') return { f: { ...andou, esperaAte: agora + ESPERA_EM_CASA_MIN_MS }, m: semTrecho, chegou: false }
     // Não chegar à festa não é problema para o mestre resolver: ele tenta de novo depois.
     if (atual.meta === 'festa') return { f: { ...andou, esperaAte: agora + TENTAR_DE_NOVO_MS }, m: semTrecho, chegou: false }
@@ -298,9 +328,15 @@ function andar(cena: Cena, parado: Figurante, m: EstadoDoMorador, destinar: Dest
   if (atual.escadaPara !== undefined) {
     // Subiu (ou desceu): no mesmo ponto, no outro piso, como a ficha. O trecho seguinte sai daqui.
     const { escadaPara, ...resto } = atual
-    return { f: andou, m: { ...resto, piso: escadaPara, ...largarTrecho({ trecho: tique.andarilho }) }, chegou: false }
+    return { f: andou, m: { ...semFalhas(resto), piso: escadaPara, ...largarTrecho({ trecho: tique.andarilho }) }, chegou: false }
   }
-  return { f: andou, m: { ...atual, ...largarTrecho({ trecho: tique.andarilho }) }, chegou: true }
+  return { f: andou, m: { ...semFalhas(atual), ...largarTrecho({ trecho: tique.andarilho }) }, chegou: true }
+}
+
+function semFalhas(m: EstadoDoMorador): EstadoDoMorador {
+  if (m.semCaminho === undefined) return m
+  const { semCaminho: _falhas, ...resto } = m
+  return resto
 }
 
 function semPreso(m: EstadoDoMorador): EstadoDoMorador {
@@ -342,7 +378,7 @@ function comMetaDaHora(cena: Cena, f: Figurante, m: EstadoDoMorador, quer: MetaD
   if (mudaEm === undefined && !daFila) return { f, m: { ...m, mudaEm: agora + sorte() * ESPERA_AO_MUDAR_MS }, trocou: false }
   if (mudaEm !== undefined && agora < mudaEm) return { f, m, trocou: false }
   motor.agenda.cancelar(chaveDoFigurante(sceneId, f.id))
-  const { escadaPara: _escada, ...semEscada } = semPreso(resto)
+  const { escadaPara: _escada, ...semEscada } = semFalhas(semPreso(resto))
   return { f: { ...f, esperaAte: 0 }, m: { ...semEscada, meta: quer, ...largarTrecho(m) }, trocou: true }
 }
 

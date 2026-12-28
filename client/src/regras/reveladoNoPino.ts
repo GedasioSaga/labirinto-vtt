@@ -32,9 +32,9 @@ export interface OQueElaLe {
   /** A imagem do pino: a da forma no lugar inteiro; a que o mestre pôs à mão, junto do texto da seção. */
   readonly imagem: boolean
   /**
-   * Quando só o nome foi perguntado: uma forma do verbete foi mostrada só com o nome e o retrato, e o que o item dele é
-   * ou faz ainda é do mestre, mesmo com ela oculta de novo (a imagem do item também, se ela não vê o retrato dessa
-   * forma). Ausente = nada guardado.
+   * Quando só o nome foi perguntado: só ele foi revelado, ou uma forma do verbete foi mostrada só com o nome e o retrato, e
+   * o que o item dele é ou faz ainda é do mestre, mesmo com ela oculta de novo (a imagem do item também, se ela não vê o
+   * retrato dessa forma). Ausente = nada guardado.
    */
   readonly guarda?: 'texto' | 'textoEImagem'
 }
@@ -85,6 +85,11 @@ export function leituraDaFonte(leitor: LeitorDoPreludio | undefined, fonte: Liga
 /** Só o nome do verbete, sem forma nem seção: o que se pergunta, e se revela, de quem só tem o nome no mapa. */
 export function soONome(verbeteId: string): LigacaoComVerbete {
   return { verbeteId, formaId: '', secaoId: '' }
+}
+
+/** A linha do que vai aos jogadores (`oQueVaiATodos`) diz o nome (na página, o título) e mais nada? */
+export function soVaiONome(partes: string): boolean {
+  return partes === 'nome' || partes === 'título'
 }
 
 /** O nome deste verbete já foi revelado a ela? (quem diz uma entrada do "?") */
