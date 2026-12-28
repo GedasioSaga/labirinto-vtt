@@ -28,6 +28,8 @@ import {
   type FazerDaGente,
   GENTE_NA_HORA_PADRAO,
   type GenteNaHora,
+  PASSAGEM_DA_GENTE_PADRAO,
+  type PassagemDaGente,
   SENTA_DA_GENTE_PADRAO,
   type SentaDaGente,
   SUSTO_DA_GENTE_PADRAO,
@@ -69,6 +71,8 @@ export interface EfetivoDaArea {
   readonly senta: Readonly<SentaDaGente>
   readonly susto: Readonly<SustoDaGente>
   readonly balanco: Readonly<BalancoDaGente>
+  /** O vai e vem na rua pintada (B5): só a zona o muda, e nas salas não vale. Na feira e na festa ele para: a gente veio para ficar. */
+  readonly passagem: Readonly<PassagemDaGente>
   /** O lugar da roupa que a zona dá; `undefined` = o da área (a escolha do mestre, os objetos, o nome da sala). */
   readonly lugar: LugarDaGente | undefined
   /** O padrão da zona (a paleta da roupa); `undefined` = sem zona, a roupa de hoje. */
@@ -116,6 +120,7 @@ function daArea(area: AreaDeGente): EfetivoDaArea {
     senta: area.senta ?? SENTA_DA_GENTE_PADRAO,
     susto: area.susto ?? SUSTO_DA_GENTE_PADRAO,
     balanco: area.balanco ?? BALANCO_PADRAO,
+    passagem: PASSAGEM_DA_GENTE_PADRAO,
     lugar: undefined,
     padrao: undefined,
     zona: null,
@@ -139,6 +144,7 @@ function comZona(base: EfetivoDaArea, achada: ZonaDaCampanha | null): EfetivoDaA
     senta: v.senta ?? base.senta,
     susto: v.susto ?? base.susto,
     balanco: v.balanco ?? base.balanco,
+    passagem: v.passagem ?? base.passagem,
     lugar: v.lugar,
     padrao: achada.zona.padrao,
     zona: achada,
@@ -160,11 +166,13 @@ function comEventos(base: EfetivoDaArea): EfetivoDaArea {
   if (eventos.length === 0) return base
   const { quantidade, fazer, porHora } = comOsEventos(base, base.zona.zona, cidade)
   const veio = (campo: 'quantidade' | 'fazer' | 'porHora', mudou: boolean): FonteDoEfetivo => (mudou ? 'evento' : base.porque[campo])
+  const veioParaFicar = eventos.includes('feira') || eventos.includes('festa')
   return {
     ...base,
     quantidade,
     fazer,
     porHora,
+    passagem: veioParaFicar ? { ...base.passagem, ligada: false } : base.passagem,
     eventos,
     porque: { ...base.porque, quantidade: veio('quantidade', quantidade !== base.quantidade), fazer: veio('fazer', fazer !== base.fazer), porHora: veio('porHora', porHora !== base.porHora) },
   }

@@ -1,23 +1,38 @@
 /**
- * O PAINEL DA FERRAMENTA ZONA (Cidade viva, B4): a zona que a próxima pincelada leva às salas, escolhida entre as zonas
- * da campanha (cidade › zona, `Adventure.populacao`), e quantas salas da cena já a seguem. O gesto é
+ * O PAINEL DA FERRAMENTA ZONA (Cidade viva, B4 e B5): pintar ou apagar, a zona que a próxima pincelada leva às salas e às
+ * ruas, escolhida entre as zonas da campanha (cidade › zona, `Adventure.populacao`), o tamanho do pincel na rua, e quantas
+ * salas e quanta rua da cena já a seguem. O gesto é
  * `pixi/canvas/ponteiro/pincelDaZona.ts`; a escolha mora em `stores/ferramentaDaZona.ts`.
  */
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 import { areasNaZona } from '../../regras/populacao/efetivo'
+import { casasDaMancha, ehRua } from '../../regras/populacao/rua/mancha'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { cidadesDaCampanha } from '../../stores/aventura/seletores'
-import { useFerramentaDaZona } from '../../stores/ferramentaDaZona'
+import { PINCEL_DA_ZONA, useFerramentaDaZona } from '../../stores/ferramentaDaZona'
 import { useMapStore } from '../../stores/mapStore'
+import type { AreaDeGente } from '../../types/mapa/vida'
 import { irParaOMestre } from '../livro/irPara'
 import { LinkDoLivro } from '../livro/LinkDoLivro'
 import * as Z from './rotulosDaZona'
 
+/** O que da cena já segue a zona: as salas, e as casas pintadas na rua (de todos os andares). */
+function naCenaCom(gente: readonly AreaDeGente[] | undefined, zonaId: string | null): { salas: number; casas: number } {
+  if (gente === undefined || zonaId === null) return { salas: 0, casas: 0 }
+  const ruas = gente.filter(ehRua).filter((a) => a.zona === zonaId)
+  return { salas: areasNaZona(gente, zonaId) - ruas.length, casas: ruas.reduce((soma, a) => soma + casasDaMancha(a.mancha).length, 0) }
+}
+
 export function ZonaControls() {
   const cidades = useAdventureStore(cidadesDaCampanha)
   const zonaId = useFerramentaDaZona((s) => s.zonaId)
-  const naCena = useMapStore((s) => (zonaId === null ? 0 : areasNaZona(s.map.gente, zonaId)))
+  const modo = useFerramentaDaZona((s) => s.modo)
+  const tamanho = useFerramentaDaZona((s) => s.tamanho)
+  const { escolherModo, escolherTamanho, escolherZona } = useFerramentaDaZona.getState()
+  const gente = useMapStore((s) => s.map.gente)
+  const naCena = useMemo(() => naCenaCom(gente, zonaId), [gente, zonaId])
   const campoId = useId()
+  const tamanhoId = useId()
   const dicaId = useId()
   const temZona = cidades.some((c) => c.zonas.length > 0)
   if (!temZona) {
@@ -31,6 +46,13 @@ export function ZonaControls() {
   const existe = zonaId !== null && cidades.some((c) => c.zonas.some((z) => z.id === zonaId))
   return (
     <div className="lb-field">
+      <div className="lb-seg" role="radiogroup" aria-label={Z.MODO_DO_PINCEL}>
+        {([['pintar', Z.PINTAR], ['apagar', Z.APAGAR]] as const).map(([qual, nome]) => (
+          <button key={qual} type="button" role="radio" aria-checked={modo === qual} className="lb-seg__option" onClick={() => escolherModo(qual)}>
+            {nome}
+          </button>
+        ))}
+      </div>
       <label className="lb-label" htmlFor={campoId}>
         {Z.ROTULO_DA_ZONA}
       </label>
@@ -39,7 +61,7 @@ export function ZonaControls() {
         className="lb-input"
         aria-describedby={dicaId}
         value={existe ? (zonaId ?? '') : ''}
-        onChange={(e) => useFerramentaDaZona.getState().escolherZona(e.target.value === '' ? null : e.target.value)}
+        onChange={(e) => escolherZona(e.target.value === '' ? null : e.target.value)}
       >
         <option value="">{Z.NENHUMA_ESCOLHIDA}</option>
         {cidades
@@ -55,9 +77,14 @@ export function ZonaControls() {
           ))}
       </select>
       <p id={dicaId} className="lb-field__hint">
-        {Z.DICA_DO_PINCEL}
+        {modo === 'pintar' ? Z.DICA_DO_PINCEL : Z.DICA_DE_APAGAR}
       </p>
-      {existe && <p className="lb-field__hint">{Z.salasNaZona(naCena)}</p>}
+      <label className="lb-label" htmlFor={tamanhoId}>
+        {Z.tamanhoDoPincel(tamanho)}
+      </label>
+      <input id={tamanhoId} className="lb-range" type="range" min={PINCEL_DA_ZONA.minimo} max={PINCEL_DA_ZONA.maximo} step={1} value={tamanho} onChange={(e) => escolherTamanho(Number(e.target.value))} />
+      {existe && <p className="lb-field__hint">{Z.salasNaZona(naCena.salas)}</p>}
+      {existe && naCena.casas > 0 && <p className="lb-field__hint">{Z.ruaPintada(naCena.casas)}</p>}
     </div>
   )
 }

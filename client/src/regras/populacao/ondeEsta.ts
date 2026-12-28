@@ -1,5 +1,5 @@
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { salaOnde } from '../../lib/vida/sala'
+import { dentroDaSala, salaDaVida, salaOnde } from '../../lib/vida/sala'
 import type { Figurante } from '../../lib/vida/tipos'
 import type { MapData } from '../../types/map'
 import type { Cidade, PopulacaoDaCampanha } from '../../types/populacao'
@@ -9,6 +9,8 @@ import { type PessoaDoCenso, pessoaDoCenso } from './censo'
 import { eventosDaCena } from './eventosNaCena'
 import type { PapelNaLoja } from './loja/pessoas'
 import { censoDasCasas, cidadeDaPessoa, pessoaDaCasa } from './quemE'
+import { nomeDoLugar } from './rua/nome'
+import { ruaViva } from './rua/ruaViva'
 
 /*
  * ONDE CADA UM ESTÁ (Cidade viva, parte 2, B8, 27/12/2026): a lista da cidade agora, uma linha por pessoa e nenhuma repetida, nas cenas que o
@@ -24,8 +26,8 @@ export interface CenaComGente {
   readonly gente: readonly Figurante[]
 }
 
-/** O lugar em que está: a casa ou a loja, uma Sala do mapa, ou fora de todas. */
-export type LugarDeAgora = { readonly tipo: 'lugar'; readonly lugar: LugarDaCena } | { readonly tipo: 'sala'; readonly nome: string } | { readonly tipo: 'rua' }
+/** O lugar em que está: a casa ou a loja, uma Sala do mapa, ou fora de todas. `nome`: o da rua pintada, na linha da gente dela. */
+export type LugarDeAgora = { readonly tipo: 'lugar'; readonly lugar: LugarDaCena } | { readonly tipo: 'sala'; readonly nome: string } | { readonly tipo: 'rua'; readonly nome?: string }
 
 /** O que faz: um papel na loja, ou a vida de casa. `vive` = está sem corpo no mapa; o lugar é o da zona dele. */
 export type FazAgora = PapelNaLoja | 'ficha' | 'casa' | 'cama' | 'festa' | 'vive'
@@ -35,6 +37,7 @@ export type DestinoDoIr =
   | { readonly tipo: 'ficha'; readonly tokenId: string; readonly x: number; readonly y: number; readonly piso: number }
   | { readonly tipo: 'morador'; readonly casa: string; readonly n: number; readonly x: number; readonly y: number; readonly piso: number }
   | { readonly tipo: 'sala'; readonly sala: string; readonly x: number; readonly y: number; readonly piso: number }
+  | { readonly tipo: 'rua'; readonly x: number; readonly y: number; readonly piso: number }
 
 /** Em que cena, em que lugar e como chegar lá. */
 export interface OndeEsta {
@@ -73,22 +76,30 @@ export interface OndeCadaUm {
 
 type Ponto = { readonly x: number; readonly y: number; readonly piso: number }
 
-const nomeDaSala = (map: MapData, salaId: string): string => map.regions.find((r) => r.id === salaId)?.room?.name.trim() ?? ''
-
 /** O lugar do ponto: a casa ou a loja que o contém ganha da Sala, porque a tela sabe o nome dela. */
 function lugarDoPonto(map: MapData, { casas, lojas }: MoradiaDaCena, { x, y, piso }: Ponto): LugarDeAgora {
   const lugar = [...casas, ...lojas].find((l) => l.lugar !== null && pontoNoLugar(l.lugar, piso, x, y))?.lugar
   if (lugar !== undefined && lugar !== null) return { tipo: 'lugar', lugar }
   const sala = salaOnde(map, { x, y }, piso)
-  return sala === null ? { tipo: 'rua' } : { tipo: 'sala', nome: nomeDaSala(map, sala) }
+  return sala === null ? { tipo: 'rua' } : { tipo: 'sala', nome: nomeDoLugar(map, sala) }
 }
 
-/** O "Ir" de uma Sala: o meio dela, e a tela a enquadra se a cena já é a aberta. */
+/** O "Ir" de uma Sala: o meio dela, e a tela a enquadra se a cena já é a aberta. O da rua pintada é o meio dela. */
 function destinoDaSala(map: MapData, salaId: string): DestinoDoIr | null {
+  const rua = ruaViva(map, salaId)
+  if (rua !== null) return { tipo: 'rua', ...rua.meio, piso: pisoDe(rua.regiao) }
   const sala = map.regions.find((r) => r.id === salaId)
   if (sala === undefined || sala.points.length === 0) return null
   const [xs, ys] = [sala.points.map((p) => p.x), sala.points.map((p) => p.y)]
   return { tipo: 'sala', sala: salaId, x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2, piso: pisoDe(sala) }
+}
+
+/** O ponto está numa das ruas pintadas da festa (a Sala já veio de `salaOnde`). */
+function naRuaDaFesta(map: MapData, daFesta: ReadonlySet<string>, ponto: Ponto): boolean {
+  return [...daFesta].some((id) => {
+    const lugar = salaDaVida(map, id)
+    return lugar?.rua !== undefined && lugar.piso === ponto.piso && dentroDaSala(lugar, ponto)
+  })
 }
 
 /** O que o morador que anda na cena faz, e se já chegou. */
@@ -130,7 +141,7 @@ function moradoresDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { scene
         const ponto = { x: f.x, y: f.y, piso: f.morador.piso }
         const daqui = lugarDoPonto(map, moradia, ponto)
         const sala = salaOnde(map, ponto, ponto.piso)
-        return [{ ...quemE, ...oQueFaz(f, daqui, lugar, sala !== null && salasDaFesta.has(sala)), onde: { sceneId, lugar: daqui, destino: { tipo: 'morador', ...morador, ...ponto } } }]
+        return [{ ...quemE, ...oQueFaz(f, daqui, lugar, sala === null ? naRuaDaFesta(map, salasDaFesta, ponto) : salasDaFesta.has(sala)), onde: { sceneId, lugar: daqui, destino: { tipo: 'morador', ...morador, ...ponto } } }]
       }
       const leito = camas.get(n) ?? lugar?.leitos[0]
       const destino: DestinoDoIr | null = lugar === null || leito === undefined ? null : { tipo: 'morador', ...morador, x: leito.x, y: leito.y, piso: leito.piso }
@@ -149,7 +160,7 @@ function conhecidosSemCorpo(cidade: Cidade, cenas: readonly CenaComGente[]): Pes
     for (const { sceneId, map } of cenas) {
       for (const area of map.gente ?? []) {
         const destino = area.zona === zonaId ? destinoDaSala(map, area.sala) : null
-        if (destino !== null) return [{ ...quemE, onde: { sceneId, lugar: { tipo: 'sala', nome: nomeDaSala(map, area.sala) }, destino } }]
+        if (destino !== null) return [{ ...quemE, onde: { sceneId, lugar: destino.tipo === 'rua' && area.mancha?.cercada !== true ? { tipo: 'rua' } : { tipo: 'sala', nome: nomeDoLugar(map, area.sala) }, destino } }]
       }
     }
     return [{ ...quemE, onde: null }]
@@ -164,8 +175,8 @@ function genteDaCena(cidade: Cidade, { sceneId, map, gente }: CenaComGente): Gen
   return (map.gente ?? []).flatMap((area) => {
     const quantos = naArea.get(area.id) ?? 0
     const destino = area.zona === undefined || !zonas.has(area.zona) || quantos === 0 ? null : destinoDaSala(map, area.sala)
-    const nome = nomeDaSala(map, area.sala)
-    return destino === null ? [] : [{ chave: `${sceneId}|${area.id}`, nome, quantos, onde: { sceneId, lugar: { tipo: 'sala' as const, nome }, destino } }]
+    const nome = nomeDoLugar(map, area.sala)
+    return destino === null ? [] : [{ chave: `${sceneId}|${area.id}`, nome, quantos, onde: { sceneId, lugar: { tipo: destino.tipo === 'rua' ? 'rua' as const : 'sala' as const, nome }, destino } }]
   })
 }
 
