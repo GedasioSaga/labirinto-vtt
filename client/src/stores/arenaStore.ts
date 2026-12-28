@@ -21,6 +21,7 @@ import { arrastadosPor } from '../lib/batalha/agarrao'
 import type { TurnosDaCena } from '../lib/batalha/turnos'
 import { comInvocadoNaArena, semInvocadoNaArena, semInvocadosDaCena } from '../lib/arena/invocados'
 import { comEscolha, comRecuperacaoNaRodada, judgeDoArbitro, judgeForaDoCaminho, montagemPronta, montagemVazia, semEscolha } from '../lib/arena/montagem'
+import { ajustesDeVolta, andouDe, comPasso, gastoDoAndar, proximoDesfazer, quemAndou, textoDoAjusteDoBoneco, turnosAntesDoAndar, type AjusteNoRegistro, type PassoDaArena } from '../lib/arena/passos'
 import { golpeNoPlacar, placarDoBoneco, type ContextoDoPlacar, type NomeDoGolpe } from '../lib/arena/placar'
 import { passoDoBoneco, reacaoDosInvocados, type PassoDoBoneco } from '../lib/arena/reacaoDoBoneco'
 import { ajustesDaRecuperacao, recursosQueEnchem, textoDaRecuperacao, tokensQueRecuperamNaRodada, type FichaRecuperada, type OrigemDaRecuperacao, type RecursoQueEnche } from '../lib/arena/recuperar'
@@ -43,10 +44,11 @@ import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { pendenciaPorId } from '../lib/batalha/invocacao'
 import type { JudgeNaCena } from '../lib/batalha/judge'
 import { recursoDoEscudo } from '../lib/batalha/leituraDaFicha'
+import { JANELA_DO_REGISTRO_MS } from '../lib/ajusteDaFicha'
 import { esquecerCopiaDaFicha, registrarCopiaDaFicha } from '../lib/batalha/mecanicasAMao'
 import type { DeslocamentoNaMesa, MesaDaBatalha, PedidoDeDeslocamento, PontoNoMapa } from '../lib/batalha/mesa'
 import { casaDoToken, passoEmBatalha } from '../lib/batalha/movimentoEmBatalha'
-import { REGISTRO_MAX, type LinhaDoRegistro, type Reversao } from '../lib/batalha/registro'
+import { juntarPartes, proximoSeq, REGISTRO_MAX, type LinhaDoRegistro, type ParteDaFicha, type Reversao } from '../lib/batalha/registro'
 import { combatentesIniciais, tokensCaidos } from '../lib/batalha/turnos'
 import { gruposParaEscolha } from '../lib/caracteristicas/companions'
 import { fichaComOsCompanions } from '../lib/caracteristicas/naBatalha'
@@ -57,7 +59,8 @@ import { isTokenPhotoData } from '../lib/tokenPhoto'
 import { recursoDeVida } from '../lib/vidaDaFicha'
 import type { Token } from '../types/map'
 import { comMudanca, nomeDoTokenNa, personagemDoTokenNa, quemNaFicha, type LinhaNova } from './batalha/cena'
-import { mexerNaFicha, reversaoDaFicha } from './batalha/naMesa'
+import { mexerNaFicha, reversaoDaFicha, trocarFicha } from './batalha/naMesa'
+import type { BatalhaDaCena } from './batalha/tipos'
 import { criarBatalhaStore, type AjusteDaColocacao, type LojaDaBatalha } from './batalhaStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
 import { useMapStore } from './mapStore'
@@ -75,6 +78,11 @@ import { sistemaPorId, useRpgStore } from './rpgStore'
  * passo por vez, com `ATRASO_DO_BONECO_MS` antes de cada um (o d20 e o número
  * aparecem). O passo que a batalha recusar fica para o mestre resolver à mão
  * na caixa REAÇÃO.
+ *
+ * O DESFAZER (`desfazer`, pedido do dono de 02/11/2026) volta a última coisa
+ * que aconteceu, com linha no registro ou sem (andar e virar, em
+ * `sessao.passos`); as contas moram em `lib/arena/passos.ts`. Depois dele o
+ * boneco espera a próxima ação do mestre (`pausaDoBoneco`).
  */
 
 /** Espera antes de cada passo automático do boneco. */
@@ -88,12 +96,12 @@ function sistemaDaSessao(sessao: SessaoDaArena): SistemaDeRpg | null {
 
 /** Sessão nova do livro: montando, montagem vazia, o boneco padrão. */
 function sessaoNova(sistemaId: string): SessaoDaArena {
-  return { fase: 'montando', montagem: montagemVazia(BONECO_PADRAO), sistemaId, copias: [], origemDe: {}, tokens: [], ladoDe: {}, boneco: null, placarCongelado: [] }
+  return { fase: 'montando', montagem: montagemVazia(BONECO_PADRAO), sistemaId, copias: [], origemDe: {}, tokens: [], ladoDe: {}, boneco: null, placarCongelado: [], passos: [], ajustesNoRegistro: {} }
 }
 
 /** A sessão de volta à montagem: a luta inteira some, as escolhas ficam. */
 function semALuta(sessao: SessaoDaArena): SessaoDaArena {
-  return { ...sessao, fase: 'montando', copias: [], origemDe: {}, tokens: [], ladoDe: {}, boneco: null, placarCongelado: [] }
+  return { ...sessao, fase: 'montando', copias: [], origemDe: {}, tokens: [], ladoDe: {}, boneco: null, placarCongelado: [], passos: [], ajustesNoRegistro: {} }
 }
 
 /** Ajustes novos campo a campo: campo ausente fica como estava. */
@@ -108,9 +116,18 @@ function juntarAjustes(atual: AjustesDoBoneco, ajuste: Partial<AjustesDoBoneco>)
   })
 }
 
+/** A batalha da arena agora; `undefined` = sem luta ligada. */
+function cenaDaLuta(): BatalhaDaCena | undefined {
+  return batalhaDaArena.getState().cenas[CENA_DA_ARENA]
+}
+
+function trocarACena(cena: BatalhaDaCena): void {
+  batalhaDaArena.setState({ cenas: { ...batalhaDaArena.getState().cenas, [CENA_DA_ARENA]: cena } })
+}
+
 /** Onde o Judge está agora (o árbitro, ou o corpo do boneco); `null` = antes de ele entrar na grade. */
 function judgeDaArena(): JudgeNaCena | null {
-  return batalhaDaArena.getState().cenas[CENA_DA_ARENA]?.judge ?? null
+  return cenaDaLuta()?.judge ?? null
 }
 
 /**
@@ -451,11 +468,28 @@ function congelarOsQueSairam(antes: readonly LinhaDoRegistro[], depois: readonly
   if (golpes.length > 0) useArenaStore.setState({ sessao: { ...sessao, placarCongelado: [...sessao.placarCongelado, ...golpes] } })
 }
 
-/** O próximo passo do boneco agora; `null` = nada esperando ele (ou fora da luta). */
+/**
+ * Os turnos como o último Desfazer os deixou: enquanto forem estes, o boneco (e o invocado que desvia sozinho) espera o
+ * mestre. Sem isso, desfazer o "passou a vez" do Judge devolvia a vez a ele, ele a passava de novo 600 ms depois, e o
+ * Desfazer nunca chegava ao golpe de antes. `null` = sem pausa.
+ */
+let pausaDoBoneco: TurnosDaCena | null = null
+
+/** Chamado DEPOIS de cada Desfazer: cancela o passo já agendado e segura o boneco. */
+function pausarOBoneco(): void {
+  pararOBoneco()
+  pausaDoBoneco = cenaDaLuta()?.turnos ?? null
+}
+
+/** O próximo passo do boneco agora; `null` = nada esperando ele (ou fora da luta, ou parado pelo Desfazer). */
 function proximoPassoDoBoneco(): PassoDoBoneco | null {
   const sessao = useArenaStore.getState().sessao
   const boneco = sessao !== null && sessao.fase === 'lutando' ? sessao.boneco : null
-  const cena = batalhaDaArena.getState().cenas[CENA_DA_ARENA]
+  const cena = cenaDaLuta()
+  if (pausaDoBoneco !== null) {
+    if (cena?.turnos === pausaDoBoneco) return null
+    pausaDoBoneco = null
+  }
   // L2: o invocado que desvia sozinho (d20 + N da peça) rola antes, com ou sem boneco na luta.
   const doInvocado = sessao === null || sessao.fase !== 'lutando' || cena === undefined ? null : reacaoDosInvocados(cena.turnos)
   if (doInvocado !== null) return { tipo: 'reagir', pedido: doInvocado }
@@ -490,10 +524,97 @@ function pararOBoneco(): void {
 /** A luta que acaba (Recomeçar, Voltar, Sair, outro livro): o boneco para e os nomes guardados somem. */
 function encerrarALuta(): void {
   pararOBoneco()
+  pausaDoBoneco = null
   nomesDosGolpes.clear()
   batalhaDaArena.getState().desligar(CENA_DA_ARENA)
   // U5: as cópias desta luta saem do registro de origem (as mecânicas presas à ficha, `ficha:<id>`).
   for (const copiaId of Object.keys(useArenaStore.getState().sessao?.origemDe ?? {})) esquecerCopiaDaFicha(copiaId)
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// O Desfazer: os ajustes do Judge no registro, e o andar e o virar que voltam
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * O ajuste do Judge no meio da luta vira linha do registro (resposta do dono de 02/11/2026: "Entra no log e desfaz"). O
+ * campo grava a cada tecla (2, 25, 250): enquanto a última coisa que aconteceu ainda é um ajuste de poucos segundos, a
+ * mesma linha segue contando, do número de antes ao de agora; foi e voltou, ela sai. `novas` = o que mudou na ficha dele.
+ */
+function escreverOAjuste(ajuste: AjusteNoRegistro, novas: readonly ParteDaFicha[]): void {
+  const sessao = useArenaStore.getState().sessao
+  const cena = cenaDaLuta()
+  if (sessao === null || sessao.boneco === null || cena === undefined) return
+  const { tokenId, personagemId } = sessao.boneco
+  const ultima = cena.registro[cena.registro.length - 1]
+  const topo = sessao.passos[sessao.passos.length - 1]
+  const segue =
+    ultima !== undefined &&
+    ultima.desfeita === undefined &&
+    Object.hasOwn(sessao.ajustesNoRegistro, ultima.id) &&
+    Date.now() - ultima.quando < JANELA_DO_REGISTRO_MS &&
+    (topo === undefined || topo.apos <= ultima.seq)
+  const contado: AjusteNoRegistro = { antes: segue ? sessao.ajustesNoRegistro[ultima.id].antes : ajuste.antes, depois: ajuste.depois }
+  const partes = segue && ultima.reversao.tipo === 'ficha' ? juntarPartes(ultima.reversao.partes, novas) : [...novas]
+  const sistema = sistemaDaSessao(sessao)
+  const texto = textoDoAjusteDoBoneco(contado, partes, { vida: recursoDeVida(sistema)?.id ?? null, escudo: sistema === null ? null : (recursoDoEscudo(sistema)?.id ?? null) })
+  if (texto === null && !segue) return
+  const base = segue ? { ...cena, registro: cena.registro.slice(0, -1) } : cena
+  const reversao: Reversao = partes.length === 0 ? { tipo: 'composta', partes: [] } : { tipo: 'ficha', personagemId, partes }
+  const depois = comMudanca(base, cena.turnos, texto === null ? null : { ...(segue ? { id: ultima.id } : {}), tipo: 'ficha', texto, autor: AUTOR_DA_ARENA, tokenIds: [tokenId], personagemIds: [personagemId], reversao })
+  const linhaId = texto === null ? undefined : depois.registro[depois.registro.length - 1]?.id
+  const outros = Object.fromEntries(Object.entries(sessao.ajustesNoRegistro).filter(([id]) => !segue || id !== ultima.id))
+  useArenaStore.setState({ sessao: { ...sessao, ajustesNoRegistro: linhaId === undefined ? outros : { ...outros, [linhaId]: contado } } })
+  trocarACena(depois)
+  batalhaDaArena.getState().recalcularAuras(CENA_DA_ARENA)
+}
+
+/** A linha de um ajuste do Judge foi riscada: a ficha já voltou por ela; aqui voltam os campos (a reação, a vida infinita, o modificador). */
+function voltarOsAjustesDesfeitos(registro: readonly LinhaDoRegistro[]): void {
+  const sessao = useArenaStore.getState().sessao
+  if (sessao === null) return
+  const riscadas = registro.filter((linha) => linha.desfeita !== undefined && Object.hasOwn(sessao.ajustesNoRegistro, linha.id))
+  if (riscadas.length === 0) return
+  const fora = new Set(riscadas.map((linha) => linha.id))
+  const ajustes = riscadas.reduceRight((agora, linha) => ajustesDeVolta(agora, sessao.ajustesNoRegistro[linha.id]), sessao.montagem.boneco)
+  const ajustesNoRegistro = Object.fromEntries(Object.entries(sessao.ajustesNoRegistro).filter(([linhaId]) => !fora.has(linhaId)))
+  useArenaStore.setState({ sessao: { ...sessao, montagem: { ...sessao.montagem, boneco: ajustes }, boneco: sessao.boneco === null ? null : { ...sessao.boneco, ...ajustes }, ajustesNoRegistro } })
+}
+
+/** Põe o passo na pilha, depois que tudo o que ele causou já aconteceu. */
+function empilhar(passo: PassoDaArena): void {
+  const sessao = useArenaStore.getState().sessao
+  if (sessao !== null) useArenaStore.setState({ sessao: { ...sessao, passos: comPasso(sessao.passos, passo) } })
+}
+
+/** O caminho (ou a trilha) de uma ficha de volta ao de antes; sem valor antes, ela sai da conta. */
+function comOValorDeAntes<V>(porToken: Readonly<Record<string, V>>, tokenId: string, antes: V | undefined): Record<string, V> {
+  const { [tokenId]: _agora, ...outros } = porToken
+  return antes === undefined ? outros : { ...outros, [tokenId]: antes }
+}
+
+/** Volta um passo da pilha: as linhas que ele escreveu, as fichas (as que ainda estão onde ele as pôs), o caminho e o Judge. */
+function voltarOPasso(passo: PassoDaArena): void {
+  if (passo.tipo === 'andar') for (const linhaId of [...passo.linhas].reverse()) batalhaDaArena.getState().desfazer(CENA_DA_ARENA, linhaId, AUTOR_DA_ARENA)
+  const sessao = useArenaStore.getState().sessao
+  if (sessao === null) return
+  const tokens = sessao.tokens.map((token): Token => {
+    if (passo.tipo === 'virar') return token.id === passo.tokenId ? { ...token, rotation: passo.antes } : token
+    const andou = passo.fichas.find((ficha) => ficha.tokenId === token.id)
+    return andou !== undefined && token.x === andou.para.x && token.y === andou.para.y ? { ...token, x: andou.de.x, y: andou.de.y } : token
+  })
+  useArenaStore.setState({ sessao: { ...sessao, tokens, passos: sessao.passos.filter((candidato) => candidato !== passo) } })
+  const cena = cenaDaLuta()
+  if (passo.tipo !== 'andar' || cena === undefined) return
+  trocarACena({
+    ...cena,
+    caminhos: comOValorDeAntes(cena.caminhos, passo.tokenId, passo.caminho),
+    trilhas: comOValorDeAntes(cena.trilhas, passo.tokenId, passo.trilha),
+    turnos: turnosAntesDoAndar(cena.turnos, passo),
+    rev: cena.rev + 1,
+    turnosRev: cena.turnosRev + 1,
+  })
+  if (passo.judge !== null && cena.judge?.x === passo.judge.para.x && cena.judge.y === passo.judge.para.y) batalhaDaArena.getState().moverJudge(CENA_DA_ARENA, passo.judge.de.x, passo.judge.de.y)
+  batalhaDaArena.getState().recalcularAuras(CENA_DA_ARENA)
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -578,6 +699,8 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
         ladoDe,
         boneco,
         placarCongelado: [],
+        passos: [],
+        ajustesNoRegistro: {},
       },
     })
     const batalha = batalhaDaArena.getState()
@@ -640,21 +763,38 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
       if (!passo.ok || (passo.x === token.x && passo.y === token.y)) return false
       const andou = sessao.tokens.map((candidato) => (candidato.id === tokenId ? { ...candidato, x: passo.x, y: passo.y } : candidato))
       const batalha = batalhaDaArena.getState()
-      const cenaDaLuta = batalha.cenas[CENA_DA_ARENA]
-      const tokens = comOsArrastados(andou, cenaDaLuta?.turnos, tokenId, { x: token.x, y: token.y }, { x: passo.x, y: passo.y }, grade)
+      const antes = cenaDaLuta()
+      const tokens = comOsArrastados(andou, antes?.turnos, tokenId, { x: token.x, y: token.y }, { x: passo.x, y: passo.y }, grade)
       set({ sessao: { ...sessao, tokens } })
-      // Agarrão completo (parte 4): o registro diz quem foi arrastado. O andar da Arena não volta pelo Desfazer (nem o de quem
-      // anda): a linha só conta o que aconteceu (decisão do Claude, 30/11/2026).
+      // Agarrão completo (parte 4): o registro diz quem foi arrastado. A linha não guarda o que voltar: o andar inteiro, com
+      // quem foi arrastado, volta pelo passo (`sessao.passos`).
       const arrastados = tokens.filter((depois) => depois.id !== tokenId && andou.find((antes) => antes.id === depois.id) !== depois)
-      if (cenaDaLuta !== undefined && arrastados.length > 0) {
-        const nomeDe = nomeDoTokenNa(cenaDaLuta.turnos, mesaDaArena.personagens())
+      if (antes !== undefined && arrastados.length > 0) {
+        const nomeDe = nomeDoTokenNa(antes.turnos, mesaDaArena.personagens())
         const linha: LinhaNova = { tipo: 'selo', texto: `${nomeDe(tokenId)} arrastou ${arrastados.map((arrastado) => nomeDe(arrastado.id)).join(', ')}`, autor: AUTOR_DA_ARENA, tokenIds: [tokenId, ...arrastados.map((arrastado) => arrastado.id)], reversao: { tipo: 'composta', partes: [] } }
-        batalhaDaArena.setState({ cenas: { ...batalha.cenas, [CENA_DA_ARENA]: comMudanca(cenaDaLuta, cenaDaLuta.turnos, linha) } })
+        trocarACena(comMudanca(antes, antes.turnos, linha))
       }
       if (passo.blocos > 0) batalha.somarCaminho(CENA_DA_ARENA, tokenId, passo.blocos, passo.caminho)
       // O boneco anda e o Judge (que é ele) vai junto; o árbitro sai da frente de quem andou (e de quem foi arrastado).
       if (sessao.boneco !== null && sessao.boneco.tokenId === tokenId) batalha.moverJudge(CENA_DA_ARENA, passo.x, passo.y)
       else arbitroSaiDaFrente()
+      const depois = cenaDaLuta()
+      if (antes !== undefined && depois !== undefined) {
+        const seq = proximoSeq(antes.registro)
+        empilhar({
+          tipo: 'andar',
+          tokenId,
+          fichas: quemAndou(sessao.tokens, tokens),
+          judge: andouDe(antes.judge, depois.judge),
+          caminho: antes.caminhos[tokenId],
+          trilha: antes.trilhas[tokenId],
+          dentroDasZonas: Object.fromEntries((antes.turnos.zonas ?? []).map((zona) => [zona.id, zona.dentro])),
+          gasto: gastoDoAndar(antes.turnos, depois.turnos),
+          // A linha sozinha (a aura, a zona sem teste) fica de fora: ao voltar a ficha, elas se acertam de novo.
+          linhas: depois.registro.filter((linha) => linha.seq >= seq && linha.causa !== 'sozinha').map((linha) => linha.id),
+          apos: proximoSeq(depois.registro),
+        })
+      }
       return true
     },
 
@@ -664,6 +804,7 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
       if (sessao === null || sessao.fase !== 'lutando' || token === undefined || direcaoDaRotacao(token.rotation) === frente) return false
       const rotation = DIRECOES.indexOf(frente) * QUARTO_DE_VOLTA_DA_FRENTE
       set({ sessao: { ...sessao, tokens: sessao.tokens.map((candidato) => (candidato.id === tokenId ? { ...candidato, rotation } : candidato)) } })
+      empilhar({ tipo: 'virar', tokenId, antes: token.rotation, apos: proximoSeq(cenaDaLuta()?.registro ?? []) })
       return true
     },
 
@@ -676,17 +817,36 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
         set({ sessao: { ...sessao, montagem } })
         return
       }
-      const boneco: BonecoDaArena = { ...sessao.boneco, ...ajustes }
-      const sistema = sistemaDaSessao(sessao)
-      // Só o que foi pedido: trocar o Escudo no meio da luta não enche a vida de volta. Sem linha no registro.
-      const partes = { vida: ajuste.infinito !== undefined || ajuste.hp !== undefined, escudo: ajuste.escudo !== undefined }
-      const copias =
-        sistema === null || (!partes.vida && !partes.escudo)
-          ? sessao.copias
-          : sessao.copias.map((copia) => (copia.id === boneco.personagemId ? comAjustesDoBoneco(copia, sistema, ajustes, partes) : copia))
-      set({ sessao: { ...sessao, montagem, boneco, copias } })
-      // "Parado" ↔ "d20" pode destravar um golpe que espera o boneco.
+      set({ sessao: { ...sessao, montagem, boneco: { ...sessao.boneco, ...ajustes } } })
+      // Só o que foi pedido: trocar o Escudo no meio da luta não enche a vida de volta.
+      const naFicha = { vida: ajuste.infinito !== undefined || ajuste.hp !== undefined, escudo: ajuste.escudo !== undefined }
+      const partes = naFicha.vida || naFicha.escudo ? trocarFicha(mesaDaArena, sessao.boneco.personagemId, (atual, sistema) => comAjustesDoBoneco(atual, sistema, ajustes, naFicha)) : null
+      escreverOAjuste({ antes: ajustesValidos(sessao.montagem.boneco), depois: ajustes }, partes === null || partes === 'recusada' ? [] : partes)
+      // "Parado" ↔ "d20" pode destravar um golpe que espera o boneco, também depois de um Desfazer.
+      pausaDoBoneco = null
       agendarOBoneco()
+    },
+
+    desfazer: () => {
+      const sessao = get().sessao
+      const cena = cenaDaLuta()
+      const proximo = sessao === null || sessao.fase !== 'lutando' || cena === undefined ? null : proximoDesfazer(sessao, cena.registro)
+      if (proximo === null) return null
+      if (proximo.tipo === 'passo') voltarOPasso(proximo.passo)
+      else if (!batalhaDaArena.getState().desfazer(CENA_DA_ARENA, proximo.linhaId, AUTOR_DA_ARENA)) return null
+      pausarOBoneco()
+      return proximo.texto
+    },
+
+    desfazerLinha: (linhaId) => {
+      const sessao = get().sessao
+      const cena = cenaDaLuta()
+      const proximo = sessao === null || cena === undefined ? null : proximoDesfazer(sessao, cena.registro)
+      // "Ana arrastou o Judge" é a linha do próprio andar: se ele ainda é a última coisa que aconteceu, voltam os dois.
+      if (proximo?.tipo === 'passo' && proximo.passo.tipo === 'andar' && proximo.passo.fichas.length > 1 && proximo.passo.linhas[0] === linhaId) return get().desfazer() !== null
+      const ok = batalhaDaArena.getState().desfazer(CENA_DA_ARENA, linhaId, AUTOR_DA_ARENA)
+      if (ok) pausarOBoneco()
+      return ok
     },
 
     ligarRecuperacaoNaRodada: (quem, liga) => {
@@ -717,13 +877,16 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
   }
 })
 
-// Cada mudança da batalha da arena: guarda os nomes dos golpes, congela o que sai do registro e agenda o boneco.
+// Cada mudança da batalha da arena: guarda os nomes dos golpes, congela o que sai do registro, devolve o ajuste desfeito e agenda o boneco.
 batalhaDaArena.subscribe((estado, anterior) => {
   const cena = estado.cenas[CENA_DA_ARENA]
   if (cena === undefined) return
   guardarNomesDosGolpes(cena.efeitos)
   const antes = anterior.cenas[CENA_DA_ARENA]
-  if (antes !== undefined && antes.registro !== cena.registro) congelarOsQueSairam(antes.registro, cena.registro, cena.turnos.golpes)
+  if (antes !== undefined && antes.registro !== cena.registro) {
+    congelarOsQueSairam(antes.registro, cena.registro, cena.turnos.golpes)
+    voltarOsAjustesDesfeitos(cena.registro)
+  }
   if (antes !== undefined && cena.turnos.rodada > antes.turnos.rodada) recuperarNaRodada(cena.turnos.rodada)
   agendarOBoneco()
 })

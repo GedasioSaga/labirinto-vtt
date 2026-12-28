@@ -13,6 +13,7 @@ import {
   novoIdDeLinha,
   proximoSeq,
   textoDaLinha,
+  type CausaDaLinha,
   type LinhaDoRegistro,
   type Reversao,
   type TipoDaLinha,
@@ -21,6 +22,7 @@ import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
 import { turnosVazios, type AutorDaAcao, type CartaDaOrdem, type GastoDaVez, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
+import { causaDeAgora } from './causaDaLinha'
 import type { BatalhaDaCena, BatalhaState } from './tipos'
 
 export const SEM_CAMINHOS: Readonly<Record<string, number>> = {}
@@ -79,25 +81,30 @@ export interface LinhaNova {
   personagemIds?: readonly string[]
   reversao: Reversao
   autor?: AutorDaAcao
+  /** Só quem se acerta sozinho a cada gravação diz (`sozinha`); a do jogador vem do pedido dele (`causaDeAgora`). */
+  causa?: CausaDaLinha
 }
 
 /** A cena com a ordem nova e a linha no registro; `turnosRev` sobe. */
 export function comMudanca(cena: BatalhaDaCena, turnos: TurnosDaCena, linha: LinhaNova | null, regras: RegrasDaBatalha | null = cena.regras): BatalhaDaCena {
-  const registro =
-    linha === null
-      ? cena.registro
-      : comLinha(cena.registro, {
-          id: linha.id ?? novoIdDeLinha(),
-          seq: proximoSeq(cena.registro),
-          quando: Date.now(),
-          rodada: turnos.rodada,
-          autor: linha.autor ?? MESTRE,
-          tipo: linha.tipo,
-          texto: textoDaLinha(linha.texto),
-          envolve: { tokenIds: linha.tokenIds ?? [], personagemIds: linha.personagemIds ?? [] },
-          reversao: linha.reversao,
-        })
-  return { ...cena, turnos, registro, regras, turnosRev: cena.turnosRev + 1 }
+  return { ...cena, turnos, registro: linha === null ? cena.registro : comLinha(cena.registro, linhaDaCena(cena, turnos, linha)), regras, turnosRev: cena.turnosRev + 1 }
+}
+
+function linhaDaCena(cena: BatalhaDaCena, turnos: TurnosDaCena, linha: LinhaNova): LinhaDoRegistro {
+  const autor = linha.autor ?? MESTRE
+  const causa = linha.causa ?? (autor.tipo === 'mestre' ? causaDeAgora() : undefined)
+  return {
+    id: linha.id ?? novoIdDeLinha(),
+    seq: proximoSeq(cena.registro),
+    quando: Date.now(),
+    rodada: turnos.rodada,
+    autor,
+    ...(causa === undefined ? {} : { causa }),
+    tipo: linha.tipo,
+    texto: textoDaLinha(linha.texto),
+    envolve: { tokenIds: linha.tokenIds ?? [], personagemIds: linha.personagemIds ?? [] },
+    reversao: linha.reversao,
+  }
 }
 
 /** Ids das cartas na ordem: a reversão de "ordem". */

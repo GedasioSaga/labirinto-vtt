@@ -13,7 +13,9 @@ import { useLayoutEffect } from 'react'
  * Só mede e escreve: `--pp-faixa-esq`, `--pp-faixa-dir`, `--pp-faixa-topo` e
  * `--pp-faixa-fundo` na raiz (o menu da vez e os lembretes começam abaixo do topo
  * dela; a caixa REAÇÃO não sobe além do fundo, para o dano riscado na carta ficar à
- * vista) e `data-lugar` na faixa; o desenho mora em player.css. As medidas valem no bloco
+ * vista), `--pp-registro-topo` (onde acabam as peças do canto da direita: o painel do
+ * registro começa abaixo delas, `components/batalha/registroFixo.css`) e `data-lugar` na
+ * faixa; o desenho dela mora em player.css. As medidas valem no bloco
  * das peças `position: fixed` (a janela, ou a tela embaixo da barra da visão de teste).
  * Abaixo de 700 px (celular em pé, a barra vira a faixa de couro da largura toda)
  * vale a regra de sempre do CSS.
@@ -29,7 +31,7 @@ const LARGURA_MINIMA_PX = 700
 /** A largura mínima da carta e o vão entre elas, se a faixa não disser (`--bt-carta-min`, `--bt-cartas-vao`). */
 const CARTA_MIN_PADRAO_PX = 112
 const VAO_DAS_CARTAS_PADRAO_PX = 8
-const VARIAVEIS = ['--pp-faixa-esq', '--pp-faixa-dir', '--pp-faixa-topo', '--pp-faixa-fundo'] as const
+const VARIAVEIS = ['--pp-faixa-esq', '--pp-faixa-dir', '--pp-faixa-topo', '--pp-faixa-fundo', '--pp-registro-topo'] as const
 
 interface Caixa {
   left: number
@@ -107,6 +109,9 @@ export function useLugarDaFaixa(ligada: boolean): void {
       const painel = document.querySelector<HTMLElement>('.pp-panel:not([hidden])')
       const painelLocal = painel === null ? null : local(painel.getBoundingClientRect())
       const pecas = canto === null ? [] : pecasDoCanto(canto).map((peca) => peca.getBoundingClientRect()).filter((caixa) => caixa.width > 0 && caixa.height > 0).map(local)
+      // O painel do registro mora embaixo dos selos do canto; as rolagens não contam, elas cedem o lugar a ele.
+      const dosSelos = canto === null ? [] : Array.from(canto.children).filter((peca) => !peca.classList.contains('pp-rolagens')).map((peca) => peca.getBoundingClientRect()).filter((caixa) => caixa.width > 0 && caixa.height > 0)
+      escrever(raiz, '--pp-registro-topo', dosSelos.map(local).reduce((fundo, caixa) => Math.max(fundo, caixa.bottom + MARGEM_PX), 0))
       const altura = faixa.offsetHeight
       const precisa = larguraNecessaria(faixa)
       // A borda de quem invade a faixa pela direita numa faixa horizontal da tela.

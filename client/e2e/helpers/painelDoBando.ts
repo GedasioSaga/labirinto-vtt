@@ -8,7 +8,7 @@ const suave = expect.configure({ soft: true })
 
 /** A borda direita da caixa fica à esquerda da borda esquerda do Registro aberto, na janela de agora. */
 export async function longeDoRegistro(page: Page, caixa: Locator, oQue: string): Promise<void> {
-  const caixaDoRegistro = page.locator('.bt-faixa__registro')
+  const caixaDoRegistro = page.locator('.bt-registro-fixo')
   await expect(caixaDoRegistro).toBeVisible()
   // `poll`: depois de mudar a janela, a faixa e o menu se medem de novo (ResizeObserver) antes de assentar.
   await suave
