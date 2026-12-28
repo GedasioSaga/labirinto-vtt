@@ -164,7 +164,7 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
 
   /**
    * ESTRELA DO ITEM (17/11/2026): o item que o mestre mostra como estrela
-   * chega no recorte só com a marca e "Algo brilha aqui" (`itemDoBrilho`): a
+   * chega no recorte só com a marca e um nome (`itemDoBrilho`): a
    * estrela brilhando no lugar da imagem, na mesma camada, sem silhueta embaixo.
    */
   function drawEstrelas(container: Container, props: readonly Prop[]): void {

@@ -18,12 +18,13 @@ import { selectionSingle } from '../../../lib/selectionModel'
 import { pecasLisas } from '../../../lib/terrenoDoChao'
 import { type Segment, visionSegments } from '../../../lib/visibility'
 import { tocarSomDePorta } from '../../../portas/somDePorta'
-import { unlinkedTravelPinIds, useAdventureStore } from '../../../stores/adventureStore'
+import { periodoDaSessao, unlinkedTravelPinIds, useAdventureStore } from '../../../stores/adventureStore'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useDocumentosStore } from '../../../stores/documentosStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { useTelhadosNoEditor } from '../../../stores/telhadosNoEditor'
+import { useTintaNoEditor } from '../../../stores/tintaNoEditor'
 import type { Drawing, Light, MapData, Pin, Region, Stair, Wall } from '../../../types/map'
 import { createAnimadorDePortas } from '../../animadorDePortas'
 import type { criarCaminhosDesenhados } from '../../caminhoDesenhado'
@@ -55,6 +56,7 @@ import type { criarTerrenoDoChao } from '../../terrenoDoChao'
 import type { Camera } from '../../world'
 import { EMPTY_FLOOR, prefersReducedMotion } from '../apoioDoCanvas'
 import { TRAVEL_CLICK_SLOP_PX } from '../ponteiro/folgas'
+import { luzesDaHora } from './luzesDaHora'
 import { type Application, Container, Graphics, type ContainerChild } from 'pixi.js'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 
@@ -178,7 +180,10 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     // Mesmos obstáculos da visão: a luz para onde o olho pararia.
     // ITEM QUE ILUMINA (`lib/luzDoItem.ts`): o item no chão e o aceso na mochila, com halo e sem marcador.
     const dosItens = luzesDosItensLembradas(map)
-    const luzes = dosItens.length === 0 ? visibleLights(map.lights, map) : [...visibleLights(map.lights, map), ...visibleLights(dosItens, map)]
+    const aVista = dosItens.length === 0 ? visibleLights(map.lights, map) : [...visibleLights(map.lights, map), ...visibleLights(dosItens, map)]
+    // "ACESA EM": a luz fora da hora fica sem halo. Na prévia de um período (painel "Ambiente da cena"), a hora é a dela.
+    const { previa } = useTintaNoEditor.getState()
+    const luzes = luzesDaHora(aVista, previa === null ? map : { externa: map.externa, periodoFixo: previa }, periodoDaSessao(useAdventureStore.getState()))
     // DESEMPENHO (F8): sem luz, nada recorta a luz; os obstáculos (contorno do chão) não são calculados ao abrir.
     const opcoes = {
       selectedLightId: single?.kind === 'light' ? single.id : null,

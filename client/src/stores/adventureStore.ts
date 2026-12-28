@@ -183,6 +183,8 @@ export function subscribeToServedScenes(onChange: () => void): () => void {
  * cena que saiu como "apagados" e desligaria todos os pares deles.
  */
 let sceneLoading = false
+/** Para quem olha o histórico do mapa de fora daqui: o que a cena traz de volta ao entrar não é coisa feita agora. */
+export const cenaEntrando = (): boolean => sceneLoading
 
 /**
  * O MODELO DE CAMADAS (nomes e ordem, `lib/camadas/modelo.ts`) mora na

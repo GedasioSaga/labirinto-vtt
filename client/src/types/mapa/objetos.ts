@@ -485,8 +485,9 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  como uma estrelinha dourada brilhando (`pixi/estrelasDosItens.ts`) em vez
    *  da imagem. Fica no OBJETO, nunca no `item`: o `item` inteiro vai à mochila
    *  ao pegar, e a marca não é do item. Só vale junto de `item`. O jogador
-   *  recebe só a marca e "Algo brilha aqui" (`itemDoBrilho`): nome, imagem e
-   *  descrição chegam só quando ele pega. Ausente = a imagem, como antes. */
+   *  recebe só a marca e "Algo brilha aqui" (`itemDoBrilho`), ou o nome que
+   *  todos já conhecem (`nomeNaEstrela`): o resto chega só quando ele pega.
+   *  Ausente = a imagem, como antes. */
   marcaDoItem?: 'estrela'
   /** BARRA A PASSAGEM (12/11/2026, `lib/obstaculosDeObjeto.ts`): a ficha do
    *  JOGADOR não atravessa este objeto (o mestre atravessa sempre). Só é
