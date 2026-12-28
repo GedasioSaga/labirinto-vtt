@@ -3,7 +3,8 @@
  * que foi a ela (`guardarVista`): o trem anda 5 vezes por segundo, e refazer o recorte a cada passo custaria caro à mesa inteira.
  *
  * Só sai o vagão com algum pedaço fora do túnel e à vista dela. Dos outros não vai nada, nem quantos são; sem vagão à vista não sai
- * mensagem nenhuma. Quem vai a bordo recebe também, dentro do túnel, o vagão em que está e os que a visão curta dela alcança.
+ * mensagem nenhuma. Quem vai a bordo recebe também, dentro do túnel, o vagão em que está e os que a visão curta dela alcança; com todas as
+ * fichas dela lá dentro, vai também `tunel`, para a tela pôr pedra em volta. Ninguém mais recebe esse aviso.
  */
 import type { PlayerMapView } from '../../lib/fogFilter'
 import { disembarkSpot } from '../../lib/gatherParty'
@@ -36,6 +37,7 @@ export interface ContextoDoTrem {
   statusOf: (playerId: string) => PlayerStatus
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   inPausedScene: (scene: HostScene | null) => boolean
+  emBatalha: (scene: HostScene) => boolean
   ownership: Record<string, string[]>
   awayPlayers: ReadonlySet<string>
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
@@ -127,6 +129,14 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     })
   }
 
+  /** Todas as fichas dela que estão nesta cena vão num trem, com morro por cima. A que o mestre escondeu não é olho dela, e não conta. */
+  function vaiNoTunel(playerId: string, { map, trens }: HostScene): boolean {
+    const minhas = ownership[playerId] ?? []
+    const piso = pisoOf(playerId, map)
+    const delas = map.tokens.filter((t) => minhas.includes(t.id) && t.hidden !== true && pisoDe(t) === piso)
+    return delas.length > 0 && delas.every(({ id }) => trens?.some((trem) => trem.bordo.some((p) => p.tokenId === id && lugarNoTunel(trem.carros[p.vagao], p.frente, map.grid))) === true)
+  }
+
   function sortear(usados: ReadonlySet<number>): number {
     let n = 1 + Math.floor(sorte() * NUMEROS)
     while (usados.has(n)) n = (n % NUMEROS) + 1
@@ -181,11 +191,12 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     v.sort(porNumero)
     novos.sort(porNumero)
     gente.sort((a, b) => (a[0] < b[0] ? -1 : 1))
-    const lista = JSON.stringify([v, gente])
+    const tunel = vaiNoTunel(playerId, scene)
+    const lista = JSON.stringify([v, gente, tunel])
     telas.set(clientId, { numeros, caras, lista })
     if (lista === antes.lista && novos.length === 0) return null
     const t = Math.max(...aVista.map((item) => item.trem.quando))
-    return { type: 'trem.vista', t, v, ...(novos.length === 0 ? {} : { novos }), ...(gente.length === 0 ? {} : { gente }) }
+    return { type: 'trem.vista', t, v, ...(novos.length === 0 ? {} : { novos }), ...(gente.length === 0 ? {} : { gente }), ...(tunel ? { tunel: 1 } : {}) }
   }
 
   /** O que cada conexão (ou só uma) recebe dos trens agora. */
@@ -229,6 +240,8 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     pedidos.set(playerId, at)
     const recusa = (reason: RecusaDoTrem): HostResult => ({ outbound: [{ clientId, msg: { type: 'trem.recusa', reason } }] })
     if (inPausedScene(scene)) return recusa('paused')
+    // Na batalha o trem está parado, e subir ou descer é andar: conta no passo dela.
+    if (ctx.emBatalha(scene)) return recusa('batalha')
     if (awayPlayers.has(playerId) || travaDaFichaDoJogador(token) !== null) return recusa('locked')
     const { map } = scene
     const naTela = new Set(vistas.get(playerId)?.view.map.tokens.map((t) => t.id))

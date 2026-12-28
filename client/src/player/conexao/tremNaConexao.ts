@@ -40,6 +40,8 @@ export interface QuadroDosTrens {
   t: number
   vagoes: ReadonlyMap<number, VagaoNaTela>
   gente: readonly PassageiroNaTela[]
+  /** Ela vai dentro do túnel. */
+  tunel: boolean
 }
 
 export interface TrensNaPagina {
@@ -74,7 +76,7 @@ export function criarTrensNaPagina(relogio: () => number): TrensNaPagina & { rec
       ouvintes.add(avisar)
       return () => ouvintes.delete(avisar)
     },
-    receber({ t, v, novos = [], gente = [] }) {
+    receber({ t, v, novos = [], gente = [], tunel }) {
       for (const [n, tipo, comprimento, largura, [fumaca, balanco, som, apito], cor, carga] of novos) {
         caras.set(n, { tipo, comprimento, largura, fumaca, balanco, som, apito, ...(cor === '' ? {} : { cor }), ...(carga === '' ? {} : { carga }) })
       }
@@ -89,7 +91,7 @@ export function criarTrensNaPagina(relogio: () => number): TrensNaPagina & { rec
       // parado entre um e outro, e o som batia os engates.
       else if (t === ultimo?.t) quadros = quadros.slice(0, -1)
       else if (ultimo !== undefined && t - ultimo.t > ESPACO_MAX_MS) quadros = [{ ...ultimo, t: t - UM_TIQUE_MS }]
-      quadros = [...quadros, { t, vagoes, gente: gente.map(([tokenId, n, frente, lado]) => ({ tokenId, n, frente: frente / PARTE_DA_CASA, lado: lado / PARTE_DA_CASA })) }].slice(-QUADROS)
+      quadros = [...quadros, { t, vagoes, gente: gente.map(([tokenId, n, frente, lado]) => ({ tokenId, n, frente: frente / PARTE_DA_CASA, lado: lado / PARTE_DA_CASA })), tunel: tunel === 1 }].slice(-QUADROS)
       for (const avisar of [...ouvintes]) avisar()
     },
   }
@@ -100,6 +102,7 @@ const AVISO_DA_RECUSA: Readonly<Record<Exclude<RecusaDoTrem, 'paused'>, MoveNoti
   longe: 'trem_longe',
   cheio: 'trem_cheio',
   tunel: 'trem_no_tunel',
+  batalha: 'trem_na_batalha',
   sem_saida: 'veiculo_sem_saida',
   locked: 'locked',
 }
