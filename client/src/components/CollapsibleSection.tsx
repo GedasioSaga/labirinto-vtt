@@ -50,7 +50,8 @@ function readStoredOpen(id: string): boolean | null {
   }
 }
 
-function writeStoredOpen(id: string, open: boolean) {
+/** Exportada para o botão que leva o mestre a uma seção: ela já abre aberta. */
+export function writeStoredOpen(id: string, open: boolean) {
   try {
     window.localStorage.setItem(STORAGE_PREFIX + id, open ? '1' : '0')
   } catch {
