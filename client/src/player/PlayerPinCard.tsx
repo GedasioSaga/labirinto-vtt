@@ -201,6 +201,10 @@ export function PlayerPinCard({
     lidoRef.current = pin.id
     onRead?.(pin.id)
   }, [pin.id, longeParaLer, onRead])
+  // LOJA COM PREÇOS: relida aqui, porque o mapa da rede não é conferido campo a campo, e mercadoria torta não pode quebrar o cartão.
+  // `null` = sem banca. A loja da População é loja também sem nada à venda.
+  const mercadorias = lojaParaJogador(pin)
+  const ehLoja = mercadorias !== null || pin.balcao !== undefined
   // Só data URL vira foto: se um caminho de disco escapasse até aqui, o
   // `<img>` tentaria abrir o computador do mestre pelo navegador do jogador.
   const foto = isPlayerSafePinImage(pin.image) ? pin.image : null
@@ -211,7 +215,7 @@ export function PlayerPinCard({
   const textoDoCartao = longeParaLer
     ? 'Chegue mais perto para ler.'
     : descricao === ''
-      ? textosDoJogo !== null && pin.minigameVisivel?.fala !== undefined
+      ? ehLoja || (textosDoJogo !== null && pin.minigameVisivel?.fala !== undefined)
         ? null
         : (textosDoJogo?.vazio ?? 'O mestre ainda não escreveu nada sobre este ponto.')
       : descricao
@@ -260,6 +264,8 @@ export function PlayerPinCard({
   // mapa: o cartão repete o mesmo desenho e o nome dele, em vez do "!" do
   // tipo. Nome desconhecido (versão futura) cai no glifo, como no mapa.
   const icone = !viagem && !alavanca && !minigame && isPinIcon(pin.icon) ? pin.icon : null
+  // A loja se apresenta pelo nome que o mestre deu ao ponto. O nome só chega quando dá para ler (`pinosParaJogador.ts`); sem ele, "Loja".
+  const nomeDaLoja = !ehLoja || viagem || alavanca || minigame || icone !== null ? null : typeof pin.nome === 'string' && pin.nome.trim() !== '' ? pin.nome.trim() : 'Loja'
   const nome = viagem
     ? 'Passagem'
     : alavanca
@@ -268,6 +274,8 @@ export function PlayerPinCard({
         ? textosDoJogo.titulo
         : icone !== null
         ? `Ponto de interesse — ${PIN_ICON_LABELS[icone]}`
+        : nomeDaLoja !== null
+        ? nomeDaLoja
         : `Ponto de interesse ${PIN_GLYPH[pin.kind]}`
   // O modo vem no recorte (o destino, não). Trancada MUDA não oferece botão
   // nenhum: um "Pedir" que o host sempre recusa só ensinaria o jogador a
@@ -334,7 +342,7 @@ export function PlayerPinCard({
   const escada = stairDirection !== undefined ? stairTravelLabel(stairDirection) : null
   // O nome ao lado da cabeça faz dela o título do cartão: sozinha no topo, ela
   // lia como ícone perdido. Diz o que o pino é, nas palavras do mapa.
-  const titulo = escada !== null ? 'Escada' : portaDeVeiculo ? 'Entrada' : viagem ? 'Passagem' : alavanca ? 'Alavanca' : textosDoJogo !== null ? textosDoJogo.titulo : icone !== null ? PIN_ICON_LABELS[icone] : 'Ponto de interesse'
+  const titulo = escada !== null ? 'Escada' : portaDeVeiculo ? 'Entrada' : viagem ? 'Passagem' : alavanca ? 'Alavanca' : textosDoJogo !== null ? textosDoJogo.titulo : icone !== null ? PIN_ICON_LABELS[icone] : (nomeDaLoja ?? 'Ponto de interesse')
   // A chave vence o modo: escada trancada com a chave na mochila também vira
   // "Usar <chave>" — o host deixa passar (`hostSession`), então o cartão não
   // pode esconder o gesto. Sem chave, a trancada que aceita tentativas pede ao
@@ -375,9 +383,6 @@ export function PlayerPinCard({
   // numa encruzilhada, por saída (`soIda`). O destino continua sem aparecer.
   const semVolta = viagem && !encruzilhada && pin.semVolta === true
   const saidaSoIda = (saida: PinExitLabel | null): boolean => (saida === null ? semVolta : saida.soIda === true)
-  // LOJA COM PREÇOS: relida aqui — o mapa da rede não é conferido campo a
-  // campo, e mercadoria torta não pode quebrar o cartão. `null` = sem banca.
-  const mercadorias = lojaParaJogador(pin)
   // Por que a passagem fica apagada: a ficha congelada (chegar perto não
   // adiantaria), a bordo sem dirigir (descer antes) ou longe do pino. `null` =
   // nada segura o pedido aqui.
@@ -477,7 +482,7 @@ export function PlayerPinCard({
             (escada !== null || !passagemSemTexto) && (escada !== null || (textoDoCartao !== null && textoDoCartao !== titulo)) && <p className="pp-pincard__text">{escada ?? textoDoCartao}</p>
           )}
         </div>
-        {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} fechada={pin.balcao?.aberta === false} />}
+        {mercadorias !== null && <PlayerLoja mercadorias={mercadorias} onBuy={onBuy} compra={compra} fechada={pin.balcao?.aberta === false} longe={balcao?.longe === true} comLojista={pin.balcao !== undefined} moedas={balcao?.moedas} />}
         {pin.balcao !== undefined && balcao !== undefined && <PlayerBalcao aberta={pin.balcao.aberta} {...balcao} />}
         {item !== null && (
           // Pegar não pede confirmação: no modo "pede" o mestre ainda decide, e

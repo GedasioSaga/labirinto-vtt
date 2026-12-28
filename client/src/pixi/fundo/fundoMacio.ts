@@ -14,7 +14,7 @@ import { aquecerPrograma } from '../aquecerPrograma'
 import { ALTURA_DO_DESERTO, coresDoDeserto, PIXEL_DO_DESERTO } from './areiaGrande'
 import { ALTURA_DAS_NUVENS, coresDasNuvens, LUZ_DAS_NUVENS, PIXEL_DAS_NUVENS } from './ceuAberto'
 import { coresDasEstrelas, coresDasNebulosas, NUMEROS_POR_ESTRELA, PIXEL_DAS_ESTRELAS, PIXEL_DAS_NEBULOSAS, sortearEstrelas, VERTICE_DAS_ESTRELAS } from './ceuDeEstrelas'
-import { escalaDoMapa, escalaDoTamanho, lenteDoFundo, type DesenhoNoPalco, type PedidoDoDesenho, type QuadroDoFundo } from './desenhoNoPalco'
+import { escalaDoMapa, escalaDoTamanho, lenteDoFundo, quadroDaImagem, type DesenhoNoPalco, type PedidoDoDesenho, type QuadroDoFundo } from './desenhoNoPalco'
 import { ALTURA_DO_FUNDO_DO_MAR, coresDoFundoDoMar, PIXEL_DO_FUNDO_DO_MAR } from './fundoDoMarGrande'
 import { LUZ_DO_CHAO } from './luzDoChao'
 import { ALTURA_DA_TEMPESTADE, ALTURA_DO_MAR, coresDaTempestade, coresDoMar, LUZ_DAS_ONDAS, PIXEL_DA_TEMPESTADE, PIXEL_DO_MAR } from './marGrande'
@@ -239,16 +239,18 @@ export async function criarFundoMacio(renderer: Renderer, pedido: PedidoDoDesenh
     tingir(copia, tinta) {
       copias[copia].tinta.set(tinta)
     },
-    sincronizar(quadro: QuadroDoFundo) {
+    sincronizar(quadroPedido: QuadroDoFundo) {
+      const { quadro, k } = quadroDaImagem(quadroPedido)
       const { meio, pxPorCasa, escala, fundura } = lenteDoFundo(quadro)
       for (const c of copias) {
+        c.no.scale.set(k)
         c.tela[0] = quadro.tela.width
         c.tela[1] = quadro.tela.height
         c.cam.set(meio)
         c.lente[0] = pxPorCasa
         c.lente[1] = escala
         c.lente[2] = fundura
-        c.lente[3] = quadro.dePassagem ? 1 : renderer.resolution
+        c.lente[3] = quadro.dePassagem ? k : renderer.resolution
       }
     },
     destruir() {

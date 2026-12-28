@@ -19,6 +19,7 @@ import {
   type RegiaoDoMovel,
 } from '../lib/mobilia'
 import { abreEFechaLigado } from '../regras/abreEFecha/estado'
+import { pecaQueAbre } from '../regras/abreEFecha/tabela'
 import { comoNoPasso } from './passagens/comoNoPasso'
 import { artesDeReserva } from '../lib/canhao/pecaViva'
 import { tentarDeNovo } from '../lib/tentarDeNovo'
@@ -31,7 +32,7 @@ import { formaDoChafariz, varianteDaFormaDoChafariz } from '../lib/mobilia/chafa
 import { varianteDaPonte } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
 import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
-import { versoesParaPrePintar } from '../lib/mobilia/versoes'
+import { normalizarVersaoDoMovel, versoesParaPrePintar } from '../lib/mobilia/versoes'
 import { ALTURA_DA_MESA } from '../regras/interior/alturaDoTampo'
 import { WALL_COLOR } from './drawWalls'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
@@ -572,9 +573,15 @@ function drawTexturedFurniture(
     const outra = { ...prop, mobiliaVersao: versao, semFolha: undefined }
     raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
   }
-  if (vista === undefined && abreEFechaLigado(prop)) {
+  if (abreEFechaLigado(prop)) {
+    // A versão do outro estado também: a peça abre no meio do jogo, e a primeira vez não pode mostrar o provisório.
+    const peca = pecaQueAbre(prop.mobilia)
+    for (const versao of peca === undefined ? [] : [peca.aberta, peca.fechada]) {
+      const outra = { ...prop, mobiliaVersao: normalizarVersaoDoMovel(prop.mobilia, versao), semFolha: undefined }
+      raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
+    }
     const semFolha = comoNoPasso(prop)
-    for (const parte of ['parada', 'peca:0'] as const) raster.imagemParaDesenhar(semFolha, cameraScale, rendererResolution, vista, gradeDoMapa, parte)
+    if (vista === undefined) for (const parte of ['parada', 'peca:0'] as const) raster.imagemParaDesenhar(semFolha, cameraScale, rendererResolution, vista, gradeDoMapa, parte)
   }
   // O canhão na mão de alguém (26/12/2026): a arte recuada e a do quarto de volta são pedidas junto, e a que já estava
   // na tela segue nela até a nova ficar pronta.

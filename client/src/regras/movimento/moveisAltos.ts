@@ -34,7 +34,7 @@ const ALTOS: readonly TipoMobilia[] = [
   'estanteDeLivros', 'estanteDePocoes', 'estanteDeBussolas', 'estanteDeAdega', 'estanteDePneus', 'prateleiraDeDeposito', 'prateleiraDePotes', 'prateleiraDeToalhas',
   'prateleiraDeFrascos', 'prateleiraDeGarrafas', 'prateleiraDeCanos', 'garrafeira', 'garrafeiraB', 'garrafeiraC', 'garrafeiraDupla', 'gondola', 'gondolaB', 'escaninhoDeBarras',
   // Geladeiras, cabines e o que é fechado até em cima.
-  'geladeira', 'geladeiraDePortaDeVidro', 'vitrineRefrigerada', 'vitrineRefrigeradaB', 'camaraFrigorifica', 'boxDeChuveiro', 'baiaDePrivada', 'relogioDePe', 'damaDeFerro', 'jaulaDeChao', 'camaDeDossel', 'beliche',
+  'geladeira', 'geladeiraDePortaDeVidro', 'vitrineRefrigerada', 'vitrineRefrigeradaB', 'camaraFrigorifica', 'boxDeChuveiro', 'baiaDePrivada', 'relogioDePe', 'damaDeFerro', 'jaulaDeChao', 'gaiolaSuspensa', 'camaDeDossel', 'beliche',
   // Fornos e lareiras.
   'fornoDePao', 'fornoDePaoDeParede', 'fornoDeOleiro', 'fornalha', 'fornalhaDeAlquimista', 'lareira', 'lareiraDeCoifa', 'lareiraCentral', 'lareiraDeCima', 'caldeiraAVapor',
   // Estátuas grandes e o que tem o tamanho delas.

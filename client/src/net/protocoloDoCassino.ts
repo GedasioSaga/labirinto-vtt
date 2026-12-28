@@ -14,6 +14,8 @@ import type { ModoDasFichas } from '../types/mapa/cassino'
  *  - jogador → mestre: `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.sair`, e
  *    `cassino.voltar` (a conexão é nova, e ela estava na peça: a mesa pode ser outra, reaberta).
  *
+ * O painel de keno abre, fecha e volta por aqui como as outras peças; a rodada dele tem as próprias mensagens (`protocoloDoKeno.ts`).
+ *
  * O QUE NUNCA VAI: o nível, a chance, a vantagem da casa, a fita dos rolos e as fichas de outra pessoa. Do giro vão só os
  * símbolos que ela vê no vidro. Quem sorteia, cobra e paga é o mestre, antes de o primeiro rolo parar.
  *
@@ -27,6 +29,7 @@ const GANHOS_MAX = 12
 const ROLOS_MAX = 5
 const ALTURA = 3
 const NOME_DO_PREMIO_MAX = 120
+export const DOURADA_MAX = 10
 
 /**
  * Por que o mestre não deixou: `longe` = nenhuma ficha dela encostada; `batalha` = a cena está em combate; `fichas` = não tem
@@ -75,6 +78,8 @@ export interface CassinoMaquinaMessage {
   festa: number
   /** As partes da festa que o mestre mexeu. Ausente = todas no cheio. */
   partes?: PartesDaFesta
+  /** Só do painel de keno: quantas vezes o prêmio a última bola paga (1 = é uma bola comum). O nível nunca vai. */
+  dourada?: number
   /** O mestre chamou: ela escolhe entrar ou não. */
   convite?: true
   /** O mestre mexeu na peça com ela aberta: as regras de agora, sem tocar no que está no ar. */
@@ -178,9 +183,9 @@ export type CassinoPlayerMessage = CassinoPedirMessage | CassinoSairMessage | Ca
 
 // ─── Leitura ────────────────────────────────────────────────────────────────
 
-const ehId = (valor: unknown): valor is string => typeof valor === 'string' && valor !== '' && valor.length <= CASSINO_ID_MAX
+export const ehId = (valor: unknown): valor is string => typeof valor === 'string' && valor !== '' && valor.length <= CASSINO_ID_MAX
 const ehTexto = (valor: unknown, teto: number): valor is string => typeof valor === 'string' && valor.length <= teto
-const ehInteiro = (valor: unknown, de = 0, ate = Number.MAX_SAFE_INTEGER): valor is number => typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= de && valor <= ate
+export const ehInteiro = (valor: unknown, de = 0, ate = Number.MAX_SAFE_INTEGER): valor is number => typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= de && valor <= ate
 const ehSimbolo = (valor: unknown): valor is SimboloDoCassino => typeof valor === 'string' && Object.hasOwn(NOME_DO_SIMBOLO, valor)
 
 /** A mensagem do jogador. `null` = torta. */
@@ -198,7 +203,7 @@ export function parseCassinoPlayerMessage(valor: unknown): CassinoPlayerMessage 
   return null
 }
 
-function lerConta(valor: unknown): ContaNaTela | null {
+export function lerConta(valor: unknown): ContaNaTela | null {
   if (!isRecord(valor)) return null
   const { saldo, modo, cotacao, bolsa, pilha, pote } = valor
   if (!ehInteiro(saldo) || (modo !== 'mentira' && modo !== 'moedas') || !ehInteiro(cotacao, 1) || !ehInteiro(bolsa) || !ehInteiro(pilha) || !ehInteiro(pote)) return null
@@ -256,6 +261,7 @@ function lerMaquina(valor: Record<string, unknown>, sessao: string): CassinoMaqu
     som: ehInteiro(som, 0, 100) ? som : 100,
     festa: ehInteiro(festa, 0, 100) ? festa : 100,
     ...(partes === undefined ? {} : { partes }),
+    ...(ehInteiro(valor.dourada, 1, DOURADA_MAX) ? { dourada: valor.dourada } : {}),
     ...(isRecord(premio) && ehTexto(premio.nome, NOME_DO_PREMIO_MAX) && premio.nome !== '' ? { premio: { nome: premio.nome } } : {}),
     ...(valor.convite === true ? { convite: true as const } : {}),
     ...(valor.mudou === true ? { mudou: true as const } : {}),

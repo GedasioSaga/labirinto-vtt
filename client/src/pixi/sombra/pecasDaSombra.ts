@@ -15,6 +15,7 @@ import { isHidden } from '../../lib/itemTransform'
 import { tentarDeNovo } from '../../lib/tentarDeNovo'
 import { formaDoChafariz } from '../../lib/mobilia/chafariz'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
+import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { alturaDaParede, alturaDoObjeto } from '../../regras/sombra/alturas'
 import { parteDaPeca } from '../../regras/sombra/faixaDoPe'
 import { forcaDoPe, temPeNoChao } from '../../regras/sombra/peDoMovel'
@@ -186,8 +187,10 @@ function objetoComPe(prop: Prop, grid: number, lugar: LugarDaPeca): PecaComPe {
     if (!provisoria) pronto = novo
     return novo
   }
+  // A porta aberta da jaula sai da pegada: com a folga de todos, a sombra dela acabava num corte reto.
+  const portaPassa = pecaQueAbre(prop.mobilia)?.portaPassa ?? 0
   return {
-    caixa: caixaDe([contornoSimples(prop, FOLGA_DA_CAIXA)]),
+    caixa: caixaDe([contornoSimples(prop, FOLGA_DA_CAIXA + 2 * portaPassa)]),
     doChao: ehMovelDoChao(prop.mobilia),
     deBaixo: lugar.deBaixo,
     altura,

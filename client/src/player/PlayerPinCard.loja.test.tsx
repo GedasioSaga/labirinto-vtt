@@ -111,6 +111,35 @@ describe('PlayerPinCard: loja com preços', () => {
     expect(container.textContent).not.toContain('Quero')
   })
 
+  it('a loja sem texto do mestre tem o nome dela no alto, sem "ainda não escreveu"; fechada, "Quero" e "Falar" ficam apagados com o motivo', () => {
+    const balcao = { longe: false, mochila: [], onFalar: vi.fn(), onVender: vi.fn(), onSair: vi.fn() }
+    const comBalcao = (pin: Pin): void => act(() => root.render(<PlayerPinCard pin={pin} stairs={[]} onClose={() => {}} onBuy={() => {}} balcao={balcao} />))
+    const titulos = () => [container.querySelector('.pp-pincard__title')?.textContent, container.querySelector('[role="dialog"]')?.getAttribute('aria-label')]
+    comBalcao(banca({ nome: 'Armazém da Ponte', description: '', balcao: { aberta: true } }))
+    expect(titulos()).toEqual(['Armazém da Ponte', 'Armazém da Ponte'])
+    expect(container.textContent).not.toContain('ainda não escreveu')
+    expect([botao('Quero Xarope de tosse').disabled, botao('Falar com o lojista').disabled]).toEqual([false, false])
+
+    comBalcao(banca({ description: '', balcao: { aberta: false } }))
+    expect(titulos(), 'sem nome, ou com um que ela ainda não pode ler').toEqual(['Loja', 'Loja'])
+    expect([botao('Quero Xarope de tosse').disabled, botao('Falar com o lojista').disabled]).toEqual([true, true])
+    expect(container.textContent).toContain('Fechada agora. Volte quando alguém estiver no balcão.')
+  })
+
+  it('longe, "Quero" nasce apagado com o motivo escrito uma vez; "Faltam moedas" sai quando a bolsa já paga', () => {
+    const cartao = (pin: Pin, longe: boolean, moedas: number, estado?: CompraNotice): void =>
+      act(() => root.render(<PlayerPinCard pin={pin} stairs={[]} onClose={() => {}} onBuy={() => {}} compra={estado} balcao={{ longe, moedas, mochila: [], onFalar: () => {}, onVender: () => {}, onSair: () => {} }} />))
+    const vezes = (texto: string): number => (container.textContent ?? '').split(texto).length - 1
+    cartao(banca(), true, 5)
+    expect([botao('Quero Xarope de tosse').disabled, vezes('Chegue mais perto da banca para pedir')]).toEqual([true, 1])
+    cartao(banca({ balcao: { aberta: true } }), true, 5)
+    expect([botao('Quero Xarope de tosse').disabled, vezes('Chegue mais perto')], 'com lojista, o motivo é o do balcão').toEqual([true, 1])
+    cartao(banca({ balcao: { aberta: true } }), false, 0, compra('no_coins'))
+    expect([botao('Quero Xarope de tosse').disabled, status()]).toEqual([false, 'Faltam moedas para Xarope de tosse'])
+    cartao(banca({ balcao: { aberta: true } }), false, 1, compra('no_coins'))
+    expect(status()).toBeUndefined()
+  })
+
   it('pino sem loja: o cartão é o de sempre, sem lista', () => {
     render(banca({ loja: undefined }), () => {})
     expect(container.querySelector('[aria-label="Mercadorias"]')).toBeNull()

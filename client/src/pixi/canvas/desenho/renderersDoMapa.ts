@@ -46,7 +46,7 @@ import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo } from '../../fundoDaCena'
 import { efeitoDeFora } from '../../../regras/vistaDoPredio'
-import { fundoNoMapaDoMestre, useFundoNoEditor } from '../../../stores/fundoNoEditorStore'
+import { fundoNoMapaDoMestre, useFundoNoEditor, useFundoSendoPintado } from '../../../stores/fundoNoEditorStore'
 import { criarPorNo } from '../../pilhaDeCamadas'
 import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
@@ -245,6 +245,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       ctx.el.dataset.fundoDaCena = paisagem
       ctx.desenho.pedir()
     },
+    aoPintar: (pintando) => useFundoSendoPintado.setState({ pintando }),
   })
   let fundoLido: { fora: MapData['ladoDeFora']; mostrar: boolean; largura: number; altura: number; grid: number } | null = null
   const lerFundo = (map: MapData) => {
@@ -378,6 +379,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       // O mesmo mapa do halo (`paintLights` lê o piso em edição): a cache dos obstáculos serve aos dois.
       obstaculos: () => ctx.lightOccludersOf(doPiso),
       mapa: { largura: map.width * map.grid, altura: map.height * map.grid },
+      alemDaBorda: fundoDaCena.camada.parent !== null,
       vista,
       fichas: [],
       // O objeto Fogo acende luz de fogo (`mapaDeLuz.ts`).

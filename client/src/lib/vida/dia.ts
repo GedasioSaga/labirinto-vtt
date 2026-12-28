@@ -4,6 +4,7 @@ import { linhaDoPeriodo, mudaNaHora, RONDA_DE_FABRICA } from '../../regras/vida/
 import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
 import { pisoDe } from '../pisos'
+import { pisoDaLinha } from './escadas'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
 import type { CenaDaVida, Ponto, Sorte } from './tipos'
 
@@ -65,17 +66,19 @@ export function pontoDoPasseio(map: MapData, token: Token, onde: Extract<OndeDoD
   return null
 }
 
-/** "Já estar lá": onde a ficha aparece na hora nova, e por qual ponto da ronda ela segue. `null` = fica onde está. */
-export function lugarDaHora(map: MapData, token: Token, linha: LinhaDoDia, sorte: Sorte): { ponto: Ponto; iRonda?: number } | null {
+/** "Já estar lá": onde a ficha aparece na hora nova (com o piso, se o lugar o diz), e por qual ponto da ronda ela segue. `null` = fica onde está. */
+export function lugarDaHora(map: MapData, token: Token, linha: LinhaDoDia, sorte: Sorte): { ponto: Ponto; piso?: number; iRonda?: number } | null {
   const { onde } = linha
-  if (onde.t === 'ponto' || onde.t === 'movel') return { ponto: { x: onde.x, y: onde.y } }
+  const la = pisoDaLinha(map, onde)
+  const piso = la === null ? {} : { piso: la }
+  if (onde.t === 'ponto' || onde.t === 'movel') return { ponto: { x: onde.x, y: onde.y }, ...piso }
   if (onde.t === 'ronda') {
     const iRonda = Math.min(Math.floor(sorte() * onde.pontos.length), onde.pontos.length - 1)
     const ponto = onde.pontos[iRonda]
     return ponto === undefined ? null : { ponto, iRonda }
   }
   const ponto = pontoDoPasseio(map, token, onde, sorte)
-  return ponto === null ? null : { ponto }
+  return ponto === null ? null : { ponto, ...piso }
 }
 
 /** A espera em cada ponto da ronda (o `esp` do protótipo). */

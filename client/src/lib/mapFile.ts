@@ -44,6 +44,7 @@ import { lerCarimbos, lerCarimbosImportados } from './carimbos'
 import { readHazards } from './hazards'
 import { withoutContract, withoutLentMark } from './tokenLoan'
 import { fichaComRotinaDoArquivo } from './rotinaDoNpc'
+import { bancasDaFeiraDoArquivo } from './doMapFile/bancasDaFeiraDoArquivo'
 import { moradiaDoArquivo } from './doMapFile/moradiaDoArquivo'
 import { cassinoDoArquivo } from './doMapFile/cassinoDoArquivo'
 import { fichaComCensoDoArquivo, fichaComVidaDoArquivo, genteDoArquivo, vidaDaCenaDoArquivo } from './doMapFile/vidaDoArquivo'
@@ -707,6 +708,7 @@ function deserializeMapFields(json: string): MapData {
     // GENTE DE FUNDO (R0.1): as áreas, pelo leitor tolerante; ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
     ...genteDoArquivo(parsed.gente),
     ...moradiaDoArquivo(parsed.moradia), // QUEM MORA ONDE: as casas e as lojas (`doMapFile/moradiaDoArquivo.ts`); ausente continua ausente.
+    ...bancasDaFeiraDoArquivo(parsed.bancasDaFeira), // AS BANCAS DA FEIRA: quais objetos ela pôs, para sair com ela; ausente continua ausente.
     ...cassinoDoArquivo(parsed.cassino), // O CASSINO: as fichas de cada um e o prêmio que cresce (`doMapFile/cassinoDoArquivo.ts`); ausente continua ausente.
     ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
     ...prediosDoArquivo(parsed.predios), // PRÉDIOS (Cidade viva, A0): os efeitos; o prédio da sala vem em `regions` (`doMapFile/predioDoArquivo.ts`).

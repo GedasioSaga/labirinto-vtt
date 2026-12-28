@@ -390,12 +390,14 @@ export function ligarRelogiosDaCena(
       if (view !== undefined && view.wrapper.visible && view.pino === null) fichas.push({ x: view.wrapper.x, y: view.wrapper.y, raio: view.radius, arcos: anelSemACabeca(view.moldura) })
     }
     const refeitosAntes = scene.mapaDeLuz.medidas.refeitos
+    const comFundo = latestRef.current.fundoDaCena !== undefined
     scene.mapaDeLuz.atualizar({
       tinta,
       revisao: scene.revisaoDoMapaDeLuz.de([m.lights, m.walls, chaoQueLimita(m), m.hiddenLayers]),
       luzes: () => visibleLights(m.lights, m.hiddenLayers),
       obstaculos: () => obstaculosDasLuzes(scene, m),
       mapa: { largura: m.width * m.grid, altura: m.height * m.grid },
+      alemDaBorda: comFundo,
       vista,
       fichas,
       // O Fogo à vista acende luz de fogo; o que a visão cortou nem chega aqui.
@@ -407,7 +409,8 @@ export function ligarRelogiosDaCena(
       casa: m.grid,
       luzViva: m.luzViva,
       // Com a penumbra: o claro só no conhecido (o nunca visto sai numa cor só) e a beira macia (peça E).
-      conhecido: scene.penumbra === null ? null : { contexto: scene.knownMask.context, revisao: scene.revisaoDaNevoa },
+      // Com fundo também, sempre: além da borda não há névoa que tape o claro que ela não conhece.
+      conhecido: scene.penumbra === null && !comFundo ? null : { contexto: scene.knownMask.context, revisao: scene.revisaoDaNevoa },
       luzMacia: scene.penumbra !== null,
     })
     const { refeitos, ultimoMs, maiorMs } = scene.mapaDeLuz.medidas

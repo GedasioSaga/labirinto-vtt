@@ -12,14 +12,14 @@
  *   do mundo, pintando por trás (`pintarPorTras.ts`): ela só aparece nesse buraco. Como a luz da cena não a alcança, a tinta
  *   da hora vai nela inteira. O erro que isto fechou (27/12/2026): o escuro do lembrado apagava o mapa, e o mar entrava no barco.
  * - Uma das três vistas do alto, só no editor (`comVistasDoAlto`): a jogadora a desenha em DOM, como antes.
- * - A tinta da cena (tarde, noite) só cobre o retângulo do mapa (`mapaDeLuz.ts`); aqui ela cobre o resto do fundo, para a
- *   noite não acabar numa linha reta na borda do mapa.
+ * - A tinta da cena (tarde, noite) no fundo que está embaixo do mundo é a do mapa de luz (`mapaDeLuz.ts`, `alemDaBorda`), que
+ *   com fundo passa da borda do mapa: a noite não acaba nem emenda numa linha reta.
  */
 import { Container, Graphics, type GraphicsContext, type Renderer, Sprite, Texture } from 'pixi.js'
 import { lugarDaPaisagem, paisagemComEfeito } from '../lib/vista/paisagemNaTela'
 import { ehFundoDaCena, FICHA_DO_FUNDO } from '../regras/fundoDaCena'
 import type { Periodo } from '../types/map'
-import type { DesenhoNoPalco, PedidoDoDesenho } from './fundo/desenhoNoPalco'
+import type { CameraDoFundo, DesenhoNoPalco, PedidoDoDesenho } from './fundo/desenhoNoPalco'
 import type { Tinta } from './mapaDeLuz'
 import { definirPorTras } from './pintarPorTras'
 
@@ -49,6 +49,8 @@ export interface LuzNoFundo {
 
 /** Arrastando a cor, o desenho espera a mão parar este tanto (ms): redesenhar a cada valor travaria o arrasto. */
 const MAO_PARADA_MS = 120
+/** O "Exportar imagem" espera o desenho que ainda está a caminho até este tanto (ms); depois sai com o que há na tela. */
+const ESPERA_DA_IMAGEM_MS = 20_000
 
 /** Sem tinta é dia, como na sombra (`definirPeriodoDaSombra`). */
 export const luzDaTinta = (tinta: Tinta | null): LuzNoFundo => ({ periodo: tinta?.periodo ?? 'dia', tinta })
@@ -67,6 +69,11 @@ export interface FundoDaCenaNoPalco {
   iluminar(luz: LuzNoFundo): void
   /** Roda `fn` com o fundo cobrindo uma imagem deste tamanho, e não a tela (o "Exportar imagem"), sem a tinta da hora. */
   comTamanho<T>(tamanho: { width: number; height: number }, fn: () => T): T
+  /**
+   * Antes do "Exportar imagem": espera o desenho a caminho e pinta o que a imagem pede e a tela não tem. O que volta solta
+   * isso, depois da imagem tirada.
+   */
+  prepararImagem(tamanho: { width: number; height: number }, camera: CameraDoFundo): Promise<() => void>
   destruir(): void
 }
 
@@ -82,12 +89,12 @@ interface Opcoes {
   readonly conhecido?: GraphicsContext
   /** O fundo pronto entrou na tela, ou chegou mais um pedaço dele: quem chama pede um quadro (a prova lê o nome). */
   readonly aoTrocar?: (paisagem: string) => void
+  /** Começou (`true`) ou acabou (`false`) de fazer um desenho: o painel do mestre avisa enquanto dura. */
+  readonly aoPintar?: (pintando: boolean) => void
 }
 
 /** O escuro dos ajustes puxa para esta cor, a mesma das vistas do alto. */
 const ESCURO = [6, 8, 14] as const
-/** Até onde a tinta da cena vai fora do mapa, em px de mundo: mais longe do que a câmera chega. */
-const LONGE = 200_000
 const DIA: LuzNoFundo = { periodo: 'dia', tinta: null }
 
 type Fracoes = readonly [number, number, number]
@@ -125,12 +132,12 @@ export function pedidoDoDesenho(fundo: FundoEscolhido, luz: LuzNoFundo, mapa: Ma
 /** Uma cópia do desenho no palco. */
 interface Copia {
   readonly no: Container
-  /** A hora da cena vai nela inteira (`true`) ou só no que passa do mapa (`foraDoMapa`). */
+  /** A hora da cena vai nela (`true`), ou quem escurece é o mapa de luz, que está por cima (`false`). */
   readonly comHora: boolean
   liso: Sprite | null
 }
 
-export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto = false, conhecido, aoTrocar }: Opcoes): FundoDaCenaNoPalco {
+export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto = false, conhecido, aoTrocar, aoPintar }: Opcoes): FundoDaCenaNoPalco {
   const camada = new Container()
   camada.label = 'fundoDaCena'
   camada.eventMode = 'none'
@@ -151,12 +158,12 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
   /** O que está na tela agora, além da cor lisa de espera: um dos 15 desenhos ou uma vista do alto. */
   let desenho: DesenhoNoPalco | null = null
   let vista: Sprite | null = null
-  let foraDoMapa: Graphics | null = null
   let chaveNaTela = ''
   let chavePedida = ''
-  let chaveDoMapa = ''
   /** Um desenho por vez: arrastar a cor pede dezenas, e só o último interessa. */
   let desenhando = false
+  /** Termina quando o último desenho pedido chegou (ou falhou). */
+  let aCaminho: Promise<void> = Promise.resolve()
   let mudouEm = 0
 
   const soltarVista = () => {
@@ -179,39 +186,9 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       vista.position.set(lugar.x, lugar.y)
       if (vista.width !== lugar.largura || vista.height !== lugar.altura) vista.setSize(lugar.largura, lugar.altura)
     }
-    if (foraDoMapa !== null) {
-      foraDoMapa.position.set(camera.x, camera.y)
-      foraDoMapa.scale.set(camera.escala)
-    }
   }
   camada.onRender = sincronizar
   noNuncaVisto.onRender = sincronizar
-
-  /** A tinta da cena no fundo que passa do mapa: os quatro lados em volta dele, só na cópia de baixo do mundo. */
-  function pintarForaDoMapa(): void {
-    if (luz.tinta === null || fundo === null) {
-      if (foraDoMapa !== null) foraDoMapa.visible = false
-      return
-    }
-    if (foraDoMapa === null) {
-      foraDoMapa = new Graphics()
-      foraDoMapa.blendMode = 'multiply'
-      camada.addChild(foraDoMapa)
-      chaveDoMapa = ''
-    }
-    const { largura: w, altura: h } = mapa
-    if (chaveDoMapa !== `${w}|${h}`) {
-      chaveDoMapa = `${w}|${h}`
-      foraDoMapa.clear()
-        .rect(-LONGE, -LONGE, w + LONGE * 2, LONGE)
-        .rect(-LONGE, h, w + LONGE * 2, LONGE)
-        .rect(-LONGE, 0, LONGE, h)
-        .rect(w, 0, LONGE, h)
-        .fill(0xffffff)
-    }
-    foraDoMapa.visible = true
-    foraDoMapa.tint = emNumero(tintaDaHora(luz))
-  }
 
   /** O "Escuro" do painel e, na cópia do nunca visto, a hora da cena. */
   const tintaDoFundo = ({ comHora }: Copia, deFabrica: number): Fracoes => vezes(tintaDoEscuro((fundo?.escuro ?? 0) - deFabrica), comHora ? tintaDaHora(luz) : BRANCO)
@@ -233,7 +210,6 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
   }
 
   async function trazerDesenho(pedido: PedidoDoDesenho, chave: string): Promise<void> {
-    if (desenhando) return
     desenhando = true
     try {
       // Só no ajuste do fundo que já está na tela; fundo novo entra na hora.
@@ -302,7 +278,6 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       aoTrocar?.('')
       return
     }
-    pintarForaDoMapa()
     const pedido = pedidoDoDesenho(fundo, luz, mapa)
     if (pedido === null) {
       soltarDesenho()
@@ -329,11 +304,15 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       mudouEm = performance.now()
       // O que está na tela muda sozinho (cor, hora): sem desenho novo. Só se nada está a caminho, senão o velho voltaria.
       if (desenho?.aceitar(pedido) === true) chaveNaTela = chave
-      else if (chave !== chaveNaTela) {
-        trazerDesenho(pedido, chave).catch((erro: unknown) => {
-          // Fica a cor lisa: o mapa não pode cair por causa do fundo.
-          console.error('[fundo] o desenho do fundo da cena falhou', erro)
-        })
+      else if (chave !== chaveNaTela && !desenhando) {
+        // Com um já a caminho, ele mesmo pega este pedido quando termina.
+        aoPintar?.(true)
+        aCaminho = trazerDesenho(pedido, chave)
+          .catch((erro: unknown) => {
+            // Fica a cor lisa: o mapa não pode cair por causa do fundo.
+            console.error('[fundo] o desenho do fundo da cena falhou', erro)
+          })
+          .finally(() => { if (!destruido) aoPintar?.(false) })
       }
     }
     sincronizar()
@@ -366,18 +345,21 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
     },
     comTamanho(tamanho, fn) {
       tamanhoDaImagem = tamanho
-      const tintaAVista = foraDoMapa?.visible ?? false
-      if (foraDoMapa !== null) foraDoMapa.visible = false
       sincronizar()
       try {
         return fn()
       } finally {
         tamanhoDaImagem = null
-        if (foraDoMapa !== null) foraDoMapa.visible = tintaAVista
         sincronizar()
       }
     },
+    async prepararImagem(tamanho, camera) {
+      if (desenhando) await Promise.race([aCaminho, new Promise<void>((pronto) => setTimeout(pronto, ESPERA_DA_IMAGEM_MS))])
+      if (fundo === null || desenho?.prepararImagem === undefined) return () => undefined
+      return desenho.prepararImagem({ tela: tamanho, camera, mapa, efeito: fundo, dePassagem: true })
+    },
     destruir() {
+      if (desenhando) aoPintar?.(false)
       destruido = true
       canvas?.removeEventListener('webglcontextrestored', refazer)
       soltarDesenho()

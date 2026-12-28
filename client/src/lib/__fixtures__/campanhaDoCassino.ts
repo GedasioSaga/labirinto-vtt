@@ -34,6 +34,12 @@ export const salaoDoCassino = (): MapData => ({ ...salaoDeAntes(), desafios: [MA
 /** A mesma máquina, com a festa dosada parte por parte. */
 const MAQUINA_DOSADA: Desafio = { ...MAQUINA_DO_SALAO, minigame: { ...cassinoDaPeca('pirata'), festa: 80, partes: { pausa: 0, tremor: 35, somNoMapa: 60 } } }
 export const salaoComPartesDaFesta = (): MapData => ({ ...salaoDoCassino(), desafios: [MAQUINA_DOSADA, BALCAO_DO_SALAO] })
+/** O painel de keno ligado, no salão que já tinha a máquina dosada: o mapa sobe para o formato 16. */
+export const KENO_DO_SALAO: Desafio = {
+  ...novaPecaDoCassino('d_keno', 'o_keno', 'keno'),
+  minigame: { ...cassinoDaPeca('keno'), fala: 'Façam suas apostas.', nivel: 'normal', apostaMinima: 10, premioItemId: 'bussola-antiga', som: 30, partes: { tremor: 50 } },
+}
+export const salaoComKeno = (): MapData => ({ ...salaoComPartesDaFesta(), props: [...salaoDeAntes().props, peca('o_keno', 'painelDeKeno', 704)], desafios: [MAQUINA_DOSADA, BALCAO_DO_SALAO, KENO_DO_SALAO] })
 export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640 }
 export const salaoComTudo = (): MapData => ({
   ...salaoComPartesDaFesta(),

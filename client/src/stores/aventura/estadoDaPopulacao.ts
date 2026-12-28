@@ -19,6 +19,7 @@ import type { BalancoDaGente } from '../../types/mapa/vida'
 import type { PopulacaoDaCampanha, UsoDaZona } from '../../types/populacao'
 import type { EnderecoDaPessoa, ResultadoDaConsulta } from '../../regras/populacao/censo'
 import type { ConsultaNaCena, ResultadoNaCena } from '../../regras/populacao/consultaDoMorador'
+import type { EventoDeUmBotao, MudancaDoEvento } from '../../regras/populacao/eventos'
 import type { ZonaLevada } from '../../regras/populacao/levar'
 
 /** Uma foto da população num passo do desfazer; `null` = a aventura sem a chave `populacao`. */
@@ -91,6 +92,13 @@ export interface EstadoDaPopulacao {
   criarCidade: (cidade: CidadeNova) => string | null
   /** Muda o nome, a época ou o total. `false` = cidade que não existe ou nada mudou (sem passo). */
   mudarCidade: (cidadeId: string, mudanca: MudancaDaCidade, chave?: string) => boolean
+  /**
+   * A Feira, a Festa ou o Toque de recolher da cidade (B8): liga, desliga ou muda a força, onde é a festa e as bancas por sala. Os números passam
+   * pelos limites da regra (`comEventoMudado`). `false` = cidade que não existe ou nada mudou (sem passo).
+   */
+  mudarEvento: (cidadeId: string, evento: EventoDeUmBotao, mudanca: MudancaDoEvento, chave?: string) => boolean
+  /** Põe a cena na lista da cidade e a tira das outras: uma cena é de no máximo uma cidade. `false` = cidade que não existe ou já era dela. */
+  trazerACena: (cidadeId: string, sceneId: string) => boolean
   /** Tira a cidade (as zonas e o censo dela juntos). A chave `populacao` fica, com a sessão. */
   apagarCidade: (cidadeId: string) => boolean
   /** Cria a zona e devolve o id; `null` = cidade que não existe ou o teto de zonas. */
@@ -111,9 +119,10 @@ export interface EstadoDaPopulacao {
   /**
    * "Falo com aquele ali" na sessão atual (`consultar` do censo). A 1ª
    * consulta é um passo; a repetida na mesma sessão devolve a mesma cidade e
-   * não gasta passo. `null` = sem população ou cidade que não existe.
+   * não gasta passo. `null` = sem população ou cidade que não existe. O
+   * `oficio` só vale na 1ª consulta (o lojista volta ao censo como lojista).
    */
-  consultarPessoa: (cidadeId: string, endereco: EnderecoDaPessoa) => ResultadoDaConsulta | null
+  consultarPessoa: (cidadeId: string, endereco: EnderecoDaPessoa, oficio?: string) => ResultadoDaConsulta | null
   /**
    * "Falo com aquele ali" num morador ou na gente de fundo (População, fatia 3): a consulta que cria a zona das casas da cena, e a cidade se a
    * campanha não tem, num passo só. O mapa solto vira aventura, como no `criarCidade`.

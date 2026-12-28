@@ -1,7 +1,8 @@
 import { type HostScene, type HostWorld, allScenes, noLadoDeChegada } from './mundoDaSessao'
 import { type ValidTravel } from './registrosDaSessao'
-import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
+import { escondidosDosJogadores, semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
+import { pisoDe } from '../../lib/pisos'
 import { veiculoDaPorta, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { lotacaoDoVeiculo, veiculoSemLugar, type EhDeJogador } from '../../regras/veiculo/lotacao'
 import { casaDeSaida } from '../../regras/veiculo/saida'
@@ -22,13 +23,22 @@ export function deJogador(cenas: readonly HostScene[], world: HostWorld, posse: 
 }
 
 /** `cheio` = não cabe quem entra; `sem_saida` = em volta do veículo só há água que barra, abismo ou parede. `null` = pode ir. */
-export function recusaDaPortaDoVeiculo(travel: ValidTravel, quem: readonly Token[], world: HostWorld, posse: Posse): 'cheio' | 'sem_saida' | null {
+export function recusaDaPortaDoVeiculo(
+  travel: ValidTravel,
+  quem: readonly Token[],
+  world: HostWorld,
+  posse: Posse,
+  dela: { playerId: string; secretReveals: ReadonlyMap<string, ReadonlySet<string>> },
+): 'cheio' | 'sem_saida' | null {
   const cenas = allScenes(world)
   if (veiculosComPorta(cenas).length === 0) return null
   if (veiculoSemLugar(cenas, travel.from.sceneId, travel.to.sceneId, quem, deJogador(cenas, world, posse)) !== null) return 'cheio'
   if (veiculoDaPorta(travel.to.map, travel.partner) === null) return null
   const naChegada = noLadoDeChegada(travel.token, travel.to.map, travel.from.sceneId !== travel.to.sceneId)
-  return casaDeSaida(travel.to.map, travel.partner, naChegada, naChegada.size, escondidosDosJogadores(travel.to.map)) === null ? 'sem_saida' : null
+  // A parede que a zona oculta esconde não conta: "sem saída" num lugar que para ela é chão aberto diria que há parede ali.
+  // É o mapa em que a casa de chegada é escolhida (`seenOnArrival`, `chegadasNaSessao.ts`).
+  const mapaDela = semParedesDaZonaPara(travel.to.map, pisoDe(travel.partner), dela.playerId, dela.secretReveals)
+  return casaDeSaida(mapaDela, travel.partner, naChegada, naChegada.size, escondidosDosJogadores(mapaDela)) === null ? 'sem_saida' : null
 }
 
 /** O "Subir": o veículo `vehicleId` de `scene` já não tem lugar, contando quem está no mapa de dentro. */

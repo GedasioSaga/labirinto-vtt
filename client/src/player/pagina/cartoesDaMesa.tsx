@@ -33,7 +33,7 @@ import { leverNoticeText } from '../leverNotice'
 import { AvisoDoItem } from '../AvisoDoItem'
 import { compraNoticeText } from '../compraNotice'
 
-type EntradaDeCartoesDaMesa = Pick<ReturnType<typeof usarMenusNotasECaminho>, 'noteDraft' | 'changePersonalNotes' | 'setNoteDraft' | 'cancelNoteDraft' | 'setOpenTokenId'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'shownPin' | 'closeShownPin' | 'pinChoice' | 'choosePin' | 'closePinChoice' | 'closeItemCard' | 'closePinPeloCartao' | 'abrirRevelacao' | 'closePeek' | 'openToken' | 'closeTokenCard' | 'openClue' | 'closeClue' | 'semPinoNaTela' | 'closeShownClue'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'openPin' | 'itemAberto' | 'itemAbertoLonge' | 'openPinFar' | 'openPinCongelado' | 'openPinABordo' | 'pinTravelers' | 'alcancaPinoAberto' | 'examinarPuzzle'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'setOpenPinId'> & Pick<ReturnType<typeof usarFichasEInventario>, 'map' | 'ownTokens' | 'servePersonagens' | 'inventory' | 'canOpenInventory' | 'inventoryList' | 'closeInventory' | 'itemTexts' | 'ficha' | 'closeFicha' | 'inventarioDoPersonagem'> & Pick<ReturnType<typeof usarDocumentos>, 'gavetaDeDocumentos' | 'linhasDosDocumentos' | 'lerDaLista' | 'fecharGavetaDeDocumentos'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'noCardOnTop'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'askCluePeers'> & {
+type EntradaDeCartoesDaMesa = Pick<ReturnType<typeof usarMenusNotasECaminho>, 'noteDraft' | 'changePersonalNotes' | 'setNoteDraft' | 'cancelNoteDraft' | 'setOpenTokenId'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'shownPin' | 'closeShownPin' | 'pinChoice' | 'choosePin' | 'closePinChoice' | 'closeItemCard' | 'closePinPeloCartao' | 'abrirRevelacao' | 'closePeek' | 'openToken' | 'closeTokenCard' | 'openClue' | 'closeClue' | 'semPinoNaTela' | 'closeShownClue'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'openPin' | 'itemAberto' | 'itemAbertoLonge' | 'openPinFar' | 'openPinCongelado' | 'openPinABordo' | 'pinTravelers' | 'alcancaPinoAberto' | 'longeDaBanca' | 'examinarPuzzle'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarEstadoEFerramentas>, 'setOpenPinId'> & Pick<ReturnType<typeof usarFichasEInventario>, 'map' | 'ownTokens' | 'servePersonagens' | 'inventory' | 'canOpenInventory' | 'inventoryList' | 'closeInventory' | 'itemTexts' | 'ficha' | 'closeFicha' | 'inventarioDoPersonagem'> & Pick<ReturnType<typeof usarDocumentos>, 'gavetaDeDocumentos' | 'linhasDosDocumentos' | 'lerDaLista' | 'fecharGavetaDeDocumentos'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'noCardOnTop'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'askCluePeers'> & {
   state: EstadoNaMesa
 }
 
@@ -50,7 +50,7 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
   const {
     noteDraft, changePersonalNotes, setNoteDraft, cancelNoteDraft, shownPin, closeShownPin, openPin, pinChoice, state, choosePin, closePinChoice,
     itemAberto, closeItemCard, itemAbertoLonge, connection, closePinPeloCartao, abrirRevelacao, openPinFar, openPinCongelado, openPinABordo,
-    pinTravelers, setOpenPinId, alcancaPinoAberto, examinarPuzzle, closePeek, openToken, map, closeTokenCard, ownTokens, setOpenTokenId,
+    pinTravelers, setOpenPinId, alcancaPinoAberto, longeDaBanca, examinarPuzzle, closePeek, openToken, map, closeTokenCard, ownTokens, setOpenTokenId,
     gavetaDeDocumentos, servePersonagens, linhasDosDocumentos, lerDaLista, fecharGavetaDeDocumentos, inventory, canOpenInventory, inventoryList,
     closeInventory, itemTexts, ficha, closeFicha, inventarioDoPersonagem, openClue, closeClue, noCardOnTop, askCluePeers, semPinoNaTela,
     closeShownClue,
@@ -139,7 +139,7 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           compra={state.compra?.pinId === openPin.id ? state.compra : undefined}
           // O BALCÃO DA LOJA: a conversa com o lojista fica no cartão e acaba quando ele fecha.
           balcao={{
-            longe: !alcancaPinoAberto,
+            longe: longeDaBanca,
             ...oQueElaLeva(state.map.tokens, ownTokens),
             conversa: state.balcao?.pinId === openPin.id ? state.balcao : undefined,
             onFalar: () => connection.falarNoBalcao(openPin.id),

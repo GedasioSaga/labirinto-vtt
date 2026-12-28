@@ -5,7 +5,10 @@
  */
 import { useId, useState } from 'react'
 import { lembrancas, memoriaDaSessao, pessoaDoCenso } from '../../../regras/populacao/censo'
+import { moradiaDaCena } from '../../../regras/moradia/quemMoraOnde'
 import { MORADOR_COM_MEMORIA } from '../../../regras/populacao/chaveDaMemoria'
+import { OFICIO_NA_LOJA } from '../../../regras/populacao/consultaDoMorador'
+import { casaDaFicha, cidadeDaPessoa } from '../../../regras/populacao/quemE'
 import { sessaoDaCampanha } from '../../../stores/aventura/seletores'
 import { useAdventureStore } from '../../../stores/adventureStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -13,11 +16,12 @@ import type { Token } from '../../../types/map'
 import { type CensoDaFicha, LETRAS_DA_MEMORIA } from '../../../types/populacao'
 import { Acoes, Botao } from '../../grimorio/Botao'
 import { CampoTexto } from '../../grimorio/CampoTexto'
+import { nomeDaCasa } from '../rotulosDaMoradia'
 import './pessoaDaFicha.css'
 import * as P from './rotulosDaPessoa'
 
 export function PessoaDaFicha({ token }: { token: Token }) {
-  return MORADOR_COM_MEMORIA && token.censo !== undefined ? <Pessoa censo={token.censo} tokenId={token.id} /> : null
+  return MORADOR_COM_MEMORIA && token.censo !== undefined ? <Pessoa censo={token.censo} token={token} /> : null
 }
 
 /** O censo junta os espaços ao guardar: o rascunho segura o espaço que o mestre acabou de digitar. O desfazer da população vence o rascunho. */
@@ -39,23 +43,30 @@ function OQueVaiLembrar({ guardada, onEscrever }: { guardada: string; onEscrever
   )
 }
 
-function Pessoa({ censo, tokenId }: { censo: CensoDaFicha; tokenId: string }) {
+function Pessoa({ censo, token }: { censo: CensoDaFicha; token: Token }) {
   const tituloId = useId()
   const dicaId = useId()
-  const cidade = useAdventureStore((s) => s.adventure?.populacao?.cidades.find((c) => c.semente === censo.semente && c.zonas.some((z) => z.id === censo.zona)))
+  const populacao = useAdventureStore((s) => s.adventure?.populacao)
   const sessao = useAdventureStore(sessaoDaCampanha)
-  const daLoja = useMapStore((s) => s.map.moradia?.lojas?.some((l) => l.ficha === tokenId) === true)
-  const zona = cidade?.zonas.find((z) => z.id === censo.zona)
+  const daLoja = useMapStore((s) => s.map.moradia?.lojas?.some((l) => l.ficha === token.id) === true)
+  // A casa da cena em que ela dorme, com o nome que a lista de casas dá; quem não tem cama aqui mora no endereço do censo.
+  const casa = useMapStore(({ map }) => {
+    const lugar = casaDaFicha(map, token)
+    return lugar === null ? null : nomeDaCasa(lugar, moradiaDaCena(map))
+  })
+  const onde = cidadeDaPessoa(populacao, censo)
   // A cidade ou a zona saiu da campanha: não há mais quem lembre.
-  if (cidade === undefined || zona === undefined || sessao === null) return null
+  if (onde === null || sessao === null) return null
+  const { cidade, zona } = onde
   const endereco = { zona: censo.zona, n: censo.n }
   const pessoa = pessoaDoCenso(cidade, zona, censo.n)
   const consultado = cidade.consultados.find((c) => c.zona === censo.zona && c.n === censo.n)
-  const { consultarPessoa, lembrarPessoa, esquecerPessoa } = useAdventureStore.getState()
+  const { lembrarPessoa, esquecerPessoa } = useAdventureStore.getState()
+  const falaram = () => useAdventureStore.getState().consultarPessoa(cidade.id, endereco, daLoja ? OFICIO_NA_LOJA.atende : undefined)
   const antes = lembrancas(cidade, endereco, sessao)
   const escrever = (texto: string): void => {
     // Escrever hoje já diz que falaram hoje.
-    if (consultado?.vista !== sessao) consultarPessoa(cidade.id, endereco)
+    if (consultado?.vista !== sessao) falaram()
     lembrarPessoa(cidade.id, endereco, texto, `memoria:${pessoa.id}`)
   }
   return (
@@ -65,14 +76,14 @@ function Pessoa({ censo, tokenId }: { censo: CensoDaFicha; tokenId: string }) {
         {pessoa.nome}
       </h4>
       <p className="lb-pessoa__linha">{P.oficioEIdade(pessoa.oficio, pessoa.idade)}</p>
-      <p className="lb-pessoa__linha">{P.mora(pessoa.casa)}</p>
+      <p className="lb-pessoa__linha">{P.mora(casa ?? pessoa.casa)}</p>
       <p className="lb-pessoa__linha">{P.jeitoDela(pessoa.traco)}</p>
       {daLoja && <p className="lb-pessoa__linha">{P.CUIDA_DA_LOJA}</p>}
       {consultado === undefined ? (
         <>
           <p className="gr-nota">{P.FORA_DO_CENSO}</p>
           <Acoes>
-            <Botao tamanho="p" onClick={() => consultarPessoa(cidade.id, endereco)}>
+            <Botao tamanho="p" onClick={falaram}>
               {P.VOLTAR_AO_CENSO}
             </Botao>
           </Acoes>
@@ -94,7 +105,7 @@ function Pessoa({ censo, tokenId }: { censo: CensoDaFicha; tokenId: string }) {
           <OQueVaiLembrar key={`${pessoa.id}:${sessao}`} guardada={memoriaDaSessao(cidade, endereco, sessao)} onEscrever={escrever} />
           <Acoes>
             {consultado.vista !== sessao && (
-              <Botao variante="latao" tamanho="p" onClick={() => consultarPessoa(cidade.id, endereco)}>
+              <Botao variante="latao" tamanho="p" onClick={falaram}>
                 {P.FALAMOS_HOJE}
               </Botao>
             )}

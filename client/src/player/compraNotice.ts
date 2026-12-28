@@ -1,5 +1,7 @@
 import type { CompraNotice } from './playerConnection'
 
+export const LONGE_DA_BANCA = 'Chegue mais perto da banca para pedir'
+
 /**
  * LOJA COM PREÇOS: o que o jogador lê em cada passo do "Quero". A recusa do
  * host é genérica de propósito ("Não dá para pedir isso agora" vale para
@@ -15,7 +17,7 @@ export function compraNoticeText(notice: CompraNotice): string {
     case 'denied':
       return `${notice.noBalcao === true ? 'O lojista' : 'O mestre'} não vendeu ${notice.nome}`
     case 'far':
-      return 'Chegue mais perto da banca para pedir'
+      return LONGE_DA_BANCA
     case 'pending':
       return 'Seu pedido ainda espera o mestre'
     case 'too_soon':

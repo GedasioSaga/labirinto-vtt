@@ -10,7 +10,7 @@ import { compileFloor, pieceBounds, type CompiledFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
 // Direto das peças, não da fachada `fogFilter`: ela reexporta `nevoa/vidaParaJogador`, que chega
 // em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
-import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
+import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, mapaDoPasso, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
 import { playerHiddenRings } from './nevoa/salaSecreta'
 import { semParedesDeObjeto } from './obstaculosDeObjeto'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
@@ -24,7 +24,7 @@ import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { terrenoDaCena, type TerrenoDaCena } from '../regras/movimento/terreno'
-import { vaoQueBarra } from '../regras/plataforma'
+import { vaoQueBarra, vaoVistoQueBarra } from '../regras/plataforma'
 import type { PlataformaVista } from '../types/mapa/plataformas'
 import { passoDoVeiculo } from './vehicle'
 
@@ -140,6 +140,10 @@ export interface TokenMoveOptions {
   aguaAVista?: (agua: Agua) => boolean
   /** ABISMO, o par de `objetoAVista`: o que ele não está vendo barra igual e responde `wall`; `abismo` contaria que ali há um buraco. Ausente = todos à vista. */
   abismoAVista?: (abismo: Abismo) => boolean
+  /** O VÃO DA PLATAFORMA, o par de `abismoAVista`: os da última tela dele. Ausente = todos à vista. */
+  vaosAVista?: readonly PlataformaVista[]
+  /** As salas secretas que ele já descobriu (`PlayerMemory.secretRooms`): o barranco e o vão de dentro delas estão na tela dele, e seguram. A que ele pisa abre sozinha. */
+  salasAbertas?: ReadonlySet<string>
   /** TERRENO CUSTA MAIS (22/12/2026, item 22): o custo para ESTE jogador (o host monta na tela dele). Ausente = o do próprio mapa. */
   terreno?: TerrenoDaCena
 }
@@ -380,12 +384,12 @@ export function travaDaFichaDoJogador(token: Pick<Token, 'locked' | 'congelado'>
 }
 
 export function validateTokenMove(
-  map: MapData,
+  mapa: MapData,
   request: TokenMoveRequest,
   ownership: Record<string, string[]>,
   options: TokenMoveOptions = {},
 ): TokenMoveResult {
-  const token = map.tokens.find((t) => t.id === request.tokenId)
+  const token = mapa.tokens.find((t) => t.id === request.tokenId)
   if (!token) return { ok: false, reason: 'unknown_token' }
 
   if (!options.isHost) {
@@ -395,6 +399,9 @@ export function validateTokenMove(
     if (trava !== null) return { ok: false, reason: trava }
   }
 
+  // PAREDE NA ZONA, BARRANCO E VÃO DA PLATAFORMA que o recorte nunca entrega: para quem joga, não estão ali.
+  // O veículo não abre sala: quem abre é a ficha, e o host já sabe quais (`salasAbertas`).
+  const map = options.isHost && options.objetosBarram !== true ? mapa : mapaDoPasso(mapa, token, { olhos: options.isHost ? [] : [token], descobertas: options.salasAbertas })
   if (!isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }
 
   const from = { x: token.x, y: token.y }
@@ -537,11 +544,15 @@ export function validateTokenMove(
   }
 
   // O VÃO DA PLATAFORMA (mecânica 3b, `regras/plataforma.ts`): no piso em que ela não está, a área dela é poço e barra
-  // só o JOGADOR, como a água; a secreta não barra. A recusa é a do buraco.
+  // só o JOGADOR, como a água; a secreta não barra. A recusa é a do buraco, se ele o vê; senão, a da parede que ele não vê.
   if ((!options.isHost || options.objetosBarram === true) && map.plataformas !== undefined && !atravessaOBuraco(token)) {
     const piso = pisoDe(token)
     const plataformas = map.plataformas
-    if (path.some((b, i) => i > 0 && vaoQueBarra(plataformas, piso, path[i - 1] ?? b, b, map.grid) !== null)) return { ok: false, reason: 'abismo' }
+    if (path.some((b, i) => i > 0 && vaoQueBarra(plataformas, piso, path[i - 1] ?? b, b, map.grid) !== null)) {
+      const { vaosAVista } = options
+      const foiUmQueEleVe = vaosAVista === undefined || path.some((b, i) => i > 0 && vaoVistoQueBarra(vaosAVista, path[i - 1] ?? b, b, map.grid) !== null)
+      return { ok: false, reason: foiUmQueEleVe ? 'abismo' : 'wall' }
+    }
   }
 
   // "Lugar ocupado" só depois de saber que o caminho existe, senão

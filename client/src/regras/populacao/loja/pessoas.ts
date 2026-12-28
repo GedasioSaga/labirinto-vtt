@@ -6,6 +6,7 @@ import { ehRenteAoPiso } from '../../interior/rentesAoPiso'
 import { pontoNoLugar } from '../../moradia/lugares'
 import { chaveDoMorador, moradiaDaCena, type LojaComDono, type Morador, type PostoDoBalcao } from '../../moradia/quemMoraOnde'
 import { LOJA_COMPLETA } from './chave'
+import { FILA_MAX } from './limites'
 
 /*
  * QUEM ESTÁ NA LOJA (População, fatia 2): quem atende, a equipe e a fila, todos moradores das casas da cena. Cada um ganha o lugar dele no
@@ -121,18 +122,19 @@ export function quemEstaNaVez<T>(candidatos: readonly T[], n: number, agora: num
 /** Os lugares que uma loja tem para os seus: a conta das paredes e dos móveis, uma vez por loja enquanto a planta é a mesma. */
 interface LugaresDaLoja {
   readonly props: MapData['props']
+  /** Até quantos lugares de fila a conta procurou: a tela pergunta pela fila da loja, e o passo pela da feira. */
+  readonly pedida: number
   readonly equipe: ReturnType<typeof postosDaEquipe>
   readonly fila: readonly Ponto[]
 }
 const prontos = new WeakMap<LojaComDono, LugaresDaLoja>()
 
-function lugaresDaLoja(map: MapData, loja: LojaComDono, balcao: Prop): LugaresDaLoja {
+function lugaresDaLoja(map: MapData, loja: LojaComDono, balcao: Prop, pedida: number): LugaresDaLoja {
   // A mesma loja da mesma moradia é o mesmo objeto (`moradiaDaCena`), que já muda com as paredes; o móvel que andou não a muda.
   const antes = prontos.get(loja)
-  if (antes?.props === map.props) return antes
+  if (antes?.props === map.props && antes.pedida >= pedida) return antes
   const perto = emVolta(map, balcao)
-  const { fila } = loja.loja
-  const agora: LugaresDaLoja = { props: map.props, equipe: postosDaEquipe(perto, loja, balcao), fila: fila === undefined ? [] : lugaresDaFila(perto, balcao, fila) }
+  const agora: LugaresDaLoja = { props: map.props, pedida, equipe: postosDaEquipe(perto, loja, balcao), fila: lugaresDaFila(perto, balcao, pedida) }
   prontos.set(loja, agora)
   return agora
 }
@@ -141,20 +143,22 @@ const temExtras = (loja: LojaAberta): boolean => loja.fila !== undefined || loja
 
 /**
  * Todos os que trabalham ou esperam nas lojas da cena, cada um com o seu lugar. Quem atende e a equipe valem nas horas da loja (e dormem na
- * hora em que ela fecha); a fila só com a loja aberta agora. Ninguém está em dois lugares.
+ * hora em que ela fecha); a fila só com a loja aberta agora. Ninguém está em dois lugares. `filaDaFeira` (os eventos da cidade) é o mínimo
+ * da fila de toda loja aberta: a loja que já tem fila maior fica com a dela.
  */
-export function pessoasDasLojas(map: MapData, periodo: Periodo, agora: number): PessoaDaLoja[] {
+export function pessoasDasLojas(map: MapData, periodo: Periodo, agora: number, filaDaFeira = 0): PessoaDaLoja[] {
   const { casas, lojas } = moradiaDaCena(map)
   const pessoas = lojas.flatMap((loja): PessoaDaLoja[] => (loja.dono === null ? [] : [{ quem: loja.dono, papel: 'atende', lojaId: loja.loja.id, lugar: 0, loja }]))
-  if (!LOJA_COMPLETA || !lojas.some((l) => temExtras(l.loja))) return pessoas
+  if (!LOJA_COMPLETA || (filaDaFeira <= 0 && !lojas.some((l) => temExtras(l.loja)))) return pessoas
+  const filaPedida = (loja: LojaAberta): number => Math.min(FILA_MAX, Math.max(loja.fila ?? 0, filaDaFeira))
   const ocupados = new Set(pessoas.map((p) => chaveDoMorador(p.quem)))
   const prontas = lojas.flatMap((loja) => {
-    const balcao = loja.falta === null && temExtras(loja.loja) ? map.props.find((p) => p.id === loja.posto?.propId) : undefined
+    const balcao = loja.falta === null && (filaDaFeira > 0 || temExtras(loja.loja)) ? map.props.find((p) => p.id === loja.posto?.propId) : undefined
     return balcao === undefined ? [] : [{ loja, balcao, perto: candidatos(casas, balcao) }]
   })
   const chamar = (perto: readonly Morador[]): Morador | undefined => perto.find((m) => !ocupados.has(chaveDoMorador(m)))
   for (const { loja, balcao, perto } of prontas) {
-    for (const { papel, posto } of lugaresDaLoja(map, loja, balcao).equipe) {
+    for (const { papel, posto } of lugaresDaLoja(map, loja, balcao, filaPedida(loja.loja)).equipe) {
       const quem = chamar(perto)
       if (quem === undefined) break
       ocupados.add(chaveDoMorador(quem))
@@ -162,8 +166,9 @@ export function pessoasDasLojas(map: MapData, periodo: Periodo, agora: number): 
     }
   }
   for (const { loja, balcao, perto } of prontas) {
-    if (loja.loja.fila === undefined || !loja.abre.includes(periodo)) continue
-    const lugares = lugaresDaLoja(map, loja, balcao).fila
+    const pedida = filaPedida(loja.loja)
+    if (pedida === 0 || !loja.abre.includes(periodo)) continue
+    const lugares = lugaresDaLoja(map, loja, balcao, pedida).fila.slice(0, pedida)
     const olha = ((balcao.rotation ?? 0) * Math.PI) / 180 - Math.PI / 2
     const naVez = quemEstaNaVez(perto.filter((m) => !ocupados.has(chaveDoMorador(m))), lugares.length, agora)
     naVez.forEach((quem, k) => {

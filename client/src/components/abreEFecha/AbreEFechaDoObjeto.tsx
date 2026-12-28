@@ -7,10 +7,12 @@ import type { Prop } from '../../types/map'
 import { MovidaPor } from '../aoAcionar/MovidaPor'
 import { ControleParado } from '../controleParado/ControleParado'
 import { Toggle } from '../Toggle'
+import { ChaveDoAcervo } from './ChaveDoAcervo'
 
 /**
  * "ABRE E FECHA" na ficha do objeto (ideia 8 do dono, 26/12/2026; regra em `regras/abreEFecha/`): o ÚNICO lugar que abre, fecha e diz
- * quem move a grade, a jaula e o portão. O seletor de Versão e o "Barra a passagem" saem de cena com ela ligada.
+ * quem move a grade, a jaula e o portão. O seletor de Versão e o "Barra a passagem" saem de cena com ela ligada. A chave é um nome só:
+ * digitado, ou tirado do Acervo por `ChaveDoAcervo.tsx`.
  */
 export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
   const mover = useMapStore((s) => s.moverPassagem)
@@ -82,6 +84,7 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
                     onKeyDown={(evento) => evento.key === 'Enter' && evento.currentTarget.blur()}
                   />
                   <p className="lb-field__hint">O nome igual ao da mochila. Vazio, só você e a alavanca abrem.</p>
+                  <ChaveDoAcervo chave={chave} aoEscolher={(nome) => mudar(prop.id, { chave: nome })} />
                 </div>
               )}
             </>

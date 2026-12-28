@@ -32,6 +32,7 @@ import { VigiaDasPocas } from './vigiaDasPocas'
 import { VigiaDosRastros } from './vigiaDosRastros'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
+import { VigiaDaFeira } from './vigiaDaFeira'
 import { VigiaDoGas } from './vigiaDoGas'
 import { VigiaDaPassagem } from './vigiaDaPassagem'
 import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
@@ -525,6 +526,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <VigiaDoGas />
       <VigiaDaPassagem />
       <VigiaDasAreas />
+      <VigiaDaFeira />
       <VigiaDosJogadoresDaVida jogadores={roomPlayers} />
       {/* CRONÔMETRO: o vigia do zero (sem desenho), montado sempre: o zero vale com o livro fechado. */}
       <VigiaDoCronometro

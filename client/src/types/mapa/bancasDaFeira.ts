@@ -1,0 +1,13 @@
+/**
+ * AS BANCAS DA FEIRA (Cidade viva, parte 2, B8, 27/12/2026): quais objetos do mapa a feira pôs, por sala. Eles são objetos de verdade em
+ * `MapData.props` (o mestre pode mover e apagar); aqui fica só de quem são, para a feira desligada levar os dela e mais nenhum. Só do mestre:
+ * NUNCA sai no recorte do jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`): ele vê a banca à vista, como qualquer objeto.
+ */
+export interface BancasNaSala {
+  /** O id da Sala. */
+  sala: string
+  /** Quantas a feira queria nesta sala: outro número as refaz; o mesmo não repõe a que o mestre apagou. */
+  pedidas: number
+  /** Os ids dos objetos postos; vazio = não havia espaço. */
+  ids: string[]
+}

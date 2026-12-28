@@ -8,7 +8,7 @@ import { MAIOR_COMODO_CASAS } from '../../regras/moradia/espacoDeParedes'
 import { nomeDaCama } from '../../regras/moradia/leitos'
 import type { LugarDaCena } from '../../regras/moradia/lugares'
 import type { CamasDoComodo } from '../../regras/moradia/porQueDorme'
-import type { CasaComGente, LojaComDono, Morador, SemLugar } from '../../regras/moradia/quemMoraOnde'
+import type { CasaComGente, LojaComDono, Morador, MoradiaDaCena, SemLugar } from '../../regras/moradia/quemMoraOnde'
 import { nomeDoUsoGravado } from '../interior/rotulosDaPlanta'
 import { NOME_DA_HORA } from '../vida/rotulosDaVida'
 import { quantos } from './rotulosDaPopulacao'
@@ -43,6 +43,16 @@ export function nomeDoLugar(lugar: LugarDaCena | null, ordem: number, tipo: 'Cas
   const nome = lugar?.nome.trim() ?? ''
   return nome === '' ? `${tipo} ${ordem + 1}` : nome
 }
+
+/** Os lugares da ficha "Casas desta cena", na ordem dela: é a ordem que numera a casa sem nome. */
+export const lugaresComCama = ({ casas, lugares }: Pick<MoradiaDaCena, 'casas' | 'lugares'>): LugarDaCena[] => lugares.filter((l) => l.leitos.length > 0 || casas.some((c) => c.lugar?.id === l.id))
+/** O nome de uma casa em qualquer tela: o mesmo da lista. */
+export const nomeDaCasa = (lugar: LugarDaCena, moradia: Pick<MoradiaDaCena, 'casas' | 'lugares'>): string => nomeDoLugar(lugar, lugaresComCama(moradia).findIndex((l) => l.id === lugar.id), 'Casa')
+
+/** Os lugares da ficha "Lojas desta cena", na ordem dela. */
+export const lugaresDeLoja = ({ lojas, lugares }: Pick<MoradiaDaCena, 'lojas' | 'lugares'>): LugarDaCena[] => lugares.filter((l) => l.balcoes.length > 0 || l.comodoDeLoja || lojas.some((j) => j.lugar?.id === l.id))
+/** O nome de uma loja em qualquer tela: o mesmo da lista. */
+export const nomeDaLoja = (lugar: LugarDaCena, moradia: Pick<MoradiaDaCena, 'lojas' | 'lugares'>): string => nomeDoLugar(lugar, lugaresDeLoja(moradia).findIndex((l) => l.id === lugar.id), 'Loja')
 
 export const dorme = (n: number): string => (n === 0 ? 'sem cama' : `dorme ${n}`)
 export const moradores = (n: number): string => quantos(n, 'morador', 'moradores')
@@ -89,17 +99,20 @@ export function textoDoPreso(quem: string, preso: MoradorPreso): string {
 }
 export const textoDoDestrancar = (portas: number): string => (portas <= 1 ? 'Destrancar a porta' : `Destrancar as ${portas} portas`)
 
-/** "Aberta de Dia e Tarde · Morador 1 da Casa 2 atende", ou o que falta. */
-export function estadoDaLoja(l: LojaComDono): string {
+/** "Dia, Tarde · Rosa Lima atende", ou o que falta para ela abrir. */
+export function estadoDaLoja(l: LojaComDono, quem: string | null): string {
   if (l.falta === 'lugar') return 'lugar sumiu'
   if (l.falta === 'balcao') return 'sem balcão'
   if (l.falta === 'gente') return 'sem dono'
   if (l.abre.length === 0) return 'sem hora'
-  return l.abre.map((p) => NOME_DA_HORA[p]).join(', ')
+  const horas = l.abre.map((p) => NOME_DA_HORA[p]).join(', ')
+  return quem === null ? horas : `${horas} · ${quem} atende`
 }
-export const moradorDaCasa = (n: number, casa: string): string => `${nomeDoMorador({ n })} · ${casa}`
+export const moradorDaCasa = (nome: string, casa: string): string => (casa === '' ? nome : `${nome} · ${casa}`)
 /** A ficha que nasceu do lojista ("Falo com aquele ali"). */
 export const aFichaAtende = (nome: string): string => `${nome} (ficha)`
+/** O nome da ficha que ainda não tem nenhum. */
+export const ALGUEM = 'Alguém'
 export const oAppEscolhe = (quem: string | null): string => (quem === null ? 'Escolha automática' : `Automático: ${quem}`)
 
 /** A linha do cartão da sala: "Esta casa dorme 5 · 4 moradores". */

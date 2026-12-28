@@ -50,7 +50,7 @@ export { contagemDasPartes, gruposDaParte } from './paginaDosSons/bibliotecaNaPa
 export const MIDIA_PESADA_BYTES = 200 * 1024 * 1024
 /** O selo do atalho pulsa neste tempo, e só ele: o som nunca espera animação. */
 export const PULSO_DO_SELO_MS = 150
-/** Os favoritos até este peso descem para a mesa antes do clique (F5): o primeiro toque soa sem esperar a rede. */
+/** Os favoritos até este peso descem para a mesa antes do clique (F5), menos o que ainda não tocou nesta sala: a ponte o segura. */
 export const PRE_CARGA_MAX_BYTES = 1024 * 1024
 /** Ainda não há seletor de quem escuta na página: tudo vai a Todos, o padrão dele. A F5 passa o alvo sempre. */
 const ALVO_TODOS: AlvoDosSons = { tipo: 'todos' }
@@ -372,7 +372,7 @@ export function PaginaSons({ motor: motorDado, medirMidia: medirNoDisco = arquiv
     }
   }, [doApp])
 
-  // Os favoritos leves descem para a mesa antes do clique: ao abrir a sala e quando a lista deles muda.
+  // Os favoritos leves que já tocaram descem para quem chega: a lista vai à ponte ao abrir a sala e quando muda.
   const preCarga = useMemo(() => midiasParaPreCarregar(biblioteca).join(' '), [biblioteca])
   useEffect(() => {
     if (doApp === null || rede === null || carregando || preCarga === '') return

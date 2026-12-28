@@ -1,4 +1,4 @@
-import { carriedItemsOf } from '../../lib/items'
+import { carriedItemsOf, type ItemChange } from '../../lib/items'
 import { itemAVenda, precoDoAcervoDeAgora, precoEmBerries } from '../../lib/loja'
 import type { AcervoDaMochila } from '../../lib/mochila/armaNaMochila'
 import { pinMasterLabel } from '../../lib/pins'
@@ -77,10 +77,13 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     return loja === null || loja.loja.pergunta === true ? null : loja
   }
 
+  /** Há quem atenda, é hora dela e a cidade não a mandou fechar (`HostScene.lojasFechadas`). */
+  const atendeAgora = (scene: HostScene, loja: LojaComDono): boolean => scene.lojasFechadas !== true && abertaAgora(loja, ctx.periodoAqui(scene.map))
+
   /** A loja tem hora: fechada (ou sem ninguém no balcão), nem a compra que pergunta ao mestre vale. */
-  const fechada = (map: MapData, pinId: string): boolean => {
-    const loja = lojaDoPino(map, pinId)
-    return loja !== null && !abertaAgora(loja, ctx.periodoAqui(map))
+  const fechada = (scene: HostScene, pinId: string): boolean => {
+    const loja = lojaDoPino(scene.map, pinId)
+    return loja !== null && !atendeAgora(scene, loja)
   }
 
   /** O "Quero" já conferido (`buyCheck`), com o lojista vendendo na hora. */
@@ -92,7 +95,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     const resposta: HostMessage = { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome }
     lembrar(playerId, pedido, resposta)
     return {
-      outbound: [{ clientId, msg: resposta }],
+      outbound: [{ clientId, msg: resposta }, ...ofertasDeNovo(scene.map, pin, token, entrega.change).map((msg) => ({ clientId, msg }))],
       applyItems: { ...ctx.backgroundSceneId(scene, world), ...entrega.change },
       seNaoGravar: () => {
         esquecer(playerId, pedido)
@@ -118,7 +121,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     const loja = achado === null ? null : lojaDoPino(scene.map, pinId)
     if (achado === null || loja === null) return recusar('unavailable')
     if (achado.token === null) return recusar('far')
-    if (!abertaAgora(loja, ctx.periodoAqui(scene.map))) return recusar('closed')
+    if (!atendeAgora(scene, loja)) return recusar('closed')
     return { playerId, scene, loja, pin: achado.pin, token: achado.token }
   }
 
@@ -129,6 +132,20 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     ofertas: ofertasDoLojista(token.mochila ?? [], prateleira(pin), quantoPaga(loja.loja), ctx.acervo(), precoDoAcervoDeAgora),
     ...(loja.loja.boato === undefined ? {} : { boato: loja.loja.boato.texto.trim() }),
   })
+
+  /**
+   * O que ela comprou já pode ser vendido: o lojista diz de novo o que compra, da mochila de depois da compra (a tela só guarda a lista da
+   * última conversa). O boato vai junto só se ela já o ouviu; comprar não é falar. A loja que não compra não diz nada. Vale também para a
+   * compra que o mestre aprovou (`respostasDoMestreNaSessao.ts`).
+   */
+  function ofertasDeNovo(map: MapData, pin: Pin, token: Token, { mochilas }: Pick<ItemChange, 'mochilas'>): HostMessage[] {
+    const loja = lojaDoPino(map, pin.id)
+    const mochila = mochilas.find((m) => m.tokenId === token.id)?.mochila
+    if (loja === null || mochila === undefined || quantoPaga(loja.loja) <= 0) return []
+    const { boato, ...ofertas } = conversa(loja, pin, { mochila })
+    const jaOuviu = comQuemOuviu(loja.loja, token.name) === loja.loja
+    return [{ ...ofertas, ...(boato === undefined || !jaOuviu ? {} : { boato }) }]
+  }
 
   function handleBalcaoFalar(clientId: string, msg: BalcaoFalarMessage, world: HostWorld): HostResult {
     const aqui = noBalcao(clientId, msg.pinId, world)
@@ -171,5 +188,5 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     }
   }
 
-  return { handleBalcaoFalar, handleBalcaoVender, venderNaHora, vendeSozinha, fechada, jaAtendido, memoriaDoBalcao: { ultimoPedido, atendidos } }
+  return { handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, venderNaHora, vendeSozinha, fechada, jaAtendido, memoriaDoBalcao: { ultimoPedido, atendidos } }
 }

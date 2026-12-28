@@ -5,6 +5,7 @@ import { MOTIVO_PADRAO_DA_RECUSA, type TrocaPlayerMessage, type EstadoDaTroca, t
 import { nomeOuAlguem } from './utilidadesDaSessao'
 import { itemAVenda } from '../../lib/loja'
 import { carriedItemsOf, type ItemChange, type ItemParaDar } from '../../lib/items'
+import type { criarBalcaoNaSessao } from './balcaoNaSessao'
 import { entregaDaVenda } from './vendaDaBanca'
 import { tradeTooBig, cleanTradeTerms, canPay, type TradeAsk } from '../../lib/troca'
 import { type TradeProposeRefusal, type HostResult, type TradeUpdate } from './resultadoDaSessao'
@@ -77,6 +78,8 @@ export interface ContextoDasRespostasDoMestre {
   findPendingTokenAction: (requestId: string) => PendingTokenAction | undefined
   pendingTokenActions: Map<string, PendingTokenAction>
   tokenActionNotices: (pending: PendingTokenAction, actorName: string) => Outbound[]
+  /** O lojista diz de novo o que compra, da mochila de depois da compra (`balcaoNaSessao.ts`). */
+  ofertasDeNovo: ReturnType<typeof criarBalcaoNaSessao>['ofertasDeNovo']
   avancarViewEpoch: () => void
 }
 
@@ -88,7 +91,7 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
     avisosDaEntrega, findPendingPurchase, pendingPurchases, randomId, sceneFor, pendingTrades, hiddenFromPlayer, askText,
     tradeTokenNow, closeTradeWith, tradeUpdateOf, openCalls, masterCallOf, findOpenCall, tokenTargetOf, pendingPointActions,
     newDiceRoll, diceOutbound, masterChat, masterChatSend, masterChatDelete, waits, findPendingTokenAction, pendingTokenActions,
-    tokenActionNotices, avancarViewEpoch,
+    tokenActionNotices, ofertasDeNovo, avancarViewEpoch,
   } = ctx
 
   const metodosDasRespostas: Pick<HostSession, 'seatOptionsUpdates' | 'approveSeatClaim' | 'denySeatClaim' | 'isSeatClaimPending' | 'approveItemRequest' | 'denyItemRequest' | 'isItemRequestPending' | 'aprovarPedidoAoNpc' | 'recusarPedidoAoNpc' | 'isPedidoAoNpcPending' | 'alvosDaEntregaDoNpc' | 'entregarDoNpc' | 'avisarEntregaDaFicha' | 'approvePurchase' | 'denyPurchase' | 'isPurchasePending' | 'proposeTrade' | 'acceptTradeCounter' | 'refuseTradeCounter' | 'cancelTrade' | 'isTradePending' | 'listCalls' | 'isCallOpen' | 'seeCall' | 'replyCall' | 'callTarget' | 'answerPointAction' | 'isPointActionPending' | 'masterRoll' | 'masterChat' | 'masterChatSend' | 'masterChatDelete' | 'expireWaits' | 'nextWaitDeadline' | 'answerTokenAction' | 'isTokenActionPending'> = {
@@ -250,8 +253,9 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
       // Fase 5: a do Acervo chega inteira e o preço sai da bolsa NA MESMA mudança; a conta é a do lojista que vende sozinho.
       const entrega = entregaDaVenda(pin.id, item, token, randomId(), itemParaElas)
       if (typeof entrega === 'string') return reply(record.clientId, { type: 'pin.buy.rejected', reason: entrega })
+      const { clientId } = record
       return {
-        outbound: [{ clientId: record.clientId, msg: { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome } }],
+        outbound: [{ clientId, msg: { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome } }, ...ofertasDeNovo(scene.map, pin, token, entrega.change).map((msg) => ({ clientId, msg }))],
         applyItems: { ...backgroundSceneId(scene, world), ...entrega.change },
       }
     },

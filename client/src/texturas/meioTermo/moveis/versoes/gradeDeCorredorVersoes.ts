@@ -13,10 +13,12 @@
  * das barras e as luvas escondidas debaixo da travessa, com o meio da caixa posto nela).
  */
 import type { VersoesDesenhadas } from '.'
+import { GRADES_QUE_ABREM } from '../../../../regras/abreEFecha/chave'
 import { hash, type Rgb } from '../../../ruido'
 import { caixa, cadeia, capsula, elipse, poligono, type Forma, type Ponto } from '../formas'
 import { contato, SOMBRA_X, SOMBRA_Y, type MaterialDaPeca } from '../motor'
 import { G, type MontarMovel } from '../contexto'
+import { montarGradeDeCorredorAberta } from '../gradeDeCorredor'
 
 // ---------- as medidas de `gradeDeCorredor.ts` ----------
 
@@ -225,4 +227,6 @@ const montarGradeArrombada: MontarMovel = (c, cena) => {
 
 export const versoesDoGradeDeCorredor: VersoesDesenhadas = {
   arrombada: montarGradeArrombada,
+  // Abre e fecha (27/12/2026): só com a chave ligada, como o nome dela no painel (`lib/mobilia/versoes.ts`).
+  ...(GRADES_QUE_ABREM ? { aberta: montarGradeDeCorredorAberta } : {}),
 }

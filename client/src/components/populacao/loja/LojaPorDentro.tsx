@@ -21,13 +21,15 @@ import { quantoPaga } from '../../../regras/populacao/loja/balcao'
 import { LETRAS_DO_BOATO } from '../../../regras/populacao/loja/boato'
 import { AJUDANTES_MAX, FILA_MAX, PAGA_MAX, PAGA_PADRAO } from '../../../regras/populacao/loja/limites'
 import { lugaresDaFila, pessoasDasLojas, type PessoaDaLoja } from '../../../regras/populacao/loja/pessoas'
-import { censoDasCasas, pessoaDaCasa } from '../../../regras/populacao/quemE'
 import { PinLojaControls, idAleatorio } from '../../PinLojaControls'
 import { Acoes, Botao } from '../../grimorio/Botao'
 import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoNum } from '../../grimorio/CampoNum'
 import { CampoTexto } from '../../grimorio/CampoTexto'
 import { GrupoAvancado } from '../../grimorio/Nota'
+import { useEventosDaqui } from '../cenaDaqui'
+import { useNomesDaCena } from '../nomesDaCena'
+import { FILA_DA_FEIRA, FILA_DO_TOQUE } from '../rotulosDosEventos'
 import './lojaPorDentro.css'
 import * as L from './rotulosDaLoja'
 
@@ -48,18 +50,24 @@ export function LojaPorDentro({ loja }: { loja: LojaComDono }) {
 function Mercadorias({ loja }: { loja: LojaComDono }) {
   const { id, banca } = loja.loja
   const pins = useMapStore((s) => s.map.pins)
+  const lojas = useMapStore((s) => s.map.moradia?.lojas)
   const pino = pins.find((p) => p.id === banca)
   const { mudarLojaPorDentro, porMercadorias, updatePin } = useMapStore.getState()
   if (pino === undefined) {
-    // Um ponto com mercadorias que já está dentro da loja serve: ninguém monta a mesma banca duas vezes.
-    const daqui = pins.filter((p) => p.loja !== undefined && loja.lugar !== null && pontoNoLugar(loja.lugar, pisoDe(p), p.x, p.y))
+    // Um ponto com mercadorias que já está dentro da loja serve: ninguém monta a mesma banca duas vezes. O de outra loja não.
+    const deOutra = new Set(lojas?.flatMap((l) => (l.id !== id && l.banca !== undefined ? [l.banca] : [])))
+    const daqui = pins.filter((p) => p.loja !== undefined && !deOutra.has(p.id) && loja.lugar !== null && pontoNoLugar(loja.lugar, pisoDe(p), p.x, p.y))
     const criar = (): void => {
       const { posto } = loja
       const balcao = useMapStore.getState().map.props.find((p) => p.id === posto?.propId)
       if (posto === null || balcao === undefined) return
       lerOAcervoSeFaltar()
+      // O jogador lê o nome do ponto: o da sala que ele não pode saber (nome escondido, sala secreta) não sai por aqui.
+      const parte = loja.lugar?.partes[0]
+      const segredo = parte?.tipo === 'sala' && (parte.raiz.secret === true || parte.raiz.room?.nameHiddenFromPlayers === true)
+      const nomeDaSala = segredo ? '' : (loja.lugar?.nome.trim() ?? '')
       const pino = buildPin(`pin_${crypto.randomUUID()}`, { x: balcao.x, y: balcao.y }, 'exclamacao')
-      porMercadorias(id, { ...pino, nome: loja.lugar?.nome.trim() || 'Balcão da loja', loja: [novaMercadoria(idAleatorio())], ...(posto.piso === 0 ? {} : { piso: posto.piso }) })
+      porMercadorias(id, { ...pino, nome: nomeDaSala || 'Balcão da loja', loja: [novaMercadoria(idAleatorio())], ...(posto.piso === 0 ? {} : { piso: posto.piso }) })
     }
     return (
       <Parte titulo={L.MERCADORIAS}>
@@ -125,17 +133,20 @@ const naLojaAgora = (gente: readonly Figurante[], lojaId: string): string =>
 /** Quem trabalha e quem espera agora, com nome. Os nomes são do censo da cena: a mesma pessoa que o "Falo com aquele ali" vai mostrar. */
 function GenteDaLoja({ loja }: { loja: LojaComDono }) {
   const map = useMapStore((s) => s.map)
-  const populacao = useAdventureStore((s) => s.adventure?.populacao)
+  const nome = useNomesDaCena()
   const daSessao = useAdventureStore(periodoDaSessao)
   const sceneId = cenaAbertaDaVida()
   const daqui = useVidaStore((s) => naLojaAgora(s.gente.get(sceneId) ?? SEM_GENTE, loja.loja.id)).split(' ')
   const { id, fila, equipe } = loja.loja
   const { mudarLojaPorDentro } = useMapStore.getState()
   const periodo = periodoDaCena(map, daSessao)
-  const censo = censoDasCasas(map, sceneId, populacao)
+  // Os eventos da cidade: a feira põe gente na fila de toda loja; o toque de recolher fecha a loja e manda a fila para casa.
+  const eventos = useEventosDaqui()
+  const toque = eventos?.todosEmCasa === true
+  const daFeira = toque ? 0 : (eventos?.filaDaFeira ?? 0)
   // Quem está mesmo lá agora vem do passo da gente; a conta sem relógio só diz quem é a equipe.
   const doRelogio = new Map(daqui.map((linha) => linha.split('|')).map(([chave, papel, lugar, fase]) => [chave, { naFila: papel === 'fila', lugar: Number(lugar), chegou: fase === 'atende' }]))
-  const equipeDele = pessoasDasLojas(map, periodo, 0).filter((p) => p.lojaId === id && (p.papel === 'ajuda' || p.papel === 'vigia'))
+  const equipeDele = pessoasDasLojas(map, periodo, 0, daFeira).filter((p) => p.lojaId === id && (p.papel === 'ajuda' || p.papel === 'vigia'))
   const moradores = moradiaDaCena(map).casas.flatMap((c) => c.quem.map((n) => ({ casa: c.casa.id, n })))
   const naFila = moradores
     .flatMap((quem) => {
@@ -143,13 +154,13 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
       return dele?.naFila === true ? [{ quem, ...dele }] : []
     })
     .sort((a, b) => a.lugar - b.lugar)
-  const nome = (m: PessoaDaLoja['quem']): string => pessoaDaCasa(censo, m)?.nome ?? 'Alguém'
   const chegou = (m: PessoaDaLoja['quem']): boolean => doRelogio.get(chaveDoMorador(m))?.chegou === true
   const falta = (equipe?.ajudantes ?? 0) + (equipe?.vigia === true ? 1 : 0) - equipeDele.length
   const daFicha = map.tokens.find((t) => t.id === loja.ficha)
   const balcao = map.props.find((p) => p.id === loja.posto?.propId)
-  const semLugar = fila !== undefined && balcao !== undefined && lugaresDaFila(map, balcao, 1).length === 0
-  const aberta = loja.falta === null && loja.abre.includes(periodo)
+  const temFila = fila !== undefined || daFeira > 0
+  const semLugar = temFila && balcao !== undefined && lugaresDaFila(map, balcao, 1).length === 0
+  const aberta = !toque && loja.falta === null && loja.abre.includes(periodo)
   return (
     <>
       <Parte titulo={L.EQUIPE}>
@@ -164,17 +175,18 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
         />
         {falta > 0 && loja.falta === null && <p className="pop-moradia__falta">{L.faltaNaEquipe(falta)}</p>}
       </Parte>
-      <Parte titulo={L.FILA} resumo={fila === undefined || naFila.length === 0 ? undefined : `${naFila.length}`}>
+      <Parte titulo={L.FILA} resumo={!temFila || naFila.length === 0 ? undefined : `${naFila.length}`}>
         <CampoLiga rotulo={L.FILA} ajuda={L.AJUDA_DA_FILA} ligado={fila !== undefined} onChange={(liga) => mudarLojaPorDentro(id, { fila: liga ? FILA_AO_LIGAR : null })} />
-        {fila !== undefined && (
+        {temFila && (
           <>
-            <CampoNum rotulo={L.FREGUESES} valor={fila} min={1} max={FILA_MAX} onChange={(n) => mudarLojaPorDentro(id, { fila: n })} />
+            {fila !== undefined && <CampoNum rotulo={L.FREGUESES} valor={fila} min={1} max={FILA_MAX} onChange={(n) => mudarLojaPorDentro(id, { fila: n })} />}
+            {aberta && daFeira > (fila ?? 0) && <p className="gr-nota">{FILA_DA_FEIRA}</p>}
             {semLugar ? (
               <p className="pop-moradia__falta">{L.FILA_SEM_LUGAR}</p>
             ) : !aberta ? (
-              <p className="gr-nota">{L.FILA_SEM_HORA}</p>
+              <p className="gr-nota">{toque ? FILA_DO_TOQUE : L.FILA_SEM_HORA}</p>
             ) : naFila.length === 0 ? (
-              <p className="gr-nota">{pessoasDasLojas(map, periodo, 0).some((p) => p.lojaId === id && p.papel === 'fila') ? L.NINGUEM_NA_FILA : L.FILA_SEM_GENTE}</p>
+              <p className="gr-nota">{pessoasDasLojas(map, periodo, 0, daFeira).some((p) => p.lojaId === id && p.papel === 'fila') ? L.NINGUEM_NA_FILA : L.FILA_SEM_GENTE}</p>
             ) : (
               <ListaDaLoja rotulo={L.NA_FILA_AGORA} ordem pessoas={naFila.map((m) => ({ chave: chaveDoMorador(m.quem), nome: nome(m.quem), faz: L.oQueFaz('fila', m.chegou) }))} />
             )}

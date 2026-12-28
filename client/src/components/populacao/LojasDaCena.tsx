@@ -7,6 +7,7 @@ import { useId, useState } from 'react'
 import type { Periodo } from '../../types/map'
 import type { LugarDaCena } from '../../regras/moradia/lugares'
 import { type CasaComGente, chaveDoMorador, type LojaComDono, moradiaDaCena, type Morador } from '../../regras/moradia/quemMoraOnde'
+import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { CampoSel } from '../grimorio/CampoTexto'
@@ -16,9 +17,12 @@ import { FichaDaPagina } from '../livro/FichaDaPagina'
 import { NOME_DA_HORA } from '../vida/rotulosDaVida'
 import { LOJA_COMPLETA } from '../../regras/populacao/loja/chave'
 import { enquadrarOLugar } from './CasasDaCena'
+import { useEventosDaqui } from './cenaDaqui'
 import { LojaPorDentro } from './loja/LojaPorDentro'
+import { useNomesDaCena } from './nomesDaCena'
 import './moradia.css'
 import * as M from './rotulosDaMoradia'
+import { FECHADA_PELO_TOQUE } from './rotulosDosEventos'
 
 const HORAS: readonly Periodo[] = ['dia', 'tarde', 'noite']
 const AUTOMATICO = ''
@@ -35,7 +39,15 @@ export function LojasDaCena() {
   const map = useMapStore((s) => s.map)
   const { casas, lojas, lugares } = moradiaDaCena(map)
   const [aberta, setAberta] = useState<string | null>(null)
-  const daLista = lugares.filter((l) => l.balcoes.length > 0 || l.comodoDeLoja || lojas.some((j) => j.lugar?.id === l.id))
+  const daLista = M.lugaresDeLoja({ lojas, lugares })
+  const eventos = useEventosDaqui()
+  const periodo = useAdventureStore(periodoDaSessao)
+  // O toque de recolher fecha a loja que abriria nesta hora; a que já não abre continua dizendo por quê.
+  const estadoDe = (loja: LojaComDono | null): string => {
+    if (loja === null) return 'fechada'
+    if (eventos?.todosEmCasa === true && loja.falta === null && loja.abre.includes(periodo)) return FECHADA_PELO_TOQUE
+    return M.estadoDaLoja(loja, quemAtende(loja))
+  }
   const linhas: LinhaDeLoja[] = [
     ...lojas.filter((l) => l.lugar === null).map((loja, i) => ({ chave: loja.loja.id, nome: M.nomeDoLugar(null, daLista.length + i, 'Loja'), lugar: null, loja })),
     ...daLista.flatMap((lugar, i): LinhaDeLoja[] => {
@@ -43,9 +55,14 @@ export function LojasDaCena() {
       return dele.length === 0 ? [{ chave: lugar.id, nome, lugar, loja: null }] : dele.map((loja, k) => ({ chave: k === 0 ? lugar.id : `${lugar.id}+${loja.loja.id}`, nome, lugar, loja }))
     }),
   ]
-  // Os nomes das casas são os da outra ficha: a mesma ordem, a mesma numeração.
-  const comCama = lugares.filter((l) => l.leitos.length > 0 || casas.some((c) => c.lugar?.id === l.id))
-  const nomeDaCasa = (casa: CasaComGente): string => M.nomeDoLugar(casa.lugar, comCama.findIndex((l) => l.id === casa.lugar?.id), 'Casa')
+  const nomeDe = useNomesDaCena()
+  const nomeDaFicha = (id: string): string => map.tokens.find((t) => t.id === id)?.name.trim() || M.ALGUEM
+  const quemAtende = (l: LojaComDono): string | null => (l.ficha !== null ? nomeDaFicha(l.ficha) : l.dono === null ? null : nomeDe(l.dono))
+  // A pessoa com a casa dela, que tem o nome da outra ficha: dois moradores de mesmo nome não se confundem.
+  const pessoaDaLista = (m: Morador): string => {
+    const lugar = casas.find((c) => c.casa.id === m.casa)?.lugar ?? null
+    return M.moradorDaCasa(nomeDe(m), lugar === null ? '' : M.nomeDaCasa(lugar, { casas, lugares }))
+  }
   return (
     <FichaDaPagina id="pop-lojas" titulo={M.LOJAS_DESTA_CENA} icone="loja" padrao lazy resumo={M.resumoDasLojas(lojas.length)}>
       {linhas.length === 0 ? (
@@ -53,7 +70,7 @@ export function LojasDaCena() {
       ) : (
         <ul className="pop-zonas" aria-label={M.LOJAS_DESTA_CENA}>
           {linhas.map(({ chave, nome, lugar, loja }) => (
-            <LinhaDaLoja key={chave} nome={nome} lugar={lugar} loja={loja} casas={casas} nomeDaCasa={nomeDaCasa} lojas={lojas} aberta={aberta === chave} onAlternar={() => setAberta(aberta === chave ? null : chave)} />
+            <LinhaDaLoja key={chave} nome={nome} lugar={lugar} loja={loja} estado={estadoDe(loja)} casas={casas} pessoaDaLista={pessoaDaLista} quem={loja === null ? null : quemAtende(loja)} lojas={lojas} aberta={aberta === chave} onAlternar={() => setAberta(aberta === chave ? null : chave)} />
           ))}
         </ul>
       )}
@@ -65,14 +82,18 @@ interface LinhaDaLojaProps {
   nome: string
   lugar: LugarDaCena | null
   loja: LojaComDono | null
+  /** A linha pequena embaixo do nome: as horas e quem atende, ou por que está fechada. */
+  estado: string
   casas: readonly CasaComGente[]
   lojas: readonly LojaComDono[]
-  nomeDaCasa: (casa: CasaComGente) => string
+  pessoaDaLista: (morador: Morador) => string
+  /** O nome de quem atende; `null` = ninguém. */
+  quem: string | null
   aberta: boolean
   onAlternar: () => void
 }
 
-function LinhaDaLoja({ nome, lugar, loja, casas, lojas, nomeDaCasa, aberta, onAlternar }: LinhaDaLojaProps) {
+function LinhaDaLoja({ nome, lugar, loja, estado, casas, lojas, pessoaDaLista, quem, aberta, onAlternar }: LinhaDaLojaProps) {
   const corpoId = useId()
   return (
     <li className="pop-zona">
@@ -80,7 +101,7 @@ function LinhaDaLoja({ nome, lugar, loja, casas, lojas, nomeDaCasa, aberta, onAl
         <span className="pop-moradia__ponto" data-estado={loja === null ? 'vazia' : loja.falta === null ? 'mora' : 'falta'} aria-hidden="true" />
         <span className="pop-zona__txt">
           <b>{nome}</b>
-          <small>{loja === null ? 'fechada' : M.estadoDaLoja(loja)}</small>
+          <small className="pop-moradia__estado">{estado}</small>
         </span>
         <span />
         <span className="pop-zona__seta" aria-hidden="true">
@@ -89,7 +110,7 @@ function LinhaDaLoja({ nome, lugar, loja, casas, lojas, nomeDaCasa, aberta, onAl
       </button>
       {aberta && (
         <div id={corpoId} className="pop-zona__corpo">
-          {loja === null ? lugar !== null && <LojaFechada lugar={lugar} /> : <CorpoDaLoja nome={nome} loja={loja} casas={casas} lojas={lojas} nomeDaCasa={nomeDaCasa} />}
+          {loja === null ? lugar !== null && <LojaFechada lugar={lugar} /> : <CorpoDaLoja nome={nome} loja={loja} casas={casas} lojas={lojas} pessoaDaLista={pessoaDaLista} quem={quem} />}
         </div>
       )}
     </li>
@@ -112,7 +133,7 @@ function LojaFechada({ lugar }: { lugar: LugarDaCena }) {
   )
 }
 
-function CorpoDaLoja({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaProps, 'nome' | 'casas' | 'lojas' | 'nomeDaCasa'> & { loja: LojaComDono }) {
+function CorpoDaLoja({ nome, loja, casas, lojas, pessoaDaLista, quem }: Pick<LinhaDaLojaProps, 'nome' | 'casas' | 'lojas' | 'pessoaDaLista' | 'quem'> & { loja: LojaComDono }) {
   const horasId = useId()
   const { id } = loja.loja
   const store = useMapStore.getState
@@ -138,7 +159,7 @@ function CorpoDaLoja({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaP
               })}
             </Acoes>
           </div>
-          {loja.falta !== 'balcao' && casas.length > 0 && <QuemAtende nome={nome} loja={loja} casas={casas} lojas={lojas} nomeDaCasa={nomeDaCasa} />}
+          {loja.falta !== 'balcao' && casas.length > 0 && <QuemAtende nome={nome} loja={loja} casas={casas} lojas={lojas} pessoaDaLista={pessoaDaLista} quem={quem} />}
           {LOJA_COMPLETA && <LojaPorDentro loja={loja} />}
         </>
       )}
@@ -172,21 +193,16 @@ function PorAlguemPerto({ loja }: { loja: LojaComDono }) {
   )
 }
 
-function QuemAtende({ nome, loja, casas, lojas, nomeDaCasa }: Pick<LinhaDaLojaProps, 'nome' | 'casas' | 'lojas' | 'nomeDaCasa'> & { loja: LojaComDono }) {
+function QuemAtende({ nome, loja, casas, lojas, pessoaDaLista, quem }: Pick<LinhaDaLojaProps, 'nome' | 'casas' | 'lojas' | 'pessoaDaLista' | 'quem'> & { loja: LojaComDono }) {
   // Uma pessoa cuida de uma loja só: quem o mestre pôs em outra não entra na lista.
   const emOutra = new Set(lojas.flatMap((l) => (l.loja.id !== loja.loja.id && l.loja.dono !== undefined ? [chaveDoMorador(l.loja.dono)] : [])))
   const pessoas = new Map<string, Morador>()
   for (const c of casas) for (const n of c.quem) if (!emOutra.has(chaveDoMorador({ casa: c.casa.id, n }))) pessoas.set(chaveDoMorador({ casa: c.casa.id, n }), { casa: c.casa.id, n })
-  const rotulo = (m: Morador): string => {
-    const casa = casas.find((c) => c.casa.id === m.casa)
-    return M.moradorDaCasa(m.n, casa === undefined ? '' : nomeDaCasa(casa))
-  }
-  const daFicha = useMapStore((s) => s.map.tokens.find((t) => t.id === loja.ficha)?.name)
   const doMestre = loja.loja.dono !== undefined && pessoas.has(chaveDoMorador(loja.loja.dono))
   return (
     <CampoSel
       rotulo={`${M.QUEM_ATENDE} em ${nome}`}
-      opcoes={[...(loja.ficha === null ? [] : [{ valor: loja.ficha, rotulo: M.aFichaAtende(daFicha ?? 'Alguém') }]), { valor: AUTOMATICO, rotulo: M.oAppEscolhe(doMestre || loja.dono === null ? null : rotulo(loja.dono)) }, ...[...pessoas].map(([valor, m]) => ({ valor, rotulo: rotulo(m) }))]}
+      opcoes={[...(loja.ficha === null ? [] : [{ valor: loja.ficha, rotulo: M.aFichaAtende(quem ?? M.ALGUEM) }]), { valor: AUTOMATICO, rotulo: M.oAppEscolhe(doMestre || loja.dono === null ? null : pessoaDaLista(loja.dono)) }, ...[...pessoas].map(([valor, m]) => ({ valor, rotulo: pessoaDaLista(m) }))]}
       valor={loja.ficha !== null ? loja.ficha : doMestre && loja.loja.dono !== undefined ? chaveDoMorador(loja.loja.dono) : AUTOMATICO}
       onChange={(valor) => valor !== loja.ficha && useMapStore.getState().mudarLoja(loja.loja.id, { dono: pessoas.get(valor) ?? null })}
     />

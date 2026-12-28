@@ -25,10 +25,11 @@ import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { TERRENO_NEUTRO, terrenoDaCena, type TerrenoDaCena } from '../../regras/movimento/terreno'
 import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import { nomeDoJogadorNoHistorico } from '../../lib/ajusteDaFicha'
+import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
 import { type Outbound, type AppliedMove, type TravelCancelled, type FrozenTravel } from './tiposDosPedidos'
 import { objetoEscondidoDosJogadores, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
 import { isPointKnown } from '../../lib/knownPath'
-import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
+import { escondidosDosJogadores, mapaDoPasso, semAParedeSobEla } from '../../lib/nevoa/escondidoDosJogadores'
 import { alcancaPino } from '../../regras/alcance'
 import { soNaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import { type HostSessionOptions } from '../contratoDaSessao'
@@ -56,6 +57,7 @@ export interface ContextoDoMovimento {
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
   reply: (clientId: string, msg: HostMessage) => HostResult
   occupantsSeenBy: (playerId: string, map: MapData) => readonly Token[] | undefined
+  secretReveals: Map<string, Set<string>>
   validTravel: (playerId: string, pinId: string, exitId: string, world: HostWorld, withKey?: boolean, passaCadeado?: boolean, tokenIds?: readonly string[], chosenReach?: number) => TravelCheck
 }
 
@@ -65,7 +67,7 @@ type PassoDoVeiculo = { ok: true; vehicleId: string; x: number; y: number; rumo?
 export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   const {
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
-    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, validTravel,
+    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
   } = ctx
 
   const { folegoDoPasso } = criarFolegoNaSessao(options.now ?? Date.now)
@@ -97,7 +99,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     paredesDoJogador: readonly Wall[],
     blocosNoHost: number,
     muralha: readonly ParedeDoPasso[],
-    aVista: Pick<TokenMoveOptions, 'aguaAVista' | 'terreno'> & Pick<NonNullable<TokenMoveOptions['batalha']>, 'vaosDoJogador'>,
+    aVista: Pick<TokenMoveOptions, 'aguaAVista' | 'terreno' | 'salasAbertas'> & Pick<NonNullable<TokenMoveOptions['batalha']>, 'vaosDoJogador'>,
   ): Wall[] {
     // L7 (MUR): a Muralha é parede que ele conhece: entra na conta "só com o que ele conhece" também.
     // A água e o poço seguram aqui como no passo de verdade: se foram eles que pararam a ficha, não foi parede.
@@ -105,6 +107,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
       occupants,
       aguaAVista: aVista.aguaAVista,
       terreno: aVista.terreno,
+      salasAbertas: aVista.salasAbertas,
       batalha: { paredesDoJogador, comCaminho: true, muralha, vaosDoJogador: aVista.vaosDoJogador },
     })
     if (!soConhecidas.ok || soConhecidas.blocos === undefined || soConhecidas.blocos <= blocosNoHost || soConhecidas.caminho === undefined) return []
@@ -126,7 +129,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // BARRANCO: o que ele vê do barranco (o do recorte) também segura a conta dele.
     // OBJETO QUE BARRA: e o objeto grande que ele vê (os do recorte), menos o que contém a ficha.
     // JEITO DE ANDAR (22/12/2026, item 22): e menos o que ela sobrevoa ou escala.
-    return recorte === undefined || recorte.id !== mapId ? null : paredesParaAndarDaFicha(mapaDoPiso(recorte, pisoDe(ficha)).walls, recorte, ficha)
+    return recorte === undefined || recorte.id !== mapId ? null : paredesParaAndarDaFicha(semAParedeSobEla(mapaDoPiso(recorte, pisoDe(ficha)).walls, ficha), recorte, ficha)
   }
 
   /**
@@ -216,6 +219,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // MAPA-MUNDI: a caravana é do mestre. O jogador nem recebe a própria ficha
     // aqui; um pedido com o id dela (guardado da cena de antes) é travado.
     if (isWorldMap(scene.map)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
+    // A FICHA QUE NÃO É DELA: a mesma recusa esteja ela nesta cena ou não. Dizer que não a conhece contaria quais ids estão aqui.
+    if (!(ownership[playerId] ?? []).includes(msg.tokenId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'not_owner' })
     // VOLTO JÁ: a ficha de quem saiu da mesa fica travada, como a que o mestre trava.
     if (awayPlayers.has(playerId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
     // CLICAR PARA ANDAR: o mestre desligou a caminhada nesta cena; o arrasto (sem a marca) segue.
@@ -228,10 +233,10 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const carriedIds = new Set(carriedBy(scene.map, msg.tokenId).map((t) => t.id))
     // VEÍCULO: a ficha do jogador a bordo. Passageiro que não é o motorista não
     // anda (andar sozinho o derrubaria do veículo, e quem dirige é o primeiro a
-    // bordo): a recusa diz "desça para andar". Só para a ficha DELE — a de
-    // outro lê `not_owner` no `validateTokenMove`, sem saber que vai a bordo.
+    // bordo): a recusa diz "desça para andar". Só a ficha DELE chega aqui — a de
+    // outro já leu `not_owner`, sem saber que vai a bordo.
     const carrier = vehicleCarrying(scene.map, msg.tokenId)
-    if (carrier !== null && (ownership[playerId] ?? []).includes(msg.tokenId) && driverOf(scene.map, carrier.id) !== msg.tokenId) {
+    if (carrier !== null && driverOf(scene.map, carrier.id) !== msg.tokenId) {
       return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'a_bordo' })
     }
     // O MOTORISTA leva o veículo e todos a bordo: nenhum deles ocupa a casa para onde o grupo vai.
@@ -240,19 +245,26 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // PISOS: só as paredes (e as fichas) do piso da ficha seguram o passo — o piso de cima não é teto aqui.
     const piso = tokenPisoOf(msg.tokenId, scene.map)
     // JEITO DE ANDAR (22/12/2026, item 22): o motorista passa por onde o veículo passa (o bote que nada).
-    const floorMap = mapaComOJeitoDoVeiculo(mapaDoPiso(scene.map, piso), msg.tokenId, carrier)
+    // A sala secreta que ela já descobriu está na tela dela: o barranco e o vão de lá seguram, a pé e dirigindo.
+    const salasAbertas = existingMemory(playerId, scene.map, piso)?.secretRooms
+    // REVELAR PARA ELA: a zona que o mestre abriu só a ela não esconde nada na tela dela, e o que há lá segura o passo dela.
+    const mapaDela = semAsZonasAbertasA(scene.map, playerId, secretReveals)
+    const quemAnda = scene.map.tokens.find((t) => t.id === msg.tokenId)
+    const doPiso = mapaComOJeitoDoVeiculo(mapaDoPiso(mapaDela, piso), msg.tokenId, carrier)
+    const floorMap = quemAnda === undefined ? doPiso : mapaDoPasso(doPiso, quemAnda, { olhos: [], descobertas: salasAbertas })
     // B6: o host pede as casas andadas (`comCaminho`) para o caminho andado; a resposta ao jogador não as leva.
     // OBJETO QUE BARRA: sem tela dessa cena ele não está vendo objeto nenhum, e as paredes dele são só as do
     // mapa e do barranco: o objeto barra no host (`validateTokenMove`) sem entrar no que ele "conhece".
     const ficha = floorMap.tokens.find((t) => t.id === msg.tokenId)
     const terreno = terrenoNaTela(playerId, scene.map, ficha, carrier !== null)
     // L7 (MUR): a Muralha de pé na batalha da cena é parede para o passo dele (a mesma regra da Arena e do treino).
+    const vaosAVista = vaosDaTela(playerId, scene.map.id)
     const batalha = emBatalha(scene)
       ? {
           paredesDoJogador: ficha === undefined ? [] : (paredesDoRecorte(playerId, scene.map.id, ficha) ?? paredesDoChaoParaAFicha(floorMap.walls, floorMap, ficha)),
           comCaminho: true,
           muralha: paredesDaMuralhaDaCena(scene, floorMap.grid),
-          vaosDoJogador: vaosDaTela(playerId, scene.map.id),
+          vaosDoJogador: vaosAVista,
         }
       : undefined
     // "Objeto no caminho" só do objeto que está na tela DELE; o que ele não vê barra igual e responde como parede.
@@ -267,10 +279,9 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const ate = folego === null || ficha === undefined ? msg : ateOndeOFolegoDeixa(scene.map, ficha, msg, folego.resta)
     // O ARRASTO DE QUEM DIRIGE (26/12/2026): quem anda é o veículo, pose por pose. A ficha dela só responde pela posse e pela
     // trava, no lugar em que está. Sem trilha que sirva (página antiga, o mapa mudou no meio do gesto), o passo reto de sempre.
-    const deQuemE = (ownership[playerId] ?? []).includes(msg.tokenId)
-    const arrasto = msg.trilha === undefined || !deQuemE || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(scene.map, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, peca: pecaAVista, lugar: lugarNaTela(playerId, scene.map) })
+    const arrasto = msg.trilha === undefined || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(mapaDela, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, vaos: vaosAVista, peca: pecaAVista, lugar: lugarNaTela(playerId, scene.map), salasAbertas })
     const alvo = arrasto === null || ficha === undefined ? { x: ate.x, y: ate.y, occupants } : { x: ficha.x, y: ficha.y, occupants: [] }
-    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, terreno })
+    const result = validateTokenMove(floorMap, { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, vaosAVista, terreno, salasAbertas })
     if (!result.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: result.reason })
     const semFolego = ate !== msg && ate.x === ficha?.x && ate.y === ficha.y
     if (folego !== null && semFolego && result.landing === undefined) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked', folego: folego.noFio() })
@@ -286,7 +297,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'congelado' })
     // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`), ou o arrasto dele, já andado.
     const lugarConhecido = lugarNaTela(playerId, scene.map)
-    const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(scene.map, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, pecaAVista, lugarConhecido, encaixa: batalha === undefined })
+    const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(mapaDela, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, vaosAVista, salasAbertas, pecaAVista, lugarConhecido, encaixa: batalha === undefined })
     if (drive !== null && !drive.ok) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: drive.reason })
     // MODO BATALHA: os blocos aceitos somam no caminho andado (no mestre; com terreno que pesa, o custo) e vão na resposta.
     const blocos = result.blocos === undefined ? {} : { blocos: result.blocos }
@@ -296,7 +307,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     }
     // ESBARRÃO (regra de 27/10): a parede que barrou passa a valer para ele e o mestre fica sabendo.
     // A resposta ao jogador não muda de forma: quem mostra a parede é o próximo recorte dele.
-    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha, { aguaAVista, terreno, vaosDoJogador: batalha.vaosDoJogador })
+    const esbarrao = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha, { aguaAVista, terreno, salasAbertas, vaosDoJogador: batalha.vaosDoJogador })
     if (esbarrao.length > 0) {
       const memoria = existingMemory(playerId, scene.map)
       // A da imagem importada nasce com `hidden` e não é segredo (item 27): esbarrar nela é esbarrar em parede comum.
@@ -323,7 +334,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
     // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
     const moved = drive === null ? { tokenId: msg.tokenId, x: result.x, y: result.y } : { tokenId: drive.vehicleId, x: drive.x, y: drive.y }
-    const doDisco = drive === null || carrier === null || temCorpo(carrier) || ficha === undefined || msg.trilha === undefined || batalha !== undefined ? undefined : caminhoDoDisco(scene.map, carrier, ficha, msg.trilha.map(([x, y, rotation]) => ({ x, y, rotation })), drive)
+    const doDisco = drive === null || carrier === null || temCorpo(carrier) || ficha === undefined || msg.trilha === undefined || batalha !== undefined ? undefined : caminhoDoDisco(mapaDela, carrier, ficha, msg.trilha.map(([x, y, rotation]) => ({ x, y, rotation })), drive, salasAbertas)
     const caminho = drive?.caminho ?? doDisco
     const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world), ...rumo, ...(caminho === undefined ? {} : { caminho }) }
     // VEÍCULO: dirigindo, quem anda é o grupo inteiro a bordo — o pedido de
@@ -369,7 +380,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     driverId: string,
     x: number,
     y: number,
-    { encaixa, lugarConhecido, pecaAVista, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean; pecaAVista: (paredeId: string) => boolean },
+    { encaixa, lugarConhecido, pecaAVista, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista' | 'vaosAVista' | 'salasAbertas'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean; pecaAVista: (paredeId: string) => boolean },
   ): PassoDoVeiculo | null {
     const target = driveTarget(map, driverId, x, y)
     const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
@@ -386,8 +397,9 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (!temCorpo(vehicle)) return emTerra(target) ?? { ok: true, ...target }
     // V3 (26/12/2026): o meio passa; o corpo inteiro também precisa passar, e chega de lado meia casa no máximo para caber. Na
     // batalha as casas mandam: sem esse acerto. A recusa só diz que foi um objeto se passaria sem os que ela está vendo.
-    const passo = passoDoCorpo(map, vehicle, target, { encaixa, escondidos })
-    if (passo === null) return { ok: false, reason: passoDoCorpo(map, vehicle, target, { encaixa, escondidos, ignora: pecaAVista }) === null ? 'wall' : 'objeto' }
+    const doPasso = mapaDoPasso(map, vehicle, { olhos: [], descobertas: aVista.salasAbertas })
+    const passo = passoDoCorpo(doPasso, vehicle, target, { encaixa, escondidos })
+    if (passo === null) return { ok: false, reason: passoDoCorpo(doPasso, vehicle, target, { encaixa, escondidos, ignora: pecaAVista }) === null ? 'wall' : 'objeto' }
     return emTerra(passo) ?? { ok: true, vehicleId: vehicle.id, x: passo.x, y: passo.y, rumo: passo.rotation }
   }
 
