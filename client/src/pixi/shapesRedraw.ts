@@ -62,7 +62,7 @@ export type ShapesLayer = (typeof SHAPES_LAYERS)[number]
  * Os tipos que, sozinhos na seleção, só têm o contorno do grupo como destaque
  * (sem alça própria) e andam pelo arrasto da seleção (`moveSelectionLive`).
  */
-export const TIPOS_SO_COM_CONTORNO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['carimbo', 'pin', 'zone', 'agua', 'barranco', 'abismo'])
+export const TIPOS_SO_COM_CONTORNO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['carimbo', 'pin', 'zone', 'agua', 'barranco', 'abismo', 'trilho'])
 
 /**
  * O contorno do grupo (`areaOutline`) aparece: com 2+ itens, ou com um sozinho

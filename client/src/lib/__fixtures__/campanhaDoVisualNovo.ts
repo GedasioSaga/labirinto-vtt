@@ -12,7 +12,7 @@ import type { Documento } from '../../documentos/tipos'
 import type { ChatEntry } from '../../net/protocol'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
-import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
+import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from '../adventure'
 import type { CasaDaBarra } from '../barraDoMestre/tipos'
@@ -145,6 +145,17 @@ const CASA_QUEIMADA = sala('r_casa_queimada', 'Casa queimada', retangulo(2, 7, 6
   },
 })
 
+/** TRILHOS (28/12/2026): a linha que a Nara vê, com ponte e nome, e a secreta que a cruza. */
+export const NOME_DA_LINHA = 'Rota do contrabando'
+const TRILHO_DA_VILA: Trilho = {
+  id: 'trilho_da_vila',
+  pontos: [{ x: 1 * CASA, y: 14 * CASA }, { x: 4 * CASA, y: 14 * CASA }, { x: 7 * CASA, y: 14.2 * CASA }, { x: 10 * CASA, y: 14 * CASA }],
+  tipo: 'metro',
+  bitola: 1.2,
+  trechos: [{ jeito: 'ponte', de: 0.5, ate: 1.25 }],
+}
+const TRILHO_SECRETO: Trilho = { id: 'trilho_secreto', pontos: [{ x: 6 * CASA, y: 12 * CASA }, { x: 6 * CASA, y: 15 * CASA }], tipo: 'mina', bitola: 0.6, nome: NOME_DA_LINHA, secret: true }
+
 export function cenaDaVilaNova(): MapData {
   return {
     ...createEmptyMap('map_vila_nova', 'Vila nova', LARGURA, ALTURA, CASA),
@@ -163,6 +174,7 @@ export function cenaDaVilaNova(): MapData {
       { id: 'agua_rio', tipo: 'rio', pontos: [{ x: 0, y: 160 }, { x: 640, y: 192 }, { x: 1280, y: 160 }], cor: '#4a7f9a', largura: 1.5 },
       { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true },
     ],
+    trilhos: [{ ...TRILHO_DA_VILA, nome: 'Linha do porto' }, TRILHO_SECRETO],
     tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' })],
     regions: [CASA_QUEIMADA, sala('r_porao_da_vila', 'Porão', retangulo(12, 9, 4, 4), { custoDeAndar: 1.5 })],
     props: [
@@ -456,6 +468,8 @@ export function cenaTorta(): Record<string, unknown> {
     efeitosNasFichas: {},
     movement: { maxStepCells: 7, terreno: { agua: 99, escalar: 'muito' } },
     bordasVistas: [{ id: '0,0', p: 'AAAA' }],
+    trilhosVistos: [{ id: '0,0', p: 'AAAA' }],
+    trilhos: [{ id: 'sem_pontos', pontos: [] }, { ...TRILHO_DA_VILA, nome: 7, bitola: 99, trechos: [{ jeito: 'voar', de: 0, ate: 0.25 }, { jeito: 'ponte', de: 0.5, ate: 99 }] }],
     areasVistas: [{ id: 'area-0', cor: '#ffffff', forca: 1, faixas: [[0, 0, 1]] }],
     tokens: [
       { ...HEROINA, movimento: 'voa' },
@@ -490,6 +504,7 @@ export function cenaTortaAberta(): Partial<MapData> {
     bordas: { beira: { ligado: true, valor: 100 }, encontro: { ligado: true, valor: 65, texturas: { conves: 'reta' } } },
     coberturas: { telhado: { ligado: true, forca: 20 } },
     movement: { maxStepCells: 7, terreno: { agua: 5 } },
+    trilhos: [{ ...TRILHO_DA_VILA, bitola: 2, trechos: [{ jeito: 'ponte', de: 0.5, ate: 3 }] }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
     walls: [muro, janela],
     lights: [{ ...LAMPADA, forma: { cone: 10, giro: 45 } }],

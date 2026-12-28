@@ -19,9 +19,11 @@ import { moverForma } from './agua/bolinhas'
 import { aguaNoPonto, caixaDaAgua } from './agua/forma'
 import { comAguas } from './agua/dados'
 import { comBarranco, escalaDoBarranco, geosDoBarranco, riscoPerto } from './barranco'
+import { CAMADA_DOS_TRILHOS, trilhoNoPonto } from './trilhosNaSelecao'
 import { abismoNoPonto, CAMADA_DO_ABISMO, comAbismos } from './abismo'
 import { contextoDeCamadas, type CamposDeCamadas } from './camadas/consulta'
 import { carimboNoPonto } from './carimbos'
+import { desenhoFicaSobAsSalas } from './desenhoSobAsSalas'
 import { pisoDe } from './pisos'
 import { REVEAL_BRUSH_CELL } from './revealBrushCell'
 
@@ -180,7 +182,7 @@ export function semItensDoTerreno(map: MapData, aguas: ReadonlySet<string>, risc
 // ─────────────────────────────────────────────────────────────
 
 /** O que a Borracha geral e o clique do Selecionar acham no Terreno: o carimbo, o risco do Barranco ou a água. */
-export type AcertoNoTerreno = Selection & { kind: 'carimbo' | 'barranco' | 'abismo' | 'agua' }
+export type AcertoNoTerreno = Selection & { kind: 'carimbo' | 'barranco' | 'abismo' | 'agua' | 'trilho' }
 
 /**
  * O que está no Terreno debaixo do ponto, de cima para baixo como a tela
@@ -205,6 +207,11 @@ export function terrenoNoPonto(
     const id = riscoPerto(geosDoBarranco(map.barranco, piso, map.grid), ponto, 10 * escalaDoBarranco(map.grid))
     if (id !== null) return { acerto: { kind: 'barranco', id }, travada: travadaDe(CAMADA_DO_BARRANCO) }
   }
+  // TRILHO: abaixo do risco e acima do abismo e da água, que a ponte dele atravessa por cima.
+  if (map.trilhos !== undefined && camadas.mestreVe(CAMADA_DOS_TRILHOS)) {
+    const trilho = trilhoNoPonto(map.trilhos, piso, map.grid, ponto)
+    if (trilho !== null) return { acerto: { kind: 'trilho', id: trilho.id }, travada: travadaDe(CAMADA_DOS_TRILHOS) }
+  }
   // ABISMO: a boca inteira acerta, abaixo do risco (a linha fina ganha) e acima da água (área maior).
   if (map.abismos !== undefined && map.abismos.length > 0 && camadas.mestreVe(CAMADA_DO_ABISMO)) {
     const abismo = abismoNoPonto(map.abismos, piso, ponto)
@@ -215,4 +222,22 @@ export function terrenoNoPonto(
     if (agua !== null) return { acerto: { kind: 'agua', id: agua.id }, travada: travadaDe(CAMADA_DA_AGUA) }
   }
   return null
+}
+
+/** O trilho que ganha o clique, e a camada travada que o segura (ele barra o gesto: não passa para o de baixo). */
+export interface TrilhoPorCima {
+  id: string
+  travada: CamadaId | null
+}
+
+/**
+ * O TRILHO NO CLIQUE do Selecionar: na tela ele fica por cima da sala, do chão e do desenho que mora sob as salas
+ * (`lib/camadas/ordem.ts`), então ganha deles aqui também. O resto (ficha, objeto, parede, porta, escada, texto, carimbo) fica por
+ * cima dele e ganha. `hit`: o que o clique acharia sem o trilho (`findSelectableAt`), `null` = nada, ou só a peça de chão.
+ */
+export function trilhoPorCima(doPiso: MapData, piso: number, ponto: RegionPoint, hit: Selection | null): TrilhoPorCima | null {
+  if (doPiso.trilhos === undefined) return null
+  if (hit !== null && hit.kind !== 'region' && !(hit.kind === 'drawing' && doPiso.drawings.some((d) => d.id === hit.id && desenhoFicaSobAsSalas(d)))) return null
+  const achado = terrenoNoPonto(doPiso, piso, ponto, false)
+  return achado?.acerto.kind === 'trilho' ? { id: achado.acerto.id, travada: achado.travada } : null
 }

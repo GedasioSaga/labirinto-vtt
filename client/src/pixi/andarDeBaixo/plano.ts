@@ -119,7 +119,7 @@ export function detalheServe(pronto: PlanoDaPintura, novo: PlanoDaPintura, mapa:
 /** Tudo do mapa que a pintura do andar de baixo lê. Campo que ela não desenha (fichas, luzes, pinos, telhado) fica de fora. */
 const CAMPOS_PINTADOS = [
   'id', 'width', 'height', 'grid', 'floor', 'floorStyle', 'lines', 'markers', 'regions', 'drawings', 'texturas', 'texturasImportadas', 'manchasDoChao',
-  'aguas', 'bordas', 'pocas', 'plataformas', 'relevo', 'continente', 'worldMap', 'penhascos', 'barranco', 'abismos', 'abismoPintado',
+  'aguas', 'trilhos', 'bordas', 'pocas', 'plataformas', 'relevo', 'continente', 'worldMap', 'penhascos', 'barranco', 'abismos', 'abismoPintado',
   'carimbos', 'carimbosImportados', 'coberturas', 'walls', 'stairs', 'props', 'vistaDosMoveis', 'hiddenLayers', 'modeloCamadas', 'versaoDasCamadas', 'sombras',
 ] as const satisfies readonly (keyof MapData)[]
 

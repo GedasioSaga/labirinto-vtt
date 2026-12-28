@@ -7,6 +7,7 @@ import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from '../../lib/camadas/padrao'
 import type { CamadaId } from '../../types/map'
 import { CAMADA_DO_ABISMO } from '../../lib/abismo'
+import { CAMADA_DOS_TRILHOS } from '../../lib/trilhosNaSelecao'
 import { CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../../lib/terrenoNaSelecao'
 import { isStairPin } from '../../lib/stairTravel'
 import { carimboPorId } from '../../lib/carimbos'
@@ -53,6 +54,8 @@ export function camadaDaSelecao(map: MapData, selection: Selection): CamadaId | 
       return (map.barranco?.riscos ?? []).some((r) => r.id === selection.id) ? camadas.camadaQueManda(CAMADA_DO_BARRANCO) : null
     case 'abismo':
       return (map.abismos ?? []).some((a) => a.id === selection.id) ? camadas.camadaQueManda(CAMADA_DO_ABISMO) : null
+    case 'trilho':
+      return (map.trilhos ?? []).some((t) => t.id === selection.id) ? camadas.camadaQueManda(CAMADA_DOS_TRILHOS) : null
     default:
       return null
   }

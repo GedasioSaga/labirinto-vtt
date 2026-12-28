@@ -70,8 +70,9 @@ describe('resolveShortcut — letras de ferramenta', () => {
     // E o 15º, Gás (15/12/2026), no botão Perigo com a Poça, também sem letra: sem letra ficam dez.
     // E o 16º, Zona (Cidade viva, B4, 19/12/2026), no fim do Terreno, também sem letra: sem letra ficam onze.
     // E o 17º, Conjunto (22/12/2026), ainda fora da barra e também sem letra: sem letra ficam doze.
-    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 17)
-    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(12)
+    // E o 18º, Trilhos (28/12/2026), no botão Objeto, também sem letra: sem letra ficam treze.
+    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 18)
+    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(13)
     expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho.startsWith('Shift+'))).toHaveLength(4)
     expect(TOOL_SHORTCUTS.barranco).toBe('')
     expect(TOOL_SHORTCUTS.abismo).toBe('Shift+F')

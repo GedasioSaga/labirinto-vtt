@@ -55,6 +55,7 @@ const NOUNS: Record<SelectionKind, string> = {
   agua: 'Água',
   barranco: 'Risco de barranco',
   abismo: 'Abismo',
+  trilho: 'Trilho',
 }
 const FEMININE: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['wall', 'region', 'stair', 'light', 'zone', 'agua'])
 

@@ -343,6 +343,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  if (activeTool === 'trilhos') {
+    // TRILHOS (`trilhosNoEditor.ts`): o painel diz se o arrasto traça, ajusta ou marca um pedaço; clicar escolhe a linha.
+    ctx.gestoDosTrilhos.comecar(worldPoint, event.altKey)
+    ctx.gesto.mode = 'painting-trilhos'
+    return
+  }
+
   if (activeTool === 'penhasco') {
     // Sem snap, como o Pincel de revelar; Alt INVERTE o modo do painel só
     // neste risco, lido no começo. O raio segue o tamanho do mapa, como a

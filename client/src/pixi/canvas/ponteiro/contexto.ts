@@ -12,6 +12,7 @@ import type { FloorPiece, MapData, Pin, Region, TipoMobilia, Token, Wall } from 
 import type { DrawingTool } from '../../../types/tools'
 import type { criarGestoDoAbismo } from '../../abismoNoEditor'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
+import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
 import type { criarGestoDosBlocos } from '../../blocosNoEditor'
 import type { createCarimboAlcaGesture } from '../../carimboAlcaGesture'
@@ -112,6 +113,7 @@ export interface ContextoDoPonteiro {
   readonly floorDraftFromDrag: (start: Point, rawEnd: Point, shiftKey: boolean, altKey: boolean) => { end: Point; piece: FloorPiece | null; dimension: { tool: "rect" | "room"; start: Point; end: Point; } | { tool: "ellipse"; center: Point; end: Point; } | { tool: "polygon-room"; center: Point; end: Point; sides: number; }; } | null
   readonly floorHitAt: (map: MapData, point: Point) => SelectableHit | null
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
+  readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
   readonly pocasNoEditor: PocasNoEditor
   readonly gasNoEditor: GasNoEditor

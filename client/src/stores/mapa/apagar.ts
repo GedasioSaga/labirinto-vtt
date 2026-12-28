@@ -2,6 +2,7 @@
 import { comOSegredoDeBaixo } from '../../regras/interior/oQueEstaEmCima'
 import * as mapFactory from '../../lib/mapFactory'
 import { semItensDoTerreno } from '../../lib/terrenoNaSelecao'
+import { semOsTrilhos } from '../../lib/trilhosNaSelecao'
 import { semCarimbos } from '../../lib/carimbos'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
@@ -23,6 +24,7 @@ export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu)
   const aguas = new Set<string>()
   const riscos = new Set<string>()
   const abismos = new Set<string>()
+  const trilhos = new Set<string>()
   const objetos: string[] = []
   for (const item of itens) {
     switch (item.kind) {
@@ -40,6 +42,7 @@ export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu)
       case 'agua': aguas.add(item.id); break
       case 'barranco': riscos.add(item.id); break
       case 'abismo': abismos.add(item.id); break
+      case 'trilho': trilhos.add(item.id); break
       default: {
         // Exaustivo pelo compilador: tipo novo em `SelectionKind` sem regra de apagar não compila.
         const semRegra: never = item.kind
@@ -47,7 +50,7 @@ export function semOsItens(map: MapData, itens: SelectionSet, viu: OQueAMesaViu)
       }
     }
   }
-  return comOSegredoDeBaixo(map, semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), objetos, viu.descobertas)
+  return comOSegredoDeBaixo(map, semOsTrilhos(semItensDoTerreno(semCarimbos(next, carimbos), aguas, riscos, abismos), trilhos), objetos, viu.descobertas)
 }
 
 /** "1 item travado ficou. Destrave para apagar.": um aviso só, mesmo com a borracha arrastada por várias mesas. */

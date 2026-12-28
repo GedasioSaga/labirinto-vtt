@@ -236,4 +236,5 @@ export const REGRAS_POR_TIPO: { readonly [K in SelectionKind]: RegraDoTipo<Entid
   agua: { camadaQueSegura: () => null },
   barranco: { camadaQueSegura: () => null },
   abismo: { camadaQueSegura: () => null },
+  trilho: { camadaQueSegura: () => null },
 }

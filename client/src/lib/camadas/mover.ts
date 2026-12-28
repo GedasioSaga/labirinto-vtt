@@ -78,6 +78,7 @@ const TIPO_DA_SELECAO: Record<SelectionKind, TipoDeObjeto | null> = {
   agua: null,
   barranco: null,
   abismo: null,
+  trilho: null,
 }
 
 /** Os itens da seleção do editor (e o pino aberto, que mora fora dela) como refs de mover. */

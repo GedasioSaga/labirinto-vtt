@@ -12,7 +12,7 @@ import { visibleRegions } from '../../../lib/layers'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../../lib/nomesDosLugares'
 import { tokenBoundingBox } from '../../../lib/objectTransform'
 import { pinSizeFloor, pinSizeScale, pinTapTolerance } from '../../../lib/pins'
-import { camadaTravadaNoPiso } from '../../../lib/pisoEmEdicao'
+import { camadaTravadaNoPiso, trilhoNoClique } from '../../../lib/pisoEmEdicao'
 import { findConcealZoneForSelect, findSelectableAt } from '../../../lib/selectionHitTest'
 import { EMPTY_SELECTION, selectionHas, selectionOfItem, selectionToAreaSelection, type SelectionItem, type SelectionSet } from '../../../lib/selectionModel'
 import { isStairPin } from '../../../lib/stairTravel'
@@ -146,7 +146,9 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // selecionado. Em cima de FICHA não selecionada o laço abre, mas o
   // arrasto é dela (`ctrlPressPicksToken`, pedido do mestre de 10/11/2026).
   if (activeTool === 'select' && isFreeMoveModifier(event)) {
-    const ctrlHit = findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint)
+    const trilho = trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map))
+    const ctrlHit: SelectionItem | null =
+      trilho !== null ? { kind: 'trilho', id: trilho.id } : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint))
     const pressedOnSelected = ctrlHit ? selectionHas(selection, { kind: ctrlHit.kind, id: ctrlHit.id }) : false
     if (ctrlStartsMarquee(event, pressedOnSelected)) {
       const travada = camadaTravadaNoPiso(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
@@ -339,7 +341,10 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
-  const hit = findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint)
+  // TRILHO: por cima da sala e do chão na tela, e no clique também. Ele cai no ramo do vazio, lá embaixo, como a água: o clique o
+  // escolhe, e já escolhido ele anda no arrasto.
+  const noTrilho = trilhoNoClique(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
+  const hit = noTrilho ? null : (findSelectableAt(ctx.clickSelectMap(map), worldPoint, ctx.pinosNoToque(map)) ?? ctx.floorHitAt(map, worldPoint))
   if (hit && event.shiftKey) {
     // Onda 4, item 24 — Shift+clique soma/tira ESTE item da seleção,
     // sem iniciar nenhum arrasto neste gesto (o gesto de Shift+clique é
@@ -573,7 +578,7 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       ctx.gesto.tokenDragLifted = false
       ctx.startTokenGuides(selectedToken.id)
     } else if (activeTool === 'select') {
-      // FASE 4: a água, o risco do Barranco e (com Shift) a zona debaixo do
+      // FASE 4: a água, o risco do Barranco, o trilho e (com Shift) a zona debaixo do
       // ponto. São áreas grandes: arrastar em cima deles continua sendo o
       // laço; o CLIQUE os seleciona (`areaMarqueeClickItem`, no pointerup).
       // Já selecionado sozinho, apertar nele e arrastar o move (um Ctrl+Z).
