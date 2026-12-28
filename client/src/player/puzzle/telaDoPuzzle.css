@@ -324,13 +324,14 @@
 
 .tpz-mochila__grade {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Três, e não quatro: na vaga estreita as peças do mesmo jogo ("Vidro pintado (marca da lua)") ficavam com o mesmo nome. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-/* Mais alta que larga: embaixo da imagem cabe o nome em duas linhas. */
+/* Mais alta que larga: embaixo da imagem cabe o nome inteiro. */
 .tpz-vaga {
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 4;
   min-width: 0;
 }
 
@@ -401,7 +402,7 @@
   overflow-wrap: anywhere;
   text-align: center;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   pointer-events: none;
 }
 

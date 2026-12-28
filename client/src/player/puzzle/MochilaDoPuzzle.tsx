@@ -12,8 +12,8 @@ import { NOTA_DA_MOCHILA } from './textos'
 import type { PvNaTela } from './tipos'
 
 /** A grade nunca fica com menos vagas que o v2 (duas fileiras de 4). */
-const VAGAS_MIN = 8
-const COLUNAS = 4
+const VAGAS_MIN = 6
+const COLUNAS = 3
 
 interface PropsDaMochila {
   vagas: readonly VagaNaVista[]
