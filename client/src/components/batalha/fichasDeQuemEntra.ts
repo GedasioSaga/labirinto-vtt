@@ -1,5 +1,6 @@
 import { ladoDoNpc, type LadoDoNpc } from '../../lib/batalha/equipes'
 import { AVISO_SEM_HP, fichaDaEscolha, modelosDeNpc, quemPodeEntrar, type CandidatoDaBatalha, type EscolhaDaBatalha } from '../../lib/livros/combate'
+import { familiaDa } from '../../lib/ligarFicha'
 import type { Personagem } from '../../lib/personagem'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -36,6 +37,8 @@ export interface ListaDeQuemEntra {
   marcadosDePartida?: ReadonlySet<string>
   /** A seleção do mapa escolheu quem vem marcado: a linha que a lista mostra, com o "Todos" ao lado. `null` = a seleção não filtrou. */
   avisoDaSelecao: string | null
+  /** B27: as fichas de combate escondidas no mapa, pelo nome: o Iniciar não as lista, e a tela diz que ficam de fora. No Incluir, vazio (ele as lista). */
+  escondidas: string[]
   /** O lado de cada NPC com ficha quando a lista abriu. */
   ladoDe: (personagemId: string) => LadoDoNpc
 }
@@ -58,6 +61,11 @@ export function rotulosDoMapa(): Map<string, string> {
  * os jogadores, e só se a seleção tem pelo menos um NPC). Sem seleção, ou só
  * com fichas de jogador selecionadas: no Iniciar, todos com ficha de combate;
  * no Incluir, ninguém sem seleção.
+ *
+ * B27 (28/12/2026): o Ctrl+D deixa selecionada só a ÚLTIMA cópia, e o Iniciar
+ * abria com as outras desmarcadas sem ninguém ter escolhido isso. Com UM NPC
+ * selecionado, as cópias da mesma ficha vêm marcadas com ele; dois ou mais são
+ * uma escolha do mestre e valem como estão.
  */
 export function lerQuemPodeEntrar(opcoes: { jaNaOrdem?: ReadonlySet<string> } = {}): ListaDeQuemEntra {
   const incluindo = opcoes.jaNaOrdem !== undefined
@@ -82,7 +90,8 @@ export function lerQuemPodeEntrar(opcoes: { jaNaOrdem?: ReadonlySet<string> } = 
   // Segunda auditoria (09/11, achado 1): no Iniciar, a seleção só filtra quando tem NPC. Só a ficha de um jogador
   // selecionada (o que sobra depois de o mestre mover uma ficha) deixava todo NPC desmarcado: batalha sem inimigo.
   const soAsSelecionadas = selecionadas.length > 0 && (incluindo || selecionadas.some((tokenId) => !fichasDeJogador.has(tokenId)))
-  const marcados = soAsSelecionadas ? new Set(incluindo ? selecionadas : [...selecionadas, ...jogadores]) : incluindo ? new Set<string>() : undefined
+  const copias = incluindo || !soAsSelecionadas ? [] : copiasDaUnicaSelecionada(selecionadas.filter((tokenId) => !fichasDeJogador.has(tokenId)), candidatos, personagens)
+  const marcados = soAsSelecionadas ? new Set(incluindo ? selecionadas : [...selecionadas, ...copias, ...jogadores]) : incluindo ? new Set<string>() : undefined
   const rotulos = rotulosDoMapa()
   if (incluindo) for (const candidato of candidatos) if (escondidas.has(candidato.tokenId)) rotulos.set(candidato.tokenId, `${rotulos.get(candidato.tokenId) ?? candidato.nome} (escondida)`)
   const naListaToda = new Set(candidatos.map((candidato) => candidato.tokenId))
@@ -94,10 +103,29 @@ export function lerQuemPodeEntrar(opcoes: { jaNaOrdem?: ReadonlySet<string> } = 
     modelos: modelosDeNpc(personagens),
     rotulos,
     ...(marcados === undefined ? {} : { marcadosDePartida: marcados }),
-    // No Iniciar os jogadores vêm marcados junto: a linha diz, para o mestre não estranhar a jogadora que ele não selecionou.
-    avisoDaSelecao: !soAsSelecionadas ? null : !incluindo && jogadores.some((tokenId) => !selecionadas.includes(tokenId)) ? `${SO_AS_SELECIONADAS}, com os jogadores.` : `${SO_AS_SELECIONADAS}.`,
+    avisoDaSelecao: !soAsSelecionadas ? null : avisoDeQuemVeioMarcado(selecionadas, copias, !incluindo && jogadores.some((tokenId) => !selecionadas.includes(tokenId)), rotulos),
+    escondidas: incluindo ? [] : quemPodeEntrar(daCena.filter((token) => token.hidden === true).map((token) => ({ ...token, hidden: false })), personagens, sistema).filter((candidato) => candidato.situacao === 'combate').map((candidato) => rotulos.get(candidato.tokenId) ?? candidato.nome),
     ladoDe: (personagemId) => ladoDoNpc(personagemId, equipes, personagens),
   }
+}
+
+/** B27: as outras fichas de combate da mesma família (a ficha, o modelo dela e as cópias) quando só UM NPC está selecionado; senão, ninguém. */
+function copiasDaUnicaSelecionada(npcsSelecionados: readonly string[], candidatos: readonly CandidatoDaBatalha[], personagens: readonly Personagem[]): string[] {
+  const [unico, ...outros] = npcsSelecionados
+  if (unico === undefined || outros.length > 0) return []
+  const personagemId = candidatos.find((candidato) => candidato.tokenId === unico)?.personagemId
+  const ficha = personagens.find((personagem) => personagem.id === personagemId)
+  if (ficha === undefined) return []
+  const familia = familiaDa(ficha, personagens)
+  return candidatos.filter((candidato) => candidato.tokenId !== unico && candidato.situacao === 'combate' && candidato.personagemId !== null && familia.has(candidato.personagemId)).map((candidato) => candidato.tokenId)
+}
+
+/** Por que nem todos vieram marcados. No Iniciar os jogadores vêm junto: a linha diz, para o mestre não estranhar a jogadora que ele não selecionou. */
+function avisoDeQuemVeioMarcado(selecionadas: readonly string[], copias: readonly string[], comOsJogadores: boolean, rotulos: ReadonlyMap<string, string>): string {
+  if (copias.length === 0) return comOsJogadores ? `${SO_AS_SELECIONADAS}, com os jogadores.` : `${SO_AS_SELECIONADAS}.`
+  const nome = selecionadas.map((tokenId) => rotulos.get(tokenId)).find((rotulo) => rotulo !== undefined)
+  const selecionada = `a ficha selecionada no mapa${nome === undefined ? '' : ` (${nome})`}`
+  return comOsJogadores ? `Vieram marcados ${selecionada}, as cópias dela e os jogadores.` : `Vieram marcadas ${selecionada} e as cópias dela.`
 }
 
 /**

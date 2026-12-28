@@ -25,6 +25,12 @@ const NOTA_DO_REVIVER_NO_INIMIGO = 'Reviver: o caído não reage. O efeito pega 
 const NOTA_DO_ITEM = 'Ninguém reage com o d20: o item vale em quem você marcar (o teste, quando ele pede, é rolado ao usar).'
 const NOTA_DO_DEBUFF_SEM_DANO = 'O alvo rola 1d20 para reagir: se esquivar ou contra-atacar, o selo não pega.'
 
+/** O botão que manda o golpe: "Lançar", "Lançar em 2 alvos" e, com alguém fora das casas, "Lançar em 2 alvos · 1 fora" (B27). */
+export function textoDoBotaoDeLancar(verbo: string, marcados: number, fora: number): string {
+  const quantos = marcados > 1 ? `${verbo} em ${marcados} alvos` : verbo
+  return fora === 0 ? quantos : `${quantos} · ${fora} fora`
+}
+
 /** D8: o lado do alvo em palavra ("você", "aliado", "outro lado"). */
 export function textoDoLado(alvo: AlvoNaMira, doMestre: boolean): string {
   if (alvo.lado === 'eu') return doMestre ? 'quem usa' : 'você'

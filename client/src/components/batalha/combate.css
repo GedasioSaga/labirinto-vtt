@@ -1307,6 +1307,12 @@
   white-space: normal;
   text-align: right;
 }
+/* B27: o golpe não pega este marcado ("fora da explosão"), ou a condição dele corta o dano ("Intangível: chega 0"): a mesma
+   cor do aviso, para não ser lido como o número que chega. */
+.bt-mira .bt-alvo__conta[data-fora],
+.bt-mira .bt-alvo__conta[data-anula] {
+  color: var(--lb-color-ember);
+}
 /* L4 (ACU 2, nº 9b): a Resiste do alvo ("Âncora Magnética: vantagem"), uma nota na linha de baixo, não um número. */
 .bt-mira .bt-alvo__conta[data-resiste-no-alvo] {
   grid-column: 2 / -1;

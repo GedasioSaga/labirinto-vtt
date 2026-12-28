@@ -10,7 +10,7 @@ import { ABA_DAS_TECNICAS } from '../lib/batalha/leituraDaFicha'
 import { bastiao, comAs, passivaComGatilho, rosaGuiada, sombra, yume } from '../lib/laboratorio/personas.testkit'
 import { useBatalhaStore } from '../stores/batalhaStore'
 import { useMapStore } from '../stores/mapStore'
-import { aplicarPedidoOP } from './espelhoOP'
+import { aplicarPedidoOP, espelhoOP } from './espelhoOP'
 import { lerPedido } from './protocolo'
 
 /** A Rosa Guiada NPC com a Sentinela de "qualquer ação": quem foge de perto dela ganha o contra-ataque (L7d). */
@@ -34,6 +34,10 @@ describe('L8f (e): o contra-ataque da Mesa com o salto escolhido', () => {
     useBatalhaStore.getState().somarCaminho(CENA_DO_MAPA, sombraId, 3, [{ col: 6, row: 2 }, { col: 7, row: 2 }, { col: 8, row: 2 }, { col: 9, row: 2 }])
     const contra = (useBatalhaStore.getState().cenas[CENA_DO_MAPA]?.turnos.contras ?? [])[0]
     expect(contra?.tokenId).toBe(mapa.token('Rosa Guiada'))
+    // B27: a Mesa abre com quem fugiu marcado, e nenhum golpe diz que ele está fora do alcance: o contra o pega de onde ele saiu.
+    const golpesDaMesa = espelhoOP(CENA_DO_MAPA)?.contra?.golpes ?? []
+    const semAlcancar = (tokenId: string) => golpesDaMesa.filter((golpe) => golpe.notas?.[tokenId] === 'fora do alcance').map((golpe) => golpe.nome)
+    expect({ quemFugiu: semAlcancar(sombraId), longe: semAlcancar(mapa.token('Bastião')) }).toEqual({ quemFugiu: [], longe: ['Sentinela'] })
     const ricochete = (ROSA_SENTINELA.abas[ABA_DAS_TECNICAS] ?? []).find((cartao) => cartao.nome === 'Ricochete Guiado')
     // O pedido como a janela da Mesa o manda (o fio confere o formato).
     const pedido = lerPedido({ acao: 'contra', sceneKey: CENA_DO_MAPA, golpeId: contra?.golpeId ?? '', golpe: `tecnica:${ricochete?.id ?? ''}`, alvos: [sombraId], saltos: [mapa.token('Bastião')] })

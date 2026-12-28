@@ -1,5 +1,6 @@
 import { tecnicasNoMenu, type TecnicaNoMenu } from '../batalha/acoes'
 import { lerMarca } from '../batalha/marca'
+import { ehPassiva, ehPassivaMontada, gatilhoDaPassiva, gatilhosDaPassiva } from '../batalha/passivas'
 import { pecasDoCartao } from '../batalha/mecanica/leitura'
 import { mecanicaDoCartao, perguntasDoCartao } from '../batalha/mecanicasAMao'
 import type { Efeito, JeitoDoMover, MecanicaV1 } from '../batalha/mecanica/modelo'
@@ -153,11 +154,26 @@ function temInvocacao(tecnica: TecnicaNoMenu): boolean {
   return (pecasDoCartao(tecnica.cartao)?.pecas ?? []).some((peca) => peca.tipo === 'invocacao')
 }
 
+/** A habilidade da tira Passivas: a ação "Passiva" escrita na ficha, ou o tipo e as peças dela (B26: a montada pode vir sem a ação escrita). */
+function ehDaTiraPassivas({ acao, cartao }: TecnicaNoMenu): boolean {
+  return acao === 'passiva' || ehPassiva(cartao)
+}
+
 /** As opções que ligam a técnica que o robô usa: a marca, a passiva, a invocação, a cura e o apoio têm a sua; o golpe sai sempre. */
 function opcoesDaUsavel(tecnica: TecnicaNoMenu, sistema: SistemaDeRpg, esperta: boolean): (keyof OpcoesDoRobo)[] {
-  if (tecnica.acao === 'passiva') return [lerMarca(tecnica.cartao, sistema) === null ? 'passivas' : 'marca']
+  if (ehDaTiraPassivas(tecnica)) return [lerMarca(tecnica.cartao, sistema) === null ? 'passivas' : 'marca']
   if (temInvocacao(tecnica)) return ['invocacao']
   return opcoesDaTecnica(tecnica, esperta)
+}
+
+/**
+ * B26: a passiva que vale sempre (a montada sem o "Dispara sozinha", ou a de texto sem gatilho nenhum): ninguém a usa nem a
+ * desliga, ela conta a luta inteira. Dizer "nunca usada", ou "desligado", seria mentira. A da marca tem a opção dela.
+ */
+function passivaQueValeSempre(tecnica: TecnicaNoMenu, sistema: SistemaDeRpg): boolean {
+  const { cartao } = tecnica
+  if (!ehDaTiraPassivas(tecnica) || lerMarca(cartao, sistema) !== null) return false
+  return ehPassivaMontada(cartao) ? gatilhosDaPassiva(cartao).length === 0 : gatilhoDaPassiva(cartao).tipo === 'sempre'
 }
 
 /** Põe em `aindaNao` o que o robô não faz das peças da técnica (ou do item), com onde. */
@@ -184,8 +200,9 @@ function tecnicasDaFicha(personagem: Personagem, sistema: SistemaDeRpg): Tecnica
 function lerAFicha(copia: Personagem, sistema: SistemaDeRpg, aindaNao: Map<string, Set<string>>, esperta: boolean): Pick<FichaNoInventario, 'puladas' | 'usaveis'> {
   const puladas: { nome: string; motivo: string }[] = []
   const usaveis: TecnicaUsavel[] = []
-  // A invocação não tem dano nem cura: o `motivoDoPulo` a daria por "sem papel", e quem a usa é o robô dos invocados.
-  const lidas = tecnicasDaFicha(copia, sistema).map((tecnica) => ({ tecnica, motivo: temInvocacao(tecnica) ? null : motivoDoPulo(tecnica, copia, sistema, esperta) }))
+  // A invocação não tem dano nem cura: o `motivoDoPulo` a daria por "sem papel", e quem a usa é o robô dos invocados. A
+  // passiva também não tem papel: quem a usa é a tira (`passivasDoRobo`) ou o motor.
+  const lidas = tecnicasDaFicha(copia, sistema).map((tecnica) => ({ tecnica, motivo: temInvocacao(tecnica) || ehDaTiraPassivas(tecnica) ? null : motivoDoPulo(tecnica, copia, sistema, esperta) }))
   // B9b: o "golpe de mais dano" do motivo é um dos que o robô usa (o pulado não ganha de ninguém).
   const usadas = lidas.filter((lida) => lida.motivo === null).map((lida) => lida.tecnica)
   for (const { tecnica, motivo } of lidas) {
@@ -193,9 +210,10 @@ function lerAFicha(copia: Personagem, sistema: SistemaDeRpg, aindaNao: Map<strin
       puladas.push({ nome: tecnica.cartao.nome, motivo })
       continue
     }
-    const porQue = tecnica.acao === 'passiva' || temInvocacao(tecnica) ? null : porQueNuncaSai(tecnica, usadas, esperta)
-    usaveis.push({ id: tecnica.cartao.id, nome: tecnica.cartao.nome, opcoes: opcoesDaUsavel(tecnica, sistema, esperta), ...(porQue === null ? {} : { porQue }) })
     anotarOQueNaoFaz(tecnica, `${tecnica.cartao.nome} (${copia.nome})`, aindaNao)
+    if (passivaQueValeSempre(tecnica, sistema)) continue
+    const porQue = ehDaTiraPassivas(tecnica) || temInvocacao(tecnica) ? null : porQueNuncaSai(tecnica, usadas, esperta)
+    usaveis.push({ id: tecnica.cartao.id, nome: tecnica.cartao.nome, opcoes: opcoesDaUsavel(tecnica, sistema, esperta), ...(porQue === null ? {} : { porQue }) })
   }
   // B5: os itens de usar na batalha da mochila, lidos como o robô os lê (`itensDoRobo`, fora da luta): o id é o do cartão
   // do item (`idDoCartaoDoItem`), o mesmo que a luta conta nos usos.
@@ -281,7 +299,8 @@ function lutasEm(n: number): string {
  * O "O que ficou de fora" do balanço: o inventário mais os usos das N lutas (`usosDaVaga`: o id do cartão = vezes, de
  * todas as lutas). A técnica usável com 0 usos é "nunca usada", com a primeira opção desligada que a tirou, quando é o caso.
  * B9b: a que saiu só no contra-ataque (`noContraDaVaga`) diz "usada só no contra-ataque"; a que nunca saiu e tem o motivo
- * conhecido do robô (`TecnicaUsavel.porQue`) diz o motivo depois do "nunca usada em N lutas".
+ * conhecido do robô (`TecnicaUsavel.porQue`) diz o motivo depois do "nunca usada em N lutas". B26: a passiva que disparou
+ * sozinha no motor (`disparosDaVaga`) saiu na luta, mesmo sem o robô pedir.
  */
 export function coberturaDoBalanco(
   inventario: InventarioDaLuta,
@@ -289,10 +308,11 @@ export function coberturaDoBalanco(
   n: number,
   usosDaVaga: (vaga: string) => ReadonlyMap<string, number> | undefined,
   noContraDaVaga: (vaga: string) => ReadonlyMap<string, number> | undefined = () => undefined,
+  disparosDaVaga: (vaga: string) => ReadonlyMap<string, number> | undefined = () => undefined,
 ): CoberturaDoBalanco {
   const nuncaUsadas: FichaDeFora[] = []
   for (const ficha of inventario.fichas) {
-    const usou = (id: string): boolean => ficha.vagas.some((vaga) => (usosDaVaga(vaga)?.get(id) ?? 0) > 0)
+    const usou = (id: string): boolean => ficha.vagas.some((vaga) => (usosDaVaga(vaga)?.get(id) ?? 0) + (disparosDaVaga(vaga)?.get(id) ?? 0) > 0)
     const noContra = (id: string): number => ficha.vagas.reduce((soma, vaga) => soma + (noContraDaVaga(vaga)?.get(id) ?? 0), 0)
     const tecnicas = ficha.usaveis
       .filter((tecnica) => !usou(tecnica.id))

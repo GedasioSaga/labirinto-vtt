@@ -331,7 +331,7 @@ function TorradaDoAviso({ toast, onDismiss, rascunhos, aoSair }: TorradaDoAvisoP
   return (
     <Torrada
       ref={raiz}
-      className={`lb-toast lb-toast--${toast.kind}`}
+      className={`lb-toast lb-toast--${toast.kind}${toast.lugar === 'registro' ? ' lb-toast--no-registro' : ''}`}
       papel={toast.kind === 'info' ? 'status' : 'alert'}
       duracaoMs={null}
       saindo={saindo}

@@ -64,6 +64,8 @@ export interface GolpeQueAEspertaPesa {
   tipos: readonly TipoDoGolpe[]
   /** O dano cru que o robô manda no pedido. */
   dano: number
+  /** B26: a luta sem as passivas que disparam sozinhas: o "Anula o dano" do alvo não conta. Ausente = conta. */
+  semPassivas?: boolean
 }
 
 /**
@@ -87,6 +89,7 @@ export function danoEsperado(golpe: GolpeQueAEspertaPesa): number {
     nomeDoAlvo: alvo.nome,
     rolarD20: () => D20_DA_CONTA,
     dano: golpe.dano,
+    semPassivas: golpe.semPassivas === true,
   })
   const depoisDoAnula = anulacao !== null && anulacao.anulou ? anulacao.dano : golpe.dano
   if (depoisDoAnula <= 0) return 0

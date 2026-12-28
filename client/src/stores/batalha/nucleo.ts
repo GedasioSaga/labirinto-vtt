@@ -587,15 +587,17 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
   /**
    * E5 (mecânica 3, D6): os gatilhos que os eventos disparam. O que pergunta antes vira o lembrete
    * "Ativar / Agora não" de hoje (L5d: dito na linha que o provocou, com o Desfazer dela); o que não pergunta dispara
-   * sozinho, numa linha do mestre com Desfazer (`aplicarDisparo`).
+   * sozinho, numa linha do mestre com Desfazer (`aplicarDisparo`). B26: a mesa sem as passivas que disparam sozinhas não
+   * dispara nenhum; o aviso do disparo sai daqui, e não do `aplicarDisparo`, porque o Ativar do lembrete também passa por lá.
    */
   const dispararGatilhos = (sceneKey: string, eventos: readonly EventoDoGatilho[]): void => {
+    if (mesa.semPassivasQueDisparam === true) return
     for (const evento of eventos) {
       const cena = cenaDe(sceneKey)
       if (cena === undefined) return
       for (const disparo of disparosDosGatilhos(evento, cena.turnos, mesaDoRpg(), vizinhancaNaCena(sceneKey, cena.turnos))) {
         if (disparo.gatilho.pergunta === true) lembrarDoDisparo(sceneKey, disparo)
-        else aplicarDisparo(sceneKey, disparo, MESTRE)
+        else if (aplicarDisparo(sceneKey, disparo, MESTRE)) mesa.passivaDisparou?.(disparo.personagemId, disparo.cartaoId)
       }
     }
   }
