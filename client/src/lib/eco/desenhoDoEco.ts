@@ -68,12 +68,14 @@ export function pedacosDoEco({ id, vaos, poeira = 1 }: Pick<EcoNaTela, 'id' | 'v
         r1: 0,
       })
     }
-    for (let i = 0; i < Math.round(NUVENS_POR_VAO * poeira); i++) {
+    const nuvens = Math.round(NUVENS_POR_VAO * poeira)
+    for (let i = 0; i < nuvens; i++) {
       const rumo = r() * VOLTA
       const pressa = 0.25 + r() * 0.35
       solta({
         tipo: 'poeira',
-        ...noVao(vao, grid, r(), (r() - 0.5) * ESPALHA),
+        // Uma por trecho, para cobrir o vão de ponta a ponta sem buraco no meio.
+        ...noVao(vao, grid, (i + r()) / nuvens, (r() - 0.5) * ESPALHA),
         nasce: 0.35 + r() * 0.9,
         vida: 1.3 + r() * 0.8,
         vx: Math.cos(rumo) * pressa,

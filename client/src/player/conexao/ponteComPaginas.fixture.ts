@@ -120,6 +120,8 @@ export async function ponteComPaginas(world: () => HostWorld, extra: Partial<Hos
     tudoPara: (clientId: string): string => enviadas.filter((envio) => envio.para === clientId).map((envio) => JSON.stringify(envio.msg)).join('\n'),
     /** Uma mensagem escrita à mão, como a de uma página adulterada. */
     mandaCrua: (clientId: string, msg: Record<string, unknown>): void => ouvintes.get('net:message')?.({ payload: { clientId, msg } }),
+    /** Uma mensagem do mestre escrita à mão: é onde se vê a página recusar a torta. */
+    paraAPagina: (clientId: string, msg: Record<string, unknown>): void => void sockets.get(clientId)?.onmessage?.(new MessageEvent('message', { data: JSON.stringify(msg) })),
     esquecerEnviadas: (): void => void enviadas.splice(0),
   }
 }

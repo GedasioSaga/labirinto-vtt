@@ -32,6 +32,7 @@ import { VigiaDasPocas } from './vigiaDasPocas'
 import { VigiaDosRastros } from './vigiaDosRastros'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
+import { EcoNoEditor } from './ecoNoEditor'
 import { VigiaDoGas } from './vigiaDoGas'
 import { VigiaDaPassagem } from './vigiaDaPassagem'
 import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
@@ -536,6 +537,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
       <CassinoNoEditor />
+      {/* O ECO DO MECANISMO: a poeira onde a alavanca moveu algo pesado. */}
+      <EcoNoEditor />
       <JanelasDaMesaNoEditor />
       {/* A MOLDURA VIRA MAPA: o que veio da moldura do Prelúdio com este mapa e ainda falta pôr nele. */}
       <ParaPosicionarNoEditor />
