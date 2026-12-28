@@ -39,6 +39,7 @@ async function mesa(estrada: Partial<MapData>, vila: Partial<MapData>, donas: Re
     },
     cenaComMarca: () => null,
     salvarPersonagem: () => undefined,
+    salvarPersonagens: () => true,
   })
   let diario: TravelLogEntry[] = []
   let relogio = 0

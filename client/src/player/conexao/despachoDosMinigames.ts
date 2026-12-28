@@ -342,7 +342,7 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
               ctx.setState({ objeto: { ...objetoAberto, venceuEnviado: false, senhaRecusada: { id: ctx.nextNoticeId++, texto: msg.texto ?? textoDaRecusaDoObjeto(msg.motivo) } } })
               return
             }
-            ctx.setState({ objeto: { ...objetoAberto, recusa: msg.motivo } })
+            ctx.setState({ objeto: { ...objetoAberto, recusa: msg.motivo, ...(msg.texto === undefined ? {} : { recusaTexto: msg.texto }) } })
             return
           }
           const id = ctx.nextNoticeId++

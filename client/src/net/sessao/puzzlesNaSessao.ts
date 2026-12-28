@@ -12,7 +12,7 @@ import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import type { Token, Prop, TokenContract, MapData, Wall, DoorState } from '../../types/map'
 import { type Personagem } from '../../lib/personagem'
-import type { PuzzleHostMessage, PuzzleMotivoDaRecusa, PuzzleFechadoMotivo, PuzzlePlayerMessage } from '../protocoloDoPuzzle'
+import { TEXTO_DA_FICHA_RECUSADA, type PuzzleHostMessage, type PuzzleMotivoDaRecusa, type PuzzleFechadoMotivo, type PuzzlePlayerMessage } from '../protocoloDoPuzzle'
 import { criarDespedidas } from '../despedidasDosMinijogos'
 import { pinoDeMinigameDoMapa, seloDoPonto, pontoDoDesafio } from '../../lib/desafios'
 import { alcancaPino } from '../../regras/alcance'
@@ -33,7 +33,7 @@ import { mapaDoPiso } from '../../lib/pisos'
 import { casasDaMuralha } from '../../lib/batalha/zona'
 import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
 import { agirNaFechadura } from '../fechaduraNoHost'
-import type { DocumentoMotivoDaRecusa, DocumentoPlayerMessage } from '../protocoloDoDocumento'
+import type { DocumentoMotivoDaRecusa, DocumentoPlayerMessage, GuardadoDoDocumento } from '../protocoloDoDocumento'
 import { documentosDoMapa } from '../../documentos/noMapa'
 import { sumiuDoMapa, type PapeisDosDocumentos } from '../../documentos/recorte'
 import { semNovo, fichaComODocumento, lerDaLista, lerNoMapa } from '../documentoNoHost'
@@ -179,6 +179,11 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
         outbound: [{ clientId, msg: { type: 'objeto.desfecho', sessao: emJogo.sessao, propId: prop.id, desfecho } }],
         applyObjetoAberto: { ...backgroundSceneId(scene, world), ...aplicado },
         ...registrada({ resultado: 'abriu', texto: `${aplicado.registro.titulo}.` }),
+        // O objeto segue fechado, e a sessão dela volta a estar em jogo: a mesma vitória pode tentar de novo.
+        seNaoGravar: () => {
+          objetosEmJogo.set(playerId, emJogo)
+          return recusa('indisponivel', TEXTO_DA_FICHA_RECUSADA).outbound
+        },
       }
     }
     const token = fichaNoObjeto(playerId, scene, world, prop)
@@ -393,6 +398,8 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (resultado.castigo !== null) outbound.push({ clientId, msg: { type: 'puzzle.castigo', desafioId: msg.desafioId, ...resultado.castigo } })
     const resolvido = resultado.resolvido
     let deuRecado = false
+    /** Quem leria este desfecho na volta de uma queda. */
+    const comDespedida: string[] = []
     if (resolvido !== null) {
       const voltouPara = (dono: string) => {
         const dele = fichasDoPersonagem(dono, world)
@@ -408,6 +415,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
         const voltou = outroCliente === null ? [] : voltouPara(outroId)
         const daqui: PuzzleHostMessage = { type: 'puzzle.resolvido', desafioId: outro.desafioId, por, modo, texto, premio, abriuPorta, ...(voltou.length === 0 ? {} : { voltou }) }
         despedidas.guardar(outroId, daqui)
+        comDespedida.push(outroId)
         if (outroCliente === null) continue
         outbound.push({ clientId: outroCliente, msg: daqui })
         leramNoCartao.add(outroId)
@@ -420,7 +428,11 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
         deuRecado = true
       }
     }
-    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado }, ...(deuRecado ? { chatChanged: true as const } : {}) } // as const: o tipo do resultado só aceita `true`
+    const seNaoGravar = () => {
+      comDespedida.forEach((outroId) => despedidas.esquecer(outroId))
+      return recusa('ficha_recusada').outbound
+    }
+    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado }, seNaoGravar, ...(deuRecado ? { chatChanged: true as const } : {}) } // as const: o tipo do resultado só aceita `true`
   }
 
   /**
@@ -494,7 +506,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       const { por, modo, texto, premio, abriuPorta } = resultado.resolvido
       outbound.push({ clientId, msg: { type: 'puzzle.resolvido', desafioId, por, modo, texto, premio, abriuPorta } })
     }
-    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado } }
+    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado }, seNaoGravar: () => recusa('ficha_recusada').outbound }
   }
 
   /**
@@ -537,7 +549,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     })
     if (!resposta.ok) return recusa(resposta.motivo)
     if (resposta.tipo === 'entrou') return { outbound: [] }
-    const aplicar = (aplicado: Omit<AppliedPuzzle, 'sceneId'> | null): Partial<HostResult> => (aplicado === null ? {} : { applyPuzzle: { ...backgroundSceneId(scene, world), ...aplicado } })
+    const aplicar = (aplicado: Omit<AppliedPuzzle, 'sceneId'> | null): Partial<HostResult> => (aplicado === null ? {} : { applyPuzzle: { ...backgroundSceneId(scene, world), ...aplicado }, seNaoGravar: () => recusa('ficha_recusada').outbound })
     // O registro da página Jogos: toda tentativa conferida, também a que não dá aviso.
     const fechadura = seen.door.fechadura
     const registrada: Partial<HostResult> =
@@ -670,8 +682,9 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (papel === undefined || documento === null) return recusa('apagado')
     // A lista só entra numa ficha de personagem DELE (a emprestada e o NPC do mestre ficam de fora: lê, mas não guarda).
     const leitura = lerNoMapa({ papel, documento, token: ficha, personagens: personagensDele(playerId, world), temAventura: world.rpg !== undefined, nomeDoJogador: record.name, agora })
-    const { outbound } = reply(clientId, { type: 'documento.conteudo', documento: leitura.noFio, guardado: leitura.guardado, noMapaId: papel.id })
-    return leitura.aplicado === null ? { outbound } : { outbound, applyDocumento: { ...backgroundSceneId(scene, world), ...leitura.aplicado } }
+    const responder = (guardado: GuardadoDoDocumento) => reply(clientId, { type: 'documento.conteudo', documento: leitura.noFio, guardado, noMapaId: papel.id }).outbound
+    // A ficha recusada: ela lê o papel do mesmo jeito, mas ele não voa para a lista e continua no lugar, para tentar de novo.
+    return leitura.aplicado === null ? { outbound: responder(leitura.guardado) } : { outbound: responder(leitura.guardado), applyDocumento: { ...backgroundSceneId(scene, world), ...leitura.aplicado }, seNaoGravar: () => responder('nao') }
   }
 
   const metodosDosPuzzles: Pick<HostSession, 'puzzlesAoVivo'> = {
