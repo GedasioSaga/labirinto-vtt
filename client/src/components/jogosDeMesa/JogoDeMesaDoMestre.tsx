@@ -31,6 +31,7 @@ const TEXTO_DA_RECUSA: Record<MotivoDaRecusaDeMesa, string> = {
   // Só quem assiste ouve este motivo, e o mestre assiste pela ficha da mesa, sem pedir.
   jogando: 'Você está em outra partida.',
   recarregar: 'Quem você chamou precisa recarregar a página para jogar este jogo.',
+  batalha: 'Este jogo tem tempo para jogar e não começa com a cena em batalha. Desafie de novo quando ela acabar.',
 }
 
 function avisar(texto: string): void {

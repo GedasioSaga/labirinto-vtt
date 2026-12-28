@@ -96,7 +96,8 @@ export function LugarDoPoquer({ visao, posto, nome, robo, caiu, cartas, jaVistas
   const abertas = cartas === null || cartas.length === 0 ? '' : `, cartas: ${cartas.map(nomeDaCartaFrancesa).join(' e ')}`
   return (
     <li className={classes('pq-lugar', j.colocacao !== null && 'pq-lugar--fora')} style={{ ...emPosto(x, y), left: `clamp(var(--pq-placa) / 2, ${x}%, 100% - var(--pq-placa) / 2)` }} aria-label={`${nome}${robo ? ', robô' : ''}: ${emNumero(j.fichas)} fichas${situacao === '' ? '' : `, ${situacao}`}${abertas}`}>
-      <div className={classes('pq-cartas', j.situacao === 'largou' && 'pq-cartas--largou')} aria-hidden="true">
+      {/* Largou, as cartas somem; quem largou e quis mostrar as põe de volta na mesa. */}
+      <div className={classes('pq-cartas', j.situacao === 'largou' && j.cartas === null && 'pq-cartas--largou')} aria-hidden="true">
         {j.temCartas &&
           [0, 1].map((i) => {
             const carta = cartas?.[i]

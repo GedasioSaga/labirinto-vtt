@@ -66,7 +66,8 @@ afterEach(() => {
 
 function abrir() {
   const mundo = taverna()
-  const m = mesaComQueda(mundo, QUEM)
+  const batalha = { ligada: false }
+  const m = mesaComQueda(mundo, QUEM, { getBatalha: () => batalha.ligada })
   const paginas = { Ana: m.pagina('Ana'), Bia: m.pagina('Bia'), Eva: m.pagina('Eva') }
   const partida = (nome: Nome) => paginas[nome].estado().jogoDeMesa?.partida
   const doMestre = () => m.s.jogosDeMesa().partidas[0]
@@ -88,6 +89,8 @@ function abrir() {
   const anda = (): void => {
     const espera = m.s.esperaDosRobosDaMesa(() => mundo)
     if (espera === null) throw new Error('a mesa parou de andar')
+    // Fração de milissegundo acordaria a ponte antes da hora, e de novo.
+    expect(Number.isInteger(espera)).toBe(true)
     vi.advanceTimersByTime(espera)
     m.entrega(m.s.passoDosRobosDaMesa(() => mundo))
     m.escoa()
@@ -98,7 +101,7 @@ function abrir() {
       anda()
     }
   }
-  return { mundo, m, paginas, partida, doMestre, refs, aceitar, joga, anda, andaAte }
+  return { mundo, m, batalha, paginas, partida, doMestre, refs, aceitar, joga, anda, andaAte }
 }
 
 /** As cartas que o lugar pode ver neste estado; `null` = quem assiste. */
@@ -113,8 +116,10 @@ function trocarEscondidas(e: EstadoPoquer, lugar: number, acaso: () => number): 
 }
 
 describe('pôquer: a mão de cada um e o baralho não saem do mestre', () => {
-  it('mestre, Ana, Bia e dois robôs jogam, Eva assiste, com queda, volta, tempo esgotado e tudo ou nada: cada um só recebe o que pode ver', () => {
+  it('mestre, Ana, Bia e dois robôs jogam, Eva assiste, com queda, página recarregada, tempo esgotado e tudo ou nada: cada um só recebe o que pode ver', () => {
     const { m, paginas, partida, doMestre, refs, aceitar, joga, anda, mundo } = abrir()
+    if (poquer.robo === undefined) throw new Error('o pôquer precisa de robô')
+    const escolher = vi.spyOn(poquer.robo, 'escolher')
     m.entrega(m.s.desafiarNaMesa('mesa-1', 'poquer', refs(['Ana', 'Bia']), mundo, { ritmo: 0, pilha: 0 }, 2))
     m.escoa()
     aceitar('Ana')
@@ -123,12 +128,13 @@ describe('pôquer: a mão de cada um e o baralho não saem do mestre', () => {
     m.escoa()
     expect(partida('Eva')?.nomes.slice(0, 3)).toEqual(['Mestre', 'Ana', 'Bia'])
     expect(partida('Eva')?.robos).toEqual([3, 4])
-    for (const nome of partida('Eva')?.nomes.slice(3) ?? []) expect(NOMES_DOS_ROBOS_DO_POQUER).toContain(nome)
+    const osRobos = partida('Eva')?.nomes.slice(3) ?? []
+    for (const nome of osRobos) expect(NOMES_DOS_ROBOS_DO_POQUER).toContain(nome)
 
-    const acaso = acasoDe(11)
+    const acaso = acasoDe(15)
     const LUGAR: Readonly<Record<string, number | null>> = { Mestre: 0, Ana: 1, Bia: 2, Eva: null }
     const NO_LUGAR = ['Mestre', 'Ana', 'Bia'] as const
-    const viu = { trocas: 0, virando: 0, tempo: 0, cartas: 0 }
+    const viu = { trocas: 0, virando: 0, tempo: 0, cartas: 0, biaDeVolta: 0 }
     let foraDoAr = false
     for (let i = 0; i < 4000 && agora().fim === null; i += 1) {
       const desde = m.resultados.length
@@ -138,8 +144,9 @@ describe('pôquer: a mão de cada um e o baralho não saem do mestre', () => {
         foraDoAr = true
         expect(partida('Ana')?.conectados).toEqual([true, true, false, true, true])
       } else if (i === 200) {
-        paginas.Bia.volta()
+        paginas.Bia.recarrega()
         foraDoAr = false
+        expect(partida('Ana')?.conectados).toEqual([true, true, true, true, true])
       } else if (antes.fase === 'apostando' && antes.vezDe < 3 && !(foraDoAr && antes.vezDe === 2) && acaso() < 0.95) {
         joga(NO_LUGAR[antes.vezDe], (lances) => {
           const sorte = acaso()
@@ -148,7 +155,11 @@ describe('pôquer: a mão de cada um e o baralho não saem do mestre', () => {
         })
       } else anda()
       if (agora().fase === 'virando') viu.virando += 1
-      if (agora().eventos.at(-2)?.tipo === 'tempo') viu.tempo += 1
+      const ultimoVisto = antes.eventos.at(-1)?.n ?? 0
+      const novos = agora().eventos.filter((e) => e.n > ultimoVisto)
+      const oTempoAcabou = novos.some((e) => e.tipo === 'tempo')
+      if (oTempoAcabou) viu.tempo += 1
+      if (i > 200 && antes.vezDe === 2 && novos.length > 0 && !oTempoAcabou) viu.biaDeVolta += 1
 
       const permitidas = (nome: string): Set<string> => new Set([...visiveis(antes, LUGAR[nome]), ...visiveis(agora(), LUGAR[nome])])
       const textos = m.resultados.slice(desde).flatMap((r) => r.outbound.map(({ clientId, msg }) => ({ nome: clientId.split('-')[1], texto: JSON.stringify(msg) })))
@@ -179,15 +190,31 @@ describe('pôquer: a mão de cada um e o baralho não saem do mestre', () => {
     expect(viu.trocas).toBeGreaterThan(20)
     expect(viu.virando).toBeGreaterThan(3)
     expect(viu.tempo).toBeGreaterThan(2)
+    expect(viu.biaDeVolta).toBeGreaterThan(2)
     expect(viu.cartas).toBeGreaterThan(2000)
+    // O jeito de jogar vem do nome sentado: sem ele, todo robô joga igual.
+    expect(new Set(escolher.mock.calls.map(([visao, , , nome]) => `${visao.meuLugar} ${nome}`))).toEqual(new Set(osRobos.map((nome, i) => `${i + 3} ${nome}`)))
   }, 20_000)
 
-  it('o tempo é de quem está na vez: a cena em pausa o congela, quem caiu não segura a mesa duas vezes, e sem gente viva o jogo acaba', () => {
-    const { m, paginas, partida, doMestre, refs, aceitar, joga, anda, andaAte, mundo } = abrir()
+  it('o tempo é de quem está na vez: em batalha não se começa, a cena em pausa o congela, quem caiu não segura a mesa duas vezes, e sem gente viva o jogo acaba', () => {
+    const { m, batalha, paginas, partida, doMestre, refs, aceitar, joga, anda, andaAte, mundo } = abrir()
     paginas.Ana.conexao.abrirMesaDeJogo('mesa-1')
     m.escoa()
-    paginas.Ana.conexao.desafiarNaMesa('mesa-1', 'poquer', refs(['Bia']), {}, 1)
-    m.escoa()
+    const aAnaDesafia = (): void => {
+      paginas.Ana.conexao.desafiarNaMesa('mesa-1', 'poquer', refs(['Bia']), {}, 1)
+      m.escoa()
+    }
+    batalha.ligada = true
+    aAnaDesafia()
+    expect(paginas.Ana.estado().jogoDeMesaRecusada?.motivo).toBe('batalha')
+    expect(m.s.desafiarNaMesa('mesa-1', 'poquer', refs(['Bia']), mundo).desafio).toEqual({ ok: false, motivo: 'batalha' })
+    expect(m.s.jogosDeMesa().convites).toEqual([])
+    // Só o jogo com relógio espera a batalha: os outros seguem como sempre.
+    const damas = m.s.desafiarNaMesa('mesa-1', 'damas', refs(['Bia']), mundo).desafio
+    expect(damas.ok).toBe(true)
+    if (damas.ok) m.entrega(m.s.encerrarPartidaDeMesa(damas.convite))
+    batalha.ligada = false
+    aAnaDesafia()
     aceitar('Bia')
     // O mestre assiste e liga "Ver as mãos": as cartas ficam na tela dele, e a mesa sabe.
     m.entrega(m.s.verAsMaosNaMesa(doMestre()?.partida ?? '', true))

@@ -63,13 +63,13 @@ function relatoDoEvento(e: EventoPoquer, visao: VisaoPoquer, quem: (lugar: numbe
 
 const EVENTOS_NO_RELATO = 2
 
-/** O que acabou de acontecer, da mais velha para a mais nova; no fim da mão, quem levou quanto. */
+/** O que acabou de acontecer, da mais velha para a mais nova; no fim da mão, quem levou quanto e quem mostrou as cartas depois. */
 export function relatoDaMesaDePoquer(visao: VisaoPoquer, nomes: readonly string[]): string {
   const quem = (lugar: number): string => (lugar === visao.meuLugar ? 'Você' : nomeDoLugar(nomes, lugar))
   const daMao = visao.eventos.slice(visao.eventos.map((e) => e.tipo).lastIndexOf('mao') + 1)
   const contar = (lista: readonly EventoPoquer[]): string => lista.map((e) => relatoDoEvento(e, visao, quem)).join(' ')
-  const ganharam = daMao.filter((e) => e.tipo === 'ganhou')
-  if (visao.fase === 'fimDaMao' && ganharam.length > 0) return contar(ganharam)
+  const ultimoPote = daMao.map((e) => e.tipo).lastIndexOf('ganhou')
+  if (visao.fase === 'fimDaMao' && ultimoPote >= 0) return contar(daMao.filter((e, i) => e.tipo === 'ganhou' || (e.tipo === 'abriu' && i > ultimoPote)))
   // Quem saiu do torneio e as cegas novas vêm logo antes da mão: ainda são notícia.
   const desdeOUltimoPote = visao.eventos.slice(visao.eventos.map((e) => e.tipo).lastIndexOf('ganhou') + 1)
   const noticias = desdeOUltimoPote.filter((e) => e.tipo !== 'cega' && e.tipo !== 'mao')

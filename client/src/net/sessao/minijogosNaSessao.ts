@@ -414,7 +414,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     if ('motivo' in vista) return recusaDaMesa(clientId, msg.propId, vista.motivo)
     const convidados = convidadosDaMesa(msg.convidados, colegasNaCena(sceneKey(vista.scene), world))
     if (convidados === null) return recusaDaMesa(clientId, msg.propId, 'indisponivel')
-    const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId: msg.propId, jogo: msg.jogo, quem, convidados, opcoes: msg.opcoes, robos: msg.robos })
+    const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId: msg.propId, jogo: msg.jogo, quem, convidados, opcoes: msg.opcoes, robos: msg.robos, emBatalha: emBatalha(vista.scene) })
     return resultado.ok ? { outbound } : recusaDaMesa(clientId, msg.propId, resultado.motivo)
   }
 
@@ -731,8 +731,8 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       const world = toWorld(source)
       const scene = cenaDaMesa(propId, world)
       const pessoas = scene === undefined || inPausedScene(scene) ? null : convidadosDaMesa(convidados, colegasNaCena(sceneKey(scene), world))
-      if (pessoas === null) return { outbound: [], desafio: { ok: false, motivo: 'indisponivel' } }
-      const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId, jogo, quem: MESTRE_NA_MESA, convidados: pessoas, opcoes, robos })
+      if (scene === undefined || pessoas === null) return { outbound: [], desafio: { ok: false, motivo: 'indisponivel' } }
+      const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId, jogo, quem: MESTRE_NA_MESA, convidados: pessoas, opcoes, robos, emBatalha: emBatalha(scene) })
       return { outbound, desafio: resultado }
     },
 

@@ -24,6 +24,8 @@ import './seloDoChat.css'
  * mostra "Partida indisponível" em vez de quebrar. Título com o jogo e quem
  * joga; Desistir com confirmação dentro da janela; Minimizar vira uma pílula
  * com a vez, que reabre; Fechar para quem assiste ou com a partida acabada.
+ * Quando a cena para (pausa ou batalha), a janela do jogo com relógio vai
+ * sozinha para a pílula, sai da frente do mapa e volta com a mesa.
  *
  * O mestre que assiste a um jogo de cartas ganha a chave "Ver as mãos"; com
  * ela ligada, a mesa inteira lê o aviso aqui em cima.
@@ -74,6 +76,7 @@ function ehComigo(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | n
 
 function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio | null): string {
   if (estado.vez === null) return 'Partida encerrada'
+  if (estado.parada === true) return 'Mesa parada'
   if (tabuleiro?.jogo === 'uno' && tabuleiro.visao.fimDaRodada !== null) return 'Fim da rodada'
   if ((tabuleiro?.jogo === 'truco' || tabuleiro?.jogo === 'buraco') && tabuleiro.visao.fimDaMao !== null) return 'Fim da mão'
   if (tabuleiro?.jogo === 'poquer') {
@@ -82,7 +85,6 @@ function textoDaVez(estado: JogoDeMesaEstadoMessage, tabuleiro: TabuleiroNoFio |
   }
   if (tabuleiro?.jogo === 'blackjack' && tabuleiro.visao.fase === 'apostas') return ehComigo(estado, tabuleiro) ? 'Faça a sua aposta' : 'Hora das apostas'
   if (ehComigo(estado, tabuleiro)) return tabuleiro?.jogo === 'truco' && tabuleiro.visao.pedido !== null ? 'Responda ao pedido' : 'Sua vez'
-  if (estado.parada === true) return 'Mesa parada'
   return `Vez de ${nomeDoLugar(estado.nomes, estado.vez)}`
 }
 
@@ -93,7 +95,7 @@ export function PilulaDaPartida({ estado, onReabrir }: { estado: JogoDeMesaEstad
   const vez = textoDaVez(estado, tabuleiro)
   return (
     <button type="button" className="jm-pilula" aria-label={`Reabrir ${nomeDoJogo}, ${textoDoConfronto(estado.jogo, estado.nomes)}: ${vez}`} onClick={onReabrir}>
-      <span className={classes('jm-pilula-ponto', ehComigo(estado, tabuleiro) && 'jm-pilula-ponto--minha')} aria-hidden="true" />
+      <span className={classes('jm-pilula-ponto', estado.parada !== true && ehComigo(estado, tabuleiro) && 'jm-pilula-ponto--minha')} aria-hidden="true" />
       <span className="jm-pilula-jogo">{nomeDoJogo}</span>
       <span className="jm-pilula-vez">{vez}</span>
     </button>
@@ -208,7 +210,11 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const lugaresCaidos = acabou ? [] : estado.nomes.flatMap((_, i) => (estado.conectados?.[i] === false ? [i] : []))
   const caidos = lugaresCaidos.map((i) => nomeDoLugar(estado.nomes, i))
   const nomeDoJogo = NOME_DO_JOGO[estado.jogo]
+  const parada = estado.parada === true && !acabou
+  /** Foi a parada que guardou a janela: ela reabre com a mesa. Quem mexeu nela no meio decide sozinho. */
+  const guardadaPelaParada = useRef(false)
   const guardar = (sim: boolean): void => {
+    guardadaPelaParada.current = false
     setMinimizada(sim)
     onMinimizar?.(sim)
   }
@@ -220,9 +226,21 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   useEffect(() => {
     if (pedidoAtendido.current === guardarNoPedido) return
     pedidoAtendido.current = guardarNoPedido
+    guardadaPelaParada.current = false
     setMinimizada(true)
     onMinimizar?.(true)
   }, [guardarNoPedido, onMinimizar])
+  // Aberta com a mesa já parada, ela fica: quem abriu quis ver.
+  const paradaVista = useRef(parada)
+  useEffect(() => {
+    if (paradaVista.current === parada) return
+    paradaVista.current = parada
+    const reabre = !parada && !acabou && guardadaPelaParada.current
+    guardadaPelaParada.current = parada && !minimizada
+    if (!reabre && !guardadaPelaParada.current) return
+    setMinimizada(parada)
+    onMinimizar?.(parada)
+  }, [parada, acabou, minimizada, onMinimizar])
 
   if (minimizada) {
     return (
@@ -280,7 +298,7 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
           {verAsMaos === undefined ? 'O mestre está vendo as mãos.' : 'Você está vendo as mãos, e a mesa sabe disso.'}
         </p>
       )}
-      {estado.parada === true && !acabou && (
+      {parada && (
         <p className="jm-aviso jm-mestre-ve" role="status">
           Mesa parada: a cena está em pausa ou em batalha.
         </p>

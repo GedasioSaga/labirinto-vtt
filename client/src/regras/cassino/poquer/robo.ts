@@ -285,11 +285,13 @@ function achar(lances: readonly LancePoquer[], vontade: Vontade): number {
   if (vontade.quer === 'largar') return passar >= 0 ? passar : onde('desistir')
   const seguir = passar >= 0 ? passar : onde('pagar')
   if (vontade.quer === 'seguir') return seguir
+  // Tudo na mesa: sem alvo, vale o maior aumento da lista.
+  const alvo = vontade.quer === 'apostar' ? vontade.para : null
   let melhor = -1
   let distancia = Number.POSITIVE_INFINITY
   lances.forEach((l, i) => {
     if (l.tipo !== 'aumentar') return
-    const longe = vontade.quer === 'tudo' ? -l.para : Math.abs(l.para - vontade.para)
+    const longe = alvo === null ? -l.para : Math.abs(l.para - alvo)
     if (longe < distancia) {
       distancia = longe
       melhor = i

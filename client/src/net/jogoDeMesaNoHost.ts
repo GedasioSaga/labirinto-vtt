@@ -82,6 +82,8 @@ export interface PedidoDeDesafio {
   opcoes?: OpcoesDaPartida
   /** Quantos robôs sentam junto. */
   robos?: number
+  /** A cena da mesa está em batalha: o jogo com relógio não começa, porque nasceria parado. */
+  emBatalha?: boolean
 }
 
 export type ResultadoDoDesafio = { ok: true; convite: string } | { ok: false; motivo: MotivoDaRecusaDeMesa }
@@ -723,11 +725,12 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       return partida === undefined ? msg : { ...msg, emAndamento: { partida: partida.id, jogo: partida.jogo, nomes: nomesDe(partida.lugares) } }
     },
 
-    desafiar({ propId, jogo, quem, convidados, opcoes, robos = 0 }) {
+    desafiar({ propId, jogo, quem, convidados, opcoes, robos = 0, emBatalha = false }) {
       const recusa = (motivo: MotivoDaRecusaDeMesa) => ({ outbound: [], resultado: { ok: false as const, motivo } })
       const motor = ctx.catalogo[jogo]
       const lugares = [quem, ...convidados]
       if (motor === undefined || (robos > 0 && motor.robo === undefined)) return recusa('indisponivel')
+      if (emBatalha && motor.relogio !== undefined) return recusa('batalha')
       const regras = motor.opcoes === undefined ? undefined : lerOpcoes(motor.opcoes, opcoes)
       if (!serveA(motor, lugares.length + robos, regrasCom(motor, regras, lugares))) return recusa('indisponivel')
       if (new Set(lugares.map(chaveDe)).size !== lugares.length) return recusa('indisponivel')
@@ -923,7 +926,8 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
         const { prazo } = acertarPrazoDe(p)
         return mesaParou ? [TIQUE_DA_MESA_MS] : [TIQUE_DA_MESA_MS, ...ateORobo, ...(prazo === null ? [] : [prazo - hora])]
       })
-      return esperas.length === 0 ? null : Math.max(0, Math.min(...esperas))
+      // Inteiro para cima: a demora sorteada tem fração, e acordar antes da hora só faria a ponte acordar de novo.
+      return esperas.length === 0 ? null : Math.max(0, Math.ceil(Math.min(...esperas)))
     },
 
     passoDosRobos(parada) {
@@ -938,7 +942,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
         if (robo === null || robo.quando > horaDaMesa(p.prazo, agora())) return []
         p.relogio.quando.delete(robo.lugar)
         const lances = lancesDe(p.motor, p.estado, robo.lugar)
-        const indice = p.motor.robo?.escolher(p.motor.visaoDoLugar(p.estado, robo.lugar), lances, p.relogio.acaso) ?? 0
+        const indice = p.motor.robo?.escolher(p.motor.visaoDoLugar(p.estado, robo.lugar), lances, p.relogio.acaso, nomeDe(p.lugares[robo.lugar])) ?? 0
         // Escolha fora da lista não trava a mesa: vale o primeiro lance.
         return jogar(p, robo.lugar, lances[indice] ?? lances[0])
       })

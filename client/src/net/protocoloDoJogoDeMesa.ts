@@ -79,10 +79,11 @@ export function lerJogosQueConhece(value: unknown): IdDoJogo[] {
 
 /**
  * `jogando`: quem tem lugar numa partida pediu para assistir a outra. `recarregar`: sem a gente que tem a página antiga
- * não dá o número do jogo. A página antiga ignora o motivo que não conhece.
+ * não dá o número do jogo. `batalha`: o jogo com relógio não começa com a cena em batalha. A página antiga ignora o motivo
+ * que não conhece.
  */
-export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado' | 'jogando' | 'recarregar'
-const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado', 'jogando', 'recarregar']
+export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado' | 'jogando' | 'recarregar' | 'batalha'
+const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado', 'jogando', 'recarregar', 'batalha']
 
 /** `recarregar` = a página dele não conhece o jogo, e ele não foi chamado. */
 export type RespostaAoConvite = 'aceitou' | 'espera' | 'recusou' | 'recarregar'
