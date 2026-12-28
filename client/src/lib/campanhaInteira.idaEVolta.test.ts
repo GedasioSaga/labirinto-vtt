@@ -1054,6 +1054,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const cais = useMapStore.getState().map
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
+    expect(cais.epoca, 'a época da cena').toBe('moderno')
     expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
@@ -1133,8 +1134,9 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
-    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
     // AS FALAS DO GUARDA (28/12/2026): as frases do mestre vão ao arquivo; o balão que ele dizia ao salvar, não volta.
+    // Esta cena vai sem época, que gravaria o 26: aqui a prova é só das falas.
     expect(JSON.parse(disco.textos.get(`${pasta}/map.json`) ?? 'null'), 'o app de antes apagaria as falas: ele abre só para leitura').toMatchObject({ versaoDoFormato: 25 })
     await abrirComoOApp(`${pasta}/map.json`)
     const loja = () => useAdventureStore.getState()
@@ -1924,5 +1926,5 @@ const AVENTURA_DA_CIDADE: Adventure = {
 }
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
 }

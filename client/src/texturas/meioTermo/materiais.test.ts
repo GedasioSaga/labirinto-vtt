@@ -785,6 +785,16 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       barcoNaufragado: ['madeira:velha'],
       mastroDeCima: ['madeira:carvalho', 'pano:linho', 'ferragens:ferro'],
       mesaDeAlquimia: ['madeira:nogueira', 'metal:cobre'],
+      fitaDeIsolamento: [],
+      marcadorDeProva: [],
+      contornoDeGiz: [],
+      capsulasNoChao: [],
+      pegadasNoChao: [],
+      maletaDePericia: ['casca:inox'],
+      marcaDeArrasto: [],
+      manchaDeLuminol: [],
+      pistolaNoChao: [],
+      celularNoChao: [],
     })
   })
 

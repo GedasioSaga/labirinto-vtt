@@ -17,12 +17,13 @@ import type { ViewInputs } from './telaEnviadaNoHost'
  * O número de cada figurante à vista é por jogadora (`numerosDaGente`, morre com a tela da conexão).
  */
 /**
- * A `vida` que saiu para um jogador e de que ela foi feita: a cena, o piso, a gente, os cones e os avisos (por
- * referência), a visão dela naquela tela e quando (o relógio da sessão).
+ * A `vida` que saiu para um jogador e de que ela foi feita: a cena, o piso, a época (é a roupa), a gente, os cones e
+ * os avisos (por referência), a visão dela naquela tela e quando (o relógio da sessão).
  */
 export interface VidaFeita {
   cena: string
   piso: number
+  epoca: HostScene['map']['epoca']
   gente: HostScene['gente']
   cones: HostScene['cones']
   avisos: HostScene['avisos']
@@ -165,7 +166,7 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     const feita = vidaFeita.get(playerId)
     const agoraMs = agora()
     const { fu, viu } = furtividadeDela(playerId, scene, view, feita?.cena === cena ? feita.viu : NADA_VISTO)
-    if (feita !== undefined && feita.cena === cena && feita.piso === piso && feita.gente === scene.gente && feita.cones === scene.cones && feita.avisos === scene.avisos && feita.furtiva === scene.furtiva) {
+    if (feita !== undefined && feita.cena === cena && feita.piso === piso && feita.epoca === scene.map.epoca && feita.gente === scene.gente && feita.cones === scene.cones && feita.avisos === scene.avisos && feita.furtiva === scene.furtiva) {
       if (mesmaVisao(feita.visao, view.vision)) return comAFurtividade(playerId, feita, fu, viu)
       if (agoraMs - feita.feitaEm < VIDA_FEITA_SERVE_MS) {
         porAcertar = true
@@ -206,7 +207,7 @@ export function criarVidaNoHost(ctx: ContextoDaVidaNoHost) {
     if (deitados.length > 0) vida.deitados = deitados
     if (fu !== undefined) vida.fu = fu
     const sai = vidaVazia(vida) ? undefined : vida
-    vidaFeita.set(playerId, { cena, piso, gente: scene.gente, cones: scene.cones, avisos: scene.avisos, furtiva: scene.furtiva, viu, visao: view.vision, feitaEm: agoraMs, vida: sai })
+    vidaFeita.set(playerId, { cena, piso, epoca: scene.map.epoca, gente: scene.gente, cones: scene.cones, avisos: scene.avisos, furtiva: scene.furtiva, viu, visao: view.vision, feitaEm: agoraMs, vida: sai })
     return sai
   }
 

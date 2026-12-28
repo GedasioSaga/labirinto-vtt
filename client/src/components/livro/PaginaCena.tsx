@@ -17,6 +17,7 @@ import { AvisosDeUsoDaCena } from './AvisosDeUsoDaCena'
 import { RastrosDaCena } from './RastrosDaCena'
 import { FundoDaCena } from '../fundo/FundoDaCena'
 import { VistaDoJogadorDaCena } from '../vista/VistaDoJogadorDaCena'
+import { EpocaDaCena } from './EpocaDaCena'
 import { EscolhaDoEstilo } from './EscolhaDoEstilo'
 import { FichaDaPagina } from './FichaDaPagina'
 import { TituloDaPagina } from './FolhaDoLivro'
@@ -86,6 +87,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
           <Nota ir={{ rotulo: 'Configurar', onClick: mapaVivo.onAbrir }}>Mapa vivo: {mapaVivo.ligado ? 'ligado' : 'desligado'}.</Nota>
         </div>
       )}
+      {/* A ÉPOCA DA CENA (28/12/2026): no começo, porque muda por onde os outros painéis abrem. */}
+      <EpocaDaCena />
       {/* O FUNDO DA CENA (26/12/2026): mar, campo, nuvens, túnel e os outros, atrás do mapa. No começo da página desde 27/12/2026:
           lá embaixo, depois das molduras, o dono não achava. */}
       <FundoDaCena />

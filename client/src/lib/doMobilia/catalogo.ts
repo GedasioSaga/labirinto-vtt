@@ -4,7 +4,7 @@ import { CORTE_PADRAO } from '../agua/comporta'
 import { STAIR_CURVE_MAX_TURN_DEGREES } from '../stairCurve'
 import { TIPOS_MOBILIA } from '../mobilia/tipos'
 import { construcaoBarraDeFabrica, ehConstrucao } from '../mobilia/construcoes'
-import { ehMovelDaArteNova, MOVEIS_DA_ARTE_NOVA, moradaDaArteNova } from '../mobilia/doMovelDaArteNova/moveis'
+import { ehMovelDaArteNova, MOVEIS_DA_ARTE_NOVA, moradaDaArteNova, nasceOculto } from '../mobilia/doMovelDaArteNova/moveis'
 import {
   ehPecaNova,
   FICHAS_DAS_PECAS_NOVAS,
@@ -589,6 +589,8 @@ export function criarMovel(tipo: TipoMobilia, centro: { x: number; y: number }, 
     linkedMapPath: null,
     mobilia: tipo,
     ...(nasceSoltoPorEscolha(tipo) ? { barraPassagem: false } : {}),
+    // A mancha de luminol nasce Oculta (28/12/2026): só aparece para a jogadora quando o mestre revelar.
+    ...(nasceOculto(tipo) ? { secret: true } : {}),
     // A torre, a boia e a lanterna já nascem com a luz delas; na ficha o mestre muda ou apaga.
     ...(luz === undefined ? {} : { brilho: luz }),
     // A COMPORTA nova já corta a água (14/12/2026, `lib/agua/comporta.ts`), mas nasce ABERTA: posta num rio, não seca

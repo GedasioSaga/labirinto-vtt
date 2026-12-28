@@ -15,6 +15,8 @@ export const IDS_DA_ARTE_NOVA = [
   'pierTorto', 'posteDeTora', 'cordaSolta', 'cordaEsticada', 'picaretaEPa', 'vagoneteTombado',
   'sacoDeDormir', 'fogueiraApagada', 'barcoNaufragado', 'mastroDeCima',
   'mesaDeAlquimia',
+  'fitaDeIsolamento', 'marcadorDeProva', 'contornoDeGiz', 'capsulasNoChao', 'pegadasNoChao', 'maletaDePericia',
+  'marcaDeArrasto', 'manchaDeLuminol', 'pistolaNoChao', 'celularNoChao',
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

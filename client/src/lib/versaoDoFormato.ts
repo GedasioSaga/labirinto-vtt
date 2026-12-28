@@ -13,6 +13,7 @@ import { usaCampoDoFormato21, type MapaDoFormato21 } from './doMapFile/formato21
 import { usaCampoDoFormato22, type MapaDoFormato22 } from './doMapFile/formato22'
 import { usaCampoDoFormato23, type MapaDoFormato23 } from './doMapFile/formato23'
 import { usaCampoDoFormato25, type MapaDoFormato25 } from './doMapFile/formato25'
+import { usaCampoDoFormato26, type MapaDoFormato26 } from './doMapFile/formato26'
 import { usaCampoDoFormato8, type MapaDoFormato8 } from './doMapFile/formato8'
 import { usaCampoDoFormato9, type MapaDoFormato9 } from './doMapFile/formato9'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO, formatoDesconhecido } from './formatoDosArquivos'
@@ -32,7 +33,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO, formatoDesconhecido } from '
  */
 
 /** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). 7 = o ralo que suga o gás. 8 = o visual novo, o movimento e os campos das peças de 22/12/2026 (`doMapFile/formato8.ts`). 9 = o som do YouTube na sala e no objeto, o rastro "Sempre deixa" da ficha, o aviso de que dá para usar, o cofre com conteúdo ou senha, a força da animação da luz e o mato de uma beira só (`doMapFile/formato9.ts`). 10 = o que se colhe do objeto (`doMapFile/formato10.ts`). 11 = o veículo com mapa de dentro, de mais de 12 lugares ou com o volante marcado, e o objeto de onde se pilota (`doMapFile/formato11.ts`). */
-/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora, e as partes da festa do cassino (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). 16 = o painel de keno ligado (`doMapFile/formato16.ts`). 17 = o eco do mecanismo (`doMapFile/formato17.ts`). 18 é do pôquer do cassino, que entra por outro ramo. 19 = o fundo que se mexe e a viagem do veículo (`doMapFile/formato19.ts`). 20 = a placa do prédio (`doMapFile/formato20.ts`). 21 = o globo de bingo ligado (`doMapFile/formato21.ts`). 22 = a areia pintada no mar (`doMapFile/formato22.ts`). 23 = a gente na rua pintada (`doMapFile/formato23.ts`). 24, outro recurso. 25 = as falas do guarda (`doMapFile/formato25.ts`). */
+/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora, e as partes da festa do cassino (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). 16 = o painel de keno ligado (`doMapFile/formato16.ts`). 17 = o eco do mecanismo (`doMapFile/formato17.ts`). 18 é do pôquer do cassino, que entra por outro ramo. 19 = o fundo que se mexe e a viagem do veículo (`doMapFile/formato19.ts`). 20 = a placa do prédio (`doMapFile/formato20.ts`). 21 = o globo de bingo ligado (`doMapFile/formato21.ts`). 22 = a areia pintada no mar (`doMapFile/formato22.ts`). 23 = a gente na rua pintada (`doMapFile/formato23.ts`). 24 é de um recurso que entra por outro ramo. 25 = as falas do guarda (`doMapFile/formato25.ts`). 26 = a época da cena e as paredes de hoje (`doMapFile/formato26.ts`). */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
@@ -85,7 +86,8 @@ function usaCampoDoFormato7(map: Pick<MapData, 'props' | 'pins'>): boolean {
 }
 
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato25): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato25 & MapaDoFormato26): number | null {
+  if (usaCampoDoFormato26(map)) return 26
   if (usaCampoDoFormato25(map)) return 25
   if (usaCampoDoFormato23(map)) return 23
   if (usaCampoDoFormato22(map)) return 22
