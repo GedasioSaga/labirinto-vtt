@@ -121,5 +121,13 @@ export function morroPorCima(map: MapData, t: Token): string | undefined {
   return lugar !== null && lugarNoTunel(carros[lugar.vagao], lugar.frente, map.grid) ? tremId : undefined
 }
 
+/** Na boca do túnel: `b` ainda está de fora, no mesmo vagão deste trem em que `a` já entrou. Entre as duas só há vagão, sem pedra. */
+export function noMesmoVagao(map: MapData, tremId: string, a: Token, b: Token): boolean {
+  const carros = carrosComTunel(map, tremId)
+  const dela = lugarNoTrem(carros, a, map.grid)
+  const dele = lugarNoTrem(carros, b, map.grid)
+  return dela !== null && dele !== null && dela.vagao === dele.vagao && !lugarNoTunel(carros[dele.vagao], dele.frente, map.grid)
+}
+
 /** Há morro entre as duas fichas: uma vai no trem por dentro do túnel e a outra não vai com ela. */
 export const separadasPeloMorro = (map: MapData, a: Token, b: Token): boolean => morroPorCima(map, a) !== morroPorCima(map, b)
