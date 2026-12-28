@@ -527,7 +527,8 @@ button.mb-linha__quem:focus-visible,
   list-style: none;
   margin: 0;
   padding: 8px 14px;
-  max-height: 190px;
+  /* Umas 8 linhas, sem comer a ordem: o registro nasce aberto, e a fila de cartas acima dele também rola. */
+  max-height: min(38vh, 300px);
   overflow: auto;
   display: grid;
   gap: 6px;

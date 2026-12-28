@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as TeclaDoReact, type ReactNode } from 'react'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
+import { useRegistroAberto } from '../components/batalha/registroAberto'
+import { VidasDaLinha } from '../components/batalha/VidasDaLinha'
 import { textoDoAbrirMao, textoDoUso } from './trilhaDoContra'
 import type { CartaNoEspelho, EspelhoDaBatalha, ItemDaCartaNoEspelho, MiraDaMesa, PedidoDaMesa, PendenteNoEspelho, RespostaDaMesa, VezNoEspelho } from './tipos'
 import './mesaDaBatalha.css'
@@ -21,7 +23,8 @@ import { useOrdemQueDesliza, type MenuDaLinha, LinhaDaOrdem, etiquetaDe, CartaoD
  * espera, o contra-ataque). O pé tem a última linha, o Desfazer, o Registro e
  * um Passar a vez só, travado com o motivo enquanto falta reação ou
  * contra-ataque (o "Seguir sem esperar" fica). O resto mora no "Mais". Larga
- * (a janela à parte), a mesma lista vira duas colunas.
+ * (a janela à parte), a mesma lista vira duas colunas. O registro mora no pé e
+ * nasce aberto: é o painel fixo de quem tem a mesa na tela (`registroAberto.ts`).
  */
 
 /** Um item de quem monta a mesa, no fim do "Mais" (Abrir em outra janela, Trazer para o app). */
@@ -69,7 +72,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [status, setStatus] = useState<{ texto: string; erro: boolean } | null>(null)
   const [confirmando, setConfirmando] = useState(false)
-  const [registroAberto, setRegistroAberto] = useState(false)
+  const [registroAberto, trocarRegistro] = useRegistroAberto()
   const [menu, setMenu] = useState<{ aberto: boolean; peloTeclado: boolean }>({ aberto: false, peloTeclado: false })
   // O menu da carta: qual carta e o nome que abriu (recebe o foco de volta no Esc e na escolha).
   const [menuDaCarta, setMenuDaCarta] = useState<{ cartaId: string; ancora: HTMLElement } | null>(null)
@@ -145,18 +148,11 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   }, [teclasNaPagina])
 
   const teclas = (evento: TeclaDoReact<HTMLElement>) => {
-    if (evento.key === 'Escape' && !evento.defaultPrevented) {
-      if (confirmando) {
-        evento.stopPropagation()
-        setConfirmando(false)
-        requestAnimationFrame(() => maisRef.current?.focus())
-        return
-      }
-      if (registroAberto) {
-        evento.stopPropagation()
-        setRegistroAberto(false)
-        return
-      }
+    if (evento.key === 'Escape' && !evento.defaultPrevented && confirmando) {
+      evento.stopPropagation()
+      setConfirmando(false)
+      requestAnimationFrame(() => maisRef.current?.focus())
+      return
     }
     if (teclasNaPagina) return
     if ((evento.key === 'z' || evento.key === 'Z') && (evento.ctrlKey || evento.metaKey) && !evento.shiftKey && !evento.altKey && !emCampoDeTexto(evento.target)) {
@@ -493,6 +489,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
                     Rodada {linha.rodada} · {linha.autor}
                   </small>
                   {linha.texto}
+                  {linha.vidas !== undefined && <VidasDaLinha vidas={linha.vidas} />}
                 </li>
               ))
             )}
@@ -510,7 +507,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
           >
             {ocupado === 'desfazer' ? 'Desfazendo…' : 'Desfazer'}
           </button>
-          <button type="button" className="mb-bt mb-bt--p mb-bt--fantasma" aria-expanded={registroAberto} aria-controls={registroAberto ? `mb-reg-${sceneKey}` : undefined} onClick={() => setRegistroAberto((antes) => !antes)}>
+          <button type="button" className="mb-bt mb-bt--p mb-bt--fantasma" aria-expanded={registroAberto} aria-controls={registroAberto ? `mb-reg-${sceneKey}` : undefined} onClick={trocarRegistro}>
             Registro <small>{espelho.registro.length}</small>
           </button>
         </div>

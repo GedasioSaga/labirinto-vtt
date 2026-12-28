@@ -35,7 +35,7 @@ import { BatalhaDoJogador } from '../batalha/BatalhaDoJogador'
 import { PassivasDaFicha, alvosDaOrdemParaPassiva, passivasNaCena } from '../batalha/PassivasDaBatalha'
 import { useColocacaoDoMestre } from '../batalha/colocacaoDoMestre'
 import { DarDanoDialog } from '../batalha/DarDanoDialog'
-import { faixaDoMestre, linhasDoMestre, type DadosDaCarta } from '../batalha/dadosDaFaixa'
+import { faixaDoMestre, leitorDoMestre, linhasDoMestre, type DadosDaCarta } from '../batalha/dadosDaFaixa'
 import { RECUSA_SEM_MOTIVO } from '../batalha/dadosDoMenu'
 import { tremer } from '../batalha/EfeitosDaBatalha'
 import { FaixaDaOrdem } from '../batalha/FaixaDaOrdem'
@@ -337,6 +337,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   const [dialogo, setDialogo] = useState<DialogoDaArena | null>(null)
   const [perfilId, setPerfilId] = useState<string | null>(null)
   const [ajustesAbertos, setAjustesAbertos] = useState(false)
+  // O painel do registro mora na coluna da direita, embaixo do placar (a faixa o põe lá por portal).
+  const [lugarDoRegistro, setLugarDoRegistro] = useState<HTMLElement | null>(null)
 
   const { turnos } = cena
   const boneco = sessao.boneco
@@ -351,7 +353,9 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
     const cartas = faixa.cartas.map((carta): DadosDaCarta => (todos || escolhaDoToken(sessao, carta.tokenId)?.recuperaACadaRodada === true ? { ...carta, recupera: true } : carta))
     return { ...faixa, cartas }
   }, [turnos, sessao, equipes, sistema])
-  const registro = useMemo(() => linhasDoMestre(cena.registro), [cena.registro])
+  // O Judge de vida infinita não mostra HP antes e depois (seria 1.000.000 → 999.740): o placar já diz o dano.
+  const semVida = boneco !== null && boneco.infinito ? boneco.personagemId : null
+  const registro = useMemo(() => linhasDoMestre(cena.registro, leitorDoMestre(dados.cartas, sessao.copias, sistema, semVida)), [cena.registro, dados.cartas, sessao.copias, sistema, semVida])
   // U4: a mesa como o mestre a lê (`MesaDoMestre`, a mesma do mapa): a vez do bando, as invocações esperando e o Dar dano saem dela.
   // Conserto de 23/11 (0.5.95): a conta das casas acesas na grade da arena, sem parede; sem ela a mira não punha nada no palco.
   // L7 (MUR): a Muralha "passagem e visão" é parede para a mira, como no host.
@@ -646,6 +650,7 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         regras={cena.regras}
         registro={registro}
         onDesfazer={PEDIDOS.desfazer}
+        lugarDoRegistro={lugarDoRegistro}
         onSelo={(carta, seloId) => setDialogo({ tipo: 'selo', tokenId: carta.tokenId, seloId })}
       />
 
@@ -669,8 +674,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         avisoDaRecusa={RECUSA_SEM_MOTIVO}
       />
 
-      {boneco !== null && (
-        <div className="ar-placar-lugar">
+      <div className="ar-placar-lugar">
+        {boneco !== null && (
           <PlacarDoBoneco
             conta={placar ?? PLACAR_VAZIO}
             boneco={boneco}
@@ -680,8 +685,9 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
             ajustesAbertos={ajustesAbertos}
             onAjustesAbertos={setAjustesAbertos}
           />
-        </div>
-      )}
+        )}
+        <div ref={setLugarDoRegistro} className="ar-registro-lugar" />
+      </div>
 
       {perfil !== undefined && (
         <PerfilDaCarta

@@ -126,7 +126,7 @@
   }
 }
 
-/* O que o Ctrl+Z desfaz agora, antes de apertar. Duas linhas no máximo: o texto do golpe é comprido. */
+/* O que o Ctrl+Z desfaz agora, antes de apertar. Três linhas no máximo: o texto do golpe é comprido. */
 .bt-registro-fixo__tecla {
   flex: none;
   display: -webkit-box;
