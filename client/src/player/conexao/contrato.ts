@@ -183,6 +183,9 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    */
   boardVehicle(tokenId: string, vehicleId: string): boolean
   leaveVehicle(tokenId: string): boolean
+  /** TREM: "Subir" no vagão `n` (o número dele em `PlayerState.trens`) e "Descer". O mestre decide; o "não" vem em `moveNotice`. */
+  subirNoTrem(tokenId: string, n: number): boolean
+  descerDoTrem(tokenId: string): boolean
   /**
    * Corre (`on`) ou tira o ferrolho da porta, do lado da ficha dele. O host
    * decide; a marca volta no recorte. `false` se não está jogando ou o socket não está aberto.

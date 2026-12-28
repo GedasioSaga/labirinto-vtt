@@ -69,11 +69,17 @@ export const MOVE_NOTICE_TEXT: Record<TokenMoveLanding, string> = {
   nearest_floor: 'O chão sumiu debaixo da ficha: ela foi para o chão mais perto',
 }
 /** VEÍCULO: por que o "Subir" ou o "Descer" não valeu, em uma linha curta. O resto das recusas (trava, vez) reusa a frase do passo. */
-export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe' | 'veiculo_sem_saida'
+export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe' | 'veiculo_sem_saida' | 'trem_andando' | 'trem_longe' | 'trem_cheio' | 'trem_no_tunel' | 'no_trem'
 export const VEHICLE_NOTICE_TEXT: Record<VehicleNotice, string> = {
   veiculo_cheio: 'Veículo cheio',
   veiculo_longe: 'Chegue mais perto do veículo',
   veiculo_sem_saida: 'Não dá para sair aqui agora: não há terra firme por perto',
+  // TREM (28/12/2026).
+  trem_andando: 'Espere o trem parar',
+  trem_longe: 'Chegue mais perto do vagão',
+  trem_cheio: 'Vagão cheio',
+  trem_no_tunel: 'Espere o trem sair do túnel',
+  no_trem: 'Você está no trem. Espere ele parar fora do túnel para sair.',
 }
 /**
  * O que o aviso do rodapé (`moveNotice`) pode dizer. CLICAR PARA ANDAR: as
@@ -87,7 +93,7 @@ export type MoveNoticeReason = TokenMoveRejection | TokenMoveLanding | VehicleNo
  * mudou, o host segue mandando `agua`.
  */
 export type AvisoDaLava = 'lava'
-const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada)[] = [
+const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada | 'no_trem')[] = [
   'unknown_token',
   'not_owner',
   'locked',
@@ -101,6 +107,7 @@ const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada)[] = [
   'agua',
   'abismo',
   'fora_da_agua',
+  'no_trem',
   'caminhada_desligada',
   'nevoa',
 ]
@@ -108,7 +115,7 @@ const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada)[] = [
 /** COFRE COM SENHA: a tentativa que a rede não levou (ou cuja resposta se perdeu na queda). Ela digita de novo. */
 export const SENHA_NAO_CHEGOU = 'A conexão falhou. Tente de novo.'
 
-export function isMoveRejection(value: unknown): value is TokenMoveRejection | MotivoDaCaminhada {
+export function isMoveRejection(value: unknown): value is TokenMoveRejection | MotivoDaCaminhada | 'no_trem' {
   return MOVE_REJECTIONS.some((reason) => reason === value)
 }
 /** Quanto tempo o aviso do pedido da porta ("Pedido enviado", "O mestre abriu") fica na tela. */

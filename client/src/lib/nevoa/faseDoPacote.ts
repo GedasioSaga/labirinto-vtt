@@ -315,6 +315,8 @@ export function faseDoPacote(ctx: {
     // TRILHOS (28/12/2026, `trilhosParaJogador`): as linhas são do mestre (o nome, onde começam, onde acabam). Vão só os blocos do que
     // ele conhece, já sem o que mora em segredo. Sempre presentes, para nunca virem pelo `...map`.
     trilhos: undefined,
+    // Os trens também: os vagões que ela vê vão pelo `trem.vista`.
+    trens: undefined,
     trilhosVistos:
       terrenoVisivel && map.trilhos !== undefined
         ? trilhosParaJogador(

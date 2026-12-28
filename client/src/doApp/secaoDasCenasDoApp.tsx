@@ -32,7 +32,7 @@ export interface ContextoDaSecaoDasCenas {
   sceneAlarm: ActiveAlarmView | null
   setSceneAlarm: Dispatch<SetStateAction<ActiveAlarmView | null>>
   soarAlarme: PropsDasCenas['onAlarm']
-  pausedScenes: PropsDasCenas['paused']
+  pausedScenes: NonNullable<PropsDasCenas['paused']>
   handleToggleScenePause: NonNullable<PropsDasCenas['onTogglePause']>
   consertarNaAventura: PropsDasCenas['onFix']
   setConfiguringSceneId: Dispatch<SetStateAction<string | null>>

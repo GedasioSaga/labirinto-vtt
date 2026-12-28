@@ -6,6 +6,7 @@ import { BITOLA, BITOLA_DE_FABRICA, comprimentoDoDormente, TIPOS_DE_TRILHO } fro
 import { useFerramentaDosTrilhos, type ModoDosTrilhos, type TracoDosTrilhos } from '../stores/ferramentaDosTrilhos'
 import { useMapStore } from '../stores/mapStore'
 import type { TipoDoTrilho, Trilho } from '../types/map'
+import { TremDaLinha } from './ferrovia/TremDaLinha'
 import { Toggle } from './Toggle'
 import './trilhos.css'
 
@@ -80,7 +81,7 @@ function Escolha<T extends string>({ id, rotulo, opcoes, valor, emGrade, onChang
   )
 }
 
-function Regua(props: { id: string; rotulo: string; valor: number; min: number; max: number; passo: number; texto: string; onChange: (valor: number) => void }) {
+export function Regua(props: { id: string; rotulo: string; valor: number; min: number; max: number; passo: number; texto: string; onChange: (valor: number) => void }) {
   const { id, rotulo, texto } = props
   return (
     <div className="lb-field">
@@ -209,6 +210,7 @@ export function TrilhoEscolhido({ trilho }: { trilho: Trilho }) {
         </span>
       </div>
       <AvisoDaCurva trilho={trilho} />
+      <TremDaLinha trilho={trilho} />
       <Toggle label="Oculto para jogadores" checked={trilho.secret === true} onChange={(oculto) => mudarTrilho(trilho.id, { secret: oculto ? true : undefined })} />
       {ferramentaNaMao ? (
         <button type="button" className="lb-btn" onClick={() => f.escolher(null)}>

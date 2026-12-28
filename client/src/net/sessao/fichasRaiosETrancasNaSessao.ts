@@ -10,6 +10,7 @@ import { type TrancasDaCena, raioDoPeriodo, comCegueira } from '../../lib/fogFil
 import { comLimiteDaVisao } from '../../lib/nevoa/raio'
 import { efeitosNoMundo, limitesDaVisao } from '../../lib/condicoes/efeitosNaFicha'
 import type { HoraDoSol } from '../../regras/calendario/tipos'
+import { noTunelVePouco } from '../../regras/ferrovia/quemVai'
 import { type LadoDaPorta } from '../../lib/ferrolho'
 import { type PeriodoLido, raioNoPeriodo, periodoDaCena } from '../../lib/periodo'
 import { fichasCegasDoMapa } from '../../lib/cegueira/fichasCegas'
@@ -301,7 +302,7 @@ export function criarFichasRaiosETrancasNaSessao(ctx: ContextoDasFichasRaiosETra
    * (`comLimiteDaVisao`) para a Sala com raio próprio e o claro das luzes não o aumentarem.
    */
   const tokenRadiusIn = (playerId: string, map: MapData): ((tokenId: string) => number) => {
-    const limites = limitesDaVisao(efeitosNoMundo(map, lerRpgDoMundo()), map.grid)
+    const limites = noTunelVePouco(map, limitesDaVisao(efeitosNoMundo(map, lerRpgDoMundo()), map.grid))
     const raio = (tokenId: string): number => Math.min(radiusIn(loans.get(tokenId)?.ownerId ?? playerId, map), limites.get(tokenId) ?? Number.POSITIVE_INFINITY)
     const periodo = sessionPeriod()
     const comPeriodo = periodo === null ? raio : raioDoPeriodo(raio, periodoDaCena(map, periodo))

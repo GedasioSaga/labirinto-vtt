@@ -15,6 +15,7 @@ import type { ConeDaFicha } from '../../lib/vida/cones'
 import type { AvisosDaCena } from '../../lib/vida/tiro'
 import type { MarcaDeRastro } from '../../types/mapa/rastros'
 import type { ViagemDaCena } from '../../regras/veiculo/viagem'
+import type { TremNaCena } from '../../regras/ferrovia/naCena'
 
 // O MUNDO DA SESSÃO: as cenas que o host serve e as contas pequenas sobre elas.
 // Saiu de hostSession.ts (Fase 3); hostSession.ts reexporta o que era público.
@@ -62,6 +63,8 @@ export interface HostScene {
    * Ausente = parado, ou não é. Só vai a quem está nela, campo a campo (`net/viagemNoHost.ts`).
    */
   viagem?: ViagemDaCena
+  /** TREM (28/12/2026): os trens desta cena, com os carros no lugar (`stores/trensStore.ts`). Sai só pelo `trensNaSessao.ts`, vagão a vagão. */
+  trens?: readonly TremNaCena[]
   /**
    * B8, o toque de recolher da cidade desta cena: as lojas dela não atendem agora (`stores/vidaStore.ts`). Ausente = cada uma pela hora dela.
    * Nunca vai ao jogador: dele o balcão à vista só diz "fechada", como em qualquer noite (`comBalcaoParaJogador`), sem o motivo.

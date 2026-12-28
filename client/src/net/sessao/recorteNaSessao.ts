@@ -112,6 +112,8 @@ export interface ContextoDoRecorte {
   ocupadasPorOutros: (playerId: string, world: HostWorld) => Set<string>
   /** GENTE DE FUNDO (R0.2a, `net/vidaNoHost.ts`): a `vida` da tela dele; `undefined` = o campo nem sai. */
   vidaDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => VidaNoFio | undefined
+  /** TREM: a tela que ela recebe agora, por onde os vagões são cortados até a próxima (`trensNaSessao.ts`). */
+  guardarVista: (playerId: string, scene: HostScene, view: PlayerMapView) => void
   /** RASTROS (`net/rastrosNoHost.ts`): as marcas no chão que a tela dele leva; `undefined` = o campo nem sai. */
   rastrosDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => RastrosNoFio | undefined
   /** A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): a `vista.predio` desta tela, só quando mudou. */
@@ -129,7 +131,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, waitingTokenIds, settleWait, meusPersonagensDe,
-    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, viagemPara, leitorPara,
+    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, guardarVista, rastrosDoJogador, vistaDoPredioPara, viagemPara, leitorPara,
   } = ctx
 
   /**
@@ -504,6 +506,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // GENTE DE FUNDO (R0.2a): o único lugar que monta a `vida` de uma tela. Só a quem lê a vida, só quem está à vista
     // dela agora e com número sorteado (`net/vidaNoHost.ts`); sem ninguém à vista, o campo nem sai.
     const vida = uso === 'tela' ? vidaDoJogador(playerId, scene, view) : undefined
+    if (uso === 'tela') guardarVista(playerId, scene, view)
     if (vida !== undefined) base.vida = vida
     // RASTROS: o único lugar que monta os `rastros` de uma tela, no molde da vida (`net/rastrosNoHost.ts`).
     const rastros = uso === 'tela' ? rastrosDoJogador(playerId, scene, view) : undefined
