@@ -337,6 +337,8 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   avisoUsado?: true
   /** Campo de FIO, só no recorte do jogador: o contorno e a seta a desenhar agora. A leitura do disco o descarta. */
   avisoNaTela?: import('./avisoDeUso').AvisoNaTela
+  /** O ECO DO MECANISMO (27/12/2026, `./eco.ts`), só do objeto que se aciona. Ausente = desligado. Só do mestre. Grava o formato 17. */
+  eco?: import('./eco').EcoDoMecanismo
   /** ÚNICO override de camada do schema. 'objetos' vs 'decoracao' é a
    *  única distinção que o tipo da entidade não deriva sozinho.
    *  undefined = 'objetos'. */

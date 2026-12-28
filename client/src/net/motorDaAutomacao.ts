@@ -16,6 +16,7 @@
  * rodaram e roda a volta de tudo o que a ida fez.
  */
 import { avisoUsadoNoMapa, comUsoDoAviso } from '../regras/avisoDeUso'
+import { ecoDaPeca } from '../regras/ecoDoMecanismo'
 import { advanceRoomConveyor } from '../lib/conveyors'
 import { ROTULO_MOBILIA } from '../lib/doMobilia/catalogo'
 import type { EstadoDoMundo } from '../lib/estadoDoMundo'
@@ -37,6 +38,7 @@ import type { Cronometro } from '../regras/cronometro'
 import type { MapData } from '../types/map'
 import type { ToqueDaAutomacao } from './hostSession'
 import type { AutomacaoFeita, AvisoDaAutomacao, PreviaDaAutomacao, RodadaDaAutomacao, SomDoAviso } from './ponte/automacaoNaPonte'
+import type { PedidoDeEco } from './ponte/ecoNaPonte'
 
 /** Onde o acionável está: a cena aberta (`sceneId` ausente) ou uma de fundo já carregada. */
 export interface OndeAcionar {
@@ -124,6 +126,8 @@ interface Entrega {
   fixas: ReadonlySet<string>
   aoRodar: AoRodar
   relogios: ReturnType<typeof relogiosDaLista>
+  /** O Desfazer: a porta que volta ao que era não ecoa, nem nos passos com atraso dela. */
+  semEco?: true
 }
 
 export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
@@ -148,6 +152,12 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
       return evento.salaId === undefined ? [] : [{ para: 'fichas', fichas: fichasNaSala(depois.mapa, evento.salaId), frase: evento.frase, ...comSom }]
     })
 
+  /** O eco da peça, com o mapa de antes desta rodada; `undefined` = desligado, ou a rodada não mexeu no mapa. */
+  const ecoDaRodada = ({ onde, semEco }: Entrega, antes: MapData, depois: MapData): PedidoDeEco | undefined => {
+    const eco = semEco === true || antes === depois ? null : ecoDaPeca(antes, onde.acionavel)
+    return eco === null ? undefined : { antes, eco, ...(onde.sceneId === undefined ? {} : { sceneId: onde.sceneId }) }
+  }
+
   /** Leva cada parte do mundo depois da rodada ao dono. `refazer` é a mesma conta sobre outro mapa. */
   const entregarRodada = (entrega: Entrega, antes: MundoDaAutomacao, depois: MundoDaAutomacao, refazer: (map: MapData) => MapData, modoDoMapa: ModoDoMapa) => {
     const { onde, fixas, relogios } = entrega
@@ -160,6 +170,10 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
     }
     // 3. Os relógios da mesa.
     dono.gravarCronometros(antes.cronometros, depois.cronometros)
+    // O eco lê a luz da última tela: com esteira na lista, ele sai antes dela, que já difunde.
+    const eco = ecoDaRodada(entrega, antes.mapa, depois.mapa)
+    const ecoAntesDaEsteira = eco !== undefined && depois.eventos.some(({ tipo }) => tipo === 'esteira')
+    if (ecoAntesDaEsteira) entrega.aoRodar({ avisos: [], eco })
     // 4. A esteira: a primeira volta agora, as outras pelo relógio do dono.
     for (const evento of depois.eventos) {
       if (evento.tipo !== 'esteira') continue
@@ -167,7 +181,7 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
       for (let volta = 1; volta < evento.rodadas; volta += 1) relogios.depois(volta * evento.cadaS * MS_POR_S, () => andarAEsteira(entrega, evento.salaId))
     }
     // 5. Os avisos a quem roda a sala (a ponte difunde a tela nova e manda as frases e os sons).
-    entrega.aoRodar({ avisos: avisosDaRodada(depois) })
+    entrega.aoRodar({ avisos: avisosDaRodada(depois), ...(eco === undefined || ecoAntesDaEsteira ? {} : { eco }) })
   }
 
   /** Um passo com atraso, sobre o mundo da hora em que roda. */
@@ -240,7 +254,7 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
         const automacao = map === null ? undefined : automacaoNoMapa(map, onde.acionavel)
         const volta = automacao === undefined ? null : planoDoDesfazer(automacao)
         // O Desfazer do aviso é do jogador (fora do Ctrl+Z); o do mestre é o próprio Ctrl+Z.
-        if (volta !== null) rodarPlano({ ...entrega, relogios: relogiosDaLista(dono.esperar) }, volta, 'jogador')
+        if (volta !== null) rodarPlano({ ...entrega, relogios: relogiosDaLista(dono.esperar), semEco: true }, volta, 'jogador')
       }
       return { nome: agora.nome, quantas: agora.plano.passos.length, desfazer }
     },

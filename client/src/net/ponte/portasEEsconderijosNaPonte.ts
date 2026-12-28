@@ -19,6 +19,7 @@ import type {
   TrancaAviso,
 } from '../hostSession'
 import { TOKEN_ACTION_REPLY_MAX_LENGTH } from '../../lib/tokenActions'
+import type { EcoNaPonte, PedidoDeEco } from './ecoNaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 import { doacaoLine, doorRequestLine, hideRequestLine } from './textosDaPonte'
 
@@ -33,10 +34,11 @@ export interface ContextoDasPortas {
   world: () => HostWorld
   dispatch: (result: HostResult) => Promise<void>
   broadcastNow: (partes?: PartesDoBroadcast) => void
+  prepararEco: EcoNaPonte['preparar']
 }
 
 export function criarPortasEEsconderijosNaPonte(ctx: ContextoDasPortas) {
-  const { deps, toastSink, lerSessao, doorRequestToasts, hideToasts, disputeToasts, world, dispatch, broadcastNow } = ctx
+  const { deps, toastSink, lerSessao, doorRequestToasts, hideToasts, disputeToasts, world, dispatch, broadcastNow, prepararEco } = ctx
 
   /**
    * Resposta ao pedido da porta trancada. "Destrancar e abrir" tira o cadeado
@@ -175,14 +177,19 @@ export function criarPortasEEsconderijosNaPonte(ctx: ContextoDasPortas) {
     toastSink.push('info', `${aviso.playerName} ${oQue}${where}`)
   }
 
-  /** Porta que a sessão mandou abrir ou fechar: o mestre vê pela store, os jogadores pelo snapshot imediato. */
-  const applyDoorAndBroadcast = (door: AppliedDoor) => {
+  /**
+   * Porta que a sessão mandou abrir ou fechar: o mestre vê pela store, os jogadores pelo snapshot imediato. `eco` = a alavanca
+   * que a moveu tem o eco ligado: quem percebe se decide entre gravar e difundir (`ecoNaPonte.ts`).
+   */
+  const applyDoorAndBroadcast = (door: AppliedDoor, eco: PedidoDeEco | null = null) => {
     // CHAVE ABRE PORTA: a chave da mochila tira o cadeado antes de abrir,
     // pelo mesmo caminho do "Destrancar e abrir" do mestre.
     if (door.unlock === true) deps.unlockAndOpenDoor?.(door.wallId, door.sceneId)
     else if (door.sceneId === undefined) deps.applyDoor(door.wallId, door.open)
     else deps.applyDoor(door.wallId, door.open, door.sceneId)
+    const { soltar } = prepararEco(eco)
     broadcastNow()
+    soltar()
   }
 
   /**

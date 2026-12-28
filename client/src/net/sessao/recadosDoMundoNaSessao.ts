@@ -37,6 +37,7 @@ export interface RecadosDoMundo extends HostResult {
 
 /** Quantas mudanças o host lembra para recolher: o Desfazer dura 12 s, então só as últimas importam. */
 const MUDANCAS_LEMBRADAS = 32
+const NINGUEM: ReadonlySet<string> = new Set()
 
 export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
   /** id da mudança → quem recebeu recado dela. */
@@ -74,8 +75,11 @@ export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
   }
 
   const metodosDosRecadosDoMundo = {
-    /** Chamar ANTES de difundir o mundo novo: a luz de antes é a da última vista mandada. Sem `percebem`, o padrão. */
-    recadosDoMundo(antes: HostMapSource, depois: HostMapSource, percebem: PercebemDoMundo = PERCEBEM_PADRAO): RecadosDoMundo {
+    /**
+     * Chamar ANTES de difundir o mundo novo: a luz de antes é a da última vista mandada. Sem `percebem`, o padrão. `comEco`:
+     * quem já percebeu a coisa pesada pelo eco do mecanismo não lê também "Você ouve uma porta abrir".
+     */
+    recadosDoMundo(antes: HostMapSource, depois: HostMapSource, percebem: PercebemDoMundo = PERCEBEM_PADRAO, comEco: ReadonlySet<string> = NINGUEM): RecadosDoMundo {
       const mundoAntes = toWorld(antes)
       const mundoDepois = toWorld(depois)
       const id = `mundo-${ctx.randomId()}`
@@ -85,7 +89,7 @@ export function criarRecadosDoMundoNaSessao(ctx: ContextoDosRecadosDoMundo) {
       const at = ctx.now()
       for (const [clientId, playerId] of ctx.byClient) {
         if (ctx.statusOf(playerId) !== 'playing') continue
-        const text = textos.get(playerId) ?? textoDaJogadora(playerId, mundoAntes, mundoDepois, percebem)
+        const text = textos.get(playerId) ?? textoDaJogadora(playerId, mundoAntes, mundoDepois, comEco.has(playerId) ? { ...percebem, ouvirCasas: 0 } : percebem)
         textos.set(playerId, text)
         if (text === '') continue
         const msg: HostMessage = { type: 'scene.note', id, text, at }

@@ -245,6 +245,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           travel: undefined,
           volante: undefined,
           noise: undefined,
+          ecos: undefined,
           secretCheck: undefined,
           secretCheckNotice: undefined,
           playerLasers: undefined,
@@ -302,7 +303,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
         // As marcas de "me avise" também: o id do pino era de lá. E o caminho
         // de um colega e a lista da régua (os pontos eram do mapa de lá).
         // O cartão que o mestre mostrou era da cena de antes: fecha junto.
-        ctx.setState({ shownPin: undefined, doorRequest: undefined, hazardNotice: undefined, noise: undefined, mapPeers: undefined, mapShare: undefined, lockAnswer: undefined, markPlace: undefined, sceneEpoch: ctx.state.sceneEpoch + 1, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
+        ctx.setState({ shownPin: undefined, doorRequest: undefined, hazardNotice: undefined, noise: undefined, ecos: undefined, mapPeers: undefined, mapShare: undefined, lockAnswer: undefined, markPlace: undefined, sceneEpoch: ctx.state.sceneEpoch + 1, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
         {
           // TEXTO DE CHEGADA: o da cena nova, ou nenhum — o cartão da cena de
           // antes não fica aberto por cima de outro lugar.
