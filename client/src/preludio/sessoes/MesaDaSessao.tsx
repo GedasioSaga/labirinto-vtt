@@ -120,18 +120,20 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, ab
                 ? 'Pergunta qual mapa e abre.'
                 : ''}
         </span>
-        <button type="button" data-painel="mapas" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'mapas'} aria-controls={id} onClick={() => alternar('mapas')}>
-          Mapas desta sessão{cenas === 0 ? '' : ` (${cenas})`}
-        </button>
-        <button type="button" data-painel="por" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'por'} aria-controls={id} onClick={() => alternar('por')}>
-          Pôr no mapa
-        </button>
-        <button type="button" data-painel="revelar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'revelar'} aria-controls={id} onClick={() => alternar('revelar')}>
-          Revelar hoje{paraRevelar === 0 ? '' : ` (${paraRevelar})`}
-        </button>
-        <button type="button" data-painel="anotar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'anotar'} aria-controls={id} title="Anotar o que aconteceu, uma linha por vez" onClick={() => alternar('anotar')}>
-          Anotar
-        </button>
+        <div className="pr-mesa-da-sessao__paineis">
+          <button type="button" data-painel="mapas" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'mapas'} aria-controls={id} onClick={() => alternar('mapas')}>
+            Mapas desta sessão{cenas === 0 ? '' : ` (${cenas})`}
+          </button>
+          <button type="button" data-painel="por" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'por'} aria-controls={id} onClick={() => alternar('por')}>
+            Pôr no mapa
+          </button>
+          <button type="button" data-painel="revelar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'revelar'} aria-controls={id} onClick={() => alternar('revelar')}>
+            Revelar hoje{paraRevelar === 0 ? '' : ` (${paraRevelar})`}
+          </button>
+          <button type="button" data-painel="anotar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'anotar'} aria-controls={id} title="Anotar o que aconteceu, uma linha por vez" onClick={() => alternar('anotar')}>
+            Anotar
+          </button>
+        </div>
       </div>
       {aviso !== null && (
         <p className="pr-aviso" role="alert">

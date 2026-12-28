@@ -57,12 +57,17 @@ function Linha({ acontecimento, naLinhaDoTempo, editavel, comVer, parado, aoMuda
   }
   return (
     <li className="pr-aconteceu__linha">
-      <input
+      {/* Na coluna estreita a frase comprida desce para a linha de baixo, em vez de sumir na borda; continua um acontecimento só, sem Enter. */}
+      <textarea
         className="pr-aconteceu__campo"
+        rows={1}
         value={acontecimento.texto}
         aria-label="Acontecimento"
         readOnly={!editavel}
-        onChange={(evento) => aoMudar(evento.target.value)}
+        onChange={(evento) => aoMudar(evento.target.value.replace(/\s*\n\s*/g, ' '))}
+        onKeyDown={(evento) => {
+          if (evento.key === 'Enter') evento.preventDefault()
+        }}
       />
       {editavel && (
         <>

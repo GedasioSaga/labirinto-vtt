@@ -1,10 +1,15 @@
+/* A linha cresce com o texto. Vale sobre sessoes.css em qualquer ordem de carga. */
+textarea.pr-aconteceu__campo { display: block; field-sizing: content; resize: none; padding-block: 6px; overflow-wrap: anywhere; }
+
 /*
  * "O que aconteceu" na coluna estreita: o painel Anotar da faixa da sessão e a
  * aba Roteiro do Livro do mestre. A linha ocupa a largura toda, e os botões dela
  * vão para baixo. Na folha da sessão segue como em sessoes.css.
  */
 :is(.pr-mesa-da-sessao__painel, .pr-roteiro) .pr-aconteceu { padding-top: 0; border-top: 0; }
-:is(.pr-mesa-da-sessao__painel, .pr-roteiro) .pr-aconteceu__cabeca { flex-wrap: wrap; row-gap: 0; }
+:is(.pr-mesa-da-sessao__painel, .pr-roteiro) .pr-aconteceu__cabeca { flex-wrap: wrap; row-gap: 0; margin-bottom: var(--lb-space-2); }
+:is(.pr-mesa-da-sessao__painel, .pr-roteiro) .pr-aconteceu__cabeca .pr-sessao__subtitulo { margin: 0; font-size: var(--lb-font-size-lg); }
+:is(.pr-mesa-da-sessao__painel, .pr-roteiro) .pr-aconteceu > .pr-quieto { margin: 0; }
 :is(.pr-mesa-da-sessao__painel, .pr-roteiro) .pr-aconteceu__linha { grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 var(--lb-space-2); padding: var(--lb-space-1) 0; }
 :is(.pr-mesa-da-sessao__painel, .pr-roteiro) :is(.pr-aconteceu__campo, .pr-aconteceu__texto) { grid-column: 1 / -1; }
 :is(.pr-mesa-da-sessao__painel, .pr-roteiro) .pr-aconteceu__linha > .gr-bt { justify-self: start; }
@@ -13,4 +18,4 @@
 .pr-roteiro .pr-aconteceu__nova { flex-direction: column; align-items: flex-start; }
 .pr-roteiro .pr-aconteceu__nova .pr-campo__entrada { flex: none; width: 100%; }
 /* O livro fica fora da .pr-tela: o anel de foco dos campos vem para cá. */
-.pr-roteiro .pr-aconteceu input:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.pr-roteiro .pr-aconteceu :is(input, textarea):focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }

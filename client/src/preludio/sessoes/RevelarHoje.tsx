@@ -287,6 +287,10 @@ function PorNaLista({ candidatos, campanhaId, bloqueio, porAlvo, aoPor }: PorNaL
   }, [candidatos, campanhaId, termo])
   const aberto = achados.length > 0
   const ativo = Math.min(marcado, achados.length - 1)
+  // No painel da sessão a lista abre no pé, atrás da borda: o achado marcado vem à vista.
+  useEffect(() => {
+    if (aberto) document.getElementById(`${lista}-${ativo}`)?.scrollIntoView({ block: 'nearest' })
+  }, [aberto, ativo, lista, termo])
 
   const por = (verbete: Verbete) => {
     aoPor(verbete)
