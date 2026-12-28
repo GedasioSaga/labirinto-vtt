@@ -18,7 +18,7 @@ investigação no ano atual".
 
 | # | Peça | Medida real | Na mesa (casas) | Versões (a 1ª é a de partida) | O que já existe parecido, e o que muda |
 |---|---|---|---|---|---|
-| 1 | Balcão com caixa (`balcaoComCaixa`) | medida nossa: bancada de 0,6 m de fundo; o caixa de mercado, com a esteira, tem 1 m | 2 x 0,6, estica no comprimento | registradora, gaveta aberta, com esteira (2,4 x 1) | `balcao` é o de madeira de qualquer época; este tem a registradora |
+| 1 | Balcão com caixa (`balcaoComCaixa`) | medida nossa: bancada de 0,6 m de fundo; o caixa de mercado, com a esteira, tem 1 m | 2 x 0,6, estica no comprimento | registradora, gaveta aberta, com esteira (2,4 x 1), tampo livre | `balcao` é o de madeira de qualquer época; este tem a registradora |
 | 2 | Gôndola | | | | **já existe**: `gondola`, `gondolaB` e `pontaDeGondola` |
 | 3 | Geladeira de bebidas | | | | **já existe**: `geladeiraDePortaDeVidro`; ganha as palavras "refrigerante" e "cerveja" |
 | 4 | Freezer horizontal (`freezerHorizontal`) | 1,36 a 1,68 x 0,61 a 0,69 m, 0,78 a 0,88 m de altura | 1,6 x 0,7 | sorvetes, tampa aberta, fechado, vazio | nada parecido |
@@ -35,13 +35,16 @@ investigação no ano atual".
 
 ## Como ficou (28/12/2026)
 
-- As dez novas entraram em `client/src/lib/mobilia/doMovelDaArteNova/lojaEMercado.ts`, com 36 versões. As de comer moram no grupo
+- As dez novas entraram em `client/src/lib/mobilia/doMovelDaArteNova/lojaEMercado.ts`, com 37 versões. As de comer moram no grupo
   novo Lanchonete e café, junto com a banqueta que já existia.
 - **O letreiro** é uma peça nova, ao lado do de néon do Cassino, que não mudou. O texto cabe em uma ou duas linhas; aceso, a letra
   fica vermelha no acrílico claro. O quebrado não acende: o nome fica no pedaço que sobrou inteiro.
 - **O arquivo do mapa não mudou de formato**: o texto e a luz usam o campo que o Cassino já tinha.
-- **O Mobiliar** troca peças antigas pelas novas, sem pôr nenhuma a mais: a loja de conveniência ganhou o caixa; a loja de roupa
+- **O Mobiliar** troca peças antigas pelas novas, sem pôr nenhuma a mais: a loja de conveniência ganhou o caixa, na versão de tampo
+  livre, com a balança e o fatiador por cima; a loja de roupa
   moderna, o provador, a arara e o manequim; a lanchonete, o caixa, as banquetas altas e as cabines na parede. No medieval nada mudou.
+- **A cabine da lanchonete** se ocupa pela ponta aberta: a pessoa entra por baixo e escorrega no banco. O Mobiliar deixa essa ponta livre.
+- **O letreiro e o freezer esticados**: a luz e o nome vão de ponta a ponta com o desenho.
 - Não entrou: abrir a gaveta ou a cortina com um clique da jogadora. São versões, e quem troca é o mestre.
 
 ## As opções

@@ -183,7 +183,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   Versão que já estava em mapa salvo e ganha luz leva `nasceDesligada` (o celular aceso): o mapa antigo abre igual.
 - **O nome escrito numa peça desenhada** (28/12/2026, `letreiros.ts`): a tabela diz o rótulo do campo, o teto de letras, o estilo (`pintada` ou
   `caixa`) e, por versão, o retângulo da letra no desenho. Peça nova com texto = uma linha ali; a ficha, a limpeza, o arquivo e a
-  rede já leem. `lugarNaPeca` é a conta que sobe a letra e a lâmpada na 3/4. Teste: `letreiros.test.ts`, que confere com o desenho.
+  rede já leem. `lugarNaPeca` é a conta que sobe a letra e a lâmpada na 3/4. Peça que enche a pegada esticada leva `estica` no lugar
+  da letra (`lugarEsticado`) e nas lâmpadas (`luminosos.ts`); sem ele, a luz e a letra crescem por igual e ficam no meio. Teste: `letreiros.test.ts`, que confere com o desenho.
 - **Peça que cresce de fábrica depois de publicada**, e tem versão com `tamanho`: ponha `tamanhoDeAntes` em todas as versões
   (`versoes.ts`). Sem ele, a do mapa antigo conta como esticada pelo mestre e não ajusta ao trocar de versão.
 - Peça de imagem nova com luz: entregar as lâmpadas no `.json` e a versão acesa, sem mexer em código. Testes: `luminosos.test.ts`,
