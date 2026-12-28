@@ -1,4 +1,5 @@
 import type { MapData, Region, Wall } from '../../types/map'
+import type { AreaDeGente } from '../../types/mapa/vida'
 import { abismosDoMapa } from '../abismoPintado'
 import { distanciaAoTraco, papelDaParede } from '../caminhamento/malha'
 import { segmentsIntersect } from '../collision'
@@ -93,6 +94,12 @@ export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
 export function salaOnde(map: MapData, ponto: Ponto, piso: number): string | null {
   const sala = roomsAt(mapaDoPiso(map, piso).regions, ponto)[0]
   return sala === undefined ? null : sala.id
+}
+
+/** A Sala onde o ponto está ou, fora de toda Sala, a rua pintada; `null` = nenhuma das duas. */
+export function lugarOnde(map: MapData, ponto: Ponto, piso: number): string | null {
+  const naRua = (a: AreaDeGente): boolean => a.mancha !== undefined && pisoDe(a.mancha) === piso && ruaViva(map, a.sala)?.dentro(ponto) === true
+  return salaOnde(map, ponto, piso) ?? map.gente?.find(naRua)?.sala ?? null
 }
 
 /** O ponto está dentro do polígono da sala (a borda conta) ou numa casa da rua. */
