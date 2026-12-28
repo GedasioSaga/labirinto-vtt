@@ -4,6 +4,7 @@
  * lá, como sempre.
  */
 
+import { armaDaTecnica } from '../../../regras/batalha/armaDaTecnica'
 import type { Personagem, CartaoDaFicha } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
@@ -74,13 +75,16 @@ export function sugestaoParaNpc(npc: Personagem, cena: BatalhaEmTurnos, ctx: Con
   // Tipos de habilidade F2: os selos do NPC da vez entram no dano de cada técnica (a mesma conta do painel).
   const bonus = daVez !== null && daVez.personagemId === npc.id ? bonusDaBatalha(cena.turnos.selos, daVez.tokenId) : undefined
   const disponiveis = tecnicasNoMenu(npc, sistema, combate, acoes, arma, bonus).filter((tecnica) => tecnica.motivo === null && tecnica.custo.tipo !== 'pergunta')
-  let escolhida: { cartaoId: string; dano: number } | null = null
+  let escolhida: { cartaoId: string; armaId: string | null; dano: number } | null = null
   for (const tecnica of disponiveis) {
-    if (tecnica.dano.tipo !== 'valor') continue
-    if (escolhida === null || tecnica.dano.valor > escolhida.dano) escolhida = { cartaoId: tecnica.cartao.id, dano: tecnica.dano.valor }
+    // B38: a técnica que usa a arma ou a bala sai com a arma que a mira marca nela, não com a primeira.
+    const comArma = armaDaTecnica(tecnica.cartao, { personagem: npc, sistema, bonus, acumuladores: combate?.acumuladores })?.marcada ?? null
+    const dano = comArma?.dano ?? tecnica.dano
+    if (dano.tipo !== 'valor') continue
+    if (escolhida === null || dano.valor > escolhida.dano) escolhida = { cartaoId: tecnica.cartao.id, armaId: comArma?.arma.id ?? armaId, dano: dano.valor }
   }
   const cartaoId = escolhida?.cartaoId ?? disponiveis[0]?.cartao.id ?? null
-  return { cartaoId, armaId, alvoTokenId }
+  return { cartaoId, armaId: escolhida === null ? armaId : escolhida.armaId, alvoTokenId }
 }
 
 /** Q2: o dano do Atacar com a arma (e a bala) escolhida, para a tela já preencher (editável). `null` = a ficha não diz. */

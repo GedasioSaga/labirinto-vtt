@@ -36,7 +36,7 @@ export interface EscolhaDaMira {
   variante?: string
   /** F2 (fatia B): as respostas das perguntas na hora; ausente = a técnica não pergunta. */
   respostas?: RespostasDoPedido
-  /** F2 (fatia F, Siegfried): a arma escolhida na técnica que pergunta qual; ausente = a do golpe. */
+  /** B38: a arma escolhida na técnica que pergunta qual; ausente = a do golpe. */
   armaId?: string
   /** Fase 6: o centro da área longe: a casa escolhida (a granada) ou a ficha no centro; ausente = a área sai de quem usa. */
   ponto?: { col: number; row: number }

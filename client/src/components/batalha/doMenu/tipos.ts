@@ -30,6 +30,18 @@ export interface DanoNaTela {
   pelaVida?: true
 }
 
+/** B38: uma arma na pergunta "Qual arma?" da mira. */
+export interface ArmaNaTela {
+  id: string
+  nome: string
+  /** O dano da técnica com ela, já com a bala do pente. */
+  dano: DanoNaTela
+  /** "não usa bala", "pente vazio" ou "dano 0"; `null` = serve à fórmula. */
+  nota: string | null
+  /** O golpe inteiro com ela (a conta, as balas, as prévias): só se faz a conta quando ela é escolhida. */
+  comEla: () => GolpeNaTela
+}
+
 /** Um golpe que o menu oferece: uma arma (Atacar) ou uma técnica (Habilidades). */
 export interface GolpeNaTela {
   /** Chave estável na lista: "arma:<id>", "tecnica:<id>" ou "ataque" (sem arma). */
@@ -71,8 +83,10 @@ export interface GolpeNaTela {
   multiplicadoresSoSe?: readonly MultiplicadorExtra[]
   /** Construtor C1: a técnica montada não multiplica a Surpresa (o ×1,5). */
   semSurpresa?: true
-  /** F2 (fatia F, Siegfried): as armas levadas, cada uma com o dano da técnica com ela; a mira pergunta qual (a 1ª vem marcada). Ausente = sem escolha. */
-  armas?: readonly { id: string; nome: string; dano: DanoNaTela }[]
+  /** B38: as armas equipadas da técnica que usa o "Dano da Arma" ou o "Dano da Bala"; a mira pergunta qual, já marcada a do golpe (`armaId`). Ausente = uma arma só, ou a conta não a usa. */
+  armas?: readonly ArmaNaTela[]
+  /** B38: o que conta 0 com a arma do golpe ("não usa bala: a bala conta 0"); ausente = ela serve à fórmula. */
+  avisoDaArma?: string
   tipo: 'atacar' | 'habilidade'
   /** Só na habilidade. */
   cartaoId: string | null
