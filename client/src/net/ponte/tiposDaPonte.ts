@@ -13,7 +13,7 @@ import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { Cronometro } from '../../regras/cronometro'
 import type { HostResult } from '../sessao/resultadoDaSessao'
-import type { PedidoDoMundo } from '../sessao/tiposDosPedidos'
+import type { PedidoDoMundo, VoltaDaViagem } from '../sessao/tiposDosPedidos'
 import type { OpcoesDoRuido } from '../../lib/vida/ruidoDoMestre'
 import type { FalasDitas, LeiturasDosCenarios } from '../../types/cenarioEFalas'
 import type { UnlistenFn } from '@tauri-apps/api/event'
@@ -615,8 +615,8 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
    * `tokenId`: a cabine contínua ao par leva ESTA ficha dele (`hostSession.sendPlayer`).
    */
   sendPlayer(playerId: string, toSceneId: string, pinId: string | null, gatherAt?: GatherArrival, tokenId?: string): boolean
-  /** A cena aberta como a jogadora a tem na tela, para o "Reunir" achar a casa da ficha dela (`hostSession.chaoDaReuniao`). `null` = sala fechada. */
-  chaoDaReuniao(playerId: string, tokenId: string, ponto: { x: number; y: number }): ChaoDaReuniao | null
+  /** O mapa `to` como a dona da ficha o tem na tela, para achar a casa dela (`hostSession.chaoDaDona`). `null` = sem dona, ou sala fechada. */
+  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }): ChaoDaReuniao | null
   /**
    * "Trazer" do painel Grupo: a ficha `tokenId` do jogador, que ficou em
    * outra cena, vem para o lado dele. Não é viagem: sem "Você chegou" e fora
@@ -681,9 +681,10 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
    * dele no diário foi essa ida, a linha sai. `false` quando não deu (sala
    * fechada, ficha que não é dele ou já saiu da cena dele, cena sumida).
    * `back.size`: o lado que ela tinha antes da ida (volta com ele, não com o
-   * padrão da cena); ausente = volta como entra lá.
+   * padrão da cena); ausente = volta como entra lá. `back.juntas`: as outras
+   * fichas dele no mesmo envio, que voltam com ela, cada uma ao lugar de antes.
    */
-  returnPlayer(playerId: string, tokenId: string, back: { sceneId: string; x: number; y: number; size?: number }): boolean
+  returnPlayer(playerId: string, tokenId: string, back: VoltaDaViagem): boolean
   /**
    * "Guardar ficha" do card de quem foi embora: as fichas dele saem do mapa
    * (param de ocupar o corredor) e voltam sozinhas, no mesmo lugar e de novo

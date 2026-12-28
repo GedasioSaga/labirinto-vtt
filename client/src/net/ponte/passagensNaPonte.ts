@@ -20,7 +20,9 @@ import { clampTravelDenyText, TRAVEL_DENY_TEXT_MAX_LENGTH } from '../protocol'
 import { CHEGADA_TOAST_MS } from '../avisoDeChegada'
 import { linhaDoPedidoVivo } from '../../lib/pedidoVivo'
 import { holdAlongSeats } from '../../lib/gatherParty'
+import { comAsCasasDeQuemVaiABordo, type ChaoDoPassageiro } from '../../lib/travessiaDaFicha'
 import { passengerIdsOf } from '../../lib/vehicle'
+import { casasNoSalto } from '../../lib/vehicleHop'
 import type { HostBridgeDeps } from './tiposDaPonte'
 import { pinKeyLine, travelWithText } from './textosDaPonte'
 
@@ -211,8 +213,9 @@ export function criarPassagensNaPonte(ctx: ContextoDasPassagens) {
   const applyTransferAlong = (transfer: AppliedTransfer): boolean => {
     // ATALHO NA MESMA CENA (`fromSceneId === toSceneId`): cada ficha só anda
     // (`moveWithinScene`); a troca de cena da store recusaria origem e destino iguais.
-    const apply = transfer.fromSceneId === transfer.toSceneId ? moveWithinScene : deps.applyTransfer
-    if (apply === undefined) return false
+    const mover = transfer.fromSceneId === transfer.toSceneId ? moveWithinScene : deps.applyTransfer
+    if (mover === undefined) return false
+    const apply = (ficha: AppliedTransfer): boolean => mover(comACasaDeQuemVaiABordo(ficha))
     // `tamanho` (Desfazer) é só da ficha da frente: quem vai junto chega como entra lá.
     const { companions = [], junto, entourage, tamanho, ...alone } = transfer
     // VEÍCULO: quem vem a bordo da principal (`adventureStore.transferToken`)
@@ -228,8 +231,24 @@ export function criarPassagensNaPonte(ctx: ContextoDasPassagens) {
     // Ausente é o caso comum (ninguém acompanha), não falha.
     for (const companion of companions) apply({ ...alone, tokenId: companion.tokenId, x: companion.x, y: companion.y })
     for (const carried of junto ?? []) apply({ ...alone, tokenId: carried.tokenId, x: carried.x, y: carried.y })
-    for (const seat of entourage ?? []) apply({ ...alone, tokenId: seat.tokenId, x: seat.x, y: seat.y })
+    // No Desfazer, o piso e o tamanho de antes vêm na própria casa (`EntourageSeat`).
+    for (const seat of entourage ?? []) apply({ ...alone, ...seat })
     return true
+  }
+
+  /**
+   * VEÍCULO: a casa de cada passageiro com dona é procurada no mapa que a tela dela tem (`HostSession.chaoDaDona`), como a de quem
+   * atravessa a pé, e segue pronta em `hold.aBordo`. Ninguém a bordo: a travessia como veio.
+   */
+  const comACasaDeQuemVaiABordo = (transfer: AppliedTransfer): AppliedTransfer => {
+    const { tokenId, x, y, hold } = transfer
+    const current = world()
+    const cena = (sceneId: string) => [current.open, ...current.background].find((scene) => scene.sceneId === sceneId)?.map
+    const [from, to] = [cena(transfer.fromSceneId), cena(transfer.toSceneId)]
+    if (from === undefined || to === undefined || passengerIdsOf(from, tokenId).length === 0) return transfer
+    const chaoDe: ChaoDoPassageiro = (passageiroId, mapa, onde) => lerSessao()?.chaoDaDona(passageiroId, mapa, onde) ?? null
+    if (transfer.fromSceneId !== transfer.toSceneId) return { ...transfer, hold: comAsCasasDeQuemVaiABordo(from, to, transfer, chaoDe) }
+    return { ...transfer, hold: { seats: [], keepClear: [], ...hold, aBordo: casasNoSalto(from, tokenId, x, y, hold, chaoDe) } }
   }
 
   /**

@@ -1,7 +1,8 @@
 import type { MapData, Token } from '../types/map'
-import { gatherSpots } from './gatherParty'
+import { gatherSpots, type ChaoDaReuniao } from './gatherParty'
 import { grupoDaFicha, textoDeBusca } from './pastasDeFichas'
 import type { Personagem } from './personagem'
+import { withPlayerVisibleTokens } from './pinTravel'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { tokenSizeInSquares } from './tokenSize'
 
@@ -76,25 +77,38 @@ export interface LugaresPertoDoAlvo {
  * dentro de parede, do outro lado de uma, nem em cima de outra ficha de lá;
  * várias se espalham em volta, a primeira mais perto. As que vão não contam
  * como obstáculo (saem do lugar). `null` = o alvo não está no mapa.
+ *
+ * A FICHA DE JOGADORA (28/12/2026): `chaoDe` dá o mapa como a dona a tem na
+ * tela, e a casa dela é procurada nele. O que ela não vê, parede ou ficha, não
+ * a desvia: a casa pulada contaria que há algo ali. `null` = ficha sem dona.
  */
-export function lugaresPertoDoAlvo(map: MapData, alvoId: string, tokenIds: readonly string[]): LugaresPertoDoAlvo | null {
+export function lugaresPertoDoAlvo(map: MapData, alvoId: string, tokenIds: readonly string[], chaoDe: (token: Token) => ChaoDaReuniao | null = () => null): LugaresPertoDoAlvo | null {
   const alvo = map.tokens.find((token) => token.id === alvoId)
   if (alvo === undefined) return null
   const piso = pisoDe(alvo)
   const ids = new Set(tokenIds)
   const indo = map.tokens.filter((token) => ids.has(token.id) && token.id !== alvoId)
-  const casas = gatherSpots(
-    mapaDoPiso(map, piso),
-    { x: alvo.x, y: alvo.y },
-    indo.map((token) => tokenSizeInSquares(token)),
-    new Set(indo.map((token) => token.id)),
-  )
+  const saemDoLugar = new Set(indo.map((token) => token.id))
   const lugares: LugaresPertoDoAlvo['lugares'] = []
   const semLugar: string[] = []
-  indo.forEach((token, indice) => {
-    const casa = casas[indice]
-    if (casa === undefined || casa === null) semLugar.push(token.id)
-    else lugares.push({ id: token.id, x: casa.x, y: casa.y })
-  })
+  const sentadas: Token[] = []
+  for (const token of indo) {
+    const chao = chaoDe(token)
+    const doPiso = mapaDoPiso(chao?.mapa ?? map, piso)
+    const comAsSentadas = { ...doPiso, tokens: [...doPiso.tokens.filter((t) => !saemDoLugar.has(t.id)), ...sentadas] }
+    const [casa = null] = gatherSpots(
+      chao === null ? comAsSentadas : withPlayerVisibleTokens(comAsSentadas),
+      { x: alvo.x, y: alvo.y },
+      [tokenSizeInSquares(token)],
+      new Set(),
+      [],
+      (p) => chao === null || !chao.cortada(alvo, p),
+    )
+    if (casa === null) semLugar.push(token.id)
+    else {
+      lugares.push({ id: token.id, x: casa.x, y: casa.y })
+      sentadas.push({ ...token, x: casa.x, y: casa.y })
+    }
+  }
   return { piso, lugares, semLugar }
 }

@@ -420,7 +420,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   world: (sala) => sala.mundo(),
   // O relógio da mesa de jogo recebe a função, e não o mapa pronto: ele só olha a cena quando há partida com tempo.
   mundo: (sala) => sala.mundo,
-  map: () => mapaPosto,
+  ...Object.fromEntries(['map', 'to'].map((nome) => [nome, () => mapaPosto])),
   clientId: () => 'c-ana',
   peca: () => CANHAO.id,
   tiroId: (sala) => sala.ids.at(-1) ?? '',
@@ -447,6 +447,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
   ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused', 'doMestre'].map((nome) => [nome, () => true])),
   ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
+  onde: () => ({ x: 225, y: 225 }),
   ...Object.fromEntries(['rangeCells', 'factor', 'versao', 'indice', 'lugar'].map((nome) => [nome, () => 1])),
   radius: () => 900,
   // Ausentes: o caminho mais aberto de cada método (sem hora marcada, sem ponto de encontro, sem opção).

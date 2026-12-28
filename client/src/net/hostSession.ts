@@ -69,7 +69,7 @@ export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
 export { PEEK_DURATION_MS, peekNoticeText } from './sessao/tiposDosPedidos'
-export type { Outbound, AppliedMove, AppliedDoor, AppliedNivelDaAgua, PedidoDoMundo, DoorRequest, HideRequest, DoorKeyUse, PinKeyUse, ItemRequest, PedidoAoNpc, EntregaDoNpc, AlvoDaEntrega, AvisoDaFichaQueDeu, PurchaseRequest, AppliedItems, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, TravelRequest, ChamadaParaMestre, TravelCancelled, FrozenTravel, TrancaAviso, Doacao, BarDispute, TravelRequestStatus, TokenActionRequest, AppliedTransfer, CaravanStop, MapChangeCause, CaravanFollow, CaravanArrival, EntourageSeat, GatherArrival, AppliedLock, AppliedMark, LockAttempt, HostSignal, HostPlayerLaser, HostMedidaDoJogador, MasterCall, CallTarget, PointActionRequest, HostPeek, LetterRequest, MasterChatState, PartesDoBroadcast } from './sessao/tiposDosPedidos'
+export type { Outbound, AppliedMove, AppliedDoor, AppliedNivelDaAgua, PedidoDoMundo, DoorRequest, HideRequest, DoorKeyUse, PinKeyUse, ItemRequest, PedidoAoNpc, EntregaDoNpc, AlvoDaEntrega, AvisoDaFichaQueDeu, PurchaseRequest, AppliedItems, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, TravelRequest, ChamadaParaMestre, TravelCancelled, FrozenTravel, TrancaAviso, Doacao, BarDispute, TravelRequestStatus, TokenActionRequest, AppliedTransfer, CaravanStop, MapChangeCause, CaravanFollow, CaravanArrival, EntourageSeat, LugarDeAntes, VoltaDaViagem, GatherArrival, AppliedLock, AppliedMark, LockAttempt, HostSignal, HostPlayerLaser, HostMedidaDoJogador, MasterCall, CallTarget, PointActionRequest, HostPeek, LetterRequest, MasterChatState, PartesDoBroadcast } from './sessao/tiposDosPedidos'
 export { singleSceneWorld, travelPinsClearance, tableSceneKey, MAX_TABLE_SCREENS } from './sessao/mundoDaSessao'
 export type { HostScene, HostWorld, HostMapSource } from './sessao/mundoDaSessao'
 export type { ToqueDaAutomacao } from './sessao/automacaoNaSessao'
@@ -801,7 +801,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tellScene, withEntourage, findPendingDoor, pendingDoors, doorAnswer, backgroundSceneId, findPendingBarDispute,
     pendingBarDisputes, ferrolhoAtivo, tirarFerrolho, distanceToPinNow, findPendingHide, pendingHides, ownership, hideableTokenOf,
     loansFor, forgetSentView, loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage,
-    caravanAt, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
+    caravanAt, onBoardTokens, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
   })
 
   // JOGADORES DO MESTRE NA SESSÃO (sessao/jogadoresDoMestreNaSessao.ts).

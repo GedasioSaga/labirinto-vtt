@@ -5,7 +5,7 @@
  * seleção daqui.
  */
 import { pisoDe } from '../../lib/pisos'
-import { travessiaDaFicha, type SceneHistory } from '../../lib/travessiaDaFicha'
+import { comAsCasasDeQuemVaiABordo, travessiaDaFicha, type SceneHistory } from '../../lib/travessiaDaFicha'
 import { tamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
 import { arrivalPoint, arrivalSpot } from '../../lib/pinTravel'
 import { cenasDeDentro } from '../../lib/veiculo/mapaDeDentro'
@@ -126,7 +126,7 @@ export function criarFatiaDaTravessia(ctx: ContextoDaTravessia) {
       return true
     },
 
-    carryToken: (tokenId, toSceneId, pinId) => {
+    carryToken: (tokenId, toSceneId, pinId, chaoDe) => {
       const { adventure, activeSceneId, cache } = get()
       if (adventure === null || activeSceneId === null) return null
       const entry = adventure.scenes.find((scene) => scene.id === toSceneId)
@@ -140,7 +140,8 @@ export function criarFatiaDaTravessia(ctx: ContextoDaTravessia) {
       // O mesmo assento de quem atravessa pelo "Mandar para…" (`hostSession.sendPlayer`),
       // procurado já no lado com que ela entra lá (TAMANHO AO ENTRAR, `lib/tamanhoAoEntrar.ts`).
       const spot = pin === null ? arrivalPoint(slot.map) : arrivalSpot(slot.map, pin, tamanhoAoEntrar(slot.map, token))
-      if (!get().transferToken(tokenId, activeSceneId, toSceneId, spot.x, spot.y, pin?.piso)) return null
+      const hold = comAsCasasDeQuemVaiABordo(useMapStore.getState().map, slot.map, { tokenId, x: spot.x, y: spot.y, piso: pin?.piso }, chaoDe)
+      if (!get().transferToken(tokenId, activeSceneId, toSceneId, spot.x, spot.y, pin?.piso, hold)) return null
       // A ficha já não está no mapa aberto: a seleção não pode apontar para ela.
       const item: SelectionItem = { kind: 'token', id: tokenId }
       const { selection, setSelection } = useMapStore.getState()

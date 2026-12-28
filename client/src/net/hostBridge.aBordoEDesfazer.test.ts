@@ -1,0 +1,132 @@
+/**
+ * QUEM VAI JUNTO, NA CASA CERTA (28/12/2026), pela ponte e com a travessia de verdade (`travessiaDaFicha`, `hopVehicleSeated`). A
+ * passageira que atravessa a bordo senta pelo mapa que a tela dela tem; no "Desfazer" do diário, cada ficha da jogadora volta ao
+ * ponto exato de onde saiu, também a que foi de carona. O Ctrl+Z do mestre está em `stores/enviarParaCena.test.ts`.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import { createEmptyMap } from '../lib/mapFactory'
+import { strictlyInside } from '../lib/nevoa/salaSecreta'
+import { travessiaDaFicha } from '../lib/travessiaDaFicha'
+import type { TravelLogEntry } from '../lib/travelLog'
+import type { MapData, Pin, RegionPoint, Token, Wall } from '../types/map'
+import { createHostBridge } from './hostBridge'
+import type { HostWorld } from './hostSession'
+import { createPlayerChanges } from './playerChanges'
+
+const ROOM = { code: 'AB12CD', urls: ['http://192.168.0.2:7777'], qrSvg: '<svg/>' }
+const G = 50
+type Ponto = { x: number; y: number }
+
+const ficha = (id: string, x: number, y: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name: id, x, y, size: 1, image: null, ...extra })
+const pino = (id: string, x: number, y: number, sceneId: string, pinId: string): Pin => ({ id, x, y, kind: 'viagem', description: id, image: null, passagem: 'livre', destino: { sceneId, pinId } })
+const caixa = (x0: number, y0: number, x1: number, y1: number): RegionPoint[] => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
+
+/** A estrada aberta e a vila de fundo, guardadas de verdade: cada mudança da ponte entra no mapa. */
+async function mesa(estrada: Partial<MapData>, vila: Partial<MapData>, donas: Record<string, string[]>) {
+  const cenas = new Map<string, MapData>([
+    ['estrada', { ...createEmptyMap('m-estrada', 'Estrada', 60, 14, G), ...estrada }],
+    ['vila', { ...createEmptyMap('m-vila', 'Vila', 40, 14, G), ...vila }],
+  ])
+  const mapa = (sceneId: string): MapData => {
+    const map = cenas.get(sceneId)
+    if (map === undefined) throw new Error(`sem a cena ${sceneId}`)
+    return map
+  }
+  const world = (): HostWorld => ({ open: { sceneId: 'estrada', name: 'Estrada', map: mapa('estrada') }, background: [{ sceneId: 'vila', name: 'Vila', map: mapa('vila') }] })
+  const { applyMove, applyVehicleHop } = createPlayerChanges({
+    aplicar: (sceneId = 'estrada', muda) => {
+      cenas.set(sceneId, muda(mapa(sceneId)))
+    },
+    cenaComMarca: () => null,
+    salvarPersonagem: () => undefined,
+  })
+  let diario: TravelLogEntry[] = []
+  let relogio = 0
+  const handlers = new Map<string, (event: { payload: unknown }) => void>()
+  const bridge = createHostBridge({
+    invoke: vi.fn(async (cmd: string) => (cmd === 'net_start_room' ? ROOM : undefined)),
+    listen: vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
+      handlers.set(name, handler)
+      return vi.fn()
+    }),
+    getMap: () => mapa('estrada'),
+    getWorld: world,
+    applyMove,
+    applyVehicleHop,
+    applyDoor: vi.fn(),
+    applyTransfer: ({ fromSceneId, toSceneId, ...pedido }) => {
+      const passou = travessiaDaFicha({ map: mapa(fromSceneId), past: [], future: [] }, { map: mapa(toSceneId), past: [], future: [] }, pedido, (id) => `${id}-novo`)
+      if (passou === null) return false
+      cenas.set(fromSceneId, passou.origem.map).set(toSceneId, passou.destino.map)
+      return true
+    },
+    onPlayersChange: vi.fn(),
+    onTravelLogChange: (log) => {
+      diario = log
+    },
+    now: () => (relogio += 60_000),
+  })
+  await bridge.start()
+  const pede = (nome: string, msg: unknown) => handlers.get('net:message')?.({ payload: { clientId: `c-${nome}`, msg } })
+  const playerId = (nome: string): string => {
+    const player = bridge.players().find((p) => p.name === nome)
+    if (player === undefined) throw new Error(`${nome} deveria ter entrado`)
+    return player.playerId
+  }
+  for (const [nome, fichas] of Object.entries(donas)) {
+    pede(nome, { type: 'join', code: ROOM.code, name: nome })
+    for (const id of fichas) bridge.assignToken(playerId(nome), id)
+  }
+  return { bridge, pede, playerId, diario: () => diario, token: (sceneId: string, id: string) => mapa(sceneId).tokens.find((t) => t.id === id) }
+}
+
+describe('a casa de quem vai junto', () => {
+  it.each(['vila', 'estrada'])('a passageira senta pela tela dela na chegada (cena %s): a parede da zona oculta não muda a casa, a sala secreta não a recebe; a parede à vista muda', async (destino) => {
+    /** O Beto dirige a carroça com a Ana dentro; ele a leva pelo poço, para a outra cena ou para outro ponto desta. */
+    const chega = async (extra: Partial<MapData>): Promise<Ponto> => {
+      const saida = pino('saida', destino === 'vila' ? 1025 : 2025, 375, 'estrada', 'poco')
+      const naEstrada: Partial<MapData> = {
+        tokens: [ficha('carroca', 325, 325, { veiculo: { lugares: 3, passageiros: ['beto', 'ana'] } }), ficha('beto', 275, 325), ficha('ana', 375, 325)],
+        pins: [pino('poco', 325, 375, destino, 'saida'), ...(destino === 'vila' ? [] : [saida])],
+      }
+      const m = await mesa(destino === 'vila' ? naEstrada : { ...naEstrada, ...extra }, destino === 'vila' ? { pins: [saida], ...extra } : {}, { Beto: ['beto'], Ana: ['ana'] })
+      m.pede('Beto', { type: 'pin.travel.request', pinId: 'poco' })
+      const [ana, carroca] = [m.token(destino, 'ana'), m.token(destino, 'carroca')]
+      if (ana === undefined || carroca === undefined || carroca.x < 900) throw new Error('a carroça deveria ter atravessado com a Ana')
+      casco = { x: carroca.x, y: carroca.y }
+      return { x: ana.x, y: ana.y }
+    }
+    let casco: Ponto = { x: 0, y: 0 }
+    const vazia = await chega({})
+    // Uma parede atravessada entre a carroça e a casa da Ana.
+    const meio = { x: (casco.x + vazia.x) / 2, y: (casco.y + vazia.y) / 2 }
+    const [dx, dy] = [(vazia.y - casco.y) * 0.8, (casco.x - vazia.x) * 0.8]
+    const parede: Wall = { id: 'parede-meio', x1: meio.x - dx, y1: meio.y - dy, x2: meio.x + dx, y2: meio.y + dy, blocksLight: true, blocksMove: true, door: null }
+    const zona = { id: 'segredo-zona', name: 'segredo', revealed: false, points: caixa(meio.x - 60, meio.y - 60, meio.x + 60, meio.y + 60) }
+    expect(await chega({ walls: [parede] }), 'o controle').not.toEqual(vazia)
+    expect(await chega({ walls: [parede], concealZones: [zona] })).toEqual(vazia)
+    const sala = caixa(vazia.x - 20, vazia.y - 25, vazia.x + 25, vazia.y + 25)
+    const naSala = await chega({ regions: [{ id: 'segredo-sala', points: sala, tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true }] })
+    expect(strictlyInside(sala, naSala), 'dentro da sala secreta').toBe(false)
+  })
+
+  it('"Desfazer" do diário: as fichas da jogadora voltam ao ponto, ao piso e ao tamanho exatos de antes, a que foi de carona e a que foi noutra viagem', async () => {
+    const antes = { ana: { x: 312, y: 331, piso: 0, size: 1 }, coruja: { x: 268, y: 389, piso: 0, size: 0.5 }, falcao: { x: 358, y: 297, piso: 1, size: 0.5 } }
+    const m = await mesa(
+      { tokens: [ficha('ana', 312, 331), ficha('coruja', 268, 389, { size: 0.5 }), ficha('falcao', 358, 297, { piso: 1, size: 0.5 })], pins: [pino('poco', 325, 375, 'vila', 'saida')] },
+      { pins: [pino('saida', 1025, 375, 'estrada', 'poco')] },
+      { Ana: ['ana', 'coruja', 'falcao'] },
+    )
+    expect(m.bridge.sendPlayer(m.playerId('Ana'), 'vila', 'saida')).toBe(true)
+    expect([m.token('vila', 'coruja'), m.token('estrada', 'falcao')], 'a coruja foi de carona; o falcão, noutro andar, ficou').not.toContain(undefined)
+    expect(m.bridge.sendPlayer(m.playerId('Ana'), 'vila', 'saida', undefined, 'falcao')).toBe(true)
+    expect(m.diario().map((linha) => linha.tokenId)).toEqual(['falcao', 'ana'])
+    expect(m.bridge.undoTravel(m.diario()[0].id)).toBe(true)
+    const lugar = (id: string) => {
+      const token = m.token('estrada', id)
+      return token === undefined ? null : { x: token.x, y: token.y, piso: token.piso ?? 0, size: token.size }
+    }
+    expect({ ana: lugar('ana'), coruja: lugar('coruja'), falcao: lugar('falcao') }).toEqual(antes)
+    expect(m.diario()).toEqual([])
+  })
+})
