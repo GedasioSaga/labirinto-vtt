@@ -90,6 +90,15 @@
 }
 /* Pelo teclado o painel troca parado. */
 .pr-ao-lado[data-troca='teclado'] { transition: none; }
+/* Com um quadro grande à vista (27/12/2026, R03), o painel também troca parado: animar obriga o navegador a pintar o quadro
+   inteiro de novo e a abrir todas as imagens de uma vez, e o programa esperava de 200 a 370 ms por isso. As imagens voltam em
+   cinco partes, a última meio segundo depois; o resto do quadro aparece na hora. */
+.pr-ao-lado[data-quadro-grande], .pr-ao-lado[data-quadro-grande][data-aberto] { transition: none; }
+.pr-ao-lado[data-quadro-grande][data-aberto] .tl-shape img { transition: visibility 0s linear 100ms; }
+.pr-ao-lado[data-quadro-grande][data-aberto] .tl-shape:nth-child(5n + 2) img { transition-delay: 200ms; }
+.pr-ao-lado[data-quadro-grande][data-aberto] .tl-shape:nth-child(5n + 3) img { transition-delay: 300ms; }
+.pr-ao-lado[data-quadro-grande][data-aberto] .tl-shape:nth-child(5n + 4) img { transition-delay: 400ms; }
+.pr-ao-lado[data-quadro-grande][data-aberto] .tl-shape:nth-child(5n) img { transition-delay: 500ms; }
 
 .pr-ao-lado__folha {
   position: relative;
@@ -99,6 +108,10 @@
   background: var(--lb-gr-papel-baixo);
   color: var(--lb-color-parchment);
   box-shadow: 0 0 0 1px var(--lb-gr-filete-forte), var(--lb-shadow-float);
+  /* Medidas do mapa, que nada aqui dentro usa e que mudam ao abrir, fechar e mexer nos livros. Fixas aqui, a mudança para
+     nesta folha: senão o navegador refaz o estilo de cada elemento do quadro. */
+  --lb-topo-altura: 0px; --lb-base-altura: 0px; --lb-coldir-espaco: 0px; --lb-livroesq-espaco: 0px;
+  --pr-lado-livro: 0px; --pr-lado-doca: 0px; --pr-lado-largura: 0px;
 }
 .pr-ao-lado__recado { margin: 0; padding: var(--lb-space-12) var(--lb-space-6); display: flex; flex-direction: column; align-items: flex-start; gap: var(--lb-space-3); color: var(--lb-color-parchment-dim); font: 400 var(--lb-font-size-md)/1.5 var(--lb-font-sans); }
 .pr-ao-lado__recado > p { margin: 0; max-width: 46ch; }

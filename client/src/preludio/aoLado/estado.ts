@@ -16,6 +16,8 @@ interface PainelAoLado {
   readonly montado: boolean
   /** Abriu ou fechou pelo teclado: aparece parado (ação de teclado não anima). */
   readonly peloTeclado: boolean
+  /** Ao abrir ou fechar havia um quadro grande à vista: o painel troca parado, e as imagens do quadro voltam em partes (`aoLado.css`). */
+  readonly quadroGrande: boolean
   /**
    * Um link do mapa pediu este lugar, ou a janela própria fechou nele; `vez` distingue dois pedidos iguais.
    * `cedeASessao` = se a sessão do mapa mudou até o painel abrir, ele abre nela.
@@ -23,7 +25,7 @@ interface PainelAoLado {
   readonly pedido: { readonly foco: FocoNoPreludio; readonly vez: number; readonly cedeASessao: boolean } | null
 }
 
-export const usePainelAoLado = create<PainelAoLado>()(() => ({ aberto: false, montado: false, peloTeclado: false, pedido: null }))
+export const usePainelAoLado = create<PainelAoLado>()(() => ({ aberto: false, montado: false, peloTeclado: false, quadroGrande: false, pedido: null }))
 
 const CHAVE_DO_MODO = 'lb-preparo:onde-abre'
 let vez = 0
@@ -46,10 +48,19 @@ function guardarModo(modo: 'lado' | 'janela'): void {
   }
 }
 
+/** Com mais formas à vista que isto, o painel conta como pesado; é o tamanho a partir do qual o quadro já se monta em levas. */
+const FORMAS_DE_QUADRO_GRANDE = 60
+
+function quadroGrandeAVista(): boolean {
+  // O tldraw esconde com `display` a forma que a câmera não mostra: essa não custa nada para voltar.
+  const formas = elemento?.querySelectorAll('.tl-shape:not([style*="display: none"])').length ?? 0
+  return formas > FORMAS_DE_QUADRO_GRANDE
+}
+
 export function abrirAoLado({ foco = null, peloTeclado = false }: { foco?: FocoNoPreludio | null; peloTeclado?: boolean } = {}): void {
   if (foco !== null) vez += 1
   guardarModo('lado')
-  usePainelAoLado.setState((antes) => ({ aberto: true, montado: true, peloTeclado, pedido: foco === null ? antes.pedido : { foco, vez, cedeASessao: false } }))
+  usePainelAoLado.setState((antes) => ({ aberto: true, montado: true, peloTeclado, quadroGrande: quadroGrandeAVista(), pedido: foco === null ? antes.pedido : { foco, vez, cedeASessao: false } }))
 }
 
 /** O Prelúdio saiu da janela própria, que estava aqui: o painel à vista já abre neste lugar; o fechado, da próxima vez. */
@@ -59,7 +70,7 @@ export function receberDaJanela(onde: OndeEsta): void {
 }
 
 export function fecharAoLado(peloTeclado = false): void {
-  usePainelAoLado.setState({ aberto: false, peloTeclado })
+  usePainelAoLado.setState({ aberto: false, peloTeclado, quadroGrande: quadroGrandeAVista() })
 }
 
 /** O painel vai sair da tela (o menu, a janela própria): `true` = há nele um texto por salvar, e ele fica à vista, com o motivo. */
