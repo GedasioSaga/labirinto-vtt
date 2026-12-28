@@ -11,7 +11,7 @@ import type { Prop, TipoMobilia } from '../../types/map'
 /** Pendurados na parede ou no teto, esticados de ponta a ponta ou só luz: nada deles encosta no chão. */
 const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   // Na parede.
-  'tochaDeParede', 'arandelaDeCristal', 'tapecariaDeParede', 'cartazDeProcurado', 'pintura', 'alvoDeDardos', 'grilhoesDeParede', 'quadroDeChaves',
+  'tochaDeParede', 'arandelaDeCristal', 'tapecariaDeParede', 'cartazDeProcurado', 'pintura', 'alvoDeDardos', 'grilhoesDeParede', 'quadroDeChaves', 'quadroDeInvestigacao',
   'alavancaDeParede', 'painelDeAlavancas', 'painelDeValvulas', 'quadroDeDisjuntores', 'manivelaDeValvula', 'toalheiro', 'portaPapel', 'placaDeLoja',
   'mostradorDeRelogio', 'relogioEmblema', 'espelhoDeParede', 'cabideDeParede', 'chapeuECapaNoPrego', 'prateleiraDePratos', 'prateleiraDePotes',
   'prateleiraDeFrascos', 'prateleiraDeToalhas', 'nichoDeCopos', 'painelDeCarpinteiro', 'painelDeFerreiro', 'barraDePanelas', 'aroDeCaca',

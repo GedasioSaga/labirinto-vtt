@@ -192,9 +192,11 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
           typeof patch.corDoTravesseiro === 'string' ||
           typeof patch.corDoCobertor === 'string')
       // O mesmo para a força das luzes e o texto do letreiro: o arrasto e as letras seguidas são um passo só.
-      const { luminoso } = patch
+      const { luminoso, detector } = patch
       const seguidoDasLuzes = chaves.length === 1 && luminoso !== undefined && luminoso.desligado === undefined
-      const typingKey = arrastoDeCor ? `prop-mobilia:${id}:${chaves[0]}` : seguidoDasLuzes ? `prop-luzes:${id}:${Object.keys(luminoso).join('+')}` : undefined
+      // E as três barras do pórtico detector: o arrasto de uma é um passo.
+      const barraDoDetector = chaves.length === 1 && detector !== undefined ? `prop-detector:${id}:${Object.keys(detector).join('+')}` : undefined
+      const typingKey = arrastoDeCor ? `prop-mobilia:${id}:${chaves[0]}` : seguidoDasLuzes ? `prop-luzes:${id}:${Object.keys(luminoso).join('+')}` : barraDoDetector
       withHistory((map) => mapFactory.setAparenciaDoMovel(map, id, patch), typingKey)
     },
     trocarVistaDoMovel: (id, vista) => {

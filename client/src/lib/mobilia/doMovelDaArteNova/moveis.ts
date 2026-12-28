@@ -5,7 +5,7 @@
  * do desenho provisório, de onde sai também o ícone do painel (`components/glifoDaArteNova.tsx`). Quem lê são as
  * tabelas de sempre: `pecasNovas.ts`, `doGrupoDoObjeto/`, `epocaDoObjeto.ts`, `versoes.ts` e `lib/doMobilia/catalogo.ts`.
  *
- * Só `import type`, fora os ids e os riscos ao lado: qualquer módulo do catálogo a lê sem ciclo.
+ * Só `import type`, fora os ids, os riscos e as fichas de lote ao lado: qualquer módulo do catálogo a lê sem ciclo.
  *
  * DECISÕES DO CLAUDE (22/12/2026): o grupo é o do lugar onde o mestre procura, sem passar de 30 peças por grupo (por
  * isso o caixote aberto e o fardo estão na Feira, as ferramentas e a picareta, na Obra, o vagonete tombado, nos Destroços,
@@ -18,6 +18,7 @@ import type { IdDoGrupoDeObjeto } from '../doGrupoDoObjeto/grupos'
 import type { EpocaDoObjeto } from '../epocaDoObjeto'
 import type { FichaDaPecaNova } from '../pecasNovas'
 import type { VersoesDoMovel } from '../versoes'
+import { FICHAS_DA_DELEGACIA } from './delegacia'
 import type { IdDaArteNova } from './ids'
 import { anel, linha, type Risco } from './riscos'
 
@@ -785,6 +786,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     versoes: [{ id: 'apagado', nome: 'Tela apagada' }, { id: 'aceso', nome: 'Tela acesa' }, { id: 'tocando', nome: 'Tocando' }, { id: 'viradoParaBaixo', nome: 'Virado para baixo' }],
     riscos: [linha(-0.9, -0.8, 0.9, -0.8, 0.9, 0.8, -0.9, 0.8, -0.9, -0.8), linha(-0.76, -0.6, 0.76, -0.6, 0.76, 0.6, -0.76, 0.6, -0.76, -0.6), linha(0.6, -0.5, 0.2, -0.05, -0.2, 0.05), linha(0.2, -0.05, 0.25, 0.5)],
   },
+  ...FICHAS_DA_DELEGACIA,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -864,5 +866,17 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     manchaDeLuminol: valor(m.manchaDeLuminol),
     pistolaNoChao: valor(m.pistolaNoChao),
     celularNoChao: valor(m.celularNoChao),
+    mesaDeEscritorio: valor(m.mesaDeEscritorio),
+    gaveteiroDeArquivo: valor(m.gaveteiroDeArquivo),
+    quadroDeInvestigacao: valor(m.quadroDeInvestigacao),
+    mesaDeInterrogatorio: valor(m.mesaDeInterrogatorio),
+    quadroBranco: valor(m.quadroBranco),
+    balcaoDeAtendimento: valor(m.balcaoDeAtendimento),
+    bancoDeEspera: valor(m.bancoDeEspera),
+    armarioDeEvidencias: valor(m.armarioDeEvidencias),
+    porticoDetector: valor(m.porticoDetector),
+    bebedouro: valor(m.bebedouro),
+    extintor: valor(m.extintor),
+    celaModerna: valor(m.celaModerna),
   }
 }

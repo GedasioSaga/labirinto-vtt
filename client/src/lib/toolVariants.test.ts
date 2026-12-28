@@ -482,7 +482,8 @@ describe('TOOL_VARIANTS', () => {
       ['Cassino', 23],
       // A arte nova (22/12/2026, item 16) soma 48: 26 do 1º lote e 22 do 2º.
       ['Armazenagem', 30],
-      ['Escritório e delegacia', 7],
+      // A delegacia (28/12/2026) soma 11 aqui e a cela moderna na Prisão.
+      ['Escritório e delegacia', 18],
       ['Hospital e necrotério', 7],
       ['Perícia e laboratório', 13],
       ['Obra e canteiro', 4],
@@ -498,7 +499,7 @@ describe('TOOL_VARIANTS', () => {
       ['Tesouro', 9],
       ['Destroços e sucata', 17],
       ['Templo e ruína', 19],
-      ['Prisão e cela', 19],
+      ['Prisão e cela', 20],
       ['Masmorra e armadilha', 22],
       ['Sala de tortura', 17],
       ['Cemitério', 20],

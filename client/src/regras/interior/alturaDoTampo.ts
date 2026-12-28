@@ -22,6 +22,8 @@ const ALTURA_DO_TAMPO: Readonly<Partial<Record<TipoMobilia, number>>> = {
   armario: 76,
   guardaRoupa: 85,
   armarioDeFerro: 60,
+  armarioDeEvidencias: 60,
+  gaveteiroDeArquivo: 43,
   armarioDeBanheiro: 68,
   prateleiraDeToalhas: 63,
   prateleiraDePotes: 61,
