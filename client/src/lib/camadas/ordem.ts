@@ -145,6 +145,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // ÁREAS PRESAS ÀS FICHAS (22/12/2026, item 32, `pixi/canvas/desenho/areasNoMapa.ts`): por cima dos rastros, embaixo da gente. Fixa.
   faixa('areasPresasDoMapa', [], FIXA),
   faixa('genteDaVida', [], FIXA),
+  // TREM (28/12/2026, `pixi/ferrovia/trensNoMapa.ts`): os vagões, por cima dos trilhos e embaixo das fichas, que vão em cima deles. Fixa.
+  faixa('trensDoMapa', [], FIXA),
   // COPAS (22/12/2026, item 20, `pixi/copas/carimbosComCopas.ts`): a copa da árvore por cima dos móveis, das paredes e da gente.
   faixa('copasDoMapa', [], ['terreno']),
   // MODO BATALHA (B5): a grade de batalha por cima da planta e abaixo de nomes,
@@ -156,6 +158,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('tokensContainer', ['ficha'], ['tokens']),
   // AS BARRAS DA JAULA (27/12/2026, `pixi/passagens/barrasPorCima.ts`): por cima da ficha presa nela. Fixa.
   faixa('barrasDasJaulas', [], FIXA),
+  // A FUMAÇA DO TREM (28/12/2026): por cima das fichas que vão nele. Fixa.
+  faixa('fumacaDosTrens', [], FIXA),
   // PRÉDIO POR FORA (27/12/2026, `pixi/predios/prediosNoEditor.ts`): por cima das fichas, que ficam atrás dele, e embaixo das zonas
   // ocultas e dos pinos, que o mestre precisa achar. Vai com a camada Telhados.
   faixa('prediosDoMapa', [], ['telhados']),
@@ -282,6 +286,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // ÁREAS PRESAS ÀS FICHAS (22/12/2026, item 32, `player/vista/areasNaCena.ts`): por cima dos rastros, embaixo da gente. Fixa.
   faixa('areasPresasDoMapa', [], FIXA, SOB),
   faixa('genteDaVida', [], FIXA, SOB),
+  // TREM (28/12/2026, `player/vista/trensNaCena.ts`): os vagões que ela vê, sob a visão de agora. Fixa.
+  faixa('trensMask', [], FIXA, SOB),
+  faixa('trensDoMapa', [], FIXA, SOB),
   // COPAS (22/12/2026, item 20, `pixi/copas/`): cobrem a gente e os móveis; o perigo e o gás ficam por cima (aviso não se esconde).
   faixa('copasDoMapa', [], ['terreno'], SOB),
   faixa('hazardsMask', [], ['salas'], SOB),
@@ -325,6 +332,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('tokens', ['ficha'], ['tokens'], SOBRE),
   // AS BARRAS DA JAULA (27/12/2026): por cima da ficha presa, só com a ficha que o recorte dela trouxe. Fixa.
   faixa('barrasDasJaulas', [], FIXA, SOBRE),
+  // A FUMAÇA DO TREM (28/12/2026): por cima de quem vai nele, com a mesma visão de agora. Fixa.
+  faixa('fumacaMask', [], FIXA, SOBRE),
+  faixa('fumacaDosTrens', [], FIXA, SOBRE),
   // A PORTA DO VEÍCULO (26/12/2026): o pino preso ao navio fica por cima do casco, senão a jogadora não acha por onde entrar.
   faixa('portasDosVeiculos', [], FIXA, SOBRE),
   // FECHADURAS G3b (docs/design/fechaduras/PLANO.md): o selo da porta trancada acima da névoa e das fichas, para a

@@ -3,6 +3,7 @@ import { subscribeWithSelector } from 'zustand/middleware'
 import type { MapData } from '../types/map'
 import { sincronizarParedesDosDesenhos } from '../lib/paredesPresas'
 import { comLagosPresosAsSalas } from '../lib/agua/enchente'
+import { comTrensNosTrilhos } from '../lib/trensNosTrilhos'
 import { comOsFiosNosPostes } from '../lib/mobilia/fiosComOsPostes'
 import * as mapFactory from '../lib/mapFactory'
 import { MATERIAL_PADRAO } from '../texturas/paredes/catalogo'
@@ -40,6 +41,7 @@ import { criarFatiaDasPortasEEscadas } from './mapa/fatiaDasPortasEEscadas'
 import { criarFatiaDasSalasEPinos } from './mapa/fatiaDasSalasEPinos'
 import { criarFatiaDaCena } from './mapa/fatiaDaCena'
 import { criarFatiaDoTerreno } from './mapa/fatiaDoTerreno'
+import { criarFatiaDosTrens } from './mapa/fatiaDosTrens'
 import { criarFatiaDasPocas } from './mapa/fatiaDasPocas'
 import { criarFatiaDasPlataformas } from './mapa/fatiaDasPlataformas'
 import { criarFatiaDaVista } from './mapa/fatiaDaVista'
@@ -211,7 +213,8 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       const pedido = typeof parcial === 'function' ? parcial(state) : parcial
       if (pedido.map === undefined || pedido.map === state.map) return pedido
       // A SALA QUE INUNDA: o lago preso à sala anda com ela, pelo mesmo lugar (`comLagosPresosAsSalas`).
-      const sincronizado = comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, pedido.map))
+      // OS TRENS seguem a linha: a apagada leva o dela (`comTrensNosTrilhos`).
+      const sincronizado = comTrensNosTrilhos(state.map, comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, pedido.map)))
       // GRUPOS SALVOS: o espelho `itemGroups` acompanha `MapData.grupos` (`comGruposEspelhados`).
       const comParedes = comGruposEspelhados(state, sincronizado === pedido.map ? pedido : { ...pedido, map: sincronizado }, sincronizado)
       // GRADE LEMBRA A ESCOLHA: OUTRO mapa virou o atual (abrir, trocar de cena)
@@ -438,6 +441,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDaCena(ctx),
     ...criarFatiaDoTerreno(ctx),
     ...criarFatiaDasPocas(ctx),
+    ...criarFatiaDosTrens(ctx),
     ...criarFatiaDasPlataformas(ctx),
     ...criarFatiaDaVista(ctx),
     ...criarFatiaDosRastros(ctx),

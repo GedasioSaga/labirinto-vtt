@@ -36,9 +36,13 @@ import type { Puzzle } from '../../puzzles/tipos'
 import { comPassagemNoMapa } from '../../regras/abreEFecha/trocar'
 import { pegosPelasBalas } from '../../regras/canhao'
 import { girar } from '../../regras/cassino/rolos'
+import { posicionar } from '../../regras/ferrovia/composicao'
+import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../../regras/ferrovia/naCena'
+import { percursoDoTrem } from '../../regras/ferrovia/percurso'
 import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
 import { escondido } from '../../regras/nomeDoVerbete'
-import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token } from '../../types/map'
+import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token, Trilho } from '../../types/map'
+import type { Trem } from '../../types/mapa/trens'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 import fonteDoProtocolo from '../janela/protocolo.ts?raw'
 
@@ -298,16 +302,29 @@ const comOItemDoAcervo = (map: MapData): MapData => ({
   desafios: [...(map.desafios ?? []), ...PUZZLES],
 })
 
+/** O TREM parado ao lado da Ana (28/12/2026), ao alcance do pé dela: o nome dele e o da linha são só do mestre. Não conta entre as coisas postas. */
+const LINHA: Trilho = { id: 'ISCA-TRILHO', nome: 'ISCA-LINHA', tipo: 'carga', bitola: 1.4, pontos: [{ x: 0, y: 370 }, { x: 1000, y: 370 }] }
+const TREM: Trem = { id: 'ISCA-TREM', nome: 'ISCA-NOME-DO-TREM', trilho: LINHA.id, pos: 0, sentido: 1, velocidade: 6, vagoes: [{ id: 'ISCA-VAGAO', tipo: 'diesel' }] }
+const comOTrem = (map: MapData): MapData => ({ ...map, trilhos: [LINHA], trens: [TREM] })
+function trensParados(map: MapData): TremNaCena[] {
+  const percurso = percursoDoTrem(map.trilhos, LINHA.id, map.grid)
+  if (percurso === null) throw new Error('esperava a linha do trem')
+  const parado = { trem: TREM, piso: 0, andando: false, quando: 0, carros: comAParteAVista(percurso, posicionar(percurso, TREM.vagoes, 12 * map.grid, 1, map.grid)) }
+  return [{ ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid) }]
+}
+/** O número que a Ana recebeu para o vagão; o do Caio é outro. */
+const vagaoDaAna = (sala: Sala) => Number(/"clientId":"c-ana","msg":\{"type":"trem\.vista","t":\d+,"v":\[\[(\d+)/.exec(sala.saidas.join())?.[1])
+
 function abrirSala(naMao: readonly CarriedItem[] = []) {
   let n = 0
   let paradas = 0
   let agora = 0
   const ids: string[] = []
   const acertou: string[] = []
-  let map = comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto)))
+  let map = comOTrem(comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto))))
   map = { ...map, tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...naMao, ...(um.mochila ?? [])] } : um)) }
   const saidas: string[] = []
-  const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map }, background: [OUTRA_CENA] })
+  const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map, trens: trensParados(map) }, background: [OUTRA_CENA] })
   const s = createHostSession({
     code: 'PR12AB',
     visionRadius: 900,
@@ -383,6 +400,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   peca: () => CANHAO.id,
   tiroId: (sala) => sala.ids.at(-1) ?? '',
   decisao: () => 'valeu',
+  tremId: () => TREM.id,
   entrada: () => ({ code: 'PR12AB', conta: { id: 'conta-ana', nome: 'ana' } }),
   ...Object.fromEntries(['playerId', 'fromPlayerId', 'ownerId'].map((nome) => [nome, (sala: Sala) => sala.ana])),
   ...Object.fromEntries(['toPlayerId', 'heirId', 'borrowerId', 'previousId'].map((nome) => [nome, (sala: Sala) => sala.caio])),
@@ -402,7 +420,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   roomIds: () => ['sala'],
   vizinhas: () => [],
   ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
-  ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused'].map((nome) => [nome, () => true])),
+  ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused', 'doMestre'].map((nome) => [nome, () => true])),
   ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
   ...Object.fromEntries(['rangeCells', 'factor', 'versao', 'indice', 'lugar'].map((nome) => [nome, () => 1])),
   radius: () => 900,
@@ -550,6 +568,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'balcao.vender': () => ({ pinId: BANCA_DO_LOJISTA.id, vagaId: 'corda', pedido: 'toque' }),
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'passagem.mover': () => ({ abrir: true }),
+  'trem.subir': (_, sala) => ({ n: vagaoDaAna(sala) }),
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, naMaquina])),
@@ -617,7 +636,7 @@ it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e 
   const item = [...mapaPosto.pins, ...mapaPosto.props].find((um) => um.item !== undefined)
   sala.guardar(sala.s.handleMessage('c-ana', { type: 'pin.take', pinId: item?.id }, sala.mundo()))
   const tudo = sala.acabar()
-  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer']) expect(tudo).toContain(chega)
+  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer', 'trem.vista']) expect(tudo).toContain(chega)
 })
 
 it('o tiro de canhão da varredura vai até o fim: sai, cai na isca, e a Ana lê o resultado sem o nome do oculto', () => {

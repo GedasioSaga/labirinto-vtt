@@ -111,6 +111,11 @@ describe('superfície do playerConnection', () => {
         "TRAVEL_NOTICE_TTL_MS": 4000,
         "TRAVEL_PACE_MARGIN_MS": 250,
         "VEHICLE_NOTICE_TEXT": {
+          "no_trem": "Você está no trem. Espere ele parar fora do túnel para sair.",
+          "trem_andando": "Espere o trem parar",
+          "trem_cheio": "Vagão cheio",
+          "trem_longe": "Chegue mais perto do vagão",
+          "trem_no_tunel": "Espere o trem sair do túnel",
           "veiculo_cheio": "Veículo cheio",
           "veiculo_longe": "Chegue mais perto do veículo",
           "veiculo_sem_saida": "Não dá para sair aqui agora: não há terra firme por perto",

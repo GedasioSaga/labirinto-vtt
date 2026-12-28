@@ -58,6 +58,7 @@ import type { JogoDeMesaMesaMessage } from '../protocoloDoJogoDeMesa'
 import type { IdDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/contrato'
 import type { FogoAoVivo, FogoConviteResultado } from '../fogoNoHost'
 import type { AlavancaAoVivo, AlavancaConviteResultado, AlavancaVivoNoMestre } from '../alavancaNoHost'
+import type { TremNaPonte } from './tremNaPonte'
 import type { BolhaAoVivo, BolhaConviteResultado } from '../bolhaNoHost'
 import type { DificuldadeBolha, ModoBolha } from '../../minigames/bolha/tipos'
 import type { DificuldadeFogo, FerramentaFogo, ModoFogo } from '../../minigames/fogo/tipos'
@@ -491,7 +492,7 @@ export interface StartOptions {
  * quem o seletor escolheu (`net/ponteDosSons.ts`). Só com sala aberta, quando
  * a ponte também se registra lá.
  */
-export interface HostBridge extends RedeDosSons {
+export interface HostBridge extends RedeDosSons, TremNaPonte {
   start(options?: StartOptions): Promise<RoomInfo>
   stop(): Promise<void>
   /**

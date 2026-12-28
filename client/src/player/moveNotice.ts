@@ -78,12 +78,12 @@ function isLanding(reason: MoveNoticeReason): reason is TokenMoveLanding {
 }
 
 function isVehicleNotice(reason: MoveNoticeReason): reason is VehicleNotice {
-  return reason === 'veiculo_cheio' || reason === 'veiculo_longe' || reason === 'veiculo_sem_saida'
+  return reason in VEHICLE_NOTICE_TEXT
 }
 
 /**
  * Texto do motivo do movimento: recusa (não moveu), pouso aceito em outro
- * lugar (moveu, mas não onde pedido) ou a recusa do "Subir" no veículo.
+ * lugar (moveu, mas não onde pedido) ou a recusa do "Subir" no veículo ou no trem.
  */
 function moveActionText(reason: MoveNoticeReason): string {
   if (reason === 'lava') return TEXTO_DA_LAVA

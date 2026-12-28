@@ -25,6 +25,8 @@ import { type BatalhaDBTNoHost, type ConexaoNaBatalhaDBT } from '../batalhaDBTNo
 export interface ContextoDaDifusao {
   /** PRELÚDIO: os cartões revelados e ocultados de cada conexão (`preludioNaSessao.ts`). */
   syncPreludio: (world: HostWorld) => Outbound[]
+  /** TREM: os vagões à vista da tela que acabou de sair (`trensNaSessao.ts`). */
+  tremParaElas: (world: HostWorld) => Outbound[]
   podarFerrolhosDe: (world: HostWorld) => void
   verAsBatalhasDe: (world: HostWorld) => void
   expireDue: (world: HostWorld) => Outbound[]
@@ -105,7 +107,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, pedeAlgo, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, revPorConexao,
-    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio,
+    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio, tremParaElas,
   } = ctx
 
   const metodosDaDifusao: Pick<HostSession, 'broadcast' | 'listPlayers' | 'partyUpdates'> = {
@@ -226,6 +228,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       outbound.push(...batalhaNoHost.sync(conexoesNaBatalha(world), world.rpg))
       // BATALHA DBT: o recorte Dragon Ball pelas mensagens dele (cena One Piece nunca recebe `batalhaDBT.*`).
       outbound.push(...batalhaDBTNoHost.sync(conexoesNaBatalhaDBT(world), world.rpg))
+      outbound.push(...tremParaElas(world))
       // Depois dos mapas: a visão nova decide que marca cada um já conhece, e
       // quem mudou de cena perde as da cena de antes.
       outbound.push(...destinationUpdates(world))

@@ -38,6 +38,7 @@ import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { NarracaoSubiuMessage } from '../protocoloDaNarracao'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage } from '../protocoloDaBatalha'
 import type { BatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
+import type { TremPlayerMessage } from '../protocoloDoTrem'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, isRecord } from '../../lib/fio/validar'
 import type { CallReason, CampoDaTela } from './limitesDoProtocolo'
@@ -862,6 +863,8 @@ export type PlayerMessage =
   | TokenHideRequestMessage
   | VehicleBoardMessage
   | VehicleLeaveMessage
+  // TREM: subir no vagão que ela vê e descer dele (`protocoloDoTrem.ts`).
+  | TremPlayerMessage
   // FICHA DE PERSONAGEM: criar, editar e trocar imagem da própria (`protocoloDoPersonagem.ts`).
   | PersonagemPlayerMessage
   // LIVRO DE REGRAS: o pedido do livro do sistema, sob demanda (`protocoloDoLivro.ts`).

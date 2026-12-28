@@ -32,6 +32,7 @@ import { criarPortasEEsconderijosNaPonte } from './ponte/portasEEsconderijosNaPo
 import { criarMundoQueMudaNaPonte } from './ponte/mundoQueMudaNaPonte'
 import { criarAutomacaoNaPonte } from './ponte/automacaoNaPonte'
 import { criarEcoNaPonte } from './ponte/ecoNaPonte'
+import { criarTremNaPonte } from './ponte/tremNaPonte'
 import { criarChamadasEAcoesNaPonte } from './ponte/chamadasEAcoesNaPonte'
 import { criarPassagensNaPonte } from './ponte/passagensNaPonte'
 import { criarVolanteNaPonte } from './ponte/volanteNaPonte'
@@ -861,6 +862,8 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     },
 
     ...metodosDaLargada,
+
+    ...criarTremNaPonte({ lerSessao: () => session, world, dispatch }),
 
     notifyVidaChanged() {
       // O tique da vida (`stores/vidaStore.ts`): a vida sai logo depois do tique, e o próximo só arma depois dele.
