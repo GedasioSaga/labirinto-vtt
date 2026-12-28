@@ -5,7 +5,9 @@ import {
   type BalancoDaGente,
   CUSTO_MAXIMO_DO_SOM,
   ESTRANHA_QUEM,
+  type FalasDoGuarda,
   MODOS_DO_BARULHO,
+  MOMENTOS_DA_FALA,
   type VidaDaCena,
   FORCA_MAXIMA_DO_BALANCO,
   FORCA_MINIMA_DO_BALANCO,
@@ -15,6 +17,7 @@ import {
   type RoupaDoLugar,
 } from '../../types/mapa/vida'
 import { avisarCampoIgnorado, leitorTolerante } from '../fio/leitorTolerante'
+import { FALA_MAX_LETRAS } from '../npcPatrol'
 import { lerCensoDaFicha } from '../../regras/populacao/leitor'
 import {
   FAZERES_DA_GENTE,
@@ -55,9 +58,22 @@ function lerVida(valor: unknown): VidaDaFicha | null {
   // R4.1: o "Ao flagrar" torto sai sozinho (volta ao Corre atrás).
   const aoFlagrar = AOS_FLAGRAR.find((a) => a === valor.aoFlagrar)
   if (aoFlagrar !== undefined) vida.aoFlagrar = aoFlagrar
+  const falas = lerFalas(valor.falas)
+  if (falas !== undefined) vida.falas = falas
   // R2.4: o jeito salvo, a cor e o cone; cada um torto sai sozinho.
   Object.assign(vida, lerMarcasDoJeito(valor))
   return vida
+}
+
+/** As falas do guarda. Sem a chave, tortas: ele abre calado. A frase torta sai sozinha (volta à de fábrica); a longa é cortada. */
+function lerFalas(valor: unknown): FalasDoGuarda | undefined {
+  if (!isRecord(valor) || typeof valor.ligada !== 'boolean') return undefined
+  const falas: FalasDoGuarda = { ligada: valor.ligada }
+  for (const momento of MOMENTOS_DA_FALA) {
+    const frase = valor[momento]
+    if (typeof frase === 'string') falas[momento] = frase.slice(0, FALA_MAX_LETRAS)
+  }
+  return falas
 }
 
 /** Uma área de gente; `null` = torta. */

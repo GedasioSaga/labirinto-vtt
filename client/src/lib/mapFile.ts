@@ -603,11 +603,11 @@ function deserializeMapFields(json: string): MapData {
     // ausente; só inteiro positivo até o teto fica (`readMoedas`).
     tokens: entityList(parsed.tokens).map((fichaDoArquivo) => {
       // FALA da patrulha só existe enquanto a ficha espera no ponto; salva no
-      // meio de uma fala, o mapa reaberto (patrulha parada) não a mostra.
+      // meio de uma fala, o mapa reaberto (patrulha parada) não a mostra. `falaPor` (a causa da fala do guarda) sai com ela.
       // `aBordo`, `embarcavel` e `passoDoBarco` (VEÍCULO na tela do jogador) são marcas de FIO: arquivo que as traga as perde.
       // `pino` (cor do pino no MAPA DE CONTINENTE, na tela do jogador) idem.
       // `fotoDaForma` (MUDAR FICHA na tela do jogador) idem: a imagem da forma só o recorte escreve.
-      const { fala: _falaDaRonda, aBordo: _aBordo, embarcavel: _embarcavel, passoDoBarco: _passoDoBarco, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
+      const { fala: _falaDaRonda, falaPor: _causaDaFala, aBordo: _aBordo, embarcavel: _embarcavel, passoDoBarco: _passoDoBarco, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
       // AURA e MUDAR FICHA (`aura`, `formaVisivel`): ausentes continuam ausentes; tortas somem e a ficha abre sem aura, na imagem base.
       // VIDA (rotina de NPC, R0.1) e CENSO (Cidade viva, V4): leitor tolerante, ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
       const lido = fichaDoFormato8(fichaComCensoDoArquivo(fichaComVidaDoArquivo(fichaComFormaDoArquivo(fichaComAuraDoArquivo(tokenVehicleFromFile(fichaComRotinaDoArquivo(withoutLentMark(withoutContract(tokenPublicNameFromFile(fichaComCorpoDoArquivo({ ...t, image: t.image ?? null }, lerObjetoDoArquivo)))))))))))

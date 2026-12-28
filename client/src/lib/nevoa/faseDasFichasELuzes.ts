@@ -422,6 +422,8 @@ export function faseDasFichasELuzes(ctx: {
       // fica: foi o mestre que a ligou para ser vista.
       fotoDaForma: disfarcada && otherPlayerTokenIds.has(t.id) ? undefined : formas?.get(t.id),
       pastilhas: pastilhas?.get(t.id),
+      // A fala do guarda segue a regra da marca: só a lê quem vê a ficha que ele viu (`causaQueElaVe`).
+      calada: t.falaPor !== undefined && !deliveredTokenIds.has(t.falaPor),
     })
     return shadow ? asShadow(seen) : seen
   })

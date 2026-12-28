@@ -25,6 +25,17 @@ export interface VidaDaFicha extends MarcasDoJeito {
   atencao?: AtencaoDoGuarda
   /** R4.1: o que o guarda faz quando flagra (Corre atrás, Me pergunta, Vai ao alarme, Só me avisa). Ausente: Corre atrás. */
   aoFlagrar?: AoFlagrar
+  /** O que o guarda diz em balão quando estranha, corre e alcança (28/12/2026). Ausente: calado, como o mapa de antes. */
+  falas?: FalasDoGuarda
+}
+
+/** As horas em que o guarda fala: estranhou alguém, correu atrás, alcançou. */
+export const MOMENTOS_DA_FALA = ['estranha', 'corre', 'alcanca'] as const
+export type MomentoDaFala = (typeof MOMENTOS_DA_FALA)[number]
+
+/** As falas de um guarda. Frase ausente = a de fábrica (`lib/vida/falaDoGuarda.ts`); vazia = nessa hora ele não fala. */
+export interface FalasDoGuarda extends Partial<Record<MomentoDaFala, string>> {
+  ligada: boolean
 }
 
 /**

@@ -98,6 +98,8 @@ export const GUARDA = {
    * vendo a Ana pelo vão (o "sem ver" nunca vencia). 0 = desligado.
    */
   correParadoMs: 4000,
+  /** A mesma frase do guarda só volta ao balão passado isto (`falaDoGuarda.ts`). */
+  falaDeNovoMs: 15_000,
   /** Quem largou a caçada assim não liga para ela por isto (ms): outro guarda, que chega, fica com ela. */
   correParadoFolgaMs: 10_000,
   /**
@@ -721,13 +723,14 @@ export function fazerAndar(fichas: Fichas, guarda: string, agora: number): Map<s
 }
 
 /**
- * Os prazos de uma ficha andam `ms`: a espera, a fase do guarda, a folga e o "parado desde". O "Fazer andar" e a PAUSA
+ * Os prazos de uma ficha andam `ms`: a espera, a fase do guarda, a folga, a fala e o "parado desde". O "Fazer andar" e a PAUSA
  * (R4.4: o relógio dos NPCs parou; o da mesa, não) usam o mesmo empurrão, e nada vence no tempo parado.
  */
 export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
   if (ms <= 0) return f
   const g = f.guarda
   const guarda = g === undefined ? undefined : { ...g, desde: g.desde + ms, ...(g.semVerDesde === undefined ? {} : { semVerDesde: g.semVerDesde + ms }), ...(g.vistaEm === undefined ? {} : { vistaEm: g.vistaEm + ms }), ...(g.olhandoDesde === undefined ? {} : { olhandoDesde: g.olhandoDesde + ms }), ...(g.paradoEm === undefined ? {} : { paradoEm: { ...g.paradoEm, desde: g.paradoEm.desde + ms } }) }
+  const fala = f.fala === undefined ? undefined : { ...f.fala, ...(f.fala.ate === undefined ? {} : { ate: f.fala.ate + ms }), ditas: Object.fromEntries(Object.entries(f.fala.ditas).map(([hora, em]): [string, number] => [hora, em + ms])) }
   const ignora = f.ignora === undefined ? undefined : Object.fromEntries(Object.entries(f.ignora).map(([id, ate]): [string, number] => [id, ate + ms]))
   return {
     ...f,
@@ -735,6 +738,7 @@ export function adiarFicha(f: FichaComVida, ms: number): FichaComVida {
     ...(f.olhaEmVolta === undefined ? {} : { olhaEmVolta: { ...f.olhaEmVolta, ate: f.olhaEmVolta.ate + ms } }),
     ...(guarda === undefined ? {} : { guarda }),
     ...(ignora === undefined ? {} : { ignora }),
+    ...(fala === undefined ? {} : { fala }),
     ...(f.parado === undefined ? {} : { parado: { desde: f.parado.desde + ms } }),
   }
 }

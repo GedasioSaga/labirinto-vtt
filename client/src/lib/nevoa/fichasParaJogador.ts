@@ -121,6 +121,8 @@ interface TokenCut {
   fotoDaForma?: string
   /** CONDIÇÕES NA FICHA (E4a): as pastilhas que a ficha de personagem ligada acende (`pastilhas`); `undefined` = as do próprio token. */
   pastilhas?: PastilhasDoToken
+  /** O guarda fala por causa de uma ficha que ESTE recorte não entrega: vai calado (o balão contaria que há alguém ali). */
+  calada?: boolean
 }
 
 /**
@@ -235,8 +237,8 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (ehPiso(token.piso) && token.piso !== 0) forPlayer.piso = token.piso
   if (cut.companion !== undefined) forPlayer.companion = { name: cut.companion.name, color: cut.companion.color }
   // FALA DO NPC (passo "Falar" da patrulha): vai junto com a ficha que ele vê,
-  // só texto, no teto do balão. A macro que a produziu (`patrulha`) fica.
-  if (typeof token.fala === 'string' && token.fala !== '') forPlayer.fala = token.fala.slice(0, FALA_MAX_LETRAS)
+  // só texto, no teto do balão. A macro que a produziu (`patrulha`) fica, e a causa da fala do guarda (`falaPor`) também.
+  if (cut.calada !== true && typeof token.fala === 'string' && token.fala !== '') forPlayer.fala = token.fala.slice(0, FALA_MAX_LETRAS)
   if (cut.aBordo !== undefined) forPlayer.aBordo = { motorista: cut.aBordo.motorista, ...(cut.aBordo.soNaAgua === true ? { soNaAgua: true } : {}), ...(cut.aBordo.leva === undefined ? {} : { leva: cut.aBordo.leva }) }
   if (cut.embarcavel === true) forPlayer.embarcavel = true
   if (cut.passoDoBarco !== undefined && cut.passoDoBarco > 0) forPlayer.passoDoBarco = cut.passoDoBarco

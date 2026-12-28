@@ -1,7 +1,7 @@
 /** Fatia da store do mapa: a VIDA da ficha (rotina de NPC, R2), cada passo com desfazer. A posição de quem anda, não. */
 import type { MapData, Token } from '../../types/map'
 import type { JeitoDaFicha, JeitoSalvo, PontoDoDia } from '../../types/mapa/diaDaFicha'
-import type { AoFlagrar, AtencaoDoGuarda, VidaDaFicha } from '../../types/mapa/vida'
+import type { AoFlagrar, AtencaoDoGuarda, FalasDoGuarda, VidaDaFicha } from '../../types/mapa/vida'
 import { vidaComJeito } from '../../lib/vida/jeitos/palpite'
 import { comVidaNaFicha, semVidaNaFicha } from '../../lib/vida/naFicha'
 import { diaComRonda } from '../../regras/vida/ronda'
@@ -17,6 +17,7 @@ export interface AcoesDaVida {
   /**
    * R2.2: dá (ou troca) o jeito: o dia de fábrica dele, com o lugar de cada coisa pelo palpite. R2.4: com `salvo` (um
    * de "Meus jeitos"), o dia, a ronda, a atenção e a cor são os dele. A ficha sem vida passa para o dia dela no mesmo passo.
+   * Quem vira Guarda aqui já fala em balão; o Guarda de um mapa antigo segue calado até o mestre ligar.
    */
   darJeito: (tokenId: string, jeito: JeitoDaFicha, salvo?: JeitoSalvo) => void
   /** R2.4, o lápis: a ronda nova em toda hora que faz ronda (menos de 2 pontos não muda nada). */
@@ -29,6 +30,8 @@ export interface AcoesDaVida {
   ligarConeDaFicha: (tokenId: string, ligado: boolean) => void
   /** R4.1: o "Ao flagrar" do guarda (Corre atrás, o padrão, tira o campo). */
   darAoFlagrar: (tokenId: string, ao: AoFlagrar) => void
+  /** As falas do guarda em balão: a chave e a frase de cada hora. */
+  darFalasDoGuarda: (tokenId: string, falas: FalasDoGuarda) => void
   /** R4.3, "Este é um alarme" na peça (`undefined` tira o campo); `arrasto` junta o deslizante num passo só. */
   darAlarmeAPeca: (id: string, alarme: AlarmeDoObjeto | undefined, arrasto?: string) => void
 }
@@ -54,7 +57,9 @@ export function criarFatiaDaVida(ctx: ContextoDaStore) {
         const token = map.tokens.find((t) => t.id === tokenId)
         if (token === undefined) return map
         if (token.vida?.jeito === jeito && token.vida.meuJeito === salvo?.id) return map
-        return comVidaNaFicha(map, tokenId, vidaComJeito(map, token, jeito, salvo).vida)
+        const { vida } = vidaComJeito(map, token, jeito, salvo)
+        const viraGuarda = jeito === 'guarda' && token.vida?.jeito !== 'guarda'
+        return comVidaNaFicha(map, tokenId, viraGuarda && vida.falas === undefined ? { ...vida, falas: { ligada: true } } : vida)
       })
     },
     redesenharRonda: (tokenId: string, pontos: readonly PontoDoDia[]) => {
@@ -97,6 +102,9 @@ export function criarFatiaDaVida(ctx: ContextoDaStore) {
           return ao === 'corre' ? resto : { ...resto, aoFlagrar: ao }
         }),
       )
+    },
+    darFalasDoGuarda: (tokenId: string, falas: FalasDoGuarda) => {
+      ctx.passoSeMudou((map) => comAVida(map, tokenId, (vida) => (JSON.stringify(vida.falas) === JSON.stringify(falas) ? null : { ...vida, falas })))
     },
     darAlarmeAPeca: (id: string, alarme: AlarmeDoObjeto | undefined, arrasto?: string) => {
       ctx.passoSeMudou((map) => comAlarmeNaPeca(map, id, alarme), arrasto === undefined ? undefined : `alarme-${arrasto}-${id}`)

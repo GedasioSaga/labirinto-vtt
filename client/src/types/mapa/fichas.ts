@@ -417,6 +417,11 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * só quando ele a enxerga (`tokenForPlayer`). Ausente = calada.
    */
   fala?: string
+  /**
+   * De quem é a causa da fala (o id da ficha que o guarda viu, `lib/vida/falaDoGuarda.ts`): só lê o balão quem vê essa ficha
+   * também. Da sessão: não vai ao arquivo nem ao jogador. Ausente = a fala não tem causa (a da patrulha e a da rotina).
+   */
+  falaPor?: string
   /** Token não pode ser movido/editado. `undefined` === false (comportamento
    *  idêntico ao de hoje) — sem linha de migração. */
   locked?: boolean
