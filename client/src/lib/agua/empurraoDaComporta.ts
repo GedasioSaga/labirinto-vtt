@@ -9,6 +9,7 @@ import { corteDoRio, noTrechoSeco } from './comporta'
 import { larguraDoRio } from './dados'
 import { curvaGuardada, pontoMaisPerto, pontoNaAgua } from './forma'
 import { naPonteDoPiso } from './regra'
+import { semQuemVaiNoTunel } from '../../regras/ferrovia/naCena'
 
 /**
  * A ÁGUA QUE VOLTA EMPURRA (decisão do dono de 14/12/2026 23:03, PEDIDOS.md "Comporta que corta a água"). Ao abrir
@@ -106,7 +107,9 @@ function paraOndeVai(ctx: Contexto, agua: Agua, xy: readonly number[], ficha: To
 /** O mapa `depois`, com as fichas que a água que voltou cobriria postas na margem. Nada a empurrar: o mesmo `depois`. */
 export function comFichasEmpurradas(antes: MapData, depois: MapData): MapData {
   const grid = depois.grid
-  if (!(grid > 0) || depois.tokens.length === 0) return depois
+  // Quem passa por baixo do rio, no túnel do trem, não está no leito nem ocupa a margem.
+  const noChao = semQuemVaiNoTunel(depois)
+  if (!(grid > 0) || noChao.tokens.length === 0) return depois
   const onde = new Map<string, RegionPoint>()
   const novas = new Map<string, RegionPoint>()
   const vistas = new Set<string>()
@@ -117,8 +120,8 @@ export function comFichasEmpurradas(antes: MapData, depois: MapData): MapData {
     const corteDepois = corteDoRio(agua, depois.props, grid)
     const piso = pisoDe(agua)
     const xy = curvaGuardada(agua, grid)
-    const ctx: Contexto = { mapa: depois, piso, onde }
-    for (const ficha of depois.tokens) {
+    const ctx: Contexto = { mapa: noChao, piso, onde }
+    for (const ficha of noChao.tokens) {
       if (vistas.has(ficha.id) || atravessaAAgua(ficha, agua) || pisoDe(ficha) !== piso || !Number.isFinite(ficha.x) || !Number.isFinite(ficha.y)) continue
       if (!pontoNaAgua(agua, grid, ficha.x, ficha.y)) continue
       if (!noTrechoSeco(agua, corteAntes, grid, ficha.x, ficha.y) || noTrechoSeco(agua, corteDepois, grid, ficha.x, ficha.y)) continue

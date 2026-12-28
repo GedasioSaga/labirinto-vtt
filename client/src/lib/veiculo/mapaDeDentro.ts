@@ -109,7 +109,7 @@ export function fichasDentro<C extends CenaDaAventura>(cenas: readonly C[], scen
 }
 
 /**
- * As fichas que perderiam a saída com a cena `sceneId` apagada: as de dentro dos veículos que estão nela, e as de todo o
+ * As fichas que perderiam a saída com a cena `sceneId` apagada: as de dentro dos veículos e dos metrôs que estão nela, e as de todo o
  * interior de que ela é a entrada (o porão, com o convés apagado). É o que segura o "Apagar cena", junto com as da própria cena.
  */
 export function fichasPresasACena(cenas: readonly CenaDaAventura[], sceneId: string): ReadonlySet<string> {
@@ -118,6 +118,10 @@ export function fichasPresasACena(cenas: readonly CenaDaAventura[], sceneId: str
     const dentro = cenasDeDentro(cenas, cena.sceneId, token)
     if (cena.sceneId !== sceneId && mapaDeDentro(cenas, cena.sceneId, token)?.cena.sceneId !== sceneId) continue
     for (const outra of cenas) if (outra.sceneId !== null && dentro.has(outra.sceneId)) for (const t of outra.map.tokens) presas.add(t.id)
+  }
+  // O METRÔ com mapa de dentro: não há pino, e quem diz onde é o lado de dentro é o trem.
+  for (const { dentro } of cenas.find((c) => c.sceneId === sceneId)?.map.trens ?? []) {
+    if (dentro !== undefined) for (const t of cenas.find((c) => c.sceneId === dentro)?.map.tokens ?? []) presas.add(t.id)
   }
   return presas
 }

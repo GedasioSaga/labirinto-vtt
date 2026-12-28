@@ -64,6 +64,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   naCamadaDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['naCamadaDoJogador']
   nadaOcultoDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['nadaOcultoDoJogador']
   noite: ReturnType<typeof faseDasCamadasEDosOlhos>['noite']
+  noMorro: ReturnType<typeof faseDasCamadasEDosOlhos>['noMorro']
   olhoDeCima: boolean
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
@@ -84,7 +85,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, noMorro, olhoDeCima, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -413,7 +414,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     const carriedByHidden = (l: Light): boolean => {
       if (l.attachedTokenId === undefined || !knownTokenIds.has(l.attachedTokenId)) return false
       const carrier = layerTokenById.get(l.attachedTokenId)
-      return carrier === undefined || carrier.hidden === true || (!owned.has(carrier.id) && secretFromPlayer(carrier)) || naFolhagem(carrier)
+      return carrier === undefined || carrier.hidden === true || (!owned.has(carrier.id) && secretFromPlayer(carrier)) || naFolhagem(carrier) || noMorro.has(carrier.id)
     }
     const lights = naCamadaDoJogador('luz', map.lights).filter((l) => {
       const at = { x: l.x, y: l.y }

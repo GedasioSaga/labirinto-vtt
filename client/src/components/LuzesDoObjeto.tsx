@@ -1,7 +1,8 @@
 import { CampoFaixa } from './grimorio/CampoFaixa'
 import { CampoLiga } from './grimorio/CampoLiga'
 import { CampoTexto } from './grimorio/CampoTexto'
-import { FORCA_DAS_LUZES, TETO_DO_CAMPO_DO_LETREIRO, lampadasDoTipo, luminosoEmVigor, versaoAcesa } from '../lib/mobilia/luminosos'
+import { letreiroDoTipo } from '../lib/mobilia/letreiros'
+import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor, tetoDoCampoDoLetreiro, versaoAcesa } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import type { LuminosoDoObjeto, Prop } from '../types/mapa/objetos'
 
@@ -13,7 +14,7 @@ interface LuzesDoObjetoProps {
   onMudar: (mudanca: LuminosoDoObjeto) => void
 }
 
-/** AS LUZES E O LETREIRO na ficha do objeto (26/12/2026, o Cassino; o giroflex e as telas em 28/12/2026; `lib/mobilia/luminosos.ts`). */
+/** AS LUZES E O LETREIRO na ficha do objeto (26/12/2026, o Cassino; o giroflex, as telas e a placa de rua em 28/12/2026; `lib/mobilia/luminosos.ts`). */
 export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
   const { texto, forca, ligado } = luminosoEmVigor(prop)
   const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
@@ -22,7 +23,7 @@ export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
   const daRoleta = lampadas?.corre === 'bola'
   return (
     <>
-      {texto !== null && <CampoTexto rotulo="Texto do letreiro" valor={texto} maxLength={TETO_DO_CAMPO_DO_LETREIRO} onChange={(novo) => onMudar({ texto: novo })} />}
+      {texto !== null && <CampoTexto rotulo={letreiroDoTipo(prop.mobilia)?.rotulo ?? 'Texto do letreiro'} valor={texto} maxLength={tetoDoCampoDoLetreiro(prop.mobilia)} onChange={(novo) => onMudar({ texto: novo })} />}
       {/* Na versão parada não há luz andando: o interruptor não mudaria nada na tela. */}
       {lampadas !== null && acesa && (
         <>

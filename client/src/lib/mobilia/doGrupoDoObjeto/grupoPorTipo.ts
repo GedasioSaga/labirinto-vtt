@@ -599,6 +599,10 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
   cassino: ['mesaDeJogo', 'mesaDeSinuca', 'pebolim', 'cofre', 'banqueta', 'piano', 'sofa', 'poltrona', 'lustreDeVelas'],
   // Os aparelhos que já existiam em outros grupos (28/12/2026).
   eletronicos: ['tvComRack', 'celularNoChao', 'mesaComComputador', 'radioComRetratos', 'radioDeCampanha'],
+  // O que a loja, a lanchonete e a rua de hoje também têm (28/12/2026).
+  lojaEMercado: ['letreiroDeNeon'],
+  lanchonete: ['quiosqueDePraca', 'foodTruck', 'geladeiraDePortaDeVidro'],
+  ruaECalcada: ['fioEsticado', 'posteDeFio', 'quiosque'],
 }
 
 /**

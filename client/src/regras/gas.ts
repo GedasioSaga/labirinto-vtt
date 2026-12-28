@@ -143,10 +143,15 @@ const AMOSTRAS_POR_CASA = 4
  * Os gases em que a ficha ENTROU neste passo, na ordem do caminho: os que
  * cobrem alguma casa do caminho reto da saída à chegada (quem atravessa um
  * corredor de gás também conta) e não cobriam a saída. Um por gás. Ficar
- * parada ou andar dentro não conta de novo; sair e voltar conta.
+ * parada ou andar dentro não conta de novo; sair e voltar conta. `antes` nulo =
+ * ela não estava neste chão (saiu do túnel do trem): só conta onde apareceu.
  */
-export function entrouNoGas(antes: { x: number; y: number }, depois: { x: number; y: number }, gas: GasDaCena | undefined, piso: number): readonly GasPintado[] {
+export function entrouNoGas(antes: { x: number; y: number } | null, depois: { x: number; y: number }, gas: GasDaCena | undefined, piso: number): readonly GasPintado[] {
   if (gas === undefined || gas.casa <= 0) return []
+  if (antes === null) {
+    const ali = gasEm(gas, depois, piso)
+    return ali === null ? [] : [ali]
+  }
   const daSaida = gasEm(gas, antes, piso)?.id
   const pontos = Math.max(1, Math.ceil((Math.hypot(depois.x - antes.x, depois.y - antes.y) / gas.casa) * AMOSTRAS_POR_CASA))
   const entrou: GasPintado[] = []

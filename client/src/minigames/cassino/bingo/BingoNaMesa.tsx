@@ -156,9 +156,12 @@ export function BingoNaMesa({ cassino, acoes, reconectando = false, aoReconectar
     }
     if (perguntando || noBalcao || focoEmControle(e.target) || e.key !== ' ') return
     e.preventDefault()
-    if (!e.repeat) gritar()
+    if (e.repeat) return
+    if (mestre?.canta !== true) gritar()
+    // Quem canta não grita pela barra: o botão de cantar se desliga a cada bola, e a tecla dele cairia no grito. No respiro, nada.
+    else if (performance.now() >= (mestre.cantaDesde ?? 0)) mestre.cantar?.()
   }
-  /** Clicou com o mouse: o foco volta para a tela, e a barra de espaço grita. Pelo Tab, ele fica no botão. */
+  /** Clicou com o mouse: o foco volta para a tela, e a barra de espaço grita (ou canta a próxima, com quem canta). Pelo Tab, ele fica no botão. */
   const devolverOFoco = (e: MouseEvent<HTMLDivElement>): void => {
     if (e.detail > 0 && e.target instanceof Element && e.target.closest('.bg-lado, .cas-topo') !== null) trazerOFoco()
   }

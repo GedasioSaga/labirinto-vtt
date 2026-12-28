@@ -2,10 +2,11 @@
 import type { MapData, RegionPoint } from '../../types/map'
 import type { Trem, Vagao } from '../../types/mapa/trens'
 import { cabeNaLinha, linhaQueOTremPede, pontasNoPercurso, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
+import { caminhoDoTrem } from './fila'
 import { maisPerto } from './linha'
 import { lugarDoTremNoMapa } from './naCena'
 import { folgaDoCarro } from './naFrente'
-import { daquiDoPercurso, percursoDoTrem, type Percurso } from './percurso'
+import { daquiDoPercurso, type Percurso } from './percurso'
 import { lugarNoMapa } from './quemVai'
 import { ENTRE_TRENS } from './trem'
 
@@ -14,7 +15,7 @@ export type LugarParaOTrem =
   /** `casas`: o tanto de linha que ele pede. */
   | { tipo: 'curta'; casas: number }
   | { tipo: 'ocupada' }
-  /** Metrô, mina ou linha apagada. */
+  /** De outro tipo, ou apagada. */
   | { tipo: 'outra-linha' }
 
 const LINHA_DE_OUTRO: LugarParaOTrem = { tipo: 'outra-linha' }
@@ -59,7 +60,7 @@ function lugarEm(map: MapData, percurso: Percurso, pedido: { s: number; rumo: 1 
 
 /** `menos`: o próprio trem, quando ele muda de lugar. Os outros contam onde o mapa diz: o que anda já vem no lugar de agora. */
 export function lugarParaOTrem(map: MapData, trilho: string, ponto: RegionPoint, vagoes: readonly Vagao[], menos?: string): LugarParaOTrem {
-  const percurso = percursoDoTrem(map.trilhos, trilho, map.grid)
+  const percurso = caminhoDoTrem(map.trilhos, { trilho, vagoes }, map.grid)
   return percurso === null ? LINHA_DE_OUTRO : lugarEm(map, percurso, { s: maisPerto(percurso.linha, ponto)?.s ?? 0, rumo: 1 }, vagoes, menos)
 }
 

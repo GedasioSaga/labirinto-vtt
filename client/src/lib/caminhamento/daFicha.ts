@@ -9,6 +9,7 @@ import { mapaDoPiso, pisoDe } from '../pisos'
 import { tokenSizeInSquares } from '../tokenSize'
 import type { FichaNoCaminho } from './busca'
 import type { MapaDoCaminho } from './malha'
+import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
 
 /**
  * O que o motor precisa de uma cena para mover a ficha `tokenId`: as paredes
@@ -40,7 +41,8 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   const doPiso = mapaDoPiso(map, piso)
   const fichas: FichaNoCaminho[] = []
   for (const t of doPiso.tokens) {
-    if (t.id === tokenId) continue
+    // Quem passa por baixo, no túnel do trem, não está no caminho de ninguém.
+    if (t.id === tokenId || separadasPeloMorro(map, t, token)) continue
     const onde = posicoes?.get(t.id) ?? t
     fichas.push({ id: t.id, x: onde.x, y: onde.y, raio: raioDaFicha(t, map.grid) })
   }

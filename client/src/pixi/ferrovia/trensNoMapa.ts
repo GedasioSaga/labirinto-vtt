@@ -11,7 +11,7 @@ import { lugarNoMapa } from '../../regras/ferrovia/quemVai'
 import { forcaDoEfeito } from '../../regras/ferrovia/trem'
 import { carrosEm, type PreviaDoTrem } from '../../stores/arrastarOTrem'
 import { useMapStore } from '../../stores/mapStore'
-import { quemVaiNoTrem, TIQUE_DO_TREM_MS, type TremVivo, useTrensStore } from '../../stores/trensStore'
+import { portasDe, quemVaiNoTrem, TIQUE_DO_TREM_MS, type TremVivo, useTrensStore } from '../../stores/trensStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import type { MapData, RegionPoint } from '../../types/map'
 import { criarDesenhoDosVagoes, type VagaoNoDesenho } from './desenhoDosVagoes'
@@ -100,7 +100,7 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
       const [fumaca, balanco] = [v !== 0 ? forcaDoEfeito(trem.efeitos, 'fumaca') : 0, forcaDoEfeito(trem.efeitos, 'balanco')]
       for (const carro of carros) {
         const { vagao, x, y, ang, comprimento, largura, parte } = carro
-        vagoes.push({ chave: `${trem.id}|${vagao.id}`, tipo: vagao.tipo, cor: vagao.cor, carga: vagao.carga, x, y, ang, comprimento, largura, parte, alfaDoTunel: NO_TUNEL, andou, v, fumaca, balanco, ...(previa?.cabe === false ? { alfa: SEM_LUGAR } : {}) })
+        vagoes.push({ chave: `${trem.id}|${vagao.id}`, tipo: vagao.tipo, cor: vagao.cor, carga: vagao.carga, x, y, ang, comprimento, largura, parte, alfaDoTunel: NO_TUNEL, andou, v, fumaca, balanco, portas: previa === null ? portasDe(vivo) : 0, ...(previa?.cabe === false ? { alfa: SEM_LUGAR } : {}) })
       }
       if (movendo) levarQuemVai(previa === null ? vivo.bordo : quemVaiNoTrem(vivo, useMapStore.getState().map.tokens), carros, grid)
     }
@@ -108,7 +108,7 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
     desenho.mostrar(vagoes, useMapStore.getState().map.grid, dt, calmo())
     if (vagoes.length > 0) el.dataset.vagoes = String(vagoes.length)
     else delete el.dataset.vagoes
-    if (andando || desenho.temFumaca()) return
+    if (andando || desenho.temFumaca() || desenho.portasMexendo()) return
     acordado = false
     relogio.remove(quadro)
   }

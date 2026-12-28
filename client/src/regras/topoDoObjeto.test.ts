@@ -102,6 +102,10 @@ describe('o selo do jogo não tapa o objeto (o nome KENO, 27/12/2026)', () => {
       expect([pino.x, pino.y]).toEqual([prop.x, prop.y])
       for (const fator of FATORES) expect(alturaDaCabeca(pino, fator) + SELO_MEIA_DIAGONAL * fator, `${tipo} em ${movel ?? 'chão'}`).toBeLessThanOrEqual(topo)
     }
+
+    // No estilo Simples a 3/4 segue gravada no mapa e a peça se desenha de cima: o selo flutuava longe dela.
+    const cofre = objeto('cofre', 0)
+    expect(topoDoObjeto(cofre, { props: [cofre], vistaDosMoveis: 'tres-quartos', estiloVisual: 'simples' })).toBe(topoDoObjeto(cofre, { props: [cofre] }))
   }, 30_000)
 
   it('a jogadora abre o baú e o cofre pelo selo deles, em qualquer zoom e nas duas vistas', () => {

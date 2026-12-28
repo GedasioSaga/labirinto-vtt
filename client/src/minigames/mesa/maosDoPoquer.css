@@ -1,0 +1,233 @@
+/*
+ * "QUAL MÃO GANHA": o botão no canto da mesa de pôquer e a tabela ao lado dela. Com a tabela aberta a janela cresce o
+ * tanto que ela ocupa, e a mesa fica do tamanho em que estava. Classes pq-*.
+ */
+
+.pq-mesa:has(> .pq-maos) {
+  grid-template-columns: minmax(0, 1fr) 288px;
+  column-gap: 8px;
+}
+
+/* 880 da mesa de cartas (uno.css), mais os 288 da tabela e os 8 do vão. */
+.pp-jogo-de-mesa > .jm-janela.jm-janela--cartas:has(.pq-maos) {
+  width: min(1176px, 100%);
+}
+
+.jmm-janela:has(> .jm-janela--cartas .pq-maos) {
+  --jmm-largura: min(calc(100vw - 32px), calc(clamp(360px, calc(var(--jmm-mapa) - 32px), 880px) + 296px));
+}
+
+/* ---------------------------------------------------------------- o botão */
+
+.pq-ver-maos {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 9px 0 8px;
+  border: 1px solid rgba(185, 138, 60, 0.45);
+  border-radius: var(--lb-radius-md);
+  background: #241c14;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--jm-ease),
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.pq-ver-maos svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.pq-ver-maos[aria-expanded='true'] {
+  border-color: var(--lb-color-brass-bright);
+  color: var(--lb-color-brass-bright);
+}
+
+.pq-ver-maos:active {
+  transform: scale(0.97);
+}
+
+.pq-ver-maos:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pq-ver-maos:hover {
+    border-color: rgba(224, 164, 74, 0.8);
+    color: #f6ead0;
+  }
+}
+
+/* ---------------------------------------------------------------- a tabela */
+
+.pq-maos {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--lb-radius-md);
+  background: #241c14;
+  box-shadow: inset 0 0 0 1px rgba(185, 138, 60, 0.45);
+  animation: jm-aparecer 160ms var(--jm-ease);
+}
+
+.pq-maos:focus {
+  outline: none;
+}
+
+.pq-maos-topo {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 4px 4px 4px 12px;
+  border-bottom: 1px solid var(--lb-color-line);
+}
+
+.pq-maos-topo h3 {
+  align-self: end;
+  margin: 0;
+  color: #f6ead0;
+  font-family: var(--lb-font-display);
+  font-size: 17px;
+  font-weight: var(--lb-font-weight-semibold);
+  line-height: 1.2;
+}
+
+.pq-maos-topo p {
+  align-self: start;
+  margin: 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.pq-maos-topo .jm-btn-icone {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+/* As dez dividem a altura que houver; numa janela baixa, rolam. */
+.pq-maos-lista {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(max-content, 1fr);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.pq-maos-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  padding: 3px 10px 3px 12px;
+}
+
+.pq-maos-lista li + li {
+  border-top: 1px solid rgba(241, 230, 203, 0.08);
+}
+
+.pq-maos-nome {
+  align-self: end;
+  color: #f6ead0;
+  font-size: 14px;
+  font-weight: var(--lb-font-weight-semibold);
+  line-height: 1.2;
+}
+
+.pq-maos-frase {
+  align-self: start;
+  color: var(--lb-color-parchment-dim);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.pq-maos-cartas {
+  display: flex;
+  grid-area: 1 / 2 / 3 / 3;
+  gap: 2px;
+}
+
+.pq-cartinha {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 21px;
+  height: 30px;
+  border-radius: 3px;
+  background: #f1e6cb;
+  box-shadow: 0 1px 2px rgba(8, 6, 2, 0.5);
+  color: var(--pq-tinta);
+  font-family: var(--lb-font-display);
+  font-size: 14px;
+  font-variant-numeric: lining-nums;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 14px;
+}
+
+.pq-cartinha svg {
+  width: 11px;
+  height: 11px;
+}
+
+.pq-cartinha--sobra {
+  opacity: 0.42;
+}
+
+/* Janela estreita: não há lado para onde crescer, e a tabela abre por cima da mesa. */
+@container mesa-de-cartas (max-width: 700px) {
+  .pq-mesa:has(> .pq-maos) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pq-maos {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+  }
+  .pq-ver-maos {
+    padding: 0 9px;
+  }
+  .pq-ver-maos-texto {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .pq-ver-maos {
+    min-width: var(--jm-alvo);
+    min-height: var(--jm-alvo);
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-ver-maos {
+    transition: none;
+  }
+  .pq-ver-maos:active {
+    transform: none;
+  }
+}

@@ -54,7 +54,7 @@ export const FRENTE_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, number>>> = {
   estanteDeAdega: 0.5, garrafeira: 0.5, garrafeiraB: 0.5, garrafeiraC: 0.5, aparador: 0.5, aparadorDeBaixela: 0.5, guardaRoupa: 0.5, closetEmbutido: 0.5,
   comoda: 0.5, comodaComEspelho: 0.5, armarioDeFerro: 0.5, armarioDeVestiario: 0.5, armarioVitrine: 0.5, gaveteiroDeBoticario: 0.5, vitrineRefrigerada: 0.5,
   vitrineRefrigeradaB: 0.5, suporteDeArmas: 0.5, cofre: 0.5, gaveteiroDeArquivo: 0.5, armarioDeEvidencias: 0.5,
-  caixaEletronico: 0.5, copiadora: 0.5, rackDeServidor: 0.5,
+  caixaEletronico: 0.5, copiadora: 0.5, rackDeServidor: 0.5, prateleiraDeLoja: 0.5, freezerHorizontal: 0.5, provador: 0.5,
   // Sala e quarto.
   // A tela se vê por cima da mesa de centro (a frente dela é do sofá, não de quem passa).
   tvComRack: 0, catre: 0, camaDeCasal: 0, camaDeDossel: 0, catreDesarrumado: 0, camaDesfeita: 0,
@@ -64,7 +64,7 @@ export const FRENTE_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, number>>> = {
 export const PENDURADAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'tochaDeParede', 'cabideDeParede', 'espelhoDeParede', 'quadroDeChaves', 'cartazDeProcurado', 'alvoDeDardos', 'chapeuECapaNoPrego', 'cestoDoTeto',
   'tapecariaDeParede', 'grilhoesDeParede', 'corrente', 'barraDePanelas', 'painelDeFerreiro', 'painelDeCarpinteiro', 'suporteDeTenazes', 'nichoDeCopos',
-  'prateleiraDePratos', 'pintura', 'esquentadorDeCama', 'portaPapel', 'prateleiraDeToalhas', 'suporteDeBarrasDoTeto', 'varaDePendurar', 'quadroDeInvestigacao', 'cameraDeSeguranca',
+  'prateleiraDePratos', 'pintura', 'esquentadorDeCama', 'portaPapel', 'prateleiraDeToalhas', 'suporteDeBarrasDoTeto', 'varaDePendurar', 'quadroDeInvestigacao', 'cameraDeSeguranca', 'letreiroLuminoso',
 ])
 
 /** O que se pisa sem encher o chão: o tapete e o que serve de tapete. */

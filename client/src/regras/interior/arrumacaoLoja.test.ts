@@ -58,7 +58,7 @@ const LOJISTAS: ReadonlySet<string> = new Set(['banqueta', 'cadeiraGiratoria'])
  * prateleira de costas; os engradados, estoque; a banqueta de palhinha, assento; a gôndola de imagem, gôndola). As
  * regras L da §4 seguem as mesmas, agora sobre esses tipos também.
  */
-const BALCOES: ReadonlySet<string> = new Set(['balcao', 'balcaoVitrine', 'balcaoVitrineB', 'tabuaDeJanela'])
+const BALCOES: ReadonlySet<string> = new Set(['balcao', 'balcaoComCaixa', 'balcaoVitrine', 'balcaoVitrineB', 'tabuaDeJanela'])
 /** A tábua de janela tem as costas do desenho na fachada (L-15 do lote): o lado do dono é o da frente dela. */
 const COSTAS_NA_FACHADA: ReadonlySet<string> = new Set(['tabuaDeJanela'])
 const GONDOLAS: ReadonlySet<string> = new Set(['gondola', 'gondolaB'])
@@ -639,7 +639,7 @@ const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   escadaDeTrilho: [],
 }
 /** O que o objeto de imagem troca: o balcão de madeira da A e da C moderna, a geladeira de antes da D (e o par de prateleiras, no teste). */
-const TROCADOS: Readonly<Record<string, readonly string[]>> = { A: ['balcao'], Cmoderno: ['balcao'], D: ['geladeira'] }
+const TROCADOS: Readonly<Record<string, readonly string[]>> = { A: ['balcao'], Cmoderno: ['balcao'], D: ['geladeira', 'balcao'] }
 const PONTA_DE_GONDOLA: ReadonlySet<string> = new Set(['pontaDeGondola'])
 const PONTAS_DO_BALCAO: ReadonlySet<string> = new Set(['pontaDeBalcaoVitrineLeste', 'pontaDeBalcaoVitrineOeste'])
 const VITRINES: ReadonlySet<string> = new Set(['balcaoVitrine', 'balcaoVitrineB'])
@@ -746,7 +746,9 @@ const CAIXA_DA_PORTA = 2
  * escritas antes do código): por cima do balcão de madeira ou da tábua de janela.
  */
 const DE_CIMA_DO_BALCAO: readonly string[] = ['balancaDeMostrador', 'fatiador', 'varaDePendurar']
-const BALCOES_DE_CIMA: ReadonlySet<string> = new Set(['balcao', 'tabuaDeJanela'])
+const BALCOES_DE_CIMA: ReadonlySet<string> = new Set(['balcao', 'balcaoComCaixa', 'tabuaDeJanela'])
+/** No balcão com caixa, a registradora e a maquininha vão até aqui (casas, do meio dele): o par fica no tampo livre. */
+const FIM_DA_REGISTRADORA = -0.22
 /** L-21: o fatiador a até isto (casas, beira a beira) da balança. */
 const FATIADOR_DA_BALANCA = 0.1
 /** L-20 a L-22: cada um em pelo menos esta fração das lojas da regra (PALPITE). */
@@ -804,6 +806,7 @@ function conferirOsDeCima(caso: Caso, c: ContasDeCima, anota: (texto: string) =>
       }
       const meia = { x: balcao.largura / GRADE_DE_PROVA / 2, y: balcao.altura / GRADE_DE_PROVA / 2 }
       if (!cantos(p).every((q) => { const l = noQuadroDoBalcao(balcao, q); return Math.abs(l.x) <= meia.x + EPS && Math.abs(l.y) <= meia.y + EPS })) c.foraDoTampo += 1
+      if (balcao.tipo === 'balcaoComCaixa' && (balcao.versao !== 'tampoLivre' || !cantos(p).every((q) => noQuadroDoBalcao(balcao, q).x >= FIM_DA_REGISTRADORA))) c.foraDoTampo += 1
       if (!giroIgual(p.giro, balcao.giro + (tipo === 'fatiador' ? GIRO_DO_FATIADOR : 0))) c.giroErrado += 1
       if (tipo === 'fatiador') {
         const balanca = pecas.find((b) => b.tipo === 'balancaDeMostrador')

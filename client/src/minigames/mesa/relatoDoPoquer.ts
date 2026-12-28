@@ -55,7 +55,7 @@ function relatoDoEvento(e: EventoPoquer, visao: VisaoPoquer, quem: (lugar: numbe
     case 'eliminado':
       return `${nome} ficou em ${textoDaColocacao(e.valor ?? 0)}.`
     case 'tempo':
-      return `O tempo de ${nome} acabou.`
+      return e.lugar === visao.meuLugar ? 'Seu tempo acabou.' : `O tempo de ${nome} acabou.`
     case 'saiu':
       return `${nome} saiu da mesa.`
   }

@@ -39,6 +39,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'ruaEJardim', titulo: 'Jardim e quintal' },
   { id: 'esgotoECanal', titulo: 'Esgoto e canal' },
   { id: 'lojaEMercado', titulo: 'Loja e mercado' },
+  // Entrou em 28/12/2026, com o lote M2: a cabine, a máquina de café e o balcão de soda, que estava na loja.
+  { id: 'lanchonete', titulo: 'Lanchonete e café' },
   { id: 'feira', titulo: 'Feira e barraca' },
   { id: 'tavernaEFesta', titulo: 'Taverna e festa' },
   { id: 'esporteELazer', titulo: 'Lazer, jogo e esporte' },

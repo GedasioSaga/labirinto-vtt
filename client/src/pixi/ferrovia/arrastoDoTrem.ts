@@ -40,7 +40,7 @@ export function criarArrastoDoTrem(folgaDoToquePx: number, prever: (previa: Prev
       if (em === null) return { tipo: 'toque', tremId: naMao.tremId }
       const porque = soltarOTrem(naMao, em)
       prever(null)
-      if (porque !== null) useToastStore.getState().push('info', `${porqueNaoCabe(porque)} O trem voltou para onde estava.`)
+      if (porque !== null) useToastStore.getState().push('info', `${porqueNaoCabe(porque, naMao.vagoes)} O trem voltou para onde estava.`)
       return { tipo: 'arrasto' }
     },
 

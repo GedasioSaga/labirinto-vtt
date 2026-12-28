@@ -1,4 +1,5 @@
 import { shallow } from 'zustand/shallow'
+import { lugaresDosSelos } from '../lib/lugarDosSelos'
 import { luzesDosItensLembradas } from '../lib/luzDoItem'
 import { useMapStore } from './mapStore'
 
@@ -55,6 +56,9 @@ export function subscribeToShapesRedraw(onChange: () => void): () => void {
       state.map.desafios,
       // VISTA DOS MÓVEIS (Meio-Termo): a 3/4 sobe a peça, e o selo dela junto (`regras/topoDoObjeto.ts`), sem mexer em `map.props`.
       state.map.vistaDosMoveis,
+      // O SELO E O PAPEL PRESOS A UM OBJETO andam com ele, e ele não está nesta lista (28/12/2026: o selo ficava para trás no
+      // arrasto, ao pôr só o objeto em 3/4 e no estilo Simples). O texto só muda quando um deles muda de lugar.
+      lugaresDosSelos(state.map),
       // MARCAS e PAPÉIS DOS DOCUMENTOS: o portão da camada dos pinos também conta
       // com eles (`pixi/shapesRedraw.ts`); fora daqui, tirar um deixava fantasma.
       state.map.marcas,

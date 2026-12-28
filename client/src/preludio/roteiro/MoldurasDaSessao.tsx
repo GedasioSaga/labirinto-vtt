@@ -12,7 +12,7 @@ import { abrirOPreludio, type FocoNoPreludio } from '../janela/portaDaJanela'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import { verbeteDoCartao } from '../quadro/cartaoSemTldraw'
-import { contaDe, quadroDaSessao, quadroDaSessaoNaLixeira, useQuadros } from '../quadro/estadoDosQuadros'
+import { oQueHaNoQuadro, quadroDaSessao, quadroDaSessaoNaLixeira, useQuadros } from '../quadro/estadoDosQuadros'
 import { QuandoChega } from '../revelar/Revelar'
 import { MostrarImagens } from '../sessoes/MostrarImagens'
 import { RevelarOsCartoes } from '../sessoes/RevelarHoje'
@@ -60,8 +60,7 @@ const nomeDaMoldura = (nome: string) => nome || 'Moldura sem nome'
 
 /** "1 cartão, 2 notas, 5 imagens". */
 function contaDaLinha({ cartoes, escritos, imagens, comMolduras }: Linha): string {
-  const notas = escritos.filter(({ tipo }) => tipo === 'nota').length
-  const partes = [...contaDe(cartoes.length, 'cartão', 'cartões'), ...contaDe(notas, 'nota', 'notas'), ...contaDe(escritos.length - notas, 'texto', 'textos'), ...contaDe(imagens.length, 'imagem', 'imagens')]
+  const partes = oQueHaNoQuadro({ cartoes, escritos, imagens })
   return partes.length > 0 ? partes.join(', ') : comMolduras ? 'só molduras' : 'vazia'
 }
 

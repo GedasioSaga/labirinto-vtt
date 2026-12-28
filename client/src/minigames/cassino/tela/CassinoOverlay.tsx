@@ -44,8 +44,12 @@ export interface AcoesDoCassino {
   fecharCassino(porque?: string): void
 }
 
-/** Quem joga é o mestre: sem fichas. `cantar` = é ele quem canta as bolas, e só a partir de `cantaDesde` (`performance.now`). */
+/**
+ * Quem joga é o mestre: sem fichas. `canta` = é ele quem canta as bolas, também enquanto a mesa confere um grito; `cantar` = a
+ * mesa espera por ele, e só a partir de `cantaDesde` (`performance.now`).
+ */
 export interface MestreNaPeca {
+  canta?: true
   cantar?: () => void
   cantaDesde?: number
 }

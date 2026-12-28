@@ -17,7 +17,8 @@ import { pegadaLocal } from './salao'
  * `OpcoesDaLoja.objetosDeImagem` (ausente = ligado; `false` = a loja de antes, igual byte a byte: nada daqui gasta a
  * sorte com ela desligada). A época é a do catálogo: o `moderno` só nas arrumações modernas.
  *   L-1, L-15: o balcão-vitrine (A e B alternados) nos módulos da C moderna; a tábua de janela no lugar do balcão da A,
- *     de costas na fachada (`balcoesDaLinha`); os dois levam o id do balcão da variante;
+ *     de costas na fachada (`balcoesDaLinha`); os dois levam o id do balcão da variante. O caixa da D é o balcão com a
+ *     registradora (28/12/2026, lote M2 da Cidade viva);
  *   L-2: a ponta do balcão-vitrine colada na ponta FECHADA da linha (`pontaDaVitrine`);
  *   L-3: o armário-vitrine nas laterais da C moderna (`lateraisComImagem`);
  *   L-4: o gaveteiro atrás do módulo do meio, no boticário e na C da base (`comGaveteiro`);
@@ -50,6 +51,8 @@ const PONTA_DE_GONDOLA: TipoMobilia = 'pontaDeGondola'
 export const EXPOSITOR: TipoMobilia = 'expositorGiratorio'
 export const ESCRIVANINHA: TipoMobilia = 'escrivaninhaAlta'
 const BANQUETA: TipoMobilia = 'banquetaDeSodaMadeira'
+/** O balcão com a registradora: a mesma pegada do balcão. */
+const CAIXA: TipoMobilia = 'balcaoComCaixa'
 /** As pontas de cada fila: a do leste e a do oeste do desenho. */
 const PONTAS_DA_VITRINE: Readonly<Record<'leste' | 'oeste', TipoMobilia>> = { leste: 'pontaDeBalcaoVitrineLeste', oeste: 'pontaDeBalcaoVitrineOeste' }
 const PONTAS_DA_REFRIGERADA: Readonly<Record<'leste' | 'oeste', TipoMobilia>> = { leste: 'pontaDeVitrineRefrigeradaLeste', oeste: 'pontaDeVitrineRefrigeradaOeste' }
@@ -57,10 +60,11 @@ const PONTAS_DA_REFRIGERADA: Readonly<Record<'leste' | 'oeste', TipoMobilia>> = 
 const ehC = (q: QualLoja): boolean => q.arrumacao === 'rica'
 const ehCModerna = (q: QualLoja): boolean => ehC(q) && q.epoca === 'moderno'
 
-/** L-1, L-15: os tipos dos módulos da linha (alternados) e se as costas do desenho vão à fachada; `null` = o de antes. */
+/** L-1, L-15 e o caixa do autosserviço: os tipos dos módulos da linha (alternados) e se as costas do desenho vão à fachada; `null` = o de antes. */
 export function balcoesDaLinha(q: QualLoja): { readonly tipos: readonly TipoMobilia[]; readonly naFachada: boolean } | null {
   if (ehCModerna(q)) return { tipos: VITRINES, naFachada: false }
   if (q.arrumacao === 'janela') return { tipos: [TABUA], naFachada: true }
+  if (q.arrumacao === 'autosservico') return { tipos: [CAIXA], naFachada: false }
   return null
 }
 
@@ -220,13 +224,16 @@ export function gondolasDeImagem(l: Loja, peca: string, pecaDaPonta: string, fai
   return postas
 }
 
-/** L-20 a L-22 (polimento B): as peças por cima do balcão de madeira e da tábua de janela. */
+/** L-20 a L-22 (polimento B): as peças por cima do balcão de madeira, do balcão com caixa e da tábua de janela. */
 const BALANCA: TipoMobilia = 'balancaDeMostrador'
 const FATIADOR: TipoMobilia = 'fatiador'
 const VARA: TipoMobilia = 'varaDePendurar'
-const BALCOES_DE_CIMA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['balcao', 'tabuaDeJanela'])
+const BALCOES_DE_CIMA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['balcao', CAIXA, 'tabuaDeJanela'])
 /** L-20, L-21: o meio da balança (leste) e o do fatiador (oeste) a isto (casas) do meio do módulo: o par fica centrado. */
 const PAR_NO_MODULO = 0.275
+/** No balcão com caixa o par vai para o tampo livre: a isto (casas) do meio dele, longe da registradora, na versão sem os doces. */
+const PAR_NO_CAIXA = 0.4
+const TAMPO_LIVRE = 'tampoLivre'
 /** L-21: o fatiador gira isto (graus) a mais que o balcão (a lâmina para o dono, ao norte). */
 const GIRO_DO_FATIADOR = 180
 const VOLTA = 360
@@ -252,14 +259,17 @@ export function comOsDeCimaDaLoja(g: GradeDaSala, pecas: readonly PecaPosta[], a
   if ((!comPar && !comVara) || balcoes.length === 0) return [...pecas]
   const meio = { x: balcoes.reduce((s, p) => s + p.x, 0) / balcoes.length, y: balcoes.reduce((s, p) => s + p.y, 0) / balcoes.length }
   const doMeio = balcoes.reduce((m, p) => (Math.hypot(p.x - meio.x, p.y - meio.y) < Math.hypot(m.x - meio.x, m.y - meio.y) ? p : m))
+  const noCaixa = doMeio.tipo === CAIXA
   const novas: PecaPosta[] = []
   if (comPar) {
-    const balanca = sobreOBalcao(g, doMeio, BALANCA, PAR_NO_MODULO, 0)
-    const fatiador = balanca === null ? null : sobreOBalcao(g, doMeio, FATIADOR, -PAR_NO_MODULO, GIRO_DO_FATIADOR)
+    const meioDoPar = noCaixa ? PAR_NO_CAIXA : 0
+    const balanca = sobreOBalcao(g, doMeio, BALANCA, meioDoPar + PAR_NO_MODULO, 0)
+    const fatiador = balanca === null ? null : sobreOBalcao(g, doMeio, FATIADOR, meioDoPar - PAR_NO_MODULO, GIRO_DO_FATIADOR)
     for (const p of [balanca, fatiador]) if (p !== null) novas.push(p)
   } else {
     const vara = sobreOBalcao(g, doMeio, VARA, 0, 0)
     if (vara !== null) novas.push(vara)
   }
-  return pecas.flatMap((p) => (p === doMeio ? [p, ...novas] : [p]))
+  const balcao: PecaPosta = noCaixa && novas.length > 0 ? { ...doMeio, versao: TAMPO_LIVRE } : doMeio
+  return pecas.flatMap((p) => (p === doMeio ? [balcao, ...novas] : [p]))
 }

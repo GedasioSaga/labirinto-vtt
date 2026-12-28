@@ -15,6 +15,7 @@ import type { HostScene, HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound } from './tiposDosPedidos'
 import { normalizeName } from './utilidadesDaSessao'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // O QUE SE COLHE AQUI, NA SESSÃO (ideia 5 do dono, 25/12/2026): quem pede, se a mão alcança, e o que sai. A conta é refeita
 // sobre o mapa de AGORA a cada pedido, e os pedidos entram um de cada vez: quando o segundo chega, o primeiro já está
@@ -52,7 +53,8 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
     if (emBatalha(scene)) return 'batalha'
     const noRecorte = new Set(view.map.tokens.map(({ id }) => id))
     // A parede e o andar saem do mapa do mestre, que o recorte dela não tem as que ela ainda não viu. A da zona oculta e a da sala secreta fechada não contam.
-    const encostadas = map.tokens.filter((t) => noRecorte.has(t.id) && ownership[playerId]?.includes(t.id) === true && alcancaAColheita(prop, t, chaoDeQuemChega(playerId, map, t).mapa))
+    const minhas = quemPisaNoChao(map, ownership[playerId])
+    const encostadas = map.tokens.filter((t) => noRecorte.has(t.id) && minhas.has(t.id) && alcancaAColheita(prop, t, chaoDeQuemChega(playerId, map, t).mapa))
     if (encostadas.length === 0) return 'longe'
     const token = encostadas.find((t) => congeladaPresaA(map, [t.id]) === null)
     return token === undefined ? 'parado' : { scene, prop, token }

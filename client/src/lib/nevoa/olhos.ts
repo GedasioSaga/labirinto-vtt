@@ -14,6 +14,7 @@ import { pisoDe } from '../pisos'
 import { isUsablePolygon } from './salaSecreta'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
 import { pointInRing, signedArea } from '../floorContour'
+import { debaixoDaTerra } from '../../regras/ferrovia/naCena'
 
 /**
  * LUZ QUE ACENDE SOZINHA (Luz L3): o mapa só com as luzes acesas no período
@@ -79,9 +80,17 @@ export function olharesDaVisao(fichas: readonly Token[], aneisPorFicha: readonly
   return olhares
 }
 
+/** A visão e os olhares que a TELA dele desenha: os do chão de todos e a volta de quem vai no túnel (`PlayerMapView.noTunel`), nesta ordem. */
+export function visaoDaTela({ vision, olhares, noTunel }: Pick<PlayerMapView, 'vision' | 'olhares' | 'noTunel'>): Pick<PlayerMapView, 'vision' | 'olhares'> {
+  if (noTunel === undefined) return { vision, olhares }
+  const doTunel = noTunel.olhares.map((o) => ({ ...o, aneis: o.aneis.map((i) => i + vision.length) }))
+  return { vision: [...vision, ...noTunel.vision], olhares: [...(olhares ?? []), ...doTunel] }
+}
+
 /**
  * As fichas que são OLHOS do jogador neste mapa: dele, na camada visível, não
- * escondidas pelo mestre e sem acordo de ajudante "sem visão". É daqui que sai
+ * escondidas pelo mestre, em cima da terra (a do túnel do trem não olha o morro)
+ * e sem acordo de ajudante "sem visão". É daqui que sai
  * a visão do recorte e é também quem pode entregar memória ao jogador
  * (MEMÓRIA POR FICHA, `net/hostSession.ts`): ficha que não é olho não herda
  * nem grava mapa.
@@ -93,7 +102,7 @@ export function playerEyeTokens(
   loans?: ReadonlyMap<string, TokenContract>,
 ): Token[] {
   const owned = new Set(ownership[playerId] ?? [])
-  return fichasNaCamadaDoJogador(map).filter((t) => owned.has(t.id) && !t.hidden && loans?.get(t.id)?.visao !== false)
+  return fichasNaCamadaDoJogador(map).filter((t) => owned.has(t.id) && !t.hidden && loans?.get(t.id)?.visao !== false && !debaixoDaTerra(map, t))
 }
 
 /**
@@ -176,9 +185,10 @@ export interface OwnTokenElsewhere {
  * (oculta, camada Fichas escondida) não está no recorte e não entra; Sala
  * secreta, oculta, sob teto fechado ou ainda desconhecida não saiu nas regiões,
  * e nome escondido chega vazio — então nada aqui diz mais do que o jogador
- * veria se olhasse por esta ficha. Sala dentro de Sala: vale a menor.
+ * veria se olhasse por esta ficha. Sala dentro de Sala: vale a menor. Fora de
+ * `noChao` (`quemPisaNoChao`) ela vai no túnel do trem: a Sala de cima não é dela.
  */
-export function ownTokensInView(view: PlayerMapView, ownedIds: readonly string[]): OwnTokenElsewhere[] {
+export function ownTokensInView(view: PlayerMapView, ownedIds: readonly string[], noChao: ReadonlySet<string>): OwnTokenElsewhere[] {
   const owned = new Set(ownedIds)
   const namedRooms = view.map.regions.flatMap((r) => (r.room !== undefined && r.room.name !== '' && isUsablePolygon(r.points) ? [{ points: r.points, name: r.room.name }] : []))
   return view.map.tokens
@@ -187,7 +197,7 @@ export function ownTokensInView(view: PlayerMapView, ownedIds: readonly string[]
       const point = { x: t.x, y: t.y }
       let room = ''
       let roomArea = Number.POSITIVE_INFINITY
-      for (const r of namedRooms) {
+      for (const r of noChao.has(t.id) ? namedRooms : []) {
         if (!pointInPolygonInclusive(point, r.points) || pointOnPolygonBorder(point, r.points)) continue
         const area = Math.abs(signedArea(r.points))
         if (area >= roomArea) continue
