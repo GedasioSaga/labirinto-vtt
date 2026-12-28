@@ -27,7 +27,7 @@ function tiquesProntos(ctx: Ctx): readonly AudioBuffer[] {
     const f = 2050 * Math.pow(2, qual / 9)
     for (let i = 0; i < dados.length; i++) {
       const t = i / ctx.sampleRate
-      const estalo = (sorteio() * 2 - 1) * 0.5 * Math.exp(-t * 900)
+      const estalo = (sorteio() * 2 - 1) * 0.36 * Math.exp(-t * 900)
       const metal = 0.5 * Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 70) + 0.26 * Math.sin(2 * Math.PI * f * 2.71 * t) * Math.exp(-t * 130) + 0.12 * Math.sin(2 * Math.PI * f * 4.9 * t) * Math.exp(-t * 240)
       dados[i] = (estalo + metal) * Math.min(1, t * 6000)
     }
@@ -51,13 +51,13 @@ export function tique(ctx: Ctx, out: AudioNode, { forca, onde }: { forca: number
   fonte.start(t)
 }
 
-/** A mola solta a bola: um baque curto e o fio de aço que vibra, mais agudo com mais força. */
+/** A mola solta a bola: um baque curto e o fio de aço que vibra, mais agudo com mais força. Baixo: são cem por minuto. */
 export function mola(ctx: Ctx, out: AudioNode, forca: number, t: number): void {
   const s = forca / 100
-  const baque = tom(ctx, out, 'sine', 84, t, 0.2 + 0.12 * s, 0.002, 0.07)
+  const baque = tom(ctx, out, 'sine', 84, t, 0.07 + 0.05 * s, 0.002, 0.07)
   baque.frequency.setValueAtTime(150 + 60 * s, t)
   baque.frequency.exponentialRampToValueAtTime(80, t + 0.05)
-  const fio = tom(ctx, out, 'triangle', 330 + 240 * s, t, 0.045, 0.002, 0.12, 2400)
+  const fio = tom(ctx, out, 'triangle', 330 + 240 * s, t, 0.035, 0.002, 0.12, 2400)
   fio.frequency.setValueAtTime(330 + 240 * s, t)
   fio.frequency.exponentialRampToValueAtTime(250 + 160 * s, t + 0.12)
 }
@@ -87,7 +87,7 @@ export function portao(ctx: Ctx, out: AudioNode, abre: boolean, t: number): void
   corre.frequency.setValueAtTime(abre ? 500 : 1500, t)
   corre.frequency.exponentialRampToValueAtTime(abre ? 1700 : 480, t + 0.2)
   fonteRuido(ctx, t, 0.26).connect(corre).connect(g).connect(out)
-  const bate = tom(ctx, out, 'sine', 96, t + 0.19, 0.4, 0.002, 0.12)
+  const bate = tom(ctx, out, 'sine', 96, t + 0.19, 0.24, 0.002, 0.12)
   bate.frequency.setValueAtTime(170, t + 0.19)
   bate.frequency.exponentialRampToValueAtTime(92, t + 0.24)
 }

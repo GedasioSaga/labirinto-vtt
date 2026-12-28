@@ -15,6 +15,8 @@
 /* A barra das fichas e a placa ficam na frente da chuva: o recado e o valor se leem no meio da festa. */
 .pk .cas-mesa { position: relative; z-index: 6; }
 .pk .cas-premios { position: relative; z-index: 6; }
+/* O alto da máquina é aço claro: sem um fundo dela, as pontas da frase dourada somem nele. */
+.pk .cas-placa.grande strong { padding: 0.6cqw 2.2cqw 1cqw; border-radius: 1cqw; background: rgba(22, 11, 4, 0.92); }
 
 .pk-bolas { display: block; margin-top: 2px; font-size: 13px; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
 .pk .cas-saldo { min-width: 148px; }
