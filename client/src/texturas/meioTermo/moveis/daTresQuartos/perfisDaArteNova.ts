@@ -81,4 +81,18 @@ export const PERFIS_DA_ARTE_NOVA = {
   manchaDeLuminol: DE_LUZ_PROPRIA,
   pistolaNoChao: DE_LUZ_PROPRIA,
   celularNoChao: DE_LUZ_PROPRIA,
+  // O escritório e a delegacia (28/12/2026): tudo tem volume, menos os dois quadros, desenhados de frente. O de
+  // investigação é rente à parede, então as duas vistas são iguais; o branco fica em pé no chão, com a sombra do pé.
+  mesaDeEscritorio: DERIVADO,
+  gaveteiroDeArquivo: DERIVADO,
+  quadroDeInvestigacao: DERIVADO,
+  mesaDeInterrogatorio: DERIVADO,
+  quadroBranco: EM_PE,
+  balcaoDeAtendimento: DERIVADO,
+  bancoDeEspera: DERIVADO,
+  armarioDeEvidencias: DERIVADO,
+  porticoDetector: DERIVADO,
+  bebedouro: DERIVADO,
+  extintor: DERIVADO,
+  celaModerna: DERIVADO,
 } as const satisfies Record<IdDaArteNova, PerfilDoTresQuartos>

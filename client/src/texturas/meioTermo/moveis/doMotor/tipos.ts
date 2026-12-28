@@ -128,6 +128,8 @@ export interface Peca {
   readonly base: Rgb
   readonly su: number
   readonly sv: number
+  /** De cima ela não pinta nada (`soNaTresQuartos`): quem mede o que a vista de cima mostra num ponto passa por ela. */
+  readonly soNaTresQuartos?: true
 }
 
 /** Sombra no chão: a forma arrastada do pé até a altura `z` (px). */

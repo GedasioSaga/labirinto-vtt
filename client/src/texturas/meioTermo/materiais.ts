@@ -1081,6 +1081,19 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   manchaDeLuminol: [],
   pistolaNoChao: [],
   celularNoChao: [],
+  // O escritório e a delegacia (28/12/2026).
+  mesaDeEscritorio: [lugar('tampo', 'Tampo', MADEIRAS, 'carvalho')],
+  gaveteiroDeArquivo: [lugar('metal', 'Chapa', METAIS, 'inox')],
+  quadroDeInvestigacao: [lugar('moldura', 'Moldura', MADEIRAS, 'pinho')],
+  mesaDeInterrogatorio: [lugar('metal', 'Aço', METAIS, 'inox')],
+  quadroBranco: [lugar('metal', 'Moldura', METAIS, 'inox')],
+  balcaoDeAtendimento: [lugar('tampo', 'Tampo', MADEIRAS, 'carvalho')],
+  bancoDeEspera: [lugar('estofado', 'Estofado', TECIDOS, 'azul')],
+  armarioDeEvidencias: [lugar('metal', 'Chapa', METAIS, 'inox')],
+  porticoDetector: [lugar('metal', 'Painéis', METAIS, 'inox')],
+  bebedouro: [],
+  extintor: [],
+  celaModerna: [lugar('grade', 'Grade', METAIS, 'inox'), lugar('estofado', 'Cobertor', TECIDOS, 'azul')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

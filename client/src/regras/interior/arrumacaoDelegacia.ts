@@ -208,11 +208,12 @@ const ENTRE_CAMAS = 0.85
 /** D: a recepção: o balcão entre quem espera e quem trabalha. */
 const recepcao = (a: Comodo): boolean =>
   salaDeBalcao(a, {
-    balcao: { peca: a.variante.principal, tipo: 'balcao' },
+    balcao: { peca: a.variante.principal, tipo: tiposDa(a, a.variante.principal)[0] ?? 'balcao' },
     mesa: { peca: 'mesas', tipo: 'mesaComComputador' },
     cadeira: { peca: 'assentos', tipo: 'cadeiraGiratoria' },
     quantasMesas: Math.max(1, Math.round(a.casas / (a.opcoes.quantidade === 'pouca' ? 24 : 16))),
     espera: { peca: 'espera', tipo: tiposDa(a, 'espera')[0] ?? 'cadeiraDePlastico' },
+    arquivo: { peca: 'arquivo', tipo: tiposDa(a, 'arquivo')[0] ?? 'armarioDeFerro' },
     resto: [...daVariante(a, new Set(['espera', 'mesas'])), ...deCompletar(a)],
   })
 
@@ -225,7 +226,7 @@ function investigadores(a: Comodo): boolean {
   const ilhas = Math.max(1, Math.round(a.casas / (a.opcoes.quantidade === 'pouca' ? 20 : a.opcoes.quantidade === 'cheia' ? 9 : 13) / colunas / 2))
   if (ilhasDeMesas(a, p.mesa, p.cadeira, colunas, ilhas, { x1: L.x1 + 0.9, x2: L.x2 - 0.9, y1: L.y1 + 0.9, y2: L.y2 - 0.9 }) === 0) return false
   if (a.casas >= CASAS_DA_SEGUNDA_MESA) mesaNaParede(a, p.mesa, p.cadeira)
-  emLinha(a, pecaDe(a, 'armarioDeFerro'), a.casas >= CASAS_DA_SEGUNDA_MESA ? 3 : 2)
+  emLinha(a, { peca: 'arquivos', tipo: tiposDa(a, 'arquivos')[0] ?? 'armarioDeFerro' }, a.casas >= CASAS_DA_SEGUNDA_MESA ? 3 : 2)
   return fechar(a, new Set(['arquivos']), { cols: [], mesa: a.grupos[0], caixa: a.grupos[0] })
 }
 

@@ -105,6 +105,6 @@ export function soNaTresQuartos(P: CriarPeca, cena: Cena, x: number, chao: numbe
       }
       if (doMaterial !== null) doMaterial(u, v, px, py, p, s, escala)
     }
-    cena.partes.push(P(presa, mat, { ...o, dy: z, textura }))
+    cena.partes.push({ ...P(presa, mat, { ...o, dy: z, textura }), soNaTresQuartos: true })
   }
 }

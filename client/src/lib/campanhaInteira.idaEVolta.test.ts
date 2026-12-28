@@ -24,7 +24,7 @@
  * publicação prova que a trava recusa.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Token } from '../types/map'
+import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Prop, Token } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
 import { novoDesafio } from './desafios'
 import { alternarPreparoNestePc, preparoLigado } from './preparo/chave'
@@ -45,6 +45,7 @@ import { deleteMap, saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
 import { createEmptyMap } from './mapFactory'
 import { comVisualNovo } from './mapaNovo'
 import { deserializeMap, serializeMap } from './mapFile'
+import { criarMovel } from './mobilia'
 import { novoPersonagem, type Personagem } from './personagem'
 import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
 import { criarPasta, gravarRpgDaPasta, lerRpgDaPasta, moverMapa, mudarIndiceDasPastas, pastaAbertaDoArquivo, rpgDe } from './pastasDeMapas'
@@ -1056,6 +1057,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
     expect(cais.epoca, 'a época da cena').toBe('moderno')
+    expect(cais.props, 'o pórtico ligado, com o tempo e o volume do mestre').toEqual([PORTICO_DO_CAIS])
     expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
@@ -1136,9 +1138,9 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
-    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, gente: [GENTE_DO_CAIS], bancasDaFeira: [], tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, props: [], gente: [GENTE_DO_CAIS], bancasDaFeira: [], tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
     // AS FALAS DO GUARDA (28/12/2026): as frases do mestre vão ao arquivo; o balão que ele dizia ao salvar, não volta.
-    // Esta cena vai sem época, que gravaria o 26: aqui a prova é só das falas.
+    // Esta cena vai sem época, que gravaria o 26, e sem o pórtico, que gravaria o 28: aqui a prova é só das falas.
     expect(JSON.parse(disco.textos.get(`${pasta}/map.json`) ?? 'null'), 'o app de antes apagaria as falas: ele abre só para leitura').toMatchObject({ versaoDoFormato: 25 })
     await abrirComoOApp(`${pasta}/map.json`)
     const loja = () => useAdventureStore.getState()
@@ -1932,6 +1934,9 @@ const AVENTURA_DA_CIDADE: Adventure = {
   populacao: POPULACAO_DA_CIDADE,
 }
 
+/** O pórtico na porta da torre (28/12/2026): ligado, com o tempo e o volume do mestre. */
+const PORTICO_DO_CAIS: Prop = { ...criarMovel('porticoDetector', { x: 320, y: 480 }, 64, 'portico_do_cais'), mobiliaVersao: 'ligado', detector: { segundos: 4, som: 0.5 } }
+
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: [PORTICO_DO_CAIS] }
 }
