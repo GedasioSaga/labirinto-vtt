@@ -1,0 +1,219 @@
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createEmptyMap } from '../../../lib/mapFactory'
+import { criarSorteio } from '../../../lib/jogosDeMesa/sorteio'
+import { criarPachinkoNoHost, type SaidaDoPachinko } from '../../../net/pachinkoNoHost'
+import type { CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
+import { createPlayerConnection, type SocketLike } from '../../../player/playerConnection'
+import type { Token } from '../../../types/map'
+import { CassinoOverlay } from '../tela/CassinoOverlay'
+import { cassinoDaPeca } from '../tipos'
+
+/**
+ * A TELA DO PACHINKO ligada à conexão de verdade, com a máquina do mestre (`pachinkoNoHost`) do outro lado do fio: o que ela mostra
+ * só muda quando a bola cai nesta tela, a mesa para sem o mestre, e a página que não bate com ele volta à foto dele.
+ */
+
+const SALDO = 100
+const APOSTA = 2
+const CONTA = { saldo: SALDO, modo: 'mentira', cotacao: 10, bolsa: 0, pilha: 0, pote: 0 } as const
+const MAQUINA: CassinoMaquinaMessage = { type: 'cassino.maquina', sessao: 's', pinId: 'p', tokenId: 'ana', peca: 'pachinko', npc: 'Máquina de pachinko', fala: '', apostaMinima: APOSTA, conta: CONTA, vez: 0, balcaoAqui: true, som: 0, festa: 100 }
+const LUGAR = { playerId: 'ana', sessao: 's', tokenId: 'ana', mapId: 'm', pinId: 'p', propId: null, chamada: false, jogando: true, conectada: true } as const
+const ANA: Token = { id: 'ana', characterId: null, name: 'ana', x: 0, y: 0, size: 1, image: null }
+const QUADRO_MS = 16
+
+class Fio implements SocketLike {
+  readyState = 0
+  onopen: ((event: Event) => void) | null = null
+  onmessage: ((event: MessageEvent) => void) | null = null
+  onclose: ((event: CloseEvent) => void) | null = null
+  onerror: ((event: Event) => void) | null = null
+  aoSair: (msg: Record<string, unknown>) => void = () => undefined
+  send(texto: string): void {
+    this.aoSair(JSON.parse(texto) as Record<string, unknown>)
+  }
+  close(): void {
+    this.readyState = 3
+  }
+  recebe(msg: object): void {
+    this.onmessage?.(new MessageEvent('message', { data: JSON.stringify(msg) }))
+  }
+}
+
+/** O canvas que só anota o que foi escrito nele: os três números se leem daí. */
+function papel(escritos: string[]): CanvasRenderingContext2D {
+  const degrade = { addColorStop: () => undefined }
+  const alvo: Record<string, unknown> = {
+    canvas: { width: 480, height: 560 }, fillText: (texto: string) => escritos.push(texto), createLinearGradient: () => degrade, createRadialGradient: () => degrade,
+  }
+  return new Proxy(alvo, { get: (deles, qual) => (typeof qual === 'string' && qual in deles ? deles[qual] : () => undefined), set: () => true }) as unknown as CanvasRenderingContext2D
+}
+
+describe('a tela do pachinko', () => {
+  let raiz: Root
+  let largar: (() => void) | undefined
+  let escritos: string[]
+  let fechou: string | undefined
+
+  const naPagina = async () => {
+    const fio = new Fio()
+    const mandou: Record<string, unknown>[] = []
+    const mestre = { mudo: false, mexer: (msg: object): object => msg, dado: criarSorteio(2812) }
+    const maquina = criarPachinkoNoHost({ agora: () => performance.now(), sorteio: () => mestre.dado(), conexaoDe: () => 'tela', quemJoga: () => [LUGAR] })
+    const peca = { minigame: { ...cassinoDaPeca('pachinko'), apostaMinima: APOSTA }, cassino: { contas: [{ de: 'ana', nome: 'ana', mentira: SALDO }] }, token: ANA }
+    const responde = (saidas: readonly SaidaDoPachinko[]) => saidas.forEach(({ msg }) => fio.recebe(mestre.mexer(msg)))
+    fio.aoSair = (msg) => {
+      mandou.push(msg)
+      if (mestre.mudo || typeof msg.type !== 'string' || !msg.type.startsWith('pachinko.')) return
+      maquina.acertar(LUGAR, peca)
+      if (msg.type === 'pachinko.ver') maquina.ver('ana', 's')
+      const saidas = msg.type === 'pachinko.andar' ? maquina.andar('ana', msg as unknown as Parameters<typeof maquina.andar>[1]) : []
+      responde([...maquina.fotosQueMudaram(), ...(saidas === 'aposta' ? [] : saidas)])
+    }
+    const pagina = createPlayerConnection({ url: 'ws://host/ws', code: 'PR12AB', name: 'Ana', storage: null, createSocket: () => fio })
+    largar = () => pagina.close()
+    let emBatalha = false
+    const acoes = { ...pagina, fecharCassino: (porque?: string) => void (fechou = porque ?? '') }
+    const mostrar = () => {
+      const { cassino } = pagina.getState()
+      if (cassino !== undefined) raiz.render(<CassinoOverlay cassino={cassino} acoes={acoes} emBatalha={emBatalha} />)
+    }
+    pagina.subscribe(mostrar)
+    const passar = async (ms: number) => {
+      for (let passou = 0; passou < ms; passou += QUADRO_MS) await act(async () => void (await vi.advanceTimersByTimeAsync(QUADRO_MS)))
+    }
+    await act(async () => {
+      fio.readyState = 1
+      fio.onopen?.(new Event('open'))
+      fio.recebe({ type: 'welcome', playerId: 'p1', resumeToken: 'tok', name: 'Ana' })
+      fio.recebe({ type: 'snapshot', rev: 1, map: createEmptyMap('m', '', 10, 10, 50), vision: [], ownTokens: [], concealed: [] })
+      fio.recebe(MAQUINA)
+      maquina.acertar(LUGAR, peca)
+      responde(maquina.fotosQueMudaram())
+    })
+    await passar(QUADRO_MS)
+    return {
+      mestre, mandou, passar,
+      diz: (msg: object) => act(async () => fio.recebe(msg)),
+      tecla: (key: string, mais: KeyboardEventInit = {}) => act(async () => void document.querySelector('.pk')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...mais }))),
+      lutar: () => act(async () => { emBatalha = true; mostrar() }),
+      pedidos: () => mandou.filter(({ type }) => type === 'pachinko.andar'),
+    }
+  }
+  const texto = (seletor: string): string => document.querySelector(`.pk ${seletor}`)?.textContent ?? ''
+  const saldo = (): number => Number(texto('.cas-saldo strong'))
+  const bolas = (): number => Number(texto('.pk-bolas').replace(/\D/g, ''))
+  /** Os três números do último quadro. */
+  const numeros = (): string => escritos.filter((escrito) => /^[1-9?]$/.test(escrito)).slice(-3).join('')
+
+  beforeEach(() => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
+    vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+    ;[escritos, fechou] = [[], undefined]
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => papel(escritos))
+    vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(480)
+    // O jsdom não anima.
+    Reflect.set(Element.prototype, 'animate', () => ({ cancel: () => undefined }))
+    window.localStorage.clear()
+    const caixa = document.createElement('div')
+    document.body.append(caixa)
+    raiz = createRoot(caixa)
+  })
+
+  afterEach(async () => {
+    await act(async () => raiz.unmount())
+    largar?.()
+    largar = undefined
+    document.body.replaceChildren()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(Element.prototype, 'animate')
+  })
+
+  it('espaço lança e para, as setas mudam a força; o saldo e os três números só mudam quando a bola cai nesta tela', async () => {
+    const m = await naPagina()
+    expect([saldo(), bolas()]).toEqual([SALDO, (SALDO * 5) / APOSTA])
+    m.mestre.dado = () => 0
+    await m.tecla('ArrowRight')
+    await m.tecla('ArrowRight', { shiftKey: true })
+    expect(texto('.pk-manopla text')).toBe('56')
+    await m.tecla(' ')
+    await m.passar(100)
+    expect(m.pedidos()[0]).toMatchObject({ n: 1, forca: 56, valor: APOSTA })
+    expect([saldo(), bolas()], 'a primeira bola saiu').toEqual([SALDO - 1, 249])
+    await m.diz({ type: 'pachinko.pago', sessao: 's', conta: { ...CONTA, saldo: 9_999 } })
+    expect(saldo(), 'a conta que o mestre já fez não aparece antes da bola').toBe(SALDO - 1)
+    expect(document.querySelector('.cas-aposta button')?.hasAttribute('disabled'), 'a aposta trava com bola na mesa').toBe(true)
+
+    const vistos = new Set<string>()
+    for (let i = 0; i < 400 && !numeros().startsWith('77'); i++) {
+      await m.passar(100)
+      vistos.add(numeros())
+    }
+    await m.passar(1_000)
+    expect(numeros(), 'dois iguais, e o terceiro ainda gira').toBe('77?')
+    expect([...vistos].filter((visto) => visto.includes('?')), 'nenhum número antes de parar').toEqual(expect.arrayContaining(['???', '7??']))
+    expect(document.querySelector('.cas-placa'), 'a tela ainda não festeja').toBeNull()
+    m.mestre.dado = criarSorteio(5)
+    await m.passar(3_600)
+    expect([texto('.pk-agora strong'), document.querySelector('.cas-placa strong')?.textContent]).toEqual(['Hora da festa!', 'Hora da festa!'])
+    expect(document.querySelector('.cas-placa__valor'), 'sem valor na abertura').toBeNull()
+
+    await m.tecla(' ')
+    await m.passar(600)
+    const pedidos = m.pedidos().length
+    await m.passar(1_800)
+    expect(m.pedidos().slice(pedidos).every(({ forca }) => forca === null), 'parou de lançar, e o que está na mesa continua').toBe(true)
+  })
+
+  it('sem resposta a mesa para e diz por quê; com um trecho mexido no caminho ela pede a foto e volta à conta do mestre', async () => {
+    const m = await naPagina()
+    await m.tecla(' ')
+    await m.passar(2_000)
+    m.mestre.mudo = true
+    await m.passar(1_200)
+    const parada = [saldo(), bolas()]
+    expect(texto('.cas-recado')).toBe('')
+    await m.passar(1_500)
+    expect(texto('.cas-recado')).toBe('Esperando o mestre.')
+    expect([saldo(), bolas()], 'sem o mestre nada anda').toEqual(parada)
+    m.mestre.mudo = false
+    await m.passar(1_200)
+    expect(texto('.cas-recado')).toBe('')
+    expect(bolas()).toBeLessThan(parada[1])
+
+    m.mestre.mexer = (msg) => ('quintos' in msg ? { ...msg, quintos: 1_000_000 } : msg)
+    await m.passar(1_300)
+    m.mestre.mexer = (msg) => msg
+    expect(m.mandou.some(({ type }) => type === 'pachinko.ver'), 'a conta não bate: pede a foto').toBe(true)
+    await m.passar(1_500)
+    expect(saldo(), 'voltou à conta do mestre').toBeLessThanOrEqual(SALDO)
+  })
+
+  it('a recusa solta a manopla e diz o que houve; a batalha para de lançar e tira a máquina da frente, com a frase do que ficou caindo', async () => {
+    const m = await naPagina()
+    await m.tecla(' ')
+    await m.passar(1_500)
+    expect(texto('.pk-prender')).toBe('Soltar a manopla')
+    await m.diz({ type: 'cassino.recusado', pinId: 'p', motivo: 'longe' })
+    expect([texto('.pk-prender'), texto('.cas-recado')]).toEqual(['Prender a manopla', 'Chegue mais perto para jogar. Nada foi gasto.'])
+    await m.passar(700)
+    const lancadas = m.pedidos().filter(({ forca }) => forca !== null).length
+    await m.passar(1_000)
+    expect(m.pedidos().filter(({ forca }) => forca !== null), 'as bolas no ar continuam, e nenhuma nova sai').toHaveLength(lancadas)
+
+    await m.tecla(' ')
+    await m.passar(1_200)
+    expect(texto('.cas-recado'), 'voltou a lançar: a recusa saiu').toBe('')
+    await m.lutar()
+    const naBatalha = m.pedidos().filter(({ forca }) => forca !== null).length
+    await m.passar(1_300)
+    expect([m.pedidos().filter(({ forca }) => forca !== null).length, fechou]).toEqual([naBatalha, undefined])
+    await m.passar(200)
+    expect(fechou).toBe('A batalha começou, e você saiu do pachinko. As bolas que ainda caíam valem do mesmo jeito.')
+  })
+})

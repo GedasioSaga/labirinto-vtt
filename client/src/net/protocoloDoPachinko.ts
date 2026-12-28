@@ -1,5 +1,5 @@
 import { isRecord } from '../lib/fio/validar'
-import { FORCA_MAXIMA, NUMEROS_DA_TELA, PARADAS, RESERVAS_MAX, BOLAS_POR_ABERTURA, type EstadoDaMaquina, type FestaNaMesa, type GiroDosNumeros, type RegrasDoPachinko, type Trecho } from '../regras/cassino/pachinko/maquina'
+import { BOLAS_POR_ABERTURA, FORCA_MAXIMA, NUMEROS_DA_TELA, PARADAS, RESERVAS_MAX, type EstadoDaMaquina, type FestaNaMesa, type GiroDosNumeros, type RegrasDoPachinko, type Trecho } from '../regras/cassino/pachinko/maquina'
 import type { Bola } from '../regras/cassino/pachinko/fisica'
 import { escolhasDoPachinko, lerOpcoesDoPachinko, type EscolhasDoPachinko } from '../regras/cassino/pachinko/opcoes'
 import { ehId, ehInteiro, lerConta, type ContaNaTela } from './protocoloDoCassino'
@@ -54,7 +54,10 @@ interface DaPeca {
   tokenId: string
 }
 
-export interface PachinkoAndarMessage extends DaPeca, Pick<Trecho, 'n' | 'forca' | 'valor'> {
+/** O que a página escolhe: qual trecho, com que força, e a aposta. */
+export type PedidoDeTrecho = Pick<Trecho, 'n' | 'forca' | 'valor'>
+
+export interface PachinkoAndarMessage extends DaPeca, PedidoDeTrecho {
   type: 'pachinko.andar'
 }
 

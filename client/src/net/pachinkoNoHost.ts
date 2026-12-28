@@ -10,7 +10,7 @@ import type { Token } from '../types/map'
 import type { CassinoDaCena, ContaDoCassino, FestaGuardada, ModoDasFichas } from '../types/mapa/cassino'
 import type { LugarNaRodada } from './esperaDaRodada'
 import type { ContaNaTela } from './protocoloDoCassino'
-import { estadoNoFio, type PachinkoAndarMessage, type PachinkoHostMessage, type PachinkoTrechoMessage } from './protocoloDoPachinko'
+import { estadoNoFio, type PachinkoAndarMessage, type PachinkoHostMessage, type PachinkoTrechoMessage, type PedidoDeTrecho } from './protocoloDoPachinko'
 
 /**
  * O PACHINKO, lado do mestre: uma máquina por pessoa, com as bolas, os três números e a festa. Puro e síncrono como o
@@ -74,7 +74,7 @@ export interface PachinkoNoHost {
   /** O que o mapa diz agora para quem está neste lugar. Sem máquina ainda, põe uma, com a festa que tenha ficado guardada. */
   acertar(lugar: LugarNaRodada, peca: PecaDoPachinko): void
   /** O próximo trecho dela. `aposta` = a máquina não aceita mais este valor. Vazio = cedo demais: ela pede de novo. */
-  andar(playerId: string, msg: Pick<PachinkoAndarMessage, 'sessao' | 'n' | 'forca' | 'valor'>): SaidaDoPachinko[] | 'aposta'
+  andar(playerId: string, msg: Pick<PachinkoAndarMessage, 'sessao'> & PedidoDeTrecho): SaidaDoPachinko[] | 'aposta'
   /** A mesa da página não bate: a foto vai outra vez. */
   ver(playerId: string, sessao: string): void
   /** Passou de `CONFERE_A_CADA` bolas sem olhar o mundo inteiro. */
