@@ -77,9 +77,16 @@ export function pontasDaParede(w: ParedeDaFresta): readonly [RegionPoint, Region
   ]
 }
 
-function ehDePeca(w: ParedeDaFresta): boolean {
+/** É a beira de um objeto, carimbo, abismo ou barranco que barra, e não uma parede do mapa? */
+export function ehBeiraDePeca(w: Pick<ParedeDaFresta, 'id'>): boolean {
   const { id } = w
   return id !== undefined && PREFIXOS_DE_PECA.some((prefixo) => id.startsWith(prefixo))
+}
+
+/** Os dois trechos vão no mesmo rumo (menos de 45 graus)? A porta que só termina na fresta, de través, não é a passagem dela. */
+function correJunto(a: ParedeDaFresta, b: ParedeDaFresta): boolean {
+  const [ax, ay, bx, by] = [a.x2 - a.x1, a.y2 - a.y1, b.x2 - b.x1, b.y2 - b.y1]
+  return Math.abs(ax * by - ay * bx) < Math.abs(ax * bx + ay * by)
 }
 
 /**
@@ -104,17 +111,18 @@ export function emendaDaPonta<W extends ParedeDaFresta>(
   const encontro = pontoMaisPertoNoTrecho(ponta, ...pontasDaParede(outra))
   const vao = Math.hypot(encontro.x - ponta.x, encontro.y - ponta.y)
   if (!(vao > 0) || vao > folga.parede) return null
-  if (vao > folga.peca && (ehDePeca(dona) || ehDePeca(outra))) return null
+  if (vao > folga.peca && (ehBeiraDePeca(dona) || ehBeiraDePeca(outra))) return null
   const meio = { x: (ponta.x + encontro.x) / 2, y: (ponta.y + encontro.y) / 2 }
-  if (aberturas.some((w) => distanciaDoTrecho(meio, ...pontasDaParede(w)) <= casa * BEIRA_DA_ABERTURA_CASAS)) return null
-  return { x1: ponta.x, y1: ponta.y, x2: encontro.x, y2: encontro.y, dona }
+  const emenda = { x1: ponta.x, y1: ponta.y, x2: encontro.x, y2: encontro.y, dona }
+  const naAbertura = aberturas.some((w) => correJunto(emenda, w) && distanciaDoTrecho(meio, ...pontasDaParede(w)) <= casa * BEIRA_DA_ABERTURA_CASAS)
+  return naAbertura ? null : emenda
 }
 
 /** Parede que passa por mais colunas que isto vai para a lista das compridas: coordenada absurda de mapa salvo não vira laço gigante. */
 const COLUNAS_DE_UMA_PAREDE = 64
 
-/** As paredes por coluna de 1 casa, para cada ponta só olhar as vizinhas: o mapa grande tem milhares de paredes. */
-function criarVizinhas<W extends ParedeDaFresta>(paredes: readonly W[], casa: number, alcance: number): (x: number) => readonly W[] {
+/** As paredes a até `alcance` px, por coluna de 1 casa, para cada ponto só olhar as vizinhas: o mapa grande tem milhares. */
+export function criarVizinhas<W extends ParedeDaFresta>(paredes: readonly W[], casa: number, alcance: number): (x: number) => readonly W[] {
   const porColuna = new Map<number, W[]>()
   const compridas: W[] = []
   for (const w of paredes) {

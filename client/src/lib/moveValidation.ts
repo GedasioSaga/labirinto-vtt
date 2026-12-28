@@ -339,12 +339,12 @@ type CaminhoDaFicha = (para: Point, paredes: readonly Wall[]) => Point[] | null
  * dela (`regras/movimento/saidaDoComodo.ts`). A pergunta do cômodo só roda quando foi a fresta que barrou.
  */
 function caminhoDaFicha(map: MapData, piso: number, from: Point): CaminhoDaFicha {
-  const saiDoComodo = saidaDoComodoSemPorta(map, piso, from)
+  const saida = saidaDoComodoSemPorta(map, piso, from)
   return (para, paredes) => {
     const caminho = findTokenPath(from, para, paredes, map.grid)
     if (caminho !== null) return caminho
     const pelaFresta = findTokenPath(from, para, paredes, map.grid, 'abertas')
-    return pelaFresta !== null && saiDoComodo(para) ? pelaFresta : null
+    return pelaFresta !== null && saida.levaAte(para) ? pelaFresta : null
   }
 }
 

@@ -39,8 +39,18 @@ export interface ParedeEncostada {
 
 type ParedeComId = ParedeDaFresta & { readonly id: string }
 
-/** `presa`: a ponta já toca (ou cruza) outra parede. `solta`: nada por perto. */
-type Encosto = { tipo: 'solta' } | { tipo: 'presa' } | { tipo: 'vai'; ate: RegionPoint }
+/** A ponta `q` da parede `w`; `longe` é a outra ponta dela. */
+interface PontaDeParede<W> {
+  readonly w: W
+  readonly q: RegionPoint
+  readonly longe: RegionPoint
+}
+
+/**
+ * `presa`: a ponta já toca (ou cruza) outra parede. `solta`: nada a que ir. `chegam`: as pontas de outras paredes que param
+ * perto dela e, crescendo reto, fecham sozinhas no traço.
+ */
+type Encosto<W> = { tipo: 'solta'; chegam: readonly PontaDeParede<W>[] } | { tipo: 'presa' } | { tipo: 'vai'; ate: RegionPoint }
 
 function distancia(a: RegionPoint, b: RegionPoint): number {
   return Math.hypot(a.x - b.x, a.y - b.y)
@@ -103,7 +113,17 @@ export function encostarParede<W extends ParedeComId>(
   /** A ponta `q` de `w` pode crescer: a parede se mexe, e nenhuma terceira está emendada ali. */
   const solta = (w: W, q: RegionPoint): boolean => mexe(w) && !inteiras.some((o) => o !== w && distanciaDoTrecho(q, ...pontasDaParede(o)) <= JA_ENCOSTA_PX)
 
-  const encostoDa = (p: RegionPoint, oposta: RegionPoint): Encosto => {
+  /** Até onde a ponta solta de outra parede cresce, reto, para encostar no trecho `a`-`b`; `null` = não chega. */
+  const cresceAte = ({ w, q, longe }: PontaDeParede<W>, a: RegionPoint, b: RegionPoint): RegionPoint | null => {
+    const daParede = limiteDe(comprimentoDa(w), casa)
+    const falta = distanciaDoTrecho(q, a, b)
+    if (falta <= JA_ENCOSTA_PX || falta > daParede || !solta(w, q)) return null
+    const d = rumo(longe, q)
+    const k = cruzamento(q, d, a, b)
+    return k !== null && k.s > 0 && k.s <= daParede && k.u >= -BEIRA && k.u <= 1 + BEIRA ? adiante(q, d, k.s) : null
+  }
+
+  const encostoDa = (p: RegionPoint, oposta: RegionPoint): Encosto<W> => {
     const d = rumo(oposta, p)
     const perto = inteiras.filter((w) => distanciaDoTrecho(p, ...pontasDaParede(w)) <= limite)
     for (const w of perto) {
@@ -135,13 +155,20 @@ export function encostarParede<W extends ParedeComId>(
     }
     const canto = noCanto.escolhido()
     if (canto !== null) return { tipo: 'vai', ate: canto }
-    // A ponta da outra, que não se mexe. A paralela ao lado (parede dupla) não puxa: só a que vem na frente.
+    // A ponta da outra. A paralela ao lado (parede dupla) não puxa: só a que vem na frente. Nem a que chega sozinha ao
+    // traço, crescendo reto (a mão passou um pouco do canto): ir até ela entortaria a parede nova.
     const naPonta = criarMelhor()
+    const chegam: PontaDeParede<W>[] = []
     for (const w of perto) {
       const daOutra = rumo(...pontasDaParede(w))
       const aoLado = Math.abs(d.x * daOutra.y - d.y * daOutra.x) < SENO_DE_LADO_A_LADO
-      for (const q of pontasDaParede(w)) {
+      const [a, b] = pontasDaParede(w)
+      for (const [q, longe] of [[a, b], [b, a]] as const) {
         if (distancia(p, q) > limite) continue
+        if (cresceAte({ w, q, longe }, oposta, p) !== null) {
+          chegam.push({ w, q, longe })
+          continue
+        }
         const naFrente = (q.x - p.x) * d.x + (q.y - p.y) * d.y
         const paraOLado = Math.abs((q.x - p.x) * d.y - (q.y - p.y) * d.x)
         if (aoLado && !(naFrente > 0 && paraOLado <= naFrente)) continue
@@ -149,20 +176,24 @@ export function encostarParede<W extends ParedeComId>(
       }
     }
     const ponta = naPonta.escolhido()
-    return ponta === null ? { tipo: 'solta' } : { tipo: 'vai', ate: ponta }
+    return ponta === null ? { tipo: 'solta', chegam } : { tipo: 'vai', ate: ponta }
   }
 
   const doInicio = encostoDa(inicio, fim)
   const doFim = encostoDa(fim, inicio)
   const u = rumo(inicio, fim)
-  /** Onde fica a ponta `p`. Solta, ela acompanha a puxada da outra PARA O LADO: a parede anda inteira e continua reta. */
-  const assentar = (p: RegionPoint, dela: Encosto, oposta: RegionPoint, daOposta: Encosto): RegionPoint => {
+  /**
+   * Onde fica a ponta `p`. Solta, ela acompanha a puxada da outra PARA O LADO: a parede anda inteira e continua reta. Menos
+   * quando isso a tiraria do alcance de quem ia crescer até ela, e o canto ficaria aberto.
+   */
+  const assentar = (p: RegionPoint, dela: Encosto<W>, oposta: RegionPoint, daOposta: Encosto<W>): RegionPoint => {
     if (dela.tipo === 'vai') return dela.ate
     if (dela.tipo === 'presa' || daOposta.tipo !== 'vai') return p
     const vx = daOposta.ate.x - oposta.x
     const vy = daOposta.ate.y - oposta.y
     const aoLongo = vx * u.x + vy * u.y
-    return { x: p.x + vx - u.x * aoLongo, y: p.y + vy - u.y * aoLongo }
+    const andou = { x: p.x + vx - u.x * aoLongo, y: p.y + vy - u.y * aoLongo }
+    return dela.chegam.every((ponta) => cresceAte(ponta, daOposta.ate, andou) !== null) ? andou : p
   }
   const novoInicio = assentar(inicio, doInicio, fim, doFim)
   const novoFim = assentar(fim, doFim, inicio, doInicio)
@@ -170,14 +201,10 @@ export function encostarParede<W extends ParedeComId>(
   // A ponta solta de outra parede que para perto DESTA cresce reto até ela: fecha o canto de cima e o T.
   const vizinhas: PontaQueCresce[] = []
   for (const w of inteiras) {
-    const daParede = limiteDe(comprimentoDa(w), casa)
     const [a, b] = pontasDaParede(w)
     for (const [ponta, q, longe] of [[0, a, b], [1, b, a]] as const) {
-      const falta = distanciaDoTrecho(q, novoInicio, novoFim)
-      if (falta <= JA_ENCOSTA_PX || falta > daParede || !solta(w, q)) continue
-      const d = rumo(longe, q)
-      const k = cruzamento(q, d, novoInicio, novoFim)
-      if (k !== null && k.s > 0 && k.s <= daParede && k.u >= -BEIRA && k.u <= 1 + BEIRA) vizinhas.push({ id: w.id, ponta, de: q, ate: adiante(q, d, k.s) })
+      const ate = cresceAte({ w, q, longe }, novoInicio, novoFim)
+      if (ate !== null) vizinhas.push({ id: w.id, ponta, de: q, ate })
     }
   }
   return { inicio: novoInicio, fim: novoFim, vizinhas }

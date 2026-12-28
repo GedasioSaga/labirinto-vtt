@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { conferirPasso, montarMapaDosBlocos } from '../lib/batalha/blocos'
+import { planejarCaminhada } from '../lib/cliqueParaAndar'
 import { findTokenPath } from '../lib/collision'
 import { createEmptyMap } from '../lib/mapFactory'
 import { describeBlockedMove, validateTokenMove, type TokenMoveResult } from '../lib/moveValidation'
@@ -66,6 +67,8 @@ describe('a fresta entre duas paredes', () => {
       expect(passa([288, 160], [288, 224], comVao(64, null)), 'vão de 1 casa').toBe(true)
       expect(passa([288, 160], [288, 224], comVao(16, { door: ABERTA })), 'porta aberta de 16 px').toBe(true)
       expect(passa([288, 160], [288, 224], comVao(16, { blocksMove: false })), 'trecho que deixa passar').toBe(true)
+      const deTraves = parede('de traves', 288, 192, 288, 256, { door: ABERTA })
+      expect(passa([284, 160], [284, 224], [...comVao(16, null), deTraves]), 'vão de 16 px com uma porta aberta que só termina nele').toBe(false)
     }
   })
 
@@ -93,6 +96,70 @@ describe('a fresta entre duas paredes', () => {
     const muro = [parede('m1', 64, 64, 2496, 64), parede('m2', 2496, 64, 2496, 1216), parede('m3', 2496, 1216, 64, 1216), parede('m4', 64, 1216, 64, 64)]
     expect(andar([...DE_9_PX, ...muro], DENTRO, FORA)).toEqual({ ok: true, ...FORA })
     expect(andar([...DE_9_PX, ...muro], FORA, DENTRO)).toEqual(recusa)
+
+    // Masmorra: o lugar em volta tem portas (e uma trancada, para o depósito menor) e nenhuma dá para a sala. Ela sai mesmo assim.
+    const TRANCADA: DoorState = { ...FECHADA, locked: true }
+    const deposito = [parede('d1', 1600, 64, 1600, 608), parede('d2', 1600, 608, 1600, 672, { door: TRANCADA }), parede('d3', 1600, 672, 1600, 1216)]
+    expect(andar([...DE_9_PX, ...muro, ...deposito], DENTRO, FORA)).toEqual({ ok: true, ...FORA })
+
+    // Casa de dois cômodos com porta só na divisa: nenhuma dá para a rua, e dos dois se sai pelo canto.
+    const doisComodos = (door: DoorState): Wall[] => [
+      parede('n', 901, 192, 1403, 192), parede('l', 1408, 197, 1408, 443), parede('s', 1403, 448, 901, 448), parede('o', 896, 443, 896, 197),
+      parede('d1', 1152, 192, 1152, 288), parede('d2', 1152, 288, 1152, 352, { door }), parede('d3', 1152, 352, 1152, 448),
+    ]
+    const [NO_OUTRO, FORA_DO_OUTRO] = [{ x: 1376, y: 224 }, { x: 1440, y: 160 }]
+    for (const door of [FECHADA, ABERTA, TRANCADA]) {
+      expect(andar(doisComodos(door), DENTRO, FORA)).toEqual({ ok: true, ...FORA })
+      expect(andar(doisComodos(door), NO_OUTRO, FORA_DO_OUTRO)).toEqual({ ok: true, ...FORA_DO_OUTRO })
+      expect(andar(doisComodos(door), FORA_DO_OUTRO, NO_OUTRO)).toEqual(recusa)
+    }
+
+    // A sala que usa a beira do mapa como parede.
+    const naBeira = [parede('l', 256, 0, 256, 251), parede('s', 251, 256, 0, 256)]
+    expect(andar(naBeira, { x: 224, y: 224 }, { x: 288, y: 288 })).toEqual({ ok: true, x: 288, y: 288 })
+    expect(andar(naBeira, { x: 288, y: 288 }, { x: 224, y: 224 })).toEqual(recusa)
+
+    // O losango: a parede a 45 graus passa pelo meio exato das casinhas, e a sala não pode se ler como rua por isso.
+    const losango = [parede('a', 805, 485, 955, 635), parede('b', 955, 645, 805, 795), parede('c', 795, 795, 645, 645), parede('d', 645, 635, 795, 485)]
+    const [NO_LOSANGO, ACIMA_DELE] = [{ x: 800, y: 544 }, { x: 800, y: 448 }]
+    expect(andar(losango, NO_LOSANGO, ACIMA_DELE)).toEqual({ ok: true, ...ACIMA_DELE })
+    expect(andar(losango, ACIMA_DELE, NO_LOSANGO)).toEqual(recusa)
+
+    // A saída não leva a outra sala: na mesma quina há uma com porta, e quem sai da sem porta vai para a rua.
+    const [de, ate] = [{ x: 1120, y: 416 }, { x: 1184, y: 480 }]
+    for (const [door, lado] of [[TRANCADA, 256], [TRANCADA, 384], [FECHADA, 384]] as const) {
+      const [x, y] = [1152 + lado, 448 + lado]
+      const outraSala = [
+        parede('n', 1158, 448, x, 448), parede('l1', x, 448, x, 512), parede('l2', x, 512, x, 576, { door }), parede('l3', x, 576, x, y),
+        parede('s', x, y, 1152, y), parede('o', 1152, y, 1152, 454),
+      ]
+      expect(andar([...DE_9_PX, ...outraSala], de, ate), `sala de ${lado} px`).toEqual(recusa)
+      expect(andar([...DE_9_PX, ...outraSala], DENTRO, FORA)).toEqual({ ok: true, ...FORA })
+    }
+
+    // O CLIQUE PARA ANDAR sai pela mesma fresta, para a casa ao lado e para longe, e o host aceita cada trecho.
+    const clicar = (walls: Wall[], de: { x: number; y: number }, para: { x: number; y: number }): string => {
+      const ficha: Token = { id: 't', characterId: null, name: 't', x: de.x, y: de.y, size: 1, image: null }
+      const map: MapData = { ...createEmptyMap('m', 'M', 40, 20, CASA), tokens: [ficha], walls }
+      const tudo = [{ x: 0, y: 0 }, { x: 2560, y: 0 }, { x: 2560, y: 1280 }, { x: 0, y: 1280 }]
+      const plano = planejarCaminhada(map, ficha, para, { explored: undefined, vision: [tudo], concealed: [] })
+      if (plano.tipo === 'aviso') return plano.motivo
+      let aqui = de
+      for (const trecho of plano.trechos) {
+        const passo = andar(walls, aqui, trecho)
+        if (!passo.ok) return `o host recusou ${trecho.x},${trecho.y}: ${passo.reason}`
+        aqui = { x: passo.x, y: passo.y }
+      }
+      return `${aqui.x},${aqui.y}`
+    }
+    const NO_MEIO = { x: 1056, y: 352 }
+    const LONGE = { x: 480, y: 800 }
+    for (const sala of [DE_9_PX, doisComodos(FECHADA)]) {
+      expect(clicar(sala, DENTRO, FORA)).toBe('864,160')
+      expect(clicar(sala, NO_MEIO, LONGE)).toBe('480,800')
+      expect(clicar(sala, FORA, DENTRO)).toBe('caminho_desconhecido')
+    }
+    expect(clicar(comPorta(FECHADA), DENTRO, FORA)).toBe('caminho_desconhecido')
 
     // Parada em cima da fresta, anda para os dois lados.
     const NA_FRESTA = { x: 898.5, y: 194.7 }

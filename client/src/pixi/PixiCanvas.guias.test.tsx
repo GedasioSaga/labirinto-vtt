@@ -6,7 +6,7 @@ import { createEmptyMap } from '../lib/mapFactory'
 import { ALT_TOQUE_JANELA_MS } from '../lib/toqueDeAlt'
 import { useMapStore } from '../stores/mapStore'
 import { useLaserStore } from '../stores/laserStore'
-import type { Camera } from './world'
+import type { Camera, Point } from './world'
 import type { Drawing, FloorPiece, MapData, Prop, Region, Stair, Token, Wall } from '../types/map'
 import type { DrawingTool } from '../types/tools'
 import { SMART_GUIDE_COLOR, SMART_GUIDE_LABEL_COLOR } from './constants'
@@ -1039,9 +1039,9 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
         [{ x: 440, y: 384 }, { x: 200, y: 384 }],
         [{ x: 192, y: 376 }, { x: 192, y: 136 }],
       ] as const
-      const desenha = (teclas: Teclas = {}): void => {
+      const desenha = (teclas: Teclas = {}, quais: readonly (readonly [Point, Point])[] = tracos): void => {
         usa('wall')
-        for (const [de, ate] of tracos) {
+        for (const [de, ate] of quais) {
           ponteiro('pointerdown', de)
           ponteiro('pointermove', ate, teclas)
           ponteiro('pointerup', ate, teclas)
@@ -1070,6 +1070,18 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 } }))
       desenha({ ctrl: true })
       expect(paredes()).toEqual(tracos.map(([de, ate]) => [de.x, de.y, ate.x, ate.y]))
+
+      // A mão passou do canto e a outra parede parou antes dele: a nova não entorta nem sai do lugar, a outra é que cresce.
+      act(() => prepara(mapa([])))
+      act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 } }))
+      desenha({}, [
+        [{ x: 448, y: 146 }, { x: 448, y: 376 }],
+        [{ x: 192, y: 128 }, { x: 456, y: 128 }],
+      ])
+      expect(paredes()).toEqual([
+        [448, 128, 448, 376],
+        [192, 128, 456, 128],
+      ])
     })
   })
 

@@ -1,14 +1,16 @@
-import type { FloorPiece, MapData, RegionPoint, Wall } from '../types/map'
+import type { FloorPiece, MapData, NoPiso, RegionPoint, Wall } from '../types/map'
 import type { Point } from '../pixi/world'
 import { PAREDES_POR_FATIA } from './caminhamento/agenda'
 import { acharCaminhoNaMalha, type ResultadoDoCaminho } from './caminhamento/busca'
 import { criarMalha, type Malha, malhaPronta, type MapaDoCaminho, mesmaEstrutura, paredesAoLongo } from './caminhamento/malha'
 import { avancarMalha } from './caminhamento/marcos'
-import { isTokenPathClear } from './collision'
+import { findTokenPath, isTokenPathClear } from './collision'
 import { isPointExplored, type Exploration } from './exploration'
 import { compileFloor, type CompiledFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
 import { pointInRing } from './floorContour'
+import { pisoDe } from './pisoDaEntidade'
+import { saidaDoComodoSemPorta } from '../regras/movimento/saidaDoComodo'
 
 /**
  * ANDAR ATÉ AQUI: o caminho da ficha do jogador até um ponto, dobrando as
@@ -64,6 +66,8 @@ const MAX_PONTOS_DA_REDE_FINA = 90_000
 const RAIO_NA_REDE = 0.5
 /** Amostras do trecho por casa: o mesmo passo com que o host confere o chão. */
 const AMOSTRAS_POR_CASA = 4
+/** Quantas frestas a saída do cômodo sem porta experimenta: cada uma custa duas buscas. A sala tem quatro quinas. */
+const MAX_FRESTAS_TENTADAS = 4
 /** Teto de amostras de um trecho, como no host (`MAX_PATH_SAMPLES`). */
 const MAX_AMOSTRAS_DO_TRECHO = 10_000
 
@@ -105,6 +109,9 @@ export function isPointKnown(area: KnownArea, point: RegionPoint): boolean {
   return area.explored !== undefined && isPointExplored(area.explored, point)
 }
 
+/** O ponto é de onde a ficha pode pisar (`mascaraConhecida`)? */
+type Mascara = (x: number, y: number) => boolean
+
 /** O chão compilado da última consulta: a mesma lista de peças não compila de novo. */
 let chaoGuardado: { pecas: FloorPiece[]; compilado: CompiledFloor } | null = null
 
@@ -127,7 +134,7 @@ function chaoDe(pecas: FloorPiece[]): CompiledFloor {
  * corta a quina do escuro entre uma amostra e outra (o robô achou 2 px assim).
  * O chão fica na regra do host, ponto a ponto.
  */
-function mascaraConhecida(map: PathMap, area: KnownArea): (x: number, y: number) => boolean {
+function mascaraConhecida(map: PathMap, area: KnownArea): Mascara {
   const chao = chaoDe(chaoQueLimita(map))
   const largura = map.width * map.grid
   const altura = map.height * map.grid
@@ -235,8 +242,7 @@ function motivoDoJogador(r: Extract<ResultadoDoCaminho, { tipo: 'sem-caminho' }>
  * em que o host confere o chão; a origem, onde a ficha já está, não conta) na
  * máscara.
  */
-function trechosPassam(malha: Malha, map: PathMap, de: Point, trechos: readonly Point[], mascara: (x: number, y: number) => boolean): boolean {
-  const passo = passoDaAmostra(map)
+function trechosPassam(malha: Malha, map: PathMap, de: Point, trechos: readonly Point[], mascara: Mascara): boolean {
   let a = de
   for (const b of trechos) {
     const perto: Wall[] = []
@@ -244,32 +250,25 @@ function trechosPassam(malha: Malha, map: PathMap, de: Point, trechos: readonly 
       const w = map.walls[k]
       if (w !== undefined) perto.push(w)
     }
-    if (!isTokenPathClear(a, b, perto, map.grid)) return false
-    const querido = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / passo)
-    const amostras = Math.min(MAX_AMOSTRAS_DO_TRECHO, Math.max(1, querido))
-    for (let k = 1; k <= amostras; k += 1) {
-      const t = k / amostras
-      if (!mascara(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false
-    }
+    if (!isTokenPathClear(a, b, perto, map.grid) || !trechoNaMascara(map, a, b, mascara)) return false
     a = b
   }
   return true
 }
 
-/**
- * O caminho de `from` até `target` pelo que o jogador conhece, ou por que não
- * há: `sem-caminho` (destino no escuro, fora do chão, ou nenhum caminho
- * conhecido chega lá), `porta-trancada` ou `porta-fechada` (há caminho
- * conhecido, mas passa por ela). Cada trecho termina num ponto inteiro (o
- * último é o destino arredondado).
- */
-export function caminhoConhecido(map: PathMap, from: Point, target: Point, area: KnownArea): CaminhoConhecido {
-  if (![from.x, from.y, target.x, target.y].every(Number.isFinite) || !mapaValido(map)) return SEM_CAMINHO
-  // O pedido ao host sai em px inteiros (como o arrasto): o caminho é conferido já arredondado.
-  const to = roundPoint(target)
-  const mascara = mascaraConhecida(map, area)
-  if (!mascara(to.x, to.y)) return SEM_CAMINHO
-  const malha = malhaDoJogador(map)
+/** Toda amostra do trecho, no passo do host, cai na máscara; a origem, onde a ficha já está, não conta. */
+function trechoNaMascara(map: PathMap, a: Point, b: Point, mascara: Mascara): boolean {
+  const querido = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / passoDaAmostra(map))
+  const amostras = Math.min(MAX_AMOSTRAS_DO_TRECHO, Math.max(1, querido))
+  for (let k = 1; k <= amostras; k += 1) {
+    const t = k / amostras
+    if (!mascara(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false
+  }
+  return true
+}
+
+/** O caminho de `from` a `to` (inteiro) pela malha, arredondado e conferido. */
+function pelaMalha(malha: Malha, map: PathMap, from: Point, to: Point, mascara: Mascara): CaminhoConhecido {
   const r = acharCaminhoNaMalha(malha, map.walls, { de: from, para: to, fichas: [], casa: map.grid, mascara, passoDaMascara: passoDaAmostra(map), portaFechadaBarra: true })
   if (r.tipo === 'sem-caminho') {
     const motivo = motivoDoJogador(r, map.walls)
@@ -279,6 +278,45 @@ export function caminhoConhecido(map: PathMap, from: Point, target: Point, area:
   const trechos = pontos.length > 0 ? pontos : [to]
   // Arredondar mexe o ponto até meio px: o que a busca aprovou é conferido de novo, como o host vai conferir.
   return trechosPassam(malha, map, from, trechos, mascara) ? { tipo: 'caminho', trechos } : SEM_CAMINHO
+}
+
+/**
+ * A saída de quem está num cômodo sem porta (`regras/movimento/saidaDoComodo.ts`): a malha tem as frestas fechadas, e o
+ * host abre a dela. Direto até `to`, ou até a fresta, por ela e dali em diante, da volta mais curta para a mais longa.
+ */
+function pelaFresta(malha: Malha, map: PathMap, from: Point & NoPiso, to: Point, mascara: Mascara): CaminhoConhecido | null {
+  const saida = saidaDoComodoSemPorta(map, pisoDe(from), from)
+  const atravessa = (a: Point, b: Point): boolean => findTokenPath(a, b, map.walls, map.grid, 'abertas')?.length === 2 && trechoNaMascara(map, a, b, mascara)
+  if (atravessa(from, to) && saida.levaAte(to)) return { tipo: 'caminho', trechos: [to] }
+  const frestas = saida
+    .frestasPara(to)
+    .map(({ dentro, fora }) => ({ dentro: roundPoint(dentro), fora: roundPoint(fora), volta: Math.hypot(dentro.x - from.x, dentro.y - from.y) + Math.hypot(to.x - fora.x, to.y - fora.y) }))
+    .sort((a, b) => a.volta - b.volta)
+  for (const { dentro, fora } of frestas.slice(0, MAX_FRESTAS_TENTADAS)) {
+    if (!atravessa(dentro, fora)) continue
+    const ate = pelaMalha(malha, map, from, dentro, mascara)
+    const depois = ate.tipo === 'caminho' ? pelaMalha(malha, map, fora, to, mascara) : SEM_CAMINHO
+    if (ate.tipo === 'caminho' && depois.tipo === 'caminho') return { tipo: 'caminho', trechos: [...ate.trechos, fora, ...depois.trechos] }
+  }
+  return null
+}
+
+/**
+ * O caminho de `from` até `target` pelo que o jogador conhece, ou por que não
+ * há: `sem-caminho` (destino no escuro, fora do chão, ou nenhum caminho
+ * conhecido chega lá), `porta-trancada` ou `porta-fechada` (há caminho
+ * conhecido, mas passa por ela). Cada trecho termina num ponto inteiro (o
+ * último é o destino arredondado).
+ */
+export function caminhoConhecido(map: PathMap, from: Point & NoPiso, target: Point, area: KnownArea): CaminhoConhecido {
+  if (![from.x, from.y, target.x, target.y].every(Number.isFinite) || !mapaValido(map)) return SEM_CAMINHO
+  // O pedido ao host sai em px inteiros (como o arrasto): o caminho é conferido já arredondado.
+  const to = roundPoint(target)
+  const mascara = mascaraConhecida(map, area)
+  if (!mascara(to.x, to.y)) return SEM_CAMINHO
+  const malha = malhaDoJogador(map)
+  const r = pelaMalha(malha, map, from, to, mascara)
+  return r.tipo === 'caminho' ? r : (pelaFresta(malha, map, from, to, mascara) ?? r)
 }
 
 /** O passo com que o host amostra o chão de um trecho (`moveValidation`): as amostras daqui caem nas mesmas posições. */
@@ -291,7 +329,7 @@ function passoDaAmostra(map: PathMap): number {
  * é o fim de um trecho reto (o último é `to`). `null` quando não há caminho
  * conhecido (o motivo está em `caminhoConhecido`).
  */
-export function findKnownPath(map: PathMap, from: Point, target: Point, area: KnownArea): Point[] | null {
+export function findKnownPath(map: PathMap, from: Point & NoPiso, target: Point, area: KnownArea): Point[] | null {
   const r = caminhoConhecido(map, from, target, area)
   return r.tipo === 'caminho' ? r.trechos : null
 }
