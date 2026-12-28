@@ -294,9 +294,9 @@ export interface RolagemDaReacao {
   critico?: number
 }
 
-/** B34: um trecho do que aconteceu com o alvo, com a versão de quem não lê a ficha dele. */
+/** B34: um trecho do que aconteceu com uma ficha, com a versão de quem não a lê. */
 export interface TrechoDaFicha {
-  /** Como está no `disputa` ou no `reducaoDe` do alvo. */
+  /** Como está no texto que o leva (o `disputa` ou o `reducaoDe` do alvo, a `notaDosRequisitos` do golpe). */
   trecho: string
   /** O que entra no lugar; '' = nada. */
   publico: string
@@ -453,6 +453,8 @@ export interface GolpeDaBatalha {
    * reescrita alvo a alvo. Ausente = nada.
    */
   notaDosRequisitos?: string
+  /** B34: os trechos da `notaDosRequisitos` com outra versão para quem não lê a ficha (o teste na zona que o golpe deixou). */
+  segredosDaNota?: readonly TrechoDaFicha[]
 }
 
 /**
@@ -752,6 +754,11 @@ export const ROTULO_DO_NUMERO_MAX = 40
 export const NOME_DA_FORMA_MAX = 80
 /** F3: teto de um número da forma no fio (o mesmo do dano). */
 export const NUMERO_DA_FORMA_MAX = DANO_MAX
+
+/** B34: o alvo com mais estes trechos da ficha. Nenhum = o MESMO alvo. */
+export function comOsSegredos(alvo: AlvoDoGolpe, trechos: readonly TrechoDaFicha[]): AlvoDoGolpe {
+  return trechos.length === 0 ? alvo : { ...alvo, segredos: [...(alvo.segredos ?? []), ...trechos] }
+}
 
 /** O combate de quem ainda não fez nada nesta batalha. */
 export function combateVazio(): CombateDoPersonagem {

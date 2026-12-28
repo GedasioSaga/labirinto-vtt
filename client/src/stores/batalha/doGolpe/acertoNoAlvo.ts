@@ -2,7 +2,7 @@
  * O acerto no alvo, do golpe da batalha One Piece (saiu de `batalha/golpe.ts`, Fase 3): o dano final na ficha do alvo,
  * o que sai com o dano, a marca, a guarda, o "toma 0" e os cortes do dano. Funções puras sobre a mesa: não leem a store.
  */
-import type { AlvoDoGolpe, GolpeDaBatalha, SeloDaBatalha, TesteNaTela } from '../../../lib/batalha/combate'
+import { comOsSegredos, type AlvoDoGolpe, type GolpeDaBatalha, type SeloDaBatalha, type TesteNaTela } from '../../../lib/batalha/combate'
 import { efeitosDosTestes } from '../../../lib/batalha/efeitoDoTeste'
 import { acertoNaMarca, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../../lib/batalha/marca'
 import { soltosPeloDano } from '../../../lib/batalha/agarrao'
@@ -73,7 +73,7 @@ export function comNotaNoAlvo(alvo: AlvoDoGolpe, texto: string): AlvoDoGolpe {
 /** B34: o trecho que já está no alvo ganha a versão pública, se a ficha é de NPC (a de jogador diz os nomes a todos). */
 function comTrechoDaFicha(alvo: AlvoDoGolpe, dele: Personagem, trecho: string, publico: string): AlvoDoGolpe {
   if (dele.tipo !== 'npc' || trecho === '' || trecho === publico) return alvo
-  return { ...alvo, segredos: [...(alvo.segredos ?? []), { trecho, publico, de: dele.id }] }
+  return comOsSegredos(alvo, [{ trecho, publico, de: dele.id }])
 }
 
 /** A nota no alvo com a versão pública dela ('' = nada). */

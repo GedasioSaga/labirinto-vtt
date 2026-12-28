@@ -21,7 +21,7 @@ import { resistenciaDaFicha } from '../../../lib/batalha/resisteNaFicha'
 import { recursoDeVida, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 import { tecnicaPorId, tecnicasDe } from '../../../lib/batalha/leituraDaFicha'
 import { ajustesDaCura, curaQueCabe, notaDaCura } from '../../../lib/batalha/reacao'
-import { comNoFim, novoIdDeLinha, type Reversao, type TextosDaLinha, type TipoDaLinha } from '../../../lib/batalha/registro'
+import { comAsNotas, novoIdDeLinha, type Reversao, type TextosDaLinha, type TipoDaLinha } from '../../../lib/batalha/registro'
 import type { AutorDaAcao, CartaDaOrdem, TurnosDaCena } from '../../../lib/batalha/turnos'
 import { foraDaVezDoGolpe } from '../../../lib/batalha/foraDaVez'
 import { revelacaoAoUsar } from '../../../lib/habilidadeOculta'
@@ -450,6 +450,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
         testesDoGolpe.push(...daZona.testes.map((teste): TesteDaOrigem => ({ origem: 'zona', teste })))
         const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, daZona.nota)
         if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
+        if (daZona.segredos.length > 0) golpe = { ...golpe, segredosDaNota: daZona.segredos }
       }
       // L7 (MOV): a casa escolhida (o salto, o teleporte): quem usa vai até ela agora, com o Desfazer na linha do golpe.
       const doSalto = saltoDoGolpe(sceneKey, novos, golpe)
@@ -750,7 +751,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     // B34: a linha também diz quem ficou fora da área: quem não vê uma dessas fichas não a recebe, como com os alvos.
     const tokenIds = [...new Set([carta.tokenId, ...(golpe?.alvos.map((alvo) => alvo.tokenId) ?? []), ...(golpe?.foraDaArea ?? [])])]
     // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram no golpe ("Carga Magnética não sobe: já subiu 1 nesta rodada").
-    if (rastreado.notas.length > 0) textos = comNoFim(textos, ` (${rastreado.notas.join('; ')})`)
+    textos = comAsNotas(textos, rastreado.notas)
     // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.
     const atual = cenaDe(sceneKey) ?? cena
     gravarCena(sceneKey, {

@@ -41,7 +41,7 @@ export { sugestaoParaNpc, danoSugeridoDoAtaque } from './doGolpe/npc'
 export { acoesDaCarta, bonusDeQuemAge, contextoDosRequisitosDoGolpe, ctxDoItem, custoEmSp } from './doGolpe/contexto'
 export { tiposDaCausaDoCartao, tiposDoGolpe } from './doGolpe/dano'
 export { rolarReacao, resolverAlvo, passarSemDano, golpePendente } from './doGolpe/reacao'
-export { comOsTrechosPublicos, textoDaRolagem, textoDaReacaoComTecnica, textoDoGolpe, textosDoGolpe } from './doGolpe/textos'
+export { comOsTrechosPublicos, textosComOsTrechos, textoDaRolagem, textoDaReacaoComTecnica, textoDoGolpe, textosDoGolpe } from './doGolpe/textos'
 export type { ContextoDoGolpe, GolpeLancado, ContextoDaMesa, SugestaoDoNpc } from './doGolpe/tipos'
 
 /**

@@ -188,6 +188,25 @@ export function comNoFim({ texto, publico }: TextosDaLinha, mais: string): Texto
   return { texto: `${texto}${mais}`, ...(publico === undefined ? {} : { publico: { ...publico, texto: `${publico.texto}${mais}` } }) }
 }
 
+/** Uma nota do rastro no fim da linha ("Carga Magnética +1 (só nos golpes corpo a corpo)"). */
+export interface NotaDoRastro {
+  texto: string
+  /** B34: a ficha de NPC de onde ela sai, que só o mestre lê; `null` = todos leem. */
+  segredoDe: string | null
+}
+
+/** Os textos com as notas no fim, entre parênteses: todas no inteiro, e no público só as que todos leem. */
+export function comAsNotas(textos: TextosDaLinha, notas: readonly NotaDoRastro[]): TextosDaLinha {
+  const juntas = (quais: readonly NotaDoRastro[]): string => (quais.length === 0 ? '' : ` (${quais.map((nota) => nota.texto).join('; ')})`)
+  const donos = notas.flatMap((nota) => (nota.segredoDe === null ? [] : [nota.segredoDe]))
+  if (donos.length === 0) return comNoFim(textos, juntas(notas))
+  const publico = textos.publico ?? { texto: textos.texto, segredoDe: [] }
+  return {
+    texto: `${textos.texto}${juntas(notas)}`,
+    publico: { texto: `${publico.texto}${juntas(notas.filter((nota) => nota.segredoDe === null))}`, segredoDe: [...new Set([...publico.segredoDe, ...donos])] },
+  }
+}
+
 /** A linha riscada: `por` já é o nome que aparece ("Mestre", "Lia", "Mestre (em parte)"). Já desfeita: a mesma lista. */
 export function marcarDesfeita(registro: readonly LinhaDoRegistro[], linhaId: string, por: string, quando: number): readonly LinhaDoRegistro[] {
   const indice = registro.findIndex((linha) => linha.id === linhaId)

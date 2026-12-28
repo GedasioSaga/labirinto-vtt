@@ -37,7 +37,7 @@ import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante } from '..
 import { reagirComTecnica } from '../../lib/batalha/reacaoComTecnica'
 import { armasDe, limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDoDano, perfuracaoValida, rolarComVantagem, rolarODadoDaEsquiva, saidaDoPassar, saidasDaRolagem } from '../../lib/batalha/reacao'
-import { comNoFim, nomeDoAutor, type Reversao } from '../../lib/batalha/registro'
+import { comAsNotas, comNoFim, nomeDoAutor, type Reversao } from '../../lib/batalha/registro'
 import { cartaDaVez, contraGanhoAgora, type AcoesExtras, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { TelaDoPedido, VezEsperada } from '../../lib/batalha/ponte'
 import type { BatalhaDaCena, BatalhaState } from './tipos'
@@ -356,8 +356,8 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       }
       const atual = cenaDe(sceneKey) ?? cena
       // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram neste alvo vai no fim da linha do golpe.
-      const doAcumulador = rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`
-      const registro = comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, comNoFim(textosDoGolpe(novo, nomeDoToken), `${doAcumulador}${textoDosQueSairam(caidos?.nomes ?? [])}`), partes), turnos.golpes, novo, nomeDoToken)
+      const textos = comNoFim(comAsNotas(textosDoGolpe(novo, nomeDoToken), rastreado.notas), textoDosQueSairam(caidos?.nomes ?? []))
+      const registro = comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textos, partes), turnos.golpes, novo, nomeDoToken)
       gravarCena(sceneKey, { ...atual, turnos: novos, registro, efeitos: comEfeitos(atual.efeitos, efeitos), turnosRev: atual.turnosRev + 1 })
       avisarQuemCaiu(sceneKey, autor)
       return true

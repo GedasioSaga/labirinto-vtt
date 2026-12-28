@@ -12,14 +12,14 @@ import { motivoDeQuemReage, saidasTiradasDeQuemReage } from '../../../regras/bat
 import { comOBonusDosAcumuladores } from '../../../lib/batalha/acumuladorNaBatalha'
 import { valorDaParte, type Ajuste } from '../../../lib/ajusteDaFicha'
 import { curaComOsSelos, criticoDaReacao, esquivaComDesvantagem, notaDosSelosNaCura, vantagemDaReacao } from '../../../lib/batalha/condicoes'
-import { comOsTrechosPublicos, passarSemDano, textoDaReacaoComTecnica, textosDoGolpe } from '../../../lib/batalha/golpe'
+import { passarSemDano, textosComOsTrechos, textoDaReacaoComTecnica, textosDoGolpe } from '../../../lib/batalha/golpe'
 import { lerDano } from '../../../lib/batalha/formula'
 import { chavesDoDono, itemQueATecnicaGasta, mecanicaDoCartao, reacaoAMaoDe, rebatePertoDe, saidasTiradasPeloAtacante } from '../../../lib/batalha/mecanicasAMao'
 import { contaDaVolta, motivoDaReacaoComTecnica, motivoDasSaidasTiradas, MOTIVO_FICHA_SEM_PERSONAGEM, quantoVolta, reagirComTecnica, type PedidoDeTecnica } from '../../../lib/batalha/reacaoComTecnica'
 import { pegadaDaFicha } from '../../../lib/batalha/area'
 import { tecnicaPorId } from '../../../lib/batalha/leituraDaFicha'
 import { ajustesDaCura, rolarComVantagem, rolarODadoDaEsquiva } from '../../../lib/batalha/reacao'
-import { novoIdDeLinha, type Reversao, type TextosDaLinha } from '../../../lib/batalha/registro'
+import { comAsNotas, novoIdDeLinha, type Reversao } from '../../../lib/batalha/registro'
 import { contraGanhoAgora, type AutorDaAcao, type TurnosDaCena } from '../../../lib/batalha/turnos'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import type { VezEsperada } from '../../../lib/batalha/ponte'
@@ -432,9 +432,8 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     const atual = cenaDe(sceneKey) ?? cena
     const comOGolpe = { ...atual, registro: comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textosDoGolpe(golpeFeito, nomeDoToken), []), turnos.golpes, golpeFeito, nomeDoToken) }
     const quemReage = por === undefined ? textoDaReacaoComTecnica(depois, nomeDoToken) : `${nomeDoToken(por)} reage com ${depois.tecnica?.nome ?? 'técnica'} por ${nomeDoToken(depois.tokenId)}: o golpe não pega`
-    const doFim = textoDoItem + (notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`) + (rastreado.notas.length === 0 ? '' : ` (${rastreado.notas.join('; ')})`)
-    const textos: TextosDaLinha = { texto: quemReage + textoDoRebate + doFim }
-    if (trechosDoRebate.length > 0) textos.publico = { texto: quemReage + comOsTrechosPublicos(textoDoRebate, trechosDoRebate) + doFim, segredoDe: [...new Set(trechosDoRebate.map((trecho) => trecho.de))] }
+    const doFim = textoDoItem + (notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`)
+    const textos = comAsNotas(textosComOsTrechos(quemReage + textoDoRebate + doFim, trechosDoRebate), rastreado.notas)
     gravarCena(sceneKey, {
       ...comMudanca(comOGolpe, novos, { id: linhaId, tipo: 'reacao', ...textos, autor, tokenIds: [...new Set([reageTokenId, depois.tokenId, golpe.atacanteTokenId])], reversao: { tipo: 'composta', partes } }),
       efeitos: comEfeitos(atual.efeitos, efeitos),

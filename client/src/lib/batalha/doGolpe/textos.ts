@@ -137,6 +137,16 @@ export function comOsTrechosPublicos(texto: string, trechos: readonly TrechoDaFi
   }, texto)
 }
 
+/** De quem são os trechos, cada ficha uma vez. */
+function donosDosTrechos(trechos: readonly TrechoDaFicha[]): string[] {
+  return [...new Set(trechos.map((trecho) => trecho.de))]
+}
+
+/** B34: os textos de uma linha que não é a do golpe (a zona, a reação com técnica). Sem trecho: um texto só. */
+export function textosComOsTrechos(texto: string, trechos: readonly TrechoDaFicha[]): TextosDaLinha {
+  return trechos.length === 0 ? { texto } : { texto, publico: { texto: comOsTrechosPublicos(texto, trechos), segredoDe: donosDosTrechos(trechos) } }
+}
+
 function alvoNaVersaoPublica(alvo: AlvoDoGolpe): AlvoDoGolpe {
   const { segredos, disputa, reducaoDe, ...resto } = alvo
   if (segredos === undefined) return alvo
@@ -144,12 +154,15 @@ function alvoNaVersaoPublica(alvo: AlvoDoGolpe): AlvoDoGolpe {
   return { ...resto, ...(daDisputa === '' ? {} : { disputa: daDisputa }), ...(reducaoDe === undefined ? {} : { reducaoDe: comOsTrechosPublicos(reducaoDe, segredos) }) }
 }
 
-/** B34: a linha do golpe e, quando algum alvo tem trecho da ficha, a versão de quem não a lê. A troca vem antes do teto do registro. */
+/** B34: a linha do golpe e, quando um alvo ou a nota têm trecho da ficha, a versão de quem não a lê. A troca vem antes do teto do registro. */
 export function textosDoGolpe(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string, depois = ''): TextosDaLinha {
   const texto = textoDoGolpe(golpe, nomeDoToken, depois)
-  const segredoDe = [...new Set(golpe.alvos.flatMap((alvo) => (alvo.segredos ?? []).map((segredo) => segredo.de)))]
+  const daNota = golpe.segredosDaNota ?? []
+  const segredoDe = donosDosTrechos([...golpe.alvos.flatMap((alvo) => alvo.segredos ?? []), ...daNota])
   if (segredoDe.length === 0) return { texto }
-  return { texto, publico: { texto: textoDoGolpe({ ...golpe, alvos: golpe.alvos.map(alvoNaVersaoPublica) }, nomeDoToken, depois), segredoDe } }
+  const semOsNomes: GolpeDaBatalha = { ...golpe, alvos: golpe.alvos.map(alvoNaVersaoPublica) }
+  if (golpe.notaDosRequisitos !== undefined) semOsNomes.notaDosRequisitos = comOsTrechosPublicos(golpe.notaDosRequisitos, daNota)
+  return { texto, publico: { texto: textoDoGolpe(semOsNomes, nomeDoToken, depois), segredoDe } }
 }
 
 function textoDoGolpeSemBala(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string): string {
