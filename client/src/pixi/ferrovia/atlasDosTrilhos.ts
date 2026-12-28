@@ -457,7 +457,8 @@ const LEITO_DO_TIPO: Readonly<Record<TipoDoTrilho, NomeDaPintura | null>> = { ca
 export function aquecerPinturas(tipo: TipoDoTrilho): () => void {
   const { abertas: minhas, largar } = usar()
   const leito = LEITO_DO_TIPO[tipo]
-  const fila = (leito === null ? (['pecas'] as const) : (['pecas', leito] as const)).flatMap((nome) => minhas?.pegar(nome) ?? [])
+  const nomes: readonly NomeDaPintura[] = leito === null ? ['pecas'] : ['pecas', leito]
+  const fila = nomes.flatMap((nome) => minhas?.pegar(nome) ?? [])
   let desistir: (() => void) | null = null
   const pintar = (sobra: number): void => {
     desistir = null
