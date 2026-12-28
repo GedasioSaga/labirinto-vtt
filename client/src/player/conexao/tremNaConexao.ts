@@ -2,7 +2,7 @@
  * O TREM no jogador (28/12/2026, `net/protocoloDoTrem.ts`). Os vagões chegam cinco vezes por segundo: moram num objeto só, com ouvintes,
  * e não no estado da página, que se refaria inteira a cada vez. O estado muda quando o primeiro aparece e quando o último some.
  */
-import { PARTE_DA_CASA, PARTES_DO_GIRO, parseTremDoMestre, type RecusaDoTrem, type TremVistaHostMessage } from '../../net/protocoloDoTrem'
+import { PARTE_DA_CASA, PARTES_DO_GIRO, parseTremDoMestre, type RecusaDoTrem, type TremVistaHostMessage, type VagaoNoFio } from '../../net/protocoloDoTrem'
 import type { PlayerMessage } from '../../net/protocol'
 import type { PortasAbertas } from '../../regras/ferrovia/estacao'
 import type { CargaDoMinerio, TipoDeVagao } from '../../types/mapa/trens'
@@ -74,6 +74,12 @@ const QUADROS = 6
 /** O relógio da máquina dela pode correr mais devagar que o do mestre: a folga cresce este tanto por mensagem. */
 const DERIVA_MS = 2
 
+/** O vagão do fio, de volta a casas e radianos. */
+const vagaoDoFio = ([n, x, y, giro, de, ate, andando, portas]: VagaoNoFio): readonly [number, VagaoNaTela] => [
+  n,
+  { x: x / PARTE_DA_CASA, y: y / PARTE_DA_CASA, ang: (giro / PARTES_DO_GIRO) * Math.PI * 2, de, ate, andando: andando === 1, portas: portas ?? 0 },
+]
+
 export function criarTrensNaPagina(relogio: () => number): TrensNaPagina & { receber: (msg: TremVistaHostMessage) => void } {
   let quadros: QuadroDosTrens[] = []
   const caras = new Map<number, CaraDoVagao>()
@@ -92,7 +98,7 @@ export function criarTrensNaPagina(relogio: () => number): TrensNaPagina & { rec
         caras.set(n, { tipo, comprimento, largura, fumaca, balanco, som, apito, ...(cor === '' ? {} : { cor }), ...(carga === '' ? {} : { carga }) })
       }
       // Sem a cara não há o que desenhar: o vagão que veio sem ela fica de fora.
-      const vagoes = new Map(v.filter(([n]) => caras.has(n)).map(([n, x, y, giro, de, ate, andando, portas = 0]) => [n, { x: x / PARTE_DA_CASA, y: y / PARTE_DA_CASA, ang: (giro / PARTES_DO_GIRO) * Math.PI * 2, de, ate, andando: andando === 1, portas }]))
+      const vagoes = new Map(v.filter(([n]) => caras.has(n)).map(vagaoDoFio))
       for (const n of [...caras.keys()]) if (!vagoes.has(n)) caras.delete(n)
       const agora = relogio()
       folga = folga === null ? agora - t : Math.min(agora - t, folga + DERIVA_MS)
