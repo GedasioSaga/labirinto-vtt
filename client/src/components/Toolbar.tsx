@@ -15,7 +15,6 @@ import {
 } from './labels'
 import { TOOL_SHORTCUTS } from '../lib/keymap'
 import { isContinente } from '../lib/marcadorDeContinente'
-import { movimentoReduzido } from '../lib/movimento'
 import { useMapStore } from '../stores/mapStore'
 import { placeHint, type HintPlacement } from './hintPlacement'
 import {

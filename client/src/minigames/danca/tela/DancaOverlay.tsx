@@ -102,7 +102,7 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
           enviarToques: (lote) => void acoesRef.current.dancaToques(lote),
           enviarFim: (placar) => void acoesRef.current.dancaFim(placar),
         },
-        reduzido: movimentoReduzido,
+        movimentoReduzido,
         ambiente,
       ),
   )
