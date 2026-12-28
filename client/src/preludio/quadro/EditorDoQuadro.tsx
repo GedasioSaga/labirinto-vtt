@@ -52,6 +52,7 @@ import { QuadroEsperando } from './esperando'
 import { TransformarAImagem } from './TransformarAImagem'
 import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from './quadroAtivo'
 import { vagaDoCartao } from './vagaDoCartao'
+import { quadroSegueAsAnimacoes } from './animacoesDoQuadro'
 import { movimentoReduzido } from '../../lib/movimento'
 
 /**
@@ -482,6 +483,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
 
   const aoMontar = (montado: Editor) => {
     montado.user.updateUserPreferences(preferenciasAoAbrir(getUserPreferences()))
+    const pararDeSeguirAsAnimacoes = quadroSegueAsAnimacoes(montado)
     // O quadro nascido no Prelúdio: a primeira página ganha nome em português, fora do desfazer e antes de marcar a abertura (o importado fica como veio).
     if (quadro.origem === undefined && !somenteVer) {
       const paginas = montado.getPages()
@@ -518,6 +520,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     const pararMontagem = montagem.comecar(montado, { aoPrimeiroQuadro: () => setComBarras(true), aoTerminar: () => setInteiro(true) })
     return () => {
       pararMontagem()
+      pararDeSeguirAsAnimacoes()
       const { x, y, z } = montado.getCamera()
       cameras.set(id, { x, y, z })
       pararAtalhos()
