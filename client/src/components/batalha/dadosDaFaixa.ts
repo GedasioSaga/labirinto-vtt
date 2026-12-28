@@ -578,13 +578,11 @@ export interface LinhaNaTela {
 /**
  * Como o MESTRE lê as vidas das linhas: todo mundo, com o nome da carta ("Urso 2"). A mesma ficha em dois bonecos divide
  * a vida, então ali vale o nome dela, e não o de um deles. Quem não tem carta (o invocado do bando) vai com o nome da ficha.
- * `semVida`: a ficha cuja vida não se mostra (o Judge de vida infinita, na Arena).
  */
-export function leitorDoMestre(cartas: readonly Pick<DadosDaCarta, 'personagemId' | 'tokenId' | 'nome'>[], personagens: readonly Personagem[], sistema: SistemaDeRpg | null, semVida: string | null = null): LeitorDasVidas {
+export function leitorDoMestre(cartas: readonly Pick<DadosDaCarta, 'personagemId' | 'tokenId' | 'nome'>[], personagens: readonly Personagem[], sistema: SistemaDeRpg | null): LeitorDasVidas {
   return {
     recursos: recursosDaVida(sistema),
     nomeDe: (personagemId) => {
-      if (personagemId === semVida) return null
       const daFicha = cartas.filter((carta) => carta.personagemId === personagemId)
       const umBonecoSo = daFicha.length > 0 && daFicha.every((carta) => carta.tokenId === daFicha[0].tokenId)
       return (umBonecoSo ? daFicha[0].nome : personagens.find((personagem) => personagem.id === personagemId)?.nome) ?? daFicha[0]?.nome ?? NOME_SEM_FICHA

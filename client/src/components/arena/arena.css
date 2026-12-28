@@ -506,8 +506,10 @@
 @container ar-pg (max-width: 599px) {
   .ar-montagem { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 1180px) {
+/* Com o Desfazer e a chave "A cada rodada", a frase das cópias só cabe na janela larga. */
+@media (max-width: 1399px) {
   .ar-barra__aviso { display: none; }
+  .ar-barra__acoes { margin-left: auto; }
 }
 @media (max-width: 760px) {
   .ar-comecar { align-items: stretch; max-width: none; width: 100%; }

@@ -366,7 +366,7 @@ export function registrarAjuste(registro: readonly LinhaDoRegistro[], ajuste: Aj
 }
 
 /** As partes da linha velha com as novas por cima: o `de` fica o de quando começou, o `para` é o último. Ida e volta sai. */
-function juntarPartes(velhas: readonly ParteDaFicha[], novas: readonly ParteDaFicha[]): ParteDaFicha[] {
+export function juntarPartes(velhas: readonly ParteDaFicha[], novas: readonly ParteDaFicha[]): ParteDaFicha[] {
   const juntas = velhas.map((parte) => ({ ...parte }))
   for (const nova of novas) {
     const igual = juntas.find((parte) => parte.parte === nova.parte && parte.chave === nova.chave)

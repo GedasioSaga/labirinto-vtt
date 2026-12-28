@@ -51,9 +51,12 @@ function ouvir(ouvinte: () => void): () => void {
   }
 }
 
+/** Desenhado sem janela (o HTML pronto dos testes): recolhido. */
+const semJanela = () => false
+
 /** Se o registro está aberto, e a troca (que vale em todo lugar e fica para a próxima vez). */
 export function useRegistroAberto(): [aberto: boolean, trocar: () => void] {
-  const aberto = useSyncExternalStore(ouvir, registroAberto)
+  const aberto = useSyncExternalStore(ouvir, registroAberto, semJanela)
   const trocar = useCallback(() => abrirRegistro(!registroAberto()), [])
   return [aberto, trocar]
 }
