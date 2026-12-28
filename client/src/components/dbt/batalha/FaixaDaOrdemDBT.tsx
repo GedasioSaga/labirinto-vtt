@@ -9,6 +9,7 @@ import './batalhaDBT.css'
 import { NOME_DA_SITUACAO, NOME_DO_VOO } from './dadosDaBatalhaDBT'
 import type { CartaNaFaixaDBT, DadosDaFaixaDBT, RecursoNaFaixaDBT } from './dadosDaFaixaDBT'
 import { RegistroDBT, type LinhaNaTelaDBT } from './RegistroDBT'
+import { movimentoReduzido } from '../../../lib/movimento'
 
 /**
  * A FAIXA DA ORDEM DOS TURNOS NO MAPA, Dragon Ball (seção 19): o mesmo
@@ -62,11 +63,6 @@ const VIZINHO_ABRINDO = `translate ${VOLTA_MS}ms ${CURVA_DA_VOLTA}`
 const FOLGA_DA_VEZ_PX = 4
 /** O brilho da carta quando a forma liga: `brightness` 1,8 → 1. */
 const BRILHO_DA_FORMA_MS = 600
-
-/** Sem `matchMedia` (jsdom, WebView antiga) vale o movimento normal. */
-function movimentoReduzido(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 interface Arrasto {
   li: HTMLElement

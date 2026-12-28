@@ -12,6 +12,7 @@ import { PlayerChat } from './PlayerChat'
 import { PlayerPlacesTab } from './PlayerPlacesTab'
 import type { VisitedPlace } from './playerPlaces'
 import { PlayerCluesByPlace } from './PlayerCluesByPlace'
+import { EscolhaDeMovimento } from '../components/animacoes/EscolhaDeMovimento'
 import { DiceFeed, DiceForm, type DiceFeedRoll } from '../components/DiceControls'
 import { PlayerMapShare } from './PlayerMapShare'
 import { PlayerMarcacoes } from './PlayerMarcacoes'
@@ -873,6 +874,7 @@ export function PlayerPanel({
                 />
                 <span>Efeitos do corpo (vida baixa, veneno, bêbado)</span>
               </label>
+              <EscolhaDeMovimento onde="navegador" />
             </section>
             {/* No pé da aba: sair é a última coisa que se faz na mesa. */}
             {onSignOut !== undefined && <SignOutButton onSignOut={onSignOut} />}

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { corteDaTorre, rotuloDoPonto, type CorteCena, type CorteJogador, type PontoDoCorte } from '../lib/corteDaTorre'
+import { movimentoReduzido } from '../lib/movimento'
 import type { MapData } from '../types/map'
 import { CloseIcon } from './icons'
 
@@ -54,7 +55,7 @@ export function CorteDaTorreDialog({ scenes, maps, players, onPickScene, onPickP
     ;(current ?? focusablesIn(box)[0] ?? box)?.focus()
     // `animate` não existe em jsdom, e quem pediu menos movimento não recebe nenhum.
     if (!box || typeof box.animate !== 'function') return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return
+    if (movimentoReduzido()) return
     box.animate([{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ENTER_MS, easing: 'ease-out' })
   }, [])
 

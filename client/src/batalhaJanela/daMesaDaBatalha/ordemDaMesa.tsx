@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import type { CartaNoEspelho, VezNoEspelho } from '../tipos'
 import { Avatar, Barra, Mini, Seta } from './pecas'
+import { movimentoReduzido } from '../../lib/movimento'
 
 /**
  * A ORDEM NA MESA (corte da Fase 3 de `MesaDaBatalha.tsx`): a linha de cada carta (retrato, recursos, etiqueta e o Dar
@@ -34,7 +35,7 @@ export function useOrdemQueDesliza(lista: RefObject<HTMLOListElement | null>, as
     }
     const anteriores = antes.current
     antes.current = agora
-    if (anteriores === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (anteriores === null || movimentoReduzido()) return
     const movidos: HTMLElement[] = []
     for (const item of itens) {
       const de = anteriores.get(item.dataset.flip ?? '')

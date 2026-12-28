@@ -11,6 +11,7 @@ import { MotorDeAbrir, type AmbienteDoMotor, type FaseDoMotor } from './motor'
 import { armazemDoNavegador, gravarPreferencias, lerPreferencias, type ArmazemDeAbrir, type PreferenciasDeAbrir } from './preferencias'
 import { FRASE_DO_SUSTO, linhaDaArmadilha, resumoDoAchado, textoDasMoedas } from './textos'
 import { MiniaturaDoItem } from '../../../components/MiniaturaDoItem'
+import { movimentoReduzido, ouvirMovimento } from '../../../lib/movimento'
 import './abrir.css'
 
 /** O que o host decidiu ao abrir (chega depois do `aoVencer`). */
@@ -118,10 +119,6 @@ export function JogoDeAbrirOverlay(props: JogoDeAbrirOverlayProps): JSX.Element 
 
 type Tela = FaseDoMotor | 'recusa'
 
-function movimentoReduzido(): MediaQueryList | null {
-  return typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
-}
-
 /**
  * Encaixa a cena (canvas + dica) no palco: escala inteira a partir de 2x
  * (pixel nítido), fracionária abaixo disso (celular), como o `usarEncaixe` da
@@ -174,7 +171,7 @@ function TelaDeAbrir({
   aoFecharRef.current = aoFechar
   const desfechoRef = useRef(desfecho)
   desfechoRef.current = desfecho
-  const [motor] = useState(() => new MotorDeAbrir(jogo, dificuldade, String(semente), { ambiente, robo, direto, reduzido: movimentoReduzido()?.matches === true }))
+  const [motor] = useState(() => new MotorDeAbrir(jogo, dificuldade, String(semente), { ambiente, robo, direto, reduzido: movimentoReduzido() }))
   const inst = useSyncExternalStore(motor.assinar, motor.lerInstantaneo)
   const armazemDaTela = useMemo(() => (armazem === undefined ? armazemDoNavegador() : armazem), [armazem])
   const [prefs, setPrefs] = useState<PreferenciasDeAbrir>(() => lerPreferencias(armazemDaTela))
@@ -242,13 +239,11 @@ function TelaDeAbrir({
       primeiraEntrada: () => setDicaVisivel(false),
     }
     motor.iniciar()
-    const consulta = movimentoReduzido()
-    const mudou = (): void => {
-      motor.reduzido = consulta?.matches === true
-    }
-    consulta?.addEventListener('change', mudou)
+    const pararDeOuvirOMovimento = ouvirMovimento(() => {
+      motor.reduzido = movimentoReduzido()
+    })
     return () => {
-      consulta?.removeEventListener('change', mudou)
+      pararDeOuvirOMovimento()
       motor.destruir()
       audioRef.current?.fechar()
       audioRef.current = null
