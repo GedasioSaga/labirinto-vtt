@@ -16,7 +16,7 @@ import './aoAcionar.css'
 const TEXTOS = {
   eco: 'Eco',
   sobreEco: 'A coisa pesada que isto move é sentida longe daqui.',
-  semAlvo: 'O eco só sai com porta, comporta, grade, jaula ou portão. A frase de quem puxou vale sempre.',
+  semAlvo: 'O eco só sai com porta, comporta, grade, jaula ou portão. A frase de quem puxou só aparece quando isto faz alguma coisa.',
   noLugar: 'No lugar',
   sobreNoLugar: 'Quem vê a coisa se mexer vê a poeira cair, sente o tremor e ouve a pedra raspar.',
   porPerto: 'Por perto',
