@@ -1,5 +1,5 @@
 import { toWorld, allScenes, type HostScene, type HostWorld } from './mundoDaSessao'
-import { activeConcealRings, pinCardForPlayer, pinClueForPlayer, memoryVetoRings, playerEyeTokens, planOfWholeMap, roomOutlineOutsideZones, giftableRoomsOf, type PlayerClueContent } from '../../lib/fogFilter'
+import { activeConcealRings, pinCardForPlayer, pinClueForPlayer, memoryVetoRings, playerEyeTokens, planOfWholeMap, roomOutlineOutsideZones, giftableRoomsOf, type PlayerClueContent, zonaAbertaA } from '../../lib/fogFilter'
 import { addToSet, pistaDaFala, roomLeavesMark } from './utilidadesDaSessao'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
@@ -239,7 +239,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       // PISOS: a memória é a do piso que ele vê, e o veto é o desse piso.
       // SALA SECRETA (N3): a fechada para ele entra como chão vazio (o recorte não manda nada de dentro); a aberta, não.
       const pisoDele = floorMapOf(playerId, map)
-      markAll(memory.exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms))
+      markAll(memory.exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms, zonaAbertaA(playerId, secretReveals)))
       // A memória muda no lugar (mesmo objeto): sem isto, o broadcast a acharia igual.
       lastViews.delete(playerId)
       forgetSentView(playerId)
@@ -277,7 +277,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       const target = memoryFor(playerId, scene.map, world)
       // SALA SECRETA (N3): a fechada para ele passa como chão vazio; a que já abriu para ele, não.
       const pisoDele = floorMapOf(playerId, scene.map)
-      const blocked = memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), target.secretRooms)
+      const blocked = memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), target.secretRooms, zonaAbertaA(playerId, secretReveals))
       // FORA DO CHÃO (N6): o colega pode lembrar o lado de fora de quando a cena era "Livre"; sai só do que chega.
       let chaoDele: FloorPiece[] | undefined
       const oChaoDele = (): FloorPiece[] => (chaoDele ??= chaoDaVisaoDe(playerId, scene.map, target))
@@ -334,7 +334,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       const wanted = new Set(roomIds)
       // Mesmo veto do "Revelar planta": teto e a sala secreta que já abriu para ele não viram
       // explorados; a secreta fechada e a zona oculta viram chão, como na visão (N3 e 0.6.39).
-      const blocked = memoryVetoRings(map, playerEyeTokens(map, playerId, ownership, loansFor(playerId)), existingMemory(playerId, map, 0)?.secretRooms)
+      const blocked = memoryVetoRings(map, playerEyeTokens(map, playerId, ownership, loansFor(playerId)), existingMemory(playerId, map, 0)?.secretRooms, zonaAbertaA(playerId, secretReveals))
       const scratch = blankExploration(dimsOf(map))
       // A Sala toda debaixo da zona oculta continua fora: dá-la contaria ao jogador que ela existe.
       const naoMarca = [...activeConcealRings(map), ...blocked]

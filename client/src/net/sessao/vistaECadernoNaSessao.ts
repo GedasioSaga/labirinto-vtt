@@ -135,6 +135,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
     auras: aurasDoMapa(here.map, world),
     preludio: leitorPara(playerId),
     gente: genteQueSegue(playerId, here),
+    viagem: here.viagem,
     ...avisosQueSeguem(playerId, here),
   })
 

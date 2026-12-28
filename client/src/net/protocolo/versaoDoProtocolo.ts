@@ -480,5 +480,9 @@
  * 27/12/2026 (os marcados da mira), aditivo. `batalha.mira` leva `alvos`, as fichas que a jogadora marcou, até `ALVOS_MAX`: o
  * mestre pinta de vermelho a casa delas no mapa dele. Não vão em `batalha.miraNaMesa`: os outros jogadores seguem sem saber
  * quem ela mira. O mestre antigo os ignora; a página antiga não os manda, e o mestre vê só as casas, como era.
+ *
+ * 27/12/2026 (o fundo que corre, `protocoloDaViagem.ts`), aditivo. Mestre -> jogador: `fundo.viagem`, só a quem está dentro de
+ * um veículo que anda (vazia = parou). `vista.predio` leva `fora.vida`, a força do fundo que se mexe. A página antiga ignora os
+ * dois e vê o fundo parado.
  */
 export const PROTOCOL_VERSION = 1

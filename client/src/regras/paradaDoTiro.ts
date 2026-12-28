@@ -16,8 +16,9 @@ import { mapaComVaoDasPortas } from './vaoDaPorta'
  * de `regras/canhao.ts` (`paradaDaBala`, `atingidos`); aqui mora só o que lê o mapa. A parede da torre ou do cômodo da peça
  * deixa o tiro sair (`muretaDoCanhao.ts`).
  *
- * Cada tela passa o mapa que ela tem. O do mestre é inteiro. O da jogadora é o recorte dela: a parede que ela não conhece
- * não segura a mira, e a bala para lá do mesmo jeito.
+ * Cada tela passa o mapa que ela tem. O do mestre é inteiro. O da jogadora é o recorte dela: a parede que a névoa ainda cobre
+ * não segura a mira, e a bala para lá do mesmo jeito. O tiro dela, quem conta é o mestre, no mapa como ela o conhece
+ * (`comoElaConhece`, `lib/nevoa/escondidoDela.ts`); quem a bala pega e a porta que ela arromba saem do mapa inteiro.
  */
 
 const guardados = new WeakMap<MapData, Map<string, readonly TrechoDoTiro[]>>()

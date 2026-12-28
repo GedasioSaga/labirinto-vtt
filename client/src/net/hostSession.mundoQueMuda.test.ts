@@ -13,7 +13,8 @@ import { createHostSession, DOOR_TOGGLE_MIN_INTERVAL_MS, type HostResult } from 
  *
  * Volta 2 do conselho, os RECADOS: a Lara, que VÊ a porta da cozinha trancar, lê "Uma porta trancou."; o Caio, do
  * outro lado do muro e atrás de um biombo, só OUVE a porta escondida: "Você ouve uma tranca.". Nenhum recado diz o
- * estado, o valor nem qual porta, e o Desfazer do mestre recolhe o recado das duas telas.
+ * estado, o valor nem qual porta, e o Desfazer do mestre recolhe o recado das duas telas. A porta que o recorte não entrega
+ * a ela não se ouve, nem de perto.
  */
 const CODE = 'AB12CD'
 const ENERGIA = 'estado_energia_4f1'
@@ -143,6 +144,38 @@ describe('o mundo que muda não vaza para o jogador', () => {
     const adega = (y0: number): Region => ({ ...despensa, points: [{ x: 60, y: y0 }, { x: 260, y: y0 }, { x: 260, y: 600 }, { x: 60, y: 600 }] })
     expect(recado({ regions: [adega(380)] }), 'solta, com o meio na sala secreta').toEqual([])
     expect(recado({ regions: [adega(400)] }), 'solta, em cima da borda').toEqual(['Uma porta trancou.'])
+  })
+
+  it('a porta que ela não conhece (zona oculta, sala secreta, passagem por achar) não se ouve; a mesma porta às claras, sim', () => {
+    const biombo = parede('biombo-da-lara', 0, 320, 500, 320, null)
+    const comBiombo = (mexe: (porta: Wall) => Wall, extra: Partial<MapData> = {}): MapData => {
+      const base = salao()
+      return { ...base, walls: [...base.walls.map((w) => (w.id === 'porta-cozinha' ? { ...mexe(w), id: 'segredo-porta' } : w)), biombo], ...extra }
+    }
+    const laraEm = (map: MapData, y: number): MapData => ({ ...map, tokens: map.tokens.map((t) => (t.id === 'lara' ? { ...t, y } : t)) })
+    /** As telas que ela teve até aqui, na ordem; a Energia cai na última. */
+    const recado = (...telas: [MapData, ...MapData[]]): string[] => {
+      let n = 0
+      const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => `id-${(n += 1)}` })
+      const welcome = s.handleMessage('c1', { type: 'join', code: CODE, name: 'Lara' }, telas[0]).outbound[0]?.msg
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(welcome.playerId, 'lara')
+      for (const tela of telas) s.broadcast(tela)
+      const agora = telas[telas.length - 1] ?? telas[0]
+      const r = s.recadosDoMundo(agora, aplicarEstadoNoMapa(agora, ENERGIA, 'Desligada'))
+      return r.outbound.flatMap((o) => (o.msg.type === 'scene.note' ? [o.msg.text] : []))
+    }
+    const quadro = [{ x: 120, y: 400 }, { x: 280, y: 400 }, { x: 280, y: 600 }, { x: 120, y: 600 }]
+    const adega: Region = { id: 'segredo-adega', tag: 'sala', fillColor: '#333333', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'segredo-adega' }, secret: true, points: quadro }
+    const zona = { id: 'segredo-zona', name: 'segredo-zona', revealed: false, points: [{ x: 100, y: 350 }, { x: 300, y: 350 }, { x: 300, y: 600 }, { x: 100, y: 600 }] }
+    const asClaras = comBiombo((w) => w)
+    expect(recado(asClaras), 'o controle').toEqual(['Você ouve uma tranca.'])
+    expect(recado({ ...asClaras, concealZones: [zona] }), 'na zona oculta').toEqual([])
+    expect(recado(comBiombo((w) => ({ ...w, regionId: adega.id }), { regions: [adega] })), 'na sala secreta').toEqual([])
+    // Ela viu ali uma parede, voltou para trás do biombo, e o mestre revelou a passagem: para ela, segue parede.
+    const comoParede = comBiombo((w) => ({ ...w, door: w.door === null ? null : { ...w.door, secret: true } }))
+    expect(recado(laraEm(comoParede, 360), comoParede, asClaras), 'na passagem por achar').toEqual([])
+    expect(recado(laraEm(asClaras, 360), asClaras), 'o controle, de quem já viu a porta').toEqual(['Você ouve uma tranca.'])
   })
 
   it('a luz que não está no mapa dela (zona oculta, sala secreta, teto fechado, presa em ficha escondida) não vira "A luz apagou."', () => {

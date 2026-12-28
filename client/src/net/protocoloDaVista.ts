@@ -6,7 +6,7 @@
  * Jogador antigo ignora o tipo.
  */
 import type { AlturaDoPiso, FundoDaAbertura, Periodo, RegionPoint } from '../types/map'
-import { COR_DO_FUNDO } from '../regras/fundoDaCena'
+import { COR_DO_FUNDO, VIDA_MAX, VIDA_MIN } from '../regras/fundoDaCena'
 import { ehNumeroFinito, isRecord } from '../lib/fio/validar'
 
 /** Teto do que a página aceita: 20 andares, 16 aberturas, e as formas de cada uma. */
@@ -41,6 +41,8 @@ export interface ForaNoFio {
   readonly escuro: number
   readonly mexe: number
   readonly beirada: boolean
+  /** "O fundo se mexe", de 10 a 100. Ausente = parado. */
+  readonly vida?: number
   /** FUNDO NO LUGAR DO ESCURO: o que ela não vê nem lembra mostra o fundo, por igual. Ausente = o preto. */
   readonly noEscuro?: true
 }
@@ -102,7 +104,8 @@ function lerForaNoFio(v: unknown): ForaNoFio | null {
   if (!ehNumeroFinito(tamanho) || !ehNumeroFinito(desfoque) || !ehNumeroFinito(escuro) || !ehNumeroFinito(mexe)) return null
   const cor = typeof v.cor === 'string' && COR_DO_FUNDO.test(v.cor) ? v.cor : undefined
   const hora = v.hora === 'dia' || v.hora === 'tarde' || v.hora === 'noite' ? v.hora : undefined
-  return { paisagem: v.paisagem, ...(cor === undefined ? {} : { cor }), ...(hora === undefined ? {} : { hora }), tamanho, desfoque, escuro, mexe, beirada: v.beirada !== false, ...(v.noEscuro === true ? { noEscuro: true as const } : {}) }
+  const vida = ehNumeroFinito(v.vida) && v.vida >= VIDA_MIN && v.vida <= VIDA_MAX ? v.vida : undefined
+  return { paisagem: v.paisagem, ...(cor === undefined ? {} : { cor }), ...(hora === undefined ? {} : { hora }), tamanho, desfoque, escuro, mexe, beirada: v.beirada !== false, ...(vida === undefined ? {} : { vida }), ...(v.noEscuro === true ? { noEscuro: true as const } : {}) }
 }
 
 function lerBaixoNoFio(v: unknown): BaixoNoFio | null {
