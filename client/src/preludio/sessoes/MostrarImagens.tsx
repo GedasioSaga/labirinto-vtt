@@ -73,6 +73,7 @@ export function MostrarImagens({ imagens, campanhaId, rotulo }: MostrarImagensPr
   // Quem saiu não vira "para todos" em silêncio: a escolha fica, e o botão para.
   const saiu = para !== null && !jogadores.some(({ id }) => id === para.id)
   const motivo = daMesa ?? (saiu ? `${para.nome} não está mais na mesa. Escolha para quem mostrar.` : null)
+  const fora = para !== null && jogadores.some(({ id, agora }) => id === para.id && !agora)
   const ocupado = [...andamentos.values()].some(({ t }) => t === 'mandando')
 
   const mostrar = async ({ formaId, midia, recorte }: ImagemNaLista) => {
@@ -103,14 +104,15 @@ export function MostrarImagens({ imagens, campanhaId, rotulo }: MostrarImagensPr
           {jogadores.map(({ id, nome, agora }) => (
             <option key={id} value={id}>
               só para {nome}
-              {agora ? '' : ' (fora, vê no chat quando voltar)'}
+              {agora ? '' : ' (fora da mesa)'}
             </option>
           ))}
           {saiu && <option value={para.id}>só para {para.nome} (saiu da mesa)</option>}
         </select>
       </label>
       <p id={aviso} className="pr-quieto">
-        {motivo ?? 'Abre grande na tela deles e fica no chat. O que está por cima da imagem no quadro não vai junto.'}
+        {motivo ??
+          `${fora ? `${para.nome} está fora da mesa: vê no chat quando voltar.` : 'Abre grande na tela deles e fica no chat.'} O que está por cima da imagem no quadro não vai junto.`}
       </p>
       <ul className="pr-imagens__lista" aria-label={rotulo} aria-describedby={aviso}>
         {imagens.map((imagem, indice) => {
