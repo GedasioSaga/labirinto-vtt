@@ -5,36 +5,31 @@ import {
   Box,
   Tldraw,
   createShapeId,
-  createTLStore,
-  defaultShapeUtils,
   getSnapshot,
   getUserPreferences,
-  loadSnapshot,
   useValue,
   type Editor,
   type TLAnyShapeUtilConstructor,
   type TLArrowShape,
-  type TLAssetStore,
-  type TLEditorSnapshot,
   type TLEventInfo,
   type TLImageShape,
   type TLShapeId,
-  type TLStore,
 } from 'tldraw'
 import 'tldraw/tldraw.css'
 import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { comLigacao, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, setasDasLigacoes, tiposParaSugerir } from '../../lib/preparo/ligacoes'
 import { lerRegistros } from '../../lib/preparo/leituraDoQuadro'
-import { caminhosSemMidia, ehPlanta, extensaoDaImagem, fotoComMidia, gravarMidiaDoQuadro, midiaDoAsset, midiaNaTabela, tabelaDeMidiaDasImportacoes } from '../../lib/preparo/quadros'
-import type { Ligacao, Quadro, Verbete } from '../../lib/preparo/tipos'
+import { midiaDoAsset } from '../../lib/preparo/quadros'
+import type { Ligacao, Verbete } from '../../lib/preparo/tipos'
+import { guardarVersao } from '../../lib/preparo/versoesDoQuadro'
 import { NoPainel } from '../aoLado/noPainel'
 import { useLigacoes } from '../estado/ligacoes'
 import { mudarLigacoes, useBloqueioDasLigacoes } from '../estado/mudarLigacoes'
 import { agendarGravacaoDeFora, usePreludio } from '../estado/preludio'
-import { prepararMidia, urlDaMidia } from '../midia'
-import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, UTILS_DOS_CARTOES, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
+import { UTILS_PROPRIOS, abrirQuadro, type Abertura, type QuadroQueAbriu } from './abrirQuadro'
+import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
 import { useCampanhaDoQuadro } from './campanhaDoQuadro'
-import { chaveDaGravacaoDoQuadro, gravarQuadroAtual, lerQuadroAtual, useQuadros } from './estadoDosQuadros'
+import { chaveDaGravacaoDoQuadro, motivo, TRAVADO, useQuadros } from './estadoDosQuadros'
 import { exportarQuadro, type FormatoDeExportacao } from './exportarQuadro'
 import { GavetaDeVerbetes } from './GavetaDeVerbetes'
 import { criarGravadorDoQuadro } from './gravadorDoQuadro'
@@ -49,12 +44,14 @@ import { abrirVerbeteDoQuadro } from './irAoQuadro'
 import { lerSimOuNao, useVistaGuardada } from '../vistaGuardada'
 import { ContarAEscolha } from './ContarAEscolha'
 import { preferenciasAoAbrir } from './temaDoQuadro'
-import { UTILS_DA_PLANTA, definirResolvedoresDaPlanta } from './planta'
+import { definirResolvedoresDaPlanta } from './planta'
 import { QuadroEsperando } from './esperando'
 import { TransformarAImagem } from './TransformarAImagem'
 import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from './quadroAtivo'
 import { vagaDoCartao } from './vagaDoCartao'
 import { quadroSegueAsAnimacoes } from './animacoesDoQuadro'
+import { quandoFoi, VersoesDoQuadro } from './VersoesDoQuadro'
+import { gravarOQuadroAberto, voltarOQuadro, type VersaoParaEscolher } from './voltarOQuadro'
 import { movimentoReduzido } from '../../lib/movimento'
 
 /**
@@ -78,6 +75,8 @@ import { movimentoReduzido } from '../../lib/movimento'
  *   ligações), a pergunta "criar a ligação?" quando o mestre liga dois cartões
  *   com uma seta, a busca (Ctrl+K) achando cartões, a câmera que volta onde
  *   estava e o alvo vindo de uma citação no texto.
+ * - Voltar a uma versão (`voltarOQuadro.ts`) troca o arquivo e abre o quadro de
+ *   novo, do disco: nada do editor de antes (desfazer, levas, relógio) sobra.
  * - P5: o quadro grande entra em levas (`montagemEmPartes.ts`): as barras do
  *   tldraw um quadro de tela depois do quadro, e a gaveta só depois de tudo.
  */
@@ -92,24 +91,18 @@ export interface EditorDoQuadroProps {
   alvo?: string
 }
 
-const UTILS_PROPRIOS: TLAnyShapeUtilConstructor[] = [...UTILS_DOS_CARTOES, ...UTILS_DA_PLANTA]
 /** O `<Tldraw>` soma os padrões a estes sozinho, e a moldura entra no lugar da dele. */
 const UTILS_DO_QUADRO: TLAnyShapeUtilConstructor[] = [MolduraDoQuadroUtil, ...UTILS_PROPRIOS]
-/** O store precisa do esquema inteiro (o da moldura é o do tldraw). */
-const UTILS_DO_STORE: TLAnyShapeUtilConstructor[] = [...defaultShapeUtils, ...UTILS_PROPRIOS]
 const ENDERECOS_DO_TLDRAW = getAssetUrlsByImport()
 const CHAVE_DO_TLDRAW: string | undefined = import.meta.env.VITE_TLDRAW_LICENSE_KEY || undefined
 
 /** Para o cartão novo e o que se liga a ele caberem juntos, a vista se afasta até isto; mais longe, só o novo. */
 const AFASTA_ATE = 2
 const MARGEM_DOS_JUNTOS = 48
-const PLANTA_SO_PARA_VER = 'Planta do Grimório: abre só para ver. O mapa se faz no editor de mapas do Labirinto.'
-const NA_LIXEIRA = 'Este quadro está na lixeira: abre só para ver. Para mexer, restaure pela lista de Quadros (botão Lixeira).'
 const IMAGEM_SEM_ARQUIVO = 'Esta imagem não tem arquivo no Prelúdio (veio do Grimório sem ele). Importe de novo pelo Início para trazê-la.'
 /** O tldraw dá à primeira página do quadro novo o nome "Page 1"; o Prelúdio fala português. */
 const PAGINA_EM_INGLES = 'Page 1'
 const PRIMEIRA_PAGINA = 'Página 1'
-const TRAVADO = 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
 
 /** Quanto tempo o resultado (exportar, pôr cartão, ligação criada) fica na barra. */
 const AVISO_DA_BARRA_MS = 5000
@@ -126,26 +119,8 @@ const chaveDoPar = (a: string, b: string) => (a < b ? `${a}\n${b}` : `${b}\n${a}
 /** Onde a câmera estava em cada quadro: voltar da página de um verbete (ou trocar de aba) não perde o lugar. */
 const cameras = new Map<string, { x: number; y: number; z: number }>()
 
-type Abertura =
-  | { readonly t: 'lendo' }
-  | { readonly t: 'sumiu' }
-  | { readonly t: 'falhou'; readonly aviso: string }
-  | {
-      readonly t: 'pronto'
-      readonly store: TLStore
-      readonly quadro: Quadro
-      /** O arquivo tem exatamente `quadro`; falso quando ele é o que o disco recusou. */
-      readonly noDisco: boolean
-      readonly soLeitura: string | null
-      readonly semArquivo: number
-    }
-
 /** `setaId` = a seta que fez a pergunta (muda a cada seta nova, e o campo recomeça). */
 type Pergunta = PerguntaDeLigacao & { readonly setaId: string; readonly deId: string; readonly paraId: string }
-
-function motivo(erro: unknown): string {
-  return erro instanceof Error ? erro.message : String(erro)
-}
 
 function gavetaGuardada(noPainel: boolean): boolean {
   try {
@@ -192,65 +167,6 @@ function ligadosA(editor: Editor, formaId: TLShapeId): Box[] {
   )
 }
 
-/** As imagens do quadro moram em `preparo/midia/`; a foto guarda o caminho em `meta.midia`. */
-function lojaDeImagens(raiz: string | null): TLAssetStore {
-  return {
-    async upload(_asset, arquivo) {
-      const bytes = new Uint8Array(await arquivo.arrayBuffer())
-      const midia = await gravarMidiaDoQuadro(bytes, extensaoDaImagem(bytes, arquivo.type, arquivo.name))
-      return { src: (raiz === null ? null : urlDaMidia(raiz, midia)) ?? midia, meta: { midia } }
-    },
-    resolve(asset) {
-      const midia = midiaDoAsset(asset.meta)
-      const url = midia === null || raiz === null ? null : urlDaMidia(raiz, midia)
-      return url ?? asset.props.src
-    },
-  }
-}
-
-async function abrir(id: string): Promise<Abertura> {
-  // Uma mudança deste quadro esperando o relógio ou indo ao disco agora termina antes de reler; a recusada vale.
-  const atual = await lerQuadroAtual(id)
-  let quadro: Quadro
-  let noDisco = true
-  let soLeitura: string | null = null
-  if (atual.t === 'naoGravado') {
-    quadro = atual.quadro
-    noDisco = false
-  } else {
-    const { lido } = atual
-    if (lido.estado === 'novo') return { t: 'sumiu' }
-    if (lido.estado === 'falhou') return { t: 'falhou', aviso: lido.aviso }
-    if (lido.valor === null) return { t: 'falhou', aviso: lido.estado === 'somenteLeitura' ? lido.aviso : 'O arquivo do quadro está vazio.' }
-    quadro = lido.valor
-    if (lido.estado === 'somenteLeitura') soLeitura = lido.aviso
-  }
-  if (soLeitura === null && ehPlanta(quadro)) soLeitura = PLANTA_SO_PARA_VER
-  if (soLeitura === null && quadro.lixeira !== undefined) soLeitura = NA_LIXEIRA
-
-  // Imagem vinda do Grimório: o endereço do Prelúdio sai da tabela da importação (o `meta.rel` fica).
-  let foto: unknown = quadro.tldraw
-  let semArquivo = 0
-  if (caminhosSemMidia(foto).length > 0) {
-    const tabela = await tabelaDeMidiaDasImportacoes()
-    const comMidia = fotoComMidia(foto, (rel) => midiaNaTabela(tabela, rel))
-    foto = comMidia.foto
-    semArquivo = comMidia.semArquivo
-  }
-
-  const raiz = await prepararMidia()
-  const store = createTLStore({ shapeUtils: UTILS_DO_STORE, assets: lojaDeImagens(raiz) })
-  if (foto !== null && foto !== undefined) {
-    try {
-      // O próprio tldraw migra a foto antiga ({store, schema}) e a de {document, session}.
-      loadSnapshot(store, foto as Partial<TLEditorSnapshot>)
-    } catch (erro) {
-      return { t: 'falhou', aviso: `O tldraw não abriu este quadro (${motivo(erro)}). O arquivo continua intacto.` }
-    }
-  }
-  return { t: 'pronto', store, quadro, noDisco, soLeitura, semArquivo }
-}
-
 /** O começo da barra: as abas da sessão ou o "‹ Quadros". */
 function ComecoDaBarra({ aoVoltar, cabeca }: Pick<EditorDoQuadroProps, 'aoVoltar' | 'cabeca'>) {
   if (cabeca !== undefined) return <>{cabeca}</>
@@ -262,16 +178,16 @@ function ComecoDaBarra({ aoVoltar, cabeca }: Pick<EditorDoQuadroProps, 'aoVoltar
   )
 }
 
-interface QuadroProntoProps extends Pick<EditorDoQuadroProps, 'aoVoltar' | 'cabeca' | 'alvo'> {
-  id: string
-  store: TLStore
-  quadro: Quadro
-  noDisco: boolean
-  soLeitura: string | null
-  semArquivo: number
+interface QuadroProntoProps extends EditorDoQuadroProps {
+  aberto: QuadroQueAbriu
+  /** O que a barra diz ao abrir: o quadro acabou de voltar a uma versão. `null` = abriu como sempre. */
+  chegada: string | null
+  /** O arquivo mudou por baixo (voltou a uma versão): abre o quadro de novo, do disco. */
+  aoReabrir: (chegada: string) => void
 }
 
-function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVoltar, cabeca, alvo }: QuadroProntoProps) {
+function QuadroPronto({ id, aberto, chegada, aoReabrir, aoVoltar, cabeca, alvo }: QuadroProntoProps) {
+  const { store, quadro, noDisco, soLeitura, semArquivo } = aberto
   const travado = usePreludio((estado) => estado.travado)
   const verbetes = usePreludio((estado) => estado.verbetes)
   const campanhaDaqui = useCampanhaDoQuadro(quadro)
@@ -284,7 +200,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   /** Tudo o que o quadro tem já está na tela. */
   const [inteiro, setInteiro] = useState(false)
   const [exportando, setExportando] = useState(false)
-  const [resultado, setResultado] = useState<{ texto: string; falhou: boolean } | null>(null)
+  const [resultado, setResultado] = useState<{ texto: string; falhou: boolean } | null>(chegada === null ? null : { texto: chegada, falhou: false })
   const noPainel = useContext(NoPainel)
   const [gavetaAberta, setGavetaAberta] = useState(() => gavetaGuardada(noPainel))
   // Só a gaveta aberta pelo botão assenta; a que abre junto com o quadro já aparece parada.
@@ -340,13 +256,17 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
       noDisco,
       foto: () => getSnapshot(store),
       nome: () => nomeGravado.current,
+      guardarVersao: (tldraw) => guardarVersao(id, tldraw),
       async gravarNoDisco(novo) {
-        await gravarQuadroAtual(id, novo)
+        await gravarOQuadroAberto(id, novo)
         useQuadros.getState().gravado(id, novo)
       },
     }),
   )
+  /** Voltando a uma versão: gravar daqui cobriria a escolhida com o que esta tela ainda mostra. */
+  const encerrado = useRef(false)
   const agendar = useRef(() => {
+    if (encerrado.current) return
     agendarGravacaoDeFora(chaveDaGravacaoDoQuadro(id), async () => {
       await gravador.gravar()
     })
@@ -519,7 +439,8 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     // A citação manda numa forma; senão, a câmera volta onde estava (ao voltar da página de um verbete).
     alvoMostrado.current = alvo
     const lembrada = cameras.get(id)
-    if (alvo !== undefined) {
+    // Voltando a uma versão, a câmera fica onde o mestre está, e não vai de novo à citação que abriu o quadro.
+    if (alvo !== undefined && chegada === null) {
       if (!mostrarForma(montado, alvo as TLShapeId)) setResultado({ texto: 'O que o texto cita não está mais neste quadro.', falhou: true })
     } else if (lembrada !== undefined) montado.setCamera(lembrada, { immediate: true })
     // Depois de montar: o que o editor arruma ao nascer (página, câmera) não conta como mudança do mestre.
@@ -552,6 +473,19 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     setNome(limpo)
     useQuadros.getState().renomear(id, limpo)
     agendar()
+  }
+
+  const voltarPara = async (versao: VersaoParaEscolher): Promise<string | null> => {
+    encerrado.current = true
+    const falhou = await voltarOQuadro(id, versao.arquivo)
+    if (falhou === null) {
+      aoReabrir(`Quadro como estava em ${quandoFoi(versao)}. O de antes está no alto da lista.`)
+      return null
+    }
+    encerrado.current = false
+    // O que mudou enquanto a volta tentava não chegou a ser agendado.
+    agendar()
+    return falhou
   }
 
   const aoTeclarNoNome = (evento: KeyboardEvent<HTMLInputElement>) => {
@@ -850,6 +784,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
           </svg>
           Verbetes
         </button>
+        {!somenteVer && <VersoesDoQuadro id={id} foto={() => getSnapshot(store)} parado={editor === null || travado} aoEscolher={voltarPara} />}
         <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" disabled={editor === null || exportando} onClick={() => void exportar('png')}>
           Exportar PNG
         </button>
@@ -947,26 +882,33 @@ function SobreOLetreiro() {
   )
 }
 
+/** Cada leitura do disco: a primeira, e mais uma por volta a uma versão. */
+interface Leitura {
+  readonly vez: number
+  readonly chegada: string | null
+}
+
+const PRIMEIRA_LEITURA: Leitura = { vez: 0, chegada: null }
+
 export function EditorDoQuadro({ id, aoVoltar, cabeca, alvo }: EditorDoQuadroProps) {
-  const [abertura, setAbertura] = useState<Abertura>({ t: 'lendo' })
+  const [leitura, setLeitura] = useState(PRIMEIRA_LEITURA)
+  // Com a leitura de que veio: relendo, a tela de antes fica até a nova abrir, e aí nasce outra (a chave muda).
+  const [{ abertura, da }, setAberto] = useState<{ readonly abertura: Abertura; readonly da: Leitura }>({ abertura: { t: 'lendo' }, da: PRIMEIRA_LEITURA })
 
   useEffect(() => {
     let vivo = true
-    abrir(id).then(
-      (aberto) => {
-        if (vivo) setAbertura(aberto)
-      },
-      (erro: unknown) => {
-        if (vivo) setAbertura({ t: 'falhou', aviso: `Não deu para ler o quadro: ${motivo(erro)}.` })
-      },
-    )
+    const mostrar = (nova: Abertura) => {
+      if (vivo) setAberto({ abertura: nova, da: leitura })
+    }
+    abrirQuadro(id).then(mostrar, (erro: unknown) => mostrar({ t: 'falhou', aviso: `Não deu para ler o quadro: ${motivo(erro)}.` }))
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, leitura])
 
   if (abertura.t === 'pronto') {
-    return <QuadroPronto id={id} store={abertura.store} quadro={abertura.quadro} noDisco={abertura.noDisco} soLeitura={abertura.soLeitura} semArquivo={abertura.semArquivo} aoVoltar={aoVoltar} cabeca={cabeca} alvo={alvo} />
+    const reabrir = (chegada: string) => setLeitura(({ vez }) => ({ vez: vez + 1, chegada }))
+    return <QuadroPronto key={da.vez} id={id} aberto={abertura} chegada={da.chegada} aoReabrir={reabrir} aoVoltar={aoVoltar} cabeca={cabeca} alvo={alvo} />
   }
   if (abertura.t === 'lendo') return <QuadroEsperando cabeca={cabeca} />
   return (

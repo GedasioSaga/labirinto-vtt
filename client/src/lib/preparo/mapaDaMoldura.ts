@@ -1,13 +1,16 @@
 import type { MapData } from '../../types/map'
 import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
+import { semAcento } from './enciclopedia'
 import { registrosDaFoto } from './quadros'
-import { comSessaoDoMapa } from './sessaoDoMapa'
+import { comSessaoNaCena, comSessaoSoDaCena, mesmaCena, type OndeNoMapa } from './sessaoDoMapa'
 import type { IndiceDoPreparo, Quadro, Verbete } from './tipos'
 
 /**
  * A MOLDURA VIRA MAPA (24/12/2026, plano P6): a sessão nasce num quadro grande,
- * em molduras, e cada moldura vira um mapa quando o mestre pede. O elo mora no
- * índice do Prelúdio, e não na forma do tldraw nem no arquivo do mapa:
+ * em molduras, e cada moldura vira um mapa quando o mestre pede, ou usa um que
+ * ele já tem (28/12/2026): aí o elo guarda também a cena, e duas molduras podem
+ * usar cenas diferentes do mesmo mapa. O elo mora no índice do Prelúdio, e não
+ * na forma do tldraw nem no arquivo do mapa:
  * - a moldura copiada nasce sem mapa, e o Ctrl+Z de apagar devolve o elo;
  * - a lista "Para posicionar" diz de verbetes que os jogadores ainda não
  *   conhecem: fora do mapa, ela não vai a jogador, à imagem exportada nem à
@@ -19,15 +22,45 @@ export function mapasDasMoldurasDe(indice: IndiceDoPreparo | null): readonly Map
   return indice?.mapasDasMolduras ?? []
 }
 
-export function mapaDaMoldura(registros: readonly MapaDaMoldura[], quadroId: string, molduraId: string): MapaDaMoldura | undefined {
-  return registros.find((um) => um.quadroId === quadroId && um.molduraId === molduraId)
+/** Uma moldura entre todas: o id dela só é único dentro do quadro. */
+export type QualMoldura = Pick<MapaDaMoldura, 'quadroId' | 'molduraId'>
+
+export function mesmaMoldura(a: QualMoldura, b: QualMoldura): boolean {
+  return a.quadroId === b.quadroId && a.molduraId === b.molduraId
 }
 
-/** O índice com o mapa desta moldura: um por moldura (o mapa apagado dá lugar ao novo), ligado também à sessão dela. */
-export function comMapaDaMoldura(indice: IndiceDoPreparo, novo: MapaDaMoldura, sessaoId: string | null): IndiceDoPreparo {
-  const outros = mapasDasMoldurasDe(indice).filter((um) => um.chave !== novo.chave && !(um.quadroId === novo.quadroId && um.molduraId === novo.molduraId))
+export function mapaDaMoldura(registros: readonly MapaDaMoldura[], quadroId: string, molduraId: string): MapaDaMoldura | undefined {
+  return registros.find((um) => mesmaMoldura(um, { quadroId, molduraId }))
+}
+
+/** A outra moldura que já usa esta cena; `undefined` = a cena está livre, ou já é desta. */
+export function donoDaCena(registros: readonly MapaDaMoldura[], chave: string, sceneId: string, raiz: string | null, fora: QualMoldura): MapaDaMoldura | undefined {
+  return registros.find((um) => um.chave === chave && mesmaCena(um.sceneId, sceneId, raiz) && !mesmaMoldura(um, fora))
+}
+
+/** A moldura da cena aberta: a que é dela, senão a do elo de antes das cenas, que vale no mapa inteiro. */
+export function mapaDaMolduraNaCena(registros: readonly MapaDaMoldura[], { chave, cena, raiz }: OndeNoMapa): MapaDaMoldura | undefined {
+  const doMapa = registros.filter((um) => um.chave === chave)
+  return doMapa.find((um) => um.sceneId !== undefined && mesmaCena(um.sceneId, cena, raiz)) ?? doMapa.find((um) => um.sceneId === undefined)
+}
+
+/**
+ * O índice com o mapa desta moldura, ligado também à sessão dela: um mapa por
+ * moldura (o apagado dá lugar ao novo) e uma moldura por cena (a que usava esta
+ * cena fica sem mapa; quem pergunta antes é a tela). Se outra moldura já usa o
+ * mapa, a sessão entra só nesta cena: a da outra continua abrindo na dela.
+ */
+export function comMapaDaMoldura(indice: IndiceDoPreparo, novo: MapaDaMoldura, sessaoId: string | null, raiz: string | null = null): IndiceDoPreparo {
+  const outros = mapasDasMoldurasDe(indice).filter((um) => !mesmaMoldura(um, novo) && !(um.chave === novo.chave && mesmaCena(um.sceneId, novo.sceneId, raiz)))
   const comMapa = { ...indice, mapasDasMolduras: [...outros, novo] }
-  return sessaoId === null ? comMapa : comSessaoDoMapa(comMapa, novo.chave, sessaoId)
+  if (sessaoId === null) return comMapa
+  const onde: OndeNoMapa = { chave: novo.chave, cena: novo.sceneId ?? null, raiz }
+  return outros.some((um) => um.chave === novo.chave) ? comSessaoSoDaCena(comMapa, onde, sessaoId) : comSessaoNaCena(comMapa, onde, sessaoId)
+}
+
+/** O índice com esta moldura sem mapa. O mapa e a sessão dele ficam como estão. */
+export function semMapaDaMoldura(indice: IndiceDoPreparo, qual: QualMoldura): IndiceDoPreparo {
+  return { ...indice, mapasDasMolduras: mapasDasMoldurasDe(indice).filter((um) => !mesmaMoldura(um, qual)) }
 }
 
 /** `mais`: cartões que entraram na moldura depois do mapa. `tirar`: o mestre não quer este no mapa. */
@@ -38,13 +71,13 @@ export function novosNaLista({ itens, foraDaLista = [] }: MapaDaMoldura, daMoldu
   return daMoldura.filter((id) => !itens.includes(id) && !foraDaLista.includes(id))
 }
 
-/** O índice com a lista deste mapa mudada. */
-export function comAListaMudada(indice: IndiceDoPreparo, chave: string, mudanca: MudancaNaLista): IndiceDoPreparo {
+/** O índice com a lista "Para posicionar" desta moldura mudada. */
+export function comAListaMudada(indice: IndiceDoPreparo, qual: QualMoldura, mudanca: MudancaNaLista): IndiceDoPreparo {
   const mudada = (um: MapaDaMoldura): MapaDaMoldura =>
     'tirar' in mudanca
       ? { ...um, itens: um.itens.filter((id) => id !== mudanca.tirar), foraDaLista: [...(um.foraDaLista ?? []), mudanca.tirar] }
       : { ...um, itens: [...um.itens, ...novosNaLista(um, mudanca.mais)] }
-  return { ...indice, mapasDasMolduras: mapasDasMoldurasDe(indice).map((um) => (um.chave === chave ? mudada(um) : um)) }
+  return { ...indice, mapasDasMolduras: mapasDasMoldurasDe(indice).map((um) => (mesmaMoldura(um, qual) ? mudada(um) : um)) }
 }
 
 // ─── O que ainda falta pôr ───────────────────────────────────────────────────
@@ -53,7 +86,11 @@ export function comAListaMudada(indice: IndiceDoPreparo, chave: string, mudanca:
 export interface JaNoMapa {
   readonly verbetes: ReadonlySet<string>
   readonly fichas: ReadonlySet<string>
+  /** Os nomes dos bonecos sem elo com verbete nenhum: no mapa que o mestre já tinha, é o que diz quem é quem. */
+  readonly nomes: ReadonlySet<string>
 }
+
+const nomeParaComparar = (nome: string): string => semAcento(nome).trim()
 
 type MapaComCoisas = Pick<MapData, 'tokens' | 'pins' | 'props'>
 type ComItens = { readonly mochila?: readonly { readonly doVerbete?: { readonly verbeteId: string } }[] }
@@ -65,12 +102,15 @@ type ComItens = { readonly mochila?: readonly { readonly doVerbete?: { readonly 
 export function jaNoMapa(mapas: Iterable<MapaComCoisas>, fichas: readonly ComItens[] = []): JaNoMapa {
   const verbetes = new Set<string>()
   const comBoneco = new Set<string>()
+  const nomes = new Set<string>()
   const guardar = (id: string | undefined) => {
     if (id !== undefined) verbetes.add(id)
   }
   for (const { tokens, pins, props } of mapas) {
     for (const token of tokens) {
       guardar(token.nomeDoVerbete)
+      const nome = nomeParaComparar(token.name)
+      if (token.nomeDoVerbete === undefined && nome !== '') nomes.add(nome)
       if (token.characterId !== null) comBoneco.add(token.characterId)
     }
     for (const pin of pins) {
@@ -81,11 +121,12 @@ export function jaNoMapa(mapas: Iterable<MapaComCoisas>, fichas: readonly ComIte
     for (const prop of props) guardar(prop.item?.doVerbete?.verbeteId)
   }
   for (const ficha of fichas) for (const vaga of ficha.mochila ?? []) guardar(vaga.doVerbete?.verbeteId)
-  return { verbetes, fichas: comBoneco }
+  return { verbetes, fichas: comBoneco, nomes }
 }
 
-export function estaPosto(verbete: Pick<Verbete, 'id' | 'liga'>, { verbetes, fichas }: JaNoMapa): boolean {
-  return verbetes.has(verbete.id) || (verbete.liga?.fichas ?? []).some((ficha) => fichas.has(ficha.personagemId))
+export function estaPosto(verbete: Pick<Verbete, 'id' | 'liga' | 'tipo' | 'titulo'>, { verbetes, fichas, nomes }: JaNoMapa): boolean {
+  if (verbetes.has(verbete.id) || (verbete.liga?.fichas ?? []).some((ficha) => fichas.has(ficha.personagemId))) return true
+  return verbete.tipo === 'personagem' && nomes.has(nomeParaComparar(verbete.titulo))
 }
 
 /** A moldura ainda está no quadro? Apagá-la não mexe no mapa nem na lista: a tela só diz. */

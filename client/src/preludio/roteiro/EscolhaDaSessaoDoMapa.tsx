@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import type { PorqueDaSessao } from '../../lib/preparo/sessaoDoMapa'
+import { sessaoSoDaCena, type OndeNoMapa, type PorqueDaSessao } from '../../lib/preparo/sessaoDoMapa'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 
 /**
  * A SESSÃO DESTE MAPA, no alto da página Roteiro: a lista grava a escolha com o
  * mapa aberto, e ela volta sempre com ele até o mestre trocar. O rótulo diz por
- * que é esta que aparece (a do mapa, a em jogo, a mais recente), e a linha de
- * baixo diz se ela está guardada. Os botões daqui agem sempre na sessão que está
+ * que é esta que aparece (a do mapa, a da cena, a em jogo, a mais recente), e a
+ * linha de baixo diz se ela está guardada. Os botões daqui agem sempre na sessão que está
  * na lista: guardá-la com o mapa, ou pô-la em jogo quando a em jogo é outra.
  * Nenhum troca a escolha do mestre por outra.
  */
@@ -28,7 +28,7 @@ interface EscolhaDaSessaoDoMapaProps {
   sumiu: boolean
   emJogo: string | null
   /** `null` = o mapa não tem pasta no disco: não há onde guardar. */
-  chaveDoMapa: string | null
+  onde: OndeNoMapa | null
   rotuloDe: (sessao: Verbete) => string
   /** A escolhida enquanto grava (e se não gravar); `null` = vale a do índice. */
   aoEscolher: (sessaoId: string | null) => void
@@ -59,13 +59,15 @@ function Nota({ texto, alerta, acao }: NotaProps) {
   )
 }
 
-export function EscolhaDaSessaoDoMapa({ sessoes, sessao, porque, sumiu, emJogo, chaveDoMapa, rotuloDe, aoEscolher }: EscolhaDaSessaoDoMapaProps) {
+export function EscolhaDaSessaoDoMapa({ sessoes, sessao, porque, sumiu, emJogo, onde, rotuloDe, aoEscolher }: EscolhaDaSessaoDoMapaProps) {
   const [falha, setFalha] = useState<Falha | null>(null)
+  /** A cena tem uma sessão só dela: trocar aqui não mexe nas outras cenas, e a tela diz. */
+  const soDaCena = usePreludio((estado) => onde !== null && onde.cena !== null && sessaoSoDaCena(estado.sessoesDasCenas, onde) !== undefined)
 
   const guardar = async (sessaoId: string) => {
     aoEscolher(sessaoId)
-    if (chaveDoMapa === null) return
-    const motivo = await usePreludio.getState().ligarSessaoAoMapa(chaveDoMapa, sessaoId)
+    if (onde === null) return
+    const motivo = await usePreludio.getState().ligarSessaoAoMapa(onde.chave, sessaoId, onde)
     setFalha(motivo === null ? null : { ao: 'guardar', sessaoId, motivo })
     // Gravou: quem manda volta a ser o índice (a outra janela também pode trocar a sessão deste mapa).
     if (motivo === null) aoEscolher(null)
@@ -77,12 +79,12 @@ export function EscolhaDaSessaoDoMapa({ sessoes, sessao, porque, sumiu, emJogo, 
   }
 
   const outraEmJogo = porque === 'do-mapa' && emJogo !== null && emJogo !== sessao.id ? sessoes.find((uma) => uma.id === emJogo) : undefined
-  const rotulo = `${ROTULO[porque]}${porque === 'do-mapa' && emJogo === sessao.id ? ', em jogo' : ''}`
+  const rotulo = `${porque === 'do-mapa' && soDaCena ? 'A sessão desta cena' : ROTULO[porque]}${porque === 'do-mapa' && emJogo === sessao.id ? ', em jogo' : ''}`
 
   const nota = (): NotaProps | null => {
     if (falha?.ao === 'guardar') return { texto: `${falha.motivo} ${SO_ENQUANTO_ABERTO}`, alerta: true, acao: { rotulo: 'Tentar de novo', aoClicar: () => void guardar(falha.sessaoId) } }
     if (porque !== 'do-mapa') {
-      if (chaveDoMapa === null) return null
+      if (onde === null) return null
       const acao = { rotulo: 'Guardar esta sessão', aoClicar: () => void guardar(sessao.id) }
       // Com uma sessão só não há lista na tela.
       const temLista = sessoes.length > 1
@@ -90,7 +92,7 @@ export function EscolhaDaSessaoDoMapa({ sessoes, sessao, porque, sumiu, emJogo, 
         ? { texto: `A sessão que este mapa usava não existe mais.${temLista ? ' Escolha outra na lista, ou fique com esta.' : ''}`, alerta: true, acao }
         : { texto: `Este mapa ainda não tem uma sessão guardada.${temLista ? ' A que você escolher na lista fica guardada com ele.' : ''}`, acao }
     }
-    const guardada = chaveDoMapa === null ? SO_ENQUANTO_ABERTO : 'Guardada com este mapa.'
+    const guardada = onde === null ? SO_ENQUANTO_ABERTO : soDaCena ? 'Guardada com esta cena.' : 'Guardada com este mapa.'
     if (outraEmJogo === undefined) return { texto: guardada }
     const qual = `A sessão em jogo agora é outra: ${rotuloDe(outraEmJogo)}.`
     const aoClicar = () => void porEmJogo()

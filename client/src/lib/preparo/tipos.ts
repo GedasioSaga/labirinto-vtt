@@ -10,6 +10,7 @@ import { booleano, ehRegistro, intacto, lista, numero, objeto, opcional, qualque
  *   <appData>/preparo/ligacoes.json            as ligações entre verbetes
  *   <appData>/preparo/tempo.json               eras, faixas e eventos
  *   <appData>/preparo/quadros/<id>.json        o quadro (mapa mental), com a foto do tldraw intacta
+ *   <appData>/preparo/versoes/<id do quadro>/  como o quadro estava antes, um arquivo por versão (`versoesDoQuadro.ts`)
  *   <appData>/preparo/atlas/<id>.json          a imagem do mapa-múndi e os marcadores
  *   <appData>/preparo/revelado/<campanha>.json o que foi revelado, e a quem
  *
@@ -131,9 +132,15 @@ export const INDICE_DO_PREPARO = objeto({
    */
   sessoesDosMapas: opcional(lista(objeto({ chave: texto(), sessaoId: texto() }))),
   /**
+   * A SESSÃO DE UMA CENA SÓ (28/12/2026): quando molduras de sessões diferentes
+   * usam cenas do mesmo mapa. Vence a do mapa naquela cena. `sceneId` como em
+   * `mapasDasMolduras`. Ausente = nenhuma. Campo opcional novo: o formato fica.
+   */
+  sessoesDasCenas: opcional(lista(objeto({ chave: texto(), sceneId: texto(), sessaoId: texto() }))),
+  /**
    * O MAPA DE CADA MOLDURA (24/12/2026, `lib/preparo/mapaDaMoldura.ts`): qual
-   * mapa nasceu de qual moldura de qual quadro, e os verbetes dela que o mestre
-   * ainda quer pôr nele. Ausente = nenhum. Campo opcional novo: o formato fica.
+   * mapa, ou qual cena dele, é de qual moldura de qual quadro, e os verbetes
+   * dela que o mestre ainda quer pôr nele. Ausente = nenhum. Campo opcional novo: o formato fica.
    */
   mapasDasMolduras: opcional(
     lista(
@@ -142,7 +149,7 @@ export const INDICE_DO_PREPARO = objeto({
         quadroId: texto(),
         /** O id da forma no tldraw (`shape:…`). */
         molduraId: texto(),
-        /** O nome da moldura quando o mapa nasceu: diz de onde ele veio, mesmo sem ela. */
+        /** O nome da moldura quando o mapa nasceu, ou foi ligado a ela: diz de onde ele veio, mesmo sem ela. */
         moldura: texto(),
         /** Os verbetes da lista "Para posicionar". */
         itens: lista(texto()),
@@ -150,6 +157,8 @@ export const INDICE_DO_PREPARO = objeto({
         foraDaLista: opcional(lista(texto())),
         /** A imagem da moldura que virou o fundo do mapa: a miniatura a mostra. */
         fundo: opcional(texto()),
+        /** A cena do mapa (28/12/2026): `''` = a que mora no map.json da raiz. Ausente = o elo de antes das cenas, que vale no mapa inteiro. */
+        sceneId: opcional(texto()),
       }),
     ),
   ),
@@ -440,6 +449,13 @@ export const QUADRO = objeto({
   lixeira: opcional(texto()),
 })
 
+/** Uma versão do quadro: só o desenho. O resto é do quadro de agora. */
+export const VERSAO_DO_QUADRO = objeto({
+  formato: numero(),
+  /** A foto do tldraw, como em `QUADRO`. */
+  tldraw: qualquer(),
+})
+
 // ─── Atlas: atlas/<id>.json ──────────────────────────────────────────────────
 
 export const MARCADOR = objeto({
@@ -588,6 +604,7 @@ export type Quando = Valor<typeof QUANDO>
 export type Evento = Valor<typeof EVENTO>
 export type Tempo = Valor<typeof TEMPO>
 export type Quadro = Valor<typeof QUADRO>
+export type VersaoDoQuadro = Valor<typeof VERSAO_DO_QUADRO>
 export type Atlas = Valor<typeof ATLAS>
 export type CaixaDoFluxo = Valor<typeof CAIXA_DO_FLUXO>
 export type SetaDoFluxo = Valor<typeof SETA_DO_FLUXO>
@@ -609,6 +626,7 @@ export const ARQUIVO_DO_VERBETE: ArquivoDoPreparo<Verbete> = { formato: 1, molde
 export const ARQUIVO_DAS_LIGACOES: ArquivoDoPreparo<Ligacoes> = { formato: 1, molde: LIGACOES }
 export const ARQUIVO_DO_TEMPO: ArquivoDoPreparo<Tempo> = { formato: 1, molde: TEMPO }
 export const ARQUIVO_DO_QUADRO: ArquivoDoPreparo<Quadro> = { formato: 1, molde: QUADRO }
+export const ARQUIVO_DA_VERSAO: ArquivoDoPreparo<VersaoDoQuadro> = { formato: 1, molde: VERSAO_DO_QUADRO }
 export const ARQUIVO_DO_ATLAS: ArquivoDoPreparo<Atlas> = { formato: 1, molde: ATLAS }
 export const ARQUIVO_DO_REVELADO: ArquivoDoPreparo<Revelado> = { formato: 1, molde: REVELADO }
 export const ARQUIVO_DOS_CHATS: ArquivoDoPreparo<Chats> = { formato: 1, molde: CHATS }

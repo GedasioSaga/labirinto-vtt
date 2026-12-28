@@ -1,5 +1,7 @@
+import { sessaoGuardada } from '../../lib/preparo/sessaoDoMapa'
 import type { LigaCena, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
+import { raizLida } from './catalogo'
 import { cenasQueAbrem } from './mapasDaSessao'
 import type { MesaAgora } from './mesaAgora'
 import { perguntarQualMapa } from './perguntas'
@@ -57,12 +59,13 @@ export async function jogarNaMesa(sessao: Verbete, mesa: MesaAgora): Promise<str
   const alvo = escolhida ?? cenas.at(0)
   if (alvo === undefined) return null
 
-  const sessaoDeAntes = loja().sessoesDosMapas.get(alvo.chave) ?? null
+  const onde = { chave: alvo.chave, cena: alvo.sceneId, raiz: raizLida(alvo.chave) }
+  const sessaoDeAntes = sessaoGuardada(loja(), onde)
   const jaLigada = ligadas.some((cena) => mesmoLugar(cena, alvo))
   /** Só o que este Jogar mudou volta. */
   const desfazer = async (): Promise<string | null> => {
     if (escolhida !== null && !jaLigada) desligarCena(sessao.id, alvo)
-    const daSessao = loja().sessoesDosMapas.get(alvo.chave) === sessao.id && sessaoDeAntes !== sessao.id ? await loja().ligarSessaoAoMapa(alvo.chave, sessaoDeAntes) : null
+    const daSessao = sessaoGuardada(loja(), onde) === sessao.id && sessaoDeAntes !== sessao.id ? await loja().ligarSessaoAoMapa(alvo.chave, sessaoDeAntes, onde) : null
     const doJogo = loja().emJogo === sessao.id && jaEmJogo !== sessao.id ? await loja().jogarSessao(jaEmJogo) : null
     return daSessao ?? doJogo
   }
@@ -74,7 +77,7 @@ export async function jogarNaMesa(sessao: Verbete, mesa: MesaAgora): Promise<str
   if (escolhida !== null) ligarCena(sessao.id, escolhida)
   // O mestre escolheu o mapa para esta sessão: o Roteiro dele abre nela. Senão, só o mapa que ainda não tem sessão.
   if (escolhida !== null || sessaoDeAntes === null) {
-    const motivo = await loja().ligarSessaoAoMapa(alvo.chave, sessao.id)
+    const motivo = await loja().ligarSessaoAoMapa(alvo.chave, sessao.id, onde)
     if (motivo !== null) return desistir(motivo)
   }
   if (!(await loja().salvarPendentes())) return desistir(NAO_GRAVOU)

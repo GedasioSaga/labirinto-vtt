@@ -6,6 +6,7 @@ import { ADVENTURE_FILE, parseAdventure, type SceneEntry } from '../../lib/adven
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from '../../lib/foraDoApp'
 import { defaultMapsDir, listSavedMaps, loadMapFromDisk } from '../../lib/mapFileIO'
 import { lerIndiceDasPastas, lerRpgDaPasta } from '../../lib/pastasDeMapas'
+import type { OndeNoMapa } from '../../lib/preparo/sessaoDoMapa'
 import type { AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -151,6 +152,24 @@ function pinosDoMapa(pinos: MapData['pins']): ItemDoCatalogo[] {
 export function cenaDoLink<C extends { readonly id: string; readonly raiz: boolean }>(cenas: readonly C[] | null, sceneId: string): C | null | undefined {
   if (cenas === null) return sceneId === '' ? null : undefined
   return sceneId === '' ? cenas.find((cena) => cena.raiz) : cenas.find((cena) => cena.id === sceneId)
+}
+
+/** O id da cena que mora no map.json da raiz; `null` = o mapa não tem cenas, ou nenhuma mora lá. */
+export function raizDoMapa({ cenas }: Pick<MapaNoCatalogo, 'cenas'>): string | null {
+  return cenas?.find((cena) => cena.raiz)?.id ?? null
+}
+
+/** A mesma, na lista de mapas já lida; `null` também quando ela ainda não foi. */
+export function raizLida(chave: string): string | null {
+  const { mapas } = useCatalogoDaMesa.getState()
+  const mapa = mapas?.t === 'lido' ? mapas.valor.get(chave) : undefined
+  return mapa === undefined ? null : raizDoMapa(mapa)
+}
+
+/** A cena do mapa que não tem o que escolher (sem cenas, ou com uma só); `null` = tem mais de uma. */
+export function cenaUnica({ chave, cenas }: Pick<MapaNoCatalogo, 'chave' | 'cenas'>): LigaCena | null {
+  if (cenas !== null && cenas.length > 1) return null
+  return { chave, sceneId: cenas?.at(0)?.id ?? '' }
 }
 
 /** O id da cena do link na aventura aberta: `null` = o mapa sem cenas, ou a cena da raiz que não existe mais (quem chama confere). */
@@ -305,6 +324,14 @@ export function useChaveDoMapaNaMemoria(): string | null {
   const dir = useAdventureStore((estado) => estado.dir)
   const id = useMapStore((estado) => estado.map.id)
   return chaveNaMemoria(pastaDoMapa, solto, dir, id)
+}
+
+/** O mapa aberto e a cena que está na tela, também sem refazer a tela a cada pino mexido. */
+export function useOndeNaMemoria(): OndeNoMapa | null {
+  const chave = useChaveDoMapaNaMemoria()
+  const cena = useAdventureStore((estado) => (estado.adventure === null ? null : estado.activeSceneId))
+  const raiz = useAdventureStore((estado) => estado.adventure?.scenes.find((uma) => ehArquivoDaRaiz(uma.file))?.id ?? null)
+  return useMemo(() => (chave === null ? null : { chave, cena, raiz }), [chave, cena, raiz])
 }
 
 /** O mapa aberto, acompanhando as lojas: apagar uma cena ou um pino no editor já muda o link. */
