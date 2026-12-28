@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { ESPERA_NA_PONTA } from '../../regras/ferrovia/trem'
+import { ESPERA_NA_PONTA, type PorqueParado } from '../../regras/ferrovia/trem'
+import { useBatalhaDBTStore } from '../../stores/batalhaDBTStore'
+import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
+import { usePausaDosNpcsStore } from '../../stores/pausaDosNpcsStore'
 import { cenaParada, chaveDoTrem, quemVaiNoTrem, useTrensStore } from '../../stores/trensStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import type { Trem } from '../../types/mapa/trens'
@@ -26,21 +29,39 @@ interface Situacao {
   parou: string | null
   /** Pausa da cena ou batalha. */
   parada: boolean
+  porque: PorqueParado | null
 }
 
-/** O que a barra diz agora, passado por texto: a store devolve o mesmo valor enquanto nada muda. */
+/** Tudo de que a barra fala: quem sobe no trem parado muda só o mapa, e a batalha que começa, só a store dela. */
+const DE_ONDE_SAI: readonly { subscribe: (avisar: () => void) => () => void }[] = [useTrensStore, useMapStore, useBatalhaStore, useBatalhaDBTStore, usePausaDosNpcsStore]
+function ouvirTudo(avisar: () => void): () => void {
+  const largar = DE_ONDE_SAI.map((store) => store.subscribe(avisar))
+  return () => largar.forEach((solta) => solta())
+}
+
+/** O que a barra diz agora, em texto: o mesmo enquanto nada muda. */
+function lerSituacao(tremId: string): string {
+  const cena = cenaAbertaDaVida()
+  const vivo = useTrensStore.getState().trens.get(chaveDoTrem(cena, tremId))
+  if (vivo === undefined) return ''
+  const { map } = useMapStore.getState()
+  const { v, marcha, invertendo } = vivo.estado
+  const nomes = quemVaiNoTrem(vivo, map.tokens).flatMap((p) => map.tokens.find((t) => t.id === p.tokenId)?.name ?? [])
+  const situacao: Situacao = { v: v === 0 ? 0 : Math.max(1, Math.round(v)), marcha, invertendo, nomes, parou: vivo.bloqueio?.nome ?? null, parada: cenaParada(cena, map), porque: vivo.porque }
+  return JSON.stringify(situacao)
+}
+
 function useSituacao(tremId: string): Situacao | null {
-  const texto = useTrensStore((s) => {
-    const cena = cenaAbertaDaVida()
-    const vivo = s.trens.get(chaveDoTrem(cena, tremId))
-    if (vivo === undefined) return ''
-    const { map } = useMapStore.getState()
-    const { v, marcha, invertendo } = vivo.estado
-    const nomes = quemVaiNoTrem(vivo, map.tokens).flatMap((p) => map.tokens.find((t) => t.id === p.tokenId)?.name ?? [])
-    const situacao: Situacao = { v: v === 0 ? 0 : Math.max(1, Math.round(v)), marcha, invertendo, nomes, parou: vivo.bloqueio?.nome ?? null, parada: cenaParada(cena, map) }
-    return JSON.stringify(situacao)
-  })
+  const texto = useSyncExternalStore(ouvirTudo, () => lerSituacao(tremId))
   return texto === '' ? null : (JSON.parse(texto) as Situacao) // o texto é o de cima, feito de uma `Situacao`
+}
+
+function dizer({ v, invertendo, parada, porque }: Situacao, sozinho: boolean): string {
+  if (parada) return 'Parado: a cena está pausada ou em batalha'
+  if (invertendo) return 'Freando para inverter'
+  if (porque === 'outro-trem') return 'Parado: há outro trem na frente.'
+  if (porque === 'fim') return sozinho ? 'Parado no fim da linha: volta sozinho.' : 'Parado no fim da linha. Use Inverter para voltar.'
+  return velocidadeEscrita(v)
 }
 
 function Barra({ trem, indice }: { trem: Trem; indice: number }) {
@@ -49,7 +70,7 @@ function Barra({ trem, indice }: { trem: Trem; indice: number }) {
   const [montando, setMontando] = useState(false)
   const situacao = useSituacao(trem.id)
   if (situacao === null) return null
-  const { v, marcha, invertendo, nomes, parou, parada } = situacao
+  const { marcha, nomes, parou, porque } = situacao
   const nome = nomeDoTrem(trem, indice)
   return (
     <div className="lb-trem" role="group" aria-label={nome}>
@@ -65,7 +86,7 @@ function Barra({ trem, indice }: { trem: Trem; indice: number }) {
       <div className="lb-trem__barra">
         <div className="lb-trem__texto">
           <strong className="lb-trem__nome">{nome}</strong>
-          <span className="lb-trem__guia">{parada ? 'Parado: a cena está pausada ou em batalha' : invertendo ? 'Freando para inverter' : velocidadeEscrita(v)}</span>
+          <span className="lb-trem__guia">{dizer(situacao, trem.sozinho !== undefined)}</span>
           {nomes.length > 0 && <span className="lb-trem__guia">A bordo: {nomes.join(', ')}</span>}
         </div>
         <div className="lb-trem__botoes">
@@ -77,7 +98,7 @@ function Barra({ trem, indice }: { trem: Trem; indice: number }) {
               <i key={m} data-acesa={marcha >= m || undefined} />
             ))}
           </span>
-          <button type="button" className="lb-btn lb-btn--primary lb-btn--compact" aria-disabled={marcha === 2} onClick={() => acelerar(trem.id)}>
+          <button type="button" className="lb-btn lb-btn--primary lb-btn--compact" aria-disabled={marcha === 2 || porque !== null} onClick={() => porque === null && acelerar(trem.id)}>
             Acelerar
           </button>
           <button type="button" className="lb-btn lb-btn--compact" title="Parado, vira na hora; andando, freia e volta." onClick={() => inverter(trem.id)}>

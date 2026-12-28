@@ -19,14 +19,14 @@ const { useMapStore } = await import('./mapStore')
 const { useVidaStore } = await import('./vidaStore')
 const { useBatalhaStore } = await import('./batalhaStore')
 const { TIQUE_DO_TREM_MS, useTrensStore, chaveDoTrem, guardarOsTrensDeAgora, quemVaiNoTrem } = await import('./trensStore')
-const { mudarTipoEBitola } = await import('./mudarOsTrilhos')
+const { apagarOTrecho, mudarTipoEBitola } = await import('./mudarOsTrilhos')
 const { useFerramentaDosTrilhos } = await import('./ferramentaDosTrilhos')
 const { useToastStore } = await import('./toastStore')
-const { createEmptyMap } = await import('../lib/mapFactory')
+const { buildPin, createEmptyMap } = await import('../lib/mapFactory')
 const { deserializeMap, serializeMap } = await import('../lib/mapFile')
 const { lugarDoTremNoMapa, tremDoMapa } = await import('../regras/ferrovia/naCena')
 const { lugarNoTrem } = await import('../regras/ferrovia/quemVai')
-const { linhaDoTrilho, maisPerto } = await import('../regras/ferrovia/linha')
+const { linhaDoTrilho, maisPerto, posDoS } = await import('../regras/ferrovia/linha')
 const { cortarTrecho, soOPedaco } = await import('../regras/ferrovia/trechos')
 
 const G = 50
@@ -92,6 +92,24 @@ const vagaoDe = (id: string): number | undefined => {
   return t === undefined ? undefined : lugarNoTrem(vivo().carros, t, G)?.vagao
 }
 
+/** Uma carroça neste lugar, com o Caio nela, a tocha presa nele e o sino preso nela. */
+function comCarroca(em: Pick<Token, 'x' | 'y'>): Pick<MapData, 'tokens' | 'lights' | 'pins'> {
+  const { x, y } = em
+  return {
+    tokens: [{ ...ficha('carroca', 0, 0), x, y, size: 2, veiculo: { lugares: 2, passageiros: ['caio'] } }, { ...ficha('caio', 0, 0), x: x + G / 2, y }],
+    lights: [{ id: 'tocha', x: x + G / 2, y, radius: 200, color: '#ffcc88', intensity: 1, attachedTokenId: 'caio' }],
+    pins: [{ ...buildPin('sino', { x, y: y - G / 2 }, 'exclamacao'), presoA: 'carroca' }],
+  }
+}
+
+/** De quem leva até o que ele leva, em casas: o Caio, a tocha dele e o sino da carroça. */
+function oQueVaiJunto(): number[] {
+  const { tokens, lights, pins } = mapa()
+  const [carroca, caio] = ['carroca', 'caio'].map((id) => tokens.find((t) => t.id === id) ?? ficha(id, NaN, NaN))
+  const longe = (a: Pick<Token, 'x' | 'y'>, b: Pick<Token, 'x' | 'y'>): number => Math.round((Math.hypot(a.x - b.x, a.y - b.y) / G) * 100) / 100
+  return [longe(caio, carroca), longe(lights[0], caio), longe(pins[0], carroca)]
+}
+
 /** O lugar da ficha dentro do vagão, em casas. */
 const lugarNoCarro = (id: string): { vagao: number; frente: number; lado: number } | undefined => quemVaiNoTrem(vivo(), mapa().tokens).find((p) => p.tokenId === id)
 
@@ -114,6 +132,36 @@ function moverALinha(casas: number, comAFicha: boolean): void {
   const { setSelection, moveSelectionBy } = useMapStore.getState()
   setSelection([{ kind: 'trilho', id: 'l' }, ...(comAFicha ? [{ kind: 'token' as const, id: 'bia' }] : [])])
   moveSelectionBy(casas * G, 0)
+}
+
+/** O pátio como a praça de uma aventura, com a torre ao lado. */
+function abrirVila(praca: MapData): void {
+  const torre = createEmptyMap('torre', 'Torre', 12, 10, G)
+  const adventure: Adventure = {
+    version: 1,
+    id: 'adv',
+    name: 'Vila',
+    startSceneId: 's_praca',
+    scenes: [
+      { id: 's_praca', name: 'Praça', file: 'map.json' },
+      { id: 's_torre', name: 'Torre', file: 'scenes/s_torre/map.json' },
+    ],
+  }
+  const [daPraca, daTorre] = adventure.scenes
+  void useAdventureStore.getState().open({
+    path: 'C:/mapas/vila/map.json',
+    map: praca,
+    adventure,
+    adventureDir: 'C:/mapas/vila',
+    activeSceneId: 's_praca',
+    scenes: [
+      { entry: daPraca, status: 'ok', map: praca },
+      { entry: daTorre, status: 'ok', map: torre },
+    ],
+    changedSceneIds: [],
+    adventureChanged: false,
+    legacySources: [],
+  })
 }
 
 const avisos = (comeco: string): number => useToastStore.getState().toasts.filter((t) => t.text.startsWith(comeco)).length
@@ -229,7 +277,8 @@ describe('o relógio do trem', () => {
     // O trem que a jogadora não vê não a leva: o oculto, e o que já abre debaixo do morro em que ela está. O guarda do mestre vai.
     useVidaStore.getState().definirFichasDosJogadores(new Set(['bia']))
     const oculto: Jeito = { trem: { secret: true } }
-    abrir(patio([noVagao('bia', oculto), noVagao('guarda', oculto)], oculto))
+    // Nem quando ela vai na carroça do guarda.
+    abrir(patio([noVagao('bia', oculto), { ...noVagao('guarda', oculto), veiculo: { lugares: 2, passageiros: ['bia'] } }], oculto))
     aToda()
     const parada = lugarDe('bia')
     tiques(12)
@@ -265,32 +314,7 @@ describe('o relógio do trem', () => {
     useTrensStore.getState().definirPausadas(new Set())
 
     // O mestre troca de cena: o trem fica onde estava, e não onde foi gravado há até 5 s.
-    const [praca, torre] = [patio([], { trem: SOZINHO }), createEmptyMap('torre', 'Torre', 12, 10, G)]
-    const adventure: Adventure = {
-      version: 1,
-      id: 'adv',
-      name: 'Vila',
-      startSceneId: 's_praca',
-      scenes: [
-        { id: 's_praca', name: 'Praça', file: 'map.json' },
-        { id: 's_torre', name: 'Torre', file: 'scenes/s_torre/map.json' },
-      ],
-    }
-    const [daPraca, daTorre] = adventure.scenes
-    void useAdventureStore.getState().open({
-      path: 'C:/mapas/vila/map.json',
-      map: praca,
-      adventure,
-      adventureDir: 'C:/mapas/vila',
-      activeSceneId: 's_praca',
-      scenes: [
-        { entry: daPraca, status: 'ok', map: praca },
-        { entry: daTorre, status: 'ok', map: torre },
-      ],
-      changedSceneIds: [],
-      adventureChanged: false,
-      legacySources: [],
-    })
+    abrirVila(patio([], { trem: SOZINHO }))
     tiques(20)
     const naPraca = useTrensStore.getState().trens.get(chaveDoTrem('s_praca', 't'))?.estado.s
     useAdventureStore.getState().switchScene('s_torre')
@@ -380,6 +404,20 @@ describe('o relógio do trem', () => {
     expect.soft(mapa().trilhos).toBe(inteira)
     expect.soft(avisos('O trem não caberia mais')).toBe(1)
 
+    // Apagar o trecho debaixo do trem, com sobra de linha para ele em outro lugar: ele pularia para lá, e o Ctrl+Z o deixaria longe de quem ia nele.
+    abrir(patio([noVagao('bia')]))
+    const volta = mapa()
+    const [aVolta] = volta.trilhos ?? []
+    const debaixo = vivo().carros[1]
+    const daVolta = linhaDoTrilho(aVolta, G)
+    const noChao = maisPerto(daVolta, debaixo)?.s ?? 0
+    expect.soft(apagarOTrecho(aVolta, posDoS(daVolta, noChao - G), posDoS(daVolta, noChao + G)), 'debaixo do trem').toBe(false)
+    expect.soft(mapa().trilhos, 'debaixo do trem').toBe(volta.trilhos)
+    expect.soft(avisos('Há um trem em cima deste trecho')).toBe(1)
+    const doOutroLado = noChao + daVolta.total / 2
+    expect.soft(apagarOTrecho(aVolta, posDoS(daVolta, (doOutroLado - G) % daVolta.total), posDoS(daVolta, (doOutroLado + G) % daVolta.total)), 'do outro lado').toBe(true)
+    expect.soft(vagaoDe('bia'), 'do outro lado').toBe(1)
+
     // Nem apagar com o Selecionar, nem recortar, a linha emendada em que o resto do trem está: nada sai, e a escolha fica.
     const emendadas: Trilho[] = [
       { id: 'l', tipo: 'carga', bitola: 1.4, pontos: emCasas([[2, 10], [4, 10], [6, 10]]) },
@@ -430,5 +468,116 @@ describe('o relógio do trem', () => {
     tiques(2)
     expect.soft(lugarDe('bia'), 'trem oculto').toEqual(parada)
     expect.soft(lugarDe('guarda').x, 'trem oculto').toBeCloseTo((parada.x ?? 0) + 0.8 * G, 0)
+  })
+
+  it('ir a outra cena e voltar não para o trem; quem fica debaixo dele sai de lá ou não vai junto; e ele diz por que está parado', () => {
+    // Sozinho ou de mão, com a jogadora a bordo (a cena segue andando sem o mestre) ou vazia (o trem espera): na volta, a mesma viagem.
+    for (const [jeito, trem] of [['sozinho', SOZINHO], ['de mão', {}]] as const) {
+      for (const comEla of [true, false]) {
+        const nome = `${jeito}, ${comEla ? 'com a jogadora' : 'vazio'}`
+        useVidaStore.getState().definirFichasDosJogadores(new Set(comEla ? ['bia'] : []))
+        abrirVila(patio(comEla ? [noVagao('bia')] : [], { trem }))
+        tiques(1)
+        if (jeito === 'de mão') aToda()
+        tiques(20)
+        const naPraca = () => useTrensStore.getState().trens.get(chaveDoTrem('s_praca', 't'))
+        const antes = naPraca()
+        useAdventureStore.getState().switchScene('s_torre')
+        tiques(5)
+        useAdventureStore.getState().switchScene('s_praca')
+        tiques(1)
+        const agora = naPraca()
+        expect.soft(agora?.estado.v, nome).toBeGreaterThan((antes?.estado.v ?? 0) - 0.5)
+        expect.soft(agora?.estado.marcha, nome).toBe(2)
+        expect.soft(agora?.bordo.map((p) => p.tokenId), nome).toEqual(comEla ? ['bia'] : [])
+        // Vazio ele esperou: um tique de viagem. Com ela, os seis.
+        const andou = (agora?.estado.andou ?? 0) - (antes?.estado.andou ?? 0)
+        expect.soft(andou, nome).toBeGreaterThan(comEla ? 4 : 0.5)
+        expect.soft(andou, nome).toBeLessThan(comEla ? 8 : 1.6)
+        useAdventureStore.getState().reset()
+      }
+    }
+    useVidaStore.getState().definirFichasDosJogadores(new Set())
+
+    // Parado em cima de alguém pela pausa da cena: ela vai para o lado, o mestre lê, e na partida ela fica.
+    const pararEmCimaDe = (id: string, jeito: Jeito, extra: Partial<Token> = {}): void => {
+      abrir(patio([{ ...naLinha(id), ...extra }], { ...jeito, trem: { ...SOZINHO, passa: true, ...jeito.trem } }))
+      for (let i = 0; i < 200 && vagaoDe(id) === undefined; i += 1) tiques(1)
+      // Mexida debaixo do trem que passa, ela não sobe nele.
+      useMapStore.getState().applyPlayerChange((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === id ? { ...t, x: t.x + 2 } : t)) }))
+      tiques(1)
+      expect.soft(vagaoDe(id), `${id} debaixo`).toBeDefined()
+      expect.soft(vivo().bordo, `${id} debaixo`).toEqual([])
+      useTrensStore.getState().definirPausadas(new Set(['m']))
+      tiques(2)
+    }
+    const seguir = (id: string): void => {
+      const onde = lugarDe(id)
+      useTrensStore.getState().definirPausadas(new Set())
+      const deOnde = vivo().estado.andou
+      tiques(15)
+      expect.soft(vivo().estado.andou - deOnde, `${id}: o trem seguiu`).toBeGreaterThan(2)
+      expect.soft(lugarDe(id), `${id}: ficou`).toEqual(onde)
+      expect.soft(vivo().bordo, id).toEqual([])
+    }
+    pararEmCimaDe('bia', {})
+    expect.soft(vagaoDe('bia'), 'foi para o lado').toBeUndefined()
+    const daBia = daFicha('bia')
+    const linha = linhaDoTrilho({ pontos: VOLTA, anel: true }, G)
+    expect.soft((daBia === undefined ? 0 : (maisPerto(linha, daBia)?.distancia ?? 0)) / G, 'fora do trilho').toBeGreaterThan(2)
+    expect.soft(avisos('O trem parou em cima de bia')).toBe(1)
+    seguir('bia')
+
+    // A travada não se mexe, e o guarda à vista debaixo de um trem oculto também não: pular sozinho contaria que há um trem ali.
+    pararEmCimaDe('presa', {}, { locked: true })
+    expect.soft(vagaoDe('presa'), 'travada').toBeDefined()
+    expect.soft(quemVaiNoTrem(vivo(), mapa().tokens), 'travada').toEqual([])
+    expect.soft(avisos('presa está debaixo do trem')).toBe(1)
+    seguir('presa')
+    const antesDele = naLinha('guarda')
+    pararEmCimaDe('guarda', { trem: { secret: true } })
+    expect.soft(lugarDe('guarda'), 'trem oculto').toEqual({ x: antesDele.x + 2, y: antesDele.y, noTunel: undefined })
+    expect.soft(avisos('guarda está debaixo do trem')).toBe(1)
+    seguir('guarda')
+
+    // A carroça sai com quem está nela, a tocha dele e o sino; e no vagão o trem leva tudo, sem ninguém descer dela.
+    const junto = [0.5, 0, 0.5]
+    pararEmCimaDe('carroca', { mapa: comCarroca(naLinha('carroca')) })
+    expect.soft([vagaoDe('carroca'), vagaoDe('caio')], 'a carroça e o Caio saíram').toEqual([undefined, undefined])
+    expect.soft(oQueVaiJunto().map((casas, i) => Math.abs(casas - junto[i]) < 0.05), 'empurrada').toEqual([true, true, true])
+    expect.soft([avisos('O trem parou em cima de carroca'), avisos('O trem parou em cima de caio')]).toEqual([1, 0])
+    seguir('carroca')
+    abrir(patio([], { mapa: comCarroca(noVagao('carroca')) }))
+    const naEstacao = lugarDe('carroca')
+    aToda()
+    tiques(15)
+    expect.soft(Math.hypot((lugarDe('carroca').x ?? 0) - (naEstacao.x ?? 0), (lugarDe('carroca').y ?? 0) - (naEstacao.y ?? 0)) / G, 'a carroça viajou').toBeGreaterThan(3)
+    expect.soft(oQueVaiJunto(), 'no vagão').toEqual(junto)
+    expect.soft(daFicha('carroca')?.veiculo?.passageiros, 'no vagão').toEqual(['caio'])
+
+    // Linha dupla: o empurrão não a põe em cima do trem parado ao lado, nem no trilho vazio dele.
+    const dupla = ([['l', 10], ['l2', 14]] as const).map(([id, y]): Trilho => ({ id, tipo: 'carga', bitola: 1.4, pontos: emCasas([2, 20, 40, 60].map((x) => [x, y] as const)) }))
+    const indo: Trem = { ...TREM, ...SOZINHO, passa: true, pos: 1 }
+    for (const vizinho of [[{ ...TREM, id: 'outro', trilho: 'l2', pos: 1.65 }], []]) {
+      const nome = vizinho.length > 0 ? 'com trem ao lado' : 'trilho vazio ao lado'
+      pararEmCimaDe('bia', { mapa: { tokens: [ficha('bia', 30, 10.5)], trilhos: dupla, trens: [indo, ...vizinho] } })
+      const doMeio = dupla.map((l) => (maisPerto(linhaDoTrilho(l, G), daFicha('bia') ?? { x: 0, y: 0 })?.distancia ?? 0) / G)
+      expect.soft(Math.min(...doMeio), nome).toBeGreaterThan(2)
+      const noOutro = useTrensStore.getState().trens.get(chaveDoTrem('', 'outro'))
+      expect.soft(noOutro === undefined ? [] : quemVaiNoTrem(noOutro, mapa().tokens), nome).toEqual([])
+      seguir('bia')
+    }
+
+    // Por que ele está parado: a ponta da linha, ou o outro trem.
+    const reta: Trilho[] = [{ id: 'l', tipo: 'carga', bitola: 1.4, pontos: emCasas([[2, 10], [20, 10], [40, 10], [60, 10]]) }]
+    abrir(patio([], { mapa: { trilhos: reta }, trem: { pos: 2 } }))
+    expect.soft(vivo().porque, 'parado por querer').toBeNull()
+    aToda()
+    tiques(60)
+    expect.soft([vivo().estado.v, vivo().porque]).toEqual([0, 'fim'])
+    abrir(patio([], { mapa: { trilhos: reta, trens: [{ ...TREM, pos: 1 }, { ...TREM, id: 'outro', pos: 2.6 }] } }))
+    aToda()
+    tiques(60)
+    expect.soft([vivo().estado.v, vivo().porque]).toEqual([0, 'outro-trem'])
   })
 })

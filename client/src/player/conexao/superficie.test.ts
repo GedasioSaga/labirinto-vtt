@@ -115,6 +115,7 @@ describe('superfície do playerConnection', () => {
           "trem_andando": "Espere o trem parar",
           "trem_cheio": "Vagão cheio",
           "trem_longe": "Chegue mais perto do vagão",
+          "trem_na_batalha": "Na batalha, suba e desça andando: conta no seu passo",
           "trem_no_tunel": "Espere o trem sair do túnel",
           "veiculo_cheio": "Veículo cheio",
           "veiculo_longe": "Chegue mais perto do veículo",

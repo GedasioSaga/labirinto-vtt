@@ -2,6 +2,7 @@ import type { MapData, Token } from '../../types/map'
 import type { Periodo } from '../../types/mapa/ambiente'
 import type { FurtividadeDaCena } from '../../types/mapa/furtividade'
 import { CASAS_NO_FIO_MAXIMAS, CASAS_POR_PASSO, type Furtividade, type FurtividadeNoFio, GRAU_MAXIMO_DO_MEDIDOR, JEITOS_NO_FIO, alcanceDoAnel, bordaAcesa, folegoVale, grauDoMedidor, perigoAteVendo } from '../../regras/vida/furtividade'
+import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
 import { suspeitaPeloBarulho } from '../../regras/vida/onda'
 import { ANEL_DO_PASSO, PARADO_ATE_CASAS } from '../../regras/vida/passo'
 import { segmentsIntersect } from '../collision'
@@ -83,11 +84,11 @@ export function jeitoDeAndar(casasEm3s: number): JeitoDeAndar {
 
 /**
  * O guarda está na tela dela? Mesmo piso, à mostra para os jogadores, fora de sala secreta que não é a dela e com a
- * linha livre (parede e porta fechada cortam). É o "Ela vê o guarda" de `olhosNaCena.ts`.
+ * linha livre (parede, porta fechada e o morro do túnel cortam). É o "Ela vê o guarda" de `olhosNaCena.ts`.
  */
 export function guardaNaTelaDela(map: MapData, ela: Token, guarda: Token): boolean {
   const piso = pisoDe(guarda)
-  if (pisoDe(ela) !== piso || guarda.hidden === true) return false
+  if (pisoDe(ela) !== piso || guarda.hidden === true || separadasPeloMorro(map, ela, guarda)) return false
   if (fichasNaCamadaDoJogador(map, [guarda]).length === 0) return false
   const salaDoGuarda = salaOnde(map, guarda, piso)
   if (salaDoGuarda !== null && map.regions.some((r) => r.id === salaDoGuarda && r.secret === true) && salaOnde(map, ela, piso) !== salaDoGuarda) return false

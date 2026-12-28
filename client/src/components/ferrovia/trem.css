@@ -80,6 +80,15 @@ body:has(.lb-toolvariant-menu) .lb-trem-pe {
   color: var(--lb-color-brass-bright);
 }
 
+/* Sem efeito agora (última marcha, ou o trem não tem para onde ir): apagado como o `.lb-btn:disabled`, e o foco do teclado continua ali. */
+.lb-trem .lb-btn[aria-disabled='true'] {
+  color: var(--lb-color-parchment-faint);
+  background: transparent;
+  border-color: var(--lb-color-line);
+  cursor: not-allowed;
+  transform: none;
+}
+
 .lb-trem__marchas {
   display: flex;
   gap: 3px;

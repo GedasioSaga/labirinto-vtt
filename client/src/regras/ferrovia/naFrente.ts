@@ -3,8 +3,9 @@
  * varre para fora e a linha sozinha não contaria isso. A conta do protótipo aprovado. Pura.
  */
 import type { RegionPoint } from '../../types/map'
-import { assentar, type PoseDoVagao } from './composicao'
-import type { Percurso } from './percurso'
+import { assentar, escalaDoTrem, MEDIDAS, type PoseDoVagao } from './composicao'
+import { maisPerto } from './linha'
+import type { FaixaDoPercurso, Percurso } from './percurso'
 
 export interface FichaNoCaminho extends RegionPoint {
   id: string
@@ -15,7 +16,7 @@ export interface FichaNoCaminho extends RegionPoint {
 /** O trem para com este espaço até a pessoa, em casas. */
 export const ENCOSTO = 0.4
 /** Mais perto que isto do carro passando, a pessoa está no caminho, em casas. */
-const RASPA = 0.2
+export const RASPA = 0.2
 /** De quanto em quanto o carro é empurrado na conta, em casas. */
 const PASSO = 0.3
 const MENOR_ALCANCE = 6
@@ -27,6 +28,14 @@ export function folgaDoCarro(p: Pick<PoseDoVagao, 'x' | 'y' | 'ang' | 'comprimen
   const lx = Math.abs(dx * c + dy * s) - p.comprimento / 2
   const ly = Math.abs(dy * c - dx * s) - p.largura / 2
   return (lx > 0 || ly > 0 ? Math.hypot(Math.max(lx, 0), Math.max(ly, 0)) : Math.max(lx, ly)) - ficha.raio
+}
+
+/** Nenhum trem desta linha pega uma ficha de `raio` px neste ponto. `foraDaConta`: as faixas do percurso em que a linha não conta. */
+export function longeDaLinha({ linha, bitola }: Percurso, p: RegionPoint, raio: number, grid: number, foraDaConta: readonly FaixaDoPercurso[] = []): boolean {
+  const perto = maisPerto(linha, p)
+  if (perto === null) return true
+  const { s, distancia } = perto
+  return distancia >= ((MEDIDAS.diesel.largura * escalaDoTrem(bitola)) / 2 + RASPA) * grid + raio || foraDaConta.some(([de, ate]) => s >= de && s <= ate)
 }
 
 /** Até onde olhar, em casas, para dar tempo de parar. */

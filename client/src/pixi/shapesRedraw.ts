@@ -302,10 +302,12 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // DESAFIOS: o selo também é desenhado aqui; o posto num objeto anda com ele (`map.props`).
       // DOCUMENTOS: o papel no chão também (o posto num objeto anda com ele, e o tamanho segue a grade).
       // BAÚ, CAIXA E BARRIL: o selo do objeto com o minigame ligado e fechado anda com o objeto.
+      // A vista 3/4 sobe a peça, e o selo dela junto.
       return [
         map.pins,
         map.marcas,
         map.desafios,
+        map.vistaDosMoveis,
         map.desafios?.some((desafio) => desafio.lugar.tipo === 'objeto') === true ||
         map.documentos?.some((documento) => documento.lugar.tipo === 'objeto') === true ||
         map.props.some((prop) => abrivelParaJogador(prop) === 'fechado' || ehCofreAberto(prop))
@@ -343,7 +345,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // SELO DO DESAFIO aberto na página Jogos (21/11/2026): o contorno e os chips
       // de canto dele. Seguem o desafio (lugar, tamanho, o objeto onde ele está) e o zoom.
       return snapshot.seloEscolhido !== undefined && snapshot.seloEscolhido !== null
-        ? ['selo', snapshot.seloEscolhido, snapshot.activeTool, map.desafios, map.props, cameraScale]
+        ? ['selo', snapshot.seloEscolhido, snapshot.activeTool, map.desafios, map.props, map.vistaDosMoveis, cameraScale]
         : ['sem alças']
     case 'areaOutline':
       // O item sozinho só com contorno (o abismo, o carimbo, a água...) também: escolher, arrastar e soltar repintam.

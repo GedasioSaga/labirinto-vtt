@@ -1,6 +1,7 @@
 /**
  * OS TRENS NA TELA DA JOGADORA (28/12/2026): os vagões que o mestre mandou, andando entre dois quadros dele, cortados pela visão de agora.
- * Quem vai a bordo anda junto a cada quadro, e a câmera acompanha a ficha dela enquanto estiver na tela. Parado, o relógio dorme.
+ * Quem vai a bordo anda junto a cada quadro, e a câmera acompanha a ficha dela enquanto estiver na tela. No túnel, há pedra em volta
+ * (`tunelNaCena.ts`). Parado, o relógio dorme.
  */
 import { Container, Graphics, type Ticker } from 'pixi.js'
 import { PARTES_DO_CARRO } from '../../regras/ferrovia/composicao'
@@ -9,13 +10,20 @@ import type { TrensNaPagina, VagaoNaTela } from '../conexao/tremNaConexao'
 import { levarCamera } from './cameraDaCena'
 import type { Scene } from './cena'
 import { prefersReducedMotion } from './constantes'
+import { criarTunelNaCena } from './tunelNaCena'
 
 interface Ponto {
   x: number
   y: number
 }
+/** O que os trens mexem fora das faixas deles. */
+export interface EmVoltaDosTrens {
+  readonly levar: (de: Ponto, para: Ponto) => void
+  /** De 0 a 1: quanto da copa das árvores some, dentro do túnel. */
+  readonly tamparAsCopas: (quanto: number) => void
+}
 export interface TrensNaCena {
-  definir: (trens: TrensNaPagina | undefined, grid: number, minhas: readonly string[], levar: (de: Ponto, para: Ponto) => void) => void
+  definir: (trens: TrensNaPagina | undefined, grid: number, minhas: readonly string[], emVolta: EmVoltaDosTrens) => void
 }
 
 export interface ContextoDosTrensNaCena {
@@ -50,11 +58,12 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
   let largarOuvinte: (() => void) | null = null
   let casa = 1
   let minhas: ReadonlySet<string> = new Set()
-  let levar: (de: Ponto, para: Ponto) => void = () => {}
+  let emVolta: EmVoltaDosTrens = { levar: () => {}, tamparAsCopas: () => {} }
   let acordado = false
   let antes = 0
   let andados = new Map<number, { x: number; y: number; andou: number; v: number }>()
   let fichaAntes: { id: string; em: Ponto } | null = null
+  const tunel = criarTunelNaCena(chao.camada, acordar)
 
   function dormir(): void {
     if (acordado) relogio.remove(quadro)
@@ -75,6 +84,7 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     if (desenho === null) return
     if (trens === undefined) {
       desenho.mostrar([], casa, dt, prefersReducedMotion())
+      sairDoTunel()
       if (!desenho.temFumaca()) soltar()
       return
     }
@@ -107,8 +117,13 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     desenho.mostrar(vagoes, casa, dt, prefersReducedMotion())
     const andando = b.t > hora || (ultimo.vagoes.size > 0 && hora - ultimo.t < SEM_NOVIDADE_MS)
     if (andando) levarQuemVai(b.gente, poses)
+    // A visão muda quando o mestre manda, um instante antes do que esta tela mostra do trem: na saída vale o quadro mais novo.
+    const meuVagao = b.tunel && ultimo.tunel ? b.gente.find((p) => minhas.has(p.tokenId))?.n : undefined
+    const vagaoNoTunel = meuVagao === undefined ? undefined : poses.get(meuVagao)
+    if (vagaoNoTunel === undefined) sairDoTunel()
+    else emVolta.tamparAsCopas(tunel.mostrar(vagaoNoTunel, casa, dt))
     el.dataset.vagoes = String(desenho.quantos())
-    if (!andando && !desenho.temFumaca()) dormir()
+    if (!andando && !desenho.temFumaca() && !tunel.surgindo()) dormir()
   }
 
   /** A ficha chega ao mapa mais devagar que o trem: a cada quadro ela vai para o lugar dela no vagão. */
@@ -123,14 +138,20 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
       ficha.wrapper.position.set(em.x, em.y)
       if (minha === null && minhas.has(tokenId)) minha = { id: tokenId, em }
     }
-    if (minha !== null && fichaAntes?.id === minha.id) levar(fichaAntes.em, minha.em)
+    if (minha !== null && fichaAntes?.id === minha.id) emVolta.levar(fichaAntes.em, minha.em)
     fichaAntes = minha
+  }
+
+  function sairDoTunel(): void {
+    tunel.soltar()
+    emVolta.tamparAsCopas(0)
   }
 
   function soltar(): void {
     dormir()
     desenho?.destruir()
     desenho = null
+    sairDoTunel()
     andados = new Map()
     if (!chao.camada.destroyed) chao.camada.visible = false
     if (!ar.camada.destroyed) ar.camada.visible = false
@@ -149,10 +170,10 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     fumacaMask: ar.mask,
     fumacaDosTrens: ar.camada,
     trens: {
-      definir(novos, grid, fichas, aoLevar) {
+      definir(novos, grid, fichas, aoRedor) {
         casa = grid
         minhas = new Set(fichas)
-        levar = aoLevar
+        emVolta = aoRedor
         if (novos === trens) return
         trens = novos
         largarOuvinte?.()
@@ -178,5 +199,11 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
 
 /** O que a página sabe dos trens, na cena: chamado quando muda e a cada tela nova. */
 export function definirTrens(scene: Scene, trens: TrensNaPagina | undefined, grid: number, minhas: readonly string[]): void {
-  scene.trens.definir(trens, grid, minhas, (de, para) => levarCamera(scene, de, para))
+  const { copas } = scene.carimbos
+  scene.trens.definir(trens, grid, minhas, {
+    levar: (de, para) => levarCamera(scene, de, para),
+    tamparAsCopas: (quanto) => {
+      if (!copas.destroyed) copas.alpha = 1 - quanto
+    },
+  })
 }

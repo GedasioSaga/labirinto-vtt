@@ -39,6 +39,8 @@ export interface QuemGanhou {
   nomes: readonly string[]
   /** Com quantas bolas na mesa. */
   bola: number
+  /** O prêmio é dela, sozinha ou repartido. No empate o último grito pode ser de outra pessoa. */
+  seu?: true
 }
 
 /** O que a rodada é para ela até agora, em fichas. O prêmio 0 é de quem ganhou na rodada de graça. */
@@ -163,7 +165,7 @@ function lerGrito(valor: unknown): GritoNaTela | null {
 
 function lerQuemGanhou(valor: unknown): QuemGanhou | null {
   if (!isRecord(valor) || !Array.isArray(valor.nomes) || valor.nomes.length > NOMES_NA_FOTO || !valor.nomes.every(ehNome) || !ehInteiro(valor.bola, 1, NUMEROS)) return null
-  return { nomes: [...valor.nomes], bola: valor.bola }
+  return { nomes: [...valor.nomes], bola: valor.bola, ...(valor.seu === true ? { seu: true as const } : {}) }
 }
 
 function lerMeu(valor: unknown): MeuNoBingo | null {

@@ -10,6 +10,8 @@ import { areaTriggerEntryLine } from '../../lib/areaTriggers'
 import { hazardEntryLine } from '../../lib/hazards'
 import type { ToastSink } from '../avisosDaPonte'
 import type { AreaTriggerEntryNotice, HazardEntryNotice, HostResult, HostSession, HostWorld, MapChangeCause, PartesDoBroadcast } from '../hostSession'
+import { allScenes } from '../sessao/mundoDaSessao'
+import type { QuemOTremLevou } from './tremNaPonte'
 import { BROADCAST_THROTTLE_MS, GUARD_SIGHTING_TOAST_MS, PLAYER_JOINED_TOAST_MS } from './limitesDaPonte'
 import { VIDA_FEITA_SERVE_MS } from '../vidaNoHost'
 import { frozenTravelLine } from './textosDaPonte'
@@ -38,6 +40,9 @@ export interface ContextoDaDifusao {
   notifyJogosDeMesaIfChanged: () => void
   acertarVolante: () => void
 }
+
+/** A lista do mestre ("Visão nesta cena") acompanha quem vai no trem a este passo: a cada gravação, ela refaria o painel dele. */
+const LISTA_COM_O_TREM_MS = 1000
 
 export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
   const {
@@ -285,5 +290,29 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     }, 0)
   }
 
-  return { cancelPendingBroadcast, broadcastNow, onWaitsChanged, clearWaitTimer, scheduleBroadcast, clearLoanTimer, armLoanTimer, lerPendingBroadcast, difundirDepoisDoTique }
+  /**
+   * O TREM LEVOU ALGUÉM (28/12/2026): com gente a bordo o mapa muda 2,5 vezes por segundo, e refazer todas as telas numa tarefa só custava
+   * um quadro perdido a cada vez no mapa do mestre. Sai já a de quem vai a bordo (sem ela, a de alguém da cena), e as outras uma por
+   * tarefa (`broadcastNow` com `primeiro`). Cada tela é a mesma; muda quando ela sai.
+   */
+  let difusaoDoTrem: ReturnType<typeof setTimeout> | null = null
+  let listaComOTrem: ReturnType<typeof setTimeout> | null = null
+  const difundirQuemFoiLevado = ({ sceneId, aBordo }: QuemOTremLevou) => {
+    if (difusaoDoTrem !== null || deps.broadcastPaused?.() === true) return
+    difusaoDoTrem = setTimeout(() => {
+      difusaoDoTrem = null
+      const session = lerSessao()
+      if (session === null) return
+      const daCena = new Set(allScenes(world()).find((c) => (c.sceneId ?? '') === sceneId)?.map.tokens.map((t) => t.id))
+      const jogando = session.listPlayers().filter((p) => p.clientId !== null && p.status === 'playing')
+      const primeiro = (jogando.find((p) => p.tokenIds.some((id) => aBordo.includes(id))) ?? jogando.find((p) => p.tokenIds.some((id) => daCena.has(id))))?.clientId ?? null
+      broadcastNow(primeiro === null ? undefined : { primeiro })
+      listaComOTrem ??= setTimeout(() => {
+        listaComOTrem = null
+        notifyPlayersIfChanged()
+      }, LISTA_COM_O_TREM_MS)
+    }, 0)
+  }
+
+  return { cancelPendingBroadcast, broadcastNow, onWaitsChanged, clearWaitTimer, scheduleBroadcast, clearLoanTimer, armLoanTimer, lerPendingBroadcast, difundirDepoisDoTique, difundirQuemFoiLevado }
 }

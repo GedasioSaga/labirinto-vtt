@@ -2,6 +2,7 @@ import type { MapData, RegionPoint, Token, TokenWatch, WatchAlert } from '../typ
 import { visibleTokens } from './layers'
 import type { Personagem } from './personagem'
 import { distanciaAoTrecho, trechoSegura } from './linhaDeVisao'
+import { separadasPeloMorro } from '../regras/ferrovia/naCena'
 import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import { visionSegments, type Segment } from './visibility'
 
@@ -181,7 +182,8 @@ export interface GuardSighting {
  * jogador). Guarda ou alvo oculto no editor, e camada de fichas escondida,
  * ficam de fora; guarda não vê a si mesmo. Segredo, zona oculta e teto NÃO são
  * olhados aqui (o mestre vê tudo): o recorte do jogador passa em `targetIds`
- * só as fichas que ele próprio recebe. `segments` é opcional para quem já
+ * só as fichas que ele próprio recebe. O morro do túnel, sim: entre quem vai no
+ * trem lá dentro e quem está fora dele não há olhar. `segments` é opcional para quem já
  * calculou a visão do mapa (`lib/fogFilter.ts`) não pagar duas vezes.
  */
 export function guardSightings(map: MapData, targetIds: ReadonlySet<string>, segments?: readonly Segment[]): GuardSighting[] {
@@ -196,7 +198,7 @@ export function guardSightings(map: MapData, targetIds: ReadonlySet<string>, seg
   const sightings: GuardSighting[] = []
   for (const { token: guard, watch } of guards) {
     for (const target of targets) {
-      if (target.id === guard.id || !guardSeesPoint(guard, watch, map.grid, walls, target)) continue
+      if (target.id === guard.id || separadasPeloMorro(map, guard, target) || !guardSeesPoint(guard, watch, map.grid, walls, target)) continue
       const near = Math.hypot(target.x - guard.x, target.y - guard.y) <= watch.alcance * map.grid * ALERT_CERTAIN_FRACTION
       sightings.push({ guardId: guard.id, tokenId: target.id, alert: near ? '!' : '?' })
     }

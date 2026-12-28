@@ -11,11 +11,13 @@ import type { RetanguloNaTela } from '../documentosDoJogador'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
 import { findRoomLabelAt } from '../../pixi/drawRoomNames'
 import { hasEnterText } from '../../lib/roomText'
+import { seloDoObjetoNoPonto } from '../../pixi/selosDosObjetos'
 import { regioesComContagem } from '../../lib/portasPorAtravessar'
 import { findTapTarget, type TapTarget } from '../tapTarget'
 import { findOtherTokenAt, findTappedOtherToken, portaSobAFicha } from '../tokenCard'
 import { DOOR_TAP_TOLERANCE_PX } from './constantes'
 import { folhagemFechada } from './copasNaCena'
+import { selosAVista } from './selosAVista'
 import { RAIO_DO_PAPEL_EM_CASAS, SEM_PAPEIS, visibleWalls } from './chaoDoMapa'
 import { type FichaNaTela } from './props'
 import type { Scene } from './cena'
@@ -166,11 +168,15 @@ export function criarToquesNaTela(
     return prop === null ? null : prop.id
   }
 
-  /** BAÚ, CAIXA E BARRIL: o objeto fechado sob o dedo (o de cima vence), com a folga do toque na porta. */
+  /** BAÚ, CAIXA E BARRIL: o objeto fechado sob o dedo (o de cima vence), com a folga do toque na porta, ou o selo dele, que fica acima do desenho. */
   function objetoAbrivelAtScreen(scene: Scene, screenX: number, screenY: number): string | null {
     const { map, onObjetoAbrir: abrir } = latestRef.current
     if (abrir === undefined) return null
     const point = scene.world.toLocal({ x: screenX, y: screenY })
+    // O selo é desenhado por cima de tudo, copa inclusive: responde antes.
+    const { selos, k } = selosAVista(latestRef.current, scene.camera.scale)
+    const noSelo = seloDoObjetoNoPonto(selos, point, k)
+    if (noSelo !== undefined) return noSelo.id
     if (naFolhagem(point)) return null
     const props = visibleProps(map.props, map.hiddenLayers)
     for (let i = props.length - 1; i >= 0; i--) {

@@ -4,6 +4,7 @@
  */
 import { CanvasSource, Texture } from 'pixi.js'
 import { COR_DE_FABRICA, pintarCarro, pintarFumaca, pintarSombra } from '../../texturas/meioTermo/trem'
+import { pintarParedeDoTunel } from '../../texturas/meioTermo/trem/paredeDoTunel'
 import type { CargaDoMinerio, TipoDeVagao } from '../../types/mapa/trens'
 
 const pintadas = new Map<string, Texture | null>()
@@ -41,6 +42,8 @@ export interface PinturasDoTrem {
   carro: (tipo: TipoDeVagao, cor: string | undefined, carga: CargaDoMinerio | undefined) => Texture | null
   sombra: (tipo: TipoDeVagao) => Texture | null
   fumaca: () => Texture | null
+  /** O ladrilho de pedra em volta de quem vai no túnel. */
+  pedraDoTunel: () => Texture | null
   largar: () => void
 }
 
@@ -55,6 +58,7 @@ export function abrirPinturasDoTrem(aoPintar: () => void): PinturasDoTrem {
     },
     sombra: (tipo) => pegar(`sombra|${tipo}`, () => pintarSombra(tipo)),
     fumaca: () => pegar('fumaca', pintarFumaca),
+    pedraDoTunel: () => pegar('pedra-do-tunel', pintarParedeDoTunel),
     largar() {
       ouvintes.delete(ouvinte)
       if (ouvintes.size > 0) return

@@ -95,7 +95,8 @@ const DADO_NO_TEXTO = /(\d*) ?d(\d+)\b/
 /** O mesmo teto de `FORMULA_MAX` (lib/batalha/formula.ts): mais que isto é descrição, não conta. */
 const DANO_COMPRIDO = 200
 
-const NOME_DA_ACAO: Readonly<Record<NonNullable<LeituraDaAcao['acao']>, string>> = {
+/** O nome de cada ação, que é também o texto que o leitor da ficha entende ("Ação Bônus"). */
+export const NOME_DA_ACAO: Readonly<Record<NonNullable<LeituraDaAcao['acao']>, string>> = {
   simples: 'Ação Simples',
   completa: 'Ação Completa',
   bonus: 'Ação Bônus',
@@ -257,13 +258,24 @@ function tecnicasDaFicha(personagem: Personagem, sistema: SistemaDeRpg): Tecnica
   return tecnicas
 }
 
+/** A última leitura: o marcador do livro e a página Saúde pedem a mesma, na mesma pintura (com 300 textos, metade do tempo de cada gravação). */
+let ultimaLeitura: { personagens: readonly Personagem[]; sistema: SistemaDeRpg; saude: SaudeDasFichas } | null = null
+
+/** A saúde de todas as fichas (`contarSaude`); a mesma lista com o mesmo sistema não é lida duas vezes. */
+export function lerSaude(personagens: readonly Personagem[], sistema: SistemaDeRpg): SaudeDasFichas {
+  if (ultimaLeitura === null || ultimaLeitura.personagens !== personagens || ultimaLeitura.sistema !== sistema) {
+    ultimaLeitura = { personagens, sistema, saude: contarSaude(personagens, sistema) }
+  }
+  return ultimaLeitura.saude
+}
+
 /**
  * Lê a saúde de todas as fichas. Variação não conta (herda do modelo:
  * corrigir no modelo propaga; `ehVariacao`, lib/livros/combate.ts). Lê as
  * técnicas de Habilidades e as de dentro de TODAS as transformações (ligadas
  * ou não: a saúde é da ficha, não do momento).
  */
-export function lerSaude(personagens: readonly Personagem[], sistema: SistemaDeRpg): SaudeDasFichas {
+function contarSaude(personagens: readonly Personagem[], sistema: SistemaDeRpg): SaudeDasFichas {
   const zero = (): ContagemDaSaude => ({ lido: 0, naHora: 0, naoLe: 0, aMao: 0 })
   const contagem: Record<CampoDaSaude, ContagemDaSaude> = { custo: zero(), dano: zero(), acao: zero(), tempo: zero() }
   const achados: AchadoDaSaude[] = []
@@ -298,6 +310,24 @@ export function lerSaude(personagens: readonly Personagem[], sistema: SistemaDeR
     },
     achados,
   }
+}
+
+function acharNaLista(cartoes: readonly CartaoDaFicha[], cartaoId: string): CartaoDaFicha | undefined {
+  for (const cartao of cartoes) {
+    if (cartao.id === cartaoId) return cartao
+    const dentro = acharNaLista(cartao.subcartoes, cartaoId)
+    if (dentro !== undefined) return dentro
+  }
+  return undefined
+}
+
+/** O cartão da ficha (em qualquer aba, também dentro de transformação). */
+export function cartaoDaFicha(personagem: Personagem, cartaoId: string): CartaoDaFicha | undefined {
+  for (const cartoes of Object.values(personagem.abas)) {
+    const achado = acharNaLista(cartoes, cartaoId)
+    if (achado !== undefined) return achado
+  }
+  return undefined
 }
 
 /** Troca o cartão `cartaoId` na lista (ou dentro de um cartão dela). A MESMA lista quando nada mudou. */
