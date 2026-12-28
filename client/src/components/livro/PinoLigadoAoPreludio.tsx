@@ -6,7 +6,7 @@ import { useToastStore } from '../../stores/toastStore'
 import type { Pin } from '../../types/map'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
-import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
+import { donoDoNome, LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
 import { QuemLeDoPreludio } from './QuemLeDoPreludio'
 
 /**
@@ -17,9 +17,11 @@ import { QuemLeDoPreludio } from './QuemLeDoPreludio'
  * devolve um pino comum, com o texto copiado; o Ctrl+Z religa.
  */
 
+/** O nome continua a ser do verbete: sem lembrar disso, o de um oculto passaria por nome escrito pelo mestre, e iria aos jogadores. */
 function semFonte(pin: Pin): Pin {
   const { fonte: _fonte, ...comum } = pin
-  return comum
+  const dono = donoDoNome(pin)
+  return dono === null || pin.nome === undefined ? comum : { ...comum, nomeDoVerbete: dono.verbeteId, tituloCopiado: dono.copia }
 }
 
 export function PinoLigadoAoPreludio({ pinId }: { pinId: string }) {
@@ -39,7 +41,7 @@ export function PinoLigadoAoPreludio({ pinId }: { pinId: string }) {
       <p className="lb-pino-ligado__texto">{pin.description.trim() === '' ? 'A seção ainda não tem texto.' : pin.description}</p>
       {situacao === 'segredo' && <Nota>Esta seção virou segredo no Prelúdio. Os jogadores não leem nada até você tirar o segredo ou desligar o pino.</Nota>}
       {situacao === 'sumiu' && <Nota>A fonte sumiu do Prelúdio (o verbete ou a seção foram apagados), e os jogadores não leem mais este texto. Desligar deixa a cópia no pino.</Nota>}
-      {situacao !== 'segredo' && situacao !== 'sumiu' && <QuemLeDoPreludio fonte={fonte} />}
+      {situacao !== 'segredo' && situacao !== 'sumiu' && <QuemLeDoPreludio fonte={fonte} seDesligar={pin.image === null ? 'Se você desligar, o texto copiado passa a ser do pino, e os jogadores podem ler.' : 'Se você desligar, o texto e a imagem copiados passam a ser do pino, e os jogadores podem ver.'} />}
       <p className="lb-pino-ligado__ajuda">O texto mora no Prelúdio. Edite lá: o pino acompanha.</p>
       <Acoes>
         <Botao variante="latao" tamanho="p" onClick={() => abrirNoPreludio({ verbeteId: fonte.verbeteId, aba: null, secaoId: fonte.secaoId === LUGAR_INTEIRO ? undefined : fonte.secaoId })}>

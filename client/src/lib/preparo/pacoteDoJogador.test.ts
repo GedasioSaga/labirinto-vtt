@@ -28,7 +28,7 @@ const midia = (letra: string, extensao = 'png') => `midia/${letra.repeat(64)}.${
 
 /** O que a Ana lê com TODAS as partes destas fontes reveladas a todos, até as de segredo. */
 function tudoRevelado(verbetes: ReadonlyMap<string, Verbete>, fontes: readonly LigacaoComVerbete[]): LeitorDoPreludio {
-  const tudo = comRevelacoes(reveladoVazio(), mudancasParaRevelar(fontes, new Map()), QUANDO)
+  const tudo = comRevelacoes(reveladoVazio(), mudancasParaRevelar(fontes, new Map(), verbetes), QUANDO)
   return montarPreludioDaMesa({ campanhaId: MAR, verbetes, revelados: new Map([[MAR, { revelado: tudo }]]), imagemDe: () => null }).leitorDe(ANA)
 }
 

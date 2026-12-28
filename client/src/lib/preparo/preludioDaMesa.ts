@@ -1,7 +1,7 @@
 import { LUGAR_INTEIRO, type LeitorDoPreludio, type LigacaoComVerbete, type OQueElaLe, type PreludioDaMesa, type VerbeteRevelado } from '../../regras/reveladoNoPino'
 import { imagemDaForma } from './doVerbeteParaOMapa'
 import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type FormaDoPacote, type PacoteDoJogador, type VerbeteDoPacote } from './pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, formasQueEsperam, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, formasQueEsperam, mudancaDoNome, paraDe, paraNormal, quemLia, revelacoesPorAlvo, soDe, soNomeERetrato, type MudancaDeRevelacao } from './revelado'
 import type { AlvoDaRevelacao, Campanha, Revelacao, Revelado, Verbete } from './tipos'
 
 /**
@@ -50,32 +50,53 @@ export function campanhaDoVerbeteNaMesa(verbete: Pick<Verbete, 'campanhas'> | un
   return verbete.campanhas.length === 1 ? (verbete.campanhas[0] ?? null) : null
 }
 
-/** Os alvos que têm de estar revelados para a fonte ser lida: o verbete, a forma e, na seção, a seção. */
-export function alvosDaFonte({ verbeteId, formaId, secaoId }: LigacaoComVerbete): AlvoDaRevelacao[] {
-  const deCima = [alvoDoVerbete(verbeteId), alvoDaForma(verbeteId, formaId)]
-  return secaoId === LUGAR_INTEIRO ? deCima : [...deCima, alvoDaSecao(verbeteId, formaId, secaoId)]
-}
+type PorAlvo = ReadonlyMap<string, Revelacao>
 
 /**
- * Revelar estas fontes a todos, sem tirar nem repetir o que já vale. A forma mostrada só com o nome e o retrato fica
- * inteira quando a fonte é o lugar todo (o texto dele é o resumo); revelar uma seção dela não solta o resumo, nem se o
- * mestre a ocultou no meio do caminho.
+ * Revelar estas fontes a todos, e só elas. Só o nome (`soONome`) leva o nome; o lugar inteiro, a forma toda (o texto dele é
+ * o resumo); uma seção, o nome, o retrato e a seção, com o resumo e o resto da forma à espera. O que estava revelado e só
+ * esperava o verbete, ou a forma, sair não pega carona: fica com quem já o lia. Nada do que alguém já leu se tira.
  */
-export function mudancasParaRevelar(fontes: Iterable<LigacaoComVerbete>, porAlvo: ReadonlyMap<string, Revelacao>): MudancaDeRevelacao[] {
-  const mudancas = new Map<string, MudancaDeRevelacao>()
-  for (const fonte of fontes) {
-    for (const alvo of alvosDaFonte(fonte)) {
-      const chave = chaveDoAlvo(alvo)
-      if (chave === null) continue
-      const atual = porAlvo.get(chave)
-      const so = fonte.secaoId === LUGAR_INTEIRO ? undefined : atual?.so
-      if (atual?.para === 'todos' && atual.so === so) continue
-      // Outra fonte já deixou a forma inteira: esta não a encolhe.
-      if (so !== undefined && mudancas.has(chave)) continue
-      mudancas.set(chave, so === undefined ? { alvo, para: 'todos' } : { alvo, para: 'todos', so })
-    }
+export function mudancasParaRevelar(fontes: Iterable<LigacaoComVerbete>, porAlvo: PorAlvo, verbetes: ReadonlyMap<string, Verbete>): MudancaDeRevelacao[] {
+  const porVerbete = new Map<string, LigacaoComVerbete[]>()
+  for (const fonte of fontes) porVerbete.set(fonte.verbeteId, [...(porVerbete.get(fonte.verbeteId) ?? []), fonte])
+  return [...porVerbete].flatMap(([id, dele]) => {
+    const verbete = verbetes.get(id)
+    return verbete === undefined ? [] : mudancasDoVerbete(verbete, dele, porAlvo)
+  })
+}
+
+function mudancasDoVerbete(verbete: Verbete, fontes: readonly LigacaoComVerbete[], porAlvo: PorAlvo): MudancaDeRevelacao[] {
+  const pedidas = new Map<string, MudancaDeRevelacao>()
+  const pedir = (mudanca: MudancaDeRevelacao) => {
+    const chave = chaveDoAlvo(mudanca.alvo)
+    if (chave !== null) pedidas.set(chave, mudanca)
   }
-  return [...mudancas.values()]
+  const doVerbete = alvoDoVerbete(verbete.id)
+  if (paraDe(porAlvo, doVerbete) !== 'todos') pedir(mudancaDoNome(porAlvo, verbete, 'todos'))
+  const inteiras = new Set(fontes.filter(({ secaoId }) => secaoId === LUGAR_INTEIRO).map(({ formaId }) => formaId))
+  for (const { formaId, secaoId } of fontes) {
+    if (formaId === '') continue
+    const alvo = alvoDaForma(verbete.id, formaId)
+    pedir(inteiras.has(formaId) || jaVaiInteira(verbete, alvo, porAlvo) ? { alvo, para: 'todos' } : { alvo, para: 'todos', so: 'nomeERetrato' })
+    if (secaoId !== LUGAR_INTEIRO) pedir({ alvo: alvoDaSecao(verbete.id, formaId, secaoId), para: 'todos' })
+  }
+  const abreAMais = (alvo: AlvoDaRevelacao): boolean => pedidas.has(chaveDoAlvo(alvo) ?? '') && paraDe(porAlvo, alvo) !== 'todos'
+  for (const [chave, { alvo, so }] of porAlvo) {
+    if (alvo.verbeteId !== verbete.id || pedidas.has(chave)) continue
+    if (!abreAMais(doVerbete) && (alvo.formaId === undefined || !abreAMais(alvoDaForma(verbete.id, alvo.formaId)))) continue
+    pedir({ alvo, para: quemLia(porAlvo, alvo), ...(so === undefined ? {} : { so }) })
+  }
+  return [...pedidas.values()].filter(({ alvo, para, so }) => JSON.stringify([paraNormal(para), so]) !== JSON.stringify([paraDe(porAlvo, alvo), soDe(porAlvo, alvo)]))
+}
+
+/** A forma já é de alguém por inteiro, ou o item do verbete já anda solto: uma forma à espera agora tiraria dele o que alguém já leu. */
+function jaVaiInteira(verbete: Verbete, alvo: AlvoDaRevelacao, porAlvo: PorAlvo): boolean {
+  const lidaInteira = (forma: AlvoDaRevelacao): boolean => soDe(porAlvo, forma) === undefined && quemLia(porAlvo, forma) !== null
+  if (lidaInteira(alvo)) return true
+  const doVerbete = alvoDoVerbete(verbete.id)
+  if (verbete.tipo !== 'item' || paraDe(porAlvo, doVerbete) === null || formasQueEsperam(porAlvo, verbete).size > 0) return false
+  return soDe(porAlvo, doVerbete) === undefined || verbete.formas.some((forma) => lidaInteira(alvoDaForma(verbete.id, forma.id)))
 }
 
 function textoDaSecao(secao: FormaDoPacote['secoes'][number]): string {
@@ -83,21 +104,22 @@ function textoDaSecao(secao: FormaDoPacote['secoes'][number]): string {
 }
 
 /**
- * O que o mestre ainda guarda do item deste verbete; `undefined` = nada, nenhuma forma espera (`formasQueEsperam`). Ver
- * outra forma inteira não solta: o texto do item pode ser o da que espera. A imagem dele só vai se ela já vê o retrato de
- * todas as que esperam, porque pode ser o de uma ocultada ou, sem retrato, uma foto da galeria.
+ * O que o mestre ainda guarda do item deste verbete; `undefined` = nada: nenhuma forma espera (`formasQueEsperam`) e, se o
+ * verbete foi revelado só com o nome (`soONome`), ela já vê alguma. Ver outra forma inteira não solta: o texto do item pode
+ * ser o da que espera. A imagem dele só vai se ela já vê o retrato de todas as que esperam, porque pode ser o de uma
+ * ocultada ou, sem retrato, uma foto da galeria.
  */
-function oQueOMestreGuarda({ formas }: VerbeteDoPacote, esperam: ReadonlySet<string>): OQueElaLe['guarda'] {
-  if (esperam.size === 0) return undefined
+export function oQueOMestreGuarda({ formas }: VerbeteDoPacote, esperam: ReadonlySet<string>, soONome: boolean): OQueElaLe['guarda'] {
+  if (esperam.size === 0) return soONome && formas.length === 0 ? 'textoEImagem' : undefined
   return [...esperam].every((id) => formas.some((forma) => forma.id === id && forma.retrato !== undefined)) ? 'texto' : 'textoEImagem'
 }
 
-function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete, esperam: ReadonlySet<string>): OQueElaLe {
+function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete, esperam: ReadonlySet<string>, soONome: boolean): OQueElaLe {
   const verbete = pacote.verbetes.find((um) => um.id === verbeteId)
   if (verbete === undefined) return NADA
   const forma = verbete.formas.find((uma) => uma.id === formaId)
   if (forma === undefined) {
-    const guarda = oQueOMestreGuarda(verbete, esperam)
+    const guarda = oQueOMestreGuarda(verbete, esperam, soONome)
     return { nome: true, titulo: verbete.titulo, texto: false, imagem: false, ...(guarda === undefined ? {} : { guarda }) }
   }
   if (secaoId !== LUGAR_INTEIRO) {
@@ -161,7 +183,8 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
     const leitor: LeitorDoPreludio = (fonte) => {
       const verbete = verbetes.get(fonte.verbeteId)
       const campanha = campanhaDoVerbeteNaMesa(verbete, campanhaId)
-      return verbete === undefined || campanha === null ? NADA : leNoPacote(pacoteDe(campanha, contaId), fonte, queEsperam(campanha, verbete))
+      if (verbete === undefined || campanha === null) return NADA
+      return leNoPacote(pacoteDe(campanha, contaId), fonte, queEsperam(campanha, verbete), soDe(revelacoesDe(campanha), alvoDoVerbete(verbete.id)) !== undefined)
     }
     leitores.set(contaId, leitor)
     return leitor
