@@ -21,6 +21,7 @@ import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
 import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
+import { mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type ParaQuem } from '../../lib/preparo/revelado'
 import { ARQUIVO_DO_REVELADO, type Fluxo, type Revelado, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { cassinoDaPeca } from '../../minigames/cassino/tipos'
@@ -37,7 +38,9 @@ import { comPassagemNoMapa } from '../../regras/abreEFecha/trocar'
 import { pegosPelasBalas } from '../../regras/canhao'
 import { girar } from '../../regras/cassino/rolos'
 import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
+import { itemDaOferta } from '../../regras/itemDoAcervoParaElas'
 import { escondido } from '../../regras/nomeDoVerbete'
+import { soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token } from '../../types/map'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 import fonteDoProtocolo from '../janela/protocolo.ts?raw'
@@ -242,7 +245,9 @@ const comOCassino = (map: MapData): MapData => ({
  */
 /** O que ele é e faz, além do texto do verbete: a frase do efeito, a nota do mestre e a categoria também são dele. */
 const O_QUE_ELE_FAZ = { descricao: PREMIO_DO_ACERVO.descricao, categoria: 'ISCA-TEXTO-CATEGORIA', efeitoResumo: 'ISCA-TEXTO-EFEITO', notaDaVaga: 'ISCA-TEXTO-NOTA' }
-const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ }
+/** A primeira foto da galeria: sem retrato, é ela que o item leva para o mapa e para o Acervo. */
+const FOTO = 'b'.repeat(64)
+const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, imagem: `midia:${FOTO}.png`, ...O_QUE_ELE_FAZ }
 const aoLado = (id: string, resto: Partial<Prop> = {}): Prop => ({ id, src: '', x: 225, y: 185, width: 40, height: 40, rotation: 0, linkedMapPath: null, ...resto })
 const seColhe = (sai: ColheitaDoObjeto['sai']): ColheitaDoObjeto => ({ itens: [{ id: 'linha', item: DO_ACERVO, quantidade: 1 }], vezes: 'sempre', para: 'jogador', sai })
 function puzzleAoLado(id: string, mudanca: Partial<Puzzle>): Desafio {
@@ -258,9 +263,9 @@ const PUZZLES = [
   puzzleAoLado('receita', { futuro: { ...misturaPadrao(), modo: 'receita', ingredientes: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome }] } }),
   puzzleAoLado('estaleiro', { futuro: { ...barcoPadrao(), avarias: [{ id: 'casco', materiais: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome, quantidade: 1 }], escondida: false }] } }),
 ]
-const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
+const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, imagem: DO_ACERVO.imagem, ...O_QUE_ELE_FAZ } }] }
 /** A mesma mercadoria no balcão de uma loja da População: quem atende vende na hora, sem o mestre, e compra da mochila. */
-const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
+const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, imagem: DO_ACERVO.imagem, ...O_QUE_ELE_FAZ } }] }
 const LOJISTA: Token = { id: 'lojista', characterId: null, name: 'Lojista', x: 225, y: 275, size: 1, image: null }
 /** O que ela já leva sem saber o que é: a peça do verbete oculto, e a que o mestre escondeu à mão. */
 const SEM_SABER: readonly CarriedItem[] = [
@@ -796,6 +801,45 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
   mapaPosto = antes.posto
 }, PRAZO_MS)
 
+it('"Revelar o nome" leva só o nome, sem a foto da galeria no lugar do retrato; revelar uma seção leva a seção, e não o resto da forma', async () => {
+  const comFoto = ocultos.map((um) => ({ ...um, formas: um.formas.map((forma) => ({ ...forma, imagens: [{ midia: `midia/${FOTO}.png`, legenda: 'ISCA-TEXTO-LEGENDA' }] })) }))
+  const verbetes = new Map(comFoto.map((um) => [um.id, um]))
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), map: useMapStore.getState().map, posto: mapaPosto }
+  // O item que o mestre pôs no mapa também nasceu com a foto.
+  useMapStore.getState().loadMap({
+    ...antes.map,
+    props: antes.map.props.map((prop) => {
+      const ligacao = prop.item?.doVerbete
+      return prop.item === undefined || ligacao?.guardado === undefined ? prop : { ...prop, item: { ...prop.item, doVerbete: { ...ligacao, guardado: { ...ligacao.guardado, ...O_QUE_ELE_FAZ, imagem: DO_ACERVO.imagem } } } }
+    }),
+  })
+  const revelar = async (revelado: Revelado, fontes: readonly LigacaoComVerbete[]): Promise<Revelado> => {
+    const novo = comRevelacoes(revelado, mudancasParaRevelar(fontes, revelacoesPorAlvo(revelado), verbetes), QUANDO)
+    await porNoPreludio(comFoto, novo)
+    mapaPosto = useMapStore.getState().map
+    return novo
+  }
+  const varrer = (isca: RegExp) => {
+    const { vazou, naoRodou } = varrerOMestre(isca)
+    return { vazou, naoRodou, pedidos: varrerOsJogadores(isca).vazou }
+  }
+  const NADA = { vazou: [], naoRodou: [], pedidos: [] }
+
+  const comONome = await revelar(antes.revelado, comFoto.map((um) => soONome(um.id)))
+  expect(varrer(new RegExp(`${TEXTO_DO_VERBETE.source}|${FOTO}`))).toEqual(NADA)
+  const oNome = abrirSala(SEM_SABER).acabar()
+  for (const nome of ['ISCA-LUGAR', 'ISCA-PESSOA', 'ISCA-ITEM']) expect(oNome).toContain(`"${nome}"`)
+
+  await revelar(comONome, comFoto.map((um) => ({ verbeteId: um.id, formaId: 'f', secaoId: 's' })))
+  expect(varrer(new RegExp(`ISCA-\\w+-(?:RESUMO|FORMA)|ISCA-TEXTO-|${FOTO}`))).toEqual(NADA)
+  const aSecao = abrirSala(SEM_SABER).acabar()
+  for (const chega of ['ISCA-LUGAR-SECAO', 'ISCA-ITEM-SECAO', 'ISCA-TEXTO']) expect(aSecao).toContain(chega)
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.map)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
 // ─── Renomeado antes de revelar ──────────────────────────────────────────────
 
 /** O título de antes, e o rótulo guardado nas menções. O resumo, a forma e a seção (`ISCA-PESSOA-RESUMO`) são texto, não cópia do título. */
@@ -897,4 +941,6 @@ it('o item do Acervo que o mestre põe no chão ou dá na mão também segue o v
   const { pins, props, tokens } = useMapStore.getState().map
   const itens = [pins[0]?.item, props[0]?.item, tokens[0]?.mochila?.[0]]
   expect(itens.map((um) => [um?.nome, um?.doVerbete?.guardado?.nome])).toEqual(itens.map(() => ['Item desconhecido', 'ISCA-NOVO']))
+  // Na oferta de troca o mestre escreve o nome, e ela o lê: vai ele, e mais nada do verbete.
+  expect(itemDaOferta(paraDar, 'ISCA-NOVO', usePreludioNaMesa.getState().mesa)).toEqual({ nome: 'ISCA-NOVO', itemId: 'item_verbete_vb-novo', empilhavel: true })
 })

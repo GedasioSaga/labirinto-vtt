@@ -1,7 +1,7 @@
 import type { ItemParaDar } from '../lib/items'
 import { cleanItemName } from '../lib/leituraDoItem'
 import { verbeteDoItemDoAcervo } from './idDoVerbeteNoAcervo'
-import { itemEmDia } from './nomeDoVerbete'
+import { itemComNomeDoMestre, itemEmDia } from './nomeDoVerbete'
 import { rumoDoItemParaEla, soONome, type PreludioDaMesa } from './reveladoNoPino'
 
 /**
@@ -24,6 +24,15 @@ export function itemDoAcervoParaElas(item: ItemParaDar, itemId: string, preludio
   const titulo = cleanItemName(preludio.reveladosPara(null).find(({ id }) => id === verbeteId)?.nome ?? '')
   const rumo = rumoDoItemParaEla(preludio.leitorDe(null), verbeteId)
   return itemEmDia({ ...ligado, nome: titulo || item.nome }, () => rumo)
+}
+
+/**
+ * O item na oferta de troca, em que o mestre escreve o nome e a jogadora o lê: enquanto o verbete está oculto vai só ele, e o
+ * que o item é e faz não vai junto. Já revelado, o item segue o verbete como em qualquer porta.
+ */
+export function itemDaOferta(item: ItemParaDar, nome: string, preludio: PreludioDaMesa | null): ItemParaDar {
+  const delas = item.itemId === undefined ? item : itemDoAcervoParaElas(item, item.itemId, preludio)
+  return delas.doVerbete?.guardado === undefined ? { ...delas, nome } : itemComNomeDoMestre(delas, nome)
 }
 
 /** A cópia que o mestre guardou num objeto, num puzzle ou na banca. A que já está escondida fica como está. */
