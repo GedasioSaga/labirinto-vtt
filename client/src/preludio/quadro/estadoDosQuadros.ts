@@ -1,14 +1,16 @@
 import { create } from 'zustand'
 import type { DocumentoLido } from '../../lib/preparo/disco'
-import { contarFormas, ehPlanta, gravarQuadro, idDeQuadroNovo, lerQuadro, listarQuadros, quadroNovo, type ContagemDoQuadro, type QuadroNaLista } from '../../lib/preparo/quadros'
-import type { Quadro } from '../../lib/preparo/tipos'
+import { lerFoto, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
+import { contarFormas, ehPlanta, gravarQuadro, idDeQuadroNovo, lerQuadro, listarQuadros, quadroNaLista, quadroNovo, type ContagemDoQuadro, type QuadroNaLista } from '../../lib/preparo/quadros'
+import type { Quadro, Verbete } from '../../lib/preparo/tipos'
 import { gravacaoPendente, usePreludio } from '../estado/preludio'
 
 /**
- * A LISTA DOS QUADROS (mapa mental) do Prelúdio: só o resumo de cada um (nome,
- * campanha, quantas formas). A foto do tldraw não fica aqui: quem abre o
- * quadro lê o arquivo de novo (`lerQuadroAtual`). Este arquivo não puxa o
- * tldraw: a lista abre sem baixar o editor.
+ * A LISTA DOS QUADROS (mapa mental) do Prelúdio: o resumo de cada um (nome,
+ * campanha, quantas formas) e o que está escrito e posto nele (`leitura`: a
+ * busca, a aba Roteiro e a página do verbete leem dela). A foto do tldraw não
+ * fica aqui: quem abre o quadro lê o arquivo de novo (`lerQuadroAtual`). Este
+ * arquivo não puxa o tldraw: a lista abre sem baixar o editor.
  */
 
 export interface ResumoDoQuadro {
@@ -18,6 +20,8 @@ export interface ResumoDoQuadro {
   readonly sessaoId: string | null
   /** `null` = o arquivo não abriu. */
   readonly contagem: ContagemDoQuadro | null
+  /** As molduras, os cartões e os textos; `null` = o arquivo não abriu. */
+  readonly leitura: LeituraDoQuadro | null
   /** Planta do Grimório: abre só para ver. */
   readonly planta: boolean
   /** Por que abre só para leitura, ou por que não abre; `null` = abre para editar. */
@@ -35,6 +39,12 @@ interface EstadoDosQuadros {
   /** O disco recusou o quadro novo: a lista mostra o motivo. */
   avisoDaCriacao: string | null
   recarregar: () => Promise<void>
+  /**
+   * Relê só o quadro da aba Quadro desta sessão: com o Prelúdio na janela dele,
+   * o mestre muda o quadro lá e esta janela não fica sabendo. A lista que ainda
+   * não foi lida, ou que não tem quadro desta sessão, é lida inteira.
+   */
+  relerDaSessao: (sessaoId: string) => Promise<void>
   /**
    * Cria um quadro vazio e grava na hora; devolve o id, ou `null` se o disco
    * recusou (o motivo fica em `avisoDaCriacao`). Com `sessaoId`, é o quadro
@@ -110,6 +120,7 @@ export function resumir(id: string, quadro: Quadro, aviso: string | null): Resum
     campanhaId: quadro.campanhaId ?? null,
     sessaoId: quadro.sessaoId ?? null,
     contagem: contarFormas(quadro.tldraw),
+    leitura: lerFoto(quadro.tldraw),
     planta: ehPlanta(quadro),
     aviso,
     lixeira: quadro.lixeira ?? null,
@@ -117,7 +128,7 @@ export function resumir(id: string, quadro: Quadro, aviso: string | null): Resum
 }
 
 function resumoDaLista(item: QuadroNaLista): ResumoDoQuadro {
-  if (item.quadro === null) return { id: item.id, nome: item.id, campanhaId: null, sessaoId: null, contagem: null, planta: false, aviso: item.aviso, lixeira: null }
+  if (item.quadro === null) return { id: item.id, nome: item.id, campanhaId: null, sessaoId: null, contagem: null, leitura: null, planta: false, aviso: item.aviso, lixeira: null }
   return resumir(item.id, item.quadro, item.aviso)
 }
 
@@ -126,7 +137,19 @@ function emOrdem(quadros: readonly ResumoDoQuadro[]): ResumoDoQuadro[] {
 }
 
 /** Cada recarga ganha um número: a leitura que terminou depois de outra é jogada fora. */
-let leitura = 0
+let recargas = 0
+
+/**
+ * A última mudança de cada quadro feita por esta janela (gravar, renomear, criar,
+ * reler): o que foi lido do disco antes dela não passa por cima.
+ */
+const mudancas = new Map<string, number>()
+
+function marcarMudanca(id: string): number {
+  const vez = (mudancas.get(id) ?? 0) + 1
+  mudancas.set(id, vez)
+  return vez
+}
 
 export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
   lista: { t: 'nao-lida' },
@@ -134,14 +157,44 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
   avisoDaCriacao: null,
 
   async recarregar() {
-    const minha = (leitura += 1)
+    const minha = (recargas += 1)
+    const antes = new Map(mudancas)
     if (get().lista.t !== 'pronta') set({ lista: { t: 'lendo' } })
     try {
       const itens = await listarQuadros()
-      if (minha === leitura) set({ lista: { t: 'pronta', quadros: emOrdem(itens.map(resumoDaLista)) } })
+      if (minha !== recargas) return
+      const lista = get().lista
+      const mudados = lista.t === 'pronta' ? lista.quadros.filter(({ id }) => mudancas.get(id) !== antes.get(id)) : []
+      const doDisco = itens.filter(({ id }) => !mudados.some((mudado) => mudado.id === id)).map(resumoDaLista)
+      set({ lista: { t: 'pronta', quadros: emOrdem([...doDisco, ...mudados]) } })
     } catch (erro) {
-      if (minha === leitura) set({ lista: { t: 'falhou', aviso: `Não deu para ler os quadros: ${motivo(erro)}.` } })
+      if (minha === recargas) set({ lista: { t: 'falhou', aviso: `Não deu para ler os quadros: ${motivo(erro)}.` } })
     }
+  },
+
+  async relerDaSessao(sessaoId) {
+    const lista = get().lista
+    if (lista.t === 'lendo') return
+    const resumo = quadroDaSessao(lista, sessaoId)
+    if (resumo === undefined) {
+      await get().recarregar()
+      return
+    }
+    const minha = marcarMudanca(resumo.id)
+    // O arquivo que não abriu continua sendo o quadro desta sessão: a aba diz o motivo, e não que falta criar um.
+    const semAbrir = (aviso: string | null): ResumoDoQuadro => ({ ...resumo, contagem: null, leitura: null, aviso })
+    let relido: ResumoDoQuadro | null
+    try {
+      const atual = await lerQuadroAtual(resumo.id)
+      const item = atual.t === 'naoGravado' ? { id: resumo.id, quadro: atual.quadro, soLeitura: false, aviso: null } : quadroNaLista(resumo.id, atual.lido)
+      relido = item === null ? null : item.quadro === null ? semAbrir(item.aviso) : resumoDaLista(item)
+    } catch (erro) {
+      relido = semAbrir(`Não deu para ler o quadro: ${motivo(erro)}.`)
+    }
+    const agora = get().lista
+    if (agora.t !== 'pronta' || mudancas.get(resumo.id) !== minha) return
+    const outros = agora.quadros.filter(({ id }) => id !== resumo.id)
+    set({ lista: { t: 'pronta', quadros: emOrdem(relido === null ? outros : [...outros, relido]) } })
   },
 
   async criar(campanhaId, opcoes = {}) {
@@ -153,6 +206,7 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
       set({ avisoDaCriacao: `O quadro novo não foi gravado: ${motivo(erro)}` })
       return null
     }
+    marcarMudanca(id)
     const lista = get().lista
     const quadros = lista.t === 'pronta' ? lista.quadros : []
     set({ lista: { t: 'pronta', quadros: emOrdem([...quadros, resumir(id, quadro, null)]) }, recemCriado: opcoes.sessaoId === undefined ? id : null, avisoDaCriacao: null })
@@ -162,6 +216,7 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
   gravado(id, quadro) {
     const lista = get().lista
     if (lista.t !== 'pronta') return
+    marcarMudanca(id)
     const resumo = resumir(id, quadro, null)
     const outros = lista.quadros.filter((cada) => cada.id !== id)
     set({ lista: { t: 'pronta', quadros: emOrdem([...outros, resumo]) } })
@@ -170,6 +225,7 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
   renomear(id, nome) {
     const lista = get().lista
     if (lista.t !== 'pronta') return
+    marcarMudanca(id)
     set({ lista: { t: 'pronta', quadros: emOrdem(lista.quadros.map((cada) => (cada.id === id ? { ...cada, nome } : cada))) } })
   },
 
@@ -242,6 +298,20 @@ export function quadrosSoltos(lista: ListaDosQuadros, campanhaId: string | null,
 export function quadrosNaLixeira(lista: ListaDosQuadros): readonly ResumoDoQuadro[] {
   if (lista.t !== 'pronta') return []
   return lista.quadros.filter((quadro) => quadro.lixeira !== null).sort((a, b) => (b.lixeira ?? '').localeCompare(a.lixeira ?? ''))
+}
+
+/** Os quadros em que se procura: todos, de qualquer campanha, menos os da lixeira. `naoAbriram` = os que ficam de fora por isso. */
+export function quadrosLidos(lista: ListaDosQuadros): { readonly lidos: readonly (ResumoDoQuadro & { readonly leitura: LeituraDoQuadro })[]; readonly naoAbriram: number } {
+  const vivos = lista.t === 'pronta' ? lista.quadros.filter((quadro) => quadro.lixeira === null) : []
+  const lidos = vivos.flatMap((quadro) => (quadro.leitura === null ? [] : [{ ...quadro, leitura: quadro.leitura }]))
+  return { lidos, naoAbriram: vivos.length - lidos.length }
+}
+
+/** "Rotas (Sessão 3)": o quadro e de que sessão ele é; com o mesmo nome (o quadro que nasce na aba dela), um só. */
+export function nomeComSessao({ nome, sessaoId }: Pick<ResumoDoQuadro, 'nome' | 'sessaoId'>, verbetes: ReadonlyMap<string, Verbete>): string {
+  const doQuadro = nome || NOME_DE_QUADRO_NOVO
+  const sessao = sessaoId === null ? undefined : verbetes.get(sessaoId)?.titulo
+  return sessao === undefined || sessao === '' || sessao === nome ? doQuadro : `${doQuadro} (${sessao})`
 }
 
 /** O quadro desta sessão que está na lixeira (a aba Quadro oferece restaurar). */

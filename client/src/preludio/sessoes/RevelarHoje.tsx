@@ -21,7 +21,7 @@ import './sessoes.css'
  * lado do botão diz o que vai (`MostrarOVerbete.tsx`). No Prelúdio a lista se
  * monta, e o cartão escolhido no quadro aparece no topo (`comQuadro`); no Livro do
  * mestre ela é só leitura, com Mostrar e Ocultar, e cada verbete citado no roteiro
- * também se mostra (`RevelarDaMencao`).
+ * (`RevelarDaMencao`) ou posto no quadro (`RevelarOsCartoes`) também se mostra.
  */
 
 const SEM_CAMPANHA = 'Marque a campanha desta sessão para revelar: cada campanha tem os jogadores dela.'
@@ -105,13 +105,15 @@ interface ItemProps {
   bloqueio: string | null
   porAlvo: ReturnType<typeof useRevelacoesDaCampanha>['porAlvo']
   contas: readonly ContaDoJogo[]
+  /** O resumo do verbete, para o mestre lembrar quem é; vazio = não aparece. */
+  resumo?: string
   editavel: boolean
   aoMudar: (mudar: (item: ParaRevelar) => ParaRevelar) => void
   aoTirar: () => void
   aoAbrir?: (verbete: Verbete) => void
 }
 
-function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, editavel, aoMudar, aoTirar, aoAbrir }: ItemProps) {
+function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, resumo = '', editavel, aoMudar, aoTirar, aoAbrir }: ItemProps) {
   const revelar = usePreludio((estado) => estado.revelar)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const citados = useNomesSemLink(verbete)
@@ -190,6 +192,7 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
           )}
         </div>
       </div>
+      {resumo !== '' && <p className="pr-hoje__resumo">{resumo}</p>}
       {/* O motivo de não poder revelar fica escrito na linha, não só na dica do botão. */}
       <p className="pr-hoje__estado" data-parado={doItem !== null ? '' : undefined} aria-live="polite">
         {doItem === null && situacao.t === 'revelado' && CHECK}
@@ -520,9 +523,51 @@ function OEscolhido({ itens, ...resto }: OEscolhidoProps) {
   )
 }
 
-// ─── Um verbete citado no roteiro ────────────────────────────────────────────
+// ─── Os cartões do quadro ────────────────────────────────────────────────────
 
 const NADA = () => undefined
+
+interface RevelarOsCartoesProps {
+  sessao: Verbete
+  verbetes: readonly Verbete[]
+  /** A mesma campanha do "Revelar hoje" ao lado, que já conta o que impede de revelar e o aviso do disco. */
+  campanhaId: string | null
+  /** O nome da lista para o leitor de tela. */
+  rotulo: string
+  aoAbrir: (verbete: Verbete) => void
+}
+
+/** Os cartões de um pedaço do quadro, com o resumo e o mesmo Mostrar da lista de hoje; quem está nela usa a forma e o público que ela pede. */
+export function RevelarOsCartoes({ sessao, verbetes, campanhaId, rotulo, aoAbrir }: RevelarOsCartoesProps) {
+  const revelacoes = useRevelacoesDaCampanha(campanhaId)
+  const contas = useContasDoJogo()
+  const daLista = dadosDaSessao(sessao).revelarHoje
+  return (
+    <ul className="pr-hoje__lista" aria-label={rotulo}>
+      {verbetes.map((verbete) => {
+        const item: ParaRevelar = daLista.find((um) => um.verbeteId === verbete.id) ?? { verbeteId: verbete.id, para: 'todos' }
+        return (
+          <ItemDeRevelar
+            key={verbete.id}
+            item={item}
+            verbete={verbete}
+            campanhaId={campanhaId}
+            bloqueio={campanhaId === null ? SEM_CAMPANHA : revelacoes.bloqueio}
+            porAlvo={revelacoes.porAlvo}
+            contas={contas}
+            resumo={formaParaRevelar(verbete, item)?.resumo.trim()}
+            editavel={false}
+            aoMudar={NADA}
+            aoTirar={NADA}
+            aoAbrir={aoAbrir}
+          />
+        )
+      })}
+    </ul>
+  )
+}
+
+// ─── Um verbete citado no roteiro ────────────────────────────────────────────
 
 interface RevelarDaMencaoProps {
   sessao: Verbete

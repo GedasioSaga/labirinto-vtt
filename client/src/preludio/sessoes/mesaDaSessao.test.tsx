@@ -36,7 +36,7 @@ vi.mock('../../lib/preparo/disco', async (importar) => ({
 }))
 vi.mock('../quadro/estadoDosQuadros', async (importar) => {
   const real = await importar<typeof import('../quadro/estadoDosQuadros')>()
-  real.useQuadros.setState({ lista: { t: 'pronta', quadros: [{ id: 'quadro', nome: 'Quadro', campanhaId: null, sessaoId: 'sessao', contagem: null, planta: false, aviso: null, lixeira: null }] } })
+  real.useQuadros.setState({ lista: { t: 'pronta', quadros: [{ id: 'quadro', nome: 'Quadro', campanhaId: null, sessaoId: 'sessao', contagem: null, leitura: null, planta: false, aviso: null, lixeira: null }] } })
   return { ...real, lerQuadroAtual: async () => ({ t: 'naoGravado', quadro: { tldraw: null } }) }
 })
 

@@ -1,0 +1,252 @@
+import { useEffect, useId, useMemo, useState } from 'react'
+import { IconeDoLivro } from '../../components/livro/icones'
+import { comEstaPrimeiro, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
+import { estaNaLixeira } from '../../lib/preparo/lixeira'
+import { mapaDaMoldura, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
+import { dadosDaSessao } from '../../lib/preparo/sessoes'
+import type { Verbete } from '../../lib/preparo/tipos'
+import { useToastStore } from '../../stores/toastStore'
+import { usePreludio } from '../estado/preludio'
+import { abrirOPreludio, janelaDoPreludioAberta, type FocoNoPreludio } from '../janela/portaDaJanela'
+import { useEstadoDoLink } from '../mesa/catalogo'
+import type { AbrirNaMesa } from '../mesa/ponte'
+import { verbeteDoCartao } from '../quadro/cartaoSemTldraw'
+import { quadroDaSessao, quadroDaSessaoNaLixeira, useQuadros } from '../quadro/estadoDosQuadros'
+import { QuandoChega } from '../revelar/Revelar'
+import { RevelarOsCartoes } from '../sessoes/RevelarHoje'
+import './moldurasDaSessao.css'
+
+/**
+ * AS MOLDURAS DO QUADRO DA SESSÃO, na aba Roteiro (28/12/2026): quem prepara a
+ * sessão no quadro tem ali o roteiro dela. Uma linha por moldura, na ordem de
+ * leitura, com os cartões, o resumo e o Mostrar de cada um; a do mapa aberto vem
+ * primeiro. Só lê: o quadro muda no Prelúdio, e a aba relê ao aparecer (e quando o
+ * mestre volta da janela do Prelúdio). Só na tela do mestre.
+ */
+
+const CARTOES_POR_VEZ = 20
+/** A linha dos cartões que não estão em moldura nenhuma (o id de forma do tldraw começa com `shape:`). */
+const FORA = 'fora'
+
+interface Linha {
+  readonly id: string
+  readonly nome: string
+  /** O nome da moldura em que esta está; `null` = direto no quadro. */
+  readonly dentroDe: string | null
+  readonly cartoes: readonly Verbete[]
+  /** O mapa que nasceu desta moldura. */
+  readonly mapa: MapaDaMoldura | undefined
+  readonly esteMapa: boolean
+  /** Esta é a do mapa aberto, ou está dentro dela. */
+  readonly daqui: boolean
+}
+
+function avisar(texto: string): void {
+  useToastStore.getState().push('error', texto)
+}
+
+const nomeDaMoldura = (nome: string) => nome || 'Moldura sem nome'
+
+const contaDosCartoes = (quantos: number) => (quantos === 0 ? 'sem cartões' : quantos === 1 ? '1 cartão' : `${quantos} cartões`)
+
+/** Quem o mestre pode mostrar: fora a Lixeira, o verbete que não existe mais e a sessão; o mesmo cartão duas vezes na moldura é um só. */
+function verbetesDosCartoes(leitura: LeituraDoQuadro, verbetes: ReadonlyMap<string, Verbete>): ReadonlyMap<string | null, readonly Verbete[]> {
+  const porMoldura = new Map<string | null, Verbete[]>()
+  for (const { molduraId, verbeteId } of leitura.cartoes) {
+    const verbete = verbeteDoCartao(verbetes, verbeteId)
+    if (verbete === undefined || estaNaLixeira(verbete) || verbete.tipo === 'sessao') continue
+    const daMoldura = porMoldura.get(molduraId) ?? []
+    if (!daMoldura.includes(verbete)) daMoldura.push(verbete)
+    porMoldura.set(molduraId, daMoldura)
+  }
+  return porMoldura
+}
+
+function linhasDoQuadro(quadroId: string, leitura: LeituraDoQuadro, verbetes: ReadonlyMap<string, Verbete>, mapas: readonly MapaDaMoldura[], chaveDoMapa: string | null): readonly Linha[] {
+  const cartoes = verbetesDosCartoes(leitura, verbetes)
+  const nomes = new Map(leitura.molduras.map(({ formaId, nome }) => [formaId, nomeDaMoldura(nome)]))
+  const deste = chaveDoMapa === null ? undefined : mapas.find((um) => um.quadroId === quadroId && um.chave === chaveDoMapa)
+  const { molduras, daqui } = comEstaPrimeiro(leitura.molduras, deste?.molduraId ?? null)
+  const linhas = molduras.map(
+    ({ formaId, nome, dentroDe }): Linha => ({
+      id: formaId,
+      nome: nomeDaMoldura(nome),
+      dentroDe: dentroDe === null ? null : (nomes.get(dentroDe) ?? null),
+      cartoes: cartoes.get(formaId) ?? [],
+      mapa: mapaDaMoldura(mapas, quadroId, formaId),
+      esteMapa: formaId === deste?.molduraId,
+      daqui: daqui.has(formaId),
+    }),
+  )
+  const soltos = cartoes.get(null) ?? []
+  if (soltos.length === 0) return linhas
+  return [...linhas, { id: FORA, nome: 'Fora das molduras', dentroDe: null, cartoes: soltos, mapa: undefined, esteMapa: false, daqui: false }]
+}
+
+/** O mapa que nasceu da moldura; apagado, a linha diz, e o botão não leva a lugar nenhum. */
+function IrAoMapa({ chave, nome, aoAbrirNaMesa }: { chave: string; nome: string; aoAbrirNaMesa: AbrirNaMesa }) {
+  const link = useEstadoDoLink({ tipo: 'cena', chave, sceneId: '' })
+  return (
+    <>
+      <button type="button" className="gr-bt gr-bt--latao gr-bt--p" aria-label={`Ir ao mapa: ${nome}`} disabled={link.t !== 'ok'} onClick={() => void aoAbrirNaMesa({ chave, sceneId: '' })}>
+        Ir ao mapa
+      </button>
+      {link.t === 'quebrado' && <span className="pr-no-quadro__motivo">{link.aviso}</span>}
+    </>
+  )
+}
+
+interface ConteudoDaLinhaProps {
+  linha: Linha
+  quadroId: string
+  sessao: Verbete
+  campanhaId: string | null
+  aoAbrirNaMesa: AbrirNaMesa
+}
+
+function ConteudoDaLinha({ linha, quadroId, sessao, campanhaId, aoAbrirNaMesa }: ConteudoDaLinhaProps) {
+  const [quantos, setQuantos] = useState(CARTOES_POR_VEZ)
+  const { nome, cartoes, mapa, esteMapa } = linha
+  const abrir = (foco: FocoNoPreludio) => abrirOPreludio(foco, { abrirNaMesa: aoAbrirNaMesa, avisar })
+  const faltam = cartoes.length - quantos
+  return (
+    <>
+      <div className="pr-no-quadro__acoes">
+        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" aria-label={`Ver no quadro: ${nome}`} onClick={() => abrir({ quadroId, formaId: linha.id === FORA ? null : linha.id })}>
+          Ver no quadro
+        </button>
+        {mapa !== undefined && !esteMapa && <IrAoMapa chave={mapa.chave} nome={nome} aoAbrirNaMesa={aoAbrirNaMesa} />}
+      </div>
+      {cartoes.length === 0 ? (
+        <p className="pr-quieto">Nenhum cartão nesta moldura.</p>
+      ) : (
+        <RevelarOsCartoes sessao={sessao} verbetes={cartoes.slice(0, quantos)} campanhaId={campanhaId} rotulo={`Cartões de ${nome}`} aoAbrir={(verbete) => abrir({ verbeteId: verbete.id, aba: null })} />
+      )}
+      {faltam > 0 && (
+        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={() => setQuantos(quantos + CARTOES_POR_VEZ)}>
+          Mostrar mais {Math.min(faltam, CARTOES_POR_VEZ)}
+        </button>
+      )}
+    </>
+  )
+}
+
+interface MoldurasDaSessaoProps {
+  sessao: Verbete
+  /** A mesma do "Revelar hoje" da página. */
+  campanhaId: string | null
+  chaveDoMapa: string | null
+  /** Há texto escrito em cima: ele vem primeiro, e aqui tudo começa fechado. */
+  comTexto: boolean
+  aVista: boolean
+  aoAbrirNaMesa: AbrirNaMesa
+}
+
+export function MoldurasDaSessao({ sessao, campanhaId, chaveDoMapa, comTexto, aVista, aoAbrirNaMesa }: MoldurasDaSessaoProps) {
+  const ids = useId()
+  const lista = useQuadros((estado) => estado.lista)
+  const verbetes = usePreludio((estado) => estado.verbetes)
+  const mapas = usePreludio((estado) => estado.mapasDasMolduras)
+  // O que o mestre abriu ou fechou vence o padrão da linha.
+  const [escolhidas, setEscolhidas] = useState<ReadonlyMap<string, boolean>>(new Map())
+  const quadro = quadroDaSessao(lista, sessao.id)
+  const quadroId = quadro?.id
+  const leitura = quadro?.leitura ?? null
+  const linhas = useMemo(() => (quadroId === undefined || leitura === null ? [] : linhasDoQuadro(quadroId, leitura, verbetes, mapas, chaveDoMapa)), [quadroId, leitura, verbetes, mapas, chaveDoMapa])
+
+  // A lista de quadros só se lê com o Prelúdio aberto; e o quadro mudado na janela dele não avisa esta.
+  useEffect(() => {
+    if (!aVista) return
+    const reler = () => void useQuadros.getState().relerDaSessao(sessao.id)
+    const aoVoltar = () => {
+      if (janelaDoPreludioAberta()) reler()
+    }
+    reler()
+    window.addEventListener('focus', aoVoltar)
+    return () => window.removeEventListener('focus', aoVoltar)
+  }, [aVista, sessao.id])
+
+  const lendo = lista.t === 'nao-lida' || lista.t === 'lendo'
+  // Quem escreveu o roteiro e não usa o quadro não precisa saber dele aqui.
+  if (comTexto && (lendo || (lista.t === 'pronta' && quadro === undefined))) return null
+
+  const estado = () => {
+    if (lendo) {
+      return (
+        <p className="pr-quieto" role="status">
+          Lendo o quadro…
+        </p>
+      )
+    }
+    if (lista.t === 'falhou') {
+      return (
+        <>
+          <p className="pr-aviso" role="alert">
+            {lista.aviso}
+          </p>
+          <button type="button" className="gr-bt gr-bt--p" onClick={() => void useQuadros.getState().recarregar()}>
+            Tentar de novo
+          </button>
+        </>
+      )
+    }
+    if (quadro === undefined) {
+      return (
+        <p className="pr-quieto">
+          {quadroDaSessaoNaLixeira(lista, sessao.id) !== undefined
+            ? 'Nada escrito nesta sessão, e o quadro dela está na Lixeira. Para trazer de volta, abra o Prelúdio na aba Quadro da sessão.'
+            : 'Nada escrito nesta sessão, e ela ainda não tem quadro. Ele nasce no botão Abrir o Prelúdio, aqui em cima.'}
+        </p>
+      )
+    }
+    if (quadro.leitura === null) {
+      return (
+        <p className="pr-aviso" role="alert">
+          O quadro desta sessão não abriu. {quadro.aviso}
+        </p>
+      )
+    }
+    if (linhas.length === 0) return <p className="pr-quieto">O quadro desta sessão ainda não tem moldura nem cartão.</p>
+    return (
+      <>
+        {/* Com a lista de hoje, o "Revelar hoje" aqui em cima já diz. */}
+        {campanhaId !== null && dadosDaSessao(sessao).revelarHoje.length === 0 && linhas.some(({ cartoes }) => cartoes.length > 0) && <QuandoChega campanhaId={campanhaId} className="pr-quieto" />}
+        <ol className="pr-no-quadro__lista">
+          {linhas.map((linha, indice) => {
+            const aberta = escolhidas.get(linha.id) ?? (!comTexto && (linha.daqui || linhas.length === 1))
+            const corpo = `${ids}-${indice}`
+            return (
+              <li key={linha.id} className="pr-no-quadro__linha">
+                <h4 className="pr-no-quadro__cabeca">
+                  <button type="button" className="pr-no-quadro__abrir" aria-expanded={aberta} aria-controls={aberta ? corpo : undefined} onClick={() => setEscolhidas(new Map(escolhidas).set(linha.id, !aberta))}>
+                    <IconeDoLivro nome="baixo" />
+                    <span className="pr-no-quadro__nome">
+                      {linha.esteMapa ? <strong>Este mapa</strong> : linha.nome}
+                      {linha.esteMapa && <small>{linha.nome}</small>}
+                      {linha.dentroDe !== null && <small>dentro de {linha.dentroDe}</small>}
+                    </span>
+                    <small className="pr-no-quadro__conta">{contaDosCartoes(linha.cartoes.length)}</small>
+                  </button>
+                </h4>
+                {aberta && (
+                  <div id={corpo} className="pr-no-quadro__corpo">
+                    <ConteudoDaLinha linha={linha} quadroId={quadro.id} sessao={sessao} campanhaId={campanhaId} aoAbrirNaMesa={aoAbrirNaMesa} />
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      </>
+    )
+  }
+
+  return (
+    <section className="pr-roteiro__bloco pr-no-quadro" aria-labelledby={`${ids}-titulo`}>
+      <h3 id={`${ids}-titulo`} className="pr-trilho__titulo">
+        No quadro
+      </h3>
+      {estado()}
+    </section>
+  )
+}
