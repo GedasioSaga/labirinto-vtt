@@ -6,6 +6,7 @@ import { gravarRpgDaPasta, rpgDe } from '../lib/pastasDeMapas'
 import { guardarAventuraDanificada, lerAventuraDaPasta } from '../lib/doMapFileIO/aventuraDaPasta'
 import { mapDirFor, saveAdventureToDisk, scenePath } from '../lib/mapFileIO'
 import { levarMidiaDaAventura } from '../lib/midiaDaPasta'
+import { arquivosComTroca, esquecerTrocas, marcaDasTrocas } from '../lib/trocas/trocasNoDisco'
 import { salvar as salvarPopulacao } from '../regras/populacao/censo'
 import { comFichasGuardadas, type StoredToken } from '../lib/storedTokens'
 import { dirname } from '@tauri-apps/api/path'
@@ -49,6 +50,8 @@ export async function pastaDaAventuraAberta({ dir, rootPath, rootMapId }: Pick<A
 /** `flush` da store: grava a cena aberta, as de fundo com mudança e o `adventure.json`; devolve o caminho da cena aberta. */
 export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: readonly StoredToken[]): Promise<string> {
   const state = get()
+  // Lida junto do estado: a troca feita daqui em diante pode não estar nas cenas que vão ao disco, e fica no diário.
+  const marca = marcaDasTrocas()
   const { adventure, activeSceneId } = state
   if (adventure === null || activeSceneId === null) throw new Error('Não há aventura aberta para gravar.')
 
@@ -65,6 +68,8 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   const writes: { file: string; map: MapData }[] = []
   /** Cena → mapa exato que foi para o disco. */
   const written = new Map<string, MapData>()
+  // A cena de fundo que abriu com troca por salvar está limpa, mas o arquivo dela ainda é o de antes da troca.
+  const comTroca = arquivosComTroca(dir)
   // A ficha guardada saiu do mapa do editor, mas não do arquivo.
   const forDisk = comFichasGuardadas(stored, new Set(adventure.scenes.map((entry) => entry.id)), activeSceneId)
   let activeFile: string | null = null
@@ -76,7 +81,7 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
       continue
     }
     const slot = state.cache[entry.id]
-    if (slot !== undefined && slot.status === 'ok' && state.dirty[entry.id] === true) {
+    if (slot !== undefined && slot.status === 'ok' && (state.dirty[entry.id] === true || comTroca.has(entry.file))) {
       writes.push({ file: entry.file, map: forDisk(entry.id, slot.map) })
       written.set(entry.id, slot.map)
     }
@@ -95,6 +100,8 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   if (naPasta !== null && naPasta.estado !== 'ausente') await guardarAventuraDanificada(dir, Date.now())
   try {
     await saveAdventureToDisk(dir, aventuraParaODisco(adventure), writes)
+    // As compras e os itens de até aqui já estão nas cenas gravadas. Falhou: o Salvar falha junto, porque a troca velha voltaria por cima.
+    await esquecerTrocas(dir, marca, new Set(writes.map((write) => write.file)), new Set(adventure.scenes.map((entry) => entry.file)))
   } catch (erro) {
     // O disco parou no meio (cheio, preso): parte das cenas pode ter ido. As enviadas seguem por salvar mesmo que o mestre desfaça.
     const agora = get()

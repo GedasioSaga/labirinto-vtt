@@ -26,6 +26,8 @@ import {
 import { trazerMidiaAoAbrir } from './midiaDaPasta'
 import { comHoraDoSalvar, horaDoSalvarDoTexto } from './mochila/horaDoSalvar'
 import { lerAventuraDaPasta } from './doMapFileIO/aventuraDaPasta'
+import { mapaComPassos } from './trocas/remendo'
+import { lerTrocas, passosDoArquivo, type Troca } from './trocas/trocasNoDisco'
 import { writeTextFileSafely } from './doMapFileIO/gravacaoSegura'
 import { pedirPonto } from './pontos/pedirPonto'
 import { porNaLixeira } from './pontos/ponteDosPontos'
@@ -667,6 +669,8 @@ export interface OpenedMapFile {
   recuperado?: true
   /** `true` = o mapa abriu solto porque o `adventure.json` dele está danificado: quem abre avisa o mestre. Ausente = não foi isso. */
   aventuraDanificada?: true
+  /** Há compra ou item pego depois do último Salvar (`lib/trocas/trocasNoDisco.ts`), já posto nas cenas: quem abre avisa o mestre. Ausente = não há. */
+  trocasPorSalvar?: true
 }
 
 /** Teto de cenas que a conversão de portais antigos cria de uma vez: corrente de andares, não labirinto infinito. */
@@ -694,11 +698,11 @@ export async function scenePath(adventureDir: string, file: string): Promise<str
   return path
 }
 
-async function loadScene(adventureDir: string, entry: SceneEntry): Promise<SceneLoad> {
+async function loadScene(adventureDir: string, entry: SceneEntry, trocas: readonly Troca[]): Promise<SceneLoad> {
   try {
     const path = await scenePath(adventureDir, entry.file)
     if (!(await exists(path))) return { entry, status: 'indisponivel', reason: `arquivo não encontrado: ${entry.file}` }
-    return { entry, status: 'ok', map: deserializeMap(await readTextFile(path)) }
+    return { entry, status: 'ok', map: mapaComPassos(deserializeMap(await readTextFile(path)), passosDoArquivo(trocas, entry.file)) }
   } catch (error) {
     return { entry, status: 'indisponivel', reason: error instanceof Error ? error.message : String(error) }
   }
@@ -710,7 +714,7 @@ async function loadScene(adventureDir: string, entry: SceneEntry): Promise<Scene
  * moram em `scenes/<id>/map.json`). `adventure.json` quebrado não impede o
  * mapa de abrir: ele abre solto, com `danificada` para quem abre avisar.
  */
-async function findAdventureFor(mapPath: string): Promise<{ found: { adventure: Adventure; dir: string; sceneId: string } | null; danificada: boolean }> {
+export async function findAdventureFor(mapPath: string): Promise<{ found: { adventure: Adventure; dir: string; sceneId: string } | null; danificada: boolean }> {
   const ownDir = await dirname(mapPath)
   const candidates = [ownDir]
   try {
@@ -751,21 +755,30 @@ async function findAdventureFor(mapPath: string): Promise<{ found: { adventure: 
  * cena do arquivo pedido — o que o Carregar Mapa quer, porque o card aponta
  * para o arquivo da cena salva por último. Cena inicial que não abre: fica a
  * pedida, que já está lida. Sem a opção (Recuperar), abre exatamente o arquivo.
+ *
+ * O lado da cena das trocas com a ficha feitas depois do último Salvar
+ * (`lib/trocas/trocasNoDisco.ts`) entra por cima do arquivo, aqui e nas cenas
+ * de fundo: a ficha já foi ao disco com elas. Abrir não apaga o diário.
  */
 export async function openMapFileFirst(path: string, naCenaInicial = false): Promise<OpenedMapFile> {
   const map = await loadMapFromDisk(path)
   const { found, danificada } = await findAdventureFor(path)
   await trazerMidiaAoAbrir(path, found === null ? null : found.dir)
+  const trocas = await lerTrocas(found?.dir ?? (await dirname(path)))
+  const porSalvar: Pick<OpenedMapFile, 'trocasPorSalvar'> = trocas.length > 0 ? { trocasPorSalvar: true } : {}
   if (found === null) {
     const pastaDoMapaSolto = await dirname(path)
-    const solto = { path, map, adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [], pastaDoMapaSolto }
+    const solto = { ...porSalvar, path, map: mapaComPassos(map, passosDoArquivo(trocas, baseName(path))), adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [], pastaDoMapaSolto }
     return convertLegacyPortals(danificada ? { ...solto, aventuraDanificada: true } : solto)
   }
   const aberta = (naCenaInicial ? await startSceneOf(found) : null) ?? { path, map, sceneId: found.sceneId }
-  const scenes = found.adventure.scenes.map((entry): SceneLoad => (entry.id === aberta.sceneId ? { entry, status: 'ok', map: aberta.map } : { entry, status: 'pendente' }))
+  const arquivo = found.adventure.scenes.find((entry) => entry.id === aberta.sceneId)?.file ?? baseName(aberta.path)
+  const mapaDaAberta = mapaComPassos(aberta.map, passosDoArquivo(trocas, arquivo))
+  const scenes = found.adventure.scenes.map((entry): SceneLoad => (entry.id === aberta.sceneId ? { entry, status: 'ok', map: mapaDaAberta } : { entry, status: 'pendente' }))
   return convertLegacyPortals({
+    ...porSalvar,
     path: aberta.path,
-    map: aberta.map,
+    map: mapaDaAberta,
     adventure: found.adventure,
     adventureDir: found.dir,
     activeSceneId: aberta.sceneId,
@@ -826,9 +839,10 @@ export async function loadPendingScenes(opened: OpenedMapFile, onArrive?: (load:
   const dir = opened.adventureDir
   if (dir === null || !opened.scenes.some((load) => load.status === 'pendente')) return opened
 
+  const trocas = await lerTrocas(dir)
   const fresh = await mapWithConcurrency(opened.scenes, SCENE_READ_CONCURRENCY, async (load) => {
     if (load.status !== 'pendente') return null
-    const read = await loadScene(dir, load.entry)
+    const read = await loadScene(dir, load.entry, trocas)
     if (onArrive !== undefined && read.status === 'ok' && legacyPortalPaths(read.map).length === 0) onArrive(read)
     return read
   })
