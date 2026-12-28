@@ -49,7 +49,7 @@
 .mu-lote__marca { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; font-size: var(--lb-font-size-md); line-height: 1.45; color: var(--lb-color-parchment); overflow-wrap: anywhere; }
 .mu-lote__opcao > .mu-lote__escolha { min-height: 34px; padding: 7px 10px; }
 .mu-lote__escolha input,
-.mu-lote__marca input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--lb-color-brass-bright); cursor: inherit; }
+.mu-lote__marca input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--lb-color-brass-bright); color-scheme: dark; cursor: inherit; }
 .mu-lote__escolha input:focus-visible { outline: none; }
 .mu-lote__detalhe .mu-lote__escolha input:focus-visible,
 .mu-lote__marca input:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); border-radius: var(--lb-radius-sm); }
@@ -66,13 +66,16 @@
 .mu-lote__sub { margin: 0; }
 .mu-lote__fichas,
 .mu-lote__cartas { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.mu-lote__fichas { gap: 14px; }
+.mu-lote__fichas { gap: 8px; }
+.mu-lote__fichas > li + li { padding-top: 8px; border-top: 1px solid var(--lb-gr-filete); }
 .mu-lote__ficha { min-width: 0; }
 .mu-lote__marca--ficha { align-items: center; padding-bottom: 4px; }
 .mu-lote__marca--ficha input { margin: 0; }
 .mu-lote__marca--ficha small { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); }
 .mu-lote__marca:has(input:disabled) { cursor: default; }
-.mu-lote__carta { padding: 8px 0 8px 25px; border-top: 1px solid var(--lb-gr-filete); }
+.mu-lote__carta { padding: 4px 0 4px 25px; }
+.mu-lote__carta--sozinha { padding: 0; }
+.mu-lote__carta--sozinha b { margin-right: 4px; }
 .mu-lote__carta-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .mu-lote__carta-cab .mu-lote__marca { min-height: 28px; align-items: center; min-width: 0; }
 .mu-lote__carta-cab .mu-lote__marca input { margin: 0; }
@@ -82,6 +85,8 @@
 .mu-lote__aviso { margin: 2px 0 0 25px; font-size: var(--lb-font-size-md); line-height: 1.5; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
 .mu-lote__linha q { color: var(--lb-color-parchment); }
 .mu-lote__leitura { font-size: var(--lb-font-size-sm); }
+/* O selo assenta na linha do texto (a linha de base dele seria a do ícone, 2 px acima). */
+.mu-lote__leitura .mu-status { margin-right: 3px; vertical-align: bottom; }
 .mu-lote__aviso { display: flex; gap: 6px; align-items: flex-start; font-size: var(--lb-font-size-sm); color: var(--lb-color-brass-bright); }
 .mu-lote__aviso .mu-ic { width: 14px; height: 14px; margin-top: 3px; }
 /* De fora: a carta perde a força do texto, mas continua legível (dá para mudar de ideia). */
@@ -108,8 +113,6 @@
 
 .mu-lote__fim { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 20px 18px; }
 .mu-lote__fim-tit { margin: 0; font-family: var(--lb-font-display); font-size: 26px; font-weight: 400; line-height: 1.2; }
-.mu-lote__passo:focus,
-.mu-lote__fim-tit:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .mu-lote__opcao { transition: none; }

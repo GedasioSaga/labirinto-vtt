@@ -75,7 +75,7 @@ export function CorrigirEmLote({ achados, personagens, sistema, pastaId, onParar
         return
       }
       const adiadas = fora.map((carta) => carta.marca)
-      adiar(new Set([...adiados, ...adiadas]))
+      if (adiadas.length > 0) adiar(new Set([...adiados, ...adiadas]))
       setUltimo({ antes, adiadas, fichas: new Set(antes.map((deAntes) => deAntes.personagemId)).size })
       setPassadas(passadas + 1)
       setRecado('')
@@ -84,7 +84,7 @@ export function CorrigirEmLote({ achados, personagens, sistema, pastaId, onParar
   const desfazer = (grupoGravado: UltimoGrupo) =>
     gravando(async () => {
       const voltaram = await desfazerCorrecao(pastaId, grupoGravado.antes)
-      adiar(new Set([...adiados].filter((marca) => !grupoGravado.adiadas.includes(marca))))
+      if (grupoGravado.adiadas.length > 0) adiar(new Set([...adiados].filter((marca) => !grupoGravado.adiadas.includes(marca))))
       setUltimo(null)
       setPassadas(Math.max(0, passadas - 1))
       setRecado(voltaram === 0 ? 'Nada a desfazer: estas cartas já mudaram depois.' : `Desfeito: ${contarCartas(voltaram)} como antes.`)

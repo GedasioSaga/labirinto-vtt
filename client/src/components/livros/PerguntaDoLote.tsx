@@ -31,6 +31,16 @@ function nomesDasFichas(cartas: readonly CartaDoLote[]): string {
   return nomes.length <= NOMES_MAX ? nomes.join(', ') : `${nomes.slice(0, NOMES_MAX).join(', ')} e mais ${nomes.length - NOMES_MAX}`
 }
 
+/** Os jeitos de escrever do grupo além do que a pergunta mostra. O que só muda o número ("Gasta 12 de SP", "Gasta 14 de SP") é o mesmo jeito. */
+function outrosJeitosDe(grupo: GrupoDaSaude): string[] {
+  const porJeito = new Map<string, string>()
+  for (const { texto } of grupo.escritos) {
+    const jeito = texto.toLowerCase().replace(/[0-9]+/g, '#')
+    if (!porJeito.has(jeito)) porJeito.set(jeito, texto)
+  }
+  return [...porJeito.values()].slice(1)
+}
+
 /** Uma carta na prévia: como fica (`null` = ainda sem resposta escolhida) e se entra no Aplicar. */
 interface LinhaDaPrevia {
   carta: CartaDoLote
@@ -41,12 +51,14 @@ interface LinhaDaPrevia {
 }
 
 interface CartaNaPreviaProps extends LinhaDaPrevia {
+  /** A única carta da ficha no grupo: o nome da ficha entra na linha dela, com uma caixa só para as duas. */
+  comFicha: boolean
   sistema: SistemaDeRpg
   parada: boolean
   onMarcar: (marca: string, sim: boolean) => void
 }
 
-const CartaNaPrevia = memo(function CartaNaPrevia({ carta, resultado, travada, marcada, sistema, parada, onMarcar }: CartaNaPreviaProps) {
+const CartaNaPrevia = memo(function CartaNaPrevia({ carta, resultado, travada, marcada, comFicha, sistema, parada, onMarcar }: CartaNaPreviaProps) {
   const campoId = CAMPO_DO_CARTAO[carta.campo]
   const idDoAviso = useId()
   const semJeito = resultado !== null && 'semJeito' in resultado ? resultado.semJeito : null
@@ -54,11 +66,13 @@ const CartaNaPrevia = memo(function CartaNaPrevia({ carta, resultado, travada, m
   const fica = mudanca?.sugestao.campos[campoId]
   const junto = mudanca === null ? [] : outrosCampos(mudanca.sugestao.campos, campoId, sistema)
   return (
-    <li className="mu-lote__carta" data-fora={marcada ? undefined : ''}>
+    <li className={comFicha ? 'mu-lote__carta mu-lote__carta--sozinha' : 'mu-lote__carta'} data-fora={marcada ? undefined : ''}>
       <div className="mu-lote__carta-cab">
         <label className="mu-lote__marca">
           <input type="checkbox" checked={marcada} disabled={travada || parada} aria-describedby={semJeito !== null || mudanca?.aviso !== undefined ? idDoAviso : undefined} onChange={(evento) => onMarcar(carta.marca, evento.target.checked)} />
+          {comFicha && <Retrato imagem={carta.personagem.retrato} nome={carta.personagem.nome} tamanho="p" />}
           <span>
+            {comFicha && <b>{carta.personagem.nome}</b>}
             {nomeDaCarta(carta)}
             {carta.forma !== undefined && <small> na forma {carta.forma}</small>}
           </span>
@@ -153,7 +167,7 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
     () => (opcao === null || valorRuim ? null : { ...respostaPadrao(grupo, opcao.id), valor: comValor ? Number(valor) : null, novo, guardarFrase }),
     [grupo, opcao, valorRuim, comValor, valor, novo, guardarFrase],
   )
-  const resultados = useMemo(() => new Map(resposta === null ? [] : grupo.cartas.map((carta) => [carta.marca, respostaNaCarta(resposta, carta, sistema)])), [grupo, resposta, sistema])
+  const resultados = useMemo(() => new Map<string, ResultadoNaCarta>(resposta === null ? [] : grupo.cartas.map((carta) => [carta.marca, respostaNaCarta(resposta, carta, sistema)])), [grupo, resposta, sistema])
 
   const linhas = grupo.cartas.map((carta): LinhaDaPrevia => {
     const resultado = resultados.get(carta.marca) ?? null
@@ -192,7 +206,7 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
     if (!evento.repeat) aplicar()
   }
 
-  const outrosJeitos = grupo.escritos.slice(1, 1 + OUTROS_JEITOS_MAX)
+  const outrosJeitos = useMemo(() => outrosJeitosDe(grupo), [grupo])
   let restam = mostrar
 
   return (
@@ -211,13 +225,13 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
       {outrosJeitos.length > 0 && (
         <p className="mu-lote__outros">
           Também escrito assim:{' '}
-          {outrosJeitos.map(({ texto }, i) => (
+          {outrosJeitos.slice(0, OUTROS_JEITOS_MAX).map((texto, i) => (
             <span key={texto}>
               {i > 0 && ', '}
               <q>{texto}</q>
             </span>
           ))}
-          {grupo.escritos.length > 1 + OUTROS_JEITOS_MAX && ` e mais ${formatarNumero(grupo.escritos.length - 1 - OUTROS_JEITOS_MAX)}`}
+          {outrosJeitos.length > OUTROS_JEITOS_MAX && ` e mais ${formatarNumero(outrosJeitos.length - OUTROS_JEITOS_MAX)}`}
         </p>
       )}
       <p className="mu-lote__outros">{grupo.modelo.leitura.motivo}</p>
@@ -270,7 +284,7 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
               </div>
             ))}
           </fieldset>
-          {!opcoes.some((candidata) => candidata.recomendada) && <p className="mu-lote__sem-palpite">O app não tem palpite seguro: escolha, escreva ou pule.</p>}
+          {opcao === null && <p className="mu-lote__sem-palpite">O app não tem palpite seguro: escolha, escreva ou pule.</p>}
           {temSobra && (
             <label className="mu-lote__marca mu-lote__guardar">
               <input type="checkbox" checked={guardarFrase} disabled={parada} onChange={(evento) => setGuardarFrase(evento.target.checked)} />
@@ -290,12 +304,13 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
               restam -= visiveis.length
               if (visiveis.length === 0) return null
               const ficha = daFicha[0].carta.personagem
+              if (daFicha.length === 1) return <CartaNaPrevia key={ficha.id} {...daFicha[0]} comFicha sistema={sistema} parada={parada} onMarcar={marcarUma} />
               return (
                 <li key={ficha.id} className="mu-lote__ficha">
                   <CaixaDaFicha ficha={ficha} linhas={daFicha} parada={parada} onMarcar={marcar} />
                   <ul className="mu-lote__cartas">
                     {visiveis.map((linha) => (
-                      <CartaNaPrevia key={linha.carta.marca} {...linha} sistema={sistema} parada={parada} onMarcar={marcarUma} />
+                      <CartaNaPrevia key={linha.carta.marca} {...linha} comFicha={false} sistema={sistema} parada={parada} onMarcar={marcarUma} />
                     ))}
                   </ul>
                 </li>
@@ -317,15 +332,16 @@ export function PerguntaDoLote({ grupo, sistema, numero, total, parada, tituloRe
         <button type="button" className="mu-bt" disabled={parada} onClick={() => onPular(grupo.cartas)}>
           Pular este grupo
         </button>
-        <p className="mu-lote__dica">{dicaDoPe(escolhida, entram.length, grupo.cartas.length)}</p>
+        <p className="mu-lote__dica">{dicaDoPe(opcao !== null, entram.length, linhas)}</p>
       </footer>
     </section>
   )
 }
 
 /** Por que o Aplicar está travado, ou o que acontece com as cartas que ficam de fora. */
-function dicaDoPe(escolhida: IdDaOpcao | null, entram: number, total: number): string {
-  if (escolhida === null) return 'Escolha uma resposta para aplicar.'
-  if (entram === 0) return 'Nenhuma carta marcada lê com esta resposta.'
-  return entram === total ? 'Enter aplica.' : `${contarCartas(total - entram)} de fora: ${total - entram === 1 ? 'fica' : 'ficam'} para depois.`
+function dicaDoPe(respondida: boolean, entram: number, linhas: readonly LinhaDaPrevia[]): string {
+  if (!respondida) return 'Escolha uma resposta para aplicar.'
+  if (entram === 0) return linhas.every((linha) => linha.travada) ? 'Com esta resposta o app não leria nenhuma destas cartas.' : 'Nenhuma carta marcada.'
+  const fora = linhas.length - entram
+  return fora === 0 ? 'Enter aplica.' : `${contarCartas(fora)} de fora: ${fora === 1 ? 'fica' : 'ficam'} para depois.`
 }
