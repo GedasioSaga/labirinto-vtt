@@ -64,7 +64,7 @@ export abstract class ControleDaVista {
     private readonly pe = 0,
   ) {
     this.tamanho = this.medir()
-    this.observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.aoMudarDeTamanho())
+    this.observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.conferirTamanho())
     this.observador?.observe(parede)
   }
 
@@ -100,7 +100,8 @@ export abstract class ControleDaVista {
     return width > 0 && height > 0 ? { largura: width, altura: height } : null
   }
 
-  private aoMudarDeTamanho(): void {
+  /** O observador só avisa depois de a tela desenhar. Quem mexe na vista a partir de como ela está confere antes, senão a guarda com o tamanho velho e ela se adapta duas vezes. */
+  protected conferirTamanho(): void {
     const agora = this.medir()
     const antes = this.tamanho
     if (agora === null || (antes !== null && agora.largura === antes.largura && agora.altura === antes.altura)) return
@@ -189,6 +190,7 @@ export abstract class ControleDaVista {
 
   /** Aproxima ou afasta sem tirar do lugar o ponto `sobre` (em px da parede). */
   aproximar(fator: number, sobre?: Ponto): void {
+    this.conferirTamanho()
     this.parar()
     const { width, height } = this.parede.getBoundingClientRect()
     const { x, y } = sobre ?? { x: width / 2, y: height / 2 }
@@ -246,6 +248,8 @@ export abstract class ControleDaVista {
       return de === undefined || (de.x === para.x && de.y === para.y) ? [] : [{ id, de, para }]
     })
     const deOnde = this.vista
+    // A vista pedida já foi feita na parede de agora: nada a adaptar, só o tamanho a anotar.
+    if (vista !== null) this.tamanho = this.medir() ?? this.tamanho
     const passo = (t: number) => {
       for (const { id, de, para } of saem) this.mover(id, { x: entre(de.x, para.x, t), y: entre(de.y, para.y, t) })
       if (t < 1) this.depoisDeMover()
@@ -306,6 +310,7 @@ export abstract class ControleDaVista {
 
   /** A peça que o teclado escolheu aparece inteira, se estava fora da vista. */
   mostrar(id: string, folga?: Ponto): void {
+    this.conferirTamanho()
     const ponto = this.pontos.get(id)
     const vista = ponto === undefined ? null : this.vistaCom(ponto, folga)
     if (vista !== null) this.porVista(vista)
