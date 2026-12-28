@@ -1,8 +1,8 @@
 /*
  * O texto do cartão lido no lugar (LerOCartao.tsx): embaixo dos botões do item, no
  * painel do quadro, na aba Roteiro (230 px) e no pop da menção. A rolagem é dela, e o
- * nome da parte fica preso no alto com o botão: num texto comprido o mestre sempre sabe
- * o que está lendo. O pop e o Livro ficam fora da .pr-tela, então a fonte tem reserva.
+ * nome da parte fica preso no alto, com o botão onde há largura: num texto comprido o
+ * mestre sempre sabe o que está lendo. O pop e o Livro ficam fora da .pr-tela, então a fonte tem reserva.
  */
 .pr-ler {
   margin-top: var(--lb-space-2); max-height: min(36vh, 340px); overflow-y: auto; overscroll-behavior: contain;
@@ -26,6 +26,14 @@
 .pr-ler__nome { min-width: 0; margin: 0; font: 600 var(--lb-font-size-md)/1.35 var(--lb-font-display); color: var(--lb-gr-gravado-forte); overflow-wrap: anywhere; }
 .pr-ler__estado, .pr-ler__marca { font-size: var(--lb-font-size-xs); line-height: 1.35; color: var(--lb-color-parchment-dim); }
 .pr-ler__cabeca .pr-mostrar:not(:empty) { margin-top: var(--lb-space-1); }
+/* No meio do texto corrido, sem a borda ele parecia mais uma frase. */
+.pr-ler__cabeca .gr-bt { border-color: var(--lb-gr-filete-forte); }
+/* Na coluna estreita o botão e a linha do que vai descem em três ou quatro linhas: presos, tomariam quase metade da leitura. Só o nome fica. */
+@container (width < 340px) {
+  .pr-ler__cabeca { display: contents; }
+  .pr-ler__linha { position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--lb-space-3)); padding: var(--lb-space-2) var(--lb-space-3) var(--lb-space-1); background: inherit; }
+  .pr-ler__cabeca .pr-mostrar:not(:empty) { margin: 0 0 var(--lb-space-2); }
+}
 
 /* O segredo, no roxo do resto do Prelúdio. O fundo é opaco por causa do cabeçalho preso. */
 .pr-ler__parte[data-segredo] { background: linear-gradient(var(--lb-color-arcane-soft), var(--lb-color-arcane-soft)), var(--lb-gr-cartao); }

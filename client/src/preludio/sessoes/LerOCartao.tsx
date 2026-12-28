@@ -97,8 +97,11 @@ export function LerOCartao({ id, verbete, item, porAlvo, contas, parado, outroPu
   const verbetes = usePreludio((estado) => estado.verbetes)
   const raiz = useRaizDaMidia()
   const caixa = useRef<HTMLDivElement>(null)
-  // A leitura abre embaixo dos botões, e no fim da lista ela ficaria fora da vista.
-  useEffect(() => caixa.current?.closest('li')?.scrollIntoView({ block: 'nearest' }), [])
+  // A leitura abre embaixo dos botões, e no fim da lista ela ficaria fora da vista. Entre chaves: no navegador novo o
+  // `scrollIntoView` devolve uma promessa, e o React a chamaria ao fechar, como se fosse a limpeza do efeito.
+  useEffect(() => {
+    caixa.current?.closest('li')?.scrollIntoView({ block: 'nearest' })
+  }, [])
   const forma = formaParaRevelar(verbete, item)
   const contexto = { raiz, tituloDe: (verbeteId: string) => verbetes.get(verbeteId)?.titulo }
   const resumo = forma?.resumo.trim() ?? ''

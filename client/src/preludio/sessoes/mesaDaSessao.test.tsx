@@ -208,8 +208,9 @@ it('"Ler" abre as partes do cartão no lugar, com o segredo marcado e sem botão
   await usePreludio.getState().salvarPendentes()
   disco.verbetes.set('farol', { ...farol, id: 'farol', formas: farol.formas.map((forma) => ({ ...forma, resumo: 'resumo do farol', secoes })) })
   await act(async () => usePreludio.getState().carregar())
-  // O jsdom não tem o `scrollIntoView`, que traz à vista a leitura que abriu.
-  Element.prototype.scrollIntoView = () => undefined
+  // O jsdom não tem o `scrollIntoView`, que traz à vista a leitura que abriu. No navegador novo ele devolve uma promessa: o
+  // efeito que a devolvesse ao React derrubava a tela inteira ao fechar.
+  Element.prototype.scrollIntoView = () => Promise.resolve()
 
   await clicar('Revelar hoje')
   await escolherNoQuadro('farol')
@@ -230,6 +231,9 @@ it('"Ler" abre as partes do cartão no lugar, com o segredo marcado e sem botão
   expect(document.activeElement).toBe(parte('Descrição'))
   expect(partes().map((uma) => uma.querySelectorAll('button').length)).toEqual([1, 0, 1, 0])
   expect(topo()?.textContent).toMatch(/Revelar o restoVai: resumo, Eventos(?!,)/)
+  await clicar('Fechar', topo() ?? undefined)
+  expect(partes()).toEqual([])
+  expect(topo()?.textContent).toContain('Farol inventado')
 
   // A lista comprida: os quatro nomes à vista, e os botões só no que se abre.
   disco.verbetes.set('caio', { ...daLoja('ana'), id: 'caio', titulo: 'Inventado caio' })
