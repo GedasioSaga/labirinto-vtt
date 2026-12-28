@@ -599,6 +599,7 @@ function PlayerViewDoCanvas({
         scene.texturas.destruir()
         scene.terreno.destruir()
         scene.agua.destruir()
+        scene.areiaDoFundo.agua.destruir()
         scene.cachoeira.destruir()
         scene.carimbos.destruir()
         // Sai do relógio antes de o app (e o ticker) morrer.

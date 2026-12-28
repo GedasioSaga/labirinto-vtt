@@ -1,6 +1,7 @@
 import type { Agua, MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 import { pointInPropAxis, propBoundingBox } from '../objectTransform'
 import { pisoDe } from '../pisos'
+import { aguaDoFundo, type MapaComFundo, naAreiaDoFundo } from './areiaDoFundo'
 import { corteDoRio, noTrechoSecoDoRecorte } from './comporta'
 import { aguasNoInstante } from './enchente'
 import { larguraDoRio } from './dados'
@@ -174,9 +175,10 @@ function aguasQueBarram(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: nu
  * É do bote (`regras/veiculo/naAgua.ts`): a ponte por cima não o tira da água, e o trecho que a comporta secou não é água.
  * Vale também para a água cortada do recorte: a tela de quem rema segura o bote na margem que ela conhece.
  * `escondida` (no mestre, a resposta a quem joga): o ponto dela é seco, e a água inteira escondida é como a que não existe.
+ * Sem água desenhada, o mar do fundo com areia pintada (`areiaDoFundo.ts`, térreo): tudo é água, menos a areia.
  */
 export function aguaNoPiso(
-  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
+  map: Pick<MapData, 'aguas' | 'grid' | 'props'> & MapaComFundo,
   piso: number,
   escondida?: (agua: Agua, p: RegionPoint) => boolean,
   agora: number = Date.now(),
@@ -185,7 +187,15 @@ export function aguaNoPiso(
     .filter((a) => a.liquido !== 'lava' && a.secret !== true && pisoDe(a) === piso)
     .map((agua) => (agua.recorte === undefined ? naProvaDoMestre(map, agua) : naProvaDoRecorte(agua, agua.recorte.seco, map.grid)))
     .filter((a) => escondida === undefined || temParteAVista(a, map.grid, escondida))
+  if (aguas.length === 0 && piso === 0) return marDoFundo(map, escondida)
   return aguas.length === 0 ? null : (p) => aguas.some((a) => molha(a, p) && escondida?.(a.agua, p) !== true)
+}
+
+/** O mar do fundo em volta da areia pintada nele. `null` = sem areia, o fundo é só desenho e não diz onde há água. */
+function marDoFundo(map: MapaComFundo, escondida: ((agua: Agua, p: RegionPoint) => boolean) | undefined): ((p: RegionPoint) => boolean) | null {
+  const fundo = aguaDoFundo(map)
+  const naAreia = naAreiaDoFundo(map)
+  return fundo === null || naAreia === null ? null : (p) => !naAreia(p) || escondida?.(fundo, p) === true
 }
 
 /**

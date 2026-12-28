@@ -14,7 +14,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   const { aoMudarFabricanteDeMiniaturaRef, app, cameraRequestRef, consultaDaFichaRef, desenhoRef, editingRoomRef, el,
     gradeDaBatalhaRedrawRef, gridAlignOverlayRedrawRef, lerFilaDoJudgeRef, onFichaNaTelaRef, onImageExporterChangeRef,
     redrawFantasmaRef, redrawJudgeRef, redrawTokensRef, resetZoomRequestRef } = ctx
-  const { aguaDoMapa, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
+  const { aguaDoMapa, areiaDoFundo, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, estrelasDosItens,
     fantasmaRenderer, fogos, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
@@ -140,6 +140,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   caminhos.destruir()
   terreno.destruir()
   aguaDoMapa.destruir()
+  areiaDoFundo.agua.destruir()
   cachoeiraDoMapa.destruir()
   texturas.destruir()
   // Os desenhos e as sombras dos carimbos também.

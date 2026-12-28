@@ -1,6 +1,8 @@
 import type { MapData, Drawing } from '../types/map'
 import { pieceBounds } from '../lib/floorSdf'
 import { caixaDoCarimbo } from '../lib/carimbos'
+import { caixaDosAneis } from '../lib/agua/aneis'
+import { aguaDoFundo } from '../lib/agua/areiaDoFundo'
 import { caixaDaAgua } from '../lib/agua/forma'
 import { caixaDoAbismo } from '../lib/abismo'
 
@@ -282,6 +284,8 @@ export function contentBounds(map: MapData): Bounds | null {
     // Água sem pontos devolve a caixa infinita invertida: não conta.
     if (Number.isFinite(caixa.x0) && Number.isFinite(caixa.x1)) bounds = extendBox(bounds, { minX: caixa.x0, minY: caixa.y0, maxX: caixa.x1, maxY: caixa.y1 })
   }
+  const areiaDoFundo = caixaDosAneis(aguaDoFundo(map)?.bancos ?? [])
+  if (areiaDoFundo !== null) bounds = extendBox(bounds, { minX: areiaDoFundo.x0, minY: areiaDoFundo.y0, maxX: areiaDoFundo.x1, maxY: areiaDoFundo.y1 })
   for (const abismo of map.abismos ?? []) {
     const caixa = caixaDoAbismo(abismo)
     if (caixa) bounds = extendBox(bounds, caixa)

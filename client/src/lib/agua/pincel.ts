@@ -78,7 +78,7 @@ export interface ResultadoDoPincelDeAgua {
   buraco: boolean
 }
 
-interface Grade {
+export interface Grade {
   x0: number
   y0: number
   passo: number
@@ -86,7 +86,7 @@ interface Grade {
   rows: number
 }
 
-function gradeQueCobre(caixa: RetanguloDoMapa, grid: number, folga: number): Grade {
+export function gradeQueCobre(caixa: RetanguloDoMapa, grid: number, folga: number): Grade {
   const largura = caixa.maxX - caixa.minX + 2 * folga
   const altura = caixa.maxY - caixa.minY + 2 * folga
   let passo = Math.max(0.5, grid * CELULA_EM_CASAS)
@@ -166,7 +166,7 @@ function campoDoContorno(xy: readonly number[], g: Grade, teto: number): Float32
 }
 
 /** Soma (`mais`) ou tira (`menos`) do campo o traço do pincel, de raio `raio`. */
-function aplicarTraco(valores: Float32Array, g: Grade, traco: readonly RegionPoint[], raio: number, mais: boolean): void {
+export function aplicarTraco(valores: Float32Array, g: Grade, traco: readonly RegionPoint[], raio: number, mais: boolean): void {
   const { cols, rows, x0, y0, passo } = g
   const segmentos = traco.length === 1 ? [[traco[0], traco[0]]] : traco.slice(1).map((p, i) => [traco[i], p])
   for (const [a, b] of segmentos) {
@@ -203,7 +203,7 @@ function aplicarTraco(valores: Float32Array, g: Grade, traco: readonly RegionPoi
 }
 
 /** Douglas-Peucker num anel fechado, tolerância absoluta. */
-function simplificarAnel(anel: readonly RegionPoint[], tolerancia: number): RegionPoint[] {
+export function simplificarAnel(anel: readonly RegionPoint[], tolerancia: number): RegionPoint[] {
   const n = anel.length
   if (n <= 4) return anel.slice()
   const ficam = new Array<boolean>(n).fill(false)

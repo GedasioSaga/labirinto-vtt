@@ -54,6 +54,8 @@ export interface CorpoDoCampo {
   margens?: number[][]
   /** Lago e mar no jogador: as células conhecidas com água (lado em u, "col,lin"). */
   celulas?: { lado: number; chaves: ReadonlySet<string> }
+  /** O MAR DO FUNDO no jogador (`Agua.doFundo`): em volta da areia é tudo mar, sem beira onde acabam as `celulas` (28/12/2026). */
+  aberto?: boolean
   /**
    * Lago e mar: por ponto de cada linha (o contorno, ou cada margem do jogador, na mesma ordem), 1 = margem e
    * 0 = não (borda do mapa, perto de sala; `lib/agua/entorno.ts`). O trecho que não é margem não dá raso, espuma
@@ -62,6 +64,13 @@ export interface CorpoDoCampo {
   margem?: readonly (Uint8Array | null)[]
   /** Mar: por ponto de cada linha, 0 (com areia) a 1 (sem areia), do pincel de areia (`semAreiaDaBeira`). Ausente = areia em toda a margem. */
   semAreia?: readonly (Float32Array | null)[]
+  /**
+   * AREIA PINTADA (`Agua.bancos`, 28/12/2026): os anéis dela (u, par ou ímpar) no editor; no jogador, a borda que ele
+   * conhece (com a areia do lado positivo) e as células com areia, do lado de `celulas`. A água nunca cobre a areia.
+   */
+  bancos?: { aneis: number[][] } | { margens: number[][]; lado: number; chaves: ReadonlySet<string> }
+  /** No editor, com areia pintada: a beira de verdade (u, linhas abertas), de onde sai a distância no lugar do `contorno`. `margem` e `semAreia` seguem estas linhas. */
+  beiras?: number[][]
   /** O retângulo do mapa (u): o campo não passa dele (mais 2 texels, para o filtro da borda). Ausente = sem corte. */
   limite?: { x0: number; y0: number; x1: number; y1: number }
   /** LAGO PARADO (08/12/2026, `Agua.parada`): 1 = sem ondinha, brilho nem beira que lambe; só a cor funda. Vai no alfa de `f4`. */
@@ -82,6 +91,9 @@ export interface CorpoDoCampo {
 /** Quantas águas o shader acompanha uma a uma (nível animado, laje molhada, anel): as primeiras do piso. */
 export const VAGAS_DO_CAMPO = 32
 
+/** Até onde o alfa de `f5` mede a borda da areia pintada, para cada lado (u). */
+export const ALCANCE_DA_AREIA = 40
+
 /** Texels além do retângulo do mapa que o campo ainda guarda (o filtro linear da borda). */
 const ALEM_DO_LIMITE = 2
 
@@ -97,6 +109,8 @@ export interface CampoDoCorpo extends CaixaEmTexels {
   sd: Float32Array
   /** Só lago e mar com pincel de areia ou com beira que não é margem: 0 (com areia) a 255 (sem), da beira mais perto. */
   semAreia?: Uint8Array
+  /** Só lago e mar com areia pintada: a distância até a borda dela, como no alfa de `f5`. */
+  areia?: Uint8Array
   /** Só rio. */
   s?: Float32Array
   n?: Float32Array
@@ -118,7 +132,8 @@ export interface CampoComposto extends CaixaEmTexels {
   f4: Uint8Array
   /**
    * 08/12/2026. Vermelho: o peso da água de esgoto (a sujeira boiando). Verde: o peso da margem de pedra (o canal).
-   * Azul: a vaga da água que manda no texel + 1 (0 = nenhuma; o shader lê sem filtro). Alfa: livre.
+   * Azul: a vaga da água que manda no texel + 1 (0 = nenhuma; o shader lê sem filtro). Alfa: a areia pintada, a
+   * distância até a borda dela (meio = a borda, mais = dentro, `ALCANCE_DA_AREIA` u para cada lado; 0 = longe de areia).
    */
   f5: Uint8Array
   /** Só quando pedido (`comporCampo`): por texel, a posição na lista do corpo que manda ali (a água mais funda), -1 = nenhum. */
@@ -186,12 +201,14 @@ function cortarAoLimite(caixa: CaixaEmTexels, limite: CorpoDoCampo['limite'], te
 /** A caixa (texels) que o corpo ocupa no campo, com a margem de fora. */
 export function caixaDoCorpo(c: CorpoDoCampo, texel: number): CaixaEmTexels {
   if (c.tipo === 'rio') return cortarAoLimite(caixaDosPontos((c.trechos ?? []).map((t) => t.xy), (c.meia ?? 0) + FORA, texel), c.limite, texel)
-  const listas = c.contorno !== undefined ? [c.contorno] : (c.margens ?? [])
+  const daAreia = c.bancos === undefined ? [] : 'aneis' in c.bancos ? c.bancos.aneis : c.bancos.margens
+  const listas = c.contorno !== undefined ? [c.contorno, ...daAreia] : [...(c.margens ?? []), ...daAreia]
   const caixa = caixaDosPontos(listas, FORA + 4, texel)
   if (c.celulas === undefined) return cortarAoLimite(caixa, c.limite, texel)
   // No jogador a água também vai até a beira das células conhecidas (a margem pode não ter vindo).
   const pontos: number[] = []
-  for (const chave of c.celulas.chaves) {
+  const comAreia = c.bancos !== undefined && 'chaves' in c.bancos ? c.bancos.chaves : []
+  for (const chave of [...c.celulas.chaves, ...comAreia]) {
     const [col, lin] = chave.split(',').map(Number)
     pontos.push(col * c.celulas.lado, lin * c.celulas.lado, (col + 1) * c.celulas.lado, (lin + 1) * c.celulas.lado)
   }
@@ -274,29 +291,106 @@ function campoDoRio(c: CorpoDoCampo, texel: number): CampoDoCorpo {
   return { ...cx, sd, s: S, n: N, alem }
 }
 
-/** Dentro do contorno, linha por linha (par ou ímpar), no centro de cada texel. */
-function preencherContorno(xy: readonly number[], cx: CaixaEmTexels, texel: number, dentro: Uint8Array): void {
-  const m = xy.length / 2
-  const cortes: number[] = []
-  for (let ty = 0; ty < cx.h; ty += 1) {
-    const py = (cx.y0 + ty + 0.5) * texel
-    cortes.length = 0
-    for (let i = 0, j = m - 1; i < m; j = i, i += 1) {
+/** Dentro dos anéis, linha por linha (par ou ímpar entre todos), no centro de cada texel. */
+function preencherAneis(aneis: readonly (readonly number[])[], cx: CaixaEmTexels, texel: number, dentro: Uint8Array): void {
+  // Cada lado entra só nas linhas que cruza: com muita areia, olhar todos os lados em toda linha travava a pintura.
+  const porLinha = Array.from({ length: cx.h }, (): number[] => [])
+  for (const xy of aneis) {
+    for (let i = 0, m = xy.length / 2, j = m - 1; i < m; j = i, i += 1) {
       const yi = xy[i * 2 + 1]
       const yj = xy[j * 2 + 1]
-      if (yi > py !== yj > py) {
+      const ultima = Math.min(cx.h - 1, Math.ceil(Math.max(yi, yj) / texel) - cx.y0)
+      for (let ty = Math.max(0, Math.floor(Math.min(yi, yj) / texel) - 1 - cx.y0); ty <= ultima; ty += 1) {
+        const py = (cx.y0 + ty + 0.5) * texel
+        if (yi > py === yj > py) continue
         const xi = xy[i * 2]
         const xj = xy[j * 2]
-        cortes.push(xi + ((py - yi) * (xj - xi)) / (yj - yi))
+        porLinha[ty].push(xi + ((py - yi) * (xj - xi)) / (yj - yi))
       }
     }
-    cortes.sort((a, b) => a - b)
+  }
+  for (let ty = 0; ty < cx.h; ty += 1) {
+    const cortes = porLinha[ty].sort((a, b) => a - b)
     for (let c = 0; c + 1 < cortes.length; c += 2) {
       const a = Math.max(0, Math.ceil(cortes[c] / texel - 0.5) - cx.x0)
       const b = Math.min(cx.w - 1, Math.floor(cortes[c + 1] / texel - 0.5) - cx.x0)
       for (let tx = a; tx <= b; tx += 1) dentro[ty * cx.w + tx] = 1
     }
   }
+}
+
+/** As células conhecidas do jogador, do lado de dentro da margem conhecida mais perto (`lado`; 0 = sem margem perto). */
+function preencherCelulas(ladoDaCelula: number, chaves: ReadonlySet<string>, cx: CaixaEmTexels, texel: number, lado: Int8Array, dentro: Uint8Array): void {
+  for (let ty = 0; ty < cx.h; ty += 1) {
+    const lin = Math.floor(((cx.y0 + ty + 0.5) * texel) / ladoDaCelula)
+    for (let tx = 0; tx < cx.w; tx += 1) {
+      const col = Math.floor(((cx.x0 + tx + 0.5) * texel) / ladoDaCelula)
+      const k = ty * cx.w + tx
+      if (chaves.has(`${col},${lin}`)) dentro[k] = lado[k] >= 0 ? 1 : 0
+    }
+  }
+}
+
+/**
+ * Qual segmento diz de que lado da linha o texel está (`cruz`: a distância com sinal até a reta dele; `guardada`: a do
+ * melhor até aqui). Na quina aguda o ponto mais perto é a própria ponta, igual para os dois lados dela: quem sabe é o que
+ * vê o texel mais de frente. Sem isto sobrava um pingo de água na emenda da areia pintada com a praia (28/12/2026).
+ */
+const dizOLado = (d2: number, antes: number, cruz: number, guardada: number): boolean =>
+  Math.abs(d2 - antes) <= Math.sqrt(d2) ? Math.abs(cruz) > Math.abs(guardada) : d2 < antes
+
+/** A areia pintada no campo: por texel, a distância com sinal até a borda dela, no byte do alfa de `f5`. */
+function campoDaAreia(bancos: NonNullable<CorpoDoCampo['bancos']>, cx: CaixaEmTexels, texel: number): Uint8Array {
+  const n = cx.w * cx.h
+  const fechado = 'aneis' in bancos
+  // No jogador, o lado da borda vale na célula inteira que ela corta: sem isto o canto longe da borda virava um farelo de areia.
+  const alcance = Math.max(ALCANCE_DA_AREIA, fechado ? 0 : bancos.lado * Math.SQRT2) + texel
+  const d2 = new Float32Array(n).fill(alcance * alcance)
+  const lado = new Int8Array(n)
+  // No editor o lado sai dos anéis inteiros (`preencherAneis`).
+  const cruzes = fechado ? null : new Float32Array(n)
+  for (const xy of fechado ? bancos.aneis : bancos.margens) {
+    const m = xy.length / 2
+    for (let i = 0; i < (fechado ? m : m - 1); i += 1) {
+      const j = (i + 1) % m
+      const [ax, ay] = [xy[i * 2], xy[i * 2 + 1]]
+      const [vx, vy] = [xy[j * 2] - ax, xy[j * 2 + 1] - ay]
+      const l2 = vx * vx + vy * vy || 1e-9
+      const comprimento = Math.sqrt(l2)
+      const tx0 = Math.max(cx.x0, Math.floor((Math.min(ax, ax + vx) - alcance) / texel))
+      const tx1 = Math.min(cx.x0 + cx.w - 1, Math.ceil((Math.max(ax, ax + vx) + alcance) / texel))
+      const ty0 = Math.max(cx.y0, Math.floor((Math.min(ay, ay + vy) - alcance) / texel))
+      const ty1 = Math.min(cx.y0 + cx.h - 1, Math.ceil((Math.max(ay, ay + vy) + alcance) / texel))
+      for (let ty = ty0; ty <= ty1; ty += 1) {
+        const qy = (ty + 0.5) * texel - ay
+        for (let tx = tx0; tx <= tx1; tx += 1) {
+          const qx = (tx + 0.5) * texel - ax
+          const t = grampo((qx * vx + qy * vy) / l2, 0, 1)
+          const dx = qx - vx * t
+          const dy = qy - vy * t
+          const d = dx * dx + dy * dy
+          const k = (ty - cx.y0) * cx.w + (tx - cx.x0)
+          if (cruzes !== null) {
+            const cruz = (vx * qy - vy * qx) / comprimento
+            if (dizOLado(d, d2[k], cruz, cruzes[k])) {
+              cruzes[k] = cruz
+              lado[k] = cruz >= 0 ? 1 : -1
+            }
+          }
+          if (d < d2[k]) d2[k] = d
+        }
+      }
+    }
+  }
+  const dentro = new Uint8Array(n)
+  if (fechado) preencherAneis(bancos.aneis, cx, texel, dentro)
+  else preencherCelulas(bancos.lado, bancos.chaves, cx, texel, lado, dentro)
+  const saida = new Uint8Array(n)
+  for (let k = 0; k < n; k += 1) {
+    const d = Math.sqrt(d2[k])
+    saida[k] = Math.round(255 * grampo(0.5 + (dentro[k] === 1 ? d : -d) / (2 * ALCANCE_DA_AREIA), 0, 1))
+  }
+  return saida
 }
 
 function campoDaArea(c: CorpoDoCampo, texel: number): CampoDoCorpo {
@@ -306,12 +400,14 @@ function campoDaArea(c: CorpoDoCampo, texel: number): CampoDoCorpo {
   const w = cx.w
   // A margem: o contorno inteiro (editor) ou só os trechos que o jogador conhece. A
   // margem que ele não conhece não conta: nem o raso nem a espuma entregam onde está a terra.
-  const fechado = c.contorno !== undefined
-  const linhas = fechado ? [c.contorno ?? []] : (c.margens ?? [])
+  // Com areia pintada, a beira de verdade (`beiras`): o contorno fora da areia e a borda dela.
+  const doEditor = c.contorno !== undefined
+  const fechado = doEditor && c.beiras === undefined
+  const linhas = c.beiras ?? (doEditor ? [c.contorno ?? []] : (c.margens ?? []))
   // A distância vai só até a MARGEM; no jogador o lado da água sai de todas as linhas (a beira que não é margem
   // continua dizendo de que lado está a água). Sem marca, as duas contas são a mesma, como antes.
   const comMarca = c.margem !== undefined && c.margem.some((m) => m !== null)
-  const ladoAParte = comMarca && !fechado
+  const ladoAParte = comMarca && !doEditor
   const dm = new Float32Array(n).fill(1e9)
   const dTodas = comMarca ? new Float32Array(n).fill(1e9) : dm
   // Com marca, a beira mais perto de cada texel (margem ou não), 255 = margem, 0 = não: a faixa de areia de um
@@ -319,6 +415,8 @@ function campoDaArea(c: CorpoDoCampo, texel: number): CampoDoCorpo {
   // na sala, no Chão Liso e na construção (a beira a menos de meia casa deles não é margem, `entorno.ts`).
   const margemPerto = comMarca ? new Uint8Array(n).fill(255) : null
   const lado = new Int8Array(n)
+  // Com areia pintada, a beira da jogadora tem quinas agudas, onde a areia sai da praia (`dizOLado`).
+  const cruzes = c.bancos !== undefined && !doEditor ? new Float32Array(n) : null
   // A areia tirada pelo pincel: o valor da margem mais perto, ao longo do segmento (só até PERTO; além nada se vê).
   const comAreia = c.semAreia !== undefined && c.semAreia.some((s) => s !== null)
   const sa = comAreia ? new Float32Array(n) : null
@@ -356,6 +454,10 @@ function campoDaArea(c: CorpoDoCampo, texel: number): CampoDoCorpo {
           const dy = qy - uy * L * t
           const d2 = dx * dx + dy * dy
           const k = (ty - cx.y0) * w + (tx - cx.x0)
+          if (cruzes !== null) {
+            const cruz = ux * qy - uy * qx
+            if (dizOLado(d2, dTodas[k], cruz, cruzes[k])) cruzes[k] = cruz
+          }
           if (margemPerto !== null && d2 < dTodas[k]) {
             dTodas[k] = d2
             if (ladoAParte) lado[k] = ux * qy - uy * qx >= 0 ? 1 : -1
@@ -371,6 +473,7 @@ function campoDaArea(c: CorpoDoCampo, texel: number): CampoDoCorpo {
       }
     }
   }
+  if (cruzes !== null) for (let k = 0; k < n; k += 1) if (lado[k] !== 0) lado[k] = cruzes[k] >= 0 ? 1 : -1
   for (let k = 0; k < n; k += 1) if (dm[k] < 1e8) dm[k] = Math.sqrt(dm[k])
   // Além de PERTO, chanfro em duas passadas (o erro de poucos % some no degradê do fundo).
   const a = texel
@@ -402,30 +505,26 @@ function campoDaArea(c: CorpoDoCampo, texel: number): CampoDoCorpo {
     }
   }
   const dentro = new Uint8Array(n)
-  if (fechado) preencherContorno(c.contorno ?? [], cx, texel, dentro)
+  if (doEditor) preencherAneis([c.contorno ?? []], cx, texel, dentro)
+  else if (c.aberto === true) for (let k = 0; k < n; k += 1) dentro[k] = lado[k] >= 0 ? 1 : 0
   else if (c.celulas !== undefined) {
     // No jogador: dentro = célula conhecida com água e, perto de uma margem conhecida, do lado da água.
-    const { lado: ladoDaCelula, chaves } = c.celulas
-    for (let ty = 0; ty < cx.h; ty += 1) {
-      const lin = Math.floor(((cx.y0 + ty + 0.5) * texel) / ladoDaCelula)
-      for (let tx = 0; tx < w; tx += 1) {
-        const col = Math.floor(((cx.x0 + tx + 0.5) * texel) / ladoDaCelula)
-        const k = ty * w + tx
-        if (!chaves.has(`${col},${lin}`)) continue
-        dentro[k] = lado[k] === 0 || lado[k] > 0 ? 1 : 0
-      }
-    }
+    preencherCelulas(c.celulas.lado, c.celulas.chaves, cx, texel, lado, dentro)
   }
+  // A areia pintada é terra: nunca água em cima dela.
+  const areia = c.bancos === undefined ? null : campoDaAreia(c.bancos, cx, texel)
+  if (areia !== null) for (let k = 0; k < n; k += 1) if (areia[k] >= 128) dentro[k] = 0
   const sd = new Float32Array(n)
   for (let k = 0; k < n; k += 1) {
     const v = Math.min(dm[k], FUNDO)
     sd[k] = dentro[k] === 1 ? v : -v
   }
-  if (sa === null && margemPerto === null) return { ...cx, sd }
+  const campo: CampoDoCorpo = areia === null ? { ...cx, sd } : { ...cx, sd, areia }
+  if (sa === null && margemPerto === null) return campo
   // Sem areia: a tirada pelo pincel e, junto do trecho que não é margem, a que ele não tem (a regra automática vence o "Pôr areia").
   const semAreia = new Uint8Array(n)
   for (let k = 0; k < n; k += 1) semAreia[k] = Math.max(sa === null ? 0 : Math.round(255 * grampo(sa[k], 0, 1)), margemPerto === null ? 0 : 255 - margemPerto[k])
-  return { ...cx, sd, semAreia }
+  return { ...campo, semAreia }
 }
 
 /** O campo de um corpo, sozinho (a distância; a junção com os outros é `comporCampo`). */
@@ -463,11 +562,17 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       let vArea = -1e9
       let saArea = 0
       let bits = 0
+      let banco = 0
+      let donoDoBanco = -1
       for (const { corpo, campo: k, posicao } of presentes) {
         if (x < k.x0 || y < k.y0 || x >= k.x0 + k.w || y >= k.y0 + k.h) continue
         const i = (y - k.y0) * k.w + (x - k.x0)
         const v = k.sd[i]
         if (v > 0 && posicao < CORPOS_NO_BIT) bits |= 1 << posicao
+        if (k.areia !== undefined && k.areia[i] > banco) {
+          banco = k.areia[i]
+          donoDoBanco = posicao
+        }
         if (v > melhor) {
           melhor = v
           quem = posicao
@@ -489,8 +594,16 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
         }
       }
       const p = ((y - r.y0) * r.w + (x - r.x0)) * 4
+      f5[p + 3] = banco
       if (melhor <= -FORA || (rio === null && area === null)) {
         f1[p] = -FORA - 1
+        // No meio da ilha não há água perto, mas a areia é de uma delas: o Chão Liso por cima dessa água também a tapa.
+        if (donoDoBanco < 0) continue
+        if (dono !== null && banco >= 128) dono[p / 4] = donoDoBanco
+        // A cor da água dela vai junto: com o pincel na mão tirando areia, é água que volta ali (`shaderDaAgua.ts`).
+        const { corpo } = lista[donoDoBanco]
+        f2.set([...corpo.cor, corpo.tipo === 'mar' ? 255 : 0], p)
+        f3.set([corpo.velocidade * 255, corpo.ondas * 255, corpo.espuma * 255], p)
         continue
       }
       if (dono !== null) dono[p / 4] = quem

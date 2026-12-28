@@ -7,6 +7,7 @@ import { barrancoComMaterial } from '../materialDoBarranco'
 import { pisoDoGrupo } from './olhos'
 import { abismosParaJogador } from '../abismo'
 import { abismosDoMapa } from '../abismoPintado'
+import { areiaDoFundoNaLista } from '../agua/areiaDoFundo'
 import { aguasParaJogador } from '../agua/recorte'
 import { pocasParaJogador } from './pocasParaJogador'
 import { gasParaJogador } from './gasParaJogador'
@@ -262,6 +263,11 @@ export function faseDoPacote(ctx: {
       ? // As comportas do mapa INTEIRO secam o rio (14/12; a da zona oculta também): vai o rio seco, nunca a comporta.
         aguasParaJogador(map.aguas, map.grid, conhecidoForaDoEscondido, escondidoSemASalaSecreta, inSecretRoom, chaveDoEscondidoDaAgua(), mapaInteiro.props)
       : undefined,
+    // AREIA NO MAR DO FUNDO (`lib/agua/areiaDoFundo.ts`): a mesma regra da água, só no térreo. Sempre presente.
+    areiaDoFundo:
+      camadas.jogadorVe('chao') && pisoDoGrupo(mapaInteiro, viewers, loans) === 0
+        ? aguasParaJogador(areiaDoFundoNaLista(mapaInteiro), map.grid, conhecidoForaDoEscondido, escondidoSemASalaSecreta, inSecretRoom, chaveDoEscondidoDaAgua())?.[0]
+        : undefined,
     // TEXTURAS: as do mestre NUNCA saem daqui (o recorte delas depende das
     // regiões e dos desenhos que saíram, e entra logo abaixo, em `recorte`).
     texturas: undefined,
