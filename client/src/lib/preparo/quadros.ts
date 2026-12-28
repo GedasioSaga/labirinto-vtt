@@ -76,12 +76,6 @@ export function contarFormas(tldraw: unknown): ContagemDoQuadro {
   return { formas, cartoes, imagens, setas, molduras, salas, textos }
 }
 
-/**
- * Quadro de planta: o mapa de masmorra do Grimório (`mapas-soltos/`), que abre
- * só para ver. Decide a origem, nunca as formas: a sala ou a porta colada num
- * quadro de sessão (o Grimório registra as peças nos canvases para aceitar a
- * colagem) fica nele, editável como o resto.
- */
 /** O id do verbete que um cartão desenha (cada tipo do Grimório guardou com um nome); `null` = não é cartão. */
 export function verbeteDoRegistro(registro: Record<string, unknown>): string | null {
   if (registro.typeName !== 'shape' || typeof registro.type !== 'string' || !TIPOS_DE_CARTAO.has(registro.type) || !ehRegistro(registro.props)) return null
@@ -90,35 +84,12 @@ export function verbeteDoRegistro(registro: Record<string, unknown>): string | n
   return typeof id === 'string' && id !== '' ? id : null
 }
 
-/** Um ponto do quadro que o texto pode citar: uma moldura, pelo nome, ou um cartão, pelo verbete. */
-export interface LugarNoQuadro {
-  /** O id da forma no tldraw (`shape:…`). */
-  readonly formaId: string
-  readonly tipo: 'moldura' | 'cartao'
-  /** O nome da moldura (pode ser vazio) ou o id do verbete do cartão. */
-  readonly nome: string
-}
-
-const numeroOuZero = (valor: unknown): number => (typeof valor === 'number' && Number.isFinite(valor) ? valor : 0)
-
-/** As molduras (na ordem de leitura: de cima para baixo, da esquerda para a direita) e os cartões de um quadro, lidos da foto sem o tldraw. */
-export function lugaresDoQuadro(tldraw: unknown): LugarNoQuadro[] {
-  const molduras: (LugarNoQuadro & { y: number; x: number })[] = []
-  const cartoes: LugarNoQuadro[] = []
-  for (const registro of registrosDaFoto(tldraw)) {
-    if (registro.typeName !== 'shape' || typeof registro.id !== 'string') continue
-    if (registro.type === 'frame') {
-      const nome = ehRegistro(registro.props) && typeof registro.props.name === 'string' ? registro.props.name.trim() : ''
-      molduras.push({ formaId: registro.id, tipo: 'moldura', nome, y: numeroOuZero(registro.y), x: numeroOuZero(registro.x) })
-      continue
-    }
-    const verbeteId = verbeteDoRegistro(registro)
-    if (verbeteId !== null) cartoes.push({ formaId: registro.id, tipo: 'cartao', nome: verbeteId })
-  }
-  molduras.sort((a, b) => a.y - b.y || a.x - b.x)
-  return [...molduras.map(({ formaId, tipo, nome }) => ({ formaId, tipo, nome })), ...cartoes]
-}
-
+/**
+ * Quadro de planta: o mapa de masmorra do Grimório (`mapas-soltos/`), que abre
+ * só para ver. Decide a origem, nunca as formas: a sala ou a porta colada num
+ * quadro de sessão (o Grimório registra as peças nos canvases para aceitar a
+ * colagem) fica nele, editável como o resto.
+ */
 export function ehPlanta(quadro: Quadro): boolean {
   return chaveDoCaminho(quadro.origem?.grimorio?.caminho ?? '').startsWith(PASTA_DAS_PLANTAS)
 }
@@ -200,23 +171,25 @@ export function gravarQuadro(id: string, quadro: Quadro, flags: Readonly<Feature
   return gravarNoPreparo(ARQUIVO_DO_QUADRO, LUGARES.quadro(id), quadro, flags)
 }
 
+/** O que a lista guarda do arquivo lido; `null` = ele não existe. */
+export function quadroNaLista(id: string, lido: DocumentoLido<Quadro>): QuadroNaLista | null {
+  switch (lido.estado) {
+    case 'ok':
+      return { id, quadro: lido.valor, soLeitura: false, aviso: lido.aviso }
+    case 'somenteLeitura':
+      return { id, quadro: lido.valor, soLeitura: true, aviso: lido.aviso }
+    case 'novo':
+      return null
+    case 'falhou':
+      return { id, quadro: null, soLeitura: true, aviso: lido.aviso }
+  }
+}
+
 /** Todos os quadros de preparo/quadros/, na ordem dos ids. Nunca lança por um arquivo ruim: ele vem com o aviso. */
 export async function listarQuadros(flags: Readonly<FeatureFlags> = FEATURES): Promise<QuadroNaLista[]> {
   const ids = await listarNoPreparo('quadros', flags)
   return Promise.all(
-    ids.map(async (id): Promise<QuadroNaLista> => {
-      const lido = await lerQuadro(id, flags)
-      switch (lido.estado) {
-        case 'ok':
-          return { id, quadro: lido.valor, soLeitura: false, aviso: lido.aviso }
-        case 'somenteLeitura':
-          return { id, quadro: lido.valor, soLeitura: true, aviso: lido.aviso }
-        case 'novo':
-          return { id, quadro: null, soLeitura: true, aviso: 'O arquivo sumiu enquanto a lista era lida.' }
-        case 'falhou':
-          return { id, quadro: null, soLeitura: true, aviso: lido.aviso }
-      }
-    }),
+    ids.map(async (id): Promise<QuadroNaLista> => quadroNaLista(id, await lerQuadro(id, flags)) ?? { id, quadro: null, soLeitura: true, aviso: 'O arquivo sumiu enquanto a lista era lida.' }),
   )
 }
 

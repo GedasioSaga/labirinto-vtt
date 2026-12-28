@@ -71,6 +71,7 @@ const { pinoDaColocacao, terminarColocacao } = await import('../../stores/coloca
 const { cravarPinoPeloGesto } = await import('../../stores/pinoPeloGesto')
 const { colocarPecaDoAcervo, extrasDoTokenParaOAcervo } = await import('../../stores/criarToken')
 const { porSecaoNaMesa, porVerbeteNaMesa } = await import('../janela/porNaMesa')
+const { useQuadros } = await import('../quadro/estadoDosQuadros')
 const { fazerMapa } = await import('../janela/mapaQueNasce')
 const { lerPedidoDeMapa } = await import('../janela/protocolo')
 const { contarMapaNaTela } = await import('./mapaNaTela')
@@ -165,8 +166,16 @@ beforeAll(async () => {
     revelados: new Map([['camp', { revelado, soLeitura: null }]]),
     // A linha do tempo é só do mestre: nem o segredo dela, nem o nome de uma era, têm por onde sair.
     tempo: { tempo: { formato: 1, eras: [{ id: 'era-isca', nome: 'ISCA-ERA', campanhaId: 'camp' }], faixas: [], eventos: [{ id: 'ev-isca', titulo: 'ISCA-EVENTO', quando: { era: 'era-isca', ano: 1524 }, verbetes: ['vb-praca'], resumo: 'ISCA-RESUMO', segredo: true, campanhaId: 'camp' }] }, soLeitura: null },
+    // O quadro da sessão do mapa aberto também é só do mestre: a moldura em que ele nasceu, e o que está escrito nela.
+    mapasDasMolduras: [{ chave: 'm', quadroId: 'q-isca', molduraId: 'shape:m', moldura: 'ISCA-MOLDURA', itens: ocultos.map((um) => um.id) }],
     relerDoDisco: async () => undefined,
   } as never) // idem: o Prelúdio já lido
+  const leitura = {
+    molduras: [{ formaId: 'shape:m', nome: 'ISCA-MOLDURA', dentroDe: null }],
+    cartoes: ocultos.map((um) => ({ formaId: `shape:${um.id}`, verbeteId: um.id, molduraId: 'shape:m' })),
+    escritos: (['nota', 'texto', 'seta'] as const).map((tipo) => ({ formaId: `shape:${tipo}`, tipo, texto: `ISCA-QUADRO-${tipo}` })),
+  }
+  useQuadros.setState({ lista: { t: 'pronta', quadros: [{ id: 'q-isca', nome: 'ISCA-QUADRO', campanhaId: 'camp', sessaoId: null, contagem: null, leitura, planta: false, aviso: null, lixeira: null }] } })
   for (const por of Object.values(COMO_POR)) await por()
   await vi.waitUntil(() => usePreludioNaMesa.getState().mesa !== null)
   mapaPosto = useMapStore.getState().map

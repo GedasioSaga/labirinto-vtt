@@ -62,6 +62,8 @@ export type MudancaNoPreparo =
   | { readonly o: 'ligacoes' }
   /** O lugar dos rostos na parede (`teia.json`). */
   | { readonly o: 'teia' }
+  /** Um quadro. Quem o relê é a lista dos quadros, e não a loja do Prelúdio (`relerOQueMudou.ts`). */
+  | { readonly o: 'quadro'; readonly id: string }
   /** O índice (preparo.json): campanhas e a sessão em jogo (P2). */
   | { readonly o: 'indice' }
 
@@ -239,6 +241,7 @@ function lerMudanca(valor: unknown): MudancaNoPreparo | null {
   if (!ehRegistro(valor)) return null
   if (valor.o === 'revelado') return idDoPreparoValido(valor.campanhaId) ? { o: 'revelado', campanhaId: valor.campanhaId } : null
   if (valor.o === 'verbete') return idDoPreparoValido(valor.id) ? { o: 'verbete', id: valor.id } : null
+  if (valor.o === 'quadro') return idDoPreparoValido(valor.id) ? { o: 'quadro', id: valor.id } : null
   if (valor.o === 'tempo') return { o: 'tempo' }
   if (valor.o === 'ligacoes') return { o: 'ligacoes' }
   if (valor.o === 'teia') return { o: 'teia' }

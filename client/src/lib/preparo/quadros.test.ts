@@ -6,7 +6,8 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { FEATURES } from '../features'
-import { caminhosSemMidia, contarFormas, ehPlanta, esquecerTabelaDeMidia, extensaoDaImagem, fotoComMidia, lugaresDoQuadro, midiaNaTabela, tabelaDeMidiaDasImportacoes } from './quadros'
+import { lugaresDoQuadro } from './leituraDoQuadro'
+import { caminhosSemMidia, contarFormas, ehPlanta, esquecerTabelaDeMidia, extensaoDaImagem, fotoComMidia, midiaNaTabela, tabelaDeMidiaDasImportacoes } from './quadros'
 import type { Quadro } from './tipos'
 
 /** O `<appData>` de mentira: caminho → texto. */

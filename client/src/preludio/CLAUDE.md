@@ -55,6 +55,8 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`), painel ao lado do mapa (`aoLado
 ## O quadro (`quadro/`, 27/12/2026)
 - Abre em partes (`montagemEmPartes.ts`): a tela, as barras do tldraw, depois as formas em levas. Nada que meça ou desenhe forma pode rodar para o quadro inteiro numa tarefa só: a moldura mede o nome quando entra (`molduraDoQuadro.ts`).
 - Abrir não grava. O que o quadro ajusta sozinho (a altura do cartão pela imagem) entra por `store.mergeRemoteChanges`, que não agenda gravação nem deixa passo no desfazer.
+- O que está num quadro se lê sem o tldraw em `lib/preparo/leituraDoQuadro.ts` (molduras, cartões, textos; `props.text` no quadro do Grimório ainda não gravado aqui). A ordem de leitura é uma só: quem lista moldura ou cartão usa ela. A leitura mora no resumo da lista (`useQuadros`), e a aba Roteiro (`roteiro/MoldurasDaSessao.tsx`), a busca e o "Nos quadros" do verbete leem de lá. Tudo isso é do mestre, com isca em `mesa/nemONomeChega.test.ts`.
+- Quem relê: gravar aqui já atualiza o resumo e avisa a outra janela (`{ o: 'quadro' }`), que relê só aquele (`janela/relerOQueMudou.ts`); a aba Roteiro ainda chama `relerDaSessao` ao aparecer. O quadro que está na tela vale pelo que tem agora (`quadroAberto().leitura()`), e `abrirCitacao` só leva a câmera dele.
 
 ## Ao lado do mapa (`aoLado/`, 26/12/2026)
 - Aparece com o Prelúdio ligado (`preparoLigado`), sem chave própria desde 27/12/2026. Quem nunca abriu o painel continua com os links do mapa na janela própria (`prefereAoLado`).
