@@ -11,12 +11,14 @@ import { MAPA_SEM_PAREDES, foraDasCasas } from '../../../lib/batalha/alcance/que
 import { anulacaoNoGolpe } from '../../../lib/batalha/anulacaoNoGolpe'
 import type { PegadaNaGrade } from '../../../lib/batalha/area'
 import type { SeloDaBatalha } from '../../../lib/batalha/combate'
+import { vincentArmado } from '../../../lib/batalha/fichasDaFatiaE.testkit'
 import { turnosVazios } from '../../../lib/batalha/turnos'
 import { vistaParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import { brakka, cleriga, comAs, comDano, rosa, SISTEMA_DO_LABORATORIO, tecnica } from '../../../lib/laboratorio/personas.testkit'
+import { SISTEMA_ONE_PIECE } from '../../../lib/sistemaOnePiece'
 import { lerEstadoParaJogador } from '../../../net/protocoloDaBatalha'
 import { useMiraNoMapa } from '../../../stores/batalha/miraNoMapa'
-import { alvosDoRecorte, golpesDeHabilidade, type AlvoNaMira, type GolpeNaTela } from '../dadosDoMenu'
+import { alvosDoRecorte, golpesDeAtaque, golpesDeHabilidade, type AlvoNaMira, type GolpeNaTela } from '../dadosDoMenu'
 import { MiraDoGolpe } from '../MiraDoGolpe'
 
 const NOME_DO_GOLPE = 'Granada de Teste'
@@ -33,6 +35,8 @@ const fichaDaRosa = comAs({ ...rosa.ficha, id: 'p_rosa', tipo: 'jogador' }, [
 const doBrakka = { ...brakka.ficha, id: 'p_brakka', tipo: 'npc' as const } // as const: o literal do tipo da ficha, não conversão
 const daCleriga = { ...cleriga.ficha, id: 'p_cleriga', tipo: 'npc' as const } // as const: idem
 const INTANGIVEL: SeloDaBatalha = { id: 'selo_intangivel', tokenId: 'tok_brakka', nome: 'Intangível', turnos: 2, total: 2 }
+/** A Intangível que o "Usar como modelo" do mestre faz: "a não ser que o golpe tenha Haki". */
+const INTANGIVEL_COM_HAKI: SeloDaBatalha = { ...INTANGIVEL, regras: { condId: 'cond_modelo', tipo: 'positiva', deNovo: 'renova', anula: { exceto: { nome: 'Haki' } } } }
 
 function golpeDeTeste(): GolpeNaTela {
   const achado = golpesDeHabilidade(fichaDaRosa, SISTEMA_DO_LABORATORIO, undefined, null, null).find((golpe) => golpe.nome === NOME_DO_GOLPE)
@@ -116,5 +120,19 @@ describe('B27: a mira da jogadora promete só o que o golpe faz', () => {
     // Tirada a condição, volta o número: a tela não inventa corte que quem olha não vê.
     mirarNoBrakka(golpe, alvosDaJogadora([]))
     expect(linhaDe('tok_brakka')).toBe(`chega ${DANO}`)
+
+    // Com a exceção do Haki, a arma com balas e a Mão nua dizem 0 como o motor: nenhuma das duas tem o que perguntar.
+    const comHaki = alvosDaJogadora([]).map((alvo) => (alvo.tokenId === 'tok_brakka' ? { ...alvo, selosQueAnulam: [INTANGIVEL_COM_HAKI] } : alvo))
+    const ataques = golpesDeAtaque(vincentArmado(), SISTEMA_ONE_PIECE, undefined, null)
+    const linhas = ataques.map((ataque) => {
+      mirarNoBrakka(ataque, comHaki)
+      return [ataque.nome, (ataque.balas ?? []).length > 0, linhaDe('tok_brakka')]
+    })
+    expect(linhas).toEqual([
+      ['Rosa Fúnebre', true, 'Intangível: chega 0'],
+      ['Mão nua', false, 'Intangível: chega 0'],
+    ])
+    const semHaki = anulacaoNoGolpe({ turnos: { ...turnosVazios(), selos: [INTANGIVEL_COM_HAKI] }, golpe: { nome: 'Mão nua', atacanteTokenId: 'tok_rosa' }, alvoTokenId: 'tok_brakka', alvo: doBrakka, sistema: SISTEMA_DO_LABORATORIO, atacante: fichaDaRosa, reducoes: [], nomeDoAlvo: 'Brakka', rolarD20: () => 10, dano: DANO })
+    expect(semHaki).toMatchObject({ anulou: true, dano: 0 })
   })
 })

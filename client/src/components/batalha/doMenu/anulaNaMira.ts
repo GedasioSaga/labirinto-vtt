@@ -3,8 +3,8 @@
  * tirava 0. A conta é a do motor (`anulaDosSelos` e o corte dele), só com as condições que quem olha já vê escritas no alvo.
  *
  * Nada além disso: a passiva "Anula o dano" do alvo depende do limite, do SP e do dado, e na tela da jogadora entregaria o
- * segredo da ficha. O que a tela não tem como saber (o "só em" do golpe, a exceção que a resposta de uma pergunta pode
- * mudar) fica sem promessa nenhuma: a linha mostra a conta de sempre.
+ * segredo da ficha. O que a tela não tem como saber (o "só em" do golpe, a exceção por tipo que a resposta de uma pergunta
+ * pode mudar) fica sem promessa nenhuma: a linha mostra a conta de sempre.
  */
 
 import { anulaTudo, danoDepoisDoCorte, type OQueOGolpeTem } from '../../../lib/batalha/anulaODano'
@@ -16,8 +16,8 @@ import type { Personagem } from '../../../lib/personagem'
 import type { GolpeNaTela } from './tipos'
 import type { AlvoNaMira } from './tiposDaMira'
 
-/** O que o golpe leva para a exceção "a não ser que o golpe tenha X": os tipos dele e as formas ligadas de quem usa. */
-export function oQueOGolpeLeva(cartao: ChaveDaMecanica, personagem: Personagem | null): OQueOGolpeTem {
+/** O que o golpe leva para a exceção "a não ser que o golpe tenha X": os tipos dele e as formas ligadas de quem usa. `cartao` null = a Mão nua, sem tipo. */
+export function oQueOGolpeLeva(cartao: ChaveDaMecanica | null, personagem: Personagem | null): OQueOGolpeTem {
   return { tipos: tiposDoGolpe(bateDoCartao(cartao), cartao, []), nomes: personagem === null ? [] : nomesDasFormasLigadas(personagem) }
 }
 
@@ -26,9 +26,9 @@ export function selosQueAnulam(selos: readonly SeloComARegra[] | undefined): Sel
   return (selos ?? []).filter((selo) => regrasDoSelo(selo)?.anula !== undefined)
 }
 
-/** O golpe ainda pode mudar de nome ou de tipo na mira (a resposta, a opção, a bala, a arma): a exceção não dá para afirmar. */
-function golpeAindaMuda({ perguntas, opcoes, balas, armas }: Pick<GolpeNaTela, 'perguntas' | 'opcoes' | 'balas' | 'armas'>): boolean {
-  return [perguntas, opcoes, balas, armas].some((escolha) => (escolha?.length ?? 0) > 0)
+/** O TIPO do golpe ainda pode mudar na mira (o "Imbuir?", a opção). A bala e a arma escolhidas não mudam: o motor lê os tipos do cartão. */
+function oTipoAindaMuda({ perguntas, opcoes }: Pick<GolpeNaTela, 'perguntas' | 'opcoes'>): boolean {
+  return [perguntas, opcoes].some((escolha) => (escolha?.length ?? 0) > 0)
 }
 
 /** A tela tem tudo o que esta condição pergunta sobre o golpe? */
@@ -36,10 +36,12 @@ function daParaAfirmar(selo: SeloComARegra, golpe: GolpeNaMiraQueAnula, selosDeQ
   const anula = regrasDoSelo(selo)?.anula
   if (anula?.so !== undefined) return false
   if (anula?.exceto === undefined) return true
-  return golpe.levaParaOAnula !== undefined && selosDeQuemUsa !== undefined && !golpeAindaMuda(golpe)
+  if (golpe.levaParaOAnula === undefined || selosDeQuemUsa === undefined) return false
+  // A exceção pelo nome ("tenha Haki") olha o golpe, as condições e as formas de quem usa: nenhuma resposta muda isso.
+  return 'nome' in anula.exceto || !oTipoAindaMuda(golpe)
 }
 
-type GolpeNaMiraQueAnula = Pick<GolpeNaTela, 'nome' | 'levaParaOAnula' | 'perguntas' | 'opcoes' | 'balas' | 'armas'>
+type GolpeNaMiraQueAnula = Pick<GolpeNaTela, 'nome' | 'levaParaOAnula' | 'perguntas' | 'opcoes'>
 
 /** O que sobra do golpe neste alvo e a condição que o cortou ("Intangível", 0). */
 export interface AnulaNaMira {

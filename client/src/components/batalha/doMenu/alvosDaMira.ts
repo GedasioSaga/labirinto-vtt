@@ -186,8 +186,9 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
         cor: carta.equipe?.cor ?? null,
         // A ficha inteira (a dele, a do aliado); sem ela, a vida que o host pôs na carta (o NPC que luta do lado dele); sem as duas, a pública (o site).
         vida: vidaNaMira(ficha, sistema) ?? carta.vida ?? vidaPublica(carta.tokenId),
-        // Rework das condições (D10): os selos da carta (o nome), para o "Não pode ser alvo" do Invisível.
-        ...(carta.selos === undefined ? {} : { selos: carta.selos }),
+        // Rework das condições (D10): os selos da carta (o nome), para o "Não pode ser alvo" do Invisível. A carta de quem
+        // age sem selos é "nenhum", nunca "não sei": a exceção "tenha Haki" (B27) olha as condições de quem bate.
+        ...(carta.selos === undefined && carta.tokenId !== quemAge?.tokenId ? {} : { selos: carta.selos ?? [] }),
         // Kit magnético (lacuna 4): as etiquetas só da ficha que quem olha tem (a dele, a do aliado); a do inimigo, o host confere.
         ...(ficha === undefined || ficha === null ? {} : { etiquetas: etiquetasDaFicha(ficha) }),
         // L4 (ACU 2, nº 9b): a Resiste do alvo só com a ficha e o combate dele na mão (na Arena, todos; na LAN, a dele).

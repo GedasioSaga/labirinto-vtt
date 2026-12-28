@@ -330,7 +330,7 @@ export function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado,
             <div className="mb-alvos">
               {naLista.map((alvo) => {
                 // B27: o que o golpe faz de diferente nele: marcado e fora da área, fora do alcance, ou a condição que corta o dano.
-                const nota = naArea !== null && validos.includes(alvo.id) && !naArea.includes(alvo.id) ? 'fora da área' : (golpe.notas?.[alvo.id] ?? null)
+                const nota = naArea !== null && validos.includes(alvo.id) && !naArea.includes(alvo.id) && golpe.area?.oportunidade !== alvo.id ? 'fora da área' : (golpe.notas?.[alvo.id] ?? null)
                 return (
                   <label key={alvo.id} className="mb-op mb-op--alvo" data-caiu={alvo.caiu ? 'sim' : undefined}>
                     <input type={umSo ? 'radio' : 'checkbox'} name={`mb-alvo-${chave}`} checked={validos.includes(alvo.id)} onChange={() => alternar(alvo.id)} />

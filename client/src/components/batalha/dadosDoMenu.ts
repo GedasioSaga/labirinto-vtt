@@ -785,6 +785,7 @@ export function golpesDeAtaque(
       cartaoId: null,
       armaId: arma?.id ?? null,
       nome: arma === null ? NOME_DA_MAO_NUA : arma.nome.trim() || 'Arma sem nome',
+      levaParaOAnula: oQueOGolpeLeva(arma, personagem),
       descricao,
       leitura: arma === null ? [{ rotulo: 'Descrição', texto: DESCRICAO_DO_DESARMADO }, ...leituraDoCartao(null, sistema, ABA_DAS_ARMAS, dano)] : leituraDoCartao(arma, sistema, ABA_DAS_ARMAS, dano),
       custoTexto: null,
@@ -815,7 +816,6 @@ export function golpesDeAtaque(
     comOsRequisitosNaTira(golpe, arma, falta ?? undefined, requisitos)
     const tipos = tiposDoGolpe(arma)
     if (tipos.length > 0) golpe.tiposDoGolpe = tipos
-    golpe.levaParaOAnula = oQueOGolpeLeva(arma, personagem)
     return golpe
   })
   // Pedido de 09/11 (item 3): a Mão nua fecha a lista, com arma ou sem.

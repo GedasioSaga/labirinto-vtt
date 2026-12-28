@@ -117,7 +117,12 @@ export interface GolpeNoEspelho {
    * são marcados à mão.
    */
   /** `pega` tem os 4 lados retos e, na linha com "Inclui diagonal" (`lado.diagonal`), também as 4 diagonais. */
-  area?: { pega: Readonly<Partial<Record<LadoDaMira, readonly string[]>>>; casa: string }
+  area?: {
+    pega: Readonly<Partial<Record<LadoDaMira, readonly string[]>>>
+    casa: string
+    /** O ataque de oportunidade: quem fugiu de perto. Marcado, o golpe o pega mesmo fora das casas acesas. Ausente = não é um. */
+    oportunidade?: string
+  }
   /**
    * L8e (o "Ficou da L8c" (b) do laboratório): o 2º golpe que salta com "quem usa escolhe". A mesa não tem a grade: a
    * principal conta, de cada ficha, para quem o salto pode ir dali (`opcoesDoSalto`, a conta do host). Ausente = o golpe
