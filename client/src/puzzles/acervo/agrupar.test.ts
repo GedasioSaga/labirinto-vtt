@@ -133,6 +133,10 @@ describe('os puzzles do acervo', () => {
     expect(jogos[0]).toMatchObject({ tipo: 'montado', nome: 'Luz do farol' })
     expect(new Set(jogos.map(({ jogo }) => jogo)).size).toBe(9)
     expect(jogos[6].jogo).toMatch(/^4 lâminas: /)
+    // Achada pela busca, cada lâmina diz de qual jogo é: sem isso, as linhas saem todas iguais.
+    const luas = pecasQueCasam(tudo.orfaos, ['lua']).map(({ peca, de }) => `${peca.nome}, ${de}`)
+    expect(luas.length).toBeGreaterThan(1)
+    expect(new Set(luas).size).toBe(luas.length)
     // O puzzle que o mestre nomeou continua com o cartão dele, e as peças dele não se repetem no da figura.
     expect(tudo.montados.map(({ nome }) => nome)).toEqual(['Luz do farol'])
     expect(farol.pecas).toHaveLength(itens.length - 3)
