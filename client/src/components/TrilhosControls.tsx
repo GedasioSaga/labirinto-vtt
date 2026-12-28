@@ -88,7 +88,7 @@ function Regua(props: { id: string; rotulo: string; valor: number; min: number; 
         <label className="lb-label" htmlFor={id}>
           {rotulo}
         </label>
-        <span className="lb-num">{texto}</span>
+        <span className="lb-num lb-trilhos-medida">{texto}</span>
       </div>
       <input
         id={id}

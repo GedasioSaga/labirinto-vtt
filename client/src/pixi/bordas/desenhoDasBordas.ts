@@ -12,7 +12,9 @@ import type { Caixa } from '../../lib/texturas'
 import { CASAS_DO_BLOCO, lerBloco, type PecaDaBorda, type TipoDePeca } from '../../regras/bordas/pecas'
 import { carimboDaPeca } from '../../regras/bordas/tabelas'
 import type { BlocoDeBordas } from '../../types/mapa/bordas'
+import type { BlocoDeTrilhos } from '../../types/mapa/ferrovia'
 import { pegarAtlas, type AtlasDasBordas } from './atlasDasBordas'
+import { noLeitoDos, trilhosEmVolta } from './matoNoTrilho'
 
 const GRAUS_POR_DESENHO = 45
 /** Quanto a peça da beirada do bloco passa dele, em casas. */
@@ -23,6 +25,8 @@ const ANDAR_DO_MATO = 2
 
 interface BlocoNaTela {
   readonly texto: string
+  /** Os trilhos em volta, em texto: mudou, o mato em cima deles é outro. */
+  readonly trilhos: string
   readonly no: Container
   readonly quantas: number
   readonly caixa: Caixa
@@ -30,8 +34,8 @@ interface BlocoNaTela {
 
 export interface DesenhoDasBordas {
   readonly no: Container
-  /** Mostra estes blocos, e só eles. */
-  atualizar: (blocos: readonly BlocoDeBordas[], grid: number) => void
+  /** Mostra estes blocos, e só eles, sem o mato que cairia em cima dos `trilhos` desta tela. */
+  atualizar: (blocos: readonly BlocoDeBordas[], grid: number, trilhos?: readonly BlocoDeTrilhos[]) => void
   ajustarAVista: (vista: Caixa | null) => void
   quantas: () => number
   /** Quando todos os desenhos pedidos já estão pintados. */
@@ -73,8 +77,11 @@ export function criarDesenhoDasBordas(): DesenhoDasBordas {
     bloco.no.visible = vista === null || (caixa.minX <= vista.maxX && vista.minX <= caixa.maxX && caixa.minY <= vista.maxY && vista.minY <= caixa.maxY)
   }
 
-  function montar(bloco: BlocoDeBordas, grid: number): BlocoNaTela | null {
-    const pecas = [...lerBloco(bloco, grid)].sort((a, b) => andar(a) - andar(b) || a.y - b.y)
+  function montar(bloco: BlocoDeBordas, grid: number, emVolta: readonly BlocoDeTrilhos[], trilhos: string): BlocoNaTela | null {
+    const noLeito = noLeitoDos(emVolta, grid)
+    const pecas = lerBloco(bloco, grid)
+      .filter((p) => !noLeito(p))
+      .sort((a, b) => andar(a) - andar(b) || a.y - b.y)
     const particulas = pecas.flatMap((p) => particula(p, grid, atlas) ?? [])
     if (particulas.length === 0) return null
     const [coluna, linha] = bloco.id.split(',').map(Number)
@@ -95,20 +102,23 @@ export function criarDesenhoDasBordas(): DesenhoDasBordas {
       conjunto.addChild(daFolha)
     }
     no.addChild(conjunto)
-    return { texto: bloco.p, no: conjunto, quantas: particulas.length, caixa }
+    return { texto: bloco.p, trilhos, no: conjunto, quantas: particulas.length, caixa }
   }
 
   return {
     no,
-    atualizar(blocos, grid) {
+    atualizar(blocos, grid, trilhos = []) {
       const vivos = new Set(blocos.map((b) => b.id))
+      const trilhosPorBloco = new Map(trilhos.map((b) => [b.id, b]))
       for (const [id, antes] of naTela) if (grid !== gradeDaTela || !vivos.has(id)) soltar(id, antes)
       gradeDaTela = grid
       for (const bloco of blocos) {
         const antes = naTela.get(bloco.id)
-        if (antes?.texto === bloco.p) continue
+        const emVolta = trilhosEmVolta(trilhosPorBloco, bloco.id)
+        const textoDosTrilhos = emVolta.map((b) => `${b.id}:${b.p}`).join(' ')
+        if (antes?.texto === bloco.p && antes.trilhos === textoDosTrilhos) continue
         if (antes !== undefined) soltar(bloco.id, antes)
-        const novo = montar(bloco, grid)
+        const novo = montar(bloco, grid, emVolta, textoDosTrilhos)
         if (novo === null) continue
         naTela.set(bloco.id, novo)
         mostrar(novo)

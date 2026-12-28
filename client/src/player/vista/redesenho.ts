@@ -240,7 +240,7 @@ export function criarRedesenho(
     // POÇAS: só o desenho do recorte; repinta só quando ele muda (`pocasNaCena.ts`).
     naCamada('pocas', () => scene.pocas.atualizar(currentMap.pocas, currentMap.grid))
     // BORDAS VIVAS: as peças prontas do recorte. Paradas: valem também sem os efeitos do mapa.
-    naCamada('bordas', () => scene.bordas.atualizar(currentMap.bordasVistas, currentMap.grid))
+    naCamada('bordas', () => scene.bordas.atualizar(currentMap.bordasVistas, currentMap.grid, currentMap.trilhosVistos))
     // TRILHOS: os blocos do recorte; o que não mudou fica como está.
     naCamada('trilhos', () => scene.trilhos.atualizar(currentMap.trilhosVistos, currentMap.grid))
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem

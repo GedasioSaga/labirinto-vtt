@@ -36,6 +36,12 @@
   fill: var(--aco);
 }
 
+/* "1,4 casas" numa linha só, também quando o rótulo ao lado quebra em duas. */
+.lb-trilhos-medida {
+  flex: none;
+  white-space: nowrap;
+}
+
 .lb-trilhos-aviso {
   margin: 0;
   color: var(--lb-color-ember);
