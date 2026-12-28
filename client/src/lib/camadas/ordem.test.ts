@@ -31,6 +31,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['pocasDoMapa', ['chao']],
   ['plataformasDoMapa', ['chao']],
   ['relevoContainer', ['terreno']],
+  // 28/12/2026: os trilhos, por cima da água e do abismo.
+  ['trilhosDoMapa', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, a luz do sol no chão.
   ['claroDasJanelas', ['chao']],
   // 27/12/2026: as marcas do mestre no chão passaram para cima dele (a textura as cobria).
@@ -128,6 +130,9 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // BARRANCO (28/10): logo acima do relevo, com a máscara do conhecido.
   ['barrancoMask', ['terreno']],
   ['barrancoContainer', ['terreno']],
+  // 28/12/2026: os trilhos, com a máscara do conhecido.
+  ['trilhosMask', ['terreno']],
+  ['trilhosContainer', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, com a máscara do conhecido.
   ['claroDasJanelasMask', ['chao']],
   ['claroDasJanelas', ['chao']],
@@ -276,10 +281,10 @@ describe('ordemDeRender', () => {
     ])
     expect(ordem.filter(([id]) => id !== 'tokensContainer')).toEqual(EDITOR_HOJE.filter(([id]) => id !== 'tokensContainer'))
 
-    // Terreno acima de Escadas: as 6 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
+    // Terreno acima de Escadas: as 7 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
     const terreno = pares(ordemDeRender(modelo(moverPara('terreno', 'escadas')), FAIXAS_EDITOR)).map(([id]) => id)
     const depoisDaEscada = terreno.indexOf('secretStairsGraphics')
-    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 7)).toEqual(['secretStairsGraphics', 'texturas', 'relevoContainer', 'bordasDoMapa', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
+    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 8)).toEqual(['secretStairsGraphics', 'texturas', 'relevoContainer', 'trilhosDoMapa', 'bordasDoMapa', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
   })
 
   it('na troca de duas vizinhas, a de cima na lista é a que mudou; faixa dividida (linhas, paredes) se separa', () => {

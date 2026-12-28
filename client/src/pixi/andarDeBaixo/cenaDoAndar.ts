@@ -17,6 +17,7 @@ import type { Drawing, FloorPiece, MapData } from '../../types/map'
 import { criarAguaDoMapa } from '../aguaDoMapa'
 import { createAnimadorDePortas } from '../animadorDePortas'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
+import { trilhosAParte } from '../ferrovia/trilhosNoMapa'
 import { criarCaminhosDesenhados } from '../caminhoDesenhado'
 import { SECRET_ITEM_ALPHA } from '../constants'
 import { createCarimbosComCopas } from '../copas/carimbosComCopas'
@@ -126,6 +127,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   const agua = camada('agua')
   const pocas = camada('pocas')
   const relevo = camada('relevo')
+  const trilhos = camada('trilhos')
   const bordaDasSalas = camada('borda-das-salas')
   const caminhos = camada('caminhos')
   const bordas = camada('bordas')
@@ -239,6 +241,10 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     })
     aoSoltar.push(() => desenhista.destruir())
   }
+  const pintarTrilhos = (): void => {
+    const pintados = comTerreno ? trilhosAParte(mapa) : null
+    if (pintados !== null) trilhos.addChild(pintados)
+  }
   const pintarBordas = async (): Promise<void> => {
     const pintadas = comTerreno ? await p.bordas.pintarAParte(mapa) : null
     if (pintadas !== null) bordas.addChild(pintadas)
@@ -310,7 +316,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   }
 
   const fatias: (() => void | Promise<void>)[] = [
-    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarAgua, pintarPocas, pintarRelevo,
+    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarAgua, pintarPocas, pintarRelevo, pintarTrilhos,
     pintarCaminhos, pintarBordas, pintarCarimbos, pintarParedes, pintarPortas, pintarEscadas,
   ]
   for (let n = MOVEIS_POR_FATIA; n < osObjetos.length + MOVEIS_POR_FATIA; n += MOVEIS_POR_FATIA) fatias.push(pintarObjetosAte(n))

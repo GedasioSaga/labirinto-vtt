@@ -9,6 +9,7 @@ import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { criarAguaDoMapa } from '../aguaDoMapa'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
+import { trilhosAParte, type TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import type { createRelevoRenderer, EntradaDoRelevo } from '../drawRelevo'
@@ -88,6 +89,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly textLabelsContainer: Container
   readonly aoMudarFabricanteDeMiniaturaRef: RefObject<((fabricante: FabricanteDeMiniatura | null) => void) | undefined>
   readonly bordasNoEditor: BordasNoEditor
+  readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
   readonly sombrasNoEditor: SombrasNoEditor
 }
 
@@ -221,6 +223,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.nuvensContainer,
       // As bordas vivas do palco são as do mestre, como as texturas.
       ctx.bordasNoEditor.camada,
+      // Os trilhos do palco também: levam o túnel tracejado e as linhas secretas.
+      ctx.trilhosNoMapa.camada,
       // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor). E o sol da janela.
       ...ctx.mapaDeLuz.nos,
       ctx.baseDaFaixa('claroDasJanelas'),
@@ -258,6 +262,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const nosRalos = [...FAIXAS_DO_GAS, 'copasDoMapa'].flatMap((faixa) => ctx.pilha.nosDaFaixa(faixa)).filter((n) => n.camadas.length > 0)
     const alfasDosRalos = nosRalos.map(({ no }) => no.alpha)
     let tirarCamadasDaImagem = (): void => undefined
+    let trilhosDaImagem: Container | null = null
     try {
       ctx.exportScene = {
         map: mapaDaImagem,
@@ -270,6 +275,9 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)
       const bordasDoPalco = ctx.bordasNoEditor.camada
       if (bordasDaImagem !== null) bordasDoPalco.parent?.addChildAt(bordasDaImagem, bordasDoPalco.parent.getChildIndex(bordasDoPalco) + 1)
+      const trilhosDoPalco = ctx.trilhosNoMapa.camada
+      if (trilhosDoPalco.renderable || paraJogadores) trilhosDaImagem = trilhosAParte(mapaDoPiso(mapaDaImagem, piso))
+      if (trilhosDaImagem !== null) trilhosDoPalco.parent?.addChildAt(trilhosDaImagem, trilhosDoPalco.parent.getChildIndex(trilhosDoPalco) + 1)
       ctx.camera = cameraDaImagem
       ctx.world.position.set(ctx.camera.x, ctx.camera.y)
       ctx.world.scale.set(scale)
@@ -308,6 +316,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.backgroundSprite.texture = texturaDoFundo
       fundoDaImagem?.destroy(true)
       bordasDaImagem?.destroy({ children: true })
+      trilhosDaImagem?.destroy({ children: true })
       ctx.sombrasNoEditor.desenharJa(null)
       if (texturasDaImagem !== null) {
         soltarPintura(texturasDaImagem)
