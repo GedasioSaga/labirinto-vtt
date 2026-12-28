@@ -147,7 +147,7 @@ export interface CassinoNoHost {
   contasQueMudaram(peca: (aberta: PecaAberta) => PecaNaHora | null): SaidaDoCassino[]
   /** Quem está num painel de keno: a rodada é do `kenoNoHost`, e o lugar de cada um é daqui. */
   noKeno(): LugarNoKeno[]
-  /** Ela confirmou uma cartela: quem o mestre chamou passa a jogar. */
+  /** Ela aceitou o convite, ou confirmou uma cartela: quem o mestre chamou passa a jogar. */
   aprontar(playerId: string): void
   /** A rodada do keno foi paga: a página dela recebe as fichas novas pelo sorteio, e não antes. Devolve como desfazer. */
   assentar(playerId: string, paga: RodadaPaga): () => void

@@ -29,7 +29,7 @@ export interface LugarNoKeno {
   propId: string | null
   /** O mestre chamou: joga sem precisar encostar. */
   chamada: boolean
-  /** Já entrou. A convidada só vê a mesa, e não segura ninguém. */
+  /** Já entrou. A convidada só recebe a mesa, sem as bolas, e não segura ninguém. */
   jogando: boolean
   conectada: boolean
 }
@@ -199,14 +199,14 @@ export function criarKenoNoHost(ctx: ContextoDoKeno): KenoNoHost {
   }
 
   /** O que falta mandar a este lugar, na ordem. Não anota nada: quem manda (`mesasQueMudaram`) anota. */
-  const porMandar = (mesa: Mesa, lugares: readonly LugarNoKeno[], { playerId, sessao }: LugarNoKeno, conexao: string): ({ msgs: KenoHostMessage[] } & JaRecebeu) | null => {
+  const porMandar = (mesa: Mesa, lugares: readonly LugarNoKeno[], { playerId, sessao, jogando }: LugarNoKeno, conexao: string): ({ msgs: KenoHostMessage[] } & JaRecebeu) | null => {
     const guardado = enviado.get(sessao)
     const antes = guardado?.conexao === conexao ? guardado : null
     const msgs: KenoHostMessage[] = []
     const { sorteio, caindo } = mesa
     const meu = sorteio?.de.get(playerId)
-    // Quem jogou e caiu ouve o resultado mesmo depois do fim; quem só assistia, ou já o viu, não.
-    if (sorteio !== null && antes?.sorteio !== sorteio.rodada && (caindo || (meu !== undefined && !sorteio.viram.has(playerId)))) {
+    // Quem jogou e caiu ouve o resultado mesmo depois do fim; quem só assistia, ou já o viu, não. A convidada que aceita no meio entra no meio.
+    if (sorteio !== null && jogando && antes?.sorteio !== sorteio.rodada && (caindo || (meu !== undefined && !sorteio.viram.has(playerId)))) {
       msgs.push({
         type: 'keno.sorteio', sessao, rodada: sorteio.rodada, bolas: [...sorteio.bolas], dourada: sorteio.dourada, passaramMs: tempoNoFio(ctx.agora() - sorteio.comecouEm),
         ...(meu === undefined ? {} : { minha: meu.minha, ...(antes === null || antes.conta === sorteio.rodada ? {} : { conta: meu.conta }) }),

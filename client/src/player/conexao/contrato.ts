@@ -739,7 +739,7 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    * é de cassino no mapa dele, com outra peça aberta ou com o socket fechado.
    */
   pedirCassino(pinId: string): boolean
-  /** CASSINO: aceita o convite do mestre. Só a tela muda: nada se gasta antes de puxar. */
+  /** CASSINO: aceita o convite do mestre, que passa a contá-la na peça. Nada se gasta antes de puxar. */
   entrarNoCassino(): void
   /** CASSINO: a puxada. Quem sorteia, cobra e paga é o mestre. `false` com o gesto de antes ainda sem resposta. */
   girarNoCassino(aposta: Aposta): boolean

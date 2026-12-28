@@ -1,6 +1,6 @@
 import type { KenoHostMessage } from '../net/protocoloDoKeno'
 import { kenoNaVolta, receberKeno, semPedido, temCartela, type KenoDoJogador } from './estadoDoKeno'
-import type { CassinoFestaMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, ContaNaTela, GiroNaTela } from '../net/protocoloDoCassino'
+import type { CassinoFestaMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, CassinoVoltarMessage, ContaNaTela, GiroNaTela } from '../net/protocoloDoCassino'
 
 /**
  * O CASSINO no cliente do jogador: a peça aberta, as fichas dela e a última puxada, como estado puro. A tela encena os rolos em
@@ -112,6 +112,9 @@ function oQueHouveNaVolta(mesma: CassinoDoJogador, { sessao, conta, vez }: Cassi
   const pedido = mesma.esperando ? mesma.vez : semResposta ? mesma.vez + 1 : 0
   return vez < pedido ? 'perdido' : null
 }
+
+/** "Estou nesta peça": sai quando ela aceita o convite, e outra vez a cada conexão nova. O aceite que a queda comeu chega na volta. */
+export const estouNaPeca = ({ sessao, vez, convite: { pinId, tokenId } }: CassinoDoJogador): CassinoVoltarMessage => ({ type: 'cassino.voltar', sessao, vez, pinId, tokenId })
 
 /** O pedido do keno ficou sem resposta. Ele nunca leva número: a cartela repetida só troca a de antes. */
 export const desistirDoKeno = (atual: CassinoDoJogador): CassinoDoJogador => ({ ...atual, ...recusada(atual, 'semResposta'), esperando: atual.esperando, ...(atual.keno === undefined ? {} : { keno: semPedido(atual.keno) }) })
