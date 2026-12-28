@@ -36,7 +36,7 @@ export const TETO_DE_ANDARES_DO_PREDIO = 20
 export const MATERIAIS_DO_PREDIO = ['reboco', 'pedra', 'enxaimel', 'madeira', 'tijolo', 'concreto', 'vidro'] as const
 export type MaterialDoPredio = (typeof MATERIAIS_DO_PREDIO)[number]
 
-/** As paredes de hoje: pedem janela e porta de hoje em qualquer cena, e o app de antes não as conhece (`doMapFile/formato25.ts`). */
+/** As paredes de hoje: pedem janela e porta de hoje em qualquer cena, e o app de antes não as conhece (`doMapFile/formato26.ts`). */
 export const MATERIAIS_MODERNOS: ReadonlySet<MaterialDoPredio> = new Set(['tijolo', 'concreto', 'vidro'])
 
 /** A altura de um andar: Baixa, Média ou Alta. */

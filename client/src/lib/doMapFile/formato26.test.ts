@@ -1,5 +1,5 @@
 /**
- * O FORMATO 25 DO MAPA (28/12/2026): a época da cena e a parede de hoje do prédio voltam iguais e gravam o 25, para o app de
+ * O FORMATO 26 DO MAPA (28/12/2026): a época da cena e a parede de hoje do prédio voltam iguais e gravam o 26, para o app de
  * antes abrir só para leitura em vez de apagá-las. O mapa sem nenhuma das duas grava o texto de antes. E a cena que o mestre cria
  * nasce na época da cena de onde ele veio.
  */
@@ -27,10 +27,10 @@ afterEach(() => {
   useAdventureStore.setState({ adventure: null, activeSceneId: null })
 })
 
-it('a época e a parede de tijolo voltam iguais e gravam o 25; sem elas, o texto de antes', () => {
+it('a época e a parede de tijolo voltam iguais e gravam o 26; sem elas, o texto de antes', () => {
   for (const novos of [{ epoca: 'moderno' }, { epoca: 'medieval' }, { regions: [predioDe('tijolo')] }, { regions: [predioDe('vidro')] }] satisfies Partial<MapData>[]) {
     const texto = serializeMap(mapa(novos))
-    expect(formatoGravado(texto), JSON.stringify(novos).slice(0, 40)).toBe(25)
+    expect(formatoGravado(texto), JSON.stringify(novos).slice(0, 40)).toBe(26)
     expect(deserializeMap(texto)).toMatchObject(novos)
     expect(JSON.parse(serializeMap(deserializeMap(texto))), 'ler e gravar de novo dá o mesmo mapa').toEqual(JSON.parse(texto))
   }
