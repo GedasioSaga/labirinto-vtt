@@ -24,8 +24,13 @@ import './retratoDaPagina.css'
 const NAO_VEIO_IMAGEM = 'Não veio imagem. Copie uma imagem (ou o arquivo dela) e tente de novo.'
 const NAO_GRAVOU = 'Não deu para gravar a imagem. Veja se há espaço no disco e tente de novo. O retrato ficou como estava.'
 const NAO_MUDOU = 'O Prelúdio não está aceitando mudanças agora. O retrato ficou como estava: tente de novo em instantes.'
-const JA_VEEM = 'Há jogadores que já veem este retrato. A imagem nova chega a eles, e a mais ninguém.'
-const JA_MOSTRADA = 'Esta forma já foi mostrada a jogadores, sem imagem. A que você puser chega a eles, e a mais ninguém.'
+const JA_VEEM = 'Há jogadores que já veem este retrato. A imagem nova aparece no cartão deles, e no de mais ninguém.'
+const JA_MOSTRADA = 'Esta forma já foi mostrada a jogadores, sem retrato. A imagem que você puser aparece no cartão deles, e no de mais ninguém.'
+/** O item e o "!" do lugar copiaram a imagem ao ir para o mapa. O boneco também, e tem o próprio botão (`UsarNoBoneco`). */
+const NO_MAPA_NAO_MUDA: Partial<Record<Verbete['tipo'], string>> = {
+  item: ' O item que já está no mapa ou na mochila não recebe a imagem nova.',
+  lugar: ' O "!" que já está no mapa não recebe a imagem nova.',
+}
 
 /** A imagem escolhida e ainda não aplicada: uma da galeria, ou os bytes prontos de um arquivo. */
 type Escolhida = { readonly t: 'galeria'; readonly midia: string } | { readonly t: 'arquivo'; readonly bytes: Uint8Array; readonly extensao: string }
@@ -175,6 +180,7 @@ function EscolhaDoRetrato({ verbete, forma, aoTrocar, aoTerminar }: EscolhaDoRet
   const aviso = aVista && (
     <p className="pr-troca__quem-ve" role="note">
       {forma.retrato === undefined ? JA_MOSTRADA : JA_VEEM}
+      {NO_MAPA_NAO_MUDA[verbete.tipo]}
     </p>
   )
   const erro = motivo !== null && (
@@ -330,7 +336,7 @@ export function UsarNoBoneco({ verbeteId, formaId }: { verbeteId: string; formaI
   return (
     <div className="pr-no-boneco">
       <p ref={texto} className="pr-no-boneco__texto" role="status" tabIndex={-1}>
-        {trocou ? 'O boneco agora usa este retrato. Ctrl+Z no mapa desfaz.' : 'O boneco no mapa continua com a imagem de antes. Quem vê o boneco passa a ver este retrato.'}
+        {trocou ? 'O boneco agora usa este retrato. Ctrl+Z no mapa desfaz.' : 'O boneco no mapa continua com a imagem de antes. Se você usar este retrato também nele, quem vê o boneco passa a ver a imagem nova.'}
         {andamento.t === 'oferece' && andamento.motivo !== null && <span className="pr-no-boneco__motivo">{andamento.motivo}</span>}
       </p>
       {!trocou && (
