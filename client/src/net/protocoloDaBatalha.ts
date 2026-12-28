@@ -89,6 +89,7 @@ export type {
   BatalhaHostMessage,
   BatalhaMiraMessage,
   MiraNaMesaNoFio,
+  MiraNaTelaDoMestre,
   BatalhaMiraNaMesaMessage,
 } from './batalha/mensagensDaBatalha'
 export {

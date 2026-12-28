@@ -468,5 +468,9 @@
  *
  * 27/12/2026 (o caminho do veículo de disco), aditivo. `token.move.trilha` vai também no arrasto dele, com o giro em 0: o mestre
  * só a desenha, e o passo continua reto. O mestre antigo a ignora; sem ela, ele desliza em linha reta.
+ *
+ * 27/12/2026 (os marcados da mira), aditivo. `batalha.mira` leva `alvos`, as fichas que a jogadora marcou, até `ALVOS_MAX`: o
+ * mestre pinta de vermelho a casa delas no mapa dele. Não vão em `batalha.miraNaMesa`: os outros jogadores seguem sem saber
+ * quem ela mira. O mestre antigo os ignora; a página antiga não os manda, e o mestre vê só as casas, como era.
  */
 export const PROTOCOL_VERSION = 1

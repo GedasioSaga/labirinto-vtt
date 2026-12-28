@@ -33,7 +33,7 @@ import type { JogoDeMesaMesaMessage } from './protocoloDoJogoDeMesa'
 import type { IdDoJogo, OpcoesDaPartida } from '../lib/jogosDeMesa/contrato'
 import type { PuzzleAoVivo } from './puzzleNoHost'
 import type { PointActionAnswer } from '../lib/pointActions'
-import type { MiraNaMesaNoFio } from './protocoloDaBatalha'
+import type { MiraNaMesaNoFio, MiraNaTelaDoMestre } from './protocoloDaBatalha'
 import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import type { DestinoDaImagem, ImagemDoChat, RecusaDaImagem } from '../regras/imagemDoChat'
 import type { ComNarracao } from '../regras/narracao'
@@ -142,7 +142,7 @@ export interface HostSession extends SessaoDoVolante {
    */
   miraDoMestre(mira: MiraNaMesaNoFio | null, world: HostWorld): HostResult
   /** Fase D: as miras abertas dos jogadores, para a tela do mestre; a mesma lista enquanto nada muda. */
-  mirasDosJogadores(): readonly MiraNaMesaNoFio[]
+  mirasDosJogadores(): readonly MiraNaTelaDoMestre[]
   kick(clientId: string): HostResult
   /**
    * "É ela" da pergunta "Ana voltou?": a conexão de `playerId` (quem entrou

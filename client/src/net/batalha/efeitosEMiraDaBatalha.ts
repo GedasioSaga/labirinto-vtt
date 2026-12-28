@@ -280,7 +280,9 @@ export function parseBatalhaMira(value: unknown): BatalhaMiraMessage | null {
   const acao = lerAcaoDaMira(value.acao)
   const onde = lerOndeDaMira(value)
   if (!textoAte(value.tokenId, 1, ID_DA_BATALHA_MAX) || acao === null || onde === null) return null
-  return { type: 'batalha.mira', tokenId: value.tokenId, acao, ...onde }
+  if (value.alvos === undefined) return { type: 'batalha.mira', tokenId: value.tokenId, acao, ...onde }
+  const alvos = lerLista(value.alvos, ALVOS_MAX, (item) => (textoAte(item, 1, ID_DA_BATALHA_MAX) ? item : null))
+  return alvos === null ? null : { type: 'batalha.mira', tokenId: value.tokenId, acao, ...onde, alvos }
 }
 
 /** Host → jogador. A forma pela mesma leitura do campo guardado (`formaDoAlcanceGuardada`): torta derruba a mensagem. */
