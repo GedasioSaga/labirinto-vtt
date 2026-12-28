@@ -186,7 +186,7 @@ test('o mestre põe gente Média no pátio pela População, ela anda, um figura
   // 3. "Tirar" a sala da zona, na aba: a área sai e a gente some; a ficha nova fica. A ficha nova veio selecionada e o
   // livro foi à página Ficha: volta à População e, se a zona fechou, abre de novo.
   await livro.getByRole('tab', { name: 'População', exact: true }).click()
-  const tirar = livro.getByRole('button', { name: 'Tirar Pátio da zona (a gente sai da sala)', exact: true })
+  const tirar = livro.getByRole('button', { name: 'Tirar Pátio da zona (a gente sai dali)', exact: true })
   const zonaDoPatio = livro.getByRole('listitem').filter({ hasText: 'Pátio' })
   await expect(zonaDoPatio.first()).toBeVisible()
   if (!(await tirar.isVisible())) await zonaDoPatio.getByRole('button', { expanded: false }).first().click()
