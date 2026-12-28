@@ -128,7 +128,8 @@ describe('a tela do pachinko', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }))
     vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
     ;[escritos, fechou] = [[], undefined]
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => papel(escritos))
+    // `getContext` devolve um tipo para cada nome, e o espião só conhece o último: aqui todo canvas é o de papel.
+    vi.spyOn(HTMLCanvasElement.prototype as unknown as { getContext: () => CanvasRenderingContext2D }, 'getContext').mockImplementation(() => papel(escritos))
     vi.spyOn(HTMLCanvasElement.prototype, 'clientWidth', 'get').mockReturnValue(480)
     // O jsdom não anima.
     Reflect.set(Element.prototype, 'animate', () => ({ cancel: () => undefined }))

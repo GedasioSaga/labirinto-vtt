@@ -190,4 +190,4 @@ export function moverBolas(bolas: readonly Bola[], mesa: Mesa, { peso, quique }:
 export const foiAoRalo = ({ y, idade }: Bola): boolean => y > ALTURA + RAIO_DA_BOLA || idade > VIDA_DA_BOLA
 
 /** Dentro do vidro, com a folga de um passo. Só para as provas. */
-export const dentroDaMesa = ({ x, y }: Bola): boolean => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x <= LARGURA && y >= 0 && y <= ALTURA + RAIO_DA_BOLA * 2
+export const dentroDaMesa = ({ x, y }: Pick<Bola, 'x' | 'y'>): boolean => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x <= LARGURA && y >= 0 && y <= ALTURA + RAIO_DA_BOLA * 2

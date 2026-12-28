@@ -255,7 +255,8 @@ describe('o pachinko no fio e no mapa', () => {
     m.sorteGrande(true)
     ana.joga(120, 52, () => ana.mesa().giro?.numeros.length === 2)
     expect(ana.mesa().giro?.numeros, 'dois parados, e o terceiro ainda gira').toEqual([7, 7])
-    const foto = m.manda('ana', { type: 'pachinko.andar', sessao: JSON.parse(m.fio.findLast(({ texto }) => texto.includes('pachinko.trecho'))?.texto ?? '{}').sessao, pinId: 'd1', tokenId: 'ana', n: 1, forca: null, valor: APOSTA })
+    const ultimoTrecho = m.fio.filter(({ texto }) => texto.includes('pachinko.trecho')).at(-1)
+    const foto = m.manda('ana', { type: 'pachinko.andar', sessao: JSON.parse(ultimoTrecho?.texto ?? '{}').sessao, pinId: 'd1', tokenId: 'ana', n: 1, forca: null, valor: APOSTA })
     expect(foto.map(({ msg }) => (msg.type === 'pachinko.mesa' ? msg.estado.giro?.numeros : [])), 'nem na foto').toEqual([[7, 7]])
     expect([mochilaDe('ana'), contaDe('ana').pachinko?.mentira?.festa], 'o mapa do mestre também não conta').toEqual([[], undefined])
 
