@@ -46,7 +46,10 @@ export interface ContextoDaDifusao {
   viajouNoVeiculo: Map<string, string>
   tellScene: (playerId: string, scene: HostScene) => void
   viewUnchanged: (playerId: string, world: HostWorld) => boolean
-  viewIfChanged: (clientId: string, playerId: string, world: HostWorld, force?: boolean) => HostMessage[]
+  /** A tela que mudou (vazia = a mesma) e o recado do avistamento, que sai na frente dela. */
+  telaDela: (clientId: string, playerId: string, world: HostWorld) => { avistamento: HostMessage[]; tela: HostMessage[] }
+  /** O mesmo recado para a tela da mesa. */
+  avistamentoNaMesa: (world: HostWorld, tela: TelaMontada) => HostMessage[]
   withPendingSecretChecks: (playerId: string, clientId: string, view: HostMessage) => Outbound[]
   pendingNoteFor: (clientId: string, playerId: string, view: HostMessage | undefined) => Outbound[]
   arrivalNote: (playerId: string, sceneId: string | null, arrived: 'on_change' | 'always') => NoteEntry | null
@@ -102,7 +105,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
   const {
     podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
-    viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
+    telaDela, avistamentoNaMesa, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, pedeAlgo, loansFor, namesOf, waits,
@@ -170,7 +173,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
         // Cada um a SUA cena: quem ficou no Salão nunca recebe nada da Cripta.
         // Quem não está em cena nenhuma recebe a espera, e não a cena do editor.
         // Só para quem a tela mudou: o passo de um não reenvia o mapa aos outros.
-        const views = viewIfChanged(clientId, playerId, world)
+        const { avistamento, tela: views } = telaDela(clientId, playerId, world)
+        outbound.push(...avistamento.map((msg) => ({ clientId, msg })))
         if (views.length > 0) {
           const [msg, ...cards] = views
           // Quem volta da espera recebe, depois do mapa, o teste secreto pendente.
@@ -200,9 +204,11 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
         // (R0.2b): cada TV recebe o seguinte dela, só quando a tela sai. TV nova (a resposta do `join` não conta) ou que
         // perdeu a tela (`forgetView`) recebe.
         const chave = JSON.stringify(tela)
+        const avistamento = avistamentoNaMesa(world, tela)
         for (const clientId of tableClients) {
           if (telaDaMesaEnviada.get(clientId) === chave) continue
           telaDaMesaEnviada.set(clientId, chave)
+          outbound.push(...avistamento.map((msg) => ({ clientId, msg })))
           outbound.push({ clientId, msg: revPorConexao.carimbarTela(clientId, tela) })
         }
       }

@@ -638,13 +638,15 @@ export function faseDasParedesTetosEVisao(ctx: {
    * A CONSTRUÇÃO QUE CONTÉM QUEM OLHA não tapa para ele (12/11/2026): a ficha posta dentro da torre (pino de
    * viagem, o mestre a pôs lá) não fica cega. Por ficha, mesmo índice de `ownTokens`; vazio = nenhuma.
    * O TORREÃO COM CANHÃO (25/12/2026) também não tapa para quem está encostada nele e pode pegar o canhão: ela atira de
-   * cima dele, e com a torre na frente não via nem o próprio tiro.
+   * cima dele, e com a torre na frente não via nem o próprio tiro. A mão dela é a mesma do pedido (`mapaDaMao`, em
+   * `net/sessao/canhaoNaSessao.ts`): a parede da sala secreta fechada não fica no meio, senão ela pegava o canhão e a torre não abria.
    */
   const canhoesQueTapam = propsQueTapam.filter((p) => canhaoLigado(p) && marcaDoCanhao(p, trancadosPeloPuzzle(map)) === 'todos')
+  const mapaDaMao = canhoesQueTapam.length === 0 ? map : { ...map, walls: knownWalls.filter((w) => soltasNaTela.has(w) || !isSecretRoomWall(w)) }
   const dentroDeConstrucao: readonly string[][] =
     propsQueTapam.length === 0
       ? []
-      : ownTokens.map((t) => [...construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }), ...canhoesQueTapam.filter((p) => encostadaNoCanhao(p, t, map)).map((p) => p.id)])
+      : ownTokens.map((t) => [...construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }), ...canhoesQueTapam.filter((p) => encostadaNoCanhao(p, t, mapaDaMao)).map((p) => p.id)])
   /**
    * Os obstáculos de `walls` sem as paredes das Salas `ids` e sem as construções
    * que contêm a ficha. Cacheado pelo conjunto: fichas na mesma situação dividem

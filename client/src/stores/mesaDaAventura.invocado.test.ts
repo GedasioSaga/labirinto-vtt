@@ -4,7 +4,7 @@
  * (`fotoDoInvocado`): antes o token nascido sozinho ficava com o disco de iniciais.
  */
 import { describe, expect, it, vi } from 'vitest'
-import type { Token } from '../types/map'
+import type { Region, Token, Wall } from '../types/map'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(async () => undefined),
@@ -50,5 +50,22 @@ describe('a mesa do app: o invocado que nasce colado no dono (G1)', () => {
     mesaDaAventura.fotoDoInvocado?.(CENA, 'kael', 'midia:sumiu.png')
     await new Promise((pronto) => setTimeout(pronto, 0))
     expect(useMapStore.getState().map.tokens.find((candidato) => candidato.id === 'kael')?.imageData).toBeUndefined()
+  })
+})
+
+describe('a mesa do app: o empurrão que para na parede (28/12/2026)', () => {
+  it('a parede da sala secreta fechada segura a ficha e sai marcada como escondida; a que as jogadoras conhecem, não', () => {
+    /** O empurrão de 5 casas que a parede de x = 6 casas segura; `secreta`: ela é da sala que ninguém achou. */
+    const empurrar = (secreta: boolean) => {
+      const cantos = [[6, 0], [9, 0], [9, 5], [6, 5]].map(([col, row]) => ({ x: col * GRADE, y: row * GRADE }))
+      const walls = cantos.map((p, i): Wall => ({ id: `w${i}`, x1: p.x, y1: p.y, x2: cantos[(i + 1) % 4].x, y2: cantos[(i + 1) % 4].y, blocksLight: true, blocksMove: true, door: null, regionId: 'sala' }))
+      const sala: Region = { id: 'sala', points: cantos, tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, ...(secreta ? { secret: true } : {}) }
+      useMapStore.setState({ map: { ...createEmptyMap(CENA, 'Colado', 16, 10, GRADE), tokens: [token('kael', 2, 2), token('rosa', 3, 2)], walls, regions: [sala] } })
+      return mesaDaAventura.deslocarToken?.(CENA, 'rosa', { de: 'kael', rumo: 'longe', casas: 5 })
+    }
+    const aVista = empurrar(false)
+    expect(aVista).toMatchObject({ casas: 2, parou: 'parede' })
+    expect(aVista).not.toHaveProperty('paredeEscondida')
+    expect(empurrar(true)).toEqual({ ...aVista, paredeEscondida: true })
   })
 })

@@ -1,12 +1,12 @@
 import { congeladaPresaA } from '../../lib/congelar'
 import { keyNamed } from '../../lib/doorKey'
 import { filterMapForPlayer } from '../../lib/fogFilter'
-import { semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
-import { pisoDe } from '../../lib/pisos'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { passagemFechada } from '../../regras/abreEFecha/estado'
 import { fraseDeQuemMoveu } from '../../regras/abreEFecha/textos'
 import { porQueNaoMove } from '../../regras/abreEFecha/trocar'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
+import type { MapData, Token } from '../../types/map'
 import type { PassagemPlayerMessage, RecusaNaPassagem } from '../protocoloDaPassagem'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostWorld } from './mundoDaSessao'
@@ -27,10 +27,10 @@ export interface AppliedPassagem {
 type ContextoDaPassagem = Pick<
   ContextoDosMinijogos,
   'players' | 'byClient' | 'ownership' | 'pinAudiences' | 'loansFor' | 'tokenRadiusIn' | 'statusOf' | 'memoryFor' | 'sceneFor' | 'inPausedScene' | 'backgroundSceneId' | 'reply'
-> & { secretReveals: ReadonlyMap<string, ReadonlySet<string>> }
+> & { chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token) => ChaoDaChegada }
 
 export function criarPassagemNaSessao(ctx: ContextoDaPassagem): (clientId: string, msg: PassagemPlayerMessage, world: HostWorld) => HostResult {
-  const { players, byClient, ownership, pinAudiences, secretReveals, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply } = ctx
+  const { players, byClient, ownership, pinAudiences, chaoDeQuemChega, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply } = ctx
 
   return (clientId, msg, world) => {
     const playerId = byClient.get(clientId)
@@ -49,9 +49,9 @@ export function criarPassagemNaSessao(ctx: ContextoDaPassagem): (clientId: strin
     // A peça que ela não vê responde como a que não existe: a recusa não conta que há algo ali.
     if (!recorte.props.some((p) => p.id === propId && p.passagemNaTela?.toca === true)) return recusa('indisponivel')
     const noRecorte = new Set(recorte.tokens.map(({ id }) => id))
-    // A parede que a zona oculta esconde não conta: "longe" ao lado da peça diria que há parede ali.
+    // A parede que a zona oculta ou a sala secreta fechada escondem não conta: "longe" ao lado da peça diria que há parede ali.
     const encostadas = map.tokens.filter(
-      (t) => noRecorte.has(t.id) && ownership[playerId]?.includes(t.id) === true && alcancaAColheita(prop, t, semParedesDaZonaPara(map, pisoDe(t), playerId, secretReveals)),
+      (t) => noRecorte.has(t.id) && ownership[playerId]?.includes(t.id) === true && alcancaAColheita(prop, t, chaoDeQuemChega(playerId, map, t).mapa),
     )
     if (encostadas.length === 0) return recusa('longe')
     const livres = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)

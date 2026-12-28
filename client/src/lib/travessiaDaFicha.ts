@@ -2,7 +2,8 @@ import type { Light, MapData, Pin, Token } from '../types/map'
 import { travelPinsClearance } from '../net/sessao/mundoDaSessao'
 import * as mapFactory from './mapFactory'
 import { carrierIdOf, withoutCarrier } from './carry'
-import { passageiroQueChega, vehicleRiderSpots, type SeatHold } from './gatherParty'
+import type { EntourageSeat } from '../net/hostSession'
+import { passageiroQueChega, vehicleRiderSpots, type ChaoDaReuniao, type SeatHold } from './gatherParty'
 import { withPlayerVisibleTokens } from './pinTravel'
 import { comPiso, mapaDoPiso, pisoDe } from './pisos'
 import { fichaQueEntra, tamanhoAoEntrar } from './tamanhoAoEntrar'
@@ -205,6 +206,51 @@ function arrivingLink(token: Token, destination: MapData): Token {
   return withoutCarrier(token)
 }
 
+/** O mapa `to` como a dona do `passageiro` o tem na tela, com ela em `onde` (`HostSession.chaoDaDona`). `null` = sem dona, a cena inteira. */
+export type ChaoDoPassageiro = (passageiroId: string, to: MapData, onde: Point & { piso?: number }) => ChaoDaReuniao | null
+
+const SEM_DONA: ChaoDoPassageiro = () => null
+
+/**
+ * O `hold` do pedido com a casa de cada passageiro já escolhida (`SeatHold.aBordo`), cada uma no mapa que a tela da dona tem. É o que a
+ * ponte, o envio do mestre e a cabine mandam junto; sem isso a travessia escolhe sozinha, no mapa do mestre. Ninguém a bordo: como veio.
+ */
+export function comAsCasasDeQuemVaiABordo(origem: MapData, destino: MapData, pedido: PedidoDeTravessia, chaoDe: ChaoDoPassageiro = SEM_DONA): SeatHold | undefined {
+  const aBordo = casasDeQuemVaiABordo(origem, destino, pedido, chaoDe)
+  return aBordo.length === 0 ? pedido.hold : { seats: [], keepClear: [], ...pedido.hold, aBordo }
+}
+
+/** A casa de cada passageiro da ficha `pedido.tokenId`, em volta dela no `destino`. */
+function casasDeQuemVaiABordo(origem: MapData, destino: MapData, pedido: PedidoDeTravessia, chaoDe: ChaoDoPassageiro = SEM_DONA): EntourageSeat[] {
+  const { tokenId, x, y, hold, tamanho } = pedido
+  const token = origem.tokens.find((t) => t.id === tokenId)
+  const riders = passengersOf(origem, tokenId)
+  if (token === undefined || riders.length === 0) return []
+  const piso = pedido.piso ?? 0
+  const planta = mapaDoPiso(destino, piso)
+  // TAMANHO AO ENTRAR (`lib/tamanhoAoEntrar.ts`): cada um chega com o lado que a
+  // cena de destino dá (o padrão dela, senão o que tinha). A casa de quem vai a
+  // bordo é procurada já nesse lado; a da frente vem pronta de quem pediu.
+  const ladoDaFrente = tamanho ?? tamanhoAoEntrar(destino, token)
+  const seats = vehicleRiderSpots(
+    withPlayerVisibleTokens(planta),
+    { x, y, size: ladoDaFrente },
+    riders.map((p) => passageiroQueChega(p, token, origem.grid, { casco: ladoDaFrente, tamanho: tamanhoAoEntrar(destino, p), grid: destino.grid })),
+    [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
+    hold?.seats ?? [],
+    chaoNoPiso(riders, piso, (id) => chaoDe(id, destino, { x, y, piso: pedido.piso })),
+  )
+  return riders.map((p, index) => ({ tokenId: p.id, x: seats[index].x, y: seats[index].y }))
+}
+
+/** `chaoDe` como `vehicleRiderSpots` o pede: pelo lugar na lista, e só a planta do piso da chegada. */
+export function chaoNoPiso(riders: readonly Token[], piso: number, chaoDe: (passageiroId: string) => ChaoDaReuniao | null): (rider: number) => ChaoDaReuniao | null {
+  return (rider) => {
+    const chao = chaoDe(riders[rider].id)
+    return chao === null ? null : { ...chao, mapa: mapaDoPiso(chao.mapa, piso) }
+  }
+}
+
 /**
  * Quem chega onde: a ficha `pedido.tokenId` da `origem` e quem vai a bordo
  * dela, no `destino`, com as tochas presas neles. `null` = a ficha não está na
@@ -219,32 +265,22 @@ function arrivingLink(token: Token, destination: MapData): Token {
  * planta desse piso barra (`mapaDoPiso`). No "Reunir o grupo aqui", nem na
  * casa que a reunião deu a outro, nem no pino dela. Ficha secreta ou escondida
  * pelo mestre não ocupa casa (`withPlayerVisibleTokens`): desviar dela
- * contaria ao jogador que há algo invisível ali.
+ * contaria ao jogador que há algo invisível ali. Com `hold.aBordo`, a casa de
+ * cada um já vem escolhida.
  */
 export function planoDaTravessia(origem: MapData, destino: MapData, pedido: PedidoDeTravessia): PlanoDaTravessia | null {
   const { tokenId, x, y, piso, hold, tamanho } = pedido
   const token = origem.tokens.find((t) => t.id === tokenId)
   if (token === undefined) return null
   const riders = passengersOf(origem, tokenId)
-  const planta = mapaDoPiso(destino, piso ?? 0)
-  // TAMANHO AO ENTRAR (`lib/tamanhoAoEntrar.ts`): cada um chega com o lado que a
-  // cena de destino dá (o padrão dela, senão o que tinha). A casa de quem vai a
-  // bordo é procurada já nesse lado; a da frente vem pronta de quem pediu.
-  const ladoDaFrente = tamanho ?? tamanhoAoEntrar(destino, token)
-  const seats = vehicleRiderSpots(
-    withPlayerVisibleTokens(planta),
-    { x, y, size: ladoDaFrente },
-    riders.map((p) => passageiroQueChega(p, token, origem.grid, { casco: ladoDaFrente, tamanho: tamanhoAoEntrar(destino, p), grid: destino.grid })),
-    [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
-    hold?.seats ?? [],
-  )
+  const casas = new Map((hold?.aBordo ?? casasDeQuemVaiABordo(origem, destino, pedido)).map((casa) => [casa.tokenId, casa]))
   // A marca do trem no túnel (`noTunel`) é da cena que ficou.
   const arrive = ({ noTunel: _doTremDeLa, ...t }: Token, at: Point): Token => comPiso({ ...arrivingLink(t, destino), x: at.x, y: at.y }, piso)
   const frente = arrive(token, { x, y })
   const viajantes: Token[] = [
     // Forçado (Desfazer): o lado de antes, no ponto de antes, sem assentar de novo.
     tamanho === undefined ? fichaQueEntra(destino, frente) : { ...frente, size: tamanho },
-    ...riders.map((p, index) => fichaQueEntra(destino, arrive(p, seats[index]))),
+    ...riders.map((p) => fichaQueEntra(destino, arrive(p, casas.get(p.id) ?? { x, y }))),
   ]
   const saem = [token, ...riders]
   return { viajantes, tochas: torchesOf(origem, saem, viajantes), pinos: pinosQueVaoJunto(origem, saem, viajantes) }
