@@ -21,7 +21,9 @@ import type { VersoesDoMovel } from '../versoes'
 import { FICHAS_DA_DELEGACIA } from './delegacia'
 import { FICHAS_DOS_ELETRONICOS } from './eletronicos'
 import type { IdDaArteNova } from './ids'
+import { FICHAS_DA_LOJA_E_MERCADO } from './lojaEMercado'
 import { anel, linha, type Risco } from './riscos'
+import { FICHAS_DA_RUA_MODERNA } from './ruaModerna'
 import { FICHAS_DO_TRANSPORTE } from './transporte'
 
 export interface MovelDaArteNova extends FichaDaPecaNova {
@@ -791,6 +793,8 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DA_DELEGACIA,
   ...FICHAS_DO_TRANSPORTE,
   ...FICHAS_DOS_ELETRONICOS,
+  ...FICHAS_DA_LOJA_E_MERCADO,
+  ...FICHAS_DA_RUA_MODERNA,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -901,5 +905,25 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     caixaEletronico: valor(m.caixaEletronico),
     rackDeServidor: valor(m.rackDeServidor),
     painelDeMonitores: valor(m.painelDeMonitores),
+    balcaoComCaixa: valor(m.balcaoComCaixa),
+    freezerHorizontal: valor(m.freezerHorizontal),
+    carrinhoDeCompras: valor(m.carrinhoDeCompras),
+    prateleiraDeLoja: valor(m.prateleiraDeLoja),
+    araraDeRoupas: valor(m.araraDeRoupas),
+    provador: valor(m.provador),
+    manequimDeLoja: valor(m.manequimDeLoja),
+    letreiroLuminoso: valor(m.letreiroLuminoso),
+    mesaDeLanchonete: valor(m.mesaDeLanchonete),
+    maquinaDeCafe: valor(m.maquinaDeCafe),
+    bancaDeJornal: valor(m.bancaDeJornal),
+    conteinerDeLixo: valor(m.conteinerDeLixo),
+    posteDeRede: valor(m.posteDeRede),
+    faixaDePedestre: valor(m.faixaDePedestre),
+    parquimetro: valor(m.parquimetro),
+    caixaDeCorreio: valor(m.caixaDeCorreio),
+    fradinho: valor(m.fradinho),
+    bicicletario: valor(m.bicicletario),
+    quiosqueDePraca: valor(m.quiosqueDePraca),
+    placaDeRua: valor(m.placaDeRua),
   }
 }

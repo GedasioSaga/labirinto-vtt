@@ -119,6 +119,9 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   mesaDeInterrogatorio: MESA_SOLTA,
   // O público fica embaixo, do lado da testeira.
   balcaoDeAtendimento: { papel: 'balcao', frente: SUL },
+  // A loja e a lanchonete (28/12/2026): quem paga fica embaixo; a cabine já vem com os dois bancos, como o reservado.
+  balcaoComCaixa: { papel: 'balcao', frente: SUL },
+  mesaDeLanchonete: { papel: 'mesa', frente: LESTE_E_OESTE, lugares: 4 },
   // Os móveis de imagem das 8 salas (20/12/2026) que sentam ou apoiam: o uso vem da curadoria (`doMovelDeImagem/`).
   ...usosDosMoveisDasSalas(),
 }

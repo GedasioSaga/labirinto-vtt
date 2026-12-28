@@ -21,6 +21,18 @@ export const IDS_DOS_ELETRONICOS = [
   'caixaEletronico', 'rackDeServidor', 'painelDeMonitores',
 ] as const
 
+/** A loja, o mercado, a lanchonete e a rua (28/12/2026): as fichas moram em `lojaEMercado.ts` e `ruaModerna.ts`, ao lado. */
+export const IDS_DA_LOJA_E_MERCADO = [
+  'balcaoComCaixa', 'freezerHorizontal', 'carrinhoDeCompras', 'prateleiraDeLoja', 'araraDeRoupas', 'provador',
+  'manequimDeLoja', 'letreiroLuminoso', 'mesaDeLanchonete', 'maquinaDeCafe',
+] as const
+export const IDS_DA_RUA_MODERNA = [
+  'bancaDeJornal', 'conteinerDeLixo', 'posteDeRede', 'faixaDePedestre', 'parquimetro', 'caixaDeCorreio',
+  'fradinho', 'bicicletario', 'quiosqueDePraca', 'placaDeRua',
+] as const
+
+export type IdDaLojaEMercado = (typeof IDS_DA_LOJA_E_MERCADO)[number]
+export type IdDaRuaModerna = (typeof IDS_DA_RUA_MODERNA)[number]
 export type IdDoTransporte = (typeof IDS_DO_TRANSPORTE)[number]
 export type IdDoEletronico = (typeof IDS_DOS_ELETRONICOS)[number]
 
@@ -40,6 +52,8 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DA_DELEGACIA,
   ...IDS_DO_TRANSPORTE,
   ...IDS_DOS_ELETRONICOS,
+  ...IDS_DA_LOJA_E_MERCADO,
+  ...IDS_DA_RUA_MODERNA,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

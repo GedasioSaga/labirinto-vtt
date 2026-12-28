@@ -395,7 +395,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   semaforo: ['semáforo', 'sinal', 'sinaleiro', 'farol', 'trânsito', 'cidade'],
   hidrante: ['hidrante', 'bombeiro', 'água', 'rua', 'cidade'],
   placaDeTransito: ['placa', 'sinalização', 'pare', 'trânsito', 'velocidade', 'cidade'],
-  lixeiraDeRua: ['lixeira', 'lixo', 'contêiner', 'caçamba', 'entulho', 'cidade'],
+  lixeiraDeRua: ['lixeira', 'lixo', 'caçamba', 'entulho', 'cidade'],
   carroModerno: ['carro', 'automóvel', 'sedã', 'hatch', 'táxi', 'veículo', 'cidade'],
   coneDeTransito: ['cone', 'cavalete', 'barril', 'obra', 'trânsito', 'cidade'],
   pontoDeOnibus: ['ponto de ônibus', 'abrigo', 'parada', 'ônibus', 'rua', 'cidade'],

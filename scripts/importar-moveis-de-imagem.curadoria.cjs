@@ -13,6 +13,7 @@
 //   o lagar); as máquinas da oficina mecânica, a "Fábrica e usina"; a fornalha de alquimista, a "Magia e alquimia". Com
 //   isso a Ferraria fica em 30, o teto da regra da PARTE-3. O Banheiro passa de 30: falta partir por lugar (ao dono).
 // - A loja inteira entra no grupo novo "Loja e mercado" (`lojaEMercado`), que a PARTE-3 já reservava.
+//   Em 28/12/2026 as 5 da lanchonete foram para o grupo delas (`lanchonete`), com a cabine e a máquina de café.
 // - A cadeira alta de bebê não ganha uso de assento (a gente de fundo é adulta); o piano, a roda de oleiro e o tear
 //   têm banco desenhado, mas é banco de trabalho, que a tabela de uso ainda não tem.
 // - O banco de encosto alto v2 entra como peça própria: a nota do estúdio diz que ele troca o do lote 1, e a troca
@@ -153,8 +154,8 @@ const SALAS = {
       { e: 'armarioVitrine', rotulo: 'Armário-vitrine', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'armario', palavras: ['vitrine', 'armário', 'mostruário', 'loja'] },
       { e: 'balancaDeMostrador', rotulo: 'Balança de mostrador', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balancaDeMercador', palavras: ['balança', 'pesar', 'mostrador', 'mercearia'] },
       // As costas (as fechaduras) ao norte, do lado do dono; o freguês fica embaixo.
-      { e: 'balcaoVitrine', rotulo: 'Balcão-vitrine', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', palavras: ['balcão', 'vitrine', 'loja', 'mostruário', 'vidro'], uso: { papel: 'balcao', frente: ['sul'] } },
-      { e: 'balcaoVitrineB', rotulo: 'Balcão-vitrine (B)', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', palavras: ['balcão', 'vitrine', 'loja', 'mostruário', 'vidro'], uso: { papel: 'balcao', frente: ['sul'] } },
+      { e: 'balcaoVitrine', rotulo: 'Balcão-vitrine', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', palavras: ['balcão', 'vitrine', 'vitrine de balcão', 'loja', 'mostruário', 'vidro'], uso: { papel: 'balcao', frente: ['sul'] } },
+      { e: 'balcaoVitrineB', rotulo: 'Balcão-vitrine (B)', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', palavras: ['balcão', 'vitrine', 'vitrine de balcão', 'loja', 'mostruário', 'vidro'], uso: { papel: 'balcao', frente: ['sul'] } },
       { e: 'gaveteiroDeBoticario', rotulo: 'Gaveteiro de boticário', grupo: 'lojaEMercado', epoca: 'ambas', glifo: 'estanteDePocoes', palavras: ['boticário', 'gaveteiro', 'farmácia', 'gavetinhas', 'frascos'] },
       { e: 'gondola', rotulo: 'Gôndola de mercado', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'prateleiraDeDeposito', palavras: ['gôndola', 'prateleira', 'mercado', 'supermercado', 'mercadoria'] },
       { e: 'gondolaB', rotulo: 'Gôndola de mercado (B)', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'prateleiraDeDeposito', palavras: ['gôndola', 'prateleira', 'mercado', 'supermercado', 'mercadoria'] },
@@ -166,15 +167,15 @@ const SALAS = {
     lote2: [
       { e: 'almofarizDeChao', rotulo: 'Almofariz de bronze', grupo: 'lojaEMercado', epoca: 'ambas', glifo: 'caldeirao', redonda: true, palavras: ['almofariz', 'pilão', 'bronze', 'boticário'] },
       // O atendente ao norte, o freguês ao sul.
-      { e: 'balcaoDeSoda', rotulo: 'Balcão de soda', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcaoDeTaverna', palavras: ['balcão', 'soda', 'lanchonete', 'sorvete', 'refrigerante'], uso: { papel: 'balcao', frente: ['sul'] } },
-      { e: 'banquetaDeSoda', rotulo: 'Banqueta de lanchonete', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'banqueta', redonda: true, palavras: ['banqueta', 'banco', 'assento', 'lanchonete'], uso: { papel: 'assento', lugares: 1, frente: TODOS_OS_LADOS } },
-      { e: 'banquetaDeSodaMadeira', rotulo: 'Banqueta de palhinha', f: true, grupo: 'lojaEMercado', epoca: 'ambas', glifo: 'banqueta', redonda: true, palavras: ['banqueta', 'banco', 'palhinha', 'assento'], uso: { papel: 'assento', lugares: 1, frente: TODOS_OS_LADOS } },
-      { e: 'engradados', rotulo: 'Engradados', artigo: 'uns engradados', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'pilhaDeCaixas', palavras: ['engradado', 'refrigerante', 'garrafas', 'caixote'] },
+      { e: 'balcaoDeSoda', rotulo: 'Balcão de soda', grupo: 'lanchonete', epoca: 'moderno', glifo: 'balcaoDeTaverna', palavras: ['balcão', 'soda', 'lanchonete', 'sorvete', 'refrigerante'], uso: { papel: 'balcao', frente: ['sul'] } },
+      { e: 'banquetaDeSoda', rotulo: 'Banqueta de lanchonete', f: true, grupo: 'lanchonete', epoca: 'moderno', glifo: 'banqueta', redonda: true, palavras: ['banqueta', 'banquinho', 'banco', 'assento', 'lanchonete'], uso: { papel: 'assento', lugares: 1, frente: TODOS_OS_LADOS } },
+      { e: 'banquetaDeSodaMadeira', rotulo: 'Banqueta de palhinha', f: true, grupo: 'lanchonete', epoca: 'ambas', glifo: 'banqueta', redonda: true, palavras: ['banqueta', 'banquinho', 'banco', 'palhinha', 'assento'], uso: { papel: 'assento', lugares: 1, frente: TODOS_OS_LADOS } },
+      { e: 'engradados', rotulo: 'Engradados', artigo: 'uns engradados', grupo: 'lanchonete', epoca: 'moderno', glifo: 'pilhaDeCaixas', palavras: ['engradado', 'refrigerante', 'garrafas', 'caixote'] },
       { e: 'escadaDeTrilho', rotulo: 'Escada de trilho', f: true, grupo: 'lojaEMercado', epoca: 'ambas', glifo: 'escadaDeMao', palavras: ['escada', 'trilho', 'estante', 'biblioteca'] },
       { e: 'escrivaninhaAlta', rotulo: 'Escrivaninha do caixeiro', f: true, grupo: 'lojaEMercado', epoca: 'ambas', glifo: 'escrivaninha', palavras: ['escrivaninha', 'livro-caixa', 'caixeiro', 'tinteiro'], uso: { papel: 'mesa', frente: ['sul'], lugares: 1 } },
       { e: 'expositorGiratorio', rotulo: 'Expositor de cartões', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'globoTerrestre', redonda: true, palavras: ['expositor', 'cartões', 'postais', 'giratório'] },
-      { e: 'fatiador', rotulo: 'Fatiador de frios', grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'mesaDeCorte', palavras: ['fatiador', 'frios', 'salame', 'presunto'] },
-      { e: 'geladeiraDePortaDeVidro', rotulo: 'Geladeira de porta de vidro', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'geladeira', palavras: ['geladeira', 'refrigerador', 'bebidas', 'garrafas'] },
+      { e: 'fatiador', rotulo: 'Fatiador de frios', grupo: 'lanchonete', epoca: 'moderno', glifo: 'mesaDeCorte', palavras: ['fatiador', 'frios', 'salame', 'presunto'] },
+      { e: 'geladeiraDePortaDeVidro', rotulo: 'Geladeira de porta de vidro', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'geladeira', palavras: ['geladeira', 'refrigerador', 'bebidas', 'refrigerante', 'cerveja', 'garrafas'] },
       { e: 'pontaDeBalcaoVitrineLeste', rotulo: 'Ponta do balcão-vitrine (leste)', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', palavras: ['balcão', 'vitrine', 'ponta'] },
       { e: 'pontaDeBalcaoVitrineOeste', rotulo: 'Ponta do balcão-vitrine (oeste)', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', palavras: ['balcão', 'vitrine', 'ponta'] },
       { e: 'pontaDeVitrineRefrigeradaLeste', rotulo: 'Ponta da vitrine refrigerada (leste)', f: true, grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'geladeira', palavras: ['vitrine', 'refrigerada', 'ponta'] },

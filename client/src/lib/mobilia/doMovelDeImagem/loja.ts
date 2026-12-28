@@ -22,14 +22,14 @@ export const MOVEIS_DA_LOJA: Readonly<Record<IdDaLoja, DadosDoMovelDeImagem>> = 
     rotulo: 'Balcão-vitrine', artigo: 'um balcão-vitrine', tamanho: { largura: 2, altura: 0.6 }, redonda: false,
     arquivo: 'balcaoVitrine.png', casasDaImagem: { largura: 2, altura: 0.6 }, encosta: null, onde: 'chao',
     grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', lote: 'loja-lote1', estudio: 'balcaoVitrine',
-    palavras: ['balcão', 'vitrine', 'loja', 'mostruário', 'vidro'],
+    palavras: ['balcão', 'vitrine', 'vitrine de balcão', 'loja', 'mostruário', 'vidro'],
     uso: { papel: 'balcao', frente: ['sul'] },
   },
   balcaoVitrineB: {
     rotulo: 'Balcão-vitrine (B)', artigo: 'um balcão-vitrine (B)', tamanho: { largura: 2, altura: 0.6 }, redonda: false,
     arquivo: 'balcaoVitrineB.png', casasDaImagem: { largura: 2, altura: 0.6 }, encosta: null, onde: 'chao',
     grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcao', lote: 'loja-lote1', estudio: 'balcaoVitrineB',
-    palavras: ['balcão', 'vitrine', 'loja', 'mostruário', 'vidro'],
+    palavras: ['balcão', 'vitrine', 'vitrine de balcão', 'loja', 'mostruário', 'vidro'],
     uso: { papel: 'balcao', frente: ['sul'] },
   },
   gaveteiroDeBoticario: {
@@ -83,28 +83,28 @@ export const MOVEIS_DA_LOJA: Readonly<Record<IdDaLoja, DadosDoMovelDeImagem>> = 
   balcaoDeSoda: {
     rotulo: 'Balcão de soda', artigo: 'um balcão de soda', tamanho: { largura: 3, altura: 0.8 }, redonda: false,
     arquivo: 'balcaoDeSoda.png', casasDaImagem: { largura: 3, altura: 0.8 }, encosta: null, onde: 'chao',
-    grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'balcaoDeTaverna', lote: 'loja-lote2', estudio: 'balcaoDeSoda',
+    grupo: 'lanchonete', epoca: 'moderno', glifo: 'balcaoDeTaverna', lote: 'loja-lote2', estudio: 'balcaoDeSoda',
     palavras: ['balcão', 'soda', 'lanchonete', 'sorvete', 'refrigerante'],
     uso: { papel: 'balcao', frente: ['sul'] },
   },
   banquetaDeSoda: {
     rotulo: 'Banqueta de lanchonete', artigo: 'uma banqueta de lanchonete', tamanho: { largura: 0.5, altura: 0.5 }, redonda: true,
     arquivo: 'banquetaDeSoda.png', casasDaImagem: { largura: 0.5, altura: 0.5 }, encosta: null, onde: 'chao',
-    grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'banqueta', lote: 'loja-lote2', estudio: 'banquetaDeSoda',
-    palavras: ['banqueta', 'banco', 'assento', 'lanchonete'],
+    grupo: 'lanchonete', epoca: 'moderno', glifo: 'banqueta', lote: 'loja-lote2', estudio: 'banquetaDeSoda',
+    palavras: ['banqueta', 'banquinho', 'banco', 'assento', 'lanchonete'],
     uso: { papel: 'assento', frente: ['norte', 'leste', 'sul', 'oeste'], lugares: 1 },
   },
   banquetaDeSodaMadeira: {
     rotulo: 'Banqueta de palhinha', artigo: 'uma banqueta de palhinha', tamanho: { largura: 0.5, altura: 0.5 }, redonda: true,
     arquivo: 'banquetaDeSodaMadeira.png', casasDaImagem: { largura: 0.5, altura: 0.5 }, encosta: null, onde: 'chao',
-    grupo: 'lojaEMercado', epoca: 'ambas', glifo: 'banqueta', lote: 'loja-lote2', estudio: 'banquetaDeSodaMadeira',
-    palavras: ['banqueta', 'banco', 'palhinha', 'assento'],
+    grupo: 'lanchonete', epoca: 'ambas', glifo: 'banqueta', lote: 'loja-lote2', estudio: 'banquetaDeSodaMadeira',
+    palavras: ['banqueta', 'banquinho', 'banco', 'palhinha', 'assento'],
     uso: { papel: 'assento', frente: ['norte', 'leste', 'sul', 'oeste'], lugares: 1 },
   },
   engradados: {
     rotulo: 'Engradados', artigo: 'uns engradados', tamanho: { largura: 1, altura: 0.7 }, redonda: false,
     arquivo: 'engradados.png', casasDaImagem: { largura: 1, altura: 0.7 }, encosta: null, onde: 'chao',
-    grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'pilhaDeCaixas', lote: 'loja-lote2', estudio: 'engradados',
+    grupo: 'lanchonete', epoca: 'moderno', glifo: 'pilhaDeCaixas', lote: 'loja-lote2', estudio: 'engradados',
     palavras: ['engradado', 'refrigerante', 'garrafas', 'caixote'],
   },
   escadaDeTrilho: {
@@ -129,14 +129,14 @@ export const MOVEIS_DA_LOJA: Readonly<Record<IdDaLoja, DadosDoMovelDeImagem>> = 
   fatiador: {
     rotulo: 'Fatiador de frios', artigo: 'um fatiador de frios', tamanho: { largura: 0.5, altura: 0.5 }, redonda: false,
     arquivo: 'fatiador.png', casasDaImagem: { largura: 0.5, altura: 0.5 }, encosta: null, onde: 'chao',
-    grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'mesaDeCorte', lote: 'loja-lote2', estudio: 'fatiador',
+    grupo: 'lanchonete', epoca: 'moderno', glifo: 'mesaDeCorte', lote: 'loja-lote2', estudio: 'fatiador',
     palavras: ['fatiador', 'frios', 'salame', 'presunto'],
   },
   geladeiraDePortaDeVidro: {
     rotulo: 'Geladeira de porta de vidro', artigo: 'uma geladeira de porta de vidro', tamanho: { largura: 0.8, altura: 0.7 }, redonda: false,
     arquivo: 'geladeiraDePortaDeVidro.png', casasDaImagem: { largura: 0.8, altura: 0.7 }, encosta: 'norte', onde: 'parede',
     grupo: 'lojaEMercado', epoca: 'moderno', glifo: 'geladeira', lote: 'loja-lote2', estudio: 'geladeiraDePortaDeVidro',
-    palavras: ['geladeira', 'refrigerador', 'bebidas', 'garrafas'],
+    palavras: ['geladeira', 'refrigerador', 'bebidas', 'refrigerante', 'cerveja', 'garrafas'],
   },
   pontaDeBalcaoVitrineLeste: {
     rotulo: 'Ponta do balcão-vitrine (leste)', artigo: 'uma ponta do balcão-vitrine (leste)', tamanho: { largura: 0.25, altura: 0.6 }, redonda: false,

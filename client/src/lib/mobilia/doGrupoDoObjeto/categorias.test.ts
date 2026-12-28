@@ -75,8 +75,10 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       // alquimia (23/12/2026) soma 1 na Magia e alquimia. A Marinha (25/12/2026) e o Cassino (26/12/2026) são grupos novos: aqui, só as peças deles.
       // A cena do crime (28/12/2026) soma 10 na Perícia e laboratório. A delegacia (28/12/2026), 11 no Escritório e 1 na Prisão.
       // O transporte (28/12/2026) soma 9 nos Veículos, e os 10 aparelhos do mesmo dia abrem um grupo novo.
+      // A rua de hoje (28/12/2026) soma 10. A loja ganha 8 e cede 5 à Lanchonete, grupo novo, que nasce com a cabine e a máquina de café.
       ['Mesas e assentos', 15], ['Sala', 30], ['Quarto', 25], ['Cozinha', 30], ['Banheiro', 36],
-      ['Rua e calçada', 20], ['Veículos e transporte', 14], ['Jardim e quintal', 21], ['Esgoto e canal', 9], ['Loja e mercado', 26],
+      ['Rua e calçada', 30], ['Veículos e transporte', 14], ['Jardim e quintal', 21], ['Esgoto e canal', 9], ['Loja e mercado', 29],
+      ['Lanchonete e café', 7],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
       ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Cassino', 23], ['Armazenagem', 30],
       ['Escritório e delegacia', 18], ['Hospital e necrotério', 7], ['Perícia e laboratório', 13], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 4],
