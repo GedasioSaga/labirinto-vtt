@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type JSX } from 'react'
+import { PlacarDeBolas } from '../../minigames/cassino/globo/PlacarDeBolas'
 import { BOLAS, MARCA_MAX, NUMEROS } from '../../regras/cassino/keno/cartela'
 import { noitesNoLucro } from '../../regras/cassino/keno/noites'
 import { bolasPousadas, QUEDAS_MS } from '../../regras/cassino/keno/ritmo'
@@ -15,7 +16,6 @@ import './painelDoKeno.css'
  */
 
 const QUANTIDADES = Array.from({ length: MARCA_MAX }, (_, i) => i + 1)
-const TODOS = Array.from({ length: NUMEROS }, (_, i) => i + 1)
 const numero = (n: number): string => n.toLocaleString('pt-BR')
 
 const deAte = (valores: readonly number[]): string => {
@@ -72,13 +72,10 @@ function usePousadas({ comecouEm }: SorteioNoPlacar): number {
 
 function Placar({ sorteio }: { sorteio: SorteioNoPlacar }): JSX.Element {
   const pousadas = usePousadas(sorteio)
-  const sairam = sorteio.bolas.slice(0, pousadas)
   return (
     <>
       <span className="lb-label">{pousadas < BOLAS ? `Bola ${pousadas} de ${BOLAS}` : 'As 20 bolas da última rodada'}</span>
-      <div className="pk-placar" role="img" aria-label={sairam.length === 0 ? 'Nenhuma bola caiu ainda' : `Caíram ${sairam.join(', ')}`}>
-        {TODOS.map((n) => <span key={n} data-saiu={sairam.includes(n) || undefined} data-ultima={(pousadas > 0 && n === sairam[pousadas - 1]) || undefined}>{n}</span>)}
-      </div>
+      <PlacarDeBolas classe="pk-placar" quantas={NUMEROS} sairam={sorteio.bolas.slice(0, pousadas)} />
     </>
   )
 }

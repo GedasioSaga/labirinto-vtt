@@ -195,7 +195,7 @@ describe('a tela dela', () => {
     expect(texto('.cas-recado')).toBe(`Acertou 5 de 7: ganhou ${premio} fichas, com a dourada.`)
     expect(acesos()).toHaveLength(BOLAS)
     // Os outros ainda veem as bolas: a rodada dela acabou, e a outra só abre com todos.
-    expect(texto('.kn-rodada')).toBe('Acertou 5 de 7Os outros ainda estão vendo')
+    expect(texto('.cas-rodada')).toBe('Acertou 5 de 7Os outros ainda estão vendo')
     expect(botao('Repetir a cartela')?.disabled).toBe(true)
     await chega(mesa('r2'), depois)
     expect(botao('Repetir a cartela')?.disabled).toBe(false)
