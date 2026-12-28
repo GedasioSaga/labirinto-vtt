@@ -43,6 +43,8 @@ const NADA_ACESO: Partial<PlayerState> = {
   cadernoDeAlquimia: undefined,
   // A frase do Narrador que ela perdeu, ou que esperava a vez, está no chat: não sobe frase velha.
   narracoes: undefined,
+  // A imagem que o mestre mostrou também: está no chat, e na volta não pula de novo.
+  imagensMostradas: undefined,
 }
 
 /** O `pong` cabe nisto com folga: mensagem maior é outra coisa, e o mapa não é lido duas vezes. */

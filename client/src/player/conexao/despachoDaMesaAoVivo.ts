@@ -7,6 +7,7 @@ import { parseTelaPuxar } from '../../net/protocoloDaPuxada'
 import { parseSussurroHostMessage, type RecusaDoSussurro, type SussurroHostMessage } from '../../net/protocoloDoSussurro'
 import { semNarracao } from '../narracao/filaDaNarracao'
 import type { PlayerState } from './estado'
+import { aImagemAbre, semAImagem } from './imagemMostrada'
 import { aFraseSobe } from './narracaoNaConexao'
 
 /** O último ponto a que o mestre puxou a tela. `id` novo = puxou de novo, mesmo no mesmo lugar. */
@@ -36,8 +37,9 @@ export function criarDespachoDaMesaAoVivo(ctx: ContextoDoDespachoDaMesaAoVivo): 
         // A mesma linha duas vezes (a história e a mensagem se cruzaram) aparece uma vez só, e não conta de novo.
         if (tenho.some((linha) => linha.id === msg.msg.id)) return
         const sussurros = [...tenho, msg.msg].slice(-CHAT_HISTORY_MAX)
-        const narracoes = aFraseSobe(ctx.state, msg.tela, { id: msg.msg.id, texto: msg.msg.text, soParaEla: true })
-        ctx.setState(msg.msg.meu === true ? { sussurros } : { sussurros, sussurrosNaoLidos: (ctx.state.sussurrosNaoLidos ?? 0) + 1, ...narracoes })
+        const { id, text, imagem, de, meu } = msg.msg
+        const naTela = { ...aFraseSobe(ctx.state, msg.tela, { id, texto: text, soParaEla: true }), ...aImagemAbre(ctx.state, msg.abrir, { id, imagem, de }) }
+        ctx.setState(meu === true ? { sussurros } : { sussurros, sussurrosNaoLidos: (ctx.state.sussurrosNaoLidos ?? 0) + 1, ...naTela })
         return
       }
       // A história não acende o aviso: vem a quem entra ou volta, e a volta de queda reacenderia o que ela já leu.
@@ -47,7 +49,7 @@ export function criarDespachoDaMesaAoVivo(ctx: ContextoDoDespachoDaMesaAoVivo): 
       case 'sussurro.apagado': {
         const tenho = ctx.state.sussurros
         if (tenho?.some((linha) => linha.id === msg.id) !== true) return
-        ctx.setState({ sussurros: tenho.filter((linha) => linha.id !== msg.id), narracoes: ctx.state.narracoes && semNarracao(ctx.state.narracoes, msg.id) })
+        ctx.setState({ sussurros: tenho.filter((linha) => linha.id !== msg.id), narracoes: ctx.state.narracoes && semNarracao(ctx.state.narracoes, msg.id), ...semAImagem(ctx.state, msg.id) })
         return
       }
       case 'sussurro.resultado': {

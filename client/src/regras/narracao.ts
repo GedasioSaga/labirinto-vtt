@@ -17,11 +17,13 @@ export interface AjustesDaNarracao {
 export interface ComNarracao {
   narrador?: true
   naTela?: AjustesDaNarracao
+  /** "Mostrar esta imagem": a imagem da linha sobe grande na tela de quem está na mesa agora (`lerAbrir`). */
+  abrirImagem?: true
 }
 
-/** Só os dois campos, para quem monta a fala campo a campo. */
-export function soNarracao({ narrador, naTela }: ComNarracao): ComNarracao {
-  return { ...(narrador === undefined ? {} : { narrador }), ...(naTela === undefined ? {} : { naTela }) }
+/** Só estes campos, para quem monta a fala campo a campo. */
+export function soNarracao({ narrador, naTela, abrirImagem }: ComNarracao): ComNarracao {
+  return { ...(narrador === undefined ? {} : { narrador }), ...(naTela === undefined ? {} : { naTela }), ...(abrirImagem === undefined ? {} : { abrirImagem }) }
 }
 
 export const FAIXAS_DA_NARRACAO: Readonly<Record<keyof AjustesDaNarracao, Faixa>> = {

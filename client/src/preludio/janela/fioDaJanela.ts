@@ -14,6 +14,7 @@ import {
   type ComoVaiAoMapa,
   type CorpoDoPedido,
   type EstadoDaMesa,
+  type ImagemAMostrar,
   type ItemNaMesa,
   type MudancaNoPreparo,
   type PedidoDeMapa,
@@ -42,6 +43,9 @@ export const MESA_NAO_GRAVOU_A_FICHA = 'A janela do mapa não respondeu a tempo.
 /** Criar o mapa pode trazer uma imagem grande para o fundo. */
 const ESPERA_DO_MAPA_NOVO_MS = 45_000
 export const MESA_NAO_FEZ_O_MAPA = 'A janela do mapa não respondeu a tempo, e o mapa pode não ter nascido. Clique de novo: se ele já existir, não nasce outro.'
+/** Ler, cortar e reduzir uma foto grande, e guardar as duas no disco. */
+const ESPERA_DA_IMAGEM_MS = 20_000
+const MESA_NAO_MOSTROU = 'A janela do mapa não respondeu a tempo. Confira no chat se a imagem saiu.'
 const MESA_NAO_TROCOU_O_BONECO = 'A janela do mapa não respondeu a tempo. O boneco pode não ter trocado de imagem: confira no mapa.'
 export const VIVA_MS = 6000
 /** Quanto o link espera a mesa abrir o mapa: a leitura, a tela do editor e a cena (`irParaAMesa.ts`) cabem aqui. */
@@ -92,6 +96,8 @@ export interface FioDoPreludio {
   fazerMapa(mapa: PedidoDeMapa): Promise<string | null>
   /** "Usar também no boneco": a mesa troca a imagem dos bonecos do verbete na cena. `null` = trocou (ou, com `conferir`, há boneco); senão, o motivo. */
   retratoNoBoneco(fonte: VerbeteParaOMapa, conferir: boolean): Promise<string | null>
+  /** "Mostrar esta imagem": a mesa a põe no chat e a abre na tela dos jogadores. `null` = saiu; senão, o motivo. */
+  mostrarImagem(imagem: ImagemAMostrar): Promise<string | null>
   /** "Ler agora" (P4): a mesa lê o "!" para todos da cena dele e responde com `resposta` (o aviso, se não deu). */
   lerAgora(alvo: LigaCena): void
   desligar(): void
@@ -104,7 +110,7 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
   let viva = false
   let n = 0
   let pedidos = 0
-  /** Os "gravar-ficha", os "fazer-mapa" e os "retrato-no-boneco" esperando a `resposta` da mesa, pelo número do pedido. */
+  /** Os "gravar-ficha", os "fazer-mapa", os "retrato-no-boneco" e os "mostrar-imagem" esperando a `resposta` da mesa, pelo número do pedido. */
   const esperandoGravar = new Map<number, { readonly responder: (motivo: string | null) => void; readonly semResposta: string; readonly semMotivo: string }>()
   /** Os "ir-a-mesa" esperando a mesa abrir o mapa. */
   const esperandoMapa = new Map<number, (abertura: Abertura) => void>()
@@ -247,6 +253,9 @@ export function ligarFioDoPreludio(deps: DepsDoFio): FioDoPreludio {
     },
     retratoNoBoneco(fonte, conferir) {
       return pedirQueGrave((pedido) => ({ tipo: 'retrato-no-boneco', pedido, fonte, conferir }), ESPERA_DA_FICHA_MS, MESA_NAO_TROCOU_O_BONECO, 'A mesa não trocou a imagem do boneco.')
+    },
+    mostrarImagem(imagem) {
+      return pedirQueGrave((pedido) => ({ tipo: 'mostrar-imagem', pedido, imagem }), ESPERA_DA_IMAGEM_MS, MESA_NAO_MOSTROU, 'A mesa não mostrou a imagem.')
     },
     lerAgora(alvo) {
       pedidos += 1
