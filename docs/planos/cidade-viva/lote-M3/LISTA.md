@@ -27,6 +27,16 @@ investigação no ano atual".
 | 9 | Quiosque de praça (`quiosqueDePraca`) | medida nossa | 2,4 x 2,4 | de lanche, de flores, fechado | `quiosque` é a banca redonda de madeira |
 | 10 | Placa com nome de rua (`placaDeRua`) | medida nossa: a chapa cresce muito, para o nome se ler | 1,8 x 0,8 | no poste, na parede, torta | `placaDeTransito` é a de sinal |
 
+## Como ficou (28/12/2026)
+
+- As dez entraram em `client/src/lib/mobilia/doMovelDaArteNova/ruaModerna.ts`, no grupo Rua e calçada, com 31 versões.
+- **A placa** pende do poste, e o nome gira junto com ela. Numa placa Oculta o nome não sai do programa do mestre.
+- **O contêiner saiu da Lixeira de rua.** Quem já tem um no mapa continua com ele; no painel só aparece a peça nova.
+- **O quiosque** chama-se Quiosque de praça, para não se confundir com o redondo de madeira. Ele e a banca contam como barraca: a
+  gente da rua para ali, e quem atende fica atrás do balcão.
+- **O poste de rede** fica igual nas duas vistas, como o da Marinha, para o fio encaixar nos isoladores em qualquer uma.
+- Não entrou: ficha pendurada no fio nem poste que cai com um golpe.
+
 ## As opções
 
 - **Placa**: o mestre escreve o nome da rua, até 32 letras, que quebra sozinho em duas linhas quando a letra ficaria miúda. A

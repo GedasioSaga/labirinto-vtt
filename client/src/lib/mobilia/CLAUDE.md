@@ -40,9 +40,8 @@ Porto e navio), Aventura (Castelo, Cerco e defesa, Base militar, Mar e piratas, 
 - Sumiram "Sala e quarto", "Cidade e vila" e "Descanso e brincadeira". Os ids que ficaram com título novo
   (`ruaEJardim` = Jardim e quintal, `feira`, `esporteELazer`, `necroterioELaboratorio` = Hospital e necrotério,
   `oficina` = Ferraria e mina, `temploEMasmorra` = Templo e ruína) guardam o aberto/fechado do painel.
-- "Loja e mercado" (`lojaEMercado`) entra em `grupos.ts` com a primeira peça do lote M2 (o lugar está marcado em
-  comentário): grupo vazio não aparece, e o teste de época prende que nenhum grupo declarado fica vazio. "Aparelhos e
-  eletrônicos" (`eletronicos`) entrou em 28/12/2026, com o lote M9.
+- Grupo vazio não aparece, e o teste de época prende que nenhum grupo declarado fica vazio. "Aparelhos e eletrônicos"
+  (`eletronicos`, lote M9) e "Lanchonete e café" (`lanchonete`, lote M2) entraram em 28/12/2026.
 - Quem marca um grupo guarda o id, nunca o título: o atalho da árvore (`PARTE_COM_O_ATALHO_DA_ARVORE` em
   `lib/toolVariants.ts`) é `tituloDoGrupo('ruaEJardim')`.
 - Quem lê o id do grupo fora daqui: `lib/vida/gente/lugar.ts` (`LUGAR_DO_GRUPO`, o voto da roupa do lugar) mapeia
@@ -94,6 +93,8 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
 - TRANSPORTE E ELETRÔNICOS (28/12/2026, `docs/planos/cidade-viva/lote-M8/LISTA.md` e `lote-M9/LISTA.md`): fichas em `transporte.ts` e `eletronicos.ts`. O que
   vira veículo entra em `regras/veiculo/corpo.ts`; onde cada lâmpada fica, em `../luzesDosModernos.ts`. `aposentada: true` numa versão (`../versoes.ts`) = só aparece em quem
   já a usa: é o caso da viatura e da ambulância do Carro moderno, que viraram peças próprias.
+- A LOJA E A RUA DE HOJE (28/12/2026, `docs/planos/cidade-viva/lote-M2/LISTA.md` e `lote-M3/LISTA.md`): fichas em `lojaEMercado.ts` e `ruaModerna.ts`. O texto da placa e do
+  letreiro mora em `../letreiros.ts`. O contêiner virou peça própria, e a versão da Lixeira de rua se aposentou.
 - `../detector.ts` é o PÓRTICO DETECTOR: ligado é a versão `ligado` da peça, e `Prop.detector` guarda só o que o mestre mudou (tempo aceso, luz, volume; formato
   28 do mapa, `lib/doMapFile/formato28.ts`). Quem passou entre os postes é conta de `regras/detectorDeMetais.ts`; a luz e o apito moram em `lib/detector/` e a
   tela, em `components/detector/DetectorNoMapa.tsx` (no mestre por `doApp/detectorNoEditor.tsx`, na jogadora por `player/main.tsx`). Nada vai pela rede: cada
@@ -154,7 +155,7 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   esticado encaixa nos postes (`encaixarNosPostes`) e vira os que ainda estão retos (`girosDosPostes`), num passo só do
   desfazer (`addFio`). O desenho é por conta (`texturas/moveisDeImagem/planejarFio.ts`); o PNG é só o retrato do estúdio.
   Só contam os postes do piso em edição, e com o fio na mão o clique no poste é a ponta dele, não a ficha
-  (`objetoPrendeOCliqueDePor`). Com o Selecionar, o clique no poste pega o poste, e o do vão, o fio (`pixi/propInteraction.ts`). Mover ou girar o poste leva a ponta (`fiosComOsPostes.ts`, chamado pelo `mapStore.ts` no
+  (`objetoPrendeOCliqueDePor`). Quem é poste diz `ehPosteDeFio`: o da Marinha e o de rede da rua, com a travessa no mesmo lugar do desenho. Com o Selecionar, o clique no poste pega o poste, e o do vão, o fio (`pixi/propInteraction.ts`). Mover ou girar o poste leva a ponta (`fiosComOsPostes.ts`, chamado pelo `mapStore.ts` no
   `withHistory` e ao soltar o arrasto; durante o arrasto o fio espera). O fio travado fica, e o poste não gira de novo.
 - `luz` = a luz com que o objeto nasce (`luzDeNascenca`); `alturaDaSombra` = quanto a sombra vai mais longe.
 - `TAMBEM_NO_GRUPO` (`doGrupoDoObjeto/grupoPorTipo.ts`): a peça de outro grupo que também aparece na Marinha.
@@ -169,7 +170,7 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   (`lampadas`), e o programa acende uma onda por cima da imagem parada, só na versão acesa (`versaoAcesa`: jogando, girando,
   aceso). `corre: 'volta'` é a onda; `'bola'`, a bolinha da roleta. Cada lâmpada sobe e desce uma vez a cada 1,6 s, longe do
   limite de três piscadas por segundo. "Menos movimento" deixa tudo aceso e parado.
-- **O campo `luminoso`** (`LuminosoDoObjeto`, em `types/mapa/objetos.ts`): `texto` do letreiro (até 24 letras que se veem: o emoji de família é uma), `forca` e
+- **O campo `luminoso`** (`LuminosoDoObjeto`, em `types/mapa/objetos.ts`): `texto` do letreiro (até 24 letras que se veem, 32 na placa de rua e no letreiro luminoso: o emoji de família é uma), `forca` e
   `desligado`. Ausente = de fábrica. Quem escolhe é `components/LuzesDoObjeto.tsx`. Com o campo, o arquivo é do formato 8.
 - **O que repete** (campo `repete`, `texturas/moveisDeImagem/repetir.ts`): o tapete esticado guarda a beira e repete o
   desenho do meio em módulos inteiros, até 48.
@@ -180,6 +181,9 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   (56 px por casa): `corre: 'alterna'` é o giroflex (1,2 s, todos no mesmo compasso), `'respira'` a luzinha, `'fixa'` a tela.
   `clarao` é a luz em volta, e `alto` a altura da lâmpada, que sobe com a peça em 3/4. `nome` é o rótulo da chave na ficha.
   Versão que já estava em mapa salvo e ganha luz leva `nasceDesligada` (o celular aceso): o mapa antigo abre igual.
+- **O nome escrito numa peça desenhada** (28/12/2026, `letreiros.ts`): a tabela diz o rótulo do campo, o teto de letras, o estilo (`pintada` ou
+  `caixa`) e, por versão, o retângulo da letra no desenho. Peça nova com texto = uma linha ali; a ficha, a limpeza, o arquivo e a
+  rede já leem. `lugarNaPeca` é a conta que sobe a letra e a lâmpada na 3/4. Teste: `letreiros.test.ts`, que confere com o desenho.
 - **Peça que cresce de fábrica depois de publicada**, e tem versão com `tamanho`: ponha `tamanhoDeAntes` em todas as versões
   (`versoes.ts`). Sem ele, a do mapa antigo conta como esticada pelo mestre e não ajusta ao trocar de versão.
 - Peça de imagem nova com luz: entregar as lâmpadas no `.json` e a versão acesa, sem mexer em código. Testes: `luminosos.test.ts`,

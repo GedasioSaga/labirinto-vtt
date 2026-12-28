@@ -33,6 +33,17 @@ investigação no ano atual".
 | 13 | Máquina de café (`maquinaDeCafe`) | duas bocas: 0,55 a 0,82 x 0,50 a 0,59 m, 0,42 a 0,54 m de altura | 0,7 x 0,55 | profissional, de filtro, automática | nada parecido; fica em cima de mesa e balcão |
 | 14 | Letreiro luminoso (`letreiroLuminoso`) | medida nossa: a caixa de luz de uma porta de loja | 2 x 0,5 | caixa, bandeira (0,9 x 0,9), quebrado | `letreiroDeNeon`, do Cassino, é de tubo e de noite; este é a caixa de acrílico da fachada |
 
+## Como ficou (28/12/2026)
+
+- As dez novas entraram em `client/src/lib/mobilia/doMovelDaArteNova/lojaEMercado.ts`, com 36 versões. As de comer moram no grupo
+  novo Lanchonete e café, junto com a banqueta que já existia.
+- **O letreiro** é uma peça nova, ao lado do de néon do Cassino, que não mudou. O texto cabe em uma ou duas linhas; aceso, a letra
+  fica vermelha no acrílico claro. O quebrado não acende: o nome fica no pedaço que sobrou inteiro.
+- **O arquivo do mapa não mudou de formato**: o texto e a luz usam o campo que o Cassino já tinha.
+- **O Mobiliar** troca peças antigas pelas novas, sem pôr nenhuma a mais: a loja de conveniência ganhou o caixa; a loja de roupa
+  moderna, o provador, a arara e o manequim; a lanchonete, o caixa, as banquetas altas e as cabines na parede. No medieval nada mudou.
+- Não entrou: abrir a gaveta ou a cortina com um clique da jogadora. São versões, e quem troca é o mestre.
+
 ## As opções
 
 - **Letreiro**: o mestre escreve até 32 letras, e a jogadora lê. Vazio de fábrica. A luz liga e desliga, com força; apagado, o
