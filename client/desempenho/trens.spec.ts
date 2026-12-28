@@ -92,8 +92,14 @@ interface JanelaDaMedida {
   __labSonda?: Partial<Record<Lado, { stage: { children: Array<{ scale: { x: number }; toGlobal: (p: Ponto) => Ponto }> } }>>
 }
 
+/**
+ * O React de desenvolvimento compara as propriedades de cada componente para mostrá-las no painel do navegador: no perfil da página da
+ * jogadora (28/12/2026) isso era 174 dos 224 ms de cada tarefa longa, e o React do app publicado não o tem. Ele só o faz se achar
+ * `console.timeStamp`: sem ele, sobra o que é do Labirinto (e o resto do custo do modo de desenvolvimento, que segue contando).
+ */
 async function coletar(page: Page): Promise<void> {
   await page.addInitScript(() => {
+    Object.defineProperty(console, 'timeStamp', { value: undefined })
     const alvo = window as unknown as JanelaDaMedida // as: campos da medida pendurados no window
     const longas: number[][] = (alvo.__longas = [])
     const quadros: number[] = (alvo.__quadros = [])
