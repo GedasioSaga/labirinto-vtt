@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as TeclaDoReact, type ReactNode } from 'react'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
+import { useRegistroAberto } from '../components/batalha/registroAberto'
+import { VidasDaLinha } from '../components/batalha/VidasDaLinha'
+import { fraseDoCtrlZ } from '../regras/batalha/desfazerAUltima'
 import { textoDoAbrirMao, textoDoUso } from './trilhaDoContra'
 import type { CartaNoEspelho, EspelhoDaBatalha, ItemDaCartaNoEspelho, MiraDaMesa, PedidoDaMesa, PendenteNoEspelho, RespostaDaMesa, VezNoEspelho } from './tipos'
 import './mesaDaBatalha.css'
@@ -21,7 +24,8 @@ import { useOrdemQueDesliza, type MenuDaLinha, LinhaDaOrdem, etiquetaDe, CartaoD
  * espera, o contra-ataque). O pé tem a última linha, o Desfazer, o Registro e
  * um Passar a vez só, travado com o motivo enquanto falta reação ou
  * contra-ataque (o "Seguir sem esperar" fica). O resto mora no "Mais". Larga
- * (a janela à parte), a mesma lista vira duas colunas.
+ * (a janela à parte), a mesma lista vira duas colunas. O registro mora no pé e
+ * nasce aberto: é o painel fixo de quem tem a mesa na tela (`registroAberto.ts`).
  */
 
 /** Um item de quem monta a mesa, no fim do "Mais" (Abrir em outra janela, Trazer para o app). */
@@ -39,7 +43,7 @@ export interface MesaDaBatalhaProps {
   itensDoLugar?: readonly ItemDoMenuDaMesa[]
   /** Presente = a fonte sumiu (a janela sem a principal): a frase no alto e tudo desligado. */
   semFonte?: string | null
-  /** Ctrl+Z vale na página inteira (a janela à parte); sem isto, só com o foco dentro da mesa. */
+  /** Ctrl+Z vale na página inteira e desfaz só a batalha (a janela à parte); sem isto, a tecla é do app (`ctrlZDaBatalha.ts`). */
   teclasNaPagina?: boolean
   /**
    * O que é do app e não vem no espelho, no alto do corpo. Na doca: o "Aira escolhendo…" do Companion,
@@ -69,7 +73,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [status, setStatus] = useState<{ texto: string; erro: boolean } | null>(null)
   const [confirmando, setConfirmando] = useState(false)
-  const [registroAberto, setRegistroAberto] = useState(false)
+  const [registroAberto, trocarRegistro] = useRegistroAberto()
   const [menu, setMenu] = useState<{ aberto: boolean; peloTeclado: boolean }>({ aberto: false, peloTeclado: false })
   // O menu da carta: qual carta e o nome que abriu (recebe o foco de volta no Esc e na escolha).
   const [menuDaCarta, setMenuDaCarta] = useState<{ cartaId: string; ancora: HTMLElement } | null>(null)
@@ -145,24 +149,10 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   }, [teclasNaPagina])
 
   const teclas = (evento: TeclaDoReact<HTMLElement>) => {
-    if (evento.key === 'Escape' && !evento.defaultPrevented) {
-      if (confirmando) {
-        evento.stopPropagation()
-        setConfirmando(false)
-        requestAnimationFrame(() => maisRef.current?.focus())
-        return
-      }
-      if (registroAberto) {
-        evento.stopPropagation()
-        setRegistroAberto(false)
-        return
-      }
-    }
-    if (teclasNaPagina) return
-    if ((evento.key === 'z' || evento.key === 'Z') && (evento.ctrlKey || evento.metaKey) && !evento.shiftKey && !evento.altKey && !emCampoDeTexto(evento.target)) {
-      evento.preventDefault()
+    if (evento.key === 'Escape' && !evento.defaultPrevented && confirmando) {
       evento.stopPropagation()
-      desfazerUltima()
+      setConfirmando(false)
+      requestAnimationFrame(() => maisRef.current?.focus())
     }
   }
 
@@ -286,6 +276,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   const comMenuDoMapa = soOnePiece && vez !== null && (vez.menuDoMapa || espelho.contra?.doMestre === true)
   const menuDoMapa = comMenuDoMapa ? { aberto: espelho.menuDoMapaAberto, onAlternar: () => void pedir('menu', { acao: 'menuDoMapa', sceneKey, ligar: !espelho.menuDoMapaAberto }, null) } : undefined
   const ultima = espelho.registro.find((linha) => !linha.desfeita) ?? null
+  const ctrlZ = fraseDoCtrlZ(espelho.ctrlZ ?? null)
   const cartaDaVez = espelho.ordem.find((carta) => carta.vez)
 
   // O menu da carta do mestre (o mesmo da faixa do alto), aberto pelo nome. O "Dar a vez" dele respeita a trava do Passar.
@@ -493,10 +484,17 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
                     Rodada {linha.rodada} · {linha.autor}
                   </small>
                   {linha.texto}
+                  {linha.vidas !== undefined && <VidasDaLinha vidas={linha.vidas} />}
                 </li>
               ))
             )}
           </ol>
+        )}
+        {/* Encostada no mapa, o Ctrl+Z é um só para o mapa e a batalha: a frase diz qual dos dois ele vai mexer. */}
+        {lugar === 'doca' && ctrlZ !== null && (
+          <p className="mb-tecla" title={ctrlZ}>
+            {ctrlZ}
+          </p>
         )}
         <div className="mb-ultima">
           <p title={ultima?.texto}>{registroAberto ? 'Registro, do mais novo ao mais antigo' : (ultima?.texto ?? 'Nada aconteceu ainda.')}</p>
@@ -504,13 +502,13 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
             type="button"
             className="mb-bt mb-bt--p mb-bt--fantasma"
             disabled={espelho.desfazer === null || ocupadoAgora || desligado}
-            title={espelho.desfazer === null ? 'Nada para desfazer' : `Desfazer: ${espelho.desfazer.texto} (Ctrl+Z)`}
-            aria-keyshortcuts="Control+Z"
+            title={espelho.desfazer === null ? 'Nada para desfazer' : lugar === 'doca' ? `Desfazer na batalha: ${espelho.desfazer.texto}` : `Desfazer: ${espelho.desfazer.texto} (Ctrl+Z)`}
+            aria-keyshortcuts={lugar === 'doca' ? undefined : 'Control+Z'}
             onClick={desfazerUltima}
           >
             {ocupado === 'desfazer' ? 'Desfazendo…' : 'Desfazer'}
           </button>
-          <button type="button" className="mb-bt mb-bt--p mb-bt--fantasma" aria-expanded={registroAberto} aria-controls={registroAberto ? `mb-reg-${sceneKey}` : undefined} onClick={() => setRegistroAberto((antes) => !antes)}>
+          <button type="button" className="mb-bt mb-bt--p mb-bt--fantasma" aria-expanded={registroAberto} aria-controls={registroAberto ? `mb-reg-${sceneKey}` : undefined} onClick={trocarRegistro}>
             Registro <small>{espelho.registro.length}</small>
           </button>
         </div>

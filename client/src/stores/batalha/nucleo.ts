@@ -162,7 +162,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     }
     if (textos.length === 0) return cena
     const reversao: Reversao = partes.length === 1 ? partes[0] : { tipo: 'composta', partes }
-    return comMudanca(cena, { ...turnos, selos }, { tipo: 'selo', texto: textos.join(' · '), tokenIds: [...tokenIds], reversao })
+    return comMudanca(cena, { ...turnos, selos }, { tipo: 'selo', texto: textos.join(' · '), causa: 'sozinha', tokenIds: [...tokenIds], reversao })
   }
 
   /**
@@ -206,7 +206,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     }
     if (textos.length === 0) return cena
     const reversao: Reversao = partes.length === 1 ? partes[0] : { tipo: 'composta', partes }
-    return comMudanca(cena, { ...turnos, selos }, { tipo: 'selo', texto: textos.join(' · '), tokenIds: [...tokenIds], reversao })
+    return comMudanca(cena, { ...turnos, selos }, { tipo: 'selo', texto: textos.join(' · '), causa: 'sozinha', tokenIds: [...tokenIds], reversao })
   }
 
   /**
@@ -460,7 +460,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const nova = ultima !== undefined && antes?.registro[antes.registro.length - 1] !== ultima && ultima.desfeita === undefined
     if (!nova || ultima === undefined) {
       const tokenIds = [...new Set([...feito.entraram, ...feito.sairam.map(({ selo }) => selo)].map((selo) => selo.tokenId))]
-      return comMudanca(cena, novos, { tipo: 'selo', texto, tokenIds, reversao: partes.length === 1 ? partes[0] : { tipo: 'composta', partes } })
+      return comMudanca(cena, novos, { tipo: 'selo', texto, causa: 'sozinha', tokenIds, reversao: partes.length === 1 ? partes[0] : { tipo: 'composta', partes } })
     }
     const junto = { ...ultima, texto: textoDaLinha(`${ultima.texto} · ${texto}`), reversao: { tipo: 'composta', partes: [ultima.reversao, ...partes] } satisfies Reversao }
     return { ...cena, turnos: novos, registro: [...cena.registro.slice(0, -1), junto] }

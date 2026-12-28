@@ -1,6 +1,7 @@
 import { reacaoDosInvocados } from '../../lib/arena/reacaoDoBoneco'
 import type { PedidoDeReacao } from '../../lib/batalha/combate'
 import type { AutorDaAcao } from '../../lib/batalha/turnos'
+import { porCausaDoJogador } from './causaDaLinha'
 import type { BatalhaState } from './tipos'
 
 /**
@@ -43,7 +44,10 @@ export function ligarDesvioDosInvocados(loja: LojaQueDesvia, autor: AutorDaAcao,
     agendados.delete(sceneKey)
     const pedido = pedidoDa(loja.getState(), sceneKey)
     if (pedido === null) return
-    if (!loja.getState().reagir(sceneKey, autor, pedido)) recusados.add(chaveDoPasso(pedido))
+    const reagir = () => loja.getState().reagir(sceneKey, autor, pedido)
+    // Quem bateu foi um jogador: o que a defesa escreve é da jogada dele, e não um gesto do mestre.
+    const golpe = loja.getState().cenas[sceneKey]?.turnos.golpes?.find((candidato) => candidato.id === pedido.golpeId)
+    if (!(golpe?.autor.tipo === 'jogador' ? porCausaDoJogador(reagir) : reagir())) recusados.add(chaveDoPasso(pedido))
   }
 
   const olhar = (estado: Pick<BatalhaState, 'cenas'>): void => {

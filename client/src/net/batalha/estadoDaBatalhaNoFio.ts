@@ -4,6 +4,7 @@
  */
 
 import { ehImagemDaMesa, ehRefDeMidia } from '../../lib/midia'
+import { NUMERO_DA_FICHA_MAX } from '../../lib/ajusteDaFicha'
 import { personagemDoArquivo, type Personagem } from '../../lib/personagem'
 import {
   ALVOS_MAX,
@@ -47,7 +48,7 @@ import { lerAlcanceDoSelo, SALTO_CASAS_MAX, SALTOS_MAX, type QuemOAlvoPega, type
 import type { ReacaoDoTipo } from '../../lib/batalha/tiposDaHabilidade'
 import type { AreaAMao } from '../../lib/batalha/mecanicasAMao'
 import { ITEM_QUANTIDADE_MAX } from '../../lib/leituraDoItem'
-import { AUTOR_NO_REGISTRO_MAX, REGISTRO_PARA_JOGADOR_MAX, REGISTRO_TEXTO_MAX, type LinhaParaJogador } from '../../lib/batalha/registro'
+import { AUTOR_NO_REGISTRO_MAX, REGISTRO_PARA_JOGADOR_MAX, REGISTRO_TEXTO_MAX, type LinhaParaJogador, type VidaNaLinha } from '../../lib/batalha/registro'
 import { lerRegrasDaBatalha, type RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
 import { ehNomeDeSelo } from '../../lib/batalha/selos'
 import type { DuracaoDaExtra } from '../../lib/batalha/turnos'
@@ -95,6 +96,7 @@ import { condicaoParaOJogador } from '../../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../../lib/batalha/requisitos/modelo'
 import { lerAreaADedo } from '../../regras/areaADedo'
+import { NOME_NA_VIDA_MAX, ROTULO_DA_VIDA_MAX, VIDAS_NA_LINHA_MAX } from '../../regras/batalha/vidasNoRegistro'
 import { avisarCampoIgnorado, leitorTolerante, lerSoVerdadeiro, type LerOpcional } from '../../lib/fio/leitorTolerante'
 import { ehTextoAte as textoAte, isRecord } from '../../lib/fio/validar'
 import {
@@ -280,11 +282,21 @@ function lerLinha(value: unknown): LinhaParaJogador | null {
   if (!textoAte(autor, 1, AUTOR_NO_REGISTRO_MAX) || !textoAte(texto, 0, REGISTRO_TEXTO_MAX) || typeof podeDesfazer !== 'boolean') return null
   const linha: LinhaParaJogador = { id, rodada, autor, texto, podeDesfazer }
   // Fase 2 da arrumação: o "desfeita" torto sai sozinho com aviso e a linha chega sem ele.
-  const lida = leitorTolerante('jogador:batalha.estado.registro')('desfeita', desfeita, (item) => (isRecord(item) && textoAte(item.por, 1, AUTOR_NO_REGISTRO_MAX) ? { por: item.por } : null))
+  const opcional = leitorTolerante('jogador:batalha.estado.registro')
+  const lida = opcional('desfeita', desfeita, (item) => (isRecord(item) && textoAte(item.por, 1, AUTOR_NO_REGISTRO_MAX) ? { por: item.por } : null))
   if (lida !== undefined) linha.desfeita = lida
+  // O HP antes e depois: o host de antes não manda, e a página de antes não lê. Torto sai sozinho, e a linha fica.
+  const vidas = opcional('vidas', value.vidas, (item) => cheia(lerLista(item, VIDAS_NA_LINHA_MAX, lerVidaNaLinha)))
+  if (vidas !== undefined) linha.vidas = vidas
   return linha
 }
 
+function lerVidaNaLinha(value: unknown): VidaNaLinha | null {
+  if (!isRecord(value)) return null
+  const { nome, rotulo, de, para } = value
+  if (!textoAte(nome, 1, NOME_NA_VIDA_MAX) || !textoAte(rotulo, 1, ROTULO_DA_VIDA_MAX)) return null
+  return inteiroAte(de, 0, NUMERO_DA_FICHA_MAX) && inteiroAte(para, 0, NUMERO_DA_FICHA_MAX) ? { nome, rotulo, de, para } : null
+}
 
 // ---- F2: os campos novos do recorte ----
 

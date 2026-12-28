@@ -1,0 +1,300 @@
+/*
+ * O PAINEL FIXO DO REGISTRO (RegistroFixo.tsx, pedido do dono de 02/11/2026): na lateral direita, com umas 8 linhas à
+ * vista. Fica abaixo da faixa da ordem (`--bt-faixa-fundo`, medido por ele mesmo), por cima do mapa e por baixo do menu
+ * da vez, da caixa REAÇÃO e das janelas (z 8 contra o 9 deles). Só os tokens do app: a folha serve ao mestre, ao
+ * jogador, à Arena, ao site e ao Dragon Ball.
+ */
+
+.bt-registro-fixo {
+  /* Onde começa e onde para, contados do bloco em que ele está preso. Cada tela muda só estas medidas. */
+  --bt-registro-topo: calc(var(--bt-faixa-fundo, 160px) + 12px);
+  --bt-registro-direita: calc(var(--lb-coldir-espaco, 0px) + 12px);
+  /* O pé do mapa do mestre guarda o zoom. */
+  --bt-registro-pe: 96px;
+  --bt-registro-minimo: 150px;
+  --bt-registro-teto: 480px;
+  position: fixed;
+  top: var(--bt-registro-topo);
+  right: var(--bt-registro-direita);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 288px;
+  max-width: calc(100% - 24px);
+  /* Umas 8 linhas de luta; "Ver tudo" tira o teto e ele vai até o pé. */
+  max-height: min(var(--bt-registro-teto), max(var(--bt-registro-minimo), calc(100% - var(--bt-registro-topo) - var(--bt-registro-pe))));
+  border-radius: var(--lb-radius-lg);
+  background: var(--lb-color-stone);
+  box-shadow: inset 0 0 0 1px var(--lb-color-line-panel), var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+  font-family: var(--lb-font-sans);
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: auto;
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.bt-registro-fixo[data-tudo='sim'] {
+  max-height: max(var(--bt-registro-minimo), calc(100% - var(--bt-registro-topo) - var(--bt-registro-pe)));
+}
+/* Entra da borda em que mora. */
+@starting-style {
+  .bt-registro-fixo {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+.bt-registro-fixo__cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 2px 4px 2px 12px;
+}
+.bt-registro-fixo__titulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-sm);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.bt-registro-fixo__titulo small {
+  margin-left: 6px;
+  font-size: var(--lb-font-size-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-color-parchment-faint);
+}
+.bt-registro-fixo__acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--lb-radius-sm);
+  background: transparent;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--lb-motion-fast) ease,
+    color var(--lb-motion-fast) ease,
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.bt-registro-fixo__acao--icone {
+  width: 32px;
+  padding: 0;
+}
+.bt-registro-fixo__acao--icone svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bt-registro-fixo__acao:active {
+  transform: scale(0.97);
+}
+.bt-registro-fixo__acao:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bt-registro-fixo__acao:hover {
+    background: var(--lb-color-stone-hover);
+    color: var(--lb-color-parchment);
+  }
+}
+@media (pointer: coarse) {
+  .bt-registro-fixo__acao {
+    min-height: 44px;
+  }
+  .bt-registro-fixo__acao--icone {
+    width: 44px;
+  }
+}
+
+/* O que o Ctrl+Z desfaz agora, antes de apertar. Três linhas no máximo: o texto do golpe é comprido. */
+.bt-registro-fixo__tecla {
+  flex: none;
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  padding: 0 12px 8px;
+  font-size: var(--lb-font-size-xs);
+  line-height: 1.35;
+  color: var(--lb-color-parchment-dim);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.bt-registro-fixo__rolo {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 8px 10px 12px;
+  border-top: 1px solid var(--lb-color-line);
+  scrollbar-width: thin;
+}
+.bt-registro-fixo .bt-registro {
+  gap: 9px;
+  line-height: 1.35;
+}
+/* Na coluna estreita, o botão sobe para a linha do "R2 · Mestre" e o texto fica com a largura toda. */
+.bt-registro-fixo .bt-registro__linha {
+  position: relative;
+  display: block;
+}
+.bt-registro-fixo .bt-registro__meta {
+  display: block;
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bt-registro-fixo .bt-registro__linha:has(> .bt-botao) .bt-registro__meta {
+  padding-right: 84px;
+}
+.bt-registro-fixo .bt-registro__linha > .bt-botao {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 20px;
+  padding: 0 8px;
+  font-size: var(--lb-font-size-xs);
+}
+@media (pointer: coarse) {
+  .bt-registro-fixo .bt-registro__linha:has(> .bt-botao) {
+    min-height: 44px;
+  }
+  .bt-registro-fixo .bt-registro__linha > .bt-botao {
+    min-height: 40px;
+  }
+}
+
+/* ---------------------------------------------------------------- a vida antes e depois, em toda lista do registro */
+.bt-registro__vidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin-top: 1px;
+  font-family: var(--lb-font-utility);
+  font-size: var(--lb-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.bt-registro__vida b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bt-registro__vida[data-sentido='desceu'] b {
+  color: var(--lb-color-ember);
+}
+.bt-registro__vida[data-sentido='subiu'] b {
+  color: var(--lb-color-online);
+}
+/* Desfeita: a vida voltou, então o número sai riscado junto. */
+[data-desfeita='sim'] .bt-registro__vida {
+  text-decoration: line-through;
+}
+[data-desfeita='sim'] .bt-registro__vida b {
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------- Dragon Ball: a lista dela na mesma casca */
+.bt-registro-fixo .dbb-registro {
+  max-height: none;
+  overflow: visible;
+}
+/* "Conta" e "Desfazer" descem para baixo do texto: ao lado, sobravam 100 px para ele. */
+.bt-registro-fixo .dbb-linha {
+  grid-template-columns: 26px minmax(0, 1fr);
+}
+.bt-registro-fixo .dbb-linha > .dbb-carta__ctl {
+  grid-column: 2;
+  justify-self: start;
+}
+
+/* ---------------------------------------------------------------- na coluna da Arena (e do que mais a dividir) */
+.bt-registro-fixo[data-lugar='coluna'] {
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: auto;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  max-height: var(--bt-registro-teto);
+}
+.bt-registro-fixo[data-lugar='coluna'][data-tudo='sim'] {
+  max-height: none;
+}
+
+/* ---------------------------------------------------------------- a tela do jogador */
+/*
+ * À direita moram as peças do canto (os andares, "Onde estou", o estado): o painel começa abaixo delas também
+ * (`--pp-registro-topo`, medido por `player/lugarDaFaixa.ts`), e para antes do som e do chamado. As rolagens do dado
+ * ficam com 90 px no pé da coluna, logo abaixo dele.
+ */
+:root:has(.pp-canto) .bt-registro-fixo:not([data-lugar='coluna']) {
+  --bt-registro-topo: max(calc(var(--bt-faixa-fundo, 160px) + 12px), var(--pp-registro-topo, 0px));
+  --bt-registro-direita: var(--pp-canto-direita, 12px);
+  --bt-registro-pe: calc(var(--pp-base-rolagens, 0px) + 94px);
+}
+:root:has(.bt-registro-fixo) .pp-canto > .pp-rolagens {
+  flex: 0 0 90px;
+  margin-top: auto;
+}
+
+/* Celular: a largura toda, embaixo da faixa; o Painel aberto por cima dele já é a tela inteira. */
+@media (max-width: 699px), (max-height: 480px) {
+  .bt-registro-fixo:not([data-lugar='coluna']) {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: 40vh;
+  }
+  .bt-registro-fixo[data-tudo='sim']:not([data-lugar='coluna']) {
+    max-height: calc(100% - var(--bt-registro-topo) - 24px);
+  }
+  :root:has(.pp-panel:not([hidden])) .bt-registro-fixo {
+    display: none;
+  }
+  .bt-registro-fixo:not([data-lugar='coluna']) {
+    --bt-registro-minimo: 0px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-registro-fixo {
+    transition: opacity 120ms ease;
+  }
+  .bt-registro-fixo__acao {
+    transition:
+      background-color var(--lb-motion-fast) ease,
+      color var(--lb-motion-fast) ease;
+  }
+  .bt-registro-fixo__acao:active {
+    transform: none;
+  }
+  @starting-style {
+    .bt-registro-fixo {
+      transform: none;
+    }
+  }
+}
