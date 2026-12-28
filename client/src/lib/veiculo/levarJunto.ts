@@ -1,6 +1,11 @@
 import type { MapData, Token } from '../../types/map'
+import { temCorpo } from '../../regras/veiculo/corpo'
+import { carrierIdOf, followStep } from '../carry'
+import { carryAttachedLights } from '../lightAttachment'
 import { setTokenPosition } from '../mapFactory'
-import { vehicleOf } from '../vehicle'
+import { carryAttachedPins } from '../pinAttach'
+import { mapaDoPiso, pisoDe } from '../pisos'
+import { leaveVehiclesLeftBehind, passengerIdsOf, vehicleOf } from '../vehicle'
 
 /**
  * QUEM ANDA SOZINHO LEVA O QUE É DELE (veículos, V1, 26/12/2026). A patrulha, a rotina e a vida de NPC mudavam só o x e o y
@@ -53,4 +58,45 @@ export function levandoOQueEDelas(antes: MapData, depois: MapData): MapData {
   }
   const ordem = [...levam].sort((a, b) => Number(vehicleOf(b) !== null) - Number(vehicleOf(a) !== null))
   return ordem.reduce((map, t) => setTokenPosition(map, t.id, t.x, t.y), parado)
+}
+
+/** Quem vai junto com as fichas `ids`, e com qual delas: os passageiros de cada veículo e a ficha que cada uma leva (`levadoPor`). */
+export function quemVaiCom(map: MapData, ids: ReadonlySet<string>): Map<string, string> {
+  const juntas = new Map<string, string>()
+  for (const t of map.tokens) {
+    if (t.veiculo === undefined || !ids.has(t.id)) continue
+    for (const id of passengerIdsOf(map, t.id)) if (!ids.has(id)) juntas.set(id, t.id)
+  }
+  for (const t of map.tokens) {
+    const quem = carrierIdOf(t)
+    if (quem !== null && !ids.has(t.id) && !juntas.has(t.id) && (ids.has(quem) || juntas.has(quem))) juntas.set(t.id, quem)
+  }
+  return juntas
+}
+
+interface Passo {
+  dx: number
+  dy: number
+}
+
+/** Onde a ficha fica quando quem a leva anda (dx, dy): no mesmo passo, se nada a barra. O corpo do veículo já conferiu por quem senta nele. */
+export function passoDeQuemVaiJunto(map: MapData, ficha: Token, quemLeva: Token, { dx, dy }: Passo): Token {
+  if (temCorpo(quemLeva) && carrierIdOf(ficha) !== quemLeva.id) return { ...ficha, x: ficha.x + dx, y: ficha.y + dy }
+  return followStep(mapaDoPiso(map, pisoDe(ficha)), ficha, dx, dy)
+}
+
+/**
+ * O MESMO, PARA QUEM O TREM LEVA OU EMPURRA (28/12/2026): a tocha e o pino vão com a ficha. Ninguém aqui andou, então a que tem corpo não
+ * vira, e quem está no vagão com o veículo dele não desce. Quem o trem não levou não vai atrás do veículo (a jogadora não segue um trem
+ * que não vê): fica e desce dele. `depois` tem as fichas de `antes`, na mesma ordem.
+ */
+export function comOQueOTremLeva(antes: MapData, depois: MapData): MapData {
+  const passos = new Map<string, Passo>()
+  antes.tokens.forEach((era, i) => {
+    const { x, y } = depois.tokens[i]
+    if (era.x !== x || era.y !== y) passos.set(era.id, { dx: x - era.x, dy: y - era.y })
+  })
+  let map = depois
+  for (const [id, { dx, dy }] of passos) map = carryAttachedPins({ ...map, lights: carryAttachedLights(map.lights, new Set([id]), dx, dy) }, id, dx, dy)
+  return leaveVehiclesLeftBehind(antes, map, new Set(passos.keys()))
 }

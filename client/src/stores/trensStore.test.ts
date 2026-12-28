@@ -22,7 +22,7 @@ const { TIQUE_DO_TREM_MS, useTrensStore, chaveDoTrem, guardarOsTrensDeAgora, que
 const { mudarTipoEBitola } = await import('./mudarOsTrilhos')
 const { useFerramentaDosTrilhos } = await import('./ferramentaDosTrilhos')
 const { useToastStore } = await import('./toastStore')
-const { createEmptyMap } = await import('../lib/mapFactory')
+const { buildPin, createEmptyMap } = await import('../lib/mapFactory')
 const { deserializeMap, serializeMap } = await import('../lib/mapFile')
 const { lugarDoTremNoMapa, tremDoMapa } = await import('../regras/ferrovia/naCena')
 const { lugarNoTrem } = await import('../regras/ferrovia/quemVai')
@@ -90,6 +90,24 @@ const tiques = (n: number): void => void vi.advanceTimersByTime(n * TIQUE_DO_TRE
 const vagaoDe = (id: string): number | undefined => {
   const t = mapa().tokens.find((f) => f.id === id)
   return t === undefined ? undefined : lugarNoTrem(vivo().carros, t, G)?.vagao
+}
+
+/** Uma carroça neste lugar, com o Caio nela, a tocha presa nele e o sino preso nela. */
+function comCarroca(em: Pick<Token, 'x' | 'y'>): Pick<MapData, 'tokens' | 'lights' | 'pins'> {
+  const { x, y } = em
+  return {
+    tokens: [{ ...ficha('carroca', 0, 0), x, y, size: 2, veiculo: { lugares: 2, passageiros: ['caio'] } }, { ...ficha('caio', 0, 0), x: x + G / 2, y }],
+    lights: [{ id: 'tocha', x: x + G / 2, y, radius: 200, color: '#ffcc88', intensity: 1, attachedTokenId: 'caio' }],
+    pins: [{ ...buildPin('sino', { x, y: y - G / 2 }, 'exclamacao'), presoA: 'carroca' }],
+  }
+}
+
+/** De quem leva até o que ele leva, em casas: o Caio, a tocha dele e o sino da carroça. */
+function oQueVaiJunto(): number[] {
+  const { tokens, lights, pins } = mapa()
+  const [carroca, caio] = ['carroca', 'caio'].map((id) => tokens.find((t) => t.id === id) ?? ficha(id, NaN, NaN))
+  const longe = (a: Pick<Token, 'x' | 'y'>, b: Pick<Token, 'x' | 'y'>): number => Math.round((Math.hypot(a.x - b.x, a.y - b.y) / G) * 100) / 100
+  return [longe(caio, carroca), longe(lights[0], caio), longe(pins[0], carroca)]
 }
 
 /** O lugar da ficha dentro do vagão, em casas. */
@@ -259,7 +277,8 @@ describe('o relógio do trem', () => {
     // O trem que a jogadora não vê não a leva: o oculto, e o que já abre debaixo do morro em que ela está. O guarda do mestre vai.
     useVidaStore.getState().definirFichasDosJogadores(new Set(['bia']))
     const oculto: Jeito = { trem: { secret: true } }
-    abrir(patio([noVagao('bia', oculto), noVagao('guarda', oculto)], oculto))
+    // Nem quando ela vai na carroça do guarda.
+    abrir(patio([noVagao('bia', oculto), { ...noVagao('guarda', oculto), veiculo: { lugares: 2, passageiros: ['bia'] } }], oculto))
     aToda()
     const parada = lugarDe('bia')
     tiques(12)
@@ -506,6 +525,34 @@ describe('o relógio do trem', () => {
     expect.soft(lugarDe('guarda'), 'trem oculto').toEqual({ x: antesDele.x + 2, y: antesDele.y, noTunel: undefined })
     expect.soft(avisos('guarda está debaixo do trem')).toBe(1)
     seguir('guarda')
+
+    // A carroça sai com quem está nela, a tocha dele e o sino; e no vagão o trem leva tudo, sem ninguém descer dela.
+    const junto = [0.5, 0, 0.5]
+    pararEmCimaDe('carroca', { mapa: comCarroca(naLinha('carroca')) })
+    expect.soft([vagaoDe('carroca'), vagaoDe('caio')], 'a carroça e o Caio saíram').toEqual([undefined, undefined])
+    expect.soft(oQueVaiJunto().map((casas, i) => Math.abs(casas - junto[i]) < 0.05), 'empurrada').toEqual([true, true, true])
+    expect.soft([avisos('O trem parou em cima de carroca'), avisos('O trem parou em cima de caio')]).toEqual([1, 0])
+    seguir('carroca')
+    abrir(patio([], { mapa: comCarroca(noVagao('carroca')) }))
+    const naEstacao = lugarDe('carroca')
+    aToda()
+    tiques(15)
+    expect.soft(Math.hypot((lugarDe('carroca').x ?? 0) - (naEstacao.x ?? 0), (lugarDe('carroca').y ?? 0) - (naEstacao.y ?? 0)) / G, 'a carroça viajou').toBeGreaterThan(3)
+    expect.soft(oQueVaiJunto(), 'no vagão').toEqual(junto)
+    expect.soft(daFicha('carroca')?.veiculo?.passageiros, 'no vagão').toEqual(['caio'])
+
+    // Linha dupla: o empurrão não a põe em cima do trem parado ao lado, nem no trilho vazio dele.
+    const dupla = ([['l', 10], ['l2', 14]] as const).map(([id, y]): Trilho => ({ id, tipo: 'carga', bitola: 1.4, pontos: emCasas([2, 20, 40, 60].map((x) => [x, y] as const)) }))
+    const indo: Trem = { ...TREM, ...SOZINHO, passa: true, pos: 1 }
+    for (const vizinho of [[{ ...TREM, id: 'outro', trilho: 'l2', pos: 1.65 }], []]) {
+      const nome = vizinho.length > 0 ? 'com trem ao lado' : 'trilho vazio ao lado'
+      pararEmCimaDe('bia', { mapa: { tokens: [ficha('bia', 30, 10.5)], trilhos: dupla, trens: [indo, ...vizinho] } })
+      const doMeio = dupla.map((l) => (maisPerto(linhaDoTrilho(l, G), daFicha('bia') ?? { x: 0, y: 0 })?.distancia ?? 0) / G)
+      expect.soft(Math.min(...doMeio), nome).toBeGreaterThan(2)
+      const noOutro = useTrensStore.getState().trens.get(chaveDoTrem('', 'outro'))
+      expect.soft(noOutro === undefined ? [] : quemVaiNoTrem(noOutro, mapa().tokens), nome).toEqual([])
+      seguir('bia')
+    }
 
     // Por que ele está parado: a ponta da linha, ou o outro trem.
     const reta: Trilho[] = [{ id: 'l', tipo: 'carga', bitola: 1.4, pontos: emCasas([[2, 10], [20, 10], [40, 10], [60, 10]]) }]
