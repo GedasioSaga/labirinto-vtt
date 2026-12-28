@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { vigiarViagens } from '../doApp/vigiaDaViagem'
+import { ADVENTURE_VERSION } from '../lib/adventure'
 import { createEmptyMap } from '../lib/mapFactory'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
-import { mundoComAViagem } from '../stores/viagemStore'
+import { mundoComAViagem, useViagemStore } from '../stores/viagemStore'
 import type { MapData, Pin, Token } from '../types/map'
 import { createHostSession, type HostWorld } from './hostSession'
+import { criarBancada, editorSerializado, semAventura } from './visaoDeTeste/visaoDeTeste.fixture'
+import { fichaParaTeste } from './visaoDeTeste/visaoDeTeste'
 
 /**
  * A VIAGEM na sessão (27/12/2026): o navio anda no porto e quem está no convés sente. As ISCAS são o nome, o id, a cena e o
@@ -50,6 +53,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   soltar()
+  semAventura()
   vi.useRealTimers()
 })
 
@@ -84,4 +88,31 @@ it('o navio anda: quem está no convés recebe uma mensagem curta e sem segredo;
   // Ninguém mexe em mapa nenhum: a parada vem do relógio.
   vi.advanceTimersByTime(PARA_PARAR_MS)
   expect(viagens(s.broadcast(mundo()).outbound)).toEqual([{ clientId: 'c-bia-2', msg: { type: 'fundo.viagem' } }])
+})
+
+it('na Visão de jogador o navio pilotado no teste anda para quem está no convés, para sozinho, e a mesa de verdade não muda', async () => {
+  const pilota = ficha('ficha-ana', 1025, 1025)
+  useMapStore.setState({
+    map: { ...porto, tokens: porto.tokens.map((t) => (t.id === pilota.id ? pilota : t.veiculo === undefined ? t : { ...t, veiculo: { ...t.veiculo, passageiros: [pilota.id] } })) },
+  })
+  useAdventureStore.setState({
+    adventure: { version: ADVENTURE_VERSION, id: 'av-viagem', name: 'Viagem', startSceneId: PORTO, scenes: [{ id: PORTO, name: 'Porto', file: 'porto/map.json' }, { id: CONVES, name: 'Conves', file: 'conves/map.json' }] },
+  })
+  const { controlador, jogarCom } = criarBancada()
+  try {
+    const janela = await jogarCom(pilota.id)
+    const mesa = editorSerializado()
+    expect(janela.conexao().requestMove(pilota.id, 1025, 1025 - 3 * CASA)).toBe(true)
+    await vi.waitFor(() => expect(controlador.estado().fantasma, 'andou só no teste').toMatchObject({ tokenId: pilota.id }))
+    // "Ver tela" de quem está lá dentro, na mesma janela: o navio ainda anda.
+    controlador.verTela(fichaParaTeste(conves.tokens[0], null))
+    await vi.waitFor(() => expect(janela.conexao().getState().ownTokens).toEqual(['ficha-bia']))
+    await vi.waitFor(() => expect(janela.conexao().getState().viagem).toEqual({ ritmo: 1, frente: 'direita', fundo: 60, balanco: 30, som: 50 }))
+    await vi.advanceTimersByTimeAsync(PARA_PARAR_MS)
+    await vi.waitFor(() => expect(janela.conexao().getState().viagem).toBeUndefined())
+    expect(editorSerializado()).toBe(mesa)
+    expect(useViagemStore.getState().porCena.size, 'quem está no convés da mesa de verdade não sente nada').toBe(0)
+  } finally {
+    controlador.fechar()
+  }
 })

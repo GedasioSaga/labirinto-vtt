@@ -1,7 +1,7 @@
 /**
  * A VIAGEM, regra pura (27/12/2026): dentro do veículo que anda, o fundo da cena corre, a tela balança e o motor soa. Aqui
  * estão as escolhas do mestre com a fábrica resolvida, a leitura do arquivo e a medida de quem está andando pelos passos.
- * Quem chama: `lib/vehicle.ts` (o dado), `doApp/vigiaDaViagem.tsx` (a medida), `stores/viagemStore.ts` e `net/viagemNoHost.ts`
+ * Quem chama: `lib/vehicle.ts` (o dado), `lib/veiculo/medidorDasViagens.ts` (a medida), `stores/viagemStore.ts` e `net/viagemNoHost.ts`
  * (o que a cena de dentro sente) e `components/veiculo/ViagemDoVeiculo.tsx` (o painel).
  */
 import type { FrenteNoMapaDeDentro, ModoDaViagem, ViagemDoVeiculo } from '../../types/mapa/fichas'

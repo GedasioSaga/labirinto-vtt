@@ -7,23 +7,15 @@
  */
 import { useEffect } from 'react'
 import { criarSomDaViagem } from '../lib/sons/viagem/somDaViagem'
-import { cenasDeDentro, veiculosComPorta } from '../lib/veiculo/mapaDeDentro'
+import { criarMedidorDasViagens } from '../lib/veiculo/medidorDasViagens'
 import { familiaDoFundo } from '../regras/fundoDaCena'
-import { comPasso, medir, ritmoQueVale, VEICULO_PARADO, viagemDaCena, viagemDe, type MedidaDoVeiculo, type RitmoDoVeiculo, type ViagemDaCena } from '../regras/veiculo/viagem'
 import { useAdventureStore } from '../stores/adventureStore'
 import { cenasCarregadas } from '../stores/aventura/seletores'
 import { mapChangeCause, useMapStore } from '../stores/mapStore'
 import { useViagemStore, viagemDaCenaAberta } from '../stores/viagemStore'
 
-interface VeiculoVisto {
-  readonly cena: string
-  readonly x: number
-  readonly y: number
-  readonly medida: MedidaDoVeiculo
-}
-
 export function vigiarViagens(): () => void {
-  let vistos = new Map<string, VeiculoVisto>()
+  const medidor = criarMedidorDasViagens()
   let espera: ReturnType<typeof setTimeout> | null = null
 
   /** `contaPassos`: a diferença de posição desde a última olhada é viagem. */
@@ -33,28 +25,9 @@ export function vigiarViagens(): () => void {
     const { activeSceneId, cache } = useAdventureStore.getState()
     const cenas = activeSceneId === null ? [] : cenasCarregadas(activeSceneId, useMapStore.getState().map, cache)
     const agora = Date.now()
-    const deAgora = new Map<string, VeiculoVisto>()
-    const ritmos = new Map<string, RitmoDoVeiculo>()
-    const porCena = new Map<string, ViagemDaCena>()
-    let conferirEm = Number.POSITIVE_INFINITY
-    for (const { cena, token } of veiculosComPorta(cenas)) {
-      if (cena.sceneId === null) continue
-      const antes = vistos.get(token.id)
-      const casas = contaPassos && antes?.cena === cena.sceneId ? Math.hypot(token.x - antes.x, token.y - antes.y) / cena.map.grid : 0
-      const comOPasso = casas > 0 ? comPasso(antes?.medida ?? VEICULO_PARADO, casas, agora) : (antes?.medida ?? VEICULO_PARADO)
-      const { medida, conferirEm: volta } = medir(comOPasso, agora)
-      if (volta !== null) conferirEm = Math.min(conferirEm, volta)
-      deAgora.set(token.id, { cena: cena.sceneId, x: token.x, y: token.y, medida })
-      const viagem = token.veiculo?.viagem
-      const ritmo = ritmoQueVale(viagemDe(viagem).modo, medida.ritmo)
-      if (ritmo === 0) continue
-      ritmos.set(token.id, ritmo)
-      const sente = viagemDaCena(viagem, medida.ritmo)
-      if (sente !== null) for (const dentro of cenasDeDentro(cenas, cena.sceneId, token)) porCena.set(dentro, sente)
-    }
-    vistos = deAgora
+    const { ritmos, porCena, conferirEm } = medidor.olhar(cenas, agora, () => contaPassos)
     useViagemStore.getState().definir(ritmos, porCena)
-    if (conferirEm < Number.POSITIVE_INFINITY) espera = setTimeout(() => olhar(false), Math.max(0, conferirEm - agora))
+    if (conferirEm !== null) espera = setTimeout(() => olhar(false), Math.max(0, conferirEm - agora))
   }
 
   /** O mapa e a cena aberta trocam em duas gravações: no meio delas a conta juntaria o mapa de uma com o nome da outra. */
