@@ -88,7 +88,7 @@ describe('o quadro lido sem o tldraw', () => {
     // O arquivo mexido à mão, com uma moldura dentro dela mesma, não trava nem some.
     const emLaco = lerFoto(loja([moldura('a', 'A', 'shape:b', 0, 0), moldura('b', 'B', 'shape:a', 0, 900), cartao('c', 'shape:a', 0, 0)]))
     expect(emLaco.molduras.map(({ nome }) => nome)).toEqual(['A', 'B'])
-    expect(lerFoto(null)).toEqual({ molduras: [], cartoes: [], escritos: [] })
+    expect(lerFoto(null)).toEqual({ molduras: [], cartoes: [], escritos: [], imagens: [] })
   })
 
   it('a busca acha nome de quadro, de moldura e texto, sem acento, no formato de hoje e no do Grimório', () => {

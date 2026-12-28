@@ -1,0 +1,19 @@
+/*
+ * AS IMAGENS DO QUADRO COM O MOSTRAR (MostrarImagens.tsx): a miniatura à esquerda, e ao lado o botão e o que vai. Cabe na página
+ * do Livro do mestre (262 px) e no painel da sessão.
+ */
+.pr-imagens { display: flex; flex-direction: column; gap: var(--lb-space-2); }
+.pr-imagens > .pr-quieto { margin: 0; }
+.pr-imagens__para { display: flex; align-items: center; gap: var(--lb-space-2); min-width: 0; font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.pr-imagens__para > .pr-hoje__escolha { flex: 1; min-width: 0; }
+.pr-imagens__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--lb-space-3); }
+.pr-imagens__uma { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: var(--lb-space-3); }
+.pr-imagens__lugar { display: grid; place-items: center; width: 84px; }
+.pr-imagens__mini { position: relative; display: block; max-width: 100%; overflow: hidden; border-radius: var(--lb-radius-sm); background: var(--lb-gr-hover); }
+.pr-imagens__mini[data-redonda] { border-radius: 50%; }
+.pr-imagens__mini[data-vazia] { background: none; border: 1px dashed var(--lb-gr-filete); }
+.pr-imagens__mini > img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; }
+.pr-imagens__ao-lado { min-width: 0; user-select: none; }
+.pr-imagens__andamento { margin: 2px 0 0; font-size: var(--lb-font-size-sm); line-height: 1.35; color: var(--lb-color-parchment); overflow-wrap: anywhere; user-select: text; }
+.pr-imagens__andamento:empty { display: none; }
+.pr-imagens__andamento[data-falhou] { color: var(--lb-color-ember); }

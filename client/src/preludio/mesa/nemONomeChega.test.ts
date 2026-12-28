@@ -137,9 +137,9 @@ const COMO_POR: Readonly<Record<ComoVaiAoMapa | TipoParaOMapa, () => Promise<voi
   exclamacao: () => porSecoes('exclamacao'),
   interrogacao: () => porSecoes('interrogacao'),
 }
-/** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
+/** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`) e a imagem do quadro (`mostrarImagem.test.ts`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
 const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 'nada'>> = {
-  'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'fazer-mapa': 'mapa',
+  'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'mostrar-imagem': 'mostra', 'fazer-mapa': 'mapa',
   ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada', 'retrato-no-boneco': 'nada',
 }
 
@@ -179,7 +179,7 @@ beforeAll(async () => {
     revelados: new Map([['camp', { revelado, soLeitura: null }]]),
     // A linha do tempo é só do mestre: nem o segredo dela, nem o nome de uma era, têm por onde sair.
     tempo: { tempo: { formato: 1, eras: [{ id: 'era-isca', nome: 'ISCA-ERA', campanhaId: 'camp' }], faixas: [], eventos: [{ id: 'ev-isca', titulo: 'ISCA-EVENTO', quando: { era: 'era-isca', ano: 1524 }, verbetes: ['vb-praca'], resumo: 'ISCA-RESUMO', segredo: true, campanhaId: 'camp' }] }, soLeitura: null },
-    // O quadro da sessão do mapa aberto também é só do mestre: a moldura em que ele nasceu, e o que está escrito nela.
+    // O quadro da sessão do mapa aberto também é só do mestre: a moldura em que ele nasceu, e o que está escrito e posto nela.
     mapasDasMolduras: [{ chave: 'm', quadroId: 'q-isca', molduraId: 'shape:m', moldura: 'ISCA-MOLDURA', sceneId: 'ISCA-CENA', itens: ocultos.map((um) => um.id) }],
     sessoesDasCenas: [{ chave: 'm', sceneId: 'ISCA-CENA', sessaoId: 'ISCA-SESSAO' }],
     relerDoDisco: async () => undefined,
@@ -187,7 +187,8 @@ beforeAll(async () => {
   const leitura = {
     molduras: [{ formaId: 'shape:m', nome: 'ISCA-MOLDURA', dentroDe: null }],
     cartoes: ocultos.map((um) => ({ formaId: `shape:${um.id}`, verbeteId: um.id, molduraId: 'shape:m' })),
-    escritos: (['nota', 'texto', 'seta'] as const).map((tipo) => ({ formaId: `shape:${tipo}`, tipo, texto: `ISCA-QUADRO-${tipo}` })),
+    escritos: (['nota', 'texto', 'seta'] as const).map((tipo) => ({ formaId: `shape:${tipo}`, tipo, texto: `ISCA-QUADRO-${tipo}`, molduraId: tipo === 'seta' ? null : 'shape:m' })),
+    imagens: [{ formaId: 'shape:ISCA-IMAGEM', molduraId: 'shape:m', midia: 'midia/ISCA-MIDIA.png', proporcao: 1 }],
   }
   useQuadros.setState({ lista: { t: 'pronta', quadros: [{ id: 'q-isca', nome: 'ISCA-QUADRO', campanhaId: 'camp', sessaoId: null, contagem: null, leitura, planta: false, aviso: null, lixeira: null }] } })
   for (const por of Object.values(COMO_POR)) await por()

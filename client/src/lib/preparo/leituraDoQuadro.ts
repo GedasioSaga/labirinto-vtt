@@ -1,14 +1,15 @@
 import { textoPlano } from './enciclopedia'
+import { imagemDoRegistro, type ImagemDoQuadro } from './imagemDoQuadro'
 import { ehRegistro } from './molde'
 import { registrosDaFoto, verbeteDoRegistro } from './quadros'
 import type { TextoRico } from './tipos'
 
 /**
  * O QUE ESTÁ ESCRITO E POSTO NUM QUADRO, lido da foto sem o tldraw (28/12/2026):
- * as molduras na ordem de leitura, em qual delas cada cartão está, e o texto das
- * notas, dos textos soltos e das setas. A aba Roteiro, a busca, o "Nos quadros"
- * do verbete e o "Citar o quadro" leem daqui: a ordem é uma só. Só lê, e tudo o
- * que sai daqui é do mestre.
+ * as molduras na ordem de leitura, em qual delas cada cartão, texto e imagem está,
+ * e o que dizem as notas, os textos soltos e as setas. A aba Roteiro, a busca, o
+ * "Nos quadros" do verbete e o "Citar o quadro" leem daqui: a ordem é uma só. Só
+ * lê, e tudo o que sai daqui é do mestre.
  */
 
 export interface MolduraLida {
@@ -32,6 +33,13 @@ export interface EscritoLido {
   readonly formaId: string
   readonly tipo: 'nota' | 'texto' | 'seta'
   readonly texto: string
+  /** `null` = fora de qualquer moldura. A seta liga duas coisas e não mora em nenhuma: também `null`. */
+  readonly molduraId: string | null
+}
+
+export interface ImagemLida extends ImagemDoQuadro {
+  readonly formaId: string
+  readonly molduraId: string | null
 }
 
 export interface LeituraDoQuadro {
@@ -39,7 +47,10 @@ export interface LeituraDoQuadro {
   readonly molduras: readonly MolduraLida[]
   /** Moldura por moldura, na mesma ordem; os soltos no fim. */
   readonly cartoes: readonly CartaoLido[]
+  /** Na mesma ordem dos cartões; as setas no fim. */
   readonly escritos: readonly EscritoLido[]
+  /** Na mesma ordem dos cartões. */
+  readonly imagens: readonly ImagemLida[]
 }
 
 type Registro = Record<string, unknown>
@@ -78,11 +89,19 @@ function lugarDe(forma: Registro, formas: ReadonlyMap<string, Registro>): Lugar 
   return { acima, pagina }
 }
 
+/** O lado da nota do tldraw (`NOTE_SIZE`): ela não guarda largura nem altura, só a escala e quanto o texto a esticou. */
+const LADO_DA_NOTA = 200
+
+function medidasDa(forma: Registro): { readonly largura: number; readonly altura: number } {
+  const props = ehRegistro(forma.props) ? forma.props : {}
+  if (forma.type !== 'note') return { largura: numeroOuZero(props.w), altura: numeroOuZero(props.h) }
+  const escala = numeroOuZero(props.scale) || 1
+  return { largura: LADO_DA_NOTA * escala, altura: (LADO_DA_NOTA + numeroOuZero(props.growY)) * escala }
+}
+
 /** O retângulo da forma na página: os 4 cantos, com o giro e o lugar dela e de cada pai. */
 function caixaNaPagina(forma: Registro, acima: readonly Registro[]): Caixa {
-  const props = ehRegistro(forma.props) ? forma.props : {}
-  const largura = numeroOuZero(props.w)
-  const altura = numeroOuZero(props.h)
+  const { largura, altura } = medidasDa(forma)
   const xs: number[] = []
   const ys: number[] = []
   for (const [cantoX, cantoY] of [[0, 0], [largura, 0], [largura, altura], [0, altura]] as const) {
@@ -160,7 +179,9 @@ interface MolduraNaPagina extends MolduraLida, ComCaixa {
   readonly pagina: string
 }
 
-interface CartaoNaPagina extends CartaoLido, ComCaixa {
+/** O que pode estar dentro de uma moldura: um cartão, um texto ou uma imagem. */
+interface NaMoldura extends ComCaixa {
+  readonly molduraId: string | null
   readonly pagina: string
 }
 
@@ -173,8 +194,8 @@ function ordemDasPaginas(registros: readonly Registro[], usadas: Iterable<string
   return [...new Set(usadas)].sort((a, b) => Number(!indices.has(a)) - Number(!indices.has(b)) || compararTexto(indices.get(a) ?? '', indices.get(b) ?? ''))
 }
 
-/** A moldura do cartão: a mais de dentro em que ele está; pousado só por cima, a menor debaixo dele (a mesma regra do "Fazer um mapa daqui"). */
-function molduraDoCartao(caixa: Caixa, { acima, pagina }: Lugar, molduras: readonly MolduraNaPagina[]): string | null {
+/** A moldura da forma: a mais de dentro em que ela está; pousada só por cima, a menor debaixo dela (a mesma regra do "Fazer um mapa daqui"). */
+function molduraDaForma(caixa: Caixa, { acima, pagina }: Lugar, molduras: readonly MolduraNaPagina[]): string | null {
   const dela = acima.find((pai) => pai.type === 'frame')
   if (dela !== undefined) return typeof dela.id === 'string' ? dela.id : null
   if (acima.length > 0) return null
@@ -187,31 +208,53 @@ function molduraDoCartao(caixa: Caixa, { acima, pagina }: Lugar, molduras: reado
 
 export function lerRegistros(registros: readonly Registro[]): LeituraDoQuadro {
   const formas = new Map<string, Registro>()
-  for (const registro of registros) if (registro.typeName === 'shape' && typeof registro.id === 'string') formas.set(registro.id, registro)
+  const arquivos = new Map<string, Registro>()
+  for (const registro of registros) {
+    if (typeof registro.id !== 'string') continue
+    if (registro.typeName === 'shape') formas.set(registro.id, registro)
+    else if (registro.typeName === 'asset') arquivos.set(registro.id, registro)
+  }
 
   const molduras: MolduraNaPagina[] = []
-  const comVerbete: { readonly formaId: string; readonly verbeteId: string; readonly lugar: Lugar; readonly caixa: Caixa }[] = []
-  const escritos: EscritoLido[] = []
+  const comVerbete: Omit<CartaoLido, 'molduraId'>[] = []
+  const comTexto: Omit<EscritoLido, 'molduraId'>[] = []
+  const setas: EscritoLido[] = []
+  const comImagem: Omit<ImagemLida, 'molduraId'>[] = []
   for (const [formaId, forma] of formas) {
     const props = ehRegistro(forma.props) ? forma.props : {}
     const verbeteId = verbeteDoRegistro(forma)
-    if (forma.type === 'frame' || verbeteId !== null) {
+    if (verbeteId !== null) {
+      comVerbete.push({ formaId, verbeteId })
+      continue
+    }
+    if (forma.type === 'frame') {
       const lugar = lugarDe(forma, formas)
-      const caixa = caixaNaPagina(forma, lugar.acima)
-      if (verbeteId !== null) comVerbete.push({ formaId, verbeteId, lugar, caixa })
-      else {
-        const mae = lugar.acima.find((pai) => pai.type === 'frame')?.id
-        molduras.push({ formaId, nome: typeof props.name === 'string' ? props.name.trim() : '', dentroDe: typeof mae === 'string' ? mae : null, pagina: lugar.pagina, caixa })
-      }
+      const mae = lugar.acima.find((pai) => pai.type === 'frame')?.id
+      molduras.push({ formaId, nome: typeof props.name === 'string' ? props.name.trim() : '', dentroDe: typeof mae === 'string' ? mae : null, pagina: lugar.pagina, caixa: caixaNaPagina(forma, lugar.acima) })
+      continue
+    }
+    if (forma.type === 'image') {
+      comImagem.push({ formaId, ...imagemDoRegistro(forma, typeof props.assetId === 'string' ? arquivos.get(props.assetId) : undefined) })
       continue
     }
     const tipo = typeof forma.type === 'string' ? TIPO_DO_ESCRITO[forma.type] : undefined
     const texto = tipo === undefined ? '' : textoDaForma(props)
-    if (tipo !== undefined && texto !== '') escritos.push({ formaId, tipo, texto })
+    if (tipo === undefined || texto === '') continue
+    if (tipo === 'seta') setas.push({ formaId, tipo, texto, molduraId: null })
+    else comTexto.push({ formaId, tipo, texto })
   }
 
-  const cartoes = comVerbete.map(({ formaId, verbeteId, lugar, caixa }): CartaoNaPagina => ({ formaId, verbeteId, molduraId: molduraDoCartao(caixa, lugar, molduras), pagina: lugar.pagina, caixa }))
-  const paginas = ordemDasPaginas(registros, [...molduras, ...cartoes].map((um) => um.pagina))
+  /** Onde cada uma está, agora que todas as molduras são conhecidas. */
+  const comLugar = <T extends { readonly formaId: string }>(um: T): T & NaMoldura => {
+    const forma = formas.get(um.formaId) ?? {}
+    const lugar = lugarDe(forma, formas)
+    const caixa = caixaNaPagina(forma, lugar.acima)
+    return { ...um, molduraId: molduraDaForma(caixa, lugar, molduras), pagina: lugar.pagina, caixa }
+  }
+  const cartoes = comVerbete.map((um) => comLugar(um))
+  const textos = comTexto.map((um) => comLugar(um))
+  const imagens = comImagem.map((um) => comLugar(um))
+  const paginas = ordemDasPaginas(registros, [...molduras, ...cartoes, ...textos, ...imagens].map((um) => um.pagina))
 
   // A moldura de dentro vem logo depois da mãe, e não depois de todas as da página.
   const emOrdem: MolduraNaPagina[] = []
@@ -223,11 +266,16 @@ export function lerRegistros(registros: readonly Registro[]): LeituraDoQuadro {
   }
   for (const pagina of paginas) por(molduras.filter((moldura) => moldura.pagina === pagina && moldura.dentroDe === null))
 
-  const grupos = [...emOrdem.map(({ formaId }) => cartoes.filter((cartao) => cartao.molduraId === formaId)), ...paginas.map((pagina) => cartoes.filter((cartao) => cartao.molduraId === null && cartao.pagina === pagina))]
+  /** Moldura por moldura, na mesma ordem; os soltos no fim, página por página. */
+  const comoSeLe = <T extends NaMoldura>(todos: readonly T[]): T[] => {
+    const grupos = [...emOrdem.map(({ formaId }) => todos.filter((um) => um.molduraId === formaId)), ...paginas.map((pagina) => todos.filter((um) => um.molduraId === null && um.pagina === pagina))]
+    return grupos.flatMap((grupo) => emOrdemDeLeitura(grupo))
+  }
   return {
     molduras: emOrdem.map(({ formaId, nome, dentroDe }) => ({ formaId, nome, dentroDe })),
-    cartoes: grupos.flatMap((grupo) => emOrdemDeLeitura(grupo)).map(({ formaId, verbeteId, molduraId }) => ({ formaId, verbeteId, molduraId })),
-    escritos,
+    cartoes: comoSeLe(cartoes).map(({ formaId, verbeteId, molduraId }) => ({ formaId, verbeteId, molduraId })),
+    escritos: [...comoSeLe(textos).map(({ formaId, tipo, texto, molduraId }) => ({ formaId, tipo, texto, molduraId })), ...setas],
+    imagens: comoSeLe(imagens).map(({ caixa: _caixa, pagina: _pagina, ...imagem }) => imagem),
   }
 }
 

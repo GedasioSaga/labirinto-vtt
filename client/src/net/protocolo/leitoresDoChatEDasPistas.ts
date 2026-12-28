@@ -8,7 +8,7 @@ import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, isChatChannel } from '../../lib
 import { COLECAO_MAX_PARTES, COLECAO_NOME_MAX_LENGTH, type ColecaoPeca, type ColecaoProgresso, COLECOES_MAX } from '../../lib/colecao'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
-import { lerImagemDoChat } from '../../regras/imagemDoChat'
+import { lerAbrir, lerImagemDoChat } from '../../regras/imagemDoChat'
 import { lerTelaDaNarracao } from '../protocoloDaNarracao'
 import { type ChatEntry, type ChatHostMessage, type ClueEntry, type ClueHostMessage, type ColecoesMessage, type CondicoesCriadasMessage, type LetterHostMessage, type MapShareHostMessage, PARTY_MAX_MEMBERS } from './mensagensDoMestre'
 import { isNoteTime, isRoomName } from './leitoresDosRecados'
@@ -252,7 +252,7 @@ export function parseChatMessage(value: unknown): ChatHostMessage | null {
     case 'chat.msg': {
       const { channel } = value
       const msg = parseChatEntry(value.msg)
-      return isChatChannel(channel) && msg !== null ? { type: 'chat.msg', channel, msg, ...lerTelaDaNarracao(msg, value.tela) } : null
+      return isChatChannel(channel) && msg !== null ? { type: 'chat.msg', channel, msg, ...lerTelaDaNarracao(msg, value.tela), ...lerAbrir(msg.fromMaster === true, msg.imagem, value.abrir) } : null
     }
     case 'chat.delete': {
       const { channel, id } = value
