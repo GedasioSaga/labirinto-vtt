@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type JSX, type KeyboardEvent } from 'react'
-import { CENTRO, LADO, LETRAS, linhaFechada, type CartelaDoBingo } from '../../../regras/cassino/bingo/cartela'
+import { CENTRO, LADO, LETRAS, lugaresPremiados, type CartelaDoBingo, type PremioDoBingo } from '../../../regras/cassino/bingo/cartela'
 
 /**
  * AS CARTELAS DELA, de papel: o dedo carimba o número, tenha ele saído ou não, em todas as cartelas de uma vez. A casa não
@@ -9,8 +9,8 @@ import { CENTRO, LADO, LETRAS, linhaFechada, type CartelaDoBingo } from '../../.
 interface CartelasProps {
   cartelas: readonly CartelaDoBingo[]
   marcados: ReadonlySet<number>
-  /** Só na cartela que fechou: os números que saíram, para acender o caminho. */
-  premiada?: ReadonlySet<number>
+  /** O prêmio que ela acabou de levar: acende só a cartela que o fechou. */
+  premiada?: { premio: PremioDoBingo; sairam: ReadonlySet<number> }
   aoTocar: (numero: number) => void
 }
 
@@ -23,7 +23,7 @@ const PASSO: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowLeft: -1, 
 function Cartela({ cartela, qual, quantas, marcados, premiada, aoTocar }: Omit<CartelasProps, 'cartelas'> & { cartela: CartelaDoBingo; qual: number; quantas: number }): JSX.Element {
   // Uma parada do Tab por cartela; dentro dela andam as setas.
   const [foco, setFoco] = useState(0)
-  const linha = premiada === undefined ? null : linhaFechada(cartela, premiada)
+  const acesos = premiada === undefined ? null : lugaresPremiados(cartela, premiada.sairam, premiada.premio)
   const andar = (e: KeyboardEvent<HTMLDivElement>): void => {
     const passo = PASSO[e.key]
     if (passo === undefined) return
@@ -41,7 +41,7 @@ function Cartela({ cartela, qual, quantas, marcados, premiada, aoTocar }: Omit<C
       {LETRAS.map((letra) => <b key={letra} data-letra={letra} aria-hidden="true">{letra}</b>)}
       {POR_FILEIRA.map((lugar, casa) => {
         const numero = cartela[lugar]
-        const acende = linha?.includes(lugar) || undefined
+        const acende = acesos?.includes(lugar) || undefined
         if (numero === 0) return <span key={lugar} className="bg-livre" data-acende={acende} aria-label="Centro livre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6.2 6.7.8-5 4.6 1.4 6.7-6-3.4-6 3.4 1.4-6.7-5-4.6 6.7-.8Z" /></svg></span>
         return (
           <button

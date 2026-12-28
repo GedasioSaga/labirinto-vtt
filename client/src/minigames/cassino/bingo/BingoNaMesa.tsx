@@ -206,7 +206,8 @@ export function BingoNaMesa({ cassino, acoes, reconectando = false, aoReconectar
   }, [emBatalha, maoDaFesta, tinhaRodada])
 
   const acertou = grito?.deu === 'certo' && (fase === 'conferindo' || fase === 'fim') ? grito : null
-  const premiada = useMemo(() => (acertou?.seu === true ? new Set(mesa?.sairam) : undefined), [acertou?.seu, mesa?.sairam])
+  const levou = acertou?.seu === true ? acertou.premio : undefined
+  const premiada = useMemo(() => (levou === undefined ? undefined : { premio: levou, sairam: new Set(mesa?.sairam) }), [levou, mesa?.sairam])
   const faixa = alarme !== null ? (alarme.seu === true ? 'Alarme falso!' : `${alarme.quem} gritou à toa!`) : fase === 'conferindo' && acertou !== null ? `${acertou.seu === true ? 'Você' : acertou.quem} gritou ${GRITO[acertou.premio]}` : ''
   const acesa = festejando(festa) && forcas.luzes > 0 ? festa.tamanho : 'nada'
   const linhaEmFesta = festa?.vez === FESTA_DA_LINHA

@@ -14,7 +14,7 @@ export const lista = (nomes: readonly string[]): string => (nomes.length < 2 ? (
 export function resultado({ encerrada, ganhou, meu, deGraca }: FotoDoBingo, item: string | undefined): string {
   const daLinha = meu?.linha === undefined ? '' : deGraca === true ? 'A linha foi sua. ' : `Você levou a linha: ${fichas(meu.linha)}. `
   if (encerrada === true) return `A rodada acabou antes da hora. ${daLinha}${deGraca === true || meu === undefined ? '' : 'As suas cartelas não foram cobradas.'}`.trim()
-  if (ganhou.bingo === undefined) return `${daLinha}Saíram as 75 bolas e ninguém gritou bingo. O prêmio ficou com a casa.`
+  if (ganhou.bingo === undefined) return `${daLinha}Saíram as 75 bolas e ninguém gritou bingo.${deGraca === true ? '' : ' O prêmio ficou com a casa.'}`
   const { nomes, bola } = ganhou.bingo
   if (meu?.bingo !== undefined) {
     if (deGraca === true) return `Bingo com ${bola} bolas! Desta vez foi seu.`

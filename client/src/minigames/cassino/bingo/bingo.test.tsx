@@ -172,7 +172,8 @@ describe('a tela do bingo', () => {
     expect({ saldo: texto('.cas-saldo strong'), recado: texto('.cas-recado'), botao: botao('BINGO!')?.disabled }).toEqual({ saldo: '105', recado: 'Tarde demais: a linha já tinha dono.', botao: false })
 
     const doFim = { ...comigo, sairam: [...sairam, 61], fase: 'fim' as const, premio: 'bingo' as const }
-    await diz(foto({ ...doFim, ganhou: { linha, bingo: { nomes: ['Ana', 'Bia'], bola: 5 } }, meu: { custo: 4, linha: 9, bingo: 13 } }, { faltaMs: 9_000, conta: { ...CONTA, saldo: 118 } }))
+    await diz(foto({ ...doFim, ganhou: { linha, bingo: { nomes: ['Ana', 'Bia'], bola: 5 } }, meu: { custo: 4, linha: 9, bingo: 13 }, grito: grito({ n: 5, premio: 'bingo', deu: 'certo', seu: true }) }, { faltaMs: 9_000, conta: { ...CONTA, saldo: 118 } }))
     expect({ saldo: texto('.cas-saldo strong'), recado: texto('.cas-recado') }).toEqual({ saldo: '118', recado: 'Bingo com 5 bolas! Você ganhou 22 fichas.' })
+    expect(document.querySelectorAll('.bg-cartela [data-acende]'), 'no bingo só acende a cartela cheia, e não a linha de antes').toHaveLength(0)
   })
 })

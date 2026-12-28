@@ -29,8 +29,8 @@
 .bg-apelido { position: absolute; left: 47%; top: 43.4%; width: 48%; margin: 0; color: #ffdf9a; font: 600 italic 3cqw/1.15 var(--display); text-align: center; text-wrap: balance; transition: opacity 160ms ease; }
 .bg-apelido[data-some] { opacity: 0; }
 
-.bg-espera { position: absolute; left: 54%; top: 21%; width: 41.5%; margin: 0; display: flex; justify-content: space-between; }
-.bg-espera b { display: grid; place-items: center; width: 18%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 30%, var(--letra-clara) 8%, var(--letra) 56%, var(--letra-escura)); color: #fff; font: 700 4.4cqw/1 var(--sans); }
+.bg-espera { position: absolute; left: 57%; top: 21%; width: 35.5%; margin: 0; display: flex; justify-content: space-between; }
+.bg-espera b { display: grid; place-items: center; width: 18%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 30%, var(--letra-clara) 8%, var(--letra) 56%, var(--letra-escura)); color: #fff; font: 700 4cqw/1 var(--sans); }
 .bg-espera b:is([data-letra='N'], [data-letra='O']) { color: var(--tinta); }
 
 .bg-antes { position: absolute; left: 65%; top: 53.4%; width: 26%; display: flex; gap: 4%; }

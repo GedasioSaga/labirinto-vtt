@@ -598,7 +598,7 @@ export function criarBingoNoHost(ctx: ContextoDoBingo): BingoNoHost {
       const vence = venceEm(mesa)
       const naHora = (hora: number): number => hora + mesa.atraso
       return {
-        confirmou: mesa.donos.has(lugar.playerId),
+        confirmou: mesa.fase !== 'fim' && mesa.donos.has(lugar.playerId),
         sentado: estaNaMesa(mesa),
         mesa: fotoDe(mesa, lugares, { playerId: MESTRE_NO_BINGO, jogando: true }),
         ...(vence === null || mesa.parouEm !== null ? {} : { proximaEm: naHora(vence) }),

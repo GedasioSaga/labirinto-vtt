@@ -59,9 +59,10 @@ export function fechouNa(cartela: CartelaDoBingo, sairam: readonly number[], pre
   return Number.isFinite(bola) ? bola : null
 }
 
-/** Os lugares da linha que fechou primeiro, para a cartela acender o caminho. */
-export const linhaFechada = (cartela: CartelaDoBingo, sairam: ReadonlySet<number>): readonly number[] | null =>
-  LINHAS.find((linha) => linha.every((i) => cartela[i] === 0 || sairam.has(cartela[i]))) ?? null
+const CHEIA: readonly number[] = Array.from({ length: LADO * LADO }, (_, i) => i)
+/** Os lugares que fecharam o prêmio, para a cartela acender: uma linha, ou ela inteira. `null` = esta não fechou. */
+export const lugaresPremiados = (cartela: CartelaDoBingo, sairam: ReadonlySet<number>, premio: PremioDoBingo): readonly number[] | null =>
+  (premio === 'linha' ? LINHAS : [CHEIA]).find((lugares) => lugares.every((i) => cartela[i] === 0 || sairam.has(cartela[i]))) ?? null
 
 /** O que o cantador diz junto do número. */
 export const APELIDOS: Readonly<Record<number, string>> = {
