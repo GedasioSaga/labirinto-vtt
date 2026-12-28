@@ -17,6 +17,7 @@ import { PassagemDaJogadora } from './vista/PassagemDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
 import { jogoPorCima } from './AvisoDeViagem'
+import { ImagemMostrada } from './imagemMostrada/ImagemMostrada'
 import { NarracaoNaTela } from './narracao/NarracaoNaTela'
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
@@ -390,6 +391,7 @@ export function Session(props: SessionProps) {
         {telasPorCima({ ...estadoEFerramentas, ...revelacaoECartoes, ...props, ...fichasEInventario, ...documentos, ...pinoAbertoEPuzzle, ...medidaEConversa, state })}
         <CampanhaDoJogador campanha={state.campanha} acoes={connection} />
         <NarracaoNaTela narracoes={state.narracoes} comJogo={jogoPorCima(state)} acoes={connection} />
+        <ImagemMostrada mostradas={state.imagensMostradas} comJogo={jogoPorCima(state)} antesDeVer={revelacaoECartoes.fecharRevelacao} acoes={connection} />
       </PlayerErrorBoundary>
     )
   }
