@@ -240,6 +240,7 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
    * quem chegar depois a lê. O nome vem escrito pela tela: a sessão nunca sabe de que ficha ele saiu.
    * `narrador` e `naTela` (26/12/2026): a fala do Narrador sobe na tela de quem a recebe agora. O `tela` vai no envelope, e
    * a linha guardada não o tem; a imagem sem legenda não tem o que subir.
+   * `abrirImagem` (28/12/2026): do mesmo jeito, a imagem sobe grande na tela de quem recebe a linha agora.
    */
   function masterChatSend(raw: string, opcoes?: OpcoesDaFalaNaSessao): HostResult & { sent: boolean } {
     const legenda = cleanChatText(raw)
@@ -251,6 +252,7 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
     if (npc !== undefined && !isRoomName(npc)) return { outbound: [], sent: false }
     const narrador = opcoes?.narrador === true && npc === undefined
     const tela = narrador && legenda !== '' ? opcoes.naTela : undefined
+    const abrir = imagem === undefined ? undefined : opcoes?.abrirImagem
     const world = opcoes?.cena === undefined ? null : toWorld(opcoes.cena.mundo)
     // `null` = o Global.
     const scene = opcoes?.cena?.key ?? null
@@ -264,7 +266,7 @@ export function criarCorreioEChatNaSessao(ctx: ContextoDoCorreioEChat) {
     keepChatEntry(scene === null ? globalChat : sceneChat(scene), entry)
     const channel: ChatChannel = scene === null ? 'global' : 'cena'
     const ouvem = [...byClient].filter(([, otherId]) => hears(otherId))
-    for (const [otherClient, otherId] of ouvem) outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel, msg: chatEntryFor(entry, otherId), ...(tela === undefined ? {} : { tela }) } })
+    for (const [otherClient, otherId] of ouvem) outbound.push({ clientId: otherClient, msg: { type: 'chat.msg', channel, msg: chatEntryFor(entry, otherId), ...(tela === undefined ? {} : { tela }), ...(abrir === undefined ? {} : { abrir }) } })
     if (tela !== undefined) narracao.anotarNaTela(entry.id, ouvem.map(([, otherId]) => otherId))
     return { outbound, chatChanged: true, chatAppended: { sceneKey: scene, entry: copyChatEntry(entry) }, sent: true }
   }

@@ -189,3 +189,5 @@ import '../cartaoDoPino/PlayerBalcao'
 import '../../components/eco/EcoNoMapa'
 // O PÓRTICO DETECTOR: a luz vermelha por cima do mapa (`detector.css`).
 import '../../components/detector/DetectorNoMapa'
+// A imagem que o mestre mostrou: o aviso com "Ver" (`imagemMostrada.css`).
+import '../imagemMostrada/ImagemMostrada'

@@ -4,7 +4,7 @@ import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
 import { agruparSaude, type GrupoDaSaude } from './gruposDaSaude'
 import { aplicarResposta, desfazerResposta, opcoesDoGrupo, podeGravar, respostaNaCarta, respostaPadrao, type AntesDaCarta, type IdDaOpcao, type RespostaDoLote } from './respostasDaSaude'
 import { cartaoDaFicha, corrigirCampo, lerSaude, type CampoDaSaude } from './saude'
-import { atributoDaCarta, contagemDaCarta, fichaDoKit, fichasComTextos, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS, numeroDaCarta, valorDaCarta, type NomeDaIdeia } from './saudeEmLote.testkit'
+import { atributoDaCarta, contagemDaCarta, FAMILIAS_DE_SENTIDO, fichaDoKit, fichasComTextos, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS, numeroDaCarta, valorDaCarta, type NomeDaIdeia } from './saudeEmLote.testkit'
 
 /** O que o app recomenda para cada ideia, o que o mestre responde e como a carta `n` tem de ficar (o número e o atributo dela). */
 const RESPOSTAS: Record<NomeDaIdeia, { recomenda: IdDaOpcao | null; responde: IdDaOpcao; campo: string; fica: (n: number) => string }> = {
@@ -156,5 +156,25 @@ describe('Corrigir em lote: as respostas', () => {
     const noFio = paraOFio(corrigida.personagens[0])
     expect(noFio.abas.habilidades.map((carta) => [carta.id, carta.campos.tempo])).toEqual([['aberta', '2 vezes por batalha']])
     expect(JSON.stringify(noFio)).not.toContain('Golpe guardado')
+  })
+
+  it('condição, negação, fração, sentido contrário ou número que depende nunca vêm com resposta marcada; a carta que destoa começa desmarcada, com o motivo', () => {
+    const recomendada = (campo: CampoDaSaude, texto: string) => opcoesDoGrupo(gruposDe(fichasComTextos(campo, [texto]))[0], SISTEMA_ONE_PIECE).find((opcao) => opcao.recomendada)?.id ?? null
+    const lidos = FAMILIAS_DE_SENTIDO.flatMap(({ campo, certa, iguais, destoam }) => [certa, ...iguais, ...destoam].map((texto) => `${texto}: ${recomendada(campo, texto)}`))
+    expect(lidos).toEqual(FAMILIAS_DE_SENTIDO.flatMap(({ certa, palpite, iguais, destoam }) => [...[certa, ...iguais].map((texto) => `${texto}: ${palpite}`), ...destoam.map((texto) => `${texto}: null`)]))
+
+    // Mesmo que duas ideias caíssem na mesma pergunta: a que destoa vem com aviso (a tela a deixa desmarcada), e a frase dela é guardada.
+    const naPergunta = (campo: CampoDaSaude, modelo: string, texto: string, opcao: IdDaOpcao, novo = '') => {
+      const [grupo] = gruposDe(fichasComTextos(campo, [modelo]))
+      const [outro] = gruposDe(fichasComTextos(campo, [texto]))
+      const resultado = respostaNaCarta({ ...respostaPadrao(grupo, opcao), novo }, outro.modelo, SISTEMA_ONE_PIECE)
+      return 'semJeito' in resultado ? resultado.semJeito : [resultado.aviso, resultado.sobra]
+    }
+    expect(naPergunta('custo', 'até 30 de SP', 'Devolve 10 de SP para ele', 'custoSp')).toEqual(['Esta fala de devolver, e a da pergunta não.', true])
+    expect(naPergunta('custo', 'Perde 15 de vida ao usar', 'Recupera 15 de vida ao usar', 'custoHp')).toEqual(['Esta fala de recuperar, não de perder.', true])
+    expect(naPergunta('custo', 'Gasta 10 de SP', 'Gasta 10 de SP se estiver molhado', 'custoSp')).toEqual(['Esta também fala de condição.', true])
+    expect(naPergunta('custo', 'Gasta 10 de SP', 'Gasta 10 de SP no mar', 'custoSp')).toEqual(['Esta não diz o mesmo que a da pergunta.', true])
+    // "Escrever eu mesmo" ensina por uma carta: a de outra ação não vira Bônus calada.
+    expect(naPergunta('acao', 'ção Bônus', 'cao simples', 'escrever', 'Ação Bônus')).toEqual(['Esta fala de Ação Simples, não de Ação Bônus.', true])
   })
 })

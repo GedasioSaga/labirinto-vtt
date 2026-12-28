@@ -89,7 +89,7 @@ const CHEGA: Readonly<Record<MesaDaRevelacao, string>> = {
 }
 
 /** Revelar chega agora? Na janela separada, pelo que a mesa contou; na tela cheia, direto. */
-function useMesaDaRevelacao(campanhaId: string | null): MesaDaRevelacao {
+export function useMesaDaRevelacao(campanhaId: string | null): MesaDaRevelacao {
   const naJanela = useMesaNaJanela((estado) => estado.ligada)
   const daJanela = useMesaNaJanela((estado) => estado.estado?.sala)
   const aqui = usePreludioNaMesa((estado) => estado.sala)

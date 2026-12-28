@@ -12,6 +12,7 @@ import { useContasDoJogo, type ContaDoJogo } from '../revelar/contas'
 import { bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
 import { CitadosSemNome, useNomesSemLink } from '../revelar/CitadosSemNome'
 import { useCartoesDaSessao } from './cartoesDaSessao'
+import { MostrarImagens } from './MostrarImagens'
 import { MarcarERevelar, MostrarOVerbete, OpcaoDeMostrar, umClique } from './MostrarOVerbete'
 import './sessoes.css'
 
@@ -514,24 +515,26 @@ function Sugestoes({ rotulo, verbetes, aMais = 0, aoPor }: { rotulo: string; ver
   )
 }
 
-// ─── O cartão escolhido no quadro ────────────────────────────────────────────
+// ─── O cartão ou a imagem escolhida no quadro ────────────────────────────────
 
 type OEscolhidoProps = Pick<ItemProps, 'campanhaId' | 'bloqueio' | 'porAlvo' | 'contas' | 'aoAbrir'> & { itens: readonly ParaRevelar[] }
 
-/** O topo do painel: escolher outro cartão troca o nome, sem fechar. Se ele já está na lista, vale a forma e o público que a lista pede. */
+/**
+ * O topo do painel: escolher outro cartão ou imagem troca o que está aqui, sem fechar. O cartão que já está na lista usa a forma
+ * e o público que ela pede; a imagem não entra em lista nenhuma, só se mostra (`MostrarImagens`).
+ */
 function OEscolhido({ itens, ...resto }: OEscolhidoProps) {
   const escolha = useEscolhaNoQuadro((estado) => estado.escolha)
   const verbete = usePreludio((estado) => (escolha.t === 'cartao' ? estado.verbetes.get(escolha.verbeteId) : undefined))
-  if (verbete === undefined || verbete.tipo === 'sessao') {
+  if (escolha.t === 'imagem') {
     return (
-      <p className="pr-quieto">
-        {escolha.t === 'imagem'
-          ? 'Imagem solta não se mostra por aqui. Com ela escolhida, aperte Espaço: ela vira um verbete, e o cartão dele aparece neste lugar.'
-          : verbete === undefined
-            ? 'Clique num cartão do quadro para mostrar só ele.'
-            : 'A sessão é só sua: ela não se mostra aos jogadores.'}
-      </p>
+      <div className="pr-hoje__escolhido pr-hoje__imagem">
+        <MostrarImagens key={escolha.formaId} imagens={[{ formaId: escolha.formaId, ...escolha.imagem }]} campanhaId={resto.campanhaId} rotulo="Imagem escolhida no quadro" />
+      </div>
     )
+  }
+  if (verbete === undefined || verbete.tipo === 'sessao') {
+    return <p className="pr-quieto">{verbete === undefined ? 'Clique num cartão ou numa imagem do quadro para mostrar só aquilo.' : 'A sessão é só sua: ela não se mostra aos jogadores.'}</p>
   }
   return (
     <ul className="pr-hoje__lista pr-hoje__escolhido" aria-label="Escolhido no quadro">

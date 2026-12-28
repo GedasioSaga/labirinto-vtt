@@ -7,6 +7,8 @@ import { lerCalendario } from '../../regras/calendario/leitor'
 import { DIA_MAXIMO } from '../../regras/calendario/limitesDaAgenda'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { midiaDoPacote } from '../../lib/preparo/pacoteDoJogador'
+import { lerRecorteDaImagem, type RecorteDaImagem } from '../../regras/imagemDoChat'
+import type { JogadorNaMesa, ParaQuemVaiAImagem } from '../../stores/imagemAosJogadoresStore'
 import type { LigaCena, LigaFicha, TipoDeVerbete } from '../../lib/preparo/tipos'
 import { lerOndeEsta, type OndeEsta } from '../estado/lugar'
 import type { RespostaDoNaoSalvo } from '../mesa/ponte'
@@ -28,8 +30,9 @@ import type { RespostaDoNaoSalvo } from '../mesa/ponte'
  * `gravou` (resposta ao `salvar-agora`), `por-no-mapa` (P3: a seção que o
  * mestre vai cravar no mapa com um clique), `cancelar-por` e `ler-agora` (P4: o
  * "Ler agora" de um "!" da lista "Na mesa"), `ir-a-ficha` (o link de ficha de
- * um cartão do quadro: escolher o boneco dela no mapa aberto) e `estou-em` (a
- * cada mudança de lugar, para o painel ao lado do mapa abrir onde a janela fechou).
+ * um cartão do quadro: escolher o boneco dela no mapa aberto), `mostrar-imagem`
+ * (uma imagem solta do quadro na tela dos jogadores) e `estou-em` (a cada mudança
+ * de lugar, para o painel ao lado do mapa abrir onde a janela fechou).
  * Da mesa para o Prelúdio: `estado` (mapa, cena e pino selecionado), `pong`,
  * `abrir-verbete` (o "Abrir no Prelúdio" do mapa, com a seção do pino ligado),
  * `abrir-lugar` (o painel ao lado do mapa passou para a janela: abre onde ele estava),
@@ -80,8 +83,8 @@ export interface EstadoDaMesa {
   readonly cena: { readonly id: string; readonly nome: string } | null
   /** O pino selecionado no mapa, se um pino (e só ele) está selecionado. */
   readonly pino: { readonly id: string; readonly nome: string } | null
-  /** A sala está aberta aos jogadores, e de que campanha é o mapa (`null` = de nenhuma). Ausente = mesa fechada. */
-  readonly sala?: { readonly campanhaId: string | null }
+  /** A sala está aberta aos jogadores, de que campanha é o mapa (`null` = de nenhuma) e quem está nela. Ausente = mesa fechada. */
+  readonly sala?: { readonly campanhaId: string | null; readonly jogadores: readonly JogadorNaMesa[] }
   /** O dia em que o mapa aberto está, para a faixa do tempo. Ausente = ele não tem agenda. */
   readonly hoje?: HojeDaMesa
 }
@@ -110,6 +113,16 @@ export interface SecaoParaOMapa {
 export interface VerbeteParaOMapa {
   readonly verbeteId: string
   readonly formaId: string
+}
+
+/**
+ * "MOSTRAR ESTA IMAGEM": só o endereço do conteúdo na pasta do Prelúdio, o corte e para quem. O nome do arquivo nem está aqui
+ * para ir junto, e os bytes a mesa lê do disco.
+ */
+export interface ImagemAMostrar {
+  readonly midia: string
+  readonly recorte?: RecorteDaImagem
+  readonly para: ParaQuemVaiAImagem
 }
 
 export type ComoVaiAoMapa = 'token' | 'item' | 'lugar'
@@ -174,6 +187,8 @@ export type PedidoDoPreludio =
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'fazer-mapa'; readonly pedido: number; readonly mapa: PedidoDeMapa }
   /** "Usar também no boneco": o retrato da forma nos bonecos daquele verbete que estão na cena. `conferir` = só pergunta se há algum. */
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'retrato-no-boneco'; readonly pedido: number; readonly fonte: VerbeteParaOMapa; readonly conferir: boolean }
+  /** "Mostrar esta imagem": a mesa a põe no chat e a abre na tela dos jogadores. Responde com `resposta`. */
+  | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'mostrar-imagem'; readonly pedido: number; readonly imagem: ImagemAMostrar }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'estou-em'; readonly onde: OndeEsta }
 
 export type RecadoDaMesa =
@@ -314,6 +329,22 @@ export function lerPedidoDeMapa(valor: unknown): PedidoDeMapa | null {
   return nomeValido(pasta.nova, NOME_MAX) ? { chave, nome, pasta: { nova: pasta.nova }, fundo: midia } : null
 }
 
+function lerParaQuem(valor: unknown): ParaQuemVaiAImagem | null {
+  if (valor === 'todos') return valor
+  return ehRegistro(valor) && idDoMapaValido(valor.so) ? { so: valor.so } : null
+}
+
+/** O corte torto recusa o pedido: sem ele iria a imagem inteira, com o que o mestre cortou. */
+export function lerImagemAMostrar(valor: unknown): ImagemAMostrar | null {
+  if (!ehRegistro(valor)) return null
+  const midia = midiaDoPacote(valor.midia)
+  const para = lerParaQuem(valor.para)
+  if (midia === null || para === null) return null
+  if (valor.recorte === undefined) return { midia, para }
+  const recorte = lerRecorteDaImagem(valor.recorte)
+  return recorte === null ? null : { midia, recorte, para }
+}
+
 function lerItemNaMesa(valor: unknown): ItemNaMesa | null {
   if (!ehRegistro(valor)) return null
   const { pinoId, nome, kind, chave, sceneId, cena } = valor
@@ -401,6 +432,10 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
       const fonte = lerVerbeteParaOMapa(dado.fonte)
       return fonte === null || typeof dado.conferir !== 'boolean' || !numeroValido(dado.pedido) ? null : { ...envelope, tipo: 'retrato-no-boneco', pedido: dado.pedido, fonte, conferir: dado.conferir }
     }
+    case 'mostrar-imagem': {
+      const imagem = lerImagemAMostrar(dado.imagem)
+      return imagem === null || !numeroValido(dado.pedido) ? null : { ...envelope, tipo: 'mostrar-imagem', pedido: dado.pedido, imagem }
+    }
     case 'estou-em': {
       const onde = lerOndeEsta(dado.onde)
       return onde === null ? null : { ...envelope, tipo: 'estou-em', onde }
@@ -418,6 +453,20 @@ function lerHoje(valor: unknown): HojeDaMesa | null {
   if (pastaId !== null && !idDePastaValido(pastaId)) return null
   const calendario = valor.calendario === null ? null : lerCalendario(valor.calendario)
   return calendario === undefined ? null : { dia, calendario, pastaId }
+}
+
+/** Teto da lista de quem está na mesa: bem acima de uma mesa real. */
+export const JOGADORES_NO_FIO_MAX = 64
+
+/** Uma lista torta vira vazia: o "para quem" fica só com "todos", e o resto do estado vale. */
+function lerJogadores(valor: unknown): readonly JogadorNaMesa[] {
+  if (!Array.isArray(valor) || valor.length > JOGADORES_NO_FIO_MAX) return []
+  const jogadores: JogadorNaMesa[] = []
+  for (const um of valor) {
+    if (!ehRegistro(um) || !idDoMapaValido(um.id) || !nomeValido(um.nome, NOME_MAX) || typeof um.agora !== 'boolean') return []
+    jogadores.push({ id: um.id, nome: um.nome, agora: um.agora })
+  }
+  return jogadores
 }
 
 function lerEstado(valor: unknown): EstadoDaMesa | null {
@@ -443,7 +492,7 @@ function lerEstado(valor: unknown): EstadoDaMesa | null {
   const estado: EstadoDaMesa = { mapa: mapaLido, cena: cenaLida, pino: pinoLido, ...(hoje === null ? {} : { hoje }) }
   if (sala === undefined) return estado
   if (!ehRegistro(sala) || (sala.campanhaId !== null && !idDoMapaValido(sala.campanhaId))) return null
-  return { ...estado, sala: { campanhaId: sala.campanhaId } }
+  return { ...estado, sala: { campanhaId: sala.campanhaId, jogadores: lerJogadores(sala.jogadores) } }
 }
 
 /** O Prelúdio lê o que veio da mesa. `null` = ignorar. */
