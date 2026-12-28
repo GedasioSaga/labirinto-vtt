@@ -5,6 +5,7 @@ import { lerOpcoesDoBingo } from '../../regras/cassino/bingo/opcoes'
 import { lerPartesDaFesta } from '../../regras/cassino/festa'
 import { PECAS_DO_CASSINO } from '../../regras/cassino/maquinas'
 import { NIVEIS_DO_CASSINO } from '../../regras/cassino/niveis'
+import { lerOpcoesDoPachinko } from '../../regras/cassino/pachinko/opcoes'
 import { DIFICULDADES_ALQUIMIA, MINIGAME_ALQUIMIA_PADRAO, receitasLidas, type MinigameAlquimia } from '../../minigames/alquimia/tipos'
 import { lerPuzzleDoArquivo } from '../../puzzles/leitor'
 import type { MinigamePuzzle } from '../../puzzles/tipos'
@@ -206,6 +207,7 @@ function lerCassinoDoArquivo(valor: object): MinigameCassino {
   const premioItemId = campoDoArquivo(valor, 'premioItemId')
   const partes = lerPartesDaFesta(campoDoArquivo(valor, 'partes'))
   const bingo = peca === 'bingo' ? lerOpcoesDoBingo(campoDoArquivo(valor, 'bingo')) : undefined
+  const pachinko = peca === 'pachinko' ? lerOpcoesDoPachinko(campoDoArquivo(valor, 'pachinko')) : undefined
   const forca = (campo: 'som' | 'festa') => {
     const lida = campoDoArquivo(valor, campo)
     return typeof lida === 'number' && Number.isInteger(lida) && lida >= 0 && lida < FORCA_CHEIA ? { [campo]: lida } : {}
@@ -222,6 +224,7 @@ function lerCassinoDoArquivo(valor: object): MinigameCassino {
     ...forca('festa'),
     ...(partes === undefined ? {} : { partes }),
     ...(bingo === undefined ? {} : { bingo }),
+    ...(pachinko === undefined ? {} : { pachinko }),
   }
 }
 

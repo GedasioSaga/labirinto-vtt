@@ -35,7 +35,8 @@ export const festejando = (festa: FestaEmCena | null): festa is FestaEmCena & { 
 
 export interface MaoNaFesta {
   segurar(vez: number, ms: number): void
-  comecar(vez: number, tamanho: TamanhoDaFesta): void
+  /** `semContar` = não há valor para subir: a placa já nasce inteira (a abertura da festa do pachinko). */
+  comecar(vez: number, tamanho: TamanhoDaFesta, semContar?: boolean): void
   /** Ela não quer esperar a contagem: o valor inteiro e o fecho agora. */
   pular(): void
   /** Outra puxada: o que sobrou na bandeja some. */
@@ -56,12 +57,12 @@ export function useFestaEmCena(contagem: number, som: () => SomDaMaquina | null)
     [som],
   )
   const comecar = useCallback(
-    (vez: number, tamanho: TamanhoDaFesta) => {
+    (vez: number, tamanho: TamanhoDaFesta, semContar = false) => {
       if (tamanho === 'nada' || tamanho === 'devolveu') {
         setFesta(null)
         return
       }
-      const conta = contagemMs(tamanho, contagem)
+      const conta = semContar ? 0 : contagemMs(tamanho, contagem)
       som()?.comemora(tamanho, conta / 1000)
       setFesta({ vez, tamanho, fase: conta > 0 ? 'contando' : 'fecho', contagemMs: conta })
     },

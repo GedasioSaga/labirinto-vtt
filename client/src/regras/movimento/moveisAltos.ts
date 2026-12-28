@@ -34,7 +34,7 @@ const ALTOS: readonly TipoMobilia[] = [
   'estanteDeLivros', 'estanteDePocoes', 'estanteDeBussolas', 'estanteDeAdega', 'estanteDePneus', 'prateleiraDeDeposito', 'prateleiraDePotes', 'prateleiraDeToalhas',
   'prateleiraDeFrascos', 'prateleiraDeGarrafas', 'prateleiraDeCanos', 'garrafeira', 'garrafeiraB', 'garrafeiraC', 'garrafeiraDupla', 'gondola', 'gondolaB', 'escaninhoDeBarras',
   // Geladeiras, cabines e o que é fechado até em cima.
-  'geladeira', 'geladeiraDePortaDeVidro', 'vitrineRefrigerada', 'vitrineRefrigeradaB', 'camaraFrigorifica', 'boxDeChuveiro', 'baiaDePrivada', 'relogioDePe', 'damaDeFerro', 'jaulaDeChao', 'gaiolaSuspensa', 'camaDeDossel', 'beliche',
+  'geladeira', 'geladeiraDePortaDeVidro', 'vitrineRefrigerada', 'vitrineRefrigeradaB', 'camaraFrigorifica', 'boxDeChuveiro', 'baiaDePrivada', 'relogioDePe', 'damaDeFerro', 'jaulaDeChao', 'gaiolaSuspensa', 'camaDeDossel', 'beliche', 'armarioDeEvidencias',
   // Fornos e lareiras.
   'fornoDePao', 'fornoDePaoDeParede', 'fornoDeOleiro', 'fornalha', 'fornalhaDeAlquimista', 'lareira', 'lareiraDeCoifa', 'lareiraCentral', 'lareiraDeCima', 'caldeiraAVapor',
   // Estátuas grandes e o que tem o tamanho delas.
@@ -47,7 +47,7 @@ const ALTOS: readonly TipoMobilia[] = [
 
 const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaLisa', 'pilastraQuadrada', 'colunaComGlifos', 'colunaEgipcia', 'colunaDeDescarga', 'pilarComBraseiro', 'pilarDeOssos', 'pilarComTampa', 'mastroDeCima',
-  'elevadorAntigo', 'gradeDeCorredor', 'celaComGrade', 'portaoDeJaula', 'caldeiraColossal', 'chamineIndustrial', 'tubulaoVertical',
+  'elevadorAntigo', 'gradeDeCorredor', 'celaComGrade', 'celaModerna', 'portaoDeJaula', 'caldeiraColossal', 'chamineIndustrial', 'tubulaoVertical',
   // Prédios, fachadas e máquinas do tamanho de uma casa.
   'predioDeJanelas', 'sobradoDeArdosia', 'frontaoDeTemplo', 'estufaDeVidro', 'relogioEmblema', 'guindasteDeTorre', 'mastroDeSinais', 'tanqueDeVidro',
   'dinamoGigante', 'ventiladorGigante', 'cupulaBlindada', 'canhaoColossal',

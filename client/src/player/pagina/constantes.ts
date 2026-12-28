@@ -6,7 +6,7 @@ import type { RemoteLaser } from '../../lib/laser'
 import type { NoteEntry, ClueEntry } from '../../net/protocol'
 import type { DiceRollEntry } from '../../lib/dice'
 import type { EcoNaTela } from '../../lib/eco/desenhoDoEco'
-import type { Pin, Stair, RegionPoint, Token, AlturaDoPiso } from '../../types/map'
+import type { Pin, Prop, Stair, RegionPoint, Token, AlturaDoPiso } from '../../types/map'
 import type { VisitedPlace } from '../playerPlaces'
 import type { PersonalNote } from '../personalNotes'
 import type { PinTravelChoice } from '../../lib/pinTravelers'
@@ -29,6 +29,7 @@ export const NO_DESTINATIONS: DestinationMark[] = []
 export const NO_PLAYER_LASERS: RemoteLaser[] = []
 
 export const SEM_ECOS: readonly EcoNaTela[] = []
+export const SEM_OBJETOS: readonly Prop[] = []
 
 export const NO_NOTES: NoteEntry[] = []
 

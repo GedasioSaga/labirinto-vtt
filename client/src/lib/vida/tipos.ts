@@ -98,7 +98,7 @@ export interface Figurante {
    * olhar. Só nas áreas com zona (`gente/passo.ts`). Ausente = fica.
    */
   vaiEmbora?: 'sai' | 'chegou' | 'sem-saida'
-  /** Vai e vem na rua (B5): está só de passagem. Segue com o `vaiEmbora` até uma ponta da rua e sai, mesmo sem sobrar ninguém. */
+  /** Vai e vem na rua (B5): está só de passagem. Segue com o `vaiEmbora` até a beira do mapa ou uma porta e sai, mesmo sem sobrar ninguém. */
   dePassagem?: true
 }
 

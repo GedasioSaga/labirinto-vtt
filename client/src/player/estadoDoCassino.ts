@@ -1,7 +1,9 @@
 import type { BingoHostMessage } from '../net/protocoloDoBingo'
 import type { KenoHostMessage } from '../net/protocoloDoKeno'
+import type { PachinkoHostMessage } from '../net/protocoloDoPachinko'
 import { bingoNaVolta, receberBingo, semPedidoDeCartelas, temCartelaDeBingo, type BingoDoJogador } from './estadoDoBingo'
 import { kenoNaVolta, receberKeno, semPedido, temCartela, type KenoDoJogador } from './estadoDoKeno'
+import { jogouPachinko, pachinkoNaVolta, receberPachinko, type PachinkoDoJogador } from './estadoDoPachinko'
 import type { CassinoFestaMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, CassinoVoltarMessage, ContaNaTela, GiroNaTela } from '../net/protocoloDoCassino'
 
 /**
@@ -34,6 +36,8 @@ export interface CassinoDoJogador {
   keno?: KenoDoJogador
   /** Só no globo de bingo: a rodada como o mestre a mostra. */
   bingo?: BingoDoJogador
+  /** Só na máquina de pachinko: a foto da mesa e os trechos que o mestre mandou. */
+  pachinko?: PachinkoDoJogador
 }
 
 /** `reaberta`: o pedido é de uma mesa de antes, e as fichas na tela já são as de agora. */
@@ -94,7 +98,7 @@ export function textoDaRecusaDoCassino({ motivo, reaberta }: RecusaNaTela): stri
     case 'sumiu':
       return 'O mestre tirou esta peça do mapa. Suas fichas estão guardadas: pode sair.'
     case 'rodada':
-      return 'Suas fichas estão numa rodada de bingo. Espere ela acabar.'
+      return 'Suas fichas estão em outro jogo que ainda corre. Espere ele acabar.'
     case 'perdido':
       return 'A conexão caiu antes de o pedido chegar ao mestre. Nada foi cobrado: pode tentar de novo.'
     case 'semResposta':
@@ -114,7 +118,7 @@ export const pararDeEsperar = (atual: CassinoDoJogador): CassinoDoJogador => ({ 
 /** A peça de novo na tela que já a mostrava: o que dizer do que estava no ar. `null` = nada mudou para ela. */
 function oQueHouveNaVolta(mesma: CassinoDoJogador, { sessao, conta, vez }: CassinoMaquinaMessage): MotivoNaTela | null {
   const semResposta = mesma.recusa?.motivo === 'semResposta'
-  if (sessao !== mesma.sessao) return mesma.esperando || semResposta || conta.saldo !== mesma.conta.saldo || temCartela(mesma.keno) || temCartelaDeBingo(mesma.bingo) ? 'reaberta' : null
+  if (sessao !== mesma.sessao) return mesma.esperando || semResposta || conta.saldo !== mesma.conta.saldo || temCartela(mesma.keno) || temCartelaDeBingo(mesma.bingo) || jogouPachinko(mesma.pachinko) ? 'reaberta' : null
   const pedido = mesma.esperando ? mesma.vez : semResposta ? mesma.vez + 1 : 0
   return vez < pedido ? 'perdido' : null
 }
@@ -147,6 +151,15 @@ export function receberDoBingo(atual: CassinoDoJogador | undefined, msg: BingoHo
   return { ...(achada ? semRecusa : atual), bingo: receberBingo(atual.bingo, msg, agora), ...(msg.conta === undefined ? {} : { conta: msg.conta }) }
 }
 
+/** O pachinko aplicado ao estado. As fichas de `conta` são as do mapa do mestre: as que a tela mostra são as da cena, bola a bola. */
+export function receberDoPachinko(atual: CassinoDoJogador | undefined, msg: PachinkoHostMessage): CassinoDoJogador | undefined {
+  if (atual === undefined || atual.sessao !== msg.sessao) return atual
+  const { recusa: _recusa, ...semRecusa } = atual
+  // A bola saiu: o que o mestre tinha recusado antes já não vale.
+  const saiu = msg.type === 'pachinko.trecho' && msg.forca !== null
+  return { ...(saiu ? semRecusa : atual), pachinko: receberPachinko(atual.pachinko, msg), ...(msg.type === 'pachinko.pago' ? { conta: msg.conta } : {}) }
+}
+
 /** A mensagem do cassino aplicada ao estado. O que não é da peça que está na tela é atrasado, e cai. */
 export function receberCassino(atual: CassinoDoJogador | undefined, msg: Exclude<CassinoHostMessage, { type: 'cassino.festa' }>): CassinoDoJogador | undefined {
   if (msg.type === 'cassino.maquina') {
@@ -165,6 +178,7 @@ export function receberCassino(atual: CassinoDoJogador | undefined, msg: Exclude
       ...(giro === undefined ? {} : { giro }),
       ...(msg.peca === 'keno' ? { keno: kenoNaVolta(mesma?.keno, mesma?.sessao === msg.sessao) } : {}),
       ...(msg.peca === 'bingo' ? { bingo: bingoNaVolta(mesma?.bingo, mesma?.sessao === msg.sessao) } : {}),
+      ...(msg.peca === 'pachinko' ? { pachinko: pachinkoNaVolta(mesma?.pachinko) } : {}),
       ...(mesma === undefined || motivo === null ? {} : recusada(mesma, motivo)),
     }
   }

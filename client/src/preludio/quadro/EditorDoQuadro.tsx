@@ -32,6 +32,7 @@ import { mudarLigacoes, useBloqueioDasLigacoes } from '../estado/mudarLigacoes'
 import { agendarGravacaoDeFora, usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
 import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, UTILS_DOS_CARTOES, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
+import { useCampanhaDoQuadro } from './campanhaDoQuadro'
 import { chaveDaGravacaoDoQuadro, gravarQuadroAtual, lerQuadroAtual, useQuadros } from './estadoDosQuadros'
 import { exportarQuadro, type FormatoDeExportacao } from './exportarQuadro'
 import { GavetaDeVerbetes } from './GavetaDeVerbetes'
@@ -272,7 +273,7 @@ interface QuadroProntoProps extends Pick<EditorDoQuadroProps, 'aoVoltar' | 'cabe
 function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVoltar, cabeca, alvo }: QuadroProntoProps) {
   const travado = usePreludio((estado) => estado.travado)
   const verbetes = usePreludio((estado) => estado.verbetes)
-  const campanhaDoFiltro = usePreludio((estado) => estado.campanhaId)
+  const campanhaDaqui = useCampanhaDoQuadro(quadro)
   const recemCriado = useQuadros((estado) => estado.recemCriado === id)
   const [nome, setNome] = useState(quadro.nome)
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -704,7 +705,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     if (pedido.midia === null) return IMAGEM_SEM_ARQUIVO
     const imagem = editor.getShape(pedido.id)
     if (imagem === undefined) return 'A imagem não está mais no quadro.'
-    const mudanca = mudancaDaImagem(destino, pedido.midia, { verbetes: estado.verbetes, soLeitura: estado.soLeitura, campanha: quadro.campanhaId ?? campanhaDoFiltro })
+    const mudanca = mudancaDaImagem(destino, pedido.midia, { verbetes: estado.verbetes, soLeitura: estado.soLeitura, campanha: campanhaDaqui })
     if (mudanca.t === 'recusa') return mudanca.motivo
     const quem = mudanca.verbete.titulo || 'Sem nome'
     let texto: string
@@ -906,7 +907,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
         {comGaveta && editor !== null && (
           <GavetaDeVerbetes
             id={ID_DA_GAVETA}
-            campanhaId={quadro.campanhaId ?? campanhaDoFiltro}
+            campanhaId={campanhaDaqui}
             noQuadro={noQuadro}
             editavel={podePor}
             faltam={faltam}

@@ -1,3 +1,4 @@
+import { itemPorInteiro, mudarPorInteiro } from '../../regras/nomeDoVerbete'
 import type { CarriedItem } from '../../types/map'
 import { efeitoParaDar, itemParaDar, requisitosParaDar, type ItemDoCatalogo } from '../acervoDeItens'
 import type { CartaoDaFicha, Personagem } from '../personagem'
@@ -20,7 +21,8 @@ export function vagaComOEfeitoDoItem(vaga: CarriedItem, item: ItemFonte): Carrie
   if (vaga.itemId !== item.id) return vaga
   const { efeito: _antes, efeitoResumo: _fraseDeAntes, requisitos: _requisitosDeAntes, ...semEfeito } = vaga
   const nova: CarriedItem = { ...semEfeito, ...efeitoParaDar(item), ...requisitosParaDar(item) }
-  return JSON.stringify(nova) === JSON.stringify(vaga) ? vaga : nova
+  // Campo a campo, e não a vaga inteira: a que espera o "Revelar o resto" volta com os campos em outra ordem, e não mudou.
+  return mesmoValor(vaga.efeito, nova.efeito) && mesmoValor(vaga.efeitoResumo, nova.efeitoResumo) && mesmoValor(vaga.requisitos, nova.requisitos) ? vaga : nova
 }
 
 /** A ficha com as vagas do item atualizadas; nada a mudar = a mesma referência. */
@@ -58,7 +60,8 @@ function casoDa(vaga: CarriedItem, item: ItemFonte): CasoDaCopia {
 export function ensaiarCopias(personagens: readonly Personagem[], acervo: readonly ItemFonte[]): CopiaDoItem[] {
   const porId = new Map(acervo.map((item) => [item.id, item]))
   return personagens.flatMap((personagem) =>
-    (personagem.mochila ?? []).flatMap((vaga): CopiaDoItem[] => {
+    (personagem.mochila ?? []).flatMap((guardada): CopiaDoItem[] => {
+      const vaga = itemPorInteiro(guardada)
       const item = vaga.itemId === undefined ? undefined : porId.get(vaga.itemId)
       if (item === undefined || vagaComOEfeitoDoItem(vaga, item) === vaga) return []
       return [{ personagemId: personagem.id, personagemNome: personagem.nome, vagaId: vaga.id, itemId: item.id, caso: casoDa(vaga, item) }]
@@ -66,10 +69,11 @@ export function ensaiarCopias(personagens: readonly Personagem[], acervo: readon
   )
 }
 
+/** A vaga de um verbete mostrado só com o nome e o retrato segue o Acervo por inteiro, e o que chega dele continua com o mestre. */
 function fichaComAsVagas(personagem: Personagem, mudar: (vaga: CarriedItem) => CarriedItem): Personagem {
   const mochila = personagem.mochila
   if (mochila === undefined) return personagem
-  const nova = mochila.map(mudar)
+  const nova = mochila.map((vaga) => mudarPorInteiro(vaga, mudar))
   return nova.every((vaga, indice) => vaga === mochila[indice]) ? personagem : { ...personagem, mochila: nova }
 }
 

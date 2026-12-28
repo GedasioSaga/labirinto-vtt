@@ -1,4 +1,5 @@
 import { caixaDaAgua, pontoNaAgua } from '../../../lib/agua/forma'
+import { aguaDasRegioes } from '../../../lib/agua/regiaoDeAgua'
 import { ehCaminhoSobreAAgua, naPonteDoPiso } from '../../../lib/agua/regra'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import { pointInPolygonInclusive } from '../../../lib/roomNesting'
@@ -11,8 +12,8 @@ import { casasNaGrade } from './mancha'
 /*
  * QUE CASA É RUA (Cidade viva, B5): a mesma resposta no pincel (o que a pincelada aceita) e no passo (onde a gente pisa).
  * Vale a casa dentro do mapa, com o meio fora de toda Sala, inteira no aberto (ou, na rua cercada, inteira no lugar dela) e
- * fora da água. A ponte, o píer e o deck passam por cima da água, menos na Alta. A água secreta não conta: a gente
- * desviando do nada contaria à jogadora que ela existe.
+ * fora da água, a da ferramenta Água e a Região com "É água" (`lib/agua/regiaoDeAgua.ts`). A ponte, o píer e o deck passam
+ * por cima da água, menos na Alta. A água secreta não conta: a gente desviando do nada contaria à jogadora que ela existe.
  *
  * A pintura guardada não muda com o mapa: a casa construída por cima da rua sai desta conta sozinha, e apagada, volta.
  */
@@ -94,8 +95,10 @@ function montar(map: MapData, piso: number, espacos: EspacosDoPiso, pontes: read
   const [largura, altura] = [Math.ceil(map.width), Math.ceil(map.height)]
   const salas = salasDoPiso(map.regions, piso)
   const aguas = (map.aguas ?? []).flatMap((agua) => (agua.secret === true || pisoDe(agua) !== piso ? [] : [{ agua, ...caixaDaAgua(agua, grid) }]))
+  const naRegiaoDeAgua = aguaDasRegioes(map.regions, piso)
   /** O que a Sala e a água dizem de cada casa, guardado na primeira pergunta. 1 = nada contra; 2 = Sala; 3 = água. */
   const respostas = new Uint8Array(largura * altura)
+  const naPonteDaCasa = (coluna: number, linha: number, [dx, dy]: readonly [number, number]): boolean => naPonteDoPiso(pontes, piso, { x: (coluna + dx) * grid, y: (linha + dy) * grid })
   const responder = (coluna: number, linha: number, chave: number): number => {
     const meio = { x: (coluna + 0.5) * grid, y: (linha + 0.5) * grid }
     if (salas.some((s) => meio.x >= s.x0 && meio.x <= s.x1 && meio.y >= s.y0 && meio.y <= s.y1 && pointInPolygonInclusive(meio, s.points))) return 2
@@ -103,9 +106,10 @@ function montar(map: MapData, piso: number, espacos: EspacosDoPiso, pontes: read
       if (a.x0 > (coluna + 1) * grid || a.x1 < coluna * grid || a.y0 > (linha + 1) * grid || a.y1 < linha * grid) continue
       const bits = molhaPontos(a.agua, grid, coluna, linha, chave)
       if (bits === VISTA) continue
-      const seca = PONTOS_DA_CASA.every(([dx, dy], k) => (bits & (1 << k)) === 0 || (a.agua.nivel !== 'alta' && naPonteDoPiso(pontes, piso, { x: (coluna + dx) * grid, y: (linha + dy) * grid })))
+      const seca = PONTOS_DA_CASA.every((p, k) => (bits & (1 << k)) === 0 || (a.agua.nivel !== 'alta' && naPonteDaCasa(coluna, linha, p)))
       if (!seca) return 3
     }
+    if (naRegiaoDeAgua !== null && PONTOS_DA_CASA.some((p) => naRegiaoDeAgua((coluna + p[0]) * grid, (linha + p[1]) * grid) && !naPonteDaCasa(coluna, linha, p))) return 3
     return 1
   }
   return {

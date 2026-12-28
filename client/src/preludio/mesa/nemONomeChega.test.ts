@@ -19,9 +19,10 @@ import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
+import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio } from '../../lib/preparo/revelado'
-import type { Fluxo, TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type ParaQuem } from '../../lib/preparo/revelado'
+import { ARQUIVO_DO_REVELADO, type Fluxo, type Revelado, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { cassinoDaPeca } from '../../minigames/cassino/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { mapaComObjetoAberto, type AppliedObjetoAberto } from '../../net/objetoNoHost'
@@ -124,6 +125,7 @@ const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 
   ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada',
 }
 
+const QUANDO = '2026-12-24T11:00:00.000Z'
 let proximo = 0
 async function porUm(pedir: () => Promise<string | null>): Promise<void> {
   expect(await pedir()).toBeNull()
@@ -217,18 +219,22 @@ const PINO_DO_KENO = 'pino-do-keno'
 /** O globo de bingo, com o mesmo prêmio: a foto da rodada leva o nome de quem gritou e de quem ganhou. */
 const GLOBO: Prop = { ...CACA_NIQUEIS, id: 'globo-de-bingo', mobilia: 'globoDeBingo' }
 const PINO_DO_BINGO = 'pino-do-bingo'
+/** A máquina de pachinko, com o mesmo prêmio: a foto da mesa e cada bola são só dela. */
+const PACHINKO: Prop = { ...CACA_NIQUEIS, id: 'maquina-de-pachinko', mobilia: 'maquinaDePachinko' }
+const PINO_DO_PACHINKO = 'pino-do-pachinko'
 const PREMIO_DO_ACERVO = { id: 'item_verbete_vb-item', nome: 'ISCA-ITEM', descricao: 'ISCA-TEXTO' }
 const APOSTA = { valor: 1, linhas: 1 }
 /** Onde cada rolo para, para toda puxada sair com o prêmio grande: procurado nas fitas de verdade. */
 const PARADAS = [0, 1, 2].map((rolo) => Array.from({ length: 200 }, (_, i) => i / 200).find((onde) => girar('antigo', 'cassino', APOSTA, 0, () => onde).giro.rodadas[0]?.janela[rolo]?.[1] === 'sete') ?? 0)
 const comOCassino = (map: MapData): MapData => ({
   ...map,
-  props: [...map.props, CACA_NIQUEIS, PAINEL_DE_KENO, GLOBO],
+  props: [...map.props, CACA_NIQUEIS, PAINEL_DE_KENO, GLOBO, PACHINKO],
   tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, moedas: 50 } : um)),
   desafios: [
     { ...novoDesafio(PINO_DO_CASSINO, 'cassino', { tipo: 'objeto', propId: CACA_NIQUEIS.id }), minigame: { ...cassinoDaPeca('antigo'), premioItemId: PREMIO_DO_ACERVO.id } },
     { ...novoDesafio(PINO_DO_KENO, 'cassino', { tipo: 'objeto', propId: PAINEL_DE_KENO.id }), minigame: { ...cassinoDaPeca('keno'), premioItemId: PREMIO_DO_ACERVO.id } },
     { ...novoDesafio(PINO_DO_BINGO, 'cassino', { tipo: 'objeto', propId: GLOBO.id }), minigame: { ...cassinoDaPeca('bingo'), premioItemId: PREMIO_DO_ACERVO.id, bingo: { mostraFaltas: true } } },
+    { ...novoDesafio(PINO_DO_PACHINKO, 'cassino', { tipo: 'objeto', propId: PACHINKO.id }), minigame: { ...cassinoDaPeca('pachinko'), premioItemId: PREMIO_DO_ACERVO.id } },
   ],
   cassino: { modo: 'moedas', contas: [{ de: 'ana', nome: 'ana', compradas: 500 }] },
 })
@@ -238,7 +244,9 @@ const comOCassino = (map: MapData): MapData => ({
  * nasceu. Uma peça para cada lugar de onde ele sai sem o mestre entregar, mais o NPC que o entrega, tudo ao lado da Ana. Não
  * conta entre as coisas postas pelo Prelúdio.
  */
-const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao }
+/** O que ele é e faz, além do texto do verbete: a frase do efeito, a nota do mestre e a categoria também são dele. */
+const O_QUE_ELE_FAZ = { descricao: PREMIO_DO_ACERVO.descricao, categoria: 'ISCA-TEXTO-CATEGORIA', efeitoResumo: 'ISCA-TEXTO-EFEITO', notaDaVaga: 'ISCA-TEXTO-NOTA' }
+const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ }
 const aoLado = (id: string, resto: Partial<Prop> = {}): Prop => ({ id, src: '', x: 225, y: 185, width: 40, height: 40, rotation: 0, linkedMapPath: null, ...resto })
 const seColhe = (sai: ColheitaDoObjeto['sai']): ColheitaDoObjeto => ({ itens: [{ id: 'linha', item: DO_ACERVO, quantidade: 1 }], vezes: 'sempre', para: 'jogador', sai })
 function puzzleAoLado(id: string, mudanca: Partial<Puzzle>): Desafio {
@@ -254,9 +262,9 @@ const PUZZLES = [
   puzzleAoLado('receita', { futuro: { ...misturaPadrao(), modo: 'receita', ingredientes: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome }] } }),
   puzzleAoLado('estaleiro', { futuro: { ...barcoPadrao(), avarias: [{ id: 'casco', materiais: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome, quantidade: 1 }], escondida: false }] } }),
 ]
-const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
+const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
 /** A mesma mercadoria no balcão de uma loja da População: quem atende vende na hora, sem o mestre, e compra da mochila. */
-const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
+const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
 const LOJISTA: Token = { id: 'lojista', characterId: null, name: 'Lojista', x: 225, y: 275, size: 1, image: null }
 /** O que ela já leva sem saber o que é: a peça do verbete oculto, e a que o mestre escondeu à mão. */
 const SEM_SABER: readonly CarriedItem[] = [
@@ -361,7 +369,7 @@ const postas = () => [
   ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
   ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
   ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
-  ...[PINO_DO_CASSINO, PINO_DO_KENO, PINO_DO_BINGO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
+  ...[PINO_DO_CASSINO, PINO_DO_KENO, PINO_DO_BINGO, PINO_DO_PACHINKO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
 ]
 
 /** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
@@ -502,6 +510,9 @@ const GESTOS_NO_KENO = ['keno.apostar', 'keno.tirar', 'keno.vi']
 /** As cartelas e o grito na rodada que o globo mostrou à Ana. */
 const noBingo = (coisa: { id: string }, sala: Sala) => ({ ...naMaquina(coisa, sala), pinId: PINO_DO_BINGO, rodada: /"type":"bingo\.mesa","sessao":"[^"]+","mesa":{"rodada":"([^"]+)"/.exec(sala.saidas.join())?.[1], quantas: 1, sorte: 1, preco: 1, premio: 'linha' })
 const GESTOS_NO_BINGO = ['bingo.cartelas', 'bingo.gritar']
+/** A próxima bola da máquina que a Ana abriu. */
+const noPachinko = (coisa: { id: string }, sala: Sala) => ({ ...naMaquina(coisa, sala), pinId: PINO_DO_PACHINKO, n: sala.saidas.join().split('"type":"pachinko.trecho"').length, forca: 50 })
+const GESTOS_NO_PACHINKO = ['pachinko.andar', 'pachinko.ver']
 const GESTOS_NA_MAQUINA = ['cassino.girar', 'cassino.comprar', 'cassino.vender', 'cassino.pilha', 'cassino.voltar', 'cassino.sair']
 /** O que cada mensagem pede além do corpo de cima. */
 const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala) => Record<string, unknown>>> = {
@@ -544,6 +555,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, naMaquina])),
   ...Object.fromEntries(GESTOS_NO_KENO.map((type) => [type, naCartela])),
   ...Object.fromEntries(GESTOS_NO_BINGO.map((type) => [type, noBingo])),
+  ...Object.fromEntries(GESTOS_NO_PACHINKO.map((type) => [type, noPachinko])),
 }
 /** O que a Ana faz antes, para o pedido não morrer na porta. */
 const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
@@ -553,6 +565,7 @@ const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_CASSINO }, sala.mundo()))])),
   ...Object.fromEntries(GESTOS_NO_KENO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_KENO }, sala.mundo()))])),
   ...Object.fromEntries(GESTOS_NO_BINGO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_BINGO }, sala.mundo()))])),
+  ...Object.fromEntries(GESTOS_NO_PACHINKO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_PACHINKO }, sala.mundo()))])),
 }
 /** Mensagens que nada do Prelúdio alcança, uma a uma, com o porquê. Mensagem nova não está aqui nem acima: o teste cai. */
 const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
@@ -728,6 +741,70 @@ it('a imagem exportada para os jogadores e os nomes sugeridos para falar também
   expect(nomesParaFalar(mapaPosto, new Set(['ana', 'caio'])).join()).not.toContain('ISCA')
 })
 
+// ─── Só o nome e o retrato (28/12/2026) ──────────────────────────────────────
+
+/** Tudo o que é do verbete e não é o nome dele: o resumo, o nome da forma, as seções e a descrição do item. */
+const TEXTO_DO_VERBETE = /ISCA-\w+-(?:RESUMO|SECAO|FORMA)|ISCA-TEXTO/
+
+it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no fio; "Revelar o resto" os manda, e a revelação antiga vale igual', async () => {
+  const comRetrato = ocultos.map((um) => (um.tipo === 'item' ? { ...um, formas: um.formas.map((forma) => ({ ...forma, retrato: `midia/${'a'.repeat(64)}.png` })) } : um))
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), map: useMapStore.getState().map, posto: mapaPosto }
+  const soORosto = (para: ParaQuem) => comRevelacoes(antes.revelado, comRetrato.flatMap((um) => mudancasDoNomeERetrato(um, {}, revelacoesPorAlvo(antes.revelado), para)), QUANDO)
+  const naMesa = async (revelado: Revelado, verbetes: readonly Verbete[] = comRetrato) => {
+    await porNoPreludio(verbetes, revelado)
+    mapaPosto = useMapStore.getState().map
+  }
+
+  await naMesa(soORosto('todos'))
+  const { vazou, naoRodou } = varrerOMestre(TEXTO_DO_VERBETE)
+  expect({ vazou, naoRodou, pedidos: varrerOsJogadores(TEXTO_DO_VERBETE).vazou }).toEqual({ vazou: [], naoRodou: [], pedidos: [] })
+  const comONome = abrirSala(SEM_SABER).acabar()
+  for (const nome of ['ISCA-LUGAR', 'ISCA-PESSOA', 'ISCA-ITEM']) expect(comONome).toContain(`"${nome}"`)
+
+  // Só para a Ana: a mochila, o pino e a banca dela abrem o nome, e o texto continua fora.
+  await naMesa(soORosto(['conta-ana']))
+  const daAnaSo = abrirSala(SEM_SABER).acabar()
+  expect(daAnaSo).toContain('"ISCA-ITEM"')
+  expect(onde(TEXTO_DO_VERBETE, daAnaSo)).toBeNull()
+
+  // Ocultar a forma depois não é revelar: o texto do item segue com o mestre, também quando o arquivo volta do disco.
+  for (const para of ['todos', ['conta-ana']] as const) {
+    const guardado = ARQUIVO_DO_REVELADO.molde.ler(ARQUIVO_DO_REVELADO.molde.gravar(comRevelacoes(soORosto(para), [{ alvo: alvoDaForma('vb-item', 'f'), para: null }], QUANDO)), '')
+    if (!guardado.ok) throw new Error('o arquivo com a forma oculta não abriu')
+    await naMesa(guardado.valor)
+    const semAForma = abrirSala(SEM_SABER).acabar()
+    expect(semAForma).toContain('"ISCA-ITEM"')
+    expect(onde(TEXTO_DO_VERBETE, semAForma)).toBeNull()
+  }
+
+  // Outra forma do mesmo item, revelada inteira: o texto dele é o da primeira, que continua só com o nome e o retrato.
+  const comOutraForma = comRetrato.map((um) => (um.tipo === 'item' ? { ...um, formas: [...um.formas, ...um.formas.map((forma) => ({ ...forma, id: 'g', nome: 'Aceso', resumo: 'brilha no escuro', secoes: [] }))] } : um))
+  const aOutraInteira = comOutraForma.flatMap((um) => (um.tipo === 'item' ? mudancasDeTudo(um, { formaId: 'g' }, 'todos') : []))
+  await naMesa(comRevelacoes(soORosto('todos'), aOutraInteira, QUANDO), comOutraForma)
+  const comAOutra = abrirSala(SEM_SABER).acabar()
+  expect(comAOutra).toContain('brilha no escuro')
+  expect(onde(TEXTO_DO_VERBETE, comAOutra)).toBeNull()
+
+  // "Revelar o resto": o resumo chega, e o que o item é e faz volta para ele.
+  await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, 'todos')), QUANDO))
+  const inteiro = abrirSala().acabar()
+  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', ...Object.values(O_QUE_ELE_FAZ)]) expect(inteiro).toContain(chega)
+
+  // O arquivo de antes não tem o campo: a forma dele vai inteira, como sempre foi, e volta ao disco igual.
+  const doDisco = { formato: 1, revelacoes: [alvoDoVerbete('vb-pessoa'), alvoDaForma('vb-pessoa', 'f')].map((alvo) => ({ alvo, para: 'todos', quando: QUANDO })) }
+  const lido = ARQUIVO_DO_REVELADO.molde.ler(doDisco, '')
+  if (!lido.ok) throw new Error('o arquivo de antes não abriu')
+  expect(ARQUIVO_DO_REVELADO.molde.gravar(lido.valor)).toEqual(doDisco)
+  await naMesa(lido.valor)
+  const antigo = abrirSala().acabar()
+  expect(antigo).toContain('ISCA-PESSOA-RESUMO')
+  expect(antigo).not.toContain('ISCA-LUGAR')
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.map)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
 // ─── Renomeado antes de revelar ──────────────────────────────────────────────
 
 /** O título de antes, e o rótulo guardado nas menções. O resumo, a forma e a seção (`ISCA-PESSOA-RESUMO`) são texto, não cópia do título. */
@@ -742,7 +819,9 @@ let pecaDaEstante: Parameters<typeof colocarPecaDoAcervo>[0]
 /** O Prelúdio com os títulos novos e, se pedido, tudo revelado a todos. */
 async function noPreludio(verbetes: readonly Verbete[], revelar: boolean): Promise<void> {
   const alvos = revelar ? verbetes.flatMap((um) => [alvoDoVerbete(um.id), alvoDaForma(um.id, 'f'), alvoDaSecao(um.id, 'f', 's')]) : []
-  const revelado = comRevelacoes(usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), alvos.map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T11:00:00.000Z')
+  await porNoPreludio(verbetes, comRevelacoes(usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), alvos.map((alvo) => ({ alvo, para: 'todos' as const })), QUANDO))
+}
+async function porNoPreludio(verbetes: readonly Verbete[], revelado: Revelado): Promise<void> {
   const antes = usePreludioNaMesa.getState().mesa
   usePreludio.setState({ verbetes: new Map([...verbetes, REVELADO].map((um) => [um.id, um])), revelados: new Map([['camp', { revelado, soLeitura: null }]]) } as never) // idem
   await vi.waitUntil(() => usePreludioNaMesa.getState().mesa !== antes)

@@ -187,3 +187,5 @@ import '../narracao/NarracaoNaTela'
 import '../cartaoDoPino/PlayerBalcao'
 // O ECO DO MECANISMO: a poeira por cima do mapa (`eco.css`).
 import '../../components/eco/EcoNoMapa'
+// O PÓRTICO DETECTOR: a luz vermelha por cima do mapa (`detector.css`).
+import '../../components/detector/DetectorNoMapa'

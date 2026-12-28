@@ -17,6 +17,7 @@ import { criarConviteDoMinijogo } from './conviteDoMinijogo'
 import type { BingoAoVivo } from './bingoNoHost'
 import type { LugarNaRodada } from './esperaDaRodada'
 import type { KenoAoVivo } from './kenoNoHost'
+import type { PachinkoAoVivo } from './pachinkoNoHost'
 import type { CassinoFestaMessage, CassinoGestoMessage, CassinoGirarMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, ContaNaTela, GiroNaTela } from './protocoloDoCassino'
 
 /**
@@ -87,6 +88,8 @@ export interface CassinoAoVivo {
   keno?: KenoAoVivo
   /** Só no globo de bingo: a mesa como o mestre a vê (`bingoNoHost.ts`). */
   bingo?: BingoAoVivo
+  /** Só na máquina de pachinko: o placar dela na última gravação (`pachinkoNoHost.ts`). */
+  pachinko?: PachinkoAoVivo
 }
 
 /** O que a rodada do keno ou do bingo deu a quem estava nela. */
@@ -140,7 +143,8 @@ export interface CassinoNoHost {
   abrir(playerId: string, pinId: string, propId: string | null, peca: PecaNaHora, chamada: boolean): SaidaDoCassino[]
   /** A sessão que a página diz é de uma mesa de antes. A peça volta com as fichas de agora, e a contagem dos gestos segue da dela. */
   reabrir(playerId: string, pagina: Pick<CassinoGestoMessage, 'sessao' | 'vez' | 'pinId'>, propId: string | null, peca: PecaNaHora): SaidaDoCassino[]
-  abertaDe(playerId: string, sessao: string): { pinId: string; tokenId: string; chamada: boolean } | null
+  /** A peça que ela tem aberta. `convidada` = ainda não respondeu ao convite do mestre. */
+  abertaDe(playerId: string, sessao: string): { pinId: string; tokenId: string; chamada: boolean; convidada: boolean } | null
   gesto(playerId: string, msg: CassinoGestoMessage, peca: PecaNaHora): FeitoDoCassino
   sair(playerId: string, sessao: string): void
   recusar(playerId: string, motivo: CassinoMotivoDaRecusa): SaidaDoCassino[]
@@ -149,8 +153,8 @@ export interface CassinoNoHost {
   esquecer(playerId: string): void
   /** Vai junto de cada difusão: o prêmio que cresceu com a aposta de outra, e o que o mestre mexeu no painel (fichas, aposta mínima, prêmio, som). */
   contasQueMudaram(peca: (aberta: PecaAberta) => PecaNaHora | null): SaidaDoCassino[]
-  /** Quem está num painel de keno, ou num globo de bingo: a rodada é do `kenoNoHost` e do `bingoNoHost`, e o lugar de cada um é daqui. */
-  naRodada(qual: 'keno' | 'bingo'): LugarNaRodada[]
+  /** Quem está num painel de keno, num globo de bingo ou num pachinko: o jogo é do `<peça>NoHost`, e o lugar de cada um é daqui. */
+  naRodada(qual: 'keno' | 'bingo' | 'pachinko'): LugarNaRodada[]
   /** Ela aceitou o convite, ou confirmou uma cartela: quem o mestre chamou passa a jogar. */
   aprontar(playerId: string): void
   /** A rodada foi paga: a página dela recebe as fichas novas pela rodada, e não antes. Devolve como desfazer. */
@@ -333,7 +337,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
 
     abertaDe(playerId, sessao) {
       const lugar = lugarDe(playerId, sessao)
-      return lugar === null ? null : { pinId: lugar.pinId, tokenId: lugar.tokenId, chamada: lugar.chamada }
+      return lugar === null ? null : { pinId: lugar.pinId, tokenId: lugar.tokenId, chamada: lugar.chamada, convidada: lugar.status === 'convidada' }
     },
 
     gesto(playerId, msg, peca) {

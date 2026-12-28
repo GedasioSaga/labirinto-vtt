@@ -6,7 +6,7 @@
  * nem apaga ficha ganha, e gravar a mesma mudança duas vezes dá no mesmo.
  */
 import type { MapData, Token } from '../../types/map'
-import type { CassinoDaCena, ContaDoCassino, ModoDasFichas } from '../../types/mapa/cassino'
+import type { CassinoDaCena, ContaDoCassino, FestaGuardada, ModoDasFichas } from '../../types/mapa/cassino'
 import { MOEDAS_MAX } from '../../lib/troca'
 import { limitarNaFaixa, type Faixa } from '../faixa'
 
@@ -42,6 +42,24 @@ export function saldoDaConta(cassino: CassinoDaCena | undefined, conta: ContaDoC
 
 export function contaComSaldo(cassino: CassinoDaCena | undefined, conta: ContaDoCassino, saldo: number): ContaDoCassino {
   return modoDasFichas(cassino) === 'moedas' ? { ...conta, compradas: saldo } : { ...conta, mentira: saldo }
+}
+
+/** Uma ficha são cinco quintos: o preço de uma bola do pachinko é a aposta, em quintos. */
+export const QUINTOS_DA_FICHA = 5
+
+/** As fichas dela em quintos, com a sobra do pachinko. */
+export function quintosDaConta(cassino: CassinoDaCena | undefined, conta: ContaDoCassino): number {
+  return saldoDaConta(cassino, conta) * QUINTOS_DA_FICHA + (conta.pachinko?.[modoDasFichas(cassino)]?.quintos ?? 0)
+}
+
+/** A conta com o que o pachinko deixou: fichas inteiras no saldo, a sobra e a festa que não acabou à parte. */
+export function contaComPachinko(cassino: CassinoDaCena | undefined, conta: ContaDoCassino, quintos: number, festa: FestaGuardada | null): ContaDoCassino {
+  const modo = modoDasFichas(cassino)
+  const sobra = quintos % QUINTOS_DA_FICHA
+  const { pachinko: antes, ...resto } = contaComSaldo(cassino, conta, (quintos - sobra) / QUINTOS_DA_FICHA)
+  const { [modo]: _deste, ...doOutro } = antes ?? {}
+  const pachinko = { ...doOutro, ...(sobra === 0 && festa === null ? {} : { [modo]: { ...(sobra === 0 ? {} : { quintos: sobra }), ...(festa === null ? {} : { festa }) } }) }
+  return Object.keys(pachinko).length === 0 ? resto : { ...resto, pachinko }
 }
 
 /** De mentira e quase sem nada: o balcão dá outra pilha, e o mestre vê quantas já foram. */

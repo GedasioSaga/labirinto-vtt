@@ -1331,8 +1331,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     expect(catalogo).toHaveLength(532)
     // E a mesa de alquimia (23/12/2026), 1, no mesmo lugar.
     // As 18 da Marinha (25/12/2026) e as 23 do Cassino (26/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
-    // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia.
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 133 + 18 + 23)
+    // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia. E as 12 da delegacia (28/12/2026), depois dela.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 133 + 18 + 23)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1340,8 +1340,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
 
   it('a busca da ficha acha as três sucatas por "metal" (o mestre pediu "sucatas de metal") e por "sucata"', () => {
     const itens = TIPOS_NO_CATALOGO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
-    // O cadinho de fundição (15/12/2026) tem "metal fundido" nas palavras da busca: vem depois das três.
-    expect(acharObjetos(itens, 'metal').map((item) => item.tipo)).toEqual(['sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'cadinhoDeFundicao'])
+    // O cadinho de fundição (15/12/2026) tem "metal fundido" nas palavras da busca: vem depois das três. E o pórtico (28/12/2026), "detector de metal".
+    expect(acharObjetos(itens, 'metal').map((item) => item.tipo)).toEqual(['sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'cadinhoDeFundicao', 'porticoDetector'])
     // Por "sucata": as três pelo nome e, depois, os destroços, os escombros de pedra, os ossos, os quatro do
     // lote 11 (11/11/2026: a carroça quebrada, o barril quebrado, a viga caída e a armadura enferrujada) com a
     // caixa quebrada (16/11/2026), a armadura despedaçada do lote 15 (11/11/2026) e o crânio do lote 17
@@ -1388,6 +1388,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
       'alavancaDeParede', 'alavancaDeChao', 'painelDeAlavancas', 'manivelaDeValvula',
       // Da arte nova (22/12/2026), nos grupos Masmorra e armadilha e Templo e ruína.
       'teiaEsticada', 'casuloDeTeia', 'bocaDeCaverna', 'pilarComTampa', 'muroQuebrado',
+      // A delegacia (28/12/2026), no grupo Prisão e cela.
+      'celaModerna',
     ])
     const monumentos: TipoMobilia[] = ['pilar', 'blocoDeInscricoesAzul', 'blocoDeInscricoesVermelho', 'blocoDeInscricoesDourado']
     expect(monumentos.map((tipo) => GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo)).toEqual([
@@ -1437,9 +1439,9 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     ])
     // "Tesouro" contém "ouro": o diamante e as joias vêm pelo título do grupo, depois das quatro de ouro. O respiradouro
     // vulcânico (L09, 28/11/2026) tem "ouro" no nome (respirad-ouro): vem com as de ouro, pelo nome. A mala de couro e o
-    // cavalete de raspar couro (20/12/2026) também (c-ouro).
+    // cavalete de raspar couro (20/12/2026) também (c-ouro). E o bebedouro (28/12/2026: bebed-ouro).
     expect(acharObjetos(itens, 'ouro').map((item) => item.tipo)).toEqual([
-      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'respiradouroVulcanico', 'mala', 'cavaleteDeRasparCouro', 'moedasEmPilha', 'vagoneteTombado', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
+      'barraDeOuro', 'monteDeOuro', 'moedaDeOuro', 'monteDeMoedasDeOuro', 'respiradouroVulcanico', 'mala', 'cavaleteDeRasparCouro', 'bebedouro', 'moedasEmPilha', 'vagoneteTombado', 'diamante', 'monteDeDiamantes', 'joia', 'monteDeJoias',
     ])
     // CONSTRUÇÕES (12/11/2026): as duas torres são construções. A ficha do Objeto não as tem; a da Construção acha as
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).

@@ -1,0 +1,4 @@
+/* O pachinko no painel do mestre (28/12/2026): o nome, o número e a explicação, um embaixo do outro: ao lado do número o nome quebrava em três linhas. A tabela das contas é a do keno. */
+.pp-ajuste { display: grid; justify-items: start; gap: var(--lb-space-1); }
+.pp-ajuste .lb-ao-acionar__numero output { min-width: 62px; }
+.pp-ajuste small { color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-xs); }

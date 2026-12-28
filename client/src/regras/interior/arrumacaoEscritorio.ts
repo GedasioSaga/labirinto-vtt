@@ -226,10 +226,11 @@ function copistas(a: Comodo): boolean {
 /** D: a repartição: o balcão, quem espera de um lado, quem trabalha do outro. */
 const reparticao = (a: Comodo): boolean =>
   salaDeBalcao(a, {
-    balcao: { peca: a.variante.principal, tipo: 'balcao' },
+    balcao: { peca: a.variante.principal, tipo: tiposDa(a, a.variante.principal)[0] ?? 'balcao' },
     mesa: { peca: 'mesas', tipo: 'mesaComComputador' },
     cadeira: { peca: 'assentos', tipo: 'cadeiraGiratoria' },
     quantasMesas: Math.max(1, Math.round(a.casas / (a.opcoes.quantidade === 'pouca' ? 20 : 13))),
     espera: { peca: 'espera', tipo: tiposDa(a, 'espera')[0] ?? 'cadeiraDePlastico' },
+    arquivo: { peca: 'arquivos', tipo: tiposDa(a, 'arquivos')[0] ?? 'armarioDeFerro' },
     resto: [...daVariante(a, new Set(['espera', 'mesas'])), ...deCompletar(a)],
   })

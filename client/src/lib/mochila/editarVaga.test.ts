@@ -14,6 +14,12 @@ describe('o Editar da vaga', () => {
     // Outra vaga entrou depois do Editar: o Desfazer só devolve a Poção.
     const depois = [...(editada ?? []), { id: 'vaga_nova', nome: 'Mapa' }]
     expect(mochilaSemAMudanca(depois, POCAO.id, POCAO)).toEqual([CORDA, POCAO, { id: 'vaga_nova', nome: 'Mapa' }])
+
+    // Do verbete mostrado só com o nome e o retrato: o que o mestre escreve continua só dele, e outro nome não leva o texto junto.
+    const LUNETA: CarriedItem = { id: 'vaga_luneta', nome: 'Luneta', imagem: 'midia:abc', doVerbete: { verbeteId: 'vb', aindaOculto: { descricao: 'Mostra o fundo do mar.', categoria: 'Relíquia' } } }
+    const mudanca = { nome: 'Luneta', descricao: 'Mostra o porto.', categoria: 'Relíquia', preco: 90, quantidade: 1 }
+    expect(mochilaComAVagaEditada([LUNETA], LUNETA.id, mudanca)).toEqual([{ ...LUNETA, doVerbete: { verbeteId: 'vb', aindaOculto: { descricao: 'Mostra o porto.', categoria: 'Relíquia', preco: 90 } } }])
+    expect(mochilaComAVagaEditada([LUNETA], LUNETA.id, { ...mudanca, nome: 'Tubo velho', descricao: 'Mostra o fundo do mar.' })).toEqual([{ id: 'vaga_luneta', nome: 'Tubo velho', imagem: 'midia:abc', preco: 90 }])
   })
 
   it('recusa nome vazio e quantidade fora de 1 a 9999; a Corda que passa de 1 vira empilhável', () => {

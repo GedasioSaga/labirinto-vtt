@@ -116,6 +116,7 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
   const relogiosDasRodadas = [
     relogioDaRodada((session) => session.esperaDoKeno(), (session) => session.passoDoKeno(world())),
     relogioDaRodada((session) => session.esperaDoBingo(), (session) => session.passoDoBingo(world())),
+    relogioDaRodada((session) => session.esperaDoPachinko(), (session) => session.passoDoPachinko(world())),
   ]
 
   const notifyPescaIfChanged = () => {

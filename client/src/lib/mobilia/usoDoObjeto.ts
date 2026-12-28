@@ -114,6 +114,11 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   bancoDeEncosto: { papel: 'assento', lugares: 2, frente: SUL },
   // A mesa vem com as 6 cadeiras desenhadas, em volta.
   mesaRedondaDeSeis: { papel: 'mesa', frente: LADOS_DO_OBJETO, lugares: 6 },
+  // O escritório e a delegacia (28/12/2026). A `mesaDeEscritorio` é lugar de trabalhar, como a do computador, e não está aqui.
+  bancoDeEspera: { papel: 'assento', lugares: 3, frente: SUL },
+  mesaDeInterrogatorio: MESA_SOLTA,
+  // O público fica embaixo, do lado da testeira.
+  balcaoDeAtendimento: { papel: 'balcao', frente: SUL },
   // Os móveis de imagem das 8 salas (20/12/2026) que sentam ou apoiam: o uso vem da curadoria (`doMovelDeImagem/`).
   ...usosDosMoveisDasSalas(),
 }
