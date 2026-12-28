@@ -24,18 +24,18 @@ interface Nivel {
   sorteios: number
   /** De quanto em quanto ele se engana. */
   erro: number
-  /** 0 = não lê os outros; 1 = lê quem entrou e quem aumentou; 2 = lê também as apostas da mão e o costume de cada um. */
-  leitura: 0 | 1 | 2
+  /** Olha quem entrou, quem aumentou, as apostas da mão e o costume de cada um; sem isto, joga só pelas próprias cartas. */
+  leOsOutros: boolean
   blefe: number
   /** Quanto ele paga a mais do que devia. */
   frouxo: number
 }
 
 const NIVEIS: readonly Nivel[] = [
-  { sorteios: 120, erro: 0.2, leitura: 0, blefe: 0.02, frouxo: 0.06 },
-  { sorteios: 300, erro: 0.12, leitura: 1, blefe: 0.08, frouxo: 0.035 },
-  { sorteios: 600, erro: 0.04, leitura: 2, blefe: 0.16, frouxo: 0 },
-  { sorteios: 800, erro: 0, leitura: 2, blefe: 0.2, frouxo: 0 },
+  { sorteios: 120, erro: 0.2, leOsOutros: false, blefe: 0.02, frouxo: 0.06 },
+  { sorteios: 300, erro: 0.08, leOsOutros: false, blefe: 0.08, frouxo: 0.01 },
+  { sorteios: 600, erro: 0.04, leOsOutros: true, blefe: 0.16, frouxo: 0 },
+  { sorteios: 800, erro: 0, leOsOutros: true, blefe: 0.2, frouxo: 0 },
 ]
 
 /** Abaixo disto, em cegas, é tudo ou nada. */
@@ -160,14 +160,14 @@ function rivaisDe(v: VisaoPoquer, eu: number, nivel: Nivel): Rival[] {
   const alguemAumentou = v.jogadores.some((j) => j.nestaMao.aumentos > 0)
   return v.jogadores.flatMap((j, lugar): Rival[] => {
     if (lugar === eu || !segue(j)) return []
-    if (nivel.leitura === 0) return [{ ate: 1, apostas: 0, pagou: 0 }]
-    const costume = (fez: number, comum: number): number => (nivel.leitura === 2 ? (fez + comum * COSTUME.peso) / (j.historico.maos + COSTUME.peso) : comum)
+    if (!nivel.leOsOutros) return [{ ate: 1, apostas: 0, pagou: 0 }]
+    const costume = (fez: number, comum: number): number => (fez + comum * COSTUME.peso) / (j.historico.maos + COSTUME.peso)
     const { aumentos, entrou, apostas, pagou } = j.nestaMao
     const aumenta = costume(j.historico.aumentou, COSTUME.aumenta)
     const entra = Math.max(aumenta, costume(j.historico.entrou, COSTUME.entra))
     // Quem só pagou a cega não disse nada; o segundo aumento diz muito.
     const ate = aumentos > 1 ? aumenta * 0.4 : aumentos === 1 ? aumenta : entrou ? entra * (alguemAumentou ? 0.85 : 1.15) : 1
-    return [nivel.leitura === 2 ? { ate: entre(ate, 0.03, 1), apostas, pagou } : { ate: entre(ate, 0.03, 1), apostas: 0, pagou: 0 }]
+    return [{ ate: entre(ate, 0.03, 1), apostas, pagou }]
   })
 }
 
@@ -224,9 +224,9 @@ function antesDaMesa(c: Cena): Vontade {
       return fatiaDoTudoOuNada(c.minhas[0], c.minhas[1]) <= entre(empurra, 0, 0.95) ? TUDO : LARGAR
     }
     const abre = (aDois && atras === 1 ? ABRE_A_DOIS : doLado(ABRE, atras)) * jeito.entrada * (soPagaram > 0 ? 0.6 : 1)
-    if (fatia <= abre) return { quer: 'apostar', para: Math.round(cega * (2.3 + soPagaram + (nivel.leitura === 0 ? acaso() * 2 : acaso() * 0.4))) }
+    if (fatia <= abre) return { quer: 'apostar', para: Math.round(cega * (2.3 + soPagaram + acaso() * (nivel.leOsOutros ? 0.4 : 2))) }
     // Entrar barato: com outros já dentro, ou pela metade que falta da cega menor.
-    if (preco > 0 && preco <= cega && fatia <= (soPagaram > 0 ? 0.4 : atras === 1 ? 0.75 : nivel.leitura === 0 ? 0.35 : 0) * jeito.entrada) return SEGUIR
+    if (preco > 0 && preco <= cega && fatia <= (soPagaram > 0 ? 0.4 : atras === 1 ? 0.75 : nivel.leOsOutros ? 0 : 0.35) * jeito.entrada) return SEGUIR
     return LARGAR
   }
 

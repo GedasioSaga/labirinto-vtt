@@ -54,9 +54,9 @@ export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>>
   ],
   // O monte de fichas arrastado para o vencedor: barro rolando no feltro, cada batida um pouco mais baixa.
   pote: [
-    { fonte: 'ruido', inicio: 0, ataque: 0.03, duracao: 0.3, pico: 0.05, filtro: { tipo: 'bandpass', hz: 1300, q: 0.8 } },
-    ...[0, 0.055, 0.1, 0.165, 0.22, 0.3].map((inicio, i): Voz => ({ fonte: 'osc', forma: 'triangle', hzIni: 1980 - i * 90, hzFim: 1480 - i * 70, inicio, ataque: 0.001, duracao: 0.034, pico: 0.05 - i * 0.004 })),
-    ...[0, 0.1, 0.22].map((inicio): Voz => ({ fonte: 'ruido', inicio, ataque: 0.001, duracao: 0.018, pico: 0.04, filtro: { tipo: 'bandpass', hz: 3300, q: 1.4 } })),
+    { fonte: 'ruido', inicio: 0, ataque: 0.03, duracao: 0.3, pico: 0.07, filtro: { tipo: 'bandpass', hz: 1300, q: 0.8 } },
+    ...[0, 0.055, 0.1, 0.165, 0.22, 0.3].map((inicio, i): Voz => ({ fonte: 'osc', forma: 'triangle', hzIni: 1980 - i * 90, hzFim: 1480 - i * 70, inicio, ataque: 0.001, duracao: 0.034, pico: 0.07 - i * 0.0056 })),
+    ...[0, 0.1, 0.22].map((inicio): Voz => ({ fonte: 'ruido', inicio, ataque: 0.001, duracao: 0.018, pico: 0.056, filtro: { tipo: 'bandpass', hz: 3300, q: 1.4 } })),
   ],
   // Tudo na mesa: a pilha inteira cai de uma vez, com o peso dela na madeira.
   tudo: [
@@ -66,8 +66,8 @@ export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>>
   ],
   // O fim do tempo: um tique de madeira seca, baixo, para avisar sem assustar.
   relogio: [
-    { fonte: 'osc', forma: 'sine', hzIni: 1080, hzFim: 860, inicio: 0, ataque: 0.001, duracao: 0.045, pico: 0.06 },
-    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.012, pico: 0.03, filtro: { tipo: 'bandpass', hz: 2300, q: 1.2 } },
+    { fonte: 'osc', forma: 'sine', hzIni: 1080, hzFim: 860, inicio: 0, ataque: 0.001, duracao: 0.045, pico: 0.084 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.012, pico: 0.042, filtro: { tipo: 'bandpass', hz: 2300, q: 1.2 } },
   ],
   // A carta da banca que gira: o papel levanta e bate de cara para cima.
   virar: [
