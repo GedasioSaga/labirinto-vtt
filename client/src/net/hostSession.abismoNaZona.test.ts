@@ -393,7 +393,7 @@ describe('a parede na zona oculta', () => {
 
         expect(mesa.anda(15, 10), qual).toMatchObject(barra)
         const { walls, ...resto } = mesa.tela()
-        const semEla = useMapStore.getState().map
+        const mapaDaMesa = useMapStore.getState().map
         expect(walls.map(naReta), qual).toEqual([inteira])
         expect([walls[0].door, walls[0].regionId], qual).toEqual([null, undefined])
         // O resto da tela é o de uma parede qualquer naquele lugar: ela tapa a vista, e nada diz que é de uma sala.
@@ -402,7 +402,7 @@ describe('a parede na zona oculta', () => {
         comum.poe(x, y)
         const { walls: _dela, ...deParedeComum } = comum.tela()
         expect(resto, `o resto da tela: ${qual}`).toEqual(deParedeComum)
-        useMapStore.getState().loadMap(semEla)
+        useMapStore.getState().loadMap(mapaDaMesa)
         expect(mesa.anda(15, 10), `de novo: ${qual}`).toMatchObject(barra)
         expect(mesa.avisos, `um aviso só: ${qual}`).toEqual(['ana: escondida', 'tela'])
         for (const pista of ['segredo', '"cripta"']) expect(JSON.stringify(mesa.recados), qual).not.toContain(pista)
