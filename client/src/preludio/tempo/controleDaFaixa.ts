@@ -104,6 +104,12 @@ export class ControleDaFaixa extends ControleDaVista {
     super(parede, mundo, aoMudarVista)
   }
 
+  /** O que se escreveu na régua sai com ele: no servidor de desenvolvimento a tela monta duas vezes, e as marcas do primeiro ficavam por baixo das do segundo. */
+  soltar(): void {
+    super.soltar()
+    for (const span of this.spans) span.remove()
+  }
+
   private tela(): Tamanho {
     return this.tamanho ?? { largura: 0, altura: 0 }
   }
@@ -385,7 +391,7 @@ export class ControleDaFaixa extends ControleDaVista {
     // Já está aqui e há o que ver: outro clique não escorrega a vista.
     if (Math.abs(this.vista.z - z) < 0.01 && this.temEventoAVista()) return this.vista
     const hoje = this.vendoTudo() && this.regua !== null && this.regua.hoje !== null ? xDaData(this.regua, this.regua.hoje) : null
-    const deOnde = hoje ?? (livre / 2 - this.vista.x) / this.vista.z
+    const deOnde = hoje ?? ((livre - PECA_LARGURA) / 2 - this.vista.x) / this.vista.z
     const aVista = this.pistas.filter((pista) => this.pistaAVista(pista))
     const detalhes: readonly DetalheDaData[] = nivel === 'dias' ? ['dias', 'meses', 'anos'] : [nivel, 'anos']
     for (const detalhe of detalhes) {
