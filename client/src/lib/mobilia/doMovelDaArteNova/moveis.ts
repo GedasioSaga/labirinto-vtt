@@ -42,7 +42,8 @@ export interface MovelDaArteNova extends FichaDaPecaNova {
 
 /** O número do marcador de prova é a versão dele: vai com a peça, copia e cola com ela, e a jogadora o lê no desenho. */
 const ULTIMO_NUMERO = 20
-const NUMEROS_DO_MARCADOR = Array.from({ length: ULTIMO_NUMERO }, (_, i) => ({ id: String(i + 1), nome: `Número ${i + 1}` }))
+const numeroDoMarcador = (n: number): VersoesDoMovel['opcoes'][number] => ({ id: String(n), nome: `Número ${n}` })
+const NUMEROS_DO_MARCADOR: VersoesDoMovel['opcoes'] = [numeroDoMarcador(1), numeroDoMarcador(2), ...Array.from({ length: ULTIMO_NUMERO - 2 }, (_, i) => numeroDoMarcador(i + 3))]
 
 export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>> = {
   caixaReforcada: {
