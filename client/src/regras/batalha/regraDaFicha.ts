@@ -4,7 +4,8 @@
  * tirava 40. Uma leitura só para os dois lados:
  * - o recorte (`seloNaCarta`, lib/batalha/daVista/cartas.ts) põe a parte que a mira usa, quando quem olha já lê aquela ficha;
  *   em todo o resto diz só que a regra não é a do nome, sempre do mesmo jeito (`'incerta'`);
- * - B33: também a condição cujo dano a tela leria errado (o número próprio da técnica, a força, a criada mudada depois);
+ * - B33: também a condição cujo dano a tela leria errado (o número próprio da técnica, a força, a criada mudada depois), a
+ *   marca com regra própria e a guarda, que depende de onde está quem a pôs;
  * - o leitor do fio (`lerSeloVisto`, net/batalha/estadoDaBatalhaNoFio.ts) confere o que chegou.
  *
  * Puro: sem React, Pixi, Tauri, rede nem store.
@@ -13,6 +14,7 @@
 import { corteLido, excecaoLida, TIPOS_DA_EXCECAO } from '../../lib/batalha/anulaODano'
 import type { AnulaDoSelo, DanoDeUmTipo, DanoFixoDoSelo, SeloDaBatalha } from '../../lib/batalha/combate'
 import { danoRecebidoDoSelo, regrasDoSelo, type SeloComARegra } from '../../lib/batalha/condicoes'
+import { multiplicadorDaMarca, type SeloQueMarca } from '../../lib/batalha/marca'
 import { PORCENTO_DO_DANO_MAX, PORCENTO_DO_DANO_MIN, VALOR_DO_DANO_CURA_MAX } from '../../lib/condicoes/modelo'
 import { PREFIXO_DA_PROPRIA } from '../../lib/condicoes/seloResultante'
 
@@ -28,7 +30,7 @@ export interface DanoDaRegra {
 /** O que a tela sabe da regra: o "Anula o dano" e o dano dela (`{}` = não mexe no golpe), ou que não dá para prometer número nenhum. */
 export type RegraDaFicha = 'incerta' | { anula?: Pick<AnulaDoSelo, 'exceto' | 'corte'>; dano?: DanoDaRegra }
 
-type SeloDeUmaTecnica = SeloComARegra & Pick<SeloDaBatalha, 'regraDe'>
+type SeloDeUmaTecnica = SeloComARegra & SeloQueMarca & Pick<SeloDaBatalha, 'regraDe'>
 
 /** O que este selo faz no dano, pela leitura do golpe; `{}` = nada. */
 export function danoDaRegra(selo: SeloComARegra): DanoDaRegra {
@@ -59,14 +61,17 @@ function moraNaTecnica({ regras, semRegra }: SeloComARegra): boolean {
 /**
  * A regra como vai ao jogador; `undefined` = a tela já a lê certo. `leAFicha` = quem olha já lê a ficha deste personagem;
  * `naTela` = o selo como a tela dele o leria sem este campo (pelo nome, ou pela criada). Sem ler a ficha, a resposta é a
- * mesma seja qual for a regra. O "só em" do Anula depende de fatos que só o host tem: também incerta.
+ * mesma seja qual for a regra. O "só em" do Anula depende de fatos que só o host tem: também incerta. A marca que a tela já lê
+ * certo (a de fábrica pelo nome, a da criada) não sai daqui; qualquer outra, e toda guarda, é incerta, também para quem lê a ficha.
  */
-export function regraDaFichaNaTela(selo: SeloDeUmaTecnica, leAFicha: (personagemId: string) => boolean, naTela: SeloComARegra): RegraDaFicha | undefined {
+export function regraDaFichaNaTela(selo: SeloDeUmaTecnica, leAFicha: (personagemId: string) => boolean, naTela: SeloComARegra & SeloQueMarca): RegraDaFicha | undefined {
   const dano = danoDaRegra(selo)
-  // `danoDaRegra` monta os campos sempre na mesma ordem: o texto igual é o dano igual.
-  if (!moraNaTecnica(selo) && JSON.stringify(dano) === JSON.stringify(danoDaRegra(naTela))) return undefined
-  if (selo.regraDe === undefined || !leAFicha(selo.regraDe)) return 'incerta'
-  const anula = regrasDoSelo(selo)?.anula
+  const marca = multiplicadorDaMarca(selo)
+  const { anula, guarda } = regrasDoSelo(selo) ?? {}
+  // As duas leituras montam os campos sempre na mesma ordem: o texto igual é a regra igual.
+  const aTelaLeCerto = guarda === undefined && JSON.stringify([dano, marca]) === JSON.stringify([danoDaRegra(naTela), multiplicadorDaMarca(naTela)])
+  if (aTelaLeCerto && !moraNaTecnica(selo)) return undefined
+  if (marca !== null || guarda !== undefined || selo.regraDe === undefined || !leAFicha(selo.regraDe)) return 'incerta'
   if (anula?.so !== undefined) return 'incerta'
   const regra: Exclude<RegraDaFicha, 'incerta'> = {}
   if (anula !== undefined) regra.anula = { ...(anula.exceto === undefined ? {} : { exceto: anula.exceto }), ...(anula.corte === undefined ? {} : { corte: anula.corte }) }

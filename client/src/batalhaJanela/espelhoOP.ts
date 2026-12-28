@@ -14,7 +14,8 @@ import { passivasNaCena } from '../components/batalha/PassivasDaBatalha'
 import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../lib/batalha/turnos'
 import { ehDoMestre, golpesDaVezDoNpc, golpesDoContraDoNpc, mesaAgora, sugestaoNaTela, type MesaDaCena } from '../components/batalha/BatalhaDoMestre'
 import { faixaDoMestre, leitorDoMestre, linhasDoMestre, type DadosDaCarta } from '../components/batalha/dadosDaFaixa'
-import { economiaEmTexto, extrasNoAlvo, formatarNumero, pipsDaVez, type AlvoNaMira, type ExtraNaConta, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
+import { danoForaDoLado, economiaEmTexto, extrasNoAlvo, formatarNumero, pipsDaVez, type AlvoNaMira, type ExtraNaConta, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
+import { divisaoDoGolpe } from '../components/batalha/doMenu/contaDoGolpe'
 import { cortesNaMira, type CortesNaMira } from '../components/batalha/doMenu/cortesNaMira'
 import { itensDaCartaDoMestre } from '../components/batalha/menuDaCartaDoMestre'
 import { alvosDaOrdem, nomeDaFicha, soSeNoAlvoDoMestre } from '../components/batalha/mesaDoMestre'
@@ -146,12 +147,18 @@ function saltoNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): Pick<
 /**
  * B27: quem este golpe não pega de onde quem usa está, pela regra da mira do mapa (`foraDaMira`).
  * `oportunidade` = quem fugiu de perto: o golpe o alcança da casa de onde saiu, então ele nunca está "fora do alcance".
+ * B33: e quem o dano não fere, pelo lado ("sem dano: só nos inimigos"): vence o alcance, como na linha da mira do mapa.
  */
 function notasNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], oportunidade: string | null): Pick<GolpeNoEspelho, 'notas'> {
-  if (golpe.semAlvo === true || golpe.area?.centro !== undefined) return {}
-  // A forma que vira muda com o lado: quem fica fora dela a mesa sabe pelo `area.pega`.
-  const fora = formaOlhaParaUmLado(golpe, alvos) ? null : foraDaMira(golpe, alvos, { marcados: alvos.map((alvo) => alvo.tokenId), direcao: direcaoAoAbrirAMira(golpe, alvos), ponto: null, centroId: null }, oportunidade)
-  return fora === null || fora.size === 0 ? {} : { notas: Object.fromEntries(fora) }
+  if (golpe.semAlvo === true) return {}
+  // A forma que vira muda com o lado: quem fica fora dela a mesa sabe pelo `area.pega`. A área longe se escolhe no mapa.
+  const naoSabe = golpe.area?.centro !== undefined || formaOlhaParaUmLado(golpe, alvos)
+  const notas = new Map<string, string>(naoSabe ? [] : foraDaMira(golpe, alvos, { marcados: alvos.map((alvo) => alvo.tokenId), direcao: direcaoAoAbrirAMira(golpe, alvos), ponto: null, centroId: null }, oportunidade))
+  for (const alvo of alvos) {
+    const semDano = danoForaDoLado(golpe, alvo)
+    if (semDano !== null) notas.set(alvo.tokenId, semDano)
+  }
+  return notas.size === 0 ? {} : { notas: Object.fromEntries(notas) }
 }
 
 /** B33: o que a conta do dano precisa saber de quem usa, além do golpe: a carga e o "só se" de cada alvo. */
@@ -167,23 +174,27 @@ function quemBate(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOrdem): 
 
 /**
  * B33: o que mexe no dano deste golpe em cada ficha (a forma, a condição, a passiva), só dado: a janela da mesa refaz a conta
- * da mira (`contaDoGolpe`, `textoDoQueChega`) quando o mestre mexe no Dano base ou na Surpresa.
+ * da mira (`contaDoGolpe`, `textoDoQueChega`) quando o mestre mexe no Dano base, na Surpresa ou, no golpe que se divide, nos alvos.
  */
-function cortesNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], { carga, cumpre }: QuemBate): Pick<GolpeNoEspelho, 'cortes' | 'extras' | 'carga' | 'semSurpresa'> {
+function cortesNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], { carga, cumpre }: QuemBate): Pick<GolpeNoEspelho, 'cortes' | 'divide' | 'extras' | 'carga' | 'semSurpresa'> {
   if (golpe.semAlvo === true || golpe.dano.semDano || golpe.dano.valor === null) return {}
   const quemUsa = alvos.find((alvo) => alvo.lado === 'eu')
+  const divide = divisaoDoGolpe(golpe)
   const cortes: Record<string, CortesNaMira> = {}
   const extras: Record<string, ExtraNaConta[]> = {}
   for (const alvo of alvos) {
+    // Quem o dano não fere já tem a frase dele (`notas`).
+    if (danoForaDoLado(golpe, alvo) !== null) continue
     const doAlvo = cortesNaMira(golpe, quemUsa, alvo)
-    if (doAlvo === null) continue
-    cortes[alvo.tokenId] = doAlvo
+    if (doAlvo !== null) cortes[alvo.tokenId] = doAlvo
+    else if (divide === undefined) continue
     // Só os três campos da conta: o extra da técnica traz o "só se" junto, que a janela não usa.
     const dele = extrasNoAlvo(golpe, alvo.tokenId, cumpre).map(({ nome, vezes, soma }): ExtraNaConta => (soma === undefined ? { nome, vezes } : { nome, vezes, soma }))
     if (dele.length > 0) extras[alvo.tokenId] = dele
   }
-  if (Object.keys(cortes).length === 0) return {}
-  return { cortes, ...(carga > 0 ? { carga } : {}), ...(golpe.semSurpresa === true ? { semSurpresa: true } : {}), ...(Object.keys(extras).length === 0 ? {} : { extras }) }
+  const semCortes = Object.keys(cortes).length === 0
+  if (semCortes && divide === undefined) return {}
+  return { ...(semCortes ? {} : { cortes }), ...(divide === undefined ? {} : { divide }), ...(carga > 0 ? { carga } : {}), ...(golpe.semSurpresa === true ? { semSurpresa: true } : {}), ...(Object.keys(extras).length === 0 ? {} : { extras }) }
 }
 
 function detalheDoGolpe(golpe: GolpeNaTela): string {

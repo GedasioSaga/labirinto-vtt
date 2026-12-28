@@ -40,6 +40,8 @@ export interface GolpeNaTela {
   area?: AreaAMao
   /** F2 (fatia F, Lua Incandescente): o dano se divide entre os marcados, até este teto de alvos. */
   divide?: number
+  /** B33: só a base se divide, antes das somas (a tabela à mão, e o "Somas inteiras em cada alvo"). Ausente = a conta inteira, no fim. */
+  divideABase?: true
   /** L8c: o 2º golpe salta e quem usa escolhe para quem (a mira pergunta cada salto). Ausente = não pergunta (o mais perto). */
   saltoNaMira?: SaltoDoGolpe
   /** Construtor C3: a área da técnica montada marca pela grade (a ficha inteira, a frente de quem age, a mira vira a área). */

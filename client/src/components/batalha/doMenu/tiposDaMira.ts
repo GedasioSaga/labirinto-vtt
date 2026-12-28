@@ -11,15 +11,17 @@ import type { ResistenciaNoTeste } from '../../../lib/batalha/resiste'
 import type { Casa, Direcao, LadoDaMira, PegadaNaGrade } from '../../../lib/batalha/area'
 import type { SeloQueMudaOAlcance } from '../../../lib/batalha/alcance/condicoes'
 import type { MapaDoAlcance } from '../../../lib/batalha/alcance/quemEntra'
+import type { SeloQueMarca } from '../../../lib/batalha/marca'
 import type { ReducaoDoDano } from '../../../lib/batalha/reducaoDoDano'
 import type { CartaParaJogador, CombateParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
+import type { CortesDoDano } from '../../../regras/batalha/cortesDoDano'
 import type { RegraDaFicha } from '../../../regras/batalha/regraDaFicha'
 import type { AlvoNoContexto } from '../../../lib/batalha/requisitos/contexto'
 
 /** O selo do alvo como a mira o recebe: o do host, ou o do recorte com a regra que mora numa técnica (B34, `regraDaFicha`). */
-export type SeloNaMira = SeloComARegra & { regraDaFicha?: RegraDaFicha }
+export type SeloNaMira = SeloComARegra & SeloQueMarca & { regraDaFicha?: RegraDaFicha }
 
 /** B34: a condição que mexe no dano do golpe, para a mira. `incerta` = a tela não tem a regra dela: nenhum número é certo. */
 export type SeloDoDano = SeloComARegra & { incerta?: true }
@@ -62,6 +64,10 @@ export interface AlvoNaMira {
   daFicha?: DanoDaFichaNaMira
   /** B33: a forma ligada que a carta mostra a quem não tem a ficha: a mira não sabe o que ela faz, corte ela ou não. */
   formaAVista?: string
+  /** B33: a marca que o golpe de quem age aproveita nesta ficha. Sem as `vezes` = só o golpe pronto diz se ela vale nele. */
+  marca?: { nome: string; vezes?: number }
+  /** B33: a parte do dano que vai para quem pôs a guarda. Ausente = ninguém guarda, ou quem olha não sabe (a condição avisa). */
+  guarda?: CortesDoDano['guarda']
   /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
   nomesDosSelos?: readonly string[]
   /**
@@ -124,6 +130,10 @@ export interface DadosDoAlvo {
   daFicha?: DanoDaFichaNaMira
   /** B33: a forma que a carta mostra, sem a ficha na mão. */
   formaAVista?: string
+  /** B33: o personagem que bate, para a marca que só o dono dela aproveita. Ausente = não sei. */
+  quemBate?: string | null
+  /** B33: a guarda que vale agora no golpe de quem bate (`guardaNoAlvo`). Ausente = nenhuma, ou não sei. */
+  guarda?: CortesDoDano['guarda']
 }
 
 /** U1: o que a mira do recorte precisa para listar os alvos. */

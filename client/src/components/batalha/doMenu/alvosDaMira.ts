@@ -28,7 +28,7 @@ import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { recursoDeVida, recursoDoEscudo, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 import type { CuraNaMira, GolpeNaTela } from './tipos'
 import type { AberturaDaMira, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, GradeDaMira, MiraDoRecorte, VidaNaMira } from './tiposDaMira'
-import { danoDaFichaNaMira, selosDoDano } from './cortesNaMira'
+import { danoDaFichaNaMira, marcaNaMira, selosDoDano } from './cortesNaMira'
 import { combateDoJogador } from './daVez'
 
 export function curaNoAlvoDaMira(cura: CuraNaMira, alvo: Pick<AlvoNaMira, 'lado' | 'vida'>, carga: number): CuraNoAlvoDaMira {
@@ -78,6 +78,9 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   if (doDano.length > 0) alvo.selosDoDano = doDano
   if (dados.daFicha !== undefined) alvo.daFicha = dados.daFicha
   if (dados.formaAVista !== undefined) alvo.formaAVista = dados.formaAVista
+  const marca = marcaNaMira(dados.selos, dados.quemBate)
+  if (marca !== undefined) alvo.marca = marca
+  if (dados.guarda !== undefined) alvo.guarda = dados.guarda
   // Kit magnético (lacuna 4): o que a mira sabe do alvo para o "só em quem tem o selo ou a etiqueta".
   if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
   if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas

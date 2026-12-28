@@ -2,7 +2,7 @@
  * UMA LINHA DA LISTA DE ALVOS DA MIRA: a caixa de marcar, o cartaz do alvo (nome, lado, caído, motivo, vida), o dano
  * base deste alvo nos ajustes, o "está do outro lado" que pede o segundo toque, a conta do que chega (ou o "editado",
  * com o "Voltar à conta"), a Resiste e a cura neste alvo. B27: a linha só promete o que o golpe faz ali: quem ficou fora da
- * área diz "fora da explosão", quem está Intangível diz "chega 0", e o corte do alvo entra na conta (B33). Saiu de `MiraDoGolpe.tsx` no corte da Fase 3: o estado
+ * área diz "fora da explosão", quem está Intangível diz "chega 0", e o corte do alvo e a divisão entre os marcados entram na conta (B33). Saiu de `MiraDoGolpe.tsx` no corte da Fase 3: o estado
  * continua na mira, que passa o que a linha mostra e ouve o que ela muda.
  */
 
@@ -11,7 +11,7 @@ import type { RespostasDoPedido } from '../../../lib/batalha/perguntaNaHora'
 import { divisaoDoDano } from '../../../lib/batalha/reacao'
 import type { SoSe } from '../../../lib/batalha/requisitos/soSe'
 import { contaDoGolpe, curaNoAlvoDaMira, danoForaDoLado, extrasNoAlvo, formatarNumero, resistenciaNoAlvoDaMira, type AlvoNaMira, type GolpeNaTela } from '../dadosDoMenu'
-import { textoDoQueChega } from '../doMenu/contaDoGolpe'
+import { textoDoQueChega, type DivisaoNaConta } from '../doMenu/contaDoGolpe'
 import { cortesNaMira, quantoChega, soAvisa } from '../doMenu/cortesNaMira'
 import { MiniaturaDoAlvo } from './pecasDaMira'
 import { textoDoLado } from './textosDaMira'
@@ -29,6 +29,8 @@ export interface LinhaDoAlvoProps {
   soSeNoAlvo: ((soSe: SoSe, tokenId: string) => boolean) | undefined
   respostasDosRequisitos: RespostasDoPedido
   carga: number
+  /** Entre quantos o golpe se divide agora; ausente = cada alvo toma inteiro. */
+  divisao: DivisaoNaConta | undefined
   comSurpresa: boolean
   comPerfurante: boolean
   /** A porcentagem do Perfurante (1 a 100); `null` = torta. */
@@ -60,6 +62,7 @@ export function LinhaDoAlvo({
   soSeNoAlvo,
   respostasDosRequisitos,
   carga,
+  divisao,
   comSurpresa,
   comPerfurante,
   perfuracao,
@@ -79,9 +82,9 @@ export function LinhaDoAlvo({
   const editado = editadoTexto !== undefined
   // L4 (ACU 1, nº 9b): o +N por Carga gasta pela resposta de "Quanto gastar…?" (o dano editado à mão fica como está).
   const extras = extrasNoAlvo(golpe, alvo.tokenId, soSeNoAlvo, editado ? undefined : respostasDosRequisitos)
-  const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extras)
-  // A conta com "+N nome" (o Peso, a Carga gasta) é longa: desce para a linha de baixo e o nome do alvo fica inteiro.
-  const contaLonga = extras.some((extra) => extra.soma !== undefined && extra.soma > 0)
+  const conta = baseDoAlvo === null ? null : contaDoGolpe(baseDoAlvo, carga, comSurpresa && golpe.semSurpresa !== true, extras, divisao)
+  // A conta com "+N nome" (o Peso, a Carga gasta) ou com a divisão é longa: desce para a linha de baixo e o nome do alvo fica inteiro.
+  const contaLonga = (divisao !== undefined && divisao.entre > 1) || extras.some((extra) => extra.soma !== undefined && extra.soma > 0)
   // L4 (ACU 2, nº 9b): a Resiste do alvo no teste do golpe ("Âncora Magnética: vantagem"), como o host a aplica.
   const resistenciaAqui = resistenciaNoAlvoDaMira(golpe, alvo)
   // "Ficou da 9b-EMQ" (d): o dano que o host zera neste lado; "9b-FOR" (a): a cura pela vida deste alvo.

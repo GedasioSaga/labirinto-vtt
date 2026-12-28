@@ -189,10 +189,16 @@ function seloComACriada(selo: SeloParaJogador, criadas: readonly CondicaoPropria
   return { ...selo, ...regraDaCriada(criada, selo.pilhas) }
 }
 
-/** O que a criada faz com estas pilhas, como o host a traduz: as regras e o que vai na regra do selo (o "recebe +25%"). */
-function regraDaCriada(criada: CondicaoPropria, pilhas: number | undefined): Pick<SeloParaJogador, 'regra' | 'regras'> {
-  const { regra, regras } = traduzirCondicao(montarCondicao(criada), pilhas === undefined ? {} : { pilhas })
-  return { ...(regra === undefined ? {} : { regra }), ...(regras === undefined ? {} : { regras }) }
+/** O que a criada faz com estas pilhas, como o host a traduz: as regras, o que vai na regra do selo (o "recebe +25%") e a marca. */
+function regraDaCriada(criada: CondicaoPropria, pilhas: number | undefined): Pick<SeloParaJogador, 'regra' | 'regras' | 'marca' | 'marcaVezes' | 'marcaSo'> {
+  const { regra, regras, marca, marcaVezes, marcaSo } = traduzirCondicao(montarCondicao(criada), pilhas === undefined ? {} : { pilhas })
+  return {
+    ...(regra === undefined ? {} : { regra }),
+    ...(regras === undefined ? {} : { regras }),
+    ...(marca === undefined ? {} : { marca }),
+    ...(marcaVezes === undefined ? {} : { marcaVezes }),
+    ...(marcaSo === undefined ? {} : { marcaSo }),
+  }
 }
 
 /**

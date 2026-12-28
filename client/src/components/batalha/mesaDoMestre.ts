@@ -11,6 +11,8 @@ import { passivasQueAnulamAgora } from '../../lib/batalha/anulacaoNoGolpe'
 import { reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import { chavesDoDono, saidasTiradasDoDono, saidasTiradasPeloAtacante } from '../../lib/batalha/mecanicasAMao'
+import { distanciaEntreFichas } from '../../lib/batalha/area'
+import { guardaNoAlvo } from '../../lib/batalha/guarda'
 import { selosDoToken } from '../../lib/batalha/selos'
 import { motivoDaProvocacao, provocacaoDe } from '../../lib/batalha/condicoes'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
@@ -123,6 +125,16 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
   const motivoDoProvocar = provocacao === null ? null : motivoDaProvocacao(provocacao, mesa.personagens.find((personagem) => personagem.id === provocacao.personagemId)?.nome ?? null)
   const provocadoEm = (tokenId: string, personagemId: string | null): Pick<DadosDoAlvo, 'provocado'> =>
     motivoDoProvocar === null || provocacao === null || tokenId === quemAge.tokenId || personagemId === provocacao.personagemId ? {} : { provocado: motivoDoProvocar }
+  // B33: a guarda que vale no golpe de quem age, com a distância pelas fichas da tela, como o golpe a conta.
+  const posicoes = posicoesDaTela(mesa.fichas, mesa.tamanhoDaCasa)
+  const casasEntre = (deTokenId: string, ateTokenId: string): number | null => {
+    const [de, ate] = [posicoes?.pegadaDoToken(deTokenId) ?? null, posicoes?.pegadaDoToken(ateTokenId) ?? null]
+    return de === null || ate === null ? null : distanciaEntreFichas(de, ate)
+  }
+  const doGolpeEm = (tokenId: string): Pick<DadosDoAlvo, 'quemBate' | 'guarda'> => {
+    const guarda = guardaNoAlvo(mesa.cena?.turnos.selos, tokenId, quemAge.tokenId, { cartas, caidos, casasEntre })
+    return { quemBate: quemAge.personagemId, ...(guarda === null ? {} : { guarda: { nome: guarda.nome, porcento: guarda.porcento } }) }
+  }
   const vistos = new Set<string>()
   const alvos: AlvoNaMira[] = []
   for (const carta of cartas) {
@@ -145,6 +157,7 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
             // Rework das condições (D10, PENDENCIAS nº 11): os selos dele, para o "Não pode ser alvo" do Invisível.
             selos: selosDoToken(mesa.cena?.turnos.selos, invocado.tokenId),
             ...danoNaOrdem(mesa, mesa.personagens.find((candidato) => candidato.id === invocado.personagemId), invocado.tokenId),
+            ...doGolpeEm(invocado.tokenId),
             ...provocadoEm(invocado.tokenId, invocado.personagemId),
           }),
         )
@@ -177,6 +190,7 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
         // L4 (ACU 2, nº 9b): a Resiste que vale agora na ficha (a Âncora com Carga 1 ou mais), para a nota da mira.
         ...(personagem === undefined ? {} : { resistencias: resistenciasNaOrdem(mesa, personagem, carta.tokenId) }),
         ...danoNaOrdem(mesa, personagem, carta.tokenId),
+        ...doGolpeEm(carta.tokenId),
         ...provocadoEm(carta.tokenId, carta.personagemId),
       }),
     )

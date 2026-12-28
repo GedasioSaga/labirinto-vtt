@@ -28,7 +28,7 @@ import { balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, ty
 import { categoriasQueOGolpeTesta } from '../../lib/batalha/resiste'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
-import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
+import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas, somaInteiraNaDivisao } from '../../lib/batalha/mecanica/leitura'
 import { alcanceDaTabela, alcanceDoCartao } from '../../lib/batalha/alcanceDoCartao'
 import { danoDaTecnica } from '../../lib/batalha/leituraDaTecnica'
 import { formaQueATecnicaLiga, subidaDeParte } from '../../lib/batalha/transformacao'
@@ -350,7 +350,10 @@ function golpeDaTecnica(
   if (mecanica?.semAlvo === true || mecanica?.zona?.armadilha !== undefined || (mecanica?.mover?.quem === 'quemUsa' && mecanica.mover.ate === 'casa')) golpe.semAlvo = true
   // F2 (fatia F): a área (Giro de Pá), o dano dividido (Lua Incandescente) e o lembrete da mira (Golpe Baixo).
   if (mecanica?.area !== undefined) golpe.area = mecanica.area
-  if (mecanica?.divide !== undefined) golpe.divide = mecanica.divide.teto
+  if (mecanica?.divide !== undefined) {
+    golpe.divide = mecanica.divide.teto
+    if (!cartaoMontado(cartao) || somaInteiraNaDivisao(pecasDoCartao(cartao))) golpe.divideABase = true
+  }
   // L8c: o salto que quem usa escolhe (a mira pergunta para quem; o host confere).
   if (mecanica?.segundoGolpe?.salta?.escolhe === true) golpe.saltoNaMira = mecanica.segundoGolpe.salta
   // Fase C do alcance: o alcance de QUALQUER cartão (montado, da tabela à mão ou o campo do cartão), como o host confere.
@@ -867,6 +870,7 @@ function golpeDaArmaMontada(
   const linha = mecanicaDoCartao(arma)
   if (linha?.tetoDeAlvosComDano !== undefined) golpe.tetoDeAlvos = linha.tetoDeAlvosComDano
   if (linha?.divide !== undefined) golpe.divide = linha.divide.teto
+  if (somaInteiraNaDivisao(mecanica)) golpe.divideABase = true
   if (linha?.segundoGolpe?.salta?.escolhe === true) golpe.saltoNaMira = linha.segundoGolpe.salta
   if (linha?.lembreteNaMira !== undefined) golpe.lembrete = linha.lembreteNaMira
   const extras = extrasEmTodoAlvo(mecanica.dano?.multiplicadores.extra)

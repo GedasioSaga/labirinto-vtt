@@ -45,10 +45,17 @@ function viradaAoAbrir(golpe: GolpeNoEspelho | null): { golpe: string; lado: Lad
   return golpe === null || golpe.lado === undefined ? null : { golpe: golpe.chave, lado: golpe.lado.aoAbrir }
 }
 
-/** B33: quanto chega nesta ficha, quando algo nela (ou em quem bate) mexe no dano, com o Dano base e a Surpresa do ajuste; `null` = nada mexe. */
-function oQueChega({ dano, cortes, carga, semSurpresa, extras }: GolpeNoEspelho, id: string, danoBase: number, surpresa: boolean): string | null {
+/**
+ * B33: quanto chega nesta ficha, com o Dano base e a Surpresa do ajuste; `null` = o golpe chega cheio (nada nela nem em quem
+ * bate mexe no dano, e ele não se divide). `pegos` = os marcados que o golpe pega: ele se divide entre eles, e quem ainda não
+ * está marcado conta como mais um.
+ */
+function oQueChega({ dano, cortes, divide, carga, semSurpresa, extras }: GolpeNoEspelho, id: string, danoBase: number, surpresa: boolean, pegos: readonly string[]): string | null {
   const doAlvo = cortes?.[id]
-  return dano === null || doAlvo === undefined ? null : textoDoQueChega(contaDoGolpe(danoBase, carga ?? 0, surpresa && semSurpresa !== true, extras?.[id]), doAlvo)
+  const divisao = divide === undefined ? undefined : { ...divide, entre: Math.min(divide.teto, pegos.includes(id) ? pegos.length : pegos.length + 1) }
+  const divideAqui = divisao !== undefined && divisao.entre > 1 && pegos.includes(id)
+  if (dano === null || (doAlvo === undefined && !divideAqui)) return null
+  return textoDoQueChega(contaDoGolpe(danoBase, carga ?? 0, surpresa && semSurpresa !== true, extras?.[id], divisao), doAlvo ?? null)
 }
 
 interface EscolhaProps {
@@ -113,6 +120,9 @@ export function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado,
   const naArea = marcasDaArea(golpe, direcao)
   // Trocar de ação deixa só os alvos que ainda valem (e no máximo o teto dela).
   const validos = marcados.filter((id) => possiveis.some((alvo) => alvo.id === id)).slice(0, Math.max(golpe?.alvosMax ?? 0, 0))
+  /** Marcado e fora da área (mudado à mão), o golpe não o pega; quem fugiu de perto, no ataque de oportunidade, ele pega. */
+  const foraDaArea = (id: string) => naArea !== null && !naArea.includes(id) && golpe?.area?.oportunidade !== id
+  const pegos = validos.filter((id) => !foraDaArea(id))
   const umSo = golpe?.alvo === 'um'
   const nada = golpes.length > 0 && golpes.every((candidato) => !escolhivel(candidato))
   // L8e ("Ficou da L8c" (b)): o salto que quem usa escolhe, um grupo por salto (abre no mais perto, como o menu da vez).
@@ -336,8 +346,8 @@ export function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado,
           ) : (
             <div className="mb-alvos">
               {naLista.map((alvo) => {
-                // B27: o que o golpe faz de diferente nele: marcado e fora da área, fora do alcance, ou o que chega com os cortes dele (B33).
-                const nota = naArea !== null && validos.includes(alvo.id) && !naArea.includes(alvo.id) && golpe.area?.oportunidade !== alvo.id ? 'fora da área' : (golpe.notas?.[alvo.id] ?? oQueChega(golpe, alvo.id, danoBase, surpresa))
+                // B27: o que o golpe faz de diferente nele: marcado e fora da área, fora do alcance, ou o que chega com os cortes dele e a divisão (B33).
+                const nota = validos.includes(alvo.id) && foraDaArea(alvo.id) ? 'fora da área' : (golpe.notas?.[alvo.id] ?? oQueChega(golpe, alvo.id, danoBase, surpresa, pegos))
                 return (
                   <label key={alvo.id} className="mb-op mb-op--alvo" data-caiu={alvo.caiu ? 'sim' : undefined}>
                     <input type={umSo ? 'radio' : 'checkbox'} name={`mb-alvo-${chave}`} checked={validos.includes(alvo.id)} onChange={() => alternar(alvo.id)} />

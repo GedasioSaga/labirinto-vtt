@@ -6,6 +6,7 @@ import type { TipoDaCondicao } from '../../condicoes/modelo'
 import type { SaidaPagando } from '../condicoesNaVez'
 import type { LinhaParaJogador } from '../registro'
 import type { RegrasDaBatalha } from '../regrasDoCampo'
+import type { ValeEmDoGolpe } from '../requisitos/modelo'
 import type { JudgeNaCena } from '../judge'
 import type { CondicaoPropria } from '../../../types/map'
 import type { AcoesDaVez } from '../acoes'
@@ -159,6 +160,10 @@ export interface SeloParaJogador {
   regras?: RegrasDoSelo
   /** B33: a outra parte da `criada`, o que vai na regra do selo ("recebe +25%"), lida e guardada como as `regras`: nunca no fio. */
   regra?: RegraDoSeloNaBatalha
+  /** B33: a marca da `criada` (a mira multiplica por ela), lida e guardada como as `regras`: nunca no fio. */
+  marca?: true
+  marcaVezes?: number
+  marcaSo?: ValeEmDoGolpe
 }
 
 /**

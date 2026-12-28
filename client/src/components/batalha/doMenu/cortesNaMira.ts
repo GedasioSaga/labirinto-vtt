@@ -2,7 +2,8 @@
  * OS CORTES NA MIRA (B27, 28/12/2026; B33, no mesmo dia): quanto do golpe chega em cada alvo, com o que quem olha pode saber.
  * A mira prometia "chega 40" em quem está Intangível, e o golpe cheio em quem tinha corte em % ou em número. A conta é a do
  * golpe (`regras/batalha/cortesDoDano`); aqui mora o que entra nela:
- *  - as condições à vista no alvo e em quem usa, com a `regraDaFicha` que o recorte manda (regras/batalha/regraDaFicha.ts);
+ *  - as condições à vista no alvo e em quem usa, com a `regraDaFicha` que o recorte manda (regras/batalha/regraDaFicha.ts), e
+ *    entre elas a marca que o golpe aproveita e, no mestre, a guarda (quem joga não sabe onde está quem guarda);
  *  - a ficha do alvo (a forma, a raça, a Determinação, as passivas "antes do dano"), só quando quem olha a tem na mão: o
  *    mestre, e a jogadora na dela. Na ficha do outro lado a tela dela não diz nada disso: seria contar o segredo da ficha.
  *
@@ -15,6 +16,7 @@ import type { PassivaQueAnula } from '../../../lib/batalha/anulacaoNoGolpe'
 import { anulaDosSelos, nomesDasFormasLigadas } from '../../../lib/batalha/anulaDosSelos'
 import { regrasDoSelo } from '../../../lib/batalha/condicoes'
 import { tiposDoGolpe } from '../../../lib/batalha/golpe'
+import { multiplicadorDaMarca } from '../../../lib/batalha/marca'
 import { bateDoCartao, type ChaveDaMecanica } from '../../../lib/batalha/mecanicasAMao'
 import { formasAntesDoDano } from '../../../lib/batalha/passivas'
 import type { ReducaoDoDano, SeloQueMexeNoDano } from '../../../lib/batalha/reducaoDoDano'
@@ -58,6 +60,19 @@ export function selosDoDano(selos: readonly SeloNaMira[] | undefined): SeloDoDan
   return (selos ?? []).map(seloLido).filter((selo) => selo.incerta === true || regrasDoSelo(selo)?.anula !== undefined || mexeNoDano(danoDaRegra(selo)))
 }
 
+/** A marca que o golpe de `quemBate` aproveita, a primeira da ficha, como o motor (`marcaDoToken`); `undefined` = o dano não muda por ela. */
+export function marcaNaMira(selos: readonly SeloNaMira[] | undefined, quemBate: string | null | undefined): AlvoNaMira['marca'] {
+  for (const selo of selos ?? []) {
+    // A regra que veio da técnica já diz tudo: com marca, ela vem incerta (`regraDaFichaNaTela`).
+    const marca = selo.regraDaFicha === undefined ? multiplicadorDaMarca(selo) : null
+    if (marca === null) continue
+    if (marca.vezes === 1 || (marca.marcaDe !== undefined && marca.marcaDe !== quemBate)) return undefined
+    // O "só em" dela olha o tiro e as etiquetas da arma e da bala, que quem usa ainda troca na mira.
+    return marca.marcaSo === undefined ? { nome: selo.nome, vezes: marca.vezes } : { nome: selo.nome }
+  }
+  return undefined
+}
+
 /** O que a ficha do alvo faz no dano, para quem a tem na mão; `undefined` = nada. A forma que o próprio golpe vai ligar só se sabe depois. */
 export function danoDaFichaNaMira(ficha: Personagem, sistema: SistemaDeRpg, reducoes: readonly ReducaoDoDano[], passivas: readonly PassivaQueAnula[]): DanoDaFichaNaMira | undefined {
   const porLigar = formasAntesDoDano(ficha, sistema).flatMap((gatilho) => formaPeloNome(ficha, sistema, gatilho.forma) ?? []).find((forma) => !ficha.cartoesAtivos.includes(forma.id))
@@ -67,7 +82,7 @@ export function danoDaFichaNaMira(ficha: Personagem, sistema: SistemaDeRpg, redu
 
 type GolpeNaConta = Pick<GolpeNaTela, 'nome' | 'levaParaOAnula' | 'perguntas' | 'opcoes'>
 type FichaNaConta = Pick<AlvoNaMira, 'tokenId' | 'selosDoDano' | 'nomesDosSelos'>
-type AlvoNaConta = FichaNaConta & Pick<AlvoNaMira, 'daFicha' | 'formaAVista'>
+type AlvoNaConta = FichaNaConta & Pick<AlvoNaMira, 'daFicha' | 'formaAVista' | 'marca' | 'guarda'>
 
 /** A conta inteira, ou o nome de quem pode mudar o dano sem a tela saber para quanto. */
 export type CortesNaMira = CortesDoDano | { incerta: string }
@@ -103,13 +118,14 @@ const parcial = (nome: string, corte: CorteDoAnula | undefined): CortesDoDano['a
 
 /**
  * O que mexe neste golpe, neste alvo; `null` = nada à vista. Na ordem do motor (`acertoComOsCortes`): o corte de 100%, a condição
- * que anula, a passiva que anula, e só então as % e os números. Um "toma 0" certo vence a dúvida que vem depois dele; qualquer
- * outra dúvida derruba a conta inteira, porque número errado é pior que número nenhum.
+ * que anula, a passiva que anula, e só então as % e os números (a marca e a guarda, antes de tudo, não anulam nada). Um "toma
+ * 0" certo vence a dúvida que vem depois dele; qualquer outra dúvida derruba a conta inteira, porque número errado é pior que
+ * número nenhum.
  */
 export function cortesNaMira(golpe: GolpeNaConta, quemUsa: FichaNaConta | undefined, alvo: AlvoNaConta): CortesNaMira | null {
-  const { daFicha, formaAVista, selosDoDano: noAlvo = [] } = alvo
+  const { daFicha, formaAVista, marca, guarda, selosDoDano: noAlvo = [] } = alvo
   const emQuemUsa = quemUsa?.selosDoDano ?? []
-  if (noAlvo.length === 0 && emQuemUsa.length === 0 && daFicha === undefined && formaAVista === undefined) return null
+  if (noAlvo.length === 0 && emQuemUsa.length === 0 && daFicha === undefined && formaAVista === undefined && marca === undefined && guarda === undefined) return null
   // `undefined` = a tela não sabe os tipos: a regra de um tipo só vira dúvida, lá embaixo.
   const tipos = oTipoAindaMuda(golpe) ? undefined : golpe.levaParaOAnula?.tipos
   const mesmaFicha = quemUsa === undefined || quemUsa.tokenId === alvo.tokenId
@@ -137,11 +153,19 @@ export function cortesNaMira(golpe: GolpeNaConta, quemUsa: FichaNaConta | undefi
     break
   }
 
-  const duvida = emQuemUsa.find((selo) => selo.incerta === true)?.nome ?? formaAVista ?? daFicha?.ligaForma ?? (tipos === undefined ? noAlvo.find(temRegraPorTipo)?.nome : undefined)
+  const { vezes } = marca ?? {}
+  const duvida = emQuemUsa.find((selo) => selo.incerta === true)?.nome ?? (vezes === undefined ? marca?.nome : undefined) ?? formaAVista ?? daFicha?.ligaForma ?? (tipos === undefined ? noAlvo.find(temRegraPorTipo)?.nome : undefined)
   if (duvida !== undefined) return { incerta: duvida }
   const reducoes = [...doAlvo, ...dosSelos.deQuemBate]
   const { acrescimos } = dosSelos
-  return anula === undefined && reducoes.length === 0 && acrescimos.length === 0 ? null : { ...(anula === undefined ? {} : { anula }), reducoes, acrescimos }
+  if (marca === undefined && guarda === undefined && anula === undefined && reducoes.length === 0 && acrescimos.length === 0) return null
+  return {
+    ...(marca === undefined || vezes === undefined ? {} : { marca: { nome: marca.nome, vezes } }),
+    ...(guarda === undefined ? {} : { guarda }),
+    ...(anula === undefined ? {} : { anula }),
+    reducoes,
+    acrescimos,
+  }
 }
 
 /** Quanto de `dano` chega; `null` = a tela não sabe. */
