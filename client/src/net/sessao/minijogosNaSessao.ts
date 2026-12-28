@@ -49,6 +49,7 @@ import { criarAlquimiaNaSessao } from './alquimiaNaSessao'
 import { criarCassinoNaSessao } from './cassinoNaSessao'
 import type { TiroNoHost } from '../tiroNoHost'
 import type { JogoDeMesaNoHost } from '../jogoDeMesaNoHost'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // OS MINIJOGOS NA SESSÃO: o pedido e as jogadas de dança, fogo, bolha, alavanca,
 // pesca, jogo de mesa e tiro que chegam do jogador. Quem guarda cada partida é o
@@ -157,7 +158,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = fogoNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     return resultado.ok ? { outbound } : recusa('ocupado')
@@ -200,7 +201,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = bolhaNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     return resultado.ok ? { outbound } : recusa('ocupado')
@@ -247,7 +248,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const door = linkedDoorOf(map, pin)
     const porta = door === null ? undefined : { wallId: door.id, ...backgroundSceneId(scene, world) }
@@ -300,7 +301,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     // "Quem vê" entra no recorte: pino que não chega a este jogador não se pede.
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = pescaNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     if (!resultado.ok) return recusa(resultado.motivo === 'ocupado' ? 'ocupado' : 'indisponivel')
@@ -371,7 +372,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     if (!view.map.props.some((p) => p.id === propId)) return { motivo: 'indisponivel' }
     if (!paraComecar) return { scene }
     if (inPausedScene(scene)) return { motivo: 'indisponivel' }
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const pelosObjetos = alcancePeloObjeto(view.map)
     const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
     if (encostadas.length === 0) return { motivo: 'longe' }
@@ -474,7 +475,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return recusa('indisponivel')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return recusa('longe')
     const { outbound, resultado } = tiroNoHost.pedir({ pinId, minigame: copiarMinigame(pin.minigame) }, { playerId, nome: record.name })
     if (!resultado.ok) return recusa(resultado.motivo === 'ocupado' ? 'ocupado' : 'indisponivel')

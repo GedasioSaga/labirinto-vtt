@@ -14,6 +14,7 @@ import { type PendingTravel } from './registrosDaSessao'
 import { type TipoDeAura } from '../../lib/auras'
 import { type FormasVisiveis } from '../../lib/mudarFicha'
 import { type PastilhasDasFichas } from '../../lib/condicoes/pastilhas'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // VISTA E CADERNO NA SESSÃO: a cena e a vista de cada jogador e o caderno dele.
 // Em que cena o jogador está (sceneFor, tellScene), a vista que sai (viewFor, floorsFor),
@@ -114,7 +115,7 @@ export function criarVistaECadernoNaSessao(ctx: ContextoDaVistaECaderno) {
       const memory = existingMemory(playerId, scene.map)
       // Luz L3: o raio do período DAQUELA cena (`tokenRadiusIn`), como o snapshot de lá.
       const view = filterMapForPlayer(scene.map, playerId, ownership, tokenRadiusIn(playerId, scene.map), memory?.exp, memory?.doors, pinAudiences, undefined, loansFor(playerId), undefined, undefined, memory?.secretRooms)
-      return ownTokensInView(view, owned)
+      return ownTokensInView(view, owned, quemPisaNoChao(scene.map, owned))
     })
   }
 

@@ -8,6 +8,7 @@ import { atingidos, bateNaPorta, bocaDoCanhao, canhaoLigado, distanciaAteAParede
 import { culatraDoCanhao } from './bocaDoCanhao'
 import { marcarMureta } from './muretaDoCanhao'
 import { mapaComVaoDasPortas } from './vaoDaPorta'
+import { semQuemVaiNoTunel } from './ferrovia/naCena'
 
 /**
  * ONDE A BALA PARA (25/12/2026): as paredes que seguram o tiro do canhão, tiradas do mapa. A regra é a do golpe à distância
@@ -84,12 +85,12 @@ export function portasArrombadas(c: Pick<CanhaoResolvido, 'forma' | 'paraNaPared
   return [...new Set(batidas.map((w) => w.id))]
 }
 
-/** Quem as balas pegam no mapa de agora: as fichas do piso da peça que atirou, sem parede de `daBala` entre a queda e elas. */
+/** Quem as balas pegam no mapa de agora: as fichas do piso da peça que atirou, sem parede de `daBala` entre a queda e elas. No túnel do trem, ninguém. */
 export function pegosPelasBalas(c: CanhaoResolvido, tiro: TiroNoMapa, map: MapData, daBala: MapData = map): Atingido[] {
   const peca = map.props.find((p) => p.id === tiro.peca)
   if (peca === undefined) return []
   const piso = pisoDe(peca)
-  return atingidos(c, tiro.origem, tiro.quedas, map.tokens.filter((t) => pisoDe(t) === piso), map.grid, paredesDoTiro(daBala, peca))
+  return atingidos(c, tiro.origem, tiro.quedas, semQuemVaiNoTunel(map).tokens.filter((t) => pisoDe(t) === piso), map.grid, paredesDoTiro(daBala, peca))
 }
 
 /** Passo da procura de um rumo livre dentro da abertura do cano, em graus. */
