@@ -77,7 +77,7 @@ export function usarMedidaEConversa(ctx: EntradaDeUsarMedidaEConversa) {
   const trocaDeJeito = jeitoQueAJogadoraTroca(fichaDoMenu)
   const jeitoDoMenu = trocaDeJeito === null || fichaDoMenu === undefined ? null : { ...trocaDeJeito, altura: alturaDaFicha(fichaDoMenu) }
 
-  // Queda com volta automática: a tela de baixo fica (esmaecida), o véu por cima.
+  // Queda com volta automática na tela de espera: ela fica (esmaecida), o véu por cima. Na mesa, quem o põe é `telasPorCima.tsx`.
   const reconnecting = state.reconnecting && <ReconnectingOverlay info={state.reconnecting} onRetry={() => connection.retryNow()} />
   const closeArrival = useCallback(() => connection.dismissArrival(), [connection])
   return {

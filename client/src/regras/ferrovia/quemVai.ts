@@ -15,14 +15,30 @@ export interface LugarNoVagao {
 
 type Carro = Pick<PoseDoVagao, 'x' | 'y' | 'ang' | 'comprimento' | 'largura'>
 
-/** Onde este ponto cai no carro, em casas; `null` = fora dele. `folga` (casas) estica o carro. */
-export function pontoNoCarro(carro: Carro, p: RegionPoint, grid: number, folga = 0): { frente: number; lado: number } | null {
+/** Do meio do carro até o ponto, no rumo dele, em casas; o ponto pode estar fora do carro. */
+function doMeioDoCarro(carro: Pick<Carro, 'x' | 'y' | 'ang'>, p: RegionPoint, grid: number): { frente: number; lado: number } {
   const [dx, dy] = [p.x - carro.x, p.y - carro.y]
   const [c, s] = [Math.cos(carro.ang), Math.sin(carro.ang)]
-  const [frente, lado] = [dx * c + dy * s, dy * c - dx * s]
-  const sobra = folga * grid
-  return Math.abs(frente) <= carro.comprimento / 2 + sobra && Math.abs(lado) <= carro.largura / 2 + sobra ? { frente: frente / grid, lado: lado / grid } : null
+  return { frente: (dx * c + dy * s) / grid, lado: (dy * c - dx * s) / grid }
 }
+
+/** Onde este ponto cai no carro, em casas; `null` = fora dele. `folga` (casas) estica o carro. */
+export function pontoNoCarro(carro: Carro, p: RegionPoint, grid: number, folga = 0): { frente: number; lado: number } | null {
+  const ali = doMeioDoCarro(carro, p, grid)
+  return Math.abs(ali.frente) <= carro.comprimento / 2 / grid + folga && Math.abs(ali.lado) <= carro.largura / 2 / grid + folga ? ali : null
+}
+
+/** Para fora da ponta do carro que encolheu, a ficha ficaria no trilho. Em casas. */
+const DENTRO_DO_CARRO = 0.1
+
+/** O mesmo lugar no carro, preso ao tamanho dele: a bitola menor encolhe o vagão. */
+export function noTamanhoDoCarro({ frente, lado }: { frente: number; lado: number }, { comprimento, largura }: Pick<Carro, 'comprimento' | 'largura'>, grid: number): { frente: number; lado: number } {
+  const [f, l] = [Math.max(0, comprimento / 2 / grid - DENTRO_DO_CARRO), Math.max(0, largura / 2 / grid - DENTRO_DO_CARRO)]
+  return { frente: Math.min(f, Math.max(-f, frente)), lado: Math.min(l, Math.max(-l, lado)) }
+}
+
+/** O lugar do carro mais perto deste ponto de fora. */
+export const lugarMaisPerto = (carro: Carro, p: RegionPoint, grid: number): { frente: number; lado: number } => noTamanhoDoCarro(doMeioDoCarro(carro, p, grid), carro, grid)
 
 export function lugarNoTrem(poses: readonly Carro[], p: RegionPoint, grid: number): LugarNoVagao | null {
   for (let vagao = 0; vagao < poses.length; vagao += 1) {

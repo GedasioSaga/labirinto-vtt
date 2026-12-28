@@ -502,5 +502,8 @@
  *
  * 28/12/2026 (mostrar uma imagem, `regras/imagemDoChat.ts`), aditivo. `chat.msg` e `sussurro.msg` levam `abrir`, só na linha do
  * mestre com imagem e só ao vivo: a página a abre grande na hora. A antiga ignora o campo, e a imagem fica na conversa.
+ *
+ * 28/12/2026 (o aviso do trem), aditivo. Mestre -> jogador: `trem.aviso`, só a quem está no trilho com o trem chegando (de que lado,
+ * a força do tremor e a do apito). `trem.vista` vai também à tela da mesa. A página antiga ignora o aviso; a TV antiga, os vagões.
  */
 export const PROTOCOL_VERSION = 1

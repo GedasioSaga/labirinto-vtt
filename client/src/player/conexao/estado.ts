@@ -5,7 +5,7 @@ import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
 import type { AvisoDaPassagem } from './passagemNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
-import type { ApitoNaPagina, TrensNaPagina } from './tremNaConexao'
+import type { ApitoNaPagina, AvisoDoTremNaPagina, TrensNaPagina } from './tremNaConexao'
 import type { ConversaNoBalcao } from './balcao'
 import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import type { ViagemDaCena } from '../../regras/veiculo/viagem'
@@ -602,6 +602,8 @@ export interface PlayerState {
   trens?: TrensNaPagina
   /** O último apito que ela ouviu; `vez` muda a cada um. */
   apitoDoTrem?: ApitoNaPagina
+  /** O último aviso de que o trem vem para cima dela; `vez` muda a cada um. */
+  avisoDoTrem?: AvisoDoTremNaPagina
   /**
    * Teste secreto que o mestre pediu a ESTE jogador, esperando a resposta.
    * Sai quando ele responde (`answerSecretCheck`) ou o mestre encerra. Um

@@ -29,6 +29,7 @@ import { applyItemChange, ITEM_QUANTIDADE_MAX, readPinItem } from './items'
 import { buildPin, createEmptyMap } from './mapFactory'
 import { deserializeMap, serializeMap } from './mapFile'
 import { idsDaMidiaUsada } from './midiaDaPasta'
+import { itemComNomeDoMestre, itemEmDia } from '../regras/nomeDoVerbete'
 
 const GRADE = 50
 const ID_DA_IMAGEM = `${'a'.repeat(64)}.webp`
@@ -259,5 +260,31 @@ describe('forma limpa: arquivo, mídia e recorte do jogador', () => {
     expect(itemDoBrilho({ nome: 'Corda' })).toEqual({ nome: NOME_DO_BRILHO })
     const pacote = JSON.stringify(recorte)
     for (const segredo of ['Poção', 'Cura 50 HP', 'Consumível', ID_DA_IMAGEM, 'item_pocao', '"quantidade"', '"preco"']) expect(pacote).not.toContain(segredo)
+  })
+
+  it('recorte da ESTRELA: o nome já revelado, sem imagem à vista, aparece; o que ela não sabe continua "Algo brilha aqui"', () => {
+    const doVerbete = (nome: string, rumo: 'mostra' | 'semTexto' | 'soNome' | 'esconde', imagem?: string): PinItem =>
+      itemEmDia({ nome, itemId: 'item_segredo', descricao: 'Texto do mestre.', livre: true, ...(imagem === undefined ? {} : { imagem }), doVerbete: { verbeteId: 'vb-segredo' } }, () => rumo)
+    const deOutroNome = itemComNomeDoMestre(doVerbete('Nome oculto', 'esconde'), 'Apelido do mestre')
+    const itens: Record<string, PinItem> = {
+      soNome: doVerbete('Chave de Osso', 'soNome', IMAGEM),
+      revelada: doVerbete('Sino de Prata', 'mostra'),
+      oculta: doVerbete('Nome oculto', 'esconde'),
+      comImagem: doVerbete('Nome da imagem', 'semTexto', IMAGEM),
+      solta: deOutroNome,
+      doAcervo: { nome: 'Corda' },
+    }
+    const m = mapa({ tokens: [ficha()], props: Object.entries(itens).map(([id, item], i) => estrelaDeItem(id, { x: 130 + i * 10, y: 100 }, GRADE, item)) })
+    const recorte = filterMapForPlayer(m, 'duda', { duda: ['arco'] }, 300).map
+    expect(Object.fromEntries(recorte.props.map((p) => [p.id, p.item?.nome]))).toEqual({
+      soNome: 'Chave de Osso',
+      revelada: 'Sino de Prata',
+      oculta: NOME_DO_BRILHO,
+      comImagem: NOME_DO_BRILHO,
+      solta: NOME_DO_BRILHO,
+      doAcervo: NOME_DO_BRILHO,
+    })
+    const pacote = JSON.stringify(recorte)
+    for (const segredo of ['Nome oculto', 'Nome da imagem', 'Apelido do mestre', 'Corda', 'Texto do mestre', 'vb-segredo', 'item_segredo', ID_DA_IMAGEM, 'guardado', 'aindaOculto', 'doVerbete']) expect(pacote).not.toContain(segredo)
   })
 })

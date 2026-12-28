@@ -63,6 +63,12 @@ export function lugarParaOTrem(map: MapData, trilho: string, ponto: RegionPoint,
   return percurso === null ? LINHA_DE_OUTRO : lugarEm(map, percurso, { s: maisPerto(percurso.linha, ponto)?.s ?? 0, rumo: 1 }, vagoes, menos)
 }
 
+/** O trem com a frente a `s` do começo do caminho em que ele está, virado para o mesmo lado: o arrasto do mestre. */
+export function lugarNestePonto(map: MapData, trem: Trem, s: number): LugarParaOTrem {
+  const la = lugarDoTremNoMapa(map, trem)
+  return la === null ? LINHA_DE_OUTRO : lugarEm(map, la.percurso, { s, rumo: la.rumo }, trem.vagoes, trem.id)
+}
+
 /** O trem onde ele está, com esta fila de vagões no lugar da dele. */
 export function lugarComEstesVagoes(map: MapData, trem: Trem, vagoes: readonly Vagao[]): LugarParaOTrem {
   const la = lugarDoTremNoMapa(map, trem)

@@ -28,6 +28,7 @@ import type { createMarqueeHintRenderer } from '../drawSelectionMarquee'
 import type { criarEscolhaNoCanvas } from '../escolhaDoEditor'
 import type { createJudgeGesture } from '../judgeGesture'
 import type { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
+import type { ArrastoDoTrem } from '../ferrovia/arrastoDoTrem'
 import type { createPapelNoMapaGesture } from '../papelNoMapaGesture'
 import type { createRoomRotateGesture } from '../roomRotateGesture'
 import type { createSeloNoMapaGesture } from '../seloNoMapaGesture'
@@ -129,6 +130,7 @@ export interface ContextoDoTeclado {
   readonly cercaCurvaGesture: Pick<ReturnType<typeof createCercaCurvaGesture>, 'cancel'>
   readonly stairHandleGesture: Pick<ReturnType<typeof createStairHandleGesture>, 'cancel'>
   readonly carimboAlcaGesture: Pick<ReturnType<typeof createCarimboAlcaGesture>, 'cancel'>
+  readonly arrastoDoTrem: Pick<ArrastoDoTrem, 'cancelar'>
   readonly papelGesture: Pick<ReturnType<typeof createPapelNoMapaGesture>, 'cancelar'>
   readonly seloGesture: Pick<ReturnType<typeof createSeloNoMapaGesture>, 'cancelar'>
   readonly roomRotateGesture: Pick<ReturnType<typeof createRoomRotateGesture>, 'cancel' | 'setShift' | 'setLivre'>
@@ -250,6 +252,11 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     // Papel no chão seguro ou no chip: Esc o devolve como estava — e só isso, como no carimbo.
     if ((mode === 'dragging-papel' || mode === 'resizing-papel') && event.key === 'Escape') {
       cancelarGestoNoEsc(event, () => ctx.papelGesture.cancelar(), true)
+      return true
+    }
+    // O trem na mão: Esc o devolve ao lugar na linha.
+    if (mode === 'dragging-trem' && event.key === 'Escape') {
+      cancelarGestoNoEsc(event, () => ctx.arrastoDoTrem.cancelar(), true)
       return true
     }
     // Selo do desafio seguro ou no chip: Esc o devolve como estava, igual ao papel.

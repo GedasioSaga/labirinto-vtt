@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, FillGradient, Graphics, Matrix, Texture } from 'pixi.js'
+import { luzesDaHora } from './canvas/desenho/luzesDaHora'
 import { createLightsRenderer } from './drawLights'
 import type { Light } from '../types/map'
 
@@ -43,11 +44,23 @@ describe('drawLights — luz apagada pelo estado do mundo', () => {
     vi.restoreAllMocks()
   })
 
-  it('apagada: nenhum halo; acesa ao lado: um halo', () => {
+  it('apagada, ou fora da hora dela: nenhum halo; acesa ao lado: um halo', () => {
     const container = new Container()
     const renderer = createLightsRenderer()
     renderer.draw(container, [light({ id: 'apagada', apagada: true }), light({ id: 'acesa', x: 400 })])
     expect(halosVisiveis(container)).toHaveLength(1)
+
+    const luzes = [light({ id: 'da-noite', acesaEm: ['tarde', 'noite'] }), light({ id: 'de-sempre', x: 400 })]
+    const deDia = luzesDaHora(luzes, { externa: true }, 'dia')
+    renderer.draw(container, deDia)
+    expect(halosVisiveis(container)).toHaveLength(1)
+    // A mesma cópia a cada pintura: o zoom não refaz o halo de luz nenhuma.
+    expect(luzesDaHora(luzes, { externa: true }, 'dia')).toEqual(deDia)
+    expect(luzesDaHora(luzes, { externa: true }, 'dia')[0]).toBe(deDia[0])
+    renderer.draw(container, luzesDaHora(luzes, { externa: true }, 'noite'))
+    expect(halosVisiveis(container)).toHaveLength(2)
+    // Cena interior não segue a hora: a luz fica acesa, como o painel diz.
+    expect(luzesDaHora(luzes, {}, 'dia')).toEqual(luzes)
   })
 
   it('apagada: o marcador continua, só com o contorno (sem preenchimento da cor)', () => {

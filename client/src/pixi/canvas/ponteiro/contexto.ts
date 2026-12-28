@@ -33,6 +33,7 @@ import type { criarGestoDaNeblina } from '../../neblinaNoEditor'
 import type { PocasNoEditor } from '../../pocaNoEditor'
 import type { GasNoEditor } from '../../gasNoEditor'
 import type { createNoiseGesture } from '../../noiseGesture'
+import type { ArrastoDoTrem } from '../../ferrovia/arrastoDoTrem'
 import type { createPapelNoMapaGesture } from '../../papelNoMapaGesture'
 import type { criarPassadaDaBorracha } from '../../passadaDaBorracha'
 import type { criarGestoDaTextura, criarGestoDoPenhasco, criarGestoDoPincelDeRevelar } from '../../pinceisNoEditor'
@@ -148,6 +149,7 @@ export interface ContextoDoPonteiro {
   readonly onTravelPinRef: { readonly current: ((pinId: string) => void) | undefined }
   readonly openNameEditor: (next: NameEditorState) => void
   readonly papelAt: (map: MapData, point: Point) => DocumentoNoMapa | undefined
+  readonly arrastoDoTrem: ArrastoDoTrem
   readonly papelGesture: ReturnType<typeof createPapelNoMapaGesture>
   readonly passadaDaBorracha: ReturnType<typeof criarPassadaDaBorracha>
   readonly passoDoArrastoDaFicha: (tokenId: string, worldPoint: Point, teclas: GuideKeys) => void

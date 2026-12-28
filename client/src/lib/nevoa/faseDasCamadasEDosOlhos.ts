@@ -1,9 +1,9 @@
 import { contextoDeCamadas } from '../camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from '../camadas/padrao'
-import { morroPorCima } from '../../regras/ferrovia/naCena'
+import { morroPorCima, noMesmoVagao } from '../../regras/ferrovia/naCena'
 import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
 import { cegasDoRaio, ehRaioDaNoite, limitesDoRaio } from './raio'
-import type { MapData, TokenContract } from '../../types/map'
+import type { MapData, Token, TokenContract } from '../../types/map'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
 
 /**
@@ -67,9 +67,12 @@ export function faseDasCamadasEDosOlhos(ctx: {
   const doMeuTunel = new Set(map.tokens.flatMap((t) => (owned.has(t.id) ? (tunelDaFicha(map, t) ?? []) : [])))
   // Com todos os olhos debaixo do morro, quem está em pé nele também não: há pedra entre um e outro. Na linha oculta é céu aberto.
   const soOTunel = doMeuTunel.size > 0 && map.tokens.every((t) => !owned.has(t.id) || t.hidden || morroPorCima(mapaDaCena, t) !== undefined)
+  // Na boca do túnel, o colega do mesmo vagão que ainda não entrou continua com quem já entrou.
+  const minhasNoMorro = soOTunel ? map.tokens.filter((t) => owned.has(t.id) && !t.hidden) : []
+  const naBocaComigo = (t: Token): boolean => minhasNoMorro.some((minha) => noMesmoVagao(mapaDaCena, tunelDaFicha(map, minha) ?? '', minha, t))
   const layerTokens = naCamadaDoJogador('ficha', map.tokens).filter((t) => {
     const tunel = tunelDaFicha(map, t)
-    return owned.has(t.id) || (tunel === undefined ? !soOTunel : doMeuTunel.has(tunel))
+    return owned.has(t.id) || (tunel === undefined ? !soOTunel || naBocaComigo(t) : doMeuTunel.has(tunel))
   })
   /** As Salas da camada que os jogadores veem (a camada escolhida de cada uma, ou Salas). */
   const regioesNaCamada = naCamadaDoJogador('regiao', map.regions)

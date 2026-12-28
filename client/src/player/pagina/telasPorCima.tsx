@@ -11,6 +11,7 @@ import type { usarMedidaEConversa } from './usarMedidaEConversa'
 import { CenarioOverlay } from '../../cenario/CenarioOverlay'
 import { chaveDaRevelacao } from '../cenarioNaTela'
 import { AvisoDePistasNovas } from '../AvisoDePistasNovas'
+import { jogoDeTelaCheia, jogoPorCima } from '../AvisoDeViagem'
 import { DancaOverlay } from '../../minigames/danca/tela/DancaOverlay'
 import { AlquimiaOverlay } from '../../minigames/alquimia/tela/AlquimiaOverlay'
 import { CassinoOverlay } from '../../minigames/cassino/tela/CassinoOverlay'
@@ -29,12 +30,13 @@ import { SenhaDoObjeto } from '../fechadura/SenhaDoObjeto'
 import { TiroOverlay } from '../../minigames/tiro/tela/TiroOverlay'
 import { AquecimentoDoPapel } from '../../documentos/Papel'
 import { PorCimaDoPuzzle, PuzzleNaRede } from '../puzzle/PuzzleNaRede'
+import { ReconnectingOverlay } from '../ReconnectingOverlay'
 import { LeituraDoDocumento } from '../PlayerDocumentos'
 import { TransicaoOverlay } from '../../transicoes/TransicaoOverlay'
 import { AberturaDeBatalhaOverlay } from '../../transicoes/AberturaDeBatalhaOverlay'
 import { CutsceneDeVideoOverlay } from '../../transicoes/CutsceneDeVideoOverlay'
 
-type EntradaDeTelasPorCima = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'revelacao' | 'musicaDaSala'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'fecharRevelacao'> & Pick<SessionProps, 'connection' | 'ajustesDaDanca' | 'ajustesDaPesca' | 'ajustesDoTiro'> & Pick<ReturnType<typeof usarFichasEInventario>, 'servePersonagens' | 'map'> & Pick<ReturnType<typeof usarDocumentos>, 'linhasDosDocumentos' | 'documentoAberto' | 'pedidoDeLeitura' | 'nomeDoItemQueLeu' | 'fecharLeituraDoDocumento' | 'lerDaLista'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'euNoPuzzle' | 'pvNoPuzzle' | 'agirNoPuzzle' | 'sairDoPuzzle' | 'puzzleFoiFechado'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'reconnecting' | 'abrirChat' | 'chatNaTela'> & {
+type EntradaDeTelasPorCima = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'revelacao' | 'musicaDaSala'> & Pick<ReturnType<typeof usarRevelacaoECartoes>, 'fecharRevelacao'> & Pick<SessionProps, 'connection' | 'ajustesDaDanca' | 'ajustesDaPesca' | 'ajustesDoTiro'> & Pick<ReturnType<typeof usarFichasEInventario>, 'servePersonagens' | 'map'> & Pick<ReturnType<typeof usarDocumentos>, 'linhasDosDocumentos' | 'documentoAberto' | 'pedidoDeLeitura' | 'nomeDoItemQueLeu' | 'fecharLeituraDoDocumento' | 'lerDaLista'> & Pick<ReturnType<typeof usarPinoAbertoEPuzzle>, 'euNoPuzzle' | 'pvNoPuzzle' | 'agirNoPuzzle' | 'sairDoPuzzle' | 'puzzleFoiFechado'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'abrirChat' | 'chatNaTela'> & {
   state: EstadoNaMesa
 }
 
@@ -47,7 +49,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
   const {
     revelacao, fecharRevelacao, state, connection, musicaDaSala, ajustesDaDanca, ajustesDaPesca, ajustesDoTiro, servePersonagens, map,
     linhasDosDocumentos, documentoAberto, pedidoDeLeitura, nomeDoItemQueLeu, fecharLeituraDoDocumento, euNoPuzzle, pvNoPuzzle, agirNoPuzzle,
-    sairDoPuzzle, puzzleFoiFechado, lerDaLista, reconnecting, abrirChat, chatNaTela,
+    sairDoPuzzle, puzzleFoiFechado, lerDaLista, abrirChat, chatNaTela,
   } = ctx
   // MESA DE ALQUIMIA: a mochila é a da ficha que está na bancada, a mesma de onde o mestre gasta.
   const naBancada = state.alquimia === undefined ? undefined : map?.tokens.find((token) => token.id === state.alquimia?.convite.tokenId)
@@ -162,7 +164,16 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
       />
       {/* CUTSCENE EM VÍDEO: o vídeo do mestre, no volume deste aparelho; sem pular. */}
       <CutsceneDeVideoOverlay cutscene={state.cutsceneVideo} aoTerminar={(exibicao) => connection.terminarCutsceneVideo(exibicao)} aoFalhar={(exibicao) => connection.falharCutsceneVideo(exibicao)} />
-      {reconnecting}
+      {/* Queda com volta automática: por cima do que estiver aberto. O cassino já tem o "Reconectar" dele, menos no convite. */}
+      {state.reconnecting && (
+        <ReconnectingOverlay
+          info={state.reconnecting}
+          comJogo={jogoPorCima(state)}
+          comVeu={!jogoDeTelaCheia(state)}
+          abaixoDoPlacar={state.bolha !== undefined || state.fogo !== undefined}
+          onRetry={state.cassino !== undefined && !state.cassino.perguntando ? undefined : () => connection.retryNow()}
+        />
+      )}
     </>
   )
 }

@@ -24,6 +24,8 @@ export interface VagaoNoDesenho {
   parte: readonly [number, number] | null
   /** O que está no túnel, na tela do mestre: aparece fraco. A jogadora não passa. */
   alfaDoTunel?: number
+  /** O carro inteiro mais fraco: o trem na mão do mestre, onde ele não cabe. Ausente = 1. */
+  alfa?: number
   /** Casas andadas desde que apareceu, e casas por segundo (com o sinal do lado para onde vai). */
   andou: number
   v: number
@@ -75,6 +77,8 @@ export interface DesenhoDosVagoes {
   /** Ainda há fumaça no ar. */
   temFumaca: () => boolean
   quantos: () => number
+  /** Todas as pinturas pedidas já estão prontas. */
+  pronto: () => boolean
   destruir: () => void
 }
 
@@ -254,13 +258,14 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
         const treme = quanto * (Math.sin(v.andou * 1.9 + n.fase) * 0.6 + Math.sin(v.andou * 3.1 + n.fase * 2) * 0.4)
         n.no.position.set(v.x - Math.sin(v.ang) * treme, v.y + Math.cos(v.ang) * treme)
         n.no.rotation = v.ang
+        n.no.alpha = v.alfa ?? 1
         if (sombra !== null && v.parte !== null) {
           const [de, ate] = v.parte
           const meio = ((de + ate) / 2 / PARTES_DO_CARRO - 0.5) * v.comprimento
           n.sombra.texture = sombra
           n.sombra.position.set(v.x + Math.cos(v.ang) * meio + SOMBRA.x * casa, v.y + Math.sin(v.ang) * meio + SOMBRA.y * casa)
           n.sombra.rotation = v.ang
-          n.sombra.alpha = SOMBRA.alfa
+          n.sombra.alpha = SOMBRA.alfa * (v.alfa ?? 1)
           n.sombra.scale.set((((ate - de) / PARTES_DO_CARRO) * v.comprimento + 2 * SOBRA_DA_SOMBRA * casa) / sombra.width, (v.largura + 2 * SOBRA_DA_SOMBRA * casa) / sombra.height)
         }
         if (v.tipo === 'diesel' && !calmo) soltarFumaca(n, v, casa, dt)
@@ -269,6 +274,7 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
     },
     temFumaca: () => tufos.length > 0,
     quantos: () => nos.size,
+    pronto: () => pinturas.pendentes() === 0,
     destruir() {
       for (const [chave, n] of [...nos]) soltar(chave, n)
       for (const t of tufos.splice(0)) if (!t.s.destroyed) t.s.destroy()
