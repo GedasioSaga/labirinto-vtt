@@ -223,7 +223,7 @@ function Lista({ puzzles, palavras, busca, ordem, buscando, lendoMapas, acoes, f
   const deVarios = !buscando ? [] : grupos.flatMap((grupo) => grupo.pecas.map((peca) => ({ peca, de: grupo.nome })))
   const idsDeVarios = new Set(deVarios.map(({ peca }) => peca.itemId))
   const pecas = [...pecasQueCasam(puzzlesAchados, palavras).filter(({ peca }) => !idsDeVarios.has(peca.itemId)), ...deVarios]
-  const gruposNaLista = !buscando ? grupos : grupos.flatMap((grupo) => (grupo.desenhos.length === 0 ? [] : [{ ...grupo, pecas: [] }]))
+  const gruposNaLista: readonly GrupoDePecas[] = !buscando ? grupos : grupos.flatMap((grupo) => (grupo.desenhos.length === 0 ? [] : [{ ...grupo, pecas: [] }]))
   const pecasAchadas = pecas.length + gruposNaLista.reduce((soma, { desenhos }) => soma + desenhos.length, 0)
   const nadaSeu = puzzles.montados.length + puzzles.orfaos.length + puzzles.semPeca.length === 0
   const contas = [...(pecasAchadas === 0 ? [] : [contar(pecasAchadas, 'peça', 'peças')]), ...(puzzlesAchados.length === 0 ? [] : [contar(puzzlesAchados.length, 'puzzle', 'puzzles')])]
@@ -354,8 +354,9 @@ function Recolhivel({ id, titulo, conta, sempreAberto, children }: { id: string;
 }
 
 function Grupo({ grupo, aberto, acoes, onErro }: { grupo: GrupoDePecas; aberto: boolean; acoes: AcoesDaPeca; onErro: (mensagem: string) => void }) {
+  // Na busca as peças dele já saíram na lista de cima, e o que sobra aqui são os desenhos: a conta diria 0.
   return (
-    <Recolhivel id={`grupo-${grupo.id}`} titulo={grupo.nome} conta={grupo.pecas.length} sempreAberto={aberto}>
+    <Recolhivel id={`grupo-${grupo.id}`} titulo={grupo.nome} conta={aberto ? undefined : grupo.pecas.length} sempreAberto={aberto}>
       {grupo.pecas.length > 0 && (
         <ul className="pza-pecas">
           {grupo.pecas.map((peca) => (
