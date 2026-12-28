@@ -82,7 +82,7 @@
 button.lt-ev__abrir { cursor: pointer; transition: background-color var(--lb-motion-fast) ease; }
 .lt-ev__linha1 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .lt-ev__tit { min-width: 0; font: 400 var(--lb-font-size-lg)/1.25 var(--lb-font-display); color: var(--lb-color-parchment); overflow-wrap: anywhere; }
-.lt-ev__quando { font: 500 var(--lb-font-size-xs)/1 var(--lb-font-utility); color: var(--lb-color-parchment-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lt-ev__quando { font: 500 var(--lb-font-size-md)/1 var(--lb-font-utility); color: var(--lb-gr-gravado); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lt-ev__resumo { font: 400 13.5px/1.55 var(--pr-fonte-texto); color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; white-space: pre-line; }
 .lt-ev__fichas { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 4px; }
 .lt-ev__direita { display: flex; align-items: center; gap: 4px; }
@@ -152,7 +152,7 @@ body.lt-arrastando, body.lt-arrastando * { cursor: grabbing !important; user-sel
 /* ------------------------------------------------------------------ "Na linha do tempo", na página do verbete */
 .pr-ligacoes__item.lt-doverbete { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 46px; }
 .lt-doverbete__tit { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lt-doverbete__quando { display: flex; align-items: center; gap: var(--lb-space-2); font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); font-variant-numeric: tabular-nums; }
+.lt-doverbete__quando { display: flex; align-items: center; gap: var(--lb-space-2); font-size: var(--lb-font-size-md); color: var(--lb-gr-gravado); font-variant-numeric: tabular-nums; }
 
 /* durante o arrasto, só o ano e a bandeja acendem: o resto não reage ao ponteiro passando */
 @media (hover: hover) and (pointer: fine) {
