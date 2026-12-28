@@ -4,7 +4,7 @@ import { Pop } from '../../components/grimorio/Pop'
 import { classes } from '../../components/grimorio/comum'
 import { oQueChega, oQueFaltaChegar, partesEmTexto } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, mudancaDoNome, paraDe, paraNormal, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, mudancaDoNome, paraDe, paraNormal, quemTemOCartao, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
 import type { AlvoDaRevelacao, Campanha, Forma, Revelacao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
@@ -382,7 +382,9 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
             ? 'O jogador lê a página inteira, menos os blocos e as seções de segredo.'
             : paraDaPagina === null
               ? `Vai: ${comONome}. A forma e cada seção se revelam no botão delas.`
-              : `Eles veem: ${comONome}. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.`
+              : quemTemOCartao(revelacoes.porAlvo, verbete) === null
+                ? 'Eles leem o nome no boneco do mapa; nenhum cartão foi aberto. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.'
+                : `Eles veem: ${comONome}. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.`
         }
         mudancaDoAlvo={documento ? undefined : mudarONome}
         feminino={documento}

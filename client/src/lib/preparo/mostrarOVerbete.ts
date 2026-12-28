@@ -3,7 +3,7 @@ import { imagemDaForma } from './doVerbeteParaOMapa'
 import { estaNaLixeira } from './lixeira'
 import { formaDaImagem, montarPacoteDoJogador, temImagem, textoDoPacoteEmLinhas, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
 import { leNoPacote, mudancasParaRevelar, oQueOMestreGuarda } from './preludioDaMesa'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, comRevelacoes, deOsDois, formasQueEsperam, paraDe, paraNormal, quemLia, revelacoesPorAlvo, reveladoVazio, soDe, type MudancaDeRevelacao, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, comRevelacoes, deOsDois, formasQueEsperam, paraDe, paraNormal, quemLia, revelacoesPorAlvo, reveladoVazio, soDe, soNoBoneco, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import { alvosParaRevelar, formaParaRevelar } from './sessoes'
 import type { ParaRevelar, Revelacao, Revelado, Verbete } from './tipos'
 
@@ -23,6 +23,15 @@ export type ItemParaMostrar = FormaDoItem & { readonly para: ParaQuem }
 type PorAlvo = ReadonlyMap<string, Revelacao>
 
 /**
+ * O nome que todos já leem no boneco do mapa (`semCartao`) fica como está quando a página vai só a alguns: trocar o público
+ * dele tiraria o nome do boneco na tela dos outros. Quem recebe a forma ganha o cartão do mesmo jeito.
+ */
+function semTirarDoBoneco(verbete: Verbete, porAlvo: PorAlvo, para: ParaQuem, mudancas: readonly MudancaDeRevelacao[]): MudancaDeRevelacao[] {
+  const nomeFica = para !== 'todos' && soNoBoneco(porAlvo, verbete.id)
+  return mudancas.filter(({ alvo }) => !nomeFica || alvo.tipo !== 'verbete')
+}
+
+/**
  * O nome do verbete e o retrato da forma. O que deste verbete já estava revelado e só esperava o nome sair (o mestre
  * ocultou a página e deixou as seções) volta a ficar oculto: senão este botão levaria o texto antigo junto.
  */
@@ -33,21 +42,33 @@ export function mudancasDoNomeERetrato(verbete: Verbete, item: FormaDoItem, porA
   const mudancas: MudancaDeRevelacao[] = [{ alvo: alvoDoVerbete(verbete.id), para }]
   if (doRetrato !== null) mudancas.push({ alvo: doRetrato, para, so: 'nomeERetrato' })
   for (const [chave, { alvo }] of porAlvo) if (alvo.verbeteId === verbete.id && chave !== chaveDoRetrato) mudancas.push({ alvo, para: null })
-  return mudancas
+  return semTirarDoBoneco(verbete, porAlvo, para, mudancas)
 }
 
 /** O verbete, a forma inteira e as seções comuns dela. Seção de segredo nunca. */
-export function mudancasDeTudo(verbete: Verbete, item: FormaDoItem, para: ParaQuem): MudancaDeRevelacao[] {
-  return alvosParaRevelar(verbete, item).map((alvo) => ({ alvo, para }))
+export function mudancasDeTudo(verbete: Verbete, item: FormaDoItem, porAlvo: PorAlvo, para: ParaQuem): MudancaDeRevelacao[] {
+  return semTirarDoBoneco(
+    verbete,
+    porAlvo,
+    para,
+    alvosParaRevelar(verbete, item).map((alvo) => ({ alvo, para })),
+  )
+}
+
+/** Ocultar o item. O nome que já se lia no boneco do mapa fica: o que some é o cartão, com tudo o que foi mostrado da página. */
+export function mudancasDeOcultar(verbete: Verbete, item: FormaDoItem, porAlvo: PorAlvo): MudancaDeRevelacao[] {
+  const alvos = soNoBoneco(porAlvo, verbete.id) ? [...porAlvo.values()].map(({ alvo }) => alvo).filter(({ verbeteId }) => verbeteId === verbete.id) : alvosParaRevelar(verbete, item)
+  return alvos.map((alvo) => ({ alvo, para: null }))
 }
 
 /** Só troca quem vê o que já foi revelado: o que está oculto continua oculto, e o que foi só com o nome ou o retrato continua assim. */
 export function mudancasDoPublico(verbete: Verbete, item: FormaDoItem, porAlvo: PorAlvo, para: ParaQuem): MudancaDeRevelacao[] {
-  return alvosParaRevelar(verbete, item).flatMap((alvo): MudancaDeRevelacao[] => {
+  const mudancas = alvosParaRevelar(verbete, item).flatMap((alvo): MudancaDeRevelacao[] => {
     if (paraDe(porAlvo, alvo) === null) return []
     const so = soDe(porAlvo, alvo)
     return [so === undefined ? { alvo, para } : { alvo, para, so }]
   })
+  return semTirarDoBoneco(verbete, porAlvo, para, mudancas)
 }
 
 // ─── A linha do que vai ──────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 import { LUGAR_INTEIRO, type LeitorDoPreludio, type LigacaoComVerbete, type OQueElaLe, type PreludioDaMesa, type VerbeteRevelado } from '../../regras/reveladoNoPino'
 import { imagemDaForma } from './doVerbeteParaOMapa'
 import { formaDaImagem, montarPacoteDoJogador, textoDoPacoteEmLinhas, type FormaDoPacote, type PacoteDoJogador, type VerbeteDoPacote } from './pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, contemPublico, formasQueEsperam, juntarPublicos, mudancaDoNome, paraDe, paraNormal, quemLia, revelacoesPorAlvo, soDe, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, contemPublico, formasQueEsperam, juntarPublicos, mudancaDoNome, paraDe, paraNormal, quemLia, revelacoesPorAlvo, soDe, soNoBoneco, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import type { AlvoDaRevelacao, Campanha, Revelacao, Revelado, Verbete } from './tipos'
 
 /**
@@ -225,7 +225,9 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
       if (campanhaId === null) return []
       const porAlvo = revelacoesDe(campanhaId)
       const quando = (id: string) => porAlvo.get(chaveDoAlvo(alvoDoVerbete(id)) ?? '')?.quando ?? ''
-      return [...pacoteDe(campanhaId, contaId).verbetes]
+      // O nome que ela lê no boneco do mapa não é um cartão: só o que o mestre mostrar da página traz um.
+      const comCartao = pacoteDe(campanhaId, contaId).verbetes.filter(({ id, formas }) => formas.length > 0 || !soNoBoneco(porAlvo, id))
+      return comCartao
         .sort((a, b) => quando(a.id).localeCompare(quando(b.id)))
         .slice(-VERBETES_DA_JOGADORA_MAX)
         .map((verbete): VerbeteRevelado => {
