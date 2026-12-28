@@ -43,7 +43,7 @@ const DEPOIS_DO_B = BAIXA.slice(5).filter((numero) => numero !== 0)
 const OUTRAS = Array.from({ length: NUMEROS }, (_, i) => i + 1).filter((numero) => !BAIXA.includes(numero)).slice(0, RELAMPAGO.ate + 1 - 24)
 
 const ficha = (id: string, x: number, characterId: string | null = null): Token => ({ id, characterId, name: id, x, y: 225, size: 1, image: null })
-const objeto = (id: string, x: number, mobilia: string): Prop => ({ id, src: '', x, y: 175, width: 50, height: 50, rotation: 0, linkedMapPath: null, mobilia })
+const objeto = (id: string, x: number, mobilia: Prop['mobilia']): Prop => ({ id, src: '', x, y: 175, width: 50, height: 50, rotation: 0, linkedMapPath: null, mobilia })
 const DAS_DUAS = [{ de: 'ana', nome: 'ana', mentira: SALDO }, { de: 'bia', nome: 'bia', mentira: SALDO_DA_BIA }]
 
 function salao(bingo?: OpcoesDoBingo, contas: NonNullable<MapData['cassino']>['contas'] = DAS_DUAS, tokens = [ficha('ana', 225), ficha('bia', 275)]): MapData {

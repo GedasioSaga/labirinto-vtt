@@ -47,7 +47,10 @@ interface Conferencia<Cartela> {
   recusar(playerId: string, motivo: CassinoMotivoDaRecusa): SaidaDoCassino[]
 }
 
-/** Cada cartela conferida de novo: a pausa, a batalha, a distância, a aposta e as fichas podem ter mudado desde a compra. */
+/**
+ * Cada cartela conferida de novo: a pausa, a batalha, a distância, a aposta e as fichas podem ter mudado desde a compra. Quem
+ * chama diz o tipo da `Cartela`: `custo` e `porQueNaoVale` só leem um pedaço dela, e o tipo adivinhado seria esse pedaço.
+ */
 export function conferirCartelas<Cartela extends LugarNaRodada>({ mapId, cartelas, noPainel, porQueNaoVale, custo, recusar }: Conferencia<Cartela>, world: HostWorld): { jogam: NaRodada<Cartela>[]; recusas: SaidaDoCassino[] } {
   const jogam: NaRodada<Cartela>[] = []
   const recusas: SaidaDoCassino[] = []

@@ -8,8 +8,9 @@ import type { MesaDoBingo } from '../../player/estadoDoBingo'
 import { CARTELAS_MAX, LETRAS, NUMEROS, RELAMPAGO } from '../../regras/cassino/bingo/cartela'
 import { cartelasNaRodada, CHANCE_DO_RELAMPAGO, devolucaoExata, noitesNoLucro, premiosDaRodada } from '../../regras/cassino/bingo/casa'
 import { escolhasDoBingo, opcoesDasEscolhas, SALAS_DO_BINGO, type EscolhasDoBingo } from '../../regras/cassino/bingo/opcoes'
-import { CASTIGO_MAX, type RitmoDoBingo } from '../../regras/cassino/bingo/ritmo'
+import { CASTIGO, CASTIGO_MAX, type RitmoDoBingo } from '../../regras/cassino/bingo/ritmo'
 import { GIROS_DA_NOITE } from '../../regras/cassino/noites'
+import type { Faixa } from '../../regras/faixa'
 import { ponteDoCassino } from '../../stores/cassinoDoMestreStore'
 import type { BingoAoVivo, CassinoAoVivo, ComandoNoBingo } from '../../tipos/rede'
 import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
@@ -33,7 +34,7 @@ interface MudaOBingo {
 const VALENDO = [{ valor: 'fichas', rotulo: 'Fichas' }, { valor: 'graca', rotulo: 'De graça' }] as const
 const QUEM_CANTA = [{ valor: 'maquina', rotulo: 'A máquina' }, { valor: 'mestre', rotulo: 'Eu canto' }] as const
 const RITMOS: readonly { valor: RitmoDoBingo; rotulo: string }[] = [{ valor: 'calmo', rotulo: 'Calmo' }, { valor: 'normal', rotulo: 'Normal' }, { valor: 'rapido', rotulo: 'Rápido' }]
-const CASTIGOS = { min: 0, max: CASTIGO_MAX } as const
+const CASTIGOS: Faixa = { minimo: 0, maximo: CASTIGO_MAX, padrao: CASTIGO }
 const DELA = Array.from({ length: CARTELAS_MAX }, (_, i) => i + 1)
 const numero = (n: number): string => n.toLocaleString('pt-BR')
 const semSom = (): null => null

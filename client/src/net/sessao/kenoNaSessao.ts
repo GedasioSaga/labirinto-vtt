@@ -9,7 +9,7 @@ import { tamanhoDaFesta, type TamanhoDaFesta } from '../../regras/cassino/maquin
 import type { CarriedItem, Token } from '../../types/map'
 import type { CassinoDaCena } from '../../types/mapa/cassino'
 import { contaNaTela } from '../cassinoNoHost'
-import type { RodadaFechada, SaidaDoKeno } from '../kenoNoHost'
+import type { CartelaNaMesa, RodadaFechada, SaidaDoKeno } from '../kenoNoHost'
 import type { CassinoMotivoDaRecusa } from '../protocoloDoCassino'
 import type { KenoPlayerMessage, MinhaNoSorteio } from '../protocoloDoKeno'
 import { fichaNoPino, type FichaNoPino } from './fichaNoPino'
@@ -55,7 +55,7 @@ export function criarKenoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, fe
   }
 
   const fecharRodada = (fechada: RodadaFechada, world: HostWorld): HostResult => {
-    const { jogam, recusas } = conferirCartelas({ ...fechada, noPainel, porQueNaoVale, custo: ({ valor }) => valor, recusar: cassinoNoHost.recusar }, world)
+    const { jogam, recusas } = conferirCartelas<CartelaNaMesa>({ ...fechada, noPainel, porQueNaoVale, custo: ({ valor }) => valor, recusar: cassinoNoHost.recusar }, world)
     const [primeira] = jogam
     if (primeira === undefined) {
       kenoNoHost.anular(fechada)

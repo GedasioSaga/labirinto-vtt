@@ -108,7 +108,7 @@ export function criarBingoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, f
 
   /** A venda fechou: quem pode pagar joga, e a rodada começa. Nada é cobrado ainda. */
   const vender = (servico: Extract<ServicoDoBingo, { tipo: 'vender' }>, world: HostWorld): HostResult => {
-    const { jogam, recusas } = conferirCartelas({ ...servico, noPainel: noGlobo, custo, porQueNaoVale, recusar: cassinoNoHost.recusar }, world)
+    const { jogam, recusas } = conferirCartelas<CartelasDeAlguem>({ ...servico, noPainel: noGlobo, custo, porQueNaoVale, recusar: cassinoNoHost.recusar }, world)
     const cassino = cenaDa(servico, world)?.scene.map.cassino
     bingoNoHost.vender(servico, modoDasFichas(cassino), new Map(jogam.map(({ cartela, token, minigame }) => [cartela.playerId, custo(cartela, minigame) === 0 ? null : contaDaFicha(cassino, token)])))
     return { outbound: [...recusas, ...bingoNoHost.mesasQueMudaram()] }
