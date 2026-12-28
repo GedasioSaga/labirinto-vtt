@@ -3,7 +3,7 @@ import type { ItemPorTipo, TipoDeObjeto } from '../camadas/padrao'
 import { morroPorCima, noMesmoVagao } from '../../regras/ferrovia/naCena'
 import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
 import { cegasDoRaio, ehRaioDaNoite, limitesDoRaio } from './raio'
-import type { MapData, TokenContract } from '../../types/map'
+import type { MapData, Token, TokenContract } from '../../types/map'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
 
 /**
