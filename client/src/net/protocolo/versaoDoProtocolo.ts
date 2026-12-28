@@ -472,5 +472,9 @@
  *
  * 27/12/2026 (o caminho do veículo de disco), aditivo. `token.move.trilha` vai também no arrasto dele, com o giro em 0: o mestre
  * só a desenha, e o passo continua reto. O mestre antigo a ignora; sem ela, ele desliza em linha reta.
+ *
+ * 27/12/2026 (o eco do mecanismo, `protocoloDoEco.ts`), tudo aditivo. Mestre -> jogador: `eco.lugar` (os vãos do que ela viu se
+ * mexer e a força do efeito). Campos novos: `noise` leva `oQue` (a frase no lugar de "Um ruído") e `som`; `pin.lever.answer`
+ * leva `frase`, só a quem puxou. A página antiga ignora o tipo e os campos: lê "Um ruído a leste" e "Você puxou a alavanca".
  */
 export const PROTOCOL_VERSION = 1

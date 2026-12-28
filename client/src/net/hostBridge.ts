@@ -30,6 +30,7 @@ import { criarItensETrocasNaPonte } from './ponte/itensETrocasNaPonte'
 import { criarPortasEEsconderijosNaPonte } from './ponte/portasEEsconderijosNaPonte'
 import { criarMundoQueMudaNaPonte } from './ponte/mundoQueMudaNaPonte'
 import { criarAutomacaoNaPonte } from './ponte/automacaoNaPonte'
+import { criarEcoNaPonte } from './ponte/ecoNaPonte'
 import { criarChamadasEAcoesNaPonte } from './ponte/chamadasEAcoesNaPonte'
 import { criarPassagensNaPonte } from './ponte/passagensNaPonte'
 import { criarVolanteNaPonte } from './ponte/volanteNaPonte'
@@ -477,6 +478,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       pruneTravelToasts,
     })
 
+  // O ECO DO MECANISMO: quem viu e quem ouviu a coisa pesada que a alavanca moveu, nos três caminhos que a movem.
+  const ecoDaPonte = criarEcoNaPonte({ deps, toastSink, lerSessao: () => session, world, dispatch })
+
   const {
     applyDoorAndBroadcast,
     applyNivelDaAguaAndBroadcast,
@@ -495,12 +499,13 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     world,
     dispatch,
     broadcastNow,
+    prepararEco: ecoDaPonte.preparar,
   })
 
   // O MUNDO QUE MUDA (ideia 8): o gatilho acionado vira pedido ao mestre (ou muda na hora), pela store do app.
-  const { pedirMudancaDoMundo } = criarMundoQueMudaNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, notifyPlayersIfChanged, world, dispatch })
+  const { pedirMudancaDoMundo } = criarMundoQueMudaNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, notifyPlayersIfChanged, world, dispatch, ecoDaPonte })
   // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque do jogador roda a lista (ou pede o Deixar), pela store do app.
-  const { pedirAutomacao } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo, avisarCronometros })
+  const { pedirAutomacao } = criarAutomacaoNaPonte({ deps, toastSink, lerSessao: () => session, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom: redeDosSonsDestaPonte.tocarSomAoVivo, avisarCronometros, ecoDaPonte })
 
   /** Guarda o motivo no topo dos recentes: repetido sobe, e só os `TRAVEL_DENY_RECENTS_MAX` mais novos ficam. */
   const rememberDenyReason = (motivo: string) => {
@@ -638,6 +643,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     applyNivelDaAguaAndBroadcast,
     pedirMudancaDoMundo,
     pedirAutomacao,
+    ecoDaPonte,
     announceTranca,
     announceDoacao,
     askBarDispute,
@@ -841,6 +847,13 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       // Um snapshot que já estava na fila sai agora, com o `batalha` novo dentro.
       cancelPendingBroadcast()
       broadcastNow()
+    },
+
+    soltarEco(pedido) {
+      const eco = ecoDaPonte.preparar(pedido)
+      cancelPendingBroadcast()
+      broadcastNow()
+      eco.soltar()
     },
 
     ...metodosDaLargada,

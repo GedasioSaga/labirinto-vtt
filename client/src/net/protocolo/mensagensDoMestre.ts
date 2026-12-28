@@ -559,6 +559,10 @@ export interface NoiseMessage {
   type: 'noise'
   id: string
   dir: NoiseDirection
+  /** O ECO DO MECANISMO (27/12/2026): a frase do mestre no lugar de "Um ruído", até `O_QUE_MAX`; com ela, o aviso tem som. */
+  oQue?: string
+  /** O volume do som do eco, de 0 a 1; ausente = 1. */
+  som?: number
 }
 
 /** Pedido de teste secreto a este jogador. `label` é o nome que o mestre deu ("Percepção"). */
