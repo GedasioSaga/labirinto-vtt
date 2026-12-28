@@ -10,7 +10,7 @@
  */
 import { create } from 'zustand'
 import type { HostScene, HostWorld } from '../net/hostSession'
-import { acompanharALinha, type LugarDoTrem } from '../regras/ferrovia/acompanhar'
+import { acompanharALinha } from '../regras/ferrovia/acompanhar'
 import { cabeNaLinha, pontasNoPercurso, posicionar, sDentroDaLinha } from '../regras/ferrovia/composicao'
 import { quemAvisar, type FichaAvisada } from '../regras/ferrovia/aviso'
 import { fecharJa, paradasDoPercurso } from '../regras/ferrovia/estacao'
