@@ -14,7 +14,9 @@ import { JOGOS_DE_CONVITE } from '../regras/convite/vidaDoConvite'
 import type { CarriedItem, Token } from '../types/map'
 import type { CassinoDaCena } from '../types/mapa/cassino'
 import { criarConviteDoMinijogo } from './conviteDoMinijogo'
-import type { KenoAoVivo, LugarNoKeno } from './kenoNoHost'
+import type { BingoAoVivo } from './bingoNoHost'
+import type { LugarNaRodada } from './esperaDaRodada'
+import type { KenoAoVivo } from './kenoNoHost'
 import type { CassinoFestaMessage, CassinoGestoMessage, CassinoGirarMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, ContaNaTela, GiroNaTela } from './protocoloDoCassino'
 
 /**
@@ -83,11 +85,13 @@ export interface CassinoAoVivo {
   ultimaMs: number
   /** Só no painel de keno: a cartela confirmada e as bolas que caem (`kenoNoHost.ts`). */
   keno?: KenoAoVivo
+  /** Só no globo de bingo: a mesa como o mestre a vê (`bingoNoHost.ts`). */
+  bingo?: BingoAoVivo
 }
 
-/** O que a rodada do keno deu a quem estava nela. */
+/** O que a rodada do keno ou do bingo deu a quem estava nela. */
 export interface RodadaPaga {
-  /** As fichas dela depois da rodada, que o `keno.sorteio` leva. */
+  /** As fichas dela depois da rodada, que o `keno.sorteio` ou a `bingo.mesa` leva. */
   conta: ContaNaTela
   tamanho: TamanhoDaFesta
   ms: number
@@ -145,11 +149,11 @@ export interface CassinoNoHost {
   esquecer(playerId: string): void
   /** Vai junto de cada difusão: o prêmio que cresceu com a aposta de outra, e o que o mestre mexeu no painel (fichas, aposta mínima, prêmio, som). */
   contasQueMudaram(peca: (aberta: PecaAberta) => PecaNaHora | null): SaidaDoCassino[]
-  /** Quem está num painel de keno: a rodada é do `kenoNoHost`, e o lugar de cada um é daqui. */
-  noKeno(): LugarNoKeno[]
+  /** Quem está num painel de keno, ou num globo de bingo: a rodada é do `kenoNoHost` e do `bingoNoHost`, e o lugar de cada um é daqui. */
+  naRodada(qual: 'keno' | 'bingo'): LugarNaRodada[]
   /** Ela aceitou o convite, ou confirmou uma cartela: quem o mestre chamou passa a jogar. */
   aprontar(playerId: string): void
-  /** A rodada do keno foi paga: a página dela recebe as fichas novas pelo sorteio, e não antes. Devolve como desfazer. */
+  /** A rodada foi paga: a página dela recebe as fichas novas pela rodada, e não antes. Devolve como desfazer. */
   assentar(playerId: string, paga: RodadaPaga): () => void
   /** A festa que quem vê a peça no mapa enxerga; vazia quando o prêmio é pequeno ou o mestre a desligou. */
   festaDaPeca(propId: string | null, minigame: MinigameCassino, tamanho: TamanhoDaFesta, emMs: number): Pick<FeitoDoCassino, 'festa'>
@@ -210,6 +214,7 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
       ...(premio === null ? {} : { premio: { nome: premio.nome } }),
       som: minigame.som ?? FORCA_CHEIA, festa: minigame.festa ?? FORCA_CHEIA, ...comPartes(minigame),
       ...(minigame.peca === 'keno' ? { dourada: VEZES_DA_DOURADA[minigame.nivel] } : {}),
+      ...(minigame.peca === 'bingo' && minigame.bingo?.deGraca === true ? { deGraca: true as const } : {}),
     }
     lugar.naTela = JSON.stringify(conta)
     lugar.poteNaTela = conta.pote
@@ -378,9 +383,9 @@ export function criarCassinoNoHost(ctx: ContextoDoCassino): CassinoNoHost {
       })
     },
 
-    noKeno() {
+    naRodada(qual) {
       return [...lugares.values()].flatMap(({ playerId, sessao, tokenId, mapId, pinId, propId, chamada, peca, status }) =>
-        peca !== 'keno' || status === 'saiu' ? [] : [{ playerId, sessao, tokenId, mapId, pinId, propId, chamada, jogando: status === 'jogando', conectada: ctx.conexaoDe(playerId) !== null }],
+        peca !== qual || status === 'saiu' ? [] : [{ playerId, sessao, tokenId, mapId, pinId, propId, chamada, jogando: status === 'jogando', conectada: ctx.conexaoDe(playerId) !== null }],
       )
     },
 

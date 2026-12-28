@@ -601,6 +601,8 @@ export interface OpcoesDaPenumbra {
   /** O contexto de `visionMask` (visão + corpo das paredes) e o de `knownMask` (visão + memória). */
   visao: GraphicsContext
   conhecido: GraphicsContext
+  /** O nunca visto que é escuro mesmo com o fundo no lugar dele (`player/vista/escuroDeDentro.ts`), em preto: o que surge dali vem do escuro. */
+  escuroNaFoto: Container
   vista: () => VistaDaPenumbra
   menosMovimento: () => boolean
 }
@@ -703,8 +705,10 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
   const mascaraDoConhecido = new Graphics(opcoes.conhecido)
   const tampa = new Graphics()
   tampa.blendMode = 'erase'
-  tampa.setMask({ mask: mascaraDoConhecido, inverse: true })
-  palcoDaFoto.addChild(dentroFoto.mascara, dentroFoto.malha, foraFoto.mascara, foraFoto.malha, apareceFoto, mascaraDoConhecido, tampa)
+  const nuncaVistoNaFoto = new Container()
+  nuncaVistoNaFoto.addChild(tampa, opcoes.escuroNaFoto)
+  nuncaVistoNaFoto.setMask({ mask: mascaraDoConhecido, inverse: true })
+  palcoDaFoto.addChild(dentroFoto.mascara, dentroFoto.malha, foraFoto.mascara, foraFoto.malha, apareceFoto, mascaraDoConhecido, nuncaVistoNaFoto)
 
   const transformacao = new Matrix()
   let caixa: CaixaDosCampos | null = null

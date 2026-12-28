@@ -1,6 +1,7 @@
 /**
  * O LOJISTA VIRA PESSOA (População, fatia 3), pelas stores de verdade: o mestre clica no lojista, ele vira ficha com o ofício e as horas da
- * loja, guarda o que o mestre escreveu, e na sessão seguinte o clique na ficha acha a MESMA pessoa em vez de não achar ninguém.
+ * loja, guarda o que o mestre escreveu, e na sessão seguinte o clique na ficha acha a MESMA pessoa em vez de não achar ninguém. E quem
+ * passeia na rua pintada, fora de toda Sala, vira ficha que continua passeando por perto.
  */
 import { beforeEach, expect, it, vi } from 'vitest'
 
@@ -29,10 +30,15 @@ const { cenaAbertaDaVida, useVidaStore } = await import('../../stores/vidaStore'
 const { parseAdventure, serializeAdventure } = await import('../../lib/adventure')
 const { createEmptyMap } = await import('../../lib/mapFactory')
 const { deserializeMap, serializeMap } = await import('../../lib/mapFile')
+const { mulberry32 } = await import('../../lib/dados3d/acaso')
+const { pontoDoPasseio } = await import('../../lib/vida/dia')
+const { pisoDaLinha } = await import('../../lib/vida/escadas')
+const { dentroDaSala, salaDaVida } = await import('../../lib/vida/sala')
 const { sala } = await import('../../lib/perigoPlanta.fixture')
 const { moradiaDaCena } = await import('../../regras/moradia/quemMoraOnde')
 const { lembrancas } = await import('../../regras/populacao/censo')
 const { casaDaFicha } = await import('../../regras/populacao/quemE')
+const { comRuaPintada } = await import('../../regras/populacao/rua/mancha')
 const { faloComQuemEsta } = await import('./faloComAqueleAli')
 type MapData = import('../../types/map').MapData
 type Prop = import('../../types/map').Prop
@@ -105,4 +111,28 @@ it('o lojista vira ficha com o ofício e as horas da loja, e na sessão 2 o cliq
   expect(mapa().tokens.map((t) => [t.id, t.name]), 'nenhuma ficha nova').toEqual([[ficha.id, ficha.name]])
   expect(depois.consultados).toMatchObject([{ oficio: 'lojista', desde: 1, vista: 2 }])
   expect(lembrancas(depois, endereco, 2)).toEqual([{ sessao: 1, texto: 'o grupo pagou a dívida dela' }])
+})
+
+it('quem passeia na rua pintada vira ficha que passeia por perto na rua, sem congelar', () => {
+  // A rua de 40 x 3 no segundo andar, embaixo da casa e do armazém.
+  const casas = Array.from({ length: 120 }, (_, i): [number, number] => [i % 40, 16 + Math.floor(i / 40)])
+  const comRua = comRuaPintada(vila(), 'z', { casas, piso: 1 }, false)
+  const [rua] = comRua.gente ?? []
+  if (rua === undefined) throw new Error('esperava a rua')
+  useMapStore.getState().loadMap(comRua)
+  useMapStore.getState().setPisoAtivo(1)
+  const alguem: Figurante = { ...lojista(), area: rua.id, x: 975, y: 875, morador: undefined }
+  useVidaStore.setState({ gente: new Map([[cenaAbertaDaVida(), [alguem]]]) })
+
+  faloComQuemEsta({ x: 975, y: 875 })
+  const ficha = mapa().tokens[0]
+  const linha = ficha?.vida?.dia?.dia
+  const viva = salaDaVida(mapa(), rua.id)
+  if (ficha === undefined || viva === null || linha?.onde.t !== 'perto') throw new Error('esperava a ficha passeando por perto')
+  const onde = linha.onde
+  const sorte = mulberry32(5)
+  const pontos = Array.from({ length: 40 }, () => pontoDoPasseio(mapa(), ficha, onde, sorte))
+  expect(pontos.filter((p) => p === null || !dentroDaSala(viva, p) || Math.hypot(p.x - onde.x, p.y - onde.y) > onde.raio * G)).toEqual([])
+  expect(new Set(pontos.map((p) => Math.floor((p?.x ?? 0) / G))).size, 'vai a várias casas da rua').toBeGreaterThanOrEqual(6)
+  expect(pisoDaLinha(mapa(), { t: 'sala', id: rua.sala }), 'a festa na rua deste andar chama quem mora no outro').toBe(1)
 })

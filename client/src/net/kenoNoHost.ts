@@ -1,4 +1,5 @@
-import { ABERTA_MS, DE_VOLTA_MS, DURACAO_DO_SORTEIO_MS, TODOS_PRONTOS_MS } from '../regras/cassino/keno/ritmo'
+import { DURACAO_DO_SORTEIO_MS } from '../regras/cassino/keno/ritmo'
+import { acertarAVenda, chaveDaMesa, fechaEm as fechaAVendaEm, vendaSemRelogio, type LugarNaRodada, type RelogioDaVenda } from './esperaDaRodada'
 import { tempoNoFio, type KenoApostarMessage, type KenoHostMessage, type KenoTirarMessage, type KenoViMessage, type MinhaCartela, type MinhaNoSorteio } from './protocoloDoKeno'
 import type { ContaNaTela } from './protocoloDoCassino'
 
@@ -19,22 +20,7 @@ export interface SaidaDoKeno {
   msg: KenoHostMessage
 }
 
-/** Quem está num painel de keno agora (`CassinoNoHost.noKeno`). */
-export interface LugarNoKeno {
-  playerId: string
-  sessao: string
-  tokenId: string
-  mapId: string
-  pinId: string
-  propId: string | null
-  /** O mestre chamou: joga sem precisar encostar. */
-  chamada: boolean
-  /** Já entrou. A convidada só recebe a mesa, sem as bolas, e não segura ninguém. */
-  jogando: boolean
-  conectada: boolean
-}
-
-export interface CartelaNaMesa extends MinhaCartela, LugarNoKeno {}
+export interface CartelaNaMesa extends MinhaCartela, LugarNaRodada {}
 
 /** A rodada que o relógio fechou, para a sessão conferir, sortear e cobrar. */
 export interface RodadaFechada {
@@ -62,7 +48,7 @@ export interface ContextoDoKeno {
   agora(): number
   randomId(): string
   conexaoDe(playerId: string): string | null
-  quemJoga(): readonly LugarNoKeno[]
+  quemJoga(): readonly LugarNaRodada[]
 }
 
 interface Sorteio extends ResultadoDaRodada {
@@ -72,18 +58,11 @@ interface Sorteio extends ResultadoDaRodada {
   viram: Set<string>
 }
 
-interface Mesa {
+interface Mesa extends RelogioDaVenda {
   mapId: string
   pinId: string
   rodada: string
   cartelas: Map<string, CartelaNaMesa>
-  /** Quando a rodada fecha mesmo com gente por confirmar. `null` = nenhuma cartela ainda. */
-  limite: number | null
-  /** Desde quando todos os que jogam já confirmaram. */
-  prontosDesde: number | null
-  /** Todos os donos de cartela caíram: nada corre. */
-  parada: boolean
-  naoAntesDe: number
   /** O que cai agora, e depois o último que caiu. */
   sorteio: Sorteio | null
   caindo: boolean
@@ -113,10 +92,8 @@ export interface KenoNoHost {
   /** Ninguém podia jogar, ou o mapa não aceitou: outra rodada, sem cartela nem bola. */
   anular(fechada: Pick<RodadaFechada, 'mapId' | 'pinId'>): void
   /** `null` = ali não há painel de keno aberto. */
-  aoVivo(lugar: Pick<LugarNoKeno, 'mapId' | 'pinId' | 'playerId' | 'sessao'>): KenoAoVivo | null
+  aoVivo(lugar: Pick<LugarNaRodada, 'mapId' | 'pinId' | 'playerId' | 'sessao'>): KenoAoVivo | null
 }
-
-const chaveDaMesa = ({ mapId, pinId }: Pick<LugarNoKeno, 'mapId' | 'pinId'>): string => JSON.stringify([mapId, pinId])
 
 export function criarKenoNoHost(ctx: ContextoDoKeno): KenoNoHost {
   const mesas = new Map<string, Mesa>()
@@ -126,21 +103,20 @@ export function criarKenoNoHost(ctx: ContextoDoKeno): KenoNoHost {
   const outraRodada = (mesa: Mesa): void => {
     mesa.rodada = ctx.randomId()
     mesa.cartelas.clear()
-    Object.assign(mesa, { limite: null, prontosDesde: null, parada: false, naoAntesDe: 0, caindo: false })
+    Object.assign(mesa, vendaSemRelogio(), { caindo: false })
   }
 
-  const fechaEm = ({ caindo, limite, prontosDesde, parada, naoAntesDe }: Mesa): number | null =>
-    caindo || limite === null || parada ? null : Math.max(naoAntesDe, prontosDesde === null ? limite : Math.min(limite, prontosDesde + TODOS_PRONTOS_MS))
+  const fechaEm = (mesa: Mesa): number | null => (mesa.caindo ? null : fechaAVendaEm(mesa))
 
   /** As mesas de agora: quem sentou, quem saiu, quem caiu e o relógio que isso muda. Chamar de novo dá no mesmo. */
-  const acertar = (): Map<Mesa, LugarNoKeno[]> => {
+  const acertar = (): Map<Mesa, LugarNaRodada[]> => {
     const agora = ctx.agora()
-    const porMesa = new Map<Mesa, LugarNoKeno[]>()
+    const porMesa = new Map<Mesa, LugarNaRodada[]>()
     for (const lugar of ctx.quemJoga()) {
       const chave = chaveDaMesa(lugar)
       let mesa = mesas.get(chave)
       if (mesa === undefined) {
-        mesa = { mapId: lugar.mapId, pinId: lugar.pinId, rodada: ctx.randomId(), cartelas: new Map(), limite: null, prontosDesde: null, parada: false, naoAntesDe: 0, sorteio: null, caindo: false }
+        mesa = { mapId: lugar.mapId, pinId: lugar.pinId, rodada: ctx.randomId(), cartelas: new Map(), ...vendaSemRelogio(), sorteio: null, caindo: false }
         mesas.set(chave, mesa)
       }
       porMesa.set(mesa, [...(porMesa.get(mesa) ?? []), lugar])
@@ -165,31 +141,19 @@ export function criarKenoNoHost(ctx: ContextoDoKeno): KenoNoHost {
         if (lugar === undefined) mesa.cartelas.delete(playerId)
         else mesa.cartelas.set(playerId, { ...cartela, ...lugar })
       }
-      if (mesa.cartelas.size === 0) {
-        Object.assign(mesa, { limite: null, prontosDesde: null, parada: false, naoAntesDe: 0 })
-        continue
-      }
-      mesa.limite ??= agora + ABERTA_MS
-      const alguemAqui = [...mesa.cartelas.values()].some(({ conectada }) => conectada)
-      if (alguemAqui && mesa.parada) {
-        mesa.naoAntesDe = agora + DE_VOLTA_MS
-        mesa.limite = Math.max(mesa.limite, mesa.naoAntesDe)
-      }
-      mesa.parada = !alguemAqui
-      const prontos = lugares.every(({ playerId, jogando, conectada }) => !jogando || !conectada || mesa.cartelas.has(playerId))
-      mesa.prontosDesde = prontos ? (mesa.prontosDesde ?? agora) : null
+      acertarAVenda(mesa, agora, lugares, (playerId) => mesa.cartelas.has(playerId))
     }
     return porMesa
   }
 
-  const mesaDe = (playerId: string, sessao: string): { mesa: Mesa; lugar: LugarNoKeno } | null => {
+  const mesaDe = (playerId: string, sessao: string): { mesa: Mesa; lugar: LugarNaRodada } | null => {
     for (const [mesa, lugares] of acertar()) {
       const lugar = lugares.find((um) => um.playerId === playerId && um.sessao === sessao)
       if (lugar !== undefined) return { mesa, lugar }
     }
     return null
   }
-  const daRodada = (playerId: string, { sessao, rodada }: { sessao: string; rodada: string }): { mesa: Mesa; lugar: LugarNoKeno } | null => {
+  const daRodada = (playerId: string, { sessao, rodada }: { sessao: string; rodada: string }): { mesa: Mesa; lugar: LugarNaRodada } | null => {
     const achada = mesaDe(playerId, sessao)
     if (achada !== null && achada.mesa.rodada === rodada && !achada.mesa.caindo) return achada
     // O pedido é de uma rodada que já fechou: a página ouve o estado de agora outra vez.
@@ -199,7 +163,7 @@ export function criarKenoNoHost(ctx: ContextoDoKeno): KenoNoHost {
   }
 
   /** O que falta mandar a este lugar, na ordem. Não anota nada: quem manda (`mesasQueMudaram`) anota. */
-  const porMandar = (mesa: Mesa, lugares: readonly LugarNoKeno[], { playerId, sessao, jogando }: LugarNoKeno, conexao: string): ({ msgs: KenoHostMessage[] } & JaRecebeu) | null => {
+  const porMandar = (mesa: Mesa, lugares: readonly LugarNaRodada[], { playerId, sessao, jogando }: LugarNaRodada, conexao: string): ({ msgs: KenoHostMessage[] } & JaRecebeu) | null => {
     const guardado = enviado.get(sessao)
     const antes = guardado?.conexao === conexao ? guardado : null
     const msgs: KenoHostMessage[] = []

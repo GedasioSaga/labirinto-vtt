@@ -360,7 +360,7 @@ function faixaDoMuroDeFogo(prop: Prop, folga: number): { pontos: RegionPoint[]; 
   return { pontos, meia: eixo.meia + folga }
 }
 
-function obstaculoDe(prop: Prop, grid: number, piso: number): ObstaculoDeObjeto | null {
+export function obstaculoDe(prop: Prop, grid: number, piso: number): ObstaculoDeObjeto | null {
   // O muro de fogo barra pela faixa em volta do traço (paredes dos dois lados e pontas redondas), não pela caixa.
   const faixa = prop.mobilia === 'muroDeFogo' ? faixaDoMuroDeFogo(prop, grid * FOLGA_DO_OBJETO_EM_CASAS) : null
   if (prop.mobilia === 'muroDeFogo' && faixa === null) return null

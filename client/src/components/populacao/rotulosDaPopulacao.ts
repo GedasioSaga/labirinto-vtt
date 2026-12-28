@@ -62,18 +62,24 @@ export const LIMITES_DOS_MORADORES = `De ${MORADORES_MIN.toLocaleString('pt-BR')
 export const ZONA_SEM_MORADORES = 'Esta zona tem 0 moradores: ninguém dela pode ganhar nome no censo.'
 
 // A GENTE DA ZONA (parte 6, fatia b): a aba comanda a gente de fundo de todas as salas da zona.
-export const DICA_DA_GENTE_DA_ZONA = 'Vale em todas as salas da zona. Sem mexer, cada sala fica com o dela.'
+export const DICA_DA_GENTE_DA_ZONA = 'Vale em todas as salas e ruas da zona. Sem mexer, cada uma fica com o dela.'
 export const GENTE_POR_SALA = 'Gente por sala'
 export const CADA_SALA = 'Cada sala'
 export const POR_SALA = 'Por sala'
 export const LOTACAO_DE_CADA_SALA = 'Cada sala com a quantidade dela.'
-export const DICA_DA_ZONA_DESLIGADA = 'Desligada, ninguém anda nas salas da zona. Nada se apaga.'
+export const DICA_DA_ZONA_DESLIGADA = 'Desligada, ninguém anda nas salas nem nas ruas da zona. Nada se apaga.'
 export const SO_NESTA_ZONA = 'Vale nesta zona, no lugar do de cada sala.'
 export const VOLTAR_A_CADA_SALA = 'Voltar ao de cada sala'
 export const VEM_DO_USO = '(vem do uso)'
 export const FAZER_SO_DESTA_ZONA = 'O que fazem é só desta zona.'
 export const VOLTAR_AO_DO_USO = 'Voltar ao do uso'
 export const SUSTO_E_BALANCO = 'Susto e balanço'
+/** O vai e vem na rua pintada (B5): parte da gente só está de passagem. */
+export const VAI_E_VEM = 'Vai e vem na rua'
+export const DICA_DO_VAI_E_VEM = 'Na rua pintada, parte da gente só está de passagem: sai por uma ponta, e outra pessoa chega. Na feira e na festa todos ficam. Nas salas não muda nada.'
+export const chanceDePassagem = (chance: number): string => `Só de passagem: ${chance}%`
+export const VOLTAR_AO_DE_FABRICA = 'Voltar ao de fábrica'
+export const VAI_E_VEM_DESTA_ZONA = 'Vale nas ruas desta zona.'
 /** Abaixo disto a cidade é "a vila": a lotação aparece em número, com os moradores ao lado. */
 export const MORADORES_DA_VILA_ATE = 100
 
@@ -96,7 +102,9 @@ export const acharOMorador = (nome: string): string => `Leva o mapa até ${nome}
 export function balaoDoAchar(sala: string | null, zona: string): string {
   return sala === null ? `Nenhuma sala desta cena segue a zona ${zona}` : `Leva o mapa a ${sala}, sala da zona ${zona}`
 }
-export const SEM_ZONAS = 'Nenhuma zona ainda. A zona diz o que a gente do lugar faz e veste; o pincel de zona vai levá-la às salas.'
+/** O balão do Achar de quem vive numa zona pintada na rua. */
+export const acharNaRua = (zona: string): string => `Leva o mapa à rua da zona ${zona}`
+export const SEM_ZONAS = 'Nenhuma zona ainda. A zona diz o que a gente do lugar faz e veste; o pincel de zona a leva às ruas e às salas.'
 export const AVISO_DO_TETO_DE_CIDADES = 'A campanha chegou ao teto de cidades.'
 export const AVISO_DO_TETO_DE_ZONAS = 'A cidade chegou ao teto de zonas.'
 
@@ -118,13 +126,13 @@ export function textoDaSoma(somaDasZonas: number, totalDaCidade: number): string
 
 // A ZONA NESTA CENA (parte 6, fatia c): as salas da cena aberta que seguem a zona e o que era do cartão da sala.
 export const NESTA_CENA = 'Nesta cena'
-export const PINTAR_COM_ESTA_ZONA = 'Pintar salas com esta zona'
-export const NENHUMA_SALA_NESTA_CENA = 'Nenhuma sala desta cena segue esta zona. Pinte as salas com o pincel Zona (Sala › Zona): a sala vazia ganha a gente da zona.'
+export const PINTAR_COM_ESTA_ZONA = 'Pintar com esta zona'
+export const NENHUMA_SALA_NESTA_CENA = 'Nenhuma sala nem rua desta cena segue esta zona. Pinte a rua ou as salas com o pincel Zona (Sala › Zona): elas ganham a gente da zona.'
 export const SALA_SEM_NOME = 'Sala sem nome'
 export const TIRAR = 'Tirar'
 export const ASSUSTAR_A_ZONA = 'Assustar a zona nesta cena'
 
-/** O nome da lista: "Salas de Centro nesta cena". */
+/** O nome da lista, com as ruas junto: "Salas de Centro nesta cena". */
 export function salasDaZonaNestaCena(nomeDaZona: string): string {
   return `Salas de ${nomeDaZona || 'a zona'} nesta cena`
 }
@@ -136,7 +144,7 @@ export function naTelaAgora(n: number): string {
 
 /** O nome do "Tirar" para quem lê a tela: "Tirar Praça da zona (a gente sai)". */
 export function tirarDaZona(nomeDaSala: string): string {
-  return `Tirar ${nomeDaSala} da zona (a gente sai da sala)`
+  return `Tirar ${nomeDaSala} da zona (a gente sai dali)`
 }
 
 // A GENTE SEM ZONA (parte 6, fatia d): a área de antes, só leitura, e o "Levar para a População".

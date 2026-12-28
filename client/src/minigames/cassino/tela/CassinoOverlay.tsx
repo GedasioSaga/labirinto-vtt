@@ -2,9 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from 'react-dom'
 import { useMovimentoReduzido } from '../../../fechaduras/useMovimentoReduzido'
 import { textoDaRecusaDoCassino, type CassinoDoJogador } from '../../../player/estadoDoCassino'
+import type { PremioDoBingo } from '../../../regras/cassino/bingo/cartela'
 import type { CartelaDoKeno } from '../../../regras/cassino/keno/cartela'
 import { custoDaAposta, ehMaquina, FRENTE_DA_MAQUINA, GRANDE_VEZES, type Aposta, type MaquinaDoCassino } from '../../../regras/cassino/maquinas'
 import { MULTIPLOS_DA_APOSTA, nomeDaPeca } from '../tipos'
+import { BingoNaMesa } from '../bingo/BingoNaMesa'
 import { KenoNaMesa } from '../keno/KenoNaMesa'
 import { CorpoDoBalcao, MEDIDAS } from './corpos'
 import { Festa } from './Festa'
@@ -30,8 +32,17 @@ export interface AcoesDoCassino {
   apostarNoKeno?(cartela: CartelaDoKeno): boolean
   tirarDoKeno?(): boolean
   viOKeno?(rodada: string): void
+  /** Só o globo de bingo usa: quantas cartelas ela quer (0 devolve; `trocar` = outras no lugar das de agora), e o grito. */
+  cartelasDoBingo?(quantas: number, trocar?: boolean): boolean
+  gritarNoBingo?(premio: PremioDoBingo): boolean
   /** `porque` = o que dizer no mapa, quando não foi ela que saiu. */
   fecharCassino(porque?: string): void
+}
+
+/** Quem joga é o mestre: sem fichas. `cantar` = é ele quem canta as bolas, e só a partir de `cantaDesde` (`performance.now`). */
+export interface MestreNaPeca {
+  cantar?: () => void
+  cantaDesde?: number
 }
 
 export interface CassinoOverlayProps {
@@ -47,13 +58,16 @@ export interface CassinoOverlayProps {
   raiz?: Element
   /** A demonstração joga sozinha: recebe a mão da máquina. */
   aoMontar?: (mao: MaoNaMaquina | null) => void
+  /** Só no globo de bingo. */
+  mestre?: MestreNaPeca
 }
 
 /** Na batalha, de quanto em quanto a tela apressa o que falta da puxada. */
 const PRESSA_MS = 120
 
 export function CassinoOverlay(props: CassinoOverlayProps): JSX.Element {
-  const Peca = props.cassino.convite.peca === 'keno' ? KenoNaMesa : TelaDoCassino
+  const { peca } = props.cassino.convite
+  const Peca = peca === 'keno' ? KenoNaMesa : peca === 'bingo' ? BingoNaMesa : TelaDoCassino
   return createPortal(<Peca key={props.cassino.tela ?? props.cassino.sessao} {...props} />, props.raiz ?? document.body)
 }
 

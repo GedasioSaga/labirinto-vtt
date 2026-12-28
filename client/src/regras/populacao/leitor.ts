@@ -4,7 +4,7 @@
  * - `populacaoDoArquivo`: `Adventure.populacao` do `adventure.json`. Ausente continua ausente (a aventura antiga abre e
  *   grava igual). Torto sai com o aviso do campo (o caminho, nunca o valor) e o resto vale: a cidade sem semente sai e as
  *   outras ficam; a zona torta sai e a cidade fica; o consultado de zona que não existe sai. A gente da zona (parte 6,
- *   fatia b: lotação, liga, senta, susto, balanço) é opcional e presa por `genteDaZona.ts`; torta, só o campo sai.
+ *   fatia b: lotação, liga, senta, susto, balanço e o vai e vem) é opcional e presa por `genteDaZona.ts`; torta, só o campo sai.
  * - `lerCensoDaFicha`: o `Token.censo` (quem chama é `lib/doMapFile/vidaDoArquivo.ts`).
  *
  * LEVE de propósito, como `regras/interior/meusArranjos.ts`: o `lib/adventure.ts` lê daqui, e o jogador importa o
@@ -14,7 +14,7 @@
 import { avisarCampoIgnorado, leitorTolerante } from '../../lib/fio/leitorTolerante'
 import { isRecord } from '../../lib/fio/validar'
 import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
-import { FAZERES_DA_GENTE, type GenteNaHora, PORCENTAGEM_MAXIMA_DA_HORA, type SentaDaGente, type SustoDaGente } from '../../types/mapa/genteDeFundo'
+import { FAZERES_DA_GENTE, type GenteNaHora, type PassagemDaGente, PORCENTAGEM_MAXIMA_DA_HORA, type SentaDaGente, type SustoDaGente } from '../../types/mapa/genteDeFundo'
 import type { BalancoDaGente } from '../../types/mapa/vida'
 import {
   BANCAS_DA_FEIRA,
@@ -39,7 +39,7 @@ import {
   type Zona,
 } from '../../types/populacao'
 import { idBom } from '../vida/diaNoArquivo'
-import { balancoPreso, lotacaoPresa, sentaPreso, sustoPreso } from './genteDaZona'
+import { balancoPreso, lotacaoPresa, passagemPresa, sentaPreso, sustoPreso } from './genteDaZona'
 
 const ROTA = 'arquivo:aventura'
 const opcionalDaAventura = leitorTolerante(ROTA)
@@ -118,6 +118,10 @@ function lerSusto(v: unknown): SustoDaGente | undefined {
   return isRecord(v) && typeof v.ligado === 'boolean' && numero(v.volta) ? sustoPreso({ ligado: v.ligado, volta: v.volta }) : undefined
 }
 
+function lerPassagem(v: unknown): PassagemDaGente | undefined {
+  return isRecord(v) && typeof v.ligada === 'boolean' && numero(v.chance) ? passagemPresa({ ligada: v.ligada, chance: v.chance }) : undefined
+}
+
 function lerBalanco(v: unknown): BalancoDaGente | undefined {
   return isRecord(v) && typeof v.ligado === 'boolean' && numero(v.forca) ? balancoPreso({ ligado: v.ligado, forca: v.forca }) : undefined
 }
@@ -137,6 +141,8 @@ function comGenteDaZona(zona: Zona, valor: Record<string, unknown>, onde: string
   if (susto !== undefined) zona.susto = susto
   const balanco = opcional(valor.balanco, `${onde}.balanco`, lerBalanco)
   if (balanco !== undefined) zona.balanco = balanco
+  const passagem = opcional(valor.passagem, `${onde}.passagem`, lerPassagem)
+  if (passagem !== undefined) zona.passagem = passagem
 }
 
 function lerMemorias(valor: unknown): MemoriaDoConsultado[] | null {

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type JSX } from 'react'
 import type { SorteioDoKeno } from '../../../player/estadoDoKeno'
 import { ALTURA, LARGURA } from '../tela/corpos'
-import { criarFolha, pintarBandeja, pintarQuadro, type FolhaDeBolas } from './desenhoDaBola'
+import { criarFolha, pintarBandeja, pintarQuadro, type FolhasDoKeno } from './desenhoDaBola'
 import { andar, assentadas, assentar, criarGlobo, encenar, prenderJa, PRENDE_MS, RAIO_NA_BANDEJA, recolher, RITMO, semMovimento, sossegou, type Globo as GloboDeBolas } from './encenacao'
 
 /**
@@ -28,7 +28,7 @@ const NENHUMA: readonly number[] = []
 
 interface Cena {
   globo: GloboDeBolas
-  folha: FolhaDeBolas | null
+  folha: FolhasDoKeno | null
   rodada: string | null
   k: number
   /** Quantas bolas a camada de baixo já tem. `-1` = desenhar de novo. */

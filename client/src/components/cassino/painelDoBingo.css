@@ -1,0 +1,7 @@
+/* O bingo no painel do mestre (28/12/2026): o placar das 75 bolas, duas fileiras por letra, que é o que a largura do painel deixa ler. A tabela das contas é a do keno. */
+.pb-placar { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; padding: var(--lb-space-1); border: 1px solid var(--lb-color-line); border-radius: var(--lb-radius-md); background: var(--lb-color-stone-sunken); font-size: var(--lb-font-size-xs); font-variant-numeric: tabular-nums; }
+.pb-placar > * { display: grid; place-items: center; min-width: 0; height: 20px; border-radius: 3px; }
+.pb-placar b { grid-column: 1; grid-row: span 2; height: auto; color: var(--lb-color-brass); font-size: var(--lb-font-size-sm); }
+.pb-placar span { color: var(--lb-color-parchment-dim); transition: background-color 160ms ease, color 160ms ease; }
+.pb-placar span[data-saiu] { background: #fbe36a; color: #23262d; font-weight: 700; }
+.pb-placar span[data-ultima] { box-shadow: 0 0 0 2px var(--lb-color-brass); }

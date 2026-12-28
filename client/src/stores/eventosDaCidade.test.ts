@@ -38,7 +38,7 @@ const { comFichaDoMorador } = await import('../lib/vida/gente/moradorViraFicha')
 const { PASSO_DA_VIDA_MS } = await import('../lib/vida/tipos')
 const { zonaDasCasas } = await import('../regras/populacao/quemE')
 const { bancasPedidas, bancasQueFaltam, comMudancaDasBancas } = await import('../regras/populacao/bancasDaFeira')
-const { zonasDaCampanha } = await import('../regras/populacao/efetivo')
+const { efetivoDaArea, zonasDaCampanha } = await import('../regras/populacao/efetivo')
 const { efeitoDaFeira } = await import('../components/populacao/efeitoDosEventos')
 
 const MORAM = 6
@@ -170,6 +170,8 @@ it('a feira enche o Mercado, põe as bancas e dá fila à loja; desligada, tudo 
   expect(efeito({ ...mapa, regions: beco })).toMatchObject({ bancas: 0, semVao: ['Beco'], soCasaOuLoja: false })
   expect(efeito({ ...mapa, walls: [...mapa.walls, ...casa('g', 100, 700, 1100, 1300)] })).toMatchObject({ bancas: 0, semVao: [], soCasaOuLoja: true })
   expect(efeito(mapa)).toMatchObject({ bancas: 3, semVao: [], soCasaOuLoja: false })
+  // O vai e vem da rua para no Mercado em feira, e segue na Praça.
+  expect(mapa.gente?.map((a) => efetivoDaArea(a, zonasDaCampanha(populacao)).passagem.ligada)).toEqual([false, true])
 })
 
 it('o toque de recolher esvazia a rua de Tarde, fecha a loja e manda cada um para casa; desligado, a lojista volta ao balcão', () => {

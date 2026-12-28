@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AUDIO_NAO_E_AUDIO } from '../lib/midiaNoDisco'
 import type { AnaliseDaMusica, AudioDecodificado, MusicaPreparada } from '../minigames/danca/analise'
+import { cassinoDaPeca, type MinigameCassino } from '../minigames/cassino/tipos'
 import { MINIGAME_PADRAO, type MinigameDanca, type MusicaDaDanca, type NotaDaDanca } from '../minigames/danca/tipos'
 import { MINIGAME_PESCA_PADRAO } from '../minigames/pesca/tipos'
 import { esquecerMusicasNaMemoria, MinigameControls, MUSICA_ERROS, type CaminhoDaMusica, type MinigameControlsProps } from './MinigameControls'
@@ -447,5 +448,18 @@ describe('MinigameControls', () => {
     )
     expect(container.textContent).toContain('Pesca ao vivo')
     expect(botao('Chamar para pescar')).toBeDefined()
+  })
+
+  it('bingo: "Quem grita à toa espera" anda de 1 em 1, para em nada e em 10 bolas, e grava um número', () => {
+    const comCastigo = (castigo: number): MinigameCassino => ({ ...cassinoDaPeca('bingo'), bingo: { castigo } })
+    const [menos, mais] = ['Menos: Quem grita à toa espera', 'Mais: Quem grita à toa espera']
+    const p = props({ minigame: comCastigo(9) })
+    render(p)
+    act(() => botao(mais).click())
+    expect(p.onChange).toHaveBeenLastCalledWith(comCastigo(10))
+    render({ ...p, minigame: comCastigo(10) })
+    expect([botao(menos).disabled, botao(mais).disabled]).toEqual([false, true])
+    render({ ...p, minigame: comCastigo(0) })
+    expect([botao(menos).disabled, botao(mais).disabled]).toEqual([true, false])
   })
 })

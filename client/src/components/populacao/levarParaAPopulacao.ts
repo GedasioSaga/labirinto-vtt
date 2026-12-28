@@ -7,6 +7,7 @@
  */
 import { desenhoDasAreas } from '../../lib/vida/gente/lugar'
 import { zonaDaAreaLevada } from '../../regras/populacao/levar'
+import { nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -27,8 +28,7 @@ export function levarParaAPopulacao(areaId: string, cidadeId: string): string | 
   if (area === undefined || cidade === undefined) return null
   // Sem as zonas: o lugar que a área tem hoje, pela roupa dela e pelo mapa.
   const lugar = desenhoDasAreas(map).get(area.id)?.lugar ?? 'cidade'
-  const nomeDaSala = map.regions.find((r) => r.id === area.sala)?.room?.name
-  const levada = zonaDaAreaLevada(area, lugar, nomeDaSala, cidade)
+  const levada = zonaDaAreaLevada(area, lugar, nomeDoLugar(map, area.sala), cidade)
   const zonaId = useAdventureStore.getState().criarZonaLevada(cidadeId, levada)
   if (zonaId === null) {
     useToastStore.getState().push('error', NAO_LEVOU)

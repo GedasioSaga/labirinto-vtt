@@ -16,6 +16,8 @@ import {
   QUANTIDADE_MAXIMA_DA_AREA,
   type RoupaDoLugar,
 } from '../../types/mapa/vida'
+import type { ManchaDeGente } from '../../types/mapa/manchaDeGente'
+import { TETO_DE_CASAS_DO_GAS } from '../../regras/gas'
 import { avisarCampoIgnorado, leitorTolerante } from '../fio/leitorTolerante'
 import { FALA_MAX_LETRAS } from '../npcPatrol'
 import { lerCensoDaFicha } from '../../regras/populacao/leitor'
@@ -104,7 +106,31 @@ function lerArea(valor: unknown): AreaDeGente | null {
     if (idBom(valor.zona)) area.zona = valor.zona
     else avisarCampoIgnorado('arquivo:mapa', 'gente.zona')
   }
+  // Cidade viva, B5: a rua pintada. Sem as casas a área não tem lugar nenhum: a pintura torta leva a área, com aviso.
+  if (valor.mancha !== undefined) {
+    const mancha = lerMancha(valor.mancha)
+    if (mancha === null) {
+      avisarCampoIgnorado('arquivo:mapa', 'gente.mancha')
+      return null
+    }
+    area.mancha = mancha
+  }
   return area
+}
+
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
+
+/** As casas pintadas da rua; `null` = tortas. O texto dos bits tem de ter o tamanho exato da caixa. */
+function lerMancha(valor: unknown): ManchaDeGente | null {
+  if (!isRecord(valor)) return null
+  const { casa, coluna, linha, colunas, linhas, bits, piso, cercada } = valor
+  if (typeof casa !== 'number' || !Number.isFinite(casa) || casa <= 0) return null
+  if (typeof coluna !== 'number' || !Number.isInteger(coluna) || typeof linha !== 'number' || !Number.isInteger(linha)) return null
+  if (typeof colunas !== 'number' || !Number.isInteger(colunas) || colunas < 1 || typeof linhas !== 'number' || !Number.isInteger(linhas) || linhas < 1) return null
+  if (colunas * linhas > TETO_DE_CASAS_DO_GAS || typeof bits !== 'string' || !BASE64.test(bits)) return null
+  if (bits.length !== Math.ceil(Math.ceil((colunas * linhas) / 8) / 3) * 4) return null
+  if (piso !== undefined && (typeof piso !== 'number' || !Number.isInteger(piso))) return null
+  return { casa, coluna, linha, colunas, linhas, bits, ...(piso === undefined ? {} : { piso }), ...(cercada === true ? { cercada } : {}) }
 }
 
 /** Um número finito do disco preso entre `min` e `max`; senão `undefined`. */

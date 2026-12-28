@@ -50,6 +50,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   (`pessoaDoCenso`), nunca lido do arquivo; o ofício é o do dia da consulta.
 - `rotulosDaPopulacao.ts`: os nomes dos 10 usos, 3 padrões e 2 épocas e as frases. O fazer e as horas vêm de
   `gente/rotulosDaGente.ts` e `vida/rotulosDaVida.ts` (um nome só).
+- A RUA PINTADA (B5, 28/12/2026) entra nas mesmas listas das salas; o nome vem de `nomeDoLugar` (`regras/populacao/rua/nome.ts`), nunca de `map.regions`. "Vai e vem na rua" é `Zona.passagem`.
 
 ## Regras
 - Só tela: as ações e as leituras são da store (`stores/aventura/fatiaDaPopulacao.ts`, `aventura/seletores.ts`); a regra é

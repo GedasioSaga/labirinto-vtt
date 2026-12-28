@@ -1,0 +1,142 @@
+/*
+ * O BINGO na tela do jogador (28/12/2026), por cima do cassino.css: o painel e as letras com as cores das peças do mapa, e as
+ * cartelas de papel, que o dedo carimba. Tudo mora embaixo de `.cassino.bg` ou leva `bg-` no nome.
+ */
+.cassino.bg {
+  --papel: #f5ecd6;
+  --tinta: #23262d;
+  --carimbo: #e0405c;
+  --clarao: calc(50% - 270px) 36%;
+}
+.cassino.bg .cas-sala { grid-template-columns: minmax(0, 1fr) 540px; }
+.bg [data-letra='B'] { --letra: #2f74c0; --letra-clara: #7fb4ec; --letra-escura: #1b4678; }
+.bg [data-letra='I'] { --letra: #cf3a3a; --letra-clara: #f08a80; --letra-escura: #861d22; }
+.bg [data-letra='N'] { --letra: #f2ead4; --letra-clara: #fffdf3; --letra-escura: #a99d7c; }
+.bg [data-letra='G'] { --letra: #2f9350; --letra-clara: #7fd092; --letra-escura: #195a30; }
+.bg [data-letra='O'] { --letra: #eaa92a; --letra-clara: #ffdd8a; --letra-escura: #9c6610; }
+
+/* ─── A peça: as bolas ficam entre o fundo e as grades da gaiola ─────────── */
+.bg-bolas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bg-frente { pointer-events: none; }
+
+/* A bola da vez cobre exatamente a que chegou no canvas: nada se mexe na troca. */
+.bg-bola, .bg-bolinha { display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 32% 30%, var(--letra-clara) 8%, var(--letra) 56%, var(--letra-escura)); }
+.bg-bola { position: absolute; left: 59.21%; top: 10%; width: 31.05%; aspect-ratio: 1; transition: opacity 160ms ease, transform 200ms var(--sai); }
+.bg-bola.sai { opacity: 0; transform: scale(0.94); transition-delay: 160ms; }
+.bg-bola span, .bg-bolinha span { position: relative; display: grid; place-items: center; width: 68%; aspect-ratio: 1; border-radius: 50%; background: #fffdf3; color: var(--tinta); font: 700 10.9cqw/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; }
+.bg-bola span { padding-top: 16%; box-shadow: 0 0 0 1.2cqw var(--letra-escura); }
+.bg-bola b { position: absolute; top: 13%; font-size: 5cqw; }
+.bg-apelido { position: absolute; left: 47%; top: 43.4%; width: 48%; margin: 0; color: #ffdf9a; font: 600 italic 3cqw/1.15 var(--display); text-align: center; text-wrap: balance; transition: opacity 160ms ease; }
+.bg-apelido[data-some] { opacity: 0; }
+
+.bg-espera { position: absolute; left: 57%; top: 21%; width: 35.5%; margin: 0; display: flex; justify-content: space-between; }
+.bg-espera b { display: grid; place-items: center; width: 18%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 32% 30%, var(--letra-clara) 8%, var(--letra) 56%, var(--letra-escura)); color: #fff; font: 700 4cqw/1 var(--sans); }
+.bg-espera b:is([data-letra='N'], [data-letra='O']) { color: var(--tinta); }
+
+.bg-antes { position: absolute; left: 65%; top: 53.4%; width: 26%; display: flex; gap: 4%; }
+.bg-bolinha { width: 22%; aspect-ratio: 1; }
+.bg-bolinha span { font-size: 2.1cqw; }
+.bg-bolinha b { display: none; }
+
+.bg-quadro { position: absolute; left: 7.4%; top: 61.8%; width: 85.2%; height: 34.4%; display: grid; grid-template: repeat(5, 1fr) / 1.25fr repeat(15, 1fr); gap: 0.4cqw; font-variant-numeric: lining-nums tabular-nums; }
+.bg-quadro > * { display: grid; place-items: center; border-radius: 0.5cqw; }
+.bg-quadro b { border-radius: 50%; aspect-ratio: 1; justify-self: center; background: radial-gradient(circle at 32% 30%, var(--letra-clara) 8%, var(--letra) 56%, var(--letra-escura)); color: #fff; font: 700 3.4cqw/1 var(--sans); }
+.bg-quadro b:is([data-letra='N'], [data-letra='O']) { color: var(--tinta); }
+.bg-quadro span { background: #4a2230; color: #d9bfae; font: 600 2.3cqw/1 var(--sans); }
+.bg-quadro span[data-saiu] { background: #fbe36a; color: var(--tinta); font-weight: 800; }
+.bg-quadro span[data-ultima] { box-shadow: 0 0 0 0.5cqw #fff6d8; }
+
+/* Quem gritou, em cima da calha: não tapa a bola da vez nem o painel. */
+.bg-faixa { position: absolute; z-index: 2; left: 50%; top: 56.1%; width: 86%; margin: 0; translate: -50% -50%; display: grid; place-items: center; pointer-events: none; }
+.bg-faixa span { max-width: 100%; padding: 1.3cqw 4cqw 1.5cqw; border: 0.5cqw solid #a87418; border-radius: 1.4cqw; background: #241509; color: #ffe3a1; font: 700 4.4cqw/1.1 var(--display); text-align: center; text-wrap: balance; transition: opacity 180ms var(--sai), transform 240ms var(--sai); }
+.bg-faixa[data-toa] span { border-color: #9a2a34; color: #ffb9ae; }
+@starting-style {
+  .bg-faixa span { opacity: 0; transform: scale(0.92); }
+}
+
+.bg .cas-sombra { background: radial-gradient(circle at 74.7% 26.4%, rgba(9, 7, 9, 0) 0 7.4%, rgba(9, 7, 9, 0.86) 13%); }
+
+/* ─── Ao lado: a rodada, a venda, as cartelas e o grito ──────────────────── */
+.bg .bg-lado { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px; }
+.bg-venda { display: grid; gap: 8px; }
+.bg-venda > div { display: flex; gap: 8px; }
+.cassino .bg-venda [role='radio'] { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 7px 4px 8px; border: 1px solid var(--linha-forte); border-radius: 9px; background: var(--pedra-alta); cursor: pointer; transition: transform 140ms var(--sai), background-color 140ms ease; }
+.bg-venda [role='radio'] strong { font: 600 24px/1 var(--display); font-variant-numeric: lining-nums; }
+.bg-venda [role='radio'] span { color: var(--apagado); font-size: 13px; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
+.cassino .bg-venda [aria-checked='true'] { border-color: transparent; background: var(--papel); color: var(--tinta); }
+.bg-venda [aria-checked='true'] span { color: #5f584a; }
+.cassino .bg-venda [role='radio']:active:not(:disabled) { transform: scale(0.97); }
+.cassino .bg-venda [role='radio']:disabled { cursor: default; }
+
+/* As cartelas ocupam o que sobra: o tamanho delas sai da caixa, e não da janela. */
+.bg-mesa { position: relative; flex: 1 1 0; min-height: 250px; display: grid; place-items: center; container-type: size; }
+.bg-vazio { color: var(--apagado); }
+.bg-cartelas { display: grid; gap: 10px; --lado: min(100cqw, 100cqh - 6px); }
+.bg-cartelas:not([data-quantas='1']) { grid-template-columns: auto auto; --lado: min(50cqw - 5px, 100cqh - 6px); }
+.bg-cartelas:is([data-quantas='3'], [data-quantas='4']) { --lado: min(50cqw - 5px, 50cqh - 11px); }
+/* Folhas de cores diferentes, como nas cartelas de papel: uma ajuda a achar a outra. */
+.bg-cartela { width: var(--lado); container-type: inline-size; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; padding: 6px; border-radius: 6px; background: var(--papel); color: var(--tinta); }
+.bg-cartela:nth-child(2) { --papel: #e2efdb; }
+.bg-cartela:nth-child(3) { --papel: #f7dfe0; }
+.bg-cartela:nth-child(4) { --papel: #dbe8f3; }
+.bg-cartela > b { display: grid; place-items: center; height: 12cqw; color: var(--letra); font: 700 11cqw/1 var(--display); }
+.bg-cartela > b[data-letra='N'] { color: #6f6750; }
+.bg-cartela > b[data-letra='O'] { color: #a96a08; }
+.cassino .bg-cartela button, .bg-livre { position: relative; display: grid; place-items: center; height: 17.6cqw; padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: inset 0 0 0 1px rgba(35, 38, 45, 0.24); font: 600 9cqw/1 var(--sans); font-variant-numeric: lining-nums tabular-nums; }
+.cassino .bg-cartela button { cursor: pointer; touch-action: manipulation; }
+/* O carimbo: tinta que deixa ler o número, e nunca duas iguais. */
+.bg-cartela button::before { content: ''; position: absolute; inset: 6%; border-radius: 47% 53% 44% 56% / 52% 45% 55% 48%; background: radial-gradient(circle at 44% 40%, var(--carimbo) 38%, color-mix(in srgb, var(--carimbo) 74%, transparent) 66%, color-mix(in srgb, var(--carimbo) 88%, transparent) 100%); mix-blend-mode: multiply; opacity: 0; transform: rotate(var(--torto)) scale(1.22); transition: opacity 90ms ease, transform 130ms var(--sai); }
+.bg-cartela button[aria-pressed='true']::before { opacity: 0.78; transform: rotate(var(--torto)); }
+.cassino .bg-cartela button:active { transform: scale(0.95); }
+.cassino .bg-cartela button:focus-visible { z-index: 1; box-shadow: 0 0 0 2px #1a1a1e, 0 0 0 4px var(--latao); }
+.bg-livre svg { width: 66%; fill: #c98a1c; }
+.cassino .bg-cartela [data-acende] { background: #ffe07a; box-shadow: inset 0 0 0 3px #b9770f; }
+@media (hover: hover) and (pointer: fine) {
+  .cassino .bg-cartela button[aria-pressed='false']:hover { background: rgba(224, 64, 92, 0.14); }
+}
+
+.bg-alarme { position: absolute; padding: 10px 26px 12px; border: 7px double #ad1f2c; border-radius: 10px; background: rgba(250, 243, 226, 0.92); color: #ad1f2c; font: 800 44px/1 var(--display); text-transform: uppercase; white-space: nowrap; rotate: -8deg; pointer-events: none; transition: opacity 80ms ease, transform 170ms var(--sai); }
+@starting-style {
+  .bg-alarme { opacity: 0; transform: scale(1.4); }
+}
+
+.bg-comandos { display: flex; align-items: center; gap: 12px; }
+.cassino .bg-grito { flex: 1; min-height: 64px; border: 0; border-radius: 14px; background: #c3272f; box-shadow: 0 5px 0 #7a141b; color: #fff6e4; font: 700 34px/1 var(--display); cursor: pointer; touch-action: manipulation; transition: transform 110ms var(--sai), box-shadow 110ms var(--sai), background-color 160ms ease, opacity 160ms ease; }
+.cassino .bg-grito:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #7a141b; }
+.cassino .bg-grito:focus-visible { box-shadow: 0 5px 0 #7a141b, 0 0 0 4px #1a1a1e, 0 0 0 7px var(--latao); }
+.cassino .bg-grito[data-pronta]:not(:disabled) { background: var(--latao); box-shadow: 0 5px 0 #7c5412; color: var(--sobre-latao); }
+.cassino .bg-grito:disabled { opacity: 0.4; cursor: default; }
+
+.bg-premios { display: grid; gap: 6px; }
+.bg-premios ul { list-style: none; }
+.bg-premios li { display: grid; grid-template-columns: auto auto 1fr; align-items: baseline; gap: 4px 10px; padding: 5px 8px; border-top: 1px solid var(--linha); font-variant-numeric: lining-nums tabular-nums; }
+.bg-premios li span { min-width: 84px; color: var(--apagado); }
+.bg-premios li strong { font-weight: 600; }
+.bg-premios li em { overflow: hidden; color: var(--apagado); font-style: normal; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.bg-premios li[data-agora] { background: rgba(224, 164, 74, 0.14); }
+.bg-premios li[data-agora] :is(span, strong) { color: var(--latao-claro); }
+.bg-premios p { color: var(--apagado); font-size: 13px; line-height: 1.35; }
+
+@media (max-height: 820px) {
+  .bg .bg-lado { gap: 9px; padding: 10px 16px; }
+  .cassino .bg-grito { min-height: 54px; font-size: 30px; }
+}
+@media (max-width: 1240px) {
+  .cassino.bg .cas-sala { grid-template-columns: minmax(0, 1fr) 440px; }
+}
+@media (max-width: 980px) {
+  .cassino.bg .cas-sala { grid-template-columns: minmax(0, 1fr); }
+  .bg-mesa { flex: none; height: min(110vw, 620px); }
+}
+/* No palco do "Ver como é" cabem a peça e a mesa. */
+.cassino.bg[data-palco] .cas-sala { grid-template-columns: minmax(0, 1fr); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-bola, .bg-faixa span, .bg-alarme, .bg-cartela button::before { transition: opacity 160ms ease; }
+  .bg-bola.sai { transform: none; }
+  .bg-cartela button::before { transform: rotate(var(--torto)); }
+  .cassino :is(.bg-cartela button, .bg-venda [role='radio']):active:not(:disabled) { transform: none; }
+  @starting-style {
+    .bg-faixa span, .bg-alarme { transform: none; }
+  }
+}

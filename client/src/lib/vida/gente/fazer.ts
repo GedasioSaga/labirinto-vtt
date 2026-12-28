@@ -43,14 +43,17 @@ const POR_BANCA = 5
 const ESPERA_NA_BANCA_MS = 20_000
 /** O feirante fica a isto da beira de trás da banca, em casas. */
 const ATRAS_DA_BANCA_CASAS = 0.45
+/** Quantos pontos quem passeia na rua compara antes de ir ao mais longe. */
+const PASSEIOS_OLHADOS_NA_RUA = 4
 
 /** Os objetos da sala (no piso dela). */
 function objetosDaSala(map: MapData, sala: SalaDaVida): Prop[] {
   return mapaDoPiso(map, sala.piso).props.filter((p) => dentroDaSala(sala, p))
 }
 
-/** O meio da caixa da sala. */
+/** O meio da caixa da sala; na rua torta ele cairia fora dela, e vale a casa mais perto. */
 function meioDaSala(sala: SalaDaVida): Ponto {
+  if (sala.rua !== undefined) return sala.rua.meio
   const xs = sala.sala.points.map((p) => p.x)
   const ys = sala.sala.points.map((p) => p.y)
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
@@ -129,10 +132,13 @@ const FAZERES: Readonly<Record<FazerDoPasso, Escolha>> = { passeia: () => null, 
 /**
  * Para onde o figurante vai agora, pelo que a área faz; `null` = nem passear dá (sala sem ponto livre). `aceita` é o
  * trecho que ele alcança (ou, ao nascer, o pedaço da porta): o ponto fora dele não serve. Ausente = todo ponto livre.
+ * `de`: onde ele está. Na rua, quem passeia vai ao mais longe de uns poucos pontos, e a multidão segue o comprido dela.
  */
-export function alvoDoFazer(map: MapData, sala: SalaDaVida, fazer: FazerDoPasso, folga: number, sorte: Sorte, vez: number, aceita?: AceitaPonto): AlvoDoFazer | null {
+export function alvoDoFazer(map: MapData, sala: SalaDaVida, fazer: FazerDoPasso, folga: number, sorte: Sorte, vez: number, aceita?: AceitaPonto, de?: Ponto): AlvoDoFazer | null {
   const doFazer = FAZERES[fazer](map, sala, folga, sorte, vez, aceita)
   if (doFazer !== null) return doFazer
-  const ponto = sortearPontoNaSala(sala, folga, sorte, aceita)
+  const sorteados = Array.from({ length: sala.rua === undefined || de === undefined ? 1 : PASSEIOS_OLHADOS_NA_RUA }, () => sortearPontoNaSala(sala, folga, sorte, aceita))
+  const longe = (p: Ponto | null): number => (p === null || de === undefined ? 0 : Math.hypot(p.x - de.x, p.y - de.y))
+  const ponto = sorteados.reduce((melhor, p) => (melhor === null || longe(p) > longe(melhor) ? p : melhor))
   return ponto === null ? null : { ponto }
 }
