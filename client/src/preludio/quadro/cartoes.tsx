@@ -364,6 +364,22 @@ function comAltura(cartao: CartaoDeVerbete, h: number): TLShapePartial<CartaoDeV
   }
 }
 
+/**
+ * O cartão do tamanho padrão ganha a altura da imagem (como no Grimório). Quem
+ * muda é a imagem que chegou, e não o mestre: só abrir o quadro não o grava nem
+ * deixa passo no desfazer. A altura vai ao disco com a próxima mudança dele.
+ */
+export function moldarAltura(editor: Editor, id: TLShapeId, proporcao: number): void {
+  if (editor.getInstanceState().isReadonly) return
+  const atual = editor.getShape<CartaoDeVerbete>(id)
+  if (atual === undefined || atual.props.expandido) return
+  // Com a faixa, a altura padrão já não é a da imagem: emoldurar esmagaria a faixa.
+  if (atual.type === 'cenario-card' && atual.props.itensFaixa !== 'oculta') return
+  if (atual.props.w !== CARD_LARGURA_PADRAO || atual.props.h !== CARD_ALTURA_PADRAO) return
+  const altura = alturaMoldadaAImagem(atual.props.w, proporcao)
+  if (altura !== atual.props.h) editor.store.mergeRemoteChanges(() => editor.updateShape(comAltura(atual, altura)))
+}
+
 /** A mudança só do tamanho da letra, com o tipo certo de cada cartão. */
 function comFonte(cartao: CartaoDeVerbete, fonteEscala: number): TLShapePartial<CartaoDeVerbete> {
   switch (cartao.type) {
@@ -500,20 +516,13 @@ function CartaoNoQuadro({ shape, colunas }: { shape: CartaoDeVerbete; colunas: n
     return () => elemento.removeEventListener('wheel', aoRolar)
   }, [existe])
 
-  // Cartão novo, do tamanho padrão: a altura se molda à imagem (como no Grimório), fora do desfazer.
+  // Cartão novo, do tamanho padrão: a altura se molda à imagem quando ela chega.
   useEffect(() => {
     if (retrato === null) return
     let vivo = true
     const imagem = new Image()
     imagem.onload = () => {
-      if (!vivo || imagem.naturalWidth <= 0 || imagem.naturalHeight <= 0 || editor.getInstanceState().isReadonly) return
-      const atual = editor.getShape<CartaoDeVerbete>(shape.id)
-      if (atual === undefined || atual.props.expandido) return
-      // Com a faixa, a altura padrão já não é a da imagem: emoldurar esmagaria a faixa.
-      if (atual.type === 'cenario-card' && atual.props.itensFaixa !== 'oculta') return
-      if (atual.props.w !== CARD_LARGURA_PADRAO || atual.props.h !== CARD_ALTURA_PADRAO) return
-      const altura = alturaMoldadaAImagem(atual.props.w, imagem.naturalWidth / imagem.naturalHeight)
-      if (altura !== atual.props.h) editor.run(() => editor.updateShape(comAltura(atual, altura)), { history: 'ignore' })
+      if (vivo && imagem.naturalWidth > 0 && imagem.naturalHeight > 0) moldarAltura(editor, shape.id, imagem.naturalWidth / imagem.naturalHeight)
     }
     imagem.src = retrato
     return () => {

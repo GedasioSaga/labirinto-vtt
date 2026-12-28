@@ -49,7 +49,8 @@ export function assustarGente(e: EntradaDoSusto): Figurante[] {
     const sala = salaDe(f.area)
     if (sala === null) return f
     // Cidade viva, C3: o susto levanta na hora. Quem estava na cadeira sai da chegada dela, e o lugar fica livre.
-    const { sentadoEm, ...emPe } = f
+    // Quem ia embora (B8) foge primeiro; passado o susto, o passo decide de novo.
+    const { sentadoEm, vaiEmbora: _depois, ...emPe } = f
     const de = sentadoEm !== undefined && sentadoEm.fase !== 'indo' ? sentadoEm.chegada : f
     // Parte 5: foge só para onde alcança dali (no quarto de porta fechada, fica no quarto).
     const trecho = trechoDe(alcanceDaCena(e.map, sala.sala.id), de)

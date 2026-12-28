@@ -17,10 +17,12 @@ import { EPOCAS, PADROES_DA_ZONA } from '../../types/mapa/epoca'
 import { FAZERES_DA_GENTE, type GenteNaHora, PORCENTAGEM_MAXIMA_DA_HORA, type SentaDaGente, type SustoDaGente } from '../../types/mapa/genteDeFundo'
 import type { BalancoDaGente } from '../../types/mapa/vida'
 import {
+  BANCAS_DA_FEIRA,
   type CensoDaFicha,
   type Cidade,
   type Consultado,
   EVENTOS_DA_CIDADE_PADRAO,
+  type EventoDaCidade,
   type EventosDaCidade,
   LETRAS_DA_MEMORIA,
   type MemoriaDoConsultado,
@@ -177,7 +179,9 @@ function lerEventos(valor: unknown, onde: string): EventosDaCidade | undefined {
       avisarCampoIgnorado(ROTA, `${onde}.${nome}`)
       continue
     }
-    eventos[nome] = typeof e.onde === 'string' ? { ligado: e.ligado, valor: v, onde: e.onde } : { ligado: e.ligado, valor: v }
+    const evento: EventoDaCidade = typeof e.onde === 'string' ? { ligado: e.ligado, valor: v, onde: e.onde } : { ligado: e.ligado, valor: v }
+    const bancas = nome === 'feira' ? preso(e.bancas, 0, BANCAS_DA_FEIRA.max) : undefined
+    eventos[nome] = bancas === undefined ? evento : { ...evento, bancas: Math.round(bancas) }
   }
   return Object.keys(eventos).length === 0 ? undefined : eventos
 }

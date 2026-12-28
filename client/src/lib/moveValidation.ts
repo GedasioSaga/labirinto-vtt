@@ -10,7 +10,7 @@ import { compileFloor, pieceBounds, type CompiledFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
 // Direto das peças, não da fachada `fogFilter`: ela reexporta `nevoa/vidaParaJogador`, que chega
 // em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
-import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, objetoEscondidoDosJogadores, semORelevoEscondido } from './nevoa/escondidoDosJogadores'
+import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, mapaDoPasso, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
 import { playerHiddenRings } from './nevoa/salaSecreta'
 import { semParedesDeObjeto } from './obstaculosDeObjeto'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
@@ -399,9 +399,9 @@ export function validateTokenMove(
     if (trava !== null) return { ok: false, reason: trava }
   }
 
-  // BARRANCO E VÃO DA PLATAFORMA que o recorte nunca entrega: para quem joga, não estão ali.
+  // PAREDE NA ZONA, BARRANCO E VÃO DA PLATAFORMA que o recorte nunca entrega: para quem joga, não estão ali.
   // O veículo não abre sala: quem abre é a ficha, e o host já sabe quais (`salasAbertas`).
-  const map = options.isHost && options.objetosBarram !== true ? mapa : semORelevoEscondido(mapa, pisoDe(token), { olhos: options.isHost ? [] : [token], descobertas: options.salasAbertas })
+  const map = options.isHost && options.objetosBarram !== true ? mapa : mapaDoPasso(mapa, token, { olhos: options.isHost ? [] : [token], descobertas: options.salasAbertas })
   if (!isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }
 
   const from = { x: token.x, y: token.y }

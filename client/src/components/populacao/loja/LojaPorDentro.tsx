@@ -27,7 +27,9 @@ import { CampoLiga } from '../../grimorio/CampoLiga'
 import { CampoNum } from '../../grimorio/CampoNum'
 import { CampoTexto } from '../../grimorio/CampoTexto'
 import { GrupoAvancado } from '../../grimorio/Nota'
+import { useEventosDaqui } from '../cenaDaqui'
 import { useNomesDaCena } from '../nomesDaCena'
+import { FILA_DA_FEIRA, FILA_DO_TOQUE } from '../rotulosDosEventos'
 import './lojaPorDentro.css'
 import * as L from './rotulosDaLoja'
 
@@ -138,9 +140,13 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
   const { id, fila, equipe } = loja.loja
   const { mudarLojaPorDentro } = useMapStore.getState()
   const periodo = periodoDaCena(map, daSessao)
+  // Os eventos da cidade: a feira põe gente na fila de toda loja; o toque de recolher fecha a loja e manda a fila para casa.
+  const eventos = useEventosDaqui()
+  const toque = eventos?.todosEmCasa === true
+  const daFeira = toque ? 0 : (eventos?.filaDaFeira ?? 0)
   // Quem está mesmo lá agora vem do passo da gente; a conta sem relógio só diz quem é a equipe.
   const doRelogio = new Map(daqui.map((linha) => linha.split('|')).map(([chave, papel, lugar, fase]) => [chave, { naFila: papel === 'fila', lugar: Number(lugar), chegou: fase === 'atende' }]))
-  const equipeDele = pessoasDasLojas(map, periodo, 0).filter((p) => p.lojaId === id && (p.papel === 'ajuda' || p.papel === 'vigia'))
+  const equipeDele = pessoasDasLojas(map, periodo, 0, daFeira).filter((p) => p.lojaId === id && (p.papel === 'ajuda' || p.papel === 'vigia'))
   const moradores = moradiaDaCena(map).casas.flatMap((c) => c.quem.map((n) => ({ casa: c.casa.id, n })))
   const naFila = moradores
     .flatMap((quem) => {
@@ -152,8 +158,9 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
   const falta = (equipe?.ajudantes ?? 0) + (equipe?.vigia === true ? 1 : 0) - equipeDele.length
   const daFicha = map.tokens.find((t) => t.id === loja.ficha)
   const balcao = map.props.find((p) => p.id === loja.posto?.propId)
-  const semLugar = fila !== undefined && balcao !== undefined && lugaresDaFila(map, balcao, 1).length === 0
-  const aberta = loja.falta === null && loja.abre.includes(periodo)
+  const temFila = fila !== undefined || daFeira > 0
+  const semLugar = temFila && balcao !== undefined && lugaresDaFila(map, balcao, 1).length === 0
+  const aberta = !toque && loja.falta === null && loja.abre.includes(periodo)
   return (
     <>
       <Parte titulo={L.EQUIPE}>
@@ -168,17 +175,18 @@ function GenteDaLoja({ loja }: { loja: LojaComDono }) {
         />
         {falta > 0 && loja.falta === null && <p className="pop-moradia__falta">{L.faltaNaEquipe(falta)}</p>}
       </Parte>
-      <Parte titulo={L.FILA} resumo={fila === undefined || naFila.length === 0 ? undefined : `${naFila.length}`}>
+      <Parte titulo={L.FILA} resumo={!temFila || naFila.length === 0 ? undefined : `${naFila.length}`}>
         <CampoLiga rotulo={L.FILA} ajuda={L.AJUDA_DA_FILA} ligado={fila !== undefined} onChange={(liga) => mudarLojaPorDentro(id, { fila: liga ? FILA_AO_LIGAR : null })} />
-        {fila !== undefined && (
+        {temFila && (
           <>
-            <CampoNum rotulo={L.FREGUESES} valor={fila} min={1} max={FILA_MAX} onChange={(n) => mudarLojaPorDentro(id, { fila: n })} />
+            {fila !== undefined && <CampoNum rotulo={L.FREGUESES} valor={fila} min={1} max={FILA_MAX} onChange={(n) => mudarLojaPorDentro(id, { fila: n })} />}
+            {aberta && daFeira > (fila ?? 0) && <p className="gr-nota">{FILA_DA_FEIRA}</p>}
             {semLugar ? (
               <p className="pop-moradia__falta">{L.FILA_SEM_LUGAR}</p>
             ) : !aberta ? (
-              <p className="gr-nota">{L.FILA_SEM_HORA}</p>
+              <p className="gr-nota">{toque ? FILA_DO_TOQUE : L.FILA_SEM_HORA}</p>
             ) : naFila.length === 0 ? (
-              <p className="gr-nota">{pessoasDasLojas(map, periodo, 0).some((p) => p.lojaId === id && p.papel === 'fila') ? L.NINGUEM_NA_FILA : L.FILA_SEM_GENTE}</p>
+              <p className="gr-nota">{pessoasDasLojas(map, periodo, 0, daFeira).some((p) => p.lojaId === id && p.papel === 'fila') ? L.NINGUEM_NA_FILA : L.FILA_SEM_GENTE}</p>
             ) : (
               <ListaDaLoja rotulo={L.NA_FILA_AGORA} ordem pessoas={naFila.map((m) => ({ chave: chaveDoMorador(m.quem), nome: nome(m.quem), faz: L.oQueFaz('fila', m.chegou) }))} />
             )}

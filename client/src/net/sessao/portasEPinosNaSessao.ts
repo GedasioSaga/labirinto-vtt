@@ -601,7 +601,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     if (scene === null || inPausedScene(scene)) return reject('unavailable')
     const found = buyCheck(playerId, scene.map, msg, world)
     if (typeof found === 'string') return reject(found)
-    if (balcao.fechada(scene.map, found.pin.id)) return reject('unavailable')
+    if (balcao.fechada(scene, found.pin.id)) return reject('unavailable')
     if (naHora) return balcao.venderNaHora(clientId, playerId, scene, world, { pin: found.pin, token: found.token, itemId: msg.itemId, pedido: msg.pedido })
 
     const requestId = randomId()

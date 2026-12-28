@@ -41,6 +41,7 @@ import { PerguntaDaLigacao, type PerguntaDeLigacao } from '../ligacoes/PerguntaD
 import { estaNaLixeira, mudancaDaImagem, PerguntaDaImagem, type DestinoDaImagem, type JaRetrato } from './PerguntaDaImagem'
 import { registrarAtalhosDoQuadro } from './atalhosDoQuadro'
 import { COMPONENTES_DO_QUADRO, QuadroDasMoldurasProvider, type QuadroDasMolduras } from './MoldurasComMapa'
+import { MolduraDoQuadroUtil } from './molduraDoQuadro'
 import { criarMontagemEmPartes } from './montagemEmPartes'
 import { abrirVerbeteDoQuadro } from './irAoQuadro'
 import { lerSimOuNao, useVistaGuardada } from '../vistaGuardada'
@@ -73,8 +74,8 @@ import { vagaDoCartao } from './vagaDoCartao'
  *   ligações), a pergunta "criar a ligação?" quando o mestre liga dois cartões
  *   com uma seta, a busca (Ctrl+K) achando cartões, a câmera que volta onde
  *   estava e o alvo vindo de uma citação no texto.
- * - P5: o quadro grande entra em levas (`montagemEmPartes.ts`), e a gaveta só
- *   depois dele.
+ * - P5: o quadro grande entra em levas (`montagemEmPartes.ts`): as barras do
+ *   tldraw um quadro de tela depois do quadro, e a gaveta só depois de tudo.
  */
 
 export interface EditorDoQuadroProps {
@@ -87,9 +88,11 @@ export interface EditorDoQuadroProps {
   alvo?: string
 }
 
-const UTILS_DO_QUADRO: TLAnyShapeUtilConstructor[] = [...UTILS_DOS_CARTOES, ...UTILS_DA_PLANTA]
-/** O store precisa do esquema inteiro; o `<Tldraw>` soma os padrões aos de `shapeUtils` sozinho. */
-const UTILS_DO_STORE: TLAnyShapeUtilConstructor[] = [...defaultShapeUtils, ...UTILS_DO_QUADRO]
+const UTILS_PROPRIOS: TLAnyShapeUtilConstructor[] = [...UTILS_DOS_CARTOES, ...UTILS_DA_PLANTA]
+/** O `<Tldraw>` soma os padrões a estes sozinho, e a moldura entra no lugar da dele. */
+const UTILS_DO_QUADRO: TLAnyShapeUtilConstructor[] = [MolduraDoQuadroUtil, ...UTILS_PROPRIOS]
+/** O store precisa do esquema inteiro (o da moldura é o do tldraw). */
+const UTILS_DO_STORE: TLAnyShapeUtilConstructor[] = [...defaultShapeUtils, ...UTILS_PROPRIOS]
 const ENDERECOS_DO_TLDRAW = getAssetUrlsByImport()
 const CHAVE_DO_TLDRAW: string | undefined = import.meta.env.VITE_TLDRAW_LICENSE_KEY || undefined
 
@@ -272,6 +275,8 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   const [nome, setNome] = useState(quadro.nome)
   const [editor, setEditor] = useState<Editor | null>(null)
   const [montagem] = useState(() => criarMontagemEmPartes(store))
+  /** As barras do tldraw já podem entrar. */
+  const [comBarras, setComBarras] = useState(false)
   /** Tudo o que o quadro tem já está na tela. */
   const [inteiro, setInteiro] = useState(false)
   const [exportando, setExportando] = useState(false)
@@ -509,7 +514,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
       pararDeOuvir = montado.store.listen(agendar, { scope: 'document', source: 'user' })
     }
     setEditor(montado)
-    const pararMontagem = montagem.comecar(montado, () => setInteiro(true))
+    const pararMontagem = montagem.comecar(montado, { aoPrimeiroQuadro: () => setComBarras(true), aoTerminar: () => setInteiro(true) })
     return () => {
       pararMontagem()
       const { x, y, z } = montado.getCamera()
@@ -863,6 +868,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
               components={COMPONENTES_DO_QUADRO}
               assetUrls={ENDERECOS_DO_TLDRAW}
               getShapeVisibility={montagem.visibilidade}
+              hideUi={!comBarras}
               licenseKey={CHAVE_DO_TLDRAW}
               autoFocus={!focoFicaFora()}
               onMount={aoMontar}

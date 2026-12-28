@@ -23,6 +23,7 @@ import type { Desafio } from './mapa/desafios'
 import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './mapa/terreno'
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
+import type { BancasNaSala } from './mapa/bancasDaFeira'
 import type { Moradia } from './mapa/moradia'
 import type { CassinoDaCena } from './mapa/cassino'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
@@ -256,6 +257,8 @@ export interface MapData {
   gente?: AreaDeGente[]
   /** QUEM MORA ONDE (`types/mapa/moradia.ts`): as casas com moradores e as lojas abertas. Só do mestre, como `gente`. Ausente = ninguém mora. */
   moradia?: Moradia
+  /** AS BANCAS QUE A FEIRA PÔS (`types/mapa/bancasDaFeira.ts`): desligar a feira as tira. Só do mestre. Ausente = nenhuma. */
+  bancasDaFeira?: BancasNaSala[]
   /** O CASSINO DA CENA (`types/mapa/cassino.ts`): as fichas de cada um e o prêmio que cresce. Só do mestre. Ausente = ninguém jogou e tudo nos padrões. */
   cassino?: CassinoDaCena
   /**

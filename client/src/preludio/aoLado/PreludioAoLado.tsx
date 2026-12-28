@@ -122,7 +122,7 @@ interface PreludioAoLadoProps {
 }
 
 export const PreludioAoLado = memo(function PreludioAoLado({ aoAbrirNaMesa, livroDaMesaAberto, abrirLivroDaMesa, emBatalha }: PreludioAoLadoProps) {
-  const { aberto, montado, peloTeclado } = usePainelAoLado()
+  const { aberto, montado, peloTeclado, quadroGrande } = usePainelAoLado()
   const painel = useRef<HTMLElement | null>(null)
   const vao = useRef<HTMLDivElement>(null)
   // O App desenha a cada mudança do mapa: o conteúdo recebe uma função fixa e não redesenha junto.
@@ -134,11 +134,6 @@ export const PreludioAoLado = memo(function PreludioAoLado({ aoAbrirNaMesa, livr
 
   useTeclasDoPainel(painel, ehOAtalho)
   useMapaNoMeio(vao)
-  // Fechado, o painel guarda a largura que tinha: os livros voltam, e com outra largura o texto quebraria diferente e a rolagem se perderia.
-  useLayoutEffect(() => {
-    const no = painel.current
-    if (no !== null) no.style.width = aberto ? '' : `${no.offsetWidth}px`
-  }, [aberto])
   useLivrosDoPainel(painel, aberto, { aberto: livroDaMesaAberto, abrir: abrirLivroDaMesa }, emBatalha)
 
   useEffect(() => {
@@ -179,6 +174,7 @@ export const PreludioAoLado = memo(function PreludioAoLado({ aoAbrirNaMesa, livr
           data-preludio-ao-lado=""
           data-aberto={aberto ? '' : undefined}
           data-troca={peloTeclado ? 'teclado' : undefined}
+          data-quadro-grande={quadroGrande ? '' : undefined}
         >
           <BordaDoPainel />
           <div className="pr-ao-lado__folha">

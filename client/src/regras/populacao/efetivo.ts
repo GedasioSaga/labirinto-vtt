@@ -12,8 +12,8 @@
  *    abre igual). A sala só aponta: nada da zona é copiado;
  * 3. o ESTABELECIMENTO (V5, ainda não existe): o horário dele trocará a % por hora e os móveis lidos, o que fazem.
  *    O ponto de encaixe é `comEstabelecimento`, hoje a identidade;
- * 4. os EVENTOS da cidade (B8, ainda não existem): calculados na hora de ler, nunca gravados; desligar devolve tudo.
- *    O ponto de encaixe é `comEventos`, hoje a identidade.
+ * 4. os EVENTOS da cidade (B8, `eventos.ts`): a feira, o toque de recolher e a festa ligados trocam a quantidade, o que
+ *    fazem e a % por hora. Calculados na hora de ler, nunca gravados; desligar devolve tudo.
  *
  * Cada valor diz de onde veio (`porque`), para a tela dizer "vem da zona Porto" ou "só esta área". Área sem zona (ou
  * com o id de uma zona que não existe mais) fica exatamente como hoje: os mesmos padrões de `gente/area.ts`.
@@ -34,17 +34,20 @@ import {
   type SustoDaGente,
 } from '../../types/mapa/genteDeFundo'
 import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente, BALANCO_PADRAO, type BalancoDaGente, type LugarDaGente } from '../../types/mapa/vida'
-import type { Cidade, PopulacaoDaCampanha, Zona } from '../../types/populacao'
+import type { PopulacaoDaCampanha, Zona } from '../../types/populacao'
+import { type CidadeDosEventos, comOsEventos, EVENTOS_DE_UM_BOTAO, type EventoDeUmBotao, eventoLigado, eventosDaZona } from './eventos'
 import { valoresDaZona } from './zonas'
 
-/** De onde veio um valor. A V5 soma `estabelecimento` e a B8 soma `evento`. */
-export type FonteDoEfetivo = 'area' | 'zona'
+/** De onde veio um valor. A V5 soma `estabelecimento`. */
+export type FonteDoEfetivo = 'area' | 'zona' | 'evento'
 
 /** Uma zona achada na campanha, com o nome da cidade dela (para a tela). */
 export interface ZonaDaCampanha {
   readonly zona: Zona
   readonly cidadeId: string
   readonly cidadeNome: string
+  /** A cidade dela, só enquanto há um evento ligado nela (B8). */
+  readonly emEvento?: CidadeDosEventos
 }
 
 /** As zonas da campanha por id (o id da zona é único na campanha: o censo depende dele). */
@@ -72,6 +75,8 @@ export interface EfetivoDaArea {
   readonly padrao: PadraoDaZona | undefined
   /** A zona que vale; `null` = "Só esta área". */
   readonly zona: ZonaDaCampanha | null
+  /** Os eventos da cidade que pegam a área agora (B8), na ordem em que valem; vazio = nenhum. */
+  readonly eventos: readonly EventoDeUmBotao[]
   readonly porque: Readonly<Record<CampoDoEfetivo, FonteDoEfetivo>>
 }
 
@@ -89,7 +94,8 @@ export function zonasDaCampanha(populacao: PopulacaoDaCampanha | undefined): Zon
   if (antes !== undefined) return antes
   const zonas = new Map<string, ZonaDaCampanha>()
   for (const cidade of populacao.cidades) {
-    for (const zona of cidade.zonas) if (!zonas.has(zona.id)) zonas.set(zona.id, { zona, cidadeId: cidade.id, cidadeNome: cidade.nome })
+    const emEvento = EVENTOS_DE_UM_BOTAO.some((nome) => eventoLigado(cidade, nome) !== null) ? { emEvento: cidade } : {}
+    for (const zona of cidade.zonas) if (!zonas.has(zona.id)) zonas.set(zona.id, { zona, cidadeId: cidade.id, cidadeNome: cidade.nome, ...emEvento })
   }
   guardadas.set(populacao, zonas)
   return zonas
@@ -113,6 +119,7 @@ function daArea(area: AreaDeGente): EfetivoDaArea {
     lugar: undefined,
     padrao: undefined,
     zona: null,
+    eventos: [],
     porque: SO_DA_AREA,
   }
 }
@@ -135,6 +142,7 @@ function comZona(base: EfetivoDaArea, achada: ZonaDaCampanha | null): EfetivoDaA
     lugar: v.lugar,
     padrao: achada.zona.padrao,
     zona: achada,
+    eventos: [],
     porque: { quantidade: fonte(v.lotacao), ligada: fonte(v.ligada), fazer: 'zona', porHora: 'zona', senta: fonte(v.senta), susto: fonte(v.susto), balanco: fonte(v.balanco), lugar: 'zona', padrao: 'zona' },
   }
 }
@@ -144,9 +152,22 @@ function comEstabelecimento(base: EfetivoDaArea): EfetivoDaArea {
   return base
 }
 
-/** A camada 4 (B8): os eventos ligados da cidade, calculados na hora. Ponto de encaixe; hoje não muda nada. */
-function comEventos(base: EfetivoDaArea, _cidade?: Pick<Cidade, 'eventos'>): EfetivoDaArea {
-  return base
+/** A camada 4 (B8): os eventos ligados da cidade da zona, calculados na hora. Nenhum pega a área: o MESMO efetivo. */
+function comEventos(base: EfetivoDaArea): EfetivoDaArea {
+  const cidade = base.zona?.emEvento
+  if (base.zona === null || cidade === undefined) return base
+  const eventos = eventosDaZona(base.zona.zona, cidade).map((e) => e.nome)
+  if (eventos.length === 0) return base
+  const { quantidade, fazer, porHora } = comOsEventos(base, base.zona.zona, cidade)
+  const veio = (campo: 'quantidade' | 'fazer' | 'porHora', mudou: boolean): FonteDoEfetivo => (mudou ? 'evento' : base.porque[campo])
+  return {
+    ...base,
+    quantidade,
+    fazer,
+    porHora,
+    eventos,
+    porque: { ...base.porque, quantidade: veio('quantidade', quantidade !== base.quantidade), fazer: veio('fazer', fazer !== base.fazer), porHora: veio('porHora', porHora !== base.porHora) },
+  }
 }
 
 /** O que vale agora numa área: a área, depois a zona, depois o estabelecimento, depois os eventos. */
