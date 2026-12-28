@@ -1,6 +1,7 @@
 /**
  * A LINHA QUE UM TREM SEGURA (28/12/2026): trocar, cortar ou apagar uma linha que deixaria um trem sem espaço é recusado, com aviso, e nada
- * muda. Também a que deixaria sem linha o metrô com jogador dentro. A mesma pergunta para a ferramenta Trilhos (`trocarTrilhos`) e para o que o Selecionar apaga ou recorta.
+ * muda. Também a que deixaria sem linha o metrô com jogador dentro. A mesma pergunta para a ferramenta Trilhos (`trocarTrilhos`) e para
+ * o que o Selecionar apaga ou recorta.
  */
 import type { SelectionSet } from '../../lib/selectionModel'
 import { semOsTrilhos } from '../../lib/trilhosNaSelecao'
