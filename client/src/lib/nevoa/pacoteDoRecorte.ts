@@ -228,6 +228,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   vidaDaCena: 'fica',
   // PRÉDIOS (Cidade viva, A5): vão recortados (`predioParaJogador.ts`), e só com um prédio que ela recebe.
   predios: 'vai',
+  // A ÉPOCA DA CENA (28/12/2026): também só com um prédio que ela recebe (é a fachada que a usa); a roupa da gente vai no número de cada figurante.
+  epoca: 'vai',
   movement: 'vai',
   // EFEITOS DAS CONDIÇÕES (22/12/2026): o jogador recebe só o resultado, na ficha.
   efeitosNasFichas: 'fica',
