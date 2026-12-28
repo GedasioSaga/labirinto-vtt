@@ -5,6 +5,7 @@ import { comFalas, FALAS_MAX, falasDoPino, idDeFalaNova, novaFala } from '../lib
 import type { FalaDoPino } from '../types/cenarioEFalas'
 import { estrelaDeItem, formaAoSoltar, ladoNoChao, pinoDeItem } from '../lib/itemNoMapa'
 import { pinoDoLugar } from '../lib/preparo/pinoDoLugar'
+import type { Verbete } from '../lib/preparo/tipos'
 import { snapPointForTarget } from '../pixi/tokenInteraction'
 import type { FonteNoPreludio, Pin, PinItem, PinKind, Prop } from '../types/map'
 import type { DrawingTool } from '../types/tools'
@@ -239,6 +240,8 @@ interface EstadoDosPinosLigados {
   porPino: ReadonlyMap<string, SituacaoDoPinoLigado>
   /** Os Personagens que podem dizer uma entrada do "?" (P5), por nome. Vazio até o Prelúdio ser lido. */
   personagens: readonly PersonagemQueDiz[]
+  /** Os verbetes lidos, para a ficha do boneco achar a página dele (`verbeteDoBoneco`). `null` até o Prelúdio ser lido. */
+  verbetes: ReadonlyMap<string, Verbete> | null
 }
 
 /**
@@ -246,18 +249,24 @@ interface EstadoDosPinosLigados {
  * baixa com o Prelúdio) conta aqui a situação de cada um; a ficha do pino, no
  * pacote principal, só lê.
  */
-export const useSituacaoDosPinosLigados = create<EstadoDosPinosLigados>()(() => ({ lido: false, porPino: new Map(), personagens: [] }))
+export const useSituacaoDosPinosLigados = create<EstadoDosPinosLigados>()(() => ({ lido: false, porPino: new Map(), personagens: [], verbetes: null }))
 
 function mesmosPersonagens(a: readonly PersonagemQueDiz[], b: readonly PersonagemQueDiz[]): boolean {
   return a.length === b.length && a.every((um, indice) => um.id === b[indice]?.id && um.nome === b[indice]?.nome)
 }
 
-export function contarSituacaoDosPinosLigados(lido: boolean, porPino: ReadonlyMap<string, SituacaoDoPinoLigado>, personagens: readonly PersonagemQueDiz[] = []): void {
+export function contarSituacaoDosPinosLigados(
+  lido: boolean,
+  porPino: ReadonlyMap<string, SituacaoDoPinoLigado>,
+  personagens: readonly PersonagemQueDiz[] = [],
+  verbetes: ReadonlyMap<string, Verbete> | null = null,
+): void {
   const atual = useSituacaoDosPinosLigados.getState()
   const igual =
     atual.lido === lido &&
+    atual.verbetes === verbetes &&
     atual.porPino.size === porPino.size &&
     [...porPino].every(([id, situacao]) => atual.porPino.get(id) === situacao) &&
     mesmosPersonagens(atual.personagens, personagens)
-  if (!igual) useSituacaoDosPinosLigados.setState({ lido, porPino, personagens })
+  if (!igual) useSituacaoDosPinosLigados.setState({ lido, porPino, personagens, verbetes })
 }
