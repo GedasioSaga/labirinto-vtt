@@ -2,18 +2,11 @@ import { anulacaoNoGolpe } from '../batalha/anulacaoNoGolpe'
 import { tiposDaCausaDoCartao } from '../batalha/golpe'
 import { bateDasRespostas, bateDoCartao, type ChaveDaMecanica } from '../batalha/mecanicasAMao'
 import type { RespostasDoPedido } from '../batalha/perguntaNaHora'
-import {
-  acrescimosDoDanoCausado,
-  acrescimosDosSelos,
-  danoComAsReducoes,
-  danoComOsAcrescimos,
-  reducoesDoDano,
-  reducoesDoDanoCausado,
-  reducoesDosSelos,
-} from '../batalha/reducaoDoDano'
+import { reducoesDoDano } from '../batalha/reducaoDoDano'
 import { nomesDosSelos } from '../batalha/requisitos/montar'
 import type { TurnosDaCena } from '../batalha/turnos'
 import type { TipoDoGolpe } from '../condicoes/modelo'
+import { cortesDosSelos, danoPelosCortes } from '../../regras/batalha/cortesDoDano'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, recursoDoEscudo, vidaDoPersonagem } from '../vidaDaFicha'
@@ -24,7 +17,7 @@ import { recursoDeVida, recursoDoEscudo, vidaDoPersonagem } from '../vidaDaFicha
  *  (a) ABATE: o inimigo que cai com o melhor golpe de agora vem antes do sugerido (`alvoDoAbate`);
  *  (b) DANO ESPERADO: o golpe pesa pelo que chega no alvo, com o "toma 0" e os cortes que o motor aplica (o que o alvo
  *      anula, resiste e recebe a mais pelos selos, a forma, a raça e a Determinação, e o dano causado de quem bate),
- *      não pelo dano cru (`danoEsperado`, a mesma conta de `acertoComOsCortes` da store do golpe);
+ *      não pelo dano cru (`danoEsperado`, a conta do golpe: `regras/batalha/cortesDoDano`);
  *  (c) o apoio sem a regra da rodada ímpar quando não há abate (a decisão mora em `robo.ts`, `preparoDaVez`);
  *  (g) o Buff com número de dano que mira inimigo vira golpe, com o selo que a mira manda (`papelDaTecnica` em `robo.ts`).
  * O resto da B9 (a Pergunta na hora pela resposta de mais dano, as formas completas e o acumulador gasto no abate) está
@@ -77,7 +70,8 @@ export interface GolpeQueAEspertaPesa {
 export function danoEsperado(golpe: GolpeQueAEspertaPesa): number {
   const { turnos, sistema, alvo, alvoTokenId, atacanteTokenId, tipos } = golpe
   if (golpe.dano <= 0) return 0
-  const doAlvo = [...reducoesDoDano(alvo, sistema, turnos.combate?.[alvo.id], nomesDosSelos(turnos.selos, alvoTokenId)), ...reducoesDosSelos(turnos.selos, alvoTokenId, tipos)]
+  const dosSelos = cortesDosSelos({ selos: turnos.selos, alvoTokenId, atacanteTokenId, tipos })
+  const doAlvo = [...reducoesDoDano(alvo, sistema, turnos.combate?.[alvo.id], nomesDosSelos(turnos.selos, alvoTokenId)), ...dosSelos.doAlvo]
   const anulacao = anulacaoNoGolpe({
     turnos,
     golpe: { nome: golpe.nome, atacanteTokenId, tipos: [...tipos] },
@@ -92,10 +86,7 @@ export function danoEsperado(golpe: GolpeQueAEspertaPesa): number {
     semPassivas: golpe.semPassivas === true,
   })
   const depoisDoAnula = anulacao !== null && anulacao.anulou ? anulacao.dano : golpe.dano
-  if (depoisDoAnula <= 0) return 0
-  const reducoes = [...doAlvo, ...reducoesDoDanoCausado(turnos.selos, atacanteTokenId)]
-  const acrescimos = [...acrescimosDosSelos(turnos.selos, alvoTokenId, tipos), ...acrescimosDoDanoCausado(turnos.selos, atacanteTokenId)]
-  return danoComOsAcrescimos(danoComAsReducoes(depoisDoAnula, reducoes), acrescimos)
+  return danoPelosCortes(depoisDoAnula, { reducoes: [...doAlvo, ...dosSelos.deQuemBate], acrescimos: dosSelos.acrescimos })
 }
 
 /**

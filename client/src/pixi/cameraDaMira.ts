@@ -13,7 +13,7 @@ import { MIN_SCALE, type Bounds, type Camera, type Viewport } from './world'
  * (primeiro sem mudar o zoom; afasta só se não couber). Quem liga a conta à mira é `cameraDaBatalha.ts`.
  */
 
-/** Px de tela entre os pontos da amostra do que está livre: 1280x800 dá 54x34 pontos (~1,8 mil consultas, uma vez por mira). */
+/** Px de tela entre os pontos da amostra do que está livre: 1280x800 dá 55x35 pontos (~1,9 mil, uma vez por mira; `cameraDaBatalha.ts` os pergunta em fatias). */
 const PASSO_DA_AMOSTRA = 24
 /** Folga entre o alcance e a beira do pedaço livre (o menu, a borda da tela), em px de tela. */
 const FOLGA = 12
@@ -64,6 +64,12 @@ function pontosDoEixo(tamanho: number): number[] {
   for (let p = 0; p < tamanho - 1; p += PASSO_DA_AMOSTRA) pontos.push(p)
   pontos.push(Math.max(0, tamanho - 1))
   return pontos
+}
+
+/** Os pontos que `pedacosLivres` pergunta, na mesma ordem: para quem precisa perguntar aos poucos. */
+export function pontosDaAmostra(tela: Viewport): { x: number; y: number }[] {
+  const xs = pontosDoEixo(tela.width)
+  return pontosDoEixo(tela.height).flatMap((y) => xs.map((x) => ({ x, y })))
 }
 
 /**
