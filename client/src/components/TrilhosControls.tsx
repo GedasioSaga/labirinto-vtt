@@ -221,7 +221,7 @@ export function TrilhoEscolhido({ trilho }: { trilho: Trilho }) {
           onClick={() => {
             setActiveTool('trilhos')
             f.setModo('ajustar')
-            f.escolher(trilho.id)
+            f.escolher(trilho)
           }}
         >
           Ajustar os pontos

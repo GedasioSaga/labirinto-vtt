@@ -133,7 +133,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     const { escolhido: id } = useFerramentaDosTrilhos.getState()
     return id === null ? undefined : (previa ?? doPiso()).find((t) => t.id === id)
   }
-  const escolherNoPonto = (p: RegionPoint): void => useFerramentaDosTrilhos.getState().escolher(trilhoNoPonto(doPiso(), useMapStore.getState().pisoAtivo, grid(), p)?.id ?? null)
+  const escolherNoPonto = (p: RegionPoint): void => useFerramentaDosTrilhos.getState().escolher(trilhoNoPonto(doPiso(), useMapStore.getState().pisoAtivo, grid(), p))
   const temRascunho = (): boolean => cliques.length > 0 || gesto.tipo === 'mao' || gesto.tipo === 'ponto' || gesto.tipo === 'trecho'
 
   function descarregar(): void {
@@ -156,7 +156,9 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
   function doTraco(pontos: readonly RegionPoint[], aMao: boolean, id: string): LinhaDoTraco | null {
     const f = useFerramentaDosTrilhos.getState()
     const { pisoAtivo } = useMapStore.getState()
-    const traco: TracoDoMestre = { pontos: pontos.map(naBorda), aMao, tipo: f.tipo, bitola: f.bitola, suavidade: f.suavidade / 100, ...(pisoAtivo === 0 ? {} : { piso: pisoAtivo }) }
+    // Com uma linha escolhida o painel mostra o tipo DELA (que o Ctrl+Z pode ter mudado): é o que nasce.
+    const { tipo, bitola } = escolhido() ?? f
+    const traco: TracoDoMestre = { pontos: pontos.map(naBorda), aMao, tipo, bitola, suavidade: f.suavidade / 100, ...(pisoAtivo === 0 ? {} : { piso: pisoAtivo }) }
     return linhaDoTraco(doPiso(), traco, id, grid())
   }
 
@@ -179,7 +181,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     const trilho = useFerramentaDosTrilhos.getState().ponteSozinha ? comPonteSozinha(nova, vazioDaCena(), grid()) : nova.trilho
     if (!aMao) marcar(trilho.pontos, trilho.pontos.map((_, i) => i))
     const entrou = useMapStore.getState().trocarTrilhos((trilhos) => (nova.continua ? trilhos.map((t) => (t.id === trilho.id ? trilho : t)) : [...trilhos, trilho]))
-    if (entrou) useFerramentaDosTrilhos.getState().escolher(trilho.id)
+    if (entrou) useFerramentaDosTrilhos.getState().escolher(trilho)
   }
 
   /** A linha `trilho` no lugar da de antes, com as pontas que estavam ligadas a ela indo junto. */
@@ -240,9 +242,10 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     }
   }
 
+  /** O rascunho é o mesmo das outras ferramentas: com outra na mão, o que está nele é dela. Quem o limpa na troca é o `clearDrafts`. */
   function desenharEscolhido(): void {
-    dep.rascunho.clear()
     if (useMapStore.getState().activeTool !== 'trilhos') return
+    dep.rascunho.clear()
     const trilho = escolhido()
     if (trilho === undefined) return
     const linha = linhaDoTrilho(trilho, grid())
@@ -386,7 +389,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
   }
 
   const soltarMapa = useMapStore.subscribe((s, antes) => {
-    if (temRascunho() || (s.activeTool !== 'trilhos' && antes.activeTool !== 'trilhos')) return
+    if (temRascunho() || s.activeTool !== 'trilhos') return
     // As bolinhas têm tamanho fixo na tela: o zoom as muda no mundo.
     const zoom = s.camera.scale !== antes.camera.scale && useFerramentaDosTrilhos.getState().escolhido !== null
     if (zoom || s.map !== antes.map || s.pisoAtivo !== antes.pisoAtivo || s.activeTool !== antes.activeTool) desenharEscolhido()
@@ -416,7 +419,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
           gesto = { tipo: 'escolher', em }
           return
         }
-        useFerramentaDosTrilhos.getState().escolher(trilho.id)
+        useFerramentaDosTrilhos.getState().escolher(trilho)
         gesto = { tipo: 'trecho', modo, id: trilho.id, em, de: maisPerto(linhaDoTrilho(trilho, grid()), em)?.s ?? 0, andado: 0, ultimo: em }
         return
       }

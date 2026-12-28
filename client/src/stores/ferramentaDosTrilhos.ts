@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { BITOLA_DE_FABRICA, bitolaValida } from '../regras/ferrovia/tabelas'
-import type { TipoDoTrilho } from '../types/mapa/ferrovia'
+import type { TipoDoTrilho, Trilho } from '../types/mapa/ferrovia'
 
 /** O que a ferramenta Trilhos faz no próximo arrasto e a linha escolhida. Preferência da mão, fora do mapa e do desfazer. */
 
@@ -25,7 +25,8 @@ interface FerramentaDosTrilhos {
   setBitola: (bitola: number) => void
   setSuavidade: (suavidade: number) => void
   setPonteSozinha: (ponteSozinha: boolean) => void
-  escolher: (id: string | null) => void
+  /** Escolher uma linha põe o tipo e a bitola dela na mão: o ramal puxado dela nasce igual, e só assim se liga. */
+  escolher: (trilho: Pick<Trilho, 'id' | 'tipo' | 'bitola'> | null) => void
 }
 
 export const useFerramentaDosTrilhos = create<FerramentaDosTrilhos>((set) => ({
@@ -42,5 +43,5 @@ export const useFerramentaDosTrilhos = create<FerramentaDosTrilhos>((set) => ({
   setBitola: (bitola) => set({ bitola: bitolaValida(bitola) }),
   setSuavidade: (suavidade) => set({ suavidade: Math.min(100, Math.max(0, Math.round(suavidade))) }),
   setPonteSozinha: (ponteSozinha) => set({ ponteSozinha }),
-  escolher: (escolhido) => set({ escolhido }),
+  escolher: (trilho) => set(trilho === null ? { escolhido: null } : { escolhido: trilho.id, tipo: trilho.tipo, bitola: trilho.bitola }),
 }))

@@ -6,12 +6,15 @@ import { useFerramentaDosTrilhos } from '../stores/ferramentaDosTrilhos'
 import { useMapStore } from '../stores/mapStore'
 import type { RegionPoint, Trilho } from '../types/map'
 import { linhaDoTrilho, lugarNaLinha, sDaPos } from '../regras/ferrovia/linha'
+import { malhaDosTrilhos } from '../regras/ferrovia/malha'
 import { criarGestoDosTrilhos, type GestoDosTrilhos } from './trilhosNoEditor'
 
 const G = 40
 const casa = (x: number, y: number): RegionPoint => ({ x: x * G, y: y * G })
 const quadro = (x0: number, y0: number, x1: number, y1: number): RegionPoint[] => [casa(x0, y0), casa(x1, y0), casa(x1, y1), casa(x0, y1)]
 let gesto: GestoDosTrilhos
+/** O mesmo `Graphics` onde a Água e as outras ferramentas desenham o rascunho delas. */
+let rascunho: Graphics
 let avisos: string[]
 /** O que o gesto pediu para mostrar no lugar do mapa; `null` = o mapa. */
 let previas: (readonly Trilho[] | null)[]
@@ -47,7 +50,8 @@ beforeEach(() => {
   useFerramentaDosTrilhos.setState({ modo: 'desenhar', traco: 'mao', tipo: 'carga', bitola: 1.4, suavidade: 50, ponteSozinha: true, escolhido: null })
   avisos = []
   previas = []
-  gesto = criarGestoDosTrilhos({ rascunho: new Graphics(), avisar: (t) => avisos.push(t), prever: (t) => previas.push(t) })
+  rascunho = new Graphics()
+  gesto = criarGestoDosTrilhos({ rascunho, avisar: (t) => avisos.push(t), prever: (t) => previas.push(t) })
 })
 
 afterEach(() => gesto.destruir())
@@ -123,5 +127,25 @@ describe('a ferramenta Trilhos', () => {
     // Sem trilho, o arquivo é o de antes: a versão antiga continua abrindo.
     undo()
     expect(JSON.parse(serializeMap(useMapStore.getState().map)).versaoDoFormato ?? 0).toBeLessThan(24)
+
+    // Escolher uma linha de Mina com Trem de carga na mão: o ramal puxado dela nasce Mina, na bitola dela, e se liga em desvio.
+    ferramenta.setModo('desenhar')
+    ferramenta.setTipo('carga')
+    const mina: Trilho = { id: 'mina', pontos: [2, 6, 10, 14, 18].map((x) => casa(x, 4)), tipo: 'mina', bitola: 0.8 }
+    useMapStore.getState().trocarTrilhos(() => [mina])
+    gesto.comecar(casa(4, 4), false)
+    gesto.soltar(casa(4, 4), false)
+    expect(useFerramentaDosTrilhos.getState()).toMatchObject({ escolhido: 'mina', tipo: 'mina', bitola: 0.8 })
+    await arrastar(casa(8, 4), casa(18, 12))
+    const ramal = trilhos().find((t) => t.id !== 'mina')
+    expect(ramal).toMatchObject({ tipo: 'mina', bitola: 0.8 })
+    expect(malhaDosTrilhos(trilhos(), G).desvios).toMatchObject([{ ramo: ramal?.id, ponta: 'comeco', principal: 'mina' }])
+
+    // Com a Água na mão, o contorno que ela pôs no rascunho dos dois fica: quem redesenha é só a ferramenta que está na mão.
+    expect(rascunho.context.instructions.length).toBeGreaterThan(0)
+    useMapStore.setState({ activeTool: 'agua' })
+    rascunho.clear().circle(0, 0, 5).fill({ color: 0 })
+    gesto.redesenhar()
+    expect(rascunho.context.instructions).toHaveLength(1)
   })
 })
