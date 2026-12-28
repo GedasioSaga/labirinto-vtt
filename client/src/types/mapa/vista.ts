@@ -75,6 +75,11 @@ export interface LadoDeFora {
    */
   noEscuro?: boolean
   desligado?: true
+  /**
+   * AREIA NO MAR (28/12/2026): a areia pintada no mar do fundo (Mar aberto e Mar de tempestade), só no térreo, nos mesmos
+   * anéis de `Agua.bancos`. Nunca vai à jogadora assim: ela recebe `MapData.areiaDoFundo`, cortada ao que conhece.
+   */
+  areia?: number[][]
 }
 
 /** O ajuste fino do lado de fora: tamanho (%), desfoque (px), escuro (%), quanto anda com o mapa (%) e a beirada. */

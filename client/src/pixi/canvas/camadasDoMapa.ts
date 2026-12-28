@@ -8,6 +8,8 @@ import { useTelhadosNoEditor } from '../../stores/telhadosNoEditor'
 import { useToastStore } from '../../stores/toastStore'
 import { criarGestoDoAbismo } from '../abismoNoEditor'
 import { criarAguaDoMapa } from '../aguaDoMapa'
+import { criarAreiaDoFundoNoMapa } from '../areiaDoFundoNoMapa'
+import type { MarDoTraco } from '../areiaNoEditor'
 import { criarGestoDaAgua } from '../aguaNoEditor'
 import { criarAlcanceDaBatalha } from '../alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from '../alcanceDoGolpe'
@@ -189,6 +191,14 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   pisosNaVista.push(aguaDoMapa)
+  // AREIA NO MAR DO FUNDO DA CENA (`areiaDoFundoNoMapa.ts`): embaixo de todo o Chão, logo acima do mar.
+  const areiaDoFundo = criarAreiaDoFundoNoMapa({
+    renderer: ctx.app.renderer,
+    ticker: ctx.app.ticker,
+    pedir: () => ctx.desenho.pedir(),
+    reducedMotion: prefersReducedMotion,
+  })
+  pisosNaVista.push(areiaDoFundo.agua)
   // CACHOEIRA (08/12/2026, `cachoeiraDoMapa.ts`): onde a água encosta no abismo, ela cai pela beira; logo acima do abismo.
   const cachoeiraDoMapa = criarCachoeiraDoMapa({
     renderer: ctx.app.renderer,
@@ -426,9 +436,15 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   // ÁGUA (`aguaNoEditor.ts`): traçar rio, lago e mar e escolher a água; o rascunho e o contorno da escolhida usam o draft.
+  const marQuePinta = (mar: MarDoTraco) => (mar === null ? areiaDoFundo.agua : aguaDoMapa)
   const gestoDaAgua = criarGestoDaAgua({
     rascunho: draftGraphics,
     avisar: avisarSemRepetir,
+    areiaAoVivo: {
+      avisarDoPincel: () => ctx.desenho.pedir(),
+      mostrar: (mar, traco) => marQuePinta(mar).setTraco(traco),
+      soltar: (mar, mudou) => marQuePinta(mar).soltarTraco(mudou),
+    },
   })
   // AS SEIS ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
   const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, poca: pocasNoEditor })
@@ -516,6 +532,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     terrenoDoChao: terreno.camada,
     chaoMolhado: chaoMolhadoContainer,
     aguaDoMapa: aguaDoMapa.camada,
+    areiaDoFundo: areiaDoFundo.agua.camada,
     relevoContainer,
     claroDasJanelas: claroDasJanelasContainer,
     regionStrokesContainer,
@@ -670,7 +687,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
     gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, floorGraphics, pisoDoChao, pisosNaVista,
     contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, claroDasJanelasContainer, desenhoDoAbismo,
-    desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, cachoeiraDoMapa, fogos, judgeDoMapa,
+    desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,

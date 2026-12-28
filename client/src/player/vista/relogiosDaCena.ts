@@ -368,6 +368,7 @@ export function ligarRelogiosDaCena(
     // NEBLINA: a cor da bruma segue o período; de dia ela é o último filho do mundo.
     scene.neblina.setPeriodo(tinta?.periodo ?? null)
     scene.agua.setPeriodo(tinta?.periodo ?? null)
+    scene.areiaDoFundo.agua.setPeriodo(tinta?.periodo ?? null)
     // A troca de período ligou ou desligou a tinta: o halo de sempre volta ou some junto.
     if ((tinta !== null) !== scene.lightsSemHalo) redrawLights(scene)
     // O SOL DO QUADRO (22/12/2026): a sombra e o claro da janela seguem o período e, com calendário, a hora solar da luz.

@@ -24,6 +24,8 @@ import { useTelhadosNoEditor } from '../../../stores/telhadosNoEditor'
 import { useTintaNoEditor } from '../../../stores/tintaNoEditor'
 import type { MapData } from '../../../types/map'
 import type { criarAguaDoMapa } from '../../aguaDoMapa'
+import type { AreiaDoFundoNoMapa } from '../../areiaDoFundoNoMapa'
+import { pintandoOFundo } from '../../areiaNoEditor'
 import type { criarCachoeiraDoMapa } from '../../cachoeiraDoMapa'
 import type { criarDesenhoSobPedido } from '../../desenhoSobPedido'
 import { createAngleIndicatorRenderer } from '../../drawAngleIndicator'
@@ -90,6 +92,7 @@ export interface ContextoDosRenderersDoMapa {
   readonly chaoMolhadoContainer: Container
   readonly fantasmaDeTesteContainer: Container
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
+  readonly areiaDoFundo: AreiaDoFundoNoMapa
   readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
   luzesSemHalo: boolean
   readonly paintLights: () => void
@@ -334,6 +337,9 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
     ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
     ctx.aguaDoMapa.setPeriodo(periodoDaNeblina)
+    // AREIA NO MAR DO FUNDO: só no térreo; com o pincel na mão, pronta para a prévia antes da primeira areia.
+    ctx.areiaDoFundo.mostrar(map, { aVista: pisoAtivo === 0 && contextoDeCamadas(map).mestreVe('chao'), pincelNaMao: pintandoOFundo() })
+    ctx.areiaDoFundo.agua.setPeriodo(periodoDaNeblina)
     // O10: a neblina muda por número de shader (cor do período, densidade), que o Pixi não vê: pede o quadro.
     if (map !== neblinaLida.map || pisoAtivo !== neblinaLida.piso || periodoDaNeblina !== neblinaLida.periodo) {
       neblinaLida = { map, piso: pisoAtivo, periodo: periodoDaNeblina }

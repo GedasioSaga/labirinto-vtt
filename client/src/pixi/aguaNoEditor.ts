@@ -1,18 +1,20 @@
 import type { Graphics } from 'pixi.js'
-import type { Agua, RegionPoint, TracoDeAreia } from '../types/map'
+import type { Agua, RegionPoint } from '../types/map'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDaAgua, type FormaDaAgua } from '../stores/ferramentaDaAgua'
 import { mapaDoPiso } from '../lib/pisos'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
 import { areiaMovida, CAMADA_DA_AGUA } from '../lib/terrenoNaSelecao'
-import { ehCorProntaDaAgua, larguraDoRio, pontosMinimos, PONTOS_DO_TRACO_MAX, PONTOS_MAX, TRACOS_DE_AREIA_MAX } from '../lib/agua/dados'
-import { aguaNoPonto, curvaDaAgua, curvaGuardada, curvaPelosPontos, decimarTraco, pontoNaAgua, AMOSTRA_DA_CURVA } from '../lib/agua/forma'
+import { bancosComPincel, bancosMovidos } from '../lib/agua/bancos'
+import { ehCorProntaDaAgua, larguraDoRio, pontosMinimos, PONTOS_MAX } from '../lib/agua/dados'
+import { curvaDaAgua, curvaGuardada, curvaPelosPontos, decimarTraco, AMOSTRA_DA_CURVA } from '../lib/agua/forma'
 import { aguaComPincel, cantosDoPontoAPonto, naBordaDoMapa, retanguloDaAgua, type RetanguloDoMapa } from '../lib/agua/pincel'
 import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio, tirarBolinha } from '../lib/agua/bolinhas'
 import { aguaRedonda, anelDoRio, raioMinimoDoAnel, tracoComReta } from '../lib/agua/formasRapidas'
 import { escolhaParaGravar, matoDaAguaNova } from '../regras/bordas/escolhaDoMato'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
+import { aguaOuAreiaNoPonto, marDebaixo, pintandoOFundo, pintarAreia, tracoAoVivo, type AreiaAoVivo, type MarDoTraco } from './areiaNoEditor'
 import { mapBoundsRect } from './drawMapBounds'
 import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOINT_RADIUS, HANDLE_VISUAL_RADIUS, SELECTION_COLOR, STROKE_WEIGHT } from './constants'
 
@@ -37,9 +39,10 @@ import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOI
  * volta a ser curva suave, sem buraco, e, se partir, fica o pedaço maior. Alt
  * troca o modo só no traço.
  *
- * Com o pincel "Tirar areia / Pôr areia" (só o mar escolhido), o traço entra
- * em `Agua.areia` ao soltar, um passo do desfazer; o desenho do mar lê a lista
- * (`pixi/aguaDoMapa.ts`). Alt troca o modo só no traço.
+ * Com o PINCEL DE AREIA (28/12/2026, `pixi/areiaNoEditor.ts`), no mar escolhido ou
+ * no mar do fundo da cena, o traço põe areia em qualquer lugar (ou a tira) ao
+ * soltar, um passo do desfazer. A prévia é a própria água desenhando a areia.
+ * Alt troca o modo só no traço.
  *
  * CÍRCULO (pedido de 08/12/2026, "fazer um círculo com água, fácil"): no lago
  * e no mar, arrastar de um canto ao outro nasce a água oval (Shift: redonda);
@@ -106,6 +109,9 @@ export interface GestoDaAgua {
   destruir: () => void
 }
 
+/** A areia de uma água, a da beira e a pintada: só o que ela tem. */
+type AreiaDaAgua = Pick<Agua, 'areia' | 'bancos'>
+
 /** O gesto do botão apertado. */
 type Gesto =
   | { tipo: 'nenhum' }
@@ -123,15 +129,16 @@ type Gesto =
   | { tipo: 'bolinha'; id: string; base: RegionPoint[]; antes: RegionPoint[]; marcadas: number[]; k: number; fechada: boolean; anel: boolean; chave: string; mexeu: boolean }
   /**
    * A escolhida inteira na mão; sem mexer, o soltar é um clique (escolhe no ponto).
-   * `areia`: a areia pintada do começo, que anda junto (a mesma regra do arrasto do conjunto, `moverAguas`).
+   * `areia` e `bancos`: a areia do começo, que anda junto (a mesma regra do arrasto do conjunto, `moverAguas`).
    */
-  | { tipo: 'mover'; id: string; base: RegionPoint[]; antes: RegionPoint[]; areia: TracoDeAreia[] | undefined; marcadas: number[]; de: RegionPoint; chave: string; mexeu: boolean }
+  | { tipo: 'mover'; id: string; base: RegionPoint[]; antes: RegionPoint[]; areia: AreiaDaAgua; marcadas: number[]; de: RegionPoint; chave: string; mexeu: boolean }
   /** O apertar já fez o que tinha de fazer (Alt+clique tirou a bolinha): o soltar não faz nada. */
   | { tipo: 'feito' }
   /** O traço do pincel "Mais água / Menos água" na escolhida. */
   | { tipo: 'pincel-agua'; id: string; mais: boolean; raio: number; traco: RegionPoint[] }
-  /** O traço do pincel "Tirar areia / Pôr areia" no mar escolhido. */
-  | { tipo: 'pincel-areia'; id: string; modo: 'tirar' | 'por'; raio: number; traco: RegionPoint[] }
+  /** O traço do pincel de areia no mar desenhado (o id) ou no mar do fundo (`null`). */
+  /** `mancha`: a prévia lisa está na tela, à espera da água de verdade. */
+  | { tipo: 'pincel-areia'; mar: MarDoTraco; modo: 'tirar' | 'por'; raio: number; traco: RegionPoint[]; mancha: boolean }
 
 function corEmNumero(hex: string): number {
   const v = Number.parseInt(hex.slice(1, 7), 16)
@@ -211,10 +218,18 @@ function pincelDa(agua: Agua): 'agua' | 'areia' | null {
   return null
 }
 
-export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: string) => void }): GestoDaAgua {
+const areiaDa = (agua: Agua): AreiaDaAgua => ({ ...(agua.areia === undefined ? {} : { areia: agua.areia }), ...(agua.bancos === undefined ? {} : { bancos: agua.bancos }) })
+
+/** A areia deslocada, sempre a partir da do começo (o arrasto não acumula erro). */
+const areiaAndando = ({ areia, bancos }: AreiaDaAgua, dx: number, dy: number): AreiaDaAgua => ({
+  ...(areia === undefined ? {} : { areia: areiaMovida(areia, dx, dy) }),
+  ...(bancos === undefined ? {} : { bancos: bancosMovidos(bancos, dx, dy) }),
+})
+
+export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: string) => void; areiaAoVivo?: AreiaAoVivo }): GestoDaAgua {
   let gesto: Gesto = { tipo: 'nenhum' }
   /** A forma que espera o próximo quadro para entrar no mapa (no máximo uma mudança por quadro); `areia` só no mover. */
-  let pendente: { id: string; pontos: RegionPoint[]; chave: string; areia: TracoDeAreia[] | undefined } | null = null
+  let pendente: { id: string; pontos: RegionPoint[]; chave: string; areia: AreiaDaAgua | undefined } | null = null
   let quadro: number | null = null
   /** Cada arrasto tem a sua chave: é um passo só do desfazer, separado do arrasto seguinte. */
   let arrastos = 0
@@ -267,14 +282,14 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     }
     const x = pendente
     pendente = null
-    if (x !== null) useMapStore.getState().mudarAgua(x.id, x.areia === undefined ? { pontos: x.pontos } : { pontos: x.pontos, areia: x.areia }, x.chave)
+    if (x !== null) useMapStore.getState().mudarAgua(x.id, { ...x.areia, pontos: x.pontos }, x.chave)
   }
 
   /**
    * A forma nova entra no mapa no próximo quadro (a de antes, ainda esperando, é trocada por esta).
    * `areia`: a areia deslocada do mover; sem ela, a areia do mapa fica como está (a bolinha muda só o contorno).
    */
-  function mudarNoQuadro(id: string, pontos: RegionPoint[], chave: string, areia?: TracoDeAreia[]): void {
+  function mudarNoQuadro(id: string, pontos: RegionPoint[], chave: string, areia?: AreiaDaAgua): void {
     pendente = { id, pontos, chave, areia }
     if (quadro === null)
       quadro = requestAnimationFrame(() => {
@@ -365,8 +380,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       gesto = { tipo: 'bolinha', id: agua.id, base: nova.pontos, antes: agua.pontos, marcadas: nova.marcadas, k: nova.k, fechada, anel, chave, mexeu: false }
       return true
     }
-    if (pontoNaAgua(agua, grid(), p.x, p.y)) {
-      gesto = { tipo: 'mover', id: agua.id, base: agua.pontos, antes: agua.pontos, areia: agua.areia, marcadas, de: { x: p.x, y: p.y }, chave, mexeu: false }
+    if (aguaOuAreiaNoPonto([agua], grid(), p.x, p.y) !== null) {
+      gesto = { tipo: 'mover', id: agua.id, base: agua.pontos, antes: agua.pontos, areia: areiaDa(agua), marcadas, de: { x: p.x, y: p.y }, chave, mexeu: false }
       return true
     }
     return false
@@ -483,12 +498,13 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     }
   }
 
-  /** O pincel do painel na escolhida: qual, e o raio em px de mundo. `null` = bolinhas (ou o rio). */
-  function pincelNaMao(): { qual: 'agua' | 'areia'; agua: Agua; raio: number } | null {
+  /** O pincel do painel: na água escolhida (o id) ou no mar do fundo (`null`), e o raio em px de mundo. `null` = bolinhas (ou o rio). */
+  function pincelNaMao(): { qual: 'agua' | 'areia'; mar: MarDoTraco; raio: number } | null {
+    const raio = (useFerramentaDaAgua.getState().tamanho * grid()) / 2
     const agua = escolhidaNoPiso()
-    if (agua === undefined) return null
+    if (agua === undefined) return pintandoOFundo() ? { qual: 'areia', mar: null, raio } : null
     const qual = pincelDa(agua)
-    return qual === null ? null : { qual, agua, raio: (useFerramentaDaAgua.getState().tamanho * grid()) / 2 }
+    return qual === null ? null : { qual, mar: agua.id, raio }
   }
 
   /** A cor do rascunho de cada pincel: a água que cresce, o escuro que come, a grama e a areia. */
@@ -500,16 +516,28 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   }
 
   /** A escolhida e, por cima, o traço do pincel. */
-  function desenharPincelada(traco: readonly RegionPoint[], raio: number, cor: number): void {
+  function desenharPincelada(traco: readonly RegionPoint[], raio: number, cor: number, alpha = 0.5): void {
     desenharEscolhida()
     const g = dep.rascunho
     if (traco.length === 1) {
-      g.circle(traco[0].x, traco[0].y, raio).fill({ color: cor, alpha: 0.5 })
+      g.circle(traco[0].x, traco[0].y, raio).fill({ color: cor, alpha })
       return
     }
     g.moveTo(traco[0].x, traco[0].y)
     for (const q of traco.slice(1)) g.lineTo(q.x, q.y)
-    g.stroke({ width: raio * 2, color: cor, alpha: 0.5, cap: 'round', join: 'round' })
+    g.stroke({ width: raio * 2, color: cor, alpha, cap: 'round', join: 'round' })
+  }
+
+  /** O traço do pincel de areia: a própria água o desenha como areia pronta; enquanto ela não chega à placa, uma mancha lisa. */
+  function desenharAreia(g: Extract<Gesto, { tipo: 'pincel-areia' }>): void {
+    const agua = aguasDoPiso().find((a) => a.id === g.mar)
+    if (dep.areiaAoVivo?.mostrar(g.mar, tracoAoVivo(agua, g.modo, g.raio, g.traco, grid())) !== true) {
+      desenharPincelada(g.traco, g.raio, corDoGesto(g), g.modo === 'por' ? 1 : 0.5)
+      g.mancha = true
+    } else if (g.mancha) {
+      desenharEscolhida()
+      g.mancha = false
+    }
   }
 
   /** O traço solto: a forma nova da escolhida, num passo do desfazer, com o porquê quando algo não ficou. */
@@ -522,26 +550,16 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       dep.avisar(`${nome} sumiria inteiro. Para tirar a água, use Apagar.`)
       return
     }
-    useMapStore.getState().mudarAgua(id, { pontos: r.pontos, reto: undefined })
+    // Mais água também cobre a areia pintada por onde passou.
+    const bancos = mais ? bancosComPincel(agua.bancos, traco, raio, false, grid()).bancos : agua.bancos
+    useMapStore.getState().mudarAgua(id, { pontos: r.pontos, reto: undefined, bancos })
     if (r.partiu) dep.avisar(`${nome} partiu em pedaços: ficou o maior.`)
+    else if (r.buraco && agua.tipo === 'mar' && agua.liquido !== 'lava') dep.avisar('O mar não fica com buraco no meio. Para fazer uma ilha, use o Pincel de areia.')
     else if (r.buraco) dep.avisar(`${nome} não fica com buraco no meio: o furo foi fechado.`)
   }
 
-  /** O traço do pincel de areia entra no fim da lista do mar (o último manda), num passo do desfazer. */
-  function aplicarPincelDeAreia(id: string, modo: 'tirar' | 'por', raio: number, traco: readonly RegionPoint[]): void {
-    const agua = aguasDoPiso().find((a) => a.id === id)
-    if (agua === undefined || agua.tipo !== 'mar') return
-    const antes = agua.areia ?? []
-    if (antes.length >= TRACOS_DE_AREIA_MAX) {
-      dep.avisar(`Este mar já tem ${TRACOS_DE_AREIA_MAX} traços de areia. Desfaça alguns para pintar mais.`)
-      return
-    }
-    const pontos = traco.slice(0, PONTOS_DO_TRACO_MAX).map((q) => ({ x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 }))
-    useMapStore.getState().mudarAgua(id, { areia: [...antes, { modo, raio: Math.round(raio * 10) / 10, pontos }] })
-  }
-
   function escolherNoPonto(p: RegionPoint): void {
-    const agua = aguaNoPonto(aguasDoPiso(), grid(), p.x, p.y)
+    const agua = aguaOuAreiaNoPonto(aguasDoPiso(), grid(), p.x, p.y)
     useFerramentaDaAgua.getState().escolher(agua === null ? null : agua.id)
   }
 
@@ -649,6 +667,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
     }
   })
   const soltarEscolha = useFerramentaDaAgua.subscribe((s, antes) => {
+    if (s.areiaNoFundo !== antes.areiaNoFundo) dep.areiaAoVivo?.avisarDoPincel()
     if (!temRascunho() && (s.escolhida !== antes.escolhida || s.pincel !== antes.pincel)) desenharEscolhida()
   })
 
@@ -666,9 +685,14 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         // Alt troca o modo do painel só neste traço, lido no começo.
         const f = useFerramentaDaAgua.getState()
         const traco = [{ x: p.x, y: p.y }]
-        if (pincel.qual === 'agua') gesto = { tipo: 'pincel-agua', id: pincel.agua.id, mais: (f.modoDaAgua === 'mais') !== alt, raio: pincel.raio, traco }
-        else gesto = { tipo: 'pincel-areia', id: pincel.agua.id, modo: (f.modoDaAreia === 'tirar') !== alt ? 'tirar' : 'por', raio: pincel.raio, traco }
-        desenharPincelada(traco, pincel.raio, corDoGesto(gesto))
+        if (pincel.qual === 'agua' && pincel.mar !== null) {
+          gesto = { tipo: 'pincel-agua', id: pincel.mar, mais: (f.modoDaAgua === 'mais') !== alt, raio: pincel.raio, traco }
+          desenharPincelada(traco, pincel.raio, corDoGesto(gesto))
+          return
+        }
+        const mar = pincel.mar ?? marDebaixo(aguasDoPiso(), grid(), p)
+        gesto = { tipo: 'pincel-areia', mar, modo: (f.modoDaAreia === 'tirar') !== alt ? 'tirar' : 'por', raio: pincel.raio, traco, mancha: false }
+        desenharAreia(gesto)
         return
       }
       if (cantos.length === 0 && comecarNaEscolhida(p, alt)) return
@@ -676,7 +700,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       if (forma === 'pontos') {
         if (cantos.length === 0) {
           // Sem traçado aberto, o clique numa água a escolhe (e com uma escolhida, o clique fora a solta).
-          const naAgua = aguaNoPonto(aguasDoPiso(), grid(), p.x, p.y)
+          const naAgua = aguaOuAreiaNoPonto(aguasDoPiso(), grid(), p.x, p.y)
           if (naAgua !== null || useFerramentaDaAgua.getState().escolhida !== null) {
             gesto = { tipo: 'escolher', em: { x: p.x, y: p.y } }
             return
@@ -735,7 +759,8 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         // Um ponto a cada quarto de raio: o traço não guarda cada passo do mouse.
         if (Math.hypot(p.x - u.x, p.y - u.y) < gesto.raio / 4) return
         gesto.traco.push({ x: p.x, y: p.y })
-        desenharPincelada(gesto.traco, gesto.raio, corDoGesto(gesto))
+        if (gesto.tipo === 'pincel-areia') desenharAreia(gesto)
+        else desenharPincelada(gesto.traco, gesto.raio, corDoGesto(gesto))
       } else if (gesto.tipo === 'mover') {
         if (!gesto.mexeu && Math.hypot(p.x - gesto.de.x, p.y - gesto.de.y) < grid() * CLIQUE_ATE) return
         gesto.mexeu = true
@@ -743,8 +768,7 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         const dy = p.y - gesto.de.y
         const pontos = moverForma(gesto.base, dx, dy)
         marcarBolinhas(pontos, gesto.marcadas)
-        // A areia pintada anda com a água, sempre a partir da do começo (o arrasto não acumula erro).
-        mudarNoQuadro(gesto.id, pontos, gesto.chave, gesto.areia === undefined ? undefined : areiaMovida(gesto.areia, dx, dy))
+        mudarNoQuadro(gesto.id, pontos, gesto.chave, areiaAndando(gesto.areia, dx, dy))
       }
     },
     soltar(p, teclas = {}) {
@@ -764,7 +788,10 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       if (g.tipo === 'pincel-agua' || g.tipo === 'pincel-areia') {
         if (p !== null) g.traco.push({ x: p.x, y: p.y })
         if (g.tipo === 'pincel-agua') aplicarPincelDeAgua(g.id, g.mais, g.raio, g.traco)
-        else aplicarPincelDeAreia(g.id, g.modo, g.raio, g.traco)
+        else {
+          const mudou = pintarAreia(g.mar, g.modo, g.raio, g.traco, dep.avisar)
+          dep.areiaAoVivo?.soltar(g.mar, mudou)
+        }
         desenharEscolhida()
         return
       }
@@ -830,9 +857,9 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
         pendente = null
         descarregar()
         // O mover devolve também a areia do começo.
-        const areiaDeAntes = g.tipo === 'mover' ? g.areia : undefined
-        if (g.mexeu) useMapStore.getState().mudarAgua(g.id, areiaDeAntes === undefined ? { pontos: g.antes } : { pontos: g.antes, areia: areiaDeAntes }, g.chave)
+        if (g.mexeu) useMapStore.getState().mudarAgua(g.id, { ...(g.tipo === 'mover' ? g.areia : {}), pontos: g.antes }, g.chave)
       }
+      if (g.tipo === 'pincel-areia') dep.areiaAoVivo?.soltar(g.mar, false)
       if (!temRascunho() && g.tipo === 'nenhum') return
       gesto = { tipo: 'nenhum' }
       cantos = []
@@ -855,8 +882,11 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       return pincel === null ? null : pincel.raio
     },
     soltarEscolhida() {
-      if (useFerramentaDaAgua.getState().escolhida === null) return false
-      useFerramentaDaAgua.getState().escolher(null)
+      const f = useFerramentaDaAgua.getState()
+      // Sem água escolhida, o Esc guarda o pincel do mar do fundo.
+      if (f.escolhida === null && !pintandoOFundo()) return false
+      if (f.escolhida === null) f.setAreiaNoFundo(false)
+      else f.escolher(null)
       return true
     },
     destruir() {

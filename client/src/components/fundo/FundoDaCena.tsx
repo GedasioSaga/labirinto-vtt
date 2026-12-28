@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { fundoComAreia } from '../../lib/agua/areiaDoFundo'
 import { cenaTemChao, foraDoChaoLivre } from '../../lib/offFloor'
 import { selectionOfItem } from '../../lib/selectionModel'
 import { chaoQueCobreOMapa } from '../../lib/vista/chaoSobreOFundo'
@@ -6,6 +7,7 @@ import { miniaturaDaVistaDoAlto, miniaturaDoFundo } from '../../lib/vista/miniat
 import { ehVistaDoAlto } from '../../lib/vista/paisagemNaTela'
 import { ehFundoDaCena, FICHA_DO_FUNDO, fundoNoLugarDoEscuro } from '../../regras/fundoDaCena'
 import { efeitoDeFora, frasedeFora } from '../../regras/vistaDoPredio'
+import { useFerramentaDaAgua } from '../../stores/ferramentaDaAgua'
 import { useFundoNoEditor, useFundoSendoPintado } from '../../stores/fundoNoEditorStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -38,6 +40,8 @@ const T = {
   comNoEscuro: 'Os jogadores veem o fundo em tudo o que ainda não descobriram.',
   semNoEscuro: 'O que os jogadores ainda não descobriram fica preto.',
   cenaEscura: 'Esta cena está escura: o que os jogadores não veem fica preto.',
+  areia: 'Pintar areia neste mar',
+  dicaDaAreia: 'Faz ilhas e bancos de areia com o pincel. A ficha anda na areia.',
   noMeuMapa: 'Mostrar no meu mapa',
   escondido: 'Escondido só para você, neste computador. Os jogadores continuam vendo.',
 } as const
@@ -79,13 +83,15 @@ const AJUSTES: readonly { readonly id: AjusteComBarra; readonly nome: string; re
 
 const nomeDe = (id: string): string => (ehFundoDaCena(id) ? FICHA_DO_FUNDO[id].nome : ehVistaDoAlto(id) ? NOME_DA_VISTA[id] : 'De outra versão')
 
-/** O fundo novo nasce na altura de fábrica dele e na cor de fábrica; a hora fica, e o ajuste fino também entre fundos do mesmo tipo. */
+/** O fundo novo nasce na altura de fábrica dele e na cor de fábrica; a hora e a areia pintada ficam, e o ajuste fino também entre fundos do mesmo tipo. */
 function trocar(antes: LadoDeFora | undefined, paisagem: IdDoFundo | IdDaPaisagem): LadoDeFora {
   const mesmoTipo = antes !== undefined && ehFundoDaCena(antes.paisagem) === ehFundoDaCena(paisagem)
   return {
     paisagem,
     altura: ehFundoDaCena(paisagem) ? FICHA_DO_FUNDO[paisagem].altura : 'media',
     ...(antes?.hora === undefined ? {} : { hora: antes.hora }),
+    // Fora do mar ela só espera: de volta ao mar, as ilhas estão lá.
+    ...(antes?.areia === undefined ? {} : { areia: antes.areia }),
     ...(mesmoTipo && antes.fino !== undefined ? { fino: antes.fino } : {}),
     ...(mesmoTipo && antes.noEscuro !== undefined ? { noEscuro: antes.noEscuro } : {}),
   }
@@ -206,6 +212,15 @@ function escolherOChao(id: string): void {
   useLivroDoMestreStore.getState().abrirPagina('ficha')
 }
 
+/** O pincel de areia da ferramenta Água, já apontado para o mar do fundo, no térreo (é lá que ela mora). */
+function pintarAreia(): void {
+  const mapa = useMapStore.getState()
+  if (mapa.pisoAtivo !== 0) mapa.setPisoAtivo(0)
+  mapa.setActiveTool('agua')
+  useFerramentaDaAgua.getState().setAreiaNoFundo(true)
+  useLivroDoMestreStore.getState().abrirPagina('ficha')
+}
+
 /** Por que o fundo não aparece dentro do mapa, com o botão que resolve. */
 function AvisoDoChao({ noEscuro }: { noEscuro: boolean }) {
   const map = useMapStore((s) => s.map)
@@ -238,6 +253,7 @@ export function FundoDaCena() {
   const doAltoId = useId()
   const dicaId = useId()
   const noEscuroId = useId()
+  const areiaId = useId()
   const ligado = fora !== undefined && fora.desligado !== true ? fora : undefined
   const escolhido = ligado?.paisagem ?? null
   const pintando = sendoPintado && mostrar && escolhido !== null
@@ -268,6 +284,12 @@ export function FundoDaCena() {
           <p role="status" className="lb-sr-only">{pintando ? T.pintando : ''}</p>
           {ligado !== undefined && (
             <>
+              {fundoComAreia(ligado) && (
+                <div className="lb-field">
+                  <button type="button" className="lb-btn" aria-describedby={areiaId} onClick={pintarAreia}>{T.areia}</button>
+                  <p id={areiaId} className="lb-field__hint">{T.dicaDaAreia}</p>
+                </div>
+              )}
               <AvisoDoChao noEscuro={noEscuro} />
               <div className="lb-field">
                 <Toggle label={T.noEscuro} checked={noEscuro} disabled={cenaEscura} onChange={mudarNoEscuro} describedBy={noEscuroId} />

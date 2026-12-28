@@ -79,7 +79,7 @@ export function chaoDaImagem(
   piso: number,
   naZona: Lugar,
   naSalaSecreta: Lugar,
-): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas'> {
+): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'ladoDeFora'> {
   const camadas = contextoDeCamadas(map)
   const [chao, terreno] = [camadas.jogadorVe('chao'), camadas.jogadorVe('terreno')]
   const mora: Lugar = (p) => naSalaSecreta(p) || naZona(p)
@@ -96,6 +96,8 @@ export function chaoDaImagem(
     barranco: terreno ? barrancoParaJogador(map.barranco, piso, map.grid, SEMPRE, NUNCA, mora) : undefined,
     penhascos: terreno ? map.penhascos?.filter((t) => !caminhoMoraEm(t, naSalaSecreta)) : undefined,
     aguas: chao ? map.aguas?.filter((a) => a.secret !== true && (a.pontos.length === 0 || !aguaEscondida(a))) : undefined,
+    // A areia pintada no mar do fundo conta como Chão (`lib/agua/areiaDoFundo.ts`).
+    ladoDeFora: chao || map.ladoDeFora === undefined ? map.ladoDeFora : { ...map.ladoDeFora, areia: undefined },
   }
 }
 

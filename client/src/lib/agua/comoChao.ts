@@ -1,4 +1,5 @@
 import type { Agua, FloorPiece } from '../../types/map'
+import { areaComSinal, indiceDosAneis } from './aneis'
 import { larguraDoRio, pontosMinimos } from './dados'
 import { curvaGuardada } from './forma'
 
@@ -8,6 +9,7 @@ import { curvaGuardada } from './forma'
  * água vira uma peça de Chão de mentira (só para o limite, nunca desenhada):
  * o lago e o mar pelo contorno suave, o rio pelo traço com a largura dele.
  * "Barra a passagem" tira só o andar (`moveValidation.ts`), a visão continua.
+ * A areia pintada que passa da beira (a praia mais larga, `Agua.bancos`) também conta; a ilha já está na peça do mar.
  *
  * A água do recorte do jogador (`Agua.recorte`, sem pontos) não vira peça: o
  * limite é do host, que tem o mapa inteiro.
@@ -28,6 +30,39 @@ function pecaDaAgua(agua: Agua, grid: number): FloorPiece | null {
     return { ...base, shape: { kind: 'corridor', points: pontos.map((p) => ({ ...p, width: largura })) } }
   }
   return pontos.length < 3 ? null : { ...base, shape: { kind: 'poly', points: pontos } }
+}
+
+/**
+ * As peças da areia pintada que sai do contorno da água, cada anel de fora com os buracos depois dele. Vão ANTES do Chão de
+ * verdade: o buraco da areia não pode furar o chão do mestre.
+ */
+function pecasDaAreia(agua: Agua, grid: number): FloorPiece[] {
+  if (agua.recorte !== undefined || agua.bancos === undefined) return []
+  // O mar do fundo não é peça de Chão: lá a areia conta toda.
+  const dentro = agua.doFundo === true ? () => false : indiceDosAneis([curvaGuardada(agua, grid)], grid).dentro
+  const daTerra = agua.bancos.filter((xy) => xy.some((x, i) => i % 2 === 0 && !dentro(x, xy[i + 1])))
+  if (!daTerra.some((xy) => areaComSinal(xy) > 0)) return []
+  const emOrdem = [...daTerra].sort((a, b) => Math.abs(areaComSinal(b)) - Math.abs(areaComSinal(a)))
+  return emOrdem.map((xy, i) => ({
+    id: `${PREFIXO_DA_PECA_DE_AGUA}${agua.id}:areia${i}`,
+    op: areaComSinal(xy) > 0 ? ('add' as const) : ('subtract' as const),
+    modifiers: {},
+    ...(agua.piso === undefined ? {} : { piso: agua.piso }),
+    shape: { kind: 'poly' as const, points: Array.from({ length: xy.length / 2 }, (_, k) => ({ x: xy[k * 2], y: xy[k * 2 + 1] })) },
+  }))
+}
+
+const areiaPorAgua = new WeakMap<Agua, { grid: number; pecas: FloorPiece[] }>()
+
+/** A areia do mar do fundo (`areiaDoFundo.ts`) em peças de Chão. */
+export const pecasDaAreiaDoFundo = (agua: Agua, grid: number): FloorPiece[] => areiaGuardada(agua, grid)
+
+function areiaGuardada(agua: Agua, grid: number): FloorPiece[] {
+  const guardada = areiaPorAgua.get(agua)
+  if (guardada !== undefined && guardada.grid === grid) return guardada.pecas
+  const pecas = pecasDaAreia(agua, grid)
+  areiaPorAgua.set(agua, { grid, pecas })
+  return pecas
 }
 
 const pecaPorAgua = new WeakMap<Agua, { grid: number; peca: FloorPiece | null }>()
@@ -77,7 +112,8 @@ export function comAguasComoChao(floor: FloorPiece[], aguas: readonly Agua[] | u
   const guardada = porAguas?.get(aguas)
   if (guardada !== undefined && guardada.grid === grid) return guardada.pecas
   const dasAguas = aguas.map((a) => pecaGuardadaDaAgua(a, grid)).filter((p): p is FloorPiece => p !== null)
-  const pecas = dasAguas.length === 0 ? floor : [...floor, ...dasAguas]
+  const daAreia = aguas.flatMap((a) => areiaGuardada(a, grid))
+  const pecas = dasAguas.length === 0 && daAreia.length === 0 ? floor : [...daAreia, ...floor, ...dasAguas]
   if (porAguas === undefined) {
     porAguas = new WeakMap()
     guardadas.set(floor, porAguas)
