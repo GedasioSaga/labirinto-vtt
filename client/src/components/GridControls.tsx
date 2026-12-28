@@ -9,6 +9,7 @@ import { useTelhadosNoEditor } from '../stores/telhadosNoEditor'
 import { useParedesTortas } from '../stores/paredesTortas'
 import { useMapStore } from '../stores/mapStore'
 import { paredesTortasDoPiso } from '../lib/alinhamento'
+import { roomHasRoof } from '../lib/roomOps'
 
 const LINE_STYLES: Array<{ value: GridSettings['lineStyle']; label: string }> = [
   { value: 'solid', label: 'Sólida' },
@@ -124,12 +125,14 @@ export function TransparenteDosTelhados() {
   const transparentes = useTelhadosNoEditor((state) => state.transparentes)
   const copasTransparentes = useTelhadosNoEditor((state) => state.copasTransparentes)
   const temCopas = useMapStore((state) => state.map.coberturas?.copa?.ligada === true)
+  const temPredio = useMapStore((state) => state.map.regions.some((r) => r.room?.predio !== undefined && roomHasRoof(r.room)))
   const { setTransparentes, setCopasTransparentes } = useTelhadosNoEditor.getState()
   return (
     <div className="lb-quick-toggles" role="group" aria-label="Telhados">
       <Toggle label="Transparente" checked={transparentes} onChange={setTransparentes} />
       {temCopas && <Toggle label="Copas transparentes" checked={copasTransparentes} onChange={setCopasTransparentes} />}
       <span className="lb-camadas__nota">Só para você, até fechar o editor.</span>
+      {temPredio && <span className="lb-camadas__nota">Os prédios não seguem o Transparente: use “Ver dentro”, na ficha da sala.</span>}
     </div>
   )
 }

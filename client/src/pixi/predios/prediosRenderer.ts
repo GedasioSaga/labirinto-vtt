@@ -43,11 +43,14 @@ export interface PrediosRenderer {
   camadaDoTelhado: (id: string) => Container | null
   /** A do telhado da torre do templo; `null` nos outros. */
   camadaDaTorre: (id: string) => Container | null
-  definirEstados: (estados: ReadonlyMap<string, EstadoDoPredio>) => void
+  /** `naHora` = sem animar: a imagem exportada é um instante, e a volta dela também. */
+  definirEstados: (estados: ReadonlyMap<string, EstadoDoPredio>, naHora?: boolean) => void
   /** A foto do interior, por baixo do prédio que fecha até ele acabar de fechar. É destruída aqui. */
   guardarFoto: (id: string, foto: Container) => void
   /** Prédios em transição agora. */
   animando: () => number
+  /** Pinta já as fachadas que faltam (a imagem exportada). */
+  concluirPinturas: () => void
   pintadas: () => number
   destruir: () => void
 }
@@ -447,15 +450,15 @@ export function criarPrediosRenderer(opcoes: { readonly movimento?: MovimentoDos
       const p = predios.get(id)
       return p === undefined || p.saindo || !p.temTorre ? null : p.telhadoDaTorre
     },
-    definirEstados(estados) {
+    definirEstados(estados, naHora = false) {
       for (const [id, p] of predios) {
         const estado = estados.get(id) ?? 'fechado'
-        const primeiro = p.semEstado
+        const semAnimar = p.semEstado || naHora
         p.semEstado = false
-        if (estado === p.estado) continue
+        if (estado === p.estado && !semAnimar) continue
         p.estado = estado
         mirar(p)
-        if (!primeiro) continue
+        if (!semAnimar || p.saindo) continue
         p.corte.valor = p.corte.para
         p.veu.valor = p.veu.para
         aplicar(p)
@@ -468,6 +471,7 @@ export function criarPrediosRenderer(opcoes: { readonly movimento?: MovimentoDos
       fotos.set(id, foto)
     },
     animando: () => [...predios.values()].filter((p) => andando(p.corte) || andando(p.veu)).length,
+    concluirPinturas: () => texturas.concluir(),
     pintadas: () => texturas.pintadas(),
     destruir() {
       limpar()

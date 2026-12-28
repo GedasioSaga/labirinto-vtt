@@ -78,6 +78,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['tokensContainer', ['tokens']],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
+  ['prediosDoMapa', ['telhados']],
   ['concealZonesContainer', []],
   ['pinsContainer', ['anotacoes']],
   ['telhadosContainer', ['telhados']],

@@ -29,6 +29,8 @@ interface Entrada {
 export interface TexturasDosPredios {
   /** Uma referência a mais; `pronta` roda já, se a pintura existe, ou quando ela chegar. Devolve como largar. */
   pegar: (pedido: PedidoDePintura, pronta: (textura: Texture | null) => void) => () => void
+  /** Pinta já tudo que está na fila: a imagem exportada não espera a vez. */
+  concluir: () => void
   pintadas: () => number
   destruir: () => void
 }
@@ -97,9 +99,7 @@ export function criarTexturasDosPredios(opcoes: OpcoesDasTexturas = {}): Textura
     agendar(pintarUma)
   }
 
-  function pintarUma(): void {
-    agendada = false
-    if (destruido) return
+  function pintarProxima(): void {
     let entrada: Entrada | undefined
     // Pedido que ninguém quer mais (o controle ainda corria): pula sem pintar.
     while (entrada === undefined && fila.length > 0) {
@@ -110,13 +110,18 @@ export function criarTexturasDosPredios(opcoes: OpcoesDasTexturas = {}): Textura
       if (candidata.usos === 0) esquecer(chave)
       else entrada = candidata
     }
-    if (entrada !== undefined) {
-      const textura = pintar(entrada.pedido)
-      entrada.textura = textura
-      entrada.pixels = textura === null ? 0 : textura.source.pixelWidth * textura.source.pixelHeight
-      pintadas += 1
-      for (const avisar of entrada.quandoPronta) avisar(textura)
-    }
+    if (entrada === undefined) return
+    const textura = pintar(entrada.pedido)
+    entrada.textura = textura
+    entrada.pixels = textura === null ? 0 : textura.source.pixelWidth * textura.source.pixelHeight
+    pintadas += 1
+    for (const avisar of entrada.quandoPronta) avisar(textura)
+  }
+
+  function pintarUma(): void {
+    agendada = false
+    if (destruido) return
+    pintarProxima()
     agendarPintura()
   }
 
@@ -148,6 +153,9 @@ export function criarTexturasDosPredios(opcoes: OpcoesDasTexturas = {}): Textura
           esquecer(velha)
         }
       }
+    },
+    concluir: () => {
+      while (fila.length > 0) pintarProxima()
     },
     pintadas: () => pintadas,
     destruir: () => {
