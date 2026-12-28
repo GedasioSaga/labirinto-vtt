@@ -96,6 +96,7 @@ import { condicaoParaOJogador } from '../../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../../lib/condicoes/leitura'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../../lib/batalha/requisitos/modelo'
 import { lerAreaADedo } from '../../regras/areaADedo'
+import { regraDaFichaLida } from '../../regras/batalha/regraDaFicha'
 import { NOME_NA_VIDA_MAX, ROTULO_DA_VIDA_MAX, VIDAS_NA_LINHA_MAX } from '../../regras/batalha/vidasNoRegistro'
 import { avisarCampoIgnorado, leitorTolerante, lerSoVerdadeiro, type LerOpcional } from '../../lib/fio/leitorTolerante'
 import { ehTextoAte as textoAte, isRecord } from '../../lib/fio/validar'
@@ -272,6 +273,8 @@ function lerSeloVisto(value: unknown): SeloParaJogador | null {
   if (soMira !== null && textoAte(soMira.tokenId, 1, ID_DA_BATALHA_MAX) && textoAte(soMira.nome, 0, NOME_DO_SELO_MAX)) selo.soMira = { tokenId: soMira.tokenId, nome: soMira.nome }
   // LC-2 (i) (o 23): a marca da criada do mestre, aditiva e tolerante como o alcance (a regra NUNCA vem do fio: `cartasComAsCriadas`).
   if (textoAte(value.criada, 1, ID_DA_BATALHA_MAX)) selo.criada = value.criada
+  // B34: a regra que mora numa técnica, aditiva; torta = incerta, para a mira não voltar a ler pelo nome.
+  if (value.regraDaFicha !== undefined) selo.regraDaFicha = regraDaFichaLida(value.regraDaFicha)
   return selo
 }
 

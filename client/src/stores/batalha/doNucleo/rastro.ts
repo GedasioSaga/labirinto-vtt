@@ -15,7 +15,7 @@ import { pecasDoCartao } from '../../../lib/batalha/mecanica/leitura'
 import type { EventoDoGatilho } from '../../../lib/batalha/passivas'
 import { comSeloNovo, novoIdDeSelo, ondeNaVez } from '../../../lib/batalha/selos'
 import { catalogoDaMesa, type MesaDaBatalha } from '../../../lib/batalha/mesa'
-import type { Reversao } from '../../../lib/batalha/registro'
+import type { NotaDoRastro, Reversao } from '../../../lib/batalha/registro'
 import type { TurnosDaCena } from '../../../lib/batalha/turnos'
 import { nomeNaBatalha } from '../../../lib/habilidadeOculta'
 import type { Personagem } from '../../../lib/personagem'
@@ -80,14 +80,14 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho }: ContextoDoRast
    * acumuladores sobem e descem com isso (`acumuladorNaBatalha.ts`). Devolve os turnos novos e as
    * partes da linha: uma "combate" por personagem que mudou e uma "caiu" por queda.
    */
-  const rastrear = (turnos: TurnosDaCena, efeitos: readonly EfeitoNovo[], partes: readonly Reversao[], golpes: readonly GolpeNaLinha[] = []): { turnos: TurnosDaCena; partes: Reversao[]; notas: string[] } => {
+  const rastrear = (turnos: TurnosDaCena, efeitos: readonly EfeitoNovo[], partes: readonly Reversao[], golpes: readonly GolpeNaLinha[] = []): { turnos: TurnosDaCena; partes: Reversao[]; notas: NotaDoRastro[] } => {
     const { personagens, sistema } = mesaDoRpg()
     const vida = sistema === null ? null : recursoDeVida(sistema)
     const doToken = personagemDoTokenNa(turnos)
     const mudados = new Map<string, CombateDoPersonagem>()
-    const definicoes = new Map<string, { lista: readonly AcumuladorDaFicha[]; donos: ReadonlyMap<string, Referencia> }>()
+    const definicoes = new Map<string, { lista: readonly AcumuladorDaFicha[]; donos: ReadonlyMap<string, Referencia>; segredoDe: string | null }>()
     // Kit magnético (E2): as notas do registro das regras com "só em" ou teto ("Carga Magnética não sobe: já subiu 1 nesta rodada").
-    const notas: string[] = []
+    const notas: NotaDoRastro[] = []
     const combateDe = (personagemId: string): CombateDoPersonagem => mudados.get(personagemId) ?? turnos.combate?.[personagemId] ?? combateVazio()
     const anotar = (personagemId: string, mudar: (combate: CombateDoPersonagem) => CombateDoPersonagem): void => {
       const antes = combateDe(personagemId)
@@ -99,14 +99,15 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho }: ContextoDoRast
       if (dele === undefined) {
         const personagem = personagens.find((candidato) => candidato.id === personagemId)
         const comDono = personagem === undefined ? [] : acumuladoresComODono(personagem)
-        dele = { lista: comDono.map((item) => item.acumulador), donos: new Map(comDono.map((item) => [item.acumulador.id, item.dono])) }
+        dele = { lista: comDono.map((item) => item.acumulador), donos: new Map(comDono.map((item) => [item.acumulador.id, item.dono])), segredoDe: personagem?.tipo === 'npc' ? personagem.id : null }
         definicoes.set(personagemId, dele)
       }
-      const { lista, donos } = dele
+      const { lista, donos, segredoDe } = dele
       if (lista.length === 0) return
       anotar(personagemId, (combate) => {
         const feito = eventoNosAcumuladores(combate, lista, evento, turnos.rodada, donos)
-        notas.push(...feito.notas)
+        // B34: o acumulador é da ficha: o de um NPC, só o mestre lê.
+        notas.push(...feito.notas.map((texto) => ({ texto, segredoDe })))
         return feito.combate
       })
     }

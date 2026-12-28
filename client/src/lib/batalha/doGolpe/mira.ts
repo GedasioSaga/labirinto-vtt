@@ -13,11 +13,12 @@ import type { GrupoDoAlcance } from '../alcance/condicoes'
 import { type CorDoAlcance, corDoAlcance } from '../alcance/cor'
 import { alcanceDoGolpe, mudancasDoAlcanceDeQuemAge, MOTIVO_FORA_DO_ALCANCE } from '../alcance/doGolpe'
 import type { FormaDoAlcance } from '../alcance/forma'
-import { MAPA_SEM_PAREDES, foraDasCasas } from '../alcance/quemEntra'
+import { MAPA_SEM_PAREDES, foraDasCasas, type GolpeNoAlcance, todosForaDasCasas } from '../alcance/quemEntra'
 import { tecnicaPorId } from '../leituraDaFicha'
 import { danoDaTecnica } from '../leituraDaTecnica'
 import { pegadaDaCasa } from '../area'
 import { pecasDoCartao } from '../mecanica/leitura'
+import { mecanicaDoCartao } from '../mecanicasAMao'
 import { lerTipo } from '../tiposDaHabilidade'
 import type { ContextoDoGolpe } from './tipos'
 import { armaDoPedido, ctxDoItem } from './contexto'
@@ -30,12 +31,8 @@ export function grupoDoCartao(cartaoId: string): GrupoDoAlcance {
   return cartaoId.startsWith(idDoCartaoDoItem('')) ? 'itens' : 'habilidades'
 }
 
-/**
- * Fase C do alcance (ALCANCE.md §5): o golpe sai das casas acesas de quem usa (a distância e a
- * parede, com as condições dele)? `null` = sem conta: sem mapa, quem usa fora da grade, ou o
- * cartão sem alcance definido.
- */
-export function golpeForaDasCasas(ctx: ContextoDoGolpe, cartao: CartaoComAlcance, grupo: GrupoDoAlcance, pedido: PedidoNoAlcance): boolean | null {
+/** O golpe do pedido como a conta das casas o lê; `null` = sem conta: sem mapa, quem usa fora da grade, ou o cartão sem alcance definido. */
+function noAlcanceDoPedido(ctx: ContextoDoGolpe, cartao: CartaoComAlcance, grupo: GrupoDoAlcance, pedido: PedidoNoAlcance): GolpeNoAlcance | null {
   const pegadaDe = ctx.pegadaDoToken
   if (pegadaDe === undefined) return null
   const quemUsa = pegadaDe(ctx.carta.tokenId)
@@ -51,7 +48,31 @@ export function golpeForaDasCasas(ctx: ContextoDoGolpe, cartao: CartaoComAlcance
     return ficha === null ? [] : [{ tokenId: alvo.tokenId, ficha }]
   })
   const mapa = ctx.mapaDoAlcance?.() ?? MAPA_SEM_PAREDES
-  return foraDasCasas({ forma: alcance.forma, quemUsa, quemUsaTokenId: ctx.carta.tokenId, direcao: pedido.direcao ?? null, mapa, centro, alvos }) !== null
+  return { forma: alcance.forma, quemUsa, quemUsaTokenId: ctx.carta.tokenId, direcao: pedido.direcao ?? null, mapa, centro, alvos }
+}
+
+/**
+ * Fase C do alcance (ALCANCE.md §5): o golpe sai das casas acesas de quem usa (a distância e a
+ * parede, com as condições dele)? `null` = sem conta (`noAlcanceDoPedido`).
+ */
+export function golpeForaDasCasas(ctx: ContextoDoGolpe, cartao: CartaoComAlcance, grupo: GrupoDoAlcance, pedido: PedidoNoAlcance): boolean | null {
+  const noAlcance = noAlcanceDoPedido(ctx, cartao, grupo, pedido)
+  return noAlcance === null ? null : foraDasCasas(noAlcance) !== null
+}
+
+/**
+ * B34 (28/12/2026): quem está marcado FORA da área num golpe que saiu com "usar mesmo assim". O golpe não pega lá: nem dano,
+ * nem condição, nem reação (a mira diz "fora da explosão" pela mesma conta). No golpe de alvo escolhido ninguém sai:
+ * confirmar o alvo longe continua valendo nele (22/11/2026, "Avisa e deixa usar"). Sem mapa: ninguém.
+ */
+export function foraDaAreaNoPedido(ctx: ContextoDoGolpe, pedido: Extract<PedidoDeAcao, { tipo: 'atacar' | 'habilidade' }>): string[] {
+  if (pedido.foraDoAlcance !== true) return []
+  const { personagem, sistema } = ctx
+  const daFicha = pedido.tipo === 'atacar' ? armaDoPedido(ctx, pedido.armaId) : personagem === null || sistema === null ? null : tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao
+  const cartao = daFicha ?? null
+  if (cartao === null || mecanicaDoCartao(cartao)?.area === undefined) return []
+  const noAlcance = noAlcanceDoPedido(ctx, cartao, pedido.tipo === 'atacar' ? 'armas' : grupoDoCartao(pedido.cartaoId), pedido)
+  return noAlcance === null ? [] : todosForaDasCasas(noAlcance).alvos
 }
 
 /** Fase C do alcance: fora das casas acesas sem a confirmação do "usar mesmo assim" é recusado (a mira abre a confirmação). */

@@ -81,8 +81,8 @@ export type { MotorDoDuelo, JogadorDoDuelo, FimDoDuelo, DueloGravado, JogadaDoDu
  *    (`passoEmBatalha`, sem paredes, como a Arena). Os blocos somam no MOV
  *    da vez (`somarCaminho`), que fica vermelho acima do limite e não trava.
  *    A regra da batalha não usa distância (nem dano, nem alcance); aqui só a
- *    ÁREA da técnica é medida pelas casas (`motivoDoAlvoForaDaArea`: no site
- *    ninguém vê o alvo marcado à mão fora dela). As 100 lutas não passam por
+ *    ÁREA da técnica é medida pelas casas (`alvosNaAreaDaTecnica`: quem está
+ *    fora só passa com "usar mesmo assim", e aí não toma o golpe). As 100 lutas não passam por
  *    aqui: andar não muda o robô delas nem a semente;
  *  - MONTAR (a montagem por arrasto do site): a casa de largada que cada um
  *    escolheu. Só na montagem (`DueloGravado.montagem`: nenhum dos dois agiu

@@ -13,9 +13,9 @@ import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { vidasDaLinha, type LeitorDasVidas } from '../../regras/batalha/vidasNoRegistro'
 import type { AutorDaAcao } from './turnos'
 import type { TrocaDeNomes } from './nomesParaOJogador'
-import type { LinhaDoRegistro, LinhaParaJogador, ParteDaFicha, Reversao, TipoDaLinha } from './doRegistro/tipos'
+import type { LinhaDoRegistro, LinhaParaJogador, ParteDaFicha, Reversao, TextosDaLinha, TipoDaLinha } from './doRegistro/tipos'
 import { partesDe } from './doRegistro/vez'
-export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, CausaDaLinha, LinhaDoRegistro, LinhaParaJogador, VidaNaLinha } from './doRegistro/tipos'
+export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, CausaDaLinha, LinhaDoRegistro, LinhaParaJogador, TextosDaLinha, VidaNaLinha } from './doRegistro/tipos'
 export { mudancasDaVez, vezSemOsSelosDesfeitos, semOGastoNaFotoDaVez, semARecargaNasVezes } from './doRegistro/vez'
 export { reverterTurnos } from './doRegistro/reverter'
 
@@ -119,6 +119,12 @@ function escondeOAutor({ autor, envolve }: LinhaDoRegistro, ctx: ContextoDoRegis
   return autor.tipo === 'jogador' && autor.playerId !== ctx.playerId && envolve.tokenIds.some((id) => ctx.disfarcadas?.has(id) === true)
 }
 
+/** O texto da linha para ele: o inteiro, ou o público se falta a ele uma das fichas de `segredoDe` (na Arena, onde todas são de todos, não falta). */
+function textoParaJogador({ texto, publico, envolve }: LinhaDoRegistro, ctx: ContextoDoRegistro): string {
+  const dele = publico === undefined || publico.segredoDe.every((id) => ctx.personagensVisiveis.has(id)) ? texto : publico.texto
+  return (ctx.nomes === undefined ? dele : ctx.nomes(dele, envolve.tokenIds)).slice(0, REGISTRO_TEXTO_MAX)
+}
+
 /**
  * O registro como o jogador o vê: só as linhas cujas fichas estão todas no
  * recorte dele e cujos personagens são dele ou de aliado; nunca a de ficha de
@@ -138,7 +144,7 @@ export function registroParaJogador(linhas: readonly LinhaDoRegistro[], ctx: Con
       id: linha.id,
       rodada: linha.rodada,
       autor: semAutor ? AUTOR_SEM_NOME : nomeNoFio(autor),
-      texto: (ctx.nomes === undefined ? linha.texto : ctx.nomes(linha.texto, linha.envolve.tokenIds)).slice(0, REGISTRO_TEXTO_MAX),
+      texto: textoParaJogador(linha, ctx),
       podeDesfazer: podeDesfazer(linha, quem, ctx.minhaVez),
     }
     if (linha.desfeita !== undefined) paraJogador.desfeita = { por: semAutor && linha.desfeita.por === autor ? AUTOR_SEM_NOME : nomeNoFio(linha.desfeita.por) }
@@ -170,6 +176,35 @@ export function proximoSeq(registro: readonly LinhaDoRegistro[]): number {
 /** O texto da linha no teto do fio. */
 export function textoDaLinha(texto: string): string {
   return texto.length <= REGISTRO_TEXTO_MAX ? texto : `${texto.slice(0, REGISTRO_TEXTO_MAX - 1)}…`
+}
+
+/** Os textos da linha, cada um no teto do fio. */
+export function textosNoTeto({ texto, publico }: TextosDaLinha): TextosDaLinha {
+  return { texto: textoDaLinha(texto), ...(publico === undefined ? {} : { publico: { ...publico, texto: textoDaLinha(publico.texto) } }) }
+}
+
+/** Os textos com `mais` no fim de cada um. */
+export function comNoFim({ texto, publico }: TextosDaLinha, mais: string): TextosDaLinha {
+  return { texto: `${texto}${mais}`, ...(publico === undefined ? {} : { publico: { ...publico, texto: `${publico.texto}${mais}` } }) }
+}
+
+/** Uma nota do rastro no fim da linha ("Carga Magnética +1 (só nos golpes corpo a corpo)"). */
+export interface NotaDoRastro {
+  texto: string
+  /** B34: a ficha de NPC de onde ela sai, que só o mestre lê; `null` = todos leem. */
+  segredoDe: string | null
+}
+
+/** Os textos com as notas no fim, entre parênteses: todas no inteiro, e no público só as que todos leem. */
+export function comAsNotas(textos: TextosDaLinha, notas: readonly NotaDoRastro[]): TextosDaLinha {
+  const juntas = (quais: readonly NotaDoRastro[]): string => (quais.length === 0 ? '' : ` (${quais.map((nota) => nota.texto).join('; ')})`)
+  const donos = notas.flatMap((nota) => (nota.segredoDe === null ? [] : [nota.segredoDe]))
+  if (donos.length === 0) return comNoFim(textos, juntas(notas))
+  const publico = textos.publico ?? { texto: textos.texto, segredoDe: [] }
+  return {
+    texto: `${textos.texto}${juntas(notas)}`,
+    publico: { texto: `${publico.texto}${juntas(notas.filter((nota) => nota.segredoDe === null))}`, segredoDe: [...new Set([...publico.segredoDe, ...donos])] },
+  }
 }
 
 /** A linha riscada: `por` já é o nome que aparece ("Mestre", "Lia", "Mestre (em parte)"). Já desfeita: a mesma lista. */

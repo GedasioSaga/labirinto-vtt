@@ -11,7 +11,7 @@ import type { RespostasDoPedido } from '../../../lib/batalha/perguntaNaHora'
 import { divisaoDoDano } from '../../../lib/batalha/reacao'
 import type { SoSe } from '../../../lib/batalha/requisitos/soSe'
 import { contaDoGolpe, curaNoAlvoDaMira, danoForaDoLado, extrasNoAlvo, formatarNumero, resistenciaNoAlvoDaMira, type AlvoNaMira, type GolpeNaTela } from '../dadosDoMenu'
-import { anulaNaMira } from '../doMenu/anulaNaMira'
+import { anulaNaMira, textoDoAnulaNaMira } from '../doMenu/anulaNaMira'
 import { MiniaturaDoAlvo } from './pecasDaMira'
 import { textoDoLado } from './textosDaMira'
 
@@ -86,13 +86,14 @@ export function LinhaDoAlvo({
   // "Ficou da 9b-EMQ" (d): o dano que o host zera neste lado; "9b-FOR" (a): a cura pela vida deste alvo.
   const danoFora = danoForaDoLado(golpe, alvo)
   const curaAqui = golpe.curaNaMira === undefined ? null : curaNoAlvoDaMira(golpe.curaNaMira, alvo, carga)
-  // B27: a condição do alvo que corta o golpe ("Intangível: chega 0"), pela conta do motor; `null` = nenhuma à vista.
+  // B27: a condição do alvo que corta o golpe ("Intangível: chega 0"), pela conta do motor; `null` = nenhuma à vista. B34: sem
+  // a regra dela na tela, "pode mudar o dano", sem número nenhum.
   const anula = conta === null ? null : anulaNaMira(golpe, selosDeQuemUsa, alvo, conta.valor)
-  const chega = anula?.chega ?? conta?.valor ?? 0
+  const chega = anula === null ? (conta?.valor ?? 0) : (anula.chega ?? 0)
   // Perfurante parcial: quanto do que chega vai direto no HP ("· 123 direto no HP").
   const direto = chega === 0 || !comPerfurante || perfuracao === null || perfuracao >= PERFURACAO_MAX ? '' : ` · ${formatarNumero(divisaoDoDano(chega, perfuracao).direto)} direto no HP`
   /** O que acontece com este alvo, a frase que mais pesa primeiro; `null` = o dano base ainda não tem número. */
-  const resultado = danoFora ?? fora ?? (conta === null ? null : `${anula === null ? `chega ${conta.conta}` : `${anula.nome}: chega ${formatarNumero(anula.chega)}`}${direto}`)
+  const resultado = danoFora ?? fora ?? (conta === null ? null : `${anula === null ? `chega ${conta.conta}` : textoDoAnulaNaMira(anula)}${direto}`)
   return (
     <div className="bt-alvo" data-apagado={alvo.motivo ? 'sim' : undefined}>
       <input

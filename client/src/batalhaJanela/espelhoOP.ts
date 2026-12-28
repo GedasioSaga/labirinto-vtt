@@ -1,5 +1,5 @@
 import { DIRECOES, distanciaEntreFichas, LADOS_DA_MIRA, ladoReto, type LadoDaMira } from '../lib/batalha/area'
-import { MAPA_SEM_PAREDES } from '../lib/batalha/alcance/quemEntra'
+import { MAPA_SEM_PAREDES, type ForaDasCasas } from '../lib/batalha/alcance/quemEntra'
 import { opcoesDoSalto, type CandidatoDoSalto } from '../lib/batalha/salto'
 import { MOTIVO_FORA_DO_ALCANCE } from '../lib/batalha/alcance/doGolpe'
 import { motivoDoConcentrar } from '../lib/batalha/acoes'
@@ -15,12 +15,12 @@ import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type AutorDaAcao, type
 import { ehDoMestre, golpesDaVezDoNpc, golpesDoContraDoNpc, mesaAgora, sugestaoNaTela, type MesaDaCena } from '../components/batalha/BatalhaDoMestre'
 import { faixaDoMestre, leitorDoMestre, linhasDoMestre, type DadosDaCarta } from '../components/batalha/dadosDaFaixa'
 import { economiaEmTexto, formatarNumero, pipsDaVez, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
-import { anulaNaMira } from '../components/batalha/doMenu/anulaNaMira'
+import { anulaNaMira, textoDoAnulaNaMira } from '../components/batalha/doMenu/anulaNaMira'
 import { itensDaCartaDoMestre } from '../components/batalha/menuDaCartaDoMestre'
 import { alvosDaOrdem, nomeDaFicha } from '../components/batalha/mesaDoMestre'
 import { deixarParaDepois, deveAReacao, travasDeixadas } from '../components/batalha/travaDoPassar'
 import { pedidoDoGolpe } from '../components/batalha/MiraDoGolpe'
-import { areaDaGrade, direcaoAoAbrirAMira, foraDaMira, formaOlhaParaUmLado, formaViraNaDiagonal, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from '../components/batalha/regraDaMira'
+import { areaDaGrade, direcaoAoAbrirAMira, foraDaMira, formaOlhaParaUmLado, formaViraNaDiagonal, mandaOLado, marcasDaAreaVirada, textoDoForaDoAlcance, todosQueSaemAoMandar } from '../components/batalha/regraDaMira'
 import { ligarSomDoCombate, somDoCombateLigado } from '../lib/sons/sonsDoCombate'
 import { ultimaLinhaQueSeDesfaz } from '../regras/batalha/desfazerAUltima'
 import { cameraDaBatalhaLigada, ligarCameraDaBatalha } from '../pixi/cameraDaBatalha'
@@ -156,7 +156,7 @@ function notasNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], oportu
   const notas: Record<string, string> = {}
   for (const alvo of alvos) {
     const anula = dano === null ? null : anulaNaMira(golpe, selosDeQuemUsa, alvo, dano)
-    const texto = fora?.get(alvo.tokenId) ?? (anula === null ? null : `${anula.nome}: chega ${formatarNumero(anula.chega)}${anula.chega === 0 ? '' : ` de ${formatarNumero(dano ?? 0)}`}`)
+    const texto = fora?.get(alvo.tokenId) ?? (anula === null ? null : `${textoDoAnulaNaMira(anula)}${anula.chega === 0 || anula.chega === null ? '' : ` de ${formatarNumero(dano ?? 0)}`}`)
     if (texto !== null) notas[alvo.tokenId] = texto
   }
   return Object.keys(notas).length === 0 ? {} : { notas }
@@ -537,8 +537,8 @@ function acaoDoGolpe(golpe: GolpeNaTela, alvos: readonly string[], ajuste: Ajust
 }
 
 /** Item 16: a recusa pelo alcance com a frase do menu da vez; o mesmo pedido com `foraDoAlcance` sai. */
-function recusaDoAlcance(quem: string | null, alvos: readonly AlvoNaMira[]): RespostaDaMesa {
-  return { ok: false, motivo: textoDoForaDoAlcance(quem, alvos), foraDoAlcance: true }
+function recusaDoAlcance(fora: ForaDasCasas | null, alvos: readonly AlvoNaMira[], golpe: GolpeNaTela, marcados: readonly string[]): RespostaDaMesa {
+  return { ok: false, motivo: textoDoForaDoAlcance(fora, alvos, golpe, marcados), foraDoAlcance: true }
 }
 
 /** A diagonal vale só na forma que vira nela (a linha com "Inclui diagonal"); nas outras, o lado reto antes dela, como o host. */
@@ -560,13 +560,13 @@ function alcanceDoPedido(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], pedid
     return { alcance, fora: null }
   }
   const marcados = golpe.semAlvo === true ? [] : [...new Set(pedido.alvos)]
-  const quem = quemSaiAoMandar(golpe, alvos, { marcados, direcao, ponto: null, centroId: null }, oportunidade)
-  return { alcance, fora: quem === null ? null : recusaDoAlcance(quem, alvos) }
+  const fora = todosQueSaemAoMandar(golpe, alvos, { marcados, direcao, ponto: null, centroId: null }, oportunidade)
+  return { alcance, fora: fora === null ? null : recusaDoAlcance(fora, alvos, golpe, marcados) }
 }
 
 /** A recusa do host; a do alcance (parede ou condição que a conta da mira não viu) abre a mesma pergunta do menu da vez. */
-function recusaDoHost(motivo: string, alvos: readonly AlvoNaMira[]): RespostaDaMesa {
-  return motivo === MOTIVO_FORA_DO_ALCANCE ? recusaDoAlcance(null, alvos) : recusa(motivo)
+function recusaDoHost(motivo: string, alvos: readonly AlvoNaMira[], golpe: GolpeNaTela, marcados: readonly string[]): RespostaDaMesa {
+  return motivo === MOTIVO_FORA_DO_ALCANCE ? recusaDoAlcance(null, alvos, golpe, marcados) : recusa(motivo)
 }
 
 /** Confere os alvos do pedido contra os da lista; `null` = valem. */
@@ -601,7 +601,7 @@ function agirOP(sceneKey: string, pedido: Extract<PedidoDaMesa, { acao: 'agir' }
   const vez = { cartaId: carta.id, rodada: turnos.rodada }
   const loja = useBatalhaStore.getState()
   const motivo = loja.motivoDoAgir(sceneKey, MESTRE, vez, acao)
-  if (motivo !== null) return recusaDoHost(motivo, doNpc.alvos)
+  if (motivo !== null) return recusaDoHost(motivo, doNpc.alvos, golpe, pedido.alvos)
   return loja.agir(sceneKey, MESTRE, vez, acao) ? OK : recusa('A regra recusou: confira a ação, o custo e a recarga.')
 }
 
@@ -689,7 +689,7 @@ function contraOP(sceneKey: string, pedido: Extract<PedidoDaMesa, { acao: 'contr
   if (golpeDaMira.tipo !== 'atacar' && golpeDaMira.tipo !== 'habilidade') return recusa('Esta ação não serve de contra-ataque.')
   const acao: PedidoDeAcao = { ...golpeDaMira, contraDe: contra.golpeId }
   const motivo = loja.motivoDoAgir(sceneKey, MESTRE, null, acao)
-  if (motivo !== null) return recusaDoHost(motivo, alvos)
+  if (motivo !== null) return recusaDoHost(motivo, alvos, golpe, pedido.alvos)
   return loja.agir(sceneKey, MESTRE, null, acao) ? OK : recusa('A regra recusou: confira a ação, o custo e a recarga.')
 }
 

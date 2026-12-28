@@ -127,6 +127,11 @@ export interface SeloDaBatalha {
    * depois (`regrasDoSelo`): o selo é o de sempre, com o que o pedido trouxe. Ausente = a regra congelada, ou o nome. Só do host.
    */
   semRegra?: true
+  /**
+   * B34 (28/12/2026): o personagem cuja ficha guarda a escolha da técnica (a própria, a ajustada ou o "só o nome"): quem lê
+   * essa ficha pode ler a regra (`regras/batalha/regraDaFicha.ts`). Ausente = do catálogo, do mestre, ou selo de antes. Só do host.
+   */
+  regraDe?: string
   /** Rework das condições (D7): as pilhas, de 2 ao `regras.tetoDePilhas`. Ausente = 1. Só do host. */
   pilhas?: number
   /** Rework das condições: os turnos que o gatilho (`regras.gatilho`) já contou, a mesma conta da ficha (`lib/condicoes/gatilho.ts`). Ausente = 0. Só do host. */
@@ -421,6 +426,8 @@ export interface SeloDoGolpe extends SeloPedido {
   ajuste?: AjusteDaCondicao
   propria?: CondicaoNaHabilidade
   semRegra?: true
+  /** B34: de quem é a ficha com essa escolha (`SeloDaBatalha.regraDe`), posto por `pedidoComACondicao`. Só do host, nunca do fio. */
+  regraDe?: string
   /** Rework das condições: a conta do gatilho que o selo traz (o espelho da condição da ficha, que já contou). Só do host. */
   gatilhoConta?: number
   /** O gatilho de "uma vez" já disparou (o espelho da ficha). Só do host. */
