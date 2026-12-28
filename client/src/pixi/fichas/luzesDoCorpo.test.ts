@@ -2,11 +2,12 @@
  * AS LUZES DO VEÍCULO QUE ANDA (28/12/2026): a viatura que virou ficha leva o giroflex junto. A luz mora no giro do corpo, sai com
  * ela e não deixa o relógio rodando sem ninguém.
  */
-import { Container, Graphics } from 'pixi.js'
+import { Container, Graphics, Ticker } from 'pixi.js'
 import { expect, it } from 'vitest'
 import { createTokenTurns } from '../../player/tokenTurn'
 import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { Token } from '../../types/map'
+import { createTokensRenderer } from '../tokensRenderer'
 import { apontarCorpo, sincronizarCorpo, type CorpoNaTela } from './corpoDoVeiculo'
 
 const G = 50
@@ -81,4 +82,14 @@ it('anda no relógio, para acesa com menos movimento e larga o relógio quando a
   terceira.por(viatura())
   terceira.por({ ...viatura(), corpo: undefined })
   expect([terceira.passos.size, terceira.luz()]).toEqual([0, undefined])
+
+  // Fechar o mapa: o `app.destroy` do Pixi mata o relógio e só depois o palco. A limpeza do mestre tira a luz dele antes.
+  const ticker = new Ticker()
+  const palco = new Container()
+  const fichas = createTokensRenderer({ ticker, reducedMotion: () => false })
+  fichas.draw(palco, [viatura()], G)
+  expect(ticker.count).toBe(1)
+  fichas.cancelarAnimacoes()
+  ticker.destroy()
+  expect(() => palco.destroy({ children: true })).not.toThrow()
 })

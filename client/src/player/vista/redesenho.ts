@@ -461,6 +461,8 @@ export function criarRedesenho(
       scene.marcadores.delete(id)
       // AURA DA FICHA: a ficha que saiu da visão leva a aura junto; voltando, ela acende de novo.
       scene.auras.esquecer(id)
+      // O giroflex do veículo também: a vista fica guardada, e a luz dela seguraria o relógio (e a tela redesenhando).
+      view.corpo?.luzes.parar()
     }
     // Deslize só dentro da MESMA cena: a ficha que chega a outra cena (ou a
     // primeira desenhada) aparece no lugar, sem atravessar a tela.

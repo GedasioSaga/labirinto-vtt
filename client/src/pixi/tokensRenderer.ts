@@ -412,8 +412,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
   }
 
   function cancelarAnimacoes(): void {
-    if (relogioDaVida !== null) clearTimeout(relogioDaVida)
-    relogioDaVida = null
+    if (relogioDaVida !== null) { clearTimeout(relogioDaVida); relogioDaVida = null }
+    for (const { corpo } of cache.values()) corpo?.luzes.parar()
     vidaMudouEm.clear()
     scaleTweens.clear()
     glides.clear()

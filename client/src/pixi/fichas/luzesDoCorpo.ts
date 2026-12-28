@@ -9,6 +9,9 @@ import type { TokensMotion } from './tiposDoRenderer'
  * (`luzesQueAndam.ts`), num nó logo acima da arte e com o giro dela: na curva a luz vira com o carro, e não chega antes. O relógio
  * é o mesmo dos objetos, e por isso o carro que anda e o estacionado batem juntos. Só ele tem o seu lugar no relógio: entra
  * quando há luz que se mexe e sai quando o nó morre, ainda que quem o destrua seja o invólucro da ficha.
+ *
+ * Quem tira a ficha da tela sem destruí-la (a da jogadora só some) chama `parar`. Quem fecha o mapa também, e ANTES do
+ * `app.destroy`: o Pixi mata o relógio primeiro e o palco depois, e o nó que morresse ainda inscrito estouraria.
  */
 export type RelogioDasLuzes = Pick<TokensMotion, 'ticker' | 'reducedMotion' | 'now'>
 
@@ -16,6 +19,8 @@ export interface LuzesDoCorpo {
   readonly no: Container
   /** A luz do objeto como ele está agora; apagada ou sem lâmpada, o nó fica vazio. */
   acender: (objeto: Prop, vistaDosMoveis: MapData['vistaDosMoveis']) => void
+  /** Larga o relógio; o próximo `acender` a põe de volta. */
+  parar: () => void
 }
 
 /** De quanto em quanto tempo se relê "menos movimento": a pessoa pode ligá-lo com o programa aberto. */
@@ -70,5 +75,6 @@ export function criarLuzesDoCorpo(acimaDe: Graphics, movimento: RelogioDasLuzes 
       conferidoEm = agora()
       movimento?.ticker.add(passo)
     },
+    parar: sair,
   }
 }
