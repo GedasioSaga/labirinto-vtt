@@ -51,6 +51,7 @@ import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from
 import { alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoBotaoDeLancar, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
 import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
 import { OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
+import { aoTrocarDeArma, EscolhaDaArma, golpeComAArma } from './daMiraDoGolpe/EscolhaDaArma'
 import { LinhaDoAlvo } from './daMiraDoGolpe/LinhaDoAlvo'
 import { ChavesDosAjustes } from './daMiraDoGolpe/ChavesDosAjustes'
 import { SeloDaMira } from './daMiraDoGolpe/SeloDaMira'
@@ -131,8 +132,11 @@ export interface MiraDoGolpeProps {
 }
 const ACOES_PERGUNTADAS: readonly AcaoDaTecnica[] = ['simples', 'completa', 'bonus', 'livre']
 
-export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false, oportunidade = null }: MiraDoGolpeProps) {
+export function MiraDoGolpe({ golpe: doMenu, soSeNoAlvo, carga, alvos: alvosDaMesa, alvoDoMapa, onLancar, onVoltar, consulta, contra, alvoInicial, rotuloDoLancar, semVoltar, mapa, marcadosDaArea, confirmaOutroLado = false, focoAoAbrir = false, oportunidade = null }: MiraDoGolpeProps) {
   const idBase = useId()
+  // B38: a arma da técnica, já marcada a do menu; trocar troca o golpe inteiro pelo feito com ela.
+  const [armaId, setArmaId] = useState(doMenu.armaId)
+  const golpe = useMemo(() => golpeComAArma(doMenu, armaId), [doMenu, armaId])
   // Fase 6: o motivo do alvo nesta técnica (o reviver em quem está de pé, o alvo fora do alcance) apaga a linha, como o host recusaria.
   const alvos = useMemo(() => alvosDaMesa.map((alvo) => (alvo.motivo ? alvo : { ...alvo, motivo: motivoDoAlvoNaTecnica(golpe, alvo) })), [alvosDaMesa, golpe])
   // Fase 6: o centro da área longe (a casa da granada, ou a ficha no centro);  = ainda não escolhido.
@@ -163,13 +167,10 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     const daArea = marcadosDaArea ?? (area !== null && formaComCondicoes !== undefined ? alvosNaAreaPelaGrade(area, alvos, direcao, formaComCondicoes, ajuda) : undefined)
     return marcadosAoAbrirAMira(golpe, alvos, { sugerido: alvoInicial, daArea, direcao })
   })
-  // F2 (fatia F, Siegfried): a arma da técnica (a 1ª levada vem marcada); trocar refaz o Dano base.
   // L8c: para quem cada salto vai (o "quem usa escolhe"); vale para os alvos marcados quando foi feita (trocou alvo = o mais perto de novo).
   const chaveDosAlvos = marcados.join(' ')
   const [escolhaDosSaltos, setEscolhaDosSaltos] = useState<{ chave: string; lista: readonly string[] }>({ chave: '', lista: [] })
   const doSalto = golpe.saltoNaMira === undefined ? null : saltosNaMira(golpe.saltoNaMira, alvos, marcados, escolhaDosSaltos.chave === chaveDosAlvos ? escolhaDosSaltos.lista : [])
-  const [armaId, setArmaId] = useState<string | null>(golpe.armas?.[0]?.id ?? null)
-  const armaEscolhida = golpe.armas?.find((arma) => arma.id === armaId) ?? null
   const [foco, setFoco] = useState<string | null>(() => marcados[0] ?? null)
   // O dano do golpe já é o do tiro com a bala que sai (`balaQueSai`, a mesma conta da Mesa do mestre e do host).
   const [baseTexto, setBaseTexto] = useState(golpe.dano.valor === null ? '' : String(golpe.dano.valor))
@@ -193,7 +194,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const mudanca = mudancaNaMira(golpe, respostas)
   // B07: o golpe sem bala nenhuma; sem `balaQueSai`, o próprio golpe.
   const semBala = golpe.semBala ?? golpe
-  const danoDaOpcao = opcao?.dano ?? mudanca.dano ?? armaEscolhida?.dano ?? semBala.dano
+  const danoDaOpcao = opcao?.dano ?? mudanca.dano ?? semBala.dano
   // F3: o selo sugerido começa marcado; desmarcar tira do golpe.
   const sugerido = opcao?.selo ?? (mudanca.selo === undefined ? golpe.selo : mudanca.selo) ?? null
   const [comSelo, setComSelo] = useState(sugerido !== null)
@@ -450,7 +451,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
       ...(balaEscolhida === null ? {} : { balaId: balaEscolhida.id }),
       ...(opcao === null ? {} : { variante: opcao.chave }),
       ...respostasDoPedido(golpe.perguntas === undefined ? undefined : respostas, respostasDeAgora(perguntasDosRequisitos, respostasDosRequisitos)),
-      ...(armaEscolhida === null ? {} : { armaId: armaEscolhida.id }),
+      ...(golpe.armas === undefined || golpe.armaId === null ? {} : { armaId: golpe.armaId }),
       ...(golpe.area?.centro === 'ponto' && ponto !== null ? { ponto } : {}),
       ...(golpe.area?.centro === 'alvo' && centroId !== null ? { centroId } : {}),
       ...(direcaoDoPedido === null ? {} : { direcao: direcaoDoPedido }),
@@ -535,13 +536,15 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     }
   }
 
-  /** F2 (fatia F, Siegfried): trocar a arma refaz a conta: o Dano base vira o da técnica com ela, e os editados voltam à conta. */
-  const escolherArma = (_chave: string, valor: string | number) => {
-    const escolhida = golpe.armas?.find((arma) => arma.id === valor)
-    if (escolhida === undefined || escolhida.id === armaId) return
+  /** B38: trocar a arma refaz a conta com ela (e com a bala do pente dela), e os editados voltam à conta. */
+  const escolherArma = (id: string) => {
+    const nova = aoTrocarDeArma(golpeComAArma(doMenu, id), respostas, opcaoChave)
     setErro(null)
-    setArmaId(escolhida.id)
-    setBaseTexto(escolhida.dano.valor === null ? '' : String(escolhida.dano.valor))
+    setArmaId(id)
+    setRespostas(nova.respostas)
+    setBalaId(nova.balaId)
+    setPerfurante(nova.perfurante)
+    setBaseTexto(nova.baseTexto)
     setEditados({})
   }
 
@@ -684,14 +687,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
           </p>
         )}
         {opcoes !== undefined && <ChipsDaOpcao idBase={idBase} opcoes={opcoes} escolhida={opcao} onEscolher={escolherOpcao} />}
-        {golpe.armas !== undefined && armaId !== null && (
-          <PerguntaDaMira
-            idBase={idBase}
-            pergunta={{ chave: 'arma', texto: 'Qual arma?', para: 'quemUsa', tipo: 'opcoes', opcoes: golpe.armas.map((arma) => ({ valor: arma.id, rotulo: `${arma.nome} (${arma.dano.valor ?? '?'})` })) }}
-            resposta={armaId}
-            onResponder={escolherArma}
-          />
-        )}
+        <EscolhaDaArma idBase={idBase} golpe={golpe} onEscolher={escolherArma} />
         {golpe.perguntas?.map((pergunta) => <PerguntaDaMira key={pergunta.chave} idBase={idBase} pergunta={pergunta} resposta={respostas[pergunta.chave]} onResponder={responder} />)}
         <PerguntasDosRequisitos
           idBase={idBase}

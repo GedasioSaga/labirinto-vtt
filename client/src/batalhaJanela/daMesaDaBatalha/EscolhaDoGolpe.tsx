@@ -308,7 +308,7 @@ export function EscolhaDoGolpe({ chave, golpes, alvos, sugestao, verbo, ocupado,
                 {sugestao.golpe === item.chave && <span className="mb-sug">sugestão</span>}
               </span>
               <span className="mb-op__lado">{item.dano === null ? item.detalhe.split(' · ')[0] : `dano ${item.dano}`}</span>
-              {(item.motivo ?? item.noMapa) !== null && <span className="mb-op__porque">{item.motivo ?? item.noMapa}</span>}
+              {(item.motivo ?? item.noMapa ?? item.arma ?? null) !== null && <span className="mb-op__porque">{item.motivo ?? item.noMapa ?? item.arma}</span>}
             </label>
           )
         })}

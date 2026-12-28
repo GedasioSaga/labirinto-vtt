@@ -86,6 +86,8 @@ export interface GolpeNoEspelho {
   motivo: string | null
   /** Presente = a ação pede escolhas que só o menu do mapa faz (custo à mão, opção, pergunta), com a frase. */
   noMapa: string | null
+  /** B38: com que arma a técnica sai, o que conta 0 com ela e onde trocar. Ausente = não há o que dizer. */
+  arma?: string
   /**
    * REQUISITOS G: o cinza é só dos requisitos (o `motivo` é o que falta): o mestre usa mesmo assim, e o
    * pedido vai com `forcar`. Com `noMapa`, o "mesmo assim" é pelo menu do mapa.
