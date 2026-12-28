@@ -20,6 +20,10 @@ export const NOME_DA_MARCA: Readonly<Record<Marca, string>> = { vale: 'Vale agor
 export const GUARDADA = 'Guardada: agora vale O dia dele, e ela não anda por aqui. Ctrl+Z traz o dia de volta.'
 export const VAZIA_COM_O_DIA = 'Agora vale O dia dele, e ela não anda por aqui. Ctrl+Z traz o dia de volta.'
 
+/** Embaixo da Rotina sem estado do mundo: ela depende de um, e ele se cria noutra página. */
+export const ESTADOS_NA_AVENTURA = 'Os estados do mundo ficam na página Aventura.'
+export const IR_PARA_AVENTURA = 'Ir para Aventura'
+
 export const AO_VER_UM_JOGADOR = 'Ao ver um jogador'
 export const VIGIA_DESLIGADA = 'Desligada, não reage. Ligada, só avisa: mostra ? ou ! e não sai do lugar.'
 export const VIGIA_LIGADA = 'Só avisa: mostra ? ou ! e não sai do lugar.'

@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { readTokenPatrol } from '../../lib/npcPatrol'
 import { andarPelosRadios, movimentoReduzido } from '../../lib/primitivosDaTela'
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useRotinaAndandoStore } from '../../stores/rotinaAndandoStore'
 import type { Token } from '../../types/map'
 import { ControleParado } from '../controleParado/ControleParado'
+import { Nota } from '../grimorio/Nota'
+import { irParaOMestre } from '../livro/irPara'
 import { TokenPatrolControls, type TokenPatrolControlsProps } from '../TokenPatrolControls'
 import type { TokenWatchControlsProps } from '../TokenWatchControls'
 import { DiaDaFichaControls } from '../vida/DiaDaFichaControls'
@@ -32,6 +35,7 @@ export interface AndaEVigiaProps {
 export function AndaEVigia({ token, podeTerDia, patrulha, rotinaDaFicha, vigia }: AndaEVigiaProps) {
   const baseId = useId()
   const rotinaAndando = useRotinaAndandoStore((s) => s.andando.has(token.id))
+  const semEstados = useAdventureStore((s) => (s.adventure?.estados ?? []).length === 0)
   const rota = readTokenPatrol(token.patrulha)
   const como: ComoAFichaAnda = { rota, patrulhando: patrulha.patrulhando === true, temRotina: token.rotina !== undefined, rotinaAndando, vida: token.vida }
   // A ficha que virou de jogador com o dia dele ainda o tem: a linha fica, porque é nela que se tira.
@@ -113,6 +117,8 @@ export function AndaEVigia({ token, podeTerDia, patrulha, rotinaDaFicha, vigia }
         {aberta === 'rotina' && rotinaDaFicha}
         {aberta === 'dia' && <DiaDaFichaControls token={token} />}
       </fieldset>
+      {/* Fora do corpo: guardada, ele fica desligado, e o link tem de levar mesmo assim. */}
+      {aberta === 'rotina' && token.rotina === undefined && semEstados && <Nota ir={{ rotulo: R.IR_PARA_AVENTURA, onClick: irParaOMestre('aventura') }}>{R.ESTADOS_NA_AVENTURA}</Nota>}
       <AoVerUmJogador token={token} podeTerDia={podeTerDia} diaAberto={aberta === 'dia'} vigia={vigia} aoVerODia={verODia} aoCorrerAtras={correrAtras} />
     </div>
   )
