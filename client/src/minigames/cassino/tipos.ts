@@ -40,6 +40,7 @@ export const NOME_DA_PECA: Readonly<Record<PecaDoCassino, string>> = {
   antigo: FRENTE_DA_MAQUINA.antigo.nome,
   moderno: FRENTE_DA_MAQUINA.moderno.nome,
   pirata: FRENTE_DA_MAQUINA.pirata.nome,
+  keno: 'Painel de keno',
   balcao: 'Balcão de fichas',
 }
 
@@ -67,6 +68,7 @@ const PECA_DO_OBJETO: Readonly<Record<string, PecaDoCassino>> = {
   cacaNiquelModerno: 'moderno',
   ilhaDeCacaNiqueis: 'moderno',
   cacaNiquelPirata: 'pirata',
+  painelDeKeno: 'keno',
   balcaoDeFichas: 'balcao',
 }
 

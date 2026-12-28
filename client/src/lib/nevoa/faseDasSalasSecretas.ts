@@ -7,7 +7,7 @@ import { signedArea } from '../floorContour'
 import { visionRadiusAt } from '../hazards'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { PlayerOnlyView } from './tiposDaVista'
-import { contornoAntesDaZona } from './zonaComoChao'
+import { contornoAntesDaZona } from './salasForaDaZona'
 
 /**
  * SALAS SECRETAS: quais abrem para este jogador (ficha dentro ou já descoberta), quais seguem fechadas com as sub-salas, e o raio de visão de cada ficha.

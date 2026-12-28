@@ -4,6 +4,7 @@ import type { CensoDaFicha, Cidade, PopulacaoDaCampanha, Zona } from '../../type
 import type { LugarDaCena } from '../moradia/lugares'
 import { camasDasFichas, chaveDoMorador, moradiaDaCena, type Morador } from '../moradia/quemMoraOnde'
 import { pessoaDoCenso, type CidadeDoCenso, type PessoaDoCenso } from './censo'
+import { zonaDasCasas } from './zonaDasCasas'
 
 /*
  * QUEM É AQUELE MORADOR (População, fatias 2 e 3): cada morador das casas da cena tem um número no censo, e o número dá sempre a mesma
@@ -11,8 +12,7 @@ import { pessoaDoCenso, type CidadeDoCenso, type PessoaDoCenso } from './censo'
  * ali" guarda. Puro.
  */
 
-/** A zona dos moradores das casas de um mapa no censo (pelo id do mapa, que não muda quando ele vira cena de uma aventura). Nasce na cidade só quando o mestre fala com um deles. */
-export const zonaDasCasas = (mapaId: string): string => `casas-${mapaId}`
+export { zonaDasCasas }
 /** Quantos números a zona das casas tem: folga para a cena cheia, sem repetir gente. */
 export const MORADORES_DAS_CASAS = 400
 /** A semente dos nomes enquanto a campanha não tem cidade; a que nasce da primeira conversa usa a mesma, e ninguém muda de nome. */

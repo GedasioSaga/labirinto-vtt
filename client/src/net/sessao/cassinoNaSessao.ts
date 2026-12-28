@@ -1,9 +1,12 @@
 import { carriedItemsOf } from '../../lib/items'
 import { pinoDeMinigameDoMapa } from '../../lib/desafios'
 import type { MapData } from '../../types/map'
-import { contaNaTela, type FestaDoCassino, type PecaAberta, type PecaNaHora, type SaidaDoCassino } from '../cassinoNoHost'
-import type { CassinoGestoMessage, CassinoMotivoDaRecusa, CassinoPlayerMessage, CassinoVoltarMessage } from '../protocoloDoCassino'
+import { contaNaTela, type CassinoAoVivo, type FestaDoCassino, type PecaAberta, type PecaNaHora, type SaidaDoCassino } from '../cassinoNoHost'
+import type { SaidaDoKeno } from '../kenoNoHost'
+import type { CassinoMotivoDaRecusa, CassinoPlayerMessage, CassinoVoltarMessage } from '../protocoloDoCassino'
+import type { KenoPlayerMessage } from '../protocoloDoKeno'
 import { fichaNoPino, type FichaNoPino } from './fichaNoPino'
+import { criarKenoNaSessao, type SessaoDoKeno } from './kenoNaSessao'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
@@ -19,13 +22,22 @@ export type CassinoConviteResultado = { ok: true; chamadas: number } | { ok: fal
 /** A festa no mapa do mestre; `sceneId` só na cena de fundo. */
 export type FestaNoMapaDoCassino = FestaDoCassino & { sceneId?: string }
 
+/** O que sai para ela sem ela pedir: a peça, a conta e, no painel de keno, a rodada. */
+type SaidaDaPeca = SaidaDoCassino | SaidaDoKeno
+
 export interface CassinoNaSessao {
   handle(clientId: string, msg: CassinoPlayerMessage, world: HostWorld): HostResult
+  /** A cartela do painel de keno (`kenoNaSessao.ts`). */
+  handleKeno(clientId: string, msg: KenoPlayerMessage, world: HostWorld): HostResult
+  /** O relógio das rodadas, que mora na ponte. */
+  metodosDoKeno: SessaoDoKeno
+  /** Quem está em cada peça, com a cartela e as bolas do keno: só do mestre. */
+  aoVivo(): CassinoAoVivo[]
   /** "Chamar" do painel do mestre: a peça abre como convite na tela de cada uma que está na cena dela. */
   /** Chama todos os que estão jogando na cena da peça; cada um escolhe se entra. */
   convidar(pinId: string, world: HostWorld): HostResult & { convite: CassinoConviteResultado }
-  entrou(playerId: string, world: HostWorld): SaidaDoCassino[]
-  contasQueMudaram(world: HostWorld): SaidaDoCassino[]
+  entrou(playerId: string, world: HostWorld): SaidaDaPeca[]
+  contasQueMudaram(world: HostWorld): SaidaDaPeca[]
   /** Uma máquina acendeu ou apagou desde a última vez? Então todas as telas saem de novo. */
   verQuemEstaAceso(): Pick<HostResult, 'acesasMudaram'>
 }
@@ -43,7 +55,7 @@ const pecaNaHora = ({ scene, token, minigame }: FichaNoPino<'cassino'>): PecaNaH
 })
 
 export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao {
-  const { byClient, players, cassinoNoHost, autoriaDosItens, ownership, statusOf, sceneFor, memoryFor, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
+  const { byClient, players, cassinoNoHost, kenoNoHost, autoriaDosItens, ownership, statusOf, sceneFor, memoryFor, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
   let acesasAntes = ''
 
   const verQuemEstaAceso = (): Pick<HostResult, 'acesasMudaram'> => {
@@ -55,9 +67,9 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
   }
 
   /** Quem tem o objeto na tela e à vista AGORA. Quem joga festeja na própria máquina. */
-  const festaParaQuemVe = (festa: FestaDoCassino, deQuem: string, scene: HostScene, world: HostWorld): SaidaDoCassino[] =>
+  const festaParaQuemVe = (festa: FestaDoCassino, quemJoga: ReadonlySet<string>, scene: HostScene, world: HostWorld): SaidaDoCassino[] =>
     [...players].flatMap(([playerId, { clientId }]) => {
-      if (playerId === deQuem || clientId === null || statusOf(playerId) !== 'playing' || sceneFor(playerId, world)?.map.id !== scene.map.id) return []
+      if (quemJoga.has(playerId) || clientId === null || statusOf(playerId) !== 'playing' || sceneFor(playerId, world)?.map.id !== scene.map.id) return []
       const objeto = telaDoJogador.get(playerId)?.props.find(({ id }) => id === festa.propId)
       if (objeto === undefined || !inAnyRing(memoryFor(playerId, scene.map, world).vision, objeto)) return []
       return [{ clientId, msg: { type: 'cassino.festa' as const, ...festa } }]
@@ -80,7 +92,7 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
    * na pausa ou na batalha a peça volta igual (a distância só impede de gastar) e o motivo vai atrás. A peça que não pode voltar
    * responde com as fichas que ela tem: a tela dela pode ser de antes do último Salvar.
    */
-  const daMesaDeAntes = (clientId: string, playerId: string, msg: CassinoGestoMessage | CassinoVoltarMessage, world: HostWorld): HostResult => {
+  const daMesaDeAntes = (clientId: string, playerId: string, msg: Pick<CassinoVoltarMessage, 'sessao' | 'vez' | 'pinId' | 'tokenId'>, world: HostWorld): HostResult => {
     const { pinId, tokenId } = msg
     const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId, tokenId }, world)
     const motivo = typeof achada === 'string' ? achada : null
@@ -97,44 +109,62 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
     return recusa === null ? { outbound: [] } : reply(clientId, { ...recusa, ...conta })
   }
 
+  const keno = criarKenoNaSessao(ctx, { daMesaDeAntes, festaParaQuemVe, verQuemEstaAceso })
+  /** Sentar, levantar, trocar de peça e voltar mexem na mesa do keno: quem está nela ouve atrás da resposta. */
+  const comAsMesas = (result: HostResult): HostResult =>
+    // Com ficha a gravar o recado das mesas espera: o mapa ainda pode recusar, e o que sai junto se perderia.
+    result.applyItems === undefined ? { ...result, outbound: [...result.outbound, ...keno.mesasQueMudaram()] } : result
+
+  const aoPedido: CassinoNaSessao['handle'] = (clientId, msg, world) => {
+    const playerId = byClient.get(clientId)
+    if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
+    if (msg.type === 'cassino.sair') {
+      cassinoNoHost.sair(playerId, msg.sessao)
+      return { outbound: [], ...verQuemEstaAceso() }
+    }
+    const recusar = (motivo: CassinoMotivoDaRecusa): HostResult => reply(clientId, { type: 'cassino.recusado', pinId: msg.pinId, motivo })
+    if (statusOf(playerId) !== 'playing') return recusar('indisponivel')
+    if (msg.type === 'cassino.pedir') {
+      const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: msg.pinId }, world)
+      if (typeof achada === 'string') return recusar(achada)
+      return { outbound: cassinoNoHost.abrir(playerId, msg.pinId, objetoDaPeca(achada.scene.map, msg.pinId), pecaNaHora(achada), false), ...verQuemEstaAceso() }
+    }
+    const aberta = cassinoNoHost.abertaDe(playerId, msg.sessao)
+    if (aberta === null) return daMesaDeAntes(clientId, playerId, msg, world)
+    // Ela aceitou o convite, ou foi só a rede que caiu (a peça já saiu para ela em `entrou`): nos dois casos está na peça.
+    if (msg.type === 'cassino.voltar') {
+      cassinoNoHost.aprontar(playerId)
+      return { outbound: [], ...verQuemEstaAceso() }
+    }
+    // A mesma ficha que abriu: a conta e a bolsa não trocam de dona no meio.
+    const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: aberta.pinId, tokenId: aberta.tokenId, deLonge: aberta.chamada }, world)
+    if (typeof achada === 'string') return { outbound: cassinoNoHost.recusar(playerId, achada) }
+    const { outbound, mudanca, bolsa, mochila, festa, seNaoGravar } = cassinoNoHost.gesto(playerId, msg, pecaNaHora(achada))
+    if (mudanca === undefined) return { outbound }
+    return {
+      outbound: festa === undefined ? outbound : [...outbound, ...festaParaQuemVe(festa, new Set([playerId]), achada.scene, world)],
+      applyItems: {
+        ...backgroundSceneId(achada.scene, world),
+        mochilas: mochila === undefined ? [] : [{ tokenId: achada.token.id, mochila }],
+        ...(bolsa === undefined ? {} : { bolsas: [bolsa] }),
+        cassino: mudanca,
+        ...autoriaDosItens(playerId),
+      },
+      ...(seNaoGravar === undefined ? {} : { seNaoGravar }),
+      ...(festa === undefined ? {} : { festaDoCassino: { ...festa, ...backgroundSceneId(achada.scene, world) } }),
+      ...verQuemEstaAceso(),
+    }
+  }
+
   return {
-    handle(clientId, msg, world) {
-      const playerId = byClient.get(clientId)
-      if (playerId === undefined) return reply(clientId, { type: 'error', reason: 'not_joined' })
-      if (msg.type === 'cassino.sair') {
-        cassinoNoHost.sair(playerId, msg.sessao)
-        return { outbound: [], ...verQuemEstaAceso() }
-      }
-      const recusar = (motivo: CassinoMotivoDaRecusa): HostResult => reply(clientId, { type: 'cassino.recusado', pinId: msg.pinId, motivo })
-      if (statusOf(playerId) !== 'playing') return recusar('indisponivel')
-      if (msg.type === 'cassino.pedir') {
-        const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: msg.pinId }, world)
-        if (typeof achada === 'string') return recusar(achada)
-        return { outbound: cassinoNoHost.abrir(playerId, msg.pinId, objetoDaPeca(achada.scene.map, msg.pinId), pecaNaHora(achada), false), ...verQuemEstaAceso() }
-      }
-      const aberta = cassinoNoHost.abertaDe(playerId, msg.sessao)
-      if (aberta === null) return daMesaDeAntes(clientId, playerId, msg, world)
-      // Foi só a rede que caiu: a peça já saiu para ela junto da entrada (`entrou`).
-      if (msg.type === 'cassino.voltar') return { outbound: [] }
-      // A mesma ficha que abriu: a conta e a bolsa não trocam de dona no meio.
-      const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: aberta.pinId, tokenId: aberta.tokenId, deLonge: aberta.chamada }, world)
-      if (typeof achada === 'string') return { outbound: cassinoNoHost.recusar(playerId, achada) }
-      const { outbound, mudanca, bolsa, mochila, festa, seNaoGravar } = cassinoNoHost.gesto(playerId, msg, pecaNaHora(achada))
-      if (mudanca === undefined) return { outbound }
-      return {
-        outbound: festa === undefined ? outbound : [...outbound, ...festaParaQuemVe(festa, playerId, achada.scene, world)],
-        applyItems: {
-          ...backgroundSceneId(achada.scene, world),
-          mochilas: mochila === undefined ? [] : [{ tokenId: achada.token.id, mochila }],
-          ...(bolsa === undefined ? {} : { bolsas: [bolsa] }),
-          cassino: mudanca,
-          ...autoriaDosItens(playerId),
-        },
-        ...(seNaoGravar === undefined ? {} : { seNaoGravar }),
-        ...(festa === undefined ? {} : { festaDoCassino: { ...festa, ...backgroundSceneId(achada.scene, world) } }),
-        ...verQuemEstaAceso(),
-      }
-    },
+    handle: (clientId, msg, world) => comAsMesas(aoPedido(clientId, msg, world)),
+    handleKeno: keno.handle,
+    metodosDoKeno: keno.metodos,
+    aoVivo: () =>
+      cassinoNoHost.aoVivo().map((mesa) => {
+        const naRodada = kenoNoHost.aoVivo(mesa)
+        return naRodada === null ? mesa : { ...mesa, keno: naRodada }
+      }),
 
     convidar(pinId, world) {
       const outbound: SaidaDoCassino[] = []
@@ -148,11 +178,11 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
         if (cassinoNoHost.aoVivo().some((mesa) => mesa.playerId === playerId && mesa.mapId === achada.scene.map.id && mesa.pinId === pinId && mesa.status === 'jogando')) continue
         outbound.push(...cassinoNoHost.abrir(playerId, pinId, objetoDaPeca(achada.scene.map, pinId), pecaNaHora(achada), true))
       }
-      return { outbound, ...verQuemEstaAceso(), convite: outbound.length > 0 ? { ok: true, chamadas: outbound.length } : { ok: false, motivo: peca ? 'ninguem' : 'pino' } }
+      return { outbound: [...outbound, ...keno.mesasQueMudaram()], ...verQuemEstaAceso(), convite: outbound.length > 0 ? { ok: true, chamadas: outbound.length } : { ok: false, motivo: peca ? 'ninguem' : 'pino' } }
     },
 
-    entrou: (playerId, world) => cassinoNoHost.entrou(playerId, pecaDe(world)),
-    contasQueMudaram: (world) => cassinoNoHost.contasQueMudaram(pecaDe(world)),
+    entrou: (playerId, world) => [...cassinoNoHost.entrou(playerId, pecaDe(world)), ...keno.mesasQueMudaram()],
+    contasQueMudaram: (world) => [...cassinoNoHost.contasQueMudaram(pecaDe(world)), ...keno.mesasQueMudaram()],
     verQuemEstaAceso,
   }
 }

@@ -162,6 +162,23 @@ describe('hostSession: o mapa de dentro do veículo', () => {
     // O mesmo mar com a camada Chão escondida dos jogadores: a recusa contaria que há água em volta do navio.
     const semOMar = (cena: HostWorld['open']): HostWorld['open'] => ({ ...cena, map: { ...cena.map, versaoDasCamadas: 2, ocultasDoJogador: ['chao'] } })
     expect(recusa(naMesa.pedir('c-ana', 'isca-dentro-saida', { ...dentro, open: semOMar(dentro.open), background: dentro.background.map(semOMar) }))).toBeNull()
+
+    // A única terra está atrás de uma parede que a zona oculta esconde: ela desembarca lá, e não na água do lado de cá.
+    const comATerra = [[0, 0], [2000, 0], [2000, 1000], [1200, 1000], [1200, 1300], [2000, 1300], [2000, 2000], [0, 2000]].map(([x, y]) => ({ x, y }))
+    const comTerra = (zona: boolean): HostWorld => ({
+      ...dentro,
+      open: {
+        ...dentro.open,
+        map: {
+          ...dentro.open.map,
+          aguas: (dentro.open.map.aguas ?? []).map((agua) => ({ ...agua, pontos: comATerra })),
+          walls: [{ id: 'isca-parede', x1: 1200, y1: 900, x2: 1200, y2: 1400, blocksLight: true, blocksMove: true, door: null }],
+          concealZones: zona ? [{ id: 'z', name: 'isca-zona', revealed: false, points: [{ x: 1160, y: 850 }, { x: 1600, y: 850 }, { x: 1600, y: 1450 }, { x: 1160, y: 1450 }] }] : [],
+        },
+      },
+    })
+    expect(recusa(naMesa.pedir('c-ana', 'isca-dentro-saida', comTerra(false))), 'a parede à vista segura').toBe('sem_saida')
+    expect(naMesa.pedir('c-ana', 'isca-dentro-saida', comTerra(true)).applyTransfer?.x, 'atrás da parede que ela não vê').toBeGreaterThan(1200)
   })
 
   it('o fio: quem está dentro não recebe nome, id nem posição da cena de fora, e quem está na rua não recebe lotação nem quem está dentro', () => {

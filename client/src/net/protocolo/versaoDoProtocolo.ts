@@ -418,6 +418,10 @@
  * `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.voltar` e `cassino.sair`. Página antiga
  * ignora; mestre antigo recusa (`error invalid_message`) e nenhuma ficha se gasta.
  *
+ * 27/12/2026 (o keno, `protocoloDoKeno.ts`), tudo aditivo. O painel abre pela `cassino.maquina`, com `peca` 'keno' e o campo novo
+ * `dourada`. Mestre -> jogador, só a quem o abriu: `keno.mesa` e `keno.sorteio`. Jogador -> mestre: `keno.apostar`, `keno.tirar` e
+ * `keno.vi`. A página antiga não conhece a peça e não a abre; o mestre antigo nunca a manda.
+ *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e
@@ -468,5 +472,9 @@
  *
  * 27/12/2026 (o caminho do veículo de disco), aditivo. `token.move.trilha` vai também no arrasto dele, com o giro em 0: o mestre
  * só a desenha, e o passo continua reto. O mestre antigo a ignora; sem ela, ele desliza em linha reta.
+ *
+ * 27/12/2026 (os marcados da mira), aditivo. `batalha.mira` leva `alvos`, as fichas que a jogadora marcou, até `ALVOS_MAX`: o
+ * mestre pinta de vermelho a casa delas no mapa dele. Não vão em `batalha.miraNaMesa`: os outros jogadores seguem sem saber
+ * quem ela mira. O mestre antigo os ignora; a página antiga não os manda, e o mestre vê só as casas, como era.
  */
 export const PROTOCOL_VERSION = 1

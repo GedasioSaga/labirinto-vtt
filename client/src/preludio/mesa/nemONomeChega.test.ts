@@ -209,15 +209,21 @@ const comOCanhao = (map: MapData): MapData => ({
 /** O caça-níqueis encostado na Ana, com o item do verbete oculto junto do prêmio grande, do jeito que ele está no Acervo. Não conta entre as coisas postas. */
 const CACA_NIQUEIS: Prop = { id: 'caca-niqueis', src: '', x: 225, y: 175, width: 50, height: 50, rotation: 0, linkedMapPath: null, mobilia: 'cacaNiquelAntigo' }
 const PINO_DO_CASSINO = 'pino-do-cassino'
+/** O painel de keno, com o mesmo prêmio: a rodada é da mesa inteira, e a cartela tem mensagens só dela. */
+const PAINEL_DE_KENO: Prop = { ...CACA_NIQUEIS, id: 'painel-de-keno', width: 150, mobilia: 'painelDeKeno' }
+const PINO_DO_KENO = 'pino-do-keno'
 const PREMIO_DO_ACERVO = { id: 'item_verbete_vb-item', nome: 'ISCA-ITEM', descricao: 'ISCA-TEXTO' }
 const APOSTA = { valor: 1, linhas: 1 }
 /** Onde cada rolo para, para toda puxada sair com o prêmio grande: procurado nas fitas de verdade. */
 const PARADAS = [0, 1, 2].map((rolo) => Array.from({ length: 200 }, (_, i) => i / 200).find((onde) => girar('antigo', 'cassino', APOSTA, 0, () => onde).giro.rodadas[0]?.janela[rolo]?.[1] === 'sete') ?? 0)
 const comOCassino = (map: MapData): MapData => ({
   ...map,
-  props: [...map.props, CACA_NIQUEIS],
+  props: [...map.props, CACA_NIQUEIS, PAINEL_DE_KENO],
   tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, moedas: 50 } : um)),
-  desafios: [{ ...novoDesafio(PINO_DO_CASSINO, 'cassino', { tipo: 'objeto', propId: CACA_NIQUEIS.id }), minigame: { ...cassinoDaPeca('antigo'), premioItemId: PREMIO_DO_ACERVO.id } }],
+  desafios: [
+    { ...novoDesafio(PINO_DO_CASSINO, 'cassino', { tipo: 'objeto', propId: CACA_NIQUEIS.id }), minigame: { ...cassinoDaPeca('antigo'), premioItemId: PREMIO_DO_ACERVO.id } },
+    { ...novoDesafio(PINO_DO_KENO, 'cassino', { tipo: 'objeto', propId: PAINEL_DE_KENO.id }), minigame: { ...cassinoDaPeca('keno'), premioItemId: PREMIO_DO_ACERVO.id } },
+  ],
   cassino: { modo: 'moedas', contas: [{ de: 'ana', nome: 'ana', compradas: 500 }] },
 })
 
@@ -349,7 +355,7 @@ const postas = () => [
   ...mapaPosto.pins.map((pin) => ({ id: pin.id, falaId: pin.falas?.[0]?.id ?? 'sem-fala' })),
   ...mapaPosto.props.map((prop) => ({ id: prop.id, falaId: 'sem-fala' })),
   ...mapaPosto.tokens.filter((um) => um.nomeDoVerbete !== undefined).map((um) => ({ id: um.id, falaId: 'sem-fala' })),
-  ...[PINO_DO_CASSINO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
+  ...[PINO_DO_CASSINO, PINO_DO_KENO, ...COM_O_ITEM_DO_ACERVO, ...JAULAS.map((um) => um.id)].map((id) => ({ id, falaId: 'sem-fala' })),
 ]
 
 /** O valor de cada parâmetro dos métodos da sessão, pelo NOME dele. Nome que não está aqui derruba o teste. */
@@ -477,6 +483,9 @@ const daAna = (sala: Sala, raw: Record<string, unknown>) => {
   sala.guardar(resposta)
   return resposta
 }
+/** A cartela na rodada que o painel mostrou à Ana. */
+const naCartela = (coisa: { id: string }, sala: Sala) => ({ ...naMaquina(coisa, sala), pinId: PINO_DO_KENO, rodada: /"type":"keno\.mesa",[^}]*"rodada":"([^"]+)"/.exec(sala.saidas.join())?.[1], numeros: [1, 2, 3] })
+const GESTOS_NO_KENO = ['keno.apostar', 'keno.tirar', 'keno.vi']
 const GESTOS_NA_MAQUINA = ['cassino.girar', 'cassino.comprar', 'cassino.vender', 'cassino.pilha', 'cassino.voltar', 'cassino.sair']
 /** O que cada mensagem pede além do corpo de cima. */
 const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala) => Record<string, unknown>>> = {
@@ -517,6 +526,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, naMaquina])),
+  ...Object.fromEntries(GESTOS_NO_KENO.map((type) => [type, naCartela])),
 }
 /** O que a Ana faz antes, para o pedido não morrer na porta. */
 const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
@@ -524,6 +534,7 @@ const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
   'objeto.venceu': (sala) => void daAna(sala, { type: 'objeto.abrir', propId: 'bau' }),
   'canhao.atirar': (sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'canhao.pegar', propId: CANHAO.id }, sala.mundo())),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_CASSINO }, sala.mundo()))])),
+  ...Object.fromEntries(GESTOS_NO_KENO.map((type) => [type, (sala: Sala) => sala.guardar(sala.s.handleMessage('c-ana', { type: 'cassino.pedir', pinId: PINO_DO_KENO }, sala.mundo()))])),
 }
 /** Mensagens que nada do Prelúdio alcança, uma a uma, com o porquê. Mensagem nova não está aqui nem acima: o teste cai. */
 const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {

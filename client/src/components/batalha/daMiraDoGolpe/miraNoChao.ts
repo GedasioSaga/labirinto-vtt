@@ -6,6 +6,7 @@
 
 import { pegadaDaCasa, type Casa, type LadoDaMira } from '../../../lib/batalha/area'
 import { usaDirecao } from '../../../lib/batalha/alcance/forma'
+import { ALVOS_MAX } from '../../../lib/batalha/combate'
 import type { MiraNoMapa } from '../../../stores/batalha/miraNoMapa'
 import type { AlvoNaMira, GolpeNaTela } from '../dadosDoMenu'
 import { acaoDaMiraDoGolpe } from './textosDaMira'
@@ -28,6 +29,7 @@ export function miraParaOChao(ctx: ContextoDaMiraNoChao): MiraNoMapa {
   const { golpe, alvos, marcados, quemUsaId, forma, ponto, centroId } = ctx
   const fichaDe = (tokenId: string) => alvos.find((alvo) => alvo.tokenId === tokenId)?.naGrade?.ficha ?? null
   const centro = golpe.area?.centro === 'ponto' && ponto !== null ? pegadaDaCasa(ponto) : golpe.area?.centro === 'alvo' && centroId !== null ? fichaDe(centroId) : null
+  const outros = marcados.filter((tokenId) => tokenId !== quemUsaId)
   const mira: MiraNoMapa = {
     tokenId: quemUsaId,
     forma,
@@ -37,8 +39,8 @@ export function miraParaOChao(ctx: ContextoDaMiraNoChao): MiraNoMapa {
     acendeQuemUsa: ctx.acendeQuemUsa,
     mapa: ctx.mapa,
     centro,
-    alvos: marcados.flatMap((tokenId) => {
-      const ficha = tokenId === quemUsaId ? null : fichaDe(tokenId)
+    alvos: outros.flatMap((tokenId) => {
+      const ficha = fichaDe(tokenId)
       return ficha === null ? [] : [ficha]
     }),
     fichas: alvos.flatMap((alvo) => (alvo.naGrade === undefined ? [] : [alvo.naGrade.ficha])),
@@ -50,6 +52,7 @@ export function miraParaOChao(ctx: ContextoDaMiraNoChao): MiraNoMapa {
       acao,
       ...(golpe.area?.centro === 'ponto' && ponto !== null ? { ponto } : {}),
       ...(golpe.area?.centro === 'alvo' && centroId !== null ? { centroId } : {}),
+      ...(outros.length === 0 ? {} : { alvos: outros.slice(0, ALVOS_MAX) }),
     }
   }
   return mira

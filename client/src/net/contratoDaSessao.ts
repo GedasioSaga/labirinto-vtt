@@ -33,7 +33,7 @@ import type { JogoDeMesaMesaMessage } from './protocoloDoJogoDeMesa'
 import type { IdDoJogo, OpcoesDaPartida } from '../lib/jogosDeMesa/contrato'
 import type { PuzzleAoVivo } from './puzzleNoHost'
 import type { PointActionAnswer } from '../lib/pointActions'
-import type { MiraNaMesaNoFio } from './protocoloDaBatalha'
+import type { MiraNaMesaNoFio, MiraNaTelaDoMestre } from './protocoloDaBatalha'
 import type { SavedGroupFog, SavedSeat, SavedSeatExploration, SavedSeatNotes } from '../lib/savedTable'
 import type { DestinoDaImagem, ImagemDoChat, RecusaDaImagem } from '../regras/imagemDoChat'
 import type { ComNarracao } from '../regras/narracao'
@@ -41,6 +41,7 @@ import type { AlvoDaNevoa, EscopoDaNevoa, ResultadoDoReinicio } from '../regras/
 import type { VistoPelosJogadores } from '../regras/salaSecretaApagada'
 import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { SessaoDoVolante } from './sessao/volanteNaSessao'
+import type { SessaoDoKeno } from './sessao/kenoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
 import type { TradeProposal } from '../lib/troca'
 import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, CaravanArrival, CaravanFollow, EntradaComConta, EntregaDoNpc, GatherArrival, HeldTokens, HostMapSource, HostResult, HostWorld, LoanTerms, MapChangeCause, MasterCall, MasterChatState, PartesDoBroadcast, PinClueState, PlayerInfo, PlayerNoteDelivery, SecretCheckState, TradeProposeRefusal, TravelRequestStatus } from './hostSession'
@@ -66,7 +67,7 @@ export interface ImagemDoJogador {
   imagem: ImagemDoChat
 }
 
-export interface HostSession extends SessaoDoVolante {
+export interface HostSession extends SessaoDoVolante, SessaoDoKeno {
   handleMessage(clientId: string, raw: unknown, source: HostMapSource): HostResult
   /**
    * CONTAS DOS JOGADORES: a entrada de quem a ponte JÁ conferiu (nome + PIN ou
@@ -142,7 +143,7 @@ export interface HostSession extends SessaoDoVolante {
    */
   miraDoMestre(mira: MiraNaMesaNoFio | null, world: HostWorld): HostResult
   /** Fase D: as miras abertas dos jogadores, para a tela do mestre; a mesma lista enquanto nada muda. */
-  mirasDosJogadores(): readonly MiraNaMesaNoFio[]
+  mirasDosJogadores(): readonly MiraNaTelaDoMestre[]
   kick(clientId: string): HostResult
   /**
    * "É ela" da pergunta "Ana voltou?": a conexão de `playerId` (quem entrou

@@ -2,7 +2,7 @@ import { maximoComposto, valorDoRank } from '../ajusteDaFicha'
 import { ATRIBUTO_PADRAO_DO_ATAQUE, CAMPO_DO_DANO, armaSoDeEfeito, atributoDoAtaque, danoDoAtaque, type LeituraDoDano } from '../batalha/formula'
 import { danoDaTecnica } from '../batalha/leituraDaTecnica'
 import { cartaoMontado, formulaDoDanoDasPecas } from '../batalha/mecanica/leitura'
-import { armasDe, ehOverload, lerAcao, lerCusto, recursoDoCusto, recursoDoEscudo, tecnicasComForma, CAMPO_DA_ACAO, CAMPO_DO_CUSTO } from '../batalha/leituraDaFicha'
+import { armasDe, balaDoPedido, ehOverload, lerAcao, lerCusto, recursoDoCusto, recursoDoEscudo, tecnicasComForma, CAMPO_DA_ACAO, CAMPO_DO_CUSTO, type ArmaDaFicha } from '../batalha/leituraDaFicha'
 import { fatorDaSaida, saidasPossiveis } from '../batalha/reacao'
 import { forcaDe, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../personagem'
 import { rankDoValor, rotuloDoRank, type RecursoDoSistema, type SistemaDeRpg } from '../sistemaDeRpg'
@@ -143,17 +143,18 @@ function escudoDe(personagem: Personagem, sistema: SistemaDeRpg): number | null 
 /**
  * Construtor C8: o dano do Atacar com a arma, como o host conta. A montada vai
  * pelas peças (o Dano em texto dela é só descrição); a de texto, pelo Atacar
- * de sempre ("Nada" no Soma no ataque = sem dano).
+ * de sempre ("Nada" no Soma no ataque = sem dano), com a bala que sai sem escolha (a do pente, B07).
  */
-function danoDoAtacar(personagem: Personagem, sistema: SistemaDeRpg, arma: CartaoDaFicha | null): LeituraDoDano {
-  return arma !== null && cartaoMontado(arma) ? danoDaTecnica(arma, { personagem, sistema, arma }) : danoDoAtaque({ personagem, sistema, arma, vidaDoAlvo: null })
+function danoDoAtacar(personagem: Personagem, sistema: SistemaDeRpg, arma: ArmaDaFicha | null): LeituraDoDano {
+  if (arma !== null && cartaoMontado(arma)) return danoDaTecnica(arma, { personagem, sistema, arma })
+  return danoDoAtaque({ personagem, sistema, arma, vidaDoAlvo: null }, arma === null ? null : balaDoPedido(arma, undefined))
 }
 
 /** O Atacar como o menu da vez oferece: uma tira por arma; sem arma, o desarmado (Força). */
 function ataquesDe(personagem: Personagem, sistema: SistemaDeRpg): GolpeDaFicha[] {
   // Construtor C8: a arma que não dá dano (a só de efeito, "Nada" no Soma no ataque; a montada sem peça de dano, o Boomerang) fica fora da conta.
-  const daDano = (arma: CartaoDaFicha): boolean => (cartaoMontado(arma) ? danoDoAtacar(personagem, sistema, arma).tipo !== 'semDano' : !armaSoDeEfeito(arma))
-  const armas: (CartaoDaFicha | null)[] = armasDe(personagem).filter(daDano)
+  const daDano = (arma: ArmaDaFicha): boolean => (cartaoMontado(arma) ? danoDoAtacar(personagem, sistema, arma).tipo !== 'semDano' : !armaSoDeEfeito(arma))
+  const armas: (ArmaDaFicha | null)[] = armasDe(personagem).filter(daDano)
   return (armas.length === 0 ? [null] : armas).map((arma) => {
     const lido = danoDoAtacar(personagem, sistema, arma)
     const nome = arma === null ? NOME_DO_ATAQUE : `${NOME_DO_ATAQUE} (${arma.nome})`

@@ -23,7 +23,9 @@ import { esquecerDeixadas, fecharPartidaDeMesa, voltarAPropriaPartida } from '..
 import { pescaAceitaPronto, pescaNaAgua, registrarLance } from '../estadoDaPesca'
 import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
-import { CASSINO_BATALHA_AVISO_MS, CASSINO_DESISTE_MS, CASSINO_REPETE_MS, pararDeEsperar, type CassinoDoJogador } from '../estadoDoCassino'
+import type { KenoPlayerMessage } from '../../net/protocoloDoKeno'
+import type { PedidoDoKeno } from '../estadoDoKeno'
+import { CASSINO_BATALHA_AVISO_MS, CASSINO_DESISTE_MS, CASSINO_REPETE_MS, desistirDoKeno, estouNaPeca, pararDeEsperar, type CassinoDoJogador } from '../estadoDoCassino'
 import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
@@ -98,6 +100,9 @@ export type PedidosDosMinigames = Pick<
   | 'girarNoCassino'
   | 'trocarNoCassino'
   | 'pilhaDoCassino'
+  | 'apostarNoKeno'
+  | 'tirarDoKeno'
+  | 'viOKeno'
   | 'fecharCassino'
   | 'pedirPesca'
   | 'prontoPesca'
@@ -155,6 +160,31 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       clearInterval(repetir)
       const agora = noAr()
       if (agora !== null) ctx.setState({ cassino: pararDeEsperar(agora) })
+    }, CASSINO_DESISTE_MS)
+    return true
+  }
+
+  /** A cartela sai para a rodada que está na tela, um pedido por vez. Repetir é seguro: a mesma cartela só troca a de antes. */
+  function pedirNoKeno(pedido: PedidoDoKeno): boolean {
+    const cassino = ctx.state.cassino
+    const mesa = cassino?.keno?.mesa
+    if (cassino?.keno === undefined || mesa === undefined || cassino.keno.pedido !== undefined) return false
+    const { sessao, convite: { pinId, tokenId }, recusa: _recusa, ...resto } = cassino
+    const { rodada } = mesa
+    const msg: KenoPlayerMessage = pedido.tipo === 'tirar' ? { type: 'keno.tirar', sessao, rodada } : { type: 'keno.apostar', sessao, rodada, pinId, tokenId, numeros: [...pedido.numeros], valor: pedido.valor }
+    if (!ctx.send(msg)) return false
+    const saiu = { ...pedido, rodada }
+    const { tarde: _tarde, ...keno } = cassino.keno
+    ctx.setState({ cassino: { ...resto, sessao, convite: cassino.convite, keno: { ...keno, pedido: saiu } } })
+    const noAr = (): CassinoDoJogador | null => {
+      const agora = ctx.state.cassino
+      return agora?.keno?.pedido === saiu ? agora : null
+    }
+    const repetir = setInterval(() => (noAr() === null ? clearInterval(repetir) : ctx.send(msg)), CASSINO_REPETE_MS)
+    setTimeout(() => {
+      clearInterval(repetir)
+      const agora = noAr()
+      if (agora !== null) ctx.setState({ cassino: desistirDoKeno(agora) })
     }, CASSINO_DESISTE_MS)
     return true
   }
@@ -423,7 +453,10 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     entrarNoCassino() {
       const cassino = ctx.state.cassino
-      if (cassino?.perguntando === true) ctx.setState({ cassino: { ...cassino, perguntando: false } })
+      if (cassino?.perguntando !== true) return
+      ctx.setState({ cassino: { ...cassino, perguntando: false } })
+      // O mestre precisa saber já, e não na primeira aposta: a rodada do keno espera por quem está na mesa.
+      ctx.enviarCassino(estouNaPeca(cassino))
     },
 
     girarNoCassino({ valor, linhas }) {
@@ -436,6 +469,19 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     pilhaDoCassino() {
       return gestoNoCassino((comum) => ({ type: 'cassino.pilha', ...comum }))
+    },
+
+    apostarNoKeno({ numeros, valor }) {
+      return pedirNoKeno({ tipo: 'apostar', numeros, valor })
+    },
+
+    tirarDoKeno() {
+      return pedirNoKeno({ tipo: 'tirar' })
+    },
+
+    viOKeno(rodada) {
+      const cassino = ctx.state.cassino
+      if (cassino !== undefined) ctx.send({ type: 'keno.vi', sessao: cassino.sessao, rodada })
     },
 
     fecharCassino(porque) {

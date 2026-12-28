@@ -20,6 +20,7 @@ import type { LivroHostMessage } from '../protocoloDoLivro'
 import type { DancaHostMessage } from '../protocoloDaDanca'
 import type { AlquimiaHostMessage } from '../protocoloDaAlquimia'
 import type { CassinoHostMessage } from '../protocoloDoCassino'
+import type { KenoHostMessage } from '../protocoloDoKeno'
 import type { PescaHostMessage } from '../protocoloDaPesca'
 import type { ObjetoHostMessage } from '../protocoloDoObjeto'
 import type { PuzzleHostMessage } from '../protocoloDoPuzzle'
@@ -255,6 +256,8 @@ export type HostMessage =
   | AlquimiaHostMessage
   // CASSINO: a peça aberta, a puxada já paga, a conta dela, a recusa e a festa no mapa (`protocoloDoCassino.ts`).
   | CassinoHostMessage
+  // KENO: a rodada aberta, com as contagens e a cartela dela, e o sorteio (`protocoloDoKeno.ts`).
+  | KenoHostMessage
   // MINIGAME DE PESCA: convite, estado, pausa e encerramento (`protocoloDaPesca.ts`).
   | PescaHostMessage
   // BAÚ, CAIXA E BARRIL: o jogo, o desfecho e a recusa (`protocoloDoObjeto.ts`).

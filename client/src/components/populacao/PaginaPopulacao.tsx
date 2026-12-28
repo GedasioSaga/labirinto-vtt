@@ -4,6 +4,7 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { cidadesDaCampanha, quantosComNome, sessaoDaCampanha } from '../../stores/aventura/seletores'
 import { acompanharAPagina, desfazerNaPagina, podeDesfazerNaPagina, podeRefazerNaPagina, refazerNaPagina, useDesfazerDaPagina } from '../../stores/desfazerDaPagina'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
+import { EVENTOS_NA_CIDADE } from '../../regras/populacao/chaveDosEventos'
 import { EPOCAS, type Epoca } from '../../types/mapa/epoca'
 import type { Cidade } from '../../types/populacao'
 import { Balao } from '../grimorio/Balao'
@@ -20,8 +21,10 @@ import { FolhaDoLivro, TituloDaPagina } from '../livro/FolhaDoLivro'
 import { IconeDoLivro } from '../livro/icones'
 import type { PaginaExtraDoMestre } from '../livro/LivroDoMestre'
 import { CensoDaCidade } from './CensoDaCidade'
+import { EventosDaCidade } from './EventosDaCidade'
 import { GenteSemZona } from './GenteSemZona'
 import { ApagarComConfirmacao, CampoDoNome, ListaDasZonas } from './ListaDasZonas'
+import { OndeCadaUmEsta } from './OndeCadaUmEsta'
 import {
   AVISO_DO_TETO_DE_CIDADES,
   DICA_DA_SESSAO,
@@ -274,11 +277,13 @@ function ConteudoDaPopulacao() {
           <FichaDaPagina id="pop-cidade" titulo={cidade.nome || 'Cidade'} icone="casa" padrao resumo={NOME_DA_EPOCA[cidade.epoca]}>
             <DadosDaCidade key={cidade.id} cidade={cidade} />
           </FichaDaPagina>
+          {EVENTOS_NA_CIDADE && <EventosDaCidade cidade={cidade} />}
+          <OndeCadaUmEsta cidade={cidade} />
           <FichaDaPagina id="pop-zonas" titulo="Zonas" icone="chao" padrao resumo={quantos(cidade.zonas.length, 'zona', 'zonas')}>
             <ListaDasZonas key={cidade.id} cidade={cidade} />
           </FichaDaPagina>
           <GenteSemZona cidade={cidade} />
-          <FichaDaPagina id="pop-censo" titulo="Censo" icone="grupo" padrao resumo={`${quantosComNome(cidade)} com nome`}>
+          <FichaDaPagina id="pop-censo" titulo="Censo" icone="grupo" padrao lazy resumo={`${quantosComNome(cidade)} com nome`}>
             <CensoDaCidade cidade={cidade} />
           </FichaDaPagina>
         </Fichas>

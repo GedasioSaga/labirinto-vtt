@@ -2,7 +2,7 @@
  * A FESTA EM PARTES (26/12/2026): o que acontece depois do último rolo, em quanto tempo e com que força. O mestre liga, desliga
  * e dosa cada parte no painel; a tela dela, o mapa dos outros e o relógio do mestre leem os mesmos números daqui. Ausente = 100%.
  */
-import type { Giro, TamanhoDaFesta } from './maquinas'
+import type { TamanhoDaFesta } from './maquinas'
 
 /** Som, festa e cada parte dela, em por cento. Zero = desligado. */
 export const FORCA_CHEIA = 100
@@ -44,7 +44,8 @@ const PAUSA_MS = 1000
 const CONTAGEM_MS: Readonly<Record<TamanhoDaFesta, number>> = { nada: 0, devolveu: 0, pequeno: 0, bom: 600, otimo: 1800, grande: 4400 }
 const DEPOIS_DA_CONTAGEM_MS: Readonly<Record<TamanhoDaFesta, number>> = { nada: 0, devolveu: 0, pequeno: 700, bom: 1200, otimo: 2000, grande: 3800 }
 
-export const pausaDaFestaMs = (giro: Pick<Giro, 'grande'>, forca: number): number => (giro.grande === undefined ? 0 : Math.round(PAUSA_MS * forca))
+/** Serve ao giro da máquina e à cartela do keno: os dois dizem `grande` só quando o prêmio grande saiu. */
+export const pausaDaFestaMs = (giro: { readonly grande?: unknown }, forca: number): number => (giro.grande === undefined ? 0 : Math.round(PAUSA_MS * forca))
 export const contagemMs = (tamanho: TamanhoDaFesta, forca: number): number => Math.round(CONTAGEM_MS[tamanho] * forca)
 export const duracaoDaFesta = (tamanho: TamanhoDaFesta, contagem: number): number => contagemMs(tamanho, contagem) + DEPOIS_DA_CONTAGEM_MS[tamanho]
 

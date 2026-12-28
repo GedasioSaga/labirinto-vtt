@@ -8,10 +8,24 @@ import type { BoxedRing } from './caixas'
 import { roomHasRoof } from '../roomOps'
 import type { SalaSecreta } from './tiposDaVista'
 import { pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from '../roomNesting'
+import { cortesPorLista } from './cortesDaZona'
 
 /** Zonas ocultas ativas (`?? []`: mapa montado fora do deserializeMap pode vir sem o campo). */
 export function activeConcealZones(map: MapData): ConcealZone[] {
   return (map.concealZones ?? []).filter((z) => !z.revealed && z.points.length >= 3)
+}
+
+const zonasDeCadaUma = cortesPorLista<ConcealZone>()
+
+/**
+ * O mapa sem as zonas que o mestre abriu SÓ a esta jogadora ("Revelar para…"): na tela dela não escondem nada, e o que há lá
+ * segura o passo dela como em volta. Nenhuma aberta a ela: o mesmo mapa.
+ */
+export function semAsZonasAbertasA(map: MapData, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>): MapData {
+  const abertas = activeConcealZones(map).filter((z) => secretReveals.get(z.id)?.has(playerId) === true)
+  if (abertas.length === 0) return map
+  const ids = new Set(abertas.map((z) => z.id))
+  return { ...map, concealZones: zonasDeCadaUma(map.concealZones, [...ids].join(), (zonas) => zonas.filter((z) => !ids.has(z.id))) }
 }
 
 /**
