@@ -5,14 +5,14 @@
  * confirmação serve para gastar o golpe. No golpe de ALVO ESCOLHIDO, confirmar o alvo longe continua valendo nele (22/11/2026).
  */
 import { describe, expect, it } from 'vitest'
-import { golpesDeHabilidade, type AlvoNaMira } from '../../components/batalha/dadosDoMenu'
-import { textoDoForaDoAlcance, todosQueSaemAoMandar } from '../../components/batalha/regraDaMira'
+import { golpesDeHabilidade, type AlvoNaMira, type GolpeNaTela } from '../../components/batalha/dadosDoMenu'
+import { foraDaMira, textoDoForaDoAlcance, todosQueSaemAoMandar } from '../../components/batalha/regraDaMira'
 import type { Casa } from '../../lib/batalha/area'
 import type { PedidoDeAcao } from '../../lib/batalha/combate'
 import type { MesaDaBatalha } from '../../lib/batalha/mesa'
 import { combatentesIniciais, type AutorDaAcao } from '../../lib/batalha/turnos'
 import { brakka, comAs, comDano, rosa, SISTEMA_DO_LABORATORIO, tecnica } from '../../lib/laboratorio/personas.testkit'
-import { numeroDaFicha, type Personagem } from '../../lib/personagem'
+import { novoCartao, numeroDaFicha, type Personagem } from '../../lib/personagem'
 import { lutadoresDe } from '../../lib/treino/fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from '../../lib/treino/mesaEmMemoria'
 import { criarBatalhaStore } from '../batalhaFabrica'
@@ -21,6 +21,7 @@ const CENA = 'cena_da_area'
 const MESTRE: AutorDaAcao = { tipo: 'mestre' }
 const GRANADA = 'Granada de Teste'
 const TIRO = 'Tiro Curto'
+const LINHA = 'Corte em Linha'
 const DANO = 30
 const LUGARES: Readonly<Record<string, Casa>> = { Rosa: { col: 2, row: 5 }, Cabo: { col: 6, row: 5 }, Espectro: { col: 10, row: 5 }, 'Capanga A': { col: 12, row: 5 } }
 const NO_CABO = { col: 6, row: 5 }
@@ -29,6 +30,8 @@ const NO_VAZIO = { col: 6, row: 1 }
 const fichaDaRosa: Personagem = comAs({ ...rosa.ficha, tipo: 'jogador' }, [
   tecnica(GRANADA, rosa.ficha, (golpe) => ({ ...golpe, alvo: { quem: 'inimigos', forma: { tipo: 'raio', casas: 1, centro: 'ponto' }, alcance: 6 }, dano: comDano(golpe, DANO), efeitos: [{ tipo: 'selo', nome: 'Atordoado', duracao: 2 }] })),
   tecnica(TIRO, rosa.ficha, (golpe) => ({ ...golpe, alvo: { ...golpe.alvo, alcance: 3 }, dano: comDano(golpe, DANO) })),
+  // Só com o alcance em linha, sem as peças: o golpe não tem área, e vale em quem foi escolhido.
+  { ...novoCartao(LINHA), campos: { acao: 'Ação Simples', custo: '-', dano: String(DANO) }, alcance: { tipo: 'linha', ate: 4 } },
 ])
 const capanga = (nome: string): Personagem => ({ ...brakka.ficha, id: `ficha_${nome}`, nome, tipo: 'npc' })
 
@@ -60,7 +63,7 @@ function luta() {
     const cartao = Object.values(fichaDaRosa.abas).flat().find((candidato) => candidato.nome === tecnicaPedida)
     if (cartao === undefined) throw new Error(`a Rosa não tem ${tecnicaPedida}`)
     // Com Surpresa ninguém reage: o dano cai na hora.
-    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: cartao.id, armaId: null, alvos: alvos.map((nome) => ({ tokenId: tokenDe(nome), dano: DANO })), surpresa: true, perfurante: false, foraDoAlcance: true, ...(ponto === null ? {} : { ponto }) }
+    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: cartao.id, armaId: null, alvos: alvos.map((nome) => ({ tokenId: tokenDe(nome), dano: DANO })), surpresa: true, perfurante: false, custo: null, acao: null, foraDoAlcance: true, ...(ponto === null ? {} : { ponto }) }
     const vez = { cartaId: daRosa.id, rodada: turnos.rodada }
     return loja.getState().agir(CENA, MESTRE, vez, pedido) || (loja.getState().motivoDoAgir(CENA, MESTRE, vez, pedido) ?? 'recusado')
   }
@@ -70,14 +73,26 @@ function luta() {
   return { cena, tokenDe, recurso, golpear, perderam, vidas, comSelo }
 }
 
-/** A pergunta "usar mesmo assim?" como a mira da Rosa a escreve. */
-function pergunta(tecnicaPedida: string, marcados: readonly string[], ponto: Casa | null): string {
+/** O golpe da Rosa e as fichas do mapa, como a mira os lê. */
+function naMira(tecnicaPedida: string): { golpe: GolpeNaTela; alvos: AlvoNaMira[] } {
   const golpe = golpesDeHabilidade(fichaDaRosa, SISTEMA_DO_LABORATORIO, undefined, null, null).find((candidato) => candidato.nome === tecnicaPedida)
   if (golpe === undefined) throw new Error(`o menu não trouxe ${tecnicaPedida}`)
   const naGrade = (nome: string) => ({ ficha: { ...(LUGARES[nome] ?? NO_VAZIO), tamanho: 1 }, deQuemAge: { ...(LUGARES.Rosa ?? NO_VAZIO), tamanho: 1 }, frente: null })
   const alvos = Object.keys(LUGARES).map((nome): AlvoNaMira => ({ tokenId: nome, nome, lado: nome === 'Rosa' ? 'eu' : 'outro', caiu: false, naGrade: naGrade(nome) }))
+  return { golpe, alvos }
+}
+
+/** A pergunta "usar mesmo assim?" como a mira da Rosa a escreve. */
+function pergunta(tecnicaPedida: string, marcados: readonly string[], ponto: Casa | null): string {
+  const { golpe, alvos } = naMira(tecnicaPedida)
   const fora = todosQueSaemAoMandar(golpe, alvos, { marcados, direcao: null, ponto, centroId: null })
   return textoDoForaDoAlcance(fora, alvos, golpe, marcados)
+}
+
+/** O que a linha do alvo diz na mira, no lugar do "chega N". */
+function naLinhaDoAlvo(tecnicaPedida: string, nome: string, ponto: Casa | null): string | undefined {
+  const { golpe, alvos } = naMira(tecnicaPedida)
+  return foraDaMira(golpe, alvos, { marcados: [nome], direcao: 'leste', ponto, centroId: null }).get(nome)
 }
 
 describe('B34: "usar mesmo assim" num golpe de área', () => {
@@ -114,5 +129,14 @@ describe('B34: "usar mesmo assim" num golpe de área', () => {
     expect(perderam(antes)).toEqual(['Espectro'])
     expect(cena().registro.find((candidata) => candidata.tipo === 'habilidade')?.texto).toContain('fora do alcance')
     expect(pergunta(TIRO, ['Espectro'], null)).toBe('Espectro está fora das casas acesas. O golpe sai e vale mesmo assim; o registro anota "(fora do alcance)".')
+  })
+
+  it('a linha do alvo diz o mesmo que o golpe: "fora da explosão" onde ele não pega, "fora do alcance" onde ele vale mesmo assim', () => {
+    const { golpear, perderam, vidas } = luta()
+    const antes = vidas()
+    expect(golpear(LINHA, ['Espectro'], null)).toBe(true)
+    expect(perderam(antes)).toEqual(['Espectro'])
+    expect([naLinhaDoAlvo(LINHA, 'Espectro', null), naLinhaDoAlvo(LINHA, 'Cabo', null)]).toEqual(['fora do alcance', undefined])
+    expect(naLinhaDoAlvo(GRANADA, 'Espectro', NO_CABO)).toBe('fora da explosão')
   })
 })

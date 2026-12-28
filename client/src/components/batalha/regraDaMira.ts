@@ -137,7 +137,8 @@ export function foraDaMira(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], esc
   if (semCentro) return new Map(marcados.map((tokenId) => [tokenId, TEXTO_SEM_O_CENTRO]))
   const fora = quemFicaForaNaMira({ formaDoAlcance: forma }, alvos, { ...escolha, marcados, direcao: ladoDoPedidoDaMira(golpe, alvos, escolha) })
   if (fora === null || fora.alvos.length === 0) return NINGUEM_FORA
-  const texto = textoDeQuemFicaFora(forma.tipo, golpe.area?.centro !== undefined)
+  // Sem área (a arma ou a técnica só com o alcance em linha), o golpe vale no alvo de fora, como a pergunta diz: ele está só longe.
+  const texto = golpe.area === undefined ? 'fora do alcance' : textoDeQuemFicaFora(forma.tipo, golpe.area.centro !== undefined)
   return new Map(fora.alvos.map((tokenId) => [tokenId, texto]))
 }
 
