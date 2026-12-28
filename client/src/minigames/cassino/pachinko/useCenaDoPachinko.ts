@@ -52,7 +52,7 @@ function soar(som: SomDaMaquina | null, evento: EventoDaMaquina, tique: number, 
 }
 
 const mesmaFesta = (a: VistaDaCena['festa'], b: VistaDaCena['festa']): boolean =>
-  a === b || (a !== null && b !== null && a.tipo === b.tipo && a.aberturas === b.aberturas && a.entraram === b.entraram && a.aberto === b.aberto && a.ganhou === b.ganhou)
+  a === b || (a !== null && b !== null && a.tipo === b.tipo && a.aberturas === b.aberturas && a.de === b.de && a.entraram === b.entraram && a.aberto === b.aberto && a.ganhou === b.ganhou)
 const mesmaVista = (a: VistaDaCena, b: VistaDaCena): boolean =>
   a.pronta === b.pronta && a.quintos === b.quintos && a.valor === b.valor && a.reservas === b.reservas && a.vazia === b.vazia && a.soAFesta === b.soAFesta && a.girando === b.girando && a.regras === b.regras && a.esperando === b.esperando && mesmaFesta(a.festa, b.festa)
 

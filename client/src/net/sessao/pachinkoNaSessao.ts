@@ -44,14 +44,22 @@ export function criarPachinkoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes
     return minigame?.jogo === 'cassino' && minigame.peca === 'pachinko' ? minigame : null
   }
 
-  /** As fichas, os números da ficha do mestre e a aposta mínima podem ter mudado desde a última bola. */
+  /** As fichas, os números da ficha do mestre e a aposta mínima podem ter mudado desde a última bola, e a máquina pode não estar mais lá. */
   const lerOMapa = (world: HostWorld): void => {
     for (const lugar of cassinoNoHost.naRodada('pachinko')) {
       const scene = allScenes(world).find(({ map }) => map.id === lugar.mapId)
+      if (scene === undefined) continue
       const minigame = pecaDaCena(scene, lugar.pinId)
-      const token = scene?.map.tokens.find(({ id }) => id === lugar.tokenId)
-      if (scene !== undefined && minigame !== null && token !== undefined) pachinkoNoHost.acertar(lugar, { minigame, cassino: scene.map.cassino, token })
+      const token = scene.map.tokens.find(({ id }) => id === lugar.tokenId)
+      if (minigame === null) pachinkoNoHost.semPeca(lugar)
+      else if (token !== undefined) pachinkoNoHost.acertar(lugar, { minigame, cassino: scene.map.cassino, token })
     }
+  }
+
+  const apagada = (playerId: string, world: HostWorld): boolean => {
+    const lugar = cassinoNoHost.naRodada('pachinko').find((um) => um.playerId === playerId)
+    const scene = allScenes(world).find(({ map }) => map.id === lugar?.mapId)
+    return lugar !== undefined && scene !== undefined && pecaDaCena(scene, lugar.pinId) === null
   }
 
   const mesasQueMudaram = (world: HostWorld): SaidaDoPachinko[] => {
@@ -93,6 +101,8 @@ export function criarPachinkoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes
     const motivo = msg.forca === null && !pachinkoNoHost.naFesta(playerId) ? null : porQueNaoLanca(playerId, aberta, world)
     // A foto vai antes do trecho: ele só faz sentido por cima da mesa certa.
     const fotos = mesasQueMudaram(world)
+    // Apagada, a foto já é a da mesa parada: com bola ou sem bola, nada mais anda aqui.
+    if (apagada(playerId, world)) return { outbound: [...fotos, ...recusar('sumiu').outbound] }
     const trecho = pachinkoNoHost.andar(playerId, msg, motivo)
     if (typeof trecho === 'string') return { outbound: [...fotos, ...recusar(trecho).outbound] }
     return { outbound: [...fotos, ...trecho, ...pachinkoNoHost.fotosQueMudaram()] }

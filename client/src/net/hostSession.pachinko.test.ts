@@ -167,6 +167,15 @@ const quintosDe = (de: string): number => quintosDaConta(cassino(), contaDe(de))
 /** O mestre mexe nas fichas de alguém no meio do jogo. */
 const darFichas = (de: string, para: (fichas: number) => number) =>
   useMapStore.setState(({ map }) => ({ map: { ...map, cassino: { ...map.cassino, contas: map.cassino?.contas?.map((conta) => (conta.de === de ? { ...conta, mentira: para(conta.mentira ?? 0) } : conta)) } } }))
+/** O mestre muda os números da máquina, ou a apaga do mapa (`null`), com ela jogando. */
+const mexerNaMaquina = (pachinko: OpcoesDoPachinko | null) =>
+  useMapStore.setState(({ map }) => ({
+    map: {
+      ...map,
+      props: map.props.filter(({ id }) => pachinko !== null || id !== 'maquina'),
+      desafios: map.desafios?.flatMap((desafio) => (desafio.id !== 'd1' || desafio.minigame?.jogo !== 'cassino' ? [desafio] : pachinko === null ? [] : [{ ...desafio, minigame: { ...desafio.minigame, pachinko } }])),
+    },
+  }))
 const mochilaDe = (id: string) => (useMapStore.getState().map.tokens.find((token) => token.id === id)?.mochila ?? []).map(({ nome }) => nome)
 
 beforeEach(() => useAdventureStore.getState().reset())
@@ -294,6 +303,38 @@ describe('o pachinko no fio e no mapa', () => {
     expect([quintosDe('ana'), mochilaDe('ana')]).toEqual([ana.mesa().quintos, [PREMIO_NA_MOCHILA]])
   })
 
+  it('a festa que volta é a mesma: quantas vezes o portão ia abrir, o que já rendeu e a conta inteira no fim, mesmo com o mestre mudando o número no meio', () => {
+    const m = sala(salao({ aberturas: 12 }))
+    const ana = m.pagina('ana')
+    ana.abre()
+    m.sorteGrande(true)
+    ana.joga(140, 52, () => ana.mesa().festa !== null)
+    m.sorteGrande(false)
+    ana.joga(300, 52, () => (ana.mesa().festa?.aberturas ?? 0) <= 9)
+    ana.joga(40, null, () => ana.mesa().bolas.length === 0)
+    const antes = structuredClone(ana.mesa().festa)
+    expect([antes?.tipo, antes?.aberturas, (antes?.ganhou ?? 0) > 0]).toEqual(['grande', 9, true])
+    ana.sai()
+    m.corre(3_000)
+    mexerNaMaquina({ aberturas: 6 })
+
+    ana.abre()
+    expect([ana.mesa().regras.aberturas, ana.mesa().festa]).toEqual([6, expect.objectContaining({ de: 12, aberturas: 9, ganhou: antes?.ganhou })])
+    expect(m.s.esperaDoPachinko(), 'só voltar não grava nada').toBeNull()
+    ana.joga(900, 52, () => ana.mesa().festa === null)
+    ana.acaba()
+    const noPortao = ana.eventos.reduce((soma, evento) => (evento.tipo === 'entrou' && evento.boca === 'portao' ? soma + evento.ganhou : soma), 0)
+    expect(ana.eventos.find(({ tipo }) => tipo === 'fim'), 'a soma do fim conta desde o começo').toEqual({ tipo: 'fim', festa: 'grande', ganhou: noPortao })
+    expect(quintosDe('ana')).toBe(ana.mesa().quintos)
+
+    // A festa que uma versão antiga guardou não diz de quantas era: conta do que falta, e abrir a máquina não a regrava.
+    const festa = { tipo: 'curta', aberturas: 4, entraram: 2, valor: APOSTA } as const
+    const antiga = sala({ ...salao(), cassino: { contas: [{ de: 'ana', nome: 'ana', mentira: SALDO, pachinko: { mentira: { festa } } }] } })
+    const deAntes = antiga.pagina('ana')
+    deAntes.abre()
+    expect([deAntes.mesa().festa, antiga.s.esperaDoPachinko()]).toEqual([expect.objectContaining({ ...festa, de: 4, ganhou: 0 }), null])
+  })
+
   it('a festa espera por quem não pode lançar: na pausa, sem fichas para uma bola, e com o convite do mestre ainda na tela', () => {
     const m = sala(salao())
     const ana = m.pagina('ana')
@@ -359,5 +400,15 @@ describe('o pachinko no fio e no mapa', () => {
     expect(ana.mesa().quintos).toBeGreaterThanOrEqual(antes + 500)
     ana.acaba()
     expect(quintosDe('ana')).toBe(ana.mesa().quintos)
+
+    // Apagada com bola no ar e giro na espera: o mestre acaba a conta na hora, e a mesa dela fica vazia.
+    m.batalha(false)
+    ana.joga(40, 52, () => ana.mesa().bolas.length > 1 && ana.mesa().giro !== null)
+    expect([ana.mesa().bolas.length > 1, ana.mesa().giro !== null]).toEqual([true, true])
+    mexerNaMaquina(null)
+    expect(m.recusaDe(ana.pede(null)), 'com bola ou sem bola').toBe('sumiu')
+    expect(vazia(ana.mesa()), 'nada mais corre').toBe(true)
+    ana.ouve(m.corre(10))
+    expect([quintosDe('ana'), m.s.esperaDoPachinko()]).toEqual([ana.mesa().quintos, null])
   })
 })

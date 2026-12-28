@@ -4,7 +4,7 @@ import { contaDaFicha, modoDasFichas, quintosDaConta } from '../regras/cassino/f
 import type { TamanhoDaFesta } from '../regras/cassino/maquinas'
 import type { NivelDoCassino } from '../regras/cassino/niveis'
 import { sortearGiro } from '../regras/cassino/pachinko/casa'
-import { andarTrecho, conferencia, festaDeVolta, maquinaVazia, soAFesta, vazia, type EstadoDaMaquina, type EventoDaMaquina } from '../regras/cassino/pachinko/maquina'
+import { andarTrecho, conferencia, festaDeVolta, maquinaVazia, soAFesta, vazia, type EstadoDaMaquina, type EventoDaMaquina, type FestaNaMesa } from '../regras/cassino/pachinko/maquina'
 import { escolhasDoPachinko, type EscolhasDoPachinko } from '../regras/cassino/pachinko/opcoes'
 import type { Token } from '../types/map'
 import type { CassinoDaCena, ContaDoCassino, FestaGuardada, ModoDasFichas } from '../types/mapa/cassino'
@@ -83,6 +83,8 @@ export interface PachinkoNoHost {
   andar(playerId: string, msg: Pick<PachinkoAndarMessage, 'sessao'> & PedidoDeTrecho, porQueNao?: CassinoMotivoDaRecusa | null): SaidaDoPachinko[] | CassinoMotivoDaRecusa
   /** A festa está na mesa dela. */
   naFesta(playerId: string): boolean
+  /** O mestre apagou a máquina com ela aqui: o que corria acaba na hora, pela mesma conta de quem sai, e a mesa dela fica vazia ou só com a festa. */
+  semPeca(lugar: LugarNaRodada): void
   /** A mesa da página não bate: a foto vai outra vez. */
   ver(playerId: string, sessao: string): void
   /** Passou de `CONFERE_A_CADA` trechos sem olhar o mundo inteiro. */
@@ -143,7 +145,14 @@ const APARECE_EM_MS = 1_500
 /** Ninguém fica aqui para sempre: os giros guardados e a festa curta de uma máquina sem dona cabem com folga. */
 const TRECHOS_SEM_DONA = 2_000
 
-const festaGuardada = ({ festa }: EstadoDaMaquina): FestaGuardada | null => (festa === null ? null : { tipo: festa.tipo, aberturas: festa.aberturas, entraram: festa.entraram, valor: festa.valor })
+/** Os campos novos só quando dizem algo, e sempre nesta ordem: compara-se o texto com o do mapa, e a festa antiga não pode virar gravação à toa. */
+const paraGuardar = ({ tipo, aberturas, entraram, valor, de, ganhou, trinca }: Omit<FestaNaMesa, 'passo'>): FestaGuardada => ({
+  tipo, aberturas, entraram, valor,
+  ...(de === aberturas ? {} : { de }),
+  ...(ganhou === 0 ? {} : { ganhou }),
+  ...(tipo === 'grande' || trinca === undefined ? {} : { trinca }),
+})
+const festaGuardada = ({ festa }: EstadoDaMaquina): FestaGuardada | null => (festa === null ? null : paraGuardar(festa))
 /** As fichas sem a bola que ainda cai: ela não foi cobrada nem paga. */
 const comABolaNoAr = ({ quintos, bolas, valor }: EstadoDaMaquina): number => quintos + bolas.length * valor
 const parada = ({ bolas, reservas, giro }: EstadoDaMaquina): boolean => bolas.length === 0 && reservas === 0 && giro === null
@@ -157,8 +166,11 @@ const gravacaoDe = ({ id, lugar: { playerId, tokenId, mapId, pinId, propId }, co
 })
 
 /** Duas festas numa conta só viram uma: a da máquina sem dona e a que saiu de um giro que ainda esperava. */
-const juntarFestas = (a: FestaGuardada | null, b: FestaGuardada | null): FestaGuardada | null =>
-  a === null || b === null ? (a ?? b) : { tipo: a.tipo === 'grande' ? a.tipo : b.tipo, aberturas: a.aberturas + b.aberturas, entraram: a.entraram, valor: a.valor }
+function juntarFestas(uma: FestaGuardada | null, outra: FestaGuardada | null): FestaGuardada | null {
+  if (uma === null || outra === null) return uma ?? outra
+  const [a, b] = [festaDeVolta(uma), festaDeVolta(outra)]
+  return paraGuardar({ ...a, tipo: a.tipo === 'grande' ? a.tipo : b.tipo, aberturas: a.aberturas + b.aberturas, de: a.de + b.de, ganhou: a.ganhou + b.ganhou })
+}
 
 export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
   const maquinas = new Map<string, Maquina>()
@@ -317,6 +329,14 @@ export function criarPachinkoNoHost(ctx: ContextoDoPachinko): PachinkoNoHost {
     },
 
     naFesta: (playerId) => maquinas.get(playerId)?.estado.festa != null,
+
+    semPeca(lugar) {
+      lugaresDeAgora()
+      const maquina = maquinas.get(lugar.playerId)
+      if (maquina === undefined || parada(maquina.estado)) return
+      acabarSozinha(maquina)
+      Object.assign(maquina, { naTela: '', gravaEm: ctx.agora() })
+    },
 
     ver(playerId, sessao) {
       const maquina = daSessao(playerId, sessao)
