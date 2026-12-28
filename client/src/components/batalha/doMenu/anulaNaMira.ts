@@ -12,7 +12,7 @@
 
 import { anulaTudo, danoDepoisDoCorte, type OQueOGolpeTem } from '../../../lib/batalha/anulaODano'
 import { anulaDosSelos, nomesDasFormasLigadas } from '../../../lib/batalha/anulaDosSelos'
-import { regrasDoSelo, type SeloComARegra } from '../../../lib/batalha/condicoes'
+import { regrasDoSelo } from '../../../lib/batalha/condicoes'
 import { tiposDoGolpe } from '../../../lib/batalha/golpe'
 import { bateDoCartao, type ChaveDaMecanica } from '../../../lib/batalha/mecanicasAMao'
 import type { Personagem } from '../../../lib/personagem'
