@@ -1,0 +1,44 @@
+/* TRILHOS (28/12/2026): a amostra de cada tipo, no lugar de um ícone. As cores são as do desenho no mapa, e não as do tema:
+   a amostra promete o que vai aparecer lá, igual no claro e no escuro. */
+
+.lb-trilhos-tipo {
+  gap: var(--lb-space-1);
+  line-height: 1.2;
+}
+
+/* Opacidade cheia também sem marcar: desbotada, a amostra mentiria a cor. */
+.lb-seg__option .lb-trilhos-amostra {
+  opacity: 1;
+  width: 44px;
+  height: 26px;
+}
+
+.lb-trilhos-amostra {
+  --leito: #a49a8b;
+  --dormente: #7a5b40;
+  --aco: #6b6562;
+}
+
+.lb-trilhos-amostra[data-tipo='metro'] {
+  --leito: #b7b3ab;
+  --dormente: #8f8c86;
+}
+
+.lb-trilhos-amostra__leito {
+  fill: var(--leito);
+}
+
+.lb-trilhos-amostra__dormente {
+  fill: var(--dormente);
+}
+
+.lb-trilhos-amostra__aco {
+  fill: var(--aco);
+}
+
+.lb-trilhos-aviso {
+  margin: 0;
+  color: var(--lb-color-ember);
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.45;
+}
