@@ -1,17 +1,18 @@
 import { join } from '@tauri-apps/api/path'
 import { copyFile } from '@tauri-apps/plugin-fs'
+import type { MapData } from '../../types/map'
 import { writeTextFileSafely } from '../doMapFileIO/gravacaoSegura'
 import { exists, readTextFile, remove } from '../fsDaJanela'
 import { ehRegistro, lerJsonSeguro, proprio } from '../nuvem/json'
 import { gravarPelaPorta } from '../pontos/portaDasGravacoes'
-import { semOsRefeitos, type Degrau, type Passo } from './remendo'
+import { mapaComPassos, semOsRefeitos, type Degrau, type Passo } from './remendo'
 
 /**
  * O DIÁRIO DAS TROCAS (27/12/2026): `trocas-abertas.json`, na pasta da
  * aventura. Na campanha do Lobby a ficha vai ao disco sozinha, em 1 s, e a
  * cena só no Salvar: comprar fichas e fechar perdia as moedas, trocar de volta
  * e fechar as criava, e o item pego voltava ao chão. O diário guarda o lado da
- * CENA de cada troca com uma ficha. Quem abre o mapa o aplica por cima do
+ * CENA de cada troca de moeda ou item. Quem abre o mapa o aplica por cima do
  * arquivo (`lib/mapFileIO.ts`), e o Salvar o esvazia (`stores/persistenciaDaAventura.ts`).
  *
  * Quem escreve é `stores/trocasAbertas.ts`, e só em pasta publicada: sem Lobby
@@ -80,13 +81,86 @@ export function lerTrocas(dir: string): Promise<Troca[]> {
   })
 }
 
+/** O que uma troca muda por dentro: o boneco, o pino (a loja, o puzzle), o objeto (o baú) e o desafio do mapa. */
+const listasDaMesa = (map: MapData): [lista: string, itens: readonly { id: string }[]][] => [
+  ['tokens', map.tokens],
+  ['pins', map.pins],
+  ['props', map.props],
+  ['desafios', map.desafios ?? []],
+]
+
+const coisasDe = (map: MapData): Set<string> => new Set(listasDaMesa(map).flatMap(([lista, itens]) => itens.map(({ id }) => `${lista}/${id}`)))
+
+/** Por arquivo de cena, o que ele tem com o diário por cima, pelo que esta abertura leu ou gravou. */
+const coisasNoArquivo = new Map<string, Set<string>>()
+
+const chaveDaCena = (dir: string, arquivo: string): string => `${chaveDaPasta(dir)}|${arquivo}`
+
+/** A cena `arquivo` acabou de ser lida ou gravada assim: o que não está nela nasceu depois. */
+export function lembrarCena(dir: string, arquivo: string, map: MapData): void {
+  coisasNoArquivo.set(chaveDaCena(dir, arquivo), coisasDe(map))
+}
+
+/** A cena que o disco deu, com as trocas dela por cima: é assim que ela abre. */
+export function cenaComAsTrocas(dir: string, arquivo: string, map: MapData, trocas: readonly Troca[]): MapData {
+  const comAsTrocas = mapaComPassos(map, passosDoArquivo(trocas, arquivo))
+  lembrarCena(dir, arquivo, comAsTrocas)
+  return comAsTrocas
+}
+
 /** Todos os passos de um arquivo de cena, na ordem em que as trocas aconteceram. */
 export function passosDoArquivo(trocas: readonly Troca[], arquivo: string): Passo[] {
   return trocas.filter((troca) => troca.arquivo === arquivo).flatMap((troca) => troca.passos)
 }
 
+/** A mesa na hora da troca: a cena dela e as outras abertas, por arquivo. */
+export interface MesaDaTroca {
+  cena: MapData
+  outras: ReadonlyMap<string, MapData>
+}
+
+/**
+ * A troca mais o que o arquivo ainda não tem. O boneco que entrou no mapa depois do último Salvar e recebeu as moedas não
+ * está lá: o passo por dentro dele não acharia lugar, e elas sumiriam. Ele vai inteiro. Se veio de outra cena, sai do
+ * arquivo de lá: nas duas, levaria em dobro o que já tinha.
+ */
+function comOQueFalta(dir: string, troca: Troca, { cena, outras }: MesaDaTroca): Troca[] {
+  const temos = coisasNoArquivo.get(chaveDaCena(dir, troca.arquivo))
+  if (temos === undefined) return [troca]
+  const faltam = new Map<string, Passo>()
+  for (const { em } of troca.passos) {
+    const [lista, item] = em
+    if (typeof lista !== 'string' || item === undefined || typeof item === 'string' || em.length === 2 || temos.has(`${lista}/${item.valor}`)) continue
+    const inteira = listasDaMesa(cena).find(([nome]) => nome === lista)?.[1].find(({ id }) => id === item.valor)
+    if (inteira !== undefined) faltam.set(`${lista}/${item.valor}`, { em: [lista, item], para: inteira })
+  }
+  if (faltam.size === 0) return [troca]
+  const inteiras = [...faltam.values()]
+  const saidas = [...outras].flatMap(([arquivo, map]): Troca[] => {
+    const la = coisasNoArquivo.get(chaveDaCena(dir, arquivo))
+    const aindaLa = coisasDe(map)
+    const passos = [...faltam].flatMap(([coisa, { em }]): Passo[] => (la?.has(coisa) === true && !aindaLa.has(coisa) ? [{ em }] : []))
+    return passos.length === 0 ? [] : [{ ordem: troca.ordem, arquivo, passos }]
+  })
+  return [{ ...troca, passos: [...semOsRefeitos(troca.passos, inteiras), ...inteiras] }, ...saidas]
+}
+
+/** O que a troca pôs inteiro na cena, ou tirou da outra, já está assim no disco. */
+function lembrarAsCoisas(dir: string, novas: readonly Troca[]): void {
+  for (const { arquivo, passos } of novas) {
+    const coisas = coisasNoArquivo.get(chaveDaCena(dir, arquivo))
+    for (const { em, para } of passos) {
+      const [lista, item] = em
+      if (coisas === undefined || typeof lista !== 'string' || item === undefined || typeof item === 'string' || em.length !== 2) continue
+      if (para === undefined) coisas.delete(`${lista}/${item.valor}`)
+      else coisas.add(`${lista}/${item.valor}`)
+    }
+  }
+}
+
 /** Guarda mais uma troca. Só dentro de `naFilaDasTrocas`. O que ela refaz sai das anteriores: o diário não cresce com a sessão. */
-export async function anotarTroca(dir: string, nova: Troca): Promise<void> {
+export async function anotarTroca(dir: string, troca: Troca, mesa: MesaDaTroca): Promise<void> {
+  const novas = comOQueFalta(dir, troca, mesa)
   const lido = await lerDiario(dir)
   // Não deu para ler o que estava lá: fica ao lado, byte a byte, antes de outro entrar no lugar.
   if (lido.estado === 'danificado') {
@@ -95,9 +169,15 @@ export async function anotarTroca(dir: string, nova: Troca): Promise<void> {
   }
   const velhas = lido.estado === 'lido' ? lido.trocas : []
   const restantes = velhas
-    .map((troca) => (troca.arquivo === nova.arquivo ? { ...troca, passos: semOsRefeitos(troca.passos, nova.passos) } : troca))
-    .filter((troca) => troca.passos.length > 0)
-  await gravarDiario(dir, [...restantes, nova])
+    .map((velha) => ({ ...velha, passos: semOsRefeitos(velha.passos, passosDoArquivo(novas, velha.arquivo)) }))
+    .filter(({ passos }) => passos.length > 0)
+  await gravarDiario(dir, [...restantes, ...novas])
+  lembrarAsCoisas(dir, novas)
+}
+
+/** Outro mapa entrou no lugar do desta pasta ("Trocar o daqui", do Importar), sem diário: o daqui era do mapa que saiu. */
+export function apagarTrocas(dir: string): Promise<void> {
+  return naFilaDasTrocas(() => gravarDiario(dir, []))
 }
 
 /**

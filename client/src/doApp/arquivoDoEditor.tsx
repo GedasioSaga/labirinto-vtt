@@ -52,7 +52,7 @@ const AVENTURA_DANIFICADA =
 
 /** A campanha do Lobby fechou sem salvar depois de uma compra: o que valia continua valendo, e o Salvar ainda é do mestre. */
 function avisarTrocasPorSalvar(): void {
-  useToastStore.getState().push('info', 'As compras, as fichas do cassino e os itens pegos depois do último Salvar continuam valendo. Salve o mapa para guardar de vez.')
+  useToastStore.getState().push('info', 'As compras, as fichas do cassino e os itens que trocaram de mão depois do último Salvar continuam valendo. Salve o mapa para guardar de vez.')
 }
 
 /** O aviso do Exportar: o que faltou fica na tela até o mestre dispensar, porque noutro computador ele só descobriria tarde. */

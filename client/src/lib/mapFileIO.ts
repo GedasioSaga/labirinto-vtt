@@ -26,8 +26,7 @@ import {
 import { trazerMidiaAoAbrir } from './midiaDaPasta'
 import { comHoraDoSalvar, horaDoSalvarDoTexto } from './mochila/horaDoSalvar'
 import { lerAventuraDaPasta } from './doMapFileIO/aventuraDaPasta'
-import { mapaComPassos } from './trocas/remendo'
-import { lerTrocas, passosDoArquivo, type Troca } from './trocas/trocasNoDisco'
+import { cenaComAsTrocas, lerTrocas, type Troca } from './trocas/trocasNoDisco'
 import { writeTextFileSafely } from './doMapFileIO/gravacaoSegura'
 import { pedirPonto } from './pontos/pedirPonto'
 import { porNaLixeira } from './pontos/ponteDosPontos'
@@ -702,7 +701,7 @@ async function loadScene(adventureDir: string, entry: SceneEntry, trocas: readon
   try {
     const path = await scenePath(adventureDir, entry.file)
     if (!(await exists(path))) return { entry, status: 'indisponivel', reason: `arquivo não encontrado: ${entry.file}` }
-    return { entry, status: 'ok', map: mapaComPassos(deserializeMap(await readTextFile(path)), passosDoArquivo(trocas, entry.file)) }
+    return { entry, status: 'ok', map: cenaComAsTrocas(adventureDir, entry.file, deserializeMap(await readTextFile(path)), trocas) }
   } catch (error) {
     return { entry, status: 'indisponivel', reason: error instanceof Error ? error.message : String(error) }
   }
@@ -768,12 +767,12 @@ export async function openMapFileFirst(path: string, naCenaInicial = false): Pro
   const porSalvar: Pick<OpenedMapFile, 'trocasPorSalvar'> = trocas.length > 0 ? { trocasPorSalvar: true } : {}
   if (found === null) {
     const pastaDoMapaSolto = await dirname(path)
-    const solto = { ...porSalvar, path, map: mapaComPassos(map, passosDoArquivo(trocas, baseName(path))), adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [], pastaDoMapaSolto }
+    const solto = { ...porSalvar, path, map: cenaComAsTrocas(pastaDoMapaSolto, baseName(path), map, trocas), adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [], pastaDoMapaSolto }
     return convertLegacyPortals(danificada ? { ...solto, aventuraDanificada: true } : solto)
   }
   const aberta = (naCenaInicial ? await startSceneOf(found) : null) ?? { path, map, sceneId: found.sceneId }
   const arquivo = found.adventure.scenes.find((entry) => entry.id === aberta.sceneId)?.file ?? baseName(aberta.path)
-  const mapaDaAberta = mapaComPassos(aberta.map, passosDoArquivo(trocas, arquivo))
+  const mapaDaAberta = cenaComAsTrocas(found.dir, arquivo, aberta.map, trocas)
   const scenes = found.adventure.scenes.map((entry): SceneLoad => (entry.id === aberta.sceneId ? { entry, status: 'ok', map: mapaDaAberta } : { entry, status: 'pendente' }))
   return convertLegacyPortals({
     ...porSalvar,

@@ -6,7 +6,7 @@ import { gravarRpgDaPasta, rpgDe } from '../lib/pastasDeMapas'
 import { guardarAventuraDanificada, lerAventuraDaPasta } from '../lib/doMapFileIO/aventuraDaPasta'
 import { mapDirFor, saveAdventureToDisk, scenePath } from '../lib/mapFileIO'
 import { levarMidiaDaAventura } from '../lib/midiaDaPasta'
-import { arquivosComTroca, esquecerTrocas, marcaDasTrocas } from '../lib/trocas/trocasNoDisco'
+import { arquivosComTroca, esquecerTrocas, lembrarCena, marcaDasTrocas } from '../lib/trocas/trocasNoDisco'
 import { salvar as salvarPopulacao } from '../regras/populacao/censo'
 import { comFichasGuardadas, type StoredToken } from '../lib/storedTokens'
 import { dirname } from '@tauri-apps/api/path'
@@ -102,6 +102,7 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
     await saveAdventureToDisk(dir, aventuraParaODisco(adventure), writes)
     // As compras e os itens de até aqui já estão nas cenas gravadas. Falhou: o Salvar falha junto, porque a troca velha voltaria por cima.
     await esquecerTrocas(dir, marca, new Set(writes.map((write) => write.file)), new Set(adventure.scenes.map((entry) => entry.file)))
+    for (const { file, map } of writes) lembrarCena(dir, file, map)
   } catch (erro) {
     // O disco parou no meio (cheio, preso): parte das cenas pode ter ido. As enviadas seguem por salvar mesmo que o mestre desfaça.
     const agora = get()
