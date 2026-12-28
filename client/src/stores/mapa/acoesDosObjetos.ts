@@ -8,6 +8,7 @@ import type { Point } from '../../pixi/world'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { type Bloco } from '../../lib/floorBlocks'
 import type { AparenciaDoMovelPatch } from '../../lib/mobilia'
+import type { PontaQueCresce } from '../../lib/encostarParede'
 import * as mapFactory from '../../lib/mapFactory'
 import { type MudancaDoMaterialDaEscada } from '../../lib/materialDaEscada'
 import type { FeitioDaEscada } from '../../types/mapa/escadas'
@@ -21,7 +22,8 @@ import type { CamadaId } from '../../types/map'
 import type { ModoDasFichas } from '../../types/mapa/cassino'
 
 export interface AcoesDosObjetos {
-  addWall: (wall: Wall) => void
+  /** `vizinhas`: as pontas soltas de outras paredes que crescem até esta (`lib/encostarParede.ts`), no mesmo passo de histórico. */
+  addWall: (wall: Wall, vizinhas?: readonly PontaQueCresce[]) => void
   /** Várias paredes num passo só de histórico: o traçado da Parede livre
    *  (Sala livre no modo "Parede") é UM desenho, e um Ctrl+Z tira todos os
    *  trechos de uma vez. Lista vazia não mexe no mapa. */
