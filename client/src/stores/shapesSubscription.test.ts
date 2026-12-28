@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { useMapStore } from './mapStore'
 import { subscribeToShapesRedraw } from './shapesSubscription'
 import * as mapFactory from '../lib/mapFactory'
-import type { Wall, Light, Region, Token } from '../types/map'
+import type { Wall, Light, Region, Token, Trilho } from '../types/map'
 
 const wall: Wall = { id: 'w1', x1: 0, y1: 0, x2: 64, y2: 0, blocksLight: true, blocksMove: true, door: null }
 const light: Light = { id: 'l1', x: 0, y: 0, radius: 64, color: '#ffffff', intensity: 1 }
@@ -76,6 +76,16 @@ describe('subscribeToShapesRedraw', () => {
     useMapStore.getState().setSelection([{ kind: 'wall', id: 'w1' }])
 
     expect(onChange).toHaveBeenCalledTimes(1)
+
+    // O trilho escolhido só tem a moldura do grupo: mudou a linha, ela acompanha. Sem escolha, desenhar trilho não custa nada aqui.
+    const linha = (y: number): Trilho[] => [{ id: 'linha', pontos: [{ x: 0, y }, { x: 320, y }], tipo: 'mina', bitola: 0.6 }]
+    const comLinha = (y: number) => useMapStore.setState((state) => ({ map: { ...state.map, trilhos: linha(y) } }))
+    useMapStore.getState().setSelection([{ kind: 'trilho', id: 'linha' }])
+    comLinha(64)
+    expect(onChange).toHaveBeenCalledTimes(3)
+    useMapStore.getState().setSelection([])
+    comLinha(128)
+    expect(onChange).toHaveBeenCalledTimes(4)
     unsubscribe()
   })
 
