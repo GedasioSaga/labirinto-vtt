@@ -61,7 +61,8 @@ Porto e navio), Aventura (Castelo, Cerco e defesa, Base militar, Mar e piratas, 
 4. Mudar de categoria nunca muda o tipo. O mapa salvo guarda o tipo, então o mapa antigo abre igual.
 - **Peça nova no Objeto:** uma linha em `GRUPO_DO_OBJETO` (`grupoPorTipo.ts`), no bloco do grupo dela; a ordem das
   linhas é a ordem da peça dentro do grupo. Sem a linha ela não some: cai em "Outros", no fim. As palavras de busca
-  vão em `palavras.ts`, sem palavra que leve a objeto errado. Nunca escreva linha nova na fachada.
+  vão em `palavras.ts`, sem palavra que leve a objeto errado. Nunca escreva linha nova na fachada. Se ela se ergue na
+  vista 3/4, a altura vai em `regras/interior/subidaDoDesenho.ts` (`topoDoObjeto.test.ts` acusa a que falta).
 - **Grupo novo ou mudado:** quebra os testes que contam o menu (`lib/toolVariants.test.ts`,
   `components/Toolbar.test.tsx`) e os de `acharObjetos` e dos títulos em `pecasNovas.test.ts`. O aberto/fechado de
   cada grupo no painel é lembrado pelo id: id novo abre fechado uma vez.
