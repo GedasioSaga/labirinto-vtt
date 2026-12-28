@@ -19,6 +19,7 @@ import {
   PEDIDOS_DE_BATALHA_POR_JANELA,
   type BatalhaAgirMessage,
   type MiraNaMesaNoFio,
+  type MiraNaTelaDoMestre,
 } from './protocoloDaBatalha'
 import type {
   RespostaDaBatalha,
@@ -76,6 +77,8 @@ interface MiraGuardada {
   sceneKey: string
   vez: { cartaId: string; rodada: number } | null
   corpo: MiraNaMesaNoFio
+  /** B07: as fichas marcadas, fora do `corpo` de propósito: vão só à tela do mestre (`mirasDosJogadores`), nunca a outro jogador. */
+  alvos: readonly string[]
 }
 
 const NADA: RespostaDaBatalha = { saidas: [], mudou: false }
@@ -123,7 +126,7 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
   // Fase D, por playerId: os instantes das miras na janela (MIRAS_POR_JANELA).
   const mirasNaJanela = new Map<string, number[]>()
   // Fase D: a lista da tela do mestre, refeita só quando uma mira de jogador muda.
-  let listaDoMestre: readonly MiraNaMesaNoFio[] = []
+  let listaDoMestre: readonly MiraNaTelaDoMestre[] = []
   let listaDoMestreVelha = false
 
   /** Mais uma mira do jogador na janela; `false` = passou do teto. */
@@ -865,7 +868,9 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       if (forma.tipo === 'ponto' && msg.ponto !== undefined) corpo.ponto = msg.ponto
       // O centro numa ficha, só entre as fichas que a tela dele tem (o pedido não acha token que ele não vê).
       if (forma.tipo === 'ficha' && msg.centroId !== undefined && lugar.fichasNaTela.some((ficha) => ficha.id === msg.centroId)) corpo.centroId = msg.centroId
-      const nova: MiraGuardada = { sceneKey: lugar.sceneKey, vez: naVez ? { cartaId: daVez.id, rodada: cena.turnos.rodada } : null, corpo }
+      // Os marcados, só entre as fichas que a tela dele tem, como o centro.
+      const alvos = (msg.alvos ?? []).filter((alvo) => alvo !== tokenId && lugar.fichasNaTela.some((ficha) => ficha.id === alvo))
+      const nova: MiraGuardada = { sceneKey: lugar.sceneKey, vez: naVez ? { cartaId: daVez.id, rodada: cena.turnos.rodada } : null, corpo, alvos }
       const antes = miras.get(clientId)
       if (antes !== undefined && JSON.stringify(antes) === JSON.stringify(nova)) return false
       miras.set(clientId, nova)
@@ -887,7 +892,7 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     mirasDosJogadores() {
       podarMiras()
       if (listaDoMestreVelha) {
-        listaDoMestre = [...miras.values()].map((mira) => mira.corpo)
+        listaDoMestre = [...miras.values()].map(({ corpo, alvos }) => (alvos.length === 0 ? corpo : { ...corpo, alvos }))
         listaDoMestreVelha = false
       }
       return listaDoMestre

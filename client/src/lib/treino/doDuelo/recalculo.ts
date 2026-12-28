@@ -7,7 +7,7 @@ import type { AcaoDaTecnica, LembreteDaMarca, PedidoDeAcao, PedidoDeAlvo, Pedido
 import { preenchimentoDaVariante, varianteDoPedido } from '../../batalha/escolhaEEvolucao'
 import { acoesDaCarta, danoSugeridoDoAtaque } from '../../batalha/golpe'
 import { armaSoDeEfeito } from '../../batalha/formula'
-import { armasDe, balaDaArma, ehPerfurante, perfuracaoDe, tecnicaPorId, type ArmaDaFicha, type BalaDaArma } from '../../batalha/leituraDaFicha'
+import { armasDe, balaDaArma, balaDoPedido, ehPerfurante, perfuracaoDe, tecnicaPorId, type ArmaDaFicha, type BalaDaArma } from '../../batalha/leituraDaFicha'
 import { danoDaTecnica } from '../../batalha/leituraDaTecnica'
 import { cartaoMontado } from '../../batalha/mecanica/leitura'
 import { passivaDaMarca, pedidoDaPassivaDeMarca } from '../../batalha/marca'
@@ -65,7 +65,7 @@ function idsDosCartoes(personagem: Personagem): ChaveDaMecanica[] {
 
 /**
  * O Atacar com os números da ficha: o dano da arma (e da bala) pela cópia, o
- * que a mira do app sugere; Perfurante só se a arma diz; o Atacar não leva
+ * que a mira do app sugere; Perfurante só se a arma ou a bala diz; o Atacar não leva
  * selo (a mira só o sugere na técnica). Arma, bala e respostas (F2, fatia C:
  * o Electro da Aira) que a cópia não tem NÃO são recusadas aqui: seguem para
  * a regra da batalha, que recusa com o motivo dela (R3).
@@ -77,10 +77,11 @@ function ataqueRecalculado(pedido: Extract<PedidoDeAcao, { tipo: 'atacar' }>, pe
   const arma = pedido.armaId === null ? null : (armasDe(personagem).find((candidata) => candidata.id === pedido.armaId) ?? null)
   // De propósito: no site ninguém digita dano (arma marcada "à mão", ou dano que a ficha não lê).
   if (arma !== null && arma.aMao === true) return recusa('danoAMao')
-  const bala = arma === null || pedido.balaId === undefined ? null : balaDaArma(arma, pedido.balaId)
+  // B07: sem escolha, a bala que sai (a do pente), como o host a acha.
+  const bala = arma === null ? null : balaDoPedido(arma, pedido.balaId)
   const valor = danoDoAtacarNoDuelo(personagem, sistema, arma, bala)
   if (valor === undefined) return recusa('danoAMao')
-  const perfurante = pedido.perfurante && arma !== null && ehPerfurante(arma)
+  const perfurante = pedido.perfurante && arma !== null && (ehPerfurante(arma) || bala?.perfurante === true)
   const perfuracao = perfurante && arma !== null ? perfuracaoDe(arma) : null
   const novo: PedidoDeAcao = { tipo: 'atacar', armaId: pedido.armaId, alvos: comODano(pedido.alvos, valor === null ? null : danoNoTeto(valor)), surpresa: false, perfurante }
   if (perfuracao !== null) novo.perfuracao = perfuracao
@@ -132,6 +133,9 @@ function tecnicaRecalculada(pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }
   if (pedido.variante !== undefined) semNumero.variante = pedido.variante
   if (respostas !== undefined) semNumero.respostas = respostas
   const arma = pedido.armaId === null ? null : (armasDe(personagem).find((candidata) => candidata.id === pedido.armaId) ?? null)
+  // B07: a bala escolhida na técnica que diz "Dano da Bala": sem ela aqui, o golpe saía sem o dano e sem o efeito dela. A que a arma não tem, a regra recusa.
+  const bala = arma === null || pedido.balaId === undefined ? null : balaDaArma(arma, pedido.balaId)
+  if (pedido.balaId !== undefined) semNumero.balaId = pedido.balaId
   // Bloco 18 (linhas 9 e 9b (e) do laboratório): o Muda atributo das passivas com o "Enquanto" que vale agora, com a ordem
   // (o "Enquanto a técnica X ligada"), como o motor (`bonusDeQuemAge`): o dano da técnica antiga sai daqui.
   const bonus = comOBonusDasPassivas(bonusDaBatalha(turnos.selos, carta.tokenId), personagem, sistema, turnos.combate?.[personagem.id], nomesDosSelos(turnos.selos, carta.tokenId), turnos)
@@ -148,10 +152,10 @@ function tecnicaRecalculada(pedido: Extract<PedidoDeAcao, { tipo: 'habilidade' }
   const daOpcao = variante === null || variante.principal ? null : preenchimentoDaVariante(tecnica.cartao, variante, { personagem, sistema, arma, vidaDoAlvo: null, bonusDaBatalha: bonus })
   // F2 (fatias B e C): as respostas da mira (ponto vital, quadrados empurrados, o Electro da Aira) mudam o dano; a resposta torta não entra na conta e a batalha a recusa.
   if (respostas !== undefined && motivoDasRespostasDoGolpe(tecnica.cartao, idsDosCartoes(personagem), respostas, ligadasDoDono(turnos.selos, personagem.id, personagem.cartoesAtivos)) !== null) return { ok: true, pedido: semNumero }
-  const leitura = daOpcao?.dano ?? (respostas === undefined ? tecnica.dano : danoDaTecnica(tecnica.cartao, { personagem, sistema, arma, bonusDaBatalha: bonus }, respostas))
+  const leitura = daOpcao?.dano ?? (respostas === undefined && bala === null ? tecnica.dano : danoDaTecnica(tecnica.cartao, { personagem, sistema, arma, bala, bonusDaBatalha: bonus }, respostas))
   // De propósito: no site ninguém digita dano (o que a ficha não lê). O `precisaAlvo` passa: a batalha fecha a conta pela vida de cada alvo.
   if (leitura.tipo !== 'valor' && leitura.tipo !== 'semDano' && leitura.tipo !== 'precisaAlvo') return recusa('danoAMao')
-  const perfurante = pedido.perfurante && tecnica.perfurante
+  const perfurante = pedido.perfurante && (tecnica.perfurante || bala?.perfurante === true)
   const novo: PedidoDeAcao = {
     ...semNumero,
     alvos: comODano(pedido.alvos, leitura.tipo === 'valor' ? danoNoTeto(leitura.valor) : null),

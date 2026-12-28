@@ -10,6 +10,8 @@ import type { OwnTokenElsewhere } from '../../lib/fogFilter'
 import { ABALO_SETAS, type AbaloSeta } from '../../lib/abalo'
 import { TOKEN_ACTION_REPLY_MAX_LENGTH } from '../../lib/tokenActions'
 import { ESPIAR_DURACAO_MAX_MS, parseEspiada } from '../../lib/espiar'
+import { O_QUE_MAX } from '../../regras/ecoDoMecanismo'
+import { ehForcaDoEco } from '../protocoloDoEco'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
 import { type AbaloMessage, type DoorRequestAnswer, type NoiseMessage, type NotebookMessage, type NoteEntry, type NotesAwayMessage, type NotesRecolherMessage, PARTY_MAX_MEMBERS, PARTY_NAME_SUFFIX_MAX, PARTY_TOKEN_IDS_MAX, type PartyMember, type PartyUpdateMessage, type PeekHostMessage, type PinShowMessage, type RoomTextMessage, type SceneAlarmEndMessage, type SceneAlarmMessage, type SceneNoteMessage, SEAT_OPTION_NAME_MAX_LENGTH, SEAT_OPTIONS_MAX, type SeatOption, type SeatOptionsMessage, type SecretCheckClosedMessage, type SecretCheckMessage } from './mensagensDoMestre'
@@ -188,15 +190,15 @@ export function parseSecretCheckClosed(value: unknown): SecretCheckClosedMessage
 }
 
 /**
- * Valida o `noise` que o jogador recebe. Devolve cópia só com `id` e `dir`:
- * campo a mais (uma posição, um nome) não chega ao estado da tela.
+ * Valida o `noise` que o jogador recebe. Devolve cópia só com `id`, `dir` e, no eco do
+ * mecanismo, a frase e o volume: campo a mais (uma posição, um nome) não chega ao estado da tela.
  */
 export function parseNoiseMessage(value: unknown): NoiseMessage | null {
   if (!isRecord(value) || value.type !== 'noise') return null
-  const { id, dir } = value
+  const { id, dir, oQue, som } = value
   if (!isBoundedString(id, 1, REQ_ID_MAX_LENGTH)) return null
   if (!isNoiseDirection(dir)) return null
-  return { type: 'noise', id, dir }
+  return { type: 'noise', id, dir, ...(isBoundedString(oQue, 1, O_QUE_MAX) ? { oQue } : {}), ...(ehForcaDoEco(som) ? { som } : {}) }
 }
 
 /**

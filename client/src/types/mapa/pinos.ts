@@ -560,6 +560,8 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
   avisoUsado?: true
   /** Campo de FIO, só no recorte do jogador: o que desenhar agora. A leitura do disco o descarta. */
   avisoNaTela?: import('./avisoDeUso').AvisoNaTela
+  /** O ECO DO MECANISMO (27/12/2026), só da ALAVANCA: como no objeto (`Prop.eco`). Só do mestre. */
+  eco?: import('./eco').EcoDoMecanismo
   /**
    * Só do MINIGAME: o desafio inteiro do jogo escolhido — a dança (NPC, fala,
    * música, nota mínima, prêmio e consequência) ou a pesca (NPC, fala, lago,

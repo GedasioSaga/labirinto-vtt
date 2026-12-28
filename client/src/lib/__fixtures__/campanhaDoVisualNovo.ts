@@ -13,6 +13,7 @@ import type { ChatEntry } from '../../net/protocol'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
+import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from '../adventure'
 import type { CasaDaBarra } from '../barraDoMestre/tipos'
 import { REGRAS_DE_FABRICA, type Baralho, type MesaDeCartas } from '../cartas/tipos'
@@ -184,12 +185,18 @@ export const LAMPADA: Light = { id: 'l_lampada', x: 6.5 * CASA, y: 6.5 * CASA, r
 const JANELA_DO_FAROL = parede('w_janela', [3, 5], [5, 5], { blocksLight: false, janela: true, janelaDePerto: 3 })
 export const PORTA_SECRETA = parede('w_porta_secreta', [5, 5], [6, 5], { door: { open: false, locked: false, kind: 'normal', secret: true } })
 
+/** O ECO DO MECANISMO (27/12/2026): ligado na manivela, com tudo o que o mestre escolhe; desligado na alavanca, com a frase guardada. */
+export const FRASES_DO_ECO = {
+  manivela: { semLugar: true, frase: 'A corrente estica e algo responde longe', alcance: 20, oQue: 'A pedra raspou', poeira: 0.4, tremor: 0, som: 0.5, npcs: true },
+  alavanca: { desligado: true, semPerto: true, frase: 'Algo cede atrás do muro' },
+} as const satisfies Record<string, EcoDoMecanismo> // as const: as frases são os literais que o recorte não pode levar
 /** O AVISO DE QUE DÁ PARA USAR (23/12/2026): o da cena, o da manivela já usada e o da alavanca, que diz "Nada". */
 export const MANIVELA_COM_AVISO: Prop = {
   ...movel('p_manivela', 'manivelaDeValvula', 5, 7),
   automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'repete', travaS: 0, efeitos: [{ ligado: true, tipo: 'avisar', alvo: '', valor: 'quemTocou', frase: 'A lâmpada range.' }] },
   avisoDeUso: { jeito: 'ambos', cor: '#7cc8ff', perto: 4, someDepois: true },
   avisoUsado: true,
+  eco: FRASES_DO_ECO.manivela,
 }
 /** O COFRE COM SENHA (23/12/2026): os dois tipos de fechadura, com tudo o que o mestre escolhe e o erro que já houve. */
 export const COFRE_COM_SENHA: Prop = {
@@ -206,7 +213,7 @@ export const COFRE_DE_DISCO: Prop = {
   ...movel('p_cofre_de_disco', 'cofre', 8, 8),
   conteudo: { itens: [], moedas: 0, armadilha: null, minigame: false, fechadura: { tipo: 'cofre', dificuldade: 'facil', combinacao: [18, 8, 37], travaApos: 5, travaRodadas: 2 } },
 }
-export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' } }
+export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' }, eco: FRASES_DO_ECO.alavanca }
 
 export function cenaDoFarol(): MapData {
   return {
@@ -458,8 +465,8 @@ export function cenaTorta(): Record<string, unknown> {
     lights: [{ ...LAMPADA, forma: { claro: 'muito', cone: 3, giro: 45 } }],
     regions: [{ ...SALA_DO_TRONO, room: { ...SALA_DO_TRONO.room, tetoAberto: true } }, { ...CASA_QUEIMADA, custoDeAndar: 'caro', estadoDoInterior: { estado: 'inundada' } }],
     props: [
-      movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 99, avisoDeUso: { jeito: 'seta' }, avisoNaTela: { jeito: 'seta' } }),
-      { ...movel('p_roda', 'manivelaDeValvula', 7, 10), avisoDeUso: { jeito: 'seta', cor: 'azul', perto: 99 }, avisoUsado: 'sim' },
+      movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 99, avisoDeUso: { jeito: 'seta' }, avisoNaTela: { jeito: 'seta' }, eco: { alcance: 9 } }),
+      { ...movel('p_roda', 'manivelaDeValvula', 7, 10), avisoDeUso: { jeito: 'seta', cor: 'azul', perto: 99 }, avisoUsado: 'sim', eco: { alcance: 99, poeira: 'muita', tremor: -2, frase: 7, oQue: ' ', npcs: 'sim', lugar: [3, 10] } },
       { ...VASO_DA_ESCONDIDA, emCima: 'sim' },
       { ...CADEIRA, desgaste: 'mofado' },
       { ...movel('p_filme', 'mesa', 5, 10), video: { midia: '../fora.mp4' } },
@@ -487,7 +494,7 @@ export function cenaTortaAberta(): Partial<MapData> {
     walls: [muro, janela],
     lights: [{ ...LAMPADA, forma: { cone: 10, giro: 45 } }],
     regions: [SALA_DO_TRONO, casa],
-    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 8 }), movel('p_roda', 'manivelaDeValvula', 7, 10, { avisoDeUso: { jeito: 'seta', perto: 10 } }), vaso, CADEIRA, movel('p_filme', 'mesa', 5, 10)],
+    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 8 }), movel('p_roda', 'manivelaDeValvula', 7, 10, { avisoDeUso: { jeito: 'seta', perto: 10 }, eco: { alcance: 30, tremor: 0 } }), vaso, CADEIRA, movel('p_filme', 'mesa', 5, 10)],
     carimbos: [carimbo('c_pedras', 'pedras', 8, 13, { alturaDaSombra: 0 })],
   }
 }

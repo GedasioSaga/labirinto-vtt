@@ -19,6 +19,12 @@ import { cortarFrase } from '../../regras/automacao/limites'
 import type { ItemNotice, CompraPhase, LeverPhase } from './itensETrocas'
 import type { PlayerState } from './estado'
 
+/** A frase que o mestre escreveu para quem acionou, aparada e no teto; torta ou vazia = a de sempre. */
+function fraseDoMestre(bruta: unknown): string | undefined {
+  const frase = typeof bruta === 'string' ? cortarFrase(bruta.trim()) : ''
+  return frase === '' ? undefined : frase
+}
+
 /** O que criarDespachoDosItens usa da conexão do jogador (a closure de `createPlayerConnection`). */
 export interface ContextoDoDespachoDosItens {
   readonly state: PlayerState
@@ -166,16 +172,16 @@ export function criarDespachoDosItens(ctx: ContextoDoDespachoDosItens) {
         return
       case 'pin.lever.answer': {
         if (ctx.state.status !== 'playing' || data.answer !== 'pulled') return
-        ctx.showLeverNotice('pulled')
+        // O ECO DO MECANISMO: a frase do mestre no lugar do "Você puxou a alavanca".
+        ctx.showLeverNotice('pulled', fraseDoMestre(data.frase))
         return
       }
       case 'pin.lever.rejected': {
         if (ctx.state.status !== 'playing') return
         const reason = PIN_LEVER_REJECTIONS.find((r) => r === data.reason)
         if (reason === undefined) return
-        // A frase do acionável emperrado (automação, fatia e): só na `stuck`, aparada e no teto; torta ou vazia = a de sempre.
-        const frase = reason === 'stuck' && typeof data.frase === 'string' ? cortarFrase(data.frase.trim()) : ''
-        ctx.showLeverNotice(reason, frase === '' ? undefined : frase)
+        // A frase do acionável emperrado (automação, fatia e): só na `stuck`.
+        ctx.showLeverNotice(reason, reason === 'stuck' ? fraseDoMestre(data.frase) : undefined)
         return
       }
     }

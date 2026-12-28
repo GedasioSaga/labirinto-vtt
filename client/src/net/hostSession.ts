@@ -54,6 +54,7 @@ import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
 import { criarCanhaoNaSessao, vezNoCanhao } from './sessao/canhaoNaSessao'
 import { criarVolanteNaSessao } from './sessao/volanteNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
+import { criarEcoNaSessao } from './sessao/ecoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
 import { criarPreludioNaSessao } from './sessao/preludioNaSessao'
@@ -841,6 +842,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // O MUNDO QUE MUDA (sessao/recadosDoMundoNaSessao.ts): o recado de quem viu ou ouviu a mudança, e o Desfazer que o recolhe.
   const { metodosDosRecadosDoMundo } = criarRecadosDoMundoNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, randomId, now, secretReveals })
+  // O ECO DO MECANISMO (sessao/ecoNaSessao.ts): quem viu e quem ouviu a coisa pesada que a alavanca moveu.
+  const { metodosDoEco } = criarEcoNaSessao({ byClient, statusOf, sceneFor, inPausedScene, existingMemory, ownership, randomId, secretReveals })
   // SOM PELA PORTA (sessao/somPelaPortaNaSessao.ts): o som das salas que cada jogadora ouve, abafado pela porta.
   const { metodosDoSomPelaPorta } = criarSomPelaPortaNaSessao({ byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals })
   // IMAGEM DE FUNDO (sessao/fundoNaSessao.ts): quais casas da imagem do mestre cada jogadora pode receber.
@@ -927,6 +930,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDoCanhao,
     ...metodosDoVolante,
     ...metodosDosRecadosDoMundo,
+    ...metodosDoEco,
     ...metodosDoSomPelaPorta,
     ...metodosDaMesaAoVivo,
     ...metodosDoFundo,

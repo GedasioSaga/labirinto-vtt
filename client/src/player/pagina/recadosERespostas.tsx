@@ -181,7 +181,7 @@ export function recadosERespostas(ctx: EntradaDeRecadosERespostas) {
       )}
       {state.noise && (
         // `key` no id: ruído novo remonta o aviso, e a entrada e o prazo da saída recomeçam.
-        <PlayerNoiseCue key={state.noise.id} dir={state.noise.dir} />
+        <PlayerNoiseCue key={state.noise.id} dir={state.noise.dir} oQue={state.noise.oQue} som={state.noise.som} />
       )}
     </>
   )

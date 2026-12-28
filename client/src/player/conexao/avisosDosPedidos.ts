@@ -3,7 +3,7 @@ import type { Token } from '../../types/map'
 import { parseHostTradeMessage, isCallReason, type PointActionReply } from '../../net/protocol'
 import { lerPacoteDoLivro, parseLivroParte, receberParte, type ChegadaDoLivro } from '../../net/protocoloDoLivro'
 import { POINT_NOTICE_TTL_MS, type PointActionKind, type PointNotice } from '../../lib/pointActions'
-import { NOISE_CUE_TTL_MS, type NoiseDirection } from '../../lib/noise'
+import { NOISE_CUE_TTL_MS } from '../../lib/noise'
 import type { TradeOfferState, CompraPhase, CompraNotice, LeverPhase } from './itensETrocas'
 import type { PlayerState } from './estado'
 import { COMPRA_NOTICE_TTL_MS, TRADE_CLOSED_TTL_MS, LEVER_NOTICE_TTL_MS, CALL_NOTICE_TTL_MS } from './prazos'
@@ -278,9 +278,9 @@ export function criarAvisosDosPedidos(ctx: ContextoDosAvisosDosPedidos) {
   }
 
   /** Mostra o ruído e agenda a saída. O prazo é do ruído mais novo: o de antes não apaga este. */
-  function showNoise(id: string, dir: NoiseDirection): void {
+  function showNoise(noise: NonNullable<PlayerState['noise']>): void {
     clearNoiseTimer()
-    ctx.setState({ noise: { id, dir } })
+    ctx.setState({ noise })
     noiseTimer = setTimeout(() => {
       noiseTimer = null
       ctx.setState({ noise: undefined })

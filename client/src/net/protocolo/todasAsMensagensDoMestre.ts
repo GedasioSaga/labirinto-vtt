@@ -46,6 +46,7 @@ import type { BalcaoConversaMessage } from '../protocoloDoBalcao'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
+import type { EcoLugarHostMessage } from '../protocoloDoEco'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
 import type { FurtividadeHostMessage } from '../protocoloDaFurtividade'
 import type { FolegoNoFio } from '../../regras/vida/folego'
@@ -178,7 +179,8 @@ export type HostMessage =
   | TradeClosedMessage
   // ALAVANCA. `pulled` não diz qual porta nem se abriu ou fechou: a porta
   // ligada pode estar fora da vista, e o jogador só vê o que o recorte mostra.
-  | { type: 'pin.lever.answer'; answer: 'pulled' }
+  // ECO DO MECANISMO: `frase` é a do mestre, só a quem puxou. Aditivo: jogador antigo lê o de sempre.
+  | { type: 'pin.lever.answer'; answer: 'pulled'; frase?: string }
   // AUTOMAÇÃO (fatia e, 19/12/2026): `frase` só na emperrada com a frase ligada pelo mestre, só a quem tocou.
   // Aditivo: jogador antigo ignora o campo e lê o "A alavanca não se move" de sempre.
   | { type: 'pin.lever.rejected'; reason: PinLeverRejection; frase?: string }
@@ -298,6 +300,8 @@ export type HostMessage =
   | VistaDoPredioHostMessage
   // A IMAGEM DE FUNDO: os pedaços do mapa importado que ela já conhece (`protocoloDoFundo.ts`).
   | FundoHostMessage
+  // ECO DO MECANISMO: onde algo pesado se moveu, só a quem o tem na luz (`protocoloDoEco.ts`).
+  | EcoLugarHostMessage
   // PUXAR A TELA: o ponto, e quantas casas mostrar (`protocoloDaPuxada.ts`).
   | TelaPuxarMessage
   // FURTIVIDADE: a pedra dela foi, ou por que não foi; só a quem jogou (`protocoloDaFurtividade.ts`).

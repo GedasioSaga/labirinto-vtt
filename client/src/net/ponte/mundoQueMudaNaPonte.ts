@@ -13,6 +13,7 @@
 import type { ToastSink } from '../avisosDaPonte'
 import type { GatilhoDoMundo } from '../../types/map'
 import type { HostMapSource, HostResult, HostSession, PedidoDoMundo } from '../hostSession'
+import type { EcoNaPonte } from './ecoNaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
 /** O que o mestre lê antes de decidir. `null` = nada mudaria (gasto, já no valor, estado apagado). */
@@ -53,6 +54,7 @@ export interface ContextoDoMundoQueMuda {
   /** O mundo servido agora: o de antes da troca fica guardado para a sessão saber o que mudou. */
   world: () => HostMapSource
   dispatch: (result: HostResult) => Promise<void>
+  ecoDaPonte: EcoNaPonte
 }
 
 /** Quanto o aviso "mudou na hora" fica, com o Desfazer. */
@@ -71,7 +73,7 @@ function textoDoPedido(pedido: PedidoDoMundo, previa: PreviaDoMundo, comLista: b
 }
 
 export function criarMundoQueMudaNaPonte(ctx: ContextoDoMundoQueMuda) {
-  const { deps, toastSink, lerSessao, broadcastNow, notifyPlayersIfChanged, world, dispatch } = ctx
+  const { deps, toastSink, lerSessao, broadcastNow, notifyPlayersIfChanged, world, dispatch, ecoDaPonte } = ctx
   /** Os pedidos à espera do mestre, um por gatilho: chave → id da linha na caixa. */
   const abertos = new Map<string, string>()
 
@@ -88,12 +90,16 @@ export function criarMundoQueMudaNaPonte(ctx: ContextoDoMundoQueMuda) {
 
   const aplicar = (pedido: PedidoDoMundo, naHora: boolean) => {
     const antes = world()
+    const pedidoDeEco = ecoDaPonte.pedidoDe(pedido.origem, pedido.sceneId)
     const feita = deps.mudarOMundo?.(pedido, fichasDosJogadores()) ?? null
     if (feita === null) return
     // Os recados saem ANTES do broadcast: a luz de antes de cada jogadora é a da última vista mandada.
+    const eco = ecoDaPonte.preparar(pedidoDeEco)
     const sessao = lerSessao()
-    const recados = sessao === null ? null : sessao.recadosDoMundo(antes, world(), deps.percebemDoMundo?.())
+    const recados = sessao === null ? null : sessao.recadosDoMundo(antes, world(), deps.percebemDoMundo?.(), eco.receberam)
     broadcastNow()
+    eco.soltar()
+    ecoDaPonte.frase({ playerId: pedido.playerId }, pedidoDeEco)
     if (recados !== null && recados.outbound.length > 0) void dispatch(recados)
     const onde = pedido.sceneName === undefined ? '' : ` (${pedido.sceneName})`
     const deQuem = `${feita.mudanca}, da ${pedido.playerName}`

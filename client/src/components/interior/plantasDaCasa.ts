@@ -1,14 +1,15 @@
 import { comodosDaCasa } from '../../regras/interior/aplicar'
 import type { ListasDeFora } from '../../regras/interior/citados'
-import { gradeDaSala, noPoligono, type GradeDaSala } from '../../regras/interior/gradeDaSala'
+import { gradeDaSala, type GradeDaSala } from '../../regras/interior/gradeDaSala'
 import { arestasDasPortas } from '../../regras/interior/planta/vaoDaPorta'
 import { soCompletaATela } from '../../regras/interior/planta/escolhaDaTela'
 import type { EntradaDaPlanta, PlantaGerada } from '../../regras/interior/planta/gerador'
 import { opcoesDaPlanta } from '../../regras/interior/planta/limitesDaPlanta'
+import { temParedeDoMestre, temParedePresa } from '../../regras/interior/planta/paredesDoMestre'
 import { programaDaCasa, type TipoDeCasa, type UsoDoComodo } from '../../regras/interior/planta/programa'
 import { ladoDaPorta, portaPrincipal } from '../../regras/interior/zonas'
-import { casaSemAPlanta } from '../../stores/mapa/plantaNaCasa'
-import type { MapData, Region, Wall } from '../../types/map'
+import { casaPorRefazer, casaSemAPlanta, type JeitoDeRefazer } from '../../stores/mapa/plantaNaCasa'
+import type { MapData, Region } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 
 /*
@@ -18,11 +19,14 @@ import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
  *
  * AVISO DO P6: as plantas nascem em `gradeDaSala(casaSemAPlanta(map, sala), sala)` com as opções padrão. A store
  * (`stores/mapa/plantaNaCasa.ts`, `comAPlanta`) refaz exatamente essa grade ao pôr a planta; uma grade diferente
- * desencontra os índices das casas sem aviso. Mudou o começo do `comAPlanta`: mude aqui junto.
+ * desencontra os índices das casas sem aviso. Mudou o começo do `comAPlanta`: mude aqui junto. O `refazer` daqui são o
+ * `refazerParedes` e o `tirarSoltos` do pedido da store, pela mesma `casaPorRefazer`.
  */
 
+export { temParedeDoMestre }
+
 /** Por que a ficha mostra o botão desligado (a lista única do plano; o texto está em `rotulosDaPlanta.ts`). */
-export type MotivoDoBotao = 'subSalas' | 'naoRetangular' | 'semEntrada' | 'pequena' | 'paredesDeDentro'
+export type MotivoDoBotao = 'subSalas' | 'naoRetangular' | 'semEntrada' | 'pequena' | 'paredesDeDentro' | 'paredePresa'
 
 export type BotaoDaPlanta =
   /** Não é casa grande (menos de `casasParaAPlanta` casas ou o lado curto abaixo de `menorLadoDaPlanta`): só "Mobiliar". */
@@ -32,6 +36,8 @@ export type BotaoDaPlanta =
       /** A casa já tem planta: o botão diz "Planta da casa" e abre mesmo com motivo (o "Tirar a planta" vale em qualquer dia). */
       readonly temPlanta: boolean
       readonly motivo: MotivoDoBotao | null
+      /** A casa tem paredes do dono por dentro: a planta nova as tira, e a ficha pergunta antes (27/12/2026). */
+      readonly refaz: boolean
     }
 
 /** A escolha da tela que muda o programa da casa. */
@@ -55,11 +61,6 @@ export interface CasaDaPlanta {
   readonly grande: boolean
 }
 
-/** A parede "de dentro": o meio dela fica a mais disto da borda da casa, em casas. */
-const DENTRO_DA_BORDA_EM_CASAS = 0.25
-
-const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
-
 const salaDe = (map: Pick<MapData, 'regions'>, salaId: string): Region | undefined => map.regions.find((r) => r.id === salaId && r.room !== undefined)
 
 /** A casa tem planta: a marca na sala ou alguma parede da planta dela. */
@@ -67,10 +68,10 @@ export function casaTemPlanta(map: Pick<MapData, 'regions' | 'walls'>, salaId: s
   return salaDe(map, salaId)?.planta !== undefined || map.walls.some((w) => w.planta?.casa === salaId)
 }
 
-/** A grade da casa sem a planta, a porta da rua e a forma; `null` = a sala sumiu ou não vira grade. */
-export function casaDaPlanta(map: MapData, salaId: string, fora?: ListasDeFora): CasaDaPlanta | null {
+/** A grade da casa sem a planta, a porta da rua e a forma; `null` = a sala sumiu ou não vira grade. `refazer` = sem as paredes do dono (e sem os móveis soltos) também. */
+export function casaDaPlanta(map: MapData, salaId: string, fora?: ListasDeFora, refazer: JeitoDeRefazer = {}): CasaDaPlanta | null {
   if (salaDe(map, salaId) === undefined) return null
-  const base = casaSemAPlanta(map, salaId, fora)
+  const base = casaSemAPlanta(casaPorRefazer(map, salaId, refazer, fora).map, salaId, fora)
   const grade = gradeDaSala(base, salaId)
   if (grade === null) return null
   let c0 = Number.POSITIVE_INFINITY
@@ -103,48 +104,25 @@ export function casaDaPlanta(map: MapData, salaId: string, fora?: ListasDeFora):
   }
 }
 
-/** Uma parede que não é do contorno nem da planta, com o meio dentro da casa: o mestre a desenhou. */
-function paredeDeDentro(w: Wall, sala: Region, salaId: string, casa: number): boolean {
-  if (w.planta?.casa === salaId || pisoDe(w) !== pisoDe(sala)) return false
-  const meio = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }
-  return noPoligono(meio, sala.points, 0) && longeDaBorda(meio, sala.points, casa * DENTRO_DA_BORDA_EM_CASAS)
-}
-
-/** O mestre pôs uma parede dele dentro da casa. */
-export const temParedeDoMestre = (map: Pick<MapData, 'walls' | 'grid'>, sala: Region): boolean => map.walls.some((w) => paredeDeDentro(w, sala, sala.id, map.grid > 0 ? map.grid : 1))
-
-/** O ponto fica a mais de `folga` de toda aresta do polígono. */
-function longeDaBorda(p: { readonly x: number; readonly y: number }, pontos: readonly { readonly x: number; readonly y: number }[], folga: number): boolean {
-  for (let i = 0; i < pontos.length; i += 1) {
-    const a = pontos[i]
-    const b = pontos[(i + 1) % pontos.length]
-    const dx = b.x - a.x
-    const dy = b.y - a.y
-    const comprimento = dx * dx + dy * dy
-    const t = comprimento === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / comprimento))
-    if (Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)) <= folga) return false
-  }
-  return true
-}
-
 /** O programa da casa na escolha: o mesmo que a tela manda ao gerador. `null` = o tipo não serve à época e riqueza. */
 export const programaDaEscolha = (casa: Pick<CasaDaPlanta, 'casas'>, escolha: EscolhaDaPlanta) => programaDaCasa(escolha.tipo, escolha.epoca, escolha.padrao, casa.casas)
 
 /**
  * O BOTÃO DA FICHA (§6, ponto de entrada): sempre à vista na casa grande; desligado com o motivo, na ordem em que a
- * ficha confere (sub-salas, forma, porta da rua, tamanho, paredes do mestre). A casa com planta mostra sempre.
+ * ficha confere (sub-salas, forma, porta da rua, tamanho, parede presa a um desenho). A casa com planta mostra sempre.
  */
 export function botaoDaPlanta(map: MapData, salaId: string, escolha: EscolhaDaPlanta): BotaoDaPlanta {
   const sala = salaDe(map, salaId)
   if (sala === undefined) return { mostra: false }
   const temPlanta = casaTemPlanta(map, salaId)
-  const casa = casaDaPlanta(map, salaId)
+  const refaz = temParedeDoMestre(map, sala) && sala.planta === undefined
+  const casa = casaDaPlanta(map, salaId, undefined, { refazerParedes: refaz })
   if (casa === null || (!casa.grande && !temPlanta)) return { mostra: false }
-  return { mostra: true, temPlanta, motivo: motivoDaCasa(map, sala, casa, escolha) }
+  return { mostra: true, temPlanta, motivo: motivoDaCasa(map, sala, casa, escolha, refaz), refaz }
 }
 
-/** Por que esta casa não divide agora; `null` = divide. */
-export function motivoDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, sala: Region, casa: CasaDaPlanta, escolha: EscolhaDaPlanta): MotivoDoBotao | null {
+/** Por que esta casa não divide agora; `null` = divide. `refazendo` = o dono já disse que as paredes dele saem. */
+export function motivoDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, sala: Region, casa: CasaDaPlanta, escolha: EscolhaDaPlanta, refazendo = false): MotivoDoBotao | null {
   if (comodosDaCasa(map, sala.id).length > 1) return 'subSalas'
   if (!casa.retangular) return 'naoRetangular'
   if (casa.entrada === null) return 'semEntrada'
@@ -152,8 +130,10 @@ export function motivoDaCasa(map: Pick<MapData, 'regions' | 'walls' | 'grid'>, s
   // A casa pequena é um cômodo só de propósito.
   if (programa !== null && programa.comodos.length <= 1 && escolha.tipo !== 'umComodo') return 'pequena'
   // Na casa já dividida, a parede que o mestre pôs a mais não some com as opções: a tela diz que ela fica (o conselho, 24/12/2026).
-  if (sala.planta === undefined && temParedeDoMestre(map, sala)) return 'paredesDeDentro'
-  return null
+  if (sala.planta !== undefined || !temParedeDoMestre(map, sala)) return null
+  if (!refazendo) return 'paredesDeDentro'
+  // A parede de um desenho some com ele, não com a planta: ela ficaria atravessada nos cômodos novos.
+  return temParedePresa(map, sala) ? 'paredePresa' : null
 }
 
 /**

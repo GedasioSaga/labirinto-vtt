@@ -34,6 +34,7 @@ import { useRotinaAndandoStore } from '../stores/rotinaAndandoStore'
 import { gravarPastaDoMapa } from '../stores/rpgDaPasta'
 import { saveOpenMap } from '../stores/sessionStore'
 import { gravarTentativasAgora } from '../stores/tentativasNasFechadurasStore'
+import { trocasDepoisDaCopia } from '../stores/trocasAbertas'
 import { useToastStore, type ToastKind } from '../stores/toastStore'
 import type { PassoDaVolta, ResultadoDaVolta } from '../tipos/voltaNoTempo'
 import type { MapData } from '../types/map'
@@ -48,6 +49,11 @@ import { importarUvtt } from '../lib/importarMapa/importarUvtt'
 
 const AVENTURA_DANIFICADA =
   'A lista de cenas deste mapa (adventure.json) não pôde ser lida: só esta cena abriu, sem as fichas da aventura. As outras cenas continuam na pasta. Saia sem salvar e abra o mapa de novo: se era só o antivírus ou a nuvem segurando o arquivo, tudo volta. Se este aviso aparecer outra vez, use Carregar Mapa > Voltar no tempo. Se salvar agora, a aventura recomeça só com esta cena, e a lista de antes fica guardada ao lado.'
+
+/** A campanha do Lobby fechou sem salvar depois de uma compra: o que valia continua valendo, e o Salvar ainda é do mestre. */
+function avisarTrocasPorSalvar(): void {
+  useToastStore.getState().push('info', 'As compras, as fichas do cassino e os itens que trocaram de mão depois do último Salvar continuam valendo. Salve o mapa para guardar de vez.')
+}
 
 /** O aviso do Exportar: o que faltou fica na tela até o mestre dispensar, porque noutro computador ele só descobriria tarde. */
 function avisoDoExportado(destDir: string, { semAbrir, semImagem }: FaltasDaExportacao): [ToastKind, string] {
@@ -269,6 +275,7 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     const opened = await openMapFileFirst(path, true)
     openInEditor(opened, await pastaAbertaDoArquivo(opened.path))
     if (opened.aventuraDanificada === true) useToastStore.getState().push('instrucao', AVENTURA_DANIFICADA)
+    if (opened.trocasPorSalvar === true) avisarTrocasPorSalvar()
     void avisarMapaDeFora(opened.path)
   }
 
@@ -463,8 +470,15 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
           await converterItensAoAbrir(copy.mapPath)
           await conferirMochilaAoAbrir(copy.mapPath, copy)
         }
+        const comTrocas = { porSalvar: false }
+        const abrirDoDisco = async (path: string) => {
+          const opened = await openMapFile(path)
+          if (opened.trocasPorSalvar === true) comTrocas.porSalvar = true
+          return opened
+        }
         // Com a pasta do mapa, como na abertura normal: o mapa que herda volta com as fichas (e a mochila) da pasta.
-        setCurrentMapPath(await restoreRecoveryCopy(copy, openMapFile, pastaAbertaDoArquivo))
+        setCurrentMapPath(await restoreRecoveryCopy(copy, abrirDoDisco, pastaAbertaDoArquivo, trocasDepoisDaCopia))
+        if (comTrocas.porSalvar) avisarTrocasPorSalvar()
       } catch (err) {
         reportFileError('recuperar o trabalho não salvo', err)
         return

@@ -408,7 +408,10 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ponto: () => ({ x: 225, y: 225, casas: 20 }),
   antes: () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map: { ...mapaPosto, tokens: [], pins: [], props: [] } }, background: [] }),
   depois: (sala) => sala.mundo(),
-  ...Object.fromEntries(['percebem', 'foto', 'videoFalhou'].map((nome) => [nome, () => undefined])),
+  // O eco do mecanismo: as jaulas de antes estavam do outro jeito, e o som vai o mais longe que pode.
+  mapaDeAntes: () => ({ ...mapaPosto, props: mapaPosto.props.map((prop) => ({ ...prop, mobiliaVersao: prop.mobiliaVersao === 'aberta' ? undefined : 'aberta' })) }),
+  eco: () => ({ alcance: 30 }),
+  ...Object.fromEntries(['percebem', 'foto', 'videoFalhou', 'comEco'].map((nome) => [nome, () => undefined])),
   pronta: () => () => true,
   origem: () => ({ sceneId: 's', x: 225, y: 225 }),
   textos: () => ({ perto: 'Tremeu', medio: 'Tremeu', longe: 'Tremeu' }),
