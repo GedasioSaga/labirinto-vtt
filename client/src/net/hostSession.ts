@@ -518,7 +518,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   porJogador.registrar('conexao', maosPorJogador)
   // O VOLANTE (sessao/volanteNaSessao.ts): quem dirige o veículo, quem pede, quem passa e quem larga.
   const { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante } = criarVolanteNaSessao({
-    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
+    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, seenOnArrival, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
     saiuDaOrdem: (scene, tokenId) => Object.hasOwn(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.foraDoMapa ?? {}, tokenId),
     esquecerTela: (playerId) => {
       forgetSentView(playerId)
