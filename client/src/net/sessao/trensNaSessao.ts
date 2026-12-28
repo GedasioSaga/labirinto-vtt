@@ -26,9 +26,9 @@ import type { Outbound, PlayerStatus } from './tiposDosPedidos'
 
 export interface SessaoDoTrem {
   /** Os trens andaram: a cada jogadora, só o que mudou dos vagões que ela vê. */
-  tremAndou(mundo: HostMapSource): HostResult
+  tremAndou(source: HostMapSource): HostResult
   /** O apito. `doMestre`: quem está perto e não vê o trem ouve também, sem saber de que lado veio. */
-  tremApitou(mundo: HostMapSource, sceneId: string, tremId: string, doMestre: boolean): HostResult
+  tremApitou(source: HostMapSource, sceneId: string, tremId: string, doMestre: boolean): HostResult
 }
 
 export interface ContextoDoTrem {
@@ -260,10 +260,10 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
   }
 
   const metodosDoTrem: SessaoDoTrem = {
-    tremAndou: (mundo) => ({ outbound: tremParaElas(toWorld(mundo)) }),
+    tremAndou: (source) => ({ outbound: tremParaElas(toWorld(source)) }),
 
-    tremApitou(mundo, sceneId, tremId, doMestre) {
-      const world = toWorld(mundo)
+    tremApitou(source, sceneId, tremId, doMestre) {
+      const world = toWorld(source)
       const outbound: Outbound[] = []
       for (const [clientId, playerId] of byClient) {
         const scene = statusOf(playerId) === 'playing' ? sceneFor(playerId, world) : null
