@@ -114,7 +114,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
-    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels,
+    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, trensNoMapa, ligarFichasAosTrens,
     claroDasJanelasContainer, areasPresasDoMapa, sombrasNoEditor, bordasNoEditor, barrasPorCima, prediosNoEditor,
   } = criarCamadasDoMapa(contextoDasCamadasDoMapa)
   let camera: Camera = useMapStore.getState().camera
@@ -524,6 +524,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   const { clearMapRaster, redrawMapRaster, redrawMapFrame, tokensRenderer, soltarImpactoDasFichas, fantasmaRenderer, dimensionLabelRenderer, hasDrawnFurniture, redrawProps, redrawBarras, redrawBackground, redrawPisoDeBaixo, redrawScene } = criarCenaDoMapa(contextoDaCenaDoMapa)
   // AS SOMBRAS DAS FICHAS (22/12/2026, item 4): seguem o invólucro desenhado, que só existe daqui para baixo.
   sombrasNoEditor.ligarFichas((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null)
+  ligarFichasAosTrens((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null)
   // A VIDA (R0.3): a gente de fundo, os cones e o barulho da cena aberta, pelo `vidaStore`. Sem vida, parada.
   const genteNoMapa = criarGenteNoMapa({ camada: genteDaVida, relogio: desenho.relogio, reducedMotion: prefersReducedMotion })
   // RASTROS: as marcas da cena aberta no piso em edição, pelo `rastrosStore`; `data-rastros` conta as marcas e
@@ -673,7 +674,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   }
   const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribeCassino, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost, unsubscribeSombras } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
   // O que o gesto (`gestoDoEditor.ts`) e a limpeza (`limpezaDoEditor.ts`) usam daqui.
-  return { activateLaserKey, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, unsubscribeSombras, aguaDoMapa, areiaDoFundo, alcanceDoGolpe, anelDoPincelGraphics, angleIndicatorContainer,
+  return { activateLaserKey, trensNoMapa, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, unsubscribeSombras, aguaDoMapa, areiaDoFundo, alcanceDoGolpe, anelDoPincelGraphics, angleIndicatorContainer,
     angleIndicatorRenderer, animadorDePortas, applyCamera, areaMarqueeGraphics, aurasDaBatalha, cachoeiraDoMapa,
     caminhos, carimboAlcaGesture, carimbos, cercaCurvaGesture, comecarMuroDeFogo, computeViewport, contaGotasArmado,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, dimensionLabelRenderer,

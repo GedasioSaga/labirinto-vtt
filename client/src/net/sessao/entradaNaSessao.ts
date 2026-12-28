@@ -51,6 +51,7 @@ export interface ContextoDaEntrada {
   /** PRELÚDIO: tira do caderno dela o que foi ocultado; os cartões que ela já pode ler (`preludioNaSessao.ts`). */
   limparCaderno: (playerId: string, world: HostWorld) => { sairam: string[]; mudou: boolean }
   preludioNaEntrada: (clientId: string, playerId: string) => Outbound[]
+  tremNaEntrada: (clientId: string, world: HostWorld) => Outbound[]
   options: HostSessionOptions
   now: () => number
   randomId: () => string
@@ -162,7 +163,7 @@ export interface ContextoDaEntrada {
 
 export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
   const {
-    limparCaderno, preludioNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
+    limparCaderno, preludioNaEntrada, tremNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, viagensEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
@@ -476,6 +477,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     outbound.push(...pendingNoteFor(clientId, playerId, next))
     // Sem personagem: as fichas livres logo atrás da espera, para escolher uma.
     if (statusOf(playerId) !== 'playing') outbound.push(...seatOptionsIfChanged(clientId, world))
+    outbound.push(...tremNaEntrada(clientId, world))
     // Depois do mapa: quem entra (ou volta) numa cena pausada já chega lendo o aviso.
     outbound.push(...pausedUpdate(clientId, playerId, world))
     // Quem volta (resume) para uma cena com alarme o recebe de novo, depois do mapa.

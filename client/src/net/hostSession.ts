@@ -55,6 +55,7 @@ import { criarAvisosDoMestreNaSessao } from './sessao/avisosDoMestreNaSessao'
 import { criarCanhaoNaSessao, vezNoCanhao } from './sessao/canhaoNaSessao'
 import { criarVolanteNaSessao } from './sessao/volanteNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
+import { criarTrensNaSessao } from './sessao/trensNaSessao'
 import { criarEcoNaSessao } from './sessao/ecoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
@@ -138,7 +139,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     pendingHides, lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt,
     pendingBarDisputes, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt, lastPisoChangeAt, lastVehicleActionAt,
     lastTokenPhotoAt, lastTokenJeitoAt, lastViewSwitchAt, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastTokenActionAt, pendingTokenActions,
-    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, kenoNoHost, bingoNoHost, sorteioDoCassino, premioDoCassino, pescaNoHost,
+    openCalls, lastCallAt, pendingSeatClaims, lastSeatClaimDeniedAt, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNoHost, kenoNoHost, bingoNoHost, pachinkoNoHost, sorteioDoCassino, premioDoCassino, pescaNoHost,
     tiroNoHost, jogoDeMesaNoHost, objetosEmJogo, puzzlesAbertos, vistasDoPuzzleEnviadas, semFolegoNasPortas, pecaDoAcervo, itemParaElas,
     documentoDaBiblioteca, ultimaLeituraEm, awayNotes, lastPartySent, pendingReturns, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, claimedSeats, lastSeatOptionsSent, caravanAt, saidasDeMesaAEnviar, avisosDepoisDaTela,
@@ -206,6 +207,16 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // RASTROS (net/rastrosNoHost.ts): as marcas no chão de cada tela, só a quem as lê e só as que ela vê.
   const { rastrosQueSeguem, rastrosDoJogador } = criarRastrosNoHost({
     byClient, patchClients, rastrosFeitos, secretReveals, floorMapOf, pisoOf, agora: now,
+  })
+  // TREM (sessao/trensNaSessao.ts): os vagões que cada tela mostra, cortados pela última vista dela.
+  const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, tremNaEntrada, presaNoTrem } = criarTrensNaSessao({
+    byClient, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, now,
+    telas: porConexao.registrar('conexao', new Map()), vistas: porJogador.registrar('conexao', new Map()), pedidos: porJogador.registrar('kick', new Map()),
+    sorte: options.sorteDaGente ?? Math.random,
+    // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
+    sceneFor: (...args) => sceneFor(...args),
+    inPausedScene: (...args) => inPausedScene(...args),
+    chaoDeQuemChega: (...args) => chaoDeQuemChega(...args), backgroundSceneId: (...args) => backgroundSceneId(...args),
   })
   const avisosERastrosQueSeguem = (playerId: string, scene: HostScene) => ({ ...avisosQueSeguem(playerId, scene), ...rastrosQueSeguem(playerId, scene) })
 
@@ -275,7 +286,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, tokenRadiusIn, nevoaDoGrupo,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
-    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, viagemPara, revPorConexao,
+    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, guardarVista, rastrosDoJogador, vistaDoPredioPara, viagemPara, revPorConexao,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     waitingTokenIds: (...args) => waitingTokenIds(...args),
     settleWait: (...args) => settleWait(...args),
@@ -491,7 +502,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     dropPendingTravel, objetoNaTela, handleMove, handleTravelCancel, dropFrozenTravels,
   } = criarMovimentoNaSessao({
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
-    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel, lastViews, forgetSentView,
+    existingMemory, sceneFor, inPausedScene, presaNoTrem, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel, lastViews, forgetSentView,
     chaoDeQuemChega,
   })
 
@@ -642,6 +653,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     cassinoNoHost,
     kenoNoHost,
     bingoNoHost,
+    pachinkoNoHost,
     sorteioDoCassino,
     premioDoCassino,
     randomId,
@@ -725,7 +737,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     findSeatClaim, endLoansOf, loansReturnedField, forgetPlayer, returnStillValid, mergeInto, entryOutbound,
     inheritPlayerMemories, clampRadius, buildSavedSeats, seatedPlayers, seatNameOf, namesOf,
   } = criarEntradaNaSessao({
-    limparCaderno, preludioNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
+    limparCaderno, preludioNaEntrada, tremNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, viagensEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
@@ -764,7 +776,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleTradeAnswer, handleTradeCounter, handleCallRaise, handleMyNotesSet, handleCallLower, handlePointAction, handleDiceRoll,
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
-    handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleChatSend, handleDanca,
+    handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleTrem, handleChatSend, handleDanca,
     handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handleVolante, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
@@ -824,7 +836,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const pedidosDaCaixa = new Map<string, { playerId: string }>()
   // DIFUSÃO NA SESSÃO (sessao/difusaoNaSessao.ts).
   const { metodosDaDifusao } = criarDifusaoNaSessao({
-    syncPreludio, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
+    syncPreludio, tremParaElas, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
     viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
@@ -938,6 +950,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDoVolante,
     ...metodosDosRecadosDoMundo,
     ...metodosDoEco,
+    ...metodosDoTrem,
     ...metodosDoSomPelaPorta,
     ...metodosDaMesaAoVivo,
     ...metodosDoFundo,

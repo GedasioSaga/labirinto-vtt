@@ -238,7 +238,8 @@ export function planoDaTravessia(origem: MapData, destino: MapData, pedido: Pedi
     [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
     hold?.seats ?? [],
   )
-  const arrive = (t: Token, at: Point): Token => comPiso({ ...arrivingLink(t, destino), x: at.x, y: at.y }, piso)
+  // A marca do trem no túnel (`noTunel`) é da cena que ficou.
+  const arrive = ({ noTunel: _doTremDeLa, ...t }: Token, at: Point): Token => comPiso({ ...arrivingLink(t, destino), x: at.x, y: at.y }, piso)
   const frente = arrive(token, { x, y })
   const viajantes: Token[] = [
     // Forçado (Desfazer): o lado de antes, no ponto de antes, sem assentar de novo.

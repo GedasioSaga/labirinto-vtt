@@ -172,7 +172,7 @@ function FolhaDoJogador({ verbete, porId, aoAbrir }: { verbete: VerbeteDoPacote;
       </header>
       {verbete.formas.length === 0 && <p className="pr-quieto">Só o nome foi revelado: nenhuma forma ainda.</p>}
       {verbete.formas.map((forma, indice) => (
-        <FormaDoJogador key={forma.id} forma={forma} titulo={verbete.titulo} comCabeca={verbete.formas.length > 1 || forma.nome !== verbete.titulo} comRetrato={indice > 0} aoAbrir={aoAbrir} />
+        <FormaDoJogador key={forma.id} forma={forma} titulo={verbete.titulo} comCabeca={verbete.formas.length > 1 || (forma.nome !== '' && forma.nome !== verbete.titulo)} comRetrato={indice > 0} aoAbrir={aoAbrir} />
       ))}
       {citadoEm.length > 0 && (
         <section className="pr-jogador__citado" aria-label="Citado em">

@@ -245,8 +245,8 @@ const SALA_PEQUENA = 16
 
 /** A frente que cada móvel pede para se abrir ou usar; o resto fica com `FRENTE_SOLTA`. */
 const FRENTE_DE_USO: Partial<Record<TipoMobilia, number>> = {
-  lareira: 1, lareiraDeCoifa: 1, salamandra: 0.6, braseiro: 0.4, estanteDeLivros: 0.55, estanteDePocoes: 0.55, armarioDeFerro: 0.55, armario: 0.55, armarioDeVestiario: 0.55,
-  gaveteiroDeBoticario: 0.55, suporteDeArmas: 0.55, cofre: 0.55, bau: 0.4, bauDeFerro: 0.4, sofa: 0.6, bancoCorrido: 0.5, bancoDePedra: 0.5,
+  lareira: 1, lareiraDeCoifa: 1, salamandra: 0.6, braseiro: 0.4, estanteDeLivros: 0.55, estanteDePocoes: 0.55, armarioDeFerro: 0.55, armario: 0.55, armarioDeVestiario: 0.55, gaveteiroDeArquivo: 0.55,
+  gaveteiroDeBoticario: 0.55, suporteDeArmas: 0.55, cofre: 0.55, bau: 0.4, bauDeFerro: 0.4, sofa: 0.6, bancoCorrido: 0.5, bancoDePedra: 0.5, bancoDeEspera: 0.5, bebedouro: 0.5,
 }
 const FRENTE_SOLTA = 0.35
 
@@ -314,7 +314,7 @@ export function bastaDeMoveis(a: Comodo): boolean {
 
 /** Quantas do mesmo tipo a lista de completar põe na sala: o que não está aqui vai uma vez só. */
 const QUANTAS_IGUAIS: Partial<Record<TipoMobilia, number>> = {
-  estanteDeLivros: 4, armarioDeFerro: 3, bau: 2, bauDeFerro: 2, vaso: 2, candelabroDeChao: 2, barril: 3, caixa: 2, bancoCorrido: 2, cadeiraDePlastico: 5, suporteDeArmas: 3, bancoDePedra: 2, braseiro: 1, esteiraDePalha: 3, armarioDeVestiario: 3, poltrona: 2, armario: 2,
+  estanteDeLivros: 4, armarioDeFerro: 3, bau: 2, bauDeFerro: 2, vaso: 2, candelabroDeChao: 2, barril: 3, caixa: 2, bancoCorrido: 2, cadeiraDePlastico: 5, suporteDeArmas: 3, bancoDePedra: 2, braseiro: 1, esteiraDePalha: 3, armarioDeVestiario: 3, poltrona: 2, armario: 2, gaveteiroDeArquivo: 3, bancoDeEspera: 2,
 }
 
 export type PedidaDeCompletar = Pedida & NaParede & { readonly precisa?: boolean }
@@ -859,17 +859,22 @@ export interface SalaDeBalcao {
   readonly cadeira: Pedida
   readonly quantasMesas: number
   readonly espera: Pedida
+  /** O móvel de guardar que fica no fundo, atrás de quem trabalha. */
+  readonly arquivo: Pedida
   readonly resto: readonly PedidaDeCompletar[]
 }
+
+/** Um banco só já senta quem espera; a cadeira solta vem de três. */
+const BANCOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['bancoCorrido', 'bancoDeEspera'])
 
 /** O balcão com a passagem numa ponta; quem espera, do lado da porta; quem trabalha, em fileira do outro, com o armário no fundo. */
 export function salaDeBalcao(a: Comodo, p: SalaDeBalcao): boolean {
   const linha = linhaDeBalcao(a, p.balcao)
   if (linha === null) return false
-  naParede(a, pecaDe(a, 'armarioDeFerro'), { lados: ['norte'], noVazio: 0 })
+  naParede(a, p.arquivo, { lados: ['norte'], noVazio: 0 })
   emFileira(a, p.mesa, p.cadeira, 'norte', p.quantasMesas, { ...a.limite, y1: a.limite.y1 + 0.9, y2: linha.y1 - 0.9 })
   const doPublico: NaParede = { lados: ['sul', 'oeste', 'leste'], nota: (lado, ao) => (lado === 'sul' || ao > linha.y2 ? 3 : -5) }
-  completar(a, [...Array.from({ length: p.espera.tipo === 'bancoCorrido' ? 1 : 3 }, () => ({ ...p.espera, precisa: true, ...doPublico })), ...p.resto])
+  completar(a, [...Array.from({ length: BANCOS.has(p.espera.tipo) ? 1 : 3 }, () => ({ ...p.espera, precisa: true, ...doPublico })), ...p.resto])
   return true
 }
 

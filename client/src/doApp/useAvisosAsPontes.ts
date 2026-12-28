@@ -17,6 +17,7 @@ import { vigiarPassagemDaLuz } from '../stores/passagemDaLuz'
 import { useVidaStore } from '../stores/vidaStore'
 import { useRastrosStore } from '../stores/rastrosStore'
 import { useViagemStore } from '../stores/viagemStore'
+import { useTrensStore } from '../stores/trensStore'
 
 /**
  * OS AVISOS ÀS PONTES: cada store que muda o que os jogadores veem (o mapa, a
@@ -34,6 +35,16 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
       useMapStore.subscribe((state, previous) => {
         const cause = mapChangeCause(state, previous)
         if (cause !== null) notificarPontes((ponte) => ponte.notifyMapChanged(cause))
+      }),
+    [],
+  )
+  // OS TRENS: o tique vai só a quem vê vagão, sem difundir o mapa (`net/sessao/trensNaSessao.ts`).
+  useEffect(
+    () =>
+      useTrensStore.subscribe((state, previous) => {
+        const { apito } = state
+        if (state.trens !== previous.trens) notificarPontes((ponte) => ponte.notifyTremAndou())
+        if (apito !== null && apito !== previous.apito) notificarPontes((ponte) => ponte.notifyTremApitou(apito))
       }),
     [],
   )

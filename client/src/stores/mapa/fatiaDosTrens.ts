@@ -1,0 +1,54 @@
+/** Fatia da store do mapa: os trens (28/12/2026). Cada ação é um Ctrl+Z; o trem andando não passa por aqui (`stores/trensStore.ts`). */
+import { comTrens } from '../../lib/trensNosTrilhos'
+import { TETO_DE_TRENS, TETO_DE_VAGOES } from '../../regras/ferrovia/trem'
+import type { Trem, Vagao } from '../../types/mapa/trens'
+import type { ContextoDaStore } from './contexto'
+import type { MapStoreState } from './estado'
+
+export interface AcoesDosTrens {
+  /** Falso = a cena já tem o tanto de trens que cabe, ou a camada está travada. */
+  porTrem: (trem: Trem) => boolean
+  /** `juntar`: as letras do nome e o arrasto de uma régua são um Ctrl+Z só. */
+  mudarTrem: (id: string, trocar: (trem: Trem) => Trem, juntar?: string) => void
+  porVagao: (idDoTrem: string, vagao: Vagao) => void
+  mudarVagao: (idDoTrem: string, idDoVagao: string, trocar: (vagao: Vagao) => Vagao, juntar?: string) => void
+  /** A locomotiva não sai: sem ela não há trem. */
+  tirarVagao: (idDoTrem: string, idDoVagao: string) => void
+  /** Uma posição para a frente (-1) ou para trás (1); a locomotiva segue a primeira. */
+  moverVagao: (idDoTrem: string, idDoVagao: string, para: -1 | 1) => void
+  apagarTrem: (id: string) => void
+}
+
+export function criarFatiaDosTrens(ctx: ContextoDaStore) {
+  const { get, withHistory, terrenoBarrado } = ctx
+  const mudar = (id: string, trocar: (trem: Trem) => Trem, juntar?: string): void => {
+    const trem = get().map.trens?.find((t) => t.id === id)
+    if (trem === undefined || trocar(trem) === trem || terrenoBarrado()) return
+    withHistory((m) => comTrens(m, (m.trens ?? []).map((t) => (t.id === id ? trocar(t) : t))), juntar === undefined ? undefined : `trem-${id}-${juntar}`)
+  }
+  return {
+    porTrem: (trem) => {
+      if ((get().map.trens ?? []).length >= TETO_DE_TRENS || terrenoBarrado()) return false
+      withHistory((m) => comTrens(m, [...(m.trens ?? []), trem]))
+      return true
+    },
+    mudarTrem: mudar,
+    porVagao: (id, vagao) => mudar(id, (t) => (t.vagoes.length >= TETO_DE_VAGOES ? t : { ...t, vagoes: [...t.vagoes, vagao] })),
+    mudarVagao: (id, idDoVagao, trocar, juntar) =>
+      mudar(id, (t) => (t.vagoes.some((v) => v.id === idDoVagao && trocar(v) !== v) ? { ...t, vagoes: t.vagoes.map((v) => (v.id === idDoVagao ? trocar(v) : v)) } : t), juntar === undefined ? undefined : `${idDoVagao}-${juntar}`),
+    tirarVagao: (id, idDoVagao) => mudar(id, (t) => (t.vagoes.findIndex((v) => v.id === idDoVagao) <= 0 ? t : { ...t, vagoes: t.vagoes.filter((v) => v.id !== idDoVagao) })),
+    moverVagao: (id, idDoVagao, para) =>
+      mudar(id, (t) => {
+        const daqui = t.vagoes.findIndex((v) => v.id === idDoVagao)
+        const la = daqui + para
+        if (daqui < 1 || la < 1 || la >= t.vagoes.length) return t
+        const vagoes = [...t.vagoes]
+        vagoes.splice(la, 0, ...vagoes.splice(daqui, 1))
+        return { ...t, vagoes }
+      }),
+    apagarTrem: (id) => {
+      if (get().map.trens?.some((t) => t.id === id) !== true || terrenoBarrado()) return
+      withHistory((m) => comTrens(m, (m.trens ?? []).filter((t) => t.id !== id)))
+    },
+  } satisfies Partial<MapStoreState>
+}

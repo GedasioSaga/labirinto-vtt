@@ -38,7 +38,7 @@ export interface KenoNaSessao {
 }
 
 export function criarKenoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, festaParaQuemVe, verQuemEstaAceso }: PeloCassino): KenoNaSessao {
-  const { byClient, statusOf, cassinoNoHost, kenoNoHost, bingoNoHost, autoriaDosItens, backgroundSceneId, reply, randomId } = ctx
+  const { byClient, statusOf, cassinoNoHost, kenoNoHost, bingoNoHost, pachinkoNoHost, autoriaDosItens, backgroundSceneId, reply, randomId } = ctx
   const mesasQueMudaram = () => kenoNoHost.mesasQueMudaram()
 
   /** A mesma ficha que abriu o painel, encostada agora numa peça que ainda é um keno. */
@@ -50,7 +50,7 @@ export function criarKenoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, fe
   const porQueNaoVale = ({ valor }: Pick<CartelaDoKeno, 'valor'>, { apostaMinima }: MinigameCassino, cassino: CassinoDaCena | undefined, token: Token): CassinoMotivoDaRecusa | null => {
     if (!MULTIPLOS_DA_APOSTA.some((vezes) => vezes * apostaMinima === valor)) return 'aposta'
     const conta = contaDaFicha(cassino, token)
-    if (bingoNoHost.presaEm(conta.de) !== null) return 'rodada'
+    if (bingoNoHost.presaEm(conta.de) !== null || pachinkoNoHost.presaEm(conta.de) !== null) return 'rodada'
     return saldoDaConta(cassino, conta) < valor ? 'fichas' : null
   }
 

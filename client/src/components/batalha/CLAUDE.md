@@ -19,7 +19,7 @@ As telas React da batalha, do mestre e do jogador. São 185 arquivos de código,
   - `doMenu/tipos.ts`: os tipos que o menu entrega às telas (`GolpeNaTela`, `DanoNaTela`, `BalaNaTela`, `OpcaoNaTela`, `CuraNaMira`).
   - `doMenu/tiposDaMira.ts`: os tipos da mira (`AlvoNaMira`, `GradeDaMira`, `MiraDoRecorte`, `AberturaDaMira`).
   - `doMenu/alvosDaMira.ts`: os alvos da mira (`alvoDaMira`, `alvosDoRecorte`, `curaNoAlvoDaMira` `:29`), quem vem marcado ao abrir, quem a área pega e o alcance na mira.
-  - `doMenu/anulaNaMira.ts` (28/12/2026): "Intangível: chega 0" na linha do alvo, pela conta do motor (`lib/batalha/anulaDosSelos.ts`). Fora da fachada: importe do arquivo. Só fala de condição que quem olha já vê; a passiva "Anula o dano" do NPC não aparece nela.
+  - `doMenu/anulaNaMira.ts` (28/12/2026): "Intangível: chega 0" na linha do alvo, pela conta do motor (`lib/batalha/anulaDosSelos.ts`). Fora da fachada: importe do arquivo. Só fala de condição que quem olha já vê; a passiva "Anula o dano" do NPC não aparece nela. A regra que mora numa técnica chega por `regraDaFicha` (`regras/batalha/regraDaFicha.ts`); sem como saber, a linha diz "pode mudar o dano", sem número.
   - `doMenu/ordemDaMira.ts`: a ordem da mira, as posições da tela e o "só se" na tela.
   - `doMenu/daVez.ts`: os pips da vez e `combateDoJogador`.
   - `doMenu/textos.ts`: `formatarNumero`, a ação, o custo, o tempo e `danoNaTela`.

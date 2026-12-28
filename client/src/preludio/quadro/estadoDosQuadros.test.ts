@@ -43,7 +43,7 @@ const SESSAO = 'vb-sessao-inventada'
 const VAZIO = { formas: 0, cartoes: 0, imagens: 0, setas: 0, molduras: 0, salas: 0, textos: 0 }
 
 function resumo(id: string, nome: string, extra: Partial<ResumoDoQuadro> = {}): ResumoDoQuadro {
-  return { id, nome, campanhaId: 'cp-ambar', sessaoId: null, contagem: VAZIO, planta: false, aviso: null, lixeira: null, ...extra }
+  return { id, nome, campanhaId: 'cp-ambar', sessaoId: null, contagem: VAZIO, leitura: null, planta: false, aviso: null, lixeira: null, ...extra }
 }
 
 describe('o quadro da sessão e a lista do "Citar o quadro"', () => {

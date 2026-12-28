@@ -19,7 +19,7 @@
 // (1) Na Arena, o Bastião Vigia (a Sentinela que deixa QUALQUER ação fora da vez, `bastiaoVigia` em
 // src/lib/laboratorio/personas.testkit.ts) contra a Sombra. Ela foge de perto; no menu do centro ele escolhe o Golpe de
 // Escudo (corpo a corpo, alcance 1), a mira abre com ela marcada e o Enter sai direto, sem o "Fora do alcance" (L7d (p):
-// `MiraDoGolpe` pelo `MenuDaVez`, `quemSaiAoMandar` com a `oportunidade`).
+// `MiraDoGolpe` pelo `MenuDaVez`, `todosQueSaemAoMandar` com a `oportunidade`).
 //
 // (2) No mapa da aventura, pela LAN: a Bia joga a Iris, que agarra a Sombra (o Agarrado com "arrasta") e arrasta a ficha
 // dela 2 casas: a Sombra vai junto (o passo que o host aceitou, `onBatalhaAndou` no App.tsx, L7d (m)), e o Bastião Vigia,

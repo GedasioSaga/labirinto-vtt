@@ -19,9 +19,11 @@ import { isStairPin } from '../../../lib/stairTravel'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
+import { useTrensStore } from '../../../stores/trensStore'
 import type { MapData, Pin } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
 import { findRoomLabelAt } from '../../drawRoomNames'
+import { tremNoPonto } from '../../ferrovia/trensNoMapa'
 import type { Point } from '../../world'
 import { pegarAlcaDaSelecaoUnica } from './alcasDaSelecao'
 import { segurarNoArrasto } from './arrastoDaFicha'
@@ -55,6 +57,13 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // Aperto numa alça do item escolhido sozinho (canto, raio, ponto, ponta, chip, bolinha de girar, alças da Sala):
   // o gesto da alça, antes do arrasto do corpo. Mora em `canvas/ponteiro/alcasDaSelecao.ts`.
   if (pegarAlcaDaSelecaoUnica(ctx.alcasDaSelecao, { activeTool, single, button: event.button, worldPoint, map })) return
+
+  // O vagão do trem: abre o console dele. A ficha em cima ganha o clique (`tremNoPonto`).
+  const trem = activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.ctrlKey ? tremNoPonto(map, worldPoint) : null
+  if (trem !== null) {
+    useTrensStore.getState().abrir(trem)
+    return
+  }
 
   /** O pino ou o selo sob o clique tapa o meio do dono, e o dono ainda não está escolhido: este clique é do dono. */
   const cedeAoDono = (preso: Pin): boolean => {

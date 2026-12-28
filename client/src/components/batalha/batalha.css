@@ -261,6 +261,27 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+/* B34: apertado ao lado da sigla, o nome cortava nas primeiras letras e as cópias ("Capanga A", "Capanga B") ficavam iguais.
+   Ele desce para uma linha só dele e aparece inteiro. */
+.bt-cartas[data-compacta='sim'] .bt-carta__topo {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+.bt-cartas[data-compacta='sim'] .bt-carta__pos {
+  margin-left: auto;
+}
+.bt-cartas[data-compacta='sim'] .bt-carta__nome {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  order: 3;
+  flex: 1 0 100%;
+  line-height: 1.2;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
 .bt-cartas[data-fora-dir='sim'] {
   mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
 }

@@ -1,6 +1,7 @@
 import type { TamanhoDaFesta } from '../../../regras/cassino/maquinas'
 import { carimbo, gritoAToa, gritoCerto, sinoDaBola, tensao } from '../bingo/som'
 import { acertou, bolinhas, tocDaBola, ultimaPousou } from '../keno/som'
+import { ENTRE_TIQUES_S, mola, naBoca, noPortao, portao, tique } from '../pachinko/som'
 import { abriuOBau, comemora, denteDaAlavanca, fecho, festaNoMapa, ficha, GANHO_DO_CASSINO, negado, parouORolo, puxou, rolando, saidaDoCassino, segura, suspense } from '../som'
 
 /** O som da máquina aberta. Nasce no primeiro gesto de quem joga: antes disso o navegador não deixa tocar. */
@@ -9,7 +10,8 @@ export interface SomDaMaquina {
   puxou(): void
   rolando(): void
   parou(rolo: number, ultimo: boolean): void
-  suspense(duraS: number): void
+  /** `quanto` = o que o mestre deixou, de 0 a 1. */
+  suspense(duraS: number, quanto?: number): void
   segura(duraS: number): void
   /** O estouro e a contagem do valor, por `contagemS` segundos. */
   comemora(tamanho: TamanhoDaFesta, contagemS: number): void
@@ -36,6 +38,16 @@ export interface SomDaMaquina {
   gritoAToa(): void
   /** BINGO: falta uma para ela. */
   tensao(): void
+  /** PACHINKO: a mola soltou uma bola, com força de 0 a 100. */
+  mola(forca: number): void
+  /** PACHINKO: a bola bateu, a `forca` mm/s, no ponto `onde` da mesa (0 a 1). `volume` = o que o mestre deixou, de 0 a 1. */
+  tique(forca: number, onde: number, volume: number): void
+  /** PACHINKO: a bola caiu numa boca. */
+  naBoca(doMeio: boolean): void
+  /** PACHINKO: na festa, a bola número `quantas` desta abertura entrou no portão. */
+  noPortao(quantas: number): void
+  /** PACHINKO: o portão abre ou fecha. */
+  portao(abre: boolean): void
   ficha(): void
   negado(): void
   definirGanho(ganho: number): void
@@ -58,6 +70,7 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
     }
     let pararContagem: ((quando: number) => void) | null = null
     let mudarBolinhas: ((forca: number, quando: number) => void) | null = null
+    let ultimoTique = -1
     return {
       dente: () => denteDaAlavanca(ctx, volume, ctx.currentTime),
       puxou: () => puxou(ctx, volume, ctx.currentTime),
@@ -69,7 +82,13 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
         parouORolo(ctx, volume, rolo, ctx.currentTime)
         if (ultimo) calar()
       },
-      suspense: (duraS) => suspense(ctx, volume, ctx.currentTime, duraS),
+      suspense: (duraS, quanto = 1) => {
+        if (quanto <= 0) return
+        const parte = ctx.createGain()
+        parte.gain.value = quanto
+        parte.connect(volume)
+        suspense(ctx, parte, ctx.currentTime, duraS)
+      },
       segura: (duraS) => segura(ctx, volume, ctx.currentTime, duraS),
       comemora: (tamanho, contagemS) => {
         pararContagem = comemora(ctx, volume, tamanho, ctx.currentTime, contagemS)
@@ -94,6 +113,15 @@ export function abrirSom(ganho: number): SomDaMaquina | null {
       gritoCerto: (cheio) => gritoCerto(ctx, volume, cheio, ctx.currentTime),
       gritoAToa: () => gritoAToa(ctx, volume, ctx.currentTime),
       tensao: () => tensao(ctx, volume, ctx.currentTime),
+      mola: (forca) => mola(ctx, volume, forca, ctx.currentTime),
+      tique: (forca, onde, quanto) => {
+        if (quanto <= 0 || ctx.currentTime - ultimoTique < ENTRE_TIQUES_S) return
+        ultimoTique = ctx.currentTime
+        tique(ctx, volume, { forca, onde }, quanto, ctx.currentTime)
+      },
+      naBoca: (doMeio) => naBoca(ctx, volume, doMeio, ctx.currentTime),
+      noPortao: (quantas) => noPortao(ctx, volume, quantas, ctx.currentTime),
+      portao: (abre) => portao(ctx, volume, abre, ctx.currentTime),
       ficha: () => ficha(ctx, volume, ctx.currentTime),
       negado: () => {
         calar()

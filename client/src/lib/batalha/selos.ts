@@ -194,6 +194,7 @@ export function criarSelo(tokenId: string, pedido: SeloDoGolpe, onde: OndeNasceO
   if (pedido.regras !== undefined) selo.regras = pedido.regras
   // Condições personalizáveis (D1): o "só o nome" vai junto, para nada chegar pelo nome depois (`regrasDoSelo`).
   else if (pedido.semRegra === true) selo.semRegra = true
+  if (pedido.regraDe !== undefined) selo.regraDe = pedido.regraDe
   if (pedido.pilhas !== undefined && pedido.pilhas > 1) selo.pilhas = pedido.pilhas
   if (pedido.gatilhoConta !== undefined && pedido.gatilhoConta > 0) selo.gatilhoConta = pedido.gatilhoConta
   if (pedido.gatilhoFeito === true) selo.gatilhoFeito = true

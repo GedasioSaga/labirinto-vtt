@@ -216,7 +216,8 @@ function estruturasDaCena(cena: Cena, perfil: PerfilDoTresQuartos): Estrutura[] 
 /**
  * Quanto sobe na 3/4 o que a vista de cima desenha no ponto (x, y), em px do protótipo (29/11/2026: a boca do vapor):
  * a peça de cima que cobre o ponto sobe pela estrutura dela, como em `cenaEmTresQuartos`; fora das peças, a estrutura
- * mais alta que contém o ponto. Na 3/4 própria ou em pé nada sobe.
+ * mais alta que contém o ponto. Na 3/4 própria ou em pé nada sobe. A peça que só a 3/4 vê (a porta do armário de
+ * evidências, de frente) fica de fora: de cima ela não está no ponto, e a subida dela é a do meio da porta, não a do teto.
  */
 export function subidaDoPontoNaTresQuartos(cena: Cena, perfil: PerfilDoTresQuartos, x: number, y: number): number {
   if (perfil.propria === true || perfil.modo === 'em-pe') return 0
@@ -224,7 +225,7 @@ export function subidaDoPontoNaTresQuartos(cena: Cena, perfil: PerfilDoTresQuart
   let naBoca: Peca | undefined
   for (let i = cena.partes.length - 1; i >= 0 && naBoca === undefined; i -= 1) {
     const p = cena.partes[i]
-    if (p.forma.d(x - p.dx, y - p.dy) <= 0) naBoca = p
+    if (p.soNaTresQuartos !== true && p.forma.d(x - p.dx, y - p.dy) <= 0) naBoca = p
   }
   const e = naBoca === undefined ? estruturaNoPonto(x, y, estruturas) : estruturaDaPeca(naBoca, estruturas)
   return e === null ? (perfil.alturaSolta ?? 0) : e.z

@@ -31,8 +31,11 @@ import { AtalhoDoCronometro, VigiaDoCronometro } from './cronometroDoMestre'
 import { VigiaDasPocas } from './vigiaDasPocas'
 import { VigiaDosRastros } from './vigiaDosRastros'
 import { VigiaDaViagem } from './vigiaDaViagem'
+import { ConsoleDoTrem } from '../components/ferrovia/ConsoleDoTrem'
+import { VigiaDosTrens } from './vigiaDosTrens'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
+import { DetectorNoEditor } from './detectorNoEditor'
 import { EcoNoEditor } from './ecoNoEditor'
 import { VigiaDaFeira } from './vigiaDaFeira'
 import { VigiaDoGas } from './vigiaDoGas'
@@ -537,12 +540,16 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         pausarCena={(sceneId) => handleToggleScenePause(sceneId, true)}
         fichasDosJogadores={() => new Set(roomPlayers.flatMap((player) => player.tokenIds))}
       />
+      <VigiaDosTrens pausadas={pausedScenes} />
+      <ConsoleDoTrem />
       {/* CANHÃO QUE ATIRA (ideia 18): a mira do canhão pego, a bala, a queda e a carta do tiro. */}
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}
       <CassinoNoEditor />
       {/* O ECO DO MECANISMO: a poeira onde a alavanca moveu algo pesado. */}
       <EcoNoEditor />
+      {/* O PÓRTICO DETECTOR: a luz e o apito quando uma ficha passa entre os postes. */}
+      <DetectorNoEditor />
       <JanelasDaMesaNoEditor />
       {/* A MOLDURA VIRA MAPA: o que veio da moldura do Prelúdio com este mapa e ainda falta pôr nele. */}
       <ParaPosicionarNoEditor />

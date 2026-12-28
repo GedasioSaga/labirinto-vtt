@@ -54,6 +54,7 @@ type PropsSemPadrao =
   | 'gente'
   | 'avisosDaVida'
   | 'rastros'
+  | 'trens'
   | 'aberturasDaVista'
   | 'fundoDaCena'
   | 'viagem'

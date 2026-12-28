@@ -24,6 +24,7 @@ import {
 import 'tldraw/tldraw.css'
 import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { comLigacao, ehLugarDentroDeLugar, haLigacaoEntre, ligacaoNova, setasDasLigacoes, tiposParaSugerir } from '../../lib/preparo/ligacoes'
+import { lerRegistros } from '../../lib/preparo/leituraDoQuadro'
 import { caminhosSemMidia, ehPlanta, extensaoDaImagem, fotoComMidia, gravarMidiaDoQuadro, midiaDoAsset, midiaNaTabela, tabelaDeMidiaDasImportacoes } from '../../lib/preparo/quadros'
 import type { Ligacao, Quadro, Verbete } from '../../lib/preparo/tipos'
 import { NoPainel } from '../aoLado/noPainel'
@@ -32,6 +33,7 @@ import { mudarLigacoes, useBloqueioDasLigacoes } from '../estado/mudarLigacoes'
 import { agendarGravacaoDeFora, usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
 import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, UTILS_DOS_CARTOES, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
+import { useCampanhaDoQuadro } from './campanhaDoQuadro'
 import { chaveDaGravacaoDoQuadro, gravarQuadroAtual, lerQuadroAtual, useQuadros } from './estadoDosQuadros'
 import { exportarQuadro, type FormatoDeExportacao } from './exportarQuadro'
 import { GavetaDeVerbetes } from './GavetaDeVerbetes'
@@ -272,7 +274,7 @@ interface QuadroProntoProps extends Pick<EditorDoQuadroProps, 'aoVoltar' | 'cabe
 function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVoltar, cabeca, alvo }: QuadroProntoProps) {
   const travado = usePreludio((estado) => estado.travado)
   const verbetes = usePreludio((estado) => estado.verbetes)
-  const campanhaDoFiltro = usePreludio((estado) => estado.campanhaId)
+  const campanhaDaqui = useCampanhaDoQuadro(quadro)
   const recemCriado = useQuadros((estado) => estado.recemCriado === id)
   const [nome, setNome] = useState(quadro.nome)
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -411,6 +413,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
   useEffect(() => {
     if (editor === null) return
     definirQuadroAberto({
+      id,
       nome: nomeGravado.current,
       editavel: !somenteVer && !travado,
       cartoes: () => {
@@ -418,8 +421,10 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
         for (const [verbeteId, formas] of cartoesPorVerbete(editor, usePreludio.getState().verbetes)) for (const formaId of formas) lista.push({ formaId, verbeteId })
         return lista
       },
+      // Os registros do tldraw são objetos simples: a leitura é a mesma da foto gravada.
+      leitura: () => lerRegistros(editor.store.allRecords() as unknown as Record<string, unknown>[]),
       irAoCartao: (formaId) => {
-        mostrarForma(editor, formaId as TLShapeId, duracaoDaViagem())
+        if (!mostrarForma(editor, formaId as TLShapeId, duracaoDaViagem())) setResultado({ texto: 'Isso não está mais neste quadro.', falhou: true })
         editor.focus()
       },
       porNoQuadro: (verbeteId) => {
@@ -432,7 +437,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     return () => definirQuadroAberto(null)
     // `porVerbete` lê refs e o estado do Prelúdio na hora; o registro muda só com o editor e a trava.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, somenteVer, travado])
+  }, [editor, id, somenteVer, travado])
 
   // A seta desenhada entre dois cartões sem ligação: ao soltar o ponteiro, o quadro pergunta se cria a ligação.
   useEffect(() => {
@@ -704,7 +709,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     if (pedido.midia === null) return IMAGEM_SEM_ARQUIVO
     const imagem = editor.getShape(pedido.id)
     if (imagem === undefined) return 'A imagem não está mais no quadro.'
-    const mudanca = mudancaDaImagem(destino, pedido.midia, { verbetes: estado.verbetes, soLeitura: estado.soLeitura, campanha: quadro.campanhaId ?? campanhaDoFiltro })
+    const mudanca = mudancaDaImagem(destino, pedido.midia, { verbetes: estado.verbetes, soLeitura: estado.soLeitura, campanha: campanhaDaqui })
     if (mudanca.t === 'recusa') return mudanca.motivo
     const quem = mudanca.verbete.titulo || 'Sem nome'
     let texto: string
@@ -901,12 +906,12 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
             />
           )}
         </div>
-        {/* O lugar da gaveta já nasce guardado: o quadro não muda de largura quando ela chega. */}
-        {gavetaAberta && editor !== null && !inteiro && <div className="pr-gaveta" aria-hidden="true" />}
+        {/* O lugar da gaveta já nasce guardado, antes do editor: a câmera que abre num ponto conta com a largura que o quadro vai ter. */}
+        {gavetaAberta && !inteiro && <div className="pr-gaveta" aria-hidden="true" />}
         {comGaveta && editor !== null && (
           <GavetaDeVerbetes
             id={ID_DA_GAVETA}
-            campanhaId={quadro.campanhaId ?? campanhaDoFiltro}
+            campanhaId={campanhaDaqui}
             noQuadro={noQuadro}
             editavel={podePor}
             faltam={faltam}

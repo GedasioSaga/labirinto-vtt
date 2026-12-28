@@ -44,9 +44,19 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`), painel ao lado do mapa (`aoLado
 - Verbete na Lixeira não chega aos jogadores: a caixa avisa, o Revelar fica parado com o motivo e `TrazerDaLixeira` o traz de volta ali mesmo.
 - `CaminhoDoGrupo.tsx` (agora e a seguir) é um só, ao lado da folha e no Roteiro do Livro. O que foi jogado vai à linha do tempo por `estado/acontecidosDoFluxo.ts`, com o id `ev-<caixa>`: levar de novo não repete.
 
+## Mostrar e anotar (`sessoes/`, 28/12/2026)
+- Um verbete se mostra de dois jeitos: só nome e retrato, ou tudo. O primeiro grava a forma com `so: 'nomeERetrato'` (campo opcional do revelado; sem ele, a forma vai inteira, como sempre). Quem troca o público usa `mudancasDoPublico` ou preserva o `so`: perder esse campo solta o resumo. Ocultar essa forma deixa no arquivo a lista de quem vê vazia, com o `so`: `formasQueEsperam` (`lib/preparo/revelado.ts`) segura o item do mapa até ela ir inteira.
+- A linha ao lado de cada botão ("Vai: nome, retrato") sai do pacote de verdade, em `lib/preparo/mostrarOVerbete.ts`. Parte nova no pacote da jogadora ganha nome ali, senão vai sem avisar. As iscas estão em `mesa/nemONomeChega.test.ts`.
+- `ItemDeRevelar` (`RevelarHoje.tsx`) é um só no painel, na lista, na menção, no Fluxo e no Livro. Botão que revela passa por `umClique`: o segundo clique de um duplo clique não vale, e o foco vai para a linha do item.
+- O topo do painel é o cartão escolhido no quadro (`useEscolhaNoQuadro`), e clicar no quadro não fecha o painel. As sugestões "Cartões do quadro" vêm de `cartoesDaSessao.ts`, que só lê.
+- O que o quadro da sessão cria nasce na mesma campanha em que o "Revelar hoje" dela revela: `useCampanhaDoQuadro` (`quadro/campanhaDoQuadro.ts`).
+- "O que aconteceu" é uma lista só em três lugares: a folha da sessão, o Anotar da faixa e a aba Roteiro do Livro (`noLivro`). Quem usa põe `key={sessao.id}`: fechar com a linha pela metade a guarda naquela sessão. No Livro o rascunho não segura o Prelúdio (`soAoFechar`): só fechar o programa pergunta.
+
 ## O quadro (`quadro/`, 27/12/2026)
 - Abre em partes (`montagemEmPartes.ts`): a tela, as barras do tldraw, depois as formas em levas. Nada que meça ou desenhe forma pode rodar para o quadro inteiro numa tarefa só: a moldura mede o nome quando entra (`molduraDoQuadro.ts`).
 - Abrir não grava. O que o quadro ajusta sozinho (a altura do cartão pela imagem) entra por `store.mergeRemoteChanges`, que não agenda gravação nem deixa passo no desfazer.
+- O que está num quadro se lê sem o tldraw em `lib/preparo/leituraDoQuadro.ts` (molduras, cartões, textos; `props.text` no quadro do Grimório ainda não gravado aqui). A ordem de leitura é uma só: quem lista moldura ou cartão usa ela. A leitura mora no resumo da lista (`useQuadros`), e a aba Roteiro (`roteiro/MoldurasDaSessao.tsx`), a busca e o "Nos quadros" do verbete leem de lá. Tudo isso é do mestre, com isca em `mesa/nemONomeChega.test.ts`.
+- Quem relê: gravar aqui já atualiza o resumo e avisa a outra janela (`{ o: 'quadro' }`), que relê só aquele (`janela/relerOQueMudou.ts`); a aba Roteiro ainda chama `relerDaSessao` ao aparecer. O quadro que está na tela vale pelo que tem agora (`quadroAberto().leitura()`), e `abrirCitacao` só leva a câmera dele.
 
 ## Ao lado do mapa (`aoLado/`, 26/12/2026)
 - Aparece com o Prelúdio ligado (`preparoLigado`), sem chave própria desde 27/12/2026. Quem nunca abriu o painel continua com os links do mapa na janela própria (`prefereAoLado`).

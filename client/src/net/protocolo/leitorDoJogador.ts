@@ -20,11 +20,13 @@ import { parseAlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import { parseCassinoPlayerMessage } from '../protocoloDoCassino'
 import { parseKenoPlayerMessage } from '../protocoloDoKeno'
 import { parseBingoPlayerMessage } from '../protocoloDoBingo'
+import { parsePachinkoPlayerMessage } from '../protocoloDoPachinko'
 import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
 import { parsePassagemPlayerMessage } from '../protocoloDaPassagem'
 import { parseVolantePlayerMessage } from '../protocoloDoVolante'
+import { parseTremDoJogador } from '../protocoloDoTrem'
 import { lerPedidoDoBalcao } from '../protocoloDoBalcao'
 import { parsePuzzlePlayerMessage } from '../protocoloDoPuzzle'
 import { parseDocumentoPlayerMessage } from '../protocoloDoDocumento'
@@ -495,6 +497,9 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'bingo.cartelas':
     case 'bingo.gritar':
       return parseBingoPlayerMessage(value)
+    case 'pachinko.andar':
+    case 'pachinko.ver':
+      return parsePachinkoPlayerMessage(value)
     case 'pesca.pedir':
     case 'pesca.pronto':
     case 'pesca.vivo':
@@ -661,6 +666,9 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
         : null
     case 'vehicle.leave':
       return isBoundedString(value.tokenId, 1, REQ_ID_MAX_LENGTH) ? { type: 'vehicle.leave', tokenId: value.tokenId } : null
+    case 'trem.subir':
+    case 'trem.descer':
+      return parseTremDoJogador(value)
     default:
       return null
   }

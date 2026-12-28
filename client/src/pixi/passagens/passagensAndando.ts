@@ -40,6 +40,8 @@ const FOLHAS: Readonly<Partial<Record<TipoMobilia, DesenhoDaFolha>>> = {
   jaulaDeChao: { jeito: 'gira', eixo: (w, h) => [2.6 - w / 2, h / 2 - 2.6], giro: 105 * GRAUS },
   gaiolaSuspensa: { jeito: 'gira', eixo: (w, h) => [0.06 * w - 3.9 * escalaPresa(w, h), 9.4 * escalaPresa(w, h) - 0.125 * h], giro: 165 * GRAUS },
   celaComGrade: { jeito: 'gira', eixo: (w, h) => [-20.16 * escalaDoDesenho(w, h, 2), h / 2 - 5 * escalaDoDesenho(w, h, 2)], giro: -100 * GRAUS },
+  // Porta de correr: anda a largura dela, 0,92 da meia peça, e some atrás da metade parada (`celaModerna.ts`).
+  celaModerna: { jeito: 'corre', percurso: (w) => 0.46 * w, beira: (w) => w / 2 },
   portaoDeJaula: { jeito: 'gira', eixo: (w, h) => [6.7 * escalaPresa(w, h) - w / 2, 4.2 * escalaPresa(w, h) - h / 2], giro: 84 * GRAUS },
   gradeDeCorredor: {
     jeito: 'corre',

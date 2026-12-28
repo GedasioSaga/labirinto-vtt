@@ -1,0 +1,81 @@
+/**
+ * OS SONS DO TREM (28/12/2026), feitos por conta, sem arquivo e sempre iguais. A roda no trilho é a da viagem (`lacosDaViagem.ts`); o
+ * apito, o freio e o engate são os do protótipo aprovado; o motor a diesel é novo. Os três laços fecham a volta sem estalo.
+ * Saem em camadas, uma por tarefa de quem toca.
+ */
+import { filtrar, ruido, sorteioDe, type Oficina } from '../sonsDosObjetos/prontos'
+import { fazerLacoDaViagem, misturar, motor, nivelar, sopro, TAXA_DOS_LACOS } from '../viagem/lacosDaViagem'
+
+export type SomDaMaquina = 'roda' | 'motor' | 'freio' | 'apito' | 'engate'
+type EmCamadas = Generator<void, Float32Array>
+
+const VOLTA = 2 * Math.PI
+const SEGUNDOS: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, number>> = { motor: 4, freio: 3, apito: 1.9, engate: 0.3 }
+const SEMENTE: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, number>> = { motor: 2901, freio: 2902, apito: 2903, engate: 2904 }
+
+/** O DIESEL: as explosões graves batendo doze vezes por segundo, o corpo do motor e um fio da turbina. */
+function* diesel(oficina: Oficina): EmCamadas {
+  const { total } = oficina
+  const onda = motor(oficina, [[36, 1, 0], [48, 0.8, 0.9], [72, 0.75, 0.4], [96, 0.42, 1.7], [144, 0.3, 0.8], [216, 0.14, 2.1]], 340, 48, 0.16)
+  yield
+  const chapa = sopro(oficina, [['faixa', 430, 0.9], ['grave', 1500, 0.7]], 0.05)
+  yield
+  const turbina = sopro(oficina, [['faixa', 1250, 14]], 0.012)
+  misturar(onda, chapa, (i) => 0.55 + 0.45 * Math.abs(Math.sin((VOLTA * 24 * i) / total)))
+  misturar(onda, turbina, () => 1)
+  return nivelar(onda, 0.1)
+}
+
+/** O FREIO: aço raspando em aço. */
+function* freio(oficina: Oficina): EmCamadas {
+  const { total } = oficina
+  const onda = sopro(oficina, [['faixa', 2350, 9]], 0.1)
+  yield
+  misturar(onda, sopro(oficina, [['faixa', 3480, 12]], 0.045), () => 1)
+  misturar(onda, sopro(oficina, [['grave', 380, 0.8]], 0.09), () => 1)
+  for (let i = 0; i < total; i += 1) onda[i] *= 0.86 + 0.14 * Math.sin((VOLTA * 33 * i) / total)
+  return nivelar(onda, 0.09)
+}
+
+/** O APITO: três notas juntas com sopro, que sobem no começo e caem no fim. */
+function* apito(oficina: Oficina): EmCamadas {
+  const { total, taxa, segundos } = oficina
+  const ar = filtrar(ruido(oficina), taxa, 'faixa', 1500, 0.7)
+  yield
+  const onda = new Float32Array(total)
+  const notas = [{ hz: 392, forca: 0.3, fase: 0 }, { hz: 494, forca: 0.25, fase: 0 }, { hz: 587, forca: 0.21, fase: 0 }]
+  for (let i = 0; i < total; i += 1) {
+    const t = i / taxa
+    const k = Math.min(1, t / 0.09) * Math.min(1, (segundos - t) / 0.42)
+    const afina = 1 - 0.035 * Math.exp(-t / 0.07) - 0.05 * Math.max(0, (t - (segundos - 0.42)) / 0.42) + 0.0025 * Math.sin(VOLTA * 5.5 * t)
+    let soma = 0
+    for (const nota of notas) {
+      nota.fase += (VOLTA * nota.hz * afina) / taxa
+      soma += (Math.sin(nota.fase) + 0.28 * Math.sin(2 * nota.fase) + 0.1 * Math.sin(3 * nota.fase)) * nota.forca
+    }
+    onda[i] = (soma * 0.62 + ar[i] * 0.4) * k * k * (3 - 2 * k)
+  }
+  return onda
+}
+
+/** O ENGATE: a pancada de ferro quando o trem assenta. */
+function* engate(oficina: Oficina): EmCamadas {
+  const { total, taxa, segundos } = oficina
+  const onda = filtrar(ruido(oficina), taxa, 'faixa', 900, 1.2)
+  yield
+  for (let i = 0; i < total; i += 1) {
+    const t = i / taxa
+    const curva = Math.min(1, t / 0.003) * Math.exp(-t / 0.07) * Math.min(1, (segundos - t) / 0.012)
+    onda[i] = (onda[i] * 1.1 * Math.exp(-t / 0.02) + 0.5 * Math.sin(VOLTA * (110 - 120 * t) * t)) * curva
+  }
+  return onda
+}
+
+const FEITIO: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, (oficina: Oficina) => EmCamadas>> = { motor: diesel, freio, apito, engate }
+
+/** Cada `next()` é uma camada, e o último devolve a onda pronta. */
+export function* fazerSomDoTrem(som: SomDaMaquina): EmCamadas {
+  if (som === 'roda') return yield* fazerLacoDaViagem('trilhos', TAXA_DOS_LACOS)
+  const segundos = SEGUNDOS[som]
+  return yield* FEITIO[som]({ taxa: TAXA_DOS_LACOS, segundos, total: Math.round(TAXA_DOS_LACOS * segundos), sorteio: sorteioDe(SEMENTE[som]) })
+}

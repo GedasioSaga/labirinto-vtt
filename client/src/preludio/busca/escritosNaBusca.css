@@ -1,0 +1,14 @@
+/*
+ * O QUE ESTÁ ESCRITO NOS QUADROS, na busca (Ctrl+K) (28/12/2026): o texto da nota
+ * ou da seta vem na letra de leitura, e não na dos títulos; embaixo, em que quadro
+ * ele está. O resto da linha vem da preludio.css.
+ */
+
+.pr-busca__escrito {
+  min-width: 0; font: 400 var(--lb-font-size-md)/1.4 var(--lb-font-sans); color: var(--lb-color-parchment); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pr-busca__escrito mark { padding: 0 1px; border-radius: 2px; background: var(--lb-color-brass-soft); color: var(--lb-color-brass-bright); }
+.pr-busca__onde { font-size: var(--lb-font-size-xs); line-height: 1.4; color: var(--lb-color-parchment-faint); overflow-wrap: anywhere; }
+/* Fica fora da lista que rola: o aviso não some atrás de 40 resultados. */
+.pr-busca__recados { flex: none; margin: 0; padding: var(--lb-space-2) var(--lb-space-4); border-top: 1px solid var(--lb-gr-filete); font-size: var(--lb-font-size-xs); line-height: 1.4; color: var(--lb-color-parchment-dim); }

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ancestraisDe, compararTitulos, formaDe, formaNova, idNovo, ordemDe, ROTULO_DO_TIPO, textoPlano, verbeteNovo } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira, paiDeVerdade, TIPOS_QUE_VAO_PARA_A_LIXEIRA } from '../../lib/preparo/lixeira'
 import { nomesSemLinkNasCampanhas, semONome, type NomeSemLink, type RevelacoesParaOPacote } from '../../lib/preparo/pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe } from '../../lib/preparo/revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, soNomeERetrato } from '../../lib/preparo/revelado'
 import type { AlvoDaRevelacao, Forma, Secao, TextoRico, Verbete } from '../../lib/preparo/tipos'
 import { citadoEm, usePreludio, type Lugar } from '../estado/preludio'
 import { BarraDoTexto, TextoDoPreludio } from '../editor/sobDemanda'
@@ -20,8 +20,10 @@ import { Galeria, Retrato } from './Imagens'
 import { IconeLixeira } from './Lixeira'
 import { mandarParaALixeira, restaurarDaLixeira } from './lixeiraDoPreludio'
 import { moverLugares } from './moverLugares'
+import { NosQuadros } from './NosQuadros'
 import { AvisoDaLista, type Aviso } from './pastas/partesDaLista'
 import './lixeira.css'
+import './resumo.css'
 
 /**
  * O VERBETE ABERTO (plano §1, Enciclopédia): nome, apelidos e campanhas; as
@@ -290,6 +292,7 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
   const verbete = verbetes.get(id)
   const campanha = useCampanhaDaRevelacao(verbete)
   const revelacoes = useRevelacoesDaCampanha(campanha.campanhaId)
+  const quemLeOResumo = useId()
   const [formaVista, setFormaVista] = useState<string | null>(null)
   const [montadas, setMontadas] = useState(SECOES_NA_HORA)
   const [renomeando, setRenomeando] = useState(false)
@@ -410,6 +413,7 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
   const bloqueio = bloqueioDoVerbete(verbete)
   const verbeteOculto = paraDe(revelacoes.porAlvo, alvoDoVerbete(verbete.id)) === null
   const formaOculta = paraDe(revelacoes.porAlvo, alvoDaForma(verbete.id, forma.id)) === null
+  const resumoRevelado = !verbeteOculto && !formaOculta && !soNomeERetrato(revelacoes.porAlvo, alvoDaForma(verbete.id, forma.id))
   const esperaDaSecao = verbeteOculto
     ? `${documento ? 'A página ainda está oculta' : 'O verbete ainda está oculto'}: esta seção só aparece depois que ${documento ? 'ela for revelada' : 'ele for revelado'}.`
     : !documento && formaOculta
@@ -590,9 +594,16 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
               rows={2}
               placeholder="Resumo em uma ou duas linhas: aparece na lista da Enciclopédia."
               readOnly={!editavel}
+              aria-describedby={revelavel ? quemLeOResumo : undefined}
               onChange={(evento) => mudarForma(forma.id, (atual) => ({ ...atual, resumo: evento.target.value }))}
             />
           </label>
+        )}
+        {/* O resumo parece nota do mestre, e vai junto quando ele revela a forma. */}
+        {!documento && revelavel && (
+          <p id={quemLeOResumo} className="pr-resumo__quem-le">
+            {resumoRevelado ? 'Os jogadores já leem este resumo.' : 'Os jogadores leem este resumo quando a forma é revelada inteira.'}
+          </p>
         )}
 
         <div className="pr-barra-casca">
@@ -671,6 +682,8 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
             )}
           </section>
         )}
+
+        {!documento && !naLixeira && <NosQuadros verbete={verbete} />}
 
         <section className="pr-trilho__bloco" aria-labelledby="pr-citado-titulo">
           <h3 id="pr-citado-titulo" className="pr-trilho__titulo">

@@ -1,0 +1,48 @@
+/**
+ * OS TRENS QUE ANDAM NOS TRILHOS (28/12/2026). O mapa guarda só onde a frente está e de que carros ele é feito: o lugar e o giro de cada
+ * carro são conta (`regras/ferrovia/composicao.ts`), e a viagem em curso mora em `stores/trensStore.ts`.
+ */
+
+/** `diesel` é a locomotiva, sempre a primeira. */
+export type TipoDeVagao = 'diesel' | 'fechado' | 'minerio' | 'tanque'
+
+/** O que vai no vagão de minério. */
+export type CargaDoMinerio = 'carvao' | 'ferro' | 'areia' | 'vazio'
+
+export interface Vagao {
+  id: string
+  tipo: TipoDeVagao
+  /** `#rrggbb`. Ausente = a cor de fábrica do tipo. */
+  cor?: string
+  /** Só no vagão de minério. Ausente = carvão. */
+  carga?: CargaDoMinerio
+}
+
+/** De 0 a 100; 0 desliga. Ausente = a força de fábrica (`FORCA_DE_FABRICA`). */
+export interface EfeitosDoTrem {
+  fumaca?: number
+  balanco?: number
+  som?: number
+  apito?: number
+}
+
+export interface Trem {
+  id: string
+  nome?: string
+  /** A linha em que a frente está, e o lugar dela na lista de pontos (índice e fração, a régua dos trechos). */
+  trilho: string
+  pos: number
+  /** Para onde a locomotiva aponta: 1 = no sentido de ida desta linha. */
+  sentido: 1 | -1
+  /** Da locomotiva para trás. */
+  vagoes: Vagao[]
+  /** Casas por segundo na marcha cheia. */
+  velocidade: number
+  /** Anda sozinho; na ponta da linha aberta espera estes segundos e volta. Ausente = só anda pela mão do mestre. */
+  sozinho?: { esperaS: number }
+  /** Oculto dos jogadores. */
+  secret?: true
+  /** Passa por cima de quem estiver no trilho. Ausente = para antes e avisa o mestre. */
+  passa?: true
+  efeitos?: EfeitosDoTrem
+}

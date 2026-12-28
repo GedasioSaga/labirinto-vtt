@@ -56,6 +56,8 @@ const DEPOIS_DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number
   // O Cassino (26/12/2026): os lugares são os dos jogadores; o crupiê fica de fora.
   ['mesaDoCantador', 'mesa', 1], ['mesaDePoquer', 'mesa', 9], ['mesaDeVinteEUm', 'mesa', 7], ['mesaDeRoleta', 'mesa', 6], ['mesaDeDados', 'mesa', 8], ['mesaDeBacara', 'mesa', 9],
   ['balcaoDeFichas', 'balcao', 3], ['cadeiraDoCrupie', 'assento', 1], ['banquetaAlta', 'assento', 1],
+  // A delegacia (28/12/2026).
+  ['bancoDeEspera', 'assento', 3], ['mesaDeInterrogatorio', 'mesa', undefined], ['balcaoDeAtendimento', 'balcao', undefined],
 ]
 
 describe('a tabela de uso (C1)', () => {
@@ -72,9 +74,10 @@ describe('a tabela de uso (C1)', () => {
       expect(new Set(frente).size, tipo).toBe(frente.length)
       for (const lado of frente) expect(LADOS_DO_OBJETO, tipo).toContain(lado)
     }
-    // Fora da tabela não senta nem apoia: a cama, o caixote, a mesa com computador (entra só com o M1).
+    // Fora da tabela não senta nem apoia: a cama, o caixote, e as mesas em que se trabalha (a do computador e a de escritório).
     expect(usoDoObjeto('catre')).toBeUndefined()
     expect(usoDoObjeto('caixa')).toBeUndefined()
     expect(usoDoObjeto('mesaComComputador')).toBeUndefined()
+    expect(usoDoObjeto('mesaDeEscritorio')).toBeUndefined()
   })
 })

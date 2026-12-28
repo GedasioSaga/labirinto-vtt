@@ -124,6 +124,30 @@ import { montarPistolaNoChao } from '../pistolaNoChao'
 import { versoesDaPistolaNoChao } from '../versoes/pistolaNoChaoVersoes'
 import { montarCelularNoChao } from '../celularNoChao'
 import { versoesDoCelularNoChao } from '../versoes/celularNoChaoVersoes'
+import { montarMesaDeEscritorio } from '../mesaDeEscritorio'
+import { versoesDaMesaDeEscritorio } from '../versoes/mesaDeEscritorioVersoes'
+import { montarGaveteiroDeArquivo } from '../gaveteiroDeArquivo'
+import { versoesDoGaveteiroDeArquivo } from '../versoes/gaveteiroDeArquivoVersoes'
+import { montarQuadroDeInvestigacao } from '../quadroDeInvestigacao'
+import { versoesDoQuadroDeInvestigacao } from '../versoes/quadroDeInvestigacaoVersoes'
+import { montarMesaDeInterrogatorio } from '../mesaDeInterrogatorio'
+import { versoesDaMesaDeInterrogatorio } from '../versoes/mesaDeInterrogatorioVersoes'
+import { montarQuadroBranco } from '../quadroBranco'
+import { versoesDoQuadroBranco } from '../versoes/quadroBrancoVersoes'
+import { montarBalcaoDeAtendimento } from '../balcaoDeAtendimento'
+import { versoesDoBalcaoDeAtendimento } from '../versoes/balcaoDeAtendimentoVersoes'
+import { montarBancoDeEspera } from '../bancoDeEspera'
+import { versoesDoBancoDeEspera } from '../versoes/bancoDeEsperaVersoes'
+import { montarArmarioDeEvidencias } from '../armarioDeEvidencias'
+import { versoesDoArmarioDeEvidencias } from '../versoes/armarioDeEvidenciasVersoes'
+import { montarPorticoDetector } from '../porticoDetector'
+import { versoesDoPorticoDetector } from '../versoes/porticoDetectorVersoes'
+import { montarBebedouro } from '../bebedouro'
+import { versoesDoBebedouro } from '../versoes/bebedouroVersoes'
+import { montarExtintor } from '../extintor'
+import { versoesDoExtintor } from '../versoes/extintorVersoes'
+import { montarCelaModerna } from '../celaModerna'
+import { versoesDaCelaModerna } from '../versoes/celaModernaVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -185,6 +209,18 @@ export const MONTADORES_DA_ARTE_NOVA = {
   manchaDeLuminol: montarManchaDeLuminol,
   pistolaNoChao: montarPistolaNoChao,
   celularNoChao: montarCelularNoChao,
+  mesaDeEscritorio: montarMesaDeEscritorio,
+  gaveteiroDeArquivo: montarGaveteiroDeArquivo,
+  quadroDeInvestigacao: montarQuadroDeInvestigacao,
+  mesaDeInterrogatorio: montarMesaDeInterrogatorio,
+  quadroBranco: montarQuadroBranco,
+  balcaoDeAtendimento: montarBalcaoDeAtendimento,
+  bancoDeEspera: montarBancoDeEspera,
+  armarioDeEvidencias: montarArmarioDeEvidencias,
+  porticoDetector: montarPorticoDetector,
+  bebedouro: montarBebedouro,
+  extintor: montarExtintor,
+  celaModerna: montarCelaModerna,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -247,4 +283,16 @@ export const VERSOES_DA_ARTE_NOVA = {
   manchaDeLuminol: versoesDaManchaDeLuminol,
   pistolaNoChao: versoesDaPistolaNoChao,
   celularNoChao: versoesDoCelularNoChao,
+  mesaDeEscritorio: versoesDaMesaDeEscritorio,
+  gaveteiroDeArquivo: versoesDoGaveteiroDeArquivo,
+  quadroDeInvestigacao: versoesDoQuadroDeInvestigacao,
+  mesaDeInterrogatorio: versoesDaMesaDeInterrogatorio,
+  quadroBranco: versoesDoQuadroBranco,
+  balcaoDeAtendimento: versoesDoBalcaoDeAtendimento,
+  bancoDeEspera: versoesDoBancoDeEspera,
+  armarioDeEvidencias: versoesDoArmarioDeEvidencias,
+  porticoDetector: versoesDoPorticoDetector,
+  bebedouro: versoesDoBebedouro,
+  extintor: versoesDoExtintor,
+  celaModerna: versoesDaCelaModerna,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

@@ -24,7 +24,7 @@
  * publicação prova que a trava recusa.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Token } from '../types/map'
+import type { AutomacaoDoAcionavel, CarriedItem, EfeitoDaAutomacao, MapData, Prop, Token } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
 import { novoDesafio } from './desafios'
 import { alternarPreparoNestePc, preparoLigado } from './preparo/chave'
@@ -45,6 +45,7 @@ import { deleteMap, saveAdventureToDisk, openMapFileFirst } from './mapFileIO'
 import { createEmptyMap } from './mapFactory'
 import { comVisualNovo } from './mapaNovo'
 import { deserializeMap, serializeMap } from './mapFile'
+import { criarMovel } from './mobilia'
 import { novoPersonagem, type Personagem } from './personagem'
 import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
 import { criarPasta, gravarRpgDaPasta, lerRpgDaPasta, moverMapa, mudarIndiceDasPastas, pastaAbertaDoArquivo, rpgDe } from './pastasDeMapas'
@@ -129,6 +130,7 @@ import {
   FRASES_DO_ECO,
   HEROINA,
   NOME_DA_LINHA,
+  NOME_DO_TREM,
   NOME_DA_NUVEM,
   NOME_DO_OLHO,
   PORTA_SECRETA,
@@ -145,7 +147,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_COM_FESTA, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPachinko, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1056,6 +1058,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
     expect(cais.epoca, 'a época da cena').toBe('moderno')
+    expect(cais.props, 'o pórtico ligado, com o tempo e o volume do mestre').toEqual([PORTICO_DO_CAIS])
     expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
@@ -1136,9 +1139,9 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
-    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, gente: [GENTE_DO_CAIS], bancasDaFeira: [], tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, props: [], gente: [GENTE_DO_CAIS], bancasDaFeira: [], tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
     // AS FALAS DO GUARDA (28/12/2026): as frases do mestre vão ao arquivo; o balão que ele dizia ao salvar, não volta.
-    // Esta cena vai sem época, que gravaria o 26: aqui a prova é só das falas.
+    // Esta cena vai sem época, que gravaria o 26, e sem o pórtico, que gravaria o 28: aqui a prova é só das falas.
     expect(JSON.parse(disco.textos.get(`${pasta}/map.json`) ?? 'null'), 'o app de antes apagaria as falas: ele abre só para leitura').toMatchObject({ versaoDoFormato: 25 })
     await abrirComoOApp(`${pasta}/map.json`)
     const loja = () => useAdventureStore.getState()
@@ -1408,6 +1411,28 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
+  it('a máquina de pachinko ligada grava no formato 27 e volta igual, com todos os números, a festa pela metade e a sobra de uma ficha; o que vier torto volta ao de fábrica (pachinko, J03)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_pachinko`
+    const caminho = `${pasta}/map.json`
+    const comPachinko = salaoComPachinko()
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: comPachinko }])
+    const gravado = () => JSON.parse(disco.textos.get(caminho) ?? 'null')
+    expect(gravado(), 'o app de antes leria a máquina como um caça-níquel: ele abre só para leitura').toMatchObject({ versaoDoFormato: 27 })
+    await abrirComoOApp(caminho)
+    const { cassino, desafios } = useMapStore.getState().map
+    expect({ cassino, desafios }).toEqual({ cassino: FICHAS_COM_FESTA, desafios: comPachinko.desafios })
+    const tortos = comPachinko.desafios?.map((um) => ({ ...um, minigame: { ...um.minigame, pachinko: { ritmo: 'depressa', peso: 1e9, quique: null, aberturas: 6, chuva: 40 } } }))
+    const contas = [{ ...FICHAS_COM_FESTA.contas?.[0], pachinko: { moedas: { quintos: 5, festa: { tipo: 'enorme', aberturas: 4, entraram: 2, valor: 5 } } } }]
+    disco.textos.set(caminho, JSON.stringify({ ...gravado(), desafios: tortos, cassino: { ...FICHAS_COM_FESTA, contas } }))
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const { cassino: fichas, desafios: lidos = [] } = useMapStore.getState().map
+    expect(lidos.map(({ minigame }) => ('pachinko' in minigame ? minigame.pachinko : undefined)), 'só a máquina de pachinko guarda números, e o fora da faixa para na ponta').toEqual([undefined, undefined, undefined, undefined, { peso: 140 }])
+    expect(fichas?.contas).toEqual([{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2 }])
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
   /**
    * DINHEIRO DO JOGO, os três exemplos (27/12/2026): a ficha vai ao disco sozinha em 1 s e a cena só no Salvar. Cotação de 10:
    * 1. 1.200 moedas e 0 fichas, compra 5 moedas em fichas e fecha: volta com 1.195 e 50 (vale 1.200).
@@ -1540,7 +1565,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 24 a que tem trilhos, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 29 a que tem trilhos e trem, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1566,7 +1591,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 24], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 29], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1641,6 +1666,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato', '"tetoAberto"',
       '"avisosDeUso"', '"avisoDeUso"', '"avisoUsado"', '"someDepois"',
       '"trilhos"', NOME_DA_LINHA, 'Linha do porto', 'trilho_da_vila', 'trilho_secreto',
+      '"trens"', NOME_DO_TREM, 'trem_do_porto', 'vagao_do_ferro', '"noTunel"',
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
     ]
@@ -1932,6 +1958,9 @@ const AVENTURA_DA_CIDADE: Adventure = {
   populacao: POPULACAO_DA_CIDADE,
 }
 
+/** O pórtico na porta da torre (28/12/2026): ligado, com o tempo e o volume do mestre. */
+const PORTICO_DO_CAIS: Prop = { ...criarMovel('porticoDetector', { x: 320, y: 480 }, 64, 'portico_do_cais'), mobiliaVersao: 'ligado', detector: { segundos: 4, som: 0.5 } }
+
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: [PORTICO_DO_CAIS] }
 }

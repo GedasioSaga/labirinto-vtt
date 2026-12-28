@@ -1,22 +1,27 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { compararTitulos, ROTULO_DO_TIPO, semAcento } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import { paraNormal, type ParaQuem } from '../../lib/preparo/revelado'
+import { mudancasDoPublico, oQueChega, oQueFaltaChegar, partesEmTexto } from '../../lib/preparo/mostrarOVerbete'
+import { paraNormal, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
 import { alvosParaRevelar, comParaRevelar, dadosDaSessao, formaParaRevelar, situacaoDoItem, type SituacaoDoItem } from '../../lib/preparo/sessoes'
-import type { AlvoDaRevelacao, DadosDaSessao, ParaRevelar, Verbete } from '../../lib/preparo/tipos'
+import type { DadosDaSessao, ParaRevelar, Verbete } from '../../lib/preparo/tipos'
 import { TrazerDaLixeira } from '../enciclopedia/TrazerDaLixeira'
 import { usePreludio } from '../estado/preludio'
+import { useEscolhaNoQuadro } from '../quadro/quadroAtivo'
 import { useContasDoJogo, type ContaDoJogo } from '../revelar/contas'
 import { bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
 import { CitadosSemNome, useNomesSemLink } from '../revelar/CitadosSemNome'
+import { useCartoesDaSessao } from './cartoesDaSessao'
+import { MarcarERevelar, MostrarOVerbete, OpcaoDeMostrar, umClique } from './MostrarOVerbete'
 import './sessoes.css'
 
 /**
  * "REVELAR HOJE" (F4): os verbetes que o mestre pretende mostrar nesta sessão.
- * O botão Revelar usa a revelação da F2c: o verbete, a forma e as seções comuns
- * dela, de uma vez, para quem o item pede. No Prelúdio a lista se monta; no
- * Livro do mestre ela é só leitura, com Revelar e Ocultar, e cada verbete
- * citado no roteiro também revela (`RevelarDaMencao`).
+ * Cada um se mostra de dois jeitos, só o nome e o retrato ou tudo, e a linha ao
+ * lado do botão diz o que vai (`MostrarOVerbete.tsx`). No Prelúdio a lista se
+ * monta, e o cartão escolhido no quadro aparece no topo (`comQuadro`); no Livro do
+ * mestre ela é só leitura, com Mostrar e Ocultar, e cada verbete citado no roteiro
+ * (`RevelarDaMencao`) ou posto no quadro (`RevelarOsCartoes`) também se mostra.
  */
 
 const SEM_CAMPANHA = 'Marque a campanha desta sessão para revelar: cada campanha tem os jogadores dela.'
@@ -24,6 +29,7 @@ const SEM_CAMPANHA = 'Marque a campanha desta sessão para revelar: cada campanh
 const NA_LIXEIRA = 'Está na Lixeira e não chega aos jogadores. Para revelar, traga de volta.'
 const MAXIMO_DE_ACHADOS = 8
 const MAXIMO_DE_SUGESTOES = 6
+const MAXIMO_DE_CARTOES = 12
 
 const CHECK = (
   <svg className="pr-hoje__check" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
@@ -43,7 +49,7 @@ function textoDaSituacao(situacao: SituacaoDoItem, para: ParaQuem | null, contas
     const agora = situacao.para === null ? 'Revelado a jogadores diferentes em cada parte' : estadoEmTexto(situacao.para, contas, false)
     return `${agora}${situacao.emParte ? ', em parte' : ''}`
   }
-  return para === null ? 'Oculto' : `Oculto. Revelar mostra ${aQuem(para, contas)}`
+  return para === null ? 'Oculto' : `Oculto. O que você mostrar chega ${aQuem(para, contas)}`
 }
 
 /** O botão do público diferente diz o que muda: "Revelar a todos", "Revelar só a Ana". */
@@ -52,6 +58,10 @@ function rotuloDoAjuste(para: ParaQuem, contas: readonly ContaDoJogo[]): string 
 }
 
 const SEM_PUBLICO = 'Escolha para quem revelar.'
+
+function foraDe(campanha: string | undefined): string {
+  return `Fora de ${campanha ?? 'esta campanha'}.`
+}
 
 // ─── Para quem ───────────────────────────────────────────────────────────────
 
@@ -95,21 +105,26 @@ interface ItemProps {
   bloqueio: string | null
   porAlvo: ReturnType<typeof useRevelacoesDaCampanha>['porAlvo']
   contas: readonly ContaDoJogo[]
+  /** O resumo do verbete, para o mestre lembrar quem é; vazio = não aparece. */
+  resumo?: string
   editavel: boolean
   aoMudar: (mudar: (item: ParaRevelar) => ParaRevelar) => void
   aoTirar: () => void
   aoAbrir?: (verbete: Verbete) => void
 }
 
-function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, editavel, aoMudar, aoTirar, aoAbrir }: ItemProps) {
+function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, resumo = '', editavel, aoMudar, aoTirar, aoAbrir }: ItemProps) {
   const revelar = usePreludio((estado) => estado.revelar)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const citados = useNomesSemLink(verbete)
   const linha = useRef<HTMLLIElement>(null)
   const [voltou, setVoltou] = useState(false)
-  // O botão de trazer de volta some com o clique: o foco segue para o Revelar, que acabou de liberar.
+  // O botão de trazer de volta some com o clique: o foco segue para o Mostrar, que acabou de liberar, ou para o Ocultar.
   useEffect(() => {
-    if (voltou) linha.current?.querySelector<HTMLElement>('.pr-hoje__acoes button:not(:disabled)')?.focus()
+    if (!voltou) return
+    const mostrar = linha.current?.querySelector<HTMLElement>('.pr-hoje__revelar:not(:disabled)')
+    const botao = mostrar ?? linha.current?.querySelector<HTMLElement>('.pr-hoje__acoes button:not(:disabled)')
+    botao?.focus()
   }, [voltou])
   if (verbete === undefined) {
     return (
@@ -132,19 +147,22 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
   // O pacote do jogador só leva o verbete etiquetado na campanha: revelar fora dela não chegaria a ninguém. Ocultar sempre pode.
   const fora = campanhaId !== null && !verbete.campanhas.includes(campanhaId)
   const naLixeira = estaNaLixeira(verbete)
-  const doItem = bloqueioDoVerbete(verbete) ?? (naLixeira ? NA_LIXEIRA : fora ? `Fora de ${campanhas.find((campanha) => campanha.id === campanhaId)?.nome ?? 'esta campanha'}. Para revelar, marque a campanha no verbete.` : null)
-  const paradoParaRevelar = bloqueio ?? doItem ?? (publico === null ? SEM_PUBLICO : null)
+  const parado = bloqueioDoVerbete(verbete) ?? (naLixeira ? NA_LIXEIRA : null)
+  const doItem = parado ?? (fora ? foraDe(campanhas.find((campanha) => campanha.id === campanhaId)?.nome) : null)
+  const paradoParaRevelar = bloqueio ?? parado ?? (publico === null ? SEM_PUBLICO : null)
   const paradoParaOcultar = bloqueio ?? bloqueioDoVerbete(verbete)
-  const mudar = (alvos: readonly AlvoDaRevelacao[], para: ParaQuem | null) => {
+  // O botão clicado some da tela: o foco fica na linha do item. No botão que apareceu no lugar, um Enter a mais soltaria o resto.
+  const mudar = (mudancas: readonly MudancaDeRevelacao[]) => {
     if (campanhaId === null) return
-    void revelar(
-      campanhaId,
-      alvos.map((alvo) => ({ alvo, para })),
-    )
+    void revelar(campanhaId, mudancas)
+    linha.current?.focus()
   }
-  const tudo = () => alvosParaRevelar(verbete, item)
+  const oResto = situacao.t === 'parte' ? situacao.faltam.map((alvo): MudancaDeRevelacao => ({ alvo, para: situacao.para })) : []
+  const vaiNoResto = oResto.length === 0 ? [] : oQueFaltaChegar(verbete, porAlvo, oResto)
+  // Trocar só o público também manda texto a quem ainda não via: a linha diz o que já foi mostrado e passa a ir a mais gente.
+  const vaiAoPublico = situacao.t === 'outro' && publico !== null ? oQueChega(verbete, porAlvo, mudancasDoPublico(verbete, item, porAlvo, publico)) : []
   return (
-    <li ref={linha} className="pr-hoje__item" data-estado={situacao.t}>
+    <li ref={linha} className="pr-hoje__item" data-estado={situacao.t} tabIndex={-1}>
       <div className="pr-hoje__linha">
         {aoAbrir === undefined ? (
           <span className="pr-hoje__nome">{nome}</span>
@@ -154,38 +172,15 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
           </button>
         )}
         <div className="pr-hoje__acoes">
-          {situacao.t === 'revelado' && (
-            <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" disabled={paradoParaOcultar !== null} title={paradoParaOcultar ?? `Ocultar ${nome} de novo`} onClick={() => mudar(tudo(), null)}>
+          {situacao.t !== 'oculto' && (
+            <button
+              type="button"
+              className="gr-bt gr-bt--p gr-bt--fantasma"
+              disabled={paradoParaOcultar !== null}
+              title={paradoParaOcultar ?? `Ocultar ${nome} de novo`}
+              onClick={umClique(() => mudar(alvosParaRevelar(verbete, item).map((alvo) => ({ alvo, para: null }))))}
+            >
               Ocultar
-            </button>
-          )}
-          {/* O resto vai a quem já vê: o público do que já foi revelado não muda. */}
-          {situacao.t === 'parte' && (
-            <button
-              type="button"
-              className="gr-bt gr-bt--p gr-bt--latao pr-hoje__revelar"
-              disabled={paradoParaRevelar !== null}
-              title={paradoParaRevelar ?? `Revela o que falta de ${nome} ${aQuem(situacao.para, contas)}`}
-              onClick={() => mudar(situacao.faltam, situacao.para)}
-            >
-              Revelar o resto
-            </button>
-          )}
-          {/* Público diferente: o botão diz o novo público, e a dica, quem deixa de ver. */}
-          {situacao.t === 'outro' && (
-            <button
-              type="button"
-              className="gr-bt gr-bt--p gr-bt--latao pr-hoje__revelar"
-              disabled={paradoParaRevelar !== null}
-              title={paradoParaRevelar ?? (publico === null ? undefined : `${nome} passa a ser revelado ${aQuem(publico, contas)}${situacao.estreita ? ': os outros jogadores deixam de ver' : ''}`)}
-              onClick={() => publico !== null && mudar(tudo(), publico)}
-            >
-              {publico === null ? 'Revelar' : rotuloDoAjuste(publico, contas)}
-            </button>
-          )}
-          {situacao.t === 'oculto' && (
-            <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-hoje__revelar" disabled={paradoParaRevelar !== null} title={paradoParaRevelar ?? undefined} onClick={() => publico !== null && mudar(tudo(), publico)}>
-              Revelar
             </button>
           )}
           {editavel && (
@@ -197,11 +192,47 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
           )}
         </div>
       </div>
+      {resumo !== '' && <p className="pr-hoje__resumo">{resumo}</p>}
       {/* O motivo de não poder revelar fica escrito na linha, não só na dica do botão. */}
       <p className="pr-hoje__estado" data-parado={doItem !== null ? '' : undefined} aria-live="polite">
         {doItem === null && situacao.t === 'revelado' && CHECK}
         {doItem ?? textoDaSituacao(situacao, publico, contas)}
       </p>
+      <div className="pr-mostrar">
+        {(situacao.t === 'parte' || situacao.t === 'outro') && !fora && (
+          <p className="pr-mostrar__veem">
+            {situacao.para === null ? 'Juntos, eles veem' : 'Eles veem'}: {partesEmTexto(oQueChega(verbete, porAlvo))}
+          </p>
+        )}
+        {fora && !naLixeira && campanhaId !== null ? (
+          <MarcarERevelar verbete={verbete} item={item} campanhaId={campanhaId} porAlvo={porAlvo} para={publico ?? 'todos'} parado={paradoParaRevelar} aoMostrar={() => linha.current?.focus()} />
+        ) : (
+          <>
+            {situacao.t === 'oculto' && <MostrarOVerbete verbete={verbete} item={item} porAlvo={porAlvo} para={publico ?? 'todos'} parado={paradoParaRevelar} aoMostrar={mudar} />}
+            {/* O resto vai a quem já vê: o público do que já foi revelado não muda. */}
+            {situacao.t === 'parte' && (
+              <OpcaoDeMostrar
+                rotulo="Revelar o resto"
+                vai={vaiNoResto.length === 0 ? 'Vai: nada ainda (o que você escrever depois vai junto)' : `Vai: ${partesEmTexto(vaiNoResto)}`}
+                destaque
+                parado={paradoParaRevelar}
+                dica={`Revela o que falta de ${nome} ${aQuem(situacao.para, contas)}`}
+                aoMostrar={() => mudar(oResto)}
+              />
+            )}
+            {/* Público diferente: o botão diz o novo público, e a linha, o que ele passa a ver e quem deixa de ver. O que está oculto continua oculto. */}
+            {situacao.t === 'outro' && (
+              <OpcaoDeMostrar
+                rotulo={publico === null ? 'Revelar' : rotuloDoAjuste(publico, contas)}
+                vai={publico === null ? SEM_PUBLICO : `Vai ${aQuem(publico, contas)}: ${partesEmTexto(vaiAoPublico)}${situacao.estreita ? '. Os outros jogadores deixam de ver' : ''}`}
+                destaque
+                parado={paradoParaRevelar}
+                aoMostrar={() => publico !== null && mudar(mudancasDoPublico(verbete, item, porAlvo, publico))}
+              />
+            )}
+          </>
+        )}
+      </div>
       {naLixeira && <TrazerDaLixeira id={verbete.id} nome={nome} aoVoltar={() => setVoltou(true)} />}
       <CitadosSemNome nomes={citados} />
       {editavel && (verbete.formas.length > 1 || contas.length > 0) && (
@@ -230,7 +261,21 @@ function withForma(item: ParaRevelar, formaId: string): ParaRevelar {
 
 // ─── Pôr na lista ────────────────────────────────────────────────────────────
 
-function PorNaLista({ candidatos, aoPor }: { candidatos: readonly Verbete[]; aoPor: (verbete: Verbete) => void }) {
+interface PorNaListaProps {
+  candidatos: readonly Verbete[]
+  campanhaId: string | null
+  bloqueio: string | null
+  porAlvo: ItemProps['porAlvo']
+  aoPor: (verbete: Verbete) => void
+}
+
+/**
+ * A busca. Quem é de outra campanha vem depois, com o motivo e o "Marcar e
+ * revelar": achar o nome e não ver nada parecia que ele não existia. Enter, ou o
+ * clique na linha, só põe na lista; revelar é só no botão.
+ */
+function PorNaLista({ candidatos, campanhaId, bloqueio, porAlvo, aoPor }: PorNaListaProps) {
+  const campanhas = usePreludio((estado) => estado.campanhas)
   const [consulta, setConsulta] = useState('')
   const [marcado, setMarcado] = useState(0)
   const lista = useId()
@@ -241,16 +286,19 @@ function PorNaLista({ candidatos, aoPor }: { candidatos: readonly Verbete[]; aoP
       .map((verbete) => {
         const nomes = [verbete.titulo, ...verbete.apelidos].map(semAcento)
         const nota = nomes.some((nome) => nome.startsWith(termo)) ? 0 : nomes.some((nome) => nome.includes(termo)) ? 1 : -1
-        return { verbete, nota }
+        return { verbete, nota, fora: campanhaId !== null && !verbete.campanhas.includes(campanhaId) }
       })
       .filter(({ nota }) => nota >= 0)
     return comNota
-      .sort((a, b) => a.nota - b.nota || compararTitulos(a.verbete.titulo, b.verbete.titulo))
+      .sort((a, b) => Number(a.fora) - Number(b.fora) || a.nota - b.nota || compararTitulos(a.verbete.titulo, b.verbete.titulo))
       .slice(0, MAXIMO_DE_ACHADOS)
-      .map(({ verbete }) => verbete)
-  }, [candidatos, termo])
+  }, [candidatos, campanhaId, termo])
   const aberto = achados.length > 0
   const ativo = Math.min(marcado, achados.length - 1)
+  // No painel da sessão a lista abre no pé, atrás da borda: o achado marcado vem à vista.
+  useEffect(() => {
+    if (aberto) document.getElementById(`${lista}-${ativo}`)?.scrollIntoView({ block: 'nearest' })
+  }, [aberto, ativo, lista, termo])
 
   const por = (verbete: Verbete) => {
     aoPor(verbete)
@@ -267,7 +315,7 @@ function PorNaLista({ candidatos, aoPor }: { candidatos: readonly Verbete[]; aoP
     } else if (evento.key === 'Enter' && aberto) {
       evento.preventDefault()
       const escolhido = achados[ativo]
-      if (escolhido !== undefined) por(escolhido)
+      if (escolhido !== undefined) por(escolhido.verbete)
     } else if (evento.key === 'Escape' && consulta !== '') {
       evento.preventDefault()
       evento.stopPropagation()
@@ -295,19 +343,30 @@ function PorNaLista({ candidatos, aoPor }: { candidatos: readonly Verbete[]; aoP
       />
       {aberto && (
         <ul className="pr-hoje__achados" id={lista} role="listbox" aria-label="Verbetes">
-          {achados.map((verbete, indice) => (
+          {achados.map(({ verbete, fora }, indice) => (
             <li
               key={verbete.id}
               id={`${lista}-${indice}`}
               role="option"
               aria-selected={indice === ativo}
-              className="pr-hoje__achado"
+              className={fora ? 'pr-hoje__achado pr-hoje__achado--fora' : 'pr-hoje__achado'}
               // O clique não tira o foco do campo: dá para pôr outro em seguida.
               onMouseDown={(evento) => evento.preventDefault()}
               onClick={() => por(verbete)}
             >
-              <span>{verbete.titulo || 'Sem nome'}</span>
-              <span className="pr-hoje__achado-tipo">{ROTULO_DO_TIPO[verbete.tipo].um}</span>
+              <span className="pr-hoje__achado-nome">
+                <span>{verbete.titulo || 'Sem nome'}</span>
+                <span className="pr-hoje__achado-tipo">{ROTULO_DO_TIPO[verbete.tipo].um}</span>
+              </span>
+              {fora && campanhaId !== null && (
+                <>
+                  <span className="pr-hoje__achado-motivo">{foraDe(campanhas.find((campanha) => campanha.id === campanhaId)?.nome)}</span>
+                  {/* O clique no botão não é também o da linha. */}
+                  <div onClick={(evento) => evento.stopPropagation()}>
+                    <MarcarERevelar verbete={verbete} item={{}} campanhaId={campanhaId} porAlvo={porAlvo} para="todos" parado={bloqueio ?? bloqueioDoVerbete(verbete)} foraDoTab aoMostrar={() => por(verbete)} />
+                  </div>
+                </>
+              )}
             </li>
           ))}
         </ul>
@@ -320,8 +379,10 @@ function PorNaLista({ candidatos, aoPor }: { candidatos: readonly Verbete[]; aoP
 
 interface RevelarHojeProps {
   sessao: Verbete
-  /** No Livro do mestre a lista não se monta: só Revelar e Ocultar. */
+  /** No Livro do mestre a lista não se monta: só Mostrar e Ocultar. */
   editavel: boolean
+  /** Na sessão, com o quadro ao lado: o cartão escolhido fica no topo, e os cartões dele entram na lista com um clique. */
+  comQuadro?: boolean
   /** Os verbetes mencionados no roteiro: entram na lista com um clique. */
   mencionados?: readonly Verbete[]
   aoAbrir?: (verbete: Verbete) => void
@@ -331,7 +392,7 @@ interface RevelarHojeProps {
   campanha?: CampanhaDaRevelacao
 }
 
-export function RevelarHoje({ sessao, editavel, mencionados = [], aoAbrir, tituloId, campanha: deFora }: RevelarHojeProps) {
+export function RevelarHoje({ sessao, editavel, comQuadro = false, mencionados = [], aoAbrir, tituloId, campanha: deFora }: RevelarHojeProps) {
   const verbetes = usePreludio((estado) => estado.verbetes)
   const mudarVerbete = usePreludio((estado) => estado.mudarVerbete)
   const aviso = usePreludio((estado) => estado.avisoDoRevelado)
@@ -340,18 +401,18 @@ export function RevelarHoje({ sessao, editavel, mencionados = [], aoAbrir, titul
   const campanha = deFora ?? propria
   const revelacoes = useRevelacoesDaCampanha(campanha.campanhaId)
   const contas = useContasDoJogo()
+  const quadro = useCartoesDaSessao(sessao.id, comQuadro)
   const dados = dadosDaSessao(sessao)
   const bloqueio = campanha.campanhaId === null ? SEM_CAMPANHA : revelacoes.bloqueio
 
   const mudarDados = (mudar: (dados: DadosDaSessao) => DadosDaSessao) => mudarVerbete(sessao.id, (atual) => ({ ...atual, sessao: mudar(dadosDaSessao(atual)) }))
   const naLista = new Set(dados.revelarHoje.map((item) => item.verbeteId))
-  // Só se revela o que está na campanha da revelação (o pacote do jogador confere a etiqueta). O que está na
-  // Lixeira não se escolhe nem se sugere; o que já estava na lista continua nela.
-  const candidatos = useMemo(
-    () => [...verbetes.values()].filter((verbete) => verbete.tipo !== 'sessao' && !estaNaLixeira(verbete) && (campanha.campanhaId === null || verbete.campanhas.includes(campanha.campanhaId))),
-    [verbetes, campanha.campanhaId],
-  )
+  // O que está na Lixeira não se escolhe nem se sugere; o que já estava na lista continua nela.
+  const candidatos = useMemo(() => [...verbetes.values()].filter((verbete) => verbete.tipo !== 'sessao' && !estaNaLixeira(verbete)), [verbetes])
   const sugestoes = mencionados.filter((verbete) => !naLista.has(verbete.id) && verbete.tipo !== 'sessao' && !estaNaLixeira(verbete)).slice(0, MAXIMO_DE_SUGESTOES)
+  const jaSugeridos = new Set(sugestoes.map((verbete) => verbete.id))
+  const doQuadro = quadro.verbetes.filter((verbete) => !naLista.has(verbete.id) && !jaSugeridos.has(verbete.id))
+  const porNaLista = (verbete: Verbete) => mudarDados((atual) => comParaRevelar(atual, verbete.id))
 
   return (
     <section className="pr-hoje" aria-labelledby={tituloId}>
@@ -371,9 +432,12 @@ export function RevelarHoje({ sessao, editavel, mencionados = [], aoAbrir, titul
         </label>
       )}
       {bloqueio !== null && <p className="pr-quieto">{bloqueio}</p>}
-      {bloqueio === null && dados.revelarHoje.length > 0 && <QuandoChega campanhaId={campanha.campanhaId} className="pr-quieto" />}
+      {bloqueio === null && (comQuadro || dados.revelarHoje.length > 0) && <QuandoChega campanhaId={campanha.campanhaId} className="pr-quieto" />}
+      {comQuadro && quadro.temQuadro && (
+        <OEscolhido itens={dados.revelarHoje} campanhaId={campanha.campanhaId} bloqueio={bloqueio} porAlvo={revelacoes.porAlvo} contas={contas} aoAbrir={aoAbrir} />
+      )}
       {dados.revelarHoje.length === 0 ? (
-        <p className="pr-quieto">{editavel ? 'Nada na lista ainda. Ponha aqui o que os jogadores podem descobrir hoje: o Revelar mostra com um clique, também no mapa.' : 'Nada para revelar nesta sessão.'}</p>
+        <p className="pr-quieto">{editavel ? 'Nada na lista ainda. Ponha aqui o que os jogadores podem descobrir hoje: depois é um clique para mostrar, também no mapa.' : 'Nada para revelar nesta sessão.'}</p>
       ) : (
         <ul className="pr-hoje__lista">
           {dados.revelarHoje.map((item, indice) => (
@@ -395,17 +459,15 @@ export function RevelarHoje({ sessao, editavel, mencionados = [], aoAbrir, titul
       )}
       {editavel && (
         <>
-          <PorNaLista candidatos={candidatos.filter((verbete) => !naLista.has(verbete.id))} aoPor={(verbete) => mudarDados((atual) => comParaRevelar(atual, verbete.id))} />
-          {sugestoes.length > 0 && (
-            <div className="pr-hoje__sugestoes" role="group" aria-label="Mencionados no roteiro">
-              <span className="pr-hoje__sugestoes-rotulo">Mencionados no roteiro</span>
-              {sugestoes.map((verbete) => (
-                <button key={verbete.id} type="button" className="pr-chip" onClick={() => mudarDados((atual) => comParaRevelar(atual, verbete.id))}>
-                  + {verbete.titulo || 'Sem nome'}
-                </button>
-              ))}
-            </div>
-          )}
+          <PorNaLista
+            candidatos={candidatos.filter((verbete) => !naLista.has(verbete.id))}
+            campanhaId={campanha.campanhaId}
+            bloqueio={bloqueio}
+            porAlvo={revelacoes.porAlvo}
+            aoPor={porNaLista}
+          />
+          <Sugestoes rotulo="Mencionados no roteiro" verbetes={sugestoes} aoPor={porNaLista} />
+          <Sugestoes rotulo="Cartões do quadro" verbetes={doQuadro.slice(0, MAXIMO_DE_CARTOES)} aMais={Math.max(0, doQuadro.length - MAXIMO_DE_CARTOES)} aoPor={porNaLista} />
         </>
       )}
       {aviso !== null && (
@@ -420,9 +482,92 @@ export function RevelarHoje({ sessao, editavel, mencionados = [], aoAbrir, titul
   )
 }
 
-// ─── Um verbete citado no roteiro ────────────────────────────────────────────
+function Sugestoes({ rotulo, verbetes, aMais = 0, aoPor }: { rotulo: string; verbetes: readonly Verbete[]; aMais?: number; aoPor: (verbete: Verbete) => void }) {
+  if (verbetes.length === 0) return null
+  return (
+    <div className="pr-hoje__sugestoes" role="group" aria-label={rotulo}>
+      <span className="pr-hoje__sugestoes-rotulo">{rotulo}</span>
+      {verbetes.map((verbete) => (
+        <button key={verbete.id} type="button" className="pr-chip" onClick={() => aoPor(verbete)}>
+          + {verbete.titulo || 'Sem nome'}
+        </button>
+      ))}
+      {aMais > 0 && <span className="pr-hoje__sugestoes-mais">mais {aMais} pela busca</span>}
+    </div>
+  )
+}
+
+// ─── O cartão escolhido no quadro ────────────────────────────────────────────
+
+type OEscolhidoProps = Pick<ItemProps, 'campanhaId' | 'bloqueio' | 'porAlvo' | 'contas' | 'aoAbrir'> & { itens: readonly ParaRevelar[] }
+
+/** O topo do painel: escolher outro cartão troca o nome, sem fechar. Se ele já está na lista, vale a forma e o público que a lista pede. */
+function OEscolhido({ itens, ...resto }: OEscolhidoProps) {
+  const escolha = useEscolhaNoQuadro((estado) => estado.escolha)
+  const verbete = usePreludio((estado) => (escolha.t === 'cartao' ? estado.verbetes.get(escolha.verbeteId) : undefined))
+  if (verbete === undefined || verbete.tipo === 'sessao') {
+    return (
+      <p className="pr-quieto">
+        {escolha.t === 'imagem'
+          ? 'Imagem solta não se mostra por aqui. Com ela escolhida, aperte Espaço: ela vira um verbete, e o cartão dele aparece neste lugar.'
+          : verbete === undefined
+            ? 'Clique num cartão do quadro para mostrar só ele.'
+            : 'A sessão é só sua: ela não se mostra aos jogadores.'}
+      </p>
+    )
+  }
+  return (
+    <ul className="pr-hoje__lista pr-hoje__escolhido" aria-label="Escolhido no quadro">
+      <ItemDeRevelar key={verbete.id} {...resto} item={itens.find((item) => item.verbeteId === verbete.id) ?? { verbeteId: verbete.id, para: 'todos' }} verbete={verbete} editavel={false} aoMudar={NADA} aoTirar={NADA} />
+    </ul>
+  )
+}
+
+// ─── Os cartões do quadro ────────────────────────────────────────────────────
 
 const NADA = () => undefined
+
+interface RevelarOsCartoesProps {
+  sessao: Verbete
+  verbetes: readonly Verbete[]
+  /** A mesma campanha do "Revelar hoje" ao lado, que já conta o que impede de revelar e o aviso do disco. */
+  campanhaId: string | null
+  /** O nome da lista para o leitor de tela. */
+  rotulo: string
+  aoAbrir: (verbete: Verbete) => void
+}
+
+/** Os cartões de um pedaço do quadro, com o resumo e o mesmo Mostrar da lista de hoje; quem está nela usa a forma e o público que ela pede. */
+export function RevelarOsCartoes({ sessao, verbetes, campanhaId, rotulo, aoAbrir }: RevelarOsCartoesProps) {
+  const revelacoes = useRevelacoesDaCampanha(campanhaId)
+  const contas = useContasDoJogo()
+  const daLista = dadosDaSessao(sessao).revelarHoje
+  return (
+    <ul className="pr-hoje__lista" aria-label={rotulo}>
+      {verbetes.map((verbete) => {
+        const item: ParaRevelar = daLista.find((um) => um.verbeteId === verbete.id) ?? { verbeteId: verbete.id, para: 'todos' }
+        return (
+          <ItemDeRevelar
+            key={verbete.id}
+            item={item}
+            verbete={verbete}
+            campanhaId={campanhaId}
+            bloqueio={campanhaId === null ? SEM_CAMPANHA : revelacoes.bloqueio}
+            porAlvo={revelacoes.porAlvo}
+            contas={contas}
+            resumo={formaParaRevelar(verbete, item)?.resumo.trim()}
+            editavel={false}
+            aoMudar={NADA}
+            aoTirar={NADA}
+            aoAbrir={aoAbrir}
+          />
+        )
+      })}
+    </ul>
+  )
+}
+
+// ─── Um verbete citado no roteiro ────────────────────────────────────────────
 
 interface RevelarDaMencaoProps {
   sessao: Verbete
