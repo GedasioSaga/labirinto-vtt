@@ -12,7 +12,7 @@ export interface BancasNaSala {
   ids: string[]
   /**
    * Só na rua pintada: quantas casas ela tinha quando a feira procurou lugar. A pintura que cresce procura de novo, para as bancas que
-   * faltam. Ausente = conferir de novo (mapa de antes de 28/12/2026, ou pintura que mudou).
+   * faltam. 0 = a pintura mudou e ela ainda não procurou. Ausente = mapa de antes de 28/12/2026: as bancas ficam como estavam.
    */
   casas?: number
 }

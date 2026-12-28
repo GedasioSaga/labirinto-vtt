@@ -40,6 +40,8 @@ const { zonaDasCasas } = await import('../regras/populacao/quemE')
 const { bancasPedidas, bancasQueFaltam, comMudancaDasBancas } = await import('../regras/populacao/bancasDaFeira')
 const { efetivoDaArea, zonasDaCampanha } = await import('../regras/populacao/efetivo')
 const { casasDaMancha } = await import('../regras/populacao/rua/mancha')
+const { ruaViva } = await import('../regras/populacao/rua/ruaViva')
+const { validateTokenMove } = await import('../lib/moveValidation')
 const { efeitoDaFeira } = await import('../components/populacao/efeitoDosEventos')
 
 const MORAM = 6
@@ -225,7 +227,7 @@ it('a festa leva os moradores à Praça à Noite, com a jogadora olhando, mesmo 
   expect(guardado()).toEqual(antes)
 })
 
-it('a feira na rua pintada segue o tamanho dela: a banca movida fica, a apagada não volta, e a borracha e o Ctrl+Z não deixam banca fora da pintura', () => {
+it('a feira na rua pintada segue o tamanho dela: a banca movida fica, a apagada não volta, nenhuma sobra fora da pintura nem tapa uma porta, e o mapa de antes abre igual', () => {
   const store = useMapStore.getState
   const G = 50
   store().loadMap(createEmptyMap('feira', 'Feira', 60, 40, G))
@@ -281,6 +283,64 @@ it('a feira na rua pintada segue o tamanho dela: a banca movida fica, a apagada 
   store().undo()
   vi.advanceTimersByTime(1)
   expect(foraDaPintura()).toEqual([])
+
+  // A rua de outra zona pintada por cima também leva as bancas dali, e passar o pincel da feira onde ela já está não tira nenhuma.
+  const daFeira = bancas().map((b) => b.id)
+  pintar(caixa(4, 10, 52, 5))
+  expect(bancas().map((b) => b.id)).toEqual(expect.arrayContaining(daFeira))
+  const inteira = bancas()
+  store().pintarRua('z-praca', { casas: caixa(4, 10, 30, 5), piso: 0 }, false)
+  expect(bancas().length).toBeLessThan(inteira.length)
+  expect(foraDaPintura()).toEqual([])
+  vi.advanceTimersByTime(1)
+  expect(foraDaPintura()).toEqual([])
+  store().undo()
+  vi.advanceTimersByTime(1)
+  expect(bancas()).toEqual(inteira)
+
+  // Rua estreita com a porta das casas bem na beira dela: a jogadora chega à rua com a feira armada.
+  const portas = [2.5, 9.5, 16.5, 23.5, 30.5].map((c) => c * G)
+  const casas = portas.flatMap((x, i) => casa(`p${i}`, x - 2.5 * G, 3 * G, x + 3.5 * G, 8 * G)).map((w) => (w.door === null ? w : { ...w, door: { ...w.door, open: w.id !== 'p2-porta', locked: w.id === 'p2-porta' } }))
+  const chega = (x: number): boolean => {
+    const jogadora = { id: 'jogadora', characterId: null, name: 'Jogadora', x, y: 7.5 * G, size: 1, image: null }
+    return validateTokenMove({ ...store().map, tokens: [jogadora] }, { playerId: 'p', tokenId: 'jogadora', x, y: 9.5 * G }, { p: ['jogadora'] }).ok
+  }
+  for (const linhas of [5, 4]) {
+    store().loadMap({ ...createEmptyMap(`portas-${linhas}`, 'Portas', 40, 20, G), walls: casas })
+    pintar(caixa(0, 8, 40, linhas))
+    expect(bancas().length, `cabe banca na rua de ${linhas} casas`).toBeGreaterThanOrEqual(3)
+    expect(bancas().filter((b) => b.y - b.height / 2 < 10 * G && portas.some((x) => Math.abs(b.x - x) < (b.width + G) / 2)), 'nem na frente da trancada').toEqual([])
+    expect(portas.map(chega), 'pelas portas, menos a trancada').toEqual([true, true, false, true, true])
+    expect(ruaViva(store().map, 'rua-1')?.saidas.filter((s) => s.onde === 'porta')).toHaveLength(portas.length - 1)
+  }
+  // Nem tapa o beco de duas casas que desemboca nela.
+  store().loadMap({ ...createEmptyMap('beco', 'Beco', 40, 20, G), walls: [parede('b1', 0, 8 * G, 16 * G, 8 * G), parede('b2', 18 * G, 8 * G, 40 * G, 8 * G)] })
+  pintar(caixa(0, 8, 40, 5))
+  expect(bancas()).toHaveLength(6)
+  expect([16.5, 17.5].some((c) => chega(c * G))).toBe(true)
+
+  // O mapa de antes de a rua ganhar mais fileiras (sem o tamanho dela na anotação) abre como estava; só a pintura nova traz mais bancas.
+  store().loadMap(createEmptyMap('antes', 'Antes', 60, 40, G))
+  pintar(caixa(4, 4, 45, 8))
+  const { map: deAgora } = store()
+  const deAntes = (quantas: number): MapData => {
+    const ficam = deAgora.props.slice(0, quantas)
+    return { ...deAgora, id: `antes-${quantas}`, props: ficam, bancasDaFeira: [{ sala: 'rua-1', pedidas: 3, ids: ficam.map((b) => b.id) }] }
+  }
+  store().loadMap(deAntes(3))
+  const { map: aberto } = store()
+  vi.advanceTimersByTime(10)
+  expect(store().map).toBe(aberto)
+  pintar(caixa(4, 20, 45, 8))
+  expect(bancas().length).toBeGreaterThan(3)
+  store().undo()
+  vi.advanceTimersByTime(10)
+  expect(bancas()).toEqual(aberto.props)
+  // A que não tinha posto nenhuma tenta de novo ao abrir.
+  store().loadMap(deAntes(0))
+  vi.advanceTimersByTime(1)
+  expect(bancas().length).toBeGreaterThanOrEqual(3)
+
   evento('feira', false)
   vi.advanceTimersByTime(1)
   expect(bancas()).toHaveLength(0)

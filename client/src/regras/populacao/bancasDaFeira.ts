@@ -1,5 +1,6 @@
 import { aguaNoPonto } from '../../lib/agua/forma'
 import { aguaDasRegioes } from '../../lib/agua/regiaoDeAgua'
+import { papelDaParede } from '../../lib/caminhamento/malha'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { mapaDoPiso } from '../../lib/pisos'
@@ -15,7 +16,7 @@ import { casinhaDe, comodoFechado, type EspacoDoPiso, espacoDoPiso } from '../mo
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
 import type { ZonasDaCampanha } from './efetivo'
 import { bancasPorSala, USO_DA_FEIRA } from './eventos'
-import { chaveDaCasa, type PinceladaDaRua, pontoNaPintura } from './rua/mancha'
+import { pontoNaPintura } from './rua/mancha'
 import { areaDaRua, ruaViva } from './rua/ruaViva'
 
 /*
@@ -45,10 +46,15 @@ const MENOR_FRENTE_CASAS = 2
 const VAOS_DA_RUA: readonly Vao[] = [VAO_DA_SALA, { atras: 0, frente: LIVRE_NA_FRENTE_CASAS }, { atras: 0, frente: MENOR_FRENTE_CASAS }]
 /** A parede da casa ao lado passa bem na beira da rua: o vão rente a ela, com este recuo em casas, ainda está livre. */
 const RECUO_DO_VAO_CASAS = 0.05
+/** Na rua, o chão que fica livre diante de cada porta, dos dois lados dela, em casas: quem sai de casa contorna a banca. */
+const LIVRE_NA_PORTA_CASAS = 2
 /** Na rua, uma fileira a cada tantas casas, até o máximo de fileiras (`BANCAS_DA_FEIRA.fileirasNaRua`). */
 export const CASAS_POR_FILEIRA = 120
 /** Os lugares que se tentam, dos mais perto do meio da sala para fora: a sala enorme não paga por todas as casas dela. */
 const LUGARES_TENTADOS = 2500
+
+/** `BancasNaSala.casas` de quando a pintura mudou: nenhuma rua tem zero casas, então o vigia olha essa de novo. */
+const POR_CONFERIR = 0
 
 interface Caixa {
   readonly x1: number
@@ -172,12 +178,45 @@ function ocupado(map: MapData, sala: SalaDaVida): (c: Caixa) => boolean {
     (temAgua && [c.x1, (c.x1 + c.x2) / 2, c.x2].some((x) => [c.y1, (c.y1 + c.y2) / 2, c.y2].some((y) => naAgua(x, y))))
 }
 
+/**
+ * O chão diante de cada porta do piso, a trancada também: a banca ali fecharia a casa. A secreta é parede (`papelDaParede`): deixar um vão
+ * diante dela contaria à jogadora que ela existe.
+ */
+function frenteDasPortas(map: MapData, piso: number): Caixa[] {
+  const longe = LIVRE_NA_PORTA_CASAS * map.grid
+  return mapaDoPiso(map, piso).walls.flatMap((w) => {
+    const papel = papelDaParede(w)
+    const comprimento = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
+    if ((papel !== 'porta' && papel !== 'trancada') || comprimento === 0) return []
+    const [mx, my] = [(Math.abs(w.y2 - w.y1) / comprimento) * longe, (Math.abs(w.x2 - w.x1) / comprimento) * longe]
+    return [{ x1: Math.min(w.x1, w.x2) - mx, y1: Math.min(w.y1, w.y2) - my, x2: Math.max(w.x1, w.x2) + mx, y2: Math.max(w.y1, w.y2) + my }]
+  })
+}
+
+/**
+ * A banca rente à beira tapa uma boca: o beco que desemboca atrás dela, coberto de ponta a ponta. A boca que passa da banca para um dos lados
+ * não conta, porque ali sobra a casa livre em volta.
+ */
+function tapaUmaBoca(chao: (c: Caixa) => boolean, { x1, y1, x2 }: Caixa, grid: number): boolean {
+  const meia = grid / 2
+  let [fechou, naBoca] = [false, false]
+  for (let x = x1 - meia; x < x2 + grid; x += grid) {
+    if (y1 >= meia && !chao({ x1: x, y1: y1 - meia, x2: x, y2: y1 + meia / 2 })) naBoca = fechou
+    else if (naBoca) return true
+    else fechou = true
+  }
+  return false
+}
+
 /** O vão está todo em casas da rua: um ponto por meia casa. */
 function vaoNaRua(sala: SalaDaVida, { x1, y1, x2, y2 }: Caixa): boolean {
   const meia = sala.grid / 2
   for (let y = y1 + meia / 2; y < y2; y += meia) for (let x = x1 + meia / 2; x < x2; x += meia) if (!dentroDaSala(sala, { x, y })) return false
   return true
 }
+
+/** A fileira não cabe: `vao` é ela com o que fica livre em volta, e `bancas` são as peças postas nele. */
+type Tapado = (vao: Caixa, bancas: readonly Prop[]) => boolean
 
 interface Fileira {
   readonly bancas: readonly Prop[]
@@ -190,7 +229,7 @@ interface Fileira {
  * cabe (mais nenhuma). A pergunta seguinte continua de onde a outra parou: o que já não servia segue sem servir. `naRua`: só do lado de fora
  * das paredes; `null` = em qualquer vão.
  */
-function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => boolean, naRua: NaRua | null, n: number, { atras, frente: naFrente }: Vao, novoId: () => string): () => Fileira | null {
+function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: Tapado, naRua: NaRua | null, n: number, { atras, frente: naFrente }: Vao, novoId: () => string): () => Fileira | null {
   const g = map.grid
   const moldes = Array.from({ length: n }, (_, k) => criarMovel(TIPOS_DE_BANCA[k % TIPOS_DE_BANCA.length] ?? 'barraca', { x: 0, y: 0 }, g, ''))
   const volta = LIVRE_EM_VOLTA_CASAS * g
@@ -210,13 +249,21 @@ function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => 
     }
   }
   lugares.sort((a, b) => a.longe - b.longe || a.frente - b.frente || a.x - b.x)
+  const postasEm = ({ x, frente }: { x: number; frente: number }): Prop[] => {
+    let esquerda = x
+    return moldes.map((m) => {
+      const banca = { ...m, x: esquerda + m.width / 2, y: frente - m.height / 2 }
+      esquerda += m.width + volta
+      return banca
+    })
+  }
   const servem = ({ x, frente }: { x: number; frente: number }): boolean => {
     const centro = { x: x + largura / 2, y: frente - fundo / 2 }
     const vao = { x1: x - volta, y1: frente - fundo - atras * g, x2: x + largura + volta, y2: frente + naFrente * g }
     const recuo = RECUO_DO_VAO_CASAS * g
-    if (sala.rua !== undefined) return vaoNaRua(sala, vao) && !tapado({ x1: vao.x1 + recuo, y1: vao.y1 + recuo, x2: vao.x2 - recuo, y2: vao.y2 - recuo })
+    if (sala.rua !== undefined) return vaoNaRua(sala, vao) && !tapado({ x1: vao.x1 + recuo, y1: vao.y1 + recuo, x2: vao.x2 - recuo, y2: vao.y2 - recuo }, postasEm({ x, frente }))
     // Nenhuma parede corta o vão, então o meio dele diz se todo ele está na rua.
-    return dentroDaSala(sala, centro) && !tapado(vao) && salaOnde(map, centro, sala.piso) === sala.sala.id && (naRua === null || naRua(sala.piso, centro.x, centro.y))
+    return dentroDaSala(sala, centro) && !tapado(vao, postasEm({ x, frente })) && salaOnde(map, centro, sala.piso) === sala.sala.id && (naRua === null || naRua(sala.piso, centro.x, centro.y))
   }
   let proximo = 0
   return () => {
@@ -224,12 +271,7 @@ function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => 
       const lugar = lugares[proximo]
       if (lugar === undefined || !servem(lugar)) continue
       proximo += 1
-      let { x } = lugar
-      const bancas = moldes.map((m) => {
-        const banca: Prop = { ...m, id: novoId(), x: x + m.width / 2, y: lugar.frente - m.height / 2, ...(sala.piso === 0 ? {} : { piso: sala.piso }) }
-        x += m.width + volta
-        return banca
-      })
+      const bancas = postasEm(lugar).map((b): Prop => ({ ...b, id: novoId(), ...(sala.piso === 0 ? {} : { piso: sala.piso }) }))
       return { bancas, ocupa: { x1: lugar.x, y1: lugar.frente - fundo, x2: lugar.x + largura, y2: lugar.frente + naFrente * g } }
     }
     return null
@@ -268,8 +310,11 @@ function bancasDaRua(map: MapData, sala: SalaDaVida, casas: number, porFileira: 
   const chao = ocupado(map, sala)
   // A fila na frente da banca que já está lá também é dela.
   const filas = mapaDoPiso(map, sala.piso).props.filter((p) => ehBanca(p) && (p.rotation ?? 0) === 0).map(caixaDoObjeto).map((c) => ({ ...c, y2: c.y2 + MENOR_FRENTE_CASAS * map.grid }))
+  const portas = frenteDasPortas(map, sala.piso)
   const novas: Fileira[] = []
-  const tapado = (c: Caixa): boolean => filas.some((f) => seTocam(f, c)) || novas.some((f) => seTocam(f.ocupa, c)) || chao(c)
+  const tapado: Tapado = (vao, bancas) =>
+    filas.some((f) => seTocam(f, vao)) || novas.some((f) => seTocam(f.ocupa, vao)) || chao(vao) ||
+    bancas.map(caixaDoObjeto).some((b) => portas.some((p) => seTocam(p, b)) || tapaUmaBoca(chao, b, map.grid))
   for (let n = Math.min(porFileira, faltam); n > 0; n -= 1) {
     for (const vao of VAOS_DA_RUA) {
       if (faltam < n) break
@@ -314,6 +359,16 @@ export interface MudancaDasBancas {
 }
 
 /**
+ * A feira procura lugar de novo nesta rua? Só a que mudou de tamanho desde a última vez. A anotação sem o tamanho é de mapa de antes dele: as
+ * bancas de lá abrem como estavam, até a pintura mudar, e só a feira que não tinha posto nenhuma tenta de novo.
+ */
+function ruaPorConferir(map: MapData, { sala: id, pedidas, ids, casas }: BancasNaSala, rua: RuaDaConta | null): boolean {
+  if (rua === null || casas !== undefined) return casas !== rua?.casas
+  const sala = ids.length === 0 ? salaDaVida(map, id) : null
+  return sala !== null && barracasNaSala(map, sala) < pedidas
+}
+
+/**
  * O que falta para a cena ter as bancas que a feira quer; `null` = nada. A Sala com o número certo fica como está: a banca que o mestre
  * moveu fica onde ele a pôs, e a que ele apagou não volta. A rua pintada que mudou de tamanho só ganha as que faltam.
  */
@@ -322,7 +377,7 @@ export function bancasQueFaltam(map: MapData, pedidas: ReadonlyMap<string, numbe
   const tira = postas.filter((b) => pedidas.get(b.sala) !== b.pedidas).map((b) => b.sala)
   const ficam = new Map(postas.filter((b) => pedidas.get(b.sala) === b.pedidas).map((b) => [b.sala, b] as const))
   const faltam = [...pedidas].filter(([sala]) => !ficam.has(sala))
-  const mudaram = [...ficam.values()].map((posta) => ({ posta, rua: ruaDaConta(map, posta.sala) })).filter(({ posta, rua }) => posta.casas !== rua?.casas)
+  const mudaram = [...ficam.values()].map((posta) => ({ posta, rua: ruaDaConta(map, posta.sala) })).filter(({ posta, rua }) => ruaPorConferir(map, posta, rua))
   if (tira.length === 0 && faltam.length === 0 && mudaram.length === 0) return null
   const limpo = semAsBancasDe(map, new Set(tira))
   const comLoja = salasComLoja(limpo)
@@ -346,14 +401,15 @@ function semAsBancasDe(map: MapData, salas: ReadonlySet<string>): MapData {
   return { ...resto, props: ids.size === 0 ? map.props : map.props.filter((p) => !ids.has(p.id)), ...(ficam.length === 0 ? {} : { bancasDaFeira: ficam }) }
 }
 
-/** A anotação sem o tamanho da rua: o vigia confere de novo quando este mapa for o da mesa. */
+/** A anotação de uma Sala, que não tem o tamanho da rua. */
 function semCasas({ casas: _sai, ...posta }: BancasNaSala): BancasNaSala {
   return posta
 }
 
 /**
  * O mapa com a mudança. Serve também aos mapas do Ctrl+Z: a Sala que não existe neles não ganha banca, e a que já as tem não as repete. Neles
- * a rua pode ter outra pintura: só entra a banca que cai em casa pintada dali, e a rua que cresceu espera a vez dela.
+ * a rua pode ter outra pintura: a que já tem as dela fica como está, e a que as ganha agora só fica com as que caem em casa pintada dali, até o
+ * vigia a conferir.
  */
 export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDasBancas): MapData {
   const limpo = semAsBancasDe(map, new Set(tira))
@@ -362,7 +418,8 @@ export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDa
   const postas = (limpo.bancasDaFeira ?? []).map((b) => {
     const m = crescem.get(b.sala)
     if (m === undefined) return b
-    if (m.rua === null || areaDaRua(limpo, b.sala) !== m.rua.mancha) return semCasas(b)
+    if (m.rua === null) return semCasas(b)
+    if (areaDaRua(limpo, b.sala) !== m.rua.mancha) return b
     const chegam = m.bancas.filter((banca) => !b.ids.includes(banca.id))
     bancasNovas.push(...chegam)
     return { ...b, ids: [...b.ids, ...chegam.map((banca) => banca.id)], casas: m.rua.casas }
@@ -371,27 +428,30 @@ export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDa
     const aqui = rua === null ? null : areaDaRua(limpo, sala)
     const cabem = rua === null || aqui === null || aqui === rua.mancha ? bancas : bancas.filter((banca) => pontoNaPintura(aqui, banca))
     bancasNovas.push(...cabem)
-    return { sala, pedidas, ids: cabem.map((banca) => banca.id), ...(rua !== null && aqui === rua.mancha ? { casas: rua.casas } : {}) }
+    return { sala, pedidas, ids: cabem.map((banca) => banca.id), ...(rua === null || aqui === null ? {} : { casas: aqui === rua.mancha ? rua.casas : POR_CONFERIR }) }
   })
   if (novas.length === 0 && crescem.size === 0) return limpo
   return { ...limpo, props: bancasNovas.length === 0 ? limpo.props : [...limpo.props, ...bancasNovas], bancasDaFeira: [...postas, ...novas] }
 }
 
 /**
- * A borracha do pincel de zona, no mesmo passo do Ctrl+Z: a banca da feira cuja casa foi apagada sai com ela, e a rua apagada inteira leva
- * todas as dela. Desfazer devolve as bancas onde estavam.
+ * O pincel e a borracha de zona, no mesmo passo do Ctrl+Z: a banca da feira cuja casa saiu da rua dela (apagada, ou pintada com outra zona) sai
+ * junto, e a rua que acabou leva todas as dela. A rua que mudou fica por conferir. Desfazer devolve as bancas onde estavam.
  */
-export function semBancasNoApagado(antes: MapData, depois: MapData, { casas }: PinceladaDaRua): MapData {
+export function comBancasSoNaRua(antes: MapData, depois: MapData): MapData {
   const { bancasDaFeira } = depois
   if (bancasDaFeira === undefined || depois.gente === antes.gente) return depois
-  const apagadas = new Set(casas.map(([c, l]) => chaveDaCasa(c, l)))
-  const naApagada = new Set(depois.props.filter((p) => ehBanca(p) && apagadas.has(chaveDaCasa(Math.floor(p.x / depois.grid), Math.floor(p.y / depois.grid)))).map((p) => p.id))
+  const pecas = new Map(depois.props.map((p) => [p.id, p] as const))
   const saem = new Set<string>()
   const ficam = bancasDaFeira.flatMap((b) => {
     const [era, agora] = [areaDaRua(antes, b.sala), areaDaRua(depois, b.sala)]
-    if (era === agora) return [b]
-    for (const id of b.ids) if (agora === null || naApagada.has(id)) saem.add(id)
-    return agora === null ? [] : [{ ...semCasas(b), ids: b.ids.filter((id) => !saem.has(id)) }]
+    if (era === null || era === agora) return [b]
+    const sai = (id: string): boolean => {
+      const banca = pecas.get(id)
+      return agora === null || (banca !== undefined && pisoDe(banca) === pisoDe(era) && pontoNaPintura(era, banca) && !pontoNaPintura(agora, banca))
+    }
+    for (const id of b.ids) if (sai(id)) saem.add(id)
+    return agora === null ? [] : [{ ...b, ids: b.ids.filter((id) => !saem.has(id)), casas: POR_CONFERIR }]
   })
   const { bancasDaFeira: _antes, ...resto } = depois
   return { ...resto, props: saem.size === 0 ? depois.props : depois.props.filter((p) => !saem.has(p.id)), ...(ficam.length === 0 ? {} : { bancasDaFeira: ficam }) }

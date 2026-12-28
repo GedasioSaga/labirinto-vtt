@@ -18,7 +18,7 @@ function lerNaSala(valor: unknown): BancasNaSala | null {
   const { pedidas, casas } = valor
   if (typeof pedidas !== 'number' || !Number.isInteger(pedidas) || pedidas < 1 || pedidas > BANCAS_DA_FEIRA.max) return null
   const lida: BancasNaSala = { sala: valor.sala, pedidas, ids: valor.ids.filter(idBom).slice(0, BANCAS_NUM_LUGAR) }
-  // Torto sai sozinho: a feira confere o tamanho da rua de novo.
+  // Torto sai sozinho: as bancas ficam como estão até a pintura da rua mudar.
   if (typeof casas === 'number' && Number.isInteger(casas) && casas >= 0) lida.casas = casas
   return lida
 }
