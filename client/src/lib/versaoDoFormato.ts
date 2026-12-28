@@ -7,6 +7,7 @@ import { usaCampoDoFormato14, type MapaDoFormato14 } from './doMapFile/formato14
 import { usaCampoDoFormato15, type MapaDoFormato15 } from './doMapFile/formato15'
 import { usaCampoDoFormato16, type MapaDoFormato16 } from './doMapFile/formato16'
 import { usaCampoDoFormato17, type MapaDoFormato17 } from './doMapFile/formato17'
+import { usaCampoDoFormato21, type MapaDoFormato21 } from './doMapFile/formato21'
 import { usaCampoDoFormato8, type MapaDoFormato8 } from './doMapFile/formato8'
 import { usaCampoDoFormato9, type MapaDoFormato9 } from './doMapFile/formato9'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
@@ -26,7 +27,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  */
 
 /** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). 7 = o ralo que suga o gás. 8 = o visual novo, o movimento e os campos das peças de 22/12/2026 (`doMapFile/formato8.ts`). 9 = o som do YouTube na sala e no objeto, o rastro "Sempre deixa" da ficha, o aviso de que dá para usar, o cofre com conteúdo ou senha, a força da animação da luz e o mato de uma beira só (`doMapFile/formato9.ts`). 10 = o que se colhe do objeto (`doMapFile/formato10.ts`). 11 = o veículo com mapa de dentro, de mais de 12 lugares ou com o volante marcado, e o objeto de onde se pilota (`doMapFile/formato11.ts`). */
-/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora, e as partes da festa do cassino (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). 16 = o painel de keno ligado (`doMapFile/formato16.ts`). 17 = o eco do mecanismo (`doMapFile/formato17.ts`). */
+/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora, e as partes da festa do cassino (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). 16 = o painel de keno ligado (`doMapFile/formato16.ts`). 17 = o eco do mecanismo (`doMapFile/formato17.ts`). 21 = o globo de bingo ligado (`doMapFile/formato21.ts`). */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
@@ -79,7 +80,8 @@ function usaCampoDoFormato7(map: Pick<MapData, 'props' | 'pins'>): boolean {
 }
 
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato21): number | null {
+  if (usaCampoDoFormato21(map)) return 21
   if (usaCampoDoFormato17(map)) return 17
   if (usaCampoDoFormato16(map)) return 16
   if (usaCampoDoFormato15(map)) return 15

@@ -267,7 +267,7 @@ export const REGISTRO_DE_MINIGAMES: { readonly [J in JogoDoMinigame]: DefinicaoD
   },
   cassino: {
     id: 'cassino',
-    resumo: 'Caça-níqueis, o painel de keno e o balcão de fichas.',
+    resumo: 'Caça-níqueis, o keno, o bingo e o balcão de fichas.',
     nome: 'Cassino',
     categoria: 'acao',
     icone: 'cassino',
@@ -280,7 +280,7 @@ export const REGISTRO_DE_MINIGAMES: { readonly [J in JogoDoMinigame]: DefinicaoD
     recorteDoJogador: (minigame, legivel) => comPedidoDeAjuda({ jogo: 'cassino', entrada: 'pino', peca: minigame.peca }, minigame, legivel),
     desfechos: ['dar itens'],
     verbo: 'chama para jogar',
-    regraDeEntrada: 'O jogador encosta na máquina ou no painel e toca em "Jogar". Você também pode chamar pelo painel. Fora da batalha.',
+    regraDeEntrada: 'O jogador encosta na máquina, no painel ou no globo e toca em "Jogar". Você também pode chamar pelo painel. Fora da batalha.',
     falasSugeridas: () => [
       { rotulo: 'Clássica', texto: 'As luzes piscam, os rolos esperam. A sorte é sua, ou é da casa?' },
       { rotulo: 'Curta', texto: 'Uma ficha. Uma puxada. Quem sabe?' },

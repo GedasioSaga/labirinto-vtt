@@ -7,11 +7,14 @@
 export const MAQUINAS_DO_CASSINO = ['antigo', 'moderno', 'pirata'] as const
 export type MaquinaDoCassino = (typeof MAQUINAS_DO_CASSINO)[number]
 
-/** O que um objeto do cassino faz: uma das máquinas, o painel de keno (`keno/cartela.ts`), ou o balcão, onde se compra e se troca ficha. */
-export const PECAS_DO_CASSINO = [...MAQUINAS_DO_CASSINO, 'keno', 'balcao'] as const
+/**
+ * O que um objeto do cassino faz: uma das máquinas, o painel de keno (`keno/cartela.ts`), o globo de bingo
+ * (`bingo/cartela.ts`), ou o balcão, onde se compra e se troca ficha.
+ */
+export const PECAS_DO_CASSINO = [...MAQUINAS_DO_CASSINO, 'keno', 'bingo', 'balcao'] as const
 export type PecaDoCassino = (typeof PECAS_DO_CASSINO)[number]
 
-/** É uma máquina de rolos, e não o keno nem o balcão. */
+/** É uma máquina de rolos, e não o keno, o bingo nem o balcão. */
 export const ehMaquina = (peca: PecaDoCassino): peca is MaquinaDoCassino => MAQUINAS_DO_CASSINO.some((maquina) => maquina === peca)
 
 export type SimboloDoCassino =
