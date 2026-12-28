@@ -9,7 +9,8 @@
  *   `EFEITOS_DOS_PREDIOS_PADRAO`, e só para a sala que tem `predio`.
  *
  * Mapa antigo não tem nenhum dos dois e abre e grava igual. O leitor tolerante é `lib/doMapFile/predioDoArquivo.ts`.
- * Na rede: `MapData.predios` é `fica` no recorte até a A5 (`lib/nevoa/pacoteDoRecorte.ts`).
+ * Na rede (A5): os dois só vão com um prédio à vista, sem a placa do mestre nem `figuranteAbre` (`lib/nevoa/faseDoPacote.ts` e
+ * `pacoteDoRecorte.ts`).
  */
 
 /** Os jeitos do prédio. Cada jeito traz os andares dele (`ANDARES_DO_JEITO`) e, na A1, as janelas. */
@@ -50,6 +51,10 @@ export interface PredioDaSala {
   corDaParede?: string
   /** Ausente = a altura do andar da cena (`EfeitosDosPredios.altura`). */
   alturaDoAndar?: AlturaDoAndar
+  /** A tábua com o nome da própria sala, na fachada. Ausente = sem placa. Nunca vai à jogadora: ela recebe `nomeDaPlaca`. */
+  placa?: true
+  /** SÓ no recorte da jogadora: o nome já lido por ela da frente do prédio. Nunca no arquivo (o leitor o joga fora). */
+  nomeDaPlaca?: string
 }
 
 /** Um efeito que liga e desliga e tem um número como valor. */

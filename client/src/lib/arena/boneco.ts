@@ -1,6 +1,7 @@
 import { temMaximo } from '../ajusteDaFicha'
 import { recursoDoEscudo } from '../batalha/leituraDaFicha'
 import { MODIFICADOR_DA_REACAO_MAX } from '../batalha/combate'
+import type { VidaNaLinha } from '../batalha/registro'
 import { novoPersonagem, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida } from '../vidaDaFicha'
@@ -10,8 +11,8 @@ import { VIDA_INFINITA, type AjustesDoBoneco } from './tipos'
  * O JUDGE-BONECO (seção 4.3 do plano da arena): o alvo do modo "Contra o
  * Judge-boneco". Uma ficha NPC "Judge" com a vida (infinita ou o HP pedido) e
  * o Escudo, máximos iguais ao atual, Agilidade 0 e nenhuma técnica: ele não
- * age, só apanha. Ajustar o boneco troca a ficha direto, sem linha no
- * registro (é ajuste do laboratório, não da luta).
+ * age, só apanha. Ajustar o boneco no meio da luta troca a ficha na hora, entra
+ * no registro e o Desfazer volta (`ajustarBoneco`, na `arenaStore`).
  *
  * Puro: sem store.
  */
@@ -39,6 +40,15 @@ export function ajustesValidos(ajustes: AjustesDoBoneco): AjustesDoBoneco {
 /** A vida que a ficha do boneco recebe: `VIDA_INFINITA` com "HP ∞", senão o HP. */
 export function vidaDoBoneco(ajustes: AjustesDoBoneco): number {
   return ajustes.infinito ? VIDA_INFINITA : ajustes.hp
+}
+
+/**
+ * A linha do registro sem o HP antes e depois da vida infinita ("1000000 → 999740" não diz nada a ninguém): o placar já
+ * conta o dano. Pelo número, e não pela chave de agora: ela pode ter sido ligada ou desligada depois do golpe.
+ */
+export function semAVidaInfinita<L extends { vidas?: readonly VidaNaLinha[] }>(linha: L): L {
+  const vidas = linha.vidas?.filter((vida) => Math.max(vida.de, vida.para) <= VIDA_INFINITA / 2)
+  return vidas === undefined || vidas.length === linha.vidas?.length ? linha : { ...linha, vidas: vidas.length === 0 ? undefined : vidas }
 }
 
 /** O personagem com o recurso no valor (e o máximo igual, quando o recurso tem máximo). */

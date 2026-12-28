@@ -19,7 +19,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     fantasmaRenderer, fogos, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
-    avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
+    avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, prediosNoEditor, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
     soltarImpactoDasFichas, sonsDosObjetos, fundoDaCena, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
@@ -87,6 +87,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeTelhados()
   unsubscribeParedesTortas()
   unsubscribeParedesTortasDoMapa()
+  prediosNoEditor.destruir()
   telhadosRenderer.destruir()
   unsubscribePontoAberto()
   unsubscribeTokens()

@@ -4,8 +4,11 @@
  * telhado ela vê inteiro. Nada a mais chega por aqui: a casa está no recorte dela ou não está.
  */
 import { roomHasRoof } from '../../lib/roomOps'
+import { andaresNoDesenho, casasPorAndar } from '../../regras/predio'
+import { alturaDoPredioNaSombra } from '../../regras/predioNaCena'
 import { alturaDoTelhado } from '../../regras/sombra/alturas'
 import type { Region, RegionPoint, Wall } from '../../types/map'
+import { EFEITOS_DOS_PREDIOS_PADRAO, type EfeitosDosPredios } from '../../types/mapa/predios'
 
 export interface TelhadoNaCena {
   readonly pontos: readonly RegionPoint[]
@@ -17,14 +20,20 @@ export interface TelhadoNaCena {
 
 /**
  * `alfaDe`: a opacidade do telhado nesta tela; 0 = ele não aparece. A casa em que a jogadora está vem sem o telhado e com
- * a marca (`tetoAberto`): por fora ela segue lá, e a sombra não some quando ela entra.
+ * a marca (`tetoAberto`): por fora ela segue lá, e a sombra não some quando ela entra. O PRÉDIO soma os andares de cima
+ * (`efeitos`: os da cena).
  */
-export function telhadosDaCena(regioes: readonly Region[], paredes: readonly Wall[], alfaDe: (r: Region) => number): TelhadoNaCena[] {
+export function telhadosDaCena(regioes: readonly Region[], paredes: readonly Wall[], alfaDe: (r: Region) => number, efeitos?: EfeitosDosPredios): TelhadoNaCena[] {
+  const daSombra = efeitos?.sombra ?? EFEITOS_DOS_PREDIOS_PADRAO.sombra
   const saida: TelhadoNaCena[] = []
   for (const r of regioes) {
     if (r.points.length < 3 || !(roomHasRoof(r.room) || r.room?.tetoAberto === true)) continue
     const alfa = alfaDe(r)
-    if (alfa > 0) saida.push({ pontos: r.points, altura: alturaDoTelhado(paredes.filter((w) => w.regionId === r.id)), alfa })
+    if (alfa <= 0) continue
+    const terreo = alturaDoTelhado(paredes.filter((w) => w.regionId === r.id))
+    const predio = r.room?.predio
+    const deCima = predio === undefined || terreo === 0 ? 0 : alturaDoPredioNaSombra(andaresNoDesenho(predio), casasPorAndar(predio, efeitos), daSombra)
+    saida.push({ pontos: r.points, altura: terreo + deCima, alfa })
   }
   return saida
 }

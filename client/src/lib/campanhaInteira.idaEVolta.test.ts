@@ -1862,9 +1862,9 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
   fillColor: '#5a4a3a',
   fillPattern: 'solid',
   data: {},
-  room: { shape: 'rect', name: 'Torre do cais', roof: true, predio: { andares: 6, jeito: 'torre', material: 'pedra', corDaParede: '#9d968a' } },
+  room: { shape: 'rect', name: 'Torre do cais', roof: true, predio: { andares: 6, jeito: 'torre', material: 'pedra', corDaParede: '#9d968a', placa: true } },
 }
-const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel' }
+const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel', placa: true }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
 /** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão, com tudo da LOJA COMPLETA (27/12). */

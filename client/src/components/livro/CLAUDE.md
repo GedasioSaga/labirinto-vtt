@@ -114,6 +114,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   cliques).
 
 ## Fatia d2 da automação (20/12/2026): a lista, o "Movida por", copiar e colar, os modelos e o "Acionar agora"
+- "Prédios nesta cena" (`PaginaCena.tsx`) é `components/predio/PrediosDaCena.tsx`: só aparece com um prédio na cena. O prédio de cada sala é a ficha "Prédio" (`components/predio/PredioDaSala.tsx`, em `RoomControls.tsx`).
 - `AlavancasDoMapa.tsx`: a ficha "Alavancas do mapa" do Livro › Cena (`PaginaCena.tsx`, fechada de fábrica, `lazy`;
   resumo "3 · 1 sem ligação" por `useResumoDasAlavancas`). Uma linha por acionável da cena (`acionaveisDaCena` de
   `regras/automacao/alavancasDoMapa.ts`) com a frase ou "sem ligação", e o filtro Todas, Sem ligação, Alvo apagado

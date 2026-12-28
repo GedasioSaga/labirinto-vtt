@@ -40,18 +40,11 @@ export function PalcoDaArena(props: PalcoDaArenaProps) {
     })
     palco.current = novo
     propsRef.current.onConsulta(novo.consulta)
-    // T0 (auditor do bloco 8, print L6-03): o Registro abre por cima, logo abaixo da faixa da ordem, e cobria as fileiras de
-    // cima da grade. O botão dele troca o `aria-expanded` no mesmo quadro em que o Registro entra ou sai: aí a grade é
-    // enquadrada de novo abaixo dele (e volta ao fechar). Só o atributo, para não acordar a cada linha nova da batalha.
-    const tela = el.closest('.ar-tela')
-    let comRegistro = registroAberto(tela)
-    const vigia = new MutationObserver(() => {
-      const agora = registroAberto(tela)
-      if (agora === comRegistro) return
-      comRegistro = agora
-      novo.reenquadrar()
-    })
-    if (tela !== null) vigia.observe(tela, { attributes: true, attributeFilter: ['aria-expanded'], subtree: true })
+    // O registro abre e recolhe na coluna da direita, por cima da grade: ela é enquadrada de novo na parte livre. Só a
+    // entrada e a saída do painel, para não acordar a cada linha nova da batalha.
+    const lugarDoRegistro = el.closest('.ar-tela')?.querySelector(LUGAR_DO_REGISTRO) ?? null
+    const vigia = new MutationObserver(() => novo.reenquadrar())
+    if (lugarDoRegistro !== null) vigia.observe(lugarDoRegistro, { childList: true })
     return () => {
       vigia.disconnect()
       palco.current = null
@@ -80,39 +73,15 @@ export function PalcoDaArena(props: PalcoDaArenaProps) {
   return <div ref={caixa} className="arena-palco" aria-label="Palco da arena" data-judge-tapa={tapadas.join(' ')} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }} />
 }
 
-/** Colunas (comem a esquerda ou a direita do palco): o menu da vez e o placar do Judge. */
+/** Onde o painel do registro entra e sai (`TelaDaArena`), dentro da coluna da direita. */
+const LUGAR_DO_REGISTRO = '.ar-registro-lugar'
+/** Colunas (comem a esquerda ou a direita do palco): o menu da vez, e a do placar do Judge com o registro. */
 const COLUNAS_POR_CIMA = ['.pp-batalha-menu > *', '.ar-placar-lugar']
 /**
  * Faixas (comem o alto ou o baixo, pelo lado de que estão mais perto): a ordem dos turnos em cima e o botão REAÇÃO,
  * fixo no meio de baixo (S0 do auditor do bloco 7, print L6-03: ele pisava na última fileira da grade e na base do Judge).
  */
 const FAIXAS_SOBRE_O_PALCO = ['.pp-batalha-faixa', '.pp-batalha-reacao-botao']
-/**
- * O Registro aberto da faixa da ordem (`position: absolute`, logo abaixo dela): fora da caixa da faixa, então é somado a
- * ela. Medido sozinho, o meio dele ficaria mais perto de baixo e comeria o baixo do palco em vez do alto.
- */
-const REGISTRO_DA_FAIXA = '.pp-batalha-faixa .bt-faixa__registro'
-
-/** O Registro da faixa da ordem está aberto agora. */
-function registroAberto(tela: Element | null): boolean {
-  return tela !== null && tela.querySelector(REGISTRO_DA_FAIXA) !== null
-}
-
-interface Caixa {
-  left: number
-  top: number
-  right: number
-  bottom: number
-}
-
-/** A caixa da peça na janela; a faixa da ordem com o Registro aberto vai até o fim dele. */
-function caixaDaPeca(peca: HTMLElement): Caixa {
-  const caixa = peca.getBoundingClientRect()
-  const registro = peca.querySelector<HTMLElement>('.bt-faixa__registro')
-  if (registro === null) return caixa
-  const doRegistro = registro.getBoundingClientRect()
-  return { left: Math.min(caixa.left, doRegistro.left), top: caixa.top, right: Math.max(caixa.right, doRegistro.right), bottom: Math.max(caixa.bottom, doRegistro.bottom) }
-}
 
 /**
  * O que flutua sobre o palco agora, em px relativos ao canvas, para o
@@ -127,7 +96,7 @@ function obstaculosSobre(el: HTMLElement): Bounds[] {
   const medir = (seletores: string[]) =>
     seletores
       .flatMap((seletor) => Array.from(tela.querySelectorAll<HTMLElement>(seletor)))
-      .map(caixaDaPeca)
+      .map((peca) => peca.getBoundingClientRect())
       .filter((caixa) => caixa.right > caixa.left && caixa.bottom > caixa.top)
   return [
     ...medir(COLUNAS_POR_CIMA).map((caixa) => ({ minX: caixa.left - base.left, maxX: caixa.right - base.left, minY: 0, maxY: base.height })),

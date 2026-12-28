@@ -7,9 +7,9 @@ import { VIDA_INFINITA, type AjustesDoBoneco as Ajustes, type ReacaoDoBoneco } f
  * §4.4): vida infinita ou um HP, o Escudo, o modificador da reação e como ele
  * reage (rola o d20 ou fica parado). Na montagem fica dentro do cartão do
  * boneco; na luta, no popover do placar. Cada número válido vai na hora para
- * `onAjustar` (a store guarda na montagem e troca a cópia do boneco na luta,
- * sem linha no registro); o campo vazio ou torto volta ao valor guardado ao
- * sair dele.
+ * `onAjustar` (a store guarda na montagem; na luta troca a cópia do boneco e
+ * escreve uma linha no registro, com Desfazer); o campo vazio ou torto volta ao
+ * valor guardado ao sair dele.
  */
 
 export interface AjustesDoBonecoProps {
@@ -19,7 +19,7 @@ export interface AjustesDoBonecoProps {
   comEscudo: boolean
   /** O sistema tem vida: sem ela o boneco nunca cai, e o HP fica desligado, com o motivo. */
   comVida: boolean
-  /** "luta": a nota de que o ajuste não entra no registro. */
+  /** "luta": a nota de que o ajuste entra no registro. */
   momento: 'montagem' | 'luta'
 }
 
@@ -56,7 +56,7 @@ interface CampoInteiroProps {
 
 /**
  * Um inteiro com rascunho: cada número válido digitado já vai para `onMudar`
- * (o ajuste é de laboratório, sem registro); o texto torto fica só no campo,
+ * (na luta os seguidos são uma linha só do registro); o texto torto fica só no campo,
  * marcado, e volta ao valor guardado ao sair dele. Setas para cima e para
  * baixo andam de 1.
  */
@@ -186,7 +186,7 @@ export function AjustesDoBoneco({ valor, onAjustar, comEscudo, comVida, momento 
           {EXPLICACAO_DA_REACAO[valor.reage]}
         </p>
       </fieldset>
-      {/* Pedido de 30/11/2026: treinar sem o Judge cair. A recuperação entra no registro; ligar e desligar, não. */}
+      {/* Pedido de 30/11/2026: treinar sem o Judge cair. A recuperação entra no registro, e ligar e desligar também. */}
       <div className="ar-ajustes__rodada">
         <label className="ar-chave">
           <input type="checkbox" role="switch" checked={valor.recuperaACadaRodada === true} aria-describedby={rodadaId} onChange={(evento) => onAjustar({ recuperaACadaRodada: evento.target.checked })} />
@@ -197,7 +197,7 @@ export function AjustesDoBoneco({ valor, onAjustar, comEscudo, comVida, momento 
           HP, SP e Escudo cheios a cada rodada nova, com uma linha curta no registro. Condições, cargas, recargas e selos ficam.
         </p>
       </div>
-      {momento === 'luta' && <p className="mu-pg-nota ar-ajustes__nota">Ajuste de laboratório: vale na hora e não entra no registro.</p>}
+      {momento === 'luta' && <p className="mu-pg-nota ar-ajustes__nota">Vale na hora, entra no registro e o Desfazer volta.</p>}
     </div>
   )
 }

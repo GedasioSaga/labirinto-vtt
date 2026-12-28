@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react'
+import { desfazerComABatalha } from '../batalhaJanela/ctrlZDaBatalha'
+import { cenaAberta } from '../batalhaJanela/mesa'
 import { focoDeixaDesfazerGlobal } from '../lib/keymap'
 import { useMapStore } from '../stores/mapStore'
 import type { MapData } from '../types/map'
@@ -88,7 +90,8 @@ export function useDeslizantesEDesfazer(screen: Screen): MudancaAoVivo {
       }
       if (key === 'z') {
         event.preventDefault()
-        useMapStore.getState().undo()
+        // Com batalha na cena, volta a última coisa do mestre, no mapa ou na batalha; sem batalha, é do mapa como sempre.
+        if (!desfazerComABatalha(cenaAberta())) useMapStore.getState().undo()
         return
       }
       if (key === 'y') {

@@ -7,6 +7,7 @@ import type { JudgeNaCena } from '../batalha/judge'
 import type { Personagem } from '../personagem'
 import type { VidasDaCena } from '../vidaDaFicha'
 import type { GradeDaArena, LadoDaArena, TamanhoDaGrade } from './grade'
+import type { AjusteNoRegistro, PassoDaArena } from './passos'
 
 /**
  * ARENA DE TESTES DE BATALHA — o contrato (fase 0 de
@@ -155,6 +156,10 @@ export interface SessaoDaArena {
   boneco: BonecoDaArena | null
   /** Golpes cujas linhas já saíram do registro (`REGISTRO_MAX`): o placar continua contando. */
   placarCongelado: GolpeNoPlacar[]
+  /** O que o Desfazer volta e não tem linha no registro: andar e virar a ficha, do mais velho ao mais novo (`passos.ts`). */
+  passos: readonly PassoDaArena[]
+  /** As linhas do registro que contam um ajuste do Judge (id da linha): o Desfazer delas devolve os ajustes. */
+  ajustesNoRegistro: Readonly<Record<string, AjusteNoRegistro>>
 }
 
 /** O estado da `useArenaStore`. */
@@ -189,11 +194,18 @@ export interface AcoesDaArena {
   moverFicha: (tokenId: string, x: number, y: number) => boolean
   /**
    * L4 (9b-SOS (a)): vira a frente da ficha no palco (o `rotation` do token, como no mapa), para o "pelas costas". Sem
-   * linha no registro (como o arrastar). `false` = ficha desconhecida, fora da luta ou já olhando para lá.
+   * linha no registro (como o arrastar); o Desfazer volta. `false` = ficha desconhecida, fora da luta ou já olhando para lá.
    */
   virarFicha: (tokenId: string, frente: Direcao) => boolean
-  /** Ajusta o boneco: na montagem, guarda; na luta, troca a cópia dele direto (sem linha no registro). */
+  /** Ajusta o boneco: na montagem, guarda; na luta, vale na hora, entra no registro (os seguidos numa linha só) e o Desfazer volta. */
   ajustarBoneco: (ajuste: Partial<AjustesDoBoneco>) => void
+  /**
+   * O botão Desfazer e o Ctrl+Z: volta a última coisa que aconteceu na luta (`proximoDesfazer`), inclusive andar e virar.
+   * Depois dele o Judge espera a próxima ação do mestre. Devolve o texto do que voltou; `null` = nada a desfazer.
+   */
+  desfazer: () => string | null
+  /** O Desfazer de uma linha do registro. `false` = ela já não está de pé. */
+  desfazerLinha: (linhaId: string) => boolean
   /**
    * P5: liga ou desliga o "Recupera tudo no começo de cada rodada" de `quem` (`comRecuperacaoNaRodada`). Na montagem e
    * na luta; sem linha no registro (como os ajustes do Judge); vale a partir da próxima rodada nova.

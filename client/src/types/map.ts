@@ -266,7 +266,7 @@ export interface MapData {
    * sem linha de migração. NUNCA sai no recorte do jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`).
    */
   vidaDaCena?: VidaDaCena
-  /** PRÉDIOS (Cidade viva, A0): os efeitos da cena (`types/mapa/predios.ts`); ausente = os padrões. `fica` no recorte até a A5. */
+  /** PRÉDIOS (Cidade viva, A0): os efeitos da cena (`types/mapa/predios.ts`); ausente = os padrões. Vai recortado à jogadora (`lib/nevoa/predioParaJogador.ts`). */
   predios?: EfeitosDosPredios
   /** Passo máximo e ocupação das fichas dos jogadores. `undefined` = livre. */
   movement?: MovementRules

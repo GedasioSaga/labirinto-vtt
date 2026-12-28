@@ -10,11 +10,12 @@ import {
 } from '../ajusteDaFicha'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
+import { vidasDaLinha, type LeitorDasVidas } from '../../regras/batalha/vidasNoRegistro'
 import type { AutorDaAcao } from './turnos'
 import type { TrocaDeNomes } from './nomesParaOJogador'
 import type { LinhaDoRegistro, LinhaParaJogador, ParteDaFicha, Reversao, TipoDaLinha } from './doRegistro/tipos'
 import { partesDe } from './doRegistro/vez'
-export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, LinhaDoRegistro, LinhaParaJogador } from './doRegistro/tipos'
+export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, CausaDaLinha, LinhaDoRegistro, LinhaParaJogador, VidaNaLinha } from './doRegistro/tipos'
 export { mudancasDaVez, vezSemOsSelosDesfeitos, semOGastoNaFotoDaVez, semARecargaNasVezes } from './doRegistro/vez'
 export { reverterTurnos } from './doRegistro/reverter'
 
@@ -99,6 +100,8 @@ export interface ContextoDoRegistro {
   nomes?: TrocaDeNomes
   /** 0.6.39: as fichas que a tela dele mostra disfarçadas: nem o nome de quem joga com elas, nem a linha da forma delas. Ausente = nenhuma. */
   disfarcadas?: ReadonlySet<string>
+  /** De quem ele pode ler o HP antes e depois na linha (`vidasDaLinha`). Ausente = a linha sai sem as vidas (o registro do duelo do site). */
+  leitorDasVidas?: LeitorDasVidas
 }
 
 function linhaVisivel(linha: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean {
@@ -139,6 +142,8 @@ export function registroParaJogador(linhas: readonly LinhaDoRegistro[], ctx: Con
       podeDesfazer: podeDesfazer(linha, quem, ctx.minhaVez),
     }
     if (linha.desfeita !== undefined) paraJogador.desfeita = { por: semAutor && linha.desfeita.por === autor ? AUTOR_SEM_NOME : nomeNoFio(linha.desfeita.por) }
+    const vidas = ctx.leitorDasVidas === undefined ? [] : vidasDaLinha(linha, ctx.leitorDasVidas)
+    if (vidas.length > 0) paraJogador.vidas = vidas
     saem.push(paraJogador)
   }
   return saem.reverse()
@@ -361,7 +366,7 @@ export function registrarAjuste(registro: readonly LinhaDoRegistro[], ajuste: Aj
 }
 
 /** As partes da linha velha com as novas por cima: o `de` fica o de quando começou, o `para` é o último. Ida e volta sai. */
-function juntarPartes(velhas: readonly ParteDaFicha[], novas: readonly ParteDaFicha[]): ParteDaFicha[] {
+export function juntarPartes(velhas: readonly ParteDaFicha[], novas: readonly ParteDaFicha[]): ParteDaFicha[] {
   const juntas = velhas.map((parte) => ({ ...parte }))
   for (const nova of novas) {
     const igual = juntas.find((parte) => parte.parte === nova.parte && parte.chave === nova.chave)

@@ -2,6 +2,7 @@ import { useStore, type StoreApi, type UseBoundStore } from 'zustand'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
 import type { PonteDaBatalha } from '../lib/batalha/ponte'
 import { secureRollDie } from '../lib/dice'
+import { porCausaDoJogador } from './batalha/causaDaLinha'
 import { ligarDesvioDosInvocados } from './batalha/desvioDosInvocados'
 import { useBatalhaDBTStore } from './batalhaDBTStore'
 import {
@@ -81,32 +82,34 @@ ligarDesvioDosInvocados(useBatalhaStore, { tipo: 'mestre' })
 
 /**
  * A ponte que o host usa (S1: `App.tsx` a passa às duas pontes como
- * `ponteDaBatalha`). Lê e muda pela store; o host já validou quem pede.
+ * `ponteDaBatalha`). Lê e muda pela store; o host já validou quem pede. Tudo o
+ * que muda aqui é pedido de um jogador: a linha que sair em nome do mestre
+ * guarda isso (`porCausaDoJogador`), e o Ctrl+Z dele a deixa em paz.
  */
 export const ponteDaBatalha: PonteDaBatalha = {
   cena: (sceneKey) => useBatalhaStore.getState().cenas[sceneKey] ?? null,
-  passarVez: (sceneKey, autor, esperado) => useBatalhaStore.getState().passarVez(sceneKey, autor, esperado),
-  desfazer: (sceneKey, linhaId, autor) => useBatalhaStore.getState().desfazer(sceneKey, linhaId, autor),
+  passarVez: (sceneKey, autor, esperado) => porCausaDoJogador(() => useBatalhaStore.getState().passarVez(sceneKey, autor, esperado)),
+  desfazer: (sceneKey, linhaId, autor) => porCausaDoJogador(() => useBatalhaStore.getState().desfazer(sceneKey, linhaId, autor)),
   registrarAjuste: (personagemId, antes, depois, autor) => useBatalhaStore.getState().registrarAjuste(personagemId, antes, depois, autor),
-  agir: (sceneKey, autor, vez, pedido, tela) => useBatalhaStore.getState().agir(sceneKey, autor, vez, pedido, tela),
+  agir: (sceneKey, autor, vez, pedido, tela) => porCausaDoJogador(() => useBatalhaStore.getState().agir(sceneKey, autor, vez, pedido, tela)),
   motivoDoAgir: (sceneKey, autor, vez, pedido, tela) => useBatalhaStore.getState().motivoDoAgir(sceneKey, autor, vez, pedido, tela),
   alcanceDaMira: (sceneKey, autor, tokenId, acao) => useBatalhaStore.getState().alcanceDaMira(sceneKey, autor, tokenId, acao),
-  reagir: (sceneKey, autor, pedido) => useBatalhaStore.getState().reagir(sceneKey, autor, pedido),
-  darDano: (sceneKey, autor, tokenId, valor) => useBatalhaStore.getState().darDano(sceneKey, autor, tokenId, valor),
-  escolherArmas: (sceneKey, autor, personagemId, armas) => useBatalhaStore.getState().escolherArmas(sceneKey, autor, personagemId, armas),
-  zerarCarga: (sceneKey, autor, personagemId) => useBatalhaStore.getState().zerarCarga(sceneKey, autor, personagemId),
-  recarregar: (sceneKey, autor, vez, armaId, balaId) => useBatalhaStore.getState().recarregar(sceneKey, autor, vez, armaId, balaId),
-  tiroDeCanhao: (sceneKey, tokenId, gastar) => useBatalhaStore.getState().tiroDeCanhao(sceneKey, tokenId, gastar),
-  passiva: (sceneKey, autor, pedido) => useBatalhaStore.getState().passiva(sceneKey, autor, pedido),
-  evoluir: (sceneKey, autor, pedido) => useBatalhaStore.getState().evoluir(sceneKey, autor, pedido),
+  reagir: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().reagir(sceneKey, autor, pedido)),
+  darDano: (sceneKey, autor, tokenId, valor) => porCausaDoJogador(() => useBatalhaStore.getState().darDano(sceneKey, autor, tokenId, valor)),
+  escolherArmas: (sceneKey, autor, personagemId, armas) => porCausaDoJogador(() => useBatalhaStore.getState().escolherArmas(sceneKey, autor, personagemId, armas)),
+  zerarCarga: (sceneKey, autor, personagemId) => porCausaDoJogador(() => useBatalhaStore.getState().zerarCarga(sceneKey, autor, personagemId)),
+  recarregar: (sceneKey, autor, vez, armaId, balaId) => porCausaDoJogador(() => useBatalhaStore.getState().recarregar(sceneKey, autor, vez, armaId, balaId)),
+  tiroDeCanhao: (sceneKey, tokenId, gastar) => porCausaDoJogador(() => useBatalhaStore.getState().tiroDeCanhao(sceneKey, tokenId, gastar)),
+  passiva: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().passiva(sceneKey, autor, pedido)),
+  evoluir: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().evoluir(sceneKey, autor, pedido)),
   motivoDoEvoluir: (sceneKey, autor, pedido) => useBatalhaStore.getState().motivoDoEvoluir(sceneKey, autor, pedido),
-  invocar: (sceneKey, autor, pedido) => useBatalhaStore.getState().invocar(sceneKey, autor, pedido),
-  agirComInvocado: (sceneKey, autor, vez, tokenId, pedido) => useBatalhaStore.getState().agirComInvocado(sceneKey, vez, tokenId, pedido, autor),
-  marcar: (sceneKey, autor, pedido) => useBatalhaStore.getState().marcar(sceneKey, autor, pedido),
-  ajustar: (sceneKey, autor, pedido) => useBatalhaStore.getState().ajustar(sceneKey, autor, pedido),
-  contador: (sceneKey, autor, pedido) => useBatalhaStore.getState().contador(sceneKey, autor, pedido),
-  ajuda: (sceneKey, autor, pedido) => useBatalhaStore.getState().ajuda(sceneKey, autor, pedido),
-  escolherCompanions: (sceneKey, autor, donoPersonagemId, escolhidos) => useBatalhaStore.getState().escolherCompanions(sceneKey, autor, donoPersonagemId, escolhidos),
+  invocar: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().invocar(sceneKey, autor, pedido)),
+  agirComInvocado: (sceneKey, autor, vez, tokenId, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().agirComInvocado(sceneKey, vez, tokenId, pedido, autor)),
+  marcar: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().marcar(sceneKey, autor, pedido)),
+  ajustar: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().ajustar(sceneKey, autor, pedido)),
+  contador: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().contador(sceneKey, autor, pedido)),
+  ajuda: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().ajuda(sceneKey, autor, pedido)),
+  escolherCompanions: (sceneKey, autor, donoPersonagemId, escolhidos) => porCausaDoJogador(() => useBatalhaStore.getState().escolherCompanions(sceneKey, autor, donoPersonagemId, escolhidos)),
 }
 
 /**

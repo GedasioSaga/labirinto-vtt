@@ -1,0 +1,17 @@
+/* PRÉDIO POR FORA (Cidade viva, A2 a A5): a ficha da sala e o cartão da página Cena. */
+.lb-predio {
+  display: grid;
+  gap: var(--lb-space-3);
+}
+
+/* O campo e a nota dele andam juntos. */
+.lb-predio__campo {
+  display: grid;
+  gap: var(--lb-space-1);
+}
+
+/* Na mesma margem das fichas da página, como as outras partes da cena (`coberturasDaCena.css`). */
+.lb-predios-da-cena {
+  margin: 16px 0 0;
+  padding: 0 12px 0 14px;
+}

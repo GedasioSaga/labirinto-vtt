@@ -4,9 +4,11 @@ import type { MapData, Region, RegionPoint } from '../../types/map'
 import { desenhadoLigado } from '../../lib/estiloDoMapa'
 import type { RoofPeek } from '../../lib/fogFilter'
 import { roomHasRoof } from '../../lib/roomOps'
+import { telhadosDaSala } from '../../pixi/predios/prediosDaCena'
 import { telhadoParaDesenhar, type TelhadoParaDesenhar } from '../../pixi/telhadosRenderer'
 import { visibleRegions } from '../../lib/layers'
 import type { Scene } from './cena'
+import { chaveDosPredios } from './prediosNaCena'
 import { ajustarTetosDeDentro, idDoTetoDeDentro, salasDeDentro, type PedidoDosTetosDeDentro } from './tetosDeDentro'
 
 /**
@@ -25,8 +27,12 @@ import { ajustarTetosDeDentro, idDoTetoDeDentro, salasDeDentro, type PedidoDosTe
  * foto da sala por baixo (`fotografarTelhadosQueFecham`).
  *
  * `dentro`: a casa em que ela está (`RoomMeta.tetoAberto`) segue coberta no que ela não enxerga (`tetosDeDentro.ts`).
+ *
+ * PRÉDIO POR FORA (27/12/2026): o telhado da sala que é prédio pousa na camada que o prédio dela dá, já na altura da parede; a
+ * espiada fura os dois do mesmo jeito.
  */
-export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapaId: string, grid: number, dentro?: PedidoDosTetosDeDentro): void {
+export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapa: Pick<MapData, 'id' | 'grid' | 'walls' | 'predios'>, dentro?: PedidoDosTetosDeDentro): void {
+  const { id: mapaId, grid } = mapa
   const roofs = regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3)
   const peekedIds = new Set(peek?.roofIds ?? [])
   const peekVision = (peek?.vision ?? []).filter((poly) => poly.length >= 3)
@@ -38,14 +44,18 @@ export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | un
   const deDentro = salasDeDentro(regions, dentro)
   // Fora da chave: a máscara é a geometria da névoa e acompanha a visão sozinha; aqui entra só ter ou não visão.
   ajustarTetosDeDentro(scene.tetosDeDentro, deDentro, dentro, grid)
+  const peekedSet = new Set(peeked.map((r) => r.id))
+  const camadaDe = (r: Region) => (peekedSet.has(r.id) ? scene.peekedRoofs : scene.roofs)
+  const predios = scene.predios.juntar(mapa, roofs, camadaDe)
   // O Desenhado (e a grade, a escala da arte dele) também: virar Desenhado repinta os telhados.
-  const key = JSON.stringify([mapaId, desenhadoLigado(), grid, whole.map((r) => [r.id, r.points, estilo(r)]), peeked.map((r) => [r.id, r.points, estilo(r)]), peeked.length === 0 ? [] : peekVision, deDentro.map((r) => [r.id, r.points, estilo(r)])])
+  const key = JSON.stringify([mapaId, desenhadoLigado(), grid, whole.map((r) => [r.id, r.points, estilo(r)]), peeked.map((r) => [r.id, r.points, estilo(r)]), peeked.length === 0 ? [] : peekVision, deDentro.map((r) => [r.id, r.points, estilo(r)]), chaveDosPredios(predios, mapa.predios)])
   if (key === scene.lastRoofsKey) return
   scene.lastRoofsKey = key
-  const peekedSet = new Set(peeked.map((r) => r.id))
+  // Antes dos telhados: é ele que diz onde o de cada prédio pousa.
+  scene.predios.desenhar(mapa, predios)
   scene.telhados.desenhar(
     [
-      ...roofs.map((r) => telhadoParaDesenhar(r, peekedSet.has(r.id) ? scene.peekedRoofs : scene.roofs)),
+      ...roofs.flatMap((r) => telhadosDaSala(r, scene.predios, predios, camadaDe(r), grid)),
       // Na hora: ele já estava lá, e só a parte que ela vê some (o telhado fechado desbota por cima dele).
       ...deDentro.map((r): TelhadoParaDesenhar => ({ ...telhadoParaDesenhar(r, scene.tetosDeDentro.miolo), id: idDoTetoDeDentro(r.id), naHora: true })),
     ],
@@ -86,7 +96,7 @@ export function fotografarTelhadosQueFecham(scene: Scene, map: MapData): void {
   for (const id of fechando) {
     const region = roofs.find((r) => r.id === id)
     const foto = region === undefined ? null : fotografarArea(scene, region.points)
-    if (foto !== null) scene.telhados.guardarFoto(id, foto)
+    if (foto !== null) (region?.room?.predio === undefined ? scene.telhados : scene.predios).guardarFoto(id, foto)
   }
 }
 
@@ -126,12 +136,27 @@ export function fotografarArea(scene: Scene, points: readonly RegionPoint[]): Co
     lastSeen.visible = lembrancaVisivel
   }
   if (textura === null) return null
-  const foto = new Container()
-  const imagem = new Sprite(textura)
-  imagem.position.set(x, y)
-  imagem.scale.set(w / textura.width, h / textura.height)
+  const naArea = (daFoto: Texture): Sprite => {
+    const imagem = new Sprite(daFoto)
+    imagem.position.set(x, y)
+    imagem.scale.set(w / daFoto.width, h / daFoto.height)
+    return imagem
+  }
+  // O contorno já sai recortado na textura. Máscara na foto não serve: ela mora dentro de `peekedRoofs`, que tem a máscara INVERSA do
+  // espiar, e o Pixi 8.20 vira a de fora ao avesso depois de fechar a de dentro (com a porta aberta, o telhado só aparecia no cone).
+  const crua = new Container()
+  const imagem = naArea(textura)
   const recorte = new Graphics().poly(points.map((p) => ({ x: p.x, y: p.y })), true).fill({ color: 0xffffff })
-  foto.addChild(imagem, recorte)
+  crua.addChild(imagem, recorte)
   imagem.mask = recorte
+  const foto = new Container()
+  try {
+    foto.addChild(naArea(scene.app.renderer.generateTexture({ target: crua, frame: new Rectangle(x, y, w, h), resolution })))
+  } catch {
+    return null
+  } finally {
+    crua.destroy({ children: true })
+    textura.destroy(true)
+  }
   return foto
 }
