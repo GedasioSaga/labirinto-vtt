@@ -11,8 +11,9 @@ import type { Camera } from './world'
  *
  * Cada tela do mapa (o editor do mestre em `PixiCanvas.tsx`, o jogador em
  * `PlayerView.tsx`) registra como achar a ficha na tela e como deslizar a
- * câmera dela; os efeitos da batalha (`EfeitosDaBatalha.tsx`) pedem
- * `trazerFichaDaVez(tokenId)`.
+ * câmera dela; os efeitos da batalha (`EfeitosDaBatalha.tsx`) dizem
+ * `aVezTrocou(tokenId)` na hora e pedem `trazerFichaDaVez(tokenId)` quando a
+ * faixa da vez passa.
  */
 
 export interface TelaDaCamera {
@@ -40,6 +41,8 @@ const AMOSTRA_COLUNAS = 16
 const AMOSTRA_LINHAS = 10
 /** Quanto a amostra da mira pode segurar cada quadro (ms): o resto do quadro é do mapa e da interface. */
 const FATIA_DA_AMOSTRA_MS = 8
+/** A mira que abre até este tempo depois de a vez trocar (ms) é a da vez; mais tarde, quem a abriu foi um clique. */
+const JUNTO_COM_A_VEZ_MS = 1000
 /** Entre as casas quase tão abertas quanto a mais aberta (esta fração da folga dela), vence a mais perto da ficha. */
 const QUASE_TAO_ABERTA = 0.8
 
@@ -134,6 +137,38 @@ export function arrastandoAgora(): boolean {
   return apertados.size > 0
 }
 
+/**
+ * B37 (28/12/2026): A MÃO DO USUÁRIO VALE MAIS QUE A CÂMERA DA BATALHA. Medido na tela: rodinha logo depois de passar a vez a um
+ * NPC, e 0,67 s depois do gesto a câmera andava 131 px sozinha, porque a mira abre depois da vez e olha a tela aos poucos.
+ * Quem mexeu se descobre comparando as câmeras, e não ouvindo eventos: assim valem a rodinha, o arrasto, as teclas, a pinça
+ * e os botões de zoom. A câmera que este módulo pôs (`nossa`) não conta como gesto.
+ */
+type CamerasDasTelas = ReadonlyMap<TelaDaCamera, Camera>
+const nossa = new Map<TelaDaCamera, Camera>()
+/** A última troca de vez, com a câmera de cada tela naquela hora. */
+let troca: { tokenId: string; em: number; cameras: CamerasDasTelas } | null = null
+
+const ondePara = (tela: TelaDaCamera): Camera => tela.destino?.() ?? tela.camera()
+const fotoDasCameras = (): CamerasDasTelas => new Map([...telas].map((tela) => [tela, ondePara(tela)]))
+
+function levar(tela: TelaDaCamera, alvo: Camera): void {
+  nossa.set(tela, alvo)
+  tela.irPara(alvo)
+}
+
+/** Alguém mexeu na câmera desta tela desde a `foto`? A tela que nem estava nela não tem o que comparar. */
+function mexeram(tela: TelaDaCamera, foto: CamerasDasTelas): boolean {
+  const antes = foto.get(tela)
+  if (antes === undefined) return false
+  const agora = ondePara(tela)
+  return !mesmaCamera(agora, antes) && !mesmaCamera(agora, nossa.get(tela) ?? null)
+}
+
+/** A vez trocou: a câmera de cada tela nesta hora é a régua de quem mexeu antes de a ficha e a mira da vez chegarem. */
+export function aVezTrocou(tokenId: string): void {
+  troca = { tokenId, em: performance.now(), cameras: fotoDasCameras() }
+}
+
 export function registrarCameraDaBatalha(tela: TelaDaCamera): () => void {
   if (telas.size === 0 && typeof window !== 'undefined') {
     vigiarPonteiros(true)
@@ -143,6 +178,8 @@ export function registrarCameraDaBatalha(tela: TelaDaCamera): () => void {
   return () => {
     telas.delete(tela)
     enquadradas.delete(tela)
+    nossa.delete(tela)
+    if (telas.size === 0) troca = null
     if (telas.size === 0 && typeof window !== 'undefined') {
       vigiarPonteiros(false)
       pararDeVigiarAMira?.()
@@ -167,8 +204,9 @@ function aindaNaDaMira(tela: TelaDaCamera, alvo: Camera): boolean {
 /**
  * B33 (28/12/2026): em passos, um por ponto da tela, para quem chama parar entre eles. Medido na versão de produção: a amostra
  * inteira num quadro só segurava o app de 120 a 446 ms a cada vez de NPC (a mesa abre a mira junto com a vez).
+ * `desde` = as câmeras de quando o caminho começou: a tela em que alguém mexeu de lá para cá fica como está (B37).
  */
-function* enquadrarEmCadaTela(mira: MiraNoMapa): Generator<void, void> {
+function* enquadrarEmCadaTela(mira: MiraNoMapa, desde: CamerasDasTelas): Generator<void, void> {
   if (sessaoDesligada || !cameraDaBatalhaLigada() || arrastandoAgora()) return
   const caixa = caixaDasCasas(casasDaMiraInteira(mira), mira.mapa.grade)
   if (caixa === null) return
@@ -182,8 +220,8 @@ function* enquadrarEmCadaTela(mira: MiraNoMapa): Generator<void, void> {
       vistos.set(`${x},${y}`, livre(x, y))
       yield
     }
-    // Entre um quadro e outro alguém pode ter pegado o mapa, ou a tela saiu: a câmera não puxa.
-    if (arrastandoAgora() || !telas.has(tela)) continue
+    // Entre um quadro e outro alguém pode ter pegado o mapa, girado a rodinha, ou a tela saiu: a câmera não puxa.
+    if (arrastandoAgora() || !telas.has(tela) || mexeram(tela, desde)) continue
     const camera = tela.camera()
     const alvo = enquadrarAMira({ camera, tela: tamanho, caixa, livre: (x, y) => vistos.get(`${x},${y}`) ?? livre(x, y) })
     if (alvo === null) continue
@@ -191,12 +229,12 @@ function* enquadrarEmCadaTela(mira: MiraNoMapa): Generator<void, void> {
     const anterior = enquadradas.get(tela)
     const antes = anterior !== undefined && aindaNaDaMira(tela, anterior.alvo) ? anterior.antes : camera
     enquadradas.set(tela, { antes, alvo })
-    tela.irPara(alvo)
+    levar(tela, alvo)
   }
 }
 
 function voltarDeCadaTela(): void {
-  for (const [tela, { antes, alvo }] of enquadradas) if (aindaNaDaMira(tela, alvo)) tela.irPara(antes)
+  for (const [tela, { antes, alvo }] of enquadradas) if (aindaNaDaMira(tela, alvo)) levar(tela, antes)
   enquadradas.clear()
 }
 
@@ -235,11 +273,13 @@ function vigiarAMira(): () => void {
     }
     if (antes.local !== null && antes.local.tokenId === aberta.tokenId) return
     cancelarQuadro()
+    // A mira da vez conta desde a troca, e não desde agora: o gesto que coube entre as duas também vale.
+    const desde = troca !== null && troca.tokenId === aberta.tokenId && performance.now() - troca.em < JUNTO_COM_A_VEZ_MS ? troca.cameras : fotoDasCameras()
     quadro = requestAnimationFrame(() => {
       quadro = requestAnimationFrame(() => {
         quadro = null
         const mira = useMiraNoMapa.getState().local
-        if (mira !== null && mira.tokenId === aberta.tokenId) emFatias(enquadrarEmCadaTela(mira))
+        if (mira !== null && mira.tokenId === aberta.tokenId) emFatias(enquadrarEmCadaTela(mira, desde))
       })
     })
   })
@@ -293,7 +333,10 @@ export function alvoParaAFicha(camera: Camera, ponto: { x: number; y: number }, 
   return { ...camera, x: camera.x + (tela.width / 2 - ponto.x), y: camera.y + (tela.height / 2 - ponto.y) }
 }
 
-/** A vez trocou: traz a ficha da vez para a vista em toda tela registrada (se a câmera da batalha está ligada). */
+/**
+ * A vez trocou: traz a ficha da vez para a vista em toda tela registrada (se a câmera da batalha está ligada). Fica de fora a
+ * tela que alguém moveu depois da troca: a faixa da vez pode ter esperado um golpe passar, ou o arrasto do mapa acabar (B37).
+ */
 export function trazerFichaDaVez(tokenId: string) {
   if (sessaoDesligada || !cameraDaBatalhaLigada()) {
     esperando = null
@@ -306,17 +349,18 @@ export function trazerFichaDaVez(tokenId: string) {
   }
   esperando = null
   for (const tela of telas) {
+    if (troca !== null && troca.tokenId === tokenId && mexeram(tela, troca.cameras)) continue
     const ponto = tela.pontoDaFicha(tokenId)
     if (ponto === null) continue
     const elemento = tela.elemento?.() ?? null
     if (elemento === null) {
       const alvo = alvoParaAFicha(tela.camera(), ponto, tela.tela())
-      if (alvo !== null) tela.irPara(alvo)
+      if (alvo !== null) levar(tela, alvo)
       continue
     }
     const destino = pontoAVista(ponto, tela.tela(), livreNaTela(elemento))
     if (destino === null) continue
     const camera = tela.camera()
-    tela.irPara({ ...camera, x: camera.x + (destino.x - ponto.x), y: camera.y + (destino.y - ponto.y) })
+    levar(tela, { ...camera, x: camera.x + (destino.x - ponto.x), y: camera.y + (destino.y - ponto.y) })
   }
 }
