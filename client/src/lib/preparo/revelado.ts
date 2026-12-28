@@ -139,10 +139,23 @@ export function formasQueEsperam(porAlvo: ReadonlyMap<string, Revelacao>, { id, 
   return new Set(formas.filter((forma) => soDe(porAlvo, alvoDaForma(id, forma.id)) !== undefined).map((forma) => forma.id))
 }
 
-function deOsDois(um: ParaQuem | null, outro: ParaQuem | null): ParaQuem | null {
+/** Só quem está nos dois públicos; `null` = ninguém. */
+export function deOsDois(um: ParaQuem | null, outro: ParaQuem | null): ParaQuem | null {
   if (um === null || outro === null) return null
   if (um === 'todos') return paraNormal(outro)
   return outro === 'todos' ? paraNormal(um) : paraNormal(um.filter((conta) => outro.includes(conta)))
+}
+
+/** Quem está em qualquer um dos dois. */
+export function juntarPublicos(um: ParaQuem | null, outro: ParaQuem): ParaQuem {
+  if (um === 'todos' || outro === 'todos') return 'todos'
+  return paraNormal([...(um ?? []), ...outro]) ?? []
+}
+
+/** Todos os que veem `menor` também veem `maior`? */
+export function contemPublico(maior: ParaQuem | null, menor: ParaQuem): boolean {
+  if (maior === null) return false
+  return maior === 'todos' || (menor !== 'todos' && menor.every((conta) => maior.includes(conta)))
 }
 
 /** Quem lê este alvo de verdade: quem vê também tudo o que está por cima dele (a seção pede a forma, e a forma, o verbete). */

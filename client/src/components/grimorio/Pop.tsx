@@ -96,6 +96,18 @@ export function Pop({ aberto, gatilho, onFechar, lado = 'baixo', tipo = 'menu', 
     primeiro?.focus({ preventScroll: true })
   }, [aberto, gatilho, lado, tipo])
 
+  // O que está dentro cresceu com o pop aberto (o texto de um cartão): ele sobe até caber na janela.
+  useEffect(() => {
+    const pop = caixa.current
+    if (!aberto || pop === null || typeof ResizeObserver === 'undefined') return
+    const observador = new ResizeObserver(() => {
+      const cabeEm = Math.max(MARGEM_DA_TELA, window.innerHeight - pop.offsetHeight - MARGEM_DA_TELA)
+      if (Number.parseFloat(pop.style.top) > cabeEm) pop.style.top = `${cabeEm}px`
+    })
+    observador.observe(pop)
+    return () => observador.disconnect()
+  }, [aberto])
+
   // clicar fora fecha (o próprio gatilho fica de fora: ele alterna sozinho)
   useEffect(() => {
     if (!aberto) return

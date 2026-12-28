@@ -1,0 +1,26 @@
+/*
+ * A LISTA COMPRIDA do "Revelar hoje" (RevelarHoje.tsx): com mais de três, cada item é uma linha de 32 px e abre no clique, um
+ * por vez. A seta é o mesmo botão nos dois estados, para o foco não se perder: fechada, ela cobre a linha toda; aberta, o nome
+ * volta a ser o link da página.
+ */
+.pr-hoje__item--dobrado { padding: 0; }
+.pr-hoje__dobra {
+  flex: none; display: flex; align-items: center; gap: 10px; width: 24px; min-width: 0; min-height: 32px; margin-right: calc(-1 * var(--lb-space-2)); padding: 0;
+  border: 0; border-radius: var(--lb-radius-sm); background: none; color: var(--lb-color-parchment); text-align: left; cursor: pointer;
+}
+.pr-hoje__dobra[aria-expanded='false'] { flex: 1; width: auto; margin-right: 0; }
+.pr-hoje__dobra + .pr-hoje__nome { margin-right: auto; }
+/* A seta gira; o conteúdo aparece inteiro, como nas molduras da aba Roteiro. */
+.pr-hoje__dobra > .gr-ic { flex: none; width: 14px; height: 14px; color: var(--lb-color-parchment-faint); transition: transform var(--lb-motion-fast) var(--lb-gr-ease-out); }
+.pr-hoje__dobra[aria-expanded='false'] > .gr-ic { transform: rotate(-90deg); }
+.pr-hoje__dobra > .pr-hoje__nome { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-hoje__curta { flex: 0 1 auto; min-width: 0; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+.pr-hoje__item[data-estado='revelado'] .pr-hoje__curta { color: var(--lb-color-brass-bright); }
+.pr-hoje__dobra:active { background: var(--lb-gr-hover); }
+
+@media (hover: hover) and (pointer: fine) {
+  .pr-hoje__dobra:hover { background: var(--lb-gr-hover); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-hoje__dobra > .gr-ic { transition: none; }
+}
