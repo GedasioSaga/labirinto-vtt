@@ -166,7 +166,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     agirNaCena(sceneKey, MESTRE, null, { tipo: 'habilidade', cartaoId, armaId: null, alvos: [{ tokenId, dano: null }], surpresa: false, perfurante: false, custo: null, acao: null, contraDe })
 
   /** REQUISITOS E e J2: o aliado aceitou (ou o mestre aprovou); o pedido congelado roda o portão inteiro de novo, com o autor de quem pediu. */
-  const agirComAjudaAceita = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, aceites: AceitesDoPedido): boolean => agirNaCena(sceneKey, autor, vez, pedido, undefined, aceites)
+  const agirComAjudaAceita = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, aceites: AceitesDoPedido): boolean => agirNaCena(sceneKey, autor, vez, pedido, autor.tipo === 'jogador' ? SO_A_DISTANCIA : undefined, aceites)
 
   const acoes: Pick<BatalhaState, 'motivoDoAgir' | 'motivoDoReagir' | 'alcanceDaMira' | 'agir' | 'reagir' | 'darDano' | 'darAcoesExtras' | 'escolherArmas' | 'zerarCarga' | 'trocarPerfurante'> = {
     motivoDoAgir: (sceneKey, autor, vez, pedido, tela) => {
@@ -493,6 +493,12 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
   }
   return { agirComACarta, agirComAjudaAceita, fecharGolpesSemResposta, tecnicaForaDaVez, acoes }
 }
+
+/**
+ * O pedido de uma jogadora que esperava a ajuda: as paredes da tela dela já foram conferidas quando ela pediu. Medir de novo com o mapa
+ * do mestre faria o golpe não sair por uma parede que ela não vê. A distância e a vez são conferidas outra vez.
+ */
+const SO_A_DISTANCIA: TelaDoPedido = { mapaDoAlcance: () => null }
 
 /** O que `criarGolpe` devolve. */
 export type GolpeNaStore = ReturnType<typeof criarGolpe>

@@ -11,8 +11,9 @@ import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../components/batalha/editor/gravarNoCartao'
 import { CONDICOES_DO_KIT_MAGNETICO, fichaComOKitMagnetico, VALOR_DA_PROFICIENCIA, VALOR_DO_CAMPO, type IdDoCartaoDoKit, type KitNaFicha } from '../components/batalha/editor/kitMagnetico'
 import { chaveDaPerguntaDaSubida, nivelDoAcumulador } from '../lib/batalha/acumuladorNaBatalha'
+import { comoATelaDela } from '../lib/batalha/alcance/segmentos'
 import type { Casa } from '../lib/batalha/area'
-import type { EfeitoDaBatalha, PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
+import type { AjudaPendente, EfeitoDaBatalha, PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
 import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
 import { acoesDaCarta, MOTIVO_SEM_METAL } from '../lib/batalha/golpe'
@@ -22,6 +23,8 @@ import { lerMecanica, type MecanicaV1 } from '../lib/batalha/mecanica/modelo'
 import { mecanicaDoModelo } from '../lib/batalha/mecanica/modelos'
 import type { MesaDaBatalha } from '../lib/batalha/mesa'
 import type { VezEsperada } from '../lib/batalha/ponte'
+import { previaDoMover } from '../lib/batalha/previaDoMover'
+import { registroParaJogador } from '../lib/batalha/registro'
 import { chaveDaResposta, VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../lib/batalha/requisitos/modelo'
 import { combatentesIniciais, type AutorDaAcao } from '../lib/batalha/turnos'
 import { lerCondicaoPropria } from '../lib/condicoesProprias'
@@ -93,8 +96,8 @@ interface Batalha {
   andar: (nome: string, para: Casa) => void
 }
 
-/** A batalha no mapa de mentira: cada ficha na sua casa; `paredes` = casas onde não se entra. */
-function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' }[], casas: Record<string, Casa>, paredes: readonly Casa[] = [], metal: readonly Casa[] = []): Batalha {
+/** A batalha no mapa de mentira: cada ficha na sua casa; `paredes` = casas onde não se entra; `segredo` = a parede é a de uma sala secreta fechada. */
+function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' }[], casas: Record<string, Casa>, paredes: readonly Casa[] = [], metal: readonly Casa[] = [], segredo = false): Batalha {
   const base = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe(lutadores))
   const tokens = base.tokens()
   const nomePorToken = new Map(tokens.map((token) => [token.id, token.name]))
@@ -112,6 +115,8 @@ function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' 
       const casa = lugar.get(nomePorToken.get(tokenId) ?? '')
       return casa === undefined ? null : { casa, direcao: null }
     },
+    // O mapa inteiro do mestre: a parede escondida corta também a mira medida com ele.
+    ...(segredo ? { mapaDoAlcance: () => ({ segmentos: paredes.map((parede) => ({ x1: parede.col * GRADE, y1: 0, x2: parede.col * GRADE, y2: LADO * GRADE })), colunas: LADO, linhas: LADO, grade: GRADE }) } : {}),
     // L7h: as casas dos objetos Metálicos do mapa (a grade de ferro), como a mesa da aventura as dá.
     ...(metal.length === 0 ? {} : { casasDeMetal: () => metal }),
     // O mesmo caminho da mesa da aventura: casa por casa, sem sair da grade, sem atravessar parede nem outra ficha.
@@ -131,7 +136,7 @@ function batalhaNoMapa(lutadores: readonly { ficha: Personagem; lado: 'a' | 'b' 
       const caminho = caminhoDoDeslocamento(referencia, daqui, pedido.casas, pedido.rumo, passo)
       const ate = caminho.casas.at(-1) ?? daqui
       lugar.set(nome, ate)
-      return { de: ponto(daqui), para: ponto(ate), casas: caminho.casas.length, parou: caminho.parou }
+      return { de: ponto(daqui), para: ponto(ate), casas: caminho.casas.length, parou: caminho.parou, ...(segredo && caminho.parou === 'parede' ? { paredeEscondida: true } : {}) }
     },
   }
   const fila: number[] = []
@@ -284,6 +289,50 @@ describe('3. Repulsão e Atração: empurra e puxa 2, colisão 10, vantagem no p
     expect(b.casaDe('Goblin')).toEqual({ col: 7, row: 5 })
     expect(HP - b.hpDe('Goblin')).toBe(10)
     expect(registro(b)).toContain('bateu na parede: 10')
+  })
+
+  it('a parede da sala secreta segura o Goblin, e só o mestre lê "parede"; na tela da jogadora a prévia sempre diz que pode mudar', () => {
+    const { vagn, kit } = vagnComOKit()
+    const { goblin } = goblinArmado()
+    const empurrar = (parede: Casa): { mestre: string; jogadora: string; casa: Casa | undefined; levou: number } => {
+      const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 } }, [parede], [], true)
+      const vez = naVezDe(b, 'Vagn')
+      b.fila.push(5)
+      expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'repulsaoViolenta'), ['Goblin']))).toBe(true)
+      const fichas = [vagn, goblin].map(({ id }) => id)
+      const jogadora = registroParaJogador(cena(b.loja).registro, { playerId: 'jogador_1', minhaVez: false, tokensNoRecorte: new Set([b.token('Vagn'), b.token('Goblin')]), personagensVisiveis: new Set(fichas), npcs: new Set() })
+      return { mestre: registro(b), jogadora: jogadora.map((linha) => linha.texto).join('\n'), casa: b.casaDe('Goblin'), levou: HP - b.hpDe('Goblin') }
+    }
+    const [aUmaCasa, colada] = [empurrar({ col: 8, row: 5 }), empurrar({ col: 7, row: 5 })]
+    expect([aUmaCasa.casa, aUmaCasa.levou, colada.casa, colada.levou]).toEqual([{ col: 7, row: 5 }, 10, { col: 6, row: 5 }, 10])
+    expect(aUmaCasa.mestre).toContain('empurrado 1 casa (parede); bateu na parede: 10')
+    expect(aUmaCasa.jogadora).toContain('empurrado 1 casa')
+    expect(colada.jogadora).toContain('não saiu do lugar')
+    for (const { jogadora } of [aUmaCasa, colada]) expect(jogadora).not.toMatch(/parede|não tinha|; *$|;;/)
+
+    const mover = { quem: 'alvo', rumo: 'longe', casas: 2, colisao: 10 } as const
+    const [quemUsa, alvo] = [{ tokenId: 'v', nome: 'Vagn', ficha: { col: 5, row: 5, tamanho: 1 } }, { tokenId: 'g', nome: 'Goblin', ficha: { col: 6, row: 5, tamanho: 1 } }]
+    const inteiro = { segmentos: [], colunas: LADO, linhas: LADO, grade: GRADE }
+    expect(previaDoMover(mover, quemUsa, alvo, inteiro, [quemUsa, alvo])).toBe('Goblin: empurrado 2 casas')
+    expect(previaDoMover(mover, quemUsa, alvo, comoATelaDela(inteiro), [quemUsa, alvo])).toBe('Goblin: empurrado 2 casas (pode mudar)')
+  })
+
+  it('o golpe da jogadora que esperava a ajuda sai quando a ajuda chega, com uma parede que ela não vê no meio', () => {
+    const { vagn } = vagnComOKit()
+    const { goblin, golpe } = goblinArmado()
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 8, row: 5 } }, [{ col: 7, row: 5 }], [], true)
+    const vez = naVezDe(b, 'Goblin')
+    const pedido = usar(b, golpe, ['Vagn'], { alvos: [{ tokenId: b.token('Vagn'), dano: DANO_DO_GOLPE }] })
+    // O controle: medido com o mapa do mestre, o golpe não sai.
+    expect(b.loja.getState().motivoDoAgir(CENA, JOGADOR, vez, pedido)).not.toBeNull()
+    const antes = cena(b.loja)
+    const ajuda: AjudaPendente = {
+      id: 'ajuda_1', acao: { tipo: 'agir', vez, pedido }, autor: JOGADOR, vez, estado: 'esperando', requisitoId: 'req_1', frase: 'Goblin pede ajuda', criadoEm: 0, venceEm: null,
+      deTokenId: b.token('Goblin'), dePersonagemId: goblin.id, nomeDe: 'Goblin', paraTokenId: null, paraPersonagemId: null, nomePara: 'Vagn', tecnica: golpe.nome,
+    }
+    b.loja.setState({ cenas: { [CENA]: { ...antes, turnos: { ...antes.turnos, pedidosDeAjuda: [ajuda] } } } })
+    expect(b.loja.getState().ajuda(CENA, MESTRE, { tipo: 'responderAjuda', ajudaId: 'ajuda_1', aceita: true })).toBe(true)
+    expect(cena(b.loja).turnos.golpes).toHaveLength(1)
   })
 
   it('com o Campo em 3 (o valor da ficha, sem mexer na técnica) a Atração pega a 3 casas; o Goblin bate no Orc (10 em cada); o Orc puxado fica colado e reage ao Soco com desvantagem', () => {
