@@ -17,6 +17,7 @@ import { salasFechadasPara } from './nevoa/escondidoDela'
 import { penduradoNaSecreta } from './nevoa/penduradoNaSecreta'
 import { strictlyInside } from './nevoa/salaSecreta'
 import { emCimaDeEscondido } from '../regras/interior/oQueEstaEmCima'
+import { tunelDaFicha } from '../regras/ferrovia/quemVai'
 import { gasOndePassa } from '../regras/gas'
 import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 
@@ -280,7 +281,8 @@ function withoutMasterOnly(shown: MapData, cru: MapData, piso: number, preludio:
     ...chaoDaImagem(map, cru, piso, naZona, naSalaSecreta),
     regions: map.regions.filter((r) => !salas.secretRoomIds.has(r.id) && !salas.dentroDaSecreta(r)),
     walls,
-    tokens: map.tokens.filter((t) => !t.secret && !algumNaSecreta([t])),
+    // Quem vai no trem por dentro do túnel não está em cima do morro: o vagão também não sai ali (`lib/trensDaImagem.ts`).
+    tokens: map.tokens.filter((t) => !t.secret && !algumNaSecreta([t]) && tunelDaFicha(cru, t) === undefined),
     props: map.props.filter((p) => naImagem.has(p.id) && !emCimaDeEscondido(p, inteiro.props, (m) => !naImagem.has(m.id))),
     pins: map.pins.filter((p) => !p.secret && !isArrivalOnly(p) && !algumNaSecreta([p])),
     lights: map.lights.filter((l) => !algumNaSecreta([l])),

@@ -75,6 +75,8 @@ export interface DesenhoDosVagoes {
   /** Ainda há fumaça no ar. */
   temFumaca: () => boolean
   quantos: () => number
+  /** Todas as pinturas pedidas já estão prontas. */
+  pronto: () => boolean
   destruir: () => void
 }
 
@@ -269,6 +271,7 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
     },
     temFumaca: () => tufos.length > 0,
     quantos: () => nos.size,
+    pronto: () => pinturas.pendentes() === 0,
     destruir() {
       for (const [chave, n] of [...nos]) soltar(chave, n)
       for (const t of tufos.splice(0)) if (!t.s.destroyed) t.s.destroy()

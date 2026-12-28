@@ -16,7 +16,8 @@ import type { MapData, RegionPoint } from '../../types/map'
 import { criarDesenhoDosVagoes, type VagaoNoDesenho } from './desenhoDosVagoes'
 import { ouvirOsTrens } from './somDosTrensNoMapa'
 
-const NO_TUNEL = 0.35
+/** O que está dentro do morro, na tela e na imagem do mestre. */
+export const NO_TUNEL = 0.35
 const QUADRO_MAX_S = 0.1
 
 export interface TrensNoMapa {
