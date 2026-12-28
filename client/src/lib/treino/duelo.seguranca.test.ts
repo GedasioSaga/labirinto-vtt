@@ -461,7 +461,7 @@ function dueloDoLanceiro(motor: MotorDoDuelo): DueloGravado {
   return dueloCom([daConta(lanceiro, CONTA_A)], [rivalDeTeste(), daConta(capanga, CONTA_B)], motor)
 }
 
-function nosDois(cartaoId: string): PedidoDeAcao {
+function nosDois(cartaoId: string): Extract<PedidoDeAcao, { tipo: 'habilidade' }> {
   return { tipo: 'habilidade', cartaoId, armaId: null, alvos: [{ tokenId: RIVAL, dano: null }, { tokenId: CAPANGA, dano: null }], surpresa: false, perfurante: false, custo: null, acao: null }
 }
 
