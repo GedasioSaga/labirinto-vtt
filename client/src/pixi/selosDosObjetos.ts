@@ -1,7 +1,7 @@
 import { Graphics } from 'pixi.js'
-import type { MapData, Pin, Prop, RegionPoint } from '../types/map'
+import type { Pin, Prop, RegionPoint } from '../types/map'
 import { escalaDoPino, SELO_MEIA_DIAGONAL } from '../lib/pins'
-import { topoDoObjeto } from '../regras/topoDoObjeto'
+import { type MapaDoTopo, topoDoObjeto } from '../regras/topoDoObjeto'
 import { desenharCofreAberto, ehCofreAberto } from './cofresAbertos'
 import { desenharSeloDoObjeto, SELO_DO_OBJETO_MEIA_DIAGONAL } from './drawPins'
 
@@ -18,10 +18,9 @@ import { desenharSeloDoObjeto, SELO_DO_OBJETO_MEIA_DIAGONAL } from './drawPins'
 /** Entre a ponta do selo e o desenho do objeto, e entre os dois selos do mesmo objeto, em px de mundo. */
 const FOLGA_DO_SELO = 2
 
-/** O que a conta do lugar lê da cena: a vista dos móveis (a 3/4 sobe a peça) e os pinos, para achar quem já tem o selo de um jogo. */
-export interface CenaDosSelos {
-  vistaDosMoveis: MapData['vistaDosMoveis']
-  pinos: readonly Pick<Pin, 'objetoId' | 'escala'>[]
+/** O que a conta do lugar lê da cena: o que sobe cada peça na vista 3/4 e os pinos, para achar quem já tem o selo de um jogo. */
+export interface CenaDosSelos extends MapaDoTopo {
+  readonly pinos: readonly Pick<Pin, 'objetoId' | 'escala'>[]
 }
 
 export interface SeloDoObjeto {
@@ -75,8 +74,13 @@ export function selosAcimaDosObjetos(props: readonly Prop[], k: number, cena: Ce
     // dele, porque à direita vai o nome que só o mestre lê.
     const jogos = cena.pinos.filter((pino) => pino.objetoId === prop.id).map(escalaDoPino)
     const aoLado = jogos.length === 0 ? 0 : (SELO_MEIA_DIAGONAL * Math.max(1, ...jogos) + SELO_DO_OBJETO_MEIA_DIAGONAL + FOLGA_DO_SELO) * k
-    return { id: prop.id, x: prop.x - aoLado, y: topoDoObjeto(prop, cena.vistaDosMoveis) - (SELO_DO_OBJETO_MEIA_DIAGONAL + FOLGA_DO_SELO) * k }
+    return { id: prop.id, x: prop.x - aoLado, y: topoDoObjeto(prop, cena) - (SELO_DO_OBJETO_MEIA_DIAGONAL + FOLGA_DO_SELO) * k }
   })
+}
+
+/** O selo sob o ponto, na roda em volta do losango como ele está desenhado (o de cima vence). `k`: o mesmo do desenho. */
+export function seloDoObjetoNoPonto(selos: readonly SeloDoObjeto[], ponto: RegionPoint, k: number): SeloDoObjeto | undefined {
+  return selos.filter((selo) => Math.hypot(selo.x - ponto.x, selo.y - ponto.y) <= SELO_DO_OBJETO_MEIA_DIAGONAL * k).at(-1)
 }
 
 export interface SelosDosObjetos {
@@ -89,7 +93,7 @@ export interface SelosDosObjetos {
 export function criarSelosDosObjetos(): SelosDosObjetos {
   const camada = new Graphics()
   camada.label = 'selos-dos-objetos'
-  // O toque no objeto é por conta (`objetoAbrivelAtScreen`); o selo não pega o ponteiro.
+  // O toque no objeto e no selo é por conta (`objetoAbrivelAtScreen`); o desenho não pega o ponteiro.
   camada.eventMode = 'none'
   let ultimaChave = ''
   return {

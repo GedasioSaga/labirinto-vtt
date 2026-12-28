@@ -2,8 +2,9 @@ import type { MapData, Prop } from '../types/map'
 import { pegadaDePartidaEmCasas } from '../lib/doMobilia/catalogo'
 import { ehMovelDeImagem, MOVEIS_DE_IMAGEM } from '../lib/mobilia/moveisDeImagem'
 import { aceitaTresQuartos, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
-import { alturaDoTampo } from './interior/alturaDoTampo'
+import { alturasDasCoisas, subidaDeCima } from './interior/alturaDoTampo'
 import { desenhoDaPeca } from './interior/desenhoDasPecas'
+import { subidaDoDesenho } from './interior/subidaDoDesenho'
 import { cantosDoRetangulo, type RetanguloGirado } from './posicaoValida'
 
 /*
@@ -12,10 +13,14 @@ import { cantosDoRetangulo, type RetanguloGirado } from './posicaoValida'
  * cima, longe do desenho. É só do desenho e do toque: o alcance da ficha e a névoa seguem medindo do meio do objeto.
  */
 
-export type ObjetoComTopo = Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaDesenho' | 'mobiliaTresQuartos'>
+/** O que a conta lê do mapa: a vista dos móveis e os outros objetos, porque a coisa em cima da mesa sobe com ela. */
+export interface MapaDoTopo {
+  readonly vistaDosMoveis?: MapData['vistaDosMoveis']
+  readonly props: readonly Prop[]
+}
 
 /** O retângulo da pintura: a pegada mais o que o desenho da peça passa dela. */
-function desenhoDoObjeto(prop: ObjetoComTopo): RetanguloGirado {
+function desenhoDoObjeto(prop: Prop): RetanguloGirado {
   const pegada: RetanguloGirado = { x: prop.x, y: prop.y, largura: prop.width, altura: prop.height, giro: prop.rotation ?? 0 }
   const tipo = prop.mobilia
   if (tipo === undefined) return pegada
@@ -28,8 +33,10 @@ function desenhoDoObjeto(prop: ObjetoComTopo): RetanguloGirado {
   return desenhoDaPeca({ ...pegada, tipo }, Math.max(prop.width / deFabrica.largura, prop.height / deFabrica.altura))
 }
 
-/** O menor `y` do desenho do objeto, com o giro dele; na vista 3/4, mais alto o tanto que a peça sobe. */
-export function topoDoObjeto(prop: ObjetoComTopo, vistaDosMoveis: MapData['vistaDosMoveis']): number {
+/** O menor `y` do desenho do objeto, com o giro dele; na vista 3/4, mais alto o tanto que a peça sobe, e o móvel em que ela está. */
+export function topoDoObjeto(prop: Prop, { props, vistaDosMoveis }: MapaDoTopo): number {
   const topo = Math.min(...cantosDoRetangulo(desenhoDoObjeto(prop)).map(({ y }) => y))
-  return aceitaTresQuartos(prop) && movelEmTresQuartos(prop, vistaDosMoveis) ? topo - alturaDoTampo(prop.mobilia) : topo
+  if (!aceitaTresQuartos(prop) || !movelEmTresQuartos(prop, vistaDosMoveis)) return topo
+  const doMovel = prop.emCima === true ? alturasDasCoisas(props, vistaDosMoveis, ({ id }) => id === prop.id).get(prop.id) : undefined
+  return topo - subidaDoDesenho(prop) - subidaDeCima(prop, doMovel)
 }

@@ -383,7 +383,7 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     const objetosVisiveis = visibleProps(map.props, map)
     const comPuzzlePorResolver = trancadosPeloPuzzle(map)
     const objetosComSelo = objetosVisiveis.filter((prop) => abrivelNoMapa(prop, comPuzzlePorResolver) === 'fechado')
-    ctx.selosDosObjetosDoMestre.desenhar(selosAcimaDosObjetos(objetosComSelo, kDoSelo, { vistaDosMoveis: map.vistaDosMoveis, pinos }), kDoSelo, objetosVisiveis.filter(ehCofreAberto))
+    ctx.selosDosObjetosDoMestre.desenhar(selosAcimaDosObjetos(objetosComSelo, kDoSelo, { vistaDosMoveis: map.vistaDosMoveis, props: objetosVisiveis, pinos }), kDoSelo, objetosVisiveis.filter(ehCofreAberto))
   }
 
   // Chão por peças fica na camada 'salas', junto das Regiões.

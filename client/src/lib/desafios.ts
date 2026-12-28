@@ -295,7 +295,7 @@ type MapaDosDesafios = Pick<MapData, 'desafios' | 'props' | 'vistaDosMoveis'> & 
 function noObjeto(lugar: LugarDoDesafio, props: readonly Prop[], vistaDosMoveis: MapData['vistaDosMoveis']): Pick<Pin, 'objetoId' | 'topoDoObjeto'> {
   if (lugar.tipo !== 'objeto') return {}
   const prop = props.find((p) => p.id === lugar.propId)
-  return prop === undefined ? {} : { objetoId: prop.id, topoDoObjeto: topoDoObjeto(prop, vistaDosMoveis) }
+  return prop === undefined ? {} : { objetoId: prop.id, topoDoObjeto: topoDoObjeto(prop, { props, vistaDosMoveis }) }
 }
 
 /**
