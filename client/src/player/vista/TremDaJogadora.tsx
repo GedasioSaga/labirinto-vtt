@@ -41,7 +41,7 @@ export function ofertaDoTrem(trens: TrensNaPagina, map: MapData, minhas: readonl
     const perto = [...quadro.vagoes].flatMap(([n, v]) => {
       const cara = trens.cara(n)
       if (cara === undefined || v.andando) return []
-      const falta = folgaDoCarro({ x: v.x * grid, y: v.y * grid, ang: v.ang, comprimento: cara.comprimento * grid, largura: cara.largura * grid }, { id: ficha.id, x: ficha.x, y: ficha.y, raio: (ficha.size * grid) / 2 })
+      const falta = folgaDoCarro({ x: v.x * grid, y: v.y * grid, ang: v.ang, comprimento: cara.comprimento * grid, largura: cara.largura * grid }, { x: ficha.x, y: ficha.y, raio: (ficha.size * grid) / 2 })
       return falta <= ALCANCE_EM_CASAS * grid ? [{ n, falta }] : []
     }).sort((a, b) => a.falta - b.falta)[0]
     if (perto !== undefined) return { tipo: 'subir', tokenId: ficha.id, n: perto.n }
