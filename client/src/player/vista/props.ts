@@ -6,6 +6,7 @@ import type { TrilhaNoFio } from '../../net/protocol'
 import type { BaixoNoFio, ForaNoFio } from '../../net/protocoloDaVista'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { AvisosDaVidaNaTela } from './genteNaCena'
+import type { TrensNaPagina } from '../conexao/tremNaConexao'
 import type { Exploration } from '../../lib/exploration'
 import type { PlayerHazard } from '../../lib/hazards'
 import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
@@ -87,6 +88,8 @@ export interface PlayerViewProps {
    * desenhados como gente (`vista/genteNaCena.ts`). Ausente = ninguém à vista.
    */
   gente?: readonly FiguranteNoFio[]
+  /** TREM: os vagões que ela vê (`vista/trensNaCena.ts`). Ausente = nenhum. */
+  trens?: TrensNaPagina
   /** Os cones, as marcas e as ondas do barulho que ele vê (`vida`, R0.3). Ausente = nenhum. */
   avisosDaVida?: AvisosDaVidaNaTela
   /** RASTROS: as marcas no chão que ela vê (`vista/rastrosNaCena.ts`, faixa `rastrosDoMapa`). Ausente = nenhuma. */

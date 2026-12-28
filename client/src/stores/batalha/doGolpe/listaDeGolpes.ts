@@ -23,5 +23,5 @@ export function comOsSaltosQueParam(pendentes: readonly GolpeDaBatalha[] | undef
 
 /** L8 (SAL): a linha de cada salto que parou porque `resolvido` errou diz que ele não saiu (o resto do registro igual). */
 export function comOsSaltosParados(registro: BatalhaDaCena['registro'], pendentes: readonly GolpeDaBatalha[] | undefined, resolvido: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string): BatalhaDaCena['registro'] {
-  return saltosParados(pendentes ?? [], resolvido).reduce((linhas, parado) => linhaAtualizada(linhas, parado.linhaId, `${parado.nome}: não saiu (${nomeDoToken(parado.salto?.alvo ?? '')} não foi acertado)`, []), registro)
+  return saltosParados(pendentes ?? [], resolvido).reduce((linhas, parado) => linhaAtualizada(linhas, parado.linhaId, { texto: `${parado.nome}: não saiu (${nomeDoToken(parado.salto?.alvo ?? '')} não foi acertado)` }, []), registro)
 }

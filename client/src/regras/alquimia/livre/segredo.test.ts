@@ -32,7 +32,7 @@ async function andarilho(): Promise<(entrada: string) => Map<string, string>> {
   }
 }
 
-const SO_DO_MESTRE = ['/regras/alquimia/livre/', '/regras/cassino/keno/sorteio.ts', '/regras/cassino/keno/noites.ts', '/regras/cassino/bingo/casa.ts']
+const SO_DO_MESTRE = ['/regras/alquimia/livre/', '/regras/cassino/keno/sorteio.ts', '/regras/cassino/keno/noites.ts', '/regras/cassino/bingo/casa.ts', '/regras/cassino/pachinko/casa.ts', '/regras/cassino/pachinko/noites.ts']
 const ehSecreto = (arquivo: string): boolean => SO_DO_MESTRE.some((parte) => arquivo.includes(parte))
 
 describe('o segredo da mistura livre', () => {

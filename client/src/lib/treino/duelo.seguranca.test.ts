@@ -11,6 +11,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PedidoDeAcao, PedidoDeReacao } from '../batalha/combate'
 import { ficha } from '../batalha/fichasDaFatiaB.testkit'
+import type { LadoDaMira } from '../batalha/area'
 import { ATRIBUTOS_DA_AIRA, BENCAO } from '../batalha/fichasDaFatiaC.testkit'
 import { danoSugeridoDoAtaque } from '../batalha/golpe'
 import { armasDe } from '../batalha/leituraDaFicha'
@@ -430,7 +431,7 @@ describe('a recusa volta com a frase da regra (a marca e a passiva pedida como t
 const CAPANGA = 'treino_tok_b2'
 
 /** O golpe por peças: Força + 20, com o alvo que a peça diz. */
-function golpePorPecas(id: string, nome: string, forma: { tipo: 'um' } | { tipo: 'raio'; casas: number }): CartaoDaFicha {
+function golpePorPecas(id: string, nome: string, forma: { tipo: 'um' } | { tipo: 'raio'; casas: number } | { tipo: 'linha'; casas: number }): CartaoDaFicha {
   return {
     ...cartao(id, nome, { dano: '', acao: 'Ação Simples' }),
     mecanica: {
@@ -450,15 +451,17 @@ function golpePorPecas(id: string, nome: string, forma: { tipo: 'um' } | { tipo:
 const ESTOQUE = golpePorPecas('cart_estoque', 'Estoque', { tipo: 'um' })
 /** Em área: os inimigos a 1 casa de quem usa. */
 const GIRO = golpePorPecas('cart_giro', 'Giro de Lança', { tipo: 'raio', casas: 1 })
+/** Em área, para um lado: a linha reta de 3 casas à frente de quem usa. */
+const INVESTIDA = golpePorPecas('cart_investida', 'Investida', { tipo: 'linha', casas: 3 })
 
 /** O Lanceiro (Força 60) abre a luta contra o Rival e o Capanga. */
 function dueloDoLanceiro(motor: MotorDoDuelo): DueloGravado {
-  const lanceiro = ficha('Lanceiro de Teste', { forca: 60, agilidade: 90 }, { hp: 400, sp: 120, escudo: 0 }, { habilidades: [ESTOQUE, GIRO] })
+  const lanceiro = ficha('Lanceiro de Teste', { forca: 60, agilidade: 90 }, { hp: 400, sp: 120, escudo: 0 }, { habilidades: [ESTOQUE, GIRO, INVESTIDA] })
   const capanga = ficha('Capanga de Teste', { forca: 30, agilidade: 20 }, { hp: 300, sp: 0, escudo: 0 }, {})
   return dueloCom([daConta(lanceiro, CONTA_A)], [rivalDeTeste(), daConta(capanga, CONTA_B)], motor)
 }
 
-function nosDois(cartaoId: string): PedidoDeAcao {
+function nosDois(cartaoId: string): Extract<PedidoDeAcao, { tipo: 'habilidade' }> {
   return { tipo: 'habilidade', cartaoId, armaId: null, alvos: [{ tokenId: RIVAL, dano: null }, { tokenId: CAPANGA, dano: null }], surpresa: false, perfurante: false, custo: null, acao: null }
 }
 
@@ -477,7 +480,7 @@ describe('cliente malicioso: mais alvos do que a técnica acerta', () => {
     expect(hpDosRivais(honesto)).toEqual([420, 300])
   })
 
-  it('a técnica de área (1 casa em volta) com alvo fora da área: recusada; só quem está ao lado toma o golpe', () => {
+  it('a técnica de área (1 casa em volta) com alvo fora da área: recusada; só quem está ao lado toma o golpe, também com "usar mesmo assim"', () => {
     const { motor } = motorContado()
     const inicio = dueloDoLanceiro(motor)
     const foraDaArea = { ok: false, motivo: 'regra', texto: 'Giro de Lança só acerta quem está na área dela' }
@@ -492,6 +495,17 @@ describe('cliente malicioso: mais alvos do que a técnica acerta', () => {
     expect(duelo).toEqual(antes)
     const acertou = semReagir(aceita(peloFio(duelo, motor, CONTA_A, agir(duelo, tecnica(GIRO.id, RIVAL))), 'o Giro'), motor)
     expect(hpDosRivais(acertou)).toEqual([420, 300])
+
+    // B34: com a confirmação, o golpe sai só para quem está dentro, como a pergunta da mira diz e como na mesa.
+    const mesmoAssim = (pedido: PedidoDeAcao): DueloGravado => semReagir(aceita(peloFio(duelo, motor, CONTA_A, agir(duelo, { ...pedido, foraDoAlcance: true })), 'usar mesmo assim'), motor)
+    const gastas = (depois: DueloGravado): number[] => Object.values(depois.cena.turnos.gastos).map((gasto) => gasto.simples)
+    expect(hpDosRivais(mesmoAssim(nosDois(GIRO.id)))).toEqual([420, 300])
+    // Ninguém dentro: gasta a ação e não pega ninguém.
+    const noVazio = mesmoAssim(tecnica(GIRO.id, CAPANGA))
+    expect([hpDosRivais(noVazio), gastas(noVazio)]).toEqual([[500, 300], [1]])
+    // A área que aponta para um lado vale no lado do pedido: o Rival está a leste.
+    const investida = (direcao: LadoDaMira): DueloGravado => mesmoAssim({ ...nosDois(INVESTIDA.id), direcao })
+    expect([hpDosRivais(investida('leste')), hpDosRivais(investida('norte'))]).toEqual([[420, 300], [500, 300]])
   })
 })
 

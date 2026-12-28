@@ -15,6 +15,7 @@ import type { AlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import type { CassinoPlayerMessage } from '../protocoloDoCassino'
 import type { KenoPlayerMessage } from '../protocoloDoKeno'
 import type { BingoPlayerMessage } from '../protocoloDoBingo'
+import type { PachinkoPlayerMessage } from '../protocoloDoPachinko'
 import type { PescaPlayerMessage } from '../protocoloDaPesca'
 import type { ObjetoPlayerMessage } from '../protocoloDoObjeto'
 import type { PuzzlePlayerMessage } from '../protocoloDoPuzzle'
@@ -37,6 +38,7 @@ import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { NarracaoSubiuMessage } from '../protocoloDaNarracao'
 import type { BatalhaAcaoPlayerMessage, BatalhaMiraMessage, BatalhaPlayerMessage } from '../protocoloDaBatalha'
 import type { BatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
+import type { TremPlayerMessage } from '../protocoloDoTrem'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, isRecord } from '../../lib/fio/validar'
 import type { CallReason, CampoDaTela } from './limitesDoProtocolo'
@@ -861,6 +863,8 @@ export type PlayerMessage =
   | TokenHideRequestMessage
   | VehicleBoardMessage
   | VehicleLeaveMessage
+  // TREM: subir no vagão que ela vê e descer dele (`protocoloDoTrem.ts`).
+  | TremPlayerMessage
   // FICHA DE PERSONAGEM: criar, editar e trocar imagem da própria (`protocoloDoPersonagem.ts`).
   | PersonagemPlayerMessage
   // LIVRO DE REGRAS: o pedido do livro do sistema, sob demanda (`protocoloDoLivro.ts`).
@@ -875,6 +879,8 @@ export type PlayerMessage =
   | KenoPlayerMessage
   // BINGO: pedir, trocar e devolver cartelas, e o grito (`protocoloDoBingo.ts`).
   | BingoPlayerMessage
+  // PACHINKO: a força de cada bola, e o pedido da foto (`protocoloDoPachinko.ts`).
+  | PachinkoPlayerMessage
   // MINIGAME DE PESCA: pedir, pronto, vivo, lance e cesto (`protocoloDaPesca.ts`).
   | PescaPlayerMessage
   // BAÚ, CAIXA E BARRIL: abrir e venceu (`protocoloDoObjeto.ts`).

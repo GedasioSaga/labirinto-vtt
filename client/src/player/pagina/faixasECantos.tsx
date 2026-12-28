@@ -25,6 +25,7 @@ import { PlayerFerrolho } from '../PlayerFerrolho'
 import { PlayerEscada } from '../PlayerEscada'
 import { PlayerVeiculo } from '../PlayerVeiculo'
 import { VolanteDaJogadora } from '../vista/VolanteDaJogadora'
+import { TremDaJogadora } from '../vista/TremDaJogadora'
 import { BotaoLerPapel } from '../PlayerDocumentos'
 import { AvisoDaPuxada } from '../AvisoDaPuxada'
 
@@ -193,6 +194,8 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
           onSubir={(tokenId, vehicleId) => connection.boardVehicle(tokenId, vehicleId)}
           onDescer={(tokenId) => connection.leaveVehicle(tokenId)}
         />
+        {/* TREM: "Subir" perto do vagão parado; em cima dele, "No trem" e o "Descer". */}
+        {state.trens !== undefined && <TremDaJogadora trens={state.trens} map={state.map} minhasFichas={ownTokens} paused={state.paused === true} aviso={state.moveNotice?.id} connection={connection} />}
         {/* DOCUMENTOS: "Ler “Título”" com a ficha dele encostada num papel do recorte; com cartão aberto por cima, sai (como o ferrolho). */}
         {noCardOnTop && papelAoAlcance !== null && (
           <BotaoLerPapel

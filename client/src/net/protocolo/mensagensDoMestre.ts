@@ -404,9 +404,9 @@ export interface ClueShownMessage {
  * Por que o host recusou o movimento: as recusas da validação do mapa, mais
  * `paused` — a cena do jogador está pausada (o mestre está com outro grupo) —
  * e as do trecho de caminhada (`MotivoDaCaminhada`: chave da cena desligada,
- * trecho fora do que ele conhece). Jogador antigo desfaz sem frase.
+ * trecho fora do que ele conhece). `no_trem`: ela vai num trem que anda, ou parado no túnel. Jogador antigo desfaz sem frase.
  */
-export type TokenMoveRejectionReason = TokenMoveRejection | 'paused' | MotivoDaCaminhada
+export type TokenMoveRejectionReason = TokenMoveRejection | 'paused' | 'no_trem' | MotivoDaCaminhada
 
 /** A cena do jogador está (ou deixou de estar) pausada pelo mestre. */
 export interface ScenePausedMessage {

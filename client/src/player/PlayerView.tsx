@@ -47,6 +47,7 @@ import type { Scene } from './vista/cena'
 import { ligarCorpoNaCamera } from './efeitosDaTela/corpoNaCamera'
 import { fundoParado, viagemQueBalanca } from './vista/viagemNaTela'
 import { criarGenteNaCena, type GenteNaCena } from './vista/genteNaCena'
+import { definirTrens } from './vista/trensNaCena'
 import { criarRastrosNaCena, type RastrosNaCena } from './vista/rastrosNaCena'
 import { criarArcosDoSomNaCena, type ArcosDoSomNaCena } from './vista/arcosDoSomNaCena'
 import { criarAvisosDeUsoNaCena, type AvisosDeUsoNaCena } from './vista/avisosDeUsoNaCena'
@@ -118,6 +119,7 @@ function PlayerViewDoCanvas({
   olhares,
   ondas,
   gente,
+  trens,
   avisosDaVida,
   rastros,
   aberturasDaVista,
@@ -236,6 +238,7 @@ function PlayerViewDoCanvas({
     olhares,
     ondas,
     gente,
+    trens,
     rastros,
     aberturasDaVista,
     fundoDaCena,
@@ -449,6 +452,7 @@ function PlayerViewDoCanvas({
       // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (sob a névoa e a penumbra desde o R1.3, abaixo dos telhados, das fichas e da luz).
       genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion })
       genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
+      definirTrens(scene, latestRef.current.trens, latestRef.current.map.grid, latestRef.current.ownTokens)
       // RASTROS: as marcas no chão que ela vê, na faixa `rastrosDoMapa` (sob a névoa, logo abaixo da gente).
       rastrosRef.current = criarRastrosNaCena({ pai: rastrosDoMapa, el })
       rastrosRef.current.mostrar(latestRef.current.rastros, latestRef.current.map.grid)
@@ -690,6 +694,11 @@ function PlayerViewDoCanvas({
     const scene = sceneRef.current
     if (scene) scene.ondas.mostrar(ondas, map.grid)
   }, [ondas, map.grid])
+
+  // TREM: os vagões andam no relógio da camada; aqui só se troca o que ela ouve.
+  useEffect(() => {
+    if (sceneRef.current) definirTrens(sceneRef.current, trens, map.grid, ownTokens)
+  }, [trens, map.grid, ownTokens])
 
   // A VIDA (R0.3): cada tela nova traz a gente e os avisos já recortados; o deslize entre tiques é da camada.
   useEffect(() => {

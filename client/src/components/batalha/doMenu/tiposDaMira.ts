@@ -13,7 +13,14 @@ import type { MapaDoAlcance } from '../../../lib/batalha/alcance/quemEntra'
 import type { CartaParaJogador, CombateParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
+import type { RegraDaFicha } from '../../../regras/batalha/regraDaFicha'
 import type { AlvoNoContexto } from '../../../lib/batalha/requisitos/contexto'
+
+/** O selo do alvo como a mira o recebe: o do host, ou o do recorte com a regra que mora numa técnica (B34, `regraDaFicha`). */
+export type SeloNaMira = SeloComARegra & { regraDaFicha?: RegraDaFicha }
+
+/** B34: a condição que mexe no dano do golpe, para a mira. `incerta` = a tela não tem a regra dela: nenhum número é certo. */
+export type SeloQueAnula = SeloComARegra & { incerta?: true }
 
 /**
  * Uma ficha que pode ser alvo, como a mira a lista. Unificação do combate U1
@@ -38,7 +45,7 @@ export interface AlvoNaMira {
    */
   selosDoNaoAlvo?: readonly SeloComARegra[]
   /** B27: as condições à vista neste alvo que anulam o dano (a Intangível), para a mira dizer "chega 0" (`anulaNaMira`). Ausente = nenhuma. */
-  selosQueAnulam?: readonly SeloComARegra[]
+  selosQueAnulam?: readonly SeloQueAnula[]
   /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
   nomesDosSelos?: readonly string[]
   /**
@@ -90,7 +97,7 @@ export interface DadosDoAlvo {
   /** Só quando quem olha pode ver. */
   vida?: VidaNaMira
   /** Rework das condições (D10): os selos do alvo (o nome basta: vale a de fábrica), para o "Não pode ser alvo". Ausente = não sei. */
-  selos?: readonly SeloComARegra[]
+  selos?: readonly SeloNaMira[]
   /** Kit magnético (lacuna 4): as etiquetas da ficha do alvo, com os itens equipados (`etiquetasDaFicha`). Ausente = não sei. */
   etiquetas?: readonly string[]
   /** L6 (PRO): o motivo do Provocar de quem age, quando este alvo não é quem provocou. */

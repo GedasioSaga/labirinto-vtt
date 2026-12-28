@@ -61,7 +61,7 @@ const bingoDoMapa = (map: MapData, pinId: string): MinigameCassino | null => {
 }
 
 export function criarBingoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, festaParaQuemVe, verQuemEstaAceso }: PeloCassino): BingoNaSessao {
-  const { byClient, statusOf, cassinoNoHost, bingoNoHost, autoriaDosItens, backgroundSceneId, reply, randomId } = ctx
+  const { byClient, statusOf, cassinoNoHost, bingoNoHost, pachinkoNoHost, autoriaDosItens, backgroundSceneId, reply, randomId } = ctx
 
   const cenaDa = ({ mapId, pinId }: LugarDaMesa, world: HostWorld): { scene: HostScene; minigame: MinigameCassino } | null => {
     const scene = allScenes(world).find(({ map }) => map.id === mapId)
@@ -101,8 +101,8 @@ export function criarBingoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, f
     if (custou === 0) return null
     if (pedido.preco !== minigame.apostaMinima) return 'aposta'
     const conta = contaDaFicha(cassino, token)
-    // O mesmo personagem já está noutra rodada: as fichas dele estão presas lá.
-    if (bingoNoHost.presaEm(conta.de) !== null) return 'rodada'
+    // O mesmo personagem já está noutra rodada, ou no pachinko: as fichas dele estão presas lá.
+    if (bingoNoHost.presaEm(conta.de) !== null || pachinkoNoHost.presaEm(conta.de) !== null) return 'rodada'
     return saldoDaConta(cassino, conta) < custou ? 'fichas' : null
   }
 
