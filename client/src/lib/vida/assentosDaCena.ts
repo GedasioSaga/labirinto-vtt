@@ -1,16 +1,18 @@
-import type { MapData, Prop } from '../../types/map'
+import type { MapData, Prop, Region } from '../../types/map'
 import { type AjusteDosAssentos, type Assento, assentosDaSala } from '../../regras/vida/assentos'
-import { type AlcanceDaSala, alcanceDaSalaPorId, seAlcancam } from '../../regras/vida/alcanceDaSala'
+import { type AlcanceDaSala, type AlcanceMedido, alcanceDaSala, PASSO_DA_BUSCA_CASAS, seAlcancam } from '../../regras/vida/alcanceDaSala'
 import { areaDaRua, type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { contextoDeCamadas } from '../camadas/consulta'
-import type { Ponto } from './tipos'
+import { type SalaDaVida, salaDaGente, salaDaVida } from './sala'
+import { CORPO_DO_FIGURANTE, type Ponto } from './tipos'
 
 /**
  * OS ASSENTOS E O ALCANCE DA CENA, em cache (Cidade viva, parte 1, C3; o alcance desde a parte 5). A regra
  * (`regras/vida/alcanceDaSala.ts`) acha o que se alcança a pé numa sala com as portas como estão, e os assentos
  * (`regras/vida/assentos.ts`) usam essa busca para a chegada; as duas custam: aqui rodam uma vez por sala e só de novo
  * quando mudam os objetos, as PAREDES (a porta que abre ou fecha muda o alcance), as salas, os carimbos, o barranco, os
- * abismos, a grade ou as camadas. A busca do corpo do figurante é uma só para os assentos e para o passo da gente (`gente/passo.ts`).
+ * abismos, a água, a grade ou as camadas. A busca do corpo do figurante é uma só para os assentos e para o passo da gente
+ * (`gente/passo.ts`): o CHÃO DA GENTE (`chaoDaGente`), a Sala com os móveis e a água no caminho.
  *
  * O mapa da cena é novo a cada tique (a ficha com vida anda), mas esses arrays ficam os mesmos: a chave é por eles, nunca
  * pelo mapa. O assento cujo objeto está numa camada oculta (do mestre ou dos jogadores) não conta: ninguém senta no ar,
@@ -25,6 +27,7 @@ interface ChaveDaCena {
   readonly barranco: MapData['barranco']
   readonly abismos: MapData['abismos']
   readonly abismoPintado: MapData['abismoPintado']
+  readonly aguas: MapData['aguas']
   readonly grid: number
   readonly hiddenLayers: MapData['hiddenLayers']
   readonly ocultasDoJogador: MapData['ocultasDoJogador']
@@ -39,8 +42,10 @@ interface Guardado {
   readonly porSala: Map<string, readonly Assento[]>
   /** Os da rua pintada, com a rua para que foram feitos: a pintura muda sem mudar nenhum dos arrays da chave. */
   readonly porRua: Map<string, { readonly rua: RuaViva; readonly assentos: readonly Assento[] }>
-  /** `<sala>` → o alcance para o corpo do figurante (`null` = a sala não existe). */
-  readonly alcances: Map<string, AlcanceDaSala | null>
+  /** `<sala>` → o chão dela (`null` = a sala não existe). O da rua mora com a pintura: aqui ficaria velho na próxima pincelada. */
+  readonly chaos: Map<string, ChaoDaGente | null>
+  /** `<sala>` → a mesma Sala sem os móveis no caminho. */
+  readonly semMoveis: Map<string, ChaoMedido>
 }
 
 const porObjetos = new WeakMap<readonly Prop[], Guardado>()
@@ -53,6 +58,7 @@ function chaveDe(map: MapData): ChaveDaCena {
     barranco: map.barranco,
     abismos: map.abismos,
     abismoPintado: map.abismoPintado,
+    aguas: map.aguas,
     grid: map.grid,
     hiddenLayers: map.hiddenLayers,
     ocultasDoJogador: map.ocultasDoJogador,
@@ -70,6 +76,7 @@ function mesmaChave(a: ChaveDaCena, b: ChaveDaCena): boolean {
     a.barranco === b.barranco &&
     a.abismos === b.abismos &&
     a.abismoPintado === b.abismoPintado &&
+    a.aguas === b.aguas &&
     a.grid === b.grid &&
     a.hiddenLayers === b.hiddenLayers &&
     a.ocultasDoJogador === b.ocultasDoJogador &&
@@ -112,23 +119,87 @@ function guardadoDa(map: MapData): Guardado {
   const chave = chaveDe(map)
   const guardado = porObjetos.get(map.props)
   if (guardado !== undefined && mesmaChave(guardado.chave, chave)) return guardado
-  const novo: Guardado = { chave, porSala: new Map(), porRua: new Map(), alcances: new Map() }
+  const novo: Guardado = { chave, porSala: new Map(), porRua: new Map(), chaos: new Map(), semMoveis: new Map() }
   porObjetos.set(map.props, novo)
   return novo
 }
 
-/**
- * O ALCANCE da sala para o corpo do figurante, com as portas como estão agora (a porta que fecha troca as paredes e
- * refaz). `null` = a sala não existe ou não é Sala. O MESMO objeto enquanto nada muda.
- */
-export function alcanceDaCena(map: MapData, salaId: string): AlcanceDaSala | null {
-  const guardado = guardadoDa(map)
-  const pronto = guardado.alcances.get(salaId)
-  if (pronto !== undefined) return pronto
-  const alcance = alcanceDaSalaPorId(map, salaId)
-  // A rua guarda a busca dela com a pintura; aqui ela ficaria velha na próxima pincelada.
-  if (areaDaRua(map, salaId) === null) guardado.alcances.set(salaId, alcance)
+/** Onde a gente de fundo pisa numa sala ou rua, e o que ela alcança dali com as portas como estão agora. */
+export interface ChaoDaGente {
+  readonly sala: SalaDaVida
+  readonly alcance: AlcanceDaSala
+  /** Ela contorna os móveis e a água. `false` = a Sala está tomada deles, e ela anda como a ficha com vida. */
+  readonly desvia: boolean
+}
+interface ChaoMedido extends ChaoDaGente {
+  readonly alcance: AlcanceMedido
+}
+
+/** Com os móveis e a água no caminho tem de sobrar pelo menos esta parte do chão que se alcança sem eles. */
+const MENOR_PARTE_DO_CHAO = 0.2
+
+const medir = (map: MapData, sala: SalaDaVida): AlcanceMedido => alcanceDaSala(map, sala, CORPO_DO_FIGURANTE * sala.grid, Math.max(1, PASSO_DA_BUSCA_CASAS * sala.grid))
+
+/** O que decide a busca de uma Sala. A banca posta noutra rua muda os objetos do mapa, e nada disto. */
+interface BuscaGuardada {
+  readonly barreiras: SalaDaVida['barreiras']
+  readonly agua: SalaDaVida['agua']
+  readonly walls: MapData['walls']
+  readonly alcance: AlcanceMedido
+}
+const buscas = new WeakMap<Region, BuscaGuardada>()
+
+function buscaDaSala(map: MapData, sala: SalaDaVida): AlcanceMedido {
+  const { barreiras, agua } = sala
+  const antes = buscas.get(sala.sala)
+  if (antes !== undefined && antes.barreiras === barreiras && antes.agua === agua && antes.walls === map.walls) return antes.alcance
+  const alcance = medir(map, sala)
+  buscas.set(sala.sala, { barreiras, agua, walls: map.walls, alcance })
   return alcance
+}
+
+/** A Sala sem os móveis e a água no caminho; `null` = é rua ou não existe. Só quem precisa saber o que eles fecharam pergunta. */
+export function chaoSemMoveis(map: MapData, salaId: string): ChaoMedido | null {
+  const { semMoveis } = guardadoDa(map)
+  const pronto = semMoveis.get(salaId)
+  if (pronto !== undefined) return pronto
+  const sala = salaDaVida(map, salaId)
+  if (sala === null || sala.rua !== undefined) return null
+  const chao = { sala, alcance: medir(map, sala), desvia: false }
+  semMoveis.set(salaId, chao)
+  return chao
+}
+
+function montarChao(map: MapData, salaId: string): ChaoDaGente | null {
+  const sala = salaDaGente(map, salaId)
+  if (sala === null) return null
+  if (sala.rua !== undefined) return { sala, alcance: sala.rua.alcance, desvia: true }
+  const alcance = buscaDaSala(map, sala)
+  const com: ChaoDaGente = { sala, alcance, desvia: true }
+  if (alcance.chaoDaPorta > 0 && alcance.chaoDaPorta >= alcance.chaoLivre * MENOR_PARTE_DO_CHAO) return com
+  // Pouco chão ligado à porta: são os móveis que tomam a Sala, ou são as portas dela que estão fechadas?
+  const sem = chaoSemMoveis(map, salaId)
+  return sem !== null && alcance.chaoDaPorta < sem.alcance.chaoDaPorta * MENOR_PARTE_DO_CHAO ? sem : com
+}
+
+/**
+ * O CHÃO DA GENTE numa sala ou rua, com as portas como estão agora (a porta que fecha troca as paredes e refaz). Ela contorna
+ * a mesa, o balcão, a banca e a água; a Sala que eles tomam quase inteira anda como antes, senão ninguém nasceria nela.
+ * `null` = a sala não existe ou não é Sala. O MESMO objeto enquanto nada muda.
+ */
+export function chaoDaGente(map: MapData, salaId: string): ChaoDaGente | null {
+  const { chaos } = guardadoDa(map)
+  const pronto = chaos.get(salaId)
+  if (pronto !== undefined) return pronto
+  const chao = montarChao(map, salaId)
+  // A rua guarda a busca dela com a pintura; aqui ela ficaria velha na próxima pincelada.
+  if (areaDaRua(map, salaId) === null) chaos.set(salaId, chao)
+  return chao
+}
+
+/** O ALCANCE da sala para o corpo do figurante (o de `chaoDaGente`). `null` = a sala não existe ou não é Sala. */
+export function alcanceDaCena(map: MapData, salaId: string): AlcanceDaSala | null {
+  return chaoDaGente(map, salaId)?.alcance ?? null
 }
 
 /**
