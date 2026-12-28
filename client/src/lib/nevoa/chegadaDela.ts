@@ -25,8 +25,9 @@ export interface ChaoDaChegada {
   /** A casa cai numa sala secreta fechada para ela: chegar ali a abriria. */
   naSecreta: (casa: RegionPoint) => boolean
   /**
-   * A casa cai, dentro de uma zona oculta, num espaço fechado sem porta (a coluna, o miolo de parede): a tela dela mostra chão, e ela
-   * ficaria presa ali. A parede solta e o cômodo com porta não prendem ninguém. Quem já está lá dentro (`de`) segue lá.
+   * A casa cai, dentro de uma zona oculta, num espaço fechado sem saída (a coluna, o miolo de parede): a tela dela mostra chão, e ela
+   * ficaria presa ali. A parede solta e o cômodo com porta, pino de viagem ou escada não prendem ninguém. Quem já está lá dentro (`de`)
+   * segue lá.
    */
   presa: (casa: RegionPoint, de?: RegionPoint) => boolean
 }
@@ -39,6 +40,12 @@ export interface QuemChega {
 }
 
 const NUNCA = (): boolean => false
+
+/**
+ * Sem ponto de partida (o "Mandar para" sem pino), só o espaço até este tamanho prende: a coluna, o miolo de parede. O maior é a casa em
+ * que o mestre quis pôr a ficha, e tirá-la de lá a deixaria do lado de fora.
+ */
+const CASAS_DE_UMA_COLUNA = 16
 
 /** O chão sem nada escondido: vale o mapa que veio. */
 export const chaoInteiro = (mapa: MapData): ChaoDaChegada => ({ mapa, cortada: NUNCA, naSecreta: NUNCA, presa: NUNCA })
@@ -54,7 +61,8 @@ function oQuePrende(map: MapData, piso: number, playerId: string, secretReveals:
     if (!inConcealZone(casa)) return false
     espacos ??= espacosFechados(doPiso)
     const espaco = espacos.em(casa)
-    return espaco !== null && (de === undefined || !espacos.tem(espaco, de))
+    if (espaco === null) return false
+    return de === undefined ? espaco.size <= CASAS_DE_UMA_COLUNA : !espacos.tem(espaco, de)
   }
 }
 

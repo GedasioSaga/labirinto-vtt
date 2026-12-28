@@ -118,8 +118,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   menos onde há uma parede entre os dois. O céu das nuvens segue contando a caixa do chão inteiro da camada (`chaoDoCeu`).
 - `recorteNaZona.ts`: a forma que só ENTRA na zona oculta (o corredor, o nicho) cortada na borda dela; quem chama é o
   `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).
-- `espacoFechado.ts` (28/12/2026): `espacosFechados`, a coluna ou o cômodo murado e sem porta de onde não se sai andando. Só
-  `chaoDaChegada` a chama, para ninguém ser posta dentro de um que a zona oculta esconde.
+- `espacoFechado.ts` (28/12/2026): `espacosFechados`, a coluna ou o cômodo murado de onde não se sai: nem porta, nem pino de viagem,
+  nem escada para outro piso. Só `chaoDaChegada` a chama, para ninguém ser posta dentro de um que a zona oculta esconde.
 - `idOpaco.ts`: o id sem origem que o jogador recebe quando o de verdade contaria um segredo (ilha do chão cortado, luz de item).
   O da luz sem dona (`idDaLuzSemDona`) ainda é o mesmo a sessão toda: a porta de saída (`net/apelidosDoVulto.ts`) o troca.
 - `listasVazias.ts`: as listas vazias que o recorte usa no lugar das do mapa.

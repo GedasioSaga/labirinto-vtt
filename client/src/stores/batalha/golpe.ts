@@ -137,6 +137,9 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     agirNaCena: (sceneKey, autor, vez, pedido) => agirNaCena(sceneKey, autor, vez, pedido),
   })
 
+  /** A tela de quem fez cada pedido: o que espera a ajuda é o mesmo objeto, e quando ela chega ele mede com a mesma tela. */
+  const telaDeQuemPediu = new WeakMap<PedidoDeAcao, TelaDoPedido>()
+
   /** O `agir` da store; `aceite` (REQUISITOS E e J2) = o pedido congelado de um pedido de ajuda aceito ou aprovado pelo mestre. */
   const agirNaCena = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, tela?: TelaDoPedido, aceite?: AceitesDoPedido): boolean => {
     // F3 (fatia T): Ativar e Desfazer a forma têm caminho próprio (não lançam golpe).
@@ -155,6 +158,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     const carta = contra === null ? cartaDaVez(turnos) : (turnos.cartas.find((candidata) => candidata.tokenId === contra.tokenId) ?? null)
     // Invocação: na carta do bando, o mestre age pelo invocado (`agirComInvocado`), nunca pela carta.
     if (carta === null || carta.bando !== undefined) return false
+    if (tela !== undefined && aceite === undefined) telaDeQuemPediu.set(pedido, comATelaDaHora(tela, carta.tokenId))
     return agirComACarta(sceneKey, cena, autor, carta, turnos, carta.id, pedido, tela, aceite)
   }
 
@@ -166,7 +170,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
     agirNaCena(sceneKey, MESTRE, null, { tipo: 'habilidade', cartaoId, armaId: null, alvos: [{ tokenId, dano: null }], surpresa: false, perfurante: false, custo: null, acao: null, contraDe })
 
   /** REQUISITOS E e J2: o aliado aceitou (ou o mestre aprovou); o pedido congelado roda o portão inteiro de novo, com o autor de quem pediu. */
-  const agirComAjudaAceita = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, aceites: AceitesDoPedido): boolean => agirNaCena(sceneKey, autor, vez, pedido, autor.tipo === 'jogador' ? SO_A_DISTANCIA : undefined, aceites)
+  const agirComAjudaAceita = (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, aceites: AceitesDoPedido): boolean => agirNaCena(sceneKey, autor, vez, pedido, telaDeQuemPediu.get(pedido), aceites)
 
   const acoes: Pick<BatalhaState, 'motivoDoAgir' | 'motivoDoReagir' | 'alcanceDaMira' | 'agir' | 'reagir' | 'darDano' | 'darAcoesExtras' | 'escolherArmas' | 'zerarCarga' | 'trocarPerfurante'> = {
     motivoDoAgir: (sceneKey, autor, vez, pedido, tela) => {
@@ -495,10 +499,13 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
 }
 
 /**
- * O pedido de uma jogadora que esperava a ajuda: as paredes da tela dela já foram conferidas quando ela pediu. Medir de novo com o mapa
- * do mestre faria o golpe não sair por uma parede que ela não vê. A distância e a vez são conferidas outra vez.
+ * A tela de uma jogadora para o pedido que pode ficar esperando a ajuda: vale a de agora, e a da hora do pedido se ela saiu da mesa. O
+ * mapa do mestre faria o golpe não sair por uma parede que ela não vê; sem mapa nenhum, a área pegaria quem está atrás da que ela vê.
  */
-const SO_A_DISTANCIA: TelaDoPedido = { mapaDoAlcance: () => null }
+function comATelaDaHora(tela: TelaDoPedido, tokenId: string): TelaDoPedido {
+  const daHora = tela.mapaDoAlcance(tokenId)
+  return { mapaDoAlcance: (id) => tela.mapaDoAlcance(id) ?? daHora }
+}
 
 /** O que `criarGolpe` devolve. */
 export type GolpeNaStore = ReturnType<typeof criarGolpe>

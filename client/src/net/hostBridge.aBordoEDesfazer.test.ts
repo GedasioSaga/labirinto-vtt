@@ -110,12 +110,12 @@ describe('a casa de quem vai junto', () => {
     expect(strictlyInside(sala, naSala), 'dentro da sala secreta').toBe(false)
   })
 
-  it('"Desfazer" do diário: as fichas da jogadora voltam ao ponto, ao piso e ao tamanho exatos de antes, a que foi de carona e a que foi noutra viagem', async () => {
-    const antes = { ana: { x: 312, y: 331, piso: 0, size: 1 }, coruja: { x: 268, y: 389, piso: 0, size: 0.5 }, falcao: { x: 358, y: 297, piso: 1, size: 0.5 } }
+  it('"Desfazer" do diário: as fichas da jogadora voltam ao ponto, ao piso e ao tamanho exatos de antes, a que foi de carona (também a que estava em cima dela) e a que foi noutra viagem', async () => {
+    const antes = { ana: { x: 312, y: 331, piso: 0, size: 1 }, coruja: { x: 268, y: 389, piso: 0, size: 0.5 }, gato: { x: 316, y: 325, piso: 0, size: 0.5 }, falcao: { x: 358, y: 297, piso: 1, size: 0.5 } }
     const m = await mesa(
-      { tokens: [ficha('ana', 312, 331), ficha('coruja', 268, 389, { size: 0.5 }), ficha('falcao', 358, 297, { piso: 1, size: 0.5 })], pins: [pino('poco', 325, 375, 'vila', 'saida')] },
+      { tokens: [ficha('ana', 312, 331), ficha('coruja', 268, 389, { size: 0.5 }), ficha('gato', 316, 325, { size: 0.5 }), ficha('falcao', 358, 297, { piso: 1, size: 0.5 })], pins: [pino('poco', 325, 375, 'vila', 'saida')] },
       { pins: [pino('saida', 1025, 375, 'estrada', 'poco')] },
-      { Ana: ['ana', 'coruja', 'falcao'] },
+      { Ana: ['ana', 'coruja', 'gato', 'falcao'] },
     )
     expect(m.bridge.sendPlayer(m.playerId('Ana'), 'vila', 'saida')).toBe(true)
     expect([m.token('vila', 'coruja'), m.token('estrada', 'falcao')], 'a coruja foi de carona; o falcão, noutro andar, ficou').not.toContain(undefined)
@@ -126,7 +126,7 @@ describe('a casa de quem vai junto', () => {
       const token = m.token('estrada', id)
       return token === undefined ? null : { x: token.x, y: token.y, piso: token.piso ?? 0, size: token.size }
     }
-    expect({ ana: lugar('ana'), coruja: lugar('coruja'), falcao: lugar('falcao') }).toEqual(antes)
+    expect({ ana: lugar('ana'), coruja: lugar('coruja'), gato: lugar('gato'), falcao: lugar('falcao') }).toEqual(antes)
     expect(m.diario()).toEqual([])
   })
 })

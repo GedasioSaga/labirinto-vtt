@@ -10,7 +10,7 @@ import { criarMovel } from '../lib/doMobilia/catalogo'
 import { lugaresPertoDoAlvo } from '../lib/enviarParaPerto'
 import { createEmptyMap } from '../lib/mapFactory'
 import { strictlyInside } from '../lib/nevoa/salaSecreta'
-import type { MapData, Pin, Prop, Region, RegionPoint, Token, Wall } from '../types/map'
+import type { MapData, Pin, Prop, Region, RegionPoint, Stair, Token, Wall } from '../types/map'
 import { createHostSession, type HostWorld } from './hostSession'
 import type { AcoesDoCanhao } from './canhaoNoHost'
 
@@ -88,13 +88,14 @@ describe('a mão dela, com uma sala secreta fechada no meio', () => {
 })
 
 describe('a casa dela', () => {
-  /** A mesa com a Ana longe, e a casa que "Enviar para perto de" lhe dá em volta do alvo. */
-  const pertoDo = (alvo: Ponto, extra: Partial<MapData>): Ponto | undefined => {
-    const map = cena({ ...extra, tokens: [ficha('ana', { x: 75, y: 75 }), ficha('alvo', alvo), ...(extra.tokens ?? [])] })
+  /** A mesa com a Ana longe, e a casa que "Enviar para perto de" dá em volta do alvo a cada uma de `vao`. */
+  const perto = (alvo: Ponto, extra: Partial<MapData>, vao: readonly string[] = ['ana'], doAlvo: Partial<Token> = {}): Map<string, Ponto> => {
+    const map = cena({ ...extra, tokens: [...(extra.tokens ?? []), ficha('ana', { x: 75, y: 75 }), ficha('alvo', alvo, doAlvo)] })
     const { s } = mesa(aberta(map))
-    const lugar = lugaresPertoDoAlvo(map, 'alvo', ['ana'], (token) => s.chaoDaDona(token.id, map, alvo))?.lugares[0]
-    return lugar === undefined ? undefined : { x: lugar.x, y: lugar.y }
+    const plano = lugaresPertoDoAlvo(map, 'alvo', vao, (token) => s.chaoDaDona(token.id, map, alvo))
+    return new Map((plano?.lugares ?? []).map(({ id, x, y }) => [id, { x, y }]))
   }
+  const pertoDo = (alvo: Ponto, extra: Partial<MapData>): Ponto | undefined => perto(alvo, extra).get('ana')
 
   it('"Enviar para perto de": a parede e a ficha que ela não vê não mudam a casa, e ninguém cai na sala secreta; à vista, mudam', () => {
     const alvo = { x: 525, y: 225 }
@@ -113,6 +114,14 @@ describe('a casa dela', () => {
     expect(pertoDo(alvo, { tokens: [ficha('outra', vazia, { hidden: true })] }), 'com a ficha que o mestre escondeu').toEqual(vazia)
     const naSala = pertoDo(alvo, { regions: [secreta(naCasa)], walls: emVolta(naCasa, { regionId: SALA }) })
     expect(naSala !== undefined && !strictlyInside(naCasa, naSala), 'fora da sala secreta').toBe(true)
+
+    // Ninguém fica em cima de ninguém: quem ela não vê e vai no mesmo envio desvia dela, e o corpo do alvo conta mesmo escondido.
+    const juntos = perto(alvo, { tokens: [ficha('capanga', { x: 125, y: 425 }, { hidden: true })] }, ['capanga', 'ana'])
+    expect(juntos.get('ana'), 'com um escondido no mesmo envio').toEqual(vazia)
+    expect(juntos.get('capanga'), 'o escondido, noutra casa').not.toEqual(vazia)
+    const doGrande = perto(alvo, {}, ['ana'], { hidden: true, size: 3 }).get('ana')
+    if (doGrande === undefined) throw new Error('perto do alvo grande há casa livre')
+    expect(Math.max(Math.abs(doGrande.x - alvo.x), Math.abs(doGrande.y - alvo.y)), 'fora do corpo do alvo').toBeGreaterThanOrEqual(2 * G)
   })
 
   it('a coluna fechada na zona oculta: quem chega, com pino ou sem ele, não fica preso dentro dela; com uma porta, a casa é a de sempre', () => {
@@ -140,5 +149,19 @@ describe('a casa dela', () => {
       const comPorta: Wall[] = [{ ...primeira, door: { open: false, locked: true, kind: 'normal' } }, ...resto]
       expect.soft(chega(pinId, { walls: comPorta, concealZones: [zona] }), `${como}: o cômodo com porta`).toEqual(vazia)
     }
+
+    // A casa só de paredes no meio da cena, toda na zona: sem pino, é nela que o mestre manda a ficha.
+    const centro = chega(null, {})
+    const noMeio = (lado: number, extra: Partial<MapData> = {}): boolean => {
+      const casa = caixa(centro.x - lado, centro.y - lado, centro.x + lado, centro.y + lado)
+      const zona = { id: 'segredo-zona', name: 'segredo', revealed: false, points: caixa(centro.x - lado - 10, centro.y - lado - 10, centro.x + lado + 10, centro.y + lado + 10) }
+      return strictlyInside(casa, chega(null, { walls: emVolta(casa), concealZones: [zona], ...extra }))
+    }
+    const canto = { x: centro.x - G, y: centro.y - G }
+    expect.soft(noMeio(4.5 * G), 'a casa grande, sem porta').toBe(true)
+    expect.soft(noMeio(1.5 * G), 'o controle: a pequena, sem saída').toBe(false)
+    expect.soft(noMeio(1.5 * G, { pins: [pino('alcapao', canto, 's', 'desce')] }), 'a pequena com um pino que sai').toBe(true)
+    const escada: Stair = { id: 'escada', shape: 'straight', direction: 'up', stepWidth: G, segments: [{ x1: canto.x, y1: canto.y, x2: canto.x, y2: canto.y + G }], levaAoPiso: 1 }
+    expect.soft(noMeio(1.5 * G, { stairs: [escada] }), 'a pequena com escada para outro piso').toBe(true)
   })
 })

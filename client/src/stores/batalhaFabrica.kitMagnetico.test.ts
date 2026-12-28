@@ -13,7 +13,7 @@ import { CONDICOES_DO_KIT_MAGNETICO, fichaComOKitMagnetico, VALOR_DA_PROFICIENCI
 import { chaveDaPerguntaDaSubida, nivelDoAcumulador } from '../lib/batalha/acumuladorNaBatalha'
 import { comoATelaDela } from '../lib/batalha/alcance/segmentos'
 import type { Casa } from '../lib/batalha/area'
-import type { AjudaPendente, EfeitoDaBatalha, PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
+import type { EfeitoDaBatalha, PedidoDeAcao, PedidoDeReacao } from '../lib/batalha/combate'
 import { caminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
 import { acoesDaCarta, MOTIVO_SEM_METAL } from '../lib/batalha/golpe'
@@ -317,22 +317,28 @@ describe('3. Repulsão e Atração: empurra e puxa 2, colisão 10, vantagem no p
     expect(previaDoMover(mover, quemUsa, alvo, comoATelaDela(inteiro), [quemUsa, alvo])).toBe('Goblin: empurrado 2 casas (pode mudar)')
   })
 
-  it('o golpe da jogadora que esperava a ajuda sai quando a ajuda chega, com uma parede que ela não vê no meio', () => {
+  it.each([['na mesa', false], ['fora dela na hora da resposta', true]])('o golpe de área que esperava o sim vale pela tela da jogadora (%s): a parede escondida não tira ninguém, a que ela vê tira', (_onde, saiu) => {
     const { vagn } = vagnComOKit()
-    const { goblin, golpe } = goblinArmado()
-    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 8, row: 5 } }, [{ col: 7, row: 5 }], [], true)
-    const vez = naVezDe(b, 'Goblin')
-    const pedido = usar(b, golpe, ['Vagn'], { alvos: [{ tokenId: b.token('Vagn'), dano: DANO_DO_GOLPE }] })
-    // O controle: medido com o mapa do mestre, o golpe não sai.
-    expect(b.loja.getState().motivoDoAgir(CENA, JOGADOR, vez, pedido)).not.toBeNull()
-    const antes = cena(b.loja)
-    const ajuda: AjudaPendente = {
-      id: 'ajuda_1', acao: { tipo: 'agir', vez, pedido }, autor: JOGADOR, vez, estado: 'esperando', requisitoId: 'req_1', frase: 'Goblin pede ajuda', criadoEm: 0, venceEm: null,
-      deTokenId: b.token('Goblin'), dePersonagemId: goblin.id, nomeDe: 'Goblin', paraTokenId: null, paraPersonagemId: null, nomePara: 'Vagn', tecnica: golpe.nome,
+    const { goblin } = goblinArmado()
+    const explosao: CartaoDaFicha = {
+      ...tecnicaDoEditor('Explosão', goblin, (golpe) => ({ ...golpe, custos: [], alvo: { quem: 'todos', forma: { tipo: 'raio', casas: 8 } }, dano: golpe.dano === undefined ? undefined : { ...golpe.dano, base: { formula: String(DANO_DO_GOLPE) } } })),
+      requisitos: { v: 1, usar: { todos: [{ id: 'req_sim', tipo: 'mestreDecide' }] } },
     }
-    b.loja.setState({ cenas: { [CENA]: { ...antes, turnos: { ...antes.turnos, pedidosDeAjuda: [ajuda] } } } })
-    expect(b.loja.getState().ajuda(CENA, MESTRE, { tipo: 'responderAjuda', ajudaId: 'ajuda_1', aceita: true })).toBe(true)
-    expect(cena(b.loja).turnos.golpes).toHaveLength(1)
+    const doGoblin = { ...goblin, abas: { ...goblin.abas, [ABA_DAS_TECNICAS]: [explosao] } }
+    const [escondida, aVista] = [{ col: 6, row: 5 }, { col: 11, row: 5 }]
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: orc(), lado: 'a' }, { ficha: doGoblin, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 8, row: 5 }, Orc: { col: 13, row: 5 } }, [escondida, aVista], [], true)
+    const parede = { x1: aVista.col * GRADE, y1: 0, x2: aVista.col * GRADE, y2: LADO * GRADE }
+    let naMesa = true
+    const tela = { mapaDoAlcance: () => (naMesa ? { segmentos: [parede], colunas: LADO, linhas: LADO, grade: GRADE } : null) }
+    const vez = naVezDe(b, 'Goblin')
+    const pedido = usar(b, explosao, ['Vagn', 'Orc'], { alvos: ['Vagn', 'Orc'].map((nome) => ({ tokenId: b.token(nome), dano: DANO_DO_GOLPE })), foraDoAlcance: true })
+    expect(b.loja.getState().agir(CENA, JOGADOR, vez, pedido, tela)).toBe(true)
+    expect(cena(b.loja).turnos.golpes ?? [], 'ainda espera o mestre').toEqual([])
+    naMesa = !saiu
+    const [espera] = cena(b.loja).turnos.pedidosDeAjuda ?? []
+    if (espera === undefined) throw new Error('o pedido ao mestre deveria estar esperando')
+    expect(b.loja.getState().ajuda(CENA, MESTRE, { tipo: 'responderAjuda', ajudaId: espera.id, aceita: true })).toBe(true)
+    expect(cena(b.loja).turnos.golpes?.flatMap((golpe) => golpe.alvos.map((alvo) => alvo.tokenId))).toEqual([b.token('Vagn')])
   })
 
   it('com o Campo em 3 (o valor da ficha, sem mexer na técnica) a Atração pega a 3 casas; o Goblin bate no Orc (10 em cada); o Orc puxado fica colado e reage ao Soco com desvantagem', () => {

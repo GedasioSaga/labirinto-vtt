@@ -62,6 +62,12 @@ export function filtrarAlvos(alvos: readonly AlvoDoEnvio[], busca: string): Alvo
   return termo.length === 0 ? [...alvos] : alvos.filter((alvo) => textoDeBusca(alvo.nome).includes(termo))
 }
 
+/** A ordem em que as fichas do envio sentam: a de jogadora à vista, a de jogadora que o mestre escondeu, a sem dona. */
+function vezDeSentar(token: Token, chao: ChaoDaReuniao | null): number {
+  if (chao === null) return 2
+  return token.hidden === true || token.secret === true ? 1 : 0
+}
+
 /** Onde cada ficha assenta, o piso do alvo e as que não couberam. */
 export interface LugaresPertoDoAlvo {
   piso: number
@@ -81,23 +87,28 @@ export interface LugaresPertoDoAlvo {
  * A FICHA DE JOGADORA (28/12/2026): `chaoDe` dá o mapa como a dona a tem na
  * tela, e a casa dela é procurada nele. O que ela não vê, parede ou ficha, não
  * a desvia: a casa pulada contaria que há algo ali. `null` = ficha sem dona.
+ * Por isso ela senta primeiro, e quem o mestre escondeu desvia dela. O corpo do
+ * alvo ocupa sempre, mesmo escondido: "perto" não é dentro dele.
  */
 export function lugaresPertoDoAlvo(map: MapData, alvoId: string, tokenIds: readonly string[], chaoDe: (token: Token) => ChaoDaReuniao | null = () => null): LugaresPertoDoAlvo | null {
   const alvo = map.tokens.find((token) => token.id === alvoId)
   if (alvo === undefined) return null
   const piso = pisoDe(alvo)
   const ids = new Set(tokenIds)
-  const indo = map.tokens.filter((token) => ids.has(token.id) && token.id !== alvoId)
-  const saemDoLugar = new Set(indo.map((token) => token.id))
+  const indo = map.tokens
+    .filter((token) => ids.has(token.id) && token.id !== alvoId)
+    .map((token) => ({ token, chao: chaoDe(token) }))
+    .sort((a, b) => vezDeSentar(a.token, a.chao) - vezDeSentar(b.token, b.chao))
+  const foraDaConta = new Set([alvoId, ...indo.map(({ token }) => token.id)])
   const lugares: LugaresPertoDoAlvo['lugares'] = []
   const semLugar: string[] = []
   const sentadas: Token[] = []
-  for (const token of indo) {
-    const chao = chaoDe(token)
+  for (const { token, chao } of indo) {
     const doPiso = mapaDoPiso(chao?.mapa ?? map, piso)
-    const comAsSentadas = { ...doPiso, tokens: [...doPiso.tokens.filter((t) => !saemDoLugar.has(t.id)), ...sentadas] }
+    const semQuemVai = { ...doPiso, tokens: doPiso.tokens.filter((t) => !foraDaConta.has(t.id)) }
+    const moradoras = chao === null ? semQuemVai : withPlayerVisibleTokens(semQuemVai)
     const [casa = null] = gatherSpots(
-      chao === null ? comAsSentadas : withPlayerVisibleTokens(comAsSentadas),
+      { ...moradoras, tokens: [...moradoras.tokens, alvo, ...sentadas] },
       { x: alvo.x, y: alvo.y },
       [tokenSizeInSquares(token)],
       new Set(),
