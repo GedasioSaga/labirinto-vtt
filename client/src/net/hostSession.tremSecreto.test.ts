@@ -56,7 +56,7 @@ function mesa({ map, passos, trem = TREM, delas = ['ana'], batalha = false }: Me
   let agora = 0
   const s = createHostSession({ code: 'TR12AB', visionRadius: RAIO, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: () => 0.5, getBatalha: () => batalha })
   const mundo = (casa: number | undefined, mapa = map, andando = true): HostWorld => ({
-    open: { sceneId: null, name: 'Mapa', map: casa === undefined ? mapa : { ...mapa, trens: [trem] }, ...(casa === undefined ? {} : { trens: [tremEm(mapa, casa, trem, andando)] }) },
+    open: { sceneId: null, name: 'Mapa', map: casa === undefined ? mapa : { ...mapa, trens: [{ ...trem, pos: casa }] }, ...(casa === undefined ? {} : { trens: [tremEm(mapa, casa, trem, andando)] }) },
     background: [],
   })
   const [primeiro] = passos ?? []
@@ -154,7 +154,8 @@ describe('o trem no fio da jogadora', () => {
     const fechado = tremEm(mapa(linha(TUNEL), ficha('ana', 34, 9)), 44).carros[1]
     const la = lugarNoMapa(fechado, { frente: 1, lado: 0 }, G)
     const aBordo = (id: string, extra: Partial<Token> = {}): Token => ({ ...ficha(id, 0, 0), ...la, ...extra })
-    const noMorro = ficha('caio', 34, 9)
+    // A menos de três casas dela: é até onde a passageira enxerga lá dentro.
+    const noMorro = ficha('caio', 33, 8.5)
     const fioDe = (extra: Partial<Mesa> & Pick<Mesa, 'map'>) => mesa({ passos: [44], ...extra }).fio
     const tunelDe = (fio: readonly HostMessage[]) => vistas(fio).map((m) => m.tunel)
 
@@ -162,6 +163,9 @@ describe('o trem no fio da jogadora', () => {
     const dentro = fioDe({ map: mapa(linha(TUNEL), aBordo('ana', { noTunel: TREM.id }), {}, [noMorro]) })
     expect(tunelDe(dentro).at(-1)).toBe(1)
     expect(JSON.stringify(dentro)).not.toContain('caio')
+    // Com o morro dentro de uma zona oculta, a pedra continua lá, mesmo para quem está ao lado da zona.
+    const zona = { id: 'z', name: 'Mina', points: [30, 40].flatMap((x) => [{ x: x * G, y: (x === 30 ? 3 : 8) * G }, { x: x * G, y: (x === 30 ? 8 : 3) * G }]), revealed: false }
+    expect(JSON.stringify(fioDe({ map: mapa(linha(TUNEL), aBordo('ana', { noTunel: TREM.id }), { concealZones: [zona] }, [noMorro]) }))).not.toContain('caio')
     // Com uma ficha dela do lado de fora, ela vê o capim e o Caio. A escondida não é olho dela.
     const outra = ficha('duda', 30, 9)
     const comDuas = { map: mapa(linha(TUNEL), aBordo('ana', { noTunel: TREM.id }), {}, [noMorro, outra]), delas: ['ana', 'duda'] }
@@ -170,7 +174,11 @@ describe('o trem no fio da jogadora', () => {
     expect(tunelDe(fioDe({ ...comDuas, map: { ...comDuas.map, tokens: comDuas.map.tokens.map((t) => (t.id === 'duda' ? { ...t, hidden: true } : t)) } })).at(-1)).toBe(1)
     // Em cima do morro não chega nada; na linha oculta sem morro, e fora do túnel, não há pedra.
     expect(JSON.stringify(fioDe({ map: mapa(linha(TUNEL), ficha('ana', 34, 9), {}, [aBordo('bia', { noTunel: TREM.id })]) }))).not.toContain('tunel')
-    for (const trilho of [linha({ secret: true }), linha()]) expect(JSON.stringify(fioDe({ map: mapa(trilho, aBordo('ana')) }))).not.toContain('"tunel":')
+    for (const [trilho, extra] of [[linha({ secret: true }), { noTunel: TREM.id }], [linha(), {}]] as const) {
+      const ceuAberto = JSON.stringify(fioDe({ map: mapa(trilho, aBordo('ana', extra), {}, [noMorro]) }))
+      expect(ceuAberto).not.toContain('"tunel":')
+      expect(ceuAberto, 'a céu aberto ela vê quem está ao lado da linha').toContain('caio')
+    }
 
     const recusa = [{ type: 'trem.recusa', reason: 'batalha' }]
     const perto = mesa({ map: mapa(linha(), ficha('ana', 20, 8)), passos: [22], batalha: true })

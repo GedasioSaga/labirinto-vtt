@@ -2,7 +2,7 @@ import type { MapData, RegionPoint, Token, TokenWatch, WatchAlert } from '../typ
 import { visibleTokens } from './layers'
 import type { Personagem } from './personagem'
 import { distanciaAoTrecho, trechoSegura } from './linhaDeVisao'
-import { separadasPeloMorro } from '../regras/ferrovia/quemVai'
+import { separadasPeloMorro } from '../regras/ferrovia/naCena'
 import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import { visionSegments, type Segment } from './visibility'
 

@@ -1,7 +1,7 @@
 import type { MapData, Token } from '../../types/map'
 import { vidaDaCenaCompleta } from '../../types/mapa/vida'
 import { estaCongelada } from '../../regras/congelado'
-import { separadasPeloMorro } from '../../regras/ferrovia/quemVai'
+import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
 import { segmentsIntersect } from '../collision'
 import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
 import { pisoDe } from '../pisos'

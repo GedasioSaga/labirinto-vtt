@@ -1,10 +1,10 @@
 /**
- * O MORRO ENTRE O GUARDA E O TREM (28/12/2026, `regras/ferrovia/quemVai.ts`): quem vai no trem por dentro do túnel e quem está em pé no
- * morro não se veem, nem no olhar do mestre, nem na suspeita, nem na tela dela. No mesmo trem, ou fora do túnel, tudo como sempre. E o
- * trem que a leva não conta como passo dela.
+ * O MORRO ENTRE O GUARDA E O TREM (28/12/2026, `regras/ferrovia/naCena.ts`): quem vai no trem por dentro do túnel e quem está em pé no
+ * morro não se veem, nem no olhar do mestre, nem na suspeita, nem na tela dela. No mesmo trem, fora do túnel ou na linha oculta a céu
+ * aberto, tudo como sempre. E o trem que a leva não conta como passo dela.
  */
 import { describe, expect, it } from 'vitest'
-import type { MapData, Token } from '../types/map'
+import type { MapData, Token, Trilho } from '../types/map'
 import { createEmptyMap } from './mapFactory'
 import { guardSightings } from './npcWatch'
 import { andarDosJogadores, novoCaminhoDosJogadores } from './vida/caminhoDosJogadores'
@@ -15,12 +15,16 @@ const G = 50
 const ficha = (id: string, x: number, extra: Partial<Token> = {}): Token => ({ id, characterId: null, name: id, x: x * G, y: 5 * G, size: 1, image: null, ...extra })
 const OLHAR: Partial<Token> = { vigia: { direcao: 0, abertura: 90, alcance: 6 }, vida: { jeito: 'guarda' } }
 
-/** O guarda olha para o leste, e a Ana está a três casas dele. `guarda` e `ana`: o trem em cujo túnel cada um está. */
-function cena(guarda?: string, ana?: string): MapData {
+const MORRO: Partial<Trilho> = { trechos: [{ jeito: 'tunel', de: 0, ate: 30 }] }
+
+/** O guarda olha para o leste, e a Ana está a três casas dele, os dois em cima da linha. `guarda` e `ana`: o trem em que cada um vai escondido. */
+function cena(guarda?: string, ana?: string, linha = MORRO): MapData {
   const no = (trem: string | undefined): Partial<Token> => (trem === undefined ? {} : { noTunel: trem })
   return {
     ...createEmptyMap('m', 'M', 40, 20, G),
-    trens: ['t', 'u'].map((id) => ({ id, trilho: 'l', pos: 0, sentido: 1, velocidade: 6, vagoes: [{ id: `v-${id}`, tipo: 'diesel' }] })),
+    trilhos: [{ id: 'l', tipo: 'carga', bitola: 1.4, pontos: Array.from({ length: 31 }, (_, i) => ({ x: i * G, y: 5 * G })), ...linha }],
+    // A locomotiva vai da casa 2 à 12: os dois estão nela.
+    trens: ['t', 'u'].map((id) => ({ id, trilho: 'l', pos: 10.6, sentido: 1, velocidade: 6, vagoes: [{ id: `v-${id}`, tipo: 'diesel' }] })),
     tokens: [ficha('guarda', 5, { ...OLHAR, ...no(guarda) }), ficha('ana', 8, no(ana))],
   }
 }
@@ -44,6 +48,8 @@ describe('o morro entre o guarda e o trem', () => {
     expect.soft(seVeem(cena('t')), 'ele no túnel, ela no morro').toEqual(nada)
     expect.soft(seVeem(cena('t', 't')), 'no mesmo trem').toEqual(veem)
     expect.soft(seVeem(cena('t', 'u')), 'em trens diferentes').toEqual(nada)
+    // Na linha oculta sem morro não há pedra entre eles, com a mesma marca na ficha.
+    for (const [ele, ela] of [[undefined, 't'], ['t', undefined], ['t', 'u']]) expect.soft(seVeem(cena(ele, ela, { secret: true })), `linha oculta: ${ele} e ${ela}`).toEqual(veem)
     // A marca de um trem que saiu do mapa não vale.
     expect.soft(seVeem({ ...cena(undefined, 't'), trens: [] }), 'trem apagado').toEqual(veem)
 

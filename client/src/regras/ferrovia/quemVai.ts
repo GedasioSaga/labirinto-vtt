@@ -39,14 +39,12 @@ export function lugarNoMapa(carro: Pick<Carro, 'x' | 'y' | 'ang'>, { frente, lad
 }
 
 /**
- * O trem em que esta ficha vai por dentro do túnel. A marca (`Token.noTunel`) de um trem que a cena não tem mais (apagado, desfeito, ou a
- * ficha mudou de cena) não vale: presa a ela, a jogadora ficaria invisível e quase cega sem nada na tela que o explicasse.
+ * O trem em que esta ficha vai por onde as jogadoras não o veem: o túnel, ou a linha oculta a céu aberto. Se há morro por cima dela, quem
+ * diz é `morroPorCima` (`naCena.ts`). A marca (`Token.noTunel`) de um trem que a cena não tem mais (apagado, desfeito, ou a ficha mudou de
+ * cena) não vale: presa a ela, a jogadora ficaria invisível e quase cega sem nada na tela que o explicasse.
  */
 export const tunelDaFicha = ({ trens }: Pick<MapData, 'trens'>, { noTunel }: Pick<Token, 'noTunel'>): string | undefined =>
   noTunel !== undefined && trens?.some((t) => t.id === noTunel) === true ? noTunel : undefined
-
-/** Há morro entre as duas fichas: uma vai no trem por dentro do túnel e a outra não vai com ela. */
-export const separadasPeloMorro = (map: Pick<MapData, 'trens'>, a: Pick<Token, 'noTunel'>, b: Pick<Token, 'noTunel'>): boolean => tunelDaFicha(map, a) !== tunelDaFicha(map, b)
 
 /** Quem vai dentro do túnel enxerga até aqui, em casas. */
 const VISAO_NO_TUNEL = 3
