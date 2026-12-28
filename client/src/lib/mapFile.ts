@@ -5,6 +5,7 @@ import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
+import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
@@ -793,6 +794,8 @@ function deserializeMapFields(json: string): MapData {
     ...gasDoArquivo(parsed.gas),
     // RASTROS (16/12/2026): campo opcional, grava o formato 5; mapa sem ele abre igual (as marcas nunca vão ao arquivo).
     ...rastrosDoArquivo(parsed.rastros),
+    // TRILHOS (28/12/2026): campo opcional, grava o formato 24; mapa sem ele abre igual.
+    ...trilhosDoArquivo(parsed.trilhos),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

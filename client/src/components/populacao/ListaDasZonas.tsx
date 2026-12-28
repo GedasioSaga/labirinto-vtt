@@ -12,6 +12,7 @@ import { CampoSeg } from '../grimorio/CampoSeg'
 import { CampoSel, CampoTexto } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
 import { ChevronDownIcon } from '../icons'
+import { CampoDoNome, LETRAS_DO_NOME } from './CampoDoNome'
 import { GenteDaZona, OQueFazemDaZona } from './GenteDaZona'
 import { ZonaNestaCena } from './ZonaNestaCena'
 import { AVISO_DO_TETO_DE_ZONAS, DICA_DO_USO, NOME_DA_HORA, NOME_DO_FAZER, NOME_DO_PADRAO, NOME_DO_USO, SEM_ZONAS, ZONA_SEM_MORADORES, quantos, textoDaHora, textoDaSoma } from './rotulosDaPopulacao'
@@ -19,36 +20,11 @@ import { AVISO_DO_TETO_DE_ZONAS, DICA_DO_USO, NOME_DA_HORA, NOME_DO_FAZER, NOME_
 const OPCOES_DO_USO = USOS_DA_ZONA.map((uso) => ({ valor: uso, rotulo: NOME_DO_USO[uso] }))
 const OPCOES_DO_PADRAO = PADROES_DA_ZONA.map((padrao) => ({ valor: padrao, rotulo: NOME_DO_PADRAO[padrao] }))
 const PERIODOS = ['dia', 'tarde', 'noite'] as const
-const LETRAS_DO_NOME = 60
 const PASSO_DA_HORA = 10
 
 /** A cor do ponto da zona: a primeira da roupa do padrão (o que o mapa vai vestir nela). */
 export function corDoPadrao(padrao: PadraoDaZona): string {
   return TABELA_DOS_PADROES[padrao].roupa.paleta[0] ?? 'currentColor'
-}
-
-/**
- * Campo de nome que escreve na store a cada letra (com a `chave` que junta tudo num passo do desfazer). A store tira
- * o espaço do fim; o campo guarda o que foi digitado e só segue a store quando outra coisa mudou o nome (desfazer).
- */
-export function CampoDoNome({ rotulo, valor, onChange }: { rotulo: string; valor: string; onChange: (nome: string) => void }) {
-  const [rascunho, setRascunho] = useState(valor)
-  const [visto, setVisto] = useState(valor)
-  if (valor !== visto) {
-    setVisto(valor)
-    if (rascunho.trim() !== valor) setRascunho(valor)
-  }
-  return (
-    <CampoTexto
-      rotulo={rotulo}
-      valor={rascunho}
-      maxLength={LETRAS_DO_NOME}
-      onChange={(nome) => {
-        setRascunho(nome)
-        onChange(nome)
-      }}
-    />
-  )
 }
 
 /**

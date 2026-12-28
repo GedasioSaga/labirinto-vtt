@@ -7,16 +7,18 @@
  * nada, e a ficha de jogador nunca vira secreta. Só a sala que ninguém achou passa o que tem dentro para secreto.
  *
  * As réguas são as do recorte (`lib/nevoa/`): o ponto da ficha e do pino, uma ponta que seja do objeto e da escada, a maior
- * parte do desenho e do gás.
+ * parte do desenho e do gás. O trilho usa a própria conta do recorte (`trilhosSemASalaApagada`).
  *
  * A luz, o papel no chão, a parede solta e outros não têm a chave de secreto: `semChaveNaSala` diz quais ficaram, para o aviso.
  */
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, stairSamples, wallMidpoint } from '../lib/nevoa/amostras'
 import { boxRings, inAnyRing } from '../lib/nevoa/caixas'
 import { aguaEscondidaDosJogadores } from '../lib/nevoa/escondidoDosJogadores'
+import { faseDasZonasOcultas } from '../lib/nevoa/faseDasZonasOcultas'
 import { penduradoNaSecreta } from '../lib/nevoa/penduradoNaSecreta'
 import { isUsablePolygon, secretRoomsOf, strictlyInside } from '../lib/nevoa/salaSecreta'
-import { pisoDe } from '../lib/pisoDaEntidade'
+import { ficouTrechoAVista, trilhosSemASalaApagada, type EsconderijosDoTrilho } from '../lib/nevoa/trilhosParaJogador'
+import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import type { MapData, NoPiso, PlayerSecret, Prop, RegionPoint, Stair } from '../types/map'
 import type { GasDaCena, GasPintado } from '../types/mapa/gas'
 import type { Plataforma } from '../types/mapa/plataformas'
@@ -55,6 +57,7 @@ interface LugarAberto {
   readonly pendurado: (p: Prop) => boolean
   /** O mesmo, sem a borda: a parede da sala vizinha corre nela. */
   readonly dentro: Lugar
+  readonly doTrilho: EsconderijosDoTrilho
 }
 
 /** As salas secretas que ninguém descobriu: as que escondem de todos. */
@@ -79,6 +82,11 @@ function lugaresAbertos(antes: MapData, depois: MapData, viu: OQueAMesaViu): rea
       abriuUmaPonta: (pontos) => pontos.some(nasApagadas) && !pontos.some(nasOutras),
       pendurado: penduradoNaSecreta(antes.walls.filter((w) => pisoDe(w) === piso), antes.grid, aneis),
       dentro: (p) => abriu(p) && apagadas.some((r) => pisoDe(r) === piso && strictlyInside(r.points, p)),
+      doTrilho: {
+        zona: faseDasZonasOcultas({ map: mapaDoPiso(antes, piso), revealedToPlayer: (id) => viu.descobertas.has(id) }).inConcealZone,
+        salasDeAntes: (p) => nasApagadas(p) || nasOutras(p),
+        salasQueFicam: nasOutras,
+      },
     }
   })
 }
@@ -140,6 +148,7 @@ export function comOSegredoDaSala(antes: MapData, depois: MapData, viu: OQueAMes
       ...(map.aguas === undefined
         ? {}
         : { aguas: comSegredo(map.aguas, (a) => noPiso(a, piso) && a.pontos.length > 0 && aguaEscondida(a) && !aguaSegueEscondida(a)) }),
+      ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemASalaApagada(map.trilhos, (t) => noPiso(t, piso), lugar.doTrilho, map.grid) }),
       ...(map.gas === undefined ? {} : { gas: { ...map.gas, gases: comSegredo(map.gas.gases, gasMoraEm(map.gas, piso, abriu)) } }),
     }
   }, depois)
@@ -165,6 +174,7 @@ export function semChaveNaSala(antes: MapData, depois: MapData, viu: OQueAMesaVi
     ['marcador', ficou(depois.markers, (m, { abriu }) => abriu({ x: m.cx, y: m.cy }))],
     ['carimbo', ficou(depois.carimbos, (c, { abriu }) => abriu(c))],
     ['abismo', ficou(depois.abismos, (a, { abriu }) => mostly(a.pontos, abriu))],
+    ['ponte ou túnel do trilho', ficou(depois.trilhos, (t, { doTrilho }) => ficouTrechoAVista(t, doTrilho, depois.grid))],
   ]
   return porNome.filter(([, tem]) => tem).map(([nome]) => nome)
 }
@@ -176,7 +186,7 @@ export function ficouAVistaPorDescoberta(antes: MapData, depois: MapData, viu: O
 
 const secretosDe = (map: MapData): Set<string> =>
   new Set(
-    [map.tokens, map.props, map.pins, map.stairs, map.drawings, map.regions, map.pocas, map.plataformas, map.aguas, map.gas?.gases].flatMap((lista: readonly (PlayerSecret & { id: string })[] = [], qual) =>
+    [map.tokens, map.props, map.pins, map.stairs, map.drawings, map.regions, map.pocas, map.plataformas, map.aguas, map.gas?.gases, map.trilhos].flatMap((lista: readonly (PlayerSecret & { id: string })[] = [], qual) =>
       lista.filter((item) => item.secret === true).map((item) => `${qual}:${item.id}`),
     ),
   )

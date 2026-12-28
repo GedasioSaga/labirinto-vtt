@@ -889,6 +889,23 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -3247,6 +3264,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -5260,6 +5294,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -7397,6 +7448,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -9376,6 +9444,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -11479,6 +11564,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -13565,6 +13667,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -15670,6 +15789,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -17778,6 +17914,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -19758,6 +19911,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -21765,6 +21935,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -23794,6 +23981,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -26223,6 +26427,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -28312,6 +28533,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -30489,6 +30727,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -32847,6 +33102,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -34878,7 +35150,7 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <input class="lb-switch__input" aria-describedby="<id>" type="checkbox">
 </span>
 </label>
-<p id="<id>" class="lb-field__hint">Lago, rio ou mar: com o relevo ligado, fica plana, sem virar morro, e não segura penhasco.</p>
+<p id="<id>" class="lb-field__hint">Lago, rio ou mar: com o relevo ligado, fica plana, sem virar morro, e não segura penhasco. A gente das ruas pintadas dá a volta nela.</p>
 </div>
 <div class="lb-movimento">
 <label class="lb-switch">
@@ -35037,6 +35309,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -37105,6 +37394,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -39386,6 +39692,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -41629,6 +41952,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -43854,6 +44194,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
@@ -46142,6 +46499,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
 </div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
+</div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">
 <h3 class="gr-ficha__h">
@@ -48365,6 +48739,23 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <div class="gr-paginas__mapa-vivo">
 <p class="gr-nota">Mapa vivo: desligado. <button type="button" class="gr-link">Configurar</button>
 </p>
+</div>
+<div class="lb-field gr-paginas__estilo">
+<div class="gr-campo">
+<span class="gr-campo__rot" id="<id>">Época da cena</span>
+<div class="gr-seg" role="radiogroup" aria-labelledby="<id>">
+<button type="button" role="radio" data-valor="sem" class="gr-seg__op" aria-checked="true" tabindex="0">
+<span>Sem escolha</span>
+</button>
+<button type="button" role="radio" data-valor="medieval" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Medieval</span>
+</button>
+<button type="button" role="radio" data-valor="moderno" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<span>Moderna</span>
+</button>
+</div>
+</div>
+<p class="lb-field__hint" aria-live="polite">O painel Objeto mostra tudo; gente e prédios ficam como sempre.</p>
 </div>
 <div class="gr-paginas gr-paginas__corpo">
 <section class="gr-ficha" data-secao="fundo-da-cena">

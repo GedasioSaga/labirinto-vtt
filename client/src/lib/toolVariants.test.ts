@@ -715,9 +715,10 @@ describe('botões que agrupam ferramentas na barra (fatia 6: Sala e Objeto)', ()
     }
   })
 
-  it('Objeto: Colocar tem o móvel e a imagem (a Peça, B)', () => {
+  it('Objeto: Colocar tem o móvel, a imagem (a Peça, B) e os trilhos', () => {
     expect(OBJETO_KIND_GROUP.options.map((o) => o.value)).toEqual(TOOL_CLUSTERS.objeto.tools)
-    expect(OBJETO_KIND_GROUP.options.map((o) => o.label)).toEqual(['Móvel', 'Imagem'])
+    // 28/12/2026: os Trilhos entraram no fim do botão Objeto.
+    expect(OBJETO_KIND_GROUP.options.map((o) => o.label)).toEqual(['Móvel', 'Imagem', 'Trilhos'])
     expect(clusterOptionLabel('objeto', 'prop')).toBe('Imagem')
   })
 

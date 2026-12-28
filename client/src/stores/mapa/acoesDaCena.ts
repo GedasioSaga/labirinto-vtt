@@ -26,6 +26,7 @@ import type { OwnerVisionRadii } from '../../lib/imposedOccupancy'
 import { type AlignEdge, type DistributeAxis } from '../../lib/alignDistribute'
 import { type IgnoradosNoEndireitar } from '../../lib/endireitar'
 import type { DocumentoNoMapa } from '../../documentos/tipos'
+import type { Trilho } from '../../types/mapa/ferrovia'
 import type { Abismo, AbismoPintado, Agua, BrilhoDoAbismo, BrilhoDoObjeto, CorteDaAgua, SomDoObjeto } from '../../types/map'
 import { type ResultadoDoRisco } from '../../lib/penhasco'
 import type { Casa } from '../../lib/batalha/area'
@@ -37,10 +38,11 @@ import { type EfeitoDeParticula } from '../../lib/particulasDaCena'
 import { type MudancaDoAmbiente } from '../../lib/ambiente'
 import { type MudancaDoCarimbo, type ResultadoDoCarimbo } from '../../lib/carimbos'
 
-/** Quanto o arrasto do conjunto já andou, antes e depois deste passo (px de mundo). */
+/** Quanto o arrasto do conjunto já andou, antes e depois deste passo (px de mundo), e o mapa de quando ele começou. */
 export interface AndadoNoArrasto {
   readonly antes: Point
   readonly depois: Point
+  readonly doComeco: MapData
 }
 
 export interface AcoesDaCena {
@@ -353,6 +355,15 @@ export interface AcoesDaCena {
   /** ABISMO: tira um abismo. Com desfazer. */
   apagarAbismo: (id: string) => void
   /**
+   * TRILHOS (28/12/2026): troca a lista de linhas (traçar, cortar, mover com as pontas ligadas), num passo do desfazer. `juntar` junta
+   * os quadros de um arrasto. A camada Terreno travada recusa; passar dos tetos do arquivo recusa com aviso. `false` = nada mudou.
+   */
+  trocarTrilhos: (trocar: (trilhos: readonly Trilho[]) => Trilho[], juntar?: string) => boolean
+  /** TRILHOS: muda uma linha (tipo, bitola, nome, oculta). `juntar` junta o arrasto de um controle num passo só. */
+  mudarTrilho: (id: string, mudanca: Partial<Pick<Trilho, 'tipo' | 'bitola' | 'nome' | 'secret'>>, juntar?: string) => void
+  /** TRILHOS: tira a linha inteira. Com desfazer. */
+  apagarTrilho: (id: string) => void
+  /**
    * BORRACHA GERAL NO TERRENO (Fase 4): tira o carimbo, a água ou o risco do
    * Barranco que a Borracha achou (`terrenoNoPonto`). O carimbo travado fica;
    * a camada travada barra com o aviso. Um passo no Ctrl+Z (a passada da
@@ -574,7 +585,8 @@ export interface AcoesDaCena {
    * pointerup, mesmo padrão de `moveCurveLive`/`resizeRoomCornerLive`. Sem
    * efeito (`{}`) se a seleção estiver vazia. `andado`: quanto o arrasto já
    * andou ao todo — com ele a peça de chão de blocos acompanha o conjunto em
-   * célula inteira (`moverSelecaoNoArrasto`). `juntos`: os objetos que andam
+   * célula inteira, e o ramal do trilho segue preso nele
+   * (`moverSelecaoNoArrasto`). `juntos`: os objetos que andam
    * o mesmo tanto sem estar escolhidos (`emCimaDosEscolhidos`), decididos no
    * começo do arrasto.
    */

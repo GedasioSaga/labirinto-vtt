@@ -16,6 +16,7 @@ import {
   comEventoSalvo,
   linhaDaCampanha,
   SEM_CAMPANHA,
+  vagaNoAno,
   type DadosDoEvento,
   type DestinoDoEvento,
   type LinhaDaCampanha,
@@ -48,7 +49,8 @@ import './tempo.css'
  * - a LISTA: no alto, a bandeja com o que chegou das sessões sem data; embaixo,
  *   as eras na ordem delas, e em cada era os anos, do mais antigo ao mais novo.
  *   Editar no lugar, arrastar pela alça (até um ano, ou de volta à bandeja) e
- *   Alt+↑/↓ na alça. Renomear a era e tirar a data arrastando são só daqui.
+ *   Alt+↑/↓ na alça; dentro do ano a ordem é a da data. Renomear a era e
+ *   tirar a data arrastando são só daqui.
  *
  * Quem muda o tempo é esta tela, nas duas vistas: cada mudança vai ao disco na
  * hora (`mudarLinhaDoTempo`); mover e apagar oferecem Desfazer.
@@ -271,6 +273,10 @@ export function LinhaDoTempo() {
     tituloDe,
     anunciar: setAnuncio,
     rolagem: () => raiz.current?.closest<HTMLElement>('.pr-palco') ?? null,
+    vagaNoAno: (eventoId, era, ano) => {
+      const evento = tempo?.eventos.find((um) => um.id === eventoId)
+      return linha === null || evento === undefined ? { de: 0, ate: 0 } : vagaNoAno(linha, evento, era, ano)
+    },
     aoSoltar: (eventoId: string, destino: DestinoDoEvento) => {
       const titulo = tituloDe(eventoId)
       void mudar((agora) => comEventoMovido(agora, eventoId, destino, campanha, campanhaDaSessao)).then((resultado) => {
@@ -290,14 +296,22 @@ export function LinhaDoTempo() {
     evento.preventDefault()
     if (tempo === null || linha === null || !linha.emOrdem.some((um) => um.id === eventoId)) return
     const direcao = evento.key === 'ArrowUp' ? -1 : 1
-    if (comEventoNaTecla(tempo, eventoId, direcao, linha, campanha, campanhaDaSessao) === null) {
+    const levado = comEventoNaTecla(tempo, eventoId, direcao, linha, campanha, campanhaDaSessao)
+    if (levado === 'ponta') {
       setAnuncio(direcao < 0 ? 'Já é o primeiro evento.' : 'Já é o último evento.')
+      return
+    }
+    if (levado === 'data') {
+      avisar('A ordem é a da data. Para mudar, edite o mês ou o dia.')
       return
     }
     focarDepois.current = [seletor('data-alca', eventoId)]
     const titulo = tituloDe(eventoId)
     // Sobre o tempo de agora (pode ter mudado desde o desenho): sem animação, a tecla é rápida e repetida.
-    void mudar((agora) => comEventoNaTecla(agora, eventoId, direcao, linhaDaCampanha(agora, campanha, campanhaDaSessao, comSegredos), campanha, campanhaDaSessao) ?? agora).then((resultado) => {
+    void mudar((agora) => {
+      const novo = comEventoNaTecla(agora, eventoId, direcao, linhaDaCampanha(agora, campanha, campanhaDaSessao, comSegredos), campanha, campanhaDaSessao)
+      return typeof novo === 'string' ? agora : novo
+    }).then((resultado) => {
       if (resultado.t !== 'mudou') return
       const novaLinha = linhaDaCampanha(resultado.depois, campanha, campanhaDaSessao, comSegredos)
       const doAno = novaLinha.eras.flatMap((era) => era.anos).find((ano) => ano.eventos.some((um) => um.id === eventoId))

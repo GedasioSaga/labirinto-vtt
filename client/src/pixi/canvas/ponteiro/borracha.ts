@@ -33,7 +33,7 @@ import type { Point } from '../../world'
 const ERASE_PART_RADIUS_RATIO = 0.25
 
 /** Os tipos que a cadeia da Borracha geral (`findErasableAt`) não devolve: o Terreno, o pino e a zona têm caminho próprio. */
-type TipoDoTerrenoNaBorracha = 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo'
+type TipoDoTerrenoNaBorracha = 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo' | 'trilho'
 function ehTipoDoTerrenoNaBorracha(kind: SelectionKind): kind is TipoDoTerrenoNaBorracha {
   return TIPOS_SO_COM_CONTORNO.has(kind)
 }

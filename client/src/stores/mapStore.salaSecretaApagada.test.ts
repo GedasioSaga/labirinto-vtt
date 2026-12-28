@@ -6,7 +6,7 @@ import { criarMovel } from '../lib/mobilia'
 import { novoPersonagem } from '../lib/personagem'
 import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
 import { comPincelada } from '../regras/gas'
-import type { Drawing, MapData, Pin, Prop, Region, RegionPoint, Stair, Token } from '../types/map'
+import type { Drawing, MapData, Pin, Prop, Region, RegionPoint, Stair, Token, Trilho } from '../types/map'
 import { createHostSession } from '../net/hostSession'
 import { useAdventureStore } from './adventureStore'
 import { useDonosDasFichasStore } from './donosDasFichasStore'
@@ -99,6 +99,41 @@ describe('o que estava escondido só pelo que saiu', () => {
     loja().loadMap({ ...COFRE, lights: [{ id: 'vela', ...casa(4, 5), radius: 90, color: '#ffcc88', intensity: 0.8 }] })
     loja().removeRegion('cofre')
     expect(avisos()[0]).toContain('fica à vista: cubra com uma Zona oculta.')
+    useToastStore.setState({ toasts: [] })
+    // OS TRILHOS, pela régua do recorte: o que ela recebia continua igual. A que morava lá vira secreta; a que terminava lá é partida na
+    // entrada, com o resto secreto; a que só atravessa, mesmo com quase toda ela lá dentro, fica como está.
+    const linha = (id: string, pontos: readonly (readonly [number, number])[], resto: Partial<Trilho> = {}): Trilho => ({ id, pontos: pontos.map(([x, y]) => casa(x, y)), tipo: 'mina', bitola: 0.6, ...resto })
+    const comTrilhos: MapData = {
+      ...COFRE,
+      trilhos: [
+        linha('termina', [[17, 4], [13, 4], [10, 4], [7, 4], [4, 4]]),
+        linha('atravessa', [[5, 1], [5, 2.4], [5, 3], [5, 5], [5, 5.6], [5, 7]]),
+        linha('mora', [[3, 3], [4, 3.2], [6.5, 3]]),
+      ],
+    }
+    const trilhosDela = () => filterMapForPlayer(mapa(), 'p1', { p1: ['lara'] }, 1600).map.trilhosVistos
+    loja().loadMap(comTrilhos)
+    const vistos = trilhosDela()
+    expect(vistos?.length).toBeGreaterThan(0)
+    loja().removeRegion('cofre')
+    expect(trilhosDela()).toEqual(vistos)
+    const partida = mapa().trilhos?.find((x) => x.id === 'termina')
+    expect(partida?.secret).toBeUndefined()
+    expect(partida?.pontos.at(-1)?.x).toBeGreaterThanOrEqual(8 * G)
+    const sobra = mapa().trilhos?.find((x) => !['termina', 'atravessa', 'mora'].includes(x.id))
+    expect(sobra).toMatchObject({ secret: true, tipo: 'mina', bitola: 0.6 })
+    // Para o trem a linha segue ligada, e o fim dela é o mesmo.
+    expect([sobra?.pontos[0], sobra?.pontos.at(-1)]).toEqual([partida?.pontos.at(-1), casa(4, 4)])
+    expect(mapa().trilhos?.find((x) => x.id === 'mora')?.secret).toBe(true)
+    expect(mapa().trilhos?.find((x) => x.id === 'atravessa')).toEqual(comTrilhos.trilhos?.[1])
+    expect(avisos()).toEqual(['12 itens viraram secretos: estavam escondidos dos jogadores só pelo que saiu. Ctrl+Z desfaz.'])
+    loja().undo()
+    expect(mapa()).toEqual(comTrilhos)
+    useToastStore.setState({ toasts: [] })
+    // A ponte que morava lá, na linha que só atravessa, não tem como ficar oculta sozinha: o aviso conta.
+    loja().loadMap({ ...COFRE, trilhos: [linha('atravessa', [[5, 1], [5, 3], [5, 5], [5, 7]], { trechos: [{ jeito: 'ponte', de: 1, ate: 2 }] })] })
+    loja().removeRegion('cofre')
+    expect(avisos()[0]).toContain('ponte ou túnel do trilho')
     useToastStore.setState({ toasts: [] })
     // Quem está no andar de cima vê a plataforma e a escada que chegam lá: escondê-las aqui as tiraria da tela dele.
     loja().loadMap({ ...COFRE, tokens: [...COFRE.tokens, ficha('alto', 12, 9, { piso: 1, playerCharacter: true })], stairs: [{ ...escada, levaAoPiso: 1 }] })

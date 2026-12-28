@@ -50,6 +50,8 @@ export interface FaixaDaOrdemDBTProps {
   className?: string
   /** Mestre: o que o Ctrl+Z desfaz agora, a frase inteira, no alto do painel do registro. */
   ctrlZ?: string | null
+  /** Mestre: o aviso do Desfazer (`avisoNoRegistro`), no pé do painel do registro. */
+  avisoDoRegistro?: string
 }
 
 /** Arrastar só começa depois deste tanto: clique com a mão tremendo continua clique. */
@@ -256,7 +258,7 @@ function CartaDaFaixaDBT({ carta, posicao, vez, proxima, rotuloDoClique, onCliqu
   )
 }
 
-export function FaixaDaOrdemDBT({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, onPassarVez, passandoVez, registro, onDesfazer, desfazendo = null, aviso = null, className, ctrlZ }: FaixaDaOrdemDBTProps) {
+export function FaixaDaOrdemDBT({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, onPassarVez, passandoVez, registro, onDesfazer, desfazendo = null, aviso = null, className, ctrlZ, avisoDoRegistro }: FaixaDaOrdemDBTProps) {
   const doMestre = papel === 'mestre'
   const arrasta = doMestre && onMover !== undefined
   const tituloId = useId()
@@ -560,7 +562,7 @@ export function FaixaDaOrdemDBT({ papel, dados, onMover, menuDaCarta, onAbrirPer
         )}
       </section>
       {registroAberto && (
-        <RegistroFixo id={registroId} total={registro.length} faixa={secao} ctrlZ={ctrlZ} onRecolher={trocarRegistro}>
+        <RegistroFixo id={registroId} total={registro.length} faixa={secao} ctrlZ={ctrlZ} aviso={avisoDoRegistro} onRecolher={trocarRegistro}>
           <div className="dbf dbb-fx-registro">
             <RegistroDBT linhas={registro} onDesfazer={onDesfazer} desfazendo={desfazendo} />
           </div>

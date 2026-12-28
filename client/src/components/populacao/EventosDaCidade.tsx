@@ -55,6 +55,7 @@ function Evento({ cidade, nome }: { cidade: Cidade; nome: EventoDeUmBotao }) {
           {lugares.length > 0 && <CampoSel rotulo={E.ONDE} opcoes={lugares} valor={ondeDaFesta(cidade) ?? ''} onChange={(onde) => mudar({ onde })} />}
           <CampoFaixa rotulo={E.FORCA_DO_EVENTO[nome]} valor={valor} min={min} max={max} formatar={(n) => E.forcaEscrita(nome, n)} onChange={(n) => mudar({ valor: n }, 'valor')} />
           {nome === 'feira' && <CampoNum rotulo={E.BANCAS_POR_SALA} valor={bancas ?? BANCAS_DA_FEIRA.padrao} min={0} max={BANCAS_DA_FEIRA.max} onChange={(n) => mudar({ bancas: n }, 'bancas')} />}
+          {nome === 'feira' && <Nota>{E.BANCAS_NA_RUA}</Nota>}
           {nome === 'feira' && <AgoraDaFeira cidade={cidade} />}
           {nome === 'festa' && <AgoraDaFesta cidade={cidade} />}
           {nome === 'recolher' && <AgoraDoToque cidade={cidade} />}

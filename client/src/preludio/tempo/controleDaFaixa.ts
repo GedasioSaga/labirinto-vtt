@@ -1,6 +1,7 @@
-import { dataEm, empilhar, marcasDaRegua, nivelDaVista, xDaData, type DataNaFaixa, type LugarNaFaixa, type Regua, type Trilha } from '../../lib/preparo/faixaDoTempo'
+import { dataEm, empilhar, maisPertoDe, marcasDaRegua, meioComVizinhos, nivelDaVista, xDaData, type DataNaFaixa, type DetalheDaData, type LugarNaFaixa, type Regua, type Trilha } from '../../lib/preparo/faixaDoTempo'
 import type { NivelDaData } from '../../lib/preparo/linhaDoTempo'
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
+import type { Quando } from '../../lib/preparo/tipos'
 import { ControleDaVista, type Tamanho, type Vista } from '../parede/controleDaVista'
 
 /**
@@ -15,7 +16,7 @@ import { ControleDaVista, type Tamanho, type Vista } from '../parede/controleDaV
  */
 
 export const PECA_LARGURA = 168
-const PECA_ALTURA = 40
+const PECA_ALTURA = 44
 const LINHA = PECA_ALTURA + 6
 const ENTRE_PECAS = 8
 /** A régua ocupa o alto da parede. */
@@ -33,10 +34,16 @@ const FOLGA_DA_MAO = { lados: 48, alto: 8 }
 const VAZIO_DO_LADO = 0.6
 /** "Eras" enquadra tudo, sem chegar perto demais de uma linha curta. */
 const INTEIRA_ATE = 1.6
+/** Até aqui (um fio acima do que enquadra tudo) ainda se está vendo a linha inteira. */
+const AINDA_INTEIRA = 1.02
+/** Numa linha curta a vista inteira já chega perto: os outros botões chegam pelo menos este tanto mais. */
+const MAIS_PERTO_QUE_INTEIRA = 1.25
+/** De cada lado do grupo a que um botão de zoom leva. */
+const AR_DO_GRUPO = 14
 
 interface Pista {
   readonly id: string
-  readonly pecas: readonly { readonly chave: string; readonly eventoId: string; readonly x: number }[]
+  readonly pecas: readonly { readonly chave: string; readonly eventoId: string; readonly x: number; readonly quando: Quando }[]
   readonly linhas: number
   readonly y0: number
   readonly altura: number
@@ -97,6 +104,12 @@ export class ControleDaFaixa extends ControleDaVista {
     super(parede, mundo, aoMudarVista)
   }
 
+  /** O que se escreveu na régua sai com ele: no servidor de desenvolvimento a tela monta duas vezes, e as marcas do primeiro ficavam por baixo das do segundo. */
+  soltar(): void {
+    super.soltar()
+    for (const span of this.spans) span.remove()
+  }
+
   private tela(): Tamanho {
     return this.tamanho ?? { largura: 0, altura: 0 }
   }
@@ -106,11 +119,13 @@ export class ControleDaFaixa extends ControleDaVista {
   /**
    * Eventos, trilhas ou régua mudaram. `seguir` = a data do evento que acabou de
    * mudar: ele fica onde a mão o soltou. Sem ela, fica parado o meio da tela.
+   * Quem via a linha inteira continua vendo tudo, mesmo que ela tenha crescido.
    */
   ligar(regua: Regua, trilhas: readonly Trilha[], unica: boolean, seguir: DataNaFaixa | null): void {
     // Separar põe a coluna dos nomes no mesmo desenho, e a parede já está mais estreita.
     this.conferirTamanho()
     const antes = this.regua
+    const inteiraDeAntes = this.vendoTudo() ? this.vistaInteira() : null
     const ancora = antes === null ? null : seguir === null ? this.meio() : { t: 'data' as const, ...seguir }
     this.regua = regua
     this.unica = unica
@@ -123,10 +138,19 @@ export class ControleDaFaixa extends ControleDaVista {
       nome.style.maxWidth = ''
       return [{ x0, x1, faixa, nome, larguraDoNome: nome.offsetWidth }]
     })
-    this.dispor(trilhas.map(({ id, eventos }) => ({ id, pecas: eventos.map((evento) => ({ chave: chaveDaPeca(id, evento.id), eventoId: evento.id, x: xDaData(regua, evento.quando) ?? 0 })) })))
+    this.dispor(trilhas.map(({ id, eventos }) => ({ id, pecas: eventos.map((evento) => ({ chave: chaveDaPeca(id, evento.id), eventoId: evento.id, quando: evento.quando, x: xDaData(regua, evento.quando) ?? 0 })) })))
     if (antes === null) return
     const andou = ancora === null ? 0 : (this.lugarDe(antes, ancora) ?? 0) - (this.lugarDe(regua, ancora) ?? this.lugarDe(antes, ancora) ?? 0)
-    this.levar(new Map(), { ...this.vista, x: this.vista.x + andou * this.vista.z }, false)
+    const parada = { ...this.vista, x: this.vista.x + andou * this.vista.z }
+    const inteira = { ...this.vistaInteira(), y: this.vista.y }
+    // A linha não esticou nem encolheu: quem andou um pouco para o lado não é trazido de volta.
+    if (inteiraDeAntes === null || (inteira.z === inteiraDeAntes.z && inteira.x === inteiraDeAntes.x)) {
+      this.levar(new Map(), parada, false)
+      return
+    }
+    // A peça aparece onde a mão a soltou, já no zoom em que tudo cabe, e dali a linha desliza até caber.
+    if (seguir !== null) this.levar(new Map(), { ...inteira, x: parada.x + (xDaData(regua, seguir) ?? 0) * (parada.z - inteira.z) }, false)
+    this.levar(new Map(), inteira, seguir !== null)
   }
 
   private lugarDe(regua: Regua, lugar: LugarNaFaixa): number | null {
@@ -171,9 +195,14 @@ export class ControleDaFaixa extends ControleDaVista {
     }
   }
 
-  /** Outra largura: o mesmo meio, no mesmo zoom. */
+  /**
+   * Outra largura: quem via a linha inteira continua vendo tudo; de mais perto, o
+   * mesmo meio no mesmo zoom. A trilha que se olhava fica, e só a altura mudar (uma
+   * caixa que abre por cima) não mexe em nada.
+   */
   protected noTamanho({ x, y, z }: Vista, de: Tamanho, para: Tamanho): Vista {
     this.dispor(this.pistas)
+    if (para.largura !== de.largura && z <= this.inteiraEm(de).z * AINDA_INTEIRA) return { ...this.inteiraEm(para), y }
     return { x: x + (para.largura - de.largura) / 2, y, z }
   }
 
@@ -307,7 +336,10 @@ export class ControleDaFaixa extends ControleDaVista {
   // ─── Para onde a vista vai ─────────────────────────────────────────────────
 
   vistaInteira(): Vista {
-    const { largura } = this.tela()
+    return this.inteiraEm(this.tela())
+  }
+
+  private inteiraEm({ largura }: Tamanho): Vista {
     const inteira = this.regua?.largura ?? 0
     if (inteira === 0 || largura === 0) return { x: 0, y: 0, z: 1 }
     const livre = largura - RESPIRO * 2
@@ -319,7 +351,15 @@ export class ControleDaFaixa extends ControleDaVista {
 
   /** Está enquadrando tudo (ou mais de longe): o botão "Eras" fica aceso. */
   vendoTudo(): boolean {
-    return this.vista.z <= this.vistaInteira().z * 1.02
+    return this.vista.z <= this.vistaInteira().z * AINDA_INTEIRA
+  }
+
+  /** Há alguma peça inteira na tela, fora da gaveta? Escondida (largura zero), a parede não tem como responder que não. */
+  temEventoAVista(): boolean {
+    const { largura, altura } = this.tela()
+    const { x, y } = this.vista
+    const [direita, embaixo] = [largura - this.tapado.direita, altura - this.tapado.baixo]
+    return largura === 0 || [...this.postas.values()].some(({ xNoZoom, topo }) => xNoZoom + x >= 0 && xNoZoom + x + PECA_LARGURA <= direita && topo + y >= REGUA_ALTURA && topo + y + PECA_ALTURA <= embaixo)
   }
 
   /** Esta data no meio da tela; `null` = a régua não a tem mais. */
@@ -330,27 +370,54 @@ export class ControleDaFaixa extends ControleDaVista {
 
   /** O evento no meio da tela, perto o bastante para ler o ano; `null` = ele não está na faixa. */
   vistaDoEvento(eventoId: string, z: number): Vista | null {
-    for (const { pecas, y0, altura } of this.pistas) {
-      const peca = pecas.find((uma) => uma.eventoId === eventoId)
-      if (peca === undefined) continue
-      const cabe = y0 + altura + this.vista.y <= this.tela().altura - PE && y0 + this.vista.y >= REGUA_ALTURA
-      return { x: (this.tela().largura - this.tapado.direita - PECA_LARGURA) / 2 - peca.x * z, y: cabe ? this.vista.y : REGUA_ALTURA - y0, z }
+    for (const pista of this.pistas) {
+      const peca = pista.pecas.find((uma) => uma.eventoId === eventoId)
+      if (peca !== undefined) return this.vistaEm(peca.x, pista, z)
     }
     return null
   }
 
+  /** Este lugar no meio do que a gaveta não tapa, contando a largura da peça; a trilha só sobe ou desce se não está à vista. */
+  private vistaEm(meio: number, pista: Pista, z: number): Vista {
+    return { x: (this.tela().largura - this.tapado.direita - PECA_LARGURA) / 2 - meio * z, y: this.pistaAVista(pista) ? this.vista.y : REGUA_ALTURA - pista.y0, z }
+  }
+
+  private pistaAVista({ y0, altura }: Pista): boolean {
+    return y0 + altura + this.vista.y <= this.tela().altura - PE && y0 + this.vista.y >= REGUA_ALTURA
+  }
+
   /**
-   * Outro nível de zoom, em volta do evento aberto; sem ele, do que está mais
-   * perto do meio: chegar perto de um trecho sem evento mostraria só espaço.
+   * Outro nível de zoom, em volta do evento aberto. Sem ele, vai ao evento mais
+   * perto de onde se olha que tenha a data até esse detalhe (em Meses, o que tem
+   * mês), com os vizinhos que couberem: o meio da tela pode ser um vazio, e
+   * chegar perto dele mostraria só espaço. Quem vê a linha inteira não olha para
+   * ponto nenhum: aí vale o Hoje, se há.
    */
-  vistaNoNivel(z: number, abertoId: string | null): Vista {
+  vistaNoNivel(nivel: DetalheDaData, zDoNivel: number, abertoId: string | null): Vista {
     const { largura } = this.tela()
+    const z = Math.max(zDoNivel, this.vistaInteira().z * MAIS_PERTO_QUE_INTEIRA)
+    const livre = largura - this.tapado.direita
     const aberta = abertoId === null ? null : this.pecaDoEvento(abertoId)
-    const doMeio = (posta: PecaPosta) => Math.abs(posta.xNoZoom + this.vista.x - largura / 2)
-    const posta = aberta === null ? [...this.postas.values()].sort((a, b) => doMeio(a) - doMeio(b))[0] : this.postas.get(aberta)
-    if (posta === undefined) return { ...this.vista, z }
-    const naTela = entre(posta.xNoZoom + this.vista.x, largura * 0.2, Math.max(largura * 0.2, largura - this.tapado.direita - PECA_LARGURA - 24))
-    return { x: naTela - posta.x * z, y: this.vista.y, z }
+    const posta = aberta === null ? undefined : this.postas.get(aberta)
+    if (posta !== undefined) {
+      const naTela = entre(posta.xNoZoom + this.vista.x, largura * 0.2, Math.max(largura * 0.2, livre - PECA_LARGURA - 24))
+      return { x: naTela - posta.x * z, y: this.vista.y, z }
+    }
+    // Já está aqui e há o que ver: outro clique não escorrega a vista.
+    if (Math.abs(this.vista.z - z) < 0.01 && this.temEventoAVista()) return this.vista
+    const hoje = this.vendoTudo() && this.regua !== null && this.regua.hoje !== null ? xDaData(this.regua, this.regua.hoje) : null
+    const deOnde = hoje ?? ((livre - PECA_LARGURA) / 2 - this.vista.x) / this.vista.z
+    const aVista = this.pistas.filter((pista) => this.pistaAVista(pista))
+    const detalhes: readonly DetalheDaData[] = nivel === 'dias' ? ['dias', 'meses', 'anos'] : [nivel, 'anos']
+    for (const detalhe of detalhes) {
+      for (const pistas of [aVista, this.pistas]) {
+        const alvo = maisPertoDe(pistas.flatMap((pista) => pista.pecas.map((peca) => ({ ...peca, pista }))), detalhe, deOnde)
+        if (alvo === null) continue
+        const vizinhos = (pistas === aVista ? aVista : [alvo.pista]).flatMap(({ pecas }) => pecas.map(({ x }) => x))
+        return this.vistaEm(meioComVizinhos(vizinhos, alvo.x, Math.max(0, livre - PECA_LARGURA - AR_DO_GRUPO * 2) / z), alvo.pista, z)
+      }
+    }
+    return { ...this.vista, z }
   }
 
   /** De perto o bastante para separar estes eventos; `null` = estão todos na mesma data. */

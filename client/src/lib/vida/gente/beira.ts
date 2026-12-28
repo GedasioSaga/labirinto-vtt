@@ -1,13 +1,15 @@
 import type { MapData } from '../../../types/map'
 import { sementesDasPortas } from '../../../regras/vida/alcanceDaSala'
-import { type AceitaPonto, cruzaBarreira, pontoLivre, pontoQueServe, type SalaDaVida } from '../sala'
+import type { RuaViva, SaidaDaRua } from '../../../regras/populacao/rua/ruaViva'
+import { type AceitaPonto, cruzaBarreira, pontoLivre, pontoQueServe, type SalaDaVida, sortearPontoNaSala } from '../sala'
 import type { Ponto, Sorte } from '../tipos'
 
 /**
  * A BEIRA DA SALA (B8, os eventos da cidade): por onde a gente chega e vai embora quando um jogador está olhando. Ninguém
  * aparece nem some no meio da praça: entra e sai a pé, por uma porta do contorno ou por um pedaço dele sem parede. A porta
  * secreta e a trancada não contam: ver alguém sair de uma parede contaria o segredo ao jogador. Na rua pintada (B5), a beira
- * são as saídas dela: as pontas, e não os lados (`regras/populacao/rua/ruaViva.ts`). Puro.
+ * são as saídas dela, a beira do mapa e a porta que dá para ela (`regras/populacao/rua/ruaViva.ts`): a pintura que acaba no
+ * meio do mapa não é saída, porque a jogadora veria a pessoa sumir ali. Puro.
  */
 
 /** Quantos pedaços do contorno são sorteados a cada pergunta. */
@@ -37,12 +39,36 @@ function pedacoAberto(sala: SalaDaVida, folga: number, sorte: Sorte, aceita: Ace
   return null
 }
 
-/** Entre quantas saídas da rua quem está de passagem escolhe a mais longe dele. */
+/** Quantas saídas da rua se olham a cada pergunta: a praça na beira do mapa tem centenas, e cada uma paga a conta da vista. */
+const SAIDAS_SORTEADAS = 12
+/** Entre quantas delas quem está de passagem escolhe a mais longe dele. */
 const SAIDAS_OLHADAS = 4
+/** Tentativas de achar na rua sem saída um ponto que ninguém veja, para quem chega. */
+const TENTATIVAS_FORA_DA_VISTA = 8
+/** Até isto da beira do mapa, em casas, ele está saindo a pé para fora: some ali mesmo que alguém veja. */
+const NA_BEIRA_DO_MAPA_CASAS = 0.6
+
+const umDe = <T>(lista: readonly T[], sorte: Sorte): T | null => lista[Math.min(lista.length - 1, Math.floor(sorte() * lista.length))] ?? null
+
+/** O ponto está junto da beira do mapa. */
+export function naBeiraDoMapa(map: MapData, p: Ponto): boolean {
+  return Math.min(p.x, p.y, map.width * map.grid - p.x, map.height * map.grid - p.y) <= NA_BEIRA_DO_MAPA_CASAS * map.grid
+}
+
+/** Até `SAIDAS_SORTEADAS` saídas, sem repetir. */
+function algumas(saidas: readonly SaidaDaRua[], sorte: Sorte): readonly SaidaDaRua[] {
+  if (saidas.length <= SAIDAS_SORTEADAS) return saidas
+  const vistas = new Set<SaidaDaRua>()
+  for (let k = 0; k < SAIDAS_SORTEADAS; k += 1) {
+    const saida = umDe(saidas, sorte)
+    if (saida !== null) vistas.add(saida)
+  }
+  return [...vistas]
+}
 
 /** Uma saída da rua; com `longeDe`, a mais longe de umas poucas: quem passa atravessa a rua, e não volta por onde entrou. */
-function saidaDaRua(saidas: readonly Ponto[], sorte: Sorte, longeDe: Ponto | undefined): Ponto | null {
-  const sortear = (): Ponto | null => saidas[Math.min(saidas.length - 1, Math.floor(sorte() * saidas.length))] ?? null
+function saidaMaisLonge(saidas: readonly Ponto[], sorte: Sorte, longeDe: Ponto | undefined): Ponto | null {
+  const sortear = (): Ponto | null => umDe(saidas, sorte)
   let escolhida = sortear()
   if (longeDe === undefined) return escolhida
   const longe = (p: Ponto | null): number => (p === null ? -1 : Math.hypot(p.x - longeDe.x, p.y - longeDe.y))
@@ -54,16 +80,35 @@ function saidaDaRua(saidas: readonly Ponto[], sorte: Sorte, longeDe: Ponto | und
 }
 
 /**
+ * Por onde sair da rua agora: antes o que ninguém vê; à vista, só a beira do mapa. `null` = não há saída que sirva, e ele fica:
+ * sumir diante da jogadora, mesmo numa porta fechada, é o que ela estranha.
+ */
+function saidaDaRuaAgora({ saidas }: RuaViva, sorte: Sorte, aceita: AceitaPonto | undefined, aVista: ((p: Ponto) => boolean) | undefined, longeDe?: Ponto): Ponto | null {
+  const servem = algumas(saidas, sorte).filter((s) => aceita === undefined || aceita(s.ponto))
+  const semNinguem = servem.filter((s) => aVista?.(s.ponto) !== true)
+  const lista = semNinguem.length > 0 ? semNinguem : servem.filter((s) => s.onde === 'mapa')
+  return saidaMaisLonge(lista.map((s) => s.ponto), sorte, longeDe)
+}
+
+/** Por onde quem falta chega à rua: uma saída dela; senão um ponto que ninguém vê; e só então, à vista, uma ponta da pintura. */
+export function chegadaNaRua(sala: SalaDaVida, rua: RuaViva, folga: number, sorte: Sorte, aceita: AceitaPonto | undefined, aVista: (p: Ponto) => boolean): Ponto | null {
+  const saida = saidaDaRuaAgora(rua, sorte, aceita, aVista)
+  if (saida !== null) return saida
+  for (let k = 0; k < TENTATIVAS_FORA_DA_VISTA; k += 1) {
+    const ponto = sortearPontoNaSala(sala, folga, sorte, aceita)
+    if (ponto !== null && !aVista(ponto)) return ponto
+  }
+  return umDe(rua.pontas.filter((p) => aceita === undefined || aceita(p)), sorte)
+}
+
+/**
  * Por onde entrar ou sair da sala agora, sorteado entre as portas do contorno e os pedaços abertos dele; antes os que ninguém
  * vê (`aVista`). `aceita` = o que se alcança (quem sai, do ponto em que está; quem chega, da porta). `null` = não há beira que
- * sirva (sala toda fechada): quem chama faz como fazia. `longeDe`: só na rua, quem está de passagem prefere a ponta longe dali.
+ * sirva (sala toda fechada): quem chama faz como fazia. Na rua, a saída dela (`saidaDaRuaAgora`); `longeDe`: só ali, quem está
+ * de passagem prefere a saída longe dele.
  */
 export function pontoDaBeira(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, aceita?: AceitaPonto, aVista?: (p: Ponto) => boolean, longeDe?: Ponto): Ponto | null {
-  if (sala.rua !== undefined) {
-    const saidas = sala.rua.saidas.map((s) => s.ponto).filter((p) => aceita === undefined || aceita(p))
-    const semNinguem = aVista === undefined ? [] : saidas.filter((p) => !aVista(p))
-    return saidaDaRua(semNinguem.length > 0 ? semNinguem : saidas, sorte, longeDe)
-  }
+  if (sala.rua !== undefined) return saidaDaRuaAgora(sala.rua, sorte, aceita, aVista, longeDe)
   const pontos = sementesDasPortas(map, sala, (p) => pontoLivre(sala, p, folga), (porta) => porta.secret !== true && !porta.locked).filter((p) => aceita === undefined || aceita(p))
   for (let k = 0; k < PEDACOS_SORTEADOS; k += 1) {
     const ponto = pedacoAberto(sala, folga, sorte, aceita)

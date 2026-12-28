@@ -12,15 +12,17 @@ import { mesmasBarreiras, paredesDaRua, paredesEmCimaDe } from './paredesDaRua'
 
 /*
  * ANDAR NA RUA (Cidade viva, B5): o que o passo da gente precisa saber de uma rua pintada. No lugar do contorno da Sala, as
- * casas; no lugar das portas, as saídas (as pontas da rua, a volta da praça). `lib/vida/sala.ts` põe isto dentro da
- * `SalaDaVida`, e o resto da vida (susto, senta, fila, feira) anda aqui sem saber que é rua.
+ * casas; no lugar das portas, as saídas: a beira do mapa e a porta destrancada que dá para a rua. `lib/vida/sala.ts` põe isto
+ * dentro da `SalaDaVida`, e o resto da vida (susto, senta, fila, feira) anda aqui sem saber que é rua.
  *
  * De `lib/vida/sala.ts` só vêm tipos, por `alcanceDaSala.ts`: ele é que lê a rua, e o contrário fecharia um ciclo.
  */
 
+/** Por onde se sai da rua de verdade: a pé para fora do mapa, ou por uma porta que só tem rua de um lado. */
 export interface SaidaDaRua {
   readonly ponto: Ponto
   readonly pedaco: number
+  readonly onde: 'mapa' | 'porta'
 }
 
 export interface RuaViva {
@@ -35,6 +37,8 @@ export interface RuaViva {
   /** O meio da casa mais perto do centro: o que se assiste, onde a câmera vai. */
   readonly meio: Ponto
   readonly saidas: readonly SaidaDaRua[]
+  /** As pontas da pintura: por onde se chega à vista quando não há saída nem canto que ninguém veja. Ninguém sai por elas. */
+  readonly pontas: readonly Ponto[]
   readonly alcance: AlcanceDaSala
   readonly dentro: (p: Ponto) => boolean
   /** As barreiras que podem tocar a caixa. */
@@ -43,8 +47,10 @@ export interface RuaViva {
 
 /** O pedaço solto com menos casas que isto não recebe ninguém. */
 const MENOR_PEDACO = 4
-/** Só é saída a casa de borda a pelo menos esta parte da maior distância do meio: as pontas da rua, e a volta toda da praça. */
+/** Só é ponta a casa de borda a pelo menos esta parte da maior distância do meio: as pontas da rua, e a volta toda da praça. */
 const PARTE_DA_PONTA = 0.75
+/** O ponto da saída fica a isto da beira do mapa ou, além da folga do corpo, da porta, em casas. */
+const JUNTO_DA_SAIDA_CASAS = 0.1
 const SEM_PAREDES: readonly Wall[] = []
 /** Os vizinhos: retos e, depois, diagonais. */
 const RETOS: readonly (readonly [number, number])[] = [[1, 0], [0, 1], [-1, 0], [0, -1]]
@@ -221,7 +227,7 @@ function daParaFora(map: MapData, q: Quadro, i: number, { terreno }: CasasQueVal
     const naBeiraDoMapa = c < 0 || l < 0 || c >= map.width || l >= map.height
     if (!naBeiraDoMapa && terreno.recusa(c, l, lugar) !== null && terreno.recusa(c, l, 0) !== null) return false
     const [a, b] = [meioDaCasa(q, i), { x: (c + 0.5) * q.grid, y: (l + 0.5) * q.grid }]
-    // A porta do pátio murado é saída; a secreta e a trancada são parede (`papelDaParede`): sair por elas contaria o segredo.
+    // A porta do pátio murado também dá para fora; a secreta e a trancada são parede (`papelDaParede`).
     return !perto(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y))
       .some((w) => papelDaParede(w) !== 'porta' && segmentsIntersect(a, b, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }))
   })
@@ -241,7 +247,7 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
 
   // Os pedaços ligados e as pontas de cada um.
   const pedacoDaCasa = new Int32Array(q.rua.length)
-  const pedacos: { numero: number; casas: number[]; saidas: SaidaDaRua[] }[] = []
+  const pedacos: { numero: number; casas: number[]; pontas: Ponto[] }[] = []
   let numero = 0
   for (let i = 0; i < rede.anda.length; i += 1) {
     if (rede.anda[i] !== 1 || pedacoDaCasa[i] !== 0) continue
@@ -259,17 +265,17 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
     // O miolo da torre posta em cima da rua não é rua: fechado pelo contorno dela, daria uma "saída" por dentro.
     if (casas.length >= MENOR_PEDACO && paredesEmCimaDe(map, piso, meioDaCasa(q, i)).length > 0) continue
     if (casas.length < MENOR_PEDACO) {
-      pedacos.push({ numero, casas, saidas: [] })
+      pedacos.push({ numero, casas, pontas: [] })
       continue
     }
     const soma = casas.reduce((s, j) => ({ x: s.x + meioDaCasa(q, j).x, y: s.y + meioDaCasa(q, j).y }), { x: 0, y: 0 })
     const doMeio = degrausDe(q, rede, [maisPertoDe(q, casas, soma.x / casas.length, soma.y / casas.length)])
     const bordas = casas.filter((j) => daParaFora(map, q, j, validas, perto))
     const maior = bordas.reduce((m, j) => Math.max(m, doMeio[j] ?? 0), 0)
-    pedacos.push({ numero, casas, saidas: bordas.filter((j) => (doMeio[j] ?? 0) >= maior * PARTE_DA_PONTA).map((j) => ({ ponto: meioDaCasa(q, j), pedaco: numero })) })
+    pedacos.push({ numero, casas, pontas: bordas.filter((j) => (doMeio[j] ?? 0) >= maior * PARTE_DA_PONTA).map((j) => meioDaCasa(q, j)) })
   }
   const maiorPedaco = pedacos.reduce((m, p) => (p.casas.length > (m?.casas.length ?? 0) ? p : m), pedacos[0])
-  const valem = pedacos.filter((p) => p === maiorPedaco || p.saidas.length > 0)
+  const valem = pedacos.filter((p) => p === maiorPedaco || p.pontas.length > 0)
   const numerosQueValem = new Set(valem.map((p) => p.numero))
   const andaveis = valem.flatMap((p) => p.casas)
 
@@ -304,6 +310,35 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
     },
   }
 
+  /** A pé para fora do mapa: as casas da rua na beira dele, sem parede no meio. */
+  const largura = map.width * grid
+  const altura = map.height * grid
+  const pelaBeira = andaveis.flatMap((i): SaidaDaRua[] => {
+    const m = meioDaCasa(q, i)
+    for (const [dc, dl] of RETOS) {
+      const fora = { x: m.x + dc * grid, y: m.y + dl * grid }
+      if (fora.x > 0 && fora.y > 0 && fora.x < largura && fora.y < altura) continue
+      if (perto(Math.min(m.x, fora.x), Math.min(m.y, fora.y), Math.max(m.x, fora.x), Math.max(m.y, fora.y)).some((w) => segmentsIntersect(m, fora, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }))) continue
+      const junto = JUNTO_DA_SAIDA_CASAS * grid
+      const naBeira = { x: dc === 0 ? m.x : dc < 0 ? junto : largura - junto, y: dl === 0 ? m.y : dl < 0 ? junto : altura - junto }
+      return [{ ponto: livre(naBeira) ? naBeira : m, pedaco: pedacoDaCasa[i] ?? 0, onde: 'mapa' }]
+    }
+    return []
+  })
+  /** Pela porta da casa ou do pátio. A secreta e a trancada são parede (`papelDaParede`): sair por elas contaria o segredo. */
+  const pelaPorta = barreiras.flatMap((w): SaidaDaRua[] => {
+    const comprimento = Math.hypot(w.x2 - w.x1, w.y2 - w.y1)
+    if (papelDaParede(w) !== 'porta' || comprimento === 0) return []
+    const [nx, ny] = [(w.y1 - w.y2) / comprimento, (w.x2 - w.x1) / comprimento]
+    const aLado = (lado: number, longe: number): Ponto => ({ x: (w.x1 + w.x2) / 2 + nx * lado * longe, y: (w.y1 + w.y2) / 2 + ny * lado * longe })
+    const lados = [1, -1].filter((lado) => dentro(aLado(lado, grid / 2)))
+    const lado = lados[0]
+    if (lado === undefined || lados.length > 1) return []
+    const ponto = aLado(lado, folgaDaParede(corpo, grid) + JUNTO_DA_SAIDA_CASAS * grid)
+    const pedaco = livre(ponto) ? pedacosDe(ponto).find((n) => numerosQueValem.has(n)) : undefined
+    return pedaco === undefined ? [] : [{ ponto, pedaco, onde: 'porta' }]
+  })
+
   const [x0, y0] = [(q.c0 + 1) * grid, (q.l0 + 1) * grid]
   const [x1, y1] = [(q.c0 + q.colunas - 1) * grid, (q.l0 + q.linhas - 1) * grid]
   const centro = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
@@ -317,7 +352,8 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
     quantas: validas.casas.length,
     pontos: andaveis.map((i) => meioDaCasa(q, i)),
     meio: doCentro < 0 ? centro : meioDaCasa(q, doCentro),
-    saidas: valem.flatMap((p) => p.saidas),
+    saidas: [...pelaBeira, ...pelaPorta],
+    pontas: valem.flatMap((p) => p.pontas),
   }
 }
 

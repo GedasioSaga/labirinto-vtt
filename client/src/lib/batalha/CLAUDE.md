@@ -1,7 +1,7 @@
 # client/src/lib/batalha: as regras da batalha One Piece
 
 ## O que mora aqui
-Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem store. São 197 arquivos `.ts` fora os testes, contando as subpastas (`rg --files -g '*.ts' -g '!*.test.ts' | wc -l`).
+Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem store. São 201 arquivos `.ts` fora os testes, contando as subpastas (`rg --files -g '*.ts' -g '!*.test.ts' | wc -l`).
 - `combate.ts` (771): os tipos do golpe, da reação, do contra-ataque e do estado de combate de cada personagem. É fachada: reexporta tudo de `doCombate/` (importe de `combate.ts`, como sempre):
   - `pedidos.ts` (a passiva, a evolução, o alvo, `PedidoDeAcao`, `PedidoDeReacao`, o ajuste e o contador);
   - `invocacao.ts` (o pedido, a pendência, `InvocadoNaBatalha` e os tetos da invocação);
@@ -17,7 +17,8 @@ Lógica pura da batalha do sistema padrão (One Piece). Não tem tela, rede nem 
   - `reacao.ts` (`rolarReacao`, `resolverAlvo`, `passarSemDano`, `golpePendente`), `textos.ts` (o texto do registro, nunca HP, SP nem custo), `npc.ts` (`sugestaoParaNpc`, `danoSugeridoDoAtaque`).
 - Turnos e ordem: `turnos.ts`, `ordemDosAlvos.ts`, `foraDaVez.ts`.
 - Reação e esquiva: `reacao.ts`, `reacaoComTecnica.ts`, `disputa.ts`, `disputaNoUso.ts`.
-- Área, mira e alcance: `area.ts` (`LadoDaMira`), `alcance/` (casas, forma, quem entra), `alcanceDoCartao.ts`, `alcanceNoCampo.ts`, `zona.ts`.
+- O dano que uma condição corta (Intangível): `anulacaoNoGolpe.ts` (o golpe e a reação) e `anulaDosSelos.ts` (28/12/2026: a parte que só olha os selos, que a mira da tela chama também). A tela nunca faz essa conta por fora.
+- Área, mira e alcance: `area.ts` (`LadoDaMira`), `alcance/` (casas, forma, quem entra; quem fica fora é `todosForaDasCasas`, e a recusa do host, `foraDasCasas`, sai dela), `alcanceDoCartao.ts`, `alcanceNoCampo.ts`, `zona.ts`.
 - Recursos e efeitos: `passivas.ts`, `selos.ts`, `condicoes.ts`, `transformacao.ts`, `invocacao.ts`, `agarrao.ts`, `judge.ts`, `equipes.ts`, `recursosDaBatalha.ts`.
   - `passivas.ts` (842) é fachada: reexporta os públicos de `daPassiva/` (importe de `passivas.ts`, como sempre): `gatilho.ts` (o gatilho da passiva de texto, as chaves em `lembradas` e o texto da tira) e `seloEPorTurno.ts` (o alvo, o selo sugerido, o efeito "a cada turno", as opções do Ativar e o que a M2 tira da peça Liga à mão). Fica em `passivas.ts`: a tira, os selos e lembretes na luta, a regra do pedido, o Tempo e a passiva montada com os gatilhos das peças.
   - `invocacao.ts` (806) é fachada: reexporta os públicos de `daInvocacao/` (importe de `invocacao.ts`, como sempre): `emCampo.ts` (quem está em campo, o Ultra, o nome numerado, os temporários) e `bando.ts` (a carta do bando, os erguidos, os bandos vazios, as ações do invocado). Fica em `invocacao.ts`: a leitura das opções, o pedido e o colocar no mapa.

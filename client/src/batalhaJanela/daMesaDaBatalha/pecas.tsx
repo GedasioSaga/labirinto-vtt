@@ -60,13 +60,16 @@ export function Barra({ recurso }: { recurso: RecursoNoEspelho }) {
   )
 }
 
-/** As barrinhas da linha da ordem (as duas primeiras: HP e SP, PV e Ki). */
+/** Quantas barrinhas cabem na linha da ordem: HP, SP e Escudo; PV e Ki. */
+const BARRAS_NA_LINHA = 3
+
+/** As barrinhas da linha da ordem. */
 export function Mini({ recursos }: { recursos: readonly RecursoNoEspelho[] }) {
-  const duas = recursos.slice(0, 2)
-  if (duas.length === 0) return <span className="mb-mini" />
+  const barras = recursos.slice(0, BARRAS_NA_LINHA)
+  if (barras.length === 0) return <span className="mb-mini" />
   return (
     <span className="mb-mini">
-      {duas.map((recurso) => (
+      {barras.map((recurso) => (
         <span key={recurso.rotulo} className="mb-mini__par" data-tom={recurso.tom} aria-hidden="true">
           <i>
             <span style={{ transform: `scaleX(${parteDe(recurso)})` }} />
@@ -74,7 +77,7 @@ export function Mini({ recursos }: { recursos: readonly RecursoNoEspelho[] }) {
           <em>{recurso.atual}</em>
         </span>
       ))}
-      <span className="mb-sr">{duas.map((recurso) => `${recurso.rotulo} ${recurso.atual} de ${recurso.maximo}`).join(', ')}</span>
+      <span className="mb-sr">{barras.map((recurso) => `${recurso.rotulo} ${recurso.atual} de ${recurso.maximo}`).join(', ')}</span>
     </span>
   )
 }

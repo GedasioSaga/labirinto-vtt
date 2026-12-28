@@ -345,7 +345,7 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     render('select', 'brush')
     act(() => botao('Opções de Objeto').click())
     expect(gruposDoMenu('Objeto')).toEqual(['Colocar', ...PARTES_DO_OBJETO])
-    expect(radiosDe('Objeto', 'Colocar').map((r) => r.getAttribute('aria-label'))).toEqual(['Móvel', 'Imagem'])
+    expect(radiosDe('Objeto', 'Colocar').map((r) => r.getAttribute('aria-label'))).toEqual(['Móvel', 'Imagem', 'Trilhos'])
     const radios = radiosDoObjeto()
     // Os 133 móveis de imagem das 8 salas (20/12/2026) têm a lista à parte (`moveisDeImagem.test.ts`): aqui, a conta e
     // o ícone emprestado de um parente. Os da arte nova (22/12/2026), a conta e o ícone próprio.

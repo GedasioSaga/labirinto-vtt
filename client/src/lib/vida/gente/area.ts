@@ -89,7 +89,13 @@ export function comGenteNaSala(map: MapData, salaId: string, nivel: NivelDaGente
 }
 
 /** O que o painel muda numa área (os campos que o mestre mexe). */
-export type MudancaDaArea = Partial<Pick<AreaDeGente, 'quantidade' | 'ligada' | 'fazer' | 'porHora' | 'susto' | 'roupaDoLugar' | 'balanco' | 'senta'>>
+export type MudancaDaArea = Partial<Pick<AreaDeGente, 'quantidade' | 'ligada' | 'fazer' | 'porHora' | 'susto' | 'roupaDoLugar' | 'balanco' | 'senta' | 'nome'>>
+
+/** A área com o nome aparado; vazio = sem nome, como a de antes. */
+function comNomeAparado({ nome = '', ...area }: AreaDeGente): AreaDeGente {
+  const aparado = nome.trim()
+  return aparado === '' ? area : { ...area, nome: aparado }
+}
 
 /** O mapa com a área mudada; área que não existe ou nada mudou: o mesmo mapa. */
 export function comAreaMudada(map: MapData, areaId: string, mudanca: MudancaDaArea): MapData {
@@ -97,7 +103,8 @@ export function comAreaMudada(map: MapData, areaId: string, mudanca: MudancaDaAr
   const i = gente.findIndex((a) => a.id === areaId)
   const antes = gente[i]
   if (antes === undefined) return map
-  const depois: AreaDeGente = { ...antes, ...mudanca }
+  const mudada: AreaDeGente = { ...antes, ...mudanca }
+  const depois = mudanca.nome === undefined ? mudada : comNomeAparado(mudada)
   if (JSON.stringify(depois) === JSON.stringify(antes)) return map
   return { ...map, gente: gente.map((a, k) => (k === i ? depois : a)) }
 }

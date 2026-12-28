@@ -44,6 +44,7 @@ export const TOOL_LABELS: Partial<Record<DrawingTool, string>> = {
   penhasco: 'Penhasco',
   barranco: 'Barranco',
   abismo: 'Abismo',
+  trilhos: 'Trilhos',
   texturas: 'Texturas',
   // 16/11/2026 (decisão do mestre, Fase 6): "Ambiente vira Clima" — "Ambiente da cena" é a luz do
   // período, e o mesmo nome para as duas confundia. O id continua 'neblina' (arquivos abrem igual).
@@ -85,6 +86,7 @@ export const SELECTION_LABELS: Record<SelectionKind, SelectionNoun> = {
   agua: { noun: 'água', gender: 'f' },
   barranco: { noun: 'risco de barranco', gender: 'm' },
   abismo: { noun: 'abismo', gender: 'm' },
+  trilho: { noun: 'trilho', gender: 'm' },
 }
 
 /** "Apagar sala selecionada", "Apagar token selecionado". */
@@ -140,7 +142,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   gas:
     'Pinte o gás no chão com o pincel (o tamanho e a cor no painel). Quando a ficha de um jogador entra no gás, a Caixa pergunta: dano, condição ou nada. Segure Alt, ou escolha Apagar no painel, para tirar o gás; Ctrl+Z desfaz a pincelada.',
   zona:
-    'Escolha a zona no painel (as zonas nascem na aba População do Livro). Fora das salas, pinte a rua, a praça ou o cais: a gente da zona anda ali. Sobre as salas, clique ou arraste: a sala com gente passa a seguir a zona e a vazia ganha a gente dela. Segure Alt, ou escolha Apagar no painel, para tirar; Ctrl+Z desfaz a pincelada inteira.',
+    'Escolha a zona no painel (as zonas nascem na aba População do Livro). Fora das salas, pinte a rua, a praça ou o cais: a gente da zona anda ali. Numa Sala, clique ou arraste: a sala inteira segue a zona, e a vazia ganha a gente dela. Segure Alt, ou escolha Apagar no painel, para tirar; Ctrl+Z desfaz a pincelada inteira.',
   conjunto:
     'Escolha no painel um conjunto que você salvou: o clique põe um; segure e arraste para pôr vários. Segure Alt para soltar fora da grade. Ctrl+Z desfaz a pincelada inteira.',
   // O painel da Poça (`PocaControls.tsx`) mostra esta mesma dica: um texto só, aqui.
@@ -152,6 +154,8 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Escolha um objeto no painel: o clique solta um; segure e arraste para espalhar vários (começando na terra, o spray fica na terra). Segure Alt (ou escolha Borracha no painel) para tirar.',
   barranco:
     'Dê parte alta e parte baixa ao mapa. Risco: arraste a beira e escolha o lado alto (F vira). Área alta: pinte o platô, e a borda vira barranco; começar dentro sobe mais um degrau, Alt desce. Rampa: clique no barranco para abrir a passagem. O barranco segura a ficha; a visão passa por cima.',
+  trilhos:
+    'Desenhar: arraste à mão, ou clique ponto a ponto; a curva sai suave. Comece na ponta de uma linha para continuá-la, ou no meio dela para fazer um desvio. Um clique numa linha a escolhe. Ponte, Túnel e Apagar trecho: arraste ao longo da linha. Delete apaga a escolhida. Os trilhos não seguram a ficha.',
   abismo:
     'Contornar: arraste em volta do buraco e nasce um abismo com a parede descendo para o escuro; clique nele para escolher, Delete apaga. Pincel: pinte para cavar, e segure Alt para tapar (tapar no meio deixa uma ilha). No painel, o fundo pode brilhar em brasa ou verde. Segura a ficha do jogador; a visão passa por cima.',
   penhasco:
@@ -207,6 +211,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   penhasco: 'Risque a costa onde quer o rochedo.',
   barranco: 'Risque a beira ou pinte a parte alta.',
   abismo: 'Contorne o buraco ou cave com o pincel.',
+  trilhos: 'Arraste para traçar a linha; clique nela para escolher.',
   texturas: 'Pinte a textura por cima do mapa.',
   neblina: 'Pinte o efeito do clima por cima do mapa.',
   agua: 'Trace a água ou a lava; clique nela para mexer.',
@@ -258,8 +263,9 @@ export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   // ZONA (Cidade viva, B4, 19/12/2026, decisão do Claude): o pincel de zona age sobre as salas e mora no botão Sala,
   // como o Gás entrou no botão da Poça: botão novo na barra pede refazer os degraus da largura (barraDeFerramentas.degraus.test.ts).
   sala: { label: 'Sala', tools: ['room', 'roomCircle', 'roomPolygon', 'roomFree', 'region', 'zona'] },
-  // O móvel desenhado e a imagem (Peça, B) são as duas maneiras de pôr um objeto.
-  objeto: { label: 'Objeto', tools: ['mobilia', 'prop'] },
+  // O móvel desenhado e a imagem (Peça, B) são as duas maneiras de pôr um objeto. TRILHOS (28/12/2026) mora aqui: botão novo na
+  // barra pede refazer os degraus da largura (barraDeFerramentas.degraus.test.ts).
+  objeto: { label: 'Objeto', tools: ['mobilia', 'prop', 'trilhos'] },
   // DESNÍVEL (Fase 6, 16/11/2026, decisão do mestre "Penhasco + Barranco"): uma ferramenta de desnível com
   // duas caras. Cada uma segue ferramenta própria, com o seu dado e a sua letra: o mapa salvo abre igual.
   // ABISMO (16/11/2026): a terceira cara, o buraco fundo (`lib/abismo.ts`).

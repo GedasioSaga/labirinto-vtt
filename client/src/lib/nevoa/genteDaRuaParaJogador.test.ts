@@ -1,6 +1,6 @@
 /**
- * A GENTE DA RUA NO RECORTE DA JOGADORA (Cidade viva, B5): chega só o ponto de quem ela vê, no piso dela. A pintura da rua, a
- * zona e quantos andam nela ficam no mestre.
+ * A GENTE DA RUA NO RECORTE DA JOGADORA (Cidade viva, B5): chega só o ponto de quem ela vê, no piso dela. A pintura da rua, o
+ * nome dela, a zona, as bancas anotadas e quantos andam nela ficam no mestre.
  */
 import { describe, expect, it } from 'vitest'
 import type { Casa } from '../../regras/gas'
@@ -15,7 +15,8 @@ import { genteParaJogador, POSICAO_POR_CASA, SEM_NUMEROS } from './genteParaJoga
 const G = 50
 const casas: Casa[] = Array.from({ length: 160 }, (_, i) => [i % 40, 8 + Math.floor(i / 40)])
 const terreo = comRuaPintada(createEmptyMap('m', 'Vila', 40, 20, G), 'z-segredo', { casas, piso: 0 }, false)
-const mapa: MapData = comRuaPintada(terreo, 'z-segredo', { casas, piso: 1 }, false)
+const semNome = comRuaPintada(terreo, 'z-segredo', { casas, piso: 1 }, false)
+const mapa: MapData = { ...semNome, gente: (semNome.gente ?? []).map((a) => ({ ...a, nome: 'Beco do Traidor' })), bancasDaFeira: [{ sala: 'rua-1', pedidas: 3, ids: ['banca-x'], casas: 160 }] }
 const [RUA, RUA_DE_CIMA] = (mapa.gente ?? []).map((a) => a.id)
 
 const naRua = (id: number, coluna: number, area: string | undefined): Figurante => ({ id, area: area ?? '', x: (coluna + 0.5) * G, y: 9.5 * G, ang: 0, angAlvo: null, vel: 1, alvo: null, caminho: null, proximo: 0, aguardando: false, esperaAte: 0, desisteEm: 0 })
@@ -35,6 +36,6 @@ describe('a gente da rua no recorte da jogadora', () => {
     // No 1º piso, só quem anda na rua de cima.
     expect(recorte(1).lista).toHaveLength(1)
     const dela = JSON.stringify([lista, filterMapForPlayer({ ...mapa, tokens: [ficha('ana', 3.5 * G, 9.5 * G)] }, 'p1', { ana: ['p1'] }, 500)])
-    expect(dela).not.toMatch(/mancha|bits|rua-|z-segredo|"gente"/)
+    expect(dela).not.toMatch(/mancha|bits|rua-|z-segredo|"gente"|Traidor|banca/)
   })
 })
