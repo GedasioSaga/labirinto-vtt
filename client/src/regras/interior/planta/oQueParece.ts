@@ -47,6 +47,8 @@ const MAIOR_PEQUENO = 8
 const MENOR_COZINHA = 9
 /** Do segundo quarto em diante, maior que isto, em casas, é sala. */
 const MAIOR_QUARTO = 40
+/** Acima disto o arranjo do quarto fica num canto e sobra chão vazio; a cozinha e a sala enchem (medido em 27/12/2026). */
+const MAIOR_QUARTO_CHEIO = 64
 
 const MODELO_DA_FAMILIA: Readonly<Partial<Record<FamiliaDoMovel, string>>> = { cama: QUARTO, cozinha: COZINHA, frio: COZINHA, banheiro: BANHEIRO, oficina: 'ferraria', animal: 'estabulo' }
 /** Os que dizem o cômodo e não estão nas famílias da régua, ou estão numa que não diz (o caixão não faz um templo). */
@@ -128,8 +130,12 @@ export function oQueParecem(map: MapaDasPistas, comodos: readonly ComodoAchado[]
   if (ja(COZINHA) === undefined && semPalpite().length >= 2) {
     const sala = ja(SALA)
     const servem = semPalpite().filter((c) => c.casas >= MENOR_COZINHA).sort(menorPrimeiro)
-    const colada = servem.find((c) => sala !== undefined && c.vizinhos.includes(sala.id)) ?? servem[0]
-    if (colada !== undefined) palpites.set(colada.id, { modelo: COZINHA, porque: { de: 'pertoDaSala' } })
+    // Só o menor serve de quarto: a cozinha vai para um dos grandes.
+    const doQuarto = ja(QUARTO) === undefined && servem.length > 1 && servem[0].casas <= MAIOR_QUARTO_CHEIO && servem[1].casas > MAIOR_QUARTO_CHEIO
+    const daCozinha = doQuarto ? servem.slice(1) : servem
+    const colada = daCozinha.find((c) => sala !== undefined && c.vizinhos.includes(sala.id))
+    const cozinha = colada ?? daCozinha[0]
+    if (cozinha !== undefined) palpites.set(cozinha.id, { modelo: COZINHA, porque: { de: colada === undefined ? 'resto' : 'pertoDaSala' } })
   }
   // Uma casa sem quarto é mais estranha que um quarto grande: o menor que sobra é quarto em qualquer tamanho.
   for (const c of semPalpite().sort(menorPrimeiro)) palpites.set(c.id, { modelo: c.casas <= MAIOR_QUARTO || ja(QUARTO) === undefined ? QUARTO : SALA, porque: { de: 'resto' } })

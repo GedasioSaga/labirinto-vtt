@@ -51,7 +51,7 @@ function porque(p: PorqueParece): string {
     case 'pequeno':
       return 'é pequeno'
     case 'pertoDaSala':
-      return 'tem tamanho de cozinha'
+      return 'fica ao lado da sala'
     case 'resto':
       return 'é o que sobra na casa'
   }

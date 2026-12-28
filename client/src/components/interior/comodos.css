@@ -49,10 +49,11 @@
   list-style: none;
 }
 
-/* O título e o palpite em cima; o modelo e o botão embaixo, na mesma linha em todos os cômodos. */
+/* O título e o palpite em cima; o modelo e o botão embaixo, na mesma linha em todos os cômodos. O botão tem a largura do
+   texto maior dele ("Outra versão"), para o nome do modelo não sair cortado no trilho de fábrica. */
 .lb-comodos__linha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  grid-template-columns: minmax(0, 1fr) 6rem;
   gap: 2px var(--lb-space-2);
   padding: var(--lb-space-2) 0;
   border-top: 1px solid var(--lb-color-line);
@@ -84,7 +85,8 @@
 .lb-comodos__linha > .lb-btn {
   min-height: 30px;
   margin-top: var(--lb-space-1);
-  padding: 0 var(--lb-space-2);
+  padding: 0 var(--lb-space-1);
+  font-size: var(--lb-font-size-sm);
 }
 
 /* Enquanto os cômodos saem um a um, os botões esperam sem perder o foco do teclado. */
