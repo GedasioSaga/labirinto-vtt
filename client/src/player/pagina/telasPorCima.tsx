@@ -11,7 +11,7 @@ import type { usarMedidaEConversa } from './usarMedidaEConversa'
 import { CenarioOverlay } from '../../cenario/CenarioOverlay'
 import { chaveDaRevelacao } from '../cenarioNaTela'
 import { AvisoDePistasNovas } from '../AvisoDePistasNovas'
-import { jogoPorCima } from '../AvisoDeViagem'
+import { jogoDeTelaCheia, jogoPorCima } from '../AvisoDeViagem'
 import { DancaOverlay } from '../../minigames/danca/tela/DancaOverlay'
 import { AlquimiaOverlay } from '../../minigames/alquimia/tela/AlquimiaOverlay'
 import { CassinoOverlay } from '../../minigames/cassino/tela/CassinoOverlay'
@@ -169,6 +169,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
         <ReconnectingOverlay
           info={state.reconnecting}
           comJogo={jogoPorCima(state)}
+          comVeu={!jogoDeTelaCheia(state)}
           abaixoDoPlacar={state.bolha !== undefined || state.fogo !== undefined}
           onRetry={state.cassino !== undefined && !state.cassino.perguntando ? undefined : () => connection.retryNow()}
         />

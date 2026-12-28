@@ -1,5 +1,5 @@
 /*
- * A CONEXÃO CAIU E ESTÁ VOLTANDO SOZINHA. Sem jogo aberto, o mapa fica embaixo, esmaecido, e o véu segura o toque: mexer a
+ * A CONEXÃO CAIU E ESTÁ VOLTANDO SOZINHA. Com o mapa à vista, ele fica embaixo, esmaecido, e o véu segura o toque: mexer a
  * ficha agora não chegaria ao mestre. O cartão mora acima de tudo que abre por cima do mapa: antes ficava no andar do véu, e
  * um minigame (10000) o tapava (28/12/2026). Os andares do alto: a janela do puzzle 10001, "Ver como é" 12000, o aviso da
  * viagem 12001, a narração 12002, e este.
@@ -16,6 +16,12 @@
   z-index: 40;
   background: rgba(0, 0, 0, 0.55);
   animation: pp-reconnecting-in 200ms ease-out;
+}
+
+/* A partida de mesa é uma janela, ou a pílula dela, e o mapa em volta fica à vista: o véu segura o mapa e tudo o que ele já
+   segurava, e a partida (30) sobe um andar acima dele, para a mão dela continuar livre. */
+body:has(.pp-reconnecting__veu) .pp-jogo-de-mesa {
+  z-index: 41;
 }
 
 /* Não pega o clique: numa fechadura, que a página não sabe que está aberta, o cartão fica por cima e a jogada segue. */
