@@ -18,14 +18,19 @@
 /* A escolha */
 .pr-troca { display: flex; flex-direction: column; gap: var(--lb-space-4); }
 .pr-troca > .pr-aviso { margin: 0; }
+/* Quem vai ver a troca. É informação, e não erro: latão, para o vermelho continuar sendo só do que não deu certo. */
+.pr-troca__quem-ve {
+  margin: 0; padding: var(--lb-space-2) var(--lb-space-3); border-left: 2px solid var(--lb-color-brass); border-radius: 0 var(--lb-radius-sm) var(--lb-radius-sm) 0;
+  background: var(--lb-color-brass-soft); color: var(--lb-color-parchment); font: 400 var(--lb-font-size-sm)/var(--lb-font-leading-normal) var(--lb-font-sans);
+}
 .pr-troca__arquivo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lb-space-2); }
 .pr-troca__ajuda { margin: 0; color: var(--lb-color-parchment-dim); font: 400 var(--lb-font-size-sm)/var(--lb-font-leading-normal) var(--lb-font-sans); }
-.pr-troca .gr-bt[aria-disabled='true'], .pr-troca__miniatura[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+:is(.pr-troca, .pr-no-boneco) .gr-bt[aria-disabled='true'], .pr-troca__miniatura[aria-disabled='true'] { opacity: 0.45; cursor: default; }
 
 .pr-troca__titulo { margin: 0 0 var(--lb-space-2); color: var(--lb-gr-gravado-forte); font: 400 var(--lb-font-size-lg)/1.25 var(--lb-font-display); }
 /* Muitas imagens rolam aqui dentro: o "Tirar o retrato" continua à vista embaixo delas. */
 .pr-troca__grade {
-  list-style: none; margin: 0; padding: 3px; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--lb-space-2);
+  list-style: none; margin: 0 -3px; padding: 3px; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--lb-space-2);
   max-height: 260px; overflow: auto;
 }
 .pr-troca__miniatura {

@@ -163,12 +163,12 @@ function EscolhaDoRetrato({ verbete, forma, aoTrocar, aoTerminar }: EscolhaDoRet
   }, [])
 
   const aviso = aVista && (
-    <p className="pr-aviso" role="note">
+    <p className="pr-troca__quem-ve" role="note">
       {forma.retrato === undefined ? JA_MOSTRADA : JA_VEEM}
     </p>
   )
   const erro = motivo !== null && (
-    <p className="pr-aviso pr-troca__motivo" role="alert">
+    <p className="pr-aviso" role="alert">
       {motivo}
     </p>
   )
@@ -295,6 +295,12 @@ type AndamentoDoBoneco = { readonly t: 'nada' } | { readonly t: 'oferece'; reado
 export function UsarNoBoneco({ verbeteId, formaId }: { verbeteId: string; formaId: string }) {
   const [andamento, setAndamento] = useState<AndamentoDoBoneco>({ t: 'nada' })
   const vivo = useRef(true)
+  const texto = useRef<HTMLParagraphElement>(null)
+  // O botão sai da tela quando a troca dá certo: o foco fica no aviso, e o Tab segue dali.
+  const trocou = andamento.t === 'trocou'
+  useEffect(() => {
+    if (trocou) texto.current?.focus({ preventScroll: true })
+  }, [trocou])
   useEffect(() => {
     vivo.current = true
     void haBonecoNoMapa({ verbeteId, formaId }).then((motivo) => {
@@ -306,18 +312,19 @@ export function UsarNoBoneco({ verbeteId, formaId }: { verbeteId: string; formaI
   }, [verbeteId, formaId])
   if (andamento.t === 'nada') return null
   const usar = async () => {
+    if (andamento.t !== 'oferece') return
     setAndamento({ t: 'trocando' })
     const motivo = await porRetratoNoBoneco({ verbeteId, formaId })
     if (vivo.current) setAndamento(motivo === null ? { t: 'trocou' } : { t: 'oferece', motivo })
   }
   return (
     <div className="pr-no-boneco">
-      <p className="pr-no-boneco__texto" role="status">
-        {andamento.t === 'trocou' ? 'O boneco agora usa este retrato. Ctrl+Z no mapa desfaz.' : 'O boneco no mapa continua com a imagem de antes. Quem vê o boneco passa a ver este retrato.'}
+      <p ref={texto} className="pr-no-boneco__texto" role="status" tabIndex={-1}>
+        {trocou ? 'O boneco agora usa este retrato. Ctrl+Z no mapa desfaz.' : 'O boneco no mapa continua com a imagem de antes. Quem vê o boneco passa a ver este retrato.'}
         {andamento.t === 'oferece' && andamento.motivo !== null && <span className="pr-no-boneco__motivo">{andamento.motivo}</span>}
       </p>
-      {andamento.t !== 'trocou' && (
-        <button type="button" className="gr-bt gr-bt--p gr-bt--latao" disabled={andamento.t === 'trocando'} onClick={() => void usar()}>
+      {!trocou && (
+        <button type="button" className="gr-bt gr-bt--p gr-bt--latao" aria-disabled={andamento.t === 'trocando' || undefined} onClick={() => void usar()}>
           {andamento.t === 'trocando' ? 'Trocando…' : 'Usar também no boneco'}
         </button>
       )}
