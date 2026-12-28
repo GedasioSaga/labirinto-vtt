@@ -790,7 +790,8 @@ export const useArenaStore = create<ArenaState>()((set, get) => {
           trilha: antes.trilhas[tokenId],
           dentroDasZonas: Object.fromEntries((antes.turnos.zonas ?? []).map((zona) => [zona.id, zona.dentro])),
           gasto: gastoDoAndar(antes.turnos, depois.turnos),
-          linhas: depois.registro.filter((linha) => linha.seq >= seq).map((linha) => linha.id),
+          // A linha sozinha (a aura, a zona sem teste) fica de fora: ao voltar a ficha, elas se acertam de novo.
+          linhas: depois.registro.filter((linha) => linha.seq >= seq && linha.causa !== 'sozinha').map((linha) => linha.id),
           apos: proximoSeq(depois.registro),
         })
       }

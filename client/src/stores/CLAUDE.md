@@ -74,6 +74,7 @@ O estado vivo do app do mestre, em stores zustand.
   - `batalha/doNucleo/rastro.ts`: o `rastrear` e o `anotarAcao` do núcleo (REQUISITOS B3). Recebe a mesa e o `empilharGatilho`: a fila dos gatilhos continua no `nucleo.ts`, que a dispara no `avisarQuemCaiu` e a esvazia no `recusarAcao`.
   - `batalha/daVez/condicoesDaVez.ts`: o que a condição de cada selo faz sozinha na vez (REWORK DAS CONDIÇÕES, E5). O `comecarAVez` do `vez.ts` a chama. Ali também mora o "Dano a céu aberto" da chuva de fogo (mecânica 7): no começo da vez, `mesa.danoDoCeu` (na aventura, `mesaDaAventura.ts` pela regra `danoDoCeuNaFicha` de `regras/chuvaDeFogo.ts`; no balanceador, o valor da opção `chuvaDeFogo`), na mesma linha "Condições na vez" com desfazer.
   - `batalhaStore.ts` é a instância da aventura (`useBatalhaStore`, `ponteDaBatalha`).
+  - `batalha/causaDaLinha.ts` (`porCausaDoJogador`): caminho novo por onde um jogador mexe na batalha embrulha o pedido nele. A linha que sair em nome do mestre guarda a causa, e o Ctrl+Z dele não a tira. Já embrulham: `ponteDaBatalha`, o canhão da ponte do Dragon Ball, `batalha/passoDoJogador.ts` (o passo dele no mapa, com a armadilha em que pisa) e `batalha/desvioDosInvocados.ts`.
   - `batalhaSalvaNaMesa.ts` guarda a batalha salva.
 - Batalha Dragon Ball: `batalhaDBTStore.ts`.
 - Arena: `arenaStore.ts` e `arenaDBTStore.ts`.

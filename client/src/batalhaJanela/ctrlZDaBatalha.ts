@@ -1,6 +1,6 @@
 import { linhaParaDesfazer } from '../components/dbt/batalha/dadosDaBatalhaDBT'
 import type { LinhaDBT } from '../lib/dbt/batalha/tipos'
-import { fraseDoCtrlZ, quandoDosPassos, ultimaLinhaQueSeDesfaz, type ProximoCtrlZ } from '../regras/batalha/desfazerAUltima'
+import { ehGestoDoMestre, fraseDoCtrlZ, quandoDosPassos, ultimaLinhaQueSeDesfaz, vezJaJogada, type ProximoCtrlZ } from '../regras/batalha/desfazerAUltima'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../stores/batalhaStore'
@@ -70,21 +70,22 @@ function textoDoPasso(andaram: readonly Token[] | null): string {
   return andaram.length === 1 ? `${andaram[0].name.trim() || 'a ficha'} andou` : `${andaram.length} fichas andaram`
 }
 
-type LinhaDoMestre = Pick<LinhaDBT, 'id' | 'quando' | 'texto'> & { andou: readonly string[] }
+type LinhaDoMestre = Pick<LinhaDBT, 'id' | 'quando' | 'texto'> & { andou: readonly string[]; presa: boolean }
 
-/** A última linha da batalha da cena que o mestre escreveu e ainda se desfaz; `undefined` = a cena não tem batalha. */
+/** A última linha da batalha da cena que é gesto do mestre e ainda se desfaz; `undefined` = a cena não tem batalha. */
 function linhaDoMestre(sceneKey: string): LinhaDoMestre | null | undefined {
   const { cenas } = useBatalhaStore.getState()
   if (Object.hasOwn(cenas, sceneKey)) {
-    const linha = ultimaLinhaQueSeDesfaz(cenas[sceneKey].registro, { soDoMestre: true })
-    return linha === null ? null : { id: linha.id, quando: linha.quando, texto: linha.texto, andou: [] }
+    const { registro } = cenas[sceneKey]
+    const linha = ultimaLinhaQueSeDesfaz(registro, { soDoMestre: true })
+    return linha === null ? null : { id: linha.id, quando: linha.quando, texto: linha.texto, andou: [], presa: vezJaJogada(registro, linha) }
   }
   const cenasDBT = useBatalhaDBTStore.getState().cenas
   if (!Object.hasOwn(cenasDBT, sceneKey)) return undefined
   // No Dragon Ball só a última linha de pé se desfaz: se ela é de um jogador, o Ctrl+Z não mexe na batalha.
   const linha = linhaParaDesfazer(cenasDBT[sceneKey].registro)
-  if (linha === null || linha.autor.tipo !== 'mestre') return null
-  return { id: linha.id, quando: linha.quando, texto: linha.texto, andou: linha.tipo === 'movimento' ? linha.envolve.tokenIds : [] }
+  if (linha === null || !ehGestoDoMestre(linha)) return null
+  return { id: linha.id, quando: linha.quando, texto: linha.texto, andou: linha.tipo === 'movimento' ? linha.envolve.tokenIds : [], presa: false }
 }
 
 type Volta = ProximoCtrlZ & { linhaId: string | null }
@@ -94,7 +95,8 @@ export function proximoCtrlZ(sceneKey: string): Volta | null {
   const linha = linhaDoMestre(sceneKey)
   if (linha === undefined) return null
   const { map, past } = useMapStore.getState()
-  const naBatalha: Volta | null = linha === null ? null : { onde: 'batalha', texto: linha.texto, linhaId: linha.id }
+  // A vez presa para a tecla ali: pular para um passo do mapa de antes dela voltaria as coisas fora da ordem.
+  const naBatalha: Volta | null = linha === null ? null : linha.presa ? { onde: 'parado', texto: linha.texto, linhaId: null } : { onde: 'batalha', texto: linha.texto, linhaId: linha.id }
   if (past.length === 0) return naBatalha
   const passo = quando[past.length - 1] ?? 0
   const andaram = soAndaram(past[past.length - 1], map)
@@ -120,6 +122,10 @@ export function desfazerComABatalha(sceneKey: string): boolean {
   const proximo = proximoCtrlZ(sceneKey)
   if (proximo === null) {
     avisar('Nada seu para desfazer agora. A jogada de um jogador volta pelo Desfazer da linha dela, no registro.')
+    return true
+  }
+  if (proximo.onde === 'parado') {
+    avisar('Um jogador já jogou depois que você passou a vez. Para voltar, use o Desfazer da mesa: primeiro a jogada dele, depois a vez.')
     return true
   }
   if (proximo.linhaId !== null && !desfazerALinha(sceneKey, proximo.linhaId)) return true

@@ -17,6 +17,8 @@ import { batalhaDaArena, useArenaStore } from './arenaStore'
 const O_JUDGE_JA_TERIA_JOGADO_MS = 1_000
 
 const ANA: Personagem = { ...novoPersonagem(SISTEMA_ONE_PIECE, 'jogador', 'Ana'), id: 'p-ana', atributos: { ...novoPersonagem(SISTEMA_ONE_PIECE, 'jogador', 'Ana').atributos, agilidade: 40 }, recursos: { hp: 600, sp: 60, escudo: 0 }, maximos: { hp: 600, sp: 60 } }
+const BIA: Personagem = { ...ANA, id: 'p-bia', nome: 'Bia' }
+const CAIO: Personagem = { ...ANA, id: 'p-caio', nome: 'Caio' }
 
 function arena() {
   const sessao = useArenaStore.getState().sessao
@@ -93,5 +95,37 @@ describe('arena: Desfazer', () => {
     }
     expect(voltou).toEqual([expect.stringContaining('Judge'), expect.stringContaining('Ana'), expect.stringContaining('60'), 'Ana andou', 'Ajustou o Judge: HP 100 → 250, reação: fica parado'])
     expect(linhasDePe().length).toBe(linhasDoComeco)
+  })
+
+  it('com uma aura ligada, cada Desfazer volta uma coisa só: a linha que a aura escreve sozinha não prende o botão', () => {
+    const arenaDe = useArenaStore.getState
+    arenaDe().abrir(ID_ONE_PIECE)
+    arenaDe().escolher(ANA.id, 'a')
+    arenaDe().escolher(BIA.id, 'a')
+    arenaDe().escolher(CAIO.id, 'b')
+    expect(arenaDe().lutar([ANA, BIA, CAIO])).toBe(true)
+    const fichaDe = (nome: string) => {
+      const token = arenaDe().sessao?.tokens.find((candidato) => candidato.name === nome)
+      if (token === undefined) throw new Error(`sem ${nome}`)
+      return token
+    }
+    const turnos = () => batalhaDaArena.getState().cenas[CENA_DA_ARENA].turnos
+    const selosDaBia = () => (turnos().selos ?? []).filter((selo) => selo.tokenId === fichaDe('Bia').id).map((selo) => selo.nome)
+    const andar = (nome: string, colunas: number) => expect(arenaDe().moverFicha(fichaDe(nome).id, fichaDe('Ana').x + colunas * CASA_DA_ARENA, fichaDe('Ana').y)).toBe(true)
+
+    // A Bia sai de perto, a Ana fica Inspirada (a aura pega aliado a 2 casas), a Bia chega perto e o Caio leva 60.
+    andar('Bia', 5)
+    const longe = fichaDe('Bia').x
+    expect(batalhaDaArena.getState().porSelo(CENA_DA_ARENA, fichaDe('Ana').id, { nome: 'Inspirado', turnos: 3 })).toBe(true)
+    expect(selosDaBia()).toEqual([])
+    andar('Bia', 1)
+    expect(selosDaBia()).toEqual(['Inspirado'])
+    expect(batalhaDaArena.getState().darDano(CENA_DA_ARENA, AUTOR_DA_ARENA, fichaDe('Caio').id, 60)).toBe(true)
+
+    expect([arenaDe().desfazer(), selosDaBia()]).toEqual([expect.stringContaining('60'), ['Inspirado']])
+    expect([arenaDe().desfazer(), selosDaBia(), fichaDe('Bia').x]).toEqual(['Bia andou', [], longe])
+    expect([arenaDe().desfazer(), turnos().selos ?? []]).toEqual([expect.stringContaining('Inspirado'), []])
+    expect(arenaDe().desfazer()).toBe('Bia andou')
+    expect(fichaDe('Bia').x).not.toBe(longe)
   })
 })

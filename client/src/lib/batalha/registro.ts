@@ -15,7 +15,7 @@ import type { AutorDaAcao } from './turnos'
 import type { TrocaDeNomes } from './nomesParaOJogador'
 import type { LinhaDoRegistro, LinhaParaJogador, ParteDaFicha, Reversao, TipoDaLinha } from './doRegistro/tipos'
 import { partesDe } from './doRegistro/vez'
-export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, LinhaDoRegistro, LinhaParaJogador, VidaNaLinha } from './doRegistro/tipos'
+export type { TipoDaLinha, ParteDaFicha, Reversao, CombateNaVez, SeloNaVez, MudancasDaVez, CausaDaLinha, LinhaDoRegistro, LinhaParaJogador, VidaNaLinha } from './doRegistro/tipos'
 export { mudancasDaVez, vezSemOsSelosDesfeitos, semOGastoNaFotoDaVez, semARecargaNasVezes } from './doRegistro/vez'
 export { reverterTurnos } from './doRegistro/reverter'
 
