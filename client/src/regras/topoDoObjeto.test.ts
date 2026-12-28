@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { novaPecaDoCassino, novoDesafio, pinosDosDesafios } from '../lib/desafios'
-import { pegadaDePartidaEmCasas } from '../lib/doMobilia/catalogo'
+import { pegadaDeFabrica } from '../lib/doMobilia/tamanhoDaVersao'
 import { createEmptyMap } from '../lib/mapFactory'
 import { ehMovelDeImagem } from '../lib/mobilia/moveisDeImagem'
 import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
@@ -28,9 +28,9 @@ const COM_JOGO: readonly TipoMobilia[] = [
 /** O selo cresce no mundo para não sumir de longe: 1 de perto, 3 no mapa inteiro na tela. */
 const FATORES = [1, 3]
 
-function objeto(mobilia: TipoMobilia, rotation: number, casa = CASA): Prop {
-  const { largura, altura } = pegadaDePartidaEmCasas(mobilia)
-  return { id: 'objeto', src: '', linkedMapPath: null, x: 640, y: 640, width: largura * casa, height: altura * casa, rotation, mobilia }
+/** O objeto no tamanho em que nasce: a versão que é outra coisa (a fileira de três racks) tem o dela. */
+function objeto(mobilia: TipoMobilia, rotation: number, casa = CASA, mobiliaVersao?: string): Prop {
+  return { id: 'objeto', src: '', linkedMapPath: null, x: 640, y: 640, ...pegadaDeFabrica(mobilia, mobiliaVersao, casa, 'frente', 'retangular'), rotation, mobilia, mobiliaVersao }
 }
 
 /** O `y` em que a pintura 3/4 da peça acaba em cima, lido da cena que a imagem pinta: a forma mais alta, sem a sombra. */
@@ -83,7 +83,7 @@ describe('o selo do jogo não tapa o objeto (o nome KENO, 27/12/2026)', () => {
       return versoes.flatMap((versao) =>
         // O giro inteiro na de sempre; nas outras, o de frente e o de costas. E uma casa maior, para o que cresce com o objeto.
         (versao === undefined ? [[0, 1], [90, 1], [180, 1], [270, 1], [0, 1.4]] : [[0, 1], [180, 1]]).flatMap(([giro, vezes]) => {
-          const prop: Prop = { ...objeto(tipo, giro, GRADE_DE_REFERENCIA * vezes), mobiliaVersao: versao?.id }
+          const prop = objeto(tipo, giro, GRADE_DE_REFERENCIA * vezes, versao?.id)
           if (!aceitaTresQuartos(prop)) return []
           const [deCima, emPe] = [topoDoObjeto(prop, { props: [prop] }), topoDoObjeto(prop, { props: [prop], vistaDosMoveis: 'tres-quartos' })]
           const sobra = Math.min(deCima, topoPintado(prop)) - emPe

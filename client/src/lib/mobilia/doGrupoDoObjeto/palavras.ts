@@ -396,7 +396,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   hidrante: ['hidrante', 'bombeiro', 'água', 'rua', 'cidade'],
   placaDeTransito: ['placa', 'sinalização', 'pare', 'trânsito', 'velocidade', 'cidade'],
   lixeiraDeRua: ['lixeira', 'lixo', 'contêiner', 'caçamba', 'entulho', 'cidade'],
-  carroModerno: ['carro', 'automóvel', 'sedã', 'táxi', 'viatura', 'polícia', 'ambulância', 'veículo', 'cidade'],
+  carroModerno: ['carro', 'automóvel', 'sedã', 'hatch', 'táxi', 'veículo', 'cidade'],
   coneDeTransito: ['cone', 'cavalete', 'barril', 'obra', 'trânsito', 'cidade'],
   pontoDeOnibus: ['ponto de ônibus', 'abrigo', 'parada', 'ônibus', 'rua', 'cidade'],
   esfinge: ['esfinge', 'deserto', 'egito', 'leão', 'monumento', 'estátua'],

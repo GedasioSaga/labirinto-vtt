@@ -17,6 +17,7 @@ import { comComando } from '../../lib/veiculo/comando'
 import { trazerABordo } from '../../lib/veiculo/trazerABordo'
 import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
 import { objetoViraVeiculo, porQueNaoVira, porQueNaoVolta, veiculoViraObjeto } from '../../regras/veiculo/conversao'
+import { comLuzesDoVeiculo } from '../../regras/veiculo/luzes'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
@@ -156,6 +157,8 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
       set({ selectedPinId: null, selection: selectionOfItem({ kind: 'prop', id: volta.propId }) })
       return null
     },
+    mudarLuzesDoVeiculo: (tokenId, mudanca) =>
+      passoSeMudou((map) => comLuzesDoVeiculo(map, tokenId, mudanca), mudanca.desligado === undefined ? `veiculo-luzes:${tokenId}:${Object.keys(mudanca).join('+')}` : undefined),
     trazerParaOVeiculo: (vehicleId, tokenId) => {
       const { map } = get()
       const result = trazerABordo(map, vehicleId, tokenId)

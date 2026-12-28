@@ -20,6 +20,7 @@ import { type TipoDeAura } from '../../lib/auras'
 import { type RefDeItem, type ResultadoDeMover } from '../../lib/camadas/mover'
 import type { CamadaId } from '../../types/map'
 import type { ModoDasFichas } from '../../types/mapa/cassino'
+import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { EscolhasDaViagem } from '../../regras/veiculo/viagem'
 
 export interface AcoesDosObjetos {
@@ -295,6 +296,8 @@ export interface AcoesDosObjetos {
   virarVeiculo: (propId: string) => string | null
   /** A volta: o veículo com corpo é objeto de novo, igual, onde parou. Mesmo retorno. */
   virarObjeto: (tokenId: string) => string | null
+  /** As luzes do veículo que nasceu de um objeto (o giroflex): o mesmo pedido de `setAparenciaDoMovel`. O arrasto da força é um passo só do Ctrl+Z. */
+  mudarLuzesDoVeiculo: (tokenId: string, mudanca: LuminosoDoObjeto) => void
   /** VEÍCULO: a ficha que está longe vem para cima do veículo e embarca (`trazerABordo`), num passo só do Ctrl+Z. */
   trazerParaOVeiculo: (vehicleId: string, tokenId: string) => boolean
   /** VEÍCULO: "Contar a tripulação" — o NPC no mapa de dentro também ocupa lugar. Com histórico. */

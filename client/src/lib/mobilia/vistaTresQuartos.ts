@@ -34,6 +34,11 @@ export function tresQuartosAtivo(prop: Pick<Prop, 'mobiliaTresQuartos'>, vistaDo
   return meioTermoLigado() && movelEmTresQuartos(prop, vistaDoMapa)
 }
 
+/** O que está no alto da peça (a chama, a lâmpada) sobe na tela com ela: a peça está em 3/4 e o desenho dela tem altura. */
+export function sobeNaTela(prop: Pick<Prop, 'mobilia' | 'mobiliaDesenho' | 'mobiliaTresQuartos'>, vistaDoMapa: VistaDoMapa): boolean {
+  return tresQuartosAtivo(prop, vistaDoMapa) && !desenhaEmLinhas(prop)
+}
+
 /**
  * A chave "Vista 3/4" muda o desenho deste móvel? No chão (tapete, tapete
  * longo) e no desenho EM LINHAS não muda nada: a ficha e o menu escondem o
@@ -71,7 +76,7 @@ export function deslocamentoDaChama(
   prop: Pick<Prop, 'mobilia' | 'mobiliaVista' | 'mobiliaDesenho' | 'mobiliaTresQuartos'> & Partial<Pick<Prop, 'width' | 'height'>>,
   vistaDoMapa: VistaDoMapa,
 ): number {
-  if (!tresQuartosAtivo(prop, vistaDoMapa) || desenhaEmLinhas(prop)) return 0
+  if (!sobeNaTela(prop, vistaDoMapa)) return 0
   if (prop.mobilia === 'lareira' || prop.mobilia === 'fornoDePao') return 0
   if (prop.mobilia === 'fornalha' || prop.mobilia === 'braseiro' || prop.mobilia === 'tochaDeParede' || prop.mobilia === 'tochaDePe') {
     const menor = Math.min(prop.width ?? 0, prop.height ?? 0)

@@ -13,11 +13,12 @@ interface LuzesDoObjetoProps {
   onMudar: (mudanca: LuminosoDoObjeto) => void
 }
 
-/** AS LUZES QUE ANDAM E O LETREIRO na ficha do objeto (26/12/2026, o Cassino; `lib/mobilia/luminosos.ts`). */
+/** AS LUZES E O LETREIRO na ficha do objeto (26/12/2026, o Cassino; o giroflex e as telas em 28/12/2026; `lib/mobilia/luminosos.ts`). */
 export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
   const { texto, forca, ligado } = luminosoEmVigor(prop)
-  const lampadas = lampadasDoTipo(prop.mobilia)
-  const acesa = versaoAcesa(prop.mobilia, normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao))
+  const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
+  const lampadas = lampadasDoTipo(prop.mobilia, versao)
+  const acesa = versaoAcesa(prop.mobilia, versao)
   const daRoleta = lampadas?.corre === 'bola'
   return (
     <>
@@ -25,7 +26,7 @@ export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
       {/* Na versão parada não há luz andando: o interruptor não mudaria nada na tela. */}
       {lampadas !== null && acesa && (
         <>
-          <CampoLiga rotulo={daRoleta ? 'Bolinha correndo' : 'Luzes andando'} ligado={ligado} onChange={(liga) => onMudar({ desligado: !liga })} />
+          <CampoLiga rotulo={daRoleta ? 'Bolinha correndo' : (lampadas.nome ?? 'Luzes andando')} ligado={ligado} onChange={(liga) => onMudar({ desligado: !liga })} />
           {ligado && !daRoleta && (
             <CampoFaixa
               rotulo="Força das luzes"
