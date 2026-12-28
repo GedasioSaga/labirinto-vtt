@@ -5,6 +5,7 @@
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { CenarioOverlay } from '../../cenario/CenarioOverlay'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { createPlayerConnection, type PlayerConnection, type SocketLike } from '../playerConnection'
 import { PlayerInventory } from '../PlayerInventory'
@@ -28,13 +29,14 @@ class FakeSocket implements SocketLike {
 const fechouORevelado = vi.fn()
 const fechouOInventario = vi.fn()
 
-function Pagina({ connection, comJogo, cartao }: { connection: PlayerConnection; comJogo: boolean; cartao: boolean }) {
+function Pagina({ connection, comJogo, cartao, revelacao }: { connection: PlayerConnection; comJogo: boolean; cartao: boolean; revelacao: boolean }) {
   const { imagensMostradas } = useSyncExternalStore(connection.subscribe, connection.getState)
   return (
     <>
       <textarea aria-label="Mensagem" />
       {cartao && <PlayerInventory characters={[]} onGive={() => false} onPay={() => false} onClose={fechouOInventario} />}
       <ImagemMostrada mostradas={imagensMostradas} comJogo={comJogo} abaixoDoPlacar={comJogo} antesDeVer={fechouORevelado} acoes={connection} />
+      {revelacao && <CenarioOverlay imagem={null} nome="Farol" descricao="Uma torre torta." onFim={() => undefined} />}
     </>
   )
 }
@@ -76,7 +78,7 @@ function naMesa() {
   const container = document.body.appendChild(document.createElement('div'))
   container.id = 'root'
   raiz = createRoot(container)
-  const pintar = ({ comJogo = false, cartao = false }) => act(() => raiz.render(<Pagina connection={connection} comJogo={comJogo} cartao={cartao} />))
+  const pintar = ({ comJogo = false, cartao = false, revelacao = false }) => act(() => raiz.render(<Pagina connection={connection} comJogo={comJogo} cartao={cartao} revelacao={revelacao} />))
   pintar({})
   return { socket, connection, pintar }
 }
@@ -170,4 +172,28 @@ it('com um cartão ou um jogo aberto ele continua, e vem o aviso; o prazo dele s
   act(() => vi.advanceTimersByTime(1500))
   expect([naTela(), aviso()]).toEqual([null, null])
   expect(connection.getState().chat?.global).toHaveLength(4)
+})
+
+it('com a revelação do local por cima, o Esc é dela: a imagem só fecha no seguinte, abra quem abrir primeiro', () => {
+  const { socket, pintar } = naMesa()
+  const revelacao = () => [document.querySelector('.lb-revelacao__pular')?.textContent, document.querySelector('.lb-revelacao-jogo')?.getAttribute('data-saindo')]
+  const fecharUmaPorVez = (letra: string) => {
+    expect([naTela(), ...revelacao()]).toEqual([letra, 'Pular', 'false'])
+    tecla('Escape')
+    expect([naTela(), ...revelacao()]).toEqual([letra, 'Fechar', 'false'])
+    tecla('Escape')
+    expect([naTela(), ...revelacao()]).toEqual([letra, 'Fechar', 'true'])
+    pintar({})
+    tecla('Escape')
+    expect(naTela()).toBeNull()
+  }
+
+  socket.receive(chat('1', 'a', true))
+  pintar({ revelacao: true })
+  fecharUmaPorVez('a')
+
+  pintar({ revelacao: true })
+  socket.receive(chat('2', 'b', true))
+  clicar('.im-aviso button')
+  fecharUmaPorVez('b')
 })
