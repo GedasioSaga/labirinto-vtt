@@ -1,6 +1,6 @@
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
-import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena } from '../../lib/fogFilter'
+import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, zonaAbertaA } from '../../lib/fogFilter'
 import { signalColor } from '../../lib/signals'
 import { type FloorPiece, type MapData, type DoorState, type Pin, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
@@ -318,7 +318,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (!memory.planMarked && planRevealedFor(playerId, scene)) {
       const pisoDele = floorMapOf(playerId, map)
       // SALA SECRETA (N3): a fechada entra como chão vazio (o recorte não manda nada de dentro); a aberta, não.
-      markAll(exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms))
+      markAll(exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms, zonaAbertaA(playerId, secretReveals)))
       memory.planMarked = true
     }
     // MEMÓRIA DA PLANTA (`memory.plan`): sem ela o explorado mostra o PRESENTE —

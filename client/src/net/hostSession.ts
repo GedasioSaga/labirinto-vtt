@@ -217,7 +217,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram, inheritFromTokens,
     recordTokenMemories, nextPlaceId, giftMemoryFor,
   } = criarMemoriaNaSessao({
-    ownership, memories, tokenMemories, placeCounters, loansFor, pisoOf, tokenPisoOf, floorMapOf, levarPlanta,
+    ownership, memories, tokenMemories, placeCounters, secretReveals, loansFor, pisoOf, tokenPisoOf, floorMapOf, levarPlanta,
     // Declarada mais abaixo: entra por uma seta (só roda depois de a sessão montar).
     ownsTokenIn: (...args) => ownsTokenIn(...args),
   })
@@ -225,7 +225,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // NÉVOA DO GRUPO (sessao/nevoaDoGrupoNaSessao.ts): o que o grupo abriu na ausência de quem volta, e o reinício da névoa.
   const nevoaDoGrupo = criarNevoaDoGrupoNaSessao({
     options, now, players, ownership, memories, tokenMemories, pendingExploration, claimedSeats, lastViews, telaDaMesaEnviada,
-    loansFor, pisoOf, floorMapOf,
+    secretReveals, loansFor, pisoOf, floorMapOf,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     sceneFor: (...args) => sceneFor(...args),
     forgetSentView: (...args) => forgetSentView(...args),
@@ -557,7 +557,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleMapShare,
     handleRouteShow,
   } = criarPistasEMapasNaSessao({
-    pistaComoElaLe,
+    pistaComoElaLe, secretReveals,
     chaoDaVisaoDe,
     now,
     players,

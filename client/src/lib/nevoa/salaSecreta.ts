@@ -22,7 +22,8 @@ const zonasDeCadaUma = cortesPorLista<ConcealZone>()
  * segura o passo dela como em volta. Nenhuma aberta a ela: o mesmo mapa.
  */
 export function semAsZonasAbertasA(map: MapData, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>): MapData {
-  const abertas = activeConcealZones(map).filter((z) => secretReveals.get(z.id)?.has(playerId) === true)
+  const abertaAEla = zonaAbertaA(playerId, secretReveals)
+  const abertas = activeConcealZones(map).filter((z) => abertaAEla(z.id))
   if (abertas.length === 0) return map
   const ids = new Set(abertas.map((z) => z.id))
   return { ...map, concealZones: zonasDeCadaUma(map.concealZones, [...ids].join(), (zonas) => zonas.filter((z) => !ids.has(z.id))) }
@@ -72,45 +73,17 @@ export function roofRoomsOf(regions: readonly Region[]): Region[] {
   return regions.filter((r) => roomHasRoof(r.room))
 }
 
-/** Com que olhos alguém está neste mapa: as fichas que são os olhos dele e as salas que já descobriu. */
+/** Com que olhos alguém está neste mapa: as fichas que são os olhos dele, as salas que já descobriu e as zonas abertas só a ele. */
 export interface QuemVe {
   olhos: readonly Token[]
   descobertas?: ReadonlySet<string>
+  /** "Revelar para…" (`zonaAbertaA`). Ausente = nenhuma. */
+  zonaAberta?: (zonaId: string) => boolean
 }
 
-/**
- * Áreas onde nada passa de um jogador a outro (sinal, laser, rota): as salas com
- * teto, inteiras, e a sala secreta ABERTA para quem aponta e FECHADA para quem
- * recebe. A fechada para os dois não entra, nem a zona oculta (0.6.39): para eles
- * o lugar é chão comum, e o traço que some só ali desenha o contorno do segredo.
- * A regra: com e sem o segredo, a tela é igual.
- */
-export function aneisQueNaoPassam(map: MapData, deQuem: QuemVe, paraQuem: QuemVe): RegionPoint[][] {
-  const fechadas = new Set(salasSecretasPara(map, paraQuem.olhos, paraQuem.descobertas).fechadas.map((sala) => sala.id))
-  return [
-    ...roofRoomsOf(map.regions).filter((r) => isUsablePolygon(r.points)).map((r) => r.points),
-    ...salasSecretasPara(map, deQuem.olhos, deQuem.descobertas).abertas.filter((sala) => fechadas.has(sala.id)).map((sala) => sala.points),
-  ]
-}
-
-/**
- * O veto das SOMAS à memória de um jogador (caça de 12/11/2026, N3): a planta
- * revelada (`markAll`), a memória da ficha que é olho dele, o "Dar o que o
- * grupo viu", o mapa de papel. Salas com teto, como em `aneisQueNaoPassam`
- * (o teto abre andando para dentro, e só para quem andou), e as salas secretas
- * que já ABRIRAM para ele (uma ficha `olhos` estritamente dentro, ou
- * `descobertas`): o que vem de outra memória ou da planta não pode lembrá-lo de
- * um interior que ele nunca viu. A sala secreta FECHADA não entra: lá a memória
- * é chão vazio e o recorte responde "não explorado" (sem ela o lugar virava um
- * buraco preto com o formato dela). A zona oculta também não, pelo mesmo
- * motivo (0.6.39): lá a memória é o chão comum que o recorte mostra.
- * O lugar da que abre é apagado pelo chamador no recorte em que ela abre.
- */
-export function memoryVetoRings(map: MapData, olhos: readonly Token[], descobertas?: ReadonlySet<string>): RegionPoint[][] {
-  return [
-    ...roofRoomsOf(map.regions).filter((r) => isUsablePolygon(r.points)).map((r) => r.points),
-    ...salasSecretasPara(map, olhos, descobertas).abertas.map((r) => r.points),
-  ]
+/** "Revelar para…": a pergunta "o mestre abriu esta zona a ela?". */
+export function zonaAbertaA(playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>): (zonaId: string) => boolean {
+  return (zonaId) => secretReveals.get(zonaId)?.has(playerId) === true
 }
 
 /**
