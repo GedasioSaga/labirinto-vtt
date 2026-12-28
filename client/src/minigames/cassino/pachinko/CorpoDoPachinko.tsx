@@ -1,8 +1,11 @@
-import { useLayoutEffect, useRef, type CSSProperties, type JSX, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, type CSSProperties, type JSX, type ReactNode } from 'react'
+import { maquinaVazia } from '../../../regras/cassino/pachinko/maquina'
 import { ALTURA as ALTURA_DA_MESA, LARGURA as LARGURA_DA_MESA } from '../../../regras/cassino/pachinko/mesa'
+import { escolhasDoPachinko } from '../../../regras/cassino/pachinko/opcoes'
 import { ALTURA, Degrades, LARGURA, Lampadas, naReta, type LugarDaFesta } from '../tela/corpos'
+import { ANTES_DO_PRIMEIRO_GIRO } from './cena'
 import { pintarMesaParada } from './desenhoDaMesa'
-import { pontosPorUnidade } from './pintura'
+import { criarPintura, pontosPorUnidade } from './pintura'
 
 /**
  * O CORPO DO PACHINKO: a máquina do mapa (`maquinaDePachinko`) vista de perto, com a caixa de aço, as luzes douradas dos lados, o
@@ -56,23 +59,33 @@ function Caixa({ semNome }: { semNome: boolean }): JSX.Element {
   )
 }
 
-/** A mesa sem nada que se mexa. Redesenha quando o tamanho muda, ou o vão da boca do meio. */
-function MesaParada({ folga }: { folga: number }): JSX.Element {
+type PintarParado = (c: CanvasRenderingContext2D, k: number) => void
+
+/** Um canvas que só se redesenha quando o tamanho muda, ou o que se pinta nele. */
+function MesaParada({ pintar }: { pintar: PintarParado }): JSX.Element {
   const tela = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const [canvas, c] = [tela.current, tela.current?.getContext('2d') ?? null]
     if (canvas === null || c === null) return undefined
-    const pintar = (): void => {
+    const repintar = (): void => {
       const k = caberNoVidro(canvas)
-      if (k > 0) pintarMesaParada(c, k, folga)
+      if (k > 0) pintar(c, k)
     }
-    pintar()
-    const medida = new ResizeObserver(pintar)
+    repintar()
+    const medida = new ResizeObserver(repintar)
     medida.observe(canvas)
     return () => medida.disconnect()
-  }, [folga])
+  }, [pintar])
   return <canvas ref={tela} className="pk-mesa" style={NO_VIDRO} aria-hidden="true" />
 }
+
+const pintarOConvite: PintarParado = (c, k) =>
+  criarPintura().desenhar({
+    c, k, agora: 0, estado: maquinaVazia(escolhasDoPachinko(), 1, 0), numeros: { parados: ANTES_DO_PRIMEIRO_GIRO, passo: null },
+    efeitos: { rastro: 0, faisca: 0, tique: 0, suspense: 0 }, calmo: true,
+  })
+/** No convite ainda não há cena: os três números e o portão aparecem parados, como ela vai achar a máquina. */
+export const MesaDoConvite = (): JSX.Element => <MesaParada pintar={pintarOConvite} />
 
 /** Ajusta o canvas ao tamanho em que ele aparece. Devolve os pontos por unidade da mesa; 0 = ainda não está na tela. */
 export function caberNoVidro(canvas: HTMLCanvasElement): number {
@@ -84,10 +97,11 @@ export function caberNoVidro(canvas: HTMLCanvasElement): number {
 
 /** `semNome` = a placa do prêmio está em cima do nome. */
 export function CorpoDoPachinko({ folga, semNome = false, children }: { folga: number; semNome?: boolean; children?: ReactNode }): JSX.Element {
+  const pintar = useCallback<PintarParado>((c, k) => pintarMesaParada(c, k, folga), [folga])
   return (
     <>
       <Caixa semNome={semNome} />
-      <MesaParada folga={folga} />
+      <MesaParada pintar={pintar} />
       {children}
     </>
   )

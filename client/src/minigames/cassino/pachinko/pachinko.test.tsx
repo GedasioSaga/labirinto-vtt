@@ -73,11 +73,11 @@ describe('a tela do pachinko', () => {
     }
     const pagina = createPlayerConnection({ url: 'ws://host/ws', code: 'PR12AB', name: 'Ana', storage: null, createSocket: () => fio })
     largar = () => pagina.close()
-    let emBatalha = false
+    let [emBatalha, perguntando] = [false, false]
     const acoes = { ...pagina, fecharCassino: (porque?: string) => void (fechou = porque ?? '') }
     const mostrar = () => {
       const { cassino } = pagina.getState()
-      if (cassino !== undefined) raiz.render(<CassinoOverlay cassino={cassino} acoes={acoes} emBatalha={emBatalha} />)
+      if (cassino !== undefined) raiz.render(<CassinoOverlay cassino={perguntando ? { ...cassino, perguntando } : cassino} acoes={acoes} emBatalha={emBatalha} />)
     }
     pagina.subscribe(mostrar)
     const passar = async (ms: number) => {
@@ -98,6 +98,7 @@ describe('a tela do pachinko', () => {
       diz: (msg: object) => act(async () => fio.recebe(msg)),
       tecla: (key: string, mais: KeyboardEventInit = {}) => act(async () => void document.querySelector('.pk')?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...mais }))),
       lutar: () => act(async () => { emBatalha = true; mostrar() }),
+      convidar: () => act(async () => { perguntando = true; mostrar() }),
       pedidos: () => mandou.filter(({ type }) => type === 'pachinko.andar'),
     }
   }
@@ -137,6 +138,7 @@ describe('a tela do pachinko', () => {
   it('espaço lança e para, as setas mudam a força; o saldo e os três números só mudam quando a bola cai nesta tela', async () => {
     const m = await naPagina()
     expect([saldo(), bolas()]).toEqual([SALDO, (SALDO * 5) / APOSTA])
+    const parada = numeros()
     m.mestre.dado = () => 0
     await m.tecla('ArrowRight')
     await m.tecla('ArrowRight', { shiftKey: true })
@@ -174,6 +176,10 @@ describe('a tela do pachinko', () => {
     const pedidos = m.pedidos().length
     await m.passar(1_800)
     expect(m.pedidos().slice(pedidos).every(({ forca }) => forca === null), 'parou de lançar, e o que está na mesa continua').toBe(true)
+
+    escritos.length = 0
+    await m.convidar()
+    expect([numeros(), document.querySelector('.cas-convite') !== null], 'no convite a máquina já aparece inteira').toEqual([parada, true])
   })
 
   it('sem resposta a mesa para e diz por quê; com um trecho mexido no caminho ela pede a foto e volta à conta do mestre', async () => {

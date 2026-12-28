@@ -22,7 +22,7 @@ const REPETE_MS = 1000
 /** Parada por mais que isto, a tela diz por quê. */
 const ESPERANDO_MS = 1500
 /** O que os números mostram antes do primeiro giro. */
-const ANTES_DO_PRIMEIRO_GIRO: readonly number[] = [3, 7, 5]
+export const ANTES_DO_PRIMEIRO_GIRO: readonly number[] = [3, 7, 5]
 
 export interface FestaNaVista {
   tipo: FestaDoPachinko

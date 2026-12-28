@@ -11,7 +11,7 @@ import { usePreferencia } from '../tela/preferencias'
 import { festejando, forcasDaTela, useFestaEmCena } from '../tela/useFestaEmCena'
 import { useSomDaPeca } from '../tela/useSomDaPeca'
 import type { VistaDaCena } from './cena'
-import { CorpoDoPachinko, estiloDoVidro, MEDIDAS_DO_PACHINKO } from './CorpoDoPachinko'
+import { CorpoDoPachinko, estiloDoVidro, MEDIDAS_DO_PACHINKO, MesaDoConvite } from './CorpoDoPachinko'
 import { limitarForca, Manopla } from './Manopla'
 import { PremiosDoPachinko } from './PremiosDoPachinko'
 import { useCenaDoPachinko } from './useCenaDoPachinko'
@@ -219,6 +219,7 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
         <Convite convite={convite} conta={conta} acoes={acoes} titulo="O mestre chamou você para jogar" nome={nomeDaPeca(convite)} entrar="Jogar">
           <div className="cas-maquina">
             <CorpoDoPachinko folga={DE_FABRICA.folga}>
+              <MesaDoConvite />
               <Manopla forca={forca} lancando={false} desligada aoMudar={setForca} aoSegurar={setSegurando} />
             </CorpoDoPachinko>
           </div>
