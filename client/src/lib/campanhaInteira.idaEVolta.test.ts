@@ -1053,6 +1053,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const cais = useMapStore.getState().map
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
+    expect(cais.epoca, 'a época da cena').toBe('moderno')
     expect(cais.gente, 'a área de gente com a zona').toEqual([GENTE_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
@@ -1903,5 +1904,5 @@ const AVENTURA_DA_CIDADE: Adventure = {
 }
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
 }

@@ -5,6 +5,7 @@
  */
 import type { MapData } from '../../types/map'
 import * as mapFactory from '../../lib/mapFactory'
+import { definirEpocaDaCena } from '../../lib/fabricaDoMapa/epoca'
 import { comForaDoChaoDeCenaNova, type OffFloor } from '../../lib/offFloor'
 import { comMapaNovo } from '../../lib/mapaNovo'
 import {
@@ -61,6 +62,8 @@ export function aventuraDoMapaSolto(
  *
  * A cena nasce com "Fora do Chão" LIVRE (`lib/offFloor.ts`); `offFloorHerdado`
  * é o que vale na cena de onde o andar novo sai (sem o campo, bloqueado).
+ *
+ * A ÉPOCA DA CENA vem de `live`: o andar e o mapa de dentro de um prédio de hoje não nascem medievais.
  */
 export function withEmptyScene(
   state: AdventureState,
@@ -76,10 +79,11 @@ export function withEmptyScene(
       : { adventure: state.adventure, activeSceneId: state.activeSceneId, nascimento: {} }
   const id = newSceneId()
   const sceneName = cleanSceneName(name)
-  const map = comMapaNovo(comForaDoChaoDeCenaNova(
+  const vazio = comMapaNovo(comForaDoChaoDeCenaNova(
     mapFactory.createEmptyMap(`map_${crypto.randomUUID()}`, sceneName, live.width, live.height, live.grid),
     offFloorHerdado,
   ))
+  const map = definirEpocaDaCena(vazio, live.epoca ?? null)
   const openId = activeSceneId
   const parentId = besideOpen ? adventure.scenes.find((entry) => entry.id === openId)?.parentId : undefined
   const entry: SceneEntry = { id, name: sceneName, file: sceneFileFor(id), ...(parentId === undefined ? {} : { parentId }) }

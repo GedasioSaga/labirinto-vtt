@@ -32,9 +32,12 @@ export const ANDARES_MINIMOS_DO_PREDIO = 1
  */
 export const TETO_DE_ANDARES_DO_PREDIO = 20
 
-/** Os materiais da fachada pintados na A2 (reboco, pedra, enxaimel e madeira). Os modernos entram com a parte 3. */
-export const MATERIAIS_DO_PREDIO = ['reboco', 'pedra', 'enxaimel', 'madeira'] as const
+/** Os materiais da fachada, na ordem da tela: os quatro da A2 e os três de hoje (28/12/2026). Nenhum é proibido em época nenhuma. */
+export const MATERIAIS_DO_PREDIO = ['reboco', 'pedra', 'enxaimel', 'madeira', 'tijolo', 'concreto', 'vidro'] as const
 export type MaterialDoPredio = (typeof MATERIAIS_DO_PREDIO)[number]
+
+/** As paredes de hoje: pedem janela e porta de hoje em qualquer cena, e o app de antes não as conhece (`doMapFile/formato25.ts`). */
+export const MATERIAIS_MODERNOS: ReadonlySet<MaterialDoPredio> = new Set(['tijolo', 'concreto', 'vidro'])
 
 /** A altura de um andar: Baixa, Média ou Alta. */
 export const ALTURAS_DO_ANDAR = ['baixa', 'media', 'alta'] as const
@@ -45,7 +48,7 @@ export interface PredioDaSala {
   /** De `ANDARES_MINIMOS_DO_PREDIO` a `TETO_DE_ANDARES_DO_PREDIO`, inteiro. */
   andares: number
   jeito: JeitoDoPredio
-  /** Ausente = o material padrão do jeito (A1). */
+  /** Ausente = a parede do jeito na época da cena (`materialDoPredio`). */
   material?: MaterialDoPredio
   /** A cor da parede, `#rrggbb`. Ausente = a cor do material. */
   corDaParede?: string
