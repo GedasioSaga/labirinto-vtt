@@ -19,7 +19,6 @@ import { isStairPin } from '../../../lib/stairTravel'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
-import { useTrensStore } from '../../../stores/trensStore'
 import type { MapData, Pin } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
 import { findRoomLabelAt } from '../../drawRoomNames'
@@ -58,10 +57,13 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // o gesto da alça, antes do arrasto do corpo. Mora em `canvas/ponteiro/alcasDaSelecao.ts`.
   if (pegarAlcaDaSelecaoUnica(ctx.alcasDaSelecao, { activeTool, single, button: event.button, worldPoint, map })) return
 
-  // O vagão do trem: abre o console dele. A ficha em cima ganha o clique (`tremNoPonto`).
+  // O vagão do trem: segura. Solto sem andar abre a barra dele; arrastado, corre pela linha (`arrastoDoTrem.ts`). A ficha em cima ganha
+  // o clique (`tremNoPonto`).
   const trem = activeTool === 'select' && event.button === 0 && !event.shiftKey && !event.ctrlKey ? tremNoPonto(map, worldPoint) : null
-  if (trem !== null) {
-    useTrensStore.getState().abrir(trem)
+  if (trem !== null && ctx.arrastoDoTrem.apertar(trem, worldPoint, { x: event.global.x, y: event.global.y })) {
+    ctx.gesto.mode = 'dragging-trem'
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.updateCursor()
     return
   }
 

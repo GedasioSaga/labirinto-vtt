@@ -7,6 +7,12 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **A TÉCNICA PEGA A ARMA ERRADA (28/12/2026, registro 13:15; por escrito, com foto do editor; sem os nomes da campanha):** "gostaria que você ajeitasse isso, essa tecnica (...) a formula de dano dela é Dano da Bala + Dano da Arma + Percepção (...) contudo ela na batalha ta dando só 35 de percepção (...) isso acontece porque o Dano da arma que é considerado é o [arma de arremesso] que ta no inveraio (...) e da 0 de dano e não usa bala, quando isso acontecer do boneco ter mais de uma arma tem colocar para escolher ou coisa assim. Pode em um flecha para resolver isso." FEITO no PR 62, publicado na 0.6.72: a mira pergunta "Qual arma?", com a conta pronta de cada uma, e já vem na que serve à fórmula.
+- **0.6.72 PUBLICADA (28/12/2026 14:31):** só o conserto acima, para não esperar as outras frentes.
+- **0.6.71 PUBLICADA (28/12/2026 13:33):** quadro ao lado do mapa e busca nos quadros, retrato na página, passar a vez sem travar, mira com a conta inteira, trilhos e gente na rua.
+- **0.6.70 PUBLICADA (28/12/2026 10:42):** trem de carga que anda, pachinko, delegacia, batalha que promete só o que o golpe faz, mostrar aos poucos no Prelúdio.
+- **0.6.69 PUBLICADA (28/12/2026 06:50):** trilhos, época da cena com a cena do crime, NPC que não atravessa barranco, Guarda que fala.
+- **0.6.68 PUBLICADA (28/12/2026 04:38):** opção de animações, gente na rua, prédio por fora, bingo, areia no mar, fundo que se mexe, registro da batalha e os dois defeitos que ele achou de madrugada.
 - **0.6.67 PUBLICADA (28/12/2026 00:54):** pôquer, faixa do tempo do Prelúdio, mobiliar a casa com as próprias paredes, eco do mecanismo, "Anda e vigia" e consertos. Esperando ele jogar.
 - **0.6.66 PUBLICADA (27/12/2026 22:15):** entrega das flechas da noite de 27/12. Esperando ele jogar.
 - **COMO VAI A POPULAÇÃO (28/12/2026, de madrugada; por escrito, literal):** "ow, o arco da população como ta indo, quero sabe o que ta trabalhando e o que vai vir". Respondido com a ordem: pincel na rua, NPC e barranco, época da cena com os objetos modernos, cidades grandes, continente. Ele pode mudar a ordem.

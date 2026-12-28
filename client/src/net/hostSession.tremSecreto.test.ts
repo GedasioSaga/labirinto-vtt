@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import { posicionar } from '../regras/ferrovia/composicao'
+import { PARTES_DO_CARRO, posicionar } from '../regras/ferrovia/composicao'
 import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../regras/ferrovia/naCena'
 import { percursoDoTrem } from '../regras/ferrovia/percurso'
 import { lugarNoMapa } from '../regras/ferrovia/quemVai'
@@ -172,6 +172,14 @@ describe('o trem no fio da jogadora', () => {
     expect(tunelDe(fioDe(comDuas)).every((t) => t === undefined)).toBe(true)
     expect(JSON.stringify(fioDe(comDuas))).toContain('caio')
     expect(tunelDe(fioDe({ ...comDuas, map: { ...comDuas.map, tokens: comDuas.map.tokens.map((t) => (t.id === 'duda' ? { ...t, hidden: true } : t)) } })).at(-1)).toBe(1)
+    // Na boca do túnel, o colega do mesmo vagão, duas casas atrás e ainda de fora, continua com ela; o Caio, em pé no morro, não chega.
+    const naBoca = tremEm(mapa(linha(TUNEL), noMorro), 34).carros[1]
+    const noVagao = (id: string, frente: number, extra: Partial<Token> = {}): Token => ({ ...ficha(id, 0, 0), ...lugarNoMapa(naBoca, { frente, lado: 0 }, G), ...extra })
+    const deFora = ((naBoca.parte?.[1] ?? 0) / PARTES_DO_CARRO - 0.5) * (naBoca.comprimento / G)
+    const boca = JSON.stringify(fioDe({ map: mapa(linha(TUNEL), noVagao('ana', deFora + 0.8, { noTunel: TREM.id }), {}, [noVagao('bia', deFora - 1.2), ficha('caio', 24, 8.5)]), passos: [34] }))
+    expect(boca).toContain('"tunel":1')
+    expect(boca).toContain('bia')
+    expect(boca).not.toContain('caio')
     // Em cima do morro não chega nada; na linha oculta sem morro, e fora do túnel, não há pedra.
     expect(JSON.stringify(fioDe({ map: mapa(linha(TUNEL), ficha('ana', 34, 9), {}, [aBordo('bia', { noTunel: TREM.id })]) }))).not.toContain('tunel')
     for (const [trilho, extra] of [[linha({ secret: true }), { noTunel: TREM.id }], [linha(), {}]] as const) {

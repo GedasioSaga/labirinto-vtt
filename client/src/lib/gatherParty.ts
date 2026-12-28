@@ -154,6 +154,8 @@ function coversKeepClear(keepClear: readonly KeepClear[], p: Point, size: number
  * - a ficha não cobre nenhum círculo de `keepClear`;
  * - `serve`, de quem chama, a aceita (a saída do veículo recusa a água).
  *
+ * `aneis`: até quantas casas procurar, para quem precisa ir mais longe que o de sempre (a criatura grande que sai do trilho).
+ *
  * O centro segue o assentamento de ficha do editor (`snapPointForTarget` +
  * `seatTokenCenter`, o mesmo par de `arrivalSpot`): ficha de 2 casas senta na
  * linha da grade, de 1 e 3 no meio da casa.
@@ -165,8 +167,9 @@ export function gatherSpots(
   movingTokenIds: ReadonlySet<string> = new Set(),
   keepClear: readonly KeepClear[] = [],
   serve: (p: Point) => boolean = () => true,
+  aneis = GATHER_MAX_RING,
 ): (Point | null)[] {
-  const seats = seatFinder(map, pin, movingTokenIds, keepClear, serve)
+  const seats = seatFinder(map, pin, movingTokenIds, keepClear, serve, undefined, aneis)
   return sizes.map((size) => seats.takeNearest(size))
 }
 
@@ -204,6 +207,7 @@ function seatFinder(
   keepClear: readonly KeepClear[],
   serve: (p: Point) => boolean = () => true,
   taken: Seated[] = seatedTokens(map, movingTokenIds),
+  aneis = GATHER_MAX_RING,
 ): SeatFinder {
   const grid = map.grid
   const width = map.width * grid
@@ -215,7 +219,7 @@ function seatFinder(
 
   const cells: Point[] = []
   const seen = new Set<string>([originKey])
-  for (const offset of ringOffsets(GATHER_MAX_RING)) {
+  for (const offset of ringOffsets(aneis)) {
     // Em grade hexagonal o deslocamento cai perto de um hexágono, e o snap
     // escolhe qual; dois deslocamentos no mesmo hexágono viram um candidato só.
     const cell = snapPointForTarget('token', map.gridShape, origin.x + offset.x * grid, origin.y + offset.y * grid, grid)
@@ -410,13 +414,13 @@ export function vehicleRiderSpots(
  * porta: quem está em cima da água vai para a margem. Sem terra por perto, a
  * água rasa que deixa passar (`ondeDaPe`). `null` = nem ela: não dá para
  * descer aqui. `escondidos`: a água e o abismo que não contam, na resposta a quem joga.
- * `podeFicar`, de quem chama, recusa casas: a recusada é pulada.
+ * `podeFicar`, de quem chama, recusa casas: a recusada é pulada. `aneis`: até quantas casas procurar.
  */
-export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}, podeFicar: (casa: Point) => boolean = () => true): Point | null {
+export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}, podeFicar: (casa: Point) => boolean = () => true, aneis = GATHER_MAX_RING): Point | null {
   const here = { x: rider.x, y: rider.y }
   const size = tokenSizeInSquares(rider)
   const aoLado = !seatIsTaken({ ...map, tokens: [vehicle] }, here, size)
-  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], (p) => podeFicar(p) && serve(p))[0] ?? null))
+  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], (p) => podeFicar(p) && serve(p), aneis)[0] ?? null))
   const daPe = ondeDaPe(map, pisoDe(rider), rider, escondidos)
   return lugar(ondeETerra(map, pisoDe(rider), rider, escondidos)) ?? lugar(daPe) ?? (daPe(here) ? here : null)
 }

@@ -191,6 +191,9 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['gasPintadoMask', ['salas']],
   ['gasPintadoContainer', ['salas']],
   ['triggers', ['salas']],
+  // 28/12/2026: a pedra do túnel e os carros com a passageira dentro dele, por cima do perigo e do gás, ainda sob a névoa.
+  ['tunelMask', []],
+  ['tunelDoTrem', []],
   // PENUMBRA (sombras da caça de 12/11/2026, `3733856b`): só escurece, DEBAIXO do nunca visto e da zona oculta.
   ['penumbra', []],
   ['fogUnknown', []],

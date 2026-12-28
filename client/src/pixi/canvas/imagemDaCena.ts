@@ -5,12 +5,15 @@ import { dataUrlToBytes, type ImageExportOptions, imageExportScale, mapForImageE
 import { type FabricanteDeMiniatura, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTRA, planoDaMiniatura, reduzirParaMiniatura } from '../../lib/miniaturaDaCena'
 import { mapaDoPiso } from '../../lib/pisos'
 import { relevoLigado } from '../../lib/relevo'
+import { trensDaImagem } from '../../lib/trensDaImagem'
 import { useMapStore } from '../../stores/mapStore'
+import { guardarOsTrensDeAgora } from '../../stores/trensStore'
 import type { MapData } from '../../types/map'
 import type { criarAguaDoMapa } from '../aguaDoMapa'
 import { aguaProntaParaImagem } from '../aguaParada'
 import type { AreiaDoFundoNoMapa } from '../areiaDoFundoNoMapa'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
+import { trensNaImagem } from '../ferrovia/trensNaImagem'
 import { trilhosAParte, type TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
@@ -34,7 +37,7 @@ import type { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { createTokensRenderer } from '../tokensRenderer'
 import type { Camera } from '../world'
 import { EDITOR_BACKGROUND_COLOR, EMPTY_FLOOR, valorOuNada } from './apoioDoCanvas'
-import { FAIXAS_DA_SESSAO, type NosDasCamadasDaImagem, porCamadasDaImagem } from './camadasDaImagem'
+import { FAIXAS_DA_SESSAO, FAIXAS_DOS_TRENS, type NosDasCamadasDaImagem, porCamadasDaImagem } from './camadasDaImagem'
 import { type Application, Container, type Graphics, Rectangle, type Sprite, Texture } from 'pixi.js'
 import type { RefObject } from 'react'
 
@@ -135,6 +138,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     cenaDoTerreno: string
     /** Pinta o fundo da cena na nitidez da imagem, o que leva alguns segundos. A miniatura é pequena e não paga por isso. */
     fundoNitido: boolean
+    /** Os trens saem na imagem. Na miniatura não: ela é da cena, e ficaria com o trem onde ele estava ao salvar. */
+    comTrens: boolean
     /** O que só esta imagem esconde, além das camadas de trabalho (a miniatura: os nomes, borrão numa caixa de 40 px). */
     esconderTambem: readonly Container[]
     /** Tira a imagem do palco já trocado (`frame` em px da imagem). Roda UMA vez, dentro da troca. */
@@ -149,17 +154,20 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     // ele, como antes), e o que deu certo ainda chega ao `finally` e é destruído.
     const fundo = arquivoDoFundo(mapaDaImagem)
     const fundoDoPalco = fundo !== null && fundo === arquivoDoFundo(useMapStore.getState().map)
-    const [relevoGerado, texturasPintadas, terrenoPintado, fundoTapado] = await Promise.allSettled([
+    const [relevoGerado, texturasPintadas, terrenoPintado, fundoTapado, trensPintados] = await Promise.allSettled([
       relevoLigado(mapaDaImagem) ? ctx.relevo.gerarAParte(ctx.entradaDoRelevo(mapaDaImagem)) : Promise.resolve(null),
       mapaDaImagem.texturas === undefined ? Promise.resolve(null) : ctx.texturas.pintarAParte(ctx.entradaDasTexturas(mapaDaImagem)),
       // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
       ctx.terreno.pintarAParte({ cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? mapaDaImagem.floor : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }),
       // FUNDO IMPORTADO (23/12/2026): o mapa pronto traz a sala secreta e a porta secreta pintadas nele.
       tapaOSegredo && fundoDoPalco ? fundoSemOSegredo(mapaDoPiso(pedido.cena, 0), fundo) : Promise.resolve(null),
+      // TRENS (28/12/2026): do mapa sem corte, e na dos jogadores só o que eles podem ver.
+      pedido.comTrens ? trensNaImagem(trensDaImagem(pedido.cena, piso, paraJogadores), pedido.cena.grid, paraJogadores) : Promise.resolve(null),
     ])
     const relevoDaImagem = valorOuNada(relevoGerado, '[exportar] o relevo da imagem falhou')
     const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
     const terrenoDaImagem = valorOuNada(terrenoPintado, '[exportar] o terreno do chão da imagem falhou')
+    const trensParados = valorOuNada(trensPintados, '[exportar] os trens da imagem falharam')
     const telaDoFundo = valorOuNada(fundoTapado, '[exportar] a imagem de fundo sem o segredo falhou')
     const fundoDaImagem = telaDoFundo === null ? null : Texture.from(telaDoFundo, true)
     // BORDAS VIVAS (22/12/2026, itens 6 e 7): as da imagem saem do mapa DELA, sem as da sala secreta.
@@ -181,6 +189,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     if (ctx.destroyed) {
       soltarFundoNitido()
       aguaDaImagem?.destruir()
+      trensParados?.destruir()
       bordasDaImagem?.destroy({ children: true })
       fundoDaImagem?.destroy(true)
       for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
@@ -235,6 +244,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.bordasNoEditor.camada,
       // Os trilhos do palco também: levam o túnel tracejado e as linhas secretas.
       ctx.trilhosNoMapa.camada,
+      ...FAIXAS_DOS_TRENS.map(ctx.baseDaFaixa),
       // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor). E o sol da janela.
       ...ctx.mapaDeLuz.nos,
       ctx.baseDaFaixa('claroDasJanelas'),
@@ -297,6 +307,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       const trilhosDoPalco = ctx.trilhosNoMapa.camada
       if (trilhosDoPalco.renderable || paraJogadores) trilhosDaImagem = trilhosAParte(mapaDoPiso(mapaDaImagem, piso))
       if (trilhosDaImagem !== null) trilhosDoPalco.parent?.addChildAt(trilhosDaImagem, trilhosDoPalco.parent.getChildIndex(trilhosDoPalco) + 1)
+      const trensDoPalco = ctx.baseDaFaixa('trensDoMapa')
+      if (trensParados !== null) trensDoPalco.parent?.addChildAt(trensParados.camada, trensDoPalco.parent.getChildIndex(trensDoPalco) + 1)
       ctx.camera = cameraDaImagem
       ctx.world.position.set(ctx.camera.x, ctx.camera.y)
       ctx.world.scale.set(scale)
@@ -337,6 +349,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       bordasDaImagem?.destroy({ children: true })
       trilhosDaImagem?.destroy({ children: true })
       aguaDaImagem?.destruir()
+      trensParados?.destruir()
       ctx.sombrasNoEditor.desenharJa(null)
       if (texturasDaImagem !== null) {
         soltarPintura(texturasDaImagem)
@@ -381,6 +394,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
   const exportImage = async (options: ImageExportOptions): Promise<Uint8Array> => {
     // Exportar logo depois de trocar de andar: a cena precisa estar inteira nesta chamada.
     if (paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
+    // O trem que anda está à frente do que o mapa guarda, com quem vai nele.
+    guardarOsTrensDeAgora()
     // O piso em edição, como o mestre o vê: os pisos empilhados sairiam um por cima do outro.
     const { map, pisoAtivo } = useMapStore.getState()
     const source = ctx.doPisoEmEdicao(map)
@@ -397,6 +412,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       tapaOSegredo: !options.masterOnly,
       cenaDoTerreno: `${source.id}|imagem`,
       fundoNitido: true,
+      comTrens: true,
       esconderTambem: [],
       extrair: (frame) => ctx.app.renderer.extract.base64({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR, format: 'png' }),
     })
@@ -426,6 +442,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       tapaOSegredo: false,
       cenaDoTerreno: `${plano.mapa.id}|miniatura`,
       fundoNitido: false,
+      comTrens: false,
       esconderTambem: [ctx.roomNamesContainer, ctx.nomesDosLugaresContainer, ctx.textLabelsContainer],
       extrair: (frame) => ctx.app.renderer.extract.canvas({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR }),
     })

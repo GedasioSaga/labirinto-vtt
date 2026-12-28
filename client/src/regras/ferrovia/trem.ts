@@ -4,7 +4,7 @@
  */
 import { posicionar, pontasNoPercurso, FOLGA_DA_PONTA, type PoseDoVagao } from './composicao'
 import type { Percurso } from './percurso'
-import type { Trem, Vagao } from '../../types/mapa/trens'
+import type { AvisoNoTrilho, Trem, Vagao } from '../../types/mapa/trens'
 
 /** Parado, devagar e a toda, em parte da velocidade do trem. */
 export const MARCHAS = [0, 0.4, 1] as const
@@ -34,6 +34,10 @@ export const FORCA_DE_FABRICA = { fumaca: 60, balanco: 50, som: 60, apito: 70 } 
 export type EfeitoDoTrem = keyof typeof FORCA_DE_FABRICA
 /** De 0 a 100, inteiro. */
 export const forcaDoEfeito = (efeitos: Trem['efeitos'], qual: EfeitoDoTrem): number => Math.round(efeitos?.[qual] ?? FORCA_DE_FABRICA[qual])
+
+/** O aviso a quem está no trilho (`aviso.ts`): em segundos, e a força do tremor de 0 a 100. */
+export const AVISO_NO_TRILHO = { antesS: { minima: 1, maxima: 5, fabrica: 2 }, tremor: 60 } as const
+export const avisoDeFabrica = (): AvisoNoTrilho => ({ antesS: AVISO_NO_TRILHO.antesS.fabrica, tremor: AVISO_NO_TRILHO.tremor })
 
 export interface EstadoDoTrem {
   /** O truque da frente da locomotiva, em px ao longo do percurso. */
@@ -131,6 +135,13 @@ export function passoDoTrem(antes: EstadoDoTrem, jeito: JeitoDoTrem, percurso: P
   }
   if (percurso.linha.fechada && percurso.linha.total > 0) e.s = ((e.s % percurso.linha.total) + percurso.linha.total) % percurso.linha.total
   return { estado: e, fatos }
+}
+
+/** Até onde ele chega em `s` segundos, em casas, se ninguém o parar: do jeito que vai agora, e ainda ganhando velocidade se a marcha pede mais. */
+export function andaEm({ v, marcha }: Pick<EstadoDoTrem, 'v' | 'marcha'>, velocidade: number, s: number): number {
+  const alvo = Math.max(v, MARCHAS[marcha] * velocidade)
+  const ganhando = Math.min(s, (alvo - v) / ARRANQUE)
+  return v * ganhando + (ARRANQUE * ganhando * ganhando) / 2 + alvo * (s - ganhando)
 }
 
 export function tremParado(s: number, rumo: 1 | -1, dir: 1 | -1 = 1): EstadoDoTrem {

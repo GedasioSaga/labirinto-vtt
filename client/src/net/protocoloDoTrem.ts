@@ -4,6 +4,7 @@
  * Mestre -> jogadora: `trem.vista`, os vagões que ELA vê agora, a lista inteira a cada vez (vazia = nenhum mais), e `tunel` quando ela
  * mesma vai dentro do morro; `trem.apito`, com o
  * vagão que ela vê ou só a força, para quem o ouve sem ver; `trem.recusa`, por que não subiu ou não desceu.
+ * `trem.aviso`, a quem está no trilho com o trem chegando: de que lado, a força do tremor e a do apito, e mais nada.
  * Jogadora -> mestre: `trem.subir` e `trem.descer`.
  *
  * O número de cada vagão é sorteado por conexão, a cada vez que ele aparece. Nada diz quantos vagões há fora da vista dela, nem que
@@ -12,6 +13,7 @@
 import { ehTextoAte } from '../lib/fio/validar'
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
 import { PARTES_DO_CARRO } from '../regras/ferrovia/composicao'
+import { LADOS } from '../regras/ferrovia/aviso'
 import type { CargaDoMinerio, TipoDeVagao } from '../types/mapa/trens'
 
 export const PARTE_DA_CASA = 64
@@ -47,7 +49,15 @@ export interface TremRecusaHostMessage {
   readonly type: 'trem.recusa'
   readonly reason: RecusaDoTrem
 }
-export type TremHostMessage = TremVistaHostMessage | TremApitoHostMessage | TremRecusaHostMessage
+export interface TremAvisoHostMessage {
+  readonly type: 'trem.aviso'
+  /** 0 = de cima, no sentido do relógio (`regras/ferrovia/aviso.ts`). */
+  readonly lado: number
+  /** De 0 a 100. */
+  readonly tremor: number
+  readonly apito: number
+}
+export type TremHostMessage = TremVistaHostMessage | TremApitoHostMessage | TremAvisoHostMessage | TremRecusaHostMessage
 
 export type TremPlayerMessage = { type: 'trem.subir'; tokenId: string; n: number } | { type: 'trem.descer'; tokenId: string }
 
@@ -104,7 +114,7 @@ function lista<T>(campo: string, valor: unknown, teto: number, ler: (item: unkno
   return itens
 }
 
-export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: longe, reason }: Record<string, unknown>): TremHostMessage | null {
+export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: longe, lado, tremor, apito, reason }: Record<string, unknown>): TremHostMessage | null {
   if (type === 'trem.vista') {
     if (typeof t !== 'number' || !Number.isFinite(t) || !Array.isArray(v)) return null
     return { type, t, v: lista('v', v, VAGOES_NO_FIO, lerVagao), novos: lista('novos', novos, VAGOES_NO_FIO, lerCara), gente: lista('gente', gente, GENTE_NO_FIO, lerPassageiro), ...(tunel === 1 ? { tunel } : {}) }
@@ -113,6 +123,7 @@ export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: l
     if (numero(n)) return { type, n }
     return longe === 1 || longe === 2 || longe === 3 ? { type, forca: longe } : null
   }
+  if (type === 'trem.aviso') return inteiro(lado, 0, LADOS - 1) && forca(tremor) && forca(apito) ? { type, lado, tremor, apito } : null
   const recusa = RECUSAS.find((r) => r === reason)
   return type === 'trem.recusa' && recusa !== undefined ? { type, reason: recusa } : null
 }
