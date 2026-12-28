@@ -8,6 +8,7 @@
   margin-top: var(--lb-space-2); max-height: min(36vh, 340px); overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao);
 }
+.pr-ler:not(:last-child) { margin-bottom: var(--lb-space-2); }
 .pr-ler:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
 .pr-ler__forma, .pr-ler__nada { margin: 0; padding: var(--lb-space-2) var(--lb-space-3); font-size: var(--lb-font-size-sm); line-height: 1.35; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
 .pr-ler__forma + .pr-ler__nada { padding-top: 0; }
