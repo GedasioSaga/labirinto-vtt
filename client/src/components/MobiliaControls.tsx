@@ -66,8 +66,10 @@ import { FormaDoTapeteIcon } from './icons'
 import { MaterialDaPeca } from './MaterialDaPeca'
 import { PinturaDaPeca } from './PinturaDaPeca'
 import { camposDaPintura, paletaDoObjeto, pinturaEmVigor } from '../lib/mobilia/pinturaDoObjeto'
+import { ehDetector } from '../lib/mobilia/detector'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { lembrarCorDoObjeto } from '../stores/corLembrada'
+import { DetectorDoObjeto } from './DetectorDoObjeto'
 import { LuzesDoObjeto } from './LuzesDoObjeto'
 
 function hexDaCor(cor: number): string {
@@ -659,8 +661,9 @@ export function MobiliaControls({
         {/* A COMPORTA fica fora (volta 3 do conselho, 14/12/2026): abrir e fechar é a seção Comporta da ficha
             (`trocarComporta`, que liga o "Corta a água" da comporta antiga). Dois controles do mesmo estado, e o
             daqui baixava a folha sem secar o rio. */}
-        {/* A grade, a jaula e o portão ligados também: a versão é o aberto e o fechado do "Abre e fecha". */}
-        {versoes !== undefined && tipo !== 'pintura' && tipo !== 'comporta' && !abreEFechaLigado(prop) && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
+        {/* A grade, a jaula e o portão ligados também: a versão é o aberto e o fechado do "Abre e fecha". E o pórtico detector: a
+            versão dele é o ligado e o desligado do interruptor abaixo. */}
+        {versoes !== undefined && tipo !== 'pintura' && tipo !== 'comporta' && !ehDetector(tipo) && !abreEFechaLigado(prop) && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
             {/* Quatro nomes não cabem numa fila na largura do livro (o "De viagem" da mesa de alquimia saía do painel). */}
@@ -682,6 +685,10 @@ export function MobiliaControls({
         )}
         {/* AS LUZES QUE ANDAM e o texto do letreiro (26/12/2026, o Cassino). */}
         {ehLuminoso(tipo) && <LuzesDoObjeto prop={prop} onMudar={(luminoso) => onAparenciaChange(prop.id, { luminoso })} />}
+        {/* O PÓRTICO DETECTOR (28/12/2026): em todo estilo, porque o apito não depende do desenho. */}
+        {ehDetector(tipo) && onVersaoChange !== undefined && (
+          <DetectorDoObjeto prop={prop} onVersao={(versao) => onVersaoChange(prop.id, versao)} onMudar={(detector) => onAparenciaChange(prop.id, { detector })} />
+        )}
         {/* O tamanho só existe no fogo: os três de partida, no mesmo segmentado. */}
         {tipo === 'fogo' && onTamanhoDoFogoChange !== undefined && (
           <div className="lb-field">
