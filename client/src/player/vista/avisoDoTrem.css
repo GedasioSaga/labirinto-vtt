@@ -30,6 +30,12 @@
   justify-items: start;
 }
 
+/* O trilho deitado passa na altura da ficha dela, que a câmera deixa no meio: a placa sobe, para não tapar nem ela nem o trem. */
+.pp-aviso-do-trem:is([data-lado='2'], [data-lado='6']) {
+  align-items: start;
+  padding-top: 12vh;
+}
+
 .pp-aviso-do-trem__placa {
   box-sizing: border-box;
   display: flex;
