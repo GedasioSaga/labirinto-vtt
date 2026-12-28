@@ -114,4 +114,15 @@ it('a parede feita no mapa depois sai primeiro no Ctrl+Z, mesmo com o foco na p�
   expect([paredes(), moradores()], 'e o Ctrl+Y refaz na mesma ordem').toEqual([0, 2])
   tecla('y')
   expect([paredes(), moradores()]).toEqual([1, 2])
+
+  // Voltar a uma cena traz o histórico dela, e isso não é coisa feita: a cidade criada na outra continua sendo a última.
+  act(() => void useAdventureStore.getState().createScene('Cais', null))
+  criarCidade('Porto')
+  act(() => void useAdventureStore.getState().switchScene(useAdventureStore.getState().adventure?.scenes[0]?.id ?? ''))
+  expect([paredes(), cidades()]).toEqual([1, 1])
+  clicar(/^Casa da Rosa/)
+  tecla('z')
+  expect([paredes(), cidades()], 'a cidade foi a última, e não a parede antiga desta cena').toEqual([1, 0])
+  tecla('z')
+  expect(paredes(), 'depois dela, o Ctrl+Z é o da cena').toBe(0)
 })

@@ -11,7 +11,7 @@
  */
 import { create } from 'zustand'
 import type { MapData } from '../types/map'
-import { useAdventureStore } from './adventureStore'
+import { cenaEntrando, useAdventureStore } from './adventureStore'
 import { historicoQueVale, podeDesfazerPopulacao, podeRefazerPopulacao } from './aventura/seletores'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
@@ -85,7 +85,9 @@ useMapStore.subscribe((s, antes) => {
     const [f, d] = [conferir(feitos, empurrou ? [] : antes.past, s.past), conferir(desfeitos, antes.future, s.future)]
     if (f.length !== feitos.length || d.length !== desfeitos.length || f.some((p, i) => p !== feitos[i]) || d.some((p, i) => p !== desfeitos[i])) useDesfazerDaPagina.setState({ feitos: f, desfeitos: d })
   }
-  if (topo === undefined) return
+  // A cena que volta ao editor devolve a fila dela: ninguém fez nada agora. Comparar o mapa não serve, porque o arrasto também
+  // faz a fila crescer com o mapa parado (ele já tinha mudado durante o gesto).
+  if (topo === undefined || cenaEntrando()) return
   const fora = !feitoNaPagina()
   if (empurrou && s.future.length === 0) entrou({ onde: 'mapa', mapa: topo, fora })
   else if (!fora && s.past === antes.past && s.map !== antes.map) {

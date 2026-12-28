@@ -62,8 +62,8 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   ordem real. Se ela é da página (moradores, lojas, cidades), o evento para no `onKeyDown`, antes do atalho do mapa na
   janela, e o botão que some ao ser clicado não tira a tecla dela (`useDesfazerAqui`). Se é do mapa (`Passo.fora`: a rua
   pintada, a parede), a página deixa a tecla passar, e o Ctrl+Z do mapa a desfaz. Os BOTÕES do alto desfazem só o que é da
-  página: o morador com coisa do mapa por cima fica barrado, com um aviso. No campo de texto, o Ctrl+Z é do campo. Prova:
-  `desfazerDaPagina.test.tsx`.
+  página: o morador com coisa do mapa por cima fica barrado, com um aviso. O histórico que uma cena traz de volta ao entrar
+  não conta como coisa feita (`cenaEntrando`). No campo de texto, o Ctrl+Z é do campo. Prova: `desfazerDaPagina.test.tsx`.
 - OS EVENTOS DA CIDADE (B8, 27/12/2026; regra em `regras/populacao/eventos.ts` e `eventosNaCena.ts`): `EventosDaCidade.tsx`,
   a ficha "Eventos" logo depois da cidade, com a Feira, a Festa e o Toque de recolher num botão cada. O ligado mostra a
   força e diz o que faz nesta cena agora (`efeitoDosEventos.ts`, as mesmas contas que movem a gente) ou o que falta, com
