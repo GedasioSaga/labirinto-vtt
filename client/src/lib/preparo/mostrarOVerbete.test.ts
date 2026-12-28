@@ -109,4 +109,9 @@ it('o "Revelar" do mapa leva só o que foi pedido, a linha diz o mesmo que o pac
   const antigo = com(oculto, [{ alvo: alvoDoVerbete(chave.id), para: 'todos' }])
   expect([chegaA(antigo, null).guarda, revelar(antigo, nome)]).toEqual([undefined, antigo])
   expect(linha(antigo, historia)).toBe('nome, retrato, resumo, 1 imagem da galeria, História, o que o item faz')
+
+  // O mesmo, só à Ana e sem forma nenhuma à vista: o item vai inteiro, e a linha diz também o que cartão nenhum mostra dele.
+  const antigoSoAna = com(oculto, [{ alvo: alvoDoVerbete(chave.id), para: ['conta-ana'] }])
+  expect(chegaA(revelar(antigoSoAna, nome), null)).toEqual({ forma: undefined, guarda: undefined })
+  expect(linha(antigoSoAna, nome)).toBe('nome, a descrição, a imagem e o que o item faz')
 })

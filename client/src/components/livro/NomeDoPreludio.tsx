@@ -18,13 +18,13 @@ const FRASES = {
 interface NomeDoPreludioProps {
   /** O dono do nome; `null` ou ausente = o nome é do mestre, e não há nada a dizer. */
   verbeteId: string | null | undefined
-  /** O que o item guarda do verbete, quando o nome é de um item. */
+  /** O que o item guarda do verbete, quando o nome é de um item. `solto` = o nome é do mestre, e o verbete não diz mais nada dele. */
   doItem?: Omit<ItemDoVerbete, 'verbeteId'>
 }
 
 export function NomeDoPreludio({ verbeteId, doItem }: NomeDoPreludioProps) {
   const quem = usePreludioNaMesa((estado) => (verbeteId == null ? null : (estado.mesa?.quemLe(soONome(verbeteId)) ?? 'ninguem')))
-  if (verbeteId == null || quem === null) return null
+  if (verbeteId == null || quem === null || doItem?.solto !== undefined) return null
   return (
     <div className="lb-pino-ligado__quem" data-quem={quem}>
       <span>{FRASES[quem]}</span>

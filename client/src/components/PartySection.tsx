@@ -6,7 +6,7 @@ import { ENVIAR, ENVIAR_PARA_CENA } from './TokenSceneCarryControls'
 import type { PlayerNoteDelivery, TradeProposeRefusal, TradeProposeResult } from '../tipos/rede'
 import { MOEDAS_MAX, moedasLabel, TRADE_FROM_MAX_LENGTH, TRADE_ITEMS_MAX, type TradeProposal } from '../lib/troca'
 import { itemParaDar } from '../lib/acervoDeItens'
-import { itemDaOferta, verbeteDoItemDoAcervo } from '../regras/itemDoAcervoParaElas'
+import { itemDaOferta } from '../regras/itemDoAcervoParaElas'
 import { nomeComSinalParaOMestre, nomeParaOMestre } from '../regras/nomeDoVerbete'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
@@ -705,8 +705,10 @@ function TradeForm({ member, onTrade, onClose }: TradeFormProps) {
     const coisa = doAcervoDoApp.find((item) => item.nome.toLocaleLowerCase('pt-BR') === nome.toLocaleLowerCase('pt-BR'))
     return coisa === undefined ? [] : [itemDaOferta(itemParaDar(coisa, doAcervoDoApp), nome, preludio)]
   })
-  /** As de um verbete oculto do Prelúdio: destas ela recebe só o nome. */
-  const soONome = doAcervo.filter((item) => verbeteDoItemDoAcervo(item.itemId ?? '') !== null && item.doVerbete === undefined)
+  /** As de um verbete do Prelúdio que nem todos conhecem: destas ela recebe só o nome, também depois de ele ser revelado. */
+  const soONome = doAcervo.filter((item) => item.doVerbete?.solto !== undefined)
+  /** As de um verbete mostrado pela metade: o resto delas espera o mestre. */
+  const pelaMetade = doAcervo.filter((item) => Object.keys(item.doVerbete?.aindaOculto ?? {}).length > 0)
   const vazia = nomes.length === 0 && pedidos.length === 0 && (dou ?? 0) === 0 && (peco ?? 0) === 0
   const torta = dou === null || peco === null
   // O mesmo teto que o host cobra: avisar aqui evita um "não deu" depois.
@@ -769,7 +771,16 @@ function TradeForm({ member, onTrade, onClose }: TradeFormProps) {
           </select>
         </>
       )}
-      {soONome.length > 0 && <p className="lb-field__hint">Do verbete oculto vai só o nome ({soONome.map((item) => item.nome).join(', ')}): a imagem, a descrição e o que ele faz continuam com você.</p>}
+      {soONome.length > 0 && (
+        <p className="lb-field__hint">
+          Do verbete ainda não revelado a todos vai só o nome ({soONome.map((item) => item.nome).join(', ')}): a imagem, a descrição e o que ele faz continuam com você. Revelar o verbete depois não completa este item.
+        </p>
+      )}
+      {pelaMetade.length > 0 && (
+        <p className="lb-field__hint">
+          Os jogadores ainda não sabem tudo do verbete ({pelaMetade.map((item) => item.nome).join(', ')}): o que falta deste item continua com você e chega quando você revelar o resto, no Prelúdio.
+        </p>
+      )}
       <label className="lb-label" htmlFor={ids.douMoedas}>
         Dá moedas
       </label>

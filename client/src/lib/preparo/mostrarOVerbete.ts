@@ -61,6 +61,8 @@ export interface ParteQueChega {
 
 /** O que o item do Acervo diz e o verbete não: a cura, o dano, a nota que o mestre escreveu nele. */
 const DO_ITEM: ParteQueChega = { chave: 'item', nome: 'o que o item faz' }
+/** O mesmo, sem a forma à vista: a descrição e a imagem dele saem dela e chegam só por ele, então a linha as diz aqui. */
+const DO_ITEM_INTEIRO: ParteQueChega = { ...DO_ITEM, nome: 'a descrição, a imagem e o que o item faz' }
 
 /** A campanha postiça da cópia: a linha vale também para quem ainda está fora da campanha, ou na Lixeira. */
 const CAMPANHA_DA_PREVIA = 'previa'
@@ -104,15 +106,17 @@ function chegaA(verbete: Verbete, revelado: Revelado, contas: Iterable<string | 
   const esperam = formasQueEsperam(porAlvo, verbete)
   const soONome = soDe(porAlvo, alvoDoVerbete(verbete.id)) !== undefined
   const partes = new Map<string, ParteQueChega>()
-  let oItemInteiro = false
+  let doItem: ParteQueChega | null = null
   for (const contaId of contas) {
     const [doPacote] = montarPacoteDoJogador({ campanhaId: CAMPANHA_DA_PREVIA, contaId, verbetes: [copia], revelado }).verbetes
     if (doPacote === undefined) continue
     for (const parte of partesDoPacote(doPacote, verbete.formas.length > 1)) if (!partes.has(parte.chave)) partes.set(parte.chave, parte)
     // O item do mapa e da mochila não passa pelo pacote: com nada dele guardado, ele vai com tudo o que é dele.
-    oItemInteiro ||= verbete.tipo === 'item' && oQueOMestreGuarda(doPacote, esperam, soONome) === undefined
+    if (verbete.tipo !== 'item' || oQueOMestreGuarda(doPacote, esperam, soONome) !== undefined) continue
+    if (doPacote.formas.length < verbete.formas.length) doItem = DO_ITEM_INTEIRO
+    else doItem ??= DO_ITEM
   }
-  return [...partes.values(), ...(oItemInteiro ? [DO_ITEM] : [])]
+  return doItem === null ? [...partes.values()] : [...partes.values(), doItem]
 }
 
 /** O que deste verbete chega a alguém, com as `mudancas` já feitas; sem elas, o que chega agora. Vazio = nada. */

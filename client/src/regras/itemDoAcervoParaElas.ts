@@ -28,7 +28,7 @@ export function itemDoAcervoParaElas(item: ItemParaDar, itemId: string, preludio
 
 /**
  * O item na oferta de troca, em que o mestre escreve o nome e a jogadora o lê: enquanto o verbete está oculto vai só ele, e o
- * que o item é e faz não vai junto. Já revelado, o item segue o verbete como em qualquer porta.
+ * que o item é e faz não vai junto, nem depois (`solto`). Já revelado, o item segue o verbete como em qualquer porta.
  */
 export function itemDaOferta(item: ItemParaDar, nome: string, preludio: PreludioDaMesa | null): ItemParaDar {
   const delas = item.itemId === undefined ? item : itemDoAcervoParaElas(item, item.itemId, preludio)

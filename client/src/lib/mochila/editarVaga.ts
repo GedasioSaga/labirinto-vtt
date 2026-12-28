@@ -58,12 +58,12 @@ export function mochilaComAVagaEditada(mochila: readonly CarriedItem[], vagaId: 
     ...(quantidade > 1 ? { quantidade } : {}),
     ...(empilhavel === true || quantidade > 1 ? { empilhavel: true as const } : {}),
     ...(acesa === true && fica.luz !== undefined ? { acesa: true as const } : {}),
-    // O item do Prelúdio segue o verbete enquanto o mestre não lhe dá outro nome.
-    ...(doVerbete === undefined || nome !== vaga.nome ? {} : { doVerbete }),
+    // O item do Prelúdio segue o verbete enquanto o mestre não lhe dá outro nome; o que já se soltou dele continua solto.
+    ...(doVerbete === undefined || (nome !== vaga.nome && doVerbete.solto === undefined) ? {} : { doVerbete }),
   }
-  const espera = guardada.doVerbete?.aindaOculto
+  const ligacao = guardada.doVerbete
   // Com outro nome a ligação se solta: o que esperava o "Revelar o resto" não vai junto, só o que o mestre escreveu agora.
-  const nova = espera !== undefined && editada.doVerbete === undefined ? semOQueEsperava(editada, espera) : mudarPorInteiro(guardada, () => editada)
+  const nova = ligacao?.aindaOculto !== undefined && editada.doVerbete === undefined ? semOQueEsperava(editada, ligacao) : mudarPorInteiro(guardada, () => editada)
   return mochila.map((item) => (item === guardada ? nova : item))
 }
 

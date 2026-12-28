@@ -9,21 +9,29 @@
  * ou escrever por que ele não carrega nada do Prelúdio. Dados inventados (repositório público).
  */
 import { beforeAll, expect, it, vi } from 'vitest'
+import { itensParaJogador } from '../../lib/batalha/itemNaBatalha'
+import { definirMunicoesDasArmas } from '../../lib/batalha/municoesDoAcervo'
 import { trocaDeNomes } from '../../lib/batalha/nomesParaOJogador'
 import { novoDesafio } from '../../lib/desafios'
 import { itemDoAcervoNoMapa, objetoDeItem, pinoDeItem } from '../../lib/itemNoMapa'
 import { itemParaDar } from '../../lib/itemParaDar'
 import { applyItemChange, darDoAcervoChange, type ItemChange } from '../../lib/items'
+import { converterFichas } from '../../lib/itens/conversao/ficha'
+import { semAsPecasDoEfeito } from '../../lib/leituraDoItem'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { mochilaComAVagaEditada } from '../../lib/mochila/editarVaga'
+import { comAsCopiasEmDia, fichaComOEfeitoDoItem } from '../../lib/mochila/efeitoNasCopias'
 import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
 import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
+import type { Personagem } from '../../lib/personagem'
 import { mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type ParaQuem } from '../../lib/preparo/revelado'
 import { ARQUIVO_DO_REVELADO, type Fluxo, type Revelado, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
+import { cleanTradeTerms, tradeChange } from '../../lib/troca'
 import { cassinoDaPeca } from '../../minigames/cassino/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { mapaComObjetoAberto, type AppliedObjetoAberto } from '../../net/objetoNoHost'
@@ -32,6 +40,7 @@ import fonteDoLeitorDoJogador from '../../net/protocolo/leitorDoJogador.ts?raw'
 import type { AppliedPassagem } from '../../net/sessao/passagemNaSessao'
 import { desafioDePuzzleDoMapa, mapaComPuzzle, progressoDoDesafio, type AppliedPuzzle } from '../../net/puzzleNoHost'
 import { barcoPadrao } from '../../puzzles/barco/barco'
+import { idDaPeca } from '../../puzzles/doMotor/idDaPeca'
 import { misturaPadrao } from '../../puzzles/mistura/mistura'
 import type { Puzzle } from '../../puzzles/tipos'
 import { comPassagemNoMapa } from '../../regras/abreEFecha/trocar'
@@ -42,7 +51,7 @@ import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../../regras/f
 import { percursoDoTrem } from '../../regras/ferrovia/percurso'
 import { ESCONDIDO_PELO_MESTRE } from '../../regras/itemEscondido'
 import { itemDaOferta } from '../../regras/itemDoAcervoParaElas'
-import { escondido } from '../../regras/nomeDoVerbete'
+import { escondido, itemComNomeDoMestre, itemEmDia } from '../../regras/nomeDoVerbete'
 import { soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token, Trilho } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
@@ -965,6 +974,20 @@ it('o que se põe depois da troca nasce com o título de agora, e o texto do ite
   expect([doAcervo?.item?.nome, novo?.item?.nome, novo?.item?.descricao]).toEqual(['NOVO-ITEM', 'NOVO-ITEM', 'Pertence a alguém'])
 })
 
+/** Como a coisa está no Acervo de agora: a foto, o texto, a regra e o efeito que a cópia na mochila segue. */
+const NOVO_NO_ACERVO = {
+  id: 'item_verbete_vb-novo',
+  nome: 'ISCA-NOVO',
+  imagem: `midia:${FOTO}.png`,
+  descricao: 'ISCA-TEXTO',
+  categoria: 'ISCA-TEXTO-CATEGORIA',
+  preco: 40,
+  empilhavel: true,
+  tipo: 'consumivel' as const,
+  etiquetas: ['ISCA-TEXTO-ETIQUETA'],
+  efeito: { mecanica: { versao: 1, acao: 'simples', alvo: { quem: 'aliados', forma: { tipo: 'um' } }, efeitos: [{ tipo: 'cura', recurso: 'hp', quanto: { fixo: 50 }, emQuem: 'alvo' }] }, gasta: 'um' as const, onde: 'sempre' as const },
+}
+
 it('o item do Acervo que o mestre põe no chão ou dá na mão também segue o verbete: oculto, ela lê "Item desconhecido"', async () => {
   await noPreludio([...renomeados, verbete('item', 'vb-novo', 'ISCA-NOVO', texto())], false)
   const paraDar = itemParaDar({ id: 'item_verbete_vb-novo', nome: 'ISCA-NOVO', imagem: null, descricao: 'ISCA-TEXTO', categoria: '', preco: null, empilhavel: true }, [])
@@ -978,6 +1001,33 @@ it('o item do Acervo que o mestre põe no chão ou dá na mão também segue o v
   const { pins, props, tokens } = useMapStore.getState().map
   const itens = [pins[0]?.item, props[0]?.item, tokens[0]?.mochila?.[0]]
   expect(itens.map((um) => [um?.nome, um?.doVerbete?.guardado?.nome])).toEqual(itens.map(() => ['Item desconhecido', 'ISCA-NOVO']))
-  // Na oferta de troca o mestre escreve o nome, e ela o lê: vai ele, e mais nada do verbete.
-  expect(itemDaOferta(paraDar, 'ISCA-NOVO', usePreludioNaMesa.getState().mesa)).toEqual({ nome: 'ISCA-NOVO', itemId: 'item_verbete_vb-novo', empilhavel: true })
+
+  // Com o nome escrito pelo mestre (na oferta de troca, no "Editar" da mochila, no item do mapa, no item novo) vai ele, e mais nada do verbete.
+  const deAgora = itemParaDar(NOVO_NO_ACERVO, [])
+  const semSaber = itemEmDia(deAgora, () => 'esconde')
+  const soComONome = itemEmDia(deAgora, () => 'soNome')
+  const termos = cleanTradeTerms({ de: '', dou: { itens: ['ISCA-NOVO'], moedas: 0, doAcervo: [itemDaOferta(deAgora, 'ISCA-NOVO', usePreludioNaMesa.getState().mesa)] }, peco: { itemIds: [], moedas: 0 } })
+  const trocado = termos === null ? null : tradeChange(ficha('ana', 225), termos.dou, termos.peco, () => 'trocada')
+  const renomeada = (item: typeof deAgora) => mochilaComAVagaEditada([{ id: 'vaga', ...item }], 'vaga', { nome: 'ISCA-NOVO', descricao: '', categoria: '', preco: null, quantidade: 1 })?.[0]
+  const escritaAMao = { id: 'a-mao', nome: 'ISCA-NOVO', empilhavel: true as const }
+  const comOutroNome = [escritaAMao, trocado?.mochilas[0]?.mochila[0], ...[semSaber, { ...soComONome, nome: 'Frasco' }].flatMap((item) => [renomeada(item), { id: 'do-mapa', ...itemComNomeDoMestre(item, 'ISCA-NOVO') }])]
+  // O que ela recebe depois de o mapa abrir, a batalha começar e a coisa ser salva no Acervo: é ali que a cópia segue o de agora.
+  const depoisDeSeguir = (vaga: CarriedItem) => {
+    const { personagens } = converterFichas([NOVO_NO_ACERVO], [{ id: 'f', nome: 'Ana', escolhas: {}, abas: {}, mochila: [vaga] } as unknown as Personagem]) // só o que a conversão e as cópias leem
+    const [emDia] = comAsCopiasEmDia(personagens, [NOVO_NO_ACERVO])
+    return emDia === undefined ? [] : (fichaComOEfeitoDoItem(emDia, NOVO_NO_ACERVO).mochila ?? [])
+  }
+  for (const vaga of comOutroNome) {
+    if (vaga === undefined) throw new Error('faltou o item com outro nome')
+    const [levada] = depoisDeSeguir(vaga)
+    expect(levada).toEqual({ id: vaga.id, nome: 'ISCA-NOVO', empilhavel: true, doVerbete: { verbeteId: 'vb-novo', solto: { peca: NOVO_NO_ACERVO.id } } })
+    // Só o mestre sabe que peça ela é: o puzzle que a pede continua aceitando.
+    expect(levada === undefined ? undefined : idDaPeca(levada)).toBe(NOVO_NO_ACERVO.id)
+  }
+  // Enquanto o que ele é espera o mestre, a lista de itens da batalha não diz nem o tipo dele.
+  definirMunicoesDasArmas([NOVO_NO_ACERVO])
+  const esperando = [semSaber, soComONome].flatMap((item, i) => depoisDeSeguir({ id: `espera-${i}`, ...item }))
+  expect(onde(new RegExp(`${TEXTO_DO_VERBETE.source}|${FOTO}|consumivel`), JSON.stringify(esperando.map(semAsPecasDoEfeito)))).toBeNull()
+  expect(itensParaJogador(esperando)).toEqual([])
+  definirMunicoesDasArmas([])
 })

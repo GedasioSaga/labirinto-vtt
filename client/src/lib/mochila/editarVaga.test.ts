@@ -20,7 +20,7 @@ describe('o Editar da vaga', () => {
     const LUNETA: CarriedItem = { id: 'vaga_luneta', nome: 'Luneta', imagem: 'midia:abc', doVerbete: { verbeteId: 'vb', aindaOculto: { descricao: 'Mostra o fundo do mar.', categoria: 'Relíquia' } } }
     const mudanca = { nome: 'Luneta', descricao: 'Mostra o porto.', categoria: 'Relíquia', preco: 90, quantidade: 1 }
     expect(mochilaComAVagaEditada([LUNETA], LUNETA.id, mudanca)).toEqual([{ ...LUNETA, doVerbete: { verbeteId: 'vb', aindaOculto: { descricao: 'Mostra o porto.', categoria: 'Relíquia', preco: 90 } } }])
-    expect(mochilaComAVagaEditada([LUNETA], LUNETA.id, { ...mudanca, nome: 'Tubo velho', descricao: 'Mostra o fundo do mar.' })).toEqual([{ id: 'vaga_luneta', nome: 'Tubo velho', imagem: 'midia:abc', preco: 90 }])
+    expect(mochilaComAVagaEditada([LUNETA], LUNETA.id, { ...mudanca, nome: 'Tubo velho', descricao: 'Mostra o fundo do mar.' })).toEqual([{ id: 'vaga_luneta', nome: 'Tubo velho', imagem: 'midia:abc', preco: 90, doVerbete: { verbeteId: 'vb', solto: {} } }])
   })
 
   it('mudar só a quantidade não tira nada da poção; do verbete oculto, outro nome não leva o que o item é', () => {
@@ -36,12 +36,15 @@ describe('o Editar da vaga', () => {
     const mudanca = { nome: 'Poção', descricao: 'Vermelha.', categoria: 'Consumível', preco: 100, quantidade: 5 }
     expect(mochilaComAVagaEditada([COMPLETA], COMPLETA.id, mudanca)).toEqual([{ ...COMPLETA, quantidade: 5 }])
 
-    // Oculto: ficam a pilha, a luz e a ligação com o Acervo; o texto, o efeito e a imagem não vão com o nome novo.
+    // Oculto: ficam a pilha e a luz; o texto, o efeito e a imagem não vão com o nome novo, e o Acervo não os devolve depois.
     const { id, ...dela } = COMPLETA
     const luz = { cor: '#ffcc88', alcanceEmCasas: 3, forca: 0.5 }
-    const oculta: CarriedItem = { id, ...escondido({ ...dela, luz }, 'vb') }
+    const oculta: CarriedItem = { id, ...escondido({ ...dela, itemId: 'item_verbete_vb', luz }, 'vb') }
     const emBranco = { ...mudanca, descricao: '', categoria: '', preco: null }
-    expect(mochilaComAVagaEditada([oculta], id, { ...emBranco, nome: 'Frasco sujo' })).toEqual([{ id, nome: 'Frasco sujo', itemId: 'item_pocao', quantidade: 5, empilhavel: true, luz, armaPadrao: true }])
+    const frasco: CarriedItem = { id, nome: 'Frasco sujo', quantidade: 5, empilhavel: true, luz, armaPadrao: true, doVerbete: { verbeteId: 'vb', solto: { peca: 'item_verbete_vb' } } }
+    expect(mochilaComAVagaEditada([oculta], id, { ...emBranco, nome: 'Frasco sujo' })).toEqual([frasco])
+    // Outro nome depois, e o texto que o mestre escreveu nele: é dele, e o puzzle continua sabendo que peça é.
+    expect(mochilaComAVagaEditada([frasco], id, { ...emBranco, nome: 'Frasco limpo', descricao: 'Lavado.' })).toEqual([{ ...frasco, nome: 'Frasco limpo', descricao: 'Lavado.' }])
     expect(mochilaComAVagaEditada([oculta], id, { ...emBranco, nome: ITEM_DESCONHECIDO })).toEqual([{ ...oculta, quantidade: 5, empilhavel: true }])
   })
 

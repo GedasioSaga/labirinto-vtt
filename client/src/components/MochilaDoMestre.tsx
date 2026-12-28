@@ -479,7 +479,7 @@ export function MochilaDoMestre({ itens, dono, vazio, gravar, mochilaDeAgora, ac
               </button>
             ) : (
               // O nome de um oculto se troca no "Editar", que avisa ali mesmo.
-              <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} doItem={{ aindaOculto: item.doVerbete?.aindaOculto }} />
+              <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} doItem={{ aindaOculto: item.doVerbete?.aindaOculto, solto: item.doVerbete?.solto }} />
             )}
             {/* Itens refeitos (E3): Equipar e Guardar, com o limite "Armas por batalha" da ficha. */}
             {seEquipa(item, acervo) && (

@@ -6,6 +6,7 @@ import { ATAQUE_SEM_ATRIBUTO, ATAQUE_SO_DE_EFEITO } from '../../batalha/formula'
 import { ITEM_DESCRICAO_MAX, ITEM_QUANTIDADE_MAX, ITEM_SEM_NOME } from '../../leituraDoItem'
 import { ehRefDeMidia } from '../../midia'
 import { nomesDeMunicaoIguais } from '../../mochila/municao'
+import { verbeteDoItemDoAcervo } from '../../../regras/idDoVerbeteNoAcervo'
 import type { CartaoDaFicha, Personagem } from '../../personagem'
 import type { CarriedItem } from '../../../types/map'
 import { pecasGuardadas } from '../leitura'
@@ -249,10 +250,15 @@ function completadoPeloCartao(ctx: ContextoDaConversao, item: ItemDoCatalogo, pe
   return guardar(ctx, { ...semConfira, ...faltam, tipo, ...(avisos === undefined ? {} : { confira: avisos }) })
 }
 
+/** A vaga de antes, sem ligação nenhuma. A do Prelúdio sem `itemId` está assim de propósito: ligada pelo nome, ela diria o que o mestre ainda guarda. */
+function soTemONome(vaga: CarriedItem): boolean {
+  return vaga.itemId === undefined && vaga.doVerbete === undefined
+}
+
 /** A vaga da mochila que já é deste item: pelo `itemId`, ou a de antes só com o nome. */
 function vagaDoItem(mochila: readonly CarriedItem[], item: ItemDoCatalogo, nomeDoCartao: string): CarriedItem | undefined {
   const nomes = [normalizado(item.nome), normalizado(nomeDoCartao)]
-  return mochila.find((vaga) => vaga.itemId === item.id) ?? mochila.find((vaga) => vaga.itemId === undefined && nomes.includes(normalizado(vaga.nome)))
+  return mochila.find((vaga) => vaga.itemId === item.id) ?? mochila.find((vaga) => soTemONome(vaga) && nomes.includes(normalizado(vaga.nome)))
 }
 
 function vagaNova(ctx: ContextoDaConversao, personagem: Personagem, origem: string, item: ItemDoCatalogo, quantidade: number): CarriedItem {
@@ -373,8 +379,11 @@ function converterCartao(ctx: ContextoDaConversao, passo: Passo, aba: string, ca
 
 /** A vaga de antes, só com o nome (pino "!", mochila antiga): casa pelo nome com o Acervo; sem casar, item novo do tipo Outros. */
 function ligarVagaSemItem(ctx: ContextoDaConversao, vaga: CarriedItem): CarriedItem {
-  if (vaga.itemId !== undefined) return vaga
+  if (!soTemONome(vaga)) return vaga
   const achado = itemPeloNome(ctx, vaga.nome)
+  const verbeteId = achado === undefined ? null : verbeteDoItemDoAcervo(achado.id)
+  // O mestre escreveu à mão o nome de um item do Prelúdio: ligada, a vaga ganharia a foto e o efeito, e o verbete pode estar oculto.
+  if (achado !== undefined && verbeteId !== null) return { ...vaga, doVerbete: { verbeteId, solto: { peca: achado.id } } }
   const item =
     achado ??
     guardar(ctx, {
@@ -393,9 +402,12 @@ function ligarVagaSemItem(ctx: ContextoDaConversao, vaga: CarriedItem): CarriedI
   return { ...vaga, itemId: item.id, ...(item.tipo === undefined ? {} : { tipo: item.tipo }) }
 }
 
-/** A vaga dada antes do tipo ganha o do item do Acervo (é cópia de exibição, como a categoria). Já tem, ou sem item: a MESMA vaga. */
+/**
+ * A vaga dada antes do tipo ganha o do item do Acervo (é cópia de exibição, como a categoria). Já tem, ou sem item: a MESMA
+ * vaga. Do item de que os jogadores ainda não sabem tudo, o tipo espera com o mestre.
+ */
 function comTipoDoAcervo(ctx: ContextoDaConversao, vaga: CarriedItem): CarriedItem {
-  if (vaga.itemId === undefined || vaga.tipo !== undefined) return vaga
+  if (vaga.itemId === undefined || vaga.tipo !== undefined || vaga.doVerbete?.aindaOculto !== undefined) return vaga
   const tipo = itemPeloId(ctx, vaga.itemId)?.tipo
   return tipo === undefined ? vaga : { ...vaga, tipo }
 }
