@@ -69,12 +69,13 @@ interface Olhos {
   readonly duraMs?: number
   /** A ficha da jogadora no mapa; ausente = só o mestre olha. */
   readonly jogadora?: string
+  readonly semente?: number
 }
 
 /** Um minuto da gente. `mapaEm` dá o mapa do tique; `olhar` vê cada um com o de antes (`de` ausente = entrou, `para` ausente = saiu). */
-function umMinuto(mapaEm: (agora: number, figurantes: readonly Figurante[]) => MapData, olhar: (agora: number, de: Figurante | undefined, para: Figurante | undefined) => void, { duraMs = UM_MINUTO_MS, jogadora }: Olhos = {}): readonly Figurante[] {
+function umMinuto(mapaEm: (agora: number, figurantes: readonly Figurante[]) => MapData, olhar: (agora: number, de: Figurante | undefined, para: Figurante | undefined) => void, { duraMs = UM_MINUTO_MS, jogadora, semente = 11 }: Olhos = {}): readonly Figurante[] {
   const motor = motorImediato()
-  const sorte = mulberry32(11)
+  const sorte = mulberry32(semente)
   let [figurantes, proximoId]: [readonly Figurante[], number] = [[], 1]
   for (let agora = 0; agora <= duraMs; agora += PASSO_DA_VIDA_MS) {
     const antes = new Map(figurantes.map((f) => [f.id, f]))
@@ -122,7 +123,8 @@ describe('a gente anda na rua pintada', () => {
     expect(conta.dx).toBeGreaterThanOrEqual(conta.dy * 3)
   })
 
-  it('no cais, quem trabalha também entra e sai, e a banca posta em cima de quem está ali não prende ninguém', () => {
+  // Na semente 5, um deles sai de baixo da banca e o tique acaba com ele ainda encostado nela.
+  it.each([{ semente: 11, vaiEVem: 6 }, { semente: 5, vaiEVem: 2 }])('no cais, quem trabalha também entra e sai, e a banca posta em cima de quem está ali não prende ninguém (semente $semente)', ({ semente, vaiEVem }) => {
     const vazio = mapa()
     const cais: MapData = { ...vazio, props: [], gente: (vazio.gente ?? []).map((a) => ({ ...a, fazer: 'trabalha' })) }
     let comBancas: MapData | null = null
@@ -144,12 +146,12 @@ describe('a gente anda na rua pintada', () => {
         if (naBeira !== undefined && longeDaSaida(cais, naBeira)) conta.longeDaSaida += 1
       }
       if (para !== undefined && agora > POE_AS_BANCAS_MS + TEMPO_DE_SAIR_MS && noMovel(comBancas?.props ?? [], para)) conta.dentroDepois += 1
-    })
+    }, { semente })
     expect(presos.size).toBeGreaterThanOrEqual(3)
     expect(conta).toMatchObject({ longeDaSaida: 0, dentroDepois: 0 })
     expect(ficaram.filter((f) => Math.hypot(f.x - (presos.get(f.id)?.x ?? Number.POSITIVE_INFINITY), f.y - (presos.get(f.id)?.y ?? 0)) < G)).toEqual([])
-    expect(conta.sairam).toBeGreaterThanOrEqual(6)
-    expect(conta.entraram).toBeGreaterThanOrEqual(6)
+    expect(conta.sairam).toBeGreaterThanOrEqual(vaiEVem)
+    expect(conta.entraram).toBeGreaterThanOrEqual(vaiEVem)
   })
 
   /** Uma rua de 5 casas de largura, da coluna `de` à `ate`, com a ficha da jogadora no meio da largura, na coluna `dela`. */
