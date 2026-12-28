@@ -1,18 +1,14 @@
 import { pisoDoJogador } from '../../lib/fogFilter'
 import { noiseDirection } from '../../lib/noise'
-import { DOOR_VISION_PROBE, doorSamples, propSamplePoints } from '../../lib/nevoa/amostras'
-import { escondidoDela } from '../../lib/nevoa/escondidoDela'
-import { comPassagensPorAchar, type OQueElaConhece, passagensPorAchar } from '../../lib/nevoa/passagemPorAchar'
 import { fichasQueOuviram, ondaDoRuidoDoMestre } from '../../lib/vida/ruidoDoMestre'
 import { ALCANCE_DO_ECO, COISAS_NO_ECO, type CoisaPesada, O_QUE_PADRAO, oQuePesaMudou } from '../../regras/ecoDoMecanismo'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
-import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
 import { allScenes, type HostMapSource, type HostScene, type HostWorld, toWorld } from './mundoDaSessao'
+import { type ContextoDoQueElaSabe, oQueElaSabe } from './oQueElaSabe'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PlayerStatus } from './tiposDosPedidos'
-import { inAnyRing } from './utilidadesDaSessao'
 
 /**
  * O ECO DO MECANISMO (27/12/2026, `regras/ecoDoMecanismo.ts`): quem percebe a porta, a comporta, a grade, a jaula ou o portão
@@ -30,16 +26,12 @@ export interface RecadosDoEco extends HostResult {
   ouviram: string[]
 }
 
-export interface ContextoDoEco {
+export interface ContextoDoEco extends ContextoDoQueElaSabe {
   byClient: ReadonlyMap<string, string>
   statusOf: (playerId: string) => PlayerStatus
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   inPausedScene: (scene: HostScene | null) => boolean
-  existingMemory: (playerId: string, map: MapData) => PlayerMemory | undefined
-  ownership: Record<string, string[]>
   randomId: () => string
-  /** "Revelar para…": por zona, a quem o mestre a abriu. Ausente = escondida de todos. */
-  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 type Ficha = MapData['tokens'][number]
@@ -50,58 +42,8 @@ function maisPerto(fichas: readonly Ficha[], ponto: RegionPoint): Ficha | undefi
   return fichas.reduce<Ficha | undefined>((perto, ficha) => (perto === undefined || distancia(ficha, ponto) < distancia(perto, ponto) ? ficha : perto), undefined)
 }
 
-/** O que ela pode saber das coisas daquele mapa: a mesma resposta do recorte. */
-interface OQueElaSabe {
-  fichas: Ficha[]
-  /** Já estava no mapa dela antes de se mexer. */
-  conhecia: (coisa: CoisaPesada) => boolean
-  /** O recorte de agora entrega a coisa a ela. */
-  aparece: (coisa: CoisaPesada) => boolean
-  naLuz: (coisa: CoisaPesada) => boolean
-}
-
 export function criarEcoNaSessao(ctx: ContextoDoEco) {
-  const { byClient, statusOf, sceneFor, inPausedScene, existingMemory, ownership, randomId, secretReveals } = ctx
-
-  const oQueElaSabe = (playerId: string, antes: MapData, agora: MapData, piso: number, moveram: readonly CoisaPesada[]): OQueElaSabe => {
-    const memoria = existingMemory(playerId, antes)
-    const fichas = agora.tokens.filter((t) => (ownership[playerId] ?? []).includes(t.id) && (t.piso ?? 0) === piso)
-    const abriu = { salasDescobertas: memoria?.secretRooms, reveladoAEla: (id: string) => secretReveals.get(id)?.has(playerId) === true }
-    /** Uma parede ou um objeto do mapa que o recorte guardou dela. */
-    const naoVai = (map: MapData): ((coisa: CoisaPesada) => boolean) => {
-      const escondido = escondidoDela(map, piso, abriu)
-      return ({ tipo, id }) => {
-        if (tipo === 'porta') return !map.walls.some((w) => w.id === id && !escondido.porta(w))
-        return !map.props.some((p) => p.id === id && !escondido.objeto(p))
-      }
-    }
-    const amostras = ({ tipo, id }: CoisaPesada): RegionPoint[] => {
-      if (tipo === 'porta') return agora.walls.filter((w) => w.id === id).flatMap((w) => doorSamples(w, DOOR_VISION_PROBE))
-      return agora.props.filter((p) => p.id === id).flatMap(propSamplePoints)
-    }
-    const naLuz = (coisa: CoisaPesada): boolean => memoria !== undefined && amostras(coisa).some((p) => inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p))
-    /**
-     * O mapa como o recorte o entrega a ela: a passagem que já se abriu e ela ainda não achou segue parede, e a sala que ela liga
-     * segue oculta com tudo o que tem dentro. A que se abre agora na luz dela está achada.
-     */
-    const comoElaConhece = (map: MapData, aVistaAgora: readonly string[]): MapData => {
-      const conhece: OQueElaConhece = {
-        lembranca: memoria?.plan,
-        portasVistas: memoria?.doors,
-        aVistaAgora,
-        quemOlha: [{ tokenIds: fichas.map((t) => t.id), visionRadius: 0 }],
-        piso,
-        explorado: undefined,
-        recorte: { walls: [], regions: [] },
-      }
-      const porAchar = passagensPorAchar(map, conhece)
-      return porAchar.length === 0 ? map : comPassagensPorAchar(map, porAchar, conhece)
-    }
-    const portasNaLuz = moveram.filter((coisa) => coisa.tipo === 'porta' && naLuz(coisa)).map(({ id }) => id)
-    const naoIaAntes = naoVai(comoElaConhece(antes, []))
-    const naoVaiAgora = naoVai(comoElaConhece(agora, portasNaLuz))
-    return { fichas, conhecia: (coisa) => !naoIaAntes(coisa), aparece: (coisa) => !naoVaiAgora(coisa), naLuz }
-  }
+  const { byClient, statusOf, sceneFor, inPausedScene, ownership, randomId } = ctx
 
   const metodosDoEco: SessaoDoEco = {
     ecoDoMecanismo(mapaDeAntes, depois, eco) {
@@ -124,7 +66,7 @@ export function criarEcoNaSessao(ctx: ContextoDoEco) {
         const cena = sceneFor(playerId, mundo)
         if (cena === null || cena.map.id !== agora.id || inPausedScene(cena)) return null
         const piso = pisoDoJogador(agora, playerId, ownership)
-        const { fichas, conhecia, aparece, naLuz } = oQueElaSabe(playerId, mapaDeAntes, agora, piso, moveram)
+        const { fichas, conhecia, aparece, naLuz } = oQueElaSabe(ctx, playerId, mapaDeAntes, agora, piso, moveram)
         const perto = (coisa: CoisaPesada): number => {
           const ficha = maisPerto(fichas, coisa.ponto)
           return ficha === undefined ? Infinity : distancia(ficha, coisa.ponto)
