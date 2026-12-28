@@ -2,7 +2,7 @@
  * Os textos do guarda que investiga (R4.1 e R4.2 da rotina de NPC): o "Ao flagrar" da ficha, o cartão do alcance e os
  * botões do guarda. Nenhum vai ao jogador. Os nomes entram sem artigo ("Prender Cris"): a ficha não diz se é "o" ou "a".
  */
-import type { AoFlagrar } from '../../types/mapa/vida'
+import type { AoFlagrar, MomentoDaFala } from '../../types/mapa/vida'
 
 export const ROTULO_DO_AO_FLAGRAR = 'Ao flagrar'
 
@@ -15,6 +15,15 @@ export const NOME_DO_AO_FLAGRAR: Readonly<Record<AoFlagrar, string>> = {
 
 /** Com a Furtividade desligada, toda escolha age como "Só me avisa". */
 export const GUARDA_SEM_FURTIVIDADE = 'Só vale com a Furtividade ligada. Sem ela, este guarda só avisa você.'
+
+/** As falas em balão: a chave e a frase de cada hora. */
+export const FALA_EM_BALAO = 'Fala em balão'
+export const QUANDO_FALA: Readonly<Record<MomentoDaFala, string>> = {
+  estranha: 'Quando estranha',
+  corre: 'Quando corre',
+  alcanca: 'Quando alcança',
+}
+export const DICA_DAS_FALAS = 'Uma frase por vez. Só lê quem vê o guarda e quem ele viu. Vazio, ele não fala nessa hora.'
 
 export const TITULO_DO_CARTAO = 'Guardas'
 

@@ -14,7 +14,7 @@ export const FRASE_DO_ANDAR: Readonly<Record<Andar, string>> = {
   dia: 'Vive de Dia, de Tarde e de Noite pelo jeito dele. O Guarda corre atrás de quem vê.',
 }
 
-export const NOME_DA_MARCA: Readonly<Record<Marca, string>> = { vale: 'Vale agora', andando: 'Andando agora', parada: 'Parada', guardada: 'Guardada' }
+export const NOME_DA_MARCA: Readonly<Record<Marca, string>> = { vale: 'Vale agora', andando: 'Andando agora', parada: 'Parada', espera: 'Na próxima troca', guardada: 'Guardada' }
 
 /** Com o dia dele, a patrulha e a rotina não andam: a que tem algo gravado está guardada, a vazia só não anda. */
 export const GUARDADA = 'Guardada: agora vale O dia dele, e ela não anda por aqui. Ctrl+Z traz o dia de volta.'
