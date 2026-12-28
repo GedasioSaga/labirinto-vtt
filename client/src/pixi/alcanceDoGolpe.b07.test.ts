@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Container, Graphics } from 'pixi.js'
 import { TINTA_DO_ALVO_ATINGIDO } from '../lib/batalha/alcance/cores'
+import { pegadaDaCasa, type Casa } from '../lib/batalha/area'
 import { pegadaDaFichaEm } from '../lib/batalha/movimentoEmBatalha'
 import type { MiraNoDesenho } from '../stores/batalha/miraNoMapa'
 import { criarAlcanceDoGolpe } from './alcanceDoGolpe'
@@ -94,5 +95,13 @@ describe('a casa vermelha do alvo marcado (B07)', () => {
     expect(vermelhos(mira(tamanho, { cor: 'verde' }))).toEqual([])
     // Marcado que a linha não alcança (virada para o outro lado): não ficou vermelho.
     expect(vermelhos(mira(tamanho, { direcao: 'oeste' }))).toEqual([])
+
+    // A granada (a área numa casa escolhida): as casas acesas são só onde o centro cai; o vermelho, na faixa e na casa pintada, é de quem a explosão pega.
+    const granada = (casa: Casa | null) => mira(tamanho, { forma: { tipo: 'ponto', ate: 6, raio: 1 }, direcao: null, centro: casa === null ? null : pegadaDaCasa(casa) })
+    const casasVermelhas = (desenho: MiraNoDesenho) => retangulosTracados(camadaCom(desenho)).filter((traco) => traco.cor === TINTA_DO_ALVO_ATINGIDO.borda && traco.lado < GRADE)
+    const longeDoAlvo = granada({ col: 1, row: 8 })
+    expect([vermelhos(longeDoAlvo), casasVermelhas(longeDoAlvo)], 'o marcado fora da explosão não é atingido').toEqual([[], []])
+    expect(pontosDeLatao(camadaCom(longeDoAlvo)).some((ponto) => ponto.x >= x + lado && ponto.y <= y), 'ele segue com os cantos de latão').toBe(true)
+    for (const pega of [granada({ col: 4, row: 3 }), granada(null)]) expect([vermelhos(pega).length, casasVermelhas(pega).length > 0]).toEqual([1, true])
   })
 })

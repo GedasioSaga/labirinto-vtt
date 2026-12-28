@@ -25,7 +25,8 @@ import type { MiraNoDesenho } from '../stores/batalha/miraNoMapa'
  * - Casa vermelha (pedido do dono, 27/11/2026: "quando os quadrados azuis acertarem um inimigo deixe o
  *   quadrado vermelho"): no golpe de dano (azul), a casa acesa onde pisa um marcado fica vermelha, com
  *   o mesmo desenho e o mesmo brilho; a vazia e a do aliado fora da mira ficam azuis. Quem pisa sai da
- *   mesma pegada da conferência do alcance (`casasPisadas`), então vermelho = "dentro" para o host.
+ *   mesma pegada da conferência do alcance (`casasPisadas`), então vermelho = "dentro" para o host. Na área
+ *   longe com o centro escolhido, só a explosão acerta: as casas acesas dizem onde o centro pode cair.
  * - A faixa vermelha (B07, 27/12/2026): a ficha cobre a casa dela quase inteira, então o alvo atingido leva
  *   também uma faixa vermelha por fora do corpo, na ficha de qualquer tamanho. Ela já diz que ele está
  *   marcado: os cantos de latão ficam no marcado que o golpe não alcança e no centro da área.
@@ -171,11 +172,11 @@ function pintarComAtingidas(g: Graphics, casas: readonly Casa[], atingidas: Read
   pintarCasas(g, vermelhas, grid, px, TINTA_DO_ALVO_ATINGIDO, forte)
 }
 
-/** Os marcados que o golpe de dano acerta: pisam numa casa acesa ou na explosão já escolhida (as mesmas que ficam vermelhas). */
-function alvosAtingidos(mira: MiraNoDesenho, acesas: ReadonlySet<string>, explosao: readonly Casa[]): readonly PegadaNaGrade[] {
+/** Os marcados que o golpe de dano acerta: pisam numa das casas que ele pega (as mesmas que ficam vermelhas). */
+function alvosAtingidos(mira: MiraNoDesenho, ondePega: readonly Casa[]): readonly PegadaNaGrade[] {
   if (mira.cor !== 'azul') return []
-  const naExplosao = conjuntoDasCasas(explosao)
-  return mira.alvos.filter((alvo) => fichaNasCasas(acesas, alvo) || fichaNasCasas(naExplosao, alvo))
+  const pegas = conjuntoDasCasas(ondePega)
+  return mira.alvos.filter((alvo) => fichaNasCasas(pegas, alvo))
 }
 
 /** O ease-out quártico: começa rápido e assenta (a entrada). */
@@ -320,7 +321,9 @@ interface DesenhoDaMira {
   usados: number
   casas: Casa[]
   acesas: ReadonlySet<string>
-  /** As casas acesas onde pisa um marcado (as vermelhas). */
+  /** A explosão da área longe no centro já escolhido; `null` = a forma sai de quem usa, ou sem centro. */
+  explosao: readonly Casa[] | null
+  /** As casas que o golpe pega e onde pisa um marcado (as vermelhas). */
   atingidas: ReadonlySet<string>
   cor: CorDoAlcance | null
   chaveDasCasas: string
@@ -405,7 +408,7 @@ export function criarAlcanceDoGolpe(movimento?: MovimentoDoAlcance, aoMudar?: (e
     const foco = new Graphics()
     raiz.addChild(base, brilho, foco)
     camada.addChild(raiz)
-    return { raiz, base, brilho, foco, sprites: [], distancias: [], usados: 0, casas: [], acesas: new Set(), atingidas: SEM_CASAS, cor: null, chaveDasCasas: '', chaveDosAlvos: '', chaveDoTraco: '', chaveDoFoco: '', abriuEm: agora() }
+    return { raiz, base, brilho, foco, sprites: [], distancias: [], usados: 0, casas: [], acesas: new Set(), explosao: null, atingidas: SEM_CASAS, cor: null, chaveDasCasas: '', chaveDosAlvos: '', chaveDoTraco: '', chaveDoFoco: '', abriuEm: agora() }
   }
 
   /** O brilho de cada casa na tinta dela: vermelho onde pisa um marcado, a cor do golpe no resto. */
@@ -453,10 +456,12 @@ export function criarAlcanceDoGolpe(movimento?: MovimentoDoAlcance, aoMudar?: (e
       animar(desenho, agora())
     }
     // Marcar ou desmarcar troca só a tinta das casas (vermelho onde pisa um marcado); as casas não são refeitas.
-    const chaveDosAlvos = `${chaveDasCasas}|${mira.alvos.map(chaveDaPegada).join(';')}`
+    const chaveDosAlvos = `${chaveDasCasas}|${mira.alvos.map(chaveDaPegada).join(';')}|${chaveDaPegada(mira.centro)}`
     if (chaveDosAlvos !== desenho.chaveDosAlvos) {
       desenho.chaveDosAlvos = chaveDosAlvos
-      desenho.atingidas = casasAtingidas(mira, desenho.casas)
+      const { forma, centro } = mira
+      desenho.explosao = centro !== null && (forma.tipo === 'ponto' || forma.tipo === 'ficha') ? explosaoEm(forma, centro, mira.mapa) : null
+      desenho.atingidas = casasAtingidas(mira, desenho.explosao ?? desenho.casas)
       tingirBrilho(desenho, mira.cor)
     }
     const chaveDoTraco = `${chaveDosAlvos}|${escala}`
@@ -466,26 +471,25 @@ export function criarAlcanceDoGolpe(movimento?: MovimentoDoAlcance, aoMudar?: (e
       pintarComAtingidas(desenho.base, desenho.casas, desenho.atingidas, grid, px, tinta, false)
     }
     const foco = mira.foco
-    const chaveDoFoco = `${chaveDoTraco}|${foco === null ? '-' : chaveDaCasa(foco)}|${chaveDaPegada(mira.centro)}`
+    const chaveDoFoco = `${chaveDoTraco}|${foco === null ? '-' : chaveDaCasa(foco)}`
     if (chaveDoFoco === desenho.chaveDoFoco) return
     desenho.chaveDoFoco = chaveDoFoco
     const g = desenho.foco
     g.clear()
-    const longe = mira.forma.tipo === 'ponto' || mira.forma.tipo === 'ficha' ? mira.forma : null
+    const { explosao } = desenho
     const pintarFortes = (casas: readonly Casa[]) => pintarComAtingidas(g, casas, casasAtingidas(mira, casas), grid, px, tinta, true)
     // A explosão já escolhida fica forte; o mouse em cima mostra outra por cima dela.
-    const explosao = longe !== null && mira.centro !== null ? explosaoEm(longe, mira.centro, mira.mapa) : []
-    if (explosao.length > 0) pintarFortes(explosao)
+    if (explosao !== null) pintarFortes(explosao)
     if (foco !== null) {
       if (desenho.acesas.has(chaveDaCasa(foco))) pintarFortes(fortesNoFoco(mira, foco, desenho.casas))
       else pintarTracejado(g, foco, grid, px)
     }
     pintarSeta(g, mira, grid, px, tinta)
-    const atingidos = alvosAtingidos(mira, desenho.acesas, explosao)
+    const atingidos = alvosAtingidos(mira, explosao ?? desenho.casas)
     pintarFaixas(g, atingidos, grid, px)
     pintarCantos(g, mira.alvos.filter((alvo) => !atingidos.includes(alvo)), grid, px, grid * CANTOS_PARA_FORA)
     // O centro da área: com alvo atingido, os cantos dele ficam por fora da faixa vermelha.
-    if (longe !== null && mira.centro !== null) pintarCantos(g, [mira.centro], grid, px, grid * CANTOS_PARA_FORA + (atingidos.length > 0 ? larguraDaFaixa(grid, px) : 0))
+    if (explosao !== null && mira.centro !== null) pintarCantos(g, [mira.centro], grid, px, grid * CANTOS_PARA_FORA + (atingidos.length > 0 ? larguraDaFaixa(grid, px) : 0))
   }
 
   function soltar(desenho: DesenhoDaMira): void {
