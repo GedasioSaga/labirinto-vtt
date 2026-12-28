@@ -239,6 +239,15 @@ async function fotosDoTrem(mestre: Page, ana: Page): Promise<void> {
   await console.getByRole('button', { name: 'Montar' }).click()
   await console.getByRole('radio', { name: 'Vagão de minério' }).first().click()
   await foto(mestre, 'montar')
+  // Outro trem na mesma linha, pela ficha dela: o clique no trilho a abre, e o segundo clique põe a locomotiva.
+  await console.getByRole('button', { name: 'Apagar o trem' }).click()
+  const trilho = await naTela(mestre, 'appMestre', naVolta(0, 3))
+  await mestre.mouse.click(trilho.x, trilho.y)
+  await mestre.getByRole('button', { name: 'Pôr um trem de carga' }).click()
+  await foto(mestre, 'ficha-da-linha')
+  await mestre.mouse.click(trilho.x, trilho.y)
+  await expect(mestre.getByRole('group', { name: 'Trem de carga 3' })).toBeVisible()
+  await foto(mestre, 'trem-novo')
 }
 
 test.afterEach(fecharAsJogadoras)

@@ -1,4 +1,12 @@
-/** AS PINTURAS DO TREM (28/12/2026): cada carro numa folha, com a frente para a direita, e a sombra dele à parte. Por código, sempre iguais. */
+/**
+ * AS PINTURAS DO TREM (28/12/2026): cada carro numa folha, com a frente para a direita, e a sombra dele à parte. Por código, sempre iguais.
+ *
+ * Fotos olhadas só para as formas e proporções, nada copiado delas (Wikimedia Commons, commons.wikimedia.org/wiki/File:<nome>):
+ * - Freight_train_at_NRMX.jpg, CC BY 3.0: a locomotiva do alto, a cabine atravessada, o capô mais estreito que o passadiço, o corrimão;
+ * - BNMC_DF7G_Baiyin.jpg, CC BY-SA 4.0: o monte de minério dentro da caixa do vagão;
+ * - 201805_DF7G-0056_hauls_freight_train_at_Nanxiang.jpg, CC BY-SA 4.0: o teto do vagão fechado;
+ * - 2ES10-003_with_freight_train_from_above.webm, CC BY 3.0: o vagão-tanque, a passarela e a boca no meio.
+ */
 import { MEDIDAS } from '../../../regras/ferrovia/composicao'
 import type { CargaDoMinerio, TipoDeVagao } from '../../../types/mapa/trens'
 import { MEIO_ENGATE, type Pincel, SOBRA_DO_LADO, sorteio } from './comum'

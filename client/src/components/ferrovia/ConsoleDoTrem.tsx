@@ -108,10 +108,8 @@ function Barra({ trem, indice }: { trem: Trem; indice: number }) {
 }
 
 function AvisoDoClique() {
-  const armado = useEscolhaNoMapaStore((s) => s.escolha?.dono === DONO_DO_TREM)
   const desarmar = useEscolhaNoMapaStore((s) => s.desarmar)
   useEffect(() => {
-    if (!armado) return
     const teclar = (evento: KeyboardEvent): void => {
       if (evento.key !== 'Escape') return
       evento.preventDefault()
@@ -119,8 +117,7 @@ function AvisoDoClique() {
     }
     window.addEventListener('keydown', teclar, true)
     return () => window.removeEventListener('keydown', teclar, true)
-  }, [armado, desarmar])
-  if (!armado) return null
+  }, [desarmar])
   return (
     <div className="lb-trem lb-trem__aviso" role="status">
       <span>Clique na linha, onde a locomotiva vai ficar.</span>
@@ -133,14 +130,16 @@ function AvisoDoClique() {
 
 export function ConsoleDoTrem() {
   const aberto = useTrensStore((s) => s.aberto)
+  const armado = useEscolhaNoMapaStore((s) => s.escolha?.dono === DONO_DO_TREM)
   const trens = useMapStore((s) => s.map.trens)
   const indice = (trens ?? []).findIndex((t) => t.id === aberto)
   const trem = trens?.[indice]
+  if (!armado && trem === undefined) return null
   const casca = document.querySelector<HTMLElement>('.lb-editor__canvas')
   if (casca === null) return null
   return createPortal(
     <div className="lb-trem-pe">
-      <AvisoDoClique />
+      {armado && <AvisoDoClique />}
       {trem !== undefined && <Barra key={trem.id} trem={trem} indice={indice} />}
     </div>,
     casca,

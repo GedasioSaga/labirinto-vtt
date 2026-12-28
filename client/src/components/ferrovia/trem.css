@@ -1,8 +1,10 @@
 /* O CONSOLE DO TREM (28/12/2026): a barra no pé do mapa do mestre e, em cima dela, os vagões. */
 .lb-trem-pe {
   position: absolute;
-  bottom: calc(var(--lb-layout-edge-gap) + var(--lb-space-2));
+  /* Acima da barra de ferramentas, como o aviso da rotina. */
+  bottom: calc(var(--lb-layout-edge-gap) * 2 + var(--lb-base-altura, 56px));
   left: 50%;
+  z-index: 30;
   transform: translateX(-50%);
   display: grid;
   justify-items: center;
