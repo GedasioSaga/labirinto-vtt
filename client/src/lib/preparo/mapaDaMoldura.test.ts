@@ -82,16 +82,20 @@ it('sai da lista o que está no mapa: o token, o lugar inteiro, o item no chão,
   const fonte = (verbeteId: string, secaoId: string) => ({ verbeteId, formaId: 'f', secaoId, verbete: '', secao: '' })
   const cheio: MapData = {
     ...vazio,
-    tokens: [token('t1', { nomeDoVerbete: 'capitã' }), token('t2', { characterId: 'ficha-da-ana' })],
+    tokens: [token('t1', { nomeDoVerbete: 'capitã' }), token('t2', { characterId: 'ficha-da-ana' }), token('t3', { name: 'Vigia da Ponte ' })],
     pins: [pino('p1', { fonte: fonte('farol', '*') }), pino('p2', { fonte: fonte('caverna', 's1') }), pino('p3', { item: { itemId: 'i', nome: 'Faca', doVerbete: { verbeteId: 'faca' } } as Pin['item'] })], // só o que a lista lê do item
   }
   const posto = jaNoMapa([cheio], [{ mochila: [{ doVerbete: { verbeteId: 'luneta' } }] }])
-  const sai = (id: string, fichas: string[] = []) => estaPosto({ id, liga: { fichas: fichas.map((personagemId) => ({ pastaId: 'pasta', personagemId })), cenas: [] } }, posto)
+  const sai = (id: string, fichas: string[] = []) => estaPosto({ id, tipo: 'personagem', titulo: id, liga: { fichas: fichas.map((personagemId) => ({ pastaId: 'pasta', personagemId })), cenas: [] } }, posto)
   expect(['capitã', 'farol', 'faca', 'luneta'].map((id) => sai(id))).toEqual([true, true, true, true])
   expect(sai('ana', ['ficha-da-ana'])).toBe(true)
+  // O boneco posto à mão, sem elo com o verbete, conta pelo nome; o que já é de um verbete não vale por outro de mesmo nome.
+  expect(sai('vigia da ponte')).toBe(true)
+  expect(sai('t1')).toBe(false)
+  expect(estaPosto({ id: 'ponte', tipo: 'lugar', titulo: 'Vigia da Ponte' }, posto)).toBe(false)
   // Uma seção solta do lugar não é o lugar posto; e desfazer (o mapa vazio) devolve tudo.
   expect(sai('caverna')).toBe(false)
-  expect(estaPosto({ id: 'capitã' }, jaNoMapa([vazio]))).toBe(false)
+  expect(estaPosto({ id: 'capitã', tipo: 'personagem', titulo: 'capitã' }, jaNoMapa([vazio]))).toBe(false)
 })
 
 it('a imagem grande vira fundo sem esticar nem perder definição, e só vem marcada quando o nome diz que é planta', () => {

@@ -26,7 +26,8 @@ import './paraPosicionar.css'
  * do Prelúdio. O oculto entra sem nome para os jogadores, sem perguntar.
  *
  * O que já foi posto sai da lista porque ESTÁ no mapa (`jaNoMapa`), e não por
- * uma marca: o Ctrl+Z, ou fechar sem salvar, o traz de volta.
+ * uma marca: o Ctrl+Z, ou fechar sem salvar, o traz de volta. O boneco que o mestre
+ * já tinha no mapa, sem elo com verbete, conta pelo nome.
  */
 
 /** Longe dos números do fio (`fioDaJanela.ts`): o fim de um "Pôr" daqui não pode responder a um pedido da janela do Prelúdio. */

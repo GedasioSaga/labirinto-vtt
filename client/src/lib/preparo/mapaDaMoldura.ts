@@ -1,5 +1,6 @@
 import type { MapData } from '../../types/map'
 import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
+import { semAcento } from './enciclopedia'
 import { registrosDaFoto } from './quadros'
 import { comSessaoDoMapa } from './sessaoDoMapa'
 import type { IndiceDoPreparo, Quadro, Verbete } from './tipos'
@@ -100,7 +101,11 @@ export function comAListaMudada(indice: IndiceDoPreparo, qual: QualMoldura, muda
 export interface JaNoMapa {
   readonly verbetes: ReadonlySet<string>
   readonly fichas: ReadonlySet<string>
+  /** Os nomes dos bonecos sem elo com verbete nenhum: no mapa que o mestre já tinha, é o que diz quem é quem. */
+  readonly nomes: ReadonlySet<string>
 }
+
+const nomeParaComparar = (nome: string): string => semAcento(nome).trim()
 
 type MapaComCoisas = Pick<MapData, 'tokens' | 'pins' | 'props'>
 type ComItens = { readonly mochila?: readonly { readonly doVerbete?: { readonly verbeteId: string } }[] }
@@ -112,12 +117,15 @@ type ComItens = { readonly mochila?: readonly { readonly doVerbete?: { readonly 
 export function jaNoMapa(mapas: Iterable<MapaComCoisas>, fichas: readonly ComItens[] = []): JaNoMapa {
   const verbetes = new Set<string>()
   const comBoneco = new Set<string>()
+  const nomes = new Set<string>()
   const guardar = (id: string | undefined) => {
     if (id !== undefined) verbetes.add(id)
   }
   for (const { tokens, pins, props } of mapas) {
     for (const token of tokens) {
       guardar(token.nomeDoVerbete)
+      const nome = nomeParaComparar(token.name)
+      if (token.nomeDoVerbete === undefined && nome !== '') nomes.add(nome)
       if (token.characterId !== null) comBoneco.add(token.characterId)
     }
     for (const pin of pins) {
@@ -128,11 +136,12 @@ export function jaNoMapa(mapas: Iterable<MapaComCoisas>, fichas: readonly ComIte
     for (const prop of props) guardar(prop.item?.doVerbete?.verbeteId)
   }
   for (const ficha of fichas) for (const vaga of ficha.mochila ?? []) guardar(vaga.doVerbete?.verbeteId)
-  return { verbetes, fichas: comBoneco }
+  return { verbetes, fichas: comBoneco, nomes }
 }
 
-export function estaPosto(verbete: Pick<Verbete, 'id' | 'liga'>, { verbetes, fichas }: JaNoMapa): boolean {
-  return verbetes.has(verbete.id) || (verbete.liga?.fichas ?? []).some((ficha) => fichas.has(ficha.personagemId))
+export function estaPosto(verbete: Pick<Verbete, 'id' | 'liga' | 'tipo' | 'titulo'>, { verbetes, fichas, nomes }: JaNoMapa): boolean {
+  if (verbetes.has(verbete.id) || (verbete.liga?.fichas ?? []).some((ficha) => fichas.has(ficha.personagemId))) return true
+  return verbete.tipo === 'personagem' && nomes.has(nomeParaComparar(verbete.titulo))
 }
 
 /** A moldura ainda está no quadro? Apagá-la não mexe no mapa nem na lista: a tela só diz. */
