@@ -26,6 +26,8 @@ export interface MiraParaOFio {
   acao: AcaoDaMira
   ponto?: Casa
   centroId?: string
+  /** B07: as fichas marcadas. Vão só da jogadora ao mestre (a casa vermelha no mapa dele); a nenhum outro jogador. */
+  alvos?: readonly string[]
 }
 
 /** Uma mira como o chão a desenha: a forma que vale agora (com as condições) e onde quem usa está. */

@@ -268,6 +268,7 @@ export function pedidoDaTela(entrada: EntradaDoContrato, quem: string, cartaoId:
     custo: null,
     acao: null,
     selo: null,
+    ...(golpe.balaQueSai === undefined ? {} : { balaId: golpe.balaQueSai }),
   })
 }
 
