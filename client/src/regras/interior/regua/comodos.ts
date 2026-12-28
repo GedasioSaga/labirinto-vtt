@@ -55,7 +55,7 @@ const GUARDAR = um(
   'estanteDeLivros', 'prateleiraDeDeposito', 'prateleiraDePotes', 'prateleiraDeGarrafas', 'prateleiraDeFrascos', 'estanteDePocoes', 'estanteDePneus', 'estanteDeAdega',
   'garrafeira', 'garrafeiraB', 'garrafeiraC', 'aparador', 'aparadorDeBaixela', 'guardaRoupa', 'comoda', 'armarioDeFerro', 'armarioDeVestiario', 'armarioVitrine',
   'gaveteiroDeBoticario', 'gaveteiroDeArquivo', 'armarioDeEvidencias', 'armario', 'bau', 'bauDeFerro', 'cofre', 'barril', 'barrisDeitados', 'barrisEmDuasCamadas', 'barrilNoCavalete', 'barrilNoCavaleteNS',
-  'tonelDeAdega', 'caixa', 'pilhaDeCaixas', 'engradados', 'sacosDeGrao', 'anforasDeBarro', 'feno', 'troncos',
+  'tonelDeAdega', 'caixa', 'pilhaDeCaixas', 'engradados', 'sacosDeGrao', 'anforasDeBarro', 'feno', 'troncos', 'estanteModerna', 'armarioDeRemedios',
 )
 const MERCADORIAS = um(
   'vitrineRefrigerada', 'vitrineRefrigeradaB', 'geladeiraDePortaDeVidro', 'gondola', 'gondolaB', 'balcaoVitrine', 'balcaoVitrineB', 'expositorGiratorio',

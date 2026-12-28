@@ -65,11 +65,11 @@ const SALAS = {
       { e: 'tvComRack', rotulo: 'TV com rack', artigo: 'uma TV com rack', grupo: 'sala', epoca: 'moderno', glifo: 'aparador', palavras: ['tv', 'televisão', 'televisor', 'rack'] },
     ],
     lote2: [
-      { e: 'abajurDePe', rotulo: 'Abajur de pé', grupo: 'sala', epoca: 'moderno', glifo: 'candelabroDeChao', redonda: true, palavras: ['abajur', 'luminária', 'lâmpada', 'luz'] },
+      { e: 'abajurDePe', rotulo: 'Abajur de pé', grupo: 'enfeites', epoca: 'moderno', glifo: 'candelabroDeChao', redonda: true, palavras: ['abajur', 'luminária', 'lâmpada', 'luz', 'luminária de chão'] },
       { e: 'dosselDoSenhor', rotulo: 'Dossel do senhor', grupo: 'sala', epoca: 'medieval', glifo: 'tronoReal', palavras: ['dossel', 'cadeira de honra', 'trono', 'estrado', 'senhor'], uso: ASSENTO },
-      { e: 'espelhoDeParede', rotulo: 'Espelho de parede', grupo: 'sala', epoca: 'ambas', glifo: 'pintura', palavras: ['espelho', 'moldura', 'parede'] },
+      { e: 'espelhoDeParede', rotulo: 'Espelho de parede', grupo: 'enfeites', epoca: 'ambas', glifo: 'pintura', palavras: ['espelho', 'moldura', 'parede'] },
       { e: 'pianoDeCauda', rotulo: 'Piano de cauda', grupo: 'sala', epoca: 'moderno', glifo: 'piano', palavras: ['piano', 'piano de cauda', 'música', 'instrumento'] },
-      { e: 'radioComRetratos', rotulo: 'Rádio com porta-retratos', grupo: 'sala', epoca: 'moderno', glifo: 'maquinaDeEscrever', palavras: ['rádio', 'porta-retrato', 'retrato', 'foto'] },
+      { e: 'radioComRetratos', rotulo: 'Rádio com porta-retratos', grupo: 'enfeites', epoca: 'moderno', glifo: 'maquinaDeEscrever', palavras: ['rádio', 'porta-retrato', 'retrato', 'foto'] },
       // O encosto corre no norte e no oeste: quem senta olha para o sudeste.
       { e: 'sofaDeCanto', rotulo: 'Sofá de canto', grupo: 'sala', epoca: 'moderno', glifo: 'sofa', palavras: ['sofá', 'sofá de canto', 'estofado', 'assento'], uso: { papel: 'assento', lugares: 1, frente: ['sul', 'leste'] } },
     ],
@@ -113,7 +113,7 @@ const SALAS = {
     lote2: [
       { e: 'aroDeCaca', rotulo: 'Aro de caça do teto', grupo: 'cozinha', epoca: 'medieval', glifo: 'ganchoComCarne', redonda: true, palavras: ['caça', 'faisão', 'presunto', 'pendurado', 'teto', 'alho'] },
       { e: 'barraDePanelas', rotulo: 'Barra de panelas', f: true, grupo: 'cozinha', epoca: 'ambas', glifo: 'prateleiraDePotes', palavras: ['panela', 'panelas de cobre', 'frigideira', 'concha', 'ganchos'] },
-      { e: 'cadeiraDeBebe', rotulo: 'Cadeira alta de bebê', f: true, grupo: 'cozinha', epoca: 'ambas', glifo: 'cadeira', palavras: ['cadeira de bebê', 'cadeirão', 'bebê', 'papinha'] },
+      { e: 'cadeiraDeBebe', rotulo: 'Cadeira alta de bebê', f: true, grupo: 'mesasEAssentos', epoca: 'ambas', glifo: 'cadeira', palavras: ['cadeira de bebê', 'cadeirão', 'bebê', 'papinha'] },
       { e: 'cepoDeCortar', rotulo: 'Cepo de cortar', grupo: 'cozinha', epoca: 'ambas', glifo: 'tocoComMachado', redonda: true, palavras: ['cepo', 'cutelo', 'tronco', 'açougue', 'cortar carne'] },
       { e: 'espetoDaLareira', rotulo: 'Espeto da lareira', grupo: 'cozinha', epoca: 'medieval', glifo: 'churrasqueira', palavras: ['espeto', 'assado', 'grelha', 'lareira', 'pernil'] },
       { e: 'fogaoVitoriano', rotulo: 'Fogão vitoriano', grupo: 'cozinha', epoca: 'moderno', glifo: 'fogao', palavras: ['fogão', 'fogão de ferro', 'forno', 'vitoriano'] },

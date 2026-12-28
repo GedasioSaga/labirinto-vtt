@@ -70,7 +70,7 @@ export const MOVEIS_DA_COZINHA: Readonly<Record<IdDaCozinha, DadosDoMovelDeImage
   cadeiraDeBebe: {
     rotulo: 'Cadeira alta de bebê', artigo: 'uma cadeira alta de bebê', tamanho: { largura: 0.5, altura: 0.6 }, redonda: false,
     arquivo: 'cadeiraDeBebe.png', casasDaImagem: { largura: 0.5, altura: 0.6 }, encosta: null, onde: 'chao',
-    grupo: 'cozinha', epoca: 'ambas', glifo: 'cadeira', lote: 'cozinha-lote2', estudio: 'cadeiraDeBebe',
+    grupo: 'mesasEAssentos', epoca: 'ambas', glifo: 'cadeira', lote: 'cozinha-lote2', estudio: 'cadeiraDeBebe',
     palavras: ['cadeira de bebê', 'cadeirão', 'bebê', 'papinha'],
   },
   cepoDeCortar: {
