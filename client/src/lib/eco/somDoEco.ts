@@ -11,8 +11,8 @@ import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
  *
  * Pelo canal "efeitos", com o mudo e o volume dele, e só depois de um gesto (o navegador exige).
  *
- * O volume (medido em 27/12/2026, sem ouvir): com a barra cheia o pico fica em -6 dBFS e nada corta; na barra de fábrica a pedra
- * sai a uns -38 LUFS, perto das estátuas (`puzzles/estatuas/somDasEstatuas.ts`), e o baque de longe, 5 abaixo.
+ * O volume (medido em 27/12/2026, sem ouvir): com a barra cheia o pico fica abaixo de -6 dBFS e nada corta; na barra de fábrica a pedra
+ * sai a uns -38 LUFS, perto das estátuas (`puzzles/estatuas/somDasEstatuas.ts`), e o baque de longe, 4 abaixo.
  */
 export type SomDoEco = 'raspa' | 'baque'
 
