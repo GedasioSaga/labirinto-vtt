@@ -39,6 +39,8 @@ export interface LampadasDoObjeto {
    */
   readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa'
   readonly pontos: readonly PontoDeLuz[]
+  /** O desenho enche a pegada esticada (o letreiro, o freezer), e a luz vai de ponta a ponta com ele. Ausente = cresce por igual. */
+  readonly estica?: true
   /** A versão já estava em mapa salvo antes de ter luz: ela nasce desligada, o mapa abre como era, e o mestre a liga na ficha. */
   readonly nasceDesligada?: true
 }

@@ -89,6 +89,7 @@ const DO_FREEZER: LampadasDoObjeto = {
   nome: 'Luz do freezer',
   cor: '#dcefff',
   corre: 'fixa',
+  estica: true,
   pontos: [-21, 21].map((x) => lampada(x, 0, 22, 32, { claro: EM_VOLTA_DA_TELA, clarao: 1.4 })),
 }
 
@@ -155,7 +156,7 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   },
   // A loja e a rua (28/12/2026): a versão com a tampa cega, a vazia e o letreiro quebrado não têm luz.
   letreiroLuminoso: {
-    caixa: doLetreiro([...[-42, -14, 14, 42].map((x) => lampada(x, 0.8, 15, 33.6, { claro: 0.85, clarao: 1.7 })), lampada(0, 0.8, 34, 33.6, { claro: 0.4, clarao: 2.3 })]),
+    caixa: { ...doLetreiro([...[-42, -14, 14, 42].map((x) => lampada(x, 0.8, 15, 33.6, { claro: 0.85, clarao: 1.7 })), lampada(0, 0.8, 34, 33.6, { claro: 0.4, clarao: 2.3 })]), estica: true },
     bandeira: doLetreiro([lampada(0, 1.6, 26, 33.6, { claro: 0.9, clarao: 1 }), lampada(0, 1.6, 42, 33.6, { claro: 0.35, clarao: 1 })]),
   },
   freezerHorizontal: { sorvetes: DO_FREEZER, tampaAberta: DO_FREEZER },

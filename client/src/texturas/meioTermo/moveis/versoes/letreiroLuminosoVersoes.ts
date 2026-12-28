@@ -10,8 +10,9 @@ export const versoesDoLetreiroLuminoso = {
   // A bandeira redonda, presa na parede por um braço.
   bandeira: (c, cena) => comObra(c, cena, [0.45 * G, 0.45 * G], (o, a, b) => {
     o.bloco(caixa(-7, -b, 7, -b + 2.6, 0.6), ROSTO_DO_LETREIRO - 8, ROSTO_DO_LETREIRO - 1, ACO, 6)
-    o.bloco(capsula(0, -b + 1, 0, -b + 8, 1.5), ROSTO_DO_LETREIRO - 6, ROSTO_DO_LETREIRO - 3, ACO, 7)
-    const r = a - 1.8
+    // Esticada, ela segue redonda no meio da pegada, e é o braço que cresce.
+    o.bloco(capsula(0, -b + 1, 0, -b + 8 + Math.max(0, b - a), 1.5), ROSTO_DO_LETREIRO - 6, ROSTO_DO_LETREIRO - 3, ACO, 7)
+    const r = Math.min(a, b) - 1.8
     porCaixaDeLuz(o, c.m.pintura, elipse(0, 1.6, r, r), elipse(0, 1.6, r - 2.8, r - 2.8), (x, y, s) => {
       const beira = r - 2.8 - Math.hypot(x, y - 1.6)
       if (beira > 1.6 && beira < 2.3) s[3] -= 0.12

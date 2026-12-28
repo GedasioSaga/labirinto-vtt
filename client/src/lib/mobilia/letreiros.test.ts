@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { criarLuzesQueAndam } from '../../pixi/luzesQueAndam'
 import { chaveDoMovel } from '../../pixi/moveis/chaveDoMovel'
 import { montarCena } from '../../texturas/meioTermo/moveis'
 import { G } from '../../texturas/meioTermo/moveis/contexto'
@@ -10,12 +11,20 @@ import { comAparenciaDoMovel, propMobiliaFromFile } from '../doMobilia/mudancasD
 import { filterMapForPlayer } from '../fogFilter'
 import { createEmptyMap } from '../mapFactory'
 import { criarMovel } from '../mobilia'
-import { letreiroDoTipo, lugarDoLetreiro, lugarNaPeca, quebrarEmLinhas } from './letreiros'
+import { letreiroDoTipo, lugarDoLetreiro, lugarEsticado, lugarNaPeca, quebrarEmLinhas } from './letreiros'
 import { versoesDoMovel } from './versoes'
 
 const GRADE = 50
 const placa = (campos: Partial<Prop> = {}): Prop => ({ ...criarMovel('placaDeRua', { x: 500, y: 500 }, GRADE, 'placa'), ...campos })
 const rua = (props: Prop[]): MapData => ({ ...createEmptyMap('m', 'Esquina', 1000, 1000, GRADE), tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 500, y: 650, size: 1, image: null }], props })
+/** Até onde vai a luz da peça de cada lado, em meias pegadas (1 = a beira). */
+function pontasDaLuz(prop: Prop): number[] {
+  const luzes = criarLuzesQueAndam(() => 0)
+  const clarao = luzes.colocar(prop, 0, false)?.children[0]?.children ?? []
+  const pontas = [Math.min(...clarao.map((luz) => luz.x - luz.width / 2)), Math.max(...clarao.map((luz) => luz.x + luz.width / 2))].map((x) => (2 * x) / prop.width)
+  luzes.destruir()
+  return pontas
+}
 const dela = (mapa: MapData): MapData => filterMapForPlayer(mapa, 'p1', { p1: ['ana'] }, 700).map
 
 describe('o nome na placa de rua e no letreiro luminoso (28/12/2026)', () => {
@@ -33,22 +42,28 @@ describe('o nome na placa de rua e no letreiro luminoso (28/12/2026)', () => {
     expect(comAparenciaDoMovel(criarMovel('letreiroLuminoso', { x: 0, y: 0 }, GRADE, 'l'), { luminoso: { texto: 'Farmácia' } }).luminoso).toEqual({ texto: 'Farmácia' })
   })
 
-  it('em toda versão a letra cai em cima da chapa desenhada, sobe com ela na 3/4 em qualquer giro, e o nome comprido quebra em duas linhas', () => {
+  it('em toda versão a letra cai em cima da chapa desenhada, sobe com ela na 3/4 em qualquer giro, cresce com a peça esticada, e o nome comprido quebra em duas linhas', () => {
     for (const tipo of ['placaDeRua', 'letreiroLuminoso'] as const satisfies readonly TipoMobilia[]) {
       for (const [i, { id }] of (versoesDoMovel(tipo)?.opcoes ?? []).entries()) {
         const lugar = lugarDoLetreiro(tipo, i === 0 ? undefined : id)
         if (lugar === undefined) throw new Error(`${tipo}/${id} sem lugar para a letra`)
-        const pegada = pegadaDeFabrica(tipo, i === 0 ? undefined : id, GRADE, 'frente', 'retangular')
-        const chave = chaveDoMovel({ ...criarMovel(tipo, { x: 0, y: 0 }, GRADE, 'p'), ...pegada, mobiliaVersao: i === 0 ? undefined : id }, 1, 1)
-        if (chave === null) throw new Error(`${tipo}/${id} sem desenho`)
-        const cena = montarCena({ ...chave.desenho, giro: 0 })
-        const perfil = perfilDoTresQuartos(tipo, chave.desenho.lado)
-        for (const [cx, cy] of [[0, 0], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
-          const [u, v] = [cx * lugar.largura, cy * lugar.altura]
-          const x = lugar.x + u * Math.cos(lugar.giro) - v * Math.sin(lugar.giro)
-          const y = lugar.y + u * Math.sin(lugar.giro) + v * Math.cos(lugar.giro)
-          expect(Math.abs(x) <= pegada.width / GRADE / 2 && Math.abs(y) <= pegada.height / GRADE / 2, `${tipo}/${id} na pegada`).toBe(true)
-          expect(Math.abs(subidaDoPontoNaTresQuartos(cena, perfil, x * G, y * G) / G - lugar.alto), `${tipo}/${id}: a chapa em (${cx}, ${cy})`).toBeLessThan(0.06)
+        const deFabrica = pegadaDeFabrica(tipo, i === 0 ? undefined : id, GRADE, 'frente', 'retangular')
+        // De fábrica, com o dobro do comprimento e com o dobro da altura.
+        for (const [vezesX, vezesY] of [[1, 1], [2, 1], [1, 2]]) {
+          const pegada = { width: deFabrica.width * vezesX, height: deFabrica.height * vezesY }
+          const agora = lugarEsticado(lugar, ((vezesX - 1) * deFabrica.width) / GRADE / 2, ((vezesY - 1) * deFabrica.height) / GRADE / 2)
+          const chave = chaveDoMovel({ ...criarMovel(tipo, { x: 0, y: 0 }, GRADE, 'p'), ...pegada, mobiliaVersao: i === 0 ? undefined : id }, 1, 1)
+          if (chave === null) throw new Error(`${tipo}/${id} sem desenho`)
+          const cena = montarCena({ ...chave.desenho, giro: 0 })
+          const perfil = perfilDoTresQuartos(tipo, chave.desenho.lado)
+          for (const [cx, cy] of [[0, 0], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) {
+            const [u, v] = [cx * agora.largura, cy * agora.altura]
+            const x = agora.x + u * Math.cos(agora.giro) - v * Math.sin(agora.giro)
+            const y = agora.y + u * Math.sin(agora.giro) + v * Math.cos(agora.giro)
+            const onde = `${tipo}/${id} ${vezesX}x${vezesY}`
+            expect(Math.abs(x) <= pegada.width / GRADE / 2 && Math.abs(y) <= pegada.height / GRADE / 2, `${onde} na pegada`).toBe(true)
+            expect(Math.abs(subidaDoPontoNaTresQuartos(cena, perfil, x * G, y * G) / G - agora.alto), `${onde}: a chapa em (${cx}, ${cy})`).toBeLessThan(0.06)
+          }
         }
         for (const giro of [0, 90, 180, 270]) {
           const [deitada, emPe] = [0, lugar.alto].map((alto) => lugarNaPeca([lugar.x, lugar.y, alto], GRADE, GRADE, giro))
@@ -58,6 +73,12 @@ describe('o nome na placa de rua e no letreiro luminoso (28/12/2026)', () => {
           expect(dx * Math.sin(a) + dy * Math.cos(a), `${tipo}/${id} a ${giro}: só sobe`).toBeCloseTo(-lugar.alto * GRADE)
         }
       }
+    }
+    // Esticados no comprimento, o letreiro e o freezer acendem de ponta a ponta, como de fábrica.
+    for (const tipo of ['letreiroLuminoso', 'freezerHorizontal'] as const) {
+      const deFabrica = criarMovel(tipo, { x: 0, y: 0 }, GRADE, 'l')
+      const [antes, depois] = [deFabrica, { ...deFabrica, width: deFabrica.width * 2 }].map(pontasDaLuz)
+      for (const [k, ponta] of antes.entries()) expect(depois[k], `${tipo}: a ponta ${k}`).toBeCloseTo(ponta)
     }
     const { largura, altura } = lugarDoLetreiro('placaDeRua', undefined) ?? { largura: 1, altura: 1 }
     expect(quebrarEmLinhas('Rua das Palmeiras', largura / altura)).toBe('Rua das\nPalmeiras')

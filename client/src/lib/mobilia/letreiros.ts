@@ -21,6 +21,11 @@ export interface LugarDoLetreiro {
   readonly alto: number
   /** O quanto a chapa pende, em rad. */
   readonly giro: number
+  /**
+   * O que cresce com a peça esticada, como no desenho: `inteiro` = a chapa toda, com a mesma margem; `oeste` = só para a esquerda (o
+   * buraco do quebrado fica onde está). Ausente = a chapa tem tamanho certo, e o que sobra da pegada fica vazio.
+   */
+  readonly estica?: 'inteiro' | 'oeste'
 }
 
 export interface LetreiroDoTipo {
@@ -53,10 +58,10 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
     letras: 32,
     deFabrica: '',
     lugares: {
-      caixa: { x: 0, y: 0.014, largura: 1.74, altura: 0.32, alto: 0.6, giro: 0 },
+      caixa: { x: 0, y: 0.014, largura: 1.74, altura: 0.32, alto: 0.6, giro: 0, estica: 'inteiro' },
       bandeira: { x: 0, y: 0.029, largura: 0.6, altura: 0.3, alto: 0.6, giro: 0 },
       // O pedaço de acrílico que ficou inteiro, à esquerda do buraco.
-      quebrado: { x: -0.4, y: 0.01, largura: 0.96, altura: 0.32, alto: 0.6, giro: 0.02 },
+      quebrado: { x: -0.4, y: 0.01, largura: 0.96, altura: 0.32, alto: 0.6, giro: 0.02, estica: 'oeste' },
     },
   },
 }
@@ -70,6 +75,14 @@ export function letreiroDoTipo(tipo: string | undefined): LetreiroDoTipo | undef
 export function lugarDoLetreiro(tipo: TipoMobilia | undefined, versao: string | undefined): LugarDoLetreiro | undefined {
   const emVigor = versaoEmVigor(tipo, versao)
   return emVigor === undefined ? undefined : letreiroDoTipo(tipo)?.lugares[emVigor]
+}
+
+/** O lugar da letra na peça esticada: `folgaX` e `folgaY` = quanto a pegada passou da de fábrica de cada lado, em casas. */
+export function lugarEsticado(lugar: LugarDoLetreiro, folgaX: number, folgaY: number): LugarDoLetreiro {
+  if (lugar.estica === undefined) return lugar
+  const altura = lugar.altura + 2 * folgaY
+  if (lugar.estica === 'inteiro') return { ...lugar, largura: lugar.largura + 2 * folgaX, altura }
+  return { ...lugar, x: lugar.x - (folgaX / 2) * Math.cos(lugar.giro), y: lugar.y - (folgaX / 2) * Math.sin(lugar.giro), largura: lugar.largura + folgaX, altura }
 }
 
 /** A largura média de uma letra e a altura de uma linha, no tamanho da letra: bastam para escolher onde quebrar. */
