@@ -1,0 +1,157 @@
+/*
+ * A FAIXA DO TEMPO (faixa.css): a linha do tempo de lado. A linguagem é a da
+ * lista (tempo.css): letra de título para era e evento, ano em latão, filete de
+ * latão no lugar do fio. A faixa ocupa o palco inteiro e não rola a página.
+ *
+ * Movimento: a gaveta entra em 180 ms (ease-out, 12 px, do lado em que ela
+ * mora) quando aberta pelo ponteiro; pela tecla, aparece na hora. O que chegou
+ * acende um anel que some em 900 ms, como na lista. Nada mais se mexe sozinho.
+ *
+ * As medidas da régua (66 px) e da peça (168 por 40 px) são as de
+ * `controleDaFaixa.ts`: mude nos dois lugares.
+ */
+
+/* ------------------------------------------------------------------ o palco */
+.pr-palco:has(> .lt--faixa) { overflow: hidden; display: flex; flex-direction: column; }
+.lt.lt--faixa { box-sizing: border-box; width: 100%; max-width: none; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--lb-space-4) var(--lb-space-5) var(--lb-space-4); }
+.lt--faixa .lt-cab { flex: none; align-items: center; padding-bottom: var(--lb-space-3); border-bottom: 0; }
+.lt--faixa .lt-aviso { flex: none; margin: 0 0 var(--lb-space-3); }
+.lt-cab__alto { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--lb-space-4); }
+.lt-cab__ver { flex: none; }
+.lt-cab__ver .gr-seg__op { min-width: 58px; }
+.lt-cab__ver .gr-seg__op:disabled { opacity: 0.45; }
+.lt-cab__porque { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); }
+.lt-form__mes { font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-dim); }
+.lt-era-nova { flex: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px var(--lb-space-3); margin: 0 0 var(--lb-space-3); font: 400 22px/1.2 var(--lb-font-display); color: var(--lb-gr-gravado-forte); }
+.lt-era-nova__como { font: 400 var(--lb-font-size-sm)/1.4 var(--lb-font-sans); color: var(--lb-color-parchment-faint); }
+
+.fd { position: relative; flex: 1; min-height: 220px; display: flex; flex-direction: column; container: faixa / inline-size; }
+.fd [hidden] { display: none; }
+
+/* ------------------------------------------------------------------ a barra */
+.fd-barra { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--lb-space-3); padding-bottom: var(--lb-space-2); }
+.fd-niveis { display: flex; align-items: center; gap: 2px; }
+.fd-niveis svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.fd-niveis .gr-bt--latao { margin-left: 6px; }
+.fd-barra__nota { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); }
+.fd-separar { margin-left: auto; }
+.fd-nota { flex: none; margin: 0 0 var(--lb-space-2); font-size: var(--lb-font-size-sm); line-height: 1.4; color: var(--lb-color-parchment-dim); }
+
+/* o que ainda não tem data: uma linha só, que rola de lado */
+.fd-bandeja { flex: none; display: flex; align-items: center; gap: 6px; margin-bottom: var(--lb-space-2); padding: 5px 8px; border: 1px dashed var(--lb-gr-filete-latao); border-radius: 10px; background: rgba(224, 164, 74, 0.035); overflow-x: auto; scrollbar-width: thin; }
+.fd-bandeja__rot { flex: none; padding: 0 4px; font-size: var(--lb-font-size-sm); color: var(--lb-gr-gravado); }
+.fd-pilula {
+  flex: none; max-width: 26ch; min-height: 28px; padding: 0 11px; border: 1px solid var(--lb-gr-filete-forte); border-radius: 999px; background: var(--lb-gr-cartao);
+  color: var(--lb-color-parchment); font: 400 var(--lb-font-size-md)/1.2 var(--lb-font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: grab; user-select: none; touch-action: pan-x; transition: border-color var(--lb-motion-fast) ease, transform var(--lb-motion-fast) var(--lb-gr-ease-out);
+}
+.fd-pilula--segredo { border-color: rgba(171, 147, 214, 0.45); }
+.fd-pilula:active { transform: scale(0.97); }
+
+/* ------------------------------------------------------------------ a faixa */
+.fd-corpo { position: relative; flex: 1; min-height: 0; display: flex; border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); overflow: clip; background: var(--lb-gr-papel-alto); }
+.fd-nomes { position: relative; flex: none; width: 156px; overflow: clip; border-right: 1px solid var(--lb-gr-filete-latao); }
+/* a régua não sobe junto: os nomes passam por baixo desta tampa */
+.fd-nomes::before { content: ''; position: absolute; inset: 0 0 auto; height: 66px; z-index: 1; background: var(--lb-gr-papel-alto); border-bottom: 1px solid var(--lb-gr-filete); }
+.fd-nomes__dentro { position: absolute; inset: 0; }
+.fd-nomes__um { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; padding: 0 8px; box-sizing: border-box; border-bottom: 1px solid var(--lb-gr-filete); }
+.fd-nome { max-width: 100%; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--lb-color-parchment); font: 400 var(--lb-font-size-md)/1.25 var(--lb-font-display); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-fast) ease; }
+.fd-nome--sem { color: var(--lb-color-parchment-faint); }
+.fd-nomes__conta { padding: 0 6px; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }
+
+.fd-parede { position: relative; flex: 1; min-width: 0; overflow: clip; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fd[data-gesto='fundo'] .fd-parede { cursor: grabbing; }
+/* há trilha abaixo do que se vê: arrastar o fundo, ou rolar sobre os nomes, chega nela */
+.fd-parede[data-ha-mais]::after { content: ''; position: absolute; inset: auto 0 0; height: 36px; z-index: 5; pointer-events: none; background: linear-gradient(transparent, var(--lb-gr-papel-alto)); }
+/* o que sobe e desce só aparece daqui para baixo: a régua fica limpa, e o clique nela não pega peça */
+.fd-janela { position: absolute; inset: 66px 0 0; overflow: clip; }
+.fd-pistas, .fd-mundo { position: absolute; left: 0; top: -66px; width: 100%; height: 0; }
+.fd-mundo { will-change: transform; }
+.fd-pista { position: absolute; left: 0; width: 100%; box-sizing: border-box; border-bottom: 1px solid var(--lb-gr-filete); }
+.fd-pista:last-child { border-bottom: 0; }
+
+/* a era: uma faixa de cima a baixo, com o nome preso à esquerda enquanto ela passa */
+.fd-eras { position: absolute; inset: 0; }
+.fd-era { position: absolute; left: 0; top: 0; bottom: 0; box-sizing: border-box; overflow: clip; border-left: 1px solid var(--lb-gr-filete-latao); background: linear-gradient(90deg, rgba(224, 164, 74, 0.05), transparent 220px); }
+.fd-era__nome { position: relative; display: inline-block; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; padding: 7px 12px 0; font: 400 15px/1.1 var(--lb-font-display); color: var(--lb-gr-gravado-forte); white-space: nowrap; }
+
+/* a régua: era, ano, e embaixo o mês, o dia ou quantos anos há no vazio */
+.fd-marcas { position: absolute; left: 0; right: 0; top: 0; height: 66px; z-index: 2; pointer-events: none; border-bottom: 1px solid var(--lb-gr-filete); }
+.fd-marca { position: absolute; left: 0; box-sizing: border-box; overflow: hidden; white-space: nowrap; font-family: var(--lb-font-utility); font-variant-numeric: tabular-nums; }
+.fd-marca--ano { top: 27px; height: 39px; padding-left: 5px; border-left: 1px solid var(--lb-gr-filete-latao); font-size: 14px; line-height: 1; color: var(--lb-color-brass); }
+.fd-marca--mes { top: 43px; height: 23px; padding-left: 4px; border-left: 1px solid var(--lb-gr-filete); font-size: 11px; line-height: 12px; color: var(--lb-color-parchment-dim); }
+.fd-marca--dia { top: 56px; height: 10px; font-size: 10px; line-height: 10px; border-left: 1px solid var(--lb-gr-filete); padding-left: 2px; color: var(--lb-color-parchment-faint); }
+.fd-marca--vazio { top: 49px; height: 15px; font-size: 11px; line-height: 15px; text-align: center; color: var(--lb-color-parchment-faint); background: repeating-linear-gradient(135deg, transparent 0 5px, var(--lb-gr-filete) 5px 6px); }
+
+/* ------------------------------------------------------------------ a peça */
+.fd-peca {
+  position: absolute; left: 0; top: 0; width: 168px; height: 40px; box-sizing: border-box; padding: 4px 8px 4px 11px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  border: 1px solid var(--lb-gr-filete-forte); border-left: 2px solid var(--lb-color-brass); border-radius: 0 var(--lb-radius-sm) var(--lb-radius-sm) 0; background: var(--lb-gr-cartao); color: var(--lb-color-parchment); text-align: left;
+  cursor: grab; transition: background-color var(--lb-motion-fast) ease, border-color var(--lb-motion-fast) ease;
+}
+.fd-peca__tit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 14px/1.2 var(--lb-font-display); }
+.fd-peca__quando { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/1.2 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-color-parchment-faint); }
+.fd-peca--segredo { border-color: rgba(171, 147, 214, 0.4); border-left-color: var(--lb-color-arcane); background: linear-gradient(0deg, rgba(171, 147, 214, 0.1), rgba(171, 147, 214, 0.1)), var(--lb-gr-cartao); }
+.fd-peca[aria-expanded='true'] { background: var(--lb-gr-cartao-alto); border-color: var(--lb-color-brass); z-index: 1; }
+.fd-peca[data-levado], .fd-pilula[data-levado] { opacity: 0.35; }
+.fd-peca__mais { position: absolute; right: -1px; top: -7px; min-width: 24px; padding: 2px 6px; box-sizing: border-box; border-radius: 999px; background: var(--lb-color-brass); color: var(--lb-color-brass-contrast); font: 600 11px/1.2 var(--lb-font-utility); text-align: center; }
+.fd-peca--chegou::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 0 3px rgba(243, 186, 102, 0.55); opacity: 0; pointer-events: none; animation: lt-chegou 900ms ease-out; }
+.fd-pilula.fd-peca--chegou { position: relative; }
+
+/* o hoje do mapa, e onde o que está na mão vai cair */
+.fd-hoje, .fd-guia { position: absolute; left: 0; top: 26px; bottom: 0; width: 0; pointer-events: none; }
+.fd-hoje { border-left: 2px dashed var(--lb-color-tide); }
+.fd-hoje__rot { position: absolute; left: 5px; bottom: 6px; padding: 2px 6px; border-radius: 4px; background: var(--lb-color-tide); color: var(--lb-color-brass-contrast); font: 600 11px/1.2 var(--lb-font-utility); }
+.fd-parede[data-ha-mais] .fd-hoje__rot { bottom: 40px; }
+.fd-guia { z-index: 4; border-left: 2px solid var(--lb-color-brass-bright); box-shadow: 0 0 0 3px rgba(243, 186, 102, 0.18); }
+
+/* ------------------------------------------------------------------ a gaveta */
+.fd-gaveta { position: absolute; z-index: 6; top: 0; right: 0; bottom: 0; width: 360px; box-sizing: border-box; overflow-y: auto; padding: var(--lb-space-4); border-left: 1px solid var(--lb-gr-filete-latao); background: var(--lb-gr-cartao-alto); box-shadow: var(--lb-shadow-float); animation: fd-gaveta 180ms var(--lb-gr-ease-out); }
+.fd[data-teclado] .fd-gaveta { animation: none; }
+@keyframes fd-gaveta { from { opacity: 0; transform: translateX(12px); } }
+.fd-gaveta__fechar { position: absolute; right: 10px; top: 10px; }
+.fd-gaveta__fechar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.fd-ev { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.fd-ev__quando { margin: 0; padding-right: 36px; font: 500 var(--lb-font-size-sm)/1.4 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-color-brass); }
+.fd-ev__tit { margin: 0; font: 400 22px/1.2 var(--lb-font-display); color: var(--lb-color-parchment); overflow-wrap: anywhere; text-wrap: balance; }
+.fd-ev__resumo { margin: 0; font: 400 14px/1.55 var(--pr-fonte-texto); color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; white-space: pre-line; }
+.fd-ev .lt-ev__fichas { padding: 0; }
+.fd-ev__editar { margin-top: 4px; }
+.fd-pilha { align-self: stretch; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fd-pilha__um { width: 100%; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--lb-gr-filete); border-left: 2px solid var(--lb-color-brass); border-radius: 0 var(--lb-radius-sm) var(--lb-radius-sm) 0; background: var(--lb-gr-cartao); color: var(--lb-color-parchment); text-align: left; cursor: pointer; transition: background-color var(--lb-motion-fast) ease; }
+.fd-pilha__um--segredo { border-left-color: var(--lb-color-arcane); }
+.fd-pilha__tit { font: 400 var(--lb-font-size-md)/1.25 var(--lb-font-display); overflow-wrap: anywhere; }
+.fd-pilha__quando { font: 500 11px/1.2 var(--lb-font-utility); font-variant-numeric: tabular-nums; color: var(--lb-color-parchment-faint); }
+/* o formulário de sempre, na largura da gaveta: a moldura dele é a dela */
+.fd-gaveta .lt-form { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; border: 0; background: none; animation: none; }
+.fd-gaveta :is(.lt-form__c2, .lt-form__c3, .lt-form__c6) { grid-column: 1 / -1; }
+.fd-gaveta .lt-form__pe { flex-wrap: wrap; }
+
+@media (hover: hover) and (pointer: fine) {
+  body:not(.lt-arrastando) .fd-peca:hover { background: var(--lb-gr-cartao-alto); }
+  body:not(.lt-arrastando) .fd-pilula:hover { border-color: var(--lb-color-brass); }
+  button.fd-nome:hover { background: var(--lb-gr-hover); }
+  .fd-pilha__um:hover { background: var(--lb-gr-hover-forte); }
+}
+
+/* no painel, os botões do alto numa linha só: a altura que sobra é da faixa */
+.pr-ao-lado .lt--faixa .lt-cab { row-gap: var(--lb-space-2); }
+.pr-ao-lado .lt--faixa .lt-cab__acoes { gap: 6px; }
+.pr-ao-lado .lt--faixa .lt-cab__acoes select { max-width: 96px; }
+
+/* o painel ao lado do mapa: nomes mais curtos e a gaveta embaixo */
+@container faixa (max-width: 760px) {
+  .fd-nomes { width: 104px; }
+  .fd-nomes__um { padding: 0 4px; }
+  .fd-barra__nota { order: 3; width: 100%; }
+  .fd-separar { margin-left: 0; }
+  .fd-gaveta { top: auto; left: 0; width: auto; max-height: 60%; border-left: 0; border-top: 1px solid var(--lb-gr-filete-latao); animation-name: fd-gaveta-de-baixo; }
+}
+@keyframes fd-gaveta-de-baixo { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-gaveta { animation: lt-entra-quieto 160ms ease; }
+  .fd-pilula, .fd-peca, button.fd-nome, .fd-pilha__um { transition: none; }
+  .fd-pilula:active { transform: none; }
+}
