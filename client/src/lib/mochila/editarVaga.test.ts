@@ -1,6 +1,7 @@
 /** O MESTRE EDITA A MOCHILA (pedido de 16/11/2026): o "Editar" da vaga e o Desfazer dele, sobre a mochila de agora. */
 import { describe, expect, it } from 'vitest'
 import type { CarriedItem } from '../../types/map'
+import { escondido, ITEM_DESCONHECIDO } from '../../regras/nomeDoVerbete'
 import { ITEM_QUANTIDADE_MAX } from '../items'
 import { mochilaComAVagaEditada, mochilaSemAMudanca } from './editarVaga'
 
@@ -20,6 +21,28 @@ describe('o Editar da vaga', () => {
     const mudanca = { nome: 'Luneta', descricao: 'Mostra o porto.', categoria: 'Relíquia', preco: 90, quantidade: 1 }
     expect(mochilaComAVagaEditada([LUNETA], LUNETA.id, mudanca)).toEqual([{ ...LUNETA, doVerbete: { verbeteId: 'vb', aindaOculto: { descricao: 'Mostra o porto.', categoria: 'Relíquia', preco: 90 } } }])
     expect(mochilaComAVagaEditada([LUNETA], LUNETA.id, { ...mudanca, nome: 'Tubo velho', descricao: 'Mostra o fundo do mar.' })).toEqual([{ id: 'vaga_luneta', nome: 'Tubo velho', imagem: 'midia:abc', preco: 90 }])
+  })
+
+  it('mudar só a quantidade não tira nada da poção; do verbete oculto, outro nome não leva o que o item é', () => {
+    const COMPLETA: CarriedItem = {
+      ...POCAO,
+      descricao: 'Vermelha.',
+      preco: 100,
+      efeito: { mecanica: { v: 1, pecas: [] }, gasta: 'um', onde: 'sempre' },
+      efeitoResumo: 'Cura 50 de vida.',
+      requisitos: { v: 1, requisitos: [{ atributo: 'forca', minimo: 2 }] },
+      armaPadrao: true,
+    }
+    const mudanca = { nome: 'Poção', descricao: 'Vermelha.', categoria: 'Consumível', preco: 100, quantidade: 5 }
+    expect(mochilaComAVagaEditada([COMPLETA], COMPLETA.id, mudanca)).toEqual([{ ...COMPLETA, quantidade: 5 }])
+
+    // Oculto: ficam a pilha, a luz e a ligação com o Acervo; o texto, o efeito e a imagem não vão com o nome novo.
+    const { id, ...dela } = COMPLETA
+    const luz = { cor: '#ffcc88', alcanceEmCasas: 3, forca: 0.5 }
+    const oculta: CarriedItem = { id, ...escondido({ ...dela, luz }, 'vb') }
+    const emBranco = { ...mudanca, descricao: '', categoria: '', preco: null }
+    expect(mochilaComAVagaEditada([oculta], id, { ...emBranco, nome: 'Frasco sujo' })).toEqual([{ id, nome: 'Frasco sujo', itemId: 'item_pocao', quantidade: 5, empilhavel: true, luz, armaPadrao: true }])
+    expect(mochilaComAVagaEditada([oculta], id, { ...emBranco, nome: ITEM_DESCONHECIDO })).toEqual([{ ...oculta, quantidade: 5, empilhavel: true }])
   })
 
   it('recusa nome vazio e quantidade fora de 1 a 9999; a Corda que passa de 1 vira empilhável', () => {

@@ -151,10 +151,15 @@ export function nomeComSinalParaOMestre(item: Pick<ItemComNome, 'nome' | 'doVerb
   return item.doVerbete?.guardado === undefined ? item.nome : `${nomeParaOMestre(item)} (desconhecido para os jogadores)`
 }
 
-/** O mestre escreveu o nome à mão: é dele, vai aos jogadores, e o item não segue mais o verbete. O texto que esperava não vai junto: trocar o nome não é revelar. */
-export function itemComNomeDoMestre(item: PinItem, nome: string): PinItem {
-  const { doVerbete, ...solto } = item
-  return { ...solto, ...doVerbete?.guardado, nome }
+/**
+ * O mestre escreveu o nome à mão: é dele, vai aos jogadores, e o item não segue mais o verbete. Trocar o nome não é revelar:
+ * o texto, o efeito e a imagem do verbete oculto, ou o que ainda esperava, não vão junto. Ficam a pilha, a luz e a ligação
+ * com o Acervo.
+ */
+export function itemComNomeDoMestre<T extends ItemComNome>(item: T, nome: string): T {
+  const solto = { ...(item.doVerbete?.guardado === undefined ? item : itemEmDia(item, () => 'soNome')), nome }
+  delete solto.doVerbete
+  return solto
 }
 
 /** O item com o título e o rumo de agora. */
