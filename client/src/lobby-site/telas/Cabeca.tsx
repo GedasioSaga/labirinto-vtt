@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { EstadoDaCampanha } from '../dados/sessaoDaCampanha'
 import type { Rota } from '../dados/rotas'
 import { aoClicarNoLink, useDoSite, useSite } from './contexto'
+import { EscolhaDeMovimento } from '../../components/animacoes/EscolhaDeMovimento'
 import { mudancasACaminho } from './enviar'
 import { pedirFocoNoAviso } from './foco'
 import { Icone, type NomeDoIcone } from './Icone'
@@ -114,6 +115,9 @@ export function Cabeca() {
                     {vendoComo ? 'Volte a ser mestre para trocar a sua foto.' : 'Abra uma mesa para trocar a sua foto nela.'}
                   </p>
                 )}
+                <div className="lo-menu__vercomo lo-menu__animacoes">
+                  <EscolhaDeMovimento onde="navegador" classeDoTitulo="lo-menu__rotulo" />
+                </div>
                 <EscolherQuemVer aoEscolher={() => menuDaConta.current?.hidePopover()} />
                 {demo ? (
                   <p className="lo-motivo lo-menu__nota">Demonstração: dados inventados, sem login. Nada sai deste navegador.</p>

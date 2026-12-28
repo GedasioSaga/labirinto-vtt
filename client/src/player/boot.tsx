@@ -1,6 +1,7 @@
 import '../lib/ligarAnimacoes'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { AvisoDeMovimento } from '../components/animacoes/AvisoDeMovimento'
 import { tableCodeFromSearch, tableKeyFromSearch } from '../lib/tableScreen'
 import { lembrarCanaisDesteAparelho } from '../stores/somStore'
 import { PlayerApp } from './main'
@@ -16,4 +17,20 @@ if (!root) throw new Error('player.html sem #root')
 const tableCode = tableCodeFromSearch(location.search)
 // Música, efeitos e sala: só o jogador tem onde mexer. A TV fica no neutro, e a Visão de jogador não guarda nada.
 if (tableCode === null) lembrarCanaisDesteAparelho()
-createRoot(root).render(<StrictMode>{tableCode === null ? <PlayerApp /> : <TableApp initialCode={tableCode} tableKey={tableKeyFromSearch(location.search)} />}</StrictMode>)
+// O aviso das animações mora aqui, e não nas telas: a Visão de jogador usa as mesmas telas e não avisa nada.
+const botoesDoAviso = ['pe-btn pe-btn--primary', 'pe-btn'] as const
+createRoot(root).render(
+  <StrictMode>
+    {tableCode === null ? (
+      <>
+        <PlayerApp />
+        <AvisoDeMovimento porCima botoes={botoesDoAviso} trocarDepois="no Painel, em Visão" />
+      </>
+    ) : (
+      <>
+        <TableApp initialCode={tableCode} tableKey={tableKeyFromSearch(location.search)} />
+        <AvisoDeMovimento porCima naTv botoes={botoesDoAviso} />
+      </>
+    )}
+  </StrictMode>,
+)
