@@ -2,7 +2,7 @@ import { pisoDoJogador } from '../../lib/fogFilter'
 import { noiseDirection } from '../../lib/noise'
 import { DOOR_VISION_PROBE, doorSamples, propSamplePoints } from '../../lib/nevoa/amostras'
 import { escondidoDela } from '../../lib/nevoa/escondidoDela'
-import { passagensPorAchar } from '../../lib/nevoa/passagemPorAchar'
+import { comPassagensPorAchar, type OQueElaConhece, passagensPorAchar } from '../../lib/nevoa/passagemPorAchar'
 import { fichasQueOuviram, ondaDoRuidoDoMestre } from '../../lib/vida/ruidoDoMestre'
 import { ALCANCE_DO_ECO, COISAS_NO_ECO, type CoisaPesada, O_QUE_PADRAO, oQuePesaMudou } from '../../regras/ecoDoMecanismo'
 import type { MapData, RegionPoint } from '../../types/map'
@@ -63,7 +63,7 @@ interface OQueElaSabe {
 export function criarEcoNaSessao(ctx: ContextoDoEco) {
   const { byClient, statusOf, sceneFor, inPausedScene, existingMemory, ownership, randomId, secretReveals } = ctx
 
-  const oQueElaSabe = (playerId: string, antes: MapData, agora: MapData, piso: number): OQueElaSabe => {
+  const oQueElaSabe = (playerId: string, antes: MapData, agora: MapData, piso: number, moveram: readonly CoisaPesada[]): OQueElaSabe => {
     const memoria = existingMemory(playerId, antes)
     const fichas = agora.tokens.filter((t) => (ownership[playerId] ?? []).includes(t.id) && (t.piso ?? 0) === piso)
     const abriu = { salasDescobertas: memoria?.secretRooms, reveladoAEla: (id: string) => secretReveals.get(id)?.has(playerId) === true }
@@ -75,30 +75,32 @@ export function criarEcoNaSessao(ctx: ContextoDoEco) {
         return !map.props.some((p) => p.id === id && !escondido.objeto(p))
       }
     }
-    // A passagem que já se abriu, mas que ela ainda não achou: no mapa dela ali é parede, e segue sendo.
-    const porAchar = new Set(
-      passagensPorAchar(antes, {
-        lembranca: memoria?.plan,
-        portasVistas: memoria?.doors,
-        aVistaAgora: [],
-        quemOlha: [{ tokenIds: fichas.map((t) => t.id), visionRadius: 0 }],
-        piso,
-        explorado: undefined,
-        recorte: { walls: [], regions: [] },
-      }).map((w) => w.id),
-    )
-    const naoIaAntes = naoVai(antes)
-    const naoVaiAgora = naoVai(agora)
     const amostras = ({ tipo, id }: CoisaPesada): RegionPoint[] => {
       if (tipo === 'porta') return agora.walls.filter((w) => w.id === id).flatMap((w) => doorSamples(w, DOOR_VISION_PROBE))
       return agora.props.filter((p) => p.id === id).flatMap(propSamplePoints)
     }
-    return {
-      fichas,
-      conhecia: (coisa) => !naoIaAntes(coisa) && !porAchar.has(coisa.id),
-      aparece: (coisa) => !naoVaiAgora(coisa),
-      naLuz: (coisa) => memoria !== undefined && amostras(coisa).some((p) => inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p)),
+    const naLuz = (coisa: CoisaPesada): boolean => memoria !== undefined && amostras(coisa).some((p) => inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p))
+    /**
+     * O mapa como o recorte o entrega a ela: a passagem que já se abriu e ela ainda não achou segue parede, e a sala que ela liga
+     * segue oculta com tudo o que tem dentro. A que se abre agora na luz dela está achada.
+     */
+    const comoElaConhece = (map: MapData, aVistaAgora: readonly string[]): MapData => {
+      const conhece: OQueElaConhece = {
+        lembranca: memoria?.plan,
+        portasVistas: memoria?.doors,
+        aVistaAgora,
+        quemOlha: [{ tokenIds: fichas.map((t) => t.id), visionRadius: 0 }],
+        piso,
+        explorado: undefined,
+        recorte: { walls: [], regions: [] },
+      }
+      const porAchar = passagensPorAchar(map, conhece)
+      return porAchar.length === 0 ? map : comPassagensPorAchar(map, porAchar, conhece)
     }
+    const portasNaLuz = moveram.filter((coisa) => coisa.tipo === 'porta' && naLuz(coisa)).map(({ id }) => id)
+    const naoIaAntes = naoVai(comoElaConhece(antes, []))
+    const naoVaiAgora = naoVai(comoElaConhece(agora, portasNaLuz))
+    return { fichas, conhecia: (coisa) => !naoIaAntes(coisa), aparece: (coisa) => !naoVaiAgora(coisa), naLuz }
   }
 
   const metodosDoEco: SessaoDoEco = {
@@ -122,7 +124,7 @@ export function criarEcoNaSessao(ctx: ContextoDoEco) {
         const cena = sceneFor(playerId, mundo)
         if (cena === null || cena.map.id !== agora.id || inPausedScene(cena)) return null
         const piso = pisoDoJogador(agora, playerId, ownership)
-        const { fichas, conhecia, aparece, naLuz } = oQueElaSabe(playerId, mapaDeAntes, agora, piso)
+        const { fichas, conhecia, aparece, naLuz } = oQueElaSabe(playerId, mapaDeAntes, agora, piso, moveram)
         const perto = (coisa: CoisaPesada): number => {
           const ficha = maisPerto(fichas, coisa.ponto)
           return ficha === undefined ? Infinity : distancia(ficha, coisa.ponto)

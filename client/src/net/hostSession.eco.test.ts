@@ -133,4 +133,40 @@ describe('o eco do mecanismo', () => {
     s.broadcast(aberta)
     expect(ecoar(aberta, fechada, LONGE).ouviram).toEqual(['eva'])
   })
+
+  /** A cripta de verdade, com a passagem, uma porta e uma comporta lá dentro. Eva anda pelo salão, do lado de fora dela. */
+  const comCripta = (frente: Wall[], passagem: Wall): MapData =>
+    corredor({ regions: [cripta], walls: [...frente, passagem, porta('q', 500, 200, 500, 250)], props: [comporta('c', 400, 225)], tokens: [ficha('eva', 250, 225)] })
+  const eva = (map: MapData, x: number): MapData => ({ ...map, tokens: [ficha('eva', x, 225)] })
+  const tudoAberto = (map: MapData): MapData => abrindoAComporta(abrindo(abrindo(map, 'p'), 'q'))
+  const soLaDentroFecha = (aberta: MapData): MapData => comPortaDoJogador({ ...aberta, props: [comporta('c', 400, 225)] }, 'q', false)
+
+  it('a sala que a passagem liga segue calada junto com ela, com tudo o que tem dentro, até ela achar', () => {
+    const antes = comCripta([parede('c1', 300, 0, 300, 200), parede('c2', 300, 250, 300, 800)], porta('p', 300, 200, 300, 250, secreta))
+    const { s, ecoar } = abrir(antes)
+    const longe = eva(antes, 100)
+    s.broadcast(longe)
+    const aberta = tudoAberto(longe)
+    expect(ecoar(longe, aberta, LONGE).recebido).toEqual({})
+    s.broadcast(aberta)
+    const segundas = [comPortaDoJogador(soLaDentroFecha(aberta), 'p', false), soLaDentroFecha(aberta)]
+    for (const depois of segundas) expect(ecoar(aberta, depois, LONGE)).toEqual({ recebido: {}, viram: [], ouviram: [] })
+    // Achou a passagem aberta: daí em diante ela ouve o que se mexe lá dentro.
+    s.broadcast(eva(aberta, 250))
+    s.broadcast(aberta)
+    for (const depois of segundas) expect(ecoar(aberta, depois, LONGE).ouviram).toEqual(['eva'])
+  })
+
+  it('a luz que entra na sala que ela não achou não mostra o que se mexe lá dentro', () => {
+    // A luz entra por uma fresta na frente, e a passagem fica ao lado, fora do facho dela.
+    const frente = [parede('c1', 300, 0, 300, 200), parede('fresta', 300, 200, 300, 250, { blocksLight: false }), parede('c2', 300, 250, 300, 800)]
+    const antes = comCripta(frente, porta('p', 325, 400, 375, 400, secreta))
+    const { s, ecoar } = abrir(antes)
+    const aberta = tudoAberto(antes)
+    expect(ecoar(antes, aberta, LONGE).recebido).toEqual({})
+    s.broadcast(aberta)
+    expect(ecoar(aberta, soLaDentroFecha(aberta), LONGE)).toEqual({ recebido: {}, viram: [], ouviram: [] })
+    const asClaras = { ...antes, regions: [] }
+    expect(abrir(asClaras).ecoar(asClaras, abrindoAComporta(asClaras), LONGE).viram).toEqual(['eva'])
+  })
 })
