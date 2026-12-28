@@ -44,6 +44,7 @@ import { criarPlantaLembradaNaSessao } from './sessao/plantaLembradaNaSessao'
 import { criarVidaNoHost } from './vidaNoHost'
 import { criarRastrosNoHost } from './rastrosNoHost'
 import { criarVistaDoPredioNoHost } from './vistaDoPredioNoHost'
+import { criarViagemNoHost } from './viagemNoHost'
 import { criarRespostasDoMestreNaSessao } from './sessao/respostasDoMestreNaSessao'
 import { criarPassagensDoMestreNaSessao } from './sessao/passagensDoMestreNaSessao'
 import { criarJogadoresDoMestreNaSessao } from './sessao/jogadoresDoMestreNaSessao'
@@ -236,6 +237,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // A VISTA DO JOGADOR (net/vistaDoPredioNoHost.ts): retrato, fundo da cena e olhar para baixo, só quando muda.
   const vistasEnviadas = porJogador.registrar('conexao', new Map<string, string>())
   const { vistaDoPredioPara } = criarVistaDoPredioNoHost({ enviadas: vistasEnviadas, existingMemory, ownership, secretReveals, comporRetrato: options.comporRetrato })
+  // A VIAGEM (net/viagemNoHost.ts): o que a cena de dentro sente enquanto o veículo anda, só a quem está nela.
+  const viagensEnviadas = porJogador.registrar('conexao', new Map<string, string>())
+  const { viagemPara } = criarViagemNoHost(viagensEnviadas)
 
   // PRELÚDIO NA SESSÃO (sessao/preludioNaSessao.ts): uma regra só para o que é de um verbete. Antes de todo recorte.
   const { leitorPara, leitorDaMesa, pinoPara, preludioEscondeDe, pistaComoElaLe, limparCaderno, preludioNaEntrada, syncPreludio } = criarPreludioNaSessao({
@@ -271,7 +275,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, tokenRadiusIn, nevoaDoGrupo,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
-    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, revPorConexao,
+    floorsFor, planRevealedFor, isOtherPlayersToken, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, viagemPara, revPorConexao,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     waitingTokenIds: (...args) => waitingTokenIds(...args),
     settleWait: (...args) => settleWait(...args),
@@ -721,7 +725,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     limparCaderno, preludioNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
+    lastMyNotesAt, parkedMyNotes, vistasEnviadas, viagensEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNaSessao, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao,

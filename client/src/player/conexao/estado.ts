@@ -7,6 +7,7 @@ import type { AvisoDaPassagem } from './passagemNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
 import type { ConversaNoBalcao } from './balcao'
 import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
+import type { ViagemDaCena } from '../../regras/veiculo/viagem'
 import type { HazardKind, MapData, PinCard, RegionPoint } from '../../types/map'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import type { PlayerHazard } from '../../lib/hazards'
@@ -533,6 +534,8 @@ export interface PlayerState {
   volante?: VolanteDaPagina
   /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o fundo da cena e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */
   vistaDoPredio?: VistaDoPredioHostMessage
+  /** A VIAGEM (27/12/2026): o veículo em que ela está anda agora. Ausente = parado, ou ela está fora dele. */
+  viagem?: ViagemDaCena
   /** IMAGEM DE FUNDO (22/12/2026): os pedaços da imagem do mestre que esta jogadora já conhece. Ausente = sem imagem. */
   fundo?: FundoRecebido
   /** PUXAR A TELA (22/12/2026): o último ponto a que o mestre levou a tela. */

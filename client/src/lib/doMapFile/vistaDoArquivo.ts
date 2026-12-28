@@ -3,7 +3,7 @@
  * abre igual. Campo torto sai só ele (a divisa torta, a abertura sem pontos); o resto fica.
  */
 import { PAISAGENS, type AberturaParaBaixo, type AjusteFinoDeFora, type AlturaDoPiso, type DivisaDoAndar, type LadoDeFora, type MapData, type RegionPoint, type RetratoDoPredio } from '../../types/map'
-import { COR_DO_FUNDO, ehFundoDaCena } from '../../regras/fundoDaCena'
+import { COR_DO_FUNDO, ehFundoDaCena, VIDA_MAX, VIDA_MIN } from '../../regras/fundoDaCena'
 import { MAX_ANDARES_DO_RETRATO } from '../../regras/vistaDoPredio'
 import { FUNDOS_DA_CENA } from '../../types/mapa/vista'
 import { cleanFloorLabel } from '../buildingFloors'
@@ -79,6 +79,7 @@ export function lerLadoDeFora(v: unknown): LadoDeFora | undefined {
   const altura = ehAltura(v.altura) || (v.altura === 'rente' && ehFundoDaCena(paisagem)) ? v.altura : 'media'
   const cor = typeof v.cor === 'string' && COR_DO_FUNDO.test(v.cor) ? v.cor : undefined
   const hora = v.hora === 'dia' || v.hora === 'tarde' || v.hora === 'noite' ? v.hora : undefined
+  const vida = ehNumeroFinito(v.vida) && v.vida >= VIDA_MIN && v.vida <= VIDA_MAX ? v.vida : undefined
   return {
     paisagem,
     altura,
@@ -86,6 +87,7 @@ export function lerLadoDeFora(v: unknown): LadoDeFora | undefined {
     ...(hora === undefined ? {} : { hora }),
     ...(fino === undefined ? {} : { fino }),
     ...(typeof v.noEscuro === 'boolean' ? { noEscuro: v.noEscuro } : {}),
+    ...(vida === undefined ? {} : { vida }),
     ...(v.desligado === true ? { desligado: true as const } : {}),
   }
 }

@@ -53,7 +53,7 @@ function ruidoRosa(taxa: number, segundos: number): Float32Array {
 }
 
 /** A saída do app como Web Audio de verdade (laço e rampa macia), ou `null` (sem áudio, ou o contexto falso dos testes). */
-function saidaReal(): { ctx: BaseAudioContext; mestre: AudioNode } | null {
+export function saidaReal(): { ctx: BaseAudioContext; mestre: AudioNode } | null {
   const saida = obterSaidaDeSom()
   if (saida === null || typeof BaseAudioContext === 'undefined') return null
   const ctx: unknown = saida.ctx

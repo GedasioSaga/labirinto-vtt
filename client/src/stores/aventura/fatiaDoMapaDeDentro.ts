@@ -7,6 +7,7 @@
  * porta e deixa alguém preso lá dentro.
  */
 import type { MapData, Pin, Token } from '../../types/map'
+import type { LadoDeFora } from '../../types/mapa/vista'
 import * as mapFactory from '../../lib/mapFactory'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import { arrivalPoint, arrivalSpot, travelExitsOf, unlinkBack } from '../../lib/pinTravel'
@@ -52,7 +53,7 @@ export interface VeiculoNoPainel {
   /** O nome de cada cena, para dizer onde cada um está. */
   nomeDaCena: (sceneId: string | null) => string
   /** A cena de dentro; `null` = não tem. */
-  dentro: { sceneId: string; nome: string } | null
+  dentro: { sceneId: string; nome: string; fundo: LadoDeFora | undefined } | null
   /** Tinha porta e ela não leva mais a lugar nenhum: apagada à mão, ou a cena de dentro foi apagada. */
   portaPerdida: boolean
   /** Fichas de jogador nas cenas de dentro: com alguma, desligar o mapa de dentro a deixaria sem saída. */
@@ -86,7 +87,7 @@ export function veiculoNoPainel(state: EstadoLido, live: MapData, tokenId: strin
     ehDeJogador: (id) => [...lotacao.porFora, ...lotacao.dentro.map((quem) => quem.token)].some((t) => t.id === id && ehDeJogador(t)),
     comandos: comandosDoVeiculo(cenas, state.activeSceneId, token).length,
     nomeDaCena,
-    dentro: la === null ? null : { sceneId: la.cena.sceneId, nome: nomeDaCena(la.cena.sceneId) },
+    dentro: la === null ? null : { sceneId: la.cena.sceneId, nome: nomeDaCena(la.cena.sceneId), fundo: la.cena.map.ladoDeFora },
     jogadoresDentro: lotacao.dentro.filter((quem) => ehDeJogador(quem.token)).length,
     portaPerdida: la === null && token.veiculo?.entrada !== undefined,
     cenas: cenas.flatMap(({ sceneId }) => (sceneId === null || sceneId === state.activeSceneId || ocupadas.has(sceneId) ? [] : [{ sceneId, nome: nomeDaCena(sceneId) }])),

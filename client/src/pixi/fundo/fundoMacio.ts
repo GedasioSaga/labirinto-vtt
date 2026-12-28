@@ -14,7 +14,7 @@ import { aquecerPrograma } from '../aquecerPrograma'
 import { ALTURA_DO_DESERTO, coresDoDeserto, PIXEL_DO_DESERTO } from './areiaGrande'
 import { ALTURA_DAS_NUVENS, coresDasNuvens, LUZ_DAS_NUVENS, PIXEL_DAS_NUVENS } from './ceuAberto'
 import { coresDasEstrelas, coresDasNebulosas, NUMEROS_POR_ESTRELA, PIXEL_DAS_ESTRELAS, PIXEL_DAS_NEBULOSAS, sortearEstrelas, VERTICE_DAS_ESTRELAS } from './ceuDeEstrelas'
-import { escalaDoMapa, escalaDoTamanho, lenteDoFundo, quadroDaImagem, type DesenhoNoPalco, type PedidoDoDesenho, type QuadroDoFundo } from './desenhoNoPalco'
+import { escalaDoMapa, escalaDoTamanho, lenteDoFundo, quadroDaImagem, type DesenhoNoPalco, type MovimentoDoFundo, type PedidoDoDesenho, type QuadroDoFundo } from './desenhoNoPalco'
 import { ALTURA_DO_FUNDO_DO_MAR, coresDoFundoDoMar, PIXEL_DO_FUNDO_DO_MAR } from './fundoDoMarGrande'
 import { LUZ_DO_CHAO } from './luzDoChao'
 import { ALTURA_DA_TEMPESTADE, ALTURA_DO_MAR, coresDaTempestade, coresDoMar, LUZ_DAS_ONDAS, PIXEL_DA_TEMPESTADE, PIXEL_DO_MAR } from './marGrande'
@@ -133,6 +133,8 @@ interface CopiaMacia {
   readonly cam: Float32Array
   readonly lente: Float32Array
   readonly medida: Float32Array
+  readonly vida: Float32Array
+  readonly anda: Float32Array
   readonly tinta: Float32Array
   readonly cor: Float32Array
   readonly nebulosas: { readonly a: Float32Array; readonly b: Float32Array } | null
@@ -143,6 +145,9 @@ interface CopiaMacia {
 const desfoqueEmNiveis = (px: number): number => (px <= 3 ? px * 0.06 : 0.18 + (px - 3) * 0.32)
 /** E quanto do detalhe de perto sobra com ele. */
 const detalheCom = (px: number): number => 1.12 / (1 + Math.max(0, px) * 0.05 + Math.max(0, px - 3) * 0.4)
+
+/** De quantas em quantas casas a corrida dá a volta: antes que a conta da placa perca o ponto. Uma hora e tanto no rápido. */
+const VOLTA_DA_CORRIDA = 40_000
 
 /** Quantas vezes repetir os gomos para o desenho cobrir o mapa quando o "Tamanho" o encolhe. */
 function graoPara(ficha: FichaMacia, lado: number, tamanho: number): number {
@@ -200,9 +205,10 @@ export async function criarFundoMacio(renderer: Renderer, pedido: PedidoDoDesenh
   const criarCopia = (porTras: boolean): CopiaMacia => {
     const no = new Container()
     const [tela, cam, lente, medida, tinta, cor] = [new Float32Array(2), new Float32Array(2), new Float32Array(4), new Float32Array(4), new Float32Array([1, 1, 1]), new Float32Array(CORES_NO_SHADER * 3)]
+    const [vida, anda] = [new Float32Array(4), new Float32Array(2)]
     const comum = new UniformGroup({
       uTela: { value: tela, type: 'vec2<f32>' }, uCam: { value: cam, type: 'vec2<f32>' }, uLente: { value: lente, type: 'vec4<f32>' },
-      uMedida: { value: medida, type: 'vec4<f32>' }, uTinta: { value: tinta, type: 'vec3<f32>' }, uCor: { value: cor, type: 'vec3<f32>', size: CORES_NO_SHADER },
+      uMedida: { value: medida, type: 'vec4<f32>' }, uVida: { value: vida, type: 'vec4<f32>' }, uAnda: { value: anda, type: 'vec2<f32>' }, uTinta: { value: tinta, type: 'vec3<f32>' }, uCor: { value: cor, type: 'vec3<f32>', size: CORES_NO_SHADER },
     })
     const nebulosas = comEstrelas === undefined ? null : { a: new Float32Array(15), b: new Float32Array(15) }
     const doCeu = nebulosas === null ? {} : { nebulosas: new UniformGroup({ uCorA: { value: nebulosas.a, type: 'vec3<f32>', size: 5 }, uCorB: { value: nebulosas.b, type: 'vec3<f32>', size: 5 } }) }
@@ -213,7 +219,7 @@ export async function criarFundoMacio(renderer: Renderer, pedido: PedidoDoDesenh
       dosPontos = new Shader({ glProgram: dasEstrelas, resources: { comum } })
       no.addChildAt(new Mesh<Geometry, Shader>({ geometry: estrelas, shader: dosPontos }), porTras ? 0 : 1)
     }
-    return { no, tela, cam, lente, medida, tinta, cor, nebulosas, soltar: () => { shader.destroy(); dosPontos?.destroy() } }
+    return { no, tela, cam, lente, medida, vida, anda, tinta, cor, nebulosas, soltar: () => { shader.destroy(); dosPontos?.destroy() } }
   }
   const copias = [criarCopia(false), criarCopia(true)] as const
 
@@ -228,6 +234,9 @@ export async function criarFundoMacio(renderer: Renderer, pedido: PedidoDoDesenh
   }
   pintar(pedido)
 
+  let movimento: MovimentoDoFundo | null = null
+  const voltaDaCorrida = Math.round(VOLTA_DA_CORRIDA / periodo) * periodo
+
   return {
     nos: [copias[0].no, copias[1].no],
     escuroDeFabrica: ficha.escuroDeFabrica,
@@ -239,14 +248,27 @@ export async function criarFundoMacio(renderer: Renderer, pedido: PedidoDoDesenh
     tingir(copia, tinta) {
       copias[copia].tinta.set(tinta)
     },
+    mover(m) {
+      movimento = m
+      return false
+    },
     sincronizar(quadroPedido: QuadroDoFundo) {
       const { quadro, k } = quadroDaImagem(quadroPedido)
       const { meio, pxPorCasa, escala, fundura } = lenteDoFundo(quadro)
+      // A imagem exportada é a do fundo parado.
+      const m = quadro.dePassagem ? null : movimento
+      const [andaX, andaY] = m === null ? [0, 0] : [(m.casas[0] / escala) % voltaDaCorrida, (m.casas[1] / escala) % voltaDaCorrida]
       for (const c of copias) {
         c.no.scale.set(k)
         c.tela[0] = quadro.tela.width
         c.tela[1] = quadro.tela.height
-        c.cam.set(meio)
+        c.cam[0] = meio[0] + andaX
+        c.cam[1] = meio[1] + andaY
+        c.anda[0] = andaX
+        c.anda[1] = andaY
+        c.vida[0] = m?.fase ?? 0
+        c.vida[1] = m?.forca ?? 0
+        c.vida[2] = m?.correu === true ? 1 : 0
         c.lente[0] = pxPorCasa
         c.lente[1] = escala
         c.lente[2] = fundura
