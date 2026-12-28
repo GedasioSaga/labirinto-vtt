@@ -19,8 +19,6 @@ export const O_QUE_PADRAO = 'Algo pesado se moveu'
 export const O_QUE_MAX = 60
 /** Quantas coisas um eco mostra, as mais perto primeiro. */
 export const COISAS_NO_ECO = 4
-/** O que lê quem puxou, sem frase do mestre. */
-export const FRASE_DE_SEMPRE = 'Você puxou a alavanca'
 
 /** O segmento que se abre ou se fecha, em px de mundo. */
 export type VaoDoEco = readonly [x1: number, y1: number, x2: number, y2: number]
