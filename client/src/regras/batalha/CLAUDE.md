@@ -15,6 +15,7 @@ A conta que o host confere e que a tela do jogador (o app pela LAN e o site do L
 
 - `vidasNoRegistro.ts`: a vida (e o Escudo) antes e depois de cada linha do registro, lida da reversão que a linha já guarda, e de quem a jogadora pode lê-la. Quem chama: `components/batalha/dadosDaFaixa.ts` (`leitorDoMestre`, mestre e Arena) e `lib/batalha/vistaDoJogador.ts` (o recorte dela).
 - `desfazerAUltima.ts`: qual linha o Desfazer volta (`ultimaLinhaQueSeDesfaz`), se a vez que passou já não volta pela tecla (`vezJaJogada`), a hora de cada passo do mapa (`quandoDosPassos`) e a frase do Ctrl+Z. A linha diz quem a causou (`causa`, `CausaDaLinha`): linha nova que o mestre só assina e que se acerta sozinha a cada gravação leva `sozinha`, senão o Desfazer fica preso nela. Quem chama: `batalhaJanela/` (a mesa e `ctrlZDaBatalha.ts`) e `lib/arena/passos.ts` (a Arena).
+- `armaDaTecnica.ts` (B38): as armas equipadas para uma técnica cuja fórmula usa o Dano da Arma ou da Bala, cada uma com a conta pronta e a bala do pente dela, qual vem marcada (a Padrão; sem ela, a de maior dano entre as que servem) e a frase quando a arma não serve. `null` = a fórmula não usa. Quem chama: `components/batalha/dadosDoMenu.ts` (o menu e a mira de todos), `lib/batalha/doGolpe/npc.ts`, `lib/batalha/ensaio/ensaio.ts` e `lib/livros/saude.ts` (o editor e os números do encontro).
 
 ## Imports
 - Como `regras/`: só `lib/` puro e `types/`. Nunca `stores/`, `net/`, `components/`, `pixi/`, `player/`. A guarda confere (`node scripts/guarda-do-codigo.cjs`).

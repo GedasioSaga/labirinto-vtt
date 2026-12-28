@@ -97,8 +97,8 @@ describe('corte de mecanicasAMao.ts: nada muda', () => {
       .sort()
     expect({ quantos: superficie.length, digital: digital(superficie.join(',')) }).toMatchInlineSnapshot(`
       {
-        "digital": "6b6afcdd",
-        "quantos": 99,
+        "digital": "8a783ab7",
+        "quantos": 98,
       }
     `)
   })
@@ -116,7 +116,6 @@ describe('corte de mecanicasAMao.ts: nada muda', () => {
       seguro(() => M.perdaNoFimDaVez(chaves)),
       seguro(() => M.imbuirSempreDoDono(chaves)),
       seguro(() => M.contaQuemOViuLutar(chaves)),
-      seguro(() => M.perguntaAArma(chaves)),
       seguro(() => M.formaQueMarca(chaves)),
       seguro(() => M.avisoAoCairDe(chaves)),
       seguro(() => M.extraDeTodoGolpe(chaves, undefined)),
@@ -126,8 +125,8 @@ describe('corte de mecanicasAMao.ts: nada muda', () => {
     ]
     expect({ chaves: chaves.length, digital: digital([...linhas, ...doDono].join('\n')) }).toMatchInlineSnapshot(`
       {
-        "chaves": 56,
-        "digital": "4e0f3fb6",
+        "chaves": 55,
+        "digital": "a8dec156",
       }
     `)
   })

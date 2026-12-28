@@ -659,8 +659,6 @@ export interface MecanicaAMao {
   lembreteNaMira?: string
   /** F2 (fatia F, Medicina): as outras opções da técnica são só fora da batalha (a Cirurgia sai do menu). */
   soAPrincipal?: true
-  /** F2 (fatia F, a linha da FICHA do Siegfried): nas técnicas com "Dano da Arma", a mira pergunta qual arma (já marcada a padrão). */
-  perguntaAArma?: true
   /** F2 (fatia F, Florescer): a ação no lugar da da ficha (a Florescer não precisa da Bônus dada pelo mestre). */
   acao?: AcaoDaTecnica
   /**
