@@ -754,10 +754,12 @@ export function faseDasParedesTetosEVisao(ctx: {
             new Set(map.texturas.filter((t) => (t.tipo === 'pincel' || t.tipo === 'borracha') && emAreaEscondida(t.pontos)).map((t) => t.id)),
           )
   const formasDaVisaoMudaram = regioesDaVisao !== map.regions || desenhosDaVisao !== map.drawings || texturasDaVisao !== map.texturas
+  // A areia pintada no mar do fundo segue a água: com o Chão escondido dela, não limita a visão enviada.
+  const semAreiaDoFundo = map.ladoDeFora?.areia !== undefined && cortaVisaoPorCamada && !camadas.jogadorVe('chao')
   const mapaDaVisaoDoJogador: MapData =
-    aguasDaVisao === map.aguas && !formasDaVisaoMudaram
+    aguasDaVisao === map.aguas && !formasDaVisaoMudaram && !semAreiaDoFundo
       ? mapaDaVisao
-      : { ...mapaDaVisao, aguas: aguasDaVisao, regions: regioesDaVisao, drawings: desenhosDaVisao, texturas: texturasDaVisao }
+      : { ...mapaDaVisao, ...(semAreiaDoFundo ? { ladoDeFora: undefined } : {}), aguas: aguasDaVisao, regions: regioesDaVisao, drawings: desenhosDaVisao, texturas: texturasDaVisao }
   /** O Chão que limita a visão DELA, o mesmo que a visão enviada usa: é por ele que a lembrança de fora do Chão sai (`esquecerForaDoChao`). */
   const chaoDaVisao = chaoQueLimita({ ...mapaDaVisaoDoJogador, floor: playerFloorForVision })
   /**
@@ -884,7 +886,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   // Por ficha (mesmo índice de `ownTokens`) para a MEMÓRIA POR FICHA (`eyes`); `vision` é a união.
   let visionByTokenSent: RegionPoint[][][] = authorityByToken
   let vision = authorityVision
-  if (ownTokens.length > 0 && (wallsChanged || hiddenFloorIds.size > 0 || pecasForaDaCamada.size > 0 || aguasDaVisao !== map.aguas || formasDaVisaoMudaram)) {
+  if (ownTokens.length > 0 && (wallsChanged || hiddenFloorIds.size > 0 || pecasForaDaCamada.size > 0 || aguasDaVisao !== map.aguas || semAreiaDoFundo || formasDaVisaoMudaram)) {
     // As construções que tapam: as MESMAS da autoridade (`mapaDaVisao`), senão as duas visões divergem e vaza.
     const playerSegments = visionSegments({ ...mapaDaVisaoDoJogador, walls: playerWalls, floor: playerFloorForVision }, peekDoorIds)
     /**

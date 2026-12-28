@@ -2,6 +2,7 @@ import type { CassinoDaCena } from '../types/mapa/cassino'
 import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, StairSegment, FloorPiece, FloorShape, MapData, Pin, Carimbo, ConcealZone, Agua, RiscoDeBarranco, Abismo } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
+import { bancosMovidos } from './agua/bancos'
 import { novoIdDeCarimbo } from './carimbos'
 import { moverCelulas } from './terrenoNaSelecao'
 import { moveBlocos } from './floorBlocks'
@@ -386,7 +387,7 @@ export function cloneZone(zone: ConcealZone, offset: Offset): ConcealZone {
 /** Água ou lava (Fase 4): id novo; o contorno (ou o traço) e a areia pintada andam juntos. */
 export function cloneAgua(agua: Agua, offset: Offset): Agua {
   const mover = (pontos: readonly RegionPoint[]): RegionPoint[] => pontos.map((p) => ({ x: p.x + offset.dx, y: p.y + offset.dy }))
-  const copia: Agua = { ...agua, id: crypto.randomUUID(), pontos: mover(agua.pontos) }
+  const copia: Agua = { ...agua, id: crypto.randomUUID(), pontos: mover(agua.pontos), ...(agua.bancos === undefined ? {} : { bancos: bancosMovidos(agua.bancos, offset.dx, offset.dy) }) }
   return agua.areia === undefined ? copia : { ...copia, areia: agua.areia.map((traco) => ({ ...traco, pontos: mover(traco.pontos) })) }
 }
 

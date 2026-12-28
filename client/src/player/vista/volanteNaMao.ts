@@ -51,7 +51,7 @@ const PASSO_DO_CAMINHO = 0.25
 const MAO_LONGE = 0.75
 
 /** O que segura um carro. A tela troca a cada recado do mestre, e quase nunca é uma destas listas. */
-const LISTAS = ['id', 'grid', 'walls', 'props', 'floor', 'offFloor', 'aguas', 'abismos', 'abismoPintado', 'barranco', 'carimbos', 'plataformas', 'plataformasVistas', 'regions', 'drawings'] as const satisfies readonly (keyof MapData)[]
+const LISTAS = ['id', 'grid', 'walls', 'props', 'floor', 'offFloor', 'aguas', 'areiaDoFundo', 'abismos', 'abismoPintado', 'barranco', 'carimbos', 'plataformas', 'plataformasVistas', 'regions', 'drawings'] as const satisfies readonly (keyof MapData)[]
 
 const mesmaEstrada = (a: TelaDeQuemDirige, b: TelaDeQuemDirige): boolean =>
   a === b || (a.explored === b.explored && a.vision === b.vision && a.concealed === b.concealed && (a.map === b.map || LISTAS.every((lista) => a.map[lista] === b.map[lista])))

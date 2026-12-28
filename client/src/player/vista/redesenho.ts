@@ -172,6 +172,8 @@ export function criarRedesenho(
       scene.agua.setMargem(currentMap.bordas?.margem)
       scene.cachoeira.acordar()
       scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
+      scene.areiaDoFundo.mostrar(currentMap, { aVista: true })
+      scene.areiaDoFundo.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
       scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
     })
 

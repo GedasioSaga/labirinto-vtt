@@ -3,6 +3,7 @@ import { medidaNoRecorte } from '../../lib/agua/comporta'
 import { larguraDoRio } from '../../lib/agua/dados'
 import { curvaGuardada, pontoMaisPerto } from '../../lib/agua/forma'
 import { criarAguaDoMapa, type AguaDoMapa } from '../../pixi/aguaDoMapa'
+import { criarAreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
 import { criarCachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
 import type { Agua } from '../../types/map'
 import type { GlidePoint } from '../tokenGlide'
@@ -32,6 +33,9 @@ export interface ApoiosDaAgua {
  *   máscaras são a visão (contexto compartilhado).
  * - CACHOEIRA: logo acima do abismo, sob a mesma máscara do conhecido; só da água que ele conhece. Seca junto com o
  *   rio cortado pela comporta (`secoNoRio`, `secando`).
+ *
+ * - AREIA NO MAR DO FUNDO (28/12/2026): embaixo de todo o Chão, sem máscara: o recorte já vem cortado no que ela conhece,
+ *   e o mar do fundo em volta também anda no lembrado.
  *
  * Quem chama põe os quatro contêineres nas faixas (`aguaParadaMask`, `aguaParadaContainer`, `aguaVivaMask`,
  * `aguaContainer`) e a `camadaSobreAsPontes` da água na faixa `aguaSobreAsPontes`.
@@ -76,9 +80,10 @@ export function montarAguaNaCena(palco: PalcoDaAgua, apoios: ApoiosDaAgua) {
     },
   })
   barrancoContainer.addChildAt(cachoeira.camada, barrancoContainer.getChildIndex(abismo) + 1)
+  const areiaDoFundo = criarAreiaDoFundoNoMapa({ renderer: app.renderer, ticker: app.ticker, pedir: () => desenho.pedir(), reducedMotion: prefersReducedMotion })
   if (agua.camadaParada !== null) aguaParadaContainer.addChild(agua.camadaParada)
   aguaParadaContainer.setMask({ mask: aguaParadaMask, inverse: true })
-  return { agua, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer }
+  return { agua, areiaDoFundo, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer }
 }
 
 /**
