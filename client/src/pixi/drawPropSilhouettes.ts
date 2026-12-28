@@ -421,11 +421,13 @@ function drawSilhouette(graphics: Graphics, prop: PropSilhouette, grid: PixelGri
 
 /** O móvel que ainda não chegou: cheio e um pouco transparente, para a troca pela imagem não dar um tranco. */
 const ALFA_DA_MANCHA = 0.8
+/** A espera do móvel sem cor própria: a madeira do mapa. O fundo de sempre é preto, e a feira aparecia como caixas pretas (28/12/2026). */
+const COR_DA_ESPERA = 0x8c7458
 
 /**
  * O PROVISÓRIO DO MÓVEL COM IMAGEM (25/12/2026): enquanto ela é pintada (2 a 10 s para quem acabou de entrar), uma mancha
  * cheia na cor média da peça, sem contorno e sem o glifo de linhas, que parecia outro estilo de mapa. Antes de o motor dos
- * móveis chegar, a caixa ou a elipse na cor do objeto; a cerca, que não tem corpo, espera.
+ * móveis chegar, a caixa ou a elipse na cor do objeto, ou na da madeira; a cerca, que não tem corpo, espera.
  */
 function drawSoftSilhouette(graphics: Graphics, prop: PropSilhouette, modulo: ModuloDoRaster | null, grid: PixelGrid): void {
   const mancha = modulo?.manchaDoMovel(prop) ?? null
@@ -435,7 +437,7 @@ function drawSoftSilhouette(graphics: Graphics, prop: PropSilhouette, modulo: Mo
     return
   }
   if (ehMovelVazado(prop.mobilia)) return
-  graphics.poly(hasRoundSilhouette(prop) ? roundSilhouettePoints(prop) : silhouettePolygon(prop, grid), true).fill(silhouetteStyle(prop).fill ?? DEFAULT_FILL)
+  graphics.poly(hasRoundSilhouette(prop) ? roundSilhouettePoints(prop) : silhouettePolygon(prop, grid), true).fill({ color: ownPaint(prop.mobiliaCor)?.color ?? COR_DA_ESPERA, alpha: ALFA_DA_MANCHA })
 }
 
 /** A imagem sai com a cor dela: sem tinta por cima e opaca (o alfa do último `fill` não vaza para a imagem). */

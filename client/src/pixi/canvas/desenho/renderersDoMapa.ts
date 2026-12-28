@@ -7,7 +7,7 @@ import { visibleLights } from '../../../lib/layers'
 import { luzesDosEfeitosNoEditor, luzesDosItens, luzesDosItensLembradas } from '../../../lib/luzDoItem'
 import { chaoQueLimita } from '../../../lib/offFloor'
 import { particulasDoMestre } from '../../../lib/particulasDaCena'
-import { luzAcesaNoPeriodo } from '../../../lib/periodo'
+import { cenaInterior, luzAcesaNoPeriodo, periodoDaCena } from '../../../lib/periodo'
 import { mapaDoPiso } from '../../../lib/pisos'
 import { definirPeriodoDaSombra } from '../../../lib/sombra'
 import { carregarBytesDoMestre } from '../../../lib/sons/aoVivo/carregadorDoMestre'
@@ -23,7 +23,7 @@ import { passagemDaCena } from '../../../stores/passagemDaLuz'
 import { useTelhadosNoEditor } from '../../../stores/telhadosNoEditor'
 import { useTintaNoEditor } from '../../../stores/tintaNoEditor'
 import { viagemDaCenaAberta } from '../../../stores/viagemStore'
-import type { MapData } from '../../../types/map'
+import type { MapData, Periodo } from '../../../types/map'
 import type { criarAguaDoMapa } from '../../aguaDoMapa'
 import type { AreiaDoFundoNoMapa } from '../../areiaDoFundoNoMapa'
 import { pintandoOFundo } from '../../areiaNoEditor'
@@ -277,6 +277,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   // O que as partículas leram do mapa: só refazem a entrada quando uma destas referências muda.
   let particulasLidas: { cena: string; particulas: MapData['particulas']; props: MapData['props']; grid: number } | null = null
   let ultimaTintaEscrita = ''
+  /** A hora em que os halos foram pintados: na troca, a luz do "Acesa em" acende ou apaga. `null` = cena interior, em que toda luz fica acesa. */
+  let horaDosHalos: Periodo | null = null
   /** O que a neblina leu no último quadro: mudou, o quadro desenha (O10). */
   let neblinaLida: { map: MapData | null; piso: number; periodo: string | null } = { map: null, piso: -1, periodo: null }
   /** As águas que a água leu no último quadro (`aguaDoMapa.ts`): a lista nova refaz o campo. */
@@ -363,9 +365,12 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       ultimaTintaEscrita = textoDaTinta
       ctx.el.dataset.mapaDeLuzTinta = textoDaTinta
     }
-    // A troca de período ligou ou desligou a tinta: o halo de sempre volta ou some junto (o marcador fica).
-    if ((tinta !== null) !== ctx.luzesSemHalo) {
+    // A troca de período ligou ou desligou a tinta: o halo de sempre volta ou some junto (o marcador fica). E a luz que só
+    // acende em certas horas muda com a hora, mesmo sem a tinta mudar. Uma pintura só para as duas coisas.
+    const hora = cenaInterior(cena) ? null : periodoDaCena(cena, sessao)
+    if ((tinta !== null) !== ctx.luzesSemHalo || hora !== horaDosHalos) {
       ctx.luzesSemHalo = tinta !== null
+      horaDosHalos = hora
       ctx.paintLights()
     }
     if (tinta === null) {

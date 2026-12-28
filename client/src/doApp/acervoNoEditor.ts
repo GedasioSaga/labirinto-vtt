@@ -17,13 +17,15 @@ import {
 } from '../lib/tokenLibrary'
 import { viewportCenterWorld } from '../pixi/world'
 import { pecasNoChao, type PecaAPor } from '../puzzles/acervo/espalhar'
+import { itemGuardadoParaElas, type ItemParaElas } from '../regras/itemDoAcervoParaElas'
 import { colocarPecaDoAcervo, extrasDoTokenParaOAcervo, type TamanhoDaVista } from '../stores/criarToken'
 import { levarFichasDaPastaApagada } from '../stores/fichasNoAcervo'
 import { useMapStore } from '../stores/mapStore'
 import { cravarPinoPeloGesto } from '../stores/pinoPeloGesto'
+import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useToastStore } from '../stores/toastStore'
 import { useTokenLibraryStore } from '../stores/tokenLibraryStore'
-import type { MapData, Token } from '../types/map'
+import type { MapData, PinItem, Token } from '../types/map'
 import { reportFileError } from './ajudantesDoEditor'
 
 /** O que o acervo de tokens e o de itens leem do App: o mapa aberto, o canvas (o soltar só vale sobre ele) e o tamanho da vista. */
@@ -48,6 +50,13 @@ export interface AcoesDoAcervo {
   handleCriarSubpasta: (nome: string, dentroDe: string) => Promise<void>
   handleApagarPasta: (pasta: PastaDoAcervo) => Promise<void>
 }
+
+/**
+ * O item que cai no mapa já nasce como os jogadores podem lê-lo (28/12/2026): o de um verbete do Prelúdio que ninguém provou
+ * estar revelado nasce fechado, também com o verbete apagado ou o Prelúdio ainda por abrir. Revelado, ele abre sozinho
+ * (`preludio/mesa/nomesEmDia.ts`).
+ */
+const comoElasPodemLer: ItemParaElas = (item) => itemGuardadoParaElas(item, usePreludioNaMesa.getState().mesa)
 
 export function acoesDoAcervo(ctx: ContextoDoAcervo): AcoesDoAcervo {
   const { map, canvasHostRef, vistaDoCanvas } = ctx
@@ -170,7 +179,7 @@ export function acoesDoAcervo(ctx: ContextoDoAcervo): AcoesDoAcervo {
     if (vista === null) return null
     const store = useMapStore.getState()
     const centro = viewportCenterWorld(store.camera, vista.width, vista.height)
-    const objetos = pecasNoChao(pecas, centro, ladoNoChao(store.map.grid), store.map.props, escondidas, () => crypto.randomUUID())
+    const objetos = pecasNoChao(pecas, centro, ladoNoChao(store.map.grid), store.map.props, escondidas, () => crypto.randomUUID(), comoElasPodemLer)
     store.addProps(objetos)
     if (objetos.length > 0) store.setSelection(selectionFromItems(objetos.map(({ id }) => ({ kind: 'prop', id }))))
     return objetos.length
@@ -179,11 +188,13 @@ export function acoesDoAcervo(ctx: ContextoDoAcervo): AcoesDoAcervo {
   /** O item do acervo no ponto `ponto` do mundo: a imagem no chão, a estrela (sem imagem) ou, com `comoPino`, o pino de item. */
   const colocarItemNoMapa = (item: ItemDoCatalogo, ponto: { x: number; y: number }, comoPino: boolean): boolean => {
     // Sem munições: o item no chão (pino ou objeto) não guarda a lista; ao ser pego, a arma cai no Acervo de agora.
-    const noMapa = itemDoAcervoNoMapa(itemParaDar(item, []))
-    if (noMapa === null) return false
+    const deVerdade = itemDoAcervoNoMapa(itemParaDar(item, []))
+    if (deVerdade === null) return false
+    const noMapa: PinItem = { ...comoElasPodemLer(deVerdade), livre: true }
     const id = crypto.randomUUID()
     const store = useMapStore.getState()
-    const forma = formaAoSoltar(noMapa, comoPino)
+    // Pelo item de verdade: a imagem que ainda está guardada volta ao chão sozinha quando o mestre revela.
+    const forma = formaAoSoltar(deVerdade, comoPino)
     if (forma === 'pino') {
       // Anotações travada: o pino não nasce, nada fica selecionado e o soltar não pegou (o aviso diz por quê).
       return cravarPinoPeloGesto(pinoDeItem(id, ponto, noMapa))

@@ -19,10 +19,13 @@ import { janelaDeCartas, porNoCabecalho, vaiAoCabecalho } from './avisosNoJogo'
  *
  * Com um jogo de cartas aberto o pé é da mão dela: os avisos saem da pilha e
  * vão para o cabeçalho da janela (`avisosNoJogo.ts`).
+ *
+ * A oferta de troca (`.pp-troca`) conta como a de baixo de todas: ela não sobe,
+ * e os avisos sobem acima dela (28/12/2026).
  */
 
 /** Quem mora no pé da tela, no meio, e não pode cobrir o botão de outro. */
-export const SELETOR_DA_PILHA = '.pp-notice, .pp-route-dock'
+export const SELETOR_DA_PILHA = '.pp-notice, .pp-route-dock, .pp-troca'
 
 /** Entre o topo de um e o pé do que sobe acima dele: o vão dos controles (`--lb-control-gap`). */
 export const FOLGA_DA_PILHA_PX = 8
