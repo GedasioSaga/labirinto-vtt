@@ -140,7 +140,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   gas:
     'Pinte o gás no chão com o pincel (o tamanho e a cor no painel). Quando a ficha de um jogador entra no gás, a Caixa pergunta: dano, condição ou nada. Segure Alt, ou escolha Apagar no painel, para tirar o gás; Ctrl+Z desfaz a pincelada.',
   zona:
-    'Escolha a zona no painel (as zonas nascem na aba População do Livro) e clique ou arraste sobre as salas: cada sala com gente passa a seguir a zona, o que fazem, a % por hora e a roupa. A sala sem gente não aceita: ponha a gente primeiro. Ctrl+Z desfaz a pincelada inteira.',
+    'Escolha a zona no painel (as zonas nascem na aba População do Livro) e clique ou arraste sobre as salas: a sala com gente passa a seguir a zona, o que fazem, a % por hora e a roupa; a sala vazia ganha a gente da zona. Ctrl+Z desfaz a pincelada inteira.',
   conjunto:
     'Escolha no painel um conjunto que você salvou: o clique põe um; segure e arraste para pôr vários. Segure Alt para soltar fora da grade. Ctrl+Z desfaz a pincelada inteira.',
   // O painel da Poça (`PocaControls.tsx`) mostra esta mesma dica: um texto só, aqui.

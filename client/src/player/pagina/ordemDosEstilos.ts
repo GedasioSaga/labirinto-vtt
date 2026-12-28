@@ -185,3 +185,5 @@ import '../AvisoDeViagem'
 import '../narracao/NarracaoNaTela'
 // O balcão da loja no cartão do pino (`playerBalcao.css`).
 import '../cartaoDoPino/PlayerBalcao'
+// O ECO DO MECANISMO: a poeira por cima do mapa (`eco.css`).
+import '../../components/eco/EcoNoMapa'

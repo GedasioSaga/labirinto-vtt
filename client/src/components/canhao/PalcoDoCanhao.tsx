@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import type { MiraNaTela, TiroNaTela } from '../../lib/canhao/desenhoDoTiro'
 import type { Caixa } from '../../lib/canhao/lugarDaPilula'
-import { desvioDoTremor, type Tremor } from '../../lib/canhao/pesoDoCanhao'
+import { tremerOMapa } from '../../lib/canhao/tremerOMapa'
 import type { Ouvidos } from '../../lib/canhao/somDoCanhao'
 import { aquecerAsNuvens } from '../../lib/canhao/tintaDoCanhao'
 import { noOcioso } from '../../lib/noOcioso'
@@ -41,21 +41,9 @@ export interface PalcoDoCanhaoProps {
 
 /** De quanto em quanto tempo o palco procura o canvas do mapa (ele pode nascer ou trocar depois). */
 const PROCURA_DO_MAPA_MS = 500
-const QUADROS_POR_S = 60
 /** As nuvens esperam a página folgar até isto. */
 const AQUECE_ATE_MS = 2000
 const SEM_PECAS: readonly Prop[] = []
-
-/** O tremor vai pronto para o navegador, um quadro a cada 1/60 s; o coice e a queda se somam. */
-function tremer(el: HTMLElement, tremor: Tremor): void {
-  if (typeof el.animate !== 'function' || tremor.px <= 0 || tremor.s <= 0) return
-  const n = Math.max(2, Math.ceil(tremor.s * QUADROS_POR_S))
-  const quadros = Array.from({ length: n + 1 }, (_, i) => {
-    const { x, y } = desvioDoTremor(tremor, (i / n) * tremor.s)
-    return { transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)` }
-  })
-  el.animate(quadros, { duration: tremor.s * 1000, easing: 'linear', composite: 'add' })
-}
 
 /** A barra, as cartas do tiro e os recados, que ficam por cima do palco nas duas telas, em px dele. */
 function caixasPorCima(alvo: HTMLCanvasElement): Caixa[] {
@@ -131,7 +119,7 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
         calmo: menosMovimento?.matches === true,
         caixas: () => caixasPorCima(alvo),
         tremer: (tremor) => {
-          if (alvo.parentElement !== null) tremer(alvo.parentElement, tremor)
+          if (alvo.parentElement !== null) tremerOMapa(alvo.parentElement, tremor)
         },
       })
       anotar(palco, 'tirosVistos', String(prova.vistos))

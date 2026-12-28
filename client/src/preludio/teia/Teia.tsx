@@ -48,7 +48,9 @@ const lerParede = umDe('escura', 'clara')
 function lerVista(bruto: unknown): Vista | null {
   if (typeof bruto !== 'object' || bruto === null || !('x' in bruto) || !('y' in bruto) || !('z' in bruto)) return null
   const { x, y, z } = bruto
-  return typeof x === 'number' && typeof y === 'number' && typeof z === 'number' && z > 0 ? { x, y, z } : null
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof z !== 'number' || z <= 0) return null
+  const [largura, altura] = ['largura' in bruto ? bruto.largura : undefined, 'altura' in bruto ? bruto.altura : undefined]
+  return typeof largura === 'number' && typeof altura === 'number' && largura > 0 && altura > 0 ? { x, y, z, largura, altura } : { x, y, z }
 }
 
 const nomeDe = (verbete: Verbete | undefined): string => verbete?.titulo || 'Sem nome'

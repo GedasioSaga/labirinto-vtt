@@ -34,6 +34,7 @@ import type { TerrenoAlto } from '../../lib/terrenoAlto'
 import type { PointNotice } from '../../lib/pointActions'
 import type { VisitedPlace } from '../playerPlaces'
 import type { NoiseDirection } from '../../lib/noise'
+import type { EcoNaTela } from '../../lib/eco/desenhoDoEco'
 import type { TokenAction } from '../../lib/tokenActions'
 import type { PersonalNote } from '../../lib/minhasNotas'
 import type { TokenActionNotice } from '../tokenCard'
@@ -587,7 +588,9 @@ export interface PlayerState {
    * Ruído que o jogador ouviu: só a direção, vista da ficha dele. Some sozinho
    * depois de `NOISE_CUE_TTL_MS`; um ruído novo toma o lugar e renova o prazo.
    */
-  noise?: { id: string; dir: NoiseDirection }
+  noise?: { id: string; dir: NoiseDirection; oQue?: string; som?: number }
+  /** O ECO DO MECANISMO: o que ela viu se mexer há pouco, até `ECOS_NA_TELA`; a tela desenha e deixa morrer (`ecoNaConexao.ts`). */
+  ecos?: readonly EcoNaTela[]
   /**
    * Teste secreto que o mestre pediu a ESTE jogador, esperando a resposta.
    * Sai quando ele responde (`answerSecretCheck`) ou o mestre encerra. Um

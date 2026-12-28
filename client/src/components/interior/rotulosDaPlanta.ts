@@ -30,15 +30,16 @@ export const TENTAR_DE_NOVO = 'Tentar de novo'
 
 /**
  * POR QUE O BOTÃO ESTÁ DESLIGADO: a lista única do plano ("O que o mestre faz", item 1, e o fim de §2.2), na ordem em
- * que a ficha confere. `paredesDeDentro` é só do P7a: a casa com paredes que o mestre desenhou ganha "Cômodos desta
- * casa" no P7b, e então este motivo sai.
+ * que a ficha confere. `paredesDeDentro` só aparece com a escolha já aberta e uma parede posta no meio dela: na ficha, a
+ * casa com paredes do dono tem "Mobiliar os cômodos" e "Trocar a planta" (27/12/2026).
  */
 export const MOTIVO_DO_BOTAO: Readonly<Record<MotivoDoBotao, string>> = {
   subSalas: 'A casa já tem sub-salas: use Mobiliar a casa.',
   naoRetangular: 'Só em casa retangular, por enquanto.',
   semEntrada: 'Ponha a porta da rua com a ferramenta Porta.',
   pequena: 'Casa pequena demais para dividir.',
-  paredesDeDentro: 'A casa já tem paredes por dentro: por enquanto, use Mobiliar.',
+  paredesDeDentro: 'A casa ganhou paredes suas por dentro. Feche e use Trocar a planta, que pergunta antes de refazer as paredes.',
+  paredePresa: 'Uma parede de dentro está presa a um desenho. Solte as paredes do desenho para trocar a planta.',
 }
 
 /** A casa dividida segue uma sala só no mapa (o conselho, 24/12/2026): a tela avisa antes de o mestre descobrir em jogo. */
@@ -235,8 +236,8 @@ export function listaEmFrase(partes: readonly string[], juncao: 'e' | 'ou' = 'e'
 export const TROCAR_DE_PLANTA = 'Trocar de planta?'
 export const TROCAR = 'Trocar'
 export const CANCELAR = 'Cancelar'
-export function textoDoQueSePerde(m: MudancasNaPlanta): string {
-  const n = quantasMudancas(m)
+/** "4 paredes, 1 porta trancada e 2 portas": também na pergunta de "Trocar a planta" (`rotulosDosComodos.ts`). */
+export function listaDasMudancas(m: MudancasNaPlanta): string {
   const portas = (quantas: number, qual: string, quais: string): string[] => (quantas === 0 ? [] : [quantas === 1 ? `1 porta${qual}` : `${quantas} portas${quais}`])
   const partes = [
     ...(m.paredes === 0 ? [] : [paredes(m.paredes)]),
@@ -245,7 +246,11 @@ export function textoDoQueSePerde(m: MudancasNaPlanta): string {
     ...portas(m.portas, '', ''),
     ...(m.moveis === 0 ? [] : [moveis(m.moveis)]),
   ]
-  return `Você mudou ${n === 1 ? '1 coisa' : `${n} coisas`}: ${listaEmFrase(partes)}. Trocar de planta desfaz isso. O que você pôs por conta própria fica.`
+  return listaEmFrase(partes)
+}
+export function textoDoQueSePerde(m: MudancasNaPlanta): string {
+  const n = quantasMudancas(m)
+  return `Você mudou ${n === 1 ? '1 coisa' : `${n} coisas`}: ${listaDasMudancas(m)}. Trocar de planta desfaz isso. O que você pôs por conta própria fica.`
 }
 
 /** O aviso do "Tirar a planta": o que saiu e o que ficou. Nada a tirar = a casa não tinha planta. */

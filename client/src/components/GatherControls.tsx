@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { gatherGroups, type GatherCandidate } from '../lib/gatherParty'
+import { irParaAMesa } from './livro/irPara'
+import { LinkDoLivro } from './livro/LinkDoLivro'
 
 export interface GatherControlsProps {
   /** Quem tem ficha em alguma cena: um por linha, agrupados por cena ao abrir. */
@@ -85,9 +87,12 @@ export function GatherControls({ candidates, onGather }: GatherControlsProps) {
         <form id={`${baseId}-form`} className="lb-party__send" aria-label="Quem vem para o pino" onSubmit={submit} onKeyDown={onKeyDown}>
           <span className="lb-label">Quem vem para cá</span>
           {candidates.length === 0 ? (
-            <span className="lb-label" id={hintId}>
-              Nenhum jogador tem ficha. Atribua as fichas no Grupo, no livro da mesa.
-            </span>
+            <>
+              <span className="lb-label" id={hintId}>
+                Nenhum jogador tem ficha. Atribua as fichas no Grupo, no livro da mesa.
+              </span>
+              <LinkDoLivro rotulo="Ir para Grupo" aoClicar={irParaAMesa('grupo')} />
+            </>
           ) : (
             <ul className="lb-gather__list">
               {groups.map((group) => {

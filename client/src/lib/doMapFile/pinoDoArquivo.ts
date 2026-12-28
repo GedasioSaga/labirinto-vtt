@@ -30,6 +30,7 @@ import { readPinLeverDoor } from '../lever'
 import { pinWithCabin, readCabin } from '../cabins'
 import { lerMinigameDoArquivo } from './minigamesDoArquivo'
 import { pinoComAvisoDoArquivo } from '../../regras/avisoDeUso'
+import { pinoComEcoDoArquivo } from '../../regras/ecoDoMecanismo'
 import { pinoComAutomacaoDoArquivo } from './automacaoDoArquivo'
 
 /**
@@ -50,7 +51,7 @@ export function semNotaDoMestre(pin: Pin): Pin {
  * desafio migrado (`Desafio.eraPino`) passam pela mesma leitura.
  */
 export function lerPinoDoArquivo(p: Pin): Pin {
-  return pinoComAvisoDoArquivo(pinoComAutomacaoDoArquivo(pinWithCabin({
+  return pinoComEcoDoArquivo(pinoComAvisoDoArquivo(pinoComAutomacaoDoArquivo(pinWithCabin({
     ...p,
     kind: isPinKind(p.kind) ? p.kind : 'exclamacao',
     icon: isPinIcon(p.icon) ? p.icon : undefined,
@@ -184,5 +185,5 @@ export function lerPinoDoArquivo(p: Pin): Pin {
     loja: lerLojaDoArquivo(p.loja),
   // A AUTOMAÇÃO DOS ACIONÁVEIS (19/12/2026): só da alavanca; torta sai e o resto fica. Ausente continua ausente (o
   // `...p` não ganha chave nova).
-  }, readCabin(p.cabineContinua))))
+  }, readCabin(p.cabineContinua)))))
 }

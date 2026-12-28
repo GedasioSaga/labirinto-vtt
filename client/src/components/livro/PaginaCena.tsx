@@ -11,7 +11,6 @@ import { Fichas } from '../grimorio/Ficha'
 import { Nota } from '../grimorio/Nota'
 import { AlavancasDoMapa, useResumoDasAlavancas } from './AlavancasDoMapa'
 import { ChaveCliqueParaAndar } from './ChaveCliqueParaAndar'
-import { LinhaDoRuidoDaCena } from '../vida/LinhaDoRuidoDaCena'
 import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
 import { FurtividadeDaCena } from '../vida/FurtividadeDaCena'
 import { AvisosDeUsoDaCena } from './AvisosDeUsoDaCena'
@@ -92,7 +91,6 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       {/* CLICAR PARA ANDAR: a chave é desta cena e o mestre a mexe durante o jogo, então fica à vista, fora das fichas. */}
       <ChaveCliqueParaAndar />
       <div className="gr-paginas__vida">
-        <LinhaDoRuidoDaCena />
         {/* R4.3: o nível da cena (Calmo, Atento, Caçada), da sessão. */}
         <NivelDaCenaEscolha />
         {/* R5.1: a furtividade do jogador nesta cena, desligada de fábrica. */}

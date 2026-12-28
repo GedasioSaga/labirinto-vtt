@@ -160,7 +160,7 @@ export function Parede({ porta, rostos, fios, lugares, acesos, escolhido, juntos
     const destinos = naMao === null ? lugares : new Map([...lugares].filter(([id]) => !naMao.has(id)))
     if (primeira.current) {
       primeira.current = false
-      agora.levar(destinos, vistaInicial ?? agora.vistaPara(lugares.values(), 1, 0.4), false)
+      agora.levar(destinos, agora.adaptar(vistaInicial) ?? agora.vistaPara(lugares.values(), 1, 0.4), false)
       if (novo !== null) agora.levar(new Map(), vistaDoOlhar(agora, novo, lugares), false)
       return
     }

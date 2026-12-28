@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import type { Ponto } from '../../lib/preparo/posicoesDaTeia'
 import type { SetaDoFluxo } from '../../lib/preparo/tipos'
 import { ControleDaFolha } from './controleDaFolha'
@@ -17,13 +17,19 @@ function folha(setas: readonly SetaDoFluxo[], lugares: ReadonlyMap<string, Ponto
     if (rotulo !== '') peca('rotulo', id)
   }
   const parede = document.createElement('div')
-  parede.getBoundingClientRect = () => new DOMRect(0, 0, 640, 480)
+  let largura = 640
+  parede.getBoundingClientRect = () => new DOMRect(0, 0, largura, 480)
   const controle = new ControleDaFolha(parede, mundo, () => undefined)
   controle.ligar(setas, lugares)
   const linhas = () => setas.map(({ id }) => mundo.querySelector(`[data-seta="${id}"]`)?.getAttribute('d'))
   const escritos = () => setas.map(({ id }) => mundo.querySelector<HTMLElement>(`[data-rotulo="${id}"]`)?.style.transform)
-  return { controle, linhas, escritos }
+  const estreitar = (para: number) => {
+    largura = para
+  }
+  return { controle, linhas, escritos, estreitar }
 }
+
+afterEach(() => vi.unstubAllGlobals())
 
 const quadro = () => new Promise((pronto) => requestAnimationFrame(pronto))
 
@@ -41,13 +47,24 @@ it('uma caixa levada para cima de uma seta de outras: a seta já contorna com el
   expect(linhas()).toEqual([reta])
 })
 
-it('a folha toda na tela conta o que está escrito nas setas e a curva das que vão por fora', () => {
+it('a folha toda na tela conta o que está escrito nas setas e a curva das que vão por fora, e a coluna que aparece no mesmo desenho não a encolhe de novo', () => {
+  let oNavegadorMediu: () => void = () => undefined
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(avisar: () => void) {
+        oNavegadorMediu = avisar
+      }
+      observe(): void {}
+      disconnect(): void {}
+    },
+  )
   const setas = [
     { id: 'desce', de: 'cais', para: 'farol', rotulo: 'se eles confiarem no capitão do barco' },
     { id: 'volta', de: 'farol', para: 'cais', rotulo: 'voltam ao cais de madrugada' },
   ]
   const lugares = new Map([['cais', { x: 0, y: 0 }], ['farol', { x: 0, y: 184 }]])
-  const { controle, escritos } = folha(setas, lugares)
+  const { controle, escritos, estreitar } = folha(setas, lugares)
   const { x, z } = controle.vistaDeTudo()
   const meios = escritos().map((onde) => Number(/translate\((-?[\d.]+)px/.exec(onde ?? '')?.[1]))
   // 95 = metade da largura máxima de um escrito.
@@ -58,6 +75,13 @@ it('a folha toda na tela conta o que está escrito nas setas e a curva das que v
   // Antes de elas chegarem (o Arrumar), a conta é a do lugar novo.
   const espelho = new Map([['cais', { x: 5000, y: 0 }], ['farol', { x: 5000, y: 184 }]])
   expect(controle.vistaDeTudo(espelho).z).toBeCloseTo(z)
+  // A primeira caixa traz a coluna do lado: a vista é feita na folha já estreita, e o navegador só avisa do tamanho depois.
+  controle.levar(new Map(), controle.vistaDeTudo(), false)
+  estreitar(420)
+  const certa = controle.vistaDeTudo()
+  controle.levar(new Map(), certa, false)
+  oNavegadorMediu()
+  expect(controle.vistaDeAgora()).toMatchObject(certa)
 })
 
 it('depois do Arrumar, cada escrito fica na seta dele como se a folha tivesse aberto assim', () => {

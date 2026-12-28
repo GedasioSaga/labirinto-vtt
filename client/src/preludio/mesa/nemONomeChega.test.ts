@@ -157,6 +157,8 @@ beforeAll(async () => {
     campanhas: [{ id: 'camp', nome: 'Campanha', cor: null }],
     verbetes: new Map([...ocultos, REVELADO].map((um) => [um.id, um])),
     revelados: new Map([['camp', { revelado, soLeitura: null }]]),
+    // A linha do tempo é só do mestre: nem o segredo dela, nem o nome de uma era, têm por onde sair.
+    tempo: { tempo: { formato: 1, eras: [{ id: 'era-isca', nome: 'ISCA-ERA', campanhaId: 'camp' }], faixas: [], eventos: [{ id: 'ev-isca', titulo: 'ISCA-EVENTO', quando: { era: 'era-isca', ano: 1524 }, verbetes: ['vb-praca'], resumo: 'ISCA-RESUMO', segredo: true, campanhaId: 'camp' }] }, soLeitura: null },
     relerDoDisco: async () => undefined,
   } as never) // idem: o Prelúdio já lido
   for (const por of Object.values(COMO_POR)) await por()
@@ -406,7 +408,10 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ponto: () => ({ x: 225, y: 225, casas: 20 }),
   antes: () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map: { ...mapaPosto, tokens: [], pins: [], props: [] } }, background: [] }),
   depois: (sala) => sala.mundo(),
-  ...Object.fromEntries(['percebem', 'foto', 'videoFalhou'].map((nome) => [nome, () => undefined])),
+  // O eco do mecanismo: as jaulas de antes estavam do outro jeito, e o som vai o mais longe que pode.
+  mapaDeAntes: () => ({ ...mapaPosto, props: mapaPosto.props.map((prop) => ({ ...prop, mobiliaVersao: prop.mobiliaVersao === 'aberta' ? undefined : 'aberta' })) }),
+  eco: () => ({ alcance: 30 }),
+  ...Object.fromEntries(['percebem', 'foto', 'videoFalhou', 'comEco'].map((nome) => [nome, () => undefined])),
   pronta: () => () => true,
   origem: () => ({ sceneId: 's', x: 225, y: 225 }),
   textos: () => ({ perto: 'Tremeu', medio: 'Tremeu', longe: 'Tremeu' }),

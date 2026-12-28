@@ -13,6 +13,7 @@ import type { CondicaoPropria } from '../../../types/map'
 import { CONDICOES_DO_KIT_MAGNETICO } from '../../batalha/editor/kitMagnetico'
 import { gravarNoMundo } from '../../livros/comum'
 import { EditorPuroDaCondicao, type AberturaDoEditor, type GravacaoDoEditor, type UsosNoEditor } from './EditorPuroDaCondicao'
+import { EfeitoDesligadoNaAventura } from './EfeitoDesligadoNaAventura'
 import type { MotorDoBoneco } from './registro'
 
 export type { AberturaDoEditor } from './EditorPuroDaCondicao'
@@ -158,6 +159,7 @@ export function EditorDaCondicao({ abertura, onFechar, onSalvou, onApagar, perso
       onApagar={onApagar}
       motor={motor}
       nota={nota}
+      AvisoDoEfeito={EfeitoDesligadoNaAventura}
     />
   )
 }

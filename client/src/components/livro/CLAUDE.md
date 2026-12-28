@@ -8,6 +8,17 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   DOCS e População são do próprio livro e montadas no corpo dele; a População mora em `components/populacao/` (ver o
   `CLAUDE.md` de lá).
 
+## O cartão "Anda e vigia" da ficha (`components/andaSozinho/`, 27/12/2026)
+- Um cartão só para a Patrulha, a Rotina, O dia dele e a vigia (eram quatro em `FichaDoToken.tsx`). As três linhas do alto só mostram
+  qual vale (`oQueVale.ts`, puro: "Vale agora", "Andando agora", "Parada", "Guardada"); escolher uma não liga nem apaga nada. Com O dia
+  dele, as outras duas ficam travadas com o motivo e o "Tirar do dia dele". "Fazer correr atrás" dá o jeito Guarda e não liga a Furtividade.
+- Uma ficha não segue a patrulha e a rotina ao mesmo tempo: vale a última ordem, também a do apito (`stores/patrulhaAndandoStore.ts`). A rotina com posto vence a rota parada.
+
+## Frase que manda a um lugar ganha o botão (`irPara.ts`, 27/12/2026)
+- `irParaOMestre`, `irParaAMesa` e `abrirNoAcervo` são o `onClick` do "Ir para…" (na `Nota`, pelo `ir`; fora dela, `LinkDoLivro.tsx`): a página anima só pelo ponteiro, e pelo teclado o foco
+  vai ao marcador dela. As Configurações do mapa abrem na seção por `configuracoesDoMapaStore.abrir(secao)`. Onde um clique já resolve, o
+  botão resolve em vez de levar (`ControleParado`).
+
 ## A aba Puzzles do Acervo (`PaginaAcervo.tsx`, 26/12/2026)
 - As partes do Acervo: Tokens, Itens, Puzzles e Jeitos (com quatro, os ícones saem para os nomes caberem). A aba Puzzles
   mora em `components/acervoDePuzzles/`: um cartão por puzzle, com a arte pronta, quantas peças e em que mapa está; aberto,
@@ -40,7 +51,8 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 
 ## "Ao acionar" (`AoAcionarFicha.tsx`, automação dos acionáveis, fatia d1, 19/12/2026)
 - A seção da ficha dos 7 objetos de `OBJETOS_QUE_MUDAM_O_MUNDO` (em `FichaDoObjeto.tsx`, aberta por padrão) e do pino
-  Alavanca (em `FichaDoPino.tsx`, junto do "Muda o mundo"). De cima para baixo: a frase pronta (`fraseDaLista` de
+  Alavanca (em `FichaDoPino.tsx`). No alto das duas desde 27/12/2026: no objeto é a primeira ficha, com o "Muda o mundo" embaixo; no
+  pino vem logo depois da descrição. De cima para baixo: a frase pronta (`fraseDaLista` de
   `regras/automacao/frases.ts`), a lista dos eventos, "Ligar a um evento", "Quem aciona" à vista e "Mais opções" fechado.
 - As peças moram em `components/aoAcionar/`: `LinhaDoEfeito.tsx` (o verbo que alterna, o número com − e +, o "⋯"),
   `OpcoesDoAcionavel.tsx`, `ligarAoEvento.ts` (o clique armado acha o alvo pelo teste de clique do editor) e
@@ -49,6 +61,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - Só edita (`stores/mapa/fatiaDaAutomacao.ts`, um passo do Ctrl+Z por mudança). Nada aplica efeito no mapa: o
   "Acionar agora" e o toque do jogador são da fatia (e). Jornada: `e2e/task-jornada-ligar-alavanca.spec.ts` (4 cliques).
 - AVISAR QUE DÁ PARA USAR (23/12/2026): a última parte da seção, `components/aoAcionar/AvisoDeUsoDaPeca.tsx` (nada, contorno, seta, os dois ou seguir a cena; cor, "só de perto", "some depois de usado", "Mostrar de novo"; sem evento, só o motivo por escrito). O da cena inteira é `AvisosDeUsoDaCena.tsx`, na `PaginaCena.tsx`. Os dois usam `AvisoDeUsoCampos.tsx`. Regra: `regras/avisoDeUso.ts`.
+- ECO (27/12/2026): entre as opções e o aviso, `components/aoAcionar/EcoDoAcionavel.tsx` (no lugar, por perto, a frase de quem puxou; em "Mais opções do eco", os NPCs, até onde se ouve, a frase de quem só ouve, poeira, tremor e som). O que uma escolha desliga some da ficha. Regra: `regras/ecoDoMecanismo.ts`.
 - "Passar para a lista" (`MudaOMundoFicha.tsx`, 20/12/2026): com estado escolhido, o botão tira a ligação de "Muda o
   mundo" e põe o mesmo estado como 1º passo de "Ao acionar", num passo só do Ctrl+Z (`passarParaALista`; a regra é
   `regras/automacao/daAlavancaAntiga.ts`). A dica fica à vista (`lb-field__hint--fixa`); depois do clique a seção diz
