@@ -1,9 +1,11 @@
 import type { MapData, Periodo } from '../../../types/map'
 import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente } from '../../../types/mapa/vida'
-import type { Figurante } from '../tipos'
+import { type Figurante, TETO_DE_GENTE_NA_RUA, TETO_DE_GENTE_POR_CENA } from '../tipos'
 import { efetivoDaArea, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
 import { moradoresComEventos } from '../../../regras/populacao/eventos'
 import { casasQueValem } from '../../../regras/populacao/rua/casasDaRua'
+import { ehRua, pontoNaPintura } from '../../../regras/populacao/rua/mancha'
+import { pisoDe } from '../../pisoDaEntidade'
 import {
   FAZER_DA_GENTE_PADRAO,
   type FazerDaGente,
@@ -53,7 +55,7 @@ export function quantosNaHora(area: AreaDeGente, periodo: Periodo, zonas?: Zonas
 }
 
 /** Quantas pessoas cabem na área: na rua pintada, uma por casa que é rua agora. */
-export function quantosCabem(map: MapData, area: AreaDeGente): number {
+function quantosCabem(map: MapData, area: AreaDeGente): number {
   return area.mancha === undefined ? Number.POSITIVE_INFINITY : casasQueValem(map, area.mancha).casas.length
 }
 
@@ -257,13 +259,30 @@ export function areasNaFeira(map: MapData, zonas: ZonasDaCampanha): ReadonlySet<
 }
 
 /**
- * Quantos a sala mostra agora: a MESMA conta do passo (a cópia `mapaComAsZonas`, com a zona e o teto dos moradores, e a
- * % da hora). O cartão da sala e a aba População dizem este número; sem área ou desligada, 0.
+ * Quantos cada área põe na cena nesta hora (pelo id dela), com as zonas já aplicadas (`mapaComAsZonas`): o que ela quer, até o que cabe nela e
+ * até a parte dela no teto da cena. As Salas repartem o teto delas por igual e as ruas o das ruas (`repartirNoTeto`). A área desligada, a da
+ * Sala que saiu do mapa e a rua sem casa que valha ficam de fora. É a conta do passo e a dos painéis: o número da tela é o que a cena segura.
+ */
+export function quantosCadaArea(map: MapData, periodo: Periodo): ReadonlyMap<string, number> {
+  const salas = new Set(map.regions.flatMap((r) => (r.room !== undefined && r.points.length >= 3 ? [r.id] : [])))
+  const cada = new Map<string, number>()
+  const vivas = (map.gente ?? []).filter((a) => (a.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO) && (ehRua(a) || salas.has(a.sala)))
+  const repartir = (areas: readonly AreaDeGente[], teto: number): void => {
+    const partes = repartirNoTeto(areas.map((a) => Math.min(quantosNaHora(a, periodo), quantosCabem(map, a))), teto)
+    areas.forEach((a, i) => cada.set(a.id, partes[i] ?? 0))
+  }
+  repartir(vivas.filter((a) => !ehRua(a)), TETO_DE_GENTE_POR_CENA)
+  repartir(vivas.filter(ehRua), TETO_DE_GENTE_NA_RUA)
+  return cada
+}
+
+/**
+ * Quantos a sala mostra agora: a MESMA conta do passo (`quantosCadaArea` na cópia `mapaComAsZonas`, com a zona, o teto dos moradores e o
+ * da cena, e a % da hora). O cartão da sala e a aba População dizem este número; sem área ou desligada, 0. Quem sobra ainda pode estar saindo.
  */
 export function quantosAgoraNaSala(map: MapData, salaId: string, periodo: Periodo, zonas: ZonasDaCampanha): number {
-  const area = areaDaSala(mapaComAsZonas(map, zonas), salaId)
-  if (area === null || area.ligada === false) return 0
-  return Math.min(quantosNaHora(area, periodo), quantosCabem(map, area))
+  const area = areaDaSala(map, salaId)
+  return area === null ? 0 : (quantosCadaArea(mapaComAsZonas(map, zonas), periodo).get(area.id) ?? 0)
 }
 
 /**
@@ -279,4 +298,22 @@ export function genteComAreaViva(map: Pick<MapData, 'gente' | 'moradia'>, figura
   const [ids, camas] = [new Set(casas.map((c) => c.id)), new Set(casas.flatMap((c) => c.camas ?? []))]
   const ficam = figurantes.filter((f) => (f.morador === undefined ? vivas.has(f.area) : ids.has(f.morador.casa) || camas.has(f.morador.cama ?? '-')))
   return ficam.length === figurantes.length ? figurantes : ficam
+}
+
+/**
+ * A pincelada juntou duas ruas, a borracha cortou uma, ou o Ctrl+Z desfez isso: quem está numa casa que agora é de outra rua da mesma
+ * zona e andar passa a ela, no mesmo lugar. Sem isto a rua sumia e a gente dela sumia junto, à vista da jogadora. Ninguém muda: a MESMA lista.
+ */
+export function genteNaRuaCerta(antes: Pick<MapData, 'gente'>, depois: Pick<MapData, 'gente'>, figurantes: readonly Figurante[]): readonly Figurante[] {
+  const [eram, sao] = [new Map((antes.gente ?? []).filter(ehRua).map((a) => [a.id, a] as const)), (depois.gente ?? []).filter(ehRua)]
+  let mudou = false
+  const certos = figurantes.map((f) => {
+    const era = eram.get(f.area)
+    if (era === undefined || sao.some((a) => a.id === f.area && (a.mancha === era.mancha || pontoNaPintura(a.mancha, f)))) return f
+    const agora = sao.find((a) => a.zona === era.zona && pisoDe(a.mancha) === pisoDe(era.mancha) && pontoNaPintura(a.mancha, f))
+    if (agora === undefined) return f
+    mudou = true
+    return { ...f, area: agora.id }
+  })
+  return mudou ? certos : figurantes
 }

@@ -7,12 +7,12 @@ import type { MotorDosNpcs } from '../../caminhamento/tiqueDosNpcs'
 import { faixaDoBarranco } from '../../caminhamento/faixaDoBarranco'
 import { mapaDoPiso } from '../../pisos'
 import { PASSAGEM_DA_GENTE_PADRAO } from '../../../types/mapa/genteDeFundo'
-import { alcanceDaCena, trechoDe } from '../assentosDaCena'
-import { type AceitaPonto, cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida, salaDaVida } from '../sala'
+import { type ChaoDaGente, chaoDaGente, trechoDe } from '../assentosDaCena'
+import { type AceitaPonto, cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida } from '../sala'
 import type { RuaViva } from '../../../regras/populacao/rua/ruaViva'
 import { SEM_OCUPACAO, type OcupacaoDosAssentos } from '../../../regras/vida/assentos'
-import { fazerDaArea, quantosNaHora, sentaDaArea } from './area'
-import { chegadaNaRua, naBeiraDoMapa, pontoDaBeira } from './beira'
+import { fazerDaArea, quantosCadaArea, sentaDaArea } from './area'
+import { chegadaNaRua, chegadaNaSala, naBeiraDoMapa, naPortaDaSala, saidaDaqui } from './beira'
 import { alvoDoFazer, type FazerDoPasso } from './fazer'
 import { type SaidaDeBaixo, saidaDeBaixo } from './sairDeBaixo'
 import {
@@ -48,7 +48,8 @@ import {
  * (`docs/design/imersao/rotina/gente.js`) no modo "passeia": cada figurante anda até um
  * ponto sorteado da sala da área dele, espera ali e sorteia outro. Quem está perto
  * empurra: as fichas forte, os outros figurantes de leve, achados por uma grade de casas
- * (nunca todos contra todos). O passo nunca sai da sala nem cruza parede (`sala.ts`).
+ * (nunca todos contra todos). O passo nunca sai da sala nem cruza parede, mesa, balcão, banca ou
+ * água (`chaoDaGente`, em `assentosDaCena.ts`).
  * O caminho sai do motor dos NPCs (`lib/caminhamento/`, a agenda), preso à sala pela
  * máscara e sem abrir porta. Cidade viva, parte 5: ele nasce só onde se chega da porta do
  * contorno da área e escolhe destino e assento só no trecho que alcança de onde está
@@ -58,10 +59,12 @@ import {
  * pela beira da sala (`beira.ts`), em vez de esperar que ninguém olhe.
  * B5 (a rua pintada): a área anda nas casas da rua (`SalaDaVida.rua`), parte da gente está só de passagem e sai pela beira do mapa
  * ou por uma porta que dá para a rua, e quem falta chega a pé por outra, uns poucos por segundo. Quem um jogador vê nunca some no
- * meio da rua: sem saída que sirva, ele fica. O que cai em cima de alguém não o prende (`sairDeBaixo.ts`).
+ * meio da rua: sem saída que sirva, ele fica. Quem sobra na rua sai a pé mesmo que só o mestre olhe, cada um no seu momento. O que cai
+ * em cima de alguém não o prende (`sairDeBaixo.ts`).
  *
  * Puro: o mapa, o relógio e a sorte entram por parâmetro; sai a lista nova (a de
- * entrada não muda). A cena tem teto de `TETO_DE_GENTE_POR_CENA` nas Salas e `TETO_DE_GENTE_NA_RUA` nas ruas.
+ * entrada não muda). A cena tem teto de `TETO_DE_GENTE_POR_CENA` nas Salas e `TETO_DE_GENTE_NA_RUA` nas ruas, repartidos por
+ * `quantosCadaArea`.
  */
 
 export interface EntradaDaGente {
@@ -126,6 +129,8 @@ const FOLGA_FIXA_MS = 4000
 /** B8, quem sobra à vista: sai até isto depois, cada um no seu momento, e tenta outra beira se não chegou à primeira. */
 const ESPERA_AO_IR_EMBORA_MS = 4000
 const TENTAR_OUTRA_BEIRA_MS = 600
+/** Quem sobra na rua vai embora até isto depois, cada um no seu momento: de uma vez, ela esvaziava diante do mestre. */
+const ESVAZIAR_A_RUA_MS = 20_000
 /** Quantos chegam pela beira de uma Sala num passo. */
 const CHEGAM_POR_PASSO = 2
 /** A rua enche em mais ou menos isto, um a um: de uma vez, a multidão entrava e andava em bloco. */
@@ -143,14 +148,10 @@ export function chaveDoFigurante(sceneId: string, id: number): string {
 interface AreaViva {
   readonly area: AreaDeGente
   readonly sala: SalaDaVida
+  readonly chao: ChaoDaGente
 }
 
-/** Quantos a área quer nesta hora; na rua, nunca mais gente do que casas. */
-function quantosQuer({ area, sala }: AreaViva, periodo: Periodo): number {
-  return Math.min(quantosNaHora(area, periodo), sala.rua?.quantas ?? Number.POSITIVE_INFINITY)
-}
-
-/** Quantos estão nas Salas e quantos nas ruas: cada lugar tem o seu teto. */
+/** Quantos estão nas Salas e quantos nas ruas: cada lugar tem o seu teto. Quem sobra e ainda não saiu ocupa a vaga de quem falta noutra área. */
 class Lotacao {
   private rua = 0
   private salas = 0
@@ -170,8 +171,8 @@ function areasQueValem(map: MapData): Map<string, AreaViva> {
   const out = new Map<string, AreaViva>()
   for (const area of map.gente ?? []) {
     if (!(area.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO) || out.has(area.id)) continue
-    const sala = salaDaVida(map, area.sala)
-    if (sala !== null) out.set(area.id, { area, sala })
+    const chao = chaoDaGente(map, area.sala)
+    if (chao !== null) out.set(area.id, { area, sala: chao.sala, chao })
   }
   return out
 }
@@ -186,10 +187,17 @@ function fazerNoPasso(e: EntradaDaGente, area: AreaDeGente): FazerDoPasso {
   return e.feira?.has(area.id) === true ? 'feira' : fazerDaArea(area)
 }
 
-/** B8: sobrou à vista de um jogador. Larga o que ia fazer e, num momento seu, vai embora; quem está sentado levanta antes. */
-function comecarAIr(e: EntradaDaGente, f: Figurante): void {
+/**
+ * B8: sobrou à vista de um jogador, ou na rua. Larga o que ia fazer e, num momento seu, vai embora; quem está sentado levanta antes. Na rua
+ * ele segue no que faz até esse momento: ela não para inteira de uma vez.
+ */
+function comecarAIr(e: EntradaDaGente, f: Figurante, naRua: boolean): void {
   if (fugindo(e, f)) return
-  const sai = e.agora + e.sorte() * ESPERA_AO_IR_EMBORA_MS
+  if (naRua && f.vaiEmbora === undefined) {
+    f.vaiEm ??= e.agora + e.sorte() * ESVAZIAR_A_RUA_MS
+    if (e.agora < f.vaiEm) return
+  }
+  const sai = naRua ? e.agora : e.agora + e.sorte() * ESPERA_AO_IR_EMBORA_MS
   if (f.vaiEmbora === undefined) {
     f.vaiEmbora = 'sai'
     if (f.sentadoEm?.fase === 'indo') levantarNaHora(f)
@@ -207,6 +215,7 @@ function comecarAIr(e: EntradaDaGente, f: Figurante): void {
 
 /** Deixou de sobrar (o evento voltou, a hora mudou): fica e escolhe o que fazer. */
 function desistirDeIr(f: Figurante): void {
+  if (f.vaiEm !== undefined) f.vaiEm = undefined
   if (f.vaiEmbora === undefined) return
   f.vaiEmbora = undefined
   if (!noAssento(f)) {
@@ -216,24 +225,27 @@ function desistirDeIr(f: Figurante): void {
 }
 
 /**
- * Quem fica: área viva, até o que ela quer nesta hora (`quantosNaHora`) e até o teto da cena. Quem sobra da hora sai
- * só fora da vista; na área com zona, quem sobra à vista vai embora a pé (B8) e sai ao chegar à beira. Área apagada ou
+ * Quem fica: área viva, até o que ela quer nesta hora (`quantosCadaArea`) e até o teto da cena. Na Sala, quem sobra da hora sai
+ * fora da vista; na área com zona, quem sobra à vista vai embora a pé (B8) e sai ao chegar à beira. Na rua ele sempre vai a pé, porque
+ * o mestre a vê inteira; sem saída que ele alcance, some no momento dele, fora da vista. Área apagada ou
  * desligada leva todos na hora, e o barranco riscado por baixo de alguém, esse alguém: ele nasce de novo onde se chega.
  * Quem sai larga o pedido de caminho. Na rua, quem estava numa casa que deixou de ser rua (apagada, ou
- * coberta por uma construção) sai na hora, e quem está de passagem sai ao chegar à saída (ou se ficou preso debaixo de algo).
- * A jogadora pode ter chegado à saída antes dele: à vista dela, longe da beira do mapa, ele não some e volta a passear.
+ * coberta por uma construção) sai na hora, e quem está de passagem sai ao chegar à saída (ou se ficou preso debaixo de algo). Na
+ * Sala, quem ficou preso debaixo de algo só sai quando ninguém o vê.
+ * A jogadora pode ter chegado à saída antes dele: à vista dela, longe da beira do mapa e das portas da Sala, ele não some e volta a passear.
  */
-function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, lotacao: Lotacao): Figurante[] {
+function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, quer: ReadonlyMap<string, number>, lotacao: Lotacao): Figurante[] {
   const porArea = new Map<string, number>()
   const ficam: Figurante[] = []
-  const periodo = e.periodo ?? 'dia'
   for (const f of e.figurantes) {
     const viva = areas.get(f.area)
     const n = porArea.get(f.area) ?? 0
-    const demais = viva !== undefined && n >= quantosQuer(viva, periodo)
+    const demais = viva !== undefined && n >= (quer.get(f.area) ?? 0)
     const chegou = f.vaiEmbora === 'chegou'
     const podeSair = chegou && viva !== undefined && podeSairDaqui(e, f, viva.sala)
-    const sobra = demais && (podeSair || !(e.aVista?.(f, viva.sala.piso) ?? false))
+    const someDaqui = viva?.sala.rua === undefined || f.vaiEmbora === 'sem-saida'
+    const presoNaSala = viva !== undefined && viva.sala.rua === undefined && chegou && f.dePassagem === true
+    const sobra = presoNaSala ? !(e.aVista?.(f, viva.sala.piso) ?? false) : demais && (podeSair || (someDaqui && !(e.aVista?.(f, viva.sala.piso) ?? false)))
     const saiuDaRua = viva?.sala.rua !== undefined && ((f.dePassagem === true && podeSair) || !viva.sala.rua.dentro(f))
     if (viva === undefined || sobra || saiuDaRua || lotacao.cheia(viva) || faixaDoBarranco(e.map, viva.sala.piso, 0)?.naTerra(f) === true) {
       e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
@@ -242,47 +254,35 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, lotac
     porArea.set(f.area, n + 1)
     lotacao.entrou(viva)
     const fica = { ...f }
-    if (chegou && !podeSair) {
+    if (chegou && !podeSair && !presoNaSala) {
       fica.vaiEmbora = undefined
       fica.dePassagem = undefined
       fica.esperaAte = e.agora
     }
-    if (demais && viva.area.zona !== undefined) comecarAIr(e, fica)
+    const naRua = viva.sala.rua !== undefined
+    if (demais && (naRua || viva.area.zona !== undefined)) comecarAIr(e, fica, naRua)
     else if (!demais && fica.dePassagem !== true) desistirDeIr(fica)
     ficam.push(fica)
   }
   return ficam
 }
 
-/** Quem chegou à saída some aqui? Na Sala, sempre. Na rua, se ninguém o vê, se está na beira do mapa ou se ficou preso debaixo de algo. */
-function podeSairDaqui(e: EntradaDaGente, f: Figurante, { rua, piso }: SalaDaVida): boolean {
-  return rua === undefined || naBeiraDoMapa(e.map, f) || !(e.aVista?.(f, piso) ?? false) || !rua.alcance.chega(f)
+/** Quem chegou à saída some aqui? Se ninguém o vê ou se está na beira do mapa; na Sala, também numa porta dela; na rua, também se ficou preso debaixo de algo. */
+function podeSairDaqui(e: EntradaDaGente, f: Figurante, sala: SalaDaVida): boolean {
+  if (naBeiraDoMapa(e.map, f) || !(e.aVista?.(f, sala.piso) ?? false)) return true
+  return sala.rua === undefined ? naPortaDaSala(e.map, sala, folgaDoFigurante(e.map.grid), f) : !sala.rua.alcance.chega(f)
 }
 
 /** Tentativas de achar um ponto fora da vista para quem nasce. */
 const TENTATIVAS_DE_NASCER = 8
-
-/**
- * Parte 5 da Cidade viva: o que `f` alcança a pé na sala da área, com as portas como estão (`undefined` = não se sabe:
- * longe de todo ponto livre da busca).
- */
-function trechoNaSala(map: MapData, sala: SalaDaVida, f: Ponto): AceitaPonto | undefined {
-  return trechoDe(alcanceDaCena(map, sala.sala.id), f)
-}
-
-/** Onde se NASCE: o ponto ligado à porta do contorno da sala (sem porta, ao maior pedaço). `undefined` = sem a busca. */
-function pedacoDaPorta(map: MapData, sala: SalaDaVida): AceitaPonto | undefined {
-  const alcance = alcanceDaCena(map, sala.sala.id)
-  return alcance === null ? undefined : (p) => alcance.chega(p)
-}
 
 /** O que a Sala e a rua usam igual para pôr quem falta numa área, neste passo. */
 interface Nascimento {
   readonly quer: number
   readonly tem: number
   readonly folga: number
-  /** Onde se chega da porta do contorno (`pedacoDaPorta`). */
-  readonly daPorta: AceitaPonto | undefined
+  /** Onde se NASCE: o ponto ligado à porta do contorno da sala (sem porta, ao maior pedaço). */
+  readonly daPorta: AceitaPonto
   readonly aVista: (p: Ponto) => boolean
   readonly cheia: () => boolean
   /** Chega a pé, por `ponto`. */
@@ -297,7 +297,7 @@ function nascerNaSala(e: EntradaDaGente, { area, sala }: AreaViva, n: Nascimento
   let chegaram = 0
   for (let tem = n.tem; tem < n.quer && !n.cheia(); tem += 1) {
     if (n.nasceSentado() || n.nasceNoLugar(TENTATIVAS_DE_NASCER)) continue
-    const beira = area.zona === undefined || chegaram >= CHEGAM_POR_PASSO ? null : pontoDaBeira(e.map, sala, n.folga, e.sorte, n.daPorta, n.aVista)
+    const beira = area.zona === undefined || chegaram >= CHEGAM_POR_PASSO ? null : chegadaNaSala(e.map, sala, n.folga, e.sorte, n.daPorta, n.aVista)
     if (beira === null) return
     n.chegaPor(beira)
     chegaram += 1
@@ -322,17 +322,16 @@ function nascerNaRua(e: EntradaDaGente, sala: SalaDaVida, rua: RuaViva, n: Nasci
  * área, com as portas como estão: nunca no quarto de porta fechada da casa planejada. Na área com zona (B8), se todo lugar
  * está à vista de um jogador, chega a pé pela beira da sala, uns poucos por passo. A rua tem o jeito dela (`nascerNaRua`).
  */
-function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string, AreaViva>, assentos: AssentosNoPasso, lotacao: Lotacao): number {
+function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string, AreaViva>, cada: ReadonlyMap<string, number>, assentos: AssentosNoPasso, lotacao: Lotacao): number {
   let proximoId = e.proximoId
   const folga = folgaDoFigurante(e.map.grid)
-  const periodo = e.periodo ?? 'dia'
   for (const viva of areas.values()) {
     const { area, sala } = viva
     const daArea = ficam.filter((f) => f.area === area.id)
     if (daArea.some((f) => fugindo(e, f))) continue
-    const quer = quantosQuer(viva, periodo)
+    const quer = cada.get(area.id) ?? 0
     if (daArea.length >= quer || lotacao.cheia(viva)) continue
-    const daPorta = pedacoDaPorta(e.map, sala)
+    const daPorta: AceitaPonto = (p) => viva.chao.alcance.chega(p)
     const aVista = (p: Ponto): boolean => e.aVista?.(p, sala.piso) ?? false
     const entra = (ponto: Ponto, olha: number | undefined, esperaMs: number): Figurante => {
       const f = novoFigurante(e, proximoId, area.id, ponto, olha, esperaMs)
@@ -518,10 +517,15 @@ function decidirPassagem(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sal
   f.vaiEmbora = 'sai'
 }
 
-/** Está debaixo de algo na rua: larga o caminho velho, que saía dali por dentro do móvel. Sem chão livre por perto, vai embora já. */
+/** Está debaixo de algo: larga o caminho velho, que saía dali por dentro do móvel. Sem chão livre por perto, vai embora já. */
 function acharSaidaDeBaixo(e: EntradaDaGente, f: Figurante, viva: AreaViva | undefined): SaidaDeBaixo | null {
   if (viva === undefined || noAssento(f)) return null
-  const saida = saidaDeBaixo(e.map, viva.sala, f, CORPO_DO_FIGURANTE * e.map.grid, folgaDoFigurante(e.map.grid))
+  const saida = saidaDeBaixo(e.map, viva.chao, f, CORPO_DO_FIGURANTE * e.map.grid, folgaDoFigurante(e.map.grid))
+  if (viva.sala.rua === undefined && f.dePassagem === true && saida?.para !== null) {
+    // Na Sala só o preso está "de passagem": tiraram o que o prendia, e ele volta a passear.
+    f.dePassagem = undefined
+    f.vaiEmbora = undefined
+  }
   if (saida === null) return null
   f.caminho = null
   f.aguardando = false
@@ -556,7 +560,7 @@ interface PedacoDoPasso {
 }
 
 /** Um pedaço do passo de `f`: na cadeira, só o assento; senão empurrão, giro e, sem espera, um trecho do caminho. */
-function andarUmPedaco(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala: SalaDaVida, fichas: readonly Token[], grade: ReadonlyMap<number, readonly Figurante[]>, dt: number, orcamento: { resta: number }, pedaco: PedacoDoPasso): void {
+function andarUmPedaco(e: EntradaDaGente, f: Figurante, { area, sala, chao }: AreaViva, fichas: readonly Token[], grade: ReadonlyMap<number, readonly Figurante[]>, dt: number, orcamento: { resta: number }, pedaco: PedacoDoPasso): void {
   if (noAssento(f)) {
     if (f.angAlvo !== null) f.ang += Math.max(-GIRO_POR_SEGUNDO * dt, Math.min(GIRO_POR_SEGUNDO * dt, virar(f.ang, f.angAlvo)))
     passoNoAssento(f, pedaco.assentos, pedaco.quando)
@@ -570,11 +574,11 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala:
   if (e.agora < f.esperaAte || f.vaiEmbora === 'chegou') return
   if (f.alvo === null) {
     // Parte 5: o destino e o assento saem só do trecho que ele alcança de onde está (a porta fechada é barreira).
-    const trecho = trechoNaSala(e.map, sala, f)
+    const trecho = trechoDe(chao.alcance, f)
     decidirPassagem(e, f, area, sala)
     // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta. O assento
     // "perto" é perto A PÉ (a busca só roda se ele chega a comparar assentos).
-    const beira = f.vaiEmbora !== 'sai' ? null : pontoDaBeira(e.map, sala, folgaDoFigurante(g), e.sorte, trecho, (p) => e.aVista?.(p, sala.piso) ?? false, f.dePassagem === true ? f : undefined)
+    const beira = f.vaiEmbora !== 'sai' ? null : saidaDaqui(e.map, sala, folgaDoFigurante(g), e.sorte, trecho, (p) => e.aVista?.(p, sala.piso) ?? false, f.dePassagem === true ? f : undefined)
     if (f.vaiEmbora === 'sai' && beira === null) {
       // Quem só passava e não acha saída segue passeando; quem sobra espera ali até ninguém olhar.
       f.vaiEmbora = f.dePassagem === true ? undefined : 'sem-saida'
@@ -585,7 +589,7 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala:
       f.olhaNoAlvo = undefined
       f.esperaNoAlvoMs = undefined
       f.caminho = null
-    } else if (!fugindo(e, f)) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando, trecho, alcanceDaCena(e.map, sala.sala.id)?.aPe(f))
+    } else if (!fugindo(e, f)) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando, trecho, chao.alcance.aPe(f))
     if (f.alvo === null) {
       const alvo = alvoDoFazer(e.map, sala, fazerNoPasso(e, area), folgaDoFigurante(g), e.sorte, f.id, trecho, f)
       f.alvo = alvo === null ? null : alvo.ponto
@@ -630,18 +634,19 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala:
 /** Um tique da gente de uma cena: quem sobra sai, quem falta nasce, e cada um anda `dtMs`. */
 export function passoDaGente(e: EntradaDaGente): PassoDaGente {
   const areas = areasQueValem(e.map)
+  const quer = quantosCadaArea(e.map, e.periodo ?? 'dia')
   const lotacao = new Lotacao()
-  const figurantes = quemFica(e, areas, lotacao)
+  const figurantes = quemFica(e, areas, quer, lotacao)
   const salaQueSenta = (areaId: string): string | null => {
     const viva = areas.get(areaId)
     return viva !== undefined && sentaDaArea(viva.area).ligado ? viva.sala.sala.id : null
   }
   const trechoDoFigurante = (f: Figurante): AceitaPonto | undefined => {
     const viva = areas.get(f.area)
-    return viva === undefined ? undefined : trechoNaSala(e.map, viva.sala, f)
+    return viva === undefined ? undefined : trechoDe(viva.chao.alcance, f)
   }
   const assentos = assentosNoComeco(figurantes, salaQueSenta, e.assentos ?? SEM_ASSENTOS, trechoDoFigurante)
-  const proximoId = nascer(e, figurantes, areas, assentos, lotacao)
+  const proximoId = nascer(e, figurantes, areas, quer, assentos, lotacao)
   if (figurantes.length === 0) return { figurantes, proximoId, ocupacao: ocupacaoDoFim(assentos) }
   const presentes = new Map<string, number>()
   for (const f of figurantes) presentes.set(f.area, (presentes.get(f.area) ?? 0) + 1)
@@ -675,7 +680,7 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
       const antes = { x: f.x, y: f.y }
       const naCadeira = noAssento(f)
       const quando = e.agora - total + feito + dt * 1000
-      andarUmPedaco(e, f, viva.area, viva.sala, fichasDoPiso(viva.sala.piso), grade, dt, orcamento, { assentos, presentes: presentes.get(f.area) ?? 0, quando })
+      andarUmPedaco(e, f, viva, fichasDoPiso(viva.sala.piso), grade, dt, orcamento, { assentos, presentes: presentes.get(f.area) ?? 0, quando })
       if (naCadeira || noAssento(f)) {
         // C3: o deslize entra na cadeira (que pode barrar o passo); a reta do tique conta a partir de onde ele sai dela.
         inicio[i] = { x: f.x, y: f.y }

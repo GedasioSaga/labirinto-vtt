@@ -5,7 +5,9 @@ import { paredesParaAndar } from '../barranco'
 import { distanciaAoTraco, papelDaParede } from '../caminhamento/malha'
 import { segmentsIntersect } from '../collision'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
-import { type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
+import { type AguaDoPiso, aguaDoPiso } from '../../regras/populacao/rua/aguaDoPiso'
+import { mesmasBarreiras, paredesDaRua } from '../../regras/populacao/rua/paredesDaRua'
+import { criarPerto, type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive, roomsAt } from '../roomNesting'
@@ -16,6 +18,8 @@ import type { Ponto, Sorte } from './tipos'
  * (`gente/passo.ts`) e à ficha com vida (`fichas.ts`). O passo nunca sai do polígono
  * da sala nem cruza parede, porta fechada, porta trancada, objeto que barra, beira
  * de abismo ou terra de barranco (`paredesDoNpc`, as mesmas do motor dos NPCs).
+ * A gente de fundo e os moradores contornam também a mesa, o balcão, a banca e a água (`salaDaGente`, 28/12/2026); a ficha
+ * com vida, maior que eles, segue pela `salaDaVida`.
  */
 export interface SalaDaVida {
   readonly sala: Region
@@ -27,6 +31,9 @@ export interface SalaDaVida {
   readonly barreiras: readonly Wall[]
   /** Cidade viva, B5: a RUA PINTADA no lugar da Sala. As casas dela dizem o que é dentro, e não o polígono. */
   readonly rua?: RuaViva
+  /** Só na Sala da gente: a casa com água não é chão, e as barreiras repartidas por casa. */
+  readonly agua?: AguaDoPiso
+  readonly perto?: RuaViva['perto']
 }
 
 /** Longe de tudo: nenhum objeto nem abismo "contém" este ponto, então nenhum sai das paredes do motor. */
@@ -61,6 +68,14 @@ function caixaDe(pontos: readonly Ponto[]): { x1: number; y1: number; x2: number
   return { x1, y1, x2, y2 }
 }
 
+/** As que barram agora e ficam a até uma casa da sala. */
+function barreirasEmVolta(sala: Region, paredes: readonly Wall[], grid: number): readonly Wall[] {
+  const c = caixaDe(sala.points)
+  return paredes.filter(
+    (w) => barraAgora(w) && Math.max(w.x1, w.x2) >= c.x1 - grid && Math.min(w.x1, w.x2) <= c.x2 + grid && Math.max(w.y1, w.y2) >= c.y1 - grid && Math.min(w.y1, w.y2) <= c.y2 + grid,
+  )
+}
+
 function barreirasDa(sala: Region, paredes: readonly Wall[], grid: number): readonly Wall[] {
   let porSala = barreirasGuardadas.get(paredes)
   if (porSala === undefined) {
@@ -69,10 +84,7 @@ function barreirasDa(sala: Region, paredes: readonly Wall[], grid: number): read
   }
   const guardadas = porSala.get(sala.id)
   if (guardadas !== undefined) return guardadas
-  const c = caixaDe(sala.points)
-  const perto = paredes.filter(
-    (w) => barraAgora(w) && Math.max(w.x1, w.x2) >= c.x1 - grid && Math.min(w.x1, w.x2) <= c.x2 + grid && Math.max(w.y1, w.y2) >= c.y1 - grid && Math.min(w.y1, w.y2) <= c.y2 + grid,
-  )
+  const perto = barreirasEmVolta(sala, paredes, grid)
   porSala.set(sala.id, perto)
   return perto
 }
@@ -93,6 +105,35 @@ export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
   return { sala, piso, grid: map.grid, paredes, barreiras: barreirasDa(sala, paredes, map.grid) }
 }
 
+const salasDaGente = new WeakMap<Region, SalaDaVida>()
+
+/**
+ * A sala como a GENTE DE FUNDO e os MORADORES a andam: a de `salaDaVida` com a mesa, o balcão, a banca e a água no caminho, as
+ * mesmas regras da rua pintada (`paredesDaRua`, `aguaDoPiso`). A rua já é assim. O MESMO objeto enquanto nada dela muda, e as
+ * mesmas `barreiras` quando só mudou o que está longe dela.
+ */
+export function salaDaGente(map: MapData, salaId: string): SalaDaVida | null {
+  const sala = map.regions.find((r) => r.id === salaId)
+  if (sala === undefined) return salaDaVida(map, salaId)
+  if (sala.room === undefined || sala.points.length < 3) return null
+  const piso = pisoDe(sala)
+  const { grid } = map
+  const paredes = paredesDaRua(map, piso)
+  const agua = aguaDoPiso(map, piso) ?? undefined
+  const antes = salasDaGente.get(sala)
+  const mesmaGrade = antes !== undefined && antes.grid === grid
+  if (mesmaGrade && antes.paredes === paredes && antes.agua === agua) return antes
+  const novas = barreirasEmVolta(sala, paredes, grid)
+  const guarda = mesmaGrade && antes.perto !== undefined && mesmasBarreiras(antes.barreiras, novas)
+  const barreiras = guarda ? antes.barreiras : novas
+  const c = caixaDe(sala.points)
+  const [c0, l0] = [Math.floor(c.x1 / grid) - 1, Math.floor(c.y1 / grid) - 1]
+  const caixa = { c0, l0, colunas: Math.floor(c.x2 / grid) - c0 + 2, linhas: Math.floor(c.y2 / grid) - l0 + 2, grid }
+  const feita: SalaDaVida = { sala, piso, grid, paredes, barreiras, perto: guarda ? antes.perto : criarPerto(caixa, barreiras), ...(agua === undefined ? {} : { agua }) }
+  salasDaGente.set(sala, feita)
+  return feita
+}
+
 /** A Sala mais de dentro onde o ponto está, no piso `piso`; `null` = fora de toda Sala. */
 export function salaOnde(map: MapData, ponto: Ponto, piso: number): string | null {
   const sala = roomsAt(mapaDoPiso(map, piso).regions, ponto)[0]
@@ -105,14 +146,25 @@ export function lugarOnde(map: MapData, ponto: Ponto, piso: number): string | nu
   return salaOnde(map, ponto, piso) ?? map.gente?.find(naRua)?.sala ?? null
 }
 
-/** O ponto está dentro do polígono da sala (a borda conta) ou numa casa da rua. */
-export function dentroDaSala(s: SalaDaVida, p: Ponto): boolean {
+/** O ponto está dentro do polígono da sala (a borda conta) ou numa casa da rua. A água da Sala conta: a estátua no lago é da sala. */
+export function noContorno(s: SalaDaVida, p: Ponto): boolean {
   return s.rua === undefined ? pointInPolygonInclusive(p, s.sala.points) : s.rua.dentro(p)
 }
 
-/** As barreiras que importam para a caixa de `a` a `b` com `folga` px em volta. A Sala olha todas as dela; a rua, só as de perto. */
+/** O ponto está na casa com água da Sala da gente. */
+export function naAguaDaSala(s: SalaDaVida, p: Ponto): boolean {
+  return s.agua?.(Math.floor(p.x / s.grid), Math.floor(p.y / s.grid)) === true
+}
+
+/** O ponto é chão da sala: no contorno dela e, para a gente, fora da água. */
+export function dentroDaSala(s: SalaDaVida, p: Ponto): boolean {
+  return !naAguaDaSala(s, p) && noContorno(s, p)
+}
+
+/** As barreiras que importam para a caixa de `a` a `b` com `folga` px em volta. Com o índice por casa, só as de perto; sem ele, todas as da Sala. */
 function barreirasPerto(s: SalaDaVida, a: Ponto, b: Ponto, folga: number): readonly Wall[] {
-  return s.rua === undefined ? s.barreiras : s.rua.perto(Math.min(a.x, b.x) - folga, Math.min(a.y, b.y) - folga, Math.max(a.x, b.x) + folga, Math.max(a.y, b.y) + folga)
+  const perto = s.rua?.perto ?? s.perto
+  return perto === undefined ? s.barreiras : perto(Math.min(a.x, b.x) - folga, Math.min(a.y, b.y) - folga, Math.max(a.x, b.x) + folga, Math.max(a.y, b.y) + folga)
 }
 
 /** O ponto está na sala e a pelo menos `folga` px de toda barreira. */

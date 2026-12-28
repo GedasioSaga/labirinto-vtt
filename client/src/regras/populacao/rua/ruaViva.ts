@@ -37,6 +37,8 @@ export interface RuaViva {
   /** O meio da casa mais perto do centro: o que se assiste, onde a câmera vai. */
   readonly meio: Ponto
   readonly saidas: readonly SaidaDaRua[]
+  /** Os pedaços soltos da rua onde há gente, e em quantos deles não há saída nenhuma: a gente de lá não vai embora. */
+  readonly pedacos: { readonly comGente: number; readonly semSaida: number }
   /** As pontas da pintura: por onde se chega à vista quando não há saída nem canto que ninguém veja. Ninguém sai por elas. */
   readonly pontas: readonly Ponto[]
   readonly alcance: AlcanceDaSala
@@ -65,13 +67,17 @@ interface Guardada {
 }
 const guardadas = new WeakMap<ManchaDeGente, Guardada>()
 
-/** A caixa das casas com uma casa de folga em volta, e a posição de cada casa nela. */
-interface Quadro {
+/** Uma caixa de casas do mapa: da coluna `c0` e da linha `l0` para a frente. */
+export interface CaixaDeCasas {
   readonly c0: number
   readonly l0: number
   readonly colunas: number
   readonly linhas: number
   readonly grid: number
+}
+
+/** A caixa das casas com uma casa de folga em volta, e a posição de cada casa nela. */
+interface Quadro extends CaixaDeCasas {
   /** 1 = a casa é rua. */
   readonly rua: Uint8Array
 }
@@ -99,7 +105,7 @@ const ehCasaDaRua = (q: Quadro, x: number, y: number): boolean => q.rua[casaNo(q
 const meioDaCasa = (q: Quadro, i: number): Ponto => ({ x: (q.c0 + (i % q.colunas) + 0.5) * q.grid, y: (q.l0 + Math.floor(i / q.colunas) + 0.5) * q.grid })
 
 /** As casas do quadro na caixa do traço, com `folga` px em volta: da coluna c0 à c1, da linha l0 à l1. */
-function faixaDoQuadro(q: Quadro, x0: number, y0: number, x1: number, y1: number): readonly [number, number, number, number] {
+function faixaDoQuadro(q: CaixaDeCasas, x0: number, y0: number, x1: number, y1: number): readonly [number, number, number, number] {
   return [
     Math.max(0, Math.floor(x0 / q.grid) - q.c0), Math.min(q.colunas - 1, Math.floor(x1 / q.grid) - q.c0),
     Math.max(0, Math.floor(y0 / q.grid) - q.l0), Math.min(q.linhas - 1, Math.floor(y1 / q.grid) - q.l0),
@@ -129,8 +135,8 @@ function barreirasDaRua(q: Quadro, paredes: readonly Wall[]): Wall[] {
   })
 }
 
-/** As barreiras por casa, para o passo não olhar a cidade inteira a cada figurante. */
-function criarPerto(q: Quadro, barreiras: readonly Wall[]): RuaViva['perto'] {
+/** As barreiras por casa, para o passo não olhar a cidade inteira a cada figurante. A Sala também usa (`lib/vida/sala.ts`). */
+export function criarPerto(q: CaixaDeCasas, barreiras: readonly Wall[]): RuaViva['perto'] {
   const porCasa = new Map<number, Wall[]>()
   for (const w of barreiras) {
     const [c0, c1, l0, l1] = faixaDoQuadro(q, Math.min(w.x1, w.x2), Math.min(w.y1, w.y2), Math.max(w.x1, w.x2), Math.max(w.y1, w.y2))
@@ -339,6 +345,8 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
     return pedaco === undefined ? [] : [{ ponto, pedaco, onde: 'porta' }]
   })
 
+  const saidas = [...pelaBeira, ...pelaPorta]
+  const comSaida = new Set(saidas.map((s) => s.pedaco))
   const [x0, y0] = [(q.c0 + 1) * grid, (q.l0 + 1) * grid]
   const [x1, y1] = [(q.c0 + q.colunas - 1) * grid, (q.l0 + q.linhas - 1) * grid]
   const centro = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }
@@ -352,7 +360,8 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
     quantas: validas.casas.length,
     pontos: andaveis.map((i) => meioDaCasa(q, i)),
     meio: doCentro < 0 ? centro : meioDaCasa(q, doCentro),
-    saidas: [...pelaBeira, ...pelaPorta],
+    saidas,
+    pedacos: { comGente: valem.length, semSaida: valem.filter((p) => !comSaida.has(p.numero)).length },
     pontas: valem.flatMap((p) => p.pontas),
   }
 }

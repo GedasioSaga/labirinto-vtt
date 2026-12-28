@@ -95,9 +95,11 @@ export interface Figurante {
   /**
    * Sobrou na área (o evento acabou, a hora mudou) com um jogador olhando: `sai` = anda até a porta ou a beira da sala;
    * `chegou` = está nela, e o tique seguinte o leva; `sem-saida` = não há beira que ele alcance, e ele segue ali até ninguém
-   * olhar. Só nas áreas com zona (`gente/passo.ts`). Ausente = fica.
+   * olhar. Só nas áreas com zona e nas ruas (`gente/passo.ts`). Ausente = fica.
    */
   vaiEmbora?: 'sai' | 'chegou' | 'sem-saida'
+  /** Sobrou na rua: segue no que faz até este instante (ms), sorteado para cada um, e só então vai embora. */
+  vaiEm?: number
   /** Vai e vem na rua (B5): está só de passagem. Segue com o `vaiEmbora` até a beira do mapa ou uma porta e sai, mesmo sem sobrar ninguém. */
   dePassagem?: true
 }
