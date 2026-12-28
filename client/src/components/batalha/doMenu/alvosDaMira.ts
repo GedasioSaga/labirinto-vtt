@@ -16,7 +16,7 @@ import { DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Direcao, type LadoDa
 import { alcanceDaTabela } from '../../../lib/batalha/alcanceDoCartao'
 import { casasDaExplosao, casasDoAlcance } from '../../../lib/batalha/alcance/casas'
 import type { FormaDoAlcance } from '../../../lib/batalha/alcance/forma'
-import { casasDaFormaDeQuemUsa, fichasNaForma, foraDasCasas, MAPA_SEM_PAREDES, type CandidatoNaForma } from '../../../lib/batalha/alcance/quemEntra'
+import { casasDaFormaDeQuemUsa, fichasNaForma, foraDasCasas, MAPA_SEM_PAREDES, todosForaDasCasas, type CandidatoNaForma, type ForaDasCasas, type GolpeNoAlcance } from '../../../lib/batalha/alcance/quemEntra'
 import { motivoDoAlvoDePe } from '../../../lib/batalha/golpe'
 import type { CartaParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../../lib/personagem'
@@ -24,6 +24,7 @@ import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 import type { CuraNaMira, GolpeNaTela } from './tipos'
 import type { AberturaDaMira, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, GradeDaMira, MiraDoRecorte, VidaNaMira } from './tiposDaMira'
+import { selosQueAnulam } from './anulaNaMira'
 import { combateDoJogador } from './daVez'
 
 export function curaNoAlvoDaMira(cura: CuraNaMira, alvo: Pick<AlvoNaMira, 'lado' | 'vida'>, carga: number): CuraNoAlvoDaMira {
@@ -66,6 +67,8 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   }
   const selosDoNaoAlvo = (dados.selos ?? []).filter((selo) => seloComBloqueio(selo, 'naoAlvo'))
   if (selosDoNaoAlvo.length > 0) alvo.selosDoNaoAlvo = selosDoNaoAlvo
+  const anulam = selosQueAnulam(dados.selos)
+  if (anulam.length > 0) alvo.selosQueAnulam = anulam
   // Kit magnético (lacuna 4): o que a mira sabe do alvo para o "só em quem tem o selo ou a etiqueta".
   if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
   if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas
@@ -419,6 +422,18 @@ export function foraDoAlcanceNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, 
  * a forma já com as condições de quem usa, para a confirmação dizer quem ficou de fora.
  */
 export function quemSaiDoAlcanceNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance): string | 'centro' | null {
+  const noAlcance = golpeNoAlcanceDaMira(golpe, alvos, escolha)
+  return noAlcance === null ? null : foraDasCasas(noAlcance)
+}
+
+/** B27: a mesma conta, com TODOS os marcados que ficam fora (a linha de cada um diz). `null` = sem grade ou sem alcance definido. */
+export function quemFicaForaNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance): ForaDasCasas | null {
+  const noAlcance = golpeNoAlcanceDaMira(golpe, alvos, escolha)
+  return noAlcance === null ? null : todosForaDasCasas(noAlcance)
+}
+
+/** O golpe da mira como a conferência das casas o lê (a forma, a grade e quem está marcado). */
+function golpeNoAlcanceDaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance): GolpeNoAlcance | null {
   const grade = quemAgeNaGrade(alvos)
   const forma = golpe.formaDoAlcance
   const quemUsa = alvos.find((alvo) => alvo.lado === 'eu')
@@ -429,8 +444,7 @@ export function quemSaiDoAlcanceNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'
     const ficha = fichaDe(tokenId)
     return ficha === null ? [] : [{ tokenId, ficha }]
   })
-  const golpeNoAlcance = { forma, quemUsa: grade.deQuemAge, quemUsaTokenId: quemUsa?.tokenId ?? '', direcao: escolha.direcao, mapa: grade.mapa ?? MAPA_SEM_PAREDES, centro, alvos: marcados }
-  return foraDasCasas(golpeNoAlcance)
+  return { forma, quemUsa: grade.deQuemAge, quemUsaTokenId: quemUsa?.tokenId ?? '', direcao: escolha.direcao, mapa: grade.mapa ?? MAPA_SEM_PAREDES, centro, alvos: marcados }
 }
 
 /** Fase C do alcance: a forma só entra no golpe quando há uma (sem alcance definido, nada a conferir). */

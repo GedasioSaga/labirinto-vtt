@@ -1,7 +1,8 @@
 /**
  * UMA LINHA DA LISTA DE ALVOS DA MIRA: a caixa de marcar, o cartaz do alvo (nome, lado, caído, motivo, vida), o dano
  * base deste alvo nos ajustes, o "está do outro lado" que pede o segundo toque, a conta do que chega (ou o "editado",
- * com o "Voltar à conta"), a Resiste e a cura neste alvo. Saiu de `MiraDoGolpe.tsx` no corte da Fase 3: o estado
+ * com o "Voltar à conta"), a Resiste e a cura neste alvo. B27: a linha só promete o que o golpe faz ali: quem ficou fora da
+ * área diz "fora da explosão", e quem está Intangível diz "chega 0". Saiu de `MiraDoGolpe.tsx` no corte da Fase 3: o estado
  * continua na mira, que passa o que a linha mostra e ouve o que ela muda.
  */
 
@@ -10,6 +11,7 @@ import type { RespostasDoPedido } from '../../../lib/batalha/perguntaNaHora'
 import { divisaoDoDano } from '../../../lib/batalha/reacao'
 import type { SoSe } from '../../../lib/batalha/requisitos/soSe'
 import { contaDoGolpe, curaNoAlvoDaMira, danoForaDoLado, extrasNoAlvo, formatarNumero, resistenciaNoAlvoDaMira, type AlvoNaMira, type GolpeNaTela } from '../dadosDoMenu'
+import { anulaNaMira } from '../doMenu/anulaNaMira'
 import { MiniaturaDoAlvo } from './pecasDaMira'
 import { textoDoLado } from './textosDaMira'
 
@@ -31,6 +33,10 @@ export interface LinhaDoAlvoProps {
   /** A porcentagem do Perfurante (1 a 100); `null` = torta. */
   perfuracao: number | null
   semDano: boolean
+  /** B27: o marcado que o golpe não alcança daqui ("fora da explosão", `foraDaMira`); `null` = ele pega. */
+  fora: string | null
+  /** As condições de quem usa, para a exceção do "Anula o dano" do alvo; ausente = não sei. */
+  selosDeQuemUsa: readonly string[] | undefined
   ajustesAbertos: boolean
   /** Este alvo do outro lado espera o segundo toque (a ajuda na mão do mestre). */
   pedindo: boolean
@@ -57,6 +63,8 @@ export function LinhaDoAlvo({
   comPerfurante,
   perfuracao,
   semDano,
+  fora,
+  selosDeQuemUsa,
   ajustesAbertos,
   pedindo,
   confirmaOutroLado,
@@ -78,8 +86,13 @@ export function LinhaDoAlvo({
   // "Ficou da 9b-EMQ" (d): o dano que o host zera neste lado; "9b-FOR" (a): a cura pela vida deste alvo.
   const danoFora = danoForaDoLado(golpe, alvo)
   const curaAqui = golpe.curaNaMira === undefined ? null : curaNoAlvoDaMira(golpe.curaNaMira, alvo, carga)
+  // B27: a condição do alvo que corta o golpe ("Intangível: chega 0"), pela conta do motor; `null` = nenhuma à vista.
+  const anula = conta === null ? null : anulaNaMira(golpe, selosDeQuemUsa, alvo, conta.valor)
+  const chega = anula?.chega ?? conta?.valor ?? 0
   // Perfurante parcial: quanto do que chega vai direto no HP ("· 123 direto no HP").
-  const direto = conta === null || !comPerfurante || perfuracao === null || perfuracao >= PERFURACAO_MAX ? '' : ` · ${formatarNumero(divisaoDoDano(conta.valor, perfuracao).direto)} direto no HP`
+  const direto = chega === 0 || !comPerfurante || perfuracao === null || perfuracao >= PERFURACAO_MAX ? '' : ` · ${formatarNumero(divisaoDoDano(chega, perfuracao).direto)} direto no HP`
+  /** O que acontece com este alvo, a frase que mais pesa primeiro; `null` = o dano base ainda não tem número. */
+  const resultado = danoFora ?? fora ?? (conta === null ? null : `${anula === null ? `chega ${conta.conta}` : `${anula.nome}: chega ${formatarNumero(anula.chega)}`}${direto}`)
   return (
     <div className="bt-alvo" data-apagado={alvo.motivo ? 'sim' : undefined}>
       <input
@@ -142,31 +155,27 @@ export function LinhaDoAlvo({
           </button>
         </span>
       )}
-      {marcado && !semDano && (
-        <span className="bt-alvo__conta" data-longa={contaLonga ? '' : undefined}>
-          {editado ? (
+      {marcado && (!semDano || fora !== null) && (
+        <span className="bt-alvo__conta" data-longa={contaLonga && fora === null && anula === null ? '' : undefined} data-fora={fora === null ? undefined : alvo.tokenId} data-anula={fora === null && anula !== null ? alvo.tokenId : undefined}>
+          {editado && !semDano ? (
             <>
               <em>editado</em>
-              {conta !== null && ` · chega ${conta.conta}${direto}`}{' '}
+              {resultado !== null && ` · ${resultado}`}{' '}
               <button type="button" className="bt-botao bt-botao--fantasma bt-botao--p" onClick={() => onVoltarAConta(alvo.tokenId)}>
                 Voltar à conta
               </button>
             </>
-          ) : danoFora !== null ? (
-            danoFora
-          ) : conta === null ? (
-            'Digite o dano base'
           ) : (
-            `chega ${conta.conta}${direto}`
+            (resultado ?? 'Digite o dano base')
           )}
         </span>
       )}
-      {marcado && resistenciaAqui !== null && (
+      {marcado && fora === null && resistenciaAqui !== null && (
         <span className="bt-alvo__conta" data-resiste-no-alvo={alvo.tokenId}>
           {resistenciaAqui}
         </span>
       )}
-      {marcado && curaAqui !== null && (
+      {marcado && fora === null && curaAqui !== null && (
         <span className="bt-alvo__conta" data-cura-no-alvo={alvo.tokenId}>
           {curaAqui.tipo === 'cura' ? `cura ${formatarNumero(curaAqui.valor)}` : curaAqui.texto}
         </span>

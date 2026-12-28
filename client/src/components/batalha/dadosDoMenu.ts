@@ -67,6 +67,7 @@ export type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, L
 export type { AberturaDaMira, AlvoDoSoSeNaTela, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, FichaComPosicao, GradeDaMira, MiraDoRecorte, PosicoesDaTela, VidaNaMira } from './doMenu/tiposDaMira'
 export { combateDoJogador, economiaEmTexto, type PipDaVez, pipsDaVez } from './doMenu/daVez'
 import { ateDoAlvoOuDoCentro, comAlcance } from './doMenu/alvosDaMira'
+import { oQueOGolpeLeva } from './doMenu/anulaNaMira'
 export { alvoDaMira, alvosDoRecorte, alvosEmVoltaDoCentro, alvoServeAoAbrir, alvosNaAreaDaMira, alvosNaAreaPelaGrade, alvosNaOrdemDaAjuda, areaComFrente, caidoQueOReviverServe, curaNoAlvoDaMira, danoForaDoLado, direcaoDaAreaAoAbrir, distanciaNaMira, feridosParaACura, foraDoAlcanceNaMira, golpeDeAjuda, ladoDaCartaNaMira, marcadosAoAbrirAMira, miraComGrade, MOTIVO_SEM_PERSONAGEM, motivoDoAlvoNaTecnica, quemSaiDoAlcanceNaMira, resistenciaNoAlvoDaMira, semFeridoDoLado, vidaNaMira } from './doMenu/alvosDaMira'
 export { alvoDoSoSeNoRecorte, alvosNaOrdemDaMira, posicoesDaTela, soSeNoAlvoDaTela } from './doMenu/ordemDaMira'
 import { danoNaTela, formatarNumero, textoDaAcao, textoDoCusto, textoDoTempo, textoDoTempoDaArma } from './doMenu/textos'
@@ -443,6 +444,7 @@ function golpeDaTecnica(
   if (danoDoGasto !== undefined) golpe.danoDoGasto = danoDoGasto
   const tipos = tiposDoGolpe(cartao)
   if (tipos.length > 0) golpe.tiposDoGolpe = tipos
+  golpe.levaParaOAnula = oQueOGolpeLeva(tecnica.cartao, personagem)
   const somas = somasDaTecnica(personagem, cartao)
   if (somas.length > 0) golpe.somas = somas
   return golpe
@@ -813,6 +815,7 @@ export function golpesDeAtaque(
     comOsRequisitosNaTira(golpe, arma, falta ?? undefined, requisitos)
     const tipos = tiposDoGolpe(arma)
     if (tipos.length > 0) golpe.tiposDoGolpe = tipos
+    golpe.levaParaOAnula = oQueOGolpeLeva(arma, personagem)
     return golpe
   })
   // Pedido de 09/11 (item 3): a Mão nua fecha a lista, com arma ou sem.
