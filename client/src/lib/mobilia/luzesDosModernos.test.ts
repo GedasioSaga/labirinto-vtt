@@ -1,4 +1,6 @@
+import { Container } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
+import { createPropsRenderer, MESA_POSTA_LABEL } from '../../pixi/drawProps'
 import { claroDoGiroflex, criarLuzesQueAndam, GIROFLEX_MS } from '../../pixi/luzesQueAndam'
 import type { Prop, TipoMobilia } from '../../types/map'
 import { comAparenciaDoMovel, mobiliaParaJogador, movelComOutraVersao, propMobiliaFromFile } from '../doMobilia/mudancasDoMovel'
@@ -59,5 +61,20 @@ describe('as luzes das peças modernas (28/12/2026)', () => {
     const daqui = clarosNaTela(peca('viaturaDePolicia', 'seda', 'uma'), 0.2, 430)
     expect(daqui).toEqual(clarosNaTela(peca('viaturaDePolicia', 'seda', 'outra'), 0.9, 430))
     expect(new Set(daqui).size).toBeGreaterThan(1)
+  })
+
+  // Visto no programa em 28/12/2026: a tela acesa em cima da mesa derrubava o desenho do mapa inteiro.
+  it('no editor, a luz do que fica em cima da mesa mora na mesa posta, logo acima da peça, e desce com ela para o chão', () => {
+    const container = new Container()
+    const renderer = createPropsRenderer()
+    const vista = { cameraScale: 1, rendererResolution: 1 }
+    const vizinhos = (pai: Container | undefined): string[] => (pai?.children ?? []).map((no) => no.label).filter((nome) => nome === 'mobilia' || nome === 'luzesQueAndam')
+    const mesaPosta = (): Container | undefined => container.children.find((no) => no.label === MESA_POSTA_LABEL) as Container | undefined // as: o pai de peças é sempre um Container
+    const viatura = { ...criarMovel('viaturaDePolicia', { x: 0, y: 0 }, G, 'v'), emCima: true as const }
+    renderer.draw(container, [criarMovel('televisao', { x: 0, y: 0 }, G, 'tv'), viatura], null, vista)
+    expect(vizinhos(mesaPosta())).toEqual(['mobilia', 'luzesQueAndam', 'mobilia', 'luzesQueAndam'])
+    const { emCima: _emCima, ...noChao } = viatura
+    renderer.draw(container, [criarMovel('televisao', { x: 0, y: 0 }, G, 'tv'), noChao], null, vista)
+    expect([vizinhos(mesaPosta()), vizinhos(container)]).toEqual([['mobilia', 'luzesQueAndam'], ['mobilia', 'luzesQueAndam']])
   })
 })
