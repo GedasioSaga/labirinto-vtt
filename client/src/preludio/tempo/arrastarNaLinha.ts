@@ -24,7 +24,7 @@ const BORDA_QUE_ROLA = 70
 const PASSO_MAXIMO_DA_ROLAGEM = 14
 const CLASSE_DO_ALVO = 'e-alvo'
 const CLASSE_DO_ARRASTADO = 'e-arrastada'
-const CLASSE_DO_CORPO = 'lt-arrastando'
+export const CLASSE_DO_CORPO = 'lt-arrastando'
 
 export interface OpcoesDoArrastoNaLinha {
   tituloDe: (eventoId: string) => string
@@ -59,7 +59,8 @@ function apagarAlvos(gesto: Gesto): void {
   gesto.marca = null
 }
 
-function criarFantasma(titulo: string): { fantasma: HTMLDivElement; dica: HTMLDivElement } {
+/** O título que segue o ponteiro, com o "Soltar em …" embaixo. A faixa do tempo usa o mesmo. */
+export function criarFantasma(titulo: string): { fantasma: HTMLDivElement; dica: HTMLDivElement } {
   const fantasma = document.createElement('div')
   fantasma.className = 'lt-fantasma'
   fantasma.setAttribute('aria-hidden', 'true')
@@ -74,7 +75,11 @@ function criarFantasma(titulo: string): { fantasma: HTMLDivElement; dica: HTMLDi
   return { fantasma, dica }
 }
 
-function escreverDica(dica: HTMLDivElement | null, antes: string, forte: string, depois: string): void {
+export function moverFantasma(fantasma: HTMLElement, x: number, y: number): void {
+  fantasma.style.transform = `translate(${x + DESLOCAMENTO_DO_FANTASMA.x}px, ${y + DESLOCAMENTO_DO_FANTASMA.y}px)`
+}
+
+export function escreverDica(dica: HTMLDivElement | null, antes: string, forte: string, depois: string): void {
   if (dica === null) return
   dica.replaceChildren()
   const negrito = document.createElement('b')
@@ -193,7 +198,7 @@ export function useArrastoNaLinha(opcoes: OpcoesDoArrastoNaLinha) {
       }
       atual.x = evento.clientX
       atual.y = evento.clientY
-      if (atual.fantasma !== null) atual.fantasma.style.transform = `translate(${evento.clientX + DESLOCAMENTO_DO_FANTASMA.x}px, ${evento.clientY + DESLOCAMENTO_DO_FANTASMA.y}px)`
+      if (atual.fantasma !== null) moverFantasma(atual.fantasma, evento.clientX, evento.clientY)
       trocarDestino(atual)
     }
     const aoSoltar = () => {

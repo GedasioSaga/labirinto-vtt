@@ -1,7 +1,9 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { MESES_SEM_CALENDARIO } from '../../lib/preparo/faixaDoTempo'
 import { igual } from '../../lib/preparo/juntarMudancas'
-import { lerAno, lerDia, lerMes, type DadosDoEvento } from '../../lib/preparo/linhaDoTempo'
+import { lerAno, lerDia, lerMes, nomeDoMes, type DadosDoEvento } from '../../lib/preparo/linhaDoTempo'
 import type { Era, Verbete } from '../../lib/preparo/tipos'
+import type { MesDoCalendario } from '../../regras/calendario/tipos'
 import { EscolherVerbete } from '../ligacoes/EscolherVerbete'
 import { usePreludio } from '../estado/preludio'
 import { useRascunhoAberto } from '../estado/rascunhos'
@@ -36,6 +38,8 @@ interface FormularioDoEventoProps {
   inicial: RascunhoDoEvento
   eras: readonly Era[]
   sessoes: readonly Verbete[]
+  /** Quantos meses tem o ano e quantos dias tem cada um: os do calendário do mapa; ausente = 12 de 31. */
+  meses?: readonly MesDoCalendario[]
   /** O título de uma sessão que não está na lista (outra campanha, apagada). */
   tituloDaSessao: (sessaoId: string) => string | undefined
   /** Abriu pelo "Dar data": o foco começa no ano. */
@@ -46,14 +50,15 @@ interface FormularioDoEventoProps {
   aoApagar?: () => void
 }
 
-function validar(rascunho: RascunhoDoEvento): { erros: Erros; dados: DadosDoEvento | null } {
+function validar(rascunho: RascunhoDoEvento, meses: readonly MesDoCalendario[]): { erros: Erros; dados: DadosDoEvento | null } {
   const erros: Erros = {}
   const titulo = rascunho.titulo.trim()
   if (titulo === '') erros.titulo = 'Dê um título ao evento.'
   const semData = rascunho.era === ''
   const ano = semData ? { ok: true as const, valor: 0 } : lerAno(rascunho.ano)
-  const mes = semData ? { ok: true as const, valor: undefined } : lerMes(rascunho.mes)
-  const dia = semData ? { ok: true as const, valor: undefined } : lerDia(rascunho.dia)
+  const mes = semData ? { ok: true as const, valor: undefined } : lerMes(rascunho.mes, meses.length)
+  const diasDoMes = mes.ok && mes.valor !== undefined ? meses[mes.valor - 1]?.dias : undefined
+  const dia = semData ? { ok: true as const, valor: undefined } : lerDia(rascunho.dia, diasDoMes)
   if (!ano.ok) erros.ano = ano.motivo
   if (!mes.ok) erros.mes = mes.motivo
   if (!dia.ok) erros.dia = dia.motivo
@@ -74,7 +79,7 @@ function validar(rascunho: RascunhoDoEvento): { erros: Erros; dados: DadosDoEven
   }
 }
 
-export function FormularioDoEvento({ novo, inicial, eras, sessoes, tituloDaSessao, focarNoAno, aoSalvar, aoCancelar, aoApagar }: FormularioDoEventoProps) {
+export function FormularioDoEvento({ novo, inicial, eras, sessoes, meses = MESES_SEM_CALENDARIO, tituloDaSessao, focarNoAno, aoSalvar, aoCancelar, aoApagar }: FormularioDoEventoProps) {
   const id = useId()
   const [rascunho, setRascunho] = useState(inicial)
   useRascunhoAberto(igual(rascunho, inicial) ? null : 'Na Linha do tempo há um evento que ainda não foi salvo: salve ou cancele antes.')
@@ -102,7 +107,7 @@ export function FormularioDoEvento({ novo, inicial, eras, sessoes, tituloDaSessa
   const salvar = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault()
     if (gravando) return
-    const { erros: achados, dados } = validar(rascunho)
+    const { erros: achados, dados } = validar(rascunho, meses)
     setErros(achados)
     if (dados === null) {
       const primeiro = ORDEM_DOS_ERROS.find((campo) => achados[campo] !== undefined)
@@ -121,6 +126,8 @@ export function FormularioDoEvento({ novo, inicial, eras, sessoes, tituloDaSessa
     aoCancelar()
   }
 
+  const mesEscrito = semData ? { ok: false as const } : lerMes(rascunho.mes, meses.length)
+  const nomeDoMesEscrito = mesEscrito.ok && mesEscrito.valor !== undefined ? nomeDoMes(mesEscrito.valor, meses) : ''
   const sessaoForaDaLista = rascunho.sessaoId !== '' && !sessoes.some((sessao) => sessao.id === rascunho.sessaoId)
   const erroDe = (campo: CampoComErro) =>
     erros[campo] === undefined ? {} : { 'aria-invalid': true as const, 'aria-describedby': `${id}-${campo}-erro` }
@@ -189,6 +196,7 @@ export function FormularioDoEvento({ novo, inicial, eras, sessoes, tituloDaSessa
             onChange={(evento) => mudar('mes', evento.target.value)}
             {...erroDe('mes')}
           />
+          {nomeDoMesEscrito !== '' && <span className="lt-form__mes">{nomeDoMesEscrito}</span>}
           {mensagem('mes')}
         </label>
         <label className="pr-campo">

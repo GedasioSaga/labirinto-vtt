@@ -68,9 +68,11 @@ export interface Regua {
 
 // ─── Os meses ────────────────────────────────────────────────────────────────
 
+export const MESES_SEM_CALENDARIO: readonly MesDoCalendario[] = Array.from({ length: 12 }, (_, indice) => ({ nome: mesSemNome(indice + 1), dias: 31 }))
+
 /** Os meses do calendário do mapa, ou 12 de 31 dias; com lugar para todo mês e dia que já está num evento. */
 export function mesesDaFaixa(calendario: Pick<CalendarioDaCampanha, 'meses'> | null, eventos: readonly Evento[]): MesDoCalendario[] {
-  const meses = calendario === null ? Array.from({ length: 12 }, (_, indice) => ({ nome: mesSemNome(indice + 1), dias: 31 })) : calendario.meses.map(({ nome, dias }) => ({ nome, dias }))
+  const meses = (calendario?.meses ?? MESES_SEM_CALENDARIO).map(({ nome, dias }) => ({ nome, dias }))
   for (const { quando } of eventos) {
     if (quando.mes === undefined) continue
     while (meses.length < Math.min(quando.mes, TETO_DA_REGUA)) meses.push({ nome: mesSemNome(meses.length + 1), dias: 31 })

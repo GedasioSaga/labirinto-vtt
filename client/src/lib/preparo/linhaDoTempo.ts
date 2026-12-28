@@ -249,18 +249,23 @@ export function comEventoSalvo(tempo: Tempo, id: string, dados: DadosDoEvento, c
 /** Até onde a faixa do tempo mostra a data (o zoom dela): no de eras e no de anos, só o ano. */
 export type NivelDaData = 'eras' | 'anos' | 'meses' | 'dias'
 
+type DataDoEvento = Pick<Quando, 'era' | 'ano' | 'mes' | 'dia'>
+
+/** A mesma data, até onde este zoom mostra. */
+export function mesmaData(a: DataDoEvento, b: DataDoEvento, nivel: NivelDaData): boolean {
+  const mesmoMes = nivel === 'eras' || nivel === 'anos' || a.mes === b.mes
+  return a.era === b.era && a.ano === b.ano && mesmoMes && (nivel !== 'dias' || a.dia === b.dia)
+}
+
 /**
  * Muda SÓ a data do evento (o arrasto na faixa). A mesma data até onde o zoom
  * mostra devolve o mesmo `tempo`: o mês e o dia que não aparecem não se perdem
  * por um arrasto que voltou ao mesmo ano.
  */
-export function comDataNova(tempo: Tempo, eventoId: string, data: { readonly era: string; readonly ano: number; readonly mes?: number; readonly dia?: number }, nivel: NivelDaData, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo {
+export function comDataNova(tempo: Tempo, eventoId: string, data: DataDoEvento, nivel: NivelDaData, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo {
   const evento = tempo.eventos.find((um) => um.id === eventoId)
-  if (evento === undefined) return tempo
-  const { quando, titulo, resumo, segredo, sessaoId, verbetes } = evento
-  const mesmoAno = quando.era === data.era && quando.ano === data.ano
-  const mesmoMes = nivel === 'eras' || nivel === 'anos' || quando.mes === data.mes
-  if (mesmoAno && mesmoMes && (nivel !== 'dias' || quando.dia === data.dia)) return tempo
+  if (evento === undefined || mesmaData(evento.quando, data, nivel)) return tempo
+  const { titulo, resumo, segredo, sessaoId, verbetes } = evento
   return comEventoSalvo(tempo, eventoId, { titulo, resumo, segredo, sessaoId, verbetes, era: data.era, ano: data.ano, mes: data.mes, dia: data.dia }, campanha, campanhaDaSessao)
 }
 

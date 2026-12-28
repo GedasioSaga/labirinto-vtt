@@ -20,7 +20,7 @@ export interface Vista {
   readonly altura?: number
 }
 
-interface Tamanho {
+export interface Tamanho {
   readonly largura: number
   readonly altura: number
 }
@@ -46,7 +46,7 @@ export abstract class ControleDaVista {
   protected readonly pontos = new Map<string, Ponto>()
   /** Até onde a roda e os botões aproximam e afastam. */
   protected readonly limites: { readonly perto: number; readonly longe: number } = LIMITES
-  private tamanho: Tamanho | null = null
+  protected tamanho: Tamanho | null = null
   /** A última vista que alguém fez (e não a que a janela mudou de tamanho): é dela que se refaz, senão o zoom encolheria a cada vaivém da borda. */
   private deGesto: Vista = this.vista
   private readonly observador: ResizeObserver | null
@@ -79,6 +79,11 @@ export abstract class ControleDaVista {
     return z
   }
 
+  /** Até onde a vista pode andar: a Teia e o Fluxo não têm fim. */
+  protected prender(vista: Vista): Vista {
+    return vista
+  }
+
   /** Põe a vista na tela. */
   protected aplicar({ x, y, z }: Vista): void {
     this.mundo.style.transform = `translate(${x}px, ${y}px) scale(${z})`
@@ -104,7 +109,7 @@ export abstract class ControleDaVista {
     this.tamanho = agora
     const { largura, altura } = this.deGesto
     if (largura === undefined || altura === undefined) return
-    this.vista = { ...this.noTamanho(this.deGesto, { largura, altura }, agora), ...agora }
+    this.vista = { ...this.prender(this.noTamanho(this.deGesto, { largura, altura }, agora)), ...agora }
     this.aplicar(this.vista)
     this.aoAproximar(this.vista.z)
   }
@@ -131,7 +136,8 @@ export abstract class ControleDaVista {
   }
 
   /** `assentada = false` no meio do caminho de `levar`: a letra já é a do fim. */
-  private porVista({ x, y, z }: Vista, assentada = true): void {
+  private porVista(vista: Vista, assentada = true): void {
+    const { x, y, z } = this.prender(vista)
     this.vista = { x, y, z, ...this.tamanho }
     this.deGesto = this.vista
     this.aplicar(this.vista)

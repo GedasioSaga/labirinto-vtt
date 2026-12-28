@@ -3,6 +3,9 @@ import { idDoPreparoValido } from '../../lib/preparo/disco'
 import { ehRegistro } from '../../lib/preparo/molde'
 import { idDePastaValido } from '../../lib/pastasDeMapas'
 import { personagemDoArquivo, type Personagem } from '../../lib/personagem'
+import { lerCalendario } from '../../regras/calendario/leitor'
+import { DIA_MAXIMO } from '../../regras/calendario/limitesDaAgenda'
+import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { midiaDoPacote } from '../../lib/preparo/pacoteDoJogador'
 import type { LigaCena, LigaFicha, TipoDeVerbete } from '../../lib/preparo/tipos'
 import { lerOndeEsta, type OndeEsta } from '../estado/lugar'
@@ -77,6 +80,16 @@ export interface EstadoDaMesa {
   readonly pino: { readonly id: string; readonly nome: string } | null
   /** A sala está aberta aos jogadores, e de que campanha é o mapa (`null` = de nenhuma). Ausente = mesa fechada. */
   readonly sala?: { readonly campanhaId: string | null }
+  /** O dia em que o mapa aberto está, para a faixa do tempo. Ausente = ele não tem agenda. */
+  readonly hoje?: HojeDaMesa
+}
+
+export interface HojeDaMesa {
+  /** O "Dia N" da agenda. */
+  readonly dia: number
+  readonly calendario: CalendarioDaCampanha | null
+  /** A pasta de mapas dele: é por ela que o Prelúdio sabe de que campanha é este hoje. */
+  readonly pastaId: string | null
 }
 
 /** A seção de um verbete que vai ao mapa ("Pôr no mapa", P3). */
@@ -387,6 +400,16 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
   }
 }
 
+/** Um hoje torto cai sozinho: a faixa fica sem ele, e o resto do estado vale. */
+function lerHoje(valor: unknown): HojeDaMesa | null {
+  if (!ehRegistro(valor)) return null
+  const { dia, pastaId } = valor
+  if (typeof dia !== 'number' || !Number.isInteger(dia) || dia < 1 || dia > DIA_MAXIMO) return null
+  if (pastaId !== null && !idDePastaValido(pastaId)) return null
+  const calendario = valor.calendario === null ? null : lerCalendario(valor.calendario)
+  return calendario === undefined ? null : { dia, calendario, pastaId }
+}
+
 function lerEstado(valor: unknown): EstadoDaMesa | null {
   if (!ehRegistro(valor)) return null
   const { mapa, cena, pino, sala } = valor
@@ -406,9 +429,11 @@ function lerEstado(valor: unknown): EstadoDaMesa | null {
     if (!ehRegistro(pino) || !idDoMapaValido(pino.id) || !nomeValido(pino.nome, NOME_MAX)) return null
     pinoLido = { id: pino.id, nome: pino.nome }
   }
-  if (sala === undefined) return { mapa: mapaLido, cena: cenaLida, pino: pinoLido }
+  const hoje = lerHoje(valor.hoje)
+  const estado: EstadoDaMesa = { mapa: mapaLido, cena: cenaLida, pino: pinoLido, ...(hoje === null ? {} : { hoje }) }
+  if (sala === undefined) return estado
   if (!ehRegistro(sala) || (sala.campanhaId !== null && !idDoMapaValido(sala.campanhaId))) return null
-  return { mapa: mapaLido, cena: cenaLida, pino: pinoLido, sala: { campanhaId: sala.campanhaId } }
+  return { ...estado, sala: { campanhaId: sala.campanhaId } }
 }
 
 /** O Prelúdio lê o que veio da mesa. `null` = ignorar. */
