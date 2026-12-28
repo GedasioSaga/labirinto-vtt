@@ -132,6 +132,12 @@ export const INDICE_DO_PREPARO = objeto({
    */
   sessoesDosMapas: opcional(lista(objeto({ chave: texto(), sessaoId: texto() }))),
   /**
+   * A SESSÃO DE UMA CENA SÓ (28/12/2026): quando molduras de sessões diferentes
+   * usam cenas do mesmo mapa. Vence a do mapa naquela cena. `sceneId` como em
+   * `mapasDasMolduras`. Ausente = nenhuma. Campo opcional novo: o formato fica.
+   */
+  sessoesDasCenas: opcional(lista(objeto({ chave: texto(), sceneId: texto(), sessaoId: texto() }))),
+  /**
    * O MAPA DE CADA MOLDURA (24/12/2026, `lib/preparo/mapaDaMoldura.ts`): qual
    * mapa, ou qual cena dele, é de qual moldura de qual quadro, e os verbetes
    * dela que o mestre ainda quer pôr nele. Ausente = nenhum. Campo opcional novo: o formato fica.

@@ -2,7 +2,7 @@ import type { MapData } from '../../types/map'
 import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
 import { semAcento } from './enciclopedia'
 import { registrosDaFoto } from './quadros'
-import { comSessaoDoMapa } from './sessaoDoMapa'
+import { comSessaoNaCena, comSessaoSoDaCena, mesmaCena, type OndeNoMapa } from './sessaoDoMapa'
 import type { IndiceDoPreparo, Quadro, Verbete } from './tipos'
 
 /**
@@ -33,27 +33,9 @@ export function mapaDaMoldura(registros: readonly MapaDaMoldura[], quadroId: str
   return registros.find((um) => mesmaMoldura(um, { quadroId, molduraId }))
 }
 
-/**
- * São a mesma cena do mesmo mapa? `''` (ou nada) e o id da cena que mora no
- * map.json da raiz apontam para a mesma: o mapa solto que ganha cenas dá a ela
- * um id. `raiz` = esse id; `null` = o mapa não tem cenas, ou não se sabe.
- */
-export function mesmaCena(a: string | null | undefined, b: string | null | undefined, raiz: string | null): boolean {
-  return (a || raiz || '') === (b || raiz || '')
-}
-
 /** A outra moldura que já usa esta cena; `undefined` = a cena está livre, ou já é desta. */
 export function donoDaCena(registros: readonly MapaDaMoldura[], chave: string, sceneId: string, raiz: string | null, fora: QualMoldura): MapaDaMoldura | undefined {
   return registros.find((um) => um.chave === chave && mesmaCena(um.sceneId, sceneId, raiz) && !mesmaMoldura(um, fora))
-}
-
-/** O mapa aberto na mesa, com a cena que está na tela. */
-export interface OndeNoMapa {
-  readonly chave: string
-  /** `null` = o mapa sem cenas. */
-  readonly cena: string | null
-  /** O id da cena que mora no map.json da raiz; `null` = não há. */
-  readonly raiz: string | null
 }
 
 /** A moldura da cena aberta: a que é dela, senão a do elo de antes das cenas, que vale no mapa inteiro. */
@@ -65,12 +47,15 @@ export function mapaDaMolduraNaCena(registros: readonly MapaDaMoldura[], { chave
 /**
  * O índice com o mapa desta moldura, ligado também à sessão dela: um mapa por
  * moldura (o apagado dá lugar ao novo) e uma moldura por cena (a que usava esta
- * cena fica sem mapa; quem pergunta antes é a tela).
+ * cena fica sem mapa; quem pergunta antes é a tela). Se outra moldura já usa o
+ * mapa, a sessão entra só nesta cena: a da outra continua abrindo na dela.
  */
 export function comMapaDaMoldura(indice: IndiceDoPreparo, novo: MapaDaMoldura, sessaoId: string | null, raiz: string | null = null): IndiceDoPreparo {
   const outros = mapasDasMoldurasDe(indice).filter((um) => !mesmaMoldura(um, novo) && !(um.chave === novo.chave && mesmaCena(um.sceneId, novo.sceneId, raiz)))
   const comMapa = { ...indice, mapasDasMolduras: [...outros, novo] }
-  return sessaoId === null ? comMapa : comSessaoDoMapa(comMapa, novo.chave, sessaoId)
+  if (sessaoId === null) return comMapa
+  const onde: OndeNoMapa = { chave: novo.chave, cena: novo.sceneId ?? null, raiz }
+  return outros.some((um) => um.chave === novo.chave) ? comSessaoSoDaCena(comMapa, onde, sessaoId) : comSessaoNaCena(comMapa, onde, sessaoId)
 }
 
 /** O índice com esta moldura sem mapa. O mapa e a sessão dele ficam como estão. */

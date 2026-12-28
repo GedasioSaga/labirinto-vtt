@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
-import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
+import { comAsMarcadas, sessaoDoMapa, sessaoGuardada } from '../../lib/preparo/sessaoDoMapa'
 import { sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { AvisoDasDuasVersoes } from '../AvisoDasDuasVersoes'
@@ -10,7 +10,7 @@ import { lugarDeCima, usePreludio, type AbaDaSessao, type Lugar } from '../estad
 import { irAoFoco, ondeEstou } from '../janela/irNoPreludio'
 import { fecharAJanela, mostrarAJanela, useJanelaDoPreludio } from '../janela/portaDaJanela'
 import { Lado } from '../Lado'
-import { useCatalogoDaMesa, useChaveDoMapaNaMemoria } from '../mesa/catalogo'
+import { useCatalogoDaMesa, useOndeNaMemoria } from '../mesa/catalogo'
 import { PerguntasDaMesa } from '../mesa/PerguntasDaMesa'
 import { definirAberturaNaMesa, type AbrirNaMesa } from '../mesa/ponte'
 import { classeDoPalco, Palco } from '../Palco'
@@ -79,8 +79,8 @@ function useSessaoDoMapa(): { readonly marcada: string | null; readonly padrao: 
   const verbetes = usePreludio((estado) => estado.verbetes)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const emJogo = usePreludio((estado) => estado.emJogo)
-  const chave = useChaveDoMapaNaMemoria()
-  const gravada = usePreludio((estado) => (chave === null ? null : (estado.sessoesDosMapas.get(chave) ?? null)))
+  const onde = useOndeNaMemoria()
+  const gravada = usePreludio((estado) => sessaoGuardada(estado, onde))
   const pastaId = useAdventureStore((estado) => estado.pasta?.pastaId ?? null)
   return useMemo(() => {
     const campanha = pastaId === null ? undefined : campanhas.find((uma) => uma.pastaId === pastaId)

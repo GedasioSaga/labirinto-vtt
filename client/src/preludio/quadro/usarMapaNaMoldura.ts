@@ -1,4 +1,5 @@
-import { mesmaCena, type QualMoldura } from '../../lib/preparo/mapaDaMoldura'
+import type { QualMoldura } from '../../lib/preparo/mapaDaMoldura'
+import { mesmaCena } from '../../lib/preparo/sessaoDoMapa'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import { guardarMapaDaMoldura } from '../estado/mapasDasMolduras'
 import { usePreludio } from '../estado/preludio'

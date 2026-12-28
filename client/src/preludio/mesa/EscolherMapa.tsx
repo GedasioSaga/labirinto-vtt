@@ -3,6 +3,7 @@ import { Dialogo } from '../../components/grimorio/Dialogo'
 import { lerIndiceDasPastas } from '../../lib/pastasDeMapas'
 import { compararTitulos } from '../../lib/preparo/enciclopedia'
 import { donoDaCena, mesmaMoldura, type QualMoldura } from '../../lib/preparo/mapaDaMoldura'
+import { sessaoGuardada } from '../../lib/preparo/sessaoDoMapa'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { nomesDaMoldura, useQuadros } from '../quadro/estadoDosQuadros'
@@ -64,6 +65,7 @@ export function EscolherMapa({ pedido, aoEscolher, aoFechar }: { pedido: PedidoD
   const verbetes = usePreludio((estado) => estado.verbetes)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const sessoesDosMapas = usePreludio((estado) => estado.sessoesDosMapas)
+  const sessoesDasCenas = usePreludio((estado) => estado.sessoesDasCenas)
   const pastas = usePastaDeCadaMapa()
   const mesa = useMesaAgora()
   const moldurasDo = useMoldurasDoMapa(pedido.daMoldura)
@@ -97,8 +99,8 @@ export function EscolherMapa({ pedido, aoEscolher, aoFechar }: { pedido: PedidoD
     return [...mapas.valor.values()]
       .sort((a, b) => peso(a) - peso(b) || compararTitulos(a.nome, b.nome))
       .map((mapa) => {
-        const daMapa = sessoesDosMapas.get(mapa.chave)
-        const outra = daMapa === undefined || daMapa === sessao?.id ? undefined : verbetes.get(daMapa)
+        const guardada = sessaoGuardada({ sessoesDosMapas, sessoesDasCenas }, { chave: mapa.chave, cena: cenaDeEntrada(mapa, cenas).sceneId, raiz: raizDoMapa(mapa) })
+        const outra = guardada === null || guardada === sessao?.id ? undefined : verbetes.get(guardada)
         const pasta = pastas.get(mapa.chave)?.nome ?? ''
         const notas = mapa.abriu
           ? [
@@ -111,7 +113,7 @@ export function EscolherMapa({ pedido, aoEscolher, aoFechar }: { pedido: PedidoD
           : ['O arquivo deste mapa está danificado e não abre']
         return { mapa, notas }
       })
-  }, [mapas, cenas, naMesa, mesa.t, pastaDaCampanha, pastas, sessoesDosMapas, sessao?.id, verbetes, moldurasDo])
+  }, [mapas, cenas, naMesa, mesa.t, pastaDaCampanha, pastas, sessoesDosMapas, sessoesDasCenas, sessao?.id, verbetes, moldurasDo])
 
   const escolher = (mapa: MapaNoCatalogo) => {
     const { daMoldura } = pedido

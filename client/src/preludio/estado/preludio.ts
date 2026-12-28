@@ -5,7 +5,7 @@ import { IndiceDeCitacoes, entradaDaBusca, type EntradaDaBusca } from '../../lib
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { comRevelacoes, reveladoVazio, type MudancaDeRevelacao } from '../../lib/preparo/revelado'
 import { indiceComAsPastas } from '../../lib/preparo/pastasDeVerbetes'
-import { comSessaoDoMapa, sessoesDosMapasDe, type SessoesDosMapas } from '../../lib/preparo/sessaoDoMapa'
+import { comSessaoNaCena, sessoesDasCenasDe, sessoesDosMapasDe, type OndeNoMapa, type SessaoDaCena, type SessoesDosMapas } from '../../lib/preparo/sessaoDoMapa'
 import { mapasDasMoldurasDe, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import { comEvento, semEvento, tempoVazio } from '../../lib/preparo/sessoes'
 import { ARQUIVO_DO_INDICE, type Campanha, type Evento, type IndiceDoPreparo, type PastaDeVerbetes, type Revelado, type Tempo, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
@@ -108,6 +108,8 @@ interface EstadoDoPreludio {
   emJogo: string | null
   /** A sessão que o mestre escolheu para cada mapa, do índice (`lib/preparo/sessaoDoMapa.ts`). */
   sessoesDosMapas: SessoesDosMapas
+  /** As cenas com uma sessão só delas; quem lê usa `sessaoGuardada`. */
+  sessoesDasCenas: readonly SessaoDaCena[]
   /** Os mapas que nasceram de molduras dos quadros, com a lista "Para posicionar" de cada um. */
   mapasDasMolduras: readonly MapaDaMoldura[]
   verbetes: ReadonlyMap<string, Verbete>
@@ -175,10 +177,10 @@ interface EstadoDoPreludio {
   jogarSessao: (sessaoId: string | null) => Promise<string | null>
   /**
    * A SESSÃO DO MAPA: guarda no índice a sessão deste mapa, que volta sempre com
-   * ele até o mestre trocar (`null` = o mapa fica sem sessão guardada). Devolve
-   * o motivo quando não gravou.
+   * ele até o mestre trocar (`null` = o mapa fica sem sessão guardada). `cena`:
+   * se ela tem uma sessão só dela, é essa que muda. Devolve o motivo quando não gravou.
    */
-  ligarSessaoAoMapa: (chave: string, sessaoId: string | null) => Promise<string | null>
+  ligarSessaoAoMapa: (chave: string, sessaoId: string | null, cena?: Pick<OndeNoMapa, 'cena' | 'raiz'>) => Promise<string | null>
   /**
    * PASTAS DE VERBETES (E3): troca a lista na memória na hora e grava o índice
    * pelo salvar automático (o mesmo rodapé e o mesmo "Tentar de novo" dos
@@ -210,8 +212,8 @@ function motivo(erro: unknown): string {
 }
 
 /** O que a loja guarda do índice, fora as pastas (que esta janela pode ter mudado e ainda não gravado). */
-function doIndice(indice: IndiceDoPreparo | null): Pick<EstadoDoPreludio, 'campanhas' | 'emJogo' | 'sessoesDosMapas' | 'mapasDasMolduras'> {
-  return { campanhas: indice?.campanhas ?? [], emJogo: indice?.emJogo ?? null, sessoesDosMapas: sessoesDosMapasDe(indice), mapasDasMolduras: mapasDasMoldurasDe(indice) }
+function doIndice(indice: IndiceDoPreparo | null): Pick<EstadoDoPreludio, 'campanhas' | 'emJogo' | 'sessoesDosMapas' | 'sessoesDasCenas' | 'mapasDasMolduras'> {
+  return { campanhas: indice?.campanhas ?? [], emJogo: indice?.emJogo ?? null, sessoesDosMapas: sessoesDosMapasDe(indice), sessoesDasCenas: sessoesDasCenasDe(indice), mapasDasMolduras: mapasDasMoldurasDe(indice) }
 }
 
 function campanhaGuardada(): string | null {
@@ -722,6 +724,7 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
   pastas: [],
   emJogo: null,
   sessoesDosMapas: new Map(),
+  sessoesDasCenas: [],
   mapasDasMolduras: [],
   verbetes: new Map(),
   soLeitura: new Map(),
@@ -928,8 +931,8 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
     return mudarOIndice('a sessão em jogo', ({ emJogo: _antes, ...semEmJogo }) => (sessaoId === null ? semEmJogo : { ...semEmJogo, emJogo: sessaoId }))
   },
 
-  ligarSessaoAoMapa(chave, sessaoId) {
-    return mudarOIndice('a sessão deste mapa', (indice) => comSessaoDoMapa(indice, chave, sessaoId))
+  ligarSessaoAoMapa(chave, sessaoId, { cena, raiz } = { cena: null, raiz: null }) {
+    return mudarOIndice('a sessão deste mapa', (indice) => comSessaoNaCena(indice, { chave, cena, raiz }, sessaoId))
   },
 
   mudarPastas(pastas) {

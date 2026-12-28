@@ -6,7 +6,7 @@ import { ADVENTURE_FILE, parseAdventure, type SceneEntry } from '../../lib/adven
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from '../../lib/foraDoApp'
 import { defaultMapsDir, listSavedMaps, loadMapFromDisk } from '../../lib/mapFileIO'
 import { lerIndiceDasPastas, lerRpgDaPasta } from '../../lib/pastasDeMapas'
-import type { OndeNoMapa } from '../../lib/preparo/mapaDaMoldura'
+import type { OndeNoMapa } from '../../lib/preparo/sessaoDoMapa'
 import type { AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -157,6 +157,13 @@ export function cenaDoLink<C extends { readonly id: string; readonly raiz: boole
 /** O id da cena que mora no map.json da raiz; `null` = o mapa não tem cenas, ou nenhuma mora lá. */
 export function raizDoMapa({ cenas }: Pick<MapaNoCatalogo, 'cenas'>): string | null {
   return cenas?.find((cena) => cena.raiz)?.id ?? null
+}
+
+/** A mesma, na lista de mapas já lida; `null` também quando ela ainda não foi. */
+export function raizLida(chave: string): string | null {
+  const { mapas } = useCatalogoDaMesa.getState()
+  const mapa = mapas?.t === 'lido' ? mapas.valor.get(chave) : undefined
+  return mapa === undefined ? null : raizDoMapa(mapa)
 }
 
 /** A cena do mapa que não tem o que escolher (sem cenas, ou com uma só); `null` = tem mais de uma. */

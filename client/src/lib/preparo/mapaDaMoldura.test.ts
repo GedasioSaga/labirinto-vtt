@@ -20,6 +20,7 @@ import {
   semMapaDaMoldura,
   type MapaDaMoldura,
 } from './mapaDaMoldura'
+import { comSessaoNaCena, sessaoGuardada, sessoesDasCenasDe, sessoesDosMapasDe } from './sessaoDoMapa'
 import type { IndiceDoPreparo } from './tipos'
 
 const INDICE: IndiceDoPreparo = { formato: 1, campanhas: [] }
@@ -73,6 +74,18 @@ it('duas molduras em duas cenas do mesmo mapa convivem; a mesma cena troca de mo
   const desligada = semMapaDaMoldura(duas, { quadroId: 'q', molduraId: 'shape:Porto' })
   expect(donos(desligada)).toEqual(['Farol'])
   expect(desligada.sessoesDosMapas).toEqual(duas.sessoesDosMapas)
+
+  // As duas são de sessões diferentes: cada cena abre na da moldura dela, a cena de ninguém segue a do mapa, e a troca à mão numa não mexe na outra.
+  const onde = (cena: string | null) => ({ chave: 'map_a', cena, raiz: RAIZ })
+  const abre = (indice: IndiceDoPreparo) =>
+    [null, RAIZ, 'cena-farol', 'cena-gruta'].map((cena) => sessaoGuardada({ sessoesDosMapas: sessoesDosMapasDe(indice), sessoesDasCenas: sessoesDasCenasDe(indice) }, onde(cena)))
+  const deDuasSessoes = comMapaDaMoldura(comMapaDaMoldura(INDICE, elo('Porto', ''), 's1', RAIZ), elo('Farol', 'cena-farol'), 's2', RAIZ)
+  expect(abre(deDuasSessoes)).toEqual(['s1', 's1', 's2', 's1'])
+  expect(abre(comSessaoNaCena(deDuasSessoes, onde('cena-farol'), 's3'))).toEqual(['s1', 's1', 's3', 's1'])
+  expect(abre(comSessaoNaCena(deDuasSessoes, onde(RAIZ), 's3'))).toEqual(['s3', 's3', 's2', 's3'])
+  // Desligar não muda onde cada cena abre; e o mapa de uma moldura só abre inteiro na sessão dela.
+  expect(abre(semMapaDaMoldura(deDuasSessoes, { quadroId: 'q', molduraId: 'shape:Farol' }))).toEqual(['s1', 's1', 's2', 's1'])
+  expect(abre(comMapaDaMoldura({ ...INDICE, sessoesDosMapas: [{ chave: 'map_a', sessaoId: 's9' }] }, elo('Farol', 'cena-farol'), 's2', RAIZ))).toEqual(['s2', 's2', 's2', 's2'])
 })
 
 it('sai da lista o que está no mapa: o token, o lugar inteiro, o item no chão, na mochila e a ficha de jogador', () => {
