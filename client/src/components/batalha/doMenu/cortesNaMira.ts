@@ -118,9 +118,9 @@ const parcial = (nome: string, corte: CorteDoAnula | undefined): CortesDoDano['a
 
 /**
  * O que mexe neste golpe, neste alvo; `null` = nada à vista. Na ordem do motor (`acertoComOsCortes`): o corte de 100%, a condição
- * que anula, a passiva que anula, e só então as % e os números (a marca e a guarda, antes de tudo, não anulam nada). Um "toma
- * 0" certo vence a dúvida que vem depois dele; qualquer outra dúvida derruba a conta inteira, porque número errado é pior que
- * número nenhum.
+ * que anula, a passiva que anula, e só então as % e os números (a marca e a guarda, antes de tudo, não anulam nada). Uma
+ * condição certa que anula tudo vence a dúvida das outras condições, em qualquer ordem; qualquer outra dúvida derruba a conta
+ * inteira, porque número errado é pior que número nenhum.
  */
 export function cortesNaMira(golpe: GolpeNaConta, quemUsa: FichaNaConta | undefined, alvo: AlvoNaConta): CortesNaMira | null {
   const { daFicha, formaAVista, marca, guarda, selosDoDano: noAlvo = [] } = alvo
@@ -136,10 +136,14 @@ export function cortesNaMira(golpe: GolpeNaConta, quemUsa: FichaNaConta | undefi
 
   const selosDeQuemUsa = quemUsa?.nomesDosSelos
   const leva: OQueOGolpeTem = { tipos: golpe.levaParaOAnula?.tipos ?? [], nomes: [golpe.nome, ...(selosDeQuemUsa ?? []), ...(golpe.levaParaOAnula?.nomes ?? [])] }
-  // A primeira que vale ganha: com uma condição incerta no alvo, só o "toma 0" de uma que vem antes dela é certo de qualquer jeito.
-  const primeiraIncerta = noAlvo.findIndex((selo) => !daParaAfirmar(selo, golpe, selosDeQuemUsa))
-  const incerta = noAlvo[primeiraIncerta]
-  const { vale } = anulaDosSelos(incerta === undefined ? noAlvo : noAlvo.slice(0, primeiraIncerta), leva, undefined)
+  // B37: no motor nada passa por cima da condição que anula tudo, então a dúvida nas outras não muda o 0 dela. Já o corte em parte
+  // pode perder para a incerta (ela pode anular tudo), e aí a mira não promete número.
+  const incerta = noAlvo.find((selo) => !daParaAfirmar(selo, golpe, selosDeQuemUsa))
+  const { vale } = anulaDosSelos(
+    noAlvo.filter((selo) => daParaAfirmar(selo, golpe, selosDeQuemUsa)),
+    leva,
+    undefined,
+  )
   if (vale !== null && anulaTudo(vale.corte)) return tomaZero(vale.nome)
   if (incerta !== undefined) return { incerta: incerta.nome }
 

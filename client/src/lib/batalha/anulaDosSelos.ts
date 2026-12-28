@@ -1,5 +1,5 @@
 import type { Personagem } from '../personagem'
-import { golpeAtravessa, nomeDaExcecao, type CorteDoAnula, type ExcecaoDoAnula, type OQueOGolpeTem } from './anulaODano'
+import { anulaTudo, golpeAtravessa, nomeDaExcecao, type CorteDoAnula, type ExcecaoDoAnula, type OQueOGolpeTem } from './anulaODano'
 import type { GolpeDaBatalha } from './combate'
 import { regrasDoSelo, type SeloComARegra } from './condicoes'
 import { cartoesLigados } from './mecanicasAMao'
@@ -11,7 +11,7 @@ import { golpeVale } from './valeEm'
  * Puro: não lê a ficha do alvo, só as condições que quem chama já vê.
  */
 
-/** O que as condições fazem com o golpe: a primeira que vale (`null` = nenhuma) e por que as de antes não valeram. */
+/** O que as condições fazem com o golpe: a que vale (`null` = nenhuma) e por que as de antes não valeram. */
 export interface AnulaDosSelos {
   vale: { nome: string; corte: CorteDoAnula | undefined } | null
   motivos: string[]
@@ -28,17 +28,25 @@ export function nomesDasFormasLigadas(personagem: Pick<Personagem, 'abas' | 'car
 }
 
 /**
- * A primeira condição do alvo que anula este golpe. Kit magnético (E4): o "só em" (o projétil Metálico à distância) só vale no
+ * A condição do alvo que anula este golpe: a que tira tudo ganha da que tira em parte, venha antes ou depois (B37), e entre
+ * iguais vale a primeira. Antes a parcial posta primeiro deixava passar dano em quem está Intangível. Kit magnético (E4): o "só em" (o projétil Metálico à distância) só vale no
  * golpe que passa no filtro; sem os `fatos` do golpe, a peça com "só em" não anula.
  */
 export function anulaDosSelos(selos: readonly SeloComARegra[], temOGolpe: OQueOGolpeTem, fatos: GolpeDaBatalha['fatos']): AnulaDosSelos {
   const motivos: string[] = []
+  let emParte: AnulaDosSelos['vale'] = null
   for (const selo of selos) {
     const anula = regrasDoSelo(selo)?.anula
     if (anula === undefined) continue
     if (anula.so !== undefined && (fatos === undefined || !golpeVale(anula.so, fatos))) continue
-    if (anula.exceto === undefined || !golpeAtravessa(anula.exceto, temOGolpe)) return { vale: { nome: selo.nome, corte: anula.corte }, motivos }
-    motivos.push(naoAnulouPorque(selo.nome, anula.exceto))
+    if (anula.exceto === undefined || !golpeAtravessa(anula.exceto, temOGolpe)) {
+      const vale = { nome: selo.nome, corte: anula.corte }
+      if (anulaTudo(anula.corte)) return { vale, motivos }
+      emParte ??= vale
+      continue
+    }
+    // Já há uma que vale: o registro só conta por que não valeram as de antes dela.
+    if (emParte === null) motivos.push(naoAnulouPorque(selo.nome, anula.exceto))
   }
-  return { vale: null, motivos }
+  return { vale: emParte, motivos }
 }
