@@ -127,8 +127,9 @@ function seloNaCarta(selo: SeloDaBatalha, nome: string, turnos: TurnosDaCena, ct
   // LC-2 (i) (o 23): a criada do mestre cuja regra o selo congelou; a lista sai junto (`criadasDasCartas`).
   const criada = criadaDoSelo(selo, ctx.condicoesCriadas)
   if (criada !== null) saida.criada = criada.id
-  // B34: a regra que mora numa técnica vai lida por quem pode ler aquela ficha (e nunca junto da `criada`).
-  const daFicha = criada === null ? regraDaFichaNaTela(selo, (personagemId) => leATecnicaDoSelo(personagemId, selo, turnos, ctx)) : undefined
+  // B34: a regra que mora numa técnica vai lida por quem pode ler aquela ficha. B33: também o dano que a tela dele leria errado.
+  const naTela = criada === null ? { nome } : { nome, ...regraDaCriada(condicaoParaOJogador(criada), saida.pilhas) }
+  const daFicha = regraDaFichaNaTela(selo, (personagemId) => leATecnicaDoSelo(personagemId, selo, turnos, ctx), naTela)
   if (daFicha !== undefined) saida.regraDaFicha = daFicha
   return saida
 }
@@ -185,8 +186,19 @@ function seloComACriada(selo: SeloParaJogador, criadas: readonly CondicaoPropria
   const { criada: id, ...semAMarca } = selo
   const criada = criadas.find((candidata) => candidata.id === id)
   if (criada === undefined) return semAMarca
-  const regras = traduzirCondicao(montarCondicao(criada), selo.pilhas === undefined ? {} : { pilhas: selo.pilhas }).regras
-  return regras === undefined ? selo : { ...selo, regras }
+  return { ...selo, ...regraDaCriada(criada, selo.pilhas) }
+}
+
+/** O que a criada faz com estas pilhas, como o host a traduz: as regras, o que vai na regra do selo (o "recebe +25%") e a marca. */
+function regraDaCriada(criada: CondicaoPropria, pilhas: number | undefined): Pick<SeloParaJogador, 'regra' | 'regras' | 'marca' | 'marcaVezes' | 'marcaSo'> {
+  const { regra, regras, marca, marcaVezes, marcaSo } = traduzirCondicao(montarCondicao(criada), pilhas === undefined ? {} : { pilhas })
+  return {
+    ...(regra === undefined ? {} : { regra }),
+    ...(regras === undefined ? {} : { regras }),
+    ...(marca === undefined ? {} : { marca }),
+    ...(marcaVezes === undefined ? {} : { marcaVezes }),
+    ...(marcaSo === undefined ? {} : { marcaSo }),
+  }
 }
 
 /**

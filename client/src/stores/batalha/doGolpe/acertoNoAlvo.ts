@@ -7,7 +7,7 @@ import { efeitosDosTestes } from '../../../lib/batalha/efeitoDoTeste'
 import { acertoNaMarca, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../../lib/batalha/marca'
 import { soltosPeloDano } from '../../../lib/batalha/agarrao'
 import { curaComOsSelos, curaDoDano, curaFixaDoDanoDosSelos } from '../../../lib/batalha/condicoes'
-import { acrescimosDoDanoCausado, acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, reducoesDoDanoCausado, reducoesDosSelos, type ReducaoDoDano } from '../../../lib/batalha/reducaoDoDano'
+import { nomesDasReducoes, notaDosAcrescimos, porcentoDasReducoes, reducoesDoDano, type ReducaoDoDano } from '../../../lib/batalha/reducaoDoDano'
 import { anulacaoNoGolpe, type AnulacaoNoGolpe } from '../../../lib/batalha/anulacaoNoGolpe'
 import { ajusteDoRecurso } from '../../../lib/batalha/recursosDaBatalha'
 import { cartoesLigados, chavesDoDono, formaQueMarca, idDaChave, marcaDoCartao } from '../../../lib/batalha/mecanicasAMao'
@@ -23,6 +23,7 @@ import { efeitosDasFormasLigadas, formaPeloNome } from '../../../lib/batalha/tra
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { nomesDosSelos } from '../../../lib/batalha/requisitos/montar'
 import type { Personagem } from '../../../lib/personagem'
+import { cortesDosSelos, danoPelosCortes } from '../../../regras/batalha/cortesDoDano'
 import { ligarFormaPeloGatilho } from '../formaPeloGatilho'
 import { saidasNoToken } from '../saidasNoToken'
 import { type EfeitoNovo, quemNaFicha, personagemDoTokenNa } from '../cena'
@@ -278,7 +279,8 @@ export function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMa
   const { acerto, dele } = acertoComAFormaDoGatilho(mesa, acertoDoGolpe, fichaDoAlvo, sistema, contexto)
   // Fase 5: e o selo montado com regra de dano recebido (−20% a menos, +50% a mais), por último.
   // Rework das condições (E3): o dano de um tipo só pelos tipos do golpe (Congelado: Impacto +50%) e o dano causado de quem bate (Amedrontado −20%).
-  const dosSelosDoAlvo = reducoesDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos)
+  // Pedido de 30/11/2026 (o Dano e cura em número): e, depois das %, o que os selos somam ("recebe +10", "causa −5").
+  const { doAlvo: dosSelosDoAlvo, deQuemBate, acrescimos } = cortesDosSelos({ selos: acerto.turnos.selos, alvoTokenId: alvo.tokenId, atacanteTokenId: golpe.atacanteTokenId, tipos: golpe.tipos })
   const doAlvo = [...reducoesDoDano(dele, sistema, acerto.turnos.combate?.[dele.id], nomesDosSelos(acerto.turnos.selos, alvo.tokenId), acerto.turnos), ...dosSelosDoAlvo]
   // Pedido de 27/11/2026: a raça com 100%, a condição Intangível e o "Anula o dano" da passiva, pela mesma função.
   const anulacao = anulacaoNoGolpe({ turnos: acerto.turnos, golpe, alvoTokenId: alvo.tokenId, alvo: dele, sistema, ...(atacante === undefined ? {} : { atacante }), reducoes: doAlvo, nomeDoAlvo: contexto.nomeDoToken(alvo.tokenId), rolarD20: contexto.rolarD20, dano: danoFinal, semPassivas: mesa.semPassivasQueDisparam === true })
@@ -290,13 +292,9 @@ export function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMa
   // A fonte que tentou e não valeu deixa o porquê no alvo ("Corpo de Fumaça não anulou: o golpe tem Haki").
   const comMotivo: AcertoNaMarca = anulado ?? (anulacao !== null && !anulacao.anulou ? { ...acerto, alvo: comNotaDaFicha(acerto.alvo, dele, anulacao.texto, anulacao.textoPublico ?? anulacao.texto) } : acerto)
   const danoQueFica = comMotivo.alvo.danoFinal ?? danoFinal
-  const deQuemBate = reducoesDoDanoCausado(acerto.turnos.selos, golpe.atacanteTokenId)
   const reducoes = [...doAlvo, ...deQuemBate]
-  // Pedido de 30/11/2026 (o Dano e cura em número): depois das %, o que os selos somam ("recebe +10", "causa −5").
-  const acrescimos = [...acrescimosDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos), ...acrescimosDoDanoCausado(acerto.turnos.selos, golpe.atacanteTokenId)]
   if (reducoes.length === 0 && acrescimos.length === 0) return comMotivo
-  const comAsPorcentagens = danoComAsReducoes(danoQueFica, reducoes)
-  let reduzido: AlvoDoGolpe = { ...comMotivo.alvo, danoFinal: danoComOsAcrescimos(comAsPorcentagens, acrescimos) }
+  let reduzido: AlvoDoGolpe = { ...comMotivo.alvo, danoFinal: danoPelosCortes(danoQueFica, { reducoes, acrescimos }) }
   if (reducoes.length > 0) reduzido.reducao = porcentoDasReducoes(reducoes)
   // Só a forma: o registro segue "(forma −20%)", como antes.
   if (dosSelosDoAlvo.length > 0 || deQuemBate.length > 0 || reducoes.some((reducao) => reducao.nome === 'Determinação')) {

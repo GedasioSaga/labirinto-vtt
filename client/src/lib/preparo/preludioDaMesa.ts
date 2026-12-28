@@ -1,6 +1,6 @@
 import { LUGAR_INTEIRO, type LeitorDoPreludio, type LigacaoComVerbete, type OQueElaLe, type PreludioDaMesa, type VerbeteRevelado } from '../../regras/reveladoNoPino'
 import { imagemDaForma } from './doVerbeteParaOMapa'
-import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type FormaDoPacote, type PacoteDoJogador, type VerbeteDoPacote } from './pacoteDoJogador'
+import { formaDaImagem, montarPacoteDoJogador, textoDoPacoteEmLinhas, type FormaDoPacote, type PacoteDoJogador, type VerbeteDoPacote } from './pacoteDoJogador'
 import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, formasQueEsperam, mudancaDoNome, paraDe, paraNormal, quemLia, revelacoesPorAlvo, soDe, soNomeERetrato, type MudancaDeRevelacao } from './revelado'
 import type { AlvoDaRevelacao, Campanha, Revelacao, Revelado, Verbete } from './tipos'
 
@@ -122,7 +122,7 @@ export function oQueOMestreGuarda({ formas }: VerbeteDoPacote, doMestre: Pick<Ve
   return [...esperam].every((id) => formas.some((forma) => forma.id === id && veACopia(forma, doMestre))) ? 'texto' : 'textoEImagem'
 }
 
-function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete, doMestre: Verbete, esperam: ReadonlySet<string>, soONome: boolean): OQueElaLe {
+export function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete, doMestre: Verbete, esperam: ReadonlySet<string>, soONome: boolean): OQueElaLe {
   const verbete = pacote.verbetes.find((um) => um.id === verbeteId)
   if (verbete === undefined) return NADA
   const forma = verbete.formas.find((uma) => uma.id === formaId)
@@ -221,7 +221,8 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
         .sort((a, b) => quando(a.id).localeCompare(quando(b.id)))
         .slice(-VERBETES_DA_JOGADORA_MAX)
         .map((verbete): VerbeteRevelado => {
-          const midia = verbete.formas.map((forma) => forma.retrato ?? forma.imagens[0]?.midia).find((uma) => uma !== undefined)
+          const comImagem = formaDaImagem(verbete.formas)
+          const midia = comImagem?.retrato ?? comImagem?.imagens[0]?.midia
           return {
             id: verbete.id,
             nome: verbete.titulo.trim(),

@@ -120,6 +120,13 @@ export function mostrarForma(editor: Editor, formaId: TLShapeId, duracao?: numbe
   return true
 }
 
+/** A página aberta inteira na vista; vazia, a câmera fica onde está. */
+export function mostrarTudo(editor: Editor, duracao?: number): void {
+  const limites = editor.getCurrentPageBounds()
+  if (limites === undefined) return
+  editor.zoomToBounds(limites, { targetZoom: 1, inset: 96, ...(duracao === undefined ? { immediate: true } : { animation: { duration: duracao } }) })
+}
+
 /** As duas formas que uma seta prende (início e fim), ou `null` se uma ponta está solta. */
 export function pontasDaSeta(editor: Editor, seta: TLArrowShape): { inicio: TLShapeId; fim: TLShapeId } | null {
   const { start, end } = getArrowBindings(editor, seta)

@@ -103,7 +103,7 @@ export function BuscaGeral({ aoFechar }: { aoFechar: () => void }) {
     const { lidos, naoAbriram: fora } = quadrosLidos(lista)
     return { outros: lidos.filter(({ id }) => id !== quadro?.id), naoAbriram: fora }
   }, [lista, quadro])
-  const daqui = useMemo(() => (quadro === null || leituraDaqui === null ? NADA_NOS_QUADROS : buscarNosQuadros([{ id: quadro.id, nome: '', leitura: leituraDaqui }], adiada)), [quadro, leituraDaqui, adiada])
+  const daqui = useMemo(() => (quadro === null || leituraDaqui === null ? NADA_NOS_QUADROS : buscarNosQuadros([{ id: quadro.id, nome: quadro.nome, leitura: leituraDaqui }], adiada)), [quadro, leituraDaqui, adiada])
   const deFora = useMemo(() => buscarNosQuadros(outros, adiada), [outros, adiada])
   const escritosDeFora = useMemo(() => {
     const nomes = new Map(outros.map((um) => [um.id, nomeComSessao(um, verbetes)]))

@@ -43,7 +43,7 @@ describe('a fachada dadosDoMenu', () => {
         "armasNaBatalha: function/2",
         "caidoQueOReviverServe: function/2",
         "combateDoJogador: function/2",
-        "contaDoGolpe: function/4",
+        "contaDoGolpe: function/5",
         "contaDoTeste: function/1",
         "contraDoTeste: function/2",
         "curaNoAlvoDaMira: function/3",

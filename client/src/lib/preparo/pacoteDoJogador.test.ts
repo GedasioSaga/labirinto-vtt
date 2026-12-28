@@ -94,7 +94,8 @@ function verbeteNoPacote(pacote: PacoteDoJogador, id: string) {
 /**
  * Uma campanha inventada com SEGREDO-XYZ em todo lugar que não pode sair:
  * bloco, seção de segredo, seção não revelada, forma oculta (nome, resumo,
- * retrato, seção, legenda), apelido, extras, ligação com ficha, nome de
+ * retrato, seção, legenda), galeria de quem já tem retrato, segunda imagem da
+ * galeria de quem não tem, apelido, extras, ligação com ficha, nome de
  * arquivo, alt, title e caminho antigo da imagem, rótulo velho da menção, id de
  * verbete oculto, ligação com a mesa, ligações (secreta, com ponta oculta, não
  * revelada), nó e marca desconhecidos, link javascript, sessão, outra
@@ -141,10 +142,7 @@ function campanhaComSegredos() {
         {
           retrato: midia('a'),
           resumo: 'Resumo VISIVEL',
-          imagens: [
-            { midia: midia('b'), legenda: 'Legenda VISIVEL' },
-            { midia: `midia/${SEGREDO}.png`, legenda: 'nome de arquivo' },
-          ],
+          imagens: [{ midia: midia('f'), legenda: `${SEGREDO} galeria atrás do retrato` }],
         },
       ),
       // O mesmo id de forma e de seção do Imediato: revelar a dele não revela esta.
@@ -166,7 +164,13 @@ function campanhaComSegredos() {
     formas: [forma('forma-s', 'Sombra', [secao('secao-s', 'Plano', doc(p(t(`${SEGREDO} oculto `), mencao('vb-capitao', 'Capitão Nuvem'))))])],
   })
   const ilha = verbete({ id: `vb-${SEGREDO}-ilha`, titulo: 'Ilha', tipo: 'lugar' })
-  const porto = verbete({ id: 'vb-porto', titulo: 'Porto VISIVEL', tipo: 'lugar', paiId: `vb-${SEGREDO}-ilha` })
+  // Sem retrato, vai a primeira imagem da galeria que tem arquivo; o nome de arquivo antigo e a imagem seguinte ficam.
+  const galeria = [
+    { midia: `midia/${SEGREDO}.png`, legenda: 'nome de arquivo' },
+    { midia: midia('b'), legenda: 'Legenda VISIVEL' },
+    { midia: midia('f'), legenda: `${SEGREDO} segunda imagem` },
+  ]
+  const porto = verbete({ id: 'vb-porto', titulo: 'Porto VISIVEL', tipo: 'lugar', paiId: `vb-${SEGREDO}-ilha`, formas: [forma('vb-porto-f', 'Porto VISIVEL', [], { imagens: galeria })] })
   // A sessão (F4) leva o "Revelar hoje" e o "O que aconteceu": nada disso sai, nem revelada.
   const sessao = verbete({
     id: 'vb-sessao',
@@ -269,9 +273,10 @@ describe('pacote do jogador: quem vê o quê', () => {
     expect(verbeteNoPacote(pacoteDe(ANA), 'vb-imediato')?.formas.map((f) => f.id)).toEqual(['forma-2'])
   })
 
-  it('a seção sai só revelada, sem segredo e sem chave desconhecida; a forma leva nome, retrato, resumo e galeria', () => {
+  it('a seção sai só revelada, sem segredo e sem chave desconhecida; a forma leva nome, resumo e uma imagem: o retrato ou, sem ele, a primeira da galeria', () => {
     const [forma1] = verbeteNoPacote(pacoteDe(BIA), 'vb-capitao')?.formas ?? []
-    expect(forma1).toMatchObject({ id: 'forma-1', nome: 'Capitão Nuvem', retrato: midia('a'), resumo: 'Resumo VISIVEL', imagens: [{ midia: midia('b'), legenda: 'Legenda VISIVEL' }] })
+    expect(forma1).toMatchObject({ id: 'forma-1', nome: 'Capitão Nuvem', retrato: midia('a'), resumo: 'Resumo VISIVEL', imagens: [] })
+    expect(verbeteNoPacote(pacoteDe(BIA), 'vb-porto')?.formas[0]?.imagens).toEqual([{ midia: midia('b'), legenda: 'Legenda VISIVEL' }])
     expect(forma1?.secoes.map((s) => s.id)).toEqual(['secao-a'])
   })
 
