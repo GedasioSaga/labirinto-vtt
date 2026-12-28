@@ -410,5 +410,15 @@ describe('o pachinko no fio e no mapa', () => {
     expect(vazia(ana.mesa()), 'nada mais corre').toBe(true)
     ana.ouve(m.corre(10))
     expect([quintosDe('ana'), m.s.esperaDoPachinko()]).toEqual([ana.mesa().quintos, null])
+
+    // Apagada com a mesa vazia, a página não pede nada: o mestre avisa sozinho, uma vez, e a manopla dela se apaga.
+    const outra = sala(salao())
+    const parada = outra.pagina('ana')
+    parada.abre()
+    const avisos = () => outra.difunde().flatMap(({ para, msg }) => (msg.type === 'cassino.recusado' ? [`${para}: ${msg.motivo}`] : []))
+    expect(avisos()).toEqual([])
+    mexerNaMaquina(null)
+    expect([avisos(), avisos()], 'só a ela, e uma vez').toEqual([['ana: sumiu'], []])
+    expect(outra.recusaDe(parada.pede(52)), 'e todo pedido segue ouvindo por quê').toBe('sumiu')
   })
 })
