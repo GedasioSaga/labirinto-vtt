@@ -163,8 +163,8 @@ function doQuadro(lista: ListaDosQuadros, sessaoId: string): readonly string[] {
   if (lista.t === 'falhou') return ['não deu para ler o quadro']
   const quadro = quadroDaSessao(lista, sessaoId)
   if (quadro === undefined) return []
-  if (quadro.contagem === null) return ['o quadro não abriu']
-  const nele = oQueHaNoQuadro(quadro.contagem)
+  if (quadro.contagem === null || quadro.leitura === null) return ['o quadro não abriu']
+  const nele = oQueHaNoQuadro(quadro.leitura)
   if (nele.length > 0) return nele
   return [quadro.contagem.formas === 0 ? 'quadro vazio' : 'quadro só com desenhos']
 }
