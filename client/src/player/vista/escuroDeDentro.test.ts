@@ -10,7 +10,7 @@ import { conhecidoDela, G, muro, SITUACOES } from './escuroDeDentro.fixture'
  */
 
 const px = ([x, y]: readonly [number, number]): RegionPoint => ({ x: x * G, y: y * G })
-const conhece = (o: OQueElaConhece, p: RegionPoint): boolean => o.contornos.some((anel) => pointInRing(p, anel))
+const conhece = (o: OQueElaConhece, p: RegionPoint): boolean => o.contornos.some((anel) => pointInRing(p, [...anel]))
 
 describe('escuroDeDentro', () => {
   it('em todas as situações, o nunca visto de dentro fica escuro, o de fora mostra o fundo, e nada pisca enquanto ela anda', () => {
