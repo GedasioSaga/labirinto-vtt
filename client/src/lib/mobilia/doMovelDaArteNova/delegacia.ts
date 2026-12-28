@@ -141,7 +141,11 @@ export const FICHAS_DA_DELEGACIA: Readonly<Record<IdDaDelegacia, MovelDaArteNova
     grupo: 'escritorioEDelegacia',
     epoca: 'moderno',
     palavras: ['extintor', 'incêndio', 'fogo', 'bombeiro', 'segurança', 'vermelho', 'pó', 'corredor', 'escritório', 'delegacia', 'prédio'],
-    versoes: [{ id: 'noSuporte', nome: 'No suporte' }, { id: 'naParede', nome: 'Na parede' }, { id: 'caido', nome: 'Caído', tamanho: { largura: 0.73, altura: 0.4 } }, { id: 'usado', nome: 'Usado', tamanho: { largura: 1.2, altura: 0.93 } }],
+    // Cresceu de fábrica em 28/12/2026: na 0.6.70 ele saiu com 0,3 casa.
+    versoes: [
+      { id: 'noSuporte', nome: 'No suporte', tamanhoDeAntes: { largura: 0.3, altura: 0.3 } }, { id: 'naParede', nome: 'Na parede', tamanhoDeAntes: { largura: 0.3, altura: 0.3 } },
+      { id: 'caido', nome: 'Caído', tamanho: { largura: 0.73, altura: 0.4 }, tamanhoDeAntes: { largura: 0.55, altura: 0.3 } }, { id: 'usado', nome: 'Usado', tamanho: { largura: 1.2, altura: 0.93 }, tamanhoDeAntes: { largura: 0.9, altura: 0.7 } },
+    ],
     riscos: [anel(0, 0, 0.7, 0.7), anel(0, 0, 0.26, 0.26), linha(-0.1, 0.06, -0.72, 0.34), linha(0.2, -0.16, 0.7, -0.6, 0.92, 0, 0.84, 0.5)],
   },
   celaModerna: {

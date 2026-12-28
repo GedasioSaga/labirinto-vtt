@@ -37,6 +37,8 @@ export interface LampadasDoObjeto {
    */
   readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa'
   readonly pontos: readonly PontoDeLuz[]
+  /** A versão já estava em mapa salvo antes de ter luz: ela nasce desligada, o mapa abre como era, e o mestre a liga na ficha. */
+  readonly nasceDesligada?: true
 }
 
 export const FORCA_DAS_LUZES = { minima: 0.1, maxima: 1, padrao: 0.8 } as const
@@ -96,14 +98,24 @@ function limparTexto(tipo: TipoMobilia | undefined, valor: unknown): string | un
   return texto === deFabrica ? undefined : texto
 }
 
+/**
+ * O interruptor. O `false` só se grava no tipo em que alguma versão nasce desligada: é a escolha do mestre de acendê-la, e ela
+ * fica enquanto a versão muda (o celular que toca, apaga e toca de novo).
+ */
+function lerDesligado(tipo: TipoMobilia | undefined, valor: unknown): boolean | undefined {
+  if (valor === true) return true
+  const doTipo = valor !== false || tipo === undefined ? undefined : LUZES_DOS_MODERNOS[tipo]
+  return doTipo !== undefined && Object.values(doTipo).some((lampadas) => lampadas.nasceDesligada === true) ? false : undefined
+}
+
 /** O que vale do campo lido do disco, da rede ou do painel; nada diferente de como nasce = `undefined`. */
 export function lerLuminoso(tipo: TipoMobilia | undefined, valor: unknown): LuminosoDoObjeto | undefined {
   if (!ehLuminoso(tipo) || typeof valor !== 'object' || valor === null) return undefined
   const texto = 'texto' in valor ? limparTexto(tipo, valor.texto) : undefined
   const forca = 'forca' in valor ? limitarForca(valor.forca) : undefined
-  const desligado = 'desligado' in valor && valor.desligado === true
-  if (texto === undefined && forca === undefined && !desligado) return undefined
-  return { ...(texto === undefined ? {} : { texto }), ...(forca === undefined ? {} : { forca }), ...(desligado ? { desligado } : {}) }
+  const desligado = 'desligado' in valor ? lerDesligado(tipo, valor.desligado) : undefined
+  if (texto === undefined && forca === undefined && desligado === undefined) return undefined
+  return { ...(texto === undefined ? {} : { texto }), ...(forca === undefined ? {} : { forca }), ...(desligado === undefined ? {} : { desligado }) }
 }
 
 export function mesmoLuminoso(a: LuminosoDoObjeto | undefined, b: LuminosoDoObjeto | undefined): boolean {
@@ -128,7 +140,7 @@ export interface LuminosoEmVigor {
 }
 
 /** O que vale agora no objeto. */
-export function luminosoEmVigor(prop: Pick<Prop, 'mobilia' | 'luminoso'>): LuminosoEmVigor {
-  const { luminoso } = prop
-  return { texto: luminoso?.texto ?? textoDeFabrica(prop.mobilia), forca: luminoso?.forca ?? FORCA_DAS_LUZES.padrao, ligado: luminoso?.desligado !== true }
+export function luminosoEmVigor({ mobilia, mobiliaVersao, luminoso }: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'luminoso'>): LuminosoEmVigor {
+  const desligado = luminoso?.desligado ?? lampadasDoTipo(mobilia, mobiliaVersao)?.nasceDesligada === true
+  return { texto: luminoso?.texto ?? textoDeFabrica(mobilia), forca: luminoso?.forca ?? FORCA_DAS_LUZES.padrao, ligado: !desligado }
 }

@@ -3,7 +3,7 @@
  * sai de um canto em teia: clara na tela apagada, escura na tela acesa.
  *
  * Um celular tem uns 15 x 7 cm; desenhado em 0,3 x 0,2 casa, entra no mapa com 0,45 x 0,3 para se reconhecer sem zoom. Sem marca, sem letra e sem ícone de ninguém. O brilho da tela acesa é
- * pintado (a emissão do motor): não ilumina a cena. Maior ou menor, cresce por igual. Sem material no painel. As outras versões
+ * pintado (a emissão do motor); o clarão em volta é a chave "Brilho da tela" (`lib/mobilia/luzesDosModernos.ts`). Maior ou menor, cresce por igual. Sem material no painel. As outras versões
  * moram em `versoes/celularNoChaoVersoes.ts`.
  */
 import type { Rgb } from '../../ruido'

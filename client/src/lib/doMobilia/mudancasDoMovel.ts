@@ -433,8 +433,8 @@ export function comAparenciaDoMovel(prop: Prop, patch: AparenciaDoMovelPatch): P
   const detectado = patch.detector === undefined ? desenhado : comDetector(desenhado, { ...detectorEmVigor(prop), ...patch.detector })
   if (patch.luminoso === undefined) return detectado
   // `lerLuminoso` só guarda o que difere de como nasce: ligar de novo e voltar ao texto de fábrica tiram o campo.
-  const { texto, forca, ligado } = luminosoEmVigor(prop)
-  return comLuminoso(detectado, { texto, forca, desligado: !ligado, ...patch.luminoso })
+  const { texto, forca } = luminosoEmVigor(prop)
+  return comLuminoso(detectado, { texto, forca, desligado: prop.luminoso?.desligado, ...patch.luminoso })
 }
 
 /** O desenho depois do pedido: sem pedido fica o de antes, `null` tira, `'linhas'` só no tipo que tem a versão em linhas. */

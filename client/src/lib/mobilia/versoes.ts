@@ -38,6 +38,12 @@ export interface OpcaoDeVersao {
    * de uma). Ausente = a do tipo. A 1ª opção nunca tem: a pegada dela É a do tipo.
    */
   readonly tamanho?: { readonly largura: number; readonly altura: number }
+  /**
+   * A pegada de fábrica de ANTES, quando a peça cresceu depois de publicada. O objeto do mapa que ainda a tem não foi esticado
+   * por ninguém: ele troca de versão na medida dele (`lib/doMobilia/tamanhoDaVersao.ts`). Só na peça em que alguma versão tem
+   * `tamanho`, e em todas as versões dela.
+   */
+  readonly tamanhoDeAntes?: { readonly largura: number; readonly altura: number }
 }
 
 /** As cores da chama do L02 (o id é a cor de `corDaChama.ts`; a 1ª, a laranja de sempre). */

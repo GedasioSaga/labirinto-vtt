@@ -47,7 +47,8 @@ atual". 1 casa = 1 metro (a cama tem 1 x 2).
 - O Mobiliar usa as peças novas em cinco salas modernas: recepção, sala dos investigadores e interrogatório (delegacia);
   detetive particular e repartição (escritório). O interrogatório medieval continua com a mesa de ferro.
 - O pórtico, o armário de evidências, o extintor e a cela moderna o Mobiliar não põe sozinho: são escolha do mestre.
-- O extintor cresceu de fábrica em 28/12/2026, no lote M9, para se reconhecer no zoom de 100%. O que já está no mapa guarda a medida dele.
+- O extintor cresceu de fábrica em 28/12/2026, no lote M9, para se reconhecer no zoom de 100%. O que já está no mapa guarda a medida dele,
+  também ao trocar de versão (No suporte de 0,3 casa vira Usado de 0,9 x 0,7, e volta).
 - Não entrou: o pórtico **apitar só para quem leva metal** (ler a mochila). Fica para outro item.
 
 ## Referências

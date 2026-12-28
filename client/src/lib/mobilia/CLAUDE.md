@@ -178,6 +178,9 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - **As peças desenhadas por código** (28/12/2026) põem as lâmpadas em `luzesDosModernos.ts`, por versão e na régua do desenho
   (56 px por casa): `corre: 'alterna'` é o giroflex (1,2 s, todos no mesmo compasso), `'respira'` a luzinha, `'fixa'` a tela.
   `clarao` é a luz em volta, e `alto` a altura da lâmpada, que sobe com a peça em 3/4. `nome` é o rótulo da chave na ficha.
+  Versão que já estava em mapa salvo e ganha luz leva `nasceDesligada` (o celular aceso): o mapa antigo abre igual.
+- **Peça que cresce de fábrica depois de publicada**, e tem versão com `tamanho`: ponha `tamanhoDeAntes` em todas as versões
+  (`versoes.ts`). Sem ele, a do mapa antigo conta como esticada pelo mestre e não ajusta ao trocar de versão.
 - Peça de imagem nova com luz: entregar as lâmpadas no `.json` e a versão acesa, sem mexer em código. Testes: `luminosos.test.ts`,
   `pinturaDoObjeto.test.ts` e `texturas/moveisDeImagem/repetir.test.ts`.
 

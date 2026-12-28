@@ -44,6 +44,8 @@ ano atual".
 - **Brilho da tela**: o clarão em volta da tela acesa. A imagem da tela é a versão da peça; o brilho é a chave.
 - **Luzinha**: o ponto vermelho da câmera, os pontos do rack, o telefone que toca.
 - As versões apagadas não têm chave nenhuma na ficha.
+- A luz nasce ligada nas versões acesas, menos no Celular com **Tela acesa** e **Tocando**: essas duas já estavam em mapa
+  salvo, sem brilho, e abrem como eram. O mestre liga o brilho na ficha. A **Sem trinca** é nova e nasce brilhando.
 
 ## Referências
 

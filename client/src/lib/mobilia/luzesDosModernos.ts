@@ -140,5 +140,10 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
     semSinal: daTela([lampada(0, 1, 44, 43, { claro: EM_VOLTA_DA_TELA, clarao: 1.8 })]),
     comMesa: daTela([lampada(0, -13, 40, 43, { claro: EM_VOLTA_DA_TELA, clarao: 2 })], 'respira'),
   },
-  celularNoChao: { aceso: daTela(DO_CELULAR), tocando: daTela(DO_CELULAR, 'respira'), inteiro: daTela(DO_CELULAR) },
+  // A tela acesa e a que toca já estavam nos mapas antes de o celular ter brilho; a inteira é nova.
+  celularNoChao: {
+    aceso: { ...daTela(DO_CELULAR), nasceDesligada: true },
+    tocando: { ...daTela(DO_CELULAR, 'respira'), nasceDesligada: true },
+    inteiro: daTela(DO_CELULAR),
+  },
 }

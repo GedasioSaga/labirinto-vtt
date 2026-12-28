@@ -49,6 +49,20 @@ describe('as luzes das peças modernas (28/12/2026)', () => {
     expect(mobiliaParaJogador(apagada).luminoso).toEqual({ forca: 0.3, desligado: true })
     expect([clarosNaTela(viatura, 0, 0).length > 0, clarosNaTela(apagada, 0, 0).length]).toEqual([true, 0])
     expect(comAparenciaDoMovel(apagada, { luminoso: { desligado: false, forca: 0.8 } })).not.toHaveProperty('luminoso')
+
+    // O celular aceso já estava em mapa salvo antes de ter brilho: ele abre como era, e o mestre liga o brilho na ficha.
+    for (const versao of ['aceso', 'tocando']) {
+      const celular = peca('celularNoChao', versao)
+      expect(clarosNaTela(celular, 0, 0), versao).toEqual([])
+      const brilhando = comAparenciaDoMovel(celular, { luminoso: { desligado: false } })
+      expect(propMobiliaFromFile(brilhando)).toBe(brilhando)
+      expect(mobiliaParaJogador(brilhando).luminoso).toEqual({ desligado: false })
+      expect(clarosNaTela(brilhando, 0, 0), versao).toHaveLength(1)
+      // O celular que uma alavanca apaga e acende guarda a escolha, mesmo com o mapa salvo no meio.
+      const apagadoNoDisco = propMobiliaFromFile(movelComOutraVersao(brilhando, 'apagado', G))
+      expect(clarosNaTela(movelComOutraVersao(apagadoNoDisco, versao, G), 0, 0), versao).toHaveLength(1)
+    }
+    expect(clarosNaTela(peca('celularNoChao', 'inteiro'), 0, 0)).toHaveLength(1)
   })
 
   it('o giroflex bate até uma vez por segundo em cada lâmpada, uma cor na folga da outra, e duas viaturas batem juntas', () => {
