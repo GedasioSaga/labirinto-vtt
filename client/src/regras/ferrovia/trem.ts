@@ -32,8 +32,8 @@ export const TETO_DE_VAGOES = 8
 
 export const FORCA_DE_FABRICA = { fumaca: 60, balanco: 50, som: 60, apito: 70 } as const
 export type EfeitoDoTrem = keyof typeof FORCA_DE_FABRICA
-/** De 0 a 1. */
-export const forcaDoEfeito = (efeitos: Trem['efeitos'], qual: EfeitoDoTrem): number => (efeitos?.[qual] ?? FORCA_DE_FABRICA[qual]) / 100
+/** De 0 a 100, inteiro. */
+export const forcaDoEfeito = (efeitos: Trem['efeitos'], qual: EfeitoDoTrem): number => Math.round(efeitos?.[qual] ?? FORCA_DE_FABRICA[qual])
 
 export interface EstadoDoTrem {
   /** O truque da frente da locomotiva, em px ao longo do percurso. */

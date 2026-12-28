@@ -14,6 +14,7 @@ import { TIQUE_DO_TREM_MS, type TremVivo, useTrensStore } from '../../stores/tre
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import type { MapData, RegionPoint } from '../../types/map'
 import { criarDesenhoDosVagoes, type VagaoNoDesenho } from './desenhoDosVagoes'
+import { ouvirOsTrens } from './somDosTrensNoMapa'
 
 const NO_TUNEL = 0.35
 const QUADRO_MAX_S = 0.1
@@ -113,6 +114,11 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
   }
 
   const largar = [
+    ouvirOsTrens(trensAqui, () => {
+      const meio = desenho.carros.toLocal({ x: el.clientWidth / 2, y: el.clientHeight / 2 })
+      const beira = desenho.carros.toLocal({ x: el.clientWidth, y: el.clientHeight / 2 })
+      return { meio, meia: beira.x - meio.x }
+    }),
     useTrensStore.subscribe((agora, de) => {
       if (agora.trens !== de.trens) acordar()
     }),

@@ -2,7 +2,7 @@ import { type CSSProperties, useState } from 'react'
 import { cabeNaLinha } from '../../regras/ferrovia/composicao'
 import { percursoDoTrem } from '../../regras/ferrovia/percurso'
 import { lugarParaOTrem } from '../../regras/ferrovia/porNaLinha'
-import { ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
+import { ESPERA_NA_PONTA, forcaDoEfeito, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import { useTrensStore } from '../../stores/trensStore'
@@ -121,7 +121,7 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
       <Toggle label="Passar por cima de quem estiver no trilho" checked={trem.passa === true} onChange={(liga) => mudarTrem(trem.id, ({ passa: _antes, ...resto }) => (liga ? { ...resto, passa: true } : resto))} />
       <Toggle label="Oculto para jogadores" checked={trem.secret === true} onChange={(liga) => mudarTrem(trem.id, ({ secret: _antes, ...resto }) => (liga ? { ...resto, secret: true } : resto))} />
       {FORCAS.map(({ qual, nome }) => {
-        const valor = trem.efeitos?.[qual] ?? FORCA_DE_FABRICA[qual]
+        const valor = forcaDoEfeito(trem.efeitos, qual)
         return <Regua key={qual} id={`lb-trem-${qual}`} rotulo={nome} valor={valor} min={0} max={100} passo={5} texto={valor === 0 ? 'Desligado' : `${valor}%`} onChange={(forca) => mudarTrem(trem.id, (t) => ({ ...t, efeitos: { ...t.efeitos, [qual]: forca } }), qual)} />
       })}
       <div className="lb-trem__linha">
