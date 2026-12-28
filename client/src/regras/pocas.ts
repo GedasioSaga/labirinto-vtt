@@ -109,10 +109,10 @@ export function efeitosLigados(efeitos: EfeitosDaPoca | undefined): EfeitoLigado
 /**
  * A poça em que a ficha ENTROU neste passo: ela está numa poça com algum efeito
  * ligado agora e não estava nessa mesma poça antes. Ficar parado nela, ou andar
- * dentro dela, não conta de novo.
+ * dentro dela, não conta de novo. `antes` nulo = ela não estava neste chão (saiu do túnel do trem).
  */
 export function pocaPisada(
-  antes: { x: number; y: number },
+  antes: { x: number; y: number } | null,
   depois: { x: number; y: number },
   pocas: readonly Poca[] | undefined,
   grid: number,
@@ -120,7 +120,7 @@ export function pocaPisada(
 ): Poca | null {
   const agora = pocaEm(pocas, depois, grid, piso)
   if (agora === null || efeitosLigados(agora.efeitos).length === 0) return null
-  return pocaEm(pocas, antes, grid, piso)?.id === agora.id ? null : agora
+  return antes !== null && pocaEm(pocas, antes, grid, piso)?.id === agora.id ? null : agora
 }
 
 function textoDoEfeito(efeito: EfeitoLigado): string | null {

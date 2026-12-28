@@ -10,6 +10,7 @@
  *
  * A TELA DA MESA recebe pelas mesmas contas, cortada pela vista do GRUPO (`guardarVistaDaMesa`): sem "meu vagão", sem `tunel` e sem apito.
  */
+import { pointInRing } from '../../lib/floorContour'
 import type { PlayerMapView } from '../../lib/fogFilter'
 import { disembarkSpot } from '../../lib/gatherParty'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
@@ -158,9 +159,11 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     const { map } = scene
     if (!contextoDeCamadas(map).jogadorVe('terreno')) return []
     let ve: ReturnType<typeof pontoAVistaDela> | null = null
-    const aVista = (carro: CarroNaCena, parte: readonly [number, number]): boolean => {
+    // Lá embaixo não há teto nem zona de cima: basta a volta de quem vai no túnel (`PlayerMapView.noTunel`).
+    const noTunelDela = (p: RegionPoint): boolean => vista.view.noTunel?.vision.some((volta) => pointInRing(p, volta)) === true
+    const aVista = (carro: CarroNaCena, parte: readonly [number, number], daqui: boolean): boolean => {
       ve ??= pontoAVistaDela({ mapa: mapa(map), vista: vista.view, zonaReveladaAEla })
-      for (const p of bordaDoCarro(carro, parte, map.grid)) if (ve(p)) return true
+      for (const p of bordaDoCarro(carro, parte, map.grid)) if (ve(p) || (daqui && noTunelDela(p))) return true
       return false
     }
     return scene.trens.flatMap((trem) => {
@@ -168,7 +171,7 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       const meu = trem.bordo.find((p) => minhas.has(p.tokenId))
       return trem.carros.flatMap((carro, i): VagaoAVista[] => {
         const parte = meu === undefined ? carro.parte : INTEIRO
-        if (parte === null || (i !== meu?.vagao && !aVista(carro, parte))) return []
+        if (parte === null || (i !== meu?.vagao && !aVista(carro, parte, meu !== undefined))) return []
         return [{ chave: `${trem.trem.id}|${carro.vagao.id}`, trem, carro, i, parte }]
       })
     })

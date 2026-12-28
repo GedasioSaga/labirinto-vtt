@@ -34,7 +34,7 @@ function perguntar(prop: Prop, ficha: Token, dano: number, cena: string): void {
 }
 
 /** Quem estava embaixo de cada peça que fechou entre os dois mapas, com o dano que o mestre ligou nela. */
-export function pegosPelaPassagem(antes: Pick<MapData, 'props' | 'tokens'>, agora: Pick<MapData, 'props'>): readonly { prop: Prop; ficha: Token; dano: number }[] {
+export function pegosPelaPassagem(antes: Pick<MapData, 'props' | 'tokens' | 'trens' | 'trilhos' | 'grid'>, agora: Pick<MapData, 'props'>): readonly { prop: Prop; ficha: Token; dano: number }[] {
   if (antes.props === agora.props) return []
   return agora.props.flatMap((prop) => {
     const dano = prop.abreEFecha?.dano

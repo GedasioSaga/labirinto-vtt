@@ -21,6 +21,7 @@ import { alcancaAbertura, amostrasDaAbertura, areaVistaDeCima, caixaDe, deBaixoP
 import type { PlayerMemory } from './memoriaNoHost'
 import type { BaixoNoFio, ForaNoFio, RetratoNoFio, VistaDoPredioHostMessage } from './protocoloDaVista'
 import { allScenes, type HostScene, type HostWorld } from './sessao/mundoDaSessao'
+import { quemPisaNoChao } from '../regras/ferrovia/naCena'
 
 /** O tipo mora em `types/mapa/vista.ts` (o compositor de `lib/vista/` também o lê); a sessão e o teste leem daqui. */
 export type { PedidoDoRetrato }
@@ -70,9 +71,9 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     }
   }
 
-  /** As fichas dela neste mapa, pelo centro. */
+  /** As fichas dela neste mapa, pelo centro. A do túnel do trem não chega à janela de cima. */
   function olhosDela(playerId: string, map: MapData): RegionPoint[] {
-    const minhas = new Set(ownership[playerId] ?? [])
+    const minhas = quemPisaNoChao(map, ownership[playerId])
     return map.tokens.filter((t) => minhas.has(t.id)).map((t) => ({ x: t.x, y: t.y }))
   }
 

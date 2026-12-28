@@ -169,7 +169,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 por `ReturnType<typeof faseAnterior>['nome']`, e ela devolve o que as próximas
 usam. O corpo é o código de antes, sem mudança.
 
-- `faseDasCamadasEDosOlhos.ts`: camada de cada item, raio por ficha, cegas, noite, fichas que são olhos.
+- `faseDasCamadasEDosOlhos.ts`: camada de cada item, raio por ficha, cegas, noite, fichas que são olhos. Quem vai no
+  túnel do trem não é olho do chão: a volta dela sai à parte (`PlayerMapView.noTunel`), quem vai com ela chega inteira
+  (`comigoNoTunel`) e a tela da mesa não a mostra.
 - `faseDasZonasOcultas.ts`: zonas ativas para este jogador. Com alguma, o `recorteDoGrupo` troca o mapa pelo de
   `mapaSemOQueMoraNaZona`, e as fases seguintes não perguntam mais pela zona: só sobra o pincel de revelar (na fase das
   paredes) e o abismo e o barranco (no pacote).

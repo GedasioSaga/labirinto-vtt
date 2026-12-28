@@ -16,6 +16,7 @@ import type { PedidoDoMundo } from './hostSession'
 import type { MapTransform } from './playerChanges'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from './ponte/mundoQueMudaNaPonte'
 import type { HostBridgeDeps } from './ponte/tiposDaPonte'
+import { semQuemVaiNoTunel } from '../regras/ferrovia/naCena'
 
 /** Uma cena que entra na conta do pedido: o nome que o mestre lê e o mapa como está. */
 export interface CenaDaConta {
@@ -97,7 +98,7 @@ export function criarMotorDoMundoQueMuda(dono: DonoDoMundoQueMuda): MotorDoMundo
   const contaDoPedido = (estadoId: string, valor: string, fichasDosJogadores: ReadonlySet<string>): Pick<PreviaDoMundo, 'quantas' | 'lista' | 'presos'> => {
     const porCena = dono.cenasDaConta().map(({ nome, map }) => {
       const depois = aplicarEstadoNoMapa(map, estadoId, valor)
-      const fichas = map.tokens.filter((t) => fichasDosJogadores.has(t.id)).map((t) => ({ x: t.x, y: t.y, nome: t.name, piso: t.piso ?? 0 }))
+      const fichas = semQuemVaiNoTunel(map).tokens.filter((t) => fichasDosJogadores.has(t.id)).map((t) => ({ x: t.x, y: t.y, nome: t.name, piso: t.piso ?? 0 }))
       return { nome, linhas: coisasQueMudaram(map, depois).map(linhaDaCoisa), presos: quemFicaPreso(map, depois, fichas) }
     })
     const comMudanca = porCena.filter((c) => c.linhas.length > 0)

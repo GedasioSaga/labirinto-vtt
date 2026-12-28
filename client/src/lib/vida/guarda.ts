@@ -16,6 +16,7 @@ import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
 import { SUSPEITA, type SuspeitaDeUm } from './suspeita'
 import { type AvisosDaCena, MARCA_DURA_MS, type MarcaDaVida } from './tiro'
 import { MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, virar } from './tipos'
+import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
 
 /**
  * O GUARDA, DO COMEÇO AO FIM (R4.1 da rotina de NPC, `docs/design/imersao/rotina/DESENHO.md` §4; a tabela é a lei):
@@ -284,12 +285,12 @@ const LADOS = [0, -Math.PI / 2, Math.PI / 2, Math.PI] as const
 /**
  * Para onde quem corre vai (`DESENHO.md` §4, "Corre atrás"): enquanto a vê, ou a viu há menos de `semVerMs`, aonde ela
  * está AGORA (refeito a cada tique); senão, onde a viu por último. Correr ao ponto antigo deixava fugir quem só deu
- * uns passos para fora do cone durante o grito.
+ * uns passos para fora do cone durante o grito. A que entrou no túnel do trem ele não segue por cima do morro.
  */
 function rumoDaCorrida(map: MapData, token: Token, g: GuardaAtivo, agora: number, ajuste: AjusteDoGuarda): Ponto | undefined {
   const ela = g.alvo === undefined ? undefined : map.tokens.find((t) => t.id === g.alvo)
   const lembra = g.vistaEm !== undefined && agora - g.vistaEm < ajuste.semVerMs
-  if (ela !== undefined && lembra && pisoDe(ela) === pisoDe(token)) return { x: ela.x, y: ela.y }
+  if (ela !== undefined && lembra && pisoDe(ela) === pisoDe(token) && !separadasPeloMorro(map, ela, token)) return { x: ela.x, y: ela.y }
   return g.foco
 }
 

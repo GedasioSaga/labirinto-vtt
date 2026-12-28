@@ -26,6 +26,7 @@ import { type PinKeyUse, type TravelRequest, type Outbound, type PlayerStatus } 
 import { tokenHasPass } from '../../lib/pinPass'
 import { CABINE_CALL_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { type PlayerMemory } from '../memoriaNoHost'
+import { quemPisaNoChao, semQuemVaiNoTunel } from '../../regras/ferrovia/naCena'
 
 // VIAGENS: o pedido de passagem pelo pino e a chamada da cabine
 // (quem pode ir, quais fichas vão, o limite e o pedido que espera o mestre).
@@ -157,7 +158,8 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     // ALCANCE PELO OBJETO (J9): a passagem ou a escada no meio do objeto que barra, pelo recorte dele
     // (a mesma conta do cartão: botão aceso e "Deixar ir" batem).
     const pelosObjetos = alcancePeloObjeto(view.map)
-    const alcancam = travelCandidates(playerId, mine).filter((t) => alcancaAPassagem(t, passagem, from.map.grid, pelosObjetos))
+    const noChao = quemPisaNoChao(from.map, ownership[playerId])
+    const alcancam = travelCandidates(playerId, mine).filter((t) => noChao.has(t.id) && alcancaAPassagem(t, passagem, from.map.grid, pelosObjetos))
     const near = alcancam.filter((t) => !congelada(t.id) && !semDirigir(t.id))
     let token: Token | null = null
     for (const t of near) {
@@ -254,7 +256,7 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     const loaned = loansFor(playerId)
     const soltas = semAsCongeladas(from)
     const owned = new Set((ownership[playerId] ?? []).filter((id) => !loaned.has(id)))
-    const sequito = chosen ?? entourageNear(lead, doPisoDe(lead, soltas, onBoardTokens(soltas)).filter((t) => owned.has(t.id)), soltas.grid)
+    const sequito = chosen ?? entourageNear(lead, doPisoDe(lead, soltas, onBoardTokens(semQuemVaiNoTunel(soltas))).filter((t) => owned.has(t.id)), soltas.grid)
     const ajudantes = soltas.tokens.filter((t) => t.id !== lead.id && loaned.has(t.id))
     // VEÍCULO: a motorista leva o veículo — ele congelado, ou alguém congelado a bordo, segura a passagem.
     const veiculo = vehicleDrivenBy(from, lead.id)
@@ -310,7 +312,7 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
   function quemPassa(playerId: string, { from, token, chosen }: ValidTravel): readonly Token[] {
     const owned = new Set(ownership[playerId] ?? [])
     const soltas = semAsCongeladas(from.map)
-    const dela = chosen ?? [token, ...entourageNear(token, doPisoDe(token, soltas, onBoardTokens(soltas)).filter((t) => owned.has(t.id)), from.map.grid)]
+    const dela = chosen ?? [token, ...entourageNear(token, doPisoDe(token, soltas, onBoardTokens(semQuemVaiNoTunel(soltas))).filter((t) => owned.has(t.id)), from.map.grid)]
     return [...new Set([...dela, ...dela.flatMap((t) => carriedBy(from.map, t.id))])]
   }
 
