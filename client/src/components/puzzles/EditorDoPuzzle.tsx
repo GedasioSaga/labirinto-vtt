@@ -11,8 +11,10 @@ import { LACUNAS_DO_RELEVO_MAX, LACUNAS_DO_RELEVO_MIN } from '../../puzzles/tipo
 import { SecaoPlacas } from './FichaDoEditor/SecaoRelevo'
 import { useGarantirPlacasNoAcervo } from './relevoNoEditor'
 import { lerOAcervoSeFaltar } from '../../stores/acervoDeItensStore'
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { PUZZLE_SEM_NOME, useMeusPuzzlesStore } from '../../stores/meusPuzzlesStore'
+import { comecarTroca } from '../../stores/trocasAbertas'
 import { BibliotecaDePecas } from './BibliotecaDePecas'
 import { combinacaoDoPuzzle } from '../../puzzles/combinacao'
 import { giratoriasDoPuzzle } from '../../puzzles/giratorias/giratorias'
@@ -423,11 +425,13 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
     } else {
       const salva = copiaSalva(desafio.minigame, puzzle, desafio.progressoDoPuzzle)
       // As peças postas voltam a quem pôs ANTES de o progresso recomeçar (a P7 liga a devolução).
+      const terminarTroca = comecarTroca(useAdventureStore.getState)
       await devolverAsPecas(desafioId, salva.devolver)
       const patch = portaMudou ? { minigame: salva.minigame, portaLigada: edicao.porta ?? undefined } : { minigame: salva.minigame }
       if (tirarDoBarco) loja.mudarBarcoDoPuzzle((map) => atualizarDesafio(semAsMelhorias(map, desafioId), desafioId, patch))
       else loja.updateDesafio(desafioId, patch)
       loja.applyPlayerChange((map) => mapaComProgressoDoPuzzle(map, desafioId, salva.progresso))
+      terminarTroca()
       setEdicao((antes) => (antes === null ? antes : { ...antes, puzzle: salva.minigame.puzzle, base: salva.minigame.puzzle, portaBase: antes.porta, chave: null }))
     }
     setEdicao((antes) => (antes === null ? antes : { ...antes, portaBase: antes.porta }))

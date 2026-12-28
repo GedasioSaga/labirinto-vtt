@@ -20,7 +20,9 @@ import { NOME_DA_CENA } from '../../puzzles/relevo/arte'
 import { nomeDoRelevo } from '../../puzzles/relevo/relevo'
 import { contagemDoPuzzle, pecasPostas, progressoInicial } from '../../puzzles/motor'
 import { desafiosDo, mapaComProgressoDoPuzzle } from '../../lib/desafios'
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
+import { comecarTroca } from '../../stores/trocasAbertas'
 import { devolverAsPecas, useEditorDoPuzzleStore } from '../puzzles/editorDoPuzzleStore'
 import { TEXTO_DA_RECUSA, VERSAO_DO_PUZZLE, type CastigoDoPuzzle, type DesfechoDoPuzzle, type EncaixeDoPuzzle, type MinigamePuzzle, type ProgressoDoPuzzle, type RegraDoPuzzle, type TipoDeCastigo, type VisualDoPuzzle } from '../../puzzles/tipos'
 import { BarcoDoMapa } from './BarcoDoMapa'
@@ -138,10 +140,12 @@ export function PainelDoPuzzle({ pinId, porta, minigame }: Pick<MinigameControls
     setConfirmarZerar(false)
     if (progresso === undefined) return
     // As peças postas voltam a quem pôs ANTES de o progresso recomeçar (a P7 liga a devolução).
+    const terminarTroca = comecarTroca(useAdventureStore.getState)
     devolverAsPecas(pinId, pecasPostas(progresso))
       .then(() => {
         const novo = { ...progressoInicial(puzzle), rev: progresso.rev + 1 }
         useMapStore.getState().applyPlayerChange((map) => mapaComProgressoDoPuzzle(map, pinId, novo))
+        terminarTroca()
         setErro(null)
       })
       .catch((causa: unknown) => setErro(causa instanceof Error ? causa.message : String(causa)))

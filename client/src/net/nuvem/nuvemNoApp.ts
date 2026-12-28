@@ -3,6 +3,7 @@ import { rotuloDaParte } from '../../lib/ajusteDaFicha'
 import { lerContas } from '../../lib/contasNoDisco'
 import { idDePastaValido, lerRpgDaPasta, rpgDoArquivo, type RpgDaPasta } from '../../lib/pastasDeMapas'
 import { voltaMarcada } from '../../lib/pontos/ponteDosPontos'
+import { trocasGuardadas } from '../../lib/trocas/trocasNoDisco'
 import { subscribeToOpenings, useAdventureStore } from '../../stores/adventureStore'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useNuvemStore } from '../../stores/nuvemStore'
@@ -268,6 +269,7 @@ async function ligarAgora(campanha: CampanhaPublicada): Promise<boolean> {
     aoMudar: (situacao) => useNuvemStore.getState().atualizar({ ...situacao, campanhaId: campanha.campanhaId, pastaId: campanha.pastaId, nome: campanha.nome }),
     avisar,
     aoEnfileirar: () => laco?.cutucar(ESPERA_DEPOIS_DA_MUDANCA_MS),
+    antesDaFila: trocasGuardadas,
   })
   if (!aberto.ok && aberto.tentarDeNovo === true) {
     esperarAVolta(campanha, aberto.motivo)
