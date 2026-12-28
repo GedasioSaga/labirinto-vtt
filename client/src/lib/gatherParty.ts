@@ -2,6 +2,7 @@ import type { EntourageSeat, GatherArrival, HostScene, HostWorld } from '../net/
 import type { MapData, Token, Wall } from '../types/map'
 import { snapPointForTarget } from '../pixi/tokenInteraction'
 import { carrierIdOf } from './carry'
+import type { ChaoDaChegada } from './nevoa/chegadaDela'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { findTokenPath } from './collision'
 import { compileFloor } from './floorSdf'
@@ -195,7 +196,15 @@ interface Companion extends Seated {
   stays: boolean
 }
 
-function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string>, keepClear: readonly KeepClear[], serve: (p: Point) => boolean = () => true): SeatFinder {
+/** `taken`: as casas já ocupadas, quando várias procuras dividem a mesma lista (a reunião); ausente, as fichas de `map`. */
+function seatFinder(
+  map: MapData,
+  pin: Point,
+  movingTokenIds: ReadonlySet<string>,
+  keepClear: readonly KeepClear[],
+  serve: (p: Point) => boolean = () => true,
+  taken: Seated[] = seatedTokens(map, movingTokenIds),
+): SeatFinder {
   const grid = map.grid
   const width = map.width * grid
   const height = map.height * grid
@@ -222,8 +231,6 @@ function seatFinder(map: MapData, pin: Point, movingTokenIds: ReadonlySet<string
     return findTokenPath(pin, p, blocking, grid) !== null
   }
   const reachable = (p: Point): boolean => reaches(p) && blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON)
-
-  const taken = seatedTokens(map, movingTokenIds)
 
   const fits = (seat: Point, size: number): boolean => serve(seat) && reachable(seat) && !overlapsSeated(taken, seat, size, grid) && !coversKeepClear(keepClear, seat, size, grid)
   const take = (seat: Point, size: number): void => {
@@ -403,12 +410,13 @@ export function vehicleRiderSpots(
  * porta: quem está em cima da água vai para a margem. Sem terra por perto, a
  * água rasa que deixa passar (`ondeDaPe`). `null` = nem ela: não dá para
  * descer aqui. `escondidos`: a água e o abismo que não contam, na resposta a quem joga.
+ * `podeFicar`, de quem chama, recusa casas: a recusada é pulada.
  */
-export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}): Point | null {
+export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}, podeFicar: (casa: Point) => boolean = () => true): Point | null {
   const here = { x: rider.x, y: rider.y }
   const size = tokenSizeInSquares(rider)
   const aoLado = !seatIsTaken({ ...map, tokens: [vehicle] }, here, size)
-  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], serve)[0] ?? null))
+  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], (p) => podeFicar(p) && serve(p))[0] ?? null))
   const daPe = ondeDaPe(map, pisoDe(rider), rider, escondidos)
   return lugar(ondeETerra(map, pisoDe(rider), rider, escondidos)) ?? lugar(daPe) ?? (daPe(here) ? here : null)
 }
@@ -572,10 +580,11 @@ function withTakenSeats(map: MapData, taken: readonly Seated[]): MapData {
  * `tokens`. `taken` são as casas já dadas nesta reunião; cada casa dada aqui
  * entra nela, para o séquito do próximo dono não cair em cima. `pin` é o pino
  * da reunião: o séquito não senta nele nem cobre a cabeça (`pinClearance`).
+ * `chao`: a cena como a dona a tem na tela (`ChaoDaReuniao`).
  */
-function entourageSpots(map: MapData, center: Point, pin: Point, tokens: readonly Token[], moving: ReadonlySet<string>, taken: Seated[], lado: (token: Token) => number): EntourageSeat[] {
+function entourageSpots(chao: ChaoDaReuniao, center: Point, pin: Point, tokens: readonly Token[], moving: ReadonlySet<string>, taken: Seated[], lado: (token: Token) => number): EntourageSeat[] {
   if (tokens.length === 0) return []
-  const seats = gatherSpots(withTakenSeats(map, taken), center, tokens.map(lado), moving, pinClearance(pin))
+  const seats = gatherSpots(withTakenSeats(chao.mapa, taken), center, tokens.map(lado), moving, pinClearance(pin), (casa) => !chao.cortada(center, casa))
   const placed: EntourageSeat[] = []
   tokens.forEach((token, index) => {
     const seat = seats[index] ?? null
@@ -614,6 +623,9 @@ function localRiderSeats(map: MapData, vehicle: Token, riders: readonly Token[],
   return blocked ? null : along
 }
 
+/** A cena da reunião como uma jogadora a tem na tela: as paredes que valem para a casa dela, e o que a corta do pino sem aparecer. */
+export type ChaoDaReuniao = Pick<ChaoDaChegada, 'mapa' | 'cortada'>
+
 /**
  * Plano da reunião dos `members` marcados em volta de `pin`, que mora na cena
  * ABERTA (é nela que o mestre clicou no pino). Quem já está na cena só anda;
@@ -630,8 +642,12 @@ function localRiderSeats(map: MapData, vehicle: Token, riders: readonly Token[],
  * mesmo afastamento. O veículo só senta numa casa em que esse arrasto cai em
  * casa livre, fora do pino e das casas dos outros (`localRiderSeats`), e essas
  * casas entram em `hold` como as de todo mundo.
+ *
+ * A TELA DE CADA UMA (28/12/2026): `chaoDe` dá a cena como a dona da ficha a
+ * tem (`HostSession.chaoDaReuniao`). A casa de cada uma é procurada nela, e
+ * todas dividem a mesma lista de casas ocupadas. Sem ela, a cena inteira.
  */
-export function planGather(members: readonly PartyMember[], world: HostWorld, pin: Point): GatherPlan {
+export function planGather(members: readonly PartyMember[], world: HostWorld, pin: Point, chaoDe?: (playerId: string, tokenId: string) => ChaoDaReuniao | null | undefined): GatherPlan {
   const openMap = world.open.map
   const joining: { member: PartyMember; token: Token; entourage: Token[]; travels: boolean; vehicle: string | null }[] = []
   for (const member of members) {
@@ -659,7 +675,9 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     ...joining.filter((j) => !j.travels).flatMap((j) => [j.token, ...j.entourage].map((t) => t.id)),
     ...riders.flat().map((r) => r.id),
   ])
-  const seats = seatFinder(openMap, pin, moving, [])
+  const cenaInteira: ChaoDaReuniao = { mapa: openMap, cortada: () => false }
+  const chaos = joining.map((j) => chaoDe?.(j.member.playerId, j.token.id) ?? cenaInteira)
+  const ocupadas = seatedTokens(openMap, moving)
   const taken: Seated[] = []
   // TAMANHO AO ENTRAR (`lib/tamanhoAoEntrar.ts`): quem vem de outra cena chega
   // com o padrão da cena do pino, e a casa dele é procurada nesse lado. Quem já
@@ -668,6 +686,8 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
   const spots = joining.map((j, index) => {
     const size = ladoNaReuniao(j.token, j.travels)
     const aboard = riders[index] ?? []
+    const { mapa, cortada } = chaos[index] ?? cenaInteira
+    const seats = seatFinder(mapa, pin, moving, [], (casa) => !cortada(pin, casa), ocupadas)
     // Primeiro a casa em que todos a bordo acompanham; sem ela, a em que quem a parede barra fica e desce.
     const found =
       seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, true)) ??
@@ -701,7 +721,7 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
       ...(vemCom === null ? {} : { vemCom }),
       ...(vehicle === undefined ? {} : { carriedBy: vehicle }),
     }
-    const entourage = entourageSpots(openMap, spot, pin, j.entourage, moving, taken, (token) => ladoNaReuniao(token, j.travels))
+    const entourage = entourageSpots(chaos[index] ?? cenaInteira, spot, pin, j.entourage, moving, taken, (token) => ladoNaReuniao(token, j.travels))
     if (entourage.length > 0) move.entourage = entourage
     moves.push(move)
   })

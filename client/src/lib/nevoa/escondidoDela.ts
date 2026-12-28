@@ -14,7 +14,7 @@ import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { objetoTapaVisao } from '../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints } from './amostras'
-import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
+import { comCamadaApagadaOcultaDoJogador, semParedesDaCamadaEscondida } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { paredesComoElaConhece } from './paredesDaPortaSecreta'
@@ -126,10 +126,7 @@ export function comoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQueAb
   const map = semZona ? doPiso : mapaSemOQueMoraNaZona({ map: doPiso, mapaInteiro: doPiso, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA }).map
   const salas = salasFechadasPara(map, abriu.salasDescobertas)
   const camadas = contextoDeCamadas(map)
-  // No mapa de antes das camadas novas a vista dela já para na parede da camada oculta, e a bala também (`foraDaCamadaDoJogador`).
-  const daCamadaOculta = (w: Wall): boolean => map.versaoDasCamadas === 2 && !camadas.jogadorVeItem('parede', w)
-  const semSecreta = paredesComASecretaFechada(map, abriu)
-  const walls = semSecreta.some(daCamadaOculta) ? semSecreta.filter((w) => !daCamadaOculta(w)) : semSecreta
+  const { walls } = semParedesDaCamadaEscondida({ ...map, walls: paredesComASecretaFechada(map, abriu) })
   const props = map.props.filter((p) => !objetoTapaVisao(p) || (camadas.jogadorVeItem('objeto', p) && !propSamplePoints(p).some(salas.inSecretRoom)))
   const carimbos = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !camadas.jogadorVeItem('carimbo', c) || salas.inSecretRoom(c))
   const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos

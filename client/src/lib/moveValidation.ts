@@ -10,6 +10,7 @@ import { compileFloor, pieceBounds, type CompiledFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
 // Direto das peças, não da fachada `fogFilter`: ela reexporta `nevoa/vidaParaJogador`, que chega
 // em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
+import type { ChaoDaChegada } from './nevoa/chegadaDela'
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, mapaDoPasso, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
 import { playerHiddenRings } from './nevoa/salaSecreta'
 import { semParedesDeObjeto } from './obstaculosDeObjeto'
@@ -145,6 +146,12 @@ export interface TokenMoveOptions {
   vaosAVista?: readonly PlataformaVista[]
   /** As salas secretas que ele já descobriu (`PlayerMemory.secretRooms`): o barranco e o vão de dentro delas estão na tela dele, e seguram. A que ele pisa abre sozinha. */
   salasAbertas?: ReadonlySet<string>
+  /**
+   * SAÍDA DO CÔMODO SEM PORTA (28/12/2026): o chão que ela tem na tela (`lib/nevoa/chegadaDela.ts`), perguntado só quando a fresta é
+   * a única saída. O cômodo é contado nele, e a fresta nunca leva para dentro da sala secreta que ela não abriu. Ausente = o próprio
+   * mapa (a tela dela, em que o mapa já é o recorte).
+   */
+  chaoDaTela?: () => Pick<ChaoDaChegada, 'mapa' | 'naSecreta'>
   /** TERRENO CUSTA MAIS (22/12/2026, item 22): o custo para ESTE jogador (o host monta na tela dele). Ausente = o do próprio mapa. */
   terreno?: TerrenoDaCena
 }
@@ -338,13 +345,17 @@ type CaminhoDaFicha = (para: Point, paredes: readonly Wall[]) => Point[] | null
  * `findTokenPath`, mais a saída de quem já está num cômodo sem porta: a fresta estreita segura o passo de todos, menos o
  * dela (`regras/movimento/saidaDoComodo.ts`). A pergunta do cômodo só roda quando foi a fresta que barrou.
  */
-function caminhoDaFicha(map: MapData, piso: number, from: Point): CaminhoDaFicha {
-  const saida = saidaDoComodoSemPorta(map, piso, from)
+function caminhoDaFicha(map: MapData, piso: number, from: Point, chaoDaTela: TokenMoveOptions['chaoDaTela']): CaminhoDaFicha {
+  let saida: ReturnType<typeof saidaDoComodoSemPorta> | null = null
   return (para, paredes) => {
     const caminho = findTokenPath(from, para, paredes, map.grid)
     if (caminho !== null) return caminho
     const pelaFresta = findTokenPath(from, para, paredes, map.grid, 'abertas')
-    return pelaFresta !== null && saida.levaAte(para) ? pelaFresta : null
+    if (pelaFresta === null) return null
+    const dela = chaoDaTela?.()
+    if (dela?.naSecreta(para) === true) return null
+    saida ??= saidaDoComodoSemPorta(dela?.mapa ?? map, piso, from)
+    return saida.levaAte(para) ? pelaFresta : null
   }
 }
 
@@ -454,7 +465,7 @@ export function validateTokenMove(
       ? semObjetos
       : paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido })
   const temAbismo = paredes !== semObjetos && paredes.some((w) => ehParedeDeAbismo(w.id))
-  const caminho = caminhoDaFicha(map, pisoDe(token), from)
+  const caminho = caminhoDaFicha(map, pisoDe(token), from, options.chaoDaTela)
 
   // O chão sumiu debaixo da ficha (o mestre apagou ou mudou o chão): todo
   // trajeto partiria de fora do chão e seria recusado para sempre. O arrasto

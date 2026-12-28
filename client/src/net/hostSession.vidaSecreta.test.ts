@@ -4,6 +4,7 @@ import { createEmptyMap } from '../lib/mapFactory'
 import type { Figurante } from '../lib/vida/tipos'
 import { type ConeDaFicha, conesDasFichasComVida } from '../lib/vida/cones'
 import { ALCANCE_DO_TIRO, ondaDoBarulho } from '../lib/vida/ouvir'
+import { lerAparencia } from '../lib/vida/gente/aparencia'
 import { type AvisosDaCena, SEM_AVISOS } from '../lib/vida/tiro'
 import type { MapData, Region, RegionPoint, Token } from '../types/map'
 // O bloco da auditoria do R0.3 (no fim) monta paredes; import à parte para as linhas de antes ficarem como estavam.
@@ -486,6 +487,17 @@ describe('hostSession: a vida da jogadora depois da auditoria do R0.3', () => {
     ])
     expect(vidas.find((v) => (v?.gente.length ?? 0) > 0)?.gente).toHaveLength(2)
     expect(vidas.at(-1)?.gente ?? []).toEqual([])
+  })
+
+  it('relógio da vida parado: a época da cena muda, e a gente que a Ana vê troca de roupa na hora, com a mesma cara', () => {
+    const mapa = pracaDaAuditoria(false, { x: 700, y: 400 }, { gente: [{ id: 'g-praca', sala: 'r-praca', quantidade: 1 }] })
+    const gente = [figurante(1, 'g-praca', 500, 300)]
+    // A MESMA lista e a mesma vista: só a época é outra.
+    const vidas = vidasDaAna([{ mapa, gente }, { mapa: { ...mapa, epoca: 'moderno' }, gente }])
+    const roupas = vidas.flatMap((v) => (v?.gente ?? []).map((f) => lerAparencia(f[4])))
+    const [antes, depois] = [roupas.at(0), roupas.at(-1)]
+    expect([antes?.moderno, depois?.moderno]).toEqual([undefined, true])
+    expect(depois?.cara).toBe(antes?.cara)
   })
 
   it('queda: a conexão nova não herda a vida nem as ondas que a velha já recebeu', () => {

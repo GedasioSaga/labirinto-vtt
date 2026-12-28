@@ -50,6 +50,7 @@ import { moradiaDoArquivo } from './doMapFile/moradiaDoArquivo'
 import { cassinoDoArquivo } from './doMapFile/cassinoDoArquivo'
 import { fichaComCensoDoArquivo, fichaComVidaDoArquivo, genteDoArquivo, vidaDaCenaDoArquivo } from './doMapFile/vidaDoArquivo'
 import { prediosDoArquivo, salaComPredioDoArquivo } from './doMapFile/predioDoArquivo'
+import { epocaDoArquivo } from './doMapFile/epocaDoArquivo'
 import { fichaComAuraDoArquivo } from './auras'
 import { fichaComFormaDoArquivo } from './formaVisivel'
 import { perigosFromFile } from './perigo'
@@ -712,6 +713,7 @@ function deserializeMapFields(json: string): MapData {
     ...bancasDaFeiraDoArquivo(parsed.bancasDaFeira), // AS BANCAS DA FEIRA: quais objetos ela pôs, para sair com ela; ausente continua ausente.
     ...cassinoDoArquivo(parsed.cassino), // O CASSINO: as fichas de cada um e o prêmio que cresce (`doMapFile/cassinoDoArquivo.ts`); ausente continua ausente.
     ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
+    ...epocaDoArquivo(parsed.epoca), // A ÉPOCA DA CENA: ausente continua ausente.
     ...prediosDoArquivo(parsed.predios), // PRÉDIOS (Cidade viva, A0): os efeitos; o prédio da sala vem em `regions` (`doMapFile/predioDoArquivo.ts`).
     frame: parsed.frame ?? null,
     fog: parsed.fog ?? { mode: 'none', revealed: [] },

@@ -31,7 +31,7 @@ import { ajustarTetosDeDentro, idDoTetoDeDentro, salasDeDentro, type PedidoDosTe
  * PRÉDIO POR FORA (27/12/2026): o telhado da sala que é prédio pousa na camada que o prédio dela dá, já na altura da parede; a
  * espiada fura os dois do mesmo jeito.
  */
-export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapa: Pick<MapData, 'id' | 'grid' | 'walls' | 'predios'>, dentro?: PedidoDosTetosDeDentro): void {
+export function redrawRoofs(scene: Scene, regions: Region[], peek: RoofPeek | undefined, mapa: Pick<MapData, 'id' | 'grid' | 'walls' | 'predios' | 'epoca'>, dentro?: PedidoDosTetosDeDentro): void {
   const { id: mapaId, grid } = mapa
   const roofs = regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3)
   const peekedIds = new Set(peek?.roofIds ?? [])

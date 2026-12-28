@@ -44,6 +44,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
   const grid = useMapStore((s) => s.map.grid)
+  const epocaDaCena = useMapStore((s) => s.map.epoca)
   const lugar = useMemo<LugarDosComodos>(() => ({ tipo: 'sala', salaId }), [salaId])
   // Adiado: arrastar a casa ou uma parede dela não espera a conta dos cômodos.
   const regionsDepois = useDeferredValue(regions)
@@ -73,11 +74,12 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   const botao = useMemo(() => {
     const { epoca, padrao } = escolhaLembrada()
     return botaoDaPlanta(useMapStore.getState().map, salaId, { tipo: 'familia', epoca, padrao })
-  }, [salaId, props, regions, walls, grid])
+  }, [salaId, props, regions, walls, grid, epocaDaCena])
 
-  if (aberta === 'mobiliar') return <EscolhaDoInterior salaId={salaId} onFechar={() => setAberta('nada')} />
-  if (aberta === 'comodos') return <ComodosDaCasa lugar={lugar} onFechar={() => setAberta('nada')} />
-  if (aberta !== 'nada') return <PlantaDaCasa salaId={salaId} arrumarAoAbrir={aberta === 'outrosMoveis'} refazerParedes={aberta === 'refazer'} tirarSoltos={tirarSoltos} onFechar={() => setAberta('nada')} />
+  // Trocar a época da cena com um deles aberto o reabre nela: a escolha feita ali valia na de antes (`escolhaLembrada.ts`).
+  if (aberta === 'mobiliar') return <EscolhaDoInterior key={epocaDaCena} salaId={salaId} onFechar={() => setAberta('nada')} />
+  if (aberta === 'comodos') return <ComodosDaCasa key={epocaDaCena} lugar={lugar} onFechar={() => setAberta('nada')} />
+  if (aberta !== 'nada') return <PlantaDaCasa key={epocaDaCena} salaId={salaId} arrumarAoAbrir={aberta === 'outrosMoveis'} onArrumou={() => setAberta('planta')} refazerParedes={aberta === 'refazer'} tirarSoltos={tirarSoltos} onFechar={() => setAberta('nada')} />
   const dividida = casaDividida({ regions }, salaId)
   const tirar = () => {
     const resultado = useMapStore.getState().tirarAPlanta(salaId, { fora: listasDeFora() })

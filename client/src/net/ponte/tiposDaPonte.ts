@@ -25,7 +25,7 @@ import type { TravelLogEntry } from '../../lib/travelLog'
 import type { SavedExploration, SavedMyNotes, SavedTable } from '../../lib/savedTable'
 import type { ChatHistory } from '../../lib/chatStore'
 import type { ChamadaAceita, MovimentoDeCabine } from '../../lib/cabine'
-import type { SeatHold } from '../../lib/gatherParty'
+import type { ChaoDaReuniao, SeatHold } from '../../lib/gatherParty'
 import type { AppliedItems, AppliedMove, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, AlvoDaEntrega, AvisoDaFichaQueDeu, EntregaDoNpc, AppliedLock, AppliedMark, TradeProposeResult, AppliedTransfer, GiveMapOutcome, GatherArrival, HostDiceRoll, HostPlayerLaser, HostMedidaDoJogador, HostSignal, HostWorld, MasterCall, MasterChatState, LoanTerms, MapChangeCause, PinClueState, PlayerInfo, PlayerNoteDelivery, PointActionRequest, SecretCheckState, HostSessionOptions } from '../hostSession'
 import type { TradeProposal } from '../../lib/troca'
 import type { ChatEntry } from '../protocol'
@@ -614,6 +614,8 @@ export interface HostBridge extends RedeDosSons {
    * `tokenId`: a cabine contínua ao par leva ESTA ficha dele (`hostSession.sendPlayer`).
    */
   sendPlayer(playerId: string, toSceneId: string, pinId: string | null, gatherAt?: GatherArrival, tokenId?: string): boolean
+  /** A cena aberta como a jogadora a tem na tela, para o "Reunir" achar a casa da ficha dela (`hostSession.chaoDaReuniao`). `null` = sala fechada. */
+  chaoDaReuniao(playerId: string, tokenId: string, ponto: { x: number; y: number }): ChaoDaReuniao | null
   /**
    * "Trazer" do painel Grupo: a ficha `tokenId` do jogador, que ficou em
    * outra cena, vem para o lado dele. Não é viagem: sem "Você chegou" e fora
@@ -844,6 +846,8 @@ export interface HostBridge extends RedeDosSons {
   tirarDoCanhao(peca: string): void
   /** A decisão da carta do tiro de uma jogadora (`hostSession.resultadoDoCanhao`). */
   resultadoDoCanhao(tiroId: string, decisao: DecisaoDoTiro): void
+  /** O mapa com as paredes que seguram a bala do mestre (`hostSession.mapaDaBala`); com a sala fechada, o próprio `map`. */
+  mapaDaBala(map: MapData, piso: number): MapData
   /**
    * A tela do jogador como o "Visto por" a lê: o último recorte que SAIU pelo
    * fio para ele (a cena dele, com a névoa e a zona oculta já aplicadas), a

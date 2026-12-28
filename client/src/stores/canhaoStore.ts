@@ -47,6 +47,8 @@ export interface CartaDoTiro {
   /** A parede que segurou as balas: a quantas casas de que canhão, no mapa `mapId`. */
   readonly naParede?: { readonly peca: string; readonly casas: number }
   readonly mapId?: string
+  /** A bala passou por uma parede que está no mapa do mestre e não na tela de quem está na cena. */
+  readonly passouPorEscondida?: true
   /** O nome da cena, quando o tiro não foi na que o mestre olha. */
   readonly onde?: string
 }

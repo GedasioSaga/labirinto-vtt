@@ -18,7 +18,9 @@ import { mapaComVaoDasPortas } from './vaoDaPorta'
  *
  * Cada tela passa o mapa que ela tem. O do mestre é inteiro. O da jogadora é o recorte dela: a parede que a névoa ainda cobre
  * não segura a mira, e a bala para lá do mesmo jeito. O tiro dela, quem conta é o mestre, no mapa como ela o conhece
- * (`comoElaConhece`, `lib/nevoa/escondidoDela.ts`); quem a bala pega e a porta que ela arromba saem do mapa inteiro.
+ * (`comoElaConhece`, `lib/nevoa/escondidoDela.ts`), e a do mestre para na parede que alguém na cena conhece
+ * (`SessaoDoCanhao.mapaDaBala`). Quem a bala pega são as fichas do mapa inteiro, separadas dela só pelas paredes desse mapa
+ * (`daBala`): a que ninguém conhece não salva ninguém nem segura a porta de trás.
  */
 
 const guardados = new WeakMap<MapData, Map<string, readonly TrechoDoTiro[]>>()
@@ -58,22 +60,36 @@ export interface TiroNoMapa {
   readonly rumos?: readonly Ponto[]
 }
 
-/** Os ids das portas em que as balas bateram e que este canhão arromba, no mapa de agora. */
-export function portasArrombadas(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede' | 'arrombaPorta'>, tiro: TiroNoMapa, map: MapData): string[] {
+/**
+ * Onde cada bala do tiro já solto cai com as paredes de `map`: na que a segura ou, sem nenhuma, onde ela cairia sem parede (`miradas`).
+ * `peca`: a que atirou, do mapa inteiro. O da tela dela pode não a ter: o canhão na mesma zona oculta da parede. Sem os `rumos`, as
+ * quedas do próprio tiro.
+ */
+export function quedasNoMapa(c: CanhaoResolvido, tiro: TiroNoMapa & { readonly miradas?: readonly Ponto[] }, map: MapData, peca: Prop): readonly Ponto[] {
+  if (tiro.rumos === undefined) return tiro.quedas
+  const paredes = paredesDoTiro(map, peca)
+  return tiro.rumos.map((ate, i) => {
+    const parou = paradaDaBala(c, tiro.origem, ate, paredes, map.grid)
+    return parou === ate ? (tiro.miradas?.[i] ?? ate) : parou
+  })
+}
+
+/** Os ids das portas em que as balas bateram e que este canhão arromba, no mapa de agora. `daBala`: o mapa com as paredes que a seguram. */
+export function portasArrombadas(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede' | 'arrombaPorta'>, tiro: TiroNoMapa, map: MapData, daBala: MapData = map): string[] {
   const peca = map.props.find((p) => p.id === tiro.peca)
   if (peca === undefined || !c.arrombaPorta || !c.paraNaParede || c.forma === 'arco') return []
-  const paredes = paredesDoTiro(map, peca)
-  const portas = mapaDoPiso(map, pisoDe(peca)).walls.filter((w): w is Wall & { door: DoorState } => w.door !== null && arrombavel(w.door))
+  const paredes = paredesDoTiro(daBala, peca)
+  const portas = mapaDoPiso(daBala, pisoDe(peca)).walls.filter((w): w is Wall & { door: DoorState } => w.door !== null && arrombavel(w.door))
   const batidas = (tiro.rumos ?? tiro.quedas).flatMap((ate) => portas.filter((w) => bateNaPorta(tiro.origem, ate, w, paredes, map.grid)))
   return [...new Set(batidas.map((w) => w.id))]
 }
 
-/** Quem as balas pegam no mapa de agora: as fichas do piso da peça que atirou, sem parede entre a queda e elas. */
-export function pegosPelasBalas(c: CanhaoResolvido, tiro: TiroNoMapa, map: MapData): Atingido[] {
+/** Quem as balas pegam no mapa de agora: as fichas do piso da peça que atirou, sem parede de `daBala` entre a queda e elas. */
+export function pegosPelasBalas(c: CanhaoResolvido, tiro: TiroNoMapa, map: MapData, daBala: MapData = map): Atingido[] {
   const peca = map.props.find((p) => p.id === tiro.peca)
   if (peca === undefined) return []
   const piso = pisoDe(peca)
-  return atingidos(c, tiro.origem, tiro.quedas, map.tokens.filter((t) => pisoDe(t) === piso), map.grid, paredesDoTiro(map, peca))
+  return atingidos(c, tiro.origem, tiro.quedas, map.tokens.filter((t) => pisoDe(t) === piso), map.grid, paredesDoTiro(daBala, peca))
 }
 
 /** Passo da procura de um rumo livre dentro da abertura do cano, em graus. */

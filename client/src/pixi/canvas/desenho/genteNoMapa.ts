@@ -1,6 +1,6 @@
 import type { Container, Ticker } from 'pixi.js'
 import { aparenciaDoFigurante } from '../../../lib/fogFilter'
-import { desenhoDasAreas } from '../../../lib/vida/gente/lugar'
+import { desenhoDasAreas, desenhoSemArea } from '../../../lib/vida/gente/lugar'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { Figurante } from '../../../lib/vida/tipos'
 import { registrarNaSonda } from '../../../lib/sondaDeDesempenho'
@@ -66,7 +66,7 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData, piso: numbe
   const desenhos = desenhoDasAreas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
   return {
     // Cidade viva, C4: o sentado de fato ganha o boneco sentado (o deslize até a cadeira ainda é o boneco em pé).
-    gente: doPiso(gente.get(sceneId) ?? [], map, piso).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area)), sentado: f.sentadoEm?.fase === 'sentado', ...(f.morador?.fase === 'dorme' ? { deitado: f.ang } : {}) })),
+    gente: doPiso(gente.get(sceneId) ?? [], map, piso).map((f) => ({ id: f.id, x: f.x, y: f.y, aparencia: aparenciaDoFigurante(f.id, desenhos.get(f.area) ?? desenhoSemArea(map)), sentado: f.sentadoEm?.fase === 'sentado', ...(f.morador?.fase === 'dorme' ? { deitado: f.ang } : {}) })),
     cones: (cones.get(sceneId) ?? []).filter((c) => c.piso === piso).map((c) => c.pontos),
     marcas: marcasDaCena(map, avisos, sceneId, piso),
     ondas,
@@ -80,10 +80,12 @@ export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
   let vazia = true
   let cenaNaTela = cenaAbertaDaVida()
   let pisoNaTela = useMapStore.getState().pisoAtivo
+  let epocaNaTela = useMapStore.getState().map.epoca
   const desenhar = (): void => {
     const { map, pisoAtivo } = useMapStore.getState()
     cenaNaTela = cenaAbertaDaVida()
     pisoNaTela = pisoAtivo
+    epocaNaTela = map.epoca
     const vida = vidaDoMestreNoDesenho(cenaNaTela, map, pisoAtivo)
     const nada = vida.gente.length === 0 && vida.cones.length === 0 && vida.marcas.length === 0 && vida.ondas.length === 0
     if (nada && vazia) return
@@ -95,9 +97,10 @@ export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
   })
   // A troca de cena não mexe no `vidaStore`: com os NPCs pausados nenhum tique viria, e a gente e os cones da cena de
   // antes ficavam no mapa desta. Pelo mapa, e não pela aventura: a cena aberta muda antes de o mapa dela entrar.
-  // O mestre que troca de piso vê a gente do outro na hora, sem esperar o tique.
+  // O mestre que troca de piso vê a gente do outro na hora, sem esperar o tique; o que troca a época
+  // da cena vê a roupa nova na hora, também com os NPCs pausados.
   const pararDoMapa = useMapStore.subscribe((estado) => {
-    if (estado.pisoAtivo !== pisoNaTela || cenaAbertaDaVida() !== cenaNaTela) desenhar()
+    if (estado.pisoAtivo !== pisoNaTela || estado.map.epoca !== epocaNaTela || cenaAbertaDaVida() !== cenaNaTela) desenhar()
   })
   return {
     destruir() {

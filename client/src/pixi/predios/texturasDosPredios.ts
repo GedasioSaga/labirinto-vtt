@@ -56,7 +56,7 @@ function chaveDe(pedido: PedidoDePintura): string {
   const f = pedido.face
   const portas = f.portas.map((p) => `${casas(p.de)},${casas(p.ate)},${p.cor ?? ''}`).join(';')
   const material: MaterialDoPredio = f.material
-  return ['face', pedido.grade, casas(f.largura), casas(f.altura), casas(f.porAndar), material, f.cor, portas, f.andaresTapados ?? '', f.semente].join('|')
+  return ['face', pedido.grade, casas(f.largura), casas(f.altura), casas(f.porAndar), material, f.moderna ? 'hoje' : '', f.cor, portas, f.andaresTapados ?? '', f.semente].join('|')
 }
 
 function naTextura(tela: HTMLCanvasElement): Texture {

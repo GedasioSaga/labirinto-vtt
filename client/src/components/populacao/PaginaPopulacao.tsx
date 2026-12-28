@@ -4,6 +4,7 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { cidadesDaCampanha, quantosComNome, sessaoDaCampanha } from '../../stores/aventura/seletores'
 import { acompanharAPagina, desfazerNaPagina, podeDesfazerNaPagina, podeRefazerNaPagina, refazerNaPagina, useDesfazerDaPagina } from '../../stores/desfazerDaPagina'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
+import { useMapStore } from '../../stores/mapStore'
 import { EVENTOS_NA_CIDADE } from '../../regras/populacao/chaveDosEventos'
 import { EPOCAS, type Epoca } from '../../types/mapa/epoca'
 import type { Cidade } from '../../types/populacao'
@@ -71,7 +72,7 @@ function NovaCidade({ onCriada, onDesistir }: { onCriada: (id: string) => void; 
   const tituloId = useId()
   const campoId = useId()
   const [nome, setNome] = useState('')
-  const [epoca, setEpoca] = useState<Epoca>('medieval')
+  const [epoca, setEpoca] = useState<Epoca>(() => useMapStore.getState().map.epoca ?? 'medieval')
   const [moradores, setMoradores] = useState(MORADORES_PADRAO)
   const [noTeto, setNoTeto] = useState(false)
   useLayoutEffect(() => {
@@ -124,7 +125,7 @@ function DadosDaCidade({ cidade }: { cidade: Cidade }) {
     <>
       <CampoDoNome rotulo="Nome" valor={cidade.nome} onChange={(nome) => mudar(cidade.id, { nome }, `cidade:${cidade.id}:nome`)} />
       <CampoSeg rotulo="Época" opcoes={OPCOES_DA_EPOCA} valor={cidade.epoca} onChange={(epoca) => mudar(cidade.id, { epoca })} />
-      <Nota>A época muda os nomes e os ofícios de quem ainda não tem nome.</Nota>
+      <Nota>A época muda os nomes e os ofícios de quem ainda não tem nome. Roupa, prédios e objetos seguem a época de cada cena.</Nota>
       <CampoNum
         rotulo="Moradores"
         valor={cidade.moradores}

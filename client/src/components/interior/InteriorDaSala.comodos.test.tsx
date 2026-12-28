@@ -119,3 +119,31 @@ it('na casa com as paredes do dono, cada clique em Mobiliar é um passo, e Troca
   clicar('Voltar às suas paredes')
   expect(mapa().props).toEqual([bau])
 }, 120_000)
+
+it('o Ctrl+Z da época da cena, com a planta aberta por "Outros móveis", não troca os móveis sozinho nem apaga o Refazer', async () => {
+  act(() => s().loadMap({ ...createEmptyMap('m2', 'Casa', 24, 18, G), ...CASA.mapa }))
+  raiz = createRoot(document.body.appendChild(document.createElement('div')))
+  act(() => raiz?.render(<InteriorDaSala salaId={CASA.salaId} />))
+  clicar('Dividir em cômodos')
+  await ate(() => document.querySelector('.lb-planta__cartao') !== null)
+  act(() => document.querySelector<HTMLButtonElement>('.lb-planta__cartao')?.click())
+  await ate(() => mapa().regions.some((r) => r.planta !== undefined))
+  const daPlanta = mapa().props
+  expect(daPlanta.length).toBeGreaterThan(0)
+  clicar('Fechar')
+
+  act(() => s().mudarEpocaDaCena('moderno'))
+  const livre = () => botao('Outros móveis')?.disabled === false
+  clicar('Outros móveis')
+  await ate(() => mapa().props !== daPlanta && livre())
+  expect(mapa().props).not.toEqual(daPlanta)
+
+  act(() => s().undo())
+  expect(mapa().props).toEqual(daPlanta)
+  act(() => s().undo())
+  expect(mapa().epoca).toBeUndefined()
+  // A ficha reabre na época de antes e reconhece a planta da casa; o pedido do botão já foi atendido, e não vale de novo.
+  await ate(livre)
+  expect(mapa().props).toEqual(daPlanta)
+  expect([s().past.length, s().future.length]).toEqual([1, 2])
+}, 120_000)

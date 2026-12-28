@@ -50,8 +50,12 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   `esbarradasNoLugar`, as que ela já conhece e que o mestre não arrastou. Quem chama: `net/sessao/movimentoNaSessao.ts`, que
   refaz o passo sem as paredes da sala e só então guarda a que o segurou, na memória dela (`paredesReveladas`). Prova:
   `net/hostSession.abismoNaZona.test.ts`.
-- `chegadaDela.ts` (27/12/2026): `chaoDaChegada`, o mapa em que se procura a casa de quem atravessa um pino, só com as paredes da
-  tela dela, e o lugar em que ninguém chega (`cortada`). Prova: `net/hostSession.ajudanteViagem.test.ts`.
+- `chegadaDela.ts` (28/12/2026): `chaoDaChegada`, o mapa em que se procura a casa de uma ficha, só com as paredes da tela da
+  dona naquele andar, e onde ela não pode ser posta: `cortada` (de um ponto a outro) e `naSecreta`. A casa cortada é pulada na
+  procura (o `serve` de `gatherSpots`), nunca trocada depois; `casasJuntoDe` cuida de quem fica junto de outra ficha. Passar por
+  um pino, Mandar para, Desfazer, Trazer, Reunir, Viajar junto, desembarcar, descer do veículo e a saída do cômodo sem porta usam
+  esta conta; ação nova que põe ficha em algum lugar também. Provas:
+  `net/hostSession.mestreNaTelaDela.test.ts` e `net/hostSession.ajudanteViagem.test.ts`.
 - `escondidoDosJogadores.ts`: ficha, objeto, carimbo, abismo e água que camada apagada, zona oculta ou sala secreta escondem. `aneisQueNaoPassam` (27/12/2026): onde sinal, laser, régua e marca não passam de uma jogadora a outra (o teto que quem recebe tem na tela, e a sala secreta aberta para quem aponta e fechada para quem recebe). `comAsSalasDela`: o mapa com as Salas da tela dela (fora as que moram na zona oculta, a menos que a zona esteja aberta a ela). A regra: com e sem o segredo, a tela é igual. Prova: `net/hostSession.apontarNoSegredo.test.ts`.
 - `escondidoDela.ts` (22/12/2026): o objeto ou a porta que o recorte de UMA jogadora não entrega (camada, piso, zona oculta com o pincel, sala secreta fechada), para as mensagens que correm ao lado do recorte. Quem chama: `andarVistoDeCima.ts`, `net/sessao/canhaoNaSessao.ts`, `net/sessao/oQueElaSabe.ts` e `net/sessao/recadosDoMundoNaSessao.ts`. `comoElaConhece` (27/12/2026) é o mapa inteiro com o mesmo corte (paredes, chão, objetos e carimbos): é nele que a bala DELA voa. `paredesComASecretaFechada`: só as paredes, com a sala secreta fechada como na tela dela. `salasFechadasPara` serve também a imagem exportada (`lib/imagemDosJogadores.ts` e `lib/fundo/fundoDaImagem.ts`, 23/12/2026), que usa ainda `mapaSemOQueMoraNaZona` e `paredesComoElaConhece`: mudou o que o recorte esconde, a imagem muda junto. Mensagem nova que aponte peça ou lugar pergunta aqui, e não só à luz e ao teto: `memory.covered` não tem a zona oculta desde a 0.6.39. Desde 22/12 (sobras) responde também pela luz (`luz`): a escondida, a de outra camada ou piso, a da zona ou da sala secreta, e a tocha de ficha escondida.
 - `penduradoNaSecreta.ts` (24/12/2026): o espelho, o cabide e o que mais pende da parede são da sala para onde a FRENTE olha (`ladoDaFrenteNaParede`, em `lib/faixasDaParede.ts`), e não da do centro: na Muita o espelho da sala secreta tinha o centro do lado de fora e chegava à jogadora. Quem chama: a fase dos objetos (`faseDasParedesTetosEVisao.ts`), `escondidoDela.ts`, `regras/salaSecretaApagada.ts` e a imagem exportada (`lib/mapImageExport.ts`). O que pende do lado de fora da mesma parede segue visível. Sem giro a frente é o sul de fábrica, e não uma escolha: esse só é da sala com o centro dentro dela, senão o espelho que o mestre arrasta para fora da parede norte sumia. Prova: `penduradoNaSecreta.test.ts`.
@@ -82,6 +86,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `avisosParaJogador.ts`: alarme, nome da cena, dado rolado, seta do abalo, fichas esperando e ruído.
 - `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote. O carimbo travado vai sem o `locked` (`carimbosParaJogador`, `lib/carimbos.ts`): o cadeado é da edição do mestre. As chaves da vista do jogador (`retrato`, `ladoDeFora`, `aberturas`) são `fica`: ficam no mestre, e a jogadora recebe a vista pronta e cortada por `net/vistaDoPredioNoHost.ts` (mensagem `vista.predio`). `predios` (os efeitos dos prédios) vai recortado, abaixo.
   - `predioParaJogador.ts` (PRÉDIO POR FORA, 28/12/2026): lista do que vai. O `RoomMeta.predio` segue o telhado, como a `chamine` (fechado, ou `tetoAberto`), sem a chave da `placa`; o nome vai em `nomeDaPlaca` só depois de ela ver a frente (`pontosDaFrente`), nunca com "Jogadores veem o nome" desligado. `MapData.predios` só com um prédio no recorte, e sem o que é do mestre. Teste: `lib/fogFilter.predio.test.ts`.
+  - A ÉPOCA (`MapData.epoca`, 28/12/2026) só vai com um prédio que ela recebe (`temPredioDela`): sozinha, contaria do que a cena é. A roupa de
+    hoje vai no número da aparência do figurante (`genteParaJogador.ts`), sem campo novo. Teste: `lib/fogFilter.epoca.test.ts`.
 - `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.
 
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
@@ -90,12 +96,13 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   para a água que segura o passo (`aguaMoraNaZona`, em `escondidoDosJogadores.ts`). A do abismo é `abismoMoraEm`
   (`lib/abismo.ts`), também uma só para o recorte e o passo; a do barranco, `oQueMoraNoBarranco` (`lib/barranco.ts`). O passo, o
   veículo e quem vai junto andam no `mapaDoPasso` (`escondidoDosJogadores.ts`), sem o barranco, o vão da plataforma e as
-  paredes que o recorte nunca entrega. A sala secreta que já abriu para ele não esconde: `salasAbertas`
-  (`TokenMoveOptions`) leva as descobertas, e a ficha dentro dela a abre. A água que só passa pela zona é uma só:
+  paredes que o recorte nunca entrega. A sala secreta que já abriu para ele é sala comum (`comAsSecretasAbertas`),
+  com tudo o que há dentro segurando o passo: `salasAbertas` (`TokenMoveOptions`) leva as descobertas, e a ficha dentro dela a abre. A água que só passa pela zona é uma só:
   nunca pergunte por ponto se ela está escondida.
 - `paredesForaDaZona.ts` (27/12/2026): segura o passo a parede que está na tela dela, do jeito que está lá. A conta é uma só
   (`paredesSemAZona`), para o recorte (`zonaComoChao.ts`) e para o juiz do passo (`mapaDoPasso`): regra nova de parede na zona
-  entra aqui, nunca num dos dois. A zona aberta só a uma jogadora sai antes, por `semAsZonasAbertasA` (`salaSecreta.ts`). A
+  entra aqui, nunca num dos dois. A parede da camada escondida sai antes (`semParedesDaCamadaEscondida`), só nos mapas em que a
+  vista dela também passa por ali. A zona aberta só a uma jogadora sai antes, por `semAsZonasAbertasA` (`salaSecreta.ts`). A
   pergunta do mestre que não é um passo (soltar o item, a mão no canhão, na colheita e na grade, descer, chegar) usa
   `semParedesDaZonaPara` (`escondidoDosJogadores.ts`): "tem uma parede" onde ela vê chão conta a sala. A ficha com o centro bem
   em cima da linha sai dela para os dois lados (`semAParedeSobEla`). Prova: `net/hostSession.abismoNaZona.test.ts`.

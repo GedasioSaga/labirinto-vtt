@@ -16,7 +16,7 @@
  *   modelo, forma nem voo.
  */
 import { EFEITOS_DO_TIRO, efeitosMudados, forcaDosEfeitos, pedacosNaLuz, tremorDaQueda, type CanhaoResolvido, type ForcaDosEfeitos, type FormaDoTiro, type Ponto } from '../regras/canhao'
-import type { CarriedItem } from '../types/map'
+import type { CarriedItem, MapData } from '../types/map'
 import type { ModeloDoCanhao } from '../types/mapa/objetos'
 import { PEDACOS_MAX, type TiroDeCanhaoNoFio, type TremorNoFio } from './protocoloDoCanhao'
 
@@ -64,6 +64,8 @@ export interface TiroDaJogadora {
   readonly ultimaQueda: number
   /** O canhão na hora do disparo: a conta de quem foi pego é do app, na queda (`pegosPelasBalas`). */
   readonly canhao: CanhaoResolvido
+  /** O mapa com as paredes que seguram esta bala: as da tela de quem atirou. As portas arrombadas e quem ela pega saem dele. */
+  readonly mapaDaBala: (map: MapData) => MapData
   /** O app chama na queda, com os ids de quem a bala pegou: a sessão guarda só os que a tela dela mostra naquele instante. */
   readonly caiu: (pegos: readonly string[]) => void
   /** Na batalha, a linha do registro com a ação que o tiro gastou: o "Desfazer o tiro" a desfaz. */
