@@ -136,12 +136,27 @@ export function fotografarArea(scene: Scene, points: readonly RegionPoint[]): Co
     lastSeen.visible = lembrancaVisivel
   }
   if (textura === null) return null
-  const foto = new Container()
-  const imagem = new Sprite(textura)
-  imagem.position.set(x, y)
-  imagem.scale.set(w / textura.width, h / textura.height)
+  const naArea = (daFoto: Texture): Sprite => {
+    const imagem = new Sprite(daFoto)
+    imagem.position.set(x, y)
+    imagem.scale.set(w / daFoto.width, h / daFoto.height)
+    return imagem
+  }
+  // O contorno já sai recortado na textura. Máscara na foto não serve: ela mora dentro de `peekedRoofs`, que tem a máscara INVERSA do
+  // espiar, e o Pixi 8.20 vira a de fora ao avesso depois de fechar a de dentro (com a porta aberta, o telhado só aparecia no cone).
+  const crua = new Container()
+  const imagem = naArea(textura)
   const recorte = new Graphics().poly(points.map((p) => ({ x: p.x, y: p.y })), true).fill({ color: 0xffffff })
-  foto.addChild(imagem, recorte)
+  crua.addChild(imagem, recorte)
   imagem.mask = recorte
+  const foto = new Container()
+  try {
+    foto.addChild(naArea(scene.app.renderer.generateTexture({ target: crua, frame: new Rectangle(x, y, w, h), resolution })))
+  } catch {
+    return null
+  } finally {
+    crua.destroy({ children: true })
+    textura.destroy(true)
+  }
   return foto
 }
