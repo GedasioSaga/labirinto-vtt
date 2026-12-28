@@ -8,6 +8,7 @@ import { useMapStore } from '../stores/mapStore'
 import type { FloorPiece, Region, Token, Wall } from '../types/map'
 import { LivroDoMestre, type LivroDoMestreProps } from './livro/LivroDoMestre'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
+import { TITULO as TITULO_DO_PREDIO } from './predio/rotulosDoPredio'
 import { PropertiesPanel, type PisosWiring } from './PropertiesPanel'
 import { propsDoPainel, type PainelProps } from './propertiesPanelTestProps'
 import type { SelectionSummary } from './SelectionControls'
@@ -356,7 +357,8 @@ describe('painel de propriedades — faixa da seleção e ordem por tarefa', () 
     // "Gente de fundo": a ficha da multidão da sala desde a R1.4 da rotina (15/12, e870b6f45), depois do Acrescentar.
     // "Som da sala": quem ouve pela porta, desde o SOM PELA PORTA (16/12, c87be1715), depois da Gente de fundo.
     // "Interior": o "Mobiliar" dos interiores prontos (parte 4, 18/12), depois do Acrescentar e antes da Gente de fundo.
-    expect(titulosDasFichas).toEqual(['Sala', 'Acrescentar', 'Interior', 'Gente de fundo', 'Som da sala', 'Aparência', 'Medidas e título', 'Trava'])
+    // "Prédio": o prédio por fora (28/12), depois do Interior.
+    expect(titulosDasFichas).toEqual(['Sala', 'Acrescentar', 'Interior', TITULO_DO_PREDIO, 'Gente de fundo', 'Som da sala', 'Aparência', 'Medidas e título', 'Trava'])
     const ficha = (titulo: string) => Array.from(container.querySelectorAll('.gr-ficha')).find((f) => f.querySelector('.gr-ficha__tit')?.textContent === titulo)
     const interruptores = Array.from(ficha('Trava')?.querySelectorAll('label.lb-switch') ?? []).map((l) => (l.textContent ?? '').trim())
     expect(interruptores).toEqual(['Travado', 'Oculto para jogadores'])
