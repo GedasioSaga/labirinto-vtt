@@ -4,23 +4,37 @@
  * fachada reexporta tudo, então importe de lá, como sempre.
  */
 
+import type { PassivaQueAnula } from '../../../lib/batalha/anulacaoNoGolpe'
 import type { SeloComARegra } from '../../../lib/batalha/condicoes'
 import type { CategoriaDoTeste } from '../../../lib/batalha/mecanica/pecas'
 import type { ResistenciaNoTeste } from '../../../lib/batalha/resiste'
 import type { Casa, Direcao, LadoDaMira, PegadaNaGrade } from '../../../lib/batalha/area'
 import type { SeloQueMudaOAlcance } from '../../../lib/batalha/alcance/condicoes'
 import type { MapaDoAlcance } from '../../../lib/batalha/alcance/quemEntra'
+import type { SeloQueMarca } from '../../../lib/batalha/marca'
+import type { ReducaoDoDano } from '../../../lib/batalha/reducaoDoDano'
 import type { CartaParaJogador, CombateParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
+import type { CortesDoDano } from '../../../regras/batalha/cortesDoDano'
 import type { RegraDaFicha } from '../../../regras/batalha/regraDaFicha'
 import type { AlvoNoContexto } from '../../../lib/batalha/requisitos/contexto'
 
 /** O selo do alvo como a mira o recebe: o do host, ou o do recorte com a regra que mora numa técnica (B34, `regraDaFicha`). */
-export type SeloNaMira = SeloComARegra & { regraDaFicha?: RegraDaFicha }
+export type SeloNaMira = SeloComARegra & SeloQueMarca & { regraDaFicha?: RegraDaFicha }
 
 /** B34: a condição que mexe no dano do golpe, para a mira. `incerta` = a tela não tem a regra dela: nenhum número é certo. */
-export type SeloQueAnula = SeloComARegra & { incerta?: true }
+export type SeloDoDano = SeloComARegra & { incerta?: true }
+
+/** B33: o que a ficha do alvo faz no dano, para quem a tem na mão. */
+export interface DanoDaFichaNaMira {
+  /** A forma ligada, a raça e a Determinação, como o golpe as lê. */
+  reducoes: readonly ReducaoDoDano[]
+  /** As passivas "Anula o dano" que podem valer agora, na ordem da ficha. */
+  passivas: readonly PassivaQueAnula[]
+  /** A forma que o próprio golpe vai ligar antes do dano: o corte dela só se sabe depois. */
+  ligaForma?: string
+}
 
 /**
  * Uma ficha que pode ser alvo, como a mira a lista. Unificação do combate U1
@@ -44,8 +58,16 @@ export interface AlvoNaMira {
    * Ausente = pode, ou quem monta não sabe os selos dele.
    */
   selosDoNaoAlvo?: readonly SeloComARegra[]
-  /** B27: as condições à vista neste alvo que anulam o dano (a Intangível), para a mira dizer "chega 0" (`anulaNaMira`). Ausente = nenhuma. */
-  selosQueAnulam?: readonly SeloQueAnula[]
+  /** B27, B33: as condições à vista nesta ficha que mexem no dano de um golpe, para a mira dizer quanto chega (`cortesNaMira`). Ausente = nenhuma. */
+  selosDoDano?: readonly SeloDoDano[]
+  /** B33: o que a ficha dele faz no dano. Ausente = nada, ou quem olha não a tem (e a mira não avisa). */
+  daFicha?: DanoDaFichaNaMira
+  /** B33: a forma ligada que a carta mostra a quem não tem a ficha: a mira não sabe o que ela faz, corte ela ou não. */
+  formaAVista?: string
+  /** B33: a marca que o golpe de quem age aproveita nesta ficha. Sem as `vezes` = só o golpe pronto diz se ela vale nele. */
+  marca?: { nome: string; vezes?: number }
+  /** B33: a parte do dano que vai para quem pôs a guarda. Ausente = ninguém guarda, ou quem olha não sabe (a condição avisa). */
+  guarda?: CortesDoDano['guarda']
   /** Kit magnético (lacuna 4): os nomes dos selos do alvo, para o "só em quem tem o selo ou a etiqueta". Ausente = não sei. */
   nomesDosSelos?: readonly string[]
   /**
@@ -104,6 +126,14 @@ export interface DadosDoAlvo {
   provocado?: string
   /** L4 (ACU 2): a Resiste que vale agora no alvo (`resistenciasDaFicha`). Ausente = não sei. */
   resistencias?: Partial<Record<CategoriaDoTeste, ResistenciaNoTeste>>
+  /** B33: o que a ficha dele faz no dano (`danoDaFichaNaMira`). Ausente = nada, ou não sei. */
+  daFicha?: DanoDaFichaNaMira
+  /** B33: a forma que a carta mostra, sem a ficha na mão. */
+  formaAVista?: string
+  /** B33: o personagem que bate, para a marca que só o dono dela aproveita. Ausente = não sei. */
+  quemBate?: string | null
+  /** B33: a guarda que vale agora no golpe de quem bate (`guardaNoAlvo`). Ausente = nenhuma, ou não sei. */
+  guarda?: CortesDoDano['guarda']
 }
 
 /** U1: o que a mira do recorte precisa para listar os alvos. */

@@ -2,7 +2,7 @@ import type { Ajuste } from '../ajusteDaFicha'
 import { numeroDaFicha, type Personagem } from '../personagem'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
-import { CARGA_MAX, MULTIPLICADOR_DA_CARGA, MULTIPLICADOR_DA_SURPRESA, MULTIPLICADOR_DO_CRITICO, PERFURACAO_MAX, PERFURACAO_MIN, type RolagemDaReacao, type SaidaDaReacao, type VantagemDoDado, type VantagemNaRolagem } from './combate'
+import { CARGA_MAX, DANO_MAX, MULTIPLICADOR_DA_CARGA, MULTIPLICADOR_DA_SURPRESA, MULTIPLICADOR_DO_CRITICO, PERFURACAO_MAX, PERFURACAO_MIN, type RolagemDaReacao, type SaidaDaReacao, type VantagemDoDado, type VantagemNaRolagem } from './combate'
 import { recursoDoEscudo } from './leituraDaFicha'
 
 /**
@@ -116,6 +116,11 @@ export function danoQueChega(base: number, carga: number, surpresa: boolean, dep
   const extras = (depois?.extras ?? []).reduce((produto, extra) => (Number.isFinite(extra) && extra > 0 ? produto * extra : produto), 1)
   const dividir = depois?.dividirPor !== undefined && Number.isInteger(depois.dividirPor) && depois.dividirPor > 1 ? depois.dividirPor : 1
   return Math.max(0, Math.floor((base * vezes * (surpresa ? MULTIPLICADOR_DA_SURPRESA : 1) * extras) / dividir))
+}
+
+/** O golpe que aproveita a marca do alvo: vezes o número dela, no teto do dano (a mesma conta no golpe e na mira). */
+export function danoComAMarca(dano: number, vezes: number): number {
+  return Math.min(DANO_MAX, dano * vezes)
 }
 
 /** O dano que cai na ficha depois da reação: para baixo, nunca negativo. */

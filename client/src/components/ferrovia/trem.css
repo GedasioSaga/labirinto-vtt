@@ -13,6 +13,11 @@
   pointer-events: none;
 }
 
+/* O menu das variantes abre nesta mesma faixa: por cima dele, o console levava o clique da opção. Fechou o menu, o console volta. */
+body:has(.lb-toolvariant-menu) .lb-trem-pe {
+  visibility: hidden;
+}
+
 .lb-trem {
   pointer-events: auto;
   display: grid;

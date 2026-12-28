@@ -7,7 +7,7 @@ import { golpeVale } from './valeEm'
 
 /**
  * O "TOMA 0" DAS CONDIÇÕES DO ALVO (a Intangível), numa conta só para o golpe (`anulacaoNoGolpe`) e para a mira
- * (`components/batalha/doMenu/anulaNaMira.ts`). B27, 28/12/2026: a mira prometia o dano inteiro em quem está Intangível.
+ * (`components/batalha/doMenu/cortesNaMira.ts`). B27, 28/12/2026: a mira prometia o dano inteiro em quem está Intangível.
  * Puro: não lê a ficha do alvo, só as condições que quem chama já vê.
  */
 

@@ -270,6 +270,14 @@ function peloNome(selo: SeloPeloNome): ComportamentoDoSelo | null {
   return selo.regras === undefined && selo.semRegra !== true ? comportamentoDoSelo(selo.nome) : null
 }
 
+/**
+ * O dano a mais (ou a menos) que o selo faz quem o tem receber, em %: a regra própria dele; sem ela e sem a congelada, a da de
+ * fábrica pelo nome (Vulnerável: +25). B33: o "só o nome" não lê a de fábrica (o golpe ainda cobrava os 25%).
+ */
+export function danoRecebidoDoSelo(selo: SeloComARegra): number {
+  return selo.regra?.danoRecebido ?? (selo.regra === undefined ? peloNome(selo)?.danoRecebido : undefined) ?? 0
+}
+
 /** Negativa ou positiva, pela condição do selo; `null` = selo comum (vale a natureza, como antes). */
 export function tipoDoSelo(selo: SeloPeloNome): TipoDaCondicao | null {
   return regrasDoSelo(selo)?.tipo ?? null

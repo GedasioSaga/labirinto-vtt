@@ -5,7 +5,6 @@
  */
 
 import { ALVOS_MAX } from '../../../lib/batalha/combate'
-import { dividirDano } from '../../../lib/batalha/area'
 import { corDoAlcance, type CorDoAlcance } from '../../../lib/batalha/alcance/cor'
 import type { AcaoDaMira } from '../../../lib/batalha/golpe'
 import type { AlvoNaMira, GolpeNaTela } from '../dadosDoMenu'
@@ -50,12 +49,11 @@ export function notaDaReacao(golpe: GolpeNaTela, semReacao: boolean, semDano: bo
   return NOTA_DA_REACAO
 }
 
-/** F2 (fatia F, Lua Incandescente): a nota do dano dividido ("71 ÷ 3 = 23 em cada"), com a mesma conta do host. */
-export function textoDoDanoDividido(base: number | null, alvos: number, teto: number): string {
-  const cada = base === null ? null : dividirDano(base, alvos, teto)
-  if (base === null || alvos < 1) return `O dano se divide entre os marcados (até ${teto}).`
-  if (cada === null) return `No máximo ${teto} alvos: desmarque ${alvos - teto}.`
-  return alvos === 1 ? `Um alvo só: toma ${base} (o dano se divide entre até ${teto}).` : `O dano se divide: ${base} ÷ ${alvos} = ${cada} em cada.`
+/** F2 (fatia F, Lua Incandescente): a nota do dano dividido. B33: a conta ("71 ÷ 3 = 23") está na linha de cada alvo, com o que mais entra nela. */
+export function textoDoDanoDividido(alvos: number, teto: number): string {
+  if (alvos < 1) return `O dano se divide entre os marcados (até ${teto}).`
+  if (alvos > teto) return `No máximo ${teto} alvos: desmarque ${alvos - teto}.`
+  return alvos === 1 ? `Um alvo só toma tudo (o dano se divide entre até ${teto}).` : `O dano se divide entre os ${alvos} marcados.`
 }
 
 /** Fase E do alcance: a cor das casas pelo classificador único; o golpe que dá dano pinta como o Atacar. */
