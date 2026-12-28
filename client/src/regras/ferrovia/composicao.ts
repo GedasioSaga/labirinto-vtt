@@ -4,7 +4,7 @@
  * dono aprovou. Pura; o mestre, o recorte e o desenho leem daqui.
  */
 import type { TipoDeVagao, Vagao } from '../../types/mapa/trens'
-import { lugarNoPercurso, type Percurso } from './percurso'
+import { lugarNoPercurso, type FaixaDoPercurso, type Percurso } from './percurso'
 import { BITOLA_DE_FABRICA } from './tabelas'
 
 /** Em casas, na bitola de fábrica da linha de carga; outra bitola escala o trem inteiro. */
@@ -137,16 +137,16 @@ export function sDentroDaLinha(percurso: Percurso, vagoes: readonly Vagao[], s: 
   return menor < folga ? s + folga - menor : s
 }
 
-/** O pedaço do carro que se vê de fora, da traseira (0) à frente (`PARTES_DO_CARRO`); `null` = ele inteiro no túnel. */
-export function parteAVista({ linha, escondido }: Percurso, pose: PoseDoVagao): readonly [number, number] | null {
-  if (escondido.length === 0) return [0, PARTES_DO_CARRO]
+/** O pedaço do carro fora destas faixas do percurso, da traseira (0) à frente (`PARTES_DO_CARRO`); `null` = ele inteiro dentro. */
+export function parteFora({ linha }: Percurso, faixas: readonly FaixaDoPercurso[], pose: PoseDoVagao): readonly [number, number] | null {
+  if (faixas.length === 0) return [0, PARTES_DO_CARRO]
   const sobra = pose.comprimento / 2 - pose.truque
   const rumo = pose.frente >= pose.tras ? 1 : -1
   const [de, ate] = [pose.tras - rumo * sobra, pose.frente + rumo * sobra]
   const dentro = (k: number): boolean => {
     const cru = de + ((ate - de) * k) / PARTES_DO_CARRO
     const s = linha.fechada ? ((cru % linha.total) + linha.total) % linha.total : cru
-    return escondido.some(([a, b]) => s >= a && s <= b)
+    return faixas.some(([a, b]) => s >= a && s <= b)
   }
   let melhor: readonly [number, number] | null = null
   for (let k = 0; k <= PARTES_DO_CARRO; k += 1) {

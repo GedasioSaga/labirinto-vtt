@@ -137,5 +137,13 @@ describe('o trem no fio da jogadora', () => {
     expect(aBordo.manda(passo, 22, true).outbound.map((o) => o.msg)).toEqual([{ type: 'token.move.rejected', reqId: 'r1', reason: 'no_trem' }])
     expect(aBordo.manda({ type: 'trem.descer', tokenId: 'ana' }, 22, true).outbound.map((o) => o.msg)).toEqual([{ type: 'trem.recusa', reason: 'andando' }])
     expect(Math.abs((aBordo.manda({ type: 'trem.descer', tokenId: 'ana' }, 22, false).applyMove?.y ?? 6 * G) - 6 * G)).toBeGreaterThanOrEqual(2 * G)
+
+    // O trem oculto passando por baixo dela não a prende: a recusa contaria que há um trem ali.
+    const semSaber = mesa({ map: mapa(linha(), ficha('ana', 20, 6)), passos: [22], trem: { ...TREM, secret: true } })
+    expect(JSON.stringify(semSaber.manda(passo, 22, true).outbound)).not.toContain('no_trem')
+
+    // O trem foi apagado (ou desfeito) com a Bia no túnel: a marca dele não vale mais, e a Ana volta a vê-la.
+    const semTrem = mesa({ map: mapa(linha(TUNEL), noMorro, {}, [bia('trem_apagado')]) })
+    expect(JSON.stringify(semTrem.fio)).toContain('bia')
   })
 })

@@ -5,16 +5,17 @@
  * num passo que põe a ficha e o trem juntos, e para guardar o lugar de vez em quando. Fora do Ctrl+Z, como os NPCs.
  *
  * O que as jogadoras veem sai do `mundoComOsTrens`; quem corta para cada uma é `net/sessao/trensNaSessao.ts`. Pausa da cena, pausa dos
- * NPCs e batalha congelam o trem na hora, e na volta ele arranca do zero.
+ * NPCs e batalha congelam o trem na hora, e na volta ele arranca do zero. Fora do editor (o menu) o relógio não anda.
  */
 import { create } from 'zustand'
 import type { HostScene, HostWorld } from '../net/hostSession'
 import { cabeNaLinha, pontasNoPercurso, posicionar, sDentroDaLinha } from '../regras/ferrovia/composicao'
-import { comAParteAVista, lugarDoTremNoMapa, lugarNoTunel, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
+import { comAParteAVista, lugarDoTremNoMapa, lugarEscondido, lugarNoTunel, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
 import { alcanceDoOlhar, folgaDoCarro, quemEstaNaFrente, type FichaNoCaminho } from '../regras/ferrovia/naFrente'
 import { daquiDoPercurso, type Percurso } from '../regras/ferrovia/percurso'
 import { lugarNoMapa, lugarNoTrem } from '../regras/ferrovia/quemVai'
 import { faltaAteOutroTrem, FREIO, passoDoTrem, tremParado, type EstadoDoTrem, type Marcha } from '../regras/ferrovia/trem'
+import { fichasNaCamadaDoJogador } from '../lib/nevoa/escondidoDosJogadores'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import type { MapData, Token, Trilho } from '../types/map'
 import type { Trem } from '../types/mapa/trens'
@@ -92,6 +93,10 @@ interface TrensState {
   /** O trem segue por cima de quem o parou, só desta vez. */
   deixarPassar: (tremId: string) => void
   darPasso: () => void
+  /** Todos param já, no lugar em que estão, e o mapa guarda esse lugar. O mestre os põe para andar de novo. */
+  pararTodos: () => void
+  /** O editor está na tela. Fora dele nenhum trem anda. */
+  definirNoEditor: (noEditor: boolean) => void
   reset: () => void
 }
 
@@ -99,6 +104,7 @@ export const chaveDoTrem = (sceneId: string, tremId: string): string => `${scene
 
 let relogio: ReturnType<typeof setTimeout> | null = null
 let ultimoTique: number | null = null
+let noEditor = true
 /** O que é só do relógio, por trem: não muda tela nenhuma. */
 interface Miudezas {
   gravarEm: number
@@ -155,12 +161,13 @@ function acertado(cena: CenaComTrem, trem: Trem, antes: TremVivo | undefined, ag
   const marchaDeAntes: Marcha = antes?.estado.marcha ?? 0
   const passouASozinho = trem.sozinho !== undefined && (antes === undefined || antes.trem.sozinho === undefined)
   const estado: EstadoDoTrem = mexido ? { ...tremParado(s, rumo), marcha: trem.sozinho === undefined ? 0 : 2 } : { ...antes.estado, s, rumo, marcha: passouASozinho && marchaDeAntes === 0 ? 2 : marchaDeAntes }
-  // Quem ia num vagão que saiu, ou que trocou de lugar na fila, é achado pelo vagão.
+  // Quem ia num vagão que saiu, ou que trocou de lugar na fila, é achado pelo vagão. O trem que ficou oculto larga a jogadora ali.
+  const ficam = new Set(trem.secret === true ? map.tokens.flatMap((t) => (deJogadora(t) ? [] : [t.id])) : map.tokens.map((t) => t.id))
   const bordo = mexido
     ? []
     : antes.bordo.flatMap((p) => {
         const vagao = trem.vagoes.findIndex((v) => v.id === antes.trem.vagoes[p.vagao]?.id)
-        return vagao < 0 ? [] : [{ ...p, vagao }]
+        return vagao < 0 || !ficam.has(p.tokenId) ? [] : [{ ...p, vagao }]
       })
   const { trilho, pos, sentido } = trem
   return {
@@ -181,12 +188,34 @@ function acertado(cena: CenaComTrem, trem: Trem, antes: TremVivo | undefined, ag
 
 const comoCena = (vivo: TremVivo): TremNaCena => ({ trem: vivo.trem, piso: vivo.percurso.piso, andando: vivo.estado.v > 0, quando: vivo.quando, carros: vivo.carros, bordo: vivo.bordo })
 
+const deJogadora = (t: Token): boolean => t.playerCharacter === true || useVidaStore.getState().fichasDosJogadores.has(t.id)
+
+/** O NPC vai no trem que as jogadoras não veem, e some com ele. A ficha de jogadora, não: levada, ela saberia do trem. */
+const podeIr = (t: Token, escondido: boolean): boolean => !escondido || !deJogadora(t)
+
 /** Quem vai em cima agora: o trem que anda tem a lista dele; do parado, a conta é do mapa. */
 export function quemVaiNoTrem(vivo: TremVivo, tokens: readonly Token[]): readonly QuemVai[] {
-  return vivo.estado.v > 0 ? vivo.bordo : quemEstaEmCima(tokens, comoCena(vivo), vivo.grid)
+  return vivo.estado.v > 0 ? vivo.bordo : quemEstaEmCima(tokens, comoCena(vivo), vivo.grid, podeIr)
 }
 
-const ocultaDosJogadores = (t: Token): boolean => t.hidden === true || t.secret === true
+/** Foi um trem da cena aberta que pôs a ficha onde ela está agora? */
+export function levadaPeloTrem({ id, x, y }: Pick<Token, 'id' | 'x' | 'y'>): boolean {
+  const cena = cenaAbertaDaVida()
+  for (const vivo of useTrensStore.getState().trens.values()) if (vivo.sceneId === cena && vivo.bordo.some((p) => p.tokenId === id && p.x === x && p.y === y)) return true
+  return false
+}
+
+/** As fichas que os jogadores podem ver, por mapa: nem escondida, nem secreta, nem numa camada que eles não veem. */
+const aVistaNoMapa = new WeakMap<MapData, ReadonlySet<string>>()
+
+function fichasAVista(map: MapData): ReadonlySet<string> {
+  let ids = aVistaNoMapa.get(map)
+  if (ids === undefined) {
+    ids = new Set(fichasNaCamadaDoJogador(map).flatMap((t) => (t.hidden === true || t.secret === true ? [] : [t.id])))
+    aVistaNoMapa.set(map, ids)
+  }
+  return ids
+}
 
 /** O que um tique muda no mapa de uma cena. Tudo absoluto: a mesma mudança entra em cada passo do desfazer. */
 interface MudancaDaCena {
@@ -194,6 +223,19 @@ interface MudancaDaCena {
   /** O trem do túnel em que a ficha está; `null` = saiu dele. */
   tunel: Map<string, string | null>
   trens: Map<string, TremVivo['guardado']>
+}
+
+const semMudanca = (): MudancaDaCena => ({ fichas: new Map(), tunel: new Map(), trens: new Map() })
+
+/** Põe na mudança o lugar de agora do trem e de quem vai nele, e devolve o vivo de acordo com o que o mapa vai ter. */
+function guardarOLugar(vivo: TremVivo, mudanca: MudancaDaCena): TremVivo {
+  const { percurso, trilhos, estado, grid, carros, trem } = vivo
+  const daqui = daquiDoPercurso(percurso, trilhos, estado.s, estado.rumo, grid)
+  if (daqui === null) return vivo
+  mudanca.trens.set(trem.id, daqui)
+  const bordo = vivo.bordo.map((p) => ({ ...p, ...lugarNoMapa(carros[p.vagao], p, grid) }))
+  for (const { tokenId, x, y } of bordo) mudanca.fichas.set(tokenId, { x, y })
+  return { ...vivo, bordo, guardado: daqui, trem: { ...trem, ...daqui } }
 }
 
 function comAMudanca(map: MapData, { fichas, tunel, trens }: MudancaDaCena): MapData {
@@ -228,7 +270,8 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
   const antes = vivo.estado
   let { bordo, bloqueio } = vivo
   if (antes.v > 0) bordo = quemMudouDeLugar(vivo, map.tokens, m)
-  const aBordo = new Set((antes.v > 0 ? bordo : quemEstaEmCima(map.tokens, comoCena(vivo), grid)).map((p) => p.tokenId))
+  const aBordo = new Set((antes.v > 0 ? bordo : quemVaiNoTrem(vivo, map.tokens)).map((p) => p.tokenId))
+  const aVista = fichasAVista(map)
   const lado = antes.rumo * antes.dir === 1 ? 1 : -1
   const daPiso = map.tokens.filter((t) => pisoDe(t) === percurso.piso && !aBordo.has(t.id))
   const comoObstaculo = (t: Token): FichaNoCaminho => ({ id: t.id, x: t.x, y: t.y, raio: (t.size * grid) / 2 })
@@ -246,7 +289,7 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
   if ((querAndar || antes.v > 0) && ponta !== undefined) {
     const alcance = alcanceDoOlhar(Math.max(antes.v, 1), FREIO)
     // Quem está no túnel, ou em cima dele, não está no caminho: por cima do trilho há o morro.
-    const fichas = trem.passa === true ? [] : daPiso.filter((t) => !ocultaDosJogadores(t) && t.noTunel === undefined && !m.deixados.has(t.id)).map(comoObstaculo)
+    const fichas = trem.passa === true ? [] : daPiso.filter((t) => aVista.has(t.id) && t.noTunel === undefined && !m.deixados.has(t.id)).map(comoObstaculo)
     const achou = quemEstaNaFrente(percurso, ponta, antes.rumo, lado, fichas.filter((f) => !noMorro(vivo, f)), alcance, grid)
     if (achou !== null) {
       falta = achou.falta
@@ -280,7 +323,7 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
   const { estado, fatos } = passoDoTrem(antes, { vagoes: trem.vagoes, velocidade: trem.velocidade, ...(trem.sozinho === undefined ? {} : { esperaS: trem.sozinho.esperaS }) }, percurso, dt, falta, grid)
   if (fatos.includes('partiu')) {
     // Quem está em cima na partida vai junto.
-    bordo = quemEstaEmCima(map.tokens, comoCena(vivo), grid).flatMap((p): Passageiro[] => {
+    bordo = quemEstaEmCima(map.tokens, comoCena(vivo), grid, podeIr).flatMap((p): Passageiro[] => {
       const t = map.tokens.find((f) => f.id === p.tokenId)
       return t === undefined ? [] : [{ ...p, x: t.x, y: t.y }]
     })
@@ -293,8 +336,8 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
   const passouPor: Token[] = []
   if (estado.v > 0) {
     for (const t of daPiso) {
-      if (!ocultaDosJogadores(t)) continue
-      const emCima = menorFolga(carros, comoObstaculo(t)) <= 0
+      if (aVista.has(t.id)) continue
+      const emCima = menorFolga(carros, comoObstaculo(t)) <= 0 && !noMorro(vivo, t)
       if (emCima && !m.porCima.has(t.id)) passouPor.push(t)
       if (emCima) m.porCima.add(t.id)
       else m.porCima.delete(t.id)
@@ -307,7 +350,7 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
 
 /** A ficha em pé em cima do morro do túnel não está no trilho. */
 function noMorro({ percurso, grid }: TremVivo, ficha: { x: number; y: number }): boolean {
-  if (percurso.escondido.length === 0) return false
+  if (percurso.tunel.length === 0) return false
   const { xy, s } = percurso.linha
   let melhor = Infinity
   let aqui = 0
@@ -315,17 +358,20 @@ function noMorro({ percurso, grid }: TremVivo, ficha: { x: number; y: number }):
     const d = Math.hypot(xy[i * 2] - ficha.x, xy[i * 2 + 1] - ficha.y)
     if (d < melhor) [melhor, aqui] = [d, s[i]]
   }
-  return melhor < 4 * grid && percurso.escondido.some(([a, b]) => aqui >= a && aqui <= b)
+  return melhor < 4 * grid && percurso.tunel.some(([a, b]) => aqui >= a && aqui <= b)
 }
 
 /** O mestre pegou alguém do vagão, ou pôs alguém em cima dele, com o trem andando. */
 function quemMudouDeLugar(vivo: TremVivo, tokens: readonly Token[], m: Miudezas): readonly Passageiro[] {
   if (tokens === m.fichas) return vivo.bordo
-  const { carros, grid, percurso } = vivo
+  const { carros, grid, percurso, trem } = vivo
   const porId = new Map(tokens.map((t) => [t.id, t]))
   const caiuEm = (t: Token): Passageiro | null => {
     const lugar = pisoDe(t) === percurso.piso ? lugarNoTrem(carros, t, grid) : null
-    return lugar === null || lugarNoTunel(carros[lugar.vagao], lugar.frente, grid) ? null : { tokenId: t.id, ...lugar, x: t.x, y: t.y }
+    if (lugar === null) return null
+    const carro = carros[lugar.vagao]
+    if (lugarNoTunel(carro, lugar.frente, grid) || !podeIr(t, lugarEscondido(trem, carro, lugar.frente, grid))) return null
+    return { tokenId: t.id, ...lugar, x: t.x, y: t.y }
   }
   let mudou = false
   const ficam = vivo.bordo.flatMap((p) => {
@@ -361,6 +407,62 @@ export const useTrensStore = create<TrensState>()((set, get) => {
       return { ...vivo, estado: { ...vivo.estado, marcha: marcha === 0 ? 0 : marcha === 1 ? 1 : 2, espera: passo === 1 ? vivo.estado.espera : null } }
     })
   const tocarApito = (sceneId: string, tremId: string, doMestre: boolean): void => set((s) => ({ apito: { n: (s.apito?.n ?? 0) + 1, sceneId, tremId, doMestre } }))
+  /** Um tique de todos os trens. `parar`: em vez de andar, eles param onde estão e o mapa guarda o lugar. */
+  const tique = (parar: boolean): void => {
+    const agora = Date.now()
+    const dt = Math.min(MAIOR_PASSO_S, ultimoTique === null ? TIQUE_DO_TREM_MS / 1000 : Math.max(0, (agora - ultimoTique) / 1000))
+    ultimoTique = agora
+    const deAntes = get().trens
+    const novos = new Map<string, TremVivo>()
+    const mudancas: { sceneId: string; mudanca: MudancaDaCena }[] = []
+    const apitos: { sceneId: string; tremId: string }[] = []
+    for (const cena of cenasQueAndam()) {
+      const { sceneId, map } = cena
+      const parada = parar || cenaParada(sceneId, map)
+      const mudanca = semMudanca()
+      const marcados = new Map<string, string>()
+      const vivos = (map.trens ?? []).flatMap((trem) => acertado(cena, trem, deAntes.get(chaveDoTrem(sceneId, trem.id)), agora) ?? [])
+      for (const comeco of vivos) {
+        const { trem, grid } = comeco
+        const chave = chaveDoTrem(sceneId, trem.id)
+        const m = miudezasDe(chave, map.tokens)
+        let vivo = comeco
+        if (parada) {
+          if (vivo.estado.v > 0) vivo = { ...vivo, estado: { ...vivo.estado, v: 0 }, sDeAntes: vivo.estado.s, quando: agora, bordo: quemMudouDeLugar(vivo, map.tokens, m) }
+          if (parar) vivo = { ...vivo, estado: { ...vivo.estado, marcha: 0, invertendo: false, espera: null }, bloqueio: null }
+        } else {
+          const outros = vivos.flatMap((o) => (o.trem.id !== trem.id && o.percurso === vivo.percurso ? [novos.get(chaveDoTrem(sceneId, o.trem.id)) ?? o] : []))
+          const passo = andar(vivo, map, outros, dt, agora, m)
+          vivo = passo.vivo
+          if (passo.apitou) apitos.push({ sceneId, tremId: trem.id })
+          for (const t of passo.passouPor) useToastStore.getState().push('info', `O trem passou por ${t.name}, que está oculto. Os jogadores não souberam.`)
+        }
+        const parou = comeco.estado.v > 0 && vivo.estado.v === 0
+        const vai = vivo.estado.v > 0 || parou
+        const levando = vai ? vivo.bordo : quemVaiNoTrem(vivo, map.tokens)
+        const jaIa = new Set(map.tokens.flatMap((t) => (t.noTunel === trem.id ? [t.id] : [])))
+        // O NPC posto num trem parado que as jogadoras não veem só some da vista delas quando parte: sumir antes contaria que há algo ali.
+        const noTunel = new Set(levando.flatMap((p) => ((vai || jaIa.has(p.tokenId)) && lugarEscondido(trem, vivo.carros[p.vagao], p.frente, grid) ? [p.tokenId] : [])))
+        for (const id of noTunel) marcados.set(id, trem.id)
+        const mudouOTunel = levando.some((p) => noTunel.has(p.tokenId) !== jaIa.has(p.tokenId))
+        const intervalo = vivo.bordo.length > 0 ? PASSO_DE_QUEM_VAI_MS : GUARDAR_O_LUGAR_MS
+        if (vai && (parou || mudouOTunel || agora >= m.gravarEm)) {
+          m.gravarEm = agora + intervalo - TIQUE_DO_TREM_MS / 2
+          vivo = guardarOLugar(vivo, mudanca)
+        }
+        novos.set(chave, vivo)
+        m.fichas = map.tokens
+      }
+      for (const t of map.tokens) if (t.noTunel !== marcados.get(t.id)) mudanca.tunel.set(t.id, marcados.get(t.id) ?? null)
+      if (mudanca.fichas.size + mudanca.tunel.size + mudanca.trens.size > 0) mudancas.push({ sceneId, mudanca })
+    }
+    for (const chave of [...miudezas.keys()]) if (!novos.has(chave)) miudezas.delete(chave)
+    // A viagem sai antes do mapa: quem assina o mapa lê os carros já no lugar em que as fichas entram.
+    if (novos.size !== deAntes.size || [...novos].some(([chave, vivo]) => deAntes.get(chave) !== vivo)) set({ trens: novos })
+    for (const { sceneId, mudanca } of mudancas) gravarNaCena(sceneId, mudanca)
+    guardarOsLargados([...deAntes].flatMap(([chave, vivo]) => (novos.has(chave) ? [] : [vivo])))
+    for (const { sceneId, tremId } of apitos) tocarApito(sceneId, tremId, false)
+  }
   return {
     trens: new Map(),
     pausadas: new Set(),
@@ -382,74 +484,17 @@ export const useTrensStore = create<TrensState>()((set, get) => {
         if (vivo.bloqueio !== null) miudezas.get(chaveDoTrem(vivo.sceneId, tremId))?.deixados.set(vivo.bloqueio.tokenId, false)
         return { ...vivo, bloqueio: null }
       }),
-    darPasso: () => {
-      const agora = Date.now()
-      const dt = Math.min(MAIOR_PASSO_S, ultimoTique === null ? TIQUE_DO_TREM_MS / 1000 : Math.max(0, (agora - ultimoTique) / 1000))
-      ultimoTique = agora
-      const deAntes = get().trens
-      const novos = new Map<string, TremVivo>()
-      const mudancas: { sceneId: string; mudanca: MudancaDaCena }[] = []
-      const apitos: { sceneId: string; tremId: string }[] = []
-      for (const cena of cenasQueAndam()) {
-        const { sceneId, map } = cena
-        const parada = cenaParada(sceneId, map)
-        const mudanca: MudancaDaCena = { fichas: new Map(), tunel: new Map(), trens: new Map() }
-        const marcados = new Map<string, string>()
-        const vivos = (map.trens ?? []).flatMap((trem) => {
-          const vivo = acertado(cena, trem, deAntes.get(chaveDoTrem(sceneId, trem.id)), agora)
-          return vivo === null ? [] : [{ vivo, novo: !deAntes.has(chaveDoTrem(sceneId, trem.id)) }]
-        })
-        for (const { vivo: comeco, novo } of vivos) {
-          const { trem, grid } = comeco
-          const chave = chaveDoTrem(sceneId, trem.id)
-          const m = miudezasDe(chave, map.tokens)
-          let vivo = comeco
-          if (parada) {
-            if (vivo.estado.v > 0) vivo = { ...vivo, estado: { ...vivo.estado, v: 0 }, sDeAntes: vivo.estado.s, quando: agora, bordo: quemMudouDeLugar(vivo, map.tokens, m) }
-          } else {
-            const outros = vivos.flatMap(({ vivo: o }) => (o.trem.id !== trem.id && o.percurso === vivo.percurso ? [novos.get(chaveDoTrem(sceneId, o.trem.id)) ?? o] : []))
-            const passo = andar(vivo, map, outros, dt, agora, m)
-            vivo = passo.vivo
-            if (passo.apitou) apitos.push({ sceneId, tremId: trem.id })
-            for (const t of passo.passouPor) useToastStore.getState().push('info', `O trem passou por ${t.name}, que está oculto. Os jogadores não souberam.`)
-          }
-          const parou = comeco.estado.v > 0 && vivo.estado.v === 0
-          const vai = vivo.estado.v > 0 || parou
-          const levando = vai ? vivo.bordo : quemEstaEmCima(map.tokens, comoCena(vivo), grid, novo)
-          const noTunel = new Set(levando.flatMap((p) => (lugarNoTunel(vivo.carros[p.vagao], p.frente, grid) ? [p.tokenId] : [])))
-          for (const id of noTunel) marcados.set(id, trem.id)
-          const mudouOTunel = levando.some((p) => noTunel.has(p.tokenId) !== (map.tokens.find((t) => t.id === p.tokenId)?.noTunel === trem.id))
-          const intervalo = vivo.bordo.length > 0 ? PASSO_DE_QUEM_VAI_MS : GUARDAR_O_LUGAR_MS
-          if (vai && (parou || mudouOTunel || agora >= m.gravarEm)) {
-            m.gravarEm = agora + intervalo - TIQUE_DO_TREM_MS / 2
-            const daqui = daquiDoPercurso(vivo.percurso, vivo.trilhos, vivo.estado.s, vivo.estado.rumo, grid)
-            if (daqui !== null) {
-              mudanca.trens.set(trem.id, daqui)
-              const bordo = vivo.bordo.map((p) => ({ ...p, ...lugarNoMapa(vivo.carros[p.vagao], p, grid) }))
-              for (const { tokenId, x, y } of bordo) mudanca.fichas.set(tokenId, { x, y })
-              vivo = { ...vivo, bordo, guardado: daqui, trem: { ...trem, ...daqui } }
-            }
-          }
-          novos.set(chave, vivo)
-          m.fichas = map.tokens
-        }
-        for (const t of map.tokens) if (t.noTunel !== marcados.get(t.id)) mudanca.tunel.set(t.id, marcados.get(t.id) ?? null)
-        if (mudanca.fichas.size + mudanca.tunel.size + mudanca.trens.size > 0) mudancas.push({ sceneId, mudanca })
-      }
-      for (const chave of [...miudezas.keys()]) if (!novos.has(chave)) miudezas.delete(chave)
-      // A viagem sai antes do mapa: quem assina o mapa lê os carros já no lugar em que as fichas entram.
-      if (novos.size !== deAntes.size || [...novos].some(([chave, vivo]) => deAntes.get(chave) !== vivo)) set({ trens: novos })
-      for (const { sceneId, mudanca } of mudancas) {
-        mudarNaCena(sceneId, (map) => comAMudanca(map, mudanca))
-        const map = cenasDaVida().find((c) => c.sceneId === sceneId)?.map
-        if (map !== undefined) aceitarOMapa(sceneId, map)
-      }
-      for (const { sceneId, tremId } of apitos) tocarApito(sceneId, tremId, false)
+    darPasso: () => tique(false),
+    pararTodos: () => tique(true),
+    definirNoEditor: (agora) => {
+      noEditor = agora
+      acertarRelogio()
     },
+    // As cenas pausadas ficam: são da sala, que segue aberta, e quem as conta é `doApp/vigiaDosTrens.tsx`.
     reset: () => {
       miudezas.clear()
       ultimoTique = null
-      set({ trens: new Map(), apito: null, aberto: null, pausadas: new Set() })
+      set({ trens: new Map(), apito: null, aberto: null })
       acertarRelogio()
     },
   }
@@ -468,8 +513,29 @@ function aceitarOMapa(sceneId: string, map: MapData): void {
   useTrensStore.setState({ trens })
 }
 
+function gravarNaCena(sceneId: string, mudanca: MudancaDaCena): void {
+  mudarNaCena(sceneId, (map) => comAMudanca(map, mudanca))
+  const map = cenasDaVida().find((c) => c.sceneId === sceneId)?.map
+  if (map !== undefined) aceitarOMapa(sceneId, map)
+}
+
+/** O trem que ia andando quando o relógio o largou (a cena ficou sem ninguém, o mestre saiu) fica no mapa onde estava, e não onde foi gravado há até 5 s. */
+function guardarOsLargados(largados: readonly TremVivo[]): void {
+  for (const vivo of largados) {
+    if (vivo.estado.v === 0) continue
+    const map = cenasDaVida().find((c) => c.sceneId === vivo.sceneId)?.map
+    const noMapa = map?.trens?.find((t) => t.id === vivo.trem.id)
+    // Linha mudada, ou trem posto noutro lugar: o mapa sabe mais do que a viagem.
+    if (map === undefined || noMapa === undefined || map.trilhos !== vivo.trilhos || !mesmoLugar(vivo.guardado, noMapa)) continue
+    const mudanca = semMudanca()
+    const bordo = vivo.bordo.filter((p) => map.tokens.some((t) => t.id === p.tokenId && t.x === p.x && t.y === p.y))
+    guardarOLugar({ ...vivo, bordo }, mudanca)
+    gravarNaCena(vivo.sceneId, mudanca)
+  }
+}
+
 function acertarRelogio(): void {
-  const correr = cenasQueAndam().length > 0
+  const correr = noEditor && cenasQueAndam().length > 0
   if (correr && relogio === null) {
     ultimoTique = null
     armar()
@@ -477,7 +543,9 @@ function acertarRelogio(): void {
   if (!correr && relogio !== null) {
     clearTimeout(relogio)
     relogio = null
-    if (useTrensStore.getState().trens.size > 0) useTrensStore.setState({ trens: new Map() })
+    const largados = [...useTrensStore.getState().trens.values()]
+    if (largados.length > 0) useTrensStore.setState({ trens: new Map() })
+    guardarOsLargados(largados)
   }
 }
 
@@ -488,6 +556,16 @@ function armar(): void {
     if (relogio === este) armar()
   }, TIQUE_DO_TREM_MS)
   relogio = este
+}
+
+/** O mapa da cena aberta com cada trem onde ele está agora: o lugar gravado do que anda é de até 5 s atrás. */
+export function mapaComOsTrensDeAgora(map: MapData): MapData {
+  const mudanca = semMudanca()
+  for (const { id } of map.trens ?? []) {
+    const vivo = useTrensStore.getState().trens.get(chaveDoTrem(cenaAbertaDaVida(), id))
+    if (vivo !== undefined && vivo.estado.v > 0) guardarOLugar({ ...vivo, bordo: [] }, mudanca)
+  }
+  return comAMudanca(map, mudanca)
 }
 
 /** Os trens de cada mapa que o relógio não anda, já no lugar: a cena é a mesma enquanto o mapa for o mesmo. */

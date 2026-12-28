@@ -15,11 +15,15 @@ export interface PedacoDoPercurso {
   invertido: boolean
 }
 
+export type FaixaDoPercurso = readonly [number, number]
+
 export interface Percurso {
   linha: LinhaDoTrilho
   pedacos: readonly PedacoDoPercurso[]
-  /** Onde ninguém de fora vê o trem, em px ao longo do percurso: os túneis e as linhas ocultas dos jogadores. */
-  escondido: readonly (readonly [number, number])[]
+  /** Onde há morro por cima, em px ao longo do percurso: quem está ali em pé não está no trilho nem no vagão. */
+  tunel: readonly FaixaDoPercurso[]
+  /** Onde as jogadoras não veem o trem: os túneis e as linhas ocultas. Sem linha oculta, a mesma lista de `tunel`. */
+  escondido: readonly FaixaDoPercurso[]
   bitola: number
   piso: number
 }
@@ -90,15 +94,18 @@ function corrente(trilhos: readonly Trilho[], inicial: Trilho, grid: number): { 
 
 function juntar({ passos, fechada }: { passos: Passo[]; fechada: boolean }, grid: number): Percurso {
   const { bitola, piso = 0 } = passos[0].trilho
-  const escondido: [number, number][] = []
+  const tunel: FaixaDoPercurso[] = []
+  const ocultas: FaixaDoPercurso[] = []
   const esconder = (trilho: Trilho, linha: LinhaDoTrilho, noPercurso: (s: number) => number): void => {
-    const faixas = trilho.secret === true ? [[0, linha.total]] : (trilho.trechos ?? []).flatMap((t) => (t.jeito === 'tunel' ? [[sDaPos(linha, t.de), sDaPos(linha, t.ate)]] : []))
-    for (const [a, b] of faixas) escondido.push([Math.min(noPercurso(a), noPercurso(b)), Math.max(noPercurso(a), noPercurso(b))])
+    const faixa = (a: number, b: number): FaixaDoPercurso => [Math.min(noPercurso(a), noPercurso(b)), Math.max(noPercurso(a), noPercurso(b))]
+    if (trilho.secret === true) ocultas.push(faixa(0, linha.total))
+    for (const { jeito, de, ate } of trilho.trechos ?? []) if (jeito === 'tunel') tunel.push(faixa(sDaPos(linha, de), sDaPos(linha, ate)))
   }
+  const faixas = (): Pick<Percurso, 'tunel' | 'escondido'> => ({ tunel, escondido: ocultas.length === 0 ? tunel : [...tunel, ...ocultas] })
   const primeira = linhaDoTrilho(passos[0].trilho, grid)
   if (passos.length === 1 && (primeira.fechada || !fechada)) {
     esconder(passos[0].trilho, primeira, (s) => s)
-    return { linha: primeira, pedacos: [{ id: passos[0].trilho.id, de: 0, ate: primeira.total, invertido: false }], escondido, bitola, piso }
+    return { linha: primeira, pedacos: [{ id: passos[0].trilho.id, de: 0, ate: primeira.total, invertido: false }], ...faixas(), bitola, piso }
   }
   const xy: number[] = []
   const s: number[] = []
@@ -132,7 +139,7 @@ function juntar({ passos, fechada }: { passos: Passo[]; fechada: boolean }, grid
   }
   const total = s[s.length - 1] ?? 0
   // A régua do percurso é a própria distância: `pos` só fala de uma linha.
-  return { linha: { xy, s, ang, pos: s, total, fechada, fim: total }, pedacos, escondido, bitola, piso }
+  return { linha: { xy, s, ang, pos: s, total, fechada, fim: total }, pedacos, ...faixas(), bitola, piso }
 }
 
 /** O mesmo percurso para todas as linhas dele, enquanto a lista de linhas for a mesma. */

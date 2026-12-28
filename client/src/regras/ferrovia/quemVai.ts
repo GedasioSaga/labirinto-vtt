@@ -1,8 +1,8 @@
 /**
- * QUEM VAI NO TREM (28/12/2026): estar em cima do vagão é estar a bordo. Não há campo na ficha nem lista gravada: o lugar dela no carro
- * (para a frente e para o lado, em casas) é conta, e com o trem andando ele vira o lugar no mapa. Pura.
+ * QUEM VAI NO TREM (28/12/2026): estar em cima do vagão é estar a bordo. Não há lista gravada: o lugar da ficha no carro (para a frente e
+ * para o lado, em casas) é conta, e com o trem andando ele vira o lugar no mapa. A ficha só leva a marca de quem vai no túnel. Pura.
  */
-import type { MapData, RegionPoint } from '../../types/map'
+import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { PoseDoVagao } from './composicao'
 
 export interface LugarNoVagao {
@@ -38,12 +38,20 @@ export function lugarNoMapa(carro: Pick<Carro, 'x' | 'y' | 'ang'>, { frente, lad
   return { x: carro.x + (c * frente - s * lado) * grid, y: carro.y + (s * frente + c * lado) * grid }
 }
 
+/**
+ * O trem em que esta ficha vai por dentro do túnel. A marca (`Token.noTunel`) de um trem que a cena não tem mais (apagado, desfeito, ou a
+ * ficha mudou de cena) não vale: presa a ela, a jogadora ficaria invisível e quase cega sem nada na tela que o explicasse.
+ */
+export const tunelDaFicha = ({ trens }: Pick<MapData, 'trens'>, { noTunel }: Pick<Token, 'noTunel'>): string | undefined =>
+  noTunel !== undefined && trens?.some((t) => t.id === noTunel) === true ? noTunel : undefined
+
 /** Quem vai dentro do túnel enxerga até aqui, em casas. */
 const VISAO_NO_TUNEL = 3
 
-/** Os limites da visão da cena com o de quem está no túnel (`Token.noTunel`). Ninguém nele: a mesma lista. */
-export function noTunelVePouco({ tokens, grid }: Pick<MapData, 'tokens' | 'grid'>, limites: ReadonlyMap<string, number>): ReadonlyMap<string, number> {
-  const dentro = tokens.filter((t) => t.noTunel !== undefined)
+/** Os limites da visão da cena com o de quem está no túnel. Ninguém nele: a mesma lista. */
+export function noTunelVePouco(map: Pick<MapData, 'tokens' | 'grid' | 'trens'>, limites: ReadonlyMap<string, number>): ReadonlyMap<string, number> {
+  const { tokens, grid } = map
+  const dentro = map.trens === undefined ? [] : tokens.filter((t) => tunelDaFicha(map, t) !== undefined)
   if (dentro.length === 0) return limites
   const novos = new Map(limites)
   for (const { id } of dentro) novos.set(id, Math.min(VISAO_NO_TUNEL * grid, limites.get(id) ?? Infinity))

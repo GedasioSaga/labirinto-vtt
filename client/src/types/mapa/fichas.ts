@@ -423,8 +423,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    */
   falaPor?: CausaDaFala
   /**
-   * O trem em que a ficha passa por dentro de um túnel (28/12/2026, `stores/trensStore.ts`): só quem vai no mesmo trem a vê, e ela
-   * enxerga pouco. Da sessão: não vai ao arquivo nem ao jogador. Ausente = fora de túnel.
+   * O trem em que a ficha vai por onde as jogadoras não o veem, o túnel ou a linha oculta (28/12/2026, `stores/trensStore.ts`): só quem
+   * vai no mesmo trem a vê, e ela enxerga pouco. Não vai ao jogador. Leia por `tunelDaFicha`, que ignora a de um trem que já não há.
    */
   noTunel?: string
   /** Token não pode ser movido/editado. `undefined` === false (comportamento

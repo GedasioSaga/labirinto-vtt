@@ -5,7 +5,7 @@
 import type { MapData, Token } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { cabeNaLinha, PARTES_DO_CARRO, parteAVista, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
+import { cabeNaLinha, PARTES_DO_CARRO, parteFora, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
 import { noPercurso, percursoDoTrem, type Percurso } from './percurso'
 import { lugarNoTrem, type LugarNoVagao } from './quemVai'
 
@@ -13,9 +13,14 @@ export interface QuemVai extends LugarNoVagao {
   tokenId: string
 }
 
+/** De que parte a que parte do carro (0 = traseira, `PARTES_DO_CARRO` = frente); `null` = nenhuma. */
+type ParteDoCarro = readonly [number, number] | null
+
 export interface CarroNaCena extends PoseDoVagao {
-  /** De que parte a que parte (0 = traseira, `PARTES_DO_CARRO` = frente) ele está fora do túnel; `null` = inteiro dentro. */
-  parte: readonly [number, number] | null
+  /** O que uma jogadora pode ver dele: fora do túnel e da linha oculta. */
+  parte: ParteDoCarro
+  /** O que não tem morro por cima. */
+  semMorro: ParteDoCarro
 }
 
 export interface TremNaCena {
@@ -28,26 +33,40 @@ export interface TremNaCena {
   bordo: readonly QuemVai[]
 }
 
-export const comAParteAVista = (percurso: Percurso, poses: readonly PoseDoVagao[]): CarroNaCena[] => poses.map((pose) => ({ ...pose, parte: parteAVista(percurso, pose) }))
+export const comAParteAVista = (percurso: Percurso, poses: readonly PoseDoVagao[]): CarroNaCena[] =>
+  poses.map((pose) => {
+    const semMorro = parteFora(percurso, percurso.tunel, pose)
+    return { ...pose, semMorro, parte: percurso.escondido === percurso.tunel ? semMorro : parteFora(percurso, percurso.escondido, pose) }
+  })
 
-/** Este lugar do carro está dentro do túnel? */
-export function lugarNoTunel(carro: CarroNaCena, frente: number, grid: number): boolean {
-  if (carro.parte === null) return true
+function foraDaParte(parte: ParteDoCarro, carro: PoseDoVagao, frente: number, grid: number): boolean {
+  if (parte === null) return true
   const k = ((frente * grid) / carro.comprimento + 0.5) * PARTES_DO_CARRO
-  return k < carro.parte[0] || k > carro.parte[1]
+  return k < parte[0] || k > parte[1]
 }
 
+/** Este lugar do carro tem morro por cima? */
+export const lugarNoTunel = (carro: CarroNaCena, frente: number, grid: number): boolean => foraDaParte(carro.semMorro, carro, frente, grid)
+
+/** As jogadoras não têm como ver este lugar do trem: ele está oculto, ou ali é túnel ou linha oculta. */
+export const lugarEscondido = ({ secret }: Pick<Trem, 'secret'>, carro: CarroNaCena, frente: number, grid: number): boolean => secret === true || foraDaParte(carro.parte, carro, frente, grid)
+
 /**
- * Quem está em cima do trem PARADO. Dentro do túnel só conta quem já ia nele (`Token.noTunel`): a ficha em pé no morro, por cima do
- * trem escondido, não vai junto. `todos` conta também essa: é a cena que abre, em que a marca ainda não foi posta.
+ * Quem está em cima do trem PARADO. Dentro do túnel só conta quem já ia nele (`Token.noTunel`): a ficha em pé no morro não está no vagão.
+ * `podeIr` responde por quem está num lugar do trem que as jogadoras não veem (`escondido`); sem ele, ninguém: levada por um trem que não
+ * vê, a jogadora saberia dele.
  */
-export function quemEstaEmCima(tokens: readonly Token[], trem: Pick<TremNaCena, 'trem' | 'piso' | 'carros'>, grid: number, todos = false): QuemVai[] {
+export function quemEstaEmCima(tokens: readonly Token[], trem: Pick<TremNaCena, 'trem' | 'piso' | 'carros'>, grid: number, podeIr: (t: Token, escondido: boolean) => boolean = (_t, escondido) => !escondido): QuemVai[] {
   return tokens.flatMap((t) => {
     if (pisoDe(t) !== trem.piso) return []
     const lugar = lugarNoTrem(trem.carros, t, grid)
     if (lugar === null) return []
-    const conta = todos || t.noTunel === trem.trem.id || !lugarNoTunel(trem.carros[lugar.vagao], lugar.frente, grid)
-    return conta ? [{ tokenId: t.id, ...lugar }] : []
+    const carro = trem.carros[lugar.vagao]
+    const jaIa = t.noTunel === trem.trem.id
+    if (!jaIa && lugarNoTunel(carro, lugar.frente, grid)) return []
+    // Quem já ia sabe do trem, a não ser que ele inteiro tenha ficado oculto.
+    const escondido = jaIa ? trem.trem.secret === true : lugarEscondido(trem.trem, carro, lugar.frente, grid)
+    return podeIr(t, escondido) ? [{ tokenId: t.id, ...lugar }] : []
   })
 }
 

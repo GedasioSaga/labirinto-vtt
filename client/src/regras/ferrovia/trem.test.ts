@@ -1,14 +1,16 @@
 /**
  * O TREM NOS TRILHOS (28/12/2026): em 200 viagens sorteadas (a volta, o vai e volta e as linhas emendadas), nenhum engate estica, ninguém
- * cai do vagão, nada salta e o trem para antes de quem está no trilho.
+ * cai do vagão, nada salta e o trem para antes de quem está no trilho. E um trem não é posto dentro de outro.
  */
 import { describe, expect, it } from 'vitest'
-import type { RegionPoint } from '../../types/map'
+import { createEmptyMap } from '../../lib/mapFactory'
+import type { MapData, RegionPoint } from '../../types/map'
 import type { Trilho } from '../../types/mapa/ferrovia'
-import type { TipoDeVagao, Vagao } from '../../types/mapa/trens'
+import type { TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
 import { linhaQueOTremPede, pontasDoCarro, posicionar, sDentroDaLinha } from './composicao'
 import { alcanceDoOlhar, folgaDoCarro, quemEstaNaFrente } from './naFrente'
 import { daquiDoPercurso, lugarNoPercurso, noPercurso, percursoDoTrem, type Percurso } from './percurso'
+import { lugarComEstesVagoes, lugarParaOTrem } from './porNaLinha'
 import { lugarNoMapa, lugarNoTrem } from './quemVai'
 import { FREIO, MARCHAS, passoDoTrem, tremParado, type EstadoDoTrem, type Marcha } from './trem'
 
@@ -157,5 +159,18 @@ describe('o trem nos trilhos', () => {
     expect(paradas.length).toBeGreaterThan(150)
     expect(Math.min(...paradas)).toBeGreaterThanOrEqual(0.2)
     expect(Math.max(...paradas)).toBeLessThanOrEqual(1)
+
+    // Pôr um trem de 36 casas numa linha que já tem um igual, com a frente em 60: só cabe sem encostar, dos dois lados.
+    const reta = linhaDe('reta', Array.from({ length: 201 }, (_, i) => ({ x: i * G, y: 5 * G })))
+    const fila: Vagao[] = (['diesel', 'fechado', 'minerio', 'tanque'] as const).map((tipo, i) => ({ id: `f${i}`, tipo }))
+    const trem = (id: string, pos: number): Trem => ({ id, trilho: 'reta', pos, sentido: 1, velocidade: 6, vagoes: fila })
+    const mapa = (...trens: Trem[]): MapData => ({ ...createEmptyMap('m', 'Reta', 201, 10, G), trilhos: [reta], trens })
+    const por = (casa: number): string => lugarParaOTrem(mapa(trem('a', 60)), 'reta', { x: casa * G, y: 5 * G }, fila).tipo
+    expect([20, 27, 56, 60, 64, 95].map(por)).toEqual(['ocupada', 'ocupada', 'ocupada', 'ocupada', 'ocupada', 'ocupada'])
+    expect([100, 160].map(por)).toEqual(['cabe', 'cabe'])
+    // Com outro trem logo atrás, não há lugar para mais um vagão; com ele longe, há.
+    const comMaisUm = [...fila, { id: 'f4', tipo: 'tanque' } as const]
+    const crescer = (atras: number): string => lugarComEstesVagoes(mapa(trem('a', 100), trem('b', atras)), trem('a', 100), comMaisUm).tipo
+    expect([59, 45].map(crescer)).toEqual(['ocupada', 'cabe'])
   })
 })

@@ -4,11 +4,12 @@
  * o passo vira marcas no `rastrosStore`. Quem deixa, o tipo (pegada, sangue, arrasto, molhada) e a poça que molha
  * os pés são da regra; aqui só se diz quem é a ficha (de jogador, caída, a vida em porcento) e quando foi.
  * O figurante da gente de fundo não é ficha: não deixa rastro (1ª entrega). A ficha escondida, secreta ou de camada que
- * os jogadores não veem também não.
+ * os jogadores não veem também não, nem a que o trem leva.
  */
 import { useEffect } from 'react'
 import type { MapData, Token } from '../types/map'
 import { naoPisaNoChao } from '../regras/movimento/jeito'
+import { tunelDaFicha } from '../regras/ferrovia/quemVai'
 import { rastroDaFicha, rastrosDe, type FichaQueAnda, type Passo } from '../regras/rastros'
 import { ehFichaDeJogador } from '../components/vida/soltarJeito'
 import { fichasNaCamadaDoJogador } from '../lib/nevoa/escondidoDosJogadores'
@@ -18,6 +19,7 @@ import { personagensAtivos, sistemaAtivo, useAdventureStore } from '../stores/ad
 import { sistemaPorId, useRpgStore } from '../stores/rpgStore'
 import { useMapStore } from '../stores/mapStore'
 import { useRastrosStore } from '../stores/rastrosStore'
+import { levadaPeloTrem } from '../stores/trensStore'
 import { cenaAbertaDaVida } from '../stores/vidaStore'
 
 const CEM = 100
@@ -49,7 +51,9 @@ export function passosDasFichas(antes: MapData, depois: MapData): Passo[] {
   const deAntes = new Map<string, Token>(antes.tokens.map((t) => [t.id, t]))
   const andaram = depois.tokens.filter((t) => {
     const anterior = deAntes.get(t.id)
-    return anterior !== undefined && (anterior.x !== t.x || anterior.y !== t.y) && (anterior.piso ?? 0) === (t.piso ?? 0)
+    if (anterior === undefined || (anterior.x === t.x && anterior.y === t.y) || (anterior.piso ?? 0) !== (t.piso ?? 0)) return false
+    // Quem o trem leva não pisa no chão; e, no túnel, a pegada por cima do morro contaria onde ele está.
+    return !levadaPeloTrem(t) && tunelDaFicha(antes, anterior) === undefined && tunelDaFicha(depois, t) === undefined
   })
   if (andaram.length === 0) return []
   // A ficha que os jogadores não veem não marca o chão: a pegada contaria onde ela anda (bug 58, 22/12/2026).

@@ -1,11 +1,9 @@
 import { type CSSProperties, useState } from 'react'
-import { cabeNaLinha } from '../../regras/ferrovia/composicao'
-import { percursoDoTrem } from '../../regras/ferrovia/percurso'
-import { lugarParaOTrem } from '../../regras/ferrovia/porNaLinha'
+import { lugarComEstesVagoes } from '../../regras/ferrovia/porNaLinha'
 import { ESPERA_NA_PONTA, forcaDoEfeito, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
-import { useTrensStore } from '../../stores/trensStore'
+import { mapaComOsTrensDeAgora, useTrensStore } from '../../stores/trensStore'
 import { COR_DE_FABRICA, CORES_DO_TREM } from '../../texturas/meioTermo/trem'
 import type { CargaDoMinerio, TipoDeVagao, Trem } from '../../types/mapa/trens'
 import { Toggle } from '../Toggle'
@@ -33,13 +31,11 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
   const vagao = trem.vagoes[i]
 
   const por = (tipo: TipoDeVagao): void => {
-    const { map } = useMapStore.getState()
+    const map = mapaComOsTrensDeAgora(useMapStore.getState().map)
     const novo = novoVagao(tipo)
-    const percurso = percursoDoTrem(map.trilhos, trem.trilho, map.grid)
-    const vagoes = [...trem.vagoes, novo]
-    if (percurso !== null && !cabeNaLinha(percurso, vagoes, map.grid)) {
-      const lugar = lugarParaOTrem(map, trem.trilho, { x: 0, y: 0 }, vagoes, trem.id)
-      if (lugar.tipo !== 'cabe') useToastStore.getState().push('info', porqueNaoCabe(lugar))
+    const lugar = lugarComEstesVagoes(map, map.trens?.find((t) => t.id === trem.id) ?? trem, [...trem.vagoes, novo])
+    if (lugar.tipo !== 'cabe') {
+      useToastStore.getState().push('info', porqueNaoCabe(lugar))
       return
     }
     porVagao(trem.id, novo)

@@ -1,5 +1,6 @@
 import { contextoDeCamadas } from '../camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from '../camadas/padrao'
+import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
 import { cegasDoRaio, ehRaioDaNoite, limitesDoRaio } from './raio'
 import type { MapData, TokenContract } from '../../types/map'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
@@ -60,8 +61,11 @@ export function faseDasCamadasEDosOlhos(ctx: {
   // Acordo só vale para ficha que este recorte segura: acordo de outro nunca entra nele.
   const loanOf = (tokenId: string): TokenContract | undefined => (owned.has(tokenId) ? loans?.get(tokenId) : undefined)
   // TREM NO TÚNEL (`Token.noTunel`): quem vai dentro do morro só está no recorte dela mesma e de quem vai no mesmo trem.
-  const doMeuTunel = new Set(map.tokens.flatMap((t) => (t.noTunel !== undefined && owned.has(t.id) ? [t.noTunel] : [])))
-  const layerTokens = naCamadaDoJogador('ficha', map.tokens).filter((t) => t.noTunel === undefined || owned.has(t.id) || doMeuTunel.has(t.noTunel))
+  const doMeuTunel = new Set(map.tokens.flatMap((t) => (owned.has(t.id) ? (tunelDaFicha(map, t) ?? []) : [])))
+  const layerTokens = naCamadaDoJogador('ficha', map.tokens).filter((t) => {
+    const tunel = tunelDaFicha(map, t)
+    return tunel === undefined || owned.has(t.id) || doMeuTunel.has(tunel)
+  })
   /** As Salas da camada que os jogadores veem (a camada escolhida de cada uma, ou Salas). */
   const regioesNaCamada = naCamadaDoJogador('regiao', map.regions)
   // `ownTokens`: as fichas que são OLHOS do recorte (mesma regra de

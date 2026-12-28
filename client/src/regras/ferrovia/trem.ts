@@ -25,7 +25,7 @@ const QUASE_PARADO = 0.12
 const JA_CHEGOU = 0.02
 
 /** Casas entre dois trens da mesma linha. */
-const ENTRE_TRENS = 2
+export const ENTRE_TRENS = 2
 
 export const TETO_DE_TRENS = 3
 export const TETO_DE_VAGOES = 8

@@ -5,7 +5,7 @@ import { TETO_DE_TRENS, VELOCIDADE } from '../../regras/ferrovia/trem'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
-import { useTrensStore } from '../../stores/trensStore'
+import { mapaComOsTrensDeAgora, useTrensStore } from '../../stores/trensStore'
 import type { Trem, Vagao } from '../../types/mapa/trens'
 
 export const DONO_DO_TREM = 'trem-de-carga'
@@ -30,7 +30,7 @@ function armar(aoAchar: (onde: Pick<Trem, 'trilho' | 'pos' | 'sentido'>) => void
         return
       }
       useEscolhaNoMapaStore.getState().desarmar()
-      const lugar = lugarParaOTrem(map, trilho.id, ponto, vagoes, menos)
+      const lugar = lugarParaOTrem(mapaComOsTrensDeAgora(map), trilho.id, ponto, vagoes, menos)
       if (lugar.tipo === 'cabe') aoAchar(lugar.onde)
       else push('info', porqueNaoCabe(lugar))
     },

@@ -2,10 +2,11 @@
  * A leitura tolerante dos TRENS (`types/mapa/trens.ts`) do `map.json`: o trem torto, sem locomotiva ou de linha que não existe sai, e o
  * resto fica. Mapa sem o campo abre igual.
  */
-import type { MapData } from '../../types/map'
+import type { MapData, Token } from '../../types/map'
 import type { CargaDoMinerio, EfeitosDoTrem, TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
 import { MEDIDAS } from '../../regras/ferrovia/composicao'
 import { ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
+import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
 import { isRecord } from '../fio/validar'
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -62,6 +63,13 @@ function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
     ...(valor.passa === true ? { passa: true as const } : {}),
     ...(efeitos === undefined ? {} : { efeitos }),
   }
+}
+
+/** A ficha sem a marca do túnel (`Token.noTunel`) quando ela é torta ou de um trem que este mapa não tem. */
+export function semMarcaDeOutroTrem(ficha: Token, trens: Pick<MapData, 'trens'>): Token {
+  if (ficha.noTunel === undefined || tunelDaFicha(trens, ficha) !== undefined) return ficha
+  const { noTunel: _deOutro, ...resto } = ficha
+  return resto
 }
 
 /** `trilhos`: as linhas já lidas deste mapa. */

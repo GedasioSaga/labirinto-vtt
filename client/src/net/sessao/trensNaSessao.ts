@@ -296,8 +296,8 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       telas.delete(clientId)
       return tremParaElas(world, clientId)
     },
-    /** Esta ficha vai num trem de que não dá para sair agora: andando, ou parado dentro do túnel. */
+    /** Esta ficha vai num trem de que não dá para sair agora: andando, ou parado dentro do túnel. O oculto não prende: a recusa o contaria. */
     presaNoTrem: (scene: HostScene, tokenId: string): boolean =>
-      scene.trens?.some((trem) => trem.bordo.some((p) => p.tokenId === tokenId && (trem.andando || lugarNoTunel(trem.carros[p.vagao], p.frente, scene.map.grid)))) === true,
+      scene.trens?.some((trem) => trem.trem.secret !== true && trem.bordo.some((p) => p.tokenId === tokenId && (trem.andando || lugarNoTunel(trem.carros[p.vagao], p.frente, scene.map.grid)))) === true,
   }
 }

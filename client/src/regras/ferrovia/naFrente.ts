@@ -21,7 +21,7 @@ const PASSO = 0.3
 const MENOR_ALCANCE = 6
 
 /** Quanto falta entre o contorno do carro e a borda da ficha, em px. Negativo = em cima. */
-export function folgaDoCarro(p: Pick<PoseDoVagao, 'x' | 'y' | 'ang' | 'comprimento' | 'largura'>, ficha: FichaNoCaminho): number {
+export function folgaDoCarro(p: Pick<PoseDoVagao, 'x' | 'y' | 'ang' | 'comprimento' | 'largura'>, ficha: Omit<FichaNoCaminho, 'id'>): number {
   const [dx, dy] = [ficha.x - p.x, ficha.y - p.y]
   const [c, s] = [Math.cos(p.ang), Math.sin(p.ang)]
   const lx = Math.abs(dx * c + dy * s) - p.comprimento / 2
