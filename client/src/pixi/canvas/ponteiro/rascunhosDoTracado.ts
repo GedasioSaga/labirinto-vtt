@@ -1,4 +1,5 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
+import { cancelarPincelDaZona, rascunharZona } from './pincelDaZona'
 import { pontosMinimos } from '../../../lib/agua/dados'
 import type { AreaBounds } from '../../../lib/areaSelection'
 import { pecaNaCamada } from '../../../lib/camadasDoChao'
@@ -147,6 +148,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.gestoDaNeblina.cancelar()
     ctx.pocasNoEditor.cancelar()
     ctx.gasNoEditor.cancelar()
+    // Zona: idem.
+    cancelarPincelDaZona(ctx)
     if (ctx.gesto.mode === 'painting-neblina') ctx.gesto.mode = 'idle'
     // Carimbos: idem — o spray (ou a borracha) cancelado não vira passo no mapa.
     ctx.gestoDoCarimbo.descartar()
@@ -179,6 +182,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     // Água: o rascunho limpo acima levava junto o contorno da escolhida (e as bolinhas); a ferramenta Água o põe de volta.
     ctx.gestoDaAgua.redesenhar()
     ctx.gestoDosTrilhos.redesenhar()
+    // Zona: com o pincel na mão, as salas e as ruas da zona escolhida voltam a aparecer.
+    if (useMapStore.getState().activeTool === 'zona') rascunharZona(ctx)
   }
 
   /**

@@ -5,6 +5,7 @@ import type { FestaNoMapaDoCassino } from '../net/sessao/cassinoNaSessao'
 import { festaNoMapaMs } from '../regras/cassino/festa'
 import { mochilaSemOPremioNoAr, type PuxadaNoAr } from '../regras/cassino/fichas'
 import type { TamanhoDaFesta } from '../regras/cassino/maquinas'
+import { useToastStore } from './toastStore'
 
 /**
  * O CASSINO NA TELA DO MESTRE: quem está em cada peça (`onCassinoChange`) e a festa que o mapa dele mostra (`onFestaDoCassino`).
@@ -14,15 +15,17 @@ import type { TamanhoDaFesta } from '../regras/cassino/maquinas'
  * que a mesa juntou, a conta de giros e "levou o prêmio grande" só aparecem no painel quando os rolos dela já pararam. Com a VISÃO DE JOGADOR aberta vale o da ponte de teste, como nos jogos de mesa.
  */
 
-let ponteDaSala: () => Pick<HostBridge, 'chamarParaOCassino'> | null = () => null
+type PonteDoCassino = Pick<HostBridge, 'chamarParaOCassino' | 'comandoNoBingo'>
+
+let ponteDaSala: () => PonteDoCassino | null = () => null
 
 /** O App liga a ponte uma vez: a de teste com a Visão de jogador aberta, senão a da sala. */
-export function ligarSalaAoCassino(fonte: (() => Pick<HostBridge, 'chamarParaOCassino'> | null) | null): void {
+export function ligarSalaAoCassino(fonte: (() => PonteDoCassino | null) | null): void {
   ponteDaSala = fonte ?? (() => null)
 }
 
 /** Lida na hora de cada comando: a sala pode ter fechado. */
-export const ponteDoCassino = (): Pick<HostBridge, 'chamarParaOCassino'> | null => ponteDaSala()
+export const ponteDoCassino = (): PonteDoCassino | null => ponteDaSala()
 
 export type FestaNoMapaDoMestre = FestaNoMapaDoCassino & { id: number }
 
@@ -37,6 +40,8 @@ export type PuxadaEscondida = PuxadaNoAr & { id: number; cena: string | null }
 
 /** Além do tempo dos rolos: a resposta que demorou a chegar atrasa a tela dela, e o painel nunca pode contar antes. */
 const FOLGA_MS = 300
+/** Tempo de ele largar o que faz e achar o globo. */
+const AVISO_DE_CANTAR_MS = 9_000
 
 interface EstadoDoCassinoDoMestre {
   /** O que a tela mostra: o do teste com a Visão de jogador aberta, senão o da sala. */
@@ -71,6 +76,15 @@ export const useCassinoDoMestreStore = create<EstadoDoCassinoDoMestre>((set, get
       }, ultimaMs + FOLGA_MS)
     }
   }
+  /**
+   * "EU CANTO": a venda fechou e a sala espera por ele, que pode estar longe do painel do globo. Um aviso por rodada; sentado para
+   * jogar, o botão já está na frente dele. O do teste fica mudo, como o dos jogos de mesa.
+   */
+  const avisarQueEleCanta = (novas: readonly CassinoAoVivo[], antes: readonly CassinoAoVivo[]): void => {
+    const jaCorriam = new Set(antes.flatMap(({ bingo }) => (bingo?.mesa.fase === 'cantando' ? [bingo.mesa.rodada] : [])))
+    const espera = novas.some(({ bingo }) => bingo?.cantaDesde !== undefined && !bingo.sentado && bingo.mesa.sairam.length === 0 && !jaCorriam.has(bingo.mesa.rodada))
+    if (espera) useToastStore.getState().push('info', 'Bingo: a venda fechou, e é você quem canta. O botão está no painel do globo.', AVISO_DE_CANTAR_MS)
+  }
   return {
     pecas: [],
     daSala: [],
@@ -90,6 +104,7 @@ export const useCassinoDoMestreStore = create<EstadoDoCassinoDoMestre>((set, get
     },
     trocar: (daSala) => {
       mostrarDepois(daSala, get().daSala)
+      avisarQueEleCanta(daSala, get().daSala)
       set({ daSala, pecas: get().doTeste ?? daSala })
     },
     trocarDoTeste: (doTeste) => {

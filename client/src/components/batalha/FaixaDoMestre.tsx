@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useFraseDoCtrlZ } from '../../batalhaJanela/ctrlZDaBatalha'
 import { equipeDe } from '../../lib/batalha/equipes'
 import { aparenciaDaForma } from '../../lib/batalha/transformacao'
 import { avisosDeQuemSaiuDaOrdem } from '../../lib/veiculo/foraDaOrdem'
@@ -10,7 +11,7 @@ import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
 import { useToastStore } from '../../stores/toastStore'
 import { abertoNaCena, abrirPelaCarta, fecharOAbertoPelaCarta, useAbertoPelaCarta } from './abertoPelaCarta'
 import { DialogoDoMestreNaCena } from './BatalhaDoMestre'
-import { faixaDoMestre, linhasDoMestre, type DadosDaCarta } from './dadosDaFaixa'
+import { faixaDoMestre, leitorDoMestre, linhasDoMestre, type DadosDaCarta } from './dadosDaFaixa'
 import { abrirDestaqueDaFaixa } from './escolhaNoMapa'
 import { FaixaDaOrdem } from './FaixaDaOrdem'
 import { itensDaCartaDoMestre } from './menuDaCartaDoMestre'
@@ -72,7 +73,8 @@ export function FaixaDoMestre({ sceneKey }: FaixaDoMestreProps) {
     () => (turnos === undefined ? null : faixaDoMestre({ turnos, fichas, personagens, equipes, sistema, registro: cena?.registro })),
     [turnos, fichas, personagens, equipes, sistema, cena?.registro],
   )
-  const registro = useMemo(() => (cena === undefined ? [] : linhasDoMestre(cena.registro)), [cena])
+  const registro = useMemo(() => (cena === undefined || dados === null ? [] : linhasDoMestre(cena.registro, leitorDoMestre(dados.cartas, personagens, sistema))), [cena, dados, personagens, sistema])
+  const ctrlZ = useFraseDoCtrlZ(sceneKey)
   // Conserto das fichas F1 (bug 7): passa SÓ a vez mostrada; o duplo clique e o clique junto com o do jogador não pulam ninguém.
   const passarAVez = usePassarVezDoMestre(sceneKey, turnos)
   // Conserto de 19/11 (auditoria da mesa): com a mesa recolhida, o Passar a vez daqui espera a reação e o contra-ataque.
@@ -111,6 +113,7 @@ export function FaixaDoMestre({ sceneKey }: FaixaDoMestreProps) {
         travaDoPassar={trava === null ? null : { texto: trava, onSeguir: seguirSemEsperar }}
         regras={cena.regras}
         registro={registro}
+        ctrlZ={ctrlZ}
         onDesfazer={(linhaId) => useBatalhaStore.getState().desfazer(sceneKey, linhaId, MESTRE)}
         onSelo={(carta, seloId) => abrirPelaCarta(sceneKey, { tipo: 'dialogo', dialogo: { tipo: 'selo', tokenId: carta.tokenId, seloId } })}
         onApontar={apontarCarta}

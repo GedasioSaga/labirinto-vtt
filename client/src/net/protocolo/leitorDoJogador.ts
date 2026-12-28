@@ -19,6 +19,7 @@ import { parseDancaPlayerMessage } from '../protocoloDaDanca'
 import { parseAlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import { parseCassinoPlayerMessage } from '../protocoloDoCassino'
 import { parseKenoPlayerMessage } from '../protocoloDoKeno'
+import { parseBingoPlayerMessage } from '../protocoloDoBingo'
 import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
@@ -491,6 +492,9 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'keno.tirar':
     case 'keno.vi':
       return parseKenoPlayerMessage(value)
+    case 'bingo.cartelas':
+    case 'bingo.gritar':
+      return parseBingoPlayerMessage(value)
     case 'pesca.pedir':
     case 'pesca.pronto':
     case 'pesca.vivo':

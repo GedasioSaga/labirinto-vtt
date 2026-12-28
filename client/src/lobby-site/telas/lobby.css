@@ -1608,6 +1608,12 @@ textarea.lo-texto { min-height: 84px; resize: vertical; }
 /* ============================================ o site em volta das telas */
 
 .lo-principal { outline: none; }
+/* O aviso das animações, na coluna da página (vazio = sem altura). */
+.lo-animacoes {
+  width: min(var(--lo-largura), calc(100% - 2 * var(--lo-margem)));
+  margin-inline: auto;
+}
+.lo-animacoes:not(:empty) { padding-top: var(--lb-space-4); }
 
 /* Pular para o conteúdo: some até o Tab chegar nele. */
 .lo-pular {
@@ -1651,6 +1657,9 @@ textarea.lo-texto { min-height: 84px; resize: vertical; }
 .lo-retrato img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 
 .lo-menu__nota { max-width: 32ch; }
+/* As opções alinhadas com o texto dos botões do menu, e o rótulo com elas (a folga já é a do bloco). */
+.lo-menu__animacoes { padding: var(--lb-space-2) var(--lb-space-2) var(--lb-space-2); }
+.lo-menu__animacoes .lo-menu__rotulo { margin-inline: 0; }
 .lo-moedas__erro, .lo-por__erro { grid-column: 1 / -1; }
 
 /* A negada (o servidor recusou por regra) é mais firme que o conflito: borda cheia. */

@@ -18,6 +18,7 @@ import { SistemaDeRpgDoMapa } from './SistemaDeRpgControls'
 import { ArmadilhasDoMapa } from './ArmadilhasDoMapa'
 import { AndarNovoControls } from './AndarNovoControls'
 import { VisualNovoSempreControls } from './VisualNovoSempreControls'
+import { EscolhaDeMovimento } from './animacoes/EscolhaDeMovimento'
 import { VistaDosMoveisDoMapa } from './VistaDosMoveisControls'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { FEATURES } from '../lib/features'
@@ -116,6 +117,16 @@ export function MapSettingsDialog({
   secoes.push({ id: 'andar-novo', rotulo: 'Andar novo', conteudo: <AndarNovoControls /> })
   // VISUAL NOVO EM TODOS OS MAPAS (23/12/2026): também deste computador, como o Andar novo.
   secoes.push({ id: 'visual-novo', rotulo: 'Visual novo', conteudo: <VisualNovoSempreControls /> })
+  // ANIMAÇÕES (01/10/2026): seguir o Windows, sempre ligadas ou reduzidas. Deste computador, como as duas de cima.
+  secoes.push({
+    id: 'animacoes',
+    rotulo: 'Animações',
+    conteudo: (
+      <section className="lb-section">
+        <EscolhaDeMovimento classeDoTitulo="lb-eyebrow" />
+      </section>
+    ),
+  })
   if (faceRange !== undefined) secoes.push({ id: 'rostos', rotulo: 'Rostos', conteudo: <FaceRangeControls {...faceRange} /> })
   if (showScenarioLink) secoes.push({ id: 'cenario', rotulo: 'Link de cenário', conteudo: <ScenarioLinkControls {...scenarioLink} /> })
   // VISTA DOS MÓVEIS (Meio-Termo): o padrão do mapa inteiro; a de cada objeto fica na ficha dele.

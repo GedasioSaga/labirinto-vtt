@@ -13,6 +13,7 @@ import type { EntornoDaAgua } from '../lib/agua/entorno'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
 import { PIXEL_DA_AGUA, PONTES_NA_AGUA, VERTICE_DA_AGUA } from './agua/shaderDaAgua'
 import { criarEnchentesNoDesenho, SEM_ENCHENTE } from './agua/enchenteNoDesenho'
+import { criarTracoNoDesenho, type TracoNoDesenho, type TracoNoMar } from './agua/tracoNoDesenho'
 
 /**
  * ÁGUA no palco (pedido de 12/11/2026, protótipo aprovado
@@ -172,6 +173,13 @@ export interface AguaDoMapa {
    * ficha que a água empurra só desliza quando a frente chega a ela. Sem água voltando ali, ou já chegou: 0.
    */
   esperaDaFrente: (id: string, s: number) => number
+  /**
+   * O PINCEL DE AREIA NA MÃO (28/12/2026, `agua/tracoNoDesenho.ts`): o traço aparece como a areia pronta. `false` = a água
+   * ainda não está na placa, e quem chama desenha a prévia dele.
+   */
+  setTraco: (traco: TracoNoMar) => boolean
+  /** O pincel soltou. `mudou`: a prévia fica até o campo novo chegar à placa (sem piscar); senão some já. */
+  soltarTraco: (mudou: boolean) => void
   /** O pedaço do mundo à vista: sem água nele, a água não pede quadro. */
   ajustarAVista: (vista: Caixa | null) => void
   setPeriodo: (periodo: Periodo | null) => void
@@ -189,6 +197,7 @@ interface Copia {
   agua: Float32Array
   campo: Float32Array
   modo: Float32Array
+  traco: Float32Array
 }
 
 /** Uma ponte em px de mundo: o centro, a meia largura e altura, o giro. */
@@ -268,6 +277,8 @@ export function criarAguaDoMapa(dep: {
    * começa a encher), e compilar só então a deixava seca por ~2 s enquanto a do mestre já subia (volta 2 do conselho).
    */
   aquecerCedo?: boolean
+  /** O MAR DO FUNDO DA CENA (28/12/2026, `lib/agua/areiaDoFundo.ts`): só a areia pintada e o raso em volta dela. */
+  soABeira?: boolean
   aoMudar?: (estado: { aguas: number; animando: boolean }) => void
 }): AguaDoMapa {
   // Só na placa WebGL: sem ela, o aviso de "não compilou" sairia antes de haver água (e sai na primeira, como antes).
@@ -298,6 +309,12 @@ export function criarAguaDoMapa(dep: {
   let ruido: TextureSource | null = null
   let fontes: TextureSource[] = []
   let campo: CampoComposto | null = null
+  /** O traço do pincel de areia na mão (nasce no primeiro). */
+  let traco: TracoNoDesenho | null = null
+  /** O traço está na tela: na mão (`mao`) ou solto, à espera do campo pedido depois da geração `solto`. */
+  let tracoNaTela: 'nao' | 'mao' | { solto: number } = 'nao'
+  /** O tamanho do mapa do último campo (px): o traço também não passa dele. */
+  let mapaNaPlaca: EntornoDaAgua['mapa'] = null
   /** A caixa das águas em px de mundo (para saber se há água na tela). */
   let caixaNoMundo: Caixa | null = null
   /** A caixa só das águas que mexem (o lago parado não pede quadro). */
@@ -366,12 +383,14 @@ export function criarAguaDoMapa(dep: {
     const caixa = new Float32Array(4)
     const agua = new Float32Array([1, 0, noite, 4])
     const campoU = new Float32Array([0, 0, 1, 1])
-    const modo = new Float32Array([cobre ? 1 : 0, 0, 0, 0])
+    const modo = new Float32Array([cobre ? 1 : 0, 0, dep.soABeira === true ? 1 : 0, 0])
+    const doTraco = new Float32Array(4)
     const ajustes = new UniformGroup({
       uCaixa: { value: caixa, type: 'vec4<f32>' },
       uAgua: { value: agua, type: 'vec4<f32>' },
       uCampo: { value: campoU, type: 'vec4<f32>' },
       uModo: { value: modo, type: 'vec4<f32>' },
+      uTraco: { value: doTraco, type: 'vec4<f32>' },
       uVagas: { value: vagas, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
       uSecos: { value: secosNoShader, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
       uEnchentes: { value: enchentesNoShader, type: 'vec4<f32>', size: VAGAS_DO_CAMPO },
@@ -380,7 +399,7 @@ export function criarAguaDoMapa(dep: {
     const vazio = fontes[0] ?? ruido
     const shader = new Shader({
       glProgram: programaDaAgua(),
-      resources: { uRuido: ruido, uF1: fontes[0] ?? vazio, uF2: fontes[1] ?? vazio, uF3: fontes[2] ?? vazio, uF4: fontes[3] ?? vazio, uF5: fontes[4] ?? vazio, agua: ajustes },
+      resources: { uRuido: ruido, uF1: fontes[0] ?? vazio, uF2: fontes[1] ?? vazio, uF3: fontes[2] ?? vazio, uF4: fontes[3] ?? vazio, uF5: fontes[4] ?? vazio, uPincel: traco?.fonte ?? ruido, agua: ajustes },
     })
     const geometria = new Geometry({
       attributes: { aPosition: { buffer: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), format: 'float32x2' } },
@@ -389,7 +408,7 @@ export function criarAguaDoMapa(dep: {
     const mesh = new Mesh<Geometry, Shader>({ geometry: geometria, shader })
     mesh.eventMode = 'none'
     alvo.addChild(mesh)
-    return { mesh, caixa, agua, campo: campoU, modo }
+    return { mesh, caixa, agua, campo: campoU, modo, traco: doTraco }
   }
 
   function garantirCopias(): boolean {
@@ -544,6 +563,41 @@ export function criarAguaDoMapa(dep: {
     return copias[0]?.agua[0] ?? 1
   }
 
+  /** O retângulo desenhado: o do campo e, com o pincel de areia na mão, também o do traço (dentro do mapa). */
+  function acertarRetangulo(): void {
+    const viva = copias[0]
+    if (viva === undefined || caixaNoMundo === null) return
+    let { minX, minY, maxX, maxY } = caixaNoMundo
+    const doTraco = tracoNaTela === 'nao' ? null : (traco?.caixa() ?? null)
+    if (doTraco !== null) {
+      const px = 1 / uPorPxDoCampo()
+      // O raso em volta do que se pinta também muda.
+      const folga = 4 * CASA_U * px
+      const vazia = maxX <= minX || maxY <= minY
+      const [lx, ly] = mapaNaPlaca === null ? [-Infinity, -Infinity] : [0, 0]
+      minX = Math.max(lx, Math.min(vazia ? Infinity : minX, doTraco.x0 * px - folga))
+      minY = Math.max(ly, Math.min(vazia ? Infinity : minY, doTraco.y0 * px - folga))
+      maxX = Math.min(mapaNaPlaca?.largura ?? Infinity, Math.max(vazia ? -Infinity : maxX, doTraco.x1 * px + folga))
+      maxY = Math.min(mapaNaPlaca?.altura ?? Infinity, Math.max(vazia ? -Infinity : maxY, doTraco.y1 * px + folga))
+    }
+    viva.caixa.set([minX, minY, Math.max(0, maxX - minX), Math.max(0, maxY - minY)])
+  }
+
+  function tirarTraco(): void {
+    if (tracoNaTela === 'nao') return
+    tracoNaTela = 'nao'
+    traco?.limpar()
+    if (copias[0] !== undefined) copias[0].modo[3] = 0
+    acertarRetangulo()
+    dep.pedir()
+  }
+
+  /** Um campo terminou (subiu, ou nada tinha mudado): o traço já solto está nele e sai da tela. */
+  function terminou(minha: number): void {
+    geracaoPronta = minha
+    if (typeof tracoNaTela === 'object' && minha > tracoNaTela.solto) tirarTraco()
+  }
+
   /** O campo pronto: sobe as texturas, acerta o retângulo e liga o tempo. */
   function aplicar(c: CampoComposto | null, grid: number, mapa: EntornoDaAgua['mapa'] = null, novasVagas: VagaNaPlaca[] = [], mexe: Caixa | null = null): void {
     campo = c
@@ -553,7 +607,9 @@ export function criarAguaDoMapa(dep: {
     const y = c === null ? 0 : Math.max((c.y0 * c.texel) / k, mapa === null ? -Infinity : 0)
     const x1 = c === null ? 0 : Math.min(((c.x0 + c.w) * c.texel) / k, mapa === null ? Infinity : mapa.largura)
     const y1 = c === null ? 0 : Math.min(((c.y0 + c.h) * c.texel) / k, mapa === null ? Infinity : mapa.altura)
-    if (c === null || c.w <= 0 || c.h <= 0 || x1 <= x || y1 <= y) {
+    mapaNaPlaca = mapa
+    // O mar do fundo ainda sem areia (o pincel acabou de ir para a mão) não tem o que desenhar, mas já espera o traço.
+    if (c === null || c.w <= 0 || c.h <= 0 || (dep.soABeira !== true && (x1 <= x || y1 <= y))) {
       campo = null
       caixaNoMundo = null
       caixaQueMexe = null
@@ -567,8 +623,8 @@ export function criarAguaDoMapa(dep: {
     }
     if (!garantirCopias()) return
     trocarFontes(c)
-    const largura = x1 - x
-    const altura = y1 - y
+    const largura = Math.max(0, x1 - x)
+    const altura = Math.max(0, y1 - y)
     caixaNoMundo = { minX: x, minY: y, maxX: x + largura, maxY: y + altura }
     caixaQueMexe = mexe
     vagasNaPlaca = novasVagas
@@ -581,6 +637,7 @@ export function criarAguaDoMapa(dep: {
       copia.agua[3] = c.texel
       copia.campo.set([c.x0, c.y0, 1 / c.w, 1 / c.h])
     }
+    acertarRetangulo()
     camada.visible = true
     if (camadaParada !== null) camadaParada.visible = true
     aplicarPontes()
@@ -635,7 +692,7 @@ export function criarAguaDoMapa(dep: {
       feitos.clear()
       compostoAplicado = ''
       aplicar(null, entrada.grid)
-      geracaoPronta = minha
+      terminou(minha)
       return
     }
     const compilou = aquecerAgua(dep.renderer)
@@ -666,7 +723,7 @@ export function criarAguaDoMapa(dep: {
           mexe = mexe === null ? c : { minX: Math.min(mexe.minX, c.minX), minY: Math.min(mexe.minY, c.minY), maxX: Math.max(mexe.maxX, c.maxX), maxY: Math.max(mexe.maxY, c.maxY) }
         }
         aplicar(composto, entrada.grid, mapa, novasVagas, mexe)
-        geracaoPronta = minha
+        terminou(minha)
         medidas.campos += 1
         medidas.ultimoCampoMs = performance.now() - t0
       })
@@ -691,7 +748,7 @@ export function criarAguaDoMapa(dep: {
       const chaveDoComposto = JSON.stringify([texel, mapa, corpos.map(({ chave, corpo }) => [chave, chaveDoDesenho(corpo), corpo.anel ?? 0]), chaveDoBuraco])
       // Nada mudou no que está na placa (uma sala mexida longe da água, o mesmo recorte de novo, só o nível).
       if (campo !== null && chaveDoComposto === compostoAplicado) {
-        geracaoPronta = minha
+        terminou(minha)
         return
       }
       const composto = caixa === null ? null : comporCampo(lista, caixa, texel, comDono)
@@ -778,9 +835,9 @@ export function criarAguaDoMapa(dep: {
         assinaturaPedida = ''
         cancelarEspera()
         geracao += 1
-        geracaoPronta = geracao
         feitos.clear()
         aplicar(null, entrada?.grid ?? 1)
+        terminou(geracao)
         return
       }
       // O entorno entra pelo conteúdo (`chave`): o recorte do jogador chega novo a cada passo, quase sempre igual.
@@ -791,6 +848,7 @@ export function criarAguaDoMapa(dep: {
       mirarNiveis(entrada.aguas, cenaNova)
       if (cenaNova) {
         cancelarEspera()
+        tirarTraco()
         feitos.clear()
         refazer(entrada)
       } else {
@@ -846,6 +904,25 @@ export function criarAguaDoMapa(dep: {
       if (total - nasce <= 0) return 0
       return secas.msAte(id, Math.min(1, Math.max(0, (d - nasce) / (total - nasce))), performance.now())
     },
+    setTraco(novo) {
+      const viva = copias[0]
+      if (destruido || viva === undefined || campo === null) return false
+      traco ??= criarTracoNoDesenho()
+      const recursos = viva.mesh.shader?.resources
+      if (recursos !== undefined && recursos.uPincel !== traco.fonte) recursos.uPincel = traco.fonte
+      traco.somar(novo, uPorPxDoCampo(), tracoNaTela !== 'mao')
+      tracoNaTela = 'mao'
+      viva.traco.set(traco.uniforme)
+      viva.modo[3] = novo.modo === 'por' ? 1 : 2
+      acertarRetangulo()
+      dep.pedir()
+      return true
+    },
+    soltarTraco(mudou) {
+      if (tracoNaTela !== 'mao') return
+      if (mudou) tracoNaTela = { solto: geracao }
+      else tirarTraco()
+    },
     ajustarAVista(nova) {
       vista = nova
       if (precisa()) entrarNoTicker()
@@ -874,6 +951,8 @@ export function criarAguaDoMapa(dep: {
       fontes = []
       ruido?.destroy()
       ruido = null
+      traco?.destruir()
+      traco = null
       copias = []
       copiaParada = null
       cobertura = null

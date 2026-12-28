@@ -57,6 +57,7 @@ describe('aguaDoMapa: o shader e as constantes de antes do corte', () => {
     // encharcado no uVagas.w e as poças redondas sorteadas por célula. Depois da comporta aprovada: a poça barrenta,
     // de borda macia (o azul cheio lia como um quadradinho azul no leito).
     // 15/12, volta 3 da sala que inunda: fora da água da enchente, nada (a faixa de barro da jogadora passava da parede).
-    expect(await hash(programa.fragment)).toBe('a51a466c362c2790bfc7b8860cea0bd9a3b7dad461730aed44ec3d802e22ded4')
+    // 28/12/2026: a areia pintada no meio do mar (a ilha, a prévia do pincel e o mar do fundo) entrou no texto.
+    expect(await hash(programa.fragment)).toBe('7bb6d3cc436a986d10e6a9f1a688cc4fbd0ed8e8a49756f69de9b292cd3ab1fb')
   })
 })

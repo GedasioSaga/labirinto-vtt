@@ -11,6 +11,7 @@ import { TEXTOS_DA_CENA, type TextosDaCena } from '../cenas'
 import { criarRng, DENTES, regras, VOLTAS, type Regras } from '../sim'
 import { cadeia, CONTAGEM, continuo, criarDetector, DENTES_DO_CANO, evento, final, QUEDA, VOLUME, type CadeiaDeSom, type EventoDaCena, type EventoDeSom } from '../som'
 import { NOME_DA_DIFICULDADE_ALAVANCA } from '../tipos'
+import { movimentoReduzido } from '../../../lib/movimento'
 import './alavanca.css'
 
 /**
@@ -73,10 +74,6 @@ function gravarSom(som: boolean): void {
   } catch {
     // Sem armazenamento (aba privada, cota cheia): segue sem lembrar.
   }
-}
-
-function movimentoReduzido(): MediaQueryList | null {
-  return typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
 }
 
 interface Jogo {
@@ -294,7 +291,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
   /** Eventos que só a cena do canhão tem: as folhas do alçapão batendo abertas ou fechadas. */
   const reagirCena = (nome: EventoDaCena) => {
     tocar(nome)
-    if (movimentoReduzido()?.matches ?? false) return
+    if (movimentoReduzido()) return
     const { xc, meia, z0 } = BAL
     if (nome === 'folhasBatem') {
       for (const lado of [-1, 1]) {
@@ -381,7 +378,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
         if (msg.solta > 0 && jogo.solta === 0) {
           tocar('soltou')
           anunciar('A catraca soltou! Gire de novo.')
-          if (!(movimentoReduzido()?.matches ?? false)) soltarPoeira(SARILHO.x + SARILHO.cx + 40, SARILHO.y + SARILHO.cy - 34, 4, 0.5, '#c9c2b4')
+          if (!movimentoReduzido()) soltarPoeira(SARILHO.x + SARILHO.cx + 40, SARILHO.y + SARILHO.cy - 34, 4, 0.5, '#c9c2b4')
         } else if (msg.solta === 0 && jogo.solta > 0) tocar('pegou')
         jogo.solta = msg.solta
       }),
@@ -393,7 +390,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
   useEffect(() => {
     if (fim === undefined) return
     const jogo = J.current
-    const reduz = movimentoReduzido()?.matches ?? false
+    const reduz = movimentoReduzido()
     mostrarContagem('')
     if (fim.tipo === 'encerrado') {
       irPara('resultado')
@@ -531,7 +528,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
 
     const avancar = (dt: number) => {
       const jogo = J.current
-      const reduz = movimentoReduzido()?.matches ?? false
+      const reduz = movimentoReduzido()
       if (jogo.pausado && (jogo.tela === 'contagem' || jogo.tela === 'rodada')) return
       jogo.tReal += dt
       if (!reduz) jogo.tCena += dt // água e tocha param no movimento reduzido
@@ -676,7 +673,7 @@ function TelaDaAlavanca({ alavanca, playerId, acoes }: AlavancaOverlayProps) {
           c.width = w
           c.height = h
         }
-        const reduz = movimentoReduzido()?.matches ?? false
+        const reduz = movimentoReduzido()
         const emRodada = jogo.tela === 'rodada'
         const p = jogo.tela === 'resultado' && fimRef.current !== undefined ? (fimRef.current.tipo === 'baixou' ? 1 : fimRef.current.tipo === 'subiu' ? 0 : jogo.pVis) : jogo.pVis
         const tensao = emRodada ? jogo.tensao : 0

@@ -259,11 +259,11 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
       [
         "2443b64e/368",
         "82ae0020/436",
-        "45d5ea4e/3761",
+        "385b758/3733",
         "d3c68bd4/6638",
-        "e061fdec/6166",
-        "fc8e92eb/5680",
-        "73a3dda7/1249",
+        "1d663f86/6138",
+        "d8705751/5652",
+        "ead6a9f8/1219",
         "9583ab1d/1994",
         "b129c3/6477",
       ]
@@ -272,7 +272,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
 
   it('a vez do NPC: os botões, o Lançar do sugerido, as outras ações e o passar', async () => {
     montar(espelhoOP())
-    expect(html()).toMatchInlineSnapshot(`"a92ddf45/6612"`)
+    expect(html()).toMatchInlineSnapshot(`"2c623cad/6898"`)
     expect(botoes()).toMatchInlineSnapshot(`
       [
         "Mais",
@@ -325,7 +325,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
       ]
     `)
     expect(status()).toMatchInlineSnapshot(`"Kaido lançou Soco Trovão."`)
-    expect(html()).toMatchInlineSnapshot(`"370f9f0a/6717"`)
+    expect(html()).toMatchInlineSnapshot(`"2394fd5c/7003"`)
   })
 
   it('a vez do NPC: trocar de golpe e de alvo muda a mira e o pedido', async () => {
@@ -344,7 +344,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
       [
         [
           "Onda de Choque",
-          "7477a2b7/8169",
+          "fe15a7af/8455",
           [
             "Lançar Onda de Choque em LiaEnter",
             "TransformaçãoAtiva: Híbrida · abre no mapa",
@@ -354,7 +354,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         ],
         [
           "Fogo Sagrado",
-          "6f1d61bc/6712",
+          "c2a03134/6998",
           [
             "Usar Fogo Sagrado mesmo assim",
             "TransformaçãoAtiva: Híbrida · abre no mapa",
@@ -364,7 +364,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         ],
         [
           "Escolha Dupla",
-          "4bd60eb4/6552",
+          "3b1488ec/6838",
           [
             "Usar pelo menu no mapa",
             "TransformaçãoAtiva: Híbrida · abre no mapa",
@@ -374,7 +374,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         ],
         [
           "Salto Encadeado",
-          "7ee9e337/6995",
+          "92516f2f/7281",
           [
             "Lançar Salto Encadeado em LiaEnter",
             "TransformaçãoAtiva: Híbrida · abre no mapa",
@@ -384,7 +384,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         ],
         [
           "Zé",
-          "7ee9e337/6995",
+          "92516f2f/7281",
           [
             "Lançar Salto Encadeado em LiaEnter",
             "TransformaçãoAtiva: Híbrida · abre no mapa",
@@ -495,7 +495,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
       ]
     `)
     act(() => vi.advanceTimersByTime(2_000))
-    expect(html()).toMatchInlineSnapshot(`"b21a5fed/6186"`)
+    expect(html()).toMatchInlineSnapshot(`"cd085ab5/6472"`)
     await clicar(botao('Esquivar'))
     await clicar(botao('Seguir sem esperar'))
     expect(pedidos).toMatchInlineSnapshot(`
@@ -528,7 +528,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
         },
       ]
     `)
-    expect(html()).toMatchInlineSnapshot(`"97b733a8/7101"`)
+    expect(html()).toMatchInlineSnapshot(`"d3880d70/7387"`)
   })
 
   it('o contra-ataque: os botões e os pedidos', async () => {
@@ -592,7 +592,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
     resposta = { ok: false, motivo: 'A vez já mudou' }
     montar(espelhoOP(), { itensDoLugar: [{ chave: 'trazer', rotulo: 'Trazer para o app', onEscolher: () => pedidos.push({ acao: 'abrirLivro', sceneKey: 'do-lugar' }) }] })
     await clicar(botao('Mais'))
-    expect(html()).toMatchInlineSnapshot(`"8f45b7f/7550"`)
+    expect(html()).toMatchInlineSnapshot(`"4c746d97/7836"`)
     expect([...raiz.querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]')].map((item) => (item.textContent ?? '').trim())).toMatchInlineSnapshot(`
       [
         "Abrir o menu da vez no mapa",
@@ -610,8 +610,12 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
     await clicar(botao('Mais'))
     const encerrar = [...raiz.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => (item.textContent ?? '').includes('Encerrar')) ?? null
     await clicar(encerrar)
-    expect(html()).toMatchInlineSnapshot(`"97cbdbcc/6753"`)
+    expect(html()).toMatchInlineSnapshot(`"4c3b2f24/7039"`)
     await clicar(botao('Encerrar a batalha'))
+    // 28/12/2026: o registro nasce aberto (o painel fixo da mesa); o botão recolhe e abre de novo.
+    expect(raiz.querySelector('.mb-reg')).not.toBeNull()
+    await clicar(botao('Registro'))
+    expect(raiz.querySelector('.mb-reg')).toBeNull()
     await clicar(botao('Registro'))
     await clicar(botao('Desfazer'))
     expect(pedidos).toMatchInlineSnapshot(`
@@ -651,7 +655,7 @@ describe('MesaDaBatalha: a caracterização antes do corte', () => {
     montar(espelhoOP())
     const nome = [...raiz.querySelectorAll<HTMLElement>('button')].find((candidato) => candidato.getAttribute('aria-haspopup') === 'menu' && (candidato.textContent ?? '').includes('Lia')) ?? null
     await clicar(nome)
-    expect(html()).toMatchInlineSnapshot(`"6dcbc828/6611"`)
+    expect(html()).toMatchInlineSnapshot(`"645fa010/6897"`)
     await clicar([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => (item.textContent ?? '').includes('Dar a vez')) ?? null)
     expect(pedidos).toMatchInlineSnapshot(`
       [

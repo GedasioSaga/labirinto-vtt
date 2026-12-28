@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as TeclaDoReact, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { semAVidaInfinita } from '../../lib/arena/boneco'
 import { equipesDaArena, vistaDaArena, AUTOR_DA_ARENA } from '../../lib/arena/estadoDaArena'
 import { CASA_DA_ARENA, GRADES_DA_ARENA } from '../../lib/arena/grade'
 import { escolhaDoToken } from '../../lib/arena/montagem'
+import { proximoDesfazer } from '../../lib/arena/passos'
 import { DICA_DO_RECUPERAR, MOTIVO_TUDO_CHEIO, recursosQueEnchem, type OrigemDaRecuperacao } from '../../lib/arena/recuperar'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { direcaoDaRotacao, type Direcao } from '../../lib/batalha/area'
@@ -17,6 +19,7 @@ import type { BatalhaEmTurnos } from '../../lib/batalha/ponte'
 import { alvosDeMod, selosDoToken } from '../../lib/batalha/selos'
 import { aparenciaDaForma } from '../../lib/batalha/transformacao'
 import { cartaDaVez } from '../../lib/batalha/turnos'
+import { focoDeixaDesfazerGlobal } from '../../lib/keymap'
 import type { ResolverDeImagem } from '../../lib/midia'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -35,7 +38,7 @@ import { BatalhaDoJogador } from '../batalha/BatalhaDoJogador'
 import { PassivasDaFicha, alvosDaOrdemParaPassiva, passivasNaCena } from '../batalha/PassivasDaBatalha'
 import { useColocacaoDoMestre } from '../batalha/colocacaoDoMestre'
 import { DarDanoDialog } from '../batalha/DarDanoDialog'
-import { faixaDoMestre, linhasDoMestre, type DadosDaCarta } from '../batalha/dadosDaFaixa'
+import { faixaDoMestre, leitorDoMestre, linhasDoMestre, type DadosDaCarta } from '../batalha/dadosDaFaixa'
 import { RECUSA_SEM_MOTIVO } from '../batalha/dadosDoMenu'
 import { tremer } from '../batalha/EfeitosDaBatalha'
 import { FaixaDaOrdem } from '../batalha/FaixaDaOrdem'
@@ -59,7 +62,8 @@ import './arena.css'
  * A LUTA DA ARENA DE TESTES em tela cheia, por cima do mundo do livro
  * (docs/planos/batalha-arena-de-testes-plano.md §4.4; decisão 3 do usuário):
  *
- * - a barra do alto: "Arena de testes", a rodada, Recomeçar (sem confirmação,
+ * - a barra do alto: "Arena de testes", a rodada, Desfazer (e o Ctrl+Z, a
+ *   última coisa que aconteceu na luta), Recomeçar (sem confirmação,
  *   decisão 6), Voltar à montagem (as escolhas ficam) e Sair da arena (esquece
  *   a sessão e volta ao mundo);
  * - o palco (`PalcoDaArena`, do Pixi próprio da arena);
@@ -150,7 +154,7 @@ function itensDaFrente(sessao: SessaoDaArena, tokenId: string): ItemDoMenuDaCart
     id: `frente-${frente}`,
     ...(indice === 0 ? { secao: 'Frente' } : {}),
     rotulo: `${seta} Olhar para ${para}`,
-    detalhe: agora === frente ? 'Olha para cá agora' : agora === null ? 'Sem frente ainda: o "pelas costas" fica "não sei"' : 'Vira a ficha no palco; não entra no registro',
+    detalhe: agora === frente ? 'Olha para cá agora' : agora === null ? 'Sem frente ainda: o "pelas costas" fica "não sei"' : 'Vira a ficha no palco; o Desfazer volta',
     marcado: agora === frente,
     onEscolher: () => useArenaStore.getState().virarFicha(tokenId, frente),
   }))
@@ -165,6 +169,23 @@ function quemNoPerfil(sessao: SessaoDaArena, equipes: readonly Equipe[], persona
   const token = sessao.tokens.find((candidato) => candidato.characterId === personagemId)
   if (token !== undefined && sessao.ladoDe[token.id] === 'boneco') return 'Judge-boneco'
   return equipes.find((equipe) => equipe.membros.includes(personagemId))?.nome ?? null
+}
+
+/** Um aviso só para o Desfazer: o seguinte troca o texto no lugar, em vez de empilhar. */
+const AVISO_DO_DESFAZER = 'arena-desfazer'
+
+/** Volta a última coisa que aconteceu na luta (o botão e o Ctrl+Z); o aviso diz o que voltou. */
+function desfazerNaArena() {
+  const voltou = useArenaStore.getState().desfazer()
+  if (voltou !== null) useToastStore.getState().push('info', `Desfeito: ${voltou}`, undefined, { chave: AVISO_DO_DESFAZER })
+}
+
+/** A tecla é da pilha do Desfazer: Ctrl+Z volta; Ctrl+Y e Ctrl+Shift+Z refazem (a arena não refaz, mas a tecla também não pode refazer o mapa atrás). */
+function teclaDoDesfazer(evento: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>): 'desfazer' | 'refazer' | null {
+  if (!(evento.ctrlKey || evento.metaKey) || evento.altKey) return null
+  const tecla = evento.key.toLowerCase()
+  if (tecla === 'z') return evento.shiftKey ? 'refazer' : 'desfazer'
+  return tecla === 'y' && !evento.shiftKey ? 'refazer' : null
 }
 
 /** Recomeça com as fichas reais de agora; o aviso diz o que aconteceu. */
@@ -337,6 +358,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   const [dialogo, setDialogo] = useState<DialogoDaArena | null>(null)
   const [perfilId, setPerfilId] = useState<string | null>(null)
   const [ajustesAbertos, setAjustesAbertos] = useState(false)
+  // O painel do registro mora na coluna da direita, embaixo do placar (a faixa o põe lá por portal).
+  const [lugarDoRegistro, setLugarDoRegistro] = useState<HTMLElement | null>(null)
 
   const { turnos } = cena
   const boneco = sessao.boneco
@@ -351,7 +374,9 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
     const cartas = faixa.cartas.map((carta): DadosDaCarta => (todos || escolhaDoToken(sessao, carta.tokenId)?.recuperaACadaRodada === true ? { ...carta, recupera: true } : carta))
     return { ...faixa, cartas }
   }, [turnos, sessao, equipes, sistema])
-  const registro = useMemo(() => linhasDoMestre(cena.registro), [cena.registro])
+  const registro = useMemo(() => linhasDoMestre(cena.registro, leitorDoMestre(dados.cartas, sessao.copias, sistema)).map(semAVidaInfinita), [cena.registro, dados.cartas, sessao.copias, sistema])
+  // O que o Desfazer volta agora: a tela diz antes de o mestre clicar.
+  const desfaz = useMemo(() => proximoDesfazer(sessao, cena.registro), [sessao, cena.registro])
   // U4: a mesa como o mestre a lê (`MesaDoMestre`, a mesma do mapa): a vez do bando, as invocações esperando e o Dar dano saem dela.
   // Conserto de 23/11 (0.5.95): a conta das casas acesas na grade da arena, sem parede; sem ela a mira não punha nada no palco.
   // L7 (MUR): a Muralha "passagem e visão" é parede para a mira, como no host.
@@ -418,7 +443,7 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
       const personagemId = carta.personagemId
       if (personagemId !== null) itens.push({ id: 'perfil', rotulo: 'Ver perfil', detalhe: 'A cópia da ficha, só para ler', onEscolher: () => setPerfilId(personagemId) })
       if (boneco !== null && carta.tokenId === boneco.tokenId)
-        itens.push({ id: 'ajustar-judge', rotulo: 'Ajustar o Judge…', detalhe: 'HP, Escudo e a reação; não entra no registro', onEscolher: () => setAjustesAbertos(true) })
+        itens.push({ id: 'ajustar-judge', rotulo: 'Ajustar o Judge…', detalhe: 'HP, Escudo e a reação; entra no registro', onEscolher: () => setAjustesAbertos(true) })
       const jaEaVez = carta.id === dados.vez
       itens.push({
         id: 'vez',
@@ -527,6 +552,16 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
           <span>Cópias: nada mexe nas fichas de verdade</span>
         </p>
         <div className="ar-barra__acoes">
+          <button
+            type="button"
+            className="mu-bt"
+            aria-disabled={desfaz === null || undefined}
+            aria-keyshortcuts="Control+Z"
+            title={desfaz === null ? 'Nada para desfazer nesta luta' : `Desfazer: ${desfaz.texto} (Ctrl+Z)`}
+            onClick={desfaz === null ? undefined : desfazerNaArena}
+          >
+            Desfazer
+          </button>
           <button type="button" className="mu-bt mu-bt--latao" title="Fichas cheias de novo, posições do início, placar zerado" onClick={() => recomecar(fichasReais ?? [])}>
             Recomeçar
           </button>
@@ -645,7 +680,9 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         onPassarVez={dados.cartas.length === 0 ? undefined : () => PEDIDOS.passarVez()}
         regras={cena.regras}
         registro={registro}
-        onDesfazer={PEDIDOS.desfazer}
+        onDesfazer={(linhaId) => useArenaStore.getState().desfazerLinha(linhaId)}
+        lugarDoRegistro={lugarDoRegistro}
+        ctrlZ={desfaz === null ? null : `Ctrl+Z desfaz: ${desfaz.texto}`}
         onSelo={(carta, seloId) => setDialogo({ tipo: 'selo', tokenId: carta.tokenId, seloId })}
       />
 
@@ -669,8 +706,8 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         avisoDaRecusa={RECUSA_SEM_MOTIVO}
       />
 
-      {boneco !== null && (
-        <div className="ar-placar-lugar">
+      <div className="ar-placar-lugar">
+        {boneco !== null && (
           <PlacarDoBoneco
             conta={placar ?? PLACAR_VAZIO}
             boneco={boneco}
@@ -680,8 +717,9 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
             ajustesAbertos={ajustesAbertos}
             onAjustesAbertos={setAjustesAbertos}
           />
-        </div>
-      )}
+        )}
+        <div ref={setLugarDoRegistro} className="ar-registro-lugar" />
+      </div>
 
       {perfil !== undefined && (
         <PerfilDaCarta
@@ -724,15 +762,43 @@ export function TelaDaArena({ sistema }: TelaDaArenaProps) {
     }
   }, [])
 
+  // O botão clicado some (Passar a vez, a reação escolhida) e o foco cai no <body>: a tecla não passa pela arena, e o
+  // Ctrl+Z do editor desfaria o mapa atrás dela, em silêncio. Enquanto a luta está aberta, essa tecla é da arena.
+  const lutando = sessao !== null && sessao.fase === 'lutando'
+  useEffect(() => {
+    if (!lutando) return
+    const semDono = (evento: KeyboardEvent) => {
+      if (evento.target !== document.body && evento.target !== document.documentElement) return
+      const tecla = teclaDoDesfazer(evento)
+      if (tecla === null) return
+      evento.stopPropagation()
+      evento.preventDefault()
+      if (tecla === 'desfazer') desfazerNaArena()
+    }
+    window.addEventListener('keydown', semDono, true)
+    return () => window.removeEventListener('keydown', semDono, true)
+  }, [lutando])
+
   if (sessao === null || sessao.fase !== 'lutando') return null
+
+  const teclas = (evento: TeclaDoReact<HTMLElement>) => {
+    // Nenhuma tecla daqui vale como atalho do mundo nem do editor atrás (Esc do mundo fecharia o livro).
+    evento.stopPropagation()
+    if (evento.defaultPrevented || teclaDoDesfazer(evento) !== 'desfazer') return
+    // Num campo de texto o Ctrl+Z é do que se digitou. A janela aberta por cima (portal) também sobe por aqui: nela a tecla não mexe na luta.
+    const alvo = evento.target
+    if (!(alvo instanceof HTMLElement) || raiz.current?.contains(alvo) !== true) return
+    if (!focoDeixaDesfazerGlobal(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
+    evento.preventDefault()
+    desfazerNaArena()
+  }
 
   return createPortal(
     <section
       ref={raiz}
       className="ar-tela"
       aria-label="Arena de testes"
-      // Nenhuma tecla daqui vale como atalho do mundo nem do editor atrás (Esc do mundo fecharia o livro).
-      onKeyDown={(evento) => evento.stopPropagation()}
+      onKeyDown={teclas}
     >
       {cena === undefined ? (
         <p className="ar-ligando" aria-busy="true">

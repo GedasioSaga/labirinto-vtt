@@ -195,6 +195,8 @@ function recortarPiso(map: MapData, piso: number): MapData {
     // montava o selo do térreo no 1º piso). O posto num objeto fica: o selo
     // segue o objeto, e o objeto de outro piso já saiu de `props` acima.
     ...(map.desafios === undefined ? {} : { desafios: doPiso(map.desafios, chave, (d) => desafioNoPiso(d, piso)) }),
+    // AREIA NO MAR DO FUNDO: é do térreo.
+    ...(piso === 0 || map.ladoDeFora?.areia === undefined ? {} : { ladoDeFora: { ...map.ladoDeFora, areia: undefined } }),
   }
 }
 

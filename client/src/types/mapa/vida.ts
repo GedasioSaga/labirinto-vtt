@@ -1,6 +1,7 @@
 import type { DiaDaFicha, JeitoDaFicha, MarcasDoJeito } from './diaDaFicha'
 import { FURTIVIDADE_PADRAO, type FurtividadeDaCena } from './furtividade'
-import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from './genteDeFundo'
+import type { FazerDaGente, GenteNaHora, PassagemDaGente, SentaDaGente, SustoDaGente } from './genteDeFundo'
+import type { ManchaDeGente } from './manchaDeGente'
 
 /**
  * VIDA (rotina de NPC e gente de fundo, R0.1 de `docs/planos/imersao/ROTINA-ARQUITETURA.md`):
@@ -25,7 +26,21 @@ export interface VidaDaFicha extends MarcasDoJeito {
   atencao?: AtencaoDoGuarda
   /** R4.1: o que o guarda faz quando flagra (Corre atrás, Me pergunta, Vai ao alarme, Só me avisa). Ausente: Corre atrás. */
   aoFlagrar?: AoFlagrar
+  /** O que o guarda diz em balão quando estranha, corre e alcança (28/12/2026). Ausente: calado, como o mapa de antes. */
+  falas?: FalasDoGuarda
 }
+
+/** As horas em que o guarda fala: estranhou alguém, correu atrás, alcançou. */
+export const MOMENTOS_DA_FALA = ['estranha', 'corre', 'alcanca'] as const
+export type MomentoDaFala = (typeof MOMENTOS_DA_FALA)[number]
+
+/** As falas de um guarda. Frase ausente = a de fábrica (`lib/vida/falaDoGuarda.ts`); vazia = nessa hora ele não fala. */
+export interface FalasDoGuarda extends Partial<Record<MomentoDaFala, string>> {
+  ligada: boolean
+}
+
+/** O que fez o guarda falar: a ficha que ele viu, ou o barulho que ele vai ver e os jogadores (id da sessão) que o ouviram. */
+export type CausaDaFala = { readonly tipo: 'ficha'; readonly tokenId: string } | { readonly tipo: 'barulho'; readonly ouviram: readonly string[] }
 
 /**
  * "Ao flagrar" (R4.1, `DESENHO.md` §4). Com a Furtividade da cena desligada, toda escolha age como "Só me avisa". A
@@ -41,7 +56,7 @@ export type AtencaoDoGuarda = (typeof ATENCOES_DO_GUARDA)[number]
 /** Uma ÁREA DE GENTE (`MapData.gente`): figurantes que passeiam numa sala. Os figurantes em si nunca vão ao mapa. */
 export interface AreaDeGente {
   id: string
-  /** A sala (id da `Region` com `room`) onde a gente passeia. */
+  /** A sala (id da `Region` com `room`) onde a gente passeia. Na rua pintada (`mancha`), o id da própria área. */
   sala: string
   /** Quantos figurantes a área quer (a cena tem teto: `TETO_DE_GENTE_POR_CENA`, `lib/vida/tipos.ts`). */
   quantidade: number
@@ -64,6 +79,10 @@ export interface AreaDeGente {
    * aponta para a zona e nunca copia os campos dela. Ausente = "Só esta área", como hoje. Nunca vai ao jogador.
    */
   zona?: string
+  /** Cidade viva, B5: as casas pintadas da RUA, onde a gente passeia sem Sala. Ausente = a área é de uma Sala. */
+  mancha?: ManchaDeGente
+  /** Vai e vem na rua: a chance de quem escolhe um destino só estar de passagem. Só na cópia do passo (`mapaComAsZonas`), nunca no arquivo. */
+  passagem?: PassagemDaGente
 }
 
 /** O padrão de `AreaDeGente.ligada`. */

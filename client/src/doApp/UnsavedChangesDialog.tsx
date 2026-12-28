@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { movimentoReduzido } from '../lib/movimento'
 
 /** Entrada do aviso de trabalho não salvo: ease-out curto, nunca de escala zero. */
 const UNSAVED_DIALOG_ENTER_MS = 160
@@ -60,7 +61,7 @@ export function UnsavedChangesDialog({ onSaveAndContinue, onDiscardAndContinue, 
     // `animate` não existe em jsdom, e quem pediu menos movimento não recebe
     // nenhum — a caixa já aparece no lugar certo sem a animação.
     if (!box || typeof box.animate !== 'function') return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (movimentoReduzido()) return
     box.animate([{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }], {
       duration: UNSAVED_DIALOG_ENTER_MS,
       easing: 'ease-out',

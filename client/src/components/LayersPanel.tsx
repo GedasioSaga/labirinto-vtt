@@ -6,6 +6,7 @@ import { NOME_DE_CAMADA_MAX, PONTOS_POR_CARACTERE_MAX, grafemas, lerNomeDeCamada
 import { MAX_CAMADAS_LIVRES, camadasApagadasEscondidas, quantasLivres } from '../lib/camadas/modelo'
 import { ehCamadaDeAntes, ehCamadaPadrao, ROTULOS_DAS_CAMADAS } from '../lib/camadas/padrao'
 import { ChevronDownIcon, ChevronUpIcon, EyeIcon, EyeOffIcon, JogadoresIcon, JogadoresOcultosIcon, LockIcon, UnlockIcon } from './icons'
+import { movimentoReduzido } from '../lib/movimento'
 import './LayersPanel.css'
 
 /**
@@ -63,8 +64,6 @@ const BORDA_QUE_ROLA = 32
 const ROLAGEM_MAX = 12
 /** O campo do nome aceita até o dobro do teto (o contador mostra "49/40"); acima disso é colagem gigante. */
 const TETO_DO_CAMPO = NOME_DE_CAMADA_MAX * 2
-
-const movimentoReduzido = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** FLIP: a linha sai de onde estava (`delta` px acima/abaixo) e assenta. Sem deslocamento (ou sem WAAPI), nada. */
 function assentar(li: HTMLElement, delta: number, duracao: number): Animation | null {

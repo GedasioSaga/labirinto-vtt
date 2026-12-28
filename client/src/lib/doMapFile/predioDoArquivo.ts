@@ -4,7 +4,7 @@
  * aviso do campo, e a sala e o resto do mapa abrem.
  *
  * - O prédio pede `andares` inteiro de 1 ao teto do dado e um `jeito` da lista: sem os dois, ele sai inteiro. Os
- *   opcionais tortos (material, cor, altura do andar) saem sozinhos, com aviso, e o prédio fica.
+ *   opcionais tortos (material, cor, altura do andar, placa) saem sozinhos, com aviso, e o prédio fica.
  * - O prédio de sala sem teto FICA (só vale com `roof`: quem desenha confere); assim desligar o teto não apaga o prédio.
  * - Cada efeito torto sai com aviso (volta ao padrão); o valor fora do limite fica no limite.
  */
@@ -49,6 +49,10 @@ function lerPredio(valor: unknown): PredioDaSala | null {
     const altura = ALTURAS_DO_ANDAR.find((a) => a === valor.alturaDoAndar)
     if (altura === undefined) avisarCampoIgnorado(ROTA_DA_SALA, 'predio.alturaDoAndar')
     else predio.alturaDoAndar = altura
+  }
+  if (valor.placa !== undefined) {
+    if (valor.placa === true) predio.placa = true
+    else avisarCampoIgnorado(ROTA_DA_SALA, 'predio.placa')
   }
   return predio
 }

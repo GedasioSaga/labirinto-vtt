@@ -1,4 +1,5 @@
 import { theme } from '../theme'
+import { movimentoReduzido } from './movimento'
 
 /**
  * DICAS SOB DEMANDA no painel do mestre (peça P3 do laudo do painel, 26/09/2026).
@@ -242,7 +243,7 @@ export function instalarDicasDoPainel(doc: Document = document): () => void {
   let dicasMarcadas = new Set<HTMLElement>()
   let linhasMarcadas = new Set<HTMLElement>()
 
-  const animacaoPermitida = () => janela.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true
+  const animacaoPermitida = () => !movimentoReduzido()
 
   const cancelarEspera = () => {
     if (espera === null) return

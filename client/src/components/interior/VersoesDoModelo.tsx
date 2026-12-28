@@ -4,6 +4,7 @@ import { VARIANTE_DE_BASE } from '../../regras/interior/variantes'
 import type { DesenhoDaMiniatura, FaixaDaSala, PlantaDaSala } from './desenhoDaMiniatura'
 import { MiniaturaDoArranjo } from './MiniaturaDoArranjo'
 import * as R from './rotulosDoInterior'
+import { movimentoReduzido } from '../../lib/movimento'
 
 interface Props {
   /** As versões que servem nesta sala (`versoesDaSala`), na ordem da regra: a base primeiro. */
@@ -38,7 +39,7 @@ export function VersoesDoModelo({ versoes, total, marcada, planta, faixa, desenh
   // estão à vista, nada rola.
   useEffect(() => {
     const alvo = bloco.current?.querySelector('.lb-interior__cartao') ?? bloco.current
-    const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    const reduzido = movimentoReduzido()
     alvo?.scrollIntoView({ block: 'nearest', behavior: reduzido ? 'auto' : 'smooth' })
   }, [])
   return (

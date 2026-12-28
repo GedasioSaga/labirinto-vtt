@@ -1,4 +1,6 @@
 import type { Agua } from '../../types/map'
+import { caixaDosAneis } from './aneis'
+import { beirasDaAgua, RASO_DO_FUNDO_EM_CASAS } from './bancos'
 import { ajustesDaAgua, corProntaDaAgua, larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 import { formaDaLisa, formasNaCaixa, lisasDaAgua, margemDaBeira, salasDeFundo, semAreiaDaBeira, type EntornoDaAgua, type FormaDoEntorno, type PecaLisa } from './entorno'
@@ -56,6 +58,14 @@ function limiteEmU(entorno: EntornoDaAgua | undefined, k: number): CorpoDoCampo[
   return m === null ? undefined : { x0: 0, y0: 0, x1: m.largura * k, y1: m.altura * k }
 }
 
+/** No mar do fundo, o campo só vai até onde o raso da areia aparece: todo texel dele é água ou areia. */
+function limiteDoFundo(agua: Agua, grid: number, k: number): CorpoDoCampo['limite'] {
+  const caixa = caixaDosAneis(agua.bancos ?? [])
+  if (caixa === null) return undefined
+  const folga = grid * RASO_DO_FUNDO_EM_CASAS
+  return { x0: (caixa.x0 - folga) * k, y0: (caixa.y0 - folga) * k, x1: (caixa.x1 + folga) * k, y1: (caixa.y1 + folga) * k }
+}
+
 /**
  * A marca de margem de cada linha (px de mundo), ou nada quando toda a beira é margem. `lisas`: o Chão Liso por cima
  * desta água; `fundo`: as salas por baixo dela.
@@ -74,7 +84,7 @@ function margemDasLinhas(linhas: readonly (readonly number[])[], entorno: Entorn
 export function corpoDaAgua(agua: Agua, grid: number, entorno?: EntornoDaAgua): CorpoDoCampo | null {
   const k = uPorPx(grid)
   const ajustes = ajustesDaAgua(agua)
-  const limite = limiteEmU(entorno, k)
+  const limite = agua.doFundo === true && agua.recorte === undefined ? limiteDoFundo(agua, grid, k) : limiteEmU(entorno, k)
   const base = {
     id: agua.id,
     tipo: agua.tipo,
@@ -112,17 +122,22 @@ export function corpoDaAgua(agua: Agua, grid: number, entorno?: EntornoDaAgua): 
   const fundo = salasDeFundo(agua, grid, entorno)
   if (recorte !== undefined) {
     const chaves = new Set(recorte.celulas ?? [])
-    if (chaves.size === 0) return null
+    const { areia } = recorte
+    if (chaves.size === 0 && areia === undefined) return null
+    const bancos = areia === undefined ? undefined : { margens: areia.margens.filter((m) => m.length >= 4).map((m) => escalar(m, k)), lado: recorte.celula * k, chaves: new Set(areia.celulas) }
     const linhas = (recorte.margens ?? []).filter((m) => m.length >= 4)
     const margem = margemDasLinhas(linhas, entorno, grid, lisas, fundo)
     const semAreia = semAreiaDasLinhas(linhas, agua, grid)
-    return { ...base, margens: linhas.map((m) => escalar(m, k)), celulas: { lado: recorte.celula * k, chaves }, ...(margem === undefined ? {} : { margem }), ...(semAreia === undefined ? {} : { semAreia }) }
+    return { ...base, margens: linhas.map((m) => escalar(m, k)), celulas: { lado: recorte.celula * k, chaves }, ...(agua.doFundo === true ? { aberto: true } : {}), ...(bancos === undefined ? {} : { bancos }), ...(margem === undefined ? {} : { margem }), ...(semAreia === undefined ? {} : { semAreia }) }
   }
   const curva = curvaGuardada(agua, grid)
   if (curva.length < 6) return null
-  const margem = margemDasLinhas([curva], entorno, grid, lisas, fundo)
-  const semAreia = semAreiaDasLinhas([curva], agua, grid)
-  return { ...base, contorno: escalar(curva, k), ...(margem === undefined ? {} : { margem }), ...(semAreia === undefined ? {} : { semAreia }) }
+  const beiras = agua.bancos === undefined ? null : beirasDaAgua(agua, grid)
+  const linhas = beiras === null ? [curva] : [...beiras.naturais, ...beiras.daAreia]
+  const margem = margemDasLinhas(linhas, entorno, grid, lisas, fundo)
+  const semAreia = semAreiaDasLinhas(linhas, agua, grid)
+  const areia = beiras === null ? {} : { beiras: linhas.map((xy) => escalar(xy, k)), bancos: { aneis: (agua.bancos ?? []).map((xy) => escalar(xy, k)) } }
+  return { ...base, contorno: escalar(curva, k), ...areia, ...(margem === undefined ? {} : { margem }), ...(semAreia === undefined ? {} : { semAreia }) }
 }
 
 /**
@@ -163,9 +178,9 @@ export function chaveDoCorpo(agua: Agua, corpo: CorpoDoCampo): string {
   return `${chaveDaForma(agua)}|${JSON.stringify(corpo.limite ?? null)}|${resumoDasMarcas(corpo.margem)}|${resumoDasMarcas(corpo.semAreia)}`
 }
 
-/** A chave que muda quando o campo desta água muda (forma, largura, linha reta, pincel de areia, recorte); cor e ajustes só recompõem. */
+/** A chave que muda quando o campo desta água muda (forma, largura, linha reta, pincel de areia, areia pintada, recorte); cor e ajustes só recompõem. */
 export function chaveDaForma(agua: Agua): string {
-  return JSON.stringify([agua.tipo, agua.pontos, agua.tipo === 'rio' ? larguraDoRio(agua) : 0, agua.reto === true, agua.areia ?? null, agua.recorte ?? null])
+  return JSON.stringify([agua.tipo, agua.pontos, agua.tipo === 'rio' ? larguraDoRio(agua) : 0, agua.reto === true, agua.areia ?? null, agua.recorte ?? null, agua.bancos ?? null])
 }
 
 /** O corpo com a vaga dos uniforms (`VAGAS_DO_CAMPO`): a posição da água na lista do piso, se couber. */

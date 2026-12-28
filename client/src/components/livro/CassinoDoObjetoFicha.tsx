@@ -18,6 +18,19 @@ export const pecaDoCassino = (prop: Pick<Prop, 'mobilia'>): PecaDoCassino | null
 const desafioDaPeca = (map: MapData, propId: string): Desafio | undefined =>
   map.desafios?.find((desafio) => desafio.minigame.jogo === 'cassino' && desafio.lugar.tipo === 'objeto' && desafio.lugar.propId === propId)
 
+/** O que a ficha diz de cada peça. `exemplo` = o "Ver e testar" de sempre, que é uma máquina de rolos. */
+interface TextosDaPeca {
+  ligar: string
+  ligada: string
+  exemplo?: true
+}
+const DA_MAQUINA: TextosDaPeca = { ligar: 'Jogar nesta máquina', ligada: 'Quem encosta a ficha na máquina toca nela e joga.', exemplo: true }
+const TEXTOS: Readonly<Partial<Record<PecaDoCassino, TextosDaPeca>>> = {
+  balcao: { ligar: 'Trocar fichas neste balcão', ligada: 'Quem encosta a ficha no balcão toca nele e pega ou troca fichas.' },
+  keno: { ligar: 'Jogar neste painel', ligada: 'Quem encosta a ficha no painel toca nele e joga, todos na mesma rodada.' },
+  bingo: { ligar: 'Jogar neste globo', ligada: 'Quem encosta a ficha no globo toca nele e joga, todos com as mesmas bolas.' },
+}
+
 /** O resumo da ficha fechada. */
 export function useResumoDoCassino(propId: string): string {
   const minigame = useMapStore((s) => desafioDaPeca(s.map, propId)?.minigame)
@@ -36,15 +49,14 @@ export function CassinoDoObjetoFicha({ propId, peca }: { propId: string; peca: P
   const mudar = (novo: MinigameCassino) => {
     if (desafio !== undefined) useMapStore.getState().updateDesafio(desafio.id, { minigame: novo })
   }
-  const ehBalcao = peca === 'balcao'
-  const ehKeno = peca === 'keno'
+  const { ligar: rotulo, ligada, exemplo } = TEXTOS[peca] ?? DA_MAQUINA
   return (
     <>
-      <Toggle label={ehBalcao ? 'Trocar fichas neste balcão' : ehKeno ? 'Jogar neste painel' : 'Jogar nesta máquina'} checked={minigame !== null} onChange={ligar} describedBy={explicacaoId} />
+      <Toggle label={rotulo} checked={minigame !== null} onChange={ligar} describedBy={explicacaoId} />
       <span className="lb-label" id={explicacaoId}>
-        {minigame === null ? 'Desligado, é só um móvel.' : ehBalcao ? 'Quem encosta a ficha no balcão toca nele e pega ou troca fichas.' : ehKeno ? 'Quem encosta a ficha no painel toca nele e joga, todos na mesma rodada.' : 'Quem encosta a ficha na máquina toca nela e joga.'}
+        {minigame === null ? 'Desligado, é só um móvel.' : ligada}
       </span>
-      {minigame !== null && !ehBalcao && !ehKeno && <VerETestar jogo="cassino" />}
+      {minigame !== null && exemplo === true && <VerETestar jogo="cassino" />}
       {desafio !== undefined && minigame !== null && <PainelDoCassino pinId={desafio.id} minigame={minigame} onChange={mudar} naFicha pecaFixa />}
     </>
   )

@@ -11,6 +11,7 @@ import { ABA_DAS_TECNICAS } from '../../../lib/batalha/leituraDaFicha'
 import { leituraDaTecnica } from '../../../lib/batalha/leituraDaTecnica'
 import { temLinhaNaTabela } from '../../../lib/batalha/mecanicasAMao'
 import type { CartaoDaFicha } from '../../../lib/personagem'
+import { movimentoReduzido } from '../../../lib/movimento'
 import { ACOES } from '../blocos/BlocosDoComeco'
 import { BlocoSemCaixa, Escolha } from '../blocos/controles'
 import { OcultaNoCartao } from '../HabilidadeOculta'
@@ -349,7 +350,7 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
       const alvo = document.getElementById(ancoraDaLinha(prefixo, linha))
       if (alvo === null) return
       // Pelo teclado (Enter no pedaço) a rolagem é na hora, como com movimento reduzido.
-      const reduzido = porTeclado || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const reduzido = porTeclado || movimentoReduzido()
       alvo.scrollIntoView({ block: 'start', behavior: reduzido ? 'auto' : 'smooth' })
       setBrilho((antes) => ({ linha, vez: (antes === null ? 0 : antes.vez) + 1 }))
       const primeiro = alvo.querySelector('input:checked:not(:disabled)') ?? alvo.querySelector('input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href]')

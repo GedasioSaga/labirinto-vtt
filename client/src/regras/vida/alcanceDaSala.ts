@@ -226,5 +226,7 @@ export function alcanceDaSala(map: MapData, s: SalaDaVida, corpo: number, passoP
 export function alcanceDaSalaPorId(map: MapData, salaId: string, corpoCasas: number = CORPO_DO_FIGURANTE): AlcanceDaSala | null {
   const s = salaDaVida(map, salaId)
   if (s === null) return null
+  // A rua pintada já traz a busca dela, pelas casas (`regras/populacao/rua/ruaViva.ts`).
+  if (s.rua !== undefined && corpoCasas === CORPO_DO_FIGURANTE) return s.rua.alcance
   return alcanceDaSala(map, s, corpoCasas * s.grid, Math.max(1, PASSO_DA_BUSCA_CASAS * s.grid))
 }

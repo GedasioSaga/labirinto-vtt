@@ -4,6 +4,7 @@ import { ehPastaPadrao, type ItemDoAcervoNaTela, type PastaDoAcervo } from '../l
 import { fichasNasPastas, fichasSemPecaNaEstante, ID_DA_PASTA_NPCS, pastaDaFichaNoAcervo } from '../lib/fichasNoAcervo'
 import type { LinhaDeFicha } from '../lib/pastasDeFichas'
 import type { Personagem } from '../lib/personagem'
+import { movimentoReduzido } from '../lib/movimento'
 import { BotaoMais } from './BotaoMais'
 import { ChevronDownIcon, CloseIcon, FolderIcon } from './icons'
 import { LinhaDaFichaNoAcervo, type DestinoDaFicha, type ItemDoMenu } from './LinhaDaFichaNoAcervo'
@@ -173,7 +174,7 @@ export function TokenLibraryPanel({
       const grupoNpcs = raizRef.current?.querySelector<HTMLElement>(`[${ATRIBUTO_DE_PASTA}="${ID_DA_PASTA_NPCS}"]`)
       const topo = grupoNpcs?.querySelector<HTMLElement>('.lb-acervo__pasta-topo')
       if (topo === undefined || topo === null) return
-      const reduz = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+      const reduz = movimentoReduzido()
       topo.scrollIntoView?.({ block: 'nearest', behavior: reduz ? 'auto' : 'smooth' })
       topo.querySelector<HTMLElement>('.lb-acervo__pasta-botao')?.focus({ preventScroll: true })
       topo.setAttribute('data-pisca', '')

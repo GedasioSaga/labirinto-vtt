@@ -16,7 +16,7 @@
  */
 
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from '../../types/mapa/genteDeFundo'
+import type { FazerDaGente, GenteNaHora, PassagemDaGente, SentaDaGente, SustoDaGente } from '../../types/mapa/genteDeFundo'
 import type { BalancoDaGente, LugarDaGente } from '../../types/mapa/vida'
 import type { UsoDaZona, Zona } from '../../types/populacao'
 
@@ -201,9 +201,10 @@ export interface ValoresDaZona {
   senta: Readonly<SentaDaGente> | undefined
   susto: Readonly<SustoDaGente> | undefined
   balanco: Readonly<BalancoDaGente> | undefined
+  passagem: Readonly<PassagemDaGente> | undefined
 }
 
-type ZonaComTrocas = Pick<Zona, 'uso' | 'padrao' | 'fazer' | 'porHora' | 'moradoresPorCasa' | 'lotacao' | 'ligada' | 'senta' | 'susto' | 'balanco'>
+type ZonaComTrocas = Pick<Zona, 'uso' | 'padrao' | 'fazer' | 'porHora' | 'moradoresPorCasa' | 'lotacao' | 'ligada' | 'senta' | 'susto' | 'balanco' | 'passagem'>
 
 /**
  * Os valores da zona: o fazer, a % por hora e os moradores por casa dela valem só nela; desligado = o do padrão. A
@@ -225,6 +226,7 @@ export function valoresDaZona(zona: ZonaComTrocas): ValoresDaZona {
     senta: zona.senta,
     susto: zona.susto,
     balanco: zona.balanco,
+    passagem: zona.passagem,
   }
 }
 

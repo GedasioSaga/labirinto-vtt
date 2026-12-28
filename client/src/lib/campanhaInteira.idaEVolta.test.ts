@@ -115,6 +115,7 @@ import { gasEm, gravarBits } from '../regras/gas'
 import { definirPredioDaSala } from './fabricaDoMapa/predios'
 import type { EfeitosDosPredios, PredioDaSala } from '../types/mapa/predios'
 import type { PopulacaoDaCampanha } from '../types/populacao'
+import { manchaDasCasas } from '../regras/populacao/rua/mancha'
 import { lembrancas, pessoaDoCenso } from '../regras/populacao/censo'
 import type { HostDiceRoll } from './dice'
 import {
@@ -144,7 +145,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1054,7 +1055,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const cais = useMapStore.getState().map
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
-    expect(cais.gente, 'a área de gente com a zona').toEqual([GENTE_DO_CAIS])
+    expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
     expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
@@ -1133,7 +1134,9 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
-    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: cenaDoCais() }])
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
+    // AS FALAS DO GUARDA (28/12/2026): as frases do mestre vão ao arquivo; o balão que ele dizia ao salvar, não volta.
+    expect(JSON.parse(disco.textos.get(`${pasta}/map.json`) ?? 'null'), 'o app de antes apagaria as falas: ele abre só para leitura').toMatchObject({ versaoDoFormato: 25 })
     await abrirComoOApp(`${pasta}/map.json`)
     const loja = () => useAdventureStore.getState()
     const cidadeId = loja().criarCidade({ nome: 'Vila do Vau', semente: 'vau', epoca: 'medieval', moradores: 10 })
@@ -1142,8 +1145,8 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     if (porto === null) throw new Error('a zona não nasceu')
     expect(loja().consultarPessoa(cidadeId, { zona: porto, n: 9 })).toMatchObject({ ok: true, nova: true })
     // Parte 6, fatia b: a gente da zona (fazer, lotação, liga, senta, susto, balanço) grava e volta igual.
-    const genteDaZona = { fazer: 'trabalha', lotacao: 3, ligada: false, senta: { ligado: true, chance: 30, quantos: 50, minS: 10, maxS: 40 }, susto: { ligado: false, volta: 120 }, balanco: { ligado: true, forca: 1.4 } } as const
-    expect(loja().editarZona(cidadeId, porto, { ...genteDaZona, senta: { ...genteDaZona.senta }, susto: { ...genteDaZona.susto }, balanco: { ...genteDaZona.balanco } })).toBe(true)
+    const genteDaZona = { fazer: 'trabalha', lotacao: 3, ligada: false, senta: { ligado: true, chance: 30, quantos: 50, minS: 10, maxS: 40 }, susto: { ligado: false, volta: 120 }, balanco: { ligado: true, forca: 1.4 }, passagem: { ligada: true, chance: 60 } } as const
+    expect(loja().editarZona(cidadeId, porto, { ...genteDaZona, senta: { ...genteDaZona.senta }, susto: { ...genteDaZona.susto }, balanco: { ...genteDaZona.balanco }, passagem: { ...genteDaZona.passagem } })).toBe(true)
     expect(loja().adventure?.populacao?.cidades[0]?.zonas[0]).toMatchObject(genteDaZona)
     const antes = loja().adventure?.populacao
     expect(antes?.cidades[0]?.moradores).toBe(10)
@@ -1154,6 +1157,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const depois = loja().adventure?.populacao
     expect(depois?.cidades[0]?.moradores, 'a vila volta com 10').toBe(10)
     expect(depois, 'a vila inteira volta igual').toEqual(antes)
+    expect(useMapStore.getState().map.tokens, 'o guarda volta com as frases e calado').toEqual([LOJISTA_DO_CAIS, GUARDA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1301,6 +1305,17 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     expect(noPainel(), 'quem vai por fora, quem está dentro, as portas e o sino voltam iguais').toEqual(antes)
     expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo, 'o veículo volta com os lugares, quem dirige e a tripulação que conta').toMatchObject({ lugares: 20, passageiros: [PILOTO.id], contaTripulacao: true })
+    // O FUNDO QUE CORRE (formato 19): o mar do convés se mexe, e o mestre escolheu o que se sente lá dentro.
+    useAdventureStore.getState().switchScene(conves)
+    useMapStore.getState().setLadoDeFora({ paisagem: 'marAberto', altura: 'rente', vida: 70 })
+    useAdventureStore.getState().switchScene(PORTO_DO_NAVIO)
+    useMapStore.getState().mudarViagem(NAVIO.id, { modo: 'devagar', frente: 'cima', som: 0 })
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes apagaria a viagem ao salvar: ele abre só para leitura').toMatchObject({ versaoDoFormato: 19 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    expect(noPainel().mapaDeDentro?.fundo, 'o mar do convés volta se mexendo').toEqual({ paisagem: 'marAberto', altura: 'rente', vida: 70 })
+    expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo?.viagem).toEqual({ modo: 'devagar', frente: 'cima', som: 0 })
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1366,6 +1381,27 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     const { cassino, desafios, props } = useMapStore.getState().map
     expect({ cassino, desafios, props }).toEqual({ cassino: { ...FICHAS_DO_SALAO, contas }, desafios: comKeno.desafios, props: comKeno.props })
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o globo de bingo ligado grava no formato 21 e volta igual, com todas as opções; a opção torta volta à de fábrica, e a do outro jogo some (bingo, J02)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_bingo`
+    const caminho = `${pasta}/map.json`
+    const comBingo = salaoComBingo()
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: comBingo }])
+    const gravado = () => JSON.parse(disco.textos.get(caminho) ?? 'null')
+    expect(gravado(), 'o app de antes leria o globo como um caça-níquel: ele abre só para leitura').toMatchObject({ versaoDoFormato: 21 })
+    await abrirComoOApp(caminho)
+    expect(useMapStore.getState().map.desafios).toEqual(comBingo.desafios)
+    const torto = { deGraca: 'sim', sala: 7, cantador: 'robô', ritmo: 'normal', mostraFaltas: 1, castigo: 99 }
+    const desafios = comBingo.desafios?.map((um) => ({ ...um, minigame: { ...um.minigame, bingo: torto } }))
+    disco.textos.set(caminho, JSON.stringify({ ...gravado(), desafios }))
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const lidos = (useMapStore.getState().map.desafios ?? []).map(({ minigame }) => minigame)
+    expect(lidos).toHaveLength(4)
+    for (const minigame of lidos) expect(minigame).not.toHaveProperty('bingo')
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1832,11 +1868,16 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
   fillColor: '#5a4a3a',
   fillPattern: 'solid',
   data: {},
-  room: { shape: 'rect', name: 'Torre do cais', roof: true, predio: { andares: 6, jeito: 'torre', material: 'pedra', corDaParede: '#9d968a' } },
+  room: { shape: 'rect', name: 'Torre do cais', roof: true, predio: { andares: 6, jeito: 'torre', material: 'pedra', corDaParede: '#9d968a', placa: true } },
 }
-const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel' }
+const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel', placa: true }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
+/** A RUA PINTADA (28/12/2026, formato 23): as casas dentro da área, no 1º piso e com um buraco no meio. */
+const RUA_DO_CAIS: NonNullable<MapData['gente']>[number] = {
+  id: 'rua-1', sala: 'rua-1', quantidade: 30, zona: 'z_cais',
+  mancha: manchaDasCasas([[300, 40], [301, 40], [302, 40], [300, 41], [302, 41], [300, 42], [301, 42], [302, 42], [311, 42]], { casa: 64, piso: 1 }) ?? undefined,
+}
 /** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão, com tudo da LOJA COMPLETA (27/12). */
 const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
   casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
@@ -1863,6 +1904,18 @@ const LOJISTA_DO_CAIS: MapData['tokens'][number] = {
     dia: { dia: { faz: 'dorme', onde: { t: 'movel', id: 'cama', x: 100, y: 100 } }, tarde: { faz: 'atende', onde: { t: 'movel', id: 'balcao', x: 200, y: 200 } }, noite: { faz: 'atende', onde: { t: 'movel', id: 'balcao', x: 200, y: 200 } } },
   },
 }
+const GUARDA_DO_CAIS: MapData['tokens'][number] = {
+  id: 't_guarda_do_cais',
+  characterId: null,
+  name: 'Guarda do cais',
+  publicName: null,
+  x: 300,
+  y: 200,
+  size: 1,
+  image: null,
+  npc: true,
+  vida: { jeito: 'guarda', falas: { ligada: true, estranha: 'Quem anda no cais?', alcanca: '' } },
+}
 const AVENTURA_DA_CIDADE: Adventure = {
   version: ADVENTURE_VERSION,
   id: 'adv_cidade',
@@ -1873,5 +1926,5 @@ const AVENTURA_DA_CIDADE: Adventure = {
 }
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS] }
 }

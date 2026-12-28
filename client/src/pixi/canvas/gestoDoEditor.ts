@@ -267,7 +267,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   const {
     eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor,
     unsubscribeContaGotasCursor, resolveHoverAtIdle, unsubscribeActiveTool, unsubscribeFloorShape,
-    unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho,
+    unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho, unsubscribeRascunhoDaZona,
   } = criarCursorERascunho(contextoDoCursorERascunho)
   tardias.updateCursor = updateCursor
 
@@ -550,7 +550,8 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   // O que a limpeza (`limpezaDoEditor.ts`) usa daqui.
   return { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
-    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho
+    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho,
+    unsubscribeRascunhoDaZona
   }
 }
 

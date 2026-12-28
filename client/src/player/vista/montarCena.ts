@@ -33,6 +33,7 @@ import { criarParticulasDoMapa } from '../../pixi/particulasDoMapa'
 import { createLightsRenderer } from '../../pixi/drawLights'
 import { criarMapaDeLuz, criarRevisao } from '../../pixi/mapaDeLuz'
 import { criarBorrao, criarMapaDePenumbra, penumbraCompila } from '../../pixi/mapaDePenumbra'
+import { criarEscuroDeDentroNaCena } from './escuroDeDentroNaCena'
 import { porGasNaPenumbra } from './gasNaCena'
 import { acharCamadasQueFalham, criarQuarentena, esconderTexturasMortas, mensagemDoErro, type CamadaDoQuadro } from '../../pixi/consertoDoQuadro'
 import { ALFA_DA_CONSTRUCAO_COM_FICHA_ATRAS } from '../../lib/mobilia/construcaoComFichaAtras'
@@ -173,6 +174,10 @@ export function montarCena(
   const triggers = new Graphics()
   const fogUnknown = new Graphics()
   const knownMask = new Graphics()
+  // O nunca visto que está dentro (a sala fechada no convés) continua escuro com o fundo no lugar do escuro.
+  const escuroDeDentro = criarEscuroDeDentroNaCena({ conhecido: knownMask.context, semPenumbra: modoLeve, semMisturar: () => modoLeve || prefersReducedMotion() })
+  const nuncaVisto = new Container()
+  nuncaVisto.addChild(fogUnknown, escuroDeDentro.camada)
   // RELEVO: a mesma geometria do conhecido (contexto compartilhado, sem
   // redesenhar), como máscara direta — só aparece onde o jogador já viu.
   const relevoMask = new Graphics(knownMask.context)
@@ -317,7 +322,7 @@ export function montarCena(
   const fogDim = new Graphics()
   const visionMask = new Graphics()
   // ÁGUA E CACHOEIRA (`aguaNaCena.ts`): a viva na visão de agora, a parada no resto, a cachoeira logo acima do abismo.
-  const { agua, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer } = montarAguaNaCena(
+  const { agua, areiaDoFundo, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer } = montarAguaNaCena(
     { app, el, desenho },
     { visionMask, barrancoContainer, abismo: abismo.camada },
   )
@@ -342,7 +347,7 @@ export function montarCena(
   peekedRoofs.eventMode = 'none'
   const peekMask = new Graphics()
   // O VISUAL NOVO (goal de 22/12/2026, `visualNovoNaCena.ts`): sombras, claro da janela, bordas, áreas, telhado de dentro e vídeos.
-  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo) })
+  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo), escala: () => sceneRef.current?.camera.scale ?? 1 })
   const portasNoTelhado = new Graphics()
   portasNoTelhado.label = 'portasNoTelhado'
   portasNoTelhado.eventMode = 'none'
@@ -404,6 +409,7 @@ export function montarCena(
     ...visualNovo.faixas,
     copasDoMapa,
     mapBackground: faixaDoFundo,
+    areiaDoFundo: areiaDoFundo.agua.camada,
     raster,
     floor: floorContainer,
     mapLines,
@@ -485,7 +491,7 @@ export function montarCena(
     triggers,
     // PENUMBRA (sombras): o escuro macio e a tinta fria do lembrado, só escurecendo, sob o nunca visto e a zona oculta.
     penumbra: penumbraCamada,
-    fogUnknown,
+    fogUnknown: nuncaVisto,
     knownMask,
     fogDim,
     visionMask,
@@ -711,6 +717,7 @@ export function montarCena(
         camada: penumbraCamada,
         visao: visionMask.context,
         conhecido: knownMask.context,
+        escuroNaFoto: escuroDeDentro.naFoto,
         vista: () => ({ x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height, resolucao: app.renderer.resolution }),
         menosMovimento: prefersReducedMotion,
       })
@@ -823,6 +830,7 @@ export function montarCena(
     texturas,
     terreno,
     agua,
+    areiaDoFundo,
     gradeDaBatalha,
     muralhasDaBatalha,
     ultimasMuralhas: null,
@@ -860,6 +868,7 @@ export function montarCena(
     revisaoDosObstaculos: criarRevisao(),
     obstaculosDasLuzes: null,
     fogUnknown,
+    escuroDeDentro,
     knownMask,
     fogDim,
     visionMask,

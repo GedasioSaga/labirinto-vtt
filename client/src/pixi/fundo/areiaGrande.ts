@@ -101,6 +101,12 @@ void main() {
     c = mix(c, mix(PEDRA, SOL_NA_AREIA, clamp(g2.y, 0.0, 0.75)), g2.x * miudas);
     c = mix(c, mix(PEDRA, SOL_NA_AREIA, clamp(g1.y, 0.0, 0.75)), g1.x);
   }
+  // Com o fundo vivo, o vento leva véus de areia por cima de tudo, compridos no rumo dele.
+  if (uVida.y > 0.0) {
+    vec2 s = vec2(b.x * 0.93 + b.y * 0.37, b.y * 0.93 - b.x * 0.37);
+    float veu = texture(uDetalhe, vec2((s.x - 0.6 * uVida.x) / 41.0, s.y / 8.0)).r, rajada = textureLod(uLargo, vec2((s.x - 0.4 * uVida.x) / 130.0, s.y / 70.0) + 0.3, 1.5).g;
+    c = mix(c, SOL_NA_AREIA, smoothstep(0.48, 0.80, veu) * smoothstep(0.40, 0.62, rajada) * 0.16 * viva());
+  }
   finalColor = sair(c);
 }
 `

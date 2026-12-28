@@ -13,6 +13,7 @@ import { eventoLigado, horaDoToque } from '../regras/populacao/eventos'
 import { eventosDaCena } from '../regras/populacao/eventosNaCena'
 import { comFichasSentadas } from '../lib/vida/gente/senta'
 import { assentosDaCena } from '../lib/vida/assentosDaCena'
+import { salaDaVida } from '../lib/vida/sala'
 import { type OcupacaoDosAssentos, SEM_OCUPACAO } from '../regras/vida/assentos'
 import { ALCANCE_DO_TIRO } from '../lib/vida/ouvir'
 import { type AvisosDaCena, avisosQueValem, SEM_AVISOS, tiroNaCena } from '../lib/vida/tiro'
@@ -24,6 +25,7 @@ import { olhosNaCena } from '../lib/vida/olhosNaCena'
 import { andarDosJogadores, esquecerOCaminho, novoCaminhoDosJogadores } from '../lib/vida/caminhoDosJogadores'
 import { juizesDepois, vistosDepois } from '../lib/vida/juizes'
 import { gritosEToques } from '../lib/vida/gritosEToques'
+import { comFalas, falasDosGuardas } from '../lib/vida/falaDoGuarda'
 import { adiarAVida } from '../lib/vida/pausaDaVida'
 import { comGiroDoOlhar, ehGuarda, type EventoDoGuarda, guardasNaCena, todosEsquecem } from '../lib/vida/guarda'
 import { acalmar, ALARME, CENA_CALMA, cenaSemNada, comNivel, nivelDepois } from '../regras/vida/alarme'
@@ -393,6 +395,10 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
           alarme = depoisDoAlarme.alarme
           genteDoToque = depoisDoAlarme.figurantes
         }
+        // O balão do guarda (28/12/2026), fora do Ctrl+Z. Roda sem guarda também: cala o balão que ficou numa ficha.
+        const falas = falasDosGuardas({ map: depois, fichas, marcas: aviso.marcas, agora })
+        for (const [tokenId, ficha] of falas.fichas) fichas.set(tokenId, ficha)
+        if (falas.mudancas.length > 0) mudarNaCena(cena.sceneId, (map) => comFalas(map, falas.mudancas))
         const correndo = depois.tokens.some((t) => { const fase = fichas.get(t.id)?.guarda?.fase; return fase === 'corre' || fase === 'alcancou' || fase === 'aoAlarme' || fase === 'tocando' })
         alarme = nivelDepois(alarme, agora, correndo)
         // Só gente comum na cena, sem guarda: o anel, a pedra e a lanterna aparecem do mesmo jeito.
@@ -581,15 +587,15 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const sceneId = sceneIdPedido ?? cenaAbertaDaVida()
     const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
     const area = cena?.map.gente?.find((a) => a.id === areaId)
-    const sala = area === undefined ? undefined : cena?.map.regions.find((r) => r.id === area.sala)
-    if (cena === undefined || area === undefined || sala === undefined || sala.points.length === 0) return 0
+    const viva = cena === undefined || area === undefined ? null : salaDaVida(cena.map, area.sala)
+    if (cena === undefined || area === undefined || viva === null) return 0
     const antes = tiroPendente === null ? get() : { ...get(), ...tiroPendente }
     const figurantes = antes.gente.get(sceneId) ?? []
     const ouviram = new Set(figurantes.filter((f) => f.area === areaId).map((f) => f.id))
     if (ouviram.size === 0) return 0
-    const xs = sala.points.map((p) => p.x)
-    const ys = sala.points.map((p) => p.y)
-    const origem = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
+    const xs = viva.sala.points.map((p) => p.x)
+    const ys = viva.sala.points.map((p) => p.y)
+    const origem = viva.rua?.meio ?? { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 }
     // Parte 6, fatia b: com zona, o liga e a volta do susto são os da zona.
     const mapa = mapaDaGente(cena.map)
     const volta = sustoDaArea(mapa.gente?.find((a) => a.id === areaId) ?? area).volta

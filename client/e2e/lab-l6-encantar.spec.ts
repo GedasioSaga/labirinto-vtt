@@ -3,11 +3,13 @@
 // do lado de quem pôs até o prazo); na vez da Rosa, a mira do Tiro Certeiro acende o Brakka, o antigo colega, e a Yume,
 // agora do lado dela, sai da lista. Nenhum setState: o disco é de mentira (helpers/laboratorio.ts).
 import { test, expect, type Page } from '@playwright/test'
+import { GRADE_PEQUENA } from '../src/lib/arena/grade'
 import { abrirArenaDoLaboratorio, arrastarFicha, casaNaTela, palcoDaArena } from './helpers/laboratorio'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
 const PROVAS = '../docs/design/laboratorio-de-mecanicas/provas'
+const ULTIMA_COLUNA = GRADE_PEQUENA.colunas - 1
 
 test('na Arena, a Yume encanta a Rosa, e a mira dela acende o Brakka e não a Yume', async ({ page }) => {
   test.setTimeout(300_000)
@@ -26,7 +28,7 @@ test('na Arena, a Yume encanta a Rosa, e a mira dela acende o Brakka e não a Yu
   await botaoDoRegistro.click()
   await expect(botaoDoRegistro).toHaveAttribute('aria-expanded', 'true')
   const registro = page.getByRole('list', { name: 'Registro da batalha' })
-  await registroAcimaDaGrade(page)
+  await registroADireitaDaGrade(page)
 
   await vezDe(page, 'Yume Encantadora')
   await page.getByRole('list', { name: 'Ações de Yume Encantadora' }).getByRole('button', { name: /^Habilidades/ }).click()
@@ -43,29 +45,29 @@ test('na Arena, a Yume encanta a Rosa, e a mira dela acende o Brakka e não a Yu
   await expect(page.getByRole('checkbox', { name: /Brakka/ })).toHaveCount(1)
   await expect(page.getByRole('checkbox', { name: /Yume/ })).toHaveCount(0)
   await page.waitForTimeout(1500)
-  await registroAcimaDaGrade(page)
+  await registroADireitaDaGrade(page)
   await page.screenshot({ path: `${PROVAS}/L6-03-rosa-encantada-mira-o-brakka-1280.png` })
 })
 
 /**
- * T0 (auditor do bloco 8, print L6-03): o Registro aberto é uma faixa de cima que acaba ACIMA da 1ª fileira da grade (a
- * grade é enquadrada de novo abaixo dele), e não cobre mais as fileiras de cima nem a pílula ENCANTADO da Rosa.
+ * T0 (auditor do bloco 8, print L6-03): o Registro aberto não cobre a grade nem a pílula ENCANTADO da Rosa. Desde
+ * 28/12/2026 ele é um painel fixo na lateral: começa à DIREITA da última coluna (a grade é enquadrada de novo ao lado).
  */
-async function registroAcimaDaGrade(page: Page): Promise<void> {
-  const caixaDoRegistro = page.locator('.bt-faixa__registro')
+async function registroADireitaDaGrade(page: Page): Promise<void> {
+  const caixaDoRegistro = page.locator('.bt-registro-fixo')
   await expect
     .poll(
       async () => {
         const caixa = await caixaDoRegistro.boundingBox()
-        const linha0 = await casaNaTela(page, { col: 0, row: 0 })
-        const linha1 = await casaNaTela(page, { col: 0, row: 1 })
+        const penultima = await casaNaTela(page, { col: ULTIMA_COLUNA - 1, row: 0 })
+        const ultima = await casaNaTela(page, { col: ULTIMA_COLUNA, row: 0 })
         if (caixa === null) return 'o Registro está fechado'
-        const topoDaGrade = linha0.y - (linha1.y - linha0.y) / 2
-        return caixa.y + caixa.height <= topoDaGrade ? 'acima' : `o Registro acaba em ${Math.round(caixa.y + caixa.height)} px, a grade começa em ${Math.round(topoDaGrade)} px`
+        const fimDaGrade = ultima.x + (ultima.x - penultima.x) / 2
+        return caixa.x >= fimDaGrade ? 'à direita' : `o Registro começa em ${Math.round(caixa.x)} px, a grade acaba em ${Math.round(fimDaGrade)} px`
       },
       { timeout: 5_000 },
     )
-    .toBe('acima')
+    .toBe('à direita')
 }
 
 /** Passa a vez (o botão do mestre) até chegar a de `nome`: a ordem da Arena sai do sorteio. */

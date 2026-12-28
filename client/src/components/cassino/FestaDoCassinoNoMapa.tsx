@@ -8,6 +8,7 @@ import { lugarDaFesta } from '../../regras/cassino/noMapa'
 import type { TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import { usePreferenciaDoCanal, useSomStore } from '../../stores/somStore'
 import type { Prop } from '../../types/map'
+import { movimentoReduzido } from '../../lib/movimento'
 
 /**
  * A FESTA NO MAPA (26/12/2026): alguém ganhou numa máquina que esta tela vê. A luz estoura em volta do objeto, as fichas voam,
@@ -152,7 +153,7 @@ export function FestaDoCassinoNoMapa({ festas, props, mapa }: FestaDoCassinoNoMa
     const palco = palcoRef.current
     const c = palco?.getContext('2d') ?? null
     if (palco === null || c === null || !temFesta) return undefined
-    const parada = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+    const parada = movimentoReduzido()
     for (const { id } of festas) if (!nascidas.current.has(id)) nascidas.current.set(id, performance.now())
     for (const id of [...nascidas.current.keys()]) if (!festas.some((festa) => festa.id === id)) nascidas.current.delete(id)
     // Os rolos de quem ganhou ainda correm: as fichas ficam prontas antes da hora.

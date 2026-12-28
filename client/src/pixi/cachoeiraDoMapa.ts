@@ -2,6 +2,7 @@ import { BufferImageSource, Container, Geometry, GlProgram, Mesh, Shader, Unifor
 import type { Abismo, Agua, RecorteDaAgua } from '../types/map'
 import type { Caixa } from '../lib/texturas'
 import { abismosDoPiso } from '../lib/abismo'
+import { ouvirMovimento } from '../lib/movimento'
 import { CASA_U } from '../lib/agua/campo'
 import { cachoeirasDoAbismo, aguaNoPontoDe, type Cortina } from '../lib/agua/cachoeira'
 import { sNoRio } from '../lib/agua/comporta'
@@ -413,13 +414,12 @@ export function criarCachoeiraDoMapa(dep: {
     proximo()
   }
 
-  // "Menos movimento" desligado no sistema com a cachoeira parada: ela volta a cair sem esperar a câmera mexer.
-  const preferencia = typeof window === 'undefined' ? null : window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
+  // "Menos movimento" desligado (no sistema ou na escolha da pessoa) com a cachoeira parada: ela volta a cair sem esperar a câmera mexer.
   const aoMudarAPreferencia = (): void => {
     if (anda()) entrar()
     else sair()
   }
-  preferencia?.addEventListener?.('change', aoMudarAPreferencia)
+  const pararDeOuvirOMovimento = ouvirMovimento(aoMudarAPreferencia)
 
   return {
     camada,
@@ -457,7 +457,7 @@ export function criarCachoeiraDoMapa(dep: {
     },
     destruir() {
       destruido = true
-      preferencia?.removeEventListener?.('change', aoMudarAPreferencia)
+      pararDeOuvirOMovimento()
       sair()
       camada.destroy({ children: true })
       ruido?.destroy()

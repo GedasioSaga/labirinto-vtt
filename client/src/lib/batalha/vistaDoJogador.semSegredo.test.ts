@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { AjudaPendente, InvocadoNaBatalha, PedidoDeAcao, SeloDaBatalha } from './combate'
 import type { Equipe } from './equipes'
 import { motivoDoAlvoProibido, motivoDoReviver } from './doGolpe/motivos'
-import { registroParaJogador, type LinhaDoRegistro } from './registro'
+import { registroParaJogador, type LinhaDoRegistro, type Reversao } from './registro'
 import { combatentesIniciais, turnosVazios, type AutorDaAcao, type TurnosDaCena } from './turnos'
 import { vistaParaJogador, type ContextoDoJogador } from './vistaDoJogador'
 import { ALGUEM_FORA_DA_VISTA, trocaDeNomes } from './nomesParaOJogador'
@@ -17,6 +17,8 @@ import { bastiaoProvocador, PROVOCADO, rosa, SISTEMA_DO_LABORATORIO, yume } from
 import { novoCartao, personagemDoArquivo, type Personagem } from '../personagem'
 import { lutadoresDe, SISTEMA_DO_TESTE } from '../treino/fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from '../treino/mesaEmMemoria'
+import { recursoDeVida, recursoDoEscudo } from '../vidaDaFicha'
+import { lerEstadoParaJogador } from '../../net/batalha/estadoDaBatalhaNoFio'
 import { criarBatalhaStore } from '../../stores/batalhaFabrica'
 
 const MESTRE: AutorDaAcao = { tipo: 'mestre' }
@@ -235,6 +237,32 @@ describe('vazamento 5: o disfarce do colega', () => {
     const textos = (nome: string) => recorteDaRosa({ tok_rosa: 'Rosa', tok_yume: nome }, registro).registro.map((saida) => `${saida.autor}: ${saida.texto}`)
     expect(textos('Yume')).toEqual(['Bia: Yume usou Lâmina', 'Bia: Yume: HP 450 → 400'])
     expect(textos('Mercador')).toEqual(['Jogador: Mercador usou Lâmina'])
+  })
+})
+
+describe('o HP antes e depois na linha do registro (02/11/2026)', () => {
+  const HP = recursoDeVida(SISTEMA_DO_LABORATORIO)?.id ?? ''
+  const ESCUDO = recursoDoEscudo(SISTEMA_DO_LABORATORIO)?.id ?? ''
+  const perdeu = (personagemId: string, chave: string, de: number, para: number): Reversao => ({ tipo: 'ficha', personagemId, partes: [{ parte: 'recurso', chave, de, para }] })
+
+  it('a jogadora lê o dela e o da aliada à vista; o do NPC e o da disfarçada não saem nem no fio', () => {
+    // Um golpe de verdade, pela store: a Lia lê o HP dela; o do Capataz não está em lugar nenhum.
+    const { cena, ctx } = golpeDoCapataz('Capataz')
+    const daLia = lerEstadoParaJogador(JSON.parse(JSON.stringify(vistaParaJogador(cena, ctx))))?.registro.find((linha) => linha.texto.includes('Soco'))
+    expect(daLia?.vidas).toMatchObject([{ nome: 'Lia', rotulo: 'HP', de: 300 }])
+    expect(daLia?.vidas?.[0]?.para).toBeLessThan(300)
+
+    // A troca de golpes que mexe em todo mundo: a Rosa em dois pedaços e no Escudo, o Bastião (NPC) e a Yume (aliada).
+    const troca: LinhaDoRegistro = {
+      id: 'linha_troca', seq: 1, quando: 0, rodada: 1, autor: MESTRE, tipo: 'golpe', texto: 'Todos se acertaram', envolve: { tokenIds: ['tok_rosa', 'tok_yume', 'tok_bastiao'], personagemIds: [] },
+      reversao: { tipo: 'composta', partes: [perdeu(ROSA, HP, 450, 320), perdeu(BASTIAO, HP, 7313, 7102), perdeu(ROSA, HP, 320, 190), perdeu(ROSA, ESCUDO, 40, 0), perdeu(YUME, HP, 611, 577)] },
+    }
+    const vista = (daYume: string) => recorteDaRosa({ tok_rosa: 'Rosa', tok_yume: daYume, tok_bastiao: 'Cavaleiro' }, [troca])
+    const daRosa = [{ nome: 'Rosa', rotulo: 'HP', de: 450, para: 190 }, { nome: 'Rosa', rotulo: 'Escudo', de: 40, para: 0 }]
+    expect(lerEstadoParaJogador(JSON.parse(JSON.stringify(vista('Yume'))))?.registro[0]?.vidas).toEqual([...daRosa, { nome: 'Yume', rotulo: 'HP', de: 611, para: 577 }])
+    expect(JSON.stringify(vista('Yume').registro)).not.toMatch(/7313|7102/)
+    expect(vista('Mercador').registro[0]?.vidas).toEqual(daRosa)
+    expect(JSON.stringify(vista('Mercador').registro)).not.toMatch(/7313|7102|611|577/)
   })
 })
 

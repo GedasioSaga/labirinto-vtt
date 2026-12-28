@@ -23,9 +23,10 @@ import { esquecerDeixadas, fecharPartidaDeMesa, voltarAPropriaPartida } from '..
 import { pescaAceitaPronto, pescaNaAgua, registrarLance } from '../estadoDaPesca'
 import { TIRO_VIVO_INTERVALO_MS, type TiroPlayerMessage } from '../../net/protocoloDoTiro'
 import { tiroAceitaPronto, tiroAtirando } from '../estadoDoTiro'
+import type { BingoPlayerMessage } from '../../net/protocoloDoBingo'
 import type { KenoPlayerMessage } from '../../net/protocoloDoKeno'
 import type { PedidoDoKeno } from '../estadoDoKeno'
-import { CASSINO_BATALHA_AVISO_MS, CASSINO_DESISTE_MS, CASSINO_REPETE_MS, desistirDoKeno, estouNaPeca, pararDeEsperar, type CassinoDoJogador } from '../estadoDoCassino'
+import { CASSINO_BATALHA_AVISO_MS, CASSINO_DESISTE_MS, CASSINO_REPETE_MS, desistirDaCartela, estouNaPeca, pararDeEsperar, type CassinoDoJogador } from '../estadoDoCassino'
 import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
@@ -103,6 +104,8 @@ export type PedidosDosMinigames = Pick<
   | 'apostarNoKeno'
   | 'tirarDoKeno'
   | 'viOKeno'
+  | 'cartelasDoBingo'
+  | 'gritarNoBingo'
   | 'fecharCassino'
   | 'pedirPesca'
   | 'prontoPesca'
@@ -139,6 +142,16 @@ export type PedidosDosMinigames = Pick<
 >
 
 export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosMinigames {
+  /** O pedido que o mestre pode ouvir duas vezes sem mal sai de novo até a resposta; depois de `CASSINO_DESISTE_MS` a espera acaba, com rede ou sem ela. */
+  function repetirAteAResposta(enviar: () => void, noAr: () => CassinoDoJogador | null, desistir: (agora: CassinoDoJogador) => CassinoDoJogador): void {
+    const repetir = setInterval(() => (noAr() === null ? clearInterval(repetir) : enviar()), CASSINO_REPETE_MS)
+    setTimeout(() => {
+      clearInterval(repetir)
+      const agora = noAr()
+      if (agora !== null) ctx.setState({ cassino: desistir(agora) })
+    }, CASSINO_DESISTE_MS)
+  }
+
   /**
    * O gesto sai com o próximo número, e um por vez: enquanto o mestre não responde ao de antes, o segundo clique não sai. Sem
    * resposta, repete; e depois de `CASSINO_DESISTE_MS` a espera acaba, com rede ou sem ela.
@@ -155,12 +168,7 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const agora = ctx.state.cassino
       return agora?.sessao === sessao && agora.vez === vez && agora.esperando ? agora : null
     }
-    const repetir = setInterval(() => (noAr() === null ? clearInterval(repetir) : ctx.enviarCassino(gesto)), CASSINO_REPETE_MS)
-    setTimeout(() => {
-      clearInterval(repetir)
-      const agora = noAr()
-      if (agora !== null) ctx.setState({ cassino: pararDeEsperar(agora) })
-    }, CASSINO_DESISTE_MS)
+    repetirAteAResposta(() => ctx.enviarCassino(gesto), noAr, pararDeEsperar)
     return true
   }
 
@@ -180,12 +188,26 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
       const agora = ctx.state.cassino
       return agora?.keno?.pedido === saiu ? agora : null
     }
-    const repetir = setInterval(() => (noAr() === null ? clearInterval(repetir) : ctx.send(msg)), CASSINO_REPETE_MS)
-    setTimeout(() => {
-      clearInterval(repetir)
-      const agora = noAr()
-      if (agora !== null) ctx.setState({ cassino: desistirDoKeno(agora) })
-    }, CASSINO_DESISTE_MS)
+    repetirAteAResposta(() => ctx.send(msg), noAr, desistirDaCartela)
+    return true
+  }
+
+  /** As cartelas saem para a venda que está na tela, um pedido por vez. O mesmo número de compra não troca as que ela já tem. */
+  function pedirCartelas(quantas: number, trocar: boolean): boolean {
+    const cassino = ctx.state.cassino
+    const mesa = cassino?.bingo?.mesa
+    if (cassino?.bingo === undefined || mesa?.fase !== 'aberta' || cassino.bingo.pedido !== undefined) return false
+    const { sessao, convite: { pinId, tokenId }, recusa: _recusa, ...resto } = cassino
+    const sorte = mesa.sorte === undefined || trocar ? (mesa.sorte ?? 0) + 1 : mesa.sorte
+    const msg: BingoPlayerMessage = { type: 'bingo.cartelas', sessao, rodada: mesa.rodada, pinId, tokenId, quantas, sorte, preco: mesa.preco }
+    if (!ctx.send(msg)) return false
+    const saiu = { rodada: mesa.rodada, quantas, sorte }
+    ctx.setState({ cassino: { ...resto, sessao, convite: cassino.convite, bingo: { ...cassino.bingo, pedido: saiu } } })
+    const noAr = (): CassinoDoJogador | null => {
+      const agora = ctx.state.cassino
+      return agora?.bingo?.pedido === saiu ? agora : null
+    }
+    repetirAteAResposta(() => ctx.send(msg), noAr, desistirDaCartela)
     return true
   }
 
@@ -482,6 +504,15 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
     viOKeno(rodada) {
       const cassino = ctx.state.cassino
       if (cassino !== undefined) ctx.send({ type: 'keno.vi', sessao: cassino.sessao, rodada })
+    },
+
+    cartelasDoBingo: (quantas, trocar = false) => pedirCartelas(quantas, trocar),
+
+    // O grito nunca se repete sozinho: atrasado, ele valeria por outra bola.
+    gritarNoBingo(premio) {
+      const cassino = ctx.state.cassino
+      const mesa = cassino?.bingo?.mesa
+      return cassino !== undefined && mesa !== undefined && ctx.send({ type: 'bingo.gritar', sessao: cassino.sessao, rodada: mesa.rodada, premio })
     },
 
     fecharCassino(porque) {

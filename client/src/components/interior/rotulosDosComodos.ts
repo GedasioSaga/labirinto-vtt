@@ -23,6 +23,7 @@ export const casaDeParedes = (n: number): string => `Casa feita só de paredes: 
 export const MOBILIAR_COMO_UMA_SO = 'Mobiliar como uma sala só'
 export const DICA_DE_UMA_SO = 'Um modelo só para a casa inteira. Os seus arranjos guardados e “Mobiliar todos os pisos” estão aí.'
 export const SO_COM_A_FERRAMENTA_SALA = 'Trocar a planta: só na casa feita com a ferramenta Sala.'
+export const PREDIO_SO_NA_SALA = 'Prédio por fora: também só nela. Desenhe uma Sala por cima destas paredes e ligue na ficha dela.'
 
 /** "Cômodo 2 · 4 x 3", com o nome da Sala quando ela tem. */
 export const tituloDoComodo = (numero: number, nome: string, colunas: number, linhas: number): string => `Cômodo ${numero}${nome === '' ? '' : ` · ${nome}`} · ${colunas} x ${linhas}`

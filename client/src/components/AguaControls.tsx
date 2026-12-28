@@ -17,6 +17,7 @@ import {
   nomeDaAgua,
   type Liquido,
 } from '../lib/agua/dados'
+import { fundoComAreia } from '../lib/agua/areiaDoFundo'
 import { mapaDoPiso } from '../lib/pisos'
 import { escolhaParaGravar, matoDaAguaNova, matoQueVale, motivoSemMato } from '../regras/bordas/escolhaDoMato'
 import { Toggle } from './Toggle'
@@ -32,6 +33,9 @@ import { umPassoPorEscolha } from './umPassoPorEscolha'
  * água: como mexer na forma (bolinhas, pincel de água, pincel de areia no
  * mar), "Barra a passagem", Apagar e Soltar. O que não vale para o tipo fica
  * desligado, com o motivo escrito embaixo.
+ *
+ * AREIA (28/12/2026): o mesmo pincel pinta no mar escolhido e no mar do fundo da
+ * cena (`AreiaDoFundo`), que não é peça de água e por isso não dá para escolher.
  *
  * LAVA (pedido de 15/11/2026): "Líquido: Água | Lava" logo depois do Tipo.
  * A lava não tem espuma nem areia (some o deslizador e o pincel de areia), as
@@ -236,6 +240,71 @@ const LAVA_BARRA = 'A lava nasce com "Barra a passagem" ligada.'
 
 const DICA_DAS_BOLINHAS = 'Arraste uma bolinha para mudar a forma. Arraste a linha para criar outra. Alt+clique tira. Arraste por dentro para mover tudo.'
 
+const DICA_DA_AREIA = {
+  por: 'Pinte em qualquer lugar do mar: vira ilha, banco de areia ou praia mais larga. Alt tira só neste traço.',
+  tirar: 'Pinte por cima da areia para o mar voltar. Na beira, a água encosta direto no chão. Alt põe só neste traço.',
+} as const
+
+/** O tamanho dos dois pincéis. */
+function TamanhoDoPincel() {
+  const tamanho = useFerramentaDaAgua((s) => s.tamanho)
+  const setTamanho = useFerramentaDaAgua((s) => s.setTamanho)
+  return (
+    <Deslizador
+      id="lb-agua-pincel-tamanho"
+      rotulo="Tamanho do pincel"
+      valor={tamanho}
+      min={TAMANHO_DO_PINCEL_DA_AGUA.min}
+      max={TAMANHO_DO_PINCEL_DA_AGUA.max}
+      passo={0.5}
+      texto={casas(tamanho)}
+      onChange={setTamanho}
+    />
+  )
+}
+
+/** O que o pincel de areia faz: o mesmo no mar escolhido e no mar do fundo da cena. */
+function ModoDaAreia() {
+  const modo = useFerramentaDaAgua((s) => s.modoDaAreia)
+  const setModo = useFerramentaDaAgua((s) => s.setModoDaAreia)
+  return (
+    <>
+      <div className="lb-seg" role="radiogroup" aria-label="O que o pincel de areia faz">
+        <button type="button" role="radio" aria-checked={modo === 'por'} className="lb-seg__option" onClick={() => setModo('por')}>
+          Pôr areia
+        </button>
+        <button type="button" role="radio" aria-checked={modo === 'tirar'} className="lb-seg__option" onClick={() => setModo('tirar')}>
+          Tirar areia
+        </button>
+      </div>
+      <p className="lb-field__hint">{DICA_DA_AREIA[modo]}</p>
+    </>
+  )
+}
+
+/** O mar do FUNDO DA CENA não é peça de água: o pincel de areia dele mora aqui, sem escolher nada antes. */
+function AreiaDoFundo({ pintando }: { pintando: boolean }) {
+  const setAreiaNoFundo = useFerramentaDaAgua((s) => s.setAreiaNoFundo)
+  return (
+    <section className="lb-section" aria-label="Areia no mar do fundo">
+      <h2 className="lb-eyebrow">Areia no mar do fundo</h2>
+      {pintando ? (
+        <div className="lb-field">
+          <ModoDaAreia />
+          <TamanhoDoPincel />
+        </div>
+      ) : (
+        <p className="lb-field__hint">O fundo desta cena é mar. Pinte ilhas e bancos de areia nele: a ficha anda na areia.</p>
+      )}
+      <div className="lb-section__row">
+        <button type="button" className="lb-btn" onClick={() => setAreiaNoFundo(!pintando)}>
+          {pintando ? 'Parar de pintar' : 'Pintar areia no mar'}
+        </button>
+      </div>
+    </section>
+  )
+}
+
 /** Como mexer na forma da escolhida: as bolinhas do contorno ou um pincel (lago e mar). */
 function MexerNaForma({ agua }: { agua: Agua }) {
   const f = useFerramentaDaAgua()
@@ -276,31 +345,8 @@ function MexerNaForma({ agua }: { agua: Agua }) {
           <p className="lb-field__hint">Pinte na beira para a {palavra} crescer ou encolher. Alt troca só neste traço.</p>
         </>
       )}
-      {pincel === 'areia' && (
-        <>
-          <div className="lb-seg" role="radiogroup" aria-label="O que o pincel de areia faz">
-            <button type="button" role="radio" aria-checked={f.modoDaAreia === 'tirar'} className="lb-seg__option" onClick={() => f.setModoDaAreia('tirar')}>
-              Tirar areia
-            </button>
-            <button type="button" role="radio" aria-checked={f.modoDaAreia === 'por'} className="lb-seg__option" onClick={() => f.setModoDaAreia('por')}>
-              Pôr areia
-            </button>
-          </div>
-          <p className="lb-field__hint">Pinte na beira do mar. Sem areia, a água encosta direto na grama. Alt troca só neste traço.</p>
-        </>
-      )}
-      {pincel !== null && (
-        <Deslizador
-          id="lb-agua-pincel-tamanho"
-          rotulo="Tamanho do pincel"
-          valor={f.tamanho}
-          min={TAMANHO_DO_PINCEL_DA_AGUA.min}
-          max={TAMANHO_DO_PINCEL_DA_AGUA.max}
-          passo={0.5}
-          texto={casas(f.tamanho)}
-          onChange={f.setTamanho}
-        />
-      )}
+      {pincel === 'areia' && <ModoDaAreia />}
+      {pincel !== null && <TamanhoDoPincel />}
     </div>
   )
 }
@@ -512,10 +558,14 @@ export function AguaControls() {
   const f = useFerramentaDaAgua()
   const todas = useMapStore((s) => mapaDoPiso(s.map, s.pisoAtivo).aguas ?? NENHUMA)
   const bordas = useMapStore((s) => s.map.bordas)
+  // A areia do fundo mora no térreo.
+  const fundoDeMar = useMapStore((s) => s.pisoAtivo === 0 && fundoComAreia(s.map.ladoDeFora))
   const escolhida = f.escolhida === null ? undefined : todas.find((a) => a.id === f.escolhida)
   // Com uma água escolhida, só ela (dono, 09/12/2026: "quando eu selecionar deveria aparecer só o selecionado");
   // a lista "Águas desta cena" fica para quando nenhuma está escolhida.
   if (escolhida !== undefined) return <AguaEscolhida agua={escolhida} todas={todas} />
+  // Com o pincel do fundo na mão, o traço pinta areia: o resto do painel não teria efeito.
+  if (fundoDeMar && f.areiaNoFundo) return <AreiaDoFundo pintando />
 
   // O rio não tem retângulo: com ele na preferência, o rio traça à mão (o mesmo de `aguaNoEditor.ts`).
   const formas = f.tipo === 'rio' ? FORMAS.filter((forma) => forma.id !== 'retangulo') : FORMAS
@@ -523,6 +573,7 @@ export function AguaControls() {
   const lava = f.liquido === 'lava'
   return (
     <>
+      {fundoDeMar && <AreiaDoFundo pintando={false} />}
       <section className="lb-section" aria-label="Próxima água">
         <h2 className="lb-eyebrow">Próxima água</h2>
         <div className="lb-field">

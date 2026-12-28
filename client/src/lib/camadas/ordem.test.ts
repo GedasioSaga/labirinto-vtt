@@ -15,6 +15,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['pisoDeBaixoContainer', []],
   ['mapBoundsGraphics', []],
   ['mapFrameContainer', []],
+  ['areiaDoFundo', []],
   ['mapRasterSprite', ['chao']],
   ['floorGraphics', ['chao']],
   ['mapLinesGraphics', ['paredes', 'portas']],
@@ -80,6 +81,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['tokensContainer', ['tokens']],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
+  ['prediosDoMapa', ['telhados']],
   ['concealZonesContainer', []],
   ['pinsContainer', ['anotacoes']],
   ['telhadosContainer', ['telhados']],
@@ -103,6 +105,7 @@ const EDITOR_HOJE: [string, string[]][] = [
 /** A ordem de hoje do jogador (`player/PlayerView.tsx` ~3055-3138): planta sob a névoa, névoa, e o que fica por cima dela. */
 const JOGADOR_HOJE: [string, string[]][] = [
   ['mapBackground', []],
+  ['areiaDoFundo', []],
   ['raster', ['chao']],
   ['floor', ['chao']],
   ['mapLines', ['paredes', 'portas']],
@@ -271,11 +274,12 @@ describe('ordemDeRender', () => {
 
   it('camada movida vira bloco inteiro logo acima da âncora da camada abaixo; no fundo, logo acima do fundo fixo', () => {
     const ordem = pares(ordemDeRender(modelo(moverPara('tokens', null)), FAIXAS_EDITOR))
-    expect(ordem.slice(0, 6)).toEqual([
+    expect(ordem.slice(0, 7)).toEqual([
       ['backgroundSprite', []],
       ['pisoDeBaixoContainer', []],
       ['mapBoundsGraphics', []],
       ['mapFrameContainer', []],
+      ['areiaDoFundo', []],
       ['tokensContainer', ['tokens']],
       ['mapRasterSprite', ['chao']],
     ])

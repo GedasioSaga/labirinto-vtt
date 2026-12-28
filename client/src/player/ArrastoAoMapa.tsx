@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { casaDoPontoDoMapa, type CasaDoMapa } from '../lib/soltarNaCasa'
+import { movimentoReduzido } from '../lib/movimento'
 import { ImagemOuGlifo } from './DesenhoDoItem'
 import type { InventorySlot } from './inventario'
 import { MAPA_DA_JOGADORA } from './vista/seletorDoMapa'
@@ -97,10 +98,6 @@ export interface ArrastoAoMapa {
   camada: ReactNode
 }
 
-function reduzMovimento(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 export function useArrastoAoMapa({ casasDe, onSoltar, onLonge }: OpcoesDoArrasto): ArrastoAoMapa {
   const [arrasto, setArrasto] = useState<Arrasto | null>(null)
   const [alvo, setAlvo] = useState<CasaDoMapa | null>(null)
@@ -138,7 +135,7 @@ export function useArrastoAoMapa({ casasDe, onSoltar, onLonge }: OpcoesDoArrasto
   function voltar(atual: Arrasto) {
     const { x, y } = ultimoPonto.current
     const de = `translate3d(${x - atual.lado / 2}px, ${y - atual.lado / 2}px, 0) scale(${ESCALA_DA_COPIA})`
-    if (reduzMovimento()) {
+    if (movimentoReduzido()) {
       terminar([{ opacity: 1 }, { opacity: 0 }], SUMICO_MS)
       return
     }
@@ -149,7 +146,7 @@ export function useArrastoAoMapa({ casasDe, onSoltar, onLonge }: OpcoesDoArrasto
     const { camera, grid, lado } = atual
     const meio = { x: camera.esquerda + camera.x + (casa.col + 0.5) * grid * camera.escala, y: camera.topo + camera.y + (casa.row + 0.5) * grid * camera.escala }
     const { x, y } = ultimoPonto.current
-    if (reduzMovimento()) {
+    if (movimentoReduzido()) {
       terminar([{ opacity: 1 }, { opacity: 0 }], SUMICO_MS)
       return
     }

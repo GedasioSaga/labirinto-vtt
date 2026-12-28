@@ -29,12 +29,25 @@ export type ArquivoComFormato = 'aventura' | 'mapa' | 'rpg' | 'indiceDePastas' |
 /** O maior formato que ESTA versão do app sabe ler e gravar sem perder nada. */
 export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
   aventura: 1,
-  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto; 11 = o veículo com mapa de dentro ou de mais de 12 lugares; 12 = o cassino da cena; 13 = os fundos da cena, com cor e hora; 14 = o objeto que virou veículo; 15 = a grade, a jaula e o portão que abrem e fecham; 16 = o painel de keno; 17 = o eco do mecanismo; 24 = os trilhos. */
-  mapa: 24,
+  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto; 11 = o veículo com mapa de dentro ou de mais de 12 lugares; 12 = o cassino da cena; 13 = os fundos da cena, com cor e hora; 14 = o objeto que virou veículo; 15 = a grade, a jaula e o portão que abrem e fecham; 16 = o painel de keno; 17 = o eco do mecanismo; 18 = o pôquer do cassino; 19 = o fundo que se mexe e a viagem do veículo; 20 = a placa do prédio; 21 = o globo de bingo; 22 = a areia pintada no mar; 23 = a gente na rua pintada; 24 = os trilhos; 25 = as falas do guarda. */
+  mapa: 25,
   rpg: 1,
   indiceDePastas: 1,
   /** 2 = pastas; 3 = ficha, mochila e tochas da peça; 4 = subpasta (ver `lib/tokenLibrary.ts`). */
   indiceDeFichas: 4,
+}
+
+/**
+ * Os números do `map.json` abaixo do conhecido que ESTA versão não sabe ler: cada recurso reserva o dele antes de entrar, e entram fora
+ * de ordem. O mapa gravado com um deles abre só para leitura, como o de número maior. Quem traz o recurso tira o número daqui, e
+ * quem reserva um mais alto põe os que faltam: `versaoDoFormato.automacao.test.ts` confere pelos arquivos `doMapFile/formatoN.ts`.
+ * O 18 ficou guardado para o pôquer, que entrou sem campo novo no mapa.
+ */
+export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18]
+
+/** Gravar por cima de um arquivo com este número apagaria o que esta versão não conhece. */
+export function formatoDesconhecido(arquivo: ArquivoComFormato, formato: number): boolean {
+  return formato > FORMATO_CONHECIDO[arquivo] || (arquivo === 'mapa' && FORMATOS_DO_MAPA_QUE_FALTAM.includes(formato))
 }
 
 /** Como a frase da tela chama cada arquivo. */
@@ -57,7 +70,7 @@ export function formatoGravado(bruto: unknown): number | null {
 export function avisoDeSoLeitura(arquivo: ArquivoComFormato, motivo: MotivoDaRecusa): string {
   const nome = NOME_NA_TELA[arquivo]
   if (motivo.tipo === 'formato-mais-novo') {
-    return `${nome} foi gravado por uma versão mais nova do app (formato ${motivo.formato}; esta versão conhece até o ${FORMATO_CONHECIDO[arquivo]}). Ele abre só para leitura: gravar por cima apagaria o que esta versão não conhece, então nada foi gravado nele. Atualize o app.`
+    return `${nome} foi gravado por uma versão mais nova do app (formato ${motivo.formato}, que esta versão não conhece). Ele abre só para leitura: gravar por cima apagaria o que esta versão não conhece, então nada foi gravado nele. Atualize o app.`
   }
   return `${nome} não pôde ser lido (${motivo.detalhe}). Para não gravar por cima do que está no disco, nada foi gravado nele. Conserte o arquivo, ou tire-o da pasta, e abra de novo.`
 }
@@ -82,10 +95,10 @@ export class GravacaoRecusada extends ErroQueEnsina {
 /** A recusa que a gravação de um arquivo com este número levaria; `null` = pode gravar. */
 export function recusaDoFormato(arquivo: ArquivoComFormato, bruto: unknown): GravacaoRecusada | null {
   const gravado = formatoGravado(bruto)
-  return gravado !== null && gravado > FORMATO_CONHECIDO[arquivo] ? new GravacaoRecusada(arquivo, { tipo: 'formato-mais-novo', formato: gravado }) : null
+  return gravado !== null && formatoDesconhecido(arquivo, gravado) ? new GravacaoRecusada(arquivo, { tipo: 'formato-mais-novo', formato: gravado }) : null
 }
 
-/** Lança `GravacaoRecusada` quando o número é de um formato mais novo que o conhecido. */
+/** Lança `GravacaoRecusada` quando o número é de um formato que esta versão não conhece. */
 export function exigirFormatoConhecido(arquivo: ArquivoComFormato, bruto: unknown): void {
   const recusa = recusaDoFormato(arquivo, bruto)
   if (recusa !== null) throw recusa

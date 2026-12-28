@@ -13,6 +13,7 @@ import { Caderno } from './Caderno'
 import { MotorDaBancada, type MesaDaBancada } from './motor'
 import { Bancada, Comeco, Etapas, frascosNaMochila, IconeDaPlanta, Livro, Mochila, Painel, Resultado } from './pecas'
 import { gravarSom, lerSom } from './preferencias'
+import { movimentoReduzido, ouvirMovimento } from '../../../lib/movimento'
 import './alquimia.css'
 
 /**
@@ -41,8 +42,6 @@ const MEIO_DO_FANTASMA = { x: 46, y: 52 }
 export function AlquimiaOverlay(props: AlquimiaOverlayProps): JSX.Element {
   return createPortal(<TelaDaAlquimia key={props.alquimia.sessao} {...props} />, document.body)
 }
-
-const consultaDeCalma = (): MediaQueryList | null => (typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null)
 
 /** Foco num controle: espaço e setas são dele, não da mão. */
 const focoEmControle = (alvo: EventTarget | null): boolean => alvo instanceof Element && alvo.closest('button, input, .alq-folha') !== null
@@ -161,15 +160,14 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
   }, [motor])
 
   useEffect(() => {
-    const calma = consultaDeCalma()
     const mudou = (): void => {
-      motor.calmo = calma?.matches === true
+      motor.calmo = movimentoReduzido()
     }
     mudou()
-    calma?.addEventListener('change', mudou)
+    const pararDeOuvirOMovimento = ouvirMovimento(mudou)
     const fundos = (motor.livre ? FUNDOS_DA_LIVRE : FUNDOS).map((gesto, i) => window.setTimeout(() => fundo(gesto, motor.escalaDoFundo), PRIMEIRO_FUNDO_MS + i * ENTRE_FUNDOS_MS))
     return () => {
-      calma?.removeEventListener('change', mudou)
+      pararDeOuvirOMovimento()
       fundos.forEach((relogio) => window.clearTimeout(relogio))
       motor.destruir()
       audioRef.current?.fechar()

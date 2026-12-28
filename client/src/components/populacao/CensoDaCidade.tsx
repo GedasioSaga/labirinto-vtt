@@ -6,7 +6,7 @@ import type { Cidade, Consultado, Zona } from '../../types/populacao'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
 import { irAteOLugar, useOndeCadaUmEsta } from './ondeEstao'
-import { acharAFicha, acharOMorador, balaoDoAchar, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
+import { acharAFicha, acharNaRua, acharOMorador, balaoDoAchar, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
 
 /** Quem o grupo viu por último vem primeiro; empate, quem ganhou nome por último (a ordem do protótipo). */
 function naOrdemDaMesa(consultados: readonly Consultado[]): Consultado[] {
@@ -25,6 +25,7 @@ function balao(onde: OndeEsta | null, primeiro: string, zona: Zona): string {
   if (onde === null || destino === null) return balaoDoAchar(null, zona.nome)
   if (destino.tipo === 'ficha') return acharAFicha(primeiro)
   if (destino.tipo === 'morador') return acharOMorador(primeiro)
+  if (destino.tipo === 'rua') return acharNaRua(zona.nome)
   return balaoDoAchar((onde.lugar.tipo === 'sala' ? onde.lugar.nome : '') || 'a sala', zona.nome)
 }
 

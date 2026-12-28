@@ -7,6 +7,7 @@ import { mapaDoPiso, pisoDe } from './pisos'
 import { tokenSizeInSquares } from './tokenSize'
 import { assentosDoCorpo, casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
 import { rotacaoNoDestino } from '../regras/veiculo/passoDoCorpo'
+import { comMudancaNaViagem, lerViagem, type EscolhasDaViagem } from '../regras/veiculo/viagem'
 
 /**
  * VEÍCULO COM LUGARES (cesto, bote, vagonete) — regras puras, compartilhadas
@@ -37,7 +38,7 @@ function isSeatCount(value: unknown): value is number {
 }
 
 /** O que o veículo tem além dos lugares e de quem vai nele: passa de uma versão dele para a outra (subir, descer, trocar os lugares). */
-type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao' | 'motorista' | 'motoristaVeioDe' | 'soNaAgua'>
+type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao' | 'motorista' | 'motoristaVeioDe' | 'soNaAgua' | 'viagem'>
 
 /**
  * A marca de quem dirige que ainda vale com `ids` a bordo. Quem dirigia saiu: com mapa de dentro o volante fica VAGO, porque
@@ -65,6 +66,7 @@ function buildVehicle(lugares: number, passageiros: readonly string[], resto: Re
     // De onde ela veio só vale com ela no volante: quem o larga, ou desce, não deixa a volta para o próximo.
     ...(typeof motorista === 'string' && resto.motoristaVeioDe !== undefined ? { motoristaVeioDe: resto.motoristaVeioDe } : {}),
     ...(resto.soNaAgua === true ? { soNaAgua: true } : {}),
+    ...(resto.viagem === undefined ? {} : { viagem: resto.viagem }),
   }
 }
 
@@ -93,6 +95,7 @@ export function readTokenVehicle(value: unknown): TokenVehicle | undefined {
   const lista = Array.isArray(value.passageiros) ? value.passageiros : []
   const ids = lista.filter((id): id is string => typeof id === 'string' && id.length <= PASSENGER_ID_MAX_LENGTH)
   const { entrada, motorista, motoristaVeioDe } = value
+  const viagem = lerViagem(value.viagem)
   const ehId = (id: unknown): id is string => typeof id === 'string' && id !== '' && id.length <= PASSENGER_ID_MAX_LENGTH
   return buildVehicle(value.lugares, ids, {
     melhorias: lerMelhorias(value.melhorias),
@@ -101,6 +104,7 @@ export function readTokenVehicle(value: unknown): TokenVehicle | undefined {
     ...(motorista === null || (typeof motorista === 'string' && motorista.length <= PASSENGER_ID_MAX_LENGTH) ? { motorista } : {}),
     ...(ehId(motoristaVeioDe) ? { motoristaVeioDe } : {}),
     ...(value.soNaAgua === true ? { soNaAgua: true } : {}),
+    ...(viagem === undefined ? {} : { viagem }),
   })
 }
 
@@ -388,6 +392,17 @@ export function comSoNaAgua(map: MapData, vehicleId: string, preso: boolean): Ma
   if (vehicle === null || (vehicle.soNaAgua === true) === preso) return map
   const { soNaAgua: _antes, ...resto } = vehicle
   return withVehicle(map, vehicleId, preso ? { ...resto, soNaAgua: true } : resto)
+}
+
+/** A viagem do mapa de dentro (`regras/veiculo/viagem.ts`): o que voltou à fábrica sai do arquivo. */
+export function comViagem(map: MapData, vehicleId: string, mudanca: Partial<EscolhasDaViagem>): MapData {
+  const token = map.tokens.find((t) => t.id === vehicleId)
+  const vehicle = token === undefined ? null : vehicleOf(token)
+  if (vehicle === null) return map
+  const { viagem: antes, ...resto } = vehicle
+  const viagem = comMudancaNaViagem(antes, mudanca)
+  if (JSON.stringify(viagem) === JSON.stringify(antes)) return map
+  return withVehicle(map, vehicleId, viagem === undefined ? resto : { ...resto, viagem })
 }
 
 /** "Contar a tripulação": os NPCs dentro também ocupam lugar. Desligado, a chave sai. */

@@ -360,7 +360,7 @@ function faixaDoMuroDeFogo(prop: Prop, folga: number): { pontos: RegionPoint[]; 
   return { pontos, meia: eixo.meia + folga }
 }
 
-function obstaculoDe(prop: Prop, grid: number, piso: number): ObstaculoDeObjeto | null {
+export function obstaculoDe(prop: Prop, grid: number, piso: number): ObstaculoDeObjeto | null {
   // O muro de fogo barra pela faixa em volta do traço (paredes dos dois lados e pontas redondas), não pela caixa.
   const faixa = prop.mobilia === 'muroDeFogo' ? faixaDoMuroDeFogo(prop, grid * FOLGA_DO_OBJETO_EM_CASAS) : null
   if (prop.mobilia === 'muroDeFogo' && faixa === null) return null
@@ -508,11 +508,18 @@ export function paredesParaAndarDoJogador(
   return juntarParedes(base, obstaculos, valem)
 }
 
+/** O que uma ficha passa por cima em vez de contornar. */
+export interface PassaPorCima {
+  readonly objeto: (prop: Prop) => boolean
+  readonly carimbo: (carimbo: Carimbo) => boolean
+}
+
 /**
  * As paredes que seguram o NPC que anda sozinho (rotina, patrulha) neste piso:
  * as do piso e as dos objetos que barram (decisão 7 do mestre, 12/11/2026: o
- * jogador via o NPC atravessar o moinho). Sem barranco (o motor do NPC nunca o
- * contou) e sem o filtro de quem não vê o objeto: o NPC é do mestre. O objeto
+ * jogador via o NPC atravessar o moinho). O barranco não entra aqui: quem chama
+ * o põe em `walls` (`paredesParaAndar`), com o corpo de quem anda. Sem o filtro
+ * de quem não vê o objeto: o NPC é do mestre. O objeto
  * escondido (`hidden`) ou secreto continua sem barrar (`objetoBarraPassagem`):
  * o jogador veria o NPC desviar do nada.
  *
@@ -522,6 +529,9 @@ export function paredesParaAndarDoJogador(
  * `de` é onde o NPC está: o objeto que o contém fica de fora (NUNCA PRENDER: a
  * Vendedora dentro da barraca sai), e o abismo em que ele caiu também (ele sobe
  * para fora). As mesmas entradas devolvem o MESMO array.
+ *
+ * `porCima`: o objeto e o carimbo por cima dos quais este NPC passa (voa alto,
+ * escala), a mesma conta da ficha do jogador (`porCimaDoQueElaPassa`).
  */
 export function paredesDoNpc(
   walls: Wall[],
@@ -531,13 +541,15 @@ export function paredesDoNpc(
   de: Point,
   carimbos?: readonly Carimbo[],
   abismos?: readonly Abismo[],
+  porCima?: PassaPorCima,
 ): Wall[] {
   // O carimbo com "Barra a passagem" (Fase 2) segura o NPC também: a mesma árvore não pode barrar só o jogador.
   // A beira do abismo, idem: a rota que o jogador não pode fazer o NPC também não faz.
-  const base = comParedesDosAbismos(comParedesDosCarimbos(walls, carimbos, piso, de), abismos, piso, de)
+  const queBarram = porCima === undefined ? carimbos : semCarimbosEscondidos(carimbos, piso, porCima.carimbo)
+  const base = comParedesDosAbismos(comParedesDosCarimbos(walls, queBarram, piso, de), abismos, piso, de)
   const obstaculos = obstaculosDeObjeto(props, grid, piso)
   if (obstaculos.length === 0) return base
-  return juntarParedes(base, obstaculos, obstaculos.filter((o) => !pontoNoObstaculo(o, de)))
+  return juntarParedes(base, obstaculos, obstaculos.filter((o) => !pontoNoObstaculo(o, de) && porCima?.objeto(o.prop) !== true))
 }
 
 /** As paredes sem as de objeto: a conta de "passaria se não fosse o objeto?" da recusa `objeto`. */

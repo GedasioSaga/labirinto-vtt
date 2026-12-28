@@ -119,9 +119,12 @@ describe('main.tsx: escolher quais fichas passam pelo pino', () => {
   it('o cartão oferece Rufo e Enzo (nem Tito, longe, nem Bia, de outra); desmarcar Rufo manda só o Enzo', () => {
     act(() => botao('pino escotilha').click())
     act(() => botao('Pedir para passar').click())
-    const nomes = Array.from(document.querySelectorAll('fieldset label')).map((l) => l.textContent)
-    expect(nomes).toEqual(['Rufo', 'Enzo'])
-    const rufo = Array.from(document.querySelectorAll('fieldset label')).find((l) => l.textContent === 'Rufo')
+    // O grupo do cartão, pelo título: o Painel da mesma página também tem um grupo de opções, o das Animações (28/12).
+    const grupos = Array.from(document.querySelectorAll('fieldset')).filter((g) => g.querySelector('legend')?.textContent === 'Quem passa?')
+    expect(grupos).toHaveLength(1)
+    const rotulos = grupos.flatMap((g) => Array.from(g.querySelectorAll('label')))
+    expect(rotulos.map((l) => l.textContent)).toEqual(['Rufo', 'Enzo'])
+    const rufo = rotulos.find((l) => l.textContent === 'Rufo')
     act(() => rufo?.querySelector('input')?.click())
     act(() => botao('Pedir').click())
     expect(mestre().enviados('pin.travel.request')).toEqual([{ type: 'pin.travel.request', pinId: 'escotilha', tokenIds: ['enzo'] }])

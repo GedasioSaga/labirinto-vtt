@@ -4,7 +4,7 @@ import type { MapData, RegionPoint, Token } from '../../types/map'
 import { atravessaAAgua, atravessaOBuraco, jeitoDe } from '../movimento/jeito'
 import type { EscondidosDoVeiculo } from './naAgua'
 
-type OndeSePisa = Pick<MapData, 'aguas' | 'abismos' | 'grid' | 'props'>
+type OndeSePisa = Pick<MapData, 'aguas' | 'abismos' | 'grid' | 'props'> & Partial<Pick<MapData, 'ladoDeFora' | 'areiaDoFundo'>>
 
 /**
  * ONDE A FICHA DÁ PÉ no piso `piso` (26/12/2026): fora da água e da lava que barram e fora do abismo. Quem nada não liga para a

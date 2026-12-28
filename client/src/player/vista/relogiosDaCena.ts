@@ -368,6 +368,7 @@ export function ligarRelogiosDaCena(
     // NEBLINA: a cor da bruma segue o período; de dia ela é o último filho do mundo.
     scene.neblina.setPeriodo(tinta?.periodo ?? null)
     scene.agua.setPeriodo(tinta?.periodo ?? null)
+    scene.areiaDoFundo.agua.setPeriodo(tinta?.periodo ?? null)
     // A troca de período ligou ou desligou a tinta: o halo de sempre volta ou some junto.
     if ((tinta !== null) !== scene.lightsSemHalo) redrawLights(scene)
     // O SOL DO QUADRO (22/12/2026): a sombra e o claro da janela seguem o período e, com calendário, a hora solar da luz.
@@ -426,7 +427,16 @@ export function ligarRelogiosDaCena(
   // PENUMBRA, depois da câmera do quadro: segue a vista (refaz os campos só
   // se ela saiu da caixa) e anda a troca do passo, que só muda um número.
   let penumbraRefeitosPublicados = -1
+  let contasDoEscuroPublicadas = 0
   const tickPenumbra = () => {
+    const { escuroDeDentro } = scene
+    if (escuroDeDentro.quadro(performance.now())) desenho.pedir()
+    const { contas, ultimaMs, maiorMs: maiorDoEscuro } = escuroDeDentro.medidas
+    if (contas !== contasDoEscuroPublicadas) {
+      contasDoEscuroPublicadas = contas
+      el.dataset.escuroDeDentroMs = ultimaMs.toFixed(2)
+      el.dataset.escuroDeDentroMaiorMs = maiorDoEscuro.toFixed(2)
+    }
     const p = scene.penumbra
     if (p === null) return
     // A troca de 200 ms só muda um número do shader, que o Pixi não vê: pede o quadro.

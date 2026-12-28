@@ -44,5 +44,9 @@ float mole(sampler2D t, vec2 u, float lado, float l) {
   vec2 p = u * n - 0.5, i = floor(p), f = p - i;
   return textureLod(t, (i + 0.5 + f * f * f * (f * (f * 6.0 - 15.0) + 10.0)) / n, l).r - 0.5;
 }
-vec2 dentro(vec2 b) { return b * uLente.y / uMedida.w; }
+// Correndo com o veículo, o mapa vai e volta: o bosque e o lago passam de novo, em vez de ficarem para trás para sempre.
+vec2 dentro(vec2 b) {
+  vec2 m = b * uLente.y / uMedida.w;
+  return uVida.z > 0.5 ? 0.75 - abs(mod(m + 0.75, 3.0) - 1.5) : m;
+}
 `

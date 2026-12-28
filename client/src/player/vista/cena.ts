@@ -32,6 +32,7 @@ import type { DesenhoDoAbismo } from '../../pixi/drawAbismo'
 import type { TexturasRenderer } from '../../pixi/drawTexturas'
 import type { TerrenoDoChao } from '../../pixi/terrenoDoChao'
 import type { AguaDoMapa } from '../../pixi/aguaDoMapa'
+import type { AreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
 import type { CachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
 import type { CarimbosComCopas } from '../../pixi/copas/carimbosComCopas'
 import type { PocasNaCena } from './pocasNaCena'
@@ -47,6 +48,7 @@ import type { ParticulasDoMapa } from '../../pixi/particulasDoMapa'
 import { createLightsRenderer } from '../../pixi/drawLights'
 import type { MapaDeLuz, Revisao } from '../../pixi/mapaDeLuz'
 import type { MapaDePenumbra, OlhosEluzes, ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
+import type { EscuroDeDentroNaCena } from './escuroDeDentroNaCena'
 import type { DesenhoSobPedido } from '../../pixi/desenhoSobPedido'
 import type { ChamasDasFogueiras } from '../../pixi/chamasDasFogueiras'
 import type { FogosDoMapa } from '../../pixi/fogosDoMapa'
@@ -315,6 +317,8 @@ export interface Scene extends PartesDoVisualNovo {
    * (`lib/agua/recorte.ts`). Viva onde ele vê agora; parada no que ele só lembra.
    */
   agua: AguaDoMapa
+  /** AREIA NO MAR DO FUNDO (`pixi/areiaDoFundoNoMapa.ts`): só o pedaço do recorte dela, embaixo de todo o Chão. */
+  areiaDoFundo: AreiaDoFundoNoMapa
   /** MODO BATALHA (B5): a grade de batalha, recortada à vista com folga (`pixi/gradeDaBatalha.ts`). */
   gradeDaBatalha: GradeDaBatalha
   /** L7 (MUR): a faixa da Muralha da batalha, sob a névoa (`pixi/drawZonas.ts`, `redrawMuralhas`). */
@@ -424,6 +428,8 @@ export interface Scene extends PartesDoVisualNovo {
    * véu preto. `null` no modo leve e sem WebGL2: vale a névoa de antes.
    */
   penumbra: MapaDePenumbra | null
+  /** FUNDO NO LUGAR DO ESCURO: o nunca visto que está dentro continua escuro (`escuroDeDentroNaCena.ts`). */
+  readonly escuroDeDentro: EscuroDeDentroNaCena
   /** Sobe a cada vez que `redrawFog` refaz as máscaras: a penumbra e o recorte das luzes refazem junto. */
   revisaoDaNevoa: number
   /** As paredes que barram a vista, para os traços brancos da penumbra (`paredesDaPenumbra`). */

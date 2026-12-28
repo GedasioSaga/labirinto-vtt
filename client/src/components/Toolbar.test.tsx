@@ -138,6 +138,19 @@ describe('Toolbar — grupos do protótipo consolidado (fatia 6)', () => {
   })
 })
 
+describe('Toolbar — o botão que agrupa ferramentas não some', () => {
+  it('com qualquer ferramenta do grupo na mão, e depois de voltar ao Selecionar, o botão continua na barra', () => {
+    for (const { label, tools } of Object.values(TOOL_CLUSTERS)) {
+      for (const tool of tools) {
+        render(tool, 'brush')
+        expect(buttonsNamed(label), `${label} com ${tool} na mão`).toHaveLength(1)
+        render('select', 'brush')
+        expect(buttonsNamed(label), `${label} depois de ${tool}`).toHaveLength(1)
+      }
+    }
+  })
+})
+
 describe('Toolbar — botão Desenho', () => {
   it('não existe botão com nome de forma, e existe 1 "Desenho" com 1 cantinho', () => {
     render('select', 'brush')

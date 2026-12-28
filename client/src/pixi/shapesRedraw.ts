@@ -198,7 +198,9 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       return [map.frame]
     case 'regions': {
       const highlighted = resolveHighlightedRegionId(map.walls, single)
-      return [map.regions, hidden, highlighted, highlighted === null ? null : cameraScale]
+      // Os telhados saem com esta camada, e os prédios com eles: a fachada tem as portas da parede (só com prédio na cena).
+      const paredesDosPredios = map.regions.some((r) => r.room?.predio !== undefined) ? map.walls : null
+      return [map.regions, hidden, highlighted, highlighted === null ? null : cameraScale, map.predios, paredesDosPredios]
     }
     case 'perigos':
       // Desenha por cima do polígono da sala: mover a sala move o fogo junto.

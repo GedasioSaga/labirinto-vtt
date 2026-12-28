@@ -1,7 +1,5 @@
-import { Container, Graphics, type Renderer, Sprite, Texture, Ticker } from 'pixi.js'
+import { Container, Graphics, type Renderer, Sprite, Texture } from 'pixi.js'
 import { abismosDoMapa } from '../../lib/abismoPintado'
-import { entornoDaAgua } from '../../lib/agua/entorno'
-import { secosDasAguas } from '../../lib/agua/comporta'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { desenhoFicaSobAsSalas } from '../../lib/desenhoSobAsSalas'
 import { desenhadoLigado } from '../../lib/estiloDoMapa'
@@ -14,7 +12,7 @@ import type { Caixa } from '../../lib/texturas'
 import { vistaNoPiso } from '../../regras/plataforma'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import type { Drawing, FloorPiece, MapData } from '../../types/map'
-import { criarAguaDoMapa } from '../aguaDoMapa'
+import { criarAguaParada } from '../aguaParada'
 import { createAnimadorDePortas } from '../animadorDePortas'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import { trilhosAParte } from '../ferrovia/trilhosNoMapa'
@@ -119,6 +117,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   const esperas: (() => boolean)[] = []
   const porPartes: PinturaPorPartes[] = []
 
+  const areiaDoFundo = camada('areia-do-fundo')
   const chao = camada('chao')
   const linhas = camada('linhas')
   const salas = camada('salas')
@@ -192,19 +191,13 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     guardarPartes(await p.terreno.pintarPorPartes({ cena: `${mapa.id}|andar-de-baixo`, mapa, floor: chaoVisivel, importadas: mapa.texturasImportadas }, { leve: !nitido, mundo }))
   }
   const pintarAgua = (): void => {
-    const aguas = camadas.mestreVe('chao') ? mapa.aguas : undefined
-    if (aguas === undefined || aguas.length === 0) return
-    // O relógio só dela nunca começa: a água sai parada.
-    const desenhista = criarAguaDoMapa({ renderer: p.renderer, ticker: new Ticker(), pedir: () => undefined, reducedMotion: () => true })
-    desenhista.setMargem(mapa.bordas?.margem)
-    desenhista.setSecos(secosDasAguas(aguas, mapa.props, grid))
-    desenhista.setPontes(camadas.mestreVe('objetos') ? mapa.props : undefined)
-    const entorno = entornoDaAgua({ largura: mundo.maxX, altura: mundo.maxY, regioes: mapa.regions, ocultas: mapa.hiddenLayers, chao: pecasLisas(mapa.floor), passo: mapa.floorStyle.sampleStep, props: mapa.props })
-    desenhista.atualizar({ cena: `${mapa.id}|andar-de-baixo`, aguas, grid, entorno })
-    agua.addChild(desenhista.camada)
-    deCima.addChildAt(desenhista.camadaSobreAsPontes, 0)
-    esperas.push(() => desenhista.medidas.campos === 0)
-    aoSoltar.push(() => desenhista.destruir())
+    const parada = criarAguaParada(p.renderer, mapa, `${mapa.id}|andar-de-baixo`)
+    if (parada === null) return
+    areiaDoFundo.addChild(parada.fundo)
+    agua.addChild(parada.agua)
+    deCima.addChildAt(parada.sobreAsPontes, 0)
+    esperas.push(parada.falta)
+    aoSoltar.push(parada.destruir)
   }
   const pintarPocas = (): void => {
     if (!camadas.mestreVe('chao')) return

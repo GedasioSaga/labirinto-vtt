@@ -43,13 +43,14 @@ import { type createRegionsRenderer, resolveHighlightedRegionId } from '../../dr
 import { drawStairs } from '../../drawStairs'
 import { createPapelNoMapaGesture } from '../../papelNoMapaGesture'
 import { criarPintorDeParedes, type PintorDeParedes } from '../../paredesDesenhadas'
+import type { PrediosDoEditor } from '../../predios/prediosNoEditor'
 import { alfaDoTelhadoNoEditor, type criarPilha, criarPorNo, distribuir, noDoItem } from '../../pilhaDeCamadas'
 import { type ContextoDoPiso, type criarCamadaDePiso, formasDoPisoDoChao } from '../../pisoDesenhado'
 import { createRoomRotateGesture } from '../../roomRotateGesture'
 import { createSeloNoMapaGesture } from '../../seloNoMapaGesture'
 import { type criarSelosDosObjetos, selosAcimaDosObjetos } from '../../selosDosObjetos'
 import { createStairHandleGesture } from '../../stairHandleGesture'
-import { type createTelhadosRenderer, telhadoParaDesenhar } from '../../telhadosRenderer'
+import type { createTelhadosRenderer } from '../../telhadosRenderer'
 import type { criarTerrenoDoChao } from '../../terrenoDoChao'
 import type { Camera } from '../../world'
 import { EMPTY_FLOOR, prefersReducedMotion } from '../apoioDoCanvas'
@@ -85,6 +86,7 @@ export interface ContextoDaPinturaDasFormas {
   readonly exportScene: { map: MapData; viewport: { left: number; top: number; right: number; bottom: number }; paraJogadores: boolean } | null
   readonly telhadosContainer: Container
   readonly telhadosRenderer: ReturnType<typeof createTelhadosRenderer>
+  readonly prediosNoEditor: PrediosDoEditor
   readonly contextoDoPiso: () => ContextoDoPiso | null
   readonly handlesGraphics: Graphics
   readonly pinosDaCena: (map: MapData) => ReadonlyMap<string, string>
@@ -223,11 +225,10 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     const salas = regioes.filter(
       (r) => roomHasRoof(r.room) && r.points.length >= 3 && (paraJogadores ? camadas.jogadorVeItem('telhado', r) : camadas.mestreVe(daSala(r))),
     )
-    ctx.telhadosRenderer.desenhar(
-      salas.map((r) => telhadoParaDesenhar(r, noDoTelhado === undefined || paraJogadores ? ctx.telhadosContainer : noDoTelhado(r))),
-      mapaId,
-      ctx.sceneState().map.grid,
-    )
+    // PRÉDIO POR FORA (27/12/2026): o desenhista dos prédios diz onde cada telhado pousa.
+    const camadaDoTelhado = (r: Region) => (noDoTelhado === undefined || paraJogadores ? ctx.telhadosContainer : noDoTelhado(r))
+    const telhados = ctx.prediosNoEditor.desenhar(salas, camadaDoTelhado, ctx.telhadosContainer)
+    ctx.telhadosRenderer.desenhar(telhados, mapaId, ctx.sceneState().map.grid)
   }
 
   const paintDrawings = () => {

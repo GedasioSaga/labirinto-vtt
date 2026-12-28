@@ -12,6 +12,7 @@ import { AMBIENTE_DO_NAVEGADOR, FASES_NA_AGUA, MotorDaPesca, type AmbienteDaPesc
 import { armazemDoNavegador, gravarPreferencias, lerPreferencias, type ArmazemDaPesca, type PreferenciasDaPesca } from './preferencias'
 import { Cesto, Convite, Encerrada, Jogo, Pausa, ResultadoDoLanceTela, usarEncaixe, type SegurarProps } from './Telas'
 import { estadoEmPalavras, textoDoEncerramento, TITULO_DO_LANCE } from './textos'
+import { movimentoReduzido, ouvirMovimento } from '../../../lib/movimento'
 import './pesca.css'
 
 /** O que a tela pede à conexão do jogador (`PlayerConnection`). */
@@ -102,10 +103,6 @@ export function desfechoDe(r: ResultadoDoLance): PescaDesfechoDoLance {
   return { resultado: 'pegou', peixe: { peixe: r.peixe.id, cm: r.cm, estrelas: r.estrelas, perfeito: r.perfeito, bau: r.bau === 'pego' } }
 }
 
-function movimentoReduzido(): MediaQueryList | null {
-  return typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
-}
-
 /** O que este jogador está fazendo, para a mesa no canto do lago. */
 function meuEstado(tela: Tela, inst: InstantaneoDaPesca): string {
   if (tela === 'convite') return 'no convite'
@@ -127,7 +124,7 @@ function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegado
   acoesRef.current = acoes
   const pescaRef = useRef(pesca)
   pescaRef.current = pesca
-  const [motor] = useState(() => motorDeFora ?? new MotorDaPesca(ambiente, movimentoReduzido()?.matches === true))
+  const [motor] = useState(() => motorDeFora ?? new MotorDaPesca(ambiente, movimentoReduzido()))
   const inst = useSyncExternalStore(motor.assinar, motor.lerInstantaneo)
   const armazemDaTela = useMemo(() => (armazem === undefined ? armazemDoNavegador() : armazem), [armazem])
   const [prefs, setPrefs] = useState<PreferenciasDaPesca>(() => lerPreferencias(armazemDaTela))
@@ -203,13 +200,11 @@ function TelaDaPesca({ pesca, playerId, acoes, criarAudio = criarAudioDoNavegado
       confirmar: () => confirmarRef.current(),
     }
     motor.iniciar()
-    const consulta = movimentoReduzido()
-    const mudou = (): void => {
-      motor.reduzido = consulta?.matches === true
-    }
-    consulta?.addEventListener('change', mudou)
+    const pararDeOuvirOMovimento = ouvirMovimento(() => {
+      motor.reduzido = movimentoReduzido()
+    })
     return () => {
-      consulta?.removeEventListener('change', mudou)
+      pararDeOuvirOMovimento()
       motor.destruir()
       audioRef.current?.fechar()
       audioRef.current = null

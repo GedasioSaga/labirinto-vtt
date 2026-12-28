@@ -5,6 +5,7 @@ import { aoClicarNoLink, useAgora, useDoSite, useSite } from '../contexto'
 import { Icone } from '../Icone'
 import { horaExata, quandoRelativo } from '../textos'
 import { useSoLeitura } from '../VerComo'
+import { movimentoReduzido } from '../../../lib/movimento'
 import './mural.css'
 
 /**
@@ -96,7 +97,7 @@ function AvisoFixado({ noticia, noMural, demo, agora, linha }: PropsDoAviso) {
     if (saindo) return
     const mural = site.mural()
     setSaindo(true)
-    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduzido = movimentoReduzido()
     window.setTimeout(
       () => {
         mural?.marcarLido(noticia.id, noticia.versao)

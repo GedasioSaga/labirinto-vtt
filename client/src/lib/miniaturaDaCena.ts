@@ -5,6 +5,8 @@ import { contextoDeCamadas } from './camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from './camadas/padrao'
 import { caixaDoTrilho } from './trilhosNaSelecao'
 import { caixaDoCarimbo } from './carimbos'
+import { caixaDosAneis } from './agua/aneis'
+import { aguaDoFundo } from './agua/areiaDoFundo'
 import { caixaDaAgua } from './agua/forma'
 import { pieceBounds } from './floorSdf'
 import { mapForImageExport } from './mapImageExport'
@@ -32,7 +34,7 @@ export const MINIATURA_SUPERAMOSTRA = 2
  * Mudou o desenho da miniatura (outro enquadramento, outra camada)? Sobe o
  * número: as guardadas com o antigo deixam de valer e são refeitas.
  */
-export const VERSAO_DA_MINIATURA = 1
+export const VERSAO_DA_MINIATURA = 2
 
 /** WebP com perda leve: ~10-20 KB por cena, sem mancha visível no tamanho mostrado. */
 const QUALIDADE_DO_WEBP = 0.86
@@ -129,6 +131,9 @@ export function caixaDoConteudo(map: MapData): Caixa | null {
       const c = caixaDaAgua(agua, map.grid)
       somar(caixa, { minX: c.x0, minY: c.y0, maxX: c.x1, maxY: c.y1 })
     }
+    // A areia pintada no mar do fundo também é conteúdo.
+    const areia = caixaDosAneis(aguaDoFundo(map)?.bancos ?? [])
+    if (areia !== null) somar(caixa, { minX: areia.x0, minY: areia.y0, maxX: areia.x1, maxY: areia.y1 })
   }
 
   return caixa.minX <= caixa.maxX && caixa.minY <= caixa.maxY ? caixa : null

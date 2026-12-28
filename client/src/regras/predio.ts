@@ -46,7 +46,7 @@ export const PONTA_DA_TORRE_EM_CASAS = 0.9
  */
 const TOLERANCIA_DA_FACE_PX = 2
 /** Abaixo disto a componente sul da normal é zero: a face em pé (leste ou oeste) não é face sul. */
-const SUL_MINIMO = 1e-9
+export const SUL_MINIMO = 1e-9
 
 /** Um ponto em casas. */
 export interface PontoEmCasas {
@@ -170,28 +170,45 @@ function areaComSinal(pontos: readonly RegionPoint[]): number {
   return soma / 2
 }
 
-/**
- * (2) AS FACES SUL do contorno (`Region.points`, em px), em casas e na ordem das arestas: as arestas cuja normal para fora
- * aponta para o sul. Vale para qualquer polígono simples, nos dois sentidos de giro. Menos de 3 pontos, área zero ou grade
- * inválida: nenhuma.
- */
-export function facesSul(pontos: readonly RegionPoint[], grade: number): FaceSul[] {
-  if (!(grade > 0) || pontos.length < 3) return []
+/** Uma aresta do contorno, na convenção de `FaceSul.aresta`, com a normal unitária para fora (y para o sul). */
+export interface ArestaDoContorno {
+  aresta: number
+  a: RegionPoint
+  b: RegionPoint
+  normal: { x: number; y: number }
+}
+
+/** As arestas do contorno com a normal para fora, em px, nos dois sentidos de giro. Menos de 3 pontos ou área zero: nenhuma. */
+export function arestasDoContorno(pontos: readonly RegionPoint[]): ArestaDoContorno[] {
+  if (pontos.length < 3) return []
   const area = areaComSinal(pontos)
   if (!Number.isFinite(area) || area === 0) return []
-  const faces: FaceSul[] = []
+  // Com a área positiva (horário na tela), a normal para fora da aresta a→b é (dy, -dx); com a negativa, (-dy, dx).
+  const giro = area > 0 ? 1 : -1
+  const arestas: ArestaDoContorno[] = []
   for (let i = 0; i < pontos.length; i += 1) {
     const a = pontos[i]
     const b = pontos[(i + 1) % pontos.length]
     const dx = b.x - a.x
     const dy = b.y - a.y
     const comprimento = Math.hypot(dx, dy)
-    if (!(comprimento > 0)) continue
-    // Com a área positiva (horário na tela), a normal para fora da aresta a→b é (dy, -dx); com a negativa, (-dy, dx).
-    const sulDaNormal = (area > 0 ? -dx : dx) / comprimento
-    if (sulDaNormal <= SUL_MINIMO) continue
+    if (comprimento > 0) arestas.push({ aresta: i, a, b, normal: { x: (giro * dy) / comprimento, y: (-giro * dx) / comprimento } })
+  }
+  return arestas
+}
+
+/**
+ * (2) AS FACES SUL do contorno (`Region.points`, em px), em casas e na ordem das arestas: as arestas cuja normal para fora
+ * aponta para o sul. Vale para qualquer polígono simples, nos dois sentidos de giro. Menos de 3 pontos, área zero ou grade
+ * inválida: nenhuma.
+ */
+export function facesSul(pontos: readonly RegionPoint[], grade: number): FaceSul[] {
+  if (!(grade > 0)) return []
+  const faces: FaceSul[] = []
+  for (const { aresta, a, b, normal } of arestasDoContorno(pontos)) {
+    if (normal.y <= SUL_MINIMO) continue
     const [oeste, leste] = a.x <= b.x ? [a, b] : [b, a]
-    faces.push({ aresta: i, de: { x: oeste.x / grade, y: oeste.y / grade }, ate: { x: leste.x / grade, y: leste.y / grade } })
+    faces.push({ aresta, de: { x: oeste.x / grade, y: oeste.y / grade }, ate: { x: leste.x / grade, y: leste.y / grade } })
   }
   return faces
 }
@@ -220,6 +237,36 @@ export function portasDaFachada(sala: Pick<Region, 'points' | 'piso'>, walls: re
     portas.push({ parede, aresta: face.aresta, deX: Math.min(parede.x1, parede.x2) / grade, ateX: Math.max(parede.x1, parede.x2) / grade })
   }
   return portas
+}
+
+/** A peça passa por cima do ponto na tela: subindo do chão dela até a altura (e o beiral), alguma parte do chão cai nele. */
+function erguidaSobre(chao: readonly PontoEmCasas[], altura: number, p: PontoEmCasas): boolean {
+  if (pointInPolygonInclusive(p, chao, 0)) return true
+  return chao.some((a, i) => {
+    const b = chao[(i + 1) % chao.length]
+    if (a.x === b.x || p.x < Math.min(a.x, b.x) || p.x > Math.max(a.x, b.x)) return false
+    const y = a.y + ((b.y - a.y) * (p.x - a.x)) / (b.x - a.x)
+    return y >= p.y && y <= p.y + altura + BEIRAL_EM_CASAS
+  })
+}
+
+/**
+ * A PORTA QUE O PRÉDIO EM PÉ COBRE; a camada de portas sobre o telhado a mostraria pousada nas telhas ou na fachada dele.
+ * `'fundos'`: é dele, numa face que dá para o norte. `'atras'`: é de outra casa, e ele passa por cima do meio dela. `null`: está à
+ * vista, como a da frente e as dos lados dele. A conta é pela parede erguida, e não pela caixa: o vão da planta em L não cobre nada.
+ */
+export function portaCoberta(predio: Pick<PredioNaTela, 'alturaDoAndar' | 'caixa' | 'contorno' | 'pecas'>, parede: Wall, grade: number): 'fundos' | 'atras' | null {
+  if (!(grade > 0) || predio.alturaDoAndar === 0) return null
+  const meio = { x: (parede.x1 + parede.x2) / 2 / grade, y: (parede.y1 + parede.y2) / 2 / grade }
+  const { caixa } = predio
+  if (meio.x < caixa.x || meio.x > caixa.x + caixa.largura || meio.y < caixa.y || meio.y > caixa.y + caixa.altura) return null
+  const contorno = predio.contorno.map((p) => ({ x: p.x * grade, y: p.y * grade }))
+  const dele = arestasDoContorno(contorno).filter(({ a, b }) => paredeNaAresta(parede, a, b))
+  if (dele.length > 0) return dele.some(({ normal }) => normal.y < -SUL_MINIMO) ? 'fundos' : null
+  const cobre = predio.pecas.some(({ tipo, x0, y0, x1, y1, altura }) =>
+    erguidaSobre(tipo === 'corpo' ? predio.contorno : [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], altura, meio),
+  )
+  return cobre ? 'atras' : null
 }
 
 /**

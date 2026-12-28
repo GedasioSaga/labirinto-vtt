@@ -1,4 +1,5 @@
 import { FRENTE_DA_MAQUINA, PECAS_DO_CASSINO, type PecaDoCassino } from '../../regras/cassino/maquinas'
+import type { OpcoesDoBingo } from '../../regras/cassino/bingo/opcoes'
 import { CASSINO_COM_JOGO } from '../../regras/cassino/chave'
 import type { PartesDaFesta } from '../../regras/cassino/festa'
 import type { NivelDoCassino } from '../../regras/cassino/niveis'
@@ -34,6 +35,8 @@ export interface MinigameCassino {
   festa?: number
   /** A força de cada parte da festa (`regras/cassino/festa.ts`), vezes a da festa. Ausente = 100. */
   partes?: PartesDaFesta
+  /** Só no globo de bingo, e só o que foge do padrão. */
+  bingo?: OpcoesDoBingo
 }
 
 export const NOME_DA_PECA: Readonly<Record<PecaDoCassino, string>> = {
@@ -41,6 +44,7 @@ export const NOME_DA_PECA: Readonly<Record<PecaDoCassino, string>> = {
   moderno: FRENTE_DA_MAQUINA.moderno.nome,
   pirata: FRENTE_DA_MAQUINA.pirata.nome,
   keno: 'Painel de keno',
+  bingo: 'Globo de bingo',
   balcao: 'Balcão de fichas',
 }
 
@@ -69,6 +73,7 @@ const PECA_DO_OBJETO: Readonly<Record<string, PecaDoCassino>> = {
   ilhaDeCacaNiqueis: 'moderno',
   cacaNiquelPirata: 'pirata',
   painelDeKeno: 'keno',
+  globoDeBingo: 'bingo',
   balcaoDeFichas: 'balcao',
 }
 

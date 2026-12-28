@@ -71,6 +71,21 @@
     84px
     calc(var(--lo-ar-menu, calc(20px + clamp(280px, 34vw, 470px))) + 16px);
 }
+/*
+ * ── o registro da batalha: no alto à direita, ao lado da faixa da ordem, com a grade à esquerda dele ──
+ * O painel é o do app (components/batalha/registroFixo.css); no app a Arena o põe na coluna do placar, aqui não há placar.
+ */
+.lo-ar .bt-registro-fixo {
+  --bt-registro-topo: calc(var(--ar-barra) + 10px);
+  --bt-registro-direita: 12px;
+  z-index: 9;
+}
+.lo-ar:has(.bt-registro-fixo) .lo-ar-palco > .lo-ga[data-caber='tudo'] { padding-right: 312px; }
+/* Na janela estreita a faixa ocupa a largura toda: o registro desce para baixo dela e cobre a grade só enquanto está aberto. */
+@media (max-width: 999px) {
+  .lo-ar .bt-registro-fixo { --bt-registro-topo: calc(var(--bt-faixa-fundo, 160px) + 12px); }
+  .lo-ar:has(.bt-registro-fixo) .lo-ar-palco > .lo-ga[data-caber='tudo'] { padding-right: clamp(16px, 3vw, 48px); }
+}
 /* a ficha em foco já tem o anel de latão no disco (grade.css): sem o anel quadrado da tela */
 .lo-ar .lo-ga-boneco:focus-visible { box-shadow: none; }
 
@@ -143,13 +158,14 @@
 }
 @keyframes lo-ar-fim-entra { from { opacity: 0; transform: scale(0.96); } }
 /*
- * Acabada a luta, a faixa da ordem fica por cima do véu e do resumo: o
- * Registro (e a lista que ele abre embaixo da faixa) recebe o clique e se lê
- * com o resumo aberto. As cartas mostram como cada um terminou.
+ * Acabada a luta, a faixa da ordem e o registro ficam por cima do véu e do
+ * resumo: dá para ler a luta inteira com o resumo aberto. As cartas mostram
+ * como cada um terminou.
  */
-.ar-tela.lo-ar[data-acabou] .bt-faixa.pp-batalha-faixa {
+.ar-tela.lo-ar[data-acabou] .bt-faixa.pp-batalha-faixa,
+.ar-tela.lo-ar[data-acabou] .bt-registro-fixo {
   z-index: 15;
-  /* Opaca: com o Registro aberto por cima do resumo, o texto do resumo não vaza entre as linhas. */
+  /* Opacos: numa janela estreita passam por cima do resumo, e o texto dele não vaza entre as linhas. */
   background: var(--lb-color-stone-solid);
 }
 .lo-ar-fim__titulo {

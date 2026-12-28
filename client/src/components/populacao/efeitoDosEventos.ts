@@ -10,6 +10,7 @@ import { zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { bancasPorSala, ondeDaFesta, USO_DA_FEIRA, USO_SEM_TOQUE } from '../../regras/populacao/eventos'
 import { cidadeDosEventos, eventosDaCena } from '../../regras/populacao/eventosNaCena'
 import { pessoasDasLojas } from '../../regras/populacao/loja/pessoas'
+import { nomeDoLugar } from '../../regras/populacao/rua/nome'
 import type { MapData, Periodo } from '../../types/map'
 import type { Cidade, PopulacaoDaCampanha, Zona } from '../../types/populacao'
 
@@ -28,7 +29,7 @@ export interface GenteDoEvento {
   readonly pessoas: number
 }
 
-/** As Salas desta cena pintadas com alguma das zonas. */
+/** As Salas e as ruas desta cena pintadas com alguma das zonas. */
 function salasDasZonas({ gente }: MapData, zonas: readonly Zona[]): string[] {
   const ids = new Set(zonas.map((z) => z.id))
   return [...new Set((gente ?? []).flatMap((a) => (a.zona !== undefined && ids.has(a.zona) ? [a.sala] : [])))]
@@ -65,7 +66,7 @@ export function efeitoDaFeira(cena: CenaDaqui, cidade: Cidade): EfeitoDaFeira {
     ...genteDasZonas(cena, comercio),
     // A banca que o mestre apagou continua anotada (para não voltar), mas já não está no mapa.
     bancas: postas.reduce((soma, { ids }) => soma + ids.filter((id) => objetos.has(id)).length, 0),
-    semVao: salasSemVao(map).flatMap((id) => (salas.has(id) ? [map.regions.find((r) => r.id === id)?.room?.name.trim() ?? ''] : [])),
+    semVao: salasSemVao(map).flatMap((id) => (salas.has(id) ? [nomeDoLugar(map, id)] : [])),
     soCasaOuLoja: bancasPorSala(cidade) > 0 && salas.size > 0 && postas.length === 0 && ![...bancasPedidas(map, zonasDaCampanha(populacao)).keys()].some((id) => salas.has(id)),
     lojasComFila: new Set(naFila.map((p) => p.lojaId)).size,
   }

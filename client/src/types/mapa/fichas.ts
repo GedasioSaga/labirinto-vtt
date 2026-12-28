@@ -12,7 +12,7 @@ import type { EfeitoNaFicha, MovimentoDaFicha } from './movimento'
 import type { Prop } from './objetos'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
-import type { VidaDaFicha } from './vida'
+import type { CausaDaFala, VidaDaFicha } from './vida'
 import type { MolduraDaFicha, MolduraNaTela, SegundaBarraNaTela } from './visualDasFichas'
 import type { CensoDaFicha } from '../populacao'
 
@@ -200,6 +200,28 @@ export interface TokenVehicle {
   motoristaVeioDe?: string
   /** "SÓ ANDA NA ÁGUA" (26/12/2026): quem dirige não o tira da água (`regras/veiculo/naAgua.ts`). Ausente = anda onde der. Nunca vai ao jogador. */
   soNaAgua?: true
+  /** A VIAGEM (27/12/2026): o que o mapa de dentro sente quando ele anda. Ausente = tudo de fábrica. Nunca vai ao jogador. */
+  viagem?: ViagemDoVeiculo
+}
+
+export type ModoDaViagem = 'parado' | 'devagar' | 'rapido'
+export type FrenteNoMapaDeDentro = 'esquerda' | 'cima' | 'baixo'
+
+/**
+ * As escolhas do mestre para a viagem, só as que fogem da fábrica (`regras/veiculo/viagem.ts`). As barras vão de 0 a 100, e 0
+ * é desligado.
+ */
+export interface ViagemDoVeiculo {
+  /** Ausente = automático: segue os passos do veículo. */
+  modo?: ModoDaViagem
+  /** Para que lado do mapa de dentro fica a frente dele. Ausente = direita. */
+  frente?: FrenteNoMapaDeDentro
+  /** Quanto o fundo corre. Ausente = 60. */
+  fundo?: number
+  /** Quanto a tela dos jogadores balança. Ausente = 30. */
+  balanco?: number
+  /** O volume do som da viagem. Ausente = 50. */
+  som?: number
 }
 
 /**
@@ -395,6 +417,11 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * só quando ele a enxerga (`tokenForPlayer`). Ausente = calada.
    */
   fala?: string
+  /**
+   * A causa da fala do guarda (`lib/vida/falaDoGuarda.ts`): só lê o balão quem vê a ficha que ele viu, ou quem ouviu o barulho
+   * que o chamou. Da sessão: não vai ao arquivo nem ao jogador. Ausente = a fala não tem causa (a da patrulha e a da rotina).
+   */
+  falaPor?: CausaDaFala
   /** Token não pode ser movido/editado. `undefined` === false (comportamento
    *  idêntico ao de hoje) — sem linha de migração. */
   locked?: boolean

@@ -31,7 +31,8 @@ const vec4 FAIXA = vec4(${FAIXA.map(emGlsl).join(', ')});
 #define CEU uCor[0]
 #define FUNDO uCor[1]
 void main() {
-  vec2 b = em(14.0), m = b + uMedida.w * 0.5;
+  // A nebulosa está longe demais para ficar para trás: com o veículo andando, só as estrelas correm.
+  vec2 b = em(14.0) - uAnda, m = b + uMedida.w * 0.5;
   float P = uMedida.x, l = uMedida.y;
   vec4 lar = texture(uLargo, b / P * 0.62 + 0.1, l), tor = texture(uLargo, b.yx / P * 1.1 + 0.4, l), fin = texture(uLargo, b / P * 2.7 + 0.7, l), det = texture(uDetalhe, b / 47.0, l);
   vec3 c = mix(FUNDO, CEU, smoothstep(0.30, 0.80, lar.r) * 0.55);
@@ -73,6 +74,7 @@ uniform vec2 uTela;
 uniform vec2 uCam;
 uniform vec4 uLente;
 uniform vec4 uMedida;
+uniform vec4 uVida;
 uniform vec3 uTinta;
 out vec4 vCor;
 out float vLado;
@@ -88,7 +90,10 @@ void main() {
   float t = aEstrela.z * (0.82 + 0.55 * smoothstep(6.0, 50.0, uLente.x)) * abre * uLente.w;
   vLado = max(3.0, t * 7.0);
   gl_PointSize = vLado;
-  vCor = vec4(aCor * uTinta * min(1.0, aEstrela.w) / (abre * abre), t);
+  // Só a estrela grande pisca, cada uma no seu tempo (de 5 a 7 s), e nunca apaga.
+  float volta = fract(uVida.x / mix(5.0, 7.0, fract(aEstrela.w * 13.7)) + fract(aEstrela.x * 0.37 + aEstrela.y * 0.73));
+  float pisca = 1.0 - 0.35 * min(1.0, uVida.y * 2.0) * step(1.3, aEstrela.z) * (0.5 + 0.5 * sin(6.2831853 * volta));
+  vCor = vec4(aCor * uTinta * min(1.0, aEstrela.w) * pisca / (abre * abre), t);
 }
 `
 

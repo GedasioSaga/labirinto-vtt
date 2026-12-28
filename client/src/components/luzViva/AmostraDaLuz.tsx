@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { agoraDosRitmos } from '../../lib/ritmoDaLuz'
+import { movimentoReduzido } from '../../lib/movimento'
 import { nivelDaMusicaAgora } from '../../lib/sons/nivelDaMusica'
 import { corDoHex, quedaDaLuz } from '../../pixi/luz/partePura'
 import { quadroDaAnimacao, type QuadroDaAnimacao } from '../../regras/luz/animacoes'
@@ -52,7 +53,7 @@ export function AmostraDaLuz({ ritmo, cor }: AmostraDaLuzProps) {
       pintar(ctx, folha, ACESA, corDaLuz)
       return undefined
     }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (movimentoReduzido()) {
       pintar(ctx, folha, quadroDaAnimacao(ritmo, 0, 'amostra', corDaLuz, true), corDaLuz)
       return undefined
     }

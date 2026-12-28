@@ -23,6 +23,7 @@ import type { ConeDaFicha } from '../lib/vida/cones'
 import type { AvisosDaCena } from '../lib/vida/tiro'
 import type { FurtividadeNoFio } from '../regras/vida/furtividade'
 import type { MarcaDeRastro } from '../types/mapa/rastros'
+import type { ViagemDaCena } from '../regras/veiculo/viagem'
 import { luzParaComparar } from '../regras/luz/passagem'
 
 /**
@@ -78,6 +79,8 @@ export interface ViewInputs {
   furtiva?: FurtividadeNoFio
   /** RASTROS: as marcas da cena dele, por referência, só se ele as lê (`rastrosQueSeguem`, `net/rastrosNoHost.ts`). */
   rastros?: readonly MarcaDeRastro[]
+  /** A VIAGEM: o que a cena dele sente, por referência (`stores/viagemStore.ts` só troca o que mudou): o veículo parte e para sem o mapa mudar. */
+  viagem?: ViagemDaCena
 }
 
 export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
@@ -88,6 +91,7 @@ export function sameViewInputs(a: ViewInputs, b: ViewInputs): boolean {
     a.avisosDaVida === b.avisosDaVida &&
     a.furtiva === b.furtiva &&
     a.rastros === b.rastros &&
+    a.viagem === b.viagem &&
     a.owned === b.owned &&
     a.radius === b.radius &&
     a.epoch === b.epoch &&

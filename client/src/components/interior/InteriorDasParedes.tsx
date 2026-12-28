@@ -45,6 +45,7 @@ function Miolo({ casa }: { casa: CasaDeParedes }) {
           {C.SO_COM_A_FERRAMENTA_SALA}
         </p>
       </div>
+      <p className="lb-field__hint lb-field__hint--fixa">{C.PREDIO_SO_NA_SALA}</p>
     </div>
   )
 }

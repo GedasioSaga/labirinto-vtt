@@ -57,6 +57,7 @@ import type { createTokensRenderer } from '../tokensRenderer'
 import type { Camera } from '../world'
 import { createZoomDaRoda } from '../zoomDaRoda'
 import { FOLGA_DA_PLANTA_MS, prefersReducedMotion } from './apoioDoCanvas'
+import { ouvirMovimento } from '../../lib/movimento'
 import type { Application, Container, Graphics } from 'pixi.js'
 
 /**
@@ -490,7 +491,18 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     if (pilhaMudou.moveis) ctx.redrawProps()
   })
   // PISOS NA MESMA CENA: outro piso em edição é outra planta inteira na tela.
-  const unsubscribePisoAtivo = useMapStore.subscribe((state) => state.pisoAtivo, () => ctx.redrawScene())
+  const pararDeOuvirPisoAtivo = useMapStore.subscribe((state) => state.pisoAtivo, () => ctx.redrawScene())
+  // ANIMAÇÕES: a pessoa ligou ou reduziu com o mapa aberto (ou o Windows mudou). O redesenho troca o que é parado pelo que
+  // se move, e o reposicionar acorda a água e a cachoeira, que só religam o relógio com a câmera.
+  const pararDeOuvirMovimento = ouvirMovimento(() => {
+    if (ctx.destroyed) return
+    ctx.redrawScene()
+    ctx.positionWorld()
+  })
+  const unsubscribePisoAtivo = () => {
+    pararDeOuvirPisoAtivo()
+    pararDeOuvirMovimento()
+  }
   // TERRENO ALTO: a "Altura" do piso em edição (painel do piso, ou o Ctrl+Z dela) e a escolha Borrado/Nítido/Não ver
   // só mudam o andar de baixo.
   const pararDeOuvirAltura = useMapStore.subscribe((state) => alturaDoPiso(state.map, state.pisoAtivo), () => ctx.redrawPisoDeBaixo())

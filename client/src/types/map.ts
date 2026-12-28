@@ -268,7 +268,7 @@ export interface MapData {
    * sem linha de migração. NUNCA sai no recorte do jogador (`fica` em `lib/nevoa/pacoteDoRecorte.ts`).
    */
   vidaDaCena?: VidaDaCena
-  /** PRÉDIOS (Cidade viva, A0): os efeitos da cena (`types/mapa/predios.ts`); ausente = os padrões. `fica` no recorte até a A5. */
+  /** PRÉDIOS (Cidade viva, A0): os efeitos da cena (`types/mapa/predios.ts`); ausente = os padrões. Vai recortado à jogadora (`lib/nevoa/predioParaJogador.ts`). */
   predios?: EfeitosDosPredios
   /** Passo máximo e ocupação das fichas dos jogadores. `undefined` = livre. */
   movement?: MovementRules
@@ -407,6 +407,8 @@ export interface MapData {
   aberturas?: AberturaParaBaixo[]
   /** Só no recorte do jogador (`lib/nevoa/plataformasParaJogador.ts`): a plataforma ou o vão do piso dele, sem as paradas. */
   plataformasVistas?: PlataformaVista[]
+  /** Só no recorte do jogador (`lib/agua/areiaDoFundo.ts`): a areia pintada no mar do fundo, cortada ao que ele conhece. */
+  areiaDoFundo?: Agua
   /**
    * GÁS PINTADO (pedido de 15/12/2026, `types/mapa/gas.ts`): casas de gás pintadas a pincel, uma grade de bits por
    * gás e por andar. Ausente = nenhum. Grava o formato 4 do mapa. O jogador recebe só o que conhece, sem a resposta pronta.

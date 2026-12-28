@@ -20,6 +20,7 @@ import { type TipoDeAura } from '../../lib/auras'
 import { type RefDeItem, type ResultadoDeMover } from '../../lib/camadas/mover'
 import type { CamadaId } from '../../types/map'
 import type { ModoDasFichas } from '../../types/mapa/cassino'
+import type { EscolhasDaViagem } from '../../regras/veiculo/viagem'
 
 export interface AcoesDosObjetos {
   /** `vizinhas`: as pontas soltas de outras paredes que crescem até esta (`lib/encostarParede.ts`), no mesmo passo de histórico. */
@@ -298,6 +299,8 @@ export interface AcoesDosObjetos {
   contarTripulacao: (vehicleId: string, conta: boolean) => void
   /** "Só anda na água": quem dirige não tira o veículo dela. */
   prenderNaAgua: (vehicleId: string, preso: boolean) => void
+  /** VEÍCULO: a viagem do mapa de dentro (modo, frente, fundo, balanço e som). `juntar`: o arrasto da barra é um passo só do Ctrl+Z. */
+  mudarViagem: (vehicleId: string, mudanca: Partial<EscolhasDaViagem>, juntar?: string) => void
   /** VEÍCULO: quem está a bordo passa a dirigir; `null` = ninguém dirige. Com histórico. `false` = a ficha não está a bordo. */
   darOVolante: (vehicleId: string, tokenId: string | null) => boolean
   /** VEÍCULO: "Daqui se pilota" no objeto do mapa de dentro (`lib/veiculo/comando.ts`). Com histórico. */

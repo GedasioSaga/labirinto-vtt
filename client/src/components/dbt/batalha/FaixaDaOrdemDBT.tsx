@@ -1,12 +1,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { ImagemOuIniciais } from '../../FichaPecas'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../../batalha/MenuDaCarta'
+import { useRegistroAberto } from '../../batalha/registroAberto'
+import { RegistroFixo } from '../../batalha/RegistroFixo'
 import '../../batalha/batalha.css'
 import '../ficha/fichaDBT.css'
 import './batalhaDBT.css'
 import { NOME_DA_SITUACAO, NOME_DO_VOO } from './dadosDaBatalhaDBT'
 import type { CartaNaFaixaDBT, DadosDaFaixaDBT, RecursoNaFaixaDBT } from './dadosDaFaixaDBT'
 import { RegistroDBT, type LinhaNaTelaDBT } from './RegistroDBT'
+import { movimentoReduzido } from '../../../lib/movimento'
 
 /**
  * A FAIXA DA ORDEM DOS TURNOS NO MAPA, Dragon Ball (seção 19): o mesmo
@@ -45,6 +48,8 @@ export interface FaixaDaOrdemDBTProps {
   /** A última recusa (do motor ou do host), escrita sob as cartas. */
   aviso?: string | null
   className?: string
+  /** Mestre: o que o Ctrl+Z desfaz agora, a frase inteira, no alto do painel do registro. */
+  ctrlZ?: string | null
 }
 
 /** Arrastar só começa depois deste tanto: clique com a mão tremendo continua clique. */
@@ -58,11 +63,6 @@ const VIZINHO_ABRINDO = `translate ${VOLTA_MS}ms ${CURVA_DA_VOLTA}`
 const FOLGA_DA_VEZ_PX = 4
 /** O brilho da carta quando a forma liga: `brightness` 1,8 → 1. */
 const BRILHO_DA_FORMA_MS = 600
-
-/** Sem `matchMedia` (jsdom, WebView antiga) vale o movimento normal. */
-function movimentoReduzido(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 interface Arrasto {
   li: HTMLElement
@@ -256,18 +256,19 @@ function CartaDaFaixaDBT({ carta, posicao, vez, proxima, rotuloDoClique, onCliqu
   )
 }
 
-export function FaixaDaOrdemDBT({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, onPassarVez, passandoVez, registro, onDesfazer, desfazendo = null, aviso = null, className }: FaixaDaOrdemDBTProps) {
+export function FaixaDaOrdemDBT({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, onPassarVez, passandoVez, registro, onDesfazer, desfazendo = null, aviso = null, className, ctrlZ }: FaixaDaOrdemDBTProps) {
   const doMestre = papel === 'mestre'
   const arrasta = doMestre && onMover !== undefined
   const tituloId = useId()
   const registroId = useId()
+  const secao = useRef<HTMLElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const lista = useRef<HTMLOListElement>(null)
   const encaixe = useRef<HTMLDivElement>(null)
   const arrasto = useRef<Arrasto | null>(null)
   const cliqueEngolido = useRef(false)
   const [menu, setMenu] = useState<{ cartaId: string; ancora: HTMLElement } | null>(null)
-  const [registroAberto, setRegistroAberto] = useState(false)
+  const [registroAberto, trocarRegistro] = useRegistroAberto()
 
   // FLIP: onde cada carta estava no último desenho (ou onde ela foi solta).
   const ordem = dados.cartas.map((carta) => carta.id).join('|')
@@ -464,105 +465,107 @@ export function FaixaDaOrdemDBT({ papel, dados, onMover, menuDaCarta, onAbrirPer
   const itensDoMenu = cartaDoMenu === undefined || menuDaCarta === undefined ? [] : menuDaCarta(cartaDoMenu)
 
   return (
-    <section className={className === undefined ? 'bt-faixa dbb-fx' : `bt-faixa dbb-fx ${className}`} aria-labelledby={tituloId}>
-      <div className="bt-faixa__esq">
-        <div className="bt-faixa__cab">
-          <h2 className="bt-faixa__titulo" id={tituloId}>
-            Ordem dos turnos ({dados.cartas.length})
-          </h2>
-          <button
-            type="button"
-            className="bt-botao bt-botao--p"
-            aria-expanded={registroAberto}
-            aria-controls={registroId}
-            onClick={() => setRegistroAberto((aberto) => !aberto)}
-          >
-            Registro
-          </button>
-        </div>
-        {dados.cartas.length === 0 ? (
-          <p className="bt-faixa__vazia">{doMestre ? 'Ninguém na ordem. Inclua um combatente pelo painel da batalha, no livro da mesa.' : 'Nenhum combatente à sua vista.'}</p>
-        ) : (
-          <div ref={caixa} className="bt-cartas-caixa">
-            <ol
-              ref={lista}
-              className="bt-cartas"
-              aria-label="Ordem dos turnos"
-              data-arrasta={arrasta ? 'sim' : 'nao'}
-              onPointerDown={aoApertar}
-              onPointerMove={aoMover}
-              onPointerUp={() => soltar(false)}
-              onPointerCancel={() => soltar(true)}
-              onLostPointerCapture={() => soltar(false)}
-              onKeyDown={teclar}
+    <>
+      <section ref={secao} className={className === undefined ? 'bt-faixa dbb-fx' : `bt-faixa dbb-fx ${className}`} aria-labelledby={tituloId}>
+        <div className="bt-faixa__esq">
+          <div className="bt-faixa__cab">
+            <h2 className="bt-faixa__titulo" id={tituloId}>
+              Ordem dos turnos ({dados.cartas.length})
+            </h2>
+            <button
+              type="button"
+              className="bt-botao bt-botao--p"
+              aria-expanded={registroAberto}
+              aria-controls={registroId}
+              onClick={trocarRegistro}
             >
-              {dados.cartas.map((carta, indice) => {
-                const clicavel = abre(carta)
-                return (
-                  <CartaDaFaixaDBT
-                    key={carta.id}
-                    carta={carta}
-                    posicao={indice + 1}
-                    vez={carta.id === dados.vez}
-                    proxima={carta.id === dados.proxima}
-                    rotuloDoClique={comMenu ? 'Abre o menu da carta' : 'Abre o perfil'}
-                    onClique={clicavel ? (evento) => clicar(carta, evento) : undefined}
-                    onMenuDeContexto={
-                      comMenu
-                        ? (evento) => {
-                            evento.preventDefault()
-                            setMenu({ cartaId: carta.id, ancora: evento.currentTarget })
-                          }
-                        : undefined
-                    }
-                    menuAberto={comMenu ? menu?.cartaId === carta.id : undefined}
-                  />
-                )
-              })}
-            </ol>
-            <div ref={encaixe} className="bt-encaixe" data-ativo="nao" aria-hidden="true" />
+              Registro
+            </button>
           </div>
-        )}
-        {aviso !== null && (
-          <p className="dbb-fx-aviso" role="status">
-            {aviso}
-          </p>
-        )}
-        {arrasta && dados.cartas.length > 1 && <p className="bt-faixa__dica">Arraste uma carta para mudar a ordem · com a carta em foco, Alt + ← → move · clique abre o menu</p>}
-      </div>
-      <div className="bt-turno" style={estiloDoQuadro}>
-        <span className="bt-turno__rodada">{iniciativa ? 'Iniciativa' : `Rodada ${dados.rodada}`}</span>
-        {iniciativa ? (
-          <span className="bt-turno__num">—</span>
-        ) : (
-          <span className="bt-turno__num">
-            Turno {dados.turno.n}
-            <small>/{dados.turno.m}</small>
+          {dados.cartas.length === 0 ? (
+            <p className="bt-faixa__vazia">{doMestre ? 'Ninguém na ordem. Inclua um combatente pelo painel da batalha, no livro da mesa.' : 'Nenhum combatente à sua vista.'}</p>
+          ) : (
+            <div ref={caixa} className="bt-cartas-caixa">
+              <ol
+                ref={lista}
+                className="bt-cartas"
+                aria-label="Ordem dos turnos"
+                data-arrasta={arrasta ? 'sim' : 'nao'}
+                onPointerDown={aoApertar}
+                onPointerMove={aoMover}
+                onPointerUp={() => soltar(false)}
+                onPointerCancel={() => soltar(true)}
+                onLostPointerCapture={() => soltar(false)}
+                onKeyDown={teclar}
+              >
+                {dados.cartas.map((carta, indice) => {
+                  const clicavel = abre(carta)
+                  return (
+                    <CartaDaFaixaDBT
+                      key={carta.id}
+                      carta={carta}
+                      posicao={indice + 1}
+                      vez={carta.id === dados.vez}
+                      proxima={carta.id === dados.proxima}
+                      rotuloDoClique={comMenu ? 'Abre o menu da carta' : 'Abre o perfil'}
+                      onClique={clicavel ? (evento) => clicar(carta, evento) : undefined}
+                      onMenuDeContexto={
+                        comMenu
+                          ? (evento) => {
+                              evento.preventDefault()
+                              setMenu({ cartaId: carta.id, ancora: evento.currentTarget })
+                            }
+                          : undefined
+                      }
+                      menuAberto={comMenu ? menu?.cartaId === carta.id : undefined}
+                    />
+                  )
+                })}
+              </ol>
+              <div ref={encaixe} className="bt-encaixe" data-ativo="nao" aria-hidden="true" />
+            </div>
+          )}
+          {aviso !== null && (
+            <p className="dbb-fx-aviso" role="status">
+              {aviso}
+            </p>
+          )}
+          {arrasta && dados.cartas.length > 1 && <p className="bt-faixa__dica">Arraste uma carta para mudar a ordem · com a carta em foco, Alt + ← → move · clique abre o menu</p>}
+        </div>
+        <div className="bt-turno" style={estiloDoQuadro}>
+          <span className="bt-turno__rodada">{iniciativa ? 'Iniciativa' : `Rodada ${dados.rodada}`}</span>
+          {iniciativa ? (
+            <span className="bt-turno__num">—</span>
+          ) : (
+            <span className="bt-turno__num">
+              Turno {dados.turno.n}
+              <small>/{dados.turno.m}</small>
+            </span>
+          )}
+          <span className="bt-turno__quem" data-fora={cartaDaVez === undefined ? 'sim' : 'nao'}>
+            ▸ {quem}
           </span>
+          {dados.depois !== null && <span className="bt-turno__depois">{dados.depois}</span>}
+          {onPassarVez !== undefined && (
+            <button type="button" className="bt-botao bt-botao--batalha" disabled={passandoVez} onClick={onPassarVez}>
+              {passandoVez ? 'Passando…' : 'Passar a vez'}
+            </button>
+          )}
+          <span className="bt-sr" aria-live="polite">
+            {anuncio}
+          </span>
+        </div>
+        {menu !== null && cartaDoMenu !== undefined && itensDoMenu.length > 0 && (
+          <MenuDaCarta ancora={menu.ancora} rotulo={`Carta de ${cartaDoMenu.nome}`} itens={itensDoMenu} onFechar={() => setMenu(null)} />
         )}
-        <span className="bt-turno__quem" data-fora={cartaDaVez === undefined ? 'sim' : 'nao'}>
-          ▸ {quem}
-        </span>
-        {dados.depois !== null && <span className="bt-turno__depois">{dados.depois}</span>}
-        {onPassarVez !== undefined && (
-          <button type="button" className="bt-botao bt-botao--batalha" disabled={passandoVez} onClick={onPassarVez}>
-            {passandoVez ? 'Passando…' : 'Passar a vez'}
-          </button>
-        )}
-        <span className="bt-sr" aria-live="polite">
-          {anuncio}
-        </span>
-      </div>
+      </section>
       {registroAberto && (
-        <div className="bt-faixa__registro" id={registroId}>
+        <RegistroFixo id={registroId} total={registro.length} faixa={secao} ctrlZ={ctrlZ} onRecolher={trocarRegistro}>
           <div className="dbf dbb-fx-registro">
             <RegistroDBT linhas={registro} onDesfazer={onDesfazer} desfazendo={desfazendo} />
           </div>
-        </div>
+        </RegistroFixo>
       )}
-      {menu !== null && cartaDoMenu !== undefined && itensDoMenu.length > 0 && (
-        <MenuDaCarta ancora={menu.ancora} rotulo={`Carta de ${cartaDoMenu.nome}`} itens={itensDoMenu} onFechar={() => setMenu(null)} />
-      )}
-    </section>
+    </>
   )
 }

@@ -32,6 +32,7 @@ export function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'
   scene.texturas.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.terreno.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.agua.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
+  scene.areiaDoFundo.agua.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.cachoeira.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.pisoDoChao.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.caminhos.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
@@ -57,6 +58,11 @@ export function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'
 export function posicionarMundo(scene: Pick<Scene, 'world' | 'camera' | 'app'>): void {
   const { world, camera, app } = scene
   const d = deslocamentoDaCena(scene)
+  if (d.rot === 0 && d.semEncaixe === true) {
+    world.position.set(camera.x + d.dx, camera.y + d.dy)
+    if (world.rotation !== 0) world.rotation = 0
+    return
+  }
   if (d.rot === 0) {
     const res = app.renderer.resolution
     world.position.set(snapToPhysicalPixel(camera.x + d.dx, res), snapToPhysicalPixel(camera.y + d.dy, res))

@@ -67,3 +67,17 @@ export const SENTA_DA_GENTE_PADRAO: Readonly<SentaDaGente> = { ligado: false, ch
 export const SENTA_LIGADO: Readonly<SentaDaGente> = { ...SENTA_DA_GENTE_PADRAO, ligado: true }
 export const TEMPO_MINIMO_SENTADO_S = 5
 export const TEMPO_MAXIMO_SENTADO_S = 300
+
+/**
+ * VAI E VEM NA RUA (Cidade viva, B5): na rua pintada, com `chance`% quem escolhe um destino só estava de passagem: segue até
+ * uma ponta da rua e some por ela, e outro entra no lugar. Vale para quem passeia, trabalha, assiste ou faz fila; na feira e na
+ * festa ninguém está de passagem (`regras/populacao/efetivo.ts`). Desligado, ninguém sai. Só a rua pintada usa: na Sala a gente
+ * não vai embora. Mora na zona (`Zona.passagem`).
+ */
+export interface PassagemDaGente {
+  ligada: boolean
+  /** % de cada escolha de destino que é ir embora (0 a 100). */
+  chance: number
+}
+
+export const PASSAGEM_DA_GENTE_PADRAO: Readonly<PassagemDaGente> = { ligada: true, chance: 30 }

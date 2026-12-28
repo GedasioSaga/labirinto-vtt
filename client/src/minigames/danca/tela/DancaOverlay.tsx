@@ -17,6 +17,7 @@ import { armazemDoNavegador, gravarPreferencias, lerPreferencias, type ArmazemDa
 import { Pista } from './Pista'
 import { Resultado } from './Resultado'
 import { fmtPct, textoDoEncerramento, tituloDoResultado } from './textos'
+import { movimentoReduzido } from '../../../lib/movimento'
 import './danca.css'
 
 /** O que a tela pede à conexão do jogador (`PlayerConnection`). */
@@ -68,11 +69,6 @@ export function DancaOverlay(props: DancaOverlayProps) {
   return createPortal(<TelaDaDanca key={props.danca.sessao} {...props} />, props.raiz ?? document.body)
 }
 
-function usarMovimentoReduzido(): () => boolean {
-  const consulta = useMemo(() => (typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null), [])
-  return useCallback(() => consulta?.matches === true, [consulta])
-}
-
 /** A música importada: baixa assim que o convite chega; "Tentar de novo" recomeça. */
 function usarMusicaImportada(danca: DancaDoJogador, fontes: FontesDaMusica): { estado: EstadoDaMusica | null; buffer: AudioBuffer | null; deNovo: () => void } {
   const musica = danca.convite.musica
@@ -99,7 +95,6 @@ type Tela = 'convite' | 'calibra' | 'pista' | 'resultado' | 'encerrada'
 function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegador, fontesDaMusica = FONTES_SEM_SALA, armazem, ambiente, raiz, mao }: DancaOverlayProps) {
   const acoesRef = useRef(acoes)
   acoesRef.current = acoes
-  const reduzido = usarMovimentoReduzido()
   const [motor] = useState(
     () =>
       new MotorDaDanca(
@@ -107,7 +102,7 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
           enviarToques: (lote) => void acoesRef.current.dancaToques(lote),
           enviarFim: (placar) => void acoesRef.current.dancaFim(placar),
         },
-        reduzido,
+        movimentoReduzido,
         ambiente,
       ),
   )
