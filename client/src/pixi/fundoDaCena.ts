@@ -12,14 +12,18 @@
  *   do mundo, pintando por trás (`pintarPorTras.ts`): ela só aparece nesse buraco. Como a luz da cena não a alcança, a tinta
  *   da hora vai nela inteira. O erro que isto fechou (27/12/2026): o escuro do lembrado apagava o mapa, e o mar entrava no barco.
  * - Uma das três vistas do alto, só no editor (`comVistasDoAlto`): a jogadora a desenha em DOM, como antes.
+ * - O FUNDO QUE SE MEXE (27/12/2026, `fundo/relogioDoFundo.ts`): as ondas e o vento (`FundoEscolhido.vida`) e o fundo que corre
+ *   com o veículo (`viajar`). Só então há relógio, e ele para sozinho.
  * - A tinta da cena (tarde, noite) no fundo que está embaixo do mundo é a do mapa de luz (`mapaDeLuz.ts`, `alemDaBorda`), que
  *   com fundo passa da borda do mapa: a noite não acaba nem emenda numa linha reta.
  */
 import { Container, Graphics, type GraphicsContext, type Renderer, Sprite, Texture } from 'pixi.js'
 import { lugarDaPaisagem, paisagemComEfeito } from '../lib/vista/paisagemNaTela'
-import { ehFundoDaCena, FICHA_DO_FUNDO } from '../regras/fundoDaCena'
+import { ehFundoDaCena, familiaDoFundo, FICHA_DO_FUNDO, vidaDoFundo } from '../regras/fundoDaCena'
+import type { ViagemDaCena } from '../regras/veiculo/viagem'
 import type { Periodo } from '../types/map'
 import type { CameraDoFundo, DesenhoNoPalco, PedidoDoDesenho } from './fundo/desenhoNoPalco'
+import { criarRelogioDoFundo, type MovimentoNoPalco } from './fundo/relogioDoFundo'
 import type { Tinta } from './mapaDeLuz'
 import { definirPorTras } from './pintarPorTras'
 
@@ -32,6 +36,8 @@ export interface FundoEscolhido {
   readonly desfoque: number
   readonly escuro: number
   readonly mexe: number
+  /** "O fundo se mexe", de 10 a 100; ausente = parado. */
+  readonly vida?: number
 }
 
 /** O mapa por cima do fundo: o tamanho e a casa, em px de mundo. */
@@ -47,6 +53,8 @@ export interface LuzNoFundo {
   readonly tinta: Pick<Tinta, 'rgb' | 'alfa'> | null
 }
 
+/** O fundo ou o mapa entrou há menos que isto (ms): o veículo já vinha andando, então o fundo aparece correndo, sem arrancar. */
+const ACABOU_DE_ENTRAR_MS = 1000
 /** Arrastando a cor, o desenho espera a mão parar este tanto (ms): redesenhar a cada valor travaria o arrasto. */
 const MAO_PARADA_MS = 120
 /** O "Exportar imagem" espera o desenho que ainda está a caminho até este tanto (ms); depois sai com o que há na tela. */
@@ -67,6 +75,8 @@ export interface FundoDaCenaNoPalco {
   readonly camada: Container
   mostrar(fundo: FundoEscolhido | null, mapa: MapaDoFundo, noEscuro?: NoLugarDoEscuro): void
   iluminar(luz: LuzNoFundo): void
+  /** O veículo em volta da cena anda: o fundo corre. `null` = parou, ou não há veículo. */
+  viajar(viagem: ViagemDaCena | null): void
   /** Roda `fn` com o fundo cobrindo uma imagem deste tamanho, e não a tela (o "Exportar imagem"), sem a tinta da hora. */
   comTamanho<T>(tamanho: { width: number; height: number }, fn: () => T): T
   /**
@@ -87,6 +97,8 @@ interface Opcoes {
   readonly comVistasDoAlto?: boolean
   /** O que a jogadora já conhece, em px do mundo (a máscara da névoa). Só o `'soNoNuncaVisto'` a usa. */
   readonly conhecido?: GraphicsContext
+  /** O que o fundo usa para se mexer. Ausente = parado para sempre. */
+  readonly movimento?: MovimentoNoPalco
   /** O fundo pronto entrou na tela, ou chegou mais um pedaço dele: quem chama pede um quadro (a prova lê o nome). */
   readonly aoTrocar?: (paisagem: string) => void
   /** Começou (`true`) ou acabou (`false`) de fazer um desenho: o painel do mestre avisa enquanto dura. */
@@ -137,7 +149,7 @@ interface Copia {
   liso: Sprite | null
 }
 
-export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto = false, conhecido, aoTrocar, aoPintar }: Opcoes): FundoDaCenaNoPalco {
+export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto = false, conhecido, movimento, aoTrocar, aoPintar }: Opcoes): FundoDaCenaNoPalco {
   const camada = new Container()
   camada.label = 'fundoDaCena'
   camada.eventMode = 'none'
@@ -165,14 +177,25 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
   /** Termina quando o último desenho pedido chegou (ou falhou). */
   let aCaminho: Promise<void> = Promise.resolve()
   let mudouEm = 0
+  const relogio = movimento === undefined ? null : criarRelogioDoFundo(movimento)
+  let viagem: ViagemDaCena | null = null
+  let entrouEm = Number.NEGATIVE_INFINITY
 
   const soltarVista = () => {
     vista?.destroy({ texture: true, textureSource: true })
     vista = null
   }
   const soltarDesenho = () => {
+    relogio?.entregar(null)
     desenho?.destruir()
     desenho = null
+  }
+
+  /** A vida e a viagem que valem para o fundo de agora. */
+  function animar(): void {
+    const vivo = fundo !== null && vidaDoFundo(fundo.paisagem) !== null
+    relogio?.viver(vivo ? fundo?.vida : undefined)
+    relogio?.viajar(fundo === null ? null : viagem, familiaDoFundo(fundo?.paisagem), performance.now() - entrouEm < ACABOU_DE_ENTRAR_MS)
   }
 
   const sincronizar = () => {
@@ -229,7 +252,7 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
     // A arte só desce para quem tem fundo na cena: a página da jogadora não a carrega à toa.
     const { criarDesenho } = await import('./fundo/criarDesenho')
     if (!vale()) return
-    const novo = await criarDesenho(pedido, { renderer, vale, aoMudar: () => { if (!destruido) aoTrocar?.(pedido.fundo) } })
+    const novo = await criarDesenho(pedido, { renderer, vale, aoMudar: () => { if (!destruido) aoTrocar?.(pedido.fundo) }, viajando: () => relogio?.viajando() === true })
     if (novo === null) return
     if (!vale()) {
       novo.destruir()
@@ -239,6 +262,7 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
     desenho = novo
     for (const i of [0, 1] as const) copias[i].no.addChildAt(novo.nos[i], 0)
     tingirDesenho()
+    relogio?.entregar(novo)
     tirarLiso()
     chaveNaTela = chave
     sincronizar()
@@ -332,10 +356,20 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
   return {
     camada,
     mostrar(novo, novoMapa, novoNoEscuro = false) {
+      const entrou = novo?.paisagem !== fundo?.paisagem || novoMapa.largura !== mapa.largura || novoMapa.altura !== mapa.altura || novoMapa.casa !== mapa.casa
       fundo = novo
       mapa = novoMapa
       noEscuro = novoNoEscuro
+      if (entrou) {
+        entrouEm = performance.now()
+        relogio?.recomecar()
+      }
       atualizar()
+      animar()
+    },
+    viajar(nova) {
+      viagem = nova
+      animar()
     },
     iluminar(nova) {
       const igual = nova.periodo === luz.periodo && nova.tinta?.rgb === luz.tinta?.rgb && nova.tinta?.alfa === luz.tinta?.alfa
@@ -363,6 +397,7 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       destruido = true
       canvas?.removeEventListener('webglcontextrestored', refazer)
       soltarDesenho()
+      relogio?.destruir()
       soltarVista()
       for (const { no } of copias) {
         no.onRender = null

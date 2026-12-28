@@ -119,10 +119,13 @@ export function viagemDaCena(viagem: ViagemDoVeiculo | undefined, medido: RitmoD
   return { ritmo, frente, fundo, balanco, som }
 }
 
-/** Para onde o fundo corre no mapa de dentro (+x à direita, +y para baixo): da frente para trás do veículo. */
-export const SENTIDO_DO_FUNDO: Readonly<Record<FrenteDaViagem, readonly [number, number]>> = {
-  direita: [-1, 0],
-  esquerda: [1, 0],
-  cima: [0, 1],
-  baixo: [0, -1],
+/** Para onde o veículo anda no mapa de dentro (+x à direita, +y para baixo). O fundo passa ao contrário, da frente para trás. */
+export const RUMO_DA_FRENTE: Readonly<Record<FrenteDaViagem, readonly [number, number]>> = {
+  direita: [1, 0],
+  esquerda: [-1, 0],
+  cima: [0, -1],
+  baixo: [0, 1],
 }
+
+/** O ladrilho do fundo é deitado (o trilho e a rua vão de lado): com a frente em pé, ele vira um quarto de volta. */
+export const GIRO_DA_FRENTE: Readonly<Record<FrenteDaViagem, number>> = { direita: 0, esquerda: 0, cima: -Math.PI / 2, baixo: Math.PI / 2 }
