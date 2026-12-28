@@ -4,11 +4,12 @@
  * ela conhece. Nada diz de que linha é cada pedaço, nem que ela continua. Pura.
  */
 import type { RegionPoint } from '../../types/map'
-import type { BlocoDeTrilhos, Trilho } from '../../types/mapa/ferrovia'
+import type { BlocoDeTrilhos, TrechoDoTrilho, Trilho } from '../../types/mapa/ferrovia'
 import { CASAS_DO_BLOCO } from '../../regras/bordas/bloco'
 import { blocosDosTrilhos } from '../../regras/ferrovia/blocos'
 import { gravarBlocoDeTrilhos, lerBlocoDeTrilhos, lugarDoBloco, type TiraDeTrilho } from '../../regras/ferrovia/blocoDeTrilhos'
-import { linhaDoTrilho } from '../../regras/ferrovia/linha'
+import { cabemNoMapa } from '../../regras/ferrovia/ligarTraco'
+import { linhaDoTrilho, type LinhaDoTrilho } from '../../regras/ferrovia/linha'
 import { larguraDoLeito } from '../../regras/ferrovia/tabelas'
 import { marcarTrecho, soOPedaco } from '../../regras/ferrovia/trechos'
 import { talvezConhecido, type Conhecido } from '../conhecidoPorCaixa'
@@ -32,31 +33,113 @@ function maiorPedacoAberto(fora: readonly boolean[]): readonly [number, number] 
   return melhor
 }
 
-function semOEscondido(trilho: Trilho, escondido: (p: RegionPoint) => boolean, grid: number): Trilho | null {
-  if (trilho.secret === true) return null
-  const linha = linhaDoTrilho(trilho, grid)
-  const fora = linha.pos.map((_, i) => !escondido({ x: linha.xy[i * 2], y: linha.xy[i * 2 + 1] }))
-  if (fora.every(Boolean)) return trilho
-  const quantasFora = fora.filter(Boolean).length
-  if (quantasFora < 2) return null
-  // A ponte e o túnel que moram no escondido viram trilho comum: a boca e o vão apontariam o que há ali.
-  const comum = (trilho.trechos ?? []).reduce((t, trecho) => {
-    const dele = linha.pos.flatMap((pos, i) => (pos >= trecho.de && pos <= trecho.ate ? [fora[i]] : []))
-    return dele.filter((f) => !f).length * 2 > dele.length ? marcarTrecho(t, trecho.de, trecho.ate, null, grid) : t
-  }, trilho)
-  let [de, ate] = [fora.indexOf(true), fora.lastIndexOf(true)]
-  if (linha.fechada) {
-    // A volta não termina em lugar nenhum: só a que mora mais dentro que fora sai cortada.
-    if (quantasFora * 2 >= fora.length) return comum
-    // A última amostra da volta é a primeira de novo.
-    ;[de, ate] = maiorPedacoAberto(fora.slice(0, -1))
-  }
+type Escondido = (p: RegionPoint) => boolean
+
+const daAmostra = ({ xy }: LinhaDoTrilho, i: number): RegionPoint => ({ x: xy[i * 2], y: xy[i * 2 + 1] })
+
+/** O que fica à vista de uma linha, em `pos` (na volta fechada, `ate` pode passar do fim). */
+interface PedacoAVista {
+  readonly inteira: boolean
+  readonly de: number
+  readonly ate: number
+}
+
+/**
+ * A RÉGUA ÚNICA do trilho em lugar escondido, para o recorte e para a sala secreta que o mestre apaga: a que termina lá dentro acaba na
+ * entrada; a que só atravessa segue inteira, como o rio e a trilha; `null` = nada dela aparece. Vários lugares saem na ordem da lista,
+ * cada um do que o anterior deixou: a linha que atravessa a sala e acaba na zona colada nela para na entrada da sala.
+ */
+function pedacoAVista(linha: LinhaDoTrilho, escondidos: readonly Escondido[], grid: number): PedacoAVista | null {
   const n = linha.pos.length - 1
-  const noPos = (i: number): number => (i <= n ? linha.pos[i] : linha.pos[i - n] + linha.fim)
-  const noS = (i: number): number => (i <= n ? linha.s[i] : linha.s[i - n] + linha.total)
-  if (noS(ate) - noS(de) < SOBRA_MINIMA * grid) return null
-  // A que termina lá dentro acaba na entrada; a que só atravessa segue inteira.
-  return !linha.fechada && de === 0 && ate === n ? comum : soOPedaco(comum, noPos(de), noPos(ate), grid)
+  const naLista = (i: number): number => (i <= n ? i : i - n)
+  const noPos = (i: number): number => linha.pos[naLista(i)] + (i <= n ? 0 : linha.fim)
+  const noS = (i: number): number => linha.s[naLista(i)] + (i <= n ? 0 : linha.total)
+  let [de, ate, inteira] = [0, n, true]
+  for (const escondido of escondidos) {
+    const fora = Array.from({ length: ate - de + 1 }, (_, k) => !escondido(daAmostra(linha, naLista(de + k))))
+    if (fora.every(Boolean)) continue
+    const quantasFora = fora.filter(Boolean).length
+    if (quantasFora < 2) return null
+    let [a, b] = [fora.indexOf(true), fora.lastIndexOf(true)]
+    const volta = linha.fechada && inteira
+    if (volta) {
+      // A volta não termina em lugar nenhum: só a que mora mais dentro que fora sai cortada.
+      if (quantasFora * 2 >= fora.length) continue
+      // A última amostra da volta é a primeira de novo.
+      ;[a, b] = maiorPedacoAberto(fora.slice(0, -1))
+    }
+    if (noS(de + b) - noS(de + a) < SOBRA_MINIMA * grid) return null
+    inteira = inteira && !volta && a === 0 && b === fora.length - 1
+    ;[de, ate] = [de + a, de + b]
+  }
+  return { inteira, de: noPos(de), ate: noPos(ate) }
+}
+
+/** As pontes e os túneis que moram no escondido: a boca e o vão apontariam o que há ali. */
+function trechosQueMoram(trilho: Trilho, escondido: Escondido, grid: number): TrechoDoTrilho[] {
+  const linha = linhaDoTrilho(trilho, grid)
+  return (trilho.trechos ?? []).filter(({ de, ate }) => {
+    const dentro = linha.pos.flatMap((pos, i) => (pos >= de && pos <= ate ? [escondido(daAmostra(linha, i))] : []))
+    return dentro.filter(Boolean).length * 2 > dentro.length
+  })
+}
+
+/** A linha com esses trechos virados trilho comum. */
+const semTrechos = (trilho: Trilho, trechos: readonly TrechoDoTrilho[], grid: number): Trilho => trechos.reduce((t, { de, ate }) => marcarTrecho(t, de, ate, null, grid), trilho)
+
+function semOEscondido(trilho: Trilho, escondido: Escondido, grid: number): Trilho | null {
+  if (trilho.secret === true) return null
+  const aVista = pedacoAVista(linhaDoTrilho(trilho, grid), [escondido], grid)
+  if (aVista === null) return null
+  const comum = semTrechos(trilho, trechosQueMoram(trilho, escondido, grid), grid)
+  return aVista.inteira ? comum : soOPedaco(comum, aVista.de, aVista.ate, grid)
+}
+
+/** Os lugares escondidos de um piso em volta de uma sala secreta que sai do mapa, na ordem em que o recorte os tira. */
+export interface EsconderijosDoTrilho {
+  readonly zona: Escondido
+  /** As salas secretas fechadas, com a que sai. */
+  readonly salasDeAntes: Escondido
+  readonly salasQueFicam: Escondido
+}
+
+/** A linha como ela tem de ficar, sem a sala que saiu, para a tela da jogadora continuar igual. */
+function comOQueASalaEscondia(trilho: Trilho, { zona, salasDeAntes, salasQueFicam }: EsconderijosDoTrilho, grid: number): Trilho[] {
+  const linha = linhaDoTrilho(trilho, grid)
+  const era = pedacoAVista(linha, [zona, salasDeAntes], grid)
+  const seria = pedacoAVista(linha, [zona, salasQueFicam], grid)
+  if (seria === null || (era !== null && (era.inteira || (seria.de >= era.de && seria.ate <= era.ate)))) return [trilho]
+  if (era === null) return [{ ...trilho, secret: true }]
+  const { fim, fechada } = linha
+  const tamanho = era.ate - era.de
+  const cortes = fechada ? [era.de, era.ate % fim] : [era.de, era.ate]
+  // A ponte de lá que saía um pouco para fora da entrada: ela via trilho comum ali.
+  const naEntrada = trechosQueMoram(trilho, salasDeAntes, grid).filter(({ de, ate }) => cortes.some((c) => de < c && ate > c))
+  const sobras: readonly (readonly [number, number])[] = fechada ? [[cortes[1], cortes[1] + fim - tamanho]] : [[0, era.de], [era.ate, fim]]
+  return [
+    soOPedaco(semTrechos(trilho, naEntrada, grid), era.de, era.ate, grid),
+    // As pontas encostam: para o trem, e para o mestre, a linha segue ligada.
+    ...sobras.flatMap(([de, ate]): Trilho[] => (ate > de ? [{ ...soOPedaco(trilho, de, ate, grid), id: crypto.randomUUID(), secret: true }] : [])),
+  ]
+}
+
+/**
+ * A SALA SECRETA APAGADA (`regras/salaSecretaApagada.ts`): a linha que ela escondia vira secreta; a que terminava lá é partida na
+ * entrada, com o resto secreto; a que só atravessava fica como está. `doLugar`: as linhas a olhar. Nada a esconder = a mesma lista.
+ */
+export function trilhosSemASalaApagada(trilhos: Trilho[], doLugar: (trilho: Trilho) => boolean, lugar: EsconderijosDoTrilho, grid: number): Trilho[] {
+  const partes = trilhos.map((t) => (t.secret === true || !doLugar(t) ? [t] : comOQueASalaEscondia(t, lugar, grid)))
+  const depois = partes.flat()
+  if (depois.length === trilhos.length && depois.every((t, i) => t === trilhos[i])) return trilhos
+  // Partir passaria do teto do arquivo: a linha inteira fica secreta, que é o lado seguro.
+  return cabemNoMapa(depois) ? depois : partes.map((da, i) => (da.length === 1 ? da[0] : { ...trilhos[i], secret: true }))
+}
+
+/** A linha segue à vista, e a ponte ou o túnel que ela via como trilho comum por causa da sala passa a aparecer: o trecho não tem a chave de secreto. */
+export function ficouTrechoAVista(trilho: Trilho, { zona, salasDeAntes, salasQueFicam }: EsconderijosDoTrilho, grid: number): boolean {
+  if (trilho.secret === true || trilho.trechos === undefined) return false
+  const aindaMoram = [zona, salasQueFicam].flatMap((lugar) => trechosQueMoram(trilho, lugar, grid))
+  return trechosQueMoram(trilho, salasDeAntes, grid).some((trecho) => !aindaMoram.includes(trecho))
 }
 
 /** As linhas sem as secretas e sem o que termina num lugar escondido. A que só passa por ele fica inteira, como o rio e a trilha. */
