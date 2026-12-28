@@ -59,6 +59,8 @@ const PORTA_DA_JAULA: RetanguloDaPlanta = { x0: -VAO_DE_UMA_CASA, y0: VAO_DE_UMA
 
 /** A beira de fora da cela. O meio da porta dela cai entre duas casas: a frente inteira é o vão, para a ficha no centro de cada uma passar. */
 const BEIRA_DA_CELA = 0.98
+/** A porta de correr da cela moderna: uma casa inteira, na metade direita da frente. */
+const PORTA_DE_CORRER = { x0: 0.04, x1: 0.96 } as const
 /** O portão de jaula fecha o lado norte da casa dele, rente à parede: mais para dentro, o NPC que só passa ao longo dele empacaria. */
 const NORTE_DO_PORTAO_DE_JAULA = { y0: -0.5, y1: -0.42 } as const
 /** A grade de corredor: as travessas na linha da peça, e os batentes chumbados nas duas pontas. */
@@ -119,6 +121,23 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
       { x0: VAO_DE_DUAS_CASAS, y0: -VAO_DE_DUAS_CASAS, x1: BEIRA_DA_CELA, y1: BEIRA_DA_CELA },
     ],
     folha: { x0: -VAO_DE_DUAS_CASAS, y0: VAO_DE_DUAS_CASAS, x1: VAO_DE_DUAS_CASAS, y1: BEIRA_DA_CELA },
+    eixo: 'y',
+    nome: 'a cela',
+    segundos: 1.4,
+  },
+  celaModerna: {
+    aberta: 'aberta',
+    fechada: 'fechada',
+    largura: 2,
+    altura: 2,
+    // A porta de correr é a metade direita da frente: a outra metade é grade parada, e é atrás dela que a porta aberta fica.
+    fixas: [
+      { x0: -BEIRA_DA_CELA, y0: -BEIRA_DA_CELA, x1: BEIRA_DA_CELA, y1: -VAO_DE_DUAS_CASAS },
+      { x0: -BEIRA_DA_CELA, y0: -VAO_DE_DUAS_CASAS, x1: -VAO_DE_DUAS_CASAS, y1: BEIRA_DA_CELA },
+      { x0: PORTA_DE_CORRER.x1, y0: -VAO_DE_DUAS_CASAS, x1: BEIRA_DA_CELA, y1: BEIRA_DA_CELA },
+      { x0: -VAO_DE_DUAS_CASAS, y0: VAO_DE_DUAS_CASAS, x1: PORTA_DE_CORRER.x0, y1: BEIRA_DA_CELA },
+    ],
+    folha: { ...PORTA_DE_CORRER, y0: VAO_DE_DUAS_CASAS, y1: BEIRA_DA_CELA },
     eixo: 'y',
     nome: 'a cela',
     segundos: 1.4,

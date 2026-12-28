@@ -795,6 +795,18 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       manchaDeLuminol: [],
       pistolaNoChao: [],
       celularNoChao: [],
+      mesaDeEscritorio: ['tampo:carvalho'],
+      gaveteiroDeArquivo: ['metal:inox'],
+      quadroDeInvestigacao: ['moldura:pinho'],
+      mesaDeInterrogatorio: ['metal:inox'],
+      quadroBranco: ['metal:inox'],
+      balcaoDeAtendimento: ['tampo:carvalho'],
+      bancoDeEspera: ['estofado:azul'],
+      armarioDeEvidencias: ['metal:inox'],
+      porticoDetector: ['metal:inox'],
+      bebedouro: [],
+      extintor: [],
+      celaModerna: ['grade:inox', 'estofado:azul'],
     })
   })
 

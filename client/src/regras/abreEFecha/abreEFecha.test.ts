@@ -71,6 +71,8 @@ describe('a grade, a jaula e o portão', () => {
     // De onde a ficha sai, para onde passa pelo vão e um passo que a parte fixa barra sempre.
     const casos: readonly { tipo: TipoMobilia; onde: RegionPoint; de: RegionPoint; peloVao: RegionPoint; barrado: readonly [RegionPoint, RegionPoint] }[] = [
       { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 6.5), peloVao: casa(5.5, 7.5), barrado: [casa(5.5, 6.5), casa(4.5, 6.5)] },
+      // A porta da cela moderna corre para a esquerda: o vão é o lado direito da frente.
+      { tipo: 'celaModerna', onde: casa(6, 6), de: casa(6.5, 6.5), peloVao: casa(6.5, 7.5), barrado: [casa(5.5, 6.5), casa(5.5, 7.5)] },
       { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 4.5), barrado: [casa(5.98, 5.5), casa(5.98, 4.5)] },
       { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(5.5, 5.5), casa(5.5, 4.5)] },
       { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(6.96, 5.5), casa(6.96, 6.5)] },
@@ -88,6 +90,7 @@ describe('a grade, a jaula e o portão', () => {
       { tipo: 'jaulaDeChao', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), para: casa(8.5, 2.5) },
       { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), para: casa(8.5, 2.5) },
       { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 5.5), para: casa(8.5, 3.5) },
+      { tipo: 'celaModerna', onde: casa(6, 6), de: casa(6.5, 5.5), para: casa(3.5, 3.5) },
       { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(3.5, 8.5), para: casa(7.5, 2.5), walls: paredeComVao(5, 5, 6) },
       { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 5, 7) },
       { tipo: 'portaoComGradeLevadica', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 2.5), walls: paredeComVao(6, 4.1, 7.9) },

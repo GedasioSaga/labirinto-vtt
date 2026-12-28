@@ -41,15 +41,17 @@ describe('caracterização do motor dos móveis', () => {
     // versão de partida (o preso desenhado, a das jaulas já postas), as digitais seguem 3274289694 e 177462952.
     // 28/12/2026: 575 -> 585, com os 10 da cena do crime. Medida à parte, a digital dos 575 de antes continua 2509973878 de
     // cima e 2942116061 na 3/4.
+    // 28/12/2026: 585 -> 597, com os 12 da delegacia. Medida à parte, a digital dos 585 de antes continua 3395457396 de cima e
+    // 2672578269 na 3/4.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 3395457396,
-        "tipos": 585,
-        "tresQuartos": 2672578269,
+        "deCima": 2322160123,
+        "tipos": 597,
+        "tresQuartos": 2718146405,
       }
     `)
   }, 600_000)
