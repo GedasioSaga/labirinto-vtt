@@ -18,10 +18,13 @@ describe('as cópias do item nas mochilas', () => {
       { id: 'v3', nome: 'Corda', itemId: 'item_corda', efeito: cura(10) },
       { id: 'v4', nome: 'Poção' },
       { id: 'v5', nome: 'Mapa', itemId: 'item_apagado', efeito: cura(5) },
+      // Do verbete mostrado só com o nome e o retrato: segue o Acervo, e o efeito novo continua só do mestre.
+      { id: 'v6', nome: 'Poção', itemId: 'item_pocao', doVerbete: { verbeteId: 'vb', aindaOculto: { efeito: cura(50) } } },
     ])
-    expect(ensaiarCopias([aira], [POCAO, CORDA]).map((copia) => [copia.vagaId, copia.caso])).toEqual([['v1', 'segue'], ['v2', 'semEfeitoNaCopia'], ['v3', 'semEfeitoNaFonte']])
+    expect(ensaiarCopias([aira], [POCAO, CORDA]).map((copia) => [copia.vagaId, copia.caso])).toEqual([['v1', 'segue'], ['v2', 'semEfeitoNaCopia'], ['v3', 'semEfeitoNaFonte'], ['v6', 'segue']])
     const [depois] = comAsCopiasQueSeguem([aira], [POCAO, CORDA])
-    expect(depois?.mochila?.map((vaga) => vaga.efeito)).toEqual([POCAO.efeito, undefined, cura(10), undefined, cura(5)])
+    expect(depois?.mochila?.map((vaga) => vaga.efeito)).toEqual([POCAO.efeito, undefined, cura(10), undefined, cura(5), undefined])
+    expect(depois?.mochila?.[5]?.doVerbete?.aindaOculto?.efeito).toEqual(POCAO.efeito)
     // Segunda rodada: nada mais a seguir, a mesma ficha.
     expect(comAsCopiasQueSeguem(depois === undefined ? [] : [depois], [POCAO, CORDA])[0]).toBe(depois)
   })

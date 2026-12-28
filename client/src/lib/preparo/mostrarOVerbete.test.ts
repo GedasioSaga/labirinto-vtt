@@ -59,5 +59,16 @@ describe('Mostrar nome e retrato', () => {
     // Sem retrato, a primeira imagem da galeria não vai no lugar dele, e a linha não o promete.
     const semRetrato: Verbete = { ...vigia, formas: [{ ...dia, retrato: undefined }] }
     expect(partesEmTexto(oQueChega(semRetrato, nada, mudancasDoNomeERetrato(semRetrato, {}, nada, 'todos')))).toBe('nome')
+
+    // Só trocar quem vê também leva texto a quem não via: a linha diz o que já foi mostrado, e não o que está oculto.
+    const soAna = revelacoesPorAlvo(com(reveladoVazio(), mudancasDeTudo(vigia, {}, ['conta-ana'])))
+    expect(partesEmTexto(oQueChega(vigia, soAna, mudancasDoPublico(vigia, {}, soAna, 'todos')))).toBe('nome, forma Vigia do Farol (retrato, resumo, 1 imagem da galeria, História)')
+
+    // O item do mapa e da mochila leva o que ele faz, menos enquanto uma forma espera, mesmo oculta de novo.
+    const chave: Verbete = { ...vigia, tipo: 'item', formas: [{ ...dia, secoes: [], imagens: [] }] }
+    const rosto = com(reveladoVazio(), mudancasDoNomeERetrato(chave, {}, nada, 'todos'))
+    expect(partesEmTexto(oQueChega(chave, revelacoesPorAlvo(rosto)))).toBe('nome, retrato')
+    expect(partesEmTexto(oQueChega(chave, revelacoesPorAlvo(rosto), [{ alvo: alvoDaForma(chave.id, 'dia'), para: null }]))).toBe('nome')
+    expect(partesEmTexto(oQueChega(chave, revelacoesPorAlvo(rosto), mudancasDeTudo(chave, {}, 'todos')))).toBe('nome, retrato, resumo, o que o item faz')
   })
 })

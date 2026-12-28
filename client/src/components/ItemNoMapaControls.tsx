@@ -38,8 +38,16 @@ export function DadosDoItemNoMapa({ item, forma, onChange, onTrocarForma }: Dado
   const semImagem = item.imagem === undefined
   // Enquanto os jogadores não sabem o que é, a imagem e a categoria ficam guardadas: só o mestre as vê, aqui.
   const guardado = item.doVerbete?.guardado
-  const categoria = item.categoria ?? guardado?.categoria
-  const imagemGuardada = guardado?.imagem ?? item.doVerbete?.aindaOculto?.imagem
+  // Mostrado só com o nome e o retrato: a categoria espera com o mestre, e a imagem também quando não é o retrato que eles veem.
+  const aindaOculto = item.doVerbete?.aindaOculto
+  const categoria = item.categoria ?? guardado?.categoria ?? aindaOculto?.categoria
+  const imagemGuardada = guardado?.imagem ?? aindaOculto?.imagem
+  const porQueSemImagem =
+    imagemGuardada === undefined
+      ? 'Este item não tem imagem: fica como estrela ou pino.'
+      : guardado === undefined
+        ? 'Os jogadores já leem o nome, mas ainda não veem esta imagem: fica como estrela ou pino, e ela só pode ir ao mapa quando você revelar o resto do verbete.'
+        : 'Os jogadores ainda não sabem o que é: fica como estrela ou pino, e a imagem só pode ir ao mapa depois de revelado.'
   return (
     <div className="lb-item-no-mapa">
       <div className="lb-item-no-mapa__cabeca">
@@ -80,11 +88,7 @@ export function DadosDoItemNoMapa({ item, forma, onChange, onTrocarForma }: Dado
             </button>
           ))}
         </div>
-        {semImagem && (
-          <p className="lb-field__hint">
-            {imagemGuardada === undefined ? 'Este item não tem imagem: fica como estrela ou pino.' : 'Os jogadores ainda não sabem o que é: fica como estrela ou pino, e a imagem só pode ir ao mapa depois de revelado.'}
-          </p>
-        )}
+        {semImagem && <p className="lb-field__hint">{porQueSemImagem}</p>}
       </div>
     </div>
   )

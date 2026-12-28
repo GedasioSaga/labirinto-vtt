@@ -148,11 +148,11 @@ function doVerbeteLido(value: unknown): ItemDoVerbete | undefined {
   return { verbeteId, guardado: { nome, ...dados } }
 }
 
-/** O texto e a imagem que esperam o "Revelar o resto", nos mesmos tetos do item. */
+/** O que espera o "Revelar o resto", nos mesmos tetos do item. O vazio fica: ele diz que o item foi mostrado só pela metade. */
 function aindaOcultoLido(value: unknown): Pick<ItemDoVerbete, 'aindaOculto'> {
   if (!isRecord(value)) return {}
-  const aindaOculto = dadosDoItemLidos({ descricao: value.descricao, imagem: value.imagem })
-  return Object.keys(aindaOculto).length === 0 ? {} : { aindaOculto }
+  const { doVerbete: _aninhado, quantidade: _daVaga, luz: _aVista, itemId: _ligacao, empilhavel: _daPilha, ...aindaOculto } = dadosDoItemLidos({ ...value, doVerbete: undefined })
+  return { aindaOculto }
 }
 
 /** Teto da frase do efeito na vaga (SISTEMA.md §5.1). */

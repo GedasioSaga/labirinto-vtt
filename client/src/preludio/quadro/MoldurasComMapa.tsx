@@ -6,7 +6,7 @@ import type { Quadro } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
-import { campanhaDoQuadro } from './campanhaDoQuadro'
+import { useCampanhaDoQuadro } from './campanhaDoQuadro'
 import { conteudoDaMoldura, fazerMapaDaMoldura, pastaDaCampanha, verbetesDaMoldura, type ConteudoDaMoldura } from './fazerMapaDaMoldura'
 import { MiniaturaDoMapa } from './MiniaturaDoMapa'
 import { PerguntaDoMapa, type RespostaDoMapa } from './PerguntaDoMapa'
@@ -149,9 +149,8 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
   const [pergunta, setPergunta] = useState<Pedido | null>(null)
   const [fazendo, setFazendo] = useState(false)
   const campanhas = usePreludio((estado) => estado.campanhas)
-  const campanhaDoFiltro = usePreludio((estado) => estado.campanhaId)
   const sessao = usePreludio((estado) => (contexto.quadro.sessaoId === undefined ? undefined : estado.verbetes.get(contexto.quadro.sessaoId)))
-  const campanhaId = campanhaDoQuadro(contexto.quadro, sessao, campanhaDoFiltro)
+  const campanhaId = useCampanhaDoQuadro(contexto.quadro)
   const campanha = campanhas.find((uma) => uma.id === campanhaId) ?? null
 
   const fazer = async ({ nome, conteudo, pastaId }: Pedido, { pasta, fundo }: RespostaDoMapa) => {

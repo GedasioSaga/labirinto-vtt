@@ -32,7 +32,7 @@ import { mudarLigacoes, useBloqueioDasLigacoes } from '../estado/mudarLigacoes'
 import { agendarGravacaoDeFora, usePreludio } from '../estado/preludio'
 import { prepararMidia, urlDaMidia } from '../midia'
 import { CARD_ALTURA_PADRAO, CARD_LARGURA_PADRAO, UTILS_DOS_CARTOES, marcarChegada, tipoDeCartaoDo, verbeteDoCartao } from './cartoes'
-import { campanhaDoQuadro } from './campanhaDoQuadro'
+import { useCampanhaDoQuadro } from './campanhaDoQuadro'
 import { chaveDaGravacaoDoQuadro, gravarQuadroAtual, lerQuadroAtual, useQuadros } from './estadoDosQuadros'
 import { exportarQuadro, type FormatoDeExportacao } from './exportarQuadro'
 import { GavetaDeVerbetes } from './GavetaDeVerbetes'
@@ -273,8 +273,7 @@ interface QuadroProntoProps extends Pick<EditorDoQuadroProps, 'aoVoltar' | 'cabe
 function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVoltar, cabeca, alvo }: QuadroProntoProps) {
   const travado = usePreludio((estado) => estado.travado)
   const verbetes = usePreludio((estado) => estado.verbetes)
-  const campanhaDoFiltro = usePreludio((estado) => estado.campanhaId)
-  const campanhaDaqui = campanhaDoQuadro(quadro, quadro.sessaoId === undefined ? undefined : verbetes.get(quadro.sessaoId), campanhaDoFiltro)
+  const campanhaDaqui = useCampanhaDoQuadro(quadro)
   const recemCriado = useQuadros((estado) => estado.recemCriado === id)
   const [nome, setNome] = useState(quadro.nome)
   const [editor, setEditor] = useState<Editor | null>(null)

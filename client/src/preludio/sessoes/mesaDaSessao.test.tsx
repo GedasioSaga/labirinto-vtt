@@ -8,12 +8,16 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { montarPacoteDoJogador } from '../../lib/preparo/pacoteDoJogador'
+import { mudancasDeTudo } from '../../lib/preparo/mostrarOVerbete'
 import { reveladoVazio } from '../../lib/preparo/revelado'
 import { dadosDaSessao } from '../../lib/preparo/sessoes'
 import type { Revelado, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
+import { rascunhoAberto, rascunhoSeguraAPagina } from '../estado/rascunhos'
+import { useCampanhaDoQuadro } from '../quadro/campanhaDoQuadro'
 import { NADA_ESCOLHIDO, useEscolhaNoQuadro } from '../quadro/quadroAtivo'
 import { MesaDaSessao } from './MesaDaSessao'
+import { OQueAconteceu } from './OQueAconteceu'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 
@@ -36,12 +40,21 @@ vi.mock('../quadro/estadoDosQuadros', async (importar) => {
   return { ...real, lerQuadroAtual: async () => ({ t: 'naoGravado', quadro: { tldraw: null } }) }
 })
 
+/** O lugar do quadro, que é de uma campanha só, e a campanha em que nasce o que se cria nele. */
+function OQuadro() {
+  return (
+    <div className="pr-quadro" data-campanha={useCampanhaDoQuadro({ campanhaId: 'serra', sessaoId: 'sessao' })}>
+      quadro
+    </div>
+  )
+}
+
 function NaTela() {
   const sessao = usePreludio((estado) => estado.verbetes.get('sessao'))
   return sessao === undefined ? null : (
     <div className="pr-tela">
       <MesaDaSessao sessao={sessao} editavel mencionados={[]} aoAbrirVerbete={() => undefined} />
-      <div className="pr-quadro">quadro</div>
+      <OQuadro />
     </div>
   )
 }
@@ -74,7 +87,10 @@ const escolherNoQuadro = (verbeteId: string) =>
   })
 /** O que está no disco e vai à jogadora da campanha "mar". */
 const elaRecebe = () => JSON.stringify(montarPacoteDoJogador({ campanhaId: 'mar', contaId: null, verbetes: [...disco.verbetes.values()], revelado: disco.revelado ?? reveladoVazio() }))
-const anotado = () => dadosDaSessao(usePreludio.getState().verbetes.get('sessao') as Verbete).aconteceu.map(({ texto }) => texto) // `as`: o beforeEach pôs a sessão na loja
+const campanhaDoQuadro = () => document.querySelector<HTMLElement>('.pr-quadro')?.dataset.campanha
+const campanhaDoRevelar = () => document.querySelector<HTMLSelectElement>('.pr-revelar__escolha')
+const daLoja = (id: string) => usePreludio.getState().verbetes.get(id) as Verbete // `as`: o beforeEach os pôs na loja
+const anotado = () => dadosDaSessao(daLoja('sessao')).aconteceu.map(({ texto }) => texto)
 
 beforeEach(async () => {
   const { verbeteNovo } = await import('../../lib/preparo/enciclopedia')
@@ -94,7 +110,7 @@ afterEach(() => {
   useEscolhaNoQuadro.setState({ escolha: NADA_ESCOLHIDO })
 })
 
-it('o cartão escolhido se mostra só com nome e retrato, trocar de cartão não fecha o painel, e o Anotar guarda até a linha pela metade', async () => {
+it('o cartão escolhido se mostra só com nome e retrato, trocar de cartão não fecha o painel, a linha diz o que vai a quem ainda não via, o quadro cria na mesma campanha, e o Anotar guarda até a linha pela metade', async () => {
   await clicar('Revelar hoje')
   await escolherNoQuadro('ana')
   expect(topo()?.textContent).toMatch(/Inventado ana.*Mostrar nome e retrato.*Vai: nome \(ainda sem retrato.*Mostrar tudo.*resumo/)
@@ -125,4 +141,29 @@ it('o cartão escolhido se mostra só com nome e retrato, trocar de cartão não
   expect(painel()).toBeNull()
   expect(document.activeElement).toBe(botao('Anotar'))
   expect(anotado()).toEqual(['A ponte caiu', 'Beto fug'])
+
+  // Mostrado só a uma jogadora, e agora é para todos: a linha diz o que passa a ir aos outros.
+  await act(async () => usePreludio.getState().revelar('mar', mudancasDeTudo(daLoja('ana'), {}, ['conta-ana'])))
+  await escolherNoQuadro('ana')
+  await clicar('Revelar hoje')
+  expect(topo()?.textContent).toMatch(/Eles veem: nome, resumo.*Revelar a todos.*Vai a todos: nome, resumo/)
+
+  // Sessão de duas campanhas: o que se cria no quadro nasce na mesma em que o painel revela, também depois de trocar.
+  await act(async () => usePreludio.getState().mudarVerbete('sessao', (atual) => ({ ...atual, campanhas: ['mar', 'serra'] })))
+  expect([campanhaDoRevelar()?.value, campanhaDoQuadro()]).toEqual(['mar', 'mar'])
+  await act(async () => {
+    const seletor = campanhaDoRevelar()
+    if (seletor === null) throw new Error('a escolha da campanha não está na tela')
+    seletor.value = 'serra'
+    seletor.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect([campanhaDoRevelar()?.value, campanhaDoQuadro()]).toEqual(['serra', 'serra'])
+
+  // Na aba Roteiro a linha pela metade não prende o Prelúdio, só fechar o programa pergunta, e ela entra quando a aba sai.
+  const livro = createRoot(document.body.appendChild(document.createElement('div')))
+  await act(async () => livro.render(<OQueAconteceu sessao={daLoja('sessao')} editavel focar noLivro />))
+  await escrever('A maré subiu')
+  expect([rascunhoSeguraAPagina(), rascunhoAberto()]).toEqual([false, expect.stringContaining('ainda não entrou na lista')])
+  act(() => livro.unmount())
+  expect([rascunhoAberto(), anotado().at(-1)]).toEqual([null, 'A maré subiu'])
 })

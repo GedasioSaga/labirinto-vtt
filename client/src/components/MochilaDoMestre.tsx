@@ -12,7 +12,7 @@ import type { CarriedItem } from '../types/map'
 import { itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from './BuscaDoAcervoDeItens'
 import { InventarioDaFicha } from './InventarioDaFicha'
 import { escondidoPeloMestre, revelarNaMochila } from '../regras/itemEscondido'
-import { nomeParaOMestre } from '../regras/nomeDoVerbete'
+import { itemPorInteiro, nomeParaOMestre } from '../regras/nomeDoVerbete'
 import { NomeDoPreludio } from './livro/NomeDoPreludio'
 
 /**
@@ -203,15 +203,29 @@ function escFechaSo(fechar: () => void): (event: KeyboardEvent<HTMLElement>) => 
   }
 }
 
+/**
+ * Item de um verbete mostrado só com o nome e o retrato: quem lê a descrição que está no campo. `null` = o item é como
+ * qualquer outro, e os jogadores a leem.
+ */
+function quemLeADescricao(guardada: CarriedItem, vaga: CarriedItem, nome: string, descricao: string): string | null {
+  if (guardada.doVerbete?.aindaOculto === undefined) return null
+  if (cleanItemName(nome) === vaga.nome) return 'Os jogadores ainda não leem este texto: ele vai quando você revelar o resto deste verbete, no Prelúdio.'
+  const seSolta = 'Com outro nome, o item deixa de seguir o verbete, e'
+  return descricao === (vaga.descricao ?? '') ? `${seSolta} este texto não vai junto.` : `${seSolta} os jogadores passam a ler este texto.`
+}
+
 /** O "Editar" da vaga, no lugar, logo abaixo da grade. `onSalvar` devolve o motivo de não ter gravado, ou `null`. */
-function EditorDaVaga({ vaga, categorias, onSalvar, onCancelar }: { vaga: CarriedItem; categorias: readonly string[]; onSalvar: (mudanca: MudancaNaVaga) => string | null; onCancelar: () => void }) {
+function EditorDaVaga({ vaga: guardada, categorias, onSalvar, onCancelar }: { vaga: CarriedItem; categorias: readonly string[]; onSalvar: (mudanca: MudancaNaVaga) => string | null; onCancelar: () => void }) {
   const idBase = useId()
+  // O que ainda espera o "Revelar o resto" também se edita aqui: o campo vazio faria parecer que o texto sumiu.
+  const vaga = itemPorInteiro(guardada)
   const [nome, setNome] = useState(vaga.nome)
   const [quantidadeTexto, setQuantidadeTexto] = useState(String(quantidadeDe(vaga)))
   const [descricao, setDescricao] = useState(vaga.descricao ?? '')
   const [categoria, setCategoria] = useState(vaga.categoria ?? '')
   const [precoTexto, setPrecoTexto] = useState(vaga.preco === undefined ? '' : String(vaga.preco))
   const [erro, setErro] = useState<string | null>(null)
+  const quemLe = quemLeADescricao(guardada, vaga, nome, descricao)
 
   const salvar = (event: FormEvent) => {
     event.preventDefault()
@@ -250,8 +264,20 @@ function EditorDaVaga({ vaga, categorias, onSalvar, onCancelar }: { vaga: Carrie
       </div>
       <label className="lb-field" htmlFor={`${idBase}-descricao`}>
         <span className="lb-label">Descrição</span>
-        <textarea id={`${idBase}-descricao`} className="lb-input lb-textarea" value={descricao} maxLength={ITEM_DESCRICAO_MAX} onChange={(event) => setDescricao(event.target.value)} />
+        <textarea
+          id={`${idBase}-descricao`}
+          className="lb-input lb-textarea"
+          aria-describedby={quemLe === null ? undefined : `${idBase}-quem-le`}
+          value={descricao}
+          maxLength={ITEM_DESCRICAO_MAX}
+          onChange={(event) => setDescricao(event.target.value)}
+        />
       </label>
+      {quemLe !== null && (
+        <p id={`${idBase}-quem-le`} className="lb-field__hint">
+          {quemLe}
+        </p>
+      )}
       {erro !== null && (
         <p className="lb-field__error" role="alert">
           {erro}
@@ -449,6 +475,7 @@ export function MochilaDoMestre({ itens, dono, vazio, gravar, mochilaDeAgora, ac
             ) : (
               <NomeDoPreludio verbeteId={item.doVerbete?.verbeteId} />
             )}
+            {Object.keys(item.doVerbete?.aindaOculto ?? {}).length > 0 && <p className="lb-field__hint">O que este item é e faz ainda é só seu, até você revelar o resto do verbete no Prelúdio.</p>}
             {/* Itens refeitos (E3): Equipar e Guardar, com o limite "Armas por batalha" da ficha. */}
             {seEquipa(item, acervo) && (
               <button type="button" className="lb-btn lb-btn--compact" aria-pressed={item.equipado === true} onClick={() => alternarEquipado(item)}>

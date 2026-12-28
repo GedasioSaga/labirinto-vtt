@@ -240,7 +240,9 @@ const comOCassino = (map: MapData): MapData => ({
  * nasceu. Uma peça para cada lugar de onde ele sai sem o mestre entregar, mais o NPC que o entrega, tudo ao lado da Ana. Não
  * conta entre as coisas postas pelo Prelúdio.
  */
-const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao }
+/** O que ele é e faz, além do texto do verbete: a frase do efeito, a nota do mestre e a categoria também são dele. */
+const O_QUE_ELE_FAZ = { descricao: PREMIO_DO_ACERVO.descricao, categoria: 'ISCA-TEXTO-CATEGORIA', efeitoResumo: 'ISCA-TEXTO-EFEITO', notaDaVaga: 'ISCA-TEXTO-NOTA' }
+const DO_ACERVO: PinItem = { nome: PREMIO_DO_ACERVO.nome, itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ }
 const aoLado = (id: string, resto: Partial<Prop> = {}): Prop => ({ id, src: '', x: 225, y: 185, width: 40, height: 40, rotation: 0, linkedMapPath: null, ...resto })
 const seColhe = (sai: ColheitaDoObjeto['sai']): ColheitaDoObjeto => ({ itens: [{ id: 'linha', item: DO_ACERVO, quantidade: 1 }], vezes: 'sempre', para: 'jogador', sai })
 function puzzleAoLado(id: string, mudanca: Partial<Puzzle>): Desafio {
@@ -256,9 +258,9 @@ const PUZZLES = [
   puzzleAoLado('receita', { futuro: { ...misturaPadrao(), modo: 'receita', ingredientes: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome }] } }),
   puzzleAoLado('estaleiro', { futuro: { ...barcoPadrao(), avarias: [{ id: 'casco', materiais: [{ itemId: PREMIO_DO_ACERVO.id, nome: PREMIO_DO_ACERVO.nome, quantidade: 1 }], escondida: false }] } }),
 ]
-const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
+const BANCA: Pin = { id: 'banca', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '1', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
 /** A mesma mercadoria no balcão de uma loja da População: quem atende vende na hora, sem o mestre, e compra da mochila. */
-const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, descricao: PREMIO_DO_ACERVO.descricao } }] }
+const BANCA_DO_LOJISTA: Pin = { id: 'banca-do-lojista', x: 225, y: 225, kind: 'exclamacao', description: '', image: null, loja: [{ id: 'mercadoria', nome: PREMIO_DO_ACERVO.nome, preco: '10', acervo: { itemId: PREMIO_DO_ACERVO.id, ...O_QUE_ELE_FAZ } }] }
 const LOJISTA: Token = { id: 'lojista', characterId: null, name: 'Lojista', x: 225, y: 275, size: 1, image: null }
 /** O que ela já leva sem saber o que é: a peça do verbete oculto, e a que o mestre escondeu à mão. */
 const SEM_SABER: readonly CarriedItem[] = [
@@ -739,8 +741,8 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
   const comRetrato = ocultos.map((um) => (um.tipo === 'item' ? { ...um, formas: um.formas.map((forma) => ({ ...forma, retrato: `midia/${'a'.repeat(64)}.png` })) } : um))
   const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), map: useMapStore.getState().map, posto: mapaPosto }
   const soORosto = (para: ParaQuem) => comRevelacoes(antes.revelado, comRetrato.flatMap((um) => mudancasDoNomeERetrato(um, {}, revelacoesPorAlvo(antes.revelado), para)), QUANDO)
-  const naMesa = async (revelado: Revelado) => {
-    await porNoPreludio(comRetrato, revelado)
+  const naMesa = async (revelado: Revelado, verbetes: readonly Verbete[] = comRetrato) => {
+    await porNoPreludio(verbetes, revelado)
     mapaPosto = useMapStore.getState().map
   }
 
@@ -756,10 +758,28 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
   expect(daAnaSo).toContain('"ISCA-ITEM"')
   expect(onde(TEXTO_DO_VERBETE, daAnaSo)).toBeNull()
 
-  // "Revelar o resto": o resumo chega, e o texto do item volta para ele.
+  // Ocultar a forma depois não é revelar: o texto do item segue com o mestre, também quando o arquivo volta do disco.
+  for (const para of ['todos', ['conta-ana']] as const) {
+    const guardado = ARQUIVO_DO_REVELADO.molde.ler(ARQUIVO_DO_REVELADO.molde.gravar(comRevelacoes(soORosto(para), [{ alvo: alvoDaForma('vb-item', 'f'), para: null }], QUANDO)), '')
+    if (!guardado.ok) throw new Error('o arquivo com a forma oculta não abriu')
+    await naMesa(guardado.valor)
+    const semAForma = abrirSala(SEM_SABER).acabar()
+    expect(semAForma).toContain('"ISCA-ITEM"')
+    expect(onde(TEXTO_DO_VERBETE, semAForma)).toBeNull()
+  }
+
+  // Outra forma do mesmo item, revelada inteira: o texto dele é o da primeira, que continua só com o nome e o retrato.
+  const comOutraForma = comRetrato.map((um) => (um.tipo === 'item' ? { ...um, formas: [...um.formas, ...um.formas.map((forma) => ({ ...forma, id: 'g', nome: 'Aceso', resumo: 'brilha no escuro', secoes: [] }))] } : um))
+  const aOutraInteira = comOutraForma.flatMap((um) => (um.tipo === 'item' ? mudancasDeTudo(um, { formaId: 'g' }, 'todos') : []))
+  await naMesa(comRevelacoes(soORosto('todos'), aOutraInteira, QUANDO), comOutraForma)
+  const comAOutra = abrirSala(SEM_SABER).acabar()
+  expect(comAOutra).toContain('brilha no escuro')
+  expect(onde(TEXTO_DO_VERBETE, comAOutra)).toBeNull()
+
+  // "Revelar o resto": o resumo chega, e o que o item é e faz volta para ele.
   await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, 'todos')), QUANDO))
   const inteiro = abrirSala().acabar()
-  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', 'ISCA-TEXTO']) expect(inteiro).toContain(chega)
+  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', ...Object.values(O_QUE_ELE_FAZ)]) expect(inteiro).toContain(chega)
 
   // O arquivo de antes não tem o campo: a forma dele vai inteira, como sempre foi, e volta ao disco igual.
   const doDisco = { formato: 1, revelacoes: [alvoDoVerbete('vb-pessoa'), alvoDaForma('vb-pessoa', 'f')].map((alvo) => ({ alvo, para: 'todos', quando: QUANDO })) }

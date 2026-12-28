@@ -114,7 +114,8 @@ export function OQueAconteceu({ sessao, editavel, focar = false, noLivro = false
   const registrarEvento = usePreludio((estado) => estado.registrarEvento)
   const tirarEvento = usePreludio((estado) => estado.tirarEvento)
   const [nova, setNova] = useState('')
-  useRascunhoAberto(nova.trim() === '' ? null : `Em "O que aconteceu"${noLivro ? ', na aba Roteiro ao lado do mapa,' : ''} há uma linha que ainda não entrou na lista: aperte Enter nela ou apague antes.`)
+  // Na aba Roteiro a linha não segura o Prelúdio, que está noutro lugar da tela: ela entra na lista quando a aba sai.
+  useRascunhoAberto(nova.trim() === '' ? null : 'Em "O que aconteceu" há uma linha que ainda não entrou na lista: aperte Enter nela ou apague antes.', noLivro)
   const campoNovo = useRef<HTMLInputElement>(null)
   const titulo = useId()
   const dados = dadosDaSessao(sessao)

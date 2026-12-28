@@ -157,7 +157,8 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
   }
   const oResto = situacao.t === 'parte' ? situacao.faltam.map((alvo): MudancaDeRevelacao => ({ alvo, para: situacao.para })) : []
   const vaiNoResto = oResto.length === 0 ? [] : oQueFaltaChegar(verbete, porAlvo, oResto)
-  const veemUmaParte = situacao.t === 'parte' || (situacao.t === 'outro' && situacao.emParte && situacao.para !== null)
+  // Trocar só o público também manda texto a quem ainda não via: a linha diz o que já foi mostrado e passa a ir a mais gente.
+  const vaiAoPublico = situacao.t === 'outro' && publico !== null ? oQueChega(verbete, porAlvo, mudancasDoPublico(verbete, item, porAlvo, publico)) : []
   return (
     <li ref={linha} className="pr-hoje__item" data-estado={situacao.t} tabIndex={-1}>
       <div className="pr-hoje__linha">
@@ -195,7 +196,11 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
         {doItem ?? textoDaSituacao(situacao, publico, contas)}
       </p>
       <div className="pr-mostrar">
-        {veemUmaParte && !fora && <p className="pr-mostrar__veem">Eles veem: {partesEmTexto(oQueChega(verbete, porAlvo))}</p>}
+        {(situacao.t === 'parte' || situacao.t === 'outro') && !fora && (
+          <p className="pr-mostrar__veem">
+            {situacao.para === null ? 'Juntos, eles veem' : 'Eles veem'}: {partesEmTexto(oQueChega(verbete, porAlvo))}
+          </p>
+        )}
         {fora && !naLixeira && campanhaId !== null ? (
           <MarcarERevelar verbete={verbete} item={item} campanhaId={campanhaId} porAlvo={porAlvo} para={publico ?? 'todos'} parado={paradoParaRevelar} aoMostrar={() => linha.current?.focus()} />
         ) : (
@@ -212,11 +217,11 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, e
                 aoMostrar={() => mudar(oResto)}
               />
             )}
-            {/* Público diferente: o botão diz o novo público, e a linha, quem deixa de ver. O que está oculto continua oculto. */}
+            {/* Público diferente: o botão diz o novo público, e a linha, o que ele passa a ver e quem deixa de ver. O que está oculto continua oculto. */}
             {situacao.t === 'outro' && (
               <OpcaoDeMostrar
                 rotulo={publico === null ? 'Revelar' : rotuloDoAjuste(publico, contas)}
-                vai={publico === null ? SEM_PUBLICO : `Muda só quem vê${situacao.estreita ? ': os outros jogadores deixam de ver' : ''}`}
+                vai={publico === null ? SEM_PUBLICO : `Vai ${aQuem(publico, contas)}: ${partesEmTexto(vaiAoPublico)}${situacao.estreita ? '. Os outros jogadores deixam de ver' : ''}`}
                 destaque
                 parado={paradoParaRevelar}
                 aoMostrar={() => publico !== null && mudar(mudancasDoPublico(verbete, item, porAlvo, publico))}

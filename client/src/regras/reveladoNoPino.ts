@@ -4,7 +4,7 @@ import { cleanItemName } from '../lib/leituraDoItem'
 import { precoEmMoedas } from '../lib/loja'
 import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
 import { verbeteDoItemDoAcervo } from './idDoVerbeteNoAcervo'
-import { ITEM_DESCONHECIDO, itemEmDia, type RumoDoNome } from './nomeDoVerbete'
+import { coisaSemOTexto, ITEM_DESCONHECIDO, itemEmDia, type RumoDoNome } from './nomeDoVerbete'
 
 /**
  * UMA REGRA SÓ PARA MOSTRAR AO JOGADOR (24/12/2026): o que é do Prelúdio (o
@@ -32,8 +32,9 @@ export interface OQueElaLe {
   /** A imagem do pino: a da forma no lugar inteiro; a que o mestre pôs à mão, junto do texto da seção. */
   readonly imagem: boolean
   /**
-   * Quando só o nome foi perguntado: o verbete foi mostrado a ela só com o nome e o retrato, e o texto do item dele
-   * ainda é do mestre (sem retrato, a imagem do item também: ela pode ser da galeria). Ausente = nada guardado.
+   * Quando só o nome foi perguntado: uma forma do verbete foi mostrada só com o nome e o retrato, e o que o item dele é
+   * ou faz ainda é do mestre, mesmo com ela oculta de novo (a imagem do item também, se ela não vê o retrato dessa
+   * forma). Ausente = nada guardado.
    */
   readonly guarda?: 'texto' | 'textoEImagem'
 }
@@ -194,13 +195,9 @@ function mercadoriaComoElaLe(mercadoria: LojaItem, leitor: LeitorDoPreludio | un
   return { ...resto, nome: ITEM_DESCONHECIDO, ...(preco === null ? {} : { preco: String(preco) }) }
 }
 
-/** Mostrada só com o nome e o retrato: a coisa vai à banca sem a descrição, que é o texto do verbete. */
+/** Mostrada só com o nome e o retrato: a coisa vai à banca com o preço, sem o que ela é ou faz. */
 function semOQueOMestreGuarda(mercadoria: LojaItem, guarda: NonNullable<OQueElaLe['guarda']>): LojaItem {
-  if (mercadoria.acervo === undefined) return mercadoria
-  const acervo = { ...mercadoria.acervo }
-  delete acervo.descricao
-  if (guarda === 'textoEImagem') delete acervo.imagem
-  return { ...mercadoria, acervo }
+  return mercadoria.acervo === undefined ? mercadoria : { ...mercadoria, acervo: coisaSemOTexto(mercadoria.acervo, guarda === 'texto') }
 }
 
 /** O nome do verbete que ela não conhece sai, venha ele do pino ligado ou do "?". `doMestre`: o pino inteiro, com as cópias de nome. */

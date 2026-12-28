@@ -1,5 +1,5 @@
 import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type NoDoPacote, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
-import { alvoDaForma, alvoDoVerbete, chaveDoAlvo, comRevelacoes, paraDe, reveladoVazio, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDoVerbete, chaveDoAlvo, comRevelacoes, formasQueEsperam, paraDe, revelacoesPorAlvo, reveladoVazio, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import { alvosParaRevelar, formaParaRevelar } from './sessoes'
 import type { ParaRevelar, Revelacao, Verbete } from './tipos'
 
@@ -8,7 +8,8 @@ import type { ParaRevelar, Revelacao, Verbete } from './tipos'
  * o nome e o retrato ou tudo, e a linha que diz antes do clique o que vai em
  * cada um. A linha não tem conta própria: ela lê o mesmo pacote que segue para a
  * jogadora (`pacoteDoJogador.ts`), montado com a mudança que o botão faria, e por
- * isso nunca promete menos do que vai. Puro.
+ * isso nunca promete menos do que vai. O item do mapa e da mochila sai por outra
+ * porta, com a mesma regra dela (`formasQueEsperam`). Puro.
  */
 
 type FormaDoItem = Pick<ParaRevelar, 'formaId'>
@@ -53,6 +54,9 @@ export interface ParteQueChega {
   readonly forma?: string
 }
 
+/** O que o item do Acervo diz e o verbete não: a cura, o dano, a nota que o mestre escreveu nele. */
+const DO_ITEM: ParteQueChega = { chave: 'item', nome: 'o que o item faz' }
+
 /** A campanha postiça da cópia: a linha vale também para quem ainda está fora da campanha, ou na Lixeira. */
 const CAMPANHA_DA_PREVIA = 'previa'
 
@@ -96,6 +100,8 @@ export function oQueChega(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly
     if (doPacote === undefined) continue
     for (const parte of partesDoPacote(doPacote, verbete.formas.length > 1)) if (!partes.has(parte.chave)) partes.set(parte.chave, parte)
   }
+  // O item do mapa e da mochila não passa pelo pacote: com o nome à vista e nenhuma forma à espera, ele vai com tudo o que é dele.
+  if (partes.size > 0 && verbete.tipo === 'item' && formasQueEsperam(revelacoesPorAlvo(revelado), verbete).size === 0) partes.set(DO_ITEM.chave, DO_ITEM)
   return [...partes.values()]
 }
 

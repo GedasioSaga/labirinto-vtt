@@ -11,8 +11,9 @@ import { comOTituloDeAgora } from './tituloCopiado'
  * máquina do mestre: chat, crônica, troca, baú e batalha leem o `nome` de sempre
  * e não têm o que contar. Revelado a todos, o nome volta sozinho, onde o item
  * estiver. O token fecha o "Nome para os jogadores", que toda porta já respeita.
- * Mostrado só com o nome e o retrato (28/12/2026), o item ganha os dois, e a
- * descrição, que é o texto do verbete, espera com o mestre (`aindaOculto`).
+ * Mostrado só com o nome e o retrato (28/12/2026), o item ganha os dois, e o que
+ * diz o que ele é ou faz (a descrição, que é o texto do verbete, o efeito, as
+ * regras, a nota do mestre) espera com o mestre (`aindaOculto`).
  * O nome guardado é uma cópia do título: o verbete trocou de título, ele troca
  * junto, também enquanto está oculto (`tituloCopiado.ts`).
  * Puro; quem aplica na mesa é `preludio/mesa/nomesEmDia.ts`.
@@ -22,7 +23,7 @@ export const ITEM_DESCONHECIDO = 'Item desconhecido'
 
 /**
  * O que fazer com o nome de um verbete: `fica` = não dá para saber (apagado, Prelúdio não lido), e nada muda. `semTexto` =
- * o nome e a imagem à vista, e a descrição do item ainda não; `soNome` = nem a imagem (o verbete não tem retrato).
+ * o nome e a imagem à vista, e o que o item é ou faz ainda não; `soNome` = nem a imagem (o verbete não tem retrato).
  */
 export type RumoDoNome = 'mostra' | 'semTexto' | 'soNome' | 'esconde' | 'fica'
 
@@ -62,17 +63,72 @@ function inteiro<T extends ItemComNome>(item: T, { verbeteId, guardado, aindaOcu
   return { ...aindaOculto, ...item, ...guardado, doVerbete: { verbeteId } }
 }
 
-/** O nome à vista e a descrição (e a imagem, se ela também espera) com o mestre. Sempre: texto nenhum vai enquanto só o nome e o retrato foram mostrados. */
+type AindaOculto = NonNullable<ItemDoVerbete['aindaOculto']>
+
+/**
+ * O que diz o que o item é ou faz. Um objeto, e não uma lista: campo novo do item não compila até alguém pôr aqui. Ficam à
+ * vista o nome, a pilha, a luz e a ligação com o Acervo: a peça certa serve no puzzle, e a venda acha o preço por ela.
+ */
+const O_QUE_ELE_E: Readonly<Record<Exclude<keyof AindaOculto, 'imagem'>, true>> = {
+  descricao: true,
+  categoria: true,
+  preco: true,
+  municoes: true,
+  efeito: true,
+  efeitoResumo: true,
+  requisitos: true,
+  tipo: true,
+  regra: true,
+  notaDaVaga: true,
+}
+const CAMPOS_QUE_ESPERAM = Object.keys(O_QUE_ELE_E) as (keyof typeof O_QUE_ELE_E)[] // `Object.keys` só diz `string[]`; as chaves são as do objeto acima
+const COM_A_IMAGEM: readonly (keyof AindaOculto)[] = [...CAMPOS_QUE_ESPERAM, 'imagem']
+
+/** O nome à vista, e com o mestre tudo o que o item é ou faz (e a imagem, se ela também espera). Sempre: texto nenhum vai enquanto só o nome e o retrato foram mostrados. */
 function semOTexto<T extends ItemComNome>(item: T, ligacao: ItemDoVerbete, comImagem: boolean): T {
-  const imagemNoLugar = comImagem ? ligacao.aindaOculto?.imagem === undefined : item.imagem === undefined
-  if (ligacao.guardado === undefined && item.descricao === undefined && imagemNoLugar) return item
+  const esperam: readonly (keyof AindaOculto)[] = comImagem ? CAMPOS_QUE_ESPERAM : COM_A_IMAGEM
+  const imagemNoLugar = !comImagem || ligacao.aindaOculto?.imagem === undefined
+  if (ligacao.aindaOculto !== undefined && imagemNoLugar && esperam.every((campo) => item[campo] === undefined)) return item
   const novo = inteiro(item, ligacao)
-  const aindaOculto: NonNullable<ItemDoVerbete['aindaOculto']> = {}
-  if (novo.descricao !== undefined) aindaOculto.descricao = novo.descricao
-  if (!comImagem && novo.imagem !== undefined) aindaOculto.imagem = novo.imagem
-  delete novo.descricao
-  if (!comImagem) delete novo.imagem
-  return Object.keys(aindaOculto).length === 0 ? novo : { ...novo, doVerbete: { verbeteId: ligacao.verbeteId, aindaOculto } }
+  const aindaOculto: AindaOculto = {}
+  for (const campo of esperam) {
+    if (novo[campo] !== undefined) Object.assign(aindaOculto, { [campo]: novo[campo] })
+    delete novo[campo]
+  }
+  return { ...novo, doVerbete: { verbeteId: ligacao.verbeteId, aindaOculto } }
+}
+
+/** A mercadoria da banca sem o que ainda é do mestre. O preço fica: é por ele que se compra. */
+export function coisaSemOTexto<T extends DadosDoItem>(coisa: T, comImagem: boolean): T {
+  const dela = { ...coisa }
+  for (const campo of comImagem ? CAMPOS_QUE_ESPERAM : COM_A_IMAGEM) if (campo !== 'preco') delete dela[campo]
+  return dela
+}
+
+/** O item com o que ainda espera, para comparar com o Acervo e para o mestre editar; o mesmo objeto quando nada espera. */
+export function itemPorInteiro<T extends ItemComNome>(item: T): T {
+  const ligacao = item.doVerbete
+  return ligacao?.aindaOculto === undefined ? item : inteiro(item, ligacao)
+}
+
+/**
+ * Muda o item por inteiro e devolve ao mestre o que ainda é só dele: a cópia que segue o Acervo ganha o efeito novo, e ele
+ * não aparece aos jogadores. Só a imagem que já estava à vista continua à vista.
+ */
+export function mudarPorInteiro<T extends ItemComNome>(item: T, mudar: (inteiro: T) => T): T {
+  const antes = itemPorInteiro(item)
+  const depois = mudar(antes)
+  if (depois === antes) return item
+  const ligacao = item.doVerbete
+  return ligacao?.aindaOculto === undefined ? depois : semOTexto(depois, { verbeteId: ligacao.verbeteId }, item.imagem !== undefined)
+}
+
+/** O mestre deu outro nome ao item, e a ligação se soltou: o que esperava não vai junto, só o que ele escreveu agora. */
+export function semOQueEsperava<T extends ItemComNome>(item: T, aindaOculto: AindaOculto): T {
+  const deAgora: AindaOculto = item
+  const solto = { ...item }
+  for (const campo of COM_A_IMAGEM) if (deAgora[campo] === aindaOculto[campo]) delete solto[campo]
+  return solto
 }
 
 /** O item como o rumo manda; o mesmo objeto quando já está assim, ou quando não é do Prelúdio. */
