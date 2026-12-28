@@ -380,9 +380,9 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
-  // ZONA (Cidade viva, B4, `pincelDaZona.ts`): sem snap; cada sala tocada entra na pincelada, aplicada ao soltar.
+  // ZONA (Cidade viva, B4 e B5, `pincelDaZona.ts`): sem snap; as salas tocadas ou as casas da rua entram na pincelada, aplicada ao soltar. Alt apaga.
   if (activeTool === 'zona') {
-    comecarPincelDaZona(ctx, worldPoint)
+    comecarPincelDaZona(ctx, worldPoint, event.altKey)
     return
   }
 

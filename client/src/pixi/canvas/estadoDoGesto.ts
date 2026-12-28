@@ -10,6 +10,7 @@ import type { MapData, Wall } from '../../types/map'
 import type { HoverKind, ResizeCorner } from '../cursorPolicy'
 import type { ModoDoGesto } from '../modoDoGesto'
 import type { Point } from '../world'
+import type { PinceladaDaZona } from './ponteiro/pincelDaZona'
 import type { BodyGuideDrag, DraftGuide, PendingAltClone } from './tiposDoGesto'
 
 /**
@@ -26,8 +27,8 @@ import type { BodyGuideDrag, DraftGuide, PendingAltClone } from './tiposDoGesto'
  */
 export interface EstadoDoGesto {
   mode: ModoDoGesto
-  /** Cidade viva, B4: as salas que a pincelada de zona em curso já tocou (`ponteiro/pincelDaZona.ts`); `null` = nenhuma. */
-  pinceladaDaZona: string[] | null
+  /** Cidade viva, B4 e B5: a pincelada de zona em curso, nas salas ou na rua (`ponteiro/pincelDaZona.ts`); `null` = nenhuma. */
+  pinceladaDaZona: PinceladaDaZona | null
   /** Onde a pincelada de conjunto em curso já pôs uma cópia (`ponteiro/pincelDoConjunto.ts`); `null` = nenhuma. */
   pinceladaDoConjunto: Point[] | null
   lastPoint: { x: number; y: number }

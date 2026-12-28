@@ -72,13 +72,14 @@ function pessoaDoFigurante(map: MapData, f: Figurante): { pessoa: PessoaDoCenso;
   return r.ok ? { pessoa: r.pessoa, censo: { semente: r.semente, zona: r.endereco.zona, n: r.endereco.n } } : null
 }
 
-/** Quem está no piso aberto: o morador no andar em que ele anda, a gente de fundo no da sala dela. */
+/** Quem está no piso aberto: o morador no andar em que ele anda, a gente de fundo no da sala ou da rua dela. */
 function doPisoAberto(map: MapData, gente: readonly Figurante[], piso: number): Figurante[] {
-  const salaDaArea = new Map((map.gente ?? []).map((a) => [a.id, a.sala]))
+  const areas = new Map((map.gente ?? []).map((a) => [a.id, a]))
   return gente.filter((f) => {
     if (f.morador !== undefined) return f.morador.piso === piso
-    const sala = map.regions.find((r) => r.id === salaDaArea.get(f.area))
-    return sala === undefined || pisoDe(sala) === piso
+    const area = areas.get(f.area)
+    const lugar = area?.mancha ?? map.regions.find((r) => r.id === area?.sala)
+    return lugar === undefined || pisoDe(lugar) === piso
   })
 }
 

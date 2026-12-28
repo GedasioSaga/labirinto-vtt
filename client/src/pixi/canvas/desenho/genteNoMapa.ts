@@ -41,11 +41,11 @@ function marcasDaCena(map: MapData, avisos: ReturnType<typeof useVidaStore.getSt
   return marcas
 }
 
-/** Quem está neste piso: o morador diz o dele, e a gente de fundo está no da sala da área dela. */
+/** Quem está neste piso: o morador diz o dele, e a gente de fundo está no da sala ou da rua da área dela. */
 function doPiso(gente: readonly Figurante[], map: MapData, piso: number): readonly Figurante[] {
   if (gente.length === 0) return gente
   const daSala = new Map(map.regions.map((r) => [r.id, pisoDe(r)] as const))
-  const daArea = new Map((map.gente ?? []).map((a) => [a.id, daSala.get(a.sala) ?? 0] as const))
+  const daArea = new Map((map.gente ?? []).map((a) => [a.id, a.mancha === undefined ? (daSala.get(a.sala) ?? 0) : pisoDe(a.mancha)] as const))
   return gente.filter((f) => (f.morador?.piso ?? daArea.get(f.area) ?? 0) === piso)
 }
 

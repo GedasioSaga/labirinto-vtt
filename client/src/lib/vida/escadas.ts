@@ -40,10 +40,10 @@ export function escadaPara(map: Pick<MapData, 'stairs'>, de: number, para: numbe
   return melhor
 }
 
-/** O piso do lugar da linha, pelo móvel ou pela Sala dela; `null` = a linha não diz (um ponto solto vale no piso em que ela está). */
-export function pisoDaLinha(map: Pick<MapData, 'props' | 'regions'>, onde: OndeDoDia): number | null {
+/** O piso do lugar da linha, pelo móvel ou pela Sala dela (ou a rua pintada, na festa); `null` = a linha não diz (um ponto solto vale no piso em que ela está). */
+export function pisoDaLinha(map: Pick<MapData, 'props' | 'regions' | 'gente'>, onde: OndeDoDia): number | null {
   if (onde.t !== 'movel' && onde.t !== 'sala') return null
   const { id } = onde
-  const lugar = onde.t === 'movel' ? map.props.find((p) => p.id === id) : map.regions.find((r) => r.id === id)
+  const lugar = onde.t === 'movel' ? map.props.find((p) => p.id === id) : (map.regions.find((r) => r.id === id) ?? map.gente?.find((a) => a.sala === id)?.mancha)
   return lugar === undefined ? null : pisoDe(lugar)
 }

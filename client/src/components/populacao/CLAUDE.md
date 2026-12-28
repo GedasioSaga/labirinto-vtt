@@ -17,8 +17,8 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   - A VILA PEQUENA (Cidade viva parte 6, fatia a, 19/12/2026): a cidade nova tem os atalhos "Vila pequena: 10 · 20 · 30"
     (`AtalhosDaVila`, só põem o número no campo, `aria-pressed` no que está nele). Não há tipo "Vila": é só o tamanho.
     O total anda de 1 em 1 até 100 e de 100 em 100 acima (`passoDosMoradores` em `rotulosDaPopulacao.ts`).
-  - A época da CIDADE manda nos nomes e nos ofícios; a do que se vê é a da cena. Quando as duas são diferentes, uma nota embaixo da época diz isso
-    e oferece "Usar na cena" (28/12/2026).
+  - A época da CIDADE manda nos nomes e nos ofícios; roupa, prédios e objetos seguem a da cena, e a nota embaixo do campo diz isso
+    (28/12/2026). O "Usar na cena", quando as duas diferem, mora na página Cena (`livro/EpocaDaCena.tsx`).
 - `ListaDasZonas.tsx`: cada zona com uso, padrão, o que fazem, % por hora e os moradores dela; uma aberta por vez para
   editar; a zona nova; a linha "As zonas somam X; a cidade tem Y" quando a soma difere do total (conta na tela, sem
   seletor). A zona com 0 moradores (a vila pequena com muitas zonas) diz "Esta zona tem 0 moradores" no corpo. Exporta `CampoDoNome` (nome que escreve a cada letra com a `chave` da store) e `ApagarComConfirmacao`.
@@ -52,6 +52,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   (`pessoaDoCenso`), nunca lido do arquivo; o ofício é o do dia da consulta.
 - `rotulosDaPopulacao.ts`: os nomes dos 10 usos, 3 padrões e 2 épocas e as frases. O fazer e as horas vêm de
   `gente/rotulosDaGente.ts` e `vida/rotulosDaVida.ts` (um nome só).
+- A RUA PINTADA (B5, 28/12/2026) entra nas mesmas listas das salas; o nome vem de `nomeDoLugar` (`regras/populacao/rua/nome.ts`), nunca de `map.regions`. "Vai e vem na rua" é `Zona.passagem`.
 
 ## Regras
 - Só tela: as ações e as leituras são da store (`stores/aventura/fatiaDaPopulacao.ts`, `aventura/seletores.ts`); a regra é

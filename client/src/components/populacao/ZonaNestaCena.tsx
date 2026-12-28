@@ -1,6 +1,6 @@
 /**
- * A ZONA NESTA CENA na aba População (Cidade viva, parte 6, fatia c, 20/12/2026; PARTE-6 §2): as salas da cena aberta
- * que seguem a zona, com quantos aparecem agora em cada uma (a mesma conta do passo, com o teto dos moradores), o
+ * A ZONA NESTA CENA na aba População (Cidade viva, parte 6, fatia c, 20/12/2026; PARTE-6 §2): as salas e as ruas pintadas
+ * da cena aberta que seguem a zona, com quantos aparecem agora em cada uma (a mesma conta do passo, com o teto dos moradores), o
  * "Tirar" de cada sala (a área sai do mapa, um passo do Ctrl+Z do mapa), "Assustar a zona nesta cena" e "Falo com
  * aquele ali". Eram do cartão "Gente de fundo" da sala; o dono pediu tudo o que é gente na População.
  *
@@ -10,6 +10,7 @@
 import { useEffect, useId } from 'react'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
+import { nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
@@ -33,12 +34,10 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
   const tituloId = useId()
   const sustoId = useId()
   const gente = useMapStore((s) => s.map.gente)
-  const regions = useMapStore((s) => s.map.regions)
   const map = useMapStore((s) => s.map)
   const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
   const periodo = useAdventureStore((s) => periodoDaSessao(s))
   const areas = (gente ?? []).filter((a) => a.zona === zona.id)
-  const nomeDaSala = (salaId: string) => regions.find((r) => r.id === salaId)?.room?.name?.trim() || R.SALA_SEM_NOME
   const lugares = areas.reduce((soma, a) => soma + assentosDaCena(map, a.sala).length, 0)
   const sustoLigado = areas.some((a) => efetivoDaArea(a, zonas).susto.ligado && efetivoDaArea(a, zonas).ligada)
   const assustar = () => {
@@ -57,7 +56,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
         <>
           <ul className="pop-salas" aria-label={R.salasDaZonaNestaCena(zona.nome)}>
             {areas.map((a) => {
-              const nome = nomeDaSala(a.sala)
+              const nome = nomeDoLugar(map, a.sala) || R.SALA_SEM_NOME
               const eventos = efetivoDaArea(a, zonas).eventos
               return (
                 <li key={a.id} className="pop-sala">

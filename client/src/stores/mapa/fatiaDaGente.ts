@@ -8,6 +8,7 @@ import { SENTA_LIGADO, type NivelDaGente } from '../../types/mapa/genteDeFundo'
 import { areaDaSala, comAreaMudada, comGenteNaSala, comZonaNasSalas, type MudancaDaArea, semArea, semZonaNaArea } from '../../lib/vida/gente/area'
 import { comFichaDoMorador, type MoradorQueViraFicha } from '../../lib/vida/gente/moradorViraFicha'
 import { comFichaDoFigurante, type FiguranteQueViraFicha } from '../../lib/vida/gente/virarFicha'
+import { comRuaPintada, type PinceladaDaRua, semCasasDaRua } from '../../regras/populacao/rua/mancha'
 import type { ContextoDaStore } from './contexto'
 import { type AcoesDaMoradia, criarFatiaDaMoradia } from './fatiaDaMoradia'
 
@@ -40,6 +41,13 @@ export interface AcoesDaGente extends AcoesDaMoradia {
    * salas que ganharam gente agora (para o aviso).
    */
   pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => string[]
+  /**
+   * O PINCEL DE ZONA NA RUA (B5): o traço inteiro é um passo do Ctrl+Z. As casas entram na rua da zona (que nasce, se não
+   * existe) e saem das outras. `cercada`: o traço começou dentro de um lugar fechado por paredes.
+   */
+  pintarRua: (zonaId: string, pincelada: PinceladaDaRua, cercada: boolean) => void
+  /** A borracha do pincel de zona: as casas saem da rua de qualquer zona e as salas tocadas ficam sem gente, num passo só. */
+  apagarDaZona: (pincelada: PinceladaDaRua, salaIds: readonly string[]) => void
   /** "Só esta área": a área solta da zona (um passo do Ctrl+Z). */
   soltarDaZona: (areaId: string) => void
 }
@@ -74,6 +82,15 @@ export function criarFatiaDaGente(ctx: ContextoDaStore) {
         return feito.map
       })
       return novas
+    },
+    pintarRua: (zonaId: string, pincelada: PinceladaDaRua, cercada: boolean) => {
+      ctx.passoSeMudou((map) => comRuaPintada(map, zonaId, pincelada, cercada))
+    },
+    apagarDaZona: (pincelada: PinceladaDaRua, salaIds: readonly string[]) => {
+      ctx.passoSeMudou((map) => salaIds.reduce((m, salaId) => {
+        const area = areaDaSala(m, salaId)
+        return area === null ? m : semArea(m, area.id)
+      }, semCasasDaRua(map, pincelada)))
     },
     soltarDaZona: (areaId: string) => {
       ctx.passoSeMudou((map) => semZonaNaArea(map, areaId))
