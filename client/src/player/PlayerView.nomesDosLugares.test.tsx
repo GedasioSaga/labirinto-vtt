@@ -191,7 +191,9 @@ describe('PlayerView — nomes dos lugares', () => {
     const indice = mundo.getChildIndex(camada)
     // A névoa (nunca vista e lembrada) são os Graphics com a máscara invertida do
     // conhecido e da visão (`redrawFog`): toda camada mascarada fica abaixo das pílulas.
-    const nevoa = mundo.children.reduce((ultimo, c, i) => (c.mask !== null && c.mask !== undefined ? i : ultimo), -1)
+    // Menos o TREM (28/12): os vagões e a fumaça passam por cima dos nomes, recortados pela visão dela, e não são névoa.
+    const doTrem = new Set(['trensDoMapa', 'fumacaDosTrens'])
+    const nevoa = mundo.children.reduce((ultimo, c, i) => (c.mask !== null && c.mask !== undefined && !doTrem.has(c.label) ? i : ultimo), -1)
     // A lembrança da ficha mora logo abaixo das fichas, que são a última camada do mundo.
     const lembranca = mundo.children.findIndex((c) => c.label === LAST_SEEN_LAYER_LABEL)
     expect(nevoa).toBeGreaterThanOrEqual(0)
