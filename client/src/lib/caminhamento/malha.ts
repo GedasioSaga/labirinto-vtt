@@ -1,6 +1,8 @@
 import type { Point } from '../../pixi/world'
 import type { Wall } from '../../types/map'
+import { ehParedeDoBarranco } from '../barranco'
 import { segmentsIntersect } from '../collision'
+import { RENTE_AO_BARRANCO, type FaixaDoBarranco } from '../doBarranco/faixa'
 
 /**
  * MALHA DE PASSOS — a parte do mapa que não muda enquanto o NPC anda: por
@@ -25,6 +27,12 @@ export interface MapaDoCaminho {
   grid: number
   width: number
   height: number
+  /**
+   * As linhas do barranco em `walls` já vêm afastadas pelo corpo de quem anda (`paredesParaAndar`): a malha não soma outra
+   * folga nelas, e a faixa diz como sair (e chegar) de quem está entre a linha e a terra. Ausente = a linha do barranco,
+   * se houver, é uma parede como as outras (a tela da jogadora, a gente de fundo).
+   */
+  barranco?: FaixaDoBarranco
 }
 
 /**
@@ -124,6 +132,9 @@ export interface Malha {
   readonly baldes: Map<number, number[]>
   /** O papel de cada parede, pelo índice. */
   readonly papeis: readonly PapelDaParede[]
+  /** A faixa do barranco do mapa (`MapaDoCaminho.barranco`) e, com ela, quais paredes são linha de barranco, pelo índice. */
+  readonly barranco: FaixaDoBarranco | undefined
+  readonly linhaDoBarranco: readonly boolean[]
   /** Índices das portas destrancadas: a busca lê o estado delas sem varrer as paredes todas. */
   readonly portas: readonly number[]
   /** As paredes da montagem: a estrutura que a malha descreve. */
@@ -247,6 +258,8 @@ export function criarMalha(mapa: MapaDoCaminho, raio: number): Malha {
     trancaDaAresta: new Map(),
     baldes: new Map(),
     papeis,
+    barranco: mapa.barranco,
+    linhaDoBarranco: mapa.barranco === undefined ? [] : mapa.walls.map((w) => ehParedeDoBarranco(w.id)),
     portas: papeis.flatMap((papel, k) => (papel === 'porta' ? [k] : [])),
     paredes: mapa.walls,
     feitas: 0,
@@ -255,6 +268,11 @@ export function criarMalha(mapa: MapaDoCaminho, raio: number): Malha {
     quantosMarcos: 0,
     construcaoDosMarcos: total > PONTOS_PARA_MARCOS ? { menor: new Float32Array(total).fill(Number.POSITIVE_INFINITY), atual: null, feitos: [] } : null,
   }
+}
+
+/** A folga que o caminho guarda da parede `k`: a da ficha, ou só um triz na linha do barranco, que já vem afastada. */
+export function folgaDaParedeNaMalha(m: Malha, k: number): number {
+  return m.linhaDoBarranco[k] === true ? m.grid * RENTE_AO_BARRANCO : m.folga
 }
 
 /** As paredes já entraram todas (falta, talvez, os marcos). */
@@ -309,7 +327,8 @@ function marcarParede(m: Malha, indice: number): void {
   if (w === undefined || papel === undefined || papel === 'ignora') return
   guardarNoBalde(m, w, indice)
   if (m.nx === 0 || m.ny === 0) return
-  const margem = m.folga + m.grid
+  const folga = folgaDaParedeNaMalha(m, indice)
+  const margem = folga + m.grid
   const a = { x: w.x1, y: w.y1 }
   const b = { x: w.x2, y: w.y2 }
   const i0 = Math.max(0, Math.ceil((Math.min(w.x1, w.x2) - margem - m.x0) / m.grid))
@@ -327,7 +346,7 @@ function marcarParede(m: Malha, indice: number): void {
         const q = { x: p.x + passo[0] * m.grid, y: p.y + passo[1] * m.grid }
         const diagonal = dir >= 4
         if (papel === 'parede') {
-          if (distanciaAteParede(p, q, w) < m.folga) marcarBit(m.parede, no, dir, outro)
+          if (distanciaAteParede(p, q, w) < folga) marcarBit(m.parede, no, dir, outro)
           continue
         }
         if (!segmentsIntersect(p, q, a, b)) {

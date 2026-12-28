@@ -4,6 +4,7 @@ import { comprimentoDe } from '../../caminhamento/busca'
 import { raioDaFicha } from '../../caminhamento/daFicha'
 import { folgaDaParede } from '../../caminhamento/malha'
 import type { MotorDosNpcs } from '../../caminhamento/tiqueDosNpcs'
+import { faixaDoBarranco } from '../../doBarranco/faixa'
 import { mapaDoPiso } from '../../pisos'
 import { alcanceDaCena, trechoDe } from '../assentosDaCena'
 import { type AceitaPonto, cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida, salaDaVida } from '../sala'
@@ -181,7 +182,8 @@ function desistirDeIr(f: Figurante): void {
 /**
  * Quem fica: área viva, até o que ela quer nesta hora (`quantosNaHora`) e até o teto da cena. Quem sobra da hora sai
  * só fora da vista; na área com zona, quem sobra à vista vai embora a pé (B8) e sai ao chegar à beira. Área apagada ou
- * desligada leva todos na hora. Quem sai larga o pedido de caminho.
+ * desligada leva todos na hora, e o barranco riscado por baixo de alguém, esse alguém: ele nasce de novo onde se chega.
+ * Quem sai larga o pedido de caminho.
  */
 function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, { area: AreaDeGente; sala: SalaDaVida }>): Figurante[] {
   const porArea = new Map<string, number>()
@@ -192,7 +194,7 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, { area: AreaDeGe
     const n = porArea.get(f.area) ?? 0
     const demais = viva !== undefined && n >= quantosNaHora(viva.area, periodo)
     const sobra = demais && (f.vaiEmbora === 'chegou' || !(e.aVista?.(f, viva.sala.piso) ?? false))
-    if (viva === undefined || sobra || ficam.length >= TETO_DE_GENTE_POR_CENA) {
+    if (viva === undefined || sobra || ficam.length >= TETO_DE_GENTE_POR_CENA || faixaDoBarranco(e.map, viva.sala.piso, 0)?.naTerra(f) === true) {
       e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
       continue
     }

@@ -8,8 +8,8 @@ import type { Ponto } from './tipos'
  * OS ASSENTOS E O ALCANCE DA CENA, em cache (Cidade viva, parte 1, C3; o alcance desde a parte 5). A regra
  * (`regras/vida/alcanceDaSala.ts`) acha o que se alcança a pé numa sala com as portas como estão, e os assentos
  * (`regras/vida/assentos.ts`) usam essa busca para a chegada; as duas custam: aqui rodam uma vez por sala e só de novo
- * quando mudam os objetos, as PAREDES (a porta que abre ou fecha muda o alcance), as salas, os carimbos, a grade ou as
- * camadas. A busca do corpo do figurante é uma só para os assentos e para o passo da gente (`gente/passo.ts`).
+ * quando mudam os objetos, as PAREDES (a porta que abre ou fecha muda o alcance), as salas, os carimbos, o barranco, os
+ * abismos, a grade ou as camadas. A busca do corpo do figurante é uma só para os assentos e para o passo da gente (`gente/passo.ts`).
  *
  * O mapa da cena é novo a cada tique (a ficha com vida anda), mas esses arrays ficam os mesmos: a chave é por eles, nunca
  * pelo mapa. O assento cujo objeto está numa camada oculta (do mestre ou dos jogadores) não conta: ninguém senta no ar,
@@ -21,6 +21,9 @@ interface ChaveDaCena {
   readonly walls: MapData['walls']
   readonly regions: MapData['regions']
   readonly carimbos: MapData['carimbos']
+  readonly barranco: MapData['barranco']
+  readonly abismos: MapData['abismos']
+  readonly abismoPintado: MapData['abismoPintado']
   readonly grid: number
   readonly hiddenLayers: MapData['hiddenLayers']
   readonly ocultasDoJogador: MapData['ocultasDoJogador']
@@ -44,6 +47,9 @@ function chaveDe(map: MapData): ChaveDaCena {
     walls: map.walls,
     regions: map.regions,
     carimbos: map.carimbos,
+    barranco: map.barranco,
+    abismos: map.abismos,
+    abismoPintado: map.abismoPintado,
     grid: map.grid,
     hiddenLayers: map.hiddenLayers,
     ocultasDoJogador: map.ocultasDoJogador,
@@ -58,6 +64,9 @@ function mesmaChave(a: ChaveDaCena, b: ChaveDaCena): boolean {
     a.walls === b.walls &&
     a.regions === b.regions &&
     a.carimbos === b.carimbos &&
+    a.barranco === b.barranco &&
+    a.abismos === b.abismos &&
+    a.abismoPintado === b.abismoPintado &&
     a.grid === b.grid &&
     a.hiddenLayers === b.hiddenLayers &&
     a.ocultasDoJogador === b.ocultasDoJogador &&

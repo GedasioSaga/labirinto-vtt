@@ -9,9 +9,11 @@ import { type EventosNasCasas, quemVaiAFesta } from '../../../regras/populacao/e
 import { type PessoaDaLoja, pessoasDasLojas } from '../../../regras/populacao/loja/pessoas'
 import { paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { abismosDoMapa } from '../../abismoPintado'
+import { ehParedeDoBarranco, paredesParaAndar } from '../../barranco'
 import { novoAndarilho, tiqueDoAndarilho } from '../../caminhamento/andarilho'
 import { distanciaAoTraco, folgaDaParede, type MapaDoCaminho } from '../../caminhamento/malha'
 import type { MotorDosNpcs, MudancaDePorta } from '../../caminhamento/tiqueDosNpcs'
+import { faixaDoBarranco } from '../../doBarranco/faixa'
 import { paredesDoNpc } from '../../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../pisos'
 import { alcanceDaCena } from '../assentosDaCena'
@@ -109,14 +111,22 @@ class Cena {
   private readonly mapas = new Map<number, MapaDoCaminho>()
   private readonly moveis = new Map<number, readonly Prop[]>()
 
-  constructor(readonly e: EntradaDosMoradores) {}
+  /** Quanto o corpo guarda de toda parede, e da terra do barranco. */
+  private readonly folga: number
+
+  constructor(readonly e: EntradaDosMoradores) {
+    this.folga = folgaDaParede(CORPO_DO_FIGURANTE * e.map.grid, e.map.grid)
+  }
 
   mapaDoMotor(piso: number): MapaDoCaminho {
     let mapa = this.mapas.get(piso)
     if (mapa === undefined) {
       const { map } = this.e
-      const walls: Wall[] = paredesDoNpc(paredesComVaoDasPortas(mapaDoPiso(map, piso).walls), map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
-      mapa = { walls, grid: map.grid, width: map.width, height: map.height }
+      // O barranco como na ficha, com o corpo deles: dão a volta, e só a rampa passa.
+      const doChao = paredesParaAndar(paredesComVaoDasPortas(mapaDoPiso(map, piso).walls), map, piso, this.folga)
+      const walls: Wall[] = paredesDoNpc(doChao, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
+      const barranco = faixaDoBarranco(map, piso, this.folga)
+      mapa = { walls, grid: map.grid, width: map.width, height: map.height, ...(barranco === undefined ? {} : { barranco }) }
       this.mapas.set(piso, mapa)
     }
     return mapa
@@ -132,10 +142,11 @@ class Cena {
     return !moveis.some((m) => emCimaDe(m, p))
   }
 
-  /** O ponto cabe um corpo: longe de toda parede que barra. */
+  /** O ponto cabe um corpo: longe de toda parede que barra e da terra do barranco (a linha dele já vem com a folga). */
   livre(piso: number, p: Ponto): boolean {
-    const folga = folgaDaParede(CORPO_DO_FIGURANTE * this.e.map.grid, this.e.map.grid)
-    return this.mapaDoMotor(piso).walls.every((w) => !w.blocksMove || distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) >= folga)
+    const mapa = this.mapaDoMotor(piso)
+    if (mapa.barranco?.dentro(p) === true) return false
+    return mapa.walls.every((w) => !w.blocksMove || ehParedeDoBarranco(w.id) || distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) >= this.folga)
   }
 }
 
