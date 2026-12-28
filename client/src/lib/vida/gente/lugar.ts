@@ -4,7 +4,7 @@ import { GRUPO_DA_CONSTRUCAO } from '../../mobilia/construcoes'
 import { GRUPO_DO_OBJETO, type IdDoGrupoDeObjeto } from '../../mobilia/gruposDoObjeto'
 import { pointInPolygonInclusive } from '../../roomNesting'
 import { efetivoDaArea, SEM_ZONAS, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
-import { type DesenhoDaArea, forcaDoBalanco } from './aparencia'
+import { DESENHO_PADRAO, type DesenhoDaArea, forcaDoBalanco } from './aparencia'
 
 /**
  * O LUGAR DA GENTE (R1.3, "roupa do lugar"): de que tipo é a sala onde a área de gente anda, lido do que o mapa
@@ -148,35 +148,44 @@ interface Guardado {
   props: readonly Prop[]
   regions: readonly Region[]
   zonas: ZonasDaCampanha
+  epoca: MapData['epoca']
   desenhos: ReadonlyMap<string, DesenhoDaArea>
 }
 const guardados = new WeakMap<object, Guardado>()
 const SEM_DESENHOS: ReadonlyMap<string, DesenhoDaArea> = new Map()
 
+/** A roupa de hoje, na cena moderna; vazio nas outras, para o desenho de antes sair igual. */
+const deHoje = ({ epoca }: Pick<MapData, 'epoca'>): Pick<DesenhoDaArea, 'moderno'> => (epoca === 'moderno' ? { moderno: true } : {})
+
+/** O desenho de quem não tem área (o morador, que anda de casa em casa): a roupa da cidade, na época da cena. */
+export function desenhoSemArea(mapa: Pick<MapData, 'epoca'>): DesenhoDaArea {
+  return { ...DESENHO_PADRAO, ...deHoje(mapa) }
+}
+
 /**
  * O desenho de cada área de gente do mapa (o lugar da roupa, a força do balanço e o padrão da zona), por id da área. É
  * a mesma conta para o mapa do mestre (`pixi/canvas/desenho/genteNoMapa.ts`) e para o recorte da jogadora
  * (`genteParaJogador`). Com zona (Cidade viva, B4), o lugar e o padrão vêm dela pelo `efetivoDaArea`; sem zona (ou sem
- * as `zonas`), a conta de sempre.
+ * as `zonas`), a conta de sempre. A época da cena (28/12/2026) só troca as peças da roupa.
  */
-export function desenhoDasAreas(mapa: Pick<MapData, 'gente' | 'regions' | 'props'>, zonas: ZonasDaCampanha = SEM_ZONAS): ReadonlyMap<string, DesenhoDaArea> {
+export function desenhoDasAreas(mapa: Pick<MapData, 'gente' | 'regions' | 'props' | 'epoca'>, zonas: ZonasDaCampanha = SEM_ZONAS): ReadonlyMap<string, DesenhoDaArea> {
   const areas = mapa.gente
   if (areas === undefined || areas.length === 0) return SEM_DESENHOS
   const antes = guardados.get(areas)
-  if (antes !== undefined && antes.props === mapa.props && antes.regions === mapa.regions && antes.zonas === zonas) return antes.desenhos
+  if (antes !== undefined && antes.props === mapa.props && antes.regions === mapa.regions && antes.zonas === zonas && antes.epoca === mapa.epoca) return antes.desenhos
   const desenhos = new Map<string, DesenhoDaArea>()
   for (const area of areas) {
     const efetivo = efetivoDaArea(area, zonas)
     // Parte 6, fatia b: com zona que tem o balanço, a força é a dela (o mesmo número vai ao fio da jogadora).
     const forca = forcaDoBalanco(efetivo.balanco)
     if (efetivo.lugar !== undefined && efetivo.padrao !== undefined) {
-      desenhos.set(area.id, { lugar: efetivo.lugar, forcaDoBalanco: forca, padrao: efetivo.padrao })
+      desenhos.set(area.id, { lugar: efetivo.lugar, forcaDoBalanco: forca, padrao: efetivo.padrao, ...deHoje(mapa) })
       continue
     }
     const roupa = area.roupaDoLugar ?? ROUPA_DO_LUGAR_PADRAO
     const lugar = !roupa.ligada ? 'cidade' : (roupa.lugar ?? lugarDaSala(mapa, area.sala))
-    desenhos.set(area.id, { lugar, forcaDoBalanco: forca })
+    desenhos.set(area.id, { lugar, forcaDoBalanco: forca, ...deHoje(mapa) })
   }
-  guardados.set(areas, { props: mapa.props, regions: mapa.regions, zonas, desenhos })
+  guardados.set(areas, { props: mapa.props, regions: mapa.regions, zonas, epoca: mapa.epoca, desenhos })
   return desenhos
 }

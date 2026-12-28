@@ -14,7 +14,8 @@ import { desenharBoneco, desenharBonecoDeitado, desenharBonecoSentado } from './
  * cai 1:1 na tela, sem mipmap, como o carimbo do protótipo (`arte.js`, `figurante`: `tam = round(esc * 0.9)`): a volta 3
  * do conselho achou o boneco borrado com o atlas de 64 px reduzido pelo mipmap. A camada pede o tamanho do zoom de
  * agora; cada lugar guarda os últimos 4 tamanhos. O lugar e a cara saem da aparência do fio (`lib/vida/gente/aparencia.ts`).
- * Com zona (Cidade viva, parte 6, fatia e), o padrão também sai do fio, e o atlas é por lugar e padrão.
+ * Com zona (Cidade viva, parte 6, fatia e), o padrão também sai do fio, e o atlas é por lugar e padrão. Na cena moderna, o
+ * atlas é outro: o da roupa de hoje (`trajeDeHoje.ts`).
  */
 
 /** O boneco ocupa 0,9 casa; o ponto da ficha (0,45 ; 0,47) é o meio da casa, como no protótipo. */
@@ -83,7 +84,7 @@ function novaTela(largura: number, altura: number): { tela: HTMLCanvasElement; q
  * Os 40 bonecos de um lugar (com o padrão da zona, na paleta dele), num atlas só, com a célula de `px` px. Sem canvas
  * (teste), todos são `Texture.WHITE`.
  */
-function atlasDoLugar(lugar: LugarDaGente, padrao: PadraoDaZona | undefined, px: number, postura: PosturaDoBoneco): readonly Texture[] {
+function atlasDoLugar(lugar: LugarDaGente, padrao: PadraoDaZona | undefined, px: number, postura: PosturaDoBoneco, moderno: boolean): readonly Texture[] {
   const linhas = Math.ceil(CARAS_DO_FIGURANTE / COLUNAS_DO_ATLAS)
   const atlas = novaTela(COLUNAS_DO_ATLAS * px, linhas * px)
   if (atlas === null) return Array.from({ length: CARAS_DO_FIGURANTE }, () => Texture.WHITE)
@@ -94,9 +95,9 @@ function atlasDoLugar(lugar: LugarDaGente, padrao: PadraoDaZona | undefined, px:
     q.translate((cara % COLUNAS_DO_ATLAS) * px, Math.floor(cara / COLUNAS_DO_ATLAS) * px)
     q.scale(escala, escala)
     q.translate(0.45, 0.47)
-    if (postura === 'sentado') desenharBonecoSentado(q, lugar, cara, padrao)
-    else if (postura === 'deitado') desenharBonecoDeitado(q, lugar, cara, padrao)
-    else desenharBoneco(q, lugar, cara, true, padrao)
+    if (postura === 'sentado') desenharBonecoSentado(q, lugar, cara, padrao, moderno)
+    else if (postura === 'deitado') desenharBonecoDeitado(q, lugar, cara, padrao, moderno)
+    else desenharBoneco(q, lugar, cara, true, padrao, moderno)
     q.restore()
   }
   // Sem mipmap: a célula já tem o tamanho da tela. O mipmap tirava a média do atlas de 64 px e borrava o contorno.
@@ -134,7 +135,7 @@ function guardado<T>(guarda: Map<number, T>, px: number, fazer: () => T, largar:
 }
 
 /**
- * Os atlas prontos, por LUGAR e PADRÃO da zona (a chave é o lugar sozinho sem zona, e `lugar|padrão` com zona):
+ * Os atlas prontos, por LUGAR, PADRÃO da zona e época (a chave é o lugar sozinho sem zona, `lugar|padrão` com zona, e `|hoje` no fim na cena moderna):
  * a gente de uma zona rica e a de uma pobre do mesmo lugar ficam em atlas diferentes, cada um só com as roupas dele.
  */
 /** O atlas SENTADO e o DEITADO de cada lugar (e padrão) só nascem quando alguém de lá senta ou deita. */
@@ -143,16 +144,16 @@ const marcasProntas = new Map<number, Readonly<Record<SinalDaMarca, Texture>>>()
 
 /** A textura do boneco de uma aparência do fio, com o lado de `px` px na tela (`degrauDoCarimbo`), na postura dele. */
 export function texturaDoBoneco(aparencia: number, px: number, postura: PosturaDoBoneco = 'emPe'): Texture {
-  const { lugar, cara, padrao } = lerAparencia(aparencia)
+  const { lugar, cara, padrao, moderno = false } = lerAparencia(aparencia)
   const prontos = atlasProntos[postura]
-  const chave = padrao === undefined ? lugar : `${lugar}|${padrao}`
+  const chave = `${padrao === undefined ? lugar : `${lugar}|${padrao}`}${moderno ? '|hoje' : ''}`
   let doLugar = prontos.get(chave)
   if (doLugar === undefined) {
     doLugar = new Map()
     prontos.set(chave, doLugar)
   }
   const lado = degrauDoCarimbo(px)
-  const atlas = guardado(doLugar, lado, () => atlasDoLugar(lugar, padrao, lado, postura), soltar)
+  const atlas = guardado(doLugar, lado, () => atlasDoLugar(lugar, padrao, lado, postura, moderno), soltar)
   return atlas[cara] ?? Texture.WHITE
 }
 

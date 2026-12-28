@@ -14,7 +14,7 @@
 import type { MapData, RegionPoint } from '../../types/map'
 import type { Figurante } from '../vida/tipos'
 import { aparenciaNoFio, CARAS_DO_FIGURANTE, DESENHO_PADRAO, type DesenhoDaArea } from '../vida/gente/aparencia'
-import { desenhoDasAreas } from '../vida/gente/lugar'
+import { desenhoDasAreas, desenhoSemArea } from '../vida/gente/lugar'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { cellKeyAt, unveiledCellsOf } from '../concealBrush'
 import { dentroDoAnel } from '../faixasDoPoligono'
@@ -106,7 +106,7 @@ export function genteParaJogador(e: EntradaDaGenteParaJogador): GenteDaJogadora 
     porFigurante.set(f.id, n)
   }
   const desenhos = desenhoDasAreas(mapa, e.zonas)
-  const lista = aVista.map((f): FiguranteNoFio => [porFigurante.get(f.id) ?? 0, noFio(f.x, mapa.grid), noFio(f.y, mapa.grid), anguloNoFio(f.ang), aparenciaDoFigurante(f.id, desenhos.get(f.area))])
+  const lista = aVista.map((f): FiguranteNoFio => [porFigurante.get(f.id) ?? 0, noFio(f.x, mapa.grid), noFio(f.y, mapa.grid), anguloNoFio(f.ang), aparenciaDoFigurante(f.id, desenhos.get(f.area) ?? desenhoSemArea(mapa))])
   lista.sort((a, b) => a[0] - b[0])
   // Sentado de fato (o `sentado` de `lib/vida/gente/senta.ts`, sem puxar a regra do assento para o recorte).
   const sentados = aVista.filter((f) => f.sentadoEm?.fase === 'sentado').map((f) => porFigurante.get(f.id) ?? 0)

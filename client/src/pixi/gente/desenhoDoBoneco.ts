@@ -1,6 +1,8 @@
 import { TABELA_DOS_PADROES } from '../../regras/populacao/zonas'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { LugarDaGente } from '../../types/mapa/vida'
+import { bola, contorno, tom, VOLTA } from './tintaDoBoneco'
+import { alcasDaMochila, capuzNasCostas, chapeuDeHoje, detalheDeHoje, mochilaNasCostas, trajeDeHoje, type ChapeuDeHoje, type DetalheDeHoje } from './trajeDeHoje'
 
 /**
  * O DESENHO DO BONECO DA GENTE DE FUNDO (R1.3 da rotina de NPC): a arte final, em canvas 2D, com a origem no ponto
@@ -19,15 +21,17 @@ import type { LugarDaGente } from '../../types/mapa/vida'
  *   a gente de fundo não briga com as fichas;
  * - a ROUPA DO PADRÃO (Cidade viva, parte 6, fatia e): a gente de uma zona veste a paleta do padrão dela
  *   (`TABELA_DOS_PADROES`, `regras/populacao/zonas.ts`: rico, médio, pobre) no lugar das 8 cores do lugar. A peça do
- *   lugar, a pele, o cabelo, a silhueta e o passo não mudam. Sem zona, a roupa de antes, traço por traço.
+ *   lugar, a pele, o cabelo, a silhueta e o passo não mudam. Sem zona, a roupa de antes, traço por traço;
+ * - a ROUPA DE HOJE (a cena moderna, 28/12/2026): as peças de `trajeDeHoje.ts` no lugar das do lugar. A cor continua a mesma:
+ *   a ficha que nasce do figurante sai na cor vista.
  */
 
 /** As 5 peles e os 6 cabelos do protótipo. */
 const PELES = ['#e6bf98', '#c99a6d', '#a8744d', '#7d5236', '#f1d2b3'] as const
 const CABELOS = ['#3a2c22', '#5a4330', '#2a2624', '#7d6240', '#8f8578', '#4a3026'] as const
 
-type Chapeu = 'nenhum' | 'gorro' | 'boina' | 'capuz' | 'elmo' | 'palha' | 'tiara' | 'lenco'
-type Detalhe = 'nenhum' | 'listras' | 'avental' | 'estola' | 'correia' | 'gola' | 'suspensorio' | 'colete' | 'lencoNoPescoco'
+type Chapeu = 'nenhum' | 'gorro' | 'boina' | 'capuz' | 'elmo' | 'palha' | 'tiara' | 'lenco' | ChapeuDeHoje
+type Detalhe = 'nenhum' | 'listras' | 'avental' | 'estola' | 'correia' | 'gola' | 'suspensorio' | 'colete' | 'lencoNoPescoco' | DetalheDeHoje
 type Cabelo = 'curto' | 'longo' | 'coque' | 'careca'
 
 interface Traje {
@@ -38,6 +42,8 @@ interface Traje {
   readonly corDoDetalhe: string
   readonly capa: string | null
   readonly ombreiras: boolean
+  /** Só na cena moderna: a cor da mochila nas costas. */
+  readonly mochila?: string
 }
 
 /** As 8 roupas de cada lugar. A cidade é a do protótipo (`gente.js`, `ROUPAS`). */
@@ -62,9 +68,10 @@ export function corDaRoupa(lugar: LugarDaGente, cara: number, padrao?: PadraoDaZ
 }
 
 /** O traje de uma cara num lugar: a roupa, o chapéu e a peça do lugar (numa parte da gente, não em todos). */
-function trajeDe(lugar: LugarDaGente, cara: number, padrao: PadraoDaZona | undefined): Traje {
+function trajeDe(lugar: LugarDaGente, cara: number, padrao: PadraoDaZona | undefined, moderno: boolean): Traje {
   const roupa = corDaRoupa(lugar, cara, padrao)
   const base: Traje = { roupa, chapeu: 'nenhum', corDoChapeu: roupa, detalhe: 'nenhum', corDoDetalhe: roupa, capa: null, ombreiras: false }
+  if (moderno) return { ...base, ...trajeDeHoje(lugar, cara) }
   const k = cara * 7 + Math.floor(cara / 8) * 3
   switch (lugar) {
     case 'porto':
@@ -106,23 +113,6 @@ function trajeDe(lugar: LugarDaGente, cara: number, padrao: PadraoDaZona | undef
 function jeitoDoCabelo(cara: number): Cabelo {
   const h = (cara * 7 + Math.floor(cara / 8) * 3) % 10
   return h < 5 ? 'curto' : h < 8 ? 'longo' : h === 8 ? 'coque' : 'careca'
-}
-
-/** A cor `hex` puxada para o preto (k < 0) ou para o branco (k > 0), de -1 a 1. */
-export function tom(hex: string, k: number): string {
-  const n = Number.parseInt(hex.slice(1), 16)
-  const alvo = k < 0 ? 0 : 255
-  const f = Math.min(1, Math.abs(k))
-  const canal = (c: number): number => Math.round(c + (alvo - c) * f)
-  return `rgb(${canal(n >> 16)},${canal((n >> 8) & 255)},${canal(n & 255)})`
-}
-/** O contorno do estilo: o tom escuro da própria cor. */
-const contorno = (hex: string): string => tom(hex, -0.66)
-const VOLTA = Math.PI * 2
-
-function bola(q: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  q.beginPath()
-  q.arc(x, y, r, 0, VOLTA)
 }
 
 function caminhoDoPeito(q: CanvasRenderingContext2D, largura: number): void {
@@ -236,8 +226,10 @@ function detalheNoPeito(q: CanvasRenderingContext2D, t: Traje): void {
       q.closePath()
       q.fill()
       return
-    default:
+    case 'nenhum':
       return
+    default:
+      detalheDeHoje(q, t.detalhe, t.roupa, cor)
   }
 }
 
@@ -401,8 +393,11 @@ function chapeu(q: CanvasRenderingContext2D, t: Traje): void {
       bola(q, 0.118, -0.12, 0.032)
       q.fill()
       return
-    default:
+    case 'nenhum':
+    case 'capuz':
       return
+    default:
+      chapeuDeHoje(q, t.chapeu, cor)
   }
 }
 
@@ -452,8 +447,8 @@ const ESCALA_SENTADO = 0.9
  * A cara `cara` SENTADA (Cidade viva, C4): os joelhos na roupa escurecida, e por cima o mesmo boneco, mais baixo e um
  * pouco menor. Sem a sombra cheia: quem está sentado fica em cima da cadeira, que já tem a dela.
  */
-export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, padrao?: PadraoDaZona): void {
-  const t = trajeDe(lugar, cara, padrao)
+export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, padrao?: PadraoDaZona, moderno = false): void {
+  const t = trajeDe(lugar, cara, padrao, moderno)
   q.fillStyle = tom(t.roupa, -0.35)
   q.strokeStyle = contorno(t.roupa)
   q.lineWidth = 0.03
@@ -466,7 +461,7 @@ export function desenharBonecoSentado(q: CanvasRenderingContext2D, lugar: LugarD
   q.save()
   q.translate(0, DESCIDA_SENTADO)
   q.scale(ESCALA_SENTADO, ESCALA_SENTADO)
-  desenharBoneco(q, lugar, cara, false, padrao)
+  desenharBoneco(q, lugar, cara, false, padrao, moderno)
   q.restore()
 }
 
@@ -477,8 +472,8 @@ const LINHO_DO_LENCOL = '#e6dcc6'
  * A cara `cara` DEITADA na cama (o morador, 26/12/2026), com a cabeça para CIMA: quem desenha gira o boneco para o lado do
  * travesseiro. Vista de cima, só a cabeça sem chapéu e o corpo sob a coberta, na cor da roupa dele, com a dobra do lençol.
  */
-export function desenharBonecoDeitado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, padrao?: PadraoDaZona): void {
-  const t: Traje = { ...trajeDe(lugar, cara, padrao), chapeu: 'nenhum' }
+export function desenharBonecoDeitado(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, padrao?: PadraoDaZona, moderno = false): void {
+  const t: Traje = { ...trajeDe(lugar, cara, padrao, moderno), chapeu: 'nenhum' }
   const pele = escolha(PELES, Math.floor(cara / 8))
   const cabelo = escolha(CABELOS, cara * 5 + Math.floor(cara / 8))
   // A sombra do corpo na colcha: sem ela a pessoa lê como estampa da cama.
@@ -521,15 +516,16 @@ export function desenharBonecoDeitado(q: CanvasRenderingContext2D, lugar: LugarD
 
 /**
  * Desenha a cara `cara` (0 a 39) do lugar, com a origem no ponto da ficha e 1 unidade = 1 casa. `padrao`, o da zona
- * (a paleta da roupa); ausente = a roupa do lugar.
+ * (a paleta da roupa); ausente = a roupa do lugar. `moderno` = as peças de hoje.
  */
-export function desenharBoneco(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, comSombra = true, padrao?: PadraoDaZona): void {
-  const t = trajeDe(lugar, cara, padrao)
+export function desenharBoneco(q: CanvasRenderingContext2D, lugar: LugarDaGente, cara: number, comSombra = true, padrao?: PadraoDaZona, moderno = false): void {
+  const t = trajeDe(lugar, cara, padrao, moderno)
   const pele = escolha(PELES, Math.floor(cara / 8))
   const cabelo = escolha(CABELOS, cara * 5 + Math.floor(cara / 8))
   const jeito = jeitoDoCabelo(cara)
   if (comSombra) sombraNoChao(q)
   if (t.capa !== null) capa(q, t.capa)
+  if (t.mochila !== undefined) mochilaNasCostas(q, t.mochila)
   // O cabelo comprido cai nas costas, atrás dos ombros.
   if (jeito === 'longo' && t.chapeu !== 'capuz' && t.chapeu !== 'elmo') {
     q.fillStyle = cabelo
@@ -540,5 +536,7 @@ export function desenharBoneco(q: CanvasRenderingContext2D, lugar: LugarDaGente,
   bracos(q, t.roupa, pele)
   peito(q, t)
   if (t.ombreiras) ombreiras(q)
+  if (t.mochila !== undefined) alcasDaMochila(q, t.mochila)
+  if (t.detalhe === 'moletom') capuzNasCostas(q, t.roupa)
   cabeca(q, t, pele, cabelo, jeito)
 }
