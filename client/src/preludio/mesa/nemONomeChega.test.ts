@@ -364,6 +364,8 @@ const postas = () => [
 const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId: string }) => unknown>> = {
   source: (sala) => sala.mundo(),
   world: (sala) => sala.mundo(),
+  // O relógio da mesa de jogo recebe a função, e não o mapa pronto: ele só olha a cena quando há partida com tempo.
+  mundo: (sala) => sala.mundo,
   map: () => mapaPosto,
   clientId: () => 'c-ana',
   peca: () => CANHAO.id,

@@ -39210,6 +39210,15 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 </div>
 </details>
+<div class="lb-field" data-eco="">
+<label class="lb-switch">
+<span>Eco</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-eco" type="checkbox">
+</span>
+</label>
+<p class="lb-field__hint" id="<id>-eco">A coisa pesada que isto move é sentida longe daqui.</p>
+</div>
 <div class="lb-field" data-aviso-de-uso="">
 <span class="lb-field__title">Avisar que dá para usar</span>
 <p class="lb-field__hint">Ligue um evento acima. Depois escolha aqui se os jogadores veem um contorno de luz, uma seta ou os dois.</p>
