@@ -89,7 +89,14 @@ function lerPassageiro(valor: unknown): PassageiroNoFio | null {
 /** O item torto fica de fora; os outros valem. */
 function lista<T>(campo: string, valor: unknown, teto: number, ler: (item: unknown) => T | null): T[] {
   if (valor === undefined) return []
-  const itens = Array.isArray(valor) ? valor.slice(0, teto).flatMap((item: unknown) => ler(item) ?? []) : []
+  // Um a um: cada item é uma lista, e o `flatMap` a desmancharia.
+  const itens: T[] = []
+  if (Array.isArray(valor)) {
+    for (const item of valor.slice(0, teto)) {
+      const lido = ler(item)
+      if (lido !== null) itens.push(lido)
+    }
+  }
   if (!Array.isArray(valor) || itens.length !== valor.length) avisarCampoIgnorado('jogador:trem.vista', campo)
   return itens
 }

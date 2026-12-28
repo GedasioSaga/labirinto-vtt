@@ -12,6 +12,7 @@ import type { MapData, Token, Trilho } from '../types/map'
 import type { Trem } from '../types/mapa/trens'
 import { createHostSession, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
+import { parseTremDoMestre } from './protocoloDoTrem'
 
 const G = 50
 const RAIO = 400
@@ -74,7 +75,14 @@ function mesa({ map, passos, trem = TREM }: Mesa) {
   return { fio: fio.map((o) => o.msg), manda }
 }
 
-const vistas = (fio: readonly HostMessage[]) => fio.flatMap((m) => (m.type === 'trem.vista' ? [m] : []))
+/** As vistas como a página dela as lê do fio. */
+const vistas = (fio: readonly HostMessage[]) =>
+  fio.flatMap((m) => {
+    if (m.type !== 'trem.vista') return []
+    const lida = parseTremDoMestre(JSON.parse(JSON.stringify(m)))
+    expect(lida, 'a página lê o que o mestre mandou').toEqual({ novos: [], gente: [], ...m })
+    return [m]
+  })
 const anda = (de: number, ate: number): number[] => Array.from({ length: Math.round((ate - de) / 1.2) }, (_, i) => de + i * 1.2)
 
 function mapa(trilho: Trilho, ana: Token, extra: Partial<MapData> = {}, outras: Token[] = []): MapData {

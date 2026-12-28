@@ -189,7 +189,11 @@ async function volta(page: Page): Promise<Record<string, Numeros>> {
 
 /** Uma jogadora sem página: o pedido de entrada dela chega ao mestre pelo fio, e o mestre manda a vista dela como a de qualquer uma. */
 async function entraPeloFio(mestre: Page, rede: RedeDeMentira, nome: string): Promise<void> {
-  await mestre.evaluate(({ clientId, msg }) => window.__apEmitirTauri?.('net:message', { clientId, msg }), { clientId: `c-${nome}`, msg: { type: 'join', code: rede.codigo, name: nome } })
+  await mestre.evaluate(({ clientId, msg }) => {
+    window.__apEmitirTauri?.('net:message', { clientId, msg })
+    // Sem o sinal de vida dela o mestre a dá por fora, e para de mandar.
+    setInterval(() => window.__apEmitirTauri?.('net:message', { clientId, msg: { type: 'ping' } }), 2_000)
+  }, { clientId: `c-${nome}`, msg: { type: 'join', code: rede.codigo, name: nome } })
 }
 
 async function foto(page: Page, nome: string): Promise<void> {
