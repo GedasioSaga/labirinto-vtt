@@ -508,14 +508,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
   const { metodosDoCanhao, handleCanhao, comOsCanhoes, maosPorJogador, esvaziarCanhoes } = criarCanhaoNaSessao({
-    byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, now, randomId, inPausedScene, objetoNaTela, reply, telaDoJogador,
+    byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, chaoDeQuemChega, now, randomId, inPausedScene, objetoNaTela, reply, telaDoJogador,
     acoes: () => options.canhao, nomeDe: (playerId) => players.get(playerId)?.name ?? '', tiroNaVez: vezNoCanhao(options),
     backgroundSceneId, autoriaDosItens,
   })
   porJogador.registrar('conexao', maosPorJogador)
   // O VOLANTE (sessao/volanteNaSessao.ts): quem dirige o veículo, quem pede, quem passa e quem larga.
   const { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante } = criarVolanteNaSessao({
-    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
+    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
     saiuDaOrdem: (scene, tokenId) => Object.hasOwn(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.foraDoMapa ?? {}, tokenId),
     esquecerTela: (playerId) => {
       forgetSentView(playerId)
@@ -550,7 +550,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     hiddenFromPlayer, askText, tradeTokenNow, closeTradeWith, tradeUpdateOf,
   } = criarTrocasNaSessao({
     options, randomId, players, byClient, ownership, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt,
-    secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
+    chaoDeQuemChega, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
     esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens, itemParaElas,
   })
 
@@ -680,12 +680,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // O QUE SE COLHE AQUI (sessao/colheitaNaSessao.ts): o objeto só dá o que o mestre pôs na lista.
   const handleColheita = criarColheitaNaSessao({
-    players, byClient, ownership, pinAudiences, secretReveals, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
+    players, byClient, ownership, pinAudiences, chaoDeQuemChega, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
     diaDoMapa: () => options.getDiaDoMapa?.(), randomId, itemParaElas,
   })
 
   // A GRADE, A JAULA E O PORTÃO (sessao/passagemNaSessao.ts): a mão da jogadora na peça que o mestre deixou mover.
-  const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, secretReveals, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
+  const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, chaoDeQuemChega, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
 
   // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
   const {
