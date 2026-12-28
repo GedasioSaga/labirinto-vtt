@@ -196,7 +196,7 @@ export function PersonagensSection({
                   ? 'Escolha o sistema de RPG em Configurações do mapa para criar e importar personagens.'
                   : `O sistema ${sistemaId} não está neste computador: importe-o em Configurações do mapa para criar e importar personagens.`}
               </p>
-              <LinkDoLivro rotulo="Abrir Configurações do mapa" aoClicar={() => useConfiguracoesDoMapaStore.getState().abrir('sistema')} />
+              <LinkDoLivro rotulo="Abrir o Sistema de RPG" aoClicar={() => useConfiguracoesDoMapaStore.getState().abrir('sistema')} />
             </>
           )}
           <div className="lb-cenas__acoes">

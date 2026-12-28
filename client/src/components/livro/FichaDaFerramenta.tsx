@@ -61,7 +61,7 @@ const NOTAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
 
 /** Só a da régua manda a um lugar; as outras falam da ficha que ainda vai nascer. */
 const IR_DA_NOTA: Partial<Record<DrawingTool, NotaProps['ir']>> = {
-  measure: { rotulo: 'Abrir Configurações do mapa', onClick: () => useConfiguracoesDoMapaStore.getState().abrir('medicao') },
+  measure: { rotulo: 'Abrir a Medição', onClick: () => useConfiguracoesDoMapaStore.getState().abrir('medicao') },
 }
 
 /** O Chão: o estilo do chão do MAPA inteiro mora na página Cena, a um clique daqui. */
