@@ -143,13 +143,18 @@ function chegaA(verbete: Verbete, revelado: Revelado, contas: Iterable<string | 
   return doItem === null ? [...partes.values()] : [...partes.values(), doItem]
 }
 
+/** Um jogador qualquer (`null`) e as contas que estas revelações nomeiam. */
+function contasDe({ revelacoes }: Revelado): Set<string | null> {
+  const contas = new Set<string | null>([null])
+  for (const { para } of revelacoes) if (para !== 'todos') for (const conta of para) contas.add(conta)
+  return contas
+}
+
 /** O que deste verbete chega a alguém, com as `mudancas` já feitas; sem elas, o que chega agora. Vazio = nada. */
 export function oQueChega(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[] = []): ParteQueChega[] {
   const revelado = comoFica(verbete, porAlvo, mudancas)
   // Cada conta escolhida pode receber partes diferentes: a linha junta o que chega a qualquer uma delas.
-  const contas = new Set<string | null>([null])
-  for (const { para } of revelado.revelacoes) if (para !== 'todos') for (const conta of para) contas.add(conta)
-  return chegaA(verbete, revelado, contas)
+  return chegaA(verbete, revelado, contasDe(revelado))
 }
 
 /** O que chega depois e ainda não chega agora. */
@@ -158,15 +163,22 @@ export function oQueFaltaChegar(verbete: Verbete, porAlvo: PorAlvo, mudancas: re
   return oQueChega(verbete, porAlvo, mudancas).filter(({ chave }) => !agora.has(chave))
 }
 
-/** O que alguém de `para` passa a ler e ainda não lia, conta por conta: o que uma já via é novidade para a outra. */
-export function oQuePassaAChegar(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[], para: ParaQuem): ParteQueChega[] {
+/** O que alguma destas contas passa a ler e ainda não lia, conta por conta: o que uma já via é novidade para a outra. */
+function oQuePassaAChegar(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[], contas: Iterable<string | null>): ParteQueChega[] {
   const [antes, depois] = [comoFica(verbete, porAlvo, []), comoFica(verbete, porAlvo, mudancas)]
   const partes = new Map<string, ParteQueChega>()
-  for (const conta of para === 'todos' ? [null] : para) {
+  for (const conta of contas) {
     const tinha = new Set(chegaA(verbete, antes, [conta]).map(({ chave }) => chave))
     for (const parte of chegaA(verbete, depois, [conta])) if (!tinha.has(parte.chave) && !partes.has(parte.chave)) partes.set(parte.chave, parte)
   }
   return [...partes.values()]
+}
+
+/** Quem está fora de `para` passaria a ler alguma coisa? */
+function sobraParaOutros(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[], para: ParaQuem): boolean {
+  if (para === 'todos') return false
+  const deFora = [...contasDe(comoFica(verbete, porAlvo, []))].filter((conta) => conta === null || !para.includes(conta))
+  return oQuePassaAChegar(verbete, porAlvo, mudancas, deFora).length > 0
 }
 
 // ─── Uma parte só ────────────────────────────────────────────────────────────
@@ -174,7 +186,13 @@ export function oQuePassaAChegar(verbete: Verbete, porAlvo: PorAlvo, mudancas: r
 export interface ParteParaMostrar {
   /** Quem passa a ler: do público do item, quem já vê o cartão; se nenhum deles vê, o público inteiro. */
   readonly para: ParaQuem
+  /** Vazias se o clique está preso. */
   readonly mudancas: readonly MudancaDeRevelacao[]
+  /**
+   * O clique mandaria algo também a quem não está em `para`: o botão fica parado e diz por quê. Acontece no resumo do cartão
+   * que outros já veem sem ele: a forma guarda uma marca só, que vale para todos.
+   */
+  readonly presa: boolean
   /** O que o clique leva, com o nome e o retrato de quem ainda está oculto. */
   readonly vai: readonly ParteQueChega[]
   /** A própria parte está no que vai? `false`: já chegou a eles, ou não há nela o que o jogador leia. */
@@ -196,11 +214,12 @@ export function paraMostrarAParte(verbete: Verbete, item: ItemParaMostrar, secao
   const alvo = doResumo ? alvoDaForma(verbete.id, forma.id) : alvoDaSecao(verbete.id, forma.id, secaoId)
   const para = deOsDois(paraDe(porAlvo, alvoDoVerbete(verbete.id)), item.para) ?? paraNormal(item.para) ?? []
   const mudancas = mudancasParaRevelar([{ verbeteId: verbete.id, formaId: forma.id, secaoId }], porAlvo, new Map([[verbete.id, verbete]]), para)
-  const vai = oQuePassaAChegar(verbete, porAlvo, mudancas, para)
+  const vai = oQuePassaAChegar(verbete, porAlvo, mudancas, para === 'todos' ? [null] : para)
+  const presa = sobraParaOutros(verbete, porAlvo, mudancas, para)
   const chave = doResumo ? `${forma.id}/resumo` : `${forma.id}/secao/${secaoId}`
   // A forma só com o nome e o retrato está à vista, mas o resumo dela não.
   const quemLe = doResumo && soDe(porAlvo, alvo) !== undefined ? null : quemLia(porAlvo, alvo)
-  return { para, mudancas, vai, leva: vai.some((parte) => parte.chave === chave), quemLe }
+  return { para, mudancas: presa ? [] : mudancas, presa, vai, leva: vai.some((parte) => parte.chave === chave), quemLe }
 }
 
 export function temRetrato(partes: readonly ParteQueChega[]): boolean {

@@ -11,7 +11,7 @@ import { montarPacoteDoJogador } from '../../lib/preparo/pacoteDoJogador'
 import { mudancasDeTudo } from '../../lib/preparo/mostrarOVerbete'
 import { reveladoVazio } from '../../lib/preparo/revelado'
 import { dadosDaSessao } from '../../lib/preparo/sessoes'
-import type { Revelado, Verbete } from '../../lib/preparo/tipos'
+import type { DadosDaSessao, Revelado, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { rascunhoAberto, rascunhoSeguraAPagina } from '../estado/rascunhos'
 import { useCampanhaDoQuadro } from '../quadro/campanhaDoQuadro'
@@ -231,6 +231,14 @@ it('"Ler" abre as partes do cartão no lugar, com o segredo marcado e sem botão
   expect(document.activeElement).toBe(parte('Descrição'))
   expect(partes().map((uma) => uma.querySelectorAll('button').length)).toEqual([1, 0, 1, 0])
   expect(topo()?.textContent).toMatch(/Revelar o restoVai: resumo, Eventos(?!,)/)
+
+  // Agora só para uma jogadora, com o nome já à vista de todos: o resumo iria junto aos outros, e o botão dele para e diz a
+  // saída, que é um botão da tela. A outra parte segue podendo ir só a ela.
+  const hoje = (revelarHoje: DadosDaSessao['revelarHoje']) => act(async () => usePreludio.getState().mudarVerbete('sessao', (atual) => ({ ...atual, sessao: { ...dadosDaSessao(atual), revelarHoje } })))
+  await hoje([{ verbeteId: 'farol', para: ['conta-ana'] }])
+  expect(partes().map((uma) => [...uma.querySelectorAll('button')].map((um) => um.disabled))).toEqual([[true], [], [false], []])
+  expect(parte('Resumo')?.textContent).toMatch(/quem já vê este cartão leria isto também\. Use antes "Revelar só a 1 jogador"/)
+  expect(botao('Revelar só a 1 jogador', topo() ?? undefined)?.disabled).toBe(false)
   await clicar('Fechar', topo() ?? undefined)
   expect(partes()).toEqual([])
   expect(topo()?.textContent).toContain('Farol inventado')
@@ -238,7 +246,7 @@ it('"Ler" abre as partes do cartão no lugar, com o segredo marcado e sem botão
   // A lista comprida: os quatro nomes à vista, e os botões só no que se abre.
   disco.verbetes.set('caio', { ...daLoja('ana'), id: 'caio', titulo: 'Inventado caio' })
   await act(async () => usePreludio.getState().carregar())
-  await act(async () => usePreludio.getState().mudarVerbete('sessao', (atual) => ({ ...atual, sessao: { ...dadosDaSessao(atual), revelarHoje: ['ana', 'beto', 'farol', 'caio'].map((verbeteId) => ({ verbeteId, para: 'todos' as const })) } })))
+  await hoje(['ana', 'beto', 'farol', 'caio'].map((verbeteId) => ({ verbeteId, para: 'todos' as const })))
   const lista = () => document.querySelector<HTMLElement>('.pr-hoje__lista:not(.pr-hoje__escolhido)') ?? document.body
   const linhas = () => [...lista().querySelectorAll('li')].map((linha) => [linha.querySelector('.pr-hoje__nome')?.textContent, /Mostrar|Marcar|Revelar o resto/.test(linha.textContent ?? '')])
   const abrir = (qual: number) =>

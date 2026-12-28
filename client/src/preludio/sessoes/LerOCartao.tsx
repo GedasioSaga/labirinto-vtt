@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { paraMostrarAParte, partesEmTexto, type ItemParaMostrar, type ParteParaMostrar } from '../../lib/preparo/mostrarOVerbete'
-import type { MudancaDeRevelacao } from '../../lib/preparo/revelado'
+import type { MudancaDeRevelacao, ParaQuem } from '../../lib/preparo/revelado'
 import { formaParaRevelar } from '../../lib/preparo/sessoes'
 import type { Revelacao, Verbete } from '../../lib/preparo/tipos'
 import { LUGAR_INTEIRO } from '../../regras/reveladoNoPino'
 import { usePreludio } from '../estado/preludio'
 import { useRaizDaMidia } from '../midia'
 import type { ContaDoJogo } from '../revelar/contas'
-import { aQuem, estadoEmTexto } from '../revelar/Revelar'
+import { aQuem, estadoEmTexto, rotuloDoAjuste } from '../revelar/Revelar'
 import { temTexto, TextoDoRoteiro } from '../roteiro/TextoDoRoteiro'
 import { OpcaoDeMostrar } from './MostrarOVerbete'
 import './lerOCartao.css'
@@ -36,6 +36,8 @@ interface ParteProps {
   readonly contas: readonly ContaDoJogo[]
   readonly parado: string | null
   readonly outroPublico: boolean
+  /** O público que o item pede. */
+  readonly publico: ParaQuem
   readonly aoMostrar: (mudancas: readonly MudancaDeRevelacao[]) => void
   readonly children: ReactNode
 }
@@ -46,9 +48,15 @@ function linhaDaParte({ para, vai }: ParteParaMostrar, contas: readonly ContaDoJ
   return `Vai${aQuemVai}: ${partesEmTexto(vai)}`
 }
 
-function Parte({ nome, parte, vazia, contas, parado, outroPublico, aoMostrar, children }: ParteProps) {
+/** A parte presa: o motivo, e a saída, que é o botão do item logo acima (outros já veem o cartão, então ele está lá). */
+function porQuePresa({ para }: ParteParaMostrar, publico: ParaQuem, contas: readonly ContaDoJogo[]): string {
+  return `Não dá para mostrar só ${aQuem(para, contas)}: quem já vê este cartão leria isto também. Use antes "${rotuloDoAjuste(publico, contas)}".`
+}
+
+function Parte({ nome, parte, vazia, contas, parado, outroPublico, publico, aoMostrar, children }: ParteProps) {
   const secao = useRef<HTMLElement>(null)
   const titulo = useId()
+  const presa = parte?.presa === true ? porQuePresa(parte, publico, contas) : null
   return (
     <section ref={secao} className="pr-ler__parte" data-segredo={parte === null ? '' : undefined} aria-labelledby={titulo} tabIndex={-1}>
       <div className="pr-ler__cabeca">
@@ -62,8 +70,8 @@ function Parte({ nome, parte, vazia, contas, parado, outroPublico, aoMostrar, ch
           <div className="pr-mostrar">
             <OpcaoDeMostrar
               rotulo="Mostrar esta parte"
-              vai={linhaDaParte(parte, contas, outroPublico)}
-              parado={parado}
+              vai={presa ?? linhaDaParte(parte, contas, outroPublico)}
+              parado={parado ?? presa}
               aoMostrar={() => {
                 aoMostrar(parte.mudancas)
                 // O botão clicado some: o foco fica na parte, e a leitura não sai do lugar.
@@ -106,7 +114,7 @@ export function LerOCartao({ id, verbete, item, porAlvo, contas, parado, outroPu
   const contexto = { raiz, tituloDe: (verbeteId: string) => verbetes.get(verbeteId)?.titulo }
   const resumo = forma?.resumo.trim() ?? ''
   const secoes = forma?.secoes.filter(({ titulo, texto }) => titulo.trim() !== '' || temTexto(texto)) ?? []
-  const daParte = { contas, parado, outroPublico, aoMostrar }
+  const daParte = { contas, parado, outroPublico, publico: item.para, aoMostrar }
   return (
     <div ref={caixa} id={id} className="pr-ler" role="region" aria-label={`Texto de ${verbete.titulo || 'Sem nome'}`} tabIndex={0} onKeyDown={segurarARolagem}>
       {verbete.formas.length > 1 && forma !== undefined && <p className="pr-ler__forma">Forma {forma.nome.trim() || 'sem nome'}</p>}

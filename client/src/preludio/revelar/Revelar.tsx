@@ -130,6 +130,11 @@ export function aQuem(para: ParaQuem, contas: readonly ContaDoJogo[]): string {
   return para === 'todos' ? 'a todos' : estadoEmTexto(para, contas, false).replace(/^Revelado /, '')
 }
 
+/** O botão do público diferente diz o que muda: "Revelar a todos", "Revelar só a Ana". */
+export function rotuloDoAjuste(para: ParaQuem, contas: readonly ContaDoJogo[]): string {
+  return para === 'todos' ? 'Revelar a todos' : `Revelar só ${aQuem(para, contas)}`
+}
+
 const OLHO = (
   <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
     <path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z" />

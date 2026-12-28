@@ -25,7 +25,7 @@ import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
-import { mudancasDeTudo, mudancasDoNomeERetrato, paraMostrarAParte } from '../../lib/preparo/mostrarOVerbete'
+import { mudancasDeTudo, mudancasDoNomeERetrato, mudancasDoPublico, paraMostrarAParte } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import { mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
@@ -932,6 +932,27 @@ it('"Mostrar esta parte" leva o nome, o retrato e a parte: o resumo, a outra se�
   await mostrar('s', ['conta-ana'], doCaio)
   for (const secaoId of ['s', 'eventos']) expect(le('conta-caio', secaoId).map((dele) => dele?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
   expect(le('conta-ana', 'eventos').map((dela) => dela?.texto)).toEqual(comPartes.map(() => false))
+
+  // O resumo só para a Ana, com o nome já à vista de outros: a forma guarda uma marca só, e soltá-la mandaria a eles o resumo
+  // e o que o item faz, e por isso o clique fica parado. Com a forma oculta depois de mostrada eles já não veem nenhuma: só o
+  // item, que iria junto com o nome, ainda segura o dele.
+  const comORosto = (para: ParaQuem) => comRevelacoes(antes.revelado, comPartes.flatMap((um) => mudancasDoNomeERetrato(um, {}, revelacoesPorAlvo(antes.revelado), para)), QUANDO)
+  const deTodos = comORosto('todos')
+  const formaOculta = comRevelacoes(deTodos, comPartes.map((um) => ({ alvo: alvoDaForma(um.id, 'f'), para: null })), QUANDO)
+  for (const [base, isca] of [
+    [deTodos, TEXTO_DO_VERBETE],
+    [comORosto(['conta-caio']), TEXTO_DO_VERBETE],
+    [formaOculta, /ISCA-ITEM-(?:RESUMO|SECAO|FORMA)/],
+  ] as const) {
+    await mostrar(LUGAR_INTEIRO, ['conta-ana'], base)
+    for (const conta of [null, 'conta-caio']) expect(le(conta, LUGAR_INTEIRO).map((dele) => dele?.texto)).toEqual(comPartes.map(() => false))
+    expect(onde(isca, abrirSala(SEM_SABER).acabar())).toBeNull()
+  }
+  // Com o cartão só da Ana ("Revelar só a Ana"), o resumo vai, e só a ela.
+  const soDaAna = comRevelacoes(deTodos, comPartes.flatMap((um) => mudancasDoPublico(um, {}, revelacoesPorAlvo(deTodos), ['conta-ana'])), QUANDO)
+  await mostrar(LUGAR_INTEIRO, ['conta-ana'], soDaAna)
+  expect(le('conta-ana', LUGAR_INTEIRO).map((dela) => dela?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
+  expect(le(null, LUGAR_INTEIRO).map((dele) => dele?.nome)).toEqual(comPartes.map(() => false))
 
   // A parte de segredo não tem o que clicar, nem por engano.
   expect(comPartes.map((um) => paraMostrarAParte(um, { para: 'todos' }, 'anotacoes', new Map()))).toEqual(comPartes.map(() => null))

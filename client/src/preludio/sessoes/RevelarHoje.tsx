@@ -10,7 +10,7 @@ import { TrazerDaLixeira } from '../enciclopedia/TrazerDaLixeira'
 import { usePreludio } from '../estado/preludio'
 import { useEscolhaNoQuadro } from '../quadro/quadroAtivo'
 import { useContasDoJogo, type ContaDoJogo } from '../revelar/contas'
-import { aQuem, bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
+import { aQuem, bloqueioDoVerbete, estadoEmTexto, rotuloDoAjuste, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
 import { CitadosSemNome, useNomesSemLink } from '../revelar/CitadosSemNome'
 import { useCartoesDaSessao } from './cartoesDaSessao'
 import { LerOCartao } from './LerOCartao'
@@ -54,11 +54,6 @@ function textoDaSituacao(situacao: SituacaoDoItem, para: ParaQuem | null, contas
     return `${agora}${situacao.emParte ? ', em parte' : ''}`
   }
   return para === null ? 'Oculto' : `Oculto. O que você mostrar chega ${aQuem(para, contas)}`
-}
-
-/** O botão do público diferente diz o que muda: "Revelar a todos", "Revelar só a Ana". */
-function rotuloDoAjuste(para: ParaQuem, contas: readonly ContaDoJogo[]): string {
-  return para === 'todos' ? 'Revelar a todos' : `Revelar só ${aQuem(para, contas)}`
 }
 
 const SEM_PUBLICO = 'Escolha para quem revelar.'
