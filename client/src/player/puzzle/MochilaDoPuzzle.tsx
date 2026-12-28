@@ -65,6 +65,7 @@ export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila
                 data-vaga={vaga.vagaId}
                 aria-pressed={escolhida === vaga.vagaId}
                 aria-label={vaga.quantidade > 1 ? `${vaga.nome}, ${vaga.quantidade}` : vaga.nome}
+                title={vaga.nome}
                 onPointerDown={(evento) => onApertar(evento, vaga.vagaId, desenho)}
                 // `detail` 0 = Enter ou Espaço: aí o foco segue para o primeiro encaixe que aceita.
                 onClick={(evento) => onEscolher(vaga.vagaId, evento.detail === 0)}

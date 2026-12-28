@@ -328,8 +328,9 @@
   gap: 8px;
 }
 
+/* Mais alta que larga: embaixo da imagem cabe o nome em duas linhas. */
 .tpz-vaga {
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
   min-width: 0;
 }
 
@@ -395,9 +396,12 @@
 
 .tpz-item__nome {
   max-width: 100%;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   pointer-events: none;
 }
 

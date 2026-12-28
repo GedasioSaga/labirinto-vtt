@@ -1,7 +1,7 @@
 import { startTransition, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import type { ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { escolherImagemDoItem, imagemDoItemDoBlob } from '../../lib/imagemDoItem'
-import { cartaoCasa, grupoCasa, naOrdem, placaQueEntra, type CartaoDoPuzzle, type GrupoDePecas, type OrdemDosPuzzles } from '../../puzzles/acervo/agrupar'
+import { cartaoCasa, grupoCasa, naOrdem, pecasQueCasam, placaQueEntra, type CartaoDoPuzzle, type GrupoDePecas, type OrdemDosPuzzles, type PecaAchada } from '../../puzzles/acervo/agrupar'
 import type { PecaAPor } from '../../puzzles/acervo/espalhar'
 import type { FichaComMochila } from '../../puzzles/acervo/ondeEsta'
 import { urlDaPeca } from '../../puzzles/arte/pecas'
@@ -12,6 +12,7 @@ import { useAcervoDePuzzlesStore } from '../../stores/acervoDePuzzlesStore'
 import { useArrastoDoAcervoDeItens, type Avaliacao } from '../arrastoDoAcervoDeItens'
 import { CampoDeBusca, ehAtalhoDaBusca, palavrasDaBusca } from '../BuscaDoAcervoDeItens'
 import type { AcervoDeItensPanelProps } from '../AcervoDeItensPanel'
+import { Botao } from '../grimorio/Botao'
 import { ChevronDownIcon } from '../icons'
 import { ItemDoCatalogoDialog } from '../ItemDoCatalogoDialog'
 import { ArteDoPuzzle } from './ArteDoPuzzle'
@@ -47,6 +48,8 @@ const SEM_ALVO: Avaliacao = { t: 'ja-esta', texto: '' }
 const nada = () => undefined
 /** Quantos cartões cada parte desenha de saída: os outros entram em seguida, sem travar a abertura (60 puzzles davam 0,3 s). */
 const PRIMEIROS_CARTOES = 8
+/** Quantas peças a busca mostra de saída, para os puzzles não irem parar longe; as outras entram no botão. */
+const PRIMEIRAS_PECAS = 8
 
 export function AcervoDePuzzlesPanel({ alvos, onDar, onErro, onSoltarNoMapa, onPorNoCentro, fichas, onPorPecas }: AcervoDePuzzlesPanelProps) {
   const tituloId = useId()
@@ -215,10 +218,16 @@ function Lista({ puzzles, palavras, busca, ordem, buscando, lendoMapas, acoes, f
           { titulo: 'Peças sem puzzle', cartoes: orfaos },
         ]
       : [{ titulo: 'Seus puzzles', cartoes: que([...puzzles.montados, ...puzzles.orfaos]) }]
-  const achados = montados.length + semPeca.length + orfaos.length + prontos.length
-  const pecasAchadas = grupos.reduce((soma, { pecas, desenhos }) => soma + pecas.length + desenhos.length, 0)
+  const puzzlesAchados = [...montados, ...semPeca, ...orfaos, ...prontos]
+  // Quem busca uma peça quer a peça: as que casam vêm soltas, antes dos puzzles, e cada uma sai uma vez. Do grupo sobram os desenhos ainda fora do acervo.
+  const deVarios = !buscando ? [] : grupos.flatMap((grupo) => grupo.pecas.map((peca) => ({ peca, de: grupo.nome })))
+  const idsDeVarios = new Set(deVarios.map(({ peca }) => peca.itemId))
+  const pecas = [...pecasQueCasam(puzzlesAchados, palavras).filter(({ peca }) => !idsDeVarios.has(peca.itemId)), ...deVarios]
+  const gruposNaLista = !buscando ? grupos : grupos.flatMap((grupo) => (grupo.desenhos.length === 0 ? [] : [{ ...grupo, pecas: [] }]))
+  const pecasAchadas = pecas.length + gruposNaLista.reduce((soma, { desenhos }) => soma + desenhos.length, 0)
   const nadaSeu = puzzles.montados.length + puzzles.orfaos.length + puzzles.semPeca.length === 0
-  const resultado = !buscando ? '' : achados + pecasAchadas === 0 ? `Nada com “${busca.trim()}”.` : [contar(achados, 'puzzle', 'puzzles'), ...(pecasAchadas === 0 ? [] : [contar(pecasAchadas, 'peça de vários puzzles', 'peças de vários puzzles')])].join(' e ')
+  const contas = [...(pecasAchadas === 0 ? [] : [contar(pecasAchadas, 'peça', 'peças')]), ...(puzzlesAchados.length === 0 ? [] : [contar(puzzlesAchados.length, 'puzzle', 'puzzles')])]
+  const resultado = !buscando ? '' : contas.length === 0 ? `Nada com “${busca.trim()}”.` : contas.join(' e ')
   const prontosARecolher = buscando ? [] : prontosSemPeca
 
   return (
@@ -228,6 +237,7 @@ function Lista({ puzzles, palavras, busca, ordem, buscando, lendoMapas, acoes, f
         {resultado}
       </p>
       {nadaSeu && !buscando && <p className="gr-nota">Nenhum puzzle montado ainda. Escolha uma arte em “Prontos para usar” e toque em “Abrir o puzzle”.</p>}
+      {pecas.length > 0 && <PecasAchadas key={busca} pecas={pecas} acoes={acoes} />}
       {secoes.map(({ titulo, cartoes }) => (
         <Secao key={titulo} titulo={titulo}>
           {cartoes.length === 0 ? null : <Cartoes cartoes={cartoes} focoNo={focoNo} />}
@@ -252,9 +262,28 @@ function Lista({ puzzles, palavras, busca, ordem, buscando, lendoMapas, acoes, f
         )}
       </Secao>
       <Secao titulo="Peças que servem a vários puzzles">
-        {grupos.length === 0 ? null : grupos.map((grupo) => <Grupo key={grupo.id} grupo={grupo} aberto={buscando} acoes={acoes} onErro={onErro} />)}
+        {gruposNaLista.length === 0 ? null : gruposNaLista.map((grupo) => <Grupo key={grupo.id} grupo={grupo} aberto={buscando} acoes={acoes} onErro={onErro} />)}
       </Secao>
     </>
+  )
+}
+
+function PecasAchadas({ pecas, acoes }: { pecas: readonly PecaAchada[]; acoes: AcoesDaPeca }) {
+  const [todas, setTodas] = useState(false)
+  const sobram = todas ? 0 : pecas.length - PRIMEIRAS_PECAS
+  return (
+    <Secao titulo="Peças">
+      <ul className="pza-pecas">
+        {(todas ? pecas : pecas.slice(0, PRIMEIRAS_PECAS)).map(({ peca, de }) => (
+          <PecaNaLinha key={peca.itemId} peca={peca} de={de} acoes={acoes} />
+        ))}
+      </ul>
+      {sobram > 0 && (
+        <Botao tamanho="p" variante="fantasma" onClick={() => setTodas(true)}>
+          Mostrar mais {contar(sobram, 'peça', 'peças')}
+        </Botao>
+      )}
+    </Secao>
   )
 }
 
