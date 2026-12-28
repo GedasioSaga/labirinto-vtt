@@ -4,7 +4,7 @@ import { lisa } from '../apoioDasReferencias'
 import { ALUMINIO, noAparelho, PLASTICO_ESCURO } from '../apoioDosAparelhos'
 import { bloco, pilhaNoLugar } from '../apoioDosBlocos'
 import { caixa, capsula, elipse, poligono, uniao } from '../formas'
-import { aparelho, caixaDoTelefone, fioEnrolado, monofone, telefone } from '../telefoneDeMesa'
+import { aparelho, fioEnrolado, monofone, telefone } from '../telefoneDeMesa'
 import type { VersoesDesenhadas } from '.'
 
 export const versoesDoTelefoneDeMesa = {

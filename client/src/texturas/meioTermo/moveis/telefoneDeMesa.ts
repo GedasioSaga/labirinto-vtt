@@ -9,7 +9,7 @@ import { AMBAR_LED, noAparelho, PLASTICO_ESCURO, porFio, porLed } from './apoioD
 import { PAPEL_BRANCO } from './apoioDaDelegacia'
 import { bloco, pilhaNoLugar } from './apoioDosBlocos'
 import type { ContextoDoMovel, MontarMovel } from './contexto'
-import { caixa, capsula, elipse, poligono, type Forma, type Ponto } from './formas'
+import { capsula, elipse, poligono, type Forma, type Ponto } from './formas'
 import type { Cena } from './motor'
 import type { Fatiador } from './pilhaDeFatias'
 
@@ -37,7 +37,7 @@ export function fioEnrolado(f: Fatiador, de: Ponto, ate: Ponto, k: number, semen
   porFio(f, pontos, k, semente)
 }
 
-export const caixaDoTelefone = (k: number): Forma => poligono([[-10 * k, -11 * k], [11 * k, -11 * k], [12 * k, 11.4 * k], [-11 * k, 11.4 * k]])
+const caixaDoTelefone = (k: number): Forma => poligono([[-10 * k, -11 * k], [11 * k, -11 * k], [12 * k, 11.4 * k], [-11 * k, 11.4 * k]])
 
 /** A caixa com o visor, as teclas e a luz de chamada. */
 export function aparelho(f: Fatiador, k: number, caixaDaCor: Rgb, tocando: boolean): void {
