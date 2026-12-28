@@ -55,7 +55,7 @@ export function GuardarNoPreludio({ tokenId, aoClicar, ref }: GuardarNoPreludioP
       </div>
       <Botao
         ref={ref}
-        variante="fantasma"
+        variante="latao"
         tamanho="p"
         disabled={guardando}
         onClick={umClique(() => {
