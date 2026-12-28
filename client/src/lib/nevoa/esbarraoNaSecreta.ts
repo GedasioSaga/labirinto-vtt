@@ -6,6 +6,7 @@
  */
 import type { RegionPoint, Wall } from '../../types/map'
 import { moveCrossesWall } from '../collision'
+import { distanceToWall } from '../doorReach'
 import { dentroDaReta, type WallLine } from './paredesDaPortaSecreta'
 
 /**
@@ -38,15 +39,26 @@ function primeiraNoCaminho(paredes: readonly Wall[], caminho: readonly RegionPoi
   return undefined
 }
 
+/** A das `paredes` que chega mais perto do `caminho`, contando as pontas dos dois. */
+function maisPertoDoCaminho(paredes: readonly Wall[], caminho: readonly RegionPoint[]): Wall | undefined {
+  const distancia = (w: Wall): number => {
+    const pontas = [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]
+    const aosTrechos = caminho.slice(1).flatMap((ate, i) => pontas.map((p) => distanceToWall(p, { x1: caminho[i].x, y1: caminho[i].y, x2: ate.x, y2: ate.y })))
+    return Math.min(...caminho.map((p) => distanceToWall(p, w)), ...aosTrechos)
+  }
+  return [...paredes].sort((a, b) => distancia(a) - distancia(b))[0]
+}
+
 /**
  * Das paredes `daSala` secreta fechada, a que segurou o passo no `caminho`: das que o seguram sozinhas
  * (`segura`), a primeira. O carro para com a frente nela, antes de o meio cruzar; e a quina em que duas se emendam segura sem que
- * nenhuma segure sozinha: aí vale a primeira que o caminho cruza. `folga`: até onde, em px, a parede ainda alcança quem anda.
+ * nenhuma segure sozinha: aí vale a primeira que o caminho cruza e, na quina aberta, em que ele passa entre as duas, a mais perto
+ * dele. `folga`: até onde, em px, a parede ainda alcança quem anda.
  */
 export function aQueSegurou(daSala: readonly Wall[], caminho: readonly RegionPoint[], folga: number, segura: (w: Wall) => boolean): Wall | undefined {
   const [xs, ys] = [caminho.map((p) => p.x), caminho.map((p) => p.y)]
   const [minX, maxX, minY, maxY] = [Math.min(...xs) - folga, Math.max(...xs) + folga, Math.min(...ys) - folga, Math.max(...ys) + folga]
   const perto = daSala.filter((w) => Math.max(w.x1, w.x2) >= minX && Math.min(w.x1, w.x2) <= maxX && Math.max(w.y1, w.y2) >= minY && Math.min(w.y1, w.y2) <= maxY)
   const sozinhas = perto.filter(segura)
-  return primeiraNoCaminho(sozinhas, caminho) ?? sozinhas[0] ?? primeiraNoCaminho(perto, caminho)
+  return primeiraNoCaminho(sozinhas, caminho) ?? sozinhas[0] ?? primeiraNoCaminho(perto, caminho) ?? maisPertoDoCaminho(perto, caminho)
 }

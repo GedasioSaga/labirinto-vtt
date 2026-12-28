@@ -137,6 +137,7 @@ export const arrombou = (portas: number) => (portas === 1 ? 'Arrombou a porta.' 
 export const SEM_VIDA = 'sem ficha com vida'
 /** A bala bateu numa parede antes da mira: o motivo e o botão que resolve, na carta do mestre. */
 export const parouNaParede = (n: number) => `A bala parou numa parede, a ${casas(n)} do canhão.`
+export const PASSOU_POR_ESCONDIDA = 'A bala passou por uma parede que os jogadores não conhecem.'
 export const PASSAR_POR_CIMA = 'Passar por cima das paredes'
 export const DICA_DE_PASSAR = 'Vale para os próximos tiros deste canhão.'
 export const JA_PASSA_POR_CIMA = 'Os próximos tiros deste canhão passam por cima das paredes.'
