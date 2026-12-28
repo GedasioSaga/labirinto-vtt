@@ -11,8 +11,10 @@ import type { Era, Evento, Quando, Tempo, Verbete } from './tipos'
  *   sem ela, vale a da era, depois a da sessão de onde veio; sem nenhuma, a
  *   linha "Sem campanha". Nenhum evento some: o que não tem era desta linha
  *   (sem data, era apagada) fica na bandeja.
- * - Dentro de um ano, a ordem é a da lista de eventos: mover é tirar e pôr de
- *   novo na lista, sem campo de ordem.
+ * - Dentro de um ano, a ordem é a da data (`compararNoAno`), na Lista e na
+ *   faixa: o "só ano" antes do mês 1, o "mês sem dia" antes do dia 1. Com a
+ *   mesma data vale a ordem da lista de eventos: mover é tirar e pôr de novo
+ *   nela, sem campo de ordem.
  */
 
 /** A linha "Sem campanha": eras e eventos de antes do E3c, sem campanha nenhuma. */
@@ -76,17 +78,27 @@ export function campanhaParaAbrir(tempo: Tempo, campanhas: readonly { readonly i
   return melhor?.[0] ?? SEM_CAMPANHA
 }
 
-/** Os eventos em que o verbete está, na ordem da linha (era, ano, lista); os sem data no fim. */
+// ─── A ordem ─────────────────────────────────────────────────────────────────
+
+type DataNoAno = Pick<Quando, 'mes' | 'dia'>
+
+/** A ordem de duas datas do MESMO ano, a mesma da régua da faixa. Zero = a mesma data: vale a ordem da lista. */
+export function compararNoAno(a: DataNoAno, b: DataNoAno): number {
+  return (a.mes ?? 0) - (b.mes ?? 0) || (a.dia ?? 0) - (b.dia ?? 0)
+}
+
+/** Os eventos em que o verbete está, na ordem da linha (era, data, lista); os sem data no fim. */
 export function eventosDoVerbete(tempo: Tempo, verbeteId: string): Evento[] {
   const ordemDaEra = new Map(tempo.eras.map((era, indice) => [era.id, indice]))
   const ordem = (evento: Evento) => ordemDaEra.get(evento.quando.era) ?? tempo.eras.length
-  return tempo.eventos.filter((evento) => evento.verbetes.includes(verbeteId)).sort((a, b) => ordem(a) - ordem(b) || a.quando.ano - b.quando.ano)
+  return tempo.eventos.filter((evento) => evento.verbetes.includes(verbeteId)).sort((a, b) => ordem(a) - ordem(b) || a.quando.ano - b.quando.ano || compararNoAno(a.quando, b.quando))
 }
 
 // ─── A linha de uma campanha ─────────────────────────────────────────────────
 
 export interface AnoDaLinha {
   readonly ano: number
+  /** Na ordem da data; com a mesma data, na ordem da lista. */
   readonly eventos: readonly Evento[]
 }
 
@@ -100,7 +112,7 @@ export interface LinhaDaCampanha {
   readonly eras: readonly EraDaLinha[]
   /** Sem data desta linha (vindos das sessões, ou de era apagada), na ordem da lista. */
   readonly bandeja: readonly Evento[]
-  /** Os eventos com data, na ordem da tela: era, ano e lista. */
+  /** Os eventos com data, na ordem da tela: era, ano, mês, dia e lista. */
   readonly emOrdem: readonly Evento[]
   /** Segredos que a tela não está mostrando. */
   readonly escondidos: number
@@ -114,7 +126,7 @@ export function linhaDaCampanha(tempo: Tempo, campanha: string, campanhaDaSessao
   const porEra = eras.map((era): EraDaLinha => {
     const daEra = visiveis.filter((evento) => evento.quando.era === era.id)
     const anos = [...new Set(daEra.map((evento) => evento.quando.ano))].sort((a, b) => a - b)
-    return { era, anos: anos.map((ano) => ({ ano, eventos: daEra.filter((evento) => evento.quando.ano === ano) })) }
+    return { era, anos: anos.map((ano) => ({ ano, eventos: daEra.filter((evento) => evento.quando.ano === ano).sort((a, b) => compararNoAno(a.quando, b.quando)) })) }
   })
   return {
     eras: porEra,
@@ -159,8 +171,22 @@ function mesmaLista(a: readonly Evento[], b: readonly Evento[]): boolean {
 }
 
 /**
+ * As posições em que o evento pode cair num ano (contadas sem ele): entre os de
+ * mesma data, porque quem manda na ordem é a data. Noutro ano ele chega sem mês
+ * nem dia, e fica no começo.
+ */
+export function vagaNoAno(linha: LinhaDaCampanha, evento: Evento, era: string, ano: number): { readonly de: number; readonly ate: number } {
+  const data: DataNoAno = evento.quando.era === era && evento.quando.ano === ano ? evento.quando : {}
+  const doAno = linha.eras.find((uma) => uma.era.id === era)?.anos.find((um) => um.ano === ano)?.eventos ?? []
+  const lados = doAno.filter((outro) => outro.id !== evento.id).map((outro) => compararNoAno(outro.quando, data))
+  const de = lados.filter((lado) => lado < 0).length
+  return { de, ate: de + lados.filter((lado) => lado === 0).length }
+}
+
+/**
  * Leva o evento ao destino, na linha da `campanha`. Mudar de ano tira o mês e
- * o dia; voltar à bandeja tira a data. Nada muda = o mesmo `tempo` (a loja não grava).
+ * o dia; voltar à bandeja tira a data. Nada muda = o mesmo `tempo` (a loja não
+ * grava): no mesmo ano, só a ordem entre os de mesma data aparece na tela.
  */
 export function comEventoMovido(tempo: Tempo, eventoId: string, destino: DestinoDoEvento, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo {
   const atual = tempo.eventos.find((evento) => evento.id === eventoId)
@@ -174,26 +200,34 @@ export function comEventoMovido(tempo: Tempo, eventoId: string, destino: Destino
   const movido = naCampanha(mudouDeAno ? { ...atual, quando: quandoEm(atual.quando, destino.era, destino.ano) } : atual, campanha)
   const doAno = (outro: Evento) => outro.quando.era === destino.era && outro.quando.ano === destino.ano && campanhaDoEvento(outro, tempo.eras, campanhaDaSessao) === campanha
   const eventos = inserirNoAno(resto, movido, destino.antesDe, doAno)
-  return movido === atual && mesmaLista(eventos, tempo.eventos) ? tempo : { ...tempo, eventos }
+  const daMesmaData = (lista: readonly Evento[]) => lista.filter((outro) => doAno(outro) && compararNoAno(outro.quando, movido.quando) === 0)
+  return movido === atual && mesmaLista(daMesmaData(eventos), daMesmaData(tempo.eventos)) ? tempo : { ...tempo, eventos }
 }
 
 /**
- * Alt+↑/↓ na alça: troca de lugar com o vizinho do mesmo ano, ou passa para o
- * ano do lado (no fim dele subindo, no começo descendo). `null` = já é o
- * primeiro (ou o último), ou o evento não tem data nesta linha.
+ * Alt+↑/↓ na alça: troca de lugar com o vizinho de mesma data, ou passa para o
+ * ano do lado, onde fica sem mês nem dia. Quem só tem ano, ao descer, pula os
+ * de data maior do ano dele. `'ponta'` = já é o primeiro (ou o último), ou o
+ * evento não tem data nesta linha; `'data'` = passar pelo vizinho seria
+ * contra a data.
  */
-export function comEventoNaTecla(tempo: Tempo, eventoId: string, direcao: -1 | 1, linha: LinhaDaCampanha, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo | null {
+export function comEventoNaTecla(tempo: Tempo, eventoId: string, direcao: -1 | 1, linha: LinhaDaCampanha, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo | 'ponta' | 'data' {
   const indice = linha.emOrdem.findIndex((evento) => evento.id === eventoId)
   const evento = linha.emOrdem[indice]
   const vizinho = linha.emOrdem[indice + direcao]
-  if (indice === -1 || evento === undefined || vizinho === undefined) return null
-  if (vizinho.quando.era !== evento.quando.era || vizinho.quando.ano !== evento.quando.ano) {
-    return comEventoMovido(tempo, eventoId, { t: 'ano', era: vizinho.quando.era, ano: vizinho.quando.ano, antesDe: direcao > 0 ? vizinho.id : null }, campanha, campanhaDaSessao)
+  if (indice === -1 || evento === undefined || vizinho === undefined) return 'ponta'
+  const doMesmoAno = (outro: Evento) => outro.quando.era === evento.quando.era && outro.quando.ano === evento.quando.ano
+  const aoAnoDe = (outro: Evento) => comEventoMovido(tempo, eventoId, { t: 'ano', era: outro.quando.era, ano: outro.quando.ano, antesDe: direcao > 0 ? outro.id : null }, campanha, campanhaDaSessao)
+  if (!doMesmoAno(vizinho)) return aoAnoDe(vizinho)
+  if (compararNoAno(vizinho.quando, evento.quando) !== 0) {
+    // Mudar de ano tira o mês e o dia: só anda assim quem não tem o que perder.
+    const seguinte = evento.quando.mes === undefined ? linha.emOrdem.slice(indice + 1).find((outro) => !doMesmoAno(outro)) : undefined
+    return seguinte === undefined ? 'data' : aoAnoDe(seguinte)
   }
   const eventos = [...tempo.eventos]
   const daqui = eventos.findIndex((um) => um.id === evento.id)
   const dali = eventos.findIndex((um) => um.id === vizinho.id)
-  if (daqui === -1 || dali === -1) return null
+  if (daqui === -1 || dali === -1) return 'ponta'
   eventos[daqui] = vizinho
   eventos[dali] = evento
   return { ...tempo, eventos }
@@ -225,9 +259,9 @@ function quandoDosDados(antes: Quando | undefined, dados: DadosDoEvento): Quando
 }
 
 /**
- * Cria (id novo) ou troca o evento. Data nova: o evento vai para o ano, antes
- * do primeiro de mês maior, ou de dia maior no mesmo mês (sem mês, no fim do
- * ano); sem data, para o fim da bandeja. Sem mudar a data, ele fica onde estava.
+ * Cria (id novo) ou troca o evento. Data nova: ele fica depois dos que já têm
+ * a mesma data (o resto da ordem é da leitura); sem data, vai para o fim da
+ * bandeja. Sem mudar a data, ele fica onde estava.
  */
 export function comEventoSalvo(tempo: Tempo, id: string, dados: DadosDoEvento, campanha: string, campanhaDaSessao: CampanhaDaSessao): Tempo {
   const antes = tempo.eventos.find((evento) => evento.id === id)
@@ -240,10 +274,7 @@ export function comEventoSalvo(tempo: Tempo, id: string, dados: DadosDoEvento, c
   const resto = tempo.eventos.filter((outro) => outro.id !== id)
   if (quando.era === '') return { ...tempo, eventos: [...resto, evento] }
   const doAno = (outro: Evento) => outro.quando.era === quando.era && outro.quando.ano === quando.ano && campanhaDoEvento(outro, tempo.eras, campanhaDaSessao) === campanha
-  const { mes, dia } = quando
-  const vemDepois = (outro: Quando) => mes !== undefined && ((outro.mes ?? 0) > mes || (outro.mes === mes && dia !== undefined && (outro.dia ?? 0) > dia))
-  const depois = resto.find((outro) => doAno(outro) && vemDepois(outro.quando))
-  return { ...tempo, eventos: inserirNoAno(resto, evento, depois?.id ?? null, doAno) }
+  return { ...tempo, eventos: inserirNoAno(resto, evento, null, doAno) }
 }
 
 /** Até onde a faixa do tempo mostra a data (o zoom dela): no de eras e no de anos, só o ano. */
