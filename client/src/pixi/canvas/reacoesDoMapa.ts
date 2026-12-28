@@ -451,8 +451,15 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
       aplicarOlhoDoTerreno()
     },
   )
-  // VISTA DOS MÓVEIS (Meio-Termo): trocar a vista da cena não toca em `map.props`; os móveis repintam com ela.
-  const unsubscribeVistaDosMoveis = useMapStore.subscribe((state) => state.map.vistaDosMoveis, () => ctx.redrawProps())
+  // VISTA DOS MÓVEIS (Meio-Termo): trocar a vista da cena não toca em `map.props`; os móveis repintam com ela, e o selo
+  // de cada um sobe junto (`regras/topoDoObjeto.ts`).
+  const unsubscribeVistaDosMoveis = useMapStore.subscribe(
+    (state) => state.map.vistaDosMoveis,
+    () => {
+      ctx.redrawProps()
+      ctx.redrawShapes()
+    },
+  )
   // ESTILO DO MAPA (Atual, Simples, Desenhado): trocar no seletor, desfazer, ou
   // abrir outra cena repinta tudo; as camadas passam pelo portão do estilo
   // (`ShapesSnapshot.estilo`) e o barranco compara o estilo dele.

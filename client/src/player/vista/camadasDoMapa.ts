@@ -489,7 +489,7 @@ export function criarCamadasDoMapa(
     const props = visibleProps(map.props, map.hiddenLayers)
     const aVista = naFolhagem === null ? props : props.filter((p) => !naFolhagem(p))
     const cofresAbertos = cofresAbertosAVista(aVista, vision)
-    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(aVista, vision, k), k, cofresAbertos)
+    scene.selosDosObjetosCount = scene.selosDosObjetos.desenhar(selosDosObjetos(aVista, vision, k, { vistaDosMoveis: map.vistaDosMoveis, pinos: visiblePins(map.pins ?? [], map.hiddenLayers) }), k, cofresAbertos)
     const el = containerRef.current
     const abertos = String(cofresAbertos.length)
     if (el && el.dataset.cofresAbertos !== abertos) el.dataset.cofresAbertos = abertos

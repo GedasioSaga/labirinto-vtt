@@ -195,6 +195,8 @@ export function pinForPlayer(
   if (pin.escadaId !== undefined) forPlayer.escadaId = pin.escadaId
   // O objeto em que o desafio está: o selo só sai com ele (`objetoChega`), e é por ele que a tela mede o alcance pela beira.
   if (pin.objetoId !== undefined) forPlayer.objetoId = pin.objetoId
+  // O topo do desenho dele: o selo dela fica acima do objeto, como o do mestre. Sai do objeto que ela já recebe.
+  if (pin.kind === 'minigame' && typeof pin.topoDoObjeto === 'number' && Number.isFinite(pin.topoDoObjeto)) forPlayer.topoDoObjeto = pin.topoDoObjeto
   // Pino trancado MUDO: a marca vai, para o cartão não oferecer "Pedir ao
   // mestre" que o host recusaria. Em qualquer outro modo ela não diz nada e
   // fica de fora (sobra de quando o pino era trancado).
