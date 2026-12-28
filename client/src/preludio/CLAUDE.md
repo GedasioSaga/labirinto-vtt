@@ -6,7 +6,7 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`), painel ao lado do mapa (`aoLado
 - `estado/preludio.ts`: a loja (verbetes, campanhas, o `Lugar` aberto, o salvar automático). Está perto do teto de 1.000 linhas: assunto novo nasce em arquivo próprio (`estado/ligacoes.ts`, `estado/teia.ts`).
 - Duas janelas mudam o mesmo verbete ao mesmo tempo (a do Prelúdio e o Livro do mestre). Verbete e linha do tempo gravam por `estado/gravarJunto.ts`: relê o disco sob a trava, junta campo por campo (`lib/preparo/juntarMudancas.ts`) e só então grava. Nunca grave por cima o objeto inteiro da memória. O mesmo campo mudado nas duas fica com quem grava por último; o mesmo parágrafo de um texto fica com as DUAS versões (`lib/preparo/juntarTextos.ts`), com aviso (`AvisoDasDuasVersoes.tsx`): texto escrito nunca some calado.
 - O editor de texto acompanha a memória (`editor/textoQueVeioDeFora.ts`): o que chega de outra tela entra no texto que está à vista. Editor novo com estado próprio precisa fazer o mesmo, senão a tecla seguinte grava o velho por cima.
-- `enciclopedia/`, `escrita/`, `sessoes/`, `quadro/` (tldraw), `tempo/` (linha do tempo), `teia/`, `fluxo/`, `parede/` (vista e gestos que a Teia e o Fluxo dividem), `revelar/`, `mesa/`, `janela/`, `aoLado/`.
+- `enciclopedia/`, `escrita/`, `sessoes/`, `quadro/` (tldraw), `tempo/` (linha do tempo), `teia/`, `fluxo/`, `parede/` (vista e gestos que a Teia, o Fluxo e a faixa do tempo dividem; a vista guardada leva o tamanho da parede, para reabrir certo noutra largura), `revelar/`, `mesa/`, `janela/`, `aoLado/`.
 - Página nova do Prelúdio: um `Lugar` em `estado/preludio.ts` (`mesmoLugar`, `lugarDeCima`, `verbeteDoLugar`), o nome dele em `rotuloDe` (`trilha.ts`), a tela em `Palco.tsx` (que a tela cheia, a janela e o painel dividem), a leitura em `estado/lugar.ts` (sem ela não compila, e a página não iria de uma tela para a outra) e o item em `Lado.tsx`. A lista de sessões cresce: o que é para ser achado fica acima dela.
 
 ## As ligações (25/12/2026)
@@ -15,7 +15,12 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`), painel ao lado do mapa (`aoLado
 - `segredo` = só do mestre. Mesmo a ligação revelada não vai à mesa nesta etapa: `montarPreludioDaMesa` não passa `ligacoes` (provas em `lib/preparo/teia.test.ts` e `mesa/nemONomeChega.test.ts`).
 
 ## A linha do tempo
-- Em "Todas" abre a campanha que tem conteúdo (`campanhaParaAbrir`). O primeiro evento cria a era "Era atual". O verbete chega nela pelo bloco "Na linha do tempo" (`tempo/pedidoNaLinha.ts`: o pedido vale uma abertura).
+- Em "Todas" abre a campanha que tem conteúdo (`campanhaParaAbrir`). O primeiro evento cria a era "Era atual". O verbete chega nela pelo bloco "Na linha do tempo" (`tempo/pedidoNaLinha.ts`: o pedido vale uma abertura). Quem abre a linha de outra página usa `tempo/irNaLinha.ts`, que pergunta pelo rascunho antes de deixar o pedido.
+- Duas vistas dos MESMOS eventos (27/12/2026): a Faixa (`FaixaDoTempo.tsx`, a que abre) e a Lista. A faixa não guarda nada em `tempo.json`: data vira lugar e lugar vira data em `lib/preparo/faixaDoTempo.ts` (puro), e quem muda o tempo é `LinhaDoTempo.tsx`, por `mudarLinhaDoTempo`. `Tempo.faixas` e `Evento.faixa` são campos antigos, sem uso: cada linha separada chama-se "trilha".
+- Arrastar na faixa muda SÓ a data (`comDataNova`), até onde o zoom mostra: ano, mês ou dia (`nivelDaVista`). Soltar na mesma data daquele zoom não apaga o mês e o dia que não aparecem. Quem é do evento nunca muda por arrasto.
+- `controleDaFaixa.ts` estende `ControleDaVista` e mexe no DOM: lugar das peças, "+N", régua, Tab. O `hidden` e o `tabIndex` da peça são dele, nunca do React. As medidas da régua e da peça estão ali e em `faixa.css`: mude nos dois.
+- O evento abre numa gaveta por cima da faixa (`GavetaDoEvento.tsx`), com o formulário de sempre. Evento por salvar segura o arrasto, a troca de vista e a outra peça (`rascunhoSeguraAPagina`).
+- O hoje do mapa (`hojeDoMapa.ts`) vem das lojas do editor ou, na janela própria, do `estado.hoje` do fio. Só aparece na linha da campanha do mapa aberto, e é do mestre: nada de tempo, trilha ou hoje entra em `net/`, `player/` ou `montarPreludioDaMesa` (isca em `mesa/nemONomeChega.test.ts`).
 
 ## A Teia (`teia/`)
 - Quem está na parede: quem tem ligação ou lugar guardado (`lib/preparo/teia.ts`, `montarTeia`). O lugar de cada rosto é de `lib/preparo/posicoesDaTeia.ts` (sem sorteio; quem já tem lugar não sai) e fica em `preparo/teia.json`, no campo `posicoes`; as do Grimório (`porEscopo`) são o ponto de partida e a reimportação não toca nas nossas.
