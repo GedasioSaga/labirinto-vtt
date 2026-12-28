@@ -579,5 +579,27 @@ describe('o relógio do trem', () => {
     aToda()
     tiques(60)
     expect.soft([vivo().estado.v, vivo().porque]).toEqual([0, 'outro-trem'])
+
+    // O aviso a quem está no trilho: uma `vez` por chegada, só à ficha de jogadora, e o trem que parou por ela avisa de novo ao partir.
+    const vezes = new Map<number, string>()
+    const largar = useTrensStore.subscribe(({ aviso }) => aviso?.fichas.forEach((f) => vezes.set(f.vez, f.tokenId)))
+    const chega = (t: Token, jeito: Partial<Trem> = {}): string[] => {
+      vezes.clear()
+      abrir(patio([t], { trem: { aviso: { antesS: 2, tremor: 60 }, ...jeito } }))
+      aToda()
+      tiques(50)
+      return [...vezes.values()]
+    }
+    const daMesa: Token = { ...naLinha('bia'), playerCharacter: true }
+    expect.soft(chega(daMesa)).toEqual(['bia'])
+    expect.soft([vivo().estado.v, daFicha('bia')?.x], 'só avisa: o trem parou antes, e ela não saiu do lugar').toEqual([0, daMesa.x])
+    useTrensStore.getState().deixarPassar('t')
+    tiques(10)
+    expect.soft([...vezes.values()], 'partiu de novo para cima dela').toEqual(['bia', 'bia'])
+    expect.soft(chega(naLinha('npc')), 'o NPC').toEqual([])
+    expect.soft(chega({ ...daMesa, hidden: true }), 'a ficha escondida').toEqual([])
+    expect.soft(chega(daMesa, { secret: true }), 'o trem oculto').toEqual([])
+    expect.soft(chega(daMesa, { aviso: undefined }), 'desligado').toEqual([])
+    largar()
   })
 })

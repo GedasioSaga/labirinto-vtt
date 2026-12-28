@@ -55,6 +55,14 @@ export interface TrensNaPagina {
 /** O apito que ela ouviu: de um vagão que vê, ou só a força, sem dizer de onde. */
 export type ApitoNaPagina = { readonly vez: number; readonly n: number } | { readonly vez: number; readonly forca: 1 | 2 | 3 }
 
+/** O trem vem na direção da ficha dela, que está no trilho. `lado`: 0 = de cima, no sentido do relógio; as forças vão de 0 a 100. */
+export interface AvisoDoTremNaPagina {
+  readonly vez: number
+  readonly lado: number
+  readonly tremor: number
+  readonly apito: number
+}
+
 const ATRASO_MS = 260
 /** Mais que isto sem quadro é trem que estava parado: a arrancada não se espalha pela espera inteira. */
 const ESPACO_MAX_MS = 400
@@ -117,6 +125,7 @@ export interface ContextoDoTremNaConexao {
 export function criarTremNaConexao(ctx: ContextoDoTremNaConexao): { despacharTrem: (data: Record<string, unknown>) => void; pedidosDoTrem: Pick<PlayerConnection, 'subirNoTrem' | 'descerDoTrem'> } {
   let abertos: ReturnType<typeof criarTrensNaPagina> | null = null
   let apitos = 0
+  let avisos = 0
   return {
     despacharTrem(data) {
       const msg = parseTremDoMestre(data)
@@ -127,6 +136,9 @@ export function criarTremNaConexao(ctx: ContextoDoTremNaConexao): { despacharTre
       } else if (msg.type === 'trem.apito') {
         apitos += 1
         ctx.setState({ apitoDoTrem: 'n' in msg ? { vez: apitos, n: msg.n } : { vez: apitos, forca: msg.forca } })
+      } else if (msg.type === 'trem.aviso') {
+        avisos += 1
+        ctx.setState({ avisoDoTrem: { vez: avisos, lado: msg.lado, tremor: msg.tremor, apito: msg.apito } })
       } else if (msg.v.length === 0) {
         abertos = null
         if (ctx.state.trens !== undefined) ctx.setState({ trens: undefined })

@@ -2,6 +2,7 @@
  * O SOM DO TREM (28/12/2026): a roda, o motor e o freio do trem mais perto, e o apito. Segue os "Efeitos de sala" de cada um
  * (`somStore`), sem botão novo; a força de cada um está em "Montar". Parado, o trem não faz som.
  */
+import { LADOS } from '../../../regras/ferrovia/aviso'
 import { VELOCIDADE } from '../../../regras/ferrovia/trem'
 import { estaCalado, preferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { quandoOAudioRodar } from '../contexto'
@@ -20,8 +21,8 @@ export interface TremQueSeOuve {
 
 export interface SomDoTrem {
   atualizar: (trem: TremQueSeOuve | null) => void
-  /** `volume`: de 0 a 1, já com a distância. */
-  apitar: (volume: number) => void
+  /** `volume`: de 0 a 1, já com a distância. `lado`: de onde vem (`regras/ferrovia/aviso.ts`); ausente = dos dois ouvidos. */
+  apitar: (volume: number, lado?: number) => void
   destruir: () => void
 }
 
@@ -30,6 +31,8 @@ export const VOLUME_DO_TREM: Readonly<Record<SomDaMaquina, number>> = { roda: 0.
 const PERTO = 4
 const LONGE = 34
 const RAMPA_S = 0.25
+/** O apito que vem de um lado ainda chega ao outro ouvido. */
+const DE_LADO = 0.85
 const SUMIU_S = RAMPA_S * 7
 /** Perde mais que isto, em casas por segundo a cada segundo: está freando. */
 const FREANDO = 0.6
@@ -72,7 +75,7 @@ interface Voz {
   readonly ganho: GainNode
 }
 
-function soar(onda: Float32Array, { ctx, mestre }: { ctx: BaseAudioContext; mestre: AudioNode }, volume: number, laco: boolean): Voz {
+function soar(onda: Float32Array, { ctx, mestre }: { ctx: BaseAudioContext; mestre: AudioNode }, volume: number, laco: boolean, lado?: number): Voz {
   const buffer = ctx.createBuffer(1, onda.length, TAXA_DOS_LACOS)
   buffer.getChannelData(0).set(onda)
   const [fonte, ganho] = [ctx.createBufferSource(), ctx.createGain()]
@@ -80,8 +83,16 @@ function soar(onda: Float32Array, { ctx, mestre }: { ctx: BaseAudioContext; mest
   fonte.loop = laco
   ganho.gain.value = volume
   fonte.connect(ganho)
-  ganho.connect(mestre)
-  fonte.onended = () => ganho.disconnect()
+  const palco = lado === undefined ? null : ctx.createStereoPanner()
+  if (palco !== null && lado !== undefined) {
+    palco.pan.value = Math.sin((lado / LADOS) * 2 * Math.PI) * DE_LADO
+    palco.connect(mestre)
+  }
+  ganho.connect(palco ?? mestre)
+  fonte.onended = () => {
+    ganho.disconnect()
+    palco?.disconnect()
+  }
   fonte.start()
   return { ctx, fonte, ganho }
 }
@@ -139,11 +150,11 @@ export function criarSomDoTrem(): SomDoTrem {
     }
   }
 
-  async function bater(som: 'apito' | 'engate', volume: number): Promise<void> {
+  async function bater(som: 'apito' | 'engate', volume: number, lado?: number): Promise<void> {
     if (volume * daMesa() <= 0) return
     const onda = await somPronto(som)
     const saida = destruido ? null : saidaReal()
-    if (saida !== null) soar(onda, saida, volume * VOLUME_DO_TREM[som] * daMesa(), false)
+    if (saida !== null) soar(onda, saida, volume * VOLUME_DO_TREM[som] * daMesa(), false, lado)
   }
 
   const pararDeOuvirAMesa = useSomStore.subscribe(acertar)
@@ -161,7 +172,7 @@ export function criarSomDoTrem(): SomDoTrem {
       trem = novo
       acertar()
     },
-    apitar: (volume) => void bater('apito', volume),
+    apitar: (volume, lado) => void bater('apito', volume, lado),
     destruir() {
       destruido = true
       pararDeOuvirAMesa()

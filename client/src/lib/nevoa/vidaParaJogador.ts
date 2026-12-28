@@ -114,7 +114,7 @@ export function sobCopaQueEsconde(vista: Pick<PlayerMapView, 'map' | 'vision' | 
 }
 
 /** A onda nascida aqui conta um segredo: sala secreta fechada, zona oculta não revelada a ela ou copa fechada que esconde. */
-function lugarEscondidoDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vista' | 'zonaReveladaAEla'>): (p: RegionPoint) => boolean {
+export function lugarEscondidoDela(e: Pick<EntradaDaVidaParaJogador, 'mapa' | 'vista' | 'zonaReveladaAEla'>): (p: RegionPoint) => boolean {
   const zonas = activeConcealZones(e.mapa).filter((zona) => !e.zonaReveladaAEla(zona.id))
   const naFolhagem = sobCopaQueEsconde(e.vista)
   return (p) => e.vista.closedSecretRooms.some((s) => dentroDoAnel(p, s.points)) || zonas.some((zona) => dentroDoAnel(p, zona.points)) || naFolhagem?.(p) === true

@@ -1,17 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { criarSomDoTrem, type SomDoTrem, volumePelaDistancia } from '../../lib/sons/trem/somDoTrem'
 import type { MapData } from '../../types/map'
-import type { ApitoNaPagina, TrensNaPagina } from '../conexao/tremNaConexao'
+import type { ApitoNaPagina, AvisoDoTremNaPagina, TrensNaPagina } from '../conexao/tremNaConexao'
 
 /**
  * O SOM DO TREM na tela da jogadora (28/12/2026): sem desenho. Ela ouve da ficha dela, e só os vagões que vê. Do apito do mestre em trem que
- * ela não vê chega só a força, em três degraus: nem de que lado, nem de quão longe.
+ * ela não vê chega só a força, em três degraus: nem de que lado, nem de quão longe. O aviso de quem está no trilho apita do lado de onde o
+ * trem vem.
  */
 const APITO_SEM_VER = { 1: 0.12, 2: 0.24, 3: 0.4 } as const
 
 interface Props {
   readonly trens: TrensNaPagina | undefined
   readonly apito: ApitoNaPagina | undefined
+  readonly aviso: AvisoDoTremNaPagina | undefined
   readonly map: MapData | undefined
   readonly minhasFichas: readonly string[]
 }
@@ -32,7 +34,7 @@ function oQueElaOuve(trens: TrensNaPagina, map: MapData, minhas: readonly string
   return (andando.length > 0 ? andando : ouvidos).sort((a, b) => a.longe - b.longe)[0] ?? null
 }
 
-export function SomDoTremDela({ trens, apito, map, minhasFichas }: Props) {
+export function SomDoTremDela({ trens, apito, aviso, map, minhasFichas }: Props) {
   const som = useRef<SomDoTrem | null>(null)
   const agora = useRef({ trens, map, minhasFichas })
   agora.current = { trens, map, minhasFichas }
@@ -69,5 +71,11 @@ export function SomDoTremDela({ trens, apito, map, minhasFichas }: Props) {
     const longe = Math.min(...daVez.tokens.filter((t) => minhas.includes(t.id)).map((f) => Math.hypot(f.x / daVez.grid - vagao.x, f.y / daVez.grid - vagao.y)))
     som.current?.apitar(Math.max(APITO_SEM_VER[1], volumePelaDistancia(longe)) * ((vistos.cara(apito.n)?.apito ?? 0) / 100))
   }, [apito])
+  const avisou = useRef(aviso?.vez)
+  useEffect(() => {
+    if (aviso === undefined || aviso.vez === avisou.current) return
+    avisou.current = aviso.vez
+    som.current?.apitar(aviso.apito / 100, aviso.lado)
+  }, [aviso])
   return null
 }

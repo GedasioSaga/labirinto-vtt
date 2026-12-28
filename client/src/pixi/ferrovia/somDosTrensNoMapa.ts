@@ -29,13 +29,21 @@ export function ouvirOsTrens(trensAqui: () => readonly TremVivo[], vista: () => 
     som.atualizar((andando.length > 0 ? andando : ouvidos).sort((a, b) => a.longe - b.longe)[0] ?? null)
   }
 
+  let jaApitou = 0
+  const apitar = (sceneId: string, tremId: string, aoMenos: number): void => {
+    const vivo = trensAqui().find((v) => v.sceneId === sceneId && v.trem.id === tremId)
+    if (vivo !== undefined) som.apitar(Math.max(aoMenos, volumePelaDistancia(longeDe(vivo, vista()))) * (forcaDoEfeito(vivo.trem.efeitos, 'apito') / 100))
+  }
+
   const largar = useTrensStore.subscribe((agora, de) => {
     if (agora.trens !== de.trens) escutar()
-    const { apito } = agora
-    if (apito === null || apito === de.apito) return
-    const vivo = trensAqui().find((v) => v.sceneId === apito.sceneId && v.trem.id === apito.tremId)
-    if (vivo === undefined) return
-    som.apitar(Math.max(apito.doMestre ? APITO_AO_LONGE : 0, volumePelaDistancia(longeDe(vivo, vista()))) * (forcaDoEfeito(vivo.trem.efeitos, 'apito') / 100))
+    const { apito, aviso } = agora
+    if (apito !== null && apito !== de.apito) apitar(apito.sceneId, apito.tremId, apito.doMestre ? APITO_AO_LONGE : 0)
+    // O aviso a quem está no trilho: ele sai a cada tique, e o apito é um por chegada.
+    const vez = aviso === null || aviso === de.aviso ? 0 : Math.max(...aviso.fichas.map((f) => f.vez))
+    if (aviso === null || vez <= jaApitou) return
+    jaApitou = vez
+    apitar(aviso.sceneId, aviso.tremId, 0)
   })
   return () => {
     largar()
