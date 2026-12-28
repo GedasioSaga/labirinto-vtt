@@ -2,7 +2,7 @@
  * O TREM NA CENA (28/12/2026): os carros já no lugar, o tanto de cada um que se vê de fora do túnel e quem vai em cima. É o que o mestre
  * entrega à sala; quem corta para cada jogadora é `net/sessao/trensNaSessao.ts`. Pura.
  */
-import type { MapData, Token } from '../../types/map'
+import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { cabeNaLinha, PARTES_DO_CARRO, parteFora, pontasDoCarro, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
@@ -119,10 +119,13 @@ export function tremDoMapa(map: MapData, trem: Trem): TremNaCena | null {
   return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid) }
 }
 
-/** Os carros de cada trem que tem gente no túnel, no lugar que o mapa guarda; sem túnel no percurso, nenhum. */
-const carrosDoMapa = new WeakMap<MapData, Map<string, readonly CarroNaCena[]>>()
+/** O que basta do mapa para saber onde o trem está. */
+type MapaDoTrem = Pick<MapData, 'trens' | 'trilhos' | 'grid'>
 
-function carrosComTunel(map: MapData, tremId: string): readonly CarroNaCena[] {
+/** Os carros de cada trem que tem gente no túnel, no lugar que o mapa guarda; sem túnel no percurso, nenhum. */
+const carrosDoMapa = new WeakMap<MapaDoTrem, Map<string, readonly CarroNaCena[]>>()
+
+function carrosComTunel(map: MapaDoTrem, tremId: string): readonly CarroNaCena[] {
   let porTrem = carrosDoMapa.get(map)
   if (porTrem === undefined) {
     porTrem = new Map()
@@ -142,7 +145,7 @@ function carrosComTunel(map: MapData, tremId: string): readonly CarroNaCena[] {
  * O trem dentro de cujo túnel esta ficha está, com morro de verdade por cima dela. A marca sozinha não diz isso: a linha oculta também a
  * põe, e lá é céu aberto. O mapa guarda o trem e quem vai nele num passo só, então o vagão está debaixo dela também entre dois passos.
  */
-export function morroPorCima(map: MapData, t: Token): string | undefined {
+export function morroPorCima(map: MapaDoTrem, t: Token): string | undefined {
   const tremId = tunelDaFicha(map, t)
   if (tremId === undefined) return undefined
   const carros = carrosComTunel(map, tremId)
@@ -150,13 +153,47 @@ export function morroPorCima(map: MapData, t: Token): string | undefined {
   return lugar !== null && lugarNoTunel(carros[lugar.vagao], lugar.frente, map.grid) ? tremId : undefined
 }
 
-/** Na boca do túnel: `b` ainda está de fora, no mesmo vagão deste trem em que `a` já entrou. Entre as duas só há vagão, sem pedra. */
-export function noMesmoVagao(map: MapData, tremId: string, a: Token, b: Token): boolean {
+/**
+ * ESTA FICHA ESTÁ DEBAIXO DA TERRA? A pergunta de tudo o que reage ao lugar de uma ficha. Dentro do túnel o x/y dela cai em cima do morro:
+ * o que está no chão de todos (perigo, gás, poça, gatilho, sala, porta, pino, esteira) não a alcança, nem ela a ele. Do que vai no trem com
+ * ela (o vagão, os colegas, a tocha), nada muda. Quem lê fichas do mapa usa daqui para baixo; ninguém relê a marca do trem por conta própria.
+ */
+export const debaixoDaTerra = (map: MapaDoTrem, t: Token): boolean => morroPorCima(map, t) !== undefined
+
+/** O mapa como o chão de todos o sente: sem as fichas que vão por baixo dele. Ninguém lá embaixo: o mesmo mapa. */
+export function semQuemVaiNoTunel<M extends MapaDoTrem & Pick<MapData, 'tokens'>>(map: M): M {
+  const tokens = map.tokens.filter((t) => !debaixoDaTerra(map, t))
+  return tokens.length === map.tokens.length ? map : { ...map, tokens }
+}
+
+/** Destas fichas, as que alcançam o que está no chão de todos: a mão de quem vai no túnel não chega ao pino de cima do morro. */
+export function quemPisaNoChao(map: MapaDoTrem & Pick<MapData, 'tokens'>, ids: readonly string[] | undefined): ReadonlySet<string> {
+  const embaixo = new Set(map.tokens.flatMap((t) => (debaixoDaTerra(map, t) ? [t.id] : [])))
+  return new Set((ids ?? []).filter((id) => !embaixo.has(id)))
+}
+
+/**
+ * O passo de uma ficha no chão de todos, entre dois mapas da mesma cena. `null` = ela vai por baixo, e não pisou em nada. `de: null` = ela
+ * acaba de sair do túnel: só conta o lugar em que apareceu, nunca o caminho, que passou por baixo.
+ */
+export function passoNoChao(antes: MapaDoTrem, agora: MapaDoTrem, anterior: Token, ficha: Token): { de: RegionPoint | null } | null {
+  if (debaixoDaTerra(agora, ficha)) return null
+  return { de: debaixoDaTerra(antes, anterior) ? null : anterior }
+}
+
+/**
+ * As duas no mesmo vagão deste trem: entre elas só há vagão, sem pedra, mesmo na boca do túnel, com uma já lá dentro. Quem está em pé no
+ * morro, em cima do vagão que passa por baixo, não vai nele.
+ */
+export function noMesmoVagao(map: MapaDoTrem, tremId: string, a: Token, b: Token): boolean {
   const carros = carrosComTunel(map, tremId)
-  const dela = lugarNoTrem(carros, a, map.grid)
-  const dele = lugarNoTrem(carros, b, map.grid)
-  return dela !== null && dele !== null && dela.vagao === dele.vagao && !lugarNoTunel(carros[dele.vagao], dele.frente, map.grid)
+  const vagaoDe = (t: Token): number | null => {
+    const lugar = lugarNoTrem(carros, t, map.grid)
+    return lugar !== null && (tunelDaFicha(map, t) === tremId || !lugarNoTunel(carros[lugar.vagao], lugar.frente, map.grid)) ? lugar.vagao : null
+  }
+  const dela = vagaoDe(a)
+  return dela !== null && dela === vagaoDe(b)
 }
 
 /** Há morro entre as duas fichas: uma vai no trem por dentro do túnel e a outra não vai com ela. */
-export const separadasPeloMorro = (map: MapData, a: Token, b: Token): boolean => morroPorCima(map, a) !== morroPorCima(map, b)
+export const separadasPeloMorro = (map: MapaDoTrem, a: Token, b: Token): boolean => morroPorCima(map, a) !== morroPorCima(map, b)

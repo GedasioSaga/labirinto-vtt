@@ -26,6 +26,7 @@ import { type BarrasParaJogador } from '../../lib/vidaDaFicha'
 import { type FormasVisiveis } from '../../lib/mudarFicha'
 import { type PastilhasDasFichas } from '../../lib/condicoes/pastilhas'
 import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/efeitosNaFicha'
+import { quemPisaNoChao, semQuemVaiNoTunel } from '../../regras/ferrovia/naCena'
 
 // ESPERAS E MESA NA SESSÃO: o que espera e o que a mesa mostra.
 // O encontro marcado (settleWait, wait.set, wait.clear), a dança que acaba, quem fica
@@ -443,7 +444,8 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
    * GATILHO DE ÁREA — quem ENTROU numa área marcada desde o último broadcast
    * (`newAreaTriggerEntries`). Só ficha de JOGADOR conta. O aviso é SÓ do
    * mestre: o jogador não recebe mensagem nenhuma — ele só vê a área depois
-   * que o mestre revela, e isso viaja no snapshot (`view.gatilhos`).
+   * que o mestre revela, e isso viaja no snapshot (`view.gatilhos`). Quem vai
+   * no túnel do trem não pisa no que está em cima dele: na saída, entra só onde saiu.
    */
   const triggerEntriesIn = (world: HostWorld): AreaTriggerEntryNotice[] => {
     const entries: AreaTriggerEntryNotice[] = []
@@ -452,7 +454,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     const playerTokens = [...ownerOf.keys()]
     for (const scene of allScenes(world)) {
       const key = sceneKey(scene)
-      const presence = areaTriggerPresence(scene.map, playerTokens)
+      const presence = areaTriggerPresence(semQuemVaiNoTunel(scene.map), playerTokens)
       const before = triggerSeen.get(key)
       triggerSeen.set(key, presence)
       for (const entry of newAreaTriggerEntries(before, presence)) {
@@ -479,6 +481,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
    * conta (NPC no fogo não avisa ninguém). O dono recebe `hazard.entered`,
    * e só ele, e só se está jogando nessa cena; o mestre recebe a linha em
    * `hazardEntries`, com o nome da cena quando ela não é a aberta no editor.
+   * No túnel do trem ninguém pisa no perigo de cima; na saída, entra só onde saiu.
    */
   /**
    * O recorte deste jogador admite que a ficha está neste perigo: a sala não é
@@ -499,7 +502,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     const playerTokens = [...ownerOf.keys()]
     for (const scene of allScenes(world)) {
       const key = sceneKey(scene)
-      const presence = hazardPresence(scene.map, playerTokens)
+      const presence = hazardPresence(semQuemVaiNoTunel(scene.map), playerTokens)
       const before = hazardSeen.get(key)
       hazardSeen.set(key, presence)
       for (const entry of newHazardEntries(before, presence)) {
@@ -539,11 +542,14 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
    * oculta, secreta, em zona oculta ou na névoa não recusa — "Lugar ocupado"
    * ali contaria que existe alguém onde ele não vê. Sem a regra ligada, nem
    * calcula o recorte. Usa a memória que já existe, sem criar nem reordenar.
+   * O colega que passa por baixo, no túnel do trem, não tem lugar no chão.
    */
   const occupantsSeenBy = (playerId: string, map: MapData): readonly Token[] | undefined => {
     if (!tokensOccupy(map)) return undefined
     const memory = existingMemory(playerId, map)
-    return filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory?.exp, memory?.doors, undefined, undefined, loansFor(playerId)).map.tokens
+    const { tokens } = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory?.exp, memory?.doors, undefined, undefined, loansFor(playerId)).map
+    const noChao = quemPisaNoChao(map, tokens.map((t) => t.id))
+    return tokens.filter((t) => noChao.has(t.id))
   }
 
   /**

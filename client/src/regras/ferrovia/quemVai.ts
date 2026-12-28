@@ -63,7 +63,7 @@ export const tunelDaFicha = ({ trens }: Pick<MapData, 'trens'>, { noTunel }: Pic
   noTunel !== undefined && trens?.some((t) => t.id === noTunel) === true ? noTunel : undefined
 
 /** Quem vai dentro do túnel enxerga até aqui, em casas. */
-const VISAO_NO_TUNEL = 3
+export const VISAO_NO_TUNEL = 3
 
 /** Os limites da visão da cena com o de quem está no túnel. Ninguém nele: a mesma lista. */
 export function noTunelVePouco(map: Pick<MapData, 'tokens' | 'grid' | 'trens'>, limites: ReadonlyMap<string, number>): ReadonlyMap<string, number> {

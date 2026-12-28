@@ -28,6 +28,7 @@ import { fichaAlcancaObjeto } from '../objetoNoHost'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { type ToqueDaAutomacao, type ToqueNaLista, type ToqueParaALista } from './automacaoNaSessao'
 import { BALCAO_MIN_INTERVAL_MS, type ContextoDoBalcao, criarBalcaoNaSessao, type PinoAoAlcance } from './balcaoNaSessao'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // PORTAS E PINOS NA SESSÃO: abrir e fechar porta, a chave, o ferrolho e a barra do pino,
 // o pedido da porta trancada, e no pino o esconder-se, pegar, comprar e a alavanca.
@@ -97,7 +98,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.visibleDoorIds.includes(wall.id)) return null
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const nearIds = new Set(view.map.tokens.filter((t) => owned.has(t.id) && tokenReachesDoor(t, wall, map.grid)).map((t) => t.id))
     const nearTokens = map.tokens.filter((t) => nearIds.has(t.id))
     // CHAVE ABRE PORTA: a mochila é a das fichas do MAPA DO MESTRE encostadas
@@ -320,7 +321,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return { outbound: [] }
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     // ALCANCE PELO OBJETO (J9): pelo recorte dele, a mesma conta do botão na tela.
     if (!view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))) return { outbound: [] }
     const barrada = barraAtiva(map, pin.id) !== undefined
@@ -474,7 +475,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     const noRecorte = alvo.forma === 'pino' ? view.map.pins.some((p) => p.id === itemId) : view.map.props.some((p) => p.id === itemId)
     if (!noRecorte) return 'unavailable'
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     // ALCANCE PELO OBJETO (J9): o item no meio do objeto que barra, pelo recorte dele (a mesma conta da tela).
     const pelosObjetos = alcancePeloObjeto(view.map)
     const reaching = view.map.tokens.filter((t) => owned.has(t.id) && fichaAlcancaItem(t, alvo, map.grid, pelosObjetos))
@@ -563,7 +564,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     const noRecorte = view.map.pins.find((p) => p.id === pin.id)
     if (noRecorte === undefined) return null
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     // ALCANCE PELO OBJETO (J9): a banca no meio do objeto que barra, ou em cima do balcão, pelo recorte dele.
     const pelosObjetos = alcancePeloObjeto(view.map)
     const reaching = view.map.tokens.filter((t) => owned.has(t.id) && alcancaOBalcao(t, noRecorte, view.map, pelosObjetos))
@@ -640,7 +641,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     // "Quem vê" entra no recorte: alavanca que não chega a este jogador não se puxa.
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return reject('unavailable')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     // ALCANCE PELO OBJETO (J9): pelo recorte dele, a mesma conta da tela.
     const perto = view.map.tokens.some((t) => owned.has(t.id) && alcancaPino(t, pin, map.grid, alcancePeloObjeto(view.map)))
     const pulled: HostResult['outbound'] = [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }]
@@ -717,7 +718,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.props.some((p) => p.id === prop.id)) return reject('unavailable')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const pelosObjetos = alcancePeloObjeto(view.map)
     const perto = view.map.tokens.some((t) => owned.has(t.id) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
     const pulled: HostResult['outbound'] = [{ clientId, msg: { type: 'pin.lever.answer', answer: 'pulled' } }]
