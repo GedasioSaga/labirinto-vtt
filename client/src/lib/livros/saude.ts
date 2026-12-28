@@ -95,7 +95,8 @@ const DADO_NO_TEXTO = /(\d*) ?d(\d+)\b/
 /** O mesmo teto de `FORMULA_MAX` (lib/batalha/formula.ts): mais que isto é descrição, não conta. */
 const DANO_COMPRIDO = 200
 
-const NOME_DA_ACAO: Readonly<Record<NonNullable<LeituraDaAcao['acao']>, string>> = {
+/** O nome de cada ação, que é também o texto que o leitor da ficha entende ("Ação Bônus"). */
+export const NOME_DA_ACAO: Readonly<Record<NonNullable<LeituraDaAcao['acao']>, string>> = {
   simples: 'Ação Simples',
   completa: 'Ação Completa',
   bonus: 'Ação Bônus',
@@ -298,6 +299,24 @@ export function lerSaude(personagens: readonly Personagem[], sistema: SistemaDeR
     },
     achados,
   }
+}
+
+function acharNaLista(cartoes: readonly CartaoDaFicha[], cartaoId: string): CartaoDaFicha | undefined {
+  for (const cartao of cartoes) {
+    if (cartao.id === cartaoId) return cartao
+    const dentro = acharNaLista(cartao.subcartoes, cartaoId)
+    if (dentro !== undefined) return dentro
+  }
+  return undefined
+}
+
+/** O cartão da ficha (em qualquer aba, também dentro de transformação). */
+export function cartaoDaFicha(personagem: Personagem, cartaoId: string): CartaoDaFicha | undefined {
+  for (const cartoes of Object.values(personagem.abas)) {
+    const achado = acharNaLista(cartoes, cartaoId)
+    if (achado !== undefined) return achado
+  }
+  return undefined
 }
 
 /** Troca o cartão `cartaoId` na lista (ou dentro de um cartão dela). A MESMA lista quando nada mudou. */

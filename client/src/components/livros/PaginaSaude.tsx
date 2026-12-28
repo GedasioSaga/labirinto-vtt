@@ -6,6 +6,7 @@ import {
   CAMPO_DO_CARTAO,
   ROTULO_DO_CAMPO,
   ROTULO_DO_ESTADO,
+  cartaoDaFicha,
   corrigirCampo,
   deixarAMao,
   lerCampo,
@@ -59,24 +60,6 @@ const FILTROS: readonly Filtro[] = ['todos', ...CAMPOS_DA_SAUDE]
 const ORDEM_DO_ESTADO: Readonly<Record<EstadoDaLeitura, number>> = { naoLe: 0, naHora: 1, aMao: 2, lido: 3 }
 
 const chaveDoAchado = (achado: AchadoDaSaude): string => `${achado.personagemId}|${achado.cartaoId}|${achado.campo}`
-
-function acharNaLista(cartoes: readonly CartaoDaFicha[], cartaoId: string): CartaoDaFicha | undefined {
-  for (const cartao of cartoes) {
-    if (cartao.id === cartaoId) return cartao
-    const dentro = acharNaLista(cartao.subcartoes, cartaoId)
-    if (dentro !== undefined) return dentro
-  }
-  return undefined
-}
-
-/** O cartão da ficha (em qualquer aba, também dentro de transformação). */
-function cartaoDaFicha(personagem: Personagem, cartaoId: string): CartaoDaFicha | undefined {
-  for (const cartoes of Object.values(personagem.abas)) {
-    const achado = acharNaLista(cartoes, cartaoId)
-    if (achado !== undefined) return achado
-  }
-  return undefined
-}
 
 /** Os nomes (como o sistema os escreve) dos campos que a sugestão muda além do medido: "Efeito", "Descrição". */
 function outrosCampos(campos: Readonly<Record<string, string>>, campoId: string, sistema: SistemaDeRpg): string[] {
