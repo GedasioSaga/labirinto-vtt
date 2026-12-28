@@ -3,6 +3,7 @@ import { isEditableTarget } from '../../lib/keymap'
 import { cabeNoFiltro, type FiltroDeEpoca } from '../../lib/mobilia/epocaDoObjeto'
 import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDaEscolha, partesDoObjeto, type IdDoGrupoDeObjeto } from '../../lib/mobilia/gruposDoObjeto'
 import { TIPOS_MOBILIA, type TipoMobilia } from '../../lib/mobilia/tipos'
+import { chaveDaEpoca } from '../../regras/epocaDaCena'
 import { useMapStore } from '../../stores/mapStore'
 import { useObjetosUsados } from '../../stores/objetosUsados'
 import { Botao } from '../grimorio/Botao'
@@ -27,21 +28,22 @@ const TECLA_DA_BUSCA = '/'
 let buscaGuardada = ''
 
 /**
- * O FILTRO DE ÉPOCA (etapa 3 da parte 3 da Cidade viva, 18/12/2026), fora do componente como a busca: o painel
- * lembra a troca até o mestre mudar de cena. É só um filtro da vista, nunca muda a cena. Sem escolha na cena, Tudo
- * (o painel de antes); a etapa 4 troca este padrão pela época da cena (`MapData.epoca`).
+ * O FILTRO DE ÉPOCA (etapa 3 da parte 3 da Cidade viva, 18/12/2026), fora do componente como a busca: nasce na época da
+ * cena (`MapData.epoca`; sem escolha, Tudo) e lembra a troca do mestre até ele mudar de cena ou a época da cena mudar. É só
+ * um filtro da vista, nunca muda a cena.
  */
-let filtroGuardado: { readonly cena: string; readonly filtro: FiltroDeEpoca } | null = null
-const FILTRO_PADRAO: FiltroDeEpoca = 'tudo'
+interface FiltroEscolhido {
+  /** A de `chaveDaEpoca`: a escolha só vale enquanto ela for a mesma. */
+  readonly chave: string
+  readonly filtro: FiltroDeEpoca
+}
+let filtroGuardado: FiltroEscolhido | null = null
+const SEM_FILTRO: FiltroDeEpoca = 'tudo'
 const OPCOES_DA_EPOCA: readonly OpcaoDoSeg<FiltroDeEpoca>[] = [
   { valor: 'medieval', rotulo: 'Medieval' },
   { valor: 'moderno', rotulo: 'Moderno' },
   { valor: 'tudo', rotulo: 'Tudo' },
 ]
-
-function filtroDaCena(cena: string): FiltroDeEpoca {
-  return filtroGuardado !== null && filtroGuardado.cena === cena ? filtroGuardado.filtro : FILTRO_PADRAO
-}
 
 const TIPOS_CONHECIDOS: ReadonlySet<string> = new Set(TIPOS_MOBILIA)
 function ehTipo(id: string): id is TipoMobilia {
@@ -153,13 +155,14 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
     () => new Map(GRUPOS_DE_OBJETO.map((grupo) => [grupo.id, lerAberto(grupo.id)])),
   )
   const usados = useObjetosUsados()
-  const cena = useMapStore((state) => state.map.id)
-  const [escolhaDoFiltro, setEscolhaDoFiltro] = useState(() => ({ cena, filtro: filtroDaCena(cena) }))
-  // Outra cena: volta ao padrão sem esperar efeito (a lista não pisca com o filtro da cena anterior).
-  const filtro = escolhaDoFiltro.cena === cena ? escolhaDoFiltro.filtro : FILTRO_PADRAO
+  const chave = useMapStore((state) => chaveDaEpoca(state.map))
+  const daCena = useMapStore((state) => state.map.epoca)
+  const [escolhaDoFiltro, setEscolhaDoFiltro] = useState(filtroGuardado)
+  // Outra cena, ou outra época nela: volta ao padrão sem esperar efeito (a lista não pisca com o filtro de antes).
+  const filtro = escolhaDoFiltro?.chave === chave ? escolhaDoFiltro.filtro : (daCena ?? SEM_FILTRO)
   const mudarFiltro = (novo: FiltroDeEpoca) => {
-    filtroGuardado = { cena, filtro: novo }
-    setEscolhaDoFiltro({ cena, filtro: novo })
+    filtroGuardado = { chave, filtro: novo }
+    setEscolhaDoFiltro(filtroGuardado)
   }
 
   const porId = new Map(opcoes.map((opcao) => [opcao.id, opcao]))
@@ -326,7 +329,7 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
       <div className="lb-escolha-objeto__epoca">
         <CampoSeg rotulo="Época" opcoes={OPCOES_DA_EPOCA} valor={filtro} onChange={mudarFiltro} />
         {/* Volta 2 do conselho da V2 (18/12): sem a frase, "Medieval" parecia mudar a cena ou proibir o moderno. */}
-        {filtro !== FILTRO_PADRAO && (
+        {filtro !== SEM_FILTRO && (
           <p className="lb-escolha-objeto__epoca-dica">Só esconde desta lista. Não muda o mapa nem proíbe nada: a busca acha todos.</p>
         )}
       </div>

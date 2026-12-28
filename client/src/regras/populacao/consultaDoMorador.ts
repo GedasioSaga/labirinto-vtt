@@ -1,4 +1,5 @@
 import { MORADORES_DA_CIDADE_PADRAO, TETO_DE_CIDADES, TETO_DE_ZONAS_DA_CIDADE, type Cidade, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
+import type { Epoca } from '../../types/mapa/epoca'
 import { consultar, type ConsultaRecusada, type EnderecoDaPessoa, type PessoaDoCenso } from './censo'
 import type { PapelNaLoja } from './loja/pessoas'
 import { SEMENTE_SEM_CIDADE } from './quemE'
@@ -12,6 +13,8 @@ export interface ConsultaNaCena {
   readonly cidadeId: string | null
   /** O id e o nome da cidade que nasce. */
   readonly nova: Pick<Cidade, 'id' | 'nome'>
+  /** A época da cidade que nasce: a da cena (`epocaSemCidade`), senão a pessoa mudaria de nome na conversa. Ausente = medieval. */
+  readonly epoca?: Epoca
   /** A zona da pessoa: a que a cidade já tem com este id, ou esta mesma, nova. */
   readonly zona: Zona
   readonly n: number
@@ -31,7 +34,7 @@ export function consultarNaCena(antes: PopulacaoDaCampanha | undefined, pedido: 
   const populacao = antes ?? { sessao: 1, cidades: [] }
   const achada = populacao.cidades.find((c) => c.id === pedido.cidadeId)
   if (achada === undefined && populacao.cidades.length >= TETO_DE_CIDADES) return { ok: false, motivo: 'teto' }
-  const base: Cidade = achada ?? { ...pedido.nova, semente: SEMENTE_SEM_CIDADE, epoca: 'medieval', moradores: MORADORES_DA_CIDADE_PADRAO, zonas: [], consultados: [], cenas: pedido.sceneId === '' ? [] : [pedido.sceneId] }
+  const base: Cidade = achada ?? { ...pedido.nova, semente: SEMENTE_SEM_CIDADE, epoca: pedido.epoca ?? 'medieval', moradores: MORADORES_DA_CIDADE_PADRAO, zonas: [], consultados: [], cenas: pedido.sceneId === '' ? [] : [pedido.sceneId] }
   const temZona = base.zonas.some((z) => z.id === pedido.zona.id)
   if (!temZona && base.zonas.length >= TETO_DE_ZONAS_DA_CIDADE) return { ok: false, motivo: 'teto' }
   const endereco = { zona: pedido.zona.id, n: pedido.n }

@@ -63,6 +63,7 @@ function pessoaDoFigurante(map: MapData, f: Figurante): { pessoa: PessoaDoCenso;
   const r = useAdventureStore.getState().consultarNaCena({
     cidadeId: cidade?.id ?? null,
     nova: { id: `cid_${crypto.randomUUID()}`, nome: map.name.trim() || 'Vila' },
+    epoca: casas.epoca,
     zona,
     n,
     sceneId,
