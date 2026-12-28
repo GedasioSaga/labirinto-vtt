@@ -796,11 +796,12 @@ const ANEIS_DA_CHEGADA_SEM_PINO = 6
  * ou fora do chão: a casa que serve mais perto dele (`seatChecker`) — a ficha
  * nunca nasce dentro de uma parede no meio da cena. Nenhuma serve até
  * `ANEIS_DA_CHEGADA_SEM_PINO` casas: o centro, como antes — chegar é melhor
- * que não chegar.
+ * que não chegar. `podeFicar`, de quem chama, recusa casas (a sala secreta
+ * fechada, que a chegada abriria): só sem nenhuma outra a ficha fica numa delas.
  */
-export function arrivalSpotWithoutPin(map: MapData, tokenCells: number, arrivingTokenId?: string): { x: number; y: number } {
+export function arrivalSpotWithoutPin(map: MapData, tokenCells: number, arrivingTokenId?: string, podeFicar: (casa: { x: number; y: number }) => boolean = () => true): { x: number; y: number } {
   const centro = arrivalPoint(map)
-  if (seatChecker({ ...map, tokens: [] })(centro, tokenCells)) return freeSeatNear(map, centro, tokenCells, arrivingTokenId)
+  if (podeFicar(centro) && seatChecker({ ...map, tokens: [] })(centro, tokenCells)) return freeSeatNear(map, centro, tokenCells, arrivingTokenId, podeFicar)
   const serve = seatChecker(withPlayerVisibleTokens(map), new Set(arrivingTokenId === undefined ? [] : [arrivingTokenId]))
   const casas: { x: number; y: number }[] = []
   for (let dy = -ANEIS_DA_CHEGADA_SEM_PINO; dy <= ANEIS_DA_CHEGADA_SEM_PINO; dy++) {
@@ -812,7 +813,8 @@ export function arrivalSpotWithoutPin(map: MapData, tokenCells: number, arriving
   }
   const distancia = (p: { x: number; y: number }) => Math.hypot(p.x - centro.x, p.y - centro.y)
   casas.sort((a, b) => distancia(a) - distancia(b))
-  return casas.find((casa) => serve(casa, tokenCells)) ?? freeSeatNear(map, centro, tokenCells, arrivingTokenId)
+  const ondePode = casas.filter(podeFicar)
+  return ondePode.find((casa) => serve(casa, tokenCells)) ?? freeSeatNear(map, podeFicar(centro) ? centro : (ondePode[0] ?? centro), tokenCells, arrivingTokenId, podeFicar)
 }
 
 /**
@@ -820,13 +822,14 @@ export function arrivalSpotWithoutPin(map: MapData, tokenCells: number, arriving
  * veem, a casa livre mais perto dela (a procura do "Reunir o grupo aqui").
  * Sem casa livre em volta, fica em `point`: chegar empilhado é melhor que não
  * chegar. Usada pelo "Desfazer" do diário, que devolve a ficha à casa de
- * onde saiu — e alguém pode ter parado nela enquanto isso.
+ * onde saiu — e alguém pode ter parado nela enquanto isso. `podeFicar`: a casa ao
+ * lado também precisa passar por ela.
  */
-export function freeSeatNear(map: MapData, point: { x: number; y: number }, tokenCells: number, arrivingTokenId?: string): { x: number; y: number } {
+export function freeSeatNear(map: MapData, point: { x: number; y: number }, tokenCells: number, arrivingTokenId?: string, podeFicar?: (casa: { x: number; y: number }) => boolean): { x: number; y: number } {
   const moving = new Set(arrivingTokenId === undefined ? [] : [arrivingTokenId])
   const visible = withPlayerVisibleTokens(map)
   if (!seatIsTaken(visible, point, tokenCells, moving)) return point
-  const [free] = gatherSpots(visible, point, [tokenCells], moving)
+  const [free] = gatherSpots(visible, point, [tokenCells], moving, [], podeFicar)
   return free ?? point
 }
 
