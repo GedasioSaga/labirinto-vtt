@@ -8,5 +8,5 @@ import { premiosPossiveis } from './sorteio'
 
 export function noitesNoLucro(marcados: number, nivel: NivelDoCassino, aposta: number, fichas: number): number {
   const premios = new Map([...premiosPossiveis(marcados, nivel)].map(([vezes, chance]) => [vezes * aposta, chance]))
-  return noitesPelaConta({ custo: aposta, premios, fichas })
+  return noitesPelaConta({ custo: aposta, sorteios: [premios], fichas })
 }

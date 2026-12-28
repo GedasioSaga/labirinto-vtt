@@ -98,17 +98,18 @@ export interface NoiteNoBingo {
 export function noitesNoLucro({ dela, sala, preco, nivel, fichas }: NoiteNoBingo): number {
   const cartelas = cartelasNaRodada(sala, dela)
   const { linha, bingo } = premiosDaRodada(cartelas, preco, nivel)
-  const comORestoZero = (partes: { ganho: number; chance: number }[]) => [...partes, { ganho: 0, chance: 1 - partes.reduce((soma, { chance }) => soma + chance, 0) }]
+  /** Duas fatias podem pagar o mesmo, e o que sobra da chance não paga nada. */
+  const sorteio = (partes: { ganho: number; chance: number }[]): Map<number, number> => {
+    const premios = new Map([[0, 1 - partes.reduce((soma, { chance }) => soma + chance, 0)]])
+    for (const { ganho, chance } of partes) premios.set(ganho, (premios.get(ganho) ?? 0) + chance)
+    return premios
+  }
   const dasDela = (premio: PremioDoBingo, valor: number) => fatias(premio, valor, cartelas).map(({ ganho, chance }) => ({ ganho, chance: chance * dela }))
   const relampago = dela * CHANCE_DO_RELAMPAGO
   // Quem enche tão cedo quase nunca empata: o relâmpago sai da fatia de quem fechou sozinha.
   const [sozinha, ...juntas] = dasDela('bingo', bingo)
-  const noBingo = comORestoZero([{ ganho: sozinha.ganho + RELAMPAGO.paga * preco, chance: relampago }, { ...sozinha, chance: sozinha.chance - relampago }, ...juntas])
-  const premios = new Map<number, number>()
-  for (const naLinha of comORestoZero(dasDela('linha', linha))) {
-    for (const cheia of noBingo) premios.set(naLinha.ganho + cheia.ganho, (premios.get(naLinha.ganho + cheia.ganho) ?? 0) + naLinha.chance * cheia.chance)
-  }
-  return noitesPelaConta({ custo: dela * preco, premios, fichas })
+  const noBingo = [{ ganho: sozinha.ganho + RELAMPAGO.paga * preco, chance: relampago }, { ...sozinha, chance: sozinha.chance - relampago }, ...juntas]
+  return noitesPelaConta({ custo: dela * preco, sorteios: [sorteio(dasDela('linha', linha)), sorteio(noBingo)], fichas })
 }
 
 /** Uma cartela nova: 5 números de cada letra, e o centro livre. */
