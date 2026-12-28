@@ -1,0 +1,23 @@
+/* AS ESTAÇÕES DA LINHA (28/12/2026), na ficha dela: a que está aberta mostra os controles recuados, debaixo do nome. */
+.lb-estacoes__item {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-estacoes__item .lb-btn[aria-expanded='true'] {
+  border-color: var(--lb-color-brass);
+  color: var(--lb-color-brass-bright);
+}
+
+.lb-estacao {
+  display: grid;
+  gap: var(--lb-space-3);
+  padding: var(--lb-space-2) 0 var(--lb-space-3) var(--lb-space-3);
+  border-left: 1px solid var(--lb-gr-filete-latao);
+}
+
+.lb-estacao__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

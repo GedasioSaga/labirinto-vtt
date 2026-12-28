@@ -200,6 +200,8 @@ export interface ValidTravel {
    * de sempre.
    */
   chosen?: readonly Token[]
+  /** METRÔ (28/12/2026): só nestas casas ela, e quem vem com ela, pode chegar: dentro dos vagões, ou fora do trem. Ausente = em qualquer uma. */
+  serve?: (casa: { x: number; y: number }) => boolean
 }
 
 /**

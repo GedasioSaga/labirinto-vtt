@@ -69,7 +69,7 @@ export const MOVE_NOTICE_TEXT: Record<TokenMoveLanding, string> = {
   nearest_floor: 'O chão sumiu debaixo da ficha: ela foi para o chão mais perto',
 }
 /** VEÍCULO: por que o "Subir" ou o "Descer" não valeu, em uma linha curta. O resto das recusas (trava, vez) reusa a frase do passo. */
-export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe' | 'veiculo_sem_saida' | 'trem_andando' | 'trem_longe' | 'trem_cheio' | 'trem_no_tunel' | 'trem_na_batalha' | 'no_trem'
+export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe' | 'veiculo_sem_saida' | 'trem_andando' | 'trem_longe' | 'trem_cheio' | 'trem_no_tunel' | 'trem_na_batalha' | 'trem_portas' | 'no_trem'
 export const VEHICLE_NOTICE_TEXT: Record<VehicleNotice, string> = {
   veiculo_cheio: 'Veículo cheio',
   veiculo_longe: 'Chegue mais perto do veículo',
@@ -80,6 +80,7 @@ export const VEHICLE_NOTICE_TEXT: Record<VehicleNotice, string> = {
   trem_cheio: 'Vagão cheio',
   trem_no_tunel: 'Espere o trem sair do túnel',
   trem_na_batalha: 'Na batalha, suba e desça andando: conta no seu passo',
+  trem_portas: 'A porta do metrô está fechada deste lado',
   no_trem: 'Você está no trem. Espere ele parar fora do túnel para sair.',
 }
 /**
@@ -94,7 +95,9 @@ export type MoveNoticeReason = TokenMoveRejection | TokenMoveLanding | VehicleNo
  * mudou, o host segue mandando `agua`.
  */
 export type AvisoDaLava = 'lava'
-const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada | 'no_trem')[] = [
+/** As que o trem dá ao passo dela, com a frase de `VEHICLE_NOTICE_TEXT`. */
+type RecusaDoTremAoPasso = 'no_trem' | 'trem_portas'
+const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada | RecusaDoTremAoPasso)[] = [
   'unknown_token',
   'not_owner',
   'locked',
@@ -109,6 +112,7 @@ const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada | 'no_tr
   'abismo',
   'fora_da_agua',
   'no_trem',
+  'trem_portas',
   'caminhada_desligada',
   'nevoa',
 ]
@@ -116,7 +120,7 @@ const MOVE_REJECTIONS: readonly (TokenMoveRejection | MotivoDaCaminhada | 'no_tr
 /** COFRE COM SENHA: a tentativa que a rede não levou (ou cuja resposta se perdeu na queda). Ela digita de novo. */
 export const SENHA_NAO_CHEGOU = 'A conexão falhou. Tente de novo.'
 
-export function isMoveRejection(value: unknown): value is TokenMoveRejection | MotivoDaCaminhada | 'no_trem' {
+export function isMoveRejection(value: unknown): value is TokenMoveRejection | MotivoDaCaminhada | RecusaDoTremAoPasso {
   return MOVE_REJECTIONS.some((reason) => reason === value)
 }
 /** Quanto tempo o aviso do pedido da porta ("Pedido enviado", "O mestre abriu") fica na tela. */

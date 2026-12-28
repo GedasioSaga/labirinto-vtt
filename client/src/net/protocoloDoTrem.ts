@@ -5,15 +5,17 @@
  * mesma vai dentro do morro; `trem.apito`, com o
  * vagão que ela vê ou só a força, para quem o ouve sem ver; `trem.recusa`, por que não subiu ou não desceu.
  * `trem.aviso`, a quem está no trilho com o trem chegando: de que lado, a força do tremor e a do apito, e mais nada.
- * Jogadora -> mestre: `trem.subir` e `trem.descer`.
+ * `trem.dentro`, a quem está na cena de dentro do metrô: se dá para sair agora, e mais nada; sem `pode`, ela não está mais lá.
+ * Jogadora -> mestre: `trem.subir` e `trem.descer`, que no metrô com mapa de dentro são entrar e sair dele.
  *
  * O número de cada vagão é sorteado por conexão, a cada vez que ele aparece. Nada diz quantos vagões há fora da vista dela, nem que
  * trem é aquele. Números em 1/`PARTE_DA_CASA` de casa e giro em 1/`PARTES_DO_GIRO` de volta, para caber em 40 bytes por vagão.
  */
 import { ehTextoAte } from '../lib/fio/validar'
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
-import { PARTES_DO_CARRO } from '../regras/ferrovia/composicao'
+import { MEDIDAS, PARTES_DO_CARRO } from '../regras/ferrovia/composicao'
 import { LADOS } from '../regras/ferrovia/aviso'
+import type { PortasAbertas } from '../regras/ferrovia/estacao'
 import type { CargaDoMinerio, TipoDeVagao } from '../types/mapa/trens'
 
 export const PARTE_DA_CASA = 64
@@ -25,8 +27,8 @@ const COORDENADA_MAX = PARTE_DA_CASA * 20_000
 const ID_MAX = 100
 const COR_MAX = 7
 
-/** número, x, y, giro, de que parte, a que parte (`PARTES_DO_CARRO` = a frente), andando. */
-export type VagaoNoFio = readonly [n: number, x: number, y: number, giro: number, de: number, ate: number, andando: 0 | 1]
+/** número, x, y, giro, de que parte, a que parte (`PARTES_DO_CARRO` = a frente), andando, e as portas do metrô (só abertas: `regras/ferrovia/estacao.ts`). */
+export type VagaoNoFio = readonly [n: number, x: number, y: number, giro: number, de: number, ate: number, andando: 0 | 1, portas?: Exclude<PortasAbertas, 0>]
 /** número, tipo, comprimento e largura em casas, forças (fumaça, balanço, som, apito, de 0 a 100), cor e carga (vazias = a de fábrica). */
 export type CaraNoFio = readonly [n: number, tipo: TipoDeVagao, comprimento: number, largura: number, forcas: readonly [number, number, number, number], cor: string, carga: CargaDoMinerio | '']
 /** ficha, número do vagão, e o lugar dela nele. */
@@ -43,7 +45,7 @@ export interface TremVistaHostMessage {
   readonly tunel?: 1
 }
 export type TremApitoHostMessage = { readonly type: 'trem.apito'; readonly n: number } | { readonly type: 'trem.apito'; readonly forca: 1 | 2 | 3 }
-const RECUSAS = ['andando', 'longe', 'cheio', 'paused', 'locked', 'sem_saida', 'tunel', 'batalha'] as const
+const RECUSAS = ['andando', 'longe', 'cheio', 'paused', 'locked', 'sem_saida', 'tunel', 'batalha', 'portas', 'a_bordo'] as const
 export type RecusaDoTrem = (typeof RECUSAS)[number]
 export interface TremRecusaHostMessage {
   readonly type: 'trem.recusa'
@@ -57,7 +59,12 @@ export interface TremAvisoHostMessage {
   readonly tremor: number
   readonly apito: number
 }
-export type TremHostMessage = TremVistaHostMessage | TremApitoHostMessage | TremAvisoHostMessage | TremRecusaHostMessage
+/** Não diz a estação, a linha, a velocidade nem o nome de nada. */
+export interface TremDentroHostMessage {
+  readonly type: 'trem.dentro'
+  readonly pode?: 0 | 1
+}
+export type TremHostMessage = TremVistaHostMessage | TremApitoHostMessage | TremAvisoHostMessage | TremRecusaHostMessage | TremDentroHostMessage
 
 export type TremPlayerMessage = { type: 'trem.subir'; tokenId: string; n: number } | { type: 'trem.descer'; tokenId: string }
 
@@ -65,7 +72,7 @@ const inteiro = (valor: unknown, min: number, max: number): valor is number => t
 const numero = (valor: unknown): valor is number => inteiro(valor, 1, NUMERO_MAX)
 const coordenada = (valor: unknown): valor is number => inteiro(valor, -COORDENADA_MAX, COORDENADA_MAX)
 const forca = (valor: unknown): valor is number => inteiro(valor, 0, 100)
-const ehTipo = (valor: unknown): valor is TipoDeVagao => valor === 'diesel' || valor === 'fechado' || valor === 'minerio' || valor === 'tanque'
+const ehTipo = (valor: unknown): valor is TipoDeVagao => typeof valor === 'string' && Object.hasOwn(MEDIDAS, valor)
 const ehCarga = (valor: unknown): valor is CargaDoMinerio => valor === 'carvao' || valor === 'ferro' || valor === 'areia' || valor === 'vazio'
 const casas = (valor: unknown): valor is number => typeof valor === 'number' && valor > 0 && valor <= 40
 
@@ -78,10 +85,11 @@ export function parseTremDoJogador(bruto: Record<string, unknown>): TremPlayerMe
 
 function lerVagao(valor: unknown): VagaoNoFio | null {
   if (!Array.isArray(valor)) return null
-  const [n, x, y, giro, de, ate, andando]: readonly unknown[] = valor
+  const [n, x, y, giro, de, ate, andando, portas]: readonly unknown[] = valor
   if (!numero(n) || !coordenada(x) || !coordenada(y) || !inteiro(giro, 0, PARTES_DO_GIRO - 1)) return null
   if (!inteiro(de, 0, PARTES_DO_CARRO) || !inteiro(ate, 0, PARTES_DO_CARRO) || de >= ate) return null
-  return [n, x, y, giro, de, ate, andando === 1 ? 1 : 0]
+  const abertas = portas === 1 || portas === 2 || portas === 3 ? portas : null
+  return abertas === null ? [n, x, y, giro, de, ate, andando === 1 ? 1 : 0] : [n, x, y, giro, de, ate, andando === 1 ? 1 : 0, abertas]
 }
 
 function lerCara(valor: unknown): CaraNoFio | null {
@@ -114,7 +122,7 @@ function lista<T>(campo: string, valor: unknown, teto: number, ler: (item: unkno
   return itens
 }
 
-export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: longe, lado, tremor, apito, reason }: Record<string, unknown>): TremHostMessage | null {
+export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: longe, lado, tremor, apito, reason, pode }: Record<string, unknown>): TremHostMessage | null {
   if (type === 'trem.vista') {
     if (typeof t !== 'number' || !Number.isFinite(t) || !Array.isArray(v)) return null
     return { type, t, v: lista('v', v, VAGOES_NO_FIO, lerVagao), novos: lista('novos', novos, VAGOES_NO_FIO, lerCara), gente: lista('gente', gente, GENTE_NO_FIO, lerPassageiro), ...(tunel === 1 ? { tunel } : {}) }
@@ -124,6 +132,7 @@ export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: l
     return longe === 1 || longe === 2 || longe === 3 ? { type, forca: longe } : null
   }
   if (type === 'trem.aviso') return inteiro(lado, 0, LADOS - 1) && forca(tremor) && forca(apito) ? { type, lado, tremor, apito } : null
+  if (type === 'trem.dentro') return pode === 0 || pode === 1 ? { type, pode } : { type }
   const recusa = RECUSAS.find((r) => r === reason)
   return type === 'trem.recusa' && recusa !== undefined ? { type, reason: recusa } : null
 }

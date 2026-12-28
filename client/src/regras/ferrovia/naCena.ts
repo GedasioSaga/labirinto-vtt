@@ -6,8 +6,10 @@ import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { cabeNaLinha, PARTES_DO_CARRO, parteFora, pontasDoCarro, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
+import { caminhoDoTrem } from './fila'
+import type { PortasAbertas } from './estacao'
 import { folgaDoCarro } from './naFrente'
-import { noPercurso, percursoDoTrem, type Percurso } from './percurso'
+import { noPercurso, type Percurso } from './percurso'
 import { lugarMaisPerto, lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
 
 export interface QuemVai extends LugarNoVagao {
@@ -32,6 +34,8 @@ export interface TremNaCena {
   quando: number
   carros: readonly CarroNaCena[]
   bordo: readonly QuemVai[]
+  /** Só no metrô: o de carga não tem portas, e é sempre 0. */
+  portas: PortasAbertas
 }
 
 export const comAParteAVista = (percurso: Percurso, poses: readonly PoseDoVagao[]): CarroNaCena[] =>
@@ -73,6 +77,9 @@ export function quemEstaEmCima(tokens: readonly Token[], trem: TremParado, grid:
   })
 }
 
+/** Metade do lado da ficha, em px, para quem mede se o trem a pega. */
+type RaioDaFicha = (t: Token) => number
+
 /** Quanto do corpo pode encostar no trem de quem está em pé ao lado dele, em casas. */
 const ENCOSTADA = 0.25
 
@@ -86,12 +93,13 @@ function vaoEntre(daFrente: PoseDoVagao, deTras: PoseDoVagao): Pick<PoseDoVagao,
  * Quem o trem PARADO pegou sem que o centro da ficha caia num vagão: a criatura grande com o corpo debaixo dele, e quem ficou no vão entre
  * dois carros. Ninguém daqui vai a bordo. O lugar é o do carro mais perto dela.
  */
-export function quemEstaDebaixo(tokens: readonly Token[], trem: TremParado, grid: number, podeIr: PodeIr): QuemVai[] {
+export function quemEstaDebaixo(tokens: readonly Token[], trem: TremParado, grid: number, podeIr: PodeIr, raioDe: RaioDaFicha): QuemVai[] {
   const { carros, piso } = trem
   const vaos = carros.slice(1).map((carro, i) => vaoEntre(carros[i], carro))
   return tokens.flatMap((t) => {
     if (pisoDe(t) !== piso || lugarNoTrem(carros, t, grid) !== null) return []
-    const folga = (c: Parameters<typeof folgaDoCarro>[0]): number => folgaDoCarro(c, { x: t.x, y: t.y, raio: (t.size * grid) / 2 })
+    const ficha = { x: t.x, y: t.y, raio: raioDe(t) }
+    const folga = (c: Parameters<typeof folgaDoCarro>[0]): number => folgaDoCarro(c, ficha)
     if ([...carros, ...vaos].every((c) => folga(c) > -ENCOSTADA * grid)) return []
     const vagao = carros.reduce((perto, c, i) => (folga(c) < folga(carros[perto]) ? i : perto), 0)
     const lugar = { vagao, ...lugarMaisPerto(carros[vagao], t, grid) }
@@ -101,7 +109,7 @@ export function quemEstaDebaixo(tokens: readonly Token[], trem: TremParado, grid
 
 /** Onde o trem do mapa está; `null` = a linha dele não serve mais, ou ele não cabe nela. */
 export function lugarDoTremNoMapa(map: Pick<MapData, 'trilhos' | 'grid'>, trem: Trem): { percurso: Percurso; s: number; rumo: 1 | -1 } | null {
-  const percurso = percursoDoTrem(map.trilhos, trem.trilho, map.grid)
+  const percurso = caminhoDoTrem(map.trilhos, trem, map.grid)
   if (percurso === null || map.trilhos === undefined) return null
   const onde = noPercurso(percurso, map.trilhos, trem, map.grid)
   if (onde === null) return null
@@ -116,7 +124,7 @@ export function tremDoMapa(map: MapData, trem: Trem): TremNaCena | null {
   const onde = lugarDoTremNoMapa(map, trem)
   if (onde === null) return null
   const parado = { trem, piso: onde.percurso.piso, andando: false, quando: 0, carros: carrosNoLugar(onde, trem, map.grid) }
-  return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid) }
+  return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid), portas: 0 }
 }
 
 /** O que basta do mapa para saber onde o trem está. */

@@ -304,6 +304,9 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   trilhosVistos: 'vai',
   // TRENS (28/12/2026): onde andam e quantos são é do mestre; o vagão à vista vai por mensagem própria (`net/sessao/trensNaSessao.ts`).
   trens: 'fica',
+  // ESTAÇÕES (28/12/2026): onde ficam e como se chamam é do mestre; vão os pedaços de plataforma e as placas que ela viu (`estacoesParaJogador`).
+  estacoes: 'fica',
+  estacoesVistas: 'vai',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',
