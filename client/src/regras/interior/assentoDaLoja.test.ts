@@ -17,6 +17,8 @@ import { todasAsVariantes } from './variantes'
  */
 
 const TIPOS_DO_LOJISTA = new Set(['banqueta', 'cadeiraGiratoria'])
+/** O balcão liso e o da loja de conveniência, com a caixa registradora. */
+const BALCOES = new Set<string | undefined>(['balcao', 'balcaoComCaixa'])
 
 function mapaDa(sala: SalaDeProva): MapData {
   return { ...createEmptyMap('loja', 'Loja', 40, 30, GRADE_DE_PROVA), ...sala.mapa }
@@ -49,7 +51,7 @@ it('a Loja e as variantes com balcão põem o lojista, e quem senta nele olha pa
       conferidas += 1
       const lugares = lugaresDoLojista(r.map, sala.salaId)
       if (lugares.length === 0) erros.push(`${pedido.id} (${epoca}) na ${sala.nome}: sem lugar do lojista; faltou ${JSON.stringify(r.faltou)}`)
-      else if (!lugares.every((l) => l.mesa === 'balcao')) erros.push(`${pedido.id} (${epoca}): o lojista olha para ${JSON.stringify(lugares)}`)
+      else if (!lugares.every((l) => BALCOES.has(l.mesa))) erros.push(`${pedido.id} (${epoca}): o lojista olha para ${JSON.stringify(lugares)}`)
     }
   }
 

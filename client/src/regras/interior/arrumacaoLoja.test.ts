@@ -58,7 +58,7 @@ const LOJISTAS: ReadonlySet<string> = new Set(['banqueta', 'cadeiraGiratoria'])
  * prateleira de costas; os engradados, estoque; a banqueta de palhinha, assento; a gôndola de imagem, gôndola). As
  * regras L da §4 seguem as mesmas, agora sobre esses tipos também.
  */
-const BALCOES: ReadonlySet<string> = new Set(['balcao', 'balcaoVitrine', 'balcaoVitrineB', 'tabuaDeJanela'])
+const BALCOES: ReadonlySet<string> = new Set(['balcao', 'balcaoComCaixa', 'balcaoVitrine', 'balcaoVitrineB', 'tabuaDeJanela'])
 /** A tábua de janela tem as costas do desenho na fachada (L-15 do lote): o lado do dono é o da frente dela. */
 const COSTAS_NA_FACHADA: ReadonlySet<string> = new Set(['tabuaDeJanela'])
 const GONDOLAS: ReadonlySet<string> = new Set(['gondola', 'gondolaB'])
@@ -639,7 +639,7 @@ const ONDE_DA_IMAGEM: Readonly<Record<string, readonly string[]>> = {
   escadaDeTrilho: [],
 }
 /** O que o objeto de imagem troca: o balcão de madeira da A e da C moderna, a geladeira de antes da D (e o par de prateleiras, no teste). */
-const TROCADOS: Readonly<Record<string, readonly string[]>> = { A: ['balcao'], Cmoderno: ['balcao'], D: ['geladeira'] }
+const TROCADOS: Readonly<Record<string, readonly string[]>> = { A: ['balcao'], Cmoderno: ['balcao'], D: ['geladeira', 'balcao'] }
 const PONTA_DE_GONDOLA: ReadonlySet<string> = new Set(['pontaDeGondola'])
 const PONTAS_DO_BALCAO: ReadonlySet<string> = new Set(['pontaDeBalcaoVitrineLeste', 'pontaDeBalcaoVitrineOeste'])
 const VITRINES: ReadonlySet<string> = new Set(['balcaoVitrine', 'balcaoVitrineB'])

@@ -17,7 +17,8 @@ import { pegadaLocal } from './salao'
  * `OpcoesDaLoja.objetosDeImagem` (ausente = ligado; `false` = a loja de antes, igual byte a byte: nada daqui gasta a
  * sorte com ela desligada). A época é a do catálogo: o `moderno` só nas arrumações modernas.
  *   L-1, L-15: o balcão-vitrine (A e B alternados) nos módulos da C moderna; a tábua de janela no lugar do balcão da A,
- *     de costas na fachada (`balcoesDaLinha`); os dois levam o id do balcão da variante;
+ *     de costas na fachada (`balcoesDaLinha`); os dois levam o id do balcão da variante. O caixa da D é o balcão com a
+ *     registradora (28/12/2026, lote M2 da Cidade viva);
  *   L-2: a ponta do balcão-vitrine colada na ponta FECHADA da linha (`pontaDaVitrine`);
  *   L-3: o armário-vitrine nas laterais da C moderna (`lateraisComImagem`);
  *   L-4: o gaveteiro atrás do módulo do meio, no boticário e na C da base (`comGaveteiro`);
@@ -50,6 +51,8 @@ const PONTA_DE_GONDOLA: TipoMobilia = 'pontaDeGondola'
 export const EXPOSITOR: TipoMobilia = 'expositorGiratorio'
 export const ESCRIVANINHA: TipoMobilia = 'escrivaninhaAlta'
 const BANQUETA: TipoMobilia = 'banquetaDeSodaMadeira'
+/** O balcão com a registradora: a mesma pegada do balcão. */
+const CAIXA: TipoMobilia = 'balcaoComCaixa'
 /** As pontas de cada fila: a do leste e a do oeste do desenho. */
 const PONTAS_DA_VITRINE: Readonly<Record<'leste' | 'oeste', TipoMobilia>> = { leste: 'pontaDeBalcaoVitrineLeste', oeste: 'pontaDeBalcaoVitrineOeste' }
 const PONTAS_DA_REFRIGERADA: Readonly<Record<'leste' | 'oeste', TipoMobilia>> = { leste: 'pontaDeVitrineRefrigeradaLeste', oeste: 'pontaDeVitrineRefrigeradaOeste' }
@@ -57,10 +60,11 @@ const PONTAS_DA_REFRIGERADA: Readonly<Record<'leste' | 'oeste', TipoMobilia>> = 
 const ehC = (q: QualLoja): boolean => q.arrumacao === 'rica'
 const ehCModerna = (q: QualLoja): boolean => ehC(q) && q.epoca === 'moderno'
 
-/** L-1, L-15: os tipos dos módulos da linha (alternados) e se as costas do desenho vão à fachada; `null` = o de antes. */
+/** L-1, L-15 e o caixa do autosserviço: os tipos dos módulos da linha (alternados) e se as costas do desenho vão à fachada; `null` = o de antes. */
 export function balcoesDaLinha(q: QualLoja): { readonly tipos: readonly TipoMobilia[]; readonly naFachada: boolean } | null {
   if (ehCModerna(q)) return { tipos: VITRINES, naFachada: false }
   if (q.arrumacao === 'janela') return { tipos: [TABUA], naFachada: true }
+  if (q.arrumacao === 'autosservico') return { tipos: [CAIXA], naFachada: false }
   return null
 }
 

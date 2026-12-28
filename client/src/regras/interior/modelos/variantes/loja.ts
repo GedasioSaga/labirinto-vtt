@@ -3,9 +3,9 @@ import { atrasSenaoAoLado, c, CANTO, CANTO_LONGE, cadeiras, junto, MEDIEVAL, MED
 
 /*
  * AS VARIANTES DA LOJA (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, L1 a L6). Fora, por FALTA: o varal de ervas, o
- * espelho de corpo inteiro, o manequim de costura, as pilhas de livros, a vitrine, o freezer, a máquina de café e o
- * caixa eletrônico. Os ≈ entram: a mesa como bancada de boticário e de alfaiate; o balcão como caixa; a geladeira
- * como a de bebidas; a prateleira de depósito como gôndola.
+ * espelho de corpo inteiro, o manequim de costura e as pilhas de livros. Os ≈ entram: a mesa como bancada de boticário e de
+ * alfaiate; a geladeira como a de bebidas; a prateleira de depósito como gôndola. O caixa da conveniência e o provador, a
+ * arara e o manequim da loja de roupa moderna existem desde 28/12/2026 (lote M2 da Cidade viva).
  *
  * O ASSENTO (volta 1 do conselho da V2, 18/12/2026: a loja não tinha onde sentar e o Senta da gente dizia "0 lugares"):
  * - o lojista atrás do balcão (`lojista`, no lado norte do balcão, o de quem atende; sem corredor atrás, ao lado dele, na
@@ -59,8 +59,8 @@ export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
     pecas: [
       peca('mesaDeCorte', 'bancada', PAREDE_PERTO, [1, 1], [c('mesa')], OBRIG),
       peca('tecidos', 'estante', PAREDE, [1, 4, 7], [c('rolosDeTecido'), c('prateleiraDeDeposito')]),
-      peca('provador', 'armario', CANTO_LONGE, [0, 1], [c('biombo')]),
-      peca('roupas', 'armario', PAREDE, [0, 2], [c('guardaRoupa')]),
+      peca('provador', 'armario', CANTO_LONGE, [0, 1], [c('provador', MODERNO), c('biombo', MEDIEVAL)]),
+      peca('roupas', 'armario', PAREDE, [0, 2], [c('araraDeRoupas', MODERNO), c('manequimDeLoja', MODERNO), c('guardaRoupa', MEDIEVAL)]),
       // A espera do freguês perto da porta: a poltrona no rico, a cadeira no médio (até 18/12 só a poltrona, só no rico).
       peca('espera', 'assento', PAREDE_PERTO, [0, 1], [c('poltrona', undefined, RICO), c('cadeira', undefined, MEDIO)]),
     ],
@@ -96,7 +96,8 @@ export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
   {
     id: 'conveniencia', codigo: 'L6', nome: 'Loja de conveniência', epoca: 'moderno', padroes: ['medio'], minimo: [5, 5], ideal: [8, 6], principal: 'caixa', arrumacaoDaLoja: ['autosservico'],
     pecas: [
-      peca('caixa', 'balcao', PAREDE_PERTO, [1, 1], [c('balcao')], OBRIG),
+      // O caixa é o balcão com a registradora; o `balcao` fica na lista porque é por ele que a arrumação acha esta peça.
+      peca('caixa', 'balcao', PAREDE_PERTO, [1, 1], [c('balcaoComCaixa'), c('balcao')], { ...OBRIG, ordem: true }),
       peca('lojista', 'assento', atrasSenaoAoLado('caixa'), [1, 1], LOJISTA, OBRIG),
       peca('geladeiras', 'estante', PAREDE_LONGE, [1, 4, 8], [c('geladeira')]),
       peca('gondolas', 'estante', MEIO, [2, 3, 12], [c('prateleiraDeDeposito')]),
