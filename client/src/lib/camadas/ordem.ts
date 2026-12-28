@@ -297,6 +297,10 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('gasPintadoMask', [], ['salas'], SOB),
   faixa('gasPintadoContainer', [], ['salas'], SOB),
   faixa('triggers', [], ['salas'], SOB),
+  // O TÚNEL DO TREM (28/12/2026, `player/vista/tunelNaCena.ts`): a pedra em volta da passageira, e os carros enquanto ela dura, por cima de
+  // tudo o que é do morro e ainda sob a névoa. Na `tunelMask` moram também os furos do que fica acima da névoa. Fixa, vazia fora do túnel.
+  faixa('tunelMask', [], FIXA, SOB),
+  faixa('tunelDoTrem', [], FIXA, SOB),
   // PENUMBRA POR DENTRO (sombras da caça de 12/11/2026, `pixi/mapaDePenumbra.ts`):
   // o escuro macio do visto e a tinta fria do lembrado, em multiply, DEBAIXO do
   // nunca visto e da zona oculta. Só escurece; quem decide o que aparece

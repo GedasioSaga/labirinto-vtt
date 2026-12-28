@@ -14,6 +14,7 @@ import { LETTER_TEXT_MAX_LENGTH } from '../../lib/correio'
 import { CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../../lib/chat'
 import { semNarracao } from '../narracao/filaDaNarracao'
 import { withUnreadChannel } from './chatECorreio'
+import { semAImagem } from './imagemMostrada'
 import type { PlayerState } from './estado'
 import type { PlayerConnection } from './contrato'
 
@@ -38,6 +39,7 @@ export type PedidosDeConversa = Pick<
   | 'markSussurrosLidos'
   | 'narracaoApareceu'
   | 'narracaoAcabou'
+  | 'largarImagemMostrada'
   | 'dismissArrival'
   | 'claimSeat'
 >
@@ -111,6 +113,11 @@ export function criarPedidosDeConversa(ctx: ContextoDaConversa): PedidosDeConver
       const fila = ctx.state.narracoes ?? []
       const ficam = semNarracao(fila, id)
       if (ficam !== fila) ctx.setState({ narracoes: ficam })
+    },
+
+    largarImagemMostrada(id) {
+      const sem = semAImagem(ctx.state, id)
+      if (sem.imagensMostradas !== undefined) ctx.setState(sem)
     },
 
     dismissArrival() {

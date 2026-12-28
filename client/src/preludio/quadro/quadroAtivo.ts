@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { ImagemDoQuadro } from '../../lib/preparo/imagemDoQuadro'
 import type { LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
 
 /**
@@ -40,8 +41,11 @@ export function quadroAberto(): QuadroAberto | null {
   return aberto
 }
 
-/** O que está escolhido no quadro aberto (um só): a faixa da sessão põe no mapa o cartão escolhido. */
-export type EscolhaNoQuadro = { readonly t: 'nada' } | { readonly t: 'imagem' } | { readonly t: 'cartao'; readonly verbeteId: string }
+/** O que está escolhido no quadro aberto (um só): a faixa da sessão põe no mapa o cartão escolhido, e mostra a imagem escolhida. */
+export type EscolhaNoQuadro =
+  | { readonly t: 'nada' }
+  | { readonly t: 'imagem'; readonly formaId: string; readonly imagem: ImagemDoQuadro }
+  | { readonly t: 'cartao'; readonly verbeteId: string }
 
 export const NADA_ESCOLHIDO: EscolhaNoQuadro = { t: 'nada' }
 

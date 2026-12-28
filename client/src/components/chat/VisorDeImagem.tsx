@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { ehCampoDeTexto } from '../CampoQueColaImagem'
 
 const ZOOM_MAX = 6
 /** Um toque no botão, e o duplo clique. */
@@ -7,6 +8,8 @@ const PASSO = 1.5
 const ZOOM_DO_DUPLO_CLIQUE = 2.5
 /** Quanto a roda aproxima por px girado. */
 const RODA = 0.0015
+/** Quem clicava no mapa quando a imagem abriu sozinha não a fecha sem ver. */
+const CLIQUE_DE_ANTES_MS = 400
 
 interface Vista {
   zoom: number
@@ -34,6 +37,8 @@ export interface VisorDeImagemProps {
   de: string
   /** Aberto pelo teclado: aparece sem animação. */
   instantaneo: boolean
+  /** Abriu sozinha (o mestre mostrou): não toma o foco de onde ela escreve, e no campo de texto só o Esc é da imagem. */
+  semPedir?: boolean
   onFechar: () => void
 }
 
@@ -41,27 +46,31 @@ export interface VisorDeImagemProps {
  * A imagem na tela toda: cabe inteira, a roda, os botões e o duplo clique aproximam, e arrastar anda nela. Fecha com Esc, com
  * o clique fora e no botão. Enquanto está aberta o teclado é dela: o Esc não fecha a gaveta do chat que ficou atrás.
  */
-export function VisorDeImagem({ grande, mini, largura, altura, legenda, de, instantaneo, onFechar }: VisorDeImagemProps) {
+export function VisorDeImagem({ grande, mini, largura, altura, legenda, de, instantaneo, semPedir = false, onFechar }: VisorDeImagemProps) {
   const [vista, setVista] = useState<Vista>(INTEIRA)
   const [falhou, setFalhou] = useState(false)
   const visorRef = useRef<HTMLDivElement | null>(null)
   const palcoRef = useRef<HTMLDivElement | null>(null)
   const fecharRef = useRef<HTMLButtonElement | null>(null)
   const arrasto = useRef<{ id: number; x: number; y: number } | null>(null)
+  const abriuEm = useRef(performance.now())
 
   const mudarZoom = useCallback((passo: number) => setVista((agora) => aproximar(agora, agora.zoom * passo)), [])
 
-  // O foco entra no "Fechar" e, no fim, volta à miniatura que abriu.
+  // O foco entra no "Fechar" e, no fim, volta à miniatura que abriu. Aberta sozinha, ele fica onde estava, e só volta para lá se
+  // o clique que a fechou o tirou.
   useEffect(() => {
     const antes = document.activeElement
-    fecharRef.current?.focus()
+    if (!semPedir) fecharRef.current?.focus()
     return () => {
-      if (antes instanceof HTMLElement) antes.focus()
+      const perdido = document.activeElement === null || document.activeElement === document.body
+      if (antes instanceof HTMLElement && (!semPedir || perdido)) antes.focus()
     }
-  }, [])
+  }, [semPedir])
 
   useEffect(() => {
     const aoTeclar = (event: KeyboardEvent): void => {
+      if (semPedir && event.key !== 'Escape' && ehCampoDeTexto(event.target)) return
       event.stopPropagation()
       switch (event.key) {
         case 'Escape':
@@ -86,7 +95,7 @@ export function VisorDeImagem({ grande, mini, largura, altura, legenda, de, inst
     // Na captura: antes dos atalhos do mapa e do Esc das gavetas.
     window.addEventListener('keydown', aoTeclar, true)
     return () => window.removeEventListener('keydown', aoTeclar, true)
-  }, [mudarZoom, onFechar])
+  }, [mudarZoom, onFechar, semPedir])
 
   // A roda do React é passiva, e a página rolaria atrás.
   useEffect(() => {
@@ -129,7 +138,8 @@ export function VisorDeImagem({ grande, mini, largura, altura, legenda, de, inst
         ref={palcoRef}
         className="ic-visor__palco"
         onClick={(event) => {
-          if (event.target === event.currentTarget) onFechar()
+          if (event.target !== event.currentTarget || (semPedir && performance.now() - abriuEm.current < CLIQUE_DE_ANTES_MS)) return
+          onFechar()
         }}
       >
         {falhou ? (

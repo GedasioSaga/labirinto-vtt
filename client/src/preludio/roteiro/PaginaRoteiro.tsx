@@ -20,7 +20,7 @@ import { OQueAconteceu } from '../sessoes/OQueAconteceu'
 import { RevelarDaMencao, RevelarHoje } from '../sessoes/RevelarHoje'
 import { EscolhaDaSessaoDoMapa } from './EscolhaDaSessaoDoMapa'
 import { MoldurasDaSessao } from './MoldurasDaSessao'
-import { temTexto, TextoDoRoteiro, type ContextoDoRoteiro } from './TextoDoRoteiro'
+import { temRoteiro, temTexto, TextoDoRoteiro, type ContextoDoRoteiro } from './TextoDoRoteiro'
 import '../preludio.css'
 import '../sessoes/sessoes.css'
 import './roteiro.css'
@@ -35,7 +35,7 @@ import './roteiro.css'
  * roteiro com os links: cena e pino levam ao lugar,
  * ficha seleciona o boneco na cena, verbete citado abre o Revelar dele. Depois
  * dele, ou no lugar dele quando nada foi escrito, as molduras do quadro da sessão
- * com os cartões (`MoldurasDaSessao`). Mudar o roteiro é no Prelúdio.
+ * com o que há em cada uma (`MoldurasDaSessao`). Mudar o roteiro é no Prelúdio.
  */
 
 const SUB = 'O roteiro muda no Prelúdio, em Sessões. Daqui você revela e anota.'
@@ -134,9 +134,6 @@ function SecoesDe({ dono, contexto }: { dono: Verbete; contexto: ContextoDoRotei
   )
 }
 
-function temRoteiro(dono: Verbete): boolean {
-  return (formaDe(dono, null)?.secoes ?? []).some((secao) => temTexto(secao.texto))
-}
 
 interface SessaoNoLivroProps {
   sessoes: readonly Verbete[]

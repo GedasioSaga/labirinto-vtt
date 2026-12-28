@@ -1,5 +1,6 @@
 import type { LojaItem, MapData, Pin } from '../types/map'
-import { dadosDoItemLidos, ehIdDeItemDoAcervo, ITEM_PRECO_MAX, semAsPecasDoEfeito } from './leituraDoItem'
+import type { ItemParaDar } from './items'
+import { dadosDoItemLidos, ehIdDeItemDoAcervo, ITEM_PRECO_MAX } from './leituraDoItem'
 
 /**
  * LOJA COM PREÇOS — a banca de um pino: mercadorias com nome, preço e estoque.
@@ -107,35 +108,54 @@ export function precoAConferir(item: Pick<LojaItem, 'preco' | 'acervo'>): string
 }
 
 /**
- * O PREÇO DO ACERVO DE AGORA: a mercadoria sem preço próprio cobra o que o
- * Acervo diz hoje, e não a cópia da escolha. O Acervo mora no disco do app do
- * MESTRE: o store do Acervo (`stores/acervoDeItensStore.ts`) põe os preços
+ * A COISA DO ACERVO DE AGORA (o preço em 25/11/2026; a coisa inteira em 28/12/2026, B17): a
+ * mercadoria mostra, cobra e entrega o que o Acervo diz hoje, e não a cópia da
+ * escolha, que é a reserva da coisa apagada. O Acervo mora no disco do app do
+ * MESTRE: o store do Acervo (`stores/acervoDeItensStore.ts`) põe a consulta
  * aqui a cada mudança, junto das munições (`lib/batalha/municoesDoAcervo.ts`).
- * No app do jogador fica vazio: ele recebe o preço já resolvido no recorte
- * (`lojaParaJogador`), que a sala reenvia quando um preço do Acervo muda.
+ * No app do jogador fica vazio: ele recebe a banca já resolvida no recorte
+ * (`lojaParaJogador`), que a sala reenvia quando o Acervo muda.
  */
-let precosDoAcervo: ReadonlyMap<string, number | null> = new Map()
+type CoisaParaDar = (itemId: string) => ItemParaDar | undefined
+let paraDar: CoisaParaDar = () => undefined
+/** O que o Acervo já respondeu desde a última mudança: cada coisa é montada uma vez, e só a que alguma banca vende. */
+let lidas = new Map<string, ItemParaDar | undefined>()
 
-type PrecoDoAcervo = { id: string; preco: number | null }
-
-/** Troca os preços pelos do Acervo de agora (`null` = a coisa não tem preço). */
-export function definirPrecosDoAcervo(itens: readonly PrecoDoAcervo[]): void {
-  precosDoAcervo = new Map(itens.map((item) => [item.id, item.preco]))
+/** Troca a consulta pela do Acervo de agora (`acervoDaMochila`). */
+export function definirAcervoDaBanca(deAgora: CoisaParaDar): void {
+  paraDar = deAgora
+  lidas = new Map()
 }
 
-/** Algum preço do Acervo mudou (coisa nova, apagada ou com outro preço): o recorte dos jogadores precisa sair de novo. */
-export function precosDoAcervoMudaram(antes: readonly PrecoDoAcervo[], agora: readonly PrecoDoAcervo[]): boolean {
-  if (antes.length !== agora.length) return true
-  const precoAntes = new Map(antes.map((item) => [item.id, item.preco]))
-  return agora.some((item) => precoAntes.get(item.id) !== item.preco)
+/** A coisa como o Acervo a dá agora; `undefined` = ela não está nele (ou ele ainda não foi lido). */
+function coisaDeAgora(itemId: string): ItemParaDar | undefined {
+  if (!lidas.has(itemId)) lidas.set(itemId, paraDar(itemId))
+  return lidas.get(itemId)
 }
 
-/** O preço que o Acervo dá agora a esta coisa; `undefined` = ela não está nele (ou ele ainda não foi lido). */
-export const precoDoAcervoDeAgora = (itemId: string): number | null | undefined => precosDoAcervo.get(itemId)
+/** O preço que o Acervo dá agora a esta coisa: `null` = sem preço; `undefined` = ela não está nele (ou ele ainda não foi lido). */
+export function precoDoAcervoDeAgora(itemId: string): number | null | undefined {
+  const coisa = coisaDeAgora(itemId)
+  return coisa === undefined ? undefined : (coisa.preco ?? null)
+}
+
+/**
+ * A mercadoria com a coisa do Acervo de agora no lugar da cópia: foto, descrição, efeito e o resto. O nome, o preço próprio, o
+ * estoque e o "debaixo do balcão" são do mestre e ficam. Digitada, ou de coisa que saiu do Acervo: a mesma mercadoria.
+ */
+export function mercadoriaDeAgora(item: LojaItem): LojaItem {
+  if (item.acervo === undefined) return item
+  const { itemId } = item.acervo
+  const coisa = coisaDeAgora(itemId)
+  if (coisa === undefined) return item
+  const { nome: _doAcervo, ...dados } = coisa
+  // O preço se lê ANTES de a cópia sair: "50 berries" era a cópia do preço dela, e sem ela viraria um preço que o mestre nunca pôs.
+  return { ...item, preco: precoLido(item.preco, item.acervo), acervo: { ...dados, itemId } }
+}
 
 /** O preço da coisa: o do Acervo de agora; a coisa que saiu do Acervo (ou o Acervo ainda não lido) fica com a cópia. `null` = sem preço. */
 function precoDaCoisa(coisa: NonNullable<LojaItem['acervo']>): number | null {
-  const agora = precosDoAcervo.get(coisa.itemId)
+  const agora = precoDoAcervoDeAgora(coisa.itemId)
   if (agora !== undefined) return agora
   return coisa.preco ?? null
 }
@@ -205,13 +225,16 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
 
 /**
  * O que o JOGADOR recebe da banca: cada mercadoria com nome escrito, só com
- * id, nome, preço e estoque. Mercadoria sem nome (o mestre ainda escrevendo)
+ * id, nome, preço, estoque e o que o cartão mostra da coisa do Acervo. Mercadoria sem nome (o mestre ainda escrevendo)
  * ou debaixo do balcão (`escondida`) não sai; pino de viagem, alavanca e minigame não são banca. `null` = nada a mostrar.
  *
  * Quem chama responde por o jogador PODER ver o pino: o recorte da névoa
  * (`lib/fogFilter.ts`) só chama isto para pino que já passou. O cartão do
  * jogador chama de novo sobre o que chegou pela rede: o mapa do snapshot não
  * é conferido campo a campo, e item torto não pode quebrar a tela.
+ *
+ * Não consulta o Acervo de agora: a coisa já vem trocada por `mercadoriaDeAgora` em `regras/reveladoNoPino.ts`, ANTES
+ * de o Prelúdio tirar o que ela não pode ler. Trocada aqui, depois dele, voltaria inteira.
  */
 export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja'>): LojaItem[] | null {
   if (pin.kind === 'viagem' || pin.kind === 'alavanca' || pin.kind === 'minigame') return null
@@ -223,20 +246,36 @@ export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja'>): LojaItem[] | n
  * Uma mercadoria como o jogador a recebe. O preço vai já resolvido, como preço
  * próprio: o app do jogador não tem o Acervo, e assim o que ele lê é o que a
  * venda cobra (lido de novo lá, dá o mesmo número). O texto a conferir vai
- * como está.
+ * como está. Da coisa do Acervo vai só o que está na LISTA: a foto, a descrição
+ * e a frase do efeito (decisão C8); sem nenhum dos três, a coisa não vai.
  */
 function mercadoriaParaJogador(item: LojaItem): LojaItem {
+  const { acervo, ...daBanca } = item
   const preco = precoEmMoedas(item)
-  const resolvida = preco === null ? item : { ...item, preco: String(preco) }
-  // EFEITO DO ITEM (Fase 7, decisão C8): a mercadoria do Acervo vai ao jogador com a frase do efeito, sem as peças.
-  if (resolvida.acervo?.efeito === undefined && resolvida.acervo?.doVerbete === undefined) return resolvida
-  return { ...resolvida, acervo: { ...semAsPecasDoEfeito(resolvida.acervo), itemId: resolvida.acervo.itemId } }
+  const resolvida: LojaItem = preco === null ? daBanca : { ...daBanca, preco: String(preco) }
+  const { itemId, imagem, descricao, efeitoResumo } = acervo ?? {}
+  if (itemId === undefined || (imagem === undefined && descricao === undefined && efeitoResumo === undefined)) return resolvida
+  const coisa: NonNullable<LojaItem['acervo']> = { itemId }
+  if (imagem !== undefined) coisa.imagem = imagem
+  if (descricao !== undefined) coisa.descricao = descricao
+  if (efeitoResumo !== undefined) coisa.efeitoResumo = efeitoResumo
+  return { ...resolvida, acervo: coisa }
 }
 
 /** A mercadoria `itemId` que se pode pedir agora: existe no que o jogador recebe, não acabou e tem preço em número (a do preço a conferir espera o mestre). */
 export function itemAVenda(pin: Pin, itemId: string): LojaItem | null {
   const item = (lojaParaJogador(pin) ?? []).find((i) => i.id === itemId)
   return item === undefined || item.estoque === 0 || precoEmMoedas(item) === null ? null : item
+}
+
+/**
+ * A mercadoria como a VENDA a entrega, pelo pino do MESTRE: a que se pode pedir agora, com a coisa do Acervo inteira. A do
+ * jogador (`itemAVenda`) é só o que ele lê: posta na mochila, a poção chegaria sem o efeito.
+ */
+export function mercadoriaParaEntregar(pin: Pin, itemId: string): LojaItem | null {
+  if (itemAVenda(pin, itemId) === null) return null
+  const item = lerLojaDoArquivo(pin.loja)?.find((mercadoria) => mercadoria.id === itemId)
+  return item === undefined ? null : mercadoriaDeAgora(item)
 }
 
 /** O estoque dito ao jogador; `null` = sem conta (não se diz nada). */

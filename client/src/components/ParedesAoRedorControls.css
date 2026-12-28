@@ -61,16 +61,11 @@
   }
 }
 
-/* Desabilitado tem de PARECER desabilitado. No main.css a opção marcada
-   (`[aria-checked='true']`) vem depois do `:disabled`, com o mesmo peso, e fica
-   com o latão cheio; e a amostra de cor não tem estado apagado. Aqui as duas
-   apagam como o trilho do interruptor desabilitado (opacidade 0,5). */
-.lb-paredes .lb-seg__option:disabled[aria-checked='true'],
+/* Desabilitado tem de PARECER desabilitado. A amostra de cor não tem estado
+   apagado no main.css: aqui ela apaga como o trilho do interruptor desabilitado
+   (opacidade 0,5). A opção escolhida e travada já se apaga lá. */
 .lb-paredes .lb-swatch:disabled {
   opacity: 0.5;
-}
-
-.lb-paredes .lb-swatch:disabled {
   border-color: var(--lb-color-line-strong);
   cursor: not-allowed;
 }

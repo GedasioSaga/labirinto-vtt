@@ -17,6 +17,7 @@ import { PassagemDaJogadora } from './vista/PassagemDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
 import { jogoPorCima } from './AvisoDeViagem'
+import { ImagemMostrada } from './imagemMostrada/ImagemMostrada'
 import { NarracaoNaTela } from './narracao/NarracaoNaTela'
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
@@ -27,6 +28,7 @@ import { PedraNoMapa } from './vista/PedraNoMapa'
 import { DetectorNoMapa } from '../components/detector/DetectorNoMapa'
 import { EcoNoMapa } from '../components/eco/EcoNoMapa'
 import { usarPedra } from './vista/usarPedra'
+import { AvisoDoTremNaTela } from './vista/AvisoDoTremNaTela'
 import { MAPA_DA_JOGADORA } from './vista/seletorDoMapa'
 import { vezTokenIdDoJogador } from '../components/batalha/dadosDaFaixa'
 import { ultimoGestoDoJudge } from '../pixi/judgeDoMapa'
@@ -352,7 +354,8 @@ export function Session(props: SessionProps) {
         )}
         <CorpoNaTela efeitos={efeitosDoCorpo} />
         <SomDaViagemDela viagem={state.viagem} paisagem={fora?.paisagem} />
-        <SomDoTremDela trens={state.trens} apito={state.apitoDoTrem} map={state.map} minhasFichas={ownTokens} />
+        <SomDoTremDela trens={state.trens} apito={state.apitoDoTrem} aviso={state.avisoDoTrem} map={state.map} minhasFichas={ownTokens} />
+        <AvisoDoTremNaTela aviso={state.avisoDoTrem} />
         {/* R5.2: a furtividade da ficha dela (o anel, o medidor, "Te viram", a borda), por cima do mapa; só os botões têm toque. */}
         <PedraNoMapa alcance={alcanceDaPedra} pedra={state.pedra} grid={state.map.grid} />
         {/* O ECO DO MECANISMO: a poeira no lugar que ela viu se mexer, só no andar em que ela joga. */}
@@ -391,6 +394,7 @@ export function Session(props: SessionProps) {
         {telasPorCima({ ...estadoEFerramentas, ...revelacaoECartoes, ...props, ...fichasEInventario, ...documentos, ...pinoAbertoEPuzzle, ...medidaEConversa, state })}
         <CampanhaDoJogador campanha={state.campanha} acoes={connection} />
         <NarracaoNaTela narracoes={state.narracoes} comJogo={jogoPorCima(state)} acoes={connection} />
+        <ImagemMostrada mostradas={state.imagensMostradas} comJogo={jogoPorCima(state)} abaixoDoPlacar={state.bolha !== undefined || state.fogo !== undefined} antesDeVer={revelacaoECartoes.fecharRevelacao} acoes={connection} />
       </PlayerErrorBoundary>
     )
   }

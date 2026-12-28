@@ -1,7 +1,7 @@
 /** Armar o próximo clique no mapa para pôr ou mudar um trem de lugar, e o que dizer quando não dá. */
 import { trilhoNoPonto } from '../../lib/trilhosNaSelecao'
 import { lugarParaOTrem, type LugarParaOTrem } from '../../regras/ferrovia/porNaLinha'
-import { TETO_DE_TRENS, VELOCIDADE } from '../../regras/ferrovia/trem'
+import { avisoDeFabrica, TETO_DE_TRENS, VELOCIDADE } from '../../regras/ferrovia/trem'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -37,12 +37,12 @@ function armar(aoAchar: (onde: Pick<Trem, 'trilho' | 'pos' | 'sentido'>) => void
   })
 }
 
-/** O trem de fábrica: a locomotiva, o fechado, o de minério e o tanque. */
+/** O trem de fábrica: a locomotiva, o fechado, o de minério e o tanque, com o aviso a quem está no trilho ligado. */
 export function armarNovoTrem(): void {
   const vagoes = (['diesel', 'fechado', 'minerio', 'tanque'] as const).map(novoVagao)
   armar((onde) => {
     const id = `trem_${crypto.randomUUID()}`
-    if (useMapStore.getState().porTrem({ id, ...onde, vagoes, velocidade: VELOCIDADE.fabrica })) useTrensStore.getState().abrir(id)
+    if (useMapStore.getState().porTrem({ id, ...onde, vagoes, velocidade: VELOCIDADE.fabrica, aviso: avisoDeFabrica() })) useTrensStore.getState().abrir(id)
     else useToastStore.getState().push('info', `Cabem até ${TETO_DE_TRENS} trens por cena.`)
   }, vagoes)
 }

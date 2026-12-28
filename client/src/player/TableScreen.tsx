@@ -152,6 +152,7 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
           hazards={state.hazards}
           gatilhos={state.gatilhos}
           porAtravessar={state.porAtravessar}
+          trens={state.trens}
           ownTokens={NO_TOKENS}
           semMarca={state.semMarca}
           batalha={state.batalha === true}

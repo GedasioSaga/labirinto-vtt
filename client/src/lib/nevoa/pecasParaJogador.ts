@@ -255,8 +255,8 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // (`itemParaJogador`): imagem só por referência de mídia — o snapshot nunca
   // carrega a imagem embutida —, sem o id do acervo nem o preço.
   // ESTRELA DO ITEM (17/11/2026): só "algo brilha" — a marca e `itemDoBrilho`,
-  // sem nome, imagem, descrição, categoria nem quantidade. O nome chega na
-  // resposta do "Pegar"; o item inteiro, na mochila.
+  // sem imagem, descrição, categoria nem quantidade, e com o nome só quando ele
+  // já foi revelado a todos (`nomeNaEstrela`). O que falta chega ao pegar.
   const item = itemDoObjeto(prop)
   if (item !== null && prop.marcaDoItem === 'estrela') {
     forPlayer.marcaDoItem = 'estrela'

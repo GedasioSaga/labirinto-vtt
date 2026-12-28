@@ -32,10 +32,13 @@ const PASTILHA_NA_LISTA = 22
 /** Controles do inventário por onde o Tab circula; as vagas fora da escolhida saem (a grade é UMA parada do Tab). */
 const FOCUSABLE = 'button:not(:disabled):not([tabindex="-1"]), input:not(:disabled)'
 
-/** Livres por cima do véu: o alarme do mestre e o aviso de conexão caída (z 40; o véu começa logo abaixo do alarme). */
-const ACIMA_DO_VEU = '.pp-alarm, .pp-reconnecting'
+/**
+ * Livres por cima do véu: o alarme do mestre e o aviso de conexão caída (z 40; o véu começa logo abaixo do alarme), e a imagem
+ * que o mestre mostrou: o aviso dela e, no "Ver", a própria imagem (`imagemMostrada/`).
+ */
+const ACIMA_DO_VEU = '.pp-alarm, .pp-reconnecting, .im-aviso, .ic-visor'
 
-/** A raiz do app, onde os dois de cima nascem: ela nunca fica inerte inteira, só os outros filhos dela. */
+/** A raiz do app, onde os avisos de cima nascem: ela nunca fica inerte inteira, só os outros filhos dela. */
 const RAIZ_DO_APP = '#root'
 
 interface PlayerInventoryProps {

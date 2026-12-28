@@ -6,9 +6,14 @@ import './AvisoDeViagem.css'
 /** Quem não pediu para viajar e pode estar no meio de um jogo quando a cena troca. */
 const LEVARAM: ReadonlySet<TravelNotice['phase']> = new Set<TravelNotice['phase']>(['moved', 'rode', 'gathered'])
 
+/** Um jogo que cobre o mapa inteiro. A partida de mesa não entra: é uma janela, ou a pílula dela, com o mapa solto em volta. */
+export function jogoDeTelaCheia(state: EstadoNaMesa): boolean {
+  return [state.danca, state.pesca, state.tiro, state.fogo, state.bolha, state.alavanca, state.alquimia, state.cassino, state.objeto, state.puzzle].some((jogo) => jogo !== undefined)
+}
+
 /** Uma tela de jogo por cima do mapa: cobre o pé da tela, onde os avisos moram. */
 export function jogoPorCima(state: EstadoNaMesa): boolean {
-  return [state.danca, state.pesca, state.tiro, state.fogo, state.bolha, state.alavanca, state.alquimia, state.cassino, state.objeto, state.puzzle, state.jogoDeMesa?.partida].some((jogo) => jogo !== undefined)
+  return jogoDeTelaCheia(state) || state.jogoDeMesa?.partida !== undefined
 }
 
 /**

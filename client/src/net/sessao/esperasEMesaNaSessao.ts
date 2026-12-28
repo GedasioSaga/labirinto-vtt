@@ -80,6 +80,9 @@ export interface ContextoDasEsperasEMesa {
   options: HostSessionOptions
   tableKey: string
   tableClients: Set<string>
+  /** TREM: a tela da mesa que acabou de ser montada, e os vagões de quem acaba de entrar (`trensNaSessao.ts`). */
+  guardarVistaDaMesa: (scene: HostScene | null, view: PlayerMapView | null, piso: number) => void
+  tremNaEntrada: (clientId: string, world: HostWorld) => Outbound[]
 }
 
 export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
@@ -88,7 +91,8 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     rememberClue, dancaNoHost, pendingTravels, awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, avistamentoNaMesa, toldScene,
     lostSecretCheckCard, forgetSentView, secretChecks, inRoomOrder, alarmShown, byClient, sceneFor, lerAlarm, loansFor,
     lerTableSceneChoice, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa, formasDoMapa, pastilhasDoMapa,
-    revPorConexao, triggerSeen, hazardSeen, options, tableKey, tableClients, leitorDaMesa,
+    revPorConexao, triggerSeen, hazardSeen, options, tableKey, tableClients, leitorDaMesa, guardarVistaDaMesa,
+    tremNaEntrada,
   } = ctx
 
   /** O dono da ficha, se ela é de algum jogador da sala (NPC não tem). */
@@ -363,7 +367,10 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
   const tableView = (world: HostWorld): TelaMontada => {
     const choice = lerTableSceneChoice()
     const scene = choice === null ? undefined : allScenes(world).find((s) => tableSceneKey(s) === choice)
-    if (scene === undefined) return { type: 'lobby.waiting' }
+    if (scene === undefined) {
+      guardarVistaDaMesa(null, null, 0)
+      return { type: 'lobby.waiting' }
+    }
     const map = scene.map
     const merged = createExploration({ width: map.width * map.grid, height: map.height * map.grid, grid: map.grid })
     const doors = new Map<string, DoorState>()
@@ -428,6 +435,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     // PORTAS POR ATRAVESSAR: as do GRUPO (o outro lado na névoa para a memória juntada da mesa).
     const porAtravessar = porAtravessarNoFio(view)
     if (porAtravessar.length > 0) snapshot.porAtravessar = porAtravessar
+    guardarVistaDaMesa(scene, view, pisoDaMesa)
     return snapshot
   }
 
@@ -519,9 +527,10 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     if (msg.tableKey !== tableKey) return reply(clientId, { type: 'error', reason: 'bad_table_key' })
     if (tableClients.size >= MAX_TABLE_SCREENS) return reply(clientId, { type: 'error', reason: 'table_full' })
     tableClients.add(clientId)
-    const tela = tableView(world)
-    avistamentoNaMesa(world, tela)
-    return reply(clientId, revPorConexao.carimbarTela(clientId, tela))
+    const vista = tableView(world)
+    avistamentoNaMesa(world, vista)
+    const tela = reply(clientId, revPorConexao.carimbarTela(clientId, vista))
+    return { ...tela, outbound: [...tela.outbound, ...tremNaEntrada(clientId, world)] }
   }
 
   /**
