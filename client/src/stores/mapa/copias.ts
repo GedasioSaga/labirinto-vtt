@@ -13,6 +13,8 @@ import { linkBack, travelDestinationOf } from '../../lib/pinTravel'
 import { contextoDeCamadas, type ContextoDeCamadas } from '../../lib/camadas/consulta'
 import type { CamadaId } from '../../types/map'
 import { CAMADA_DO_ABISMO, comAbismos } from '../../lib/abismo'
+import { CAMADA_DOS_TRILHOS, comTrilhos } from '../../lib/trilhosNaSelecao'
+import { cabemNoMapa } from '../../regras/ferrovia/ligarTraco'
 import { barrancoOuVazio, comBarranco } from '../../lib/barranco'
 import { objetoDeCopia } from '../../lib/conteudoDoObjeto'
 import { comAguas } from '../../lib/agua/dados'
@@ -97,6 +99,10 @@ export function cloneSelectedEntity(map: MapData, selection: Selection, offset: 
       const entity = map.abismos?.find((a) => a.id === selection.id)
       return entity ? cloneEntity({ kind: 'abismo', entity }, offset) : null
     }
+    case 'trilho': {
+      const entity = map.trilhos?.find((t) => t.id === selection.id)
+      return entity ? cloneEntity({ kind: 'trilho', entity }, offset) : null
+    }
   }
 }
 
@@ -127,6 +133,10 @@ export function addClonedEntity(map: MapData, cloned: CloneableEntity): MapData 
       return comBarranco(map, { ...barranco, riscos: [...barranco.riscos, cloned.entity] })
     }
     case 'abismo': return comAbismos(map, [...(map.abismos ?? []), cloned.entity])
+    case 'trilho': {
+      const trilhos = [...(map.trilhos ?? []), cloned.entity]
+      return cabemNoMapa(trilhos) ? comTrilhos(map, trilhos) : map
+    }
   }
 }
 
@@ -155,6 +165,7 @@ export function camadaDoClone(camadas: ContextoDeCamadas, cloned: CloneableEntit
     case 'agua': return CAMADA_DA_AGUA
     case 'barranco': return CAMADA_DO_BARRANCO
     case 'abismo': return CAMADA_DO_ABISMO
+    case 'trilho': return CAMADA_DOS_TRILHOS
   }
 }
 

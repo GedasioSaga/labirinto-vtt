@@ -38,6 +38,7 @@ import type { criarDesenhoDoAbismo } from '../drawAbismo'
 import { drawParedesTortas } from '../drawAlinhamento'
 import type { criarDesenhoDoBarranco } from '../drawBarranco'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
+import type { TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import type { CarimbosComCopas } from '../copas/carimbosComCopas'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import { haGuardaNoMapa } from '../drawNpcWatch'
@@ -117,6 +118,7 @@ export interface ContextoDasReacoesDoMapa {
   plantaDasFichasTimer: ReturnType<typeof setTimeout> | null
   readonly straightenGhostGraphics: Graphics
   readonly bordasNoEditor: Pick<BordasNoEditor, 'camada'>
+  readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
 }
 
 export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
@@ -437,7 +439,7 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   // fatias da troca de cena, e os dois não podem brigar.
   const aplicarOlhoDoTerreno = () => {
     const mostra = contextoDeCamadas(ctx.sceneState().map).mestreVe('terreno')
-    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
+    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(

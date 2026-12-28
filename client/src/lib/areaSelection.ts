@@ -39,6 +39,7 @@ import { mapaDoPiso, pisoDe } from './pisos'
 import { leaveVehiclesLeftBehind, withRiders } from './vehicle'
 import { caixaDoCarimbo, carimboPorId, moverCarimbos } from './carimbos'
 import { abismosDoPiso, caixaDoAbismo, CAMADA_DO_ABISMO, moverAbismos } from './abismo'
+import { caixasDosTrilhos, CAMADA_DOS_TRILHOS, comTrilhosMovidos, idsDosTrilhosNaArea } from './trilhosNaSelecao'
 import { isStairPin } from './stairTravel'
 import {
   CAMADA_DA_AGUA,
@@ -412,6 +413,7 @@ export interface AreaSelection {
   riscosDoBarranco?: string[]
   /** ABISMO (16/11/2026, `lib/abismo.ts`): mora em Terreno, como o risco do Barranco. Ausente = nenhum. */
   abismos?: string[]
+  trilhos?: string[]
   /**
    * PEÇA DE CHÃO (18/11/2026): entra na seleção pelo Shift+clique e pelo grupo
    * (o laço não a pega), e sem este campo o arrasto do conjunto levava a mesa
@@ -445,6 +447,7 @@ export function isAreaSelectionEmpty(selection: AreaSelection): boolean {
     (selection.aguas ?? []).length === 0 &&
     (selection.riscosDoBarranco ?? []).length === 0 &&
     (selection.abismos ?? []).length === 0 &&
+    (selection.trilhos ?? []).length === 0 &&
     (selection.pecasDeChao ?? []).length === 0
   )
 }
@@ -533,6 +536,7 @@ export function selectEntitiesInArea(map: MapData, rect: AreaRect, pinos?: Pinos
   const abismos = camadaMexivel(map, CAMADA_DO_ABISMO)
     ? abismosDoPiso(map.abismos, piso).filter((abismo) => abismo.pontos.length >= 3 && inArea({ kind: 'polygon', points: abismo.pontos })).map((abismo) => abismo.id)
     : []
+  const trilhos = camadaMexivel(map, CAMADA_DOS_TRILHOS) ? idsDosTrilhosNaArea(map, inArea) : []
 
   return {
     walls,
@@ -548,6 +552,7 @@ export function selectEntitiesInArea(map: MapData, rect: AreaRect, pinos?: Pinos
     ...(aguas.length > 0 ? { aguas } : {}),
     ...(riscosDoBarranco.length > 0 ? { riscosDoBarranco } : {}),
     ...(abismos.length > 0 ? { abismos } : {}),
+    ...(trilhos.length > 0 ? { trilhos } : {}),
   }
 }
 
@@ -639,6 +644,7 @@ export function areaSelectionBounds(map: MapData, selection: AreaSelection): Are
       if (caixa !== null) bounds.push(caixa)
     }
   }
+  bounds.push(...caixasDosTrilhos(map, selection.trilhos))
   // PEÇA DE CHÃO: a caixa da forma (`pieceBounds`), a mesma do arrasto da peça sozinha.
   if (selection.pecasDeChao !== undefined && selection.pecasDeChao.length > 0) {
     const ids = new Set(selection.pecasDeChao)
@@ -863,6 +869,7 @@ export function moveAreaSelection(map: MapData, selection: AreaSelection, dx: nu
     const abismos = moverAbismos(next.abismos, new Set(selection.abismos), dx, dy)
     if (abismos !== next.abismos) next = { ...next, abismos }
   }
+  if (camadaMexivel(next, CAMADA_DOS_TRILHOS)) next = comTrilhosMovidos(next, selection.trilhos, dx, dy)
   // PEÇA DE CHÃO: a travada fica, e a de blocos anda em célula inteira
   // (`moveFloorPiece`); nada andou, o mesmo mapa.
   for (const pecaId of selection.pecasDeChao ?? []) next = moveFloorPiece(next, pecaId, dx, dy)

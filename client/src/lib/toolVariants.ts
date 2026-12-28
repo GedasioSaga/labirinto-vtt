@@ -622,6 +622,7 @@ export const OBJETO_KIND_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape
   options: [
     { id: 'mobilia', label: 'Móvel', value: 'mobilia', description: comAtalho('Um móvel desenhado do catálogo', 'mobilia') },
     { id: 'prop', label: 'Imagem', value: 'prop', description: comAtalho('Uma imagem sua, que vira objeto', 'prop') },
+    { id: 'trilhos', label: 'Trilhos', value: 'trilhos', description: comAtalho('Linha de trem que você desenha', 'trilhos') },
   ],
 }
 

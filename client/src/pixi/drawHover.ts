@@ -63,6 +63,7 @@ import { LIGHT_HIT_RADIUS, estimateTextWidth } from '../lib/selectionHitTest'
 import { STROKE_WEIGHT } from './constants'
 import { pieceBounds } from '../lib/floorSdf'
 import { caixaDoCarimbo } from '../lib/carimbos'
+import { curvaDoTrilho } from '../lib/trilhosNaSelecao'
 import { circuloDaEscada } from '../lib/escadaDeBueiro'
 import { resolveCameraScale } from './drawWalls'
 import { areaDoPino, type PinosNoToque } from '../lib/marcadorDeContinente'
@@ -231,6 +232,10 @@ export function resolveHoverGeometry(map: MapData, target: HoverTarget, pinos?: 
     case 'abismo': {
       const abismo = map.abismos?.find((a) => a.id === target.id)
       return abismo === undefined || abismo.pontos.length < 3 ? null : { shape: 'polygon', points: abismo.pontos }
+    }
+    case 'trilho': {
+      const trilho = map.trilhos?.find((t) => t.id === target.id)
+      return trilho === undefined || trilho.pontos.length < 2 ? null : { shape: 'segments', segments: segmentosDoTraco(curvaDoTrilho(trilho, map.grid)) }
     }
     case 'pin':
       return null

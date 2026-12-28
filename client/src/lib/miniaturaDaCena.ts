@@ -3,6 +3,7 @@ import { boundsOfDrawing, boundsOfRegion, boundsOfWall } from './areaSelection'
 import { caixaDoAlvo } from './baldeDeTextura'
 import { contextoDeCamadas } from './camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from './camadas/padrao'
+import { caixaDoTrilho } from './trilhosNaSelecao'
 import { caixaDoCarimbo } from './carimbos'
 import { caixaDaAgua } from './agua/forma'
 import { pieceBounds } from './floorSdf'
@@ -123,6 +124,7 @@ export function caixaDoConteudo(map: MapData): Caixa | null {
       if (passo.tipo === 'pincel' && passo.pontos.length > 0) somar(caixa, caixaDoCaminho(passo.pontos, passo.raio))
       else if (passo.tipo === 'balde') somar(caixa, caixaDoAlvo(passo.alvo, map.regions, map.drawings))
     }
+    for (const trilho of map.trilhos ?? []) somar(caixa, caixaDoTrilho(trilho, map.grid))
     for (const agua of map.aguas ?? []) {
       const c = caixaDaAgua(agua, map.grid)
       somar(caixa, { minX: c.x0, minY: c.y0, maxX: c.x1, maxY: c.y1 })

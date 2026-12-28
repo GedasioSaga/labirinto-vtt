@@ -1,5 +1,5 @@
 import type { CassinoDaCena } from '../types/mapa/cassino'
-import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, StairSegment, FloorPiece, FloorShape, MapData, Pin, Carimbo, ConcealZone, Agua, RiscoDeBarranco, Abismo } from '../types/map'
+import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, StairSegment, FloorPiece, FloorShape, MapData, Pin, Carimbo, ConcealZone, Agua, RiscoDeBarranco, Abismo, Trilho } from '../types/map'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
 import { novoIdDeCarimbo } from './carimbos'
@@ -8,6 +8,7 @@ import { moveBlocos } from './floorBlocks'
 import { isStairPin } from './stairTravel'
 import { veiculoDaPorta } from './veiculo/mapaDeDentro'
 import { withoutCarrier } from './carry'
+import { trilhoMovido } from './trilhosNaSelecao'
 import { presaNaCopiaDaCena } from './paredesPresas'
 import { withoutAttachment } from './lightAttachment'
 import { comIdsNovos } from './idsDaCopia'
@@ -395,6 +396,11 @@ export function cloneRiscoDeBarranco(risco: RiscoDeBarranco, offset: Offset): Ri
   return { ...risco, id: crypto.randomUUID(), pontos: risco.pontos.map((p) => ({ x: p.x + offset.dx, y: p.y + offset.dy })) }
 }
 
+/** Trilho: id novo e a linha deslocada, com as mesmas pontes e túneis. */
+export function cloneTrilho(trilho: Trilho, offset: Offset): Trilho {
+  return { ...trilhoMovido(trilho, offset.dx, offset.dy), id: crypto.randomUUID() }
+}
+
 /** Abismo: id novo e a boca deslocada, com o mesmo brilho. */
 export function cloneAbismo(abismo: Abismo, offset: Offset): Abismo {
   return { ...abismo, id: crypto.randomUUID(), pontos: abismo.pontos.map((p) => ({ x: p.x + offset.dx, y: p.y + offset.dy })) }
@@ -448,6 +454,8 @@ export function cloneEntity(input: CloneableEntity, offset: Offset): CloneableEn
       return { kind: 'barranco', entity: cloneRiscoDeBarranco(input.entity, offset) }
     case 'abismo':
       return { kind: 'abismo', entity: cloneAbismo(input.entity, offset) }
+    case 'trilho':
+      return { kind: 'trilho', entity: cloneTrilho(input.entity, offset) }
     default:
       return assertNeverSelectionKind(input)
   }

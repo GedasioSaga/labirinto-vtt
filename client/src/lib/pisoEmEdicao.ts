@@ -44,6 +44,7 @@ export function selecaoNoPiso(map: MapData, piso: number, selection: SelectionSe
     barranco: riscosDoPiso(map.barranco, piso),
     // Nem o abismo: os do piso, pelo campo `piso` de cada um.
     abismo: abismosDoPiso(map.abismos, piso),
+    trilho: doPiso.trilhos ?? [],
   }
   // Os ids de cada tipo num conjunto, só dos tipos que a seleção tem: o laço
   // que pega 5.000 carimbos não pode virar 5.000 × 5.000 comparações.

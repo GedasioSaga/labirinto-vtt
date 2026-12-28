@@ -263,6 +263,17 @@ export function AbismoIcon(props: IconProps) {
   )
 }
 
+/** Trilhos: a linha vista de cima, em curva, com os dormentes atravessados. */
+export function TrilhosIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7 21c0-6.5 2-11.5 7.5-17" />
+      <path d="M12.5 21c0-5 1.5-9 6-13.5" />
+      <path d="M5.5 18h8.5M6.3 13.7l8 1.3M8.5 9.4l7.5 2.9M12 5.2l6 4.4" />
+    </Icon>
+  )
+}
+
 /**
  * Penhasco: a terra vista de lado — o chão em cima e a parede descendo em
  * degraus até a água, que ondula no pé dela.

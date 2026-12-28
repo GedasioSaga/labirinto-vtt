@@ -3,6 +3,7 @@ import { pieceBounds } from '../lib/floorSdf'
 import { caixaDoCarimbo } from '../lib/carimbos'
 import { caixaDaAgua } from '../lib/agua/forma'
 import { caixaDoAbismo } from '../lib/abismo'
+import { caixaDoTrilho } from '../lib/trilhosNaSelecao'
 
 export interface Camera {
   x: number
@@ -286,6 +287,7 @@ export function contentBounds(map: MapData): Bounds | null {
     const caixa = caixaDoAbismo(abismo)
     if (caixa) bounds = extendBox(bounds, caixa)
   }
+  for (const trilho of map.trilhos ?? []) if (trilho.pontos.length > 1) bounds = extendBox(bounds, caixaDoTrilho(trilho, map.grid))
   for (const traco of map.penhascos ?? []) {
     for (const p of traco.pontos) bounds = extendBox(bounds, { minX: p.x - traco.raio, minY: p.y - traco.raio, maxX: p.x + traco.raio, maxY: p.y + traco.raio })
   }

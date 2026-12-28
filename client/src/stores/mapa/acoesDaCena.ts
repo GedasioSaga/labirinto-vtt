@@ -26,6 +26,7 @@ import type { OwnerVisionRadii } from '../../lib/imposedOccupancy'
 import { type AlignEdge, type DistributeAxis } from '../../lib/alignDistribute'
 import { type IgnoradosNoEndireitar } from '../../lib/endireitar'
 import type { DocumentoNoMapa } from '../../documentos/tipos'
+import type { Trilho } from '../../types/mapa/ferrovia'
 import type { Abismo, AbismoPintado, Agua, BrilhoDoAbismo, BrilhoDoObjeto, CorteDaAgua, SomDoObjeto } from '../../types/map'
 import { type ResultadoDoRisco } from '../../lib/penhasco'
 import type { Casa } from '../../lib/batalha/area'
@@ -352,6 +353,15 @@ export interface AcoesDaCena {
   mudarAbismo: (id: string, brilho: BrilhoDoAbismo | null) => void
   /** ABISMO: tira um abismo. Com desfazer. */
   apagarAbismo: (id: string) => void
+  /**
+   * TRILHOS (28/12/2026): troca a lista de linhas (traçar, cortar, mover com as pontas ligadas), num passo do desfazer. `juntar` junta
+   * os quadros de um arrasto. A camada Terreno travada recusa; passar dos tetos do arquivo recusa com aviso. `false` = nada mudou.
+   */
+  trocarTrilhos: (trocar: (trilhos: readonly Trilho[]) => Trilho[], juntar?: string) => boolean
+  /** TRILHOS: muda uma linha (tipo, bitola, nome, oculta). `juntar` junta o arrasto de um controle num passo só. */
+  mudarTrilho: (id: string, mudanca: Partial<Pick<Trilho, 'tipo' | 'bitola' | 'nome' | 'secret'>>, juntar?: string) => void
+  /** TRILHOS: tira a linha inteira. Com desfazer. */
+  apagarTrilho: (id: string) => void
   /**
    * BORRACHA GERAL NO TERRENO (Fase 4): tira o carimbo, a água ou o risco do
    * Barranco que a Borracha achou (`terrenoNoPonto`). O carimbo travado fica;

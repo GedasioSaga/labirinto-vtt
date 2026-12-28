@@ -18,6 +18,7 @@ import { moverForma } from './agua/bolinhas'
 import { aguaNoPonto, caixaDaAgua } from './agua/forma'
 import { comAguas } from './agua/dados'
 import { comBarranco, escalaDoBarranco, geosDoBarranco, riscoPerto } from './barranco'
+import { CAMADA_DOS_TRILHOS, trilhoNoPonto } from './trilhosNaSelecao'
 import { abismoNoPonto, CAMADA_DO_ABISMO, comAbismos } from './abismo'
 import { contextoDeCamadas, type CamposDeCamadas } from './camadas/consulta'
 import { carimboNoPonto } from './carimbos'
@@ -180,7 +181,7 @@ export function semItensDoTerreno(map: MapData, aguas: ReadonlySet<string>, risc
 // ─────────────────────────────────────────────────────────────
 
 /** O que a Borracha geral e o clique do Selecionar acham no Terreno: o carimbo, o risco do Barranco ou a água. */
-export type AcertoNoTerreno = Selection & { kind: 'carimbo' | 'barranco' | 'abismo' | 'agua' }
+export type AcertoNoTerreno = Selection & { kind: 'carimbo' | 'barranco' | 'abismo' | 'agua' | 'trilho' }
 
 /**
  * O que está no Terreno debaixo do ponto, de cima para baixo como a tela
@@ -204,6 +205,11 @@ export function terrenoNoPonto(
   if (map.barranco !== undefined && map.barranco.riscos.length > 0 && camadas.mestreVe(CAMADA_DO_BARRANCO)) {
     const id = riscoPerto(geosDoBarranco(map.barranco, piso, map.grid), ponto, 10 * escalaDoBarranco(map.grid))
     if (id !== null) return { acerto: { kind: 'barranco', id }, travada: travadaDe(CAMADA_DO_BARRANCO) }
+  }
+  // TRILHO: abaixo do risco e acima do abismo e da água, que a ponte dele atravessa por cima.
+  if (map.trilhos !== undefined && camadas.mestreVe(CAMADA_DOS_TRILHOS)) {
+    const trilho = trilhoNoPonto(map.trilhos, piso, map.grid, ponto)
+    if (trilho !== null) return { acerto: { kind: 'trilho', id: trilho.id }, travada: travadaDe(CAMADA_DOS_TRILHOS) }
   }
   // ABISMO: a boca inteira acerta, abaixo do risco (a linha fina ganha) e acima da água (área maior).
   if (map.abismos !== undefined && map.abismos.length > 0 && camadas.mestreVe(CAMADA_DO_ABISMO)) {

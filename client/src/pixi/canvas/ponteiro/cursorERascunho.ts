@@ -16,6 +16,7 @@ import { useNoiseStore } from '../../../stores/noiseStore'
 import { useToastStore } from '../../../stores/toastStore'
 import type { MapData, Pin } from '../../../types/map'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
+import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import { resolveCursor } from '../../cursorPolicy'
 import { caixaDoPapel } from '../../drawDocumentos'
 import { drawPolygonDraft } from '../../drawDraft'
@@ -53,6 +54,7 @@ export interface ContextoDoCursorERascunho {
   readonly forgetLastPathPoint: ReturnType<typeof criarRascunhosDoTracado>['forgetLastPathPoint']
   readonly drawCorridorDraft: ReturnType<typeof criarRascunhosDoTracado>['drawCorridorDraft']
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
+  readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>
   readonly contaGotasArmado: () => boolean
   readonly el: HTMLDivElement
@@ -107,6 +109,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       if (ctx.gesto.corridorDraftPoints.length > 0) ctx.drawCorridorDraft(cursor)
     }
     ctx.gestoDaAgua.tirarUltimoCanto()
+    ctx.gestoDosTrilhos.tirarUltimoPonto()
     ctx.gestoDoMuroDeFogo.tirarUltimoPonto()
   }
 

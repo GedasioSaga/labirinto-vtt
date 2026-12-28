@@ -9,6 +9,7 @@ import { barradoPeloGesto, useMapStore } from '../stores/mapStore'
 import { usePerguntaDoVeiculo } from '../stores/mapa/genteDentroDoVeiculo'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { useFerramentaDoAbismo } from '../stores/ferramentaDoAbismo'
+import { useFerramentaDosTrilhos } from '../stores/ferramentaDosTrilhos'
 import { apagarPinoPeloGesto } from '../stores/pinoPeloGesto'
 import { pinTravelOf, useAdventureStore } from '../stores/adventureStore'
 import { useToastStore } from '../stores/toastStore'
@@ -19,16 +20,17 @@ import { useDesafiosStore } from '../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import type { GestoDoBarranco } from './barrancoNoEditor'
 import type { GestoDoAbismo } from './abismoNoEditor'
+import type { GestoDosTrilhos } from './trilhosNoEditor'
 import type { PocasNoEditor } from './pocaNoEditor'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
 import type { GestoDaAgua } from './aguaNoEditor'
 
 /**
- * A ESCOLHA DO EDITOR: as seis coisas que podem estar escolhidas no mapa ao
+ * A ESCOLHA DO EDITOR: as sete coisas que podem estar escolhidas no mapa ao
  * mesmo tempo, lidas de UM lugar. Três moram na escolha do painel da store (o
  * conjunto, o pino aberto, a zona oculta aberta — exclusivos entre si pela
- * regra `escolhaNoPainel` do `mapStore`) e três nas ferramentas de terreno
- * (o risco do Barranco, a água, o abismo), que só valem com a ferramenta
+ * regra `escolhaNoPainel` do `mapStore`) e quatro nas ferramentas de terreno
+ * (o risco do Barranco, a água, o abismo, o trilho), que só valem com a ferramenta
  * delas na mão. O Esc e o Delete do canvas passam por aqui: quem solta o quê
  * e quem o Delete apaga primeiro está escrito uma vez só.
  */
@@ -45,9 +47,11 @@ export interface EscolhaDoEditor {
   agua: string | null
   /** O abismo escolhido com a ferramenta Abismo (`ferramentaDoAbismo.escolhido`). */
   abismo: string | null
+  /** A linha de trem escolhida com a ferramenta Trilhos (`ferramentaDosTrilhos.escolhido`). */
+  trilho: string | null
 }
 
-/** As seis escolhas num retrato só. */
+/** As sete escolhas num retrato só. */
 export function lerEscolhaDoEditor(): EscolhaDoEditor {
   const { selection, selectedPinId, selectedConcealZoneId, barrancoEscolhido } = useMapStore.getState()
   return {
@@ -57,6 +61,7 @@ export function lerEscolhaDoEditor(): EscolhaDoEditor {
     risco: barrancoEscolhido,
     agua: useFerramentaDaAgua.getState().escolhida,
     abismo: useFerramentaDoAbismo.getState().escolhido,
+    trilho: useFerramentaDosTrilhos.getState().escolhido,
   }
 }
 
@@ -92,6 +97,7 @@ const ENTITY_LABELS: Record<SelectionKind, EntityLabel> = {
   agua: { um: 'água', varios: 'águas', feminino: true },
   barranco: { um: 'risco de barranco', varios: 'riscos de barranco', feminino: false },
   abismo: { um: 'abismo', varios: 'abismos', feminino: false },
+  trilho: { um: 'trilho', varios: 'trilhos', feminino: false },
 }
 
 /** Sala é uma `Region` COM `room` (`types/map.ts`), e quem a apagou leu "Sala"
@@ -152,7 +158,7 @@ function describeDeletion(map: MapData, selection: readonly { kind: SelectionKin
 }
 
 export interface EscolhaNoCanvas {
-  /** Esc, primeira parte: solta o risco do Barranco e a água escolhidos (o abismo é solto pelo `cancelar` do gesto dele, no `clearDrafts`). */
+  /** Esc, primeira parte: solta o risco do Barranco, a água e o trilho escolhidos (o abismo é solto pelo `cancelar` do gesto dele, no `clearDrafts`). */
   soltarTerrenoNoEsc: () => void
   /**
    * Esc, segunda parte (depois de o canvas largar o laço aberto): limpa o
@@ -161,8 +167,8 @@ export interface EscolhaNoCanvas {
    */
   soltarPainelNoEsc: () => void
   /**
-   * Delete: apaga a escolha que manda, nesta ordem — o risco, o abismo e a
-   * água (cada um só com a ferramenta dele na mão), o papel no chão
+   * Delete: apaga a escolha que manda, nesta ordem — o risco, o abismo, a
+   * água e o trilho (cada um só com a ferramenta dele na mão), o papel no chão
    * escolhido, o pino aberto, a zona aberta e, por fim, o conjunto, com o
    * aviso do que sumiu.
    */
@@ -173,6 +179,7 @@ export function criarEscolhaNoCanvas(dep: {
   barranco: Pick<GestoDoBarranco, 'apagarEscolhido'>
   abismo: Pick<GestoDoAbismo, 'apagarEscolhido'>
   agua: Pick<GestoDaAgua, 'apagarEscolhida' | 'soltarEscolhida'>
+  trilhos: Pick<GestoDosTrilhos, 'apagarEscolhido' | 'soltarEscolhido'>
   poca: Pick<PocasNoEditor, 'apagarEscolhida'>
 }): EscolhaNoCanvas {
   return {
@@ -181,6 +188,7 @@ export function criarEscolhaNoCanvas(dep: {
       useMapStore.getState().setBarrancoEscolhido(null)
       // Água: Esc solta a água escolhida.
       dep.agua.soltarEscolhida()
+      dep.trilhos.soltarEscolhido()
       // Poça: Esc solta a escolhida.
       useFerramentaDaPoca.getState().escolher(null)
     },
@@ -213,6 +221,7 @@ export function criarEscolhaNoCanvas(dep: {
       if (activeTool === 'barranco' && dep.barranco.apagarEscolhido()) return
       if (activeTool === 'abismo' && dep.abismo.apagarEscolhido()) return
       if (activeTool === 'agua' && dep.agua.apagarEscolhida()) return
+      if (activeTool === 'trilhos' && dep.trilhos.apagarEscolhido()) return
       if (activeTool === 'poca' && dep.poca.apagarEscolhida()) return
       // Daqui em diante nada mudou: o retrato vale para o pino, a zona e o conjunto.
       const escolha = lerEscolhaDoEditor()
