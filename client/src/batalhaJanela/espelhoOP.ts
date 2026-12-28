@@ -85,7 +85,6 @@ function porQueNoMapa(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): string 
   if (golpe.acao === null) return 'A ficha não diz a ação: escolha pelo menu do mapa.'
   if ((golpe.opcoes?.length ?? 0) > 0) return 'Tem opções para escolher: use o menu do mapa.'
   if ((golpe.perguntas?.length ?? 0) > 0) return 'Faz perguntas na hora: use o menu do mapa.'
-  if ((golpe.armas?.length ?? 0) > 1) return 'Pede a arma: use o menu do mapa.'
   // ITENS REFEITOS, E6a: a arma de pente atira a bala que está no pente, sem escolha (B07: o golpe já vem com ela, `balaQueSai`).
   const soOPente = golpe.balas?.length === 1 && golpe.balas[0]?.doPente === true
   if (!soOPente && ((golpe.balas?.length ?? 0) > 0 || golpe.exigeMunicao === true)) return 'Pede a bala: use o menu do mapa.'
@@ -204,6 +203,13 @@ function detalheDoGolpe(golpe: GolpeNaTela): string {
   return [golpe.acaoTexto, dano, golpe.custoTexto, golpe.tempoTexto].filter((parte): parte is string => typeof parte === 'string' && parte !== '').join(' · ')
 }
 
+/** B38: a técnica sai daqui com a arma marcada: a linha diz qual, o que conta 0 com ela e onde trocar. Vazio = uma arma só, que serve. */
+function armaNoEspelho({ armas, armaId, avisoDaArma }: GolpeNaTela): Pick<GolpeNoEspelho, 'arma'> {
+  const arma = armas?.find((candidata) => candidata.id === armaId)
+  const frases = [avisoDaArma ?? (arma === undefined ? undefined : `Com ${arma.nome}.`), arma === undefined ? undefined : 'Troca a arma em Mais, no menu da vez no mapa.'].filter((frase) => frase !== undefined)
+  return frases.length === 0 ? {} : { arma: frases.join(' ') }
+}
+
 /** REQUISITOS G: o golpe está cinza só pelo que falta dos requisitos (o mesmo teste do "Usar mesmo assim" do menu do centro). */
 function cinzaSoDosRequisitos(golpe: GolpeNaTela): boolean {
   return golpe.faltaDosRequisitos !== undefined && golpe.motivo === golpe.faltaDosRequisitos
@@ -239,6 +245,7 @@ function golpeNoEspelho(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], quem: 
     dano: comNumero ? golpe.dano.valor : null,
     perfurante: golpe.perfurante,
     ajustavel: comNumero,
+    ...armaNoEspelho(golpe),
     ...ladoEAreaNoEspelho(golpe, alvos, oportunidade),
     ...saltoNoEspelho(golpe, alvos),
     ...notasNoEspelho(golpe, alvos, oportunidade),

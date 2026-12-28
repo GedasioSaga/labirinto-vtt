@@ -6,4 +6,5 @@ export const versoesDoCelularNoChao = {
   aceso: montarCelular(ACESO),
   tocando: montarCelular(TOCANDO),
   viradoParaBaixo: montarCelularDeCostas,
+  inteiro: montarCelular(ACESO, false),
 } as const satisfies VersoesDesenhadas

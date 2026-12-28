@@ -478,7 +478,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     } else if (entry.drawing.parent !== container) {
       container.addChildAt(entry.drawing, 0)
     }
-    colocarImagemDaPintura(container, entry, prop)
+    colocarImagemDaPintura(entry, prop)
     const { painted } = entry
     const { cameraScale, rendererResolution, vistaDosMoveis, gradeDoMapa } = view
     const estilo = versaoDoEstilo() + versaoDaSombraPintada()
@@ -504,8 +504,17 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
     const chama = chamas.colocar(prop, view)
     entry.chama = chama
     if (chama === null) return
-    if (chama.parent !== container) container.addChildAt(chama, container.getChildIndex(entry.drawing) + 1)
+    porLogoAcima(entry.drawing, chama)
     chama.alpha = propAlpha(prop)
+  }
+
+  /**
+   * A luz e a imagem moram com o desenho da peça, logo acima dele, no contêiner em que ele estiver: solto, no chão ou na mesa
+   * posta. Pedir o lugar dele ao contêiner dos soltos derrubava o mapa com a tela acesa em cima da mesa (28/12/2026).
+   */
+  function porLogoAcima(drawing: Graphics, no: Container): void {
+    const pai = drawing.parent
+    if (pai !== null && no.parent !== pai) pai.addChildAt(no, pai.getChildIndex(drawing) + 1)
   }
 
   /**
@@ -513,7 +522,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
    * (`imagemDaPintura.ts`). A imagem sai da mídia da mesa pela ponte do Tauri, como a do item no chão; a que não
    * abre avisa uma vez e deixa a tela escura do desenho. Outra versão (ou outro tipo) tira o sprite.
    */
-  function colocarImagemDaPintura(container: Container, entry: FurnitureEntry, prop: Prop): void {
+  function colocarImagemDaPintura(entry: FurnitureEntry, prop: Prop): void {
     const imagem = imagemMostradaNaPintura(prop)
     if (imagem === undefined) {
       if (entry.pintura !== null) destruirImagemNaPintura(entry.pintura)
@@ -529,7 +538,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       trocarMidiaDaPintura(no, imagem.midia)
       carregarImagemDaPintura(no, prop.id)
     }
-    if (no.sprite.parent !== container) container.addChildAt(no.sprite, container.getChildIndex(entry.drawing) + 1)
+    porLogoAcima(entry.drawing, no.sprite)
     no.sprite.alpha = propAlpha(prop)
     encaixarImagemNaPintura(no, prop, imagem, ultimaGrade)
   }

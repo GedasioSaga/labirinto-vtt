@@ -110,6 +110,9 @@ Os ids entre crases são sugestão do W3; o integrador confirma ao registrar.
 - O número do marcador é a **versão** da peça, de 1 a 20: vai com ela, copia e cola, e a jogadora lê no desenho.
 - A mancha de luminol tem só a cara acesa, e **nasce com o "Oculto" ligado** (`nasceOculta`): revelar é tirar o Oculto.
 - A tela acesa do celular é versão (Tela apagada, Tela acesa, Tocando, Virado para baixo).
+- Em 28/12/2026, no lote M9: a peça passou a se chamar **Celular**, ganhou a versão Sem trinca e aparece também em
+  Aparelhos e eletrônicos. O celular (0,45 x 0,3) e a pistola (0,5 x 0,35) cresceram de fábrica, para se reconhecerem no zoom
+  de 100%. O que já está no mapa guarda a medida dele.
 - Pistola, celular, marcador e maleta ficam por cima dos móveis; giz, cápsulas, pegadas, arrasto e luminol, no chão.
 - Nenhuma barra a passagem, nem a fita: quem quer fechar o caminho liga a chave na ficha dela.
 - Não entrou: a **nota da pista** do marcador (um texto só do mestre). Fica para outro item.

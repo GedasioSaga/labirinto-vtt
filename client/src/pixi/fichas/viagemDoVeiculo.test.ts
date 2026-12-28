@@ -9,6 +9,7 @@ import { TOKEN_GLIDE_MS } from '../../player/tokenGlide'
 import { createTokenTurns } from '../../player/tokenTurn'
 import type { Pose } from '../../regras/veiculo/estrada'
 import type { Token } from '../../types/map'
+import { criarLuzesDoCorpo } from './luzesDoCorpo'
 import { andarAsViagens, criarViagens, poseNaTela, seguirViagem } from './viagemDoVeiculo'
 
 const G = 50
@@ -23,7 +24,8 @@ function viagem(antes: Pose, fim: Pose, caminho?: readonly Pose[]) {
   const vistas = new Map(fichas.map((t) => {
     const wrapper = new Container()
     wrapper.position.set(t.x, t.y)
-    return [t.id, { wrapper, corpo: t.id === 'carro' ? { desenho: new Graphics(), frente: rad, token: { ...carro, corpo }, grid: G, pintura: { escala: 1, resolucao: 1 } } : null }]
+    const desenho = new Graphics()
+    return [t.id, { wrapper, corpo: t.id === 'carro' ? { desenho, luzes: criarLuzesDoCorpo(desenho, undefined), frente: rad, token: { ...carro, corpo }, grid: G, pintura: { escala: 1, resolucao: 1 } } : null }]
   }))
   const viagens = criarViagens()
   const andou = () => fichas.forEach((t) => seguirViagem(viagens, t, fichas, G, t.id === 'carro' ? antes : null, { desliza: true, andou: true, now: 0 }))

@@ -19,8 +19,10 @@ import type { EpocaDoObjeto } from '../epocaDoObjeto'
 import type { FichaDaPecaNova } from '../pecasNovas'
 import type { VersoesDoMovel } from '../versoes'
 import { FICHAS_DA_DELEGACIA } from './delegacia'
+import { FICHAS_DOS_ELETRONICOS } from './eletronicos'
 import type { IdDaArteNova } from './ids'
 import { anel, linha, type Risco } from './riscos'
+import { FICHAS_DO_TRANSPORTE } from './transporte'
 
 export interface MovelDaArteNova extends FichaDaPecaNova {
   readonly grupo: IdDoGrupoDeObjeto
@@ -763,7 +765,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   pistolaNoChao: {
     rotulo: 'Pistola no chão',
     artigo: 'uma pistola',
-    tamanho: { largura: 0.35, altura: 0.25 },
+    tamanho: { largura: 0.5, altura: 0.35 },
     redonda: false,
     alturaDaSombra: 0.05,
     grupo: 'periciaELaboratorio',
@@ -774,19 +776,21 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     riscos: [linha(-0.85, -0.7, 0.75, -0.6, 0.72, 0, 0.78, 0.85, 0.35, 0.85, 0.2, 0.05, -0.85, -0.1, -0.85, -0.7), anel(0, 0.2, 0.2, 0.25)],
   },
   celularNoChao: {
-    rotulo: 'Celular no chão',
+    rotulo: 'Celular',
     artigo: 'um celular',
-    tamanho: { largura: 0.3, altura: 0.2 },
+    tamanho: { largura: 0.45, altura: 0.3 },
     redonda: false,
     alturaDaSombra: 0.05,
     grupo: 'periciaELaboratorio',
     epoca: 'moderno',
     mora: 'cima',
     palavras: ['celular', 'telefone', 'smartphone', 'tela', 'trincada', 'aparelho', 'ligação', 'perícia', 'crime', 'prova', 'investigação'],
-    versoes: [{ id: 'apagado', nome: 'Tela apagada' }, { id: 'aceso', nome: 'Tela acesa' }, { id: 'tocando', nome: 'Tocando' }, { id: 'viradoParaBaixo', nome: 'Virado para baixo' }],
+    versoes: [{ id: 'apagado', nome: 'Tela apagada' }, { id: 'aceso', nome: 'Tela acesa' }, { id: 'tocando', nome: 'Tocando' }, { id: 'viradoParaBaixo', nome: 'Virado para baixo' }, { id: 'inteiro', nome: 'Sem trinca' }],
     riscos: [linha(-0.9, -0.8, 0.9, -0.8, 0.9, 0.8, -0.9, 0.8, -0.9, -0.8), linha(-0.76, -0.6, 0.76, -0.6, 0.76, 0.6, -0.76, 0.6, -0.76, -0.6), linha(0.6, -0.5, 0.2, -0.05, -0.2, 0.05), linha(0.2, -0.05, 0.25, 0.5)],
   },
   ...FICHAS_DA_DELEGACIA,
+  ...FICHAS_DO_TRANSPORTE,
+  ...FICHAS_DOS_ELETRONICOS,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -878,5 +882,24 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     bebedouro: valor(m.bebedouro),
     extintor: valor(m.extintor),
     celaModerna: valor(m.celaModerna),
+    viaturaDePolicia: valor(m.viaturaDePolicia),
+    ambulancia: valor(m.ambulancia),
+    moto: valor(m.moto),
+    bicicleta: valor(m.bicicleta),
+    onibus: valor(m.onibus),
+    furgao: valor(m.furgao),
+    caminhao: valor(m.caminhao),
+    carroBatido: valor(m.carroBatido),
+    foodTruck: valor(m.foodTruck),
+    televisao: valor(m.televisao),
+    notebook: valor(m.notebook),
+    telefoneDeMesa: valor(m.telefoneDeMesa),
+    monitorComTeclado: valor(m.monitorComTeclado),
+    impressora: valor(m.impressora),
+    copiadora: valor(m.copiadora),
+    cameraDeSeguranca: valor(m.cameraDeSeguranca),
+    caixaEletronico: valor(m.caixaEletronico),
+    rackDeServidor: valor(m.rackDeServidor),
+    painelDeMonitores: valor(m.painelDeMonitores),
   }
 }

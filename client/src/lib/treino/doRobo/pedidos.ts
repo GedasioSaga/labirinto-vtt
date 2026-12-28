@@ -2,7 +2,7 @@
 import { type TecnicaNoMenu } from '../../batalha/acoes'
 import { type PedidoDeAcao, type PedidoDeAlvo, type SeloPedido } from '../../batalha/combate'
 import { CAMPO_DO_DANO, formulaUsaBala } from '../../batalha/formula'
-import { balaDaArma, motivoSemMunicao, type ArmaDaFicha, type BalaDaArma } from '../../batalha/leituraDaFicha'
+import { balaDaArma, balaDoPedido, motivoSemMunicao, type ArmaDaFicha, type BalaDaArma } from '../../batalha/leituraDaFicha'
 import { danoDaTecnica } from '../../batalha/leituraDaTecnica'
 import { lerMarca } from '../../batalha/marca'
 import { cartaoMontado, formulaDoDanoDasPecas } from '../../batalha/mecanica/leitura'
@@ -174,14 +174,15 @@ function semARespostaVetada(cartao: TecnicaNoMenu['cartao'], respostas: Resposta
 
 /**
  * B10g ("Ficou da B10f" (a)): a bala com que a técnica atira, quando a fórmula dela diz "Dano da Bala" (a mesma leitura do
- * host: a peça, senão o campo Dano) e a arma tem bala, com a opção `consumiveis`. A de mais dano lido na técnica, como o
+ * host: a peça, senão o campo Dano) e a arma tem bala. Com a opção `consumiveis`, a de mais dano lido na técnica, como o
  * Atacar (`melhorBala`); nenhuma passa o sem bala (a munição do pente lê 0 no "Dano da Bala"): só a resposta de preço em
  * balas pede uma, e vai a que mais tem (`balaQueMaisTem`). Decisão do Claude (04/12): sem resposta de balas, o empate fica
  * sem bala (não gasta munição por nada). `null` = sem bala, como antes.
  */
 export function balaDaTecnica(vez: VezDoRobo, tecnica: TecnicaDoRobo, arma: ArmaDaFicha | null): BalaDaArma | null {
-  if (!vez.opcoes.consumiveis || arma === null) return null
-  if (!formulaUsaBala(formulaDoDanoDasPecas(tecnica.cartao) ?? tecnica.cartao.campos[CAMPO_DO_DANO] ?? '')) return null
+  if (arma === null || !formulaUsaBala(formulaDoDanoDasPecas(tecnica.cartao) ?? tecnica.cartao.campos[CAMPO_DO_DANO] ?? '')) return null
+  // B38: sem a opção, a do pente, que a mira também marca (como o Atacar, B07): sem ela, o robô batia menos que a mesa.
+  if (!vez.opcoes.consumiveis) return balaDoPedido(arma, undefined)
   const formula = { personagem: vez.personagem, sistema: vez.sistema, arma, bonusDaBatalha: vez.bonus }
   const lidoCom = (bala: BalaDaArma | null): number | null => {
     const lido = danoDaTecnica(tecnica.cartao, { ...formula, bala })

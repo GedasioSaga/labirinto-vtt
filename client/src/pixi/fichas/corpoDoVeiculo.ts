@@ -5,6 +5,7 @@ import { shortestTurn, stepTurns, syncTurn, type TokenTurns } from '../../player
 import { cantosDoCorpo, objetoNoLugar, temCorpo, type FichaComCorpo } from '../../regras/veiculo/corpo'
 import type { MapData, Token } from '../../types/map'
 import { drawPropSilhouettes } from '../drawPropSilhouettes'
+import { criarLuzesDoCorpo, type LuzesDoCorpo, type RelogioDasLuzes } from './luzesDoCorpo'
 
 /*
  * O CORPO DO VEÍCULO NA TELA (V3, 26/12/2026): o bote e o carro que viraram ficha se desenham com a arte do objeto deles, e não
@@ -14,6 +15,8 @@ import { drawPropSilhouettes } from '../drawPropSilhouettes'
 
 export interface CorpoNaTela {
   desenho: Graphics
+  /** O giroflex e o que mais acende, por cima da arte e no mesmo giro dela. */
+  luzes: LuzesDoCorpo
   /** Para onde a ficha olha, em radianos: a arte é pintada nela, e `desenho.rotation` é só o resto do giro em curso. */
   frente: number
   token: FichaComCorpo
@@ -27,6 +30,8 @@ export interface PinturaDoCorpo {
   vistaDosMoveis?: MapData['vistaDosMoveis']
   /** O estilo do mapa e a sombra da pintura: trocou, repinta. Quem chama não o passa. */
   estilo?: string
+  /** O relógio das luzes que se mexem; ausente = elas ficam acesas e paradas. */
+  movimento?: RelogioDasLuzes
 }
 
 const emRadianos = (graus: number | undefined): number => ((graus ?? 0) * Math.PI) / 180
@@ -47,6 +52,12 @@ function mesmaPintura(antes: CorpoNaTela, token: FichaComCorpo, grid: number, pi
   )
 }
 
+/** A arte e as luzes dela no mesmo giro. */
+function virar({ desenho, luzes }: CorpoNaTela, giro: number): void {
+  desenho.rotation = giro
+  luzes.no.rotation = giro
+}
+
 export interface GiroDoCorpo {
   giros: TokenTurns
   now: number
@@ -60,6 +71,7 @@ export interface GiroDoCorpo {
  */
 export function sincronizarCorpo(vista: CorpoNaTela | null, token: Token, grid: number, acima: Graphics, daCena: PinturaDoCorpo, { giros, now, animar }: GiroDoCorpo): CorpoNaTela | null {
   if (!temCorpo(token) || token.pino !== undefined) {
+    vista?.luzes.no.destroy({ children: true })
     vista?.desenho.removeFromParent()
     vista?.desenho.destroy()
     if (vista !== null) giros.delete(token.id)
@@ -70,16 +82,18 @@ export function sincronizarCorpo(vista: CorpoNaTela | null, token: Token, grid: 
   const mostrada = vista === null ? null : vista.frente + vista.desenho.rotation
   let agora = vista
   if (agora === null) {
-    agora = { desenho: new Graphics(), frente, token, grid, pintura }
-    agora.desenho.label = 'corpo-do-veiculo'
-    acima.parent?.addChildAt(agora.desenho, acima.parent.getChildIndex(acima))
+    const desenho = new Graphics()
+    desenho.label = 'corpo-do-veiculo'
+    acima.parent?.addChildAt(desenho, acima.parent.getChildIndex(acima))
+    agora = { desenho, luzes: criarLuzesDoCorpo(desenho, pintura.movimento), frente, token, grid, pintura }
     pintar(agora)
   } else if (!mesmaPintura(agora, token, grid, pintura)) {
     Object.assign(agora, { token, grid, pintura })
     pintar(agora)
   }
   agora.frente = frente
-  agora.desenho.rotation = shortestTurn(frente, syncTurn(giros, token.id, { shown: mostrada, target: frente, now, animate: animar }))
+  agora.luzes.acender(objetoNoLugar(token, grid), pintura.vistaDosMoveis)
+  virar(agora, shortestTurn(frente, syncTurn(giros, token.id, { shown: mostrada, target: frente, now, animate: animar })))
   return agora
 }
 
@@ -92,7 +106,7 @@ export function reescalarCorpo(vista: CorpoNaTela | null, escala: number): void 
 
 /** A arte virada para `angulo` (radianos), no meio do giro. */
 export function apontarCorpo(vista: CorpoNaTela, angulo: number): void {
-  vista.desenho.rotation = shortestTurn(vista.frente, angulo)
+  virar(vista, shortestTurn(vista.frente, angulo))
 }
 
 /** Um quadro dos giros em curso. */

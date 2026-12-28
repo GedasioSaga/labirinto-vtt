@@ -1,9 +1,9 @@
 /**
- * CELULAR NO CHÃO (lote M7 da Cidade viva, 28/12/2026): o telefone da vítima ou do suspeito, caído com a tela TRINCADA. A trinca
+ * CELULAR NO CHÃO (lote M7 da Cidade viva, 28/12/2026): o telefone da vítima ou do suspeito, caído com a tela TRINCADA (e, na versão inteira, o de qualquer um, em cima da mesa). A trinca
  * sai de um canto em teia: clara na tela apagada, escura na tela acesa.
  *
- * Um celular tem uns 15 x 7 cm; aqui, 0,3 x 0,2 casa. Sem marca, sem letra e sem ícone de ninguém. O brilho da tela acesa é
- * pintado (a emissão do motor): não ilumina a cena. Maior ou menor, cresce por igual. Sem material no painel. As outras versões
+ * Um celular tem uns 15 x 7 cm; desenhado em 0,3 x 0,2 casa, entra no mapa com 0,45 x 0,3 para se reconhecer sem zoom. Sem marca, sem letra e sem ícone de ninguém. O brilho da tela acesa é
+ * pintado (a emissão do motor); o clarão em volta é a chave "Brilho da tela" (`lib/mobilia/luzesDosModernos.ts`). Maior ou menor, cresce por igual. Sem material no painel. As outras versões
  * moram em `versoes/celularNoChaoVersoes.ts`.
  */
 import type { Rgb } from '../../ruido'
@@ -68,7 +68,8 @@ export const TOCANDO: Tela = {
   },
 }
 
-export function montarCelular(tela: Tela): MontarMovel {
+/** `trincada` = falso é o telefone inteiro, de quem ainda o usa (lote M9). */
+export function montarCelular(tela: Tela, trincada = true): MontarMovel {
   return (c, cena) => {
     cena.corDoPiso = ESCURO_NEUTRO
     noTamanho(c, cena, PEGADA, (daqui) => {
@@ -79,7 +80,7 @@ export function montarCelular(tela: Tela): MontarMovel {
       // A janela refletida no vidro apagado.
       if (!tela.acesa) por(poligono([[-6.6, 0.4], [-3.2, -3.6], [-0.6, -3.6], [-5.6, 2.6]]), liso(TRINCA_CLARA), { tabua: 0, bisel: 0, contorno: 0, alfa: 0.2, semente: 3 })
       tela.mostrar?.(por)
-      porTrinca(por, tela.acesa ? TRINCA_ESCURA : TRINCA_CLARA)
+      if (trincada) porTrinca(por, tela.acesa ? TRINCA_ESCURA : TRINCA_CLARA)
     })
   }
 }

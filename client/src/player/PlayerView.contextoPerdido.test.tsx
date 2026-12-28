@@ -2,7 +2,8 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import type { RegionPoint } from '../types/map'
+import { criarMovel } from '../lib/mobilia'
+import type { MapData, RegionPoint } from '../types/map'
 import { DEFAULT_PLAYER_SETTINGS } from './PlayerPanel'
 import { PlayerView } from './PlayerView'
 
@@ -20,8 +21,10 @@ import { PlayerView } from './PlayerView'
  * de erro do mapa em vez de ficar remontando para sempre.
  *
  * Sem navegador: o `Application` do Pixi pede WebGL, que o jsdom não tem, e é
- * a única peça trocada.
+ * a única peça trocada, com a medida do texto.
  */
+
+const relogios = vi.hoisted((): { readonly count: number }[] => [])
 
 vi.mock('pixi.js', async (importOriginal) => {
   const pixi = await importOriginal<typeof import('pixi.js')>()
@@ -29,15 +32,27 @@ vi.mock('pixi.js', async (importOriginal) => {
     readonly stage = new pixi.Container()
     readonly screen = new pixi.Rectangle(0, 0, 800, 600)
     readonly renderer = { resolution: 1, background: { alpha: 1 } }
-    readonly ticker = { add: () => undefined, remove: () => undefined }
+    // O relógio é o do Pixi, parado, e morre como nele: antes do palco. Quem ainda está inscrito estoura aqui, como no navegador.
+    readonly ticker = new pixi.Ticker()
     readonly canvas = document.createElement('canvas')
+    constructor() {
+      relogios.push(this.ticker)
+    }
     async init(): Promise<void> {}
     resize(): void {}
     destroy(): void {
+      this.ticker.destroy()
+      this.stage.destroy({ children: true })
       this.canvas.remove()
     }
   }
-  return { ...pixi, Application: ApplicationSemGpu }
+  /** O jsdom não mede texto: o nome da ficha ganha uma caixa fixa. */
+  class TextSemMedida extends pixi.Text {
+    protected override updateBounds(): void {
+      this._bounds.set(0, 0, 40, 14)
+    }
+  }
+  return { ...pixi, Application: ApplicationSemGpu, Text: TextSemMedida }
 })
 
 const VISAO: RegionPoint[][] = [
@@ -50,6 +65,10 @@ const VISAO: RegionPoint[][] = [
 ]
 const MAPA = createEmptyMap('m-sala', '', 10, 10, 40)
 const SEM_FICHAS: string[] = []
+const COM_VIATURA: MapData = {
+  ...MAPA,
+  tokens: [{ id: 'viatura', characterId: null, name: 'Viatura', x: 200, y: 200, size: 3.2, image: null, rotation: 90, corpo: { objeto: { ...criarMovel('viaturaDePolicia', { x: 200, y: 200 }, 40, 'o'), rotation: 0 } } }],
+}
 
 describe('PlayerView — contexto WebGL perdido', () => {
   let raiz: HTMLDivElement
@@ -77,9 +96,9 @@ describe('PlayerView — contexto WebGL perdido', () => {
     vi.restoreAllMocks()
   })
 
-  async function mostra(): Promise<void> {
+  async function mostra(map: MapData = MAPA): Promise<void> {
     await act(async () => {
-      root.render(<PlayerView map={MAPA} vision={VISAO} ownTokens={SEM_FICHAS} settings={DEFAULT_PLAYER_SETTINGS} focusTokenId={null} focusSeq={0} onMove={() => {}} />)
+      root.render(<PlayerView map={map} vision={VISAO} ownTokens={SEM_FICHAS} settings={DEFAULT_PLAYER_SETTINGS} focusTokenId={null} focusSeq={0} onMove={() => {}} />)
     })
   }
 
@@ -128,5 +147,20 @@ describe('PlayerView — contexto WebGL perdido', () => {
     }
     expect(remontagens).toBe(3)
     expect(lancou).toBeInstanceOf(Error)
+  })
+
+  // 28/12/2026: a ficha dela não morre ao sair da visão, só some; e o relógio do Pixi morre antes do palco.
+  it('a viatura com o giroflex aceso larga o relógio quando sai da visão, e fechar o mapa com ela na tela não derruba a página', async () => {
+    await mostra()
+    await canvasMontado()
+    const inscritos = (): number => relogios.at(-1)?.count ?? 0
+    const semViatura = inscritos()
+    await mostra(COM_VIATURA)
+    expect(inscritos()).toBe(semViatura + 1)
+    await mostra()
+    expect(inscritos()).toBe(semViatura)
+    await mostra(COM_VIATURA)
+    expect(inscritos()).toBe(semViatura + 1)
+    expect(() => act(() => root.unmount())).not.toThrow()
   })
 })

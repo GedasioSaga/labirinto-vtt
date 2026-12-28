@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { DocumentoLido } from '../../lib/preparo/disco'
 import { lerFoto, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
+import type { MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import { contarFormas, ehPlanta, gravarQuadro, idDeQuadroNovo, lerQuadro, listarQuadros, quadroNaLista, quadroNovo, type ContagemDoQuadro, type QuadroNaLista } from '../../lib/preparo/quadros'
 import type { Quadro, Verbete } from '../../lib/preparo/tipos'
 import { gravacaoPendente, usePreludio } from '../estado/preludio'
@@ -74,7 +75,7 @@ interface EstadoDosQuadros {
   mudarCampanha: (id: string, campanhaId: string | null) => Promise<string | null>
 }
 
-const TRAVADO = 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
+export const TRAVADO = 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
 
 /**
  * Muda o arquivo de um quadro fechado (a lista): lê o de agora (a gravação
@@ -112,9 +113,16 @@ function sem<C extends 'lixeira' | 'campanhaId' | 'sessaoId'>(quadro: Quadro, ch
 
 export const NOME_DE_QUADRO_NOVO = 'Quadro sem nome'
 
+/** Como a moldura e o quadro dela se chamam agora; sem a leitura do quadro, o nome de quando o mapa foi ligado a ela. */
+export function nomesDaMoldura(lista: ListaDosQuadros, { quadroId, molduraId, moldura }: MapaDaMoldura): { readonly moldura: string; readonly quadro: string | null } {
+  const quadro = lista.t === 'pronta' ? lista.quadros.find((um) => um.id === quadroId) : undefined
+  const lida = quadro?.leitura?.molduras.find((uma) => uma.formaId === molduraId)
+  return { moldura: lida?.nome.trim() || moldura, quadro: quadro === undefined ? null : quadro.nome || NOME_DE_QUADRO_NOVO }
+}
+
 const ORDEM = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
 
-function motivo(erro: unknown): string {
+export function motivo(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
 }
 
@@ -373,12 +381,28 @@ export function chaveDaGravacaoDoQuadro(id: string): string {
  */
 const naoGravados = new Map<string, Quadro>()
 
-/** Grava o quadro e avisa a outra janela; até o disco aceitar, quem relê vê este (`lerQuadroAtual`). */
-export async function gravarQuadroAtual(id: string, quadro: Quadro): Promise<void> {
+/**
+ * Grava o quadro e avisa a outra janela; até o disco aceitar, quem relê vê este (`lerQuadroAtual`). `antes` é o que
+ * precisa dar certo para ele poder ir por cima do que está no disco: se lançar, vale como o disco ter recusado.
+ */
+export async function gravarQuadroAtual(id: string, quadro: Quadro, antes?: () => Promise<void>): Promise<void> {
   naoGravados.set(id, quadro)
+  await antes?.()
   await gravarQuadro(id, quadro)
   avisarMudanca({ o: 'quadro', id })
   if (naoGravados.get(id) === quadro) naoGravados.delete(id)
+}
+
+/** Os quadros que a outra janela gravou depois que esta os leu: quem for gravar por cima guarda o dela antes (`voltarOQuadro.ts`). */
+const gravadosLaFora = new Set<string>()
+
+export function marcarQuadroDeFora(id: string): void {
+  gravadosLaFora.add(id)
+}
+
+/** Tira a marca e diz se havia. */
+export function tirarMarcaDeFora(id: string): boolean {
+  return gravadosLaFora.delete(id)
 }
 
 /** O que o disco recusou (`naoGravado`) ou o que o disco tem. */

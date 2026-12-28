@@ -27,7 +27,7 @@ atual". 1 casa = 1 metro (a cama tem 1 x 2).
 | 8 | Armário de evidências (`armarioDeEvidencias`) | 1,22 x 0,61 m, até 1,98 m de altura | 1,2 x 0,5 | trancado, aberto, lacrado, vazio | `armarioDeVestiario` é o de roupa; este é de tela e mostra as caixas etiquetadas |
 | 9 | Pórtico detector de metais (`porticoDetector`) | 0,92 x 0,54 m, vão de 0,76 m, 2,2 m de altura | 1,4 x 0,5 | desligado, ligado | nada parecido. O vão cresceu para a ficha de 1 casa passar |
 | 10 | Bebedouro (`bebedouro`) | 0,30 x 0,33 m | 0,4 x 0,45 | com garrafão, de inox, vazio | nada parecido |
-| 11 | Extintor (`extintor`) | 0,16 m de diâmetro, 0,52 m de altura | 0,3 x 0,3 | no suporte, na parede, caído (0,55 x 0,3), usado (0,9 x 0,7) | nada parecido |
+| 11 | Extintor (`extintor`) | 0,16 m de diâmetro, 0,52 m de altura | 0,4 x 0,4 (era 0,3 x 0,3) | no suporte, na parede, caído (0,73 x 0,4), usado (1,2 x 0,93) | nada parecido |
 | 12 | Cela moderna (`celaModerna`) | cama de 0,69 x 1,93 m; vaso com pia de 0,46 x 0,86 m | 2 x 2 | fechada, aberta | `celaComGrade` é a de masmorra (palha, corrente, laje); esta tem beliche de aço, vaso com pia e porta de correr |
 
 ## O pórtico acende e apita (opção liga e desliga)
@@ -47,6 +47,8 @@ atual". 1 casa = 1 metro (a cama tem 1 x 2).
 - O Mobiliar usa as peças novas em cinco salas modernas: recepção, sala dos investigadores e interrogatório (delegacia);
   detetive particular e repartição (escritório). O interrogatório medieval continua com a mesa de ferro.
 - O pórtico, o armário de evidências, o extintor e a cela moderna o Mobiliar não põe sozinho: são escolha do mestre.
+- O extintor cresceu de fábrica em 28/12/2026, no lote M9, para se reconhecer no zoom de 100%. O que já está no mapa guarda a medida dele,
+  também ao trocar de versão (No suporte de 0,3 casa vira Usado de 0,9 x 0,7, e volta).
 - Não entrou: o pórtico **apitar só para quem leva metal** (ler a mochila). Fica para outro item.
 
 ## Referências

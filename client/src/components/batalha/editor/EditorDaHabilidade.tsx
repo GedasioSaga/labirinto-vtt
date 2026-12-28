@@ -539,7 +539,7 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
                   )}
                   {((naVez && categoria !== 'apoio' && !semGolpe) || rascunho.dano !== undefined) && (
                     <Linha prefixo={prefixo} linha="dano" nome="Dano" dica="quanto tira" brilho={brilhoDe('dano')}>
-                      <LinhaDoDano mecanica={rascunho} cartao={cartao} ficha={fichaFixa} naArma={doQue === 'arma'} onChange={mudarNaLinha} />
+                      <LinhaDoDano mecanica={rascunho} cartao={cartao} ficha={fichaFixa} onChange={mudarNaLinha} />
                     </Linha>
                   )}
                   {!semGolpe && (

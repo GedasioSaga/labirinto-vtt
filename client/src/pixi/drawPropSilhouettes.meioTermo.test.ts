@@ -106,11 +106,13 @@ describe('drawPropSilhouettes com o Meio-Termo ligado', () => {
     trocarObraNoTeste(true)
     const { raster } = rasterComFila()
     const g = new Graphics()
-    drawPropSilhouettes(g, [barril()], 1, 1)
-    expect(acoes(g)).toEqual(['fill'])
+    // A banca da feira nasce sem cor própria: a espera dela era uma caixa preta (28/12/2026).
+    drawPropSilhouettes(g, [barril(), barril({ id: 'banca', x: 200, mobiliaCor: undefined })], 1, 1)
+    expect(acoes(g)).toEqual(['fill', 'fill'])
+    for (const i of g.context.instructions) expect(i.action === 'fill' ? i.data.style.color : 0).not.toBe(PROP_SILHOUETTE_FILL_COLOR)
     expect(raster.geradas).toBe(0)
     await carregarMoveisDoMeioTermo()
-    expect(raster.geradas).toBe(1)
+    expect(raster.geradas).toBeGreaterThan(0)
   })
 
   it('o provisório SAI quando a imagem fica pronta: o Graphics se repinta sozinho, sem mudar a chave do jogador', async () => {

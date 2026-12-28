@@ -12,9 +12,11 @@ import { verbeteNovo } from '../../lib/preparo/enciclopedia'
 import { montarPacoteDoJogador } from '../../lib/preparo/pacoteDoJogador'
 import { reveladoVazio } from '../../lib/preparo/revelado'
 import type { IndiceDoPreparo, LigaCena, Quadro, Revelado, Verbete } from '../../lib/preparo/tipos'
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { usePainelAoLado } from '../aoLado/estado'
+import { guardarMapaDaMoldura } from '../estado/mapasDasMolduras'
 import { usePreludio } from '../estado/preludio'
 import { relerOQueMudou } from '../janela/relerOQueMudou'
 import { useCatalogoDaMesa } from '../mesa/catalogo'
@@ -29,6 +31,7 @@ vi.mock('../midia', () => ({ prepararMidia: async () => null, urlDaMidia: () => 
 vi.mock('../../lib/preparo/disco', async (importar) => ({
   ...(await importar<typeof import('../../lib/preparo/disco')>()),
   lerIndiceDoPreparo: async () => ({ estado: 'ok', valor: structuredClone(disco.indice), aviso: null }),
+  gravarIndiceDoPreparo: async (indice: IndiceDoPreparo) => void (disco.indice = structuredClone(indice)),
   listarNoPreparo: async (onde: string) => [...(onde === 'verbetes' ? disco.verbetes : disco.quadros).keys()],
   lerVerbete: async (id: string) => ({ estado: 'ok', valor: disco.verbetes.get(id), aviso: null }),
   lerRevelado: async () => (disco.revelado === null ? { estado: 'novo' } : { estado: 'ok', valor: disco.revelado, aviso: null }),
@@ -58,6 +61,8 @@ function quadroCom(beto: string): Quadro {
   ]
   return { formato: 1, nome: 'ISCA-QUADRO', campanhaId: 'mar', sessaoId: 'sessao', tldraw: { store: Object.fromEntries(registros.map((um) => [um.id, um])) } }
 }
+/** O quadro da outra sessão, com uma moldura só. */
+const QUADRO_DA_OUTRA: Quadro = { formato: 1, nome: 'ISCA-OUTRO', campanhaId: 'mar', sessaoId: 'outra', tldraw: { store: { 'page:p': { id: 'page:p', typeName: 'page', index: 'a1' }, 'shape:farol': moldura('farol', 'ISCA-FAROL', 0) } } }
 
 let raiz: Root
 let casa: HTMLElement
@@ -83,9 +88,9 @@ async function montar(roteiro: string): Promise<void> {
   }
   const sessao = novo('sessao', 'sessao')
   const comRoteiro: Verbete = { ...sessao, formas: sessao.formas.map((forma) => ({ ...forma, secoes: [{ id: 's', titulo: '', segredo: false, texto: { type: 'doc', content: roteiro === '' ? [] : [{ type: 'paragraph', content: [{ type: 'text', text: roteiro }] }] } }] })) }
-  const verbetes = [comRoteiro, novo('ana', 'personagem'), novo('beto', 'personagem'), novo('caio', 'personagem'), { ...novo('jogado-fora', 'personagem'), lixeira: '2026-12-01T10:00:00.000Z' }]
+  const verbetes = [comRoteiro, novo('outra', 'sessao'), novo('ana', 'personagem'), novo('beto', 'personagem'), novo('caio', 'personagem'), { ...novo('jogado-fora', 'personagem'), lixeira: '2026-12-01T10:00:00.000Z' }]
   disco.verbetes = new Map(verbetes.map((um) => [um.id, um]))
-  disco.quadros = new Map([['q', quadroCom('shape:taverna')]])
+  disco.quadros = new Map([['q', quadroCom('shape:taverna')], ['q2', QUADRO_DA_OUTRA]])
   disco.revelado = null
   const chave = useMapStore.getState().map.id
   disco.indice = {
@@ -113,6 +118,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => raiz.unmount())
   casa.remove()
+  useAdventureStore.setState({ adventure: null, activeSceneId: null, dir: null })
 })
 
 it('sem texto, o quadro é o roteiro: Este mapa em primeiro e aberta, o Mostrar manda só o nome, e a lista acompanha o cartão que mudou de moldura', async () => {
@@ -167,4 +173,37 @@ it('com texto escrito, ele continua em cima e as molduras vêm depois, fechadas'
   expect(casa.textContent).toContain('Eles chegam de noite.')
   expect(linhasNaTela().map(([, aberta]) => aberta)).toEqual(['false', 'false', 'false', 'false'])
   expect(linhas()[0]?.textContent).toMatch(/^Este mapa/)
+})
+
+it('molduras de sessões diferentes em cenas do mesmo mapa: cada cena abre na sessão da moldura dela, e a troca à mão fica só naquela cena', async () => {
+  const chave = useMapStore.getState().map.id
+  const cenas = [{ id: 'cena-cais', name: 'O cais', file: 'map.json' }, { id: 'cena-farol', name: 'O farol', file: 'cenas/farol/map.json' }]
+  useAdventureStore.setState({ adventure: { version: 1, id: 'inventada', name: 'Inventada', startSceneId: 'cena-cais', scenes: cenas }, activeSceneId: 'cena-cais', dir: `C:/mapas/${chave}` })
+  const irACena = (cena: string) => act(async () => useAdventureStore.setState({ activeSceneId: cena }))
+  const lista = () => casa.querySelector('select')
+  const escolher = (id: string) =>
+    act(async () => {
+      const aberta = lista()
+      if (aberta === null) throw new Error('sem a lista de sessões')
+      aberta.value = id
+      aberta.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  // O mapa nasceu da moldura do cais (o elo dele vale no mapa inteiro); depois a outra sessão ligou o farol à cena nova.
+  await montar('')
+  expect(await act(() => guardarMapaDaMoldura({ chave, quadroId: 'q2', molduraId: 'shape:farol', moldura: 'ISCA-FAROL', itens: [], sceneId: 'cena-farol' }, 'outra', 'cena-cais'))).toBeNull()
+
+  await vi.waitFor(() => expect([lista()?.value, linhas()[0]?.textContent]).toEqual(['sessao', 'Este mapaISCA-CAIS1 cartão']))
+  await irACena('cena-farol')
+  await vi.waitFor(() => expect([lista()?.value, linhas()[0]?.textContent]).toEqual(['outra', 'Este mapaISCA-FAROLsem cartões']))
+  expect(casa.textContent).toContain('Guardada com esta cena.')
+
+  await escolher('sessao')
+  expect(lista()?.value).toBe('sessao')
+  await irACena('cena-cais')
+  expect(casa.textContent).toContain('Guardada com este mapa.')
+  await escolher('outra')
+  await irACena('cena-farol')
+  expect(lista()?.value).toBe('sessao')
+  await irACena('cena-cais')
+  expect(lista()?.value).toBe('outra')
 })

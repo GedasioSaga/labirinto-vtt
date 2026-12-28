@@ -593,7 +593,7 @@
 .pr-quadro__nome:focus { border-color: var(--lb-gr-filete-forte); background: var(--lb-gr-campo); }
 .pr-quadro__nome[readonly] { cursor: default; }
 .pr-quadro__espaco { flex: 1; }
-.pr-quadro__resultado { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-dim); }
+.pr-quadro__resultado { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: var(--lb-font-size-xs); line-height: 1.3; color: var(--lb-color-parchment-dim); }
 .pr-quadro__resultado--falhou { color: var(--lb-color-ember); }
 .pr-quadro__avisos { padding: var(--lb-space-1) var(--lb-space-3); border-bottom: 1px solid var(--lb-gr-filete); background: var(--lb-gr-cartao); }
 .pr-quadro__avisos--letreiro { display: flex; align-items: center; justify-content: space-between; gap: var(--lb-space-3); }
@@ -617,7 +617,8 @@
 /* O tldraw desliga o ponteiro do contêiner HTML, e o CSS dele chega depois (pedaço sob demanda): o cartão religa com mais peso, senão os botões dele não recebem o clique. */
 .tl-html-container.pr-cartao { pointer-events: all; color: var(--lb-color-parchment); }
 .pr-cartao__principal { flex: 0 0 var(--pr-cartao-coluna, 100%); min-width: 0; display: flex; flex-direction: column; }
-.pr-cartao__retrato { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--lb-gr-papel-baixo); }
+/* a grade presa à caixa e o corte: sem isso o retrato crescia além dela e tapava o nome do cartão */
+.pr-cartao__retrato { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; background: var(--lb-gr-papel-baixo); }
 .pr-cartao__retrato img { width: 100%; height: 100%; object-fit: cover; }
 .pr-cartao__inicial { font: 400 calc(64 * var(--pr-cartao-u))/1 var(--lb-font-display); color: var(--lb-color-parchment-faint); }
 .pr-cartao__texto { flex: none; display: flex; flex-direction: column; gap: calc(2 * var(--pr-cartao-u)); padding: calc(8 * var(--pr-cartao-u)) calc(10 * var(--pr-cartao-u)); border-top: 1px solid var(--lb-gr-filete); }

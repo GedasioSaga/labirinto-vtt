@@ -14,13 +14,14 @@
 // toque) e verde com ele.
 //
 // S0 (sobras do fechamento 4, 30/11): depois da marca, o mestre abre a batalha por clique e, na TELA DELA, a técnica
-// "Corte Pesado" (Força + Dano da Arma, sem a peça que pergunta) abre a mira já no Machado (90; a Espada daria 60). Na mesma
+// "Corte Pesado" (Força + Dano da Arma) abre a mira já no Machado (90; a Espada daria 60). Na mesma
 // tela, com o Registro aberto, o menu da vez e a mira ficam à esquerda dele (a régua da coluna livre em player.css).
 //
 // S1 (sobras do S0, 30/11): a mesma medida com o Painel aberto (o Registro começa depois da coluna do menu; vista
 // VERMELHA com 51 px de sobreposição antes do player.css) e a técnica que pede a arma ("Golpe Escolhido", a peça do
 // Dano "Pergunta qual arma na hora"): "Qual arma?" abre no Machado e a troca para a Espada leva o "chega" a 60. Vista
 // VERMELHA com a pergunta da peça tirada de `golpesDeHabilidade` (dadosDoMenu.ts) só para a rodada.
+// B38 (28/12): a pergunta aparece em toda técnica com "Dano da Arma" de quem leva mais de uma (`armaDaTecnica`), com ou sem a peça.
 //
 // O SITE (TelaFicha do Lobby) fica de fora: ele lê e grava a ficha pela nuvem (Worker + conta Google), e não há
 // jornada do site com nuvem de mentira para montar em poucos passos; o lado do site tem o teste de unidade do commit
@@ -58,9 +59,8 @@ const MACHADO: CarriedItem = { id: 'vaga-machado', nome: 'Machado', tipo: 'corpo
 /** A técnica dela com "Dano da Arma" (o cartão no formato da ficha, como as fichas da fatia F). */
 const TECNICA = 'Corte Pesado'
 /**
- * S1 (sobras do S0, decisão do Claude): a mira só pergunta "Qual arma?" quando a técnica pede (a peça do Dano
- * "Pergunta qual arma na hora", `arma: 'perguntar'`), na tela do mestre e na da jogadora; sem a peça, vale a Arma
- * padrão que ela marca na ficha. Esta é a técnica que pede (o formato das peças de `lib/batalha/mecanica/arma.test.ts`).
+ * B38: com mais de uma arma, a mira pergunta "Qual arma?" com ou sem a peça antiga do Dano (`arma: 'perguntar'`), já na
+ * Arma padrão que ela marca na ficha. Esta é a técnica salva com a peça (o formato de `lib/batalha/mecanica/arma.test.ts`).
  */
 const TECNICA_QUE_PERGUNTA = 'Golpe Escolhido'
 const MECANICA_QUE_PERGUNTA = {
@@ -123,7 +123,7 @@ function discoDaAventura(mapa: MapData): Record<string, string> {
         abas: {
           habilidades: [
             { id: 'cart_corte', nome: TECNICA, campos: { acao: 'Simples', dano: 'Força + Dano da Arma' }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [] },
-            // S1: a técnica montada com a peça do Dano "Pergunta qual arma na hora" (a mira dela pergunta; a Corte Pesado não).
+            // S1: a técnica montada com a peça do Dano "Pergunta qual arma na hora" (a mira pergunta nas duas, B38).
             { id: 'cart_escolha', nome: TECNICA_QUE_PERGUNTA, campos: { acao: 'Simples', dano: 'Força + Dano da Arma' }, extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica: MECANICA_QUE_PERGUNTA },
           ],
         },
@@ -198,7 +198,7 @@ test('a jogadora marca o Machado como Arma padrão pela tela dela: a marca muda 
   await expect.poll(() => armaDaTecnicaNoMestre(mestre), { timeout: ESPERA }).toBe(MACHADO.nome)
 
   // S0 (sobras do fechamento 4): a batalha abre na TELA DELA e o golpe com "Dano da Arma" já vem com o Machado.
-  // Vista VERMELHA com a padrão tirada da frente das armas da mira (`armasDaTecnica`, dadosDoMenu.ts).
+  // Vista VERMELHA com a padrão tirada da frente das armas da mira (hoje `armaDaTecnica`, regras/batalha).
   await jogadora.getByRole('button', { name: 'Fechar a ficha' }).click()
   await expect(jogadora.getByRole('button', { name: 'Fechar a ficha' })).toBeHidden()
   const livro = mestre.getByRole('complementary', { name: 'Livro da mesa' })
@@ -225,8 +225,8 @@ test('a jogadora marca o Machado como Arma padrão pela tela dela: a marca muda 
   const noBoneco = mira.locator('.bt-alvo').filter({ hasText: NPC })
   await expect(noBoneco.getByRole('checkbox')).toBeChecked()
   await expect.soft(noBoneco.locator('.bt-alvo__conta'), 'o golpe com "Dano da Arma" deveria usar a arma marcada (o Machado)').toHaveText(new RegExp(`^chega ${FORCA + DANO_DO_MACHADO}\\b`, 'i'))
-  // A Corte Pesado não tem a peça que pergunta: a mira não pergunta e vale a padrão da ficha.
-  await expect(mira.getByRole('group', { name: 'Qual arma?' })).toHaveCount(0)
+  // B38: com duas armas a mira pergunta mesmo sem a peça, já na padrão da ficha.
+  await expect(mira.getByRole('group', { name: 'Qual arma?' }).getByRole('radio', { name: new RegExp(`^${MACHADO.nome}`) })).toBeChecked()
   await longeDoRegistro(jogadora, lugarDoMenu, 'a mira da jogadora, com o Painel aberto')
   await jogadora.screenshot({ path: `${PROVAS}/S1-01-jogadora-lan-painel-1280.png` })
   await jogadora.getByRole('button', { name: 'Fechar painel' }).click()

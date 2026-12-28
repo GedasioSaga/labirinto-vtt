@@ -14,7 +14,7 @@ import type { PedidoDeAcao, PedidoDeAlvo, PedidoDeReacao, SaidaDaReacao, SaidaDa
 import type { QuaisSelosTira } from '../debuffs'
 import { alvoDaFormula, danoDoAtaque, normalizar } from '../formula'
 import { ABA_DAS_ARMAS, ABA_DAS_TECNICAS, armasDe, recursoDoCusto, type LeituraDoTempo } from '../leituraDaFicha'
-import { armaPadraoEntre } from '../mecanica/arma'
+import { armaDaTecnica } from '../../../regras/batalha/armaDaTecnica'
 import { danoDaTecnica, danoDaTecnicaComAVida } from '../leituraDaTecnica'
 import { pecasDoCartao } from '../mecanica/leitura'
 import { pecasDo } from '../mecanica/pecas'
@@ -633,8 +633,10 @@ export function ensaiar(pedido: PedidoDeEnsaio): ResultadoDoEnsaio {
   const naMesa = mesa.personagens().find((personagem) => personagem.id === vagaDeQuemUsa.personagemId)
   const noMenu = (arma: CartaoDaFicha | null) => (naMesa === undefined ? undefined : tecnicasNoMenu(naMesa, sistema, turnos.combate?.[naMesa.id], null, arma).find((atual) => atual.cartao.id === cartao.id))
   const semArma = noMenu(null)
-  // A fórmula com "Dano da Arma": a mira marca a arma padrão; o teste faz o mesmo.
-  const arma = semArma?.dano.tipo === 'precisaArma' && naMesa !== undefined ? armaPadraoEntre(armasDe(naMesa)) : null
+  // A fórmula com "Dano da Arma" ou "Dano da Bala": a arma e a bala que a mira marcaria (B38); o teste faz o mesmo.
+  const comArma = naMesa === undefined || semArma === undefined ? null : (armaDaTecnica(semArma.cartao, { personagem: naMesa, sistema, acumuladores: turnos.combate?.[naMesa.id]?.acumuladores })?.marcada ?? null)
+  const arma = comArma?.arma ?? null
+  const bala = comArma?.bala ?? null
   const tecnica = arma === null ? semArma : noMenu(arma)
   if (naMesa === undefined || tecnica === undefined) return naoSaiu('A técnica não aparece no menu da vez (passiva, invocação ou aba que a batalha não lê).')
   // G1: a invocação apagada no menu (ela sai pelo Invocar) é a nota neutra, não a recusa.
@@ -646,8 +648,8 @@ export function ensaiar(pedido: PedidoDeEnsaio): ResultadoDoEnsaio {
   const alvosTokens = arrumacao.emSi ? [vagaDeQuemUsa.tokenId] : vagasDosBonecos.map((vaga) => vaga.tokenId)
   // D16: a resposta muda a fórmula (a Pergunta da peça): o dano do pedido é o da resposta, como a mira faz.
   const respostas = respostasDoEnsaio(tecnica.cartao, pedido.respostas)
-  const contexto = { personagem: naMesa, sistema, arma }
-  const danoDaVez = respostas === undefined ? tecnica.dano : danoDaTecnica(tecnica.cartao, contexto, respostas)
+  const contexto = { personagem: naMesa, sistema, arma, bala }
+  const danoDaVez = respostas === undefined ? (comArma?.dano ?? tecnica.dano) : danoDaTecnica(tecnica.cartao, contexto, respostas)
   const lidos = alvosTokens.map((tokenId) => {
     const alvo = mesa.personagens().find((personagem) => mesa.vagas().some((vaga) => vaga.tokenId === tokenId && vaga.personagemId === personagem.id))
     const vidaDoAlvo = alvo === undefined || vida === null ? null : alvoDaFormula(alvo, sistema)
@@ -661,9 +663,10 @@ export function ensaiar(pedido: PedidoDeEnsaio): ResultadoDoEnsaio {
     armaId: arma === null ? null : arma.id,
     alvos,
     surpresa: false,
-    perfurante: tecnica.perfurante,
+    perfurante: tecnica.perfurante || bala?.perfurante === true,
     custo: null,
     acao: tecnica.acao === 'passiva' ? null : tecnica.acao,
+    ...(bala === null ? {} : { balaId: bala.id }),
     ...(selo === null ? {} : { selo }),
     ...(respostas === undefined ? {} : { respostas }),
     // Fase 6: a área longe pede o centro; sem mapa no teste, a casa é a de referência e a ficha é o 1º boneco (todos em volta dele).

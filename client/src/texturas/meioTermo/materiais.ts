@@ -1094,6 +1094,26 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   bebedouro: [],
   extintor: [],
   celaModerna: [lugar('grade', 'Grade', METAIS, 'inox'), lugar('estofado', 'Cobertor', TECIDOS, 'azul')],
+  // O transporte e os aparelhos (28/12/2026).
+  viaturaDePolicia: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'marmore')],
+  ambulancia: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'marmore')],
+  moto: [lugar('pintura', 'Pintura', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'vinho')],
+  bicicleta: [lugar('pintura', 'Pintura', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'azul')],
+  onibus: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'azul')],
+  furgao: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'marmore')],
+  caminhao: [lugar('pintura', 'Cabine', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'azul')],
+  carroBatido: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'inox')],
+  foodTruck: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'marmore')],
+  televisao: [],
+  notebook: [],
+  telefoneDeMesa: [lugar('pintura', 'Aparelho', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'ardosia')],
+  monitorComTeclado: [],
+  impressora: [],
+  copiadora: [],
+  cameraDeSeguranca: [],
+  caixaEletronico: [lugar('pintura', 'Cabeça', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'azul')],
+  rackDeServidor: [],
+  painelDeMonitores: [],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */
