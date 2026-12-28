@@ -1,10 +1,11 @@
 /**
  * O PAINEL DA FERRAMENTA ZONA (Cidade viva, B4 e B5): pintar ou apagar, a zona que a próxima pincelada leva às salas e às
  * ruas, escolhida entre as zonas da campanha (cidade › zona, `Adventure.populacao`), o tamanho do pincel na rua, e quantas
- * salas e quanta rua da cena já a seguem. O gesto é
+ * salas, quanta rua e quantas bancas da feira na rua a cena já tem dela. O gesto é
  * `pixi/canvas/ponteiro/pincelDaZona.ts`; a escolha mora em `stores/ferramentaDaZona.ts`.
  */
 import { useId, useMemo } from 'react'
+import { bancasNasRuas } from '../../regras/populacao/bancasDaFeira'
 import { areasNaZona } from '../../regras/populacao/efetivo'
 import { casasDaMancha, ehRua } from '../../regras/populacao/rua/mancha'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -30,6 +31,7 @@ export function ZonaControls() {
   const tamanho = useFerramentaDaZona((s) => s.tamanho)
   const { escolherModo, escolherTamanho, escolherZona } = useFerramentaDaZona.getState()
   const gente = useMapStore((s) => s.map.gente)
+  const feira = useMapStore((s) => (zonaId === null ? null : Z.feiraNaRua(bancasNasRuas(s.map, zonaId))))
   const naCena = useMemo(() => naCenaCom(gente, zonaId), [gente, zonaId])
   const campoId = useId()
   const tamanhoId = useId()
@@ -85,6 +87,7 @@ export function ZonaControls() {
       <input id={tamanhoId} className="lb-range" type="range" min={PINCEL_DA_ZONA.minimo} max={PINCEL_DA_ZONA.maximo} step={1} value={tamanho} onChange={(e) => escolherTamanho(Number(e.target.value))} />
       {existe && <p className="lb-field__hint">{Z.salasNaZona(naCena.salas)}</p>}
       {existe && naCena.casas > 0 && <p className="lb-field__hint">{Z.ruaPintada(naCena.casas)}</p>}
+      {existe && naCena.casas > 0 && feira !== null && <p className="lb-field__hint">{feira}</p>}
     </div>
   )
 }

@@ -60,6 +60,13 @@ export function ruaPintada(casas: number): string {
   return `Rua pintada: ${casas === 1 ? '1 casa' : `${casas} casas`}.`
 }
 
+/** "Feira: 9 bancas nesta rua."; `null` = a feira não está nela. */
+export function feiraNaRua(bancas: number | 'sem-vao' | null): string | null {
+  if (bancas === null) return null
+  if (bancas === 'sem-vao') return 'A feira ainda não coube: ela pede um trecho livre de 4 por 4 casas.'
+  return `Feira: ${bancas === 1 ? '1 banca' : `${bancas} bancas`} nesta rua.`
+}
+
 /** "2 salas desta cena seguem esta zona". */
 export function salasNaZona(quantas: number): string {
   if (quantas === 0) return 'Nenhuma sala desta cena segue esta zona ainda.'

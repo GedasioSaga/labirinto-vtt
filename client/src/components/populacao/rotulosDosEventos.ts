@@ -1,4 +1,5 @@
 /** Os TEXTOS DOS EVENTOS DA CIDADE (Cidade viva, parte 2, B8): os três botões, o que cada um faz agora e o que falta. Só texto. */
+import { CASAS_POR_FILEIRA } from '../../regras/populacao/bancasDaFeira'
 import type { EventoDeUmBotao } from '../../regras/populacao/eventos'
 import type { EfeitoDaFeira, EfeitoDoToque, GenteDoEvento } from './efeitoDosEventos'
 import { quantos, SALA_SEM_NOME } from './rotulosDaPopulacao'
@@ -14,6 +15,7 @@ export const AJUDA_DO_EVENTO: Readonly<Record<EventoDeUmBotao, string>> = {
 export const FORCA_DO_EVENTO: Readonly<Record<EventoDeUmBotao, string>> = { feira: 'Gente a mais', festa: 'Quanta gente vai', recolher: 'Quem fica na rua' }
 export const forcaEscrita = (evento: EventoDeUmBotao, valor: number): string => (evento === 'feira' ? `+${valor}%` : `${valor}%`)
 export const BANCAS_POR_SALA = 'Bancas por sala'
+export const BANCAS_NA_RUA = `Na rua pintada, uma fileira dessas a cada ${CASAS_POR_FILEIRA} casas.`
 export const ONDE = 'Onde'
 export const NOTA_DOS_EVENTOS = 'Desligar devolve tudo como estava. Os jogadores veem a gente mudar, nunca estes botões.'
 

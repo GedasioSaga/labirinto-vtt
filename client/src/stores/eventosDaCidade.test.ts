@@ -39,6 +39,7 @@ const { PASSO_DA_VIDA_MS } = await import('../lib/vida/tipos')
 const { zonaDasCasas } = await import('../regras/populacao/quemE')
 const { bancasPedidas, bancasQueFaltam, comMudancaDasBancas } = await import('../regras/populacao/bancasDaFeira')
 const { efetivoDaArea, zonasDaCampanha } = await import('../regras/populacao/efetivo')
+const { casasDaMancha } = await import('../regras/populacao/rua/mancha')
 const { efeitoDaFeira } = await import('../components/populacao/efeitoDosEventos')
 
 const MORAM = 6
@@ -222,4 +223,65 @@ it('a festa leva os moradores à Praça à Noite, com a jogadora olhando, mesmo 
   andar(200, 'noite')
   expect(moradores().every((m) => m.fase === 'dorme')).toBe(true)
   expect(guardado()).toEqual(antes)
+})
+
+it('a feira na rua pintada segue o tamanho dela: a banca movida fica, a apagada não volta, e a borracha e o Ctrl+Z não deixam banca fora da pintura', () => {
+  const store = useMapStore.getState
+  const G = 50
+  store().loadMap(createEmptyMap('feira', 'Feira', 60, 40, G))
+  const caixa = (c0: number, l0: number, colunas: number, linhas: number) => Array.from({ length: colunas * linhas }, (_, i) => [c0 + (i % colunas), l0 + Math.floor(i / colunas)] as const)
+  const pintar = (casas: ReturnType<typeof caixa>) => {
+    store().pintarRua('z-mercado', { casas, piso: 0 }, false)
+    vi.advanceTimersByTime(1)
+  }
+  const bancas = () => store().map.props
+  const mancha = () => store().map.gente?.[0]?.mancha
+  const foraDaPintura = () => {
+    const pintura = mancha()
+    const casas = new Set((pintura === undefined ? [] : casasDaMancha(pintura)).map(String))
+    return bancas().filter((b) => !casas.has(String([Math.floor(b.x / G), Math.floor(b.y / G)])))
+  }
+
+  // Ligada antes de haver rua, com um toque pequeno: não cabe nenhuma, e a pintura que cresce tenta de novo.
+  evento('feira', true)
+  pintar(caixa(4, 4, 3, 3))
+  expect(bancas()).toHaveLength(0)
+  pintar(caixa(4, 4, 16, 6))
+  pintar(caixa(4, 10, 48, 5))
+  const antes = bancas().length
+  expect(antes).toBeGreaterThanOrEqual(5)
+  expect(foraDaPintura()).toEqual([])
+
+  const [movida, apagada] = bancas()
+  if (movida === undefined || apagada === undefined) throw new Error('sem bancas para mexer')
+  store().moveProp(movida.id, movida.x + 2 * G, movida.y)
+  store().removeProp(apagada.id)
+  vi.advanceTimersByTime(1)
+  expect(bancas()).toHaveLength(antes - 1)
+  pintar(caixa(4, 20, 26, 10))
+  expect(bancas().length).toBeGreaterThan(antes - 1)
+  expect(bancas().find((b) => b.id === movida.id)?.x).toBe(movida.x + 2 * G)
+  expect(bancas().some((b) => b.id === apagada.id)).toBe(false)
+  expect(foraDaPintura()).toEqual([])
+  // Mais um tique sem mudança nenhuma não põe nem tira nada.
+  const { map } = store()
+  vi.advanceTimersByTime(10)
+  expect(store().map).toBe(map)
+
+  // A borracha leva a banca da casa apagada no mesmo passo do Ctrl+Z.
+  const comRuaNova = bancas().length
+  const embaixo = bancas().filter((b) => b.y > 20 * G).length
+  store().apagarDaZona({ casas: caixa(4, 20, 26, 10), piso: 0 }, [])
+  expect(bancas()).toHaveLength(comRuaNova - embaixo)
+  vi.advanceTimersByTime(1)
+  expect(foraDaPintura()).toEqual([])
+  store().undo()
+  vi.advanceTimersByTime(1)
+  expect(bancas().filter((b) => b.y > 20 * G)).toHaveLength(embaixo)
+  store().undo()
+  vi.advanceTimersByTime(1)
+  expect(foraDaPintura()).toEqual([])
+  evento('feira', false)
+  vi.advanceTimersByTime(1)
+  expect(bancas()).toHaveLength(0)
 })
