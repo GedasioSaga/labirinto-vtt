@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import type { MapData, Pin, Token } from '../types/map'
+import type { MapData, Pin, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostSession, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 
@@ -60,6 +60,12 @@ function mesa(w: HostWorld): { s: HostSession; ana: string } {
   return { s, ana }
 }
 
+/** O mesmo mundo, com este tanto a mais na cena de chegada. */
+function comNaCripta(extra: Partial<MapData>): HostWorld {
+  const w = mundo()
+  return { ...w, background: w.background.map((c) => ({ ...c, map: { ...c.map, ...extra } })) }
+}
+
 /** Pede o alçapão e o mestre deixa ir: a transferência que o integrador aplicaria. */
 function atravessa(s: HostSession, w: HostWorld): HostResult {
   s.broadcast(w)
@@ -95,6 +101,25 @@ describe('ajudante contratado: quem atravessa o pino', () => {
     const r = atravessa(s, w)
     expect(r.applyTransfer?.tokenId).toBe('tiziu')
     expect(r.applyTransfer?.toSceneId).toBe(CRIPTA)
+  })
+
+  it('o lugar de quem chega junto é o do mapa que ela vê: a parede que mora na zona oculta não muda onde o ajudante e quem vai carregado ficam', () => {
+    /** Uma cruz de paredes em cima do pino de chegada: cada casa em volta dele fica separada das outras. */
+    const paredes: Wall[] = ([[905, 250, 1095, 250], [1000, 155, 1000, 345]] as const).map(([x1, y1, x2, y2], i) => ({ id: `segredo-${i}`, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }))
+    const zona = { id: 'segredo-zona', name: 'segredo-zona', revealed: false, points: [{ x: 900, y: 150 }, { x: 1100, y: 150 }, { x: 1100, y: 350 }, { x: 900, y: 350 }] }
+    const chega = (extra: Partial<MapData>) => {
+      const w = comNaCripta(extra)
+      const carregado = { ...token('ferido', 340, 200), levadoPor: 'heroi' }
+      w.open.map = { ...w.open.map, tokens: [...w.open.map.tokens, carregado] }
+      const { s, ana } = mesa(w)
+      s.assignToken(ana, 'heroi')
+      s.lendToken(ana, 'tiziu', { tarefa: 'vigiar a porta', minutos: MINUTO_PRAZO, visao: true })
+      return atravessa(s, w).applyTransfer
+    }
+    const semNada = chega({})
+    expect([semNada?.companions?.map((c) => c.tokenId), semNada?.junto?.map((c) => c.tokenId)]).toEqual([['tiziu'], ['ferido']])
+    expect(chega({ walls: paredes, concealZones: [zona] })).toEqual(semNada)
+    expect(chega({ walls: paredes }), 'o controle: a parede à vista muda o lugar').not.toEqual(semNada)
   })
 
   it('controle: sem empréstimo, entre duas fichas próprias atravessa a mais perto do pino', () => {

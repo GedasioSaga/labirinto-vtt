@@ -85,6 +85,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
    * fichas que fica com a principal para trás continua onde está, mandando
    * nela, com o pedido que tinha. Um aviso por dono, mesmo levando duas dele.
    * Ninguém levado: `transfer` vazio, e o `applyTransfer` fica como sempre foi.
+   * `chao`: o mapa em que se procura a casa de cada um. No pino é o que ela vê ao chegar (`seenOnArrival`); ausente, o inteiro.
    */
   function carriedAlong(
     carrierPlayerId: string,
@@ -94,6 +95,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     spot: { x: number; y: number },
     world: HostWorld,
     by: 'master' | 'gather',
+    chao: MapData = to.map,
   ): { transfer: Pick<AppliedTransfer, 'junto'>; outbound: Outbound[]; lost: Pick<HostResult, 'lostTravels'> } {
     const carrier = from.map.tokens.find((t) => t.id === carrierId)
     const carried = carriedBy(from.map, carrierId)
@@ -123,7 +125,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const muda = from.sceneId !== to.sceneId
     const chegando = (t: Token): Token => noLadoDeChegada(t, to.map, muda)
     return {
-      transfer: { junto: companionArrivals(to.map, chegando(carrier), spot, carried.map(chegando)) },
+      transfer: { junto: companionArrivals(chao, chegando(carrier), spot, carried.map(chegando)) },
       outbound,
       lost: lostTravels.length === 0 ? {} : { lostTravels },
     }
@@ -217,8 +219,8 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const portaDe = veiculoDaPorta(travel.from.map, travel.pin)
     if (portaDe !== null) levados.add(portaDe.id)
     const acompanham = semAsFichas(semAsCongeladas(travel.from.map), levados)
-    const companions = loanedFollowers(playerId, acompanham, travel.to.map, leadNaChegada, spot, mudaDeCena)
-    const along = carriedAlong(playerId, travel.token.id, travel.from, travel.to, spot, world, 'master')
+    const companions = loanedFollowers(playerId, acompanham, seen, leadNaChegada, spot, mudaDeCena)
+    const along = carriedAlong(playerId, travel.token.id, travel.from, travel.to, spot, world, 'master', seen)
     const applyTransfer: AppliedTransfer = {
       ...along.transfer,
       tokenId: lead.id,
