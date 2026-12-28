@@ -1301,6 +1301,17 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     expect(noPainel(), 'quem vai por fora, quem está dentro, as portas e o sino voltam iguais').toEqual(antes)
     expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo, 'o veículo volta com os lugares, quem dirige e a tripulação que conta').toMatchObject({ lugares: 20, passageiros: [PILOTO.id], contaTripulacao: true })
+    // O FUNDO QUE CORRE (formato 19): o mar do convés se mexe, e o mestre escolheu o que se sente lá dentro.
+    useAdventureStore.getState().switchScene(conves)
+    useMapStore.getState().setLadoDeFora({ paisagem: 'marAberto', altura: 'rente', vida: 70 })
+    useAdventureStore.getState().switchScene(PORTO_DO_NAVIO)
+    useMapStore.getState().mudarViagem(NAVIO.id, { modo: 'devagar', frente: 'cima', som: 0 })
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes apagaria a viagem ao salvar: ele abre só para leitura').toMatchObject({ versaoDoFormato: 19 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    expect(noPainel().mapaDeDentro?.fundo, 'o mar do convés volta se mexendo').toEqual({ paisagem: 'marAberto', altura: 'rente', vida: 70 })
+    expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo?.viagem).toEqual({ modo: 'devagar', frente: 'cima', som: 0 })
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1831,9 +1842,9 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
   fillColor: '#5a4a3a',
   fillPattern: 'solid',
   data: {},
-  room: { shape: 'rect', name: 'Torre do cais', roof: true, predio: { andares: 6, jeito: 'torre', material: 'pedra', corDaParede: '#9d968a' } },
+  room: { shape: 'rect', name: 'Torre do cais', roof: true, predio: { andares: 6, jeito: 'torre', material: 'pedra', corDaParede: '#9d968a', placa: true } },
 }
-const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel' }
+const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel', placa: true }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
 /** A RUA PINTADA (28/12/2026, formato 23): as casas dentro da área, no 1º piso e com um buraco no meio. */

@@ -4,7 +4,7 @@ import { type HostResult } from './resultadoDaSessao'
 import { type Outbound, type PlayerStatus, type TravelCancelled } from './tiposDosPedidos'
 import { pistaDaFala } from './utilidadesDaSessao'
 import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
-import { pinClueForPlayer, aneisQueNaoPassam, memoryVetoRings, playerEyeTokens, type PlayerClueContent } from '../../lib/fogFilter'
+import { pinClueForPlayer, aneisQueNaoPassam, memoryVetoRings, playerEyeTokens, type PlayerClueContent, zonaAbertaA } from '../../lib/fogFilter'
 import { type PlayerRecord } from './registrosDaSessao'
 import { CLUE_SHOW_MIN_INTERVAL_MS, VIEW_SWITCH_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS } from './limitesDaSessao'
 import type { FloorPiece, MapData, Pin, TokenContract } from '../../types/map'
@@ -31,6 +31,7 @@ export interface ContextoDasPistasEMapas {
   lastMapShareAt: Map<string, number>
   lastRouteShowAt: Map<string, number>
   lastViews: Map<string, ViewInputs>
+  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   /** R0.2b: a tela do `view.switch` leva o `rev` seguinte da conexão, carimbado quando sai. */
   revPorConexao: RevPorConexao
   seedSentView: (clientId: string, playerId: string, world: HostWorld, snapshot: SnapshotMessage) => void
@@ -57,7 +58,7 @@ export interface ContextoDasPistasEMapas {
 }
 
 export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
-  const { chaoDaVisaoDe, now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, pistaComoElaLe } = ctx
+  const { chaoDaVisaoDe, now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, secretReveals, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, pistaComoElaLe } = ctx
 
   /**
    * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
@@ -217,7 +218,7 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     const pisoDele = floorMapOf(toPlayerId, map)
     // FORA DO CHÃO (N6): o doador pode lembrar o lado de fora de quando a cena era "Livre"; sai só do que chega.
     const chegando = soNoChaoDele(given.seen, pisoDele, () => chaoDaVisaoDe(toPlayerId, map, memory))
-    if (!mergeExploration(memory.exp, chegando, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, toPlayerId, ownership, loansFor(toPlayerId)), memory.secretRooms))) return false
+    if (!mergeExploration(memory.exp, chegando, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, toPlayerId, ownership, loansFor(toPlayerId)), memory.secretRooms, zonaAbertaA(toPlayerId, secretReveals)))) return false
     for (const [wallId, door] of given.doors) {
       if (!memory.doors.has(wallId)) rememberDoor(memory, wallId, door, given.doorSeen.get(wallId) ?? 0)
     }
@@ -290,7 +291,7 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     lastRouteShowAt.set(playerId, at)
     const map = scene.map
     const chao = floorMapOf(playerId, map)
-    const quemVe = (id: string) => ({ olhos: playerEyeTokens(chao, id, ownership, loansFor(id)), descobertas: existingMemory(id, map)?.secretRooms })
+    const quemVe = (id: string) => ({ olhos: playerEyeTokens(chao, id, ownership, loansFor(id)), descobertas: existingMemory(id, map)?.secretRooms, zonaAberta: zonaAbertaA(id, secretReveals) })
     const blocked = aneisQueNaoPassam(chao, quemVe(playerId), quemVe(target.playerId))
     const shareable = msg.points.filter(
       (p) =>

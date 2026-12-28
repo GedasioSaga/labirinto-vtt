@@ -226,8 +226,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   cassino: 'fica',
   // A VIDA DA CENA (R3): o barulho e os olhos são do mestre; ao jogador vão só o som e a marca, já recortados.
   vidaDaCena: 'fica',
-  // PRÉDIOS (Cidade viva, A0): os efeitos ficam; vão à jogadora só junto da silhueta com teto, e isso é da A5.
-  predios: 'fica',
+  // PRÉDIOS (Cidade viva, A5): vão recortados (`predioParaJogador.ts`), e só com um prédio que ela recebe.
+  predios: 'vai',
   movement: 'vai',
   // EFEITOS DAS CONDIÇÕES (22/12/2026): o jogador recebe só o resultado, na ficha.
   efeitosNasFichas: 'fica',
@@ -270,6 +270,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // Nada vai: a jogadora recebe só a vista pronta, cortada por ela (`net/vistaDoPredioNoHost.ts`).
   retrato: 'fica',
   ladoDeFora: 'fica',
+  // AREIA NO MAR DO FUNDO (28/12/2026): só o pedaço que ela conhece, montado no recorte (`lib/agua/areiaDoFundo.ts`).
+  areiaDoFundo: 'vai',
   aberturas: 'fica',
   // A configuração dos rastros fica: o jogador recebe só as marcas que vê, pela tela (`lib/nevoa/rastrosParaJogador.ts`).
   rastros: 'fica',

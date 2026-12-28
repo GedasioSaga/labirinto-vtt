@@ -122,12 +122,18 @@ uniform vec2 uCam;
 uniform vec4 uLente;
 // x: o lado da textura em casas do desenho; y: desfoque (níveis); z: força do detalhe; w: o lado do mapa em casas (no céu, o lado do desenho das estrelas).
 uniform vec4 uMedida;
+// O FUNDO QUE SE MEXE. x: segundos de vida; y: a força dela, de 0 a 1; z: 1 = já correu com o veículo. Tudo zero = o desenho parado, ponto a ponto.
+uniform vec4 uVida;
+// Quantas casas do desenho o veículo já andou. Já vêm somadas em uCam: quem fica parado no céu as desconta.
+uniform vec2 uAnda;
 uniform vec3 uTinta;
 uniform vec3 uCor[8];
 uniform sampler2D uLargo;
 uniform sampler2D uDetalhe;
 float recuo(float zero) { return 1.0 / (1.0 + uLente.x / (zero * uLente.z)); }
 vec2 em(float zero) { return uCam + vD / (uLente.x * uLente.y * recuo(zero)); }
+// O quanto a vida aparece: cheia da metade da barra em diante; dali para cima, só anda mais depressa.
+float viva() { return min(1.0, uVida.y * 2.0); }
 float nivel(float zero, float lado) { return max(0.0, log2(lado / (uMedida.x * uLente.x * uLente.y * recuo(zero) * uLente.w))) + uMedida.y; }
 // Perto, a textura esticada não pode mostrar o quadriculado dela: leitura cúbica.
 vec4 macia(sampler2D t, vec2 u, float lado, float l) {

@@ -9,6 +9,8 @@ import { criarBarrasPorCima, type BarrasPorCima } from '../../pixi/passagens/bar
 import { criarAreasNaCena, criarFaixaDasAreas, type AreasNaCena } from './areasNaCena'
 import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
 import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
+import { prefersReducedMotion } from './constantes'
+import { criarPrediosNaCena, type PrediosNaCena } from './prediosNaCena'
 import { montarSombrasNaCena, type ContextoDasSombrasNaCena, type SombrasNaCena } from './sombrasNaCena'
 import { criarTetosDeDentro, type TetosDeDentro } from './tetosDeDentro'
 import { criarVideosNaCena, type VideosNaCena } from './videosNaCena'
@@ -28,6 +30,8 @@ export interface PartesDoVisualNovo {
   readonly videos: VideosNaCena
   /** AS BARRAS DA JAULA por cima da ficha presa (27/12/2026), só com o que o recorte dela trouxe. */
   readonly barrasPorCima: BarrasPorCima
+  /** PRÉDIO POR FORA (27/12/2026): sem faixa própria, mora nas dos telhados (`roofs` e `peekedRoofs`). */
+  readonly predios: PrediosNaCena
 }
 
 /** As faixas novas de `FAIXAS_JOGADOR` que nascem aqui. A das copas nasce com os carimbos (`carimbosNaCena.ts`). */
@@ -46,9 +50,9 @@ export type FaixaDoVisualNovo =
 export function montarVisualNovoNaCena(
   el: HTMLElement,
   mascaras: { readonly conhecido: Graphics; readonly visao: Graphics },
-  ctx: { readonly app: Application; readonly desenho: DesenhoSobPedido; readonly leve: boolean; readonly buscar: ContextoDasSombrasNaCena['buscar']; readonly temImagem: () => boolean },
+  ctx: { readonly app: Application; readonly desenho: DesenhoSobPedido; readonly leve: boolean; readonly buscar: ContextoDasSombrasNaCena['buscar']; readonly temImagem: () => boolean; readonly escala: () => number },
 ): { readonly faixas: Readonly<Record<FaixaDoVisualNovo, Container>>; readonly partes: PartesDoVisualNovo } {
-  const { app, desenho, leve, buscar, temImagem } = ctx
+  const { app, desenho, leve, buscar, temImagem, escala } = ctx
   const { claroDasJanelasMask, claroDasJanelas, clarosDasJanelas } = montarClarosDasJanelasNaCena(mascaras.conhecido)
   const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar, temImagem })
   const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
@@ -56,6 +60,7 @@ export function montarVisualNovoNaCena(
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
   const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
   const barrasPorCima = criarBarrasPorCima()
+  const predios = criarPrediosNaCena({ movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, escalaDaTela: escala }, el, renderer: app.renderer })
   return {
     faixas: {
       claroDasJanelasMask,
@@ -69,6 +74,6 @@ export function montarVisualNovoNaCena(
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { barrasPorCima, sombras, clarosDasJanelas, bordas, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

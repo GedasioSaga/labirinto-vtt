@@ -14,6 +14,7 @@ import type { ZonasDaCampanha } from '../../regras/populacao/efetivo'
 import type { ConeDaFicha } from '../../lib/vida/cones'
 import type { AvisosDaCena } from '../../lib/vida/tiro'
 import type { MarcaDeRastro } from '../../types/mapa/rastros'
+import type { ViagemDaCena } from '../../regras/veiculo/viagem'
 
 // O MUNDO DA SESSÃO: as cenas que o host serve e as contas pequenas sobre elas.
 // Saiu de hostSession.ts (Fase 3); hostSession.ts reexporta o que era público.
@@ -56,6 +57,11 @@ export interface HostScene {
    * nenhuma. Nunca vão como estão: saem só pelo `rastrosParaJogador`, sem número, ficha nem piso (`net/rastrosNoHost.ts`).
    */
   rastros?: readonly MarcaDeRastro[]
+  /**
+   * A VIAGEM (27/12/2026): esta cena é o lado de dentro de um veículo que anda (`stores/viagemStore.ts`, `mundoComAViagem`).
+   * Ausente = parado, ou não é. Só vai a quem está nela, campo a campo (`net/viagemNoHost.ts`).
+   */
+  viagem?: ViagemDaCena
   /**
    * B8, o toque de recolher da cidade desta cena: as lojas dela não atendem agora (`stores/vidaStore.ts`). Ausente = cada uma pela hora dela.
    * Nunca vai ao jogador: dele o balcão à vista só diz "fechada", como em qualquer noite (`comBalcaoParaJogador`), sem o motivo.

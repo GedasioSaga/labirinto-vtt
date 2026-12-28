@@ -22,8 +22,11 @@ import { useMapStore } from '../../../stores/mapStore'
 import { passagemDaCena } from '../../../stores/passagemDaLuz'
 import { useTelhadosNoEditor } from '../../../stores/telhadosNoEditor'
 import { useTintaNoEditor } from '../../../stores/tintaNoEditor'
+import { viagemDaCenaAberta } from '../../../stores/viagemStore'
 import type { MapData } from '../../../types/map'
 import type { criarAguaDoMapa } from '../../aguaDoMapa'
+import type { AreiaDoFundoNoMapa } from '../../areiaDoFundoNoMapa'
+import { pintandoOFundo } from '../../areiaNoEditor'
 import type { criarCachoeiraDoMapa } from '../../cachoeiraDoMapa'
 import type { criarDesenhoSobPedido } from '../../desenhoSobPedido'
 import { createAngleIndicatorRenderer } from '../../drawAngleIndicator'
@@ -90,6 +93,7 @@ export interface ContextoDosRenderersDoMapa {
   readonly chaoMolhadoContainer: Container
   readonly fantasmaDeTesteContainer: Container
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
+  readonly areiaDoFundo: AreiaDoFundoNoMapa
   readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
   luzesSemHalo: boolean
   readonly paintLights: () => void
@@ -240,6 +244,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     mundo: ctx.world,
     tela: () => ctx.app.screen,
     renderer: ctx.app.renderer,
+    movimento: { ticker: ctx.app.ticker, parado: prefersReducedMotion, pedir: () => ctx.desenho.pedir(), marcas: ctx.el.dataset },
     comVistasDoAlto: true,
     aoTrocar: (paisagem) => {
       ctx.el.dataset.fundoDaCena = paisagem
@@ -257,6 +262,15 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // A borda do mapa muda com o fundo: o retângulo só fica sem ele.
     ctx.redrawMapBounds()
     ctx.desenho.pedir()
+  }
+  // O FUNDO QUE CORRE (27/12/2026): o veículo de que esta cena é o lado de dentro anda, ou parou (`viagemStore`).
+  let viagemLida = viagemDaCenaAberta()
+  fundoDaCena.viajar(viagemLida)
+  const lerViagem = () => {
+    const viagem = viagemDaCenaAberta()
+    if (viagem === viagemLida) return
+    viagemLida = viagem
+    fundoDaCena.viajar(viagem)
   }
   // AVISO DE QUE DÁ PARA USAR (23/12/2026): o contorno e a seta, no palco, logo acima do mundo.
   const avisosNoEditor = criarAvisosNoEditor({ app: ctx.app, world: ctx.world, el: ctx.el })
@@ -301,6 +315,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     const tetoDaTinta = neblinaDoEditor.quadro(map, pisoAtivo, ctx.fantasmaDeTesteContainer)
     const periodoDaNeblina = tinta?.periodo ?? null
     lerFundo(map)
+    lerViagem()
     fundoDaCena.iluminar(luzDaTinta(tinta))
     neblinaDoEditor.renderer.setPeriodo(periodoDaNeblina)
     // ÁGUA: as do piso em edição (a camada Chão escondida do mestre esconde a água); só refaz o campo quando a lista muda.
@@ -334,6 +349,9 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
     ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
     ctx.aguaDoMapa.setPeriodo(periodoDaNeblina)
+    // AREIA NO MAR DO FUNDO: só no térreo; com o pincel na mão, pronta para a prévia antes da primeira areia.
+    ctx.areiaDoFundo.mostrar(map, { aVista: pisoAtivo === 0 && contextoDeCamadas(map).mestreVe('chao'), pincelNaMao: pintandoOFundo() })
+    ctx.areiaDoFundo.agua.setPeriodo(periodoDaNeblina)
     // O10: a neblina muda por número de shader (cor do período, densidade), que o Pixi não vê: pede o quadro.
     if (map !== neblinaLida.map || pisoAtivo !== neblinaLida.piso || periodoDaNeblina !== neblinaLida.periodo) {
       neblinaLida = { map, piso: pisoAtivo, periodo: periodoDaNeblina }

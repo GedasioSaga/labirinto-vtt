@@ -14,12 +14,12 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   const { aoMudarFabricanteDeMiniaturaRef, app, cameraRequestRef, consultaDaFichaRef, desenhoRef, editingRoomRef, el,
     gradeDaBatalhaRedrawRef, gridAlignOverlayRedrawRef, lerFilaDoJudgeRef, onFichaNaTelaRef, onImageExporterChangeRef,
     redrawFantasmaRef, redrawJudgeRef, redrawTokensRef, resetZoomRequestRef } = ctx
-  const { aguaDoMapa, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
+  const { aguaDoMapa, areiaDoFundo, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, estrelasDosItens,
     fantasmaRenderer, fogos, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
-    avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
+    avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, prediosNoEditor, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
     soltarImpactoDasFichas, sonsDosObjetos, fundoDaCena, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
@@ -88,6 +88,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeTelhados()
   unsubscribeParedesTortas()
   unsubscribeParedesTortasDoMapa()
+  prediosNoEditor.destruir()
   telhadosRenderer.destruir()
   unsubscribePontoAberto()
   unsubscribeTokens()
@@ -141,6 +142,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   caminhos.destruir()
   terreno.destruir()
   aguaDoMapa.destruir()
+  areiaDoFundo.agua.destruir()
   cachoeiraDoMapa.destruir()
   texturas.destruir()
   // Os desenhos e as sombras dos carimbos também.

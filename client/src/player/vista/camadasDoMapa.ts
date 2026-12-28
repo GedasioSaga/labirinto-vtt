@@ -328,7 +328,8 @@ export function criarCamadasDoMapa(
     for (const [id, pontos] of scene.tetosDasPortas) if (visiveis.has(id) && !tetos.has(id)) tetos.set(id, pontos)
     scene.tetosDasPortas = tetos
     const salas = [...tetos].map(([id, points]) => ({ id, points }))
-    const portas = portasNoTelhado(portasDeFora(walls, salas, currentMap.grid), visiveis, currentVision, currentExplored)
+    const deFora = portasDeFora(walls, salas, currentMap.grid).filter(({ parede }) => !scene.predios.cobreAPorta(parede))
+    const portas = portasNoTelhado(deFora, visiveis, currentVision, currentExplored)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
     // Dentro de casa, só a porta que ela não vê agora está debaixo da telha; a que ela vê segue com o selo.

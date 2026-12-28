@@ -379,6 +379,8 @@ export interface LinhaDBT {
   quando: number
   rodada: number
   autor: AutorDBT
+  /** O mestre assina, mas quem causou foi um jogador (o tiro de canhão dele): o Ctrl+Z do mestre não a tira. Ausente = gesto de `autor`. */
+  causa?: 'jogador'
   tipo: TipoDaLinhaDBT
   /** Mestre, com todos os números. */
   texto: string

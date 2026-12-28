@@ -1,5 +1,6 @@
 import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, Region, RegionPoint } from '../types/map'
 import { pecasQueLimitam } from './terrenoDoChao'
+import { comAreiaDoFundoComoChao } from './agua/areiaDoFundo'
 import { comAguasComoChao } from './agua/comoChao'
 import { celulasDoChaoPintado, formasDeChao, type FormaDeChao } from './chaoPintado'
 import type { Bloco, BlocosShape } from './floorBlocks'
@@ -192,10 +193,11 @@ function comFormasComoChao(floor: FloorPiece[], map: CamposDoChao & Pick<MapData
  * Na cena bloqueada sem nada além das peças, a própria `map.floor` (a mesma
  * referência); com algo a mais, uma lista guardada pelas listas do mapa.
  */
-export function chaoQueLimita(map: Pick<MapData, 'floor' | 'offFloor'> & Partial<Pick<MapData, 'aguas' | 'grid' | 'regions' | 'drawings' | 'texturas' | 'width' | 'height'>>): FloorPiece[] {
+export function chaoQueLimita(map: Pick<MapData, 'floor' | 'offFloor'> & Partial<Pick<MapData, 'aguas' | 'grid' | 'regions' | 'drawings' | 'texturas' | 'width' | 'height' | 'ladoDeFora' | 'areiaDoFundo'>>): FloorPiece[] {
   if (foraDoChaoLivre(map)) return SEM_CHAO_QUE_LIMITE
   // ÁGUA (decisão do mestre de 12/11/2026): rio, lago e mar contam como Chão (`lib/agua/comoChao.ts`).
-  return comAguasComoChao(comFormasComoChao(pecasQueLimitam(map.floor), map), map.aguas, map.grid)
+  // A areia pintada no mar do fundo também (`lib/agua/areiaDoFundo.ts`).
+  return comAreiaDoFundoComoChao(comAguasComoChao(comFormasComoChao(pecasQueLimitam(map.floor), map), map.aguas, map.grid), map)
 }
 
 /**

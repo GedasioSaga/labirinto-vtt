@@ -8,6 +8,8 @@ import { relevoLigado } from '../../lib/relevo'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { criarAguaDoMapa } from '../aguaDoMapa'
+import { aguaProntaParaImagem } from '../aguaParada'
+import type { AreiaDoFundoNoMapa } from '../areiaDoFundoNoMapa'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
@@ -24,6 +26,7 @@ import type { FundoDaCenaNoPalco } from '../fundoDaCena'
 import type { AvisosNoEditor } from './desenho/avisosNoEditor'
 import { type criarPilha, FAIXAS_DO_GAS, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { paintedTextLayer } from '../shapesRedraw'
+import type { PrediosDoEditor } from '../predios/prediosNoEditor'
 import type { createTelhadosRenderer } from '../telhadosRenderer'
 import type { SombrasNoEditor } from '../sombra/noEditor'
 import type { criarTerrenoDoChao } from '../terrenoDoChao'
@@ -65,6 +68,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly neblinaDoEditor: ReturnType<typeof criarNeblinaDoEditor>
   readonly chaoMolhadoContainer: Container
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
+  readonly areiaDoFundo: AreiaDoFundoNoMapa
   readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
   readonly particulasDoMapa: ReturnType<typeof criarParticulasDoMapa>
   readonly avisosNoEditor: AvisosNoEditor
@@ -72,6 +76,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly gasNoEditor: Pick<GasNoEditor, 'camadaDoSugado'>
   readonly backgroundSprite: Sprite
   readonly telhadosRenderer: ReturnType<typeof createTelhadosRenderer>
+  readonly prediosNoEditor: PrediosDoEditor
   exportScene: { map: MapData; viewport: { left: number; top: number; right: number; bottom: number }; paraJogadores: boolean } | null
   readonly relevoContainer: Container
   readonly world: Container
@@ -157,6 +162,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const fundoDaImagem = telaDoFundo === null ? null : Texture.from(telaDoFundo, true)
     // BORDAS VIVAS (22/12/2026, itens 6 e 7): as da imagem saem do mapa DELA, sem as da sala secreta.
     const bordasDaImagem = ctx.destroyed ? null : await ctx.bordasNoEditor.pintarAParte(mapaDaImagem)
+    // ÁGUA E AREIA (28/12/2026): paradas, do mapa DA IMAGEM, sem a água que mora na sala secreta.
+    const aguaDaImagem = ctx.destroyed ? null : await aguaProntaParaImagem(ctx.app.renderer, mapaDaImagem, `${mapaDaImagem.id}|imagem`)
     const daImagem = new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale)))
     // O canto do quadro vai para o canto da imagem.
     const cameraDaImagem: Camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
@@ -171,6 +178,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     // O mapa fechou durante a espera: o palco já não existe para trocar.
     if (ctx.destroyed) {
       soltarFundoNitido()
+      aguaDaImagem?.destruir()
       bordasDaImagem?.destroy({ children: true })
       fundoDaImagem?.destroy(true)
       for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
@@ -206,6 +214,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ...nosDeTrabalho(FAIXAS_EDITOR, ctx.baseDaFaixa).filter((no) => !(paraJogadores && no === ctx.telhadosContainer)),
       // E o telhado de camada escolhida (fatia 3b), que mora num nó criado da mesma faixa.
       ...nosCriadosDasFaixas(ctx.pilha, ['telhadosContainer']),
+      // O prédio por fora vai com o telhado: some na imagem do mestre e sai fechado e cheio na dos jogadores.
+      ...(paraJogadores ? [] : [ctx.prediosNoEditor.camada]),
       ctx.signalsLayer,
       ctx.laserLayer,
       // VISÃO DOS JOGADORES: é a sessão de agora, não o mapa.
@@ -228,8 +238,9 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.neblinaDoEditor.renderer.camada,
       // E o CHÃO MOLHADO e a neve juntada: é a chuva de agora, não o chão.
       ctx.chaoMolhadoContainer,
-      // E a ÁGUA animada: a do mestre tem a água secreta, e a imagem dos jogadores não pode levá-la.
+      // A ÁGUA do palco é a do mestre, com a da sala secreta: na imagem entra a parada, gerada à parte.
       ctx.aguaDoMapa.camada,
+      ctx.areiaDoFundo.agua.camada,
       ctx.aguaDoMapa.camadaSobreAsPontes,
       ctx.cachoeiraDoMapa.camada,
       // E as PARTÍCULAS: fumaça e brasa são um instante, e moram no palco, na câmera do editor.
@@ -268,6 +279,14 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (texturasDaImagem !== null) ctx.texturas.camada.parent?.addChildAt(texturasDaImagem, ctx.texturas.camada.parent.getChildIndex(ctx.texturas.camada) + 1)
       if (terrenoDaImagem !== null) ctx.terreno.camada.parent?.addChildAt(terrenoDaImagem, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
       if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)
+      if (aguaDaImagem !== null) {
+        const noLugarDe: [Container, Container][] = [
+          [ctx.areiaDoFundo.agua.camada, aguaDaImagem.fundo],
+          [ctx.aguaDoMapa.camada, aguaDaImagem.agua],
+          [ctx.aguaDoMapa.camadaSobreAsPontes, aguaDaImagem.sobreAsPontes],
+        ]
+        for (const [doPalco, parada] of noLugarDe) doPalco.parent?.addChildAt(parada, doPalco.parent.getChildIndex(doPalco) + 1)
+      }
       const bordasDoPalco = ctx.bordasNoEditor.camada
       if (bordasDaImagem !== null) bordasDoPalco.parent?.addChildAt(bordasDaImagem, bordasDoPalco.parent.getChildIndex(bordasDoPalco) + 1)
       ctx.camera = cameraDaImagem
@@ -308,6 +327,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.backgroundSprite.texture = texturaDoFundo
       fundoDaImagem?.destroy(true)
       bordasDaImagem?.destroy({ children: true })
+      aguaDaImagem?.destruir()
       ctx.sombrasNoEditor.desenharJa(null)
       if (texturasDaImagem !== null) {
         soltarPintura(texturasDaImagem)

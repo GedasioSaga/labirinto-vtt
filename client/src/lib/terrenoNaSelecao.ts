@@ -14,6 +14,7 @@
  */
 import type { Agua, BarrancoDoMapa, CamadaId, ConcealZone, MapData, Pin, RegionPoint, RiscoDeBarranco, TracoDeAreia } from '../types/map'
 import type { Selection } from '../types/tools'
+import { bancosMovidos } from './agua/bancos'
 import { moverForma } from './agua/bolinhas'
 import { aguaNoPonto, caixaDaAgua } from './agua/forma'
 import { comAguas } from './agua/dados'
@@ -124,8 +125,7 @@ export function moverAguas(aguas: Agua[], ids: ReadonlySet<string>, dx: number, 
     if (!ids.has(agua.id)) return agua
     mudou = true
     const pontos = moverForma(agua.pontos, dx, dy)
-    if (agua.areia === undefined) return { ...agua, pontos }
-    return { ...agua, pontos, areia: areiaMovida(agua.areia, dx, dy) }
+    return { ...agua, pontos, ...(agua.areia === undefined ? {} : { areia: areiaMovida(agua.areia, dx, dy) }), ...(agua.bancos === undefined ? {} : { bancos: bancosMovidos(agua.bancos, dx, dy) }) }
   })
   return mudou ? depois : aguas
 }

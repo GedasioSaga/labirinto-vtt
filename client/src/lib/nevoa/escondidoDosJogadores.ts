@@ -3,18 +3,20 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import type { Abismo, Agua, BarrancoDoMapa, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
+import type { Abismo, Agua, BarrancoDoMapa, Carimbo, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import { abismoMoraEm } from '../abismo'
 import { barrancoSemOQueMora } from '../barranco'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { segmentsIntersect } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe } from '../pisos'
+import { subtreeIds } from '../roomNesting'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { aguaMoraNaZona } from './moraNaZona'
 import { paredesSemAZona } from './paredesForaDaZona'
-import { activeConcealZones, playerHiddenRings, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, type QuemVe } from './salaSecreta'
-import { propSamplePoints } from './amostras'
+import { activeConcealZones, isUsablePolygon, playerHiddenRings, roofRoomsOf, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, type QuemVe } from './salaSecreta'
+import { salasSemAZona } from './salasForaDaZona'
+import { interiorSamples, propSamplePoints } from './amostras'
 import { pointInRing } from '../floorContour'
 import { moraEm } from '../agua/recorte'
 import { curvaGuardada } from '../agua/forma'
@@ -239,6 +241,62 @@ export function aguaEscondidaDosJogadores(map: MapData): (agua: Agua) => boolean
     lembradas.set(agua.id, agora)
     return agora
   }
+}
+
+/** O mapa com as Salas da tela dela: as que a zona oculta deixa, menos as zonas abertas só a ela. Sem zona ativa: o mesmo mapa. */
+export function comAsSalasDela(map: MapData, zonaAberta: (zonaId: string) => boolean = () => false): MapData {
+  if (activeConcealZones(map).length === 0) return map
+  const regions = salasSemAZona(map.regions, faseDasZonasOcultas({ map, revealedToPlayer: zonaAberta }))
+  return regions === map.regions ? map : { ...map, regions }
+}
+
+/**
+ * Os tetos que estão na tela dela, abertos ou fechados: a mesma escolha do recorte (`roofCandidates`, em
+ * `faseDasParedesTetosEVisao.ts`). Ficam de fora a Sala oculta, a secreta fechada, o que mora numa delas e a da camada que ela
+ * não vê. `dela` já vem de `comAsSalasDela`.
+ */
+function tetosNaTela(dela: MapData, { olhos, descobertas }: QuemVe): RegionPoint[][] {
+  const deTeto = roofRoomsOf(dela.regions).filter((r) => isUsablePolygon(r.points))
+  if (deTeto.length === 0) return []
+  const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(dela))
+  const { fechadas } = salasSecretasPara(dela, olhos, descobertas)
+  const idsFechadas = new Set(fechadas.map((sala) => sala.id))
+  const somem = new Set(dela.regions.filter((r) => r.hidden === true || idsFechadas.has(r.id)).flatMap((r) => [...subtreeIds(dela.regions, r.id)]))
+  const aneis = fechadas.map((sala) => sala.points).filter((anel) => anel.length >= 3)
+  /** Desenhada antes da secreta, a de dentro não tem o vínculo dela. */
+  const dentroDeFechada = (r: Region): boolean => aneis.length > 0 && interiorSamples(r.points, r.points).every((p) => aneis.some((anel) => pointInRing(p, anel)))
+  return deTeto.filter((r) => !somem.has(r.id) && camadas.jogadorVeItem('regiao', r) && camadas.jogadorVeItem('telhado', r) && !dentroDeFechada(r)).map((r) => r.points)
+}
+
+/**
+ * Áreas onde nada passa de um jogador a outro (sinal, laser, rota): as salas com teto da tela de quem RECEBE, inteiras, e a
+ * sala secreta ABERTA na tela de quem aponta e FECHADA para quem recebe. A fechada para os dois não entra, nem a zona oculta
+ * (0.6.39) e o que mora nela: para eles o lugar é chão comum. A regra: com e sem o segredo, a tela é igual.
+ */
+export function aneisQueNaoPassam(map: MapData, deQuem: QuemVe, paraQuem: QuemVe): RegionPoint[][] {
+  const fechadas = new Set(salasSecretasPara(map, paraQuem.olhos, paraQuem.descobertas).fechadas.map((sala) => sala.id))
+  return [
+    ...tetosNaTela(comAsSalasDela(map, paraQuem.zonaAberta), paraQuem),
+    ...salasSecretasPara(comAsSalasDela(map, deQuem.zonaAberta), deQuem.olhos, deQuem.descobertas).abertas.filter((sala) => fechadas.has(sala.id)).map((sala) => sala.points),
+  ]
+}
+
+/**
+ * O veto das SOMAS à memória de um jogador (caça de 12/11/2026, N3): a planta
+ * revelada (`markAll`), a memória da ficha que é olho dele, o "Dar o que o
+ * grupo viu", o mapa de papel. Salas com teto, como em `aneisQueNaoPassam`
+ * (o teto abre andando para dentro, e só para quem andou), e as salas secretas
+ * que já ABRIRAM para ele (uma ficha `olhos` estritamente dentro, ou
+ * `descobertas`): o que vem de outra memória ou da planta não pode lembrá-lo de
+ * um interior que ele nunca viu. A sala secreta FECHADA não entra: lá a memória
+ * é chão vazio e o recorte responde "não explorado" (sem ela o lugar virava um
+ * buraco preto com o formato dela). A zona oculta e as Salas que moram nela também não,
+ * pelo mesmo motivo (0.6.39): lá a memória é o chão comum que o recorte mostra.
+ * O lugar da que abre é apagado pelo chamador no recorte em que ela abre.
+ */
+export function memoryVetoRings(map: MapData, olhos: readonly Token[], descobertas?: ReadonlySet<string>, zonaAberta?: (zonaId: string) => boolean): RegionPoint[][] {
+  const dela = comAsSalasDela(map, zonaAberta)
+  return [...tetosNaTela(dela, { olhos, descobertas }), ...salasSecretasPara(dela, olhos, descobertas).abertas.map((sala) => sala.points)]
 }
 
 /** O que o passo de quem joga não pode contar, junto. A ponte é um objeto. */

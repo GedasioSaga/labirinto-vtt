@@ -26,7 +26,7 @@ const primeira = (): Agua => {
 beforeEach(() => {
   useMapStore.getState().loadMap(createEmptyMap('m', 'M', 20, 20, G))
   useMapStore.setState({ activeTool: 'agua', camera: { x: 0, y: 0, scale: 1 } })
-  useFerramentaDaAgua.setState({ tipo: 'mar', forma: 'mao', escolhida: null, pincel: null, modoDaAgua: 'mais', modoDaAreia: 'tirar', tamanho: 2 })
+  useFerramentaDaAgua.setState({ tipo: 'mar', forma: 'mao', escolhida: null, pincel: null, modoDaAgua: 'mais', modoDaAreia: 'tirar', areiaNoFundo: false, tamanho: 2 })
   avisos = []
   gesto = criarGestoDaAgua({ rascunho: new Graphics(), avisar: (t) => avisos.push(t) })
 })
@@ -161,9 +161,9 @@ describe('bolinhas e pincéis na escolhida', () => {
     expect(Math.max(...xs)).toBeGreaterThan(12.8 * G)
     expect(primeira().reto).toBeUndefined()
     useFerramentaDaAgua.setState({ pincel: 'areia' })
-    gesto.comecar(casa(4, 6), true)
+    gesto.comecar(casa(4, 6), false)
     gesto.mover(casa(4, 9))
     gesto.soltar(casa(4, 9))
-    expect(primeira().areia).toEqual([{ modo: 'por', raio: G, pontos: expect.arrayContaining([casa(4, 6), casa(4, 9)]) }])
+    expect(primeira().areia).toEqual([{ modo: 'tirar', raio: G, pontos: expect.arrayContaining([casa(4, 6), casa(4, 9)]) }])
   })
 })

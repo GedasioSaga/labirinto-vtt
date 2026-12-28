@@ -171,6 +171,8 @@ export function criarRedesenho(
       scene.agua.setMargem(currentMap.bordas?.margem)
       scene.cachoeira.acordar()
       scene.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
+      scene.areiaDoFundo.mostrar(currentMap, { aVista: true })
+      scene.areiaDoFundo.agua.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
       scene.cachoeira.setAnimar(efeitosDoMapaLigados(currentSettings) && !modoLeve)
     })
 
@@ -403,7 +405,7 @@ export function criarRedesenho(
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
-    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap.id, currentMap.grid, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
+    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
     // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
     // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
     // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.
@@ -415,6 +417,8 @@ export function criarRedesenho(
       scene.lastRoofCut = currentGlimpses
       naCamada('roofCut', () => applyRoofCut(scene.roofs, scene.roofCut, currentGlimpses))
     }
+    // Entre os telhados e as portas: o prédio cheio cobre a porta da casa de trás, e o translúcido não.
+    naCamada('prédios', () => scene.predios.ajustar(currentMap))
     // Depois dos telhados: o que acabou de sair do pacote ainda está sumindo e segura a porta dele por cima.
     naCamada('portasNoTelhado', () => redrawPortasNoTelhado(scene))
 

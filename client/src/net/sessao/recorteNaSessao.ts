@@ -1,6 +1,6 @@
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
-import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena } from '../../lib/fogFilter'
+import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, zonaAbertaA } from '../../lib/fogFilter'
 import { signalColor } from '../../lib/signals'
 import { type FloorPiece, type MapData, type DoorState, type Pin, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
@@ -17,6 +17,7 @@ import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExploratio
 import { type RevPorConexao } from './revPorConexao'
 import { oneWayExitsOf } from '../../lib/pinTravel'
 import { gravarSemOSegredo, rememberDoor, type PlayerMemory, type SceneMemory, type VistaSemOSegredo } from '../memoriaNoHost'
+import { esbarradasNoLugar } from '../../lib/nevoa/esbarraoNaSecreta'
 import { strictlyInside } from '../../lib/nevoa/salaSecreta'
 import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
@@ -115,6 +116,8 @@ export interface ContextoDoRecorte {
   rastrosDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => RastrosNoFio | undefined
   /** A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): a `vista.predio` desta tela, só quando mudou. */
   vistaDoPredioPara: (playerId: string, scene: HostScene, world: HostWorld, view: PlayerMapView) => HostMessage[]
+  /** A VIAGEM (`net/viagemNoHost.ts`): a `fundo.viagem` desta tela, só quando mudou. */
+  viagemPara: (playerId: string, scene: HostScene) => HostMessage[]
 }
 
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
@@ -126,7 +129,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
     floorsFor, planRevealedFor, isOtherPlayersToken, waitingTokenIds, settleWait, meusPersonagensDe,
-    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, leitorPara,
+    fichasDoPersonagem, ocupadasPorOutros, vidaDoJogador, rastrosDoJogador, vistaDoPredioPara, viagemPara, leitorPara,
   } = ctx
 
   /**
@@ -269,7 +272,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const pastilhas = pastilhasDoMapa(map, world)
     const mapaComEfeitos = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
     // MAPA PRONTO (item 27): a parede que a imagem desenha não é segredo. Vai antes da revelada, que lhe tiraria a marca.
-    const mapaDoRecorte = comParedesReveladas(comParedesDaImagem(mapaComEfeitos), memory.paredesReveladas)
+    const esbarradas = esbarradasNoLugar(map.walls, memory.paredesReveladas)
+    const mapaDoRecorte = comParedesReveladas(comParedesDaImagem(mapaComEfeitos), esbarradas)
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
@@ -301,6 +305,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         pastilhas,
         fichasDele,
         leitorPara(playerId),
+        // O esbarrão é só dela: a memória que passa adiante não o leva.
+        fichas === undefined ? esbarradas : undefined,
       )
     // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte. O Chão é o da
     // visão DELE, contado por um recorte à parte, que só roda nessa troca: ele não depende do que está lembrado.
@@ -318,7 +324,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (!memory.planMarked && planRevealedFor(playerId, scene)) {
       const pisoDele = floorMapOf(playerId, map)
       // SALA SECRETA (N3): a fechada entra como chão vazio (o recorte não manda nada de dentro); a aberta, não.
-      markAll(exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms))
+      markAll(exp, memoryVetoRings(pisoDele, playerEyeTokens(pisoDele, playerId, ownership, loansFor(playerId)), memory.secretRooms, zonaAbertaA(playerId, secretReveals)))
       memory.planMarked = true
     }
     // MEMÓRIA DA PLANTA (`memory.plan`): sem ela o explorado mostra o PRESENTE —
@@ -506,7 +512,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (waiting.length > 0) base.waiting = waiting
     // Sem ficha em outra cena o campo nem sai: o snapshot fica igual ao de sempre.
     const snapshot: TelaSemRev = elsewhere.length > 0 ? { ...base, elsewhere } : base
-    const vista = uso === 'tela' ? vistaDoPredioPara(playerId, scene, world, view) : []
+    const vista = uso === 'tela' ? [...vistaDoPredioPara(playerId, scene, world, view), ...viagemPara(playerId, scene)] : []
     return { messages: [snapshot, ...waitEnded, ...roomTextCardsFor(playerId, map.id, view), ...vista], settled }
   }
 

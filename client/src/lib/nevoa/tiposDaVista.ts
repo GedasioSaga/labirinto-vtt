@@ -384,6 +384,11 @@ export interface PlayerOnlyView {
    * posse dele, sem acordo, sai emprestada, como antes).
    */
   fichasDoPersonagem?: ReadonlySet<string>
+  /**
+   * ESBARRAR MOSTRA A PAREDE (27/12/2026): as paredes em que ESTE jogador parou (`esbarradasNoLugar`, de `PlayerMemory.paredesReveladas`). O lado da
+   * sala secreta fechada em que ele esbarrou sai no recorte dele como parede lisa. Ausente = nenhuma.
+   */
+  paredesEsbarradas?: ReadonlySet<string>
 }
 
 /**

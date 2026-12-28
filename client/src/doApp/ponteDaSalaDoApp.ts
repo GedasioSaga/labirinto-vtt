@@ -27,12 +27,14 @@ import {
 import { alquimiaDoGrupo, guardarAlquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useAwayTokensStore } from '../stores/awayTokensStore'
+import { andarDoJogadorNaBatalha } from '../stores/batalha/passoDoJogador'
 import { ponteDaBatalha, useBatalhaStore } from '../stores/batalhaStore'
 import { ponteDaBatalhaDBT, useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { mundoComAsCondicoesCriadas } from '../stores/condicoesPropriasStore'
 import { corpoNaTelaQueVale } from '../stores/corpoNaTelaPadraoStore'
 import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { mundoComOsRastros } from '../stores/rastrosStore'
+import { mundoComAViagem } from '../stores/viagemStore'
 import { portaDasContasDoApp } from '../stores/contasStore'
 import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
@@ -126,7 +128,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // Com a biblioteca de sistemas, a FICHA DE PERSONAGEM de cada um vai junto (`HostWorld.rpg`).
     // GENTE DE FUNDO (R0.2a): os figurantes de cada cena vão no mundo; a sessão recorta para cada um.
     getWorld: () => {
-      const mundo = mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca))))
+      const mundo = mundoComAViagem(mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)))))
       // O mestre apagou o mapa em jogo: os jogadores esperam, avisados, em vez de ver o vazio.
       return semMapaAberto() ? { ...mundo, semMapa: true } : mundo
     },
@@ -226,18 +228,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // MODO BATALHA: só a sessão do mestre sabe quais cenas estão em batalha; o jogador recebe `batalha: true`.
     // BATALHA DBT: a cena em batalha Dragon Ball também conta (o caminho andado é infra das duas).
     getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
-    // O passo vai à store que tem a cena (a mesma cena nunca está nas duas).
-    // Na DBT a linha leva o jogador que andou, para o Desfazer dele valer.
-    onBatalhaAndou: (sceneKey, tokenId, blocos, casas, jogador) => {
-      if (!useBatalhaStore.getState().ligada(sceneKey)) {
-        useBatalhaDBTStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas, { tipo: 'jogador', ...jogador })
-        return
-      }
-      useBatalhaStore.getState().somarCaminho(sceneKey, tokenId, blocos, casas)
-      // L7d (m): o agarrado vai junto. A sessão chama aqui ANTES de a ponte pôr a ficha no lugar novo (o `applyMove`, na
-      // mesma tarefa); a vez seguinte da fila já a lê no lugar novo, e o arrastado anda até colar nela.
-      queueMicrotask(() => useBatalhaStore.getState().arrastarOsAgarrados(sceneKey, tokenId, casas.length, { tipo: 'jogador', ...jogador }))
-    },
+    onBatalhaAndou: (sceneKey, tokenId, blocos, casas, jogador) =>
+      andarDoJogadorNaBatalha(sceneKey, tokenId, blocos, casas, jogador, { batalha: useBatalhaStore.getState, dbt: useBatalhaDBTStore.getState }),
     // B6: o caminho andado vai a cada jogador recortado pelo host (o dele inteiro, o do colega só à vista).
     getCaminhosDaBatalha: (sceneKey) => useBatalhaStore.getState().cenas[sceneKey] ?? useBatalhaDBTStore.getState().cenas[sceneKey] ?? null,
     // BATALHA F1 (S1): a ordem dos turnos, o registro e as regras; o host recorta para cada jogador.

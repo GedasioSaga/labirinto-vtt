@@ -20,7 +20,7 @@ export type CorPronta = CorProntaDaAgua | CorProntaDaLava
  */
 export type FormaDaAgua = 'mao' | 'retangulo' | 'pontos' | 'circulo'
 
-/** Com uma água escolhida: `null` = bolinhas no contorno; `agua` = Mais/Menos água; `areia` = Tirar/Pôr areia (só mar). */
+/** Com uma água escolhida: `null` = bolinhas no contorno; `agua` = Mais/Menos água; `areia` = Pôr/Tirar areia (só mar). */
 export type PincelDaAgua = 'agua' | 'areia'
 export type ModoDoPincelDeAgua = 'mais' | 'menos'
 export type ModoDoPincelDeAreia = 'tirar' | 'por'
@@ -50,6 +50,8 @@ interface FerramentaDaAgua {
   pincel: PincelDaAgua | null
   modoDaAgua: ModoDoPincelDeAgua
   modoDaAreia: ModoDoPincelDeAreia
+  /** O pincel de areia na mão para o mar do FUNDO DA CENA (28/12/2026), sem água escolhida. */
+  areiaNoFundo: boolean
   /** Diâmetro dos dois pincéis, em casas. */
   tamanho: number
   setTipo: (tipo: TipoDeAgua) => void
@@ -63,6 +65,8 @@ interface FerramentaDaAgua {
   setPincel: (pincel: PincelDaAgua | null) => void
   setModoDaAgua: (modo: ModoDoPincelDeAgua) => void
   setModoDaAreia: (modo: ModoDoPincelDeAreia) => void
+  /** Ligar solta a água escolhida e começa pondo areia. */
+  setAreiaNoFundo: (liga: boolean) => void
   setTamanho: (tamanho: number) => void
 }
 
@@ -81,7 +85,8 @@ export const useFerramentaDaAgua = create<FerramentaDaAgua>((set, get) => ({
   escolhida: null,
   pincel: null,
   modoDaAgua: 'mais',
-  modoDaAreia: 'tirar',
+  modoDaAreia: 'por',
+  areiaNoFundo: false,
   tamanho: TAMANHO_DO_PINCEL_DA_AGUA.padrao,
   setTipo: (tipo) => {
     // A cor pronta acompanha o tipo enquanto o mestre não escolheu outra (o mar nasce azul de mar fundo). A lava nasce
@@ -110,10 +115,11 @@ export const useFerramentaDaAgua = create<FerramentaDaAgua>((set, get) => ({
   setMato: (mato) => set({ mato }),
   setForma: (forma) => set({ forma }),
   // Escolher outra água volta às bolinhas: o pincel de antes não pinta a água nova sem o mestre pedir.
-  escolher: (id) => set(id === get().escolhida ? { escolhida: id } : { escolhida: id, pincel: null }),
+  escolher: (id) => set(id === get().escolhida ? { escolhida: id } : { escolhida: id, pincel: null, areiaNoFundo: false }),
   setPincel: (pincel) => set({ pincel }),
   setModoDaAgua: (modo) => set({ modoDaAgua: modo }),
   setModoDaAreia: (modo) => set({ modoDaAreia: modo }),
+  setAreiaNoFundo: (liga) => set(liga ? { areiaNoFundo: true, escolhida: null, pincel: null, modoDaAreia: 'por' } : { areiaNoFundo: false }),
   setTamanho: (tamanho) => {
     if (Number.isFinite(tamanho)) set({ tamanho: limitar(Math.round(tamanho * 4) / 4, TAMANHO_DO_PINCEL_DA_AGUA.min, TAMANHO_DO_PINCEL_DA_AGUA.max) })
   },

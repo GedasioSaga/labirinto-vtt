@@ -7,10 +7,13 @@ import { usaCampoDoFormato14, type MapaDoFormato14 } from './doMapFile/formato14
 import { usaCampoDoFormato15, type MapaDoFormato15 } from './doMapFile/formato15'
 import { usaCampoDoFormato16, type MapaDoFormato16 } from './doMapFile/formato16'
 import { usaCampoDoFormato17, type MapaDoFormato17 } from './doMapFile/formato17'
+import { usaCampoDoFormato19, type MapaDoFormato19 } from './doMapFile/formato19'
+import { usaCampoDoFormato20, type MapaDoFormato20 } from './doMapFile/formato20'
+import { usaCampoDoFormato22, type MapaDoFormato22 } from './doMapFile/formato22'
 import { usaCampoDoFormato23, type MapaDoFormato23 } from './doMapFile/formato23'
 import { usaCampoDoFormato8, type MapaDoFormato8 } from './doMapFile/formato8'
 import { usaCampoDoFormato9, type MapaDoFormato9 } from './doMapFile/formato9'
-import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
+import { exigirFormatoConhecido, FORMATO_CONHECIDO, formatoDesconhecido } from './formatoDosArquivos'
 
 /**
  * GUARDA DO FORMATO DO MAPA (08/12/2026, `docs/design/agua-niveis/PLANO.md` §1),
@@ -27,7 +30,7 @@ import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
  */
 
 /** O formato que esta versão do app conhece. 1 = nível, margem, parada e anel da água; alavanca ligada a uma água. 2 = a chuva de fogo do Ambiente. 3 = a sala que inunda. 4 = o gás pintado. 5 = os rastros. 6 = a automação dos acionáveis (a lista e o gás desligado). 7 = o ralo que suga o gás. 8 = o visual novo, o movimento e os campos das peças de 22/12/2026 (`doMapFile/formato8.ts`). 9 = o som do YouTube na sala e no objeto, o rastro "Sempre deixa" da ficha, o aviso de que dá para usar, o cofre com conteúdo ou senha, a força da animação da luz e o mato de uma beira só (`doMapFile/formato9.ts`). 10 = o que se colhe do objeto (`doMapFile/formato10.ts`). 11 = o veículo com mapa de dentro, de mais de 12 lugares ou com o volante marcado, e o objeto de onde se pilota (`doMapFile/formato11.ts`). */
-/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora, e as partes da festa do cassino (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). 16 = o painel de keno ligado (`doMapFile/formato16.ts`). 17 = o eco do mecanismo (`doMapFile/formato17.ts`). 23 = a gente na rua pintada (`doMapFile/formato23.ts`); do 18 ao 22, de outros assuntos. */
+/** 12 = o cassino da cena e o desafio de cassino (`doMapFile/formato12.ts`). 13 = os fundos da cena, com cor e hora, e as partes da festa do cassino (`doMapFile/formato13.ts`). 14 = o objeto que virou veículo (`doMapFile/formato14.ts`). 15 = a grade, a jaula e o portão que abrem e fecham (`doMapFile/formato15.ts`). 16 = o painel de keno ligado (`doMapFile/formato16.ts`). 17 = o eco do mecanismo (`doMapFile/formato17.ts`). 18 é do pôquer do cassino, que entra por outro ramo. 19 = o fundo que se mexe e a viagem do veículo (`doMapFile/formato19.ts`). 20 = a placa do prédio (`doMapFile/formato20.ts`). 21, outro recurso. 22 = a areia pintada no mar (`doMapFile/formato22.ts`). 23 = a gente na rua pintada (`doMapFile/formato23.ts`). */
 export const VERSAO_DO_FORMATO_DO_MAPA = FORMATO_CONHECIDO.mapa
 
 export const AVISO_DE_FORMATO_NOVO =
@@ -80,8 +83,11 @@ function usaCampoDoFormato7(map: Pick<MapData, 'props' | 'pins'>): boolean {
 }
 
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato23): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato22 & MapaDoFormato23): number | null {
   if (usaCampoDoFormato23(map)) return 23
+  if (usaCampoDoFormato22(map)) return 22
+  if (usaCampoDoFormato20(map)) return 20
+  if (usaCampoDoFormato19(map)) return 19
   if (usaCampoDoFormato17(map)) return 17
   if (usaCampoDoFormato16(map)) return 16
   if (usaCampoDoFormato15(map)) return 15
@@ -109,7 +115,7 @@ export type DestinoDoMapa = 'arquivo' | 'copia'
  * Mapa de formato mais novo: para o arquivo, lança `GravacaoRecusada`; para a cópia, vai como está.
  */
 export function comVersaoDoFormato(map: MapData, destino: DestinoDoMapa = 'arquivo'): MapData {
-  if (map.versaoDoFormato !== undefined && map.versaoDoFormato > VERSAO_DO_FORMATO_DO_MAPA) {
+  if (map.versaoDoFormato !== undefined && formatoDesconhecido('mapa', map.versaoDoFormato)) {
     if (destino === 'copia') return map
     exigirFormatoConhecido('mapa', map.versaoDoFormato)
   }
@@ -121,15 +127,16 @@ export function comVersaoDoFormato(map: MapData, destino: DestinoDoMapa = 'arqui
 }
 
 /**
- * Leitura do arquivo: só o número MAIOR que o conhecido fica no mapa aberto
- * (é ele que pede o aviso). O conhecido, o menor e o torto voltam ausentes: o
- * próximo salvar recalcula pelo que o mapa usa.
+ * Leitura do arquivo: só o número que esta versão NÃO conhece (o maior, ou um
+ * pulado: `FORMATOS_DO_MAPA_QUE_FALTAM`) fica no mapa aberto (é ele que pede o
+ * aviso). O conhecido e o torto voltam ausentes: o próximo salvar recalcula
+ * pelo que o mapa usa.
  */
 export function versaoDoFormatoDoArquivo(raw: unknown): Pick<MapData, 'versaoDoFormato'> {
-  return typeof raw === 'number' && Number.isInteger(raw) && raw > VERSAO_DO_FORMATO_DO_MAPA ? { versaoDoFormato: raw } : {}
+  return typeof raw === 'number' && Number.isInteger(raw) && formatoDesconhecido('mapa', raw) ? { versaoDoFormato: raw } : {}
 }
 
 /** O aviso ao abrir o mapa gravado por uma versão mais nova; `null` = nada a dizer. */
 export function avisoDoFormato(map: Pick<MapData, 'versaoDoFormato'>): string | null {
-  return map.versaoDoFormato !== undefined && map.versaoDoFormato > VERSAO_DO_FORMATO_DO_MAPA ? AVISO_DE_FORMATO_NOVO : null
+  return map.versaoDoFormato !== undefined && formatoDesconhecido('mapa', map.versaoDoFormato) ? AVISO_DE_FORMATO_NOVO : null
 }

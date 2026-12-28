@@ -317,7 +317,7 @@ export function montarCena(
   const fogDim = new Graphics()
   const visionMask = new Graphics()
   // ÁGUA E CACHOEIRA (`aguaNaCena.ts`): a viva na visão de agora, a parada no resto, a cachoeira logo acima do abismo.
-  const { agua, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer } = montarAguaNaCena(
+  const { agua, areiaDoFundo, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer } = montarAguaNaCena(
     { app, el, desenho },
     { visionMask, barrancoContainer, abismo: abismo.camada },
   )
@@ -342,7 +342,7 @@ export function montarCena(
   peekedRoofs.eventMode = 'none'
   const peekMask = new Graphics()
   // O VISUAL NOVO (goal de 22/12/2026, `visualNovoNaCena.ts`): sombras, claro da janela, bordas, áreas, telhado de dentro e vídeos.
-  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo) })
+  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo), escala: () => sceneRef.current?.camera.scale ?? 1 })
   const portasNoTelhado = new Graphics()
   portasNoTelhado.label = 'portasNoTelhado'
   portasNoTelhado.eventMode = 'none'
@@ -404,6 +404,7 @@ export function montarCena(
     ...visualNovo.faixas,
     copasDoMapa,
     mapBackground: faixaDoFundo,
+    areiaDoFundo: areiaDoFundo.agua.camada,
     raster,
     floor: floorContainer,
     mapLines,
@@ -823,6 +824,7 @@ export function montarCena(
     texturas,
     terreno,
     agua,
+    areiaDoFundo,
     gradeDaBatalha,
     muralhasDaBatalha,
     ultimasMuralhas: null,

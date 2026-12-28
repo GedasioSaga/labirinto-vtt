@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useFraseDoCtrlZ } from '../../../batalhaJanela/ctrlZDaBatalha'
 import { fichasDaCena } from '../../../lib/dbt/batalha/leitura'
 import type { AcaoDoMestreDBT, AutorDBT, ComandoDBT } from '../../../lib/dbt/batalha/tipos'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../../stores/adventureStore'
@@ -80,6 +81,7 @@ export function FaixaDoMestreDBT({ sceneKey, className }: FaixaDoMestreDBTProps)
   const registro = cena?.registro
   const linhas = useMemo(() => (registro === undefined ? [] : linhasDoMestreDBT(registro)), [registro])
   const lados = useMemo(() => ladosDaBatalhaDBT(equipes), [equipes])
+  const ctrlZ = useFraseDoCtrlZ(sceneKey)
 
   const enviar = useCallback(
     (comando: ComandoDBT): boolean => {
@@ -117,6 +119,7 @@ export function FaixaDoMestreDBT({ sceneKey, className }: FaixaDoMestreDBTProps)
         menuDaCarta={menuDaCarta}
         onPassarVez={vez === null ? undefined : () => enviar({ tipo: 'passar', vez: { combatenteId: vez.id, rodada: cena.ordem.rodada, turno: vez.turnosJogados } })}
         registro={linhas}
+        ctrlZ={ctrlZ}
         onDesfazer={(linhaId) => {
           const ok = useBatalhaDBTStore.getState().desfazer(sceneKey, linhaId, MESTRE)
           setAviso(ok ? null : 'Só a última linha de pé se desfaz: desfaça as de cima primeiro.')
