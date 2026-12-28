@@ -44,28 +44,43 @@ function clarao(c: CanvasRenderingContext2D, x: number, y: number, rx: number, r
   c.restore()
 }
 
-/** A luz de um pórtico, com `forca` de 0 a 1. `emPe` = a peça está desenhada em 3/4 e sem giro: o poste sobe na tela. */
+/** A luz de um pórtico, com `forca` de 0 a 1. `emPe` = a peça está desenhada em 3/4: o poste sobe na tela, em qualquer giro. */
 export function desenharLuz(c: CanvasRenderingContext2D, cam: Camera, portico: Prop, grid: number, forca: number, emPe: boolean): void {
   if (forca <= 0) return
   // Uma casa da planta, em px de tela, em cada direção: o pórtico esticado estica a luz.
   const [ux, uy] = [(portico.width / PLANTA_DO_PORTICO.largura) * cam.escala, (portico.height / PLANTA_DO_PORTICO.altura) * cam.escala]
   const casa = grid * cam.escala
-  const meia = PLANTA_DO_PORTICO.altura / 2
   const alto = emPe ? POSTE_EM_PE * ux : 0
+  const giro = ((portico.rotation ?? 0) * Math.PI) / 180
+  const [cos, sen] = [Math.cos(giro), Math.sin(giro)]
   c.save()
   c.translate(cam.x + portico.x * cam.escala, cam.y + portico.y * cam.escala)
-  c.rotate(((portico.rotation ?? 0) * Math.PI) / 180)
+  c.save()
+  c.rotate(giro)
   const alcance = PLANTA_DO_PORTICO.poste * ux + casa * 0.62
   clarao(c, 0, 0, alcance, alcance * 0.72, 0.46 * forca)
+  c.restore()
+  // Os postes vão sem o giro da tela: a planta deles gira, mas a altura sobe sempre para cima.
+  const naTela = (x: number, y: number): readonly [number, number] => [x * cos - y * sen, x * sen + y * cos]
+  const fundura = (PLANTA_DO_PORTICO.altura / 2) * 0.72 * uy
+  const traco = 0.075 * ux
+  c.strokeStyle = `rgba(${MIOLO}, ${0.95 * forca})`
+  c.lineWidth = traco
+  c.lineCap = 'round'
+  c.lineJoin = 'round'
   for (const lado of [-1, 1]) {
     const x = lado * PLANTA_DO_PORTICO.poste * ux
-    const [topo, pe] = [-meia * 0.72 * uy - alto, meia * 0.72 * uy]
-    clarao(c, x, (topo + pe) / 2, casa * 0.4, (pe - topo) / 2 + casa * 0.32, 0.85 * forca)
-    const largura = 0.075 * ux
-    c.fillStyle = `rgba(${MIOLO}, ${0.95 * forca})`
+    const [meioX, meioY] = naTela(x, 0)
+    clarao(c, meioX, meioY - alto / 2, casa * 0.4 + Math.abs(sen) * fundura, casa * 0.32 + Math.abs(cos) * fundura + alto / 2, 0.85 * forca)
+    // As duas beiras do poste, do chão ao alto. Sem giro elas caem na mesma linha, e um traço só não soma a tinta duas vezes.
+    const [frenteX, frenteY] = naTela(x, fundura - traco / 2)
+    const [fundoX, fundoY] = naTela(x, traco / 2 - fundura)
     c.beginPath()
-    c.roundRect(x - largura / 2, topo, largura, pe - topo, largura / 2)
-    c.fill()
+    c.moveTo(fundoX, fundoY)
+    c.lineTo(fundoX, fundoY - alto)
+    c.lineTo(frenteX, frenteY - alto)
+    c.lineTo(frenteX, frenteY)
+    c.stroke()
   }
   c.restore()
 }

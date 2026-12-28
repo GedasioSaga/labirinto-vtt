@@ -27,6 +27,7 @@ export interface DetectorNoMapaProps {
   readonly mapId: string
   /** Só os objetos do andar que esta tela mostra. */
   readonly props: readonly Prop[]
+  /** Só as fichas do mesmo andar: a regra não compara o piso das duas listas. */
   readonly fichas: readonly FichaNoMapa[]
   readonly grid: number
   readonly vistaDosMoveis: MapData['vistaDosMoveis']
@@ -107,7 +108,7 @@ export function DetectorNoMapa({ seletorDoMapa, mapId, props, fichas, grid, vist
       })
       for (const { portico, desde, ate } of naTela) {
         const forca = forcaDaLuz((agora - desde) / 1000, (ate - agora) / 1000, calmo) * detectorEmVigor(portico).luz
-        desenharLuz(c, cam, portico, grid, forca, (portico.rotation ?? 0) % 360 === 0 && tresQuartosAtivo(portico, vistaDosMoveis))
+        desenharLuz(c, cam, portico, grid, forca, tresQuartosAtivo(portico, vistaDosMoveis))
       }
       palco.dataset.acesos = String(naTela.length)
     }

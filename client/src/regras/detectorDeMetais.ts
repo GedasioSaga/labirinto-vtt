@@ -46,6 +46,9 @@ function passou(portico: Prop, antes: RegionPoint, agora: RegionPoint): boolean 
 /**
  * Os ids dos pórticos ligados por onde alguma ficha passou entre as duas fotos. A ficha que não estava na foto de antes (acabou de
  * entrar, saiu da névoa) e a que trocou de piso não contam: não há caminho entre os dois lugares.
+ *
+ * Os objetos e as fichas têm de ser do MESMO andar, o que a tela mostra. A conta não compara o piso dos dois: o objeto que chega à
+ * jogadora vem sem ele (`propForPlayer`), e comparar deixaria o pórtico mudo para ela fora do térreo.
  */
 export function quemPassou(props: readonly Prop[], antes: readonly FichaNoMapa[], agora: readonly FichaNoMapa[]): string[] {
   const porticos = porticosLigados(props)
@@ -56,5 +59,5 @@ export function quemPassou(props: readonly Prop[], antes: readonly FichaNoMapa[]
     return de === undefined || (de.x === ficha.x && de.y === ficha.y) || pisoDe(de) !== pisoDe(ficha) ? [] : [{ de, para: ficha }]
   })
   if (andaram.length === 0) return []
-  return porticos.filter((portico) => andaram.some(({ de, para }) => pisoDe(para) === pisoDe(portico) && passou(portico, de, para))).map(({ id }) => id)
+  return porticos.filter((portico) => andaram.some(({ de, para }) => passou(portico, de, para))).map(({ id }) => id)
 }

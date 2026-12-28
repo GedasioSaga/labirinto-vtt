@@ -1,6 +1,6 @@
 /**
- * O PÓRTICO DETECTOR (28/12/2026): conta quem chega à linha dos postes ou a cruza, entre eles e no mesmo piso. Quem para em cima
- * dispara uma vez só, e quem sai de cima, nenhuma.
+ * O PÓRTICO DETECTOR (28/12/2026): conta quem chega à linha dos postes ou a cruza, entre eles. Quem para em cima dispara uma vez só, e
+ * quem sai de cima, nenhuma. Os pórticos e as fichas são sempre de um andar só: cada andar por vez está em `lib/fogFilter.detector.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
 import { criarMovel } from '../lib/mobilia'
@@ -38,14 +38,15 @@ describe('quem passou pelo pórtico', () => {
     expect(passou([portico()], casa(5, 5), casa(5, 7))).toEqual([])
   })
 
-  it('desligado, oculto ou em outro piso não dispara, nem com a ficha que acabou de aparecer ou de trocar de piso', () => {
+  it('desligado ou oculto não dispara, nem com a ficha que acabou de aparecer ou de trocar de piso', () => {
     const [antes, depois] = [casa(5, 4.5), casa(5, 5.5)]
     expect(passou([portico({ mobiliaVersao: undefined })], antes, depois), 'desligado, como nasce').toEqual([])
     expect(passou([portico({ hidden: true })], antes, depois)).toEqual([])
-    expect(passou([portico({ piso: 1 })], antes, depois)).toEqual([])
     expect(passou([{ ...criarMovel('mesaDeEscritorio', casa(5, 5), G, 'outro'), mobiliaVersao: 'ligado' }], antes, depois), 'outro objeto').toEqual([])
     expect(quemPassou([portico()], [], [ficha(casa(5, 5))])).toEqual([])
-    expect(quemPassou([portico()], [ficha(antes, { piso: 1 })], [ficha(depois)])).toEqual([])
-    expect(quemPassou([portico({ piso: 1 })], [ficha(antes, { piso: 1 })], [ficha(depois, { piso: 1 })])).toEqual(['portico'])
+    expect(quemPassou([portico()], [ficha(antes, { piso: 1 })], [ficha(depois)]), 'desceu a escada').toEqual([])
+    const noPrimeiro = [[ficha(antes, { piso: 1 })], [ficha(depois, { piso: 1 })]] as const
+    expect(quemPassou([portico({ piso: 1 })], ...noPrimeiro)).toEqual(['portico'])
+    expect(quemPassou([portico()], ...noPrimeiro), 'o objeto que chega à jogadora vem sem o piso').toEqual(['portico'])
   })
 })
