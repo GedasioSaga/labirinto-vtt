@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 import { createPortal } from 'react-dom'
 import { ehVariacao, idDaFamilia, podeVirarVariacaoDe, soltarDoModelo, variacoesDe, virarVariacaoDe, virarVariacaoTrocaAFicha } from '../../lib/livros/combate'
 import type { Personagem } from '../../lib/personagem'
+import { movimentoReduzido } from '../../lib/movimento'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { gravarNoMundo, Retrato, trocarFicha } from './comum'
 import { IconeDoMundo } from './icones'
@@ -78,10 +79,6 @@ interface ApertoNaLinha {
   /** A linha de onde saiu: o fantasma volta para ela quando nada muda. */
   linha: HTMLElement
   arrastando: boolean
-}
-
-function movimentoReduzido(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 /** O NPC e o modelo dele, pelo nome curto: "Cavaleiro com Clava". */

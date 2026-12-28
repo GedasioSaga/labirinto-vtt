@@ -6,6 +6,7 @@ import { andarAMao, chegouEm, maoNova, pontoDaMao, type MaoNoCanhao } from '../.
 import { FIRMEZA_DEPOIS_DO_TIRO, FOLEGO_DO_CANHAO_S, mirar, paradaDaBala, type CanhaoResolvido, type Ponto, type TrechoDoTiro } from '../../regras/canhao'
 import { leituraDaMira } from './rotulosDoCanhao'
 import { tocarNaMao } from './useSonsDoCanhao'
+import { movimentoReduzido } from '../../lib/movimento'
 
 /**
  * A MIRA DO CANHÃO PEGO, uma só para o mestre (`doApp/canhaoNoEditor.tsx`) e a jogadora
@@ -127,7 +128,6 @@ interface SomDaMira {
 }
 
 const ehGrosso = (c: CanhaoResolvido): boolean => c.modelo === 'morteiro' || c.modelo === 'gigante'
-const menosMovimento = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
 /** O canhão assenta ao pegar, a roda estala enquanto a mira anda, um clique diz que ela fechou e o "pronto", que já atira. */
 function ouvirAMira(som: SomDaMira, canhao: CanhaoResolvido, andou: number, firmeza: number, agora: number, proximo: number): void {
@@ -137,7 +137,7 @@ function ouvirAMira(som: SomDaMira, canhao: CanhaoResolvido, andou: number, firm
   if (som.andou >= DENTE_CASAS && agora - som.ultimoDente >= DENTE_MINIMO_MS) {
     som.andou = 0
     som.ultimoDente = agora
-    if (!menosMovimento()) tocarNaMao(ehGrosso(canhao) ? 'denteGrosso' : 'dente', canhao)
+    if (!movimentoReduzido()) tocarNaMao(ehGrosso(canhao) ? 'denteGrosso' : 'dente', canhao)
   }
   const fechada = firmeza >= (som.fechada ? ABRIU : FIRMOU)
   if (fechada && !som.fechada) tocarNaMao('fechou', canhao)
@@ -211,7 +211,7 @@ export function useMiraDoCanhao(opcoes: OpcoesDaMira): { miraRef: MutableRefObje
       const marcado = estado.marcado ?? (agora < estado.alvoAte ? estado.alvo : null)
       miraRef.current = {
         canhao, origem, boca, frente, paredes, ponto: m.ponto, casas: m.casas, cai: paradaDaBala(canhao, origem, m.ponto, paredes, grid),
-        firmeza: mao.firmeza, recusa: quer.recusa, entrada, giro: mao.rolou, parada: menosMovimento(),
+        firmeza: mao.firmeza, recusa: quer.recusa, entrada, giro: mao.rolou, parada: movimentoReduzido(),
         ...(estado.pedido === null ? {} : { pedido }),
         ...(marcado === null ? {} : { marcado, marcadoCai: paradaDaBala(canhao, origem, marcado, paredes, grid) }),
         ...(recolhida ? { recolhida: recargaDe(agora) } : {}),

@@ -3,6 +3,7 @@ import { duracaoDoCenarioS, movimentoInfo, type CenarioDoPino, type Enquadrament
 import { AnimacaoDeEstilo } from './AnimacaoDeEstilo'
 import { duracaoDoEstiloS, useEstilosDeCenario, type EstiloDeCenario } from './estilosDeCenario'
 import { CURVAS, clamp01, faixaDaCamera, faixaDoAmbiente, grua, progresso } from './revelacao/tempo'
+import { movimentoReduzido } from '../lib/movimento'
 import './cenario.css'
 
 interface AnimacaoCenarioProps {
@@ -240,7 +241,7 @@ function AnimacaoPanoramica({ imagem, cenario, volume, repetir = false, rodada =
     const foto = fotoRef.current
     const canvas = particulasRef.current
     if (!foto) return
-    const reduzir = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduzir = movimentoReduzido()
     const movimento = movimentoInfo(cenario.movimento)
     const duracao = duracaoDoCenarioS(cenario)
     const ctx2d = canvas?.getContext('2d') ?? null

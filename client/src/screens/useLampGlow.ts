@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react'
+import { useMovimentoReduzido } from '../fechaduras/useMovimentoReduzido'
 
 /** Fração da distância que o halo percorre por quadro: dá inércia sem atrasar demais. */
 const FOLLOW = 0.08
@@ -9,17 +10,17 @@ const REST_PX = 0.5
  * Faz o halo de lampião da tela inicial seguir o mouse com inércia.
  *
  * Decorativo: só liga com mouse de verdade (`hover: hover` + `pointer: fine`)
- * e sem "reduzir movimento". Escreve `transform` direto no elemento (nunca uma
+ * e com as animações ligadas (ligar na própria tela acende na hora). Escreve `transform` direto no elemento (nunca uma
  * variável CSS no pai, que recalcularia o estilo de toda a tela) e o laço de
  * `requestAnimationFrame` para sozinho quando o halo alcança o mouse.
  */
 export function useLampGlow(stageRef: RefObject<HTMLElement | null>, glowRef: RefObject<HTMLElement | null>) {
+  const parado = useMovimentoReduzido()
   useEffect(() => {
     const stage = stageRef.current
     const glow = glowRef.current
     if (!stage || !glow || typeof window.matchMedia !== 'function') return
-    const canFollow = window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
-    if (!canFollow.matches) return
+    if (parado || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
 
     const rect = stage.getBoundingClientRect()
     let x = rect.width * 0.72
@@ -54,5 +55,5 @@ export function useLampGlow(stageRef: RefObject<HTMLElement | null>, glowRef: Re
       stage.removeEventListener('pointermove', onMove)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [stageRef, glowRef])
+  }, [stageRef, glowRef, parado])
 }

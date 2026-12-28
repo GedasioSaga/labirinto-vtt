@@ -98,6 +98,26 @@
   gap: var(--lb-space-1);
 }
 
+/* As falas em balão: a chave e, ligada, uma linha por hora, com a frase ao lado do nome. */
+.lb-falas-do-guarda {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+.lb-falas-do-guarda__chave {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-space-2);
+  cursor: pointer;
+}
+
+.lb-falas-do-guarda__frases {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lb-guardas {
     transition: opacity 160ms ease;

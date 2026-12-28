@@ -25,6 +25,7 @@ import { olhosNaCena } from '../lib/vida/olhosNaCena'
 import { andarDosJogadores, esquecerOCaminho, novoCaminhoDosJogadores } from '../lib/vida/caminhoDosJogadores'
 import { juizesDepois, vistosDepois } from '../lib/vida/juizes'
 import { gritosEToques } from '../lib/vida/gritosEToques'
+import { comFalas, falasDosGuardas } from '../lib/vida/falaDoGuarda'
 import { adiarAVida } from '../lib/vida/pausaDaVida'
 import { comGiroDoOlhar, ehGuarda, type EventoDoGuarda, guardasNaCena, todosEsquecem } from '../lib/vida/guarda'
 import { acalmar, ALARME, CENA_CALMA, cenaSemNada, comNivel, nivelDepois } from '../regras/vida/alarme'
@@ -394,6 +395,10 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
           alarme = depoisDoAlarme.alarme
           genteDoToque = depoisDoAlarme.figurantes
         }
+        // O balão do guarda (28/12/2026), fora do Ctrl+Z. Roda sem guarda também: cala o balão que ficou numa ficha.
+        const falas = falasDosGuardas({ map: depois, fichas, marcas: aviso.marcas, agora })
+        for (const [tokenId, ficha] of falas.fichas) fichas.set(tokenId, ficha)
+        if (falas.mudancas.length > 0) mudarNaCena(cena.sceneId, (map) => comFalas(map, falas.mudancas))
         const correndo = depois.tokens.some((t) => { const fase = fichas.get(t.id)?.guarda?.fase; return fase === 'corre' || fase === 'alcancou' || fase === 'aoAlarme' || fase === 'tocando' })
         alarme = nivelDepois(alarme, agora, correndo)
         // Só gente comum na cena, sem guarda: o anel, a pedra e a lanterna aparecem do mesmo jeito.

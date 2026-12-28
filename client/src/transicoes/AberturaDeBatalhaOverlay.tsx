@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useVolumeDoCanal } from '../stores/somStore'
 import { assinarTelasQueFaltam, entrarNaLargadaDoMestre, esperarLargadaDoJogador, largarAgora, telasQueFaltam, type EsperaDoJogador } from './largada'
 import { tocarAberturaDeBatalha, type ControleDeTransicao } from './motor'
+import { movimentoReduzido } from '../lib/movimento'
 import './transicoes.css'
 
 /**
@@ -49,10 +50,6 @@ const SAIDA_MS = 260
 
 /** Em que pé está a abertura nesta tela: carregando, esperando a mesa largar, ou no ar. */
 type Fase = 'preparando' | 'esperando' | 'tocando'
-
-function querMovimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 interface AberturaTelaProps {
   id: string
@@ -118,7 +115,7 @@ function AberturaTela({ id, nome, volume, preparo, largouEm, batidaMs, aoFicarPr
       ...(nome === undefined ? {} : { nome }),
       ...(largada === undefined ? {} : { largada }),
       volume: volumeRef.current,
-      reduzirMovimento: querMovimentoReduzido(),
+      reduzirMovimento: movimentoReduzido(),
       sinal: desistencia.signal,
       onPronta: () => {
         soltarAMesa()

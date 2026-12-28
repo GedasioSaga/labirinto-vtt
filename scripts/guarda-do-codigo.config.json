@@ -57,5 +57,14 @@
       "pacotesProibidos": [],
       "caminhosProibidos": ["client/src/net/**"]
     }
+  ],
+  "textosProibidos": [
+    {
+      "id": "movimento-solto",
+      "descricao": "use movimentoReduzido() de lib/movimento.ts, que respeita a escolha da pessoa",
+      "texto": "prefers-reduced-motion",
+      "de": ["client/src/**"],
+      "permitidos": ["client/src/lib/movimento.ts", "client/src/lib/movimentoNoCss.ts"]
+    }
   ]
 }

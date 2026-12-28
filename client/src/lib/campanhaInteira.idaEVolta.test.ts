@@ -1134,7 +1134,10 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
-    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: cenaDoCais() }])
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
+    // AS FALAS DO GUARDA (28/12/2026): as frases do mestre vão ao arquivo; o balão que ele dizia ao salvar, não volta.
+    // Esta cena vai sem época, que gravaria o 26: aqui a prova é só das falas.
+    expect(JSON.parse(disco.textos.get(`${pasta}/map.json`) ?? 'null'), 'o app de antes apagaria as falas: ele abre só para leitura').toMatchObject({ versaoDoFormato: 25 })
     await abrirComoOApp(`${pasta}/map.json`)
     const loja = () => useAdventureStore.getState()
     const cidadeId = loja().criarCidade({ nome: 'Vila do Vau', semente: 'vau', epoca: 'medieval', moradores: 10 })
@@ -1155,6 +1158,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const depois = loja().adventure?.populacao
     expect(depois?.cidades[0]?.moradores, 'a vila volta com 10').toBe(10)
     expect(depois, 'a vila inteira volta igual').toEqual(antes)
+    expect(useMapStore.getState().map.tokens, 'o guarda volta com as frases e calado').toEqual([LOJISTA_DO_CAIS, GUARDA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1899,6 +1903,18 @@ const LOJISTA_DO_CAIS: MapData['tokens'][number] = {
     sala: 'r_torre',
     dia: { dia: { faz: 'dorme', onde: { t: 'movel', id: 'cama', x: 100, y: 100 } }, tarde: { faz: 'atende', onde: { t: 'movel', id: 'balcao', x: 200, y: 200 } }, noite: { faz: 'atende', onde: { t: 'movel', id: 'balcao', x: 200, y: 200 } } },
   },
+}
+const GUARDA_DO_CAIS: MapData['tokens'][number] = {
+  id: 't_guarda_do_cais',
+  characterId: null,
+  name: 'Guarda do cais',
+  publicName: null,
+  x: 300,
+  y: 200,
+  size: 1,
+  image: null,
+  npc: true,
+  vida: { jeito: 'guarda', falas: { ligada: true, estranha: 'Quem anda no cais?', alcanca: '' } },
 }
 const AVENTURA_DA_CIDADE: Adventure = {
   version: ADVENTURE_VERSION,

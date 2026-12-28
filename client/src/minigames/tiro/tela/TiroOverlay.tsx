@@ -13,6 +13,7 @@ import { AMBIENTE_DO_NAVEGADOR, MotorDoTiro, type AmbienteDoTiro, type Instantan
 import { armazemDoNavegador, gravarPreferencias, lerPreferencias, type ArmazemDoTiro, type PreferenciasDoTiro } from './preferencias'
 import { ARCO_DA_CARGA, Convite, Jogo, Pausa, Resultado, type PinturaDoQuadro } from './Telas'
 import { NOMES_MED } from './textos'
+import { movimentoReduzido, ouvirMovimento } from '../../../lib/movimento'
 import './tiro.css'
 
 /** O que a tela pede à conexão do jogador (`PlayerConnection`). */
@@ -100,10 +101,6 @@ function telaDe(inst: InstantaneoDoTiro): Tela {
   return inst.fase === 'convite' ? 'convite' : 'jogo'
 }
 
-function movimentoReduzido(): MediaQueryList | null {
-  return typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
-}
-
 /** Por que não dá para começar uma rodada agora; `null` = dá. */
 function bloqueioDe(tiro: TiroDoJogador): string | null {
   if (tiro.encerrada === 'mestre') return 'O mestre encerrou a barraca para todos.'
@@ -148,7 +145,7 @@ function TelaDoTiro({ tiro, playerId, acoes, criarAudio = criarAudioDoNavegador,
   acoesRef.current = acoes
   const tiroRef = useRef(tiro)
   tiroRef.current = tiro
-  const [motor] = useState(() => motorDeFora ?? new MotorDoTiro(ambiente, movimentoReduzido()?.matches === true))
+  const [motor] = useState(() => motorDeFora ?? new MotorDoTiro(ambiente, movimentoReduzido()))
   const inst = useSyncExternalStore(motor.assinar, motor.lerInstantaneo)
   const armazemDaTela = useMemo(() => (armazem === undefined ? armazemDoNavegador() : armazem), [armazem])
   const [prefs, setPrefs] = useState<PreferenciasDoTiro>(() => lerPreferencias(armazemDaTela))
@@ -244,13 +241,11 @@ function TelaDoTiro({ tiro, playerId, acoes, criarAudio = criarAudioDoNavegador,
       confirmar: () => confirmarRef.current(),
     }
     motor.iniciar()
-    const consulta = movimentoReduzido()
-    const mudou = (): void => {
-      motor.reduzido = consulta?.matches === true
-    }
-    consulta?.addEventListener('change', mudou)
+    const pararDeOuvirOMovimento = ouvirMovimento(() => {
+      motor.reduzido = movimentoReduzido()
+    })
     return () => {
-      consulta?.removeEventListener('change', mudou)
+      pararDeOuvirOMovimento()
       motor.destruir()
       audioRef.current?.fechar()
       audioRef.current = null

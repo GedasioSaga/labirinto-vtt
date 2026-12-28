@@ -62,9 +62,7 @@ export function primeiroNome(nome: string): string {
 }
 
 /** Pede menos movimento: as saídas animadas viram instantâneas. */
-export function movimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+export { movimentoReduzido } from '../../lib/movimento'
 
 export type TamanhoDoRetrato = 'p' | 'm' | 'g'
 

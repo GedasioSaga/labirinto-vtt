@@ -5,6 +5,7 @@ import { useMapStore } from '../../stores/mapStore'
 import { useVidaStore } from '../../stores/vidaStore'
 import type { Token } from '../../types/map'
 import { AOS_FLAGRAR, type VidaDaFicha } from '../../types/mapa/vida'
+import { FalasDoGuarda } from './FalasDoGuarda'
 import { PrecisaDaFurtividade } from './PrecisaDaFurtividade'
 import * as R from './rotulosDoGuarda'
 import './guarda.css'
@@ -21,8 +22,8 @@ function situacaoDoGuarda(fichas: ReadonlyMap<string, FichaComVida>, id: string)
 }
 
 /**
- * O GUARDA NA FICHA DELE (R4.1 e R4.2 da rotina de NPC), na linha "O dia dele": o "Ao flagrar" (com Ctrl+Z, vai ao
- * arquivo) e os botões da sessão: "Parar" e depois "Fazer andar", "esquece", "Deixar passar" e "Soltar" a ficha que
+ * O GUARDA NA FICHA DELE (R4.1 e R4.2 da rotina de NPC), na linha "O dia dele": o "Ao flagrar" e as falas em balão
+ * (com Ctrl+Z, vão ao arquivo) e os botões da sessão: "Parar" e depois "Fazer andar", "esquece", "Deixar passar" e "Soltar" a ficha que
  * ele prendeu. Tirar do dia dele é o botão do pé do cartão (`DiaDaFichaControls`). Nada daqui vai ao jogador.
  */
 export function GuardaNaFicha({ token, vida }: GuardaNaFichaProps) {
@@ -51,6 +52,7 @@ export function GuardaNaFicha({ token, vida }: GuardaNaFichaProps) {
         </div>
         {ao !== 'avisa' && <PrecisaDaFurtividade controle={escolhas}>{R.GUARDA_SEM_FURTIVIDADE}</PrecisaDaFurtividade>}
       </div>
+      <FalasDoGuarda token={token} />
       <div className="lb-guarda-na-ficha__botoes">
         {parado === '' ? (
           <button type="button" className="lb-btn lb-btn--ghost" onClick={() => vida$().mudarOsGuardas((fs, agora) => parar(fs, token.id, agora))}>

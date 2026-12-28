@@ -12,6 +12,7 @@ import {
 import type { SceneListItem } from '../stores/adventureStore'
 import type { MapData } from '../types/map'
 import { CloseIcon } from './icons'
+import { movimentoReduzido } from '../lib/movimento'
 
 /** Entrada da janela: a mesma da Visão geral (SceneOverview.tsx) — ease-out curto, nunca de escala zero. */
 const ENTER_MS = 160
@@ -69,7 +70,7 @@ export function RevisorAventuraDialog({ scenes, maps, onGoTo, onFix, onClose }: 
     ;(focusablesIn(box).find((el) => el.dataset.revisorAcao !== undefined) ?? box)?.focus()
     // `animate` não existe em jsdom, e quem pediu menos movimento não recebe nenhum.
     if (!box || typeof box.animate !== 'function') return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return
+    if (movimentoReduzido()) return
     box.animate([{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ENTER_MS, easing: 'ease-out' })
   }, [])
 

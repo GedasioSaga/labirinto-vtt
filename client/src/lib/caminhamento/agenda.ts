@@ -78,6 +78,7 @@ export class CacheDeMalhas {
         e.malha.largura === largura &&
         e.malha.altura === altura &&
         e.malha.raio === raio &&
+        e.malha.barranco === mapa.barranco &&
         (e.ultimas === mapa.walls || mesmaEstrutura(e.malha.paredes, mapa.walls)),
     )
     const achada = this.entradas[indice]

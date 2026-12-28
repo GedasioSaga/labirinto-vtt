@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react'
+import { animacoesNoLink } from '../../../lib/movimento'
 import type { RespostaDoBilhete, SalaDaMesa } from '../../dados/fonte'
 import { enderecoDeEntrada, enderecoDoBotao } from '../../dados/rotas'
 import type { EstadoDaCampanha } from '../../dados/sessaoDaCampanha'
@@ -18,7 +19,8 @@ import { motivoDaSoLeitura, useSoLeitura } from '../VerComo'
  * 2. o site pede o convite (`POST /api/c/:id/bilhete`), que vale 2 minutos;
  * 3. a aba vai para `<endereço>/player#entrar=<convite>`: o convite só no
  *    fragmento (`enderecoDeEntrada`), que não vai ao servidor nem ao Referer.
- *    O site não mostra, não copia e não guarda o convite.
+ *    O site não mostra, não copia e não guarda o convite. A escolha de animações
+ *    vai junto (`lib/movimento.ts`): o link público não guarda nada de uma mesa para a outra.
  * Recusado, a aba fecha e a recusa aparece embaixo do botão, que volta a valer.
  *
  * O botão abre o túnel quando há (plano B do Local Network Access, que pode
@@ -185,7 +187,7 @@ function ConviteDoJogador({ campanha, sala, entra }: { campanha: EstadoDaCampanh
         // A demo não sai do navegador: a aba conta o que a de verdade abriria, sem o convite.
         escreverNaAba(aba, 'Entrar na mesa (demo)', `Na mesa de verdade, esta aba abriria ${endereco.url} já entrando como ${nome}, sem código nem PIN. Na demo nada sai do navegador.`)
       } else {
-        aba.location.replace(url)
+        aba.location.replace(`${url}${animacoesNoLink()}`)
       }
       setPasso({ t: 'aberta' })
     } finally {

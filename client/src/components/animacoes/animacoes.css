@@ -1,0 +1,142 @@
+/*
+ * ANIMAÇÕES: a escolha (três opções) e o aviso de uma vez só. As mesmas peças no app do mestre, na página do jogador e no
+ * site do Lobby: só os tokens `--lb-*` do tema, nada do livro nem da mesa. Os botões do aviso são os de cada página.
+ * Sem animação de entrada: quem vê o aviso está com as animações desligadas.
+ */
+
+.lb-mov-escolha {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lb-mov-escolha > legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.lb-mov-escolha__opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.lb-mov-escolha__opcao > input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--lb-color-brass);
+  /* O app do mestre não declara o esquema escuro: sem isto a bolinha vazia sai branca. */
+  color-scheme: dark;
+  cursor: inherit;
+}
+
+.lb-mov-escolha__opcao > input:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+}
+
+.lb-mov-escolha__nota {
+  margin: 4px 0 0;
+  font-size: var(--lb-font-size-sm);
+  line-height: 1.45;
+  color: var(--lb-color-parchment-dim);
+  text-wrap: pretty;
+}
+
+@media (pointer: coarse) {
+  .lb-mov-escolha__opcao {
+    min-height: var(--lb-control-touch);
+  }
+}
+
+.lb-mov-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lb-space-3) var(--lb-space-4);
+  padding: var(--lb-space-3) var(--lb-space-4);
+  color: var(--lb-color-parchment);
+  background: var(--lb-color-brass-soft);
+  border: 1px solid var(--lb-color-brass);
+  border-radius: var(--lb-radius-lg);
+}
+
+.lb-mov-aviso__texto {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.lb-mov-aviso__titulo,
+.lb-mov-aviso__depois {
+  margin: 0;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.lb-mov-aviso__titulo {
+  font-weight: var(--lb-font-weight-medium);
+}
+
+.lb-mov-aviso__depois {
+  margin-top: 2px;
+  font-size: var(--lb-font-size-sm);
+  color: var(--lb-color-parchment-dim);
+}
+
+.lb-mov-aviso__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+}
+
+/*
+ * No jogador e na TV: por cima da página, no alto, embaixo da faixinha "Toque para ouvir" (`player/FaixaTocarParaOuvir.css`,
+ * a mesma camada), no meio do mapa que o Painel aberto deixa livre. O trilho não pega clique: o vão em volta do cartão
+ * continua sendo mapa.
+ */
+.lb-mov-porcima {
+  position: fixed;
+  top: calc(var(--pp-abaixo-da-barra, 12px) + var(--pp-alarm-space, 0px) + 56px);
+  left: var(--pp-painel-ocupa, 0px);
+  right: 0;
+  z-index: 27;
+  display: flex;
+  justify-content: center;
+  padding-inline: 16px;
+  font-family: var(--lb-font-sans);
+  font-size: 15px;
+  pointer-events: none;
+}
+
+/* Nas telas de texto (entrar, esperar) não há barra nem faixinha, e o cartão da página começa logo abaixo. */
+:root:has(.pe-page) .lb-mov-porcima {
+  top: 12px;
+}
+
+/* Tela de gaveta (celular): o Painel aberto é a tela, e o aviso espera ele fechar, como o resto do mapa (`player.css`). */
+@media (max-width: 699px), (max-height: 480px) {
+  body:has(.pp-panel:not([hidden])) .lb-mov-porcima {
+    display: none;
+  }
+}
+
+.lb-mov-porcima > .lb-mov-aviso {
+  width: min(700px, 100%);
+  box-sizing: border-box;
+  background: var(--lb-color-stone-solid);
+  box-shadow: var(--lb-shadow-float);
+  pointer-events: auto;
+}
+
+/* Os botões das telas de texto do jogador (`.pe-btn`) são de página inteira; num aviso, do tamanho do toque. */
+.lb-mov-porcima .pe-btn {
+  min-height: var(--lb-control-touch);
+  padding: 8px 14px;
+  font-size: 15px;
+}

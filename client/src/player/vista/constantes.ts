@@ -24,10 +24,8 @@ export const MEASURE_LABEL_OFFSET_PX = 12
 /** Fundo do mapa, igual ao do canvas do editor. */
 export const MAP_BACKGROUND = 0x2b2b2b
 
-/** Movimento reduzido no sistema: a ficha vai direto ao ponto novo, sem deslizar. */
-export function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
+/** Animações reduzidas (pela escolha da pessoa ou pelo sistema): a ficha vai direto ao ponto novo, sem deslizar. */
+export { movimentoReduzido as prefersReducedMotion } from '../../lib/movimento'
 export const MAP_BACKGROUND_RGB: Rgb = [0x2b, 0x2b, 0x2b]
 /** Fora do retângulo do mapa: mais escuro que o fundo, para a borda do mapa ler. */
 export const OUTSIDE_BACKGROUND = 0x111111
