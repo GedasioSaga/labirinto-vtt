@@ -27,7 +27,7 @@ import type { ZoomLimits, ZoomStepRequest } from '../playerZoom'
 import type { PersonalNote } from '../personalNotes'
 import type { EspelhoDaCamera } from '../espelhoDaCamera'
 import type { EfeitosDoCorpo } from '../../regras/corpoNaTela'
-import type { ViagemDaCena } from '../../regras/veiculo/viagem'
+import type { ViagemNaTela } from './viagemNaTela'
 
 /** Pedido de "leve a câmera até este ponto" (Minhas notas e os pontos conhecidos da aba Lugares). */
 export interface FocusPointRequest {
@@ -98,7 +98,7 @@ export interface PlayerViewProps {
   /** O FUNDO DA CENA (`pixi/fundoDaCena.ts`): um dos 15, atrás de tudo. As três vistas do alto vão por baixo do canvas (`VistaDoPredioNaTela`). */
   fundoDaCena?: ForaNoFio
   /** A VIAGEM (`net/protocoloDaViagem.ts`): o veículo em que ela está anda. O fundo corre e a tela balança. Ausente = parado. */
-  viagem?: ViagemDaCena
+  viagem?: ViagemNaTela
   /**
    * FUNDO NO LUGAR DO ESCURO: o que ela não vê nem lembra é apagado, em vez de pintado de preto, e ali aparece o que está
    * atrás do mapa: o fundo da cena, a vista do alto ou o piso de baixo. Usa só a máscara do que ela já conhece.

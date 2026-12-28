@@ -1,5 +1,5 @@
 import './pagina/ordemDosEstilos'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { themeCss } from '../theme'
 import { contaLembrada, createPlayerConnection, esquecerContaLembrada } from './playerConnection'
 import type { PlayerConnectionOptions } from './playerConnection'
@@ -117,6 +117,11 @@ export function Session(props: SessionProps) {
     if (comOCanhao) desarmarFerramentas()
   }, [comOCanhao, desarmarFerramentas])
 
+  // A VIAGEM: o balanço para na batalha, para a mira não tremer, e segue a chave "Efeitos do corpo". Um objeto só para as duas telas.
+  const paisagemLaFora = state.vistaDoPredio?.fora?.paisagem
+  const balanca = efeitosDoCorpoLigados(settings) && state.batalha !== true
+  const viagem = useMemo(() => viagemNaTelaDela(state.viagem, paisagemLaFora, balanca), [state.viagem, paisagemLaFora, balanca])
+
   // VOLTO JÁ: fora da mesa, a tela é só o aviso e o "Voltar" — o mapa não fica
   // aberto no celular largado. Expulsão e sala encerrada passam na frente.
   if (state.away === true && (state.status === 'playing' || state.status === 'waiting')) {
@@ -131,8 +136,6 @@ export function Session(props: SessionProps) {
     const alcanceDaPedra = quemJoga === undefined || furtividade?.pd === undefined ? null : { x: quemJoga.x, y: quemJoga.y, casas: furtividade.pd[0] }
     const fora = state.vistaDoPredio?.fora
     const fundoDaCena = fundoDaCenaDe(fora)
-    // O balanço para na batalha, para a mira não tremer, e segue a chave "Efeitos do corpo".
-    const viagem = viagemNaTelaDela(state.viagem, efeitosDoCorpoLigados(settings) && state.batalha !== true)
     const efeitosDoCorpo = efeitosDoCorpoLigados(settings) ? efeitosDaJogadora(state.map.tokens, ownTokens, state.corpoNaTela) : SEM_EFEITOS_DO_CORPO
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
