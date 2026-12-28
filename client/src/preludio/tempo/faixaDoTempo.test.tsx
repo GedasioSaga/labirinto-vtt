@@ -48,7 +48,7 @@ beforeEach(async () => {
     carga: { t: 'pronta' },
     travado: false,
     campanhaId: null,
-    campanhas: [{ id: 'mar', nome: 'Mar inventado', cor: null }],
+    campanhas: [{ id: 'mar', nome: 'Mar inventado' }],
     verbetes: new Map(['ana', 'bruno'].map((id) => [id, verbeteNovo('personagem', id, { campanhas: ['mar'] }, () => id)])),
     tempo: { tempo: TEMPO, soLeitura: null },
     avisoDoTempo: null,
