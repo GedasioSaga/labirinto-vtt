@@ -148,6 +148,44 @@ import { montarExtintor } from '../extintor'
 import { versoesDoExtintor } from '../versoes/extintorVersoes'
 import { montarCelaModerna } from '../celaModerna'
 import { versoesDaCelaModerna } from '../versoes/celaModernaVersoes'
+import { montarViaturaDePolicia } from '../viaturaDePolicia'
+import { versoesDaViaturaDePolicia } from '../versoes/viaturaDePoliciaVersoes'
+import { montarAmbulancia } from '../ambulancia'
+import { versoesDaAmbulancia } from '../versoes/ambulanciaVersoes'
+import { montarMoto } from '../moto'
+import { versoesDaMoto } from '../versoes/motoVersoes'
+import { montarBicicleta } from '../bicicleta'
+import { versoesDaBicicleta } from '../versoes/bicicletaVersoes'
+import { montarOnibus } from '../onibus'
+import { versoesDoOnibus } from '../versoes/onibusVersoes'
+import { montarFurgao } from '../furgao'
+import { versoesDoFurgao } from '../versoes/furgaoVersoes'
+import { montarCaminhao } from '../caminhao'
+import { versoesDoCaminhao } from '../versoes/caminhaoVersoes'
+import { montarCarroBatido } from '../carroBatido'
+import { versoesDoCarroBatido } from '../versoes/carroBatidoVersoes'
+import { montarFoodTruck } from '../foodTruck'
+import { versoesDoFoodTruck } from '../versoes/foodTruckVersoes'
+import { montarTelevisao } from '../televisao'
+import { versoesDaTelevisao } from '../versoes/televisaoVersoes'
+import { montarNotebook } from '../notebook'
+import { versoesDoNotebook } from '../versoes/notebookVersoes'
+import { montarTelefoneDeMesa } from '../telefoneDeMesa'
+import { versoesDoTelefoneDeMesa } from '../versoes/telefoneDeMesaVersoes'
+import { montarMonitorComTeclado } from '../monitorComTeclado'
+import { versoesDoMonitorComTeclado } from '../versoes/monitorComTecladoVersoes'
+import { montarImpressora } from '../impressora'
+import { versoesDaImpressora } from '../versoes/impressoraVersoes'
+import { montarCopiadora } from '../copiadora'
+import { versoesDaCopiadora } from '../versoes/copiadoraVersoes'
+import { montarCameraDeSeguranca } from '../cameraDeSeguranca'
+import { versoesDaCameraDeSeguranca } from '../versoes/cameraDeSegurancaVersoes'
+import { montarCaixaEletronico } from '../caixaEletronico'
+import { versoesDoCaixaEletronico } from '../versoes/caixaEletronicoVersoes'
+import { montarRackDeServidor } from '../rackDeServidor'
+import { versoesDoRackDeServidor } from '../versoes/rackDeServidorVersoes'
+import { montarPainelDeMonitores } from '../painelDeMonitores'
+import { versoesDoPainelDeMonitores } from '../versoes/painelDeMonitoresVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -221,6 +259,25 @@ export const MONTADORES_DA_ARTE_NOVA = {
   bebedouro: montarBebedouro,
   extintor: montarExtintor,
   celaModerna: montarCelaModerna,
+  viaturaDePolicia: montarViaturaDePolicia,
+  ambulancia: montarAmbulancia,
+  moto: montarMoto,
+  bicicleta: montarBicicleta,
+  onibus: montarOnibus,
+  furgao: montarFurgao,
+  caminhao: montarCaminhao,
+  carroBatido: montarCarroBatido,
+  foodTruck: montarFoodTruck,
+  televisao: montarTelevisao,
+  notebook: montarNotebook,
+  telefoneDeMesa: montarTelefoneDeMesa,
+  monitorComTeclado: montarMonitorComTeclado,
+  impressora: montarImpressora,
+  copiadora: montarCopiadora,
+  cameraDeSeguranca: montarCameraDeSeguranca,
+  caixaEletronico: montarCaixaEletronico,
+  rackDeServidor: montarRackDeServidor,
+  painelDeMonitores: montarPainelDeMonitores,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -295,4 +352,23 @@ export const VERSOES_DA_ARTE_NOVA = {
   bebedouro: versoesDoBebedouro,
   extintor: versoesDoExtintor,
   celaModerna: versoesDaCelaModerna,
+  viaturaDePolicia: versoesDaViaturaDePolicia,
+  ambulancia: versoesDaAmbulancia,
+  moto: versoesDaMoto,
+  bicicleta: versoesDaBicicleta,
+  onibus: versoesDoOnibus,
+  furgao: versoesDoFurgao,
+  caminhao: versoesDoCaminhao,
+  carroBatido: versoesDoCarroBatido,
+  foodTruck: versoesDoFoodTruck,
+  televisao: versoesDaTelevisao,
+  notebook: versoesDoNotebook,
+  telefoneDeMesa: versoesDoTelefoneDeMesa,
+  monitorComTeclado: versoesDoMonitorComTeclado,
+  impressora: versoesDaImpressora,
+  copiadora: versoesDaCopiadora,
+  cameraDeSeguranca: versoesDaCameraDeSeguranca,
+  caixaEletronico: versoesDoCaixaEletronico,
+  rackDeServidor: versoesDoRackDeServidor,
+  painelDeMonitores: versoesDoPainelDeMonitores,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

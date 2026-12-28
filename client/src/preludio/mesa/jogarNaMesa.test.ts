@@ -73,14 +73,26 @@ it('com cena ligada abre a primeira que existe; sem, pergunta qual, liga e abre;
   expect([loja().emJogo, loja().verbetes.get('s1')?.liga?.cenas, abertas.length]).toEqual([null, [], 1])
 
   // Escolheu a Torre, mas outro mapa tem trabalho não salvo e o mestre prefere não abrir: nem em jogo, nem ligada.
-  jogando = jogarNaMesa(vazia, { t: 'sem-mapa' })
-  const qual = await pergunta()
-  if (qual?.t === 'qual-mapa') qual.responder({ chave: 'map_torre', sceneId: 'cn-1' })
-  const naoSalvo = await vi.waitUntil(() => (usePerguntaDaMesa.getState().pergunta?.t === 'nao-salvo' ? usePerguntaDaMesa.getState().pergunta : null))
-  naoSalvo?.responder(null)
-  expect(await jogando).toBeNull()
+  const escolherATorreENaoAbrir = async (sessao: Verbete) => {
+    const indo = jogarNaMesa(sessao, { t: 'sem-mapa' })
+    const qual = await pergunta()
+    if (qual?.t === 'qual-mapa') qual.responder({ chave: 'map_torre', sceneId: 'cn-1' })
+    const naoSalvo = await vi.waitUntil(() => (usePerguntaDaMesa.getState().pergunta?.t === 'nao-salvo' ? usePerguntaDaMesa.getState().pergunta : null))
+    const comOMapaACaminho = loja().sessoesDasCenas
+    naoSalvo?.responder(null)
+    expect(await indo).toBeNull()
+    return comOMapaACaminho
+  }
+  await escolherATorreENaoAbrir(vazia)
   expect(loja().emJogo).toBeNull()
   expect([loja().verbetes.get('s1')?.liga?.cenas, loja().sessoesDosMapas.get('map_torre')]).toEqual([[], undefined])
+
+  // A cena já tinha uma sessão só dela: é essa que muda, e que volta quando o mapa não abre.
+  const daCena = { chave: 'map_torre', sceneId: 'cn-1', sessaoId: 's9' }
+  noDisco = { ...noDisco, sessoesDasCenas: [daCena] }
+  await loja().carregar()
+  expect(await escolherATorreENaoAbrir(sessaoCom([]))).toEqual([{ ...daCena, sessaoId: 's1' }])
+  expect([loja().sessoesDasCenas, loja().sessoesDosMapas.get('map_torre')]).toEqual([[daCena], undefined])
   definirAberturaNaMesa(null)
 })
 

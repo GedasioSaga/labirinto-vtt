@@ -79,6 +79,7 @@ describe('gravar o quadro importado do Grimório', () => {
       noDisco: true,
       foto: () => getSnapshot(store),
       nome: () => quadro.nome,
+      guardarVersao: async () => undefined,
       gravarNoDisco: async (novo) => {
         noDisco.push(novo)
       },
@@ -116,6 +117,7 @@ describe('gravar o quadro importado do Grimório', () => {
       noDisco: true,
       foto: () => getSnapshot(store),
       nome: () => quadro.nome,
+      guardarVersao: async () => undefined,
       gravarNoDisco: async (novo) => {
         noDisco.push(novo)
       },

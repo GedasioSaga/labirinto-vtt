@@ -1,5 +1,6 @@
 import type { Prop } from '../../types/map'
-import { pegadaDePartidaEmCasas, vistaDoMovel } from '../../lib/doMobilia/catalogo'
+import { vistaDoMovel } from '../../lib/doMobilia/catalogo'
+import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
 import { ehMovelDeImagem } from '../../lib/mobilia/moveisDeImagem'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 
@@ -8,9 +9,9 @@ import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
  * da pegada para cima; o tampo (`alturaDoTampo.ts`) é só onde as coisas pousam, e a geladeira e a estátua vão bem além dele.
  *
  * É medida do desenho, com o topo dele contra o da vista de cima (`desenhoDasPecas.ts`), em px de mundo, no tamanho de
- * fábrica de uma casa de 50 px; `topoDoObjeto.test.ts` confere cada peça e cada versão. Um número = o mesmo em qualquer giro;
- * quatro = a 0, 90, 180 e 270 graus. A versão que sobe outro tanto tem a linha dela (`tipo/versão`). Fora das tabelas (e de
- * lado, que já se desenha em pé), o desenho não passa do de cima.
+ * fábrica da versão (a fileira de três racks tem o dela), em casa de 50 px; `topoDoObjeto.test.ts` confere cada peça e cada
+ * versão. Um número = o mesmo em qualquer giro; quatro = a 0, 90, 180 e 270 graus. A versão que sobe outro tanto tem a
+ * linha dela (`tipo/versão`). Fora das tabelas (e de lado, que já se desenha em pé), o desenho não passa do de cima.
  */
 
 type Subida = number | readonly [number, number, number, number]
@@ -61,8 +62,7 @@ const SOBE: Tabela = {
   pontoDeOnibus: 92, respiroBlindado: 8, 'respiroBlindado/persiana': [5, 13, 0, 13], bussolaDeEsfera: 6, 'garrafas/deitada': 4, 'garrafas/quebrada': 4,
   cestaDePao: 7, livroAberto: 3, mapaAberto: 6, 'moedasEmPilha/jogo': 8, frascosDeRemedio: 7, 'velasEmPunhado/apagadas': 0, 'casticalDeTresVelas/tombado': 0,
   'lareiraDeCima/apagada': 0, 'lareiraDeCima/ruina': 0, pilarComTampa: 74, cercaDeViga: 27, 'cercaDeViga/caida': [26, 21, 28, 8], guardaCorpoDeMadeira: 38,
-  'guardaCorpoDeMadeira/deNavio': 42, posteDeTora: 38, 'posteDeTora/par': 40, fitaDeIsolamento: 23, maletaDePericia: 6, 'extintor/caido': 2,
-  'extintor/usado': 0,
+  'guardaCorpoDeMadeira/deNavio': 42, posteDeTora: 38, 'posteDeTora/par': 40, fitaDeIsolamento: 23, maletaDePericia: 6, 'extintor/usado': 0,
 }
 
 /** A altura cresce com o objeto: aqui, a do tamanho de fábrica. */
@@ -98,11 +98,20 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   'morteiroDeCerco/carregado': [49, 37, 49, 51], mastroDeSinais: 76, tanqueDeVidro: 116, garrafas: 7, 'mapaAberto/enrolado': 7, moedasEmPilha: 7,
   velasEmPunhado: 8, 'velasEmPunhado/doze': 11, casticalDeTresVelas: 9, lareiraDeCima: [0, 0, 14, 0], 'lareiraDeCima/comChamine': [0, 0, 17, 0],
   'muroQuebrado/emL': [0, 0, 59, 0], 'muroQuebrado/emT': [0, 0, 59, 0], 'muroQuebrado/emU': [0, 0, 59, 0], 'guardaCorpoDeMadeira/canto': [38, 30, 107, 0],
-  'mesaDeAlquimia/emUso': [5, 7, 14, 0], 'maletaDePericia/fechada': 6, mesaDeEscritorio: 25, 'mesaDeEscritorio/emL': 13, gaveteiroDeArquivo: 43,
-  'gaveteiroDeArquivo/aberto': 25, 'gaveteiroDeArquivo/fileira': 14, 'gaveteiroDeArquivo/arrombado': 19, mesaDeInterrogatorio: 25,
+  'mesaDeAlquimia/emUso': [5, 7, 14, 0], 'maletaDePericia/fechada': 6, mesaDeEscritorio: 25, gaveteiroDeArquivo: 43,
+  'gaveteiroDeArquivo/arrombado': [43, 28, 38, 28], mesaDeInterrogatorio: 25,
   balcaoDeAtendimento: [25, 55, 55, 55], 'balcaoDeAtendimento/aberto': 34, 'balcaoDeAtendimento/fechado': [25, 55, 61, 55], bancoDeEspera: 28,
-  'bancoDeEspera/quatro': 21, armarioDeEvidencias: 62, 'armarioDeEvidencias/aberto': 30, porticoDetector: 71, bebedouro: 48, 'bebedouro/deInox': 31,
-  'bebedouro/vazio': 31, extintor: 22,
+  armarioDeEvidencias: 62, porticoDetector: 71, bebedouro: 48, 'bebedouro/deInox': 31,
+  'bebedouro/vazio': 31, extintor: 29, 'extintor/caido': [4, 4, 8, 1],
+  viaturaDePolicia: [33, 23, 33, 20], 'viaturaDePolicia/suv': [47, 45, 46, 23], ambulancia: [61, 71, 60, 21], 'ambulancia/portasAbertas': [63, 46, 63, 21],
+  moto: [46, 26, 45, 30], 'moto/entrega': [48, 50, 47, 30], 'moto/tombada': 5, bicicleta: [40, 27, 40, 26], 'bicicleta/comCesta': [40, 27, 40, 37],
+  'bicicleta/tombada': 2, onibus: [73, 81, 72, 59], furgao: [59, 66, 58, 22], 'furgao/portasAbertas': [61, 48, 61, 22], caminhao: [81, 83, 81, 44],
+  'caminhao/carroceriaAberta': [53, 36, 52, 44], 'caminhao/comCarga': [53, 40, 52, 44], carroBatido: [26, 23, 25, 18], foodTruck: [69, 74, 47, 35],
+  'foodTruck/fechado': [66, 74, 65, 35], televisao: [41, 41, 14, 41], 'televisao/deTubo': [48, 45, 14, 45], notebook: [20, 18, 1, 18], 'notebook/fechado': 3,
+  telefoneDeMesa: [9, 7, 8, 4], 'telefoneDeMesa/deDisco': [14, 12, 7, 12], monitorComTeclado: [30, 30, 0, 30], impressora: [22, 15, 3, 15],
+  copiadora: [40, 37, 33, 37], 'copiadora/copiando': [61, 52, 33, 58], cameraDeSeguranca: [11, 6, 9, 4], 'cameraDeSeguranca/domo': 3,
+  caixaEletronico: [65, 65, 36, 65], 'caixaEletronico/arrombado': [66, 62, 23, 59], rackDeServidor: [69, 68, 50, 68], 'rackDeServidor/aberto': [69, 67, 65, 66],
+  painelDeMonitores: [61, 64, 30, 64],
 }
 
 /** A casa em que as tabelas foram medidas, em px. */
@@ -118,8 +127,9 @@ export function subidaDoDesenho(prop: ObjetoNaMedida): number {
   const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
   const chave = [`${tipo}/${versao}`, tipo].find((linha) => SOBE[linha] !== undefined || SOBE_COM_O_TAMANHO[linha] !== undefined)
   if (chave === undefined) return 0
-  const deFabrica = pegadaDePartidaEmCasas(tipo)
-  const casa = Math.max(prop.width / deFabrica.largura, prop.height / deFabrica.altura)
+  // A pegada é a da versão, em casas: pela do tipo, a fileira de três racks passaria por um rack três vezes maior.
+  const deFabrica = pegadaDeFabrica(tipo, versao, 1, 'frente', 'retangular')
+  const casa = Math.max(prop.width / deFabrica.width, prop.height / deFabrica.height)
   const sobe = SOBE[chave] ?? SOBE_COM_O_TAMANHO[chave] ?? 0
   // O quarto de volta mais perto, como a imagem o pinta.
   const quarto = ((Math.round((prop.rotation ?? 0) / 90) % 4) + 4) % 4

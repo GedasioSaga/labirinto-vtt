@@ -532,7 +532,7 @@ export interface LuminosoDoObjeto {
   texto?: string
   /** De 0,1 a 1. */
   forca?: number
-  /** As lâmpadas não acendem nem andam. */
+  /** As lâmpadas não acendem nem andam. `false` = o mestre ligou a que nasce desligada (o celular aceso). */
   desligado?: boolean
 }
 

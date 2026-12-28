@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { noOcioso } from '../../lib/noOcioso'
 import { preparoLigado } from '../../lib/preparo/chave'
+import { ouvirALista } from './listaMudou'
 import { useMapaNaTela } from './mapaNaTela'
 
 /**
  * "PARA POSICIONAR" no editor (24/12/2026, plano P6): só isto mora no pacote
  * principal. O índice do Prelúdio (um arquivo pequeno) diz, com o editor já
- * folgado, se o mapa aberto nasceu de uma moldura e ainda tem o que pôr; só
+ * folgado, se o mapa aberto é de uma moldura e ainda tem o que pôr; só
  * então a lista e o Prelúdio baixam. Abrir um mapa qualquer não paga nada.
  */
 
@@ -20,7 +21,7 @@ const Lista = lazy<ComponentType<{ chave: string }>>(() =>
   ),
 )
 
-/** O mapa deste arquivo na lista do Prelúdio; `null` = não nasceu de moldura, ou já está tudo posto. */
+/** O mapa deste arquivo na lista do Prelúdio; `null` = não é de moldura nenhuma, ou já está tudo posto. */
 async function chaveComPendencia(caminho: string): Promise<string | null> {
   const { lerIndiceDoPreparo } = await import('../../lib/preparo/disco')
   const lido = await lerIndiceDoPreparo()
@@ -49,9 +50,12 @@ export function ParaPosicionarNoEditor() {
     const desistir = noOcioso(conferir, PRAZO_DO_OCIOSO_MS)
     // O mestre volta da janela do Prelúdio: a moldura pode ter mandado mais um cartão para o mapa já aberto.
     window.addEventListener('focus', conferir)
+    // E o Prelúdio ao lado do mapa, nesta mesma janela, acabou de ligar o mapa a uma moldura.
+    const pararDeOuvir = ouvirALista(conferir)
     return () => {
       vivo = false
       desistir()
+      pararDeOuvir()
       window.removeEventListener('focus', conferir)
     }
   }, [ligado, caminho])

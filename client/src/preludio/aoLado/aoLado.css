@@ -172,6 +172,11 @@
 /* As vistas da fileira de cima já são as abas da sessão; sem elas, a barra do quadro e a do fluxo por começar ficariam vazias. */
 .pr-ao-lado :is(.pr-abas, .pr-sessao__abas) { display: none; }
 .pr-ao-lado .pr-quadro__barra:has(+ .pr-sessao__sem-quadro) { display: none; }
+/* Na barra do quadro, o que acabou de acontecer ganha a linha de baixo: ao lado dos botões, o aviso e o nome do quadro ficavam em três letras cada um. */
+.pr-ao-lado .pr-quadro__barra { flex-wrap: wrap; }
+.pr-ao-lado .pr-quadro__espaco { display: none; }
+.pr-ao-lado .pr-quadro__nome { flex: 1 1 64px; }
+.pr-ao-lado .pr-quadro__resultado { order: 9; flex: 1 0 100%; -webkit-line-clamp: 3; }
 .pr-ao-lado .fx-barra:has(.fx-barra__conta:empty) { display: none; }
 .pr-ao-lado .pr-sessao__sem-quadro { padding: var(--lb-space-8) var(--lb-space-4); }
 /* "Jogar esta sessão" e o resto cabem numa linha sem a explicação, que não caberia (ela continua na tela cheia). O motivo de não poder jogar, e a sessão em jogo, ganham a linha de baixo. */

@@ -40,6 +40,20 @@ describe('o tamanho da versão', () => {
     expect(noMapa(trocarVersaoDoMovel(maior, 'caixa', 'fechada')).casas).toEqual([1.6, 2])
   })
 
+  it('a peça que cresceu de fábrica: a de um mapa de antes troca de versão na medida dela, e a nova, na de hoje', () => {
+    const extintor = (campos: Partial<Prop> = {}): MapData => mapaCom({ ...criarMovel('extintor', CENTRO, GRADE, 'extintor'), ...campos })
+    // O extintor saiu na 0.6.70 com 0,3 casa.
+    const deAntes = extintor({ width: GRADE * 0.3, height: GRADE * 0.3 })
+    const usado = trocarVersaoDoMovel(deAntes, 'extintor', 'usado')
+    expect(noMapa(usado)).toEqual({ casas: [0.9, 0.7], ...CENTRO })
+    expect(noMapa(trocarVersaoDoMovel(usado, 'extintor', 'caido')).casas).toEqual([0.55, 0.3])
+    expect(trocarVersaoDoMovel(usado, 'extintor', 'noSuporte')).toEqual(deAntes)
+    const deHoje = trocarVersaoDoMovel(extintor(), 'extintor', 'usado')
+    expect([noMapa(extintor()).casas, noMapa(deHoje).casas]).toEqual([[0.4, 0.4], [1.2, 0.93]])
+    // Nem a de hoje nem a de antes: o mestre a esticou, e ela fica.
+    expect(noMapa(trocarVersaoDoMovel(extintor({ width: GRADE * 0.6 }), 'extintor', 'usado')).casas).toEqual([0.6, 0.4])
+  })
+
   it('a alavanca que troca a versão e o Tipo que mantém a versão seguem a mesma conta', () => {
     const antes = novoMundo(mapaCom(caixa()), 0)
     const efeito = { tipo: 'versao', ligado: true, alvo: 'caixa', valor: 'pilha' } as const

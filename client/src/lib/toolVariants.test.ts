@@ -470,7 +470,8 @@ describe('TOOL_VARIANTS', () => {
       ['Cozinha', 30],
       ['Banheiro', 36],
       ['Rua e calçada', 20],
-      ['Veículos e transporte', 5],
+      // O transporte (28/12/2026) soma 9.
+      ['Veículos e transporte', 14],
       ['Jardim e quintal', 21],
       ['Esgoto e canal', 9],
       ['Loja e mercado', 26],
@@ -486,6 +487,8 @@ describe('TOOL_VARIANTS', () => {
       ['Escritório e delegacia', 18],
       ['Hospital e necrotério', 7],
       ['Perícia e laboratório', 13],
+      // Grupo novo de 28/12/2026: aqui, só as peças dele (as de outros grupos aparecem lá por `TAMBEM_NO_GRUPO`).
+      ['Aparelhos e eletrônicos', 10],
       ['Obra e canteiro', 4],
       ['Ferraria e mina', 30],
       ['Fábrica e usina', 25],
@@ -575,6 +578,8 @@ describe('TOOL_VARIANTS', () => {
       'Perícia e laboratório': [
       'mesaDeLaboratorio', 'luminariaArticulada', 'tanqueDeVidro',
       ],
+      // Os aparelhos são todos da arte nova (28/12/2026).
+      'Aparelhos e eletrônicos': [],
       'Obra e canteiro': [
       'vigaTrelicada', 'guindasteDeTorre',
       ],

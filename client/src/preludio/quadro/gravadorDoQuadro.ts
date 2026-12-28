@@ -1,4 +1,5 @@
 import { hashDoQuadro } from '../../lib/preparo/importar/reimportar'
+import { contarFormas } from '../../lib/preparo/quadros'
 import type { Quadro } from '../../lib/preparo/tipos'
 
 /**
@@ -14,6 +15,9 @@ import type { Quadro } from '../../lib/preparo/tipos'
  *   tinha ido ao disco, o quadro como abriu volta para lá.
  * - Uma gravação por quadro de cada vez, na ordem em que foram pedidas: o hash
  *   é assíncrono, e a foto velha não pode chegar ao disco depois da nova.
+ * - Na primeira vez em que o desenho muda, o quadro como abriu vira versão antes
+ *   de ser coberto (`lib/preparo/versoesDoQuadro.ts`): uma por abertura, e
+ *   nenhuma para quem só abriu ou só trocou o nome.
  */
 
 export interface OpcoesDoGravador {
@@ -26,6 +30,8 @@ export interface OpcoesDoGravador {
   readonly foto: () => unknown
   /** O nome de agora. */
   readonly nome: () => string
+  /** Guarda o desenho como versão. Lançou: a gravação segue, e a próxima tenta de novo. */
+  readonly guardarVersao: (tldraw: unknown) => Promise<void>
   readonly gravarNoDisco: (quadro: Quadro) => Promise<void>
 }
 
@@ -57,13 +63,15 @@ async function hashOuNada(quadro: Quadro): Promise<string | null> {
   }
 }
 
-export function criarGravadorDoQuadro({ id, quadro, noDisco, foto, nome, gravarNoDisco }: OpcoesDoGravador): GravadorDoQuadro {
+export function criarGravadorDoQuadro({ id, quadro, noDisco, foto, nome, guardarVersao, gravarNoDisco }: OpcoesDoGravador): GravadorDoQuadro {
   /**
    * O hash do quadro ao abrir; `null` (sem abertura marcada, ou sem hash) faz toda gravação ir ao disco. Só é contado na
    * primeira gravação: contar um quadro grande ao abrir alongava a tarefa que já monta o tldraw.
    */
   let base = async (): Promise<string | null> => null
   let discoComOQueAbriu = noDisco
+  /** O quadro como abriu já é uma versão, ou não tem forma nenhuma a guardar. */
+  let versaoGuardada = contarFormas(quadro.tldraw).formas === 0
 
   const igualAoQueAbriu = async (agora: Quadro): Promise<boolean> => {
     const daAbertura = await base()
@@ -76,11 +84,24 @@ export function criarGravadorDoQuadro({ id, quadro, noDisco, foto, nome, gravarN
     }
   }
 
+  const guardarComoAbriu = async (agora: Quadro): Promise<void> => {
+    if (versaoGuardada) return
+    // Só o nome mudou: com o de antes, o quadro ainda é o que abriu.
+    if (agora.nome !== quadro.nome && (await igualAoQueAbriu({ ...agora, nome: quadro.nome }))) return
+    try {
+      await guardarVersao(quadro.tldraw)
+      versaoGuardada = true
+    } catch {
+      // Segurar o que o mestre acabou de fazer por causa da versão seria pior: ele vai ao disco, e a versão tenta na próxima.
+    }
+  }
+
   const gravarUmaVez = async (): Promise<Quadro | null> => {
     const agora: Quadro = { ...quadro, nome: nome(), tldraw: foto() }
     const semMudanca = await igualAoQueAbriu(agora)
     if (semMudanca && discoComOQueAbriu) return null
     const novo = semMudanca ? quadro : agora
+    if (!semMudanca) await guardarComoAbriu(agora)
     // Até o disco responder, não se sabe o que ficou lá.
     discoComOQueAbriu = false
     await gravarNoDisco(novo)

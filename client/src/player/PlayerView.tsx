@@ -567,6 +567,8 @@ function PlayerViewDoCanvas({
         app.ticker.remove(tickPulse)
         app.ticker.remove(tickMarcadores)
         scene.auras.destruir()
+        // O giroflex mora na ficha, que só morre com o palco: sai do relógio antes dele.
+        for (const { corpo } of scene.tokenViews.values()) corpo?.luzes.parar()
         scene.ondas.destruir()
         genteRef.current?.destruir()
         genteRef.current = null

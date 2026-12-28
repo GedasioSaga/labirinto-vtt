@@ -58,7 +58,7 @@ import { FORMAS_DA_COVA, ROTULO_DA_FORMA_DA_COVA, formaDaCova, type FormaDaCova 
 import { NEVES_DA_MONTANHA, ROTULO_DA_NEVE_DA_MONTANHA, ehMontanha, neveDaMontanha, type NeveDaMontanha } from '../lib/mobilia/montanha'
 import type { MudancaDaPintura } from '../lib/mobilia'
 import { PinturaControls } from './PinturaControls'
-import { versaoEmVigor, versoesDoMovel } from '../lib/mobilia/versoes'
+import { opcoesDoPainel, versaoEmVigor, versoesDoMovel } from '../lib/mobilia/versoes'
 import { Toggle } from './Toggle'
 import './MobiliaControls.css'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
@@ -378,6 +378,7 @@ export function MobiliaControls({
     const vista = vistaDoMovel(prop)
     const forma = formaDoTapete(prop)
     const versoes = versoesDoMovel(tipo)
+    const opcoesDeVersao = opcoesDoPainel(tipo, prop.mobiliaVersao)
     return (
       <section className="lb-section">
         <div className="lb-field">
@@ -667,8 +668,8 @@ export function MobiliaControls({
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
             {/* Quatro nomes não cabem numa fila na largura do livro (o "De viagem" da mesa de alquimia saía do painel). */}
-            <div className={`lb-seg${versoes.opcoes.length === 4 ? ' lb-seg--pairs' : versoes.opcoes.length > 4 ? ' lb-seg--grid' : ''}`} role="radiogroup" aria-label={versoes.rotulo}>
-              {versoes.opcoes.map((opcao) => (
+            <div className={`lb-seg${opcoesDeVersao.length === 4 ? ' lb-seg--pairs' : opcoesDeVersao.length > 4 ? ' lb-seg--grid' : ''}`} role="radiogroup" aria-label={versoes.rotulo}>
+              {opcoesDeVersao.map((opcao) => (
                 <button
                   key={opcao.id}
                   type="button"

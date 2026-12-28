@@ -43,15 +43,17 @@ describe('caracterização do motor dos móveis', () => {
     // cima e 2942116061 na 3/4.
     // 28/12/2026: 585 -> 597, com os 12 da delegacia. Medida à parte, a digital dos 585 de antes continua 3395457396 de cima e
     // 2672578269 na 3/4.
+    // 28/12/2026: 597 -> 616, com os 9 do transporte e os 10 aparelhos. A pistola, o celular e o extintor cresceram de
+    // fábrica (o desenho é o mesmo); sem os três, a digital dos outros 594 de antes continua 1257726292 de cima e 185447677 na 3/4.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 2322160123,
-        "tipos": 597,
-        "tresQuartos": 2718146405,
+        "deCima": 2988822797,
+        "tipos": 616,
+        "tresQuartos": 1410605229,
       }
     `)
   }, 600_000)

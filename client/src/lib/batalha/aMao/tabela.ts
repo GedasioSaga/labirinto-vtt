@@ -356,8 +356,6 @@ export const MECANICAS_A_MAO: Readonly<Record<string, MecanicaAMao>> = {
     gastaItem: 'Kit Médico',
     soAPrincipal: true,
   },
-  // Siegfried: nas técnicas com "Dano da Arma" a mira pergunta qual das armas levadas ele usa (a 1ª levada vem marcada).
-  [`${CHAVE_DA_FICHA}pers_f665c18d-a3fa-46dd-9a58-02a100920d60`]: { nome: 'Siegfried (qual arma)', perguntaAArma: true },
   // Siegfried: a base dividida entre os marcados, para baixo, até 3 alvos. Com o fogo, os +10 entram em cada alvo depois da divisão.
   'cart_366f98ce-8206-473a-8646-e34ae6907dbe': { nome: 'Balmung: Lua Incandescente (Siegfried)', divide: { teto: 3 }, ...FOGO_DO_SIEG },
   // Siegfried: as técnicas com "Embuir Fogo: Sim" têm o interruptor do fogo (+10, sem custo; apagado com a Ignição ligada).

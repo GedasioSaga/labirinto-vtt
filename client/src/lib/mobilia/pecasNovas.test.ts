@@ -1332,7 +1332,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E a mesa de alquimia (23/12/2026), 1, no mesmo lugar.
     // As 18 da Marinha (25/12/2026) e as 23 do Cassino (26/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
     // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia. E as 12 da delegacia (28/12/2026), depois dela.
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 133 + 18 + 23)
+    // E as 9 do transporte e os 10 aparelhos (28/12/2026), no fim das de código.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 133 + 18 + 23)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1347,7 +1348,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // caixa quebrada (16/11/2026), a armadura despedaçada do lote 15 (11/11/2026) e o crânio do lote 17
     // (12/11/2026) pelo título do grupo.
     expect(acharObjetos(itens, 'sucata').map((item) => item.tipo)).toEqual([
-      'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'destrocosDeMadeira', 'escombrosDePedra', 'ossos',
+      // O carro batido (28/12/2026), pela palavra dele.
+      'sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'carroBatido', 'destrocosDeMadeira', 'escombrosDePedra', 'ossos',
       'carrocaQuebrada', 'barrilQuebrado', 'caixaQuebrada', 'vigaCaida', 'armaduraEnferrujada', 'armaduraDespedacada',
       // O desabamento e o vagonete tombado da arte nova (22/12/2026), no grupo Destroços e sucata.
       'cranio', 'monteDeEntulho', 'ossadaGigante', 'pedraDesabada', 'vagoneteTombado',
