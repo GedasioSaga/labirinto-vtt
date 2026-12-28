@@ -1,5 +1,5 @@
 import type { MapData, Prop } from '../../types/map'
-import { comGiros, encaixaNumPoste, girosDosPostes, jeitoDoFio, travessaDoPoste } from './fio'
+import { comGiros, ehPosteDeFio, encaixaNumPoste, girosDosPostes, jeitoDoFio, travessaDoPoste } from './fio'
 import { muroDoTraco, type PontoDoMuro } from './muroDeFogo'
 
 /**
@@ -23,7 +23,7 @@ interface PassoDaTravessa {
 /** As travessas que saíram do lugar entre um mapa e o outro. */
 function travessasQueAndaram(antes: readonly Prop[], depois: ReadonlyMap<string, Prop>): PassoDaTravessa[] {
   return antes.flatMap((poste) => {
-    const agora = poste.mobilia === 'posteDeFio' ? depois.get(poste.id) : undefined
+    const agora = ehPosteDeFio(poste.mobilia) ? depois.get(poste.id) : undefined
     if (agora === undefined || agora === poste) return []
     const de = travessaDoPoste(poste)
     const para = travessaDoPoste(agora)
@@ -52,7 +52,7 @@ function mesmoLugar(a: Prop, b: Prop): boolean {
 
 /** O giro que o fio daria aos postes do piso dele, como se todos ainda estivessem retos: id -> graus. */
 function girosPeloFio(cantos: readonly PontoDoMuro[], props: readonly Prop[], piso: number, grade: number): Map<string, number> {
-  const retos = props.filter((prop) => prop.mobilia === 'posteDeFio' && (prop.piso ?? 0) === piso).map((prop) => ({ ...prop, rotation: 0 }))
+  const retos = props.filter((prop) => ehPosteDeFio(prop.mobilia) && (prop.piso ?? 0) === piso).map((prop) => ({ ...prop, rotation: 0 }))
   const giros = girosDosPostes(cantos, retos, grade)
   // `girosDosPostes` cala sobre quem já está certo reto; aqui o zero também é resposta.
   for (const poste of retos) {

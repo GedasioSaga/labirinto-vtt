@@ -469,12 +469,15 @@ describe('TOOL_VARIANTS', () => {
       ['Quarto', 25],
       ['Cozinha', 30],
       ['Banheiro', 36],
-      ['Rua e calçada', 20],
+      // A rua de hoje (28/12/2026) soma 10.
+      ['Rua e calçada', 30],
       // O transporte (28/12/2026) soma 9.
       ['Veículos e transporte', 14],
       ['Jardim e quintal', 21],
       ['Esgoto e canal', 9],
-      ['Loja e mercado', 26],
+      // 26 da loja do estúdio e 8 novas, menos as 5 que foram para a Lanchonete, grupo novo de 28/12/2026.
+      ['Loja e mercado', 29],
+      ['Lanchonete e café', 7],
       ['Feira e barraca', 12],
       // 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026). As contas de 20/12 somam os 133
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
@@ -550,6 +553,7 @@ describe('TOOL_VARIANTS', () => {
       'cisterna',
       ],
       'Loja e mercado': [],
+      'Lanchonete e café': [],
       'Feira e barraca': [
       'quadroDeAvisos', 'cataVentoBrinquedo', 'bancaDeFrutas', 'toldoListrado', 'balancaDeMercador', 'gaiolaComAves', 'rolosDeTecido', 'palcoDeBardo',
       'barrilDePeixe', 'barracaDeEspeciarias',

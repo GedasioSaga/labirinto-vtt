@@ -19,6 +19,8 @@ export interface MapaDoAlcance {
   colunas: number
   linhas: number
   grade: number
+  /** A tela de uma jogadora: pode haver parede que ela não vê, e o que a prévia diz pode mudar na hora. Ausente = o mapa inteiro. */
+  parcial?: true
 }
 
 /** A mesa sem grade conhecida (a Arena, o Testar sem mapa): sem parede e sem borda; só a distância conta. */

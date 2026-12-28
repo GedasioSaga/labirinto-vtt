@@ -7,7 +7,7 @@
  * na quina de quatro. Os quatro braços de parede saem de perto do ponto da chegada e deixam só as diagonais.
  */
 import { describe, expect, it } from 'vitest'
-import { planGather } from '../lib/gatherParty'
+import { ondeSeReune, planGather } from '../lib/gatherParty'
 import { createEmptyMap } from '../lib/mapFactory'
 import { strictlyInside } from '../lib/nevoa/salaSecreta'
 import { partyMembers } from '../lib/party'
@@ -104,7 +104,7 @@ const ACOES: Record<string, readonly [em: Ponto, faz: (porao: Partial<MapData>) 
   Trazer: [PAR, (porao) => { const { s, w, ana } = mesa({ porao: { ...porao, pins: [], tokens: [ficha('lanterna', PAR)] }, noSalao: [ficha('tocha', { x: 200, y: 200 })], aberta: PORAO }); return casasDe([s.bringToken(ana, 'tocha', w).applyTransfer]) }, 1],
   Reunir: [PAR, (porao) => {
     const { s, w } = mesa({ porao, aberta: PORAO })
-    const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (playerId, tokenId) => s.chaoDaReuniao(playerId, tokenId, PAR, w))
+    const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja)))
     return Object.fromEntries(plano.moves.map((m) => [m.tokenId, { x: m.x, y: m.y }]))
   }, 2],
   'Viajar junto': [PAR, (porao) => {

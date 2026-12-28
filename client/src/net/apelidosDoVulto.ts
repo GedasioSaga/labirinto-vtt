@@ -6,12 +6,14 @@
  * mesmo. Na batalha o vulto que chega vai com o id do mapa: a ordem dos turnos já diz quem está ali, e a carta aponta a ficha.
  *
  * A luz presa nele (a tocha acesa na mochila, a lanterna que o mestre prendeu) tem no id o do mapa: vai com outro, tirado do apelido.
+ * A luz de quem nem está na tela (`idDaLuzSemDona`) vai com um sorteado a cada aparição, também na batalha: nenhuma carta a aponta, e
+ * com o mesmo id de antes ela seria reconhecida de uma vez para a outra.
  *
  * O apelido vai no FIM da lista de fichas, e a luz dele no fim da de luzes: o lugar entre as outras seria o mesmo da vez passada.
  */
 import type { MapData, Token } from '../types/map'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
-import { idOpaco } from '../lib/nevoa/idOpaco'
+import { ehLuzSemDona, idOpaco } from '../lib/nevoa/idOpaco'
 import { idDaLuzTrocado } from '../lib/luzDoItem'
 import { ehVulto } from '../lib/nomeDoVulto'
 import { trocarIds } from '../lib/trocarIds'
@@ -20,7 +22,7 @@ import type { MapPatch } from './viewPatch'
 
 type Tela = Extract<HostMessage, { type: 'snapshot' }>
 type Pedaco = Extract<HostMessage, { type: 'patch' }>
-/** Do id do mapa ao apelido: as fichas sem rosto e as luzes presas nelas. */
+/** Do id do mapa ao apelido: as fichas sem rosto, as luzes presas nelas e as luzes sem dona. */
 type Apelidos = ReadonlyMap<string, string>
 /** A luz como vem na tela ou no pedaço. */
 interface Luz {
@@ -45,7 +47,7 @@ interface Conexao {
   /** As fichas dela: nunca são um vulto para ela mesma. */
   dela: ReadonlySet<string>
   naTela: NaTela
-  /** Os de quem está na tela e, na batalha, também os de quem saiu dela: a carta dele segue na ordem dos turnos. */
+  /** Os de quem está na tela e, na batalha, também os das fichas que saíram dela: a carta segue na ordem dos turnos. */
   apelidos: Apelidos
 }
 
@@ -138,7 +140,7 @@ export function criarApelidosDoVulto(sortear: () => string = () => crypto.random
 
   /**
    * Os apelidos desta mensagem: os de antes (ela pode dizer quem saiu), o de cada ficha que chega sem rosto e o de cada luz que se acende
-   * presa a uma delas: o mesmo enquanto o da ficha vale, apagada e acesa de novo.
+   * presa a uma delas: o mesmo enquanto o da ficha vale, apagada e acesa de novo. A luz sem dona ganha outro a cada vez que chega.
    */
   const comQuemChega = (conexao: Conexao, chegaram: readonly Token[], luzes: readonly Luz[]): Apelidos => {
     const antes = todosNaTela(conexao.naTela)
@@ -148,16 +150,18 @@ export function criarApelidosDoVulto(sortear: () => string = () => crypto.random
     }
     for (const { id, attachedTokenId: ficha } of luzes) {
       const apelido = typeof ficha === 'string' ? apelidos.get(ficha) : undefined
-      if (apelido !== undefined && !antes.has(id)) apelidos.set(id, idDaLuzTrocado(id, apelido))
+      if (antes.has(id)) continue
+      if (apelido !== undefined) apelidos.set(id, idDaLuzTrocado(id, apelido))
+      else if (ehLuzSemDona(id)) apelidos.set(id, sortear())
     }
     return apelidos
   }
 
-  /** Anota a tela como ela fica. Fora da batalha, o apelido de quem saiu (ou da luz que apagou) acaba. */
+  /** Anota a tela como ela fica. Fora da batalha, o apelido de quem saiu (ou da luz que apagou) acaba; o da luz sem dona, sempre. */
   const guardar = (conexao: Conexao, naTela: NaTela, apelidos: Apelidos): void => {
     conexao.naTela = naTela
     const agora = todosNaTela(naTela)
-    conexao.apelidos = conexao.emBatalha ? apelidos : new Map([...apelidos].filter(([id]) => agora.has(id)))
+    conexao.apelidos = new Map([...apelidos].filter(([id]) => agora.has(id) || (conexao.emBatalha && !ehLuzSemDona(id))))
   }
 
   const telaInteira = (clientId: string, msg: Tela): object => {

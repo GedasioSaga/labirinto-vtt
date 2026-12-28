@@ -1,14 +1,15 @@
 import { toWorld, noLadoDeChegada, sceneKey, allScenes, sceneChangedFor, travelPinsClearance, travelLookup, type HostScene, type HostWorld } from './mundoDaSessao'
-import { type TravelRequest, type AppliedPinPassage, type AppliedTransfer, type Outbound, type AppliedMove, type CaravanStop, type CaravanArrival, type PlayerStatus, type CallTarget, type TransferCompanion, type EntourageSeat } from './tiposDosPedidos'
-import { SAIDA_PRINCIPAL, isExitPassage, freeSeatNear } from '../../lib/pinTravel'
+import { type TravelRequest, type AppliedPinPassage, type AppliedTransfer, type Outbound, type AppliedMove, type CaravanStop, type CaravanArrival, type PlayerStatus, type CallTarget, type TransferCompanion, type EntourageSeat, type LugarDeAntes } from './tiposDosPedidos'
+import { SAIDA_PRINCIPAL, isExitPassage, freeSeatNear, withPlayerVisibleTokens } from '../../lib/pinTravel'
 import { clampTravelDenyText, type HostMessage, type DoorRequestAnswer } from '../protocol'
 import { casasJuntoDe, chaoInteiro, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { type Token, type MapData, type Pin, type RegionPoint, type TokenContract, type Wall } from '../../types/map'
 import { vehicleDrivenBy } from '../../lib/vehicle'
-import { type Seat, companionSpots, entourageSeats, type Companion } from '../../lib/travelTogether'
+import { type Seat, companionSpots, entourageNear, entourageSeats, type Companion } from '../../lib/travelTogether'
 import { type HostResult } from './resultadoDaSessao'
 import { podeAcompanhar } from '../../lib/congelar'
-import { pisoDe } from '../../lib/pisos'
+import { mapaDoPiso, pisoDe } from '../../lib/pisos'
+import { seatIsTaken } from '../../lib/gatherParty'
 import { allPlayerTokens } from '../../lib/fogFilter'
 import { isWorldMap, caravanMembers, caravanRegroup, caravanStep, caravanCity, caravanSize, landingSpots, type CaravanMemory } from '../../lib/caravan'
 import { carrierIdOf, carriedBy } from '../../lib/carry'
@@ -64,10 +65,17 @@ export interface ContextoDasPassagensDoMestre {
   withPlannedEntourage: (transfer: AppliedTransfer, from: MapData, lead: Token, planned: readonly EntourageSeat[]) => void
   withoutCarriedInEntourage: (transfer: AppliedTransfer) => void
   caravanAt: Map<string, CaravanMemory>
+  onBoardTokens: (map: MapData) => Token[]
   chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token | null) => ChaoDaChegada
   seenOnArrival: (playerId: string, to: MapData, lead: Token, at: { x: number; y: number; piso?: number }, going: ReadonlySet<string>) => ChaoDaChegada
   casaNoPino: (chegada: ChaoDaChegada, pino: Pin, ficha: Token) => RegionPoint
   casaSemPino: (playerId: string, to: MapData, ficha: Token) => RegionPoint
+}
+
+/** Uma ficha de volta no "Desfazer"; `desviada` = o lugar dela estava tomado, e ela ficou ao lado. */
+interface FichaQueVoltou {
+  nela: Token
+  desviada: boolean
 }
 
 export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre) {
@@ -77,10 +85,29 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
     withEntourage, findPendingDoor, pendingDoors, doorAnswer, backgroundSceneId, findPendingBarDispute, pendingBarDisputes,
     ferrolhoAtivo, tirarFerrolho, distanceToPinNow, findPendingHide, pendingHides, ownership, hideableTokenOf, loansFor,
     forgetSentView, loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, caravanAt,
-    chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
+    onBoardTokens, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
   } = ctx
 
-  const metodosDasPassagens: Pick<HostSession, 'approveTravel' | 'approveLockedTravelAsAsk' | 'denyTravel' | 'travelTarget' | 'travelLimitEntries' | 'isTravelPending' | 'travelCompanions' | 'approveTravelTogether' | 'approveDoorRequest' | 'denyDoorRequest' | 'isDoorRequestPending' | 'answerBarDispute' | 'isBarDisputePending' | 'travelRequestStatus' | 'approveHide' | 'denyHide' | 'isHidePending' | 'sendPlayer' | 'chaoDaReuniao' | 'returnPlayer' | 'bringToken' | 'followCaravans' | 'disembarkCaravan'> = {
+  /** O lado que ela tinha, se quem desfaz o sabe. */
+  const ladoDeAntes = ({ size }: Pick<LugarDeAntes, 'size'>): number | undefined => (size !== undefined && Number.isFinite(size) && size > 0 ? size : undefined)
+
+  /**
+   * DESFAZER: a `ficha` de volta em `antes`, o lugar de onde saiu, com o piso e o lado de lá. Alguém parou nele enquanto isso: volta ao
+   * lado, sem empilhar (a de baixo sumia). TAMANHO AO ENTRAR: a volta também é entrar na cena de origem (o padrão dela, se tiver), a não
+   * ser que quem desfaz saiba o lado de antes da ida: aí volta com ele. `sentadas`: as que já voltaram nesta mesma volta. A que voltou ao
+   * próprio lugar já dividia este com a `ficha` (a coruja no ombro, a caravana), e não o ocupa; a `desviada`, sim.
+   */
+  function casaDeAntes(playerId: string, to: MapData, ficha: Token, antes: Omit<LugarDeAntes, 'tokenId'>, saem: ReadonlySet<string>, sentadas: readonly FichaQueVoltou[]): FichaQueVoltou {
+    const onde = { x: antes.x, y: antes.y, piso: antes.piso }
+    const size = ladoDeAntes(antes) ?? noLadoDeChegada(ficha, to, true).size
+    const chegada = seenOnArrival(playerId, to, ficha, onde, saem)
+    const comAsQueVoltaram = (outras: readonly FichaQueVoltou[]): MapData => mapaDoPiso({ ...chegada.mapa, tokens: [...chegada.mapa.tokens, ...outras.map(({ nela }) => nela)] }, onde.piso ?? 0)
+    const tomado = seatIsTaken(withPlayerVisibleTokens(comAsQueVoltaram(sentadas.filter((outra) => outra.desviada))), onde, size)
+    const { x, y } = tomado ? freeSeatNear(comAsQueVoltaram(sentadas), onde, size, ficha.id, (p) => !chegada.cortada(onde, p)) : onde
+    return { nela: { ...ficha, ...onde, size, x, y }, desviada: x !== onde.x || y !== onde.y }
+  }
+
+  const metodosDasPassagens: Pick<HostSession, 'approveTravel' | 'approveLockedTravelAsAsk' | 'denyTravel' | 'travelTarget' | 'travelLimitEntries' | 'isTravelPending' | 'travelCompanions' | 'approveTravelTogether' | 'approveDoorRequest' | 'denyDoorRequest' | 'isDoorRequestPending' | 'answerBarDispute' | 'isBarDisputePending' | 'travelRequestStatus' | 'approveHide' | 'denyHide' | 'isHidePending' | 'sendPlayer' | 'chaoDaDona' | 'returnPlayer' | 'bringToken' | 'followCaravans' | 'disembarkCaravan'> = {
     approveTravel(requestId, source) {
       const pending = findPendingTravel(requestId)
       if (pending === undefined) return { outbound: [] }
@@ -395,13 +422,10 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       }
     },
 
-    chaoDaReuniao(playerId, tokenId, ponto, source) {
-      const world = toWorld(source)
-      const ficha = allScenes(world).flatMap((scene) => scene.map.tokens).find((t) => t.id === tokenId)
-      if (ficha === undefined) return null
-      // Quem já está na cena anda no próprio andar; quem vem de outra chega no térreo (`sendPlayer`).
-      const jaEstaAqui = world.open.map.tokens.includes(ficha)
-      return chaoDeQuemChega(playerId, world.open.map, { ...ficha, x: ponto.x, y: ponto.y, piso: jaEstaAqui ? ficha.piso : undefined })
+    chaoDaDona(tokenId, to, onde) {
+      const dona = Object.keys(ownership).find((playerId) => ownership[playerId]?.includes(tokenId))
+      // Da ficha só o lugar conta: a sala secreta em que ela já está dentro é a que está aberta para ela.
+      return dona === undefined ? null : chaoDeQuemChega(dona, to, { id: tokenId, characterId: null, name: '', size: 1, image: null, ...onde })
     },
 
     returnPlayer(playerId, tokenId, back, source) {
@@ -415,12 +439,22 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       if (token === undefined) return { outbound: [] }
       const to = allScenes(world).find((scene) => scene.sceneId === back.sceneId)
       if (to === undefined || to.sceneId === null) return { outbound: [] }
-      // Alguém parou na casa dela enquanto isso: volta ao lado, sem empilhar (a de baixo sumia).
-      // TAMANHO AO ENTRAR: a volta também é entrar na cena de origem (o padrão dela, se tiver),
-      // a não ser que quem desfaz saiba o lado de antes da ida (`back.size`): aí volta com ele.
-      const ladoDeAntes = back.size !== undefined && Number.isFinite(back.size) && back.size > 0 ? back.size : undefined
-      const chegada = seenOnArrival(playerId, to.map, token, { x: back.x, y: back.y }, new Set([tokenId]))
-      const spot = freeSeatNear(chegada.mapa, { x: back.x, y: back.y }, ladoDeAntes ?? noLadoDeChegada(token, to.map, true).size, tokenId, (casa) => !chegada.cortada(back, casa))
+      // Quem foi junto na ida e ainda está com ela volta ao lugar exato de antes; a escondida pelo mestre fica, como em toda viagem.
+      const outras = onBoardTokens(from.map).filter((t) => t.id !== tokenId && (ownership[playerId] ?? []).includes(t.id))
+      const aoLado = new Set(entourageNear(token, outras, from.map.grid).map((t) => t.id))
+      const antesDasJuntas = new Map([...(back.sePerto ?? []).filter((lugar) => aoLado.has(lugar.tokenId)), ...(back.juntas ?? [])].map((lugar) => [lugar.tokenId, lugar]))
+      const juntas = outras.filter((t) => antesDasJuntas.has(t.id))
+      const saem = new Set([tokenId, ...juntas.map((t) => t.id)])
+      const daFrente = casaDeAntes(playerId, to.map, token, back, saem, [])
+      const spot = daFrente.nela
+      const deVolta = [daFrente]
+      const casasDasJuntas = juntas.map((junta): EntourageSeat => {
+        const antes = antesDasJuntas.get(junta.id) ?? junta
+        const voltou = casaDeAntes(playerId, to.map, junta, antes, saem, deVolta)
+        const { nela } = voltou
+        deVolta.push(voltou)
+        return { tokenId: junta.id, x: nela.x, y: nela.y, piso: pisoDe(nela), tamanho: nela.size }
+      })
       currentScene.set(playerId, sceneKey(to))
       // O `scene.changed` sai daqui: o broadcast seguinte não o repete.
       tellScene(playerId, to)
@@ -435,10 +469,13 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
         toSceneName: to.name,
         x: spot.x,
         y: spot.y,
-        ...(ladoDeAntes === undefined ? {} : { tamanho: ladoDeAntes }),
+        ...(pisoDe(spot) === 0 ? {} : { piso: pisoDe(spot) }),
+        ...(ladoDeAntes(back) === undefined ? {} : { tamanho: spot.size }),
+        ...(casasDasJuntas.length === 0 ? {} : { entourage: casasDasJuntas }),
       }
-      // Quem foi junto volta junto: o "Desfazer" não deixa o pônei na cena errada.
-      withEntourage(applyTransfer, from.map, token, to.map, [], null)
+      // Quem está perto e a linha não conta volta junto também: o "Desfazer" não deixa o pônei na cena errada.
+      const naPlanta = deVolta.flatMap(({ nela }) => (nela === spot || pisoDe(nela) !== pisoDe(spot) ? [] : [{ x: nela.x, y: nela.y, size: nela.size }]))
+      withEntourage(applyTransfer, from.map, token, to.map, naPlanta, null)
       return { outbound: record.clientId === null ? [] : [{ clientId: record.clientId, msg: { type: 'scene.changed', by: 'master' } }], applyTransfer }
     },
 

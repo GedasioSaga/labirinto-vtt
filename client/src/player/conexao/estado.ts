@@ -130,6 +130,8 @@ export interface PlayerState {
   gente?: FiguranteNoFio[]
   /** RASTROS (`snapshot.rastros`/`patch.rastros`): as marcas no chão que ela vê, e quando chegaram. Ausente = nenhuma. */
   rastros?: RastrosRecebidos
+  /** AVISTAMENTO (`ficha.semMarca`): as fichas que saíram da tela sem virar o contorno "há 2 s". Ausente = nenhuma. */
+  semMarca?: readonly string[]
   /**
    * R0.3: os cones dos guardas, as marcas "?"/"!" e as ondas do barulho que ele vê (`vida.cones`, `marcas`, `ondas`),
    * já cortados pelo mestre. Ausente = nenhum.

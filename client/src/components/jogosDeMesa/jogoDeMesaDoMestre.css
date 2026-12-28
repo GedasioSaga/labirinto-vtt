@@ -17,13 +17,14 @@
 
 /*
  * A janela da partida: no meio do mapa, arrastável pelo topo. Mapa estreito: no mínimo 360 px (o tabuleiro ainda se
- * lê), mesmo que tape um pedaço de uma coluna; quem joga a arrasta.
+ * lê), mesmo que tape um pedaço de uma coluna; quem joga a arrasta. Larga demais para o mapa, ela encosta na borda da
+ * tela em vez de passar dela.
  */
 .jmm-janela {
   --jmm-largura: min(calc(100vw - 32px), clamp(360px, calc(var(--jmm-mapa) - 32px), 560px));
   position: absolute;
   top: var(--jmm-topo);
-  left: max(16px, calc(var(--jmm-esq) + (var(--jmm-mapa) - var(--jmm-largura)) / 2));
+  left: clamp(16px, calc(var(--jmm-esq) + (var(--jmm-mapa) - var(--jmm-largura)) / 2), calc(100vw - 16px - var(--jmm-largura)));
   display: flex;
   flex-direction: column;
   width: var(--jmm-largura);

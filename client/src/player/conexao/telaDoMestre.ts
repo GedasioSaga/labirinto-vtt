@@ -144,6 +144,8 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
     // OBJETOS LEMBRADOS (J5): do recorte do MESTRE (`map`); outra cena zera, e o
     // lembrado cujo centro ele vê agora sem o objeto vir no recorte é esquecido.
     const objetosLembrados = lembrar(ctx.state.objetosLembrados, map, vision)
+    // AVISTAMENTO: quem voltou ao mapa pode deixar o contorno de novo na próxima vez que sair. Outra cena começa sem lista.
+    const semMarca = ctx.state.map?.id === map.id ? ctx.state.semMarca?.filter((id) => !map.tokens.some((t) => t.id === id)) : undefined
     // O mapa chegou: quem pedia ficha já tem uma, e o pedido termina aqui.
     ctx.setState({
       status: 'playing',
@@ -170,6 +172,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       avisosDaVida: avisosQueValemNaTela(avisosDaVida),
       // RASTROS: lista vazia é o mesmo que nenhuma.
       rastros: rastros !== undefined && rastros.fio.m.length > 0 ? rastros : undefined,
+      semMarca: semMarca !== undefined && semMarca.length > 0 ? semMarca : undefined,
       batalha: batalha ? true : undefined,
       // MODO BATALHA (B6): fora da batalha não há caminho; o aviso do zerar só dentro da mesma batalha.
       caminhos: batalha ? caminhos : undefined,

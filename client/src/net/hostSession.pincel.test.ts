@@ -52,7 +52,8 @@ function ids(): () => string {
 }
 
 function snapshotDe(outbound: { clientId: string; msg: HostMessage }[]): Extract<HostMessage, { type: 'snapshot' }> {
-  const msg = outbound.find((o) => o.clientId === 'c1')?.msg
+  // Pelo tipo: um recado (`ficha.semMarca`) pode ir na frente da tela.
+  const msg = outbound.find((o) => o.clientId === 'c1' && o.msg.type === 'snapshot')?.msg
   if (msg?.type !== 'snapshot') throw new Error('esperava snapshot para c1')
   return msg
 }
@@ -96,8 +97,12 @@ describe('hostSession + pincel de revelar', () => {
     const pintado = paintRevealBrush(cena(), TRACO, 25, 'revelar', 0).map
     expect(JSON.stringify(snapshotDe(s.broadcast(pintado).outbound))).toContain('Sentinela')
     const escondido = paintRevealBrush(pintado, TRACO, 25, 'esconder', 0).map
-    const fio = JSON.stringify(snapshotDe(s.broadcast(escondido).outbound))
+    const { outbound } = s.broadcast(escondido)
+    expect(JSON.stringify(snapshotDe(outbound))).not.toContain('tok-sentinela')
+    // Tudo o que sai, e não só a tela.
+    const fio = JSON.stringify(outbound)
     expect(fio).not.toContain('Sentinela')
     expect(fio).not.toContain('Espiao')
+    expect(fio).not.toContain('tok-espiao')
   })
 })

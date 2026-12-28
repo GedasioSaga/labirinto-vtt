@@ -1,0 +1,32 @@
+/*
+ * A foto e a descrição da coisa do Acervo, embaixo do seletor da mercadoria. O tamanho da miniatura vem repetido aqui porque o
+ * painel do interior usa a mesma classe (`.lb-miniatura`, `interior/interior.css`) para encher o quadro dele.
+ */
+.lb-loja__coisa {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--lb-space-2);
+  align-items: center;
+}
+
+.lb-loja__coisa > .lb-miniatura {
+  --lb-miniatura: 40px;
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+}
+
+.lb-loja__coisa p {
+  margin: 0;
+}
+
+.lb-loja__descricao {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

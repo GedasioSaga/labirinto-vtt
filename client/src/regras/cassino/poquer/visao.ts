@@ -68,6 +68,17 @@ function forcaCom(cartas: readonly Carta[], mesa: readonly Carta[]): { nome: Nom
   return uma === outra ? { nome: 'Um par', cartas: [...cartas] } : { nome: 'Carta alta', cartas: [] }
 }
 
+/**
+ * As cartas que ganharam o pote principal, para a mesa acender: as cinco de CADA um que o levou, porque no empate as mãos
+ * são iguais e as cartas não. Sai das mãos já abertas; `null` = a mão não acabou, ou ninguém precisou mostrar.
+ */
+export function cartasQueValem({ fase, mesa, jogadores, pagos }: Pick<VisaoPoquer, 'fase' | 'mesa' | 'jogadores' | 'pagos'>): ReadonlySet<Carta> | null {
+  const principal = fase === 'fimDaMao' ? pagos[0] : undefined
+  if (principal === undefined || principal.cartas === null) return null
+  const abertas = principal.vencedores.map((lugar) => jogadores[lugar]?.cartas ?? null)
+  return new Set([...principal.cartas, ...abertas.flatMap((cartas) => (cartas === null ? [] : (forcaCom(cartas, mesa)?.cartas ?? [])))])
+}
+
 export function visaoDoLugar(e: EstadoPoquer, lugar: number | null): VisaoPoquer {
   const eu = lugar === null ? undefined : e.jogadores[lugar]
   return {

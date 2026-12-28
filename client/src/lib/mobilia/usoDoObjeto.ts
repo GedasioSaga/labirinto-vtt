@@ -51,6 +51,11 @@ export type UsoDoObjeto =
        * de pátio, as banquetas do balcão de taverna), na `frente`. Ausente = nenhum: a mesa pede cadeiras em volta.
        */
       readonly lugares?: number
+      /**
+       * A ponta aberta por onde se entra nos bancos desenhados e se escorrega até o lugar (a cabine, de encosto alto por fora e a
+       * outra ponta na parede). Ausente = chega-se pela `frente`.
+       */
+      readonly entrada?: LadoDoObjeto
     }
 
 const SUL: readonly LadoDoObjeto[] = ['sul']
@@ -119,6 +124,10 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   mesaDeInterrogatorio: MESA_SOLTA,
   // O público fica embaixo, do lado da testeira.
   balcaoDeAtendimento: { papel: 'balcao', frente: SUL },
+  // A loja e a lanchonete (28/12/2026): quem paga fica embaixo; a cabine já vem com os dois bancos, como o reservado,
+  // e se entra nela por baixo, pela ponta que não encosta na parede.
+  balcaoComCaixa: { papel: 'balcao', frente: SUL },
+  mesaDeLanchonete: { papel: 'mesa', frente: LESTE_E_OESTE, lugares: 4, entrada: 'sul' },
   // Os móveis de imagem das 8 salas (20/12/2026) que sentam ou apoiam: o uso vem da curadoria (`doMovelDeImagem/`).
   ...usosDosMoveisDasSalas(),
 }

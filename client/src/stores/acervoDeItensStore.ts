@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { definirAcervoDaFicha } from './acervoDaFichaStore'
 import { definirMunicoesDasArmas } from '../lib/batalha/municoesDoAcervo'
-import { definirPrecosDoAcervo } from '../lib/loja'
+import { definirAcervoDaBanca } from '../lib/loja'
+import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
 import { isTauri } from '@tauri-apps/api/core'
 import { porDesenhosDaAlquimia } from './desenhosDaAlquimia'
 import {
@@ -158,12 +159,12 @@ export const useAcervoDeItensStore = create<AcervoDeItensState>()((set, get) => 
 })
 
 // MUNIÇÃO (pedido de 16/11/2026): a batalha lê as munições que cada arma do Acervo aceita; a lista segue o Acervo a cada mudança.
-// PREÇO DA BANCA (25/11/2026): a mercadoria sem preço próprio cobra o preço do Acervo de agora (lib/loja.ts).
+// BANCA (25/11 e 28/12/2026): a mercadoria mostra, cobra (sem preço próprio) e entrega a coisa do Acervo de agora (lib/loja.ts).
 // FICHA (26/11/2026): a aba "Mochila e equipamento" lê o Acervo por um módulo puro, que o site do Lobby também importa.
 useAcervoDeItensStore.subscribe((state, antes) => {
   if (state.itens === antes.itens) return
   definirMunicoesDasArmas(state.itens)
-  definirPrecosDoAcervo(state.itens)
+  definirAcervoDaBanca(acervoDaMochila(state.itens).paraDar)
   definirAcervoDaFicha(state.itens)
 })
 

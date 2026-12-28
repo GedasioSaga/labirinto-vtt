@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react'
-import { CassinoOverlay, type AcoesDoCassino } from '../../minigames/cassino/tela/CassinoOverlay'
+import { CassinoOverlay, type AcoesDoCassino, type MestreNaPeca } from '../../minigames/cassino/tela/CassinoOverlay'
 import { FORCA_CHEIA, type MinigameCassino } from '../../minigames/cassino/tipos'
 import type { MesaDoBingo } from '../../player/estadoDoBingo'
 import type { CassinoDoJogador } from '../../player/estadoDoCassino'
@@ -68,10 +68,14 @@ export function MestreNoBingo({ minigame, bingo, mandar, aoFechar }: MestreNoBin
     }
   }, [])
   const { cantaDesde } = bingo
+  const mestre: MestreNaPeca = {
+    ...(opcoes?.cantador === 'mestre' ? { canta: true as const } : {}),
+    ...(cantaDesde === undefined ? {} : { cantaDesde: daqui(cantaDesde), cantar: () => void mandar({ tipo: 'cantar' }) }),
+  }
   // Os atalhos do editor ouvem a janela: a tecla que passou pela tela para aqui.
   return (
     <div style={{ display: 'contents' }} onKeyDown={(e) => e.stopPropagation()}>
-      <CassinoOverlay cassino={cassino} acoes={acoes} mestre={cantaDesde === undefined ? {} : { cantaDesde: daqui(cantaDesde), cantar: () => void mandar({ tipo: 'cantar' }) }} />
+      <CassinoOverlay cassino={cassino} acoes={acoes} mestre={mestre} />
     </div>
   )
 }

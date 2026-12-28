@@ -4,7 +4,7 @@ import { FAIXAS_EDITOR } from '../lib/camadas/ordem'
 import { MODELO_PADRAO } from '../lib/camadas/padrao'
 import { contornoDaCercaCurva } from '../lib/cercaCurva'
 import { ehMovelDoChao, ficaEmCima } from '../lib/mobilia'
-import { jeitoDoFio } from '../lib/mobilia/fio'
+import { ehPosteDeFio, jeitoDoFio } from '../lib/mobilia/fio'
 import { pointInPolygonInclusive } from '../lib/roomNesting'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
 import { criarParesDoEditor } from './paresDoEditor'
@@ -30,7 +30,7 @@ const paresDoMapa = criarParesDoEditor()
  */
 export function findPropAt(props: Prop[], point: { x: number; y: number }, mapa?: MapData): Prop | null {
   const tocados = props.filter((prop) => propContainsPoint(prop, point))
-  const noPoste = tocados.some((prop) => prop.mobilia === 'posteDeFio')
+  const noPoste = tocados.some((prop) => ehPosteDeFio(prop.mobilia))
   const sobOPonto = noPoste ? tocados.filter((prop) => jeitoDoFio(prop.mobilia) !== 'esticado') : tocados
   // Um ou nenhum: não há ordem a decidir (o caso comum; a pilha nem é planejada).
   if (sobOPonto.length < 2) return sobOPonto[0] ?? null

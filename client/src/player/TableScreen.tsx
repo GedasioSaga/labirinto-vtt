@@ -154,6 +154,7 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
           porAtravessar={state.porAtravessar}
           trens={state.trens}
           ownTokens={NO_TOKENS}
+          semMarca={state.semMarca}
           batalha={state.batalha === true}
           fotoDaForma={fotoDaForma}
           settings={settings}

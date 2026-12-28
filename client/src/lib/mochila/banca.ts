@@ -1,6 +1,6 @@
 import type { CarriedItem, LojaItem } from '../../types/map'
 import { cleanItemName, quantidadeDe, type ItemParaDar } from '../items'
-import { precoEmBerries, precoEmMoedas } from '../loja'
+import { mercadoriaDeAgora, precoEmBerries, precoEmMoedas } from '../loja'
 import type { Personagem } from '../personagem'
 import { MOEDAS_MAX, moedasDe } from '../troca'
 import { mochilaComOPenteDevolvido, type AcervoDaMochila, type Recusa } from './armaNaMochila'
@@ -24,10 +24,11 @@ export interface Compra {
   recebido: RecebidoNaFicha
 }
 
-/** Como a mercadoria vai para a mochila: a coisa do Acervo inteira, ou a digitada só com o nome (empilha, para caber "2"). */
+/** Como a mercadoria vai para a mochila: a coisa do Acervo de agora, inteira, ou a digitada só com o nome (empilha, para caber "2"). */
 function mercadoriaParaDar(mercadoria: LojaItem, quantidade: number): ItemParaDar {
   const nome = cleanItemName(mercadoria.nome)
-  if (mercadoria.acervo !== undefined) return { ...mercadoria.acervo, nome }
+  const { acervo } = mercadoriaDeAgora(mercadoria)
+  if (acervo !== undefined) return { ...acervo, nome }
   return quantidade > 1 ? { nome, empilhavel: true } : { nome }
 }
 

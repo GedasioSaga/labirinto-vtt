@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { encaixarNosPostes, girosDosPostes, comGiros } from './fio'
+import type { Prop } from '../../types/map'
+import { createEmptyMap } from '../mapFactory'
+import { encaixarNosPostes, encaixaNumPoste, girosDosPostes, comGiros } from './fio'
+import { comOsFiosNosPostes } from './fiosComOsPostes'
 
 /** O FIO ESTICADO E OS POSTES (25/12/2026): o clique perto basta; a travessa cruza o fio e a ponta cai nela. */
 const G = 64
@@ -23,5 +26,21 @@ describe('o fio esticado e os postes', () => {
     const objetos = [poste('a', 1, 1, { rotation: 90 }), poste('b', 6, 1, { rotation: 90 })]
     const cliques = [{ x: 0.5 * G, y: 1.5 * G }, { x: 5.6 * G, y: 1.4 * G }]
     expect(encaixarNosPostes(cliques, objetos, G)).toEqual([1.13, 6.13].map((x) => ({ x: expect.closeTo(x * G), y: expect.closeTo(G) })))
+  })
+
+  it('o poste de rede elétrica da rua (28/12/2026) segura o fio igual: a ponta cai na travessa, e o fio vai junto quando ele anda', () => {
+    const deRede = [poste('a', 1, 1), poste('b', 6, 1)].map((p) => ({ ...p, mobilia: 'posteDeRede' }))
+    const cliques = [{ x: 1.2 * G, y: 0.9 * G }, { x: 5.8 * G, y: 1.1 * G }]
+    expect(encaixaNumPoste(cliques[0], deRede, G)).toBe(true)
+    const virados = comGiros(deRede, girosDosPostes(cliques, deRede, G))
+    const [de, ate] = encaixarNosPostes(cliques, virados, G)
+    expect([de, ate]).toEqual([1.13, 6.13].map((x) => ({ x: expect.closeTo(x * G), y: expect.closeTo(G) })))
+
+    const base = { src: '', linkedMapPath: null } as const
+    const fio: Prop = { ...base, id: 'fio', mobilia: 'fioEsticado', x: (de.x + ate.x) / 2, y: G, width: ate.x - de.x, height: G, tracado: [{ x: 0, y: 0.5 }, { x: 1, y: 0.5 }] }
+    const antes = { ...createEmptyMap('m', 'Rua', 20, 20, G), props: [...virados.map((p): Prop => ({ ...base, ...p, mobilia: 'posteDeRede' })), fio] }
+    const depois = comOsFiosNosPostes(antes, { ...antes, props: antes.props.map((p) => (p.id === 'b' ? { ...p, x: 9 * G } : p)) })
+    const novo = depois.props.find((p) => p.id === 'fio')
+    expect((novo?.x ?? 0) + (novo?.width ?? 0) / 2, 'a ponta foi com o poste').toBeGreaterThan(9 * G)
   })
 })

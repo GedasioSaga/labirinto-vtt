@@ -652,7 +652,9 @@ export interface LojaItem {
   estoque?: number
   /**
    * UMA PORTA PARA CRIAR ITEM (Fase 5 da melhoria geral): a coisa do Acervo
-   * que a mercadoria vende, copiada quando o mestre a escolheu. Vendida, chega
+   * que a mercadoria vende. A cópia de quando o mestre a escolheu é a reserva:
+   * enquanto a coisa está no Acervo, a banca mostra, cobra e entrega a de agora
+   * (`mercadoriaDeAgora`, `lib/loja.ts`). Vendida, chega
    * inteira na mochila (foto, pilha, `itemId`) pela regra do "Dar a…", e o
    * `preco` em número dela sai da bolsa de quem comprou. Ausente = mercadoria
    * digitada, como antes: só o nome, e o preço em texto não cobra nada.

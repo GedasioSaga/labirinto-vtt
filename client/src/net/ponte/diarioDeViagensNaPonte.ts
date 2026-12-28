@@ -5,7 +5,7 @@
  * pelo `net_send`. Saiu do `createHostBridge` (Fase 3).
  */
 import { addTravel, travelLogEntry, withoutTravel, type TravelLogEntry } from '../../lib/travelLog'
-import type { AppliedTransfer, HostResult, HostSession, HostWorld, PartesDoBroadcast } from '../hostSession'
+import type { AppliedTransfer, HostResult, HostSession, HostWorld, PartesDoBroadcast, VoltaDaViagem } from '../hostSession'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
 /**
@@ -51,10 +51,10 @@ export function criarDiarioDeViagensNaPonte(ctx: ContextoDoDiarioDeViagens) {
 
   /**
    * Devolve a ficha `tokenId` do jogador à casa `back` (`hostSession.returnPlayer`)
-   * e tira a linha `entryId` do diário (`null` = nenhuma). A volta é a
+   * e tira do diário as `linhas` das fichas que voltaram. A volta é a
    * correção de um engano, não viagem nova: não entra no diário.
    */
-  const returnAlong = (playerId: string, tokenId: string, back: { sceneId: string; x: number; y: number; size?: number }, entryId: string | null): boolean => {
+  const returnAlong = (playerId: string, tokenId: string, back: VoltaDaViagem, linhas: readonly TravelLogEntry[]): boolean => {
     const session = lerSessao()
     if (session === null) return false
     const result = session.returnPlayer(playerId, tokenId, back, world())
@@ -66,7 +66,9 @@ export function criarDiarioDeViagensNaPonte(ctx: ContextoDoDiarioDeViagens) {
       notifyPlayersIfChanged()
       return false
     }
-    if (entryId !== null) setTravelLog(withoutTravel(travelLog, entryId))
+    const voltaram = new Set([tokenId, ...(transfer.entourage ?? []).map((junta) => junta.tokenId)])
+    const desfeitas = linhas.filter((linha) => voltaram.has(linha.tokenId))
+    if (desfeitas.length > 0) setTravelLog(withoutTravel(travelLog, ...desfeitas.map((linha) => linha.id)))
     // Mesma ordem do "Mandar para…": ficha movida, `scene.changed`, e o snapshot da cena de volta.
     void dispatch(result)
     broadcastNow()

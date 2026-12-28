@@ -1,5 +1,5 @@
 import { distanciaEmCasas, type Casa } from './area'
-import type { MoverDoGolpe } from './combate'
+import type { MoverDoGolpe, TrechoDaFicha } from './combate'
 
 /**
  * O DESLOCAMENTO (kit magnético, docs/design/kit-magnetico/PLANO.md D6, E3): um caminho só para o empurrão do item,
@@ -144,4 +144,25 @@ export function naOrdemDoMover<T extends { tokenId: string }>(alvos: readonly T[
     return a.distancia === b.distancia ? a.indice - b.indice : (a.distancia - b.distancia) * sentido
   })
   return medidos.map((medido) => medido.alvo)
+}
+
+/** "bateu na parede: 10": a colisão de quem parou nela. */
+export const textoDaBatidaNaParede = (colisao: number): string => `bateu na parede: ${colisao}`
+
+/** Quem não anda por causa de uma parede escondida: o que o registro das jogadoras diz no lugar do motivo. */
+export const NAO_SAIU_DO_LUGAR = 'não saiu do lugar'
+
+/** O dono dos trechos que só o mestre lê (`TrechoDaFicha.de`): não é ficha de ninguém, então nenhuma jogadora os lê. */
+const SO_O_MESTRE = 'mestre'
+
+/**
+ * A PAREDE ESCONDIDA NO REGISTRO (28/12/2026): a ficha para na parede da sala secreta, mas o que as jogadoras leem não diz que há uma
+ * ali. `frase` é o que o deslocamento disse; `casas`, quanto andou; `colisao`, o dano da batida (0 = sem).
+ */
+export function trechosDaParedeEscondida(frase: string, casas: number, colisao = 0): TrechoDaFicha[] {
+  const publico = casas === 0 ? frase.replace(/não tinha (para onde|como) .*$/, NAO_SAIU_DO_LUGAR) : frase.replace(' (parede)', '')
+  return [
+    ...(publico === frase ? [] : [{ trecho: frase, publico, de: SO_O_MESTRE }]),
+    ...(colisao > 0 ? [{ trecho: textoDaBatidaNaParede(colisao), publico: '', de: SO_O_MESTRE }] : []),
+  ]
 }

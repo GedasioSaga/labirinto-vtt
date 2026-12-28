@@ -1,6 +1,7 @@
 import { congeladaPresaA } from '../../lib/congelar'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
 import { fichasNaCamadaDoJogador } from '../../lib/nevoa/escondidoDosJogadores'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { pisoDe } from '../../lib/pisos'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
 import { driverOf, vehicleCarrying, vehicleOf } from '../../lib/vehicle'
@@ -106,6 +107,8 @@ export interface ContextoDoVolante {
   statusOf: (playerId: string) => PlayerStatus
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   inPausedScene: (scene: HostScene) => boolean
+  /** O chão como a dona da ficha o tem na tela (`lib/nevoa/chegadaDela.ts`): a parede que ela não vê não segura a mão dela. */
+  chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token) => ChaoDaChegada
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
   /** O último recorte de cada jogadora: é dele que saem os nomes que ela conhece. */
   telaDoJogador: ReadonlyMap<string, MapData>
@@ -172,7 +175,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       if (aqui.sceneId === null || !dentro.has(aqui.sceneId)) continue
       const aPe = fichas.filter((t) => vehicleOf(t) === null)
       const comandos = aqui.map.props.filter((p) => p.comando === true)
-      const alcance = aPe.map((token) => ({ token, comando: comandos.find((prop) => alcancaAColheita(prop, token, aqui.map)) ?? null }))
+      const alcance = aPe.map((token) => ({ token, comando: comandos.find((prop) => alcancaAColheita(prop, token, ctx.chaoDeQuemChega(playerId, aqui.map, token).mapa)) ?? null }))
       const melhor = alcance.find((a) => a.comando !== null) ?? alcance[0]
       if (melhor !== undefined) return { playerId, lugar: 'dentro', veiculo, fora, aqui, ...melhor }
     }

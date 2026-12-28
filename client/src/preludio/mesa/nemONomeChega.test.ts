@@ -421,7 +421,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   world: (sala) => sala.mundo(),
   // O relógio da mesa de jogo recebe a função, e não o mapa pronto: ele só olha a cena quando há partida com tempo.
   mundo: (sala) => sala.mundo,
-  map: () => mapaPosto,
+  ...Object.fromEntries(['map', 'to'].map((nome) => [nome, () => mapaPosto])),
   clientId: () => 'c-ana',
   peca: () => CANHAO.id,
   tiroId: (sala) => sala.ids.at(-1) ?? '',
@@ -448,6 +448,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
   ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused', 'doMestre'].map((nome) => [nome, () => true])),
   ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
+  onde: () => ({ x: 225, y: 225 }),
   ...Object.fromEntries(['rangeCells', 'factor', 'versao', 'indice', 'lugar'].map((nome) => [nome, () => 1])),
   radius: () => 900,
   // Ausentes: o caminho mais aberto de cada método (sem hora marcada, sem ponto de encontro, sem opção).
@@ -830,10 +831,10 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
   expect(comAOutra).toContain('brilha no escuro')
   expect(onde(TEXTO_DO_VERBETE, comAOutra)).toBeNull()
 
-  // "Revelar o resto": o resumo chega, e o que o item é e faz volta para ele.
+  // "Revelar o resto": o resumo chega, e o que o cartão da banca conta do item volta para ele.
   await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, 'todos')), QUANDO))
   const inteiro = abrirSala().acabar()
-  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', ...Object.values(O_QUE_ELE_FAZ)]) expect(inteiro).toContain(chega)
+  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', O_QUE_ELE_FAZ.descricao, O_QUE_ELE_FAZ.efeitoResumo]) expect(inteiro).toContain(chega)
 
   // O arquivo de antes não tem o campo: a forma dele vai inteira, como sempre foi, e volta ao disco igual.
   const doDisco = { formato: 1, revelacoes: [alvoDoVerbete('vb-pessoa'), alvoDaForma('vb-pessoa', 'f')].map((alvo) => ({ alvo, para: 'todos', quando: QUANDO })) }

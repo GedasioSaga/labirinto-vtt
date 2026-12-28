@@ -14,9 +14,10 @@ export interface AcoesDaPeca {
   porNoCentro?: (item: ItemDoCatalogo) => void
 }
 
-/** Uma peça com o nome inteiro e onde ela está. A que não tem item no acervo não promete que abre; a que saiu dele fica apagada. */
-export function PecaNaLinha({ peca, acoes }: { peca: PecaNoAcervo; acoes: AcoesDaPeca }) {
+/** Uma peça com o nome inteiro e onde ela está; `de`: fora do puzzle dela (na busca), de qual ela é. A que não tem item no acervo não promete que abre; a que saiu dele fica apagada. */
+export function PecaNaLinha({ peca, de, acoes }: { peca: PecaNoAcervo; de?: string; acoes: AcoesDaPeca }) {
   const { item, nome } = peca
+  const onde = de === undefined ? ondeAPecaEsta(peca) : `${de}. ${ondeAPecaEsta(peca)}`
   const miolo = (
     <>
       <span className="pza-peca__foto">
@@ -24,7 +25,7 @@ export function PecaNaLinha({ peca, acoes }: { peca: PecaNoAcervo; acoes: AcoesD
       </span>
       <span className="pza-peca__texto">
         <span className="pza-peca__nome">{nome}</span>
-        <span className="pza-peca__onde">{ondeAPecaEsta(peca)}</span>
+        <span className="pza-peca__onde">{onde}</span>
       </span>
     </>
   )
@@ -35,7 +36,7 @@ export function PecaNaLinha({ peca, acoes }: { peca: PecaNoAcervo; acoes: AcoesD
       <button
         type="button"
         className="pza-peca__abrir"
-        aria-label={`Abrir ${nome}. ${ondeAPecaEsta(peca)}`}
+        aria-label={`Abrir ${nome}. ${onde}`}
         onPointerDown={(evento) => acoes.arrastar(evento, item)}
         // Sem isto o navegador arrasta a <img> e o nosso arrasto morre no caminho.
         onDragStart={(evento) => evento.preventDefault()}

@@ -6,7 +6,7 @@ import { MODELO_PADRAO } from '../../lib/camadas/padrao'
 import { visibleTokens } from '../../lib/layers'
 import { coresDosPinos, type PinosNoToque } from '../../lib/marcadorDeContinente'
 import { ehMovelDoChao } from '../../lib/mobilia'
-import { encaixaNumPoste, jeitoDoFio } from '../../lib/mobilia/fio'
+import { ehPosteDeFio, encaixaNumPoste, jeitoDoFio } from '../../lib/mobilia/fio'
 import { mapaDoPiso } from '../../lib/pisos'
 import { findSelectableAt } from '../../lib/selectionHitTest'
 import { vidasDaCena, type VidasDaCena } from '../../lib/vidaDaFicha'
@@ -143,7 +143,7 @@ export function criarConsultasDoMapa(ctx: ContextoDasConsultasDoMapa) {
     if (alvo?.kind !== 'prop') return false
     const tipoDoAlvo = map.props.find((p) => p.id === alvo.id)?.mobilia
     if (jeitoDoFio(tipoQueOCliquePoe() ?? undefined) === 'esticado') {
-      if (tipoDoAlvo === 'posteDeFio' || (jeitoDoFio(tipoDoAlvo) === 'esticado' && encaixaNumPoste(ponto, map.props, map.grid))) return false
+      if (ehPosteDeFio(tipoDoAlvo) || (jeitoDoFio(tipoDoAlvo) === 'esticado' && encaixaNumPoste(ponto, map.props, map.grid))) return false
     }
     return !ehMovelDoChao(tipoDoAlvo) || ehMovelDoChao(tipoQueOCliquePoe() ?? useMapStore.getState().mobiliaTipo)
   }

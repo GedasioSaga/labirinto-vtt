@@ -50,7 +50,8 @@ function welcomeOf(result: HostResult): string {
 }
 
 function snapshotDe(result: HostResult, clientId: string): Extract<HostMessage, { type: 'snapshot' }> {
-  const msg = result.outbound.find((o) => o.clientId === clientId)?.msg
+  // Pelo tipo: um recado (`ficha.semMarca`) pode ir na frente da tela.
+  const msg = result.outbound.find((o) => o.clientId === clientId && o.msg.type === 'snapshot')?.msg
   if (msg?.type !== 'snapshot') throw new Error(`esperava snapshot para ${clientId}`)
   return msg
 }
@@ -110,6 +111,7 @@ describe('hostSession: revelar ficha e zona oculta só para quem descobriu', () 
     s.setSecretReveal('zona-tapete', [])
     const r = s.broadcast(w)
     expect(fichasDe(r, 'c-ana')).not.toContain('sentinela')
+    expect(JSON.stringify(r.outbound)).not.toContain('nome-sentinela')
     expect(snapshotDe(r, 'c-ana').map.stairs).toEqual([])
     expect(snapshotDe(r, 'c-ana').concealed).toEqual([])
   })
