@@ -222,6 +222,7 @@
   background: var(--lb-gr-cartao-alto); box-shadow: var(--lb-shadow-float);
   transform-origin: top center;
 }
+/* A última linha fica cortada: é o que mostra que a lista rola. */
 .pr-hoje__achados-lista { max-height: 252px; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
 .pr-hoje__achado { display: flex; justify-content: space-between; gap: var(--lb-space-2); padding: 6px var(--lb-space-2); border-radius: var(--lb-radius-sm); cursor: pointer; }
 .pr-hoje__achado[aria-selected='true'] { background: var(--lb-gr-hover); }
