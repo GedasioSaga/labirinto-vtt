@@ -16,6 +16,11 @@ import type { MapData, Wall } from '../../types/map'
 const PARTES = 2
 /** A ponta da parede cresce isto, em casas: a fresta de desenho entre duas paredes não abre a casa. */
 const FOLGA_DA_PONTA = 0.04
+/**
+ * Quanto a parede anda para a direita antes da conta, em casinhas. A de 45 graus encaixada na grade passa pelo meio exato
+ * das casinhas, e cada meio em cima dela ligava os dois lados: a sala se lia como rua.
+ */
+const DESEMPATE = 1e-6
 /** Um cômodo maior que isto, em casas da grade, não é casa: é praça murada ou caverna. */
 export const MAIOR_COMODO_CASAS = 400
 /** A casa inteira (cômodos ligados por porta) até isto; maior que isso, cada cômodo conta sozinho (masmorra). */
@@ -59,9 +64,9 @@ function marcarParede(w: Wall, passo: number, colunas: number, linhas: number, l
   const sobra = (FOLGA_DA_PONTA * passo * PARTES) / comprimento
   const [dx, dy] = [w.x2 - w.x1, w.y2 - w.y1]
   // Em casinhas, com a beira de 1: o meio da casinha (c, l) fica em (c + 0,5, l + 0,5).
-  const ax = (w.x1 - dx * sobra) / passo + 1
+  const ax = (w.x1 - dx * sobra) / passo + 1 + DESEMPATE
   const ay = (w.y1 - dy * sobra) / passo + 1
-  const bx = (w.x2 + dx * sobra) / passo + 1
+  const bx = (w.x2 + dx * sobra) / passo + 1 + DESEMPATE
   const by = (w.y2 + dy * sobra) / passo + 1
   const [y0, y1] = [Math.min(ay, by), Math.max(ay, by)]
   for (let l = Math.max(0, Math.ceil(y0 - 0.5)); l < linhas && l + 0.5 < y1; l += 1) {
@@ -99,6 +104,23 @@ export function espacoDoPiso(map: Pick<MapData, 'walls' | 'grid' | 'width' | 'he
   return { piso, ...medida, leste, sul, portas }
 }
 
+/** A casinha é da beira de fora do mapa (a rua)? */
+export function naBeiraDeFora(e: Pick<EspacoDoPiso, 'colunas' | 'linhas'>, i: number): boolean {
+  const c = i % e.colunas
+  const l = Math.floor(i / e.colunas)
+  return c === 0 || l === 0 || c === e.colunas - 1 || l === e.linhas - 1
+}
+
+/** As casinhas ao lado de `de` sem parede no meio. `de` não pode ser da beira de fora: ela não tem as quatro. */
+export function casinhasAoLado(e: EspacoDoPiso, de: number): number[] {
+  const livres: number[] = []
+  if (e.leste[de] !== 1) livres.push(de + 1)
+  if (e.leste[de - 1] !== 1) livres.push(de - 1)
+  if (e.sul[de] !== 1) livres.push(de + e.colunas)
+  if (e.sul[de - e.colunas] !== 1) livres.push(de - e.colunas)
+  return livres
+}
+
 /** O cômodo de `inicio`: as casinhas até as paredes; `null` = aberto (chegou à rua) ou maior que `MAIOR_COMODO_CASAS`. */
 export function comodoFechado(e: EspacoDoPiso, inicio: number, maior = MAIOR_COMODO_CASAS): ReadonlySet<number> | null {
   if (inicio < 0) return null
@@ -107,17 +129,9 @@ export function comodoFechado(e: EspacoDoPiso, inicio: number, maior = MAIOR_COM
   const fila = [inicio]
   for (let i = 0; i < fila.length; i += 1) {
     const de = fila[i] ?? 0
-    const c = de % e.colunas
-    const l = Math.floor(de / e.colunas)
-    if (c === 0 || l === 0 || c === e.colunas - 1 || l === e.linhas - 1 || vistas.size > teto) return null
-    const vizinhas = [
-      e.leste[de] === 1 ? -1 : de + 1,
-      e.leste[de - 1] === 1 ? -1 : de - 1,
-      e.sul[de] === 1 ? -1 : de + e.colunas,
-      e.sul[de - e.colunas] === 1 ? -1 : de - e.colunas,
-    ]
-    for (const v of vizinhas) {
-      if (v < 0 || vistas.has(v)) continue
+    if (naBeiraDeFora(e, de) || vistas.size > teto) return null
+    for (const v of casinhasAoLado(e, de)) {
+      if (vistas.has(v)) continue
       vistas.add(v)
       fila.push(v)
     }

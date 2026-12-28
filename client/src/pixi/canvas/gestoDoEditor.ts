@@ -154,7 +154,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     guideReach,
     pontoComGrude,
   }
-  const { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, shapeDraftEnd, showDraftGuides, addRoomWithNesting } = criarRascunhoComGuia(contextoDoRascunhoComGuia)
+  const { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, shapeDraftEnd, showDraftGuides, addRoomWithNesting } = criarRascunhoComGuia(contextoDoRascunhoComGuia)
   const contextoDoAlvoDoClique: ContextoDoAlvoDoClique = {
     get camera() { return cena.camera },
     doPisoEmEdicao,
@@ -376,6 +376,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     startShapeDraft,
     draftPointWithGuides,
     strokeDraftEnd,
+    tracoDaParede,
     shapeDraftEnd,
     showDraftGuides,
     addRoomWithNesting,
