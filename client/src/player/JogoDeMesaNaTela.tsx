@@ -5,6 +5,7 @@ import { NOME_DO_JOGO, textoDoConfronto } from '../minigames/mesa/comum'
 import { EscolhaDoJogo } from '../minigames/mesa/EscolhaDoJogo'
 import { JanelaDoJogoDeMesa, type LanceDaJanela } from '../minigames/mesa/JanelaDoJogoDeMesa'
 import { jogosDaOferta, type MotivoDaRecusaDeMesa } from '../net/protocoloDoJogoDeMesa'
+import { EsperaDoPe } from './EsperaDoPe'
 import type { JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
 import { useVerbetesNaTela } from './verbetesNaTela'
 import { useFalasNovas, type ConversaNaPartida } from './seloDoChat'
@@ -101,6 +102,7 @@ export function JogoDeMesaNaTela({ jogo: j, eu, acoes, conversa }: { jogo: JogoD
       {partida !== undefined && <JanelaNaPagina key={`${partida.partida}-${j.aberturas}`} partida={partida} eu={eu} acoes={acoes} conversa={conversa} />}
       {(mesa !== undefined || convites.length > 0 || aviso !== undefined) && (
         <div className="pp-jogo-de-mesa-cartoes">
+          {(mesa !== undefined || convites.length > 0) && <EsperaDoPe>{convites.length > 0 ? 'O convite para jogar espera você reagir.' : 'Jogar nesta mesa: espera você reagir.'}</EsperaDoPe>}
           {aviso !== undefined && (
             <p key={aviso} className="pp-notice pp-notice--travel" role="status" aria-live="polite">
               {aviso}

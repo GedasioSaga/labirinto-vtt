@@ -61,9 +61,9 @@ export function blocosDaMidia(css: string, condicao: string): string[] {
   return blocos(css, `@media ${condicao} {`)
 }
 
-/** A lista de seletores de uma regra (`a,\n b {`) contém o seletor exato. */
+/** A lista de seletores de uma regra (`a,\n b {`) contém o seletor exato. A vírgula de dentro de um `:has(a, b)` não separa. */
 function temSeletor(seletores: string, seletor: string): boolean {
-  return seletores.split(',').some((um) => um.trim() === seletor)
+  return seletores.split(/,(?![^()]*\))/).some((um) => um.trim() === seletor)
 }
 
 function regrasDoBloco(bloco: string, seletor: string): Regra[] {

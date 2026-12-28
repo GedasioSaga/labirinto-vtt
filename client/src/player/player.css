@@ -1055,10 +1055,11 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
 .pp-batalha-menu {
   position: fixed;
   /* Tipos de habilidade F3: com lembrete de passiva, o menu começa abaixo dele (`--pp-lembretes-alto`, medido por `BatalhaDoJogador`). */
-  top: calc(
+  --pp-menu-topo: calc(
     max(calc(var(--pp-abaixo-da-barra) + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-topo, calc(12px + var(--pp-alarm-space, 0px))) + var(--pp-faixa-alto, 0px) + 12px)) +
       var(--pp-lembretes-alto, 0px)
   );
+  top: var(--pp-menu-topo);
   /* Termina acima do botão REAÇÃO (chão + 8 + 44 de toque + 12 de vão): a mira alta
      descia até o chão e o botão cobria o "Voltar Esc". */
   bottom: calc(var(--pp-chao, 12px) + 64px);
@@ -1080,6 +1081,8 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
  * como bloco). Com a vez dele esperando o contra-ataque de outra ficha, o menu da vez fica montado e escondido.
  */
 .pp-batalha-menu[data-contra='sim'] {
+  /* No meio também mora o cronômetro, embaixo da faixa da ordem: o contra-ataque começa abaixo dele. */
+  top: max(var(--pp-menu-topo), var(--pp-crono-fundo, 0px));
   right: calc(var(--pp-edge, 12px) + 12px);
   align-items: center;
 }
@@ -1250,8 +1253,15 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
   translate: calc(-50% + 5px) 0;
   z-index: 11;
   /* Painel do jogador (19/11/2026): a caixa não sobe além do fundo da faixa (`--pp-faixa-fundo`, de
-     player/lugarDaFaixa.ts), para o dano que chega, riscado na barra da carta, continuar à vista. */
-  max-height: min(calc(100% - 130px), calc(100% - var(--pp-chao, 12px) - 58px - var(--pp-faixa-fundo, 0px) - 12px));
+     player/lugarDaFaixa.ts), para o dano que chega, riscado na barra da carta, continuar à vista. Nem do pé do
+     cronômetro (com os 10 px da sombra), e guarda uma linha para cada um que espera acima dela (rodape.css). */
+  max-height: min(
+    calc(100% - 130px),
+    calc(
+      100% - var(--pp-chao, 12px) - 58px - max(calc(var(--pp-faixa-fundo, 0px) + 12px), calc(var(--pp-crono-fundo, 0px) + 10px)) - var(--pp-espera-da-troca, 0px) -
+        var(--pp-espera-da-mesa, 0px) - var(--pp-espera-do-aviso-da-mesa, 0px) - var(--pp-espera-do-teste, 0px)
+    )
+  );
   overflow-y: auto;
 }
 .pp-batalha-reacao > .bt-reacao {
@@ -6399,7 +6409,8 @@ button.pp-colecao__casa:focus-visible {
 .pp-note--secret {
   top: auto;
   bottom: 168px;
-  max-height: calc(100% - 180px - var(--pp-alarm-space, 0px));
+  /* A casa, o respiro com o filete (26 px) e 12 px até o alto; o que a pilha do pé subir (rodape.css) sai da altura. */
+  max-height: calc(100% - 206px - var(--pp-alarm-space, 0px) - var(--pp-pe-subida, 0px));
 }
 
 .pp-secret__form {
@@ -8662,14 +8673,15 @@ button.pp-colecao__casa:focus-visible {
 .pp-jogo-de-mesa-cartoes {
   position: fixed;
   left: 50%;
-  bottom: 16px;
+  bottom: calc(16px + var(--pp-avisos-sobem, 0px));
   z-index: 31;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
   width: min(420px, calc(100vw - 24px));
-  max-height: calc(100dvh - 32px);
+  /* Acima da oferta de troca e embaixo do teste secreto (rodape.css): o que eles tomam sai da altura, e ela rola. */
+  max-height: calc(100dvh - 32px - var(--pp-avisos-sobem, 0px) - var(--pp-pe-subida, 0px) - var(--pp-lugar-do-teste, 0px));
   overflow-y: auto;
   transform: translateX(-50%);
   pointer-events: none;

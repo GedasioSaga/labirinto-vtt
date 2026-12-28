@@ -1,3 +1,8 @@
+/* O alto do relógio: abaixo da faixa do alarme e, na batalha, da faixa da ordem (`lugarDaFaixa.ts`), que ele cobria. */
+:root {
+  --pp-crono-topo: max(calc(12px + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-fundo, 0px) + 8px));
+}
+
 /*
  * CRONÔMETRO na tela do jogador (`pagina/Cronometro.tsx`). No alto e ao centro,
  * abaixo da faixa do alarme quando ela existe. Não pega o toque: o mapa por
@@ -7,7 +12,7 @@
   --crono-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --crono-vermelho: #e2553f;
   position: fixed;
-  top: calc(12px + var(--pp-alarm-space, 0px));
+  top: var(--pp-crono-topo);
   left: 50%;
   z-index: 40;
   display: flex;
@@ -20,8 +25,8 @@
 
 /* Tela estreita: a barra do painel mora no alto à esquerda; o relógio desce para baixo dela. */
 @media (max-width: 720px) {
-  .crono-pilha {
-    top: calc(var(--pp-abaixo-da-barra, 77px) + var(--pp-alarm-space, 0px));
+  :root {
+    --pp-crono-topo: max(calc(var(--pp-abaixo-da-barra, 77px) + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-fundo, 0px) + 8px));
   }
 }
 
@@ -100,6 +105,31 @@ html:has(.crono-pilha) .pp-note {
     max(50%, calc(12px + 4px + var(--pp-painel-ocupa, 0px) + var(--crono-recado-meia))),
     calc(100% - 12px - var(--crono-recado-meia))
   );
+}
+
+/* Com a REAÇÃO aberta a altura é dela: as placas ficam lado a lado, cada uma numa linha só. */
+html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono-pilha {
+  flex-flow: row wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono {
+  flex-direction: row;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 12px;
+}
+html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono__numero {
+  font-size: 22px;
+}
+html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono-ampulheta {
+  width: 15px;
+  height: 20px;
+}
+html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono__frase {
+  margin: 0;
+  font-size: 14px;
 }
 
 .crono__parado {
