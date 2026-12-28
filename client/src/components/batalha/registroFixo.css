@@ -150,6 +150,24 @@
   border-top: 1px solid var(--lb-color-line);
   scrollbar-width: thin;
 }
+/* O aviso do Desfazer (B29): no pé, para não empurrar as linhas nem cobrir a frase do Ctrl+Z. Vazio, não ocupa nada. */
+.bt-registro-fixo__aviso {
+  flex: none;
+  margin: 0;
+}
+.bt-registro-fixo__aviso:not(:empty) {
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--lb-color-line);
+}
+.bt-registro-fixo__aviso > span {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.35;
+  color: var(--lb-color-parchment);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
 .bt-registro-fixo .bt-registro {
   gap: 9px;
   line-height: 1.35;

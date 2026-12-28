@@ -22,6 +22,8 @@ export interface RegistroFixoProps {
   lugar?: HTMLElement | null
   /** Mestre: o que o Ctrl+Z desfaz agora, a frase inteira. Ausente = aqui o Ctrl+Z não desfaz nada. */
   ctrlZ?: string | null
+  /** Mestre: o aviso do Desfazer, no pé do painel, onde não cobre nada; `''` = nenhum agora. Ausente = quem monta não tem avisos. */
+  aviso?: string
   onRecolher: () => void
   children: ReactNode
 }
@@ -32,7 +34,7 @@ function medirOFundo(painel: HTMLElement, faixa: HTMLElement): void {
   painel.style.setProperty('--bt-faixa-fundo', `${Math.round(faixa.getBoundingClientRect().bottom - alto)}px`)
 }
 
-export function RegistroFixo({ id, total, faixa, lugar, ctrlZ = null, onRecolher, children }: RegistroFixoProps) {
+export function RegistroFixo({ id, total, faixa, lugar, ctrlZ = null, aviso, onRecolher, children }: RegistroFixoProps) {
   const tituloId = useId()
   const listaId = useId()
   const painel = useRef<HTMLElement>(null)
@@ -76,6 +78,12 @@ export function RegistroFixo({ id, total, faixa, lugar, ctrlZ = null, onRecolher
       <div className="bt-registro-fixo__rolo" id={listaId}>
         {children}
       </div>
+      {/* Montado mesmo vazio: o leitor de tela só anuncia o texto que chega numa região que já existia. */}
+      {aviso !== undefined && (
+        <p className="bt-registro-fixo__aviso" role="status">
+          {aviso !== '' && <span>{aviso}</span>}
+        </p>
+      )}
     </aside>
   )
   return lugar === undefined ? conteudo : createPortal(conteudo, lugar)
