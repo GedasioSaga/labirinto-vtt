@@ -27,8 +27,8 @@ export function quantidadeDoDar(item: Pick<ItemParaDar, 'empilhavel'>, pedida: n
 
 /** Quantos do item a ficha tem: pelo `itemId` (todas as vagas) ou, sem ele, pelo nome. */
 export function quantosTem(personagem: Pick<Personagem, 'mochila'>, item: Pick<ItemParaDar, 'itemId' | 'nome'>): number {
-  // O "Item desconhecido" conta: quem lê a conta é o mestre.
-  const idDe = (vaga: NonNullable<Personagem['mochila']>[number]) => vaga.itemId ?? vaga.doVerbete?.guardado?.itemId
+  // O "Item desconhecido" conta, e o que o mestre chama de outro jeito também: quem lê a conta é ele.
+  const idDe = (vaga: NonNullable<Personagem['mochila']>[number]) => vaga.itemId ?? vaga.doVerbete?.guardado?.itemId ?? vaga.doVerbete?.solto?.peca
   const mesma = (vaga: NonNullable<Personagem['mochila']>[number]) => (item.itemId !== undefined ? idDe(vaga) === item.itemId : idDe(vaga) === undefined && vaga.nome === item.nome)
   return (personagem.mochila ?? []).reduce((soma, vaga) => (mesma(vaga) ? soma + quantidadeDe(vaga) : soma), 0)
 }

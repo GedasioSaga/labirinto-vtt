@@ -7,7 +7,7 @@ import { efeitosDasFormasLigadas } from './transformacao'
 import type { CombateDoPersonagem, SeloDaBatalha } from './combate'
 import { nomesDosSelos, retratoDoDono } from './requisitos/montar'
 import type { TurnosDaCena } from './turnos'
-import { comportamentoDoSelo, regrasDoSelo } from './condicoes'
+import { danoRecebidoDoSelo, regrasDoSelo } from './condicoes'
 import { NOMES_DOS_TIPOS_DE_DANO, type TipoDoGolpe } from '../condicoes/modelo'
 
 /**
@@ -79,8 +79,8 @@ export function reducoesDoDanoNaCena(personagem: Personagem, sistema: SistemaDeR
   return reducoesDoDano(personagem, sistema, turnos.combate?.[personagem.id], nomesDosSelos(turnos.selos, tokenId), turnos)
 }
 
-/** O selo como o dano o lê: de quem é, o nome, a regra própria e, no host, a congelada da condição. */
-export type SeloQueMexeNoDano = Pick<SeloDaBatalha, 'tokenId' | 'nome'> & Partial<Pick<SeloDaBatalha, 'regra' | 'regras'>>
+/** O selo como o dano o lê: de quem é, o nome, a regra própria e, no host, a congelada da condição e o "só o nome". */
+export type SeloQueMexeNoDano = Pick<SeloDaBatalha, 'tokenId' | 'nome'> & Partial<Pick<SeloDaBatalha, 'regra' | 'regras' | 'semRegra'>>
 
 /**
  * Fase 5 (SISTEMA.md, `regra.danoRecebido` do selo montado): o selo de quem
@@ -92,8 +92,7 @@ export type SeloQueMexeNoDano = Pick<SeloDaBatalha, 'tokenId' | 'nome'> & Partia
 export function reducoesDosSelos(selos: readonly SeloQueMexeNoDano[] | undefined, tokenId: string, tipos?: readonly TipoDoGolpe[]): ReducaoDoDano[] {
   return (selos ?? []).flatMap((selo) => {
     if (selo.tokenId !== tokenId) return []
-    // Rework das condições (D2, D3): a regra própria do selo; sem ela e sem a congelada, a da de fábrica pelo nome (Vulnerável: +25%).
-    const recebido = selo.regra?.danoRecebido ?? (selo.regra === undefined && selo.regras === undefined ? comportamentoDoSelo(selo.nome)?.danoRecebido : undefined) ?? 0
+    const recebido = danoRecebidoDoSelo(selo)
     // E3: o dano de um tipo só (Congelado: Impacto +50%), quando o golpe é daquele tipo (o golpe sem tipo é "qualquer": não pega).
     const doTipo = (regrasDoSelo(selo)?.danoPorTipo ?? []).filter((porTipo) => (tipos ?? []).includes(porTipo.tipo))
     const reducoes: ReducaoDoDano[] = recebido === 0 ? [] : [{ nome: selo.nome, porcento: -recebido }]

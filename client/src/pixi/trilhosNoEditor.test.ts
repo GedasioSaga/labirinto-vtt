@@ -1,13 +1,22 @@
-import { Graphics } from 'pixi.js'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { AlphaFilter, Graphics, Texture, type Container } from 'pixi.js'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { createEmptyMap } from '../lib/mapFactory'
 import { useFerramentaDosTrilhos } from '../stores/ferramentaDosTrilhos'
 import { useMapStore } from '../stores/mapStore'
+import { mudarTipoEBitola } from '../stores/mudarOsTrilhos'
+import { useToastStore } from '../stores/toastStore'
 import type { RegionPoint, Trilho } from '../types/map'
 import { linhaDoTrilho, lugarNaLinha, sDaPos } from '../regras/ferrovia/linha'
 import { malhaDosTrilhos } from '../regras/ferrovia/malha'
+import { criarTrilhosNoMapa } from './ferrovia/trilhosNoMapa'
 import { criarGestoDosTrilhos, type GestoDosTrilhos } from './trilhosNoEditor'
+
+// Sem tela de pintar no jsdom: as peças ficam brancas, e o lugar delas é o que se confere.
+vi.mock('./ferrovia/atlasDosTrilhos', async (doArquivo) => ({
+  ...(await doArquivo<typeof import('./ferrovia/atlasDosTrilhos')>()),
+  pegarPinturas: () => ({ pinturas: { pecas: Texture.WHITE, brita: () => Texture.WHITE, laje: () => Texture.WHITE }, largar: () => undefined }),
+}))
 
 const G = 40
 const casa = (x: number, y: number): RegionPoint => ({ x: x * G, y: y * G })
@@ -47,7 +56,7 @@ beforeEach(() => {
     concealZones: [{ id: 'z', name: 'Z', points: quadro(23, 6, 29, 14), revealed: false }],
   })
   useMapStore.setState({ activeTool: 'trilhos', camera: { x: 0, y: 0, scale: 1 } })
-  useFerramentaDosTrilhos.setState({ modo: 'desenhar', traco: 'mao', tipo: 'carga', bitola: 1.4, suavidade: 50, ponteSozinha: true, escolhido: null })
+  useFerramentaDosTrilhos.setState({ modo: 'desenhar', traco: 'mao', tipo: 'carga', bitola: 1.4, suavidade: 50, ponteSozinha: true, mudarAsLigadas: true, escolhido: null })
   avisos = []
   previas = []
   rascunho = new Graphics()
@@ -147,5 +156,60 @@ describe('a ferramenta Trilhos', () => {
     rascunho.clear().circle(0, 0, 5).fill({ color: 0 })
     gesto.redesenhar()
     expect(rascunho.context.instructions).toHaveLength(1)
+  })
+
+  it('ponto a ponto o clique escolhe e o seguinte puxa o ramal, a bitola muda as ligadas ou avisa, e a oculta aparece a 50%', () => {
+    const reta = (id: string, y: number): Trilho => ({ id, pontos: Array.from({ length: 29 }, (_, i) => casa(2 + i, y)), tipo: 'carga', bitola: 1.4 })
+    useMapStore.getState().trocarTrilhos(() => [reta('baixo', 16), reta('cima', 4)])
+    useFerramentaDosTrilhos.setState({ traco: 'pontos', escolhido: 'baixo' })
+    const clicar = (p: RegionPoint): void => {
+      gesto.comecar(p, false)
+      gesto.soltar(p, false)
+    }
+
+    // O duplo clique na linha só a escolhe: o segundo toque não vira um ponto solto.
+    clicar(casa(10, 4))
+    clicar(casa(10, 4))
+    expect.soft(useFerramentaDosTrilhos.getState().escolhido).toBe('cima')
+    expect.soft(gesto.pontosDoTracado()).toBe(0)
+    expect.soft(avisos).toEqual([])
+    gesto.cancelar()
+    for (const p of [casa(10, 4), casa(14, 5), casa(18, 8), casa(22, 12)]) clicar(p)
+    gesto.terminar()
+    const ramal = trilhos().find((t) => t.id !== 'cima' && t.id !== 'baixo')
+    const ligacoes = (): string[][] => malhaDosTrilhos(trilhos(), G).desvios.map((d) => [d.ramo, d.principal])
+    expect.soft(ligacoes()).toEqual([[ramal?.id, 'cima']])
+
+    // Um passo só do desfazer muda as duas; com a chave desligada, a ligação se perde com aviso.
+    const cima = trilhos().find((t) => t.id === 'cima')
+    if (cima === undefined || ramal === undefined) throw new Error('sem ramal')
+    const bitolas = (): number[] => trilhos().map((t) => t.bitola)
+    mudarTipoEBitola(cima, { bitola: 1.2 })
+    expect.soft(bitolas()).toEqual([1.4, 1.2, 1.2])
+    expect.soft(ligacoes()).toHaveLength(1)
+    useMapStore.getState().undo()
+    expect.soft(bitolas()).toEqual([1.4, 1.4, 1.4])
+    useFerramentaDosTrilhos.setState({ mudarAsLigadas: false })
+    mudarTipoEBitola(cima, { bitola: 1.2 })
+    expect.soft(ligacoes()).toHaveLength(0)
+    expect.soft(useToastStore.getState().toasts.filter((t) => t.text.includes('se soltou'))).toHaveLength(1)
+    useMapStore.getState().undo()
+
+    // A oculta mora à parte, com um filtro só: a opacidade em cada camada somaria, e ela quase não clarearia. A visível não muda.
+    const { camada, ajustarAVista } = criarTrilhosNoMapa({ el: document.createElement('div') })
+    ajustarAVista(null)
+    const ocultas = (): Container | null => camada.getChildByLabel('trilhos-ocultos', true)
+    expect.soft(ocultas()).toBeNull()
+    useMapStore.getState().mudarTrilho(ramal.id, { secret: true })
+    const [filtro] = [ocultas()?.filters ?? []].flat()
+    expect.soft(filtro instanceof AlphaFilter ? filtro.alpha : null).toBe(0.5)
+    const caixa = ocultas()?.getLocalBounds()
+    expect.soft(caixa?.minX).toBeGreaterThan(8 * G)
+    expect.soft(caixa?.maxX).toBeLessThan(26 * G)
+    const pecas = camada.getChildrenByLabel('trilhos-pecas', true)
+    expect.soft(pecas.map((p) => p.filters ?? [])).toEqual([[], []])
+    useMapStore.getState().undo()
+    expect.soft(ocultas()).toBeNull()
+    camada.destroy({ children: true })
   })
 })

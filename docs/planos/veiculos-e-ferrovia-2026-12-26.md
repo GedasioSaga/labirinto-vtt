@@ -124,7 +124,7 @@ Quem pilota aparece para os de dentro só como um nome no leme ("Bia no leme"), 
 
 - **FEITO em 28/12/2026 (flecha dos trilhos), e o que mudou do plano. DECISÕES DO CLAUDE:**
   - **Lista própria (`MapData.trilhos`) em vez de objeto traçado.** O objeto traçado repete uma peça por cima do traço, vai com o traço inteiro para a jogadora, cobra a conta dos móveis a cada edição e tem teto de pontos menor que uma linha de 200 casas. Seleção, cópia, piso, cadeado, desfazer e "Oculto para jogadores" vieram pela tabela dos tipos do editor.
-  - **A bitola é da linha, de 0,5 a 2 casas**; de fábrica, 1,4 na carga, 1,1 no metrô e 0,6 na mina. O raio pedido sai da bitola (`raioPedido`); com o trem na mesa, passa a sair do maior vagão.
+  - **A bitola é da linha, de 0,5 a 2 casas**; de fábrica, 1,4 na carga, 1,1 no metrô e 0,6 na mina. O raio pedido sai da bitola (`raioPedido`); com um trem na linha, sai do maior vagão dele (`raioPedidoNaLinha`: 13,5 casas para a locomotiva de 10).
   - **Ponte e túnel são trechos da linha**, medidos nos pontos dela. A ponte nasce sozinha sobre a água e o abismo que os jogadores podem conhecer.
   - **O que o trem lê:** `linhaDoTrilho` (o lugar e o rumo a cada distância), `malhaDosTrilhos` (emenda, desvio, cruzamento) e `jeitoNaPos` (chão, ponte ou túnel), tudo em `client/src/regras/ferrovia/`.
   - **Falta:** para onde o desvio aponta, sinal e cancela. Só fazem sentido com o trem.

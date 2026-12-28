@@ -2,7 +2,6 @@ import { valorDoRank } from '../ajusteDaFicha'
 import type { CartaoDaFicha, Personagem } from '../personagem'
 import { rankDoValor, type SistemaDeRpg } from '../sistemaDeRpg'
 import {
-  DANO_MAX,
   partesDoBonus,
   valorComAsPartes,
   type AlvoDoGolpe,
@@ -13,11 +12,12 @@ import {
   type SeloDaBatalha,
 } from './combate'
 import { pedidoDaMarca, textoDoPedidoDaMarca, type ComoPagaAMarca, type PedidoDaMarca } from './comoMarca'
-import { comportamentoDoSelo, regrasDoSelo } from './condicoes'
+import { comportamentoDoSelo, regrasDoSelo, type SeloPeloNome } from './condicoes'
 import { desviaComDesvantagem } from '../condicoes/fabrica'
 import { chaveDaCondicao } from '../condicoes/modelo'
 import { normalizar } from './formula'
 import { CAMPO_DO_CUSTO, tecnicasDe } from './leituraDaFicha'
+import { danoComAMarca } from './reacao'
 import type { Reversao } from './registro'
 import { cartaoMontado, pecasDoCartao } from './mecanica/leitura'
 import { atributoNoMotor, nomeDoAtributoDaPeca } from './mecanica/pecas'
@@ -167,12 +167,22 @@ export function passivaDaMarca(personagem: Personagem, sistema: SistemaDeRpg): {
  * Rework das condições (E3, a marca pela condição): a Marca da de fábrica pelo nome (o "Marcado" posto à mão,
  * a batalha salva antes, o Worker antes do deploy), só no selo sem o campo e sem a regra congelada (D2).
  */
-function marcaPeloNome(selo: SeloDaBatalha): { vezes?: number; fica?: true } | undefined {
+function marcaPeloNome(selo: SeloQueMarca): { vezes?: number; fica?: true } | undefined {
   return selo.marca === undefined && selo.regras === undefined ? comportamentoDoSelo(selo.nome)?.marca : undefined
 }
 
+/** O selo como a marca o lê: o do host, ou o da tela de quem joga (o nome e, na criada do mestre, a marca dela). */
+export type SeloQueMarca = SeloPeloNome & Partial<Pick<SeloDaBatalha, 'marca' | 'marcaVezes' | 'marcaDe' | 'marcaSo'>>
+
+/** B33: por quanto este selo multiplica o golpe que o aproveita, e que golpe é esse (`marcaValeNoGolpe`); `null` = não é marca. */
+export function multiplicadorDaMarca(selo: SeloQueMarca): ({ vezes: number } & Pick<SeloQueMarca, 'marcaDe' | 'marcaSo'>) | null {
+  if (selo.marca !== true && marcaPeloNome(selo) === undefined) return null
+  const { marcaDe, marcaSo } = selo
+  return { vezes: vezesDaMarca(selo), ...(marcaDe === undefined ? {} : { marcaDe }), ...(marcaSo === undefined ? {} : { marcaSo }) }
+}
+
 /** O multiplicador do dano da marca: o do selo, o da de fábrica pelo nome, senão o dobro. */
-export function vezesDaMarca(marca: SeloDaBatalha): number {
+export function vezesDaMarca(marca: SeloQueMarca): number {
   return marca.marcaVezes ?? marcaPeloNome(marca)?.vezes ?? MULTIPLICADOR_DA_MARCA
 }
 
@@ -321,7 +331,7 @@ export function acertoNaMarca(turnos: TurnosDaCena, golpe: GolpeDaBatalha, alvo:
   if (marca !== undefined && vale && alvo.dano !== null) {
     const vezes = vezesDaMarca(marca)
     // O registro diz o multiplicador certo ("marca ×3"): `marcaVezes` só quando não é o ×2 de sempre.
-    novoAlvo = { ...alvo, danoFinal: Math.min(DANO_MAX, alvo.danoFinal * vezes), marcado: true, ...(vezes === MULTIPLICADOR_DA_MARCA ? {} : { marcaVezes: vezes }) }
+    novoAlvo = { ...alvo, danoFinal: danoComAMarca(alvo.danoFinal, vezes), marcado: true, ...(vezes === MULTIPLICADOR_DA_MARCA ? {} : { marcaVezes: vezes }) }
     // D10: a marca que fica (não "some") continua até acabar os turnos.
     if (!marcaQueFica(marca)) {
       novos = { ...novos, selos: (novos.selos ?? []).filter((selo) => selo.id !== marca.id) }

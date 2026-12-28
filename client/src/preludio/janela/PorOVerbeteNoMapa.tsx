@@ -4,9 +4,10 @@ import { fichaMinima } from '../../lib/livros/combate'
 import { PERSONAGEM_NOME_MAX } from '../../net/protocoloDoPersonagem'
 import { campanhaComPastaDoVerbete, campanhaParaLigar, descricaoDoNpc, imagemDaForma } from '../../lib/preparo/doVerbeteParaOMapa'
 import { fichaDeMesmoNome } from '../../lib/preparo/fichaDoVerbete'
-import { campanhaDoVerbeteNaMesa, montarPreludioDaMesa } from '../../lib/preparo/preludioDaMesa'
-import { alvoDoVerbete } from '../../lib/preparo/revelado'
-import { soONome } from '../../regras/reveladoNoPino'
+import { oQueVaiATodos } from '../../lib/preparo/mostrarOVerbete'
+import { campanhaDoVerbeteNaMesa, montarPreludioDaMesa, mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
+import { revelacoesPorAlvo } from '../../lib/preparo/revelado'
+import { soONome, soVaiONome } from '../../regras/reveladoNoPino'
 import type { TipoDePersonagem } from '../../lib/personagem'
 import type { Forma, LigaFicha, Verbete } from '../../lib/preparo/tipos'
 import { LigarCampanhaAPasta } from '../campanhas/LigarCampanhaAPasta'
@@ -59,6 +60,7 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   const [avisoLocal, setAvisoLocal] = useState<string | null>(null)
   const tituloId = useId()
   const escolhasId = useId()
+  const oQueVaiId = useId()
   const como = COMO_DO_TIPO[verbete.tipo]
   const minha = pondo !== null && pondo.fonte.verbeteId === verbete.id
   const tipos = useTiposDasFichasLigadas(useMemo(() => [verbete], [verbete]))
@@ -80,6 +82,10 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   const nomeOculto =
     como !== 'lugar' && tipoDaFicha !== 'jogador' && montarPreludioDaMesa({ campanhaId: campanhaDoNome, verbetes, revelados, imagemDe: () => null }).quemLe(soONome(verbete.id)) !== 'todos'
 
+  /** A linha do botão de revelar, só com a pergunta aberta; vazia = não há onde revelar. */
+  const vaiComONome = perguntando === null || doNome === undefined ? '' : oQueVaiATodos([soONome(verbete.id)], () => revelacoesPorAlvo(doNome.revelado), verbetes)
+  const soONomeVai = vaiComONome === '' || soVaiONome(vaiComONome)
+
   const por = (ligacao: LigaFicha | null) => {
     setPerguntando(null)
     void porVerbeteNoMapa(fonte, como, ligacao)
@@ -92,7 +98,7 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
   }
   const revelarEPor = async (ligacao: LigaFicha | null) => {
     if (campanhaDoNome === null || doNome?.revelado == null || doNome.soLeitura !== null) return
-    await revelar(campanhaDoNome, [{ alvo: alvoDoVerbete(verbete.id), para: 'todos' }])
+    await revelar(campanhaDoNome, mudancasParaRevelar([soONome(verbete.id)], revelacoesPorAlvo(doNome.revelado), verbetes))
     por(ligacao)
   }
 
@@ -188,11 +194,16 @@ export function PorOVerbeteNoMapa({ verbete, forma }: { verbete: Verbete; forma:
               Os jogadores ainda não conhecem este nome. {como === 'item' ? 'Sem ele, leem “Item desconhecido”.' : 'Sem ele, o token fica sem nome para eles.'}
               {campanhaDoNome === null ? ' Para poder revelar, marque uma campanha no verbete.' : ' Quando você revelar o verbete, o nome aparece sozinho.'}
             </p>
+            {vaiComONome !== '' && (
+              <p id={oQueVaiId} className="pr-por__motivo">
+                Se você revelar, vai: {vaiComONome}.{como === 'item' && soONomeVai ? ' A descrição, a imagem e o que ele faz continuam com você.' : ''}
+              </p>
+            )}
             <button type="button" className="gr-bt gr-bt--primario gr-bt--p" autoFocus onClick={() => por(perguntando.ficha)}>
               Pôr sem nome
             </button>
-            <button type="button" className="gr-bt gr-bt--p" disabled={doNome?.revelado == null || doNome.soLeitura !== null} onClick={() => void revelarEPor(perguntando.ficha)}>
-              Revelar o nome e pôr
+            <button type="button" className="gr-bt gr-bt--p" aria-describedby={vaiComONome === '' ? undefined : oQueVaiId} disabled={doNome?.revelado == null || doNome.soLeitura !== null} onClick={() => void revelarEPor(perguntando.ficha)}>
+              {soONomeVai ? 'Revelar o nome e pôr' : 'Revelar e pôr'}
             </button>
             <button type="button" className="gr-bt gr-bt--fantasma gr-bt--p" onClick={() => setPerguntando(null)}>
               Cancelar

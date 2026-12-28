@@ -21,9 +21,11 @@ interface EstadoDoPreludioNaMesa {
    * não lido.
    */
   revelar: ((fontes: readonly LigacaoComVerbete[]) => Promise<string | null>) | null
+  /** O que todos passam a ler se o mestre revelar estas fontes agora ("nome, retrato, História"); vazio = nada, ou não há onde revelar. Nula junto com `revelar`. */
+  oQueVai: ((fontes: readonly LigacaoComVerbete[]) => string) | null
 }
 
-export const usePreludioNaMesa = create<EstadoDoPreludioNaMesa>()(() => ({ mesa: null, campanhaId: null, sala: false, revelar: null }))
+export const usePreludioNaMesa = create<EstadoDoPreludioNaMesa>()(() => ({ mesa: null, campanhaId: null, sala: false, revelar: null, oQueVai: null }))
 
 const ESPERA_DO_PRELUDIO_MS = 10_000
 const NAO_VEEM = 'Os jogadores ainda não veem o texto. Revelar?'
@@ -41,24 +43,25 @@ function fraseDoOculto(mesa: PreludioDaMesa, fontes: readonly LigacaoComVerbete[
 /** Uma pergunta por vez: a seguinte toma o lugar da anterior. */
 let pararDeOlhar = (): void => undefined
 
-/** Revela e diz como foi. */
+/** Revela, e diz como foi e o que os jogadores passaram a ler. */
 export async function revelarPeloMapa(fontes: readonly LigacaoComVerbete[]): Promise<boolean> {
-  const { revelar } = usePreludioNaMesa.getState()
+  const { revelar, oQueVai } = usePreludioNaMesa.getState()
+  const partes = oQueVai?.(fontes) ?? ''
   const motivo = revelar === null ? 'O Prelúdio ainda não foi lido nesta janela.' : await revelar(fontes)
-  useToastStore.getState().push(motivo === null ? 'info' : 'error', motivo ?? 'Revelado aos jogadores.')
+  useToastStore.getState().push(motivo === null ? 'info' : 'error', motivo ?? (partes === '' ? 'Revelado aos jogadores.' : `Revelado aos jogadores: ${partes}.`))
   return motivo === null
 }
 
 /**
  * O texto que o mestre pôs no mapa, ou mandou ler, está oculto a todos ou a
- * parte da mesa: o aviso com o botão ali. `depois` roda se ele revelar (o "Ler
- * agora" que esbarrou no oculto segue sozinho). Devolve a frase; `null` = todos
- * já leem, ou não dá para saber.
+ * parte da mesa: o aviso com o botão ali, que diz o que vai. `depois` roda se
+ * ele revelar (o "Ler agora" que esbarrou no oculto segue sozinho). Devolve a
+ * frase; `null` = todos já leem, ou não dá para saber.
  */
 export function perguntarSeRevela(fontes: readonly LigacaoComVerbete[], depois?: () => void): string | null {
   pararDeOlhar()
   if (fontes.length === 0) return null
-  const { mesa } = usePreludioNaMesa.getState()
+  const { mesa, oQueVai } = usePreludioNaMesa.getState()
   if (mesa === null) {
     // O primeiro pino do Prelúdio deste mapa: o Prelúdio está sendo lido agora, e a pergunta sai quando ele chegar.
     const parar = usePreludioNaMesa.subscribe((estado) => {
@@ -80,7 +83,9 @@ export function perguntarSeRevela(fontes: readonly LigacaoComVerbete[], depois?:
     push('error', SEM_CAMPANHA)
     return SEM_CAMPANHA
   }
-  const aviso = push('info', frase, null, {
+  const partes = oQueVai?.(fontes) ?? ''
+  const pergunta = partes === '' ? frase : `${frase} Vai: ${partes}.`
+  const aviso = push('info', pergunta, null, {
     chave: 'texto-oculto-do-preludio',
     actions: [
       {
@@ -98,5 +103,5 @@ export function perguntarSeRevela(fontes: readonly LigacaoComVerbete[], depois?:
     pararDeOlhar()
     dismiss(aviso)
   })
-  return frase
+  return pergunta
 }

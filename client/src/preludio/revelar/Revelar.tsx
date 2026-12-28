@@ -2,8 +2,9 @@ import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { Pop } from '../../components/grimorio/Pop'
 import { classes } from '../../components/grimorio/comum'
+import { oQueChega, oQueFaltaChegar, partesEmTexto } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, paraNormal, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, mudancaDoNome, paraDe, paraNormal, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
 import type { AlvoDaRevelacao, Campanha, Forma, Revelacao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
@@ -152,6 +153,10 @@ interface ControleDeRevelacaoProps {
   readonly pequeno?: boolean
   /** Outros alvos que mudam junto (a página: as formas e as seções comuns dela). */
   readonly junto?: readonly AlvoDaRevelacao[]
+  /** Como o próprio `alvo` se revela (o verbete vai só com o nome); ausente = inteiro. */
+  readonly mudancaDoAlvo?: (para: ParaQuem) => MudancaDeRevelacao
+  /** O alvo é a forma de um item: no mapa e na mochila vai mais do que ela mostra. */
+  readonly doItem?: boolean
   /** O verbete ou a forma de cima ainda está oculto: o estado fica tracejado e o pop avisa. */
   readonly acimaOculto?: string | null
   /** Bloqueio desta parte; vence o da campanha. */
@@ -175,6 +180,8 @@ export function ControleDeRevelacao({
   feminino = false,
   pequeno = false,
   junto = [],
+  mudancaDoAlvo,
+  doItem = false,
   acimaOculto = null,
   bloqueio = null,
   extra,
@@ -195,6 +202,7 @@ export function ControleDeRevelacao({
   /** Trocar quem vê não solta o que ainda não foi mostrado: marcar mais uma conta levaria o resumo junto. */
   const comNovoPublico = (outro: AlvoDaRevelacao, novo: ParaQuem | null): MudancaDeRevelacao[] => {
     if (novo === null) return [{ alvo: outro, para: null }]
+    if (outro === alvo && mudancaDoAlvo !== undefined) return [mudancaDoAlvo(novo)]
     if (soNomeERetrato(revelacoes.porAlvo, outro)) return [{ alvo: outro, para: novo, so: 'nomeERetrato' }]
     return soOTitulo && paraDe(revelacoes.porAlvo, outro) === null ? [] : [{ alvo: outro, para: novo }]
   }
@@ -273,11 +281,12 @@ export function ControleDeRevelacao({
                 </ul>
               )}
               <p className="pr-revelar-pop__explica">{soORetrato ? 'Por enquanto o jogador só vê o nome do verbete e o retrato.' : soOTitulo ? 'Por enquanto o jogador só vê o título.' : explica}</p>
+              {doItem && <p className="pr-revelar-pop__explica">Com a forma inteira, vão também a descrição e o que o item faz, no mapa e na mochila.</p>}
               <QuandoChega campanhaId={campanhaId} className="pr-revelar-pop__explica" />
               {acimaOculto !== null && <p className="pr-revelar-pop__explica pr-revelar-pop__espera">{acimaOculto}</p>}
               {soORetrato && (
-                <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" onClick={mostrarORestoDaForma}>
-                  Mostrar também o resumo e a galeria
+                <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" title={explica} onClick={mostrarORestoDaForma}>
+                  Mostrar também o resumo
                 </button>
               )}
               {para !== null && extra?.(para)}
@@ -311,6 +320,7 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
   const aviso = usePreludio((estado) => estado.avisoDoRevelado)
   const dispensarAviso = usePreludio((estado) => estado.dispensarAvisoDoRevelado)
   const [vendo, setVendo] = useState(false)
+  const asPartesId = useId()
   const { campanhaId } = campanha
   const comuns = forma.secoes.filter((secao) => !secao.segredo)
   const junto = documento
@@ -338,7 +348,12 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
       alvos.map((alvo) => ({ alvo, para })),
     )
   }
-  const revelarAsPartes = (para: ParaQuem) => revelarJunto([alvoDaForma(verbete.id, forma.id), ...comuns.map((secao) => alvoDaSecao(verbete.id, forma.id, secao.id))], para)
+  const asPartes = [alvoDaForma(verbete.id, forma.id), ...comuns.map((secao) => alvoDaSecao(verbete.id, forma.id, secao.id))]
+  /** O que o "Igual para" leva a mais; vazio = nada de novo. */
+  const vaiNasPartes = (para: ParaQuem) => partesEmTexto(oQueFaltaChegar(verbete, revelacoes.porAlvo, asPartes.map((alvo) => ({ alvo, para }))))
+  const mudarONome = (para: ParaQuem) => mudancaDoNome(revelacoes.porAlvo, verbete, para)
+  // Só o nome vai, e com ele o que já estava revelado e esperava o verbete: a linha sai do mesmo pacote do jogador.
+  const comONome = documento ? '' : partesEmTexto(oQueChega(verbete, revelacoes.porAlvo, paraDaPagina === null ? [mudarONome('todos')] : []))
 
   return (
     <div className="pr-revelar" role="group" aria-label="Revelar aos jogadores">
@@ -350,8 +365,11 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
         explica={
           documento
             ? 'O jogador lê a página inteira, menos os blocos e as seções de segredo.'
-            : 'O jogador vê o nome e o tipo. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.'
+            : paraDaPagina === null
+              ? `Vai: ${comONome}. A forma e cada seção se revelam no botão delas.`
+              : `Eles veem: ${comONome}. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.`
         }
+        mudancaDoAlvo={documento ? undefined : mudarONome}
         feminino={documento}
         junto={junto}
         acimaOculto={atrasados.length > 0 && !soOTitulo ? 'Parte do texto desta página ainda está oculta: foi começada depois de a página ser revelada.' : null}
@@ -365,11 +383,21 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
                     {soOTitulo ? 'Mostrar também o texto' : 'Incluir o texto novo'}
                   </button>
                 )
-            : (para) => (
-                <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" onClick={() => revelarAsPartes(para)}>
-                  Igual para {nomeDaForma} e {comuns.length === 1 ? 'a seção comum' : 'as seções comuns'}
-                </button>
-              )
+            : (para) => {
+                const vai = vaiNasPartes(para)
+                return (
+                  <>
+                    <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" aria-describedby={vai === '' ? undefined : asPartesId} onClick={() => revelarJunto(asPartes, para)}>
+                      Igual para {nomeDaForma} e {comuns.length === 1 ? 'a seção comum' : 'as seções comuns'}
+                    </button>
+                    {vai !== '' && (
+                      <p id={asPartesId} className="pr-revelar-pop__explica">
+                        Vai: {vai}
+                      </p>
+                    )}
+                  </>
+                )
+              }
         }
       />
       {campanha.campanhas.length > 1 ? (

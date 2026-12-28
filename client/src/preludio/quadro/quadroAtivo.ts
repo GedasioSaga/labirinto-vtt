@@ -24,6 +24,8 @@ export interface QuadroAberto {
   leitura(): LeituraDoQuadro
   /** Leva a câmera até a forma (cartão, nota, moldura…), em qualquer página, e a seleciona. */
   irAoCartao(formaId: string): void
+  /** Afasta a câmera até a página inteira caber: é onde para quem pediu o quadro, e não um ponto dele. */
+  verTudo(): void
   /** Põe o cartão do verbete no meio da vista, com as setas das ligações. */
   porNoQuadro(verbeteId: string): void
 }

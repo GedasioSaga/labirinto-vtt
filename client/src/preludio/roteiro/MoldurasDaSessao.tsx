@@ -31,6 +31,8 @@ const FORA = 'fora'
 interface Linha {
   readonly id: string
   readonly nome: string
+  /** Aonde o "Ver no quadro" leva: a moldura; nos de fora dela, o primeiro cartão. `null` = o quadro inteiro. */
+  readonly alvo: string | null
   /** O nome da moldura em que esta está; `null` = direto no quadro. */
   readonly dentroDe: string | null
   readonly cartoes: readonly Verbete[]
@@ -71,6 +73,7 @@ function linhasDoQuadro(quadroId: string, leitura: LeituraDoQuadro, verbetes: Re
     ({ formaId, nome, dentroDe }): Linha => ({
       id: formaId,
       nome: nomeDaMoldura(nome),
+      alvo: formaId,
       dentroDe: dentroDe === null ? null : (nomes.get(dentroDe) ?? null),
       cartoes: cartoes.get(formaId) ?? [],
       mapa: mapaDaMoldura(mapas, quadroId, formaId),
@@ -80,7 +83,8 @@ function linhasDoQuadro(quadroId: string, leitura: LeituraDoQuadro, verbetes: Re
   )
   const soltos = cartoes.get(null) ?? []
   if (soltos.length === 0) return linhas
-  return [...linhas, { id: FORA, nome: 'Fora das molduras', dentroDe: null, cartoes: soltos, mapa: undefined, esteMapa: false, daqui: false }]
+  const primeiro = leitura.cartoes.find(({ molduraId, verbeteId }) => molduraId === null && verbeteDoCartao(verbetes, verbeteId) === soltos[0])
+  return [...linhas, { id: FORA, nome: 'Fora das molduras', alvo: primeiro?.formaId ?? null, dentroDe: null, cartoes: soltos, mapa: undefined, esteMapa: false, daqui: false }]
 }
 
 /** O mapa que nasceu da moldura; apagado, a linha diz, e o botão não leva a lugar nenhum. */
@@ -112,7 +116,7 @@ function ConteudoDaLinha({ linha, quadroId, sessao, campanhaId, aoAbrirNaMesa }:
   return (
     <>
       <div className="pr-no-quadro__acoes">
-        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" aria-label={`Ver no quadro: ${nome}`} onClick={() => abrir({ quadroId, formaId: linha.id === FORA ? null : linha.id })}>
+        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" aria-label={`Ver no quadro: ${nome}`} onClick={() => abrir({ quadroId, formaId: linha.alvo })}>
           Ver no quadro
         </button>
         {mapa !== undefined && !esteMapa && <IrAoMapa chave={mapa.chave} nome={nome} aoAbrirNaMesa={aoAbrirNaMesa} />}
@@ -188,7 +192,7 @@ export function MoldurasDaSessao({ sessao, campanhaId, chaveDoMapa, comTexto, aV
         <p className="pr-quieto">
           {quadroDaSessaoNaLixeira(lista, sessao.id) !== undefined
             ? 'Nada escrito nesta sessão, e o quadro dela está na Lixeira. Para trazer de volta, abra o Prelúdio na aba Quadro da sessão.'
-            : 'Nada escrito nesta sessão, e ela ainda não tem quadro. Ele nasce no botão Abrir o Prelúdio, aqui em cima.'}
+            : 'Nada escrito nesta sessão, e ela ainda não tem quadro. Clique em Abrir o Prelúdio, aqui em cima, e depois em Criar o quadro da sessão.'}
         </p>
       )
     }

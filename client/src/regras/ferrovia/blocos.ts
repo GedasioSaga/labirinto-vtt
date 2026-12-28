@@ -81,8 +81,10 @@ function dormentesDaLinha(trilho: Trilho, linha: LinhaDoTrilho, grid: number): D
   for (let i = 1; i < linha.pos.length; i += 1) {
     if (!Number.isInteger(linha.pos[i])) continue
     const [s0, s1] = [linha.s[doVao], linha.s[i]]
-    doVao = i
     const quantos = Math.round((s1 - s0) / (ENTRE_DORMENTES * grid))
+    // Curto demais para um dormente: o pedaço soma com o vão seguinte. Vários deles juntos deixavam casas de linha sem nenhum.
+    if (quantos === 0) continue
+    doVao = i
     for (let k = 0; k < quantos; k += 1) {
       const s = s0 + ((s1 - s0) * (k + 0.5)) / quantos
       saida.push({ s, ...lugarNaLinha(linha, s), jeito: jeitoNaPos(trilho.trechos, posDoS(linha, s)) })

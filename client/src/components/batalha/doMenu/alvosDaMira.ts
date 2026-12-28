@@ -6,25 +6,29 @@
  */
 
 import { etiquetasDaFicha } from '../../../lib/batalha/etiquetas'
+import { passivasQueAnulamAgora } from '../../../lib/batalha/anulacaoNoGolpe'
 import { ALVOS_MAX } from '../../../lib/batalha/combate'
 import { motivoDoNaoAlvoNosSelos, seloComBloqueio } from '../../../lib/batalha/condicoes'
 import { lerCura } from '../../../lib/batalha/formula'
 import { alvoTemOPedido, type AreaAMao, formulaDaCura, ladoVale } from '../../../lib/batalha/mecanicasAMao'
 import { notaDaResistenciaNaMira } from '../../../lib/batalha/resiste'
 import { resistenciasDaFicha } from '../../../lib/batalha/resisteNaFicha'
+import { comOBonusDasPassivas } from '../../../lib/batalha/passivaEnquanto'
+import { reducoesDoDano } from '../../../lib/batalha/reducaoDoDano'
+import { bonusDaBatalha } from '../../../lib/batalha/selos'
 import { DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Direcao, type LadoDaMira, type PegadaNaGrade } from '../../../lib/batalha/area'
 import { alcanceDaTabela } from '../../../lib/batalha/alcanceDoCartao'
 import { casasDaExplosao, casasDoAlcance } from '../../../lib/batalha/alcance/casas'
 import type { FormaDoAlcance } from '../../../lib/batalha/alcance/forma'
 import { casasDaFormaDeQuemUsa, fichasNaForma, foraDasCasas, MAPA_SEM_PAREDES, todosForaDasCasas, type CandidatoNaForma, type ForaDasCasas, type GolpeNoAlcance } from '../../../lib/batalha/alcance/quemEntra'
 import { motivoDoAlvoDePe } from '../../../lib/batalha/golpe'
-import type { CartaParaJogador } from '../../../lib/batalha/vistaDoJogador'
+import { selosParaOBonus, type CartaParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import { numeroDaFicha, type Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import { recursoDeVida, recursoDoEscudo, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 import type { CuraNaMira, GolpeNaTela } from './tipos'
 import type { AberturaDaMira, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, GradeDaMira, MiraDoRecorte, VidaNaMira } from './tiposDaMira'
-import { selosQueAnulam } from './anulaNaMira'
+import { danoDaFichaNaMira, marcaNaMira, selosDoDano } from './cortesNaMira'
 import { combateDoJogador } from './daVez'
 
 export function curaNoAlvoDaMira(cura: CuraNaMira, alvo: Pick<AlvoNaMira, 'lado' | 'vida'>, carga: number): CuraNoAlvoDaMira {
@@ -70,8 +74,13 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   }
   const selosDoNaoAlvo = (dados.selos ?? []).filter((selo) => seloComBloqueio(selo, 'naoAlvo'))
   if (selosDoNaoAlvo.length > 0) alvo.selosDoNaoAlvo = selosDoNaoAlvo
-  const anulam = selosQueAnulam(dados.selos)
-  if (anulam.length > 0) alvo.selosQueAnulam = anulam
+  const doDano = selosDoDano(dados.selos)
+  if (doDano.length > 0) alvo.selosDoDano = doDano
+  if (dados.daFicha !== undefined) alvo.daFicha = dados.daFicha
+  if (dados.formaAVista !== undefined) alvo.formaAVista = dados.formaAVista
+  const marca = marcaNaMira(dados.selos, dados.quemBate)
+  if (marca !== undefined) alvo.marca = marca
+  if (dados.guarda !== undefined) alvo.guarda = dados.guarda
   // Kit magnético (lacuna 4): o que a mira sabe do alvo para o "só em quem tem o selo ou a etiqueta".
   if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
   if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas
@@ -138,6 +147,21 @@ function resistenciasNoRecorte(ficha: Personagem, carta: Pick<CartaParaJogador, 
 }
 
 /**
+ * B33: o que o alvo faz no dano, pelo recorte. Com a ficha na mão (a dela, e na Arena todas), a conta do golpe; o limite que a
+ * passiva já gastou não vem no recorte. Sem a ficha, só a forma que a carta mostra: a raça, a Determinação e as passivas do NPC
+ * ficam fora sem aviso, porque avisar já contaria o segredo.
+ */
+function danoNoRecorte(ficha: Personagem | undefined, carta: Pick<CartaParaJogador, 'tokenId' | 'selos' | 'forma'>, { combates, sistema }: Pick<MiraDoRecorte, 'combates' | 'sistema'>): Pick<DadosDoAlvo, 'daFicha' | 'formaAVista'> {
+  if (ficha === undefined) return carta.forma === undefined ? {} : { formaAVista: carta.forma }
+  if (sistema === null) return {}
+  const combate = combateDoJogador(combates?.find((meu) => meu.personagemId === ficha.id), null)
+  const nomes = carta.selos?.map((selo) => selo.nome)
+  const bonus = () => comOBonusDasPassivas(bonusDaBatalha(selosParaOBonus([carta]), carta.tokenId), ficha, sistema, combate, nomes)
+  const daFicha = danoDaFichaNaMira(ficha, sistema, reducoesDoDano(ficha, sistema, combate, nomes), passivasQueAnulamAgora(ficha, sistema, { rodada: null, combate, bonus }))
+  return daFicha === undefined ? {} : { daFicha }
+}
+
+/**
  * U1: os alvos da mira a partir do RECORTE (o jogador por LAN, a Arena, o
  * site), na ordem das cartas. A mesma montagem do mestre no mapa
  * (`alvoDaMira`): o lado na luta, a vida quando quem olha a tem, o ferido e o
@@ -193,6 +217,7 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
         ...(ficha === undefined || ficha === null ? {} : { etiquetas: etiquetasDaFicha(ficha) }),
         // L4 (ACU 2, nº 9b): a Resiste do alvo só com a ficha e o combate dele na mão (na Arena, todos; na LAN, a dele).
         ...(ficha === undefined || ficha === null ? {} : resistenciasNoRecorte(ficha, carta, mira)),
+        ...danoNoRecorte(ficha, carta, mira),
         ...provocadoEm(carta.tokenId),
       }),
     )

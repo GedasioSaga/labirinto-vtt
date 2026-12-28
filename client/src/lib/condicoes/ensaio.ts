@@ -1,11 +1,12 @@
 import { ajustesQueContam, BONECO_BASE, type AjustesDoBoneco, type AtributoNaRodada, type LinhaDoBoneco, type MotorDoBoneco, type ResultadoDoBoneco, type RodadaDoBoneco, type TipoDaLinhaDoBoneco } from '../../components/condicoes/editor/registro'
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
+import { cortesDosSelos, danoPelosCortes } from '../../regras/batalha/cortesDoDano'
 import type { CondicaoPropria } from '../../types/map'
 import { comAjustes, valorDoRank, type Ajuste } from '../ajusteDaFicha'
 import { anulacaoNoGolpe } from '../batalha/anulacaoNoGolpe'
 import { DANO_MAX, partesDoBonus, valorComAsPartes, type GolpeDaBatalha, type SeloDaBatalha } from '../batalha/combate'
 import { marcaDoToken, marcaQueFica, vezesDaMarca } from '../batalha/marca'
-import { acrescimosDosSelos, danoComAsReducoes, danoComOsAcrescimos, nomesDasReducoes, notaDosAcrescimos, reducoesDosSelos, type ReducaoDoDano } from '../batalha/reducaoDoDano'
+import { nomesDasReducoes, notaDosAcrescimos, type ReducaoDoDano } from '../batalha/reducaoDoDano'
 import { curaComOsSelos, selosQueSaemCom, selosQueSaemNoGolpe } from '../batalha/condicoes'
 import { ehLembreteDaSaida } from '../batalha/condicoesNaVez'
 import { recursoDoEscudo } from '../batalha/leituraDaFicha'
@@ -361,12 +362,13 @@ function anulacaoNoBoneco(montada: MesaDoBoneco, ajustes: AjustesDoBoneco, tipos
 function golpeNoBoneco(montada: MesaDoBoneco, ajustes: AjustesDoBoneco): LinhaDoBoneco[] {
   const { tokenId } = montada
   const tipos = ajustes.golpeTipo === 'qualquer' ? [] : [ajustes.golpeTipo]
-  // Bug de 28/11/2026: o golpe do boneco passa pelo que o golpe da batalha passa (`acertoNaMarca` e `reducoesDosSelos`,
+  // Bug de 28/11/2026: o golpe do boneco passa pelo que o golpe da batalha passa (`acertoNaMarca` e `cortesDosSelos`,
   // stores/batalha/golpe.ts): a marca multiplica e some (a que fica, fica), e depois os cortes de dano das condições
   // (o dano recebido e o de um tipo, pelos tipos do golpe). O golpe do boneco vale como o de quem pôs: a marca "só de
   // quem pôs" também conta.
   const selosAntes = selosDoBoneco(montada)
-  const reducoes = reducoesDosSelos(selosAntes, tokenId, tipos)
+  // O boneco não tem quem bata nele. Pedido de 30/11/2026: e o dano em número que a condição soma ("recebe +10 por golpe"), depois das %.
+  const { doAlvo: reducoes, acrescimos } = cortesDosSelos({ selos: selosAntes, alvoTokenId: tokenId, atacanteTokenId: '', tipos })
   const marca = marcaDoToken(selosAntes, tokenId)
   const vezes = marca === undefined ? 1 : vezesDaMarca(marca)
   const comAMarca = Math.min(DANO_MAX, ajustes.golpeV * vezes)
@@ -376,9 +378,7 @@ function golpeNoBoneco(montada: MesaDoBoneco, ajustes: AjustesDoBoneco): LinhaDo
     tirarOsSelos(montada, selosQueSaemNoGolpe(selosDoBoneco(montada), [tokenId]))
     return [linha('dano', { texto: `Toma um golpe de ${ajustes.golpeV}: ` }, { texto: anulado.texto, tinta: 'dano' }, { texto: '.' })]
   }
-  // Pedido de 30/11/2026: e o dano em número que a condição soma ("recebe +10 por golpe"), depois das %.
-  const acrescimos = acrescimosDosSelos(selosAntes, tokenId, tipos)
-  const dano = danoComOsAcrescimos(danoComAsReducoes(anulado?.dano ?? comAMarca, reducoes), acrescimos)
+  const dano = danoPelosCortes(anulado?.dano ?? comAMarca, { reducoes, acrescimos })
   const antes = recursosDoBoneco(montada)
   mexerNoBoneco(montada, (ficha) => ajustesDoDano(ficha, montada.sistema, dano, false))
   const depois = recursosDoBoneco(montada)

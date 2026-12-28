@@ -28,6 +28,8 @@ const SEM_CAMPANHA = 'Marque a campanha desta sessão para revelar: cada campanh
 /** O pacote do jogador não leva quem está na Lixeira: revelar diria "Revelado a todos" sem nada chegar. */
 const NA_LIXEIRA = 'Está na Lixeira e não chega aos jogadores. Para revelar, traga de volta.'
 const MAXIMO_DE_ACHADOS = 8
+/** Os de fora da campanha têm lugar mesmo com a lista cheia dos dela: sumir sem aviso parecia que o nome não existia. */
+const MINIMO_DE_FORA = 4
 const MAXIMO_DE_SUGESTOES = 6
 const MAXIMO_DE_CARTOES = 12
 
@@ -280,8 +282,8 @@ function PorNaLista({ candidatos, campanhaId, bloqueio, porAlvo, aoPor }: PorNaL
   const [marcado, setMarcado] = useState(0)
   const lista = useId()
   const termo = semAcento(consulta.trim())
-  const achados = useMemo(() => {
-    if (termo === '') return []
+  const { achados, deFora, aMais } = useMemo(() => {
+    if (termo === '') return { achados: [], deFora: 0, aMais: 0 }
     const comNota = candidatos
       .map((verbete) => {
         const nomes = [verbete.titulo, ...verbete.apelidos].map(semAcento)
@@ -289,11 +291,19 @@ function PorNaLista({ candidatos, campanhaId, bloqueio, porAlvo, aoPor }: PorNaL
         return { verbete, nota, fora: campanhaId !== null && !verbete.campanhas.includes(campanhaId) }
       })
       .filter(({ nota }) => nota >= 0)
-    return comNota
-      .sort((a, b) => Number(a.fora) - Number(b.fora) || a.nota - b.nota || compararTitulos(a.verbete.titulo, b.verbete.titulo))
-      .slice(0, MAXIMO_DE_ACHADOS)
+      .sort((a, b) => a.nota - b.nota || compararTitulos(a.verbete.titulo, b.verbete.titulo))
+    const daCampanha = comNota.filter(({ fora }) => !fora).slice(0, MAXIMO_DE_ACHADOS)
+    const osDeFora = comNota.filter(({ fora }) => fora).slice(0, Math.max(MINIMO_DE_FORA, MAXIMO_DE_ACHADOS - daCampanha.length))
+    const naLista = [...daCampanha, ...osDeFora]
+    return { achados: naLista, deFora: osDeFora.length, aMais: comNota.length - naLista.length }
   }, [candidatos, campanhaId, termo])
   const aberto = achados.length > 0
+  const nomeDaCampanha = campanhas.find((campanha) => campanha.id === campanhaId)?.nome
+  // A lista rola, e os de fora ficam no fim dela: o recado em cima diz que eles estão lá, e o que não coube.
+  const recado = [
+    ...(deFora > 0 && deFora < achados.length ? [`${deFora} de fora de ${nomeDaCampanha ?? 'esta campanha'}, no fim da lista.`] : []),
+    ...(aMais > 0 ? [`Mais ${aMais}: escreva mais do nome.`] : []),
+  ].join(' ')
   const ativo = Math.min(marcado, achados.length - 1)
   // No painel da sessão a lista abre no pé, atrás da borda: o achado marcado vem à vista.
   useEffect(() => {
@@ -342,34 +352,41 @@ function PorNaLista({ candidatos, campanhaId, bloqueio, porAlvo, aoPor }: PorNaL
         onKeyDown={aoTeclar}
       />
       {aberto && (
-        <ul className="pr-hoje__achados" id={lista} role="listbox" aria-label="Verbetes">
-          {achados.map(({ verbete, fora }, indice) => (
-            <li
-              key={verbete.id}
-              id={`${lista}-${indice}`}
-              role="option"
-              aria-selected={indice === ativo}
-              className={fora ? 'pr-hoje__achado pr-hoje__achado--fora' : 'pr-hoje__achado'}
-              // O clique não tira o foco do campo: dá para pôr outro em seguida.
-              onMouseDown={(evento) => evento.preventDefault()}
-              onClick={() => por(verbete)}
-            >
-              <span className="pr-hoje__achado-nome">
-                <span>{verbete.titulo || 'Sem nome'}</span>
-                <span className="pr-hoje__achado-tipo">{ROTULO_DO_TIPO[verbete.tipo].um}</span>
-              </span>
-              {fora && campanhaId !== null && (
-                <>
-                  <span className="pr-hoje__achado-motivo">{foraDe(campanhas.find((campanha) => campanha.id === campanhaId)?.nome)}</span>
-                  {/* O clique no botão não é também o da linha. */}
-                  <div onClick={(evento) => evento.stopPropagation()}>
-                    <MarcarERevelar verbete={verbete} item={{}} campanhaId={campanhaId} porAlvo={porAlvo} para="todos" parado={bloqueio ?? bloqueioDoVerbete(verbete)} foraDoTab aoMostrar={() => por(verbete)} />
-                  </div>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="pr-hoje__achados">
+          {recado !== '' && (
+            <p className="pr-hoje__achados-nota" role="status">
+              {recado}
+            </p>
+          )}
+          <ul className="pr-hoje__achados-lista" id={lista} role="listbox" aria-label="Verbetes">
+            {achados.map(({ verbete, fora }, indice) => (
+              <li
+                key={verbete.id}
+                id={`${lista}-${indice}`}
+                role="option"
+                aria-selected={indice === ativo}
+                className={fora ? 'pr-hoje__achado pr-hoje__achado--fora' : 'pr-hoje__achado'}
+                // O clique não tira o foco do campo: dá para pôr outro em seguida.
+                onMouseDown={(evento) => evento.preventDefault()}
+                onClick={() => por(verbete)}
+              >
+                <span className="pr-hoje__achado-nome">
+                  <span>{verbete.titulo || 'Sem nome'}</span>
+                  <span className="pr-hoje__achado-tipo">{ROTULO_DO_TIPO[verbete.tipo].um}</span>
+                </span>
+                {fora && campanhaId !== null && (
+                  <>
+                    <span className="pr-hoje__achado-motivo">{foraDe(nomeDaCampanha)}</span>
+                    {/* O clique no botão não é também o da linha. */}
+                    <div onClick={(evento) => evento.stopPropagation()}>
+                      <MarcarERevelar verbete={verbete} item={{}} campanhaId={campanhaId} porAlvo={porAlvo} para="todos" parado={bloqueio ?? bloqueioDoVerbete(verbete)} foraDoTab aoMostrar={() => por(verbete)} />
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   )

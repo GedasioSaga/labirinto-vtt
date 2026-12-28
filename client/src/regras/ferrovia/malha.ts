@@ -231,6 +231,17 @@ export function malhaDosTrilhos(trilhos: readonly Trilho[], grid: number): Malha
   return malha
 }
 
+/** As linhas que se alcançam desta por emendas e desvios, em cadeia, sem ela mesma: é o que se solta se só ela trocar de bitola. */
+export function linhasLigadas(trilhos: readonly Trilho[], id: string, grid: number): ReadonlySet<string> {
+  const { emendas, desvios } = malhaDosTrilhos(trilhos, grid)
+  const pares = [...emendas.map((e) => [e.a.id, e.b.id]), ...desvios.map((d) => [d.ramo, d.principal])]
+  const alcancadas = new Set([id])
+  // O conjunto cresce enquanto é percorrido: cada linha nova entra na fila no próprio laço.
+  for (const daqui of alcancadas) for (const [a, b] of pares) if (a === daqui || b === daqui) alcancadas.add(a === daqui ? b : a)
+  alcancadas.delete(id)
+  return alcancadas
+}
+
 /** A linha com uma ponta em outro lugar: os pontos perto dela vão junto, cada vez menos, e a outra ponta fica. */
 export function comAPontaEm(trilho: Trilho, ponta: PontaDaLinha, para: RegionPoint): Trilho {
   const { pontos } = trilho

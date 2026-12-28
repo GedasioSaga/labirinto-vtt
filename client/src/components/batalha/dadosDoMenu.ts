@@ -12,7 +12,6 @@ import {
   CARGA_MAX,
   MULTIPLICADOR_DA_CARGA,
   MODIFICADOR_DA_REACAO_MAX,
-  MULTIPLICADOR_DA_SURPRESA,
   PERFURACAO_MAX,
   PERFURACAO_MIN,
   type AcaoDaTecnica,
@@ -29,7 +28,7 @@ import { balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, ty
 import { categoriasQueOGolpeTesta } from '../../lib/batalha/resiste'
 import { cdDaDisputa } from '../../lib/batalha/disputa'
 import { textoDaZonaDoGolpe } from '../../lib/batalha/zona'
-import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas } from '../../lib/batalha/mecanica/leitura'
+import { cartaoMontado, formulaDoDanoDasPecas, pecasDoCartao, reacaoDasPecas, seloDasPecas, somaInteiraNaDivisao } from '../../lib/batalha/mecanica/leitura'
 import { alcanceDaTabela, alcanceDoCartao } from '../../lib/batalha/alcanceDoCartao'
 import { danoDaTecnica } from '../../lib/batalha/leituraDaTecnica'
 import { formaQueATecnicaLiga, subidaDeParte } from '../../lib/batalha/transformacao'
@@ -53,7 +52,6 @@ import {
   type ArmaDaFicha,
   type BalaDaArma,
 } from '../../lib/batalha/leituraDaFicha'
-import { danoQueChega } from '../../lib/batalha/reacao'
 import { NOME_DO_TEXTO_DE_ANTES, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { recursoDeVida, recursoDoCusto } from '../../lib/vidaDaFicha'
@@ -67,7 +65,9 @@ export type { BalaNaTela, CuraNaMira, DanoNaTela, EvolucaoNaTela, GolpeNaTela, L
 export type { AberturaDaMira, AlvoDoSoSeNaTela, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, FichaComPosicao, GradeDaMira, MiraDoRecorte, PosicoesDaTela, VidaNaMira } from './doMenu/tiposDaMira'
 export { combateDoJogador, economiaEmTexto, type PipDaVez, pipsDaVez } from './doMenu/daVez'
 import { ateDoAlvoOuDoCentro, comAlcance } from './doMenu/alvosDaMira'
-import { oQueOGolpeLeva } from './doMenu/anulaNaMira'
+import { oQueOGolpeLeva } from './doMenu/cortesNaMira'
+import type { ExtraNaConta } from './doMenu/contaDoGolpe'
+export { contaDoGolpe, type ExtraNaConta } from './doMenu/contaDoGolpe'
 export { alvoDaMira, alvosDoRecorte, alvosEmVoltaDoCentro, alvoServeAoAbrir, alvosNaAreaDaMira, alvosNaAreaPelaGrade, alvosNaOrdemDaAjuda, areaComFrente, caidoQueOReviverServe, curaNoAlvoDaMira, danoForaDoLado, direcaoDaAreaAoAbrir, distanciaNaMira, feridosParaACura, foraDoAlcanceNaMira, golpeDeAjuda, ladoDaCartaNaMira, marcadosAoAbrirAMira, miraComGrade, MOTIVO_SEM_PERSONAGEM, motivoDoAlvoNaTecnica, quemSaiDoAlcanceNaMira, resistenciaNoAlvoDaMira, semFeridoDoLado, vidaNaMira } from './doMenu/alvosDaMira'
 export { alvoDoSoSeNoRecorte, alvosNaOrdemDaMira, posicoesDaTela, soSeNoAlvoDaTela } from './doMenu/ordemDaMira'
 import { danoNaTela, formatarNumero, textoDaAcao, textoDoCusto, textoDoTempo, textoDoTempoDaArma } from './doMenu/textos'
@@ -350,7 +350,10 @@ function golpeDaTecnica(
   if (mecanica?.semAlvo === true || mecanica?.zona?.armadilha !== undefined || (mecanica?.mover?.quem === 'quemUsa' && mecanica.mover.ate === 'casa')) golpe.semAlvo = true
   // F2 (fatia F): a área (Giro de Pá), o dano dividido (Lua Incandescente) e o lembrete da mira (Golpe Baixo).
   if (mecanica?.area !== undefined) golpe.area = mecanica.area
-  if (mecanica?.divide !== undefined) golpe.divide = mecanica.divide.teto
+  if (mecanica?.divide !== undefined) {
+    golpe.divide = mecanica.divide.teto
+    if (!cartaoMontado(cartao) || somaInteiraNaDivisao(pecasDoCartao(cartao))) golpe.divideABase = true
+  }
   // L8c: o salto que quem usa escolhe (a mira pergunta para quem; o host confere).
   if (mecanica?.segundoGolpe?.salta?.escolhe === true) golpe.saltoNaMira = mecanica.segundoGolpe.salta
   // Fase C do alcance: o alcance de QUALQUER cartão (montado, da tabela à mão ou o campo do cartão), como o host confere.
@@ -867,6 +870,7 @@ function golpeDaArmaMontada(
   const linha = mecanicaDoCartao(arma)
   if (linha?.tetoDeAlvosComDano !== undefined) golpe.tetoDeAlvos = linha.tetoDeAlvosComDano
   if (linha?.divide !== undefined) golpe.divide = linha.divide.teto
+  if (somaInteiraNaDivisao(mecanica)) golpe.divideABase = true
   if (linha?.segundoGolpe?.salta?.escolhe === true) golpe.saltoNaMira = linha.segundoGolpe.salta
   if (linha?.lembreteNaMira !== undefined) golpe.lembrete = linha.lembreteNaMira
   const extras = extrasEmTodoAlvo(mecanica.dano?.multiplicadores.extra)
@@ -916,13 +920,6 @@ function extrasComSoSe(extras: readonly MultiplicadorExtra[] | undefined): Multi
   return (extras ?? []).filter((extra) => extra.soSe !== undefined)
 }
 
-/** Um extra na conta da mira: o "× N" e o "+N" (o `soma`, somado à base antes de multiplicar, como no host). */
-export interface ExtraNaConta {
-  nome: string
-  vezes: number
-  soma?: number
-}
-
 /**
  * L4 (SOS 3): os extras deste alvo na prévia da mira: os de todo alvo e os com "só se" que o alvo cumpre agora
  * (`cumpre`, o mesmo componente do host com o retrato deste alvo). Sem `cumpre` (quem lê não sabe), só os de todo alvo:
@@ -941,24 +938,6 @@ export function extrasNoAlvo(golpe: Pick<GolpeNaTela, 'multiplicadores' | 'multi
 function extrasDoGasto(golpe: Pick<GolpeNaTela, 'danoDoGasto'>, respostas: RespostasDoPedido | undefined): ExtraNaConta[] {
   if (golpe.danoDoGasto === undefined || respostas === undefined) return []
   return golpe.danoDoGasto(respostas).flatMap((parte) => (parte.delta > 0 ? [{ nome: parte.nome, vezes: 1, soma: parte.delta }] : []))
-}
-
-/**
- * O dano que chega e a conta ao lado: "205 × 2 concentração × 1,5 Surpresa = 615".
- * Construtor C1: `extras` (os multiplicadores da técnica montada) entram depois
- * da Surpresa, na ordem: "100 × 1,5 Surpresa × 3 furtivo = 450". L4 (SOS 3): o "+N" de
- * cada extra soma na base antes de tudo: "(100 + 20 Peso) × 2 Execução = 240".
- */
-export function contaDoGolpe(base: number, carga: number, surpresa: boolean, extras?: readonly ExtraNaConta[]): { valor: number; conta: string } {
-  const somas = (extras ?? []).filter((extra) => extra.soma !== undefined && extra.soma > 0)
-  const comSoma = somas.reduce((total, extra) => total + (extra.soma ?? 0), base)
-  const valor = danoQueChega(comSoma, carga, surpresa, extras === undefined ? undefined : { extras: extras.map((extra) => extra.vezes) })
-  const partes = [somas.length === 0 ? formatarNumero(base) : `(${[formatarNumero(base), ...somas.map((extra) => `${formatarNumero(extra.soma ?? 0)} ${extra.nome}`)].join(' + ')})`]
-  const vezes = MULTIPLICADOR_DA_CARGA[Math.min(CARGA_MAX, Math.max(0, carga))] ?? 1
-  if (vezes !== 1) partes.push(`${formatarNumero(vezes)} concentração`)
-  if (surpresa) partes.push(`${formatarNumero(MULTIPLICADOR_DA_SURPRESA)} Surpresa`)
-  for (const extra of extras ?? []) if (extra.vezes !== 1 || extra.soma === undefined) partes.push(`${formatarNumero(extra.vezes)} ${extra.nome}`)
-  return { valor, conta: partes.length === 1 && somas.length === 0 ? formatarNumero(valor) : `${partes.join(' × ')} = ${formatarNumero(valor)}` }
 }
 
 /** Animações reduzidas, pela escolha da pessoa ou pelo sistema (o jogador não carrega o grimório, então não importa `grimorio/comum`). */
