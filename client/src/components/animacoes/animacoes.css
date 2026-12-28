@@ -119,6 +119,13 @@
   top: 12px;
 }
 
+/* Tela de gaveta (celular): o Painel aberto é a tela, e o aviso espera ele fechar, como o resto do mapa (`player.css`). */
+@media (max-width: 699px), (max-height: 480px) {
+  body:has(.pp-panel:not([hidden])) .lb-mov-porcima {
+    display: none;
+  }
+}
+
 .lb-mov-porcima > .lb-mov-aviso {
   width: min(700px, 100%);
   box-sizing: border-box;
