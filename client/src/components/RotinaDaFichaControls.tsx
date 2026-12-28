@@ -1,6 +1,8 @@
 import { useId } from 'react'
 import type { EstadoDoMundo } from '../lib/estadoDoMundo'
 import { gravarPosto, tirarPosto } from '../lib/rotinaDoNpc'
+import { irParaOMestre } from './livro/irPara'
+import { Nota } from './grimorio/Nota'
 import type { PostoDaRotina, RotinaDoNpc, Token } from '../types/map'
 import './TokenControls.css'
 
@@ -57,12 +59,15 @@ export function RotinaDaFichaControls({ token, estados, cenas, cenaAberta, onCha
     // Nada de lista vazia clicável: a linha fica, apagada, com o motivo no
     // lugar do controle (o mesmo desenho de "Vai junto de" sem outra ficha).
     return (
-      <section className="lb-section lb-token-linha">
-        <div className="lb-token-par lb-token-par--vazio">
-          <span className="lb-label">Rotina</span>
-          <span className="lb-token-par__motivo">{ROTINA_SEM_ESTADO}</span>
-        </div>
-      </section>
+      <>
+        <section className="lb-section lb-token-linha">
+          <div className="lb-token-par lb-token-par--vazio">
+            <span className="lb-label">Rotina</span>
+            <span className="lb-token-par__motivo">{ROTINA_SEM_ESTADO}</span>
+          </div>
+        </section>
+        <Nota ir={{ rotulo: 'Ir para Aventura', onClick: irParaOMestre('aventura') }}>Os estados do mundo ficam na página Aventura.</Nota>
+      </>
     )
   }
 

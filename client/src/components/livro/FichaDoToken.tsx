@@ -8,7 +8,7 @@ import { EntregarItemDoNpc } from '../EntregarItemDoNpc'
 import { InventarioDaFicha } from '../InventarioDaFicha'
 import { pisoDe } from '../../lib/pisos'
 import { readTokenPatrol } from '../../lib/npcPatrol'
-import { readTokenWatch, WATCH_DIRECTIONS } from '../../lib/npcWatch'
+import { readTokenWatch } from '../../lib/npcWatch'
 import { TOKEN_CONDITION_LABELS, tokenConditionsOf } from '../../lib/tokenConditions'
 import { condicoesPropriasOf } from '../../lib/condicoesProprias'
 import { condicaoDoCatalogo } from '../../lib/condicoes/catalogo'
@@ -16,6 +16,7 @@ import { condicoesDe } from '../../lib/condicoes/naFicha'
 import { personagensAtivos, useAdventureStore } from '../../stores/adventureStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMapStore } from '../../stores/mapStore'
+import { useRotinaAndandoStore } from '../../stores/rotinaAndandoStore'
 import { CondicoesDaFicha } from '../condicoes/CondicoesDaFicha'
 import { selectedTokenColor } from '../../lib/tokenColor'
 import { tokenPhotoRef } from '../../lib/tokenPhoto'
@@ -30,8 +31,7 @@ import { PisoControls } from '../PisoControls'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
 import { PessoaDaFicha } from '../populacao/pessoa/PessoaDaFicha'
 import { RESUMO_DA_PESSOA, TITULO as QUEM_E } from '../populacao/pessoa/rotulosDaPessoa'
-import { DiaDaFichaControls } from '../vida/DiaDaFichaControls'
-import { RESUMO_COM_VIDA, RESUMO_SEM_VIDA, ROTULO_DO_CARTAO } from '../vida/rotulosDaVida'
+import { ehFichaDeJogador } from '../vida/soltarJeito'
 import type { PisosWiring } from '../PropertiesPanel'
 import { TokenCarryControls, LEVAR_JUNTO_SEM_FICHA, type TokenCarryControlsProps } from '../TokenCarryControls'
 import { TokenColorControls, type TokenColorControlsProps } from '../TokenColorControls'
@@ -40,18 +40,21 @@ import { TokenImageControls, type TokenImageControlsProps } from '../TokenImageC
 import { TokenLightsControls, type TokenLightsControlsProps } from '../TokenLightsControls'
 import { TokenNameControls, type TokenNameControlsProps } from '../TokenNameControls'
 import { TOKEN_NPC_HINT, type TokenNpcControlsProps } from '../TokenNpcControls'
-import { patrolSummary, TokenPatrolControls, type TokenPatrolControlsProps } from '../TokenPatrolControls'
+import type { TokenPatrolControlsProps } from '../TokenPatrolControls'
 import { TokenPersonagemControls, type TokenPersonagemControlsProps } from '../TokenPersonagemControls'
 import { PLAYER_CHARACTER_HINT, type TokenPlayerCharacterControlsProps } from '../TokenPlayerCharacterControls'
 import { ENVIAR_PARA_CENA, TokenSceneCarryControls } from '../TokenSceneCarryControls'
 import { TokenSeenBy, type TokenSeenByProps } from '../TokenSeenBy'
 import { TokenSizeControls, type TokenSizeControlsProps } from '../TokenSizeControls'
 import { VeiculoDaFicha, type VeiculoDaFichaProps } from '../veiculo/VeiculoDaFicha'
-import { TokenWatchControls, type TokenWatchControlsProps } from '../TokenWatchControls'
+import type { TokenWatchControlsProps } from '../TokenWatchControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { NomeDoPreludio } from './NomeDoPreludio'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { estaCongelada } from '../../regras/congelado'
+import { AndaEVigia } from '../andaSozinho/AndaEVigia'
+import { resumoDoCartao } from '../andaSozinho/oQueVale'
+import { TITULO_DO_CARTAO as ANDA_E_VIGIA } from '../andaSozinho/rotulosDoAndaEVigia'
 import { cartaoDaArea } from '../area/AreaDaFichaControls'
 import { cartaoDoMovimento } from '../movimento/MovimentoDaFichaControls'
 import { cartaoDoRastro } from '../rastro/RastroDaFichaControls'
@@ -157,13 +160,6 @@ export interface CartaoDoToken {
 
 const plural = (n: number, um: string, varios: string): string => (n === 1 ? `1 ${um}` : `${n} ${varios}`)
 
-function resumoDaVigia(token: Token): { ligado: boolean; resumo: string } {
-  const vigia = readTokenWatch(token.vigia)
-  if (vigia === null) return { ligado: false, resumo: 'Desligada' }
-  const direcao = WATCH_DIRECTIONS.find((opcao) => opcao.value === vigia.direcao)
-  return { ligado: true, resumo: direcao === undefined ? 'Ligada' : `Olha ${direcao.label.toLowerCase()}` }
-}
-
 function resumoDoLevarJunto(carry: FichaDoTokenProps['tokenCarry']): string {
   if (carry.carrier !== null) return `Vai com ${carry.carrier.name}`
   if (carry.carried.length === 1) return `Leva ${carry.carried[0].name}`
@@ -187,8 +183,10 @@ function resumoDaMochila(itens: readonly CarriedItem[], moedas: number): string 
 }
 
 /** Os cartões na ordem do protótipo; os que dependem de uma ligação do App só entram com ela. */
-function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
+function cartoesDoToken(props: FichaDoTokenProps, rotinaAndando: boolean): CartaoDoToken[] {
   const { token } = props
+  // A ficha de jogador não vive o dia dela nem entrega item como NPC.
+  const deJogador = ehFichaDeJogador(token)
   const cartoes: CartaoDoToken[] = []
   if (props.tokenPersonagem !== undefined) {
     const ligado = props.tokenPersonagem.personagens.find((personagem) => personagem.id === token.characterId)
@@ -201,22 +199,14 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       corpo: <TokenPersonagemControls characterId={token.characterId} {...props.tokenPersonagem} />,
     })
   }
-  const vigia = resumoDaVigia(token)
+  // ANDA E VIGIA (27/12/2026): a vigia, a patrulha, a rotina e o dia dele eram quatro cartões que não se conheciam.
+  const comoAnda = { rota: readTokenPatrol(token.patrulha), patrulhando: props.tokenPatrol.patrulhando === true, temRotina: token.rotina !== undefined, rotinaAndando, vida: token.vida }
   cartoes.push({
-    id: 'vigia',
-    rotulo: 'Vigia',
-    icone: 'olho',
-    ...vigia,
-    corpo: <TokenWatchControls watch={readTokenWatch(token.vigia)} {...props.tokenWatch} />,
-  })
-  const rota = readTokenPatrol(token.patrulha)
-  cartoes.push({
-    id: 'patrulha',
-    rotulo: 'Patrulha',
+    id: 'anda',
+    rotulo: ANDA_E_VIGIA,
     icone: 'rota',
-    resumo: rota === null ? 'Sem rota' : patrolSummary(rota),
-    ligado: rota !== null,
-    corpo: <TokenPatrolControls patrol={rota} {...props.tokenPatrol} embutido />,
+    ...resumoDoCartao(comoAnda, readTokenWatch(token.vigia)),
+    corpo: <AndaEVigia key={token.id} token={token} podeTerDia={!deJogador} patrulha={props.tokenPatrol} rotinaDaFicha={props.rotinaDaFicha} vigia={props.tokenWatch} />,
   })
   const carry = props.tokenCarry
   const semNinguem = carry.carrier === null && carry.carried.length === 0 && carry.candidates.length === 0
@@ -245,16 +235,6 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
       ),
     })
   }
-  if (props.rotinaDaFicha !== undefined) {
-    cartoes.push({
-      id: 'rotina',
-      rotulo: 'Rotina',
-      icone: 'relogio',
-      resumo: token.rotina === undefined ? 'Sem rotina' : 'Pelo estado do mundo',
-      ligado: token.rotina !== undefined,
-      corpo: props.rotinaDaFicha,
-    })
-  }
   // O MORADOR COM MEMÓRIA (População, fatia 3): a pessoa do censo que esta ficha é, e o que ela lembra do grupo. É o 1º cartão: o aviso
   // do "Falo com aquele ali" manda para ele, e no fim da lista ele ficava fora da tela.
   if (MORADOR_COM_MEMORIA && token.censo !== undefined) {
@@ -262,8 +242,7 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
   }
   // O NPC ENTREGA (N2, 02/12): a mochila do NPC (com ficha, a da cópia; sem ficha, `Token.mochila`) e o "Entregar item".
   // Mostra no token que não é de jogador (a marca "Ficha de jogador" ou a ficha ligada do tipo Jogador ficam de fora).
-  const tipoDaFicha = token.characterId === null ? undefined : personagensAtivos(useAdventureStore.getState()).find((personagem) => personagem.id === token.characterId)?.tipo
-  if (token.playerCharacter !== true && tipoDaFicha !== 'jogador') {
+  if (!deJogador) {
     const itens = carriedItemsOf(token)
     const moedas = moedasDe(token)
     cartoes.push({
@@ -279,15 +258,6 @@ function cartoesDoToken(props: FichaDoTokenProps): CartaoDoToken[] {
           <EntregarItemDoNpc npcTokenId={token.id} npcNome={token.name.trim() || 'O NPC'} mochila={itens} moedas={moedas} />
         </div>
       ),
-    })
-    // O DIA DELE (rotina de NPC, R2): só no NPC, como a mochila.
-    cartoes.push({
-      id: 'dia',
-      rotulo: ROTULO_DO_CARTAO,
-      icone: 'pessoa',
-      resumo: token.vida === undefined ? RESUMO_SEM_VIDA : RESUMO_COM_VIDA,
-      ligado: token.vida !== undefined,
-      corpo: <DiaDaFichaControls token={token} />,
     })
   }
   const luzes = props.tokenLights.lights
@@ -371,7 +341,8 @@ export function FichaDoToken(props: FichaDoTokenProps) {
   const [focarCartao, setFocarCartao] = useState<string | null>(null)
   /** A sub-ficha foi aberta pelo teclado: entra parada. */
   const [peloTeclado, setPeloTeclado] = useState(false)
-  const cartoes = cartoesDoToken(props)
+  const rotinaAndando = useRotinaAndandoStore((state) => state.andando.has(token.id))
+  const cartoes = cartoesDoToken(props, rotinaAndando)
   const idAberto = subFicha !== null && subFicha.item === token.id ? subFicha.cartao : null
   const aberto = cartoes.find((cartao) => cartao.id === idAberto && cartao.desligado === undefined)
   const nome = token.name.trim() === '' ? 'Token' : token.name.trim()

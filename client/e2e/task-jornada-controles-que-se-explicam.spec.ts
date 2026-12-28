@@ -353,7 +353,7 @@ test('Guarda e alarme: com a Furtividade desligada, os dois dizem que só valem 
 
   // O guarda: a escolha dele não vale sem a Furtividade; "Só me avisa" é o que a regra já faz, e o aviso sai.
   await clicar(POSTO)
-  await livro.getByRole('button', { name: /^O dia dele/ }).click()
+  await livro.getByRole('button', { name: /^Anda e vigia/ }).click()
   const aoFlagrar = livro.getByRole('radiogroup', { name: 'Ao flagrar' })
   const doGuarda = livro.getByText('Só vale com a Furtividade ligada. Sem ela, este guarda só avisa você.')
   await expect(doGuarda).toBeVisible()

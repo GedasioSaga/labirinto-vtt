@@ -21,9 +21,9 @@ function situacaoDoGuarda(fichas: ReadonlyMap<string, FichaComVida>, id: string)
 }
 
 /**
- * O GUARDA NA FICHA DELE (R4.1 e R4.2 da rotina de NPC), no cartão "O dia dele": o "Ao flagrar" (com Ctrl+Z, vai ao
- * arquivo) e os botões da sessão: "Parar" e depois "Fazer andar", "esquece", "Deixar passar", "Soltar" a ficha que ele
- * prendeu e "Tirar a rotina". Nada daqui vai ao jogador.
+ * O GUARDA NA FICHA DELE (R4.1 e R4.2 da rotina de NPC), na linha "O dia dele": o "Ao flagrar" (com Ctrl+Z, vai ao
+ * arquivo) e os botões da sessão: "Parar" e depois "Fazer andar", "esquece", "Deixar passar" e "Soltar" a ficha que
+ * ele prendeu. Tirar do dia dele é o botão do pé do cartão (`DiaDaFichaControls`). Nada daqui vai ao jogador.
  */
 export function GuardaNaFicha({ token, vida }: GuardaNaFichaProps) {
   const grupoId = useId()
@@ -73,9 +73,6 @@ export function GuardaNaFicha({ token, vida }: GuardaNaFichaProps) {
         )}
         <button type="button" className="lb-btn lb-btn--ghost" onClick={() => vida$().mudarOsGuardas((fs, agora) => esquecer(fs, token.id, agora))}>
           {R.esquece(token.name)}
-        </button>
-        <button type="button" className="lb-btn lb-btn--ghost" onClick={() => useMapStore.getState().tirarDoDiaDele(token.id)}>
-          {R.TIRAR_A_ROTINA}
         </button>
       </div>
     </div>

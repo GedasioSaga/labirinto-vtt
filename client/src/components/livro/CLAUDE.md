@@ -8,6 +8,17 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   DOCS e População são do próprio livro e montadas no corpo dele; a População mora em `components/populacao/` (ver o
   `CLAUDE.md` de lá).
 
+## O cartão "Anda e vigia" da ficha (`components/andaSozinho/`, 27/12/2026)
+- Um cartão só para a Patrulha, a Rotina, O dia dele e a vigia (eram quatro em `FichaDoToken.tsx`). As três linhas do alto só mostram
+  qual vale (`oQueVale.ts`, puro: "Vale agora", "Andando agora", "Parada", "Guardada"); escolher uma não liga nem apaga nada. Com O dia
+  dele, as outras duas ficam travadas com o motivo e o "Tirar do dia dele". "Fazer correr atrás" dá o jeito Guarda e não liga a Furtividade.
+- Ligar a patrulha desliga a rotina andando da mesma ficha, e vice-versa (`doApp/propsDaFicha.ts` e `estadosNoPainel.tsx`).
+
+## Frase que manda a um lugar ganha o botão (`irPara.ts`, 27/12/2026)
+- `irParaOMestre`, `irParaAMesa` e `abrirNoAcervo` são o `onClick` do "Ir para…": a página anima só pelo ponteiro, e pelo teclado o foco
+  vai ao marcador dela. As Configurações do mapa abrem na seção por `configuracoesDoMapaStore.abrir(secao)`. Onde um clique já resolve, o
+  botão resolve em vez de levar (`ControleParado`).
+
 ## A aba Puzzles do Acervo (`PaginaAcervo.tsx`, 26/12/2026)
 - As partes do Acervo: Tokens, Itens, Puzzles e Jeitos (com quatro, os ícones saem para os nomes caberem). A aba Puzzles
   mora em `components/acervoDePuzzles/`: um cartão por puzzle, com a arte pronta, quantas peças e em que mapa está; aberto,

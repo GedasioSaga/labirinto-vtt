@@ -45,7 +45,6 @@ export const maisGuardas = (n: number) => (n === 1 ? 'mais 1 guarda' : `mais ${n
 export const pararGuarda = (guarda: string) => `Parar ${guarda}`
 export const fazerAndar = (guarda: string) => `Fazer ${guarda} andar`
 export const esquece = (guarda: string) => `${guarda} esquece`
-export const TIRAR_A_ROTINA = 'Tirar a rotina'
 
 /** "Todos esquecem": o primeiro clique pergunta (a cena calma faz direto). */
 export const TODOS_ESQUECEM = 'Todos esquecem'

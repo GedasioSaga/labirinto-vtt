@@ -3,6 +3,7 @@ import { EstadoDaLuz, EstadoDaPorta, EstadoDaZona } from '../components/DependeD
 import type { PropertiesPanel } from '../components/PropertiesPanel'
 import { RotinaDaFichaControls } from '../components/RotinaDaFichaControls'
 import { useMapStore } from '../stores/mapStore'
+import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
 import { useRotinaAndandoStore } from '../stores/rotinaAndandoStore'
 import type { ConcealZone, Light, Token, Wall } from '../types/map'
 import { estadoDoPinoNoPainel, type ContextoDoEstadoDoPino } from './estadoDoPinoNoPainel'
@@ -53,8 +54,13 @@ export function propsDosEstadosNoPainel(ctx: ContextoDosEstadosNoPainel): PropsD
           andando={rotinasAndando.has(selectedToken.id)}
           onAndar={(ligar) => {
             const rotinas = useRotinaAndandoStore.getState()
-            if (ligar) rotinas.ligar(selectedToken.id)
-            else rotinas.desligar(selectedToken.id)
+            if (!ligar) {
+              rotinas.desligar(selectedToken.id)
+              return
+            }
+            // Uma ficha não segue as duas ao mesmo tempo: a patrulha para (a rota dela fica gravada).
+            usePatrulhaAndandoStore.getState().desligar(selectedToken.id)
+            rotinas.ligar(selectedToken.id)
           }}
         />
       ),
