@@ -127,7 +127,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'painting-neblina') ctx.gestoDaNeblina.soltar(null)
   if (ctx.gesto.mode === 'painting-poca') ctx.pocasNoEditor.soltar(null)
   if (ctx.gesto.mode === 'painting-gas') ctx.gasNoEditor.soltar(null)
-  // Zona solta fora do canvas: as salas que a pincelada já tocou valem.
+  // Zona solta fora do canvas: as salas e as casas que a pincelada já tocou valem.
   if (ctx.gesto.mode === 'painting-zona') soltarPincelDaZona(ctx, null)
   // Conjunto solto fora do canvas: o que a pincelada já pôs vale.
   if (ctx.gesto.mode === 'painting-conjunto') soltarPincelDoConjunto(ctx, null)

@@ -34,7 +34,8 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     unsubscribeVistaDosMoveis, unsubscribeSombras, wallsGraphics, zoomDaRoda } = cena
   const { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
-    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho } = ligado
+    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho,
+    unsubscribeRascunhoDaZona } = ligado
   app.ticker.remove(tickSignals)
   app.ticker.remove(tickDestinations)
   app.ticker.remove(tickLaser)
@@ -115,6 +116,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeFloorShape()
   unsubscribeCenaDoRascunho()
   unsubscribePisoDoRascunho()
+  unsubscribeRascunhoDaZona()
   desligarSinalDeGesto()
   // Os nós criados pela pilha soltam os renderers deles (portas, móveis, luzes).
   pilha.destruir()
