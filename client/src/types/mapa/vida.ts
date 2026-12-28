@@ -1,6 +1,7 @@
 import type { DiaDaFicha, JeitoDaFicha, MarcasDoJeito } from './diaDaFicha'
 import { FURTIVIDADE_PADRAO, type FurtividadeDaCena } from './furtividade'
-import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from './genteDeFundo'
+import type { FazerDaGente, GenteNaHora, PassagemDaGente, SentaDaGente, SustoDaGente } from './genteDeFundo'
+import type { ManchaDeGente } from './manchaDeGente'
 
 /**
  * VIDA (rotina de NPC e gente de fundo, R0.1 de `docs/planos/imersao/ROTINA-ARQUITETURA.md`):
@@ -41,7 +42,7 @@ export type AtencaoDoGuarda = (typeof ATENCOES_DO_GUARDA)[number]
 /** Uma ÁREA DE GENTE (`MapData.gente`): figurantes que passeiam numa sala. Os figurantes em si nunca vão ao mapa. */
 export interface AreaDeGente {
   id: string
-  /** A sala (id da `Region` com `room`) onde a gente passeia. */
+  /** A sala (id da `Region` com `room`) onde a gente passeia. Na rua pintada (`mancha`), o id da própria área. */
   sala: string
   /** Quantos figurantes a área quer (a cena tem teto: `TETO_DE_GENTE_POR_CENA`, `lib/vida/tipos.ts`). */
   quantidade: number
@@ -64,6 +65,10 @@ export interface AreaDeGente {
    * aponta para a zona e nunca copia os campos dela. Ausente = "Só esta área", como hoje. Nunca vai ao jogador.
    */
   zona?: string
+  /** Cidade viva, B5: as casas pintadas da RUA, onde a gente passeia sem Sala. Ausente = a área é de uma Sala. */
+  mancha?: ManchaDeGente
+  /** Vai e vem na rua: a chance de quem passeia só estar de passagem. Só na cópia do passo (`mapaComAsZonas`), nunca no arquivo. */
+  passagem?: PassagemDaGente
 }
 
 /** O padrão de `AreaDeGente.ligada`. */
