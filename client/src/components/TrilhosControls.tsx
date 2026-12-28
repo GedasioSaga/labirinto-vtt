@@ -1,10 +1,12 @@
+import { useState } from 'react'
 import { mapaDoPiso } from '../lib/pisos'
 import { linhaDoTrilho, curvasFechadas, raioPedido } from '../regras/ferrovia/linha'
-import { comCurvasAbertas } from '../regras/ferrovia/ligarTraco'
-import { comPontasLigadas } from '../regras/ferrovia/malha'
+import { linhasLigadas } from '../regras/ferrovia/malha'
+import { raioPedidoNaLinha } from '../regras/ferrovia/raio'
 import { BITOLA, BITOLA_DE_FABRICA, comprimentoDoDormente, TIPOS_DE_TRILHO } from '../regras/ferrovia/tabelas'
 import { useFerramentaDosTrilhos, type ModoDosTrilhos, type TracoDosTrilhos } from '../stores/ferramentaDosTrilhos'
 import { useMapStore } from '../stores/mapStore'
+import { abrirAsCurvas, mudarTipoEBitola, type LinhaSemEspaco } from '../stores/mudarOsTrilhos'
 import type { TipoDoTrilho, Trilho } from '../types/map'
 import { TremDaLinha } from './ferrovia/TremDaLinha'
 import { Toggle } from './Toggle'
@@ -35,7 +37,7 @@ function dicaDoModo(modo: ModoDosTrilhos, traco: TracoDosTrilhos, temEscolhida: 
   switch (modo) {
     case 'desenhar':
       return traco === 'pontos'
-        ? 'Clique cada ponto da linha. Duplo clique ou Enter termina; Backspace tira o último; Esc cancela.'
+        ? 'Clique cada ponto da linha. Numa linha que já existe, o primeiro clique a escolhe e o seguinte puxa um ramal dela. Duplo clique ou Enter termina; Backspace tira o último; Esc cancela.'
         : 'Arraste para traçar. Com Ctrl, o pedaço sai reto. Comece perto de uma linha para continuar dela ou abrir um desvio.'
     case 'ajustar':
       return temEscolhida
@@ -150,38 +152,56 @@ function TipoEBitola({ tipo, bitola, aoTrocarTipo, aoTrocarBitola }: { tipo: Tip
 
 /** A curva que o trem não faz: diz quanto falta e conserta num clique. */
 function AvisoDaCurva({ trilho }: { trilho: Trilho }) {
-  const grid = useMapStore((s) => s.map.grid)
-  const trocarTrilhos = useMapStore((s) => s.trocarTrilhos)
-  const pedido = raioPedido(trilho.bitola)
-  const fechadas = curvasFechadas(linhaDoTrilho(trilho, grid), pedido, grid)
+  const map = useMapStore((s) => s.map)
+  const [semEspaco, setSemEspaco] = useState<LinhaSemEspaco | null>(null)
+  const pedido = raioPedidoNaLinha(map, trilho)
+  const fechadas = curvasFechadas(linhaDoTrilho(trilho, map.grid), pedido, map.grid)
   if (fechadas.length === 0) return null
   const menor = Math.min(...fechadas.map((c) => c.raio))
-  const abrir = (): void => {
-    trocarTrilhos((trilhos) => {
-      const abertas = trilhos.map((t) => (t.id === trilho.id ? comCurvasAbertas(t, grid) : t))
-      return comPontasLigadas(trilhos, abertas, new Set([trilho.id]), grid)
-    })
-  }
+  const temTrem = pedido !== raioPedido(trilho.bitola)
+  const naoAbre = semEspaco !== null && semEspaco.pontos === trilho.pontos && semEspaco.raio === pedido
   return (
     <div className="lb-field" role="status">
       <p className="lb-trilhos-aviso">
-        {fechadas.length === 1 ? 'Uma curva fechada demais' : `${fechadas.length} curvas fechadas demais`} para esta bitola, em vermelho no mapa. O raio é de {emCasas(menor)}; o trem pede {numero(pedido)}.
+        {fechadas.length === 1 ? 'Uma curva fechada demais' : `${fechadas.length} curvas fechadas demais`} para {temTrem ? 'o trem desta linha' : 'esta bitola'}, em vermelho no mapa. O raio é de {emCasas(menor)}; o{' '}
+        {temTrem ? 'maior vagão' : 'trem'} pede {numero(pedido)}.
       </p>
-      <button type="button" className="lb-btn" onClick={abrir}>
-        Abrir as curvas
-      </button>
+      {naoAbre ? (
+        <p className="lb-field__hint">
+          {fechadas.length === 1 ? 'Esta curva não abre' : 'Estas curvas não abrem'} sem desmanchar a linha. Puxe as bolinhas para dar espaço, ou diminua a bitola.
+        </p>
+      ) : (
+        <button type="button" className="lb-btn" onClick={() => setSemEspaco(abrirAsCurvas(trilho))}>
+          Abrir as curvas
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Só linhas do mesmo tipo e da mesma bitola se ligam: aqui o mestre diz se as ligadas a esta mudam com ela. */
+function LinhasLigadas({ quantas }: { quantas: number }) {
+  const { mudarAsLigadas, setMudarAsLigadas } = useFerramentaDosTrilhos()
+  const aoMudar = quantas === 1 ? 'a linha ligada se solta' : `as ${quantas} linhas ligadas se soltam`
+  return (
+    <div className="lb-field">
+      <Toggle label={quantas === 1 ? 'Mudar também a linha ligada' : `Mudar também as ${quantas} linhas ligadas`} checked={mudarAsLigadas} describedBy="lb-trilhos-ligadas-dica" onChange={setMudarAsLigadas} />
+      <p className="lb-field__hint" id="lb-trilhos-ligadas-dica">
+        {mudarAsLigadas ? 'O tipo e a bitola mudam em todas de uma vez, e elas seguem ligadas.' : `Ao mudar o tipo ou a bitola, ${aoMudar} desta.`}
+      </p>
     </div>
   )
 }
 
 /** A ficha de uma linha: com a ferramenta Trilhos ou com o Selecionar. */
 export function TrilhoEscolhido({ trilho }: { trilho: Trilho }) {
-  const { grid, scale } = useMapStore((s) => s.map)
+  const { grid, scale, trilhos = [] } = useMapStore((s) => s.map)
   const mudarTrilho = useMapStore((s) => s.mudarTrilho)
   const ferramentaNaMao = useMapStore((s) => s.activeTool === 'trilhos')
   const setActiveTool = useMapStore((s) => s.setActiveTool)
   const f = useFerramentaDosTrilhos()
   const casas = linhaDoTrilho(trilho, grid).total / grid
+  const ligadas = linhasLigadas(trilhos, trilho.id, grid).size
   return (
     <section className="lb-section" aria-label="Trilho escolhido">
       <h2 className="lb-eyebrow">Linha escolhida</h2>
@@ -194,15 +214,10 @@ export function TrilhoEscolhido({ trilho }: { trilho: Trilho }) {
       <TipoEBitola
         tipo={trilho.tipo}
         bitola={trilho.bitola}
-        aoTrocarTipo={(tipo) => {
-          f.setTipo(tipo)
-          mudarTrilho(trilho.id, { tipo, bitola: useFerramentaDosTrilhos.getState().bitola })
-        }}
-        aoTrocarBitola={(bitola) => {
-          f.setBitola(bitola)
-          mudarTrilho(trilho.id, { bitola }, 'bitola')
-        }}
+        aoTrocarTipo={(tipo) => mudarTipoEBitola(trilho, { tipo })}
+        aoTrocarBitola={(bitola) => mudarTipoEBitola(trilho, { bitola }, 'bitola')}
       />
+      {ligadas > 0 && <LinhasLigadas quantas={ligadas} />}
       <div className="lb-section__row">
         <span className="lb-label">Comprimento</span>
         <span className="lb-num">

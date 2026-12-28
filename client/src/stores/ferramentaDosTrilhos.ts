@@ -17,6 +17,8 @@ interface FerramentaDosTrilhos {
   /** 0 a 100. */
   suavidade: number
   ponteSozinha: boolean
+  /** Trocar o tipo ou a bitola da escolhida muda também as linhas ligadas a ela: com outra bitola, a ligação se perderia. */
+  mudarAsLigadas: boolean
   escolhido: string | null
   setModo: (modo: ModoDosTrilhos) => void
   setTraco: (traco: TracoDosTrilhos) => void
@@ -25,6 +27,7 @@ interface FerramentaDosTrilhos {
   setBitola: (bitola: number) => void
   setSuavidade: (suavidade: number) => void
   setPonteSozinha: (ponteSozinha: boolean) => void
+  setMudarAsLigadas: (mudarAsLigadas: boolean) => void
   /** Escolher uma linha põe o tipo e a bitola dela na mão: o ramal puxado dela nasce igual, e só assim se liga. */
   escolher: (trilho: Pick<Trilho, 'id' | 'tipo' | 'bitola'> | null) => void
 }
@@ -36,6 +39,7 @@ export const useFerramentaDosTrilhos = create<FerramentaDosTrilhos>((set) => ({
   bitola: BITOLA_DE_FABRICA.carga,
   suavidade: 50,
   ponteSozinha: true,
+  mudarAsLigadas: true,
   escolhido: null,
   setModo: (modo) => set({ modo }),
   setTraco: (traco) => set({ traco }),
@@ -43,5 +47,6 @@ export const useFerramentaDosTrilhos = create<FerramentaDosTrilhos>((set) => ({
   setBitola: (bitola) => set({ bitola: bitolaValida(bitola) }),
   setSuavidade: (suavidade) => set({ suavidade: Math.min(100, Math.max(0, Math.round(suavidade))) }),
   setPonteSozinha: (ponteSozinha) => set({ ponteSozinha }),
+  setMudarAsLigadas: (mudarAsLigadas) => set({ mudarAsLigadas }),
   escolher: (trilho) => set(trilho === null ? { escolhido: null } : { escolhido: trilho.id, tipo: trilho.tipo, bitola: trilho.bitola }),
 }))
