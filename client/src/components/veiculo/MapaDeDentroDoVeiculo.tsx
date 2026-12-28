@@ -8,6 +8,7 @@ import type { Token } from '../../types/map'
 import { irParaAMesa } from '../livro/irPara'
 import { LinkDoLivro } from '../livro/LinkDoLivro'
 import { Toggle } from '../Toggle'
+import { ViagemDoVeiculo } from './ViagemDoVeiculo'
 import './veiculo.css'
 
 interface MapaDeDentroProps {
@@ -98,7 +99,7 @@ function SemMapa({ token, painel, caminhoDoMapa }: MapaDeDentroProps) {
   )
 }
 
-function ComMapa({ token, painel, dentro }: Omit<MapaDeDentroProps, 'caminhoDoMapa'> & { dentro: { sceneId: string; nome: string } }) {
+function ComMapa({ token, painel, dentro }: Omit<MapaDeDentroProps, 'caminhoDoMapa'> & { dentro: NonNullable<VeiculoNoPainel['dentro']> }) {
   const presoId = useId()
   const tripulacaoId = useId()
   const { lotacao, nomeDaCena, jogadoresDentro } = painel
@@ -120,6 +121,7 @@ function ComMapa({ token, painel, dentro }: Omit<MapaDeDentroProps, 'caminhoDoMa
         Ir para dentro
       </button>
       <span className="lb-label">Cena: {dentro.nome}. Os jogadores entram pela porta presa no veículo.</span>
+      <ViagemDoVeiculo token={token} fundo={dentro.fundo} irParaDentro={irParaDentro} />
       <span className="lb-label">Dentro agora</span>
       {lotacao.dentro.length === 0 ? (
         <span className="lb-label">Ninguém.</span>

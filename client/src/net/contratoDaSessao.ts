@@ -438,9 +438,9 @@ export interface HostSession extends SessaoDoVolante, SessaoDoKeno, SessaoDoEco 
   encerrarPartidaDeMesa(id: string): HostResult & { ok: boolean }
   /** Convites e partidas como a janela do MESTRE lê: a visão é a do lugar dele, ou a de quem assiste. */
   jogosDeMesa(): JogosDeMesaNoMestre
-  /** Em quantos ms o próximo robô da mesa joga; `null` = nenhum tem o que fazer. A ponte acorda a sessão na hora. */
-  esperaDosRobosDaMesa(): number | null
-  passoDosRobosDaMesa(): HostResult
+  /** Em quantos ms a mesa anda sozinha (robô, tempo que acaba, cena que para); `null` = nada a fazer. A ponte acorda a sessão na hora. */
+  esperaDosRobosDaMesa(mundo?: () => HostMapSource): number | null
+  passoDosRobosDaMesa(mundo?: () => HostMapSource): HostResult
   /** PUZZLES: quem está dentro de cada puzzle agora (só quem está na sala), como a página Jogos do MESTRE lê. */
   puzzlesAoVivo(): PuzzleAoVivo[]
   /**

@@ -1,5 +1,5 @@
 import './pagina/ordemDosEstilos'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { themeCss } from '../theme'
 import { contaLembrada, createPlayerConnection, esquecerContaLembrada } from './playerConnection'
 import type { PlayerConnectionOptions } from './playerConnection'
@@ -51,7 +51,9 @@ import { avisosERecusas } from './pagina/avisosERecusas'
 import { telasPorCima } from './pagina/telasPorCima'
 import { telaForaDaMesa } from './pagina/telaForaDaMesa'
 import { CorpoNaTela } from './efeitosDaTela/CorpoNaTela'
+import { SomDaViagemDela } from './efeitosDaTela/SomDaViagemDela'
 import { fundoDaCenaDe, fundoDoPisoDela } from './vista/fundoDoPiso'
+import { viagemNaTelaDela } from './vista/viagemNaTela'
 import { efeitosDaJogadora, SEM_EFEITOS_DO_CORPO } from '../regras/corpoNaTela'
 import { efeitosDoCorpoLigados } from './painel/ajustes'
 import './player.css'
@@ -114,6 +116,11 @@ export function Session(props: SessionProps) {
     // Pegou o canhão: o toque no mapa é da mira dele.
     if (comOCanhao) desarmarFerramentas()
   }, [comOCanhao, desarmarFerramentas])
+
+  // A VIAGEM: o balanço para na batalha, para a mira não tremer, e segue a chave "Efeitos do corpo". Um objeto só para as duas telas.
+  const paisagemLaFora = state.vistaDoPredio?.fora?.paisagem
+  const balanca = efeitosDoCorpoLigados(settings) && state.batalha !== true
+  const viagem = useMemo(() => viagemNaTelaDela(state.viagem, paisagemLaFora, balanca), [state.viagem, paisagemLaFora, balanca])
 
   // VOLTO JÁ: fora da mesa, a tela é só o aviso e o "Voltar" — o mapa não fica
   // aberto no celular largado. Expulsão e sala encerrada passam na frente.
@@ -178,6 +185,7 @@ export function Session(props: SessionProps) {
               espelhoDaCamera={espelhoDaCamera}
               corpoNaTela={efeitosDoCorpo}
               fundoDaCena={fundoDaCena}
+              viagem={viagem}
             />
           )}
           <PlayerView
@@ -203,6 +211,8 @@ export function Session(props: SessionProps) {
             aberturasDaVista={state.vistaDoPredio?.baixo}
             // O FUNDO DA CENA: atrás do piso mais baixo que ela vê, e no lugar do escuro só quando este é o mais baixo.
             {...fundoDoPisoDela(fora, vistaDeBaixo !== undefined)}
+            // A VIAGEM: o veículo em que ela está anda; o fundo corre e a tela balança.
+            viagem={viagem}
             // SOM PELA PORTA: os arcos do lado de onde vem o som, em volta da ficha dela.
             somPelaPorta={state.somPelaPorta}
             ownTokens={ownTokens}
@@ -337,6 +347,7 @@ export function Session(props: SessionProps) {
           </>
         )}
         <CorpoNaTela efeitos={efeitosDoCorpo} />
+        <SomDaViagemDela viagem={state.viagem} paisagem={fora?.paisagem} />
         {/* R5.2: a furtividade da ficha dela (o anel, o medidor, "Te viram", a borda), por cima do mapa; só os botões têm toque. */}
         <PedraNoMapa alcance={alcanceDaPedra} pedra={state.pedra} grid={state.map.grid} />
         {/* O ECO DO MECANISMO: a poeira no lugar que ela viu se mexer, só no andar em que ela joga. */}

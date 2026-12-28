@@ -4,7 +4,7 @@ import { isPointExplored } from '../../lib/exploration'
 import { signalAsToken, nearestTokenTo, inAnyRing, tokensTheTableSees } from './utilidadesDaSessao'
 import { type HostScene, type HostWorld, sceneKey } from './mundoDaSessao'
 import { type Outbound, type HostSignal, PEEK_DURATION_MS, type PointActionRequest, type PlayerStatus } from './tiposDosPedidos'
-import { aneisQueNaoPassam, playerEyeTokens, salasSecretasPara, type QuemVe, filterMapForPlayer, diceRollForPlayer, fichasNaCamadaDoJogador } from '../../lib/fogFilter'
+import { aneisQueNaoPassam, comAsSalasDela, playerEyeTokens, salasSecretasPara, type QuemVe, filterMapForPlayer, diceRollForPlayer, fichasNaCamadaDoJogador, zonaAbertaA } from '../../lib/fogFilter'
 import { hazardsOf } from '../../lib/hazards'
 import { type SignalMessage, type HostMessage, type DoorPeekMessage, type DiceRollMessage, type DestinationMessage, type PlayerLaserMessage, type PointActionMessage } from '../protocol'
 import { type HostResult } from './resultadoDaSessao'
@@ -78,10 +78,11 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     return memory.vision.some((ring) => ring.length >= 3 && pointInRing(point, ring)) || isPointExplored(memory.exp, point)
   }
 
-  /** Os olhos de um jogador e as salas secretas que ele já descobriu, no piso `chao`. */
+  /** Os olhos de um jogador, as salas secretas que ele já descobriu e as zonas abertas só a ele, no piso `chao`. */
   const quemVe = (playerId: string, map: MapData, chao: MapData): QuemVe => ({
     olhos: playerEyeTokens(chao, playerId, ownership, loansFor(playerId)),
     descobertas: existingMemory(playerId, map)?.secretRooms,
+    zonaAberta: zonaAbertaA(playerId, secretReveals),
   })
 
   /**
@@ -444,7 +445,7 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     lastDestinationAt.set(playerId, at)
     const chao = floorMapOf(playerId, map)
     const eu = quemVe(playerId, map, chao)
-    const segredos = salasSecretasPara(chao, eu.olhos, eu.descobertas).abertas.filter((sala) => inAnyRing([sala.points], msg)).map((sala) => sala.id)
+    const segredos = salasSecretasPara(comAsSalasDela(chao, eu.zonaAberta), eu.olhos, eu.descobertas).abertas.filter((sala) => inAnyRing([sala.points], msg)).map((sala) => sala.id)
     destinations.set(playerId, { scene: sceneKey(scene), piso: pisoOf(playerId, map), x: msg.x, y: msg.y, segredos })
     return { outbound: destinationUpdates(world) }
   }

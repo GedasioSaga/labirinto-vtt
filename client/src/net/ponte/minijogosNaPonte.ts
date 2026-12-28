@@ -226,14 +226,14 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     relogioDosRobos = null
   }
 
-  /** Depois de cada mudança na mesa, o relógio vale para o robô que age primeiro agora. */
+  /** Depois de cada mudança na mesa, o relógio vale para o que vem primeiro agora: o robô, ou o tempo que acaba. */
   const acordarOsRobos = (session: HostSession | null) => {
     pararOsRobos()
-    const espera = session === null ? null : session.esperaDosRobosDaMesa()
+    const espera = session === null ? null : session.esperaDosRobosDaMesa(world)
     if (espera === null) return
     relogioDosRobos = setTimeout(() => {
       relogioDosRobos = null
-      comandoDaMesaDeJogo((room) => room.passoDosRobosDaMesa())
+      comandoDaMesaDeJogo((room) => room.passoDosRobosDaMesa(world))
     }, espera)
   }
 

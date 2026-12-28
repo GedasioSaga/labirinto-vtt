@@ -6,7 +6,7 @@
  * rede. O sorteio, quando existe (dominó, cartas), vem só da semente de `comecar`.
  */
 
-export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno' | 'truco' | 'blackjack' | 'buraco'
+export type IdDoJogo = 'xadrez' | 'damas' | 'domino' | 'uno' | 'truco' | 'blackjack' | 'buraco' | 'poquer'
 
 export interface Resultado {
   /** Lugares que ganharam. Vazio em empate. Em duplas, os dois da dupla. */
@@ -36,10 +36,19 @@ export type OpcoesDaPartida = Readonly<Record<string, number>>
 
 /** O robô que completa a mesa. Ele só lê a visão do lugar dele, como uma pessoa; `acaso` dá um número de 0 a 1. */
 export interface RoboDoJogo<Lance, Visao> {
-  /** Quanto pensar antes do próximo lance, em ms, com a reação (~250 ms) já dentro. */
-  espera(visao: Visao, acaso: () => number): number
-  /** A posição do lance escolhido em `lances`. */
-  escolher(visao: Visao, lances: readonly Lance[], acaso: () => number): number
+  /** Os nomes que os robôs deste jogo usam, sorteados por partida. Ausente = "Robô 1", "Robô 2"... */
+  nomes?: readonly string[]
+  /** Quanto pensar antes do próximo lance, em ms, com a reação (~250 ms) já dentro. `soRobos` = nenhuma pessoa disputa a mão. */
+  espera(visao: Visao, acaso: () => number, soRobos?: boolean): number
+  /** A posição do lance escolhido em `lances`. `nome` é o do robô: há jogo em que cada um tem o seu jeito. */
+  escolher(visao: Visao, lances: readonly Lance[], acaso: () => number, nome?: string): number
+}
+
+/** O jogo que anda sozinho com o tempo: quanto falta para a mesa agir, e o que ela faz. Quem olha a hora é o host. */
+export interface RelogioDoJogo<Estado> {
+  /** `daVez` = é o tempo de quem joga pensar. `marco` muda quando a espera é outra; enquanto é o mesmo, o prazo não recomeça. `null` = sem prazo. */
+  espera(estado: Estado): { ms: number; daVez: boolean; marco: number } | null
+  acabou(estado: Estado): Estado
 }
 
 export interface JogoDeMesa<Estado, Lance, Visao> {
@@ -68,6 +77,12 @@ export interface JogoDeMesa<Estado, Lance, Visao> {
   ondeSentam?(pessoas: number, total: number, opcoes: OpcoesDaPartida): number[]
   /** Quem completa lugar vago. Ausente = o jogo é só de gente. */
   robo?: RoboDoJogo<Lance, Visao>
+  /** Ausente = a partida só anda quando alguém joga. */
+  relogio?: RelogioDoJogo<Estado>
+  /** Os lugares que disputam a mão de agora e os que ainda podem vencer. Ausente = todos os que não saíram. */
+  quemDisputa?(estado: Estado): { naMao: number[]; naPartida: number[] }
+  /** Encerra a partida em que só os robôs ainda podem vencer. */
+  fecharSemPessoas?(estado: Estado): Estado
   /** Lança `RangeError` se `lugares` estiver fora de `{min, max}`: o host valida antes. */
   comecar(lugares: number, semente: number, opcoes?: OpcoesDaPartida): Estado
   /** Lugar da vez; `null` = a partida acabou. */

@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import type { IdDoJogo, OpcaoDoJogo, OpcoesDaPartida } from '../../lib/jogosDeMesa/index'
 import { JOGO_DE_MESA_REF_DO_MESTRE, type ConvidavelNaMesa, type JogoNaMesa } from '../../net/protocoloDoJogoDeMesa'
-import { cabemNoJogo, jogaEmDupla, nomesNosLugares, OPCOES_DO_JOGO, PESSOAS_POSSIVEIS, plural, REGRAS_PRINCIPAIS, TEM_ROBO, textoDoConfronto } from './comum'
+import { cabemNoJogo, jogaEmDupla, nomesNosLugares, OPCOES_DO_JOGO, PESSOAS_POSSIVEIS, plural, REGRAS_PRINCIPAIS, ROBOS_COMPLETAM_ATE, TEM_ROBO, textoDoConfronto } from './comum'
 import './mesa.css'
 
 /**
@@ -12,7 +12,8 @@ import './mesa.css'
  * dupla fica no lugar 2: 0 e 2 contra 1 e 3). Jogo com regras da casa mostra
  * cada uma, ligada ou desligada como o motor sugere; o de muitas regras guarda
  * as menores em "Mais regras da casa". Jogo com robô ganha o número deles, e o
- * que aceita um só dá para jogar sem chamar ninguém. Só apresentação.
+ * que aceita um só dá para jogar sem chamar ninguém; no Pôquer eles já vêm até
+ * completar 6 lugares, e quem mexe no número manda. Só apresentação.
  */
 
 export interface PropsDaEscolha {
@@ -41,7 +42,8 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, souMestre = fals
   const [escolhidos, setEscolhidos] = useState<string[]>([])
   const [dupla, setDupla] = useState<string | null>(null)
   const [escolhidas, setEscolhidas] = useState<OpcoesDaPartida>({})
-  const [pedidos, setPedidos] = useState(0)
+  /** `null` = ninguém mexeu no número de robôs deste jogo. */
+  const [pedidos, setPedidos] = useState<number | null>(null)
 
   const pessoas: readonly ConvidavelNaMesa[] = mestre ? [{ ref: JOGO_DE_MESA_REF_DO_MESTRE, nome: 'Mestre' }, ...convidaveis] : convidaveis
   const nomeDe = (ref: string): string => pessoas.find((p) => p.ref === ref)?.nome ?? ref
@@ -60,7 +62,8 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, souMestre = fals
   const cabeMais = (robos: number): boolean => jogo !== null && pessoasNaMesa + robos <= jogo.max && cabemNoJogo(jogo.id, pessoasNaMesa + robos, opcoes)
   // No jogo que pula um número (2 ou 4), os botões de robô pulam junto.
   const numerosDeRobos = temRobo ? Array.from({ length: jogo.max }, (_, i) => i).filter((r) => cabeMais(r) && (r === 0 || (possiveis?.includes(pessoasNaMesa + r) ?? true))) : [0]
-  const robos = numerosDeRobos.filter((r) => r <= pedidos).pop() ?? 0
+  const completam = jogo === null ? 0 : Math.max(0, (ROBOS_COMPLETAM_ATE[jogo.id] ?? 0) - pessoasNaMesa)
+  const robos = numerosDeRobos.filter((r) => r <= (pedidos ?? completam)).pop() ?? 0
   const menosRobos = numerosDeRobos.filter((r) => r < robos).pop()
   const maisRobos = numerosDeRobos.find((r) => r > robos)
   const total = pessoasNaMesa + robos
@@ -137,7 +140,15 @@ export function EscolhaDoJogo({ jogos, convidaveis, mestre, eu, souMestre = fals
         <div className="jm-opcoes">
           {jogos.map((j) => (
             <label key={j.id} className="jm-opcao">
-              <input type="radio" name={`${id}-jogo`} checked={idDoJogo === j.id} onChange={() => setIdDoJogo(j.id)} />
+              <input
+                type="radio"
+                name={`${id}-jogo`}
+                checked={idDoJogo === j.id}
+                onChange={() => {
+                  setIdDoJogo(j.id)
+                  setPedidos(null)
+                }}
+              />
               {j.nome}
             </label>
           ))}

@@ -1,4 +1,5 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
+import type { ParedeEncostada } from '../../../lib/encostarParede'
 import type { CloneableEntity } from '../../../lib/entityClone'
 import type { FloorShapeKind } from '../../../lib/floorTool'
 import type { HoverHit } from '../../../lib/hoverHitTest'
@@ -185,6 +186,7 @@ export interface ContextoDoPonteiro {
   readonly startTokenGuides: (tokenId: string) => void
   readonly startWallGuideDrag: (wallId: string, pointer: Point) => BodyGuideDrag | null
   readonly strokeDraftEnd: (start: Point, worldPoint: Point, event: GuideKeys) => DraftEnd
+  readonly tracoDaParede: (start: Point, worldPoint: Point, event: GuideKeys) => ParedeEncostada & { readonly guides: SmartGuide[] }
   readonly tipoQueOCliquePoe: () => TipoMobilia | null
   readonly tokenComMenuEm: (ponto: { x: number; y: number; }) => Token | null
   readonly tokenDragDistanceRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>

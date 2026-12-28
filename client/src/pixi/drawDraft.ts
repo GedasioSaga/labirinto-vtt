@@ -6,6 +6,7 @@ import { buildStairFromDraft } from '../lib/stairs'
 import { drawStairs } from './drawStairs'
 import { computeMarkerStroke, computePencilSegments, type BrushTexture } from '../lib/brushTexture'
 import { computeDashSegments, dashGeometry } from '../lib/dashPattern'
+import type { PontaQueCresce } from '../lib/encostarParede'
 import { tracadoDaSalaLivre } from '../lib/tracadoDaSalaLivre'
 import type { RoomFreeKind } from '../types/tools'
 
@@ -26,9 +27,12 @@ function traceDashedPolyline(graphics: Graphics, points: Point[], width: number,
   return true
 }
 
-export function drawWallDraft(graphics: Graphics, start: Point, end: Point): void {
+/** `vizinhas`: o pedaço que cada parede já desenhada vai crescer até a nova (`lib/encostarParede.ts`). */
+export function drawWallDraft(graphics: Graphics, start: Point, end: Point, vizinhas: readonly PontaQueCresce[] = []): void {
   graphics.clear()
-  graphics.moveTo(start.x, start.y).lineTo(end.x, end.y).stroke({ width: 4, color: SELECTION_COLOR, alpha: 0.8 })
+  graphics.moveTo(start.x, start.y).lineTo(end.x, end.y)
+  for (const { de, ate } of vizinhas) graphics.moveTo(de.x, de.y).lineTo(ate.x, ate.y)
+  graphics.stroke({ width: 4, color: SELECTION_COLOR, alpha: 0.8 })
 }
 
 /**

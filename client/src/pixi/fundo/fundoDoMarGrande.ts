@@ -67,7 +67,8 @@ vec4 corais(vec2 b, float lado, uint s, float px) {
 // A rede de luz: as costuras entre bolhas largas, com duas medidas de bolha, como a luz do sol através da onda.
 float rede(vec2 b, float grande) {
   vec2 t = b + (textureLod(uDetalhe, gira(b, 0.3) / 41.0, 2.0).rg - 0.5) * 7.0;
-  float a = texture(uDetalhe, gira(t, 0.5) / grande).b, c = texture(uDetalhe, gira(t, -0.9) / (grande * 0.71) + 0.3).b;
+  // Com o fundo vivo as duas andam em sentidos contrários: a rede abre e fecha em vez de escorregar.
+  float a = texture(uDetalhe, gira(t + vec2(0.12, 0.05) * uVida.x, 0.5) / grande).b, c = texture(uDetalhe, gira(t - vec2(0.09, 0.06) * uVida.x, -0.9) / (grande * 0.71) + 0.3).b;
   return smoothstep(0.34, 0.12, a) * 0.75 + smoothstep(0.30, 0.10, c) * 0.45;
 }
 void main() {
@@ -85,6 +86,8 @@ void main() {
   // O campo de alga: tufos deitados pela corrente, na beira do recife e solto na areia.
   float campo = smoothstep(0.55, 0.70, textureLod(uLargo, v * 1.15 + 0.2, 2.0).g + (g.r - 0.5) * 0.26) * (1.0 - smoothstep(0.30, 0.70, d.a));
   vec2 deitada = vec2(b.x * 0.82 + b.y * 0.57, b.y * 0.82 - b.x * 0.57);
+  // A corrente balança a alga de leve, um trecho depois do outro.
+  deitada.y += sin(uVida.x * 0.9 + b.x * 0.30 + b.y * 0.17) * 0.16 * viva();
   float folha = texture(uDetalhe, vec2(deitada.x / 9.0, deitada.y / 2.6)).r * 0.55 + texture(uDetalhe, vec2(deitada.x / 5.3, deitada.y / 1.3) + 0.4).r * 0.45;
   float tom = mix(g.r, folha, 0.35 + 0.65 * perto);
   vec3 mato = mix(mix(ALGA, SOMBRA, 0.55), ALGA, smoothstep(0.30, 0.50, tom));

@@ -725,7 +725,7 @@ export function arrivalPoint(map: MapData): { x: number; y: number } {
  * `applySnap`), e puxada para dentro do mapa — pino arrastado até a borda não
  * pode largar a ficha fora do mundo, onde nenhum movimento a traria de volta.
  */
-function pinSeat(map: MapData, partner: Pin, tokenCells: number): { x: number; y: number } {
+export function pinSeat(map: MapData, partner: Pin, tokenCells: number): { x: number; y: number } {
   const raw = { x: partner.x, y: partner.y }
   const snapped = snapPointForTarget('token', map.gridShape, raw.x, raw.y, map.grid)
   const seated = map.gridShape === 'square' ? seatTokenCenter(raw, snapped, map.grid, tokenCells) : snapped

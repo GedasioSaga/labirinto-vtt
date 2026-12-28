@@ -138,6 +138,11 @@ void main() {
     vec3 pinho = mix(PINHO, PINHO_CLARO, clamp(a.luz, 0.0, 1.0));
     c = mix(c, mix(pinho, mix(NEVE, SOL_NA_NEVE, clamp(a.luz, 0.0, 1.0)), clamp(a.neve * mix(0.62, 1.0, perto), 0.0, 0.92)), a.cobre);
   }
+  // Com o fundo vivo, o vento leva véus de neve por cima de tudo, no mesmo rumo dos riscos.
+  if (uVida.y > 0.0) {
+    float veu = texture(uDetalhe, vec2(v.x / 8.0, (v.y - 0.5 * uVida.x) / 43.0) + 0.1).r, rajada = textureLod(uLargo, vec2(v.x / 70.0, (v.y - 0.35 * uVida.x) / 130.0) + 0.3, 1.5).g;
+    c = mix(c, SOL_NA_NEVE, smoothstep(0.48, 0.80, veu) * smoothstep(0.40, 0.62, rajada) * 0.18 * viva());
+  }
   finalColor = sair(c);
 }
 `
