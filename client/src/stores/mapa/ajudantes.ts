@@ -9,6 +9,7 @@ import { moveAreaSelection } from '../../lib/areaSelection'
 import { gruposDoMapa } from '../../lib/gruposSalvos'
 import { planoDeEndireitarSala, regioesDaSelecao } from '../../lib/alinhamento'
 import { selectionToAreaSelection, type SelectionSet } from '../../lib/selectionModel'
+import { comRamaisDosMovidos } from '../../lib/trilhosNaSelecao'
 import { type AndadoNoArrasto } from './acoesDaCena'
 import { type MapStoreState } from './estado'
 
@@ -74,6 +75,7 @@ export function comGruposEspelhados(state: MapStoreState, pedido: Partial<MapSto
  * arredondado à célula dela — acompanha o conjunto e continua na grade.
  * Sem `andado`, ou sem peça de blocos na seleção: o `moveAreaSelection` de sempre.
  * `juntos`: os objetos que andam com a seleção sem estar nela (`emCimaDosEscolhidos`).
+ * O ramal ligado ao trilho movido vai com ele (`comRamaisDosMovidos`).
  */
 export function moverSelecaoNoArrasto(
   map: MapData,
@@ -82,6 +84,18 @@ export function moverSelecaoNoArrasto(
   dy: number,
   andado: AndadoNoArrasto | undefined,
   juntos: readonly string[] = [],
+): MapData {
+  const movido = comASelecaoMovida(map, selection, dx, dy, andado, juntos)
+  return comRamaisDosMovidos(andado?.doComeco ?? map, movido, selectionToAreaSelection(selection).trilhos)
+}
+
+function comASelecaoMovida(
+  map: MapData,
+  selection: SelectionSet,
+  dx: number,
+  dy: number,
+  andado: AndadoNoArrasto | undefined,
+  juntos: readonly string[],
 ): MapData {
   const escolhidos = selectionToAreaSelection(selection)
   const area = juntos.length === 0 ? escolhidos : { ...escolhidos, props: [...escolhidos.props, ...juntos] }

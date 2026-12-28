@@ -153,6 +153,30 @@ interface SomaDaVaga {
   comCompanions?: true
   /** B9b (sobra 3 da B6): as técnicas que saíram no contra-ataque (id = vezes), para o "usada só no contra-ataque". */
   noContra?: Map<string, number>
+  /** B26: as passivas que dispararam sozinhas (id = vezes): entram na lista de técnicas, nunca na "mais usada" da ficha. */
+  disparos?: Map<string, number>
+}
+
+/** O que uma vaga (ou um companion, que não tem linha) usou nas N lutas. */
+type UsosNaSoma = Pick<SomaDaVaga, 'usos' | 'noContra' | 'disparos'>
+
+/** Soma os usos, o contra-ataque e os disparos de uma luta na conta da vaga. */
+function somarOsUsos(soma: UsosNaSoma, contador: ContadorDaVaga): void {
+  const juntar = (mapa: Map<string, number>, novos: Readonly<Record<string, number>>): Map<string, number> => {
+    for (const [id, vezes] of Object.entries(novos)) mapa.set(id, (mapa.get(id) ?? 0) + vezes)
+    return mapa
+  }
+  juntar(soma.usos, contador.usos)
+  if (contador.noContra !== undefined) soma.noContra = juntar(soma.noContra ?? new Map<string, number>(), contador.noContra)
+  if (contador.disparos !== undefined) soma.disparos = juntar(soma.disparos ?? new Map<string, number>(), contador.disparos)
+}
+
+/** B26: o que saiu na luta para a lista de técnicas: o que o robô usou e a passiva que disparou sozinha, uma linha por cartão. */
+function usosComOsDisparos({ usos, disparos }: UsosNaSoma): ReadonlyMap<string, number> {
+  if (disparos === undefined) return usos
+  const juntos = new Map(usos)
+  for (const [id, vezes] of disparos) juntos.set(id, (juntos.get(id) ?? 0) + vezes)
+  return juntos
 }
 
 /** B8: o que a linha do dono diz quando o dano dos companions dele está somado nela. */
@@ -227,7 +251,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
   const porTurno = new Map<number, TurnoNoHistograma>()
   const dePe = { a: 0, b: 0 }
   for (const vaga of lutadores.vagas) somas.set(vaga.id, { danoCausado: 0, danoSofrido: 0, cura: 0, spGasto: 0, caiu: 0, caiuSoma: 0, primeiro: 0, semSp: 0, semSpSoma: 0, usos: new Map() })
-  const usosDosCompanions = new Map<string, Pick<SomaDaVaga, 'usos' | 'noContra'>>()
+  const usosDosCompanions = new Map<string, UsosNaSoma>()
 
   for (const { rodada, vencedor, contadores, primeiraACair, ...luta } of lutas) {
     if (vencedor !== null) vitorias[vencedor] += 1
@@ -248,12 +272,8 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
         doDono.comCompanions = true
         // B10 (a): os usos do companion ficam na linha dele ("Lobo Cinza (de Rei Lázaro)") em "Técnicas mais usadas" e no
         // "O que ficou de fora", não no dono.
-        const doCompanion = usosDosCompanions.get(contador.vaga) ?? { usos: new Map<string, number>() }
-        for (const [uso, vezes] of Object.entries(contador.usos)) doCompanion.usos.set(uso, (doCompanion.usos.get(uso) ?? 0) + vezes)
-        for (const [cartaoId, vezes] of Object.entries(contador.noContra ?? {})) {
-          doCompanion.noContra ??= new Map()
-          doCompanion.noContra.set(cartaoId, (doCompanion.noContra.get(cartaoId) ?? 0) + vezes)
-        }
+        const doCompanion: UsosNaSoma = usosDosCompanions.get(contador.vaga) ?? { usos: new Map<string, number>() }
+        somarOsUsos(doCompanion, contador)
         usosDosCompanions.set(contador.vaga, doCompanion)
         continue
       }
@@ -271,11 +291,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
         soma.semSp += 1
         soma.semSpSoma += contador.semSpNaRodada
       }
-      for (const [uso, vezes] of Object.entries(contador.usos)) soma.usos.set(uso, (soma.usos.get(uso) ?? 0) + vezes)
-      for (const [cartaoId, vezes] of Object.entries(contador.noContra ?? {})) {
-        soma.noContra ??= new Map()
-        soma.noContra.set(cartaoId, (soma.noContra.get(cartaoId) ?? 0) + vezes)
-      }
+      somarOsUsos(soma, contador)
       if (contador.andouSemLimite === true) soma.semLimite = true
     }
     if (primeiraACair !== null) {
@@ -289,14 +305,15 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
   const porId = new Map(lutadores.personagens.map((personagem) => [personagem.id, personagem]))
   const tecnicas: TecnicaNoBalanco[] = []
   const vagas: VagaNoBalanco[] = lutadores.vagas.map((vaga) => {
-    const soma = somas.get(vaga.id) ?? { danoCausado: 0, danoSofrido: 0, cura: 0, spGasto: 0, caiu: 0, caiuSoma: 0, primeiro: 0, semSp: 0, semSpSoma: 0, usos: new Map<string, number>() }
+    const soma: SomaDaVaga = somas.get(vaga.id) ?? { danoCausado: 0, danoSofrido: 0, cura: 0, spGasto: 0, caiu: 0, caiuSoma: 0, primeiro: 0, semSp: 0, semSpSoma: 0, usos: new Map<string, number>() }
     const copia = porId.get(vaga.personagemId)
     const nome = `${copia?.nome ?? vaga.id}${soma.comCompanions === true ? SUFIXO_DOS_COMPANIONS : ''}`
     let maisUsada: VagaNoBalanco['maisUsada'] = null
-    for (const [uso, vezes] of soma.usos) {
+    for (const [uso, vezes] of usosComOsDisparos(soma)) {
       const item = { nome: nomeDoUso(lutadores, vaga.personagemId, uso), vezes: vezes / n }
       tecnicas.push({ ...item, lado: vaga.lado, quem: nome })
-      if (maisUsada === null || item.vezes > maisUsada.vezes) maisUsada = item
+      // A "mais usada" é escolha do robô: a passiva que só disparou não entra.
+      if (soma.usos.has(uso) && (maisUsada === null || item.vezes > maisUsada.vezes)) maisUsada = item
     }
     const sp = sistema?.recursos.find((recurso) => recurso.tom === 'energia' && recurso.atualEMaximo === true)
     return {
@@ -321,9 +338,11 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
   })
   for (const companion of lutadores.companions ?? []) {
     const quem = nomeDoCompanion(lutadores, companion)
-    for (const [uso, vezes] of usosDosCompanions.get(companion.id)?.usos ?? []) tecnicas.push({ nome: nomeDoUso(lutadores, companion.personagemId, uso), vezes: vezes / n, lado: companion.lado, quem })
+    const doCompanion = usosDosCompanions.get(companion.id)
+    for (const [uso, vezes] of doCompanion === undefined ? [] : usosComOsDisparos(doCompanion)) tecnicas.push({ nome: nomeDoUso(lutadores, companion.personagemId, uso), vezes: vezes / n, lado: companion.lado, quem })
   }
   tecnicas.sort((x, y) => y.vezes - x.vezes)
+  const usosDaVaga = (vaga: string): UsosNaSoma | undefined => somas.get(vaga) ?? usosDosCompanions.get(vaga)
 
   const turnoMaximo = ordenadas.length === 0 ? 0 : ordenadas[ordenadas.length - 1]
   const histograma: TurnoNoHistograma[] = []
@@ -356,7 +375,7 @@ export function balancoDasLutas(pedido: PedidoDoBalanco, lutas: readonly LutaDoB
     vagas,
     tecnicas: tecnicas.slice(0, TECNICAS_NA_LISTA),
     tipica,
-    cobertura: coberturaDoBalanco(inventario, opcoes, n, (vaga) => (somas.get(vaga) ?? usosDosCompanions.get(vaga))?.usos, (vaga) => (somas.get(vaga) ?? usosDosCompanions.get(vaga))?.noContra),
+    cobertura: coberturaDoBalanco(inventario, opcoes, n, (vaga) => usosDaVaga(vaga)?.usos, (vaga) => usosDaVaga(vaga)?.noContra, (vaga) => usosDaVaga(vaga)?.disparos),
   }
 }
 

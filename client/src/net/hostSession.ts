@@ -399,6 +399,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     doPisoDe, onBoardTokens, transferResult, handlePeek, handlePinAnswer, handleMarkPlace, handleAway, withEntourage,
     loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
+    seenOnArrival, casaNoPino, casaSemPino,
   } = criarChegadasNaSessao({
     now, randomId, players, byClient, ownership, currentScene, viajouNoVeiculo, pendingTravels, awayPlayers,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, pinAudiences, secretReveals, lastViews, loansFor, mudarBarra, radiusIn,
@@ -491,6 +492,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarMovimentoNaSessao({
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
     existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel, lastViews, forgetSentView,
+    chaoDeQuemChega,
   })
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
@@ -547,9 +549,9 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleVehicleLeave,
   } = criarFichaNaSessao({
     options, now, players, byClient, ownership, awayPlayers, lastPisoChangeAt, lastVehicleActionAt, lastTokenPhotoAt, lastTokenJeitoAt,
-    pinAudiences, secretReveals, loans, helperLoans, lastViews, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor,
+    pinAudiences, loans, helperLoans, lastViews, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor,
     inPausedScene, backgroundSceneId, resendView, reply, fichasDoPersonagem, personagensDeJogador, npcDoMestre,
-    autoriaDosItens, masterChatSend,
+    autoriaDosItens, masterChatSend, chaoDeQuemChega,
   })
 
   // PISTAS, MAPAS E VISTA (sessao/pistasEMapasNaSessao.ts). Depois do correio: usa o chatSceneUpdate.
@@ -787,7 +789,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tellScene, withEntourage, findPendingDoor, pendingDoors, doorAnswer, backgroundSceneId, findPendingBarDispute,
     pendingBarDisputes, ferrolhoAtivo, tirarFerrolho, distanceToPinNow, findPendingHide, pendingHides, ownership, hideableTokenOf,
     loansFor, forgetSentView, loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage,
-    caravanAt,
+    caravanAt, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
   })
 
   // JOGADORES DO MESTRE NA SESSÃO (sessao/jogadoresDoMestreNaSessao.ts).

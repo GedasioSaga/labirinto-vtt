@@ -5,6 +5,7 @@ import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
+import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
 import { parseTransicao } from '../transicoes/catalogo'
@@ -49,6 +50,7 @@ import { moradiaDoArquivo } from './doMapFile/moradiaDoArquivo'
 import { cassinoDoArquivo } from './doMapFile/cassinoDoArquivo'
 import { fichaComCensoDoArquivo, fichaComVidaDoArquivo, genteDoArquivo, vidaDaCenaDoArquivo } from './doMapFile/vidaDoArquivo'
 import { prediosDoArquivo, salaComPredioDoArquivo } from './doMapFile/predioDoArquivo'
+import { epocaDoArquivo } from './doMapFile/epocaDoArquivo'
 import { fichaComAuraDoArquivo } from './auras'
 import { fichaComFormaDoArquivo } from './formaVisivel'
 import { perigosFromFile } from './perigo'
@@ -711,6 +713,7 @@ function deserializeMapFields(json: string): MapData {
     ...bancasDaFeiraDoArquivo(parsed.bancasDaFeira), // AS BANCAS DA FEIRA: quais objetos ela pôs, para sair com ela; ausente continua ausente.
     ...cassinoDoArquivo(parsed.cassino), // O CASSINO: as fichas de cada um e o prêmio que cresce (`doMapFile/cassinoDoArquivo.ts`); ausente continua ausente.
     ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
+    ...epocaDoArquivo(parsed.epoca), // A ÉPOCA DA CENA: ausente continua ausente.
     ...prediosDoArquivo(parsed.predios), // PRÉDIOS (Cidade viva, A0): os efeitos; o prédio da sala vem em `regions` (`doMapFile/predioDoArquivo.ts`).
     frame: parsed.frame ?? null,
     fog: parsed.fog ?? { mode: 'none', revealed: [] },
@@ -791,6 +794,8 @@ function deserializeMapFields(json: string): MapData {
     ...gasDoArquivo(parsed.gas),
     // RASTROS (16/12/2026): campo opcional, grava o formato 5; mapa sem ele abre igual (as marcas nunca vão ao arquivo).
     ...rastrosDoArquivo(parsed.rastros),
+    // TRILHOS (28/12/2026): campo opcional, grava o formato 24; mapa sem ele abre igual.
+    ...trilhosDoArquivo(parsed.trilhos),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

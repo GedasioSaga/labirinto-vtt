@@ -590,6 +590,7 @@ function camadaDoAcerto(map: MapData, hit: Selection): CamadaId | null {
       return 'chao'
     case 'barranco':
     case 'abismo':
+    case 'trilho':
       return 'terreno'
     case 'zone':
     case 'floor':

@@ -2,6 +2,7 @@ import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
+import { nasceOculto } from '../mobilia/doMovelDaArteNova/moveis'
 import { ehMovelQueAcende } from '../mobilia/fogoDeCasa'
 import { CASAS_DA_FORMA_DA_PILHA, ehMovelDePilha, formaDaPilha, formaDoMovelDePilha, normalizarFormaDaPilha, type FormaDaPilha } from '../mobilia/pilhas'
 import {
@@ -82,9 +83,14 @@ function comAPassagemDoTipoNovo(movel: Prop, tipoDeAntes: TipoMobilia | undefine
   return ehMovelDoChao(tipo) || barra === ehMovelQueBarra(tipo) ? resto : { ...resto, barraPassagem: barra }
 }
 
+/** A peça que nasce com o Oculto ligado também nasce assim pela troca de tipo. Sair dela não desliga nada: quem revela é o mestre. */
+function comOOcultoDoTipoNovo(movel: Prop, tipoDeAntes: TipoMobilia | undefined, tipo: TipoMobilia): Prop {
+  return nasceOculto(tipo) && !nasceOculto(tipoDeAntes) ? { ...movel, secret: true } : movel
+}
+
 /**
  * O "Tipo" do painel: o mesmo móvel com outro tipo. Centro, giro, camada,
- * trava, ocultos, piso, rótulo e aparência ficam; o tamanho vai para o padrão
+ * trava, ocultos (`comOOcultoDoTipoNovo`), piso, rótulo e aparência ficam; o tamanho vai para o padrão
  * do tipo novo, na versão em que ele abre (o da mesa não serve para o barril).
  * `x`/`y` são o centro, então o tamanho novo não tira o móvel do lugar. A vista
  * de lado fica só se o tipo novo também tem vista (com o tamanho de lado dele);
@@ -114,7 +120,8 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   // A IMAGEM DO MESTRE é só da pintura: outro tipo não tem janela.
   const comImagem = comImagemGravada(curvado, normalizarImagemDaPintura(tipo, prop.mobiliaImagem))
   // As luzes que andam e o letreiro só ficam no tipo que também os tem.
-  const movel = comLuminoso(comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo), prop.luminoso)
+  const comPassagem = comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo)
+  const movel = comLuminoso(comOOcultoDoTipoNovo(comPassagem, prop.mobilia, tipo), prop.luminoso)
   // O "Abre e fecha" é da grade, da jaula e do portão: a cadeira que era jaula não guarda tranca nem chave.
   const { abreEFecha, ...semRegras } = movel
   const comRegras = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras

@@ -62,7 +62,7 @@ export type ShapesLayer = (typeof SHAPES_LAYERS)[number]
  * Os tipos que, sozinhos na seleção, só têm o contorno do grupo como destaque
  * (sem alça própria) e andam pelo arrasto da seleção (`moveSelectionLive`).
  */
-export const TIPOS_SO_COM_CONTORNO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['carimbo', 'pin', 'zone', 'agua', 'barranco', 'abismo'])
+export const TIPOS_SO_COM_CONTORNO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['carimbo', 'pin', 'zone', 'agua', 'barranco', 'abismo', 'trilho'])
 
 /**
  * O contorno do grupo (`areaOutline`) aparece: com 2+ itens, ou com um sozinho
@@ -200,7 +200,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       const highlighted = resolveHighlightedRegionId(map.walls, single)
       // Os telhados saem com esta camada, e os prédios com eles: a fachada tem as portas da parede (só com prédio na cena).
       const paredesDosPredios = map.regions.some((r) => r.room?.predio !== undefined) ? map.walls : null
-      return [map.regions, hidden, highlighted, highlighted === null ? null : cameraScale, map.predios, paredesDosPredios]
+      return [map.regions, hidden, highlighted, highlighted === null ? null : cameraScale, map.predios, map.epoca, paredesDosPredios]
     }
     case 'perigos':
       // Desenha por cima do polígono da sala: mover a sala move o fogo junto.

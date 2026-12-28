@@ -262,6 +262,8 @@ export const TOOL_SHORTCUTS: Record<DrawingTool, string> = {
   neblina: '',
   // Água nasce SEM letra, como o Barranco e o Ambiente: não sobrou nenhuma livre.
   agua: '',
+  // Trilhos: sem letra, como a Água; mora no botão Objeto.
+  trilhos: '',
   poca: '',
   gas: '',
   // Pincel de zona (Cidade viva, B4): sem letra, como a Água e o Gás; a barra o alcança no fim do Terreno.

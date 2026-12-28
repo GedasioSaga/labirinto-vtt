@@ -1,9 +1,10 @@
 import { DIRECOES, LADOS_DA_MIRA, type Direcao, type LadoDaMira } from '../../lib/batalha/area'
 import { alcanceComCondicoes, type AlcanceComCondicoes, type GrupoDoAlcance, type SeloQueMudaOAlcance } from '../../lib/batalha/alcance/condicoes'
-import { olhaNaDiagonal, usaDirecao } from '../../lib/batalha/alcance/forma'
+import { olhaNaDiagonal, usaDirecao, type FormaDoAlcance } from '../../lib/batalha/alcance/forma'
 import { ALVOS_MAX } from '../../lib/batalha/combate'
 import type { AreaAMao } from '../../lib/batalha/mecanicasAMao'
 import { alvosNaAreaPelaGrade, areaComFrente, direcaoDaAreaAoAbrir, golpeDeAjuda, miraComGrade, quemSaiDoAlcanceNaMira, type AlvoNaMira, type EscolhaNoAlcance, type GolpeNaTela } from './dadosDoMenu'
+import { quemFicaForaNaMira } from './doMenu/alvosDaMira'
 
 /**
  * A REGRA DA MIRA, uma só para o menu da vez (`MiraDoGolpe`) e para a Mesa da batalha
@@ -98,7 +99,7 @@ export function quemSaiAoMandar(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]
  * site não tem frente) e o inimigo a 2 casas a leste, em linha reta, caía no "Fora do alcance". `null` = vale o lado
  * escolhido (com chão, a área pela grade, ou nenhum lado em que todos caibam).
  */
-export function ladoQueCabeSemChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance & { direcao: LadoDaMira }): LadoDaMira | null {
+export function ladoQueCabeSemChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaComOLado): LadoDaMira | null {
   const grade = alvos.find((alvo) => alvo.naGrade !== undefined)?.naGrade
   if (grade === undefined || grade.mapa !== undefined || areaDaGrade(golpe, alvos) !== null || !formaOlhaParaUmLado(golpe, alvos)) return null
   // A linha com "Inclui diagonal" procura também nas 4 diagonais.
@@ -106,6 +107,41 @@ export function ladoQueCabeSemChao(golpe: GolpeNaTela, alvos: readonly AlvoNaMir
   const todos: readonly LadoDaMira[] = forma !== undefined && olhaNaDiagonal(forma) ? LADOS_DA_MIRA : DIRECOES
   const lados = [escolha.direcao, ...todos.filter((lado) => lado !== escolha.direcao)]
   return lados.find((lado) => quemSaiAoMandar(golpe, alvos, { ...escolha, direcao: lado }) === null) ?? null
+}
+
+/** O que a mira escolheu, com o lado que ela mostra. */
+export type EscolhaComOLado = EscolhaNoAlcance & { direcao: LadoDaMira }
+
+/** O lado que vai no pedido: o escolhido, ou o em que todos os marcados cabem quando a tela não tem o chão; `null` = a forma não olha para um lado. */
+export function ladoDoPedidoDaMira(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaComOLado): LadoDaMira | null {
+  return mandaOLado(golpe, alvos) ? (ladoQueCabeSemChao(golpe, alvos, escolha) ?? escolha.direcao) : null
+}
+
+/** O texto de quem está marcado enquanto a área longe não tem centro: nada dá para prometer ainda. */
+export const TEXTO_SEM_O_CENTRO = 'escolha o centro'
+const NINGUEM_FORA: ReadonlyMap<string, string> = new Map()
+
+/**
+ * B27 (28/12/2026): os marcados que o golpe NÃO alcança como a mira está agora, cada um com o que a linha dele diz no lugar
+ * do "chega N": "fora da explosão", "fora da área" ou "fora do alcance". É a conta do "usar mesmo assim?" e do host
+ * (`todosForaDasCasas`), com as condições de quem usa e o lado que vai no pedido. Sem grade ou sem alcance definido: ninguém.
+ */
+export function foraDaMira(golpe: GolpeNaTela, alvos: readonly AlvoNaMira[], escolha: EscolhaComOLado, oportunidade: string | null = null): ReadonlyMap<string, string> {
+  const forma = alcanceDosAlvos(golpe, alvos)?.forma
+  if (forma === undefined || !miraComGrade(alvos)) return NINGUEM_FORA
+  const marcados = escolha.marcados.filter((tokenId) => tokenId !== oportunidade)
+  const semCentro = (golpe.area?.centro === 'ponto' && escolha.ponto === null) || (golpe.area?.centro === 'alvo' && escolha.centroId === null)
+  if (semCentro) return new Map(marcados.map((tokenId) => [tokenId, TEXTO_SEM_O_CENTRO]))
+  const fora = quemFicaForaNaMira({ formaDoAlcance: forma }, alvos, { ...escolha, marcados, direcao: ladoDoPedidoDaMira(golpe, alvos, escolha) })
+  if (fora === null || fora.alvos.length === 0) return NINGUEM_FORA
+  const texto = textoDeQuemFicaFora(forma.tipo, golpe.area?.centro !== undefined)
+  return new Map(fora.alvos.map((tokenId) => [tokenId, texto]))
+}
+
+/** Sem centro escolhido no pedido, a forma longe mede cada alvo pela distância, como a de um alvo só. */
+function textoDeQuemFicaFora(tipo: FormaDoAlcance['tipo'], comCentro: boolean): string {
+  if (tipo === 'ponto' || tipo === 'ficha') return comCentro ? 'fora da explosão' : 'fora do alcance'
+  return tipo === 'alvo' || tipo === 'si' ? 'fora do alcance' : 'fora da área'
 }
 
 /** Fase E do alcance: o porquê da confirmação: quem ficou fora das casas acesas, ou a recusa do host. */

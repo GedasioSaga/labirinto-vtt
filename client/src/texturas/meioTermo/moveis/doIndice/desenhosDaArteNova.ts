@@ -104,6 +104,26 @@ import { montarMastroDeCima } from '../mastroDeCima'
 import { versoesDoMastroDeCima } from '../versoes/mastroDeCimaVersoes'
 import { montarMesaDeAlquimia } from '../mesaDeAlquimia'
 import { versoesDaMesaDeAlquimia } from '../versoes/mesaDeAlquimiaVersoes'
+import { montarFitaDeIsolamento } from '../fitaDeIsolamento'
+import { versoesDaFitaDeIsolamento } from '../versoes/fitaDeIsolamentoVersoes'
+import { montarMarcadorDeProva } from '../marcadorDeProva'
+import { versoesDoMarcadorDeProva } from '../versoes/marcadorDeProvaVersoes'
+import { montarContornoDeGiz } from '../contornoDeGiz'
+import { versoesDoContornoDeGiz } from '../versoes/contornoDeGizVersoes'
+import { montarCapsulasNoChao } from '../capsulasNoChao'
+import { versoesDasCapsulasNoChao } from '../versoes/capsulasNoChaoVersoes'
+import { montarPegadasNoChao } from '../pegadasNoChao'
+import { versoesDasPegadasNoChao } from '../versoes/pegadasNoChaoVersoes'
+import { montarMaletaDePericia } from '../maletaDePericia'
+import { versoesDaMaletaDePericia } from '../versoes/maletaDePericiaVersoes'
+import { montarMarcaDeArrasto } from '../marcaDeArrasto'
+import { versoesDaMarcaDeArrasto } from '../versoes/marcaDeArrastoVersoes'
+import { montarManchaDeLuminol } from '../manchaDeLuminol'
+import { versoesDaManchaDeLuminol } from '../versoes/manchaDeLuminolVersoes'
+import { montarPistolaNoChao } from '../pistolaNoChao'
+import { versoesDaPistolaNoChao } from '../versoes/pistolaNoChaoVersoes'
+import { montarCelularNoChao } from '../celularNoChao'
+import { versoesDoCelularNoChao } from '../versoes/celularNoChaoVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -155,6 +175,16 @@ export const MONTADORES_DA_ARTE_NOVA = {
   barcoNaufragado: montarBarcoNaufragado,
   mastroDeCima: montarMastroDeCima,
   mesaDeAlquimia: montarMesaDeAlquimia,
+  fitaDeIsolamento: montarFitaDeIsolamento,
+  marcadorDeProva: montarMarcadorDeProva,
+  contornoDeGiz: montarContornoDeGiz,
+  capsulasNoChao: montarCapsulasNoChao,
+  pegadasNoChao: montarPegadasNoChao,
+  maletaDePericia: montarMaletaDePericia,
+  marcaDeArrasto: montarMarcaDeArrasto,
+  manchaDeLuminol: montarManchaDeLuminol,
+  pistolaNoChao: montarPistolaNoChao,
+  celularNoChao: montarCelularNoChao,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -207,4 +237,14 @@ export const VERSOES_DA_ARTE_NOVA = {
   barcoNaufragado: versoesDoBarcoNaufragado,
   mastroDeCima: versoesDoMastroDeCima,
   mesaDeAlquimia: versoesDaMesaDeAlquimia,
+  fitaDeIsolamento: versoesDaFitaDeIsolamento,
+  marcadorDeProva: versoesDoMarcadorDeProva,
+  contornoDeGiz: versoesDoContornoDeGiz,
+  capsulasNoChao: versoesDasCapsulasNoChao,
+  pegadasNoChao: versoesDasPegadasNoChao,
+  maletaDePericia: versoesDaMaletaDePericia,
+  marcaDeArrasto: versoesDaMarcaDeArrasto,
+  manchaDeLuminol: versoesDaManchaDeLuminol,
+  pistolaNoChao: versoesDaPistolaNoChao,
+  celularNoChao: versoesDoCelularNoChao,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

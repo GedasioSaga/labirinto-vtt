@@ -574,8 +574,9 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
  * empate no d20 da semente, a vez na primeira). Semente ou teto torto =
  * `RangeError`, antes de qualquer d20. Os lutadores do pedido não mudam: a
  * luta trabalha numa cópia (as 100 lutas da T4 reusam o mesmo pedido).
+ * B26: `aoDisparar` ouve cada passiva que dispara sozinha, desde o Iniciar (o "No início da batalha"); só observa.
  */
-export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoDeLuta<L>): LutaEmAndamento<L> {
+export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoDeLuta<L>, aoDisparar?: MesaDaLuta['passivaDisparou']): LutaEmAndamento<L> {
   const tetos = pedido.tetos ?? TETOS_DO_TREINO
   const sorteio = criarSorteio(pedido.semente)
   const opcoes = pedido.opcoes ?? OPCOES_DE_HOJE
@@ -584,6 +585,8 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   // Mecânica 7: a chuva de fogo da cena aberta; a arena não tem teto, então todos estão a céu aberto.
   const doCeu = opcoes.chuvaDeFogo ? (opcoes.danoDoCeu ?? 0) : 0
   if (doCeu > 0) mesa.danoDoCeu = () => doCeu
+  comAsPassivasDaOpcao(mesa, opcoes)
+  if (aoDisparar !== undefined) mesa.passivaDisparou = aoDisparar
   // Confere os tetos antes de ligar (`fimDaLuta` recusa o torto).
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, tetos)
   const loja = lojaDoTreino(mesa, sorteio)
@@ -592,6 +595,11 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   loja.getState().ligar(CENA_DO_TREINO, {}, { combatentes, regras: null, desempate: 'd20' })
   levarOsCompanions(loja, mesa)
   return lutaSobre(mesa, sorteio, loja, { passos: 0, tetos, golpesDaVez: null }, opcoes)
+}
+
+/** B26: com "Passivas e lembretes" desligada, o motor também não deixa valer a passiva que dispara sozinha. */
+function comAsPassivasDaOpcao(mesa: MesaDaLuta, opcoes: OpcoesDoRobo): void {
+  if (!opcoes.passivas) mesa.semPassivasQueDisparam = true
 }
 
 /**
@@ -652,6 +660,11 @@ export interface ContadorDaVaga {
    * `USO_DO_CONTRA`; aqui a tela "O que ficou de fora" vê que a técnica saiu, só no contra. Ausente = nenhuma.
    */
   noContra?: Record<string, number>
+  /**
+   * B26: as passivas que dispararam sozinhas no motor (o id do cartão = vezes): o "Anula o dano" e os outros gatilhos sem
+   * pergunta. Separado dos `usos`, que são o que o robô pediu: nem a "mais usada" nem o "Achar os números" mudam por ela.
+   */
+  disparos?: Record<string, number>
   /**
    * B9b (sobra 1 do P4): o HP + Escudo que cada ação desta vaga tirou do outro lado no passo dela (a chave dos `usos`; a
    * técnica do contra-ataque pelo id dela). Mede o "pesa mais" do "Achar os números" pelo dano real. Ausente = nenhum.
@@ -743,7 +756,11 @@ function anotarQuemPos(
 
 /** A luta inteira com os contadores de cada vaga: o resumo é o de `lutaAutomatica` com a mesma semente. */
 export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoDeLuta<L>): LutaContada<L> {
-  const luta = comecarLuta(pedido)
+  /** B26: guardado e só contado no fim: a passiva de início de batalha dispara antes de a luta existir aqui. */
+  const dispararam: { personagemId: string; cartaoId: string }[] = []
+  const luta = comecarLuta(pedido, (personagemId, cartaoId) => {
+    dispararam.push({ personagemId, cartaoId })
+  })
   const mesa = luta.mesa()
   const sistema = mesa.sistema()
   const recursoHp = recursoDeVida(sistema)
@@ -859,6 +876,10 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     antes = depois
     resumo = luta.resumo()
   }
+  for (const { personagemId, cartaoId } of dispararam) {
+    const vaga = mesa.vagas().find((candidata) => candidata.personagemId === personagemId)
+    if (vaga !== undefined) contador(vaga.id).disparos = somarNo(contador(vaga.id).disparos, cartaoId, 1)
+  }
   return { resumo, contadores: [...contadores.values()], primeiraACair }
 }
 
@@ -898,6 +919,7 @@ export function retomarLuta<L extends LadoDaLuta = LadoDoTreino>(gravada: LutaGr
   // B7: a gravada v2 com o mapa volta com as fichas onde estavam; a v1 (ou sem casas) nas casas iniciais.
   const comMapa = opcoes.mapa ? { ...(copia.posicoes === undefined ? {} : { posicoes: copia.posicoes }), ...(copia.frentes === undefined ? {} : { frentes: copia.frentes }), ...(copia.metal === undefined ? {} : { metal: copia.metal }) } : undefined
   const mesa = criarMesaEmMemoria(sistema, copia.lutadores, undefined, opcoes.invocacao, opcoes.condicoesDoMestre ? catalogo : undefined, comMapa, opcoes.companions)
+  comAsPassivasDaOpcao(mesa, opcoes)
   fimDaLuta(mesa, { rodada: 1, passos: 0 }, copia.tetos)
   const loja = lojaDoTreino(mesa, sorteio)
   // A cena volta inteira pela store (o `setState` do zustand): a ordem, os golpes esperando, o registro e o combate de cada um.

@@ -6,6 +6,7 @@ import { canInteract } from '../../lib/itemTransform'
 import { alignSelectionItems, distributeSelectionItems } from '../../lib/alignDistribute'
 import { arrastarPontoChave, editavelPorPontos, inserirPontoChave, removerPontoChave, trocarDesenhoPorPontos } from '../../lib/pontosChave'
 import { selectionToAreaSelection, isSelectionEmpty } from '../../lib/selectionModel'
+import { comRamaisDosMovidos } from '../../lib/trilhosNaSelecao'
 import { emCimaDosEscolhidos, giradoComOsDeCima, levarOsDeCima, noTamanhoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import { comAPlantaNoTamanhoNovo } from '../../regras/interior/planta/aoMudarOTamanho'
 import { type MapStoreState } from './estado'
@@ -206,14 +207,14 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
     },
     alignSelection: (edge) => {
       const { map, selection } = get()
-      const aligned = alignSelectionItems(map, selection, edge)
+      const aligned = comRamaisDosMovidos(map, alignSelectionItems(map, selection, edge), selectionToAreaSelection(selection).trilhos)
       if (aligned === map) return
       const after = reparentRooms(levarOsDeCima(map, aligned, selectionToAreaSelection(selection).props), movedRoomIds(aligned, selection), map)
       withHistory(() => after)
     },
     distributeSelection: (axis) => {
       const { map, selection } = get()
-      const distributed = distributeSelectionItems(map, selection, axis)
+      const distributed = comRamaisDosMovidos(map, distributeSelectionItems(map, selection, axis), selectionToAreaSelection(selection).trilhos)
       if (distributed === map) return
       const after = reparentRooms(levarOsDeCima(map, distributed, selectionToAreaSelection(selection).props), movedRoomIds(distributed, selection), map)
       withHistory(() => after)

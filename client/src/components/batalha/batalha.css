@@ -573,6 +573,13 @@ button.bt-carta__corpo {
   text-transform: uppercase;
   white-space: nowrap;
 }
+/* B27: na carta, o nome da condição quebra em linhas em vez de sair cortado ("DESPREVENID…"): é o nome que diz o que ela faz.
+   A carta cresce com ele e, na faixa da jogadora, `medirAsCartas` já reserva a altura da mais alta. */
+.bt-carta__selos .bt-selo {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 /* Tipos de habilidade F2: a natureza troca só as duas cores; tamanho e forma ficam. */
 .bt-selo[data-natureza='buff'] {
   --selo-cor: var(--bt-buff);

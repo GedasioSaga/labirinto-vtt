@@ -1070,6 +1070,17 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   barcoNaufragado: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
   mastroDeCima: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('pano', 'Pano', TECIDOS, 'linho'), lugar('ferragens', 'Ferragens', METAIS, 'ferro')],
   mesaDeAlquimia: [lugar('madeira', 'Madeira', MADEIRAS, 'nogueira'), lugar('metal', 'Alambique', METAIS, 'cobre')],
+  // A cena do crime (28/12/2026): as cores são o que a peça é (o amarelo da fita, o giz, o latão, o brilho). Só a casca da maleta troca.
+  fitaDeIsolamento: [],
+  marcadorDeProva: [],
+  contornoDeGiz: [],
+  capsulasNoChao: [],
+  pegadasNoChao: [],
+  maletaDePericia: [lugar('casca', 'Casca', METAIS, 'inox')],
+  marcaDeArrasto: [],
+  manchaDeLuminol: [],
+  pistolaNoChao: [],
+  celularNoChao: [],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

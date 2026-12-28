@@ -376,7 +376,7 @@ function comOSoSe(soSe: SoSeNoAlvo | null, alvo: Lutador, dano: number): number 
 /** O peso do golpe num alvo: o dano cru na Simples; na Esperta (B9 (b)), o que chega nele com os cortes e o "toma 0". */
 export function pesoNoAlvo(vez: VezDoRobo, alvo: Lutador, nome: string, tipos: readonly TipoDoGolpe[], dano: number): number {
   if (vez.opcoes.estrategia !== 'esperta') return dano
-  return danoEsperado({ turnos: vez.turnos, sistema: vez.sistema, atacante: vez.personagem, atacanteTokenId: vez.carta.tokenId, alvo: alvo.copia, alvoTokenId: alvo.vaga.tokenId, nome, tipos, dano })
+  return danoEsperado({ turnos: vez.turnos, sistema: vez.sistema, atacante: vez.personagem, atacanteTokenId: vez.carta.tokenId, alvo: alvo.copia, alvoTokenId: alvo.vaga.tokenId, nome, tipos, dano, semPassivas: !vez.opcoes.passivas })
 }
 
 /** O golpe é o que o app sugere para o NPC: a mesma técnica (ou o Atacar, sem técnica) com a mesma arma. */

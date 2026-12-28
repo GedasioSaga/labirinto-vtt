@@ -3,14 +3,14 @@ import type { MapData, Periodo } from '../../types/map'
 import type { Cidade, PopulacaoDaCampanha } from '../../types/populacao'
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
 import { eventoLigado, filaDaFeira, horaDoToque, ondeDaFesta, USO_SEM_TOQUE } from './eventos'
-import { cidadeDaCena, zonaDasCasas } from './quemE'
+import { cidadeDaCena, serveACena, zonaDasCasas } from './quemE'
 
 /*
  * OS EVENTOS NUMA CENA (Cidade viva, parte 2, B8): de que cidade a cena é e o que a feira, a festa e o toque de recolher fazem agora com
  * os moradores, as lojas e as fichas dela. A gente de fundo recebe os eventos pela zona (`efetivo.ts`). Calculado na hora de ler; puro.
  */
 
-type MapaDaCena = Pick<MapData, 'id' | 'gente'>
+type MapaDaCena = Pick<MapData, 'id' | 'gente' | 'epoca'>
 
 /** As zonas pintadas na cena, sem repetir. */
 function zonasPintadas(map: MapaDaCena): ReadonlySet<string> {
@@ -19,8 +19,8 @@ function zonasPintadas(map: MapaDaCena): ReadonlySet<string> {
 
 /**
  * A cidade cujos eventos valem na cena: a que tem os moradores das casas daqui, senão a que lista a cena, senão a da zona pintada, senão a
- * única da campanha. `null` = não se sabe de quem é (várias cidades, e a cena não é de nenhuma): evento nenhum mexe nela. Diferente de
- * `cidadeDaCena`, que sempre escolhe uma, porque lá é só para dar nome a quem mora.
+ * única da campanha, se ela serve à cena (`serveACena`). `null` = não se sabe de quem é (várias cidades, e a cena não é de nenhuma): evento
+ * nenhum mexe nela. Diferente de `cidadeDaCena`, que entre várias escolhe uma, porque lá é só para dar nome a quem mora.
  */
 export function cidadeDosEventos(populacao: PopulacaoDaCampanha | undefined, sceneId: string, map: MapaDaCena): Cidade | null {
   const cidades = populacao?.cidades ?? []
@@ -30,7 +30,7 @@ export function cidadeDosEventos(populacao: PopulacaoDaCampanha | undefined, sce
     cidades.find((c) => c.zonas.some((z) => z.id === casas)) ??
     cidades.find((c) => c.cenas.includes(sceneId)) ??
     cidades.find((c) => c.zonas.some((z) => pintadas.has(z.id))) ??
-    (cidades.length === 1 ? (cidades[0] ?? null) : null)
+    (cidades.length === 1 ? (cidades.find((c) => serveACena(c, map)) ?? null) : null)
   )
 }
 
@@ -39,9 +39,9 @@ export function cidadeDosEventos(populacao: PopulacaoDaCampanha | undefined, sce
  * eventos da cena já são de `cidade` pela zona pintada; `null` = as duas contas dão a mesma, ou ninguém mora aqui. Os nomes não mudam
  * sozinhos: quem junta as duas é o mestre, pondo a cena na cidade (`trazerACena`).
  */
-export function cidadeQueAindaConta(populacao: PopulacaoDaCampanha | undefined, sceneId: string, map: Pick<MapData, 'id' | 'gente' | 'moradia'>, cidade: Cidade): Cidade | null {
+export function cidadeQueAindaConta(populacao: PopulacaoDaCampanha | undefined, sceneId: string, map: MapaDaCena & Pick<MapData, 'moradia'>, cidade: Cidade): Cidade | null {
   if ((map.moradia?.casas ?? []).length === 0 || cidadeDosEventos(populacao, sceneId, map)?.id !== cidade.id) return null
-  const dosNomes = cidadeDaCena(populacao, sceneId, map.id)
+  const dosNomes = cidadeDaCena(populacao, sceneId, map)
   return dosNomes?.id === cidade.id ? null : dosNomes
 }
 

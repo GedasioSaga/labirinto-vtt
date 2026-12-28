@@ -1,6 +1,6 @@
 /**
  * A PAREDE DA FRENTE de um prédio, pintada em canvas (Cidade viva, A2): reboco, pedra, enxaimel ou madeira, com janelas, porta,
- * rodapé e a sombra do beiral. As cores saem da paleta do Meio-Termo e o contorno é o do estilo (`contornoDoTom`: o tom da
+ * rodapé e a sombra do beiral. As paredes, a janela e a porta de hoje são de `deHoje.ts`. As cores saem da paleta do Meio-Termo e o contorno é o do estilo (`contornoDoTom`: o tom da
  * própria parede, nunca preto). O molde é a `fachada` do protótipo aprovado (`docs/design/imersao/populacao/predio.js`). O sorteio das
  * pedras e das manchas é o hash das texturas: a mesma face sai igual nas duas telas e em toda abertura.
  */
@@ -8,10 +8,14 @@ import type { MaterialDoPredio } from '../../types/mapa/predios'
 import { contornoDoTom } from '../meioTermo/barranco'
 import { PALETA_MEIO_TERMO } from '../meioTermo/paleta'
 import { hash, luz, misturar, rgb, type Rgb } from '../ruido'
+import { concreto, janelaDeHoje, panosDeVidro, portaDeHoje, tijolos } from './deHoje'
+import { css, linha, retangulo } from './tracos'
 import { FACE_COM_JANELA, vaosDaFace, type FaceComVaos, type Vao } from './vaos'
 
 export interface FachadaParaPintar extends FaceComVaos {
   readonly material: MaterialDoPredio
+  /** Janela de alumínio e porta de metal e vidro (`fachadaDeHoje`). Ausente = as de sempre. */
+  readonly moderna?: true
   /** `#rrggbb` já resolvida. */
   readonly cor: string
   /** De 0 a 7: varia as pedras e as manchas entre faces iguais, sem repetir a pintura para cada uma. */
@@ -24,6 +28,9 @@ export const COR_DO_MATERIAL: Readonly<Record<MaterialDoPredio, string>> = {
   pedra: PALETA_MEIO_TERMO.granito.base,
   enxaimel: PALETA_MEIO_TERMO.reboco.base,
   madeira: PALETA_MEIO_TERMO.carvalho.base,
+  tijolo: PALETA_MEIO_TERMO.telhaTerracota.base,
+  concreto: PALETA_MEIO_TERMO.pedra.base,
+  vidro: PALETA_MEIO_TERMO.telhaAzulClara.base,
 }
 
 const MOLDURA = rgb(PALETA_MEIO_TERMO.reboco.base)
@@ -35,25 +42,6 @@ const VIGA = luz(rgb(PALETA_MEIO_TERMO.madeiraEscura.base), -0.16)
 const FOLHA_DA_PORTA = rgb(PALETA_MEIO_TERMO.madeiraEscura.base)
 const FERRAGEM = rgb(PALETA_MEIO_TERMO.ferro.base)
 const LATAO = rgb(PALETA_MEIO_TERMO.latao.base)
-
-export function css(c: Rgb, alfa = 1): string {
-  const canal = (v: number): number => Math.round(Math.min(255, Math.max(0, v)))
-  return `rgba(${canal(c[0])},${canal(c[1])},${canal(c[2])},${alfa})`
-}
-
-function retangulo(g: CanvasRenderingContext2D, x: number, y: number, l: number, a: number, raio = 0): void {
-  g.beginPath()
-  if (raio > 0) g.roundRect(x, y, l, a, raio)
-  else g.rect(x, y, l, a)
-  g.fill()
-}
-
-function linha(g: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number): void {
-  g.beginPath()
-  g.moveTo(x1, y1)
-  g.lineTo(x2, y2)
-  g.stroke()
-}
 
 /** Pedra em fiadas de 0,28 casa, cada pedra com 0,6, meia pedra para o lado na fiada seguinte. */
 function pedras(g: CanvasRenderingContext2D, cor: Rgb, l: number, a: number, semente: number): void {
@@ -187,16 +175,20 @@ export function pintarFachada(g: CanvasRenderingContext2D, f: FachadaParaPintar)
   retangulo(g, 0, 0, l, a)
   if (material === 'pedra') pedras(g, cor, l, a, semente)
   else if (material === 'madeira') tabuas(g, cor, l, a, semente)
+  else if (material === 'tijolo') tijolos(g, cor, l, a, semente)
+  else if (material === 'concreto') concreto(g, cor, l, a, porAndar, semente)
+  else if (material === 'vidro') panosDeVidro(g, cor, l, a, porAndar, semente)
   else manchas(g, cor, l, a, semente)
   if (material === 'enxaimel' && comAndares) vigas(g, l, a, porAndar)
-  if ((material === 'reboco' || material === 'pedra') && comAndares) {
+  if ((material === 'reboco' || material === 'pedra' || material === 'tijolo') && comAndares) {
     // O friso entre os andares: é ele que deixa contar os andares de longe.
     g.fillStyle = css(luz(cor, -0.17))
     for (let y = a - porAndar; y > 0.05; y -= porAndar) retangulo(g, 0, y - 0.04, l, 0.08)
   }
   const vaos = vaosDaFace(f)
-  for (const v of vaos.janelas) janela(g, v)
-  for (const v of vaos.portas) porta(g, v)
+  // A parede de vidro já é janela de cima a baixo.
+  if (material !== 'vidro') for (const v of vaos.janelas) (f.moderna ? janelaDeHoje : janela)(g, v)
+  for (const v of vaos.portas) (f.moderna ? portaDeHoje : porta)(g, v)
   if (vaos.sino !== null) sino(g, vaos.sino)
   // O rodapé não corta a porta: a soleira fica no lugar dele.
   g.fillStyle = css(luz(cor, -0.27))

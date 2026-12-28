@@ -44,9 +44,9 @@ import {
   type GolpeNaTela,
 } from './dadosDoMenu'
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
-import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, ladoQueCabeSemChao, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from './regraDaMira'
+import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, foraDaMira, formaOlhaParaUmLado, ladoDoPedidoDaMira, marcasDaAreaVirada, quemSaiAoMandar, TEXTO_SEM_O_CENTRO, textoDoForaDoAlcance } from './regraDaMira'
 import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
-import { alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
+import { alternarNaLista, corDoGolpe, NOTA_SEM_FERIDO_DO_LADO, notaDaReacao, textoDoBotaoDeLancar, textoDoDanoDividido } from './daMiraDoGolpe/textosDaMira'
 import { type EscolhaDaMira, mudancaNaMira, respostasAoAbrir, respostasDoPedido } from './daMiraDoGolpe/pedidoDaMira'
 import { OpcaoDeBala, quantidadeDaBala, SEM_BALAS } from './daMiraDoGolpe/OpcaoDeBala'
 import { LinhaDoAlvo } from './daMiraDoGolpe/LinhaDoAlvo'
@@ -337,6 +337,11 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     setMarcados(pegada === null ? [] : alvosEmVoltaDoCentro(area, alvos, pegada).slice(0, ALVOS_MAX))
   }
 
+  // B27: o que a mira escolheu até aqui, e os marcados que o golpe não alcança assim: a mesma conta que o Lançar confere.
+  const escolhaAgora = useMemo(() => ({ marcados, direcao, ponto: golpe.area?.centro === 'ponto' ? ponto : null, centroId: golpe.area?.centro === 'alvo' ? centroId : null }), [marcados, direcao, ponto, centroId, golpe])
+  const foraAgora = useMemo(() => foraDaMira(golpe, alvos, escolhaAgora, oportunidade), [golpe, alvos, escolhaAgora, oportunidade])
+  const quantosFora = [...foraAgora.values()].filter((texto) => texto !== TEXTO_SEM_O_CENTRO).length
+
   const lancar = (evento?: FormEvent, confirmouForaDoAlcance = false) => {
     evento?.preventDefault()
     setPedindoForaDoAlcance(false)
@@ -418,15 +423,11 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     }
     // Fase C do alcance: a área pela grade manda o lado escolhido (o host vira a mesma área); as outras formas não olham.
     // Fase E: a forma que olha sem área montada também manda o lado (o host confere as casas do lado que o chão mostrou).
-    const ladoEscolhido = mandaOLado(golpe, alvos) ? direcao : null
-    const pontoDoPedido = golpe.area?.centro === 'ponto' ? ponto : null
-    const centroDoPedido = golpe.area?.centro === 'alvo' ? centroId : null
     // Conserto de 27/11/2026: sem o chão (o site do Lobby), a forma vira para o lado em que os marcados cabem, e o chip mostra.
-    const ladoSemChao = ladoEscolhido === null ? null : ladoQueCabeSemChao(golpe, alvos, { marcados, direcao: ladoEscolhido, ponto: pontoDoPedido, centroId: centroDoPedido })
-    if (ladoSemChao !== null && ladoSemChao !== direcao) setDirecao(ladoSemChao)
-    const direcaoDoPedido = ladoSemChao ?? ladoEscolhido
+    const direcaoDoPedido = ladoDoPedidoDaMira(golpe, alvos, escolhaAgora)
+    if (direcaoDoPedido !== null && direcaoDoPedido !== direcao) setDirecao(direcaoDoPedido)
     // Fase E do alcance: a conta com as condições de quem usa, como o host.
-    const quemSai = confirmouForaDoAlcance ? null : quemSaiAoMandar(golpe, alvos, { marcados, direcao: direcaoDoPedido, ponto: pontoDoPedido, centroId: centroDoPedido }, oportunidade)
+    const quemSai = confirmouForaDoAlcance ? null : quemSaiAoMandar(golpe, alvos, { ...escolhaAgora, direcao: direcaoDoPedido }, oportunidade)
     if (quemSai !== null) {
       setErro(null)
       setForaQuem(quemSai)
@@ -555,7 +556,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   // Fase E do alcance: a cor das casas e se a casa de quem usa também acende (a ajuda que o pega).
   const cor = corDoGolpe(golpe, danoDaOpcao.semDano)
   const acendeQuemUsa = golpeDeAjuda(golpe)
-  const quemUsaId = alvos.find((alvo) => alvo.lado === 'eu')?.tokenId ?? null
+  const quemUsaNaLista = alvos.find((alvo) => alvo.lado === 'eu')
+  const quemUsaId = quemUsaNaLista?.tokenId ?? null
 
   // Kit magnético (E3): por alvo marcado, onde o Mover o deixa, pelo mapa que a tela tem (o mesmo caminho da mesa; quem decide é o host).
   const previasDoMover = useMemo(() => {
@@ -621,8 +623,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
     })
   }, [olhaParaUmLado])
 
-  const verbo = rotuloDoLancar ?? 'Lançar'
-  const textoDoLancar = marcados.length > 1 ? `${verbo} em ${marcados.length} alvos` : verbo
+  const textoDoLancar = textoDoBotaoDeLancar(rotuloDoLancar ?? 'Lançar', marcados.length, quantosFora)
   // D8: com a área ou sem alvo, todos à vista (a área marca pela grade). O marcado nunca some da lista.
   const filtra = !mostrarTodos && golpe.area === undefined && golpe.semAlvo !== true
   // O alvo que está pedindo a confirmação ("está do outro lado. Marcar mesmo assim") tem de estar à vista:
@@ -842,6 +843,8 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                 comPerfurante={comPerfurante}
                 perfuracao={perfuracao}
                 semDano={semDano}
+                fora={foraAgora.get(alvo.tokenId) ?? null}
+                selosDeQuemUsa={quemUsaNaLista?.nomesDosSelos}
                 ajustesAbertos={ajustesAbertos}
                 pedindo={pedindo === alvo.tokenId}
                 confirmaOutroLado={confirmaOutroLado}

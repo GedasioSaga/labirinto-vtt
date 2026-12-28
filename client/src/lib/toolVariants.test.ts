@@ -455,7 +455,7 @@ describe('TOOL_VARIANTS', () => {
     expect(grupo.options.find((o) => o.value === 'fogo')?.description).toBe('Clique no mapa para pôr um fogo.')
   })
 
-  it('o menu do Objeto se divide nas 33 partes da ficha (Mesas e assentos 12, Sala 13, Quarto 8, Cozinha 12, Banheiro 20, Rua e calçada 20, Veículos e transporte 5, Jardim e quintal 17, Esgoto e canal 9, Feira e barraca 10, Taverna e festa 13, Lazer, jogo e esporte 24, Armazenagem 12, Escritório e delegacia 3, Hospital e necrotério 7, Perícia e laboratório 3, Obra e canteiro 2, Ferraria e mina 18, Fábrica e usina 19, Fazenda 14, Porto e navio 13, Castelo 15, Cerco e defesa 20, Base militar 16, Mar e piratas 14, Tesouro 8, Destroços e sucata 15, Templo e ruína 16, Prisão e cela 19, Masmorra e armadilha 19, Sala de tortura 17, Cemitério 20, Magia e alquimia 12; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
+  it('o menu do Objeto se divide nas 33 partes da ficha (Mesas e assentos 12, Sala 13, Quarto 8, Cozinha 12, Banheiro 20, Rua e calçada 20, Veículos e transporte 5, Jardim e quintal 17, Esgoto e canal 9, Feira e barraca 10, Taverna e festa 13, Lazer, jogo e esporte 24, Armazenagem 12, Escritório e delegacia 3, Hospital e necrotério 7, Perícia e laboratório 13, Obra e canteiro 2, Ferraria e mina 18, Fábrica e usina 19, Fazenda 14, Porto e navio 13, Castelo 15, Cerco e defesa 20, Base militar 16, Mar e piratas 14, Tesouro 8, Destroços e sucata 15, Templo e ruína 16, Prisão e cela 19, Masmorra e armadilha 19, Sala de tortura 17, Cemitério 20, Magia e alquimia 12; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
     const entry = TOOL_VARIANTS.mobilia
     if (!entry || !entry.available) throw new Error('mobilia deveria estar disponível')
     const catalogo = entry.groups[0].options.map((o) => o.value)
@@ -484,7 +484,7 @@ describe('TOOL_VARIANTS', () => {
       ['Armazenagem', 30],
       ['Escritório e delegacia', 7],
       ['Hospital e necrotério', 7],
-      ['Perícia e laboratório', 3],
+      ['Perícia e laboratório', 13],
       ['Obra e canteiro', 4],
       ['Ferraria e mina', 30],
       ['Fábrica e usina', 25],
@@ -714,9 +714,10 @@ describe('botões que agrupam ferramentas na barra (fatia 6: Sala e Objeto)', ()
     }
   })
 
-  it('Objeto: Colocar tem o móvel e a imagem (a Peça, B)', () => {
+  it('Objeto: Colocar tem o móvel, a imagem (a Peça, B) e os trilhos', () => {
     expect(OBJETO_KIND_GROUP.options.map((o) => o.value)).toEqual(TOOL_CLUSTERS.objeto.tools)
-    expect(OBJETO_KIND_GROUP.options.map((o) => o.label)).toEqual(['Móvel', 'Imagem'])
+    // 28/12/2026: os Trilhos entraram no fim do botão Objeto.
+    expect(OBJETO_KIND_GROUP.options.map((o) => o.label)).toEqual(['Móvel', 'Imagem', 'Trilhos'])
     expect(clusterOptionLabel('objeto', 'prop')).toBe('Imagem')
   })
 

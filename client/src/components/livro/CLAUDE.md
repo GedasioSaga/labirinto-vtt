@@ -46,8 +46,10 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   (volta 2, 18/12: "Medieval" parecia mudar a cena ou proibir o moderno); o Enter escolhe o
   primeiro da época e, sem nenhum, o primeiro de outra época; "Usados há pouco" não filtra; o escolhido segue no
   rótulo mesmo escondido. A troca fica guardada fora do componente (como a busca) até o mestre mudar de cena
-  (`map.id`). Padrão: Tudo; a etapa 4 da parte 3 troca o padrão pela época da cena (`MapData.epoca`).
+  (`map.id`) ou a época da cena (`chaveDaEpoca`). Padrão: a época da cena (`MapData.epoca`); a cena sem época abre em Tudo.
 - Trocar o filtro não anima (é coisa de toda hora). Prints: `docs/design/cidade-viva/painel-objeto-*.png`.
+- `EpocaDaCena.tsx` (28/12/2026), na página Cena: Medieval ou Moderno, com um passo do Ctrl+Z. Com cidade na campanha, diz o que é de cada uma: a
+  cena manda no que se vê (fachada, roupa, por onde o painel começa) e a cidade, nos nomes e ofícios. Sem escolha, tudo segue como antes.
 
 ## "Ao acionar" (`AoAcionarFicha.tsx`, automação dos acionáveis, fatia d1, 19/12/2026)
 - A seção da ficha dos 7 objetos de `OBJETOS_QUE_MUDAM_O_MUNDO` (em `FichaDoObjeto.tsx`, aberta por padrão) e do pino

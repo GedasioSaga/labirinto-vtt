@@ -8,7 +8,7 @@ import { cenasCarregadas } from '../../stores/aventura/seletores'
 import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useMapStore } from '../../stores/mapStore'
 import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
-import { useToastStore } from '../../stores/toastStore'
+import { avisoNoRegistro, useToastStore } from '../../stores/toastStore'
 import { abertoNaCena, abrirPelaCarta, fecharOAbertoPelaCarta, useAbertoPelaCarta } from './abertoPelaCarta'
 import { DialogoDoMestreNaCena } from './BatalhaDoMestre'
 import { faixaDoMestre, leitorDoMestre, linhasDoMestre, type DadosDaCarta } from './dadosDaFaixa'
@@ -75,6 +75,7 @@ export function FaixaDoMestre({ sceneKey }: FaixaDoMestreProps) {
   )
   const registro = useMemo(() => (cena === undefined || dados === null ? [] : linhasDoMestre(cena.registro, leitorDoMestre(dados.cartas, personagens, sistema))), [cena, dados, personagens, sistema])
   const ctrlZ = useFraseDoCtrlZ(sceneKey)
+  const avisoDoRegistro = useToastStore(avisoNoRegistro)
   // Conserto das fichas F1 (bug 7): passa SÓ a vez mostrada; o duplo clique e o clique junto com o do jogador não pulam ninguém.
   const passarAVez = usePassarVezDoMestre(sceneKey, turnos)
   // Conserto de 19/11 (auditoria da mesa): com a mesa recolhida, o Passar a vez daqui espera a reação e o contra-ataque.
@@ -114,6 +115,7 @@ export function FaixaDoMestre({ sceneKey }: FaixaDoMestreProps) {
         regras={cena.regras}
         registro={registro}
         ctrlZ={ctrlZ}
+        avisoDoRegistro={avisoDoRegistro}
         onDesfazer={(linhaId) => useBatalhaStore.getState().desfazer(sceneKey, linhaId, MESTRE)}
         onSelo={(carta, seloId) => abrirPelaCarta(sceneKey, { tipo: 'dialogo', dialogo: { tipo: 'selo', tokenId: carta.tokenId, seloId } })}
         onApontar={apontarCarta}

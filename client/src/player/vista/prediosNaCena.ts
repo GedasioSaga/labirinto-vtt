@@ -13,7 +13,7 @@ import { type EstadoDoPredio, estadosDosPredios } from '../../regras/predioNaCen
 import type { MapData, Region, Wall } from '../../types/map'
 import { EFEITOS_DOS_PREDIOS_PADRAO } from '../../types/mapa/predios'
 
-type MapaDosPredios = Pick<MapData, 'id' | 'grid' | 'walls' | 'predios'>
+type MapaDosPredios = Pick<MapData, 'id' | 'grid' | 'walls' | 'predios' | 'epoca'>
 
 export interface PrediosNaCena extends Pick<PrediosRenderer, 'camadaDoTelhado' | 'camadaDaTorre' | 'guardarFoto' | 'destruir'> {
   /** Os prédios destas salas de telhado fechado. Só junta: nada muda na tela. */
@@ -71,5 +71,5 @@ export function criarPrediosNaCena(ctx: { readonly movimento: MovimentoDosTelhad
 /** O que faz o desenho dos prédios mudar além do contorno das salas, para a chave de quem repinta. */
 export function chaveDosPredios(lista: readonly PredioParaDesenhar[], efeitos: MapData['predios']): unknown {
   if (lista.length === 0) return null
-  return [efeitos ?? null, lista.map((d) => [d.predio.salaId, d.material, d.corDaParede, d.placa, d.predio.andares, d.predio.alturaDoAndar, d.predio.portas.map((p) => [p.aresta, p.deX, p.ateX, p.parede.door?.cor ?? null])])]
+  return [efeitos ?? null, lista.map((d) => [d.predio.salaId, d.material, d.moderna ?? null, d.corDaParede, d.placa, d.predio.andares, d.predio.alturaDoAndar, d.predio.portas.map((p) => [p.aresta, p.deX, p.ateX, p.parede.door?.cor ?? null])])]
 }

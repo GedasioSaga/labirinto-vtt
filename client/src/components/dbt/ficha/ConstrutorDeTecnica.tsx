@@ -6,7 +6,6 @@ import {
   TIPOS_DE_TECNICA,
   novoIdDBT,
   type EfeitoDaFaixaDBT,
-  type FaixaDeDanoDBT,
   type IdAtributoDBT,
   type MomentoDaEspecialDBT,
   type RotuloDBT,
@@ -18,7 +17,8 @@ import { CUSTO_DO_TIPO, NOME_DO_TIPO, nomeNormalizado } from '../../../lib/dbt/r
 import { NOME_DA_FAIXA, useMontar } from './AbaTecnicas'
 import { useFichaDBT } from './contexto'
 import { LINHAS_DE_RANK, ROTULOS_POR_ID, RANKS_DBT, ehRotuloDeTipo, numero, rotuloEscolhido, sinal } from './edicaoDaFicha'
-import { Interruptor, Segmentos, Stepper, inteiroDoCampo } from './pecas'
+import { Interruptor, Segmentos, Stepper } from './pecas'
+import { ValoresAMaoDaTecnica } from './ValoresAMaoDaTecnica'
 
 /**
  * CONSTRUTOR GUIADO de técnica (cap. 6 do Livro do Jogador): rank, tipo e
@@ -725,48 +725,5 @@ function CamposDaEspecial({ tecnica, onTrocar, ehMestre }: { tecnica: TecnicaDBT
         <p className="dbf-aviso dbf-aviso--calmo">{especial.aprovada ? 'Aprovada pelo mestre. Mudar o texto ou o Ki volta para ele aprovar.' : 'Fica marcada como “aguarda o mestre” até ele aprovar.'}</p>
       )}
     </fieldset>
-  )
-}
-
-/** Só o mestre: Ki e faixa impressos (técnica de NPC pronto, regra da mesa) vencem a conta. */
-function ValoresAMaoDaTecnica({ tecnica, onTrocar }: { tecnica: TecnicaDBT; onTrocar: (mudanca: Partial<TecnicaDBT>) => void }) {
-  const faixa = tecnica.danoManual
-  const trocarFaixa = (parte: keyof FaixaDeDanoDBT, texto: string) => {
-    const valor = inteiroDoCampo(texto)
-    if (valor === null && texto.trim() !== '') return
-    const base: FaixaDeDanoDBT = faixa ?? { minimo: 0, medio: 0, completo: 0 }
-    const proxima = { ...base, [parte]: Math.max(0, valor ?? 0) }
-    onTrocar({ danoManual: proxima.minimo === 0 && proxima.medio === 0 && proxima.completo === 0 ? null : proxima })
-  }
-  const aberto = (tecnica.especial === null && tecnica.kiManual !== null) || faixa !== null
-  return (
-    <details className="dbf-mao" open={aberto}>
-      <summary>Valores à mão (mestre)</summary>
-      <p className="dbf-nota">Vazio = a conta do livro. Use para técnica de NPC pronto ou regra da mesa.</p>
-      <div className="dbf-mao__grade">
-        {tecnica.especial === null && (
-          <label className="dbf-fld">
-            <span>Ki</span>
-            <input
-              className="dbf-inp dbf-inp--num"
-              inputMode="numeric"
-              value={tecnica.kiManual ?? ''}
-              placeholder="conta"
-              onChange={(e) => {
-                const valor = inteiroDoCampo(e.target.value)
-                if (e.target.value.trim() === '') onTrocar({ kiManual: null })
-                else if (valor !== null) onTrocar({ kiManual: Math.max(0, valor) })
-              }}
-            />
-          </label>
-        )}
-        {(['minimo', 'medio', 'completo'] as const).map((parte) => (
-          <label key={parte} className="dbf-fld">
-            <span>{parte === 'minimo' ? 'Mínimo' : parte === 'medio' ? 'Médio' : 'Completo'}</span>
-            <input className="dbf-inp dbf-inp--num" inputMode="numeric" value={faixa === null ? '' : faixa[parte]} placeholder="conta" onChange={(e) => trocarFaixa(parte, e.target.value)} />
-          </label>
-        ))}
-      </div>
-    </details>
   )
 }

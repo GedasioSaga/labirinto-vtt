@@ -9,7 +9,8 @@ import type { DestinoDoEvento } from '../../lib/preparo/linhaDoTempo'
  *   cai, o ano aceso e o "Soltar em …" mudam direto no DOM, e só quando o
  *   alvo troca. A linha inteira só redesenha ao soltar (a mudança do tempo).
  * - Alvos: o ano (`data-solta-ano`, com `data-era` e `data-ano`), com a
- *   posição entre os eventos dele (`li[data-evento]`), e a bandeja
+ *   posição entre os eventos dele (`li[data-evento]`) que têm a mesma data
+ *   (`vagaNoAno`: a ordem é a da data, e a marca não promete outra), e a bandeja
  *   (`data-solta-bandeja`), que tira a data; o evento que já está na bandeja
  *   não tem a bandeja como alvo.
  * - Perto da borda do palco, ele rola sozinho.
@@ -30,6 +31,8 @@ export const CLASSE_DO_CORPO = 'lt-arrastando'
 export interface OpcoesDoArrastoNaLinha {
   tituloDe: (eventoId: string) => string
   aoSoltar: (eventoId: string, destino: DestinoDoEvento) => void
+  /** Entre que posições daquele ano (contadas sem ele) o evento pode cair. */
+  vagaNoAno: (eventoId: string, era: string, ano: number) => { readonly de: number; readonly ate: number }
   /** Avisa o leitor de tela. */
   anunciar: (texto: string) => void
   /** O que rola durante o arrasto (o palco). */
@@ -91,7 +94,7 @@ export function escreverDica(dica: HTMLDivElement | null, antes: string, forte: 
 }
 
 /** O ano sob o ponteiro: em que posição entre os eventos dele (sem o arrastado) o evento cai. */
-function destinoNoAno(gesto: Gesto, ano: HTMLElement, y: number): void {
+function destinoNoAno(gesto: Gesto, ano: HTMLElement, y: number, vagaNoAno: OpcoesDoArrastoNaLinha['vagaNoAno']): void {
   const lista = ano.querySelector<HTMLElement>('[data-lista-do-ano]')
   const era = ano.dataset.era
   const numero = Number(ano.dataset.ano)
@@ -101,9 +104,12 @@ function destinoNoAno(gesto: Gesto, ano: HTMLElement, y: number): void {
     const caixa = item.getBoundingClientRect()
     return y < caixa.top + caixa.height / 2
   })
-  const posicao = indice === -1 ? itens.length : indice
-  const antesDe = itens[posicao]?.dataset.evento ?? null
-  const chave = `${era}|${numero}|${antesDe ?? ''}`
+  const pedida = indice === -1 ? itens.length : indice
+  const { de, ate } = vagaNoAno(gesto.id, era, numero)
+  const posicao = Math.min(Math.max(pedida, de), ate)
+  const antesDe = posicao < ate ? (itens[posicao]?.dataset.evento ?? null) : null
+  const pelaData = posicao !== pedida
+  const chave = `${era}|${numero}|${posicao}|${pelaData}`
   if (chave === gesto.chave) return
   apagarAlvos(gesto)
   gesto.chave = chave
@@ -123,14 +129,14 @@ function destinoNoAno(gesto: Gesto, ano: HTMLElement, y: number): void {
   lista.append(marca)
   gesto.marca = marca
   ano.classList.add(CLASSE_DO_ALVO)
-  escreverDica(gesto.dica, 'Soltar em ', String(numero), `, ${posicao + 1}º do ano`)
+  escreverDica(gesto.dica, 'Soltar em ', String(numero), `, ${posicao + 1}º do ano${pelaData ? ', pela data' : ''}`)
 }
 
-function trocarDestino(gesto: Gesto): void {
+function trocarDestino(gesto: Gesto, vagaNoAno: OpcoesDoArrastoNaLinha['vagaNoAno']): void {
   const sob = document.elementFromPoint(gesto.x, gesto.y)
   const ano = sob instanceof Element ? sob.closest<HTMLElement>('[data-solta-ano]') : null
   if (ano !== null) {
-    destinoNoAno(gesto, ano, gesto.y)
+    destinoNoAno(gesto, ano, gesto.y, vagaNoAno)
     return
   }
   const bandeja = !gesto.naBandeja && sob instanceof Element ? sob.closest<HTMLElement>('[data-solta-bandeja]') : null
@@ -177,7 +183,7 @@ export function useArrastoNaLinha(opcoes: OpcoesDoArrastoNaLinha) {
         const passo = acima < BORDA_QUE_ROLA ? -(BORDA_QUE_ROLA - acima) : abaixo < BORDA_QUE_ROLA ? BORDA_QUE_ROLA - abaixo : 0
         if (passo !== 0) {
           palco.scrollTop += Math.max(-PASSO_MAXIMO_DA_ROLAGEM, Math.min(PASSO_MAXIMO_DA_ROLAGEM, Math.round(passo / 5)))
-          trocarDestino(atual)
+          trocarDestino(atual, atuais.current.vagaNoAno)
         }
       }
       atual.laco = requestAnimationFrame(rolarNaBorda)
@@ -202,7 +208,7 @@ export function useArrastoNaLinha(opcoes: OpcoesDoArrastoNaLinha) {
       atual.x = evento.clientX
       atual.y = evento.clientY
       if (atual.fantasma !== null) moverFantasma(atual.fantasma, evento.clientX, evento.clientY)
-      trocarDestino(atual)
+      trocarDestino(atual, atuais.current.vagaNoAno)
     }
     const aoSoltar = () => {
       const atual = gesto.current

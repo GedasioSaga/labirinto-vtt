@@ -325,6 +325,7 @@ export function ControleDaBatalha({ sceneKey, gridShape, aventuraId, armazem }: 
           rotulos={caixa.lista.rotulos}
           marcadosDePartida={caixa.lista.marcadosDePartida}
           avisoDaSelecao={caixa.lista.avisoDaSelecao}
+          deFora={{ escondidas: caixa.lista.escondidas }}
           ladoDe={caixa.lista.ladoDe}
           onDestacar={noMapa.destacar}
           cliqueNoMapa={noMapa.clique}

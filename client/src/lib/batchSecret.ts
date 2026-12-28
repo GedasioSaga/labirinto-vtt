@@ -37,6 +37,8 @@ function secretKindOf(kind: SelectionKind): SecretKind | null {
     case 'barranco':
     // O abismo vai pelo recorte do lugar (`abismosParaJogador`), sem "oculto" próprio.
     case 'abismo':
+    // O trilho tem o "Oculta para jogadores" no painel dele, como a água.
+    case 'trilho':
       return null
   }
 }

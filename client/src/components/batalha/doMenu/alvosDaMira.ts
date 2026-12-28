@@ -16,14 +16,15 @@ import { DIRECOES, distanciaEntreFichas, pegadaDaCasa, type Direcao, type LadoDa
 import { alcanceDaTabela } from '../../../lib/batalha/alcanceDoCartao'
 import { casasDaExplosao, casasDoAlcance } from '../../../lib/batalha/alcance/casas'
 import type { FormaDoAlcance } from '../../../lib/batalha/alcance/forma'
-import { casasDaFormaDeQuemUsa, fichasNaForma, foraDasCasas, MAPA_SEM_PAREDES, type CandidatoNaForma } from '../../../lib/batalha/alcance/quemEntra'
+import { casasDaFormaDeQuemUsa, fichasNaForma, foraDasCasas, MAPA_SEM_PAREDES, todosForaDasCasas, type CandidatoNaForma, type ForaDasCasas, type GolpeNoAlcance } from '../../../lib/batalha/alcance/quemEntra'
 import { motivoDoAlvoDePe } from '../../../lib/batalha/golpe'
 import type { CartaParaJogador } from '../../../lib/batalha/vistaDoJogador'
-import type { Personagem } from '../../../lib/personagem'
+import { numeroDaFicha, type Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
-import { recursoDeVida, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
+import { recursoDeVida, recursoDoEscudo, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
 import type { CuraNaMira, GolpeNaTela } from './tipos'
 import type { AberturaDaMira, AlvoNaMira, CuraNoAlvoDaMira, DadosDoAlvo, EscolhaNoAlcance, GradeDaMira, MiraDoRecorte, VidaNaMira } from './tiposDaMira'
+import { selosQueAnulam } from './anulaNaMira'
 import { combateDoJogador } from './daVez'
 
 export function curaNoAlvoDaMira(cura: CuraNaMira, alvo: Pick<AlvoNaMira, 'lado' | 'vida'>, carga: number): CuraNoAlvoDaMira {
@@ -49,7 +50,10 @@ export function vidaNaMira(personagem: Personagem | null | undefined, sistema: S
   const recurso = recursoDeVida(sistema)
   if (personagem === null || personagem === undefined || recurso === null) return undefined
   const vida = vidaDoPersonagem(personagem, recurso)
-  return vida === null ? undefined : { atual: vida.atual, maximo: vida.maximo }
+  if (vida === null) return undefined
+  const doEscudo = sistema === null ? null : recursoDoEscudo(sistema)
+  const escudo = doEscudo === null ? 0 : Math.round(numeroDaFicha(personagem.recursos, doEscudo.id))
+  return escudo > 0 ? { atual: vida.atual, maximo: vida.maximo, escudo } : { atual: vida.atual, maximo: vida.maximo }
 }
 
 /**
@@ -66,6 +70,8 @@ export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   }
   const selosDoNaoAlvo = (dados.selos ?? []).filter((selo) => seloComBloqueio(selo, 'naoAlvo'))
   if (selosDoNaoAlvo.length > 0) alvo.selosDoNaoAlvo = selosDoNaoAlvo
+  const anulam = selosQueAnulam(dados.selos)
+  if (anulam.length > 0) alvo.selosQueAnulam = anulam
   // Kit magnético (lacuna 4): o que a mira sabe do alvo para o "só em quem tem o selo ou a etiqueta".
   if (dados.selos !== undefined) alvo.nomesDosSelos = dados.selos.map((selo) => selo.nome)
   if (dados.etiquetas !== undefined) alvo.etiquetas = dados.etiquetas
@@ -180,8 +186,9 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
         cor: carta.equipe?.cor ?? null,
         // A ficha inteira (a dele, a do aliado); sem ela, a vida que o host pôs na carta (o NPC que luta do lado dele); sem as duas, a pública (o site).
         vida: vidaNaMira(ficha, sistema) ?? carta.vida ?? vidaPublica(carta.tokenId),
-        // Rework das condições (D10): os selos da carta (o nome), para o "Não pode ser alvo" do Invisível.
-        ...(carta.selos === undefined ? {} : { selos: carta.selos }),
+        // Rework das condições (D10): os selos da carta (o nome), para o "Não pode ser alvo" do Invisível. A carta de quem
+        // age sem selos é "nenhum", nunca "não sei": a exceção "tenha Haki" (B27) olha as condições de quem bate.
+        ...(carta.selos === undefined && carta.tokenId !== quemAge?.tokenId ? {} : { selos: carta.selos ?? [] }),
         // Kit magnético (lacuna 4): as etiquetas só da ficha que quem olha tem (a dele, a do aliado); a do inimigo, o host confere.
         ...(ficha === undefined || ficha === null ? {} : { etiquetas: etiquetasDaFicha(ficha) }),
         // L4 (ACU 2, nº 9b): a Resiste do alvo só com a ficha e o combate dele na mão (na Arena, todos; na LAN, a dele).
@@ -419,6 +426,18 @@ export function foraDoAlcanceNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, 
  * a forma já com as condições de quem usa, para a confirmação dizer quem ficou de fora.
  */
 export function quemSaiDoAlcanceNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance): string | 'centro' | null {
+  const noAlcance = golpeNoAlcanceDaMira(golpe, alvos, escolha)
+  return noAlcance === null ? null : foraDasCasas(noAlcance)
+}
+
+/** B27: a mesma conta, com TODOS os marcados que ficam fora (a linha de cada um diz). `null` = sem grade ou sem alcance definido. */
+export function quemFicaForaNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance): ForaDasCasas | null {
+  const noAlcance = golpeNoAlcanceDaMira(golpe, alvos, escolha)
+  return noAlcance === null ? null : todosForaDasCasas(noAlcance)
+}
+
+/** O golpe da mira como a conferência das casas o lê (a forma, a grade e quem está marcado). */
+function golpeNoAlcanceDaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'>, alvos: readonly AlvoNaMira[], escolha: EscolhaNoAlcance): GolpeNoAlcance | null {
   const grade = quemAgeNaGrade(alvos)
   const forma = golpe.formaDoAlcance
   const quemUsa = alvos.find((alvo) => alvo.lado === 'eu')
@@ -429,8 +448,7 @@ export function quemSaiDoAlcanceNaMira(golpe: Pick<GolpeNaTela, 'formaDoAlcance'
     const ficha = fichaDe(tokenId)
     return ficha === null ? [] : [{ tokenId, ficha }]
   })
-  const golpeNoAlcance = { forma, quemUsa: grade.deQuemAge, quemUsaTokenId: quemUsa?.tokenId ?? '', direcao: escolha.direcao, mapa: grade.mapa ?? MAPA_SEM_PAREDES, centro, alvos: marcados }
-  return foraDasCasas(golpeNoAlcance)
+  return { forma, quemUsa: grade.deQuemAge, quemUsaTokenId: quemUsa?.tokenId ?? '', direcao: escolha.direcao, mapa: grade.mapa ?? MAPA_SEM_PAREDES, centro, alvos: marcados }
 }
 
 /** Fase C do alcance: a forma só entra no golpe quando há uma (sem alcance definido, nada a conferir). */

@@ -31,7 +31,7 @@ import { batalhaDaArena, colocarInvocadoNaArena, colocarPendentesNaArena, recupe
 import { efeitosDaCena } from '../../stores/batalhaStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore, usePersonagensDoMundo } from '../../stores/mundoDoLivroStore'
-import { useToastStore } from '../../stores/toastStore'
+import { avisoNoRegistro, useToastStore } from '../../stores/toastStore'
 import { AcoesExtrasDialog } from '../batalha/AcoesExtrasDialog'
 import { AjustarDialog } from '../batalha/AjustarDialog'
 import { BatalhaDoJogador } from '../batalha/BatalhaDoJogador'
@@ -177,7 +177,7 @@ const AVISO_DO_DESFAZER = 'arena-desfazer'
 /** Volta a última coisa que aconteceu na luta (o botão e o Ctrl+Z); o aviso diz o que voltou. */
 function desfazerNaArena() {
   const voltou = useArenaStore.getState().desfazer()
-  if (voltou !== null) useToastStore.getState().push('info', `Desfeito: ${voltou}`, undefined, { chave: AVISO_DO_DESFAZER })
+  if (voltou !== null) useToastStore.getState().push('info', `Desfeito: ${voltou}`, undefined, { chave: AVISO_DO_DESFAZER, lugar: 'registro' })
 }
 
 /** A tecla é da pilha do Desfazer: Ctrl+Z volta; Ctrl+Y e Ctrl+Shift+Z refazem (a arena não refaz, mas a tecla também não pode refazer o mapa atrás). */
@@ -377,6 +377,7 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
   const registro = useMemo(() => linhasDoMestre(cena.registro, leitorDoMestre(dados.cartas, sessao.copias, sistema)).map(semAVidaInfinita), [cena.registro, dados.cartas, sessao.copias, sistema])
   // O que o Desfazer volta agora: a tela diz antes de o mestre clicar.
   const desfaz = useMemo(() => proximoDesfazer(sessao, cena.registro), [sessao, cena.registro])
+  const avisoDoRegistro = useToastStore(avisoNoRegistro)
   // U4: a mesa como o mestre a lê (`MesaDoMestre`, a mesma do mapa): a vez do bando, as invocações esperando e o Dar dano saem dela.
   // Conserto de 23/11 (0.5.95): a conta das casas acesas na grade da arena, sem parede; sem ela a mira não punha nada no palco.
   // L7 (MUR): a Muralha "passagem e visão" é parede para a mira, como no host.
@@ -683,6 +684,7 @@ function Luta({ sessao, cena, sistema }: LutaProps) {
         onDesfazer={(linhaId) => useArenaStore.getState().desfazerLinha(linhaId)}
         lugarDoRegistro={lugarDoRegistro}
         ctrlZ={desfaz === null ? null : `Ctrl+Z desfaz: ${desfaz.texto}`}
+        avisoDoRegistro={avisoDoRegistro}
         onSelo={(carta, seloId) => setDialogo({ tipo: 'selo', tokenId: carta.tokenId, seloId })}
       />
 
