@@ -1,8 +1,10 @@
 /**
  * O TREM VIVO (28/12/2026): a viagem de um trem na memória do relógio (`stores/trensStore.ts`), quem pode ir nele e o que um tique muda no
- * mapa de uma cena. Saiu do `trensStore` sem mudar nada.
+ * mapa de uma cena.
  */
 import type { LugarDoTrem } from '../../regras/ferrovia/acompanhar'
+import { pontasNoPercurso } from '../../regras/ferrovia/composicao'
+import { fecharJa, paradaDaqui, paradasDoPercurso, portasAbertas, type PortasAbertas } from '../../regras/ferrovia/estacao'
 import type { CarroNaCena, QuemVai, TremNaCena } from '../../regras/ferrovia/naCena'
 import type { Percurso } from '../../regras/ferrovia/percurso'
 import type { EstadoDoTrem, PorqueParado } from '../../regras/ferrovia/trem'
@@ -41,7 +43,25 @@ export interface TremVivo {
   guardado: LugarDoTrem
 }
 
-export const comoCena = (vivo: TremVivo): TremNaCena => ({ trem: vivo.trem, piso: vivo.percurso.piso, andando: vivo.estado.v > 0, quando: vivo.quando, carros: vivo.carros, bordo: vivo.bordo })
+export const portasDe = ({ percurso, estado }: TremVivo): PortasAbertas => (percurso.tipo === 'metro' ? portasAbertas(estado.naEstacao) : 0)
+
+export const comoCena = (vivo: TremVivo): TremNaCena => ({ trem: vivo.trem, piso: vivo.percurso.piso, andando: vivo.estado.v > 0, quando: vivo.quando, carros: vivo.carros, bordo: vivo.bordo, portas: portasDe(vivo) })
+
+/** O trem parado a até isto de uma estação (casas) está nela: a porta que abre é a da plataforma. */
+const PERTO_DA_ESTACAO = 0.5
+
+/**
+ * O mestre mexe nas portas do trem parado: abertas, começam a fechar, e ele sai sem esperar o resto; fechadas, abrem no metrô e ficam
+ * assim até ele mandar fechar. No trem de carga, que não tem portas, só encurta a espera.
+ */
+export function comAsPortasMexidas({ estado, percurso, carros, trilhos, grid }: TremVivo, estacoes: MapData['estacoes']): EstadoDoTrem {
+  const metro = percurso.tipo === 'metro'
+  if (estado.naEstacao !== null) return { ...estado, naEstacao: fecharJa(estado.naEstacao, metro) }
+  if (!metro || estado.v > 0) return estado
+  const { nariz, cauda } = pontasNoPercurso(carros, estado.rumo)
+  const aqui = paradaDaqui(percurso, paradasDoPercurso(percurso, trilhos, estacoes, grid), (nariz + cauda) / 2, PERTO_DA_ESTACAO, grid)
+  return { ...estado, naEstacao: { id: aqui?.id ?? null, lado: aqui === null ? 0 : aqui.lado * estado.rumo === 1 ? 1 : -1, esperaS: null, passou: 0 } }
+}
 
 export const deJogadora = (t: Token): boolean => t.playerCharacter === true || useVidaStore.getState().fichasDosJogadores.has(t.id)
 

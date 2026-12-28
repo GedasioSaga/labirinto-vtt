@@ -18,6 +18,7 @@ import { mapaDoPiso } from '../../lib/pisos'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { FichaAvisada } from '../../regras/ferrovia/aviso'
 import { PARTES_DO_CARRO, type PoseDoVagao } from '../../regras/ferrovia/composicao'
+import { passaPelaPorta } from '../../regras/ferrovia/estacao'
 import { lugarNoTunel, type CarroNaCena, type TremNaCena } from '../../regras/ferrovia/naCena'
 import { folgaDoCarro } from '../../regras/ferrovia/naFrente'
 import { lugarLivreNoVagao, lugarNoMapa } from '../../regras/ferrovia/quemVai'
@@ -215,7 +216,8 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       const n = numeros.get(chave)
       if (n === undefined) continue
       const giro = ((Math.round((carro.ang / (2 * Math.PI)) * PARTES_DO_GIRO) % PARTES_DO_GIRO) + PARTES_DO_GIRO) % PARTES_DO_GIRO
-      v.push([n, fio(carro.x), fio(carro.y), giro, parte[0], parte[1], trem.andando ? 1 : 0])
+      const pose = [n, fio(carro.x), fio(carro.y), giro, parte[0], parte[1], trem.andando ? 1 : 0] as const
+      v.push(trem.portas === 0 ? pose : [...pose, trem.portas])
       const cara = caraDe(n, item, grid)
       const texto = JSON.stringify(cara)
       caras.set(n, texto)
@@ -308,6 +310,7 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       const { trem, carro } = achado
       if (trem.andando) return recusa('andando')
       if (folgaDoCarro(carro, { x: token.x, y: token.y, raio: 0 }) > (ALCANCE_DE_SUBIR + token.size / 2) * map.grid) return recusa('longe')
+      if (!passaPelaPorta(carro, token, trem.portas)) return recusa('portas')
       // Só a ficha que ela vê ocupa lugar: desviar de uma escondida contaria que há alguém ali.
       const ocupados = map.tokens.filter((t) => t.id !== token.id && naTela.has(t.id) && pisoDe(t) === trem.piso)
       return vai(lugarNoMapa(carro, lugarLivreNoVagao(carro, ocupados, token, map.grid), map.grid))
@@ -317,11 +320,14 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     if (trem === undefined || lugar === undefined) return NADA
     if (trem.andando) return recusa('andando')
     if (lugarNoTunel(trem.carros[lugar.vagao], lugar.frente, map.grid)) return recusa('tunel')
+    const vagao = trem.carros[lugar.vagao]
+    if (trem.portas === 0 && !passaPelaPorta(vagao, token, 0)) return recusa('portas')
     const { mapa, cortada } = ctx.chaoDeQuemChega(playerId, map, token)
     const andar = mapaDoPiso(mapa, pisoDe(token))
     const naoVe = new Set(map.tokens.filter((t) => !naTela.has(t.id)).map((t) => t.id))
     const raio = (token.size * map.grid) / 2
-    const foraDoTrem = (casa: RegionPoint): boolean => trem.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0)
+    // Do metrô, só pelo lado em que a porta abriu.
+    const foraDoTrem = (casa: RegionPoint): boolean => trem.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0) && passaPelaPorta(vagao, casa, trem.portas)
     // Quem está no vagão está sempre "em cima do veículo": a casa é a livre mais perto, ao lado do trem.
     const casa = disembarkSpot(andar, { ...token, id: `trem-${token.id}` }, token, naoVe, escondidosDosJogadores(andar), (c) => foraDoTrem(c) && !cortada(token, c))
     return casa === null || !foraDoTrem(casa) ? recusa('sem_saida') : vai(casa)
@@ -386,6 +392,21 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     },
   }
 
+  /** Este passo atravessa a porta fechada de um metrô parado? O que a tela dela não mostra não barra: a recusa o contaria. Na batalha se entra e sai andando. */
+  function portaNoCaminho(clientId: string, scene: HostScene, token: Token, para: RegionPoint): boolean {
+    const numeros = telas.get(clientId)?.numeros
+    if (scene.trens === undefined || numeros === undefined || ctx.emBatalha(scene)) return false
+    return scene.trens.some((trem) => {
+      if (trem.piso !== pisoDe(token)) return false
+      const carroEm = ({ x, y }: RegionPoint): CarroNaCena | undefined => trem.carros.find((c) => folgaDoCarro(c, { x, y, raio: 0 }) <= 0)
+      const [deste, aquele] = [carroEm(token), carroEm(para)]
+      const carro = deste ?? aquele
+      // De um carro a outro não há porta no meio.
+      if (carro === undefined || (deste !== undefined && aquele !== undefined)) return false
+      return numeros.has(`${trem.trem.id}|${carro.vagao.id}`) && !passaPelaPorta(carro, deste === undefined ? token : para, trem.portas)
+    })
+  }
+
   return {
     metodosDoTrem,
     handleTrem,
@@ -404,8 +425,15 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       telas.delete(clientId)
       return tremParaElas(world, clientId)
     },
-    /** Esta ficha vai num trem de que não dá para sair agora: andando, ou parado dentro do túnel. O oculto não prende: a recusa o contaria. */
-    presaNoTrem: (scene: HostScene, tokenId: string): boolean =>
-      scene.trens?.some((trem) => trem.trem.secret !== true && trem.bordo.some((p) => p.tokenId === tokenId && (trem.andando || lugarNoTunel(trem.carros[p.vagao], p.frente, scene.map.grid)))) === true,
+    /**
+     * Por que o trem não deixa esta ficha dar este passo: ela vai num que anda, ou parado dentro do túnel; ou há uma porta de metrô fechada
+     * no caminho. O oculto não prende: a recusa o contaria.
+     */
+    presaNoTrem: (clientId: string, scene: HostScene, { tokenId, x, y }: { tokenId: string; x: number; y: number }): 'no_trem' | 'trem_portas' | null => {
+      const preso = scene.trens?.some((trem) => trem.trem.secret !== true && trem.bordo.some((p) => p.tokenId === tokenId && (trem.andando || lugarNoTunel(trem.carros[p.vagao], p.frente, scene.map.grid)))) === true
+      if (preso) return 'no_trem'
+      const token = scene.trens === undefined ? undefined : scene.map.tokens.find((t) => t.id === tokenId)
+      return token !== undefined && portaNoCaminho(clientId, scene, token, { x, y }) ? 'trem_portas' : null
+    },
   }
 }

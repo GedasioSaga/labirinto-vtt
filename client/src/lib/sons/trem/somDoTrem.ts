@@ -29,11 +29,13 @@ export interface SomDoTrem {
   atualizar: (trem: TremQueSeOuve | null) => void
   /** `volume`: de 0 a 1, já com a distância. `lado`: de onde vem (`regras/ferrovia/aviso.ts`); ausente = dos dois ouvidos. */
   apitar: (volume: number, lado?: number) => void
+  /** As portas do metrô começaram a abrir, ou a fechar. `volume`: como no apito. */
+  mexerNasPortas: (abrindo: boolean, volume: number) => void
   destruir: () => void
 }
 
 /** O volume de cada um com tudo no máximo, antes do volume da mesa. */
-export const VOLUME_DO_TREM: Readonly<Record<SomDaMaquina, number>> = { roda: 0.85, motor: 0.7, eletrico: 0.6, freio: 0.5, apito: 0.85, engate: 0.8 }
+export const VOLUME_DO_TREM: Readonly<Record<SomDaMaquina, number>> = { roda: 0.85, motor: 0.7, eletrico: 0.6, freio: 0.5, apito: 0.85, engate: 0.8, abrir: 0.6, fechar: 0.6 }
 const PERTO = 4
 const LONGE = 34
 const RAMPA_S = 0.25
@@ -158,7 +160,7 @@ export function criarSomDoTrem(): SomDoTrem {
     }
   }
 
-  async function bater(som: 'apito' | 'engate', volume: number, lado?: number): Promise<void> {
+  async function bater(som: 'apito' | 'engate' | 'abrir' | 'fechar', volume: number, lado?: number): Promise<void> {
     if (volume * daMesa() <= 0) return
     const onda = await somPronto(som)
     const saida = destruido ? null : saidaReal()
@@ -173,7 +175,8 @@ export function criarSomDoTrem(): SomDoTrem {
       const agora = performance.now()
       const dt = (agora - mediuEm) / 1000
       if (trem !== null && novo !== null && dt > 0) {
-        if (trem.v > 0 && novo.v === 0) void bater('engate', volumePelaDistancia(novo.longe) * (novo.forca / 100))
+        // Os carros do metrô não têm folga entre eles: param sem bater.
+        if (trem.v > 0 && novo.v === 0 && novo.maquina === 'motor') void bater('engate', volumePelaDistancia(novo.longe) * (novo.forca / 100))
         freando = (trem.v - novo.v) / dt > FREANDO
       } else freando = false
       mediuEm = agora
@@ -181,6 +184,7 @@ export function criarSomDoTrem(): SomDoTrem {
       acertar()
     },
     apitar: (volume, lado) => void bater('apito', volume, lado),
+    mexerNasPortas: (abrindo, volume) => void bater(abrindo ? 'abrir' : 'fechar', volume),
     destruir() {
       destruido = true
       pararDeOuvirAMesa()

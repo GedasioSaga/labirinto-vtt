@@ -67,6 +67,7 @@ function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
       : {}),
     ...(valor.secret === true ? { secret: true as const } : {}),
     ...(valor.passa === true ? { passa: true as const } : {}),
+    ...(valor.passaDireto === true ? { passaDireto: true as const } : {}),
     ...(isRecord(valor.aviso) ? { aviso: lerAviso(valor.aviso) } : {}),
     ...(efeitos === undefined ? {} : { efeitos }),
   }

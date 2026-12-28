@@ -1,8 +1,11 @@
-/** Fatia da store do mapa: os trens (28/12/2026). Cada ação é um Ctrl+Z; o trem andando não passa por aqui (`stores/trensStore.ts`). */
+/** Fatia da store do mapa: os trens e as estações (28/12/2026). Cada ação é um Ctrl+Z; o trem andando não passa por aqui (`stores/trensStore.ts`). */
+import { comEstacoes } from '../../lib/estacoesNosTrilhos'
 import { comTrens } from '../../lib/trensNosTrilhos'
 import { comVagao, podeMover, podeTirar } from '../../regras/ferrovia/fila'
+import { TETO_DE_ESTACOES } from '../../regras/ferrovia/estacao'
 import { TETO_DE_TRENS, TETO_DE_VAGOES } from '../../regras/ferrovia/trem'
 import type { MapData } from '../../types/map'
+import type { Estacao } from '../../types/mapa/estacoes'
 import type { Trem, Vagao } from '../../types/mapa/trens'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
@@ -22,6 +25,10 @@ export interface AcoesDosTrens {
   apagarTrem: (id: string) => void
   /** O trem arrastado, com quem vai nele, num passo só (`stores/arrastarOTrem.ts`). Falso = a camada está travada. */
   mudarTrens: (transformar: (map: MapData) => MapData) => boolean
+  /** Falso = a cena já tem o tanto de estações que cabe, ou a camada está travada. */
+  porEstacao: (estacao: Estacao) => boolean
+  mudarEstacao: (id: string, trocar: (estacao: Estacao) => Estacao, juntar?: string) => void
+  apagarEstacao: (id: string) => void
 }
 
 export function criarFatiaDosTrens(ctx: ContextoDaStore) {
@@ -58,6 +65,20 @@ export function criarFatiaDosTrens(ctx: ContextoDaStore) {
       if (terrenoBarrado()) return false
       withHistory(transformar)
       return true
+    },
+    porEstacao: (estacao) => {
+      if ((get().map.estacoes ?? []).length >= TETO_DE_ESTACOES || terrenoBarrado()) return false
+      withHistory((m) => comEstacoes(m, [...(m.estacoes ?? []), estacao]))
+      return true
+    },
+    mudarEstacao: (id, trocar, juntar) => {
+      const estacao = get().map.estacoes?.find((e) => e.id === id)
+      if (estacao === undefined || trocar(estacao) === estacao || terrenoBarrado()) return
+      withHistory((m) => comEstacoes(m, (m.estacoes ?? []).map((e) => (e.id === id ? trocar(e) : e))), juntar === undefined ? undefined : `estacao-${id}-${juntar}`)
+    },
+    apagarEstacao: (id) => {
+      if (get().map.estacoes?.some((e) => e.id === id) !== true || terrenoBarrado()) return
+      withHistory((m) => comEstacoes(m, (m.estacoes ?? []).filter((e) => e.id !== id)))
     },
   } satisfies Partial<MapStoreState>
 }

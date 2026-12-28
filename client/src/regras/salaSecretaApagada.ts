@@ -14,6 +14,7 @@
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, stairSamples, wallMidpoint } from '../lib/nevoa/amostras'
 import { boxRings, inAnyRing } from '../lib/nevoa/caixas'
 import { aguaEscondidaDosJogadores } from '../lib/nevoa/escondidoDosJogadores'
+import { estacaoMoraEm } from '../lib/nevoa/estacoesParaJogador'
 import { faseDasZonasOcultas } from '../lib/nevoa/faseDasZonasOcultas'
 import { penduradoNaSecreta } from '../lib/nevoa/penduradoNaSecreta'
 import { isUsablePolygon, secretRoomsOf, strictlyInside } from '../lib/nevoa/salaSecreta'
@@ -149,6 +150,8 @@ export function comOSegredoDaSala(antes: MapData, depois: MapData, viu: OQueAMes
         ? {}
         : { aguas: comSegredo(map.aguas, (a) => noPiso(a, piso) && a.pontos.length > 0 && aguaEscondida(a) && !aguaSegueEscondida(a)) }),
       ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemASalaApagada(map.trilhos, (t) => noPiso(t, piso), lugar.doTrilho, map.grid) }),
+      // Medida nas linhas de antes: a que acabou de ser partida na entrada da sala já conta o lugar de outro jeito.
+      ...(map.estacoes === undefined ? {} : { estacoes: comSegredo(map.estacoes, (e) => estacaoMoraEm(e, antes, piso, abriu)) }),
       ...(map.gas === undefined ? {} : { gas: { ...map.gas, gases: comSegredo(map.gas.gases, gasMoraEm(map.gas, piso, abriu)) } }),
     }
   }, depois)
@@ -186,7 +189,7 @@ export function ficouAVistaPorDescoberta(antes: MapData, depois: MapData, viu: O
 
 const secretosDe = (map: MapData): Set<string> =>
   new Set(
-    [map.tokens, map.props, map.pins, map.stairs, map.drawings, map.regions, map.pocas, map.plataformas, map.aguas, map.gas?.gases, map.trilhos].flatMap((lista: readonly (PlayerSecret & { id: string })[] = [], qual) =>
+    [map.tokens, map.props, map.pins, map.stairs, map.drawings, map.regions, map.pocas, map.plataformas, map.aguas, map.gas?.gases, map.trilhos, map.estacoes].flatMap((lista: readonly (PlayerSecret & { id: string })[] = [], qual) =>
       lista.filter((item) => item.secret === true).map((item) => `${qual}:${item.id}`),
     ),
   )

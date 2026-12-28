@@ -13,6 +13,7 @@ import type { HostScene, HostWorld } from '../net/hostSession'
 import { acompanharALinha, type LugarDoTrem } from '../regras/ferrovia/acompanhar'
 import { cabeNaLinha, pontasNoPercurso, posicionar, sDentroDaLinha } from '../regras/ferrovia/composicao'
 import { quemAvisar, type FichaAvisada } from '../regras/ferrovia/aviso'
+import { fecharJa, paradasDoPercurso } from '../regras/ferrovia/estacao'
 import { comAParteAVista, lugarDoTremNoMapa, lugarEscondido, lugarNoTunel, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
 import { alcanceDoOlhar, folgaDoCarro, quemEstaNaFrente, type FichaNoCaminho } from '../regras/ferrovia/naFrente'
 import { daquiDoPercurso } from '../regras/ferrovia/percurso'
@@ -30,11 +31,11 @@ import { useMapStore } from './mapStore'
 import { usePausaDosNpcsStore } from './pausaDosNpcsStore'
 import { useToastStore } from './toastStore'
 import { tirarDeBaixo } from './trem/tirarDeBaixo'
-import { comoCena, deJogadora, fichasAVista, noMorro, podeIr, semMudanca, type MudancaDaCena, type Passageiro, type TremVivo } from './trem/vivo'
+import { comAsPortasMexidas, comoCena, deJogadora, fichasAVista, noMorro, podeIr, semMudanca, type MudancaDaCena, type Passageiro, type TremVivo } from './trem/vivo'
 import { cenaAbertaDaVida, cenasDaVida, MAPA_SOLTO, mudarNaCena, useVidaStore } from './vidaStore'
 
 // O trem vivo e a mudança de um tique moram em `stores/trem/`; quem é de fora importa daqui.
-export { semMudanca, type MudancaDaCena, type TremVivo } from './trem/vivo'
+export { portasDe, semMudanca, type MudancaDaCena, type TremVivo } from './trem/vivo'
 
 export const TIQUE_DO_TREM_MS = 200
 /** De quanto em quanto tempo quem vai em cima é gravado no mapa. Cada gravação refaz o recorte das jogadoras. */
@@ -93,6 +94,8 @@ interface TrensState {
   apitar: (tremId: string) => void
   /** O trem segue por cima de quem o parou, só desta vez. */
   deixarPassar: (tremId: string) => void
+  /** Abre ou fecha as portas do trem parado (`comAsPortasMexidas`). */
+  mexerNasPortas: (tremId: string) => void
   darPasso: () => void
   /** Todos param já, no lugar em que estão, e o mapa guarda esse lugar. O mestre os põe para andar de novo. */
   pararTodos: () => void
@@ -327,7 +330,7 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
     if (folga <= 0) m.deixados.set(id, true)
     else if (folga > (emCima ? JA_PASSOU : FORA_DO_CAMINHO)) m.deixados.delete(id)
   }
-  const querAndar = antes.marcha > 0 && !antes.invertendo && antes.espera === null
+  const querAndar = antes.marcha > 0 && !antes.invertendo && antes.espera === null && antes.naEstacao === null
   const ponta = vivo.carros[antes.dir === 1 ? 0 : vivo.carros.length - 1]
   let falta: number | null = null
   let quem: Token | undefined
@@ -366,7 +369,8 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
     } else falta = 0
   } else if (bloqueio !== null) m.retomarEm = null
 
-  const { estado, fatos } = passoDoTrem(antes, { vagoes: trem.vagoes, velocidade: trem.velocidade, ...(trem.sozinho === undefined ? {} : { esperaS: trem.sozinho.esperaS }) }, percurso, dt, falta, grid)
+  const paradas = trem.passaDireto === true ? [] : paradasDoPercurso(percurso, vivo.trilhos, map.estacoes, grid)
+  const { estado, fatos } = passoDoTrem(antes, { vagoes: trem.vagoes, velocidade: trem.velocidade, paradas, ...(trem.sozinho === undefined ? {} : { esperaS: trem.sozinho.esperaS }) }, percurso, dt, falta, grid)
   if (fatos.includes('partiu')) {
     // Quem está em cima na partida vai junto.
     bordo = quemVaiNoTrem(vivo, map.tokens).flatMap((p): Passageiro[] => {
@@ -375,7 +379,7 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
     })
     naoVao = NINGUEM
   }
-  const parouPorAlguem = bloqueio === null && estado.v === 0 && estado.marcha > 0 && !estado.invertendo && quem !== undefined && falta !== null && falta < 0.5 * grid
+  const parouPorAlguem = bloqueio === null && estado.naEstacao === null && estado.v === 0 && estado.marcha > 0 && !estado.invertendo && quem !== undefined && falta !== null && falta < 0.5 * grid
   if (parouPorAlguem && quem !== undefined) bloqueio = { tokenId: quem.id, nome: quem.name }
   const carros = estado.s === antes.s ? vivo.carros : comAParteAVista(percurso, posicionar(percurso, trem.vagoes, estado.s, estado.rumo, grid))
 
@@ -390,12 +394,14 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
       else m.porCima.delete(t.id)
     }
   }
-  const semMotivo = bloqueio !== null || estado.v > 0 || estado.marcha === 0 || estado.invertendo
+  const semMotivo = bloqueio !== null || estado.naEstacao !== null || estado.v > 0 || estado.marcha === 0 || estado.invertendo
   const naPonta = (): boolean => estado.espera !== null || faltaAteAPonta(percurso, carros, estado.rumo, estado.dir, grid) <= JA_CHEGOU * grid
   const porque: PorqueParado | null = semMotivo ? null : naPonta() ? 'fim' : outroNaFrente && estado.dir === antes.dir ? 'outro-trem' : null
-  const nada = estado.s === antes.s && estado.v === antes.v && estado.espera === antes.espera && estado.dir === antes.dir && bordo === vivo.bordo && bloqueio === vivo.bloqueio && porque === vivo.porque && vivo.sDeAntes === estado.s
+  const nada = estado.s === antes.s && estado.v === antes.v && estado.espera === antes.espera && estado.naEstacao === antes.naEstacao && estado.dir === antes.dir && bordo === vivo.bordo && bloqueio === vivo.bloqueio && porque === vivo.porque && vivo.sDeAntes === estado.s
   if (nada) return { vivo, apitou: false, passouPor }
-  return { vivo: { ...vivo, estado, carros, bordo, naoVao, bloqueio, porque, sDeAntes: antes.s, quando: agora }, apitou: fatos.includes('partiu') || parouPorAlguem, passouPor }
+  // O metrô que sai da estação já avisou com o sinal das portas.
+  const partiuApitando = fatos.includes('partiu') && !(percurso.tipo === 'metro' && estado.saiuDe !== null)
+  return { vivo: { ...vivo, estado, carros, bordo, naoVao, bloqueio, porque, sDeAntes: antes.s, quando: agora }, apitou: partiuApitando || parouPorAlguem, passouPor }
 }
 
 /** As fichas de jogadora que este trem está para alcançar. Só avisa: não para o trem e não fere ninguém. */
@@ -459,7 +465,10 @@ export const useTrensStore = create<TrensState>()((set, get) => {
   const comMarcha = (tremId: string, passo: 1 | -1): void =>
     naAberta(tremId, (vivo) => {
       const marcha = Math.min(2, Math.max(0, vivo.estado.marcha + passo))
-      return { ...vivo, estado: { ...vivo.estado, marcha: marcha === 0 ? 0 : marcha === 1 ? 1 : 2, espera: passo === 1 ? vivo.estado.espera : null } }
+      const { espera, naEstacao } = vivo.estado
+      // As portas que o mestre abriu só fecham por ele: acelerar é mandar fechar.
+      const aberta = passo === 1 && naEstacao !== null && naEstacao.esperaS === null
+      return { ...vivo, estado: { ...vivo.estado, marcha: marcha === 0 ? 0 : marcha === 1 ? 1 : 2, espera: passo === 1 ? espera : null, naEstacao: aberta ? fecharJa(naEstacao, vivo.percurso.tipo === 'metro') : naEstacao } }
     })
   const tocarApito = (sceneId: string, tremId: string, doMestre: boolean): void => set((s) => ({ apito: { n: (s.apito?.n ?? 0) + 1, sceneId, tremId, doMestre } }))
   /** Um tique de todos os trens. `parar`: em vez de andar, eles param onde estão e o mapa guarda o lugar. */
@@ -500,7 +509,7 @@ export const useTrensStore = create<TrensState>()((set, get) => {
         let vivo = comeco
         if (parada) {
           if (vivo.estado.v > 0) vivo = { ...vivo, estado: { ...vivo.estado, v: 0 }, sDeAntes: vivo.estado.s, quando: agora, bordo: quemMudouDeLugar(vivo, map.tokens, m) }
-          if (parar) vivo = { ...vivo, estado: { ...vivo.estado, marcha: 0, invertendo: false, espera: null }, bloqueio: null, porque: null }
+          if (parar) vivo = { ...vivo, estado: { ...vivo.estado, marcha: 0, invertendo: false, espera: null, naEstacao: null }, bloqueio: null, porque: null }
         } else {
           const outros = vivos.flatMap((o) => (o.trem.id !== trem.id && o.percurso === vivo.percurso ? [novos.get(chaveDoTrem(sceneId, o.trem.id)) ?? o] : []))
           const passo = andar(vivo, map, outros, dt, agora, m)
@@ -568,6 +577,7 @@ export const useTrensStore = create<TrensState>()((set, get) => {
         if (vivo.bloqueio !== null) miudezas.get(chaveDoTrem(vivo.sceneId, tremId))?.deixados.set(vivo.bloqueio.tokenId, false)
         return { ...vivo, bloqueio: null }
       }),
+    mexerNasPortas: (tremId) => naAberta(tremId, (vivo) => ({ ...vivo, estado: comAsPortasMexidas(vivo, useMapStore.getState().map.estacoes) })),
     darPasso: () => tique(false),
     pararTodos: () => tique(true),
     definirNoEditor: (agora) => {

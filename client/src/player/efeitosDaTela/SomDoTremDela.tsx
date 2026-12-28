@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { criarSomDoTrem, maquinaDoCarro, type SomDoTrem, type TremQueSeOuve, volumePelaDistancia } from '../../lib/sons/trem/somDoTrem'
+import type { PortasAbertas } from '../../regras/ferrovia/estacao'
 import type { MapData } from '../../types/map'
 import type { ApitoNaPagina, AvisoDoTremNaPagina, TrensNaPagina } from '../conexao/tremNaConexao'
 
@@ -34,6 +35,19 @@ function oQueElaOuve(trens: TrensNaPagina, map: MapData, minhas: readonly string
   return (andando.length > 0 ? andando : ouvidos).sort((a, b) => a.longe - b.longe)[0] ?? null
 }
 
+/** As portas do vagão mais perto que mudaram entre `antes` e o quadro de agora; `null` = nenhuma. O vagão que apareceu agora não conta. */
+function portasQueMudaram(trens: TrensNaPagina, antes: ReadonlyMap<number, PortasAbertas>, map: MapData, minhas: readonly string[]): { abrindo: boolean; volume: number } | null {
+  const fichas = map.tokens.filter((t) => minhas.includes(t.id))
+  const mudaram = [...(trens.quadros().at(-1)?.vagoes ?? [])].flatMap(([n, { x, y, portas }]) => {
+    const eram = antes.get(n)
+    if (eram === undefined || (eram === 0) === (portas === 0)) return []
+    const cara = trens.cara(n)
+    const longe = Math.min(...fichas.map((f) => Math.max(0, Math.hypot(f.x / map.grid - x, f.y / map.grid - y) - (cara?.comprimento ?? 0) / 2)))
+    return [{ abrindo: portas !== 0, volume: volumePelaDistancia(longe) * ((cara?.som ?? 0) / 100) }]
+  })
+  return mudaram.sort((a, b) => b.volume - a.volume)[0] ?? null
+}
+
 export function SomDoTremDela({ trens, apito, aviso, map, minhasFichas }: Props) {
   const som = useRef<SomDoTrem | null>(null)
   const agora = useRef({ trens, map, minhasFichas })
@@ -51,9 +65,14 @@ export function SomDoTremDela({ trens, apito, aviso, map, minhasFichas }: Props)
       som.current?.atualizar(null)
       return
     }
+    const portasDeAgora = (): Map<number, PortasAbertas> => new Map([...(trens.quadros().at(-1)?.vagoes ?? [])].map(([n, v]) => [n, v.portas]))
+    let portas = portasDeAgora()
     return trens.ouvir(() => {
       const { map: daVez, minhasFichas: minhas } = agora.current
       som.current?.atualizar(daVez === undefined ? null : oQueElaOuve(trens, daVez, minhas))
+      const mudou = daVez === undefined ? null : portasQueMudaram(trens, portas, daVez, minhas)
+      if (mudou !== null) som.current?.mexerNasPortas(mudou.abrindo, mudou.volume)
+      portas = portasDeAgora()
     })
   }, [trens])
   // A vez do apito que já estava aqui ao abrir a tela: esse já soou.

@@ -7,6 +7,7 @@ import type { Trem } from '../../types/mapa/trens'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { cabeNaLinha, PARTES_DO_CARRO, parteFora, pontasDoCarro, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
 import { caminhoDoTrem } from './fila'
+import type { PortasAbertas } from './estacao'
 import { folgaDoCarro } from './naFrente'
 import { noPercurso, type Percurso } from './percurso'
 import { lugarMaisPerto, lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
@@ -33,6 +34,8 @@ export interface TremNaCena {
   quando: number
   carros: readonly CarroNaCena[]
   bordo: readonly QuemVai[]
+  /** Só no metrô: o de carga não tem portas, e é sempre 0. */
+  portas: PortasAbertas
 }
 
 export const comAParteAVista = (percurso: Percurso, poses: readonly PoseDoVagao[]): CarroNaCena[] =>
@@ -117,7 +120,7 @@ export function tremDoMapa(map: MapData, trem: Trem): TremNaCena | null {
   const onde = lugarDoTremNoMapa(map, trem)
   if (onde === null) return null
   const parado = { trem, piso: onde.percurso.piso, andando: false, quando: 0, carros: carrosNoLugar(onde, trem, map.grid) }
-  return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid) }
+  return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid), portas: 0 }
 }
 
 /** Os carros de cada trem que tem gente no túnel, no lugar que o mapa guarda; sem túnel no percurso, nenhum. */

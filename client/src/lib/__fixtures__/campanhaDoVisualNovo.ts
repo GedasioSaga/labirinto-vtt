@@ -14,6 +14,7 @@ import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
+import type { Estacao } from '../../types/mapa/estacoes'
 import type { Trem } from '../../types/mapa/trens'
 import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from '../adventure'
 import type { CasaDaBarra } from '../barraDoMestre/tipos'
@@ -162,6 +163,15 @@ const TREM_DO_PORTO: Trem = {
   id: 'trem_do_porto', nome: NOME_DO_TREM, trilho: 'trilho_da_vila', pos: 1.5, sentido: -1, velocidade: 7, sozinho: { esperaS: 9 }, secret: true, passa: true, aviso: { antesS: 3, tremor: 25 }, efeitos: { fumaca: 20, apito: 0 },
   vagoes: [{ id: 'vagao_maquina', tipo: 'diesel', cor: '#3f5d73' }, { id: 'vagao_do_ferro', tipo: 'minerio', carga: 'ferro' }, { id: 'vagao_do_oleo', tipo: 'tanque' }],
 }
+/** O METRÔ E AS ESTAÇÕES (28/12/2026): a composição que passa direto, oculta; a estação que a Nara vê, com a placa, e a oculta. */
+const METRO_DA_VILA: Trem = {
+  id: 'metro_da_vila', trilho: 'trilho_da_vila', pos: 2, sentido: 1, velocidade: 4, passaDireto: true, secret: true,
+  vagoes: [{ id: 'carro_da_ponta', tipo: 'metroPonta' }, { id: 'carro_da_cauda', tipo: 'metroCauda' }],
+}
+export const NOME_DA_ESTACAO = 'Largo da Vila'
+export const NOME_DA_ESTACAO_OCULTA = 'Parada do contrabando'
+const ESTACAO_DA_VILA: Estacao = { id: 'estacao_da_vila', nome: NOME_DA_ESTACAO, trilho: 'trilho_da_vila', pos: 1.5, lado: -1, esperaS: 20, plataforma: 8 }
+const ESTACAO_OCULTA: Estacao = { id: 'estacao_oculta', nome: NOME_DA_ESTACAO_OCULTA, trilho: 'trilho_da_vila', pos: 2.5, lado: 1, esperaS: 3, plataforma: 0, secret: true }
 
 export function cenaDaVilaNova(): MapData {
   return {
@@ -182,7 +192,8 @@ export function cenaDaVilaNova(): MapData {
       { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true },
     ],
     trilhos: [{ ...TRILHO_DA_VILA, nome: 'Linha do porto' }, TRILHO_SECRETO],
-    trens: [TREM_DO_PORTO],
+    trens: [TREM_DO_PORTO, METRO_DA_VILA],
+    estacoes: [ESTACAO_DA_VILA, ESTACAO_OCULTA],
     tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' })],
     regions: [CASA_QUEIMADA, sala('r_porao_da_vila', 'Porão', retangulo(12, 9, 4, 4), { custoDeAndar: 1.5 })],
     props: [
@@ -478,6 +489,8 @@ export function cenaTorta(): Record<string, unknown> {
     bordasVistas: [{ id: '0,0', p: 'AAAA' }],
     trilhosVistos: [{ id: '0,0', p: 'AAAA' }],
     trilhos: [{ id: 'sem_pontos', pontos: [] }, { ...TRILHO_DA_VILA, nome: 7, bitola: 99, trechos: [{ jeito: 'voar', de: 0, ate: 0.25 }, { jeito: 'ponte', de: 0.5, ate: 99 }] }],
+    estacoesVistas: { fatias: [], placas: [{ x: 0, y: 0, ang: 0, nome: 'de fio' }] },
+    estacoes: [{ id: 'estacao_sem_linha', nome: 'Perdida', trilho: 'sem_pontos', pos: 1 }, { ...ESTACAO_DA_VILA, nome: 7, pos: -4, lado: 'direita', esperaS: 900, plataforma: 500, secret: 'sim' }],
     areasVistas: [{ id: 'area-0', cor: '#ffffff', forca: 1, faixas: [[0, 0, 1]] }],
     tokens: [
       { ...HEROINA, movimento: 'voa' },
@@ -513,6 +526,7 @@ export function cenaTortaAberta(): Partial<MapData> {
     coberturas: { telhado: { ligado: true, forca: 20 } },
     movement: { maxStepCells: 7, terreno: { agua: 5 } },
     trilhos: [{ ...TRILHO_DA_VILA, bitola: 2, trechos: [{ jeito: 'ponte', de: 0.5, ate: 3 }] }],
+    estacoes: [{ id: ESTACAO_DA_VILA.id, nome: '', trilho: ESTACAO_DA_VILA.trilho, pos: 0, lado: 1, esperaS: 120, plataforma: 80 }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
     walls: [muro, janela],
     lights: [{ ...LAMPADA, forma: { cone: 10, giro: 45 } }],

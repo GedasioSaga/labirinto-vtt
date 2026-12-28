@@ -58,6 +58,8 @@ export interface Trem {
   secret?: true
   /** Passa por cima de quem estiver no trilho. Ausente = para antes e avisa o mestre. */
   passa?: true
+  /** Não para nas estações. Ausente = para em todas do caminho. */
+  passaDireto?: true
   /** Avisa a jogadora que está no trilho, com o apito, o tremor e o lado de onde ele vem. Ausente = não avisa. */
   aviso?: AvisoNoTrilho
   efeitos?: EfeitosDoTrem

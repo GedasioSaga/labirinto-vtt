@@ -4,6 +4,7 @@
  */
 import { PARTE_DA_CASA, PARTES_DO_GIRO, parseTremDoMestre, type RecusaDoTrem, type TremVistaHostMessage } from '../../net/protocoloDoTrem'
 import type { PlayerMessage } from '../../net/protocol'
+import type { PortasAbertas } from '../../regras/ferrovia/estacao'
 import type { CargaDoMinerio, TipoDeVagao } from '../../types/mapa/trens'
 import type { PlayerConnection } from './contrato'
 import type { PlayerState } from './estado'
@@ -17,6 +18,8 @@ export interface VagaoNaTela {
   de: number
   ate: number
   andando: boolean
+  /** As do metrô; 0 = fechadas. */
+  portas: PortasAbertas
 }
 export interface CaraDoVagao {
   tipo: TipoDeVagao
@@ -89,7 +92,7 @@ export function criarTrensNaPagina(relogio: () => number): TrensNaPagina & { rec
         caras.set(n, { tipo, comprimento, largura, fumaca, balanco, som, apito, ...(cor === '' ? {} : { cor }), ...(carga === '' ? {} : { carga }) })
       }
       // Sem a cara não há o que desenhar: o vagão que veio sem ela fica de fora.
-      const vagoes = new Map(v.filter(([n]) => caras.has(n)).map(([n, x, y, giro, de, ate, andando]) => [n, { x: x / PARTE_DA_CASA, y: y / PARTE_DA_CASA, ang: (giro / PARTES_DO_GIRO) * Math.PI * 2, de, ate, andando: andando === 1 }]))
+      const vagoes = new Map(v.filter(([n]) => caras.has(n)).map(([n, x, y, giro, de, ate, andando, portas = 0]) => [n, { x: x / PARTE_DA_CASA, y: y / PARTE_DA_CASA, ang: (giro / PARTES_DO_GIRO) * Math.PI * 2, de, ate, andando: andando === 1, portas }]))
       for (const n of [...caras.keys()]) if (!vagoes.has(n)) caras.delete(n)
       const agora = relogio()
       folga = folga === null ? agora - t : Math.min(agora - t, folga + DERIVA_MS)
@@ -111,6 +114,7 @@ const AVISO_DA_RECUSA: Readonly<Record<Exclude<RecusaDoTrem, 'paused'>, MoveNoti
   cheio: 'trem_cheio',
   tunel: 'trem_no_tunel',
   batalha: 'trem_na_batalha',
+  portas: 'trem_portas',
   sem_saida: 'veiculo_sem_saida',
   locked: 'locked',
 }

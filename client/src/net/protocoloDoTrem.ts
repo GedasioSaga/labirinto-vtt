@@ -14,6 +14,7 @@ import { ehTextoAte } from '../lib/fio/validar'
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
 import { MEDIDAS, PARTES_DO_CARRO } from '../regras/ferrovia/composicao'
 import { LADOS } from '../regras/ferrovia/aviso'
+import type { PortasAbertas } from '../regras/ferrovia/estacao'
 import type { CargaDoMinerio, TipoDeVagao } from '../types/mapa/trens'
 
 export const PARTE_DA_CASA = 64
@@ -25,8 +26,8 @@ const COORDENADA_MAX = PARTE_DA_CASA * 20_000
 const ID_MAX = 100
 const COR_MAX = 7
 
-/** número, x, y, giro, de que parte, a que parte (`PARTES_DO_CARRO` = a frente), andando. */
-export type VagaoNoFio = readonly [n: number, x: number, y: number, giro: number, de: number, ate: number, andando: 0 | 1]
+/** número, x, y, giro, de que parte, a que parte (`PARTES_DO_CARRO` = a frente), andando, e as portas do metrô (só abertas: `regras/ferrovia/estacao.ts`). */
+export type VagaoNoFio = readonly [n: number, x: number, y: number, giro: number, de: number, ate: number, andando: 0 | 1, portas?: Exclude<PortasAbertas, 0>]
 /** número, tipo, comprimento e largura em casas, forças (fumaça, balanço, som, apito, de 0 a 100), cor e carga (vazias = a de fábrica). */
 export type CaraNoFio = readonly [n: number, tipo: TipoDeVagao, comprimento: number, largura: number, forcas: readonly [number, number, number, number], cor: string, carga: CargaDoMinerio | '']
 /** ficha, número do vagão, e o lugar dela nele. */
@@ -43,7 +44,7 @@ export interface TremVistaHostMessage {
   readonly tunel?: 1
 }
 export type TremApitoHostMessage = { readonly type: 'trem.apito'; readonly n: number } | { readonly type: 'trem.apito'; readonly forca: 1 | 2 | 3 }
-const RECUSAS = ['andando', 'longe', 'cheio', 'paused', 'locked', 'sem_saida', 'tunel', 'batalha'] as const
+const RECUSAS = ['andando', 'longe', 'cheio', 'paused', 'locked', 'sem_saida', 'tunel', 'batalha', 'portas'] as const
 export type RecusaDoTrem = (typeof RECUSAS)[number]
 export interface TremRecusaHostMessage {
   readonly type: 'trem.recusa'
@@ -78,10 +79,11 @@ export function parseTremDoJogador(bruto: Record<string, unknown>): TremPlayerMe
 
 function lerVagao(valor: unknown): VagaoNoFio | null {
   if (!Array.isArray(valor)) return null
-  const [n, x, y, giro, de, ate, andando]: readonly unknown[] = valor
+  const [n, x, y, giro, de, ate, andando, portas]: readonly unknown[] = valor
   if (!numero(n) || !coordenada(x) || !coordenada(y) || !inteiro(giro, 0, PARTES_DO_GIRO - 1)) return null
   if (!inteiro(de, 0, PARTES_DO_CARRO) || !inteiro(ate, 0, PARTES_DO_CARRO) || de >= ate) return null
-  return [n, x, y, giro, de, ate, andando === 1 ? 1 : 0]
+  const abertas = portas === 1 || portas === 2 || portas === 3 ? portas : null
+  return abertas === null ? [n, x, y, giro, de, ate, andando === 1 ? 1 : 0] : [n, x, y, giro, de, ate, andando === 1 ? 1 : 0, abertas]
 }
 
 function lerCara(valor: unknown): CaraNoFio | null {

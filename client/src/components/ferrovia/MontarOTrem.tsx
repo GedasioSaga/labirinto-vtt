@@ -118,6 +118,7 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
       {trem.sozinho !== undefined && (
         <Regua id="lb-trem-espera" rotulo="Espera na ponta da linha" valor={trem.sozinho.esperaS} min={ESPERA_NA_PONTA.minima} max={ESPERA_NA_PONTA.maxima} passo={1} texto={`${trem.sozinho.esperaS} s`} onChange={(esperaS) => mudarTrem(trem.id, (t) => ({ ...t, sozinho: { esperaS } }), 'espera')} />
       )}
+      <Toggle label="Parar nas estações" checked={trem.passaDireto !== true} onChange={(liga) => mudarTrem(trem.id, ({ passaDireto: _antes, ...resto }) => (liga ? resto : { ...resto, passaDireto: true }))} />
       <Toggle label="Passar por cima de quem estiver no trilho" checked={trem.passa === true} onChange={(liga) => mudarTrem(trem.id, ({ passa: _antes, ...resto }) => (liga ? { ...resto, passa: true } : resto))} />
       <Toggle label="Avisar quem está no trilho" checked={trem.aviso !== undefined} onChange={(liga) => mudarTrem(trem.id, ({ aviso: _antes, ...resto }) => (liga ? { ...resto, aviso: avisoDeFabrica() } : resto))} />
       {trem.aviso !== undefined && (

@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import { portasAbertas, saiEm } from '../../regras/ferrovia/estacao'
 import { ESPERA_NA_PONTA, type PorqueParado } from '../../regras/ferrovia/trem'
 import { useBatalhaDBTStore } from '../../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../../stores/batalhaStore'
@@ -11,6 +12,7 @@ import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import type { Trem } from '../../types/mapa/trens'
 import { MontarOTrem } from './MontarOTrem'
 import { nomeDoTrem } from './nomes'
+import { DONO_DA_ESTACAO } from './porEstacao'
 import { DONO_DO_TREM } from './porTrem'
 import './trem.css'
 
@@ -28,8 +30,20 @@ interface Situacao {
   /** O nome de quem o parou. */
   parou: string | null
   /** Pausa da cena ou batalha. */
-  parada: boolean
+  cenaParada: boolean
   porque: PorqueParado | null
+  metro: boolean
+  parada: NaParada | null
+}
+
+/** Ele está numa estação, ou de portas abertas fora dela. */
+interface NaParada {
+  /** `null` = fora de estação. */
+  nome: string | null
+  /** Segundos até sair; `null` = só quando o mestre mandar. */
+  sai: number | null
+  /** Só no metrô. */
+  abertas: boolean
 }
 
 /** Tudo de que a barra fala: quem sobe no trem parado muda só o mapa, e a batalha que começa, só a store dela. */
@@ -45,9 +59,12 @@ function lerSituacao(tremId: string): string {
   const vivo = useTrensStore.getState().trens.get(chaveDoTrem(cena, tremId))
   if (vivo === undefined) return ''
   const { map } = useMapStore.getState()
-  const { v, marcha, invertendo } = vivo.estado
+  const { v, marcha, invertendo, naEstacao } = vivo.estado
+  const metro = vivo.percurso.tipo === 'metro'
+  const falta = naEstacao === null ? null : saiEm(naEstacao, metro)
+  const parada = naEstacao === null ? null : { nome: map.estacoes?.find((e) => e.id === naEstacao.id)?.nome ?? null, sai: falta === null ? null : Math.ceil(falta), abertas: metro && portasAbertas(naEstacao) !== 0 }
   const nomes = quemVaiNoTrem(vivo, map.tokens).flatMap((p) => map.tokens.find((t) => t.id === p.tokenId)?.name ?? [])
-  const situacao: Situacao = { v: v === 0 ? 0 : Math.max(1, Math.round(v)), marcha, invertendo, nomes, parou: vivo.bloqueio?.nome ?? null, parada: cenaParada(cena, map), porque: vivo.porque }
+  const situacao: Situacao = { v: v === 0 ? 0 : Math.max(1, Math.round(v)), marcha, invertendo, nomes, parou: vivo.bloqueio?.nome ?? null, cenaParada: cenaParada(cena, map), porque: vivo.porque, metro, parada }
   return JSON.stringify(situacao)
 }
 
@@ -56,8 +73,15 @@ function useSituacao(tremId: string): Situacao | null {
   return texto === '' ? null : (JSON.parse(texto) as Situacao) // o texto é o de cima, feito de uma `Situacao`
 }
 
-function dizer({ v, invertendo, parada, porque }: Situacao, sozinho: boolean): string {
-  if (parada) return 'Parado: a cena está pausada ou em batalha'
+function dizerNaParada({ nome, sai, abertas }: NaParada, marcha: number): string {
+  const onde = nome === null ? 'Parado' : nome.trim() === '' ? 'Parado na estação' : `Parado em ${nome}`
+  if (sai === null) return abertas ? `${onde}, de portas abertas` : onde
+  return marcha === 0 ? `${onde}. Acelere para sair.` : `${onde}: sai em ${sai} s`
+}
+
+function dizer({ v, marcha, invertendo, cenaParada: semAndar, porque, parada }: Situacao, sozinho: boolean): string {
+  if (semAndar) return 'Parado: a cena está pausada ou em batalha'
+  if (parada !== null) return dizerNaParada(parada, marcha)
   if (invertendo) return 'Freando para inverter'
   if (porque === 'outro-trem') return 'Parado: há outro trem na frente.'
   if (porque === 'fim') return sozinho ? 'Parado no fim da linha: volta sozinho.' : 'Parado no fim da linha. Use Inverter para voltar.'
@@ -65,12 +89,14 @@ function dizer({ v, invertendo, parada, porque }: Situacao, sozinho: boolean): s
 }
 
 function Barra({ trem, indice }: { trem: Trem; indice: number }) {
-  const { abrir, acelerar, frear, inverter, apitar, deixarPassar } = useTrensStore.getState()
+  const { abrir, acelerar, frear, inverter, apitar, deixarPassar, mexerNasPortas } = useTrensStore.getState()
   const mudarTrem = useMapStore((s) => s.mudarTrem)
   const [montando, setMontando] = useState(false)
   const situacao = useSituacao(trem.id)
   if (situacao === null) return null
-  const { marcha, nomes, parou, porque } = situacao
+  const { v, marcha, nomes, parou, porque, metro, parada } = situacao
+  // Andando não abrem, e as que já estão fechando terminam.
+  const portasPresas = v > 0 || (parada !== null && !parada.abertas)
   const nome = nomeDoTrem(trem, indice)
   return (
     <div className="lb-trem" role="group" aria-label={nome}>
@@ -104,6 +130,16 @@ function Barra({ trem, indice }: { trem: Trem; indice: number }) {
           <button type="button" className="lb-btn lb-btn--compact" title="Parado, vira na hora; andando, freia e volta." onClick={() => inverter(trem.id)}>
             Inverter
           </button>
+          {metro && (
+            <button type="button" className="lb-btn lb-btn--compact" aria-disabled={portasPresas} title="Numa estação abre só o lado da plataforma; fora dela, os dois." onClick={() => !portasPresas && mexerNasPortas(trem.id)}>
+              {parada?.abertas === true ? 'Fechar as portas' : 'Abrir as portas'}
+            </button>
+          )}
+          {!metro && parada !== null && marcha > 0 && (
+            <button type="button" className="lb-btn lb-btn--compact" onClick={() => mexerNasPortas(trem.id)}>
+              Sair já
+            </button>
+          )}
           <button type="button" className="lb-btn lb-btn--compact" title="Quem está a até 60 casas ouve, mesmo sem ver o trem." onClick={() => apitar(trem.id)}>
             Apitar
           </button>
@@ -128,7 +164,12 @@ function Barra({ trem, indice }: { trem: Trem; indice: number }) {
   )
 }
 
-function AvisoDoClique() {
+const ONDE_CLICAR: Readonly<Record<string, string>> = {
+  [DONO_DO_TREM]: 'Clique na linha, onde a frente do trem vai ficar.',
+  [DONO_DA_ESTACAO]: 'Clique ao lado da linha, onde fica a plataforma.',
+}
+
+function AvisoDoClique({ texto }: { texto: string }) {
   const desarmar = useEscolhaNoMapaStore((s) => s.desarmar)
   useEffect(() => {
     const teclar = (evento: KeyboardEvent): void => {
@@ -141,7 +182,7 @@ function AvisoDoClique() {
   }, [desarmar])
   return (
     <div className="lb-trem lb-trem__aviso" role="status">
-      <span>Clique na linha, onde a frente do trem vai ficar.</span>
+      <span>{texto}</span>
       <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={desarmar}>
         Cancelar <kbd>Esc</kbd>
       </button>
@@ -151,16 +192,16 @@ function AvisoDoClique() {
 
 export function ConsoleDoTrem() {
   const aberto = useTrensStore((s) => s.aberto)
-  const armado = useEscolhaNoMapaStore((s) => s.escolha?.dono === DONO_DO_TREM)
+  const ondeClicar = useEscolhaNoMapaStore((s) => ONDE_CLICAR[s.escolha?.dono ?? ''])
   const trens = useMapStore((s) => s.map.trens)
   const indice = (trens ?? []).findIndex((t) => t.id === aberto)
   const trem = trens?.[indice]
-  if (!armado && trem === undefined) return null
+  if (ondeClicar === undefined && trem === undefined) return null
   const casca = document.querySelector<HTMLElement>('.lb-editor__canvas')
   if (casca === null) return null
   return createPortal(
     <div className="lb-trem-pe">
-      {armado && <AvisoDoClique />}
+      {ondeClicar !== undefined && <AvisoDoClique texto={ondeClicar} />}
       {trem !== undefined && <Barra key={trem.id} trem={trem} indice={indice} />}
     </div>,
     casca,
