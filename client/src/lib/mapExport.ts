@@ -27,7 +27,7 @@ import { levarMidiaDaAventura, levarMidiaDoMapaSolto, PASTA_DE_MIDIA_DA_AVENTURA
 import { comHoraDoSalvar } from './mochila/horaDoSalvar'
 import { ARQUIVO_DE_SONS } from './sons/biblioteca'
 import { mapaComPassos } from './trocas/remendo'
-import { ARQUIVO_DAS_TROCAS, esquecerTrocas, lerTrocas, marcaDasTrocas, passosDoArquivo } from './trocas/trocasNoDisco'
+import { apagarTrocas, ARQUIVO_DAS_TROCAS, esquecerTrocas, lerTrocas, marcaDasTrocas, passosDoArquivo } from './trocas/trocasNoDisco'
 
 /** O mapa na raiz da pasta: é por ele que o Importar reconhece a pasta de um mapa. */
 const MAPA_DA_RAIZ = 'map.json'
@@ -345,6 +345,8 @@ export async function importMapFolder(sourceDir: string, appDataMapsDir: string)
     // A pasta irmã da mídia vem junto; quem a traz para `<appData>/midia` é a abertura (`openMapFileFirst`).
     await copyEntry(entry, sourceDir, destDir)
   }
+  // As compras por salvar do mapa que saiu entrariam por cima do que veio. O ponto do Voltar no tempo as guarda.
+  if (!entries.some((entry) => entry.name === ARQUIVO_DAS_TROCAS)) await apagarTrocas(destDir)
 
   // O `map.json` copiado acima ainda aponta para a pasta de onde veio (o
   // pendrive, a pasta do amigo). Reapontar para a pasta local é o que faz o
