@@ -8,6 +8,7 @@ import { metaDaLinha, type RetanguloNaTela } from './documentosDoJogador'
 import { abrirGaveta, abrirLeitura, fecharLeitura } from './movimentoDosDocumentos'
 import type { DocumentoAberto } from './playerConnection'
 import { movimentoReduzido } from './puzzle/movimento'
+import { foiFora } from './toqueFora'
 import './PlayerDocumentos.css'
 
 /**
@@ -119,7 +120,7 @@ export function GavetaDeDocumentos({ linhas, instant, onLer, onClose }: GavetaDe
     const onPointer = (event: PointerEvent) => {
       const alvo = event.target
       if (!(alvo instanceof Node) || document.querySelector('[aria-modal="true"]') !== null) return
-      if (gavetaRef.current?.contains(alvo) === true || botaoDosDocumentos()?.contains(alvo) === true) return
+      if (!foiFora(alvo, gavetaRef.current, botaoDosDocumentos())) return
       onClose(false)
     }
     window.addEventListener('keydown', onKey)
