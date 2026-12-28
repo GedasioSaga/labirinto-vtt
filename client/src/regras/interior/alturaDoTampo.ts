@@ -9,7 +9,7 @@ import { movelEmTresQuartos } from '../../lib/mobilia/vistaTresQuartos'
  */
 
 /** Quanto sobe o que está numa mesa, em px de mundo: 0,56 casa da imagem (50 px), a altura da mesa posta (`ALTURA_DA_MESA_POSTA`). */
-export const ALTURA_DA_MESA = 28
+const ALTURA_DA_MESA = 28
 
 /**
  * Os móveis em que o tampo não fica na altura da mesa (4 px ou mais de diferença), em px de mundo. É medida do desenho, e
@@ -42,8 +42,22 @@ export function alturaDoTampo(tipo: TipoMobilia | undefined): number {
 
 const NENHUMA: ReadonlyMap<string, number> = new Map()
 
-/** A altura do móvel em que está cada coisa marcada `emCima` que sai em 3/4, pelo id dela. A que não tem móvel embaixo fica de fora; o móvel que o mestre deixou visto de cima não sobe. */
-export function alturasDasCoisas(props: readonly Prop[], vistaDosMoveis: MapData['vistaDosMoveis']): ReadonlyMap<string, number> {
-  const donos = movelDeCadaCoisa(props, (p) => movelEmTresQuartos(p, vistaDosMoveis))
+/**
+ * A altura do móvel em que está cada coisa marcada `emCima` que sai em 3/4, pelo id dela. A que não tem móvel embaixo fica de fora; o móvel que o mestre deixou visto de cima não sobe.
+ * `quais`: quem só quer saber de uma coisa não paga a conta de todas.
+ */
+export function alturasDasCoisas(props: readonly Prop[], vistaDosMoveis: MapData['vistaDosMoveis'], quais: (coisa: Prop) => boolean = () => true): ReadonlyMap<string, number> {
+  const donos = movelDeCadaCoisa(props, (p) => quais(p) && movelEmTresQuartos(p, vistaDosMoveis))
   return donos.size === 0 ? NENHUMA : new Map([...donos].map(([id, movel]) => [id, movelEmTresQuartos(movel, vistaDosMoveis) ? alturaDoTampo(movel.mobilia) : 0]))
+}
+
+/** As que já trazem a subida da mesa pintada na imagem (`alturaSolta` no perfil da 3/4): falta só o que o móvel passa dela. */
+const JA_SOBEM: ReadonlySet<Prop['mobilia']> = new Set<Prop['mobilia']>(['pratos', 'pratoDeCarne', 'maquinaDeEscrever', 'centroDeMesa'])
+
+/**
+ * Quanto a coisa em cima do móvel (`Prop.emCima`, item 15) sobe na 3/4, em px de mundo. Sem isso ela fica no pé da mesa, que
+ * subiu sozinha. `alturaDoMovel`: a de `alturasDasCoisas`; sem ela, a da mesa. O desenho e o selo do objeto usam a mesma.
+ */
+export function subidaDeCima(coisa: Pick<Prop, 'emCima' | 'mobilia'>, alturaDoMovel: number | undefined): number {
+  return coisa.emCima === true ? (alturaDoMovel ?? ALTURA_DA_MESA) - (JA_SOBEM.has(coisa.mobilia) ? ALTURA_DA_MESA : 0) : 0
 }

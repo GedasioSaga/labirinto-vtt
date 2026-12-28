@@ -98,6 +98,9 @@ export function quadradoDe(x: number, y: number): number {
   return Math.min(LINHAS - 1, Math.max(0, Math.floor(y / QUADRADO))) * COLUNAS + coluna
 }
 
+/** O vão livre entre os dois pregos do meio, em milímetros. A `folga` é de cada um até o meio da mesa, em décimos de milímetro. */
+export const vaoDaBoca = (folga: number): number => folga / 5 - RAIO_DO_PREGO * 2
+
 const jaMontadas = new Map<number, Mesa>()
 /** A mesa com esta folga entre os dois pregos do meio, em décimos de milímetro. Montada uma vez só por folga. */
 export function mesaCom(folga: number): Mesa {

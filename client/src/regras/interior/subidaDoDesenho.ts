@@ -1,0 +1,127 @@
+import type { Prop } from '../../types/map'
+import { pegadaDePartidaEmCasas, vistaDoMovel } from '../../lib/doMobilia/catalogo'
+import { ehMovelDeImagem } from '../../lib/mobilia/moveisDeImagem'
+import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
+
+/*
+ * QUANTO O DESENHO SOBE NA VISTA 3/4 (28/12/2026, o selo no meio da frente da geladeira). Na 3/4 a peça fica em pé e passa
+ * da pegada para cima; o tampo (`alturaDoTampo.ts`) é só onde as coisas pousam, e a geladeira e a estátua vão bem além dele.
+ *
+ * É medida do desenho, com o topo dele contra o da vista de cima (`desenhoDasPecas.ts`), em px de mundo, no tamanho de
+ * fábrica de uma casa de 50 px; `topoDoObjeto.test.ts` confere cada peça e cada versão. Um número = o mesmo em qualquer giro;
+ * quatro = a 0, 90, 180 e 270 graus. A versão que sobe outro tanto tem a linha dela (`tipo/versão`). Fora das tabelas (e de
+ * lado, que já se desenha em pé), o desenho não passa do de cima.
+ */
+
+type Subida = number | readonly [number, number, number, number]
+type Tabela = Readonly<Record<string, Subida | undefined>>
+
+/** A altura é a mesma em qualquer tamanho do objeto. */
+const SOBE: Tabela = {
+  barril: 28, caixa: 25, bau: 28, catre: [30, 33, 16, 33], mesa: 22, cadeira: [31, 31, 13, 31], cerca: 36, 'cerca/estacas': 41, armario: [76, 76, 62, 76],
+  aparador: 32, fogueira: 6, mesaQuadrada: 25, mesaRedonda: 25, vaso: 23, 'poco/comManivela': 4, carroca: [12, 0, 12, 22], 'carroca/comFeno': [13, 0, 12, 26],
+  sebe: 28, jardineira: 18, arcoDoPortao: 48, placaDeSeta: 37, fogao: [57, 38, 38, 54], geladeira: 75, pia: 38, balcao: 30, pratos: 28,
+  privada: [40, 40, 21, 40], sofa: [42, 38, 28, 38], poltrona: [45, 45, 31, 45], lareira: [55, 45, 34, 45], 'lareira/salao': [65, 63, 40, 63], balde: 21,
+  cova: 4, caixao: 21, caixaoAberto: 21, pilar: 83, altar: 34, estanteDeLivros: 79, bancoDePraca: 32, guardaRoupa: 85, fornoDePao: [46, 16, 19, 16],
+  prateleiraDeDeposito: 73, estatua: 60, mausoleu: [84, 63, 56, 63], bancaDeFrutas: [42, 43, 29, 43], toldoListrado: 72, bancadaDeFerramentas: 34, cocho: 24,
+  escrivaninha: 30, criadoMudo: 25, camaDeCasal: [46, 45, 23, 45], berco: 42, banqueta: 11, biombo: 60, piano: [51, 51, 22, 51], candelabroDeChao: 67,
+  banheira: 23, tinaDeMadeira: 22, lavatorioComJarro: 46, prateleiraDePotes: 64, mesaDeCorte: 40, ganchoComCarne: 65, barrisDeitados: 32, cestoDeVime: 16,
+  cofre: 40, varalDeRoupa: [67, 63, 53, 63], muroBaixoDePedra: 20, tocoDeArvore: 9, cercaDeFerro: 54, velasEOferendas: 16, arvoreSeca: 70,
+  rolosDeTecido: [36, 19, 5, 33], barrilDePeixe: 27, galinheiro: [27, 44, 14, 15], colmeia: 29, tocoComMachado: 6, barrilQuebrado: 18, caixaQuebrada: 15,
+  armaduraEnferrujada: 3, mesaDeJogo: 17, balanco: [52, 67, 52, 67], mesaDeSinuca: 23, bote: 11, redeDePesca: [42, 52, 35, 52], caixoteDePeixe: 9,
+  potroDeTortura: 24, cadeiraDeInterrogatorio: [49, 47, 22, 47], mesaDeInstrumentos: 28, estanteDePocoes: 80, bolaDeCristal: [27, 27, 46, 27],
+  tochaDeParede: 5, tronoReal: [86, 86, 40, 86], 'tronoReal/gelo': [95, 94, 45, 94], 'tronoReal/obsidiana': [95, 94, 45, 94], camaDeDossel: 91,
+  lustreDeVelas: 85, 'lustreDeVelas/apagado': 74, 'lustreDeVelas/caido': 5, mesaDeBanquete: 22, bancosDeCapela: [25, 30, 16, 30], mesaDeGuerra: 20,
+  poleiroDeFalcao: 38, aljavasEFlechas: [23, 24, 4, 4], arieteComTeto: [62, 56, 61, 36], escadaDeCerco: 7, sacosDeAreia: 24, barreiraDeConcreto: 21,
+  cancelaListrada: 28, beliche: 56, armarioDeFerro: 60, radioDeCampanha: [69, 44, 37, 38], holofote: 43, redeDeCamuflagem: 40, mastroComBandeira: 100,
+  mesaDeNavegacao: 27, pratoDeCarne: 28, lanternaDePedra: 47, balcaoDeTaverna: 26, mesaDeQuedaDeBraco: [21, 8, 21, 8], varalDeBandeirinhas: [97, 88, 80, 88],
+  varalDeLanternas: [97, 88, 82, 88], mastroDeFitas: 60, caixaDeFogosDeArtificio: [16, 19, 16, 5], barracaDeJogosDaFeira: [73, 71, 20, 71],
+  barracaDeEspetinho: [70, 70, 42, 70], churrasqueira: 49, tambores: [37, 37, 21, 29], redeDeDormir: 48, guardaSolComEspreguicadeira: [66, 66, 40, 40],
+  toalhaDePiquenique: 10, xadrezDeJardim: 7, bolicheDeGrama: 10, gangorra: [43, 5, 43, 36], escorregador: [52, 20, 51, 0], aquario: 44,
+  ofuro: [27, 28, 12, 28], telescopio: [44, 20, 18, 47], globoTerrestre: 24, pebolim: 26, licaDeJusta: 36, posteDeAmarrarCavalos: 34,
+  relogioDeSol: [31, 30, 43, 30], sinoNoSuporte: [47, 64, 66, 64], tearDePedal: [35, 53, 13, 53], lagarDeUva: [28, 36, 11, 36], moDePedra: 13,
+  liteira: [15, 41, 15, 41], farol: 117, coreto: 74, guindasteDePorto: [63, 63, 63, 96], quiosque: 52, rodaDagua: [42, 32, 53, 25], pombal: 107,
+  baiaDeCavalo: [72, 93, 41, 93], siloDeGraos: 152, chiqueiroCercado: [33, 27, 21, 18], vasoSanitarioModerno: [29, 29, 15, 29], bide: 14, boxDeChuveiro: 71,
+  banheiraModerna: 17, gabineteDeBanheiro: [63, 58, 29, 58], armarioDeBanheiro: 68, toalheiro: [61, 60, 40, 60], cestoDeRoupa: 27, prateleiraDeFrascos: 74,
+  lixeiraDePedal: 20, mesaDeAutopsia: 22, macaComLencol: 25, camaraFrigorifica: 74, esterilizador: 32, luminariaArticulada: 47, bandejaDeInstrumentos: 26,
+  mesaDeLaboratorio: 23, panelasEBacias: 9, cadeiraGiratoria: [32, 32, 12, 32], maquinaDeEscrever: 34, elevadorAntigo: 95, altarRedondo: 32,
+  lajeDeSacrificio: 24, tumuloDePedra: 33, carroAntigo: [37, 42, 37, 20], prateleiraDeToalhas: 62, cadeiraDeEspaldarAlto: [56, 55, 35, 55], centroDeMesa: 42,
+  cadeiraDeFerro: [35, 35, 16, 35], mesaDeFerro: 25, catreDeFerro: 21, baldeDeDejetos: 14, bancoDePedra: 20, mesaDoCarcereiro: 24, jaulaDeChao: 26,
+  bauDeFerro: 20, tabuaDePregos: 16, cepoDoCarrasco: 16, gradeDeCorredor: 70, corpoAmortalhado: 7, pertencesConfiscados: 3, pilarComBraseiro: 69,
+  lanternaGradeada: 5, sarcofagoEntreaberto: 36, sarcofagoDeBronze: 34, caixaoDeFerro: 21, colunaLisa: 84, pilastraQuadrada: [92, 88, 64, 89],
+  estradoEmMeiaLua: 10, sarcofagoDeCristais: 28, relicarioDeCristal: 18, pedestalComCristal: [28, 27, 4, 5], arandelaDeCristal: 4,
+  muroEmRuina: [13, 13, 2, 0], pedestalEntalhado: 13, colunaComGlifos: 25, estelaMaia: 37, cabanaDeLajes: 38, topoDoTemplo: 14,
+  ponteSobrePilares: [11, 24, 16, 24], catreDesarrumado: [30, 33, 7, 17], mesaDeCaixote: 23, cadeiraRemendada: [31, 31, 13, 22], bancoCorrido: 15,
+  cortinaDePassagem: 47, vasoComPiaDeAco: [34, 34, 15, 34], mesinhaDeCela: [25, 23, 12, 24], mesaDePatio: 24, chuveiroColetivo: [68, 55, 44, 55],
+  armarioDeVestiario: 62, cadeiraDePlastico: [29, 29, 14, 29], maquinaDeLavar: 50, cercaDeAlambrado: 60, arquibancadaDePedra: 14,
+  balaustradaDeCamarote: [14, 22, 27, 22], pocoDeSangue: 12, velaNoPires: 10, salamandra: [48, 24, 17, 24], camaDeTrapos: 6, 'escadaDeMao/deitada': 2,
+  carrinhoDeMina: 20, escoraDeMina: 58, pilhaDeMinerio: 8, saidaDeEsgoto: [63, 60, 23, 60], comporta: 44, bancoDeTronco: 18, 'iglu/emRuina': 6,
+  treno: [9, 24, 20, 24], 'treno/pequeno': 5, 'engrenagem/par': 5, 'engrenagem/catraca': 7, posteDeLuzModerno: [178, 124, 178, 175],
+  'posteDeLuzModerno/duplo': 178, hidrante: 19, placaDeTransito: 66, lixeiraDeRua: 27, 'lixeiraDeRua/conteiner': 39, 'lixeiraDeRua/cacamba': 36,
+  pontoDeOnibus: 92, respiroBlindado: 8, 'respiroBlindado/persiana': [5, 13, 0, 13], bussolaDeEsfera: 6, 'garrafas/deitada': 4, 'garrafas/quebrada': 4,
+  cestaDePao: 7, livroAberto: 3, mapaAberto: 6, 'moedasEmPilha/jogo': 8, frascosDeRemedio: 7, 'velasEmPunhado/apagadas': 0, 'casticalDeTresVelas/tombado': 0,
+  'lareiraDeCima/apagada': 0, 'lareiraDeCima/ruina': 0, pilarComTampa: 74, cercaDeViga: 27, 'cercaDeViga/caida': [26, 21, 28, 8], guardaCorpoDeMadeira: 38,
+  'guardaCorpoDeMadeira/deNavio': 42, posteDeTora: 38, 'posteDeTora/par': 40, fitaDeIsolamento: 23, maletaDePericia: 6, 'extintor/caido': 2,
+  'extintor/usado': 0,
+}
+
+/** A altura cresce com o objeto: aqui, a do tamanho de fábrica. */
+const SOBE_COM_O_TAMANHO: Tabela = {
+  'barril/tombado': 25, 'bau/comTesouro': [65, 47, 18, 47], 'bau/vazio': [65, 47, 18, 47], lampiao: 113, 'lampiao/posteDeRua': [119, 113, 121, 127],
+  'lampiao/posteAGas': 155, poco: 7, 'poco/comTelhado': 10, fornalha: [70, 41, 34, 56], caldeirao: 15, pedraDeAmolar: 31, suporteDeArmas: [73, 49, 89, 43],
+  antenaParabolica: [57, 50, 37, 54], tonelDeAdega: [85, 61, 73, 61], anforasDeBarro: [21, 22, 0, 16], placaDeLoja: [79, 64, 74, 64], balancaDeMercador: 37,
+  tendaDeAdivinha: 47, gaiolaComAves: [35, 23, 22, 34], braseiro: 36, blocoDeInscricoesAzul: 91, blocoDeInscricoesVermelho: 91, blocoDeInscricoesDourado: 91,
+  damaDeFerro: 52, troncoDePrisioneiro: 61, gaiolaSuspensa: [79, 89, 67, 73], pedestalComLivro: [32, 37, 70, 36], tochaDePe: 58, tenda: [44, 12, 44, 12],
+  torreDePedra: 134, torreDeVigia: 105, gerador: [28, 21, 17, 0], laranjeiraEmCanteiro: 52, portaoComGradeLevadica: 136, torreDeCerco: [132, 151, 162, 151],
+  estatuaEquestre: [76, 54, 77, 86], obelisco: 123, forcaComCadafalso: [109, 115, 116, 102], torreDoSino: 159, guarita: 63, bunkerDeConcreto: 24,
+  conteiner: 77, tendaMilitar: [62, 71, 39, 71], caixaDAguaElevada: 109, torreDeRadio: 162, tanqueDeCombustivel: 43, posteComRelogio: 91, carrossel: 41,
+  tendaDeCirco: 32, casaNaArvore: [114, 113, 63, 81], pergolaComTrepadeira: 69, portalTorii: [89, 104, 89, 104], portaPapel: 19, colunaQuebrada: 21,
+  torreDoDragao: [101, 112, 149, 112], montanhaGrande: 10, 'jaulaDeChao/aberta': [26, 37, 65, 26], braseiroComFerros: 11, fossoDeBrasas: 8, rodaDeTortura: 32,
+  globoDeLuzRubra: 14, braseiroDeChamaFria: 30, leitoHospitalar: [35, 35, 57, 35], mesaComComputador: [37, 39, 56, 33], escadaDeMao: [55, 55, 0, 55],
+  correntePendurada: [78, 75, 64, 68], portaoDeJaula: [58, 57, 18, 45], 'portaoDeJaula/aberto': [58, 57, 50, 45], cano: [5, 18, 5, 18],
+  'cano/cotovelo': [5, 18, 18, 5], 'cano/juncaoEmT': [5, 18, 18, 18], 'cano/comValvula': 26, bonecoDeNeve: 28, 'bonecoDeNeve/derretendo': 9, iglu: 10,
+  caldeiraAVapor: [22, 36, 22, 20], esferaArmilar: 25, semaforo: 97, carroModerno: [32, 17, 32, 13], 'carroModerno/ambulancia': [57, 60, 57, 16],
+  coneDeTransito: [14, 1, 14, 1], 'coneDeTransito/cavalete': 28, 'coneDeTransito/barril': 27, esfinge: [39, 43, 9, 43],
+  barracaDeEspeciarias: [73, 72, 37, 72], fungosPequenos: 9, fungosGrandes: [3, 16, 12, 16], tubulao: [77, 115, 77, 115],
+  'tubulao/cotovelo': [77, 115, 125, 67], 'tubulao/juncaoEmT': [77, 115, 125, 115], 'tubulao/valvulao': [83, 115, 83, 115], 'tubulao/boca': [77, 115, 77, 32],
+  tubulaoVertical: 136, feixeDeCanos: 10, 'feixeDeCanos/cotovelo': [10, 7, 15, 0], chamineIndustrial: [120, 120, 133, 120], 'chamineIndustrial/tijolo': 133,
+  'chamineIndustrial/apagada': [120, 124, 133, 120], caldeiraColossal: [120, 67, 54, 101], tamborQuimico: 43, 'tamborQuimico/aberto': 45,
+  'tamborQuimico/tombado': 22, vigaTrelicada: [22, 8, 22, 7], 'vigaTrelicada/comPassarela': [22, 10, 22, 8], guardaCorpoDeAco: 36,
+  'guardaCorpoDeAco/canto': [34, 33, 110, 0], 'guardaCorpoDeAco/quebrado': 41, 'respiroBlindado/soltandoGas': 24, guindasteDeTorre: [126, 125, 117, 110],
+  canhaoDeCasamata: [54, 14, 54, 46], 'canhaoDeCasamata/recolhido': [54, 14, 54, 0], canhaoDeMuralha: [26, 0, 26, 41],
+  'canhaoDeMuralha/recuado': [34, 19, 32, 16], torretaEmDomo: [4, 5, 4, 22], torreaoComCanhao: [93, 93, 93, 120], 'torreaoComCanhao/ameias': 93,
+  parapeitoComAmeias: [43, 24, 31, 22], 'parapeitoComAmeias/canto': [17, 3, 15, 5], bombaDePistao: [53, 52, 60, 79], 'bombaDePistao/parada': [53, 72, 60, 59],
+  cadinhoDeFundicao: 52, colunaDeDescarga: 56, cubaDeComposto: 44, destiladorIndustrial: [55, 36, 33, 32], dinamoGigante: [147, 110, 139, 104],
+  'dinamoGigante/parado': 113, 'dinamoGigante/queimado': 113, rodaDeEmpurrar: 22, 'rodaDeEmpurrar/partida': [22, 22, 0, 22],
+  canhaoAntiaereo: [56, 18, 56, 91], 'canhaoAntiaereo/quadruplo': [67, 18, 67, 91], canhaoDeJato: 30, canhaoLongo: [106, 13, 104, 101],
+  'canhaoLongo/quebrado': [82, 13, 80, 13], canhaoOrgao: 26, 'cupulaBlindada/comMastro': 59, morteiroDeCerco: 49,
+  'morteiroDeCerco/carregado': [49, 37, 49, 51], mastroDeSinais: 76, tanqueDeVidro: 116, garrafas: 7, 'mapaAberto/enrolado': 7, moedasEmPilha: 7,
+  velasEmPunhado: 8, 'velasEmPunhado/doze': 11, casticalDeTresVelas: 9, lareiraDeCima: [0, 0, 14, 0], 'lareiraDeCima/comChamine': [0, 0, 17, 0],
+  'muroQuebrado/emL': [0, 0, 59, 0], 'muroQuebrado/emT': [0, 0, 59, 0], 'muroQuebrado/emU': [0, 0, 59, 0], 'guardaCorpoDeMadeira/canto': [38, 30, 107, 0],
+  'mesaDeAlquimia/emUso': [5, 7, 14, 0], 'maletaDePericia/fechada': 6, mesaDeEscritorio: 25, 'mesaDeEscritorio/emL': 13, gaveteiroDeArquivo: 43,
+  'gaveteiroDeArquivo/aberto': 25, 'gaveteiroDeArquivo/fileira': 14, 'gaveteiroDeArquivo/arrombado': 19, mesaDeInterrogatorio: 25,
+  balcaoDeAtendimento: [25, 55, 55, 55], 'balcaoDeAtendimento/aberto': 34, 'balcaoDeAtendimento/fechado': [25, 55, 61, 55], bancoDeEspera: 28,
+  'bancoDeEspera/quatro': 21, armarioDeEvidencias: 62, 'armarioDeEvidencias/aberto': 30, porticoDetector: 71, bebedouro: 48, 'bebedouro/deInox': 31,
+  'bebedouro/vazio': 31, extintor: 22,
+}
+
+/** A casa em que as tabelas foram medidas, em px. */
+const CASA_DA_MEDIDA = 50
+
+/** O que a conta lê do objeto. */
+export type ObjetoNaMedida = Pick<Prop, 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVista' | 'mobiliaVersao'>
+
+/** Quanto o desenho da peça passa, para cima na tela, do que se vê dela de cima. Em px de mundo. */
+export function subidaDoDesenho(prop: ObjetoNaMedida): number {
+  const tipo = prop.mobilia
+  if (tipo === undefined || ehMovelDeImagem(tipo) || vistaDoMovel(prop) === 'lado') return 0
+  const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
+  const chave = [`${tipo}/${versao}`, tipo].find((linha) => SOBE[linha] !== undefined || SOBE_COM_O_TAMANHO[linha] !== undefined)
+  if (chave === undefined) return 0
+  const deFabrica = pegadaDePartidaEmCasas(tipo)
+  const casa = Math.max(prop.width / deFabrica.largura, prop.height / deFabrica.altura)
+  const sobe = SOBE[chave] ?? SOBE_COM_O_TAMANHO[chave] ?? 0
+  // O quarto de volta mais perto, como a imagem o pinta.
+  const quarto = ((Math.round((prop.rotation ?? 0) / 90) % 4) + 4) % 4
+  return (typeof sobe === 'number' ? sobe : sobe[quarto]) * (SOBE[chave] === undefined ? Math.max(1, casa / CASA_DA_MEDIDA) : 1)
+}

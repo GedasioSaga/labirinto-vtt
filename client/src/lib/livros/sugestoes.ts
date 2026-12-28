@@ -30,10 +30,10 @@ export interface SugestaoDaFicha {
 
 /** Os campos do cartão de técnica One Piece que as regras escrevem além dos 4 medidores (lib/sistemaOnePiece.ts). */
 const CAMPO_DO_EFEITO = 'efeito'
-const CAMPO_DA_DESCRICAO = 'descricao'
+export const CAMPO_DA_DESCRICAO = 'descricao'
 const PERFURANTE = 'Perfurante'
 const SEPARADOR_DO_EFEITO = '; '
-const SEPARADOR_DE_PARAGRAFO = '\n\n'
+export const SEPARADOR_DE_PARAGRAFO = '\n\n'
 
 /** "ção Bônus", "cao simples": o "A" de "Ação" comido na digitação. */
 const ACAO_SEM_A = /^(\s*)[cç][aã]o(?=\s|$)/i
@@ -55,7 +55,7 @@ function leCom(campo: CampoDaSaude, texto: string, cartao: CartaoDaFicha, person
 }
 
 /** O cartão de técnica do sistema tem este campo? (sistema sem Efeito não ganha a regra do Perfurante). */
-function abaTemCampo(sistema: SistemaDeRpg, campoId: string): boolean {
+export function abaTemCampo(sistema: SistemaDeRpg, campoId: string): boolean {
   return abaDoSistema(sistema, ABA_DAS_TECNICAS)?.campos.some((campo) => campo.id === campoId) === true
 }
 
@@ -156,8 +156,11 @@ export function sugestoesPara(campo: CampoDaSaude, cartao: CartaoDaFicha, person
   }
 }
 
-/** Aplica a sugestão ao cartão `cartaoId` do personagem: troca os campos e, se pedir, marca À mão. */
-export function aplicarSugestao(personagem: Personagem, cartaoId: string, sugestao: SugestaoDaFicha): Personagem {
+/** O que uma sugestão (ou uma resposta do "Corrigir em lote") muda no cartão. */
+export type MudancaDoCartao = Pick<SugestaoDaFicha, 'campos' | 'aMao'>
+
+/** Aplica a mudança ao cartão `cartaoId` do personagem: troca os campos e, se pedir, marca À mão. */
+export function aplicarSugestao(personagem: Personagem, cartaoId: string, sugestao: MudancaDoCartao): Personagem {
   const comCampos =
     Object.keys(sugestao.campos).length === 0 ? personagem : mudarCartao(personagem, cartaoId, (cartao) => ({ ...cartao, campos: { ...cartao.campos, ...sugestao.campos } }))
   return sugestao.aMao === true ? deixarAMao(comCampos, cartaoId, true) : comCampos

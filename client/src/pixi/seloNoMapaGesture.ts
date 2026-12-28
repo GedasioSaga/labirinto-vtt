@@ -3,9 +3,10 @@ import type { Corner } from '../lib/objectTransform'
 import type { Point } from './world'
 import { anguloDoSelo, desafiosDo, patchDoAnguloDoSelo, patchDoSeloMovido, patchDoTamanhoDoSelo, pinoDoDesafio, tamanhoDoSeloNaFaixa, type PatchDoDesafio } from '../lib/desafios'
 import { findBoxCornerHandleAt } from '../lib/handleHitArea'
+import { baseDaCabeca } from '../lib/pins'
 import { angleAroundPivot, formatRotationLabel, isOnPropRotateHandle } from '../lib/roomRotation'
 import { useMapStore } from '../stores/mapStore'
-import { caixaDoSelo, seloParaGirar, tamanhoPeloCantoDoSelo } from './drawPins'
+import { type AncoraDoSelo, caixaDoSelo, seloParaGirar, tamanhoPeloCantoDoSelo } from './drawPins'
 
 /**
  * Gesto do SELO DO DESAFIO no editor do mestre (pedido de 21/11/2026: "uma vez
@@ -43,8 +44,8 @@ interface Aperto {
 interface Alca {
   id: string
   inicial: Desafio
-  /** O ponto marcado do selo: o tamanho cresce a partir dele. */
-  ancora: Point
+  /** O ponto marcado do selo, ou o topo do objeto dele: o tamanho cresce a partir dali. */
+  ancora: AncoraDoSelo
   canto: Corner
   /** O fator de tela dos pinos no pointerdown (`pinSizeScale`): o canto segue o selo como ele aparece. */
   sizeScale: number
@@ -125,11 +126,11 @@ export function createSeloNoMapaGesture(folgaDoToquePx: number, store: SeloStore
     comecarAlca(id: string, ponto: Point, sizeScale: number, sizeFloor: number, cameraScale: number): Corner | null {
       const map = store.getState().map
       const desafio = desafioPorId(map, id)
-      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre')
+      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre', [], map.vistaDosMoveis)
       if (desafio === undefined || pino === null) return null
       const canto = findBoxCornerHandleAt(caixaDoSelo(pino, sizeScale, sizeFloor), ponto, cameraScale)
       if (canto === null) return null
-      alca = { id, inicial: desafio, ancora: { x: pino.x, y: pino.y }, canto, sizeScale, antes: map }
+      alca = { id, inicial: desafio, ancora: { x: pino.x, ...baseDaCabeca(pino) }, canto, sizeScale, antes: map }
       return canto
     },
 
@@ -154,7 +155,7 @@ export function createSeloNoMapaGesture(folgaDoToquePx: number, store: SeloStore
     comecarGiro(id: string, ponto: Point, sizeScale: number, sizeFloor: number, cameraScale: number): boolean {
       const map = store.getState().map
       const desafio = desafioPorId(map, id)
-      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre')
+      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre', [], map.vistaDosMoveis)
       if (desafio === undefined || pino === null) return false
       const caixa = seloParaGirar(pino, sizeScale, sizeFloor)
       if (!isOnPropRotateHandle(caixa, ponto, cameraScale)) return false

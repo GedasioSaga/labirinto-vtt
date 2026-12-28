@@ -396,6 +396,11 @@ export interface Pin extends PlayerSecret, NoPiso, NaCamada {
    */
   objetoId?: string
   /**
+   * Junto de `objetoId` (28/12/2026): o `y` em que o desenho do objeto acaba em cima (`regras/topoDoObjeto.ts`). O selo se
+   * desenha e se toca logo acima dele (`alturaDaCabeca`); `x` e `y` seguem no meio do objeto. Nunca vai ao disco.
+   */
+  topoDoObjeto?: number
+  /**
    * PINO PRESO A UMA FICHA (navio, carroça, elevador): o id da ficha DESTA
    * cena que o pino acompanha. Quando a ficha anda, o pino anda o mesmo tanto
    * (`lib/pinAttach.ts`, chamado de `setTokenPosition` e `moveAreaSelection`),

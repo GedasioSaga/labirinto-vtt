@@ -16,6 +16,12 @@ export interface FestaGuardada {
   entraram: number
   /** Quanto cada bola dela vale, em quintos de ficha. */
   valor: number
+  /** Em quantas aberturas ela começou. Ausente = só faltam as de `aberturas`. */
+  de?: number
+  /** O que ela já pagou, em quintos de ficha. Ausente = nada ainda. */
+  ganhou?: number
+  /** O número dos três iguais que a abriram, na curta. A grande é sempre 7. */
+  trinca?: number
 }
 
 /** O que sobra do pachinko numa conta. Uma bola custa um quinto da aposta: a sobra é menor que uma ficha. */

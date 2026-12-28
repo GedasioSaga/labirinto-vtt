@@ -1,5 +1,5 @@
 import { COMECA, COTACAO, QUINTOS_DA_FICHA } from '../../regras/cassino/fichas'
-import { BOLAS_POR_ABERTURA } from '../../regras/cassino/pachinko/maquina'
+import { BOLAS_POR_ABERTURA, NUMEROS_DA_TELA } from '../../regras/cassino/pachinko/maquina'
 import type { MapData } from '../../types/map'
 import type { CassinoDaCena, ContaDoCassino, FestaGuardada, RestoDoPachinko } from '../../types/mapa/cassino'
 import { idBom } from '../../regras/vida/diaNoArquivo'
@@ -21,11 +21,17 @@ const naFaixa = (v: unknown, { minimo, maximo }: Faixa): v is number => contagem
 
 function lerFestaGuardada(festa: unknown): FestaGuardada | undefined {
   if (!isRecord(festa)) return undefined
-  const { tipo, aberturas, entraram, valor } = festa
+  const { tipo, aberturas, entraram, valor, de, ganhou, trinca } = festa
   if (tipo !== 'grande' && tipo !== 'curta') return undefined
   if (!contagem(aberturas) || aberturas < 1 || aberturas > ABERTURAS_MAX) return undefined
   if (!contagem(entraram) || entraram >= BOLAS_POR_ABERTURA || !contagem(valor) || valor < 1) return undefined
-  return { tipo, aberturas, entraram, valor }
+  // O que só conta a história dela sai sozinho se estiver torto: a festa continua valendo.
+  return {
+    tipo, aberturas, entraram, valor,
+    ...(contagem(de) && de > aberturas && de <= ABERTURAS_MAX ? { de } : {}),
+    ...(contagem(ganhou) && ganhou > 0 ? { ganhou } : {}),
+    ...(tipo === 'curta' && NUMEROS_DA_TELA.some((numero) => numero === trinca) ? { trinca: Number(trinca) } : {}),
+  }
 }
 
 /** A sobra de fichas e a festa do pachinko: cada uma torta sai sozinha. */
