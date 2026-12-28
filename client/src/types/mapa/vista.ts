@@ -74,6 +74,8 @@ export interface LadoDeFora {
    * Ausente = ligado nos 15 fundos e desligado nas três vistas do alto, como elas sempre foram (`fundoNoLugarDoEscuro`).
    */
   noEscuro?: boolean
+  /** O FUNDO SE MEXE (27/12/2026): a força das ondas, das nuvens, do vento e das estrelas, de 10 a 100. Ausente = parado, como sempre foi. */
+  vida?: number
   desligado?: true
 }
 
