@@ -218,7 +218,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram, inheritFromTokens,
     recordTokenMemories, nextPlaceId, giftMemoryFor,
   } = criarMemoriaNaSessao({
-    ownership, memories, tokenMemories, placeCounters, loansFor, pisoOf, tokenPisoOf, floorMapOf, levarPlanta,
+    ownership, memories, tokenMemories, placeCounters, secretReveals, loansFor, pisoOf, tokenPisoOf, floorMapOf, levarPlanta,
     // Declarada mais abaixo: entra por uma seta (só roda depois de a sessão montar).
     ownsTokenIn: (...args) => ownsTokenIn(...args),
   })
@@ -226,7 +226,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // NÉVOA DO GRUPO (sessao/nevoaDoGrupoNaSessao.ts): o que o grupo abriu na ausência de quem volta, e o reinício da névoa.
   const nevoaDoGrupo = criarNevoaDoGrupoNaSessao({
     options, now, players, ownership, memories, tokenMemories, pendingExploration, claimedSeats, lastViews, telaDaMesaEnviada,
-    loansFor, pisoOf, floorMapOf,
+    secretReveals, loansFor, pisoOf, floorMapOf,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     sceneFor: (...args) => sceneFor(...args),
     forgetSentView: (...args) => forgetSentView(...args),
@@ -394,7 +394,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // CHEGADAS: a bordo, a comitiva, a resposta do mestre, o Volto já, a marca e a espiada (sessao/chegadasNaSessao.ts).
   const {
     doPisoDe, onBoardTokens, transferResult, handlePeek, handlePinAnswer, handleMarkPlace, handleAway, withEntourage,
-    loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage,
+    loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
   } = criarChegadasNaSessao({
     now, randomId, players, byClient, ownership, currentScene, viajouNoVeiculo, pendingTravels, awayPlayers,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, pinAudiences, secretReveals, lastViews, loansFor, mudarBarra, radiusIn,
@@ -408,7 +408,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   } = criarViagensNaSessao({
     now, randomId, players, byClient, ownership, pendingTravels, awayPlayers, lastTravelRequestAt,
     lastTravelRequestByPlayer, lastCabineCallAt, pinAudiences, secretReveals, loansFor, barraAtiva, tokenRadiusIn,
-    statusOf, memoryFor, sceneFor, inPausedScene, reply, doPisoDe, onBoardTokens, transferResult,
+    statusOf, memoryFor, sceneFor, inPausedScene, reply, doPisoDe, onBoardTokens, transferResult, chaoDeQuemChega,
   })
 
 
@@ -486,7 +486,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     dropPendingTravel, objetoNaTela, handleMove, handleTravelCancel, dropFrozenTravels,
   } = criarMovimentoNaSessao({
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
-    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
+    existingMemory, sceneFor, inPausedScene, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel, lastViews, forgetSentView,
   })
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
@@ -558,7 +558,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleMapShare,
     handleRouteShow,
   } = criarPistasEMapasNaSessao({
-    pistaComoElaLe,
+    pistaComoElaLe, secretReveals,
     chaoDaVisaoDe,
     now,
     players,
