@@ -71,7 +71,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   2 s, só com a lista na tela, e leva o mapa (`irAteOLugar`; o morador é relido no clique, porque ele anda).
 - O "ACHAR" do censo usa a mesma conta (`useOndeCadaUmEsta`): leva à ficha da pessoa, a onde ela anda ou à sala da zona
   dela, também noutra cena carregada. Fora de todas, o botão fica cinza; o balão diz o porquê e a nota embaixo da lista
-  explica como ligar (pintar com o pincel Zona).
+  explica como ligar (pintar com o pincel Zona), com o botão que o põe na mão (`pegarOPincel.ts`, o mesmo das outras frases).
 - A ROUPA DO PADRÃO (parte 6, fatia e2, 20/12/2026): o padrão da zona (rico, médio, pobre) chega ao boneco pelo número
   de aparência do fio (`lib/vida/gente/aparencia.ts`, o mesmo para o mestre e a jogadora) e ele veste a paleta do padrão
   (`TABELA_DOS_PADROES[p].roupa.paleta`, `regras/populacao/zonas.ts`; o desenho em `pixi/gente/desenhoDoBoneco.ts`,
@@ -80,7 +80,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   medida do quadro: `docs/desempenho/cidade-viva/E2-roupa-do-padrao.json`.
 - O "O que fazem" muda desde a fatia b da parte 6 (`MudancaDaZona.fazer`). Desde a fatia c a ficha "Gente de fundo" da
   sala (`components/gente/GenteDaSala.tsx`) não edita nada: diz "Zona: X", "N pessoas agora · Passeia" e "Abrir na
-  População"; a sala sem gente diz para pintar com o pincel Zona; a área de antes diz "Gente sem zona" e "Levar".
+  População"; a sala sem gente diz para pintar com o pincel Zona, com o botão que o pega; a área de antes diz "Gente sem zona" e "Levar".
 - A LARGURA (20/12/2026): o livro dá ~250 px de conteúdo. `.pop-zonas` e `.pop-pessoas` têm a coluna `minmax(0, 1fr)`:
   a implícita `auto` cresce até o min-content do filho mais largo, e o seletor "Gente por sala" (4 opções sem quebra)
   deixava a zona aberta 24 px mais larga que o livro, cortando "moradores", "Pobre", "Voltar ao do uso" e as horas. As

@@ -118,6 +118,7 @@ export function textoDaSoma(somaDasZonas: number, totalDaCidade: number): string
 
 // A ZONA NESTA CENA (parte 6, fatia c): as salas da cena aberta que seguem a zona e o que era do cartão da sala.
 export const NESTA_CENA = 'Nesta cena'
+export const PINTAR_COM_ESTA_ZONA = 'Pintar salas com esta zona'
 export const NENHUMA_SALA_NESTA_CENA = 'Nenhuma sala desta cena segue esta zona. Pinte as salas com o pincel Zona (Sala › Zona): a sala vazia ganha a gente da zona.'
 export const SALA_SEM_NOME = 'Sala sem nome'
 export const TIRAR = 'Tirar'

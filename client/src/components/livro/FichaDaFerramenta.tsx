@@ -5,6 +5,7 @@ import { CAMADAS_DO_CHAO } from '../../lib/camadasDoChao'
 import { BaldeIcon, EllipseIcon, FloorIcon, PathIcon, RegularPolygonIcon, RoomIcon } from '../icons'
 import { CONSTRUCAO_TIPO_GROUP, TOOL_VARIANTS, clusterVariantGroups, type ToolVariantGroup, type ToolVariantStoreKey } from '../../lib/toolVariants'
 import { NOME_DA_FERRAMENTA_CONSTRUCAO } from '../../lib/mobilia/construcoes'
+import { useConfiguracoesDoMapaStore } from '../../stores/configuracoesDoMapaStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { DICAS_DA_FICHA, DICA_DA_FICHA_PENHASCO_FORA_DO_CONTINENTE, DICA_DA_FICHA_SALA_LIVRE_PAREDE, TOOL_LABELS, clusterOfTool } from '../labels'
 import { isContinente } from '../../lib/marcadorDeContinente'
@@ -13,7 +14,7 @@ import { eixoDaVariante, type ToolVariantBindings } from '../ToolVariantMenu'
 import { TOOL_ICONS } from '../toolIcons'
 import { Cabeca, CabecaMedalha } from '../grimorio/Cabeca'
 import { CampoSeg } from '../grimorio/CampoSeg'
-import { Nota } from '../grimorio/Nota'
+import { Nota, type NotaProps } from '../grimorio/Nota'
 import { EscolhaDoObjeto } from './EscolhaDoObjeto'
 import { ehObjetoTracado, jeitoDoFio } from '../../lib/mobilia/fio'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
@@ -55,7 +56,12 @@ const NOTAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   light: 'Cor, intensidade e "vista de longe" se ajustam na ficha da luz, depois de criada.',
   stair: 'Sentido, forma e para onde leva se ajustam na ficha da escada, depois de criada.',
   concealZone: 'Nome e "Revelar para jogadores" ficam na ficha da zona, depois de criada.',
-  measure: 'A escala e o jeito de medir mudam nas Configurações do mapa, a engrenagem no alto do livro.',
+  measure: 'A escala e o jeito de medir mudam nas Configurações do mapa.',
+}
+
+/** Só a da régua manda a um lugar; as outras falam da ficha que ainda vai nascer. */
+const IR_DA_NOTA: Partial<Record<DrawingTool, NotaProps['ir']>> = {
+  measure: { rotulo: 'Abrir a Medição', onClick: () => useConfiguracoesDoMapaStore.getState().abrir('medicao') },
 }
 
 /** O Chão: o estilo do chão do MAPA inteiro mora na página Cena, a um clique daqui. */
@@ -214,7 +220,7 @@ export function FichaDaFerramenta({ ferramenta, variantes, children }: FichaDaFe
         <div className="gr-ficha__dentro">
           {variantes !== undefined && grupos.map((grupo) => <CampoDaVariante key={`${grupo.storeKey}:${grupo.label}`} grupo={grupo} variantes={variantes} />)}
           {children}
-          {nota !== undefined && <Nota>{nota}</Nota>}
+          {nota !== undefined && <Nota ir={IR_DA_NOTA[ferramenta]}>{nota}</Nota>}
           {ferramenta === 'floor' && (
             <Nota ir={{ rotulo: 'Ir para Cena', onClick: (evento) => irAoChaoDoMapa(evento.detail > 0) }}>{NOTA_DO_CHAO}</Nota>
           )}

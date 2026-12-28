@@ -1,12 +1,16 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { semCalendario, type AgendaDaCampanha } from '../../lib/agendaDaCampanha'
 import { horaDoSolDaAgenda } from '../../regras/calendario/horaDaSessao'
 import { ceuDaCena } from '../../regras/calendario/horaSolar'
 import { FORCA_DA_LUA } from '../../regras/calendario/leitor'
 import { sombraAndaComAHora } from '../../regras/calendario/sombraDaHora'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
+import { useJanelaDoSol } from '../../stores/janelaDoSolStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
+import { SEGUIR_O_PERIODO, soltarACena } from '../controleParado/CenaPresaNoPeriodo'
+import { ControleParado } from '../controleParado/ControleParado'
+import { Nota } from '../grimorio/Nota'
 import { Toggle } from '../Toggle'
 import { EditorDoCalendario } from './EditorDoCalendario'
 
@@ -30,14 +34,15 @@ export interface OpcoesDoCalendarioProps {
   onGravar(agenda: AgendaDaCampanha, rotulo: string, arrasto?: string): void
 }
 
+type HoraNestaCena = 'presa' | 'interior' | 'sombraAnda' | 'sombraParada'
+
 /** O que a hora faz nesta cena; `null` = a chave está desligada e não há o que dizer. */
-function fraseDaCena(agenda: AgendaDaCampanha, map: MapData): string | null {
+function horaNestaCena(agenda: AgendaDaCampanha, map: MapData): HoraNestaCena | null {
   const sol = horaDoSolDaAgenda(agenda)
   if (sol === null) return null
-  if (map.periodoFixo !== undefined) return 'Esta cena fica sempre no mesmo período, e a hora não muda nada nela. Para mudar, aperte Seguir o Período no botão Luz da barra.'
-  if (ceuDaCena(map, sol) === null) return 'Esta cena é interior, sempre de dia, e a hora não muda nada nela. Para mudar, ligue Cena externa: aba Grupo, em Período.'
-  if (sombraAndaComAHora(map.sombras)) return 'Nesta cena a sombra do sol também anda com a hora.'
-  return 'Nesta cena a sombra do sol fica parada. Para ela andar, ligue Sombra macia no chão na página Cena, em Sombras, com o Sol em Pela hora.'
+  if (map.periodoFixo !== undefined) return 'presa'
+  if (ceuDaCena(map, sol) === null) return 'interior'
+  return sombraAndaComAHora(map.sombras) ? 'sombraAnda' : 'sombraParada'
 }
 
 /** O que o calendário faz na mesa: a luz, o claro da lua e o que os jogadores leem. E a porta do editor. */
@@ -45,18 +50,33 @@ export function OpcoesDoCalendario({ agenda, calendario, onGravar }: OpcoesDoCal
   const luzId = useId()
   const dataId = useId()
   const [editando, setEditando] = useState(false)
-  const nestaCena = useMapStore((estado) => fraseDaCena(agenda, estado.map))
+  const nestaCena = useMapStore((estado) => horaNestaCena(agenda, estado.map))
+  const campoDaLuz = useRef<HTMLDivElement>(null)
   const ligar = (chave: Chave) => (ligada: boolean) => onGravar({ ...agenda, calendario: comChave(calendario, chave, ligada) }, NOME_DA_CHAVE[chave])
   const claro = Math.round((calendario.forcaDaLua ?? FORCA_DA_LUA.padrao) * 100)
   return (
     <div className="lb-cal-opcoes">
-      <div className="lb-field">
+      <div ref={campoDaLuz} className="lb-field">
         <Toggle label="A hora muda a luz" checked={calendario.mudaALuz === true} describedBy={luzId} onChange={ligar('mudaALuz')} />
         <p id={luzId} className="lb-field__hint">
           Só nas cenas externas. As interiores e as presas num período não mudam.
         </p>
-        {/* `--fixa`: é estado desta cena, e não dica do controle (`lib/dicaDoPainel.ts` a esconderia num balão). */}
-        {nestaCena !== null && <p className="lb-field__hint lb-field__hint--fixa">{nestaCena}</p>}
+        {nestaCena === 'presa' && (
+          <ControleParado botao={SEGUIR_O_PERIODO} aoResolver={soltarACena} controle={campoDaLuz}>
+            Esta cena fica sempre no mesmo período, e a hora não muda nada nela.
+          </ControleParado>
+        )}
+        {nestaCena === 'interior' && (
+          <ControleParado botao="Ligar Cena externa" aoResolver={() => useMapStore.getState().setOutdoor(true)} controle={campoDaLuz}>
+            Esta cena é interior, sempre de dia, e a hora não muda nada nela.
+          </ControleParado>
+        )}
+        {nestaCena === 'sombraAnda' && <Nota>Nesta cena a sombra do sol também anda com a hora.</Nota>}
+        {nestaCena === 'sombraParada' && (
+          <Nota ir={{ rotulo: 'Abrir o sol', onClick: (evento) => useJanelaDoSol.getState().abrir(evento.detail === 0) }}>
+            Nesta cena a sombra do sol fica parada. Para ela andar, ligue a sombra e escolha Pela hora.
+          </Nota>
+        )}
       </div>
       {calendario.mudaALuz === true && calendario.luas.length > 0 && (
         <label className="lb-cal-opcoes__claro">

@@ -1585,6 +1585,12 @@
   font-weight: var(--lb-font-weight-medium);
 }
 
+.lb-rpg-config__ir {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-3);
+}
+
 /* ------------------------------------------------- Personagens na aba Jogo */
 
 /* Ação ao lado da lista, de quem é o sistema: sem competir com o Abrir sala. */

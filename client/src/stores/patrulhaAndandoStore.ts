@@ -22,7 +22,7 @@ import type { MapData } from '../types/map'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
-import { motorDosNpcs, regarAgenda } from './rotinaAndandoStore'
+import { motorDosNpcs, regarAgenda, useRotinaAndandoStore } from './rotinaAndandoStore'
 
 /**
  * PATRULHA ANDANDO no editor do mestre: quem está com "Patrulhar sozinha"
@@ -42,6 +42,11 @@ import { motorDosNpcs, regarAgenda } from './rotinaAndandoStore'
  * mudança. O caminho sai do motor do editor, o mesmo da rotina
  * (`motorDosNpcs`); o trecho e o `aviso` de quando ela desiste de um ponto
  * moram em `andando`, nunca na ficha.
+ *
+ * UMA FICHA NÃO SEGUE AS DUAS: com a patrulha e a rotina ligadas, os dois
+ * relógios a puxariam para lados diferentes. Vale a última ordem: `ligar` para
+ * a rotina andando, e a rotina que começa (pelo botão ou pelo apito) para a
+ * patrulha (`cederARotina`, no fim). A rota e os postos ficam na ficha.
  */
 interface PatrulhaAndandoState {
   andando: PatrulhasAndando
@@ -133,7 +138,11 @@ export const usePatrulhaAndandoStore = create<PatrulhaAndandoState>()((set, get)
     avisos: [],
     fixas: new Set(),
     arrastadas: new Set(),
-    ligar: (tokenId) => trocar(ligarPatrulha(get().andando, useMapStore.getState().map, tokenId, agoraDosNpcs())),
+    ligar: (tokenId) => {
+      trocar(ligarPatrulha(get().andando, useMapStore.getState().map, tokenId, agoraDosNpcs()))
+      // Depois de ligada, e só se ligou: sem ninguém andando no meio da troca, a pausa geral se soltaria sozinha.
+      if (get().andando.has(tokenId)) useRotinaAndandoStore.getState().desligar(tokenId)
+    },
     desligar: (tokenId) => {
       // Parou no meio de um "Falar": o balão não fica sobre a ficha parada. Fora do Ctrl+Z, como a fala, na cena onde ela está.
       const cena = get().andando.has(tokenId) ? cenaDaFicha(cenasDaPatrulha(), tokenId) : undefined
@@ -206,6 +215,13 @@ export const usePatrulhaAndandoStore = create<PatrulhaAndandoState>()((set, get)
 // passa por aqui, e não desliga ninguém: a ficha segue patrulhando na cena de fundo.
 const pararAoAbrir = subscribeToOpenings(() => usePatrulhaAndandoStore.getState().reset())
 
+// A rotina começou para quem patrulhava (o botão "Andar sozinha", ou o APITO, que liga várias de uma vez): a ronda para.
+const cederARotina = useRotinaAndandoStore.subscribe((estado, antes) => {
+  if (estado.andando === antes.andando) return
+  const { andando, desligar } = usePatrulhaAndandoStore.getState()
+  for (const tokenId of andando.keys()) if (estado.andando.has(tokenId)) desligar(tokenId)
+})
+
 // AVISO AO MESTRE: porta destrancada (ou trancada) no mapa aberto muda o aviso na hora, sem esperar tique.
 const seguirAsPortas = useMapStore.subscribe((estado, antes) => {
   if (estado.map.walls === antes.map.walls) return
@@ -231,6 +247,7 @@ const seguirAPausa = assinarPausa(
 import.meta.hot?.accept(() => import.meta.hot?.invalidate())
 import.meta.hot?.dispose(() => {
   pararAoAbrir()
+  cederARotina()
   seguirAsPortas()
   seguirAPausa()
   if (relogio !== null) clearInterval(relogio)

@@ -55,6 +55,16 @@ function comEfeito(corpo: CorpoNaTela | undefined, chave: Chave, efeito: EfeitoD
   return { ...corpo, bebado: efeito }
 }
 
+/** O nome do efeito como a chave dele na página Cena. */
+export function nomeDoEfeito(chave: Chave): string {
+  return LINHAS.find((linha) => linha.chave === chave)?.rotulo ?? chave
+}
+
+/** O corpo com o efeito ligado e a força que ele já tinha: o que a chave dele faz. */
+export function comEfeitoLigado(corpo: CorpoNaTela | undefined, chave: Chave): CorpoNaTela {
+  return comEfeito(corpo, chave, { ...efeitoDe(corpo, chave), ligado: true })
+}
+
 /**
  * O CORPO NA TELA, na página Cena (PLANO.md §2, "Opções da campanha"): 3 linhas, cada uma com a chave, a força e a
  * prévia. Vale para a aventura inteira, como o Período; a jogadora só vê o efeito da ficha DELA. O título e o padrão

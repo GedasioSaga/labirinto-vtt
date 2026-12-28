@@ -9,6 +9,8 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { cidadesDaCampanha } from '../../stores/aventura/seletores'
 import { useFerramentaDaZona } from '../../stores/ferramentaDaZona'
 import { useMapStore } from '../../stores/mapStore'
+import { irParaOMestre } from '../livro/irPara'
+import { LinkDoLivro } from '../livro/LinkDoLivro'
 import * as Z from './rotulosDaZona'
 
 export function ZonaControls() {
@@ -18,7 +20,14 @@ export function ZonaControls() {
   const campoId = useId()
   const dicaId = useId()
   const temZona = cidades.some((c) => c.zonas.length > 0)
-  if (!temZona) return <p className="lb-field__hint">{Z.SEM_ZONAS_NA_CAMPANHA}</p>
+  if (!temZona) {
+    return (
+      <div className="lb-field">
+        <p className="lb-field__hint">{Z.SEM_ZONAS_NA_CAMPANHA}</p>
+        <LinkDoLivro rotulo={Z.IR_PARA_POPULACAO} aoClicar={irParaOMestre('populacao')} />
+      </div>
+    )
+  }
   const existe = zonaId !== null && cidades.some((c) => c.zonas.some((z) => z.id === zonaId))
   return (
     <div className="lb-field">
