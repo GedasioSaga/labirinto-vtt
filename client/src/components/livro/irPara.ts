@@ -8,7 +8,7 @@ import { useLivroDoMestreStore, type PaginaDoMestre, type ParteQueSePede } from 
  * marcador do livro.
  */
 
-type AoClicar = (evento: MouseEvent<HTMLButtonElement>) => void
+export type AoClicar = (evento: MouseEvent<HTMLButtonElement>) => void
 
 const LIVRO_DO_MESTRE = '.gr-livro--esq'
 const LIVRO_DA_MESA = '.gr-livro--dir'

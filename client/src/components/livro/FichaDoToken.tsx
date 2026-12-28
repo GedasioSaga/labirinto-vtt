@@ -7,7 +7,6 @@ import { moedasDe, moedasLabel } from '../../lib/troca'
 import { EntregarItemDoNpc } from '../EntregarItemDoNpc'
 import { InventarioDaFicha } from '../InventarioDaFicha'
 import { pisoDe } from '../../lib/pisos'
-import { readTokenPatrol } from '../../lib/npcPatrol'
 import { readTokenWatch } from '../../lib/npcWatch'
 import { TOKEN_CONDITION_LABELS, tokenConditionsOf } from '../../lib/tokenConditions'
 import { condicoesPropriasOf } from '../../lib/condicoesProprias'
@@ -53,7 +52,7 @@ import { NomeDoPreludio } from './NomeDoPreludio'
 import { IconeDoLivro, type NomeDoIcone } from './icones'
 import { estaCongelada } from '../../regras/congelado'
 import { AndaEVigia } from '../andaSozinho/AndaEVigia'
-import { resumoDoCartao } from '../andaSozinho/oQueVale'
+import { comoAFichaAnda, resumoDoCartao } from '../andaSozinho/oQueVale'
 import { TITULO_DO_CARTAO as ANDA_E_VIGIA } from '../andaSozinho/rotulosDoAndaEVigia'
 import { cartaoDaArea } from '../area/AreaDaFichaControls'
 import { cartaoDoMovimento } from '../movimento/MovimentoDaFichaControls'
@@ -200,7 +199,7 @@ function cartoesDoToken(props: FichaDoTokenProps, rotinaAndando: boolean): Carta
     })
   }
   // ANDA E VIGIA (27/12/2026): a vigia, a patrulha, a rotina e o dia dele eram quatro cartões que não se conheciam.
-  const comoAnda = { rota: readTokenPatrol(token.patrulha), patrulhando: props.tokenPatrol.patrulhando === true, temRotina: token.rotina !== undefined, rotinaAndando, vida: token.vida }
+  const comoAnda = comoAFichaAnda(token, props.tokenPatrol.patrulhando === true, rotinaAndando)
   cartoes.push({
     id: 'anda',
     rotulo: ANDA_E_VIGIA,

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { createPortal } from 'react-dom'
 import { Botao } from '../grimorio/Botao'
 import { classes, focaveisEm, movimentoReduzido, SAIDA_DO_DIALOGO_MS } from '../grimorio/comum'
+import type { AoClicar } from '../livro/irPara'
 import { atualizarDesafio, desafiosDo, mapaComProgressoDoPuzzle } from '../../lib/desafios'
 import { leverDoorOptions } from '../../lib/lever'
 import { copiaSalva, mesmoPuzzle } from '../../puzzles/meusPuzzles'
@@ -37,7 +38,7 @@ import { SecaoOlhares } from './FichaDoEditor/SecaoOlhares'
 import { SecaoBalanca } from './FichaDoEditor/SecaoBalanca'
 import { SecaoBarco } from './FichaDoEditor/SecaoBarco'
 import { useGarantirMateriaisDoBarco } from './materiaisDoBarcoNoEditor'
-import { SEM_PASSO_NO_DESFAZER } from './FichaDoEditor/comum'
+import { SairDoEditorPara, SEM_PASSO_NO_DESFAZER } from './FichaDoEditor/comum'
 import { estatuasDoPuzzle, textoDaSala } from '../../puzzles/estatuas/estatuas'
 import { textoDoTabuleiro, xadrezDoPuzzle } from '../../puzzles/xadrez/xadrez'
 import { NOME_DO_SIMBOLO, olharesDoPuzzle, comecoDosOlhares, solucaoDosOlhares } from '../../puzzles/olhares/olhares'
@@ -434,14 +435,26 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
     avisar('Cópia salva neste lugar. O puzzle recomeça daqui, e o modelo continua igual.')
   }
 
-  const pedirFechar = () => {
-    if (sujo && !confirmarSair) {
-      setConfirmarSair(true)
-      avisar('Há mudanças ainda não salvas. Aperte de novo para sair sem salvar.', 'error')
-      return
-    }
-    fechar()
+  /** Com mudança por salvar, a primeira vez só avisa. */
+  const podeSair = (): boolean => {
+    if (!sujo || confirmarSair) return true
+    setConfirmarSair(true)
+    avisar('Há mudanças ainda não salvas. Aperte de novo para sair sem salvar.', 'error')
+    return false
   }
+
+  const pedirFechar = () => {
+    if (podeSair()) fechar()
+  }
+
+  /** O "Ir para…" das seções: a página nova leva o editor junto, então ele fecha antes, pela mesma pergunta. */
+  const sairPara =
+    (levar: AoClicar): AoClicar =>
+    (evento) => {
+      if (!podeSair()) return
+      fechar()
+      levar(evento)
+    }
 
   const teclar = (evento: KeyboardEvent<HTMLDivElement>) => {
     // O mapa atrás não ouve nada do editor (a tecla para no portal, antes da janela).
@@ -551,6 +564,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
               {aviso?.texto ?? (barco !== null ? 'O quadro mostra o barco com tudo o que está quebrado, também o escondido. Ver resolvido termina o conserto; Testar como jogador deixa trabalhar. Ctrl+Z desfaz.' : balanca !== null ? 'O quadro mostra a balança como o jogador a encontra. Ver resolvido mostra a resposta; Testar como jogador deixa pesar. Ctrl+Z desfaz.' : olhares !== null ? 'O quadro mostra o painel com todas as partes abertas: cada jogador só recebe a dele. Testar como jogador deixa apertar as teclas. Ctrl+Z desfaz.' : xadrez !== null ? 'O quadro mostra o tabuleiro como o jogador o encontra. Ver resolvido mostra o fim da solução; Testar como jogador deixa jogar. Ctrl+Z desfaz.' : estatuas !== null ? 'O quadro mostra a sala como o jogador a encontra. Ver resolvido mostra uma estátua em cada marca; Testar como jogador deixa empurrar. Ctrl+Z desfaz.' : caixaDeMusica !== null ? 'O quadro mostra o tambor como o jogador o encontra; a manivela toca o que está nele. Ver resolvido mostra o tambor certo; Ctrl+Z desfaz.' : fios !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra um jeito de resolver; Ctrl+Z desfaz.' : espelhos !== null ? 'O quadro mostra a grade como o jogador a encontra. Ver resolvido mostra a solução mais curta; Ctrl+Z desfaz.' : bolinha !== null ? 'O quadro mostra a caixa como o jogador a encontra. Ver resolvido traça a rota mais curta; Ctrl+Z desfaz.' : sombra !== null ? 'O quadro mostra a bancada como o jogador a encontra. Ver resolvido mostra a sombra fechada na moldura; Ctrl+Z desfaz.' : deslizantes !== null ? 'O quadro mostra o tabuleiro como o jogador o encontra. Ver resolvido mostra a figura pronta; Ctrl+Z desfaz.' : camadas !== null ?'O quadro mostra todas as lâminas na mesa, como pousam. Ver resolvido mostra a figura fechada; Ctrl+Z desfaz.' : mistura !== null ?'O quadro mostra a bancada como o jogador a encontra. A ficha mostra o caminho mais curto até o alvo; Ctrl+Z desfaz.' : cooperacao !== null ? 'O quadro mostra os pontos como o jogador os encontra. Ver resolvido mostra todos os lampiões acesos; Ctrl+Z desfaz.' : interruptores !== null ? 'O quadro mostra o painel como o jogador o encontra. Ver resolvido mostra os lampiões como o objetivo pede; Ctrl+Z desfaz.' : giratorias !== null ? 'O quadro mostra o medalhão como o jogador o encontra. Ver resolvido mostra o desenho fechado; Ctrl+Z desfaz.' : relevo !== null ? 'Clique numa placa do painel para ela faltar ou voltar. Teclado: Tab anda pelas placas, Enter troca, Ctrl+Z desfaz.' : ehCombinacao ?'Arraste o controle no quadro. Teclado: setas movem, + e − mudam o tamanho, Ctrl+Z desfaz.' : 'Arraste os encaixes no quadro. Teclado: setas movem, + e − mudam o tamanho, Delete tira, Ctrl+Z desfaz.')}
             </p>
             <div className="pze-corpo">
+              <SairDoEditorPara.Provider value={sairPara}>
               <div className="pze-ficha-col">
                 <SecaoBasico puzzle={puzzle} mudar={mudar} />
                 {!semPecas && (
@@ -630,6 +644,7 @@ function EditorDoPuzzle({ alvo: alvoInicial, saindo }: { alvo: AlvoDoEditor; sai
                 {/* O piano não castiga: tocar outra nota só recomeça a conta. As mecânicas sem erro só castigam com o castigo a cada N (ou a queda) ligado. */}
                 {(!semPecas || mistura !== null || olhares !== null || balanca !== null || barco !== null || castigaAoMexer) && combinacaoDoPuzzle(puzzle)?.forma !== 'piano' && <SecaoCastigo puzzle={puzzle} mudar={mudar} />}
               </div>
+              </SairDoEditorPara.Provider>
               <div className="pze-palco">
                 <QuadroDoEditor
                   puzzle={puzzle}

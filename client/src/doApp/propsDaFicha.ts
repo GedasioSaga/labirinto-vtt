@@ -13,7 +13,6 @@ import { ligacaoLevarFicha } from '../stores/levarFicha'
 import type { MapStoreState } from '../stores/mapa/estado'
 import { useMapStore } from '../stores/mapStore'
 import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
-import { useRotinaAndandoStore } from '../stores/rotinaAndandoStore'
 import { useRpgStore } from '../stores/rpgStore'
 import type { MapData, Token } from '../types/map'
 
@@ -128,13 +127,8 @@ export function propsDaFichaNoPainel(ctx: ContextoDaFichaNoPainel): PropsDaFicha
       onPatrulhar: (ligar) => {
         if (selectedToken === null) return
         const patrulhas = usePatrulhaAndandoStore.getState()
-        if (!ligar) {
-          patrulhas.desligar(selectedToken.id)
-          return
-        }
-        // Uma ficha não segue as duas ao mesmo tempo: a rotina andando para (o posto dela fica gravado).
-        useRotinaAndandoStore.getState().desligar(selectedToken.id)
-        patrulhas.ligar(selectedToken.id)
+        if (ligar) patrulhas.ligar(selectedToken.id)
+        else patrulhas.desligar(selectedToken.id)
       },
       // Velocidade e modo são da rota: cada escolha é um Ctrl+Z.
       onConfig: (config) => selectedToken && useMapStore.getState().setPatrolConfig(selectedToken.id, config),

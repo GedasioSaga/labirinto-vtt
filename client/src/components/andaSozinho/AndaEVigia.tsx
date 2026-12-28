@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { readTokenPatrol } from '../../lib/npcPatrol'
 import { andarPelosRadios, movimentoReduzido } from '../../lib/primitivosDaTela'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -13,7 +12,7 @@ import type { TokenWatchControlsProps } from '../TokenWatchControls'
 import { DiaDaFichaControls } from '../vida/DiaDaFichaControls'
 import { TIRAR_DO_DIA } from '../vida/rotulosDaVida'
 import { AoVerUmJogador } from './AoVerUmJogador'
-import { escolhaInicial, marcaDe, type Andar, type ComoAFichaAnda } from './oQueVale'
+import { comoAFichaAnda, escolhaInicial, marcaDe, type Andar } from './oQueVale'
 import * as R from './rotulosDoAndaEVigia'
 import './andaSozinho.css'
 
@@ -36,8 +35,7 @@ export function AndaEVigia({ token, podeTerDia, patrulha, rotinaDaFicha, vigia }
   const baseId = useId()
   const rotinaAndando = useRotinaAndandoStore((s) => s.andando.has(token.id))
   const semEstados = useAdventureStore((s) => (s.adventure?.estados ?? []).length === 0)
-  const rota = readTokenPatrol(token.patrulha)
-  const como: ComoAFichaAnda = { rota, patrulhando: patrulha.patrulhando === true, temRotina: token.rotina !== undefined, rotinaAndando, vida: token.vida }
+  const como = comoAFichaAnda(token, patrulha.patrulhando === true, rotinaAndando)
   // A ficha que virou de jogador com o dia dele ainda o tem: a linha fica, porque é nela que se tira.
   const comDia = podeTerDia || token.vida !== undefined
   const linhas: readonly Andar[] = ['patrulha', ...(rotinaDaFicha === undefined ? [] : (['rotina'] as const)), ...(comDia ? (['dia'] as const) : [])]
@@ -113,7 +111,7 @@ export function AndaEVigia({ token, podeTerDia, patrulha, rotinaDaFicha, vigia }
         </ControleParado>
       )}
       <fieldset ref={corpo} className="lb-anda__corpo" disabled={guardada} aria-label={R.NOME_DO_ANDAR[aberta]}>
-        {aberta === 'patrulha' && <TokenPatrolControls patrol={rota} {...patrulha} embutido />}
+        {aberta === 'patrulha' && <TokenPatrolControls patrol={como.rota} {...patrulha} embutido />}
         {aberta === 'rotina' && rotinaDaFicha}
         {aberta === 'dia' && <DiaDaFichaControls token={token} />}
       </fieldset>

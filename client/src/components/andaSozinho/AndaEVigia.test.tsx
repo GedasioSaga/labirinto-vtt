@@ -55,7 +55,7 @@ const aberta = () => container.querySelector('.lb-anda__linha[aria-checked="true
 const botao = (nome: string, em: ParentNode = container) => Array.from(em.querySelectorAll('button')).find((b) => b.textContent === nome)
 const avisos = () => Array.from(container.querySelectorAll('.lb-parado p')).map((p) => p.textContent)
 
-it('com as três, abre no dia dele, que é quem vale; a patrulha diz que está guardada, e tirar do dia a devolve inteira', () => {
+it('abre na que vale: com as três, o dia dele; a patrulha diz que está guardada, e tirar do dia a devolve inteira; sem o dia, a rotina', () => {
   abrir(COM_TUDO)
   expect(aberta()).toBe('O dia dele')
   expect(linha('O dia dele')?.textContent).toContain('Vale agora')
@@ -72,6 +72,13 @@ it('com as três, abre no dia dele, que é quem vale; a patrulha diz que está g
   expect(ficha()).toEqual(semVida)
   expect(avisos()).toEqual([])
   expect(container.querySelector('fieldset')?.disabled).toBe(false)
+
+  // Rota parada e rotina com posto, sem o dia dele: quem leva a ficha na próxima troca do estado é a rotina.
+  act(() => root.render(null))
+  act(() => root.render(<Painel />))
+  expect(aberta()).toBe('Rotina')
+  expect(linha('Rotina')?.textContent).toContain('Vale agora')
+  expect(linha('Patrulha')?.textContent).toContain('Parada')
 
   act(() => useMapStore.getState().undo())
   expect(ficha()?.vida).toEqual(COM_TUDO.vida)

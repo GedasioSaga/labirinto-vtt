@@ -10,7 +10,7 @@ export const NOME_DO_ANDAR: Readonly<Record<Andar, string>> = { patrulha: 'Patru
 
 export const FRASE_DO_ANDAR: Readonly<Record<Andar, string>> = {
   patrulha: 'Anda pelos pontos que você marcar no mapa.',
-  rotina: 'Vai ao posto de cada turno quando o Estado do mundo muda.',
+  rotina: 'Vai ao posto de cada turno quando o Estado do mundo muda, e aí larga a patrulha.',
   dia: 'Vive de Dia, de Tarde e de Noite pelo jeito dele. O Guarda corre atrás de quem vê.',
 }
 

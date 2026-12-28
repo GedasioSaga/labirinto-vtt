@@ -1,3 +1,4 @@
+import { useRef, type ComponentType, type RefObject } from 'react'
 import type { CondicaoPropria, EfeitoNaTela } from '../../../types/mapa/fichas'
 import { Escolher } from '../../batalha/editor/pecas/controlesDaPeca'
 import type { OpcaoDaPeca } from '../../batalha/editor/pecas/vocabulario'
@@ -20,12 +21,27 @@ export function comEfeitoNaTela(condicao: CondicaoPropria, efeito: EfeitoNaTela 
   return sem
 }
 
+export interface AvisoDoEfeitoProps {
+  efeito: EfeitoNaTela
+  /** Onde está a escolha: ligado o efeito, o aviso some e o foco volta para ela. */
+  controle: RefObject<HTMLElement | null>
+}
+
+export interface EfeitoNaTelaDaCondicaoProps {
+  valor: EfeitoNaTela | undefined
+  aoMudar(efeito: EfeitoNaTela | undefined): void
+  /** Embaixo do efeito escolhido: o que falta para ele aparecer. Vem de quem lê a aventura; ausente = nada. */
+  Aviso?: ComponentType<AvisoDoEfeitoProps>
+}
+
 /** "Efeito na tela" no editor da condição (O CORPO NA TELA, PLANO.md §2). */
-export function EfeitoNaTelaDaCondicao({ valor, aoMudar }: { valor: EfeitoNaTela | undefined; aoMudar(efeito: EfeitoNaTela | undefined): void }) {
+export function EfeitoNaTelaDaCondicao({ valor, aoMudar, Aviso }: EfeitoNaTelaDaCondicaoProps) {
+  const campo = useRef<HTMLDivElement>(null)
   return (
-    <div className="lb-field">
+    <div ref={campo} className="lb-field">
       <Escolher<ValorDoEfeito> rotulo="Efeito na tela" valor={valor ?? 'nenhum'} opcoes={OPCOES} onChange={(escolhido) => aoMudar(escolhido === 'nenhum' ? undefined : escolhido)} />
       <p className="lb-field__hint">{EFEITO_NA_TELA_HINT}</p>
+      {valor !== undefined && Aviso !== undefined && <Aviso efeito={valor} controle={campo} />}
     </div>
   )
 }

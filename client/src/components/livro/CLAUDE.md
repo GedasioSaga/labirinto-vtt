@@ -12,7 +12,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - Um cartão só para a Patrulha, a Rotina, O dia dele e a vigia (eram quatro em `FichaDoToken.tsx`). As três linhas do alto só mostram
   qual vale (`oQueVale.ts`, puro: "Vale agora", "Andando agora", "Parada", "Guardada"); escolher uma não liga nem apaga nada. Com O dia
   dele, as outras duas ficam travadas com o motivo e o "Tirar do dia dele". "Fazer correr atrás" dá o jeito Guarda e não liga a Furtividade.
-- Ligar a patrulha desliga a rotina andando da mesma ficha, e vice-versa (`doApp/propsDaFicha.ts` e `estadosNoPainel.tsx`).
+- Uma ficha não segue a patrulha e a rotina ao mesmo tempo: vale a última ordem, também a do apito (`stores/patrulhaAndandoStore.ts`). A rotina com posto vence a rota parada.
 
 ## Frase que manda a um lugar ganha o botão (`irPara.ts`, 27/12/2026)
 - `irParaOMestre`, `irParaAMesa` e `abrirNoAcervo` são o `onClick` do "Ir para…" (na `Nota`, pelo `ir`; fora dela, `LinkDoLivro.tsx`): a página anima só pelo ponteiro, e pelo teclado o foco
