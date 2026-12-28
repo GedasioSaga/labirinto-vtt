@@ -4,7 +4,8 @@
  * e o mestre muda o que quiser.
  *
  * A porta dos lados é parede de outra cor, e não porta: aberta, ela deixaria andar para fora do trem, no nada. Quem entra e sai do trem é a
- * sessão (`net/sessao/dentroDoTremNaSessao.ts`).
+ * sessão (`net/sessao/dentroDoTremNaSessao.ts`). A janela também é só cor: de vidro de verdade, a visão da jogadora abriria leques escuros
+ * por cima do túnel que passa, e o túnel já aparece em volta do carro inteiro.
  */
 import { FICHA_DO_FUNDO } from '../../regras/fundoDaCena'
 import type { MapData, Prop, RegionPoint, Wall } from '../../types/map'
@@ -20,9 +21,11 @@ const MARGEM = { lados: 4, alto: 5 } as const
 
 const COR_DO_CHAO = '#8b8e94'
 const COR_DA_PAREDE = '#565e69'
+const COR_DO_VIDRO = '#93b7c8'
 const COR_DA_PORTA = '#d3a13b'
+const COR = { parede: COR_DA_PAREDE, janela: COR_DO_VIDRO, porta: COR_DA_PORTA } as const
 
-type Pedaco = readonly [oQue: 'parede' | 'janela' | 'porta', de: number, ate: number]
+type Pedaco = readonly [oQue: keyof typeof COR, de: number, ate: number]
 /** Os dois lados do carro, da ponta de trás à da frente. */
 const DO_LADO: readonly Pedaco[] = [['parede', 0, 1], ['janela', 1, 3], ['porta', 3, 5], ['janela', 5, 9], ['porta', 9, 11], ['janela', 11, 13], ['parede', 13, 14]]
 /** As duas pontas do trem, com o vidro da cabine. */
@@ -64,8 +67,7 @@ export function comOsCarrosPorDentro(vazia: MapData, vagoes: readonly Vagao[]): 
           blocksLight: true,
           blocksMove: true,
           door: null,
-          color: oQue === 'porta' ? COR_DA_PORTA : COR_DA_PAREDE,
-          ...(oQue === 'janela' ? { janela: true } : {}),
+          color: COR[oQue],
           regionId: id,
           regionEdgeIndex: aresta,
         })
