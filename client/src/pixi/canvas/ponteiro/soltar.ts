@@ -58,10 +58,10 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
     const worldPoint = ctx.toWorldPoint(event.global.x, event.global.y)
     const { addWall } = useMapStore.getState()
     // Ímã, trava de ângulo, grade e guia: a MESMA conta do preview em
-    // pointermove (`strokeDraftEnd`), então o que se viu é o que fica.
-    const { end } = ctx.strokeDraftEnd(ctx.gesto.wallDraftStart, worldPoint, event)
-    if (isValidWallDraft(ctx.gesto.wallDraftStart, end)) {
-      addWall(buildWallFromDraft(crypto.randomUUID(), ctx.gesto.wallDraftStart, end, useMapStore.getState().wallKind))
+    // pointermove (`tracoDaParede`), então o que se viu é o que fica.
+    const { inicio, fim, vizinhas } = ctx.tracoDaParede(ctx.gesto.wallDraftStart, worldPoint, event)
+    if (isValidWallDraft(inicio, fim)) {
+      addWall(buildWallFromDraft(crypto.randomUUID(), inicio, fim, useMapStore.getState().wallKind), vizinhas)
     }
     ctx.gesto.wallDraftStart = null
     ctx.draftGraphics.clear()

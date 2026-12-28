@@ -463,7 +463,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // Ímã primeiro: perto de um vértice já existente, o preview gruda nele
     // direto — ignora grade, guia e o grude de ângulo, pois o vértice já É
     // a posição final desejada. Preview e commit (pointerup acima) usam a
-    // MESMA conta (`strokeDraftEnd`), então o que se vê arrastando é
+    // MESMA conta (`tracoDaParede`), então o que se vê arrastando é
     // exatamente o que fica ao soltar.
     //
     // GRUDA SOZINHO (17/11/2026): a menos de 5° da reta a ponta vai para
@@ -471,12 +471,12 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // solta. O grude vem DEPOIS da grade, então numa grade hexagonal (que
     // quase nunca tem vértice a 45° de outro) a ponta sai do hexágono para
     // ficar na reta: a parede reta vale mais que o ponto no vértice.
-    const { end, guides } = ctx.strokeDraftEnd(ctx.gesto.wallDraftStart, worldPoint, event)
-    drawWallDraft(ctx.draftGraphics, ctx.gesto.wallDraftStart, end)
+    const { inicio, fim, vizinhas, guides } = ctx.tracoDaParede(ctx.gesto.wallDraftStart, worldPoint, event)
+    drawWallDraft(ctx.draftGraphics, inicio, fim, vizinhas)
     ctx.showDraftGuides(guides, event)
     // O ângulo e o comprimento num rótulo só, do traço que fica (já com
     // grade, guia e grude), e o verde quando ele está reto.
-    ctx.mostrarPontaPuxada([ctx.gesto.wallDraftStart], end)
+    ctx.mostrarPontaPuxada([inicio], fim)
     return
   }
 

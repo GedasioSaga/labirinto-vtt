@@ -383,12 +383,8 @@ function EssencialDoPino({
           multilinha
         />
       )}
-      {kind === 'exclamacao' && <CenarioDoPinoNaFicha pinId={pinId} candidatos={showNow === null ? null : showNow.candidates} />}
-      {travel !== null && <PinTravelControls {...semPinId(travel)} parte="essencial" />}
-      {kind === 'alavanca' && lever !== null && <PinLeverControls {...lever} />}
-      {/* O MUNDO QUE MUDA (ideia 8): a alavanca também troca um estado da aventura. */}
-      {kind === 'alavanca' && lever !== null && <MudaOMundoFicha alvo={{ tipo: 'pino', id: pinId }} />}
-      {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca roda sozinha. */}
+      {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca roda sozinha. Logo depois da descrição:
+          é o que ela faz. */}
       {kind === 'alavanca' && lever !== null && (
         <div role="group" aria-labelledby="lb-pin-ao-acionar">
           <h3 className="lb-label" id="lb-pin-ao-acionar">
@@ -397,6 +393,11 @@ function EssencialDoPino({
           <AoAcionarFicha acionavel={{ tipo: 'pino', id: pinId }} gesto="puxar" />
         </div>
       )}
+      {kind === 'exclamacao' && <CenarioDoPinoNaFicha pinId={pinId} candidatos={showNow === null ? null : showNow.candidates} />}
+      {travel !== null && <PinTravelControls {...semPinId(travel)} parte="essencial" />}
+      {kind === 'alavanca' && lever !== null && <PinLeverControls {...lever} />}
+      {/* O MUNDO QUE MUDA (ideia 8): a alavanca também troca um estado da aventura. */}
+      {kind === 'alavanca' && lever !== null && <MudaOMundoFicha alvo={{ tipo: 'pino', id: pinId }} />}
       {/* O rascunho e a prévia de música não passam de um desafio a outro. */}
       {kind === 'minigame' && desafio !== null && <MinigameControls key={desafio.pinId} {...desafio} />}
       {quemVe !== null && <PlayerSecretControls {...quemVe} embutido />}

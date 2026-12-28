@@ -327,15 +327,15 @@ export const BLOCOS: readonly Bloco[] = [
       ...todos([b('Travado'), b('Congelado'), b('Oculto para jogadores'), rg('Tamanho da ficha'), rg('Cor da ficha'), b('Escolher imagem...'), b('Salvar no acervo')], b('/^No mapa/')),
       l('Avançado: Rotação', ['spinbutton', 'Rotação'], b('/^No mapa/'), b('Avançado')),
       l('Avançado: Oculto no editor', cx('Oculto no editor'), b('/^No mapa/'), b('Avançado')),
-      // Os cartões de Comportamento abrem a sub-ficha; o nome do cartão leva o resumo ("Vigia Desligada").
+      // Os cartões de Comportamento abrem a sub-ficha; o nome do cartão leva o resumo ("Anda e vigia Não anda nem vigia").
       l('Personagem', ['combobox', 'Personagem'], b('/^Personagem/')),
-      l('Vigia: Esta ficha vigia', cx('Esta ficha vigia'), b('/^Vigia/')),
-      l('Patrulha: Marcar ponto aqui', b('Marcar ponto aqui'), b('/^Patrulha/')),
-      l('Patrulha: Patrulhar sozinha', b('Patrulhar sozinha'), b('/^Patrulha/')),
-      l('Patrulha: Avançar patrulha', b('Avançar patrulha'), b('/^Patrulha/')),
+      l('Anda e vigia: Esta ficha vigia', cx('Esta ficha vigia'), b('/^Anda e vigia/')),
+      l('Patrulha: Marcar ponto aqui', b('Marcar ponto aqui'), b('/^Anda e vigia/')),
+      l('Patrulha: Patrulhar sozinha', b('Patrulhar sozinha'), b('/^Anda e vigia/')),
+      l('Patrulha: Avançar patrulha', b('Avançar patrulha'), b('/^Anda e vigia/')),
       l('Veículo: Esta ficha é um veículo', cx('Esta ficha é um veículo'), b('/^Veículo/')),
       l('Piso', ['spinbutton', 'Piso'], b('/^Piso/')),
-      l('Voltar da sub-ficha', b('Voltar para Goblin'), b('/^Vigia/')),
+      l('Voltar da sub-ficha', b('Voltar para Goblin'), b('/^Anda e vigia/')),
     ],
   },
   {
@@ -692,7 +692,7 @@ export const FORA_DO_ESPECIFICADO: readonly (readonly [string, string])[] = [
     'só com corredor a abrir ou parede encostando na borda da sala; task-abrir-para-o-corredor.spec.ts abre o vão pelo item do menu, e CabecaDaSelecao.abrirCorredor.test.tsx cobre o item apagado com o motivo (sala travada, secreta, uma linha só)',
   ],
   ['Marcas dos jogadores (MarcasDaCena)', 'só com marcas deixadas por jogadores'],
-  ['Visto por / Ninguém vê (abaixo do tipo de ficha), Enviar para cena (ficha), Rotina e Luzes (cartões de Comportamento) do token', 'pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes'],
+  ['Visto por / Ninguém vê (abaixo do tipo de ficha), Enviar para cena (ficha), Rotina (no cartão "Anda e vigia") e Luzes (cartão de Comportamento) do token', 'pedem sala aberta, outra cena ou Estado do mundo com valores; PropertiesPanel.ficha.test.tsx abre Rotina e Luzes'],
   [
     'Vida do token (Vida atual, Vida máxima, Jogadores veem a barra)',
     'saiu da ficha do token na fatia 9 (D); desde a fatia 10 a barra no mapa lê o HP da ficha do sistema ligada no cartão "Personagem" (o ajuste é na própria ficha: "Abrir ficha" > HP). Mestre vê sempre; jogador vê a das fichas de jogador e das que controla, só a proporção. A vida antiga fica no arquivo sem uso. task-jornada-barra-de-vida.spec.ts cobre',

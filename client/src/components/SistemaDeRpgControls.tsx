@@ -1,10 +1,14 @@
 import { useEffect } from 'react'
 import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { herdaDaPasta, sistemaAtivo, useAdventureStore } from '../stores/adventureStore'
+import { useConfiguracoesDoMapaStore } from '../stores/configuracoesDoMapaStore'
+import type { PaginaDaMesa } from '../stores/livroDaMesaStore'
 import { trocarModoDoMapa } from '../stores/rpgDaPasta'
 import { sistemaPorId, useRpgStore } from '../stores/rpgStore'
 import { useToastStore } from '../stores/toastStore'
 import { iniciais } from './FichaPecas'
+import { irParaAMesa, type AoClicar } from './livro/irPara'
+import { LinkDoLivro } from './livro/LinkDoLivro'
 import './FichaDePersonagem.css'
 
 /** PASTAS DE MAPAS: a pasta do mapa aberto, como esta seção a explica. */
@@ -28,6 +32,14 @@ export interface SistemaDeRpgControlsProps {
   /** "Configurar só neste mapa" (`true`) e "Usar o da pasta" (`false`). */
   onTrocarModo?: (proprio: boolean) => void
 }
+
+/** A janela das Configurações fica por cima dos livros: ela sai da frente antes de a página abrir. */
+const fecharEIrPara =
+  (pagina: PaginaDaMesa): AoClicar =>
+  (evento) => {
+    useConfiguracoesDoMapaStore.getState().fechar()
+    irParaAMesa(pagina)(evento)
+  }
 
 /**
  * O bloco da pasta: de quem são o sistema e os personagens que o mapa usa, e
@@ -91,6 +103,10 @@ export function SistemaDeRpgControls({ sistema, sistemaId, onAbrirSistemas, past
       </button>
       {pasta !== undefined && <BlocoDaPasta pasta={pasta} onTrocarModo={onTrocarModo} />}
       <p className="lb-field__hint">As fichas dos personagens seguem o sistema. No livro da mesa, o Livro de regras fica na página Mesa e os Personagens, na página Grupo.</p>
+      <div className="lb-rpg-config__ir">
+        <LinkDoLivro rotulo="Ir para Mesa" aoClicar={fecharEIrPara('mesa')} />
+        <LinkDoLivro rotulo="Ir para Grupo" aoClicar={fecharEIrPara('grupo')} />
+      </div>
     </section>
   )
 }

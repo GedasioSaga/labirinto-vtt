@@ -1,6 +1,6 @@
 /**
  * O MOVIMENTO DO AVISO DE USO (23/12/2026): o contorno respira devagar e a seta balança pouco, cada peça no seu tempo
- * (`fase`), para a sala não pulsar em coro. Pura, em ms. Com movimento reduzido ninguém chama: a pose é `POSE_PARADA`.
+ * (`fase`), para a sala não pulsar em coro. Pura, em ms. Com movimento reduzido vale só a `poseQuieta`.
  */
 
 const TAU = Math.PI * 2
@@ -26,7 +26,10 @@ export interface PoseDoAviso {
   alto: number
 }
 
-export const POSE_PARADA: Readonly<PoseDoAviso> = { contorno: 0.9, seta: 1, alto: 0 }
+const POSE_PARADA: Readonly<PoseDoAviso> = { contorno: 0.9, seta: 1, alto: 0 }
+
+/** A luz que fica acesa sem respirar: só entra e sai. */
+export const poseQuieta = (presenca: number): PoseDoAviso => ({ contorno: POSE_PARADA.contorno * presenca, seta: presenca, alto: 0 })
 
 /** Sai rápido e pousa macio (a mesma família da curva da casa, `cubic-bezier(0.23, 1, 0.32, 1)`). */
 const pousar = (p: number): number => 1 - (1 - p) ** 4

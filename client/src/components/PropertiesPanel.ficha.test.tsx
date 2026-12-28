@@ -117,10 +117,10 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
     expect(texto(titulo)).toContain('Comportamento')
     expect(antes(cabecalho('Enviar para cena'), titulo ?? null)).toBe(true)
     // "Mochila": o cartão do NPC desde a N2 da troca com NPC (03/12, 39aaa0aff), com o "Entregar item" dentro.
-    // "O dia dele": o cartão do jeito e do dia do NPC desde a R2.1 da rotina (15/12, 0cabd04c0), depois da Mochila.
+    // "Anda e vigia": a Vigia, a Patrulha, a Rotina e O dia dele num cartão só desde 27/12.
     // "Movimento": o cartão do voar, nadar e escalar da ficha desde o item 22 (22/12, 635c7c666).
     // "Rastro": o cartão do rastro por ficha (segue a cena, sempre, nunca; 23/12), o último da lista.
-    expect(cartoes().map((c) => texto(c.querySelector('.gr-cartao__rot')))).toEqual(['Vigia', 'Patrulha', 'Levar junto', 'Veículo', 'Rotina', 'Mochila', 'O dia dele', 'Luzes', 'Piso', 'Movimento', 'Rastro'])
+    expect(cartoes().map((c) => texto(c.querySelector('.gr-cartao__rot')))).toEqual(['Anda e vigia', 'Levar junto', 'Veículo', 'Mochila', 'Luzes', 'Piso', 'Movimento', 'Rastro'])
   })
 
   it('a Vida saiu da ficha (D): sem "Vida atual", "Vida máxima" nem "Jogadores veem a barra"', () => {
@@ -189,21 +189,20 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
 
   it('cartões: o resumo diz o estado, e o que a ficha já tem fica marcado (vigia, rota, veículo)', () => {
     renderFicha(GUARDA_CHEIO)
-    expect(resumoDo('Vigia')).toBe('Olha norte')
-    expect(resumoDo('Patrulha')).toBe('2 pontos · no ponto 1')
+    expect(resumoDo('Anda e vigia')).toBe('2 pontos · no ponto 1 · vigia')
     expect(resumoDo('Veículo')).toBe('2 lugares')
-    for (const rotulo of ['Vigia', 'Patrulha', 'Veículo']) expect(cartao(rotulo)?.classList.contains('gr-e-ligado'), rotulo).toBe(true)
+    for (const rotulo of ['Anda e vigia', 'Veículo']) expect(cartao(rotulo)?.classList.contains('gr-e-ligado'), rotulo).toBe(true)
     act(() => root.unmount())
     root = createRoot(container)
     renderFicha()
-    expect([resumoDo('Vigia'), resumoDo('Patrulha'), resumoDo('Veículo')]).toEqual(['Desligada', 'Sem rota', 'Não é veículo'])
+    expect([resumoDo('Anda e vigia'), resumoDo('Veículo')]).toEqual(['Não anda nem vigia', 'Não é veículo'])
     expect(cartoes().some((c) => c.classList.contains('gr-e-ligado'))).toBe(false)
   })
 
   it('o cartão abre a sub-ficha: a cabeça do item sai, o controle de verdade aparece, e voltar devolve a ficha com o foco no cartão', () => {
     renderFicha()
     expect(botao('Apagar token selecionado')).not.toBeNull()
-    abrirCartao('Vigia')
+    abrirCartao('Anda e vigia')
     const voltar = botao('Voltar para Guarda')
     expect(voltar).not.toBeNull()
     expect(document.activeElement).toBe(voltar)
@@ -213,12 +212,13 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
     act(() => voltar?.click())
     expect(caixa('Esta ficha vigia')).toBeNull()
     expect(botao('Apagar token selecionado')).not.toBeNull()
-    expect(document.activeElement).toBe(cartao('Vigia'))
+    expect(document.activeElement).toBe(cartao('Anda e vigia'))
   })
 
   it('Patrulha, Veículo e Piso: a sub-ficha mostra os controles de antes, sem a linha "+" repetindo o título', () => {
     renderFicha(GUARDA_CHEIO)
-    abrirCartao('Patrulha')
+    // Com rota e sem dia dele, o cartão abre na linha da Patrulha.
+    abrirCartao('Anda e vigia')
     expect(botao('Marcar ponto aqui')).not.toBeNull()
     expect(Array.from(container.querySelectorAll('button[aria-expanded]')).filter((b) => texto(b).startsWith('Patrulha'))).toHaveLength(0)
     act(() => botao('Voltar para Guarda')?.click())
@@ -231,22 +231,22 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
 
   it('Esc na sub-ficha volta à ficha do token, sem largar a seleção', () => {
     renderFicha()
-    abrirCartao('Patrulha')
+    abrirCartao('Anda e vigia')
     expect(botao('Voltar para Guarda')).not.toBeNull()
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
     expect(botao('Voltar para Guarda')).toBeNull()
-    expect(cartao('Patrulha')).not.toBeNull()
-    expect(document.activeElement).toBe(cartao('Patrulha'))
+    expect(cartao('Anda e vigia')).not.toBeNull()
+    expect(document.activeElement).toBe(cartao('Anda e vigia'))
   })
 
   it('selecionar de novo (o gesto que puxa a página Ficha) fecha a sub-ficha, como no protótipo', () => {
     renderFicha()
-    abrirCartao('Vigia')
+    abrirCartao('Anda e vigia')
     act(() => useLivroDoMestreStore.getState().abrirPagina('ficha'))
     expect(botao('Voltar para Guarda')).toBeNull()
-    expect(cartao('Vigia')).not.toBeNull()
+    expect(cartao('Anda e vigia')).not.toBeNull()
   })
 
   it('sem o que mostrar, o cartão fica apagado com o motivo: "Levar junto" sem outra ficha na cena, "Luzes" sem luz', () => {
@@ -259,7 +259,8 @@ describe('painel de propriedades — a ficha do token (fatia 9)', () => {
 
   it('Rotina sem estado do mundo: a sub-ficha diz por quê, sem controle falso; a tocha presa abre "Ajustar a luz"', () => {
     renderFicha(GUARDA, daAventura(GUARDA))
-    abrirCartao('Rotina')
+    abrirCartao('Anda e vigia')
+    act(() => Array.from(container.querySelectorAll<HTMLElement>('.lb-anda__linha')).find((linha) => texto(linha).startsWith('Rotina'))?.click())
     const vazia = container.querySelector('.lb-token-par--vazio')
     expect(vazia?.textContent).toContain('Estado do mundo')
     expect(vazia?.querySelector('button, select, input')).toBeNull()

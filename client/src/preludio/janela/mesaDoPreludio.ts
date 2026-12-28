@@ -125,7 +125,8 @@ export function estadoDaMesaAgora(): EstadoDaMesa {
 function oQueEstaNaTela(): EstadoDaMesa {
   if (!useMapaNaTela.getState().editor) return SEM_MAPA
   const { map, selection, selectedPinId } = useMapStore.getState()
-  const { adventure, activeSceneId } = useAdventureStore.getState()
+  const { adventure, activeSceneId, pasta } = useAdventureStore.getState()
+  const agenda = adventure?.agenda
   const cena = adventure?.scenes.find((uma) => uma.id === activeSceneId)
   // O pino aberto no painel (`selectedPinId`: clique, "ir ao pino") ou o único item da seleção, se for pino.
   const unico = selection.length === 1 ? selection[0] : undefined
@@ -135,6 +136,7 @@ function oQueEstaNaTela(): EstadoDaMesa {
     mapa: { nome: nomeParaOFio(map.name.trim() || 'Mapa sem nome'), chave: chaveNaTela() },
     cena: cena === undefined ? null : { id: cena.id, nome: nomeParaOFio(cena.name.trim() || 'Cena sem nome') },
     pino: pino === undefined ? null : { id: pino.id, nome: nomeParaOFio(nomeDoPino(pino.nome, pino.kind)) },
+    ...(agenda === undefined ? {} : { hoje: { dia: agenda.agora.dia, calendario: agenda.calendario ?? null, pastaId: pasta?.pastaId ?? null } }),
   }
 }
 

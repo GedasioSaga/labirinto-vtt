@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SELOS_NO_GOLPE_MAX } from '../../../lib/batalha/mecanica/modelo'
 import type { CondicaoDoCatalogo } from '../../../lib/condicoes/catalogo'
@@ -33,7 +33,7 @@ import { OndeAparece } from './OndeAparece'
 import { PapelDaCondicao, type AlvoDoPapel } from './PapelDaCondicao'
 import { GlifoDaCondicao } from './pecas/glifos'
 import { PrazoESaida } from './PrazoESaida'
-import { EfeitoNaTelaDaCondicao, comEfeitoNaTela } from './EfeitoNaTelaDaCondicao'
+import { EfeitoNaTelaDaCondicao, comEfeitoNaTela, type AvisoDoEfeitoProps } from './EfeitoNaTelaDaCondicao'
 import { entradaDaPecaDaCondicao, REGISTRO_DAS_PECAS_DA_CONDICAO, type MotorDoBoneco } from './registro'
 import './pecas/estilo'
 import './editor.css'
@@ -140,6 +140,8 @@ export interface EditorPuroDaCondicaoProps {
   motor?: MotorDoBoneco
   /** Uma frase a mais em "Onde ela aparece". */
   nota?: string
+  /** Embaixo do "Efeito na tela" escolhido, só no catálogo: o que falta para ele aparecer na aventura. */
+  AvisoDoEfeito?: ComponentType<AvisoDoEfeitoProps>
 }
 
 // ─── A condição como se grava ───────────────────────────────────────────────
@@ -442,7 +444,7 @@ function OndeNaHabilidade({ modo }: { modo: Extract<ModoDoEditorDaCondicao, { ti
 
 // ─── O editor ───────────────────────────────────────────────────────────────
 
-export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo, usosDe, nomeDaCondicao = SEM_NOME_DE_CONDICAO, onFechar, onSalvou, onApagar, motor, nota }: EditorPuroDaCondicaoProps) {
+export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo, usosDe, nomeDaCondicao = SEM_NOME_DE_CONDICAO, onFechar, onSalvou, onApagar, motor, nota, AvisoDoEfeito }: EditorPuroDaCondicaoProps) {
   const janela = useRef<HTMLDialogElement>(null)
   const tituloId = useId()
   const prefixo = useId().replace(/:/g, '')
@@ -792,7 +794,7 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
           {/* O CORPO NA TELA: só na condição salva (a da habilidade não leva o campo). */}
           {naHabilidade === null && (
             <Secao id={secao('efeito')} titulo="Efeito na tela" sub="Opcional: o que a tela de quem joga com a ficha mostra enquanto ela dura." brilho={0}>
-              <EfeitoNaTelaDaCondicao valor={rascunho.efeitoNaTela} aoMudar={(efeito) => mudar(comEfeitoNaTela(rascunho, efeito), 'efeitoNaTela')} />
+              <EfeitoNaTelaDaCondicao valor={rascunho.efeitoNaTela} aoMudar={(efeito) => mudar(comEfeitoNaTela(rascunho, efeito), 'efeitoNaTela')} Aviso={AvisoDoEfeito} />
             </Secao>
           )}
           <Secao id={secao('onde')} titulo="Onde ela aparece" sub={naHabilidade === null ? 'O que você salva aqui já pode ser usado em todos estes lugares.' : 'Na habilidade, e só nela.'} brilho={0}>

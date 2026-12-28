@@ -151,7 +151,7 @@ export function FolhaDoFluxo({ porta, fluxo, nomes, jogo, escolhida, setaAberta,
       primeira.current = false
       const inteira = tudo()
       const foco = lugares.get(agoraId ?? '') ?? [...lugares.values()].sort((a, b) => a.y - b.y)[0]
-      atual.levar(lugares, vistaInicial ?? (inteira.z >= TUDO_CABE || foco === undefined ? inteira : atual.vistaPara([foco], 0.8)), false)
+      atual.levar(lugares, atual.adaptar(vistaInicial) ?? (inteira.z >= TUDO_CABE || foco === undefined ? inteira : atual.vistaPara([foco], 0.8)), false)
       return
     }
     atual.levar(lugares, enquadrar.current ? tudo() : null, !peloTeclado.current)

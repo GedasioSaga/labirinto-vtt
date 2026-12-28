@@ -9,6 +9,7 @@ import { gravarJogadoresVistos, lerJogadoresVistos, registrarVistos, type Jogado
 import { reclaimText } from '../../lib/savedTable'
 import { tamanhoPadraoDaCena } from '../../lib/tamanhoAoEntrar'
 import { findTokenSpawn, tokenRadiusFor } from '../../lib/tokenPlacement'
+import { useLivroDaMesaStore } from '../../stores/livroDaMesaStore'
 import type { ToastExtras } from '../../stores/toastStore'
 import type { Token } from '../../types/map'
 import type { ToastSink } from '../avisosDaPonte'
@@ -76,7 +77,14 @@ export function criarEntradasEQuedasNaPonte(ctx: ContextoDasEntradas) {
       pushJoinToast(`${player.name} voltou para a mesa online.`)
       return
     }
-    waitingJoinToasts.set(player.playerId, pushJoinToast(`${player.name} entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.`))
+    // A chave mantém um aviso só de quem entra e sai: com botão, o texto igual já não junta os dois.
+    waitingJoinToasts.set(
+      player.playerId,
+      pushJoinToast(`${player.name} entrou e está sem personagem. Abra o Grupo, no livro da mesa, para atribuir um.`, {
+        chave: `sem-personagem:${player.playerId}`,
+        actions: [{ label: 'Ir para Grupo', run: () => useLivroDaMesaStore.getState().levarAPagina('grupo') }],
+      }),
+    )
   }
 
   /** CONTAS: "Ana entrou com a conta e recebeu Lírio" — as fichas dos personagens que o mestre deu à conta. */

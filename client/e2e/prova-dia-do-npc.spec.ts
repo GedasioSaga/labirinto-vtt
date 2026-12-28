@@ -1,5 +1,5 @@
 // O DIA DE CADA UM (rotina de NPC, R2): a jornada do mestre SÓ POR CLIQUES, sem setState.
-//   1. Abre a ficha do NPC (Selecionar + clique nele), abre o cartão "O dia dele" e clica "Passar para o dia dele".
+//   1. Abre a ficha do NPC (Selecionar + clique nele), abre o cartão "Anda e vigia", escolhe "O dia dele" e clica "Passar para o dia dele".
 //   2. Escolhe "Guarda": o NPC sai andando a ronda.
 //   3. Na aba Grupo, troca o Período para "Noite": a pergunta diz quantos mudam; "Já estar lá" o põe no lugar de vigia,
 //      e ele fica lá.
@@ -119,10 +119,11 @@ test('o mestre passa o NPC para o dia dele, escolhe Guarda, ele anda; na Noite, 
   await pickTool(mestre, 'Selecionar')
   const regua = await medirRegua(mestre)
 
-  // 1. A ficha do NPC: clique nele, cartão "O dia dele", "Passar para o dia dele".
+  // 1. A ficha do NPC: clique nele, cartão "Anda e vigia", a linha "O dia dele", "Passar para o dia dele".
   await mestre.mouse.click(regua.ox + GUARDA.x * regua.escala, regua.oy + GUARDA.y * regua.escala)
   const livro = mestre.getByRole('complementary', { name: 'Livro do mestre' })
-  await livro.getByRole('button', { name: /^O dia dele/ }).click()
+  await livro.getByRole('button', { name: /^Anda e vigia/ }).click()
+  await livro.getByRole('radio', { name: /^O dia dele/ }).click()
   await livro.getByRole('button', { name: 'Passar para o dia dele' }).click()
 
   // 2. "Guarda": o jeito entra no mapa e ele sai andando a ronda.
