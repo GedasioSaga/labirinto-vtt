@@ -19,7 +19,7 @@ export function RegionAguaControls({ agua, onAguaChange }: RegionAguaControlsPro
     <div className="lb-field">
       <Toggle label="É água" checked={agua} describedBy={dicaId} onChange={onAguaChange} />
       <p id={dicaId} className="lb-field__hint">
-        Lago, rio ou mar: com o relevo ligado, fica plana, sem virar morro, e não segura penhasco.
+        Lago, rio ou mar: com o relevo ligado, fica plana, sem virar morro, e não segura penhasco. A gente das ruas pintadas dá a volta nela.
       </p>
     </div>
   )

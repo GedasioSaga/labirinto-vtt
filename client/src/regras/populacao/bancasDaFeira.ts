@@ -1,4 +1,5 @@
 import { aguaNoPonto } from '../../lib/agua/forma'
+import { aguaDasRegioes } from '../../lib/agua/regiaoDeAgua'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { mapaDoPiso } from '../../lib/pisos'
@@ -144,10 +145,13 @@ function ocupado(map: MapData, sala: SalaDaVida): (c: Caixa) => boolean {
     ...doPiso.stairs.flatMap((e) => e.segments.map((s) => ({ x1: Math.min(s.x1, s.x2) - e.stepWidth / 2, y1: Math.min(s.y1, s.y2) - e.stepWidth / 2, x2: Math.max(s.x1, s.x2) + e.stepWidth / 2, y2: Math.max(s.y1, s.y2) + e.stepWidth / 2 }))),
   ]
   const aguas = (map.aguas ?? []).filter((a) => pisoDe(a) === sala.piso)
+  const naRegiaoDeAgua = aguaDasRegioes(map.regions, sala.piso)
+  const naAgua = (x: number, y: number): boolean => aguaNoPonto(aguas, map.grid, x, y) !== null || naRegiaoDeAgua?.(x, y) === true
+  const temAgua = aguas.length > 0 || naRegiaoDeAgua !== null
   return (c) =>
     trechos.some(({ a, b }) => trechoNaCaixa(a, b, c)) ||
     caixas.some((o) => seTocam(o, c)) ||
-    (aguas.length > 0 && [c.x1, (c.x1 + c.x2) / 2, c.x2].some((x) => [c.y1, (c.y1 + c.y2) / 2, c.y2].some((y) => aguaNoPonto(aguas, map.grid, x, y) !== null)))
+    (temAgua && [c.x1, (c.x1 + c.x2) / 2, c.x2].some((x) => [c.y1, (c.y1 + c.y2) / 2, c.y2].some((y) => naAgua(x, y))))
 }
 
 /** O vão está todo em casas da rua: um ponto por meia casa. */
