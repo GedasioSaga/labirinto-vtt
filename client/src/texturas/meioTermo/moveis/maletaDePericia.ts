@@ -8,7 +8,7 @@
  */
 import type { Rgb } from '../../ruido'
 import { BRANCO_FOSCO, ESCURO_NEUTRO, pousada, PRETO_FOSCO, VERMELHO_DO_LACRE } from './apoioDaPericia'
-import { levada, porNoLugar, type Lugar } from './apoioDosCaixotes'
+import { porNoLugar, type Lugar } from './apoioDosCaixotes'
 import { liso, noTamanho } from './apoioDosLivrosEPapeis'
 import { G, type ContextoDoMovel, type MontarMovel } from './contexto'
 import { caixa, capsula, elipse, poligono, uniao, type Forma, type Ponto } from './formas'

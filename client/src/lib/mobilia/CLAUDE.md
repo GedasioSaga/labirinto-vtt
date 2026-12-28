@@ -86,6 +86,8 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
 - Uma ficha por móvel em `moveis.ts` (nome, grupo, época, busca, versões, altura da sombra, riscos do ícone) e uma linha em
   `ids.ts`. O compilador cobra as outras duas: `LUGARES_DE_MATERIAL` (`texturas/meioTermo/materiais.ts`) e
   `texturas/meioTermo/moveis/doIndice/desenhosDaArteNova.ts`. A luz de quem acende mora em `fogoDeCasa.ts` e `lib/luzDoFogo.ts`.
+- `nasceOculta: true` na ficha = a peça nasce com o "Oculto" ligado (`criarMovel`), e a jogadora só a recebe quando o mestre revelar. É a mancha
+  de luminol. A cena do crime (28/12/2026) são os 10 últimos ids; o número do marcador de prova é a versão dele, de 1 a 20.
 - As contas do menu estão em `doGrupoDoObjeto/categorias.test.ts`, `lib/toolVariants.test.ts` e `components/Toolbar.test.tsx`.
 
 ## `moveisDeImagem.ts`: móvel que é um PNG pronto do estúdio (20/12/2026)

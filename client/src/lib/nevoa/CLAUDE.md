@@ -81,6 +81,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `avisosParaJogador.ts`: alarme, nome da cena, dado rolado, seta do abalo, fichas esperando e ruído.
 - `pacoteDoRecorte.ts`: as chaves do mapa que vão (`soChavesDoRecorte`), camadas ocultas e livres, céu e carimbos do pacote. O carimbo travado vai sem o `locked` (`carimbosParaJogador`, `lib/carimbos.ts`): o cadeado é da edição do mestre. As chaves da vista do jogador (`retrato`, `ladoDeFora`, `aberturas`) são `fica`: ficam no mestre, e a jogadora recebe a vista pronta e cortada por `net/vistaDoPredioNoHost.ts` (mensagem `vista.predio`). `predios` (os efeitos dos prédios) vai recortado, abaixo.
   - `predioParaJogador.ts` (PRÉDIO POR FORA, 28/12/2026): lista do que vai. O `RoomMeta.predio` segue o telhado, como a `chamine` (fechado, ou `tetoAberto`), sem a chave da `placa`; o nome vai em `nomeDaPlaca` só depois de ela ver a frente (`pontosDaFrente`), nunca com "Jogadores veem o nome" desligado. `MapData.predios` só com um prédio no recorte, e sem o que é do mestre. Teste: `lib/fogFilter.predio.test.ts`.
+  - A ÉPOCA (`MapData.epoca`, 28/12/2026) só vai com um prédio que ela recebe (`temPredioDela`): sozinha, contaria do que a cena é. A roupa de
+    hoje vai no número da aparência do figurante (`genteParaJogador.ts`), sem campo novo. Teste: `lib/fogFilter.epoca.test.ts`.
 - `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.
 
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha

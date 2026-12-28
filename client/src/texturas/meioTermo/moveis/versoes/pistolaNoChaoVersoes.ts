@@ -21,7 +21,7 @@ export const versoesDaPistolaNoChao = {
     const saco = caixa(-9.4, -6.6, 9.4, 6.6, 0.8)
     pousada(cena, saco, 1.2)
     cena.partes.push(c.peca(saco, liso(PLASTICO), { tabua: 0, bisel: 0, contorno: 0, alfa: 0.6, semente: 1 }))
-    // `noTamanho` com o dobro da folga: a mesma arma, menor, dentro do saco.
+    // A mesma arma, um pouco menor, para sobrar plástico em volta dela.
     noTamanho({ ...c, w: 13.4, h: 9.6 }, cena, [19.6, 14], (menor) => porPistola(c, menor, { x: 0.6, y: -0.4, ang: 0.1 }, true))
     cena.partes.push(
       c.peca(saco, liso(PLASTICO), { tabua: 0, bisel: 0.7, contorno: 0.24, alfa: 0.3, semente: 2 }),
