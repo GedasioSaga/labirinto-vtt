@@ -3,9 +3,10 @@
  * prédio: quem entra recebe a sala sem o telhado (`lib/nevoa/predioParaJogador.ts`), e o corte é a saída dela da lista. O prédio só
  * fica translúcido por uma ficha que está no pacote; a escondida não o muda, senão ele a entregaria.
  */
-import type { Container } from 'pixi.js'
+import type { Container, Renderer } from 'pixi.js'
 import { criarPrediosRenderer, type PredioParaDesenhar, type PrediosRenderer } from '../../pixi/predios/prediosRenderer'
 import { prediosParaDesenhar } from '../../pixi/predios/prediosDaCena'
+import { subirPara } from '../../pixi/predios/texturasDosPredios'
 import type { MovimentoDosTelhados } from '../../pixi/telhadosRenderer'
 import { casasPorAndar, portaNosFundos } from '../../regras/predio'
 import { estadosDosPredios } from '../../regras/predioNaCena'
@@ -25,8 +26,9 @@ export interface PrediosNaCena extends Pick<PrediosRenderer, 'camadaDoTelhado' |
 
 const NENHUM: ReadonlySet<string> = new Set()
 
-export function criarPrediosNaCena({ movimento, el }: { readonly movimento: MovimentoDosTelhados; readonly el: HTMLElement }): PrediosNaCena {
-  const renderer = criarPrediosRenderer({ movimento })
+export function criarPrediosNaCena(ctx: { readonly movimento: MovimentoDosTelhados; readonly el: HTMLElement; readonly renderer: Renderer }): PrediosNaCena {
+  const { movimento, el } = ctx
+  const renderer = criarPrediosRenderer({ movimento, subir: subirPara(ctx.renderer) })
   let desenhados: PredioParaDesenhar[] = []
   return {
     camadaDoTelhado: renderer.camadaDoTelhado,

@@ -417,9 +417,11 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const barrasPorCima = criarBarrasPorCima()
   // PRÉDIO POR FORA (27/12/2026): a fachada, o telhado erguido e a placa, por cima das fichas.
   const prediosNoEditor = criarPrediosNoEditor({
-    sceneState: ctx.sceneState,
+    // Na hora do uso: as consultas do mapa nascem depois das camadas.
+    sceneState: () => ctx.sceneState(),
     imagem: () => ctx.exportScene,
     escala: () => ctx.camera.scale,
+    renderer: ctx.app.renderer,
     relogio: ctx.desenho.relogio,
     aoMudar: (quantos, abertos) => {
       ctx.el.dataset.predios = String(quantos)

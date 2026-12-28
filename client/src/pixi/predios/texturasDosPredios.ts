@@ -3,7 +3,7 @@
  * molde do cache dos telhados (`pixi/telhadosRenderer.ts`): uma pintura por tarefa, fora do quadro que pediu, e as que ninguém usa
  * ficam guardadas até o teto. Enquanto a dela não chega, a face sai chapada.
  */
-import { CanvasSource, Texture } from 'pixi.js'
+import { CanvasSource, Texture, type Renderer } from 'pixi.js'
 import type { MaterialDoPredio } from '../../types/mapa/predios'
 import { pintarFachada, type FachadaParaPintar } from '../../texturas/fachada/pintarFachada'
 import { NITIDEZ_DA_PLACA, pintarPlaca } from '../../texturas/fachada/pintarPlaca'
@@ -38,6 +38,15 @@ export interface TexturasDosPredios {
 export interface OpcoesDasTexturas {
   readonly pintar?: (pedido: PedidoDePintura) => Texture | null
   readonly agendar?: (tarefa: () => void) => void
+  /**
+   * Leva a textura à placa na tarefa que a pintou. Sem isto elas sobem no quadro em que aparecem, e afastar o mapa mostra uma cidade
+   * inteira de uma vez.
+   */
+  readonly subir?: (textura: Texture) => void
+}
+
+export const subirPara = (renderer: Renderer) => (textura: Texture): void => {
+  renderer.texture.initSource(textura.source)
 }
 
 const casas = (n: number): string => n.toFixed(2)
@@ -112,6 +121,7 @@ export function criarTexturasDosPredios(opcoes: OpcoesDasTexturas = {}): Textura
     }
     if (entrada === undefined) return
     const textura = pintar(entrada.pedido)
+    if (textura !== null) opcoes.subir?.(textura)
     entrada.textura = textura
     entrada.pixels = textura === null ? 0 : textura.source.pixelWidth * textura.source.pixelHeight
     pintadas += 1

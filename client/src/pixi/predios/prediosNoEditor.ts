@@ -6,7 +6,7 @@
  * ele muda a fachada, e precisa vê-la mudar. Com uma ferramenta de desenho na mão ficam todos translúcidos, para o chão aparecer.
  * A imagem dos jogadores e a miniatura saem com todos fechados e cheios, sem nada disso.
  */
-import { Container } from 'pixi.js'
+import { Container, type Renderer } from 'pixi.js'
 import { visibleTokens } from '../../lib/layers'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import { type EstadoDoPredio, estadosDosPredios } from '../../regras/predioNaCena'
@@ -24,6 +24,7 @@ import { alfaDoTelhadoNoEditor } from '../pilhaDeCamadas'
 import type { MovimentoDosTelhados, TelhadoParaDesenhar } from '../telhadosRenderer'
 import { prediosParaDesenhar, telhadosDaSala } from './prediosDaCena'
 import { criarPrediosRenderer, type PredioParaDesenhar } from './prediosRenderer'
+import { subirPara } from './texturasDosPredios'
 
 /** Com estas na mão o mestre olha a cena; com as outras ele desenha nela e precisa ver o chão. */
 const FERRAMENTAS_DE_OLHAR: ReadonlySet<DrawingTool> = new Set<DrawingTool>(['select', 'measure'])
@@ -34,6 +35,7 @@ export interface ContextoDosPrediosNoEditor {
   /** A imagem que sai agora, ou `null` na tela de sempre. */
   readonly imagem: () => { readonly paraJogadores: boolean } | null
   readonly escala: () => number
+  readonly renderer: Renderer
   readonly relogio: MovimentoDosTelhados['ticker']
   /** Para o e2e: quantos prédios há na cena e quantos estão abertos. */
   readonly aoMudar: (predios: number, abertos: number) => void
@@ -80,7 +82,7 @@ export function criarPrediosNoEditor(ctx: ContextoDosPrediosNoEditor): PrediosDo
   telhadosBaixos.label = 'telhadosBaixos'
   camada.addChild(telhadosBaixos)
 
-  const renderer = criarPrediosRenderer({ movimento: { ticker: ctx.relogio, reducedMotion: prefersReducedMotion, escalaDaTela: ctx.escala } })
+  const renderer = criarPrediosRenderer({ movimento: { ticker: ctx.relogio, reducedMotion: prefersReducedMotion, escalaDaTela: ctx.escala }, subir: subirPara(ctx.renderer) })
   let desenhados: PredioParaDesenhar[] = []
   /** O último ajuste foi de uma imagem: a volta também é na hora. */
   let eraImagem = false

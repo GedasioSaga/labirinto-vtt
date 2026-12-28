@@ -60,7 +60,7 @@ export function montarVisualNovoNaCena(
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
   const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
   const barrasPorCima = criarBarrasPorCima()
-  const predios = criarPrediosNaCena({ movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, escalaDaTela: escala }, el })
+  const predios = criarPrediosNaCena({ movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, escalaDaTela: escala }, el, renderer: app.renderer })
   return {
     faixas: {
       claroDasJanelasMask,
