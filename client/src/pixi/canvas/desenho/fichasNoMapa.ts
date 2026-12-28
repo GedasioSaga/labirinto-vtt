@@ -80,6 +80,8 @@ export interface ContextoDasFichasNoMapa {
   readonly carimbos: Pick<CarimbosComCopas, 'abrir'>
   /** AS BARRAS DA JAULA (27/12/2026): a ficha que entra ou sai dela acende ou apaga as barras por cima. */
   readonly redrawBarras: () => void
+  /** PRÉDIO POR FORA: quem entrou abre, quem está atrás deixa translúcido (`pixi/predios/prediosNoEditor.ts`). */
+  readonly ajustarPredios: () => void
 }
 
 export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
@@ -189,6 +191,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     redrawFantasma()
     // O Judge acompanha a ficha da vez que anda (e a vez que troca).
     redrawJudge()
+    ctx.ajustarPredios()
   }
 
   /**

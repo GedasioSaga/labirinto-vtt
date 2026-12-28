@@ -5,7 +5,7 @@ import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
 import { pisoDe } from '../pisos'
 import { pisoDaLinha } from './escadas'
-import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
+import { lugarOnde, type SalaDaVida, salaDaVida, sortearPontoNaSala } from './sala'
 import type { CenaDaVida, Ponto, Sorte } from './tipos'
 
 /**
@@ -50,17 +50,24 @@ export function pontoDaRondaMaisPerto(pontos: readonly Ponto[], aqui: Ponto): nu
   return melhor
 }
 
-/** Um ponto livre sorteado onde a linha deixa passear: a sala inteira, ou até `raio` casas do centro, na sala dele. */
+/** A rua só com as casas perto do ponto: na rua comprida, o sorteio pela rua inteira quase nunca cairia no raio. A Sala fica igual. */
+function ruaPerto(sala: SalaDaVida, aqui: Ponto, raio: number): SalaDaVida {
+  const { rua } = sala
+  return rua === undefined ? sala : { ...sala, rua: { ...rua, pontos: rua.pontos.filter((p) => Math.hypot(p.x - aqui.x, p.y - aqui.y) <= raio) } }
+}
+
+/** Um ponto livre sorteado onde a linha deixa passear: a sala inteira, ou até `raio` casas do centro, na sala ou na rua pintada dele. */
 export function pontoDoPasseio(map: MapData, token: Token, onde: Extract<OndeDoDia, { t: 'sala' | 'perto' }>, sorte: Sorte): Ponto | null {
   const piso = pisoDe(token)
-  const salaId = onde.t === 'sala' ? onde.id : salaOnde(map, onde, piso)
+  const salaId = onde.t === 'sala' ? onde.id : lugarOnde(map, onde, piso)
   const sala = salaId === null ? null : salaDaVida(map, salaId)
   if (sala === null) return null
   const folga = folgaDaParede(raioDaFicha(token, map.grid), map.grid)
   if (onde.t === 'sala') return sortearPontoNaSala(sala, folga, sorte)
   const raio = onde.raio * map.grid
+  const daqui = ruaPerto(sala, onde, raio)
   for (let i = 0; i < TENTATIVAS_DO_PERTO; i += 1) {
-    const p = sortearPontoNaSala(sala, folga, sorte)
+    const p = sortearPontoNaSala(daqui, folga, sorte)
     if (p !== null && Math.hypot(p.x - onde.x, p.y - onde.y) <= raio) return p
   }
   return null

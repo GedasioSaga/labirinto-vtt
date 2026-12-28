@@ -70,6 +70,9 @@ export default defineConfig({
   use: {
     baseURL: URL_BASE,
     viewport: { width: 1280, height: 800 },
+    // 28/12/2026: o registro da batalha nasce aberto na tela larga (painel fixo). Os roteiros foram escritos clicando em
+    // "Registro" para abrir: aqui o aparelho lembra "recolhido", e o clique segue abrindo.
+    storageState: { cookies: [], origins: [{ origin: URL_BASE, localStorage: [{ name: 'labirinto:registro-da-batalha', value: 'recolhido' }] }] },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
     // WebGL NA GPU, NÃO NA CPU. O padrão do Playwright é o chrome-headless-shell,

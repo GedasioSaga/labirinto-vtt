@@ -26,6 +26,7 @@ import type { FundoDaCenaNoPalco } from '../fundoDaCena'
 import type { AvisosNoEditor } from './desenho/avisosNoEditor'
 import { type criarPilha, FAIXAS_DO_GAS, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
 import { paintedTextLayer } from '../shapesRedraw'
+import type { PrediosDoEditor } from '../predios/prediosNoEditor'
 import type { createTelhadosRenderer } from '../telhadosRenderer'
 import type { SombrasNoEditor } from '../sombra/noEditor'
 import type { criarTerrenoDoChao } from '../terrenoDoChao'
@@ -75,6 +76,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly gasNoEditor: Pick<GasNoEditor, 'camadaDoSugado'>
   readonly backgroundSprite: Sprite
   readonly telhadosRenderer: ReturnType<typeof createTelhadosRenderer>
+  readonly prediosNoEditor: PrediosDoEditor
   exportScene: { map: MapData; viewport: { left: number; top: number; right: number; bottom: number }; paraJogadores: boolean } | null
   readonly relevoContainer: Container
   readonly world: Container
@@ -212,6 +214,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ...nosDeTrabalho(FAIXAS_EDITOR, ctx.baseDaFaixa).filter((no) => !(paraJogadores && no === ctx.telhadosContainer)),
       // E o telhado de camada escolhida (fatia 3b), que mora num nó criado da mesma faixa.
       ...nosCriadosDasFaixas(ctx.pilha, ['telhadosContainer']),
+      // O prédio por fora vai com o telhado: some na imagem do mestre e sai fechado e cheio na dos jogadores.
+      ...(paraJogadores ? [] : [ctx.prediosNoEditor.camada]),
       ctx.signalsLayer,
       ctx.laserLayer,
       // VISÃO DOS JOGADORES: é a sessão de agora, não o mapa.

@@ -27,6 +27,7 @@ import { TRACADO_DE_OUTRO_LUGAR_TEXT } from '../apoioDoCanvas'
 import type { criarAlvoDoClique } from './alvoDoClique'
 import { FECHAMENTO_DOIS_TOQUES_JANELA_MS, FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX } from './folgas'
 import type { criarGuiasDoArrasto } from './guiasDoArrasto'
+import { ligarRascunhoDaZona } from './pincelDaZona'
 import type { criarRascunhosDoTracado } from './rascunhosDoTracado'
 import type { Graphics } from 'pixi.js'
 
@@ -252,9 +253,10 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   }
   const unsubscribeCenaDoRascunho = useMapStore.subscribe((state) => state.map.id, descartarRascunhoDeOutroLugar)
   const unsubscribePisoDoRascunho = useMapStore.subscribe((state) => state.pisoAtivo, descartarRascunhoDeOutroLugar)
+  const unsubscribeRascunhoDaZona = ligarRascunhoDaZona(ctx)
   return {
     eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor,
     unsubscribeContaGotasCursor, resolveHoverAtIdle, unsubscribeActiveTool, unsubscribeFloorShape,
-    unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho,
+    unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho, unsubscribeRascunhoDaZona,
   }
 }

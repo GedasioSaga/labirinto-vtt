@@ -82,7 +82,8 @@ function resolvidoNoBoneco(golpeId: string | null, ctx: ContextoDoPlacar): boole
 
 /** O golpe no placar de uma linha, ou `null` (desfeita, sem golpe que tirou algo ou que o boneco já resolveu). */
 export function golpeNoPlacar(linha: LinhaDoRegistro, ctx: ContextoDoPlacar): GolpeNoPlacar | null {
-  if (linha.desfeita !== undefined) return null
+  // A linha "ficha" é o ajuste à mão (e o Recuperar): baixar o HP do Judge no campo não é golpe de ninguém.
+  if (linha.desfeita !== undefined || linha.tipo === 'ficha') return null
   const partes = partesDoPersonagem(linha.reversao, ctx.bonecoPersonagemId)
   const escudo = desceu(partes, ctx.idDoEscudo)
   const hp = desceu(partes, ctx.idDaVida)

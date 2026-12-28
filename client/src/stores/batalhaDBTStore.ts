@@ -32,6 +32,7 @@ import type { Personagem } from '../lib/personagem'
 import { comCondicoes, condicoesDaFicha, type CondicoesDaFicha } from '../lib/turnoForaDaBatalha'
 import type { Token } from '../types/map'
 import { useAdventureStore } from './adventureStore'
+import { causaDeAgora, porCausaDoJogador } from './batalha/causaDaLinha'
 import { useMapStore } from './mapStore'
 import { mesaDaAventura } from './mesaDaAventura'
 
@@ -323,7 +324,8 @@ function estadoDaBatalhaDBT(
       let seq = atual.seq
       let registro: readonly LinhaDBT[] = atual.registro
       if (resultado.linha !== null) {
-        registro = comLinhaDBT(registro, { ...resultado.linha, id: gerarId(), seq, quando: agora, reversao: { nucleo: nucleoDe(cena), fichas: partes, ...(prazosAntes.length === 0 ? {} : { prazos: prazosAntes }), ...(itensAntes.length === 0 ? {} : { itens: itensAntes }) } })
+        const causa = autor.tipo === 'mestre' ? causaDeAgora() : undefined
+        registro = comLinhaDBT(registro, { ...resultado.linha, ...(causa === undefined ? {} : { causa }), id: gerarId(), seq, quando: agora, reversao: { nucleo: nucleoDe(cena), fichas: partes, ...(prazosAntes.length === 0 ? {} : { prazos: prazosAntes }), ...(itensAntes.length === 0 ? {} : { itens: itensAntes }) } })
         seq += 1
       }
       const novos = resultado.efeitos.map((efeito) => {
@@ -472,7 +474,8 @@ export const ponteDaBatalhaDBT: PonteDaBatalhaDBT = {
   cena: (sceneKey) => useBatalhaDBTStore.getState().cenas[sceneKey] ?? null,
   comando: (sceneKey, autor, comando) => useBatalhaDBTStore.getState().comando(sceneKey, autor, comando),
   desfazer: (sceneKey, linhaId, autor) => useBatalhaDBTStore.getState().desfazer(sceneKey, linhaId, autor),
-  tiroDeCanhao: (sceneKey, tokenId, gastar) => useBatalhaDBTStore.getState().tiroDeCanhao(sceneKey, tokenId, gastar),
+  // A linha sai em nome do mestre (a jogadora não a desfaz), mas quem atirou foi ela: o Ctrl+Z dele não a tira.
+  tiroDeCanhao: (sceneKey, tokenId, gastar) => porCausaDoJogador(() => useBatalhaDBTStore.getState().tiroDeCanhao(sceneKey, tokenId, gastar)),
   registrarAjuste: (personagemId, antes, depois, autor) => useBatalhaDBTStore.getState().registrarAjuste(personagemId, antes, depois, autor),
   fichasLidas: (sceneKey) => useBatalhaDBTStore.getState().fichasLidas(sceneKey),
 }

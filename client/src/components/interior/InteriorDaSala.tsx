@@ -1,10 +1,11 @@
-import { useDeferredValue, useId, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useId, useMemo, useState } from 'react'
 import { trocarOsMoveis, type CitadoQueFicou } from '../../regras/interior/citados'
 import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import { comodosDoLugar, type LugarDosComodos } from '../../regras/interior/planta/comodosAchados'
 import { contarMudancas } from '../../regras/interior/planta/oQueOMestreMudou'
 import { paredesDoMestre, temParedeDoMestre } from '../../regras/interior/planta/paredesDoMestre'
 import { useMapStore } from '../../stores/mapStore'
+import { usePrediosNoEditor } from '../../stores/prediosNoEditor'
 import { MotivoDeEstarParado } from '../controleParado/ControleParado'
 import { listasDeFora } from './apoioDaEscolha'
 import { AvisoDosCitados } from './AvisoDosCitados'
@@ -62,6 +63,12 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   const idDoMotivo = useId()
   const idDoParado = useId()
   const idDeUmaSo = useId()
+  // PRÉDIO POR FORA: a fachada cobriria os móveis e as paredes que ele vai escolher. Fica ligado ao fechar: é o que ele acabou de pôr.
+  const ehPredio = regions.find((r) => r.id === salaId)?.room?.predio !== undefined
+  const escolhendo = aberta !== 'nada'
+  useEffect(() => {
+    if (escolhendo && ehPredio) usePrediosNoEditor.getState().mudarVerDentro(salaId, true)
+  }, [escolhendo, ehPredio, salaId])
   // O mapa entra pelas referências da casa: a ficha que anda não refaz a conta.
   const botao = useMemo(() => {
     const { epoca, padrao } = escolhaLembrada()

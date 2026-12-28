@@ -4,7 +4,7 @@ import type { MapData, Prop } from '../../types/map'
 
 const LIGADA = 'jogando'
 
-/** O objeto tem o desenho aceso: as máquinas, a ilha e o painel de keno; o balcão, não. */
+/** O objeto tem o desenho aceso: as máquinas, a ilha, o painel de keno e o globo de bingo; o balcão, não. */
 const acende = ({ mobilia }: Prop): boolean => {
   const peca = pecaDoObjeto(mobilia)
   return peca !== null && peca !== 'balcao'
@@ -24,5 +24,8 @@ export function lugarDaFesta(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height'>, c
 /** O mapa com as máquinas em que alguém joga acesas; nenhuma = o MESMO mapa. */
 export function mapaComMaquinasAcesas(map: MapData, acesas: ReadonlySet<string>): MapData {
   if (acesas.size === 0 || !map.props.some((prop) => acesas.has(prop.id) && acende(prop))) return map
-  return { ...map, props: map.props.map((prop) => (acesas.has(prop.id) && acende(prop) ? { ...prop, mobiliaVersao: LIGADA } : prop)) }
+  // O painel de números do salão não tem jogo próprio: ele mostra as bolas do globo, e acende com ele.
+  const comBingo = map.props.some(({ id, mobilia }) => acesas.has(id) && pecaDoObjeto(mobilia) === 'bingo')
+  const acesa = (prop: Prop): boolean => (acesas.has(prop.id) && acende(prop)) || (comBingo && prop.mobilia === 'painelDeBingo')
+  return { ...map, props: map.props.map((prop) => (acesa(prop) ? { ...prop, mobiliaVersao: LIGADA } : prop)) }
 }

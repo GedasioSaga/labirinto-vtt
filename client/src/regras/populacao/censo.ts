@@ -34,6 +34,7 @@ import {
 } from '../../types/populacao'
 import { populacaoDoArquivo } from './leitor'
 import { NOMES_DELA, NOMES_DELE, RUAS_DO_USO, SOBRENOMES, TRACOS } from './nomesDoCenso'
+import { oficioNoGenero } from './oficioNoGenero'
 import { oficiosDoUso, pesoDaZona } from './zonas'
 
 /** Os números do sorteio da pessoa, os do protótipo. Mudar um troca o rosto de quem o grupo já viu. */
@@ -125,7 +126,7 @@ export function pessoaDoCenso(cidade: CidadeDoCenso, zona: Pick<Zona, 'id' | 'us
   const primeiro = um((dela ? NOMES_DELA : NOMES_DELE)[cidade.epoca], r)
   const sobrenome = um(SOBRENOMES[cidade.epoca], r)
   const idade = IDADE_MINIMA + Math.floor(r() * FAIXA_DE_IDADE)
-  const oficioSorteado = um(oficiosDoUso(zona.uso, cidade.epoca), r)
+  const oficioSorteado = oficioNoGenero(um(oficiosDoUso(zona.uso, cidade.epoca), r), dela)
   const rua = um(RUAS_DO_USO[zona.uso][cidade.epoca], r)
   const numero = 1 + Math.floor(r() * Math.min(NUMEROS_DA_RUA, Math.max(NUMEROS_MINIMOS_DA_RUA, zona.moradores)))
   const traco = um(TRACOS, r)
@@ -230,6 +231,7 @@ function salvarZona(z: Zona): Zona {
   if (z.senta !== undefined) zona.senta = { ligado: z.senta.ligado, chance: z.senta.chance, quantos: z.senta.quantos, minS: z.senta.minS, maxS: z.senta.maxS }
   if (z.susto !== undefined) zona.susto = { ligado: z.susto.ligado, volta: z.susto.volta }
   if (z.balanco !== undefined) zona.balanco = { ligado: z.balanco.ligado, forca: z.balanco.forca }
+  if (z.passagem !== undefined) zona.passagem = { ligada: z.passagem.ligada, chance: z.passagem.chance }
   return zona
 }
 

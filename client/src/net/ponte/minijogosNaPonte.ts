@@ -53,8 +53,6 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
   let lastJogosDeMesaKey = JSON.stringify(SEM_JOGOS_DE_MESA)
   /** JOGOS DE MESA: acorda a sessão na hora em que um robô joga. Sem robô com o que fazer, não há relógio. */
   let relogioDosRobos: ReturnType<typeof setTimeout> | null = null
-  /** KENO: acorda a sessão na hora em que uma rodada fecha ou acaba. Sem rodada aberta, não há relógio. */
-  let relogioDoKeno: ReturnType<typeof setTimeout> | null = null
 
   /** DANÇA: o painel do mestre só ouve quando algo mudou (o placar ao vivo muda a cada lote). */
   const notifyDancaIfChanged = () => {
@@ -79,7 +77,7 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
 
   /** CASSINO: muda nos mesmos momentos da pesca (mensagem, queda, expulsão e sala fechada), e vai junto dela. */
   const notifyCassinoIfChanged = () => {
-    acordarOKeno()
+    for (const { acordar } of relogiosDasRodadas) acordar()
     const pecas = lerSessao()?.cassino() ?? []
     const key = JSON.stringify(pecas)
     if (key === lastCassinoKey) return
@@ -87,26 +85,38 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     deps.onCassinoChange?.(pecas)
   }
 
-  const pararOKeno = () => {
-    if (relogioDoKeno !== null) clearTimeout(relogioDoKeno)
-    relogioDoKeno = null
-  }
-
-  /** Depois de cada mudança nas peças, o relógio vale para a rodada que tem o que fazer primeiro. */
-  const acordarOKeno = () => {
-    pararOKeno()
-    const espera = lerSessao()?.esperaDoKeno() ?? null
-    if (espera === null) return
-    relogioDoKeno = setTimeout(() => {
-      relogioDoKeno = null
+  /**
+   * AS RODADAS DO CASSINO: acorda a sessão na hora em que a rodada tem o que fazer (a venda fecha, a bola sai, o resultado
+   * acaba). Depois de cada mudança nas peças a hora é outra. Sem rodada aberta, não há relógio.
+   */
+  const relogioDaRodada = (quando: (session: HostSession) => number | null, passo: (session: HostSession) => HostResult) => {
+    let relogio: ReturnType<typeof setTimeout> | null = null
+    const parar = () => {
+      if (relogio !== null) clearTimeout(relogio)
+      relogio = null
+    }
+    const acordar = () => {
+      parar()
       const session = lerSessao()
-      if (session === null) return
-      const result = session.passoDoKeno(world())
-      if (result.applyItems === undefined) void dispatch(result)
-      else if (completeItems(result, result.applyItems) && result.festaDoCassino !== undefined) deps.onFestaDoCassino?.(result.festaDoCassino)
-      notifyCassinoIfChanged()
-    }, espera)
+      const espera = session === null ? null : quando(session)
+      if (espera === null) return
+      relogio = setTimeout(() => {
+        relogio = null
+        const agora = lerSessao()
+        if (agora === null) return
+        const result = passo(agora)
+        if (result.applyItems === undefined) void dispatch(result)
+        // O mapa que não aceitou desfez a rodada: não há o que festejar.
+        if ((result.applyItems === undefined || completeItems(result, result.applyItems)) && result.festaDoCassino !== undefined) deps.onFestaDoCassino?.(result.festaDoCassino)
+        notifyCassinoIfChanged()
+      }, espera)
+    }
+    return { acordar, parar }
   }
+  const relogiosDasRodadas = [
+    relogioDaRodada((session) => session.esperaDoKeno(), (session) => session.passoDoKeno(world())),
+    relogioDaRodada((session) => session.esperaDoBingo(), (session) => session.passoDoBingo(world())),
+  ]
 
   const notifyPescaIfChanged = () => {
     notifyCassinoIfChanged()
@@ -379,10 +389,10 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     return result
   }
 
-  /** Fechar a sala: o relógio da alavanca, o dos robôs da mesa e o do keno param junto. */
+  /** Fechar a sala: o relógio da alavanca, o dos robôs da mesa e os das rodadas do cassino param junto. */
   const pararRepasseDaAlavanca = () => {
     pararOsRobos()
-    pararOKeno()
+    for (const { parar } of relogiosDasRodadas) parar()
     if (repasseDaAlavanca !== null) clearInterval(repasseDaAlavanca)
     repasseDaAlavanca = null
   }

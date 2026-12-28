@@ -5,13 +5,15 @@
  *
  * Nunca sai: o figurante em sala secreta fechada para ela, em zona oculta ativa (fora o que o pincel de
  * revelar mostra), embaixo de teto fechado, fora da visão dela agora, numa sala que a camada esconde dos
- * jogadores ou em outro piso; o de outra cena nem chega aqui (quem chama passa só a gente da cena dela).
+ * jogadores ou em outro piso (o da rua pintada também); o de outra cena nem chega aqui (quem chama passa só a gente da cena dela).
  * Nem o id verdadeiro, nem quantos figurantes a cena tem: a lista é a inteira já filtrada, em ordem de
  * número (que é sorteado), e a ordem do mestre não conta nada.
  *
  * Puro: o número de cada figurante à vista entra e sai (`NumerosDaGente`), e quem guarda é a sessão.
  */
 import type { MapData, RegionPoint } from '../../types/map'
+import type { AreaDeGente } from '../../types/mapa/vida'
+import { pisoDe } from '../pisoDaEntidade'
 import type { Figurante } from '../vida/tipos'
 import { aparenciaNoFio, CARAS_DO_FIGURANTE, DESENHO_PADRAO, type DesenhoDaArea } from '../vida/gente/aparencia'
 import { desenhoDasAreas } from '../vida/gente/lugar'
@@ -119,7 +121,7 @@ export function genteParaJogador(e: EntradaDaGenteParaJogador): GenteDaJogadora 
 /** O teste de "ela vê este figurante agora", com as contas do mapa feitas uma vez. */
 function figuranteAVista(e: EntradaDaGenteParaJogador): (f: Figurante) => boolean {
   const { mapa, vista } = e
-  const salaDaArea = new Map((mapa.gente ?? []).map((area) => [area.id, area.sala]))
+  const areas = new Map((mapa.gente ?? []).map((area) => [area.id, area]))
   const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(mapa))
   // A sala da área tem de estar no piso dela e numa camada que os jogadores veem.
   const salasVistas = new Set(mapa.regions.filter((r) => r.room !== undefined && camadas.jogadorVeItem('regiao', r)).map((r) => r.id))
@@ -130,9 +132,10 @@ function figuranteAVista(e: EntradaDaGenteParaJogador): (f: Figurante) => boolea
   const zonas = activeConcealZones(mapa)
     .filter((zona) => !e.zonaReveladaAEla(zona.id))
     .map((zona) => ({ points: zona.points, reveladas: unveiledCellsOf(zona) }))
+  // A rua pintada não tem Sala nem camada: vale o piso dela, e o resto (visão, teto, sala secreta, zona oculta) é igual.
+  const areaNoLugar = (area: AreaDeGente | undefined): boolean => area !== undefined && (area.mancha === undefined ? salasVistas.has(area.sala) : pisoDe(area.mancha) === piso)
   return (f) => {
-    const sala = salaDaArea.get(f.area)
-    if (f.morador !== undefined ? !moradorNoLugar(f) : sala === undefined || !salasVistas.has(sala)) return false
+    if (f.morador !== undefined ? !moradorNoLugar(f) : !areaNoLugar(areas.get(f.area))) return false
     const p: RegionPoint = { x: f.x, y: f.y }
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
     if (!vista.vision.some((anel) => anel.length >= 3 && dentroDoAnel(p, anel))) return false

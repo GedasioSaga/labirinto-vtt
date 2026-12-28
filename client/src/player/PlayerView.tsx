@@ -584,8 +584,10 @@ function PlayerViewDoCanvas({
         scene.sombras.destruir()
         scene.clarosDasJanelas.destruir()
         app.ticker.remove(tickPenumbra)
+        scene.escuroDeDentro.destruir()
         scene.penumbra?.destruir()
         for (const animador of [...scene.portasPorNo.todos(), ...scene.portasNoTelhadoPorNo.todos()]) animador.cancelar()
+        scene.predios.destruir()
         scene.telhados.destruir()
         // Antes do app.destroy: os gradientes de luz não são filhos da cena.
         for (const renderer of scene.luzesPorNo.todos()) renderer.destroy()

@@ -50,7 +50,7 @@ export const agoraNaFesta = (e: GenteDoEvento, moradores: number): string | null
 
 export const agoraNoToque = (e: EfeitoDoToque): string | null =>
   agora([
-    e.salas === 0 ? null : genteEm(e, 'nas salas das zonas'),
+    e.salas === 0 ? null : genteEm(e, 'nas zonas'),
     e.lojasFechadas === 0 ? null : quantos(e.lojasFechadas, 'loja fechada', 'lojas fechadas'),
     e.moradores === 0 ? null : `${quantos(e.moradores, 'morador', 'moradores')} em casa`,
   ])

@@ -1,3 +1,4 @@
+import { recursosDaVida, type LeitorDasVidas } from '../../regras/batalha/vidasNoRegistro'
 import { comandadaPeloMestre } from './condicoes'
 import type { MuralhaDaZona } from './combate'
 import type { Casa } from './area'
@@ -105,15 +106,17 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const personagensDisfarcados = new Set(disfarces.map((carta) => carta.personagemId))
   const nomes = trocaDeNomes(nomesDeTrabalho(cena, ctx), ctx.tokensNoRecorte)
   const npcs = new Set(ctx.personagens.filter((personagem) => personagem.tipo === 'npc').map((personagem) => personagem.id))
+  // A linha que fala da FICHA (HP, SP) do aliado disfarçado não sai: só a de um aliado sai, e diria que ele é um.
+  const personagensVisiveis = new Set([...ctx.meusPersonagens, ...ctx.aliados].filter((personagemId) => !personagensDisfarcados.has(personagemId)))
   const registro = registroParaJogador(cena.registro, {
     playerId: ctx.playerId,
     minhaVez,
     tokensNoRecorte: new Set(ctx.tokensNoRecorte.keys()),
-    // A linha que fala da FICHA (HP, SP) do aliado disfarçado não sai: só a de um aliado sai, e diria que ele é um.
-    personagensVisiveis: new Set([...ctx.meusPersonagens, ...ctx.aliados].filter((personagemId) => !personagensDisfarcados.has(personagemId))),
+    personagensVisiveis,
     npcs,
     nomes,
     disfarcadas: new Set(disfarces.map((carta) => carta.tokenId)),
+    leitorDasVidas: leitorDasVidasDoJogador(turnos, ctx, personagensVisiveis, npcs),
   })
   const estado: EstadoParaJogador = {
     rodada: turnos.rodada,
@@ -166,6 +169,25 @@ export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador):
   const condicoesCriadas = criadasDoRecorte(cartas, ctx)
   if (condicoesCriadas.length > 0) estado.condicoesCriadas = condicoesCriadas
   return estado
+}
+
+/**
+ * De quem ele lê o HP antes e depois na linha do registro: a ficha dele e a de aliado que não é NPC, a mesma régua da
+ * linha "ficha" (`linhaVisivel`). Do NPC nunca, nem do que ele controla; do aliado disfarçado também não. O nome é o da
+ * ficha na tela dele, e a ficha que a tela dele não tem fica de fora.
+ */
+function leitorDasVidasDoJogador(turnos: TurnosDaCena, ctx: ContextoDoJogador, visiveis: ReadonlySet<string>, npcs: ReadonlySet<string>): LeitorDasVidas {
+  return {
+    recursos: recursosDaVida(ctx.sistema),
+    nomeDe: (personagemId) => {
+      if (!visiveis.has(personagemId) || npcs.has(personagemId)) return null
+      for (const carta of turnos.cartas) {
+        const naTela = carta.personagemId === personagemId && carta.bando === undefined ? ctx.tokensNoRecorte.get(carta.tokenId) : undefined
+        if (naTela !== undefined) return naTela
+      }
+      return null
+    },
+  }
 }
 
 /** L7 (MUR): Muralhas no fio (o teto das zonas da batalha). */

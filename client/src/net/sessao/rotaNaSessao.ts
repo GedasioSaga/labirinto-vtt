@@ -111,7 +111,7 @@ export interface ContextoDaRota {
   handleBolha: (clientId: string, msg: BolhaPlayerMessage, world: HostWorld) => HostResult
   handleAlavanca: (clientId: string, msg: AlavancaPlayerMessage, world: HostWorld) => HostResult
   handleAlquimia: (clientId: string, msg: AlquimiaPlayerMessage, world: HostWorld) => HostResult
-  cassinoNaSessao: Pick<CassinoNaSessao, 'handle' | 'handleKeno'>
+  cassinoNaSessao: Pick<CassinoNaSessao, 'handle' | 'handleKeno' | 'handleBingo'>
   handlePesca: (clientId: string, msg: PescaPlayerMessage, world: HostWorld) => HostResult
   handleObjeto: (clientId: string, msg: ObjetoPlayerMessage, world: HostWorld) => HostResult
   handleColheita: (clientId: string, msg: ColheitaPlayerMessage, world: HostWorld) => HostResult
@@ -367,6 +367,9 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'keno.tirar':
       case 'keno.vi':
         return cassinoNaSessao.handleKeno(clientId, msg, world)
+      case 'bingo.cartelas':
+      case 'bingo.gritar':
+        return cassinoNaSessao.handleBingo(clientId, msg, world)
       case 'pesca.pedir':
       case 'pesca.pronto':
       case 'pesca.vivo':

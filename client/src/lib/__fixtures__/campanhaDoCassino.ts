@@ -40,6 +40,12 @@ export const KENO_DO_SALAO: Desafio = {
   minigame: { ...cassinoDaPeca('keno'), fala: 'Façam suas apostas.', nivel: 'normal', apostaMinima: 10, premioItemId: 'bussola-antiga', som: 30, partes: { tremor: 50 } },
 }
 export const salaoComKeno = (): MapData => ({ ...salaoComPartesDaFesta(), props: [...salaoDeAntes().props, peca('o_keno', 'painelDeKeno', 704)], desafios: [MAQUINA_DOSADA, BALCAO_DO_SALAO, KENO_DO_SALAO] })
+/** O globo de bingo ligado, no salão que já tinha o keno: o mapa sobe para o formato 21. */
+export const BINGO_DO_SALAO: Desafio = {
+  ...novaPecaDoCassino('d_bingo', 'o_bingo', 'bingo'),
+  minigame: { ...cassinoDaPeca('bingo'), fala: 'Quem dá mais por uma cartela?', nivel: 'amigavel', apostaMinima: 5, premioItemId: 'bussola-antiga', bingo: { sala: 36, cantador: 'mestre', ritmo: 'calmo', mostraFaltas: true, castigo: 6 } },
+}
+export const salaoComBingo = (): MapData => ({ ...salaoComKeno(), props: [...salaoComKeno().props, peca('o_bingo', 'globoDeBingo', 832)], desafios: [...(salaoComKeno().desafios ?? []), BINGO_DO_SALAO] })
 export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640 }
 export const salaoComTudo = (): MapData => ({
   ...salaoComPartesDaFesta(),

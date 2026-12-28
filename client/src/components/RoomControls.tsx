@@ -22,6 +22,8 @@ import { FichaLembrada, type FichaLembradaProps } from './livro/FichaLembrada'
 import { IconeDoLivro } from './livro/icones'
 import { InteriorDaSala } from './interior/InteriorDaSala'
 import { TITULO as TITULO_DO_INTERIOR } from './interior/rotulosDoInterior'
+import { PredioDaSala, useResumoDoPredio } from './predio/PredioDaSala'
+import { TITULO as TITULO_DO_PREDIO } from './predio/rotulosDoPredio'
 import './RoomControls.css'
 
 /** Passo dos botões do painel: deitar ou pôr em pé, o giro que mais se faz num mapa de masmorra. */
@@ -594,6 +596,7 @@ export function RoomControls({
   // pílula, sem passar pelo App. Só com a obra ligada: desligada, ela nem é desenhada.
   const chamine = useMapStore((state) => salaId !== undefined && state.map.regions.find((r) => r.id === salaId)?.room?.chamine === true)
   const mostraChamine = salaId !== undefined && meioTermoLigado()
+  const resumoDoPredio = useResumoDoPredio(salaId)
   const estiloProprio = useEstiloProprioDaSala(salaId, labelStyle)
   const baseId = useId()
   const roofHintId = `${baseId}-roof-hint`
@@ -802,6 +805,12 @@ export function RoomControls({
         )}
 
         {salaId !== undefined && <FichaDaSalaLembrada id="interior" titulo={TITULO_DO_INTERIOR} icone="mesa" padrao><InteriorDaSala key={salaId} salaId={salaId} /></FichaDaSalaLembrada>}
+
+        {salaId !== undefined && (
+          <FichaDaSalaLembrada id="predio" titulo={TITULO_DO_PREDIO} icone="casa" padrao={false} resumo={resumoDoPredio}>
+            <PredioDaSala key={salaId} salaId={salaId} />
+          </FichaDaSalaLembrada>
+        )}
 
         {gente !== undefined && (
           <FichaDaSalaLembrada id="gente" titulo="Gente de fundo" icone="grupo" padrao={false} resumo={resumoDaGente}>

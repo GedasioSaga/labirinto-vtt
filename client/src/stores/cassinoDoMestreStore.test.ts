@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { BingoAoVivo } from '../net/bingoNoHost'
 import type { CassinoAoVivo } from '../net/cassinoNoHost'
 import { premioNoAr } from '../regras/cassino/fichas'
 import { maquinasAcesas, useCassinoDoMestreStore } from './cassinoDoMestreStore'
+import { useToastStore } from './toastStore'
 
 /** O MESTRE LÊ JUNTO COM ELA: o prêmio entra no mapa na puxada, e o painel só o conta quando os rolos dela já pararam. */
 
@@ -39,4 +41,23 @@ it('se o mapa não aceitou a puxada, nada fica escondido', () => {
   expect(guardado()).toBe(50)
   desistir()
   expect(guardado()).toBe(0)
+})
+
+it('"Eu canto": a venda do bingo fechou, e o mestre é avisado uma vez, a não ser que já esteja sentado no globo', () => {
+  const globo = (rodada: string, mais: Partial<BingoAoVivo> = {}, sairam: number[] = []): CassinoAoVivo => ({
+    ...MESA, pinId: 'b1', bingo: { confirmou: true, sentado: false, mesa: { rodada, fase: 'cantando', naMesa: 1, prontos: 1, preco: 1, vale: { linha: 4, bingo: 12 }, premio: 'linha', sairam, ganhou: {} }, ...mais },
+  })
+  const avisos = () => useToastStore.getState().toasts.map(({ text }) => text)
+  loja().trocar([globo('r1')])
+  expect(avisos(), 'a máquina canta').toEqual([])
+  loja().trocar([])
+  loja().trocar([globo('r2', { cantaDesde: 1 }), { ...globo('r2', { cantaDesde: 1 }), sessao: 's2', playerId: 'q' }])
+  expect(avisos()).toEqual(['Bingo: a venda fechou, e é você quem canta. O botão está no painel do globo.'])
+  useToastStore.setState({ toasts: [] })
+  loja().trocar([globo('r2')])
+  loja().trocar([globo('r2', { cantaDesde: 2 }, [7])])
+  expect(avisos(), 'a mesma rodada, depois da pausa e da primeira bola').toEqual([])
+  loja().trocar([])
+  loja().trocar([globo('r3', { cantaDesde: 3, sentado: true })])
+  expect(avisos()).toEqual([])
 })

@@ -14,6 +14,7 @@ import type { IdDoJogo } from '../../lib/jogosDeMesa'
 import type { AlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import type { CassinoPlayerMessage } from '../protocoloDoCassino'
 import type { KenoPlayerMessage } from '../protocoloDoKeno'
+import type { BingoPlayerMessage } from '../protocoloDoBingo'
 import type { PescaPlayerMessage } from '../protocoloDaPesca'
 import type { ObjetoPlayerMessage } from '../protocoloDoObjeto'
 import type { PuzzlePlayerMessage } from '../protocoloDoPuzzle'
@@ -872,6 +873,8 @@ export type PlayerMessage =
   | CassinoPlayerMessage
   // KENO: confirmar a cartela, tirar e "já vi o sorteio" (`protocoloDoKeno.ts`).
   | KenoPlayerMessage
+  // BINGO: pedir, trocar e devolver cartelas, e o grito (`protocoloDoBingo.ts`).
+  | BingoPlayerMessage
   // MINIGAME DE PESCA: pedir, pronto, vivo, lance e cesto (`protocoloDaPesca.ts`).
   | PescaPlayerMessage
   // BAÚ, CAIXA E BARRIL: abrir e venceu (`protocoloDoObjeto.ts`).

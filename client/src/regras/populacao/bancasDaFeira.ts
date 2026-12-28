@@ -12,12 +12,13 @@ import { casinhaDe, comodoFechado, type EspacoDoPiso, espacoDoPiso } from '../mo
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
 import type { ZonasDaCampanha } from './efetivo'
 import { bancasPorSala, USO_DA_FEIRA } from './eventos'
+import { areaDaRua } from './rua/ruaViva'
 
 /*
  * AS BANCAS DA FEIRA (Cidade viva, parte 2, B8, 27/12/2026): com a feira ligada, cada Sala do Comércio ganha umas barracas em fileira; ao
  * desligar, elas saem. São objetos de verdade do mapa (`MapData.props`), e `MapData.bancasDaFeira` guarda só quais são da feira. Dentro de
  * casa e de loja, nunca: no Mercado que tem lojinhas feitas de paredes, elas ficam do lado de fora das paredes. A cama ou o balcão que ninguém
- * usa não conta. Sem um vão livre, nenhuma. Puro: quem aplica nas cenas, fora do Ctrl+Z, é `stores/bancasDaFeira.ts`.
+ * usa não conta. Sem um vão livre, nenhuma. A rua pintada do Comércio (B5) também ganha as dela, nas casas da rua. Puro: quem aplica nas cenas, fora do Ctrl+Z, é `stores/bancasDaFeira.ts`.
  */
 
 /** As que se revezam na fileira. São peças do catálogo que "atendem" (`lib/vida/jeitos/moveis.ts`), então a gente faz fila nelas. */
@@ -73,6 +74,9 @@ function salasComLoja(map: MapData): ReadonlySet<string> {
   return new Set(moradiaDaCena(map).lojas.flatMap(({ lugar }) => (lugar?.partes ?? []).flatMap((p) => (p.tipo === 'sala' ? p.salas.map((s) => s.id) : []))))
 }
 
+/** A Sala existe no mapa, ou é uma rua pintada. */
+const temOLugar = (map: MapData, id: string): boolean => map.regions.some((r) => r.id === id) || areaDaRua(map, id) !== null
+
 /** Quantas bancas a feira quer em cada Sala agora. A casa com moradores e a loja aberta ficam fora: nelas já mora ou trabalha alguém. */
 export function bancasPedidas(map: MapData, zonas: ZonasDaCampanha): ReadonlyMap<string, number> {
   const pedidas = new Map<string, number>()
@@ -81,7 +85,7 @@ export function bancasPedidas(map: MapData, zonas: ZonasDaCampanha): ReadonlyMap
     const achada = area.zona === undefined ? undefined : zonas.get(area.zona)
     if (achada?.emEvento === undefined || achada.zona.uso !== USO_DA_FEIRA) continue
     const quantas = bancasPorSala(achada.emEvento)
-    if (quantas > 0 && map.regions.some((r) => r.id === area.sala)) pedidas.set(area.sala, quantas)
+    if (quantas > 0 && temOLugar(map, area.sala)) pedidas.set(area.sala, quantas)
   }
   if (pedidas.size === 0) return pedidas
   const naRua = ruaDaCena(map)
@@ -127,10 +131,11 @@ function ocupado(map: MapData, sala: SalaDaVida): (c: Caixa) => boolean {
   const { points } = sala.sala
   const trechos = [
     ...[...doPiso.walls, ...sala.barreiras].map((w) => ({ a: { x: w.x1, y: w.y1 }, b: { x: w.x2, y: w.y2 } })),
-    ...points.flatMap((a, i) => {
+    // A beira da rua são as casas dela (`vaoNaRua`), e não a caixa.
+    ...(sala.rua !== undefined ? [] : points.flatMap((a, i) => {
       const b = points[(i + 1) % points.length]
       return b === undefined ? [] : [{ a, b }]
-    }),
+    })),
   ]
   const caixas: Caixa[] = [
     ...doPiso.props.filter((p) => p.mobilia === undefined || !ehRenteAoPiso(p.mobilia)).map(caixaDoObjeto),
@@ -143,6 +148,13 @@ function ocupado(map: MapData, sala: SalaDaVida): (c: Caixa) => boolean {
     trechos.some(({ a, b }) => trechoNaCaixa(a, b, c)) ||
     caixas.some((o) => seTocam(o, c)) ||
     (aguas.length > 0 && [c.x1, (c.x1 + c.x2) / 2, c.x2].some((x) => [c.y1, (c.y1 + c.y2) / 2, c.y2].some((y) => aguaNoPonto(aguas, map.grid, x, y) !== null)))
+}
+
+/** O vão está todo em casas da rua: um ponto por meia casa. */
+function vaoNaRua(sala: SalaDaVida, { x1, y1, x2, y2 }: Caixa): boolean {
+  const meia = sala.grid / 2
+  for (let y = y1 + meia / 2; y < y2; y += meia) for (let x = x1 + meia / 2; x < x2; x += meia) if (!dentroDaSala(sala, { x, y })) return false
+  return true
 }
 
 /**
@@ -160,16 +172,19 @@ function fileira(map: MapData, sala: SalaDaVida, tapado: (c: Caixa) => boolean, 
   const [y1, y2] = [Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.y))]
   const meio = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 }
   const lugares: { x: number; frente: number; longe: number }[] = []
+  const noLugar = (x: number, frente: number): boolean => sala.rua === undefined || dentroDaSala(sala, { x: x + largura / 2, y: frente - fundo / 2 })
   // As bancas caem nas casas da grade, como as que o mestre põe.
   for (let x = Math.ceil(x1 / g) * g + volta; x + largura + volta <= x2; x += g) {
     for (let frente = Math.ceil(y1 / g) * g + volta + fundo; frente + LIVRE_NA_FRENTE_CASAS * g <= y2; frente += g) {
-      lugares.push({ x, frente, longe: Math.hypot(x + largura / 2 - meio.x, frente - fundo / 2 - meio.y) })
+      // A caixa da rua comprida é quase toda de fora: sem este corte, os lugares tentados acabavam antes de chegar nela.
+      if (noLugar(x, frente)) lugares.push({ x, frente, longe: Math.hypot(x + largura / 2 - meio.x, frente - fundo / 2 - meio.y) })
     }
   }
   lugares.sort((a, b) => a.longe - b.longe || a.frente - b.frente || a.x - b.x)
   const livre = lugares.slice(0, LUGARES_TENTADOS).find(({ x, frente }) => {
     const centro = { x: x + largura / 2, y: frente - fundo / 2 }
     const vao = { x1: x - volta, y1: frente - fundo - volta, x2: x + largura + volta, y2: frente + LIVRE_NA_FRENTE_CASAS * g }
+    if (sala.rua !== undefined) return vaoNaRua(sala, vao) && !tapado(vao)
     // Nenhuma parede corta o vão, então o meio dele diz se todo ele está na rua.
     return dentroDaSala(sala, centro) && !tapado(vao) && salaOnde(map, centro, sala.piso) === sala.sala.id && (naRua === null || naRua(sala.piso, centro.x, centro.y))
   })
@@ -241,7 +256,7 @@ function semAsBancasDe(map: MapData, salas: ReadonlySet<string>): MapData {
 /** O mapa com a mudança. Serve também aos mapas do Ctrl+Z: a Sala que não existe neles não ganha banca, e a que já as tem não as repete. */
 export function comMudancaDasBancas(map: MapData, { tira, poe }: MudancaDasBancas): MapData {
   const limpo = semAsBancasDe(map, new Set(tira))
-  const novas = poe.filter(({ sala }) => limpo.regions.some((r) => r.id === sala) && limpo.bancasDaFeira?.some((b) => b.sala === sala) !== true)
+  const novas = poe.filter(({ sala }) => temOLugar(limpo, sala) && limpo.bancasDaFeira?.some((b) => b.sala === sala) !== true)
   if (novas.length === 0) return limpo
   return {
     ...limpo,

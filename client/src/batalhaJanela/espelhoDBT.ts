@@ -21,6 +21,7 @@ import { ladosDaBatalhaDBT } from '../components/dbt/batalha/OrdemDoMestreDBT'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../stores/adventureStore'
 import { useBatalhaDBTStore, type CenaDBT } from '../stores/batalhaDBTStore'
 import { sistemaPorId, useRpgStore } from '../stores/rpgStore'
+import { proximoCtrlZ } from './ctrlZDaBatalha'
 import { escolherItemDaCarta, itensNoEspelho } from './menuDaCartaNoEspelho'
 import type { AlvoNoEspelho, CartaNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, LinhaNoEspelho, PedidoDaMesa, PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, VezNoEspelho } from './tipos'
 
@@ -241,6 +242,7 @@ export function espelhoDBT(sceneKey: string): EspelhoDaBatalha | null {
     pendentes: pendentesDe(cena, fichas),
     registro,
     desfazer: ultima === null ? null : { linhaId: ultima.id, texto: ultima.texto },
+    ctrlZ: proximoCtrlZ(sceneKey),
     podePassar: combate && vez !== null,
     avisoDoEncerrar: cena.opcoes.exaustao
       ? 'Encerrar aplica a exaustão do fim pela tabela padrão de cada ficha. Para revisar a tabela antes, encerre pelo livro.'

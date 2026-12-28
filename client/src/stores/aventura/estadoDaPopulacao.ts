@@ -14,7 +14,7 @@
  * passo. A sessão que sobe ao abrir a sala fica fora dele.
  */
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from '../../types/mapa/genteDeFundo'
+import type { FazerDaGente, GenteNaHora, PassagemDaGente, SentaDaGente, SustoDaGente } from '../../types/mapa/genteDeFundo'
 import type { BalancoDaGente } from '../../types/mapa/vida'
 import type { PopulacaoDaCampanha, UsoDaZona } from '../../types/populacao'
 import type { EnderecoDaPessoa, ResultadoDaConsulta } from '../../regras/populacao/censo'
@@ -65,7 +65,7 @@ export interface ZonaNova {
 
 /**
  * O que muda numa zona; ausente = fica. `porHora: null` volta à % do uso. Os moradores nunca mudam aqui. A gente da
- * zona (parte 6, fatia b): `fazer: null` volta ao do uso; `lotacao`, `ligada`, `senta`, `susto` e `balanco` em `null`
+ * zona (parte 6, fatia b): `fazer: null` volta ao do uso; `lotacao`, `ligada`, `senta`, `susto`, `balanco` e `passagem` em `null`
  * voltam ao de cada sala. Os números passam pelos limites de `regras/populacao/genteDaZona.ts`.
  */
 export interface MudancaDaZona {
@@ -78,6 +78,7 @@ export interface MudancaDaZona {
   ligada?: boolean | null
   senta?: SentaDaGente | null
   susto?: SustoDaGente | null
+  passagem?: PassagemDaGente | null
   balanco?: BalancoDaGente | null
 }
 

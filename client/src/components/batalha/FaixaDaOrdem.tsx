@@ -3,7 +3,9 @@ import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
 import { CartaDaOrdem } from './CartaDaOrdem'
 import type { DadosDaCarta, DadosDaFaixa, LinhaNaTela } from './dadosDaFaixa'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from './MenuDaCarta'
+import { useRegistroAberto } from './registroAberto'
 import { RegistroDaBatalha } from './RegistroDaBatalha'
+import { RegistroFixo } from './RegistroFixo'
 import { RegrasDoCampoDialog } from './RegrasDoCampoDialog'
 import { movimentoReduzido } from '../../lib/movimento'
 import './batalha.css'
@@ -12,7 +14,8 @@ import './batalha.css'
  * A FAIXA DA ORDEM DOS TURNOS (F1, seção 4 do plano; o `.ordem` do protótipo
  * aprovado): as cartas na ordem, com VEZ e A SEGUIR, e à direita o quadro
  * "Rodada R · Turno N/M", de quem é a vez e o "Depois". Em cima, "Regras do
- * campo" e "Registro", iguais para o mestre e o jogador.
+ * campo" e "Registro", iguais para o mestre e o jogador. O registro abre num
+ * painel fixo na lateral direita (`RegistroFixo`), irmão da faixa.
  *
  * O MESTRE arrasta as cartas (Pointer Events: os vizinhos abrem espaço e o
  * traço mostra onde ela cai durante a pausa antes de soltar), move com
@@ -62,6 +65,10 @@ export interface FaixaDaOrdemProps {
   desenho?: 'mesa' | 'jogador'
   /** Só no desenho `jogador`: o dano que está chegando em cada ficha (pedido de reação), por `tokenId`. */
   perdas?: ReadonlyMap<string, number>
+  /** Onde o painel do registro mora: ausente = preso na lateral da janela; `null` = o lugar ainda não existe; elemento = dentro dele (a coluna da Arena). */
+  lugarDoRegistro?: HTMLElement | null
+  /** Mestre: o que o Ctrl+Z desfaz agora, a frase inteira, no alto do painel do registro. */
+  ctrlZ?: string | null
 }
 
 /** Só no desenho `jogador`: quantas linhas o nome pode tomar antes do "…". */
@@ -160,7 +167,7 @@ function moverVoltando(el: HTMLElement, dx: number): void {
   el.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: VOLTA_MS, easing: CURVA_DA_VOLTA })
 }
 
-export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, abrePerfil, onPassarVez, passandoVez, travaDoPassar = null, regras, registro, onDesfazer, pendentes, className, onSelo, onApontar, desenho = 'mesa', perdas }: FaixaDaOrdemProps) {
+export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil, abrePerfil, onPassarVez, passandoVez, travaDoPassar = null, regras, registro, onDesfazer, pendentes, className, onSelo, onApontar, desenho = 'mesa', perdas, lugarDoRegistro, ctrlZ }: FaixaDaOrdemProps) {
   const doMestre = papel === 'mestre'
   const doJogador = desenho === 'jogador'
   const arrasta = doMestre && onMover !== undefined
@@ -174,7 +181,7 @@ export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil
   const cliqueEngolido = useRef(false)
   const [menu, setMenu] = useState<{ cartaId: string; ancora: HTMLElement } | null>(null)
   const [regrasAbertas, setRegrasAbertas] = useState(false)
-  const [registroAberto, setRegistroAberto] = useState(false)
+  const [registroAberto, trocarRegistro] = useRegistroAberto()
 
   // FLIP: onde cada carta estava no último desenho (ou onde ela foi solta).
   const ordem = dados.cartas.map((carta) => carta.id).join('|')
@@ -441,181 +448,183 @@ export function FaixaDaOrdem({ papel, dados, onMover, menuDaCarta, onAbrirPerfil
   const classes = ['bt-faixa', doJogador ? 'bt-faixa--jogador' : null, className].filter(Boolean).join(' ')
 
   return (
-    <section ref={secao} className={classes} aria-labelledby={tituloId}>
-      <div className="bt-faixa__esq">
-        {doJogador ? (
-          <div className="bt-faixa__cab">
-            <h2 className="bt-faixa__titulo" id={tituloId}>
-              <span className="bt-faixa__rodada">Rodada {dados.rodada}</span>
-              {estado !== null && (
-                <span className="bt-faixa__estado" data-tom={estado.tom}>
-                  {estado.texto}
-                </span>
+    <>
+      <section ref={secao} className={classes} aria-labelledby={tituloId}>
+        <div className="bt-faixa__esq">
+          {doJogador ? (
+            <div className="bt-faixa__cab">
+              <h2 className="bt-faixa__titulo" id={tituloId}>
+                <span className="bt-faixa__rodada">Rodada {dados.rodada}</span>
+                {estado !== null && (
+                  <span className="bt-faixa__estado" data-tom={estado.tom}>
+                    {estado.texto}
+                  </span>
+                )}
+              </h2>
+              {equipes.length > 0 && (
+                <ul className="bt-faixa__lados" aria-label="Equipes">
+                  {equipes.map((equipe) => (
+                    <li key={equipe.nome} className="bt-faixa__lado" style={{ '--lado': equipe.cor } as CSSProperties}>
+                      <i aria-hidden="true" />
+                      {equipe.nome}
+                    </li>
+                  ))}
+                </ul>
               )}
-            </h2>
-            {equipes.length > 0 && (
-              <ul className="bt-faixa__lados" aria-label="Equipes">
-                {equipes.map((equipe) => (
-                  <li key={equipe.nome} className="bt-faixa__lado" style={{ '--lado': equipe.cor } as CSSProperties}>
-                    <i aria-hidden="true" />
-                    {equipe.nome}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="bt-faixa__acoes">
-              <button type="button" className="bt-faixa__acao" aria-haspopup="dialog" onClick={() => setRegrasAbertas(true)}>
-                <IconeDoLivro />
+              <div className="bt-faixa__acoes">
+                <button type="button" className="bt-faixa__acao" aria-haspopup="dialog" onClick={() => setRegrasAbertas(true)}>
+                  <IconeDoLivro />
+                  Regras do campo
+                </button>
+                <button type="button" className="bt-faixa__acao" aria-expanded={registroAberto} aria-controls={registroId} onClick={trocarRegistro}>
+                  <IconeDaLista />
+                  Registro
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="bt-faixa__cab">
+              <h2 className="bt-faixa__titulo" id={tituloId}>
+                Ordem dos turnos ({dados.cartas.length})
+              </h2>
+              <button type="button" className="bt-botao bt-botao--p" aria-haspopup="dialog" onClick={() => setRegrasAbertas(true)}>
                 Regras do campo
               </button>
-              <button type="button" className="bt-faixa__acao" aria-expanded={registroAberto} aria-controls={registroId} onClick={() => setRegistroAberto((aberto) => !aberto)}>
-                <IconeDaLista />
+              <button
+                type="button"
+                className="bt-botao bt-botao--p"
+                aria-expanded={registroAberto}
+                aria-controls={registroId}
+                onClick={trocarRegistro}
+              >
                 Registro
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="bt-faixa__cab">
-            <h2 className="bt-faixa__titulo" id={tituloId}>
-              Ordem dos turnos ({dados.cartas.length})
-            </h2>
-            <button type="button" className="bt-botao bt-botao--p" aria-haspopup="dialog" onClick={() => setRegrasAbertas(true)}>
-              Regras do campo
-            </button>
-            <button
-              type="button"
-              className="bt-botao bt-botao--p"
-              aria-expanded={registroAberto}
-              aria-controls={registroId}
-              onClick={() => setRegistroAberto((aberto) => !aberto)}
-            >
-              Registro
-            </button>
-          </div>
-        )}
-        {dados.cartas.length === 0 ? (
-          <p className="bt-faixa__vazia">
-            {doMestre ? 'Ninguém na ordem. Inclua um combatente pelo painel da batalha, no livro da mesa.' : 'Nenhum combatente à sua vista.'}
-          </p>
-        ) : (
-          <div ref={caixa} className="bt-cartas-caixa">
-            <ol
-              ref={lista}
-              className="bt-cartas"
-              aria-label="Ordem dos turnos"
-              data-arrasta={arrasta ? 'sim' : 'nao'}
-              // Desenho `jogador`: compacta só como último recurso, quando nem a linha própria comporta as cartas (a tela do jogador decide, `data-aperto`).
-              data-compacta={!doJogador && totalDeCartas >= CARTAS_PARA_COMPACTAR ? 'sim' : undefined}
-              data-fora-esq={fora.esq > 0 ? 'sim' : undefined}
-              data-fora-dir={fora.dir > 0 ? 'sim' : undefined}
-              onPointerDown={aoApertar}
-              onPointerMove={aoMover}
-              onPointerUp={() => soltar(false)}
-              onPointerCancel={() => soltar(true)}
-              onLostPointerCapture={() => soltar(false)}
-              onKeyDown={teclar}
-              onMouseOver={
-                onApontar === undefined
-                  ? undefined
-                  : (evento) => {
-                      const cartaId = evento.target instanceof Element ? evento.target.closest<HTMLElement>('.bt-carta')?.dataset.id : undefined
-                      const carta = dados.cartas.find((candidata) => candidata.id === cartaId)
-                      // A carta do bando não é uma ficha só: não acende ninguém.
-                      onApontar(carta === undefined || carta.bando !== undefined ? null : carta.tokenId)
-                    }
-              }
-              onMouseLeave={onApontar === undefined ? undefined : () => onApontar(null)}
-            >
-              {dados.cartas.map((carta, indice) => {
-                const temMenu = comMenu(carta)
-                const clicavel = doMestre ? menuDaCarta !== undefined : temMenu || (onAbrirPerfil !== undefined && carta.personagemId !== null && (abrePerfil?.(carta) ?? true))
-                return (
-                  <CartaDaOrdem
-                    key={carta.id}
-                    carta={carta}
-                    posicao={indice + 1}
-                    vez={carta.id === dados.vez}
-                    proxima={carta.id === dados.proxima}
-                    doMestre={doMestre}
-                    rotuloDoClique={temMenu ? 'Abre o menu da carta' : carta.minha ? 'Abre a sua ficha' : 'Abre o perfil'}
-                    onClique={clicavel ? (evento) => clicar(carta, evento) : undefined}
-                    onMenuDeContexto={
-                      temMenu && clicavel
-                        ? (evento) => {
-                            evento.preventDefault()
-                            setMenu({ cartaId: carta.id, ancora: evento.currentTarget })
-                          }
-                        : undefined
-                    }
-                    menuAberto={temMenu && clicavel ? menu?.cartaId === carta.id : undefined}
-                    desenho={desenho}
-                    perda={doJogador ? (perdas?.get(carta.tokenId) ?? 0) : 0}
-                    rotuloDaVida={rotuloDaVida}
-                  />
-                )
-              })}
-            </ol>
-            {/* D6: a faixa não esconde carta sem avisar: quantas estão fora da vista, e o aviso rola até elas. */}
-            {fora.esq > 0 && (
-              <button type="button" className="bt-cartas__fora" data-lado="esq" aria-label={`${fora.esq} ${fora.esq === 1 ? 'carta' : 'cartas'} fora da vista à esquerda: mostrar`} onClick={() => rolarAsCartas(-1)}>
-                ‹ {fora.esq}
-              </button>
-            )}
-            {fora.dir > 0 && (
-              <button type="button" className="bt-cartas__fora" data-lado="dir" aria-label={`${fora.dir} ${fora.dir === 1 ? 'carta' : 'cartas'} fora da vista à direita: mostrar`} onClick={() => rolarAsCartas(1)}>
-                {fora.dir} ›
-              </button>
-            )}
-            <div ref={encaixe} className="bt-encaixe" data-ativo="nao" aria-hidden="true" />
-          </div>
-        )}
-        {arrasta && dados.cartas.length > 1 && <p className="bt-faixa__dica">Arraste uma carta para mudar a ordem · com a carta em foco, Alt + ← → move · clique abre o menu</p>}
-      </div>
-      {doJogador ? (
-        <span className="bt-sr" aria-live="polite">
-          {anuncio}
-        </span>
-      ) : (
-        <div className="bt-turno" style={estiloDoQuadro}>
-          <span className="bt-turno__rodada">Rodada {dados.rodada}</span>
-          <span className="bt-turno__num">
-            Turno {dados.turno.n}
-            <small>/{dados.turno.m}</small>
-          </span>
-          <span className="bt-turno__quem" data-fora={cartaDaVez === undefined ? 'sim' : 'nao'}>
-            ▸ {quem}
-          </span>
-          {travaDoPassar !== null ? (
-            <span className="bt-turno__depois" role="status">
-              {travaDoPassar.texto}
-            </span>
+          )}
+          {dados.cartas.length === 0 ? (
+            <p className="bt-faixa__vazia">
+              {doMestre ? 'Ninguém na ordem. Inclua um combatente pelo painel da batalha, no livro da mesa.' : 'Nenhum combatente à sua vista.'}
+            </p>
           ) : (
-            dados.depois !== null && <span className="bt-turno__depois">{dados.depois}</span>
+            <div ref={caixa} className="bt-cartas-caixa">
+              <ol
+                ref={lista}
+                className="bt-cartas"
+                aria-label="Ordem dos turnos"
+                data-arrasta={arrasta ? 'sim' : 'nao'}
+                // Desenho `jogador`: compacta só como último recurso, quando nem a linha própria comporta as cartas (a tela do jogador decide, `data-aperto`).
+                data-compacta={!doJogador && totalDeCartas >= CARTAS_PARA_COMPACTAR ? 'sim' : undefined}
+                data-fora-esq={fora.esq > 0 ? 'sim' : undefined}
+                data-fora-dir={fora.dir > 0 ? 'sim' : undefined}
+                onPointerDown={aoApertar}
+                onPointerMove={aoMover}
+                onPointerUp={() => soltar(false)}
+                onPointerCancel={() => soltar(true)}
+                onLostPointerCapture={() => soltar(false)}
+                onKeyDown={teclar}
+                onMouseOver={
+                  onApontar === undefined
+                    ? undefined
+                    : (evento) => {
+                        const cartaId = evento.target instanceof Element ? evento.target.closest<HTMLElement>('.bt-carta')?.dataset.id : undefined
+                        const carta = dados.cartas.find((candidata) => candidata.id === cartaId)
+                        // A carta do bando não é uma ficha só: não acende ninguém.
+                        onApontar(carta === undefined || carta.bando !== undefined ? null : carta.tokenId)
+                      }
+                }
+                onMouseLeave={onApontar === undefined ? undefined : () => onApontar(null)}
+              >
+                {dados.cartas.map((carta, indice) => {
+                  const temMenu = comMenu(carta)
+                  const clicavel = doMestre ? menuDaCarta !== undefined : temMenu || (onAbrirPerfil !== undefined && carta.personagemId !== null && (abrePerfil?.(carta) ?? true))
+                  return (
+                    <CartaDaOrdem
+                      key={carta.id}
+                      carta={carta}
+                      posicao={indice + 1}
+                      vez={carta.id === dados.vez}
+                      proxima={carta.id === dados.proxima}
+                      doMestre={doMestre}
+                      rotuloDoClique={temMenu ? 'Abre o menu da carta' : carta.minha ? 'Abre a sua ficha' : 'Abre o perfil'}
+                      onClique={clicavel ? (evento) => clicar(carta, evento) : undefined}
+                      onMenuDeContexto={
+                        temMenu && clicavel
+                          ? (evento) => {
+                              evento.preventDefault()
+                              setMenu({ cartaId: carta.id, ancora: evento.currentTarget })
+                            }
+                          : undefined
+                      }
+                      menuAberto={temMenu && clicavel ? menu?.cartaId === carta.id : undefined}
+                      desenho={desenho}
+                      perda={doJogador ? (perdas?.get(carta.tokenId) ?? 0) : 0}
+                      rotuloDaVida={rotuloDaVida}
+                    />
+                  )
+                })}
+              </ol>
+              {/* D6: a faixa não esconde carta sem avisar: quantas estão fora da vista, e o aviso rola até elas. */}
+              {fora.esq > 0 && (
+                <button type="button" className="bt-cartas__fora" data-lado="esq" aria-label={`${fora.esq} ${fora.esq === 1 ? 'carta' : 'cartas'} fora da vista à esquerda: mostrar`} onClick={() => rolarAsCartas(-1)}>
+                  ‹ {fora.esq}
+                </button>
+              )}
+              {fora.dir > 0 && (
+                <button type="button" className="bt-cartas__fora" data-lado="dir" aria-label={`${fora.dir} ${fora.dir === 1 ? 'carta' : 'cartas'} fora da vista à direita: mostrar`} onClick={() => rolarAsCartas(1)}>
+                  {fora.dir} ›
+                </button>
+              )}
+              <div ref={encaixe} className="bt-encaixe" data-ativo="nao" aria-hidden="true" />
+            </div>
           )}
-          {onPassarVez !== undefined && travaDoPassar?.onSeguir !== undefined && (
-            <button type="button" className="bt-botao bt-botao--p" title="Passa a valer o Passar a vez; o pedido fica de pé até ser respondido ou a rodada virar." onClick={travaDoPassar.onSeguir}>
-              Seguir sem esperar
-            </button>
-          )}
-          {onPassarVez !== undefined && (
-            <button type="button" className="bt-botao bt-botao--batalha" disabled={passandoVez === true || travaDoPassar !== null} title={travaDoPassar?.texto} onClick={onPassarVez}>
-              {passandoVez ? 'Passando…' : 'Passar a vez'}
-            </button>
-          )}
+          {arrasta && dados.cartas.length > 1 && <p className="bt-faixa__dica">Arraste uma carta para mudar a ordem · com a carta em foco, Alt + ← → move · clique abre o menu</p>}
+        </div>
+        {doJogador ? (
           <span className="bt-sr" aria-live="polite">
             {anuncio}
           </span>
-        </div>
-      )}
+        ) : (
+          <div className="bt-turno" style={estiloDoQuadro}>
+            <span className="bt-turno__rodada">Rodada {dados.rodada}</span>
+            <span className="bt-turno__num">
+              Turno {dados.turno.n}
+              <small>/{dados.turno.m}</small>
+            </span>
+            <span className="bt-turno__quem" data-fora={cartaDaVez === undefined ? 'sim' : 'nao'}>
+              ▸ {quem}
+            </span>
+            {travaDoPassar !== null ? (
+              <span className="bt-turno__depois" role="status">
+                {travaDoPassar.texto}
+              </span>
+            ) : (
+              dados.depois !== null && <span className="bt-turno__depois">{dados.depois}</span>
+            )}
+            {onPassarVez !== undefined && travaDoPassar?.onSeguir !== undefined && (
+              <button type="button" className="bt-botao bt-botao--p" title="Passa a valer o Passar a vez; o pedido fica de pé até ser respondido ou a rodada virar." onClick={travaDoPassar.onSeguir}>
+                Seguir sem esperar
+              </button>
+            )}
+            {onPassarVez !== undefined && (
+              <button type="button" className="bt-botao bt-botao--batalha" disabled={passandoVez === true || travaDoPassar !== null} title={travaDoPassar?.texto} onClick={onPassarVez}>
+                {passandoVez ? 'Passando…' : 'Passar a vez'}
+              </button>
+            )}
+            <span className="bt-sr" aria-live="polite">
+              {anuncio}
+            </span>
+          </div>
+        )}
+        {menu !== null && cartaDoMenu !== undefined && itensDoMenu.length > 0 && (
+          <MenuDaCarta ancora={menu.ancora} rotulo={`Carta de ${cartaDoMenu.nome}`} itens={itensDoMenu} onFechar={() => setMenu(null)} />
+        )}
+        {regrasAbertas && <RegrasDoCampoDialog regras={regras} doMestre={doMestre} onFechar={() => setRegrasAbertas(false)} />}
+      </section>
       {registroAberto && (
-        <div className="bt-faixa__registro" id={registroId}>
+        <RegistroFixo id={registroId} total={registro.length} faixa={secao} lugar={lugarDoRegistro} ctrlZ={ctrlZ} onRecolher={trocarRegistro}>
           <RegistroDaBatalha linhas={registro} onDesfazer={onDesfazer} pendentes={pendentes} />
-        </div>
+        </RegistroFixo>
       )}
-      {menu !== null && cartaDoMenu !== undefined && itensDoMenu.length > 0 && (
-        <MenuDaCarta ancora={menu.ancora} rotulo={`Carta de ${cartaDoMenu.nome}`} itens={itensDoMenu} onFechar={() => setMenu(null)} />
-      )}
-      {regrasAbertas && <RegrasDoCampoDialog regras={regras} doMestre={doMestre} onFechar={() => setRegrasAbertas(false)} />}
-    </section>
+    </>
   )
 }
