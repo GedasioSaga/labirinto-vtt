@@ -4,8 +4,8 @@ import { poquer } from './partida.ts'
 import { roboDoPoquer } from './robo.ts'
 import { acasoDe, comum, torneio } from './torneios.fixture.ts'
 
-/** A medida de verdade usa TORNEIOS=600 ou mais; no dia a dia bastam poucos, com folga na meta. */
-const TORNEIOS = Number(process.env.TORNEIOS ?? 150)
+/** A medida de verdade usa TORNEIOS=600 ou mais; no dia a dia bastam poucos, com folga na meta. O vitest põe o ambiente do processo em `import.meta.env`. */
+const TORNEIOS = Number(import.meta.env.TORNEIOS ?? 150)
 const AMIGAVEL = 0
 const CASSINO = 2
 
