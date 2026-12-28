@@ -14,6 +14,7 @@
  * fatias são mais espaçadas e só a beira de cada uma é pintada. O capô aponta para a direita da pegada (x positivo).
  */
 import type { Rgb } from '../../../ruido'
+import { pilhaNoLugar } from '../apoioDosBlocos'
 import { levada } from '../apoioDosCaixotes'
 import { lisa, luzDaNormal, sombraVarrida } from '../apoioDasReferencias'
 import type { ContextoDoMovel } from '../contexto'
@@ -91,8 +92,10 @@ export interface Ganchos {
   readonly vidro?: Pintar
   /** O amassado: a forma da fatia na altura `z`. */
   readonly amassar?: (forma: Forma, z: number, v: Pick<NoVeiculo, 'k' | 'L' | 'W'>) => Forma
-  /** O que vai em cima do teto ou em volta do veículo. */
+  /** O que vai em cima do teto. */
   readonly porCima?: (v: NoVeiculo) => void
+  /** O que fica em volta do veículo: a porta aberta, a maca, os cacos no chão. */
+  readonly emVolta?: (v: NoVeiculo) => void
 }
 
 /** Um modelo: as medidas em fração do meio comprimento (x) e em casas (alturas). */
@@ -123,6 +126,8 @@ export interface Modelo {
   readonly colunas: readonly number[]
   readonly vidroDoLado: Ponto
   readonly alturaDoVidro: number
+  /** Quanto o para-brisa sobe acima da cintura (casas); ausente = o mesmo dos vidros do lado. */
+  readonly alturaDoParaBrisa?: number
   /** O vidro de trás inteiro (sedã, hatch) ou as portas de trás de van com as duas janelinhas. */
   readonly vidroDeTras: boolean
   /** A traseira arredonda no alto (o porta-malas do sedã). */
@@ -133,6 +138,11 @@ export interface Modelo {
   /** O passo das fatias (px antes da escala); ausentes = os do carro. */
   readonly passo?: number
   readonly passoDaCabine?: number
+  /** Paredes a prumo (o ônibus, o food truck): só a beira de cada fatia é pintada, e o teto sai por cima dela. */
+  readonly reto?: true
+  /** A cor de fábrica que não é a do material (o amarelo do escolar), ou quanto a do material escurece (a viatura à paisana). */
+  readonly cor?: Rgb
+  readonly tom?: number
   readonly ganchos?: Ganchos
 }
 
@@ -190,6 +200,9 @@ export const VAN: Modelo = {
   macanetas: [0.33, -0.16],
 }
 
+/** A beira da frente e a de trás de uma fatia de paredes a prumo. */
+const pontas = (x0: number, x1: number, w: number, beira: number): Forma[] => [caixa(x0 - 1, -w, x0 + beira, w), caixa(x1 - beira, -w, x1 + 1, w)]
+
 const mod = (a: number, n: number): number => ((a % n) + n) % n
 const entre = (v: number, a: number, b: number): boolean => v > a && v < b
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t
@@ -198,19 +211,6 @@ export function pintar(s: Float32Array, rgb: Rgb): void {
   s[0] = rgb[0]
   s[1] = rgb[1]
   s[2] = rgb[2]
-}
-
-/** O fatiador que põe tudo `dx, dy` px adiante: o veículo desenhado em volta do meio dele numa pegada maior que ele. */
-export function fatiadorDeslocado(f: Fatiador, dx: number, dy: number): Fatiador {
-  if (dx === 0 && dy === 0) return f
-  return {
-    q: f.q,
-    fatia(camada, z, forma, mat, o) {
-      const { textura } = o
-      f.fatia(camada, z, levada(forma, { x: dx, y: dy, ang: 0 }), mat, textura === undefined ? o : { ...o, textura: (u, v, x, y, p, s, escala) => textura(u, v, x - dx, y - dy, p, s, escala) })
-    },
-    fechar: () => f.fechar(),
-  }
 }
 
 /** As RODAS: o pneu e, na face de fora, a roda de liga de cinco raios com o cubo. `yRoda` = o meio do pneu, dos dois lados. */
@@ -247,6 +247,10 @@ export function rodas(f: Fatiador, xs: readonly number[], yRoda: number, r: numb
   }
 }
 
+function emCamada(f: Fatiador, camada: number): Fatiador {
+  return { q: f.q, fatia: (_camada, z, forma, mat, o) => f.fatia(camada, z, forma, mat, o), fechar: () => f.fechar() }
+}
+
 /** Uma coisa no teto (o luminoso, a barra de luz), fatiada de `z0` a `z1`, com a textura de cada altura. */
 export function noTeto(f: Fatiador, forma: Forma, z0: number, z1: number, k: number, tex: (z: number) => Textura, semente: number): void {
   const rgb: Rgb = [0x80, 0x80, 0x80]
@@ -254,6 +258,15 @@ export function noTeto(f: Fatiador, forma: Forma, z0: number, z1: number, k: num
     const topo = z >= z1 - 1e-6
     f.fatia(1, z, forma, { classe: 'liso', rgb }, topo ? { tabua: 0, bisel: 0.7 * k, contorno: 0.22, textura: tex(z), semente } : lisa(1, tex(z), semente + 1))
   }
+}
+
+/** Uma caixa baixa em cima do teto (o ar-condicionado, o alçapão), com riscos de grelha de través a cada `grelha` px. */
+export function caixaNoTeto({ f, k, zTeto: zt }: NoVeiculo, [x0, y0, x1, y1]: readonly [number, number, number, number], alto: number, rgb: Rgb, semente: number, grelha = 0): void {
+  const beira = 2.4 * k
+  noTeto(f, caixa(x0, y0, x1, y1, 1.4 * k), zt + 0.4 * k, zt + alto * k, k, () => (_u, _v, x, y, _p, s) => {
+    pintar(s, rgb)
+    if (grelha > 0 && x > x0 + beira && x < x1 - beira && y > y0 + beira && y < y1 - beira && mod(x - x0, grelha * k) < grelha * 0.42 * k) s[3] -= 0.22
+  }, semente)
 }
 
 /** Uma cor lisa como textura do que vai no teto; `emissao` = quanto dela não pega a luz da cena. */
@@ -305,7 +318,8 @@ const BEIRA_DA_CAIXA = 4
 export function porCaixaAlta(f: Fatiador, b: CaixaAlta): void {
   const { x0, x1, w, z0, z1, k, mat, canto = 2, semente } = b
   const q = f.q
-  const m = 1.2 * k
+  const passo = (b.passo ?? PASSO_DA_CAIXA) * k
+  const m = Math.max(1.2 * k, passo + 0.5 * k)
   const inteira = caixa(x0, -w, x1, w, canto * k)
   const tex = (z: number, topo: boolean): Textura => (_u, _v, x, y, _p, s) => {
     const face: FaceDaCaixa = topo ? 'alto' : Math.abs(y) > w - m ? 'lado' : x > x1 - m ? 'frente' : x < x0 + m ? 'tras' : 'alto'
@@ -314,8 +328,8 @@ export function porCaixaAlta(f: Fatiador, b: CaixaAlta): void {
     b.pintar?.(face, x, y, z, s)
   }
   const beira = BEIRA_DA_CAIXA * k
-  const faixas = [caixa(x0 - 1, -w - 1, x1 + 1, -w + beira), caixa(x0 - 1, w - beira, x1 + 1, w + 1), caixa(x0 - 1, -w, x0 + beira, w), caixa(x1 - beira, -w, x1 + 1, w)]
-  for (const z of alturas(z0, z1, (b.passo ?? PASSO_DA_CAIXA) * k)) {
+  const faixas = [caixa(x0 - 1, -w - 1, x1 + 1, -w + beira), caixa(x0 - 1, w - beira, x1 + 1, w + 1), ...pontas(x0, x1, w, beira)]
+  for (const z of alturas(z0, z1, passo)) {
     if (z >= z1 - 1e-6) f.fatia(2, z, inteira, mat, { tabua: 0, bisel: 1.6 * k, contorno: 0.26, metal: 0.16, textura: tex(z, true), semente })
     else for (const faixa of faixas) f.fatia(1, z, dentroDe(inteira, faixa), mat, lisa(1, tex(z, false), semente + 1))
   }
@@ -332,7 +346,9 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
   const L = (m.pegada ?? PEGADA_DO_CARRO)[0] * k
   const gk = c.g * k
   const q = f.q
-  const pintura: MaterialDaPeca = { classe: 'liso', rgb: material.rgb }
+  const tom = m.tom ?? 1
+  const [vermelho, verde, azul] = m.cor ?? material.rgb
+  const pintura: MaterialDaPeca = { classe: 'liso', rgb: [vermelho * tom, verde * tom, azul * tom] }
   const W = (m.meiaLataria ?? MEIA_LATARIA) * k
   const pneu = PNEU * k
   const yRoda = W - pneu / 2 - 0.3 * k
@@ -348,6 +364,8 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
   const portas = m.portas.map((p) => p * L)
   const macanetas = m.macanetas.map((p) => p * L)
   const passo = (m.passo ?? PASSO) * k
+  // A beira de cada fatia que conta como parede: cobre o que a fatia de cima deixa ver, senão o lado sai listrado.
+  const faceDe = (dz: number): number => Math.max(1.6 * k, dz + 0.5 * k)
   const van = !m.vidroDeTras
   const noPonto = (x: number, y: number, z: number, w: number): PontoDaLataria => ({ x, y, z, fx: x / L, doChao: (z - zBase) / k, daCintura: (z - zCint) / k, daBeira: (w - Math.abs(y)) / k, lado: y < 0 ? -1 : 1 })
   const amassada = (forma: Forma, z: number): Forma => (g.amassar === undefined ? forma : g.amassar(forma, z, { k, L, W }))
@@ -367,7 +385,7 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
 
   // A LATARIA de baixo: os para-choques, o capô que desce para o nariz, o porta-malas; as portas, o vinco e as luzes.
   const corpo = (z: number, xa: number, xb: number, wb: number): Textura => (_u, _v, x, y, _p, s) => {
-    const mm = 1.6 * k
+    const mm = faceDe(passo)
     const noCapo = z > zNariz && x > cx1b - 1 * k
     const ay = Math.abs(y)
     const n: readonly [number, number, number] = ay > wb - mm ? [0, Math.sign(y), 0] : noCapo ? [0.24, 0, 0.97] : x > xb - mm ? [1, 0, 0] : x < xa + mm ? [-1, 0, 0] : [0, 0, 1]
@@ -399,7 +417,8 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
     else if (!noCapo && !van && x < xa + 3 * k && entre(ay, wb - 11 * k, wb - 2 * k)) pintar(s, LANTERNA)
     else {
       if (noCapo && Math.abs(ay - 11 * k) < 0.4 * k) luz -= 0.04
-      g.capo?.(noPonto(x, y, z, wb), s)
+      // Medido da lataria inteira: a fatia do capô encolhe um tico a cada altura e a faixa sairia em dentes.
+      g.capo?.(noPonto(x, y, z, W), s)
     }
     s[3] += luz
   }
@@ -419,7 +438,8 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
     }
     const corte = arcos(z)
     const meio = BEIRA * k
-    for (const faixa of [caixa(xa - 1, -(wb - meio + 0.5 * k), xb + 1, wb - meio + 0.5 * k), caixa(xa - 1, wb - meio, xb + 1, wb + 1), caixa(xa - 1, -wb - 1, xb + 1, -(wb - meio))]) {
+    const miolo = m.reto && z <= zNariz - passo ? pontas(xa, xb, wb, meio) : [caixa(xa - 1, -(wb - meio + 0.5 * k), xb + 1, wb - meio + 0.5 * k)]
+    for (const faixa of [...miolo, caixa(xa - 1, wb - meio, xb + 1, wb + 1), caixa(xa - 1, -wb - 1, xb + 1, -(wb - meio))]) {
       const parte = dentroDe(inteira, faixa)
       f.fatia(1, z, corte === null ? parte : menos(parte, corte), pintura, lisa(1, tex, 7911))
     }
@@ -428,15 +448,17 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
   // A CABINE: os vidros com as colunas, o para-brisa, o vidro de trás (ou as portas de trás da van) e o teto.
   const zJ0 = zCint + 2.5 * k
   const zJ1 = Math.min(zTeto - 3.5 * k, zCint + m.alturaDoVidro * gk)
+  const zParaBrisa = m.alturaDoParaBrisa === undefined ? zJ1 : Math.min(zTeto - 3.5 * k, zCint + m.alturaDoParaBrisa * gk)
   const [lado0, lado1] = [m.vidroDoLado[0] * L, m.vidroDoLado[1] * L]
   const colunas = m.colunas.map((x) => x * L)
+  const passoDaCabine = (m.passoDaCabine ?? PASSO_DA_CABINE) * k
   const cabine = (z: number, x0: number, x1: number, wc: number): Textura => (_u, _v, x, y, _p, s) => {
-    const mm = 1.6 * k
+    const mm = faceDe(passoDaCabine)
     const ay = Math.abs(y)
     const n: readonly [number, number, number] = ay > wc - mm ? [0, Math.sign(y), 0] : x > x1 - mm ? [1, 0, 0] : x < x0 + mm ? [-1, 0, 0] : [0, 0, 1]
     let luz = luzDaNormal(n[0], n[1], n[2], q) + (n[2] > 0.9 ? 0.04 : 0)
     let vidro = false
-    if (entre(z, zJ0, zJ1)) {
+    if (entre(z, zJ0, n[0] > 0.5 ? zParaBrisa : zJ1)) {
       if (n[1] !== 0) vidro = entre(x, Math.max(x0 + 2.6 * k, lado0), Math.min(x1 - 2.6 * k, lado1)) && colunas.every((coluna) => Math.abs(x - coluna) > 1.8 * k)
       else if (n[0] > 0.5) vidro = ay < wc - 2.6 * k
       else if (n[0] < -0.5) vidro = van ? entre(z, zTeto - 24 * k, zTeto - 9 * k) && entre(ay, 1.4 * k, wc - 4 * k) : ay < wc - 3.2 * k
@@ -456,7 +478,6 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
     s[3] += luz
   }
   let alto = { x0: cx0t, x1: cx1t, w: W }
-  const passoDaCabine = (m.passoDaCabine ?? PASSO_DA_CABINE) * k
   for (const z of alturas(zCint + passoDaCabine, zTeto, passoDaCabine)) {
     const t = (z - zCint) / (zTeto - zCint)
     const d = Math.max(0, z - (zTeto - 3 * k))
@@ -466,7 +487,13 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
     const topo = z >= zTeto - 1e-6
     if (topo) alto = { x0, x1, w: wc }
     const tex = cabine(z, x0, x1, wc)
-    f.fatia(1, z, amassada(caixa(x0, -wc, x1, wc, (topo ? 4 : 3) * k), z), pintura, topo ? { tabua: 0, bisel: 1.6 * k, contorno: 0.24, metal: 0.22, textura: tex, semente: 7920 } : lisa(1, tex, 7921))
+    const inteira = amassada(caixa(x0, -wc, x1, wc, (topo ? 4 : 3) * k), z)
+    if (m.reto && !topo) {
+      const beira = BEIRA * k
+      for (const faixa of [...pontas(x0, x1, wc, beira), caixa(x0 - 1, wc - beira, x1 + 1, wc + 1), caixa(x0 - 1, -wc - 1, x1 + 1, -wc + beira)]) f.fatia(1, z, dentroDe(inteira, faixa), pintura, lisa(1, tex, 7921))
+      continue
+    }
+    f.fatia(m.reto ? 2 : 1, z, inteira, pintura, topo ? { tabua: 0, bisel: 1.6 * k, contorno: 0.24, metal: 0.22, textura: tex, semente: 7920 } : lisa(1, tex, 7921))
   }
 
   // Os RETROVISORES, na base da coluna da frente.
@@ -476,7 +503,9 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
     const z1 = zCint + 4.6 * k
     for (const z of alturas(zCint + 1 * k, z1, 0.9 * k)) f.fatia(1, z, espelho, pintura, z >= z1 - 1e-6 ? { tabua: 0, bisel: 0.6 * k, contorno: 0.24, metal: 0.2, semente: 7930 } : lisa(0.94, undefined, 7931))
   }
-  g.porCima?.({ f, k, L, W, zBase, zCintura: zCint, zTeto, teto: alto })
+  const v: NoVeiculo = { f, k, L, W, zBase, zCintura: zCint, zTeto, teto: alto }
+  g.emVolta?.(v)
+  g.porCima?.(m.reto ? { ...v, f: emCamada(f, 3) } : v)
 
   // A sombra do carro (varrida do chão até a da metade do teto), a de baixo da lataria e o contato de cada pneu.
   return [
@@ -503,7 +532,7 @@ export function carro(c: ContextoDoMovel, cena: Cena, m: Modelo, onde?: NaPegada
   const k = Math.min(c.hw / mw, c.hh / mh)
   const [dx, dy] = onde === undefined ? [0, 0] : [onde.meio[0] * k, onde.meio[1] * k]
   const f = novoFatiador(c.peca, cena, c.giro)
-  const sombras = porVeiculo(c, fatiadorDeslocado(f, dx, dy), k, m, c.m.pintura)
+  const sombras = porVeiculo(c, pilhaNoLugar(f, { x: dx, y: dy, ang: 0 }), k, m, c.m.pintura)
   f.fechar()
   cena.sombras.push(...sombras.map((s) => sombraDeslocada(s, dx, dy)))
 }
