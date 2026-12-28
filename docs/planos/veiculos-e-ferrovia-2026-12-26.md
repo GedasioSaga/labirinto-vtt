@@ -122,6 +122,13 @@ Quem pilota aparece para os de dentro só como um nome no leme ("Bia no leme"), 
 - **Túnel:** um trecho marcado; o trem some na boca e volta na outra. **Ponte:** um trecho marcado; passa por cima da água e do abismo, com sombra. **Metrô:** trilho com placa de concreto e terceiro trilho, no piso de baixo ou em cena própria.
 - **A jogadora nunca recebe o trilho inteiro.** Hoje o objeto traçado vai com o traço completo (`lib/doMobilia/mudancasDoMovel.ts:605`), o que contaria a rota na névoa. O trilho ganha corte próprio: só os pedaços que ela conhece, como o rio já faz (`lib/agua/recorte.ts`), sem dizer se continua, sem desvio, túnel nem sinal escondidos.
 
+- **FEITO em 28/12/2026 (flecha dos trilhos), e o que mudou do plano. DECISÕES DO CLAUDE:**
+  - **Lista própria (`MapData.trilhos`) em vez de objeto traçado.** O objeto traçado repete uma peça por cima do traço, vai com o traço inteiro para a jogadora, cobra a conta dos móveis a cada edição e tem teto de pontos menor que uma linha de 200 casas. Seleção, cópia, piso, cadeado, desfazer e "Oculto para jogadores" vieram pela tabela dos tipos do editor.
+  - **A bitola é da linha, de 0,5 a 2 casas**; de fábrica, 1,4 na carga, 1,1 no metrô e 0,6 na mina. O raio pedido sai da bitola (`raioPedido`); com o trem na mesa, passa a sair do maior vagão.
+  - **Ponte e túnel são trechos da linha**, medidos nos pontos dela. A ponte nasce sozinha sobre a água e o abismo que os jogadores podem conhecer.
+  - **O que o trem lê:** `linhaDoTrilho` (o lugar e o rumo a cada distância), `malhaDosTrilhos` (emenda, desvio, cruzamento) e `jeitoNaPos` (chão, ponte ou túnel), tudo em `client/src/regras/ferrovia/`.
+  - **Falta:** para onde o desvio aponta, sinal e cancela. Só fazem sentido com o trem.
+
 ### O trem
 - Uma lista de vagões, e cada vagão é uma ficha-veículo com corpo. O trem guarda só **onde está a frente, medida em casas ao longo do trilho**; o lugar e o giro de cada vagão são conta (dois pontos no trilho, um por truque, e o vagão é a reta entre eles). Por isso a composição segue a curva sozinha e nunca se parte.
 - Quem vai em cima de um vagão gira com ele. Hoje o passageiro só anda junto, sem girar (`lib/vehicle.ts:270`).
@@ -133,7 +140,7 @@ Quem pilota aparece para os de dentro só como um nome no leme ("Bia no leme"), 
 
 ### Quem está no trilho
 O mestre escolhe, por trem, o que acontece quando o vagão vai pegar alguém:
-1. **Parar e me perguntar** (de fábrica): o trem freia encostado e abre uma carta: Empurrar para o lado, Dano (o número proposto), Deixou passar.
+1. **Parar e me perguntar** (de fábrica; confirmado em 28/12/2026): o trem freia encostado e abre uma carta: Empurrar para o lado, Dano (o número proposto), Deixou passar.
 2. **Frear sozinho.** 3. **Empurrar** para a casa livre do lado. 4. **Seguir** e propor o dano na carta.
 
 O dano nunca sai sozinho: é a carta do canhão. A jogadora no trilho recebe o apito e o tremor 2 s antes, mesmo sem ver o trem, só como som e lado.

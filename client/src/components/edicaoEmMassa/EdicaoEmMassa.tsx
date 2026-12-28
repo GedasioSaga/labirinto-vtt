@@ -33,6 +33,7 @@ const NOME_DO_TIPO: Readonly<Record<SelectionKind, string | null>> = {
   agua: null,
   barranco: null,
   abismo: null,
+  trilho: null,
 }
 
 /** O passo dos botões de tamanho: 10% para mais ou para menos. */

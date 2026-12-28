@@ -282,6 +282,7 @@ export function selectionToAreaSelection(selection: SelectionSet): AreaSelection
     aguas: [],
     riscosDoBarranco: [],
     abismos: [],
+    trilhos: [],
     pecasDeChao: [],
   }
   for (const item of selection) ids[TIPOS_DO_EDITOR[item.kind].naArea].push(item.id)
@@ -301,6 +302,7 @@ export function selectionToAreaSelection(selection: SelectionSet): AreaSelection
     ...(ids.aguas.length > 0 ? { aguas: ids.aguas } : {}),
     ...(ids.riscosDoBarranco.length > 0 ? { riscosDoBarranco: ids.riscosDoBarranco } : {}),
     ...(ids.abismos.length > 0 ? { abismos: ids.abismos } : {}),
+    ...(ids.trilhos.length > 0 ? { trilhos: ids.trilhos } : {}),
     ...(ids.pecasDeChao.length > 0 ? { pecasDeChao: ids.pecasDeChao } : {}),
   }
 }

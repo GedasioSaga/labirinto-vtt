@@ -11,6 +11,8 @@ import { criarAguaDoMapa } from '../aguaDoMapa'
 import { criarAreiaDoFundoNoMapa } from '../areiaDoFundoNoMapa'
 import type { MarDoTraco } from '../areiaNoEditor'
 import { criarGestoDaAgua } from '../aguaNoEditor'
+import { criarGestoDosTrilhos } from '../trilhosNoEditor'
+import { criarTrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import { criarAlcanceDaBatalha } from '../alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from '../alcanceDoGolpe'
 import { criarGestoDoBarranco } from '../barrancoNoEditor'
@@ -462,8 +464,12 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
       soltar: (mar, mudou) => marQuePinta(mar).soltarTraco(mudou),
     },
   })
-  // AS SEIS ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
-  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, poca: pocasNoEditor })
+  // TRILHOS (28/12/2026): o gesto e o desenho; os dois assinam a store sozinhos.
+  const trilhosNoMapa = criarTrilhosNoMapa({ el: ctx.el })
+  const gestoDosTrilhos = criarGestoDosTrilhos({ rascunho: draftGraphics, avisar: avisarSemRepetir, prever: trilhosNoMapa.prever })
+  pisosNaVista.push(trilhosNoMapa)
+  // AS SETE ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
+  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, trilhos: gestoDosTrilhos, poca: pocasNoEditor })
   // MURO DE FOGO (`muroDeFogoNoEditor.ts`, 15/11/2026): com ele escolhido na ferramenta Objeto, o canvas traça
   // (à mão ou ponto a ponto) em vez de pôr caixa; o rascunho usa o draft. `clearDrafts` é declarado mais abaixo:
   // a função só é chamada depois da montagem.
@@ -550,6 +556,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     aguaDoMapa: aguaDoMapa.camada,
     areiaDoFundo: areiaDoFundo.agua.camada,
     relevoContainer,
+    trilhosDoMapa: trilhosNoMapa.camada,
     claroDasJanelas: claroDasJanelasContainer,
     regionStrokesContainer,
     pathsGraphics: pathsContainer,
@@ -712,7 +719,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor,
   }

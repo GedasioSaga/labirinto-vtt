@@ -33,6 +33,7 @@ import type { SombrasDoMapa } from './mapa/sombras'
 import type { AvisoDeUso } from './mapa/avisoDeUso'
 import type { LuzViva } from './mapa/luzViva'
 import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
+import type { BlocoDeTrilhos, Trilho } from './mapa/ferrovia'
 import type { CoberturasDoMapa } from './mapa/coberturas'
 import type { FundoDoJogador } from './mapa/fundo'
 import type { EfeitosNasFichas } from './mapa/movimento'
@@ -71,6 +72,7 @@ export type { PinceladaDeTextura, AlvoDoBalde, AlvoDoBaldePorId, TexturaImportad
 export type { VidaDaFicha, AreaDeGente, VidaDaCena } from './mapa/vida'
 export type { SombrasDoMapa, ModoDoSol, MudancaDasSombras } from './mapa/sombras'
 export type { LuzViva, FormaDaLuz } from './mapa/luzViva'
+export type { BlocoDeTrilhos, JeitoDoTrecho, TipoDoTrilho, TrechoDoTrilho, Trilho } from './mapa/ferrovia'
 export type { BordasDoMapa, BeiraViva, PeDaParede, EncontroDeChaos, MargemDaAgua, EscolhaDaBorda, BlocoDeBordas } from './mapa/bordas'
 export type { CoberturasDoMapa } from './mapa/coberturas'
 export type { VideoDoObjeto } from './mapa/video'
@@ -623,6 +625,10 @@ export interface MapData {
   bordas?: BordasDoMapa
   /** SÓ NO RECORTE DO JOGADOR: as peças das bordas que ele conhece, prontas. Nunca no arquivo. */
   bordasVistas?: BlocoDeBordas[]
+  /** TRILHOS (28/12/2026, `types/mapa/ferrovia.ts`): as linhas de trem do mestre. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 24. */
+  trilhos?: Trilho[]
+  /** SÓ NO RECORTE DO JOGADOR: o desenho dos trilhos que ele conhece, pronto. Nunca no arquivo. */
+  trilhosVistos?: BlocoDeTrilhos[]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

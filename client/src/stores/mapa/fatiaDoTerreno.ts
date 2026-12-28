@@ -3,8 +3,10 @@ import type { PinceladaDeTextura, Carimbo } from '../../types/map'
 import { areaFechadaPorParedes } from '../../lib/baldeDeTinta'
 import { comListaDoPiso, comPiso, mapaDoPiso } from '../../lib/pisos'
 import { camadaTravadaDoItem, camadasTravadasDosItens } from '../../lib/camadas/trava'
-import type { Agua } from '../../types/map'
+import type { Agua, Trilho } from '../../types/map'
 import { comAbismos } from '../../lib/abismo'
+import { cabemNoMapa } from '../../regras/ferrovia/ligarTraco'
+import { comTrilhos } from '../../lib/trilhosNaSelecao'
 import { abismoPintadoOuVazio, comAbismoPintado } from '../../lib/abismoPintado'
 import { visibleRegions, visibleDrawings, visibleWalls } from '../../lib/layers'
 import { comPenhascos, riscarPenhasco as riscarPenhascoNaLista } from '../../lib/penhasco'
@@ -143,6 +145,9 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
         case 'abismo':
           get().apagarAbismo(item.id)
           return
+        case 'trilho':
+          get().apagarTrilho(item.id)
+          return
       }
     },
     porAbismo: (abismo) => {
@@ -170,6 +175,34 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       if (!(get().map.abismos ?? []).some((a) => a.id === id)) return
       if (terrenoBarrado()) return
       withHistory((m) => comAbismos(m, (m.abismos ?? []).filter((a) => a.id !== id)))
+    },
+    trocarTrilhos: (trocar, juntar) => {
+      const antes = get().map.trilhos ?? []
+      const depois = trocar(antes)
+      if (depois.length === antes.length && depois.every((t, i) => t === antes[i])) return false
+      if (terrenoBarrado()) return false
+      if (!cabemNoMapa(depois)) {
+        useToastStore.getState().push('info', 'Esta cena já tem trilhos demais. Apague uma linha para traçar outra.')
+        return false
+      }
+      withHistory((m) => comTrilhos(m, depois), juntar === undefined ? undefined : `trilhos-${juntar}`)
+      return true
+    },
+    mudarTrilho: (id, mudanca, juntar) => {
+      const igual = (t: Trilho): boolean => (mudanca.tipo ?? t.tipo) === t.tipo && (mudanca.bitola ?? t.bitola) === t.bitola && ('nome' in mudanca ? mudanca.nome : t.nome) === t.nome && ('secret' in mudanca ? mudanca.secret : t.secret) === t.secret
+      get().trocarTrilhos(
+        (trilhos) =>
+          trilhos.map((t) => {
+            if (t.id !== id || igual(t)) return t
+            const { nome, secret, ...resto } = { ...t, ...mudanca }
+            // O campo vazio sai do arquivo, como na água.
+            return { ...resto, ...(nome === undefined || nome === '' ? {} : { nome }), ...(secret === true ? { secret } : {}) }
+          }),
+        juntar === undefined ? undefined : `${id}-${juntar}`,
+      )
+    },
+    apagarTrilho: (id) => {
+      get().trocarTrilhos((trilhos) => trilhos.filter((t) => t.id !== id))
     },
     apagarAgua: (id) => {
       if (!(get().map.aguas ?? []).some((a) => a.id === id)) return

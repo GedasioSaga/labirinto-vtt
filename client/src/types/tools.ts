@@ -69,6 +69,8 @@ export type DrawingTool =
   | 'neblina'
   // ÁGUA (pedido de 12/11/2026, `lib/agua/`): rio, lago e mar animados.
   | 'agua'
+  // TRILHOS (28/12/2026, `pixi/trilhosNoEditor.ts`): linhas de trem traçadas com o mouse. Mora no botão Objeto.
+  | 'trilhos'
   // POÇAS DE LÍQUIDO (14/12/2026, `pixi/pocaNoEditor.ts`): o clique põe, o arrasto abre o raio; ferramenta própria, fora da água.
   | 'poca'
   // GÁS PINTADO (15/12/2026, `pixi/gasNoEditor.ts`): o pincel pinta casas de gás; Alt ou o modo Apagar tira. Mora no botão Perigo, com a Poça.
@@ -135,8 +137,9 @@ export type RoomFreeKind = 'sala' | 'parede'
  * `MapData.concealZones`), 'agua' (água ou lava, `MapData.aguas`) e 'barranco' (um risco do Barranco,
  * `MapData.barranco.riscos`). O pino e a zona abertos no painel continuam em `selectedPinId` e
  * `selectedConcealZoneId`; estes entram pelo laço, pelo Shift+clique e pelo clique no Terreno.
+ * 'trilho' (28/12/2026): uma linha de trem (`MapData.trilhos`).
  */
-export type SelectionKind = 'token' | 'wall' | 'light' | 'region' | 'stair' | 'prop' | 'drawing' | 'floor' | 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo'
+export type SelectionKind = 'token' | 'wall' | 'light' | 'region' | 'stair' | 'prop' | 'drawing' | 'floor' | 'carimbo' | 'pin' | 'zone' | 'agua' | 'barranco' | 'abismo' | 'trilho'
 
 export interface Selection {
   kind: SelectionKind

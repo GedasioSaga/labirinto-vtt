@@ -11,6 +11,7 @@ import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
 import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
 import { prefersReducedMotion } from './constantes'
 import { criarPrediosNaCena, type PrediosNaCena } from './prediosNaCena'
+import { montarTrilhosNaCena, type TrilhosNaCena } from './trilhosNaCena'
 import { montarSombrasNaCena, type ContextoDasSombrasNaCena, type SombrasNaCena } from './sombrasNaCena'
 import { criarTetosDeDentro, type TetosDeDentro } from './tetosDeDentro'
 import { criarVideosNaCena, type VideosNaCena } from './videosNaCena'
@@ -22,6 +23,8 @@ export interface PartesDoVisualNovo {
   readonly clarosDasJanelas: ClarosDasJanelasNoMapa
   /** BORDAS VIVAS (itens 6 e 7): as peças da beira e do pé da parede que o recorte trouxe. */
   readonly bordas: BordasNaCena
+  /** TRILHOS (28/12/2026): os blocos que o recorte trouxe. */
+  readonly trilhos: TrilhosNaCena
   /** ÁREAS PRESAS às fichas (item 32): só casas e cor. */
   readonly areasPresas: AreasNaCena
   /** O TELHADO do que ela não vê, dentro da casa em que está (item 20). */
@@ -42,6 +45,8 @@ export type FaixaDoVisualNovo =
   | 'sombrasDoChao'
   | 'bordasMask'
   | 'bordasContainer'
+  | 'trilhosMask'
+  | 'trilhosContainer'
   | 'areasPresasDoMapa'
   | 'tetosDeDentro'
   | 'sombrasDasFichas'
@@ -56,6 +61,7 @@ export function montarVisualNovoNaCena(
   const { claroDasJanelasMask, claroDasJanelas, clarosDasJanelas } = montarClarosDasJanelasNaCena(mascaras.conhecido)
   const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar, temImagem })
   const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
+  const { trilhosMask, trilhosContainer, trilhos } = montarTrilhosNaCena(el, mascaras.conhecido)
   const areasPresasDoMapa = criarFaixaDasAreas()
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
   const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
@@ -69,11 +75,13 @@ export function montarVisualNovoNaCena(
       sombrasDoChao,
       bordasMask,
       bordasContainer,
+      trilhosMask,
+      trilhosContainer,
       areasPresasDoMapa,
       tetosDeDentro: tetosDeDentro.camada,
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

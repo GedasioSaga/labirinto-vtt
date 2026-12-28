@@ -79,7 +79,7 @@ function listasDe(map: MapData): readonly NoPiso[][] {
  * continuam ausentes no recorte: o editor e a tela do jogador leem `undefined`
  * como "nada pintado" e não ganham chave nova.
  */
-type ListasDoRelevo = Pick<MapData, 'texturas' | 'carimbos' | 'penhascos' | 'neblinaPintada' | 'ambientePintado' | 'aguas' | 'pocas'>
+type ListasDoRelevo = Pick<MapData, 'texturas' | 'carimbos' | 'penhascos' | 'neblinaPintada' | 'ambientePintado' | 'aguas' | 'pocas' | 'trilhos'>
 
 function listasDoRelevo(map: MapData, f: <T extends NoPiso & { id: string }>(list: T[]) => T[]): ListasDoRelevo {
   return {
@@ -94,13 +94,15 @@ function listasDoRelevo(map: MapData, f: <T extends NoPiso & { id: string }>(lis
     ...(map.aguas === undefined ? {} : { aguas: f(map.aguas) }),
     // POÇAS: a do 1º piso não molha o térreo.
     ...(map.pocas === undefined ? {} : { pocas: f(map.pocas) }),
+    // TRILHOS: a linha do 1º piso não corre no térreo.
+    ...(map.trilhos === undefined ? {} : { trilhos: f(map.trilhos) }),
   }
 }
 
 /** O mapa tem mais de um piso? Alguma entidade fora do térreo, ou escada que liga pisos. */
 export function temPisos(map: MapData): boolean {
   const fora = (item: NoPiso): boolean => pisoDe(item) !== 0
-  const doRelevo = [map.texturas, map.carimbos, map.penhascos, map.neblinaPintada, map.ambientePintado, map.aguas, map.pocas].some((list) => (list ?? []).some(fora))
+  const doRelevo = [map.texturas, map.carimbos, map.penhascos, map.neblinaPintada, map.ambientePintado, map.aguas, map.pocas, map.trilhos].some((list) => (list ?? []).some(fora))
   const desafioFora = (map.desafios ?? []).some((d) => d.lugar.tipo === 'ponto' && fora(d))
   return doRelevo || desafioFora || listasDe(map).some((list) => list.some(fora)) || (map.stairs ?? []).some((s) => fora(s) || s.levaAoPiso !== undefined)
 }
@@ -312,6 +314,7 @@ export function comSelecaoNoPiso(map: MapData, itens: readonly ItemParaPiso[], p
     agua: escolhido('agua'),
     barranco: escolhido('barranco'),
     abismo: escolhido('abismo'),
+    trilho: escolhido('trilho'),
   }
   // A ficha leva o que anda com ela (a ficha levada, a tocha, o pino preso): `comFichasNoPiso`.
   const comFichas = comFichasNoPiso(map, ids('token'), piso)
