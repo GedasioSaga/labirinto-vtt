@@ -157,6 +157,8 @@ beforeAll(async () => {
     campanhas: [{ id: 'camp', nome: 'Campanha', cor: null }],
     verbetes: new Map([...ocultos, REVELADO].map((um) => [um.id, um])),
     revelados: new Map([['camp', { revelado, soLeitura: null }]]),
+    // A linha do tempo é só do mestre: nem o segredo dela, nem o nome de uma era, têm por onde sair.
+    tempo: { tempo: { formato: 1, eras: [{ id: 'era-isca', nome: 'ISCA-ERA', campanhaId: 'camp' }], faixas: [], eventos: [{ id: 'ev-isca', titulo: 'ISCA-EVENTO', quando: { era: 'era-isca', ano: 1524 }, verbetes: ['vb-praca'], resumo: 'ISCA-RESUMO', segredo: true, campanhaId: 'camp' }] }, soLeitura: null },
     relerDoDisco: async () => undefined,
   } as never) // idem: o Prelúdio já lido
   for (const por of Object.values(COMO_POR)) await por()
