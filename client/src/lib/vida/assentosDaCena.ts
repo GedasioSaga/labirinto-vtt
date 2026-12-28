@@ -28,6 +28,8 @@ interface ChaveDaCena {
   readonly abismos: MapData['abismos']
   readonly abismoPintado: MapData['abismoPintado']
   readonly aguas: MapData['aguas']
+  /** O Chão Liso que passa por cima da água; `null` = a cena não tem água, e pintar o Chão não refaz nada. */
+  readonly floor: MapData['floor'] | null
   readonly grid: number
   readonly hiddenLayers: MapData['hiddenLayers']
   readonly ocultasDoJogador: MapData['ocultasDoJogador']
@@ -59,6 +61,7 @@ function chaveDe(map: MapData): ChaveDaCena {
     abismos: map.abismos,
     abismoPintado: map.abismoPintado,
     aguas: map.aguas,
+    floor: map.aguas === undefined || map.aguas.length === 0 ? null : map.floor,
     grid: map.grid,
     hiddenLayers: map.hiddenLayers,
     ocultasDoJogador: map.ocultasDoJogador,
@@ -77,6 +80,7 @@ function mesmaChave(a: ChaveDaCena, b: ChaveDaCena): boolean {
     a.abismos === b.abismos &&
     a.abismoPintado === b.abismoPintado &&
     a.aguas === b.aguas &&
+    a.floor === b.floor &&
     a.grid === b.grid &&
     a.hiddenLayers === b.hiddenLayers &&
     a.ocultasDoJogador === b.ocultasDoJogador &&

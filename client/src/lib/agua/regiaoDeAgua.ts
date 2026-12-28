@@ -6,9 +6,9 @@ import type { MapData, Region } from '../../types/map'
  * A ÁGUA FEITA DE REGIÃO (28/12/2026): o lago ou o rio que o mestre desenhou como Região e marcou com "É água"
  * (`Region.agua`). O passo das fichas não muda com ela; quem pergunta aqui é a gente de fundo, que não anda na água.
  *
- * A última Região da lista que contém o ponto decide, como no desenho: a terra por cima da água é ilha. A Sala não conta (é
- * lugar de gente, com a regra dela), nem a Região que só tem contorno, a secreta e a escondida: a gente desviando do nada
- * contaria à jogadora que ela existe.
+ * A última Região da lista que contém o ponto decide, como no desenho: a terra por cima da água é ilha, e o fundo da Sala por
+ * cima dela é chão. A Sala marcada com "É água" não conta (é lugar de gente, com a regra dela), nem a Região que só tem contorno,
+ * a secreta e a escondida: a gente desviando do nada contaria à jogadora que ela existe.
  */
 
 interface NaLista {
@@ -21,7 +21,7 @@ interface NaLista {
 }
 
 function decide(r: Region, piso: number): boolean {
-  return r.room === undefined && r.points.length >= 3 && r.secret !== true && r.hidden !== true && (r.agua === true || r.filled !== false) && pisoDe(r) === piso
+  return (r.room === undefined || r.agua !== true) && r.points.length >= 3 && r.secret !== true && r.hidden !== true && (r.agua === true || r.filled !== false) && pisoDe(r) === piso
 }
 
 /** O ponto (px de mundo) está na água de uma Região deste piso? `null` = o piso não tem nenhuma. */

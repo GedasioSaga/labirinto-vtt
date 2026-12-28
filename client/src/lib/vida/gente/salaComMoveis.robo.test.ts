@@ -2,15 +2,17 @@
  * A GENTE DAS SALAS DESVIA DOS MÓVEIS (28/12/2026): 24 pessoas, 60 s, num salão com mesa, balcão, banca e um lago com ponte.
  * Ninguém passa por dentro de móvel nem pela água, e quase todos andam. Depois uma mesa cai em cima de um deles e quatro balcões
  * cercam outro: os dois saem em 3 s. E os moradores: na casa comum ninguém pisa na mesa; quem não tem outro caminho (o balcão de
- * parede a parede, a cama cercada) passa, atende, dorme e levanta.
+ * parede a parede, a cama cercada) passa, atende, dorme e levanta. Só conta o que aparece: no canto do salão o chão passa por cima
+ * de um pedaço de mar, e a gente anda ali como no resto.
  */
 import { describe, expect, it } from 'vitest'
-import type { MapData, Periodo, Prop, Wall } from '../../../types/map'
+import type { Agua, FloorPiece, MapData, Periodo, Prop, Region, Wall } from '../../../types/map'
 import { comPortasDoNpc, motorImediato } from '../../caminhamento/tiqueDosNpcs'
 import { mulberry32 } from '../../dados3d/acaso'
 import { createEmptyMap } from '../../mapFactory'
 import { criarMovel } from '../../mobilia'
 import { parede, porta, sala } from '../../perigoPlanta.fixture'
+import { chaoDaGente } from '../assentosDaCena'
 import { passoDosMoradores } from '../moradores/passo'
 import { type Figurante, PASSO_DA_GENTE_MS, type Ponto } from '../tipos'
 import { passoDaGente } from './passo'
@@ -37,13 +39,19 @@ const MOVEIS = [movel('mesa', 'mesa', 6, 5, 4, 2), movel('balcao', 'balcao', 16,
 /** O lago: colunas 13 a 22, linhas 8 a 11; a ponte cobre as colunas 17 e 18. */
 const naAgua = (p: Ponto): boolean => p.x > 13 * G && p.x < 23 * G && p.y > 8 * G && p.y < 12 * G && !(p.x >= 17 * G && p.x <= 19 * G)
 
+const lago = (id: string, x1: number, y1: number, x2: number, y2: number, resto: Partial<Agua> = {}): Agua => ({
+  id, tipo: 'lago', cor: '#3a6a8a', reto: true, pontos: [{ x: x1 * G, y: y1 * G }, { x: x2 * G, y: y1 * G }, { x: x2 * G, y: y2 * G }, { x: x1 * G, y: y2 * G }], ...resto,
+})
+/** O mar entra por baixo do canto do salão: colunas 19 a 24, linhas 12 a 14. A maior parte dele fica fora, e o chão do salão o cobre. */
+const noChaoSobreOMar = (p: Ponto): boolean => p.x > 19 * G && p.x < 25 * G && p.y > 12 * G && p.y < 15 * G
+
 function salao(): MapData {
   return {
     ...createEmptyMap('m', 'Vila', 28, 20, G),
     regions: [sala('salao', 'Salão', G, G, 25 * G, 15 * G)],
     walls: caixa('salao', 1, 1, 25, 15),
     props: [...MOVEIS, movel('ponte', 'ponte', 18, 10, 2, 5)],
-    aguas: [{ id: 'lago', tipo: 'lago', cor: '#3a6a8a', reto: true, pontos: [{ x: 13 * G, y: 8 * G }, { x: 23 * G, y: 8 * G }, { x: 23 * G, y: 12 * G }, { x: 13 * G, y: 12 * G }] }],
+    aguas: [lago('lago', 13, 8, 23, 12), lago('mar', 19, 12, 28, 20)],
     gente: [{ id: 'g', sala: 'salao', quantidade: GENTE }],
   }
 }
@@ -74,6 +82,7 @@ describe('a gente das salas desvia dos móveis', () => {
     let [map, figurantes, proximoId]: [MapData, readonly Figurante[], number] = [salao(), [], 1]
     const comecou = new Map<number, Ponto>()
     const saiu = new Set<number>()
+    const sobreOMar = new Set<number>()
     const conta = { noMovel: 0, naAgua: 0, debaixoDepois: 0, cercadoDepois: 0 }
     let caiu: { readonly debaixo: number; readonly cercado: Figurante; readonly moveis: readonly Prop[] } | null = null
     for (let agora = 0; agora <= FIM_MS; agora += PASSO_DA_GENTE_MS) {
@@ -92,15 +101,37 @@ describe('a gente das salas desvia dos móveis', () => {
         else if (Math.hypot(f.x - de.x, f.y - de.y) > SAIU_DO_LUGAR_CASAS * G) saiu.add(f.id)
         if (noMovel(MOVEIS, f)) conta.noMovel += 1
         if (naAgua(f)) conta.naAgua += 1
+        if (noChaoSobreOMar(f)) sobreOMar.add(f.id)
         if (caiu === null || agora <= CAI_A_MESA_MS + TEMPO_DE_SAIR_MS) continue
         if (noMovel(caiu.moveis, f)) conta.debaixoDepois += 1
         if (f.id === caiu.cercado.id && Math.max(Math.abs(f.x - caiu.cercado.x), Math.abs(f.y - caiu.cercado.y)) < G) conta.cercadoDepois += 1
       }
     }
-    console.info(`[gente nas salas] ${saiu.size}/${comecou.size} saíram do lugar; ${JSON.stringify(conta)}`)
+    console.info(`[gente nas salas] ${saiu.size}/${comecou.size} saíram do lugar; ${sobreOMar.size} no chão sobre o mar; ${JSON.stringify(conta)}`)
     expect(caiu, 'havia gente nos dois lugares para a mesa e a cerca caírem').not.toBeNull()
     expect(conta).toEqual({ noMovel: 0, naAgua: 0, debaixoDepois: 0, cercadoDepois: 0 })
     expect(saiu.size).toBeGreaterThanOrEqual(comecou.size * 0.9)
+    expect(sobreOMar.size, 'o chão por cima do mar é chão').toBeGreaterThanOrEqual(5)
+
+    // O que não aparece não muda o caminho, e a mesa à vista continua nele. A casa [15, 9] fica no lago do salão; [6, 5] é o meio da mesa.
+    const seco = { ...salao(), props: MOVEIS }
+    const canal: Agua = { id: 'canal', tipo: 'rio', largura: 3, cor: '#3a6a8a', pontos: [{ x: 0, y: 9.5 * G }, { x: 14 * G, y: 9.5 * G }, { x: 28 * G, y: 9.5 * G }] }
+    // Nasce aberta; sem a versão, é a fechada.
+    const comporta: Prop = { ...movel('comporta', 'comporta', 4, 9.5, 1, 3), mobiliaVersao: undefined }
+    const chega = (map: MapData): { readonly noLago: boolean; readonly naMesa: boolean } | null => {
+      const chao = chaoDaGente(map, 'salao')
+      return chao === null || !chao.desvia ? null : { noLago: chao.alcance.chega({ x: 15.5 * G, y: 9.5 * G }), naMesa: chao.alcance.chega({ x: 6 * G, y: 5 * G }) }
+    }
+    expect(chega(seco), 'o lago dentro do salão').toEqual({ noLago: false, naMesa: false })
+    expect(chega({ ...seco, width: 60, height: 40, aguas: [lago('mar', 0, 0, 60, 40)] }), 'o salão inteiro em cima do mar').toEqual({ noLago: true, naMesa: false })
+    const doca: FloorPiece = { id: 'doca', op: 'add', shape: { kind: 'rect', cx: 15.5 * G, cy: 10.4 * G, w: 3 * G, h: 3.8 * G }, modifiers: {} }
+    expect(chega({ ...seco, floor: [doca] }), 'o Chão Liso por cima de um pedaço do lago').toEqual({ noLago: true, naMesa: false })
+    const pantano: Region = { ...sala('pantano', '', 10 * G, 0, 28 * G, 20 * G), room: undefined, agua: true }
+    expect(chega({ ...seco, aguas: [], regions: [pantano, ...seco.regions] }), 'o salão em cima da Região com É água').toEqual({ noLago: true, naMesa: false })
+    expect(chega({ ...seco, aguas: [canal] }), 'o canal que atravessa o salão').toEqual({ noLago: false, naMesa: false })
+    expect(chega({ ...seco, aguas: [canal], props: [...MOVEIS, comporta] }), 'o canal que a comporta secou').toEqual({ noLago: true, naMesa: false })
+    expect(chega({ ...seco, aguas: [lago('enche', 1, 1, 25, 15, { enchente: { sala: 'salao', de: 100, ate: 100, segundos: 60 } })] }), 'a sala que inunda').toEqual({ noLago: true, naMesa: false })
+    expect(chega({ ...seco, versaoDasCamadas: 2, ocultasDoJogador: ['objetos', 'chao'] }), 'as camadas desligadas').toEqual({ noLago: true, naMesa: true })
 
     // A casa comum: a mesa no meio do cômodo, e ninguém a atravessa em dia nenhum.
     const mesa = movel('mesaDaCasa', 'mesa', 6, 5.5, 3, 2)

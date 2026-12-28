@@ -2,8 +2,9 @@
  * ANDAR NA RUA (Cidade viva, B5): 24 pessoas, 60 s, numa rua de 40x4 pintada de beira a beira. Depois da pintura entraram uma
  * casa de paredes com a porta aberta, um lago que estreita a rua, um barranco, a banca e a mesa da feira e uma Sala colada. No
  * segundo minuto a gente trabalha num cais sem objeto nenhum, e as bancas caem em cima de quem já andava ali. Depois, com uma
- * jogadora olhando: ninguém some nem surge à vista dela fora da beira do mapa, e a rua sem saída enche aos poucos. Por fim, só o
- * mestre olha e a rua Cheia passa a Pouca: quem sobra sai andando, e ninguém some no meio dela.
+ * jogadora olhando: ninguém some nem surge à vista dela fora da beira do mapa, a rua sem saída enche aos poucos, e na praça
+ * desenhada como Sala quem sobra da hora só sai por uma porta. Por fim, só o mestre olha e a rua Cheia passa a Pouca: quem sobra
+ * sai andando, e ninguém some no meio dela.
  */
 import { describe, expect, it } from 'vitest'
 import type { Casa } from '../../../regras/gas'
@@ -176,7 +177,7 @@ describe('a gente anda na rua pintada', () => {
     expect(conta.sairam).toBeGreaterThanOrEqual(6)
   })
 
-  it('a rua no meio do mapa, sem porta e toda à vista, não perde ninguém e enche aos poucos', () => {
+  it('a rua no meio do mapa, sem porta e toda à vista, não perde ninguém e enche aos poucos; a praça que é Sala também não', () => {
     const map = comJogadora(60, [15, 45], 30, [])
     const porSegundo = new Map<number, number>()
     const conta = { sairam: 0, entraram: 0, cheiaEm: 0 }
@@ -192,6 +193,25 @@ describe('a gente anda na rua pintada', () => {
     expect(conta.cheiaEm).toBeGreaterThanOrEqual(20_000)
     expect(conta.cheiaEm).toBeLessThanOrEqual(45_000)
     expect(Math.max(...porSegundo.values())).toBeLessThanOrEqual(4)
+
+    // A praça desenhada como Sala, inteira à vista dela, quando a hora muda e sobram 18 das 24. Sem parede ninguém some; com parede e
+    // uma porta fechada embaixo, saem todos por ela.
+    const cercada = [
+      parede('n', 10 * G, 4 * G, 30 * G, 4 * G), parede('o', 10 * G, 4 * G, 10 * G, 16 * G), parede('l', 30 * G, 4 * G, 30 * G, 16 * G),
+      parede('s1', 10 * G, 16 * G, 20 * G, 16 * G), parede('porta', 20 * G, 16 * G, 21 * G, 16 * G, porta(false)), parede('s2', 21 * G, 16 * G, 30 * G, 16 * G),
+    ]
+    const praca = (walls: Wall[], quantidade: number): MapData => ({
+      ...createEmptyMap('m', 'Vila', 40, 20, G), walls, regions: [sala('praca', 'Praça', 10 * G, 4 * G, 30 * G, 16 * G)],
+      tokens: [ficha('jogadora', 20 * G, 10 * G)], gente: [{ id: 'p', sala: 'praca', quantidade, zona: 'z-rua' }],
+    })
+    for (const { walls, ficam } of [{ walls: [], ficam: 24 }, { walls: cercada, ficam: 6 }]) {
+      const [cheia, vazia] = [praca(walls, 24), praca(walls, 6)]
+      let noMeio = 0
+      const acabou = umMinuto((agora) => (agora < 10_000 ? cheia : vazia), (_agora, de, para) => {
+        if (de !== undefined && para === undefined && Math.hypot(de.x - 20.5 * G, de.y - 16 * G) > 1.5 * G) noMeio += 1
+      }, { jogadora: 'jogadora' })
+      expect({ noMeio, ficaram: acabou.length }).toEqual({ noMeio: 0, ficaram: ficam })
+    }
   })
 
   it.each([

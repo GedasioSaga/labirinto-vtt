@@ -12,7 +12,7 @@ import { type AceitaPonto, cruzaBarreira, dentroDaSala, passoPassa, type SalaDaV
 import type { RuaViva } from '../../../regras/populacao/rua/ruaViva'
 import { SEM_OCUPACAO, type OcupacaoDosAssentos } from '../../../regras/vida/assentos'
 import { fazerDaArea, quantosCadaArea, sentaDaArea } from './area'
-import { chegadaNaRua, naBeiraDoMapa, pontoDaBeira } from './beira'
+import { chegadaNaRua, chegadaNaSala, naBeiraDoMapa, naPortaDaSala, saidaDaqui } from './beira'
 import { alvoDoFazer, type FazerDoPasso } from './fazer'
 import { type SaidaDeBaixo, saidaDeBaixo } from './sairDeBaixo'
 import {
@@ -232,7 +232,7 @@ function desistirDeIr(f: Figurante): void {
  * Quem sai larga o pedido de caminho. Na rua, quem estava numa casa que deixou de ser rua (apagada, ou
  * coberta por uma construção) sai na hora, e quem está de passagem sai ao chegar à saída (ou se ficou preso debaixo de algo). Na
  * Sala, quem ficou preso debaixo de algo só sai quando ninguém o vê.
- * A jogadora pode ter chegado à saída antes dele: à vista dela, longe da beira do mapa, ele não some e volta a passear.
+ * A jogadora pode ter chegado à saída antes dele: à vista dela, longe da beira do mapa e das portas da Sala, ele não some e volta a passear.
  */
 function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, quer: ReadonlyMap<string, number>, lotacao: Lotacao): Figurante[] {
   const porArea = new Map<string, number>()
@@ -254,7 +254,7 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, quer:
     porArea.set(f.area, n + 1)
     lotacao.entrou(viva)
     const fica = { ...f }
-    if (chegou && !podeSair) {
+    if (chegou && !podeSair && !presoNaSala) {
       fica.vaiEmbora = undefined
       fica.dePassagem = undefined
       fica.esperaAte = e.agora
@@ -267,9 +267,10 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, quer:
   return ficam
 }
 
-/** Quem chegou à saída some aqui? Na Sala, sempre. Na rua, se ninguém o vê, se está na beira do mapa ou se ficou preso debaixo de algo. */
-function podeSairDaqui(e: EntradaDaGente, f: Figurante, { rua, piso }: SalaDaVida): boolean {
-  return rua === undefined || naBeiraDoMapa(e.map, f) || !(e.aVista?.(f, piso) ?? false) || !rua.alcance.chega(f)
+/** Quem chegou à saída some aqui? Se ninguém o vê ou se está na beira do mapa; na Sala, também numa porta dela; na rua, também se ficou preso debaixo de algo. */
+function podeSairDaqui(e: EntradaDaGente, f: Figurante, sala: SalaDaVida): boolean {
+  if (naBeiraDoMapa(e.map, f) || !(e.aVista?.(f, sala.piso) ?? false)) return true
+  return sala.rua === undefined ? naPortaDaSala(e.map, sala, folgaDoFigurante(e.map.grid), f) : !sala.rua.alcance.chega(f)
 }
 
 /** Tentativas de achar um ponto fora da vista para quem nasce. */
@@ -296,7 +297,7 @@ function nascerNaSala(e: EntradaDaGente, { area, sala }: AreaViva, n: Nascimento
   let chegaram = 0
   for (let tem = n.tem; tem < n.quer && !n.cheia(); tem += 1) {
     if (n.nasceSentado() || n.nasceNoLugar(TENTATIVAS_DE_NASCER)) continue
-    const beira = area.zona === undefined || chegaram >= CHEGAM_POR_PASSO ? null : pontoDaBeira(e.map, sala, n.folga, e.sorte, n.daPorta, n.aVista)
+    const beira = area.zona === undefined || chegaram >= CHEGAM_POR_PASSO ? null : chegadaNaSala(e.map, sala, n.folga, e.sorte, n.daPorta, n.aVista)
     if (beira === null) return
     n.chegaPor(beira)
     chegaram += 1
@@ -577,7 +578,7 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, { area, sala, chao }: Ar
     decidirPassagem(e, f, area, sala)
     // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta. O assento
     // "perto" é perto A PÉ (a busca só roda se ele chega a comparar assentos).
-    const beira = f.vaiEmbora !== 'sai' ? null : pontoDaBeira(e.map, sala, folgaDoFigurante(g), e.sorte, trecho, (p) => e.aVista?.(p, sala.piso) ?? false, f.dePassagem === true ? f : undefined)
+    const beira = f.vaiEmbora !== 'sai' ? null : saidaDaqui(e.map, sala, folgaDoFigurante(g), e.sorte, trecho, (p) => e.aVista?.(p, sala.piso) ?? false, f.dePassagem === true ? f : undefined)
     if (f.vaiEmbora === 'sai' && beira === null) {
       // Quem só passava e não acha saída segue passeando; quem sobra espera ali até ninguém olhar.
       f.vaiEmbora = f.dePassagem === true ? undefined : 'sem-saida'
