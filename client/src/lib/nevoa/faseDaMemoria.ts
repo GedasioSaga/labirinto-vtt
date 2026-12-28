@@ -75,10 +75,11 @@ export function faseDaMemoria(ctx: {
   secretRoomIds: ReturnType<typeof faseDasSalasSecretas>['secretRoomIds']
   secretRoomRings: ReturnType<typeof faseDasSalasSecretas>['secretRoomRings']
   seenDoors: ReadonlyMap<string, DoorState> | undefined
+  soltasNaTela: ReturnType<typeof faseDasParedesTetosEVisao>['soltasNaTela']
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authorityByToken, brokenRoofIds, camadas, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authorityByToken, brokenRoofIds, camadas, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   /**
@@ -301,6 +302,8 @@ export function faseDaMemoria(ctx: {
   const wallSeenProbe = (w: Wall): RegionPoint[] => (w.door !== null ? doorSamples(w, DOOR_VISION_PROBE) : wallSeenSamples(w, map.grid))
   /** Parede vista agora ou com o lado explorado (a regra de antes da memória da planta). */
   const wallSeenOrExplored = (w: Wall): boolean => {
+    // O lado solto em que ela esbarrou mora na sala secreta fechada, e lá nenhum ponto conta como à vista: a pergunta é a de quem só passa por ela.
+    if (soltasNaTela.has(w)) return [...wallSeenProbe(w), ...wallProbeSamples(w, (explored?.cell ?? map.grid) * DOOR_EXPLORED_PROBE_CELLS)].some(conhecidoSemASalaSecreta)
     if (wallSeenProbe(w).some(isVisible)) return true
     if (explored === undefined) return false
     return [...wallSeenProbe(w), ...wallProbeSamples(w, explored.cell * DOOR_EXPLORED_PROBE_CELLS)].some(isPointExploredOpen)

@@ -4,7 +4,7 @@
  * onde há uma ficha oculta, uma sala secreta ou uma zona oculta responde byte a byte o mesmo que atirar no vazio. O 4º, o
  * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra. O 5º, a
  * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede; a que mora na zona
- * oculta não segura a bala dela. O 6º, a mira em
+ * oculta não segura a bala dela, nem a da camada que os jogadores não veem. O 6º, a mira em
  * cima da parede: a porta arromba, a secreta não se denuncia, e no escuro nada muda para a Bia. O 7º, a bala que cai
  * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 8º, o torreão com canhão, que tapa a
  * visão: não tapa a de quem está encostada nele. O 9º, de onde ela pega: da beira da peça, em qualquer lado e giro. O 10º, a
@@ -259,6 +259,12 @@ describe('a jogadora no canhão', () => {
         expect(com.tela, `${caso} ${onde}`).not.toContain('segredo')
       }
     }
+    // A camada que o mestre esconde dos jogadores: a vista dela atravessa a parede de lá, e a bala também. A construção segue na dela.
+    const semVerParedes = { versaoDasCamadas: 2, ocultasDoJogador: ['paredes'] } satisfies Partial<MapData>
+    const [naCamada, semParede] = [tiroNela({ ...segura.parede, ...semVerParedes }), tiroNela(semVerParedes)]
+    expect(naCamada.queda, 'parede na camada oculta').toEqual(vazio.queda)
+    expect(naCamada.fio, 'parede na camada oculta').toBe(semParede.fio)
+    expect(naCamada.tela, 'parede na camada oculta').not.toContain('segredo')
   })
 
   it('a mira em cima da parede: no claro, a porta arromba e a secreta não se denuncia; no escuro, parede, porta e nada contam o mesmo à Bia', () => {

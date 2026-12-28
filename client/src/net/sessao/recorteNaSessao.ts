@@ -17,6 +17,7 @@ import { explorationGrewSince, comParedesReveladas, planOfSent, encodeExploratio
 import { type RevPorConexao } from './revPorConexao'
 import { oneWayExitsOf } from '../../lib/pinTravel'
 import { gravarSemOSegredo, rememberDoor, type PlayerMemory, type SceneMemory, type VistaSemOSegredo } from '../memoriaNoHost'
+import { esbarradasNoLugar } from '../../lib/nevoa/esbarraoNaSecreta'
 import { strictlyInside } from '../../lib/nevoa/salaSecreta'
 import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
@@ -269,7 +270,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const pastilhas = pastilhasDoMapa(map, world)
     const mapaComEfeitos = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
     // MAPA PRONTO (item 27): a parede que a imagem desenha não é segredo. Vai antes da revelada, que lhe tiraria a marca.
-    const mapaDoRecorte = comParedesReveladas(comParedesDaImagem(mapaComEfeitos), memory.paredesReveladas)
+    const esbarradas = esbarradasNoLugar(map.walls, memory.paredesReveladas)
+    const mapaDoRecorte = comParedesReveladas(comParedesDaImagem(mapaComEfeitos), esbarradas)
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
@@ -302,7 +304,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         fichasDele,
         leitorPara(playerId),
         // O esbarrão é só dela: a memória que passa adiante não o leva.
-        fichas === undefined ? memory.paredesReveladas : undefined,
+        fichas === undefined ? esbarradas : undefined,
       )
     // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte. O Chão é o da
     // visão DELE, contado por um recorte à parte, que só roda nessa troca: ele não depende do que está lembrado.

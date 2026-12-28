@@ -1,5 +1,6 @@
 import type { TiroNaVez } from '../../lib/batalha/ponte'
 import { pisoDoJogador } from '../../lib/fogFilter'
+import { esbarradasNoLugar } from '../../lib/nevoa/esbarraoNaSecreta'
 import { comoElaConhece, escondidoDela } from '../../lib/nevoa/escondidoDela'
 import { semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
 import { zonaAbertaA } from '../../lib/nevoa/salaSecreta'
@@ -265,7 +266,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
     // A bala dela para no que a tela dela mostra, e na parede que a névoa cobre: cair antes da hora no vazio contaria o que o mestre escondeu.
     const memoria = ctx.existingMemory(playerId, map)
-    const daTela = comoElaConhece(map, pisoDe(peca), { salasDescobertas: memoria?.secretRooms, reveladoAEla: zonaAbertaA(playerId, ctx.secretReveals), paredesEsbarradas: memoria?.paredesReveladas })
+    const daTela = comoElaConhece(map, pisoDe(peca), { salasDescobertas: memoria?.secretRooms, reveladoAEla: zonaAbertaA(playerId, ctx.secretReveals), paredesEsbarradas: esbarradasNoLugar(map.walls, memoria?.paredesReveladas) })
     const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(daTela, peca))
     mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
     const tiro: TiroDoMestre = {

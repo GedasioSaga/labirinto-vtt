@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
-import type { MapData, Pin, Token, Wall } from '../types/map'
+import type { MapData, Pin, Region, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostSession, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 
@@ -103,7 +103,7 @@ describe('ajudante contratado: quem atravessa o pino', () => {
     expect(r.applyTransfer?.toSceneId).toBe(CRIPTA)
   })
 
-  it('o lugar de quem chega junto é o do mapa que ela vê: a parede que mora na zona oculta não muda onde o ajudante e quem vai carregado ficam', () => {
+  it('o lugar de quem chega é o do mapa que ela vê: a parede que mora na zona oculta, ou na sala secreta fechada, não muda onde ela, o ajudante e quem vai carregado ficam', () => {
     /** Uma cruz de paredes em cima do pino de chegada: cada casa em volta dele fica separada das outras. */
     const paredes: Wall[] = ([[905, 250, 1095, 250], [1000, 155, 1000, 345]] as const).map(([x1, y1, x2, y2], i) => ({ id: `segredo-${i}`, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null }))
     const zona = { id: 'segredo-zona', name: 'segredo-zona', revealed: false, points: [{ x: 900, y: 150 }, { x: 1100, y: 150 }, { x: 1100, y: 350 }, { x: 900, y: 350 }] }
@@ -120,6 +120,27 @@ describe('ajudante contratado: quem atravessa o pino', () => {
     expect([semNada?.companions?.map((c) => c.tokenId), semNada?.junto?.map((c) => c.tokenId)]).toEqual([['tiziu'], ['ferido']])
     expect(chega({ walls: paredes, concealZones: [zona] })).toEqual(semNada)
     expect(chega({ walls: paredes }), 'o controle: a parede à vista muda o lugar').not.toEqual(semNada)
+
+    /** Uma Sala de quatro paredes no retângulo; com `solta`, a mesma sala feita só de paredes, com a Área folgada em volta. */
+    const comSala = ([x0, y0, x1, y1]: readonly [number, number, number, number], { secret, solta }: { secret: boolean; solta: boolean }): Pick<MapData, 'regions' | 'walls'> => {
+      const cantos = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] as const
+      const folga = solta ? 5 : 0
+      const area: Region = { id: 'segredo-sala', tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, points: [[x0 - folga, y0 - folga], [x1 + folga, y0 - folga], [x1 + folga, y1 + folga], [x0 - folga, y1 + folga]].map(([x, y]) => ({ x, y })), ...(secret ? { secret } : {}) }
+      const walls = cantos.map(([ax, ay], i): Wall => {
+        const [bx, by] = cantos[(i + 1) % cantos.length]
+        return { id: `segredo-lado-${i}`, x1: ax, y1: ay, x2: bx, y2: by, blocksLight: true, blocksMove: true, door: null, ...(solta ? {} : { regionId: area.id }) }
+      })
+      return { regions: [area], walls }
+    }
+    for (const solta of [false, true]) {
+      const encostada = [900, 290, 1100, 390] as const
+      expect(chega(comSala(encostada, { secret: true, solta })), `a sala ao lado, solta: ${solta}`).toEqual(semNada)
+      expect(chega(comSala(encostada, { secret: false, solta })), 'o controle: a sala à vista muda o lugar').not.toEqual(semNada)
+      // Em cima das casas de sempre: ninguém chega dentro dela nem do outro lado.
+      const emCima = chega(comSala([880, 200, 990, 300], { secret: true, solta }))
+      const casas = [emCima, ...(emCima?.companions ?? []), ...(emCima?.junto ?? [])]
+      expect(casas.map((c) => (c?.x ?? 0) > 990), `a sala em cima das casas, solta: ${solta}`).toEqual([true, true, true])
+    }
   })
 
   it('controle: sem empréstimo, entre duas fichas próprias atravessa a mais perto do pino', () => {

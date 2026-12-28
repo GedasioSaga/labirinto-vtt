@@ -12,7 +12,7 @@ import { validateTokenMove } from '../lib/moveValidation'
 import { REVEAL_BRUSH_CELL } from '../lib/revealBrushCell'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import { useMapStore } from '../stores/mapStore'
-import type { Abismo, BarrancoDoMapa, DoorState, MapData, Region, RegionPoint, Wall } from '../types/map'
+import type { Abismo, Agua, BarrancoDoMapa, DoorState, MapData, Region, RegionPoint, Wall } from '../types/map'
 import type { Plataforma } from '../types/mapa/plataformas'
 import { createHostSession, type HostResult } from './hostSession'
 import { hostPlayerChanges } from './playerChanges'
@@ -42,7 +42,7 @@ const RELEVO_COM_A_PONTA_DE_FORA: readonly Partial<MapData>[] = [
 const zona = (): MapData['concealZones'] => [{ id: 'z', name: 'segredo-zona', revealed: false, points: ZONA }]
 const SALA_SECRETA: Region = { id: 'segredo-sala', points: ZONA, tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true }
 
-function abrirMesa(extra: Partial<MapData>) {
+function abrirMesa(extra: Partial<MapData>, emBatalha = false) {
   let n = 0
   let agora = 1_000_000
   const recados: HostMessage[] = []
@@ -56,7 +56,7 @@ function abrirMesa(extra: Partial<MapData>) {
   }
   useMapStore.getState().loadMap(objetoViraVeiculo({ ...base, ...extra }, 'carro', 'v-carro'))
   const mapa = (): MapData => useMapStore.getState().map
-  const s = createHostSession({ code: CODIGO, visionRadius: 3000, now: () => agora, randomId: () => `id-${(n += 1)}`, onEsbarrouNaParede: (nome, invisivel) => avisos.push(`${nome}: ${invisivel ? 'escondida' : 'na névoa'}`) })
+  const s = createHostSession({ code: CODIGO, visionRadius: 3000, now: () => agora, randomId: () => `id-${(n += 1)}`, getBatalha: () => emBatalha, onEsbarrouNaParede: (nome, invisivel) => avisos.push(`${nome}: ${invisivel ? 'escondida' : 'na névoa'}`) })
   const guarda = ({ outbound }: Pick<HostResult, 'outbound'>): void => {
     for (const { msg } of outbound) recados.push(msg)
   }
@@ -243,9 +243,9 @@ const deParedes = (id: string, [x0, y0, x1, y1]: readonly [number, number, numbe
   solta(`${id}-o`, x0, y0, x0, y1),
 ]
 const porta = (extra: Partial<DoorState>): DoorState => ({ open: false, locked: false, kind: 'normal', ...extra })
-/** A porta no meio de cada parede da Sala. */
+/** A porta no meio de cada parede da Sala, ou do cômodo de `deParedes`. */
 const comPortas = (salas: Salas, id: string, estado: Partial<DoorState>): Salas => {
-  const doLado = salas.walls.filter((w) => w.regionId === id)
+  const doLado = salas.walls.filter((w) => (w.regionId ?? w.id.split('-')[0]) === id)
   const m = doLado.reduce((mapa, w) => addDoorOnWall(mapa, w.id, { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 }, G, 'normal'), { ...createEmptyMap('m', 'Campo', 30, 20, G), ...salas })
   return { regions: m.regions, walls: m.walls.map((w) => (w.door === null ? w : { ...w, id: `segredo-${w.id}`, door: { ...w.door, ...estado } })) }
 }
@@ -381,8 +381,10 @@ describe('a parede na zona oculta', () => {
     const barra = { type: 'token.move.rejected', reason: 'wall' }
     const sala = comSala(NADA, 'cripta', NO_IMA, { secret: true, tag: 'segredo-sala' })
     const comPorta = comPortas(sala, 'cripta', {})
+    // O cômodo só de paredes, com a Área secreta folgada em volta: nenhuma tem o vínculo dela.
+    const soltas: Salas = { regions: [{ ...SALA_SECRETA, points: caixa(9.8, 4.8, 20.2, 15.2) }], walls: deParedes('cripta', NO_IMA) }
     const lados = { oeste: [3.5, 10, '10,5,10,15'], norte: [15, 2.5, '10,5,20,5'], leste: [24.5, 10, '20,5,20,15'], sul: [15, 17.5, '10,15,20,15'] } as const
-    for (const [caso, salas] of Object.entries({ 'sem porta': sala, 'com a porta no meio do lado': comPorta })) {
+    for (const [caso, salas] of Object.entries({ 'sem porta': sala, 'com a porta no meio do lado': comPorta, 'só de paredes': soltas, 'só de paredes, com a porta': comPortas(soltas, 'cripta', {}) })) {
       for (const [lado, [x, y, inteira]] of Object.entries(lados)) {
         const qual = `${lado}, ${caso}`
         const vazia = abrirMesa({})
@@ -408,12 +410,51 @@ describe('a parede na zona oculta', () => {
         for (const pista of ['segredo', '"cripta"']) expect(JSON.stringify(mesa.recados), qual).not.toContain(pista)
       }
     }
-    const deCarro = abrirMesa(sala)
-    deCarro.sobe()
-    deCarro.dirige(4, 10)
-    deCarro.dirige(15, 10)
-    expect(deCarro.tela().walls.map(naReta), 'de carro').toEqual([lados.oeste[2]])
-    expect(deCarro.avisos, 'de carro').toContain('ana: escondida')
+    for (const [caso, salas] of Object.entries({ sala, soltas })) {
+      const deCarro = abrirMesa(salas)
+      deCarro.sobe()
+      deCarro.dirige(4, 10)
+      // O para-choque encosta antes de o meio do carro chegar nela.
+      deCarro.dirige(9.5, 10)
+      expect(deCarro.tela().walls.map(naReta), `de carro: ${caso}`).toEqual([lados.oeste[2]])
+      expect(deCarro.avisos, `de carro: ${caso}`).toContain('ana: escondida')
+
+      const lutando = abrirMesa(salas, true)
+      lutando.poe(3.5, 10.5)
+      expect(lutando.anda(15.5, 10.5), `em batalha: ${caso}`).toMatchObject({ type: 'token.move.accepted', x: 9.5 * G, blocos: 6 })
+      expect(lutando.tela().walls.map(naReta), `em batalha: ${caso}`).toEqual([lados.oeste[2]])
+      expect(lutando.avisos, `em batalha: ${caso}`).toEqual(['ana: escondida'])
+    }
+
+    // Ela só esbarra na que a segurou: com o rio antes da sala, a resposta é a do rio, e ninguém fica sabendo dela.
+    const rio: Agua = { id: 'rio', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: caixa(6, 0, 8, 20) }
+    for (const salas of [sala, soltas]) {
+      comparar({ ...salas, aguas: [rio] }, { aguas: [rio] }, (doRio) => {
+        doRio.poe(3.5, 10)
+        expect(doRio.anda(15, 10)).toMatchObject({ type: 'token.move.rejected', reason: 'agua' })
+        doRio.anda(3.5, 14.5)
+        doRio.sobe()
+        doRio.dirige(4, 10)
+        expect(doRio.dirige(15, 10), 'de carro').toHaveProperty('parou', 'agua')
+        expect(doRio.avisos).toEqual([])
+      })
+    }
+
+    // O mestre arrasta a sala: ela esbarrou no lugar de antes, e o de agora ela não conhece.
+    for (const salas of [sala, soltas]) {
+      const arrastada = abrirMesa(salas)
+      arrastada.poe(3.5, 10)
+      arrastada.anda(15, 10)
+      expect(arrastada.tela().walls.map(naReta)).toEqual([lados.oeste[2]])
+      arrastada.muda((m) => ({
+        ...m,
+        regions: m.regions.map((r) => ({ ...r, points: r.points.map((p) => ({ ...p, x: p.x + 3 * G })) })),
+        walls: m.walls.map((w) => ({ ...w, x1: w.x1 + 3 * G, x2: w.x2 + 3 * G })),
+      }))
+      expect(arrastada.tela().walls).toEqual([])
+      arrastada.anda(18, 10)
+      expect(arrastada.tela().walls.map(naReta), 'no lugar novo').toEqual(['13,5,13,15'])
+    }
 
     // Revelada, aquele lado volta a ser o de verdade, com a porta.
     const mesa = abrirMesa(comPorta)

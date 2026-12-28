@@ -4,6 +4,7 @@
  * chave por piso. Saiu de hostSession.ts sem mudar nada; quem lê e escreve a
  * memória continua lá (`memoryFor`, `recordTokenMemories`…).
  */
+import type { WallLine } from '../lib/nevoa/paredesDaPortaSecreta'
 import type { DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
 import { createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { buildFloorOutline } from '../lib/floorContour'
@@ -77,8 +78,10 @@ export interface PlayerMemory extends SceneMemory {
    * como parede comum); para os colegas, nada muda. Ausente = nenhuma.
    * Também as da sala secreta fechada em que ele parou, dentro ou fora da
    * batalha (27/12): o lado inteiro sai no recorte dele como parede lisa.
+   * Por id, com o lugar em que ela estava: a que o mestre arrastou depois é
+   * outra parede para ele (`esbarradasNoLugar`, por onde todos leem).
    */
-  paredesReveladas?: Set<string>
+  paredesReveladas?: Map<string, WallLine>
   /** Fichas de OUTROS jogadores no último snapshot (`partyTokens`): os colegas que ele vê agora. */
   party: string[]
   /** Tetos fechados do último snapshot (a zona oculta nunca entra): o que ele já sabe que está escondido. */

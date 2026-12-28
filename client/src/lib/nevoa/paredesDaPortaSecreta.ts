@@ -336,34 +336,43 @@ export function uncoveredSpans(wall: WallLine, covers: readonly WallLine[]): [Sp
  * nada, continua sumindo inteira: não pode virar um bloco de paredes sem porta.
  *
  * `esbarradas` (as paredes em que ESTA jogadora parou): o lado em que ela esbarrou sai inteiro, encostado em algo ou não. A
- * ficha dela já mostrou que ali há uma parede, e a tela sem ela é que contaria que é escondida.
+ * ficha dela já mostrou que ali há uma parede, e a tela sem ela é que contaria que é escondida. Vale também para o lado feito de
+ * paredes soltas (`soltaLaDentro`), que só assim entram na conta: as outras do lugar seguem fora da tela, e não emprestam a cara.
  */
-function disguisedSecretBorderWalls(walls: readonly Wall[], secretIds: ReadonlySet<string>, playerRegions: readonly Region[], esbarradas: ReadonlySet<string> | undefined): Map<Wall, Wall[]> {
+function disguisedSecretBorderWalls(walls: readonly Wall[], secretIds: ReadonlySet<string>, playerRegions: readonly Region[], esbarradas: ReadonlySet<string> | undefined, soltaLaDentro: (w: Wall) => boolean): Map<Wall, Wall[]> {
   const out = new Map<Wall, Wall[]>()
   if (secretIds.size === 0) return out
   const isSecret = (w: Wall): boolean => w.regionId !== undefined && secretIds.has(w.regionId)
+  const esbarrouEmSolta = esbarradas !== undefined && walls.some((w) => esbarradas.has(w.id) && !isSecret(w) && soltaLaDentro(w))
+  const soltas = new Set(esbarrouEmSolta ? walls.filter((w) => !isSecret(w) && soltaLaDentro(w)) : [])
   const playerRegionIds = new Set(playerRegions.map((r) => r.id))
   // Parede que o jogador recebe e que segura a visão sempre: porta não conta
   // (aberta, deixaria a sala secreta à vista pelo vão).
   // Janela também não: a visão a atravessa, e a sala secreta apareceria por ela.
-  const fixed = walls.filter((o) => !isSecret(o) && daACara(o))
+  const fixed = walls.filter((o) => !isSecret(o) && !soltas.has(o) && daACara(o))
   // Vizinha da mesma sala do jogador primeiro: é a cara e o vínculo que o trecho tem de ter.
   const looksFirst = [...fixed.filter((o) => o.regionId !== undefined && playerRegionIds.has(o.regionId)), ...fixed.filter((o) => o.regionId === undefined || !playerRegionIds.has(o.regionId))]
 
-  const trechos = walls.filter(isSecret).flatMap((w): TrechoSecreto[] => {
+  const trechosDe = (w: Wall, naBorda: readonly Region[]): TrechoSecreto[] =>
+    uncoveredSpans(w, fixed).map(([from, to], i) => ({ w, i, naBorda, line: { x1: from.p.x, y1: from.p.y, x2: to.p.x, y2: to.p.y } }))
+  const daSala = walls.filter(isSecret).flatMap((w): TrechoSecreto[] => {
     const samples = wallLineSamples(w)
     const naBorda = playerRegions.filter((r) => samples.every((p) => pointOnPolygonBorder(p, r.points)))
     if (naBorda.length > 0) out.set(w, [])
-    return uncoveredSpans(w, fixed).map(([from, to], i) => ({ w, i, naBorda, line: { x1: from.p.x, y1: from.p.y, x2: to.p.x, y2: to.p.y } }))
+    return trechosDe(w, naBorda)
   })
-  const emQueEsbarrou = trechos.filter((t) => esbarradas?.has(t.w.id) === true)
-  for (const { w, i, naBorda, line } of trechos) {
-    const corrente = correnteDoTrecho(line, trechos)
-    const esbarrou = emQueEsbarrou.some((t) => dentroDaReta(t.line, corrente))
-    if (!esbarrou && naBorda.length === 0 && !plugsGapInLine(corrente, fixed) && !plugsGapInOutline(corrente, fixed)) continue
-    // O sufixo contaria que a parede foi partida ali: do segundo trecho em diante, id opaco.
-    const id = i === 0 ? w.id : idOpaco(`trecho|${w.id}|${i}`)
-    out.set(w, [...(out.get(w) ?? []), trechoDisfarcado(id, line, corrente, naBorda, looksFirst, playerRegionIds)])
+  // A Sala que ela não recebe por estar lá dentro ainda conta em `playerRegions`: a solta não corre na borda de nenhuma.
+  const dasSoltas = [...soltas].flatMap((w) => trechosDe(w, []))
+  for (const trechos of [daSala, dasSoltas]) {
+    const emQueEsbarrou = trechos.filter((t) => esbarradas?.has(t.w.id) === true)
+    for (const { w, i, naBorda, line } of trechos) {
+      const corrente = correnteDoTrecho(line, trechos)
+      const esbarrou = emQueEsbarrou.some((t) => dentroDaReta(t.line, corrente))
+      if (!esbarrou && (soltas.has(w) || (naBorda.length === 0 && !plugsGapInLine(corrente, fixed) && !plugsGapInOutline(corrente, fixed)))) continue
+      // O sufixo contaria que a parede foi partida ali: do segundo trecho em diante, id opaco.
+      const id = i === 0 ? w.id : idOpaco(`trecho|${w.id}|${i}`)
+      out.set(w, [...(out.get(w) ?? []), trechoDisfarcado(id, line, corrente, naBorda, looksFirst, playerRegionIds)])
+    }
   }
   return out
 }
@@ -423,7 +432,7 @@ function pontasDe(line: WallLine): RegionPoint[] {
 }
 
 /** `line` corre inteira em cima de `reta`. */
-function dentroDaReta(line: WallLine, reta: WallLine): boolean {
+export function dentroDaReta(line: WallLine, reta: WallLine): boolean {
   return pontasDe(line).every((p) => pertoDoSegmento(p, { x: reta.x1, y: reta.y1 }, { x: reta.x2, y: reta.y2 }, NESTING_TOLERANCE))
 }
 
@@ -445,16 +454,18 @@ function plugsGapInOutline(line: WallLine, fixed: readonly Wall[]): boolean {
 /**
  * AS PAREDES COMO ELA AS CONHECE, a conta inteira num lugar só: a porta secreta e a borda da sala secreta viram parede
  * com a cara da vizinha e emendam nela. A mesma lista quando o mapa não tem segredo. A parede da sala secreta que não
- * vira disfarce continua na lista, com o vínculo: quem chama a tira. `esbarradas`: as de `PlayerMemory.paredesReveladas`.
+ * vira disfarce continua na lista, com o vínculo: quem chama a tira. `esbarradas`: as de `PlayerMemory.paredesReveladas`, no
+ * lugar em que ela esbarrou (`esbarradasNoLugar`); `soltaLaDentro`: a de dentro da sala sem o vínculo dela (`soltaNaSecreta.ts`).
  */
-export function paredesComoElaConhece(walls: Wall[], secretRoomIds: ReadonlySet<string>, playerRegions: readonly Region[], esbarradas?: ReadonlySet<string>): Wall[] {
+export function paredesComoElaConhece(walls: Wall[], secretRoomIds: ReadonlySet<string>, playerRegions: readonly Region[], esbarradas?: ReadonlySet<string>, soltaLaDentro: (w: Wall) => boolean = () => false): Wall[] {
   const portas = walls.filter((w) => w.door?.secret === true)
   const lisas = portas.length > 0 ? walls.map(secretDoorAsWall) : walls
-  const disfarces = disguisedSecretBorderWalls(lisas, secretRoomIds, playerRegions, esbarradas)
+  const disfarces = disguisedSecretBorderWalls(lisas, secretRoomIds, playerRegions, esbarradas, soltaLaDentro)
   if (portas.length === 0 && disfarces.size === 0) return walls
   const daSalaSecreta = (w: Wall): boolean => w.regionId !== undefined && secretRoomIds.has(w.regionId)
   const conhecidas = disfarces.size === 0 ? lisas : lisas.flatMap((w) => disfarces.get(w) ?? [w])
-  const portasDela = new Set(portas.filter((w) => !daSalaSecreta(w)).map((w) => w.id))
+  const jaDisfarcadas = new Set([...disfarces.keys()].map((w) => w.id))
+  const portasDela = new Set(portas.filter((w) => !daSalaSecreta(w) && !jaDisfarcadas.has(w.id)).map((w) => w.id))
   const vestidas = vestirComoAVizinha(conhecidas, portasDela, (o) => !daSalaSecreta(o))
   return mergeSecretDoorSeams(vestidas, new Set([...portas.map((w) => w.id), ...[...disfarces.values()].flat().map((w) => w.id)]))
 }
