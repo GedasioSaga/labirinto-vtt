@@ -10,7 +10,7 @@ import { usaCampoDoFormato17, type MapaDoFormato17 } from './doMapFile/formato17
 import { usaCampoDoFormato20, type MapaDoFormato20 } from './doMapFile/formato20'
 import { usaCampoDoFormato8, type MapaDoFormato8 } from './doMapFile/formato8'
 import { usaCampoDoFormato9, type MapaDoFormato9 } from './doMapFile/formato9'
-import { exigirFormatoConhecido, FORMATO_CONHECIDO } from './formatoDosArquivos'
+import { exigirFormatoConhecido, FORMATO_CONHECIDO, formatoDesconhecido } from './formatoDosArquivos'
 
 /**
  * GUARDA DO FORMATO DO MAPA (08/12/2026, `docs/design/agua-niveis/PLANO.md` §1),
@@ -109,7 +109,7 @@ export type DestinoDoMapa = 'arquivo' | 'copia'
  * Mapa de formato mais novo: para o arquivo, lança `GravacaoRecusada`; para a cópia, vai como está.
  */
 export function comVersaoDoFormato(map: MapData, destino: DestinoDoMapa = 'arquivo'): MapData {
-  if (map.versaoDoFormato !== undefined && map.versaoDoFormato > VERSAO_DO_FORMATO_DO_MAPA) {
+  if (map.versaoDoFormato !== undefined && formatoDesconhecido('mapa', map.versaoDoFormato)) {
     if (destino === 'copia') return map
     exigirFormatoConhecido('mapa', map.versaoDoFormato)
   }
@@ -121,15 +121,16 @@ export function comVersaoDoFormato(map: MapData, destino: DestinoDoMapa = 'arqui
 }
 
 /**
- * Leitura do arquivo: só o número MAIOR que o conhecido fica no mapa aberto
- * (é ele que pede o aviso). O conhecido, o menor e o torto voltam ausentes: o
- * próximo salvar recalcula pelo que o mapa usa.
+ * Leitura do arquivo: só o número que esta versão NÃO conhece (o maior, ou um
+ * pulado: `FORMATOS_DO_MAPA_QUE_FALTAM`) fica no mapa aberto (é ele que pede o
+ * aviso). O conhecido e o torto voltam ausentes: o próximo salvar recalcula
+ * pelo que o mapa usa.
  */
 export function versaoDoFormatoDoArquivo(raw: unknown): Pick<MapData, 'versaoDoFormato'> {
-  return typeof raw === 'number' && Number.isInteger(raw) && raw > VERSAO_DO_FORMATO_DO_MAPA ? { versaoDoFormato: raw } : {}
+  return typeof raw === 'number' && Number.isInteger(raw) && formatoDesconhecido('mapa', raw) ? { versaoDoFormato: raw } : {}
 }
 
 /** O aviso ao abrir o mapa gravado por uma versão mais nova; `null` = nada a dizer. */
 export function avisoDoFormato(map: Pick<MapData, 'versaoDoFormato'>): string | null {
-  return map.versaoDoFormato !== undefined && map.versaoDoFormato > VERSAO_DO_FORMATO_DO_MAPA ? AVISO_DE_FORMATO_NOVO : null
+  return map.versaoDoFormato !== undefined && formatoDesconhecido('mapa', map.versaoDoFormato) ? AVISO_DE_FORMATO_NOVO : null
 }

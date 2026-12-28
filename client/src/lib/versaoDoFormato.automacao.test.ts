@@ -5,9 +5,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { AutomacaoDoAcionavel, MapData, Prop } from '../types/map'
+import { FORMATOS_DO_MAPA_QUE_FALTAM } from './formatoDosArquivos'
 import { buildPin, createEmptyMap } from './mapFactory'
 import { deserializeMap, serializeMap } from './mapFile'
-import { VERSAO_DO_FORMATO_DO_MAPA } from './versaoDoFormato'
+import { AVISO_DE_FORMATO_NOVO, avisoDoFormato, VERSAO_DO_FORMATO_DO_MAPA } from './versaoDoFormato'
 
 const LISTA: AutomacaoDoAcionavel = {
   quem: 'sozinho',
@@ -39,6 +40,20 @@ describe('formato 6: a automação dos acionáveis', () => {
     expect(lido.props[0]?.automacao, 'a lista volta igual, efeito por efeito').toEqual(LISTA)
     expect(deserializeMap(serializeMap(comPino)).pins[0]?.automacao).toEqual(LISTA)
     expect(deserializeMap(serializeMap(comGasDesligado)).gas?.gases[0]?.desligado).toBe(true)
+  })
+
+  it('o número pulado, de um recurso que ainda não está aqui, abre só para leitura; cada um que chega sai da lista', () => {
+    const lerDe = (versaoDoFormato: number) => deserializeMap(JSON.stringify({ ...JSON.parse(serializeMap(base())), versaoDoFormato }))
+    for (const formato of FORMATOS_DO_MAPA_QUE_FALTAM) {
+      const doFuturo = lerDe(formato)
+      expect(avisoDoFormato(doFuturo)).toBe(AVISO_DE_FORMATO_NOVO)
+      expect(() => serializeMap(doFuturo)).toThrow(`formato ${formato}, que esta versão não conhece`)
+    }
+    expect(avisoDoFormato(lerDe(17))).toBeNull()
+    // Do 8 em diante cada formato tem o arquivo dele: número sem arquivo está na lista, e o que tem arquivo não está.
+    const arquivos = Object.keys(import.meta.glob('./doMapFile/formato*.ts'))
+    const semArquivo = Array.from({ length: VERSAO_DO_FORMATO_DO_MAPA - 7 }, (_, i) => i + 8).filter((n) => !arquivos.includes(`./doMapFile/formato${n}.ts`))
+    expect([...FORMATOS_DO_MAPA_QUE_FALTAM], 'acerte a lista em lib/formatoDosArquivos.ts').toEqual(semArquivo)
   })
 
   it('o mapa sem automação grava o número de hoje: nenhum, 4 com gás ligado, 5 com rastros; e regrava o mesmo texto', () => {
