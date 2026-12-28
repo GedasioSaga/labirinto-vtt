@@ -15,7 +15,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - Ligar a patrulha desliga a rotina andando da mesma ficha, e vice-versa (`doApp/propsDaFicha.ts` e `estadosNoPainel.tsx`).
 
 ## Frase que manda a um lugar ganha o botão (`irPara.ts`, 27/12/2026)
-- `irParaOMestre`, `irParaAMesa` e `abrirNoAcervo` são o `onClick` do "Ir para…": a página anima só pelo ponteiro, e pelo teclado o foco
+- `irParaOMestre`, `irParaAMesa` e `abrirNoAcervo` são o `onClick` do "Ir para…" (na `Nota`, pelo `ir`; fora dela, `LinkDoLivro.tsx`): a página anima só pelo ponteiro, e pelo teclado o foco
   vai ao marcador dela. As Configurações do mapa abrem na seção por `configuracoesDoMapaStore.abrir(secao)`. Onde um clique já resolve, o
   botão resolve em vez de levar (`ControleParado`).
 
@@ -51,7 +51,8 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 
 ## "Ao acionar" (`AoAcionarFicha.tsx`, automação dos acionáveis, fatia d1, 19/12/2026)
 - A seção da ficha dos 7 objetos de `OBJETOS_QUE_MUDAM_O_MUNDO` (em `FichaDoObjeto.tsx`, aberta por padrão) e do pino
-  Alavanca (em `FichaDoPino.tsx`, junto do "Muda o mundo"). De cima para baixo: a frase pronta (`fraseDaLista` de
+  Alavanca (em `FichaDoPino.tsx`). No alto das duas desde 27/12/2026: no objeto é a primeira ficha, com o "Muda o mundo" embaixo; no
+  pino vem logo depois da descrição. De cima para baixo: a frase pronta (`fraseDaLista` de
   `regras/automacao/frases.ts`), a lista dos eventos, "Ligar a um evento", "Quem aciona" à vista e "Mais opções" fechado.
 - As peças moram em `components/aoAcionar/`: `LinhaDoEfeito.tsx` (o verbo que alterna, o número com − e +, o "⋯"),
   `OpcoesDoAcionavel.tsx`, `ligarAoEvento.ts` (o clique armado acha o alvo pelo teste de clique do editor) e

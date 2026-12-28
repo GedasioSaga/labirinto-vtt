@@ -1,0 +1,9 @@
+/* O "Ir para…" sozinho, embaixo da frase (`LinkDoLivro.tsx`): encostado à esquerda, com altura para acertar o clique. */
+.gr-link.lb-link-do-livro {
+  align-self: flex-start;
+  justify-self: start;
+  width: fit-content;
+  min-height: 24px;
+  font-size: var(--lb-font-size-sm);
+  text-align: left;
+}

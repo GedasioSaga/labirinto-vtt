@@ -9,6 +9,8 @@ import type { FazerDoDia, JeitoDaFicha, LinhaDoDia } from '../../types/mapa/diaD
 export const ROTULO_DO_CARTAO = 'O dia dele'
 export const PASSAR_PARA_O_DIA = 'Passar para o dia dele'
 export const TIRAR_DO_DIA = 'Tirar do dia dele'
+/** O botão das frases que pedem um NPC com Jeito: leva aos Jeitos do Acervo, de onde se arrasta. */
+export const ABRIR_OS_JEITOS = 'Abrir os Jeitos'
 export const DICA_SEM_VIDA = 'Anda sozinha pelo que faz de Dia, de Tarde e de Noite. A patrulha e a rotina que ela já tem ficam guardadas.'
 export const DICA_COM_VIDA = 'Anda sozinha. Tirar volta à rotina e à ronda de antes; Ctrl+Z também desfaz.'
 

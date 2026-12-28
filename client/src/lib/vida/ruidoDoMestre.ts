@@ -34,7 +34,7 @@ export function fichasQueOuviram(map: MapData, donas: ReadonlySet<string>, naOnd
   return fichasNaCamadaDoJogador(map).filter((t) => donas.has(t.id) && t.hidden !== true && pisoDe(t) === piso && custoAte(naOnda.onda, t, map.grid) < naOnda.onda.alcance)
 }
 
-/** A linha "Ruído do mestre" da Cena: o mesmo modo devolve o mesmo mapa (sem passo vazio no desfazer); o padrão sai do mapa. */
+/** A escolha "NPCs reagem nesta cena" (ficha Ruído da Mesa): o mesmo modo devolve o mesmo mapa (sem passo vazio no desfazer); o padrão sai do mapa. */
 export function comRuidoDaCena(map: MapData, modo: ModoDoBarulho): MapData {
   if (vidaDaCenaCompleta(map.vidaDaCena).ruido === modo) return map
   const { ruido: _antigo, ...resto } = map.vidaDaCena ?? {}

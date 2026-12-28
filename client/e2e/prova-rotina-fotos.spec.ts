@@ -13,7 +13,6 @@ import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Region, Token, Wall } from '../src/types/map'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui, type RedeDeMentira } from './helpers/lanDeMentira'
-import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 import { pickTool } from './helpers/tools'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
@@ -443,7 +442,7 @@ function mapaDoRuido(): MapData {
   }
 }
 
-test('4. o Ruído do mestre: a linha da Cena, o aviso de quem ouviu e o "?" sobre o guarda nas duas telas', async ({ page: mestre, browser, baseURL }) => {
+test('4. o Ruído: a escolha de quem reage, o aviso de quem ouviu e o "?" sobre o guarda nas duas telas', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(360_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -455,20 +454,19 @@ test('4. o Ruído do mestre: a linha da Cena, o aviso de quem ouviu e o "?" sobr
   // A régua da Bia pela foto dela; sem os dois marcos à vista dela, a foto dela vai inteira.
   const reguaDaBia = await medirRegua(jogadora, VERDE_3, VERMELHO_3, TELA.width)
 
-  // 4a. Página Cena: a linha "Ruído do mestre" em Ouvem.
-  await abrirPaginaDoLivro(mestre, 'Cena')
-  const linha = mestre.getByRole('radiogroup', { name: 'Ruído do mestre' })
+  // 4a. Página Mesa, ficha Ruído: "NPCs reagem nesta cena" em Ouvem.
+  await mestre.getByRole('tab', { name: 'Mesa', exact: true }).click()
+  const cabecalho = mestre.locator('button[aria-expanded]').filter({ hasText: /^Ruído/ }).first()
+  if ((await cabecalho.getAttribute('aria-expanded')) !== 'true') await cabecalho.click()
+  await expect(cabecalho).toHaveAttribute('aria-expanded', 'true')
+  const linha = mestre.getByRole('radiogroup', { name: 'NPCs reagem nesta cena' })
   await linha.getByRole('radio', { name: 'Ouvem', exact: true }).click()
   await expect(linha.getByRole('radio', { name: 'Ouvem', exact: true })).toHaveAttribute('aria-checked', 'true')
   const campo = linha.locator('xpath=..')
   await campo.scrollIntoViewIfNeeded()
   await campo.screenshot({ path: foto('4a-linha-do-ruido') })
 
-  // Página Mesa: o Ruído, "A cena toda", armado; o clique no meio do mapa.
-  await mestre.getByRole('tab', { name: 'Mesa', exact: true }).click()
-  const cabecalho = mestre.locator('button[aria-expanded]').filter({ hasText: /^Ruído/ }).first()
-  if ((await cabecalho.getAttribute('aria-expanded')) !== 'true') await cabecalho.click()
-  await expect(cabecalho).toHaveAttribute('aria-expanded', 'true')
+  // Na mesma ficha: o Ruído, "A cena toda", armado; o clique no meio do mapa.
   await mestre.getByLabel('Alcance do ruído').selectOption({ label: 'A cena toda (60 casas)' })
   const armar = mestre.locator('button[aria-pressed]').filter({ hasText: /^Ruído$/ })
   await armar.click()
@@ -528,7 +526,7 @@ const GRUPOS: { titulo: string; fotos: FotoDaFolha[] }[] = [
   {
     titulo: '4. Barulho e olhos (R3.1 a R3.3)',
     fotos: [
-      { arquivo: '4a-linha-do-ruido', legenda: '4a. Cena: a linha "Ruído do mestre" (Não / Me avisa / Ouvem)' },
+      { arquivo: '4a-linha-do-ruido', legenda: '4a. Mesa, ficha Ruído: "NPCs reagem nesta cena" (Não / Me avisa / Ouvem)' },
       { arquivo: '4b-aviso-do-ruido', legenda: '4b. O aviso: quem ouviu e o que fez' },
       { arquivo: '4c-mestre', legenda: '4c. O "?" sobre o guarda: mestre' },
       { arquivo: '4c-jogadora', legenda: '4c. O "?" na tela da Bia (ela ouviu o barulho)' },

@@ -1,6 +1,6 @@
 // O RUÍDO DO MESTRE NUMA CENA COM VIDA (rotina de NPC, R3.3; docs/design/imersao/rotina/DESENHO.md §3): só com cliques.
-// A cena abre com a linha "Ruído do mestre" em Não. O mestre põe a linha em Ouvem na página Cena, arma o Ruído na página
-// Mesa e clica no mapa, no pátio onde o guarda está. O mesmo barulho vai à Bia (a direção, na tela dela) e ao guarda:
+// A cena abre com "NPCs reagem nesta cena" em Não. Na ficha Ruído da página Mesa, o mestre põe em Ouvem, arma o Ruído e
+// clica no mapa, no pátio onde o guarda está. O mesmo barulho vai à Bia (a direção, na tela dela) e ao guarda:
 // ele ouviu claro e vai ver, e o aviso do mestre diz isso e quem ouviu, com o texto de components/vida/rotulosDoRuido.ts.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts): o mestre é o app inteiro em modo Tauri com o disco de mentira,
@@ -18,7 +18,6 @@ import { createEmptyMap } from '../src/lib/mapFactory'
 import { serializeMap } from '../src/lib/mapFile'
 import type { MapData, Region, Token } from '../src/types/map'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
-import { abrirPaginaDoLivro } from './helpers/livroDoMestre'
 
 test.use({ trace: 'off', video: 'off', screenshot: 'off' })
 
@@ -78,7 +77,7 @@ test.afterEach(async () => {
   await fecharAsJogadoras()
 })
 
-test('Ruído do mestre: com a Cena em Ouvem, o clique no mapa chega à Bia e ao guarda, que vai ver, e o aviso diz isso, só com cliques', async ({ page: mestre, browser, baseURL }) => {
+test('Ruído: com os NPCs em Ouvem, o clique no mapa chega à Bia e ao guarda, que vai ver, e o aviso diz isso, só com cliques', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(360_000)
   mestre.setDefaultTimeout(15_000)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -90,19 +89,18 @@ test('Ruído do mestre: com a Cena em Ouvem, o clique no mapa chega à Bia e ao 
   await mestreAtribui(mestre, BIA, FICHA)
   await expect(jogadora.locator('canvas').first()).toBeVisible({ timeout: ESPERA })
 
-  // 1) Página Cena: a linha "Ruído do mestre" sai de Não para Ouvem.
-  await abrirPaginaDoLivro(mestre, 'Cena')
-  const linha = mestre.getByRole('radiogroup', { name: 'Ruído do mestre' })
-  await expect(linha.getByRole('radio', { name: 'Não', exact: true })).toHaveAttribute('aria-checked', 'true')
-  await linha.getByRole('radio', { name: 'Ouvem', exact: true }).click()
-  await expect(linha.getByRole('radio', { name: 'Ouvem', exact: true }), 'a linha deveria ficar em Ouvem').toHaveAttribute('aria-checked', 'true')
-
-  // 2) Página Mesa: o Ruído, alcance "A cena toda", armado; o clique no meio do mapa.
+  // 1) Página Mesa, ficha Ruído: "NPCs reagem nesta cena" sai de Não para Ouvem.
   await mestre.getByRole('tab', { name: 'Mesa', exact: true }).click()
   // O cabeçalho da ficha Ruído (recolhível) e o botão que arma (aria-pressed) têm o mesmo nome: cada um pelo seu atributo.
   const cabecalho = mestre.locator('button[aria-expanded]').filter({ hasText: /^Ruído/ }).first()
   if ((await cabecalho.getAttribute('aria-expanded')) !== 'true') await cabecalho.click()
   await expect(cabecalho, 'a ficha Ruído deveria abrir').toHaveAttribute('aria-expanded', 'true')
+  const linha = mestre.getByRole('radiogroup', { name: 'NPCs reagem nesta cena' })
+  await expect(linha.getByRole('radio', { name: 'Não', exact: true })).toHaveAttribute('aria-checked', 'true')
+  await linha.getByRole('radio', { name: 'Ouvem', exact: true }).click()
+  await expect(linha.getByRole('radio', { name: 'Ouvem', exact: true }), 'a linha deveria ficar em Ouvem').toHaveAttribute('aria-checked', 'true')
+
+  // 2) Na mesma ficha: o Ruído, alcance "A cena toda", armado; o clique no meio do mapa.
   await mestre.getByLabel('Alcance do ruído').selectOption({ label: 'A cena toda (60 casas)' })
   const armar = mestre.locator('button[aria-pressed]').filter({ hasText: /^Ruído$/ })
   await armar.click()

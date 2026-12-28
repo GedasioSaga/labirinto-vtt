@@ -11,6 +11,7 @@ import { TituloDaPagina } from './FolhaDoLivro'
 import { IconeDoLivro } from './icones'
 import { PreferenciaDaBarra } from '../barraDoMestre/PreferenciaDaBarra'
 import { AjustesDaNarracaoNaMesa } from '../chat/AjustesDaNarracaoNaMesa'
+import { LinhaDoRuidoDaCena } from '../vida/LinhaDoRuidoDaCena'
 
 export type PaginaMesaProps = Pick<RoomPanelProps, 'room' | 'players' | 'secretCheck' | 'visaoDeJogador' | 'noise' | 'table' | 'travelLog'> & {
   /** "Livro de regras" (`BotaoDoLivroDeRegras`): some quando o sistema não tem livro. */
@@ -79,6 +80,8 @@ export function PaginaMesa({ room, players, secretCheck, visaoDeJogador, noise, 
           <AjustesDaNarracaoNaMesa />
           <Ficha titulo="Ruído" icone={<IconeDoLivro nome="ruido" />} resumo={salaAberta && noise?.armed === true ? 'Armado' : 'Desarmado'}>
             {salaAberta && noise !== undefined ? <NoiseControl {...noise} /> : <p className="gr-nota">{SO_COM_A_SALA}</p>}
+            {/* Quem reage ao barulho é da cena, então vale também com a sala fechada (morava na página Cena). */}
+            <LinhaDoRuidoDaCena />
           </Ficha>
           <PreferenciaDaBarra />
           {table !== undefined && (
