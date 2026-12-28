@@ -1,5 +1,5 @@
 import { compararTitulos, ordemDe } from './enciclopedia'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, paraNormal, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, paraNormal, soNomeERetrato, type ParaQuem } from './revelado'
 import { ARQUIVO_DO_TEMPO, LIGA_CENA, LIGA_FICHA, PECAS_DO_TEXTO } from './tipos'
 import type { Acontecimento, AlvoDaRevelacao, DadosDaSessao, Evento, Forma, LigaCena, LigaFicha, ParaRevelar, Revelacao, Tempo, TextoRico, Verbete } from './tipos'
 
@@ -131,7 +131,7 @@ export type SituacaoDoItem =
   | { readonly t: 'oculto' }
   /** O verbete e tudo o que o item revela, para o público do item. */
   | { readonly t: 'revelado'; readonly para: ParaQuem }
-  /** O verbete foi revelado ao público do item, mas a forma ou alguma seção comum ainda não: `faltam` (o "Revelar o resto"). */
+  /** O verbete foi revelado ao público do item, mas a forma ou alguma seção comum ainda não, ou a forma foi só com o nome e o retrato: `faltam` (o "Revelar o resto"). */
   | { readonly t: 'parte'; readonly para: ParaQuem; readonly faltam: readonly AlvoDaRevelacao[] }
   /**
    * Já chega a alguém, mas não ao público do item: o verbete ou uma parte foi
@@ -151,8 +151,8 @@ function contemPublico(maior: ParaQuem, menor: ParaQuem): boolean {
 }
 
 /**
- * Onde o item está, comparando o público de cada parte com o do item: só o
- * "Revelar" e o "Revelar o resto" seguem sem perguntar, porque não mudam o
+ * Onde o item está, comparando o público de cada parte com o do item: só os
+ * dois "Mostrar" e o "Revelar o resto" seguem sem perguntar, porque não mudam o
  * público de nada que já foi revelado. Público diferente vira `outro`, com
  * botão próprio na tela.
  */
@@ -162,7 +162,7 @@ export function situacaoDoItem(verbete: Verbete, item: Pick<ParaRevelar, 'formaI
   const doVerbete = publicos[0] ?? null
   if (doVerbete === null) return { t: 'oculto' }
   const revelados = publicos.filter((para): para is ParaQuem => para !== null)
-  const faltam = alvos.filter((_, indice) => publicos[indice] === null)
+  const faltam = alvos.filter((alvo, indice) => publicos[indice] === null || soNomeERetrato(porAlvo, alvo))
   const doItem = paraNormal(item.para)
   if (doItem !== null && revelados.every((para) => mesmoPublico(para, doItem))) return faltam.length === 0 ? { t: 'revelado', para: doVerbete } : { t: 'parte', para: doVerbete, faltam }
   return {

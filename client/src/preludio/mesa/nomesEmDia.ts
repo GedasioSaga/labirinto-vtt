@@ -1,7 +1,7 @@
 import { nomeDaFonte } from '../../lib/fonteNoPreludio'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { itemNaMesa, mapaComNomesEmDia, type NomesDoPreludio, type RumoDoNome } from '../../regras/nomeDoVerbete'
-import { soONome, type PreludioDaMesa } from '../../regras/reveladoNoPino'
+import { rumoDoItemParaEla, soONome, type PreludioDaMesa } from '../../regras/reveladoNoPino'
 import { personagensAtivos, useAdventureStore } from '../../stores/adventureStore'
 import { comoLeitura } from '../../stores/comoLeitura'
 import { useMapStore } from '../../stores/mapStore'
@@ -20,7 +20,7 @@ import { usePreludio } from '../estado/preludio'
 export function rumoDoNome(mesa: PreludioDaMesa | null, verbeteId: string): RumoDoNome {
   const verbete = usePreludio.getState().verbetes.get(verbeteId)
   if (mesa === null || verbete === undefined || estaNaLixeira(verbete)) return 'fica'
-  return mesa.quemLe(soONome(verbeteId)) === 'todos' ? 'mostra' : 'esconde'
+  return mesa.quemLe(soONome(verbeteId)) === 'todos' ? rumoDoItemParaEla(mesa.leitorDe(null), verbeteId) : 'esconde'
 }
 
 /** O título de agora; `null` = apagado, na Lixeira ou não lido: o nome posto fica como está. */
