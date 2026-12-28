@@ -21,10 +21,12 @@ import { deixarParaDepois, deveAReacao, travasDeixadas } from '../components/bat
 import { pedidoDoGolpe } from '../components/batalha/MiraDoGolpe'
 import { areaDaGrade, direcaoAoAbrirAMira, formaOlhaParaUmLado, formaViraNaDiagonal, mandaOLado, marcasDaAreaVirada, quemSaiAoMandar, textoDoForaDoAlcance } from '../components/batalha/regraDaMira'
 import { ligarSomDoCombate, somDoCombateLigado } from '../lib/sons/sonsDoCombate'
+import { ultimaLinhaQueSeDesfaz } from '../regras/batalha/desfazerAUltima'
 import { cameraDaBatalhaLigada, ligarCameraDaBatalha } from '../pixi/cameraDaBatalha'
 import type { MiraNoMapa } from '../stores/batalha/miraNoMapa'
 import { useBatalhaStore } from '../stores/batalhaStore'
 import { useToastStore } from '../stores/toastStore'
+import { proximoCtrlZ } from './ctrlZDaBatalha'
 import { escolherItemDaCarta, itensNoEspelho } from './menuDaCartaNoEspelho'
 import { ligarOMenuDoMapa, menuDoMapaAberto } from './telaDaMesa'
 import { cliqueNoMapaDaMesa, ladoDoMouseNaMiraDaMesa, miraDaMesaNoChao, mostrarMiraDaMesa } from './miraDaMesa'
@@ -443,7 +445,7 @@ export function espelhoOP(sceneKey: string): EspelhoDaBatalha | null {
   const registro: LinhaNoEspelho[] = linhas
     .slice(0, LINHAS_NA_MESA)
     .map((linha) => ({ id: linha.id, rodada: linha.rodada, autor: linha.autor, texto: linha.texto, desfeita: linha.desfeitaPor !== null, podeDesfazer: linha.podeDesfazer, ...(linha.vidas === undefined ? {} : { vidas: linha.vidas }) }))
-  const ultima = linhas.find((linha) => linha.podeDesfazer)
+  const ultima = ultimaLinhaQueSeDesfaz(cena.registro)
   const vez =
     carta === null
       ? null
@@ -458,7 +460,8 @@ export function espelhoOP(sceneKey: string): EspelhoDaBatalha | null {
     ordem,
     pendentes: pendentes(mesa, turnos, quandoDaLinha),
     registro,
-    desfazer: ultima === undefined ? null : { linhaId: ultima.id, texto: ultima.texto },
+    desfazer: ultima === null ? null : { linhaId: ultima.id, texto: ultima.texto },
+    ctrlZ: proximoCtrlZ(sceneKey),
     podePassar: carta !== null,
     avisoDoEncerrar: 'Encerrar desliga a batalha desta cena e tira as formas de quem lutou. As fichas ficam como estão.',
     avisos: [],

@@ -63,7 +63,7 @@ const ESPELHO_A_CADA_MS = 80
 
 /** O que, mudando, pode mudar o espelho. Arrastar a câmera mexe no mapStore e não troca nada disto. */
 function referencias(): readonly unknown[] {
-  const { map } = useMapStore.getState()
+  const { map, past } = useMapStore.getState()
   const aventura = useAdventureStore.getState()
   return [
     useBatalhaStore.getState().cenas,
@@ -71,6 +71,8 @@ function referencias(): readonly unknown[] {
     map.id,
     map.tokens,
     map.grid,
+    // O que o Ctrl+Z volta: um passo novo (ou desfeito) no mapa troca a frase do pé.
+    past,
     aventura.activeSceneId,
     personagensAtivos(aventura),
     equipesAtivas(aventura),

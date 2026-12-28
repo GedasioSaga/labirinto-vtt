@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import { MenuDaCarta, type ItemDoMenuDaCarta } from '../components/batalha/MenuDaCarta'
 import { useRegistroAberto } from '../components/batalha/registroAberto'
 import { VidasDaLinha } from '../components/batalha/VidasDaLinha'
+import { fraseDoCtrlZ } from '../regras/batalha/desfazerAUltima'
 import { textoDoAbrirMao, textoDoUso } from './trilhaDoContra'
 import type { CartaNoEspelho, EspelhoDaBatalha, ItemDaCartaNoEspelho, MiraDaMesa, PedidoDaMesa, PendenteNoEspelho, RespostaDaMesa, VezNoEspelho } from './tipos'
 import './mesaDaBatalha.css'
@@ -42,7 +43,7 @@ export interface MesaDaBatalhaProps {
   itensDoLugar?: readonly ItemDoMenuDaMesa[]
   /** Presente = a fonte sumiu (a janela sem a principal): a frase no alto e tudo desligado. */
   semFonte?: string | null
-  /** Ctrl+Z vale na página inteira (a janela à parte); sem isto, só com o foco dentro da mesa. */
+  /** Ctrl+Z vale na página inteira e desfaz só a batalha (a janela à parte); sem isto, a tecla é do app (`ctrlZDaBatalha.ts`). */
   teclasNaPagina?: boolean
   /**
    * O que é do app e não vem no espelho, no alto do corpo. Na doca: o "Aira escolhendo…" do Companion,
@@ -152,13 +153,6 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
       evento.stopPropagation()
       setConfirmando(false)
       requestAnimationFrame(() => maisRef.current?.focus())
-      return
-    }
-    if (teclasNaPagina) return
-    if ((evento.key === 'z' || evento.key === 'Z') && (evento.ctrlKey || evento.metaKey) && !evento.shiftKey && !evento.altKey && !emCampoDeTexto(evento.target)) {
-      evento.preventDefault()
-      evento.stopPropagation()
-      desfazerUltima()
     }
   }
 
@@ -282,6 +276,7 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
   const comMenuDoMapa = soOnePiece && vez !== null && (vez.menuDoMapa || espelho.contra?.doMestre === true)
   const menuDoMapa = comMenuDoMapa ? { aberto: espelho.menuDoMapaAberto, onAlternar: () => void pedir('menu', { acao: 'menuDoMapa', sceneKey, ligar: !espelho.menuDoMapaAberto }, null) } : undefined
   const ultima = espelho.registro.find((linha) => !linha.desfeita) ?? null
+  const ctrlZ = fraseDoCtrlZ(espelho.ctrlZ ?? null)
   const cartaDaVez = espelho.ordem.find((carta) => carta.vez)
 
   // O menu da carta do mestre (o mesmo da faixa do alto), aberto pelo nome. O "Dar a vez" dele respeita a trava do Passar.
@@ -495,14 +490,20 @@ export function MesaDaBatalha({ espelho, enviar, lugar, itensDoLugar = [], semFo
             )}
           </ol>
         )}
+        {/* Encostada no mapa, o Ctrl+Z é um só para o mapa e a batalha: a frase diz qual dos dois ele vai mexer. */}
+        {lugar === 'doca' && ctrlZ !== null && (
+          <p className="mb-tecla" title={ctrlZ}>
+            {ctrlZ}
+          </p>
+        )}
         <div className="mb-ultima">
           <p title={ultima?.texto}>{registroAberto ? 'Registro, do mais novo ao mais antigo' : (ultima?.texto ?? 'Nada aconteceu ainda.')}</p>
           <button
             type="button"
             className="mb-bt mb-bt--p mb-bt--fantasma"
             disabled={espelho.desfazer === null || ocupadoAgora || desligado}
-            title={espelho.desfazer === null ? 'Nada para desfazer' : `Desfazer: ${espelho.desfazer.texto} (Ctrl+Z)`}
-            aria-keyshortcuts="Control+Z"
+            title={espelho.desfazer === null ? 'Nada para desfazer' : lugar === 'doca' ? `Desfazer na batalha: ${espelho.desfazer.texto}` : `Desfazer: ${espelho.desfazer.texto} (Ctrl+Z)`}
+            aria-keyshortcuts={lugar === 'doca' ? undefined : 'Control+Z'}
             onClick={desfazerUltima}
           >
             {ocupado === 'desfazer' ? 'Desfazendo…' : 'Desfazer'}

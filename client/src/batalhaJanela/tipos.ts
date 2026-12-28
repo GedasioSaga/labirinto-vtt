@@ -15,6 +15,7 @@
 
 import type { Direcao, LadoDaMira } from '../lib/batalha/area'
 import type { VidaNaLinha } from '../lib/batalha/registro'
+import type { ProximoCtrlZ } from '../regras/batalha/desfazerAUltima'
 
 /** O motor da batalha da cena aberta. */
 export type SistemaDaMesa = 'op' | 'dbt'
@@ -280,6 +281,11 @@ export interface EspelhoDaBatalha {
   registro: readonly LinhaNoEspelho[]
   /** A linha que o Desfazer do pé desfaz; `null` = nada a desfazer. */
   desfazer: { linhaId: string; texto: string } | null
+  /**
+   * O que o Ctrl+Z volta com a mesa encostada no mapa: a última coisa que o mestre fez, no mapa ou na batalha
+   * (`ctrlZDaBatalha.ts`). Na janela à parte a tecla é só da batalha (`desfazer`). `null` = nada dele para voltar.
+   */
+  ctrlZ?: ProximoCtrlZ | null
   /** O Passar a vez vale (há vez e a fase é de combate). */
   podePassar: boolean
   /** A frase da confirmação do Encerrar. */
