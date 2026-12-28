@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { IconeDoLivro } from '../../components/livro/icones'
 import { compararTitulos, ROTULO_DO_TIPO, semAcento } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { mudancasDoPublico, oQueChega, oQueFaltaChegar, partesEmTexto } from '../../lib/preparo/mostrarOVerbete'
@@ -9,17 +10,20 @@ import { TrazerDaLixeira } from '../enciclopedia/TrazerDaLixeira'
 import { usePreludio } from '../estado/preludio'
 import { useEscolhaNoQuadro } from '../quadro/quadroAtivo'
 import { useContasDoJogo, type ContaDoJogo } from '../revelar/contas'
-import { bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
+import { aQuem, bloqueioDoVerbete, estadoEmTexto, useCampanhaDaRevelacao, QuandoChega, useRevelacoesDaCampanha, type CampanhaDaRevelacao } from '../revelar/Revelar'
 import { CitadosSemNome, useNomesSemLink } from '../revelar/CitadosSemNome'
 import { useCartoesDaSessao } from './cartoesDaSessao'
+import { LerOCartao } from './LerOCartao'
 import { MostrarImagens } from './MostrarImagens'
 import { MarcarERevelar, MostrarOVerbete, OpcaoDeMostrar, umClique } from './MostrarOVerbete'
 import './sessoes.css'
+import './listaDeHoje.css'
 
 /**
  * "REVELAR HOJE" (F4): os verbetes que o mestre pretende mostrar nesta sessão.
  * Cada um se mostra de dois jeitos, só o nome e o retrato ou tudo, e a linha ao
- * lado do botão diz o que vai (`MostrarOVerbete.tsx`). No Prelúdio a lista se
+ * lado do botão diz o que vai (`MostrarOVerbete.tsx`); "Ler" abre o texto dele no
+ * lugar, e dali se mostra uma parte só (`LerOCartao.tsx`). No Prelúdio a lista se
  * monta, e o cartão escolhido no quadro aparece no topo (`comQuadro`); no Livro do
  * mestre ela é só leitura, com Mostrar e Ocultar, e cada verbete citado no roteiro
  * (`RevelarDaMencao`) ou posto no quadro (`RevelarOsCartoes`) também se mostra.
@@ -33,17 +37,14 @@ const MAXIMO_DE_ACHADOS = 8
 const MINIMO_DE_FORA = 4
 const MAXIMO_DE_SUGESTOES = 6
 const MAXIMO_DE_CARTOES = 12
+/** Até aqui a lista aparece aberta; com mais, cada item é uma linha, e um abre por vez. */
+const MAXIMO_ABERTOS = 3
 
 const CHECK = (
   <svg className="pr-hoje__check" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
     <path d="m4.5 10.5 3.5 3.5 7.5-8" />
   </svg>
 )
-
-/** "a todos", "a Ana", "a Ana e Bia": o público, para seguir um verbo. */
-function aQuem(para: ParaQuem, contas: readonly ContaDoJogo[]): string {
-  return para === 'todos' ? 'a todos' : estadoEmTexto(para, contas, false).replace(/^Revelado /, '')
-}
 
 function textoDaSituacao(situacao: SituacaoDoItem, para: ParaQuem | null, contas: readonly ContaDoJogo[]): string {
   if (situacao.t === 'revelado') return estadoEmTexto(situacao.para, contas, false)
@@ -110,25 +111,33 @@ interface ItemProps {
   contas: readonly ContaDoJogo[]
   /** O resumo do verbete, para o mestre lembrar quem é; vazio = não aparece. */
   resumo?: string
+  /** A lista comprida: fechado, o item é uma linha só. Ausente = sempre aberto. */
+  dobra?: { readonly aberto: boolean; readonly aoAlternar: () => void }
   editavel: boolean
   aoMudar: (mudar: (item: ParaRevelar) => ParaRevelar) => void
   aoTirar: () => void
   aoAbrir?: (verbete: Verbete) => void
 }
 
-function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, resumo = '', editavel, aoMudar, aoTirar, aoAbrir }: ItemProps) {
+function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, resumo = '', dobra, editavel, aoMudar, aoTirar, aoAbrir }: ItemProps) {
   const revelar = usePreludio((estado) => estado.revelar)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const citados = useNomesSemLink(verbete)
   const linha = useRef<HTMLLIElement>(null)
   const [voltou, setVoltou] = useState(false)
+  const [lendo, setLendo] = useState(false)
+  const leitura = useId()
   // O botão de trazer de volta some com o clique: o foco segue para o Mostrar, que acabou de liberar, ou para o Ocultar.
   useEffect(() => {
     if (!voltou) return
     const mostrar = linha.current?.querySelector<HTMLElement>('.pr-hoje__revelar:not(:disabled)')
-    const botao = mostrar ?? linha.current?.querySelector<HTMLElement>('.pr-hoje__acoes button:not(:disabled)')
+    const botao = mostrar ?? linha.current?.querySelector<HTMLElement>('.pr-hoje__ocultar:not(:disabled)')
     botao?.focus()
   }, [voltou])
+  // Abrir um fecha o outro, e o que estava aberto em cima, ao encolher, podia levar este para fora da vista.
+  useEffect(() => {
+    if (dobra?.aberto === true) linha.current?.scrollIntoView({ block: 'nearest' })
+  }, [dobra?.aberto])
   if (verbete === undefined) {
     return (
       <li className="pr-hoje__item" data-estado="sumiu">
@@ -154,19 +163,42 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, r
   const doItem = parado ?? (fora ? foraDe(campanhas.find((campanha) => campanha.id === campanhaId)?.nome) : null)
   const paradoParaRevelar = bloqueio ?? parado ?? (publico === null ? SEM_PUBLICO : null)
   const paradoParaOcultar = bloqueio ?? bloqueioDoVerbete(verbete)
+  const gravar = (mudancas: readonly MudancaDeRevelacao[]) => {
+    if (campanhaId !== null) void revelar(campanhaId, mudancas)
+  }
   // O botão clicado some da tela: o foco fica na linha do item. No botão que apareceu no lugar, um Enter a mais soltaria o resto.
   const mudar = (mudancas: readonly MudancaDeRevelacao[]) => {
     if (campanhaId === null) return
-    void revelar(campanhaId, mudancas)
+    gravar(mudancas)
     linha.current?.focus()
   }
   const oResto = situacao.t === 'parte' ? situacao.faltam.map((alvo): MudancaDeRevelacao => ({ alvo, para: situacao.para })) : []
   const vaiNoResto = oResto.length === 0 ? [] : oQueFaltaChegar(verbete, porAlvo, oResto)
   // Trocar só o público também manda texto a quem ainda não via: a linha diz o que já foi mostrado e passa a ir a mais gente.
   const vaiAoPublico = situacao.t === 'outro' && publico !== null ? oQueChega(verbete, porAlvo, mudancasDoPublico(verbete, item, porAlvo, publico)) : []
+  if (dobra?.aberto === false) {
+    const curta = naLixeira ? 'Na Lixeira' : (doItem ?? textoDaSituacao(situacao, null, contas))
+    return (
+      <li ref={linha} className="pr-hoje__item pr-hoje__item--dobrado" data-estado={situacao.t} tabIndex={-1}>
+        <div className="pr-hoje__linha">
+          <button type="button" className="pr-hoje__dobra" aria-expanded={false} title={`${nome}: ${curta}`} onClick={dobra.aoAlternar}>
+            <IconeDoLivro nome="baixo" />
+            <span className="pr-hoje__nome">{nome}</span>
+            <span className="pr-hoje__curta">{curta}</span>
+          </button>
+        </div>
+      </li>
+    )
+  }
   return (
     <li ref={linha} className="pr-hoje__item" data-estado={situacao.t} tabIndex={-1}>
       <div className="pr-hoje__linha">
+        {/* No mesmo lugar do botão da linha fechada: o React usa o mesmo elemento, e o foco fica. */}
+        {dobra !== undefined && (
+          <button type="button" className="pr-hoje__dobra" aria-expanded aria-label={`Fechar ${nome}`} title="Fechar" onClick={dobra.aoAlternar}>
+            <IconeDoLivro nome="baixo" />
+          </button>
+        )}
         {aoAbrir === undefined ? (
           <span className="pr-hoje__nome">{nome}</span>
         ) : (
@@ -175,10 +207,13 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, r
           </button>
         )}
         <div className="pr-hoje__acoes">
+          <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" aria-expanded={lendo} aria-controls={lendo ? leitura : undefined} title={lendo ? undefined : `Ler ${nome} aqui mesmo, só você`} onClick={() => setLendo(!lendo)}>
+            {lendo ? 'Fechar' : 'Ler'}
+          </button>
           {situacao.t !== 'oculto' && (
             <button
               type="button"
-              className="gr-bt gr-bt--p gr-bt--fantasma"
+              className="gr-bt gr-bt--p gr-bt--fantasma pr-hoje__ocultar"
               disabled={paradoParaOcultar !== null}
               title={paradoParaOcultar ?? `Ocultar ${nome} de novo`}
               onClick={umClique(() => mudar(alvosParaRevelar(verbete, item).map((alvo) => ({ alvo, para: null }))))}
@@ -195,7 +230,7 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, r
           )}
         </div>
       </div>
-      {resumo !== '' && <p className="pr-hoje__resumo">{resumo}</p>}
+      {resumo !== '' && !lendo && <p className="pr-hoje__resumo">{resumo}</p>}
       {/* O motivo de não poder revelar fica escrito na linha, não só na dica do botão. */}
       <p className="pr-hoje__estado" data-parado={doItem !== null ? '' : undefined} aria-live="polite">
         {doItem === null && situacao.t === 'revelado' && CHECK}
@@ -236,6 +271,18 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, r
           </>
         )}
       </div>
+      {lendo && (
+        <LerOCartao
+          id={leitura}
+          verbete={verbete}
+          item={{ ...item, para: publico ?? 'todos' }}
+          porAlvo={porAlvo}
+          contas={contas}
+          parado={bloqueio ?? doItem ?? (publico === null ? SEM_PUBLICO : null)}
+          outroPublico={situacao.t === 'outro'}
+          aoMostrar={gravar}
+        />
+      )}
       {naLixeira && <TrazerDaLixeira id={verbete.id} nome={nome} aoVoltar={() => setVoltou(true)} />}
       <CitadosSemNome nomes={citados} />
       {editavel && (verbete.formas.length > 1 || contas.length > 0) && (
@@ -420,6 +467,8 @@ export function RevelarHoje({ sessao, editavel, comQuadro = false, mencionados =
   const revelacoes = useRevelacoesDaCampanha(campanha.campanhaId)
   const contas = useContasDoJogo()
   const quadro = useCartoesDaSessao(sessao.id, comQuadro)
+  const escolheuImagem = useEscolhaNoQuadro((estado) => estado.escolha.t === 'imagem') && comQuadro && quadro.temQuadro
+  const [aberto, setAberto] = useState<string | null>(null)
   const dados = dadosDaSessao(sessao)
   const bloqueio = campanha.campanhaId === null ? SEM_CAMPANHA : revelacoes.bloqueio
 
@@ -450,10 +499,12 @@ export function RevelarHoje({ sessao, editavel, comQuadro = false, mencionados =
         </label>
       )}
       {bloqueio !== null && <p className="pr-quieto">{bloqueio}</p>}
-      {bloqueio === null && (comQuadro || dados.revelarHoje.length > 0) && <QuandoChega campanhaId={campanha.campanhaId} className="pr-quieto" />}
+      {bloqueio === null && !escolheuImagem && (comQuadro || dados.revelarHoje.length > 0) && <QuandoChega campanhaId={campanha.campanhaId} className="pr-quieto" />}
       {comQuadro && quadro.temQuadro && (
         <OEscolhido itens={dados.revelarHoje} campanhaId={campanha.campanhaId} bloqueio={bloqueio} porAlvo={revelacoes.porAlvo} contas={contas} aoAbrir={aoAbrir} />
       )}
+      {/* A imagem só vai com a mesa aberta, e o cartão espera: a frase dele fica junto da lista, longe da dela. */}
+      {bloqueio === null && escolheuImagem && dados.revelarHoje.length > 0 && <QuandoChega campanhaId={campanha.campanhaId} className="pr-quieto" />}
       {dados.revelarHoje.length === 0 ? (
         <p className="pr-quieto">{editavel ? 'Nada na lista ainda. Ponha aqui o que os jogadores podem descobrir hoje: depois é um clique para mostrar, também no mapa.' : 'Nada para revelar nesta sessão.'}</p>
       ) : (
@@ -467,6 +518,7 @@ export function RevelarHoje({ sessao, editavel, comQuadro = false, mencionados =
               bloqueio={bloqueio}
               porAlvo={revelacoes.porAlvo}
               contas={contas}
+              dobra={dados.revelarHoje.length > MAXIMO_ABERTOS ? { aberto: aberto === item.verbeteId, aoAlternar: () => setAberto((antes) => (antes === item.verbeteId ? null : item.verbeteId)) } : undefined}
               editavel={editavel}
               aoAbrir={aoAbrir}
               aoMudar={(mudar) => mudarDados((atual) => ({ ...atual, revelarHoje: atual.revelarHoje.map((outro, qual) => (qual === indice ? mudar(outro) : outro)) }))}
@@ -614,9 +666,8 @@ export function RevelarDaMencao({ sessao, verbeteId, campanhaId }: RevelarDaMenc
   return (
     <div className="pr-hoje pr-hoje--mencao">
       <ul className="pr-hoje__lista">
-        <ItemDeRevelar item={item} verbete={verbete} campanhaId={campanhaId} bloqueio={bloqueio} porAlvo={revelacoes.porAlvo} contas={contas} editavel={false} aoMudar={NADA} aoTirar={NADA} />
+        <ItemDeRevelar item={item} verbete={verbete} campanhaId={campanhaId} bloqueio={bloqueio} porAlvo={revelacoes.porAlvo} contas={contas} resumo={resumo} editavel={false} aoMudar={NADA} aoTirar={NADA} />
       </ul>
-      {resumo !== '' && <p className="pr-hoje__resumo">{resumo}</p>}
       {verbete !== undefined && (
         <p className="pr-hoje__origem">
           {ROTULO_DO_TIPO[verbete.tipo].um}

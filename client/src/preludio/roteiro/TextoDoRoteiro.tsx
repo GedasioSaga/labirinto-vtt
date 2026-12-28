@@ -16,8 +16,9 @@ import './roteiro.css'
  * daquele verbete (no cartão do quadro, a página dele), o segredo aparece (quem
  * lê é o mestre), o link da mesa abre a cena, o pino ou a ficha, a citação abre
  * o quadro, o endereço da internet é copiado, e o link que perdeu o alvo mostra
- * "não existe mais". O React escapa todo texto; o nó que esta versão não conhece mostra só
- * o que tem dentro.
+ * "não existe mais". Sem os três `aoAbrir…` (o texto do cartão lido no lugar), link, menção e citação são só o nome, com a
+ * mesma pílula: um clique ali levaria o mestre para longe do que ele está lendo. O React escapa todo texto; o nó que esta
+ * versão não conhece mostra só o que tem dentro.
  */
 
 export interface ContextoDoRoteiro {
@@ -25,11 +26,11 @@ export interface ContextoDoRoteiro {
   readonly raiz: string | null
   readonly tituloDe: (verbeteId: string) => string | undefined
   /** Clique num link da mesa que existe: `nome` é o do alvo agora (o rótulo, se ainda lendo). */
-  readonly aoAbrirLink: (alvo: AlvoNaMesa, nome: string) => void
+  readonly aoAbrirLink?: (alvo: AlvoNaMesa, nome: string) => void
   /** Clique numa menção sem Revelar: a página do verbete. */
-  readonly aoAbrirVerbete: (verbeteId: string) => void
+  readonly aoAbrirVerbete?: (verbeteId: string) => void
   /** Clique na citação de um quadro. */
-  readonly aoAbrirQuadro: (alvo: AlvoDaCitacao) => void
+  readonly aoAbrirQuadro?: (alvo: AlvoDaCitacao) => void
   /** O que o pop da menção mostra (o Revelar do verbete); `null` = o clique abre o verbete (sessão nunca vai ao jogador). */
   readonly revelarMencao?: (verbeteId: string) => ReactNode | null
 }
@@ -119,7 +120,7 @@ function LinkQuebrado({ tipo, rotulo, aviso }: { tipo: string; rotulo: string; a
   )
 }
 
-function LinkDaMesa({ alvo, rotulo, contexto }: { alvo: AlvoNaMesa; rotulo: string; contexto: ContextoDoRoteiro }) {
+function LinkDaMesa({ alvo, rotulo, aoAbrir }: { alvo: AlvoNaMesa; rotulo: string; aoAbrir: NonNullable<ContextoDoRoteiro['aoAbrirLink']> }) {
   const estado = useEstadoDoLink(alvo)
   const tipo = tipoDoLink(alvo)
   if (estado.t === 'quebrado') return <LinkQuebrado tipo={tipo} rotulo={rotulo} aviso={estado.aviso} />
@@ -131,7 +132,7 @@ function LinkDaMesa({ alvo, rotulo, contexto }: { alvo: AlvoNaMesa; rotulo: stri
         ? `Ir a ${tipo === 'pino' ? `${estado.onde}, pino ${estado.nome}` : estado.onde}`
         : 'Ir ao mapa deste link'
   return (
-    <button type="button" className="pr-mesa pr-mesa--abre pr-roteiro__mesa" data-tipo={tipo} title={dica} onClick={() => contexto.aoAbrirLink(alvo, nome)}>
+    <button type="button" className="pr-mesa pr-mesa--abre pr-roteiro__mesa" data-tipo={tipo} title={dica} onClick={() => aoAbrir(alvo, nome)}>
       {rotulo}
     </button>
   )
@@ -145,8 +146,10 @@ function MencaoDoRoteiro({ verbeteId, titulo, contexto }: { verbeteId: string; t
   const nome = titulo || 'Sem nome'
   const conteudo = contexto.revelarMencao?.(verbeteId) ?? null
   if (conteudo === null) {
+    const { aoAbrirVerbete } = contexto
+    if (aoAbrirVerbete === undefined) return <span className="pr-mencao pr-roteiro__mencao">@{nome}</span>
     return (
-      <button type="button" className="pr-mencao pr-roteiro__mencao pr-roteiro__mencao--abre" title={`Abrir ${nome}`} onClick={() => contexto.aoAbrirVerbete(verbeteId)}>
+      <button type="button" className="pr-mencao pr-roteiro__mencao pr-roteiro__mencao--abre" title={`Abrir ${nome}`} onClick={() => aoAbrirVerbete(verbeteId)}>
         @{nome}
       </button>
     )
@@ -244,19 +247,25 @@ function desenhar(no: No, chave: number, contexto: ContextoDoRoteiro): ReactNode
     case PECAS_DO_TEXTO.ligacaoMesa: {
       const alvo = alvoDaMesa(atributos.alvo)
       const rotulo = textoDe(atributos.rotulo) || 'mesa'
-      return alvo === null ? (
-        <LinkQuebrado key={chave} tipo="torto" rotulo={rotulo} aviso="Este link não aponta para nada que o Labirinto entenda." />
-      ) : (
-        <LinkDaMesa key={chave} alvo={alvo} rotulo={rotulo} contexto={contexto} />
+      if (alvo === null) return <LinkQuebrado key={chave} tipo="torto" rotulo={rotulo} aviso="Este link não aponta para nada que o Labirinto entenda." />
+      if (contexto.aoAbrirLink !== undefined) return <LinkDaMesa key={chave} alvo={alvo} rotulo={rotulo} aoAbrir={contexto.aoAbrirLink} />
+      return (
+        <span key={chave} className="pr-mesa pr-roteiro__mesa" data-tipo={tipoDoLink(alvo)}>
+          {rotulo}
+        </span>
       )
     }
     case PECAS_DO_TEXTO.citacaoQuadro: {
       const alvo = alvoDaCitacao(atributos)
       const rotulo = textoDe(atributos.rotulo) || 'quadro'
-      return alvo === null ? (
-        <span key={chave}>{rotulo}</span>
+      if (alvo === null) return <span key={chave}>{rotulo}</span>
+      const { aoAbrirQuadro } = contexto
+      return aoAbrirQuadro === undefined ? (
+        <span key={chave} className="pr-citacao pr-roteiro__mesa">
+          {rotulo}
+        </span>
       ) : (
-        <button key={chave} type="button" className="pr-citacao pr-roteiro__mesa" title={`Abrir o quadro em ${rotulo}`} onClick={() => contexto.aoAbrirQuadro(alvo)}>
+        <button key={chave} type="button" className="pr-citacao pr-roteiro__mesa" title={`Abrir o quadro em ${rotulo}`} onClick={() => aoAbrirQuadro(alvo)}>
           {rotulo}
         </button>
       )

@@ -1,0 +1,41 @@
+/*
+ * O texto do cartão lido no lugar (LerOCartao.tsx): embaixo dos botões do item, no
+ * painel do quadro, na aba Roteiro (230 px) e no pop da menção. A rolagem é dela, e o
+ * nome da parte fica preso no alto com o botão: num texto comprido o mestre sempre sabe
+ * o que está lendo. O pop e o Livro ficam fora da .pr-tela, então a fonte tem reserva.
+ */
+.pr-ler {
+  margin-top: var(--lb-space-2); max-height: min(36vh, 340px); overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao);
+}
+.pr-ler:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.pr-ler__forma, .pr-ler__nada { margin: 0; padding: var(--lb-space-2) var(--lb-space-3); font-size: var(--lb-font-size-sm); line-height: 1.35; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
+.pr-ler__forma + .pr-ler__nada { padding-top: 0; }
+
+.pr-ler__parte { padding: 0 var(--lb-space-3) var(--lb-space-3); background: var(--lb-gr-cartao); }
+.pr-ler__parte + .pr-ler__parte { border-top: 1px solid var(--lb-gr-filete); }
+.pr-ler__parte:focus { outline: none; }
+/* O anel vai para dentro: por fora, a rolagem o cortaria. */
+.pr-ler > .pr-ler__parte[tabindex]:focus-visible { box-shadow: inset 0 0 0 2px var(--lb-color-brass); }
+/* Opaco: o texto passa por baixo dele. */
+.pr-ler__cabeca {
+  position: sticky; top: 0; z-index: 1; margin: 0 calc(-1 * var(--lb-space-3)); padding: var(--lb-space-2) var(--lb-space-3);
+  background: inherit; user-select: none;
+}
+.pr-ler__linha { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--lb-space-2); }
+.pr-ler__nome { min-width: 0; margin: 0; font: 600 var(--lb-font-size-md)/1.35 var(--lb-font-display); color: var(--lb-gr-gravado-forte); overflow-wrap: anywhere; }
+.pr-ler__estado, .pr-ler__marca { font-size: var(--lb-font-size-xs); line-height: 1.35; color: var(--lb-color-parchment-dim); }
+.pr-ler__cabeca .pr-mostrar:not(:empty) { margin-top: var(--lb-space-1); }
+
+/* O segredo, no roxo do resto do Prelúdio. O fundo é opaco por causa do cabeçalho preso. */
+.pr-ler__parte[data-segredo] { background: linear-gradient(var(--lb-color-arcane-soft), var(--lb-color-arcane-soft)), var(--lb-gr-cartao); }
+.pr-ler__marca { color: var(--lb-color-arcane); }
+
+/* O corpo da leitura, na Sitka da aba Roteiro. */
+.pr-ler :is(.pr-roteiro__texto, .pr-ler__resumo) { margin: 0; color: var(--lb-color-parchment); font: 400 var(--lb-font-size-md)/1.55 var(--pr-fonte-texto, var(--lb-font-sans)); overflow-wrap: anywhere; user-select: text; }
+.pr-ler .pr-roteiro__texto { min-height: 0; }
+.pr-ler__resumo { white-space: pre-line; }
+.pr-ler .pr-quieto { margin: 0; }
+.pr-ler__parte > * + .pr-quieto { margin-top: var(--lb-space-2); }
+/* Menção, link da mesa e citação são só o nome: nada ali se clica. */
+.pr-ler :is(.pr-mencao, .pr-mesa, .pr-citacao) { white-space: normal; cursor: default; text-decoration-line: none; }
