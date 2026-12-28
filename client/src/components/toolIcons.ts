@@ -41,6 +41,7 @@ import {
   TextIcon,
   TokenIcon,
   WallIcon,
+  ZonaIcon,
 } from './icons'
 
 /**
@@ -49,7 +50,9 @@ import {
  * do livro do mestre): quem arma a Sala Circular vê o mesmo círculo nos três.
  *
  * Partial, não Record<DrawingTool, ...>: assim uma futura extensão de
- * DrawingTool não força entrada aqui antes do ícone existir.
+ * DrawingTool não força entrada aqui antes do ícone existir. Exceção: toda
+ * ferramenta de um botão que agrupa (`TOOL_CLUSTERS`) precisa de ícone, porque
+ * o botão mostra a forma na mão e some sem ele (`Toolbar.test.tsx`).
  */
 export const TOOL_ICONS: Partial<Record<DrawingTool, ComponentType<{ size?: number }>>> = {
   select: CursorIcon,
@@ -57,6 +60,7 @@ export const TOOL_ICONS: Partial<Record<DrawingTool, ComponentType<{ size?: numb
   door: DoorIcon,
   light: LightIcon,
   region: RegionIcon,
+  zona: ZonaIcon,
   room: RoomIcon,
   roomCircle: RoomCircleIcon,
   roomPolygon: RegularPolygonIcon,

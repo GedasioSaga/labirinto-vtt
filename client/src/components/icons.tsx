@@ -4020,6 +4020,21 @@ export function TokenIcon(props: IconProps) {
 }
 
 /**
+ * O pincel de zona: duas pessoas sobre o chão pintado (o tracejado). A ficha
+ * (`TokenIcon`) é uma pessoa só, dentro do círculo.
+ */
+export function ZonaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="7.5" r="2.8" />
+      <path d="M3.8 16.5a5.3 5.3 0 0110.4 0" />
+      <path d="M15.2 5.4a2.4 2.4 0 010 4.6M16.6 12.6a4.6 4.6 0 013.6 3.9" />
+      <path d="M4 20h2.5M10.8 20h2.5M17.5 20H20" />
+    </Icon>
+  )
+}
+
+/**
  * Perfil de escada vista de lado — degraus ascendentes em zigue-zague único.
  * Distingue de `WallIcon` (fiadas horizontais de tijolo) e de `DungeonMapIcon`
  * (retângulo com divisão em L): aqui não há nenhum contorno fechado, só a
