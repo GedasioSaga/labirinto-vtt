@@ -77,8 +77,8 @@ export async function criarLadrilhoNoPalco(pedido: PedidoDoDesenho, vale: () => 
   let borrada: { readonly texture: Texture; readonly ladrilhos: readonly TilingSprite[] } | null = null
   let movimento: MovimentoDoFundo | null = null
 
-  /** Feita na primeira vez que o fundo passa depressa. */
-  function porBorrada(): void {
+  /** Feita na primeira vez que o fundo passa depressa. (Seta, e não `function`: só nela o tipo lembra que há imagem.) */
+  const porBorrada = (): void => {
     const folha = borrada === null ? borrarNoComprimento(imagem) : null
     if (folha === null) return
     const daFolha = new Texture({ source: new CanvasSource({ resource: folha, autoGenerateMipmaps: true }) })

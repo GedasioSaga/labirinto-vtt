@@ -67,7 +67,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-it('parado não gasta; vivo anda até 20 vezes por segundo; na viagem corre para trás do veículo, e na parada congela', async () => {
+it('parado não gasta; vivo anda até 20 vezes por segundo; na viagem corre para trás do veículo, e na parada, ou com "Fundo correndo" desligado, congela', async () => {
   const quieto = await abrir(MAR)
   expect(inscritos, 'sem vida nem viagem, nenhum relógio').toHaveLength(0)
 
@@ -102,6 +102,23 @@ it('parado não gasta; vivo anda até 20 vezes por segundo; na viagem corre para
     expect(movimentos.at(-1)?.casas).toEqual(parou)
     expect(inscritos).toHaveLength(0)
   }
+
+  // "Fundo correndo" desligado no meio da viagem é uma freada: o último quadro não pode ficar congelado, borrado.
+  quieto.viajar(VIAGEM)
+  andar(3)
+  quieto.viajar({ ...VIAGEM, fundo: 0 })
+  expect(andar(0.2), 'freia aos poucos').toBeGreaterThan(0)
+  expect(movimentos.at(-1)?.velocidade).toBeGreaterThan(0)
+  andar(2)
+  expect(movimentos.at(-1)).toMatchObject({ velocidade: 0, viajando: false })
+  expect(inscritos).toHaveLength(0)
+  // Outra cena aberta no meio da corrida, e ela não é de veículo nenhum: abre parada, sem herdar a velocidade.
+  quieto.viajar(VIAGEM)
+  andar(3)
+  quieto.mostrar(MAR, { ...MAPA, largura: 6400 })
+  quieto.viajar(null)
+  expect(movimentos.at(-1)).toMatchObject({ velocidade: 0, viajando: false, correu: false })
+  expect(inscritos).toHaveLength(0)
 
   reduzido = true
   const semMovimento = await abrir({ ...MAR, vida: 100 })

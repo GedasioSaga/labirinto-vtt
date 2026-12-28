@@ -187,11 +187,17 @@ export function criarRelogioDoFundo({ ticker, parado, pedir, marcas }: Movimento
       arrumar()
     },
     viajar(nova, daFamilia, naHora) {
-      viagem = nova
+      // "Fundo correndo" desligado com o veículo andando é uma parada para o fundo: ele freia, e o desenho parado volta.
+      viagem = nova !== null && nova.fundo > 0 ? nova : null
       familia = daFamilia
-      if (nova !== null) ultima = nova
-      if (naHora) ritmo = novoRitmo(alvo())
-      else mudarRitmo(ritmo, alvo())
+      if (viagem !== null) ultima = viagem
+      if (naHora) {
+        ritmo = novoRitmo(alvo())
+        const antes = velocidade
+        velocidade = casasPorSegundo(familia, ritmo.v, ultima?.fundo ?? 0)
+        // Parado não há batida que leve a velocidade nova ao desenho.
+        if (velocidade !== antes) aplicar(DE_UMA_VEZ_S)
+      } else mudarRitmo(ritmo, alvo())
       arrumar()
     },
     recomecar() {
