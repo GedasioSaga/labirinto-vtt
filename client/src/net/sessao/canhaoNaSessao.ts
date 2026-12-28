@@ -2,7 +2,7 @@ import type { TiroNaVez } from '../../lib/batalha/ponte'
 import { pisoDoJogador } from '../../lib/fogFilter'
 import { esbarradasNoLugar } from '../../lib/nevoa/esbarraoNaSecreta'
 import { comoElaConhece, escondidoDela } from '../../lib/nevoa/escondidoDela'
-import { semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { zonaAbertaA } from '../../lib/nevoa/salaSecreta'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { gastarBala, quantasBalas } from '../../lib/canhao/municaoNaMochila'
@@ -72,6 +72,8 @@ export interface ContextoDoCanhao {
   ownership: Record<string, string[]>
   /** "Revelar para…": por zona ou peça, a quem o mestre a abriu. Ausente = escondida de todos. */
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
+  /** O chão como a dona da ficha o tem na tela (`lib/nevoa/chegadaDela.ts`): a parede que ela não vê não segura a mão dela. */
+  chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token) => ChaoDaChegada
   /** Quem age no app do mestre. Ausente = a jogadora não pega canhão. */
   acoes: () => AcoesDoCanhao | undefined
   nomeDe: (playerId: string) => string
@@ -164,8 +166,8 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     return map.tokens.filter((t) => minhas.has(t.id))
   }
 
-  /** O mapa em que a mão dela alcança: a parede que a zona oculta esconde não fica entre ela e o canhão que ela vê. */
-  const mapaDaMao = (playerId: string, map: MapData, ficha: Token): MapData => semParedesDaZonaPara(map, pisoDe(ficha), playerId, ctx.secretReveals)
+  /** O mapa em que a mão dela alcança: a parede que a tela dela não mostra não fica entre ela e o canhão que ela vê. */
+  const mapaDaMao = (playerId: string, map: MapData, ficha: Token): MapData => ctx.chaoDeQuemChega(playerId, map, ficha).mapa
 
   /** Os nomes que a tela dela mostra agora, entre estas fichas. O vulto sem nome não conta. */
   function naTelaDela(playerId: string, mapId: string, ids: ReadonlySet<string>): Token[] {

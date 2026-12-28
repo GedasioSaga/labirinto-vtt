@@ -1,10 +1,10 @@
 import { Container, Sprite, Text, Texture } from 'pixi.js'
 import type { Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
-import { rotationTrig } from '../lib/roomRotation'
 import { pegadaDeFabrica } from '../lib/doMobilia/tamanhoDaVersao'
 import { lampadasDoTipo, luminosoEmVigor, versaoAcesa, type LampadasDoObjeto } from '../lib/mobilia/luminosos'
 import { ehMovelDasSalas } from '../lib/mobilia/doMovelDeImagem/todos'
+import { letreiroDoTipo, lugarDoLetreiro, lugarEsticado, lugarNaPeca, quebrarEmLinhas, type LetreiroDoTipo, type LugarDoLetreiro } from '../lib/mobilia/letreiros'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import { giroDaImagem } from './moveis/chaveDoMovel'
 
@@ -18,7 +18,9 @@ import { giroDaImagem } from './moveis/chaveDoMovel'
  *     └ letra  (o texto do letreiro)
  *
  * AS PEÇAS MODERNAS (28/12/2026, `lib/mobilia/luzesDosModernos.ts`) usam o mesmo nó: o giroflex alterna as duas cores, a tela tem
- * um clarão parado ou que respira, a luzinha respira. A lâmpada delas tem altura, e sobe na tela com a peça em 3/4.
+ * um clarão parado ou que respira, a luzinha respira. A lâmpada delas tem altura, e sobe na tela com a peça em 3/4. O nome da placa
+ * de rua e o do letreiro luminoso (`lib/mobilia/letreiros.ts`) sobem igual, em uma ou duas linhas. O letreiro e o freezer enchem a
+ * pegada esticada, e a luz e a letra vão de ponta a ponta com eles.
  *
  * SEM PISCAR: o claro passeia de lâmpada em lâmpada em onda, e cada uma sobe e desce devagar, uma vez a cada
  * `CICLO_MS`, bem abaixo de três vezes por segundo; o giroflex dá menos de dois claros por segundo, contando as duas cores. Com
@@ -58,18 +60,26 @@ const PLACA = { largura: 1.86, altura: 0.5 } as const
 const FONTE_DO_LETREIRO = 'Bahnschrift, "Segoe UI", system-ui, sans-serif'
 const LETRA_ACESA = { cor: '#fff1f6', tubo: '#ff4f93' } as const
 const LETRA_APAGADA = { cor: '#4b4650', tubo: '#2c2930' } as const
+/** A letra das peças de hoje. O contorno escuro da pintada é fino: na chapa clara é ele que a faz ler. */
+const LETRA_PINTADA = { cor: '#f6f4ec', contorno: '#20262e', fio: 7 } as const
+const LETRA_DA_CAIXA = { acesa: '#a8281e', apagada: '#4b4650', clarao: '#fff3d6' } as const
 
 interface LuzNoPalco {
   readonly no: Container
   readonly luzes: Container
   readonly sprites: Sprite[]
   letra: Text | null
+  /** Onde a letra cai na peça de hoje; `null` = no meio da placa, como a do néon. */
+  lugar: LugarDoLetreiro | null
   /** O que pede montar de novo: o tipo, a versão acesa e o texto. */
   chave: string
   lampadas: LampadasDoObjeto | null
   /** Px de mundo por casa de fábrica, nos dois eixos (o mestre pode ter esticado). */
   escalaX: number
   escalaY: number
+  /** Quantas vezes a pegada do móvel de código passou da escala dele, em cada eixo; 1 = não esticou. */
+  esticouX: number
+  esticouY: number
   /** Cada objeto no seu atraso: dois lado a lado não andam juntos. */
   readonly fase: number
   desenhado: number
@@ -153,6 +163,18 @@ function texturaRedonda(paradas: readonly Parada[]): Texture {
   return Texture.from(tela, true)
 }
 
+/** A letra da placa de rua e do letreiro luminoso, no meio do lugar dela. */
+function criarLetraDeHoje(texto: string, estilo: LetreiroDoTipo['estilo'], acesa: boolean): Text {
+  const daCaixa = { fill: acesa ? LETRA_DA_CAIXA.acesa : LETRA_DA_CAIXA.apagada, ...(acesa ? { dropShadow: { color: LETRA_DA_CAIXA.clarao, alpha: 0.9, blur: 14, distance: 0, angle: 0 } } : {}) }
+  const pintada = { fill: LETRA_PINTADA.cor, stroke: { color: LETRA_PINTADA.contorno, width: LETRA_PINTADA.fio, join: 'round' as const } }
+  const letra = new Text({
+    text: texto,
+    style: { fontFamily: FONTE_DO_LETREIRO, fontSize: LETRA_PX, fontWeight: '700', letterSpacing: 2, lineHeight: LETRA_PX, align: 'center', padding: 16, ...(estilo === 'caixa' ? daCaixa : pintada) },
+  })
+  letra.anchor.set(0.5)
+  return letra
+}
+
 function criarLetra(texto: string, acesa: boolean): Text {
   const tons = acesa ? LETRA_ACESA : LETRA_APAGADA
   const letra = new Text({
@@ -204,7 +226,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
   }
 
   /** Monta as lâmpadas e a letra deste estado do objeto. */
-  function montar(luz: LuzNoPalco, lampadas: LampadasDoObjeto | null, texto: string, acesa: boolean): void {
+  function montar(luz: LuzNoPalco, lampadas: LampadasDoObjeto | null, escrito: string, acesa: boolean, estilo: LetreiroDoTipo['estilo'] | undefined): void {
     for (const sprite of luz.sprites) sprite.destroy()
     luz.sprites.length = 0
     luz.letra?.destroy()
@@ -221,8 +243,8 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
         luz.luzes.addChild(sprite)
       }
     }
-    if (texto === '') return
-    luz.letra = criarLetra(texto, acesa)
+    if (escrito === '') return
+    luz.letra = estilo === undefined || luz.lugar === null ? criarLetra(escrito, acesa) : criarLetraDeHoje(escrito, estilo, lampadas !== null)
     luz.no.addChild(luz.letra)
   }
 
@@ -231,21 +253,24 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
    * graus), com o alto para cima na tela, e gira inteira pelo resto: a lâmpada faz igual.
    */
   function posicionar(luz: LuzNoPalco, pintado: number, sobe: boolean): void {
-    const { escalaX, escalaY, lampadas, letra } = luz
-    const { sin, cos } = rotationTrig(pintado)
+    const { escalaX, escalaY, lampadas, letra, lugar } = luz
     const casa = Math.min(escalaX, escalaY)
+    const [vezesX, vezesY] = lampadas?.estica === true ? [luz.esticouX, luz.esticouY] : [1, 1]
     luz.sprites.forEach((sprite, i) => {
       if (lampadas === null) return
       const [x, y, raio, jeito] = lampadas.pontos[i]
-      const alto = sobe ? (jeito?.alto ?? 0) * casa : 0
-      sprite.position.set(x * escalaX - alto * sin, y * escalaY - alto * cos)
-      if (jeito?.clarao !== undefined) sprite.setSize(2 * raio * jeito.clarao * casa, 2 * raio * casa)
+      sprite.position.copyFrom(lugarNaPeca([x * vezesX, y * vezesY, sobe ? (jeito?.alto ?? 0) : 0], escalaX, escalaY, pintado))
+      if (jeito?.clarao !== undefined) sprite.setSize(2 * raio * jeito.clarao * casa * vezesX, 2 * raio * casa * vezesY)
       else sprite.setSize(2 * raio * (lampadas.corre === 'bola' ? HALO_DA_BOLA : HALO) * casa)
     })
     if (letra === null) return
     letra.scale.set(1)
     // O texto comprido encolhe inteiro para caber na placa; o curto para na altura dela.
-    letra.scale.set(Math.min((PLACA.largura * escalaX) / letra.width, (PLACA.altura * escalaY) / letra.height))
+    const { largura, altura } = lugar ?? PLACA
+    letra.scale.set(Math.min((largura * escalaX) / letra.width, (altura * escalaY) / letra.height))
+    if (lugar === null) return
+    letra.position.copyFrom(lugarNaPeca([lugar.x, lugar.y, sobe ? lugar.alto : 0], escalaX, escalaY, pintado))
+    letra.rotation = lugar.giro
   }
 
   return {
@@ -272,19 +297,28 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
         const camada = new Container()
         no.addChild(camada)
         no.eventMode = 'none'
-        luz = { no, luzes: camada, sprites: [], letra: null, chave: '', lampadas: null, escalaX: 1, escalaY: 1, fase: faseDe(prop.id), desenhado: -1, presa }
+        luz = { no, luzes: camada, sprites: [], letra: null, lugar: null, chave: '', lampadas: null, escalaX: 1, escalaY: 1, esticouX: 1, esticouY: 1, fase: faseDe(prop.id), desenhado: -1, presa }
         luzes.set(prop.id, luz)
-      }
-      const chave = [tipo, versao, acesa, lampadas === null, texto ?? ''].join('|')
-      if (luz.chave !== chave) {
-        montar(luz, lampadas, texto ?? '', acesa)
-        luz.chave = chave
       }
       const deFabrica = pegadaDeFabrica(tipo, versao, 1, 'frente', 'retangular')
       luz.escalaX = prop.width / deFabrica.width
       luz.escalaY = prop.height / deFabrica.height
-      // O móvel de imagem estica; o de código cresce por igual dentro da pegada, e a lâmpada vai com ele.
-      if (!ehMovelDasSalas(tipo)) luz.escalaX = luz.escalaY = Math.min(luz.escalaX, luz.escalaY)
+      // O móvel de imagem estica; o de código cresce por igual dentro da pegada, e a lâmpada vai com ele. O que sobra da pegada só
+      // interessa a quem a enche (`estica`).
+      if (!ehMovelDasSalas(tipo)) {
+        const casa = Math.min(luz.escalaX, luz.escalaY)
+        luz.esticouX = luz.escalaX / casa
+        luz.esticouY = luz.escalaY / casa
+        luz.escalaX = luz.escalaY = casa
+      }
+      const lugar = lugarDoLetreiro(tipo, versao)
+      luz.lugar = lugar === undefined ? null : lugarEsticado(lugar, ((luz.esticouX - 1) * deFabrica.width) / 2, ((luz.esticouY - 1) * deFabrica.height) / 2)
+      const escrito = luz.lugar === null ? (texto ?? '') : quebrarEmLinhas(texto ?? '', luz.lugar.largura / luz.lugar.altura)
+      const chave = [tipo, versao, acesa, lampadas === null, escrito].join('|')
+      if (luz.chave !== chave) {
+        montar(luz, lampadas, escrito, acesa, letreiroDoTipo(tipo)?.estilo)
+        luz.chave = chave
+      }
       luz.no.position.set(prop.x, prop.y)
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
       // A bolinha da roleta é uma coisa, não uma luz: a força é só das lâmpadas.

@@ -82,14 +82,14 @@ export function useRevelacoesDaCampanha(campanhaId: string | null): RevelacoesNa
 type MesaDaRevelacao = 'fechada' | 'aberta' | 'outra' | 'sem-campanha'
 
 const CHEGA: Readonly<Record<MesaDaRevelacao, string>> = {
-  fechada: 'A mesa está fechada: vale quando o jogador entrar.',
+  fechada: 'A mesa está fechada: o que você revelar vale quando o jogador entrar.',
   aberta: 'A mesa está aberta: revelar abre o cartão na tela do jogador, e ocultar tira na hora.',
   outra: 'A mesa aberta é de outra campanha: vale quando esta for à mesa.',
   'sem-campanha': 'O mapa aberto não está na pasta de nenhuma campanha: o jogador só recebe quando o mapa for desta.',
 }
 
 /** Revelar chega agora? Na janela separada, pelo que a mesa contou; na tela cheia, direto. */
-function useMesaDaRevelacao(campanhaId: string | null): MesaDaRevelacao {
+export function useMesaDaRevelacao(campanhaId: string | null): MesaDaRevelacao {
   const naJanela = useMesaNaJanela((estado) => estado.ligada)
   const daJanela = useMesaNaJanela((estado) => estado.estado?.sala)
   const aqui = usePreludioNaMesa((estado) => estado.sala)
@@ -123,6 +123,16 @@ export function estadoEmTexto(para: ParaQuem | null, contas: readonly ContaDoJog
   if (nomes.length === 0) return `${revelado} a ${para.length === 1 ? '1 jogador' : `${para.length} jogadores`}`
   if (nomes.length === para.length && nomes.length <= 2) return `${revelado} a ${LISTA.format(nomes)}`
   return `${revelado} a ${nomes[0]} e mais ${para.length - 1}`
+}
+
+/** "a todos", "a Ana", "a Ana e Bia": o público, para seguir um verbo. */
+export function aQuem(para: ParaQuem, contas: readonly ContaDoJogo[]): string {
+  return para === 'todos' ? 'a todos' : estadoEmTexto(para, contas, false).replace(/^Revelado /, '')
+}
+
+/** O botão do público diferente diz o que muda: "Revelar a todos", "Revelar só a Ana". */
+export function rotuloDoAjuste(para: ParaQuem, contas: readonly ContaDoJogo[]): string {
+  return para === 'todos' ? 'Revelar a todos' : `Revelar só ${aQuem(para, contas)}`
 }
 
 const OLHO = (
@@ -196,7 +206,12 @@ export function ControleDeRevelacao({
   // Mostrado só com nome e retrato, no "Revelar hoje"; na página, só com o título.
   const soORetrato = soNomeERetrato(revelacoes.porAlvo, alvo)
   const soOTitulo = junto.some((outro) => soNomeERetrato(revelacoes.porAlvo, outro))
-  const estado = `${estadoEmTexto(para, contas, feminino)}${soORetrato ? ', só nome e retrato' : soOTitulo ? ', só o título' : ''}`
+  // "Mostrar esta parte", e o "!" de uma seção no mapa, abrem uma seção com o resto ainda à espera.
+  const algumaSecao = [...revelacoes.porAlvo.values()].some(
+    ({ alvo: outro }) => outro.tipo === 'secao' && paraDe(revelacoes.porAlvo, outro) !== null && (alvo.tipo === 'forma' ? outro.verbeteId === alvo.verbeteId && outro.formaId === alvo.id : outro.verbeteId === alvo.id),
+  )
+  const foraAsSecoes = algumaSecao ? ', fora as seções reveladas uma a uma' : ''
+  const estado = `${estadoEmTexto(para, contas, feminino)}${soORetrato ? ', só nome e retrato' : soOTitulo ? (algumaSecao ? ', em parte' : ', só o título') : ''}`
   const marcadas = para === null || para === 'todos' ? [] : para
 
   /** Trocar quem vê não solta o que ainda não foi mostrado: marcar mais uma conta levaria o resumo junto. */
@@ -280,7 +295,7 @@ export function ControleDeRevelacao({
                   ))}
                 </ul>
               )}
-              <p className="pr-revelar-pop__explica">{soORetrato ? 'Por enquanto o jogador só vê o nome do verbete e o retrato.' : soOTitulo ? 'Por enquanto o jogador só vê o título.' : explica}</p>
+              <p className="pr-revelar-pop__explica">{soORetrato ? `Por enquanto o jogador só vê o nome do verbete e o retrato${foraAsSecoes}.` : soOTitulo ? `Por enquanto o jogador só vê o título${foraAsSecoes}.` : explica}</p>
               {doItem && <p className="pr-revelar-pop__explica">Com a forma inteira, vão também a descrição e o que o item faz, no mapa e na mochila.</p>}
               <QuandoChega campanhaId={campanhaId} className="pr-revelar-pop__explica" />
               {acimaOculto !== null && <p className="pr-revelar-pop__explica pr-revelar-pop__espera">{acimaOculto}</p>}

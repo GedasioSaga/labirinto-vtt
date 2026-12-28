@@ -621,6 +621,26 @@ export interface EntourageSeat {
   tokenId: string
   x: number
   y: number
+  /** DESFAZER: ela volta ao piso e ao lado (em casas) de antes, que podem não ser os da principal. Ausentes = o piso dela, e o lado com que entra lá. */
+  piso?: number
+  tamanho?: number
+}
+
+/** Onde uma ficha estava antes de a viagem a levar, na cena de origem: o "Desfazer" a devolve a este ponto exato. */
+export interface LugarDeAntes {
+  tokenId: string
+  x: number
+  y: number
+  piso?: number
+  size?: number
+}
+
+/** O que o "Desfazer" sabe da ida: a cena e o lugar da ficha, e o lugar de cada uma que foi junto com ela. */
+export interface VoltaDaViagem extends Omit<LugarDeAntes, 'tokenId'> {
+  sceneId: string
+  juntas?: readonly LugarDeAntes[]
+  /** As que fizeram a mesma ida em outra viagem: voltam ao lugar delas só se ainda estão ao lado da que volta. */
+  sePerto?: readonly LugarDeAntes[]
 }
 
 /**

@@ -32,6 +32,11 @@ export function meiaDoClique(tipo: string | undefined, meia: number): number {
   return jeito === null ? meia : meia * MEIA_DO_CLIQUE[jeito]
 }
 
+/** Os postes em que o fio esticado prende: o da Marinha e o da rua de hoje. Os dois têm a travessa no mesmo lugar do desenho. */
+export function ehPosteDeFio(tipo: string | undefined): boolean {
+  return tipo === 'posteDeFio' || tipo === 'posteDeRede'
+}
+
 /** Até onde a ponta procura o poste, em casas do meio dele: o clique em qualquer parte do poste encaixa (o canto fica a 0,71). */
 const ALCANCE_DO_ENCAIXE = 0.75
 /** O fio que volta por onde veio não tem direção no canto. */
@@ -55,7 +60,7 @@ function posteDoCanto(ponto: PontoDoMuro, objetos: readonly PosteNoMapa[], grade
   let perto: PosteNoMapa | null = null
   let menor = ALCANCE_DO_ENCAIXE * grade
   for (const objeto of objetos) {
-    if (objeto.mobilia !== 'posteDeFio') continue
+    if (!ehPosteDeFio(objeto.mobilia)) continue
     const longe = Math.hypot(objeto.x - ponto.x, objeto.y - ponto.y)
     if (longe > menor) continue
     menor = longe

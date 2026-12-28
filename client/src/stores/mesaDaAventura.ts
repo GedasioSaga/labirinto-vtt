@@ -16,7 +16,8 @@ import { applyItemsInScene, equipesAtivas, mochilaMoraNaFicha, periodoDaSessao, 
 import { useMapStore } from './mapStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
 import { caminhoDoDeslocamento, passoComAMuralha, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
-import { hasLineOfSight } from '../lib/linhaDeVisao'
+import { hasLineOfSight, type Segment } from '../lib/linhaDeVisao'
+import { comoElaConhece } from '../lib/nevoa/escondidoDela'
 import { findOccupant } from '../lib/movementRules'
 import { sistemaPorId, useRpgStore } from './rpgStore'
 
@@ -310,7 +311,9 @@ export const mesaDaAventura: MesaDaBatalha = {
   // Kit magnético (D6): o empurrão é o "longe" do deslocamento geral (o mesmo caminho, as mesmas paradas).
   empurrarToken: (sceneKey, tokenId, deQuemTokenId, casas) => {
     const feito = mesaDaAventura.deslocarToken?.(sceneKey, tokenId, { de: deQuemTokenId, rumo: 'longe', casas }) ?? null
-    return feito === null ? null : { de: feito.de, para: feito.para, casas: feito.casas }
+    if (feito === null) return null
+    const { parou: _parou, ...empurrao } = feito
+    return empurrao
   },
 
   // Kit magnético (E3): casa por casa para longe da referência (um token ou uma casa) ou na direção dela, sem sair do mapa,
@@ -325,11 +328,10 @@ export const mesaDaAventura: MesaDaBatalha = {
     const casaDaReferencia = referencia === undefined || typeof pedido.de !== 'string' ? (typeof pedido.de === 'string' ? null : pedido.de) : casaDoToken(referencia, referencia.size, grid)
     if (casaDaReferencia === null) return null
     const piso = pisoDe(movido)
-    const { segmentos } = mapaDoAlcance(map, piso)
     const doPiso = map.tokens.filter((token) => pisoDe(token) === piso)
     const casaDoMovido = casaDoToken(movido, movido.size, grid)
     const pontoDa = (casa: { col: number; row: number }) => ({ x: movido.x + (casa.col - casaDoMovido.col) * grid, y: movido.y + (casa.row - casaDoMovido.row) * grid })
-    const passo = (de: { col: number; row: number }, para: { col: number; row: number }): PassoDoDeslocamento => {
+    const passoEntre = (segmentos: readonly Segment[]) => (de: { col: number; row: number }, para: { col: number; row: number }): PassoDoDeslocamento => {
       if (para.col < 0 || para.row < 0 || para.col >= Math.ceil(map.width) || para.row >= Math.ceil(map.height)) return 'borda'
       const ponto = pontoDa(para)
       if (!hasLineOfSight(pontoDa(de), ponto, segmentos)) return 'parede'
@@ -338,14 +340,18 @@ export const mesaDaAventura: MesaDaBatalha = {
       // A ficha grande de quem puxa ocupa mais de uma casa: chegar nela é ficar colado, não bater.
       return ocupante.id === referencia?.id ? 'colado' : { ficha: ocupante.id }
     }
-    const caminho = caminhoDoDeslocamento(casaDaReferencia, casaDoMovido, pedido.casas, pedido.rumo, passoComAMuralha(passo, pedido.muralha))
+    const caminhoNo = (mapa: MapData) => caminhoDoDeslocamento(casaDaReferencia, casaDoMovido, pedido.casas, pedido.rumo, passoComAMuralha(passoEntre(mapaDoAlcance(mapa, piso).segmentos), pedido.muralha))
+    const caminho = caminhoNo(map)
+    // A parede vale: a ficha para nela. Se com o mapa que as jogadoras conhecem ela andaria mais, a parede é segredo.
+    const semSegredo = caminho.parou === 'parede' ? caminhoNo(comoElaConhece(map, piso)) : caminho
+    const escondida = semSegredo.parou !== caminho.parou || semSegredo.casas.length > caminho.casas.length ? ({ paredeEscondida: true } as const) : {}
     const ultima = caminho.casas[caminho.casas.length - 1]
     const de = { x: movido.x, y: movido.y }
-    if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou }
+    if (ultima === undefined) return { de, para: de, casas: 0, parou: caminho.parou, ...escondida }
     const para = pontoDa(ultima)
     const mover = (mapa: MapData): MapData => mapFactory.setTokenPosition(mapa, tokenId, para.x, para.y)
     const andou = mudarACena(sceneKey, () => useMapStore.getState().applyPlayerChange(mover), mover)
-    return andou ? { de, para, casas: caminho.casas.length, parou: caminho.parou } : null
+    return andou ? { de, para, casas: caminho.casas.length, parou: caminho.parou, ...escondida } : null
   },
 
   nuvemDoFrasco: (sceneKey, estouro) => {

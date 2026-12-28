@@ -209,6 +209,8 @@ export interface EmpurraoNaMesa {
   de: PontoNoMapa
   para: PontoNoMapa
   casas: number
+  /** Parou numa parede que nenhuma jogadora conhece (a sala secreta fechada, a zona oculta): o registro delas não diz parede. */
+  paredeEscondida?: true
 }
 
 /** Kit magnético (E3): de onde (o token ou a casa de referência), para que lado e quantas casas. */

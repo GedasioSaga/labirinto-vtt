@@ -302,13 +302,14 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // DESAFIOS: o selo também é desenhado aqui; o posto num objeto anda com ele (`map.props`).
       // DOCUMENTOS: o papel no chão também (o posto num objeto anda com ele, e o tamanho segue a grade).
       // BAÚ, CAIXA E BARRIL: o selo do objeto com o minigame ligado e fechado anda com o objeto.
-      // A vista 3/4 sobe a peça, e o selo dela junto.
+      // A vista 3/4 sobe a peça, e o selo dela junto; no estilo Simples ela se desenha de cima.
       return [
         map.pins,
         map.marcas,
         map.desafios,
         map.vistaDosMoveis,
-        map.desafios?.some((desafio) => desafio.lugar.tipo === 'objeto') === true ||
+        map.estiloVisual,
+        map.desafios?.some((desafio) => desafio.lugar.tipo === 'objeto' || desafio.outrosLugares?.some(({ lugar }) => lugar.tipo === 'objeto') === true) === true ||
         map.documentos?.some((documento) => documento.lugar.tipo === 'objeto') === true ||
         map.props.some((prop) => abrivelParaJogador(prop) === 'fechado' || ehCofreAberto(prop))
           ? map.props

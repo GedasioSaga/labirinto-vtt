@@ -17,6 +17,7 @@ import { PassagemDaJogadora } from './vista/PassagemDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
 import { jogoPorCima } from './AvisoDeViagem'
+import { ImagemMostrada } from './imagemMostrada/ImagemMostrada'
 import { NarracaoNaTela } from './narracao/NarracaoNaTela'
 import { PlayerMarkCard } from './PlayerMarkCard'
 import { isPointInsideMap } from '../lib/pointActions'
@@ -212,6 +213,7 @@ export function Session(props: SessionProps) {
             trens={state.trens}
             avisosDaVida={state.avisosDaVida}
             rastros={state.rastros}
+            semMarca={state.semMarca}
             aberturasDaVista={state.vistaDoPredio?.baixo}
             // O FUNDO DA CENA: atrás do piso mais baixo que ela vê, e no lugar do escuro só quando este é o mais baixo.
             {...fundoDoPisoDela(fora, vistaDeBaixo !== undefined)}
@@ -392,6 +394,7 @@ export function Session(props: SessionProps) {
         {telasPorCima({ ...estadoEFerramentas, ...revelacaoECartoes, ...props, ...fichasEInventario, ...documentos, ...pinoAbertoEPuzzle, ...medidaEConversa, state })}
         <CampanhaDoJogador campanha={state.campanha} acoes={connection} />
         <NarracaoNaTela narracoes={state.narracoes} comJogo={jogoPorCima(state)} acoes={connection} />
+        <ImagemMostrada mostradas={state.imagensMostradas} comJogo={jogoPorCima(state)} abaixoDoPlacar={state.bolha !== undefined || state.fogo !== undefined} antesDeVer={revelacaoECartoes.fecharRevelacao} acoes={connection} />
       </PlayerErrorBoundary>
     )
   }

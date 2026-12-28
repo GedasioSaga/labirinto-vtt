@@ -94,6 +94,8 @@ export interface PlayerViewProps {
   avisosDaVida?: AvisosDaVidaNaTela
   /** RASTROS: as marcas no chão que ela vê (`vista/rastrosNaCena.ts`, faixa `rastrosDoMapa`). Ausente = nenhuma. */
   rastros?: RastrosRecebidos
+  /** AVISTAMENTO (`ficha.semMarca`): as fichas que saíram da tela e não viram contorno. Ausente = nenhuma. */
+  semMarca?: readonly string[]
   /** OLHAR PARA BAIXO: as aberturas já cortadas pelo mestre (`vista/aberturasNaCena.ts`, entre o chão e as fichas). */
   aberturasDaVista?: readonly BaixoNoFio[]
   /** A IMAGEM DE FUNDO do mestre (`vista/fundoNaCena.ts`): os pedaços que já chegaram. Ausente = a cor do mapa. */

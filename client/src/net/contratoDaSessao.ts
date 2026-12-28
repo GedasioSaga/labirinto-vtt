@@ -47,7 +47,7 @@ import type { SessaoDoTrem } from './sessao/trensNaSessao'
 import type { SessaoDoCanhao } from './sessao/canhaoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
 import type { TradeProposal } from '../lib/troca'
-import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, CaravanArrival, CaravanFollow, EntradaComConta, EntregaDoNpc, GatherArrival, HeldTokens, HostMapSource, HostResult, HostWorld, LoanTerms, MapChangeCause, MasterCall, MasterChatState, PartesDoBroadcast, PinClueState, PlayerInfo, PlayerNoteDelivery, SecretCheckState, TradeProposeRefusal, TravelRequestStatus } from './hostSession'
+import type { AbaloResult, AlvoDaEntrega, AvisoDaFichaQueDeu, CallTarget, CaravanArrival, CaravanFollow, EntradaComConta, EntregaDoNpc, GatherArrival, HeldTokens, VoltaDaViagem, HostMapSource, HostResult, HostWorld, LoanTerms, MapChangeCause, MasterCall, MasterChatState, PartesDoBroadcast, PinClueState, PlayerInfo, PlayerNoteDelivery, SecretCheckState, TradeProposeRefusal, TravelRequestStatus } from './hostSession'
 
 export type { HostSessionOptions } from './sessao/opcoesDaSessao'
 
@@ -715,10 +715,10 @@ export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDo
     tokenId?: string,
   ): HostResult
   /**
-   * "Reunir o grupo aqui": a cena aberta como `playerId` a teria na tela com a ficha `tokenId` dele em `ponto`
-   * (`lib/nevoa/chegadaDela.ts`). É onde `planGather` procura a casa dela. Ficha que não existe: `null`.
+   * As ações do mestre que põem uma ficha em algum lugar: o mapa `to` como a dona de `tokenId` o teria na tela com ela em `onde`
+   * (`lib/nevoa/chegadaDela.ts`). É onde se procura a casa dela. Ficha sem dona: `null`, vale o mapa inteiro.
    */
-  chaoDaReuniao(playerId: string, tokenId: string, ponto: { x: number; y: number }, source: HostMapSource): ChaoDaChegada | null
+  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }): ChaoDaChegada | null
   /**
    * "Desfazer" do diário de viagens: devolve a ficha `tokenId` do jogador à
    * cena `back.sceneId`, na casa (`back.x`, `back.y`) de onde ela saiu. Mesmo
@@ -726,10 +726,10 @@ export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDo
    * só ao dono). Nada: jogador desconhecido ou esperando, ficha que não é
    * dele ou que não está na cena em que ele está, cena de volta sumida ou a
    * mesma cena. `back.size`: o lado que ela tinha antes da ida; a casa livre
-   * é procurada nele e ele volta junto (`AppliedTransfer.tamanho`). Ausente =
-   * o lado com que ela entra lá.
+   * é procurada nele e ele volta junto (`AppliedTransfer.tamanho`); ausente = o
+   * de quem entra lá. `back.juntas`: quem foi com ela volta ao lugar exato.
    */
-  returnPlayer(playerId: string, tokenId: string, back: { sceneId: string; x: number; y: number; size?: number }, source: HostMapSource): HostResult
+  returnPlayer(playerId: string, tokenId: string, back: VoltaDaViagem, source: HostMapSource): HostResult
   /**
    * CARAVANA NO MAPA-MUNDI: em cada cena marcada como mapa-mundi, as fichas do
    * grupo seguem a que o mestre arrastou (`caravanStep`) e ficam empilhadas no

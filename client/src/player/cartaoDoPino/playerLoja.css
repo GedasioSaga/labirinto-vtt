@@ -1,0 +1,116 @@
+/*
+ * AS MERCADORIAS no cartão da loja: a foto, e a descrição ao clicar no nome (28/12/2026). O preço e o estoque ficam na mesma
+ * linha, senão 20 mercadorias com foto fariam uma lista alta demais. O `.pp-loja` na frente vence as regras de base
+ * (`player.css`), que chegam depois na página e continuam valendo para a lista de vender ao lojista (`.pp-balcao`).
+ */
+.pp-loja .pp-loja__item {
+  position: relative;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'nome nome quero'
+    'preco estoque quero'
+    'texto texto texto';
+}
+
+.pp-loja .pp-loja__lista--fotos .pp-loja__item {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'foto nome nome quero'
+    'foto preco estoque quero'
+    '. texto texto texto';
+}
+
+.pp-loja .lb-miniatura {
+  --lb-miniatura: 44px;
+  grid-area: foto;
+}
+
+.pp-loja .pp-loja__nome {
+  grid-area: nome;
+}
+
+.pp-loja .pp-loja__preco {
+  grid-area: preco;
+  align-self: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.pp-loja .pp-loja__estoque {
+  grid-area: estoque;
+  align-self: baseline;
+}
+
+/* Por cima do nome, que cobre a linha inteira: pedir não abre a descrição. */
+.pp-loja .pp-loja__quero {
+  grid-area: quero;
+  position: relative;
+  z-index: 1;
+}
+
+/* O nome que abre: a seta diz que há o que ler, e a linha inteira é o alvo do clique. */
+.pp-loja .pp-loja__abre {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0;
+  font-family: inherit;
+  text-align: start;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.pp-loja .pp-loja__abre::before {
+  content: '';
+  order: 1;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: -4px;
+  border: solid var(--lb-color-parchment-dim, #a9a7a0);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.pp-loja .pp-loja__abre[aria-expanded='true']::before {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+
+.pp-loja .pp-loja__abre::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+
+.pp-loja .pp-loja__abre:focus-visible {
+  outline: none;
+}
+
+.pp-loja .pp-loja__abre:focus-visible::after {
+  outline: 2px solid var(--lb-color-brass, #e0a44a);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pp-loja .pp-loja__abre:hover {
+    color: var(--lb-color-brass-bright, #f3ba66);
+  }
+}
+
+/* Por cima do alvo do nome: o texto se seleciona, e clicar nele não o fecha. */
+.pp-loja .pp-loja__texto {
+  grid-area: texto;
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 2px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--lb-color-parchment, #eceae4);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

@@ -8,7 +8,8 @@ import { caminhoDoDeslocamento, paradaBate, textoDoDeslocamento, textoDoMover, t
 /**
  * A PRÉVIA DO MOVER NA MIRA (kit magnético, docs/design/kit-magnetico/PLANO.md E3): por alvo marcado, onde ele para
  * ("puxado 2 casas, fica colado"; "bate no Orc: 10 em cada"; "parede: 10"), pelo MESMO `caminhoDoDeslocamento` da mesa,
- * com o mapa que a tela tem (o mestre, o inteiro; o jogador, o recorte). Quem decide é o host: a prévia só avisa.
+ * com o mapa que a tela tem (o mestre, o inteiro; o jogador, o recorte). Quem decide é o host: a prévia só avisa. Na tela da jogadora
+ * ela termina sempre em "(pode mudar)": dizer isso só perto de uma parede escondida contaria onde ela está.
  *
  * Puro: sem store (a mira passa as fichas na grade e o mapa da conta do alcance).
  */
@@ -59,7 +60,8 @@ export function previaDoMover(mover: MoverDoGolpe, quemUsa: FichaNaPrevia | null
   const colisao = mover.colisao
   // Quem anda já diz os dois nomes ("Vagn anda 3 casas até o Goblin").
   const prefixo = anda ? '' : `${alvo.nome}: `
-  if (colisao === undefined || !paradaBate(parou)) return `${prefixo}${frase}${comTeste}`
+  const fim = `${comTeste}${mapa.parcial === true ? ' (pode mudar)' : ''}`
+  if (colisao === undefined || !paradaBate(parou)) return `${prefixo}${frase}${fim}`
   const batida = parou === 'parede' ? `parede: ${colisao}` : `bate em ${fichas.find((outra) => outra.tokenId === parou.ficha)?.nome ?? 'outra ficha'}: ${colisao} em cada`
-  return `${prefixo}${frase}; ${batida}${comTeste}`
+  return `${prefixo}${frase}; ${batida}${fim}`
 }

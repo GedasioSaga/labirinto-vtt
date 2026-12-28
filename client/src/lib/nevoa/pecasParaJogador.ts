@@ -19,7 +19,7 @@ import { marcaDoCanhao } from '../../regras/canhao'
 import { marcaDaPassagem } from '../../regras/abreEFecha/estado'
 import { colheitaLigada } from '../../regras/colheita/vista'
 import { alturaLida } from '../../regras/sombra/leitura'
-import { idOpaco } from './idOpaco'
+import { idDaLuzSemDona } from './idOpaco'
 
 export { gradeSoNaJanela, wallForPlayer } from './paredeParaJogador'
 
@@ -37,10 +37,11 @@ export function farLightPoint(light: Light): Light {
  * A LUZ SEM O DONO (0.6.39): a tocha presa numa ficha que não vai neste recorte
  * sai sem o vínculo e com OUTRO id. O de sempre, que o jogador já recebeu junto
  * da ficha quando a viu de perto, diria de quem é o ponto de luz lá longe. O
- * novo é o mesmo a cada recorte: a tela não apaga e acende a luz parada.
+ * novo é o mesmo a cada recorte: a tela não apaga e acende a luz parada. No
+ * fio ele sai trocado por um sorteado a cada aparição (`idDaLuzSemDona`).
  */
 export function luzSemDono(light: Light): Light {
-  return light.attachedTokenId === undefined ? light : { ...withoutAttachment(light), id: idOpaco(light.id) }
+  return light.attachedTokenId === undefined ? light : { ...withoutAttachment(light), id: idDaLuzSemDona(light.id) }
 }
 
 /**

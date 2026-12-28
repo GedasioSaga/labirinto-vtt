@@ -32,6 +32,24 @@ export interface OQueElaSabe {
   naLuz: (coisa: CoisaQueSeMexeu) => boolean
 }
 
+/**
+ * O mapa como o recorte o entrega a ela: a passagem que já se abriu e ela ainda não achou segue parede, e a sala que ela liga
+ * segue oculta com tudo o que tem dentro. A que se abre agora na luz dela (`aVistaAgora`) está achada.
+ */
+export function comoElaConheceAsPassagens(map: MapData, memoria: PlayerMemory | undefined, tokenIds: readonly string[], piso: number, aVistaAgora: readonly string[]): MapData {
+  const conhece: OQueElaConhece = {
+    lembranca: memoria?.plan,
+    portasVistas: memoria?.doors,
+    aVistaAgora,
+    quemOlha: [{ tokenIds, visionRadius: 0 }],
+    piso,
+    explorado: undefined,
+    recorte: { walls: [], regions: [] },
+  }
+  const porAchar = passagensPorAchar(map, conhece)
+  return porAchar.length === 0 ? map : comPassagensPorAchar(map, porAchar, conhece)
+}
+
 export function oQueElaSabe({ existingMemory, ownership, secretReveals }: ContextoDoQueElaSabe, playerId: string, antes: MapData, agora: MapData, piso: number, moveram: readonly CoisaQueSeMexeu[]): OQueElaSabe {
   const memoria = existingMemory(playerId, antes)
   const fichas = agora.tokens.filter((t) => (ownership[playerId] ?? []).includes(t.id) && (t.piso ?? 0) === piso)
@@ -49,23 +67,7 @@ export function oQueElaSabe({ existingMemory, ownership, secretReveals }: Contex
     return agora.props.filter((p) => p.id === id).flatMap(propSamplePoints)
   }
   const naLuz = (coisa: CoisaQueSeMexeu): boolean => memoria !== undefined && amostras(coisa).some((p) => inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p))
-  /**
-   * O mapa como o recorte o entrega a ela: a passagem que já se abriu e ela ainda não achou segue parede, e a sala que ela liga
-   * segue oculta com tudo o que tem dentro. A que se abre agora na luz dela está achada.
-   */
-  const comoElaConhece = (map: MapData, aVistaAgora: readonly string[]): MapData => {
-    const conhece: OQueElaConhece = {
-      lembranca: memoria?.plan,
-      portasVistas: memoria?.doors,
-      aVistaAgora,
-      quemOlha: [{ tokenIds: fichas.map((t) => t.id), visionRadius: 0 }],
-      piso,
-      explorado: undefined,
-      recorte: { walls: [], regions: [] },
-    }
-    const porAchar = passagensPorAchar(map, conhece)
-    return porAchar.length === 0 ? map : comPassagensPorAchar(map, porAchar, conhece)
-  }
+  const comoElaConhece = (map: MapData, aVistaAgora: readonly string[]): MapData => comoElaConheceAsPassagens(map, memoria, fichas.map((t) => t.id), piso, aVistaAgora)
   const portasNaLuz = moveram.filter((coisa) => coisa.tipo === 'porta' && naLuz(coisa)).map(({ id }) => id)
   const naoIaAntes = naoVai(comoElaConhece(antes, []))
   const naoVaiAgora = naoVai(comoElaConhece(agora, portasNaLuz))

@@ -1,8 +1,23 @@
 import { create } from 'zustand'
 import type { DocumentoLido } from '../../lib/preparo/disco'
-import { lerFoto, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
+import { lerFoto, type EscritoLido, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
 import type { MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
-import { contarFormas, ehPlanta, gravarQuadro, idDeQuadroNovo, lerQuadro, listarQuadros, quadroNaLista, quadroNovo, type ContagemDoQuadro, type QuadroNaLista } from '../../lib/preparo/quadros'
+import {
+  caminhosSemMidia,
+  contarFormas,
+  ehPlanta,
+  fotoComMidia,
+  gravarQuadro,
+  idDeQuadroNovo,
+  lerQuadro,
+  listarQuadros,
+  midiaNaTabela,
+  quadroNaLista,
+  quadroNovo,
+  tabelaDeMidiaDasImportacoes,
+  type ContagemDoQuadro,
+  type QuadroNaLista,
+} from '../../lib/preparo/quadros'
 import type { Quadro, Verbete } from '../../lib/preparo/tipos'
 import { gravacaoPendente, usePreludio } from '../estado/preludio'
 import { avisarMudanca } from '../janela/mudancas'
@@ -22,7 +37,7 @@ export interface ResumoDoQuadro {
   readonly sessaoId: string | null
   /** `null` = o arquivo não abriu. */
   readonly contagem: ContagemDoQuadro | null
-  /** As molduras, os cartões e os textos; `null` = o arquivo não abriu. */
+  /** As molduras, os cartões, os textos e as imagens; `null` = o arquivo não abriu. */
   readonly leitura: LeituraDoQuadro | null
   /** Planta do Grimório: abre só para ver. */
   readonly planta: boolean
@@ -145,6 +160,17 @@ function resumoDaLista(item: QuadroNaLista): ResumoDoQuadro {
   return resumir(item.id, item.quadro, item.aviso)
 }
 
+/**
+ * Os quadros lidos do disco, cada imagem do Grimório com o endereço dela no Prelúdio, como ao abrir o quadro
+ * (`abrirQuadro.ts`): o que nunca foi aberto e gravado aqui também tem as miniaturas na aba Roteiro.
+ */
+async function resumosDaLista(itens: readonly QuadroNaLista[]): Promise<ResumoDoQuadro[]> {
+  const faltam = itens.some(({ quadro }) => quadro !== null && caminhosSemMidia(quadro.tldraw).length > 0)
+  const tabela = faltam ? await tabelaDeMidiaDasImportacoes() : null
+  if (tabela === null) return itens.map(resumoDaLista)
+  return itens.map((item) => resumoDaLista(item.quadro === null ? item : { ...item, quadro: { ...item.quadro, tldraw: fotoComMidia(item.quadro.tldraw, (rel) => midiaNaTabela(tabela, rel)).foto } }))
+}
+
 function emOrdem(quadros: readonly ResumoDoQuadro[]): ResumoDoQuadro[] {
   return [...quadros].sort((a, b) => ORDEM.compare(a.nome, b.nome) || a.id.localeCompare(b.id))
 }
@@ -175,10 +201,11 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
     if (get().lista.t !== 'pronta') set({ lista: { t: 'lendo' } })
     try {
       const itens = await listarQuadros()
+      const resumos = await resumosDaLista(itens)
       if (minha !== recargas) return
       const lista = get().lista
       const mudados = lista.t === 'pronta' ? lista.quadros.filter(({ id }) => mudancas.get(id) !== antes.get(id)) : []
-      const doDisco = itens.filter(({ id }) => !mudados.some((mudado) => mudado.id === id)).map(resumoDaLista)
+      const doDisco = resumos.filter(({ id }) => !mudados.some((mudado) => mudado.id === id))
       set({ lista: { t: 'pronta', quadros: emOrdem([...doDisco, ...mudados]) } })
     } catch (erro) {
       if (minha === recargas) set({ lista: { t: 'falhou', aviso: `Não deu para ler os quadros: ${motivo(erro)}.` } })
@@ -198,7 +225,7 @@ export const useQuadros = create<EstadoDosQuadros>()((set, get) => ({
     try {
       const atual = await lerQuadroAtual(id)
       const item = atual.t === 'naoGravado' ? { id, quadro: atual.quadro, soLeitura: false, aviso: null } : quadroNaLista(id, atual.lido)
-      relido = item === null ? null : item.quadro === null ? semAbrir(item.aviso) : resumoDaLista(item)
+      relido = item === null ? null : item.quadro === null ? semAbrir(item.aviso) : ((await resumosDaLista([item])).at(0) ?? null)
     } catch (erro) {
       relido = semAbrir(`Não deu para ler o quadro: ${motivo(erro)}.`)
     }
@@ -423,13 +450,31 @@ export async function lerQuadroAtual(id: string): Promise<QuadroAtual> {
   return { t: 'disco', lido: await lerQuadro(id) }
 }
 
+/** "1 nota", "5 notas"; nada quando não há. */
+function contaDe(quantos: number, um: string, varios: string): readonly string[] {
+  return quantos === 0 ? [] : [quantos === 1 ? `1 ${um}` : `${quantos} ${varios}`]
+}
+
+/**
+ * O que há no quadro, ou num pedaço dele: "6 molduras", "14 cartões", "2 notas", "1 texto", "20 imagens". Uma conta só para a
+ * lista das sessões e para as molduras da aba Roteiro. As setas ficam de fora: ligam, não são o que se vai usar.
+ */
+export function oQueHaNoQuadro({ molduras = [], cartoes, escritos, imagens }: { molduras?: readonly unknown[]; cartoes: readonly unknown[]; escritos: readonly Pick<EscritoLido, 'tipo'>[]; imagens: readonly unknown[] }): readonly string[] {
+  const quantos = (qual: EscritoLido['tipo']) => escritos.filter(({ tipo }) => tipo === qual).length
+  return [
+    ...contaDe(molduras.length, 'moldura', 'molduras'),
+    ...contaDe(cartoes.length, 'cartão', 'cartões'),
+    ...contaDe(quantos('nota'), 'nota', 'notas'),
+    ...contaDe(quantos('texto'), 'texto', 'textos'),
+    ...contaDe(imagens.length, 'imagem', 'imagens'),
+  ]
+}
+
 /** "12 cartões, 3 setas e 47 imagens"; "Vazio" quando não há forma. */
 export function resumoDaContagem(contagem: ContagemDoQuadro): string {
   if (contagem.formas === 0) return 'Vazio'
   const partes: string[] = []
-  const por = (quantos: number, um: string, varios: string) => {
-    if (quantos > 0) partes.push(quantos === 1 ? `1 ${um}` : `${quantos} ${varios}`)
-  }
+  const por = (quantos: number, um: string, varios: string) => partes.push(...contaDe(quantos, um, varios))
   por(contagem.cartoes, 'cartão', 'cartões')
   por(contagem.salas, 'sala', 'salas')
   por(contagem.imagens, 'imagem', 'imagens')

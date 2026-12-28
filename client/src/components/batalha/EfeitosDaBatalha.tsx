@@ -4,7 +4,7 @@ import { saidasPossiveis } from '../../lib/batalha/reacao'
 import type { EstiloDoDado } from '../../lib/dados3d/estilos'
 import { ehRefDeMidia, type ResolverDeImagem } from '../../lib/midia'
 import { somDoImpacto, tocarNoQuadro } from '../../lib/sons/sonsDoCombate'
-import { trazerFichaDaVez } from '../../pixi/cameraDaBatalha'
+import { aVezTrocou, trazerFichaDaVez } from '../../pixi/cameraDaBatalha'
 import { levantarFicha, levantarTodas, recuarFicha, tombarFicha } from '../../pixi/impactoNasFichas'
 import { useEstiloDoDado } from '../../stores/estiloDoDado'
 import { tocarTeste3D } from '../dados3d/tocarTeste3D'
@@ -459,6 +459,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     const antes = ultimaVez.current
     ultimaVez.current = chaveDaVez
     if (antes === undefined || chaveDaVez === null || chaveDaVez === antes || vez === undefined || vez === null) return
+    // Já, e não quando a faixa tocar: a mira da vez pode abrir antes, e o gesto feito daqui até lá vale mais que ela (B37).
+    if (vez.tokenId !== undefined) aVezTrocou(vez.tokenId)
     const minha = vez.minha
     const nome = vez.nome.trim()
     // D3: o mesmo dono jogando a vez seguinte (dois personagens do jogador, dois NPC do mestre): a faixa curta.

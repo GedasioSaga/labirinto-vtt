@@ -15,8 +15,7 @@ import { limiteDeArmas } from '../../lib/batalha/leituraDaFicha'
 import { ladoNaBatalha, mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { equiparNaMochila, guardarNaMochila, ehRecusa, recarregarForaDaBatalha, mochilaComArmaPadrao, type AcervoDaMochila, vagaQueSai, mochilaComOPenteDevolvido } from '../../lib/mochila/armaNaMochila'
 import { motivoParaNaoSoltar, centroDaCasaDoMapa } from '../../lib/soltarNaCasa'
-import { semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
-import { pisoDe } from '../../lib/pisos'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { dropItemChange } from '../../lib/itemNoMapa'
 import { type TrocaPlayerMessage, type TrocaEntregueMessage, type EstadoDaTroca, type TrocaResultadoMessage, TROCA_MOTIVO_MAX } from '../protocoloDaTroca'
 import { type HostSessionOptions } from '../contratoDaSessao'
@@ -38,7 +37,8 @@ export interface ContextoDasTrocas {
   lastItemGiveAt: Map<string, number>
   pendingTrades: Map<string, PendingTrade>
   lastCoinsGiveAt: Map<string, number>
-  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
+  /** O chão como a dona da ficha o tem na tela (`lib/nevoa/chegadaDela.ts`): a parede que ela não vê não segura a mão dela. */
+  chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token) => ChaoDaChegada
   loansFor: (playerId: string) => Map<string, TokenContract>
   emBatalha: (scene: HostScene) => boolean
   tokenRadiusIn: (playerId: string, map: MapData) => ((tokenId: string) => number)
@@ -60,7 +60,7 @@ export interface ContextoDasTrocas {
 export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
   const {
     options, randomId, players, byClient, ownership, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt,
-    secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
+    chaoDeQuemChega, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
     esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens, itemParaElas,
   } = ctx
 
@@ -337,10 +337,14 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
         return largarDaMochila(msg, ficha, acervo, recusa, feito)
       case 'mochila.soltar': {
         // Inventário no painel (04/12/2026): o item arrastado cai na casa onde o jogador soltou, até 1 casa da ficha;
-        // a mesma régua que acendeu as casas na tela, conferida de novo aqui no mapa do mestre, sem as paredes da zona oculta.
-        const motivo = motivoParaNaoSoltar(semParedesDaZonaPara(scene.map, pisoDe(token), playerId, secretReveals), token, { col: msg.col, row: msg.row })
+        // a mesma régua que acendeu as casas na tela, conferida de novo aqui no mapa do mestre, sem as paredes que a tela dela não mostra.
+        const chao = chaoDeQuemChega(playerId, scene.map, token)
+        const motivo = motivoParaNaoSoltar(chao.mapa, token, { col: msg.col, row: msg.row })
         if (motivo !== null) return recusa(motivo)
-        return largarDaMochila(msg, ficha, acervo, recusa, feito, centroDaCasaDoMapa({ col: msg.col, row: msg.row }, scene.map.grid))
+        const casa = centroDaCasaDoMapa({ col: msg.col, row: msg.row }, scene.map.grid)
+        // DECISÃO DO CLAUDE (28/12/2026): dentro da sala secreta fechada, o item cai aos pés dela. Dizer "tem uma parede" conta a sala, e
+        // lá dentro o item sumiria da tela de quem o soltou.
+        return largarDaMochila(msg, ficha, acervo, recusa, feito, chao.naSecreta(casa) ? undefined : casa)
       }
       case 'mochila.padrao': {
         // Bugs de 28/11/2026: o dono marca a "Arma padrão" pela tela dele, pela mesma regra do mestre (só arma equipada).

@@ -44,14 +44,14 @@ const JEITOS_NA_TECNICA: Readonly<Record<string, (pecas: PecaDaCondicao[]) => Se
 const DO_MESTRE: CondicaoPropria = { id: 'cond_modelo', nome: 'Intangível', cor: '#3355aa', simbolo: 'olho', tipo: 'positiva', pecas: anula(HAKI) }
 
 /** A condição posta no Brakka por `quemPos`, pelo caminho da batalha: o pedido traduzido e o selo que nasce dele. */
-function noBrakka(pedido: SeloDoGolpe, quemPos: string | null, criadas: readonly CondicaoPropria[] = []): SeloDaBatalha {
-  return criarSelo('tok_brakka', pedidoComACondicao(pedido, criadas, quemPos), { id: 'selo_1', rodada: 1, tokenDaVez: null })
+function noBrakka(pedido: SeloDoGolpe, quemPos: string | null, criadas: readonly CondicaoPropria[] = [], id = 'selo_1'): SeloDaBatalha {
+  return criarSelo('tok_brakka', pedidoComACondicao(pedido, criadas, quemPos), { id, rodada: 1, tokenDaVez: null })
 }
 
-function recorteDaRosa(selo: SeloDaBatalha, ficha: Personagem = fichaDaRosa): string {
+function recorteDaRosa(selos: SeloDaBatalha | SeloDaBatalha[], ficha: Personagem = fichaDaRosa): string {
   const cartas = ['rosa', 'brakka'].map((quem) => ({ id: `carta_${quem}`, tokenId: `tok_${quem}`, personagemId: `p_${quem}` }))
   const vista = vistaParaJogador(
-    { turnos: { ...turnosVazios(), cartas, vez: 'carta_rosa', selos: [selo] }, registro: [], regras: null },
+    { turnos: { ...turnosVazios(), cartas, vez: 'carta_rosa', selos: [selos].flat() }, registro: [], regras: null },
     {
       playerId: 'jog_bia',
       meusTokens: new Set(['tok_rosa']),
@@ -93,8 +93,8 @@ function linhaDoBrakka(nome: string, recorte: string): string {
 }
 
 /** O que o motor tira do Brakka com este golpe. */
-function doMotor(nome: string, selo: SeloDaBatalha): number {
-  const anulado = anulacaoNoGolpe({ turnos: { ...turnosVazios(), selos: [selo] }, golpe: { nome, atacanteTokenId: 'tok_rosa' }, alvoTokenId: 'tok_brakka', alvo: doBrakka, sistema: SISTEMA_DO_LABORATORIO, atacante: fichaDaRosa, reducoes: [], nomeDoAlvo: 'Brakka', rolarD20: () => 10, dano: DANO })
+function doMotor(nome: string, selos: SeloDaBatalha | SeloDaBatalha[]): number {
+  const anulado = anulacaoNoGolpe({ turnos: { ...turnosVazios(), selos: [selos].flat() }, golpe: { nome, atacanteTokenId: 'tok_rosa' }, alvoTokenId: 'tok_brakka', alvo: doBrakka, sistema: SISTEMA_DO_LABORATORIO, atacante: fichaDaRosa, reducoes: [], nomeDoAlvo: 'Brakka', rolarD20: () => 10, dano: DANO })
   return anulado?.anulou === true ? anulado.dano : DANO
 }
 
@@ -142,5 +142,23 @@ describe('B34: a mira e o golpe dizem o mesmo da condição que mora na técnica
     const selo = noBrakka({ ...JEITOS_NA_TECNICA.criadaNaTecnica(anula({ nome: 'Lua' })), cartaoId: daRosa.id }, 'p_rosa')
     expect(recorteDaRosa(selo)).toContain('Lua')
     expect(recorteDaRosa(selo, ocultarCartao(fichaDaRosa, daRosa.id, false))).not.toContain('Lua')
+  })
+
+  it('B37: com a Intangível certa no alvo, a condição que o NPC pôs em si não deixa dúvida, venha antes ou depois: a mira diz 0 e o golpe tira 0', () => {
+    const intangivel = noBrakka({ nome: 'Intangível', turnos: 2 }, 'p_rosa', [DO_MESTRE])
+    const REGRAS_DO_NPC: Readonly<Record<string, PecaDaCondicao[]>> = {
+      soHistoria: [{ tipo: 'nota', texto: 'só conta a história' }],
+      // A que anula em parte ganhava da Intangível quando vinha antes, e o "chega 0" seria mentira.
+      anulaEmParte: [{ tipo: 'anula', corte: { porcento: 50 } }],
+    }
+    for (const [regra, pecas] of Object.entries(REGRAS_DO_NPC)) {
+      const doNpc = noBrakka({ nome: 'Enferrujado', turnos: 2, propria: { nome: 'Enferrujado', cor: '#8a5a33', simbolo: 'olho', tipo: 'negativa', pecas, prazo: { modo: 'turnos', n: 2, deNovo: 'renova' }, saidas: [] } }, 'p_brakka', [], 'selo_2')
+      for (const [ordem, selos] of [['antes', [doNpc, intangivel]], ['depois', [intangivel, doNpc]]] as const) {
+        const quando = `${regra}, ${ordem}`
+        expect([quando, linhaDoBrakka(SEM_HAKI, recorteDaRosa([...selos])), doMotor(SEM_HAKI, [...selos])]).toEqual([quando, 'Intangível: chega 0', 0])
+        // Com o Haki a Intangível não vale, e a dúvida da outra volta.
+        expect([quando, linhaDoBrakka(COM_HAKI, recorteDaRosa([...selos]))]).toEqual([quando, 'Enferrujado: pode mudar o dano'])
+      }
+    }
   })
 })

@@ -8,6 +8,7 @@
  * na ida e na volta. Dados inventados.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TravelLogEntry } from '../lib/travelLog'
 import type { MapData, Pin, Token } from '../types/map'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
@@ -153,10 +154,11 @@ describe('"Enviar para cena ›" no clique direito do token', () => {
     expect(casaDe(terreo, 'zumbi')).toEqual(centro)
   })
 
-  it('a ficha de jogador leva a tela dele junto, na ida e no Ctrl+Z', async () => {
-    const { porao, terreo } = montarAventura()
+  /** A sala com o Diego dentro, dono de `fichas`, ligada ao envio. */
+  async function salaDoDiego(fichas: readonly string[]) {
     const ouvintes = new Map<string, (event: { payload: unknown }) => void>()
     const enviados: Enviado[] = []
+    let diario: TravelLogEntry[] = []
     const invoke = vi.fn(async (cmd: string, args?: unknown) => {
       if (cmd === 'net_start_room') return { code: CODIGO, urls: [], qrSvg: '<svg/>' }
       if (cmd === 'net_send') enviados.push(JSON.parse(JSON.stringify(args)))
@@ -173,8 +175,11 @@ describe('"Enviar para cena ›" no clique direito do token', () => {
       getWorld: () => hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map),
       applyMove: () => undefined,
       applyDoor: () => undefined,
-      applyTransfer: ({ tokenId, fromSceneId, toSceneId, x, y }) => useAdventureStore.getState().transferToken(tokenId, fromSceneId, toSceneId, x, y),
+      applyTransfer: ({ tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho }) => useAdventureStore.getState().transferToken(tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho),
       onPlayersChange: vi.fn(),
+      onTravelLogChange: (log) => {
+        diario = log
+      },
       now: () => 0,
     })
     await bridge.start()
@@ -182,9 +187,14 @@ describe('"Enviar para cena ›" no clique direito do token', () => {
     const boasVindas = enviados.find((e) => e.clientId === 'c-diego' && e.msg.type === 'welcome')
     const diego = boasVindas?.msg.playerId
     if (typeof diego !== 'string') throw new Error('Diego não entrou')
-    bridge.assignToken(diego, 'diego')
+    for (const id of fichas) bridge.assignToken(diego, id)
     ligarSalaAoEnvio(() => bridge)
-    const trocasDeCena = () => enviados.filter((e) => e.clientId === 'c-diego' && e.msg.type === 'scene.changed').map((e) => e.msg.by)
+    return { bridge, diario: () => diario, trocasDeCena: () => enviados.filter((e) => e.clientId === 'c-diego' && e.msg.type === 'scene.changed').map((e) => e.msg.by) }
+  }
+
+  it('a ficha de jogador leva a tela dele junto, na ida e no Ctrl+Z', async () => {
+    const { porao, terreo } = montarAventura()
+    const { bridge, trocasDeCena } = await salaDoDiego(['diego'])
 
     expect(enviarParaCena(['diego'], terreo)).toBe(true)
     expect(casaDe(porao, 'diego')).toBeNull()
@@ -196,6 +206,25 @@ describe('"Enviar para cena ›" no clique direito do token', () => {
     expect(casaDe(porao, 'diego')).toEqual([192, 320])
     expect(casaDe(terreo, 'diego')).toBeNull()
     expect(trocasDeCena()).toEqual(['master', 'master'])
+    await bridge.stop()
+  })
+
+  it('duas fichas do mesmo jogador: o Ctrl+Z devolve cada uma ao ponto, ao piso e ao tamanho exatos de antes, e o diário esquece a ida', async () => {
+    const { porao, terreo } = montarAventura()
+    const longeDoCentroDaCasa: Partial<Token> = { x: 211, y: 287, size: 0.5, piso: 1 }
+    useMapStore.setState((estado) => ({ map: { ...estado.map, tokens: estado.map.tokens.map((t) => (t.id === 'rato' ? { ...t, ...longeDoCentroDaCasa } : t)) } }))
+    const antes = tokensDaCena(porao)
+    const { bridge, diario } = await salaDoDiego(['diego', 'rato'])
+
+    expect(enviarParaCena(['diego', 'rato'], terreo)).toBe(true)
+    expect(tokensDaCena(porao).map((t) => t.id)).toEqual(['zumbi'])
+    expect(diario()).not.toEqual([])
+
+    useMapStore.getState().undo()
+    await depoisDoPasso()
+    const porId = (tokens: readonly Token[]) => Object.fromEntries(tokens.map((t) => [t.id, [t.x, t.y, t.piso ?? 0, t.size]]))
+    expect(porId(tokensDaCena(porao))).toEqual(porId(antes))
+    expect(diario()).toEqual([])
     await bridge.stop()
   })
 

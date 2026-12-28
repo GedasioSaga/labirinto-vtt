@@ -368,7 +368,7 @@ export function criarRedesenho(
     // Ficha alheia que saiu do pacote vira contorno; a que voltou apaga o dela; cena nova zera. Antes dos nomes das
     // Salas, que desviam dos contornos também.
     const wallNow = Date.now()
-    scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow)
+    scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow, latestRef.current.semMarca)
     scene.obstaculosDosNomes = roomLabelObstacles(currentMap, scene.lastSeenMemory.ghosts.values())
     naCamada('roomNames', () => scene.roomNamesRenderer.draw(
       scene.roomNames,

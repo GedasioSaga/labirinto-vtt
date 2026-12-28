@@ -302,7 +302,9 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     // AJUDANTE CONTRATADO: quem já vai por `transfer.companions` (emprestado a
     // este jogador) não entra de novo como séquito — senão a mesma ficha
     // atravessaria duas vezes (`applyTransferAlong` aplicaria os dois laços).
-    const companionIds = new Set((transfer.companions ?? []).map((c) => c.tokenId))
+    // O "Desfazer" já pôs em `transfer.entourage` quem volta ao lugar exato: também fica fora da procura.
+    const jaSentadas = transfer.entourage ?? []
+    const companionIds = new Set([...(transfer.companions ?? []), ...jaSentadas].map((c) => c.tokenId))
     const owned = new Set((ownership[transfer.playerId] ?? []).filter((id) => !companionIds.has(id)))
     const mine = doPisoDe(lead, from, onBoardTokens(from)).filter((t) => owned.has(t.id))
     const chosenIds = chosen === undefined ? null : new Set(chosen.map((t) => t.id))
@@ -315,7 +317,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const lado = (t: Token): number => noLadoDeChegada(t, to, transfer.fromSceneId !== transfer.toSceneId).size
     // O dono que volta pelo Desfazer chega com o lado de antes (`transfer.tamanho`): o séquito assenta em volta dele.
     const seats = casasJuntoDe(chegada, transfer, (serve) => entourageSeats(chegada.mapa, transfer, [{ x: transfer.x, y: transfer.y, size: transfer.tamanho ?? lado(lead) }, ...taken], near.map(lado), keepClear, serve))
-    const entourage: EntourageSeat[] = []
+    const entourage: EntourageSeat[] = [...jaSentadas]
     const used: Seat[] = []
     near.forEach((token, index) => {
       const seat = seats[index] ?? null
@@ -371,14 +373,14 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
 
   /**
    * "Mandar para…" SEM PINO: a casa da `ficha` no meio da cena `to`, com as paredes e as fichas da tela dela. Nunca dentro de uma sala
-   * secreta fechada, que a chegada abriria: quem quer isso escolhe o pino, ou a própria sala na busca. Ocupa casa a ficha que ela vê da
+   * secreta fechada, que a chegada abriria, nem de uma coluna fechada (`presa`): quem quer isso escolhe o pino, ou a própria sala na busca. Ocupa casa a ficha que ela vê da
    * casa achada, e não do centro da cena, que pode ser a própria sala: dali não se vê quem chegou antes.
    */
   function casaSemPino(playerId: string, to: MapData, ficha: Token): RegionPoint {
-    const { mapa, naSecreta } = chaoDeQuemChega(playerId, to, null)
+    const { mapa, naSecreta, presa } = chaoDeQuemChega(playerId, to, null)
     const aVista = new Set<Token>()
     for (;;) {
-      const casa = arrivalSpotWithoutPin({ ...mapa, tokens: [...aVista] }, ficha.size, ficha.id, (p) => !naSecreta(p))
+      const casa = arrivalSpotWithoutPin({ ...mapa, tokens: [...aVista] }, ficha.size, ficha.id, (p) => !naSecreta(p) && !presa(p))
       const novas = seenOnArrival(playerId, to, ficha, casa, new Set([ficha.id])).mapa.tokens.filter((t) => !aVista.has(t))
       // Cada volta conhece ao menos mais uma ficha: a procura acaba.
       if (!seatIsTaken({ ...mapa, tokens: novas }, casa, ficha.size)) return casa

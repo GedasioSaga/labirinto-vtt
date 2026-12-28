@@ -25,7 +25,7 @@ import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
-import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
+import { mudancasDeTudo, mudancasDoNomeERetrato, mudancasDoPublico, paraMostrarAParte } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import { mudancasParaRevelar } from '../../lib/preparo/preludioDaMesa'
@@ -137,9 +137,9 @@ const COMO_POR: Readonly<Record<ComoVaiAoMapa | TipoParaOMapa, () => Promise<voi
   exclamacao: () => porSecoes('exclamacao'),
   interrogacao: () => porSecoes('interrogacao'),
 }
-/** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
+/** O que o Prelúdio pede à mesa: `põe` está em `COMO_POR`; `mostra` é o "Ler agora" (`showPin`) e a imagem do quadro (`mostrarImagem.test.ts`); `mapa`, o que nasce de uma moldura, tem teste próprio; o resto não leva nada aos jogadores. */
 const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 'nada'>> = {
-  'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'fazer-mapa': 'mapa',
+  'por-no-mapa': 'põe', 'por-verbete': 'põe', 'ler-agora': 'mostra', 'mostrar-imagem': 'mostra', 'fazer-mapa': 'mapa',
   ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada', 'retrato-no-boneco': 'nada',
 }
 
@@ -179,7 +179,7 @@ beforeAll(async () => {
     revelados: new Map([['camp', { revelado, soLeitura: null }]]),
     // A linha do tempo é só do mestre: nem o segredo dela, nem o nome de uma era, têm por onde sair.
     tempo: { tempo: { formato: 1, eras: [{ id: 'era-isca', nome: 'ISCA-ERA', campanhaId: 'camp' }], faixas: [], eventos: [{ id: 'ev-isca', titulo: 'ISCA-EVENTO', quando: { era: 'era-isca', ano: 1524 }, verbetes: ['vb-praca'], resumo: 'ISCA-RESUMO', segredo: true, campanhaId: 'camp' }] }, soLeitura: null },
-    // O quadro da sessão do mapa aberto também é só do mestre: a moldura em que ele nasceu, e o que está escrito nela.
+    // O quadro da sessão do mapa aberto também é só do mestre: a moldura em que ele nasceu, e o que está escrito e posto nela.
     mapasDasMolduras: [{ chave: 'm', quadroId: 'q-isca', molduraId: 'shape:m', moldura: 'ISCA-MOLDURA', sceneId: 'ISCA-CENA', itens: ocultos.map((um) => um.id) }],
     sessoesDasCenas: [{ chave: 'm', sceneId: 'ISCA-CENA', sessaoId: 'ISCA-SESSAO' }],
     relerDoDisco: async () => undefined,
@@ -187,7 +187,8 @@ beforeAll(async () => {
   const leitura = {
     molduras: [{ formaId: 'shape:m', nome: 'ISCA-MOLDURA', dentroDe: null }],
     cartoes: ocultos.map((um) => ({ formaId: `shape:${um.id}`, verbeteId: um.id, molduraId: 'shape:m' })),
-    escritos: (['nota', 'texto', 'seta'] as const).map((tipo) => ({ formaId: `shape:${tipo}`, tipo, texto: `ISCA-QUADRO-${tipo}` })),
+    escritos: (['nota', 'texto', 'seta'] as const).map((tipo) => ({ formaId: `shape:${tipo}`, tipo, texto: `ISCA-QUADRO-${tipo}`, molduraId: tipo === 'seta' ? null : 'shape:m' })),
+    imagens: [{ formaId: 'shape:ISCA-IMAGEM', molduraId: 'shape:m', midia: 'midia/ISCA-MIDIA.png', proporcao: 1 }],
   }
   useQuadros.setState({ lista: { t: 'pronta', quadros: [{ id: 'q-isca', nome: 'ISCA-QUADRO', campanhaId: 'camp', sessaoId: null, contagem: null, leitura, planta: false, aviso: null, lixeira: null }] } })
   for (const por of Object.values(COMO_POR)) await por()
@@ -420,7 +421,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   world: (sala) => sala.mundo(),
   // O relógio da mesa de jogo recebe a função, e não o mapa pronto: ele só olha a cena quando há partida com tempo.
   mundo: (sala) => sala.mundo,
-  map: () => mapaPosto,
+  ...Object.fromEntries(['map', 'to'].map((nome) => [nome, () => mapaPosto])),
   clientId: () => 'c-ana',
   peca: () => CANHAO.id,
   tiroId: (sala) => sala.ids.at(-1) ?? '',
@@ -447,6 +448,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
   ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused', 'doMestre'].map((nome) => [nome, () => true])),
   ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
+  onde: () => ({ x: 225, y: 225 }),
   ...Object.fromEntries(['rangeCells', 'factor', 'versao', 'indice', 'lugar'].map((nome) => [nome, () => 1])),
   radius: () => 900,
   // Ausentes: o caminho mais aberto de cada método (sem hora marcada, sem ponto de encontro, sem opção).
@@ -829,10 +831,10 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
   expect(comAOutra).toContain('brilha no escuro')
   expect(onde(TEXTO_DO_VERBETE, comAOutra)).toBeNull()
 
-  // "Revelar o resto": o resumo chega, e o que o item é e faz volta para ele.
+  // "Revelar o resto": o resumo chega, e o que o cartão da banca conta do item volta para ele.
   await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, 'todos')), QUANDO))
   const inteiro = abrirSala().acabar()
-  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', ...Object.values(O_QUE_ELE_FAZ)]) expect(inteiro).toContain(chega)
+  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', O_QUE_ELE_FAZ.descricao, O_QUE_ELE_FAZ.efeitoResumo]) expect(inteiro).toContain(chega)
 
   // O arquivo de antes não tem o campo: a forma dele vai inteira, como sempre foi, e volta ao disco igual.
   const doDisco = { formato: 1, revelacoes: [alvoDoVerbete('vb-pessoa'), alvoDaForma('vb-pessoa', 'f')].map((alvo) => ({ alvo, para: 'todos', quando: QUANDO })) }
@@ -882,6 +884,79 @@ it('"Revelar o nome" leva só o nome, sem a foto da galeria no lugar do retrato;
   expect(varrer(new RegExp(`ISCA-\\w+-(?:RESUMO|FORMA)|ISCA-TEXTO-|${FOTO}`))).toEqual(NADA)
   const aSecao = abrirSala(SEM_SABER).acabar()
   for (const chega of ['ISCA-LUGAR-SECAO', 'ISCA-ITEM-SECAO', 'ISCA-TEXTO']) expect(aSecao).toContain(chega)
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.map)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
+it('"Mostrar esta parte" leva o nome, o retrato e a parte: o resumo, a outra seção e a de segredo não vão nem no fio, e quem está fora do público não lê nada', async () => {
+  const comPartes = ocultos.map((um) => ({
+    ...um,
+    formas: um.formas.map((forma) => ({
+      ...forma,
+      retrato: `midia/${'a'.repeat(64)}.png`,
+      secoes: [
+        ...forma.secoes,
+        { id: 'eventos', titulo: 'ISCA-EVENTOS', segredo: false, texto: texto(palavra('ISCA-DOS-EVENTOS')) as never }, // o texto é o JSON do editor, inventado aqui
+        { id: 'anotacoes', titulo: 'ISCA-ANOTACOES', segredo: true, texto: texto(palavra('ISCA-DAS-ANOTACOES')) as never }, // idem
+      ],
+    })),
+  }))
+  const O_RESTO = /ISCA-\w+-(?:RESUMO|FORMA)|ISCA-TEXTO-|ISCA-(?:DOS-)?EVENTOS|ISCA-(?:DAS-)?ANOTACOES/
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), map: useMapStore.getState().map, posto: mapaPosto }
+  const mostrar = async (secaoId: string, para: ParaQuem, base = antes.revelado): Promise<Revelado> => {
+    const mudancas = comPartes.flatMap((um) => paraMostrarAParte(um, { para }, secaoId, revelacoesPorAlvo(base))?.mudancas ?? [])
+    const novo = comRevelacoes(base, mudancas, QUANDO)
+    await porNoPreludio(comPartes, novo)
+    mapaPosto = useMapStore.getState().map
+    return novo
+  }
+  const le = (conta: string | null, secaoId: string) => comPartes.map((um) => usePreludioNaMesa.getState().mesa?.leitorDe(conta)({ verbeteId: um.id, formaId: 'f', secaoId }))
+
+  await mostrar('s', 'todos')
+  const { vazou, naoRodou } = varrerOMestre(O_RESTO)
+  expect({ vazou, naoRodou, pedidos: varrerOsJogadores(O_RESTO).vazou }).toEqual({ vazou: [], naoRodou: [], pedidos: [] })
+  const aParte = abrirSala(SEM_SABER).acabar()
+  for (const chega of ['"ISCA-LUGAR"', 'ISCA-LUGAR-SECAO', 'ISCA-ITEM-SECAO', 'ISCA-TEXTO']) expect(aParte).toContain(chega)
+
+  // Só para a Ana: ela lê a parte, e um jogador qualquer não sabe nem o nome. A sessão, que é do mestre, não vai a ninguém.
+  const soAAna = await mostrar('s', ['conta-ana'])
+  const deAntes = new Set(antes.revelado.revelacoes)
+  expect(soAAna.revelacoes.filter((uma) => !deAntes.has(uma)).map((uma) => uma.para)).toEqual(comPartes.flatMap(() => [['conta-ana'], ['conta-ana'], ['conta-ana']]))
+  expect(le('conta-ana', 's').map((dela) => dela?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
+  expect(le(null, 's').map((dele) => dele?.nome)).toEqual(comPartes.map(() => false))
+  expect(onde(O_RESTO, abrirSala(SEM_SABER).acabar())).toBeNull()
+
+  // Quem já lia tudo continua lendo tudo, e a parte de Eventos que era só dele não passa à Ana.
+  const doCaio = comRevelacoes(antes.revelado, comPartes.flatMap((um) => mudancasDeTudo(um, {}, ['conta-caio'])), QUANDO)
+  await mostrar('s', ['conta-ana'], doCaio)
+  for (const secaoId of ['s', 'eventos']) expect(le('conta-caio', secaoId).map((dele) => dele?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
+  expect(le('conta-ana', 'eventos').map((dela) => dela?.texto)).toEqual(comPartes.map(() => false))
+
+  // O resumo só para a Ana, com o nome já à vista de outros: a forma guarda uma marca só, e soltá-la mandaria a eles o resumo
+  // e o que o item faz, e por isso o clique fica parado. Com a forma oculta depois de mostrada eles já não veem nenhuma: só o
+  // item, que iria junto com o nome, ainda segura o dele.
+  const comORosto = (para: ParaQuem) => comRevelacoes(antes.revelado, comPartes.flatMap((um) => mudancasDoNomeERetrato(um, {}, revelacoesPorAlvo(antes.revelado), para)), QUANDO)
+  const deTodos = comORosto('todos')
+  const formaOculta = comRevelacoes(deTodos, comPartes.map((um) => ({ alvo: alvoDaForma(um.id, 'f'), para: null })), QUANDO)
+  for (const [base, isca] of [
+    [deTodos, TEXTO_DO_VERBETE],
+    [comORosto(['conta-caio']), TEXTO_DO_VERBETE],
+    [formaOculta, /ISCA-ITEM-(?:RESUMO|SECAO|FORMA)/],
+  ] as const) {
+    await mostrar(LUGAR_INTEIRO, ['conta-ana'], base)
+    for (const conta of [null, 'conta-caio']) expect(le(conta, LUGAR_INTEIRO).map((dele) => dele?.texto)).toEqual(comPartes.map(() => false))
+    expect(onde(isca, abrirSala(SEM_SABER).acabar())).toBeNull()
+  }
+  // Com o cartão só da Ana ("Revelar só a Ana"), o resumo vai, e só a ela.
+  const soDaAna = comRevelacoes(deTodos, comPartes.flatMap((um) => mudancasDoPublico(um, {}, revelacoesPorAlvo(deTodos), ['conta-ana'])), QUANDO)
+  await mostrar(LUGAR_INTEIRO, ['conta-ana'], soDaAna)
+  expect(le('conta-ana', LUGAR_INTEIRO).map((dela) => dela?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
+  expect(le(null, LUGAR_INTEIRO).map((dele) => dele?.nome)).toEqual(comPartes.map(() => false))
+
+  // A parte de segredo não tem o que clicar, nem por engano.
+  expect(comPartes.map((um) => paraMostrarAParte(um, { para: 'todos' }, 'anotacoes', new Map()))).toEqual(comPartes.map(() => null))
 
   await porNoPreludio([...antes.verbetes.values()], antes.revelado)
   useMapStore.getState().loadMap(antes.map)

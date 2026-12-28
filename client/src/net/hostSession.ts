@@ -57,6 +57,7 @@ import { criarVolanteNaSessao } from './sessao/volanteNaSessao'
 import { criarRecadosDoMundoNaSessao } from './sessao/recadosDoMundoNaSessao'
 import { criarTrensNaSessao } from './sessao/trensNaSessao'
 import { criarEcoNaSessao } from './sessao/ecoNaSessao'
+import { criarAvistamentoNaSessao } from './sessao/avistamentoNaSessao'
 import { criarSomPelaPortaNaSessao } from './sessao/somPelaPortaNaSessao'
 import { criarFichasRaiosETrancasNaSessao } from './sessao/fichasRaiosETrancasNaSessao'
 import { criarPreludioNaSessao } from './sessao/preludioNaSessao'
@@ -69,7 +70,7 @@ export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
 export { PEEK_DURATION_MS, peekNoticeText } from './sessao/tiposDosPedidos'
-export type { Outbound, AppliedMove, AppliedDoor, AppliedNivelDaAgua, PedidoDoMundo, DoorRequest, HideRequest, DoorKeyUse, PinKeyUse, ItemRequest, PedidoAoNpc, EntregaDoNpc, AlvoDaEntrega, AvisoDaFichaQueDeu, PurchaseRequest, AppliedItems, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, TravelRequest, ChamadaParaMestre, TravelCancelled, FrozenTravel, TrancaAviso, Doacao, BarDispute, TravelRequestStatus, TokenActionRequest, AppliedTransfer, CaravanStop, MapChangeCause, CaravanFollow, CaravanArrival, EntourageSeat, GatherArrival, AppliedLock, AppliedMark, LockAttempt, HostSignal, HostPlayerLaser, HostMedidaDoJogador, MasterCall, CallTarget, PointActionRequest, HostPeek, LetterRequest, MasterChatState, PartesDoBroadcast } from './sessao/tiposDosPedidos'
+export type { Outbound, AppliedMove, AppliedDoor, AppliedNivelDaAgua, PedidoDoMundo, DoorRequest, HideRequest, DoorKeyUse, PinKeyUse, ItemRequest, PedidoAoNpc, EntregaDoNpc, AlvoDaEntrega, AvisoDaFichaQueDeu, PurchaseRequest, AppliedItems, AppliedPiso, AppliedVehicle, AppliedTokenEdit, AppliedPersonagem, TravelRequest, ChamadaParaMestre, TravelCancelled, FrozenTravel, TrancaAviso, Doacao, BarDispute, TravelRequestStatus, TokenActionRequest, AppliedTransfer, CaravanStop, MapChangeCause, CaravanFollow, CaravanArrival, EntourageSeat, LugarDeAntes, VoltaDaViagem, GatherArrival, AppliedLock, AppliedMark, LockAttempt, HostSignal, HostPlayerLaser, HostMedidaDoJogador, MasterCall, CallTarget, PointActionRequest, HostPeek, LetterRequest, MasterChatState, PartesDoBroadcast } from './sessao/tiposDosPedidos'
 export { singleSceneWorld, travelPinsClearance, tableSceneKey, MAX_TABLE_SCREENS } from './sessao/mundoDaSessao'
 export type { HostScene, HostWorld, HostMapSource } from './sessao/mundoDaSessao'
 export type { ToqueDaAutomacao } from './sessao/automacaoNaSessao'
@@ -278,13 +279,15 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     snapshotFor: (...args) => snapshotFor(...args),
   })
 
+  const { comATela, naMesa: avistamentoNaMesa } = criarAvistamentoNaSessao({ existingMemory, ownership, secretReveals, telaDoJogador })
+
   // RECORTE: o snapshot de cada jogador, o patch contra a última tela e o cache do que já saiu (sessao/recorteNaSessao.ts).
   const {
     formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
-    viewIfChanged, chaoDaVisaoDe,
+    telaDela, chaoDaVisaoDe,
   } = criarRecorteNaSessao({
     leitorPara, options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
-    secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, cassinoNoHost, sentViews, patchClients,
+    secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, comATela, cassinoNoHost, sentViews, patchClients,
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, tokenRadiusIn, nevoaDoGrupo,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
@@ -315,7 +318,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tableView, hazardEntriesIn, triggerEntriesIn, trimSecretChecks, closeSecretCheckFor,
   } = criarEsperasEMesaNaSessao({
     leitorDaMesa, ownership, waits, players, now, randomId, rememberNote, notebookMessage, notebooks, rememberClue, dancaNoHost, pendingTravels,
-    awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, toldScene, lostSecretCheckCard, forgetSentView, secretChecks,
+    awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, avistamentoNaMesa, toldScene, lostSecretCheckCard, forgetSentView, secretChecks,
     inRoomOrder, alarmShown, byClient, sceneFor, loansFor, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa,
     formasDoMapa, pastilhasDoMapa, triggerSeen, hazardSeen, options, tableKey, tableClients, revPorConexao, guardarVistaDaMesa, tremNaEntrada,
     marcarWaitsEndedInViews: () => {
@@ -510,14 +513,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // CANHÃO QUE ATIRA (sessao/canhaoNaSessao.ts): o tiro cortado pela luz de cada jogadora, e a jogadora que pega, atira e larga.
   const { metodosDoCanhao, handleCanhao, comOsCanhoes, maosPorJogador, esvaziarCanhoes } = criarCanhaoNaSessao({
-    byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, now, randomId, inPausedScene, objetoNaTela, reply, telaDoJogador,
+    byClient, statusOf, sceneFor, existingMemory, ownership, secretReveals, chaoDeQuemChega, now, randomId, inPausedScene, objetoNaTela, reply, telaDoJogador,
     acoes: () => options.canhao, nomeDe: (playerId) => players.get(playerId)?.name ?? '', tiroNaVez: vezNoCanhao(options),
     backgroundSceneId, autoriaDosItens,
   })
   porJogador.registrar('conexao', maosPorJogador)
   // O VOLANTE (sessao/volanteNaSessao.ts): quem dirige o veículo, quem pede, quem passa e quem larga.
   const { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante } = criarVolanteNaSessao({
-    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
+    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
     saiuDaOrdem: (scene, tokenId) => Object.hasOwn(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.foraDoMapa ?? {}, tokenId),
     esquecerTela: (playerId) => {
       forgetSentView(playerId)
@@ -552,7 +555,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     hiddenFromPlayer, askText, tradeTokenNow, closeTradeWith, tradeUpdateOf,
   } = criarTrocasNaSessao({
     options, randomId, players, byClient, ownership, pedidosAoNpc, lastItemGiveAt, pendingTrades, lastCoinsGiveAt,
-    secretReveals, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
+    chaoDeQuemChega, loansFor, emBatalha, tokenRadiusIn, statusOf, memoryFor, sceneFor, isOtherPlayersToken, backgroundSceneId, reply,
     esperaDaJanela, darDevagar, backgroundSceneName, fichasDoPersonagem, autoriaDosItens, itemParaElas,
   })
 
@@ -682,12 +685,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // O QUE SE COLHE AQUI (sessao/colheitaNaSessao.ts): o objeto só dá o que o mestre pôs na lista.
   const handleColheita = criarColheitaNaSessao({
-    players, byClient, ownership, pinAudiences, secretReveals, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
+    players, byClient, ownership, pinAudiences, chaoDeQuemChega, emBatalha, autoriaDosItens, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
     diaDoMapa: () => options.getDiaDoMapa?.(), randomId, itemParaElas,
   })
 
   // A GRADE, A JAULA E O PORTÃO (sessao/passagemNaSessao.ts): a mão da jogadora na peça que o mestre deixou mover.
-  const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, secretReveals, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
+  const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, chaoDeQuemChega, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
 
   // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
   const {
@@ -803,7 +806,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tellScene, withEntourage, findPendingDoor, pendingDoors, doorAnswer, backgroundSceneId, findPendingBarDispute,
     pendingBarDisputes, ferrolhoAtivo, tirarFerrolho, distanceToPinNow, findPendingHide, pendingHides, ownership, hideableTokenOf,
     loansFor, forgetSentView, loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage,
-    caravanAt, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
+    caravanAt, onBoardTokens, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
   })
 
   // JOGADORES DO MESTRE NA SESSÃO (sessao/jogadoresDoMestreNaSessao.ts).
@@ -840,7 +843,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const { metodosDaDifusao } = criarDifusaoNaSessao({
     syncPreludio, tremParaElas, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
-    viewIfChanged, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
+    telaDela, avistamentoNaMesa, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, loansFor, namesOf, waits,

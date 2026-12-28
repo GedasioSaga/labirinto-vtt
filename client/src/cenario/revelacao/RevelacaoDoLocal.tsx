@@ -253,11 +253,12 @@ export function RevelacaoDoLocal({ imagem, nome, descricao, volume, previa = fal
 
   useEffect(() => {
     if (previa) return
-    // Captura na janela: o Esc da revelação não chega ao cartão do pino aberto por baixo.
+    // Captura na janela: o Esc da revelação não chega ao cartão do pino aberto por baixo, nem à imagem ampliada, que ouve
+    // também na janela (por isso o `stopImmediatePropagation`).
     const tecla = (evento: KeyboardEvent) => {
       if (evento.key !== 'Escape') return
       evento.preventDefault()
-      evento.stopPropagation()
+      evento.stopImmediatePropagation()
       acoesRef.current?.pularOuFechar()
     }
     window.addEventListener('keydown', tecla, true)

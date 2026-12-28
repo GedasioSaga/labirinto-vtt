@@ -6,6 +6,7 @@
  */
 import type { MapData, Periodo, Pin, PinDestination, PinPassage } from '../../types/map'
 import type { SeatHold } from '../../lib/gatherParty'
+import type { ChaoDoPassageiro } from '../../lib/travessiaDaFicha'
 import type { Bounds, Camera, PassoDaCamera, Point } from '../../pixi/world'
 import type { OffFloor } from '../../lib/offFloor'
 import type { CenaDaRotina, MovimentoDaRotina } from '../../lib/rotinaDoNpc'
@@ -529,8 +530,9 @@ export interface AdventureState extends EstadoDaPopulacao, EstadoDoMapaDeDentro,
    * centro livre da cena). A mesma ficha, com id, nome, cor e foto, pela
    * travessia de `transferToken` — fora do desfazer. `null` quando não deu
    * (mapa solto, cena fora do ar, pino ou ficha que sumiu, mesma cena).
+   * `chaoDe`: o mapa como a dona de quem vai a bordo o tem na tela (`casasDeQuemVaiABordo`).
    */
-  carryToken: (tokenId: string, toSceneId: string, pinId: string | null) => CarriedToken | null
+  carryToken: (tokenId: string, toSceneId: string, pinId: string | null, chaoDe?: ChaoDoPassageiro) => CarriedToken | null
   /**
    * ESTADO DO MUNDO: cria "Maré" com os valores de `valores` ("alta, baixa"),
    * o primeiro como atual. Devolve o id, ou `null` no mapa solto, sem nome ou

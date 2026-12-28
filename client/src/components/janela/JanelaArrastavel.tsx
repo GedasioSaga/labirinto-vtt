@@ -25,10 +25,7 @@ export interface JanelaArrastavelProps {
   className: string
   /** Seletor da parte por onde se pega. Botão, chave e campo dentro dela seguem respondendo ao clique, menos a alça (`data-alca`), que também anda com as setas. */
   pegador: string
-  /**
-   * Onde a janela abre, dado o tamanho dela. Com isto a janela fica sempre inteira na tela: ao abrir, ao crescer e quando
-   * a tela do programa muda de tamanho. Ausente, vale o lugar do CSS.
-   */
+  /** Onde a janela abre, dado o tamanho dela. Ausente, vale o lugar do CSS. */
   aoAbrir?: (tamanho: { largura: number; altura: number }) => Ponto
   /** O mestre largou a janela aqui (arrastando ou pelas setas): quem lembra o lugar guarda. */
   aoPousar?: (lugar: Ponto) => void
@@ -50,6 +47,7 @@ function dentroDaTela(quer: Ponto, caixa: Medida): Ponto {
 /**
  * A JANELA QUE ANDA (nasceu na partida do mestre, 09/12/2026; aqui desde 24/12/2026, para a do Sol usar a mesma). O
  * arrasto mexe só no `transform` desta caixa, direto no elemento: o que está dentro não re-renderiza durante o gesto.
+ * Ela fica sempre inteira na tela: ao abrir, ao crescer (a tabela do pôquer) e quando a tela do programa muda de tamanho.
  */
 export function JanelaArrastavel({ className, pegador, aoAbrir, aoPousar, children }: JanelaArrastavelProps) {
   const caixa = useRef<HTMLDivElement>(null)
@@ -66,8 +64,11 @@ export function JanelaArrastavel({ className, pegador, aoAbrir, aoPousar, childr
 
   const andarPara = (quer: Ponto, medida: Medida) => {
     querido.current = quer
+    const antes = desvio.current
     desvio.current = dentroDaTela(quer, medida)
-    if (caixa.current !== null) caixa.current.style.transform = `translate(${desvio.current.x}px, ${desvio.current.y}px)`
+    // A janela que ninguém tirou do lugar do CSS cresce sem ganhar `transform`.
+    if (caixa.current === null || (desvio.current.x === antes.x && desvio.current.y === antes.y)) return
+    caixa.current.style.transform = `translate(${desvio.current.x}px, ${desvio.current.y}px)`
   }
 
   useLayoutEffect(() => {
@@ -79,7 +80,7 @@ export function JanelaArrastavel({ className, pegador, aoAbrir, aoPousar, childr
 
   useEffect(() => {
     const el = caixa.current
-    if (abrir.current === undefined || el === null) return
+    if (el === null) return
     const segurar = () => {
       if (arrasto.current === null) andarPara(querido.current, medir(el))
     }

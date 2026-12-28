@@ -3,8 +3,9 @@ import { c, CANTO, CANTO_LONGE, CANTO_PERTO, cadaLado, cadeiras, junto, MEDIEVAL
 
 /*
  * AS VARIANTES DA TAVERNA (pesquisa de 17-18/12, `docs/planos/cidade-viva/variacoes/VARIACOES-COMERCIO.md`, T1 a T6).
- * Fora, por FALTA: a lareira central de borda de pedra (vale a fogueira, o ≈), a mesa de roleta, a cabine (vale a mesa
- * com sofás, o ≈), o banquinho alto, a máquina de café e a jukebox. A perna do L da T1 é o segundo balcão em linha.
+ * Fora, por FALTA: a lareira central de borda de pedra (vale a fogueira, o ≈), a mesa de roleta e a jukebox. A perna do L da
+ * T1 é o segundo balcão em linha. A lanchonete (T6) ganhou a cabine, o caixa e o banquinho alto dela em 28/12/2026 (lote M2 da
+ * Cidade viva); a máquina de café é de cima do balcão, e quem a põe é o mestre.
  */
 
 export const VARIANTES_DA_TAVERNA: readonly VarianteDoInterior[] = [
@@ -70,16 +71,16 @@ export const VARIANTES_DA_TAVERNA: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    // A cabine da lanchonete falta: a mesa encosta a ponta na parede e ganha um sofá de cada lado (o ≈ da pesquisa).
+    // A cabine já vem com os dois bancos: encosta a ponta na parede, sem cadeira nenhuma em volta.
     id: 'lanchonete', codigo: 'T6', nome: 'Lanchonete de estrada', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [6, 5], ideal: [10, 6], principal: 'balcao',
     pecas: [
       // O balcão comprido: dois em linha, com os banquinhos na frente dos dois.
       peca('balcao', 'balcao', PAREDE_LONGE, [1, 1], [c('balcao')], OBRIG),
-      peca('ponta', 'balcao', cadaLado('balcao'), [1, 1], [c('balcao')]),
+      peca('ponta', 'balcao', cadaLado('balcao'), [1, 1], [c('balcaoComCaixa')]),
       peca('chapa', 'bancada', junto('balcao', 'norte'), [1, 2], [c('fogao'), c('geladeira')]),
-      peca('banquinhos', 'assento', junto('balcao', 'sul'), [1, 2], [c('banqueta')]),
-      peca('banquinhosDaPonta', 'assento', junto('ponta', 'sul'), [0, 1], [c('banqueta')]),
-      peca('cabines', 'mesaComCadeiras', { em: 'parede', costas: 'leste' }, [1, 4, 10], [c('mesa')], { cadeiras: cadeiras([c('sofa')], 2, 2) }),
+      peca('banquinhos', 'assento', junto('balcao', 'sul'), [1, 2], [c('banquetaDeSoda')]),
+      peca('banquinhosDaPonta', 'assento', junto('ponta', 'sul'), [0, 1], [c('banquetaDeSoda')]),
+      peca('cabines', 'mesaComCadeiras', PAREDE, [1, 4, 10], [c('mesaDeLanchonete')]),
       peca('mesasDeDois', 'mesaComCadeiras', MEIO, [0, 3, 15], [c('mesaQuadrada')], { cadeiras: cadeiras([c('cadeira')], 2, 2) }),
     ],
   },

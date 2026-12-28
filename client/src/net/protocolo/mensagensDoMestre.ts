@@ -643,6 +643,8 @@ export interface ChatMsgMessage {
   msg: ChatEntry
   /** A NARRAÇÃO NA TELA (`protocoloDaNarracao.ts`): esta frase sobe agora. Nunca vai na história nem na linha guardada. */
   tela?: AjustesDaNarracao
+  /** "Mostrar esta imagem" (`lerAbrir`): a imagem desta linha sobe grande agora. Como o `tela`, só ao vivo. */
+  abrir?: true
 }
 
 /**

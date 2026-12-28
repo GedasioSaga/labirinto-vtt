@@ -149,7 +149,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_COM_FESTA, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPachinko, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_COM_FESTA, FICHAS_DO_SALAO, KENO_DO_SALAO, PLACA_DA_ESQUINA, salaoComBingo, salaoComKeno, salaoComPachinko, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1348,7 +1348,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o salão com as partes da festa dosadas grava no formato 13, e com o fundo da cena e a viatura que virou veículo, com o giroflex apagado, no mesmo mapa, no 14; tudo volta igual (0.6.64)', async () => {
+  it('o salão com as partes da festa dosadas grava no formato 13, e com o fundo da cena e a viatura que virou veículo, com o giroflex apagado, e a placa com o nome da rua, no mesmo mapa, no 14; tudo volta igual (0.6.64)', async () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_salao_cheio`
     const caminho = `${pasta}/map.json`
@@ -1363,6 +1363,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     }
     const antes = guardado()
     expect(antes).toMatchObject({ cassino: FICHAS_DO_SALAO, desafios: salaoComTudo().desafios, ladoDeFora: salaoComTudo().ladoDeFora, tokens: [{ corpo: { objeto: CARRO_NO_SALAO } }] })
+    expect(antes.props, 'o nome da rua').toContainEqual(PLACA_DA_ESQUINA)
     await salvarComoOApp()
     expect(JSON.parse(disco.textos.get(caminho) ?? 'null')).toMatchObject({ versaoDoFormato: 14 })
     esvaziarAMemoria()
