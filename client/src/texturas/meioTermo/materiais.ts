@@ -1114,6 +1114,27 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   caixaEletronico: [lugar('pintura', 'Cabeça', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'azul')],
   rackDeServidor: [],
   painelDeMonitores: [],
+  // A loja, a lanchonete e a rua (28/12/2026).
+  balcaoComCaixa: [lugar('tampo', 'Tampo', MADEIRAS, 'carvalho')],
+  freezerHorizontal: [],
+  carrinhoDeCompras: [lugar('pintura', 'Barra e assento', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'vinho')],
+  prateleiraDeLoja: [],
+  araraDeRoupas: [],
+  provador: [lugar('cortina', 'Cortina', TECIDOS, 'vinho')],
+  manequimDeLoja: [lugar('roupa', 'Roupa', TECIDOS, 'vinho')],
+  letreiroLuminoso: [lugar('pintura', 'Moldura', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'vinho')],
+  mesaDeLanchonete: [lugar('estofado', 'Estofado', TECIDOS, 'vinho')],
+  maquinaDeCafe: [],
+  bancaDeJornal: [lugar('pintura', 'Lataria', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'musgo')],
+  conteinerDeLixo: [lugar('pintura', 'Tampas', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'musgo')],
+  posteDeRede: [],
+  faixaDePedestre: [],
+  parquimetro: [lugar('pintura', 'Pintura', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'ardosia')],
+  caixaDeCorreio: [lugar('pintura', 'Pintura', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'ocre')],
+  fradinho: [lugar('pintura', 'Pintura', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'ardosia')],
+  bicicletario: [lugar('pintura', 'Arcos', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'inox')],
+  quiosqueDePraca: [lugar('pintura', 'Listras', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'vinho')],
+  placaDeRua: [lugar('pintura', 'Chapa', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'azul')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

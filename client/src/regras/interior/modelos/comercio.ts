@@ -4,8 +4,8 @@ import { VARIANTES_DA_LOJA } from './variantes/loja'
 import { VARIANTES_DO_DEPOSITO } from './variantes/deposito'
 
 /*
- * OS MODELOS DO COMÉRCIO (I2): Taverna (Bar no moderno), Loja e Depósito, com o catálogo de 17/12/2026. A loja e a
- * lanchonete modernas completas chegam com o lote M2 (parte 3). A Loja e as variantes dela têm assento desde 18/12 (o
+ * OS MODELOS DO COMÉRCIO (I2): Taverna (Bar no moderno), Loja e Depósito, com o catálogo de 17/12/2026. As peças da loja e
+ * da lanchonete modernas (lote M2, 28/12/2026) entram nas variantes. A Loja e as variantes dela têm assento desde 18/12 (o
  * lojista atrás do balcão; a espera perto da porta nas variantes médias e ricas): a gente de fundo senta na loja.
  */
 

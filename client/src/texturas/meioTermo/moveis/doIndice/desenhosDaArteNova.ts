@@ -186,6 +186,46 @@ import { montarRackDeServidor } from '../rackDeServidor'
 import { versoesDoRackDeServidor } from '../versoes/rackDeServidorVersoes'
 import { montarPainelDeMonitores } from '../painelDeMonitores'
 import { versoesDoPainelDeMonitores } from '../versoes/painelDeMonitoresVersoes'
+import { montarBalcaoComCaixa } from '../balcaoComCaixa'
+import { versoesDoBalcaoComCaixa } from '../versoes/balcaoComCaixaVersoes'
+import { montarFreezerHorizontal } from '../freezerHorizontal'
+import { versoesDoFreezerHorizontal } from '../versoes/freezerHorizontalVersoes'
+import { montarCarrinhoDeCompras } from '../carrinhoDeCompras'
+import { versoesDoCarrinhoDeCompras } from '../versoes/carrinhoDeComprasVersoes'
+import { montarPrateleiraDeLoja } from '../prateleiraDeLoja'
+import { versoesDaPrateleiraDeLoja } from '../versoes/prateleiraDeLojaVersoes'
+import { montarAraraDeRoupas } from '../araraDeRoupas'
+import { versoesDaAraraDeRoupas } from '../versoes/araraDeRoupasVersoes'
+import { montarProvador } from '../provador'
+import { versoesDoProvador } from '../versoes/provadorVersoes'
+import { montarManequimDeLoja } from '../manequimDeLoja'
+import { versoesDoManequimDeLoja } from '../versoes/manequimDeLojaVersoes'
+import { montarLetreiroLuminoso } from '../letreiroLuminoso'
+import { versoesDoLetreiroLuminoso } from '../versoes/letreiroLuminosoVersoes'
+import { montarMesaDeLanchonete } from '../mesaDeLanchonete'
+import { versoesDaMesaDeLanchonete } from '../versoes/mesaDeLanchoneteVersoes'
+import { montarMaquinaDeCafe } from '../maquinaDeCafe'
+import { versoesDaMaquinaDeCafe } from '../versoes/maquinaDeCafeVersoes'
+import { montarBancaDeJornal } from '../bancaDeJornal'
+import { versoesDaBancaDeJornal } from '../versoes/bancaDeJornalVersoes'
+import { montarConteinerDeLixo } from '../conteinerDeLixo'
+import { versoesDoConteinerDeLixo } from '../versoes/conteinerDeLixoVersoes'
+import { montarPosteDeRede } from '../posteDeRede'
+import { versoesDoPosteDeRede } from '../versoes/posteDeRedeVersoes'
+import { montarFaixaDePedestre } from '../faixaDePedestre'
+import { versoesDaFaixaDePedestre } from '../versoes/faixaDePedestreVersoes'
+import { montarParquimetro } from '../parquimetro'
+import { versoesDoParquimetro } from '../versoes/parquimetroVersoes'
+import { montarCaixaDeCorreio } from '../caixaDeCorreio'
+import { versoesDaCaixaDeCorreio } from '../versoes/caixaDeCorreioVersoes'
+import { montarFradinho } from '../fradinho'
+import { versoesDoFradinho } from '../versoes/fradinhoVersoes'
+import { montarBicicletario } from '../bicicletario'
+import { versoesDoBicicletario } from '../versoes/bicicletarioVersoes'
+import { montarQuiosqueDePraca } from '../quiosqueDePraca'
+import { versoesDoQuiosqueDePraca } from '../versoes/quiosqueDePracaVersoes'
+import { montarPlacaDeRua } from '../placaDeRua'
+import { versoesDaPlacaDeRua } from '../versoes/placaDeRuaVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -278,6 +318,26 @@ export const MONTADORES_DA_ARTE_NOVA = {
   caixaEletronico: montarCaixaEletronico,
   rackDeServidor: montarRackDeServidor,
   painelDeMonitores: montarPainelDeMonitores,
+  balcaoComCaixa: montarBalcaoComCaixa,
+  freezerHorizontal: montarFreezerHorizontal,
+  carrinhoDeCompras: montarCarrinhoDeCompras,
+  prateleiraDeLoja: montarPrateleiraDeLoja,
+  araraDeRoupas: montarAraraDeRoupas,
+  provador: montarProvador,
+  manequimDeLoja: montarManequimDeLoja,
+  letreiroLuminoso: montarLetreiroLuminoso,
+  mesaDeLanchonete: montarMesaDeLanchonete,
+  maquinaDeCafe: montarMaquinaDeCafe,
+  bancaDeJornal: montarBancaDeJornal,
+  conteinerDeLixo: montarConteinerDeLixo,
+  posteDeRede: montarPosteDeRede,
+  faixaDePedestre: montarFaixaDePedestre,
+  parquimetro: montarParquimetro,
+  caixaDeCorreio: montarCaixaDeCorreio,
+  fradinho: montarFradinho,
+  bicicletario: montarBicicletario,
+  quiosqueDePraca: montarQuiosqueDePraca,
+  placaDeRua: montarPlacaDeRua,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -371,4 +431,24 @@ export const VERSOES_DA_ARTE_NOVA = {
   caixaEletronico: versoesDoCaixaEletronico,
   rackDeServidor: versoesDoRackDeServidor,
   painelDeMonitores: versoesDoPainelDeMonitores,
+  balcaoComCaixa: versoesDoBalcaoComCaixa,
+  freezerHorizontal: versoesDoFreezerHorizontal,
+  carrinhoDeCompras: versoesDoCarrinhoDeCompras,
+  prateleiraDeLoja: versoesDaPrateleiraDeLoja,
+  araraDeRoupas: versoesDaAraraDeRoupas,
+  provador: versoesDoProvador,
+  manequimDeLoja: versoesDoManequimDeLoja,
+  letreiroLuminoso: versoesDoLetreiroLuminoso,
+  mesaDeLanchonete: versoesDaMesaDeLanchonete,
+  maquinaDeCafe: versoesDaMaquinaDeCafe,
+  bancaDeJornal: versoesDaBancaDeJornal,
+  conteinerDeLixo: versoesDoConteinerDeLixo,
+  posteDeRede: versoesDoPosteDeRede,
+  faixaDePedestre: versoesDaFaixaDePedestre,
+  parquimetro: versoesDoParquimetro,
+  caixaDeCorreio: versoesDaCaixaDeCorreio,
+  fradinho: versoesDoFradinho,
+  bicicletario: versoesDoBicicletario,
+  quiosqueDePraca: versoesDoQuiosqueDePraca,
+  placaDeRua: versoesDaPlacaDeRua,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

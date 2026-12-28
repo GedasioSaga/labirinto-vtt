@@ -244,7 +244,9 @@ describe('os 133 móveis de imagem das 8 salas (lotes 1 e 2), os 18 da Marinha e
       expect(grupos.has(grupoDoObjeto(tipo)), tipo).toBe(true)
       expect(grupoDoObjeto(tipo), tipo).not.toBe('outros')
     }
-    for (const tipo of SALAS_DOS_MOVEIS.find((s) => s.sala === 'Loja')?.ids ?? []) expect(grupoDoObjeto(tipo), tipo).toBe('lojaEMercado')
+    // As 5 da lanchonete foram para o grupo delas em 28/12/2026, com a cabine e a máquina de café.
+    const daLanchonete: readonly string[] = ['balcaoDeSoda', 'banquetaDeSoda', 'banquetaDeSodaMadeira', 'engradados', 'fatiador']
+    for (const tipo of SALAS_DOS_MOVEIS.find((s) => s.sala === 'Loja')?.ids ?? []) expect(grupoDoObjeto(tipo), tipo).toBe(daLanchonete.includes(tipo) ? 'lanchonete' : 'lojaEMercado')
     expect(usoDoObjeto('cadeiraDeBalanco')).toEqual({ papel: 'assento', lugares: 1, frente: ['sul'] })
     expect(usoDoObjeto('reservadoMedieval')).toEqual({ papel: 'mesa', lugares: 4, frente: ['leste', 'oeste'] })
     expect(usoDoObjeto('balcaoVitrine')).toEqual({ papel: 'balcao', frente: ['sul'] })

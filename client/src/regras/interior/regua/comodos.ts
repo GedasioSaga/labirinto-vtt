@@ -60,6 +60,7 @@ const GUARDAR = um(
 const MERCADORIAS = um(
   'vitrineRefrigerada', 'vitrineRefrigeradaB', 'geladeiraDePortaDeVidro', 'gondola', 'gondolaB', 'balcaoVitrine', 'balcaoVitrineB', 'expositorGiratorio',
   'rolosDeTecido', 'caixoteDePeixe', 'suporteDeArmas', 'manequimComArmadura', 'ganchoComCarne', 'cestoDeVime', 'varaDePendurar',
+  'prateleiraDeLoja', 'freezerHorizontal', 'araraDeRoupas', 'manequimDeLoja',
 )
 
 /** Um grupo de peças de que o cômodo precisa. `epoca` ausente = nas duas. */

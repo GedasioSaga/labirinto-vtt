@@ -558,6 +558,12 @@ function chegadaDa(peca: PecaDoModelo, tipo: TipoMobilia, c: Candidata, comCorre
   return c.costas === undefined ? LADOS.slice() : LADOS.filter((l) => l !== c.costas)
 }
 
+/** A mesa com cadeiras não reserva passagem (quem a serve são elas); a cabine, a da ponta por onde se entra nos bancos. */
+function chegadaDaMesa(tipo: TipoMobilia, c: Candidata): Lado[] {
+  const uso = usoDoObjeto(tipo)
+  return uso === undefined || uso.papel === 'assento' || uso.entrada === undefined ? [] : [ladoGirado(uso.entrada, c.pos.giro)]
+}
+
 interface Item {
   readonly peca: PecaDoModelo
   /** O tipo sorteado (o primeiro de `tipos`): é o que conta para a ordem das maiores às menores. */
@@ -688,7 +694,7 @@ function porUmaDoTipo(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes
       const mesa = item.peca.papel === 'mesaComCadeiras'
       // As costas só valem na parede de verdade (o balcão com o corredor atrás não encosta): a parede torta lê delas.
       const costas = c.costas !== undefined && !corredor && encostaNoLado(cx.e.grade, c.pos, c.costas) ? c.costas : undefined
-      const col: Colocada = { peca: item.peca.id, tipo: item.tipo, pos: c.pos, chao, chegada: mesa ? [] : chegadaDa(item.peca, item.tipo, c, corredor), costas }
+      const col: Colocada = { peca: item.peca.id, tipo: item.tipo, pos: c.pos, chao, chegada: mesa ? chegadaDaMesa(item.tipo, c) : chegadaDa(item.peca, item.tipo, c, corredor), costas }
       if (!tentar(cx.e, col)) continue
       if (!mesa || cadeira === null) return true
       const vagas = Math.min(nCadeiras.max, cx.teto - cx.e.colocadas.length)

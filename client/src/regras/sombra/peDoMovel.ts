@@ -16,7 +16,7 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'mostradorDeRelogio', 'relogioEmblema', 'espelhoDeParede', 'cabideDeParede', 'chapeuECapaNoPrego', 'prateleiraDePratos', 'prateleiraDePotes',
   'prateleiraDeFrascos', 'prateleiraDeToalhas', 'nichoDeCopos', 'painelDeCarpinteiro', 'painelDeFerreiro', 'barraDePanelas', 'aroDeCaca',
   'caracolTelefone', 'caracolTelefoneCamera', 'caracolTelefoneDourado', 'escadaDeMarinheiro', 'panoplia', 'teiaDeAranha', 'timao',
-  'letreiroDeNeon', 'painelDeKeno', 'painelDeBingo',
+  'letreiroDeNeon', 'letreiroLuminoso', 'painelDeKeno', 'painelDeBingo',
   // No teto ou esticados no ar.
   'cestoDoTeto', 'lustreDeVelas', 'correntePendurada', 'corrente', 'laminaPendular', 'guinchoDeCorrente', 'ganchoComCarne', 'gaiolaSuspensa',
   'suporteDeBarrasDoTeto', 'eixoDeTransmissao', 'globoDeLuzRubra', 'varalDeBandeirinhas', 'varalDeLanternas', 'dosselDoSenhor',
