@@ -24,6 +24,7 @@ import { PlayerErrorBoundary } from './ErrorBoundary'
 import { FurtividadeDaJogadora } from './vista/FurtividadeDaJogadora'
 import { folegoDoMostrador } from './conexao/folegoDaFicha'
 import { PedraNoMapa } from './vista/PedraNoMapa'
+import { DetectorNoMapa } from '../components/detector/DetectorNoMapa'
 import { EcoNoMapa } from '../components/eco/EcoNoMapa'
 import { usarPedra } from './vista/usarPedra'
 import { MAPA_DA_JOGADORA } from './vista/seletorDoMapa'
@@ -31,7 +32,7 @@ import { vezTokenIdDoJogador } from '../components/batalha/dadosDaFaixa'
 import { ultimoGestoDoJudge } from '../pixi/judgeDoMapa'
 import { estaNaMesa, type SessionProps, type Notice } from './pagina/tipos'
 import { type LastJoin, readLastJoin, resumeStorageOrNull, JOIN_NOTICE, hasResumeFor, rememberLastJoin, socketUrl, observeSocket, welcomeName, forgetResume } from './pagina/memoriaDaEntrada'
-import { NO_TOKENS, NO_VISION, IGNORE_MOVE, NO_SIGNALS, NO_DESTINATIONS, NO_PLAYER_LASERS, SEM_ECOS } from './pagina/constantes'
+import { NO_TOKENS, NO_VISION, IGNORE_MOVE, NO_SIGNALS, NO_DESTINATIONS, NO_PLAYER_LASERS, SEM_ECOS, SEM_OBJETOS } from './pagina/constantes'
 import { AwayScreen, JoinForm } from './pagina/telasDeEntrada'
 import { type ConviteNaUrl, conviteDoFragmento, type Convite, CONVITE_VENCEU, apagarConviteDaUrl, CONVITE_SEM_RESPOSTA, conviteSemResposta, CONVITE_SEM_CONEXAO, EntrandoComo, EntradaPeloConvite } from './pagina/convite'
 import { usarEstadoEFerramentas } from './pagina/usarEstadoEFerramentas'
@@ -355,6 +356,15 @@ export function Session(props: SessionProps) {
         <PedraNoMapa alcance={alcanceDaPedra} pedra={state.pedra} grid={state.map.grid} />
         {/* O ECO DO MECANISMO: a poeira no lugar que ela viu se mexer, só no andar em que ela joga. */}
         <EcoNoMapa seletorDoMapa={MAPA_DA_JOGADORA} ecos={otherFloor === null ? state.ecos ?? SEM_ECOS : SEM_ECOS} grid={state.map.grid} />
+        {/* O PÓRTICO DETECTOR: acende e apita pelas fichas que ela vê, só no andar em que ela joga. */}
+        <DetectorNoMapa
+          seletorDoMapa={MAPA_DA_JOGADORA}
+          mapId={state.map.id}
+          props={otherFloor === null ? state.map.props : SEM_OBJETOS}
+          fichas={state.map.tokens}
+          grid={state.map.grid}
+          vistaDosMoveis={state.map.vistaDosMoveis}
+        />
         <FurtividadeDaJogadora
           furtividade={furtividade}
           folego={folegoDoMostrador(state)}

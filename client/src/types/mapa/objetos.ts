@@ -459,6 +459,9 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   /** AS LUZES QUE ANDAM E O LETREIRO (26/12/2026, o Cassino): o que o mestre mudou nas lâmpadas e no texto do néon
    *  (`lib/mobilia/luminosos.ts`). Só nos tipos que os têm. Ausente = como nasce. Vai ao jogador. Grava o formato 8. */
   luminoso?: LuminosoDoObjeto
+  /** O PÓRTICO DETECTOR (28/12/2026): o tempo aceso, a força da luz e o volume do apito que o mestre mudou
+   *  (`lib/mobilia/detector.ts`). Só no pórtico. Ausente = como nasce. Vai ao jogador. Grava o formato 28. */
+  detector?: DetectorDoObjeto
   /** "Rótulo para jogadores": nome curto escrito na silhueta que o jogador vê
    *  ("Guarda-roupa"). Ausente = só a silhueta, como antes deste campo — sem
    *  linha de migração. ATRAVESSA para o jogador só junto com o objeto, aparado
@@ -530,6 +533,16 @@ export interface LuminosoDoObjeto {
   forca?: number
   /** As lâmpadas não acendem nem andam. */
   desligado?: boolean
+}
+
+/** O que o mestre mudou no pórtico detector (`lib/mobilia/detector.ts`). Campo ausente = como nasce. */
+export interface DetectorDoObjeto {
+  /** Quanto tempo fica aceso depois que alguém passa, de 0,5 a 6 segundos. */
+  segundos?: number
+  /** De 0 (sem luz) a 1. */
+  luz?: number
+  /** De 0 (sem apito) a 1. */
+  som?: number
 }
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

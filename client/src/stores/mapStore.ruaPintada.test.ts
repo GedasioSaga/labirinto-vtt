@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { pegarOPincelZona } from '../components/populacao/pegarOPincel'
+import { criarMovel } from '../lib/doMobilia/catalogo'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
-import { parede, porta } from '../lib/perigoPlanta.fixture'
+import { parede, porta, sala } from '../lib/perigoPlanta.fixture'
 import { casasDaMancha, comRuaPintada } from '../regras/populacao/rua/mancha'
 import { comecarTraco, continuarTraco, type ModoDoPincelDaRua } from '../regras/populacao/rua/traco'
 import type { Casa } from '../regras/gas'
-import type { Agua, MapData, Wall } from '../types/map'
+import type { Agua, MapData, Region, Wall } from '../types/map'
 import type { AreaDeGente } from '../types/mapa/vida'
 import { useFerramentaDaZona } from './ferramentaDaZona'
 import { useMapStore } from './mapStore'
@@ -95,6 +96,28 @@ describe('a gente na rua, na store do mapa', () => {
     expect(loja().past.length).toBe(passos)
     expect(serializeMap(loja().map)).toBe(semRua)
     expect(semRua).not.toContain('versaoDoFormato')
+  })
+
+  it('a Região com "É água" também é água; a ilha por cima e a ponte são chão, e a secreta não desvia ninguém', () => {
+    const forma = (id: string, c0: number, l0: number, c1: number, l1: number, extra: Partial<Region>): Region => {
+      const { room: _semSala, ...regiao } = sala(id, id, c0 * G, l0 * G, c1 * G, l1 * G, extra)
+      return regiao
+    }
+    const [mar, ilha, poco] = [{ c0: 5, l0: 5, c1: 15, l1: 11 }, { c0: 11, l0: 7, c1: 13, l1: 9 }, { c0: 20, l0: 5, c1: 24, l1: 9 }]
+    const noMapa = (id: string, q: typeof mar, extra: Partial<Region>): Region => forma(id, q.c0, q.l0, q.c1, q.l1, extra)
+    const ponte = { ...criarMovel('ponte', { x: 0, y: 0 }, G, 'ponte'), x: 7.5 * G, y: 8 * G, width: 5 * G, height: 4 * G, rotation: 0 }
+    loja().loadMap({ ...createEmptyMap('m_agua', 'Cais', 40, 20, G), props: [ponte], regions: [noMapa('terra', { c0: 0, l0: 0, c1: 40, l1: 20 }, {}), noMapa('mar', mar, { agua: true }), noMapa('ilha', ilha, {}), noMapa('poco', poco, { agua: true, secret: true })] })
+    riscar([0, 8], [39, 8], 9)
+    const casas = casasDe(ruas()[0])
+    const noMar = casas.filter((c) => dentro(c, mar))
+    expect(noMar.filter((c) => !dentro(c, ilha) && c[0] >= 10)).toEqual([])
+    expect(noMar.filter((c) => dentro(c, ilha))).toHaveLength(4)
+    expect(noMar).toContainEqual([7, 8])
+    expect(casas.filter((c) => dentro(c, poco))).toHaveLength(4 * 4)
+
+    // O traço que passa só por fora do mapa diz por que não pintou.
+    const fora = comecarTraco(loja().map, 0, { x: -2 * G, y: 3 * G }, 'pintar', 1)
+    expect([fora.casas.size, ...fora.recusas]).toEqual([0, 'fora'])
   })
 
   it('o mapa de 200 x 200 pintado inteiro cabe em 7 KB', () => {

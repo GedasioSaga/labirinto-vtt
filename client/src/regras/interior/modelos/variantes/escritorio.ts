@@ -3,9 +3,8 @@ import { c, CANTO, CANTO_LONGE, cadeiras, defronte, FILEIRA, junto, MEIO, OBRIG,
 
 /*
  * AS VARIANTES DO ESCRITÓRIO (pesquisa de 17-18/12, VARIACOES-COMERCIO.md, E1 a E6). Fora, por FALTA: a mesa de
- * contar com tabuleiro, a carteira alta, o cabide de pé e o bebedouro. Os ≈ entram: a escrivaninha como carteira de
- * escriturário, de copista e de detetive; o armário de ferro como arquivo; o quadro de avisos como quadro de
- * investigação; o balcão de loja como o de atendimento.
+ * contar com tabuleiro, a carteira alta e o cabide de pé. O ≈ entra: a escrivaninha como carteira de escriturário e de
+ * copista. As modernas (E5 e E6) usam as peças da delegacia: a mesa de escritório, o gaveteiro, o quadro e o balcão.
  */
 
 export const VARIANTES_DO_ESCRITORIO: readonly VarianteDoInterior[] = [
@@ -62,10 +61,10 @@ export const VARIANTES_DO_ESCRITORIO: readonly VarianteDoInterior[] = [
     // As poltronas do cliente de frente para a mesa, a uma casa dela.
     id: 'detetive', codigo: 'E5', nome: 'Escritório de detetive particular', epoca: 'moderno', padroes: ['pobre', 'medio'], minimo: [4, 4], ideal: [6, 5], principal: 'mesa',
     pecas: [
-      peca('mesa', 'mesaComCadeiras', PAREDE_LONGE, [1, 1], [c('escrivaninha')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
+      peca('mesa', 'mesaComCadeiras', PAREDE_LONGE, [1, 1], [c('mesaDeEscritorio')], { obrigatoria: true, repetivel: false, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
       peca('cliente', 'assento', defronte('mesa', 1), [1, 2], [c('poltrona'), c('cadeira')]),
-      peca('arquivo', 'armario', PAREDE, [1, 2], [c('armarioDeFerro')]),
-      peca('quadro', 'enfeite', PAREDE, [1, 1], [c('quadroDeAvisos')]),
+      peca('arquivo', 'armario', PAREDE, [1, 2], [c('gaveteiroDeArquivo')]),
+      peca('quadro', 'enfeite', PAREDE, [1, 1], [c('quadroDeInvestigacao')]),
       peca('luz', 'enfeite', junto('mesa'), [0, 1], [c('luminariaArticulada')]),
       peca('sofa', 'assento', PAREDE, [0, 1], [c('sofa')]),
     ],
@@ -73,9 +72,9 @@ export const VARIANTES_DO_ESCRITORIO: readonly VarianteDoInterior[] = [
   {
     id: 'reparticao', codigo: 'E6', nome: 'Repartição e cartório', epoca: 'moderno', padroes: ['medio'], minimo: [6, 5], ideal: [9, 7], principal: 'balcao',
     pecas: [
-      peca('balcao', 'balcao', PAREDE_PERTO, [1, 1], [c('balcao')], OBRIG),
+      peca('balcao', 'balcao', PAREDE_PERTO, [1, 1], [c('balcaoDeAtendimento')], OBRIG),
       peca('mesas', 'mesaComCadeiras', MEIO, [1, 4, 10], [c('mesaComComputador')], { cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
-      peca('arquivos', 'armario', PAREDE_LONGE, [1, 4], [c('armarioDeFerro')]),
+      peca('arquivos', 'armario', PAREDE_LONGE, [1, 4], [c('gaveteiroDeArquivo')]),
       peca('espera', 'assento', PAREDE_PERTO, [1, 2], [c('cadeiraDePlastico'), c('bancoCorrido')]),
       peca('avisos', 'enfeite', PAREDE, [0, 1], [c('quadroDeAvisos')]),
     ],

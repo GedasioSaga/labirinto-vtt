@@ -45,6 +45,12 @@ export function casasNaGrade(m: ManchaDeGente, grid: number): Casa[] {
   return casas
 }
 
+/** O ponto (px de mundo) cai numa casa pintada. Só a pintura: a casa que deixou de ser rua por baixo dela também conta. */
+export function pontoNaPintura(m: ManchaDeGente, { x, y }: { x: number; y: number }): boolean {
+  const [c, l] = [Math.floor(x / m.casa) - m.coluna, Math.floor(y / m.casa) - m.linha]
+  return c >= 0 && l >= 0 && c < m.colunas && l < m.linhas && temBit(bitsDaMancha(m), l * m.colunas + c)
+}
+
 /** A mancha destas casas, com a caixa justa; `null` = nenhuma casa. */
 export function manchaDasCasas(casas: readonly Casa[], modelo: Pick<ManchaDeGente, 'casa' | 'piso' | 'cercada'>): ManchaDeGente | null {
   let [c0, l0, c1, l1] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY]

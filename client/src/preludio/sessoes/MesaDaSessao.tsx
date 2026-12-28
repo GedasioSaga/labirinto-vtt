@@ -12,6 +12,7 @@ import { useMesaAgora } from '../mesa/mesaAgora'
 import { quadroDaSessao, useQuadros } from '../quadro/estadoDosQuadros'
 import { useEscolhaNoQuadro } from '../quadro/quadroAtivo'
 import { CenasDaSessao } from './CenasDaSessao'
+import { OQueAconteceu } from './OQueAconteceu'
 import { RevelarHoje } from './RevelarHoje'
 import './mesaDaSessao.css'
 
@@ -19,11 +20,11 @@ import './mesaDaSessao.css'
  * A SESSÃO E O MAPA, À MÃO (24/12/2026): a faixa no alto da sessão, sempre à
  * vista (com o roteiro recolhido, na aba Quadro, em qualquer largura). Joga a
  * sessão (abre o mapa), guarda os mapas e as cenas dela e põe no mapa o cartão
- * escolhido no quadro, mostra o que já está nele e revela o de hoje. Só aqui:
- * antes, tudo isto morava na folha do texto e sumia com ela.
+ * escolhido no quadro, mostra o que já está nele, revela o de hoje e anota o que
+ * aconteceu. Só aqui: antes, tudo isto morava na folha do texto e sumia com ela.
  */
 
-type Painel = 'mapas' | 'por' | 'revelar'
+type Painel = 'mapas' | 'por' | 'revelar' | 'anotar'
 
 interface MesaDaSessaoProps {
   sessao: Verbete
@@ -79,13 +80,14 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, ab
 
   /*
    * O "Revelar hoje" também fecha com o clique fora, mas só dentro do Prelúdio: mexer no mapa ao lado, entre uma
-   * revelação e outra, não o fecha. Os outros dois ficam: escolher outro cartão no quadro troca o que eles mostram.
+   * revelação e outra, não o fecha, nem escolher outro cartão no quadro, que troca o nome no topo dele. Os outros ficam:
+   * no Pôr no mapa a escolha também troca o que ele mostra, e no Anotar o mestre olha o quadro enquanto escreve.
    */
   useEffect(() => {
     if (painel !== 'revelar') return
     const aoPressionar = (evento: PointerEvent) => {
       const alvo = evento.target
-      if (alvo instanceof Element && faixa.current?.contains(alvo) === false && faixa.current.closest('.pr-tela')?.contains(alvo) === true) setPainel(null)
+      if (alvo instanceof Element && alvo.closest('.pr-quadro') === null && faixa.current?.contains(alvo) === false && faixa.current.closest('.pr-tela')?.contains(alvo) === true) setPainel(null)
     }
     document.addEventListener('pointerdown', aoPressionar)
     return () => document.removeEventListener('pointerdown', aoPressionar)
@@ -118,15 +120,20 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, ab
                 ? 'Pergunta qual mapa e abre.'
                 : ''}
         </span>
-        <button type="button" data-painel="mapas" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'mapas'} aria-controls={id} onClick={() => alternar('mapas')}>
-          Mapas desta sessão{cenas === 0 ? '' : ` (${cenas})`}
-        </button>
-        <button type="button" data-painel="por" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'por'} aria-controls={id} onClick={() => alternar('por')}>
-          Pôr no mapa
-        </button>
-        <button type="button" data-painel="revelar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'revelar'} aria-controls={id} onClick={() => alternar('revelar')}>
-          Revelar hoje{paraRevelar === 0 ? '' : ` (${paraRevelar})`}
-        </button>
+        <div className="pr-mesa-da-sessao__paineis">
+          <button type="button" data-painel="mapas" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'mapas'} aria-controls={id} onClick={() => alternar('mapas')}>
+            Mapas desta sessão{cenas === 0 ? '' : ` (${cenas})`}
+          </button>
+          <button type="button" data-painel="por" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'por'} aria-controls={id} onClick={() => alternar('por')}>
+            Pôr no mapa
+          </button>
+          <button type="button" data-painel="revelar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'revelar'} aria-controls={id} onClick={() => alternar('revelar')}>
+            Revelar hoje{paraRevelar === 0 ? '' : ` (${paraRevelar})`}
+          </button>
+          <button type="button" data-painel="anotar" className="gr-bt gr-bt--latao gr-bt--p" aria-expanded={painel === 'anotar'} aria-controls={id} title="Anotar o que aconteceu, uma linha por vez" onClick={() => alternar('anotar')}>
+            Anotar
+          </button>
+        </div>
       </div>
       {aviso !== null && (
         <p className="pr-aviso" role="alert">
@@ -142,7 +149,8 @@ export function MesaDaSessao({ sessao, editavel, mencionados, aoAbrirVerbete, ab
               <NaMesa />
             </>
           )}
-          {painel === 'revelar' && <RevelarHoje sessao={sessao} editavel={editavel} mencionados={mencionados} aoAbrir={aoAbrirVerbete} tituloId={`${id}-revelar`} />}
+          {painel === 'revelar' && <RevelarHoje sessao={sessao} editavel={editavel} comQuadro mencionados={mencionados} aoAbrir={aoAbrirVerbete} tituloId={`${id}-revelar`} />}
+          {painel === 'anotar' && <OQueAconteceu key={sessao.id} sessao={sessao} editavel={editavel} focar />}
         </div>
       )}
     </div>

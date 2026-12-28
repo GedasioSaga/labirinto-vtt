@@ -1,3 +1,4 @@
+import { itemPorInteiro, mudarPorInteiro, semOQueEsperava } from '../../regras/nomeDoVerbete'
 import type { CarriedItem } from '../../types/map'
 import { cleanItemName, dadosDoItemLidos, ITEM_PRECO_MAX, ITEM_QUANTIDADE_MAX } from '../items'
 
@@ -37,11 +38,13 @@ export function precoValido(valor: number | null): number | null | undefined {
  * ficou vazio, a quantidade ou o preço estão tortos.
  */
 export function mochilaComAVagaEditada(mochila: readonly CarriedItem[], vagaId: string, mudanca: MudancaNaVaga): CarriedItem[] | null {
-  const vaga = mochila.find((item) => item.id === vagaId)
+  const guardada = mochila.find((item) => item.id === vagaId)
+  // Mostrada só com o nome e o retrato: o "Editar" mexe na vaga inteira, e o que ainda é do mestre volta para ele no fim.
+  const vaga = guardada === undefined ? undefined : itemPorInteiro(guardada)
   const nome = cleanItemName(mudanca.nome)
   const quantidade = quantidadeValida(mudanca.quantidade)
   const preco = precoValido(mudanca.preco)
-  if (vaga === undefined || nome === '' || quantidade === null || preco === undefined) return null
+  if (guardada === undefined || vaga === undefined || nome === '' || quantidade === null || preco === undefined) return null
   const lidos = dadosDoItemLidos({ descricao: mudanca.descricao, categoria: mudanca.categoria, ...(preco === null ? {} : { preco }) })
   const editada: CarriedItem = {
     id: vaga.id,
@@ -66,7 +69,10 @@ export function mochilaComAVagaEditada(mochila: readonly CarriedItem[], vagaId: 
     // O item do Prelúdio segue o verbete enquanto o mestre não lhe dá outro nome.
     ...(vaga.doVerbete === undefined || nome !== vaga.nome ? {} : { doVerbete: vaga.doVerbete }),
   }
-  return mochila.map((item) => (item === vaga ? editada : item))
+  const espera = guardada.doVerbete?.aindaOculto
+  // Com outro nome a ligação se solta: o que esperava o "Revelar o resto" não vai junto, só o que o mestre escreveu agora.
+  const nova = espera !== undefined && editada.doVerbete === undefined ? semOQueEsperava(editada, espera) : mudarPorInteiro(guardada, () => editada)
+  return mochila.map((item) => (item === guardada ? nova : item))
 }
 
 /**

@@ -16,6 +16,7 @@ import { abrirFichaNaCena } from '../mesa/irParaAMesa'
 import { useCatalogoDaMesa, useChaveDoMapaNaMemoria, useEstadoDoLink } from '../mesa/catalogo'
 import { useRaizDaMidia } from '../midia'
 import { useCampanhaDaRevelacao } from '../revelar/Revelar'
+import { OQueAconteceu } from '../sessoes/OQueAconteceu'
 import { RevelarDaMencao, RevelarHoje } from '../sessoes/RevelarHoje'
 import { EscolhaDaSessaoDoMapa } from './EscolhaDaSessaoDoMapa'
 import { temTexto, TextoDoRoteiro, type ContextoDoRoteiro } from './TextoDoRoteiro'
@@ -27,13 +28,14 @@ import './roteiro.css'
  * A PÁGINA ROTEIRO (F4), no Livro do mestre do editor de mapas: a sessão que o
  * mestre escolheu para o mapa aberto (guardada com ele, 24/12), senão a em jogo,
  * senão a mais recente da campanha (a pasta do mapa é a campanha), só para
- * leitura. Em cima, o "Revelar hoje" (Revelar e Ocultar valem na hora, como no
- * Prelúdio); embaixo, o roteiro com os links: cena e pino levam ao lugar,
+ * leitura. Em cima, o "Revelar hoje" (Mostrar e Ocultar valem na hora, como no
+ * Prelúdio) e "O que aconteceu", a mesma lista da folha da sessão; embaixo, o
+ * roteiro com os links: cena e pino levam ao lugar,
  * ficha seleciona o boneco na cena, verbete citado abre o Revelar dele. Mudar
  * o roteiro é no Prelúdio.
  */
 
-const SUB = 'Só leitura. O roteiro muda no Prelúdio, em Sessões.'
+const SUB = 'O roteiro muda no Prelúdio, em Sessões. Daqui você revela e anota.'
 
 interface PaginaRoteiroProps {
   aoAbrirNaMesa: AbrirNaMesa
@@ -161,6 +163,7 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
   const campanha = useCampanhaDaRevelacao(sessao, campanhaDoMapa)
   const campanhaId = campanha.campanhaId
   const paginas = useMemo(() => (sessao === undefined ? [] : paginasDaSessao(sessao, verbetes)), [sessao, verbetes])
+  const podeAnotar = usePreludio((estado) => sessao !== undefined && !estado.travado && !estado.soLeitura.has(sessao.id))
   const contexto = useMemo<ContextoDoRoteiro>(
     () => ({
       raiz,
@@ -201,6 +204,9 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
 
       <div className="pr-roteiro__bloco">
         <RevelarHoje key={sessao.id} sessao={sessao} editavel={false} tituloId={tituloDoRevelar} campanha={campanha} />
+      </div>
+      <div className="pr-roteiro__bloco">
+        <OQueAconteceu key={sessao.id} sessao={sessao} editavel={podeAnotar} noLivro />
       </div>
 
       {(sessao.liga?.cenas.length ?? 0) > 0 && <CenasNoLivro cenas={sessao.liga?.cenas ?? []} aoAbrirNaMesa={aoAbrirNaMesa} />}

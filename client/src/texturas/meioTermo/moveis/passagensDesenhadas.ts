@@ -6,6 +6,7 @@
  */
 import type { TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { MontarMovel } from './contexto'
+import { montarCelaModernaSemPorta, montarPortaDaCelaModerna } from './celaModerna'
 import { montarFolhaDaGradeDeCorredor, montarGradeSemFolha } from './gradeDeCorredor'
 import { montarFerroDaJaula, montarJaulaSemPorta, montarPortaDaJaula } from './jaulaDeChao'
 import type { Cena } from './motor'
@@ -39,6 +40,7 @@ const PASSAGENS: Readonly<Partial<Record<TipoMobilia, PassagemDesenhada>>> = {
   },
   gaiolaSuspensa: { parada: montarGaiolaSemPorta, folha: montarPortaDaGaiola, porCima: (versao) => semSombra(montarGradesDaGaiola(versao === 'abertaVazia')) },
   celaComGrade: { parada: montarCelaSemPorta, folha: montarPortaDaCela },
+  celaModerna: { parada: montarCelaModernaSemPorta, folha: montarPortaDaCelaModerna },
   portaoDeJaula: { parada: montarPortaoDeJaulaSemFolha, folha: montarFolhaDoPortaoDeJaula },
   gradeDeCorredor: { parada: montarGradeSemFolha, folha: montarFolhaDaGradeDeCorredor },
 }

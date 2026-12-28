@@ -1,6 +1,6 @@
 import { estaNaLixeira } from './lixeira'
 import { ehRegistro } from './molde'
-import { alvoDaForma, alvoDaLigacao, alvoDaSecao, alvoDoVerbete, contaVe, paraDe, revelacoesPorAlvo } from './revelado'
+import { alvoDaForma, alvoDaLigacao, alvoDaSecao, alvoDoVerbete, contaVe, paraDe, revelacoesPorAlvo, soNomeERetrato } from './revelado'
 import { ARQUIVO_DO_VERBETE, PECAS_DO_TEXTO, type AlvoDaRevelacao, type Forma, type Ligacao, type Revelado, type TextoRico, type TipoDeVerbete, type Verbete } from './tipos'
 
 /**
@@ -19,8 +19,10 @@ import { ARQUIVO_DO_VERBETE, PECAS_DO_TEXTO, type AlvoDaRevelacao, type Forma, t
  *   menção a ele vira "algo", sem o nome). Sai o nome, o tipo e o pai, se o pai também saiu.
  *   Apelidos, campanhas, ligação com ficha e cena, acervo, cartaz e extras não saem.
  * - Forma: só a revelada (revelar Bruce não revela Hulk), com nome, retrato,
- *   resumo e galeria. Seção: só a revelada e que não é de segredo; seção com
- *   chave desconhecida fica de fora.
+ *   resumo e galeria. Mostrada só com o nome e o retrato (28/12/2026), dela sai o
+ *   retrato e mais nada: nem o nome da forma, e a primeira da galeria não entra no
+ *   lugar do retrato que falta. Seção: só a revelada e que não é de segredo; seção
+ *   com chave desconhecida fica de fora.
  * - Texto: refeito nó a nó, só com o que o editor conhece. Bloco de segredo e
  *   ligação com a mesa (cena, pino, ficha: ferramenta do mestre) somem inteiros;
  *   menção a verbete que o jogador não vê vira texto puro, sem o nome nem o id:
@@ -380,10 +382,10 @@ function porId(a: { readonly id: string }, b: { readonly id: string }): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
 
-function formaDoPacote(verbeteId: string, forma: Forma, ve: (alvo: AlvoDaRevelacao) => boolean, contexto: Contexto): FormaDoPacote {
+function formaDoPacote(verbeteId: string, forma: Forma, soORetrato: boolean, ve: (alvo: AlvoDaRevelacao) => boolean, contexto: Contexto): FormaDoPacote {
   const retrato = midiaDoPacote(forma.retrato)
   if (retrato !== null) contexto.midias.add(retrato)
-  const imagens = forma.imagens.flatMap((imagem): ImagemDoPacote[] => {
+  const imagens = (soORetrato ? [] : forma.imagens).flatMap((imagem): ImagemDoPacote[] => {
     const midia = imagem.extras === undefined ? midiaDoPacote(imagem.midia) : null
     if (midia === null) return []
     contexto.midias.add(midia)
@@ -392,7 +394,7 @@ function formaDoPacote(verbeteId: string, forma: Forma, ve: (alvo: AlvoDaRevelac
   const secoes = forma.secoes
     .filter((secao) => !secao.segredo && secao.extras === undefined && ve(alvoDaSecao(verbeteId, forma.id, secao.id)))
     .map((secao): SecaoDoPacote => ({ id: secao.id, titulo: secao.titulo, texto: textoDoPacote(secao.texto, { ...contexto, verbeteId, formaId: forma.id, secaoId: secao.id, nomesMostrados: new Set(secao.nomesMostrados) }) }))
-  const base = { id: forma.id, nome: forma.nome, resumo: forma.resumo, secoes, imagens }
+  const base = { id: forma.id, nome: soORetrato ? '' : forma.nome, resumo: soORetrato ? '' : forma.resumo, secoes, imagens }
   return retrato === null ? base : { ...base, retrato }
 }
 
@@ -422,7 +424,7 @@ function montar({ campanhaId, contaId, verbetes, revelado, ligacoes = [] }: Entr
   const montados = entram.map((verbete): { verbete: Verbete; formas: FormaDoPacote[] } => {
     if (textosDe !== undefined && !textosDe.has(verbete.id)) return { verbete, formas: [] }
     const contexto: Contexto = { todos, noPacote, midias, mencionados: new Set(), nomesSemLink }
-    const formas = verbete.formas.filter((forma) => ve(alvoDaForma(verbete.id, forma.id))).map((forma) => formaDoPacote(verbete.id, forma, ve, contexto))
+    const formas = verbete.formas.filter((forma) => ve(alvoDaForma(verbete.id, forma.id))).map((forma) => formaDoPacote(verbete.id, forma, soNomeERetrato(porAlvo, alvoDaForma(verbete.id, forma.id)), ve, contexto))
     for (const mencionado of contexto.mencionados) {
       if (mencionado === verbete.id) continue
       const quem = citadoEm.get(mencionado) ?? []

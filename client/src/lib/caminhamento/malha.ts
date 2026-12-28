@@ -2,7 +2,7 @@ import type { Point } from '../../pixi/world'
 import type { Wall } from '../../types/map'
 import { segmentsIntersect } from '../collision'
 // Só o tipo: `lib/barranco.ts` chega a este módulo pelo caminho dele, e a volta em círculo o deixaria pela metade ao abrir.
-import type { FaixaDoBarranco } from './faixaDoBarranco'
+import type { FaixaDoBarranco } from './tipoDaFaixa'
 
 /**
  * MALHA DE PASSOS — a parte do mapa que não muda enquanto o NPC anda: por

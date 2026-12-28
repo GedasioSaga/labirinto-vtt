@@ -21,7 +21,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
     (28/12/2026). O "Usar na cena", quando as duas diferem, mora na página Cena (`livro/EpocaDaCena.tsx`).
 - `ListaDasZonas.tsx`: cada zona com uso, padrão, o que fazem, % por hora e os moradores dela; uma aberta por vez para
   editar; a zona nova; a linha "As zonas somam X; a cidade tem Y" quando a soma difere do total (conta na tela, sem
-  seletor). A zona com 0 moradores (a vila pequena com muitas zonas) diz "Esta zona tem 0 moradores" no corpo. Exporta `CampoDoNome` (nome que escreve a cada letra com a `chave` da store) e `ApagarComConfirmacao`.
+  seletor). A zona com 0 moradores (a vila pequena com muitas zonas) diz "Esta zona tem 0 moradores" no corpo. Exporta `ApagarComConfirmacao`. O nome que escreve a cada letra com a `chave` da store é `CampoDoNome.tsx`, da cidade, da zona e da rua.
 - `GenteDaZona.tsx` (Cidade viva parte 6, fatia b, 19/12/2026): a aba comanda a gente de fundo de TODAS as salas da
   zona. `OQueFazemDaZona` (o fazer: lista dos 4, "Voltar ao do uso") fica no lugar do antigo "O que fazem" só leitura;
   `GenteDaZona` vem depois das horas: "Gente andando" (o liga da zona), "Gente por sala" (Cada sala, Pouca 12, Média 24,
@@ -52,7 +52,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   (`pessoaDoCenso`), nunca lido do arquivo; o ofício é o do dia da consulta.
 - `rotulosDaPopulacao.ts`: os nomes dos 10 usos, 3 padrões e 2 épocas e as frases. O fazer e as horas vêm de
   `gente/rotulosDaGente.ts` e `vida/rotulosDaVida.ts` (um nome só).
-- A RUA PINTADA (B5, 28/12/2026) entra nas mesmas listas das salas; o nome vem de `nomeDoLugar` (`regras/populacao/rua/nome.ts`), nunca de `map.regions`. "Vai e vem na rua" é `Zona.passagem`.
+- A RUA PINTADA (B5, 28/12/2026) entra nas mesmas listas das salas; o nome vem de `nomeDoLugar` (`regras/populacao/rua/nome.ts`), nunca de `map.regions`. Cada rua tem embaixo da linha dela o campo do nome próprio (`AreaDeGente.nome`, formato 30 do mapa, só do mestre) e, sem beira do mapa nem porta, o aviso de que ninguém sai dela. "Vai e vem na rua" é `Zona.passagem`.
 
 ## Regras
 - Só tela: as ações e as leituras são da store (`stores/aventura/fatiaDaPopulacao.ts`, `aventura/seletores.ts`); a regra é
@@ -67,7 +67,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   força e diz o que faz nesta cena agora (`efeitoDosEventos.ts`, as mesmas contas que movem a gente) ou o que falta, com
   o botão que resolve. A zona diz o evento que manda nela; a loja, "fechada: toque de recolher" e a fila da feira
   (`useEventosDaqui`, em `cenaDaqui.ts`). Textos em `rotulosDosEventos.ts`, estilo em `eventos.css`. A feira que não põe
-  banca diz por quê (`semVao`, `soCasaOuLoja`). Com duas cidades, a zona pintada pode dar os eventos a uma e os nomes ainda
+  banca diz por quê (`semVao`, `soCasaOuLoja`); quantas há na rua pintada, o painel do pincel Zona diz (`bancasNasRuas`). Com duas cidades, a zona pintada pode dar os eventos a uma e os nomes ainda
   serem de outra: `CenaContadaNoutra` avisa, aqui e na lista, e o botão põe a cena na cidade (`cidadeQueAindaConta`).
 - "ONDE CADA UM ESTÁ" (B8; regra em `regras/populacao/ondeEsta.ts`): `OndeCadaUmEsta.tsx`, fechada de início. Uma linha
   por pessoa e uma por sala para a gente de fundo, com busca, 60 por vez e o "Ir". `ondeEstao.ts` refaz a conta a cada

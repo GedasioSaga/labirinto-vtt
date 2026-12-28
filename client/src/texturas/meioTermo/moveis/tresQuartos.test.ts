@@ -112,8 +112,9 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // O plano de arte por tema de 28/11/2026: a placa de pressão, rente no chão (na 3/4 fica como de cima), e o trilho
     // de mina (a onda 2), também rente.
     'placaDePressao', 'trilhoDeMina',
-    // As alavancas de parede (07/12/2026): a alavanca e o painel ficam pendurados na parede, como o quadro de chaves.
-    'alavancaDeParede', 'painelDeAlavancas',
+    // As alavancas de parede (07/12/2026): a alavanca e o painel ficam pendurados na parede, como o quadro de chaves. O quadro de
+    // investigação (28/12/2026) também.
+    'alavancaDeParede', 'painelDeAlavancas', 'quadroDeInvestigacao',
     // O esgoto (08/12/2026): os degraus para o canal e a cisterna descem do chão; a fundura é pintada, nada sobe.
     'degrausParaOCanal', 'cisterna',
     // O lance de degraus (14/12/2026): os quatro degraus são pintados no plano do chão, como os do canal.

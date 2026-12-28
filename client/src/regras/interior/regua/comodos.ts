@@ -54,7 +54,7 @@ const VASOS = um('privada', 'vasoSanitarioModerno', 'caixaSanitaria', 'caixaSani
 const GUARDAR = um(
   'estanteDeLivros', 'prateleiraDeDeposito', 'prateleiraDePotes', 'prateleiraDeGarrafas', 'prateleiraDeFrascos', 'estanteDePocoes', 'estanteDePneus', 'estanteDeAdega',
   'garrafeira', 'garrafeiraB', 'garrafeiraC', 'aparador', 'aparadorDeBaixela', 'guardaRoupa', 'comoda', 'armarioDeFerro', 'armarioDeVestiario', 'armarioVitrine',
-  'gaveteiroDeBoticario', 'armario', 'bau', 'bauDeFerro', 'cofre', 'barril', 'barrisDeitados', 'barrisEmDuasCamadas', 'barrilNoCavalete', 'barrilNoCavaleteNS',
+  'gaveteiroDeBoticario', 'gaveteiroDeArquivo', 'armarioDeEvidencias', 'armario', 'bau', 'bauDeFerro', 'cofre', 'barril', 'barrisDeitados', 'barrisEmDuasCamadas', 'barrilNoCavalete', 'barrilNoCavaleteNS',
   'tonelDeAdega', 'caixa', 'pilhaDeCaixas', 'engradados', 'sacosDeGrao', 'anforasDeBarro', 'feno', 'troncos',
 )
 const MERCADORIAS = um(

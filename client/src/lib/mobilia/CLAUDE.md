@@ -87,7 +87,13 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
   `ids.ts`. O compilador cobra as outras duas: `LUGARES_DE_MATERIAL` (`texturas/meioTermo/materiais.ts`) e
   `texturas/meioTermo/moveis/doIndice/desenhosDaArteNova.ts`. A luz de quem acende mora em `fogoDeCasa.ts` e `lib/luzDoFogo.ts`.
 - `nasceOculta: true` na ficha = a peça nasce com o "Oculto" ligado (`criarMovel` e a troca de Tipo), e a jogadora só a recebe quando o mestre revelar. É a mancha
-  de luminol. A cena do crime (28/12/2026) são os 10 últimos ids; o número do marcador de prova é a versão dele, de 1 a 20.
+  de luminol. A cena do crime (28/12/2026) são os 10 ids de antes da delegacia; o número do marcador de prova é a versão dele, de 1 a 20.
+- A DELEGACIA (28/12/2026, `docs/planos/cidade-viva/lote-M1/LISTA.md`): os 12 últimos ids, com as fichas em `delegacia.ts` (`moveis.ts` só as junta). O próximo
+  lote faz igual: um arquivo por lote. A cela moderna abre pela tabela de `regras/abreEFecha/`; a mesa de escritório é lugar de trabalhar (`lib/vida/jeitos/moveis.ts`).
+- `../detector.ts` é o PÓRTICO DETECTOR: ligado é a versão `ligado` da peça, e `Prop.detector` guarda só o que o mestre mudou (tempo aceso, luz, volume; formato
+  28 do mapa, `lib/doMapFile/formato28.ts`). Quem passou entre os postes é conta de `regras/detectorDeMetais.ts`; a luz e o apito moram em `lib/detector/` e a
+  tela, em `components/detector/DetectorNoMapa.tsx` (no mestre por `doApp/detectorNoEditor.tsx`, na jogadora por `player/main.tsx`). Nada vai pela rede: cada
+  tela decide pelas fichas que ela mostra.
 - As contas do menu estão em `doGrupoDoObjeto/categorias.test.ts`, `lib/toolVariants.test.ts` e `components/Toolbar.test.tsx`.
 
 ## `moveisDeImagem.ts`: móvel que é um PNG pronto do estúdio (20/12/2026)

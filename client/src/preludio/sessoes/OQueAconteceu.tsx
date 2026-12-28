@@ -1,15 +1,18 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { idNovo } from '../../lib/preparo/enciclopedia'
 import { dadosDaSessao, eventoDoAcontecimento } from '../../lib/preparo/sessoes'
 import type { Acontecimento, DadosDaSessao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { useRascunhoAberto } from '../estado/rascunhos'
 import { verNaLinha } from '../tempo/irNaLinha'
+import './anotar.css'
 
 /**
- * "O QUE ACONTECEU" (F4): depois do jogo, uma linha por acontecimento. Um
- * clique leva a linha para a lista de eventos da linha do tempo
- * (`preparo/tempo.json`), com o mesmo id e a campanha da sessão; "Tirar" desfaz.
+ * "O QUE ACONTECEU" (F4): uma linha por acontecimento, durante o jogo (o Anotar
+ * da faixa da sessão, a aba Roteiro ao lado do mapa) ou depois dele, na folha da
+ * sessão: é a mesma lista nos três. Um clique leva a linha para a lista de
+ * eventos da linha do tempo (`preparo/tempo.json`), com o mesmo id e a campanha
+ * da sessão; "Tirar" desfaz.
  * A linha que está na linha do tempo não muda por aqui: a edição dela é da
  * Linha do tempo (E3c, `tempo/LinhaDoTempo.tsx`).
  */
@@ -18,6 +21,7 @@ interface LinhaProps {
   acontecimento: Acontecimento
   naLinhaDoTempo: boolean
   editavel: boolean
+  comVer: boolean
   /** Por que a linha do tempo não aceita mudança agora; `null` = aceita. */
   parado: string | null
   aoMudar: (texto: string) => void
@@ -26,7 +30,7 @@ interface LinhaProps {
   aoTirar: () => Promise<void>
 }
 
-function Linha({ acontecimento, naLinhaDoTempo, editavel, parado, aoMudar, aoApagar, aoLevar, aoTirar }: LinhaProps) {
+function Linha({ acontecimento, naLinhaDoTempo, editavel, comVer, parado, aoMudar, aoApagar, aoLevar, aoTirar }: LinhaProps) {
   const [gravando, setGravando] = useState(false)
   const vazio = acontecimento.texto.trim() === ''
   const agir = (acao: () => Promise<void>) => {
@@ -38,9 +42,11 @@ function Linha({ acontecimento, naLinhaDoTempo, editavel, parado, aoMudar, aoApa
       <li className="pr-aconteceu__linha pr-aconteceu__linha--evento">
         <span className="pr-aconteceu__texto">{acontecimento.texto}</span>
         <span className="pr-aconteceu__selo">Na linha do tempo</span>
-        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" title="Abre a linha do tempo neste evento" onClick={() => verNaLinha(acontecimento.id)}>
-          Ver
-        </button>
+        {comVer && (
+          <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" title="Abre a linha do tempo neste evento" onClick={() => verNaLinha(acontecimento.id)}>
+            Ver
+          </button>
+        )}
         {editavel && (
           <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" disabled={gravando || parado !== null} title={parado ?? 'Tira o evento da linha do tempo; a linha volta a poder mudar.'} onClick={() => agir(aoTirar)}>
             Tirar
@@ -51,12 +57,17 @@ function Linha({ acontecimento, naLinhaDoTempo, editavel, parado, aoMudar, aoApa
   }
   return (
     <li className="pr-aconteceu__linha">
-      <input
+      {/* Na coluna estreita a frase comprida desce para a linha de baixo, em vez de sumir na borda; continua um acontecimento só, sem Enter. */}
+      <textarea
         className="pr-aconteceu__campo"
+        rows={1}
         value={acontecimento.texto}
         aria-label="Acontecimento"
         readOnly={!editavel}
-        onChange={(evento) => aoMudar(evento.target.value)}
+        onChange={(evento) => aoMudar(evento.target.value.replace(/\s*\n\s*/g, ' '))}
+        onKeyDown={(evento) => {
+          if (evento.key === 'Enter') evento.preventDefault()
+        }}
       />
       {editavel && (
         <>
@@ -74,7 +85,28 @@ function Linha({ acontecimento, naLinhaDoTempo, editavel, parado, aoMudar, aoApa
   )
 }
 
-export function OQueAconteceu({ sessao, editavel }: { sessao: Verbete; editavel: boolean }) {
+/** Lê a sessão na loja: a linha que entra quando a tela sai já não tem tela de onde ler. */
+function porNaSessao(sessaoId: string, escrito: string): void {
+  const texto = escrito.trim()
+  if (texto === '') return
+  const linha: Acontecimento = { id: idNovo('ev'), texto }
+  usePreludio.getState().mudarVerbete(sessaoId, (atual) => {
+    const dados = dadosDaSessao(atual)
+    return { ...atual, sessao: { ...dados, aconteceu: [...dados.aconteceu, linha] } }
+  })
+}
+
+interface OQueAconteceuProps {
+  /** Quem chama põe `key={sessao.id}`: a linha pela metade é desta sessão. */
+  sessao: Verbete
+  editavel: boolean
+  /** Abre com o cursor no campo (o Anotar). */
+  focar?: boolean
+  /** Na aba Roteiro, ao lado do mapa: sem o "Ver", que é do Prelúdio. */
+  noLivro?: boolean
+}
+
+export function OQueAconteceu({ sessao, editavel, focar = false, noLivro = false }: OQueAconteceuProps) {
   const mudarVerbete = usePreludio((estado) => estado.mudarVerbete)
   const tempo = usePreludio((estado) => estado.tempo)
   const aviso = usePreludio((estado) => estado.avisoDoTempo)
@@ -82,8 +114,10 @@ export function OQueAconteceu({ sessao, editavel }: { sessao: Verbete; editavel:
   const registrarEvento = usePreludio((estado) => estado.registrarEvento)
   const tirarEvento = usePreludio((estado) => estado.tirarEvento)
   const [nova, setNova] = useState('')
-  useRascunhoAberto(nova.trim() === '' ? null : 'Em "O que aconteceu" há uma linha que ainda não entrou na lista: aperte Enter nela ou apague antes.')
+  // Na aba Roteiro a linha não segura o Prelúdio, que está noutro lugar da tela: ela entra na lista quando a aba sai.
+  useRascunhoAberto(nova.trim() === '' ? null : 'Em "O que aconteceu" há uma linha que ainda não entrou na lista: aperte Enter nela ou apague antes.', noLivro)
   const campoNovo = useRef<HTMLInputElement>(null)
+  const titulo = useId()
   const dados = dadosDaSessao(sessao)
   const eventos = new Set((tempo.tempo?.eventos ?? []).map((evento) => evento.id))
   const parado = tempo.tempo === null ? (tempo.soLeitura ?? 'A linha do tempo ainda não abriu.') : tempo.soLeitura
@@ -93,12 +127,26 @@ export function OQueAconteceu({ sessao, editavel }: { sessao: Verbete; editavel:
     mudarDados((atual) => ({ ...atual, aconteceu: atual.aconteceu.flatMap((linha) => (linha.id === id ? [mudar(linha)].filter((uma): uma is Acontecimento => uma !== null) : [linha])) }))
 
   const acrescentar = () => {
-    const texto = nova.trim()
-    if (texto === '') return
-    mudarDados((atual) => ({ ...atual, aconteceu: [...atual.aconteceu, { id: idNovo('ev'), texto }] }))
+    if (nova.trim() === '') return
+    porNaSessao(sessao.id, nova)
     setNova('')
     campoNovo.current?.focus()
   }
+  // Fechar o painel (ou trocar de aba) com a linha pela metade não a perde: ela entra na lista desta sessão.
+  const pelaMetade = useRef('')
+  useEffect(() => {
+    pelaMetade.current = nova
+  }, [nova])
+  useEffect(
+    () => () => {
+      porNaSessao(sessao.id, pelaMetade.current)
+      pelaMetade.current = ''
+    },
+    [sessao.id],
+  )
+  useEffect(() => {
+    if (focar) campoNovo.current?.focus()
+  }, [focar])
   const aoTeclarNova = (evento: KeyboardEvent<HTMLInputElement>) => {
     if (evento.key !== 'Enter') return
     evento.preventDefault()
@@ -107,9 +155,9 @@ export function OQueAconteceu({ sessao, editavel }: { sessao: Verbete; editavel:
   const levados = dados.aconteceu.filter((linha) => eventos.has(linha.id)).length
 
   return (
-    <section className="pr-aconteceu" aria-labelledby="pr-aconteceu-titulo">
+    <section className="pr-aconteceu" aria-labelledby={titulo}>
       <header className="pr-aconteceu__cabeca">
-        <h3 id="pr-aconteceu-titulo" className="pr-sessao__subtitulo">
+        <h3 id={titulo} className="pr-sessao__subtitulo">
           O que aconteceu
         </h3>
         {dados.aconteceu.length > 0 && (
@@ -118,7 +166,8 @@ export function OQueAconteceu({ sessao, editavel }: { sessao: Verbete; editavel:
           </span>
         )}
       </header>
-      {editavel && <p className="pr-quieto">Depois do jogo, uma linha por acontecimento. Cada uma vira evento da linha do tempo com um clique, ainda sem data: ele espera na bandeja da Linha do tempo da campanha, onde você dá a era e o ano.</p>}
+      {editavel && <p className="pr-quieto">Uma linha por acontecimento: escreva e aperte Enter. Depois, com um clique, cada uma vai para a Linha do tempo da campanha, ainda sem data.</p>}
+      {!editavel && dados.aconteceu.length === 0 && <p className="pr-quieto">Nada anotado nesta sessão.</p>}
       {parado !== null && editavel && (
         <p className="pr-aviso" role="note">
           {parado}
@@ -132,6 +181,7 @@ export function OQueAconteceu({ sessao, editavel }: { sessao: Verbete; editavel:
               acontecimento={linha}
               naLinhaDoTempo={eventos.has(linha.id)}
               editavel={editavel}
+              comVer={!noLivro}
               parado={parado}
               aoMudar={(texto) => mudarLinha(linha.id, (atual) => ({ ...atual, texto }))}
               aoApagar={() => mudarLinha(linha.id, () => null)}
