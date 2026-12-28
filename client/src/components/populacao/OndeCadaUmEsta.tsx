@@ -10,6 +10,7 @@ import type { OndeEsta } from '../../regras/populacao/ondeEsta'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { cenaAbertaDaVida, cenasDaVida } from '../../stores/vidaStore'
 import type { Cidade } from '../../types/populacao'
+import { PEGAR_O_PINCEL } from '../gente/rotulosDaZona'
 import { Botao } from '../grimorio/Botao'
 import { CampoTexto } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
@@ -18,6 +19,7 @@ import { useCidadeQueAindaConta } from './cenaDaqui'
 import './eventos.css'
 import { CenaContadaNoutra } from './EventosDaCidade'
 import { irAteOLugar, useOndeCadaUmEsta } from './ondeEstao'
+import { pegarOPincelZona } from './pegarOPincel'
 import * as O from './rotulosDeOndeEsta'
 
 /** Quantas linhas de cada vez: a vila cheia passa de 200, e a lista se refaz a cada 2 s. */
@@ -71,7 +73,10 @@ function Lista({ cidade }: { cidade: Cidade }) {
   const passa = (l: Linha): boolean => alvo === '' || nomeParaBusca(`${l.nome} ${l.oficio} ${l.agora}`).includes(alvo)
   const achadas = pessoas.filter(passa)
   const salas = gente.filter(passa)
-  if (pessoas.length + gente.length === 0) return contadaNoutra ? <CenaContadaNoutra cidade={cidade} /> : <Nota>{O.NINGUEM_AQUI}</Nota>
+  if (pessoas.length + gente.length === 0) {
+    if (contadaNoutra) return <CenaContadaNoutra cidade={cidade} />
+    return <Nota ir={{ rotulo: PEGAR_O_PINCEL, onClick: () => pegarOPincelZona() }}>{O.NINGUEM_AQUI}</Nota>
+  }
   const buscar = (texto: string): void => {
     setBusca(texto)
     setQuantas(LINHAS_POR_VEZ)

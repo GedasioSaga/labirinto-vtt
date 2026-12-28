@@ -3,6 +3,7 @@ import { tituloOuSemTitulo } from '../../../documentos/naFicha'
 import type { Documento } from '../../../documentos/tipos'
 import { normalizarParaBusca } from '../../../lib/buscaNoLivro'
 import { IconeDoPapel } from '../../documentos/IconeDoPapel'
+import { irParaOMestre } from '../irPara'
 import { Icone } from './DesenhosDoConteudo'
 
 /*
@@ -112,6 +113,9 @@ export function EscolhaDeDocumentoDoBau({ documentos, dentro, noObjeto, poe, bus
           </span>
           <b>A biblioteca Documentos está vazia</b>
           <span>Crie documentos na página Documentos do livro.</span>
+          <button type="button" className="lb-conteudo__link" onClick={irParaOMestre('documentos')}>
+            Ir para Documentos
+          </button>
         </div>
       ) : achados.length === 0 ? (
         <div className="lb-conteudo__escolha-vazia" role="status">

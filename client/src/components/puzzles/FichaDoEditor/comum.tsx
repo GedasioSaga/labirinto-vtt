@@ -1,7 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ItemDoCatalogo } from '../../../lib/acervoDeItens'
 import { CASTIGO_A_CADA_MAX, CASTIGO_A_CADA_MIN, CASTIGO_A_CADA_PADRAO, type Puzzle } from '../../../puzzles/tipos'
 import { CampoLiga } from '../../grimorio/CampoLiga'
+import { abrirNoAcervo, type AoClicar } from '../../livro/irPara'
+import { LinkDoLivro } from '../../livro/LinkDoLivro'
 import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
 import type { PecaDoEditor, PecasDoEditor } from '../pecasDoEditor'
 
@@ -123,6 +125,14 @@ export function NumeroDoCampo({ valor, min, max, rotulo, onChange }: { valor: nu
   )
 }
 
+/** Sair do editor por um "Ir para…": ele fecha junto com a página, então a mudança por salvar pergunta antes, como no Fechar. */
+export const SairDoEditorPara = createContext<(levar: AoClicar) => AoClicar>((levar) => levar)
+
+/** O "Ir para…" de uma frase do editor (`levar` é um dos gestos de `livro/irPara.ts`). */
+export function LinkParaForaDoEditor({ rotulo, levar }: { rotulo: string; levar: AoClicar }) {
+  return <LinkDoLivro rotulo={rotulo} aoClicar={useContext(SairDoEditorPara)(levar)} />
+}
+
 const LIMITE_DA_BUSCA = 8
 
 /**
@@ -167,7 +177,10 @@ export function EscolhaDeItem({ aoEscolher, aoFechar, verbo }: { aoEscolher: (it
         onKeyDown={aoTeclar}
       />
       {itens.length === 0 ? (
-        <p className="lb-field__hint">O acervo de itens está vazio. Crie itens na aba Acervo do livro.</p>
+        <>
+          <p className="lb-field__hint">O acervo de itens está vazio. Crie itens na aba Acervo do livro.</p>
+          <LinkParaForaDoEditor rotulo="Abrir os Itens" levar={abrirNoAcervo('itens')} />
+        </>
       ) : achados.length === 0 ? (
         <p className="lb-field__hint">Nada com esse nome no acervo.</p>
       ) : (

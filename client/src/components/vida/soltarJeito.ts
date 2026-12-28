@@ -1,8 +1,8 @@
 /**
  * SOLTAR UM JEITO NO MAPA (R2.4 da rotina de NPC): o arrasto do acervo dos jeitos (`AcervoDosJeitos.tsx`) termina aqui.
  * Em cima de uma ficha: ela passa para o dia dela já com o jeito (um passo do Ctrl+Z). No chão: nasce um NPC com o jeito
- * ("NPC do nada", `DESENHO.md` §2). Depois, a ficha fica escolhida e o cartão "O dia dele" abre, com o lápis e a atenção
- * à mão, como no protótipo (`app.js`, `darVida`: a página vai para a ficha).
+ * ("NPC do nada", `DESENHO.md` §2). Depois, a ficha fica escolhida e o cartão "Anda e vigia" abre no dia dele, com o lápis e a
+ * atenção à mão, como no protótipo (`app.js`, `darVida`: a página vai para a ficha).
  */
 import { selectionOfItem } from '../../lib/selectionModel'
 import { tokenRadiusFor } from '../../lib/tokenPlacement'
@@ -65,14 +65,14 @@ export function ehFichaDeJogador(token: Token): boolean {
   return personagensAtivos(useAdventureStore.getState()).find((p) => p.id === token.characterId)?.tipo === 'jogador'
 }
 
-/** A ficha fica escolhida e o cartão "O dia dele" abre na ficha. */
+/** A ficha fica escolhida e o cartão "Anda e vigia" abre: com vida, a linha aberta é O dia dele. */
 export function mostrarODiaDela(tokenId: string): void {
   useMapStore.getState().setSelection(selectionOfItem({ kind: 'token', id: tokenId }))
   useLivroDoMestreStore.getState().abrirPagina('ficha')
   // A seleção nova faz o livro abrir a Ficha DEPOIS da renderização (`useFichaAFrente`), e o `abrirPagina` fecha a
   // sub-ficha: o cartão abre na volta seguinte do laço, depois desse efeito.
   window.setTimeout(() => {
-    if (useMapStore.getState().map.tokens.some((t) => t.id === tokenId)) useLivroDoMestreStore.getState().abrirSubFicha(tokenId, 'dia')
+    if (useMapStore.getState().map.tokens.some((t) => t.id === tokenId)) useLivroDoMestreStore.getState().abrirSubFicha(tokenId, 'anda')
   }, 0)
 }
 

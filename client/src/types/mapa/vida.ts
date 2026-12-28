@@ -117,7 +117,7 @@ export type EstranhaQuem = (typeof ESTRANHA_QUEM)[number]
  * (`fica` no recorte, `lib/nevoa/pacoteDoRecorte.ts`).
  */
 export interface VidaDaCena {
-  /** A linha "Ruído do mestre" da Cena. */
+  /** "NPCs reagem nesta cena", da ficha Ruído da página Mesa. */
   ruido?: ModoDoBarulho
   /** A sala secreta segura o som até o mestre clicar em "Deixar ouvirem". */
   secretaSegura?: boolean

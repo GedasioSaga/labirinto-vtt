@@ -25,6 +25,7 @@ import { Nota } from '../grimorio/Nota'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
 import { DICA_DO_FALO } from './pessoa/rotulosDaPessoa'
 import './eventos.css'
+import { pegarOPincelZona } from './pegarOPincel'
 import * as R from './rotulosDaPopulacao'
 import { nomesDosEventos } from './rotulosDosEventos'
 
@@ -51,7 +52,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
         {R.NESTA_CENA}
       </h4>
       {areas.length === 0 ? (
-        <Nota>{R.NENHUMA_SALA_NESTA_CENA}</Nota>
+        <Nota ir={{ rotulo: R.PINTAR_COM_ESTA_ZONA, onClick: () => pegarOPincelZona(zona.id) }}>{R.NENHUMA_SALA_NESTA_CENA}</Nota>
       ) : (
         <>
           <ul className="pop-salas" aria-label={R.salasDaZonaNestaCena(zona.nome)}>

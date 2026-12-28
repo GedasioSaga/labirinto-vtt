@@ -11,7 +11,8 @@ import { castigoPadrao, puzzleAbrePorta, TEXTO_DO_CASTIGO_PADRAO } from '../../.
 import { DOCUMENTOS_DO_DESFECHO_MAX, PV_DO_CASTIGO_MAX, TEXTO_DO_CASTIGO_MAX, TEXTO_DO_PUZZLE_MAX, type CastigoDoPuzzle, type DesfechoDoPuzzle, type TipoDeCastigo } from '../../../puzzles/tipos'
 import { BIBLIOTECA_DE_DOCUMENTOS_VAZIA, DOCUMENTO_APAGADO_DA_BIBLIOTECA, EscolhaDeDocumento, tituloNaBiblioteca, useBibliotecaDeDocumentos } from '../../documentos/EscolhaDeDocumento'
 import { quandoCastiga } from '../quandoCastiga'
-import { EscolhaDeItem, NumeroDoCampo, Secao, type PropsDaSecao } from './comum'
+import { irParaOMestre } from '../../livro/irPara'
+import { EscolhaDeItem, LinkParaForaDoEditor, NumeroDoCampo, Secao, type PropsDaSecao } from './comum'
 import '../../livro/conteudoDoObjeto.css'
 
 const TIPOS_DA_DICA: readonly { valor: 'texto' | 'documento'; rotulo: string }[] = [
@@ -46,11 +47,21 @@ export function SecaoDica({ puzzle, mudar }: PropsDaSecao) {
   )
 }
 
+/** Sem documento nenhum não há o que escolher: a frase, e o botão que leva aonde eles se criam. */
+function BibliotecaVazia() {
+  return (
+    <>
+      <p className="pze-nota">{BIBLIOTECA_DE_DOCUMENTOS_VAZIA}</p>
+      <LinkParaForaDoEditor rotulo="Ir para Documentos" levar={irParaOMestre('documentos')} />
+    </>
+  )
+}
+
 /** A dica num documento da biblioteca: quem já o leu vê "Ler" na tela do puzzle; quem não leu, só que ela existe. */
 function DicaNumDocumento({ docId, aoEscolher }: { docId: string | null; aoEscolher: (docId: string) => void }) {
   const documentos = useBibliotecaDeDocumentos()
   const apagado = docId !== null && tituloNaBiblioteca(documentos, docId) === null
-  if (documentos.length === 0 && docId === null) return <p className="pze-nota">{BIBLIOTECA_DE_DOCUMENTOS_VAZIA}</p>
+  if (documentos.length === 0 && docId === null) return <BibliotecaVazia />
   return (
     <>
       <label className="gr-campo">
@@ -202,7 +213,7 @@ function DocumentosDoDesfecho({ docIds, mudar }: { docIds: readonly string[]; mu
         </ul>
       )}
       {documentos.length === 0 ? (
-        <p className="pze-nota">{BIBLIOTECA_DE_DOCUMENTOS_VAZIA}</p>
+        <BibliotecaVazia />
       ) : (
         docIds.length < DOCUMENTOS_DO_DESFECHO_MAX && (
           <EscolhaDeDocumento

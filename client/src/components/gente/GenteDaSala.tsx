@@ -15,7 +15,10 @@ import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Cidade } from '../../types/populacao'
+import { irParaOMestre } from '../livro/irPara'
+import { LinkDoLivro } from '../livro/LinkDoLivro'
 import { cidadeQueRecebe, levarParaAPopulacao } from '../populacao/levarParaAPopulacao'
+import { pegarOPincelZona } from '../populacao/pegarOPincel'
 import * as P from '../populacao/rotulosDaPopulacao'
 import * as Z from './rotulosDaZona'
 import './gente.css'
@@ -37,6 +40,7 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
     return (
       <div className="lb-gente">
         <p className="lb-field__hint">{Z.SALA_SEM_GENTE}</p>
+        <LinkDoLivro rotulo={Z.PEGAR_O_PINCEL} aoClicar={() => pegarOPincelZona()} />
       </div>
     )
   }
@@ -54,6 +58,7 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
         <button type="button" className="lb-btn lb-btn--block" aria-describedby={dicaId} disabled={cidade === undefined} onClick={() => cidade !== undefined && levarParaAPopulacao(area.id, cidade.id)}>
           {P.LEVAR}
         </button>
+        {cidade === undefined && <LinkDoLivro rotulo={Z.IR_PARA_POPULACAO} aoClicar={irParaOMestre('populacao')} />}
       </div>
     )
   }

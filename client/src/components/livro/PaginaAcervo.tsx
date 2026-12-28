@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAcervoDePuzzlesStore } from '../../stores/acervoDePuzzlesStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
@@ -58,6 +58,13 @@ export function PaginaAcervo({ tokens, itens, puzzles, jeitos, comFichas = false
     setPuzzlesVistos(pedidosDosPuzzles)
     setParte('puzzles')
   }
+  // "Abrir os Itens" e "Abrir os Jeitos", das frases que só davam o endereço.
+  const pedida = useLivroDoMestreStore((estado) => estado.parteDoAcervo)
+  useEffect(() => {
+    if (pedida === null) return
+    if ((pedida === 'itens' ? itens : jeitos) !== undefined) setParte(pedida)
+    useLivroDoMestreStore.getState().parteAtendida()
+  }, [pedida, itens, jeitos])
   const paginaAberta = useLivroDoMestreStore((estado) => estado.pagina === 'acervo')
   return (
     <>
