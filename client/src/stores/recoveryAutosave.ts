@@ -11,7 +11,9 @@ import { rpgDe, type PastaAberta } from '../lib/pastasDeMapas'
 import type { AventuraNaCopia, PendingRecoveryCopy, RecoveryCopy } from '../lib/recoveryCopy'
 import type { BatalhaSalva } from '../lib/batalha/batalhaSalva'
 import { comFichasGuardadas, withStoredTokens, type StoredToken } from '../lib/storedTokens'
+import { mapaComPassos } from '../lib/trocas/remendo'
 import type { MapData } from '../types/map'
+import { fichasDoLobby, SEM_TROCAS, type TrocasDepoisDaCopia } from './trocasAbertas'
 
 /**
  * SALVAMENTO AUTOMÁTICO da cópia de recuperação.
@@ -312,6 +314,11 @@ function warnScenesLeftBehind(count: number): void {
  * O boneco que estava guardado (`guardadas`) fica fora da conta: a ficha pode
  * ter mudado com ele fora, e a mochila dele a desfaria.
  *
+ * CAMPANHA DO LOBBY (27/12/2026): a ficha vai ao disco sozinha, em 1 s, e a
+ * cópia é de até 10 s antes. A ficha do disco vence o boneco da cópia, e as
+ * trocas que a cópia não viu (`trocasDepois`, `trocasDepoisDaCopia` em
+ * produção) entram nas cenas dela: a compra não se perde nem volta em dobro.
+ *
  * BATALHA (Fase 2, item 3): a da cópia volta logo depois de a mesa reabrir,
  * em geral antes de a leitura do `batalha-em-andamento.json` terminar; a
  * batalha salva vale a da memória, e o "Retomar" da do disco (o último Salvar,
@@ -323,9 +330,10 @@ export async function restoreRecoveryCopy(
   lida: RecoveryCopy,
   openFile: (path: string) => Promise<OpenedMapFile>,
   pastaDoArquivo: (path: string) => Promise<PastaAberta | null> = async () => null,
+  trocasDepois: (copy: RecoveryCopy) => Promise<TrocasDepoisDaCopia> = async () => SEM_TROCAS,
 ): Promise<string | null> {
   // A cópia entra na memória por fora do `open`: passa pela mesma porta (VISUAL NOVO EM TODOS OS MAPAS, 23/12/2026).
-  const copy = copiaComVisual(lida)
+  const copy = comTrocas(copiaComVisual(lida), await trocasDepois(lida))
   const origem =
     copy.aventura === undefined ? await reopenFromFile(copy, openFile, pastaDoArquivo) : await reopenWithAdventure(copy, copy.aventura, openFile, pastaDoArquivo)
   if (copy.batalha !== undefined) retomarBatalhaDaCopia(copy.batalha)
@@ -333,9 +341,19 @@ export async function restoreRecoveryCopy(
   // As fichas da pasta voltam antes do acerto das mochilas: é com elas que os bonecos recuperados são comparados.
   if (copy.pasta !== undefined) useAdventureStore.getState().reporRpgDaPasta(copy.pasta.pastaId, copy.pasta.rpg)
   const guardadas = new Set(copy.guardadas)
-  const semGuardadas = [copy.map, ...Object.values(copy.scenes)].map((map): MapData => ({ ...map, tokens: map.tokens.filter((token) => !guardadas.has(token.id)) }))
+  const doLobby = fichasDoLobby(useAdventureStore.getState())
+  const semGuardadas = [copy.map, ...Object.values(copy.scenes)].map(
+    (map): MapData => ({ ...map, tokens: map.tokens.filter((token) => !guardadas.has(token.id) && (token.characterId === null || !doLobby.has(token.characterId))) }),
+  )
   acertarMochilasRecuperadas(semGuardadas, copy.mochilaNaFicha === true)
   return origem
+}
+
+/** A cópia com o que foi comprado, pego ou aberto depois dela. */
+function comTrocas(copy: RecoveryCopy, { aberta, cenas }: TrocasDepoisDaCopia): RecoveryCopy {
+  if (aberta.length === 0 && cenas.size === 0) return copy
+  const scenes = Object.fromEntries(Object.entries(copy.scenes).map(([sceneId, map]) => [sceneId, mapaComPassos(map, cenas.get(sceneId) ?? [])]))
+  return { ...copy, map: mapaComPassos(copy.map, aberta), scenes }
 }
 
 export function startRecoveryAutosave(options: RecoveryAutosaveOptions): RecoveryAutosave {

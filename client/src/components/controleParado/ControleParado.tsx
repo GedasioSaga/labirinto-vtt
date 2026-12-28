@@ -21,7 +21,10 @@ export interface ControleParadoProps {
 export function ControleParado({ children, botao, aoResolver, controle, id }: ControleParadoProps) {
   const resolver = () => {
     aoResolver()
-    requestAnimationFrame(() => controle.current?.querySelector<HTMLElement>('[aria-checked="true"], input')?.focus())
+    requestAnimationFrame(() => {
+      const escolha = controle.current?.querySelector<HTMLElement>('[aria-checked="true"], input') ?? controle.current?.querySelector('select')
+      escolha?.focus()
+    })
   }
   return (
     <div className="lb-parado">

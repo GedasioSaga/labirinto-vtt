@@ -3,6 +3,7 @@ import { AREA_TRIGGER_LABELS } from '../../lib/areaTriggers'
 import { AreaTriggerControls, type AreaTriggerControlsProps } from '../AreaTriggerControls'
 import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
+import { InteriorDasParedes } from '../interior/InteriorDasParedes'
 import { ItemTransformControls, type ItemTransformControlsProps } from '../ItemTransformControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import './fichaDoItem.css'
@@ -14,7 +15,8 @@ import './fichaDoItem.css'
  * Espessura do contorno, Cantos, Suavizar e "Criar parede na borda", como no
  * protótipo — e as fichas "Trava" (Travado e Oculto para jogadores; aberta,
  * gestos de mesa, como o "No mapa" do objeto) e "Gatilho" (o gatilho da área
- * e o Mostrar aos jogadores). A ferramenta Região segue com os blocos soltos.
+ * e o Mostrar aos jogadores); na região que fica numa casa feita só de paredes,
+ * também "Interior" (27/12/2026). A ferramenta Região segue com os blocos soltos.
  * Os controles e os handlers são os de antes.
  */
 
@@ -28,6 +30,8 @@ export interface FichaDaRegiaoProps {
   trava?: ItemTransformControlsProps
   /** O gatilho da área. */
   gatilho?: AreaTriggerControlsProps
+  /** A região selecionada: numa casa feita só de paredes, ganha a ficha Interior. */
+  regiaoId?: string
 }
 
 /** O que pesa na trava, numa palavra: oculta antes de travada. */
@@ -40,13 +44,13 @@ function FichaDaRegiaoLembrada(props: Omit<FichaLembradaProps, 'prefixo'>) {
   return <FichaLembrada prefixo={PREFIXO_LEMBRADO} {...props} />
 }
 
-export function FichaDaRegiao({ aparencia, trava, gatilho }: FichaDaRegiaoProps) {
+export function FichaDaRegiao({ aparencia, trava, gatilho, regiaoId }: FichaDaRegiaoProps) {
   return (
     <section className="lb-ficha-da-regiao">
       {/* O título dos blocos de antes, só para o leitor de tela: a cabeça já diz o tipo. */}
       <h2 className="gr-sr">Região</h2>
       {aparencia !== undefined && <Essencial>{aparencia}</Essencial>}
-      {(trava !== undefined || gatilho !== undefined) && (
+      {(trava !== undefined || gatilho !== undefined || regiaoId !== undefined) && (
         <Fichas>
           {trava !== undefined && (
             <FichaDaRegiaoLembrada id="trava" titulo="Trava" icone="cadeado" padrao resumo={resumoDaTrava(trava)}>
@@ -64,6 +68,7 @@ export function FichaDaRegiao({ aparencia, trava, gatilho }: FichaDaRegiaoProps)
               <AreaTriggerControls {...gatilho} />
             </FichaDaRegiaoLembrada>
           )}
+          {regiaoId !== undefined && <InteriorDasParedes clique={{ regiao: regiaoId }} prefixo={PREFIXO_LEMBRADO} />}
         </Fichas>
       )}
     </section>

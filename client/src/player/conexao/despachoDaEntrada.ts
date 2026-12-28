@@ -1,4 +1,5 @@
 /** O leitor das mensagens do mestre sobre a entrada na sala (boas-vindas, espera) e a troca de cena. Saiu do switch de `despacharMensagem` em `createPlayerConnection`. */
+import { estouNaPeca } from '../estadoDoCassino'
 import { esquecerDeixadas } from '../estadoDoJogoDeMesa'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { isRoomName } from '../../net/protocol'
@@ -159,10 +160,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
         // antes de ela puxar. O convite que ela ainda não aceitou não é uma peça aberta.
         {
           const cassino = ctx.state.cassino
-          if (cassino !== undefined && !cassino.perguntando) {
-            const { sessao, vez, convite: { pinId, tokenId } } = cassino
-            ctx.enviarCassino({ type: 'cassino.voltar', sessao, vez, pinId, tokenId })
-          }
+          if (cassino !== undefined && !cassino.perguntando) ctx.enviarCassino(estouNaPeca(cassino))
         }
         return
       case 'lobby.waiting':
@@ -247,6 +245,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
           travel: undefined,
           volante: undefined,
           noise: undefined,
+          ecos: undefined,
           secretCheck: undefined,
           secretCheckNotice: undefined,
           playerLasers: undefined,
@@ -304,7 +303,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
         // As marcas de "me avise" também: o id do pino era de lá. E o caminho
         // de um colega e a lista da régua (os pontos eram do mapa de lá).
         // O cartão que o mestre mostrou era da cena de antes: fecha junto.
-        ctx.setState({ shownPin: undefined, doorRequest: undefined, hazardNotice: undefined, noise: undefined, mapPeers: undefined, mapShare: undefined, lockAnswer: undefined, markPlace: undefined, sceneEpoch: ctx.state.sceneEpoch + 1, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
+        ctx.setState({ shownPin: undefined, doorRequest: undefined, hazardNotice: undefined, noise: undefined, ecos: undefined, mapPeers: undefined, mapShare: undefined, lockAnswer: undefined, markPlace: undefined, sceneEpoch: ctx.state.sceneEpoch + 1, ...ctx.NO_PASSAGE_WATCH, ...NO_ROUTE })
         {
           // TEXTO DE CHEGADA: o da cena nova, ou nenhum — o cartão da cena de
           // antes não fica aberto por cima de outro lugar.

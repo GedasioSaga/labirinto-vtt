@@ -3,6 +3,7 @@ import { Fichas } from '../grimorio/Ficha'
 import { WallStyleControls, type WallStyleControlsProps } from '../WallStyleControls'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { alturaDaParede } from '../../regras/sombra/alturas'
+import { InteriorDasParedes } from '../interior/InteriorDasParedes'
 import type { Wall } from '../../types/map'
 import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import './fichaDoItem.css'
@@ -13,7 +14,8 @@ import './fichaDoItem.css'
  * essencial — Cor da parede, Espessura, Ajuste fino e o Avançado com "Ponta e
  * canto" — e as fichas recolhidas "O que a parede deixa" (Janela, Deixa passar,
  * Deixa ver) e "Tipo" (Parede interna; a de pedra não tem, porque o desenho
- * dela não muda com isso). "Virar porta" mora no "Mais ações" da
+ * dela não muda com isso) e, na parede de uma casa feita só de paredes, "Interior"
+ * (`InteriorDasParedes`, 27/12/2026). "Virar porta" mora no "Mais ações" da
  * cabeça (`virarPortaAction`). Os controles e os handlers são os de
  * `WallStyleControls`, que segue inteiro na ferramenta Parede e na ficha
  * "Parede em volta" da porta. Parede presa a um desenho não chega aqui: o
@@ -67,6 +69,7 @@ export function FichaDaParede({ estilo, parede }: FichaDaParedeProps) {
             <AlturaDaSombra alvo={{ tipo: 'parede', id: parede.id }} valor={parede.alturaDaSombra} doTipo={alturaDaParede({ thickness: parede.thickness })} />
           </FichaDaParedeLembrada>
         )}
+        <InteriorDasParedes key={parede.id} clique={{ parede: parede.id }} prefixo={PREFIXO_LEMBRADO} />
       </Fichas>
     </section>
   )

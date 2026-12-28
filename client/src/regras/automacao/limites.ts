@@ -52,8 +52,8 @@ export function novaAutomacao(): AutomacaoDoAcionavel {
 }
 
 /** Corta a frase no teto sem deixar meio emoji no fim. */
-export function cortarFrase(frase: string): string {
-  if (frase.length <= FRASE_DA_AUTOMACAO_MAX) return frase
-  const ultima = frase.charCodeAt(FRASE_DA_AUTOMACAO_MAX - 1)
-  return frase.slice(0, ultima >= 0xd800 && ultima <= 0xdbff ? FRASE_DA_AUTOMACAO_MAX - 1 : FRASE_DA_AUTOMACAO_MAX)
+export function cortarFrase(frase: string, teto: number = FRASE_DA_AUTOMACAO_MAX): string {
+  if (frase.length <= teto) return frase
+  const ultima = frase.charCodeAt(teto - 1)
+  return frase.slice(0, ultima >= 0xd800 && ultima <= 0xdbff ? teto - 1 : teto)
 }

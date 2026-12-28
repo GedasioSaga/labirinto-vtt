@@ -17,6 +17,7 @@ import type { HostMapSource, HostResult, HostSession, ToqueDaAutomacao } from '.
 import type { PedidoDeSomAoVivo, RedeDosSons } from '../ponteDosSons'
 import type { ParteDosSons } from '../../lib/sons/biblioteca'
 import type { FonteDeSomNaRede } from '../protocol'
+import type { EcoNaPonte, PedidoDeEco } from './ecoNaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
 /**
@@ -45,6 +46,8 @@ export function pedidoDoSomDoAviso(som: SomDoAviso): PedidoDeSomAoVivo {
 /** O que uma rodada da lista (a de agora, um passo com atraso, uma volta da esteira) deixa para a sala. */
 export interface RodadaDaAutomacao {
   avisos: readonly AvisoDaAutomacao[]
+  /** O ECO DO MECANISMO: o que esta rodada moveu faz barulho. Ausente = sem eco, ou nada mudou no mapa. */
+  eco?: PedidoDeEco
 }
 
 /** O que o mestre lê antes do Deixar. */
@@ -75,6 +78,7 @@ export interface ContextoDaAutomacaoNaPonte {
   tocarSom: RedeDosSons['tocarSomAoVivo']
   /** O relógio que a lista mexeu, a quem vê (`cronometroNaPonte.ts`; na Visão de jogador a lista do teste não passa pela store). */
   avisarCronometros: () => void
+  ecoDaPonte: EcoNaPonte
 }
 
 /** Quanto o aviso "mudou na hora" fica, com o Desfazer (o mesmo do mundo que muda). */
@@ -87,7 +91,7 @@ const mudaram = (n: number) => (n === 1 ? '1 coisa mudou' : `${n} coisas mudaram
 const mudam = (n: number) => (n === 1 ? '1 coisa muda' : `${n} coisas mudam`)
 
 export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
-  const { deps, toastSink, lerSessao, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom, avisarCronometros } = ctx
+  const { deps, toastSink, lerSessao, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom, avisarCronometros, ecoDaPonte } = ctx
   /** Os pedidos à espera do mestre, um por acionável: chave → id da linha na caixa. */
   const abertos = new Map<string, string>()
 
@@ -96,7 +100,9 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
 
   /** A entrega de cada rodada: a tela nova a todos e cada frase e cada som só a quem o aviso vai. */
   const entregar = (quemTocou: string | null) => (rodada: RodadaDaAutomacao) => {
+    const eco = ecoDaPonte.preparar(rodada.eco ?? null)
     broadcastNow()
+    eco.soltar()
     avisarCronometros()
     const sessao = lerSessao()
     if (sessao === null) return
@@ -111,8 +117,10 @@ export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
   }
 
   const aplicar = (toque: ToqueDaAutomacao, naHora: boolean) => {
+    const eco = ecoDaPonte.pedidoDe(toque.origem, toque.sceneId)
     const feita = deps.rodarAutomacao?.(toque, fichasDosJogadores(), entregar(toque.playerId)) ?? null
     if (feita === null) return
+    ecoDaPonte.frase({ playerId: toque.playerId }, eco)
     const onde = toque.sceneName === undefined ? '' : ` (${toque.sceneName})`
     const texto = naHora
       ? `${toque.playerName} acionou ${feita.nome}${onde}: ${mudaram(feita.quantas)} na hora.`

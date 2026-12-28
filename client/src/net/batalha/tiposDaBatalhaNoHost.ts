@@ -24,6 +24,7 @@ import type {
   BatalhaInvocarMessage,
   BatalhaMiraMessage,
   MiraNaMesaNoFio,
+  MiraNaTelaDoMestre,
   BatalhaPassarMessage,
   BatalhaPassivaMessage,
   BatalhaReagirMessage,
@@ -198,6 +199,6 @@ export interface BatalhaNoHost {
   miraDoMestre(mira: MiraNaMesaNoFio | null): boolean
   /** Fase D: o que mudou nas miras de cada tela: a nova, a virada e o `off` da que sumiu (a vez passou, a ficha saiu da tela). */
   mirasNaMesa(conexoes: readonly ConexaoNaBatalha[]): SaidaDaBatalha[]
-  /** Fase D: as miras dos jogadores para a tela do mestre (ele vê todas as fichas); a mesma lista enquanto nada muda. */
-  mirasDosJogadores(): readonly MiraNaMesaNoFio[]
+  /** Fase D: as miras dos jogadores para a tela do mestre (ele vê todas as fichas), com os marcados; a mesma lista enquanto nada muda. */
+  mirasDosJogadores(): readonly MiraNaTelaDoMestre[]
 }

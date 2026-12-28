@@ -79,7 +79,7 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
         <>
           <fieldset className="lb-minigame__grupo">
             <legend className="lb-label">Quanto a casa leva</legend>
-            <Pastilhas rotulo="Quanto a casa leva" opcoes={NIVEIS} classe="lb-seg--grid" valor={nivel} onChange={(novo) => mudar({ nivel: novo })} />
+            <Pastilhas rotulo="Quanto a casa leva" opcoes={NIVEIS} classe="lb-seg--pairs" valor={nivel} onChange={(novo) => mudar({ nivel: novo })} />
             {ehMaquina(peca) ? (
               <>
                 <span className="lb-label">
@@ -106,7 +106,7 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
         </>
       )}
       <QuemJoga pinId={pinId} ehKeno={peca === 'keno'} />
-      <FichasDaCena />
+      <FichasDaCena comPote={peca !== 'keno'} />
     </>
   )
 }
@@ -219,8 +219,8 @@ function QuemJoga({ pinId, ehKeno }: { pinId: string; ehKeno: boolean }) {
   )
 }
 
-/** As fichas valem para a cena inteira: mudar aqui muda em todas as máquinas dela. */
-function FichasDaCena() {
+/** As fichas valem para a cena inteira: mudar aqui muda em todas as máquinas dela. `comPote`: o keno não junta nem paga o prêmio da mesa. */
+function FichasDaCena({ comPote }: { comPote: boolean }) {
   const cassino = useMapStore((s) => s.map.cassino)
   const tokens = useMapStore((s) => s.map.tokens)
   const { ajustarCassino } = useMapStore.getState()
@@ -249,7 +249,7 @@ function FichasDaCena() {
           <NumeroComPassos rotulo="1 moeda vale" valor={cotacaoDe(cassino)} faixa={COTACAO} passo={1} mostrar={(n) => (n === 1 ? '1 ficha' : `${numero(n)} fichas`)} onChange={(cotacao) => ajustarCassino({ cotacao })} />
         )}
       </div>
-      <span className="lb-label">A mesa já juntou {numero(pote)} para o prêmio grande.</span>
+      {comPote && <span className="lb-label">A mesa já juntou {numero(pote)} para o prêmio grande.</span>}
       {contas.size === 0 ? <span className="lb-label">Nenhum personagem nesta cena ainda.</span> : [...contas.values()].map((conta) => <LinhaDaConta key={conta.de} conta={conta} />)}
     </fieldset>
   )

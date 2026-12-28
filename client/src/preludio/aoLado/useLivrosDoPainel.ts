@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { LARGURA_PADRAO } from '../../lib/larguraDaPagina'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
+import { usePainelAoLado } from './estado'
 import { livrosAoAbrir, livrosAoReabrir, type LivrosAbertos, type Vao } from './medidas'
 
 interface LivroDaDireita {
@@ -22,6 +23,11 @@ function medirVao(painel: HTMLElement): Vao {
  * espremido (1366 de largura), e voltam como estavam quando ele fecha, como na
  * mesa da batalha. O livro que o mestre abriu ou fechou nesse meio tempo fica
  * como ele deixou; se uma batalha começou ou acabou, quem manda nos livros é ela.
+ *
+ * Tudo se mede e se decide ANTES de o React desenhar, e o painel e os livros
+ * mudam num desenho só (27/12/2026, R03). Medir com a tela já mexida, ou mexer
+ * nos livros um desenho depois, obrigava o navegador a refazer duas vezes no
+ * mesmo clique o estilo do quadro inteiro, que passa de 7 mil elementos.
  */
 export function useLivrosDoPainel(painel: RefObject<HTMLElement | null>, aberto: boolean, direita: LivroDaDireita, emBatalha: boolean): void {
   const esquerdoAberto = useLivroDoMestreStore((livro) => !livro.recolhido)
@@ -34,15 +40,23 @@ export function useLivrosDoPainel(painel: RefObject<HTMLElement | null>, aberto:
     if (livros.direito !== agora.current.direito) agora.current.abrirDireito(livros.direito)
   }
 
-  useLayoutEffect(() => {
-    if (aberto) {
-      if (painel.current === null || visita.current !== null) return
+  /** O estado do painel (`aberto`) que já foi tratado: o aviso da loja chega antes, e o efeito só cuida do que ele não viu. */
+  const tratado = useRef<boolean | null>(null)
+  const trocar = (abriu: boolean) => {
+    const no = painel.current
+    if (no === null || tratado.current === abriu) return
+    tratado.current = abriu
+    if (abriu) {
+      // Vale a largura de agora, e não a que ele guardou ao fechar.
+      no.style.width = ''
       const antes: LivrosAbertos = { esquerdo: agora.current.esquerdo, direito: agora.current.direito }
-      const postos = livrosAoAbrir(medirVao(painel.current), antes)
+      const postos = livrosAoAbrir(medirVao(no), antes)
       visita.current = { antes, postos, emBatalha: agora.current.emBatalha }
       por(postos)
       return
     }
+    // Fechado, o painel guarda a largura que tinha: os livros voltam, e com outra largura o texto quebraria diferente e a rolagem se perderia.
+    no.style.width = `${no.offsetWidth}px`
     const ultima = visita.current
     visita.current = null
     if (ultima === null || ultima.emBatalha !== agora.current.emBatalha) return
@@ -50,7 +64,10 @@ export function useLivrosDoPainel(painel: RefObject<HTMLElement | null>, aberto:
       esquerdo: agora.current.esquerdo === ultima.postos.esquerdo ? ultima.antes.esquerdo : agora.current.esquerdo,
       direito: agora.current.direito === ultima.postos.direito ? ultima.antes.direito : agora.current.direito,
     })
-  }, [aberto, painel])
+  }
+  useLayoutEffect(() => usePainelAoLado.subscribe((loja) => trocar(loja.aberto)), [painel])
+  // Na primeira abertura o painel ainda não existia quando a loja avisou.
+  useLayoutEffect(() => trocar(aberto), [aberto, painel])
 
   // Com o painel aberto, o mestre abriu um livro: se o mapa some, é o outro que sai.
   const ultimos = useRef<LivrosAbertos>({ esquerdo: esquerdoAberto, direito: direita.aberto })

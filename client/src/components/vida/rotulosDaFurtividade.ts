@@ -112,6 +112,6 @@ export function recusaDaPedra(porque: RecusaDaPedra, casas: number, faltaS: numb
 /** Por que os jogadores não veem a Furtividade (ou só parte dela) nesta cena; `null` = está tudo certo. */
 export function porQueNinguemVe(fichasDeJogadorNaCena: number, guardasNaCena: number): string | null {
   if (fichasDeJogadorNaCena === 0) return 'Ninguém está vendo ainda: nenhum jogador na mesa tem ficha nesta cena. Para testar, abra a Visão de jogador.'
-  if (guardasNaCena === 0) return 'Sem guarda nesta cena: os jogadores veem o anel, a pedra e a lanterna, mas ninguém escuta nem procura. Para ter um guarda, abra a ficha de um NPC e escolha o jeito Guarda.'
+  if (guardasNaCena === 0) return 'Sem guarda nesta cena: os jogadores veem o anel, a pedra e a lanterna, mas ninguém escuta nem procura. Para ter um guarda, solte o jeito Guarda num NPC.'
   return null
 }

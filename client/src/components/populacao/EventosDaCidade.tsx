@@ -8,8 +8,6 @@ import { EVENTOS_DE_UM_BOTAO, type EventoDeUmBotao, eventoDaTela, eventoLigado, 
 import { cidadeDosEventos } from '../../regras/populacao/eventosNaCena'
 import { zonaDasCasas } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
-import { useFerramentaDaZona } from '../../stores/ferramentaDaZona'
-import { useMapStore } from '../../stores/mapStore'
 import { usePausaDosNpcsStore } from '../../stores/pausaDosNpcsStore'
 import { cenaAbertaDaVida, MAPA_SOLTO, useVidaStore } from '../../stores/vidaStore'
 import { BANCAS_DA_FEIRA, type Cidade, EVENTOS_DA_CIDADE_PADRAO, type UsoDaZona, type Zona } from '../../types/populacao'
@@ -23,6 +21,7 @@ import { FichaDaPagina } from '../livro/FichaDaPagina'
 import { useCenaDaqui, useCidadeQueAindaConta } from './cenaDaqui'
 import { efeitoDaFeira, efeitoDaFesta, efeitoDoToque } from './efeitoDosEventos'
 import './eventos.css'
+import { pegarOPincelZona } from './pegarOPincel'
 import * as E from './rotulosDosEventos'
 
 export function EventosDaCidade({ cidade }: { cidade: Cidade }) {
@@ -89,13 +88,9 @@ function CriarZona({ cidade, nome, uso }: { cidade: Cidade; nome: string; uso: U
 
 /** Falta uma sala desta cena na zona: põe o pincel na mão, já com ela escolhida. */
 function PintarASala({ zona, texto }: { zona: Zona; texto: string }) {
-  const pintar = (): void => {
-    useFerramentaDaZona.getState().escolherZona(zona.id)
-    useMapStore.getState().setActiveTool('zona')
-  }
   return (
     <Falta texto={texto}>
-      <Botao variante="latao" tamanho="p" onClick={pintar}>
+      <Botao variante="latao" tamanho="p" onClick={() => pegarOPincelZona(zona.id)}>
         {E.PINTAR_COM_O_PINCEL}
       </Botao>
     </Falta>

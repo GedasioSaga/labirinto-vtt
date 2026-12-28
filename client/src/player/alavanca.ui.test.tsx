@@ -57,6 +57,8 @@ describe('telas da alavanca', () => {
     if (achado === undefined) throw new Error(`sem botão "${texto}" em: ${container.textContent ?? ''}`)
     return achado
   }
+  // São dois "Acionar agora": o de "Ao acionar", no alto desde 27/12/2026, testa a lista de eventos; o de "Liga a" aciona a porta ligada.
+  const acionarDaPorta = (): HTMLButtonElement[] => botoes().filter((b) => b.textContent === 'Acionar agora' && b.closest('.lb-ao-acionar__agora') === null)
   const lista = (): HTMLSelectElement => {
     const achada = container.querySelector('select')
     if (achada === null) throw new Error('sem lista')
@@ -101,7 +103,8 @@ describe('telas da alavanca', () => {
     const onPull = vi.fn()
     act(() => root.render(<FichaDoPino {...painel({ value: 'p1', options: [{ id: 'p1', label: 'Porta 1' }], onChange, onPull, pullBlocked: null })} />))
     expect(lista().value).toBe('p1')
-    act(() => botao('Acionar agora').click())
+    expect(acionarDaPorta()).toHaveLength(1)
+    act(() => acionarDaPorta()[0]?.click())
     expect(onPull).toHaveBeenCalledTimes(1)
     act(() => {
       lista().value = ''
@@ -118,7 +121,7 @@ describe('telas da alavanca', () => {
         />,
       ),
     )
-    expect(botao('Acionar agora').disabled).toBe(true)
+    expect(acionarDaPorta().map((b) => b.disabled)).toEqual([true])
     expect(container.textContent).toContain('A porta ligada está trancada: a alavanca não a move.')
   })
 
@@ -127,8 +130,7 @@ describe('telas da alavanca', () => {
     expect(lista().disabled).toBe(true)
     expect(container.textContent).toContain('Ponha uma porta ou uma água no mapa para ligar a alavanca.')
     // O "Acionar agora" de "Liga a" (o botão de latão) só aparece com porta ou água ligada.
-    const foraDaLista = botoes().filter((b) => b.closest('.lb-ao-acionar__agora') === null)
-    expect(foraDaLista.map((b) => b.textContent)).not.toContain('Acionar agora')
+    expect(acionarDaPorta()).toHaveLength(0)
     // O de "Ao acionar" (automação, fatia d2, 3387a0678, 20/12/2026) testa a lista de eventos: vazia, ele fica desligado.
     const daLista = container.querySelector<HTMLButtonElement>('.lb-ao-acionar__agora button')
     expect(daLista?.textContent).toBe('Acionar agora')

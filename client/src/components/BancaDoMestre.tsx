@@ -11,6 +11,7 @@ import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
 import { mochilaMoraNaFicha, personagensAtivos, useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
+import { trocaComAFicha } from '../stores/trocasAbertas'
 import type { LojaItem } from '../types/map'
 import './BancaDoMestre.css'
 
@@ -44,6 +45,15 @@ function mudarEstoque(pinId: string, mercadoriaId: string, delta: number): void 
   if (nova.some((mercadoria, i) => mercadoria !== loja[i])) useMapStore.getState().updatePin(pinId, { loja: nova })
 }
 
+/** A ficha e o estoque num gesto só: na campanha do Lobby os dois vão juntos ao disco. `mercadoriaId` nulo = a banca não vende aquilo. `false` = a ficha recusou, e o estoque não muda. */
+function gravarNaBanca(fichaId: string, ajustar: (ficha: Personagem) => Personagem, pinId: string, mercadoriaId: string | null, delta: number): boolean {
+  return trocaComAFicha(useAdventureStore.getState, undefined, () => {
+    if (!useAdventureStore.getState().ajustarPersonagem(fichaId, ajustar)) return false
+    if (mercadoriaId !== null) mudarEstoque(pinId, mercadoriaId, delta)
+    return true
+  })
+}
+
 export function BancaDoMestre({ pinId }: BancaDoMestreProps) {
   const idBase = useId()
   const loja = useMapStore((state) => state.map.pins.find((pin) => pin.id === pinId)?.loja) ?? SEM_LOJA
@@ -71,16 +81,13 @@ export function BancaDoMestre({ pinId }: BancaDoMestreProps) {
       useToastStore.getState().push('error', compra.recusa)
       return
     }
-    if (!useAdventureStore.getState().ajustarPersonagem(agora.id, () => compra.personagem)) {
+    if (!gravarNaBanca(agora.id, () => compra.personagem, pinId, mercadoria.id, -compra.entraram)) {
       useToastStore.getState().push('error', `Não deu para gravar a ficha de ${agora.nome}.`)
       return
     }
-    mudarEstoque(pinId, mercadoria.id, -compra.entraram)
     setQuantos((atual) => ({ ...atual, [mercadoria.id]: 1 }))
     const antes = moedasDe(agora)
-    const desfazer = () => {
-      if (useAdventureStore.getState().ajustarPersonagem(agora.id, (atual) => desfazerCompra(atual, compra))) mudarEstoque(pinId, mercadoria.id, compra.entraram)
-    }
+    const desfazer = () => gravarNaBanca(agora.id, (atual) => desfazerCompra(atual, compra), pinId, mercadoria.id, compra.entraram)
     useToastStore
       .getState()
       .push('info', `${agora.nome} comprou ${compra.entraram} ${mercadoria.nome.trim()} por ${precoEmBerries(compra.pago)} (${antes.toLocaleString('pt-BR')} → ${(antes - compra.pago).toLocaleString('pt-BR')}). Já está na mochila.`, undefined, {
@@ -97,20 +104,15 @@ export function BancaDoMestre({ pinId }: BancaDoMestreProps) {
       useToastStore.getState().push('error', venda.recusa)
       return
     }
-    if (!useAdventureStore.getState().ajustarPersonagem(agora.id, () => venda.personagem)) {
+    if (!gravarNaBanca(agora.id, () => venda.personagem, pinId, venda.mercadoriaId, 1)) {
       useToastStore.getState().push('error', `Não deu para gravar a ficha de ${agora.nome}.`)
       return
     }
-    if (venda.mercadoriaId !== null) mudarEstoque(pinId, venda.mercadoriaId, 1)
     const nome = (agora.mochila ?? []).find((vaga) => vaga.id === vagaId)?.nome ?? 'o item'
     const mochilaAntes = agora.mochila ?? []
     const mochilaDepois = venda.personagem.mochila ?? []
-    const desfazer = () => {
-      const voltou = useAdventureStore
-        .getState()
-        .ajustarPersonagem(agora.id, (atual) => fichaComMochila(atual, mochilaDesfeita(atual.mochila ?? [], mochilaAntes, mochilaDepois), Math.max(0, moedasDe(atual) - venda.recebeu)))
-      if (voltou && venda.mercadoriaId !== null) mudarEstoque(pinId, venda.mercadoriaId, -1)
-    }
+    const desfazer = () =>
+      gravarNaBanca(agora.id, (atual) => fichaComMochila(atual, mochilaDesfeita(atual.mochila ?? [], mochilaAntes, mochilaDepois), Math.max(0, moedasDe(atual) - venda.recebeu)), pinId, venda.mercadoriaId, -1)
     const balas = venda.devolvidas > 0 ? ` As ${venda.devolvidas} balas do pente voltaram para a mochila.` : ''
     useToastStore.getState().push('info', `${agora.nome} vendeu 1 ${nome} por ${precoEmBerries(venda.recebeu)}.${balas}`, undefined, { actions: [{ label: 'Desfazer', run: desfazer }] })
   }

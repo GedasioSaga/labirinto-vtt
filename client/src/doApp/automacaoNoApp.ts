@@ -27,6 +27,7 @@ import { pushPast } from '../stores/mapa/historico'
 import { fonteDeSomNaRede } from '../net/ponteDosSons'
 import type { Cronometro } from '../regras/cronometro'
 import type { HostBridge, HostBridgeDeps } from '../net/ponte/tiposDaPonte'
+import { mostrarEcoNoEditor } from './ecoNoApp'
 import { pedidoDoSomDoAviso, type AutomacaoFeita, type RodadaDaAutomacao, type SomDoAviso } from '../net/ponte/automacaoNaPonte'
 import { criarMotorDaAutomacao, ondeDoToque, type AoRodar, type DonoDoMundo, type ModoDoMapa, type OndeAcionar } from '../net/motorDaAutomacao'
 
@@ -101,7 +102,7 @@ const donoDoApp: DonoDoMundo = {
 const motor = criarMotorDaAutomacao(donoDoApp)
 
 /** O que o "Acionar agora" usa da sala aberta (a `HostBridge`): quem joga, o recado só dele, o som e a tela nova. */
-export type SalaDaAutomacao = Pick<HostBridge, 'players' | 'playerNote' | 'notifyMapChanged' | 'tocarSomAoVivo'>
+export type SalaDaAutomacao = Pick<HostBridge, 'players' | 'playerNote' | 'notifyMapChanged' | 'tocarSomAoVivo' | 'soltarEco'>
 
 /** A sala aberta de agora; `null` = sala fechada. Quem liga é `useSalaAbertaNoEditor` (`ligarSalaAAutomacao`). */
 let salaAberta: () => SalaDaAutomacao | null = () => null
@@ -118,7 +119,12 @@ export function ligarSalaAAutomacao(fonte: (() => SalaDaAutomacao | null) | null
  */
 function entregaNaSalaAberta(rodada: RodadaDaAutomacao): void {
   const sala = salaAberta()
-  if (sala === null) return
+  if (sala === null) {
+    // O eco se vê na tela do mestre mesmo com a sala fechada.
+    if (rodada.eco !== undefined) mostrarEcoNoEditor(rodada.eco)
+    return
+  }
+  if (rodada.eco !== undefined) sala.soltarEco(rodada.eco)
   sala.notifyMapChanged()
   const jogadores = sala.players()
   for (const aviso of rodada.avisos) {

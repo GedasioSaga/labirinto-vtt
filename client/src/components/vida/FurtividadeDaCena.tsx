@@ -4,8 +4,11 @@ import { ehGuarda } from '../../lib/vida/guarda'
 import { useMapStore } from '../../stores/mapStore'
 import { useVidaStore } from '../../stores/vidaStore'
 import { type FurtividadeDaCena as Furtividade, furtividadeCompleta, LIMITES_DA_FURTIVIDADE } from '../../types/mapa/furtividade'
+import { abrirNoAcervo, irParaAMesa } from '../livro/irPara'
+import { LinkDoLivro } from '../livro/LinkDoLivro'
 import { Toggle } from '../Toggle'
 import { DICA_DA_FURTIVIDADE, oQueOSomDaPedraFaz, porQueNinguemVe, ROTULO_DA_FURTIVIDADE, ROTULOS_DOS_AJUSTES as R, resumoDoFolego } from './rotulosDaFurtividade'
+import { ABRIR_OS_JEITOS } from './rotulosDaVida'
 import './furtividade.css'
 
 /**
@@ -54,9 +57,14 @@ export function FurtividadeDaCena() {
         {DICA_DA_FURTIVIDADE[f.ligada ? 'ligada' : guardas === 0 ? 'desligadaSemGuarda' : 'desligada']}
       </p>
       {porque !== null && (
-        <p className="lb-furtividade__porque" role="status">
-          {porque}
-        </p>
+        <div className="lb-furtividade__porque">
+          <p role="status">{porque}</p>
+          {jogadoresAqui === 0 ? (
+            <LinkDoLivro rotulo="Ir para Mesa" aoClicar={irParaAMesa('mesa')} />
+          ) : (
+            <LinkDoLivro rotulo={ABRIR_OS_JEITOS} aoClicar={abrirNoAcervo('jeitos')} />
+          )}
+        </div>
       )}
       {f.ligada && (
         <div className="lb-furtividade__ajustes">
