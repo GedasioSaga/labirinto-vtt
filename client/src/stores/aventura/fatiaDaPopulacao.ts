@@ -16,7 +16,7 @@ import type { Adventure } from '../../lib/adventure'
 import { consultar, esquecer, lembrar, limitarMoradores, memoriaDaSessao, moradoresDasZonasNovas } from '../../regras/populacao/censo'
 import { consultarNaCena } from '../../regras/populacao/consultaDoMorador'
 import { comEventoMudado } from '../../regras/populacao/eventos'
-import { balancoPreso, lotacaoPresa, sentaPreso, sustoPreso } from '../../regras/populacao/genteDaZona'
+import { balancoPreso, lotacaoPresa, passagemPresa, sentaPreso, sustoPreso } from '../../regras/populacao/genteDaZona'
 import { PORCENTAGEM_MAXIMA_DA_HORA, type GenteNaHora } from '../../types/mapa/genteDeFundo'
 import { TETO_DE_CIDADES, TETO_DE_ZONAS_DA_CIDADE, type Cidade, type PopulacaoDaCampanha, type Zona } from '../../types/populacao'
 import { HISTORY_CAP } from '../mapa/historico'
@@ -73,7 +73,7 @@ function mesmaHora(a: GenteNaHora, b: GenteNaHora | undefined): boolean {
 }
 
 /** Os opcionais da zona que a aba troca direto (a gente da zona, parte 6, fatia b). */
-type OpcionalDaZona = 'fazer' | 'lotacao' | 'ligada' | 'senta' | 'susto' | 'balanco'
+type OpcionalDaZona = 'fazer' | 'lotacao' | 'ligada' | 'senta' | 'susto' | 'balanco' | 'passagem'
 
 /** O valor pedido já preso nos limites; `null` (volta ao de cada sala) e `undefined` (fica) passam como estão. */
 function presoOuNulo<T>(valor: T | null | undefined, prender: (v: T) => T): T | null | undefined {
@@ -89,18 +89,19 @@ function comOpcional<K extends OpcionalDaZona>(zona: Zona, campo: K, valor: Zona
     delete sem[campo]
     return sem
   }
-  // Os objetos (senta, susto, balanço) saem do `genteDaZona.ts` sempre na mesma ordem de chaves: o texto compara.
+  // Os objetos (senta, susto, balanço, vai e vem) saem do `genteDaZona.ts` sempre na mesma ordem de chaves: o texto compara.
   return JSON.stringify(valor) === JSON.stringify(zona[campo]) ? zona : { ...zona, [campo]: valor }
 }
 
-/** A gente da zona: o fazer, a lotação, o liga, o senta, o susto e o balanço, presos como o leitor prende. */
+/** A gente da zona: o fazer, a lotação, o liga, o senta, o susto, o balanço e o vai e vem, presos como o leitor prende. */
 function comGenteDaZona(zona: Zona, mudanca: MudancaDaZona): Zona {
   let depois = comOpcional(zona, 'fazer', mudanca.fazer)
   depois = comOpcional(depois, 'lotacao', presoOuNulo(mudanca.lotacao, lotacaoPresa))
   depois = comOpcional(depois, 'ligada', mudanca.ligada)
   depois = comOpcional(depois, 'senta', presoOuNulo(mudanca.senta, sentaPreso))
   depois = comOpcional(depois, 'susto', presoOuNulo(mudanca.susto, sustoPreso))
-  return comOpcional(depois, 'balanco', presoOuNulo(mudanca.balanco, balancoPreso))
+  depois = comOpcional(depois, 'balanco', presoOuNulo(mudanca.balanco, balancoPreso))
+  return comOpcional(depois, 'passagem', presoOuNulo(mudanca.passagem, passagemPresa))
 }
 
 function zonaMudada(zona: Zona, mudanca: MudancaDaZona): Zona {

@@ -230,6 +230,7 @@ function salvarZona(z: Zona): Zona {
   if (z.senta !== undefined) zona.senta = { ligado: z.senta.ligado, chance: z.senta.chance, quantos: z.senta.quantos, minS: z.senta.minS, maxS: z.senta.maxS }
   if (z.susto !== undefined) zona.susto = { ligado: z.susto.ligado, volta: z.susto.volta }
   if (z.balanco !== undefined) zona.balanco = { ligado: z.balanco.ligado, forca: z.balanco.forca }
+  if (z.passagem !== undefined) zona.passagem = { ligada: z.passagem.ligada, chance: z.passagem.chance }
   return zona
 }
 

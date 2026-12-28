@@ -10,7 +10,7 @@
  */
 
 import type { Epoca, PadraoDaZona } from './mapa/epoca'
-import type { FazerDaGente, GenteNaHora, SentaDaGente, SustoDaGente } from './mapa/genteDeFundo'
+import type { FazerDaGente, GenteNaHora, PassagemDaGente, SentaDaGente, SustoDaGente } from './mapa/genteDeFundo'
 import type { BalancoDaGente } from './mapa/vida'
 
 /** Os 10 usos da zona (decisão 3). `campo` é a lavoura da vila medieval; `servico`, hospital, escola, delegacia e prefeitura. */
@@ -49,6 +49,8 @@ export interface Zona {
   susto?: SustoDaGente
   /** O balanço do corpo ao andar, com a força. */
   balanco?: BalancoDaGente
+  /** Vai e vem na rua pintada (B5): a chance de quem passeia estar só de passagem e sair pela ponta. Ausente = o de fábrica. */
+  passagem?: PassagemDaGente
 }
 
 /** Uma linha de memória da pessoa: uma por sessão. */

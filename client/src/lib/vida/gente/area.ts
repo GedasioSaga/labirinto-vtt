@@ -3,6 +3,7 @@ import { AREA_DE_GENTE_LIGADA_PADRAO, type AreaDeGente } from '../../../types/ma
 import type { Figurante } from '../tipos'
 import { efetivoDaArea, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
 import { moradoresComEventos } from '../../../regras/populacao/eventos'
+import { casasQueValem } from '../../../regras/populacao/rua/casasDaRua'
 import {
   FAZER_DA_GENTE_PADRAO,
   type FazerDaGente,
@@ -49,6 +50,11 @@ export function quantosNaHora(area: AreaDeGente, periodo: Periodo, zonas?: Zonas
   const hora = horaDaArea(area, zonas)
   if (!hora.ligada) return area.quantidade
   return Math.round((area.quantidade * hora[periodo]) / 100)
+}
+
+/** Quantas pessoas cabem na área: na rua pintada, uma por casa que é rua agora. */
+export function quantosCabem(map: MapData, area: AreaDeGente): number {
+  return area.mancha === undefined ? Number.POSITIVE_INFINITY : casasQueValem(map, area.mancha).casas.length
 }
 
 /** O nível que a quantidade lê: o de número igual; fora deles, o mais perto (arquivo à mão). */
@@ -229,7 +235,7 @@ export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
     const e = efetivoDaArea(a, zonas)
     // A festa na mesma zona vence: a gente assiste em vez de fazer compras.
     if (e.eventos.includes('feira') && !e.eventos.includes('festa')) naFeira.add(a.id)
-    return { ...a, quantidade: e.quantidade, ligada: e.ligada, fazer: e.fazer, porHora: { ...e.porHora }, senta: { ...e.senta }, susto: { ...e.susto }, balanco: { ...e.balanco } }
+    return { ...a, quantidade: e.quantidade, ligada: e.ligada, fazer: e.fazer, porHora: { ...e.porHora }, senta: { ...e.senta }, susto: { ...e.susto }, balanco: { ...e.balanco }, ...(a.mancha === undefined ? {} : { passagem: { ...e.passagem } }) }
   })
   const comTeto = comTetoDosMoradores(efetivas, zonas)
   mapasComZonas.set(gente, { zonas, gente: comTeto, naFeira })
@@ -250,7 +256,7 @@ export function areasNaFeira(map: MapData, zonas: ZonasDaCampanha): ReadonlySet<
 export function quantosAgoraNaSala(map: MapData, salaId: string, periodo: Periodo, zonas: ZonasDaCampanha): number {
   const area = areaDaSala(mapaComAsZonas(map, zonas), salaId)
   if (area === null || area.ligada === false) return 0
-  return quantosNaHora(area, periodo)
+  return Math.min(quantosNaHora(area, periodo), quantosCabem(map, area))
 }
 
 /**

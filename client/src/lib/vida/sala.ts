@@ -3,6 +3,7 @@ import { abismosDoMapa } from '../abismoPintado'
 import { distanciaAoTraco, papelDaParede } from '../caminhamento/malha'
 import { segmentsIntersect } from '../collision'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
+import { type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive, roomsAt } from '../roomNesting'
@@ -22,6 +23,8 @@ export interface SalaDaVida {
   readonly paredes: Wall[]
   /** As que barram o passo agora e ficam perto da sala. */
   readonly barreiras: readonly Wall[]
+  /** Cidade viva, B5: a RUA PINTADA no lugar da Sala. As casas dela dizem o que é dentro, e não o polígono. */
+  readonly rua?: RuaViva
 }
 
 /** Longe de tudo: nenhum objeto nem abismo "contém" este ponto, então nenhum sai das paredes do motor. */
@@ -72,10 +75,14 @@ function barreirasDa(sala: Region, paredes: readonly Wall[], grid: number): read
   return perto
 }
 
-/** A sala `salaId` do mapa, pronta para o passo; `null` se ela não existe ou não é Sala. */
+/** A sala `salaId` do mapa (ou a rua pintada com este id), pronta para o passo; `null` se ela não existe ou não é Sala. */
 export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
   const sala = map.regions.find((r) => r.id === salaId)
-  if (sala === undefined || sala.room === undefined || sala.points.length < 3) return null
+  if (sala === undefined) {
+    const rua = ruaViva(map, salaId)
+    return rua === null ? null : { sala: rua.regiao, piso: pisoDe(rua.regiao), grid: map.grid, paredes: rua.paredes, barreiras: rua.barreiras, rua }
+  }
+  if (sala.room === undefined || sala.points.length < 3) return null
   const piso = pisoDe(sala)
   const doPiso = mapaDoPiso(map, piso)
   const paredes = paredesDoNpc(paredesComVaoDasPortas(doPiso.walls), map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
@@ -88,15 +95,20 @@ export function salaOnde(map: MapData, ponto: Ponto, piso: number): string | nul
   return sala === undefined ? null : sala.id
 }
 
-/** O ponto está dentro do polígono da sala (a borda conta). */
+/** O ponto está dentro do polígono da sala (a borda conta) ou numa casa da rua. */
 export function dentroDaSala(s: SalaDaVida, p: Ponto): boolean {
-  return pointInPolygonInclusive(p, s.sala.points)
+  return s.rua === undefined ? pointInPolygonInclusive(p, s.sala.points) : s.rua.dentro(p)
+}
+
+/** As barreiras que importam para a caixa de `a` a `b` com `folga` px em volta. A Sala olha todas as dela; a rua, só as de perto. */
+function barreirasPerto(s: SalaDaVida, a: Ponto, b: Ponto, folga: number): readonly Wall[] {
+  return s.rua === undefined ? s.barreiras : s.rua.perto(Math.min(a.x, b.x) - folga, Math.min(a.y, b.y) - folga, Math.max(a.x, b.x) + folga, Math.max(a.y, b.y) + folga)
 }
 
 /** O ponto está na sala e a pelo menos `folga` px de toda barreira. */
 export function pontoLivre(s: SalaDaVida, p: Ponto, folga: number): boolean {
   if (!dentroDaSala(s, p)) return false
-  for (const w of s.barreiras) if (distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) < folga) return false
+  for (const w of barreirasPerto(s, p, p, folga)) if (distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) < folga) return false
   return true
 }
 
@@ -118,9 +130,13 @@ export function pontoQueServe(s: SalaDaVida, p: Ponto, folga: number, aceita: Ac
 export function sortearPontoNaSala(s: SalaDaVida, folga: number, sorte: Sorte, aceita?: AceitaPonto): Ponto | null {
   const c = caixaDe(s.sala.points)
   const g = s.grid
+  const casas = s.rua?.pontos
   for (let k = 0; k < TENTATIVAS_DO_SORTEIO; k += 1) {
-    const x = c.x1 + sorte() * (c.x2 - c.x1)
-    const y = c.y1 + sorte() * (c.y2 - c.y1)
+    // Na rua o sorteio é entre as casas dela: a caixa de uma rua torta é quase toda de fora.
+    const casa = casas?.[Math.floor(sorte() * casas.length)]
+    if (casas !== undefined && casa === undefined) return null
+    const x = casa?.x ?? c.x1 + sorte() * (c.x2 - c.x1)
+    const y = casa?.y ?? c.y1 + sorte() * (c.y2 - c.y1)
     const p = { x: (Math.floor(x / g) + 0.5 + (sorte() - 0.5) * 2 * DESVIO_NA_CASA) * g, y: (Math.floor(y / g) + 0.5 + (sorte() - 0.5) * 2 * DESVIO_NA_CASA) * g }
     if (pontoQueServe(s, p, folga, aceita)) return p
   }
@@ -135,7 +151,7 @@ export function cruzaBarreira(s: SalaDaVida, de: Ponto, para: Ponto): boolean {
   const maxX = Math.max(de.x, para.x)
   const minY = Math.min(de.y, para.y)
   const maxY = Math.max(de.y, para.y)
-  for (const w of s.barreiras) {
+  for (const w of barreirasPerto(s, de, para, 0)) {
     if (Math.max(w.x1, w.x2) < minX || Math.min(w.x1, w.x2) > maxX || Math.max(w.y1, w.y2) < minY || Math.min(w.y1, w.y2) > maxY) continue
     if (segmentsIntersect(de, para, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) return true
   }
@@ -150,7 +166,7 @@ export function cruzaBarreira(s: SalaDaVida, de: Ponto, para: Ponto): boolean {
  */
 export function passoPassa(s: SalaDaVida, de: Ponto, para: Ponto, corpo: number): boolean {
   if (!dentroDaSala(s, para) || cruzaBarreira(s, de, para)) return false
-  for (const w of s.barreiras) {
+  for (const w of barreirasPerto(s, para, para, corpo)) {
     // A parede cuja caixa fica a mais de um corpo do ponto de chegada não encosta nele: pula a conta da distância.
     if (para.x < Math.min(w.x1, w.x2) - corpo || para.x > Math.max(w.x1, w.x2) + corpo || para.y < Math.min(w.y1, w.y2) - corpo || para.y > Math.max(w.y1, w.y2) + corpo) continue
     const longe = distanciaAoTraco(para.x, para.y, w.x1, w.y1, w.x2, w.y2)

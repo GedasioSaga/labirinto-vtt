@@ -28,6 +28,8 @@ import {
   type FazerDaGente,
   GENTE_NA_HORA_PADRAO,
   type GenteNaHora,
+  PASSAGEM_DA_GENTE_PADRAO,
+  type PassagemDaGente,
   SENTA_DA_GENTE_PADRAO,
   type SentaDaGente,
   SUSTO_DA_GENTE_PADRAO,
@@ -69,6 +71,8 @@ export interface EfetivoDaArea {
   readonly senta: Readonly<SentaDaGente>
   readonly susto: Readonly<SustoDaGente>
   readonly balanco: Readonly<BalancoDaGente>
+  /** O vai e vem na rua pintada (B5): só a zona o muda, e nas salas não vale. */
+  readonly passagem: Readonly<PassagemDaGente>
   /** O lugar da roupa que a zona dá; `undefined` = o da área (a escolha do mestre, os objetos, o nome da sala). */
   readonly lugar: LugarDaGente | undefined
   /** O padrão da zona (a paleta da roupa); `undefined` = sem zona, a roupa de hoje. */
@@ -116,6 +120,7 @@ function daArea(area: AreaDeGente): EfetivoDaArea {
     senta: area.senta ?? SENTA_DA_GENTE_PADRAO,
     susto: area.susto ?? SUSTO_DA_GENTE_PADRAO,
     balanco: area.balanco ?? BALANCO_PADRAO,
+    passagem: PASSAGEM_DA_GENTE_PADRAO,
     lugar: undefined,
     padrao: undefined,
     zona: null,
@@ -139,6 +144,7 @@ function comZona(base: EfetivoDaArea, achada: ZonaDaCampanha | null): EfetivoDaA
     senta: v.senta ?? base.senta,
     susto: v.susto ?? base.susto,
     balanco: v.balanco ?? base.balanco,
+    passagem: v.passagem ?? base.passagem,
     lugar: v.lugar,
     padrao: achada.zona.padrao,
     zona: achada,
