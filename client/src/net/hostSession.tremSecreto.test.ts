@@ -45,13 +45,16 @@ interface Mesa {
   /** Onde o trem está a cada tique, em casas; ausente = a mesa sem trem. */
   passos?: readonly number[]
   trem?: Trem
+  /** As fichas dela. */
+  delas?: readonly string[]
+  batalha?: boolean
 }
 
 /** Tudo o que o cliente da Ana recebe, da entrada ao último tique, e a sessão para o que vier depois. */
-function mesa({ map, passos, trem = TREM }: Mesa) {
+function mesa({ map, passos, trem = TREM, delas = ['ana'], batalha = false }: Mesa) {
   let n = 0
   let agora = 0
-  const s = createHostSession({ code: 'TR12AB', visionRadius: RAIO, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: () => 0.5 })
+  const s = createHostSession({ code: 'TR12AB', visionRadius: RAIO, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: () => 0.5, getBatalha: () => batalha })
   const mundo = (casa: number | undefined, mapa = map, andando = true): HostWorld => ({
     open: { sceneId: null, name: 'Mapa', map: casa === undefined ? mapa : { ...mapa, trens: [trem] }, ...(casa === undefined ? {} : { trens: [tremEm(mapa, casa, trem, andando)] }) },
     background: [],
@@ -61,7 +64,7 @@ function mesa({ map, passos, trem = TREM }: Mesa) {
   const [welcome] = entrada.map((o) => o.msg)
   if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
   s.handleMessage('c1', { type: 'view.patches' }, mundo(primeiro))
-  s.assignToken(welcome.playerId, 'ana')
+  for (const id of delas) s.assignToken(welcome.playerId, id)
   const fio = [...entrada, ...s.broadcast(mundo(primeiro)).outbound]
   for (const casa of passos ?? []) {
     agora += 200
@@ -145,5 +148,36 @@ describe('o trem no fio da jogadora', () => {
     // O trem foi apagado (ou desfeito) com a Bia no túnel: a marca dele não vale mais, e a Ana volta a vê-la.
     const semTrem = mesa({ map: mapa(linha(TUNEL), noMorro, {}, [bia('trem_apagado')]) })
     expect(JSON.stringify(semTrem.fio)).toContain('bia')
+  })
+
+  it('no túnel, só a passageira sabe que há pedra em volta, e não vê quem está no morro; na batalha não se sobe nem se desce pelo botão', () => {
+    const fechado = tremEm(mapa(linha(TUNEL), ficha('ana', 34, 9)), 44).carros[1]
+    const la = lugarNoMapa(fechado, { frente: 1, lado: 0 }, G)
+    const aBordo = (id: string, extra: Partial<Token> = {}): Token => ({ ...ficha(id, 0, 0), ...la, ...extra })
+    const noMorro = ficha('caio', 34, 9)
+    const fioDe = (extra: Partial<Mesa> & Pick<Mesa, 'map'>) => mesa({ passos: [44], ...extra }).fio
+    const tunelDe = (fio: readonly HostMessage[]) => vistas(fio).map((m) => m.tunel)
+
+    // Ela no vagão, dentro do morro: pedra em volta, e o Caio, em pé no morro, não chega.
+    const dentro = fioDe({ map: mapa(linha(TUNEL), aBordo('ana', { noTunel: TREM.id }), {}, [noMorro]) })
+    expect(tunelDe(dentro).at(-1)).toBe(1)
+    expect(JSON.stringify(dentro)).not.toContain('caio')
+    // Com uma ficha dela do lado de fora, ela vê o capim e o Caio. A escondida não é olho dela.
+    const outra = ficha('duda', 30, 9)
+    const comDuas = { map: mapa(linha(TUNEL), aBordo('ana', { noTunel: TREM.id }), {}, [noMorro, outra]), delas: ['ana', 'duda'] }
+    expect(tunelDe(fioDe(comDuas)).every((t) => t === undefined)).toBe(true)
+    expect(JSON.stringify(fioDe(comDuas))).toContain('caio')
+    expect(tunelDe(fioDe({ ...comDuas, map: { ...comDuas.map, tokens: comDuas.map.tokens.map((t) => (t.id === 'duda' ? { ...t, hidden: true } : t)) } })).at(-1)).toBe(1)
+    // Em cima do morro não chega nada; na linha oculta sem morro, e fora do túnel, não há pedra.
+    expect(JSON.stringify(fioDe({ map: mapa(linha(TUNEL), ficha('ana', 34, 9), {}, [aBordo('bia', { noTunel: TREM.id })]) }))).not.toContain('tunel')
+    for (const trilho of [linha({ secret: true }), linha()]) expect(JSON.stringify(fioDe({ map: mapa(trilho, aBordo('ana')) }))).not.toContain('"tunel":')
+
+    const recusa = [{ type: 'trem.recusa', reason: 'batalha' }]
+    const perto = mesa({ map: mapa(linha(), ficha('ana', 20, 8)), passos: [22], batalha: true })
+    const n = vistas(perto.fio).at(-1)?.v[0]?.[0] ?? 0
+    const subir = perto.manda({ type: 'trem.subir', tokenId: 'ana', n }, 22, false)
+    expect([subir.applyMove, subir.outbound.map((o) => o.msg)]).toEqual([undefined, recusa])
+    const descer = mesa({ map: mapa(linha(), ficha('ana', 20, 6)), passos: [22], batalha: true }).manda({ type: 'trem.descer', tokenId: 'ana' }, 22, false)
+    expect([descer.applyMove, descer.outbound.map((o) => o.msg)]).toEqual([undefined, recusa])
   })
 })
