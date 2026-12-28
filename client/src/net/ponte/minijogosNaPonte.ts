@@ -15,6 +15,7 @@ import { ALAVANCA_REPASSE_MS } from '../protocoloDaAlavanca'
 import type { AlavancaDesfechoSinal } from '../alavancaNoHost'
 import { textoDoDesfechoDaBolha } from '../bolhaNoHost'
 import type { HostBridgeDeps } from './tiposDaPonte'
+import type { AppliedItems } from '../sessao/tiposDosPedidos'
 import { linhasDoDesfechoDaDanca } from './textosDaPonte'
 
 /** O que os painéis leem da ponte. `dispatch` e `broadcastNow` nascem depois no `createHostBridge`: entram por uma seta. */
@@ -25,13 +26,15 @@ export interface ContextoDosMinijogos {
   world: () => HostWorld
   dispatch: (result: HostResult) => Promise<void>
   broadcastNow: () => void
+  /** Grava itens e contas no mapa do mestre e só então manda a resposta. `false` = o mapa não aceitou. */
+  completeItems: (result: HostResult, change: AppliedItems) => boolean
 }
 
 /** JOGOS DE MESA: o que a janela do mestre lê sem sala, ou sem convite nem partida. */
 export const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: [], avisos: [] }
 
 export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
-  const { deps, toastSink, lerSessao, world, dispatch, broadcastNow } = ctx
+  const { deps, toastSink, lerSessao, world, dispatch, broadcastNow, completeItems } = ctx
   let lastDancaKey = 'null'
   let lastFogoKey = 'null'
   let lastBolhaKey = 'null'
@@ -50,6 +53,8 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
   let lastJogosDeMesaKey = JSON.stringify(SEM_JOGOS_DE_MESA)
   /** JOGOS DE MESA: acorda a sessão na hora em que um robô joga. Sem robô com o que fazer, não há relógio. */
   let relogioDosRobos: ReturnType<typeof setTimeout> | null = null
+  /** KENO: acorda a sessão na hora em que uma rodada fecha ou acaba. Sem rodada aberta, não há relógio. */
+  let relogioDoKeno: ReturnType<typeof setTimeout> | null = null
 
   /** DANÇA: o painel do mestre só ouve quando algo mudou (o placar ao vivo muda a cada lote). */
   const notifyDancaIfChanged = () => {
@@ -74,11 +79,33 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
 
   /** CASSINO: muda nos mesmos momentos da pesca (mensagem, queda, expulsão e sala fechada), e vai junto dela. */
   const notifyCassinoIfChanged = () => {
+    acordarOKeno()
     const pecas = lerSessao()?.cassino() ?? []
     const key = JSON.stringify(pecas)
     if (key === lastCassinoKey) return
     lastCassinoKey = key
     deps.onCassinoChange?.(pecas)
+  }
+
+  const pararOKeno = () => {
+    if (relogioDoKeno !== null) clearTimeout(relogioDoKeno)
+    relogioDoKeno = null
+  }
+
+  /** Depois de cada mudança nas peças, o relógio vale para a rodada que tem o que fazer primeiro. */
+  const acordarOKeno = () => {
+    pararOKeno()
+    const espera = lerSessao()?.esperaDoKeno() ?? null
+    if (espera === null) return
+    relogioDoKeno = setTimeout(() => {
+      relogioDoKeno = null
+      const session = lerSessao()
+      if (session === null) return
+      const result = session.passoDoKeno(world())
+      if (result.applyItems === undefined) void dispatch(result)
+      else if (completeItems(result, result.applyItems) && result.festaDoCassino !== undefined) deps.onFestaDoCassino?.(result.festaDoCassino)
+      notifyCassinoIfChanged()
+    }, espera)
   }
 
   const notifyPescaIfChanged = () => {
@@ -352,9 +379,10 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     return result
   }
 
-  /** Fechar a sala: o relógio da alavanca e o dos robôs da mesa param junto. */
+  /** Fechar a sala: o relógio da alavanca, o dos robôs da mesa e o do keno param junto. */
   const pararRepasseDaAlavanca = () => {
     pararOsRobos()
+    pararOKeno()
     if (repasseDaAlavanca !== null) clearInterval(repasseDaAlavanca)
     repasseDaAlavanca = null
   }

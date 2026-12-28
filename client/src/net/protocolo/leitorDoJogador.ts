@@ -18,6 +18,7 @@ import { parseLivroPedir } from '../protocoloDoLivro'
 import { parseDancaPlayerMessage } from '../protocoloDaDanca'
 import { parseAlquimiaPlayerMessage } from '../protocoloDaAlquimia'
 import { parseCassinoPlayerMessage } from '../protocoloDoCassino'
+import { parseKenoPlayerMessage } from '../protocoloDoKeno'
 import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
@@ -486,6 +487,10 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'cassino.voltar':
     case 'cassino.sair':
       return parseCassinoPlayerMessage(value)
+    case 'keno.apostar':
+    case 'keno.tirar':
+    case 'keno.vi':
+      return parseKenoPlayerMessage(value)
     case 'pesca.pedir':
     case 'pesca.pronto':
     case 'pesca.vivo':

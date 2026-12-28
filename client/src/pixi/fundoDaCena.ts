@@ -89,6 +89,8 @@ interface Opcoes {
   readonly conhecido?: GraphicsContext
   /** O fundo pronto entrou na tela, ou chegou mais um pedaço dele: quem chama pede um quadro (a prova lê o nome). */
   readonly aoTrocar?: (paisagem: string) => void
+  /** Começou (`true`) ou acabou (`false`) de fazer um desenho: o painel do mestre avisa enquanto dura. */
+  readonly aoPintar?: (pintando: boolean) => void
 }
 
 /** O escuro dos ajustes puxa para esta cor, a mesma das vistas do alto. */
@@ -135,7 +137,7 @@ interface Copia {
   liso: Sprite | null
 }
 
-export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto = false, conhecido, aoTrocar }: Opcoes): FundoDaCenaNoPalco {
+export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto = false, conhecido, aoTrocar, aoPintar }: Opcoes): FundoDaCenaNoPalco {
   const camada = new Container()
   camada.label = 'fundoDaCena'
   camada.eventMode = 'none'
@@ -304,10 +306,13 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       if (desenho?.aceitar(pedido) === true) chaveNaTela = chave
       else if (chave !== chaveNaTela && !desenhando) {
         // Com um já a caminho, ele mesmo pega este pedido quando termina.
-        aCaminho = trazerDesenho(pedido, chave).catch((erro: unknown) => {
-          // Fica a cor lisa: o mapa não pode cair por causa do fundo.
-          console.error('[fundo] o desenho do fundo da cena falhou', erro)
-        })
+        aoPintar?.(true)
+        aCaminho = trazerDesenho(pedido, chave)
+          .catch((erro: unknown) => {
+            // Fica a cor lisa: o mapa não pode cair por causa do fundo.
+            console.error('[fundo] o desenho do fundo da cena falhou', erro)
+          })
+          .finally(() => { if (!destruido) aoPintar?.(false) })
       }
     }
     sincronizar()
@@ -354,6 +359,7 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       return desenho.prepararImagem({ tela: tamanho, camera, mapa, efeito: fundo, dePassagem: true })
     },
     destruir() {
+      if (desenhando) aoPintar?.(false)
       destruido = true
       canvas?.removeEventListener('webglcontextrestored', refazer)
       soltarDesenho()

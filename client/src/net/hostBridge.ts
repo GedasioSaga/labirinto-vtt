@@ -276,6 +276,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     world,
     dispatch: (result) => dispatch(result),
     broadcastNow: () => broadcastNow(),
+    completeItems: (result, change) => completeItems(result, change),
   })
   const { aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
 

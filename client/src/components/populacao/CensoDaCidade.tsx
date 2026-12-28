@@ -1,14 +1,12 @@
 import { pessoaDoCenso } from '../../regras/populacao/censo'
 import { TABELA_DOS_PADROES } from '../../regras/populacao/zonas'
 import { quantosComNome } from '../../stores/aventura/seletores'
-import { mapObjectKey, mapObjectOf } from '../../lib/mapObjects'
-import { framePlace, goToMapObject } from '../../stores/mapObjectNavigation'
-import { useMapStore } from '../../stores/mapStore'
-import type { MapData } from '../../types/map'
+import type { OndeEsta } from '../../regras/populacao/ondeEsta'
 import type { Cidade, Consultado, Zona } from '../../types/populacao'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
-import { acharAFicha, balaoDoAchar, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
+import { irAteOLugar, useOndeCadaUmEsta } from './ondeEstao'
+import { acharAFicha, acharOMorador, balaoDoAchar, DICA_DO_ACHAR, DICA_DO_CENSO, SEM_CONSULTADOS, quantos } from './rotulosDaPopulacao'
 
 /** Quem o grupo viu por último vem primeiro; empate, quem ganhou nome por último (a ordem do protótipo). */
 function naOrdemDaMesa(consultados: readonly Consultado[]): Consultado[] {
@@ -21,33 +19,19 @@ function ultimaLembranca(consultado: Consultado): string {
   return nova === null || nova.texto.trim() === '' ? '' : `Lembra: ${nova.texto} (sessão ${nova.sessao})`
 }
 
-/**
- * A sala da cena aberta que segue a zona (a primeira, na ordem das áreas), com o nome dela. O consultado guarda só a
- * zona, não a sala: o Achar leva à sala da zona aqui. Nenhuma = `null` (o Achar fica cinza, com o motivo).
- */
-function salaDaZonaNaCena(gente: MapData['gente'], regions: MapData['regions'], zonaId: string): { id: string; nome: string } | null {
-  for (const area of gente ?? []) {
-    if (area.zona !== zonaId) continue
-    const sala = regions.find((r) => r.id === area.sala && r.room !== undefined)
-    if (sala !== undefined) return { id: sala.id, nome: sala.room?.name || 'a sala' }
-  }
-  return null
+/** Aonde o Achar leva, ou por que está cinza. */
+function balao(onde: OndeEsta | null, primeiro: string, zona: Zona): string {
+  const destino = onde?.destino ?? null
+  if (onde === null || destino === null) return balaoDoAchar(null, zona.nome)
+  if (destino.tipo === 'ficha') return acharAFicha(primeiro)
+  if (destino.tipo === 'morador') return acharOMorador(primeiro)
+  return balaoDoAchar((onde.lugar.tipo === 'sala' ? onde.lugar.nome : '') || 'a sala', zona.nome)
 }
 
-function PessoaComNome({ cidade, zona, consultado }: { cidade: Cidade; zona: Zona; consultado: Consultado }) {
+function PessoaComNome({ cidade, zona, consultado, onde }: { cidade: Cidade; zona: Zona; consultado: Consultado; onde: OndeEsta | null }) {
   // O nome é derivado na hora (semente + zona + n): nunca vem do arquivo. O ofício é o do dia da consulta.
   const pessoa = pessoaDoCenso(cidade, zona, consultado.n)
   const lembra = ultimaLembranca(consultado)
-  const gente = useMapStore((s) => s.map.gente)
-  const regions = useMapStore((s) => s.map.regions)
-  const sala = salaDaZonaNaCena(gente, regions, zona.id)
-  // Quem já virou ficha (População, fatia 3) se acha pela ficha; senão, pela sala da zona.
-  const fichaId = useMapStore((s) => s.map.tokens.find((t) => t.censo?.zona === zona.id && t.censo.n === consultado.n && t.censo.semente === cidade.semente)?.id)
-  const achar = (): void => {
-    const ficha = fichaId === undefined ? null : mapObjectOf(useMapStore.getState().map, mapObjectKey('token', fichaId))
-    if (ficha !== null) goToMapObject(ficha)
-    else if (sala !== null) framePlace(sala.id)
-  }
   return (
     <li className="pop-pessoa">
       <span className="pop-ponto" style={{ background: TABELA_DOS_PADROES[zona.padrao].roupa.paleta[0] }} aria-hidden="true" />
@@ -58,18 +42,32 @@ function PessoaComNome({ cidade, zona, consultado }: { cidade: Cidade; zona: Zon
         </small>
         {lembra !== '' && <small className="pop-pessoa__lembra">{lembra}</small>}
       </span>
-      {/* O Achar (parte 6, fatia e): a ficha dela, ou o "Enquadrar" da sala da zona nesta cena (seleciona, desliga o Seguir). */}
+      {/* O Achar (parte 6, fatia e) usa a conta da lista "Onde cada um está": a ficha dela, onde ela anda, ou a sala da zona (B8). */}
       <Botao
         tamanho="p"
-        disabled={fichaId === undefined && sala === null}
-        title={fichaId === undefined ? balaoDoAchar(sala?.nome ?? null, zona.nome) : acharAFicha(pessoa.primeiro)}
+        disabled={onde === null || onde.destino === null}
+        title={balao(onde, pessoa.primeiro, zona)}
         aria-label={`Achar ${pessoa.primeiro} no mapa`}
         aria-describedby="pop-achar-dica"
-        onClick={achar}
+        onClick={() => onde !== null && irAteOLugar(onde)}
       >
         Achar
       </Botao>
     </li>
+  )
+}
+
+/** A lista, com o lugar de cada um agora. À parte para a conta do lugar só rodar quando há alguém com nome. */
+function QuemTemNome({ cidade, comNome }: { cidade: Cidade; comNome: readonly { consultado: Consultado; zona: Zona }[] }) {
+  const { pessoas } = useOndeCadaUmEsta(cidade)
+  const ondeEsta = new Map(pessoas.map((p) => [p.chave, p.onde]))
+  return (
+    <ul className="pop-pessoas" aria-label="Quem tem nome">
+      {comNome.map(({ consultado, zona }) => {
+        const chave = `${consultado.zona}:${consultado.n}`
+        return <PessoaComNome key={chave} cidade={cidade} zona={zona} consultado={consultado} onde={ondeEsta.get(chave) ?? null} />
+      })}
+    </ul>
   )
 }
 
@@ -95,11 +93,7 @@ export function CensoDaCidade({ cidade }: { cidade: Cidade }) {
         <p className="pop-vazio">{SEM_CONSULTADOS}</p>
       ) : (
         <>
-          <ul className="pop-pessoas" aria-label="Quem tem nome">
-            {comNome.map(({ consultado, zona }) => (
-              <PessoaComNome key={`${consultado.zona}:${consultado.n}`} cidade={cidade} zona={zona} consultado={consultado} />
-            ))}
-          </ul>
+          <QuemTemNome cidade={cidade} comNome={comNome} />
           <p className="gr-nota" id="pop-achar-dica">
             {DICA_DO_ACHAR}
           </p>

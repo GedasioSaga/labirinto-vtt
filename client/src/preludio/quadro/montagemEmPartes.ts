@@ -8,23 +8,37 @@ import { atom, type Editor, type TLShape, type TLShapeId, type TLStore } from 't
  * quadro de tela: primeiro as molduras, depois o que está perto de onde o
  * mestre olha, e as setas no fim. Só a vista: o documento já abriu inteiro, e
  * nada disto entra no desfazer nem no arquivo.
+ *
+ * O primeiro quadro de tela é das barras do tldraw (27/12/2026, R03): montar as
+ * barras junto com a tela dele era a tarefa mais longa da abertura.
  */
 
 /** Até tantas formas, o quadro monta de uma vez: não há o que dividir. */
 const FORMAS_DE_UMA_VEZ = 60
-const LEVA_INICIAL = 16
-const LEVA_MINIMA = 6
+/**
+ * Cada leva custa um tanto fixo, por menor que seja: o tldraw refaz as contas e
+ * o navegador recalcula a tela. Levas de 6 paravam o painel o dobro do tempo
+ * das de 20, e o quadro inteiro à vista levava 6,5 s em vez de 3,5 s.
+ */
+const LEVA_MINIMA = 20
 const LEVA_MAXIMA = 90
 /** Um quadro de tela mais longo que isto encolhe a leva seguinte; um mais curto que o outro a aumenta. */
-const QUADRO_PESADO_MS = 40
-const QUADRO_FOLGADO_MS = 22
+const QUADRO_PESADO_MS = 70
+const QUADRO_FOLGADO_MS = 40
 
 const NENHUMA: ReadonlySet<TLShapeId> = new Set()
 
+export interface AvisosDaMontagem {
+  /** A tela do quadro já está de pé, ainda sem forma nenhuma: a hora das barras. */
+  readonly aoPrimeiroQuadro: () => void
+  /** Tudo na tela. */
+  readonly aoTerminar: () => void
+}
+
 export interface MontagemEmPartes {
   readonly visibilidade: (forma: TLShape) => 'hidden' | 'inherit'
-  /** Com a câmera já no lugar. `aoTerminar` vem uma vez, com tudo na tela. Devolve como parar. */
-  comecar: (editor: Editor, aoTerminar: () => void) => () => void
+  /** Com a câmera já no lugar. Cada aviso vem uma vez. Devolve como parar. */
+  comecar: (editor: Editor, avisos: AvisosDaMontagem) => () => void
   /** Mostra o que falta agora: exportar leva o quadro inteiro. */
   terminar: () => void
 }
@@ -53,12 +67,12 @@ export function criarMontagemEmPartes(store: TLStore): MontagemEmPartes {
   return {
     // Pela lista do que falta, e não do que já entrou: a forma criada agora aparece na hora.
     visibilidade: (forma) => (esperando.get().has(forma.id) ? 'hidden' : 'inherit'),
-    comecar(editor, aoTerminar) {
+    comecar(editor, { aoPrimeiroQuadro, aoTerminar }) {
       const fila = emOrdem(editor, esperando.get())
-      let leva = LEVA_INICIAL
+      let leva = LEVA_MINIMA
       let proxima = 0
-      let antes = performance.now()
-      let pedido = requestAnimationFrame(function passo(agora) {
+      let antes = 0
+      const passo = (agora: number) => {
         const durou = agora - antes
         antes = agora
         if (durou > QUADRO_PESADO_MS) leva = Math.max(LEVA_MINIMA, Math.floor(leva / 2))
@@ -69,6 +83,12 @@ export function criarMontagemEmPartes(store: TLStore): MontagemEmPartes {
         if (faltam.length > 0) pedido = requestAnimationFrame(passo)
         // O que vem depois do quadro (a gaveta) não divide a tarefa com a última leva.
         else pedido = requestAnimationFrame(aoTerminar)
+      }
+      let pedido = requestAnimationFrame((agora) => {
+        // A primeira leva já se mede pelo quadro de tela das barras.
+        antes = agora
+        aoPrimeiroQuadro()
+        pedido = requestAnimationFrame(passo)
       })
       return () => cancelAnimationFrame(pedido)
     },

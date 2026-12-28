@@ -4,7 +4,7 @@ import type { MapData, Prop } from '../../types/map'
 
 const LIGADA = 'jogando'
 
-/** O objeto tem o desenho aceso: as máquinas e a ilha; o balcão, não. */
+/** O objeto tem o desenho aceso: as máquinas, a ilha e o painel de keno; o balcão, não. */
 const acende = ({ mobilia }: Prop): boolean => {
   const peca = pecaDoObjeto(mobilia)
   return peca !== null && peca !== 'balcao'

@@ -26,7 +26,8 @@ it('um desenho para as duas cópias: a cor muda sem outro desenho, outro fundo t
   const mapa = { largura: 12800, altura: 9600, casa: 64 }
   const ceu: FundoEscolhido = { paisagem: 'nuvens', tamanho: 62, desfoque: 2, escuro: 18, mexe: 60 }
   const naTela: string[] = []
-  const fundo = criarFundoDaCena({ palco, mundo, tela: () => ({ width: 800, height: 600 }), aoTrocar: (p) => naTela.push(p) })
+  const pintando: boolean[] = []
+  const fundo = criarFundoDaCena({ palco, mundo, tela: () => ({ width: 800, height: 600 }), aoTrocar: (p) => naTela.push(p), aoPintar: (sim) => pintando.push(sim) })
   const mostrar = async (escolhido: FundoEscolhido) => {
     const antes = naTela.length
     fundo.mostrar(escolhido, mapa, true)
@@ -45,6 +46,8 @@ it('um desenho para as duas cópias: a cor muda sem outro desenho, outro fundo t
 
   await mostrar({ ...ceu, paisagem: 'rio' })
   expect(criados.map((c) => [c.pedido.fundo, c.destruido])).toEqual([['nuvens', true], ['rio', false]])
+  // O aviso do painel acende em cada desenho novo e apaga no fim; a cor que muda sozinha não o acende.
+  await vi.waitFor(() => expect(pintando).toEqual([true, false, true, false]))
   fundo.destruir()
   expect(criados[1].destruido).toBe(true)
 })

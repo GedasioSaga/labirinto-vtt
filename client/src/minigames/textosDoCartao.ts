@@ -41,7 +41,7 @@ export function textosDoJogoDoSelo(visivel: MinigameVisivel | undefined): { titu
   const jogo = visivel?.jogo ?? 'danca'
   if (jogo === 'alavanca' && visivel?.cena === 'canhao') return TEXTOS_DA_ALAVANCA_DO_CANHAO
   if (jogo === 'cassino' && visivel?.peca !== undefined) {
-    const vazio = visivel.peca === 'balcao' ? 'Aqui se pega, se compra e se troca ficha.' : TEXTOS_DO_JOGO.cassino.vazio
+    const vazio = visivel.peca === 'balcao' ? 'Aqui se pega, se compra e se troca ficha.' : visivel.peca === 'keno' ? 'O globo está cheio de bolas, e o painel espera a sua cartela.' : TEXTOS_DO_JOGO.cassino.vazio
     return { ...TEXTOS_DO_JOGO.cassino, titulo: nomeDaPeca({ npc: visivel.npc, peca: visivel.peca }), vazio }
   }
   return TEXTOS_DO_JOGO[jogo] ?? TEXTOS_DO_JOGO.danca

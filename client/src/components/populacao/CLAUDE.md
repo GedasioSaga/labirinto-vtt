@@ -59,11 +59,19 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   dela: o evento para no `onKeyDown`, antes do atalho do mapa na janela; o botão que some ao ser clicado não tira a tecla
   dela (`useDesfazerAqui`). Os botões do alto fazem o mesmo. O que se fez no mapa depois, fora dali, não é desfeito calado:
   um aviso manda usar o Ctrl+Z do mapa. No campo de texto, o Ctrl+Z é do campo. Prova: `desfazerDaPagina.test.tsx`.
-- O "ACHAR" do censo (parte 6, fatia e1, 20/12/2026): o consultado guarda só a zona, então o Achar leva o mapa à sala
-  da cena aberta que segue a zona da pessoa (a primeira área da zona, `salaDaZonaNaCena` em `CensoDaCidade.tsx`) pelo
-  `framePlace` de `stores/mapObjectNavigation.ts` (o mesmo "Enquadrar" da árvore de Locais: seleciona a sala, desliga
-  o Seguir, vai ao piso dela e enquadra). Sem sala da zona nesta cena, o botão fica cinza; o balão diz o porquê e a nota
-  embaixo da lista explica como ligar (pintar com o pincel Zona).
+- OS EVENTOS DA CIDADE (B8, 27/12/2026; regra em `regras/populacao/eventos.ts` e `eventosNaCena.ts`): `EventosDaCidade.tsx`,
+  a ficha "Eventos" logo depois da cidade, com a Feira, a Festa e o Toque de recolher num botão cada. O ligado mostra a
+  força e diz o que faz nesta cena agora (`efeitoDosEventos.ts`, as mesmas contas que movem a gente) ou o que falta, com
+  o botão que resolve. A zona diz o evento que manda nela; a loja, "fechada: toque de recolher" e a fila da feira
+  (`useEventosDaqui`, em `cenaDaqui.ts`). Textos em `rotulosDosEventos.ts`, estilo em `eventos.css`. A feira que não põe
+  banca diz por quê (`semVao`, `soCasaOuLoja`). Com duas cidades, a zona pintada pode dar os eventos a uma e os nomes ainda
+  serem de outra: `CenaContadaNoutra` avisa, aqui e na lista, e o botão põe a cena na cidade (`cidadeQueAindaConta`).
+- "ONDE CADA UM ESTÁ" (B8; regra em `regras/populacao/ondeEsta.ts`): `OndeCadaUmEsta.tsx`, fechada de início. Uma linha
+  por pessoa e uma por sala para a gente de fundo, com busca, 60 por vez e o "Ir". `ondeEstao.ts` refaz a conta a cada
+  2 s, só com a lista na tela, e leva o mapa (`irAteOLugar`; o morador é relido no clique, porque ele anda).
+- O "ACHAR" do censo usa a mesma conta (`useOndeCadaUmEsta`): leva à ficha da pessoa, a onde ela anda ou à sala da zona
+  dela, também noutra cena carregada. Fora de todas, o botão fica cinza; o balão diz o porquê e a nota embaixo da lista
+  explica como ligar (pintar com o pincel Zona).
 - A ROUPA DO PADRÃO (parte 6, fatia e2, 20/12/2026): o padrão da zona (rico, médio, pobre) chega ao boneco pelo número
   de aparência do fio (`lib/vida/gente/aparencia.ts`, o mesmo para o mestre e a jogadora) e ele veste a paleta do padrão
   (`TABELA_DOS_PADROES[p].roupa.paleta`, `regras/populacao/zonas.ts`; o desenho em `pixi/gente/desenhoDoBoneco.ts`,
@@ -90,5 +98,5 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   (refeitas para o caminho da aba), `levarParaAPopulacao.test.ts` (o Levar pelas duas stores) e
   `lib/mapFile.legacy.test.ts` (3 áreas sem zona gravam igual byte a byte). Prints: `docs/design/populacao/`.
 - A LOJA POR DENTRO (27/12/2026, `loja/`; regra em `regras/populacao/loja/`): `LojaPorDentro.tsx`, dentro da loja aberta em "Lojas desta cena": as mercadorias (o ponto "!" do balcão; a loja é UMA só, a do pino), quem atende, a equipe, a fila com os nomes de agora e o boato, com quem já ouviu. Cada controle parado diz ali o que falta (gente nas casas, espaço, balcão). Os textos moram em `rotulosDaLoja.ts`. O nome de cada morador, em qualquer lista daqui, sai de `nomesDaCena.ts` (o censo); a numeração "Casa 2" é uma só, `nomeDaCasa` em `rotulosDaMoradia.ts`.
-- A PESSOA DA FICHA (27/12/2026, `pessoa/`; chave em `regras/populacao/chaveDaMemoria.ts`): `PessoaDaFicha.tsx` é o cartão "Quem é" da página Ficha do livro, na ficha que tem `Token.censo`: ofício, casa e o que ela lembra do grupo, por sessão. O "Falo com aquele ali" (`BotaoDoFalo`, em `ZonaNestaCena.tsx`) mora também em "Casas desta cena". No censo, o Achar leva à ficha da pessoa, se ela está na cena. Clicar em quem JÁ é ficha não faz outra: marca que falaram nesta sessão (`falarDeNovo`, em `components/gente/faloComAqueleAli.ts`; prova em `faloComAqueleAli.test.ts`).
+- A PESSOA DA FICHA (27/12/2026, `pessoa/`; chave em `regras/populacao/chaveDaMemoria.ts`): `PessoaDaFicha.tsx` é o cartão "Quem é" da página Ficha do livro, na ficha que tem `Token.censo`: ofício, casa e o que ela lembra do grupo, por sessão. O "Falo com aquele ali" (`BotaoDoFalo`, em `ZonaNestaCena.tsx`) mora também em "Casas desta cena". Clicar em quem JÁ é ficha não faz outra: marca que falaram nesta sessão (`falarDeNovo`, em `components/gente/faloComAqueleAli.ts`; prova em `faloComAqueleAli.test.ts`).
 - QUEM MORA ONDE (26/12/2026; regra em `regras/moradia/`): as fichas "Casas desta cena" (`CasasDaCena.tsx`) e "Lojas desta cena" (`LojasDaCena.tsx`), depois das da cidade e mesmo sem cidade nenhuma: são do mapa aberto (cada botão é um passo do Ctrl+Z do mapa). A casa que abriu vem primeiro, com "3 moradores guardados · casa aberta" e o que os traz de volta. Todo lugar com cama aparece com "dorme N"; aberto, diz de quais camas o número sai. Nada anda até "Pôr moradores". Quem fica sem cama, quem não chega (porta trancada, sem escada, sem caminho) e a loja sem balcão, sem dono ou sem hora aparecem com a frase e o botão que resolve. Textos em `rotulosDaMoradia.ts`, estilo em `moradia.css` (as linhas são as `.pop-zona`). O cartão da sala ganha a mesma linha (`components/gente/MoradiaDaSala.tsx`).

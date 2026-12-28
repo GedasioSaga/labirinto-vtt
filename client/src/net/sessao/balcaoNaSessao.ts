@@ -77,10 +77,13 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     return loja === null || loja.loja.pergunta === true ? null : loja
   }
 
+  /** Há quem atenda, é hora dela e a cidade não a mandou fechar (`HostScene.lojasFechadas`). */
+  const atendeAgora = (scene: HostScene, loja: LojaComDono): boolean => scene.lojasFechadas !== true && abertaAgora(loja, ctx.periodoAqui(scene.map))
+
   /** A loja tem hora: fechada (ou sem ninguém no balcão), nem a compra que pergunta ao mestre vale. */
-  const fechada = (map: MapData, pinId: string): boolean => {
-    const loja = lojaDoPino(map, pinId)
-    return loja !== null && !abertaAgora(loja, ctx.periodoAqui(map))
+  const fechada = (scene: HostScene, pinId: string): boolean => {
+    const loja = lojaDoPino(scene.map, pinId)
+    return loja !== null && !atendeAgora(scene, loja)
   }
 
   /** O "Quero" já conferido (`buyCheck`), com o lojista vendendo na hora. */
@@ -118,7 +121,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
     const loja = achado === null ? null : lojaDoPino(scene.map, pinId)
     if (achado === null || loja === null) return recusar('unavailable')
     if (achado.token === null) return recusar('far')
-    if (!abertaAgora(loja, ctx.periodoAqui(scene.map))) return recusar('closed')
+    if (!atendeAgora(scene, loja)) return recusar('closed')
     return { playerId, scene, loja, pin: achado.pin, token: achado.token }
   }
 
