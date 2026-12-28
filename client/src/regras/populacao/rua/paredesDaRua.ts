@@ -53,13 +53,18 @@ function paredesDosMoveis(props: MapData['props'], grid: number, piso: number): 
   return paredes
 }
 
-function mesmaParede(a: Wall, b: Wall): boolean {
-  return a === b || (a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2 && papelDaParede(a) === papelDaParede(b) && a.door?.open === b.door?.open)
+function mesmoTraco(a: Wall, b: Wall): boolean {
+  return a === b || (a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2 && papelDaParede(a) === papelDaParede(b))
 }
 
-/** As mesmas barreiras, na mesma ordem e com as portas como estavam. */
-export function mesmasParedes(a: readonly Wall[], b: readonly Wall[]): boolean {
-  return a === b || (a.length === b.length && a.every((w, i) => mesmaParede(w, b[i] ?? w)))
+/** As mesmas barreiras, na mesma ordem. A porta que só abriu ou fechou é a mesma: quem está nesta lista segura dos dois jeitos. */
+export function mesmasBarreiras(a: readonly Wall[], b: readonly Wall[]): boolean {
+  return a === b || (a.length === b.length && a.every((w, i) => mesmoTraco(w, b[i] ?? w)))
+}
+
+/** As mesmas barreiras com as portas como estavam: o motor passa pela aberta. */
+function mesmasParedes(a: readonly Wall[], b: readonly Wall[]): boolean {
+  return mesmasBarreiras(a, b) && a.every((w, i) => w.door?.open === b[i]?.door?.open)
 }
 
 /** As paredes do piso para a gente da rua. O que não muda nenhuma delas (arrastar uma cadeira) devolve a MESMA lista. */

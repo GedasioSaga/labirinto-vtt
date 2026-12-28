@@ -8,7 +8,7 @@ import type { Casa } from '../../gas'
 import type { AlcanceDaSala } from '../../vida/alcanceDaSala'
 import { type CasasQueValem, casasQueValem } from './casasDaRua'
 import { espacoDaCasa } from './espacos'
-import { mesmasParedes, paredesDaRua } from './paredesDaRua'
+import { mesmasBarreiras, paredesDaRua } from './paredesDaRua'
 
 /*
  * ANDAR NA RUA (Cidade viva, B5): o que o passo da gente precisa saber de uma rua pintada. No lugar do contorno da Sala, as
@@ -54,6 +54,7 @@ interface Guardada {
   readonly casas: CasasQueValem
   readonly grid: number
   readonly paredes: Wall[]
+  readonly quadro: Quadro
   readonly rua: RuaViva
 }
 const guardadas = new WeakMap<ManchaDeGente, Guardada>()
@@ -333,10 +334,10 @@ export function ruaViva(map: MapData, id: string): RuaViva | null {
   const antes = guardadas.get(mancha)
   const mesmoChao = antes !== undefined && antes.casas === casas && antes.grid === map.grid
   if (mesmoChao && antes.paredes === paredes) return antes.rua
-  const q = quadroDas(casas.casas, map.grid)
+  const q = mesmoChao ? antes.quadro : quadroDas(casas.casas, map.grid)
   const barreiras = barreirasDaRua(q, paredes)
   // A parede longe desta rua mudou, ou a porta da casa ao lado abriu: as contas de antes valem.
-  const rua = mesmoChao && mesmasParedes(antes.rua.barreiras, barreiras) ? { ...antes.rua, paredes } : montar(map, id, piso, casas, q, paredes, barreiras)
-  guardadas.set(mancha, { casas, grid: map.grid, paredes, rua })
+  const rua = mesmoChao && mesmasBarreiras(antes.rua.barreiras, barreiras) ? { ...antes.rua, paredes } : montar(map, id, piso, casas, q, paredes, barreiras)
+  guardadas.set(mancha, { casas, grid: map.grid, paredes, quadro: q, rua })
   return rua
 }
