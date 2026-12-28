@@ -187,7 +187,6 @@ function relaxar(comeco: readonly RegionPoint[], fechada: boolean, raio: number,
 
 /** Uma curva só, com a linha em volta dela e sem entrar na curva vizinha. `null` = não coube, ou não melhorou a linha inteira. */
 function abrirUma(pontos: readonly RegionPoint[], fechada: boolean, qual: number, raio: number, grid: number): RegionPoint[] | null {
-  const n = pontos.length
   const linha = linhaDoTrilho(formaDe(pontos, fechada), grid)
   const curvas = curvasFechadas(linha, raio, grid)
   if (qual >= curvas.length) return null
