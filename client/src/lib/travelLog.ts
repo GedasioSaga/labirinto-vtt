@@ -1,4 +1,4 @@
-import type { AppliedTransfer, HostWorld } from '../net/hostSession'
+import type { AppliedTransfer, HostWorld, LugarDeAntes, VoltaDaViagem } from '../net/hostSession'
 
 /**
  * DIÁRIO DE VIAGENS (G15): uma linha por viagem de ficha entre cenas, só do
@@ -24,6 +24,10 @@ export interface TravelLogEntry {
    * mão, testes) = volta como entra lá.
    */
   fromSize?: number
+  /** O piso de partida. Ausente = o térreo. */
+  fromPiso?: number
+  /** As outras fichas que foram junto (o séquito, o ajudante, a levada) e onde cada uma estava: elas voltam ao lugar exato. */
+  juntas?: LugarDeAntes[]
   toSceneId: string
   toSceneName: string
 }
@@ -45,6 +49,8 @@ export function travelLogEntry(transfer: AppliedTransfer, world: HostWorld, at: 
   if (from === undefined || token === undefined) return null
   // VEÍCULO: quem atravessou é o veículo (o "Desfazer" devolve ele, com quem
   // vai a bordo), mas quem viajou foi a motorista: "Gui (no veículo Cesto)".
+  const foramJunto = new Set([...(transfer.entourage ?? []), ...(transfer.companions ?? []), ...(transfer.junto ?? [])].map((junta) => junta.tokenId))
+  const juntas = from.map.tokens.filter((t) => foramJunto.has(t.id)).map((t): LugarDeAntes => ({ tokenId: t.id, x: t.x, y: t.y, ...(t.piso === undefined ? {} : { piso: t.piso }), size: t.size }))
   const motorista = transfer.veiculo === undefined ? undefined : from.map.tokens.find((t) => t.id === transfer.veiculo?.motoristaId)
   return {
     id,
@@ -57,9 +63,43 @@ export function travelLogEntry(transfer: AppliedTransfer, world: HostWorld, at: 
     fromX: token.x,
     fromY: token.y,
     fromSize: token.size,
+    ...(token.piso === undefined ? {} : { fromPiso: token.piso }),
+    ...(juntas.length === 0 ? {} : { juntas }),
     toSceneId: transfer.toSceneId,
     toSceneName: transfer.toSceneName,
   }
+}
+
+/**
+ * De volta à partida: o lugar, o piso e o tamanho que a ficha tinha, e os de quem foi junto. `outras`: as outras fichas dela na mesma
+ * ida, cada uma com a própria linha (`outrasDaMesmaIda`); a que ainda estiver ao lado volta também, para o lugar dela.
+ */
+export function voltaDaLinha(entry: TravelLogEntry, outras: readonly TravelLogEntry[]): VoltaDaViagem {
+  const sePerto = outras.flatMap((outra): LugarDeAntes[] => [{ tokenId: outra.tokenId, x: outra.fromX, y: outra.fromY, piso: outra.fromPiso, size: outra.fromSize }, ...(outra.juntas ?? [])])
+  return { sceneId: entry.fromSceneId, x: entry.fromX, y: entry.fromY, piso: entry.fromPiso, size: entry.fromSize, juntas: entry.juntas, sePerto }
+}
+
+/** As linhas das outras fichas do jogador na mesma ida de `entry`: as viagens dele logo antes, da mesma cena para a mesma. */
+export function outrasDaMesmaIda(log: readonly TravelLogEntry[], entry: TravelLogEntry): TravelLogEntry[] {
+  const dele = log.filter((outra) => outra.playerId === entry.playerId)
+  const antes = dele.slice(dele.indexOf(entry) + 1)
+  const fim = antes.findIndex((outra) => outra.fromSceneId !== entry.fromSceneId || outra.toSceneId !== entry.toSceneId || outra.tokenId === entry.tokenId)
+  return fim === -1 ? antes : antes.slice(0, fim)
+}
+
+/**
+ * As linhas da ida que a volta de `tokenIds` à cena `fromSceneId` desfaz: a última viagem de cada uma, enquanto as últimas do jogador
+ * forem esta ida. Uma viagem velha das mesmas fichas não sai do diário.
+ */
+export function linhasDaIda(log: readonly TravelLogEntry[], playerId: string, tokenIds: readonly string[], fromSceneId: string): TravelLogEntry[] {
+  const faltam = new Set(tokenIds)
+  const linhas: TravelLogEntry[] = []
+  for (const entry of log) {
+    if (entry.playerId !== playerId) continue
+    if (entry.fromSceneId !== fromSceneId || !faltam.delete(entry.tokenId)) break
+    linhas.push(entry)
+  }
+  return linhas
 }
 
 /**
@@ -77,8 +117,8 @@ export function addTravel(log: TravelLogEntry[], entry: TravelLogEntry): TravelL
   return [entry, ...log].slice(0, TRAVEL_LOG_MAX)
 }
 
-export function withoutTravel(log: TravelLogEntry[], id: string): TravelLogEntry[] {
-  return log.filter((entry) => entry.id !== id)
+export function withoutTravel(log: TravelLogEntry[], ...ids: string[]): TravelLogEntry[] {
+  return log.filter((entry) => !ids.includes(entry.id))
 }
 
 /** A última viagem de cada jogador: a primeira dele no diário (a mais nova em cima). */

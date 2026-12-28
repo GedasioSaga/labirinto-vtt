@@ -13,10 +13,12 @@ import { definirAvisoDeMudanca } from './mudancas'
 import { marcarJanelaDoPreludio, type DepsDaMesa, type FocoNoPreludio } from './portaDaJanela'
 import { definirFimDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../stores/colocacaoDoPreludio'
 import { sceneMaps } from '../../stores/adventureStore'
+import { useImagemAosJogadores, type JogadorNaMesa } from '../../stores/imagemAosJogadoresStore'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import { mapaNaMemoriaAgora } from '../mesa/catalogo'
 import { abrirFichaNaCena } from '../mesa/irParaAMesa'
 import { temEndereco, useMapaNaTela } from '../mesa/mapaNaTela'
+import { mostrarImagemNaMesa } from '../mesa/mostrarImagem'
 import { porSecaoNaMesa, porVerbeteNaMesa } from './porNaMesa'
 import { lerCenarioAgora, type FimDoLerAgora } from '../../stores/mesaDoPino'
 import type { LigaCena } from '../../lib/preparo/tipos'
@@ -27,6 +29,7 @@ import { haBonecoNaTela, usarRetratoNoBoneco } from './retratoNoBoneco'
 import { gravarFichaPelaMesa } from './verbeteNaMesa'
 import {
   idDoMapaParaOFio,
+  JOGADORES_NO_FIO_MAX,
   lerPedidoDoPreludio,
   lerSecaoParaOMapa,
   motivoParaOFio,
@@ -121,7 +124,12 @@ function chaveNaTela(): string | null {
 export function estadoDaMesaAgora(): EstadoDaMesa {
   const { sala, campanhaId } = usePreludioNaMesa.getState()
   const estado = oQueEstaNaTela()
-  return sala ? { ...estado, sala: { campanhaId } } : estado
+  return sala ? { ...estado, sala: { campanhaId, jogadores: jogadoresParaOFio() } } : estado
+}
+
+function jogadoresParaOFio(): JogadorNaMesa[] {
+  const cabem = useImagemAosJogadores.getState().jogadores.filter(({ id }) => idDoMapaParaOFio(id) !== null)
+  return cabem.slice(0, JOGADORES_NO_FIO_MAX).map(({ id, nome, agora }) => ({ id, nome: nomeParaOFio(nome), agora }))
 }
 
 function oQueEstaNaTela(): EstadoDaMesa {
@@ -398,6 +406,9 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
       case 'retrato-no-boneco':
         void (pedido.conferir ? haBonecoNaTela(pedido.fonte) : usarRetratoNoBoneco(pedido.fonte)).then((motivo) => responder(pedido.pedido, motivo))
         return
+      case 'mostrar-imagem':
+        void mostrarImagemNaMesa(pedido.imagem).then((motivo) => responder(pedido.pedido, motivo))
+        return
     }
   }
 
@@ -442,6 +453,9 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
   useMapaNaTela.subscribe(agendarEstado)
   usePreludioNaMesa.subscribe((estado, antes) => {
     if (estado.sala !== antes.sala || estado.campanhaId !== antes.campanhaId) agendarEstado()
+  })
+  useImagemAosJogadores.subscribe((estado, antes) => {
+    if (estado.jogadores !== antes.jogadores) agendarEstado()
   })
 
   const pararDeVigiarPopup = () => {

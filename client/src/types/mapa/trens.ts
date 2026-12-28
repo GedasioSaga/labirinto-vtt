@@ -26,6 +26,14 @@ export interface EfeitosDoTrem {
   apito?: number
 }
 
+/** O aviso a quem está no trilho. */
+export interface AvisoNoTrilho {
+  /** Quantos segundos antes de o trem chegar. */
+  antesS: number
+  /** De 0 a 100; 0 = a tela não treme. */
+  tremor: number
+}
+
 export interface Trem {
   id: string
   nome?: string
@@ -44,5 +52,7 @@ export interface Trem {
   secret?: true
   /** Passa por cima de quem estiver no trilho. Ausente = para antes e avisa o mestre. */
   passa?: true
+  /** Avisa a jogadora que está no trilho, com o apito, o tremor e o lado de onde ele vem. Ausente = não avisa. */
+  aviso?: AvisoNoTrilho
   efeitos?: EfeitosDoTrem
 }

@@ -1,9 +1,12 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from 'react'
 import { verbeteNovo } from '../../lib/preparo/enciclopedia'
-import { comOrdem, dadosDaSessao, nomeDaProximaSessao, ordemDaProximaSessao, ordensAoMover, sessoesEmOrdem } from '../../lib/preparo/sessoes'
+import { estaNaLixeira } from '../../lib/preparo/lixeira'
+import { comOrdem, dadosDaSessao, nomeDaProximaSessao, ordemDaProximaSessao, ordensAoMover, paginasDaSessao, sessoesEmOrdem } from '../../lib/preparo/sessoes'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { usePreludio, type AbaDaSessao } from '../estado/preludio'
 import { rascunhoSeguraAPagina } from '../estado/rascunhos'
+import { oQueHaNoQuadro, quadroDaSessao, useQuadros, type ListaDosQuadros } from '../quadro/estadoDosQuadros'
+import { temRoteiro } from '../roteiro/TextoDoRoteiro'
 import { abrirComONomeSelecionado, PaginaDaSessao } from './PaginaDaSessao'
 import './sessoes.css'
 
@@ -154,15 +157,31 @@ export function useOrdemNaLista(sessoes: readonly Verbete[], lista: RefObject<HT
   return { daLinha, aoTeclar, anuncio, podeMover }
 }
 
-function resumoDa(sessao: Verbete, eventos: ReadonlySet<string>): string {
+/** O quadro da sessão, em contas; vazio = ela não tem quadro. */
+function doQuadro(lista: ListaDosQuadros, sessaoId: string): readonly string[] {
+  if (lista.t === 'nao-lida' || lista.t === 'lendo') return ['lendo o quadro…']
+  if (lista.t === 'falhou') return ['não deu para ler o quadro']
+  const quadro = quadroDaSessao(lista, sessaoId)
+  if (quadro === undefined) return []
+  if (quadro.contagem === null) return ['o quadro não abriu']
+  const nele = oQueHaNoQuadro(quadro.contagem)
+  if (nele.length > 0) return nele
+  return [quadro.contagem.formas === 0 ? 'quadro vazio' : 'quadro só com desenhos']
+}
+
+/** O que a sessão tem: o texto, dela ou de uma página; o que há no quadro; e o que já estava anotado. */
+function resumoDa(sessao: Verbete, verbetes: ReadonlyMap<string, Verbete>, quadros: ListaDosQuadros, eventos: ReadonlySet<string>): string {
   const { revelarHoje, aconteceu } = dadosDaSessao(sessao)
-  const partes: string[] = []
+  const escrito = temRoteiro(sessao) || paginasDaSessao(sessao, verbetes).some((pagina) => !estaNaLixeira(pagina) && temRoteiro(pagina))
+  const partes: string[] = [...(escrito ? ['roteiro escrito'] : []), ...doQuadro(quadros, sessao.id)]
   if (revelarHoje.length > 0) partes.push(revelarHoje.length === 1 ? '1 para revelar' : `${revelarHoje.length} para revelar`)
   if (aconteceu.length > 0) {
     const levados = aconteceu.filter((linha) => eventos.has(linha.id)).length
     partes.push(`${aconteceu.length === 1 ? '1 acontecimento' : `${aconteceu.length} acontecimentos`}${levados > 0 ? ` (${levados} na linha do tempo)` : ''}`)
   }
-  return partes.length === 0 ? 'Só o roteiro, por enquanto' : partes.join(', ')
+  if (partes.length === 0) return 'Ainda sem roteiro nem quadro'
+  const linha = partes.join(', ')
+  return linha.charAt(0).toUpperCase() + linha.slice(1)
 }
 
 function ListaDeSessoes() {
@@ -173,6 +192,12 @@ function ListaDeSessoes() {
   const travado = usePreludio((estado) => estado.travado)
   const tempo = usePreludio((estado) => estado.tempo)
   const ir = usePreludio((estado) => estado.ir)
+  const verbetes = usePreludio((estado) => estado.verbetes)
+  const quadros = useQuadros((estado) => estado.lista)
+  // Os quadros só se leem quando alguém os pede: aqui, a linha de cada sessão.
+  useEffect(() => {
+    if (quadros.t === 'nao-lida') void useQuadros.getState().recarregar()
+  }, [quadros.t])
   const eventos = useMemo(() => new Set((tempo.tempo?.eventos ?? []).map((evento) => evento.id)), [tempo])
   const nomeDa = (sessao: Verbete) => campanhas.filter((campanha) => sessao.campanhas.includes(campanha.id)).map((campanha) => campanha.nome)
   const ultima = sessoes[sessoes.length - 1]
@@ -215,7 +240,7 @@ function ListaDeSessoes() {
                   <span className="pr-sessoes__nome">{sessao.titulo || 'Sessão sem nome'}</span>
                   {sessao === ultima && <span className="pr-sessoes__selo">Mais recente</span>}
                   <span className="pr-sessoes__resumo">
-                    {resumoDa(sessao, eventos)}
+                    {resumoDa(sessao, verbetes, quadros, eventos)}
                     {campanhaId === null && deQuais.length > 0 && <span className="pr-sessoes__campanha">{deQuais.join(', ')}</span>}
                     {deQuais.length === 0 && <span className="pr-sessoes__campanha">Sem campanha: marque uma para poder revelar</span>}
                   </span>

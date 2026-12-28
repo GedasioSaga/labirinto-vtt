@@ -1,7 +1,8 @@
 /*
  * AS MOLDURAS DO QUADRO na aba Roteiro (28/12/2026): uma linha por moldura, na
  * página estreita do livro (262 px). O anel de foco vem da roteiro.css, e os
- * cartões, da sessoes.css (o mesmo item do "Revelar hoje").
+ * cartões, da sessoes.css (o mesmo item do "Revelar hoje"); as imagens, da
+ * mostrarImagens.css.
  */
 
 .pr-no-quadro > .pr-quieto { margin: 0 0 var(--lb-space-2); }
@@ -23,10 +24,14 @@
 .pr-no-quadro__nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font: 400 var(--lb-font-size-md)/1.3 var(--lb-font-display); overflow-wrap: anywhere; }
 .pr-no-quadro__nome > strong { font-weight: 400; color: var(--lb-color-brass-bright); }
 .pr-no-quadro__nome > small { font: 400 var(--lb-font-size-xs)/1.35 var(--lb-font-sans); color: var(--lb-color-parchment-faint); }
-.pr-no-quadro__conta { flex: none; font: 400 var(--lb-font-size-xs)/1.2 var(--lb-font-sans); color: var(--lb-color-parchment-faint); }
+
 .pr-no-quadro__corpo { display: flex; flex-direction: column; align-items: stretch; gap: var(--lb-space-1); padding-bottom: var(--lb-space-3); }
 .pr-no-quadro__corpo > .pr-quieto { margin: 0; }
 .pr-no-quadro__corpo > .gr-bt { align-self: flex-start; }
+.pr-no-quadro__grupo { margin: var(--lb-space-2) 0 0; font: 600 var(--lb-font-size-sm)/1.35 var(--lb-font-sans); color: var(--lb-color-parchment-dim); }
+/* As notas são só para ler: um filete ao lado, e nada que pareça botão. */
+.pr-no-quadro__escritos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--lb-space-2); }
+.pr-no-quadro__escritos > li { padding-left: var(--lb-space-2); border-left: 2px solid var(--lb-gr-filete); font-size: var(--lb-font-size-md); line-height: 1.45; color: var(--lb-color-parchment); white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
 .pr-no-quadro__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lb-space-1); }
 .pr-no-quadro__motivo { flex-basis: 100%; font-size: var(--lb-font-size-xs); line-height: 1.4; color: var(--lb-color-parchment-dim); }
 .pr-no-quadro .pr-hoje__item:last-child { border-bottom: 0; }

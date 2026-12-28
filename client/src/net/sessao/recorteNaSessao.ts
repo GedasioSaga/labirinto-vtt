@@ -41,6 +41,7 @@ import { mapaComMaquinasAcesas } from '../../regras/cassino/noMapa'
 import type { CassinoNoHost } from '../cassinoNoHost'
 import { comParedesDaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
+import type { AvistamentoNaSessao } from './avistamentoNaSessao'
 
 // RECORTE NA SESSÃO: a vista que vai a cada jogador. O snapshot (com as camadas do mapa:
 // barras, formas, pastilhas, auras), a chave da tela, o patch contra a última tela mandada
@@ -67,6 +68,8 @@ export interface ContextoDoRecorte {
   cenarios: CenariosNaSessao
   fichasDaTela: Map<string, { mapId: string; fichas: readonly { id: string; name: string }[] }>
   telaDoJogador: Map<string, MapData>
+  /** AVISTAMENTO: das fichas que saem da tela, as que não viram o contorno "há 2 s" (`avistamentoNaSessao.ts`). */
+  comATela: AvistamentoNaSessao['comATela']
   cassinoNoHost: Pick<CassinoNoHost, 'acesos'>
   sentViews: Map<string, SentView>
   patchClients: Map<string, LeituraDoPatch>
@@ -125,7 +128,7 @@ export interface ContextoDoRecorte {
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   const {
     options, now, players, ownership, lerMemorySeq, definirMemorySeq, papeisDaSessao, peeks, enteredRooms,
-    bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, cassinoNoHost,
+    bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, comATela, cassinoNoHost,
     sentViews, patchClients, patchMinSnapshotLength, lerOwnershipRev, revPorConexao, factorFor, radiusFor,
     loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, nevoaDoGrupo, tokenRadiusIn, definirCegosDoMundo, definirRpgDoMundo, pisoOf,
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
@@ -718,13 +721,16 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     return { type: 'patch', rev: revPorConexao.carimbarRev(clientId), base: last.rev, ...patch }
   }
 
+  /** `viewIfChanged` e o recado do avistamento, que vai ANTES da tela: depois dela, o id do vulto que saiu já não vale. */
+  const telaDela = (clientId: string, playerId: string, world: HostWorld, force = false) => comATela(playerId, world, () => viewIfChanged(clientId, playerId, world, force))
+
   /**
    * Manda de novo a tela desta conexão, com `rev` novo (o `messageFor` carimba o seguinte dela): a do jogador não
    * é a que o host acha que ela é. Sem tela guardada sai o snapshot inteiro.
    */
   const resendView = (clientId: string, playerId: string, world: HostWorld): HostResult => {
-    const msgs = viewIfChanged(clientId, playerId, world, true)
-    return { outbound: msgs.map((msg) => ({ clientId, msg })) }
+    const { avistamento, tela } = telaDela(clientId, playerId, world, true)
+    return { outbound: [...avistamento, ...tela].map((msg) => ({ clientId, msg })) }
   }
 
   /**
@@ -738,6 +744,6 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
 
   return {
     formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
-    viewIfChanged, chaoDaVisaoDe,
+    telaDela, chaoDaVisaoDe,
   }
 }

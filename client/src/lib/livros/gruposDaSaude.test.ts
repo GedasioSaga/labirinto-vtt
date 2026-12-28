@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SISTEMA_ONE_PIECE } from '../sistemaOnePiece'
 import { agruparSaude } from './gruposDaSaude'
 import { lerSaude, type CampoDaSaude } from './saude'
-import { CARTAS_POR_IDEIA, FICHAS_DO_KIT, fichasComTextos, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS } from './saudeEmLote.testkit'
+import { CARTAS_POR_IDEIA, FAMILIAS_DE_SENTIDO, FICHAS_DO_KIT, fichasComTextos, fichasDoKit, ideiaDaCarta, NOMES_DAS_IDEIAS } from './saudeEmLote.testkit'
 
 /** O teto do pedido: com 40 fichas e 300 textos, ler e agrupar cabem em 1 segundo. */
 const TETO_MS = 1_000
@@ -62,5 +62,28 @@ describe('Corrigir em lote: os grupos', () => {
     const [deUsos, ...resto] = gruposDosTextos('tempo', ['1 vez por batalha, no máximo', 'Só 3 vezes por batalha', 'Só 2 vezes por batalha'])
     expect(resto).toEqual([])
     expect(deUsos.modelo.texto).toBe('Só 2 vezes por batalha')
+  })
+
+  it('o sentido da frase entra na conta: quem devolve, nega, põe condição ou depende de outra coisa nunca fica na pergunta de quem gasta', () => {
+    const errados = FAMILIAS_DE_SENTIDO.flatMap(({ nome, campo, certa, iguais, destoam }) => {
+      const juntos = (outro: string): boolean => gruposDosTextos(campo, [certa, outro]).length === 1
+      // Todo texto da tabela tem de chegar à fila: o que a batalha lê sozinha não provaria nada.
+      const foraDaFila = [certa, ...iguais, ...destoam].filter((texto) => gruposDosTextos(campo, [texto]).length !== 1)
+      return [
+        ...foraDaFila.map((texto) => `${nome}: "${texto}" não chegou à fila`),
+        ...destoam.filter(juntos).map((texto) => `${nome}: "${texto}" caiu na pergunta de "${certa}"`),
+        ...iguais.filter((texto) => !juntos(texto)).map((texto) => `${nome}: "${texto}" saiu da pergunta de "${certa}"`),
+      ]
+    })
+    expect(errados).toEqual([])
+
+    // Os dois textos do erro visto na tela, e a frase em que só a ordem diz o que se gasta e o que se ganha.
+    expect(gruposDosTextos('custo', ['até 30 de SP', 'Devolve 10 de SP para ele'])).toHaveLength(2)
+    expect(gruposDosTextos('custo', ['Gasta 10 de SP e ganha 5 de HP', 'Ganha 10 de SP e gasta 5 de HP'])).toHaveLength(2)
+    expect(gruposDosTextos('custo', ['Passa 10 de HP do aliado para o alvo', 'Passa 10 de HP do alvo para o aliado'])).toHaveLength(2)
+    expect(gruposDosTextos('custo', ['Perde a munição', 'Perde toda a munição'])).toHaveLength(2)
+    // A regra de sugestão junta por ela mesma ("ção Bônus" com "cao simples"), mas não quem põe condição, nem duas condições diferentes.
+    expect(gruposDosTextos('acao', ['ção Bônus', 'cao simples', 'ção Bônus / se errar']).map((grupo) => grupo.cartas.length)).toEqual([2, 1])
+    expect(gruposDosTextos('dano', ['2d6 + 10 se errar', '2d6 + 10 enquanto queimar', '2d6 + 10 no mar'])).toHaveLength(3)
   })
 })

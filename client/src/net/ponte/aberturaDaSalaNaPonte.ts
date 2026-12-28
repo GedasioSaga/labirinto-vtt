@@ -1,15 +1,14 @@
 /**
  * A sala que abre: lê a mesa guardada, o explorado, as notas e o chat, pede a
  * sala ao Rust (com o código de antes, se der), cria a sessão e liga o que ela
- * escuta (os eventos `net:*`, a abertura marcada, os documentos, os preços do
- * Acervo e as miras) e os relógios. Falhou: desliga tudo e avisa. Os ouvintes
+ * escuta (os eventos `net:*`, a abertura marcada, os documentos, o Acervo que
+ * as bancas vendem e as miras) e os relógios. Falhou: desliga tudo e avisa. Os ouvintes
  * ligados moram aqui (`removeListeners`).
  * Saiu do `createHostBridge` (Fase 3).
  */
 import { itemParaDar } from '../../lib/acervoDeItens'
 import { muralhasDasZonas } from '../../lib/batalha/zona'
 import type { ChatHistory } from '../../lib/chatStore'
-import { precosDoAcervoMudaram } from '../../lib/loja'
 import { acervoDaMochila } from '../../lib/mochila/acervoDaMochila'
 import { preferredRoomCode, roomCodeChangedText } from '../../lib/savedTable'
 import { tokenAsSeenByPlayer } from '../../lib/tokenPublicName'
@@ -209,10 +208,10 @@ export function criarAberturaDaSalaNaPonte(ctx: ContextoDaAberturaDaSala) {
         useDocumentosStore.subscribe((agora, antes) => {
           if (agora.documentos !== antes.documentos && (agora.documentos.length > 0 || antes.documentos.length > 0)) scheduleBroadcast()
         }),
-        // PREÇO DA BANCA: a mercadoria sem preço próprio vai ao jogador com o preço do Acervo de agora (lib/loja.ts).
-        // Mudou um preço lá, o recorte sai de novo: senão o jogador leria o velho e a venda cobraria o novo.
+        // BANCA: a mercadoria vai ao jogador com a foto, a descrição e o preço do Acervo de agora (lib/loja.ts).
+        // Mudou o Acervo, o recorte sai de novo: senão o jogador leria a velha e a venda entregaria a nova.
         useAcervoDeItensStore.subscribe((agora, antes) => {
-          if (agora.itens !== antes.itens && precosDoAcervoMudaram(antes.itens, agora.itens)) scheduleBroadcast()
+          if (agora.itens !== antes.itens && (agora.itens.length > 0 || antes.itens.length > 0)) scheduleBroadcast()
         }),
         // Fase D do alcance: a mira do mestre (a store local dele) vai só como casas a quem vê a ficha;
         // as dos jogadores chegam ao chão do mapa aberto dele.

@@ -4,8 +4,8 @@
  * passagem, a nota da cena, o alarme, a cena da mesa, a cena pausada e a nota ao jogador.
  * Saiu do `createHostBridge` (Fase 3).
  */
-import { undoableTravelIds, type TravelLogEntry } from '../../lib/travelLog'
-import type { AppliedTransfer, HostResult, HostSession, HostWorld, PartesDoBroadcast } from '../hostSession'
+import { linhasDaIda, outrasDaMesmaIda, undoableTravelIds, voltaDaLinha, type TravelLogEntry } from '../../lib/travelLog'
+import type { AppliedTransfer, HostResult, HostSession, HostWorld, PartesDoBroadcast, VoltaDaViagem } from '../hostSession'
 import type { HostBridge, HostBridgeDeps } from './tiposDaPonte'
 
 /**
@@ -18,7 +18,7 @@ export interface ContextoDasPassagensEAvisos {
   lerTravelLog: () => TravelLogEntry[]
   world: () => HostWorld
   moveAndLog: (transfer: AppliedTransfer) => boolean
-  returnAlong: (playerId: string, tokenId: string, back: { sceneId: string; x: number; y: number; size?: number; }, entryId: string | null) => boolean
+  returnAlong: (playerId: string, tokenId: string, back: VoltaDaViagem, linhas: readonly TravelLogEntry[]) => boolean
   notifyPlayersIfChanged: () => void
   dispatch: (result: HostResult) => Promise<void>
   disembark: (sceneId: string) => boolean
@@ -27,7 +27,7 @@ export interface ContextoDasPassagensEAvisos {
   answerTravel: (requestId: string, allow: boolean | "pede", motivo?: string) => void
 }
 
-export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagensEAvisos): Pick<HostBridge, 'sendPlayer' | 'chaoDaReuniao' | 'bringToken' | 'undoTravel' | 'returnPlayer' | 'disembarkCaravan' | 'answerTravel' | 'sceneNote' | 'sceneAlarm' | 'endAlarm' | 'activeAlarm' | 'setTableScene' | 'tableKey' | 'setScenePaused' | 'playerNote'> {
+export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagensEAvisos): Pick<HostBridge, 'sendPlayer' | 'chaoDaDona' | 'bringToken' | 'undoTravel' | 'returnPlayer' | 'disembarkCaravan' | 'answerTravel' | 'sceneNote' | 'sceneAlarm' | 'endAlarm' | 'activeAlarm' | 'setTableScene' | 'tableKey' | 'setScenePaused' | 'playerNote'> {
   const {
     deps,
     lerSessao,
@@ -43,8 +43,8 @@ export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagens
     answerTravel,
   } = ctx
   return {
-    chaoDaReuniao(playerId, tokenId, ponto) {
-      return lerSessao()?.chaoDaReuniao(playerId, tokenId, ponto, world()) ?? null
+    chaoDaDona(tokenId, to, onde) {
+      return lerSessao()?.chaoDaDona(tokenId, to, onde) ?? null
     },
 
     sendPlayer(playerId, toSceneId, pinId, gatherAt, tokenId) {
@@ -89,17 +89,16 @@ export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagens
       if (session === null) return false
       const entry = travelLog.find((e) => e.id === entryId)
       if (entry === undefined || !undoableTravelIds(travelLog).has(entryId)) return false
-      // O "Desfazer" do diário devolve também o tamanho que ela tinha na partida.
-      const back = { sceneId: entry.fromSceneId, x: entry.fromX, y: entry.fromY, size: entry.fromSize }
-      return returnAlong(entry.playerId, entry.tokenId, back, entryId)
+      const outras = outrasDaMesmaIda(travelLog, entry)
+      return returnAlong(entry.playerId, entry.tokenId, voltaDaLinha(entry, outras), [entry, ...outras])
     },
 
     returnPlayer(playerId, tokenId, back) {
-      const travelLog = lerTravelLog()
-      // A última viagem dele, se foi ESTA ida: a volta a tira do diário, como o "Desfazer" de lá.
-      const last = travelLog.find((e) => e.playerId === playerId)
-      const sameTrip = last !== undefined && last.tokenId === tokenId && last.fromSceneId === back.sceneId
-      return returnAlong(playerId, tokenId, back, sameTrip ? last.id : null)
+      // As últimas viagens dele, se foram ESTA ida: a volta as tira do diário, como o "Desfazer" de lá.
+      const linhas = linhasDaIda(lerTravelLog(), playerId, [tokenId, ...(back.juntas ?? []).map((junta) => junta.tokenId)], back.sceneId)
+      // Quem foi de carona (o séquito) o envio não anotou: o lugar de antes está na linha.
+      const juntas = [...linhas.flatMap((linha) => linha.juntas ?? []), ...(back.juntas ?? [])]
+      return returnAlong(playerId, tokenId, { ...back, juntas }, linhas)
     },
 
     disembarkCaravan(sceneId) {

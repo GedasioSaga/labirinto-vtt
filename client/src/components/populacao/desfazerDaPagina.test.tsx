@@ -1,11 +1,12 @@
 /**
  * O CTRL+Z DA PÁGINA POPULAÇÃO (conferência da 0.6.63): ela muda o mapa (moradores, lojas) e a campanha (cidades). O Ctrl+Z
- * desfaz a última coisa feita ali, seja qual for, na ordem; e o que se fez depois no mapa, fora dela, ninguém desfaz calado.
+ * desfaz a última coisa feita, na ordem, ali ou no mapa; os botões do alto, só o que é da página, e nunca calados.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { useDeslizantesEDesfazer } from '../../doApp/useDeslizantesEDesfazer'
 import { parede, sala } from '../../lib/perigoPlanta.fixture'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
@@ -85,7 +86,15 @@ it('moradores, cidade, loja: o Ctrl+Z volta uma a uma, da última para a primeir
   expect(moradores(), 'o botão faz o mesmo que a tecla').toBe(2)
 })
 
-it('uma parede feita no mapa depois não é desfeita calada: a página avisa; desfeita no mapa, a vez volta', () => {
+/** O atalho da janela, que o app liga ao redor do livro. */
+function AtalhoDaJanela() {
+  useDeslizantesEDesfazer('editor')
+  return null
+}
+
+it('a parede feita no mapa depois sai primeiro no Ctrl+Z, mesmo com o foco na página, e só então os moradores; o botão da página avisa', () => {
+  act(() => root.render(<><AtalhoDaJanela /><PaginaPopulacao /></>))
+  const paredes = (): number => useMapStore.getState().map.walls.length
   clicar(/^Casa da Rosa/)
   clicar(/^Pôr 2 moradores/)
   act(() => {
@@ -94,11 +103,26 @@ it('uma parede feita no mapa depois não é desfeita calada: a página avisa; de
     useMapStore.getState().addWall(parede('p', 600, 100, 600, 500))
   })
   clicar(/^Casa da Rosa/)
-  tecla('z')
-  expect(useMapStore.getState().map.walls).toHaveLength(1)
-  expect(moradores()).toBe(2)
+  clicar(/^Desfazer na população/)
+  expect([paredes(), moradores()], 'o botão promete só o que é da página').toEqual([1, 2])
   expect(useToastStore.getState().toasts.map((t) => t.text).join()).toMatch(/mapa/)
-  act(() => useMapStore.getState().undo())
   tecla('z')
-  expect(moradores()).toBe(0)
+  expect([paredes(), moradores()], 'a parede foi a última').toEqual([0, 2])
+  tecla('z')
+  expect([paredes(), moradores()]).toEqual([0, 0])
+  tecla('y')
+  expect([paredes(), moradores()], 'e o Ctrl+Y refaz na mesma ordem').toEqual([0, 2])
+  tecla('y')
+  expect([paredes(), moradores()]).toEqual([1, 2])
+
+  // Voltar a uma cena traz o histórico dela, e isso não é coisa feita: a cidade criada na outra continua sendo a última.
+  act(() => void useAdventureStore.getState().createScene('Cais', null))
+  criarCidade('Porto')
+  act(() => void useAdventureStore.getState().switchScene(useAdventureStore.getState().adventure?.scenes[0]?.id ?? ''))
+  expect([paredes(), cidades()]).toEqual([1, 1])
+  clicar(/^Casa da Rosa/)
+  tecla('z')
+  expect([paredes(), cidades()], 'a cidade foi a última, e não a parede antiga desta cena').toEqual([1, 0])
+  tecla('z')
+  expect(paredes(), 'depois dela, o Ctrl+Z é o da cena').toBe(0)
 })

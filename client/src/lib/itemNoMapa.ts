@@ -28,7 +28,8 @@ export { distanciaAoObjeto, pontoDoObjetoNoMapa, pontoMaisPertoDoObjeto }
  *  - `estrela` (17/11/2026): o mesmo objeto, desenhado como uma estrelinha
  *    dourada brilhando (`Prop.marcaDoItem`, `pixi/estrelasDosItens.ts`). É a
  *    forma do item sem imagem. O jogador vê só "algo brilha": o recorte dele
- *    leva só a marca (`itemDoBrilho`), e o nome chega quando ele pega;
+ *    leva só a marca (`itemDoBrilho`), e o nome chega quando ele pega. O nome
+ *    que todos já conhecem pelo Prelúdio vai antes, se não há imagem à vista;
  *  - `pino`: o PINO DE ITEM ("!" com o símbolo do saco, `Pin.item`), quando o
  *    mestre prefere o marcador.
  * As três pegam do mesmo jeito (`pin.take`, `net/hostSession.ts`) e levam à
@@ -126,14 +127,30 @@ export function itemParaJogador(item: PinItem): PinItem {
   return paraJogador
 }
 
+/** O item é de um verbete do Prelúdio cujo nome já foi revelado a todos? */
+export function nomeJaRevelado({ doVerbete }: PinItem): boolean {
+  return doVerbete !== undefined && doVerbete.guardado === undefined && doVerbete.solto === undefined
+}
+
 /**
- * O que o JOGADOR recebe do item mostrado como ESTRELA: só "Algo brilha aqui"
+ * O nome que os jogadores leem na estrela. O já revelado, e sem imagem à vista,
+ * aparece: ali a estrela é só a falta do retrato, e "Algo brilha aqui"
+ * esconderia o que não é segredo (28/12/2026). Com imagem à vista, foi o mestre
+ * que preferiu a estrela: o mistério fica.
+ */
+export function nomeNaEstrela(item: PinItem): string {
+  return nomeJaRevelado(item) && item.imagem === undefined ? item.nome : NOME_DO_BRILHO
+}
+
+/**
+ * O que o JOGADOR recebe do item mostrado como ESTRELA: o nome (`nomeNaEstrela`)
  * e o modo de pegar (o botão do cartão diz "Pegar" ou "Pedir para pegar").
- * Nome, imagem, descrição, categoria e quantidade ficam com o mestre: o nome
- * chega na resposta do "Pegar" (`pin.take.answer`) e o item inteiro, na mochila.
+ * Imagem, descrição, categoria e quantidade ficam com o mestre: o nome que
+ * falta chega na resposta do "Pegar" (`pin.take.answer`) e o item inteiro, na
+ * mochila.
  */
 export function itemDoBrilho(item: PinItem): PinItem {
-  return soOModoDePegar(item, NOME_DO_BRILHO)
+  return soOModoDePegar(item, nomeNaEstrela(item))
 }
 
 /**

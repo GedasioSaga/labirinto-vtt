@@ -41,8 +41,14 @@ export function longeDaLinha({ linha, bitola }: Percurso, p: RegionPoint, raio: 
 /** Até onde olhar, em casas, para dar tempo de parar. */
 export const alcanceDoOlhar = (velocidade: number, freio: number): number => Math.max(MENOR_ALCANCE, (velocidade * velocidade) / (2 * freio) + 3)
 
-/** A primeira ficha no caminho e quantos px faltam até o carro parar encostado nela. `lado`: para que lado do percurso o trem anda. */
-export function quemEstaNaFrente(percurso: Percurso, ponta: PoseDoVagao, rumo: 1 | -1, lado: 1 | -1, fichas: readonly FichaNoCaminho[], alcance: number, grid: number): { ficha: FichaNoCaminho; falta: number } | null {
+export interface NoCaminho {
+  ficha: FichaNoCaminho
+  /** Quantos px faltam até o carro parar encostado nela. */
+  falta: number
+}
+
+/** Cada ficha no caminho, na ordem em que vieram. `lado`: para que lado do percurso o trem anda. */
+export function quemEstaNoCaminho(percurso: Percurso, ponta: PoseDoVagao, rumo: 1 | -1, lado: 1 | -1, fichas: readonly FichaNoCaminho[], alcance: number, grid: number): NoCaminho[] {
   const poses = new Map<number, PoseDoVagao>()
   const adiante = (s: number): PoseDoVagao => assentar(percurso, ponta, ponta.frente + lado * s, rumo)
   const adianteGuardado = (k: number): PoseDoVagao => {
@@ -53,7 +59,7 @@ export function quemEstaNaFrente(percurso: Percurso, ponta: PoseDoVagao, rumo: 1
     return nova
   }
   const encosto = ENCOSTO * grid
-  let achou: { ficha: FichaNoCaminho; falta: number } | null = null
+  const achadas: NoCaminho[] = []
   for (const ficha of fichas) {
     if (Math.hypot(ficha.x - ponta.x, ficha.y - ponta.y) > (alcance + 1) * grid + ponta.comprimento + ficha.raio) continue
     const folga = (pose: PoseDoVagao): number => folgaDoCarro(pose, ficha)
@@ -73,10 +79,15 @@ export function quemEstaNaFrente(percurso: Percurso, ponta: PoseDoVagao, rumo: 1
         falta = a
       }
       if (falta !== null && g < RASPA * grid) {
-        if (achou === null || falta < achou.falta) achou = { ficha, falta }
+        achadas.push({ ficha, falta })
         break
       }
     }
   }
-  return achou
+  return achadas
+}
+
+/** A primeira ficha no caminho; empatadas, a que veio antes na lista. */
+export function quemEstaNaFrente(...caminho: Parameters<typeof quemEstaNoCaminho>): NoCaminho | null {
+  return quemEstaNoCaminho(...caminho).reduce<NoCaminho | null>((antes, esta) => (antes === null || esta.falta < antes.falta ? esta : antes), null)
 }

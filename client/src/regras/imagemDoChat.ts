@@ -88,6 +88,42 @@ function ehLado(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= ENVIO_MAX_LADO
 }
 
+/**
+ * "Mostrar esta imagem" (28/12/2026): `abrir` diz à página que esta linha sobe grande agora. Só vale na linha do mestre, com
+ * imagem, e só no envelope de quem está na mesa: a linha guardada não a leva, e quem volta não vê a imagem pular de novo.
+ */
+export function lerAbrir(doMestre: boolean, imagem: ImagemDoChat | undefined, value: unknown): { abrir?: true } {
+  return doMestre && imagem !== undefined && value === true ? { abrir: true } : {}
+}
+
+/** O pedaço da imagem que aparece, em fração do arquivo (0 a 1), como o quadro do Prelúdio o corta. */
+export interface RecorteDaImagem {
+  x: number
+  y: number
+  largura: number
+  altura: number
+  /** O corte em círculo: o canto fica transparente. */
+  redondo?: true
+}
+
+/** Menos que isto não é um corte, é um número torto. */
+const RECORTE_MIN = 0.001
+/** A soma de duas frações passa de 1 na última casa. */
+const FOLGA_DA_FRACAO = 1e-6
+
+/** Torto vira `null`: quem pediu um corte não pode receber a imagem inteira, que mostra o que ele tirou. */
+export function lerRecorteDaImagem(value: unknown): RecorteDaImagem | null {
+  if (!isRecord(value)) return null
+  const { x, y, largura, altura, redondo } = value
+  if (!ehFracao(x) || !ehFracao(y) || !ehFracao(largura) || !ehFracao(altura)) return null
+  if (largura < RECORTE_MIN || altura < RECORTE_MIN || x + largura > 1 + FOLGA_DA_FRACAO || y + altura > 1 + FOLGA_DA_FRACAO) return null
+  return { x, y, largura, altura, ...(redondo === true ? { redondo } : {}) }
+}
+
+function ehFracao(value: unknown): value is number {
+  return typeof value === 'number' && value >= 0 && value <= 1
+}
+
 /** O texto da linha: a legenda, ou o recado que a página antiga mostra no lugar da imagem. */
 export function textoDaImagem(legenda: string, imagem: ImagemDoChat): { text: string; imagem: ImagemDoChat } {
   const { semLegenda: _antes, ...resto } = imagem

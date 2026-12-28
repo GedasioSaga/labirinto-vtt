@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, ty
 import { focoDeixaDesfazerGlobal } from '../../lib/keymap'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { cidadesDaCampanha, quantosComNome, sessaoDaCampanha } from '../../stores/aventura/seletores'
-import { acompanharAPagina, desfazerNaPagina, podeDesfazerNaPagina, podeRefazerNaPagina, refazerNaPagina, useDesfazerDaPagina } from '../../stores/desfazerDaPagina'
+import { acompanharAPagina, aVezEDaPagina, desfazerNaPagina, podeDesfazerNaPagina, podeRefazerNaPagina, refazerNaPagina, useDesfazerDaPagina } from '../../stores/desfazerDaPagina'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { EVENTOS_NA_CIDADE } from '../../regras/populacao/chaveDosEventos'
@@ -146,7 +146,7 @@ function DadosDaCidade({ cidade }: { cidade: Cidade }) {
   )
 }
 
-/** Desfazer e Refazer da população: o histórico é próprio, separado do Ctrl+Z do mapa. */
+/** Desfazer e Refazer da população: só o que foi feito nesta página, no mapa ou nas cidades. */
 function DesfazerDaPopulacao() {
   const podeDesfazer = useDesfazerDaPagina(podeDesfazerNaPagina)
   const podeRefazer = useDesfazerDaPagina(podeRefazerNaPagina)
@@ -176,9 +176,9 @@ function DesfazerDaPopulacao() {
 type Tecla = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'key' | 'target' | 'preventDefault' | 'stopPropagation'>
 
 /**
- * Com o foco nesta página (fora de campo de texto), Ctrl+Z e Ctrl+Y desfazem a última coisa feita nela, no mapa ou nas
- * cidades (`stores/desfazerDaPagina.ts`): o evento para aqui, antes do atalho da janela
- * (`doApp/useDeslizantesEDesfazer.ts`). No campo de texto, o Ctrl+Z é do campo.
+ * Com o foco nesta página (fora de campo de texto), Ctrl+Z e Ctrl+Y desfazem a última coisa feita. Se ela é daqui, no mapa ou
+ * nas cidades (`stores/desfazerDaPagina.ts`), o evento para aqui, antes do atalho da janela
+ * (`doApp/useDeslizantesEDesfazer.ts`); se é do mapa, passa, e o atalho a desfaz. No campo de texto, o Ctrl+Z é do campo.
  */
 function teclarNaPagina(evento: Tecla): void {
   if (!(evento.ctrlKey || evento.metaKey)) return
@@ -187,9 +187,11 @@ function teclarNaPagina(evento: Tecla): void {
   const alvo = evento.target
   if (!(alvo instanceof HTMLElement)) return
   if (!focoDeixaDesfazerGlobal(alvo.tagName, alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo.isContentEditable)) return
+  const refazer = tecla === 'y' || evento.shiftKey
+  if (!aVezEDaPagina(refazer ? 'desfeitos' : 'feitos')) return
   evento.preventDefault()
   evento.stopPropagation()
-  if (tecla === 'y' || evento.shiftKey) refazerNaPagina()
+  if (refazer) refazerNaPagina()
   else desfazerNaPagina()
 }
 

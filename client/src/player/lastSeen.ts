@@ -143,13 +143,16 @@ function contornosQueAcabam(ghosts: LastSeenMemory['ghosts'], before: LastSeenMe
  * anterior e não está neste vira contorno; a que voltou apaga o dela; a do
  * próprio jogador nunca entra. Cena nova começa do zero: o contorno é de um
  * ponto DESTA cena. A ficha (ou o contorno) cuja camada saiu do pacote não
- * fica como contorno: camada escondida apaga o avistamento.
+ * fica como contorno: camada escondida apaga o avistamento. A que está em
+ * `semMarca` (o mestre a esconde: `net/protocoloDoAvistamento.ts`) some sem
+ * contorno: parado na beira, ele diria por onde ela entrou.
  */
 export function rememberSnapshot(
   memory: LastSeenMemory,
   snapshot: Pick<MapData, 'id' | 'tokens'> & Partial<Pick<MapData, 'props' | 'grid'>> & CamposDoPacote,
   ownTokenIds: readonly string[],
   now: number,
+  semMarca: readonly string[] = [],
 ): LastSeenMemory {
   const own = new Set(ownTokenIds)
   // O pacote só traz o piso do grupo (`lib/fogFilter.ts`): a ficha dele diz qual.
@@ -188,7 +191,7 @@ export function rememberSnapshot(
     }
   }
   for (const [id, last] of before) {
-    if (seen.has(id) || own.has(id) || !camadaNoPacote(camadaAntes(id), snapshot)) continue
+    if (seen.has(id) || own.has(id) || semMarca.includes(id) || !camadaNoPacote(camadaAntes(id), snapshot)) continue
     // "Virar objeto de novo": ele não sumiu, está ali parado como objeto.
     if (last.corpo === true && (snapshot.props ?? []).some((p) => p.x === last.x && p.y === last.y)) continue
     // Quem estava no carro segue nele: com o carro ainda à vista, o contorno seria um disco vazio em cima do carro.

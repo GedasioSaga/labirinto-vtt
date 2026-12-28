@@ -7,6 +7,7 @@ import { corDaCamada, proximoNomeDeCamada } from './lib/camadasDoChao'
 import { alvoDoPincel, NOVA_CAMADA } from './lib/camadasDoPincel'
 import type { PincelNasCamadas } from './components/FloorLayersList'
 import { useAvisosDeSoLeitura } from './components/avisosDeSoLeitura'
+import { useImagemAosJogadoresNoApp } from './doApp/useImagemAosJogadoresNoApp'
 import { ligarSoLeituraDaMesa } from './stores/soLeituraDaMesa'
 import { useToastStore } from './stores/toastStore'
 import { ligarFalaNoChat } from './stores/falaNoChat'
@@ -523,6 +524,8 @@ function App() {
     })
     return () => useMesaDoPino.setState({ acoes: null, lerJunto: null })
   }, [])
+  // "Mostrar esta imagem" do quadro do Prelúdio: sai pela ponte da sala e abre na tela dos jogadores.
+  useImagemAosJogadoresNoApp(hostBridgeRef, roomPlayers)
 
   // O DISCO DO EDITOR no app instalado (cópia de recuperação, batalha guardada, pastas seguidas e o aviso ao fechar),
   // com os efeitos na mesma ordem de antes: `doApp/useDiscoDoEditor.ts`.

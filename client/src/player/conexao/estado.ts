@@ -5,7 +5,7 @@ import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
 import type { AvisoDaPassagem } from './passagemNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
-import type { ApitoNaPagina, TrensNaPagina } from './tremNaConexao'
+import type { ApitoNaPagina, AvisoDoTremNaPagina, TrensNaPagina } from './tremNaConexao'
 import type { ConversaNoBalcao } from './balcao'
 import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import type { ViagemDaCena } from '../../regras/veiculo/viagem'
@@ -84,6 +84,7 @@ import type { SussurroNoFio } from '../../net/protocoloDoSussurro'
 import type { CampanhaDaJogadora } from './despachoDaCampanha'
 import type { SussurroEnvio, TelaPuxada } from './despachoDaMesaAoVivo'
 import type { NarracaoNaFila } from '../narracao/filaDaNarracao'
+import type { ImagemMostrada } from './imagemMostrada'
 import type { ImagensDoChatNoEstado } from './envioDeImagem'
 import type { FundoRecebido } from './despachoDoFundo'
 import type { VerbeteNaTela } from '../../net/protocolo/verbetesRevelados'
@@ -129,6 +130,8 @@ export interface PlayerState {
   gente?: FiguranteNoFio[]
   /** RASTROS (`snapshot.rastros`/`patch.rastros`): as marcas no chão que ela vê, e quando chegaram. Ausente = nenhuma. */
   rastros?: RastrosRecebidos
+  /** AVISTAMENTO (`ficha.semMarca`): as fichas que saíram da tela sem virar o contorno "há 2 s". Ausente = nenhuma. */
+  semMarca?: readonly string[]
   /**
    * R0.3: os cones dos guardas, as marcas "?"/"!" e as ondas do barulho que ele vê (`vida.cones`, `marcas`, `ondas`),
    * já cortados pelo mestre. Ausente = nenhum.
@@ -549,6 +552,8 @@ export interface PlayerState {
   sussurrosNaoLidos?: number
   /** A NARRAÇÃO NA TELA (26/12/2026): as frases do Narrador que chegaram ao vivo; a primeira está na tela ou espera lugar. */
   narracoes?: readonly NarracaoNaFila[]
+  /** MOSTRAR UMA IMAGEM (28/12/2026): as que o mestre mostrou ao vivo e ela ainda não fechou, da mais antiga à mais nova. */
+  imagensMostradas?: readonly ImagemMostrada[]
   /** IMAGEM NO CHAT (23/12/2026): se o mestre deixa mandar, e o envio de agora. */
   imagensDoChat?: ImagensDoChatNoEstado
   /** CAMPANHA (22/12/2026): a página mostrada, as mesas de cartas e a data. */
@@ -599,6 +604,8 @@ export interface PlayerState {
   trens?: TrensNaPagina
   /** O último apito que ela ouviu; `vez` muda a cada um. */
   apitoDoTrem?: ApitoNaPagina
+  /** O último aviso de que o trem vem para cima dela; `vez` muda a cada um. */
+  avisoDoTrem?: AvisoDoTremNaPagina
   /**
    * Teste secreto que o mestre pediu a ESTE jogador, esperando a resposta.
    * Sai quando ele responde (`answerSecretCheck`) ou o mestre encerra. Um

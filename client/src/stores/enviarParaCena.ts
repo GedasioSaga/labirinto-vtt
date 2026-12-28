@@ -4,6 +4,7 @@ import { casaDeChegada, pinoDeChegada, textoDoEnvio } from '../lib/enviarParaCen
 import { pisoDe } from '../lib/pisos'
 import { removeSelectionItem, selectionHas, type SelectionItem } from '../lib/selectionModel'
 import { tamanhoAoEntrar } from '../lib/tamanhoAoEntrar'
+import { comAsCasasDeQuemVaiABordo, type ChaoDoPassageiro, type PedidoDeTravessia } from '../lib/travessiaDaFicha'
 import { useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { perguntarSeJoga, type JogosDaSala } from './perguntaDoEnvio'
@@ -31,13 +32,39 @@ import { useToastStore } from './toastStore'
  */
 
 /** O que o envio precisa da sala: quem é dono de qual ficha, quem está no meio de um jogo e as duas pontas da viagem. */
-export type PonteDoEnvio = JogosDaSala & Pick<HostBridge, 'sendPlayer' | 'returnPlayer'>
+export type PonteDoEnvio = JogosDaSala & Pick<HostBridge, 'sendPlayer' | 'returnPlayer'> & Partial<Pick<HostBridge, 'chaoDaDona'>>
 
 let ponteDaSala: () => PonteDoEnvio | null = () => null
 
 /** O App liga a ponte da sala uma vez; sem sala aberta ela devolve `null` e toda ficha vai como ficha sem dono. */
 export function ligarSalaAoEnvio(fonte: () => PonteDoEnvio | null): void {
   ponteDaSala = fonte
+}
+
+/** A ponte da sala aberta agora, para as outras ações do mestre que põem fichas em algum lugar; `null` = sem sala. */
+export const salaDoEnvio = (): PonteDoEnvio | null => ponteDaSala()
+
+/** O mapa de chegada como a dona do passageiro o tem na tela; sem sala aberta, ninguém tem dona. */
+export const chaoDoPassageiro: ChaoDoPassageiro = (...args) => ponteDaSala()?.chaoDaDona?.(...args) ?? null
+
+/**
+ * A travessia da ficha sem dona. Pode ser um veículo com uma jogadora dentro: a casa de cada passageira é procurada no mapa que a tela
+ * dela tem, como quando é a ponte que leva o veículo.
+ */
+function atravessar(deId: string, paraId: string, pedido: PedidoDeTravessia): boolean {
+  const { tokenId, x, y, piso, tamanho } = pedido
+  const de = mapaDaCena(deId)
+  const para = mapaDaCena(paraId)
+  const hold = de === null || para === null ? undefined : comAsCasasDeQuemVaiABordo(de, para, pedido, chaoDoPassageiro)
+  return useAdventureStore.getState().transferToken(tokenId, deId, paraId, x, y, piso, hold, tamanho)
+}
+
+/** O mapa de agora da cena: o aberto, ou o guardado de uma de fundo. `null` = não abriu. */
+function mapaDaCena(sceneId: string): MapData | null {
+  const { activeSceneId, cache } = useAdventureStore.getState()
+  if (sceneId === activeSceneId) return useMapStore.getState().map
+  const slot = cache[sceneId]
+  return slot?.status === 'ok' ? slot.map : null
 }
 
 /** Uma ficha que foi: de onde saiu (para a volta) e, se for de jogador, de quem. */
@@ -144,7 +171,7 @@ function ida(tokenIds: readonly string[], destinoId: string, chegada: Chegada): 
       if (agora === undefined || agora.status !== 'ok') break
       // A casa já no lado com que ela entra lá (TAMANHO AO ENTRAR, `lib/tamanhoAoEntrar.ts`).
       const casa = casaDeChegada(agora.map, pino, tamanhoAoEntrar(agora.map, token), tokenId)
-      foi = useAdventureStore.getState().transferToken(tokenId, activeSceneId, destinoId, casa.x, casa.y, piso)
+      foi = atravessar(activeSceneId, destinoId, { tokenId, x: casa.x, y: casa.y, piso })
     }
     if (foi) fichas.push({ tokenId, nome: token.name, playerId, antes })
   }
@@ -164,18 +191,25 @@ function ida(tokenIds: readonly string[], destinoId: string, chegada: Chegada): 
 /**
  * A VOLTA: cada ficha do envio à cena e à casa de onde saiu, na ordem da ida —
  * a que estava por cima das outras volta por cima. Devolve as que voltaram.
+ * A primeira ficha de cada jogadora leva as outras dela, cada uma com a casa de antes: a tela dela só está na cena de destino até a
+ * primeira voltar. Por isso a que já está de volta quando chega a vez dela também conta.
  */
 function volta(envio: Envio): FichaEnviada[] {
   const ponte = ponteDaSala()
   const voltaram: FichaEnviada[] = []
+  const estaAqui = (tokenId: string): boolean => useMapStore.getState().map.tokens.some((t) => t.id === tokenId)
+  const jaEstavam = new Set(envio.fichas.filter((ficha) => estaAqui(ficha.tokenId)).map((ficha) => ficha.tokenId))
   for (const ficha of envio.fichas) {
     const { tokenId, playerId, antes } = ficha
+    const jaVoltou = !jaEstavam.has(tokenId) && estaAqui(tokenId)
+    const juntas = envio.fichas.filter((outra) => outra.playerId === playerId && outra.tokenId !== tokenId).map((outra) => ({ tokenId: outra.tokenId, ...outra.antes }))
     const foi =
-      playerId !== null && ponte !== null
-        ? // A ficha de jogador também volta com o tamanho de antes (a ponte o passa adiante).
-          ponte.returnPlayer(playerId, tokenId, { sceneId: envio.origemId, x: antes.x, y: antes.y, size: antes.size })
+      jaVoltou ||
+      (playerId !== null && ponte !== null
+        ? // A ficha de jogador também volta com o piso e o tamanho de antes (a ponte os passa adiante).
+          ponte.returnPlayer(playerId, tokenId, { sceneId: envio.origemId, ...antes, juntas })
         : // O tamanho de antes volta junto: a origem pode não ter padrão, ou ter outro.
-          useAdventureStore.getState().transferToken(tokenId, envio.destinoId, envio.origemId, antes.x, antes.y, antes.piso, undefined, antes.size)
+          atravessar(envio.destinoId, envio.origemId, { tokenId, x: antes.x, y: antes.y, piso: antes.piso, tamanho: antes.size }))
     if (foi) voltaram.push(ficha)
   }
   return voltaram

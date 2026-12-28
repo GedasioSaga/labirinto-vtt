@@ -9,7 +9,7 @@ import { perguntarQualMapa } from '../mesa/perguntas'
 import { useMapaNaTela } from '../mesa/mapaNaTela'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
 import type { FioDoPreludio } from './fioDaJanela'
-import type { AndamentoDoPor, ComoVaiAoMapa, EstadoDaMesa, ItemNaMesa, PedidoDeMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
+import type { AndamentoDoPor, ComoVaiAoMapa, EstadoDaMesa, ImagemAMostrar, ItemNaMesa, PedidoDeMapa, SecaoParaOMapa, TipoParaOMapa, VerbeteParaOMapa } from './protocolo'
 
 /**
  * A MESA VISTA DE DENTRO DO PRELÚDIO (P2): o que a janela principal contou pelo
@@ -227,6 +227,12 @@ export async function porRetratoNoBoneco(fonte: VerbeteParaOMapa): Promise<strin
   if (!(await usePreludio.getState().salvarPendentes())) return NAO_GRAVOU_O_VERBETE
   if (fio !== null) return fio.retratoNoBoneco(fonte, false)
   return (await import('./retratoNoBoneco')).usarRetratoNoBoneco(fonte)
+}
+
+/** "MOSTRAR ESTA IMAGEM" (28/12/2026): na tela dos jogadores, pela janela principal, que é quem fala com eles. `null` = saiu; senão, o motivo. */
+export async function mostrarImagemAosJogadores(imagem: ImagemAMostrar): Promise<string | null> {
+  if (fio !== null) return fio.mostrarImagem(imagem)
+  return (await import('../mesa/mostrarImagem')).mostrarImagemNaMesa(imagem)
 }
 
 /** A lista com a ficha: no lugar da de mesmo id, ou no fim. */

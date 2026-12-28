@@ -40,3 +40,15 @@ export function mapaDaMiraDaFicha(map: MapData, ficha: NoPiso, muralhas: readonl
   const doPiso = mapaDoAlcance(map, pisoDe(ficha))
   return mapaComAsMuralhas(doPiso, muralhas) ?? doPiso
 }
+
+/** Pelo mapa da conta: o mesmo objeto enquanto ele não muda, senão a mira se refaria a cada quadro. */
+const parciais = new WeakMap<MapaDoAlcance, MapaDoAlcance>()
+
+/** O mapa da mira na tela de uma jogadora (`MapaDoAlcance.parcial`). */
+export function comoATelaDela(mapa: MapaDoAlcance): MapaDoAlcance {
+  const guardado = parciais.get(mapa)
+  if (guardado !== undefined) return guardado
+  const novo: MapaDoAlcance = { ...mapa, parcial: true }
+  parciais.set(mapa, novo)
+  return novo
+}

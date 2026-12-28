@@ -823,6 +823,15 @@ body {
   color: var(--lb-color-brass);
 }
 
+/* Travada, a escolhida perde o latão, que é a cor do que responde ao clique: fica apagada como as vizinhas, e só o
+   contorno diz qual está valendo (28/12/2026). */
+.lb-seg .lb-seg__option:disabled[aria-checked='true'],
+.lb-seg .lb-seg__option:disabled[aria-pressed='true'] {
+  background: transparent;
+  border-color: var(--lb-color-line-strong);
+  color: var(--lb-color-parchment-faint);
+}
+
 .lb-seg__option svg {
   display: block;
   opacity: 0.8;

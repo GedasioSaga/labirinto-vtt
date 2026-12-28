@@ -73,6 +73,7 @@ export const NO_MAPA: readonly string[] = [
   '.pp-estado',
   '.crono-pilha',
   '.pp-notice--por-cima',
+  '.pp-reconnecting__card',
 ]
 
 /** Tela inteira de cinema (na batalha, o corte do golpe e a faixa da vez): a frase espera ela acabar. */

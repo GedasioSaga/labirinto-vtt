@@ -82,8 +82,9 @@
 
 /* O RECADO DO MESTRE (o abalo do zero, por exemplo) abre abaixo da pilha, com a folga do pulso:
    placa e recado nunca um sobre o outro (conselho, volta 2). O pé vem de `--pp-crono-fundo`
-   (Cronometro.tsx); sem cronômetro na tela, vale o lugar de sempre (player.css). */
-html .pp-note {
+   (Cronometro.tsx); sem cronômetro na tela, vale o lugar de sempre (player.css). A oferta de troca e o
+   teste secreto usam a mesma pele e moram embaixo: com o `top` daqui, esticavam de ponta a ponta da tela. */
+html .pp-note:not(.pp-troca):not(.pp-note--secret) {
   top: max(calc(12px + var(--pp-alarm-space, 0px)), var(--pp-crono-fundo, 0px));
   max-height: calc(100% - 12px - max(calc(12px + var(--pp-alarm-space, 0px)), var(--pp-crono-fundo, 0px)));
 }

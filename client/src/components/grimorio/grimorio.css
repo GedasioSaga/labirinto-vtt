@@ -132,6 +132,8 @@ button:where([class^='gr-'], [class*=' gr-']):disabled { cursor: not-allowed; }
 .gr-campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .gr-campo__rot { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .gr-campo__rot output, .gr-campo__rot b { font: 500 var(--lb-font-size-sm)/1 var(--lb-font-utility); color: var(--lb-color-parchment); }
+/* O valor nunca quebra: ao lado de um rótulo comprido, o "60%" saía em pé, uma letra por linha. */
+.gr-campo__rot output { flex: none; white-space: nowrap; }
 .gr-nota { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); margin: 0; line-height: 1.45; }
 .gr-link {
   color: var(--lb-color-brass-bright); text-decoration: underline; text-decoration-color: rgba(243, 186, 102, 0.4);

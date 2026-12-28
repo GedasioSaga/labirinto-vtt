@@ -76,7 +76,7 @@ export function paredesComASecretaFechada(map: MapData, { salasDescobertas, pare
 }
 
 /** As perguntas por peça num piso do mapa do mestre. `true` = o recorte dela não a entrega. */
-export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { objeto: (prop: Prop) => boolean; porta: (wall: Wall) => boolean; luz: (light: Light) => boolean } {
+export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { objeto: (prop: Prop) => boolean; porta: (wall: Wall) => boolean; luz: (light: Light) => boolean; ficha: (token: Token) => boolean } {
   const reveladoAEla = abriu.reveladoAEla ?? NADA_REVELADO
   const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
   const zonas = faseDasZonasOcultas({ map, revealedToPlayer: reveladoAEla })
@@ -110,6 +110,7 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       const dono = light.attachedTokenId === undefined ? undefined : mapaInteiro.tokens.find((t) => t.id === light.attachedTokenId)
       return dono !== undefined && fichaEscondida(dono)
     },
+    ficha: fichaEscondida,
   }
 }
 

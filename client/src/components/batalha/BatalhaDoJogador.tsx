@@ -41,7 +41,7 @@ import type { ConexaoDaBatalha } from './pedidosDaVez'
 import './batalha.css'
 import './combate.css'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
-import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
+import { comoATelaDela, mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
 import type { CondicaoPropria, MapData } from '../../types/map'
 import type { MiraNaMesaNoFio } from '../../tipos/rede'
 import { ligarEnvioDaMira, useMirasDaMesaNoChao } from '../../stores/batalha/miraNaMesa'
@@ -340,7 +340,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   const mapaDaMira = useMemo(() => {
     const ficha = tokenDaMira === undefined ? undefined : mapa?.tokens.find((token) => token.id === tokenDaMira)
     if (mapa === undefined) return gradeSemMapa
-    return ficha === undefined || !(mapa.grid > 0) ? undefined : mapaDaMiraDaFicha(mapa, ficha, muralhas)
+    return ficha === undefined || !(mapa.grid > 0) ? undefined : comoATelaDela(mapaDaMiraDaFicha(mapa, ficha, muralhas))
   }, [mapa, gradeSemMapa, tokenDaMira, muralhas])
   // Fase E do alcance: os selos da ficha que age que mudam o alcance (o host já diz o que cada um faz), para a mira contar como ele.
   // Item 35 das transformações: mais o Alcance das formas ligadas da ficha que age, pela função do host (`mudancasDoAlcanceNaTela`).
