@@ -46,7 +46,7 @@ export const PONTA_DA_TORRE_EM_CASAS = 0.9
  */
 const TOLERANCIA_DA_FACE_PX = 2
 /** Abaixo disto a componente sul da normal é zero: a face em pé (leste ou oeste) não é face sul. */
-const SUL_MINIMO = 1e-9
+export const SUL_MINIMO = 1e-9
 
 /** Um ponto em casas. */
 export interface PontoEmCasas {
@@ -170,28 +170,45 @@ function areaComSinal(pontos: readonly RegionPoint[]): number {
   return soma / 2
 }
 
-/**
- * (2) AS FACES SUL do contorno (`Region.points`, em px), em casas e na ordem das arestas: as arestas cuja normal para fora
- * aponta para o sul. Vale para qualquer polígono simples, nos dois sentidos de giro. Menos de 3 pontos, área zero ou grade
- * inválida: nenhuma.
- */
-export function facesSul(pontos: readonly RegionPoint[], grade: number): FaceSul[] {
-  if (!(grade > 0) || pontos.length < 3) return []
+/** Uma aresta do contorno, na convenção de `FaceSul.aresta`, com a normal unitária para fora (y para o sul). */
+export interface ArestaDoContorno {
+  aresta: number
+  a: RegionPoint
+  b: RegionPoint
+  normal: { x: number; y: number }
+}
+
+/** As arestas do contorno com a normal para fora, em px, nos dois sentidos de giro. Menos de 3 pontos ou área zero: nenhuma. */
+export function arestasDoContorno(pontos: readonly RegionPoint[]): ArestaDoContorno[] {
+  if (pontos.length < 3) return []
   const area = areaComSinal(pontos)
   if (!Number.isFinite(area) || area === 0) return []
-  const faces: FaceSul[] = []
+  // Com a área positiva (horário na tela), a normal para fora da aresta a→b é (dy, -dx); com a negativa, (-dy, dx).
+  const giro = area > 0 ? 1 : -1
+  const arestas: ArestaDoContorno[] = []
   for (let i = 0; i < pontos.length; i += 1) {
     const a = pontos[i]
     const b = pontos[(i + 1) % pontos.length]
     const dx = b.x - a.x
     const dy = b.y - a.y
     const comprimento = Math.hypot(dx, dy)
-    if (!(comprimento > 0)) continue
-    // Com a área positiva (horário na tela), a normal para fora da aresta a→b é (dy, -dx); com a negativa, (-dy, dx).
-    const sulDaNormal = (area > 0 ? -dx : dx) / comprimento
-    if (sulDaNormal <= SUL_MINIMO) continue
+    if (comprimento > 0) arestas.push({ aresta: i, a, b, normal: { x: (giro * dy) / comprimento, y: (-giro * dx) / comprimento } })
+  }
+  return arestas
+}
+
+/**
+ * (2) AS FACES SUL do contorno (`Region.points`, em px), em casas e na ordem das arestas: as arestas cuja normal para fora
+ * aponta para o sul. Vale para qualquer polígono simples, nos dois sentidos de giro. Menos de 3 pontos, área zero ou grade
+ * inválida: nenhuma.
+ */
+export function facesSul(pontos: readonly RegionPoint[], grade: number): FaceSul[] {
+  if (!(grade > 0)) return []
+  const faces: FaceSul[] = []
+  for (const { aresta, a, b, normal } of arestasDoContorno(pontos)) {
+    if (normal.y <= SUL_MINIMO) continue
     const [oeste, leste] = a.x <= b.x ? [a, b] : [b, a]
-    faces.push({ aresta: i, de: { x: oeste.x / grade, y: oeste.y / grade }, ate: { x: leste.x / grade, y: leste.y / grade } })
+    faces.push({ aresta, de: { x: oeste.x / grade, y: oeste.y / grade }, ate: { x: leste.x / grade, y: leste.y / grade } })
   }
   return faces
 }
@@ -220,6 +237,14 @@ export function portasDaFachada(sala: Pick<Region, 'points' | 'piso'>, walls: re
     portas.push({ parede, aresta: face.aresta, deX: Math.min(parede.x1, parede.x2) / grade, ateX: Math.max(parede.x1, parede.x2) / grade })
   }
   return portas
+}
+
+/**
+ * A PORTA DOS FUNDOS: a parede com porta está numa face do contorno que dá para o norte. O telhado erguido a cobre, então ela
+ * não tem onde aparecer; a camada de portas sobre o telhado a mostraria pousada nas telhas.
+ */
+export function portaNosFundos(parede: Wall, sala: Pick<Region, 'points'>): boolean {
+  return arestasDoContorno(sala.points).some(({ a, b, normal }) => normal.y < -SUL_MINIMO && paredeNaAresta(parede, a, b))
 }
 
 /**
