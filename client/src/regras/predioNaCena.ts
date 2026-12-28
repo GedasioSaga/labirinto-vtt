@@ -27,17 +27,19 @@ export interface CenaDosPredios {
 /** Dentro de verdade: na linha da parede (a soleira) ainda é fora. */
 function dentroDoPredio(predio: PredioNaTela, ponto: { x: number; y: number }, grade: number): boolean {
   const p = { x: ponto.x / grade, y: ponto.y / grade }
+  // Pela largura antes do contorno: numa cidade, quase toda ficha está longe de quase todo prédio.
+  if (p.x < predio.caixa.x || p.x > predio.caixa.x + predio.caixa.largura) return false
   return pointInPolygonInclusive(p, predio.contorno, 0) && !pointOnPolygonBorder(p, predio.contorno, 0)
 }
 
 export function estadosDosPredios(predios: readonly PredioNaTela[], cena: CenaDosPredios, grade: number): Map<string, EstadoDoPredio> {
-  const estados = new Map<string, EstadoDoPredio>()
-  for (const predio of predios) {
-    if (cena.abertosAMao.has(predio.salaId) || cena.pontosQueAbrem.some((p) => dentroDoPredio(predio, p, grade))) {
-      estados.set(predio.salaId, 'aberto')
-      continue
-    }
-    const velado = cena.veuLigado && (cena.todosVelados || fichasAtras(predio, cena.fichas, grade).length > 0)
+  const aberto = (predio: PredioNaTela): boolean => cena.abertosAMao.has(predio.salaId) || cena.pontosQueAbrem.some((p) => dentroDoPredio(predio, p, grade))
+  const cobertos = predios.filter((predio) => !aberto(predio))
+  // O lojista na loja fechada já está debaixo do telhado dela: o prédio da frente translúcido não o mostraria.
+  const aVista = cena.veuLigado && !cena.todosVelados ? cena.fichas.filter((ficha) => !cobertos.some((predio) => dentroDoPredio(predio, ficha, grade))) : []
+  const estados = new Map<string, EstadoDoPredio>(predios.map((predio) => [predio.salaId, 'aberto']))
+  for (const predio of cobertos) {
+    const velado = cena.veuLigado && (cena.todosVelados || fichasAtras(predio, aVista, grade).length > 0)
     estados.set(predio.salaId, velado ? 'velado' : 'fechado')
   }
   return estados

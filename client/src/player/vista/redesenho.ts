@@ -415,6 +415,8 @@ export function criarRedesenho(
       scene.lastRoofCut = currentGlimpses
       naCamada('roofCut', () => applyRoofCut(scene.roofs, scene.roofCut, currentGlimpses))
     }
+    // Entre os telhados e as portas: o prédio cheio cobre a porta da casa de trás, e o translúcido não.
+    naCamada('prédios', () => scene.predios.ajustar(currentMap))
     // Depois dos telhados: o que acabou de sair do pacote ainda está sumindo e segura a porta dele por cima.
     naCamada('portasNoTelhado', () => redrawPortasNoTelhado(scene))
 
@@ -528,7 +530,6 @@ export function criarRedesenho(
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
     naCamada('barras da jaula', () => redrawBarras(scene))
-    naCamada('prédios', () => scene.predios.ajustar(currentMap))
     // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))
     // Já, e não no próximo quadro: o toque que chega antes dele acharia a ordem velha.

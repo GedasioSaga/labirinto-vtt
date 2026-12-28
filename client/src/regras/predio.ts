@@ -239,12 +239,34 @@ export function portasDaFachada(sala: Pick<Region, 'points' | 'piso'>, walls: re
   return portas
 }
 
+/** A peça passa por cima do ponto na tela: subindo do chão dela até a altura (e o beiral), alguma parte do chão cai nele. */
+function erguidaSobre(chao: readonly PontoEmCasas[], altura: number, p: PontoEmCasas): boolean {
+  if (pointInPolygonInclusive(p, chao, 0)) return true
+  return chao.some((a, i) => {
+    const b = chao[(i + 1) % chao.length]
+    if (a.x === b.x || p.x < Math.min(a.x, b.x) || p.x > Math.max(a.x, b.x)) return false
+    const y = a.y + ((b.y - a.y) * (p.x - a.x)) / (b.x - a.x)
+    return y >= p.y && y <= p.y + altura + BEIRAL_EM_CASAS
+  })
+}
+
 /**
- * A PORTA DOS FUNDOS: a parede com porta está numa face do contorno que dá para o norte. O telhado erguido a cobre, então ela
- * não tem onde aparecer; a camada de portas sobre o telhado a mostraria pousada nas telhas.
+ * A PORTA QUE O PRÉDIO EM PÉ COBRE; a camada de portas sobre o telhado a mostraria pousada nas telhas ou na fachada dele.
+ * `'fundos'`: é dele, numa face que dá para o norte. `'atras'`: é de outra casa, e ele passa por cima do meio dela. `null`: está à
+ * vista, como a da frente e as dos lados dele. A conta é pela parede erguida, e não pela caixa: o vão da planta em L não cobre nada.
  */
-export function portaNosFundos(parede: Wall, sala: Pick<Region, 'points'>): boolean {
-  return arestasDoContorno(sala.points).some(({ a, b, normal }) => normal.y < -SUL_MINIMO && paredeNaAresta(parede, a, b))
+export function portaCoberta(predio: Pick<PredioNaTela, 'alturaDoAndar' | 'caixa' | 'contorno' | 'pecas'>, parede: Wall, grade: number): 'fundos' | 'atras' | null {
+  if (!(grade > 0) || predio.alturaDoAndar === 0) return null
+  const meio = { x: (parede.x1 + parede.x2) / 2 / grade, y: (parede.y1 + parede.y2) / 2 / grade }
+  const { caixa } = predio
+  if (meio.x < caixa.x || meio.x > caixa.x + caixa.largura || meio.y < caixa.y || meio.y > caixa.y + caixa.altura) return null
+  const contorno = predio.contorno.map((p) => ({ x: p.x * grade, y: p.y * grade }))
+  const dele = arestasDoContorno(contorno).filter(({ a, b }) => paredeNaAresta(parede, a, b))
+  if (dele.length > 0) return dele.some(({ normal }) => normal.y < -SUL_MINIMO) ? 'fundos' : null
+  const cobre = predio.pecas.some(({ tipo, x0, y0, x1, y1, altura }) =>
+    erguidaSobre(tipo === 'corpo' ? predio.contorno : [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }], altura, meio),
+  )
+  return cobre ? 'atras' : null
 }
 
 /**
