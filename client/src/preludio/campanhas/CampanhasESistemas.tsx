@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Torrada, Torradas } from '../../components/grimorio/Torrada'
-import { mapasNaPasta, mapasQueUsamAPasta, campanhaComPasta, campanhaComSistema, sistemaDaCampanha } from '../../lib/preparo/campanhaESistema'
+import { mapasNaPasta, mapasQueUsamAPasta, campanhaComPasta, campanhaComSistema, nomeDaCampanhaLimpo, sistemaDaCampanha } from '../../lib/preparo/campanhaESistema'
 import { lerIndiceDasPastas, lerRpgDaPasta, rpgComSistema } from '../../lib/pastasDeMapas'
 import { SISTEMAS_EMBUTIDOS } from '../../lib/sistemaOnePiece'
 import { tipoDaFichaLigada, type TiposDasFichas } from '../../lib/preparo/fichaDoVerbete'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import type { Campanha, Verbete } from '../../lib/preparo/tipos'
 import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
+import { criarCampanha, renomearCampanha } from '../estado/campanhas'
 import { usePreludio } from '../estado/preludio'
 import { IconeCadeado } from '../enciclopedia/pastas/icones'
 import { useTiposDasFichasLigadas } from '../enciclopedia/tiposDasFichas'
+import { NomeDaCampanha, NovaCampanha } from './NomeDaCampanha'
 import './campanhas.css'
 
 /**
@@ -68,6 +70,9 @@ export interface CartoesDasCampanhasProps {
   aoCriarPasta: ((campanha: Campanha) => Promise<Resultado>) | null
   aoEscolherSistemaDaCampanha: (campanha: Campanha, sistemaId: string | null) => Promise<Resultado>
   aoEscolherSistemaDaPasta: (pasta: PastaDeMapasNoCartao, sistemaId: string | null) => Promise<Resultado>
+  /** Cria, ou devolve o motivo de não ter criado (o campo o mostra ao lado, com o texto mantido). */
+  aoCriarCampanha: (nome: string) => Promise<string | null>
+  aoRenomearCampanha: (campanhaId: string, nome: string) => Promise<string | null>
 }
 
 const NOVA_PASTA = '__nova'
@@ -122,6 +127,21 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
     }
   }
 
+  const criarComNome = async (nome: string): Promise<string | null> => {
+    const motivo = await props.aoCriarCampanha(nome)
+    if (motivo === null) setTorrada({ chave: Date.now(), texto: `Campanha ${nomeDaCampanhaLimpo(nome)} criada. Escolha uma pasta de mapas para ela e marque-a no filtro Campanha para preparar nela.` })
+    return motivo
+  }
+  const renomear = async (campanha: Campanha, nome: string): Promise<string | null> => {
+    const motivo = await props.aoRenomearCampanha(campanha.id, nome)
+    if (motivo !== null) return motivo
+    const antes = campanha.nome
+    // A que não tinha nome não volta a ficar sem: o nome vazio é recusado.
+    const desfazer = nomeDaCampanhaLimpo(antes) === '' ? undefined : () => props.aoRenomearCampanha(campanha.id, antes).then(lancarSeFalhou)
+    setTorrada({ chave: Date.now(), texto: `${antes || 'A campanha sem nome'} agora se chama ${nomeDaCampanhaLimpo(nome)}.`, desfazer })
+    return null
+  }
+
   return (
     <div className="cp">
       <h2 className="cp__tit">Campanhas e sistemas</h2>
@@ -131,8 +151,9 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
           {aviso}
         </p>
       )}
+      <NovaCampanha parado={travado} aoCriar={criarComNome} />
       {campanhas.length === 0 ? (
-        <p className="pr-vazio__texto">Nenhuma campanha ainda. Importe as campanhas do Grimório na tela Início.</p>
+        <p className="pr-vazio__texto">Nenhuma campanha ainda. Crie a primeira aqui, ou importe as do Grimório na tela Início.</p>
       ) : (
         <div className="cp-lista">
           {campanhas.map((campanha) => {
@@ -226,9 +247,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
             return (
               <section key={campanha.id} className={`cp-cartao${sistema.sistemaId === null ? ' e-aberta' : ''}`} aria-labelledby={`cp-${campanha.id}`}>
                 <div className="cp-cartao__cab">
-                  <h3 className="cp-cartao__nome" id={`cp-${campanha.id}`}>
-                    {campanha.nome || 'Campanha sem nome'}
-                  </h3>
+                  <NomeDaCampanha campanha={campanha} tituloId={`cp-${campanha.id}`} parado={desligado} aoRenomear={(nome) => renomear(campanha, nome)} />
                   {sistema.sistemaId !== null ? (
                     <span className="cp-estado">
                       <i aria-hidden="true" />
@@ -275,6 +294,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
                       </span>
                     )}
                     {pastas === null && <span className="cp-explica">Lendo as pastas…</span>}
+                    {campanha.pastaId === undefined && campanhas.length > 1 && <span className="cp-explica">Com mais de uma campanha, a pasta diz de qual delas é o mapa aberto.</span>}
                   </div>
                 </div>
                 <div className="cp-linha">
@@ -452,7 +472,7 @@ export function CampanhasESistemas({ naJanela }: { naJanela: boolean }) {
     const antes = campanha
     lancarSeFalhou(await mudarCampanha(campanha.id, (atual) => campanhaComPasta(atual, pastaId, sistemaDe(pastaId))))
     const pasta = dados?.pastas.find((uma) => uma.id === pastaId)
-    const desfazer = () => mudarCampanha(campanha.id, () => antes).then(lancarSeFalhou)
+    const desfazer = () => mudarCampanha(campanha.id, (atual) => ({ ...antes, nome: atual.nome })).then(lancarSeFalhou)
     if (pasta === undefined) return { texto: `${campanha.nome} ficou sem pasta de mapas.`, desfazer }
     return { texto: `${campanha.nome} agora usa ${pasta.nome}${pasta.sistemaId === undefined ? '' : `, com o sistema ${nome(pasta.sistemaId)}`}.`, desfazer }
   }
@@ -502,6 +522,8 @@ export function CampanhasESistemas({ naJanela }: { naJanela: boolean }) {
       aoCriarPasta={naJanela ? null : criarPasta}
       aoEscolherSistemaDaCampanha={escolherSistemaDaCampanha}
       aoEscolherSistemaDaPasta={escolherSistemaDaPasta}
+      aoCriarCampanha={(nome) => criarCampanha(nome).then((criada) => (criada.ok ? null : criada.motivo))}
+      aoRenomearCampanha={renomearCampanha}
     />
   )
 }

@@ -3,7 +3,7 @@ import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { gravarIndiceDoPreparo, gravarRevelado, lerIndiceDoPreparo, lerRevelado, lerTempo, lerVerbete, listarNoPreparo, type DocumentoLido } from '../../lib/preparo/disco'
 import { IndiceDeCitacoes, entradaDaBusca, type EntradaDaBusca } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import { comRevelacoes, reveladoVazio, type MudancaDeRevelacao } from '../../lib/preparo/revelado'
+import { comRevelacoes, type MudancaDeRevelacao } from '../../lib/preparo/revelado'
 import { indiceComAsPastas } from '../../lib/preparo/pastasDeVerbetes'
 import { comSessaoNaCena, sessoesDasCenasDe, sessoesDosMapasDe, type OndeNoMapa, type SessaoDaCena, type SessoesDosMapas } from '../../lib/preparo/sessaoDoMapa'
 import { mapasDasMoldurasDe, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
@@ -14,6 +14,7 @@ import { avisarMudanca } from '../janela/mudancas'
 import { esquecerODisco, gravarTempoJunto, gravarVerbeteJunto, lembrarDoDisco } from './gravarJunto'
 import { relerLigacoes } from './ligacoes'
 import { rascunhoSeguraAPagina } from './rascunhos'
+import { comOsLidos, lerOsQueFaltam, revelacoesDe, type RevelacoesDaCampanha } from './reveladosDasCampanhas'
 import { relerTeia } from './teia'
 import { umaPorVezNoApp } from './umaPorVezNoApp'
 import type { MudancaNoPreparo } from '../janela/protocolo'
@@ -87,14 +88,6 @@ export type MotivoDaTrava = 'importacao' | 'restauracao'
 export interface TempoNaTela {
   /** `null` = o arquivo não abriu: nada vira evento até abrir de novo. */
   readonly tempo: Tempo | null
-  /** Por que não dá para mudar (versão mais nova, arquivo danificado); `null` = dá. */
-  readonly soLeitura: string | null
-}
-
-/** O revelado de uma campanha como abriu. */
-export interface RevelacoesDaCampanha {
-  /** `null` = o arquivo não abriu: nada é revelado e nada muda. */
-  readonly revelado: Revelado | null
   /** Por que não dá para mudar (versão mais nova, arquivo danificado); `null` = dá. */
   readonly soLeitura: string | null
 }
@@ -387,7 +380,8 @@ export async function mudarOIndice(oQue: string, mudar: (indice: IndiceDoPreparo
       const novo = mudar(await indiceParaMudar())
       if (typeof novo === 'string') return novo
       await gravarIndiceDoPreparo(novo)
-      usePreludio.setState(doIndice(novo))
+      const lidos = await lerOsQueFaltam(novo.campanhas, usePreludio.getState().revelados)
+      usePreludio.setState(({ revelados }) => ({ ...doIndice(novo), revelados: comOsLidos(revelados, lidos) }))
       avisarMudanca({ o: 'indice' })
       return null
     })
@@ -413,19 +407,6 @@ function pastasDoIndice(indice: DocumentoLido<IndiceDoPreparo>, naMemoria: reado
 }
 
 // ─── Revelado ────────────────────────────────────────────────────────────────
-
-function revelacoesDe(lido: DocumentoLido<Revelado>): RevelacoesDaCampanha {
-  switch (lido.estado) {
-    case 'novo':
-      return { revelado: reveladoVazio(), soLeitura: null }
-    case 'ok':
-      return { revelado: lido.valor, soLeitura: null }
-    case 'somenteLeitura':
-      return { revelado: lido.valor, soLeitura: lido.aviso }
-    case 'falhou':
-      return { revelado: null, soLeitura: lido.aviso }
-  }
-}
 
 /** Gravações do revelado ainda no disco, por campanha, e a falha da leva (a tela só volta ao disco quando a última termina). */
 const revelacoesEmVoo = new Map<string, number>()
@@ -709,8 +690,10 @@ async function reler(mudanca: MudancaNoPreparo): Promise<void> {
       return relerTeia()
     case 'indice': {
       const lido = await lerIndiceDoPreparo()
-      if (!aindaValendo() || (lido.estado !== 'ok' && lido.estado !== 'somenteLeitura') || lido.valor === null) return
-      usePreludio.setState({ ...doIndice(lido.valor), pastas: pastasDoIndice(lido, usePreludio.getState().pastas) })
+      if ((lido.estado !== 'ok' && lido.estado !== 'somenteLeitura') || lido.valor === null) return
+      const novo = doIndice(lido.valor)
+      const lidos = await lerOsQueFaltam(novo.campanhas, usePreludio.getState().revelados)
+      if (aindaValendo()) usePreludio.setState(({ pastas, revelados }) => ({ ...novo, pastas: pastasDoIndice(lido, pastas), revelados: comOsLidos(revelados, lidos) }))
       return
     }
   }
@@ -777,9 +760,7 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
       esquecerODisco(sujos)
       for (const verbete of verbetes.values()) if (!sujos.has(verbete.id)) lembrarDoDisco(verbete)
       citacoes = new IndiceDeCitacoes(verbetes.values())
-      const revelados = new Map(
-        await Promise.all(campanhas.map(async (campanha): Promise<[string, RevelacoesDaCampanha]> => [campanha.id, revelacoesDe(await lerRevelado(campanha.id))])),
-      )
+      const revelados = await lerOsQueFaltam(campanhas, new Map())
       const tempo = tempoNaTela(await lerTempo())
       await relerLigacoes()
       // As imagens do texto nascem com o endereço certo (`midia.ts`).
