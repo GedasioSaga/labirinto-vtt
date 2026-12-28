@@ -9,7 +9,7 @@ import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
  * de vezes por partida. Seguem o volume e o mudo do canal "Efeitos".
  */
 
-export type SomDasCartas = 'jogar' | 'comprar' | 'dar' | 'suaVez' | 'grito' | 'bateu' | 'truco' | 'aceito' | 'ficha' | 'virar'
+export type SomDasCartas = 'jogar' | 'comprar' | 'dar' | 'suaVez' | 'grito' | 'bateu' | 'truco' | 'aceito' | 'ficha' | 'virar' | 'pote' | 'tudo' | 'relogio'
 
 /** O papel deslizando: ruído num passa-banda que sobe devagar e some. */
 function deslize(inicio: number, pico: number): Voz[] {
@@ -51,6 +51,23 @@ export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>>
     { fonte: 'osc', forma: 'triangle', hzIni: 1960, hzFim: 1500, inicio: 0, ataque: 0.001, duracao: 0.03, pico: 0.05 },
     { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.018, pico: 0.05, filtro: { tipo: 'bandpass', hz: 3400, q: 1.4 } },
     { fonte: 'osc', forma: 'triangle', hzIni: 1720, hzFim: 1380, inicio: 0.048, ataque: 0.001, duracao: 0.035, pico: 0.035 },
+  ],
+  // O monte de fichas arrastado para o vencedor: barro rolando no feltro, cada batida um pouco mais baixa.
+  pote: [
+    { fonte: 'ruido', inicio: 0, ataque: 0.03, duracao: 0.3, pico: 0.05, filtro: { tipo: 'bandpass', hz: 1300, q: 0.8 } },
+    ...[0, 0.055, 0.1, 0.165, 0.22, 0.3].map((inicio, i): Voz => ({ fonte: 'osc', forma: 'triangle', hzIni: 1980 - i * 90, hzFim: 1480 - i * 70, inicio, ataque: 0.001, duracao: 0.034, pico: 0.05 - i * 0.004 })),
+    ...[0, 0.1, 0.22].map((inicio): Voz => ({ fonte: 'ruido', inicio, ataque: 0.001, duracao: 0.018, pico: 0.04, filtro: { tipo: 'bandpass', hz: 3300, q: 1.4 } })),
+  ],
+  // Tudo na mesa: a pilha inteira cai de uma vez, com o peso dela na madeira.
+  tudo: [
+    { fonte: 'osc', forma: 'sine', hzIni: 118, hzFim: 62, inicio: 0, ataque: 0.004, duracao: 0.26, pico: 0.17 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.002, duracao: 0.06, pico: 0.09, filtro: { tipo: 'lowpass', hz: 1100 } },
+    ...[0.012, 0.05, 0.082, 0.128].map((inicio, i): Voz => ({ fonte: 'osc', forma: 'triangle', hzIni: 1820 - i * 110, hzFim: 1360 - i * 80, inicio, ataque: 0.001, duracao: 0.04, pico: 0.055 - i * 0.007 })),
+  ],
+  // O fim do tempo: um tique de madeira seca, baixo, para avisar sem assustar.
+  relogio: [
+    { fonte: 'osc', forma: 'sine', hzIni: 1080, hzFim: 860, inicio: 0, ataque: 0.001, duracao: 0.045, pico: 0.06 },
+    { fonte: 'ruido', inicio: 0, ataque: 0.001, duracao: 0.012, pico: 0.03, filtro: { tipo: 'bandpass', hz: 2300, q: 1.2 } },
   ],
   // A carta da banca que gira: o papel levanta e bate de cara para cima.
   virar: [

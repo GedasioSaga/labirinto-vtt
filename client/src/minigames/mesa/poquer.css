@@ -1,0 +1,651 @@
+/*
+ * A MESA DE PÔQUER vista de cima: a borda de madeira e o feltro oval são desta mesa; a placa, o relato e a barra são os
+ * de uno.css. A sala ocupa a janela sem rolar: tudo se mede pela altura e pela largura que sobram. Classes pq-*.
+ */
+
+.pq-mesa {
+  --pq-placa: clamp(90px, 15.6cqw, 132px);
+  --pq-mini: min(7.2cqh, 5cqw, 42px);
+  --pq-da-mesa: min(10.4cqh, 7cqw, 60px);
+  --pq-minha: min(13.6cqh, 11cqw, 80px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.pq-sala {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------------------------------------------------------------- a mesa */
+
+.pq-borda {
+  position: absolute;
+  inset: 6% 3% 7%;
+  padding: 14px;
+  border-radius: 999px;
+  background-color: #5b3a24;
+  background-size: 768px 256px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 190, 0.24),
+    inset 0 -3px 0 rgba(30, 16, 6, 0.5),
+    0 0 0 1px #2c1a0d,
+    0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.pq-feltro {
+  height: 100%;
+  border-radius: inherit;
+  background-color: #32483a;
+  box-shadow:
+    inset 0 3px 12px rgba(8, 14, 10, 0.6),
+    0 0 0 2px rgba(185, 138, 60, 0.6);
+}
+
+.pq-centro {
+  position: absolute;
+  top: 41%;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  transform: translate(-50%, -50%);
+}
+
+/* O contorno impresso no feltro onde cada carta vai cair. */
+.pq-vaga {
+  width: var(--pq-da-mesa);
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(223, 230, 216, 0.2);
+}
+
+.pq-carta {
+  position: relative;
+  display: block;
+  border-radius: 6px;
+  box-shadow: 0 2px 5px rgba(8, 10, 6, 0.5);
+  transition: transform 180ms var(--jm-ease);
+}
+
+.pq-carta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #16211a;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.pq-carta--vale {
+  box-shadow:
+    0 0 0 2px var(--lb-color-brass-bright),
+    0 4px 9px rgba(8, 10, 6, 0.6);
+  transform: translateY(-5px);
+}
+
+.pq-carta--apagada::after {
+  opacity: 0.5;
+}
+
+/* As costas por cima da face, só enquanto a carta de alguém se abre (animacoesDoPoquer.ts). */
+.pq-verso {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+}
+
+.pq-potes {
+  position: absolute;
+  top: 57%;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  width: 52%;
+  min-height: 26px;
+  transform: translate(-50%, -50%);
+}
+
+.pq-pote,
+.pq-aposta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: var(--lb-radius-full);
+  background: rgba(14, 20, 15, 0.62);
+  color: #dfe6d8;
+  font-size: 13px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.pq-pote strong,
+.pq-aposta {
+  color: #f6ead0;
+  font-family: var(--lb-font-utility);
+  font-size: 15px;
+  font-weight: var(--lb-font-weight-semibold);
+}
+
+.pq-pote--total {
+  background: none;
+}
+
+.pq-aposta-posto {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+}
+
+.pq-aposta--vazia {
+  padding: 0;
+  background: none;
+}
+
+/* ---------------------------------------------------------------- quem está em volta */
+
+.pq-lugares {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pq-lugar {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: var(--pq-placa);
+  transform: translate(-50%, -50%);
+}
+
+.pq-lugar--fora {
+  opacity: 0.5;
+}
+
+.pq-cartas {
+  display: flex;
+  gap: 2px;
+  height: calc(var(--pq-mini) * 1.5);
+  /* A placa cobre só o pé das cartas: o canto com o valor e o naipe fica de fora. */
+  margin-bottom: calc(var(--pq-mini) * -0.5);
+  transition:
+    opacity 180ms ease,
+    transform 180ms var(--jm-ease);
+}
+
+.pq-cartas--largou {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.pq-cartas .pq-carta {
+  width: var(--pq-mini);
+  align-self: start;
+  border-radius: 4px;
+}
+
+.pq-placa {
+  flex: none;
+  gap: 0;
+  width: 100%;
+  padding: 4px 8px;
+}
+
+.pq-placa-topo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pq-placa .un-placa-nome {
+  flex: 1;
+  text-align: left;
+}
+
+.pq-placa-fichas {
+  flex: none;
+  color: #e6c78c;
+  font-family: var(--lb-font-utility);
+  font-size: 14px;
+}
+
+.pq-placa .un-placa-situacao {
+  min-height: 18px;
+  text-align: left;
+}
+
+.pq-robo {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--lb-color-parchment-dim);
+}
+
+/* O robô que pensa não tem relógio: a luz da placa respira. */
+.pq-placa--pensa::before {
+  animation: pq-pensa 700ms ease-in-out infinite alternate;
+}
+
+@keyframes pq-pensa {
+  from {
+    opacity: 0.45;
+  }
+}
+
+.pq-botao {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #f1e6cb;
+  box-shadow:
+    inset 0 0 0 1.5px #b98a3c,
+    0 1px 3px rgba(8, 10, 6, 0.6);
+  color: #2a1a08;
+  font-family: var(--lb-font-utility);
+  font-size: 12px;
+  font-weight: var(--lb-font-weight-semibold);
+}
+
+/* ---------------------------------------------------------------- o tempo */
+
+.pq-anel {
+  position: absolute;
+  top: -15px;
+  right: -11px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #1b120a;
+  color: #f6ead0;
+}
+
+.pq-anel--meu {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: none;
+  width: 46px;
+  height: 46px;
+}
+
+.pq-anel svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+.pq-anel circle {
+  fill: none;
+  stroke-width: 3.5;
+}
+
+.pq-anel-trilho {
+  stroke: rgba(241, 230, 203, 0.16);
+}
+
+.pq-anel-resto {
+  stroke: var(--lb-color-brass-bright);
+  transition:
+    stroke-dashoffset 1s linear,
+    stroke 200ms ease;
+}
+
+.pq-anel-numero {
+  grid-area: 1 / 1;
+  font-family: var(--lb-font-utility);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.pq-anel--meu .pq-anel-numero {
+  font-size: 18px;
+}
+
+.pq-anel--acabando .pq-anel-resto {
+  stroke: #ff7a5c;
+}
+
+.pq-anel--acabando .pq-anel-numero {
+  color: #ffb3a0;
+}
+
+/* ---------------------------------------------------------------- eu */
+
+.pq-eu {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%);
+}
+
+.pq-eu-cartas {
+  display: flex;
+  gap: 6px;
+}
+
+.pq-eu-cartas .pq-carta {
+  width: var(--pq-minha);
+  border-radius: 8px;
+  box-shadow: 0 3px 8px rgba(8, 6, 2, 0.6);
+}
+
+.pq-eu-cartas .pq-carta--vale {
+  box-shadow:
+    0 0 0 3px var(--lb-color-brass-bright),
+    0 4px 10px rgba(8, 6, 2, 0.65);
+}
+
+.pq-eu--largou .pq-carta::after {
+  opacity: 0.6;
+}
+
+.pq-eu-nome {
+  z-index: 1;
+  margin-top: -14px;
+  padding: 1px 14px;
+  border-radius: var(--lb-radius-full);
+  background: #1b120a;
+  box-shadow: 0 0 0 1px rgba(224, 164, 74, 0.6);
+  color: #f6ead0;
+  font-family: var(--lb-font-display);
+  font-size: 16px;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.pq-caixa {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  display: grid;
+  justify-items: start;
+  padding: 5px 12px 7px;
+  border-radius: var(--lb-radius-md);
+  background: #241c14;
+  box-shadow: inset 0 0 0 1px rgba(185, 138, 60, 0.45);
+  color: var(--lb-color-parchment-dim);
+  font-size: 12px;
+  line-height: 1.35;
+  transition: box-shadow 180ms ease;
+}
+
+.pq-caixa strong {
+  color: #f6ead0;
+  font-family: var(--lb-font-utility);
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.pq-caixa .pq-botao {
+  right: -9px;
+  left: auto;
+}
+
+.pq-caixa--ganhou {
+  box-shadow:
+    inset 0 0 0 1px var(--lb-color-brass-bright),
+    0 0 18px rgba(243, 186, 102, 0.45);
+}
+
+.pq-caixa--mao {
+  right: 0;
+  left: auto;
+  justify-items: end;
+}
+
+.pq-caixa--mao strong {
+  font-size: 17px;
+}
+
+/* ---------------------------------------------------------------- a barra */
+
+.pq-barra {
+  min-height: 76px;
+  gap: 8px;
+}
+
+.pq-barra .jm-btn {
+  flex: none;
+}
+
+/* Passar e Pagar no mesmo lugar e do mesmo tamanho: a mão não precisa procurar. */
+.pq-fixo {
+  min-width: 108px;
+}
+
+.pq-quanto {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.pq-atalhos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.pq-atalho {
+  min-height: 32px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: var(--lb-radius-sm);
+  background: rgba(241, 230, 203, 0.08);
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--jm-ease),
+    background-color 120ms ease;
+}
+
+.pq-atalho[aria-pressed='true'] {
+  border-color: rgba(224, 164, 74, 0.7);
+  color: var(--lb-color-brass-bright);
+}
+
+.pq-atalho:active {
+  transform: scale(0.97);
+}
+
+.pq-atalho:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.pq-deslizador {
+  --pq-trilho: linear-gradient(90deg, var(--lb-color-brass) var(--pq-cheio, 0%), rgba(241, 230, 203, 0.2) var(--pq-cheio, 0%));
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.pq-deslizador::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pq-trilho);
+}
+
+.pq-deslizador::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--pq-trilho);
+}
+
+/* A alça é uma ficha da casa. */
+.pq-deslizador::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 5px dashed #f1e6cb;
+  border-radius: 50%;
+  appearance: none;
+  background: #a83224;
+  box-shadow: 0 2px 5px rgba(8, 6, 2, 0.6);
+}
+
+.pq-deslizador::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 5px dashed #f1e6cb;
+  border-radius: 50%;
+  background: #a83224;
+  box-shadow: 0 2px 5px rgba(8, 6, 2, 0.6);
+}
+
+.pq-deslizador:focus-visible {
+  outline: none;
+}
+
+.pq-deslizador:focus-visible::-webkit-slider-thumb {
+  box-shadow: var(--lb-shadow-focus);
+}
+
+.pq-deslizador:focus-visible::-moz-range-thumb {
+  box-shadow: var(--lb-shadow-focus);
+}
+
+/* A largura é fixa: o número muda enquanto a alça anda, e o botão não pode dançar. */
+.pq-apostar {
+  width: 178px;
+  padding: 0 8px;
+}
+
+.pq-barra .pq-apostar--tudo {
+  border-color: transparent;
+  background: #b23a2e;
+  color: #fff3dc;
+}
+
+/* ---------------------------------------------------------------- as fichas */
+
+.pq-pilha {
+  display: inline-flex;
+}
+
+.pq-pilha .bj-ficha {
+  display: block;
+  width: 20px;
+  height: auto;
+  font-family: var(--lb-font-utility);
+}
+
+.pq-pilha .bj-ficha + .bj-ficha {
+  margin-left: -13px;
+}
+
+.pq-voo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pq-voo .bj-ficha {
+  width: 24px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pq-atalho:hover {
+    background: rgba(241, 230, 203, 0.16);
+  }
+  .pq-barra .pq-apostar--tudo:hover {
+    background: #c4463a;
+  }
+}
+
+/* Janela estreita (o mestre com as duas laterais abertas): o quanto apostar sobe para uma linha só dele. */
+@container mesa-de-cartas (max-width: 700px) {
+  .pq-barra {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .pq-quanto {
+    flex: 1 0 100%;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    order: -1;
+  }
+  .pq-apostar {
+    width: 160px;
+  }
+  .pq-mesa {
+    --pq-placa: 98px;
+  }
+  .pq-placa {
+    padding: 4px 6px;
+  }
+  /* O nome e as fichas ocupam a linha toda: o sinal de robô desce para o canto. */
+  .pq-robo {
+    position: absolute;
+    right: 5px;
+    bottom: 6px;
+    width: 11px;
+    height: 11px;
+  }
+  /* O número é o que importa: sem o desenho das fichas, a aposta não encosta na placa nem no pote. */
+  .pq-aposta .pq-pilha,
+  .pq-pote .pq-pilha {
+    display: none;
+  }
+  .pq-pote,
+  .pq-aposta {
+    padding: 0 7px;
+  }
+  .pq-potes {
+    gap: 2px;
+  }
+  .pq-caixa {
+    padding: 3px 8px 5px;
+  }
+  .pq-caixa--mao span:last-child {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pq-carta,
+  .pq-cartas,
+  .pq-atalho,
+  .pq-anel-resto {
+    transition: none;
+  }
+  .pq-carta--vale,
+  .pq-cartas--largou,
+  .pq-atalho:active {
+    transform: none;
+  }
+  .pq-placa--pensa::before {
+    animation: none;
+  }
+}

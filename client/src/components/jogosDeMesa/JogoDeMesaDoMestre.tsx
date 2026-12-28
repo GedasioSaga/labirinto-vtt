@@ -37,6 +37,12 @@ function avisar(texto: string): void {
   useToastStore.getState().push('info', texto)
 }
 
+/** Quanto falta para a vez acabar: a ponte dá a hora do fim (que não muda a cada olhada) ou, com a mesa parada, o que sobrou. */
+function restaDaVez(p: PartidaNoMestre): { restaMs?: number } {
+  if (p.restaMs !== undefined) return { restaMs: p.restaMs }
+  return p.prazo === undefined ? {} : { restaMs: Math.max(0, p.prazo - Date.now()) }
+}
+
 /** A partida como a ponte a dá ao mestre vira a mensagem de estado que a janela (a mesma do jogador) lê. */
 function estadoDaPartida(p: PartidaNoMestre): JogoDeMesaEstadoMessage {
   return {
@@ -53,6 +59,8 @@ function estadoDaPartida(p: PartidaNoMestre): JogoDeMesaEstadoMessage {
     ...(p.lances === undefined ? {} : { lances: p.lances }),
     ...(p.resultado === undefined ? {} : { resultado: p.resultado }),
     ...(p.verAsMaos === true ? { mestreVe: true as const } : {}),
+    ...restaDaVez(p),
+    ...(p.parada === true ? { parada: true as const } : {}),
   }
 }
 
