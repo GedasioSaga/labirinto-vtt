@@ -119,11 +119,13 @@ export class ControleDaFaixa extends ControleDaVista {
   /**
    * Eventos, trilhas ou régua mudaram. `seguir` = a data do evento que acabou de
    * mudar: ele fica onde a mão o soltou. Sem ela, fica parado o meio da tela.
+   * Quem via a linha inteira continua vendo tudo, mesmo que ela tenha crescido.
    */
   ligar(regua: Regua, trilhas: readonly Trilha[], unica: boolean, seguir: DataNaFaixa | null): void {
     // Separar põe a coluna dos nomes no mesmo desenho, e a parede já está mais estreita.
     this.conferirTamanho()
     const antes = this.regua
+    const inteiraDeAntes = this.vendoTudo() ? this.vistaInteira() : null
     const ancora = antes === null ? null : seguir === null ? this.meio() : { t: 'data' as const, ...seguir }
     this.regua = regua
     this.unica = unica
@@ -139,7 +141,16 @@ export class ControleDaFaixa extends ControleDaVista {
     this.dispor(trilhas.map(({ id, eventos }) => ({ id, pecas: eventos.map((evento) => ({ chave: chaveDaPeca(id, evento.id), eventoId: evento.id, quando: evento.quando, x: xDaData(regua, evento.quando) ?? 0 })) })))
     if (antes === null) return
     const andou = ancora === null ? 0 : (this.lugarDe(antes, ancora) ?? 0) - (this.lugarDe(regua, ancora) ?? this.lugarDe(antes, ancora) ?? 0)
-    this.levar(new Map(), { ...this.vista, x: this.vista.x + andou * this.vista.z }, false)
+    const parada = { ...this.vista, x: this.vista.x + andou * this.vista.z }
+    const inteira = { ...this.vistaInteira(), y: this.vista.y }
+    // A linha não esticou nem encolheu: quem andou um pouco para o lado não é trazido de volta.
+    if (inteiraDeAntes === null || (inteira.z === inteiraDeAntes.z && inteira.x === inteiraDeAntes.x)) {
+      this.levar(new Map(), parada, false)
+      return
+    }
+    // A peça aparece onde a mão a soltou, já no zoom em que tudo cabe, e dali a linha desliza até caber.
+    if (seguir !== null) this.levar(new Map(), { ...inteira, x: parada.x + (xDaData(regua, seguir) ?? 0) * (parada.z - inteira.z) }, false)
+    this.levar(new Map(), inteira, seguir !== null)
   }
 
   private lugarDe(regua: Regua, lugar: LugarNaFaixa): number | null {
@@ -184,10 +195,14 @@ export class ControleDaFaixa extends ControleDaVista {
     }
   }
 
-  /** Outra largura: quem via a linha inteira continua vendo tudo; de mais perto, o mesmo meio no mesmo zoom. */
+  /**
+   * Outra largura: quem via a linha inteira continua vendo tudo; de mais perto, o
+   * mesmo meio no mesmo zoom. A trilha que se olhava fica, e só a altura mudar (uma
+   * caixa que abre por cima) não mexe em nada.
+   */
   protected noTamanho({ x, y, z }: Vista, de: Tamanho, para: Tamanho): Vista {
     this.dispor(this.pistas)
-    if (z <= this.inteiraEm(de).z * AINDA_INTEIRA) return this.inteiraEm(para)
+    if (para.largura !== de.largura && z <= this.inteiraEm(de).z * AINDA_INTEIRA) return { ...this.inteiraEm(para), y }
     return { x: x + (para.largura - de.largura) / 2, y, z }
   }
 
