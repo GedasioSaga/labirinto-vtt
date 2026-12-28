@@ -1,3 +1,4 @@
+import '../lib/ligarAnimacoes'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { tableCodeFromSearch, tableKeyFromSearch } from '../lib/tableScreen'

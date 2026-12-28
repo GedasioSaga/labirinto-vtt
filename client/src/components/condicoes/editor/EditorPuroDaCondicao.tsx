@@ -22,6 +22,7 @@ import type { UsoDaCondicao } from '../../../lib/condicoes/usos'
 import { ajusteEntre, aplicarAjuste, lerCondicaoNaHabilidade, nomeDaVariacao } from '../../../lib/condicoes/variacao'
 import { CORES_DE_CONDICAO, lerCondicaoPropria, simboloDaCondicaoPropria, type SimboloDeCondicao } from '../../../lib/condicoesProprias'
 import { MECANICA_GUARDADA_MAX } from '../../../lib/personagem'
+import { movimentoReduzido } from '../../../lib/movimento'
 import type { CondicaoPropria } from '../../../types/map'
 import { useVariavelCss } from '../../batalha/editor/pecas/controlesDaPeca'
 import { PastilhaDeCondicao } from '../../PastilhaDeCondicao'
@@ -560,7 +561,7 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
     const id = alvo.tipo === 'peca' ? `${prefixo}-peca-${alvo.indice}` : `${prefixo}-sec-${alvo.secao}`
     const elemento = document.getElementById(id)
     if (elemento === null) return
-    const reduzido = porTeclado || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduzido = porTeclado || movimentoReduzido()
     elemento.scrollIntoView({ block: 'start', behavior: reduzido ? 'auto' : 'smooth' })
     setBrilho((antes) => ({ alvo: id, vez: (antes?.vez ?? 0) + 1 }))
     const primeiro = elemento.querySelector('input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)')

@@ -11,6 +11,7 @@ import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { Toggle } from './Toggle'
 import { EstiloDoTelhado } from './EstiloDoTelhado'
 import type { RoomRoofStylePatch } from '../lib/mapFactory'
+import { movimentoReduzido } from '../lib/movimento'
 import { MODELO_PADRAO_DO_TETO, corDoTetoOuPadrao, type ModeloDoTeto } from '../lib/telhado/paletas'
 import { RoomLabelStyleControls } from './RoomLabelStyleControls'
 import { HazardControls, type HazardControlsProps } from './HazardControls'
@@ -395,11 +396,6 @@ const CONTROLE_FOCAVEL = 'input:not([disabled]), textarea:not([disabled]), selec
 /** Texto com letra de verdade: só espaço não conta como preenchido. */
 function temTexto(texto: string | undefined): boolean {
   return (texto ?? '').trim() !== ''
-}
-
-/** O sistema pede movimento reduzido? Sem `matchMedia` (o jsdom dos testes) conta como não. */
-function movimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 /** Um opcional da ficha Acrescentar: chip "+" enquanto vazio, o campo de verdade depois. */

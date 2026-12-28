@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { CloseIcon } from '../components/icons'
 import { assinarTransicoes, duracaoEfetivaS, transicaoInfo, type TransicaoEscolhida } from './catalogo'
 import { TransicaoTela } from './TransicaoTela'
+import { movimentoReduzido } from '../lib/movimento'
 import './transicoes.css'
 
 interface TransicaoPreviewDialogProps {
@@ -37,7 +38,7 @@ export function TransicaoPreviewDialog({ escolha, onClose }: TransicaoPreviewDia
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     closeRef.current?.focus()
     const box = dialogRef.current
-    if (box && typeof box.animate === 'function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (box && typeof box.animate === 'function' && !movimentoReduzido()) {
       box.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ENTER_MS, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
     }
     return () => {

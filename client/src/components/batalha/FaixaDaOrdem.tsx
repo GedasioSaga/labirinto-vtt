@@ -5,6 +5,7 @@ import type { DadosDaCarta, DadosDaFaixa, LinhaNaTela } from './dadosDaFaixa'
 import { MenuDaCarta, type ItemDoMenuDaCarta } from './MenuDaCarta'
 import { RegistroDaBatalha } from './RegistroDaBatalha'
 import { RegrasDoCampoDialog } from './RegrasDoCampoDialog'
+import { movimentoReduzido } from '../../lib/movimento'
 import './batalha.css'
 
 /**
@@ -135,11 +136,6 @@ const VIZINHO_ABRINDO = `translate ${VOLTA_MS}ms ${CURVA_DA_VOLTA}`
 const FOLGA_DA_VEZ_PX = 4
 /** D6: a partir de quantas cartas a faixa compacta (cartas mais estreitas, a vida só na barra). */
 const CARTAS_PARA_COMPACTAR = 7
-
-/** Sem `matchMedia` (jsdom, WebView antiga) vale o movimento normal. Cópia do grimório, que o jogador não carrega. */
-function movimentoReduzido(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
 
 interface Arrasto {
   li: HTMLElement

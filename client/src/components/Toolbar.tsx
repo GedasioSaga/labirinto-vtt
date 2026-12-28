@@ -15,6 +15,7 @@ import {
 } from './labels'
 import { TOOL_SHORTCUTS } from '../lib/keymap'
 import { isContinente } from '../lib/marcadorDeContinente'
+import { movimentoReduzido } from '../lib/movimento'
 import { useMapStore } from '../stores/mapStore'
 import { placeHint, type HintPlacement } from './hintPlacement'
 import {
@@ -535,7 +536,7 @@ export function Toolbar({ activeTool, onSelectTool, lastDrawingTool, variantBind
   // já pintado pelo React.
   useEffect(() => {
     if (!variantChoice) return
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    if (movimentoReduzido()) return
     echoRef.current?.animate?.([{ opacity: 0, transform: 'translateY(-3px)' }, { opacity: 1, transform: 'none' }], ECHO_LINE_MOTION)
     markRef.current?.animate?.([{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'none' }], ECHO_MARK_MOTION)
   }, [variantChoice])

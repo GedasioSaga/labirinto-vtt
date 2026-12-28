@@ -7,6 +7,7 @@ import '../ficha/fichaDBT.css'
 import './batalhaDBT.css'
 import { NOME_DA_FAIXA } from './dadosDaBatalhaDBT'
 import { PendenciaNoCentroDBT } from './PendenciaNoCentroDBT'
+import { movimentoReduzido } from '../../../lib/movimento'
 
 /**
  * OS EFEITOS DA BATALHA DBT sobre o mapa (seção 19, `EfeitosDBT`): um aviso
@@ -77,11 +78,6 @@ const FAIXA_DO_TOM = { erro: 'erro', minimo: 'minimo', medio: 'medio', completo:
 const NATURAL_CRITICO = 20
 const NATURAL_ERRO = 1
 
-/** Movimento reduzido: o anel (que só cresce) nem nasce. Sem `matchMedia` vale o normal. */
-function movimentoReduzido(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
-
 /**
  * O efeito diz "crítico"? O golpe leva o campo (`ataque.ts`), e ele manda: o
  * crítico de 16 a 19 (Exposto, Golpe Crítico) e o marcado pelo mestre. Sem o
@@ -146,6 +142,7 @@ export function EfeitosDBT({ efeitos, consulta, registro, formaDe, condicaoDe, c
     visto.current = Math.max(visto.current, ...chegaram.map((efeito) => efeito.seq))
     const novos: Estouro[] = []
     const frases: string[] = []
+    // Movimento reduzido: o anel (que só cresce) nem nasce.
     const semAnel = movimentoReduzido()
     let ordem = 0
     const por = (efeito: EfeitoDBT, tokenId: string, estouro: Omit<Estouro, 'chave' | 'x' | 'y' | 'raio' | 'atraso'>): void => {

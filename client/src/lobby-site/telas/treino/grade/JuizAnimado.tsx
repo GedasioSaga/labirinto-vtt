@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { centroDaCasaNaArena, type CasaDaArena } from '../../../../lib/arena/grade'
 import { DIRECAO_INICIAL, FOLHA_DO_JUDGE, PASSO_DA_VIRADA_MS, direcaoSeguinte, passosDaVirada, type DirecaoDoJudge } from '../../../../lib/batalha/judge'
+import { movimentoReduzido } from '../../../../lib/movimento'
 
 /**
  * O JUDGE ANIMADO NA GRADE DO SITE (pedido de 06/11/2026: "lembre-se de
@@ -28,10 +29,6 @@ const { quadro, chao, linhas, respiracao } = FOLHA_DO_JUDGE
 /** Colunas da folha do site (só a respiração). */
 const COLUNAS_NO_SITE = respiracao.quadros
 const MEIA_CASA = 32
-
-function movimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 /**
  * A direção de agora: começa de frente (sul, como o app antes da primeira vez)

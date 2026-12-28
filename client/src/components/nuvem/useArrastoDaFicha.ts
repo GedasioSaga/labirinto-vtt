@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as PointerDoReact, type RefObject } from 'react'
+import { movimentoReduzido } from '../../lib/movimento'
 
 /**
  * ARRASTAR A FICHA ATÉ O JOGADOR, como no protótipo aprovado
@@ -56,10 +57,6 @@ function roladorDe(el: HTMLElement): HTMLElement | null {
     if ((overflowY === 'auto' || overflowY === 'scroll') && atual.scrollHeight > atual.clientHeight) return atual
   }
   return null
-}
-
-function movimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 /** A cópia que voa: sem ids nem `for` (não duplica rótulo na página), com o mesmo dono escolhido no select. */

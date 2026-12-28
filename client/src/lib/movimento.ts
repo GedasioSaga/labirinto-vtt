@@ -99,29 +99,6 @@ export function ouvirMovimento(avisar: () => void): () => void {
   }
 }
 
-export interface ConsultaDoMovimento {
-  readonly matches: boolean
-  addEventListener: (tipo: 'change', avisar: () => void) => void
-  removeEventListener: (tipo: 'change', avisar: () => void) => void
-}
-
-/** O mesmo jeito de usar da consulta do navegador, para quem a guarda e lê `matches` a cada quadro. */
-export function consultaDoMovimento(): ConsultaDoMovimento {
-  const cancelar = new Map<() => void, () => void>()
-  return {
-    get matches() {
-      return movimentoReduzido()
-    },
-    addEventListener(_tipo, avisar) {
-      if (!cancelar.has(avisar)) cancelar.set(avisar, ouvirMovimento(avisar))
-    },
-    removeEventListener(_tipo, avisar) {
-      cancelar.get(avisar)?.()
-      cancelar.delete(avisar)
-    },
-  }
-}
-
 /** Como chamar o sistema da pessoa na tela: dizer "Windows" num celular seria mentira. */
 export function nomeDoSistema(): 'Windows' | 'aparelho' {
   return typeof navigator !== 'undefined' && navigator.userAgent.includes('Windows') ? 'Windows' : 'aparelho'

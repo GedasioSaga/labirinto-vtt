@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom'
+import { movimentoReduzido } from './movimento'
 
 /**
  * Troca de tela com a View Transitions API: o navegador fotografa a tela
@@ -9,7 +10,7 @@ import { flushSync } from 'react-dom'
  * Sem a API (jsdom, navegador antigo) ou com "reduzir movimento", troca na hora.
  */
 export function withViewTransition(update: () => void): void {
-  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reduce = movimentoReduzido()
   if (typeof document.startViewTransition !== 'function' || reduce) {
     update()
     return

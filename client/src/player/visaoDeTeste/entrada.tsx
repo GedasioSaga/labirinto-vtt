@@ -1,5 +1,6 @@
 // Sempre o primeiro import: liga os erros em arquivo antes de o resto da página carregar.
 import '../../lib/ligarRegistroDeErros'
+import '../../lib/ligarAnimacoes'
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'

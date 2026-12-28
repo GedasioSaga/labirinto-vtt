@@ -32,6 +32,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTecla, type PointerEvent as EventoDePonteiro, type RefObject } from 'react'
 import { classes } from '../../lib/primitivosDaTela'
+import { movimentoReduzido } from '../../lib/movimento'
 import type { TecladoDoControle } from '../ControlesDaCombinacao'
 import type { EncaixeNaVista, FiosNaVista } from '../tipos'
 import { ALTURA_DO_QUADRO, ANGULO_DO_PONTEIRO, GRADE, LARGURA_DO_QUADRO, LUZ_DO_CURTO, MOSTRADOR, PLACA } from './arte'
@@ -224,7 +225,6 @@ export function PainelDosFios({ fios, resolvido, onGirar, onLigar, eu, teclado, 
   const moveis = vista.pecas.filter((peca) => peca.movel !== null)
   const atual = moveis.find((peca) => peca.movel === escolhida) ?? moveis[0]
   const pecaDe = (movel: number) => vista.pecas.find((peca) => peca.movel === movel)
-  const reduzido = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
 
   // ---------------------------------------------------------------- girar
   const girar = (movel: number, passo: number, doTeclado: boolean) => {
@@ -241,7 +241,7 @@ export function PainelDosFios({ fios, resolvido, onGirar, onLigar, eu, teclado, 
     if (nova === null || nova === vista) return
     setInstantaneo(doTeclado)
     setEscolhida(movel)
-    if (!doTeclado && !reduzido()) {
+    if (!doTeclado && !movimentoReduzido()) {
       setContato((antes) => antes ?? vistaDaLuz)
       if (fimDoContato.current !== null) window.clearTimeout(fimDoContato.current)
       fimDoContato.current = window.setTimeout(() => {
