@@ -5,6 +5,8 @@
  * dividem as mesmas pinturas; sem ninguém usando, elas saem da memória.
  */
 import { CanvasSource, Texture } from 'pixi.js'
+import { noOcioso } from '../../lib/noOcioso'
+import type { TipoDoTrilho } from '../../types/mapa/ferrovia'
 
 const LADO = 1024
 /** O ladrilho do leito, em casas: o tamanho do bloco. */
@@ -248,9 +250,16 @@ function pintarBoca(g: Pincel, c: Celula): void {
   g.fillRect(chave.x + 4, chave.y + 4, chave.w - 8, 10)
 }
 
-function pintarFolha(g: Pincel): void {
-  for (let i = 0; i < DORMENTES_DE_MADEIRA; i += 1) pintarMadeira(g, CELULAS.madeira(i), i)
+/** Uma pintura que pode parar no meio: cada `yield` é um lugar em que a página pode respirar (`aquecerPinturas`). */
+type PinturaEmFatias = Generator<void, void>
+
+function* pintarFolha(g: Pincel): PinturaEmFatias {
+  for (let i = 0; i < DORMENTES_DE_MADEIRA; i += 1) {
+    pintarMadeira(g, CELULAS.madeira(i), i)
+    yield
+  }
   for (let i = 0; i < DORMENTES_DE_CONCRETO; i += 1) pintarConcreto(g, CELULAS.concreto(i), i)
+  yield
   const cores: readonly (readonly [Celula, string])[] = [
     [CELULAS.sombraDoAco, 'rgba(34,26,22,.36)'],
     [CELULAS.base, '#5a5452'],
@@ -273,6 +282,7 @@ function pintarFolha(g: Pincel): void {
     pintarPedra(g, c.x + c.w / 2 - 2, c.y + c.h / 2 - 2, c.w * 0.36, BRITAS[i % BRITAS.length], sorteio(300 + i * 17))
   }
   for (let i = 0; i < TUFOS; i += 1) pintarTufo(g, CELULAS.tufo(i), i)
+  yield
   const { viga, sombraDaBoca } = CELULAS
   const daViga = g.createLinearGradient(0, viga.y, 0, viga.y + viga.h)
   daViga.addColorStop(0, '#9a8468')
@@ -297,18 +307,21 @@ function comVolta(x: number, y: number, raio: number, pintar: (x: number, y: num
 }
 
 const PEDRINHAS = 7000
+/** Quantas de cada vez: poucos ms. */
+const PEDRINHAS_POR_FATIA = 250
 
-function pintarBrita(g: Pincel): void {
+function* pintarBrita(g: Pincel): PinturaEmFatias {
   g.fillStyle = '#8b8478'
   g.fillRect(0, 0, LADO, LADO)
   const r = sorteio(2024)
   for (let i = 0; i < PEDRINHAS; i += 1) {
     const [x, y, raio, cor, semente] = [r() * LADO, r() * LADO, CASA * (0.036 + r() * 0.05), escolher(BRITAS, r), Math.floor(r() * 1e6)]
     comVolta(x, y, raio, (a, b) => pintarPedra(g, a, b, raio, cor, sorteio(semente)))
+    if (i % PEDRINHAS_POR_FATIA === 0) yield
   }
 }
 
-function pintarLaje(g: Pincel): void {
+function* pintarLaje(g: Pincel): PinturaEmFatias {
   g.fillStyle = '#a7a196'
   g.fillRect(0, 0, LADO, LADO)
   const r = sorteio(515)
@@ -324,6 +337,7 @@ function pintarLaje(g: Pincel): void {
       g.fillRect(a - raio, b - raio, raio * 2, raio * 2)
     })
   }
+  yield
   for (let i = 0; i < 5200; i += 1) {
     g.fillStyle = r() < 0.5 ? 'rgba(92,86,78,.2)' : 'rgba(228,222,208,.22)'
     g.fillRect(r() * LADO, r() * LADO, 1 + r() * 3, 1 + r() * 3)
@@ -336,32 +350,70 @@ export interface PinturasDosTrilhos {
   laje: () => Texture
 }
 
-interface PinturasAbertas extends PinturasDosTrilhos {
+interface Pintura {
+  /** Pinta até a hora `fim` (`performance.now()`). `true` = pronta. */
+  adiantar: (fim: number) => boolean
+  /** A textura; se a pintura ainda está no meio, termina agora. */
+  textura: () => Texture
   destruir: () => void
 }
 
-function pintarTextura(pintar: (g: Pincel) => void, addressMode: 'repeat' | 'clamp-to-edge'): Texture | null {
+/** `null` = o navegador não deu a tela de pintar. */
+function comecarPintura(pintar: (g: Pincel) => PinturaEmFatias, addressMode: 'repeat' | 'clamp-to-edge'): Pintura | null {
   const tela = document.createElement('canvas')
   tela.width = LADO
   tela.height = LADO
   const g = tela.getContext('2d')
   if (g === null) return null
-  pintar(g)
-  return new Texture({ source: new CanvasSource({ resource: tela, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode }) })
+  const fatias = pintar(g)
+  let pronta = false
+  let textura: Texture | null = null
+  const adiantar = (fim: number): boolean => {
+    while (!pronta) {
+      pronta = fatias.next().done === true
+      if (!pronta && performance.now() >= fim) return false
+    }
+    return true
+  }
+  return {
+    adiantar,
+    textura() {
+      adiantar(Infinity)
+      return (textura ??= new Texture({ source: new CanvasSource({ resource: tela, autoGenerateMipmaps: true, scaleMode: 'linear', addressMode }) }))
+    },
+    destruir: () => textura?.destroy(true),
+  }
+}
+
+type NomeDaPintura = 'pecas' | 'brita' | 'laje'
+
+interface PinturasAbertas {
+  readonly pinturas: PinturasDosTrilhos
+  pegar: (nome: NomeDaPintura) => Pintura | null
+  destruir: () => void
 }
 
 function abrir(): PinturasAbertas | null {
-  const pecas = pintarTextura(pintarFolha, 'clamp-to-edge')
+  const pecas = comecarPintura(pintarFolha, 'clamp-to-edge')
   if (pecas === null) return null
   // Os ladrilhos só nascem quando a cena tem uma linha que os usa: a mina não tem leito.
-  let brita: Texture | null = null
-  let laje: Texture | null = null
+  let brita: Pintura | null = null
+  let laje: Pintura | null = null
+  const pegar = (nome: NomeDaPintura): Pintura | null => {
+    if (nome === 'pecas') return pecas
+    return nome === 'brita' ? (brita ??= comecarPintura(pintarBrita, 'repeat')) : (laje ??= comecarPintura(pintarLaje, 'repeat'))
+  }
   return {
-    pecas,
-    brita: () => (brita ??= pintarTextura(pintarBrita, 'repeat') ?? Texture.WHITE),
-    laje: () => (laje ??= pintarTextura(pintarLaje, 'repeat') ?? Texture.WHITE),
+    pinturas: {
+      get pecas() {
+        return pecas.textura()
+      },
+      brita: () => pegar('brita')?.textura() ?? Texture.WHITE,
+      laje: () => pegar('laje')?.textura() ?? Texture.WHITE,
+    },
+    pegar,
     destruir() {
-      for (const t of [pecas, brita, laje]) if (t !== null && t !== Texture.WHITE) t.destroy(true)
+      for (const pintura of [pecas, brita, laje]) pintura?.destruir()
     },
   }
 }
@@ -369,13 +421,12 @@ function abrir(): PinturasAbertas | null {
 let abertas: PinturasAbertas | null = null
 let usos = 0
 
-/** `pinturas` nulas: o navegador não deu a tela de pintar, e nada é desenhado. Quem pega chama `largar` uma vez. */
-export function pegarPinturas(): { pinturas: PinturasDosTrilhos | null; largar: () => void } {
+function usar(): { abertas: PinturasAbertas | null; largar: () => void } {
   abertas ??= abrir()
   usos += 1
   let largou = false
   return {
-    pinturas: abertas,
+    abertas,
     largar() {
       if (largou) return
       largou = true
@@ -384,5 +435,39 @@ export function pegarPinturas(): { pinturas: PinturasDosTrilhos | null; largar: 
       abertas?.destruir()
       abertas = null
     },
+  }
+}
+
+/** `pinturas` nulas: o navegador não deu a tela de pintar, e nada é desenhado. Quem pega chama `largar` uma vez. */
+export function pegarPinturas(): { pinturas: PinturasDosTrilhos | null; largar: () => void } {
+  const uso = usar()
+  return { pinturas: uso.abertas?.pinturas ?? null, largar: uso.largar }
+}
+
+const FATIA_MS = 8
+const FATIA_MINIMA_MS = 3
+/** Uma página que não folga ainda pinta um pouco a cada tanto. */
+const PRAZO_DA_FATIA_MS = 250
+const LEITO_DO_TIPO: Readonly<Record<TipoDoTrilho, NomeDaPintura | null>> = { carga: 'brita', metro: 'laje', mina: null }
+
+/**
+ * Pinta o que uma linha deste tipo usa enquanto a página folga, antes de haver linha nenhuma. Se a linha nascer no meio, o que falta é
+ * pintado na hora. Quem chama larga ao guardar a ferramenta, e sem linha na cena as pinturas saem da memória.
+ */
+export function aquecerPinturas(tipo: TipoDoTrilho): () => void {
+  const { abertas: minhas, largar } = usar()
+  const leito = LEITO_DO_TIPO[tipo]
+  const fila = (leito === null ? (['pecas'] as const) : (['pecas', leito] as const)).flatMap((nome) => minhas?.pegar(nome) ?? [])
+  let desistir: (() => void) | null = null
+  const pintar = (sobra: number): void => {
+    desistir = null
+    const fim = performance.now() + Math.min(FATIA_MS, Math.max(FATIA_MINIMA_MS, sobra))
+    while (fila.length > 0 && fila[0].adiantar(fim)) fila.shift()
+    if (fila.length > 0) desistir = noOcioso(pintar, PRAZO_DA_FATIA_MS)
+  }
+  if (fila.length > 0) desistir = noOcioso(pintar, PRAZO_DA_FATIA_MS)
+  return () => {
+    desistir?.()
+    largar()
   }
 }
