@@ -162,6 +162,12 @@ describe('a tela do pachinko', () => {
     await m.passar(3_600)
     expect([texto('.pk-agora strong'), document.querySelector('.cas-placa strong')?.textContent]).toEqual(['Hora da festa!', 'Hora da festa!'])
     expect(document.querySelector('.cas-placa__valor'), 'sem valor na abertura').toBeNull()
+    expect(texto('.pk-agora span')).toBe('abertura 1 de 6')
+    // A festa acaba com giros esperando: o próximo começa no mesmo instante, e a placa do que ela rendeu fica assim mesmo.
+    for (let i = 0; i < 1_500 && texto('.pk-agora strong') === 'Hora da festa!'; i++) await m.passar(100)
+    await m.passar(300)
+    expect(texto('.pk-agora strong')).toBe('Os números giram')
+    expect([document.querySelector('.cas-placa strong')?.textContent, document.querySelector('.cas-placa__valor')?.textContent]).toEqual(['A festa rendeu', expect.stringMatching(/^\+[1-9]\d+$/)])
 
     await m.tecla(' ')
     await m.passar(600)

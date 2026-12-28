@@ -7,7 +7,7 @@
 .cassino .pk-manopla { position: absolute; border-radius: 50%; cursor: grab; touch-action: none; }
 .pk-manopla:active { cursor: grabbing; }
 .pk-manopla svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform 140ms var(--sai); }
-.pk-manopla:active svg, .pk-manopla[data-lancando] svg { transform: scale(0.97); }
+.pk-manopla:active svg { transform: scale(0.97); }
 .pk-manopla text { font-family: var(--sans); font-variant-numeric: lining-nums tabular-nums; }
 .pk-manopla:focus-visible { outline: none; box-shadow: 0 0 0 0.4cqw #1a1a1e, 0 0 0 0.85cqw var(--latao); }
 .pk-manopla[aria-disabled] { cursor: default; }
@@ -35,5 +35,5 @@
 .pk-numeros[data-sorte] b { color: #d42b33; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk-manopla:active svg, .pk-manopla[data-lancando] svg { transform: none; }
+  .pk-manopla:active svg { transform: none; }
 }

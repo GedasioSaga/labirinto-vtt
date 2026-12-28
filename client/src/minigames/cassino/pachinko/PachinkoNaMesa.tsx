@@ -102,7 +102,8 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
       setPlaca({ titulo: RENDEU, premio: emFichas(evento.ganhou), item: (pachinko?.premios ?? 0) > premiosAntes.current })
       if (evento.ganhou > 0) maoDaFesta.comecar(++vezDaFesta.current, evento.festa === 'grande' ? 'grande' : 'bom')
     } else if (evento.tipo === 'girou') {
-      setPlaca((antes) => (antes?.titulo === RENDEU && !festejando(festa) ? null : antes))
+      // Só sai a placa que já estava na tela: a festa pode acabar e o próximo giro começar no mesmo quadro.
+      if (placa?.titulo === RENDEU && !festejando(festa)) setPlaca(null)
     }
   }
 

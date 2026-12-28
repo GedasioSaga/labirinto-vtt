@@ -7,6 +7,7 @@ import type { VistaDaCena } from './cena'
 /** O QUE A MÁQUINA FAZ AGORA, e o que cada boca paga. A chance dos três números não aparece aqui: é só do mestre. */
 
 const bolas = (n: number): string => `${numero(n)} ${n === 1 ? 'bola' : 'bolas'}`
+const fichas = (n: number): string => `${numero(n)} ${n === 1 ? 'ficha' : 'fichas'}`
 const vezes = (n: number): string => `${numero(n)} ${n === 1 ? 'vez' : 'vezes'}`
 
 const Boca = ({ cor }: { cor: string }): JSX.Element => (
@@ -17,8 +18,11 @@ const Portao = (): JSX.Element => <svg viewBox="0 0 24 20" aria-hidden="true"><r
 /** Os três números como aparecem na tela da máquina. */
 const Numeros = ({ mostra }: { mostra: string }): JSX.Element => <span className="pk-numeros" data-sorte={mostra === '777' || undefined}>{[...mostra].map((n, i) => <b key={i}>{n}</b>)}</span>
 
-function agora({ festa, girando, reservas }: VistaDaCena): { titulo: string; resto: string } {
-  if (festa !== null) return { titulo: 'Hora da festa!', resto: festa.aberturas === 1 ? 'última abertura' : `mais ${festa.aberturas} aberturas` }
+function agora({ festa, girando, reservas, regras }: VistaDaCena): { titulo: string; resto: string } {
+  if (festa !== null) {
+    const todas = aberturasDaFesta(festa.tipo, regras.aberturas)
+    return { titulo: 'Hora da festa!', resto: festa.aberturas === 1 ? 'última abertura' : `abertura ${todas - festa.aberturas + 1} de ${todas}` }
+  }
   const esperam = reservas === 0 ? '' : `${reservas} na espera`
   return girando ? { titulo: 'Os números giram', resto: esperam } : { titulo: 'Mire na boca do meio', resto: esperam }
 }
@@ -33,7 +37,7 @@ export function PremiosDoPachinko({ vista, aposta, premio }: { vista: VistaDaCen
         <strong>{titulo}</strong>
         <span>{resto}</span>
         <div className="cas-barra"><i style={{ transform: `scaleX(${festa === null ? 0 : festa.entraram / BOLAS_POR_ABERTURA})` }} /></div>
-        <p>{festa === null ? 'Cada bola na boca do meio gira os três números.' : `${festa.entraram} de ${BOLAS_POR_ABERTURA} bolas no portão. Já rendeu ${numero(Math.floor(festa.ganhou / BOLAS_POR_APOSTA))} fichas.`}</p>
+        <p>{festa === null ? 'Cada bola na boca do meio gira os três números.' : `${festa.entraram} de ${BOLAS_POR_ABERTURA} bolas no portão. Já rendeu ${fichas(Math.floor(festa.ganhou / BOLAS_POR_APOSTA))}.`}</p>
       </div>
       <table>
         <thead><tr><th scope="col">Onde a bola cai</th><th scope="col">Paga</th></tr></thead>
@@ -47,7 +51,7 @@ export function PremiosDoPachinko({ vista, aposta, premio }: { vista: VistaDaCen
         <li><Numeros mostra="777" /><p>A festa grande: o portão abre {vezes(grande)}{premio !== undefined && <>, e você leva <b>{premio}</b></>}.</p></li>
         <li><Numeros mostra="333" /><p>Outros três iguais: o portão abre {vezes(curta)}.</p></li>
       </ul>
-      <p className="pk-nota">O portão fecha com {BOLAS_POR_ABERTURA} bolas ou em {ABERTO / PASSOS_POR_SEGUNDO} segundos. Uma aposta de {numero(aposta)} {aposta === 1 ? 'ficha' : 'fichas'} são {BOLAS_POR_APOSTA} bolas.</p>
+      <p className="pk-nota">O portão fecha com {BOLAS_POR_ABERTURA} bolas ou em {ABERTO / PASSOS_POR_SEGUNDO} segundos. Uma aposta de {fichas(aposta)} são {BOLAS_POR_APOSTA} bolas.</p>
     </section>
   )
 }

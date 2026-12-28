@@ -53,7 +53,7 @@ export function Manopla({ forca, lancando, desligada, aoMudar, aoSegurar }: Mano
   const giro = VOLTA.de + ((VOLTA.ate - VOLTA.de) * forca) / FORCA_MAXIMA
   return (
     <div
-      className="pk-manopla" style={NO_CORPO} data-lancando={lancando || undefined} tabIndex={0} role="slider" aria-label="Força da manopla" aria-disabled={desligada || undefined}
+      className="pk-manopla" style={NO_CORPO} tabIndex={0} role="slider" aria-label="Força da manopla" aria-disabled={desligada || undefined}
       aria-valuemin={0} aria-valuemax={FORCA_MAXIMA} aria-valuenow={forca} aria-valuetext={lancando ? `${forca}, lançando` : String(forca)}
       onPointerDown={pegar} onPointerMove={arrastar} onPointerUp={soltar} onPointerCancel={soltar} onLostPointerCapture={soltar}
     >
