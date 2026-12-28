@@ -17,7 +17,7 @@ import { EscolhaDoObjeto } from './EscolhaDoObjeto'
  */
 
 const PROVA = salaDeProva({ nome: 'prova', pontos: retangulo(5, 9), portas: [{ aresta: 0, casa: 2 }] })
-const OPCOES = TIPOS_MOBILIA.map((tipo) => ({ id: tipo, label: ROTULO_MOBILIA[tipo] }))
+const OPCOES = TIPOS_MOBILIA.map((tipo) => ({ id: tipo, label: ROTULO_MOBILIA[tipo], description: '' }))
 
 let caixa: HTMLDivElement
 let raiz: Root

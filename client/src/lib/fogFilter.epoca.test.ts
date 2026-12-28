@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import type { MapData } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
-import { criarMovel } from './mobilia'
+import { criarMovel, movelComOutroTipo } from './mobilia'
 import { aparenciaDoFigurante, genteParaJogador, SEM_NUMEROS } from './nevoa/genteParaJogador'
 import { sala } from './perigoPlanta.fixture'
 import { CARAS_DO_FIGURANTE, lerAparencia } from './vida/gente/aparencia'
@@ -39,7 +39,7 @@ describe('a época da cena no recorte', () => {
     expect(JSON.stringify(ver(rua({ regions: [PREDIO] })))).not.toContain('epoca')
   })
 
-  it('a mancha de luminol recém-posta não vai no pacote; tirado o Oculto, vai', () => {
+  it('a mancha de luminol recém-posta não vai no pacote, nem a que nasce da troca de tipo; tirado o Oculto, vai', () => {
     const mancha = criarMovel('manchaDeLuminol', { x: 300, y: 700 }, G, 'mancha')
     const marcador = criarMovel('marcadorDeProva', { x: 340, y: 700 }, G, 'marcador')
     const recemPosta = ver(rua({ props: [mancha, marcador] }))
@@ -48,6 +48,12 @@ describe('a época da cena no recorte', () => {
     const { secret, ...revelada } = mancha
     expect(secret).toBe(true)
     expect(ver(rua({ props: [revelada, marcador] })).props.map((p) => p.id).sort()).toEqual(['mancha', 'marcador'])
+
+    // Pelo "Tipo" da ficha, a peça que ela já via vira luminol: some da tela dela na hora. E sair do luminol nunca revela nada.
+    const sangue = criarMovel('sangueNoChao', { x: 300, y: 700 }, G, 'mancha')
+    expect(ver(rua({ props: [sangue] })).props).toHaveLength(1)
+    expect(ver(rua({ props: [movelComOutroTipo(sangue, 'manchaDeLuminol', G)] })).props).toEqual([])
+    expect(ver(rua({ props: [movelComOutroTipo(mancha, 'barril', G)] })).props).toEqual([])
   })
 
   it('o figurante chega com a mesma cara e a roupa de hoje; na cena sem época, o número de antes', () => {

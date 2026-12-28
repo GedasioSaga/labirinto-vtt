@@ -41,7 +41,7 @@ export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
  * Os números do `map.json` abaixo do conhecido que ESTA versão não sabe ler: cada recurso reserva o dele antes de entrar, e entram fora
  * de ordem. O mapa gravado com um deles abre só para leitura, como o de número maior. Quem traz o recurso tira o número daqui, e
  * quem reserva um mais alto põe os que faltam: `versaoDoFormato.automacao.test.ts` confere pelos arquivos `doMapFile/formatoN.ts`.
- * O 18 ficou guardado para o pôquer, que entrou sem campo novo no mapa; o 23 e o 24 têm dono e ainda não chegaram.
+ * O 18 ficou guardado para o pôquer, que entrou sem campo novo no mapa; o 24 tem dono e ainda não chegou.
  */
 export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18, 24]
 

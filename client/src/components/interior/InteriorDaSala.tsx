@@ -79,7 +79,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   // Trocar a época da cena com um deles aberto o reabre nela: a escolha feita ali valia na de antes (`escolhaLembrada.ts`).
   if (aberta === 'mobiliar') return <EscolhaDoInterior key={epocaDaCena} salaId={salaId} onFechar={() => setAberta('nada')} />
   if (aberta === 'comodos') return <ComodosDaCasa key={epocaDaCena} lugar={lugar} onFechar={() => setAberta('nada')} />
-  if (aberta !== 'nada') return <PlantaDaCasa key={epocaDaCena} salaId={salaId} arrumarAoAbrir={aberta === 'outrosMoveis'} refazerParedes={aberta === 'refazer'} tirarSoltos={tirarSoltos} onFechar={() => setAberta('nada')} />
+  if (aberta !== 'nada') return <PlantaDaCasa key={epocaDaCena} salaId={salaId} arrumarAoAbrir={aberta === 'outrosMoveis'} onArrumou={() => setAberta('planta')} refazerParedes={aberta === 'refazer'} tirarSoltos={tirarSoltos} onFechar={() => setAberta('nada')} />
   const dividida = casaDividida({ regions }, salaId)
   const tirar = () => {
     const resultado = useMapStore.getState().tirarAPlanta(salaId, { fora: listasDeFora() })

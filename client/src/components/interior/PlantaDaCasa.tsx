@@ -66,6 +66,8 @@ interface Props {
   salaId: string
   /** Veio do botão "Outros móveis" da ficha fechada: assim que acha a planta da casa, já troca os móveis. */
   arrumarAoAbrir?: boolean
+  /** Já trocou: quem abriu esquece o pedido. A troca de época (e o Ctrl+Z dela) monta esta tela de novo, e ele valeria outra vez. */
+  onArrumou?: () => void
   /** O dono já disse, em "Trocar a planta", que as paredes dele saem quando a 1ª planta entrar. */
   refazerParedes?: boolean
   /** Na mesma pergunta, ele pediu que os móveis soltos saiam junto com as paredes. */
@@ -77,7 +79,7 @@ interface Props {
 const TIPO_QUE_ABRE: TipoDeCasa = 'familia'
 const PRIMEIRA_VEZ = 1
 
-export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, refazerParedes = false, tirarSoltos = false, onFechar }: Props) {
+export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, onArrumou, refazerParedes = false, tirarSoltos = false, onFechar }: Props) {
   // A casa dividida abre na escolha dela, gravada na marca: é nesse conjunto que a planta de agora está.
   const [gravada] = useState(() => useMapStore.getState().map.regions.find((r) => r.id === salaId)?.planta)
   const [epoca, setEpoca] = useState<Epoca>(() => gravada?.epoca ?? escolhaLembrada().epoca)
@@ -201,6 +203,7 @@ export function PlantaDaCasa({ salaId, arrumarAoAbrir = false, refazerParedes = 
     setPostas([posta])
     if (jaArrumou.current) return
     jaArrumou.current = true
+    onArrumou?.()
     refazerMoveis(posta, posta.vezDosMoveis + 1, acabamento, P.OUTROS_MOVEIS_POSTOS)
   }, [pilhaVazia, conjunto?.chave, sala?.planta])
   if (sala === undefined) return null
