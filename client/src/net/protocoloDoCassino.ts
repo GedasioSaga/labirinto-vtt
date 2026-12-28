@@ -12,7 +12,7 @@ import type { ModoDasFichas } from '../types/mapa/cassino'
  *    `cassino.conta` (as fichas dela, o prêmio que cresce e as regras de agora), `cassino.recusado` e `cassino.festa` (alguém
  *    ganhou numa máquina que ela vê: o objeto e o tamanho, sem nome nem valor);
  *  - jogador → mestre: `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.sair`, e
- *    `cassino.voltar` (a conexão é nova, e ela estava na peça: a mesa pode ser outra, reaberta).
+ *    `cassino.voltar` (ela está na peça: aceitou o convite, ou a conexão é nova, e a mesa pode ser outra, reaberta).
  *
  * O painel de keno abre, fecha e volta por aqui como as outras peças; a rodada dele tem as próprias mensagens (`protocoloDoKeno.ts`).
  *
@@ -173,7 +173,7 @@ export interface CassinoPilhaMessage extends ComVez {
   type: 'cassino.pilha'
 }
 
-/** "Continuo nesta peça". `vez` = o último gesto que saiu daqui. */
+/** "Estou nesta peça": ao aceitar o convite e a cada conexão nova. `vez` = o último gesto que saiu daqui. */
 export interface CassinoVoltarMessage extends ComVez {
   type: 'cassino.voltar'
 }

@@ -1,4 +1,5 @@
 /** O leitor das mensagens do mestre sobre a entrada na sala (boas-vindas, espera) e a troca de cena. Saiu do switch de `despacharMensagem` em `createPlayerConnection`. */
+import { estouNaPeca } from '../estadoDoCassino'
 import { esquecerDeixadas } from '../estadoDoJogoDeMesa'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { isRoomName } from '../../net/protocol'
@@ -159,10 +160,7 @@ export function criarDespachoDaEntrada(ctx: ContextoDoDespachoDaEntrada) {
         // antes de ela puxar. O convite que ela ainda não aceitou não é uma peça aberta.
         {
           const cassino = ctx.state.cassino
-          if (cassino !== undefined && !cassino.perguntando) {
-            const { sessao, vez, convite: { pinId, tokenId } } = cassino
-            ctx.enviarCassino({ type: 'cassino.voltar', sessao, vez, pinId, tokenId })
-          }
+          if (cassino !== undefined && !cassino.perguntando) ctx.enviarCassino(estouNaPeca(cassino))
         }
         return
       case 'lobby.waiting':

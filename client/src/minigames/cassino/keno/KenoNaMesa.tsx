@@ -56,7 +56,7 @@ const textoDaRecusa = (recusa: RecusaNaTela): string => (recusa.motivo === 'apos
 export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar, emBatalha = false, raiz }: CassinoOverlayProps): JSX.Element {
   const { convite, conta, recusa, perguntando, keno } = cassino
   const { apostaMinima } = convite
-  const { mesa, sorteio, pedido, emDia = false, tarde = false } = keno ?? {}
+  const { mesa, sorteio, pedido, emDia = false, tarde } = keno ?? {}
   const calmo = useMovimentoReduzido()
   const [marcados, setMarcados] = useState<readonly number[]>(NENHUM)
   /** A aposta em vezes a mínima: se o mestre mudar a mínima, a ficha escolhida continua a mesma. */
@@ -80,7 +80,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   /** Ela já mexeu na cartela depois deste sorteio: os números que caíram apagam. */
   const [limpou, setLimpou] = useState<string | null>(null)
   /** O que a tela disse e ela já leu: some quando ela mexe na cartela. A recusa vai inteira, porque o `id` recomeça quando o pedido seguinte a apaga. */
-  const [leu, setLeu] = useState<{ recusa: typeof recusa; apostaMinima: number }>({ recusa: undefined, apostaMinima })
+  const [leu, setLeu] = useState<{ recusa: typeof recusa; apostaMinima: number; tarde: typeof tarde }>({ recusa: undefined, apostaMinima, tarde: undefined })
   const [comSom, setComSom] = usePreferencia('som')
   const [comFesta, setComFesta] = usePreferencia('festa')
 
@@ -93,7 +93,8 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   const { correndo, pousadas, tenso, mostrarTudo } = useSorteioNaTela(sorteio, { pausaMs, som, festa: maoDaFesta, aoVer })
 
   const naMesa = mesa?.minha !== undefined
-  const esperando = !correndo && mesa?.fechaEm !== undefined
+  // Atrás do convite nada toca: ela ainda não disse se entra.
+  const esperando = !perguntando && !correndo && mesa?.fechaEm !== undefined
   useEffect(() => {
     som()?.bolinhas(correndo ? (tenso || pousadas === sorteio?.bolas.length ? RONCO.ultima : RONCO.caindo) : esperando ? RONCO.esperando : 0)
   }, [comSom, correndo, esperando, pousadas, som, sorteio, tenso])
@@ -116,7 +117,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   /** Ela mexeu: o que se disse antes já foi lido, e o sorteio passado sai da cartela. */
   const mexer = (): void => {
     setAviso('')
-    setLeu({ recusa, apostaMinima })
+    setLeu({ recusa, apostaMinima, tarde })
     if (sorteio !== undefined && !correndo) setLimpou(sorteio.rodada)
   }
   const marcar = (novos: readonly number[]): void => {
@@ -184,7 +185,7 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
     ? naMesa ? 'A conexão caiu. Sua cartela continua na mesa, e suas fichas estão guardadas.' : correndo ? 'A conexão caiu. As bolas já estavam sorteadas, e o seu prêmio está guardado.' : CAIU
     : recusa !== undefined && recusa !== leu.recusa
       ? textoDaRecusa(recusa)
-      : tarde && !naMesa
+      : tarde !== undefined && tarde !== leu.tarde && !naMesa
         ? 'A rodada fechou antes de a sua cartela chegar. Nada foi cobrado.'
         : aviso !== ''
           ? aviso

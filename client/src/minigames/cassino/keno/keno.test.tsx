@@ -249,4 +249,22 @@ describe('a tela dela', () => {
     await diz({ ...PAINEL, volta: true }, mesa('r2', cartela))
     expect(texto('.cas-recado'), 'ela está na mesa, e vai jogar').toBe('Cartela na mesa, valendo 1 ficha. Elas só saem quando a rodada fechar.')
   })
+
+  it('a cartela que chegou tarde é dita uma vez: sai quando ela mexe na cartela, e quando a rodada seguinte acaba', async () => {
+    const { diz, toca } = await naPagina()
+    const TARDE = 'A rodada fechou antes de a sua cartela chegar. Nada foi cobrado.'
+    const semEla = (rodada: string): KenoHostMessage => ({ type: 'keno.sorteio', sessao: 's', rodada, bolas: CAIRAM, dourada: DOURADA, passaramMs: DURACAO_DO_SORTEIO_MS })
+    await marca({ numeros: [7], valor: 1 })
+    await toca('Confirmar')
+    await diz(semEla('r1'), mesa('r2'))
+    expect(texto('.cas-recado')).toBe(TARDE)
+    await marca({ numeros: [8], valor: 1 })
+    expect(texto('.cas-recado'), 'ela já leu').toBe('')
+
+    await toca('Confirmar')
+    await diz(mesa('r3'))
+    expect(texto('.cas-recado'), 'tarde outra vez').toBe(TARDE)
+    await diz(semEla('r3'), mesa('r4'))
+    expect(texto('.cas-recado'), 'já é outra rodada').toBe('Você assistiu a esta rodada. Marque a sua cartela para a próxima.')
+  })
 })
