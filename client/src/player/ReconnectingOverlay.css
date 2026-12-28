@@ -1,0 +1,115 @@
+/*
+ * A CONEXÃO CAIU E ESTÁ VOLTANDO SOZINHA. Sem jogo aberto, o mapa fica embaixo, esmaecido, e o véu segura o toque: mexer a
+ * ficha agora não chegaria ao mestre. O cartão mora acima de tudo que abre por cima do mapa: antes ficava no andar do véu, e
+ * um minigame (10000) o tapava (28/12/2026). Os andares do alto: a janela do puzzle 10001, "Ver como é" 12000, o aviso da
+ * viagem 12001, a narração 12002, e este.
+ */
+
+/* O nó de fora só junta o véu e o cartão, cada um no seu andar. */
+.pp-reconnecting {
+  display: contents;
+}
+
+.pp-reconnecting__veu {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.55);
+  animation: pp-reconnecting-in 200ms ease-out;
+}
+
+/* Não pega o clique: numa fechadura, que a página não sabe que está aberta, o cartão fica por cima e a jogada segue. */
+.pp-reconnecting__card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 12003;
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  width: max-content;
+  max-width: min(320px, calc(100% - 32px));
+  padding: 16px 20px;
+  font-family: var(--lb-font-sans, system-ui, sans-serif);
+  color: var(--lb-color-parchment, #eceae4);
+  background: var(--lb-color-stone, rgba(19, 19, 23, 0.94));
+  border: 1px solid var(--lb-color-line-panel, rgba(255, 255, 255, 0.12));
+  border-radius: 12px;
+  box-shadow: var(--lb-shadow-float, 0 8px 24px rgba(0, 0, 0, 0.45));
+  text-align: center;
+  translate: -50% -50%;
+  pointer-events: none;
+  animation: pp-reconnecting-in 200ms ease-out;
+}
+
+.pp-reconnecting__card button {
+  pointer-events: auto;
+}
+
+.pp-reconnecting__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+}
+
+.pp-reconnecting__hint {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+/* COM UM JOGO ABERTO: uma linha no alto e no meio, onde quase nenhum jogo tem o que ler. O meio da tela é do jogo. */
+.pp-reconnecting--no-jogo .pp-reconnecting__card {
+  top: 12px;
+  grid-auto-flow: column;
+  align-items: center;
+  max-width: calc(100% - 24px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  translate: -50% 0;
+}
+
+.pp-reconnecting--no-jogo .pp-reconnecting__title {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.pp-reconnecting--no-jogo .pp-reconnecting__card:has(button) {
+  padding: 4px 4px 4px 16px;
+}
+
+.pp-reconnecting--no-jogo .pp-reconnecting__card button {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  border-radius: 999px;
+}
+
+/* A Bolha e o Fogo têm o placar no meio do alto: a mesma conta do aviso da viagem (`AvisoDeViagem.css`). */
+.pp-reconnecting--abaixo-do-placar .pp-reconnecting__card {
+  top: calc(max(0px, (100vh - 56.25vw) / 2) + min(5vw, 8.89vh) + 12px);
+}
+
+/* O aviso da viagem por cima do jogo mora no mesmo lugar: este desce uma linha. */
+body:has(.pp-notice--por-cima) .pp-reconnecting--no-jogo .pp-reconnecting__card {
+  margin-top: 48px;
+}
+
+@keyframes pp-reconnecting-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-reconnecting__veu,
+  .pp-reconnecting__card {
+    animation: none;
+  }
+}

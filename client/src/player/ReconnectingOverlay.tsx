@@ -1,9 +1,14 @@
 import type { ReconnectInfo } from './playerConnection'
+import './ReconnectingOverlay.css'
 
 export interface ReconnectingOverlayProps {
   info: ReconnectInfo
-  /** "Reconectar": tenta agora, sem esperar a próxima tentativa sozinha. */
-  onRetry(): void
+  /** "Reconectar": tenta agora, sem esperar a próxima tentativa sozinha. Ausente = o jogo aberto já tem o botão dele. */
+  onRetry?(): void
+  /** Um jogo por cima do mapa: uma linha no alto, por cima dele, sem véu. */
+  comJogo?: boolean
+  /** O jogo tem o placar no meio do alto (Bolha, Fogo): a linha fica embaixo dele. */
+  abaixoDoPlacar?: boolean
 }
 
 /**
@@ -12,22 +17,26 @@ export interface ReconnectingOverlayProps {
  * toque: mexer a ficha agora não chegaria ao mestre. O "Reconectar" só
  * aparece depois de 30 s fora (`info.manual`); antes disso não há o que
  * decidir, a volta é automática.
+ *
+ * Com um jogo aberto não há véu: o jogo corre neste aparelho, e o aviso só
+ * conta que a ligação caiu. Fora do botão ele não pega clique, e nem o botão
+ * tira o foco do jogo.
  */
-export function ReconnectingOverlay({ info, onRetry }: ReconnectingOverlayProps) {
+export function ReconnectingOverlay({ info, onRetry, comJogo = false, abaixoDoPlacar = false }: ReconnectingOverlayProps) {
+  const lugar = `${comJogo ? ' pp-reconnecting--no-jogo' : ''}${comJogo && abaixoDoPlacar ? ' pp-reconnecting--abaixo-do-placar' : ''}`
   return (
-    <div className="pp-reconnecting">
+    <div className={`pp-reconnecting${lugar}`}>
+      {!comJogo && <div className="pp-reconnecting__veu" />}
       <div className="pp-reconnecting__card">
         <p className="pp-reconnecting__title" role="status" aria-live="polite">
           <span className="pe-dot" aria-hidden="true" />
           Reconectando…
         </p>
-        {info.manual && (
-          <>
-            <p className="pp-reconnecting__hint">A rede ainda não voltou. Continuo tentando sozinho.</p>
-            <button type="button" className="pe-btn pe-btn--primary" onClick={onRetry}>
-              Reconectar
-            </button>
-          </>
+        {info.manual && !comJogo && <p className="pp-reconnecting__hint">A rede ainda não voltou. Continuo tentando sozinho.</p>}
+        {info.manual && onRetry !== undefined && (
+          <button type="button" className="pe-btn pe-btn--primary" onMouseDown={(event) => event.preventDefault()} onClick={onRetry}>
+            Reconectar
+          </button>
         )}
       </div>
     </div>
