@@ -47,6 +47,7 @@ import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
 import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
 import { criarEcoNaConexao } from './conexao/ecoNaConexao'
+import { criarTremNaConexao } from './conexao/tremNaConexao'
 import { criarDespachoDaCampanha } from './conexao/despachoDaCampanha'
 import { criarPedidosDaCampanha } from './conexao/pedidosDaCampanha'
 import { criarEnvioDeImagem } from './conexao/envioDeImagem'
@@ -491,6 +492,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
   const { despacharEco } = criarEcoNaConexao(ctx)
+  const { despacharTrem, pedidosDoTrem } = criarTremNaConexao(ctx)
   const { despacharCampanha } = criarDespachoDaCampanha(ctx)
   const { despacharImagemDoChat, ...pedidosDeImagem } = criarEnvioDeImagem(ctx)
   const { pedidosDaFurtividade, receberPedra } = criarFurtividadeNaConexao(ctx)
@@ -575,6 +577,11 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'eco.lugar':
         despacharEco(data)
+        return
+      case 'trem.vista':
+      case 'trem.apito':
+      case 'trem.recusa':
+        despacharTrem(data)
         return
       case 'furtiva.pedraFoi':
       case 'furtiva.pedraNao':
@@ -851,6 +858,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...pedidosDaColheita,
     ...pedidosDaPassagem,
     ...pedidosDoVolante,
+    ...pedidosDoTrem,
     reconnect: restart,
     wake() {
       if (ctx.state.reconnecting !== undefined) {

@@ -11,6 +11,7 @@ import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
 import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
 import { prefersReducedMotion } from './constantes'
 import { criarPrediosNaCena, type PrediosNaCena } from './prediosNaCena'
+import { montarTrensNaCena, type TrensNaCena } from './trensNaCena'
 import { montarTrilhosNaCena, type TrilhosNaCena } from './trilhosNaCena'
 import { montarSombrasNaCena, type ContextoDasSombrasNaCena, type SombrasNaCena } from './sombrasNaCena'
 import { criarTetosDeDentro, type TetosDeDentro } from './tetosDeDentro'
@@ -25,6 +26,8 @@ export interface PartesDoVisualNovo {
   readonly bordas: BordasNaCena
   /** TRILHOS (28/12/2026): os blocos que o recorte trouxe. */
   readonly trilhos: TrilhosNaCena
+  /** TREM: os vagões que ela vê, e quem vai neles. */
+  readonly trens: TrensNaCena
   /** ÁREAS PRESAS às fichas (item 32): só casas e cor. */
   readonly areasPresas: AreasNaCena
   /** O TELHADO do que ela não vê, dentro da casa em que está (item 20). */
@@ -47,6 +50,10 @@ export type FaixaDoVisualNovo =
   | 'bordasContainer'
   | 'trilhosMask'
   | 'trilhosContainer'
+  | 'trensMask'
+  | 'trensDoMapa'
+  | 'fumacaMask'
+  | 'fumacaDosTrens'
   | 'areasPresasDoMapa'
   | 'tetosDeDentro'
   | 'sombrasDasFichas'
@@ -62,6 +69,7 @@ export function montarVisualNovoNaCena(
   const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar, temImagem })
   const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
   const { trilhosMask, trilhosContainer, trilhos } = montarTrilhosNaCena(el, mascaras.conhecido)
+  const { trens, ...faixasDosTrens } = montarTrensNaCena(el, mascaras.visao, { relogio: desenho.relogio, buscar })
   const areasPresasDoMapa = criarFaixaDasAreas()
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
   const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
@@ -77,11 +85,12 @@ export function montarVisualNovoNaCena(
       bordasContainer,
       trilhosMask,
       trilhosContainer,
+      ...faixasDosTrens,
       areasPresasDoMapa,
       tetosDeDentro: tetosDeDentro.camada,
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, trens, areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

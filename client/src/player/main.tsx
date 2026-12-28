@@ -206,6 +206,7 @@ export function Session(props: SessionProps) {
             ondas={state.ondas}
             // A VIDA (R0.3): a gente de fundo à vista dele, desenhada como gente.
             gente={state.gente}
+            trens={state.trens}
             avisosDaVida={state.avisosDaVida}
             rastros={state.rastros}
             aberturasDaVista={state.vistaDoPredio?.baixo}

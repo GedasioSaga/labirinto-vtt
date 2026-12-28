@@ -51,6 +51,7 @@ import { ENDIREITAR_FANTASMA_LABEL } from '../straightenGhost'
 import { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { Camera } from '../world'
 import { criarBarrasPorCima } from '../passagens/barrasPorCima'
+import { criarTrensNoMapa } from '../ferrovia/trensNoMapa'
 import { criarPrediosNoEditor } from '../predios/prediosNoEditor'
 import { FAIXAS_DE_VISTA_UNICA, prefersReducedMotion } from './apoioDoCanvas'
 import type { criarRascunhosDoTracado } from './ponteiro/rascunhosDoTracado'
@@ -314,6 +315,12 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // A VIDA (R0.3): a camada de `pixi/gente/` entra aqui (`desenho/genteNoMapa.ts`), embaixo das fichas e da luz.
   const genteDaVida = new Container()
   genteDaVida.eventMode = 'none'
+  // TREM (28/12/2026, `pixi/ferrovia/trensNoMapa.ts`): os vagões embaixo das fichas e a fumaça por cima; o invólucro da ficha só existe no fim da montagem.
+  let involucro: (tokenId: string) => Container | null = () => null
+  const trensNoMapa = criarTrensNoMapa({ el: ctx.el, relogio: ctx.desenho.relogio, calmo: prefersReducedMotion, buscar: (tokenId) => involucro(tokenId) })
+  const ligarFichasAosTrens = (buscar: typeof involucro): void => {
+    involucro = buscar
+  }
   // RASTROS (`desenho/rastrosNoMapa.ts`): as marcas no chão, logo abaixo da gente.
   const rastrosDoMapa = new Container()
   rastrosDoMapa.eventMode = 'none'
@@ -582,12 +589,14 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     rastrosDoMapa,
     areasPresasDoMapa,
     genteDaVida,
+    trensDoMapa: trensNoMapa.camada,
     copasDoMapa: carimbos.copas,
     gradeDaBatalha: gradeDaBatalha.camada,
     nomesDosLugaresContainer,
     sombrasDasFichas: sombrasNoEditor.fichas,
     tokensContainer,
     barrasDasJaulas: barrasPorCima.camada,
+    fumacaDosTrens: trensNoMapa.fumaca,
     prediosDoMapa: prediosNoEditor.camada,
     concealZonesContainer,
     pinsContainer,
@@ -721,6 +730,6 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
-    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor,
+    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, ligarFichasAosTrens,
   }
 }

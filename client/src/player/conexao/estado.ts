@@ -5,6 +5,7 @@ import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
 import type { AvisoDaPassagem } from './passagemNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
+import type { ApitoNaPagina, TrensNaPagina } from './tremNaConexao'
 import type { ConversaNoBalcao } from './balcao'
 import type { VistaDoPredioHostMessage } from '../../net/protocoloDaVista'
 import type { ViagemDaCena } from '../../regras/veiculo/viagem'
@@ -594,6 +595,10 @@ export interface PlayerState {
   noise?: { id: string; dir: NoiseDirection; oQue?: string; som?: number }
   /** O ECO DO MECANISMO: o que ela viu se mexer há pouco, até `ECOS_NA_TELA`; a tela desenha e deixa morrer (`ecoNaConexao.ts`). */
   ecos?: readonly EcoNaTela[]
+  /** TREM: os vagões que ela vê, num objeto que se atualiza por dentro (`tremNaConexao.ts`). Ausente = nenhum à vista. */
+  trens?: TrensNaPagina
+  /** O último apito que ela ouviu; `vez` muda a cada um. */
+  apitoDoTrem?: ApitoNaPagina
   /**
    * Teste secreto que o mestre pediu a ESTE jogador, esperando a resposta.
    * Sai quando ele responde (`answerSecretCheck`) ou o mestre encerra. Um

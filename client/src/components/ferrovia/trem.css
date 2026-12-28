@@ -1,0 +1,180 @@
+/* O CONSOLE DO TREM (28/12/2026): a barra no pé do mapa do mestre e, em cima dela, os vagões. */
+.lb-trem-pe {
+  position: absolute;
+  bottom: calc(var(--lb-layout-edge-gap) + var(--lb-space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: var(--lb-space-2);
+  width: min(760px, calc(100% - 2 * var(--lb-space-3)));
+  pointer-events: none;
+}
+
+.lb-trem {
+  pointer-events: auto;
+  display: grid;
+  max-width: 100%;
+  border-radius: var(--lb-radius-md);
+  border: 1px solid var(--lb-gr-filete-latao);
+  background: rgba(19, 19, 23, 0.92);
+  box-shadow: var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+}
+
+.lb-trem__barra,
+.lb-trem__aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lb-space-2);
+  padding: 6px 6px 6px 12px;
+}
+
+.lb-trem__aviso {
+  justify-content: space-between;
+}
+
+.lb-trem > .lb-trem__aviso {
+  border-bottom: 1px solid var(--lb-gr-filete-latao);
+}
+
+.lb-trem__texto {
+  display: grid;
+  flex: 1 1 170px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lb-trem__nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-trem__guia {
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-trem__botoes,
+.lb-trem__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.lb-trem .lb-btn[aria-pressed='true'],
+.lb-trem .lb-btn[aria-expanded='true'] {
+  border-color: var(--lb-color-brass);
+  color: var(--lb-color-brass-bright);
+}
+
+.lb-trem__marchas {
+  display: flex;
+  gap: 3px;
+  padding: 0 2px;
+}
+
+.lb-trem__marchas i {
+  width: 5px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--lb-color-stone-edge);
+  transition: background-color var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-trem__marchas i[data-acesa] {
+  background: var(--lb-color-brass);
+}
+
+/* Os vagões: rola por dentro, para a barra nunca sair do pé do mapa. */
+.lb-trem__montar {
+  display: grid;
+  gap: var(--lb-space-3);
+  max-height: min(52vh, 460px);
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--lb-gr-filete-latao);
+}
+
+.lb-trem__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lb-trem__vagao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--lb-radius-sm);
+  border: 1px solid var(--lb-color-stone-edge);
+  background: var(--lb-color-stone-sunken);
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-xs);
+  cursor: pointer;
+  transition: transform 160ms var(--lb-motion-ease);
+}
+
+.lb-trem__vagao i {
+  width: 18px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--lb-cor-do-vagao);
+}
+
+.lb-trem__vagao[data-tipo='tanque'] i {
+  border-radius: 5px;
+}
+
+.lb-trem__vagao:active,
+.lb-trem__cor:active {
+  transform: scale(0.97);
+}
+
+.lb-trem__vagao[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  color: var(--lb-color-parchment);
+}
+
+.lb-trem__cores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lb-trem__cor {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--lb-radius-sm);
+  border: 1px solid var(--lb-color-stone-edge);
+  background: var(--lb-cor-do-vagao);
+  cursor: pointer;
+  transition: transform 160ms var(--lb-motion-ease);
+}
+
+.lb-trem__cor[aria-checked='true'] {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: 2px;
+}
+
+.lb-trem__vagao:focus-visible,
+.lb-trem__cor:focus-visible {
+  outline: none;
+  box-shadow: var(--lb-shadow-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-trem__vagao,
+  .lb-trem__cor {
+    transition: none;
+  }
+}
