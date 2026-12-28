@@ -33,12 +33,19 @@ vi.mock('../../lib/preparo/disco', async (original) => ({
 
 let raiz: Root
 let altura = 600
+let largura = 900
+const abrir = () =>
+  act(async () => {
+    raiz = createRoot(document.body.appendChild(document.createElement('div')))
+    raiz.render(<LinhaDoTempo />)
+  })
 beforeEach(async () => {
   altura = 600
+  largura = 900
   Element.prototype.setPointerCapture = () => undefined
   Element.prototype.scrollIntoView = () => undefined
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    return this.matches('.fd-gaveta') ? new DOMRect(600, 0, 300, altura) : new DOMRect(0, 0, 900, altura)
+    return this.matches('.fd-gaveta') ? new DOMRect(600, 0, 300, altura) : new DOMRect(0, 0, largura, altura)
   })
   localStorage.clear()
   noDisco = TEMPO
@@ -53,8 +60,7 @@ beforeEach(async () => {
     tempo: { tempo: TEMPO, soLeitura: null },
     avisoDoTempo: null,
   })
-  raiz = createRoot(document.body.appendChild(document.createElement('div')))
-  await act(async () => raiz.render(<LinhaDoTempo />))
+  await abrir()
 })
 afterEach(async () => {
   await act(async () => raiz.unmount())
@@ -126,7 +132,7 @@ it('dois personagens são duas trilhas, e o clique fica na peça clicada; Segred
   await act(async () => um('[data-peca="bruno|feira"]').click())
   const yDaClicada = Number(/, (-?[\d.]+)px/.exec(um('[data-peca="bruno|feira"]').style.transform)?.[1]) + Number(/, (-?[\d.]+)px/.exec(um('.fd-mundo').style.transform)?.[1])
   expect(yDaClicada).toBeGreaterThanOrEqual(66)
-  expect(yDaClicada).toBeLessThanOrEqual(altura - 40)
+  expect(yDaClicada).toBeLessThanOrEqual(altura - 44)
   await act(async () => void um('.fd-ev__editar').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
   expect(document.querySelector('.fd-gaveta')).toBeNull()
   expect(document.activeElement).toBe(um('[data-peca="bruno|feira"]'))
@@ -165,4 +171,61 @@ it('com um evento por salvar, o arrasto e a troca de vista ficam parados, com o 
   expect(resumoEscrito()).toBe('A ilha afunda.')
   await clicar('Cancelar Esc')
   expect(naTela()).toHaveLength(EVENTOS.length)
+})
+
+/** Os eventos cuja peça aparece inteira, de lado a lado. */
+const inteirosNaTela = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-peca]')]
+    .filter((peca) => {
+      const x = xDe(peca) + xDe(um('.fd-mundo'))
+      return !peca.hidden && x >= 0 && x + 168 <= largura
+    })
+    .map((peca) => peca.dataset.pecaEvento)
+
+it('reaberta numa tela menor, quem via a linha inteira continua vendo todos; a vista que só mostraria o vazio abre com os eventos', async () => {
+  const CHAVE = 'lb-preparo:vista:tempo:faixa'
+  const esperarGuardar = () => act(async () => new Promise((pronto) => setTimeout(pronto, 450)))
+  const reabrir = async (noutraLargura: number) => {
+    await act(async () => raiz.unmount())
+    largura = noutraLargura
+    await abrir()
+  }
+  await clicar('Eras')
+  await esperarGuardar()
+  await reabrir(420)
+  expect(inteirosNaTela()).toEqual(['naufragio', 'feira', 'pacto'])
+
+  await act(async () => raiz.unmount())
+  localStorage.setItem(CHAVE, JSON.stringify({ campanha: 'mar', t: 'perto', z: 40, data: { era: 'era-1', ano: 1527 } }))
+  await abrir()
+  expect(inteirosNaTela()).toEqual(['naufragio', 'feira', 'pacto'])
+
+  // Guardada antes desta versão, com um evento à vista: abre como estava.
+  await act(async () => raiz.unmount())
+  localStorage.setItem(CHAVE, JSON.stringify({ campanha: 'mar', z: 2, data: { era: 'era-1', ano: 1524 } }))
+  await abrir()
+  await esperarGuardar()
+  expect(inteirosNaTela()).toEqual(['feira'])
+  expect(JSON.parse(localStorage.getItem(CHAVE) ?? '')).toMatchObject({ t: 'perto', z: 2 })
+})
+
+it('Meses vai ao mês com evento mais perto do que se olha, ou do Hoje, com os vizinhos juntos; clicar de novo não anda', async () => {
+  const comMes = (id: string, ano: number, mes: number): Evento => ({ ...evento(id, id, ano, []), quando: { era: 'era-1', ano, mes } })
+  const [naufragio, feira] = EVENTOS
+  if (naufragio === undefined || feira === undefined) throw new Error('faltam eventos')
+  const com = (...eventos: Evento[]) => act(async () => usePreludio.setState({ tempo: { tempo: { ...TEMPO, eventos }, soLeitura: null } }))
+  await com(naufragio, feira, comMes('pacto', 1531, 3), comMes('tratado', 1531, 5))
+  await clicar('Meses')
+  expect(inteirosNaTela()).toEqual(['pacto', 'tratado'])
+  const parada = um('.fd-mundo').style.transform
+  await clicar('Meses')
+  expect(um('.fd-mundo').style.transform).toBe(parada)
+
+  await clicar('Eras')
+  await com(naufragio, comMes('cerco', 1520, 1), feira, comMes('pacto', 1531, 3), comMes('tratado', 1531, 5))
+  const calendario = { meses: Array.from({ length: 12 }, (_, indice) => ({ nome: `Lua ${indice + 1}`, dias: 30 })), semana: [], luas: [], estacoes: [], inicio: { ano: 1520, mes: 0, dia: 1, semana: 0 } }
+  await act(async () => useMesaNaJanela.setState({ ligada: true, viva: true, estado: { mapa: null, cena: null, pino: null, hoje: { dia: 35, calendario, pastaId: null } } }))
+  await clicar('Eras')
+  await clicar('Meses')
+  expect(inteirosNaTela()).toEqual(['naufragio', 'cerco'])
 })

@@ -207,6 +207,29 @@ export function nivelDaVista(z: number): NivelDaData {
   return z < 28 ? 'meses' : 'dias'
 }
 
+// ─── Aonde chegar com o zoom ─────────────────────────────────────────────────
+
+/** Até onde a data de um evento tem de estar escrita para ele servir de destino. */
+export type DetalheDaData = Exclude<NivelDaData, 'eras'>
+
+/** A peça mais perto de `x` entre as que têm a data até este detalhe; `null` = nenhuma. */
+export function maisPertoDe<T extends { readonly x: number; readonly quando: Pick<Evento['quando'], 'mes' | 'dia'> }>(pecas: readonly T[], ate: DetalheDaData, x: number): T | null {
+  const servem = pecas.filter(({ quando }) => ate === 'anos' || (quando.mes !== undefined && (ate === 'meses' || quando.dia !== undefined)))
+  return servem.reduce<T | null>((perto, peca) => (perto === null || Math.abs(peca.x - x) < Math.abs(perto.x - x) ? peca : perto), null)
+}
+
+/** O meio da janela desta largura que mostra `alvo` e o maior número de vizinhos dele; no empate, a que o deixa mais no meio. */
+export function meioComVizinhos(xs: readonly number[], alvo: number, largura: number): number {
+  let melhor = { quantos: 0, meio: alvo }
+  for (const de of xs) {
+    if (de > alvo || de < alvo - largura) continue
+    const dentro = xs.filter((x) => x >= de && x <= de + largura)
+    const meio = (de + Math.max(...dentro)) / 2
+    if (dentro.length > melhor.quantos || (dentro.length === melhor.quantos && Math.abs(meio - alvo) < Math.abs(melhor.meio - alvo))) melhor = { quantos: dentro.length, meio }
+  }
+  return melhor.meio
+}
+
 // ─── As trilhas ──────────────────────────────────────────────────────────────
 
 export type SepararPor = 'nada' | Extract<TipoDeVerbete, 'personagem' | 'lugar' | 'faccao'>
