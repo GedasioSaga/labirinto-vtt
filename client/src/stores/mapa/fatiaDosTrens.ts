@@ -1,6 +1,7 @@
 /** Fatia da store do mapa: os trens (28/12/2026). Cada ação é um Ctrl+Z; o trem andando não passa por aqui (`stores/trensStore.ts`). */
 import { comTrens } from '../../lib/trensNosTrilhos'
 import { TETO_DE_TRENS, TETO_DE_VAGOES } from '../../regras/ferrovia/trem'
+import type { MapData } from '../../types/map'
 import type { Trem, Vagao } from '../../types/mapa/trens'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
@@ -17,6 +18,8 @@ export interface AcoesDosTrens {
   /** Uma posição para a frente (-1) ou para trás (1); a locomotiva segue a primeira. */
   moverVagao: (idDoTrem: string, idDoVagao: string, para: -1 | 1) => void
   apagarTrem: (id: string) => void
+  /** O trem arrastado, com quem vai nele, num passo só (`stores/arrastarOTrem.ts`). Falso = a camada está travada. */
+  mudarTrens: (transformar: (map: MapData) => MapData) => boolean
 }
 
 export function criarFatiaDosTrens(ctx: ContextoDaStore) {
@@ -49,6 +52,11 @@ export function criarFatiaDosTrens(ctx: ContextoDaStore) {
     apagarTrem: (id) => {
       if (get().map.trens?.some((t) => t.id === id) !== true || terrenoBarrado()) return
       withHistory((m) => comTrens(m, (m.trens ?? []).filter((t) => t.id !== id)))
+    },
+    mudarTrens: (transformar) => {
+      if (terrenoBarrado()) return false
+      withHistory(transformar)
+      return true
     },
   } satisfies Partial<MapStoreState>
 }

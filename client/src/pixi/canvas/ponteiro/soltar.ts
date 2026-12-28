@@ -16,6 +16,7 @@ import { useMapStore } from '../../../stores/mapStore'
 import { encostarTochaArrastadaNaParede } from '../../../stores/mobiliaNoPonto'
 import { useTerrenoStore } from '../../../stores/terrenoStore'
 import { useToastStore } from '../../../stores/toastStore'
+import { useTrensStore } from '../../../stores/trensStore'
 import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import { LIGHT_CLICK_THRESHOLD, REGION_DRAG_THRESHOLD, TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
@@ -411,6 +412,12 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       useDocumentosDoMestreStore.getState().abrir(solto.docId)
       useLivroDoMestreStore.getState().abrirPagina('documentos')
     }
+    ctx.gesto.mode = 'idle'
+  }
+  // TREM: solto sem andar abre a barra dele; arrastado, fica onde está na linha, num Ctrl+Z só.
+  if (ctx.gesto.mode === 'dragging-trem') {
+    const solto = ctx.arrastoDoTrem.soltar()
+    if (solto?.tipo === 'toque') useTrensStore.getState().abrir(solto.tremId)
     ctx.gesto.mode = 'idle'
   }
   // SELO DO DESAFIO: o mesmo do papel — o chip e o arrasto viram um Ctrl+Z só;

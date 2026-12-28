@@ -302,7 +302,7 @@ function fichasAVista(map: MapData): ReadonlySet<string> {
 }
 
 /** O que um tique muda no mapa de uma cena. Tudo absoluto, menos `levadas`: a mesma mudança entra em cada passo do desfazer. */
-interface MudancaDaCena {
+export interface MudancaDaCena {
   fichas: Map<string, { x: number; y: number }>
   /** Quem a linha mudada levou, de onde e com que linhas. Só nos passos assim: no de antes da mudança a ficha já está no vagão da linha dele. */
   levadas: Map<string, { x: number; y: number; de: { x: number; y: number }; trilhos: readonly Trilho[] }>
@@ -312,7 +312,7 @@ interface MudancaDaCena {
   trens: Map<string, { lugar: LugarDoTrem; trilhos: readonly Trilho[] }>
 }
 
-const semMudanca = (): MudancaDaCena => ({ fichas: new Map(), levadas: new Map(), tunel: new Map(), trens: new Map() })
+export const semMudanca = (): MudancaDaCena => ({ fichas: new Map(), levadas: new Map(), tunel: new Map(), trens: new Map() })
 
 /** Põe na mudança o lugar de agora do trem e de quem vai nele, e devolve o vivo de acordo com o que o mapa vai ter. */
 function guardarOLugar(vivo: TremVivo, mudanca: MudancaDaCena): TremVivo {
@@ -325,7 +325,7 @@ function guardarOLugar(vivo: TremVivo, mudanca: MudancaDaCena): TremVivo {
   return { ...vivo, bordo, guardado: daqui, trem: { ...trem, ...daqui } }
 }
 
-function comAMudanca(map: MapData, { fichas, levadas, tunel, trens }: MudancaDaCena): MapData {
+export function comAMudanca(map: MapData, { fichas, levadas, tunel, trens }: MudancaDaCena): MapData {
   const levada = ({ id, x, y }: Token): { x: number; y: number } | undefined => {
     const la = levadas.get(id)
     return la !== undefined && la.trilhos === map.trilhos && la.de.x === x && la.de.y === y ? { x: la.x, y: la.y } : undefined
