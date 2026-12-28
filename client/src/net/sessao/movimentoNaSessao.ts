@@ -60,6 +60,8 @@ export interface ContextoDoMovimento {
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
   inPausedScene: (scene: HostScene | null) => boolean
   presaNoTrem: (clientId: string, scene: HostScene, passo: { tokenId: string; x: number; y: number }) => 'no_trem' | 'trem_portas' | null
+  /** O passo que termina num vagão de metrô com mapa de dentro a leva para lá; `a_bordo` = quem vai num veículo não entra. `null` = é só um passo. */
+  entraPeloPasso: (clientId: string, scene: HostScene, token: Token, para: { x: number; y: number }, world: HostWorld) => HostResult | 'a_bordo' | null
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
   reply: (clientId: string, msg: HostMessage) => HostResult
   occupantsSeenBy: (playerId: string, map: MapData) => readonly Token[] | undefined
@@ -81,7 +83,7 @@ type PassoTentado = { ok: true; result: Extract<TokenMoveResult, { ok: true }>; 
 export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
   const {
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
-    existingMemory, sceneFor, inPausedScene, presaNoTrem, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
+    existingMemory, sceneFor, inPausedScene, presaNoTrem, entraPeloPasso, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel,
     lastViews, forgetSentView, chaoDeQuemChega,
   } = ctx
 
@@ -378,6 +380,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const esbarrou = foiASecreta ? esbarrouNaSecreta(sem, refeito) : {}
     if (!passo.ok) return { ...recusar(passo.recusa), ...esbarrou }
     const { result, drive } = passo
+    const porDentro = quemAnda === undefined ? null : entraPeloPasso(clientId, scene, quemAnda, result, world)
+    if (porDentro === 'a_bordo') return recusar({ reason: porDentro })
     // ESBARRÃO (regra de 27/10): a parede que barrou passa a valer para ele e o mestre fica sabendo.
     // A resposta ao jogador não muda de forma: quem mostra a parede é o próximo recorte dele.
     const barraram = batalha === undefined || result.blocos === undefined ? [] : paredesDoEsbarrao(floorMap, playerId, msg, ownership, occupants, batalha.paredesDoJogador, result.blocos, batalha.muralha, { aguaAVista, terreno, salasAbertas, vaosDoJogador: batalha.vaosDoJogador })
@@ -424,10 +428,11 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // VEÍCULO: dirigindo, quem anda é o grupo inteiro a bordo — o pedido de
     // passagem conta cada ficha dele no lugar novo, não só a motorista.
     const cancelled = travelLeftBehind(playerId, scene, drive === null ? new Map([[msg.tokenId, { x: result.x, y: result.y }]]) : drivenTo(scene.map, drive))
-    if (cancelled === null) return { outbound, applyMove }
     // Depois do aceite: o jogador vê a ficha no lugar novo e, logo em seguida, que o pedido caiu.
-    outbound.push({ clientId, msg: { type: 'pin.travel.cancelled', reason: 'far' } })
-    return { outbound, applyMove, travelCancelled: cancelled }
+    if (cancelled !== null) outbound.push({ clientId, msg: { type: 'pin.travel.cancelled', reason: 'far' } })
+    // Quem entrou no metrô não fica no lugar do passo: troca de cena.
+    const foi: HostResult = porDentro === null ? { outbound, applyMove } : { ...porDentro, outbound: [...outbound, ...porDentro.outbound] }
+    return cancelled === null ? foi : { ...foi, travelCancelled: cancelled }
   }
 
   /** O veículo segurado ou congelado pelo mestre, ou com uma ficha congelada a bordo, não anda. `null` = nada o trava. */

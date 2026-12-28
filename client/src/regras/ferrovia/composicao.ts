@@ -40,6 +40,11 @@ export const escalaDoCarro = (tipo: TipoDeVagao, bitola: number): number => esca
 /** A largura do carro mais largo que anda nesta linha, em casas. */
 export const larguraNaLinha = ({ tipo, bitola }: Pick<Percurso, 'tipo' | 'bitola'>): number => MEDIDAS[tipo === 'metro' ? 'metro' : 'diesel'].largura * escalaNaLinha(tipo, bitola)
 
+/** Do meio do carro a cada truque, em casas, na bitola de fábrica. */
+const ateOTruque = (comprimento: number): number => comprimento / 2 - Math.max(0.9, comprimento * 0.14)
+/** O mesmo no carro mais comprido que anda nesta linha: quanto mais longe, mais ele sai do traçado na curva. */
+export const truqueNaLinha = ({ tipo, bitola }: Pick<Percurso, 'tipo' | 'bitola'>): number => ateOTruque(MEDIDAS[tipo === 'metro' ? 'metro' : 'diesel'].comprimento) * escalaNaLinha(tipo, bitola)
+
 /** O meio do carro, o rumo dele (a frente é para onde a locomotiva aponta) e o tamanho, tudo em px do mundo. */
 export interface PoseDoVagao {
   vagao: Vagao
@@ -65,7 +70,7 @@ interface Corpo {
 function corpoDe(vagao: Vagao, bitola: number, grid: number): Corpo {
   const k = escalaDoCarro(vagao.tipo, bitola) * grid
   const { comprimento, largura } = MEDIDAS[vagao.tipo]
-  return { vagao, comprimento: comprimento * k, largura: largura * k, truque: (comprimento / 2 - Math.max(0.9, comprimento * 0.14)) * k }
+  return { vagao, comprimento: comprimento * k, largura: largura * k, truque: ateOTruque(comprimento) * k }
 }
 
 /** O carro com o truque da frente em `s`; `rumo` é o sentido do percurso para onde a locomotiva aponta. */

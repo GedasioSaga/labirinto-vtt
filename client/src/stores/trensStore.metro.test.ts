@@ -16,7 +16,7 @@ const { useAdventureStore } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { useVidaStore } = await import('./vidaStore')
 const { useToastStore } = await import('./toastStore')
-const { TIQUE_DO_TREM_MS, useTrensStore, chaveDoTrem } = await import('./trensStore')
+const { TIQUE_DO_TREM_MS, useTrensStore, chaveDoTrem, portasDe } = await import('./trensStore')
 const { apagarOTrilho, mudarTipoEBitola } = await import('./mudarOsTrilhos')
 const { viagemDosTrens } = await import('./trem/viagemDosTrens')
 const { createEmptyMap } = await import('../lib/mapFactory')
@@ -142,5 +142,38 @@ describe('o metrô com mapa de dentro', () => {
     expect(oMetro()?.vagoes.some((v) => v.sala !== undefined)).toBe(false)
     expect(daCena(dentro).regions).toHaveLength(3)
     expect(useMapStore.getState().apagarTrem(METRO.id)).toBe(true)
+  })
+
+  it('quem espera na plataforma, na primeira fileira que seja, não segura o trem nem é avisado; quem está no trilho, sim', () => {
+    /** A viagem até a estação e além dela, com a Ana em pé neste lugar. */
+    const viagem = (y: number, ana: Token, plataforma?: number) => {
+      const estacoes = [{ id: 'central', nome: 'Central', trilho: 'l', pos: 60, lado: 1 as const, esperaS: 5, ...(plataforma === undefined ? {} : { plataforma }) }]
+      const trem: Trem = { ...METRO, aviso: { antesS: 6, tremor: 40 } }
+      useMapStore.getState().loadMap({ ...createEmptyMap('rua', 'Rua', 120, 20, G), trilhos: [{ id: 'l', tipo: 'metro', bitola: 1.1, pontos: Array.from({ length: 119 }, (_, i) => ({ x: (i + 1) * G, y })) }], trens: [trem], estacoes, tokens: [ana] })
+      useTrensStore.getState().reset()
+      tiques(1)
+      useTrensStore.getState().acelerar(METRO.id)
+      useTrensStore.getState().acelerar(METRO.id)
+      const visto = { portas: 0, avisos: 0, bloqueio: '', passou: false }
+      for (let i = 0; i < 200; i += 1) {
+        tiques(1)
+        const { trens, aviso } = useTrensStore.getState()
+        const vivo = [...trens.values()][0]
+        visto.portas = Math.max(visto.portas, portasDe(vivo))
+        visto.avisos = Math.max(visto.avisos, aviso?.fichas.length ?? 0)
+        visto.bloqueio ||= vivo.bloqueio?.nome ?? ''
+        visto.passou ||= vivo.carros[2].x > 75 * G
+      }
+      const depois = mapa().tokens[0]
+      return { ...visto, ficou: depois.x === ana.x && depois.y === ana.y }
+    }
+    for (let k = 0; k < 20; k += 1) {
+      const y = (6 + k / 20) * G
+      // A primeira casa da grade com o meio no piso, que começa a 1,25 casa do meio da linha.
+      const casa = { ...ANA, x: 65.5 * G, y: (Math.ceil(y / G + 1.25 - 0.5) + 0.5) * G }
+      for (const plataforma of [undefined, 0]) expect(viagem(y, casa, plataforma), `linha em ${y / G}, ${plataforma === 0 ? 'sem desenho' : 'com o piso'}`).toEqual({ portas: 1, avisos: 0, bloqueio: '', passou: true, ficou: true })
+    }
+    // No trilho, em frente à mesma plataforma, e do lado que não tem plataforma, tudo como antes.
+    for (const y of [6.5, 5.1]) expect(viagem(6 * G, { ...ANA, x: 65.5 * G, y: y * G })).toMatchObject({ portas: 0, avisos: 1, bloqueio: 'ana', passou: false, ficou: true })
   })
 })

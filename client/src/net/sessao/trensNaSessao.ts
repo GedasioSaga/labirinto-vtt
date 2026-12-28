@@ -425,9 +425,25 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     })
   }
 
+  /**
+   * O passo que termina num vagão com mapa de dentro é entrar nele, como no botão: em cima do carro, na cena da rua, ela viajaria por fora.
+   * Vale também para o passo de quem o mestre pôs ali. `null` = é só um passo.
+   */
+  function entraPeloPasso(clientId: string, scene: HostScene, token: Token, para: RegionPoint, world: HostWorld): HostResult | 'a_bordo' | null {
+    const [playerId, numeros] = [byClient.get(clientId), telas.get(clientId)?.numeros]
+    if (playerId === undefined || numeros === undefined || ctx.emBatalha(scene) || portaNoCaminho(clientId, scene, token, para)) return null
+    for (const trem of scene.trens ?? []) {
+      if (trem.trem.dentro === undefined || trem.andando || trem.piso !== pisoDe(token)) continue
+      const vagao = trem.carros.findIndex((c) => numeros.has(`${trem.trem.id}|${c.vagao.id}`) && folgaDoCarro(c, { x: para.x, y: para.y, raio: 0 }) <= 0)
+      if (vagao >= 0) return entrar({ clientId, playerId, scene, token, world }, trem, vagao, para)
+    }
+    return null
+  }
+
   return {
     metodosDoTrem,
     handleTrem,
+    entraPeloPasso,
     tremParaElas,
     /** A tela que acabou de ser montada para ela: é por ela que os vagões são cortados. */
     guardarVista: (playerId: string, scene: HostScene, view: PlayerMapView): void => {

@@ -209,7 +209,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     byClient, patchClients, rastrosFeitos, secretReveals, floorMapOf, pisoOf, agora: now,
   })
   // TREM (sessao/trensNaSessao.ts): os vagões que cada tela mostra, cortados pela última vista dela.
-  const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, guardarVistaDaMesa, tremNaEntrada, presaNoTrem } = criarTrensNaSessao({
+  const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, guardarVistaDaMesa, tremNaEntrada, presaNoTrem, entraPeloPasso } = criarTrensNaSessao({
     byClient, tableClients, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, emBatalha, now,
     telas: porConexao.registrar('conexao', new Map()), dentros: porConexao.registrar('conexao', new Map()), vistas: porJogador.registrar('conexao', new Map()), pedidos: porJogador.registrar('kick', new Map()),
     sorte: options.sorteDaGente ?? Math.random,
@@ -504,7 +504,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     dropPendingTravel, objetoNaTela, handleMove, handleTravelCancel, dropFrozenTravels,
   } = criarMovimentoNaSessao({
     options, players, byClient, ownership, pendingTravels, awayPlayers, telaDoJogador, emBatalha, tokenPisoOf,
-    existingMemory, sceneFor, inPausedScene, presaNoTrem, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel, lastViews, forgetSentView,
+    existingMemory, sceneFor, inPausedScene, presaNoTrem, entraPeloPasso, backgroundSceneId, reply, occupantsSeenBy, secretReveals, validTravel, lastViews, forgetSentView,
     chaoDeQuemChega,
   })
 

@@ -6,6 +6,7 @@ import { larguraNaLinha } from '../../regras/ferrovia/composicao'
 import { lugarEscondido, quemEstaDebaixo, quemEstaEmCima } from '../../regras/ferrovia/naCena'
 import { folgaDoCarro, longeDaLinha, RASPA } from '../../regras/ferrovia/naFrente'
 import { percursoDoTrem } from '../../regras/ferrovia/percurso'
+import { fichaNaConta } from '../../regras/ferrovia/plataforma'
 import { carrierOf } from '../../lib/carry'
 import { disembarkSpot, GATHER_MAX_RING } from '../../lib/gatherParty'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
@@ -30,7 +31,7 @@ export function tirarDeBaixo(vivo: TremVivo, map: MapData, outros: readonly Trem
   // Outro trem que parou neste mesmo tique já pode ter posto alguém ao lado.
   let andar = mapaDoPiso(mudanca.fichas.size === 0 ? map : { ...map, tokens: map.tokens.map((t) => ({ ...t, ...mudanca.fichas.get(t.id) })) }, percurso.piso)
   const parado = comoCena(vivo)
-  const debaixo = [...quemEstaEmCima(andar.tokens, parado, grid, podeIr), ...quemEstaDebaixo(andar.tokens.filter((t) => !noMorro(vivo, t)), parado, grid, podeIr)].filter((p) => !vao.has(p.tokenId))
+  const debaixo = [...quemEstaEmCima(andar.tokens, parado, grid, podeIr), ...quemEstaDebaixo(andar.tokens.filter((t) => !noMorro(vivo, t)), parado, grid, podeIr, (t) => fichaNaConta(map, percurso.piso, t).raio)].filter((p) => !vao.has(p.tokenId))
   const feitas = new Set<string>()
   for (const { tokenId } of debaixo) {
     if (feitas.has(tokenId)) continue

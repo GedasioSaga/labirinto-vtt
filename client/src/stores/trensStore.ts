@@ -17,6 +17,7 @@ import { fecharJa, paradasDoPercurso } from '../regras/ferrovia/estacao'
 import { comAParteAVista, lugarDoTremNoMapa, lugarEscondido, lugarNoTunel, quemEstaEmCima, tremDoMapa, type CarroNaCena, type QuemVai, type TremNaCena } from '../regras/ferrovia/naCena'
 import { alcanceDoOlhar, folgaDoCarro, quemEstaNaFrente, type FichaNoCaminho } from '../regras/ferrovia/naFrente'
 import { daquiDoPercurso } from '../regras/ferrovia/percurso'
+import { fichaNaConta } from '../regras/ferrovia/plataforma'
 import { lugarNoMapa, lugarNoTrem, noTamanhoDoCarro } from '../regras/ferrovia/quemVai'
 import { faltaAteAPonta, faltaAteOutroTrem, FREIO, JA_CHEGOU, passoDoTrem, tremParado, type EstadoDoTrem, type Marcha, type PorqueParado } from '../regras/ferrovia/trem'
 import { pisoDe } from '../lib/pisoDaEntidade'
@@ -328,7 +329,7 @@ function andar(vivo: TremVivo, map: MapData, outros: readonly TremVivo[], dt: nu
   const aVista = fichasAVista(map)
   const lado = antes.rumo * antes.dir === 1 ? 1 : -1
   const daPiso = map.tokens.filter((t) => pisoDe(t) === percurso.piso && !aBordo.has(t.id))
-  const comoObstaculo = (t: Token): FichaNoCaminho => ({ id: t.id, x: t.x, y: t.y, raio: (t.size * grid) / 2 })
+  const comoObstaculo = (t: Token): FichaNoCaminho => fichaNaConta(map, percurso.piso, t)
 
   for (const [id, emCima] of [...m.deixados]) {
     const t = daPiso.find((f) => f.id === id)
@@ -419,7 +420,7 @@ function quemEAvisado(vivo: TremVivo, map: MapData, agora: number, m: Miudezas, 
   if (trem.aviso === undefined || trem.secret === true || estado.v === 0) return []
   const [aVista, aBordo] = [fichasAVista(map), new Set(bordo.map((p) => p.tokenId))]
   const noChao = map.tokens.filter((t) => deJogadora(t) && aVista.has(t.id) && !aBordo.has(t.id) && t.noTunel === undefined && pisoDe(t) === percurso.piso && !noMorro(vivo, t))
-  return quemAvisar(percurso, trem, carros, estado, noChao.map((t) => ({ id: t.id, x: t.x, y: t.y, raio: (t.size * grid) / 2 })), grid).map((f) => {
+  return quemAvisar(percurso, trem, carros, estado, noChao.map((t) => fichaNaConta(map, percurso.piso, t)), grid).map((f) => {
     const vez = m.avisados.get(f.tokenId)?.vez ?? (vezDoAviso += 1)
     m.avisados.set(f.tokenId, { vez, visto: agora })
     return { ...f, vez }

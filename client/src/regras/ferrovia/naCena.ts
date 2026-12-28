@@ -77,6 +77,9 @@ export function quemEstaEmCima(tokens: readonly Token[], trem: TremParado, grid:
   })
 }
 
+/** Metade do lado da ficha, em px, para quem mede se o trem a pega. */
+type RaioDaFicha = (t: Token) => number
+
 /** Quanto do corpo pode encostar no trem de quem está em pé ao lado dele, em casas. */
 const ENCOSTADA = 0.25
 
@@ -90,12 +93,13 @@ function vaoEntre(daFrente: PoseDoVagao, deTras: PoseDoVagao): Pick<PoseDoVagao,
  * Quem o trem PARADO pegou sem que o centro da ficha caia num vagão: a criatura grande com o corpo debaixo dele, e quem ficou no vão entre
  * dois carros. Ninguém daqui vai a bordo. O lugar é o do carro mais perto dela.
  */
-export function quemEstaDebaixo(tokens: readonly Token[], trem: TremParado, grid: number, podeIr: PodeIr): QuemVai[] {
+export function quemEstaDebaixo(tokens: readonly Token[], trem: TremParado, grid: number, podeIr: PodeIr, raioDe: RaioDaFicha): QuemVai[] {
   const { carros, piso } = trem
   const vaos = carros.slice(1).map((carro, i) => vaoEntre(carros[i], carro))
   return tokens.flatMap((t) => {
     if (pisoDe(t) !== piso || lugarNoTrem(carros, t, grid) !== null) return []
-    const folga = (c: Parameters<typeof folgaDoCarro>[0]): number => folgaDoCarro(c, { x: t.x, y: t.y, raio: (t.size * grid) / 2 })
+    const ficha = { x: t.x, y: t.y, raio: raioDe(t) }
+    const folga = (c: Parameters<typeof folgaDoCarro>[0]): number => folgaDoCarro(c, ficha)
     if ([...carros, ...vaos].every((c) => folga(c) > -ENCOSTADA * grid)) return []
     const vagao = carros.reduce((perto, c, i) => (folga(c) < folga(carros[perto]) ? i : perto), 0)
     const lugar = { vagao, ...lugarMaisPerto(carros[vagao], t, grid) }

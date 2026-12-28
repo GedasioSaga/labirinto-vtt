@@ -107,8 +107,8 @@ function mesaDeDentro(ana: { naRua?: Token; dentro?: Token }, jeito: { s: number
     depois: (novo: { s: number; portas: PortasAbertas; andando?: boolean }): HostMessage[] => [...s.tremAndou(mundo(novo)).outbound, ...s.broadcast(mundo(novo)).outbound].map((o) => o.msg),
     manda: (msg: PlayerMessage) => {
       agora += 1000
-      const { outbound, applyTransfer } = s.handleMessage('c1', msg, mundo(jeito))
-      return { respostas: outbound.map((o) => o.msg), applyTransfer }
+      const { outbound, applyMove, applyTransfer } = s.handleMessage('c1', msg, mundo(jeito))
+      return { respostas: outbound.map((o) => o.msg), applyMove, applyTransfer }
     },
   }
 }
@@ -204,6 +204,18 @@ describe('o metrô e a estação no fio da jogadora', () => {
     expect(naSala(salas[0], chegou)).toBe(true)
     // Entrou pelo lado de baixo da linha, que é o direito do trem: chega na metade de baixo do vagão.
     expect(ondeEstaLaDentro(salas, chegou).lado).toBe(1)
+
+    // Andando pela porta aberta ela entra do mesmo jeito, em vez de ficar em cima do carro vendo a cidade passar; e dali, com um passo.
+    const passo = (de: Token, x: number, y: number, portas: PortasAbertas) => mesaDeDentro({ naRua: de }, { s: 32, portas }).manda({ type: 'token.move', reqId: 'r1', tokenId: 'ana', x: x * G, y: y * G })
+    for (const [de, x, portas] of [[ficha('ana', 30, 8), 30, 1], [ficha('ana', 30, 6), 28, 0]] as const) {
+      const { applyMove, applyTransfer: andou, respostas: disse } = passo(de, x, 6, portas)
+      expect(applyMove).toBeUndefined()
+      expect(andou).toMatchObject({ tokenId: 'ana', fromSceneId: 's_rua', toSceneId: 's_vagoes' })
+      expect(naSala(salas[0], { x: andou?.x ?? -1, y: andou?.y ?? -1 })).toBe(true)
+      expect(disse.map((m) => m.type).slice(0, 2)).toEqual(['token.move.accepted', 'scene.changed'])
+    }
+    expect(passo(ficha('ana', 30, 8), 30, 6, 0).respostas).toEqual([{ type: 'token.move.rejected', reqId: 'r1', reason: 'trem_portas' }])
+    expect(passo(ficha('ana', 30, 8), 28, 8, 1).applyMove, 'ao lado do trem, é só um passo').toMatchObject({ x: 28 * G, y: 8 * G })
 
     // Lá dentro: o mesmo fio com o trem em qualquer lugar, e nada de fora em mensagem nenhuma.
     const noVagao = { ...ficha('ana', 0, 0), ...chegou }

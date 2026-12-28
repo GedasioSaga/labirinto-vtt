@@ -1,12 +1,14 @@
 /**
  * A PLATAFORMA DA ESTAÇÃO (28/12/2026): o piso ao longo da linha, em pedaços de uma casa, e a placa com o nome. O mestre desenha tudo; o
- * recorte da jogadora leva só os pedaços que ela conhece. Pura.
+ * recorte da jogadora leva só os pedaços que ela conhece. Quem espera nela não está no trilho (`fichaNaConta`). Pura.
  */
-import type { RegionPoint } from '../../types/map'
+import { pointInPolygonInclusive } from '../../lib/roomNesting'
+import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { Estacao, EstacoesVistas, FatiaDaPlataforma, PlacaDaEstacao } from '../../types/mapa/estacoes'
 import type { Trilho } from '../../types/mapa/ferrovia'
-import { larguraNaLinha } from './composicao'
+import { larguraNaLinha, truqueNaLinha } from './composicao'
 import { naLinha } from './linha'
+import type { FichaNoCaminho } from './naFrente'
 import { lugarNoPercurso, noPercurso, percursoDoTrem, type Percurso } from './percurso'
 
 /** O comprimento, em casas. O de fábrica é o do metrô de três carros. */
@@ -17,6 +19,8 @@ const FUNDO = 2
 const VAO_ATE_O_CARRO = 0.25
 /** Da beira até a placa, em casas: no fundo da plataforma, ou perto do trilho quando não há piso. */
 const PLACA = { noFundo: 1.5, semPiso: 0.7 } as const
+/** Quanto da ficha de quem está na plataforma pode passar da beira, em casas: a de uma casa que cabe nela nunca está no trilho. */
+const PASSA_DA_BEIRA = 0.5
 
 export interface PedacoDaPlataforma {
   forma: FatiaDaPlataforma
@@ -26,7 +30,10 @@ export interface PedacoDaPlataforma {
 }
 
 export interface PecasDaEstacao {
+  /** O piso desenhado: nenhum, na estação sem desenho. */
   pedacos: readonly PedacoDaPlataforma[]
+  /** Onde se espera o trem: o piso ou, sem desenho, o lugar em que ele estaria, porque ali o mestre pôs o dele. */
+  espera: readonly PedacoDaPlataforma[]
   placa: PlacaDaEstacao
   /** A própria estação fica num túnel ou numa linha oculta. */
   escondida: boolean
@@ -45,37 +52,55 @@ function emPe(ang: number): number {
   return a > Math.PI / 2 ? a - Math.PI : a <= -Math.PI / 2 ? a + Math.PI : a
 }
 
+/** Onde se mede a curva em volta de um lugar, em partes da distância até o truque: na entrada dela, é o canto do carro que sai primeiro. */
+const EM_VOLTA = [-1, -0.5, 0, 0.5, 1] as const
+
+/** Quanto o carro que passa aqui sai do traçado, em casas: na curva o meio dele vai para dentro, e os cantos, quase o mesmo, para fora. */
+function saiDoTracado(percurso: Percurso, s: number, grid: number): number {
+  const truque = truqueNaLinha(percurso) * grid
+  const quanto = (meio: number): number => {
+    const [a, p, b] = [meio - truque, meio, meio + truque].map((k) => lugarNoPercurso(percurso, k))
+    const corda = Math.hypot(b.x - a.x, b.y - a.y)
+    return corda < 1 ? 0 : Math.abs((b.x - a.x) * (p.y - a.y) - (p.x - a.x) * (b.y - a.y)) / corda / grid
+  }
+  return Math.max(...EM_VOLTA.map((k) => quanto(s + k * truque)))
+}
+
 function medir(estacao: Estacao, trilhos: readonly Trilho[], grid: number): PecasDaEstacao | null {
   const percurso = percursoDoTrem(trilhos, estacao.trilho, grid)
   const onde = percurso === null ? null : noPercurso(percurso, trilhos, { ...estacao, sentido: 1 }, grid)
   if (percurso === null || onde === null) return null
   const { linha } = percurso
-  const beira = larguraNaLinha(percurso) / 2 + VAO_ATE_O_CARRO
+  // Na curva o vão cresce com o que o carro varre: rente ao traçado, ele passaria por cima do piso.
+  const beiraEm = (s: number): number => larguraNaLinha(percurso) / 2 + VAO_ATE_O_CARRO + saiDoTracado(percurso, s, grid)
   const lado = estacao.lado * onde.rumo
   const aoLado = (s: number, longe: number): RegionPoint => {
     const { x, y, ang } = lugarNoPercurso(percurso, s)
     return { x: x - Math.sin(ang) * lado * longe * grid, y: y + Math.cos(ang) * lado * longe * grid }
   }
-  const comprimento = estacao.plataforma ?? PLATAFORMA.fabrica
+  const semDesenho = estacao.plataforma === 0
+  const comprimento = semDesenho ? PLATAFORMA.fabrica : (estacao.plataforma ?? PLATAFORMA.fabrica)
   // Na volta fechada menor que a plataforma, ela dá a volta uma vez só.
   const quantos = Math.min(Math.round(comprimento), linha.fechada ? Math.floor(linha.total / grid) : Infinity)
-  const pedacos: PedacoDaPlataforma[] = []
+  const espera: PedacoDaPlataforma[] = []
   for (let k = 0; k < quantos; k += 1) {
     const de = onde.s + (k - quantos / 2) * grid
     const ate = de + grid
     if (!linha.fechada && (de < 0 || ate > linha.total)) continue
-    const cantos = [aoLado(de, beira), aoLado(ate, beira), aoLado(ate, beira + FUNDO), aoLado(de, beira + FUNDO)]
-    const [a, b, c, d] = cantos
-    pedacos.push({
+    const [noDe, noAte] = [beiraEm(de), beiraEm(ate)]
+    const [a, b, c, d] = [aoLado(de, noDe), aoLado(ate, noAte), aoLado(ate, noAte + FUNDO), aoLado(de, noDe + FUNDO)]
+    espera.push({
       // Inteiros: dois pedaços vizinhos dividem o mesmo canto, e não sobra fresta entre eles.
       forma: [Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y), Math.round(c.x), Math.round(c.y), Math.round(d.x), Math.round(d.y)],
       meio: { x: (a.x + b.x + c.x + d.x) / 4, y: (a.y + b.y + c.y + d.y) / 4 },
       escondido: noEscondido(percurso, de) || noEscondido(percurso, ate),
     })
   }
-  const naPlaca = aoLado(onde.s, beira + (pedacos.length > 0 ? PLACA.noFundo : PLACA.semPiso))
+  const pedacos = semDesenho ? [] : espera
+  const naPlaca = aoLado(onde.s, beiraEm(onde.s) + (pedacos.length > 0 ? PLACA.noFundo : PLACA.semPiso))
   return {
     pedacos,
+    espera,
     placa: { x: Math.round(naPlaca.x), y: Math.round(naPlaca.y), ang: Math.round(emPe(lugarNoPercurso(percurso, onde.s).ang) * 1000) / 1000, nome: estacao.nome },
     escondida: noEscondido(percurso, onde.s),
     piso: percurso.piso,
@@ -92,6 +117,27 @@ export function pecasDaEstacao(estacao: Estacao, trilhos: readonly Trilho[] | un
   const pecas = medir(estacao, trilhos, grid)
   guardadas.set(estacao, { trilhos, grid, pecas })
   return pecas
+}
+
+const cantosDe = ([ax, ay, bx, by, cx, cy, dx, dy]: FatiaDaPlataforma): RegionPoint[] => [{ x: ax, y: ay }, { x: bx, y: by }, { x: cx, y: cy }, { x: dx, y: dy }]
+
+/** O ponto está onde se espera o trem, em alguma estação deste piso? */
+function naPlataforma({ estacoes, trilhos, grid }: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, piso: number, p: RegionPoint): boolean {
+  // Um pedaço tem uma casa por duas: mais longe que isto do meio dele, o ponto está fora.
+  const perto = FUNDO * grid
+  return (estacoes ?? []).some((e) => {
+    const pecas = pecasDaEstacao(e, trilhos, grid)
+    return pecas !== null && pecas.piso === piso && pecas.espera.some(({ forma, meio }) => Math.abs(meio.x - p.x) <= perto && Math.abs(meio.y - p.y) <= perto && pointInPolygonInclusive(p, cantosDe(forma)))
+  })
+}
+
+/**
+ * A ficha na conta de quem está no trilho deste piso. Na plataforma ela encolhe meia casa: a grade não segue a linha, e a primeira fileira
+ * passa um pouco da beira. Inteira, quem espera o trem o faria parar antes da estação.
+ */
+export function fichaNaConta(map: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, piso: number, { id, x, y, size }: Pick<Token, 'id' | 'x' | 'y' | 'size'>): FichaNoCaminho {
+  const casas = size / 2 - (naPlataforma(map, piso, { x, y }) ? PASSA_DA_BEIRA : 0)
+  return { id, x, y, raio: Math.max(0, casas) * map.grid }
 }
 
 const porLugar = (a: readonly [number, number], b: readonly [number, number]): number => a[0] - b[0] || a[1] - b[1]

@@ -82,14 +82,17 @@ export function podeSairDoTrem(minhas: readonly string[], scene: HostScene, worl
 export function criarDentroDoTrem({ viajar, seenOnArrival, casaNoPino }: ContextoDoDentroDoTrem) {
   const emVeiculo = ({ map }: HostScene, token: Token): boolean => vehicleOf(token) !== null || vehicleCarrying(map, token.id) !== null
 
-  /** Ela passa pela porta do carro `vagao`, já conferida. `null` = este trem não tem mapa de dentro: ela sobe no vagão. */
-  function entrar({ clientId, playerId, scene, token, world }: Pedido, trem: TremNaCena, vagao: number): HostResult | RecusaDoTrem | null {
+  /**
+   * Ela passa pela porta do carro `vagao`, já conferida, por este ponto dele; sem ele, pelo mais perto dela. `null` = este trem não tem mapa
+   * de dentro: ela sobe no vagão.
+   */
+  function entrar({ clientId, playerId, scene, token, world }: Pedido, trem: TremNaCena, vagao: number, por: RegionPoint = token): HostResult | 'a_bordo' | null {
     const la = allScenes(world).filter(comId).find((s) => s.sceneId === trem.trem.dentro)
     const carro = trem.carros[vagao]
     if (la === undefined || carro === undefined || !comId(scene)) return null
     const { grid } = scene.map
     const salas = salasDosCarros(trem.trem, la.map)
-    const { frente, lado } = lugarMaisPerto(carro, token, grid)
+    const { frente, lado } = lugarMaisPerto(carro, por, grid)
     const onde = chegadaLaDentro(salas, { vagao, frente: (frente * 2 * grid) / carro.comprimento, lado: lado < 0 ? -1 : 1 }, la.map.grid)
     if (onde === null) return null
     if (emVeiculo(scene, token)) return 'a_bordo'

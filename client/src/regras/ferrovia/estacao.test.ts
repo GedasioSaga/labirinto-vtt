@@ -1,6 +1,7 @@
 /**
  * O TREM NA ESTAÇÃO (28/12/2026): em 200 linhas sorteadas (com ponta, em volta e emendadas, algumas desenhadas ao contrário), metrô e carga
- * param em toda estação do caminho, com o meio do trem nela, abrem só a porta da plataforma, esperam o tempo escolhido e seguem.
+ * param em toda estação do caminho, com o meio do trem nela, abrem só a porta da plataforma, esperam o tempo escolhido e seguem. A beira do
+ * piso, na reta e na curva, fica longe o bastante dos carros para quem espera nela não contar como gente no trilho.
  */
 import { describe, expect, it } from 'vitest'
 import type { RegionPoint } from '../../types/map'
@@ -9,8 +10,9 @@ import type { Trilho } from '../../types/mapa/ferrovia'
 import type { LinhaComTrem, TipoDeVagao, Vagao } from '../../types/mapa/trens'
 import { cabeNaLinha, FOLGA_DA_PONTA, pontasNoPercurso, posicionar, sDentroDaLinha } from './composicao'
 import { fecharJa, paradasDoPercurso, podeEntrar, portasAbertas, type ParadaDoPercurso } from './estacao'
+import { folgaDoCarro, RASPA } from './naFrente'
 import { daquiDoPercurso, percursoDoTrem, type Percurso } from './percurso'
-import { pecasDaEstacao } from './plataforma'
+import { fichaNaConta, pecasDaEstacao } from './plataforma'
 import { passoDoTrem, tremParado, type EstadoDoTrem, type JeitoDoTrem } from './trem'
 
 const G = 50
@@ -99,7 +101,7 @@ function seguinte(paradas: readonly ParadaDoPercurso[], { linha: { fechada, tota
 
 describe('o trem na estação', () => {
   it(`em ${LINHAS} linhas, para em todas com o meio do trem nelas, abre a porta certa e espera o tempo certo`, () => {
-    const pior = { erro: 0, espera: 0 }
+    const pior = { erro: 0, espera: 0, beira: Infinity }
     let [perdidas, abertaAndando, portaErrada, chegadas] = [0, 0, 0, 0]
     for (let i = 0; i < LINHAS; i += 1) {
       const r = sorteio(4100 + i)
@@ -155,8 +157,13 @@ describe('o trem na estação', () => {
         jaForam = !fechada && Math.abs(alvo - onde) < G ? [...jaForam, id ?? ''] : [id ?? '']
         onde = alvo
         const estacao = delas.find((e) => e.id === id)
-        const placa = estacao === undefined ? null : (pecasDaEstacao(estacao, trilhos, G)?.placa ?? null)
+        const pecas = estacao === undefined ? null : pecasDaEstacao(estacao, trilhos, G)
+        const placa = pecas?.placa ?? null
         const poses = posicionar(percurso, vagoes, estado.s, estado.rumo, G)
+        for (const { forma } of pecas?.pedacos ?? []) {
+          const naBeira = fichaNaConta({ trilhos, estacoes: delas, grid: G }, percurso.piso, { id: 'f', size: 1, x: (forma[0] + forma[2]) / 2, y: (forma[1] + forma[3]) / 2 })
+          for (const pose of poses) pior.beira = Math.min(pior.beira, folgaDoCarro(pose, naBeira) / G)
+        }
         const perto = [...poses].sort((a, b) => Math.hypot(a.x - (placa?.x ?? 0), a.y - (placa?.y ?? 0)) - Math.hypot(b.x - (placa?.x ?? 0), b.y - (placa?.y ?? 0)))[0]
         if (placa === null || perto === undefined || !podeEntrar(perto, placa, portasAbertas(estado.naEstacao))) portaErrada += 1
         // Quem está do outro lado do carro não entra.
@@ -166,6 +173,7 @@ describe('o trem na estação', () => {
     expect({ perdidas, abertaAndando, portaErrada, chegadas }).toEqual({ perdidas: 0, abertaAndando: 0, portaErrada: 0, chegadas: LINHAS * PARADAS_POR_LINHA })
     expect(pior.erro).toBeLessThanOrEqual(0.1)
     expect(pior.espera).toBeLessThanOrEqual(0)
+    expect(pior.beira).toBeGreaterThanOrEqual(RASPA)
 
     // Sem marcha o mestre segura o trem com as portas abertas; mandando fechar, ele sai sem esperar o resto.
     const reta: Trilho = { id: 'reta', tipo: 'metro', bitola: 1.1, pontos: Array.from({ length: 101 }, (_, i) => ({ x: i * G, y: 0 })) }
