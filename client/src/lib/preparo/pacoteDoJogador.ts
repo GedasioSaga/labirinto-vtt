@@ -18,11 +18,12 @@ import { ARQUIVO_DO_VERBETE, PECAS_DO_TEXTO, type AlvoDaRevelacao, type Forma, t
  *   versão não sabe filtrar, nem o que está na Lixeira (mesmo revelado antes: a
  *   menção a ele vira "algo", sem o nome). Sai o nome, o tipo e o pai, se o pai também saiu.
  *   Apelidos, campanhas, ligação com ficha e cena, acervo, cartaz e extras não saem.
- * - Forma: só a revelada (revelar Bruce não revela Hulk), com nome, retrato,
- *   resumo e galeria. Mostrada só com o nome e o retrato (28/12/2026), dela sai o
- *   retrato e mais nada: nem o nome da forma, e a primeira da galeria não entra no
- *   lugar do retrato que falta. Seção: só a revelada e que não é de segredo; seção
- *   com chave desconhecida fica de fora.
+ * - Forma: só a revelada (revelar Bruce não revela Hulk), com nome, resumo e uma
+ *   imagem: o retrato ou, sem ele, a primeira da galeria. O cartão da jogadora
+ *   mostra uma só, e o resto da galeria não sai do PC (28/12/2026). Mostrada só
+ *   com o nome e o retrato, dela sai o retrato e mais nada: nem o nome da forma, e
+ *   a primeira da galeria não entra no lugar do retrato que falta. Seção: só a
+ *   revelada e que não é de segredo; seção com chave desconhecida fica de fora.
  * - Texto: refeito nó a nó, só com o que o editor conhece. Bloco de segredo e
  *   ligação com a mesa (cena, pino, ficha: ferramenta do mestre) somem inteiros;
  *   menção a verbete que o jogador não vê vira texto puro, sem o nome nem o id:
@@ -89,6 +90,7 @@ export interface FormaDoPacote {
   readonly retrato?: string
   readonly resumo: string
   readonly secoes: readonly SecaoDoPacote[]
+  /** Sem retrato, a primeira da galeria; com ele, nenhuma. */
   readonly imagens: readonly ImagemDoPacote[]
 }
 
@@ -385,12 +387,14 @@ function porId(a: { readonly id: string }, b: { readonly id: string }): number {
 function formaDoPacote(verbeteId: string, forma: Forma, soORetrato: boolean, ve: (alvo: AlvoDaRevelacao) => boolean, contexto: Contexto): FormaDoPacote {
   const retrato = midiaDoPacote(forma.retrato)
   if (retrato !== null) contexto.midias.add(retrato)
-  const imagens = (soORetrato ? [] : forma.imagens).flatMap((imagem): ImagemDoPacote[] => {
-    const midia = imagem.extras === undefined ? midiaDoPacote(imagem.midia) : null
-    if (midia === null) return []
-    contexto.midias.add(midia)
-    return [{ midia, legenda: imagem.legenda }]
-  })
+  const daGaleria = soORetrato || retrato !== null ? [] : forma.imagens
+  const imagens = daGaleria
+    .flatMap((imagem): ImagemDoPacote[] => {
+      const midia = imagem.extras === undefined ? midiaDoPacote(imagem.midia) : null
+      return midia === null ? [] : [{ midia, legenda: imagem.legenda }]
+    })
+    .slice(0, 1)
+  for (const { midia } of imagens) contexto.midias.add(midia)
   const secoes = forma.secoes
     .filter((secao) => !secao.segredo && secao.extras === undefined && ve(alvoDaSecao(verbeteId, forma.id, secao.id)))
     .map((secao): SecaoDoPacote => ({ id: secao.id, titulo: secao.titulo, texto: textoDoPacote(secao.texto, { ...contexto, verbeteId, formaId: forma.id, secaoId: secao.id, nomesMostrados: new Set(secao.nomesMostrados) }) }))

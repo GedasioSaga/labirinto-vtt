@@ -52,20 +52,27 @@ describe('Mostrar nome e retrato', () => {
     const situacao = situacaoDoItem(vigia, { para: 'todos' }, revelacoesPorAlvo(rapido))
     expect(situacao).toEqual({ t: 'parte', para: 'todos', faltam: [alvoDaForma('vb-vigia', 'dia'), alvoDaSecao('vb-vigia', 'dia', 's-historia')] })
     const completo = com(rapido, situacao.t === 'parte' ? situacao.faltam.map((alvo) => ({ alvo, para: 'todos' as const })) : [])
-    expect(pacote(completo)?.formas[0]).toMatchObject({ nome: 'Vigia do Farol', resumo: 'é quem apaga a luz', secoes: [{ id: 's-historia' }], imagens: [{ midia: midia('b') }] })
+    expect(pacote(completo)?.formas[0]).toMatchObject({ nome: 'Vigia do Farol', resumo: 'é quem apaga a luz', secoes: [{ id: 's-historia' }], imagens: [] })
   })
 
   it('a linha de cada botão diz o que o pacote leva', () => {
     const nada = revelacoesPorAlvo(reveladoVazio())
     expect(partesEmTexto(oQueChega(vigia, nada, mudancasDoNomeERetrato(vigia, {}, nada, 'todos')))).toBe('nome, retrato')
-    expect(partesEmTexto(oQueChega(vigia, nada, mudancasDeTudo(vigia, {}, ['conta-ana'])))).toBe('nome, forma Vigia do Farol (retrato, resumo, 1 imagem da galeria, História)')
+    expect(partesEmTexto(oQueChega(vigia, nada, mudancasDeTudo(vigia, {}, ['conta-ana'])))).toBe('nome, forma Vigia do Farol (retrato, resumo, História)')
     // Sem retrato, a primeira imagem da galeria não vai no lugar dele, e a linha não o promete.
     const semRetrato: Verbete = { ...vigia, formas: [{ ...dia, retrato: undefined }] }
     expect(partesEmTexto(oQueChega(semRetrato, nada, mudancasDoNomeERetrato(semRetrato, {}, nada, 'todos')))).toBe('nome')
 
+    // O cartão da jogadora mostra uma imagem só: com tudo revelado e sem retrato, a primeira da galeria, e a linha promete essa.
+    const comGaleria: Verbete = { ...semRetrato, formas: [{ ...dia, retrato: undefined, imagens: [...dia.imagens, { midia: midia('c'), legenda: 'o cais' }] }] }
+    const tudo = mudancasDeTudo(comGaleria, {}, 'todos')
+    expect(partesEmTexto(oQueChega(comGaleria, nada, tudo))).toBe('nome, resumo, 1 imagem da galeria, História')
+    const naMesa = montarPreludioDaMesa({ campanhaId: 'camp-ilha', verbetes: new Map([[comGaleria.id, comGaleria]]), revelados: new Map([['camp-ilha', { revelado: com(reveladoVazio(), tudo) }]]), imagemDe: (qual) => qual })
+    expect(naMesa.reveladosPara(null).map(({ imagem }) => imagem)).toEqual([midia('b')])
+
     // Só trocar quem vê também leva texto a quem não via: a linha diz o que já foi mostrado, e não o que está oculto.
     const soAna = revelacoesPorAlvo(com(reveladoVazio(), mudancasDeTudo(vigia, {}, ['conta-ana'])))
-    expect(partesEmTexto(oQueChega(vigia, soAna, mudancasDoPublico(vigia, {}, soAna, 'todos')))).toBe('nome, forma Vigia do Farol (retrato, resumo, 1 imagem da galeria, História)')
+    expect(partesEmTexto(oQueChega(vigia, soAna, mudancasDoPublico(vigia, {}, soAna, 'todos')))).toBe('nome, forma Vigia do Farol (retrato, resumo, História)')
 
     // O item do mapa e da mochila leva o que ele faz, menos enquanto uma forma espera, mesmo oculta de novo.
     const chave: Verbete = { ...vigia, tipo: 'item', formas: [{ ...dia, secoes: [], imagens: [] }] }
@@ -108,7 +115,7 @@ it('o "Revelar" do mapa leva só o que foi pedido, a linha diz o mesmo que o pac
   // O nome revelado antes de a marca existir já soltou o item: nada muda para quem o leu, e a linha diz que ele vai.
   const antigo = com(oculto, [{ alvo: alvoDoVerbete(chave.id), para: 'todos' }])
   expect([chegaA(antigo, null).guarda, revelar(antigo, nome)]).toEqual([undefined, antigo])
-  expect(linha(antigo, historia)).toBe('nome, retrato, resumo, 1 imagem da galeria, História, o que o item faz')
+  expect(linha(antigo, historia)).toBe('nome, retrato, resumo, História, o que o item faz')
 
   // O mesmo, só à Ana e sem forma nenhuma à vista: o item vai inteiro, e a linha diz também o que cartão nenhum mostra dele.
   const antigoSoAna = com(oculto, [{ alvo: alvoDoVerbete(chave.id), para: ['conta-ana'] }])

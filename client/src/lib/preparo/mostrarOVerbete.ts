@@ -1,6 +1,6 @@
 import type { LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import { estaNaLixeira } from './lixeira'
-import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type NoDoPacote, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
+import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
 import { mudancasParaRevelar, oQueOMestreGuarda } from './preludioDaMesa'
 import { alvoDaForma, alvoDoVerbete, chaveDoAlvo, comRevelacoes, formasQueEsperam, paraDe, revelacoesPorAlvo, reveladoVazio, soDe, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import { alvosParaRevelar, formaParaRevelar } from './sessoes'
@@ -11,7 +11,7 @@ import type { ParaRevelar, Revelacao, Revelado, Verbete } from './tipos'
  * o nome e o retrato ou tudo, e a linha que diz antes do clique o que vai em
  * cada um. A linha não tem conta própria: ela lê o mesmo pacote que segue para a
  * jogadora (`pacoteDoJogador.ts`), montado com a mudança que o botão faria, e por
- * isso nunca promete menos do que vai. O item do mapa e da mochila sai por outra
+ * isso não promete nem mais nem menos do que vai. O item do mapa e da mochila sai por outra
  * porta, com a mesma regra dela (`oQueOMestreGuarda`). Os botões do mapa e do "Pôr
  * no mapa" usam a mesma linha (`oQueVaiATodos`). Puro.
  */
@@ -67,12 +67,9 @@ const DO_ITEM_INTEIRO: ParteQueChega = { ...DO_ITEM, nome: 'a descrição, a ima
 /** A campanha postiça da cópia: a linha vale também para quem ainda está fora da campanha, ou na Lixeira. */
 const CAMPANHA_DA_PREVIA = 'previa'
 
-function temImagem(no: NoDoPacote): boolean {
-  return no.type === 'image' || ('content' in no && no.content.some(temImagem))
-}
-
-function estaVazia({ texto }: SecaoDoPacote): boolean {
-  return textoDoPacoteEmLinhas(texto).trim() === '' && !texto.content.some(temImagem)
+/** O cartão da jogadora só lê texto: a seção que tem uma imagem e mais nada ainda não leva nada. */
+function semTexto({ texto }: SecaoDoPacote): boolean {
+  return textoDoPacoteEmLinhas(texto).trim() === ''
 }
 
 function partesDoPacote(verbete: VerbeteDoPacote, temOutraForma: boolean): ParteQueChega[] {
@@ -84,11 +81,11 @@ function partesDoPacote(verbete: VerbeteDoPacote, temOutraForma: boolean): Parte
     if (forma !== undefined) por('nome', '')
     if (retrato !== undefined) por('retrato', 'retrato')
     if (resumo.trim() !== '') por('resumo', 'resumo')
-    if (imagens.length > 0) por('galeria', imagens.length === 1 ? '1 imagem da galeria' : `${imagens.length} imagens da galeria`)
-    const vazias = secoes.filter(estaVazia).length
-    for (const secao of secoes) if (!estaVazia(secao)) por(`secao/${secao.id}`, secao.titulo.trim() || 'texto sem título')
+    if (imagens.length > 0) por('galeria', '1 imagem da galeria')
+    const vazias = secoes.filter(semTexto).length
+    for (const secao of secoes) if (!semTexto(secao)) por(`secao/${secao.id}`, secao.titulo.trim() || 'texto sem título')
     // A seção revelada e ainda sem texto leva o que o mestre escrever nela depois: ele precisa saber antes.
-    if (vazias > 0) por(`vazias/${vazias}`, vazias === 1 ? '1 seção ainda vazia' : `${vazias} seções ainda vazias`)
+    if (vazias > 0) por(`vazias/${vazias}`, vazias === 1 ? '1 seção ainda sem texto' : `${vazias} seções ainda sem texto`)
   }
   return partes
 }

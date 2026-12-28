@@ -28,7 +28,7 @@ export function VerComoJogador({ aberto, aoFechar, verbeteId, campanhaId }: VerC
     <Dialogo
       aberto={aberto}
       titulo="Ver como jogador"
-      descricao="Montado pela mesma função que decide o que vai à mesa. Na tela do jogador chegam o nome, um retrato e estes textos."
+      descricao="Montado pela mesma função que decide o que vai à mesa. Na tela do jogador chegam o nome, um retrato e estes textos. As imagens do meio do texto não vão."
       onFechar={aoFechar}
       classe="pr-jogador-dlg"
     >
@@ -81,8 +81,6 @@ function VistaDoJogador({ verbeteId, campanhaInicial }: { verbeteId: string; cam
   const vendo = porId.get(vendoId)
   const quem = contaId === null ? 'Um jogador qualquer' : (contas.find((conta) => conta.id === contaId)?.nome ?? 'Este jogador')
   const nomeDaCampanha = campanhas.find((campanha) => campanha.id === campanhaId)?.nome ?? 'escolhida'
-  const imagens = pacote.midias.length
-  const contagem = [lista.length === 1 ? '1 verbete' : `${lista.length} verbetes`, ...(imagens === 0 ? [] : [imagens === 1 ? '1 imagem vai junto' : `${imagens} imagens vão junto`])].join(' · ')
 
   return (
     <div className="pr-jogador" data-gr-foco="">
@@ -130,7 +128,7 @@ function VistaDoJogador({ verbeteId, campanhaInicial }: { verbeteId: string; cam
               {quem} não vê nada da campanha {nomeDaCampanha} ainda.
             </p>
           ) : (
-            <p className="pr-quieto">{contagem}</p>
+            <p className="pr-quieto">{lista.length === 1 ? '1 verbete' : `${lista.length} verbetes`}</p>
           )}
           {lista.length > 0 && (
             <ul className="pr-ligacoes">

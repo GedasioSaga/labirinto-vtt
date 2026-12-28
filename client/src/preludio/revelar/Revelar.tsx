@@ -285,8 +285,8 @@ export function ControleDeRevelacao({
               <QuandoChega campanhaId={campanhaId} className="pr-revelar-pop__explica" />
               {acimaOculto !== null && <p className="pr-revelar-pop__explica pr-revelar-pop__espera">{acimaOculto}</p>}
               {soORetrato && (
-                <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" onClick={mostrarORestoDaForma}>
-                  Mostrar também o resumo e a galeria
+                <button type="button" className="gr-bt gr-bt--p gr-bt--latao pr-revelar-pop__extra" title={explica} onClick={mostrarORestoDaForma}>
+                  Mostrar também o resumo
                 </button>
               )}
               {para !== null && extra?.(para)}
