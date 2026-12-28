@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { pegarOPincelZona } from '../components/populacao/pegarOPincel'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { parede, porta } from '../lib/perigoPlanta.fixture'
@@ -7,6 +8,7 @@ import { comecarTraco, continuarTraco, type ModoDoPincelDaRua } from '../regras/
 import type { Casa } from '../regras/gas'
 import type { Agua, MapData, Wall } from '../types/map'
 import type { AreaDeGente } from '../types/mapa/vida'
+import { useFerramentaDaZona } from './ferramentaDaZona'
 import { useMapStore } from './mapStore'
 
 /**
@@ -82,6 +84,10 @@ describe('a gente na rua, na store do mapa', () => {
 
     riscar([0, 8], [39, 8], 8, 'apagar')
     expect(ruas().map((a) => a.id)).toEqual([patio?.id])
+    // Quem apagou e clica em "Pintar com esta zona" recebe o pincel, e não a borracha.
+    useFerramentaDaZona.getState().escolherModo('apagar')
+    pegarOPincelZona(ZONA)
+    expect(useFerramentaDaZona.getState()).toMatchObject({ modo: 'pintar', zonaId: ZONA })
     loja().undo()
     expect(casasDe(ruas()[0])).toHaveLength(casas.length)
     loja().undo()
