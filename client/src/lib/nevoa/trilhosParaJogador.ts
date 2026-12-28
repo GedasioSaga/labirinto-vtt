@@ -61,7 +61,7 @@ function pedacoAVista(linha: LinhaDoTrilho, escondidos: readonly Escondido[], gr
     const quantasFora = fora.filter(Boolean).length
     if (quantasFora < 2) return null
     let [a, b] = [fora.indexOf(true), fora.lastIndexOf(true)]
-    const volta = linha.fechada && inteira
+    const volta: boolean = linha.fechada && inteira
     if (volta) {
       // A volta não termina em lugar nenhum: só a que mora mais dentro que fora sai cortada.
       if (quantasFora * 2 >= fora.length) continue
