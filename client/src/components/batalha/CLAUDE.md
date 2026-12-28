@@ -19,7 +19,7 @@ As telas React da batalha, do mestre e do jogador. São 185 arquivos de código,
   - `doMenu/tipos.ts`: os tipos que o menu entrega às telas (`GolpeNaTela`, `DanoNaTela`, `BalaNaTela`, `OpcaoNaTela`, `CuraNaMira`).
   - `doMenu/tiposDaMira.ts`: os tipos da mira (`AlvoNaMira`, `GradeDaMira`, `MiraDoRecorte`, `AberturaDaMira`).
   - `doMenu/alvosDaMira.ts`: os alvos da mira (`alvoDaMira`, `alvosDoRecorte`, `curaNoAlvoDaMira` `:29`), quem vem marcado ao abrir, quem a área pega e o alcance na mira.
-  - `doMenu/anulaNaMira.ts` (28/12/2026): "Intangível: chega 0" na linha do alvo, pela conta do motor (`lib/batalha/anulaDosSelos.ts`). Fora da fachada: importe do arquivo. Só fala de condição que quem olha já vê; a passiva "Anula o dano" do NPC não aparece nela. A regra que mora numa técnica chega por `regraDaFicha` (`regras/batalha/regraDaFicha.ts`); sem como saber, a linha diz "pode mudar o dano", sem número.
+  - `doMenu/cortesNaMira.ts` (28/12/2026, B27 e B33): o que mexe no dano em cada alvo (a marca, a guarda, a condição, a forma, a raça, a passiva), na conta do golpe (`regras/batalha/cortesDoDano.ts`): "chega 30 − 20% Resiliente = 24", "Intangível: chega 0". Fora da fachada: importe do arquivo. A frase, com a divisão entre os marcados ("71 ÷ 3 = 23"), mora em `doMenu/contaDoGolpe.ts`, que a Mesa da batalha também usa. Na tela da jogadora, só o que ela já vê: a ficha do NPC não entra, e a regra que ela não pode ler (`regraDaFicha`) vira "pode mudar o dano", sem número.
   - `doMenu/ordemDaMira.ts`: a ordem da mira, as posições da tela e o "só se" na tela.
   - `doMenu/daVez.ts`: os pips da vez e `combateDoJogador`.
   - `doMenu/textos.ts`: `formatarNumero`, a ação, o custo, o tempo e `danoNaTela`.

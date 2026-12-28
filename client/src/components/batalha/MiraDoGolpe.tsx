@@ -44,6 +44,7 @@ import {
   type AlvoNaMira,
   type GolpeNaTela,
 } from './dadosDoMenu'
+import { divisaoDoGolpe } from './doMenu/contaDoGolpe'
 import { LADOS_COM_DIAGONAL, LADOS_DA_AREA, NOME_DO_LADO, textoDaAreaNaMira } from './ladosDaMira'
 import { alcanceDaMira, areaDaGrade, direcaoAoAbrirAMira, foraDaMira, formaOlhaParaUmLado, ladoDoPedidoDaMira, marcasDaAreaVirada, TEXTO_SEM_O_CENTRO, textoDoForaDoAlcance, todosQueSaemAoMandar } from './regraDaMira'
 import { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira, PerguntaDaMira } from './daMiraDoGolpe/pecasDaMira'
@@ -342,6 +343,9 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
   const escolhaAgora = useMemo(() => ({ marcados, direcao, ponto: golpe.area?.centro === 'ponto' ? ponto : null, centroId: golpe.area?.centro === 'alvo' ? centroId : null }), [marcados, direcao, ponto, centroId, golpe])
   const foraAgora = useMemo(() => foraDaMira(golpe, alvos, escolhaAgora, oportunidade), [golpe, alvos, escolhaAgora, oportunidade])
   const quantosFora = [...foraAgora.values()].filter((texto) => texto !== TEXTO_SEM_O_CENTRO).length
+  // B33: entre quantos o golpe se divide agora: o marcado fora da área não entra na conta, como no host.
+  const seDivide = divisaoDoGolpe(golpe)
+  const divisao = seDivide === undefined ? undefined : { ...seDivide, entre: marcados.length - (golpe.area === undefined ? 0 : quantosFora) }
 
   const lancar = (evento?: FormEvent, confirmouForaDoAlcance = false) => {
     evento?.preventDefault()
@@ -738,7 +742,7 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
         {golpe.reviver === true && !alvos.some((alvo) => caidoQueOReviverServe(golpe, alvo)) && (
           <p className="bt-mira__nota">{golpe.contraInimigos === true ? 'Nenhum inimigo caiu' : 'Ninguém do seu lado caiu'}: reviver só vale em quem está com 0 de vida.</p>
         )}
-        {golpe.divide !== undefined && <p className="bt-mira__nota">{textoDoDanoDividido(base, marcados.length - (golpe.area === undefined ? 0 : quantosFora), golpe.divide)}</p>}
+        {divisao !== undefined && <p className="bt-mira__nota">{textoDoDanoDividido(divisao.entre, divisao.teto)}</p>}
         {balas.length > 0 && (
           <fieldset className="bt-mira__balas">
             <legend>{golpe.tipo === 'habilidade' ? 'Bala · entra no "Dano da Bala" da técnica' : 'Bala · a conta do dano muda com ela'}</legend>
@@ -840,12 +844,13 @@ export function MiraDoGolpe({ golpe, soSeNoAlvo, carga, alvos: alvosDaMesa, alvo
                 soSeNoAlvo={soSeNoAlvo}
                 respostasDosRequisitos={respostasDosRequisitos}
                 carga={carga}
+                divisao={divisao}
                 comSurpresa={comSurpresa}
                 comPerfurante={comPerfurante}
                 perfuracao={perfuracao}
                 semDano={semDano}
                 fora={foraAgora.get(alvo.tokenId) ?? null}
-                selosDeQuemUsa={quemUsaNaLista?.nomesDosSelos}
+                quemUsa={quemUsaNaLista}
                 ajustesAbertos={ajustesAbertos}
                 pedindo={pedindo === alvo.tokenId}
                 confirmaOutroLado={confirmaOutroLado}

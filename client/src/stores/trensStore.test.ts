@@ -19,14 +19,14 @@ const { useMapStore } = await import('./mapStore')
 const { useVidaStore } = await import('./vidaStore')
 const { useBatalhaStore } = await import('./batalhaStore')
 const { TIQUE_DO_TREM_MS, useTrensStore, chaveDoTrem, guardarOsTrensDeAgora, quemVaiNoTrem } = await import('./trensStore')
-const { mudarTipoEBitola } = await import('./mudarOsTrilhos')
+const { apagarOTrecho, mudarTipoEBitola } = await import('./mudarOsTrilhos')
 const { useFerramentaDosTrilhos } = await import('./ferramentaDosTrilhos')
 const { useToastStore } = await import('./toastStore')
 const { buildPin, createEmptyMap } = await import('../lib/mapFactory')
 const { deserializeMap, serializeMap } = await import('../lib/mapFile')
 const { lugarDoTremNoMapa, tremDoMapa } = await import('../regras/ferrovia/naCena')
 const { lugarNoTrem } = await import('../regras/ferrovia/quemVai')
-const { linhaDoTrilho, maisPerto } = await import('../regras/ferrovia/linha')
+const { linhaDoTrilho, maisPerto, posDoS } = await import('../regras/ferrovia/linha')
 const { cortarTrecho, soOPedaco } = await import('../regras/ferrovia/trechos')
 
 const G = 50
@@ -403,6 +403,20 @@ describe('o relógio do trem', () => {
     for (let i = 0; i < 2; i += 1) expect.soft(mudarALinha((l) => [soOPedaco(l, lugar - 4, lugar + 4, G)])).toBe(false)
     expect.soft(mapa().trilhos).toBe(inteira)
     expect.soft(avisos('O trem não caberia mais')).toBe(1)
+
+    // Apagar o trecho debaixo do trem, com sobra de linha para ele em outro lugar: ele pularia para lá, e o Ctrl+Z o deixaria longe de quem ia nele.
+    abrir(patio([noVagao('bia')]))
+    const volta = mapa()
+    const [aVolta] = volta.trilhos ?? []
+    const debaixo = vivo().carros[1]
+    const daVolta = linhaDoTrilho(aVolta, G)
+    const noChao = maisPerto(daVolta, debaixo)?.s ?? 0
+    expect.soft(apagarOTrecho(aVolta, posDoS(daVolta, noChao - G), posDoS(daVolta, noChao + G)), 'debaixo do trem').toBe(false)
+    expect.soft(mapa().trilhos, 'debaixo do trem').toBe(volta.trilhos)
+    expect.soft(avisos('Há um trem em cima deste trecho')).toBe(1)
+    const doOutroLado = noChao + daVolta.total / 2
+    expect.soft(apagarOTrecho(aVolta, posDoS(daVolta, (doOutroLado - G) % daVolta.total), posDoS(daVolta, (doOutroLado + G) % daVolta.total)), 'do outro lado').toBe(true)
+    expect.soft(vagaoDe('bia'), 'do outro lado').toBe(1)
 
     // Nem apagar com o Selecionar, nem recortar, a linha emendada em que o resto do trem está: nada sai, e a escolha fica.
     const emendadas: Trilho[] = [

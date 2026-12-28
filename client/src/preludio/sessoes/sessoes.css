@@ -218,11 +218,12 @@
 .pr-hoje__novo { position: relative; margin-top: var(--lb-space-1); }
 .pr-hoje__novo .pr-campo__entrada { width: 100%; }
 .pr-hoje__achados {
-  position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 260px; overflow-y: auto;
-  list-style: none; margin: 0; padding: 4px; border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md);
+  position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; padding: 4px; border: 1px solid var(--lb-gr-filete-forte); border-radius: var(--lb-radius-md);
   background: var(--lb-gr-cartao-alto); box-shadow: var(--lb-shadow-float);
   transform-origin: top center;
 }
+/* A última linha fica cortada: é o que mostra que a lista rola. */
+.pr-hoje__achados-lista { max-height: 240px; overflow-y: auto; list-style: none; margin: 0; padding: 0; }
 .pr-hoje__achado { display: flex; justify-content: space-between; gap: var(--lb-space-2); padding: 6px var(--lb-space-2); border-radius: var(--lb-radius-sm); cursor: pointer; }
 .pr-hoje__achado[aria-selected='true'] { background: var(--lb-gr-hover); }
 .pr-hoje__achado-tipo { flex: none; font-size: var(--lb-font-size-xs); color: var(--lb-color-parchment-faint); }

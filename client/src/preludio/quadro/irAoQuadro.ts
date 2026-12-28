@@ -22,13 +22,14 @@ export function abrirVerbeteDoQuadro(verbete: Verbete): void {
 
 /**
  * Abre o quadro citado naquele ponto: o da sessão, na aba Quadro dela; os outros,
- * em Quadros. O que já está na tela só leva a câmera: o lugar seria o mesmo, e
- * pedir a mesma forma pela segunda vez não faria nada.
+ * em Quadros. O que já está na tela só leva a câmera, ao ponto ou ao quadro
+ * inteiro: o lugar seria o mesmo, e pedir de novo não faria nada.
  */
 export function abrirCitacao(alvo: AlvoDaCitacao): void {
   const naTela = quadroAberto()
-  if (alvo.formaId !== null && naTela?.id === alvo.quadroId) {
-    naTela.irAoCartao(alvo.formaId)
+  if (naTela?.id === alvo.quadroId) {
+    if (alvo.formaId === null) naTela.verTudo()
+    else naTela.irAoCartao(alvo.formaId)
     return
   }
   const { verbetes, ir } = usePreludio.getState()

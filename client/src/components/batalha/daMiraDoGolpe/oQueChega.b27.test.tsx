@@ -122,7 +122,7 @@ describe('B27: a mira da jogadora promete só o que o golpe faz', () => {
     expect(linhaDe('tok_brakka')).toBe(`chega ${DANO}`)
 
     // Com a exceção do Haki, a arma com balas e a Mão nua dizem 0 como o motor: nenhuma das duas tem o que perguntar.
-    const comHaki = alvosDaJogadora([]).map((alvo) => (alvo.tokenId === 'tok_brakka' ? { ...alvo, selosQueAnulam: [INTANGIVEL_COM_HAKI] } : alvo))
+    const comHaki = alvosDaJogadora([]).map((alvo) => (alvo.tokenId === 'tok_brakka' ? { ...alvo, selosDoDano: [INTANGIVEL_COM_HAKI] } : alvo))
     const ataques = golpesDeAtaque(vincentArmado(), SISTEMA_ONE_PIECE, undefined, null)
     const linhas = ataques.map((ataque) => {
       mirarNoBrakka(ataque, comHaki)

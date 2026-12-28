@@ -7,6 +7,8 @@ import { temTremSoNasLigadas } from '../regras/ferrovia/acompanhar'
 import { comCurvasAbertas } from '../regras/ferrovia/ajuste'
 import { comPontasLigadas, linhasLigadas } from '../regras/ferrovia/malha'
 import { raioPedidoNaLinha } from '../regras/ferrovia/raio'
+import { cortarTrecho } from '../regras/ferrovia/trechos'
+import { temTremNoTrecho } from '../regras/ferrovia/tremNoTrecho'
 import type { RegionPoint, TipoDoTrilho, Trilho } from '../types/map'
 import { useFerramentaDosTrilhos } from './ferramentaDosTrilhos'
 import { useMapStore } from './mapStore'
@@ -22,6 +24,18 @@ export function trocarOsTrilhos(trocar: (trilhos: readonly Trilho[]) => Trilho[]
 export function apagarOTrilho(id: string): void {
   guardarOsTrensDeAgora()
   useMapStore.getState().apagarTrilho(id)
+}
+
+/** Tira o pedaço de `posA` a `posB`. Debaixo de um trem é recusado, com aviso; apagar a linha inteira leva o trem junto, no mesmo Ctrl+Z. */
+export function apagarOTrecho(trilho: Trilho, posA: number, posB: number): boolean {
+  guardarOsTrensDeAgora()
+  const { map, trocarTrilhos } = useMapStore.getState()
+  const sobras = cortarTrecho(trilho, posA, posB, map.grid, () => crypto.randomUUID())
+  if (sobras.length > 0 && temTremNoTrecho(map, trilho, posA, posB)) {
+    useToastStore.getState().push('info', 'Há um trem em cima deste trecho. Mude o trem de lugar antes.', undefined, { chave: 'trem-no-trecho' })
+    return false
+  }
+  return trocarTrilhos((trilhos) => trilhos.flatMap((t) => (t.id === trilho.id ? sobras : [t])))
 }
 
 /**
