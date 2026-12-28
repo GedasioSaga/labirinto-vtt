@@ -1,4 +1,5 @@
 import type { LinhaNaTela } from './dadosDaFaixa'
+import { VidasDaLinha } from './VidasDaLinha'
 import './batalha.css'
 
 /**
@@ -37,6 +38,7 @@ export function RegistroDaBatalha({ linhas, onDesfazer, pendentes = NENHUMA_PEND
                 R{linha.rodada} · {linha.autor}
               </span>{' '}
               <span className="bt-registro__texto">{linha.texto}</span>
+              {linha.vidas !== undefined && <VidasDaLinha vidas={linha.vidas} />}
               {desfeita && <span className="bt-registro__quem">desfeito por {linha.desfeitaPor}</span>}
             </span>
             {!desfeita && linha.podeDesfazer && (

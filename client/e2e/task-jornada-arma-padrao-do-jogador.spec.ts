@@ -260,7 +260,7 @@ async function ateAVezDela(mestre: Page, menuDela: Locator): Promise<void> {
 
 /** A borda direita da caixa fica à esquerda da borda esquerda do Registro aberto (o mesmo da jornada L2). */
 async function longeDoRegistro(page: Page, caixa: Locator, oQue: string): Promise<void> {
-  const caixaDoRegistro = page.locator('.bt-faixa__registro')
+  const caixaDoRegistro = page.locator('.bt-registro-fixo')
   await expect(caixaDoRegistro).toBeVisible()
   await expect
     .configure({ soft: true })

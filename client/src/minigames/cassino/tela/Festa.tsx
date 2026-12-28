@@ -39,12 +39,14 @@ interface FestaProps {
   premio: number
   /** O nome do item do Acervo que saiu junto. */
   item?: string
+  /** No lugar de "Bom prêmio": no bingo a placa diz o que ela gritou. */
+  titulo?: string
   forcas: ForcasDaFesta
   calmo: boolean
   raiz: RefObject<HTMLElement | null>
 }
 
-export function Festa({ medidas, festa, premio, item, forcas, calmo, raiz }: FestaProps): JSX.Element | null {
+export function Festa({ medidas, festa, premio, item, titulo, forcas, calmo, raiz }: FestaProps): JSX.Element | null {
   const { tamanho, fase, vez } = festa
   const clarao = useRef<HTMLDivElement>(null)
   const estourou = useRef(0)
@@ -69,7 +71,7 @@ export function Festa({ medidas, festa, premio, item, forcas, calmo, raiz }: Fes
       {festejando(festa) && TITULO[tamanho] !== undefined && (
         <div className="cas-frente" aria-hidden="true">
           <div>
-            <Placa key={vez} medidas={medidas} festa={festa} premio={premio} calmo={calmo} {...(item === undefined ? {} : { item })} />
+            <Placa key={vez} medidas={medidas} festa={festa} premio={premio} calmo={calmo} {...(item === undefined ? {} : { item })} {...(titulo === undefined ? {} : { titulo })} />
           </div>
         </div>
       )}
@@ -77,14 +79,18 @@ export function Festa({ medidas, festa, premio, item, forcas, calmo, raiz }: Fes
   )
 }
 
-/** O valor, grande: sobe com o som, dá um salto quando chega, e sai com a festa. */
-function Placa({ medidas, festa, premio, item, calmo }: Pick<FestaProps, 'medidas' | 'festa' | 'premio' | 'item' | 'calmo'>): JSX.Element {
+/** O valor, grande: sobe com o som, dá um salto quando chega, e sai com a festa. Quem ganhou de graça lê só o título. */
+function Placa({ medidas, festa, premio, item, titulo, calmo }: Pick<FestaProps, 'medidas' | 'festa' | 'premio' | 'item' | 'titulo' | 'calmo'>): JSX.Element {
   const { tamanho, fase, contagemMs } = festa
   const placa = useRef<HTMLDivElement>(null)
   const valor = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     const no = valor.current
-    if (no === null) return undefined
+    const saiDepois = (): Animation | undefined => placa.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: PLACA_SAI_MS, delay: duracaoDaFesta(tamanho, 0) - PLACA_SAI_MS, fill: 'forwards' })
+    if (no === null) {
+      const saida = fase === 'fecho' ? saiDepois() : undefined
+      return () => saida?.cancel()
+    }
     if (fase === 'contando') {
       let comeco = 0
       no.textContent = '+0'
@@ -100,16 +106,16 @@ function Placa({ medidas, festa, premio, item, calmo }: Pick<FestaProps, 'medida
     no.textContent = `+${numero(premio)}`
     no.style.transform = 'none'
     if (!calmo) no.animate([{ transform: 'scale(1)' }, { transform: `scale(${tamanho === 'grande' ? 1.2 : 1.1})`, offset: 0.28 }, { transform: 'scale(1)' }], { duration: 460, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
-    const saida = placa.current?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: PLACA_SAI_MS, delay: duracaoDaFesta(tamanho, 0) - PLACA_SAI_MS, fill: 'forwards' })
+    const saida = saiDepois()
     return () => saida?.cancel()
   }, [calmo, contagemMs, fase, premio, tamanho])
   // Sobre o meio dos rolos, que não é o meio do desenho. O prêmio menor não os tapa: a placa dele fica na bandeja, de onde as fichas saem.
   const { vidro, bandeja } = medidas
   return (
     <div className={`cas-placa ${tamanho}`} ref={placa} style={{ left: `${((vidro.x + vidro.w / 2) / LARGURA) * 100}%`, ...(tamanho === 'bom' ? { top: `${(bandeja.y / ALTURA) * 100}%` } : {}) }}>
-      <strong>{TITULO[tamanho]}</strong>
-      <span className="cas-placa__valor" ref={valor} />
-      <span className="cas-placa__fichas">{premio === 1 ? 'ficha' : 'fichas'}{item !== undefined && ` e ${item} na mochila`}</span>
+      <strong>{titulo ?? TITULO[tamanho]}</strong>
+      {premio > 0 && <span className="cas-placa__valor" ref={valor} />}
+      {premio > 0 && <span className="cas-placa__fichas">{premio === 1 ? 'ficha' : 'fichas'}{item !== undefined && ` e ${item} na mochila`}</span>}
     </div>
   )
 }

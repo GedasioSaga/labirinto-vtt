@@ -1,7 +1,7 @@
 /**
  * A GENTE DA ZONA, os limites (Cidade viva, parte 6, fatia b; plano `docs/planos/cidade-viva/PARTE-6-POPULACAO-COMANDA-TUDO.md`).
  *
- * Os campos que a zona troca nas salas dela (`Zona.lotacao`, `ligada`, `senta`, `susto` e `balanco`, em
+ * Os campos que a zona troca nas salas dela (`Zona.lotacao`, `ligada`, `senta`, `susto`, `balanco` e `passagem`, em
  * `types/populacao.ts`) presos nas MESMAS faixas da área de gente (as do `lerArea` de `lib/doMapFile/vidaDoArquivo.ts`).
  * Uma conta só para a store (`stores/aventura/fatiaDaPopulacao.ts`, o que o mestre muda na aba) e para o leitor
  * (`leitor.ts`, o que volta do disco): o que a store grava volta igual.
@@ -10,6 +10,8 @@
  */
 
 import {
+  PASSAGEM_DA_GENTE_PADRAO,
+  type PassagemDaGente,
   PORCENTAGEM_MAXIMA_DA_HORA,
   SENTA_DA_GENTE_PADRAO,
   type SentaDaGente,
@@ -49,6 +51,11 @@ export function sentaPreso(senta: SentaDaGente): SentaDaGente {
 /** O susto: a volta entre `VOLTA_MINIMA_DO_SUSTO` e `VOLTA_MAXIMA_DO_SUSTO` segundos. */
 export function sustoPreso(susto: SustoDaGente): SustoDaGente {
   return { ligado: susto.ligado, volta: entre(susto.volta, VOLTA_MINIMA_DO_SUSTO, VOLTA_MAXIMA_DO_SUSTO, SUSTO_DA_GENTE_PADRAO.volta) }
+}
+
+/** O vai e vem na rua: a chance de 0 a 100. */
+export function passagemPresa(passagem: PassagemDaGente): PassagemDaGente {
+  return { ligada: passagem.ligada, chance: entre(passagem.chance, 0, PORCENTAGEM_MAXIMA_DA_HORA, PASSAGEM_DA_GENTE_PADRAO.chance) }
 }
 
 /** O balanço: a força entre `FORCA_MINIMA_DO_BALANCO` e `FORCA_MAXIMA_DO_BALANCO`. */

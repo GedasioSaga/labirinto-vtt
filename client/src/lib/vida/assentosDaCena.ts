@@ -1,6 +1,7 @@
 import type { MapData, Prop } from '../../types/map'
 import { type AjusteDosAssentos, type Assento, assentosDaSala } from '../../regras/vida/assentos'
 import { type AlcanceDaSala, alcanceDaSalaPorId, seAlcancam } from '../../regras/vida/alcanceDaSala'
+import { areaDaRua, type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { contextoDeCamadas } from '../camadas/consulta'
 import type { Ponto } from './tipos'
 
@@ -33,6 +34,8 @@ interface Guardado {
   readonly chave: ChaveDaCena
   /** `<sala>|<corpo>` → os assentos. */
   readonly porSala: Map<string, readonly Assento[]>
+  /** Os da rua pintada, com a rua para que foram feitos: a pintura muda sem mudar nenhum dos arrays da chave. */
+  readonly porRua: Map<string, { readonly rua: RuaViva; readonly assentos: readonly Assento[] }>
   /** `<sala>` → o alcance para o corpo do figurante (`null` = a sala não existe). */
   readonly alcances: Map<string, AlcanceDaSala | null>
 }
@@ -82,12 +85,16 @@ export function assentosDaCena(map: MapData, salaId: string, corpoCasas?: number
   const nome = `${salaId}|${corpoCasas ?? ''}`
   const pronto = guardado.porSala.get(nome)
   if (pronto !== undefined) return pronto
+  const rua = ruaViva(map, salaId)
+  const daRua = guardado.porRua.get(nome)
+  if (rua !== null && daRua !== undefined && daRua.rua.alcance === rua.alcance) return daRua.assentos
   const ajuste: Partial<AjusteDosAssentos> | undefined = corpoCasas === undefined ? undefined : { corpoCasas }
   // O corpo do figurante divide a busca com o passo da gente; o corpo da ficha faz a dele.
   const busca = corpoCasas === undefined ? (alcanceDaCena(map, salaId) ?? undefined) : undefined
   const aMostra = objetosAMostra(map)
   const assentos = assentosDaSala(map, salaId, ajuste, busca).filter((a) => aMostra.has(a.objeto))
-  guardado.porSala.set(nome, assentos)
+  if (rua === null) guardado.porSala.set(nome, assentos)
+  else guardado.porRua.set(nome, { rua, assentos })
   return assentos
 }
 
@@ -96,7 +103,7 @@ function guardadoDa(map: MapData): Guardado {
   const chave = chaveDe(map)
   const guardado = porObjetos.get(map.props)
   if (guardado !== undefined && mesmaChave(guardado.chave, chave)) return guardado
-  const novo: Guardado = { chave, porSala: new Map(), alcances: new Map() }
+  const novo: Guardado = { chave, porSala: new Map(), porRua: new Map(), alcances: new Map() }
   porObjetos.set(map.props, novo)
   return novo
 }
@@ -110,7 +117,8 @@ export function alcanceDaCena(map: MapData, salaId: string): AlcanceDaSala | nul
   const pronto = guardado.alcances.get(salaId)
   if (pronto !== undefined) return pronto
   const alcance = alcanceDaSalaPorId(map, salaId)
-  guardado.alcances.set(salaId, alcance)
+  // A rua guarda a busca dela com a pintura; aqui ela ficaria velha na próxima pincelada.
+  if (areaDaRua(map, salaId) === null) guardado.alcances.set(salaId, alcance)
   return alcance
 }
 

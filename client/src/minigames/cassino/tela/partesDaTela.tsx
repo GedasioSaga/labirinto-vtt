@@ -7,7 +7,7 @@ import type { SomDaMaquina } from './audio'
 import { Balcao } from './Balcao'
 import type { AcoesDoCassino } from './CassinoOverlay'
 
-/** O que toda peça do cassino tem na tela: o topo, o convite, as fichas, a aposta e a gaveta do balcão (`CassinoOverlay`, `KenoNaMesa`). */
+/** O que toda peça do cassino tem na tela: o topo, o convite, as fichas, a aposta e a gaveta do balcão (`CassinoOverlay`, `KenoNaMesa`, `BingoNaMesa`). */
 
 export const CAIU = 'A conexão caiu. Nada se perde: suas fichas estão guardadas.'
 /** Na batalha, quanto o resultado fica na tela antes de a peça sair da frente. */
@@ -103,6 +103,7 @@ export function Topo({ convite, preferencias, aoSair }: TopoProps): JSX.Element 
       <div className="cas-topo__nome">
         <h1>{convite.npc}</h1>
         {convite.fala !== '' && <p>{convite.fala}</p>}
+        {convite.deGraca === true && <p className="cas-topo__graca">De graça</p>}
       </div>
       {preferencias !== undefined && convite.som > 0 && <button type="button" className="cas-pequeno" aria-pressed={preferencias.comSom} onClick={() => preferencias.setComSom(!preferencias.comSom)}>{preferencias.comSom ? 'Som ligado' : 'Som desligado'}</button>}
       {preferencias !== undefined && convite.festa > 0 && <button type="button" className="cas-pequeno" aria-pressed={preferencias.comFesta} onClick={() => preferencias.setComFesta(!preferencias.comFesta)}>{preferencias.comFesta ? 'Festa ligada' : 'Festa desligada'}</button>}
@@ -130,7 +131,7 @@ export function Convite({ convite, conta, titulo, nome, entrar, acoes, children 
       <div className="cas-convite__peca" data-peca={convite.peca} inert aria-hidden="true">{children}</div>
       <div className="cas-convite__texto">
         <h2>{titulo}</h2>
-        <p>{nome === '' ? '' : `${nome}. `}{conta.modo === 'mentira' ? 'As fichas são de mentira.' : `1 moeda vale ${numero(conta.cotacao)} fichas.`}</p>
+        <p>{nome === '' ? '' : `${nome}. `}{convite.deGraca === true ? 'É de graça: não vale ficha.' : conta.modo === 'mentira' ? 'As fichas são de mentira.' : `1 moeda vale ${numero(conta.cotacao)} fichas.`}</p>
         <div className="cas-convite__botoes">
           <button type="button" className="cas-acao forte" autoFocus onClick={() => acoes.entrarNoCassino()}>{entrar}</button>
           <button type="button" className="cas-acao" onClick={() => acoes.fecharCassino()}>Agora não</button>

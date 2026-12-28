@@ -1,6 +1,7 @@
 import { ehJogoDoRegistro, padraoDoJogo, type MinigamesPorJogo } from '../../minigames/registro'
 import type { JogoDoMinigame, MinigameDoPino } from '../../minigames/tipos'
 import { APOSTAS_MINIMAS, cassinoDaPeca, FORCA_CHEIA, MINIGAME_CASSINO_PADRAO, type MinigameCassino } from '../../minigames/cassino/tipos'
+import { lerOpcoesDoBingo } from '../../regras/cassino/bingo/opcoes'
 import { lerPartesDaFesta } from '../../regras/cassino/festa'
 import { PECAS_DO_CASSINO } from '../../regras/cassino/maquinas'
 import { NIVEIS_DO_CASSINO } from '../../regras/cassino/niveis'
@@ -204,6 +205,7 @@ function lerCassinoDoArquivo(valor: object): MinigameCassino {
   const padrao = cassinoDaPeca(peca)
   const premioItemId = campoDoArquivo(valor, 'premioItemId')
   const partes = lerPartesDaFesta(campoDoArquivo(valor, 'partes'))
+  const bingo = peca === 'bingo' ? lerOpcoesDoBingo(campoDoArquivo(valor, 'bingo')) : undefined
   const forca = (campo: 'som' | 'festa') => {
     const lida = campoDoArquivo(valor, campo)
     return typeof lida === 'number' && Number.isInteger(lida) && lida >= 0 && lida < FORCA_CHEIA ? { [campo]: lida } : {}
@@ -219,6 +221,7 @@ function lerCassinoDoArquivo(valor: object): MinigameCassino {
     ...forca('som'),
     ...forca('festa'),
     ...(partes === undefined ? {} : { partes }),
+    ...(bingo === undefined ? {} : { bingo }),
   }
 }
 

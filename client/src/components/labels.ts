@@ -140,7 +140,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   gas:
     'Pinte o gás no chão com o pincel (o tamanho e a cor no painel). Quando a ficha de um jogador entra no gás, a Caixa pergunta: dano, condição ou nada. Segure Alt, ou escolha Apagar no painel, para tirar o gás; Ctrl+Z desfaz a pincelada.',
   zona:
-    'Escolha a zona no painel (as zonas nascem na aba População do Livro) e clique ou arraste sobre as salas: a sala com gente passa a seguir a zona, o que fazem, a % por hora e a roupa; a sala vazia ganha a gente da zona. Ctrl+Z desfaz a pincelada inteira.',
+    'Escolha a zona no painel (as zonas nascem na aba População do Livro). Fora das salas, pinte a rua, a praça ou o cais: a gente da zona anda ali. Sobre as salas, clique ou arraste: a sala com gente passa a seguir a zona e a vazia ganha a gente dela. Segure Alt, ou escolha Apagar no painel, para tirar; Ctrl+Z desfaz a pincelada inteira.',
   conjunto:
     'Escolha no painel um conjunto que você salvou: o clique põe um; segure e arraste para pôr vários. Segure Alt para soltar fora da grade. Ctrl+Z desfaz a pincelada inteira.',
   // O painel da Poça (`PocaControls.tsx`) mostra esta mesma dica: um texto só, aqui.
@@ -212,7 +212,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   agua: 'Trace a água ou a lava; clique nela para mexer.',
   poca: 'Clique para pôr uma poça; arraste para abrir o raio.',
   gas: 'Pinte o gás; Alt apaga.',
-  zona: 'Clique ou arraste sobre as salas com gente.',
+  zona: 'Pinte a rua ou as salas; Alt apaga.',
   conjunto: 'Clique para pôr o conjunto; arraste para pôr vários.',
   carimbos: 'Clique para soltar; arraste para espalhar.',
   pin: 'Clique no mapa para fincar o pino.',

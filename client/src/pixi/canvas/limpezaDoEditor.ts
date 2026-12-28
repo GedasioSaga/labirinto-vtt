@@ -19,7 +19,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     fantasmaRenderer, fogos, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
-    avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
+    avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, prediosNoEditor, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
     soltarImpactoDasFichas, sonsDosObjetos, fundoDaCena, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
@@ -34,7 +34,8 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     unsubscribeVistaDosMoveis, unsubscribeSombras, wallsGraphics, zoomDaRoda } = cena
   const { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
-    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho } = ligado
+    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho,
+    unsubscribeRascunhoDaZona } = ligado
   app.ticker.remove(tickSignals)
   app.ticker.remove(tickDestinations)
   app.ticker.remove(tickLaser)
@@ -87,6 +88,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeTelhados()
   unsubscribeParedesTortas()
   unsubscribeParedesTortasDoMapa()
+  prediosNoEditor.destruir()
   telhadosRenderer.destruir()
   unsubscribePontoAberto()
   unsubscribeTokens()
@@ -115,6 +117,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeFloorShape()
   unsubscribeCenaDoRascunho()
   unsubscribePisoDoRascunho()
+  unsubscribeRascunhoDaZona()
   desligarSinalDeGesto()
   // Os nós criados pela pilha soltam os renderers deles (portas, móveis, luzes).
   pilha.destruir()

@@ -1,13 +1,16 @@
-/** O que o cassino lembra neste aparelho: o som e a festa, ligados ou não. Sem armazenamento (aba privada), vale o padrão. */
+/** O que o cassino lembra neste aparelho: o som, a festa e a marca automática do bingo. Sem armazenamento (aba privada), vale o padrão. */
 import { useCallback, useState } from 'react'
 
-const CHAVE = { som: 'labirinto.cassino.som', festa: 'labirinto.cassino.festa' } as const
+const CHAVE = { som: 'labirinto.cassino.som', festa: 'labirinto.cassino.festa', marcarSozinho: 'labirinto.cassino.bingo.marcarSozinho' } as const
+/** De fábrica no bingo quem marca é o dedo: é essa a graça. */
+const PADRAO: Readonly<Record<keyof typeof CHAVE, boolean>> = { som: true, festa: true, marcarSozinho: false }
 
 function ler(qual: keyof typeof CHAVE): boolean {
   try {
-    return window.localStorage.getItem(CHAVE[qual]) !== 'nao'
+    const guardado = window.localStorage.getItem(CHAVE[qual])
+    return guardado === null ? PADRAO[qual] : guardado !== 'nao'
   } catch {
-    return true
+    return PADRAO[qual]
   }
 }
 

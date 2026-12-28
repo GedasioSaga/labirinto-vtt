@@ -302,6 +302,14 @@ export interface MudancasDaVez {
   lembretesDaMarca?: readonly LembreteDaMarca[]
 }
 
+/**
+ * O que escreveu a linha, quando não foi um gesto de `autor`. Só o Desfazer lê (`regras/batalha/desfazerAUltima.ts`).
+ * - `sozinha`: a aura, a zona sem teste e o par do agarrão, que se acertam a cada gravação da cena. Desfazer a linha não
+ *   adianta (a gravação seguinte a escreve de novo): ela volta quando volta o que a causou.
+ * - `jogador`: o mestre assina, mas foi a jogada de um jogador que a causou (o tiro de canhão, a armadilha em que ele pisou).
+ */
+export type CausaDaLinha = 'sozinha' | 'jogador'
+
 export interface LinhaDoRegistro {
   id: string
   /** Sobe de 1 em 1 na batalha: a ordem das linhas, mesmo com o relógio igual. */
@@ -310,6 +318,8 @@ export interface LinhaDoRegistro {
   quando: number
   rodada: number
   autor: AutorDaAcao
+  /** Ausente = um gesto de `autor` (e toda linha de batalha guardada de antes). Não sai a jogador: o recorte escolhe os campos. */
+  causa?: CausaDaLinha
   tipo: TipoDaLinha
   /** Montado com nomes, no máximo `REGISTRO_TEXTO_MAX`. O do mestre pode ter número de NPC: nunca sai a jogador sem passar pelo recorte. */
   texto: string
@@ -318,6 +328,15 @@ export interface LinhaDoRegistro {
   reversao: Reversao
   /** Desfeita: o nome de quem desfez ("Mestre" ou o do jogador) e quando. */
   desfeita?: { por: string; quando: number }
+}
+
+/** O HP (ou o Escudo) de uma ficha antes e depois da linha, com o nome que quem olha dá a ela (`regras/batalha/vidasNoRegistro.ts`). */
+export interface VidaNaLinha {
+  nome: string
+  /** "HP" ou "Escudo", como o sistema o chama. */
+  rotulo: string
+  de: number
+  para: number
 }
 
 /** A linha como o jogador a recebe: sem reversão, sem ids de quem ele não vê. Desfazer só vale com `podeDesfazer`. */
@@ -329,4 +348,6 @@ export interface LinhaParaJogador {
   texto: string
   desfeita?: { por: string }
   podeDesfazer: boolean
+  /** O HP e o Escudo antes e depois, só da ficha dele e de aliado que não é NPC. Ausente = nada a mostrar (ou o host de antes). */
+  vidas?: VidaNaLinha[]
 }

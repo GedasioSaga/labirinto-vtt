@@ -9,7 +9,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { Acoes, Botao } from '../grimorio/Botao'
 import { Dialogo } from '../grimorio/Dialogo'
 import { BibliotecaDeRegrasDialog } from './BibliotecaDeRegrasDialog'
-import { faixaDoMestre, linhasDoMestre } from './dadosDaFaixa'
+import { faixaDoMestre, leitorDoMestre, linhasDoMestre } from './dadosDaFaixa'
 import { EquipesDialog } from './EquipesDialog'
 import { EscolhaDaRegra, confirmarRascunho, rascunhoDe, type RascunhoDaRegra } from './EscolhaDaRegra'
 import { IncluirNaBatalha } from './IncluirNaBatalha'
@@ -58,7 +58,7 @@ export function PainelDoMestre({ sceneKey, comAMesa = false }: PainelDoMestrePro
 
   const turnos = cena?.turnos
   const dados = useMemo(() => (turnos === undefined ? null : faixaDoMestre({ turnos, fichas, personagens, equipes, sistema, registro: cena?.registro })), [turnos, fichas, personagens, equipes, sistema, cena?.registro])
-  const registro = useMemo(() => (cena === undefined ? [] : linhasDoMestre(cena.registro)), [cena])
+  const registro = useMemo(() => (cena === undefined || dados === null ? [] : linhasDoMestre(cena.registro, leitorDoMestre(dados.cartas, personagens, sistema))), [cena, dados, personagens, sistema])
   // Conserto das fichas F1 (bug 7): passa SÓ a vez mostrada; o duplo clique e o clique junto com o do jogador não pulam ninguém.
   const passarAVez = usePassarVezDoMestre(sceneKey, turnos)
   // Conserto de 19/11 (auditoria da mesa): o Passar a vez daqui também espera a reação e o contra-ataque, com o motivo.

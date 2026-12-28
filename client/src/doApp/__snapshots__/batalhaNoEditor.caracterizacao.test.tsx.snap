@@ -15,6 +15,7 @@ exports[`App: a batalha na cena aberta > ligar põe a faixa e o Judge no centro 
   "ligada": {
     "faixas": [
       "bt-faixa",
+      "bt-registro-fixo",
     ],
     "judge": {
       "x": 325,

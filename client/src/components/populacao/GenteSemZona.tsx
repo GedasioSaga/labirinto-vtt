@@ -6,6 +6,7 @@
  */
 import { useId } from 'react'
 import { zonaDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
+import { nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Cidade } from '../../types/populacao'
@@ -22,7 +23,7 @@ export function GenteSemZona({ cidade }: { cidade: Cidade }) {
   const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
   const semZona = (gente ?? []).filter((a) => zonaDaArea(a, zonas) === null)
   if (semZona.length === 0) return null
-  const salas = semZona.map((a) => ({ area: a, nome: regions.find((r) => r.id === a.sala)?.room?.name?.trim() || R.SALA_SEM_NOME, quantidade: a.quantidade }))
+  const salas = semZona.map((a) => ({ area: a, nome: nomeDoLugar({ gente, regions }, a.sala) || R.SALA_SEM_NOME, quantidade: a.quantidade }))
   return (
     <FichaDaPagina id="pop-sem-zona" titulo={R.GENTE_SEM_ZONA} icone="grupo" padrao resumo={R.quantos(salas.length, 'sala', 'salas')}>
       <p className="pop-vazio">{R.resumoSemZona(salas)}</p>

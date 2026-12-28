@@ -40,6 +40,8 @@ export type { BolhaAoVivo, BolhaConviteResultado, BolhaParticipanteNoMestre } fr
 export type { BolhaResultado, BolhaStatus } from '../net/protocoloDaBolha'
 export type { DancaAoVivo, DancaConviteResultado, DancaParticipanteNoMestre } from '../net/dancaNoHost'
 export type { CassinoAoVivo } from '../net/cassinoNoHost'
+export type { BingoAoVivo } from '../net/bingoNoHost'
+export type { ComandoNoBingo } from '../net/sessao/bingoNaSessao'
 export type { FogoAoVivo, FogoConviteResultado, FogoParticipanteNoMestre } from '../net/fogoNoHost'
 export type { FogoResumoDoPlacar, FogoStatus } from '../net/protocoloDoFogo'
 export type { PescaAoVivo, PescaConviteResultado, PescaFase, PescaParticipanteNoMestre } from '../net/pescaNoHost'

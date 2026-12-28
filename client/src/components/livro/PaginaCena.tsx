@@ -24,6 +24,7 @@ import { GolpesDaCena } from '../batalha/GolpesDaCena'
 import { BordasDoMapaControls } from '../bordas/BordasDoMapaControls'
 import { FundoParaJogadores } from '../importarMapa/FundoParaJogadores'
 import { CoberturasDaCena } from './CoberturasDaCena'
+import { PrediosDaCena } from '../predio/PrediosDaCena'
 import { CorpoNaTelaDaCena } from './CorpoNaTelaDaCena'
 import { EfeitosNasFichasDaCena } from './EfeitosNasFichasDaCena'
 import { FichasDaCena } from './FichasDaCena'
@@ -118,6 +119,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, ter
       <SombrasDaCena />
       <BordasDoMapaControls />
       <CoberturasDaCena />
+      {/* PRÉDIO POR FORA (27/12/2026): só na cena que tem um. */}
+      <PrediosDaCena />
       <div className="lb-zona gr-paginas">
         <Fichas>
           {objetos}
