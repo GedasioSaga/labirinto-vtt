@@ -4,7 +4,7 @@ import type { HostSession, HostSessionOptions } from './contratoDaSessao'
 import type { CenarioLidoMessage } from './protocol'
 import type { MapData } from '../types/map'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
-import { periodoDaCena } from '../lib/periodo'
+import { horaDaLoja } from '../regras/populacao/loja/balcao'
 import { type LoanTerms } from '../lib/tokenLoan'
 import { pisoDoJogador, type SceneAlarm } from '../lib/fogFilter'
 import { type HostDiceRoll } from '../lib/dice'
@@ -541,7 +541,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
     barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista, itemParaElas,
-    periodoAqui: (map) => periodoDaCena(map, sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
+    periodoAqui: () => horaDaLoja(sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
   })
   porJogador.registrar('jogador', memoriaDoBalcao.ultimoPedido)
   porJogador.registrar('jogador', memoriaDoBalcao.atendidos)
