@@ -11,6 +11,7 @@ import type { AlquimiaMotivoDaRecusa, AlquimiaPlayerMessage } from '../protocolo
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // A MESA DE ALQUIMIA NA SESSÃO: quem pede, se alcança a mesa e o que sai da mochila. A bancada de cada um, com o preparo e o
 // frasco já entregue, é do `alquimiaNoHost`; aqui só se confere o mundo, de novo a cada passo: na hora de abrir, de começar e de
@@ -39,7 +40,7 @@ export function criarAlquimiaNaSessao(ctx: ContextoDosMinijogos): (clientId: str
     // "Quem vê" entra no recorte: a mesa que não chega a este jogador não se usa.
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return 'indisponivel'
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const pelosObjetos = alcancePeloObjeto(view.map)
     const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && alcancaPino(t, pin, map.grid, pelosObjetos))
     if (encostadas.length === 0) return 'longe'

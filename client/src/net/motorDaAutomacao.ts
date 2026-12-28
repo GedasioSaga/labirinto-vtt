@@ -39,6 +39,7 @@ import type { MapData } from '../types/map'
 import type { ToqueDaAutomacao } from './hostSession'
 import type { AutomacaoFeita, AvisoDaAutomacao, PreviaDaAutomacao, RodadaDaAutomacao, SomDoAviso } from './ponte/automacaoNaPonte'
 import type { PedidoDeEco } from './ponte/ecoNaPonte'
+import { semQuemVaiNoTunel } from '../regras/ferrovia/naCena'
 
 /** Onde o acionável está: a cena aberta (`sceneId` ausente) ou uma de fundo já carregada. */
 export interface OndeAcionar {
@@ -98,9 +99,9 @@ function nomeDoAcionavel(map: MapData, acionavel: AcionavelNoMapa): string {
   return mobilia === undefined ? 'o objeto' : ROTULO_MOBILIA[mobilia].toLowerCase()
 }
 
-/** As fichas cujo centro está na sala (no piso de cada uma). */
+/** As fichas cujo centro está na sala (no piso de cada uma). Quem passa por baixo dela, no túnel do trem, não está. */
 function fichasNaSala(map: MapData, salaId: string): string[] {
-  return map.tokens.filter((t) => roomsAt(mapaDoPiso(map, t.piso ?? 0).regions, { x: t.x, y: t.y }).some((r) => r.id === salaId)).map((t) => t.id)
+  return semQuemVaiNoTunel(map).tokens.filter((t) => roomsAt(mapaDoPiso(map, t.piso ?? 0).regions, { x: t.x, y: t.y }).some((r) => r.id === salaId)).map((t) => t.id)
 }
 
 /** Os relógios desta lista no ar (os passos com atraso e as voltas da esteira): o Desfazer os cancela. */
