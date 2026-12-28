@@ -47,7 +47,7 @@ import { comVisualNovo } from './mapaNovo'
 import { deserializeMap, serializeMap } from './mapFile'
 import { novoPersonagem, type Personagem } from './personagem'
 import { SISTEMA_ONE_PIECE } from './sistemaOnePiece'
-import { criarPasta, gravarRpgDaPasta, moverMapa, mudarIndiceDasPastas, pastaAbertaDoArquivo, rpgDe } from './pastasDeMapas'
+import { criarPasta, gravarRpgDaPasta, lerRpgDaPasta, moverMapa, mudarIndiceDasPastas, pastaAbertaDoArquivo, rpgDe } from './pastasDeMapas'
 import { createExploration, decodeExploration, encodeExploration, isPointExplored, markRings } from './exploration'
 import {
   SAVED_EXPLORATION_VERSION,
@@ -84,6 +84,10 @@ import {
 } from '../stores/batalhaSalvaNaMesa'
 import { migrarMochilaAoAbrir } from '../net/nuvem/migracaoDaMochila'
 import { conferirMochilaAoAbrir } from '../net/nuvem/mochilaPendenteNoApp'
+import { marcaDaBase } from '../net/nuvem/emissor'
+import { iniciarNuvem, pausarLobbyParaVoltar } from '../net/nuvem/nuvemNoApp'
+import { comprarFichas, contaDaFicha, COTACAO, venderFichas } from '../regras/cassino/fichas'
+import { acharItemNoMapa, pegarItemChange, pinoDeItem } from './itemNoMapa'
 import { converterItensAoAbrir } from '../stores/conversaoDosItens'
 import { guardarCopiaDasHabilidadesAoAbrir } from '../stores/conversaoDasHabilidades'
 import { guardarCopiaDasCondicoesAoAbrir } from '../stores/conversaoDasCondicoes'
@@ -138,7 +142,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -708,7 +712,7 @@ const QUEM_GRAVA_NA_PASTA_DO_APP: Readonly<Record<string, Readonly<Record<string
   'lib/imagem/listaDoChatNoDisco.ts': { 'chat/imagens.json': 'fora' },
   'lib/livros/catalogoNoDisco.ts': { 'livros/one-piece/catalogo.json': 'entra', 'livros/one-piece/catalogo.json.antes-das-armas': 'fora' },
   'lib/livros/jogadoresVistos.ts': { 'livros/jogadores-vistos.json': 'fora' },
-  'lib/mapFileIO.ts': { 'maps/adv_reino/adventure.json': 'entra', 'maps/adv_reino/scenes/s_masmorra/map.json': 'entra', 'maps/adv_reino/fundo.webp': 'fora' },
+  'lib/mapFileIO.ts': { 'maps/adv_reino/adventure.json': 'entra', 'maps/adv_reino/scenes/s_masmorra/map.json': 'entra', 'maps/adv_reino/trocas-abertas.json': 'entra', 'maps/adv_reino/fundo.webp': 'fora' },
   'lib/midiaNoDisco.ts': { [`midia/${MIDIA}`]: 'fora' },
   'lib/pastasDeMapas.ts': { 'pastas/indice.json': 'entra', 'pastas/p1/rpg.json': 'entra', 'pastas/p1/rpg.json.anterior': 'fora' },
   'lib/preparo/disco.ts': { 'preparo/indice.json': 'fora' },
@@ -1361,6 +1365,72 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
+  /**
+   * DINHEIRO DO JOGO, os três exemplos (27/12/2026): a ficha vai ao disco sozinha em 1 s e a cena só no Salvar. Cotação de 10:
+   * 1. 1.200 moedas e 0 fichas, compra 5 moedas em fichas e fecha: volta com 1.195 e 50 (vale 1.200).
+   * 2. salvo com 1.195 e 50, troca as 50 de volta e fecha: volta com 1.200 e 0 (vale 1.200).
+   * 3. a Poção no chão, pega e fecha: volta com 1 na mochila e nenhuma no chão.
+   */
+  it('com o Lobby ligado, comprar fichas, trocar de volta ou pegar um item e fechar sem salvar não perde nem cria nada: a cena volta junto com a ficha (moeda ao fechar)', async () => {
+    esvaziarAMemoria()
+    const caminho = `${PASTA_DO_BALCAO}/map.json`
+    const pastaId = await montarOBalcaoNoDisco()
+    await abrirComoOApp(caminho)
+    await ligarOLobbySemRede(pastaId)
+    const quem = () => ({ id: 't_kai', characterId: 'p_kai', name: 'Kai' })
+    const naMesa = () => {
+      const { cassino, pins, props } = useMapStore.getState().map
+      const kai = personagensAtivos(useAdventureStore.getState()).find(({ id }) => id === 'p_kai')
+      const [moedas, fichas] = [kai?.moedas ?? 0, contaDaFicha(cassino, quem()).compradas ?? 0]
+      return { moedas, fichas, vale: moedas + fichas / COTACAO.padrao, naMochila: (kai?.mochila ?? []).map(({ nome }) => nome), noChao: pins.map(({ id }) => id), movel: props.find(({ id }) => id === 'o_antigo')?.x }
+    }
+    const moedasNoDisco = async () => {
+      const lido = await lerRpgDaPasta(pastaId)
+      return lido.ok ? lido.rpg.personagens.map(({ moedas, mochila }) => [moedas, mochila?.length ?? 0]) : lido.motivo
+    }
+    /** O balcão, como a sessão o grava: a conta e a bolsa numa mudança só. O mestre mexeu num móvel antes, sem salvar. */
+    const noBalcao = (trocar: typeof comprarFichas, moedas: number) => {
+      useMapStore.getState().moveProp('o_antigo', 900, 700)
+      const { cassino } = useMapStore.getState().map
+      const feita = trocar(cassino, contaDaFicha(cassino, quem()), naMesa().moedas, moedas)
+      if (feita === null) throw new Error('o balcão não trocou')
+      return applyItemsInScene({ mochilas: [], bolsas: [{ tokenId: 't_kai', moedas: feita.moedas }], cassino: { contas: [feita.conta] } })
+    }
+    /** Fecha sem salvar, depois de a ficha chegar ao `rpg.json`, e abre de novo. */
+    const fecharEAbrir = async (fichaNoDisco: [moedas: number, itens: number]) => {
+      await vi.waitFor(async () => expect(await moedasNoDisco()).toEqual([fichaNoDisco]), ESPERA_DO_DISCO)
+      esvaziarAMemoria()
+      await abrirComoOApp(caminho)
+    }
+    const NO_LUGAR = { movel: 512, noChao: ['pin_pocao'], naMochila: [] }
+    try {
+      expect(naMesa()).toEqual({ ...NO_LUGAR, moedas: 1200, fichas: 0, vale: 1200 })
+
+      expect(noBalcao(comprarFichas, 5)).toBe(true)
+      await fecharEAbrir([1195, 0])
+      expect(naMesa(), 'exemplo 1: comprou 5 moedas em fichas e fechou').toEqual({ ...NO_LUGAR, moedas: 1195, fichas: 50, vale: 1200 })
+      await salvarComoOApp()
+
+      expect(noBalcao(venderFichas, 5)).toBe(true)
+      await fecharEAbrir([1200, 0])
+      expect(naMesa(), 'exemplo 2: trocou de volta e fechou').toEqual({ ...NO_LUGAR, moedas: 1200, fichas: 0, vale: 1200 })
+
+      useMapStore.getState().moveProp('o_antigo', 900, 700)
+      const { map } = useMapStore.getState()
+      const [kai, pocao] = [map.tokens.find(({ id }) => id === 't_kai'), acharItemNoMapa(map, 'pin_pocao')]
+      const pegar = kai === undefined || pocao === null ? null : pegarItemChange(kai, pocao, 'pin_pocao')
+      if (pegar === null) throw new Error('a Poção não estava no chão')
+      expect(applyItemsInScene(pegar)).toBe(true)
+      await fecharEAbrir([1200, 1])
+      expect(naMesa(), 'exemplo 3: pegou a Poção e fechou').toEqual({ movel: 512, noChao: [], naMochila: ['Poção'], moedas: 1200, fichas: 0, vale: 1200 })
+
+      await salvarComoOApp()
+      expect([...disco.textos.keys()].filter((arquivo) => arquivo.startsWith(PASTA_DO_BALCAO) && arquivo.includes('trocas')), 'salvo, não sobra nada por guardar').toEqual([])
+    } finally {
+      await desligarOLobby()
+    }
+  })
+
   it('quem o mestre tira da direção volta para onde estava: lá dentro quem veio de dentro, também com a campanha salva e reaberta no meio, e a bordo quem ia por fora (veículos, V2)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_NAVIO}/map.json`
@@ -1619,6 +1689,47 @@ async function abrirASalaDoVisual() {
   if (nara === undefined) throw new Error('a Nara não entrou na sala')
   ponte.assignToken(nara, HEROINA.id)
   return { ponte, receber, rolagens, nara }
+}
+
+/**
+ * A MOEDA AO FECHAR (27/12/2026): o salão de um balcão só, com a cotação do padrão (10 fichas por moeda), a Poção no chão e o
+ * Kai com 1.200 moedas na ficha da PASTA, que é a que o Lobby publica. Aventura e pasta próprias.
+ */
+const PASTA_DO_BALCAO = `${MAPAS}/adv_balcao`
+const CAMPANHA_DO_BALCAO = 'camp_balcao'
+const POCAO_NO_CHAO: MapData['pins'][number] = pinoDeItem('pin_pocao', { x: 352, y: 352 }, { nome: 'Poção', itemId: 'acervo_pocao', tipo: 'outros' })
+
+/** Grava a pasta e a cena, e devolve o id da pasta. */
+async function montarOBalcaoNoDisco(): Promise<string> {
+  let pastaId = ''
+  await mudarIndiceDasPastas((atual) => {
+    const { indice, pasta } = criarPasta(atual, 'Noite de sorte')
+    pastaId = pasta.id
+    return moverMapa(indice, 'adv_balcao', pasta.id)
+  })
+  await gravarRpgDaPasta(pastaId, { sistemaDeRpg: SISTEMA_ONE_PIECE.id, personagens: [{ ...ficha('p_kai', 'Kai', 200, 200), moedas: 1200 }], mochilaMigrada: 2 })
+  const salao = { ...salaoDeAntes(), id: 'map_balcao', desafios: [BALCAO_DO_SALAO], cassino: { modo: 'moedas' as const }, pins: [POCAO_NO_CHAO], tokens: [boneco('t_kai', 'Kai', 'p_kai', 320, 320, { moedas: 1200 })] } // as const: o literal do modo, que solto viraria string
+  await saveAdventureToDisk(PASTA_DO_BALCAO, { ...AVENTURA_DO_CASSINO, id: 'adv_balcao' }, [{ file: 'map.json', map: salao }])
+  return pastaId
+}
+
+/** O Lobby da pasta ligado, sem rede: a campanha na lista e a base confirmada com as fichas de agora. A ponte do app só existe com o Tauri. */
+async function ligarOLobbySemRede(pastaId: string): Promise<void> {
+  Reflect.set(globalThis, '__TAURI_INTERNALS__', {})
+  const lido = await lerRpgDaPasta(pastaId)
+  if (!lido.ok) throw new Error(lido.motivo)
+  disco.textos.set(`${PASTA_DO_APP}nuvem/campanhas.json`, JSON.stringify({ versao: 1, campanhas: [{ campanhaId: CAMPANHA_DO_BALCAO, pastaId, nome: 'Noite de sorte' }] }))
+  disco.textos.set(`${PASTA_DO_APP}nuvem/${CAMPANHA_DO_BALCAO}/base.json`, JSON.stringify({ rev: 1, fichas: lido.rpg.personagens, apagadas: [] }))
+  await iniciarNuvem()
+  expect(marcaDaBase().has(pastaId), 'o Lobby ligou').toBe(true)
+}
+
+/** Para o Lobby e o deixa como estava antes deste teste: nenhuma campanha publicada. */
+async function desligarOLobby(): Promise<void> {
+  const pausa = await pausarLobbyParaVoltar()
+  disco.apagar(`${PASTA_DO_APP}nuvem`)
+  await pausa.religar()
+  Reflect.deleteProperty(globalThis, '__TAURI_INTERNALS__')
 }
 
 /**
