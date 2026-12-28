@@ -105,8 +105,8 @@ export const EVENTOS_DA_CIDADE_PADRAO: Readonly<Record<keyof EventosDaCidade, { 
   festa: { valor: 80, min: 20, max: 100 },
 }
 
-/** Quantas bancas a feira põe em cada sala do Comércio: de 0 (nenhuma) ao máximo. */
-export const BANCAS_DA_FEIRA = { padrao: 3, max: 4 } as const
+/** Quantas bancas a feira põe em cada sala do Comércio, de 0 (nenhuma) ao máximo, e quantas fileiras dessas cabem numa rua pintada. */
+export const BANCAS_DA_FEIRA = { padrao: 3, max: 4, fileirasNaRua: 6 } as const
 
 /** Uma CIDADE da campanha. A posição dela mora só no pino do continente (V6), nunca aqui. */
 export interface Cidade {

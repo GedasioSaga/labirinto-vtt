@@ -10,12 +10,17 @@ import { isRecord } from '../fio/validar'
  * sozinha (as bancas dela viram objetos comuns do mapa) e a lista vazia não deixa chave.
  */
 const opcional = leitorTolerante('arquivo:mapa')
+/** A rua pintada tem mais de uma fileira. */
+const BANCAS_NUM_LUGAR = BANCAS_DA_FEIRA.max * BANCAS_DA_FEIRA.fileirasNaRua
 
 function lerNaSala(valor: unknown): BancasNaSala | null {
   if (!isRecord(valor) || !idBom(valor.sala) || !Array.isArray(valor.ids)) return null
-  const { pedidas } = valor
+  const { pedidas, casas } = valor
   if (typeof pedidas !== 'number' || !Number.isInteger(pedidas) || pedidas < 1 || pedidas > BANCAS_DA_FEIRA.max) return null
-  return { sala: valor.sala, pedidas, ids: valor.ids.filter(idBom).slice(0, BANCAS_DA_FEIRA.max) }
+  const lida: BancasNaSala = { sala: valor.sala, pedidas, ids: valor.ids.filter(idBom).slice(0, BANCAS_NUM_LUGAR) }
+  // Torto sai sozinho: a feira confere o tamanho da rua de novo.
+  if (typeof casas === 'number' && Number.isInteger(casas) && casas >= 0) lida.casas = casas
+  return lida
 }
 
 function lerBancas(valor: unknown): BancasNaSala[] | null {

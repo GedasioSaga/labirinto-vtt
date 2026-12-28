@@ -1,7 +1,7 @@
 /**
  * A ZONA NESTA CENA na aba População (Cidade viva, parte 6, fatia c, 20/12/2026; PARTE-6 §2): as salas e as ruas pintadas
  * da cena aberta que seguem a zona, com quantos aparecem agora em cada uma (a mesma conta do passo, com o teto dos moradores), o
- * "Tirar" de cada sala (a área sai do mapa, um passo do Ctrl+Z do mapa), "Assustar a zona nesta cena" e "Falo com
+ * "Tirar" de cada sala (a área sai do mapa, um passo do Ctrl+Z do mapa), o nome de cada rua, "Assustar a zona nesta cena" e "Falo com
  * aquele ali". Eram do cartão "Gente de fundo" da sala; o dono pediu tudo o que é gente na População.
  *
  * Só tela: as ações são do `mapStore` (`tirarAGente`) e do `vidaStore` (`assustarAArea`); a conta é de
@@ -10,7 +10,7 @@
 import { useEffect, useId } from 'react'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
-import { nomeDoLugar } from '../../regras/populacao/rua/nome'
+import { nomeDaRua, nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { ruaViva } from '../../regras/populacao/rua/ruaViva'
 import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
@@ -25,6 +25,7 @@ import * as G from '../gente/rotulosDaGente'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
+import { CampoDoNome } from './CampoDoNome'
 import { DICA_DO_FALO } from './pessoa/rotulosDaPessoa'
 import './eventos.css'
 import { pegarOPincelZona } from './pegarOPincel'
@@ -70,6 +71,11 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
                   <Botao variante="fantasma" tamanho="p" aria-label={R.tirarDaZona(nome)} onClick={() => useMapStore.getState().tirarAGente(a.id)}>
                     {R.TIRAR}
                   </Botao>
+                  {a.mancha !== undefined && (
+                    <div className="pop-sala__campo">
+                      <CampoDoNome rotulo={R.nomeDesta(a.mancha.cercada === true)} valor={a.nome ?? ''} placeholder={nomeDaRua(a.mancha)} onChange={(n) => useMapStore.getState().mudarAreaDeGente(a.id, { nome: n }, 'nome')} />
+                    </div>
+                  )}
                   {semSaida && <p className="pop-sala__aviso">{R.RUA_SEM_SAIDA}</p>}
                 </li>
               )

@@ -125,4 +125,5 @@
 .pop-sala__nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Debaixo da linha, na largura toda: o que o mestre precisa saber desta rua. */
 .pop-sala__aviso { grid-column: 1 / -1; margin: 0; padding: 0 4px 4px 0; color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); line-height: 1.4; }
+.pop-sala__campo { grid-column: 1 / -1; padding: 0 4px 6px 0; }
 .pop-sala__num { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); font-variant-numeric: tabular-nums; }

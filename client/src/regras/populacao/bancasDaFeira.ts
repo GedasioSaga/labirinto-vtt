@@ -9,6 +9,7 @@ import { dentroDaSala, salaDaVida, salaOnde, type SalaDaVida } from '../../lib/v
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import type { BancasNaSala } from '../../types/mapa/bancasDaFeira'
 import type { ManchaDeGente } from '../../types/mapa/manchaDeGente'
+import { BANCAS_DA_FEIRA } from '../../types/populacao'
 import { ehRenteAoPiso } from '../interior/rentesAoPiso'
 import { casinhaDe, comodoFechado, type EspacoDoPiso, espacoDoPiso } from '../moradia/espacoDeParedes'
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
@@ -44,9 +45,8 @@ const MENOR_FRENTE_CASAS = 2
 const VAOS_DA_RUA: readonly Vao[] = [VAO_DA_SALA, { atras: 0, frente: LIVRE_NA_FRENTE_CASAS }, { atras: 0, frente: MENOR_FRENTE_CASAS }]
 /** A parede da casa ao lado passa bem na beira da rua: o vão rente a ela, com este recuo em casas, ainda está livre. */
 const RECUO_DO_VAO_CASAS = 0.05
-/** Na rua, uma fileira a cada tantas casas, até o máximo de fileiras. */
+/** Na rua, uma fileira a cada tantas casas, até o máximo de fileiras (`BANCAS_DA_FEIRA.fileirasNaRua`). */
 export const CASAS_POR_FILEIRA = 120
-export const FILEIRAS_NA_RUA_MAX = 6
 /** Os lugares que se tentam, dos mais perto do meio da sala para fora: a sala enorme não paga por todas as casas dela. */
 const LUGARES_TENTADOS = 2500
 
@@ -256,7 +256,7 @@ function bancasDaSala(map: MapData, salaId: string, pedidas: number, naRua: NaRu
 }
 
 /** Quantas bancas a feira quer numa rua de `casas` casas: `porFileira` a cada tanto de casas. */
-const quantasNaRua = (porFileira: number, casas: number): number => porFileira * Math.min(FILEIRAS_NA_RUA_MAX, Math.max(1, Math.round(casas / CASAS_POR_FILEIRA)))
+const quantasNaRua = (porFileira: number, casas: number): number => porFileira * Math.min(BANCAS_DA_FEIRA.fileirasNaRua, Math.max(1, Math.round(casas / CASAS_POR_FILEIRA)))
 
 /**
  * As bancas que faltam na rua, em fileiras de até `porFileira`, contando as `postas` pela feira (a que o mestre apagou também: ela não volta)

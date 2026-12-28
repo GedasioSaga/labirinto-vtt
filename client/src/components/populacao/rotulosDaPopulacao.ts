@@ -132,6 +132,8 @@ export const PINTAR_COM_ESTA_ZONA = 'Pintar com esta zona'
 export const NENHUMA_SALA_NESTA_CENA = 'Nenhuma sala nem rua desta cena segue esta zona. Pinte a rua ou as salas com o pincel Zona (Sala › Zona): elas ganham a gente da zona.'
 export const SALA_SEM_NOME = 'Sala sem nome'
 export const TIRAR = 'Tirar'
+/** O campo do nome da rua pintada, debaixo da linha dela. */
+export const nomeDesta = (cercada: boolean): string => (cercada ? 'Nome deste pátio' : 'Nome desta rua')
 export const ASSUSTAR_A_ZONA = 'Assustar a zona nesta cena'
 
 /** O nome da lista, com as ruas junto: "Salas de Centro nesta cena". */
