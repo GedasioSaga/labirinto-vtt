@@ -17,6 +17,7 @@ import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints } fro
 import { comCamadaApagadaOcultaDoJogador, semParedesDaCamadaEscondida } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { largadoAqui } from './largadoNaZona'
 import { paredesComoElaConhece } from './paredesDaPortaSecreta'
 import { reguaDasParedes } from './paredesForaDaZona'
 import { penduradoNaSecreta } from './penduradoNaSecreta'
@@ -94,7 +95,7 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       (prop.secret === true && !reveladoAEla(prop.id)) ||
       pisoDe(prop) !== piso ||
       !camadas.jogadorVeItem('objeto', prop) ||
-      propSamplePoints(prop).some(lugarEscondido) ||
+      propSamplePoints(prop).some(largadoAqui(prop) ? inSecretRoom : lugarEscondido) ||
       naParedeDaSecreta(prop),
     // A porta que a zona esconde, a secreta e a da sala fechada vão como parede lisa, ou não vão.
     porta: (wall) =>
