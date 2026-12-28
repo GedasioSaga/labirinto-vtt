@@ -48,6 +48,8 @@ function semCruzarParede(e: EspacoDoPiso, casas: readonly Casa[], ponto: { x: nu
 function carimbar(map: MapData, traco: TracoDaRua, ponto: { x: number; y: number }, tamanho: number, pintadas: ReadonlySet<string> | null): void {
   const terreno = terrenoDaRua(map, traco.piso)
   const doPincel = casasDoPincel(ponto, tamanho, map.grid)
+  // O ponteiro fora do mapa não alcança casa nenhuma: sem isto, o traço que passou só por fora não dizia por quê.
+  if (pintadas === null && (ponto.x < 0 || ponto.y < 0 || ponto.x >= map.width * map.grid || ponto.y >= map.height * map.grid)) traco.recusas.add('fora')
   for (const casa of semCruzarParede(terreno.espacos.espaco, doPincel, ponto)) {
     const chave = chaveDaCasa(casa[0], casa[1])
     if (traco.casas.has(chave)) continue

@@ -1059,6 +1059,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
+    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria o nome da rua: ele abre só para leitura').toMatchObject({ versaoDoFormato: 30 })
     expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
   })
@@ -1069,7 +1070,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const pasta = `${MAPAS}/adv_torta`
     const sala = (id: string, predio: unknown) => ({ ...TORRE_DO_CAIS, id, room: { ...TORRE_DO_CAIS.room, predio } })
     const cidade = POPULACAO_DA_CIDADE.cidades[0]
-    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42 }], bancasDaFeira: [...BANCAS_DO_CAIS, { sala: 'r_alta', pedidas: 99, ids: ['x'] }, 7], moradia: { casas: [...(MORADIA_DO_CAIS.casas ?? []), { id: 'casa-3', lugar: { sala: 7 }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, dono: { casa: 'casa-1', n: -1 }, banca: 7, fila: 99, equipe: { ajudantes: 0 }, boato: { texto: '  ' }, paga: 101, pergunta: 'sim', ficha: 7 }] } }
+    const mapa = { ...cenaDoCais(), regions: [sala('r_alta', { andares: 99, jeito: 'torre' }), sala('r_inventada', { andares: 2, jeito: 'castelo' })], gente: [{ ...GENTE_DO_CAIS, zona: 42, nome: 7 }], bancasDaFeira: [...BANCAS_DO_CAIS, { sala: 'r_alta', pedidas: 99, ids: ['x'] }, 7], moradia: { casas: [...(MORADIA_DO_CAIS.casas ?? []), { id: 'casa-3', lugar: { sala: 7 }, moradores: 1 }], lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, dono: { casa: 'casa-1', n: -1 }, banca: 7, fila: 99, equipe: { ajudantes: 0 }, boato: { texto: '  ' }, paga: 101, pergunta: 'sim', ficha: 7 }] } }
     const aventura = { ...AVENTURA_DA_CIDADE, id: 'adv_torta', populacao: { ...POPULACAO_DA_CIDADE, cidades: [{ ...cidade, zonas: [...cidade.zonas, { ...cidade.zonas[0], id: 7 }] }] } }
     // Os arquivos como alguém os editou à mão: direto no disco, sem passar pelo gravador do app.
     disco.textos.set(`${pasta}/map.json`, JSON.stringify(mapa))
@@ -1079,7 +1080,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(aberto.regions.map((r) => [r.id, r.room?.roof, r.room?.predio]), 'as salas ficam, com o teto e sem o prédio torto').toEqual([['r_alta', true, undefined], ['r_inventada', true, undefined]])
     expect(aberto.moradia, 'a casa torta sai sozinha e a loja volta a escolher o dono').toEqual({ casas: MORADIA_DO_CAIS.casas, lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' } }] })
     expect(aberto.bancasDaFeira, 'as bancas tortas saem sozinhas').toEqual(BANCAS_DO_CAIS)
-    expect(aberto.gente, 'a área fica, sem a zona torta').toEqual([{ id: GENTE_DO_CAIS.id, sala: GENTE_DO_CAIS.sala, quantidade: GENTE_DO_CAIS.quantidade }])
+    expect(aberto.gente, 'a área fica, sem a zona torta e sem o nome torto').toEqual([{ id: GENTE_DO_CAIS.id, sala: GENTE_DO_CAIS.sala, quantidade: GENTE_DO_CAIS.quantidade }])
     expect(aberto.predios, 'o resto do mapa vale').toEqual(EFEITOS_DO_CAIS)
     expect(useAdventureStore.getState().adventure?.populacao, 'a zona de id torto sai, e o resto da cidade vale').toEqual(POPULACAO_DA_CIDADE)
     for (const campo of ['"predio"', '"gente.zona"', '"populacao.cidades[0].zonas"']) expect(aviso).toHaveBeenCalledWith(expect.stringContaining(campo))
@@ -1135,7 +1136,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     esvaziarAMemoria()
     const pasta = `${MAPAS}/adv_vila_pequena`
     const { populacao: _semPopulacao, ...semPopulacao } = AVENTURA_DA_CIDADE
-    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
+    await saveAdventureToDisk(pasta, { ...semPopulacao, id: 'adv_vila_pequena' }, [{ file: 'map.json', map: { ...cenaDoCais(), epoca: undefined, gente: [GENTE_DO_CAIS], bancasDaFeira: [], tokens: [LOJISTA_DO_CAIS, { ...GUARDA_DO_CAIS, fala: 'Parado aí!', falaPor: { tipo: 'ficha', tokenId: 't_heroi' } }] } }])
     // AS FALAS DO GUARDA (28/12/2026): as frases do mestre vão ao arquivo; o balão que ele dizia ao salvar, não volta.
     // Esta cena vai sem época, que gravaria o 26: aqui a prova é só das falas.
     expect(JSON.parse(disco.textos.get(`${pasta}/map.json`) ?? 'null'), 'o app de antes apagaria as falas: ele abre só para leitura').toMatchObject({ versaoDoFormato: 25 })
@@ -1875,18 +1876,22 @@ const TORRE_DO_CAIS: MapData['regions'][number] = {
 const SOBRADO: PredioDaSala = { andares: 3, jeito: 'sobrado', material: 'enxaimel', placa: true }
 const EFEITOS_DO_CAIS: EfeitosDosPredios = { veu: { ligado: true, valor: 50 }, janelas: { ligado: false, valor: 60 } }
 const GENTE_DO_CAIS: NonNullable<MapData['gente']>[number] = { id: 'g_cais', sala: 'r_torre', quantidade: 12, zona: 'z_cais' }
-/** A RUA PINTADA (28/12/2026, formato 23): as casas dentro da área, no 1º piso e com um buraco no meio. */
+/** A RUA PINTADA (28/12/2026, formato 23): as casas dentro da área, no 1º piso e com um buraco no meio; o nome que o mestre deu a ela é do 30. */
 const RUA_DO_CAIS: NonNullable<MapData['gente']>[number] = {
   id: 'rua-1', sala: 'rua-1', quantidade: 30, zona: 'z_cais',
   mancha: manchaDasCasas([[300, 40], [301, 40], [302, 40], [300, 41], [302, 41], [300, 42], [301, 42], [302, 42], [311, 42]], { casa: 64, piso: 1 }) ?? undefined,
+  nome: 'Rua do Cais Velho',
 }
 /** QUEM MORA ONDE (26/12/2026): a casa numa Sala, outra num espaço só de paredes no 1º piso, e a loja com hora e dono fora do padrão, com tudo da LOJA COMPLETA (27/12). */
 const MORADIA_DO_CAIS: NonNullable<MapData['moradia']> = {
   casas: [{ id: 'casa-1', lugar: { sala: 'r_torre' }, moradores: 5 }, { id: 'casa-2', lugar: { x: 320, y: 96, piso: 1 }, moradores: 2 }],
   lojas: [{ id: 'loja-1', lugar: { sala: 'r_torre' }, abre: ['tarde', 'noite'], dono: { casa: 'casa-2', n: 1 }, banca: 'pino-banca', fila: 3, equipe: { ajudantes: 2, vigia: true }, boato: { texto: 'O moinho acende sozinho.', ouviram: ['Ana'] }, paga: 0, pergunta: true, ficha: 't_lojista' }],
 }
-/** B8: a banca que a feira pôs na sala, para sair com ela. */
-const BANCAS_DO_CAIS: NonNullable<MapData['bancasDaFeira']> = [{ sala: 'r_torre', pedidas: 1, ids: ['banca-1'] }]
+/** B8: a banca que a feira pôs na sala, para sair com ela, e as da rua pintada, em mais de uma fileira e com o tamanho que ela tinha (formato 30). */
+const BANCAS_DO_CAIS: NonNullable<MapData['bancasDaFeira']> = [
+  { sala: 'r_torre', pedidas: 1, ids: ['banca-1'] },
+  { sala: 'rua-1', pedidas: 3, ids: ['banca-2', 'banca-3', 'banca-4', 'banca-5', 'banca-6', 'banca-7'], casas: 9 },
+]
 /** A ficha que nasceu do lojista (População, fatia 3): o endereço dela no censo é o que liga a ficha ao que ela lembra. */
 const LOJISTA_DO_CAIS: MapData['tokens'][number] = {
   id: 't_lojista',

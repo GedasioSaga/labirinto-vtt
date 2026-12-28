@@ -81,9 +81,14 @@ export interface AreaDeGente {
   zona?: string
   /** Cidade viva, B5: as casas pintadas da RUA, onde a gente passeia sem Sala. Ausente = a área é de uma Sala. */
   mancha?: ManchaDeGente
+  /** Só na rua pintada: o nome que o mestre deu a ela, até `LETRAS_DO_NOME_DA_RUA`. Ausente = "Rua", com o andar. Nunca vai ao jogador. */
+  nome?: string
   /** Vai e vem na rua: a chance de quem escolhe um destino só estar de passagem. Só na cópia do passo (`mapaComAsZonas`), nunca no arquivo. */
   passagem?: PassagemDaGente
 }
+
+/** O maior nome de rua que o arquivo guarda. */
+export const LETRAS_DO_NOME_DA_RUA = 60
 
 /** O padrão de `AreaDeGente.ligada`. */
 export const AREA_DE_GENTE_LIGADA_PADRAO = true
