@@ -154,6 +154,9 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('tokensContainer', ['ficha'], ['tokens']),
   // AS BARRAS DA JAULA (27/12/2026, `pixi/passagens/barrasPorCima.ts`): por cima da ficha presa nela. Fixa.
   faixa('barrasDasJaulas', [], FIXA),
+  // PRÉDIO POR FORA (27/12/2026, `pixi/predios/prediosNoEditor.ts`): por cima das fichas, que ficam atrás dele, e embaixo das zonas
+  // ocultas e dos pinos, que o mestre precisa achar. Vai com a camada Telhados.
+  faixa('prediosDoMapa', [], ['telhados']),
   faixa('concealZonesContainer', [], FIXA),
   faixa('pinsContainer', ['pino'], ['anotacoes']),
   faixa('telhadosContainer', ['telhado'], ['telhados']),

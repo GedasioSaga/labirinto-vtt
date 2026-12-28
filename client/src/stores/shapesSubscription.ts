@@ -79,6 +79,7 @@ export function subscribeToShapesRedraw(onChange: () => void): () => void {
       state.map.carimbosImportados,
       // COBERTURAS (item 20): a copa da árvore muda de camada, sem mexer no carimbo.
       state.map.coberturas,
+      state.map.predios,
       // ZONA DE PERIGO, GATILHO DE ÁREA e ESTEIRA: pintam a sala sem mexer nela. Fora daqui,
       // o perigo posto (ou a cor dele) só aparecia no mestre no próximo zoom ou edição.
       state.map.hazards,

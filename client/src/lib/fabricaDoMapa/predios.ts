@@ -7,7 +7,7 @@ import type { MapData, RoomMeta } from '../../types/map'
 import type { EfeitosDosPredios, PredioDaSala } from '../../types/mapa/predios'
 
 function mesmoPredio(a: PredioDaSala, b: PredioDaSala): boolean {
-  return a.andares === b.andares && a.jeito === b.jeito && a.material === b.material && a.corDaParede === b.corDaParede && a.alturaDoAndar === b.alturaDoAndar
+  return a.andares === b.andares && a.jeito === b.jeito && a.material === b.material && a.corDaParede === b.corDaParede && a.alturaDoAndar === b.alturaDoAndar && a.placa === b.placa
 }
 
 /** O prédio só com os campos que têm valor (o opcional ausente não vira chave com `undefined`). */
@@ -18,6 +18,7 @@ function predioLimpo(p: PredioDaSala): PredioDaSala {
     ...(p.material === undefined ? {} : { material: p.material }),
     ...(p.corDaParede === undefined ? {} : { corDaParede: p.corDaParede }),
     ...(p.alturaDoAndar === undefined ? {} : { alturaDoAndar: p.alturaDoAndar }),
+    ...(p.placa === undefined ? {} : { placa: p.placa }),
   }
 }
 

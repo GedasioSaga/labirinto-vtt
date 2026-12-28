@@ -81,7 +81,7 @@ function criarFiltro(): (mapa: MapData, comoJogador: boolean) => QuemAparece {
   let antes: (QuemAparece & { chave: readonly unknown[] }) | null = null
   const paresDe = criarParesDoEditor()
   return (mapa, comoJogador) => {
-    const chave = [mapa.walls, mapa.props, mapa.regions, mapa.hiddenLayers, mapa.ocultasDoJogador, mapa.opacidadeDasCamadas, mapa.modeloCamadas, mapa.versaoDasCamadas, comoJogador]
+    const chave = [mapa.walls, mapa.props, mapa.regions, mapa.predios, mapa.hiddenLayers, mapa.ocultasDoJogador, mapa.opacidadeDasCamadas, mapa.modeloCamadas, mapa.versaoDasCamadas, comoJogador]
     if (antes !== null && antes.chave.every((v, i) => v === chave[i])) return antes
     const camadas = contextoDeCamadas(mapa)
     const aparece = <K extends 'parede' | 'objeto'>(tipo: K, item: ItemPorTipo[K]): boolean =>
@@ -95,7 +95,7 @@ function criarFiltro(): (mapa: MapData, comoJogador: boolean) => QuemAparece {
       const some = !camadas.mestreVe(camada) || (comoJogador && (r.secret === true || !camadas.jogadorVeItem('telhado', r)))
       return some ? 0 : camadas.alfa(camada)
     }
-    const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa), mapa.walls, alfaDoTelhado)
+    const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa), mapa.walls, alfaDoTelhado, mapa.predios)
     const entrada = { modelo: mapa.modeloCamadas ?? MODELO_PADRAO, alfa: camadas.alfa, pares: paresDe(mapa) }
     antes = { chave, paredes, objetos, telhados, lugares: lugaresDaCena(NO_EDITOR, entrada, camadas.camadaDe, paredes, objetos) }
     return antes

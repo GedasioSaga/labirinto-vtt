@@ -37,6 +37,7 @@ import type { faseDosComodos } from './faseDosComodos'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
 import { pinoComoElaLe } from '../../regras/reveladoNoPino'
+import { efeitosParaJogador, predioParaJogador } from './predioParaJogador'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import type { faseDasFichasELuzes } from './faseDasFichasELuzes'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
@@ -307,6 +308,8 @@ export function faseDoPacote(ctx: {
           vaiASala: (id) => idsDasSalasDele.has(id),
         })
       : undefined,
+    // PRÉDIO POR FORA (Cidade viva, A5): os efeitos da cena só com um prédio que ela recebe.
+    predios: efeitosParaJogador(map.predios, salasDele.some((r) => r.room?.predio !== undefined && (closedRoofIds.has(r.id) || tetosAbertos.has(r.id)))),
     // ÁREAS PRESAS (item 32): entram depois, em `fogFilter.ts`, que tem o pacote pronto. Aqui, sempre ausente.
     areasVistas: undefined,
     tokens,
@@ -340,8 +343,8 @@ export function faseDoPacote(ctx: {
         // Teto fechado esconde o nome junto: o rótulo é desenhado DENTRO do
         // polígono e é anotação do mestre sobre o que tem lá dentro.
         // Nome que o mestre escondeu DEPOIS que o jogador viu também some da memória.
-        const nameHidden =
-          r.room.nameHiddenFromPlayers || currentRegions.get(r.id)?.room?.nameHiddenFromPlayers === true || roofClosed
+        const nomeEscondido = r.room.nameHiddenFromPlayers === true || currentRegions.get(r.id)?.room?.nameHiddenFromPlayers === true
+        const nameHidden = nomeEscondido || roofClosed
         const hasTexts = r.room.textoAoEntrar !== undefined || r.room.notaDoMestre !== undefined
         if (
           !nameHidden &&
@@ -360,7 +363,8 @@ export function faseDoPacote(ctx: {
           r.room.modeloDoTeto === undefined &&
           r.room.corDoTeto === undefined &&
           r.room.camadaDoTelhado === undefined &&
-          r.room.chamine === undefined
+          r.room.chamine === undefined &&
+          r.room.predio === undefined
         )
           return r
         // TEXTO DA SALA: a nota do mestre NUNCA sai. O texto de entrada só sai
@@ -385,6 +389,7 @@ export function faseDoPacote(ctx: {
           corDoTeto,
           camadaDoTelhado,
           chamine,
+          predio,
           ...room
         } = r.room
         const readable = !roofClosed && hasEnterText(r.room)
@@ -414,6 +419,8 @@ export function faseDoPacote(ctx: {
             ...(roofClosed && camadaDoTelhado !== undefined ? { camadaDoTelhado } : {}),
             // CHAMINÉ (Meio-Termo): é desenho do telhado, então segue o `roof`. Só `true`.
             ...((roofClosed || aberto) && chamine === true ? { chamine } : {}),
+            // PRÉDIO POR FORA (Cidade viva, A5): a fachada também segue o telhado. Nunca vai a chave da placa.
+            ...(predio !== undefined && (roofClosed || aberto) ? { predio: predioParaJogador(r, map.grid, nomeEscondido, isPointKnown) } : {}),
             dark: undefined,
             ...(showText ? { textoAoEntrar: clampRoomText(textoAoEntrar) } : {}),
           },

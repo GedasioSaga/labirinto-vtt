@@ -49,6 +49,7 @@ import { ENDIREITAR_FANTASMA_LABEL } from '../straightenGhost'
 import { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { Camera } from '../world'
 import { criarBarrasPorCima } from '../passagens/barrasPorCima'
+import { criarPrediosNoEditor } from '../predios/prediosNoEditor'
 import { FAIXAS_DE_VISTA_UNICA, prefersReducedMotion } from './apoioDoCanvas'
 import type { criarRascunhosDoTracado } from './ponteiro/rascunhosDoTracado'
 import { type Application, Container, Graphics, Sprite, Texture } from 'pixi.js'
@@ -68,6 +69,8 @@ import { type Application, Container, Graphics, Sprite, Texture } from 'pixi.js'
 export interface ContextoDasCamadasDoMapa {
   readonly app: Application
   readonly sceneState: () => MapStoreState
+  /** A imagem que sai agora, ou `null` na tela de sempre. */
+  readonly exportScene: { readonly paraJogadores: boolean } | null
   readonly el: HTMLDivElement
   readonly desenho: ReturnType<typeof criarDesenhoSobPedido>
   readonly camera: Camera
@@ -422,6 +425,19 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   })
   // AS BARRAS DA JAULA por cima da ficha presa nela (27/12/2026).
   const barrasPorCima = criarBarrasPorCima()
+  // PRÉDIO POR FORA (27/12/2026): a fachada, o telhado erguido e a placa, por cima das fichas.
+  const prediosNoEditor = criarPrediosNoEditor({
+    // Na hora do uso: as consultas do mapa nascem depois das camadas.
+    sceneState: () => ctx.sceneState(),
+    imagem: () => ctx.exportScene,
+    escala: () => ctx.camera.scale,
+    renderer: ctx.app.renderer,
+    relogio: ctx.desenho.relogio,
+    aoMudar: (quantos, abertos) => {
+      ctx.el.dataset.predios = String(quantos)
+      ctx.el.dataset.prediosAbertos = String(abertos)
+    },
+  })
   // SOMBRAS (22/12/2026, itens 1, 2 e 4, `pixi/sombra/`): a do chão, embaixo de carimbo, parede e móvel, e a das fichas.
   const sombrasNoEditor = criarSombrasNoEditor({ app: ctx.app, el: ctx.el, pedir: () => ctx.desenho.pedir() })
   // GÁS PINTADO (`gasNoEditor.ts`, Perigo › Gás): a camada do gás do piso em edição e o pincel; o rascunho usa o draft.
@@ -565,6 +581,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     sombrasDasFichas: sombrasNoEditor.fichas,
     tokensContainer,
     barrasDasJaulas: barrasPorCima.camada,
+    prediosDoMapa: prediosNoEditor.camada,
     concealZonesContainer,
     pinsContainer,
     telhadosContainer,
@@ -697,6 +714,6 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
-    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima,
+    areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor,
   }
 }
