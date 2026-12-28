@@ -197,6 +197,19 @@ export async function fazerMapaNaMesa(mapa: PedidoDeMapa): Promise<string | null
   return (await import('./mapaQueNasce')).fazerMapa(mapa)
 }
 
+/** Há, na cena aberta, boneco daquele verbete? `null` = há; senão, o motivo (que não vai à tela: a oferta só não aparece). */
+export async function haBonecoNoMapa(fonte: VerbeteParaOMapa): Promise<string | null> {
+  if (fio !== null) return fio.retratoNoBoneco(fonte, true)
+  return (await import('./retratoNoBoneco')).haBonecoNaTela(fonte)
+}
+
+/** "USAR TAMBÉM NO BONECO": o retrato da forma nos bonecos daquele verbete. A mesa o lê do disco, e por isso grava antes o que falta. */
+export async function porRetratoNoBoneco(fonte: VerbeteParaOMapa): Promise<string | null> {
+  if (!(await usePreludio.getState().salvarPendentes())) return NAO_GRAVOU_O_VERBETE
+  if (fio !== null) return fio.retratoNoBoneco(fonte, false)
+  return (await import('./retratoNoBoneco')).usarRetratoNoBoneco(fonte)
+}
+
 /** A lista com a ficha: no lugar da de mesmo id, ou no fim. */
 export function comAFicha(personagens: readonly Personagem[], ficha: Personagem): Personagem[] {
   return personagens.some((um) => um.id === ficha.id) ? personagens.map((um) => (um.id === ficha.id ? ficha : um)) : [...personagens, ficha]

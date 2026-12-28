@@ -172,6 +172,8 @@ export type PedidoDoPreludio =
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'gravar-ficha'; readonly pedido: number; readonly pastaId: string; readonly personagem: Personagem }
   /** P6 "Fazer um mapa daqui": a mesa cria e salva o mapa, sem abrir nada. Responde com `resposta`. */
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'fazer-mapa'; readonly pedido: number; readonly mapa: PedidoDeMapa }
+  /** "Usar também no boneco": o retrato da forma nos bonecos daquele verbete que estão na cena. `conferir` = só pergunta se há algum. */
+  | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'retrato-no-boneco'; readonly pedido: number; readonly fonte: VerbeteParaOMapa; readonly conferir: boolean }
   | { readonly de: 'preludio'; readonly v: number; readonly sessao: string; readonly tipo: 'estou-em'; readonly onde: OndeEsta }
 
 export type RecadoDaMesa =
@@ -393,6 +395,11 @@ export function lerPedidoDoPreludio(dado: unknown, sessao: string): PedidoDoPrel
     case 'fazer-mapa': {
       const mapa = lerPedidoDeMapa(dado.mapa)
       return mapa === null || !numeroValido(dado.pedido) ? null : { ...envelope, tipo: 'fazer-mapa', pedido: dado.pedido, mapa }
+    }
+    case 'retrato-no-boneco': {
+      // Só o endereço da forma: a imagem a mesa lê do disco.
+      const fonte = lerVerbeteParaOMapa(dado.fonte)
+      return fonte === null || typeof dado.conferir !== 'boolean' || !numeroValido(dado.pedido) ? null : { ...envelope, tipo: 'retrato-no-boneco', pedido: dado.pedido, fonte, conferir: dado.conferir }
     }
     case 'estou-em': {
       const onde = lerOndeEsta(dado.onde)
