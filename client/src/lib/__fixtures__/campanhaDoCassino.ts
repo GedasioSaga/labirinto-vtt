@@ -58,8 +58,10 @@ export const FICHAS_COM_FESTA: NonNullable<MapData['cassino']> = {
 export const salaoComPachinko = (): MapData => ({ ...salaoComBingo(), props: [...salaoComBingo().props, peca('o_pachinko', 'maquinaDePachinko', 960)], desafios: [...(salaoComBingo().desafios ?? []), PACHINKO_DO_SALAO], cassino: FICHAS_COM_FESTA })
 /** A viatura que vira veículo com o giroflex fraco e apagado (28/12/2026): a escolha das luzes viaja dentro do objeto guardado. */
 export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640, mobilia: 'viaturaDePolicia', luminoso: { forca: 0.35, desligado: true } }
+/** A placa da esquina com o nome da rua: o texto do mestre viaja no mesmo campo do letreiro (28/12/2026). */
+export const PLACA_DA_ESQUINA: Prop = { ...peca('o_placa', 'placaDeRua', 1100), luminoso: { texto: 'Rua das Palmeiras' } }
 export const salaoComTudo = (): MapData => ({
   ...salaoComPartesDaFesta(),
-  props: [...salaoDeAntes().props, CARRO_NO_SALAO],
+  props: [...salaoDeAntes().props, CARRO_NO_SALAO, PLACA_DA_ESQUINA],
   ladoDeFora: { paisagem: FUNDOS_DA_CENA[0], altura: 'rente', cor: '#3a7f5c', hora: 'noite', fino: { tamanho: 120, escuro: 30 }, noEscuro: false },
 })

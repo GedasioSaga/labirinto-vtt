@@ -112,6 +112,12 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   copiadora: [40, 37, 33, 37], 'copiadora/copiando': [61, 52, 33, 58], cameraDeSeguranca: [11, 6, 9, 4], 'cameraDeSeguranca/domo': 3,
   caixaEletronico: [65, 65, 36, 65], 'caixaEletronico/arrombado': [66, 62, 23, 59], rackDeServidor: [69, 68, 50, 68], 'rackDeServidor/aberto': [69, 67, 65, 66],
   painelDeMonitores: [61, 64, 30, 64],
+  balcaoComCaixa: 40, freezerHorizontal: 36, carrinhoDeCompras: 43, 'carrinhoDeCompras/tombado': 14, prateleiraDeLoja: [57, 54, 46, 51],
+  'prateleiraDeLoja/revirada': [56, 51, 23, 51], araraDeRoupas: 52, provador: 59, manequimDeLoja: 43, 'manequimDeLoja/tombado': 4, letreiroLuminoso: 30,
+  mesaDeLanchonete: 46, maquinaDeCafe: [25, 22, 17, 22], bancaDeJornal: [64, 47, 29, 47], 'bancaDeJornal/fechada': [64, 56, 50, 56],
+  conteinerDeLixo: 35, 'conteinerDeLixo/tombado': [43, 30, 9, 25], parquimetro: 42, caixaDeCorreio: 38, fradinho: 30, bicicletario: 34,
+  'bicicletario/comBicicletas': [28, 42, 28, 23], quiosqueDePraca: 57, 'quiosqueDePraca/flores': [44, 37, 29, 37], 'quiosqueDePraca/fechado': 46,
+  placaDeRua: 40, 'placaDeRua/naParede': 23,
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

@@ -15,7 +15,7 @@ type UsoDoMovel = Extract<FazerDoDia, 'trabalha' | 'atende' | 'conversa' | 'dorm
 
 const DEITA: readonly TipoMobilia[] = ['catre', 'camaDeCasal', 'catreDeFerro', 'esteiraDePalha', 'catreDesarrumado', 'camaDeCaixotes', 'leitoHospitalar', 'camaDeTrapos', 'camaDesfeita', 'sacoDeDormir']
 /** Quem atende sem ser balcão: as barracas de feira (o balcão vem da tabela de uso). */
-const BARRACAS: readonly TipoMobilia[] = ['barraca', 'bancaDeFrutas', 'barracaDeEspeciarias']
+const BARRACAS: readonly TipoMobilia[] = ['barraca', 'bancaDeFrutas', 'barracaDeEspeciarias', 'bancaDeJornal', 'quiosqueDePraca']
 const TRABALHA: readonly TipoMobilia[] = ['bigorna', 'fornalha', 'bancadaDeFerramentas', 'mesaDeCorte', 'mesaDeInstrumentos', 'mesaDeLaboratorio', 'mesaDeCalibragem', 'mesaComComputador', 'mesaDeEscritorio']
 
 const USO: ReadonlyMap<TipoMobilia, UsoDoMovel> = new Map([

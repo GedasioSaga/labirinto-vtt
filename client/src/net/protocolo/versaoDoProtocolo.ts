@@ -500,6 +500,9 @@
  * `trem.apito` e `trem.recusa`. Jogador -> mestre: `trem.subir` e `trem.descer`. `token.move.rejected` ganha o motivo `no_trem`: a
  * página antiga desfaz o passo sem frase. Ela ignora os tipos novos e segue sem ver o trem.
  *
+ * 28/12/2026 (o avistamento, `protocoloDoAvistamento.ts`), aditivo. Mestre -> jogador: `ficha.semMarca`, antes da tela, com as
+ * fichas que saem dela sem deixar o contorno "há 2 s". A página antiga o ignora e desenha o contorno, como era.
+ *
  * 28/12/2026 (mostrar uma imagem, `regras/imagemDoChat.ts`), aditivo. `chat.msg` e `sussurro.msg` levam `abrir`, só na linha do
  * mestre com imagem e só ao vivo: a página a abre grande na hora. A antiga ignora o campo, e a imagem fica na conversa.
  *

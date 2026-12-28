@@ -32,6 +32,12 @@ const ALTURA_DO_TAMPO: Readonly<Partial<Record<TipoMobilia, number>>> = {
   altarRedondo: 50,
   lavatorioComJarro: 36,
   pedestalComLivro: 38,
+  prateleiraDeLoja: 50,
+  mesaDeLanchonete: 37,
+  balcaoComCaixa: 32,
+  freezerHorizontal: 32,
+  conteinerDeLixo: 39,
+  caixaDeCorreio: 41,
 }
 
 /** Quanto o tampo deste móvel sobe na 3/4. O móvel de imagem tem um desenho só: não sobe nada. */

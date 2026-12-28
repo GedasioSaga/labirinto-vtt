@@ -27,7 +27,7 @@ export interface AjusteDosAssentos {
   readonly mesaPertoCasas: number
   /** A chegada fica a isto (casas) da beira da peça, para o lado escolhido. */
   readonly chegadaCasas: number
-  /** E a no máximo isto (casas) do lugar: o deslize até sentar é curto. */
+  /** E a no máximo isto (casas) do lugar: o deslize até sentar é curto. O trecho em cima do banco da cabine não conta. */
   readonly chegadaMaximaCasas: number
   /** O lugar desenhado na mesa ou no balcão (a banqueta do balcão de taverna) fica a isto (casas) da beira da frente. */
   readonly recuoDoLugarDesenhadoCasas: number
@@ -174,6 +174,8 @@ interface MesaDoPiso {
 interface LadoDeChegar {
   readonly rumo: Ponto
   readonly distancia: number
+  /** O pedaço da `distancia` que se escorrega no banco da cabine, da ponta aberta até o lugar. Ausente = nenhum. */
+  readonly noBanco?: number
 }
 
 interface LugarComChegadas {
@@ -253,9 +255,10 @@ function lugaresDoAssento(prop: Prop, q: Quadro, base: number, frenteDaTabela: r
 
 /**
  * Os lugares desenhados na mesa ou no balcão (os banquinhos da mesa de jogo, as banquetas do balcão de taverna): em fila
- * em cada lado da `frente`, um pouco para dentro da beira, olhando para o meio da peça. Chega-se só pela frente.
+ * em cada lado da `frente`, um pouco para dentro da beira, olhando para o meio da peça. Chega-se só pela frente; na peça
+ * com `entrada` (a cabine), pela ponta aberta dela, e pela frente só quando a ponta está tapada.
  */
-function lugaresDesenhados(prop: Prop, q: Quadro, total: number, lados: readonly LadoDoObjeto[], piso: number, grid: number, aj: AjusteDosAssentos): LugarComChegadas[] {
+function lugaresDesenhados(prop: Prop, q: Quadro, total: number, lados: readonly LadoDoObjeto[], entrada: LadoDoObjeto | undefined, piso: number, grid: number, aj: AjusteDosAssentos): LugarComChegadas[] {
   const out: LugarComChegadas[] = []
   lados.forEach((lado, i) => {
     const base = Math.floor(total / lados.length) + (i < total % lados.length ? 1 : 0)
@@ -271,9 +274,11 @@ function lugaresDesenhados(prop: Prop, q: Quadro, total: number, lados: readonly
       const u = aoComprido ? t * q.mw : fora.x * (q.mw - recuo)
       const v = aoComprido ? fora.y * (q.mh - recuo) : t * q.mh
       const numero = out.length
+      const pelaFrente: LadoDeChegar = { rumo, distancia: recuo + aj.chegadaCasas * grid }
+      const noBanco = entrada === undefined ? 0 : ateABeira(q, u, v, entrada)
       out.push({
         lugar: { chave: `${prop.id}#${numero}`, objeto: prop.id, lugar: numero, ponto: noMundo(q, u, v), olha: Math.atan2(-rumo.y, -rumo.x), piso, mesa: prop.id },
-        chegadas: [{ rumo, distancia: recuo + aj.chegadaCasas * grid }],
+        chegadas: entrada === undefined ? [pelaFrente] : [{ rumo: rumoNoMundo(q, entrada), distancia: noBanco + aj.chegadaCasas * grid, noBanco }, pelaFrente],
       })
     }
   })
@@ -300,7 +305,7 @@ function lugaresComChegadas(map: MapData, piso: number, aj: AjusteDosAssentos): 
     const q = quadroDe(prop)
     if (uso === undefined || q === null) continue
     if (uso.papel === 'assento') out.push(...lugaresDoAssento(prop, q, uso.lugares, uso.frente, mesas, piso, grid, aj))
-    else if (uso.lugares !== undefined && uso.lugares > 0) out.push(...lugaresDesenhados(prop, q, uso.lugares, uso.frente, piso, grid, aj))
+    else if (uso.lugares !== undefined && uso.lugares > 0) out.push(...lugaresDesenhados(prop, q, uso.lugares, uso.frente, uso.entrada, piso, grid, aj))
   }
   return out
 }
@@ -319,7 +324,7 @@ export function lugaresDoPiso(map: MapData, piso: number, ajuste?: Partial<Ajust
 
 /**
  * OS ASSENTOS DA SALA (o mestre): os lugares do piso dela que ficam dentro dela, cada um com a chegada. A chegada é o
- * primeiro lado que serve, na ordem frente, lados, costas (o lugar desenhado na mesa, só a frente dele): a até
+ * primeiro lado que serve, na ordem frente, lados, costas (o lugar desenhado na mesa, a entrada e a frente dele): a até
  * `chegadaMaximaCasas` do lugar, livre de barreira, fora da pegada de outro móvel, sem parede entre ela e o lugar e
  * alcançável a partir da porta (`alcanceDaSala.ts`). Sem chegada, o lugar não conta. Sala que não existe: nenhum.
  * `pronto` é a busca dessa sala já feita com o mesmo corpo e o mesmo passo do ajuste (o cache do app,
@@ -342,7 +347,7 @@ export function assentosDaSala(map: MapData, salaId: string, ajuste?: Partial<Aj
   const out: Assento[] = []
   for (const { lugar, chegadas } of lugares) {
     const chegada = chegadas
-      .filter((c) => c.distancia <= aj.chegadaMaximaCasas * g)
+      .filter((c) => c.distancia - (c.noBanco ?? 0) <= aj.chegadaMaximaCasas * g)
       .map((c) => ({ x: lugar.ponto.x + c.rumo.x * c.distancia, y: lugar.ponto.y + c.rumo.y * c.distancia }))
       .find(
         (p) =>

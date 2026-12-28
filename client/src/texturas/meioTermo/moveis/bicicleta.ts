@@ -20,13 +20,9 @@ import { novoFatiador, type Fatiador } from './pilhaDeFatias'
 const PEGADA: Ponto = [39.2, 16.8]
 export const SELIM: Rgb = [0x74, 0x54, 0x40]
 
-/** A bicicleta em pé, com o que vai no guidão. */
-export function bicicleta(c: ContextoDoMovel, cena: Cena, naFrente?: (f: Fatiador, k: number) => void): void {
-  const k = Math.min(c.hw / PEGADA[0], c.hh / PEGADA[1])
-  const cor = c.m.pintura.rgb
+/** Só o corpo da bicicleta em pé, na pilha dada: o bicicletário põe três, cada uma no seu lugar. */
+export function porBicicleta(f: Fatiador, k: number, cor: Rgb): void {
   const p = (pontos: readonly (readonly [number, number])[]): Ponto[] => pontos.map(([x, y]) => [x * k, y * k])
-  cena.corDoPiso = ESCURO_NEUTRO
-  const f = novoFatiador(c.peca, cena, c.giro)
   const r = 15 * k
   aroEmPe(f, -23.4 * k, r, 2.6 * k, 3.6 * k, k, 8300)
   aroEmPe(f, 23.4 * k, r, 2.6 * k, 3.6 * k, k, 8304)
@@ -56,6 +52,14 @@ export function bicicleta(c: ContextoDoMovel, cena: Cena, naFrente?: (f: Fatiado
   bloco(f, uniao(elipse(-13 * k, 0, 4.4 * k, 5.2 * k), poligono(p([[-13, -4.6], [-13, 4.6], [-1.4, 1.1], [-1.4, -1.1]]))), 39 * k, 43 * k, SELIM, k, 8330)
   bloco(f, cadeia(p([[8.6, -14], [14, -10], [16, 0], [14, 10], [8.6, 14]]), 1.2 * k), 43 * k, 45 * k, LIGA, k, 8332)
   for (const lado of [-1, 1]) bloco(f, capsula(4.8 * k, lado * 14.6 * k, 9.6 * k, lado * 13.4 * k, 1.8 * k), 43 * k, 46 * k, SELIM, k, 8334)
+}
+
+/** A bicicleta em pé, com o que vai no guidão. */
+export function bicicleta(c: ContextoDoMovel, cena: Cena, naFrente?: (f: Fatiador, k: number) => void): void {
+  const k = Math.min(c.hw / PEGADA[0], c.hh / PEGADA[1])
+  cena.corDoPiso = ESCURO_NEUTRO
+  const f = novoFatiador(c.peca, cena, c.giro)
+  porBicicleta(f, k, c.m.pintura.rgb)
   naFrente?.(f, k)
   f.fechar()
   // A sombra comprida e fina dos aros: é ela que diz que a bicicleta está de pé.
