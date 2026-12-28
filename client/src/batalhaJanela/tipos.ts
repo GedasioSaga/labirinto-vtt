@@ -14,6 +14,7 @@
  */
 
 import type { Direcao, LadoDaMira } from '../lib/batalha/area'
+import type { VidaNaLinha } from '../lib/batalha/registro'
 
 /** O motor da batalha da cena aberta. */
 export type SistemaDaMesa = 'op' | 'dbt'
@@ -262,6 +263,8 @@ export interface LinhaNoEspelho {
   texto: string
   desfeita: boolean
   podeDesfazer: boolean
+  /** O HP e o Escudo antes e depois, como no painel do registro. Ausente = a linha não mexeu em vida (Dragon Ball: a conta vem no texto). */
+  vidas?: readonly VidaNaLinha[]
 }
 
 /** Tudo o que a tela mostra, de uma cena. */

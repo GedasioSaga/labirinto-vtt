@@ -4,7 +4,7 @@ import { recursoDoEscudo } from '../../lib/batalha/leituraDaFicha'
 import { equipamentoNoAcervo } from '../../lib/batalha/municoesDoAcervo'
 import { bonusDaRoupa } from '../../lib/mochila/bonusDaRoupa'
 import { membrosDoBando } from '../../lib/batalha/invocacao'
-import { escudoMaisAlto, nomeDoAutor, podeDesfazer, type LinhaDoRegistro, type LinhaParaJogador } from '../../lib/batalha/registro'
+import { escudoMaisAlto, nomeDoAutor, podeDesfazer, type LinhaDoRegistro, type LinhaParaJogador, type VidaNaLinha } from '../../lib/batalha/registro'
 import type { FormaNaBatalha, ModDoSelo, NaturezaDoSelo } from '../../lib/batalha/combate'
 import { lembreteDoSelo, type SeloPeloNome } from '../../lib/batalha/condicoes'
 import { condicaoDaFabricaDoSelo } from '../../lib/condicoes/fabrica'
@@ -20,6 +20,7 @@ import type { RecursoDoSistema, SistemaDeRpg, TomDoRecurso } from '../../lib/sis
 import { nomeDoBando } from './dadosDaInvocacao'
 import { nomesNumerados } from './nomesNumerados'
 import { reducoesDoDano, type ReducaoDoDano } from '../../lib/batalha/reducaoDoDano'
+import { recursosDaVida, vidasDaLinha, type LeitorDasVidas } from '../../regras/batalha/vidasNoRegistro'
 import { combateDoJogador } from './dadosDoMenu'
 
 /**
@@ -570,14 +571,34 @@ export interface LinhaNaTela {
   /** Quem desfez; `null` = a linha vale. */
   desfeitaPor: string | null
   podeDesfazer: boolean
+  /** O HP e o Escudo antes e depois ("Ilo HP 450 → 190"). Ausente = a linha não mexeu em vida que quem olha possa ver. */
+  vidas?: readonly VidaNaLinha[]
+}
+
+/**
+ * Como o MESTRE lê as vidas das linhas: todo mundo, com o nome da carta ("Urso 2"). A mesma ficha em dois bonecos divide
+ * a vida, então ali vale o nome dela, e não o de um deles. Quem não tem carta (o invocado do bando) vai com o nome da ficha.
+ * `semVida`: a ficha cuja vida não se mostra (o Judge de vida infinita, na Arena).
+ */
+export function leitorDoMestre(cartas: readonly Pick<DadosDaCarta, 'personagemId' | 'tokenId' | 'nome'>[], personagens: readonly Personagem[], sistema: SistemaDeRpg | null, semVida: string | null = null): LeitorDasVidas {
+  return {
+    recursos: recursosDaVida(sistema),
+    nomeDe: (personagemId) => {
+      if (personagemId === semVida) return null
+      const daFicha = cartas.filter((carta) => carta.personagemId === personagemId)
+      const umBonecoSo = daFicha.length > 0 && daFicha.every((carta) => carta.tokenId === daFicha[0].tokenId)
+      return (umBonecoSo ? daFicha[0].nome : personagens.find((personagem) => personagem.id === personagemId)?.nome) ?? daFicha[0]?.nome ?? NOME_SEM_FICHA
+    },
+  }
 }
 
 /** O registro inteiro do mestre, a mais nova em cima. O mestre desfaz qualquer linha que ainda vale. */
-export function linhasDoMestre(registro: readonly LinhaDoRegistro[]): LinhaNaTela[] {
+export function linhasDoMestre(registro: readonly LinhaDoRegistro[], leitor?: LeitorDasVidas): LinhaNaTela[] {
   const saida: LinhaNaTela[] = []
   for (let i = registro.length - 1; i >= 0; i -= 1) {
     const linha = registro[i]
     if (linha === undefined) continue
+    const vidas = leitor === undefined ? [] : vidasDaLinha(linha, leitor)
     saida.push({
       id: linha.id,
       rodada: linha.rodada,
@@ -585,6 +606,7 @@ export function linhasDoMestre(registro: readonly LinhaDoRegistro[]): LinhaNaTel
       texto: linha.texto,
       desfeitaPor: linha.desfeita?.por ?? null,
       podeDesfazer: podeDesfazer(linha, { tipo: 'mestre' }, false),
+      ...(vidas.length === 0 ? {} : { vidas }),
     })
   }
   return saida
@@ -596,7 +618,7 @@ export function linhasDoJogador(registro: readonly LinhaParaJogador[]): LinhaNaT
   for (let i = registro.length - 1; i >= 0; i -= 1) {
     const linha = registro[i]
     if (linha === undefined) continue
-    saida.push({ id: linha.id, rodada: linha.rodada, autor: linha.autor, texto: linha.texto, desfeitaPor: linha.desfeita?.por ?? null, podeDesfazer: linha.podeDesfazer })
+    saida.push({ id: linha.id, rodada: linha.rodada, autor: linha.autor, texto: linha.texto, desfeitaPor: linha.desfeita?.por ?? null, podeDesfazer: linha.podeDesfazer, ...(linha.vidas === undefined ? {} : { vidas: linha.vidas }) })
   }
   return saida
 }

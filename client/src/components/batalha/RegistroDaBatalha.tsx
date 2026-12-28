@@ -1,5 +1,6 @@
 import type { LinhaNaTela } from './dadosDaFaixa'
 import './batalha.css'
+import './registroFixo.css'
 
 /**
  * O REGISTRO DA BATALHA (decisão 5): a mais nova em cima, "R2 · Mestre" e o
@@ -22,6 +23,22 @@ export interface RegistroDaBatalhaProps {
 
 const NENHUMA_PENDENTE: ReadonlySet<string> = new Set()
 
+/** O HP e o Escudo, antes e depois, de cada ficha que a linha mudou: "Ilo HP 450 → 190". A mesa encostada usa a mesma peça. */
+export function VidasDaLinha({ vidas }: { vidas: NonNullable<LinhaNaTela['vidas']> }) {
+  return (
+    <span className="bt-registro__vidas">
+      {vidas.map((vida, indice) => (
+        <span key={`${indice}-${vida.nome}-${vida.rotulo}`} className="bt-registro__vida" data-sentido={vida.para < vida.de ? 'desceu' : 'subiu'}>
+          {vida.nome} {vida.rotulo}{' '}
+          <b>
+            {vida.de} → {vida.para}
+          </b>
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export function RegistroDaBatalha({ linhas, onDesfazer, pendentes = NENHUMA_PENDENTE, maximo, rotulo = 'Registro da batalha' }: RegistroDaBatalhaProps) {
   if (linhas.length === 0) return <p className="bt-registro__vazio">Nada aconteceu ainda nesta batalha. Passar a vez, mudar a ordem e mexer na ficha entram aqui.</p>
   const visiveis = maximo === undefined ? linhas : linhas.slice(0, maximo)
@@ -37,6 +54,7 @@ export function RegistroDaBatalha({ linhas, onDesfazer, pendentes = NENHUMA_PEND
                 R{linha.rodada} · {linha.autor}
               </span>{' '}
               <span className="bt-registro__texto">{linha.texto}</span>
+              {linha.vidas !== undefined && <VidasDaLinha vidas={linha.vidas} />}
               {desfeita && <span className="bt-registro__quem">desfeito por {linha.desfeitaPor}</span>}
             </span>
             {!desfeita && linha.podeDesfazer && (

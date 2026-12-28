@@ -320,6 +320,15 @@ export interface LinhaDoRegistro {
   desfeita?: { por: string; quando: number }
 }
 
+/** O HP (ou o Escudo) de uma ficha antes e depois da linha, com o nome que quem olha dá a ela (`regras/batalha/vidasNoRegistro.ts`). */
+export interface VidaNaLinha {
+  nome: string
+  /** "HP" ou "Escudo", como o sistema o chama. */
+  rotulo: string
+  de: number
+  para: number
+}
+
 /** A linha como o jogador a recebe: sem reversão, sem ids de quem ele não vê. Desfazer só vale com `podeDesfazer`. */
 export interface LinhaParaJogador {
   id: string
@@ -329,4 +338,6 @@ export interface LinhaParaJogador {
   texto: string
   desfeita?: { por: string }
   podeDesfazer: boolean
+  /** O HP e o Escudo antes e depois, só da ficha dele e de aliado que não é NPC. Ausente = nada a mostrar (ou o host de antes). */
+  vidas?: VidaNaLinha[]
 }

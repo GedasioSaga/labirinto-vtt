@@ -13,7 +13,7 @@ import { nomeDaForma } from '../components/batalha/ListaDeFormas'
 import { passivasNaCena } from '../components/batalha/PassivasDaBatalha'
 import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type AutorDaAcao, type CartaDaOrdem, type TurnosDaCena } from '../lib/batalha/turnos'
 import { ehDoMestre, golpesDaVezDoNpc, golpesDoContraDoNpc, mesaAgora, sugestaoNaTela, type MesaDaCena } from '../components/batalha/BatalhaDoMestre'
-import { faixaDoMestre, linhasDoMestre, type RecursoNaCarta } from '../components/batalha/dadosDaFaixa'
+import { faixaDoMestre, leitorDoMestre, linhasDoMestre, type RecursoNaCarta } from '../components/batalha/dadosDaFaixa'
 import { economiaEmTexto, formatarNumero, pipsDaVez, type AlvoNaMira, type GolpeNaTela } from '../components/batalha/dadosDoMenu'
 import { itensDaCartaDoMestre } from '../components/batalha/menuDaCartaDoMestre'
 import { alvosDaOrdem, nomeDaFicha } from '../components/batalha/mesaDoMestre'
@@ -439,8 +439,10 @@ export function espelhoOP(sceneKey: string): EspelhoDaBatalha | null {
   const carta = cartaDaVez(turnos)
   const daVezNaFaixa = carta === null ? undefined : faixa.cartas.find((candidata) => candidata.id === carta.id)
   const quandoDaLinha = new Map(cena.registro.map((linha) => [linha.id, linha.quando]))
-  const linhas = linhasDoMestre(cena.registro)
-  const registro: LinhaNoEspelho[] = linhas.slice(0, LINHAS_NA_MESA).map((linha) => ({ id: linha.id, rodada: linha.rodada, autor: linha.autor, texto: linha.texto, desfeita: linha.desfeitaPor !== null, podeDesfazer: linha.podeDesfazer }))
+  const linhas = linhasDoMestre(cena.registro, leitorDoMestre(faixa.cartas, mesa.personagens, mesa.sistema))
+  const registro: LinhaNoEspelho[] = linhas
+    .slice(0, LINHAS_NA_MESA)
+    .map((linha) => ({ id: linha.id, rodada: linha.rodada, autor: linha.autor, texto: linha.texto, desfeita: linha.desfeitaPor !== null, podeDesfazer: linha.podeDesfazer, ...(linha.vidas === undefined ? {} : { vidas: linha.vidas }) }))
   const ultima = linhas.find((linha) => linha.podeDesfazer)
   const vez =
     carta === null
