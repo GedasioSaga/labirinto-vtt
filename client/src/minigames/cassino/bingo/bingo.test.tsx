@@ -7,6 +7,7 @@ import type { CassinoMaquinaMessage } from '../../../net/protocoloDoCassino'
 import { createPlayerConnection, type SocketLike } from '../../../player/playerConnection'
 import type { CartelaDoBingo } from '../../../regras/cassino/bingo/cartela'
 import { vaoMs, vooMs } from '../../../regras/cassino/bingo/ritmo'
+import { duracaoDaFesta } from '../../../regras/cassino/festa'
 import { CassinoOverlay } from '../tela/CassinoOverlay'
 
 /**
@@ -95,6 +96,7 @@ describe('a tela do bingo', () => {
     await act(async () => raiz.unmount())
     largar?.()
     largar = undefined
+    Reflect.deleteProperty(Element.prototype, 'animate')
     document.body.replaceChildren()
     vi.useRealTimers()
     vi.unstubAllGlobals()
@@ -111,6 +113,8 @@ describe('a tela do bingo', () => {
     const { sorte } = mandou('bingo.cartelas')[0]
     await diz(foto({ fase: 'aberta', minhas: CARTELAS, sorte: Number(sorte) }, { faltaMs: 5_000 }))
     expect(texto('.bg-venda [aria-checked="true"]')).toBe('24 fichas')
+    await diz(foto({ fase: 'aberta', minhas: CARTELAS, sorte: Number(sorte), parada: true }, {}))
+    expect(texto('.cas-rodada strong'), 'na venda, só quem caiu para o relógio').toBe('Esperando quem tem cartela voltar')
 
     const meu = { minhas: CARTELAS, sorte: Number(sorte), meu: { custo: 4 } }
     await diz(foto({ ...meu, sairam: [1] }))
@@ -175,7 +179,8 @@ describe('a tela do bingo', () => {
 
   it('o grito: à toa carimba a cartela dela e cala; o dos outros só se lê; tarde não castiga; certo paga a linha na hora, e o bingo no fim', async () => {
     const sairam = [1, 16, 31, 46]
-    const { diz, mandou, clica } = await naPagina(GLOBO, foto({ ...comigo, sairam }, { desdeMs: 2_000 }))
+    Reflect.set(Element.prototype, 'animate', () => ({ cancel: () => undefined }))
+    const { diz, mandou, clica } = await naPagina({ ...GLOBO, festa: 100 }, foto({ ...comigo, sairam }, { desdeMs: 2_000 }))
     const grito = (mais: Partial<GritoNaTela>): GritoNaTela => ({ n: 1, quem: 'Ana', premio: 'linha', deu: 'toa', ...mais })
     await passar(20)
     await clica(botao('LINHA!'))
@@ -193,15 +198,23 @@ describe('a tela do bingo', () => {
     for (const repeat of [false, true]) await act(async () => void tela?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, repeat })))
     expect(mandou('bingo.gritar')).toHaveLength(2)
 
-    await diz(foto({ ...comigo, sairam: [...sairam, 61], fase: 'conferindo', grito: grito({ n: 3, deu: 'certo', seu: true }) }, { desdeMs: 2_000, faltaMs: 3_000 }))
+    const conferindo = { ...comigo, sairam: [...sairam, 61], fase: 'conferindo' as const }
+    const lendo = () => ({ faixa: texto('.bg-faixa'), acende: [...document.querySelectorAll('.bg-cartela button[data-acende]')].map((no) => no.textContent), saldo: texto('.cas-saldo strong') })
+    await diz(foto({ ...conferindo, ganhou: { linha: { nomes: ['Ana'], bola: 5, seu: true } }, grito: grito({ n: 3, deu: 'certo', seu: true }) }, { desdeMs: 2_000, faltaMs: 3_000 }))
     await passar(20)
-    expect({ faixa: texto('.bg-faixa'), acende: [...document.querySelectorAll('.bg-cartela button[data-acende]')].map((no) => no.textContent), saldo: texto('.cas-saldo strong') }).toEqual({ faixa: 'Você gritou LINHA!', acende: ['1', '16', '31', '46', '61'], saldo: '96' })
-    const linha = { nomes: ['Ana'], bola: 5 }
-    await diz(foto({ ...comigo, sairam: [...sairam, 61], premio: 'bingo', ganhou: { linha }, meu: { custo: 4, linha: 9 }, grito: grito({ n: 4, deu: 'tarde', seu: true }) }, { desdeMs: 5_000 }))
+    expect(lendo()).toEqual({ faixa: 'Você gritou LINHA!', acende: ['1', '16', '31', '46', '61'], saldo: '96' })
+    const linha = { nomes: ['Ana', 'Bia'], bola: 5, seu: true as const }
+    await diz(foto({ ...conferindo, ganhou: { linha }, grito: grito({ n: 4, quem: 'Bia', deu: 'certo' }) }, { desdeMs: 2_200, faltaMs: 2_800 }))
+    expect(lendo(), 'a Bia empatou: a faixa diz o último grito, e a cartela de quem gritou antes segue acesa').toEqual({ faixa: 'Bia gritou LINHA!', acende: ['1', '16', '31', '46', '61'], saldo: '96' })
+    await diz(foto({ ...comigo, sairam: [...sairam, 61], premio: 'bingo', ganhou: { linha }, meu: { custo: 4, linha: 9 }, grito: grito({ n: 5, deu: 'tarde', seu: true }) }, { desdeMs: 5_000 }))
     expect({ saldo: texto('.cas-saldo strong'), recado: texto('.cas-recado'), botao: botao('BINGO!')?.disabled }).toEqual({ saldo: '105', recado: 'Tarde demais: a linha já tinha dono.', botao: false })
+    expect(document.querySelector('.cas-chuva'), 'as moedas da linha caem').not.toBeNull()
+    await passar(duracaoDaFesta('bom', 0) + 20)
+    await passar(300)
+    expect(document.querySelector('.cas-chuva'), 'e saem da calha: ali rola a bola e se lê o grito seguinte').toBeNull()
 
     const doFim = { ...comigo, sairam: [...sairam, 61], fase: 'fim' as const, premio: 'bingo' as const }
-    await diz(foto({ ...doFim, ganhou: { linha, bingo: { nomes: ['Ana', 'Bia'], bola: 5 } }, meu: { custo: 4, linha: 9, bingo: 13 }, grito: grito({ n: 5, premio: 'bingo', deu: 'certo', seu: true }) }, { faltaMs: 9_000, conta: { ...CONTA, saldo: 118 } }))
+    await diz(foto({ ...doFim, ganhou: { linha, bingo: { nomes: ['Ana', 'Bia'], bola: 5 } }, meu: { custo: 4, linha: 9, bingo: 13 }, grito: grito({ n: 6, premio: 'bingo', deu: 'certo', seu: true }) }, { faltaMs: 9_000, conta: { ...CONTA, saldo: 118 } }))
     expect({ saldo: texto('.cas-saldo strong'), recado: texto('.cas-recado') }).toEqual({ saldo: '118', recado: 'Bingo com 5 bolas! Você ganhou 22 fichas.' })
     expect(document.querySelectorAll('.bg-cartela [data-acende]'), 'no bingo só acende a cartela cheia, e não a linha de antes').toHaveLength(0)
   })

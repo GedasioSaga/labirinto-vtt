@@ -125,10 +125,6 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
   const acabou = naoDa && (!vista.vazia || vista.quintos < apostaMinima)
 
   const { tela, trazerOFoco } = useFocoNaTela(raiz)
-  // O botão que tinha o foco saiu da tela (aceitou o convite, fechou as fichas): sem isto a barra de espaço não chega aqui.
-  useEffect(() => {
-    if (document.activeElement === document.body) trazerOFoco()
-  }, [noBalcao, perguntando, trazerOFoco])
 
   const mexer = (): void => setLeuAAposta(apostaMinima)
   const prender = (): void => {

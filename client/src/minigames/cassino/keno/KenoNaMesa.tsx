@@ -100,10 +100,6 @@ export function KenoNaMesa({ cassino, acoes, reconectando = false, aoReconectar,
   }, [comSom, correndo, esperando, pousadas, som, sorteio, tenso])
 
   const { tela, trazerOFoco } = useFocoNaTela(raiz)
-  // O botão que tinha o foco saiu da tela (aceitou o convite, fechou as fichas): sem isto as teclas não chegam aqui.
-  useEffect(() => {
-    if (document.activeElement === document.body) trazerOFoco()
-  }, [noBalcao, perguntando, trazerOFoco])
 
   const travada = correndo || naMesa || pedido !== undefined
   const podeConfirmar = !travada && !reconectando && !emBatalha && mesa !== undefined && emDia
