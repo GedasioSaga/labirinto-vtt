@@ -55,6 +55,8 @@ export interface HostResult {
   applyPassagem?: AppliedPassagem
   /** CASSINO: alguém sentou ou levantou de uma máquina; a ponte manda as telas, com ela acesa ou apagada. */
   acesasMudaram?: true
+  /** A recusa mudou a tela de quem pediu (a parede em que ela esbarrou apareceu, `movimentoNaSessao.ts`): a ponte manda as telas. */
+  telaMudou?: true
   /** CASSINO: alguém ganhou bem; o mapa do mestre festeja em `emMs`, depois do último rolo de quem joga. */
   festaDoCassino?: FestaNoMapaDoCassino
   /** O mapa do mestre não aceitou o `applyItems` (a ficha foi recusada): o gesto volta a não ter acontecido, e isto é o que se diz a ela. */

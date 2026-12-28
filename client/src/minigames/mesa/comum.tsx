@@ -7,6 +7,7 @@ import { OPCOES_DO_TRUCO, truco } from '../../lib/jogosDeMesa/truco'
 import { OPCOES_DO_UNO } from '../../lib/jogosDeMesa/uno'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
 import type { RespostaAoConvite } from '../../net/protocoloDoJogoDeMesa'
+import { OPCOES_DO_POQUER } from '../../regras/cassino/poquer/cegas'
 import { soUmClique } from './travaDoClique'
 
 /**
@@ -56,16 +57,19 @@ export function juntarNomes(lista: readonly string[]): string {
   return `${lista.slice(0, -1).join(', ')} e ${lista[lista.length - 1]}`
 }
 
-export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno', truco: 'Truco', blackjack: 'Blackjack', buraco: 'Buraco' }
+export const NOME_DO_JOGO: Record<IdDoJogo, string> = { xadrez: 'Xadrez', damas: 'Damas', domino: 'Dominó', uno: 'Uno', truco: 'Truco', blackjack: 'Blackjack', buraco: 'Buraco', poquer: 'Pôquer' }
 
 /** As regras da casa que quem desafia liga e desliga; jogo fora daqui não tem nenhuma. */
-export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO, truco: OPCOES_DO_TRUCO, blackjack: OPCOES_DO_BLACKJACK, buraco: OPCOES_DO_BURACO }
+export const OPCOES_DO_JOGO: Partial<Record<IdDoJogo, readonly OpcaoDoJogo[]>> = { uno: OPCOES_DO_UNO, truco: OPCOES_DO_TRUCO, blackjack: OPCOES_DO_BLACKJACK, buraco: OPCOES_DO_BURACO, poquer: OPCOES_DO_POQUER }
 
 /** O jogo com muitas regras mostra as primeiras, e o resto fica em "Mais regras da casa"; no convite, só as principais e as que fogem do comum. */
-export const REGRAS_PRINCIPAIS: Partial<Record<IdDoJogo, number>> = { blackjack: 2, buraco: 2 }
+export const REGRAS_PRINCIPAIS: Partial<Record<IdDoJogo, number>> = { blackjack: 2, buraco: 2, poquer: 2 }
 
 /** Os jogos em que um robô completa a mesa. */
-export const TEM_ROBO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['blackjack', 'buraco'])
+export const TEM_ROBO: ReadonlySet<IdDoJogo> = new Set<IdDoJogo>(['blackjack', 'buraco', 'poquer'])
+
+/** Escolhido este jogo, os robôs já completam a mesa até aqui: com menos gente ele perde a graça. */
+export const ROBOS_COMPLETAM_ATE: Partial<Record<IdDoJogo, number>> = { poquer: 6 }
 
 const CABEM: Partial<Record<IdDoJogo, (lugares: number, opcoes: OpcoesDaPartida) => boolean>> = { blackjack: blackjack.cabem }
 
@@ -191,10 +195,11 @@ export function BlocoDaVez({ vez, nomes, lugar }: { vez: number | null; nomes: r
 
 /**
  * Cartão de fim sobre o tabuleiro: quem venceu, o motivo do motor e os pontos
- * de cada um (`dosPontos` diz do que são: no dominó, os que ficaram na mão). "Ver a mesa" some com o cartão só nesta tela.
+ * de cada um (`dosPontos` diz do que são: no dominó, os que ficaram na mão; `emOrdem` põe o menor primeiro, quando
+ * eles são a colocação). "Ver a mesa" some com o cartão só nesta tela.
  */
-export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void; dosPontos?: string; unidade?: readonly [string, string]; textoDosPontos?: (pontos: number) => string }) {
-  const { resultado, nomes, lugar, onFechar, dosPontos = ' na mão', unidade: [um, varios] = ['ponto', 'pontos'], textoDosPontos = (pontos) => plural(pontos, um, varios) + dosPontos } = props
+export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly string[]; lugar: number | null; onFechar?: () => void; dosPontos?: string; unidade?: readonly [string, string]; textoDosPontos?: (pontos: number) => string; emOrdem?: boolean }) {
+  const { resultado, nomes, lugar, onFechar, emOrdem = false, dosPontos = ' na mão', unidade: [um, varios] = ['ponto', 'pontos'], textoDosPontos = (pontos) => plural(pontos, um, varios) + dosPontos } = props
   const [dispensado, setDispensado] = useState(false)
   const camada = useRef<HTMLDivElement>(null)
   const cartao = useRef<HTMLDivElement>(null)
@@ -207,6 +212,8 @@ export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly strin
   }, [dispensado])
 
   if (dispensado) return null
+  const linhas = resultado.pontos?.map((pontos, l) => ({ l, pontos }))
+  if (emOrdem) linhas?.sort((a, b) => a.pontos - b.pontos)
   return (
     <div className="jm-fim" ref={camada}>
       <div className="jm-fim-cartao" ref={cartao} role="dialog" aria-labelledby="jm-fim-titulo">
@@ -214,10 +221,10 @@ export function CartaoDoFim(props: { resultado: Resultado; nomes: readonly strin
           {tituloDoResultado(resultado, nomes, lugar)}
         </h2>
         <p className="jm-fim-motivo">{maiuscula(resultado.motivo)}.</p>
-        {resultado.pontos !== undefined && (
+        {linhas !== undefined && (
           <table className="jm-fim-pontos">
             <tbody>
-              {resultado.pontos.map((pontos, l) => (
+              {linhas.map(({ l, pontos }) => (
                 <tr key={l} className={classes(resultado.vencedores.includes(l) && 'jm-venceu')}>
                   <td>{nomeDoLugar(nomes, l)}</td>
                   <td>{textoDosPontos(pontos)}</td>

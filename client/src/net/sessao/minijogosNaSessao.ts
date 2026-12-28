@@ -98,7 +98,7 @@ export interface ContextoDosMinijogos {
 }
 
 export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
-  const { players, byClient, ownership, pinAudiences, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, inRoomOrder } = ctx
+  const { players, byClient, ownership, pinAudiences, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, emBatalha, backgroundSceneId, reply, inRoomOrder } = ctx
 
   /**
    * DANÇA: pronto, lote de toques, placar final e desistência. Quem confere sessão, fase e
@@ -416,7 +416,7 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     if ('motivo' in vista) return recusaDaMesa(clientId, msg.propId, vista.motivo)
     const convidados = convidadosDaMesa(msg.convidados, colegasNaCena(sceneKey(vista.scene), world))
     if (convidados === null) return recusaDaMesa(clientId, msg.propId, 'indisponivel')
-    const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId: msg.propId, jogo: msg.jogo, quem, convidados, opcoes: msg.opcoes, robos: msg.robos })
+    const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId: msg.propId, jogo: msg.jogo, quem, convidados, opcoes: msg.opcoes, robos: msg.robos, emBatalha: emBatalha(vista.scene) })
     return resultado.ok ? { outbound } : recusaDaMesa(clientId, msg.propId, resultado.motivo)
   }
 
@@ -429,6 +429,12 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
   /** A cena da mesa que o MESTRE escolheu (ele não tem ficha: vale de qualquer cena). */
   const cenaDaMesa = (propId: string, world: HostWorld): HostScene | undefined =>
     allScenes(world).find((scene) => scene.map.props.some((p) => p.id === propId && ehMesaDeJogo(p)))
+
+  /** O jogo com relógio para com a cena. O mundo só é lido se há partida assim. */
+  const mesaParada = (mundo: (() => HostMapSource) | undefined) => (propId: string): boolean => {
+    const cena = mundo === undefined ? undefined : cenaDaMesa(propId, toWorld(mundo()))
+    return cena !== undefined && (inPausedScene(cena) || emBatalha(cena))
+  }
 
   /**
    * TIRO: o pedido do pino ("Jogador toca no pino"), o Pronto, o vivo e o
@@ -727,8 +733,8 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       const world = toWorld(source)
       const scene = cenaDaMesa(propId, world)
       const pessoas = scene === undefined || inPausedScene(scene) ? null : convidadosDaMesa(convidados, colegasNaCena(sceneKey(scene), world))
-      if (pessoas === null) return { outbound: [], desafio: { ok: false, motivo: 'indisponivel' } }
-      const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId, jogo, quem: MESTRE_NA_MESA, convidados: pessoas, opcoes, robos })
+      if (scene === undefined || pessoas === null) return { outbound: [], desafio: { ok: false, motivo: 'indisponivel' } }
+      const { outbound, resultado } = jogoDeMesaNoHost.desafiar({ propId, jogo, quem: MESTRE_NA_MESA, convidados: pessoas, opcoes, robos, emBatalha: emBatalha(scene) })
       return { outbound, desafio: resultado }
     },
 
@@ -765,12 +771,12 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       return jogoDeMesaNoHost.doMestre()
     },
 
-    esperaDosRobosDaMesa() {
-      return jogoDeMesaNoHost.esperaDosRobos()
+    esperaDosRobosDaMesa(mundo) {
+      return jogoDeMesaNoHost.esperaDosRobos(mesaParada(mundo))
     },
 
-    passoDosRobosDaMesa() {
-      return { outbound: jogoDeMesaNoHost.passoDosRobos() }
+    passoDosRobosDaMesa(mundo) {
+      return { outbound: jogoDeMesaNoHost.passoDosRobos(mesaParada(mundo)) }
     },
   }
 

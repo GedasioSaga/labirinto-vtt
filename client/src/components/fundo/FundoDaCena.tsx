@@ -1,11 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { fundoComAreia } from '../../lib/agua/areiaDoFundo'
 import { cenaTemChao, foraDoChaoLivre } from '../../lib/offFloor'
 import { selectionOfItem } from '../../lib/selectionModel'
 import { chaoQueCobreOMapa } from '../../lib/vista/chaoSobreOFundo'
 import { miniaturaDaVistaDoAlto, miniaturaDoFundo } from '../../lib/vista/miniaturasDosFundos'
 import { ehVistaDoAlto } from '../../lib/vista/paisagemNaTela'
-import { ehFundoDaCena, FICHA_DO_FUNDO, fundoNoLugarDoEscuro } from '../../regras/fundoDaCena'
+import { ehFundoDaCena, FICHA_DO_FUNDO, fundoNoLugarDoEscuro, VIDA_DE_FABRICA, VIDA_MAX, VIDA_MIN, vidaDoFundo } from '../../regras/fundoDaCena'
 import { efeitoDeFora, frasedeFora } from '../../regras/vistaDoPredio'
+import { useFerramentaDaAgua } from '../../stores/ferramentaDaAgua'
 import { useFundoNoEditor, useFundoSendoPintado } from '../../stores/fundoNoEditorStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -38,6 +40,12 @@ const T = {
   comNoEscuro: 'Os jogadores veem o fundo em tudo o que ainda não descobriram.',
   semNoEscuro: 'O que os jogadores ainda não descobriram fica preto.',
   cenaEscura: 'Esta cena está escura: o que os jogadores não veem fica preto.',
+  areia: 'Pintar areia neste mar',
+  dicaDaAreia: 'Faz ilhas e bancos de areia com o pincel. A ficha anda na areia.',
+  seMexe: 'O fundo se mexe',
+  forca: 'Força',
+  parado: 'O fundo fica parado, como uma pintura.',
+  menosMovimento: 'Quem pede menos movimento vê parado.',
   noMeuMapa: 'Mostrar no meu mapa',
   escondido: 'Escondido só para você, neste computador. Os jogadores continuam vendo.',
 } as const
@@ -77,17 +85,27 @@ const AJUSTES: readonly { readonly id: AjusteComBarra; readonly nome: string; re
   { id: 'escuro', nome: 'Escuro', min: 0, max: 90, passo: 5, unidade: '%' },
 ]
 
+/** As faixas da força: a mesma do arquivo (`VIDA_MIN` a `VIDA_MAX`). */
+const PASSO_DA_VIDA = 5
+
 const nomeDe = (id: string): string => (ehFundoDaCena(id) ? FICHA_DO_FUNDO[id].nome : ehVistaDoAlto(id) ? NOME_DA_VISTA[id] : 'De outra versão')
 
-/** O fundo novo nasce na altura de fábrica dele e na cor de fábrica; a hora fica, e o ajuste fino também entre fundos do mesmo tipo. */
+/**
+ * O fundo novo nasce na altura de fábrica dele e na cor de fábrica; a hora e a areia pintada ficam, e o ajuste fino também
+ * entre fundos do mesmo tipo. O que se mexe nasce vivo; entre dois que se mexem, fica como o mestre deixou, parado ou não.
+ */
 function trocar(antes: LadoDeFora | undefined, paisagem: IdDoFundo | IdDaPaisagem): LadoDeFora {
   const mesmoTipo = antes !== undefined && ehFundoDaCena(antes.paisagem) === ehFundoDaCena(paisagem)
+  const vida = vidaDoFundo(paisagem) === null ? undefined : antes !== undefined && vidaDoFundo(antes.paisagem) !== null ? antes.vida : VIDA_DE_FABRICA
   return {
     paisagem,
     altura: ehFundoDaCena(paisagem) ? FICHA_DO_FUNDO[paisagem].altura : 'media',
     ...(antes?.hora === undefined ? {} : { hora: antes.hora }),
+    // Fora do mar ela só espera: de volta ao mar, as ilhas estão lá.
+    ...(antes?.areia === undefined ? {} : { areia: antes.areia }),
     ...(mesmoTipo && antes.fino !== undefined ? { fino: antes.fino } : {}),
     ...(mesmoTipo && antes.noEscuro !== undefined ? { noEscuro: antes.noEscuro } : {}),
+    ...(vida === undefined ? {} : { vida }),
   }
 }
 
@@ -198,11 +216,47 @@ function Ajustes({ fora }: { fora: LadoDeFora }) {
   )
 }
 
+/** O FUNDO QUE SE MEXE (27/12/2026): as ondas, as nuvens e o vento, com a força. Só nos fundos que têm o que mexer. */
+function VidaDoFundo({ fora }: { fora: LadoDeFora }) {
+  const setFora = useMapStore((s) => s.setLadoDeFora)
+  const dicaId = useId()
+  const ultima = useRef(VIDA_DE_FABRICA)
+  const frase = vidaDoFundo(fora.paisagem)
+  if (frase === null) return null
+  const ligar = (liga: boolean) => {
+    const { vida: antes, ...resto } = fora
+    if (antes !== undefined) ultima.current = antes
+    setFora(liga ? { ...resto, vida: ultima.current } : resto)
+  }
+  return (
+    <div className="lb-field">
+      <Toggle label={T.seMexe} checked={fora.vida !== undefined} onChange={ligar} describedBy={dicaId} />
+      {fora.vida !== undefined && (
+        <label className="lb-fundo__barra">
+          <span>{T.forca}</span>
+          <input className="lb-range" type="range" min={VIDA_MIN} max={VIDA_MAX} step={PASSO_DA_VIDA} value={fora.vida} onChange={(e) => setFora({ ...fora, vida: Number(e.target.value) }, 'fundo:vida')} />
+          <output>{fora.vida}%</output>
+        </label>
+      )}
+      <p id={dicaId} className="lb-field__hint lb-field__hint--fixa">{fora.vida === undefined ? T.parado : `${frase} ${T.menosMovimento}`}</p>
+    </div>
+  )
+}
+
 /** A peça de Chão que tapa o fundo: escolhida no mapa e com a ficha dela aberta, onde o mestre a esconde ou apaga. */
 function escolherOChao(id: string): void {
   const mapa = useMapStore.getState()
   if (mapa.pisoAtivo !== 0) mapa.setPisoAtivo(0)
   mapa.setSelection(selectionOfItem({ kind: 'floor', id }))
+  useLivroDoMestreStore.getState().abrirPagina('ficha')
+}
+
+/** O pincel de areia da ferramenta Água, já apontado para o mar do fundo, no térreo (é lá que ela mora). */
+function pintarAreia(): void {
+  const mapa = useMapStore.getState()
+  if (mapa.pisoAtivo !== 0) mapa.setPisoAtivo(0)
+  mapa.setActiveTool('agua')
+  useFerramentaDaAgua.getState().setAreiaNoFundo(true)
   useLivroDoMestreStore.getState().abrirPagina('ficha')
 }
 
@@ -238,6 +292,7 @@ export function FundoDaCena() {
   const doAltoId = useId()
   const dicaId = useId()
   const noEscuroId = useId()
+  const areiaId = useId()
   const ligado = fora !== undefined && fora.desligado !== true ? fora : undefined
   const escolhido = ligado?.paisagem ?? null
   const pintando = sendoPintado && mostrar && escolhido !== null
@@ -268,7 +323,14 @@ export function FundoDaCena() {
           <p role="status" className="lb-sr-only">{pintando ? T.pintando : ''}</p>
           {ligado !== undefined && (
             <>
+              {fundoComAreia(ligado) && (
+                <div className="lb-field">
+                  <button type="button" className="lb-btn" aria-describedby={areiaId} onClick={pintarAreia}>{T.areia}</button>
+                  <p id={areiaId} className="lb-field__hint">{T.dicaDaAreia}</p>
+                </div>
+              )}
               <AvisoDoChao noEscuro={noEscuro} />
+              <VidaDoFundo fora={ligado} />
               <div className="lb-field">
                 <Toggle label={T.noEscuro} checked={noEscuro} disabled={cenaEscura} onChange={mudarNoEscuro} describedBy={noEscuroId} />
                 <p id={noEscuroId} className="lb-field__hint lb-field__hint--fixa">{cenaEscura ? T.cenaEscura : noEscuro ? T.comNoEscuro : T.semNoEscuro}</p>

@@ -30,14 +30,14 @@
 </head>
 <body>
   <div class="frame">
-    <p class="eyebrow">Sequência · Mesa de jogo · Uno, Truco, Blackjack e Buraco</p>
+    <p class="eyebrow">Sequência · Mesa de jogo · Uno, Truco, Blackjack, Buraco e Pôquer</p>
     <h1>Do convite ao placar nos jogos de cartas</h1>
-    <p class="sub">O baralho inteiro só existe na sessão do mestre. Cada tela recebe a visão do lugar dela, e quem escolhe uma carta manda só a posição na lista de lances e a versão que leu. O robô é um lugar como os outros: joga no mestre, com a visão do lugar dele e um tempo de gente para pensar.</p>
+    <p class="sub">O baralho inteiro só existe na sessão do mestre. Cada tela recebe a visão do lugar dela, e quem escolhe uma carta manda só a posição na lista de lances e a versão que leu. O robô é um lugar como os outros: joga no mestre, com a visão do lugar dele e um tempo de gente para pensar. No Pôquer, o mesmo relógio conta o tempo de cada pessoa, vira as cartas e começa a mão seguinte; ele para quando a cena está em pausa ou em batalha.</p>
 
     <div class="diagram">
     <svg viewBox="0 0 1040 944" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="jogos-de-cartas-title jogos-de-cartas-desc">
       <title id="jogos-de-cartas-title">Do convite ao placar nos jogos de cartas</title>
-      <desc id="jogos-de-cartas-desc">Diagrama de sequência: quem desafia escolhe jogo, regras, convidados e robôs; a sessão do mestre convida, começa a partida no motor com uma semente que não viaja, e manda a cada tela só a visão do lugar dela; cada lance volta como índice e versão e é conferido pela regra; um relógio na ponte acorda cada robô depois de um tempo de pensar; no fim o placar vai a todos e a mesa fica livre.</desc>
+      <desc id="jogos-de-cartas-desc">Diagrama de sequência: quem desafia escolhe jogo, regras, convidados e robôs; a sessão do mestre convida, começa a partida no motor com uma semente que não viaja, e manda a cada tela só a visão do lugar dela; cada lance volta como índice e versão e é conferido pela regra; um relógio na ponte acorda cada robô depois de um tempo de pensar e, no Pôquer, o fim do tempo de cada pessoa; no fim o placar vai a todos e a mesa fica livre.</desc>
       <defs>
         <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
         <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
@@ -87,10 +87,10 @@
       <text x="650" y="555" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.02em">A REGRA CONFERE</text>
       <rect x="568" y="590" width="164" height="26" rx="2" fill="#f5f5f5"/>
       <text x="650" y="600" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ESPERADOSROBOS()</text>
-      <text x="650" y="611" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.02em">QUANTO O PRÓXIMO AINDA PENSA</text>
+      <text x="650" y="611" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.02em">QUANTO FALTA AO ROBÔ OU À VEZ</text>
       <rect x="601" y="646" width="98" height="26" rx="2" fill="#f5f5f5"/>
       <text x="650" y="656" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">PASSODOSROBOS()</text>
-      <text x="650" y="667" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.02em">ACABOU DE PENSAR</text>
+      <text x="650" y="667" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.02em">ACABOU O TEMPO</text>
       <rect x="576.5" y="702" width="147" height="26" rx="2" fill="#f5f5f5"/>
       <text x="650" y="712" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ROBO(VISÃO DO LUGAR DELE)</text>
       <text x="650" y="723" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.02em">SÓ VÊ O QUE GENTE VERIA</text>
@@ -115,7 +115,7 @@
       <text x="760" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LIB/JOGOSDEMESA/</text>
       <rect x="844" y="72" width="152" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="844" y="72" width="152" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="920" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Relógio dos robôs</text>
+      <text x="920" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Relógio da mesa</text>
       <text x="920" y="116" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">PONTE</text>
       <line x1="40" y1="896" x2="1000" y2="896" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
       <line x1="40" y1="916" x2="72" y2="916" stroke="#eb6c36" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
@@ -126,7 +126,7 @@
       <text x="484" y="919" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace">RESPOSTA DO MOTOR</text>
     </svg>
     </div>
-    <footer>net/jogoDeMesaNoHost.ts · net/robosDaMesa.ts · net/ponte/minijogosNaPonte.ts · lib/jogosDeMesa/ · 24/12/2026</footer>
+    <footer>net/jogoDeMesaNoHost.ts · net/robosDaMesa.ts · net/relogioDaMesa.ts · net/ponte/minijogosNaPonte.ts · lib/jogosDeMesa/ · regras/cassino/poquer/ · 27/12/2026</footer>
   </div>
 </body>
 </html>

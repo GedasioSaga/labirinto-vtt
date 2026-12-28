@@ -40,6 +40,11 @@ export interface ConsultaDeCaminho {
   para: Point
   /** As outras fichas do piso (sem a própria). */
   fichas: readonly FichaNoCaminho[]
+  /**
+   * A casa do mapa, em px, para a regra do arrasto na perna. A rede da jogadora parte a casa em dois (`lib/knownPath.ts`),
+   * e com a meia casa a perna passaria por uma fresta que o host recusa. Ausente = a casa da malha.
+   */
+  casa?: number
   /** Folga a mais em volta das fichas, em px: o anti-trava replaneja mais largo. */
   folgaExtra?: number
   /** Quanto custa abrir e fechar uma porta, em px de caminho. Padrão: `CUSTO_DA_PORTA` casas. */
@@ -226,9 +231,10 @@ function paraAColisao(w: Wall): Wall {
  * estado de agora, e nem raspa a ponta de parede (o arrasto deixa raspar; quem
  * anda sozinho não precisa). É a perna curta entre o ponto real da ficha e a
  * rede — a ficha pode estar encostada na parede, e exigir a folga ali a
- * deixaria presa — e o teste do passo de quem anda.
+ * deixaria presa — e o teste do passo de quem anda. `casa`: a do mapa, quando
+ * a malha tem outra (`ConsultaDeCaminho.casa`).
  */
-export function passaPeloArrasto(m: Malha, paredes: readonly Wall[], a: Point, b: Point): boolean {
+export function passaPeloArrasto(m: Malha, paredes: readonly Wall[], a: Point, b: Point, casa: number = m.grid): boolean {
   const perto: Wall[] = []
   for (const k of paredesAoLongo(m, a, b)) {
     const w = paredes[k]
@@ -237,7 +243,7 @@ export function passaPeloArrasto(m: Malha, paredes: readonly Wall[], a: Point, b
     if (wallBlocksToken(comoColide) && segmentsIntersect(a, b, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 })) return false
     perto.push(comoColide)
   }
-  return isTokenPathClear(a, b, perto, m.grid)
+  return isTokenPathClear(a, b, perto, casa)
 }
 
 /** A distância (px) que conta como "já estava tão perto" numa ponta da perna: erro de arredondamento. */
@@ -261,9 +267,9 @@ function pernaGuardaOCorpo(m: Malha, paredes: readonly Wall[], a: Point, b: Poin
   return true
 }
 
-function pernaPassa(m: Malha, paredes: readonly Wall[], a: Point, b: Point, obstaculos: readonly Obstaculo[] | null, corpo: number | undefined): boolean {
-  if (!passaPeloArrasto(m, paredes, a, b)) return false
-  if (corpo !== undefined && !pernaGuardaOCorpo(m, paredes, a, b, corpo)) return false
+function pernaPassa(m: Malha, paredes: readonly Wall[], a: Point, b: Point, obstaculos: readonly Obstaculo[] | null, { casa, corpoNaPerna }: ConsultaDeCaminho): boolean {
+  if (!passaPeloArrasto(m, paredes, a, b, casa)) return false
+  if (corpoNaPerna !== undefined && !pernaGuardaOCorpo(m, paredes, a, b, corpoNaPerna)) return false
   return obstaculos === null || fichaNoTraco(a, b, obstaculos) === null
 }
 
@@ -314,7 +320,7 @@ function pontosEmVolta(b: Busca, p: Point, obstaculos: readonly Obstaculo[] | nu
         if (bloqueio !== null && bloqueio[no] === 1) continue
         if (!noNaMascara(b, no)) continue
         const c = pontoDoNo(m, no)
-        if (!pernaPassa(m, paredes, p, c, obstaculos, b.consulta.corpoNaPerna)) continue
+        if (!pernaPassa(m, paredes, p, c, obstaculos, b.consulta)) continue
         if (!(chegando ? tracoNaMascara(b, c, p) : tracoNaMascara(b, p, c))) continue
         pontos.set(no, Math.hypot(c.x - p.x, c.y - p.y))
       }
@@ -813,10 +819,10 @@ function semCaminho(motivo: MotivoSemCaminho, portas: string[], fichas: string[]
 
 /** O traço direto de-para serve (curto pela regra do arrasto, ou livre com folga): o caminho sem rede. */
 function direto(b: Busca): boolean {
-  const { de, para, fichas, folgaExtra, corpoNaPerna } = b.consulta
+  const { de, para, fichas, folgaExtra } = b.consulta
   const m = b.malha
   const obstaculos = obstaculosPara(de, fichas, m.raio, m.grid, folgaExtra)
-  const curto = Math.hypot(para.x - de.x, para.y - de.y) <= m.grid && pernaPassa(m, b.paredes, de, para, obstaculos, corpoNaPerna)
+  const curto = Math.hypot(para.x - de.x, para.y - de.y) <= m.grid && pernaPassa(m, b.paredes, de, para, obstaculos, b.consulta)
   return (curto || tracoLivre(m, b.paredes, de, para, obstaculos)) && tracoNaMascara(b, de, para)
 }
 

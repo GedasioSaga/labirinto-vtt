@@ -1,4 +1,4 @@
-import { CASA_U, FORA, PASSO_DA_MEIA_U, VAGAS_DO_CAMPO } from '../../lib/agua/campo'
+import { ALCANCE_DA_AREIA, CASA_U, FORA, FUNDO, PASSO_DA_MEIA_U, VAGAS_DO_CAMPO } from '../../lib/agua/campo'
 
 /**
  * OS SHADERS DA ÁGUA (saíram de `aguaDoMapa.ts` na Fase 3 da arrumação,
@@ -9,6 +9,10 @@ import { CASA_U, FORA, PASSO_DA_MEIA_U, VAGAS_DO_CAMPO } from '../../lib/agua/ca
 
 /** Quantas pontes (e degraus para o canal) a água cobre na Alta de uma vez: as primeiras do piso que tocam a água. */
 export const PONTES_NA_AGUA = 16
+
+/** O traço do pincel de areia na textura (`tracoNoDesenho.ts`): a distância até a borda dele, fina perto e larga longe (u). */
+export const TRACO_FINO = 60
+export const TRACO_LARGO = 300
 
 export const VERTICE_DA_AGUA = `#version 300 es
 precision highp float;
@@ -37,8 +41,12 @@ uniform sampler2D uF3;
 // O chão das salas e do Chão Liso por cima da água (vermelho = cobertura), a areia tirada (verde) e a meia largura do rio (azul).
 uniform sampler2D uF4;
 uniform sampler2D uRuido;
-// 08/12/2026: o peso do esgoto (vermelho), o da margem de pedra (verde) e a vaga da água + 1 (azul, lida sem filtro).
+// 08/12/2026: o peso do esgoto (vermelho), o da margem de pedra (verde) e a vaga da água + 1 (azul, lida sem filtro). 28/12: a areia pintada (alfa).
 uniform sampler2D uF5;
+// O traço do pincel de areia ainda na mão (uModo.w): a distância até a borda dele (vermelho fino, verde largo) e, tirando, onde a água volta (azul).
+uniform sampler2D uPincel;
+// A origem dele (u), 1 / largura e 1 / altura (u).
+uniform vec4 uTraco;
 // u por px de mundo, tempo (s), noite (0 ou 1), u por texel do campo.
 uniform vec4 uAgua;
 // origem do campo (texels), 1 / largura, 1 / altura (texels).
@@ -51,6 +59,7 @@ uniform vec4 uSecos[${VAGAS_DO_CAMPO}];
 // Por vaga, a SALA QUE INUNDA (6a, lib/agua/enchente.ts): a origem (u), o raio da frente (u; < 0 = não enche) e o nível (0 a 1).
 uniform vec4 uEnchentes[${VAGAS_DO_CAMPO}];
 // x: 0 = a água; 1 = a água POR CIMA das pontes (a cobertura da Alta, num container acima dos objetos). y: quantas pontes.
+// z: 1 = o mar do fundo da cena: só a areia e o raso em volta. w: o pincel de areia na mão (1 = pondo, 2 = tirando).
 uniform vec4 uModo;
 // Por ponte, dois: o centro e a meia largura e altura (px de mundo); o cosseno e o seno do giro.
 uniform vec4 uPontes[${2 * PONTES_NA_AGUA}];
@@ -376,12 +385,33 @@ vec4 cobrirPontes(vec2 w, vec3 agua, vec3 espuma, float alto, float molhada, flo
 void main() {
   vec2 w = vPos * uAgua.x;
   vec2 uv = (w / uAgua.w - uCampo.xy) * uCampo.zw;
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) discard;
-  vec4 f1 = texture(uF1, uv);
+  bool alem = uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0;
+  if (alem && uModo.w < 0.5) discard;
+  vec4 f1 = texture(uF1, uv), f5 = texture(uF5, uv);
   float d = f1.x;
-  if (d <= -FORA) discard;
-  vec4 f2 = texture(uF2, uv), f3 = texture(uF3, uv);
-  vec4 f4 = texture(uF4, uv), f5 = texture(uF5, uv);
+  // AREIA PINTADA (28/12/2026): a distância até a borda dela, mais = dentro.
+  float banco = (f5.a - 0.5) * ${(2 * ALCANCE_DA_AREIA).toFixed(1)};
+  float tirada = 0.0;
+  if (uModo.w > 0.5) {
+    // Com o pincel na mão o retângulo passa do campo: além dele é terra (ou o mar aberto do fundo), sem areia.
+    if (alem) { d = uModo.z > 0.5 ? ${FUNDO.toFixed(1)} : -FORA - 1.0; banco = -${ALCANCE_DA_AREIA.toFixed(1)}; }
+    vec2 noTraco = (w - uTraco.xy) * uTraco.zw;
+    if (noTraco.x > 0.0 && noTraco.y > 0.0 && noTraco.x < 1.0 && noTraco.y < 1.0) {
+      vec4 tr = textureLod(uPincel, noTraco, 0.0);
+      float fino = tr.r * ${(2 * TRACO_FINO).toFixed(1)} - ${TRACO_FINO.toFixed(1)}, largo = tr.g * ${TRACO_LARGO.toFixed(1)} - ${TRACO_FINO.toFixed(1)};
+      float dt = mix(fino, largo, smoothstep(40.0, 55.0, fino));
+      if (uModo.w < 1.5) {
+        d = min(d, dt);
+        banco = max(banco, -dt);
+      } else {
+        d = mix(d, max(d, -dt), step(0.5, tr.b));
+        banco = min(banco, dt);
+        tirada = 1.0 - smoothstep(-2.0, 2.0, dt);
+      }
+    }
+  }
+  if (d <= -FORA && banco <= -20.0) discard;
+  vec4 f2 = texture(uF2, uv), f3 = texture(uF3, uv), f4 = texture(uF4, uv);
   // A VAGA da água que manda aqui (sem filtro: o número não se mistura na beira entre duas águas).
   ivec2 tam5 = textureSize(uF5, 0);
   int vaga = int(texelFetch(uF5, clamp(ivec2(uv * vec2(tam5)), ivec2(0), tam5 - 1), 0).b * 255.0 + 0.5) - 1;
@@ -475,11 +505,27 @@ void main() {
   vec4 acc = vec4(0.0);
   // O pincel "Tirar areia" (verde do uF4): a areia some no trecho tirado, com a beira quebrada pelo ruído; a água e a espuma ficam.
   // Também é a beira que não é margem (borda do mapa, junto de sala): ali nem areia nem rocha.
-  float semAreia = f4.g;
+  float semAreia = max(f4.g, tirada * step(d, 0.5));
   if (lava < 0.99) {
     vec3 areia = mix(vec3(214., 194., 134.) / 255., vec3(191., 167., 116.) / 255., contraste(R(w / 30.0).b, 1.6));
     float bordaDaPraia = -d + (nl.a - 0.5) * 26.0 + (nm.b - 0.5) * 12.0 + (R(w / 6.0).g - 0.5) * 7.0 - smoothstep(0.6, 0.8, tufo) * 6.0;
     float praia = mar * (1.0 - smoothstep(33.0, 37.0, bordaDaPraia)) * (1.0 - smoothstep(0.25, 0.75, semAreia + (nm.r - 0.5) * 0.4 * step(0.002, semAreia)));
+    // A areia pintada: a mesma praia, até onde o mestre a pintou, com a borda torta sobre a terra. Longe da água ela ganha
+    // manchas largas, pedrinhas e conchas: a ilha grande não fica lisa.
+    float ilha = smoothstep(-2.5, 2.5, banco - ((nl.a - 0.5) * 20.0 + (nm.b - 0.5) * 12.0 + (R(w / 6.0).g - 0.5) * 7.0) * smoothstep(-FORA, -20.0, -abs(banco)));
+    if (ilha > 0.001) {
+      float seca = ilha * smoothstep(4.0, 34.0, -d);
+      areia = mix(areia, mix(vec3(222., 204., 148.) / 255., vec3(196., 171., 119.) / 255., contraste(nl.r * 0.6 + nm.g * 0.4, 2.2)), seca * 0.7);
+      vec2 cel = floor(w / 26.0);
+      vec2 sorte = sorteio(cel + 5.0);
+      vec2 meio = (cel + 0.2 + 0.6 * sorteio(cel + 11.0)) * 26.0;
+      float raioDaPedra = mix(0.9, 2.3, sorte.y);
+      float daPedra = length((w - meio) * vec2(1.0, 1.25)) + (R(w / 3.0).g - 0.5) * 1.2;
+      float temPedra = step(0.7, sorte.x) * seca;
+      areia = mix(areia, areia * 0.8, (1.0 - smoothstep(raioDaPedra, raioDaPedra + 1.4, length((w - meio - vec2(0.9, 1.1)) * vec2(1.0, 1.25)))) * temPedra * 0.8);
+      areia = mix(areia, mix(vec3(0.62, 0.55, 0.43), vec3(0.93, 0.88, 0.76), step(0.86, sorte.x)), (1.0 - smoothstep(raioDaPedra - 0.7, raioDaPedra + 0.3, daPedra)) * temPedra * 0.85);
+      praia = max(praia, ilha);
+    }
     acc = sobre(acc, areia + graoDoPapel(w), praia);
     float molhadaDoMar = mar * smoothstep(-sobe * 0.85, -sobe * 0.85 + 6.0, d);
     acc = sobre(acc, vec3(0.0), molhadaDoMar * 0.2);
@@ -697,6 +743,8 @@ void main() {
     acc = sobre(acc, canal.rgb, canal.a * pedra);
   }
   acc *= semChao * (1.0 - foraDaFrente);
+  // O MAR DO FUNDO: o raso em volta da areia some no mar que já está desenhado ali.
+  if (uModo.z > 0.5) acc *= 1.0 - smoothstep(1.2 * CASA, 2.8 * CASA, d);
   if (acc.a <= 0.002) discard;
   finalColor = acc;
 }

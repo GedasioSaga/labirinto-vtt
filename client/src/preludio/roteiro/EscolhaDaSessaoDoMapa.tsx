@@ -7,8 +7,9 @@ import { usePreludio } from '../estado/preludio'
  * A SESSÃO DESTE MAPA, no alto da página Roteiro: a lista grava a escolha com o
  * mapa aberto, e ela volta sempre com ele até o mestre trocar. O rótulo diz por
  * que é esta que aparece (a do mapa, a em jogo, a mais recente), e a linha de
- * baixo, quando a sessão ainda não é a do mapa ou há outra em jogo, traz o
- * botão que resolve.
+ * baixo diz se ela está guardada. Os botões daqui agem sempre na sessão que está
+ * na lista: guardá-la com o mapa, ou pô-la em jogo quando a em jogo é outra.
+ * Nenhum troca a escolha do mestre por outra.
  */
 
 const ROTULO: Record<PorqueDaSessao, string> = {
@@ -16,6 +17,8 @@ const ROTULO: Record<PorqueDaSessao, string> = {
   'em-jogo': 'Sessão em jogo',
   'mais-recente': 'Sessão, a mais recente',
 }
+
+const SO_ENQUANTO_ABERTO = 'A escolha vale só enquanto este mapa está aberto.'
 
 interface EscolhaDaSessaoDoMapaProps {
   sessoes: readonly Verbete[]
@@ -29,6 +32,12 @@ interface EscolhaDaSessaoDoMapaProps {
   rotuloDe: (sessao: Verbete) => string
   /** A escolhida enquanto grava (e se não gravar); `null` = vale a do índice. */
   aoEscolher: (sessaoId: string | null) => void
+}
+
+interface Falha {
+  ao: 'guardar' | 'jogar'
+  sessaoId: string
+  motivo: string
 }
 
 interface NotaProps {
@@ -51,28 +60,43 @@ function Nota({ texto, alerta, acao }: NotaProps) {
 }
 
 export function EscolhaDaSessaoDoMapa({ sessoes, sessao, porque, sumiu, emJogo, chaveDoMapa, rotuloDe, aoEscolher }: EscolhaDaSessaoDoMapaProps) {
-  const [falha, setFalha] = useState<{ sessaoId: string; motivo: string } | null>(null)
+  const [falha, setFalha] = useState<Falha | null>(null)
 
   const guardar = async (sessaoId: string) => {
     aoEscolher(sessaoId)
     if (chaveDoMapa === null) return
     const motivo = await usePreludio.getState().ligarSessaoAoMapa(chaveDoMapa, sessaoId)
-    setFalha(motivo === null ? null : { sessaoId, motivo })
+    setFalha(motivo === null ? null : { ao: 'guardar', sessaoId, motivo })
     // Gravou: quem manda volta a ser o índice (a outra janela também pode trocar a sessão deste mapa).
     if (motivo === null) aoEscolher(null)
+  }
+  /** A mesma marca do "Jogar esta sessão" do Prelúdio, sem abrir mapa: o mestre já está no que quer. */
+  const porEmJogo = async () => {
+    const motivo = await usePreludio.getState().jogarSessao(sessao.id)
+    setFalha(motivo === null ? null : { ao: 'jogar', sessaoId: sessao.id, motivo })
   }
 
   const outraEmJogo = porque === 'do-mapa' && emJogo !== null && emJogo !== sessao.id ? sessoes.find((uma) => uma.id === emJogo) : undefined
   const rotulo = `${ROTULO[porque]}${porque === 'do-mapa' && emJogo === sessao.id ? ', em jogo' : ''}`
 
   const nota = (): NotaProps | null => {
-    if (falha !== null) return { texto: `${falha.motivo} A escolha vale só enquanto este mapa está aberto.`, alerta: true, acao: { rotulo: 'Tentar de novo', aoClicar: () => void guardar(falha.sessaoId) } }
-    if (chaveDoMapa === null) return null
-    const usarEsta = { rotulo: 'Guardar com este mapa', aoClicar: () => void guardar(sessao.id) }
-    if (sumiu) return { texto: 'A sessão que este mapa usava não existe mais. Escolha outra na lista, ou fique com esta.', alerta: true, acao: usarEsta }
-    if (porque !== 'do-mapa') return { texto: 'Este mapa ainda não tem a sua sessão. A que você escolher fica guardada com ele.', acao: usarEsta }
-    if (outraEmJogo !== undefined) return { texto: `Em jogo agora: ${rotuloDe(outraEmJogo)}.`, acao: { rotulo: 'Usar neste mapa', aoClicar: () => void guardar(outraEmJogo.id) } }
-    return null
+    if (falha?.ao === 'guardar') return { texto: `${falha.motivo} ${SO_ENQUANTO_ABERTO}`, alerta: true, acao: { rotulo: 'Tentar de novo', aoClicar: () => void guardar(falha.sessaoId) } }
+    if (porque !== 'do-mapa') {
+      if (chaveDoMapa === null) return null
+      const acao = { rotulo: 'Guardar esta sessão', aoClicar: () => void guardar(sessao.id) }
+      // Com uma sessão só não há lista na tela.
+      const temLista = sessoes.length > 1
+      return sumiu
+        ? { texto: `A sessão que este mapa usava não existe mais.${temLista ? ' Escolha outra na lista, ou fique com esta.' : ''}`, alerta: true, acao }
+        : { texto: `Este mapa ainda não tem uma sessão guardada.${temLista ? ' A que você escolher na lista fica guardada com ele.' : ''}`, acao }
+    }
+    const guardada = chaveDoMapa === null ? SO_ENQUANTO_ABERTO : 'Guardada com este mapa.'
+    if (outraEmJogo === undefined) return { texto: guardada }
+    const qual = `A sessão em jogo agora é outra: ${rotuloDe(outraEmJogo)}.`
+    const aoClicar = () => void porEmJogo()
+    return falha?.sessaoId === sessao.id
+      ? { texto: `${falha.motivo} ${qual}`, alerta: true, acao: { rotulo: 'Tentar de novo', aoClicar } }
+      : { texto: `${guardada} ${qual}`, acao: { rotulo: 'Pôr esta sessão em jogo', aoClicar } }
   }
   const daVez = nota()
 

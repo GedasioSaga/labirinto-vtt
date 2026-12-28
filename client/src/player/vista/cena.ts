@@ -32,6 +32,7 @@ import type { DesenhoDoAbismo } from '../../pixi/drawAbismo'
 import type { TexturasRenderer } from '../../pixi/drawTexturas'
 import type { TerrenoDoChao } from '../../pixi/terrenoDoChao'
 import type { AguaDoMapa } from '../../pixi/aguaDoMapa'
+import type { AreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
 import type { CachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
 import type { CarimbosComCopas } from '../../pixi/copas/carimbosComCopas'
 import type { PocasNaCena } from './pocasNaCena'
@@ -315,6 +316,8 @@ export interface Scene extends PartesDoVisualNovo {
    * (`lib/agua/recorte.ts`). Viva onde ele vê agora; parada no que ele só lembra.
    */
   agua: AguaDoMapa
+  /** AREIA NO MAR DO FUNDO (`pixi/areiaDoFundoNoMapa.ts`): só o pedaço do recorte dela, embaixo de todo o Chão. */
+  areiaDoFundo: AreiaDoFundoNoMapa
   /** MODO BATALHA (B5): a grade de batalha, recortada à vista com folga (`pixi/gradeDaBatalha.ts`). */
   gradeDaBatalha: GradeDaBatalha
   /** L7 (MUR): a faixa da Muralha da batalha, sob a névoa (`pixi/drawZonas.ts`, `redrawMuralhas`). */

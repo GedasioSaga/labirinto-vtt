@@ -1300,6 +1300,17 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     expect(noPainel(), 'quem vai por fora, quem está dentro, as portas e o sino voltam iguais').toEqual(antes)
     expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo, 'o veículo volta com os lugares, quem dirige e a tripulação que conta').toMatchObject({ lugares: 20, passageiros: [PILOTO.id], contaTripulacao: true })
+    // O FUNDO QUE CORRE (formato 19): o mar do convés se mexe, e o mestre escolheu o que se sente lá dentro.
+    useAdventureStore.getState().switchScene(conves)
+    useMapStore.getState().setLadoDeFora({ paisagem: 'marAberto', altura: 'rente', vida: 70 })
+    useAdventureStore.getState().switchScene(PORTO_DO_NAVIO)
+    useMapStore.getState().mudarViagem(NAVIO.id, { modo: 'devagar', frente: 'cima', som: 0 })
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes apagaria a viagem ao salvar: ele abre só para leitura').toMatchObject({ versaoDoFormato: 19 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    expect(noPainel().mapaDeDentro?.fundo, 'o mar do convés volta se mexendo').toEqual({ paisagem: 'marAberto', altura: 'rente', vida: 70 })
+    expect(useMapStore.getState().map.tokens.find((t) => t.id === NAVIO.id)?.veiculo?.viagem).toEqual({ modo: 'devagar', frente: 'cima', som: 0 })
     expect(hasUnsavedWork()).toBe(false)
   })
 

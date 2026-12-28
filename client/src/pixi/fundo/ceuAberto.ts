@@ -113,13 +113,15 @@ float veu(vec2 b) {
 vec2 torto(vec2 u) { return u + (texture(uLargo, u * 3.0 + 0.13).rg - 0.5) * 0.034; }
 void main() {
   float P = uMedida.x;
-  vec2 bf = em(16.0), bb = em(24.0), ba = em(58.0), bv = em(150.0);
+  // O vento: a nuvem de cima no passo dele, a de baixo mais devagar (está mais longe) e a rala, rente ao mapa, mais depressa.
+  vec2 vento = vec2(0.12, 0.03) * uVida.x;
+  vec2 bf = em(16.0), bs = em(24.0) - vento, bb = em(24.0) - vento * 0.6, ba = em(58.0) - vento, bv = em(150.0) - vento * 2.5;
   vec3 c = ceu(bf);
   c = mix(c, mix(CEU_CLARO, CORPO, 0.35), veu(bf * 1.1) * 0.42);
   vec4 tb = macia(uDesenho, torto(bb / P + vec2(0.43, 0.11)), 2048.0, nivel(24.0, 2048.0));
   vec4 ta = macia(uDesenho, torto(ba / P + vec2(0.02, 0.06)), 2048.0, nivel(58.0, 2048.0));
-  // A sombra do banco de cima na nuvem e no ar lá embaixo.
-  float so = H(textureLod(uDesenho, torto((bb - vec2(10.0, 12.0)) / P + vec2(0.02, 0.06)), 3.6 + uMedida.y).r);
+  // A sombra do banco de cima na nuvem e no ar lá embaixo: anda com ele.
+  float so = H(textureLod(uDesenho, torto((bs - vec2(10.0, 12.0)) / P + vec2(0.02, 0.06)), 3.6 + uMedida.y).r);
   Nuvem n2 = nuvem(tb.ba, bb, 24.0, 0.42, 0.8, 11.0, mix(CORPO, CEU_CLARO, 0.12), mix(CORPO, CEU, 0.40), mix(BARRIGA, CEU, 0.55), c);
   n2.c = mix(n2.c, SOMBRA, smoothstep(0.0, 0.6, so) * 0.42);
   c = mix(c, n2.c, n2.a * 0.74);

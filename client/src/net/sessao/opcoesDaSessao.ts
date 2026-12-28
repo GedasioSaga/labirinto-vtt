@@ -105,7 +105,8 @@ export interface HostSessionOptions {
    * MODO BATALHA (regra de 27/10): a ficha de `nome` parou numa parede que o
    * recorte dele não tem (`invisivel`: alguma delas é parede invisível; senão
    * ainda estava na névoa dele). A parede passa a valer como explorada para
-   * ele; só o mestre fica sabendo do esbarrão.
+   * ele; só o mestre fica sabendo do esbarrão. Fora da batalha, só a da sala
+   * secreta fechada avisa (`invisivel`), uma vez por parede.
    */
   onEsbarrouNaParede?: (nome: string, invisivel: boolean) => void
   /**

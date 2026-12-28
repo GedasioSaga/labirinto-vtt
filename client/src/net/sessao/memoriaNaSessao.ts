@@ -1,7 +1,7 @@
 import { type FloorPiece, type MapData, type RegionPoint, type DoorState, type TokenContract } from '../../types/map'
 import { type PlayerMemory, sceneMemoryId, dimsOf, memoryKey, worldSizeOf, blankExploration, mapIdOfMemory, type SceneMemory, touchScene, inheritMemory, rememberDoor, aneisDoChao, gravarSemOSegredo, type VistaSemOSegredo } from '../memoriaNoHost'
 import { resizeExploration, forgetBlocked, type Exploration, forgetOutsideFloor } from '../../lib/exploration'
-import { emptyPlanMemory, type PlayerMapView, playerEyeTokens, memoryVetoRings } from '../../lib/fogFilter'
+import { emptyPlanMemory, type PlayerMapView, playerEyeTokens, memoryVetoRings, zonaAbertaA } from '../../lib/fogFilter'
 import { type HostWorld, allScenes, sceneKey, type HostScene } from './mundoDaSessao'
 import { MAX_SCENE_MEMORIES_PER_PLAYER, MAX_SCENE_MEMORIES_PER_TOKEN } from './limitesDaSessao'
 import { foraDoChaoLivre } from '../../lib/offFloor'
@@ -17,6 +17,7 @@ export interface ContextoDaMemoria {
   memories: Map<string, Map<string, PlayerMemory>>
   tokenMemories: Map<string, Map<string, SceneMemory>>
   placeCounters: Map<string, number>
+  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   loansFor: (playerId: string) => Map<string, TokenContract>
   pisoOf: (playerId: string, map: MapData) => number
   tokenPisoOf: (tokenId: string, map: MapData) => number
@@ -27,7 +28,7 @@ export interface ContextoDaMemoria {
 
 export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
   const {
-    ownership, memories, tokenMemories, placeCounters, loansFor, pisoOf, tokenPisoOf, floorMapOf, ownsTokenIn, levarPlanta,
+    ownership, memories, tokenMemories, placeCounters, secretReveals, loansFor, pisoOf, tokenPisoOf, floorMapOf, ownsTokenIn, levarPlanta,
   } = ctx
 
   const existingMemory = (playerId: string, map: MapData, piso: number = pisoOf(playerId, map)): PlayerMemory | undefined => {
@@ -266,7 +267,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       // paredes dela, e o que a ficha viu com ela já está no explorado.
       if (source.gravadaPor === playerId && memory.secretRooms.size > 0) continue
       // SALA SECRETA (N3): a fechada passa (é chão vazio na memória); a que já abriu para ele, não.
-      forbidden ??= memoryVetoRings(floorMap, olhos, memory.secretRooms)
+      forbidden ??= memoryVetoRings(floorMap, olhos, memory.secretRooms, zonaAbertaA(playerId, secretReveals))
       inheritMemory(memory, source, forbidden)
     }
   }

@@ -36,8 +36,8 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
     // dela (parede parcial); a Sala de outro piso, ali embaixo, não conta. A
     // parede já vai com o piso dela, que é por onde o vínculo escolhe a Sala.
     // A parede nasce com o Desenho escolhido na ferramenta (`comFeitioDaFerramenta`).
-    addWall: (wall) =>
-      withHistory((map) => mapFactory.addWall(map, linkDrawnWallToRoom(mapaDoPiso(map, get().pisoAtivo).regions, comPiso(comMaterialDaFerramenta(get(), comFeitioDaFerramenta(map, get().wallFeitio, wall)), get().pisoAtivo)))),
+    addWall: (wall, vizinhas = []) =>
+      withHistory((map) => mapFactory.addWall(vizinhas.reduce((m, v) => mapFactory.updateWallPoint(m, v.id, v.ponta, v.ate.x, v.ate.y), map), linkDrawnWallToRoom(mapaDoPiso(map, get().pisoAtivo).regions, comPiso(comMaterialDaFerramenta(get(), comFeitioDaFerramenta(map, get().wallFeitio, wall)), get().pisoAtivo)))),
     addWalls: (walls) => {
       // Traçado vazio não gasta entrada de undo que não desfaz nada.
       if (walls.length === 0) return

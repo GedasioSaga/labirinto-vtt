@@ -560,6 +560,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         despacharVolante(data)
         return
       case 'vista.predio':
+      case 'fundo.viagem':
         despacharVista(data)
         return
       case 'tela.puxar':

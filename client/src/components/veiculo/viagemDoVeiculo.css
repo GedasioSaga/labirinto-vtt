@@ -1,0 +1,58 @@
+/* A VIAGEM no cartão Veículo da ficha (`ViagemDoVeiculo.tsx`): o ritmo, a frente e as três forças. */
+.lb-viagem {
+  display: grid;
+  gap: var(--lb-space-2);
+  min-width: 0;
+  padding: var(--lb-space-2) 0;
+  border-block: 1px solid var(--lb-color-line);
+}
+
+/* Duas em cima e duas embaixo: na coluna estreita, as quatro numa linha cortavam "Automático". */
+.lb-viagem .gr-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lb-viagem__agora,
+.lb-viagem__dica {
+  margin: 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+}
+
+.lb-viagem__agora > strong {
+  color: var(--lb-color-parchment);
+  font-weight: 600;
+}
+
+.lb-viagem__forca {
+  display: grid;
+  justify-items: stretch;
+  gap: var(--lb-space-1);
+  min-width: 0;
+  padding-top: var(--lb-space-1);
+}
+
+.lb-viagem__forca > .lb-btn {
+  justify-self: start;
+}
+
+.lb-viagem__barra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.2em;
+  align-items: center;
+  gap: var(--lb-space-2);
+}
+
+.lb-viagem__barra .lb-range {
+  width: 100%;
+  min-width: 0;
+}
+
+.lb-viagem__barra output {
+  color: var(--lb-color-parchment);
+  font-size: var(--lb-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

@@ -1,5 +1,5 @@
 import { decodeExploration, type Exploration, forgetBlocked, mergeExploration, mergeExplored, resizeExploration } from '../../lib/exploration'
-import { memoryVetoRings, playerEyeTokens, salasSecretasPara } from '../../lib/fogFilter'
+import { memoryVetoRings, playerEyeTokens, salasSecretasPara, zonaAbertaA } from '../../lib/fogFilter'
 import { esquecerACasaInteira } from '../../lib/nevoa/memoriaDaCasaDividida'
 import { mapaDoPiso } from '../../lib/pisos'
 import { MAX_CENAS_DO_GRUPO, type SavedGroupFog, type SavedSeatExploration } from '../../lib/savedTable'
@@ -31,6 +31,7 @@ export interface ContextoDaNevoaDoGrupo {
   readonly claimedSeats: Map<string, { readonly seat: { readonly name: string }; exploration: SavedSeatExploration | undefined }>
   readonly lastViews: Map<string, ViewInputs>
   readonly telaDaMesaEnviada: Map<string, string>
+  readonly secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   readonly loansFor: (playerId: string) => Map<string, TokenContract>
   readonly pisoOf: (playerId: string, map: MapData) => number
   readonly floorMapOf: (playerId: string, map: MapData) => MapData
@@ -96,7 +97,7 @@ function cenasGravadas(grupo: SavedGroupFog | undefined): Map<string, CenaDoGrup
 export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoGrupoNaSessao {
   const {
     options, now, players, ownership, memories, tokenMemories, pendingExploration, claimedSeats, lastViews, telaDaMesaEnviada,
-    loansFor, pisoOf, floorMapOf, sceneFor, forgetSentView, dropPlanGrants,
+    secretReveals, loansFor, pisoOf, floorMapOf, sceneFor, forgetSentView, dropPlanGrants,
   } = ctx
 
   const cenas = cenasGravadas(options.restoreNevoaDoGrupo)
@@ -186,7 +187,7 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     const chao = floorMapOf(playerId, map)
     const olhos = playerEyeTokens(chao, playerId, ownership, loansFor(playerId))
     const fechadas = new Set(salasSecretasPara(chao, olhos, memory.secretRooms).fechadas.map((sala) => sala.id))
-    mergeExplored(memory.exp, soNoChaoDele(exp, chao, chaoDele), [...memoryVetoRings(chao, olhos, memory.secretRooms), ...lugaresQueAbriram(cena.secretas, fechadas, chao)])
+    mergeExplored(memory.exp, soNoChaoDele(exp, chao, chaoDele), [...memoryVetoRings(chao, olhos, memory.secretRooms, zonaAbertaA(playerId, secretReveals)), ...lugaresQueAbriram(cena.secretas, fechadas, chao)])
   }
 
   /** A tela dele sai inteira de novo no próximo envio. */

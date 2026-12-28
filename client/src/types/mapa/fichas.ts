@@ -200,6 +200,28 @@ export interface TokenVehicle {
   motoristaVeioDe?: string
   /** "SÓ ANDA NA ÁGUA" (26/12/2026): quem dirige não o tira da água (`regras/veiculo/naAgua.ts`). Ausente = anda onde der. Nunca vai ao jogador. */
   soNaAgua?: true
+  /** A VIAGEM (27/12/2026): o que o mapa de dentro sente quando ele anda. Ausente = tudo de fábrica. Nunca vai ao jogador. */
+  viagem?: ViagemDoVeiculo
+}
+
+export type ModoDaViagem = 'parado' | 'devagar' | 'rapido'
+export type FrenteNoMapaDeDentro = 'esquerda' | 'cima' | 'baixo'
+
+/**
+ * As escolhas do mestre para a viagem, só as que fogem da fábrica (`regras/veiculo/viagem.ts`). As barras vão de 0 a 100, e 0
+ * é desligado.
+ */
+export interface ViagemDoVeiculo {
+  /** Ausente = automático: segue os passos do veículo. */
+  modo?: ModoDaViagem
+  /** Para que lado do mapa de dentro fica a frente dele. Ausente = direita. */
+  frente?: FrenteNoMapaDeDentro
+  /** Quanto o fundo corre. Ausente = 60. */
+  fundo?: number
+  /** Quanto a tela dos jogadores balança. Ausente = 30. */
+  balanco?: number
+  /** O volume do som da viagem. Ausente = 50. */
+  som?: number
 }
 
 /**
