@@ -5,6 +5,7 @@ import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
+import { trensDoArquivo } from './doMapFile/trensDoArquivo'
 import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
 import { comPinosDeMinigameComoDesafios } from './desafios'
@@ -605,11 +606,11 @@ function deserializeMapFields(json: string): MapData {
     // ausente; só inteiro positivo até o teto fica (`readMoedas`).
     tokens: entityList(parsed.tokens).map((fichaDoArquivo) => {
       // FALA da patrulha só existe enquanto a ficha espera no ponto; salva no
-      // meio de uma fala, o mapa reaberto (patrulha parada) não a mostra. `falaPor` (a causa da fala do guarda) sai com ela.
+      // meio de uma fala, o mapa reaberto (patrulha parada) não a mostra. `falaPor` (a causa da fala do guarda) sai com ela. `noTunel` (o trem no túnel) também é da sessão.
       // `aBordo`, `embarcavel` e `passoDoBarco` (VEÍCULO na tela do jogador) são marcas de FIO: arquivo que as traga as perde.
       // `pino` (cor do pino no MAPA DE CONTINENTE, na tela do jogador) idem.
       // `fotoDaForma` (MUDAR FICHA na tela do jogador) idem: a imagem da forma só o recorte escreve.
-      const { fala: _falaDaRonda, falaPor: _causaDaFala, aBordo: _aBordo, embarcavel: _embarcavel, passoDoBarco: _passoDoBarco, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
+      const { fala: _falaDaRonda, falaPor: _causaDaFala, noTunel: _noTunel, aBordo: _aBordo, embarcavel: _embarcavel, passoDoBarco: _passoDoBarco, pino: _pino, fotoDaForma: _fotoDaForma, ...t } = semCamadaTorta(fichaDoArquivo)
       // AURA e MUDAR FICHA (`aura`, `formaVisivel`): ausentes continuam ausentes; tortas somem e a ficha abre sem aura, na imagem base.
       // VIDA (rotina de NPC, R0.1) e CENSO (Cidade viva, V4): leitor tolerante, ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
       const lido = fichaDoFormato8(fichaComCensoDoArquivo(fichaComVidaDoArquivo(fichaComFormaDoArquivo(fichaComAuraDoArquivo(tokenVehicleFromFile(fichaComRotinaDoArquivo(withoutLentMark(withoutContract(tokenPublicNameFromFile(fichaComCorpoDoArquivo({ ...t, image: t.image ?? null }, lerObjetoDoArquivo)))))))))))
@@ -796,6 +797,8 @@ function deserializeMapFields(json: string): MapData {
     ...rastrosDoArquivo(parsed.rastros),
     // TRILHOS (28/12/2026): campo opcional, grava o formato 24; mapa sem ele abre igual.
     ...trilhosDoArquivo(parsed.trilhos),
+    // TRENS (28/12/2026): campo opcional, grava o formato 29; o trem de linha que não abriu sai com ela.
+    ...trensDoArquivo(parsed.trens, trilhosDoArquivo(parsed.trilhos).trilhos),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

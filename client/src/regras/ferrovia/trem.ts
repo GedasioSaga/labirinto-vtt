@@ -1,0 +1,150 @@
+/**
+ * O PASSO DO TREM (28/12/2026): arrancar, frear, virar o sentido e parar antes da ponta da linha ou de quem está no trilho. As contas do
+ * protótipo que o dono aprovou. Um trem é um número só, onde a frente está; o resto sai de `composicao.ts`. Pura, sem relógio próprio.
+ */
+import { posicionar, pontasNoPercurso, FOLGA_DA_PONTA, type PoseDoVagao } from './composicao'
+import type { Percurso } from './percurso'
+import type { Trem, Vagao } from '../../types/mapa/trens'
+
+/** Parado, devagar e a toda, em parte da velocidade do trem. */
+export const MARCHAS = [0, 0.4, 1] as const
+export type Marcha = 0 | 1 | 2
+
+/** Casas por segundo. */
+export const VELOCIDADE = { minima: 1, maxima: 10, fabrica: 6 } as const
+/** Casas por segundo a cada segundo. */
+const ARRANQUE = 1.3
+export const FREIO = 3
+/** Segundos parado na ponta da linha antes de voltar. */
+export const ESPERA_NA_PONTA = { minima: 1, maxima: 120, fabrica: 4 } as const
+/** Um tique longo é andado em pedaços deste tamanho, em segundos. */
+const SUBPASSO = 0.05
+/** Mais devagar que isto (casas por segundo) já é parado. */
+const QUASE_PARADO = 0.12
+/** Falta menos que isto (casas): já chegou. */
+const JA_CHEGOU = 0.02
+
+/** Casas entre dois trens da mesma linha. */
+const ENTRE_TRENS = 2
+
+export const TETO_DE_TRENS = 3
+export const TETO_DE_VAGOES = 8
+
+export const FORCA_DE_FABRICA = { fumaca: 60, balanco: 50, som: 60, apito: 70 } as const
+export type EfeitoDoTrem = keyof typeof FORCA_DE_FABRICA
+/** De 0 a 1. */
+export const forcaDoEfeito = (efeitos: Trem['efeitos'], qual: EfeitoDoTrem): number => (efeitos?.[qual] ?? FORCA_DE_FABRICA[qual]) / 100
+
+export interface EstadoDoTrem {
+  /** O truque da frente da locomotiva, em px ao longo do percurso. */
+  s: number
+  /** Para que sentido do percurso a locomotiva aponta. */
+  rumo: 1 | -1
+  /** 1 = a locomotiva puxa; -1 = o trem vai de ré. */
+  dir: 1 | -1
+  /** Casas por segundo, sempre positivo. */
+  v: number
+  marcha: Marcha
+  /** Freando para virar o sentido. */
+  invertendo: boolean
+  /** Casas andadas, com o sinal do sentido: a roda e o balanço saem daqui. */
+  andou: number
+  /** Segundos que faltam parado na ponta da linha; `null` = não está esperando. */
+  espera: number | null
+}
+
+export type FatoDoTrem = 'partiu' | 'parou' | 'inverteu'
+
+export interface JeitoDoTrem {
+  vagoes: readonly Vagao[]
+  velocidade: number
+  /** Segundos de espera na ponta; ausente = ele para lá e fica. */
+  esperaS?: number
+}
+
+const suave = (t: number): number => {
+  const k = Math.min(1, Math.max(0, t))
+  return k * k * (3 - 2 * k)
+}
+
+/** Quanto falta (px) até o para-choque que vai na frente chegar à ponta da linha; na volta fechada, nunca chega. */
+export function faltaAteAPonta(percurso: Percurso, poses: readonly PoseDoVagao[], rumo: 1 | -1, dir: 1 | -1, grid: number): number {
+  if (percurso.linha.fechada) return Infinity
+  const { nariz, cauda } = pontasNoPercurso(poses, rumo)
+  const ponta = dir === 1 ? nariz : cauda
+  const folga = FOLGA_DA_PONTA * grid
+  return Math.max(0, rumo * dir === 1 ? percurso.linha.total - folga - ponta : ponta - folga)
+}
+
+/**
+ * Um passo de `dt` segundos. `obstaculo`: quantos px faltam até parar encostado em quem está na frente (`null` = ninguém), medido no
+ * começo do passo. O lugar novo sai em `s`; os carros, de `posicionar`.
+ */
+export function passoDoTrem(antes: EstadoDoTrem, jeito: JeitoDoTrem, percurso: Percurso, dt: number, obstaculo: number | null, grid: number): { estado: EstadoDoTrem; fatos: FatoDoTrem[] } {
+  const e: EstadoDoTrem = { ...antes }
+  const fatos: FatoDoTrem[] = []
+  const faltaNaPonta = (): number => faltaAteAPonta(percurso, posicionar(percurso, jeito.vagoes, e.s, e.rumo, grid), e.rumo, e.dir, grid) / grid
+  let ponta = faltaNaPonta()
+  let gente = obstaculo === null ? Infinity : obstaculo / grid
+  const partes = Math.max(1, Math.ceil(dt / SUBPASSO - 1e-9))
+  const passo = dt / partes
+  for (let k = 0; k < partes; k += 1) {
+    if (e.espera !== null) {
+      e.espera -= passo
+      if (e.espera > 0) continue
+      e.espera = null
+      e.dir = e.dir === 1 ? -1 : 1
+      ponta = faltaNaPonta()
+      // O obstáculo foi medido para o lado de antes: neste passo ele só vira, e parte no seguinte.
+      gente = 0
+      fatos.push('inverteu')
+    }
+    const falta = Math.min(ponta, gente)
+    const alvo = e.invertendo ? 0 : MARCHAS[e.marcha] * jeito.velocidade
+    const antesDoPasso = e.v
+    const precisa = (e.v * e.v) / (2 * Math.max(0.004, falta))
+    if (falta <= JA_CHEGOU || (e.v > 0 && precisa >= FREIO * 0.98)) {
+      // O freio aperta o quanto for preciso para parar encostado, nunca em cima.
+      e.v = falta <= JA_CHEGOU ? 0 : Math.max(0, e.v - precisa * passo)
+      if (e.v < QUASE_PARADO) e.v = 0
+    } else if (e.v < alvo) e.v = Math.min(alvo, e.v + ARRANQUE * passo * (0.35 + 0.65 * suave(e.v / 1.2)))
+    else if (e.v > alvo) e.v = Math.max(alvo, e.v - FREIO * passo * (0.3 + 0.7 * suave(e.v / 0.9)))
+    if (e.v > 0 && e.v < QUASE_PARADO && alvo === 0) e.v = 0
+    if (antesDoPasso > 0 && e.v === 0) fatos.push('parou')
+    if (antesDoPasso === 0 && e.v > 0) fatos.push('partiu')
+    const andado = Math.min(e.v * passo, falta)
+    e.s += andado * grid * e.rumo * e.dir
+    e.andou += andado * e.dir
+    ponta -= andado
+    gente -= andado
+    if (e.v > 0) continue
+    if (e.invertendo) {
+      e.invertendo = false
+      e.dir = e.dir === 1 ? -1 : 1
+      ponta = faltaNaPonta()
+      gente = 0
+      fatos.push('inverteu')
+    } else if (jeito.esperaS !== undefined && e.marcha > 0 && ponta <= JA_CHEGOU && gente > JA_CHEGOU) e.espera = jeito.esperaS
+  }
+  if (percurso.linha.fechada && percurso.linha.total > 0) e.s = ((e.s % percurso.linha.total) + percurso.linha.total) % percurso.linha.total
+  return { estado: e, fatos }
+}
+
+export function tremParado(s: number, rumo: 1 | -1, dir: 1 | -1 = 1): EstadoDoTrem {
+  return { s, rumo, dir, v: 0, marcha: 0, invertendo: false, andou: 0, espera: null }
+}
+
+/** O que falta mover para o último carro ou a locomotiva ficarem a esta distância do outro trem do mesmo percurso, em px; `null` = nenhum. */
+export function faltaAteOutroTrem(percurso: Percurso, eu: { ponta: number; lado: 1 | -1 }, outros: readonly (readonly [number, number])[], alcance: number, grid: number): number | null {
+  const { total, fechada } = percurso.linha
+  let falta: number | null = null
+  for (const [a, b] of outros) {
+    const cru = eu.lado === 1 ? Math.min(a, b) - eu.ponta : eu.ponta - Math.max(a, b)
+    // Na volta fechada o outro está sempre à frente, por um lado ou pelo outro; na aberta, quem ficou para trás não conta.
+    const vao = fechada ? ((cru % total) + total) % total : cru
+    if (vao < -1 || vao > alcance * grid) continue
+    const livre = Math.max(0, vao - ENTRE_TRENS * grid)
+    if (falta === null || livre < falta) falta = livre
+  }
+  return falta
+}

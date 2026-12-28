@@ -1,0 +1,81 @@
+/**
+ * A leitura tolerante dos TRENS (`types/mapa/trens.ts`) do `map.json`: o trem torto, sem locomotiva ou de linha que não existe sai, e o
+ * resto fica. Mapa sem o campo abre igual.
+ */
+import type { MapData } from '../../types/map'
+import type { CargaDoMinerio, EfeitosDoTrem, TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
+import { MEDIDAS } from '../../regras/ferrovia/composicao'
+import { ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
+import { isRecord } from '../fio/validar'
+
+const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const entre = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
+const COR = /^#[0-9a-f]{6}$/i
+const CARGAS: readonly CargaDoMinerio[] = ['carvao', 'ferro', 'areia', 'vazio']
+const cargaLida = (v: unknown): CargaDoMinerio | undefined => CARGAS.find((carga) => carga === v)
+
+const ehTipo = (v: unknown): v is TipoDeVagao => typeof v === 'string' && Object.hasOwn(MEDIDAS, v)
+const ehEfeito = (v: string): v is EfeitoDoTrem => Object.hasOwn(FORCA_DE_FABRICA, v)
+
+function lerVagoes(valor: unknown): Vagao[] {
+  if (!Array.isArray(valor)) return []
+  const vistos = new Set<string>()
+  return valor.flatMap((v): Vagao[] => {
+    if (!isRecord(v) || typeof v.id !== 'string' || v.id === '' || vistos.has(v.id) || !ehTipo(v.tipo)) return []
+    vistos.add(v.id)
+    const carga = v.tipo === 'minerio' ? cargaLida(v.carga) : undefined
+    return [
+      {
+        id: v.id,
+        tipo: v.tipo,
+        ...(typeof v.cor === 'string' && COR.test(v.cor) ? { cor: v.cor } : {}),
+        ...(carga === undefined ? {} : { carga }),
+      },
+    ]
+  })
+}
+
+function lerEfeitos(valor: unknown): EfeitosDoTrem | undefined {
+  if (!isRecord(valor)) return undefined
+  const efeitos: EfeitosDoTrem = {}
+  for (const [qual, forca] of Object.entries(valor)) if (ehEfeito(qual) && numero(forca)) efeitos[qual] = Math.round(entre(forca, 0, 100))
+  return Object.keys(efeitos).length === 0 ? undefined : efeitos
+}
+
+function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
+  if (!isRecord(valor) || typeof valor.id !== 'string' || valor.id === '' || typeof valor.trilho !== 'string' || !linhas.has(valor.trilho)) return null
+  const vagoes = lerVagoes(valor.vagoes).slice(0, TETO_DE_VAGOES)
+  if (vagoes[0]?.tipo !== 'diesel') return null
+  const efeitos = lerEfeitos(valor.efeitos)
+  return {
+    id: valor.id,
+    ...(typeof valor.nome === 'string' && valor.nome.trim() !== '' ? { nome: valor.nome } : {}),
+    trilho: valor.trilho,
+    pos: numero(valor.pos) ? Math.max(0, valor.pos) : 0,
+    sentido: valor.sentido === -1 ? -1 : 1,
+    vagoes,
+    velocidade: numero(valor.velocidade) ? entre(valor.velocidade, VELOCIDADE.minima, VELOCIDADE.maxima) : VELOCIDADE.fabrica,
+    ...(isRecord(valor.sozinho)
+      ? { sozinho: { esperaS: numero(valor.sozinho.esperaS) ? entre(valor.sozinho.esperaS, ESPERA_NA_PONTA.minima, ESPERA_NA_PONTA.maxima) : ESPERA_NA_PONTA.fabrica } }
+      : {}),
+    ...(valor.secret === true ? { secret: true as const } : {}),
+    ...(valor.passa === true ? { passa: true as const } : {}),
+    ...(efeitos === undefined ? {} : { efeitos }),
+  }
+}
+
+/** `trilhos`: as linhas já lidas deste mapa. */
+export function trensDoArquivo(valor: unknown, trilhos: MapData['trilhos']): Pick<MapData, 'trens'> {
+  if (!Array.isArray(valor)) return {}
+  const linhas = new Set((trilhos ?? []).map((t) => t.id))
+  const vistos = new Set<string>()
+  const trens = valor
+    .flatMap((cru) => {
+      const trem = lerTrem(cru, linhas)
+      if (trem === null || vistos.has(trem.id)) return []
+      vistos.add(trem.id)
+      return [trem]
+    })
+    .slice(0, TETO_DE_TRENS)
+  return trens.length === 0 ? {} : { trens }
+}

@@ -422,6 +422,11 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
    * que o chamou. Da sessão: não vai ao arquivo nem ao jogador. Ausente = a fala não tem causa (a da patrulha e a da rotina).
    */
   falaPor?: CausaDaFala
+  /**
+   * O trem em que a ficha passa por dentro de um túnel (28/12/2026, `stores/trensStore.ts`): só quem vai no mesmo trem a vê, e ela
+   * enxerga pouco. Da sessão: não vai ao arquivo nem ao jogador. Ausente = fora de túnel.
+   */
+  noTunel?: string
   /** Token não pode ser movido/editado. `undefined` === false (comportamento
    *  idêntico ao de hoje) — sem linha de migração. */
   locked?: boolean

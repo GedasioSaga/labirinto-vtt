@@ -34,6 +34,7 @@ import type { AvisoDeUso } from './mapa/avisoDeUso'
 import type { LuzViva } from './mapa/luzViva'
 import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
 import type { BlocoDeTrilhos, Trilho } from './mapa/ferrovia'
+import type { Trem } from './mapa/trens'
 import type { CoberturasDoMapa } from './mapa/coberturas'
 import type { FundoDoJogador } from './mapa/fundo'
 import type { EfeitosNasFichas } from './mapa/movimento'
@@ -629,6 +630,8 @@ export interface MapData {
   trilhos?: Trilho[]
   /** SÓ NO RECORTE DO JOGADOR: o desenho dos trilhos que ele conhece, pronto. Nunca no arquivo. */
   trilhosVistos?: BlocoDeTrilhos[]
+  /** TRENS (28/12/2026, `types/mapa/trens.ts`): os que andam nas linhas. Ausente = nenhum. Nunca vai ao jogador: o vagão à vista dele sai por mensagem própria. Grava o formato 29. */
+  trens?: Trem[]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).
