@@ -120,5 +120,20 @@ it('o gesto do mestre depois da troca de vez cancela o enquadramento, antes de a
   aVezTrocou(NPC)
   rodinha()
   trazerFichaDaVez(NPC)
-  expect(irPara, 'a ficha da vez, depois do gesto').not.toHaveBeenCalled()
+  expect.soft(irPara, 'a ficha da vez, depois do gesto').not.toHaveBeenCalled()
+
+  // Duas vezes passaram enquanto a fila tocava um golpe: a faixa atrasada da primeira não leva a tela até quem já jogou, e
+  // nem faz a câmera do app passar por cima do gesto quando a faixa da segunda chega.
+  for (const [quando, gesto, idas] of [
+    ['com gesto, nenhuma das duas faixas puxa', rodinha, 0],
+    ['sem gesto, só a de quem tem a vez agora', () => undefined, 1],
+  ] as const) {
+    irPara.mockClear()
+    aVezTrocou(NPC)
+    aVezTrocou('tok-seguinte')
+    gesto()
+    trazerFichaDaVez(NPC)
+    trazerFichaDaVez('tok-seguinte')
+    expect.soft(irPara, quando).toHaveBeenCalledTimes(idas)
+  }
 })

@@ -336,12 +336,14 @@ export function alvoParaAFicha(camera: Camera, ponto: { x: number; y: number }, 
 /**
  * A vez trocou: traz a ficha da vez para a vista em toda tela registrada (se a câmera da batalha está ligada). Fica de fora a
  * tela que alguém moveu depois da troca: a faixa da vez pode ter esperado um golpe passar, ou o arrasto do mapa acabar (B37).
+ * A faixa atrasada de quem já nem tem a vez não puxa tela nenhuma.
  */
 export function trazerFichaDaVez(tokenId: string) {
   if (sessaoDesligada || !cameraDaBatalhaLigada()) {
     esperando = null
     return
   }
+  if (troca !== null && troca.tokenId !== tokenId) return
   // Quem arrasta o mapa ou uma ficha agora não tem a câmera roubada no meio do gesto: ela espera soltar.
   if (arrastandoAgora()) {
     esperando = tokenId
@@ -349,7 +351,7 @@ export function trazerFichaDaVez(tokenId: string) {
   }
   esperando = null
   for (const tela of telas) {
-    if (troca !== null && troca.tokenId === tokenId && mexeram(tela, troca.cameras)) continue
+    if (troca !== null && mexeram(tela, troca.cameras)) continue
     const ponto = tela.pontoDaFicha(tokenId)
     if (ponto === null) continue
     const elemento = tela.elemento?.() ?? null
