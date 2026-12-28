@@ -116,6 +116,36 @@ function moverALinha(casas: number, comAFicha: boolean): void {
   moveSelectionBy(casas * G, 0)
 }
 
+/** O pátio como a praça de uma aventura, com a torre ao lado. */
+function abrirVila(praca: MapData): void {
+  const torre = createEmptyMap('torre', 'Torre', 12, 10, G)
+  const adventure: Adventure = {
+    version: 1,
+    id: 'adv',
+    name: 'Vila',
+    startSceneId: 's_praca',
+    scenes: [
+      { id: 's_praca', name: 'Praça', file: 'map.json' },
+      { id: 's_torre', name: 'Torre', file: 'scenes/s_torre/map.json' },
+    ],
+  }
+  const [daPraca, daTorre] = adventure.scenes
+  void useAdventureStore.getState().open({
+    path: 'C:/mapas/vila/map.json',
+    map: praca,
+    adventure,
+    adventureDir: 'C:/mapas/vila',
+    activeSceneId: 's_praca',
+    scenes: [
+      { entry: daPraca, status: 'ok', map: praca },
+      { entry: daTorre, status: 'ok', map: torre },
+    ],
+    changedSceneIds: [],
+    adventureChanged: false,
+    legacySources: [],
+  })
+}
+
 const avisos = (comeco: string): number => useToastStore.getState().toasts.filter((t) => t.text.startsWith(comeco)).length
 const emCasas = (pontos: readonly (readonly [number, number])[]): Trilho['pontos'] => pontos.map(([x, y]) => ({ x: x * G, y: y * G }))
 
@@ -265,32 +295,7 @@ describe('o relógio do trem', () => {
     useTrensStore.getState().definirPausadas(new Set())
 
     // O mestre troca de cena: o trem fica onde estava, e não onde foi gravado há até 5 s.
-    const [praca, torre] = [patio([], { trem: SOZINHO }), createEmptyMap('torre', 'Torre', 12, 10, G)]
-    const adventure: Adventure = {
-      version: 1,
-      id: 'adv',
-      name: 'Vila',
-      startSceneId: 's_praca',
-      scenes: [
-        { id: 's_praca', name: 'Praça', file: 'map.json' },
-        { id: 's_torre', name: 'Torre', file: 'scenes/s_torre/map.json' },
-      ],
-    }
-    const [daPraca, daTorre] = adventure.scenes
-    void useAdventureStore.getState().open({
-      path: 'C:/mapas/vila/map.json',
-      map: praca,
-      adventure,
-      adventureDir: 'C:/mapas/vila',
-      activeSceneId: 's_praca',
-      scenes: [
-        { entry: daPraca, status: 'ok', map: praca },
-        { entry: daTorre, status: 'ok', map: torre },
-      ],
-      changedSceneIds: [],
-      adventureChanged: false,
-      legacySources: [],
-    })
+    abrirVila(patio([], { trem: SOZINHO }))
     tiques(20)
     const naPraca = useTrensStore.getState().trens.get(chaveDoTrem('s_praca', 't'))?.estado.s
     useAdventureStore.getState().switchScene('s_torre')
@@ -430,5 +435,88 @@ describe('o relógio do trem', () => {
     tiques(2)
     expect.soft(lugarDe('bia'), 'trem oculto').toEqual(parada)
     expect.soft(lugarDe('guarda').x, 'trem oculto').toBeCloseTo((parada.x ?? 0) + 0.8 * G, 0)
+  })
+
+  it('ir a outra cena e voltar não para o trem; quem fica debaixo dele sai de lá ou não vai junto; e ele diz por que está parado', () => {
+    // Sozinho ou de mão, com a jogadora a bordo (a cena segue andando sem o mestre) ou vazia (o trem espera): na volta, a mesma viagem.
+    for (const [jeito, trem] of [['sozinho', SOZINHO], ['de mão', {}]] as const) {
+      for (const comEla of [true, false]) {
+        const nome = `${jeito}, ${comEla ? 'com a jogadora' : 'vazio'}`
+        useVidaStore.getState().definirFichasDosJogadores(new Set(comEla ? ['bia'] : []))
+        abrirVila(patio(comEla ? [noVagao('bia')] : [], { trem }))
+        tiques(1)
+        if (jeito === 'de mão') aToda()
+        tiques(20)
+        const naPraca = () => useTrensStore.getState().trens.get(chaveDoTrem('s_praca', 't'))
+        const antes = naPraca()
+        useAdventureStore.getState().switchScene('s_torre')
+        tiques(5)
+        useAdventureStore.getState().switchScene('s_praca')
+        tiques(1)
+        const agora = naPraca()
+        expect.soft(agora?.estado.v, nome).toBeGreaterThan((antes?.estado.v ?? 0) - 0.5)
+        expect.soft(agora?.estado.marcha, nome).toBe(2)
+        expect.soft(agora?.bordo.map((p) => p.tokenId), nome).toEqual(comEla ? ['bia'] : [])
+        // Vazio ele esperou: um tique de viagem. Com ela, os seis.
+        const andou = (agora?.estado.andou ?? 0) - (antes?.estado.andou ?? 0)
+        expect.soft(andou, nome).toBeGreaterThan(comEla ? 4 : 0.5)
+        expect.soft(andou, nome).toBeLessThan(comEla ? 8 : 1.6)
+        useAdventureStore.getState().reset()
+      }
+    }
+    useVidaStore.getState().definirFichasDosJogadores(new Set())
+
+    // Parado em cima de alguém pela pausa da cena: ela vai para o lado, o mestre lê, e na partida ela fica.
+    const pararEmCimaDe = (id: string, jeito: Jeito, extra: Partial<Token> = {}): void => {
+      abrir(patio([{ ...naLinha(id), ...extra }], { ...jeito, trem: { ...SOZINHO, passa: true, ...jeito.trem } }))
+      for (let i = 0; i < 200 && vagaoDe(id) === undefined; i += 1) tiques(1)
+      // Mexida debaixo do trem que passa, ela não sobe nele.
+      useMapStore.getState().applyPlayerChange((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === id ? { ...t, x: t.x + 2 } : t)) }))
+      tiques(1)
+      expect.soft(vagaoDe(id), `${id} debaixo`).toBeDefined()
+      expect.soft(vivo().bordo, `${id} debaixo`).toEqual([])
+      useTrensStore.getState().definirPausadas(new Set(['m']))
+      tiques(2)
+    }
+    const seguir = (id: string): void => {
+      const onde = lugarDe(id)
+      useTrensStore.getState().definirPausadas(new Set())
+      const deOnde = vivo().estado.andou
+      tiques(15)
+      expect.soft(vivo().estado.andou - deOnde, `${id}: o trem seguiu`).toBeGreaterThan(2)
+      expect.soft(lugarDe(id), `${id}: ficou`).toEqual(onde)
+      expect.soft(vivo().bordo, id).toEqual([])
+    }
+    pararEmCimaDe('bia', {})
+    expect.soft(vagaoDe('bia'), 'foi para o lado').toBeUndefined()
+    const daBia = daFicha('bia')
+    const linha = linhaDoTrilho({ pontos: VOLTA, anel: true }, G)
+    expect.soft((daBia === undefined ? 0 : (maisPerto(linha, daBia)?.distancia ?? 0)) / G, 'fora do trilho').toBeGreaterThan(2)
+    expect.soft(avisos('O trem parou em cima de bia')).toBe(1)
+    seguir('bia')
+
+    // A travada não se mexe, e o guarda à vista debaixo de um trem oculto também não: pular sozinho contaria que há um trem ali.
+    pararEmCimaDe('presa', {}, { locked: true })
+    expect.soft(vagaoDe('presa'), 'travada').toBeDefined()
+    expect.soft(quemVaiNoTrem(vivo(), mapa().tokens), 'travada').toEqual([])
+    expect.soft(avisos('presa está debaixo do trem')).toBe(1)
+    seguir('presa')
+    const antesDele = naLinha('guarda')
+    pararEmCimaDe('guarda', { trem: { secret: true } })
+    expect.soft(lugarDe('guarda'), 'trem oculto').toEqual({ x: antesDele.x + 2, y: antesDele.y, noTunel: undefined })
+    expect.soft(avisos('guarda está debaixo do trem')).toBe(1)
+    seguir('guarda')
+
+    // Por que ele está parado: a ponta da linha, ou o outro trem.
+    const reta: Trilho[] = [{ id: 'l', tipo: 'carga', bitola: 1.4, pontos: emCasas([[2, 10], [20, 10], [40, 10], [60, 10]]) }]
+    abrir(patio([], { mapa: { trilhos: reta }, trem: { pos: 2 } }))
+    expect.soft(vivo().porque, 'parado por querer').toBeNull()
+    aToda()
+    tiques(60)
+    expect.soft([vivo().estado.v, vivo().porque]).toEqual([0, 'fim'])
+    abrir(patio([], { mapa: { trilhos: reta, trens: [{ ...TREM, pos: 1 }, { ...TREM, id: 'outro', pos: 2.6 }] } }))
+    aToda()
+    tiques(60)
+    expect.soft([vivo().estado.v, vivo().porque]).toEqual([0, 'outro-trem'])
   })
 })

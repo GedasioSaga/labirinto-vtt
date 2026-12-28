@@ -15,7 +15,7 @@ export interface FichaNoCaminho extends RegionPoint {
 /** O trem para com este espaço até a pessoa, em casas. */
 export const ENCOSTO = 0.4
 /** Mais perto que isto do carro passando, a pessoa está no caminho, em casas. */
-const RASPA = 0.2
+export const RASPA = 0.2
 /** De quanto em quanto o carro é empurrado na conta, em casas. */
 const PASSO = 0.3
 const MENOR_ALCANCE = 6
