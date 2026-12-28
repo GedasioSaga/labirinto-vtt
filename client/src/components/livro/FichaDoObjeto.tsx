@@ -174,6 +174,19 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
         </Essencial>
       )}
       <Fichas>
+        {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca, a válvula ou a roda roda sozinha.
+            No alto, como o canhão: é para isto que a peça existe. */}
+        {objetoMudaOMundo(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="ao-acionar" titulo="Ao acionar" icone="alavanca" padrao resumo={resumoDaSecao(prop.automacao?.efeitos.length ?? 0)}>
+            <AoAcionarFicha acionavel={{ tipo: 'objeto', id: prop.id }} gesto={gestoDoAcionavel(prop.mobilia)} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* O MUNDO QUE MUDA (ideia 8): alavanca, roda de válvula, painel e disjuntor trocam um estado da aventura. */}
+        {objetoMudaOMundo(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="muda-o-mundo" titulo="Muda o mundo" icone="cadeado" padrao resumo={prop.mudaOMundo === undefined ? 'Nada' : 'Ligado'}>
+            <MudaOMundoFicha alvo={{ tipo: 'objeto', id: prop.id }} />
+          </FichaDoObjetoLembrada>
+        )}
         {/* CANHÃO QUE ATIRA (ideia 18): só nos objetos-canhão do catálogo. No alto: é para isto que a peça existe. */}
         {ehPecaDeCanhao(prop.mobilia) && (
           <FichaDoObjetoLembrada id="canhao" titulo={SECAO_DO_CANHAO} icone="mira" padrao resumo={resumoDoCanhao(canhaoLigado(prop), prop.canhao === undefined ? '' : resolverCanhao(prop.canhao).nome, prop.canhao === undefined ? 0 : resolverCanhao(prop.canhao).max)}>
@@ -257,19 +270,6 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
           )}
           <AlturaDaSombra alvo={{ tipo: 'objeto', id: prop.id }} valor={prop.alturaDaSombra} doTipo={alturaDoObjeto({ mobilia: prop.mobilia })} travado={prop.locked === true} />
         </FichaDoObjetoLembrada>
-        {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca, a válvula ou a roda roda sozinha. */}
-        {objetoMudaOMundo(prop.mobilia) && (
-          <FichaDoObjetoLembrada id="ao-acionar" titulo="Ao acionar" icone="alavanca" padrao resumo={resumoDaSecao(prop.automacao?.efeitos.length ?? 0)}>
-            <AoAcionarFicha acionavel={{ tipo: 'objeto', id: prop.id }} gesto={gestoDoAcionavel(prop.mobilia)} />
-          </FichaDoObjetoLembrada>
-        )}
-        {/* A COMPORTA (14/12/2026): abrir, fechar e o "Corta a água". */}
-        {/* O MUNDO QUE MUDA (ideia 8): alavanca, roda de válvula, painel e disjuntor trocam um estado da aventura. */}
-        {objetoMudaOMundo(prop.mobilia) && (
-          <FichaDoObjetoLembrada id="muda-o-mundo" titulo="Muda o mundo" icone="cadeado" padrao resumo={prop.mudaOMundo === undefined ? 'Nada' : 'Ligado'}>
-            <MudaOMundoFicha alvo={{ tipo: 'objeto', id: prop.id }} />
-          </FichaDoObjetoLembrada>
-        )}
         {/* A GRADE, A JAULA E O PORTÃO (26/12/2026): abrir, fechar e quem move. */}
         {pecaQueAbre(prop.mobilia) !== undefined && (
           <FichaDoObjetoLembrada id="abre-e-fecha" titulo="Abre e fecha" icone="cadeado" padrao resumo={resumoDoAbreEFecha(prop)}>

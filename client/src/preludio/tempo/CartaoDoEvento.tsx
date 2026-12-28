@@ -1,6 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { rotuloDoQuando } from '../../lib/preparo/linhaDoTempo'
 import type { Evento, Verbete } from '../../lib/preparo/tipos'
+import type { MesDoCalendario } from '../../regras/calendario/tipos'
 
 /**
  * UM EVENTO NA LINHA DO TEMPO (E3c): a alça de arrastar (Alt+↑/↓ pelo
@@ -42,6 +43,8 @@ export interface CartaoDoEventoProps {
   chegou: boolean
   /** Por que "Dar data" não dá agora (nenhuma era); `null` = dá. */
   semEra: string | null
+  /** Os meses do calendário do mapa, para dizer o nome deles. */
+  meses: readonly MesDoCalendario[]
   verbetes: ReadonlyMap<string, Verbete>
   aoAbrir: (eventoId: string) => void
   aoDarData: (eventoId: string) => void
@@ -51,7 +54,7 @@ export interface CartaoDoEventoProps {
   aoAcenderAcabar: () => void
 }
 
-function Chips({ evento, verbetes, aoIr }: Pick<CartaoDoEventoProps, 'evento' | 'verbetes' | 'aoIr'>) {
+export function Chips({ evento, verbetes, aoIr }: Pick<CartaoDoEventoProps, 'evento' | 'verbetes' | 'aoIr'>) {
   const sessao = evento.sessaoId === undefined ? undefined : verbetes.get(evento.sessaoId)
   if (evento.sessaoId === undefined && evento.verbetes.length === 0 && !evento.segredo) return null
   return (
@@ -85,9 +88,9 @@ function Chips({ evento, verbetes, aoIr }: Pick<CartaoDoEventoProps, 'evento' | 
   )
 }
 
-export function CartaoDoEvento({ evento, naBandeja, editavel, chegou, semEra, verbetes, aoAbrir, aoDarData, aoApertarAlca, aoTeclarAlca, aoIr, aoAcenderAcabar }: CartaoDoEventoProps) {
+export function CartaoDoEvento({ evento, naBandeja, editavel, chegou, semEra, meses, verbetes, aoAbrir, aoDarData, aoApertarAlca, aoTeclarAlca, aoIr, aoAcenderAcabar }: CartaoDoEventoProps) {
   const titulo = evento.titulo || 'Evento sem título'
-  const quando = rotuloDoQuando(evento.quando, !naBandeja)
+  const quando = rotuloDoQuando(evento.quando, !naBandeja, meses)
   const texto = (
     <>
       <span className="lt-ev__linha1">

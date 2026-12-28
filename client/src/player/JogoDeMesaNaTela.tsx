@@ -39,6 +39,7 @@ const TEXTO_DA_RECUSA: Record<MotivoDaRecusaDeMesa, string> = {
   ocupado: 'Já tem uma partida nesta mesa.',
   jogando: 'Você está em outra partida. Acabe ou saia dela para assistir.',
   recarregar: 'Quem você chamou precisa recarregar a página para jogar este jogo.',
+  batalha: 'Este jogo tem tempo para jogar e não começa no meio de uma batalha. Chame de novo quando ela acabar.',
 }
 
 export function textoDaRecusaDaMesa(motivo: MotivoDaRecusaDeMesa): string {

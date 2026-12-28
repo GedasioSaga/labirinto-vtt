@@ -1,3 +1,4 @@
+import { embaralharCartas, sorteioDaSemente } from '../lib/jogosDeMesa/cartas'
 import { lerOpcoes, type IdDoJogo, type JogoDeMesa, type OpcoesDaPartida, type RespostaDoLance, type Resultado } from '../lib/jogosDeMesa/contrato'
 import type {
   JogoDeMesaConviteMessage,
@@ -9,6 +10,7 @@ import type {
 } from './protocoloDoJogoDeMesa'
 import { JOGO_DE_MESA_REF_DO_MESTRE, listasDaOferta, type ConvidavelNaMesa, type RespostaAoConvite } from './protocoloDoJogoDeMesa'
 import { criarDespedidas } from './despedidasDosMinijogos'
+import { acertarOPrazo, criarRelogioDaMesa, horaDaMesa, pararAMesa, relogioDoMestre, relogioNoFio, TIQUE_DA_MESA_MS, venceu, voltouAMesa, type RelogioDaMesa } from './relogioDaMesa'
 import { criarRelogioDosRobos, marcarOsRobos, proximoRobo, type RelogioDosRobos } from './robosDaMesa'
 
 /**
@@ -44,6 +46,9 @@ import { criarRelogioDosRobos, marcarOsRobos, proximoRobo, type RelogioDosRobos 
  * O ROBÔ (24/12/2026): nos jogos que têm um (`robo` no motor), quem convida põe robôs na mesa, e o lugar de quem não
  * veio pode virar robô. Ele é um lugar da partida, sem conexão, e age pelo relógio (`robosDaMesa.ts`): a ponte pergunta
  * em quanto tempo é o próximo (`esperaDosRobos`) e, na hora, manda jogar (`passoDosRobos`).
+ * O TEMPO DE PENSAR (27/12/2026, `relogio` no motor, hoje só o pôquer): o mesmo relógio da ponte também vira a carta e
+ * age por quem não respondeu (`relogioDaMesa.ts`). Ele e os robôs param com a cena em pausa ou em batalha; a jogada de
+ * gente vale. Se só os robôs ainda podem vencer, a partida fecha (`fecharSemPessoas`).
  * O LUGAR DO MESTRE (`opcaoDoMestre`): na banca do Blackjack ele senta no último lugar; sem ele, a opção se desliga.
  */
 
@@ -77,6 +82,8 @@ export interface PedidoDeDesafio {
   opcoes?: OpcoesDaPartida
   /** Quantos robôs sentam junto. */
   robos?: number
+  /** A cena da mesa está em batalha: o jogo com relógio não começa, porque nasceria parado. */
+  emBatalha?: boolean
 }
 
 export type ResultadoDoDesafio = { ok: true; convite: string } | { ok: false; motivo: MotivoDaRecusaDeMesa }
@@ -129,6 +136,12 @@ export interface PartidaNoMestre {
   maosAbertas?: string[][]
   /** O jogo segue sem quem saiu: dá para tirar quem caiu. */
   podeTirar?: true
+  /** A hora em que o tempo da vez acaba: não muda a cada leitura, e a ponte só avisa a tela quando algo mudou. */
+  prazo?: number
+  /** Com a mesa parada, quanto falta. */
+  restaMs?: number
+  /** A cena está em pausa ou em batalha. */
+  parada?: true
   /** Venceu, empatou, alguém desistiu ou o mestre encerrou. Fica até a próxima partida na mesma mesa. */
   acabou: boolean
 }
@@ -208,10 +221,10 @@ export interface JogoDeMesaNoHost {
   juntar(de: string, para: JogadorNaMesa): SaidaDoJogoDeMesa[]
   /** A mesa saiu do mapa (apagada, virou outra mobília, a cena fechou): a partida e os convites dela acabam. */
   mesasQueSairam(continua: (propId: string) => boolean): SaidaDoJogoDeMesa[]
-  /** Em quantos ms o próximo robô age; `null` = nenhum tem o que fazer. */
-  esperaDosRobos(): number | null
-  /** Os robôs que já pensaram jogam, um por partida. */
-  passoDosRobos(): SaidaDoJogoDeMesa[]
+  /** Em quantos ms a mesa anda sozinha; `null` = nada a fazer. `parada`: a cena desta mesa está em pausa ou em batalha? */
+  esperaDosRobos(parada?: (propId: string) => boolean): number | null
+  /** O que já venceu: os robôs que pensaram e o tempo que acabou, um por partida. */
+  passoDosRobos(parada?: (propId: string) => boolean): SaidaDoJogoDeMesa[]
   doMestre(): JogosDeMesaNoMestre
 }
 
@@ -249,6 +262,7 @@ interface Partida {
   encerradaPeloMestre: boolean
   mestreVe: boolean
   relogio: RelogioDosRobos
+  prazo: RelogioDaMesa
 }
 
 /** O Encerrar do mestre mora na ficha da mesa: sem a mesa, o host encerra sozinho. */
@@ -285,6 +299,7 @@ const nomeDe = (p: LugarNaPartida): string => (p.tipo === 'mestre' ? NOME_DO_MES
 const nomesDe = (lugares: readonly LugarNaPartida[]): string[] => lugares.map(nomeDe)
 const lugarPorChave = (lugares: readonly LugarNaPartida[], chave: string): number => lugares.findIndex((l) => chaveDe(l) === chave)
 const lugarOuNulo = (lugar: number): number | null => (lugar === -1 ? null : lugar)
+const ehPessoa = (p: LugarNaPartida): boolean => p.tipo === 'jogador' || p.tipo === 'mestre'
 const acabou = (p: Partida): boolean => p.encerradaPeloMestre || p.motor.resultado(p.estado) !== null
 /** O que o lugar pode fazer neste estado: fora da vez, só nos jogos que têm lance fora da vez. */
 const lancesDe = (motor: MotorDeJogoDeMesa, estado: unknown, lugar: number): unknown[] =>
@@ -369,18 +384,23 @@ function robosDoConvite(c: Convite): { robos?: number } {
   return robos === 0 ? {} : { robos }
 }
 
-const nomesDosRobos = (quantos: number): string[] => Array.from({ length: quantos }, (_, i) => (quantos === 1 ? 'Robô' : `Robô ${i + 1}`))
+/** Os do jogo, já embaralhados, sem repetir o de uma pessoa; faltando, "Robô 1", "Robô 2"... */
+function nomesDosRobos(quantos: number, doJogo: readonly string[], pessoas: readonly PessoaNaMesa[]): string[] {
+  const usados = new Set(pessoas.map((p) => nomeDe(p).toLowerCase()))
+  const livres = doJogo.filter((nome) => !usados.has(nome.toLowerCase()))
+  return Array.from({ length: quantos }, (_, i) => livres[i] ?? (quantos === 1 ? 'Robô' : `Robô ${i + 1}`))
+}
 
 /** Quem senta em cada lugar: as pessoas na ordem do convite, os robôs e, no jogo que lhe guarda o último, o mestre. */
-function sentar(motor: MotorDeJogoDeMesa, pessoas: readonly PessoaNaMesa[], robos: number, regras: OpcoesDaPartida): LugarNaPartida[] {
+function sentar(motor: MotorDeJogoDeMesa, pessoas: readonly PessoaNaMesa[], robos: number, regras: OpcoesDaPartida, doJogo: readonly string[]): LugarNaPartida[] {
   const onde = motor.ondeSentam?.(pessoas.length, pessoas.length + robos, regras)
   if (onde !== undefined) {
-    const nomes = nomesDosRobos(robos)
+    const nomes = nomesDosRobos(robos, doJogo, pessoas)
     return Array.from({ length: pessoas.length + robos }, (_, l) => pessoas[onde.indexOf(l)] ?? { tipo: 'robo' as const, nome: nomes.shift() ?? 'Robô' })
   }
   const noFim = motor.opcaoDoMestre !== undefined && regras[motor.opcaoDoMestre] === 1
   const antes = noFim ? pessoas.filter((p) => p.tipo !== 'mestre') : pessoas
-  return [...antes, ...nomesDosRobos(robos).map((nome) => ({ tipo: 'robo' as const, nome })), ...(noFim ? pessoas.filter((p) => p.tipo === 'mestre') : [])]
+  return [...antes, ...nomesDosRobos(robos, doJogo, pessoas).map((nome) => ({ tipo: 'robo' as const, nome })), ...(noFim ? pessoas.filter((p) => p.tipo === 'mestre') : [])]
 }
 
 export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHost {
@@ -462,6 +482,16 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
   /** Quem de cada lugar está conectado agora: quem caiu aparece desligado, e a partida espera. */
   const conectadosDe = (p: Partida): boolean[] => p.lugares.map((l) => l.tipo !== 'jogador' || ctx.conexaoDe(l.playerId) !== null)
 
+  const agora = (): number => ctx.agora?.() ?? 0
+  /** Acerta o prazo da espera de agora: chamado antes de qualquer leitura do relógio. */
+  const acertarPrazoDe = (p: Partida): RelogioDaMesa => {
+    const vez = acabou(p) ? null : p.motor.vez(p.estado)
+    const quem = vez === null ? undefined : p.lugares[vez]
+    const caiu = quem?.tipo === 'jogador' && ctx.conexaoDe(quem.playerId) === null
+    acertarOPrazo(p.prazo, vez === null ? null : (p.motor.relogio?.espera(p.estado) ?? null), vez, { robo: quem?.tipo === 'robo', caiu }, agora())
+    return p.prazo
+  }
+
   const estadoPara = (p: Partida, lugar: number | null): JogoDeMesaEstadoMessage => ({
     type: 'jogoDeMesa.estado',
     partida: p.id,
@@ -473,6 +503,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     ...robosDe(p),
     ...vistaDe(p, lugar),
     ...(p.mestreVe ? { mestreVe: true as const } : {}),
+    ...relogioNoFio(acertarPrazoDe(p), agora()),
   })
 
   const estadoATodos = (p: Partida): SaidaDoJogoDeMesa[] => [
@@ -512,12 +543,18 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     return [...despedirPessoa(c.lugares[lugar], { type: 'jogoDeMesa.conviteFechado', convite: c.id, motivo: paraEle }), ...aPessoa(c.lugares[0], conviteMsg(c, 0))]
   }
 
+  /** Os nomes dos robôs do jogo noutra ordem a cada partida, com um sorteio só deles: não dizem nada do baralho. */
+  const nomesSorteados = (motor: MotorDeJogoDeMesa): string[] => {
+    const nomes = motor.robo?.nomes
+    return nomes === undefined ? [] : embaralharCartas(nomes, sorteioDaSemente(sementeDe(ctx.randomId()))).cartas
+  }
+
   /** Senta quem aceitou (ou só `com`), na ordem do convite; quem ficou de fora sabe. */
   const comecar = (c: Convite, com?: readonly number[]): SaidaDoJogoDeMesa[] => {
     const senta = (i: number): boolean => c.respostas[i] === 'aceitou' && (com === undefined || i === 0 || com.includes(i))
     const pessoas = c.lugares.filter((_, i) => senta(i))
     const regras = regrasCom(c.motor, c.opcoes, pessoas)
-    const lugares = sentar(c.motor, pessoas, robosCom(c, pessoas) ?? 0, regras)
+    const lugares = sentar(c.motor, pessoas, robosCom(c, pessoas) ?? 0, regras, nomesSorteados(c.motor))
     let estado: unknown
     try {
       estado = c.motor.comecar(lugares.length, sementeDe(ctx.randomId()), c.opcoes === undefined ? undefined : regras)
@@ -529,7 +566,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     for (const [id, velha] of partidas) if (velha.propId === c.propId) partidas.delete(id)
     // Quem senta para de assistir às outras mesas: cada lance delas tomaria a janela do jogo dele.
     for (const l of lugares) if (l.tipo === 'jogador') for (const outra of partidas.values()) outra.assistindo.delete(l.playerId)
-    const p: Partida = { id: c.id, propId: c.propId, jogo: c.jogo, motor: c.motor, estado, versao: 0, antes: [], lugares, assistindo: new Set(), encerradaPeloMestre: false, mestreVe: false, relogio: criarRelogioDosRobos(sementeDe(ctx.randomId())) }
+    const p: Partida = { id: c.id, propId: c.propId, jogo: c.jogo, motor: c.motor, estado, versao: 0, antes: [], lugares, assistindo: new Set(), encerradaPeloMestre: false, mestreVe: false, relogio: criarRelogioDosRobos(sementeDe(ctx.randomId())), prazo: criarRelogioDaMesa() }
     partidas.set(p.id, p)
     const deFora = c.lugares.filter((_, i) => segueNoConvite(c.respostas[i]) && !senta(i))
     const motivo = 'A partida começou sem você.'
@@ -563,6 +600,8 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     p.estado = p.motor.desistir(p.estado, lugar)
     p.versao += 1
     const quem = p.lugares[lugar]
+    // Quem joga sozinho com robôs e sai fecha a mesa como nos outros jogos, sem vencedor.
+    if (p.lugares.some((l, i) => i !== lugar && ehPessoa(l))) fecharSeSoRobos(p)
     // O aviso diz quem desistiu: o resultado do motor só diz "desistência".
     if (quem.tipo !== 'mestre') avisarOMestre(p, { tipo: 'partida', motivo: `${nomeDe(quem)} desistiu.` })
     if (p.motor.resultado(p.estado) !== null) return depoisDaMudanca(p, false)
@@ -577,13 +616,20 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     return encerrarPartida(p, `${nomeDe(quem)} desistiu.`, false)
   }
 
-  const temGente = (p: Partida): boolean => p.lugares.some((l) => l.tipo === 'jogador' || l.tipo === 'mestre')
-  const agora = (): number => ctx.agora?.() ?? 0
+  const temGente = (p: Partida): boolean => p.lugares.some(ehPessoa)
+  /** Quem ainda podia vencer eram só robôs: o motor escolhe o vencedor e a partida acaba. */
+  const fecharSeSoRobos = (p: Partida): void => {
+    const disputa = p.motor.quemDisputa?.(p.estado)
+    if (disputa === undefined || p.motor.fecharSemPessoas === undefined || disputa.naPartida.some((l) => ehPessoa(p.lugares[l]))) return
+    p.estado = p.motor.fecharSemPessoas(p.estado)
+  }
   /** Acerta o relógio dos robôs da partida e diz quem age primeiro. */
   const roboDaVez = (p: Partida): { lugar: number; quando: number } | null => {
     const robos = p.lugares.flatMap((l, i) => (l.tipo === 'robo' ? [i] : []))
     if (robos.length === 0) return null
-    marcarOsRobos(p.relogio, p.motor, p.estado, robos, (lugar) => lancesDe(p.motor, p.estado, lugar), agora())
+    const naMao = p.motor.quemDisputa?.(p.estado).naMao
+    const soRobos = naMao !== undefined && !naMao.some((l) => ehPessoa(p.lugares[l]))
+    marcarOsRobos(p.relogio, p.motor, p.estado, robos, (lugar) => lancesDe(p.motor, p.estado, lugar), horaDaMesa(p.prazo, agora()), soRobos)
     return proximoRobo(p.relogio)
   }
 
@@ -612,7 +658,19 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
     }
     p.estado = resposta.estado
     p.versao += 1
+    fecharSeSoRobos(p)
     return depoisDaMudanca(p, p.lugares[lugar].tipo !== 'mestre')
+  }
+
+  /** O tempo acabou: o motor age por quem não respondeu, vira a carta ou dá a mão nova. O clique que vinha atrás morre. */
+  const agirPeloTempo = (p: Partida): SaidaDoJogoDeMesa[] => {
+    const vez = p.motor.vez(p.estado)
+    if (p.prazo.daVez && vez !== null && !conectadosDe(p)[vez]) p.prazo.perderam.add(vez)
+    p.estado = p.motor.relogio?.acabou(p.estado) ?? p.estado
+    p.antes = []
+    p.versao += 1
+    fecharSeSoRobos(p)
+    return depoisDaMudanca(p, true)
   }
 
   const partidaNoMestre = (p: Partida): PartidaNoMestre => {
@@ -633,6 +691,7 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       ...(lugar === null && p.motor.maosAbertas !== undefined ? { verAsMaos: p.mestreVe } : {}),
       ...(p.motor.segueSemQuemSaiu === true || roboAssume(p) ? { podeTirar: true as const } : {}),
       ...(lugar === null && p.mestreVe ? { maosAbertas: p.motor.maosAbertas?.(p.estado) } : {}),
+      ...relogioDoMestre(acertarPrazoDe(p)),
     }
   }
 
@@ -666,11 +725,12 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       return partida === undefined ? msg : { ...msg, emAndamento: { partida: partida.id, jogo: partida.jogo, nomes: nomesDe(partida.lugares) } }
     },
 
-    desafiar({ propId, jogo, quem, convidados, opcoes, robos = 0 }) {
+    desafiar({ propId, jogo, quem, convidados, opcoes, robos = 0, emBatalha = false }) {
       const recusa = (motivo: MotivoDaRecusaDeMesa) => ({ outbound: [], resultado: { ok: false as const, motivo } })
       const motor = ctx.catalogo[jogo]
       const lugares = [quem, ...convidados]
       if (motor === undefined || (robos > 0 && motor.robo === undefined)) return recusa('indisponivel')
+      if (emBatalha && motor.relogio !== undefined) return recusa('batalha')
       const regras = motor.opcoes === undefined ? undefined : lerOpcoes(motor.opcoes, opcoes)
       if (!serveA(motor, lugares.length + robos, regrasCom(motor, regras, lugares))) return recusa('indisponivel')
       if (new Set(lugares.map(chaveDe)).size !== lugares.length) return recusa('indisponivel')
@@ -796,7 +856,11 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       })
       const dasPartidas = emAndamento().flatMap((p) => {
         // De volta ao lugar: todos veem o lugar religado, e ele recebe o estado de novo.
-        if (lugarPorChave(p.lugares, chave) !== -1) return estadoATodos(p)
+        const lugar = lugarPorChave(p.lugares, chave)
+        if (lugar !== -1) {
+          voltouAMesa(p.prazo, lugar, p.motor.vez(p.estado) === lugar)
+          return estadoATodos(p)
+        }
         return p.assistindo.has(playerId) ? aoJogador(playerId, estadoPara(p, null)) : []
       })
       return [...despedidas.naVolta(playerId), ...dosConvites, ...dasPartidas]
@@ -851,18 +915,34 @@ export function criarJogoDeMesaNoHost(ctx: ContextoDoJogoDeMesa): JogoDeMesaNoHo
       return [...dosConvites, ...dasPartidas]
     },
 
-    esperaDosRobos() {
-      const horas = emAndamento().flatMap((p) => roboDaVez(p)?.quando ?? [])
-      return horas.length === 0 ? null : Math.max(0, Math.min(...horas) - agora())
+    esperaDosRobos(parada) {
+      const esperas = emAndamento().flatMap((p): number[] => {
+        const hora = horaDaMesa(p.prazo, agora())
+        const doRobo = roboDaVez(p)
+        const ateORobo = doRobo === null ? [] : [doRobo.quando - hora]
+        if (p.motor.relogio === undefined) return ateORobo
+        const mesaParou = p.prazo.parouEm !== null
+        if ((parada?.(p.propId) ?? false) !== mesaParou) return [0]
+        const { prazo } = acertarPrazoDe(p)
+        return mesaParou ? [TIQUE_DA_MESA_MS] : [TIQUE_DA_MESA_MS, ...ateORobo, ...(prazo === null ? [] : [prazo - hora])]
+      })
+      // Inteiro para cima: a demora sorteada tem fração, e acordar antes da hora só faria a ponte acordar de novo.
+      return esperas.length === 0 ? null : Math.max(0, Math.ceil(Math.min(...esperas)))
     },
 
-    passoDosRobos() {
+    passoDosRobos(parada) {
       return emAndamento().flatMap((p) => {
+        if (p.motor.relogio !== undefined) {
+          // A mesa inteira lê que parou, ou que voltou.
+          if (pararAMesa(p.prazo, parada?.(p.propId) ?? false, agora())) return estadoATodos(p)
+          if (p.prazo.parouEm !== null) return []
+          if (venceu(acertarPrazoDe(p), agora())) return agirPeloTempo(p)
+        }
         const robo = roboDaVez(p)
-        if (robo === null || robo.quando > agora()) return []
+        if (robo === null || robo.quando > horaDaMesa(p.prazo, agora())) return []
         p.relogio.quando.delete(robo.lugar)
         const lances = lancesDe(p.motor, p.estado, robo.lugar)
-        const indice = p.motor.robo?.escolher(p.motor.visaoDoLugar(p.estado, robo.lugar), lances, p.relogio.acaso) ?? 0
+        const indice = p.motor.robo?.escolher(p.motor.visaoDoLugar(p.estado, robo.lugar), lances, p.relogio.acaso, nomeDe(p.lugares[robo.lugar])) ?? 0
         // Escolha fora da lista não trava a mesa: vale o primeiro lance.
         return jogar(p, robo.lugar, lances[indice] ?? lances[0])
       })

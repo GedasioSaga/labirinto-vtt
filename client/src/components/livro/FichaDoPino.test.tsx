@@ -127,7 +127,9 @@ describe('FichaDoPino: essencial', () => {
     const lever = { value: 'w1', options: [{ id: 'w1', label: 'Porta norte' }], onChange: vi.fn(), onPull: vi.fn(), pullBlocked: 'A porta está trancada.' }
     montar(<FichaDoPino {...propsDoPino('alavanca', 'p-alavanca')} lever={lever} />)
     expect(container.querySelector('section.lb-ficha-do-pino > h2')?.textContent).toBe('Alavanca')
-    const acionar = botao('Acionar agora')
+    // O "Ao acionar" vem antes e tem o próprio "Acionar agora", que testa a lista; o daqui é o da porta ligada, o último.
+    const acionar = [...container.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent?.trim() === 'Acionar agora').at(-1)
+    expect(acionar?.closest('[aria-labelledby="lb-pin-ao-acionar"]')).toBeNull()
     expect(acionar?.classList.contains('gr-bt--latao')).toBe(true)
     expect(acionar?.disabled).toBe(true)
     expect(container.textContent).toContain('A porta está trancada.')

@@ -411,6 +411,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     if (result.festaDoCassino !== undefined) deps.onFestaDoCassino?.(result.festaDoCassino)
     // Com `applyItems` as telas já saíram, no `completeItems` acima.
     if (result.acesasMudaram === true && result.applyItems === undefined) broadcastNow()
+    if (result.telaMudou === true) broadcastNow({ primeiro: clientId })
     if (result.colheitaFeita !== undefined) toastSink.push('info', result.colheitaFeita.texto, undefined, { chave: result.colheitaFeita.chave })
     if (result.applyPassagem !== undefined) {
       const { propId, abrir, destranca, sceneId, texto } = result.applyPassagem

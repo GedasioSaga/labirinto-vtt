@@ -294,7 +294,7 @@ export interface AcoesDaCena {
   setNuvens: (ligado: boolean) => void
   /** Chave "Clicar para andar" da cena aberta (`lib/cliqueParaAndar.ts`): o jogador clica no chão e a ficha anda. Com desfazer. */
   setCliqueParaAndar: (ligado: boolean) => void
-  /** R3.3: a linha "Ruído do mestre" da cena aberta (`lib/vida/ruidoDoMestre.ts`): Não, Me avisa ou Ouvem. Com desfazer. */
+  /** R3.3: "NPCs reagem nesta cena", da ficha Ruído da Mesa, na cena aberta (`lib/vida/ruidoDoMestre.ts`): Não, Me avisa ou Ouvem. Com desfazer. */
   setRuidoDaCena: (modo: ModoDoBarulho) => void
   /** R5.1: Cena › Furtividade da cena aberta (`types/mapa/furtividade.ts`), com desfazer; `typingKey` junta o arrasto de um campo num passo só. */
   setFurtividadeDaCena: (f: FurtividadeDaCena, typingKey?: string) => void

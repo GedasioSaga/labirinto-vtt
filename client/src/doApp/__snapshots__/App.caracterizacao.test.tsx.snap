@@ -929,15 +929,6 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -3296,15 +3287,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -5319,15 +5301,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -7464,15 +7437,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -9453,15 +9417,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -11564,15 +11519,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -13660,15 +13606,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -15764,15 +15701,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -17870,15 +17798,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -19860,15 +19779,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -21876,15 +21786,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -23914,15 +23815,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -26225,16 +26117,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </button>
 <button type="button" class="gr-cartao">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z">
-</path>
-<circle cx="12" cy="12" r="2.8">
-</circle>
-</svg>
-<span class="gr-cartao__rot">Vigia</span>
-<span class="gr-cartao__resumo">Desligada</span>
-</button>
-<button type="button" class="gr-cartao">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <circle cx="6" cy="6" r="2">
 </circle>
 <circle cx="18" cy="18" r="2">
@@ -26242,8 +26124,8 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <path d="M8 6h6.5a3 3 0 0 1 0 6h-5a3 3 0 0 0 0 6H16">
 </path>
 </svg>
-<span class="gr-cartao__rot">Patrulha</span>
-<span class="gr-cartao__resumo">Sem rota</span>
+<span class="gr-cartao__rot">Anda e vigia</span>
+<span class="gr-cartao__resumo">Não anda nem vigia</span>
 </button>
 <button type="button" class="gr-cartao" disabled="">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -26267,31 +26149,11 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </button>
 <button type="button" class="gr-cartao">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="12" r="8.5">
-</circle>
-<path d="M12 7.5V12l3 2">
-</path>
-</svg>
-<span class="gr-cartao__rot">Rotina</span>
-<span class="gr-cartao__resumo">Sem rotina</span>
-</button>
-<button type="button" class="gr-cartao">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M9 6.5V5a3 3 0 0 1 6 0v1.5 M6 7.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V20H6z M9 12.5h6v3.5H9z">
 </path>
 </svg>
 <span class="gr-cartao__rot">Mochila</span>
 <span class="gr-cartao__resumo">Vazia</span>
-</button>
-<button type="button" class="gr-cartao">
-<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-<circle cx="12" cy="8" r="3.5">
-</circle>
-<path d="M5 20c1-3.8 3.6-5.6 7-5.6s6 1.8 7 5.6">
-</path>
-</svg>
-<span class="gr-cartao__rot">O dia dele</span>
-<span class="gr-cartao__resumo">Rotina de hoje</span>
 </button>
 <button type="button" class="gr-cartao" disabled="">
 <svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -26381,15 +26243,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -28480,15 +28333,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -30666,15 +30510,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -33032,15 +32867,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -35232,15 +35058,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -37309,15 +37126,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -39290,17 +39098,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <label class="gr-campo__rot" for="lb-pin-description">Descrição · o jogador lê</label>
 <textarea id="lb-pin-description" class="gr-entrada" rows="3" placeholder="O que aparece no cartão do local">Um baú velho</textarea>
 </div>
-<div class="gr-campo">
-<label class="gr-campo__rot" for="lb-pin-lever-door">Liga a</label>
-<select id="lb-pin-lever-door" class="gr-entrada" disabled="" aria-describedby="lb-pin-lever-door-efeito">
-<option value="">Nenhuma</option>
-</select>
-<span id="lb-pin-lever-door-efeito" class="lb-label">Ponha uma porta ou uma água no mapa para ligar a alavanca.</span>
-</div>
-<section class="lb-section">
-<p class="gr-nota">Para a alavanca mudar o mundo, crie antes um estado em Estado do mundo, como Energia: Ligada, Desligada. <button type="button" class="gr-link">Ir para Aventura</button>
-</p>
-</section>
 <div role="group" aria-labelledby="lb-pin-ao-acionar">
 <h3 class="lb-label" id="lb-pin-ao-acionar">Ao acionar</h3>
 <section class="lb-section lb-ao-acionar">
@@ -39413,12 +39210,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </label>
 </div>
 </details>
+<div class="lb-field" data-eco="">
+<label class="lb-switch">
+<span>Eco</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>-eco" type="checkbox">
+</span>
+</label>
+<p class="lb-field__hint" id="<id>-eco">A coisa pesada que isto move é sentida longe daqui.</p>
+</div>
 <div class="lb-field" data-aviso-de-uso="">
 <span class="lb-field__title">Avisar que dá para usar</span>
 <p class="lb-field__hint">Ligue um evento acima. Depois escolha aqui se os jogadores veem um contorno de luz, uma seta ou os dois.</p>
 </div>
 </section>
 </div>
+<div class="gr-campo">
+<label class="gr-campo__rot" for="lb-pin-lever-door">Liga a</label>
+<select id="lb-pin-lever-door" class="gr-entrada" disabled="" aria-describedby="lb-pin-lever-door-efeito">
+<option value="">Nenhuma</option>
+</select>
+<span id="lb-pin-lever-door-efeito" class="lb-label">Ponha uma porta ou uma água no mapa para ligar a alavanca.</span>
+</div>
+<section class="lb-section">
+<p class="gr-nota">Para a alavanca mudar o mundo, crie antes um estado em Estado do mundo, como Energia: Ligada, Desligada. <button type="button" class="gr-link">Ir para Aventura</button>
+</p>
+</section>
 <label class="lb-switch">
 <span>Oculto para jogadores</span>
 <span class="lb-switch__track">
@@ -39589,15 +39406,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -41841,15 +41649,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -44076,15 +43875,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -46372,15 +46162,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>
@@ -48605,15 +48386,6 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p id="<id>" class="lb-field__hint">O jogador clica no chão e a ficha anda até lá, pelo caminho que ele já conhece.</p>
 </div>
 <div class="gr-paginas__vida">
-<div class="lb-field">
-<span id="<id>" class="lb-field__title">Ruído do mestre</span>
-<div class="lb-seg" role="radiogroup" aria-labelledby="<id>" aria-describedby="<id>-dica">
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Não</button>
-<button type="button" role="radio" aria-checked="false" class="lb-seg__option">Me avisa</button>
-<button type="button" role="radio" aria-checked="true" class="lb-seg__option">Ouvem</button>
-</div>
-<p id="<id>-dica" class="lb-field__hint lb-field__hint--fixa">Nesta cena não há NPC com Jeito nem gente andando: ninguém reage ao ruído, seja qual for a escolha. Para ter quem reaja, abra a ficha de um NPC e escolha o Jeito.</p>
-</div>
 <div class="lb-field lb-furtividade">
 <label class="lb-switch">
 <span>Furtividade</span>

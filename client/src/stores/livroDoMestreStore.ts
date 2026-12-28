@@ -15,6 +15,9 @@ import { create } from 'zustand'
  */
 export type PaginaDoMestre = 'ficha' | 'cena' | 'aventura' | 'acervo' | 'jogos' | 'documentos' | 'populacao' | 'roteiro'
 
+/** As partes do Acervo a que o botão de uma frase leva (`components/livro/irPara.ts`). */
+export type ParteQueSePede = 'itens' | 'jeitos'
+
 /**
  * A preferência "Categorias do painel" (esconder Aventura e Esta cena com uma
  * ferramenta na mão) se aposentou: cada grupo tem a sua página agora. Quem a
@@ -53,7 +56,7 @@ interface LivroDoMestreState {
   trocaAnimada: boolean
   /**
    * O cartão aberto em ficha própria na página Ficha (fatia 9): de qual item
-   * e qual cartão ("vigia", "patrulha"). Como o `E.sub` do protótipo, cai a
+   * e qual cartão ("anda", "luzes"). Como o `E.sub` do protótipo, cai a
    * cada gesto que puxa a página (selecionar, armar, trocar de página, "+ Token").
    */
   subFicha: { item: string; cartao: string } | null
@@ -75,6 +78,10 @@ interface LivroDoMestreState {
   casaPedida: string | null
   abrirCasaNaPopulacao: (salaId: string) => void
   casaAtendida: () => void
+  /** "Abrir os Itens" e "Abrir os Jeitos": a parte que a página Acervo deve mostrar; ela a mostra e limpa (`parteAtendida`). */
+  parteDoAcervo: ParteQueSePede | null
+  abrirNoAcervo: (parte: ParteQueSePede, animada?: boolean) => void
+  parteAtendida: () => void
   setRecolhido: (recolhido: boolean) => void
   /** O "+ Token": a página Ficha, aberta, com o campo do nome. */
   abrirNovoToken: () => void
@@ -99,6 +106,9 @@ export const useLivroDoMestreStore = create<LivroDoMestreState>((set) => ({
   casaPedida: null,
   abrirCasaNaPopulacao: (salaId) => set({ pagina: 'populacao', recolhido: false, trocaAnimada: false, subFicha: null, casaPedida: salaId }),
   casaAtendida: () => set({ casaPedida: null }),
+  parteDoAcervo: null,
+  abrirNoAcervo: (parte, animada = false) => set({ pagina: 'acervo', recolhido: false, trocaAnimada: animada, subFicha: null, parteDoAcervo: parte }),
+  parteAtendida: () => set({ parteDoAcervo: null }),
   setRecolhido: (recolhido) => set({ recolhido }),
   abrirNovoToken: () => set({ pagina: 'ficha', recolhido: false, novoTokenAberto: true, trocaAnimada: false, subFicha: null }),
   fecharNovoToken: () => set({ novoTokenAberto: false }),

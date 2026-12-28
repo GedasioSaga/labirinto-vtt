@@ -29,10 +29,10 @@ import { leitorTolerante } from '../lib/fio/leitorTolerante'
 
 /** Teto de todo id que viaja (mesa, convite, partida, referência, reqId): o host gera UUID, 36. */
 export const JOGO_DE_MESA_ID_MAX = 64
-/** Quem desafia chama até 7: o maior jogo, o Uno, é para 8. */
-export const JOGO_DE_MESA_CONVIDADOS_MAX = 7
-/** Lugares numa partida: o Uno a 8 é o máximo do contrato. */
-export const JOGO_DE_MESA_LUGARES_MAX = 8
+/** Quem desafia chama até 8: o maior jogo, o pôquer, é para 9. */
+export const JOGO_DE_MESA_CONVIDADOS_MAX = 8
+/** Lugares numa partida: o pôquer a 9 é o máximo do contrato. */
+export const JOGO_DE_MESA_LUGARES_MAX = 9
 /** Lances que o host manda de uma vez (o xadrez tem uns 40); o índice do jogador fica abaixo disso. */
 export const JOGO_DE_MESA_LANCES_MAX = 512
 /** Colegas que a mesa oferece: mais que isso nem cabe na sala (`MAX_PLAYERS` do Rust é 16). */
@@ -54,9 +54,11 @@ const OPCOES_MAX = 16
 const JOGOS_NOVOS_MAX = 16
 const OPCAO_ID_MAX = 32
 const OPCAO_VALOR_MAX = 15
+/** Nenhum tempo de pensar passa de um minuto; a folga é para uma regra nova. */
+const RESTA_MAX_MS = 600_000
 
 /** Record e não lista: id novo no contrato que não entre aqui não compila. */
-const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno', truco: 'truco', blackjack: 'blackjack', buraco: 'buraco' }
+const JOGOS_NO_FIO: Record<IdDoJogo, IdDoJogo> = { xadrez: 'xadrez', damas: 'damas', domino: 'domino', uno: 'uno', truco: 'truco', blackjack: 'blackjack', buraco: 'buraco', poquer: 'poquer' }
 /** O que esta página abre: ela conta ao mestre ao entrar (`view.patches`), e ele não a chama para jogo de fora daqui. */
 export const IDS_DOS_JOGOS: readonly IdDoJogo[] = Object.values(JOGOS_NO_FIO)
 /**
@@ -77,10 +79,11 @@ export function lerJogosQueConhece(value: unknown): IdDoJogo[] {
 
 /**
  * `jogando`: quem tem lugar numa partida pediu para assistir a outra. `recarregar`: sem a gente que tem a página antiga
- * não dá o número do jogo. A página antiga ignora o motivo que não conhece.
+ * não dá o número do jogo. `batalha`: o jogo com relógio não começa com a cena em batalha. A página antiga ignora o motivo
+ * que não conhece.
  */
-export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado' | 'jogando' | 'recarregar'
-const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado', 'jogando', 'recarregar']
+export type MotivoDaRecusaDeMesa = 'longe' | 'indisponivel' | 'ocupado' | 'jogando' | 'recarregar' | 'batalha'
+const MOTIVOS_DA_RECUSA: readonly MotivoDaRecusaDeMesa[] = ['longe', 'indisponivel', 'ocupado', 'jogando', 'recarregar', 'batalha']
 
 /** `recarregar` = a página dele não conhece o jogo, e ele não foi chamado. */
 export type RespostaAoConvite = 'aceitou' | 'espera' | 'recusou' | 'recarregar'
@@ -245,6 +248,10 @@ export interface JogoDeMesaEstadoMessage {
   lances?: unknown[]
   /** O mestre assiste e ligou "Ver as mãos": a mesa inteira fica sabendo. */
   mestreVe?: true
+  /** Quanto falta, em ms, para acabar o tempo de quem está na vez. Ausente = sem limite, ou a vez é de um robô. */
+  restaMs?: number
+  /** A cena está em pausa ou em batalha: o relógio e os robôs da mesa param. */
+  parada?: true
   resultado?: Resultado
 }
 
@@ -460,6 +467,9 @@ function lerEstado(value: Record<string, unknown>): JogoDeMesaEstadoMessage | nu
   const resultado = opcional('resultado', value.resultado, lerResultado)
   if (resultado !== undefined) estado.resultado = resultado
   if (value.mestreVe === true) estado.mestreVe = true
+  const restaMs = opcional('restaMs', value.restaMs, (item) => (inteiroEntre(item, 0, RESTA_MAX_MS) ? item : null))
+  if (restaMs !== undefined) estado.restaMs = restaMs
+  if (value.parada === true) estado.parada = true
   return estado
 }
 

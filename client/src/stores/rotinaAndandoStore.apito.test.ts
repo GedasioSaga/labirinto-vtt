@@ -10,6 +10,7 @@
  * - quem não andava chega ao posto andando, sem nenhum passo maior que 1
  *   passo, e sai da rotina andando ao acabar as etapas do posto;
  * - quem já andava sozinha vai ao posto do apito e segue o loop dali;
+ * - quem patrulhava larga a ronda: uma ficha não segue as duas ao mesmo tempo;
  * - ficha na mão de jogador não anda;
  * - "Pular para o posto" leva de uma vez e acaba a caminhada do apito.
  */
@@ -42,6 +43,7 @@ const { useAdventureStore } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { useSessionStore } = await import('./sessionStore')
 const { useRotinaAndandoStore } = await import('./rotinaAndandoStore')
+const { usePatrulhaAndandoStore } = await import('./patrulhaAndandoStore')
 const { createEmptyMap } = await import('../lib/mapFactory')
 const { PASSO_DA_ROTINA_MS, passoEmPx } = await import('../lib/rotinaAndando')
 
@@ -114,6 +116,7 @@ beforeEach(() => {
 
 afterEach(() => {
   useRotinaAndandoStore.getState().reset()
+  usePatrulhaAndandoStore.getState().reset()
   vi.useRealTimers()
 })
 
@@ -148,16 +151,27 @@ describe('apito: trocarEstadoDoMundo liga a caminhada, ninguém pula', () => {
     expect(andaram.size).toBe(30)
   })
 
-  it('quem não andava chega ao posto andando e sai da rotina andando ao acabar as etapas', () => {
+  it('quem não andava, ou só patrulhava, chega ao posto andando e sai da rotina andando ao acabar as etapas', () => {
     const MEIO = { x: 600, y: 100 }
-    const { apito } = montar((praca, estado) => [npc('tobias', { x: 100, y: 100 }, [{ valor: 'Meio', sceneId: praca, ...MEIO }], estado)])
+    const { apito } = montar((praca, estado) => [
+      { ...npc('tobias', { x: 100, y: 100 }, [{ valor: 'Meio', sceneId: praca, ...MEIO }], estado), patrulha: { pontos: [{ x: 100, y: 100 }, { x: 100, y: 700 }], atual: 0 } },
+    ])
+    const patrulhando = () => usePatrulhaAndandoStore.getState().andando.has('tobias')
+    usePatrulhaAndandoStore.getState().ligar('tobias')
     useAdventureStore.getState().trocarEstadoDoMundo(apito, 'Meio')
     expect(useRotinaAndandoStore.getState().andando.get('tobias')?.apito).toEqual({ valor: 'Meio', seguir: false })
+    expect(patrulhando()).toBe(false)
     const maior = tiques('tobias', 40)
     expect(ondeEsta('tobias')).toEqual(MEIO)
     expect(maior).toBeLessThanOrEqual(MAIOR_PASSO)
     // Etapas de antes do campo (esperar 2 s) não seguram quem só ia ao posto: chegou, saiu.
     expect(useRotinaAndandoStore.getState().andando.has('tobias')).toBe(false)
+    // Pelos botões é igual, nos dois sentidos: vale a última que o mestre ligou.
+    useRotinaAndandoStore.getState().ligar('tobias')
+    usePatrulhaAndandoStore.getState().ligar('tobias')
+    expect([patrulhando(), useRotinaAndandoStore.getState().andando.has('tobias')]).toEqual([true, false])
+    useRotinaAndandoStore.getState().ligar('tobias')
+    expect([patrulhando(), useRotinaAndandoStore.getState().andando.has('tobias')]).toEqual([false, true])
   })
 
   it('quem já andava sozinha vai ao posto do apito e segue o loop dali', () => {

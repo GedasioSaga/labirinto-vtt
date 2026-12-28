@@ -4,6 +4,7 @@ import { normalizarParaBusca } from '../../../lib/buscaNoLivro'
 import { moverNaGrade } from '../../../lib/moverNaGrade'
 import { useAcervoDeItensStore } from '../../../stores/acervoDeItensStore'
 import { ImagemOuIniciais } from '../../FichaPecas'
+import { abrirNoAcervo } from '../irPara'
 import { Desenho, Icone, type DesenhoDoConteudo } from './DesenhosDoConteudo'
 
 /*
@@ -238,6 +239,9 @@ export function EscolhaDoAcervo({ quantos, cheioDeTipos, tiposMax, noObjeto, poe
           </span>
           <b>O acervo de itens está vazio</b>
           <span>Crie itens na aba Acervo do livro; eles aparecem aqui com a miniatura.</span>
+          <button type="button" className="lb-conteudo__link" onClick={abrirNoAcervo('itens')}>
+            Abrir os Itens
+          </button>
         </div>
       ) : achados.length === 0 ? (
         <SemAchados

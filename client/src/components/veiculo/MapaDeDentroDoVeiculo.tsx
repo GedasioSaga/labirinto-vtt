@@ -5,6 +5,8 @@ import { useFollowStore } from '../../stores/followStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import type { Token } from '../../types/map'
+import { irParaAMesa } from '../livro/irPara'
+import { LinkDoLivro } from '../livro/LinkDoLivro'
 import { Toggle } from '../Toggle'
 import { ViagemDoVeiculo } from './ViagemDoVeiculo'
 import './veiculo.css'
@@ -63,7 +65,10 @@ function SemMapa({ token, painel, caminhoDoMapa }: MapaDeDentroProps) {
         Criar mapa de dentro
       </button>
       {painel.cenas.length === 0 ? (
-        <span className="lb-label">Para usar uma cena que já existe, crie outra em Cenas primeiro.</span>
+        <>
+          <span className="lb-label">Para usar uma cena que já existe, crie outra em Cenas primeiro.</span>
+          <LinkDoLivro rotulo="Ir para Cenas" aoClicar={irParaAMesa('cenas')} />
+        </>
       ) : escolhendo ? (
         <div className="lb-dentro__escolha">
           <label className="lb-field">

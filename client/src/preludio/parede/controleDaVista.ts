@@ -15,10 +15,24 @@ export interface Vista {
   readonly x: number
   readonly y: number
   readonly z: number
+  /** O tamanho da parede em que ela foi feita; ausente = não se sabe (as guardadas antes de 27/12/2026). */
+  readonly largura?: number
+  readonly altura?: number
 }
 
-const APROXIMA_ATE = 1.6
+export interface Tamanho {
+  readonly largura: number
+  readonly altura: number
+}
+
+/** A mesma vista numa parede de outro tamanho: o mesmo meio, e mais de longe se ela encolheu, para ninguém sair da tela. */
+export function vistaNoTamanho({ x, y, z }: Vista, de: Tamanho, para: Tamanho): Vista {
+  const razao = Math.min(1, para.largura / de.largura, para.altura / de.altura)
+  return { x: para.largura / 2 - (de.largura / 2 - x) * razao, y: para.altura / 2 - (de.altura / 2 - y) * razao, z: z * razao }
+}
+
 const AFASTA_ATE = 0.12
+const LIMITES = { perto: 1.6, longe: AFASTA_ATE }
 const TRAZER_MS = 260
 const QUADRO_DEMORADO_MS = 50
 /** Folga em volta do que se quer ver inteiro: metade da peça, o nome dela e o ar. */
@@ -30,9 +44,16 @@ const entre = (a: number, b: number, t: number): number => a + (b - a) * t
 export abstract class ControleDaVista {
   protected vista: Vista = { x: 0, y: 0, z: 1 }
   protected readonly pontos = new Map<string, Ponto>()
+  /** Até onde a roda e os botões aproximam e afastam. */
+  protected readonly limites: { readonly perto: number; readonly longe: number } = LIMITES
+  protected tamanho: Tamanho | null = null
+  /** A última vista que alguém fez (e não a que a janela mudou de tamanho): é dela que se refaz, senão o zoom encolheria a cada vaivém da borda. */
+  private deGesto: Vista = this.vista
+  private readonly observador: ResizeObserver | null
   private quadro = 0
   private pendente: (() => void) | null = null
   private animacao = 0
+  private chegarLogo: (() => void) | null = null
 
   constructor(
     protected readonly parede: HTMLElement,
@@ -41,7 +62,11 @@ export abstract class ControleDaVista {
     private readonly margem: Ponto = { x: MARGEM, y: MARGEM },
     /** A faixa do pé onde flutuam a dica e os botões: ninguém é enquadrado atrás dela. */
     private readonly pe = 0,
-  ) {}
+  ) {
+    this.tamanho = this.medir()
+    this.observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.conferirTamanho())
+    this.observador?.observe(parede)
+  }
 
   /** Põe a peça no lugar, com o que a acompanha. */
   protected abstract mover(id: string, ponto: Ponto): void
@@ -49,7 +74,56 @@ export abstract class ControleDaVista {
   /** A vista chegou (ou vai chegar) a este tamanho. */
   protected abstract aoAproximar(z: number): void
 
+  /** Quanto o zoom estica a altura: a faixa do tempo só estica de lado. */
+  protected escalaY(z: number): number {
+    return z
+  }
+
+  /** Até onde a vista pode andar: a Teia e o Fluxo não têm fim. */
+  protected prender(vista: Vista): Vista {
+    return vista
+  }
+
+  /** Põe a vista na tela. */
+  protected aplicar({ x, y, z }: Vista): void {
+    this.mundo.style.transform = `translate(${x}px, ${y}px) scale(${z})`
+  }
+
+  /** A última vista de gesto, numa parede que passou a ter outro tamanho. */
+  protected noTamanho(vista: Vista, de: Tamanho, para: Tamanho): Vista {
+    return vistaNoTamanho(vista, de, para)
+  }
+
+  /** Escondida (tamanho zero), a parede não tem medida que valha. */
+  private medir(): Tamanho | null {
+    const { width, height } = this.parede.getBoundingClientRect()
+    return width > 0 && height > 0 ? { largura: width, altura: height } : null
+  }
+
+  /** O observador só avisa depois de a tela desenhar. Quem mexe na vista a partir de como ela está confere antes, senão a guarda com o tamanho velho e ela se adapta duas vezes. */
+  protected conferirTamanho(): void {
+    const agora = this.medir()
+    const antes = this.tamanho
+    if (agora === null || (antes !== null && agora.largura === antes.largura && agora.altura === antes.altura)) return
+    // Quem está a caminho chega primeiro: o lugar para onde ia era o do tamanho de antes.
+    this.chegarLogo?.()
+    this.tamanho = agora
+    const { largura, altura } = this.deGesto
+    if (largura === undefined || altura === undefined) return
+    this.vista = { ...this.prender(this.noTamanho(this.deGesto, { largura, altura }, agora)), ...agora }
+    this.aplicar(this.vista)
+    this.aoAproximar(this.vista.z)
+  }
+
+  /** Uma vista guardada, no tamanho que a parede tem agora; `null` = não há, ou não se sabe de que tamanho era (enquadre tudo). */
+  adaptar(guardada: Vista | null): Vista | null {
+    if (guardada === null || this.tamanho === null) return guardada
+    const { largura, altura } = guardada
+    return largura === undefined || altura === undefined ? null : this.noTamanho(guardada, { largura, altura }, this.tamanho)
+  }
+
   soltar(): void {
+    this.observador?.disconnect()
     cancelAnimationFrame(this.quadro)
     cancelAnimationFrame(this.animacao)
   }
@@ -64,10 +138,12 @@ export abstract class ControleDaVista {
 
   /** `assentada = false` no meio do caminho de `levar`: a letra já é a do fim. */
   private porVista(vista: Vista, assentada = true): void {
-    this.vista = vista
-    this.mundo.style.transform = `translate(${vista.x}px, ${vista.y}px) scale(${vista.z})`
-    if (assentada) this.aoAproximar(vista.z)
-    this.aoMudarVista(vista)
+    const { x, y, z } = this.prender(vista)
+    this.vista = { x, y, z, ...this.tamanho }
+    this.deGesto = this.vista
+    this.aplicar(this.vista)
+    if (assentada) this.aoAproximar(z)
+    this.aoMudarVista(this.vista)
   }
 
   /** Uma mudança por quadro: o ponteiro manda mais eventos do que a tela mostra. */
@@ -109,22 +185,25 @@ export abstract class ControleDaVista {
   parar(): void {
     cancelAnimationFrame(this.animacao)
     this.animacao = 0
+    this.chegarLogo = null
   }
 
   /** Aproxima ou afasta sem tirar do lugar o ponto `sobre` (em px da parede). */
   aproximar(fator: number, sobre?: Ponto): void {
+    this.conferirTamanho()
     this.parar()
     const { width, height } = this.parede.getBoundingClientRect()
     const { x, y } = sobre ?? { x: width / 2, y: height / 2 }
     // "Ver tudo" pode ter ido mais longe que a roda: dali só se chega mais perto.
-    const z = Math.min(APROXIMA_ATE, Math.max(Math.min(AFASTA_ATE, this.vista.z), this.vista.z * fator))
+    const z = Math.min(this.limites.perto, Math.max(Math.min(this.limites.longe, this.vista.z), this.vista.z * fator))
     const razao = z / this.vista.z
-    this.porVista({ x: x - (x - this.vista.x) * razao, y: y - (y - this.vista.y) * razao, z })
+    const razaoY = this.escalaY(z) / this.escalaY(this.vista.z)
+    this.porVista({ x: x - (x - this.vista.x) * razao, y: y - (y - this.vista.y) * razaoY, z })
   }
 
   /** De px da tela para o lugar na parede. */
   naParede(clientX: number, clientY: number, caixa: { readonly left: number; readonly top: number } = this.parede.getBoundingClientRect()): Ponto {
-    return { x: (clientX - caixa.left - this.vista.x) / this.vista.z, y: (clientY - caixa.top - this.vista.y) / this.vista.z }
+    return { x: (clientX - caixa.left - this.vista.x) / this.vista.z, y: (clientY - caixa.top - this.vista.y) / this.escalaY(this.vista.z) }
   }
 
   /** A vista em que todos estes pontos cabem, sem chegar perto demais nem passar de `minimo` de longe. */
@@ -144,7 +223,7 @@ export abstract class ControleDaVista {
     const { width, height: inteira } = this.parede.getBoundingClientRect()
     const height = inteira - this.pe
     const z = Math.min(maximo, Math.max(minimo, Math.min(width / (x1 - x0), height / (y1 - y0))))
-    return { x: width / 2 - ((x0 + x1) / 2) * z, y: height / 2 - ((y0 + y1) / 2) * z, z }
+    return { x: width / 2 - ((x0 + x1) / 2) * z, y: height / 2 - ((y0 + y1) / 2) * this.escalaY(z), z }
   }
 
   todosOsPontos(): Iterable<Ponto> {
@@ -155,7 +234,7 @@ export abstract class ControleDaVista {
   vistaCom(ponto: Ponto, folga: Ponto = { x: 70, y: 70 }, base: Vista = this.vista): Vista | null {
     const { width, height } = this.parede.getBoundingClientRect()
     const x = ponto.x * base.z + base.x
-    const y = ponto.y * base.z + base.y
+    const y = ponto.y * this.escalaY(base.z) + base.y
     const dx = x < folga.x ? folga.x - x : x > width - folga.x ? width - folga.x - x : 0
     const dy = y < folga.y ? folga.y - y : y > height - folga.y - 40 ? height - folga.y - 40 - y : 0
     return dx === 0 && dy === 0 ? null : { ...base, x: base.x + dx, y: base.y + dy }
@@ -169,6 +248,8 @@ export abstract class ControleDaVista {
       return de === undefined || (de.x === para.x && de.y === para.y) ? [] : [{ id, de, para }]
     })
     const deOnde = this.vista
+    // A vista pedida já foi feita na parede de agora: nada a adaptar, só o tamanho a anotar.
+    if (vista !== null) this.tamanho = this.medir() ?? this.tamanho
     const passo = (t: number) => {
       for (const { id, de, para } of saem) this.mover(id, { x: entre(de.x, para.x, t), y: entre(de.y, para.y, t) })
       if (t < 1) this.depoisDeMover()
@@ -180,6 +261,10 @@ export abstract class ControleDaVista {
       return
     }
     if (vista !== null) this.aoAproximar(vista.z)
+    this.chegarLogo = () => {
+      this.parar()
+      passo(1)
+    }
     const comeco = performance.now()
     let anterior = Number.POSITIVE_INFINITY
     const andar = (agora: number) => {
@@ -189,6 +274,7 @@ export abstract class ControleDaVista {
       const t = engasgou ? 1 : Math.min(1, Math.max(0, (agora - comeco) / TRAZER_MS))
       passo(suave(t))
       this.animacao = t < 1 ? requestAnimationFrame(andar) : 0
+      if (t === 1) this.chegarLogo = null
     }
     this.animacao = requestAnimationFrame(andar)
   }
@@ -224,6 +310,7 @@ export abstract class ControleDaVista {
 
   /** A peça que o teclado escolheu aparece inteira, se estava fora da vista. */
   mostrar(id: string, folga?: Ponto): void {
+    this.conferirTamanho()
     const ponto = this.pontos.get(id)
     const vista = ponto === undefined ? null : this.vistaCom(ponto, folga)
     if (vista !== null) this.porVista(vista)
