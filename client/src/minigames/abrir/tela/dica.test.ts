@@ -1,15 +1,16 @@
 // @vitest-environment node
 /**
  * DICA DE OBJETIVO (METAS.md do estúdio, ajuste 2; porte de vitrine/dica.test.ts):
- * texto curto que diz como ganhar e uma área de parede livre para ela em cada
- * jogo, dentro da tela, longe da vela e da boca e, no baú, fora dos alvos dos
- * fechos. Que nenhum pixel do jogo cai na área foi medido no Edge pelo estúdio.
+ * texto curto que diz como ganhar e uma área livre para ela em cada jogo,
+ * dentro da tela, longe da vela e da boca e, no baú, junto das barrinhas que
+ * ela explica (28/12/2026: no alto da parede ela ficava longe dos fechos).
  */
 import { describe, expect, it } from 'vitest'
+import { FIM_DAS_BARRINHAS } from '../../bau/arte'
 import { JOGO_BAU } from '../../bau/jogo'
 import { VELA_X } from '../cenario'
 import { H, W } from '../desenho'
-import { DIFICULDADES, MAX_CARACTERES_DA_DICA } from '../tipos'
+import { MAX_CARACTERES_DA_DICA } from '../tipos'
 import { JOGOS_NA_TELA } from './jogos'
 
 /** O halo da vela vai de VELA_X - 14 a VELA_X + 14 (cenario.ts). */
@@ -43,13 +44,11 @@ describe('dica de objetivo', () => {
     })
   }
 
-  it('baú: nenhum ponto da área é alvo de fecho (o toque na dica não abre nada sem querer)', () => {
-    const [x, y, w, h] = JOGO_BAU.areaDaDica
-    for (const dif of DIFICULDADES) {
-      const e = JOGO_BAU.criar('dica', dif)
-      for (let py = y; py < y + h; py += 0.5) {
-        for (let px = x; px < x + w; px += 0.5) expect(JOGO_BAU.alvoEm(px, py, e)).toBe(-1)
-      }
-    }
+  it('baú: a dica fica no meio e logo abaixo das barrinhas, sem tapar nenhuma', () => {
+    const [x, y, w] = JOGO_BAU.areaDaDica
+    expect(x + w / 2).toBe(W / 2)
+    // Um pixel é o contorno da barrinha.
+    expect(y).toBeGreaterThan(FIM_DAS_BARRINHAS + 1)
+    expect(y - FIM_DAS_BARRINHAS).toBeLessThanOrEqual(12)
   })
 })

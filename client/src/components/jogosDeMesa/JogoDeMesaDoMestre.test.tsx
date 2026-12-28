@@ -102,7 +102,7 @@ describe('jogos de mesa na tela do mestre', () => {
     expect(container.textContent).not.toContain('Adversários')
   })
 
-  it('o convite ao mestre vira o cartão (Aceitar vai à ponte); a partida dele abre a janela e o lance volta com versão e índice', () => {
+  it('o convite ao mestre vira o cartão (Aceitar vai à ponte); a partida dele abre a janela, que cresce sem sair da tela, e o lance volta com versão e índice', () => {
     const ponte = ligarPonte()
     act(() => root.render(<JogoDeMesaDoMestre />))
     act(() =>
@@ -143,6 +143,26 @@ describe('jogos de mesa na tela do mestre', () => {
     clicar(casa(container, 'e2'))
     clicar(casa(container, 'e4'))
     expect(ponte.jogarNaMesa).toHaveBeenCalledWith('p1', 4, lances.findIndex((l) => l.de === 'e2' && l.para === 'e4'))
+
+    // Encostada na direita, a janela alarga (a tabela do pôquer) e volta ao tamanho: inteira na tela, e depois onde ele a pôs.
+    const janela = container.querySelector<HTMLElement>('.jmm-janela')
+    if (janela === null) throw new Error('janela fora da tela')
+    let largura = 400
+    const andou = (): number => Number(/translate\((-?\d+)px/.exec(janela.style.transform)?.[1] ?? 0)
+    janela.getBoundingClientRect = () => new DOMRect((window.innerWidth - largura) / 2 + andou(), 80, largura, 300)
+    janela.setPointerCapture = () => undefined
+    const direita = (): number => janela.getBoundingClientRect().right
+    const ponteiro = (tipo: string, clientX: number): void => act(() => void container.querySelector('.jm-janela-topo')?.dispatchEvent(new PointerEvent(tipo, { bubbles: true, pointerId: 1, clientX })))
+    ponteiro('pointerdown', 500)
+    ponteiro('pointermove', 5000)
+    ponteiro('pointerup', 5000)
+    const encostada = direita()
+    expect(encostada).toBeLessThan(window.innerWidth)
+    for (const nova of [700, 400]) {
+      largura = nova
+      act(() => void window.dispatchEvent(new Event('resize')))
+      expect(direita()).toBe(encostada)
+    }
   })
 
   it('duas partidas dele: a que não está na janela fica numa pílula com a vez, e o clique troca de janela', () => {

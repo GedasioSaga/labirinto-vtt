@@ -8,7 +8,7 @@ import { createPlayerConnection, type SocketLike } from '../../../player/playerC
 import type { CartelaDoBingo } from '../../../regras/cassino/bingo/cartela'
 import { vaoMs, vooMs } from '../../../regras/cassino/bingo/ritmo'
 import { duracaoDaFesta } from '../../../regras/cassino/festa'
-import { CassinoOverlay } from '../tela/CassinoOverlay'
+import { CassinoOverlay, type MestreNaPeca } from '../tela/CassinoOverlay'
 
 /**
  * A TELA DO BINGO ligada à conexão de verdade, com o mestre na mão do teste: o que ela conta e quando, o que o dedo marca, e o
@@ -51,6 +51,8 @@ class Fio implements SocketLike {
 describe('a tela do bingo', () => {
   let raiz: Root
   let largar: (() => void) | undefined
+  /** Quem joga é o mestre: só o caso dele o preenche. */
+  let mestre: MestreNaPeca | undefined
   const passar = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
 
   const naPagina = async (...comeco: object[]) => {
@@ -61,7 +63,7 @@ describe('a tela do bingo', () => {
     const atualizar = () => {
       const { cassino } = pagina.getState()
       if (cassino === undefined) throw new Error('o globo sumiu')
-      return act(async () => raiz.render(<CassinoOverlay cassino={cassino} acoes={pagina} />))
+      return act(async () => raiz.render(<CassinoOverlay cassino={cassino} acoes={pagina} mestre={mestre} />))
     }
     const diz = async (...msgs: object[]) => {
       for (const msg of msgs) fio.recebe(msg)
@@ -73,7 +75,7 @@ describe('a tela do bingo', () => {
     fio.recebe({ type: 'snapshot', rev: 1, map: createEmptyMap('m', '', 10, 10, 50), vision: [], ownTokens: [], concealed: [] })
     await diz(...comeco)
     const mandou = (tipo: string) => fio.saiu.filter(({ type }) => type === tipo)
-    return { diz, mandou, clica: async (no: HTMLElement | null | undefined) => { await act(async () => no?.click()); await atualizar() } }
+    return { diz, mandou, atualizar, clica: async (no: HTMLElement | null | undefined) => { await act(async () => no?.click()); await atualizar() } }
   }
   const texto = (seletor: string): string => document.querySelector(`.bg ${seletor}`)?.textContent ?? ''
   const botao = (rotulo: string) => [...document.querySelectorAll<HTMLButtonElement>('.bg button')].find((no) => no.textContent === rotulo)
@@ -96,6 +98,7 @@ describe('a tela do bingo', () => {
     await act(async () => raiz.unmount())
     largar?.()
     largar = undefined
+    mestre = undefined
     Reflect.deleteProperty(Element.prototype, 'animate')
     document.body.replaceChildren()
     vi.useRealTimers()
@@ -217,5 +220,41 @@ describe('a tela do bingo', () => {
     await diz(foto({ ...doFim, ganhou: { linha, bingo: { nomes: ['Ana', 'Bia'], bola: 5 } }, meu: { custo: 4, linha: 9, bingo: 13 }, grito: grito({ n: 6, premio: 'bingo', deu: 'certo', seu: true }) }, { faltaMs: 9_000, conta: { ...CONTA, saldo: 118 } }))
     expect({ saldo: texto('.cas-saldo strong'), recado: texto('.cas-recado') }).toEqual({ saldo: '118', recado: 'Bingo com 5 bolas! Você ganhou 22 fichas.' })
     expect(document.querySelectorAll('.bg-cartela [data-acende]'), 'no bingo só acende a cartela cheia, e não a linha de antes').toHaveLength(0)
+  })
+
+  it('com "Eu canto", o Espaço do mestre que tem cartela canta a próxima e nunca grita: nem no respiro nem na conferência, sem o botão', async () => {
+    const cantar = vi.fn()
+    mestre = { canta: true, cantar, cantaDesde: 0 }
+    const { diz, mandou, atualizar, clica } = await naPagina(GLOBO, foto({ ...comigo, sairam: [1, 16, 31, 46], mestreCanta: true }, { desdeMs: 9_000 }))
+    await passar(20)
+    /** A tecla cai em quem tem o foco; no botão ligado, é o navegador que faz dela um clique. */
+    const espaco = async () => {
+      const alvo = document.activeElement
+      const segue = alvo?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+      if (segue === true && alvo instanceof HTMLButtonElement) await clica(alvo)
+      else await atualizar()
+    }
+    botao('Cantar a próxima')?.focus()
+    await espaco()
+    expect(cantar).toHaveBeenCalledTimes(1)
+
+    // A bola saiu: o botão espera o respiro, e o foco dele volta para a tela.
+    mestre = { canta: true, cantar, cantaDesde: performance.now() + 1_500 }
+    await atualizar()
+    expect({ desligado: botao('Cantar a próxima')?.disabled, foco: document.activeElement?.className }).toEqual({ desligado: true, foco: 'cassino bg' })
+    await espaco()
+    expect({ gritos: mandou('bingo.gritar').length, cantadas: cantar.mock.calls.length }, 'no respiro a tecla não faz nada').toEqual({ gritos: 0, cantadas: 1 })
+    await passar(1_600)
+    await espaco()
+    expect({ gritos: mandou('bingo.gritar').length, cantadas: cantar.mock.calls.length }).toEqual({ gritos: 0, cantadas: 2 })
+    // Alguém gritou: a mesa confere, e o botão de cantar some enquanto isso.
+    mestre = { canta: true }
+    await diz(foto({ ...comigo, sairam: [1, 16, 31, 46, 61], fase: 'conferindo', grito: { n: 1, quem: 'Bia', premio: 'linha', deu: 'certo' } }, { desdeMs: 2_000, faltaMs: 3_000 }))
+    await passar(20)
+    expect(botao('LINHA!')?.disabled, 'ele ainda pode gritar').toBe(false)
+    await espaco()
+    expect(mandou('bingo.gritar')).toHaveLength(0)
+    await clica(botao('LINHA!'))
+    expect(mandou('bingo.gritar'), 'o grito dele é no botão').toHaveLength(1)
   })
 })

@@ -145,13 +145,16 @@
   font-size: 20px;
 }
 
+/* Em duas linhas: numa só, "Vidro pintado (marca da lua)" e as irmãs dele acabavam iguais. O nome inteiro fica no `title`. */
 .lb-itens__nome {
+  display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--lb-font-size-xs);
   line-height: 1.3;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ── Pastas (18/11/2026: "Pastas como no Prelúdio") ─────────────────────

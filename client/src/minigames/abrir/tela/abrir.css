@@ -45,7 +45,8 @@
 .lb-abrir *::after {
   box-sizing: border-box;
 }
-.lb-abrir button {
+/* A regra de base não pesa mais que a classe do botão nem que a do texto: com o peso cheio, a letra do botão de latão saía clara sobre o âmbar. */
+.lb-abrir :where(button) {
   font: inherit;
   color: inherit;
   cursor: pointer;
@@ -55,7 +56,7 @@
   outline: none;
   box-shadow: var(--lb-shadow-focus);
 }
-.lb-abrir :is(p, h2, ul) {
+.lb-abrir :where(p, h2, ul) {
   margin: 0;
 }
 .lb-abrir ul {
@@ -226,7 +227,7 @@
   image-rendering: crisp-edges;
 }
 /*
- * Dica de objetivo (ajuste 2 do estúdio): na parede livre da cena (left, top e
+ * Dica de objetivo (ajuste 2 do estúdio): na parte livre da cena (left, top e
  * max-* em % vêm do jogo), some no primeiro toque e não pega toque (na caixa e
  * no barril a tela toda é alvo). Letra pela escala: 16 px a 4x, 12 px a 3x,
  * nunca abaixo de 11 px. Entra e sai esmaecendo em 180 ms; no movimento
