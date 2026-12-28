@@ -17,7 +17,7 @@ const VOLTA = 2 * Math.PI
 type Sorteio = () => number
 
 /** Mulberry32: o mesmo som a cada abertura. */
-function sorteioDe(semente: number): Sorteio {
+export function sorteioDe(semente: number): Sorteio {
   let a = semente >>> 0
   return () => {
     a = (a + 0x6d2b79f5) >>> 0
@@ -28,7 +28,7 @@ function sorteioDe(semente: number): Sorteio {
   }
 }
 
-interface Oficina {
+export interface Oficina {
   taxa: number
   /** Quantas amostras tem o laço. */
   total: number
@@ -37,25 +37,25 @@ interface Oficina {
 }
 
 /** A frequência mais perta que fecha a volta no fim do laço. */
-function afinar(hz: number, segundos: number): number {
+export function afinar(hz: number, segundos: number): number {
   return Math.max(1, Math.round(hz * segundos)) / segundos
 }
 
 /** Soma em `destino` o que `fonte` devolve a cada instante (s). */
-function somar(destino: Float32Array, taxa: number, fonte: (t: number) => number): void {
+export function somar(destino: Float32Array, taxa: number, fonte: (t: number) => number): void {
   for (let i = 0; i < destino.length; i += 1) destino[i] = (destino[i] ?? 0) + fonte(i / taxa)
 }
 
-function ruido({ total, sorteio }: Oficina): Float32Array {
+export function ruido({ total, sorteio }: Oficina): Float32Array {
   const onda = new Float32Array(total)
   for (let i = 0; i < total; i += 1) onda[i] = sorteio() * 2 - 1
   return onda
 }
 
-type TipoDeFiltro = 'grave' | 'agudo' | 'faixa'
+export type TipoDeFiltro = 'grave' | 'agudo' | 'faixa'
 
 /** Biquad (as contas do RBJ) em roda: duas voltas, fica a segunda. */
-function filtrar(onda: Float32Array, taxa: number, tipo: TipoDeFiltro, hz: number, q = 0.707): Float32Array {
+export function filtrar(onda: Float32Array, taxa: number, tipo: TipoDeFiltro, hz: number, q = 0.707): Float32Array {
   const w = (VOLTA * Math.min(hz, taxa * 0.45)) / taxa
   const cos = Math.cos(w)
   const alfa = Math.sin(w) / (2 * q)
@@ -84,7 +84,7 @@ function filtrar(onda: Float32Array, taxa: number, tipo: TipoDeFiltro, hz: numbe
 }
 
 /** Um som curto que começa em `quando` (s) e dá a volta no laço se passar do fim. */
-function pingar(destino: Float32Array, taxa: number, quando: number, duracao: number, fonte: (t: number) => number): void {
+export function pingar(destino: Float32Array, taxa: number, quando: number, duracao: number, fonte: (t: number) => number): void {
   const comeco = Math.round(quando * taxa)
   const amostras = Math.round(duracao * taxa)
   for (let i = 0; i < amostras; i += 1) {

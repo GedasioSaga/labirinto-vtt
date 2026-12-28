@@ -6,12 +6,14 @@
  * Desfazer, refazer, trocar de cena e atravessar uma passagem mudam a posição sem viagem: só anotam o lugar novo.
  */
 import { useEffect } from 'react'
+import { criarSomDaViagem } from '../lib/sons/viagem/somDaViagem'
 import { cenasDeDentro, veiculosComPorta } from '../lib/veiculo/mapaDeDentro'
+import { familiaDoFundo } from '../regras/fundoDaCena'
 import { comPasso, medir, ritmoQueVale, VEICULO_PARADO, viagemDaCena, viagemDe, type MedidaDoVeiculo, type RitmoDoVeiculo, type ViagemDaCena } from '../regras/veiculo/viagem'
 import { useAdventureStore } from '../stores/adventureStore'
 import { cenasCarregadas } from '../stores/aventura/seletores'
 import { mapChangeCause, useMapStore } from '../stores/mapStore'
-import { useViagemStore } from '../stores/viagemStore'
+import { useViagemStore, viagemDaCenaAberta } from '../stores/viagemStore'
 
 interface VeiculoVisto {
   readonly cena: string
@@ -79,7 +81,31 @@ export function vigiarViagens(): () => void {
   }
 }
 
+/** O mestre ouve a viagem da cena que tem aberta, como quem está lá dentro. */
+function ouvirAViagem(): () => void {
+  const som = criarSomDaViagem()
+  const acertar = () => {
+    const { ladoDeFora } = useMapStore.getState().map
+    som.atualizar(viagemDaCenaAberta(), familiaDoFundo(ladoDeFora?.desligado === true ? undefined : ladoDeFora?.paisagem))
+  }
+  const soltar = [
+    useViagemStore.subscribe(acertar),
+    useMapStore.subscribe((estado, antes) => {
+      if (estado.map.ladoDeFora !== antes.map.ladoDeFora || estado.map.id !== antes.map.id) acertar()
+    }),
+    useAdventureStore.subscribe((estado, antes) => {
+      if (estado.activeSceneId !== antes.activeSceneId) acertar()
+    }),
+  ]
+  acertar()
+  return () => {
+    for (const parar of soltar) parar()
+    som.destruir()
+  }
+}
+
 export function VigiaDaViagem() {
   useEffect(() => vigiarViagens(), [])
+  useEffect(() => ouvirAViagem(), [])
   return null
 }

@@ -51,6 +51,7 @@ import { avisosERecusas } from './pagina/avisosERecusas'
 import { telasPorCima } from './pagina/telasPorCima'
 import { telaForaDaMesa } from './pagina/telaForaDaMesa'
 import { CorpoNaTela } from './efeitosDaTela/CorpoNaTela'
+import { SomDaViagemDela } from './efeitosDaTela/SomDaViagemDela'
 import { fundoDaCenaDe, fundoDoPisoDela } from './vista/fundoDoPiso'
 import { viagemNaTelaDela } from './vista/viagemNaTela'
 import { efeitosDaJogadora, SEM_EFEITOS_DO_CORPO } from '../regras/corpoNaTela'
@@ -343,6 +344,7 @@ export function Session(props: SessionProps) {
           </>
         )}
         <CorpoNaTela efeitos={efeitosDoCorpo} />
+        <SomDaViagemDela viagem={state.viagem} paisagem={fora?.paisagem} />
         {/* R5.2: a furtividade da ficha dela (o anel, o medidor, "Te viram", a borda), por cima do mapa; só os botões têm toque. */}
         <PedraNoMapa alcance={alcanceDaPedra} pedra={state.pedra} grid={state.map.grid} />
         {/* O ECO DO MECANISMO: a poeira no lugar que ela viu se mexer, só no andar em que ela joga. */}
