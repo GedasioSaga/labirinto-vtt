@@ -4,7 +4,6 @@
  */
 import { BITOLA_DE_FABRICA, comprimentoDoDormente, LARGURA_DO_ACO, LARGURA_DO_DORMENTE, larguraDoLeito } from '../../regras/ferrovia/tabelas'
 import type { DormenteDoTrilho, PecasDoBloco, PortalDoTrilho, TiraDeTrilho } from '../../regras/ferrovia/blocoDeTrilhos'
-import type { TipoDoTrilho } from '../../types/mapa/ferrovia'
 import { CASAS_DO_LADRILHO, CELULAS, DORMENTES_DE_CONCRETO, DORMENTES_DE_MADEIRA, LADO_DA_FOLHA, PEDRAS_SOLTAS, TUFOS, type Celula } from './atlasDosTrilhos'
 
 /** De baixo para cima. A ponte inteira fica acima do chão: ela passa por cima de outra linha. */
