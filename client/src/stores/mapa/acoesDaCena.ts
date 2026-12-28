@@ -38,10 +38,11 @@ import { type EfeitoDeParticula } from '../../lib/particulasDaCena'
 import { type MudancaDoAmbiente } from '../../lib/ambiente'
 import { type MudancaDoCarimbo, type ResultadoDoCarimbo } from '../../lib/carimbos'
 
-/** Quanto o arrasto do conjunto já andou, antes e depois deste passo (px de mundo). */
+/** Quanto o arrasto do conjunto já andou, antes e depois deste passo (px de mundo), e o mapa de quando ele começou. */
 export interface AndadoNoArrasto {
   readonly antes: Point
   readonly depois: Point
+  readonly doComeco: MapData
 }
 
 export interface AcoesDaCena {
@@ -584,7 +585,8 @@ export interface AcoesDaCena {
    * pointerup, mesmo padrão de `moveCurveLive`/`resizeRoomCornerLive`. Sem
    * efeito (`{}`) se a seleção estiver vazia. `andado`: quanto o arrasto já
    * andou ao todo — com ele a peça de chão de blocos acompanha o conjunto em
-   * célula inteira (`moverSelecaoNoArrasto`). `juntos`: os objetos que andam
+   * célula inteira, e o ramal do trilho segue preso nele
+   * (`moverSelecaoNoArrasto`). `juntos`: os objetos que andam
    * o mesmo tanto sem estar escolhidos (`emCimaDosEscolhidos`), decididos no
    * começo do arrasto.
    */

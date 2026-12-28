@@ -50,6 +50,7 @@ import { areaSelectionBounds, type AreaSelection } from './areaSelection'
 import { canInteract, isHidden } from './itemTransform'
 import { caixaDoCarimbo, carimboPorId } from './carimbos'
 import { carimboComAlcas, naAlcaDeGirarDoCarimbo } from './alcasDoCarimbo'
+import { trilhoPorCima } from './terrenoNaSelecao'
 
 export interface HoverHitInput {
   map: MapData
@@ -62,6 +63,8 @@ export interface HoverHitInput {
   cameraScale?: number
   /** MAPA DE CONTINENTE: fichas desenhadas como pino respondem no pino inteiro, como no clique. */
   pinos?: PinosNoToque
+  /** O piso em edição, de onde o trilho responde. Ausente = o térreo. */
+  piso?: number
 }
 
 /** Entidade que um clique agora selecionaria — só presente quando `kind ===
@@ -232,7 +235,11 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
     }
   }
 
-  const hit = findSelectableAt(hitTestMap(map), worldPoint, input.pinos)
+  const semTrilho = findSelectableAt(hitTestMap(map), worldPoint, input.pinos)
+  // O trilho por cima da sala ganha dela no clique (`trilhoPorCima`): o anel mostra o mesmo. Travado, ele barra e nada se oferece.
+  const trilho = trilhoPorCima(map, input.piso ?? 0, worldPoint, semTrilho)
+  if (trilho !== null && trilho.travada !== null) return NONE_HIT
+  const hit: Selection | null = trilho === null ? semTrilho : { kind: 'trilho', id: trilho.id }
   if (hit) {
     const isCurrentSelection = selection !== null && selection.kind === hit.kind && selection.id === hit.id
     return { kind: 'selectable', corner: null, target: isCurrentSelection ? null : { kind: hit.kind, id: hit.id } }

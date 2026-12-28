@@ -398,9 +398,10 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
     const drag = startBodyGuideDrag(pointer, box ?? pointBox(pointer), { props: [...juntos] }, null, {
       anchor: () => andou,
       move: (dx, dy) => {
-        // O total andado vai junto: a peça de chão de blocos acompanha o conjunto em célula inteira.
+        // O total andado vai junto: a peça de chão de blocos acompanha o conjunto em célula inteira. O mapa do começo, para o
+        // ramal seguir o trilho: quem estava ligado nele antes do gesto, e não quem ele encontra no caminho.
         const depois = { x: andou.x + dx, y: andou.y + dy }
-        useMapStore.getState().moveSelectionLive(dx, dy, { antes: andou, depois }, juntos)
+        useMapStore.getState().moveSelectionLive(dx, dy, { antes: andou, depois, doComeco: map }, juntos)
         andou = depois
       },
     })

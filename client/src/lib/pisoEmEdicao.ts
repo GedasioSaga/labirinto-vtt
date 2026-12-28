@@ -5,10 +5,10 @@ import type { Bloco } from './floorBlocks'
 import { apagarBlocosDoChao, findFloorPieceAt } from './floorTool'
 import { resolveHoverHit, type HoverHit, type HoverHitInput } from './hoverHitTest'
 import { comPiso, mapaDoPiso, pisoDe } from './pisos'
-import { camadaTravadaNaBorracha, findLockedLayerAt, type Point } from './selectionHitTest'
+import { camadaTravadaNaBorracha, findLockedLayerAt, findSelectableAt, type Point } from './selectionHitTest'
 import { selectionFromAreaSelection, type SelectionSet } from './selectionModel'
 import type { SelectionKind } from '../types/tools'
-import { riscosDoPiso } from './terrenoNaSelecao'
+import { riscosDoPiso, trilhoPorCima, type TrilhoPorCima } from './terrenoNaSelecao'
 import { abismosDoPiso } from './abismo'
 
 /**
@@ -82,16 +82,26 @@ export function selecaoDoLacoNoPiso(map: MapData, piso: number, rect: AreaRect, 
  * (`clickSelectMap`) não o pega — o hover não pode prometer esse clique.
  */
 export function hoverNoPiso(input: HoverHitInput, piso: number): HoverHit {
-  return resolveHoverHit({ ...input, map: mapaDoPiso(input.map, piso) })
+  return resolveHoverHit({ ...input, map: mapaDoPiso(input.map, piso), piso })
 }
 
 /**
  * Camada travada sob o ponto, olhando só o piso em edição: o item de cima que
  * barra o gesto tem de ser um que o mestre vê. Uma ficha do térreo em camada
- * travada não impede de pegar a parede do 1º piso no mesmo lugar.
+ * travada não impede de pegar a parede do 1º piso no mesmo lugar. O trilho
+ * por cima da sala responde por ele, e não por ela.
  */
 export function camadaTravadaNoPiso(map: MapData, piso: number, point: Point, pinos?: PinosNoToque): CamadaId | null {
-  return findLockedLayerAt(mapaDoPiso(map, piso), point, pinos)
+  if (map.lockedLayers.length === 0) return null
+  const trilho = trilhoNoClique(map, piso, point, pinos)
+  return trilho === null ? findLockedLayerAt(mapaDoPiso(map, piso), point, pinos) : trilho.travada
+}
+
+/** O trilho que o clique do Selecionar pega no ponto (`trilhoPorCima`), entre os do piso em edição. */
+export function trilhoNoClique(map: MapData, piso: number, point: Point, pinos?: PinosNoToque): TrilhoPorCima | null {
+  if (map.trilhos === undefined) return null
+  const doPiso = mapaDoPiso(map, piso)
+  return trilhoPorCima(doPiso, piso, point, findSelectableAt(doPiso, point, pinos))
 }
 
 /** A barreira da borracha (`camadaTravadaNaBorracha`), olhando só o piso em edição, pela mesma razão. */

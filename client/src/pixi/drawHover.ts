@@ -85,6 +85,8 @@ export type HoverGeometry =
   | { shape: 'ellipse'; cx: number; cy: number; rx: number; ry: number }
   | { shape: 'polygon'; points: Point[] }
   | { shape: 'segments'; segments: Array<{ a: Point; b: Point }> }
+  /** Traço comprido e curvo (trilho): um risco só. Em segmentos, a ponta redonda de cada um se somaria à vizinha, em contas. */
+  | { shape: 'polyline'; points: Point[] }
 
 function assertNeverKind(value: never): never {
   throw new Error(`drawHover: SelectionKind sem geometria de hover definida: ${JSON.stringify(value)}`)
@@ -235,7 +237,7 @@ export function resolveHoverGeometry(map: MapData, target: HoverTarget, pinos?: 
     }
     case 'trilho': {
       const trilho = map.trilhos?.find((t) => t.id === target.id)
-      return trilho === undefined || trilho.pontos.length < 2 ? null : { shape: 'segments', segments: segmentosDoTraco(curvaDoTrilho(trilho, map.grid)) }
+      return trilho === undefined || trilho.pontos.length < 2 ? null : { shape: 'polyline', points: curvaDoTrilho(trilho, map.grid) }
     }
     case 'pin':
       return null
@@ -273,6 +275,10 @@ function drawShape(graphics: Graphics, geometry: HoverGeometry, cameraScale: num
       for (const segment of geometry.segments) {
         graphics.moveTo(segment.a.x, segment.a.y).lineTo(segment.b.x, segment.b.y)
       }
+      graphics.stroke({ width: HOVER_LINE_HALO_SCREEN_PX / cameraScale, color: HOVER_COLOR, alpha: HOVER_ALPHA, cap: 'round' })
+      return
+    case 'polyline':
+      geometry.points.forEach((p, i) => (i === 0 ? graphics.moveTo(p.x, p.y) : graphics.lineTo(p.x, p.y)))
       graphics.stroke({ width: HOVER_LINE_HALO_SCREEN_PX / cameraScale, color: HOVER_COLOR, alpha: HOVER_ALPHA, cap: 'round' })
       return
     default:

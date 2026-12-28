@@ -2,6 +2,7 @@
 import type { MapData, RegionPoint } from '../types/map'
 import type { Trilho } from '../types/mapa/ferrovia'
 import { caixaDaLinha, linhaDoTrilho, maisPerto } from '../regras/ferrovia/linha'
+import { comPontasLigadas } from '../regras/ferrovia/malha'
 import { comprimentoDoDormente, larguraDoLeito } from '../regras/ferrovia/tabelas'
 import type { CamadaId } from '../types/mapa/camadas'
 import { pisoDe } from './pisoDaEntidade'
@@ -59,4 +60,15 @@ export function comTrilhosMovidos(map: MapData, ids: readonly string[] = [], dx:
   if (ids.length === 0 || map.trilhos === undefined || (dx === 0 && dy === 0)) return map
   const escolhidos = new Set(ids)
   return { ...map, trilhos: map.trilhos.map((t) => (escolhidos.has(t.id) ? trilhoMovido(t, dx, dy) : t)) }
+}
+
+/**
+ * As pontas ligadas às linhas que o Selecionar moveu (`ids`) vão junto, como na ferramenta Trilhos: o ramal não fica para trás solto.
+ * `antes`: o mapa do COMEÇO do gesto. Com o do quadro passado, a ponta alheia por que a linha só passa grudaria nela no caminho.
+ */
+export function comRamaisDosMovidos(antes: MapData, depois: MapData, ids: readonly string[] = []): MapData {
+  const [eram, sao] = [antes.trilhos, depois.trilhos]
+  if (ids.length === 0 || eram === undefined || sao === undefined || eram === sao) return depois
+  const trilhos = comPontasLigadas(eram, sao, new Set(ids), depois.grid)
+  return trilhos.every((t, i) => t === sao[i]) ? depois : { ...depois, trilhos }
 }
