@@ -2,6 +2,7 @@ import type { MapData, Prop } from '../../types/map'
 import { segmentsIntersect } from '../../lib/collision'
 import { ehMovelDoChao, ehMovelRedondo, tamanhoPadrao, vistaDoMovel } from '../../lib/doMobilia/catalogo'
 import { LADOS_DO_OBJETO, usoDoObjeto, type LadoDoObjeto } from '../../lib/mobilia/usoDoObjeto'
+import { versaoEmVigor } from '../../lib/mobilia/versoes'
 import { ehParedeDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { mapaDoPiso } from '../../lib/pisos'
 import { dentroDaSala, salaDaVida } from '../../lib/vida/sala'
@@ -229,8 +230,14 @@ function ladoDoRumo(q: Quadro, rumo: Ponto): LadoDoObjeto {
   return melhor
 }
 
-/** Os lugares de um assento (cadeira, banco, sofá...), em fila no comprido dele. */
-function lugaresDoAssento(prop: Prop, q: Quadro, base: number, frenteDaTabela: readonly LadoDoObjeto[], mesas: readonly MesaDoPiso[], piso: number, grid: number, aj: AjusteDosAssentos): LugarComChegadas[] {
+/** O terço do meio da peça, a partir do centro: é onde fica a mesinha da longarina. */
+const MEIO_DA_PECA = 1 / 3
+
+/**
+ * Os lugares de um assento (cadeira, banco, sofá...), em fila no comprido dele. Com a mesinha no meio, ninguém senta nela, e os
+ * outros guardam o número que tinham: quem já estava sentado no mapa salvo continua no lugar dele.
+ */
+function lugaresDoAssento(prop: Prop, q: Quadro, base: number, mesinhaNoMeio: boolean, frenteDaTabela: readonly LadoDoObjeto[], mesas: readonly MesaDoPiso[], piso: number, grid: number, aj: AjusteDosAssentos): LugarComChegadas[] {
   // A cadeira de perfil (vista Lado) não diz o lado do encosto: serve de todo lado.
   const frentes = vistaDoMovel(prop) === 'lado' ? LADOS_DO_OBJETO : frenteDaTabela
   const aoComprido = frentes.some((l) => l === 'norte' || l === 'sul')
@@ -238,6 +245,7 @@ function lugaresDoAssento(prop: Prop, q: Quadro, base: number, frenteDaTabela: r
   const out: LugarComChegadas[] = []
   for (let k = 0; k < n; k += 1) {
     const t = -1 + (2 * k + 1) / n
+    if (mesinhaNoMeio && Math.abs(t) < MEIO_DA_PECA) continue
     const u = aoComprido ? t * q.mw : 0
     const v = aoComprido ? 0 : t * q.mh
     const ponto = noMundo(q, u, v)
@@ -290,6 +298,12 @@ function moveisDoPiso(map: MapData, piso: number): Prop[] {
   return mapaDoPiso(map, piso).props.filter((p) => p.mobilia !== undefined && p.hidden !== true && p.secret !== true)
 }
 
+/** A versão em vigor da peça troca o lugar do meio por uma mesinha? */
+function temMesinhaNoMeio(prop: Prop, versoes: readonly string[] | undefined): boolean {
+  const versao = versoes === undefined ? undefined : versaoEmVigor(prop.mobilia, prop.mobiliaVersao)
+  return versao !== undefined && versoes?.includes(versao) === true
+}
+
 function lugaresComChegadas(map: MapData, piso: number, aj: AjusteDosAssentos): LugarComChegadas[] {
   const grid = map.grid
   const moveis = moveisDoPiso(map, piso)
@@ -304,7 +318,7 @@ function lugaresComChegadas(map: MapData, piso: number, aj: AjusteDosAssentos): 
     const uso = prop.mobilia === undefined ? undefined : usoDoObjeto(prop.mobilia)
     const q = quadroDe(prop)
     if (uso === undefined || q === null) continue
-    if (uso.papel === 'assento') out.push(...lugaresDoAssento(prop, q, uso.lugares, uso.frente, mesas, piso, grid, aj))
+    if (uso.papel === 'assento') out.push(...lugaresDoAssento(prop, q, uso.lugares, temMesinhaNoMeio(prop, uso.mesinhaNoMeio), uso.frente, mesas, piso, grid, aj))
     else if (uso.lugares !== undefined && uso.lugares > 0) out.push(...lugaresDesenhados(prop, q, uso.lugares, uso.frente, uso.entrada, piso, grid, aj))
   }
   return out
