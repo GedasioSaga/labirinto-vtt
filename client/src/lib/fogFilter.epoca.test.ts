@@ -1,11 +1,13 @@
 /**
  * A ÉPOCA DA CENA PARA A JOGADORA (28/12/2026): a época só vai com um prédio que ela recebe, porque é a fachada que a usa; dita
  * sozinha, contaria do que a cena é. A roupa de hoje vai no número de cada figurante à vista, com a mesma cara e a mesma cor.
+ * E a pista que nasce escondida, o luminol: recém-posta não vai; revelada pelo mestre, vai.
  */
 import { describe, expect, it } from 'vitest'
 import type { MapData } from '../types/map'
 import { filterMapForPlayer } from './fogFilter'
 import { createEmptyMap } from './mapFactory'
+import { criarMovel } from './mobilia'
 import { aparenciaDoFigurante, genteParaJogador, SEM_NUMEROS } from './nevoa/genteParaJogador'
 import { sala } from './perigoPlanta.fixture'
 import { CARAS_DO_FIGURANTE, lerAparencia } from './vida/gente/aparencia'
@@ -35,6 +37,17 @@ describe('a época da cena no recorte', () => {
     expect(visto.regions.find((r) => r.id === 'casa')?.room?.predio, 'ela recebe o prédio').toMatchObject({ jeito: 'sobrado' })
     expect(visto.epoca).toBe('moderno')
     expect(JSON.stringify(ver(rua({ regions: [PREDIO] })))).not.toContain('epoca')
+  })
+
+  it('a mancha de luminol recém-posta não vai no pacote; tirado o Oculto, vai', () => {
+    const mancha = criarMovel('manchaDeLuminol', { x: 300, y: 700 }, G, 'mancha')
+    const marcador = criarMovel('marcadorDeProva', { x: 340, y: 700 }, G, 'marcador')
+    const recemPosta = ver(rua({ props: [mancha, marcador] }))
+    expect(recemPosta.props.map((p) => p.id), 'só o marcador, que fica à vista').toEqual(['marcador'])
+    expect(JSON.stringify(recemPosta)).not.toMatch(/mancha/i)
+    const { secret, ...revelada } = mancha
+    expect(secret).toBe(true)
+    expect(ver(rua({ props: [revelada, marcador] })).props.map((p) => p.id).sort()).toEqual(['mancha', 'marcador'])
   })
 
   it('o figurante chega com a mesma cara e a roupa de hoje; na cena sem época, o número de antes', () => {

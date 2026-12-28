@@ -103,3 +103,30 @@ Os ids entre crases são sugestão do W3; o integrador confirma ao registrar.
 - **Cacos de vidro** (época ambas, de chão). Ficaram de fora para o lote seguir com 10 objetos, todos de pista. Os
   cacos são cenário: contam que algo quebrou (janela, garrafa, vitrine), mas não apontam quem nem como, e servem
   às duas épocas, então cabem melhor num lote de destroços ou de casa.
+
+## Como ficou (28/12/2026)
+
+- Os 10 entraram pela tabela da arte nova (`client/src/lib/mobilia/doMovelDaArteNova/moveis.ts`), na Perícia e laboratório.
+- O número do marcador é a **versão** da peça, de 1 a 20: vai com ela, copia e cola, e a jogadora lê no desenho.
+- A mancha de luminol tem só a cara acesa, e **nasce com o "Oculto" ligado** (`nasceOculta`): revelar é tirar o Oculto.
+- A tela acesa do celular é versão (Tela apagada, Tela acesa, Tocando, Virado para baixo).
+- Pistola, celular, marcador e maleta ficam por cima dos móveis; giz, cápsulas, pegadas, arrasto e luminol, no chão.
+- Nenhuma barra a passagem, nem a fita: quem quer fechar o caminho liga a chave na ficha dela.
+- Não entrou: a **nota da pista** do marcador (um texto só do mestre). Fica para outro item.
+
+## Referências
+
+Tudo é desenho nosso, por código. Das fontes saíram só medidas, cores e o jeito das coisas: nenhuma imagem foi copiada, decalcada
+nem guardada no repositório.
+
+| Peça | O que a referência ensinou | Fonte e licença |
+|---|---|---|
+| Fita de isolamento | faixa de uns 7,5 cm; amarela e preta, ou vermelha e branca, em diagonal | Wikipedia, "Barricade tape" (CC BY-SA 4.0); medida de uma fita de 3 polegadas da Uline (S-22041, só a medida) |
+| Marcador de prova | tenda dobrada de uns 7,5 cm, amarela, com o número preto na aba | foto "Crime scene markers at Tonic bar 2017-12 jeh", Jim.henderson, Wikimedia Commons (CC BY-SA 4.0); medidas das tendas da Safariland e da Ward's (só a medida) |
+| Contorno de giz | o branco com halo de pó e falhas, em cima da calçada clara | foto "CrimeSceneMarkingsAachen", Túrelio, Wikimedia Commons (CC BY-SA 3.0 de) |
+| Cápsulas no chão | estojo de 19,15 mm com aro de 9,96 mm: comprido como dois calibres | Wikipedia, "9×19mm Parabellum" (CC BY-SA 4.0) |
+| Mancha de luminol | o brilho azul, com a beira do líquido mais acesa | foto "Luminol", "everyone's idle", Wikimedia Commons (CC BY-SA 2.5); Wikipedia, "Luminol" (CC BY-SA 4.0) |
+| Celular no chão | a trinca em teia, que sai de um ponto só | fotos "A cracked telephone screen", Sima shimony (CC BY-SA 4.0), e "Samsung Galaxy S2 shattered screen", Ashwin Kumar (CC BY-SA 2.0), Wikimedia Commons: só pela descrição |
+| Pegadas, maleta, arrasto e pistola | sem foto de cima com licença livre achada na busca de 28/12/2026: proporções de uso comum | nenhuma |
+
+Na mesa as peças pequenas saem maiores que na vida, para se ler com 50 px por casa: o marcador tem 0,4 casa, o estojo, 0,14.

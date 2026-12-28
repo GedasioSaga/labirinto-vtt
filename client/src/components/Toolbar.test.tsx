@@ -461,7 +461,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // arte nova (22/12/2026) têm cada um o seu: 499. E a mesa de alquimia (23/12/2026, 079b55619), com o dela: 500.
     // Os 18 da Marinha (25/12/2026) emprestam também, 4 deles de Construções (a torre de rádio, o farol, a guarita e a
     // antena parabólica): 504. O caça-níquel e o pachinko deixaram de dividir um ícone (27/12/2026, 2762ee9fb): 506.
-    expect(new Set(desenhos).size).toBe(506)
+    // Os 10 da cena do crime (28/12/2026), cada um com o seu: 516.
+    expect(new Set(desenhos).size).toBe(516)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 
