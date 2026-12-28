@@ -7,7 +7,7 @@ import type { Trem } from '../../types/mapa/trens'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { cabeNaLinha, PARTES_DO_CARRO, parteFora, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
 import { noPercurso, percursoDoTrem, type Percurso } from './percurso'
-import { lugarNoTrem, type LugarNoVagao } from './quemVai'
+import { lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
 
 export interface QuemVai extends LugarNoVagao {
   tokenId: string
@@ -79,11 +79,47 @@ export function lugarDoTremNoMapa(map: Pick<MapData, 'trilhos' | 'grid'>, trem: 
   return { percurso, rumo: onde.rumo, s: cabeNaLinha(percurso, trem.vagoes, map.grid) ? sDentroDaLinha(percurso, trem.vagoes, onde.s, onde.rumo, map.grid) : onde.s }
 }
 
+const carrosNoLugar = ({ percurso, s, rumo }: { percurso: Percurso; s: number; rumo: 1 | -1 }, trem: Trem, grid: number): CarroNaCena[] =>
+  comAParteAVista(percurso, posicionar(percurso, trem.vagoes, s, rumo, grid))
+
 /** O trem parado, só pelo que o mapa diz: o da cena que o relógio não anda. */
 export function tremDoMapa(map: MapData, trem: Trem): TremNaCena | null {
   const onde = lugarDoTremNoMapa(map, trem)
   if (onde === null) return null
-  const { percurso, s, rumo } = onde
-  const parado = { trem, piso: percurso.piso, andando: false, quando: 0, carros: comAParteAVista(percurso, posicionar(percurso, trem.vagoes, s, rumo, map.grid)) }
+  const parado = { trem, piso: onde.percurso.piso, andando: false, quando: 0, carros: carrosNoLugar(onde, trem, map.grid) }
   return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid) }
 }
+
+/** Os carros de cada trem que tem gente no túnel, no lugar que o mapa guarda; sem túnel no percurso, nenhum. */
+const carrosDoMapa = new WeakMap<MapData, Map<string, readonly CarroNaCena[]>>()
+
+function carrosComTunel(map: MapData, tremId: string): readonly CarroNaCena[] {
+  let porTrem = carrosDoMapa.get(map)
+  if (porTrem === undefined) {
+    porTrem = new Map()
+    carrosDoMapa.set(map, porTrem)
+  }
+  let carros = porTrem.get(tremId)
+  if (carros === undefined) {
+    const trem = map.trens?.find((t) => t.id === tremId)
+    const onde = trem === undefined ? null : lugarDoTremNoMapa(map, trem)
+    carros = trem === undefined || onde === null || onde.percurso.tunel.length === 0 ? [] : carrosNoLugar(onde, trem, map.grid)
+    porTrem.set(tremId, carros)
+  }
+  return carros
+}
+
+/**
+ * O trem dentro de cujo túnel esta ficha está, com morro de verdade por cima dela. A marca sozinha não diz isso: a linha oculta também a
+ * põe, e lá é céu aberto. O mapa guarda o trem e quem vai nele num passo só, então o vagão está debaixo dela também entre dois passos.
+ */
+export function morroPorCima(map: MapData, t: Token): string | undefined {
+  const tremId = tunelDaFicha(map, t)
+  if (tremId === undefined) return undefined
+  const carros = carrosComTunel(map, tremId)
+  const lugar = lugarNoTrem(carros, t, map.grid)
+  return lugar !== null && lugarNoTunel(carros[lugar.vagao], lugar.frente, map.grid) ? tremId : undefined
+}
+
+/** Há morro entre as duas fichas: uma vai no trem por dentro do túnel e a outra não vai com ela. */
+export const separadasPeloMorro = (map: MapData, a: Token, b: Token): boolean => morroPorCima(map, a) !== morroPorCima(map, b)

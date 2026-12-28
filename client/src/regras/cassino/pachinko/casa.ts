@@ -82,7 +82,7 @@ export function fluxoDaForca(fluxo: readonly FluxoDaForca[], forca: number): Flu
 
 const SEMENTE_DO_FLUXO = 26_12
 /** O portão fica aberto na medida: ele está abaixo das outras bocas e não tira bola de nenhuma. */
-const PORTAO_ABERTO = { tipo: 'grande', aberturas: 1, entraram: 0, passo: 0, valor: 1, ganhou: 0 } as const
+const PORTAO_ABERTO = { tipo: 'grande', aberturas: 1, de: 1, entraram: 0, passo: 0, valor: 1, ganhou: 0 } as const
 
 /** Mede a mesa com os números do mestre, um punhado de bolas por vez para caber nas folgas da tela. Cada chamada junta às de antes. */
 export function medirFluxo(regras: RegrasDoPachinko): (bolasPorForca: number) => FluxoDaForca[] {

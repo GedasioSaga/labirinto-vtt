@@ -111,7 +111,9 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
     }
   }
 
-  const livre = !perguntando && !reconectando && !emBatalha && !noBalcao
+  /** O mestre tirou a máquina do mapa: não há mais o que lançar, só sair. */
+  const apagada = recusa?.motivo === 'sumiu'
+  const livre = !perguntando && !reconectando && !emBatalha && !noBalcao && !apagada
   const querLancar = livre && (presa || segurando)
   const escolhida = vezes * apostaMinima
   const { vista, viva } = useCenaDoPachinko({ pachinko, recusa, forca: querLancar ? forca : null, valor: escolhida, segura: perguntando || noBalcao, calmo, som, acoes, aoAcontecer })
@@ -125,10 +127,6 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
   const acabou = naoDa && (!vista.vazia || vista.quintos < apostaMinima)
 
   const { tela, trazerOFoco } = useFocoNaTela(raiz)
-  // O botão que tinha o foco saiu da tela (aceitou o convite, fechou as fichas): sem isto a barra de espaço não chega aqui.
-  useEffect(() => {
-    if (document.activeElement === document.body) trazerOFoco()
-  }, [noBalcao, perguntando, trazerOFoco])
 
   const mexer = (): void => setLeuAAposta(apostaMinima)
   const prender = (): void => {
@@ -261,7 +259,7 @@ export function PachinkoNaMesa({ cassino, acoes, reconectando = false, aoReconec
             {!noBalcao && reconectando && aoReconectar !== undefined && <BotaoDeReconectar aoReconectar={aoReconectar} />}
             {convite.balcaoAqui && !reconectando && (vista.vazia || vista.soAFesta) && !lancando && <button type="button" className={`cas-acao${acabou ? ' forte' : ''}`} onClick={() => setNoBalcao(true)}>{conta.modo === 'moedas' ? 'Trocar fichas' : 'Pegar fichas'}</button>}
             {festa?.fase === 'contando' && <button type="button" className="cas-acao" onClick={() => maoDaFesta.pular()}>Pular</button>}
-            <button type="button" className={`cas-acao pk-prender${naoDa ? '' : ' forte'}`} disabled={!livre || !vista.pronta || (!presa && naoDa)} onClick={prender}>{presa ? 'Soltar a manopla' : 'Prender a manopla'}</button>
+            <button type="button" className={`cas-acao pk-prender${naoDa || apagada ? '' : ' forte'}`} disabled={!livre || !vista.pronta || (!presa && naoDa)} onClick={prender}>{presa ? 'Soltar a manopla' : 'Prender a manopla'}</button>
           </footer>
           {festa !== null && placa !== null && forcaDaFesta > 0 && (
             <Festa medidas={MEDIDAS_DO_PACHINKO} festa={festa} premio={placa.premio} titulo={placa.titulo} forcas={forcas} calmo={calmo} raiz={tela} {...(placa.item && convite.premio !== undefined ? { item: convite.premio.nome } : {})} />

@@ -20,6 +20,8 @@ const ATRITO = { prego: 0.06, parede: 0.03, arco: 0.015 } as const
 const ROLA_ATE = 14
 /** Nenhum prego é liso: cada batida entorta a volta um pouco para um lado ou para o outro. */
 const DESVIO = 0.12
+/** A bola que parou em pé, em cima de um prego ou entre ele e a parede, escorrega para o lado em que pende: nenhuma se equilibra de verdade. */
+const ESCORREGA_A = 20
 /** A bola que se prendeu num canto vai para o ralo. */
 export const VIDA_DA_BOLA = 14 * PASSOS_POR_SEGUNDO
 
@@ -80,6 +82,10 @@ function entortar(bola: Bola, t: number): void {
   bola.vy = vx * s + vy * c
 }
 
+function escorregar(bola: Bola, nx: number): void {
+  if (bola.vx === 0 && bola.vy === 0) bola.vx = nx < 0 ? -ESCORREGA_A : ESCORREGA_A
+}
+
 const DENTRO_DO_ARCO = ARCO.raio - RAIO_DA_BOLA
 const ESQUERDA = ARCO.x - DENTRO_DO_ARCO
 const DIREITA = ARCO.x + DENTRO_DO_ARCO
@@ -118,6 +124,7 @@ function nosPregos(bola: Bola, { pregos, perto }: Mesa, quique: number, sorte: S
     bola.y = prego.y + ny * TOCA_O_PREGO
     const forca = rebater(bola, nx, ny, QUIQUE.prego * quique, ATRITO.prego)
     if (forca === 0) continue
+    escorregar(bola, nx)
     entortar(bola, (sorte() - 0.5) * DESVIO)
     aoBater?.(bola, forca, 'prego', qual)
   }
@@ -136,6 +143,7 @@ function nasParedes(bola: Bola, { paredes }: Mesa, quique: number, aoBater?: AoB
     bola.x += nx * (RAIO_DA_BOLA - longe)
     bola.y += ny * (RAIO_DA_BOLA - longe)
     const forca = rebater(bola, nx, ny, QUIQUE.parede * quique, ATRITO.parede)
+    escorregar(bola, nx)
     aoBater?.(bola, forca, 'parede', -1)
   }
 }

@@ -181,9 +181,10 @@ describe('a rodada do bingo no fio e no mapa', () => {
       expect(vistas.every((sairam, i) => sairam.length <= (vistas[i - 1]?.length ?? 0) + 1), `${quem}: uma bola por mensagem`).toBe(true)
     }
     expect(m.mesa().sairam, 'o mestre também').toEqual([1, 2, 3, 4, 5])
-    m.grita('ana', ana)
+    const [soubeDaAna] = m.daMesa(m.grita('ana', ana), 'bia')
+    expect(soubeDaAna.mesa.ganhou.linha, 'a linha ainda não é da Bia').toEqual({ nomes: ['ana'], bola: 5 })
     const [ouviu] = m.daMesa(m.grita('bia', bia), 'ana')
-    expect(ouviu.mesa).toMatchObject({ fase: 'conferindo', grito: { quem: 'bia', deu: 'certo' }, ganhou: { linha: { nomes: ['ana', 'bia'], bola: 5 } }, meu: { custo: PRECO } })
+    expect(ouviu.mesa).toMatchObject({ fase: 'conferindo', grito: { quem: 'bia', deu: 'certo' }, ganhou: { linha: { nomes: ['ana', 'bia'], bola: 5, seu: true } }, meu: { custo: PRECO } })
     expect(ouviu.mesa.meu?.linha, 'o prêmio só depois da conferência').toBeUndefined()
     const linha = m.daMesa(m.corre(CONFERE_MS), 'ana').at(-1)
     expect(linha?.mesa, 'três cartelas repartem, uma é dela').toMatchObject({ fase: 'cantando', premio: 'bingo', meu: { custo: PRECO, linha: 11 } })

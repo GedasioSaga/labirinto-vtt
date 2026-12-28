@@ -639,6 +639,14 @@ export function guardarRpgAntesDosRequisitos(pastaId: string): Promise<void> {
   return guardarRpgUmaVez(pastaId, SUFIXO_ANTES_DOS_REQUISITOS, 'dos requisitos')
 }
 
+/** Corrigir em lote (Saúde da ficha): o `rpg.json` de antes da 1ª resposta gravada, guardado UMA vez. */
+const SUFIXO_ANTES_DA_CORRECAO = '.antes-da-correcao'
+
+/** Corrigir em lote: a mesma cópia de antes, UMA vez, nunca por cima. Lança: sem a cópia, quem chamou não grava. */
+export function guardarRpgAntesDaCorrecao(pastaId: string): Promise<void> {
+  return guardarRpgUmaVez(pastaId, SUFIXO_ANTES_DA_CORRECAO, 'da correção')
+}
+
 function guardarRpgUmaVez(pastaId: string, sufixo: string, deQue: string): Promise<void> {
   return naFilaDaPasta(pastaId, async () => {
     try {

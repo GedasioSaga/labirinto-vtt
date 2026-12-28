@@ -22,7 +22,7 @@ const SUBPASSO = 0.05
 /** Mais devagar que isto (casas por segundo) já é parado. */
 const QUASE_PARADO = 0.12
 /** Falta menos que isto (casas): já chegou. */
-const JA_CHEGOU = 0.02
+export const JA_CHEGOU = 0.02
 
 /** Casas entre dois trens da mesma linha. */
 export const ENTRE_TRENS = 2
@@ -54,6 +54,9 @@ export interface EstadoDoTrem {
 }
 
 export type FatoDoTrem = 'partiu' | 'parou' | 'inverteu'
+
+/** Por que o trem com marcha está parado: a ponta da linha, ou outro trem na frente. */
+export type PorqueParado = 'fim' | 'outro-trem'
 
 export interface JeitoDoTrem {
   vagoes: readonly Vagao[]

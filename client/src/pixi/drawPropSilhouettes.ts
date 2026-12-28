@@ -33,7 +33,7 @@ import { varianteDaPonte } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
 import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
 import { normalizarVersaoDoMovel, versoesParaPrePintar } from '../lib/mobilia/versoes'
-import { ALTURA_DA_MESA } from '../regras/interior/alturaDoTampo'
+import { subidaDeCima } from '../regras/interior/alturaDoTampo'
 import { WALL_COLOR } from './drawWalls'
 import { alignToPixel, pixelGrid, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
 import { baixarOMotor } from './moveis/baixarOMotor'
@@ -529,16 +529,6 @@ function rasterParaPassada(graphics: Graphics, repintar: () => void): RasterDosM
   return modulo.rasterDosMoveis()
 }
 
-/** As que já trazem a subida da mesa pintada na imagem (`alturaSolta` no perfil da 3/4): falta só o que o móvel passa dela. */
-const JA_SOBEM: ReadonlySet<Prop['mobilia']> = new Set<Prop['mobilia']>(['pratos', 'pratoDeCarne', 'maquinaDeEscrever', 'centroDeMesa'])
-
-/**
- * Quanto a coisa em cima do móvel (`Prop.emCima`, item 15) sobe na 3/4, em px de mundo: a altura do tampo dele
- * (`regras/interior/alturaDoTampo.ts`). Sem isso ela fica no pé da mesa, que subiu sozinha.
- */
-const subidaDeCima = (prop: PropSilhouette, vista: 'tres-quartos' | undefined, alturas: ReadonlyMap<string, number> | undefined): number =>
-  vista === undefined || prop.emCima !== true ? 0 : ((prop.id === undefined ? undefined : alturas?.get(prop.id)) ?? ALTURA_DA_MESA) - (JA_SOBEM.has(prop.mobilia) ? ALTURA_DA_MESA : 0)
-
 /**
  * MEIO-TERMO (chave de obra `meioTermoLigado()`): o móvel com textura, a
  * imagem pronta de `rasterDosMoveis.ts` colada com `graphics.texture` e girada
@@ -601,7 +591,7 @@ function drawTexturedFurniture(
   // volta pintado (a sombra e a luz não giram): aqui só gira o resto. O giro é o da imagem colada
   // (a do Atual pode estar no lugar da Desenhada enquanto ela pinta). O vaso Desenhado não gira nada.
   const trig = rotationTrig(mostrar.naoGira === true ? 0 : (prop.rotation ?? 0) - mostrar.giroPintado)
-  const y = prop.y - subidaDeCima(prop, vista, alturas)
+  const y = prop.y - (vista === undefined ? 0 : subidaDeCima(prop, prop.id === undefined ? undefined : alturas?.get(prop.id)))
   if (mostrar.sombra !== undefined && !sombrasNovasLigadas()) {
     // A sombra à parte (F3d) vai para a camada única das sombras, opaca (a camada põe o 0,25 uma
     // vez só); sem a camada, por baixo do corpo neste mesmo desenho, a 0,25, como antes.

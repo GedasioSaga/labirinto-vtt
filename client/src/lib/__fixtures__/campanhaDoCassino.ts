@@ -53,7 +53,7 @@ export const PACHINKO_DO_SALAO: Desafio = {
 }
 export const FICHAS_COM_FESTA: NonNullable<MapData['cassino']> = {
   ...FICHAS_DO_SALAO,
-  contas: [{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2, pachinko: { moedas: { quintos: 3, festa: { tipo: 'grande', aberturas: 4, entraram: 2, valor: 5 } }, mentira: { quintos: 1 } } }],
+  contas: [{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2, pachinko: { moedas: { quintos: 3, festa: { tipo: 'grande', aberturas: 4, entraram: 2, valor: 5, de: 8, ganhou: 1_310 } }, mentira: { quintos: 1, festa: { tipo: 'curta', aberturas: 1, entraram: 0, valor: 10, de: 3, ganhou: 420, trinca: 5 } } } }],
 }
 export const salaoComPachinko = (): MapData => ({ ...salaoComBingo(), props: [...salaoComBingo().props, peca('o_pachinko', 'maquinaDePachinko', 960)], desafios: [...(salaoComBingo().desafios ?? []), PACHINKO_DO_SALAO], cassino: FICHAS_COM_FESTA })
 export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640 }

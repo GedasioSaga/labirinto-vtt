@@ -195,7 +195,7 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
           onDescer={(tokenId) => connection.leaveVehicle(tokenId)}
         />
         {/* TREM: "Subir" perto do vagão parado; em cima dele, "No trem" e o "Descer". */}
-        {state.trens !== undefined && <TremDaJogadora trens={state.trens} map={state.map} minhasFichas={ownTokens} paused={state.paused === true} aviso={state.moveNotice?.id} connection={connection} />}
+        {state.trens !== undefined && <TremDaJogadora trens={state.trens} map={state.map} minhasFichas={ownTokens} paused={state.paused === true} emBatalha={state.batalha === true} aviso={state.moveNotice?.id} connection={connection} />}
         {/* DOCUMENTOS: "Ler “Título”" com a ficha dele encostada num papel do recorte; com cartão aberto por cima, sai (como o ferrolho). */}
         {noCardOnTop && papelAoAlcance !== null && (
           <BotaoLerPapel

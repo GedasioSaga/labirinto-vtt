@@ -110,6 +110,12 @@ describe('a tela do pachinko', () => {
         maquina.acertar(LUGAR, peca)
         responde(maquina.fotosQueMudaram())
       }),
+      /** O mestre apaga a máquina do mapa no meio do jogo. */
+      apagar: () => act(async () => {
+        maquina.semPeca(LUGAR)
+        responde(maquina.fotosQueMudaram())
+        fio.recebe({ type: 'cassino.recusado', pinId: 'p', motivo: 'sumiu' })
+      }),
       pedidos: () => mandou.filter(({ type }) => type === 'pachinko.andar'),
     }
   }
@@ -200,7 +206,7 @@ describe('a tela do pachinko', () => {
     expect([numeros(), document.querySelector('.cas-convite') !== null], 'no convite a máquina já aparece inteira').toEqual([parada, true])
   })
 
-  it('sem resposta a mesa para e diz por quê; com um trecho mexido no caminho ela pede a foto e volta à conta do mestre', async () => {
+  it('sem resposta a mesa para e diz por quê; com um trecho mexido no caminho ela pede a foto e volta à conta do mestre; apagada, não pede mais nada', async () => {
     const m = await naPagina()
     await m.tecla(' ')
     await m.passar(2_000)
@@ -222,6 +228,16 @@ describe('a tela do pachinko', () => {
     expect(m.mandou.some(({ type }) => type === 'pachinko.ver'), 'a conta não bate: pede a foto').toBe(true)
     await m.passar(1_500)
     expect(saldo(), 'voltou à conta do mestre').toBeLessThanOrEqual(SALDO)
+
+    const prender = (): Element | null => document.querySelector('.pk-prender')
+    expect(prender()?.textContent, 'ainda lançava').toBe('Soltar a manopla')
+    await m.apagar()
+    await m.passar(QUADRO_MS)
+    expect([recado(), prender()?.hasAttribute('disabled'), prender()?.classList.contains('forte')]).toEqual(['O mestre tirou esta peça do mapa. Suas fichas estão guardadas: pode sair.', true, false])
+    const pedidos = m.pedidos().length
+    await m.tecla(' ')
+    await m.passar(3_000)
+    expect(m.pedidos(), 'nem com a barra de espaço').toHaveLength(pedidos)
   })
 
   it('a recusa solta a manopla e diz o que houve; a batalha para de lançar e tira a máquina da frente, com a frase do que ficou caindo', async () => {
@@ -257,7 +273,8 @@ describe('a tela do pachinko', () => {
     await m.passar(QUADRO_MS)
     expect([recado(), pegarFichas()]).toEqual(['Suas fichas acabaram.', true])
 
-    const festa = { tipo: 'grande', aberturas: 6, entraram: 0, valor: APOSTA * 10 } as const
+    // Começou com 12 aberturas, e o mestre baixou o número da máquina para 6 no meio.
+    const festa = { tipo: 'grande', aberturas: 9, entraram: 0, valor: APOSTA * 10, de: 12, ganhou: 85 } as const
     await m.convidar()
     await m.conta({ mentira: SALDO, pachinko: { mentira: { festa } } })
     await m.passar(3_000)
@@ -266,7 +283,8 @@ describe('a tela do pachinko', () => {
     await m.conta({ mentira: 3, pachinko: { mentira: { festa } } })
     await m.convidar(false)
     await m.passar(25_000)
-    expect([m.pedidos().length, texto('.pk-agora span'), recado(), pegarFichas()], 'o tempo de uma abertura inteira').toEqual([0, 'abertura 1 de 6', 'Faltam fichas para mais uma bola. Pegue fichas: a festa espera por você.', true])
+    expect([numeros(), texto('.pk-agora p')], 'os três que abriram a festa, e o que ela já pagou').toEqual(['777', '0 de 6 bolas no portão. Já rendeu 17 fichas.'])
+    expect([m.pedidos().length, texto('.pk-agora span'), recado(), pegarFichas()], 'o tempo de uma abertura inteira').toEqual([0, 'abertura 4 de 12', 'Faltam fichas para mais uma bola. Pegue fichas: a festa espera por você.', true])
 
     await m.conta({ mentira: SALDO, pachinko: { mentira: { festa } } })
     m.mestre.naoLanca = 'pausa'
@@ -275,7 +293,7 @@ describe('a tela do pachinko', () => {
     m.mestre.naoLanca = null
     await m.tecla(' ')
     await m.passar(3_000)
-    expect([texto('.pk-agora span'), recado(), saldo() < SALDO]).toEqual(['abertura 1 de 6', 'Acerte o portão aberto, embaixo da mesa.', true])
+    expect([texto('.pk-agora span'), recado(), saldo() < SALDO]).toEqual(['abertura 4 de 12', 'Acerte o portão aberto, embaixo da mesa.', true])
   })
 
   it('o prego que acende e o clarão da boca têm a força da faísca, e somem com as animações reduzidas', () => {
