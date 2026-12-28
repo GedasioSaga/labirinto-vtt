@@ -431,6 +431,18 @@ export interface SegmentoDeBarranco {
   ay: number
   bx: number
   by: number
+  /** O índice do barranco dele em `geosDoBarranco`. */
+  geo: number
+  /** Qual das linhas: a de cima, a de baixo ou a tampa de uma ponta. */
+  linha: 'beira' | 'pe' | 'tampa'
+}
+
+/**
+ * O ponto `i` da beira, `quanto` px para o lado baixo (negativo: para o alto). `vn` é o vetor de esquadria (comprimento
+ * >= 1): afastar por ele mantém a mesma distância dos dois trechos vizinhos.
+ */
+export function pontoAfastado(g: GeoDoBarranco, i: number, quanto: number): Pt {
+  return [g.lip[i][0] + g.vn[i][0] * quanto, g.lip[i][1] + g.vn[i][1] * quanto]
 }
 
 const cacheDeSegmentos = new WeakMap<GeoDoBarranco[], Map<number, SegmentoDeBarranco[]>>()
@@ -465,32 +477,31 @@ export function segmentosQueSeguram(geos: GeoDoBarranco[], folga = 0): SegmentoD
   const guardado = porFolga?.get(folga)
   if (guardado !== undefined) return guardado
   const segs: SegmentoDeBarranco[] = []
-  const empurrar = (a: Pt, b: Pt) => {
-    if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.01) segs.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1] })
+  const empurrar = (a: Pt, b: Pt, geo: number, linha: SegmentoDeBarranco['linha']) => {
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.01) segs.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], geo, linha })
   }
-  for (const g of geos) {
-    // `vn` é o vetor de esquadria (comprimento >= 1): afastar por ele mantém a distância `folga` dos dois trechos vizinhos.
-    const afastada = (quanto: (i: number) => number) => (i: number): Pt => [g.lip[i][0] + g.vn[i][0] * quanto(i), g.lip[i][1] + g.vn[i][1] * quanto(i)]
-    const beira = afastada(() => -folga)
-    const pe = afastada((i) => g.t[i] + folga)
+  for (const [geo, g] of geos.entries()) {
+    const beira = (i: number): Pt => pontoAfastado(g, i, -folga)
+    const pe = (i: number): Pt => pontoAfastado(g, i, g.t[i] + folga)
     for (const corrida of corridas(g)) {
       const idx = corrida.fechada ? [...corrida.idx, corrida.idx[0]] : corrida.idx
       if (idx.length < 2) continue
-      for (const linha of [beira, pe]) {
+      for (const nome of ['beira', 'pe'] as const) {
+        const linha = nome === 'beira' ? beira : pe
         let ancora = linha(idx[0])
         for (let k = 1; k < idx.length; k += 1) {
           const atual = linha(idx[k])
           const ultimo = k === idx.length - 1
           if (!ultimo && distanciaAoTrecho(atual, ancora, linha(idx[k + 1])) < 0.5) continue
-          empurrar(ancora, atual)
+          empurrar(ancora, atual, geo, nome)
           ancora = atual
         }
       }
       if (!corrida.fechada) {
         const primeiro = idx[0]
         const final = idx[idx.length - 1]
-        empurrar(beira(primeiro), pe(primeiro))
-        empurrar(beira(final), pe(final))
+        empurrar(beira(primeiro), pe(primeiro), geo, 'tampa')
+        empurrar(beira(final), pe(final), geo, 'tampa')
       }
     }
   }
@@ -510,10 +521,10 @@ const cacheDeParedes = new WeakMap<readonly Wall[], WeakMap<SegmentoDeBarranco[]
  * passar. Só para as contas de andar (arrasto, andar por clique, batalha):
  * nunca vai para `map.walls`, para o desenho nem para a visão. Guardado pelas
  * duas listas: a mesma entrada devolve o MESMO array (as malhas e os blocos
- * guardam cache pela referência das paredes).
+ * guardam cache pela referência das paredes). `folga`: ver `segmentosDoMapa`.
  */
-export function paredesParaAndar(walls: Wall[], map: Pick<MapData, 'barranco' | 'grid'>, piso: number): Wall[] {
-  const segs = segmentosDoMapa(map, piso)
+export function paredesParaAndar(walls: Wall[], map: Pick<MapData, 'barranco' | 'grid'>, piso: number, folga: number = map.grid / 2): Wall[] {
+  const segs = segmentosDoMapa(map, piso, folga)
   if (segs.length === 0) return walls
   let porSegs = cacheDeParedes.get(walls)
   if (porSegs === undefined) {
@@ -538,11 +549,12 @@ export function ehParedeDoBarranco(id: string): boolean {
 /**
  * Os segmentos que seguram a ficha neste mapa e piso (vazio sem barranco),
  * afastados meia casa da terra: o raio da ficha de 1 casa. A ficha 2x2 usa o
- * mesmo raio (limitação conhecida, no plano).
+ * mesmo raio (limitação conhecida, no plano). `folga`: outro corpo (o morador,
+ * mais magro que a ficha) para mais perto da terra; 0 = a linha da terra mesmo.
  */
-export function segmentosDoMapa(map: Pick<MapData, 'barranco' | 'grid'>, piso: number): SegmentoDeBarranco[] {
+export function segmentosDoMapa(map: Pick<MapData, 'barranco' | 'grid'>, piso: number, folga: number = map.grid / 2): SegmentoDeBarranco[] {
   if (map.barranco === undefined) return []
-  return segmentosQueSeguram(geosDoBarranco(map.barranco, piso, map.grid), map.grid / 2)
+  return segmentosQueSeguram(geosDoBarranco(map.barranco, piso, map.grid), folga)
 }
 
 // ---------------------------------------------------------------------------

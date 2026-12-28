@@ -45,8 +45,10 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   if (saida === undefined || poses.length === 0 || Math.hypot(saida.x - veiculo.x, saida.y - veiculo.y) > MESMA_SAIDA * grid) return null
   // `trilha[i]` é a pose de antes de `poses[i]`.
   if (poses.some((p, i) => Math.hypot(p.x - (trilha[i]?.x ?? p.x), p.y - (trilha[i]?.y ?? p.y)) > SALTO * grid)) return null
-  const escondidos = escondidosDosJogadores(map)
-  const estrada = estradaDoVeiculo(mapaDoPasso(map, veiculo, { olhos: [], descobertas: naTela?.salasAbertas }), veiculo, { escondidos, naTela, sobra: SOBRA })
+  const doPasso = mapaDoPasso(map, veiculo, { olhos: [], descobertas: naTela?.salasAbertas })
+  // Contado no mapa do passo, a sala secreta que ela abriu já é sala comum: o que há nela segura o carro como a ela a pé.
+  const escondidos = escondidosDosJogadores(mapaDoPiso(doPasso, pisoDe(veiculo)))
+  const estrada = estradaDoVeiculo(doPasso, veiculo, { escondidos, naTela, sobra: SOBRA })
   const boia = ondeBoia(map, veiculo, escondidos, undefined, SOBRA)
   let aqui: Pose = { x: veiculo.x, y: veiculo.y, rotation: veiculo.rotation ?? 0 }
   /** Quantas poses foram andadas até a última em que ele pode parar. */

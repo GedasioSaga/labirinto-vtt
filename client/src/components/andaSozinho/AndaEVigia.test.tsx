@@ -38,10 +38,10 @@ const COM_TUDO: Token = {
 const nada = () => {}
 
 /** A ficha como o painel a dá ao cartão: sempre a do mapa aberto, para o clique e o desfazer aparecerem. */
-function Painel() {
+function Painel({ patrulhando = false }: { patrulhando?: boolean }) {
   const token = useMapStore((s) => s.map.tokens[0])
   return token === undefined ? null : (
-    <AndaEVigia token={token} podeTerDia patrulha={{ onPatrolOp: nada }} rotinaDaFicha={<p>Os postos da rotina</p>} vigia={{ onWatchChange: nada }} />
+    <AndaEVigia token={token} podeTerDia patrulha={{ onPatrolOp: nada, patrulhando }} rotinaDaFicha={<p>Os postos da rotina</p>} vigia={{ onWatchChange: nada }} />
   )
 }
 
@@ -79,6 +79,12 @@ it('abre na que vale: com as três, o dia dele; a patrulha diz que está guardad
   expect(aberta()).toBe('Rotina')
   expect(linha('Rotina')?.textContent).toContain('Vale agora')
   expect(linha('Patrulha')?.textContent).toContain('Parada')
+
+  // Com a patrulha andando, só ela diz "agora": a rotina espera a troca do estado.
+  act(() => root.render(<Painel patrulhando />))
+  expect(linha('Patrulha')?.textContent).toContain('Andando agora')
+  expect(linha('Rotina')?.textContent).toContain('Na próxima troca')
+  act(() => root.render(<Painel />))
 
   act(() => useMapStore.getState().undo())
   expect(ficha()?.vida).toEqual(COM_TUDO.vida)

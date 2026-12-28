@@ -14,12 +14,12 @@ import { PADROES_DA_ZONA, type PadraoDaZona } from '../../../types/mapa/epoca'
  * lugar (a paleta da roupa e o chapéu) e o jeito do passo (a força do balanço). O mestre monta; o desenho
  * (`pixi/gente/`), igual no mestre e na jogadora, só lê.
  *
- *   aparência = cara + CARAS * lugar + CARAS * LUGARES * passo + APARENCIAS_NO_FIO * padrão
+ *   aparência = cara + CARAS * lugar + CARAS * LUGARES * passo + APARENCIAS_NO_FIO * padrão + APARENCIAS_COM_PADRAO * hoje
  *
  * O zero de cada parte é o padrão (cidade, balanço 1, sem zona), então 0 a 39 continuam o boneco do R0.3, como antes.
  * O PADRÃO DA ZONA (Cidade viva, B4: rico, médio, pobre; `regras/populacao/efetivo.ts`) fica ACIMA da faixa de antes:
  * a gente sem zona tem o mesmo número de sempre, e quem lê só os 1.120 de antes (a volta do `lerAparencia`) vê o
- * mesmo boneco. Nada daqui conta id, sala, zona ou quantidade: a cara sai de um sorteio sem volta, e o lugar e a roupa
+ * mesmo boneco. A ROUPA DE HOJE (a cena moderna, 28/12/2026) soma por cima de tudo, pelo mesmo motivo. Nada daqui conta id, sala, zona ou quantidade: a cara sai de um sorteio sem volta, e o lugar e a roupa
  * a jogadora já vê.
  */
 
@@ -33,6 +33,8 @@ export const APARENCIAS_NO_FIO = CARAS_DO_FIGURANTE * LUGARES_DA_GENTE.length * 
 const PADROES_NO_FIO: readonly (PadraoDaZona | undefined)[] = [undefined, ...PADROES_DA_ZONA]
 /** Todas as aparências, com o padrão da zona por cima da faixa de antes. */
 export const APARENCIAS_COM_PADRAO = APARENCIAS_NO_FIO * PADROES_NO_FIO.length
+/** Todas, na roupa de sempre e na de hoje. */
+const APARENCIAS_COM_EPOCA = APARENCIAS_COM_PADRAO * 2
 
 /** O que o desenho de uma área pede: o lugar da roupa, o balanço e, com zona, o padrão. */
 export interface DesenhoDaArea {
@@ -41,6 +43,8 @@ export interface DesenhoDaArea {
   readonly forcaDoBalanco: number
   /** O padrão da zona da área (a paleta da roupa); ausente = sem zona, a roupa de hoje. */
   readonly padrao?: PadraoDaZona
+  /** A cena é moderna: a mesma cara e a mesma cor, com as peças de hoje. Ausente = a roupa de sempre. */
+  readonly moderno?: true
 }
 
 export const DESENHO_PADRAO: DesenhoDaArea = { lugar: 'cidade', forcaDoBalanco: 1 }
@@ -52,6 +56,8 @@ export interface AparenciaLida {
   readonly forcaDoBalanco: number
   /** O padrão da zona; `undefined` = sem zona. */
   readonly padrao: PadraoDaZona | undefined
+  /** `undefined` = a roupa de sempre. */
+  readonly moderno: true | undefined
 }
 
 /** A força do balanço de uma área: desligado = 0; ligado, entre 0,5 e 1,5. */
@@ -77,16 +83,17 @@ export function aparenciaNoFio(cara: number, desenho: DesenhoDaArea = DESENHO_PA
   const lugar = Math.max(0, LUGARES_DA_GENTE.indexOf(desenho.lugar))
   // Sem padrão o código é 0: a soma de baixo não muda o número de antes.
   const padrao = desenho.padrao === undefined ? 0 : Math.max(0, PADROES_NO_FIO.indexOf(desenho.padrao))
-  return c + CARAS_DO_FIGURANTE * lugar + CARAS_DO_FIGURANTE * LUGARES_DA_GENTE.length * codigoDoPasso(desenho.forcaDoBalanco) + APARENCIAS_NO_FIO * padrao
+  return c + CARAS_DO_FIGURANTE * lugar + CARAS_DO_FIGURANTE * LUGARES_DA_GENTE.length * codigoDoPasso(desenho.forcaDoBalanco) + APARENCIAS_NO_FIO * padrao + (desenho.moderno === true ? APARENCIAS_COM_PADRAO : 0)
 }
 
 /** O contrário de `aparenciaNoFio`. Número torto (negativo, fora da faixa, não inteiro) dá a volta e nunca lança. */
 export function lerAparencia(aparencia: number): AparenciaLida {
   const n = Number.isFinite(aparencia) ? Math.trunc(aparencia) : 0
-  const todo = ((n % APARENCIAS_COM_PADRAO) + APARENCIAS_COM_PADRAO) % APARENCIAS_COM_PADRAO
+  const comEpoca = ((n % APARENCIAS_COM_EPOCA) + APARENCIAS_COM_EPOCA) % APARENCIAS_COM_EPOCA
+  const todo = comEpoca % APARENCIAS_COM_PADRAO
   const a = todo % APARENCIAS_NO_FIO
   const cara = a % CARAS_DO_FIGURANTE
   const lugar = LUGARES_DA_GENTE[Math.floor(a / CARAS_DO_FIGURANTE) % LUGARES_DA_GENTE.length] ?? 'cidade'
   const forca = FORCAS_NO_FIO[Math.floor(a / (CARAS_DO_FIGURANTE * LUGARES_DA_GENTE.length))] ?? 1
-  return { cara, lugar, forcaDoBalanco: forca, padrao: PADROES_NO_FIO[Math.floor(todo / APARENCIAS_NO_FIO)] }
+  return { cara, lugar, forcaDoBalanco: forca, padrao: PADROES_NO_FIO[Math.floor(todo / APARENCIAS_NO_FIO)], moderno: comEpoca >= APARENCIAS_COM_PADRAO ? true : undefined }
 }

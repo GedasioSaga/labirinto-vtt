@@ -22,6 +22,7 @@ import { CampoCor, type OpcaoDeCor } from '../grimorio/CampoCor'
 import { CampoNum } from '../grimorio/CampoNum'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import { Toggle } from '../Toggle'
+import { IconeDaParede } from './IconeDaParede'
 import { IconeDoJeito } from './iconesDosJeitos'
 import * as R from './rotulosDoPredio'
 import './predio.css'
@@ -29,7 +30,7 @@ import './predio.css'
 /** O prédio que nasce ao ligar a chave: a casa de dois andares do protótipo aprovado. */
 const JEITO_AO_LIGAR: JeitoDoPredio = 'sobrado'
 
-/** As cores dos quatro materiais e duas de fachada, todas do Meio-Termo. */
+/** A cor de cada material e a do ocre, todas do Meio-Termo (a do tijolo é a Terracota). */
 const CORES: readonly OpcaoDeCor[] = [
   { valor: PALETA_MEIO_TERMO.linho.base, nome: 'Linho' },
   { valor: PALETA_MEIO_TERMO.reboco.base, nome: 'Cal' },
@@ -37,6 +38,8 @@ const CORES: readonly OpcaoDeCor[] = [
   { valor: PALETA_MEIO_TERMO.carvalho.base, nome: 'Carvalho' },
   { valor: PALETA_MEIO_TERMO.ocre.base, nome: 'Ocre' },
   { valor: PALETA_MEIO_TERMO.telhaTerracota.base, nome: 'Terracota' },
+  { valor: PALETA_MEIO_TERMO.pedra.base, nome: 'Concreto' },
+  { valor: PALETA_MEIO_TERMO.telhaAzulClara.base, nome: 'Vidro azulado' },
 ]
 
 const DA_CENA = 'cena'
@@ -60,6 +63,7 @@ export function PredioDaSala({ salaId }: { salaId: string }) {
   const room = useMapStore((s) => s.map.regions.find((r) => r.id === salaId)?.room)
   const ehLoja = useMapStore((s) => s.map.moradia?.lojas?.some((loja) => 'sala' in loja.lugar && loja.lugar.sala === salaId) === true)
   const alturaDaCena = useMapStore((s) => s.map.predios?.altura) ?? EFEITOS_DOS_PREDIOS_PADRAO.altura
+  const epoca = useMapStore((s) => s.map.epoca)
   const mudarPredioDaSala = useMapStore((s) => s.mudarPredioDaSala)
   const verDentro = usePrediosNoEditor((s) => s.verDentro.has(salaId))
   const mudarVerDentro = usePrediosNoEditor((s) => s.mudarVerDentro)
@@ -120,11 +124,12 @@ export function PredioDaSala({ salaId }: { salaId: string }) {
           </div>
           <CampoSeg
             rotulo={R.PAREDE}
-            opcoes={MATERIAIS_DO_PREDIO.map((valor) => ({ valor, rotulo: R.NOME_DO_MATERIAL[valor] }))}
-            valor={materialDoPredio(predio)}
+            forma="grade"
+            opcoes={MATERIAIS_DO_PREDIO.map((valor) => ({ valor, rotulo: R.NOME_DO_MATERIAL[valor], icone: <IconeDaParede material={valor} /> }))}
+            valor={materialDoPredio(predio, epoca)}
             onChange={(material) => mudarPredioDaSala(salaId, { ...predio, material })}
           />
-          <CorDaParede predio={predio} onMudar={(novo) => mudarPredioDaSala(salaId, novo, `predio-cor-${salaId}`)} />
+          <CorDaParede predio={predio} padrao={COR_DO_MATERIAL[materialDoPredio(predio, epoca)]} onMudar={(novo) => mudarPredioDaSala(salaId, novo, `predio-cor-${salaId}`)} />
           <div className="lb-predio__campo" role="group" aria-describedby={alturaDaCena.ligado ? undefined : alturaId}>
             <CampoSeg<AlturaDoAndar | typeof DA_CENA>
               rotulo={R.ALTURA_DO_ANDAR}
@@ -157,9 +162,9 @@ export function PredioDaSala({ salaId }: { salaId: string }) {
   )
 }
 
-/** As seis cores, a livre com a pipeta e "Cor padrão", que volta à do material. */
-function CorDaParede({ predio, onMudar }: { predio: Predio; onMudar: (predio: Predio) => void }) {
-  const cor = predio.corDaParede ?? COR_DO_MATERIAL[materialDoPredio(predio)]
+/** As cores prontas, a livre com a pipeta e "Cor padrão", que volta à `padrao`, a do material. */
+function CorDaParede({ predio, padrao, onMudar }: { predio: Predio; padrao: string; onMudar: (predio: Predio) => void }) {
+  const cor = predio.corDaParede ?? padrao
   const daPaleta = CORES.some((c) => c.valor.toLowerCase() === cor.toLowerCase())
   const mudar = (corDaParede: string) => onMudar({ ...predio, corDaParede })
   return (

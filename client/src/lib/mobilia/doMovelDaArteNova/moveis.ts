@@ -28,6 +28,8 @@ export interface MovelDaArteNova extends FichaDaPecaNova {
   readonly alturaDaSombra: number
   /** `chao` = a ficha e os móveis ficam por cima (o tapete); `cima` = mora em cima da mesa. Ausente = um móvel comum. */
   readonly mora?: 'chao' | 'cima'
+  /** Nasce com o "Oculto" ligado: a jogadora só a vê quando o mestre revelar. É a graça da mancha de luminol. */
+  readonly nasceOculta?: true
   /** Barra a passagem da ficha do jogador de fábrica. */
   readonly barra?: true
   /** As palavras do dia a dia que a busca do painel acha, além do nome e do grupo. */
@@ -37,6 +39,11 @@ export interface MovelDaArteNova extends FichaDaPecaNova {
   /** O desenho provisório, enquanto a imagem não fica pronta, em frações da meia pegada. */
   readonly riscos: readonly Risco[]
 }
+
+/** O número do marcador de prova é a versão dele: vai com a peça, copia e cola com ela, e a jogadora o lê no desenho. */
+const ULTIMO_NUMERO = 20
+const numeroDoMarcador = (n: number): VersoesDoMovel['opcoes'][number] => ({ id: String(n), nome: `Número ${n}` })
+const NUMEROS_DO_MARCADOR: VersoesDoMovel['opcoes'] = [numeroDoMarcador(1), numeroDoMarcador(2), ...Array.from({ length: ULTIMO_NUMERO - 2 }, (_, i) => numeroDoMarcador(i + 3))]
 
 export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>> = {
   caixaReforcada: {
@@ -647,6 +654,137 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     versoes: [{ id: 'arrumada', nome: 'Arrumada' }, { id: 'emUso', nome: 'Em uso' }, { id: 'abandonada', nome: 'Abandonada' }, { id: 'viagem', nome: 'De viagem' }],
     riscos: [linha(-0.95, -0.9, 0.95, -0.9, 0.95, 0.9, -0.95, 0.9, -0.95, -0.9), anel(-0.52, -0.2, 0.2, 0.42), linha(-0.34, -0.24, -0.12, -0.02, -0.02, 0.22), anel(0, 0.28, 0.08, 0.17), linha(0.22, 0.04, 0.64, 0.04, 0.64, 0.6, 0.22, 0.6, 0.22, 0.04), linha(0.43, 0.04, 0.43, 0.6), anel(0.22, -0.52, 0.08, 0.16), anel(0.6, -0.5, 0.08, 0.16)],
   },
+  // A cena do crime (28/12/2026, lote M7 da Cidade viva).
+  fitaDeIsolamento: {
+    rotulo: 'Fita de isolamento',
+    artigo: 'uma fita de isolamento',
+    tamanho: { largura: 2, altura: 0.3 },
+    redonda: false,
+    alturaDaSombra: 0.4,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    palavras: ['fita', 'faixa', 'zebrada', 'isolamento', 'barreira', 'perícia', 'polícia', 'crime', 'cena', 'investigação'],
+    versoes: [{ id: 'esticada', nome: 'Esticada' }, { id: 'frouxa', nome: 'Frouxa' }, { id: 'arrebentada', nome: 'Arrebentada' }, { id: 'vermelhaEBranca', nome: 'Vermelha e branca' }],
+    riscos: [linha(-0.94, -0.4, 0.94, -0.4), linha(-0.94, 0.4, 0.94, 0.4), linha(-0.6, 0.4, -0.4, -0.4), linha(-0.1, 0.4, 0.1, -0.4), linha(0.4, 0.4, 0.6, -0.4), anel(-0.94, 0, 0.06, 0.8), anel(0.94, 0, 0.06, 0.8)],
+  },
+  marcadorDeProva: {
+    rotulo: 'Marcador de prova',
+    artigo: 'um marcador de prova',
+    tamanho: { largura: 0.4, altura: 0.4 },
+    redonda: false,
+    alturaDaSombra: 0.1,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    mora: 'cima',
+    palavras: ['marcador', 'plaquinha', 'placa', 'número', 'prova', 'pista', 'evidência', 'perícia', 'crime', 'cena', 'investigação'],
+    versoes: NUMEROS_DO_MARCADOR,
+    riscos: [linha(-0.85, -0.45, 0.85, -0.45, 0.85, 0.85, -0.85, 0.85, -0.85, -0.45), linha(-0.8, -0.45, -0.8, -0.85, 0.8, -0.85, 0.8, -0.45), linha(-0.2, -0.05, 0.08, -0.25, 0.08, 0.6)],
+  },
+  contornoDeGiz: {
+    rotulo: 'Contorno de giz',
+    artigo: 'um contorno de giz',
+    tamanho: { largura: 1.7, altura: 1.1 },
+    redonda: false,
+    alturaDaSombra: 0,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    mora: 'chao',
+    palavras: ['giz', 'contorno', 'silhueta', 'corpo', 'vítima', 'perícia', 'crime', 'cena', 'investigação'],
+    versoes: [{ id: 'deLado', nome: 'De lado' }, { id: 'deBrucos', nome: 'De bruços' }, { id: 'bracosAbertos', nome: 'De braços abertos' }, { id: 'meioApagado', nome: 'Meio apagado' }],
+    riscos: [anel(-0.68, -0.1, 0.16, 0.2), linha(-0.5, -0.2, -0.45, -0.7, -0.35, -0.65, -0.25, -0.35, 0.1, -0.3, 0.8, -0.7, 0.86, -0.5, 0.3, 0.02, 0.85, 0.6, 0.78, 0.76, 0.1, 0.35, -0.2, 0.32, -0.3, 0.75, -0.42, 0.72, -0.4, 0.25, -0.52, 0.05)],
+  },
+  capsulasNoChao: {
+    rotulo: 'Cápsulas no chão',
+    artigo: 'um punhado de cápsulas',
+    tamanho: { largura: 0.8, altura: 0.5 },
+    redonda: false,
+    alturaDaSombra: 0,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    mora: 'chao',
+    palavras: ['cápsula', 'estojo', 'munição', 'tiro', 'disparo', 'pistola', 'perícia', 'crime', 'cena', 'investigação'],
+    versoes: [{ id: 'seis', nome: 'Seis' }, { id: 'tres', nome: 'Três' }, { id: 'rajada', nome: 'Rajada' }],
+    riscos: [linha(-0.8, -0.5, -0.5, -0.2), linha(-0.3, 0.7, -0.08, 0.3), linha(-0.2, -0.4, 0.1, -0.7), linha(0.28, -0.2, 0.4, 0.3), linha(0.6, -0.36, 0.9, -0.5), linha(0.58, 0.45, 0.88, 0.75)],
+  },
+  pegadasNoChao: {
+    rotulo: 'Pegadas no chão',
+    artigo: 'um rastro de pegadas',
+    tamanho: { largura: 2, altura: 0.5 },
+    redonda: false,
+    alturaDaSombra: 0,
+    grupo: 'periciaELaboratorio',
+    epoca: 'ambas',
+    mora: 'chao',
+    palavras: ['pegada', 'passo', 'passos', 'rastro', 'trilha', 'sapato', 'bota', 'pé', 'lama', 'barro', 'perícia', 'pista', 'investigação'],
+    versoes: [{ id: 'barro', nome: 'De barro' }, { id: 'poeira', nome: 'Na poeira' }, { id: 'molhada', nome: 'Molhadas' }, { id: 'descalco', nome: 'Pé descalço' }],
+    riscos: [anel(-0.68, 0.4, 0.13, 0.24), anel(-0.86, 0.4, 0.05, 0.18), anel(-0.18, -0.4, 0.13, 0.24), anel(-0.36, -0.4, 0.05, 0.18), anel(0.32, 0.4, 0.13, 0.24), anel(0.14, 0.4, 0.05, 0.18), anel(0.82, -0.4, 0.13, 0.24), anel(0.64, -0.4, 0.05, 0.18)],
+  },
+  maletaDePericia: {
+    rotulo: 'Maleta de perícia',
+    artigo: 'uma maleta de perícia',
+    tamanho: { largura: 0.6, altura: 0.5 },
+    redonda: false,
+    alturaDaSombra: 0.15,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    mora: 'cima',
+    palavras: ['maleta', 'mala', 'caixa', 'kit', 'perito', 'perícia', 'digital', 'pincel', 'luva', 'saquinho', 'crime', 'investigação'],
+    versoes: [{ id: 'aberta', nome: 'Aberta' }, { id: 'fechada', nome: 'Fechada' }, { id: 'revirada', nome: 'Revirada' }],
+    riscos: [linha(-0.9, -0.92, 0.9, -0.92, 0.9, -0.05, -0.9, -0.05, -0.9, -0.92), linha(-0.94, 0.02, 0.94, 0.02, 0.94, 0.92, -0.94, 0.92, -0.94, 0.02), linha(-0.7, 0.3, -0.2, 0.3), anel(-0.1, 0.3, 0.1, 0.12), linha(0.3, 0.3, 0.7, 0.3, 0.7, 0.65, 0.3, 0.65, 0.3, 0.3)],
+  },
+  marcaDeArrasto: {
+    rotulo: 'Marca de arrasto',
+    artigo: 'uma marca de arrasto',
+    tamanho: { largura: 2, altura: 0.6 },
+    redonda: false,
+    alturaDaSombra: 0,
+    grupo: 'periciaELaboratorio',
+    epoca: 'ambas',
+    mora: 'chao',
+    palavras: ['arrasto', 'arrastado', 'arrastar', 'rastro', 'marca', 'corpo', 'puxado', 'poeira', 'terra', 'perícia', 'pista', 'investigação'],
+    versoes: [{ id: 'poeira', nome: 'Na poeira' }, { id: 'terra', nome: 'Na terra' }, { id: 'doisCalcanhares', nome: 'Dois calcanhares' }, { id: 'interrompida', nome: 'Interrompida' }],
+    riscos: [linha(-0.95, -0.6, -0.3, -0.66, 0.4, -0.58, 0.95, -0.62), linha(-0.95, -0.24, -0.3, -0.3, 0.4, -0.2, 0.95, -0.26), linha(-0.95, 0.24, -0.3, 0.18, 0.4, 0.28, 0.95, 0.22), linha(-0.95, 0.6, -0.3, 0.54, 0.4, 0.64, 0.95, 0.58)],
+  },
+  manchaDeLuminol: {
+    rotulo: 'Mancha de luminol',
+    artigo: 'uma mancha de luminol',
+    tamanho: { largura: 1.2, altura: 0.9 },
+    redonda: false,
+    alturaDaSombra: 0,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    mora: 'chao',
+    nasceOculta: true,
+    palavras: ['luminol', 'mancha', 'brilho', 'azul', 'vestígio', 'limpo', 'lavado', 'respingo', 'perícia', 'crime', 'pista', 'investigação'],
+    versoes: [{ id: 'mancha', nome: 'Mancha' }, { id: 'respingos', nome: 'Respingos' }, { id: 'panoPassado', nome: 'Pano passado' }],
+    riscos: [linha(-0.6, -0.1, -0.5, -0.45, -0.1, -0.35, 0.2, -0.5, 0.5, -0.15, 0.55, 0.2, 0.2, 0.35, 0, 0.65, -0.3, 0.5, -0.55, 0.3, -0.6, -0.1), anel(0.76, -0.3, 0.08, 0.1), anel(0.62, 0.6, 0.08, 0.1), anel(-0.74, 0.62, 0.07, 0.09), anel(-0.2, -0.74, 0.07, 0.09)],
+  },
+  pistolaNoChao: {
+    rotulo: 'Pistola no chão',
+    artigo: 'uma pistola',
+    tamanho: { largura: 0.35, altura: 0.25 },
+    redonda: false,
+    alturaDaSombra: 0.05,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    mora: 'cima',
+    palavras: ['pistola', 'revólver', 'arma', 'fogo', 'tiro', 'carregador', 'perícia', 'crime', 'prova', 'investigação'],
+    versoes: [{ id: 'pistola', nome: 'Pistola' }, { id: 'revolver', nome: 'Revólver' }, { id: 'semCarregador', nome: 'Sem o carregador' }, { id: 'emSacoDeProva', nome: 'Em saco de prova' }],
+    riscos: [linha(-0.85, -0.7, 0.75, -0.6, 0.72, 0, 0.78, 0.85, 0.35, 0.85, 0.2, 0.05, -0.85, -0.1, -0.85, -0.7), anel(0, 0.2, 0.2, 0.25)],
+  },
+  celularNoChao: {
+    rotulo: 'Celular no chão',
+    artigo: 'um celular',
+    tamanho: { largura: 0.3, altura: 0.2 },
+    redonda: false,
+    alturaDaSombra: 0.05,
+    grupo: 'periciaELaboratorio',
+    epoca: 'moderno',
+    mora: 'cima',
+    palavras: ['celular', 'telefone', 'smartphone', 'tela', 'trincada', 'aparelho', 'ligação', 'perícia', 'crime', 'prova', 'investigação'],
+    versoes: [{ id: 'apagado', nome: 'Tela apagada' }, { id: 'aceso', nome: 'Tela acesa' }, { id: 'tocando', nome: 'Tocando' }, { id: 'viradoParaBaixo', nome: 'Virado para baixo' }],
+    riscos: [linha(-0.9, -0.8, 0.9, -0.8, 0.9, 0.8, -0.9, 0.8, -0.9, -0.8), linha(-0.76, -0.6, 0.76, -0.6, 0.76, 0.6, -0.76, 0.6, -0.76, -0.6), linha(0.6, -0.5, 0.2, -0.05, -0.2, 0.05), linha(0.2, -0.05, 0.25, 0.5)],
+  },
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -656,6 +794,11 @@ export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNov
 /** Onde o móvel da arte nova mora (`undefined` = um móvel comum, ou de outra leva). */
 export function moradaDaArteNova(tipo: string | undefined): MovelDaArteNova['mora'] {
   return ehMovelDaArteNova(tipo) ? MOVEIS_DA_ARTE_NOVA[tipo].mora : undefined
+}
+
+/** O móvel que nasce Oculto (hoje, só a mancha de luminol). */
+export function nasceOculto(tipo: string | undefined): boolean {
+  return ehMovelDaArteNova(tipo) && MOVEIS_DA_ARTE_NOVA[tipo].nasceOculta === true
 }
 
 /** Um valor por móvel da arte nova, com a chave exata de cada um (para juntar às tabelas que cobrem todo tipo). */
@@ -711,5 +854,15 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     barcoNaufragado: valor(m.barcoNaufragado),
     mastroDeCima: valor(m.mastroDeCima),
     mesaDeAlquimia: valor(m.mesaDeAlquimia),
+    fitaDeIsolamento: valor(m.fitaDeIsolamento),
+    marcadorDeProva: valor(m.marcadorDeProva),
+    contornoDeGiz: valor(m.contornoDeGiz),
+    capsulasNoChao: valor(m.capsulasNoChao),
+    pegadasNoChao: valor(m.pegadasNoChao),
+    maletaDePericia: valor(m.maletaDePericia),
+    marcaDeArrasto: valor(m.marcaDeArrasto),
+    manchaDeLuminol: valor(m.manchaDeLuminol),
+    pistolaNoChao: valor(m.pistolaNoChao),
+    celularNoChao: valor(m.celularNoChao),
   }
 }

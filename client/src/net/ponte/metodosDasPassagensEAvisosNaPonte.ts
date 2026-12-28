@@ -27,7 +27,7 @@ export interface ContextoDasPassagensEAvisos {
   answerTravel: (requestId: string, allow: boolean | "pede", motivo?: string) => void
 }
 
-export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagensEAvisos): Pick<HostBridge, 'sendPlayer' | 'bringToken' | 'undoTravel' | 'returnPlayer' | 'disembarkCaravan' | 'answerTravel' | 'sceneNote' | 'sceneAlarm' | 'endAlarm' | 'activeAlarm' | 'setTableScene' | 'tableKey' | 'setScenePaused' | 'playerNote'> {
+export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagensEAvisos): Pick<HostBridge, 'sendPlayer' | 'chaoDaReuniao' | 'bringToken' | 'undoTravel' | 'returnPlayer' | 'disembarkCaravan' | 'answerTravel' | 'sceneNote' | 'sceneAlarm' | 'endAlarm' | 'activeAlarm' | 'setTableScene' | 'tableKey' | 'setScenePaused' | 'playerNote'> {
   const {
     deps,
     lerSessao,
@@ -43,6 +43,10 @@ export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagens
     answerTravel,
   } = ctx
   return {
+    chaoDaReuniao(playerId, tokenId, ponto) {
+      return lerSessao()?.chaoDaReuniao(playerId, tokenId, ponto, world()) ?? null
+    },
+
     sendPlayer(playerId, toSceneId, pinId, gatherAt, tokenId) {
       const session = lerSessao()
       if (session === null) return false

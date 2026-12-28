@@ -160,6 +160,8 @@ export function faseDoPacote(ctx: {
     return memoryMode || isShapeKnown(interiorSamples(r.points, r.points), { points: r.points, closed: true }) || ringEntersRegion(r)
   })
   const idsDasSalasDele = new Set(salasDele.map((r) => r.id))
+  // PRÉDIO POR FORA e a ÉPOCA DA CENA: só com um prédio que ela recebe (fechado, ou aberto para quem está dentro).
+  const temPredioDela = salasDele.some((r) => r.room?.predio !== undefined && (closedRoofIds.has(r.id) || tetosAbertos.has(r.id)))
   const filtered: MapData = {
     ...mapSemConfronto,
     hiddenLayers: ocultasNoRecorte(map),
@@ -309,7 +311,9 @@ export function faseDoPacote(ctx: {
         })
       : undefined,
     // PRÉDIO POR FORA (Cidade viva, A5): os efeitos da cena só com um prédio que ela recebe.
-    predios: efeitosParaJogador(map.predios, salasDele.some((r) => r.room?.predio !== undefined && (closedRoofIds.has(r.id) || tetosAbertos.has(r.id)))),
+    predios: efeitosParaJogador(map.predios, temPredioDela),
+    // A ÉPOCA DA CENA: escrita sempre, para nunca vir pelo `...map`; dita sem prédio, ela contaria do que a cena é.
+    epoca: temPredioDela ? map.epoca : undefined,
     // ÁREAS PRESAS (item 32): entram depois, em `fogFilter.ts`, que tem o pacote pronto. Aqui, sempre ausente.
     areasVistas: undefined,
     tokens,

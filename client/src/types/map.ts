@@ -28,6 +28,7 @@ import type { Moradia } from './mapa/moradia'
 import type { CassinoDaCena } from './mapa/cassino'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
 import type { EfeitosDosPredios } from './mapa/predios'
+import type { Epoca } from './mapa/epoca'
 import type { SombrasDoMapa } from './mapa/sombras'
 import type { AvisoDeUso } from './mapa/avisoDeUso'
 import type { LuzViva } from './mapa/luzViva'
@@ -268,6 +269,8 @@ export interface MapData {
   vidaDaCena?: VidaDaCena
   /** PRÉDIOS (Cidade viva, A0): os efeitos da cena (`types/mapa/predios.ts`); ausente = os padrões. Vai recortado à jogadora (`lib/nevoa/predioParaJogador.ts`). */
   predios?: EfeitosDosPredios
+  /** A ÉPOCA DA CENA (`types/mapa/epoca.ts`): a roupa da gente, a fachada dos prédios e por onde os painéis abrem. Ausente = como era. Grava o formato 26. Vai à jogadora só com um prédio que ela recebe. */
+  epoca?: Epoca
   /** Passo máximo e ocupação das fichas dos jogadores. `undefined` = livre. */
   movement?: MovementRules
   /** O que as condições mudam nas fichas desta cena (22/12/2026, item 31). Ausente = nada muda, como antes. Só do mestre. Grava o formato 8. */

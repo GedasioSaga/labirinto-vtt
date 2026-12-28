@@ -1,8 +1,10 @@
 import type { Point } from '../../pixi/world'
 import type { MapData, Token } from '../../types/map'
 import { abismosDoMapa } from '../abismoPintado'
+import { faixaDoBarranco } from './faixaDoBarranco'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
-import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
+import { atravessaOBarranco, atravessaOBuraco } from '../../regras/movimento/jeito'
+import { paredesDoChaoParaAFicha, porCimaDoQueElaPassa } from '../../regras/movimento/paredes'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { tokenSizeInSquares } from '../tokenSize'
 import type { FichaNoCaminho } from './busca'
@@ -10,10 +12,11 @@ import type { MapaDoCaminho } from './malha'
 
 /**
  * O que o motor precisa de uma cena para mover a ficha `tokenId`: as paredes
- * do piso dela (com as dos objetos e carimbos que barram e as beiras dos
+ * do piso dela (com o barranco, os objetos e carimbos que barram e as beiras dos
  * abismos, `paredesDoNpc`), o raio dela e
  * as outras fichas do mesmo piso. Ficha de outro piso não atrapalha, parede de
- * outro piso não barra.
+ * outro piso não barra. O jeito de andar vale como na ficha do jogador: quem
+ * escala sobe o barranco, quem voa passa por cima dele e do buraco.
  */
 export interface EntradaDaFicha {
   mapa: MapaDoCaminho
@@ -45,8 +48,13 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   // objeto em que ele está agora fica de fora, para ele nunca ficar preso. O
   // ABISMO (16/11/2026) entra igual: o NPC dá a volta na boca.
   const aqui = posicoes?.get(tokenId) ?? token
+  const { grid, width, height } = map
+  const abismos = atravessaOBuraco(token) ? undefined : abismosDoMapa(map)
+  const walls = paredesDoNpc(paredesDoChaoParaAFicha(doPiso.walls, map, token), map.props, grid, piso, aqui, map.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
+  // A mesma linha que segura o jogador, a meia casa da terra (`segmentosDoMapa`).
+  const barranco = atravessaOBarranco(token) ? undefined : faixaDoBarranco(map, piso, grid / 2)
   return {
-    mapa: { walls: paredesDoNpc(paredesComVaoDasPortas(doPiso.walls), map.props, map.grid, piso, aqui, map.carimbos, abismosDoMapa(map)), grid: map.grid, width: map.width, height: map.height },
+    mapa: { walls, grid, width, height, ...(barranco === undefined ? {} : { barranco }) },
     raio: raioDaFicha(token, map.grid),
     fichas,
   }

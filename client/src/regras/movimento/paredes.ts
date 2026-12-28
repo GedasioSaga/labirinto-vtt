@@ -6,9 +6,9 @@
  * referência da lista continua recebendo o MESMO array.
  */
 import { paredesParaAndar } from '../../lib/barranco'
-import { mapaParaAndarDoJogador, objetoBarraOPonto, paredesParaAndarDoJogador, type MapaComObjetos } from '../../lib/obstaculosDeObjeto'
+import { mapaParaAndarDoJogador, objetoBarraOPonto, paredesParaAndarDoJogador, type MapaComObjetos, type PassaPorCima } from '../../lib/obstaculosDeObjeto'
 import { pisoDe } from '../../lib/pisos'
-import type { Abismo, Carimbo, MapData, Prop, RegionPoint, Wall } from '../../types/map'
+import type { Abismo, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../vaoDaPorta'
 import { alturaDoCarimboQueBarra, alturaDoObjetoQueBarra, alturaQueElaPassa } from './alturaDoQueBarra'
 import { atravessaOBarranco, atravessaOBuraco, type FichaQueAnda } from './jeito'
@@ -26,11 +26,17 @@ export function paredesDoChaoParaAFicha(walls: Wall[], map: Pick<MapData, 'barra
   return atravessaOBarranco(ficha) ? comVao : paredesParaAndar(comVao, map, pisoDe(ficha))
 }
 
+/** O móvel e o carimbo por cima dos quais esta ficha passa; `undefined` = nenhum, contorna todos. */
+export function porCimaDoQueElaPassa(ficha: Pick<Token, 'movimento'>, grid: number): PassaPorCima | undefined {
+  const passa = alturaQueElaPassa(ficha)
+  return passa === 0 ? undefined : { objeto: (p) => alturaDoObjetoQueBarra(p) <= passa, carimbo: (c) => alturaDoCarimboQueBarra(c, grid) <= passa }
+}
+
 /** Tudo o que segura o passo da jogadora: as de cima, mais objeto, carimbo e abismo. */
 export function paredesParaAndarDaFicha(walls: Wall[], map: MapaComObjetos, ficha: FichaQueAnda, escondidos: EscondidosDoPasso = {}): Wall[] {
-  const passa = alturaQueElaPassa(ficha)
-  const objeto = passa === 0 ? escondidos.objeto : (p: Prop): boolean => alturaDoObjetoQueBarra(p) <= passa || escondidos.objeto?.(p) === true
-  const carimbo = passa === 0 ? escondidos.carimbo : (c: Carimbo): boolean => alturaDoCarimboQueBarra(c, map.grid) <= passa || escondidos.carimbo?.(c) === true
+  const porCima = porCimaDoQueElaPassa(ficha, map.grid)
+  const objeto = porCima === undefined ? escondidos.objeto : (p: Prop): boolean => porCima.objeto(p) || escondidos.objeto?.(p) === true
+  const carimbo = porCima === undefined ? escondidos.carimbo : (c: Carimbo): boolean => porCima.carimbo(c) || escondidos.carimbo?.(c) === true
   return paredesParaAndarDoJogador(paredesComVaoDasPortas(walls), oQueElaPisa(map, ficha), pisoDe(ficha), { x: ficha.x, y: ficha.y }, objeto, carimbo, escondidos.abismo)
 }
 

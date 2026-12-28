@@ -48,7 +48,7 @@ describe('prédio no arquivo do mapa', () => {
       regions: [
         sala('r-alta', { roof: true, predio: { andares: 99, jeito: 'torre' } }),
         sala('r-inventada', { roof: true, predio: { andares: 2, jeito: 'castelo' } }),
-        sala('r-boa', { roof: true, predio: { andares: 2, jeito: 'sobrado', material: 'vidro', corDaParede: 'azul', alturaDoAndar: 'altissima' } }),
+        sala('r-boa', { roof: true, predio: { andares: 2, jeito: 'sobrado', material: 'gelo', corDaParede: 'azul', alturaDoAndar: 'altissima' } }),
       ],
       predios: { sombra: 'muita', veu: { ligado: true, valor: 500 }, janelas: { ligado: false, valor: 60 } },
     }

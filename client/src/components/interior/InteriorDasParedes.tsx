@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useMapStore } from '../../stores/mapStore'
 import { FichaLembrada } from '../livro/FichaLembrada'
 import { ComodosDaCasa } from './ComodosDaCasa'
 import * as C from './rotulosDosComodos'
@@ -30,7 +31,8 @@ export function InteriorDasParedes({ clique, prefixo }: Props) {
 function Miolo({ casa }: { casa: CasaDeParedes }) {
   const [aberta, setAberta] = useState(false)
   const idDoMotivo = useId()
-  if (aberta) return <ComodosDaCasa lugar={casa.lugar} onFechar={() => setAberta(false)} />
+  const epocaDaCena = useMapStore((s) => s.map.epoca)
+  if (aberta) return <ComodosDaCasa key={epocaDaCena} lugar={casa.lugar} onFechar={() => setAberta(false)} />
   return (
     <div className="lb-interior">
       <p className="lb-comodos__achado">{C.casaDeParedes(casa.comodos)}</p>
