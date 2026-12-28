@@ -14,15 +14,17 @@ import type { TamanhoDaFesta } from '../regras/cassino/maquinas'
  * que a mesa juntou, a conta de giros e "levou o prêmio grande" só aparecem no painel quando os rolos dela já pararam. Com a VISÃO DE JOGADOR aberta vale o da ponte de teste, como nos jogos de mesa.
  */
 
-let ponteDaSala: () => Pick<HostBridge, 'chamarParaOCassino'> | null = () => null
+type PonteDoCassino = Pick<HostBridge, 'chamarParaOCassino' | 'comandoNoBingo'>
+
+let ponteDaSala: () => PonteDoCassino | null = () => null
 
 /** O App liga a ponte uma vez: a de teste com a Visão de jogador aberta, senão a da sala. */
-export function ligarSalaAoCassino(fonte: (() => Pick<HostBridge, 'chamarParaOCassino'> | null) | null): void {
+export function ligarSalaAoCassino(fonte: (() => PonteDoCassino | null) | null): void {
   ponteDaSala = fonte ?? (() => null)
 }
 
 /** Lida na hora de cada comando: a sala pode ter fechado. */
-export const ponteDoCassino = (): Pick<HostBridge, 'chamarParaOCassino'> | null => ponteDaSala()
+export const ponteDoCassino = (): PonteDoCassino | null => ponteDaSala()
 
 export type FestaNoMapaDoMestre = FestaNoMapaDoCassino & { id: number }
 

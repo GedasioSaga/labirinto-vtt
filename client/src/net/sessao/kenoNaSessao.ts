@@ -8,14 +8,15 @@ import { sortearBolas, VEZES_DA_DOURADA } from '../../regras/cassino/keno/sortei
 import { tamanhoDaFesta, type TamanhoDaFesta } from '../../regras/cassino/maquinas'
 import type { CarriedItem, Token } from '../../types/map'
 import type { CassinoDaCena } from '../../types/mapa/cassino'
-import { contaNaTela, type FestaDoCassino, type SaidaDoCassino } from '../cassinoNoHost'
-import type { CartelaNaMesa, RodadaFechada, SaidaDoKeno } from '../kenoNoHost'
-import type { CassinoMotivoDaRecusa, CassinoVoltarMessage } from '../protocoloDoCassino'
+import { contaNaTela } from '../cassinoNoHost'
+import type { RodadaFechada, SaidaDoKeno } from '../kenoNoHost'
+import type { CassinoMotivoDaRecusa } from '../protocoloDoCassino'
 import type { KenoPlayerMessage, MinhaNoSorteio } from '../protocoloDoKeno'
 import { fichaNoPino, type FichaNoPino } from './fichaNoPino'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
-import { toWorld, type HostMapSource, type HostScene, type HostWorld } from './mundoDaSessao'
+import { toWorld, type HostMapSource, type HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
+import { aMaiorFesta, conferirCartelas, type PeloCassino } from './rodadaNaSessao'
 import type { AppliedItems } from './tiposDosPedidos'
 
 // O KENO NA SESSÃO: a cartela que chega, e a rodada que fecha. O relógio e a mesa são do `kenoNoHost`; aqui se confere o mundo,
@@ -30,38 +31,14 @@ export interface SessaoDoKeno {
   passoDoKeno(source: HostMapSource): HostResult
 }
 
-/** O que o cassino faz por ele: a mesa reaberta, quem vê a festa e quem está aceso no mapa. */
-interface PeloCassino {
-  daMesaDeAntes(clientId: string, playerId: string, msg: Pick<CassinoVoltarMessage, 'sessao' | 'vez' | 'pinId' | 'tokenId'>, world: HostWorld): HostResult
-  festaParaQuemVe(festa: FestaDoCassino, quemJoga: ReadonlySet<string>, scene: HostScene, world: HostWorld): SaidaDoCassino[]
-  verQuemEstaAceso(): Pick<HostResult, 'acesasMudaram'>
-}
-
 export interface KenoNaSessao {
   handle(clientId: string, msg: KenoPlayerMessage, world: HostWorld): HostResult
   mesasQueMudaram(): SaidaDoKeno[]
   metodos: SessaoDoKeno
 }
 
-/** A cartela que passou na conferência do fechamento, com a ficha dela de agora. */
-interface NaRodada {
-  cartela: CartelaNaMesa
-  token: Token
-  scene: HostScene
-  minigame: MinigameCassino
-}
-
-/** Da menor à maior: a festa do mapa é uma só, do maior prêmio da rodada. */
-const TAMANHOS: readonly TamanhoDaFesta[] = ['nada', 'devolveu', 'pequeno', 'bom', 'otimo', 'grande']
-
-/** Por que esta cartela não se paga com estas fichas; `null` = vale. */
-function porQueNaoVale({ valor }: Pick<CartelaDoKeno, 'valor'>, { apostaMinima }: MinigameCassino, cassino: CassinoDaCena | undefined, token: Token): 'aposta' | 'fichas' | null {
-  if (!MULTIPLOS_DA_APOSTA.some((vezes) => vezes * apostaMinima === valor)) return 'aposta'
-  return saldoDaConta(cassino, contaDaFicha(cassino, token)) < valor ? 'fichas' : null
-}
-
 export function criarKenoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, festaParaQuemVe, verQuemEstaAceso }: PeloCassino): KenoNaSessao {
-  const { byClient, statusOf, cassinoNoHost, kenoNoHost, autoriaDosItens, backgroundSceneId, reply, randomId } = ctx
+  const { byClient, statusOf, cassinoNoHost, kenoNoHost, bingoNoHost, autoriaDosItens, backgroundSceneId, reply, randomId } = ctx
   const mesasQueMudaram = () => kenoNoHost.mesasQueMudaram()
 
   /** A mesma ficha que abriu o painel, encostada agora numa peça que ainda é um keno. */
@@ -70,30 +47,15 @@ export function criarKenoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, fe
     return typeof achada !== 'string' && achada.minigame.peca !== 'keno' ? 'sumiu' : achada
   }
 
-  /** Cada cartela conferida de novo: a pausa, a batalha, a distância, a aposta e as fichas podem ter mudado desde o Confirmar. */
-  const conferir = ({ mapId, cartelas }: RodadaFechada, world: HostWorld): { jogam: NaRodada[]; recusas: SaidaDoCassino[] } => {
-    const jogam: NaRodada[] = []
-    const recusas: SaidaDoCassino[] = []
-    /** Já sem o que cada cartela de cima apostou: duas telas com o mesmo personagem não gastam a mesma ficha. */
-    let gasto: CassinoDaCena | undefined
-    for (const cartela of cartelas) {
-      const achada = noPainel(cartela.playerId, cartela, world)
-      const naCena = typeof achada !== 'string' && achada.scene.map.id !== mapId ? 'sumiu' : achada
-      const motivo = typeof naCena === 'string' ? naCena : porQueNaoVale(cartela, naCena.minigame, gasto ?? naCena.scene.map.cassino, naCena.token)
-      if (motivo !== null || typeof naCena === 'string') {
-        recusas.push(...cassinoNoHost.recusar(cartela.playerId, motivo ?? 'indisponivel'))
-        continue
-      }
-      const cassino = gasto ?? naCena.scene.map.cassino
-      const conta = contaDaFicha(cassino, naCena.token)
-      gasto = cassinoComConta(cassino, contaComSaldo(cassino, conta, saldoDaConta(cassino, conta) - cartela.valor))
-      jogam.push({ cartela, ...naCena })
-    }
-    return { jogam, recusas }
+  const porQueNaoVale = ({ valor }: Pick<CartelaDoKeno, 'valor'>, { apostaMinima }: MinigameCassino, cassino: CassinoDaCena | undefined, token: Token): CassinoMotivoDaRecusa | null => {
+    if (!MULTIPLOS_DA_APOSTA.some((vezes) => vezes * apostaMinima === valor)) return 'aposta'
+    const conta = contaDaFicha(cassino, token)
+    if (bingoNoHost.presaEm(conta.de) !== null) return 'rodada'
+    return saldoDaConta(cassino, conta) < valor ? 'fichas' : null
   }
 
   const fecharRodada = (fechada: RodadaFechada, world: HostWorld): HostResult => {
-    const { jogam, recusas } = conferir(fechada, world)
+    const { jogam, recusas } = conferirCartelas({ ...fechada, noPainel, porQueNaoVale, custo: ({ valor }) => valor, recusar: cassinoNoHost.recusar }, world)
     const [primeira] = jogam
     if (primeira === undefined) {
       kenoNoHost.anular(fechada)
@@ -131,9 +93,9 @@ export function criarKenoNaSessao(ctx: ContextoDosMinijogos, { daMesaDeAntes, fe
     const de = new Map(pagas.map(({ playerId, token, minha }) => [playerId, { minha, conta: contaNaTela({ cassino, token }) }]))
     kenoNoHost.sortear(fechada, { bolas, dourada, de })
     const desfazer = pagas.map(({ playerId, token, tamanho, ms }) => cassinoNoHost.assentar(playerId, { conta: contaNaTela({ cassino, token }), tamanho, ms }))
-    const melhor = pagas.reduce((a, b) => (TAMANHOS.indexOf(b.tamanho) > TAMANHOS.indexOf(a.tamanho) ? b : a))
+    const melhor = aMaiorFesta(pagas)
     const { festa } = cassinoNoHost.festaDaPeca(primeira.cartela.propId, minigame, melhor.tamanho, melhor.ms)
-    const naMesa = new Set(cassinoNoHost.noKeno().flatMap((lugar) => (lugar.mapId === fechada.mapId && lugar.pinId === fechada.pinId ? [lugar.playerId] : [])))
+    const naMesa = new Set(cassinoNoHost.naRodada('keno').flatMap((lugar) => (lugar.mapId === fechada.mapId && lugar.pinId === fechada.pinId ? [lugar.playerId] : [])))
     const contas = new Set(noAr.map((puxada) => puxada.de))
     const levaram = pagas.filter(({ minha }) => minha.levouOPremio === true)
     const applyItems: AppliedItems = {

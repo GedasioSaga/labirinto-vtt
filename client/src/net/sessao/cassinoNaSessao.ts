@@ -1,15 +1,20 @@
 import { carriedItemsOf } from '../../lib/items'
 import { pinoDeMinigameDoMapa } from '../../lib/desafios'
+import { contaDaFicha } from '../../regras/cassino/fichas'
 import type { MapData } from '../../types/map'
+import type { SaidaDoBingo } from '../bingoNoHost'
 import { contaNaTela, type CassinoAoVivo, type FestaDoCassino, type PecaAberta, type PecaNaHora, type SaidaDoCassino } from '../cassinoNoHost'
 import type { SaidaDoKeno } from '../kenoNoHost'
 import type { CassinoMotivoDaRecusa, CassinoPlayerMessage, CassinoVoltarMessage } from '../protocoloDoCassino'
+import type { BingoPlayerMessage } from '../protocoloDoBingo'
 import type { KenoPlayerMessage } from '../protocoloDoKeno'
+import { criarBingoNaSessao } from './bingoNaSessao'
 import { fichaNoPino, type FichaNoPino } from './fichaNoPino'
-import { criarKenoNaSessao, type SessaoDoKeno } from './kenoNaSessao'
+import { criarKenoNaSessao } from './kenoNaSessao'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
+import type { SessaoDasRodadas } from './rodadaNaSessao'
 import { inAnyRing } from './utilidadesDaSessao'
 
 // O CASSINO NA SESSÃO: quem pede, se alcança a peça e o que muda no mapa. A peça aberta de cada um, a puxada e a conta são do
@@ -22,16 +27,18 @@ export type CassinoConviteResultado = { ok: true; chamadas: number } | { ok: fal
 /** A festa no mapa do mestre; `sceneId` só na cena de fundo. */
 export type FestaNoMapaDoCassino = FestaDoCassino & { sceneId?: string }
 
-/** O que sai para ela sem ela pedir: a peça, a conta e, no painel de keno, a rodada. */
-type SaidaDaPeca = SaidaDoCassino | SaidaDoKeno
+/** O que sai para ela sem ela pedir: a peça, a conta e, no keno e no bingo, a rodada. */
+type SaidaDaPeca = SaidaDoCassino | SaidaDoKeno | SaidaDoBingo
 
 export interface CassinoNaSessao {
   handle(clientId: string, msg: CassinoPlayerMessage, world: HostWorld): HostResult
   /** A cartela do painel de keno (`kenoNaSessao.ts`). */
   handleKeno(clientId: string, msg: KenoPlayerMessage, world: HostWorld): HostResult
-  /** O relógio das rodadas, que mora na ponte. */
-  metodosDoKeno: SessaoDoKeno
-  /** Quem está em cada peça, com a cartela e as bolas do keno: só do mestre. */
+  /** As cartelas e o grito do globo de bingo (`bingoNaSessao.ts`). */
+  handleBingo(clientId: string, msg: BingoPlayerMessage, world: HostWorld): HostResult
+  /** O relógio das rodadas, que mora na ponte, e os botões do mestre no bingo. */
+  metodosDasRodadas: SessaoDasRodadas
+  /** Quem está em cada peça, com a cartela e as bolas do keno e a mesa do bingo: só do mestre. */
   aoVivo(): CassinoAoVivo[]
   /** "Chamar" do painel do mestre: a peça abre como convite na tela de cada uma que está na cena dela. */
   /** Chama todos os que estão jogando na cena da peça; cada um escolhe se entra. */
@@ -55,7 +62,7 @@ const pecaNaHora = ({ scene, token, minigame }: FichaNoPino<'cassino'>): PecaNaH
 })
 
 export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao {
-  const { byClient, players, cassinoNoHost, kenoNoHost, autoriaDosItens, ownership, statusOf, sceneFor, memoryFor, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
+  const { byClient, players, cassinoNoHost, kenoNoHost, bingoNoHost, autoriaDosItens, ownership, statusOf, sceneFor, memoryFor, backgroundSceneId, reply, telaDoJogador, avancarViewEpoch } = ctx
   let acesasAntes = ''
 
   const verQuemEstaAceso = (): Pick<HostResult, 'acesasMudaram'> => {
@@ -110,10 +117,19 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
   }
 
   const keno = criarKenoNaSessao(ctx, { daMesaDeAntes, festaParaQuemVe, verQuemEstaAceso })
-  /** Sentar, levantar, trocar de peça e voltar mexem na mesa do keno: quem está nela ouve atrás da resposta. */
-  const comAsMesas = (result: HostResult): HostResult =>
+  const bingo = criarBingoNaSessao(ctx, { daMesaDeAntes, festaParaQuemVe, verQuemEstaAceso })
+  /** Sentar, levantar, trocar de peça e voltar mexem na mesa do keno e na do bingo: quem está nela ouve atrás da resposta. */
+  const mesasQueMudaram = (world: HostWorld) => [...keno.mesasQueMudaram(), ...bingo.mesasQueMudaram(world)]
+  const comAsMesas = (result: HostResult, world: HostWorld): HostResult =>
     // Com ficha a gravar o recado das mesas espera: o mapa ainda pode recusar, e o que sai junto se perderia.
-    result.applyItems === undefined ? { ...result, outbound: [...result.outbound, ...keno.mesasQueMudaram()] } : result
+    result.applyItems === undefined ? { ...result, outbound: [...result.outbound, ...mesasQueMudaram(world)] } : result
+
+  /** O globo em que as fichas deste personagem estão presas. A rodada do bingo só cobra no fim: até lá ele não gasta em mais nada. */
+  const presaEm = ({ scene, token }: FichaNoPino<'cassino'>) => bingoNoHost.presaEm(contaDaFicha(scene.map.cassino, token).de)
+  const presaEmOutra = (achada: FichaNoPino<'cassino'>, pinId: string): boolean => {
+    const presa = presaEm(achada)
+    return presa !== null && (presa.pinId !== pinId || presa.mapId !== achada.scene.map.id)
+  }
 
   const aoPedido: CassinoNaSessao['handle'] = (clientId, msg, world) => {
     const playerId = byClient.get(clientId)
@@ -127,6 +143,7 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
     if (msg.type === 'cassino.pedir') {
       const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: msg.pinId }, world)
       if (typeof achada === 'string') return recusar(achada)
+      if (presaEmOutra(achada, msg.pinId)) return recusar('rodada')
       return { outbound: cassinoNoHost.abrir(playerId, msg.pinId, objetoDaPeca(achada.scene.map, msg.pinId), pecaNaHora(achada), false), ...verQuemEstaAceso() }
     }
     const aberta = cassinoNoHost.abertaDe(playerId, msg.sessao)
@@ -139,6 +156,7 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
     // A mesma ficha que abriu: a conta e a bolsa não trocam de dona no meio.
     const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId: aberta.pinId, tokenId: aberta.tokenId, deLonge: aberta.chamada }, world)
     if (typeof achada === 'string') return { outbound: cassinoNoHost.recusar(playerId, achada) }
+    if (presaEm(achada) !== null) return { outbound: cassinoNoHost.recusar(playerId, 'rodada') }
     const { outbound, mudanca, bolsa, mochila, festa, seNaoGravar } = cassinoNoHost.gesto(playerId, msg, pecaNaHora(achada))
     if (mudanca === undefined) return { outbound }
     return {
@@ -157,14 +175,17 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
   }
 
   return {
-    handle: (clientId, msg, world) => comAsMesas(aoPedido(clientId, msg, world)),
+    handle: (clientId, msg, world) => comAsMesas(aoPedido(clientId, msg, world), world),
     handleKeno: keno.handle,
-    metodosDoKeno: keno.metodos,
+    handleBingo: bingo.handle,
+    metodosDasRodadas: { ...keno.metodos, ...bingo.metodos },
     aoVivo: () =>
-      cassinoNoHost.aoVivo().map((mesa) => {
-        const naRodada = kenoNoHost.aoVivo(mesa)
-        return naRodada === null ? mesa : { ...mesa, keno: naRodada }
-      }),
+      bingo.aoVivo(
+        cassinoNoHost.aoVivo().map((mesa) => {
+          const naRodada = kenoNoHost.aoVivo(mesa)
+          return naRodada === null ? mesa : { ...mesa, keno: naRodada }
+        }),
+      ),
 
     convidar(pinId, world) {
       const outbound: SaidaDoCassino[] = []
@@ -172,17 +193,17 @@ export function criarCassinoNaSessao(ctx: ContextoDosMinijogos): CassinoNaSessao
       for (const [playerId, { clientId }] of players) {
         if (statusOf(playerId) !== 'playing' || clientId == null) continue
         const achada = fichaNoPino(ctx, 'cassino', { playerId, pinId, deLonge: true }, world)
-        if (typeof achada === 'string') continue
+        if (typeof achada === 'string' || presaEmOutra(achada, pinId)) continue
         peca = true
         // Quem já está nesta peça não é chamada de novo: a tela dela não pisca nem perde a puxada.
         if (cassinoNoHost.aoVivo().some((mesa) => mesa.playerId === playerId && mesa.mapId === achada.scene.map.id && mesa.pinId === pinId && mesa.status === 'jogando')) continue
         outbound.push(...cassinoNoHost.abrir(playerId, pinId, objetoDaPeca(achada.scene.map, pinId), pecaNaHora(achada), true))
       }
-      return { outbound: [...outbound, ...keno.mesasQueMudaram()], ...verQuemEstaAceso(), convite: outbound.length > 0 ? { ok: true, chamadas: outbound.length } : { ok: false, motivo: peca ? 'ninguem' : 'pino' } }
+      return { outbound: [...outbound, ...mesasQueMudaram(world)], ...verQuemEstaAceso(), convite: outbound.length > 0 ? { ok: true, chamadas: outbound.length } : { ok: false, motivo: peca ? 'ninguem' : 'pino' } }
     },
 
-    entrou: (playerId, world) => [...cassinoNoHost.entrou(playerId, pecaDe(world)), ...keno.mesasQueMudaram()],
-    contasQueMudaram: (world) => [...cassinoNoHost.contasQueMudaram(pecaDe(world)), ...keno.mesasQueMudaram()],
+    entrou: (playerId, world) => [...cassinoNoHost.entrou(playerId, pecaDe(world)), ...mesasQueMudaram(world)],
+    contasQueMudaram: (world) => [...cassinoNoHost.contasQueMudaram(pecaDe(world)), ...mesasQueMudaram(world)],
     verQuemEstaAceso,
   }
 }
