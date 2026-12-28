@@ -1,4 +1,5 @@
 import type { MapData } from '../../types/map'
+import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
 import { JANELA_DO_PASSO_MS } from '../../regras/vida/passo'
 import type { AndarDoJogador } from './olhosNaCena'
 
@@ -26,6 +27,7 @@ export function esquecerOCaminho(caminho: CaminhoDosJogadores): void {
  * O andar de cada ficha de jogador desta cena neste tique (e anota a posição em `caminho` para o próximo). O anel do
  * passo conta também o arrasto que ainda vai andar (`casasQueContam`, `regras/vida/passo.ts`); aqui essa falta é 0:
  * no app a ficha cai inteira no destino de cada `token.move`, então as casas andadas já levam o arrasto todo.
+ * No túnel quem anda é o trem: a posição é anotada, e o passo não conta.
  */
 export function andarDosJogadores(caminho: CaminhoDosJogadores, sceneId: string, map: MapData, jogadores: ReadonlySet<string>, agora: number): Map<string, AndarDoJogador> {
   const { ultimaPosicao, andanca } = caminho
@@ -34,7 +36,7 @@ export function andarDosJogadores(caminho: CaminhoDosJogadores, sceneId: string,
   for (const t of map.tokens) {
     if (!jogadores.has(t.id)) continue
     const antes = ultimaPosicao.get(t.id)
-    const andouCasas = antes === undefined || antes.sceneId !== sceneId ? 0 : Math.hypot(t.x - antes.x, t.y - antes.y) / map.grid
+    const andouCasas = antes === undefined || antes.sceneId !== sceneId || tunelDaFicha(map, t) !== undefined ? 0 : Math.hypot(t.x - antes.x, t.y - antes.y) / map.grid
     ultimaPosicao.set(t.id, { sceneId, x: t.x, y: t.y })
     const lista = (andanca.get(t.id) ?? []).filter((p) => agora - p.t < JANELA_DO_PASSO_MS)
     if (andouCasas > 0) lista.push({ t: agora, casas: andouCasas })

@@ -45,6 +45,9 @@ export function lugarNoMapa(carro: Pick<Carro, 'x' | 'y' | 'ang'>, { frente, lad
 export const tunelDaFicha = ({ trens }: Pick<MapData, 'trens'>, { noTunel }: Pick<Token, 'noTunel'>): string | undefined =>
   noTunel !== undefined && trens?.some((t) => t.id === noTunel) === true ? noTunel : undefined
 
+/** Há morro entre as duas fichas: uma vai no trem por dentro do túnel e a outra não vai com ela. */
+export const separadasPeloMorro = (map: Pick<MapData, 'trens'>, a: Pick<Token, 'noTunel'>, b: Pick<Token, 'noTunel'>): boolean => tunelDaFicha(map, a) !== tunelDaFicha(map, b)
+
 /** Quem vai dentro do túnel enxerga até aqui, em casas. */
 const VISAO_NO_TUNEL = 3
 

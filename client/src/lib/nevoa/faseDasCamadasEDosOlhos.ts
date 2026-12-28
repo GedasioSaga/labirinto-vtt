@@ -62,9 +62,11 @@ export function faseDasCamadasEDosOlhos(ctx: {
   const loanOf = (tokenId: string): TokenContract | undefined => (owned.has(tokenId) ? loans?.get(tokenId) : undefined)
   // TREM NO TÚNEL (`Token.noTunel`): quem vai dentro do morro só está no recorte dela mesma e de quem vai no mesmo trem.
   const doMeuTunel = new Set(map.tokens.flatMap((t) => (owned.has(t.id) ? (tunelDaFicha(map, t) ?? []) : [])))
+  // Com todos os olhos lá dentro, quem está em pé no morro também não: há pedra entre um e outro.
+  const soOTunel = doMeuTunel.size > 0 && map.tokens.every((t) => !owned.has(t.id) || t.hidden || tunelDaFicha(map, t) !== undefined)
   const layerTokens = naCamadaDoJogador('ficha', map.tokens).filter((t) => {
     const tunel = tunelDaFicha(map, t)
-    return tunel === undefined || owned.has(t.id) || doMeuTunel.has(tunel)
+    return owned.has(t.id) || (tunel === undefined ? !soOTunel : doMeuTunel.has(tunel))
   })
   /** As Salas da camada que os jogadores veem (a camada escolhida de cada uma, ou Salas). */
   const regioesNaCamada = naCamadaDoJogador('regiao', map.regions)
