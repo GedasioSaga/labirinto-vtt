@@ -2,7 +2,7 @@
 import type { Rgb } from '../../../ruido'
 import { GRAFITE } from '../apoioDaDelegacia'
 import { ACO, BRANCO_GELO, comObra, embalagem, entre, naRepeticao, PRETO_DE_PLASTICO, tinta } from '../apoioDaLoja'
-import { ALTO_DO_BALCAO, comRegistradora, porMaquininha, porRegistradora } from '../balcaoComCaixa'
+import { ALTO_DO_BALCAO, comRegistradora, PEGADA_DO_BALCAO, porBancadaDaLoja, porMaquininha, porRegistradora } from '../balcaoComCaixa'
 import { G } from '../contexto'
 import { caixa, capsula, elipse, elipseGirada } from '../formas'
 import type { VersoesDesenhadas } from '.'
@@ -43,5 +43,11 @@ export const versoesDoBalcaoComCaixa = {
     o.bloco(elipse(26, -b + 9, 2.4, 2.4), 0, Z + 4, PRETO_DE_PLASTICO, 24)
     porRegistradora(o.em(26, -b + 9.8), Z + 2)
     porMaquininha(o.em(38, 13, 0.1), Z + 0.6)
+  }),
+  // A registradora e a maquininha juntas numa ponta, sem os doces: mais de metade do tampo fica para o que se põe por cima.
+  tampoLivre: (c, cena) => comObra(c, cena, PEGADA_DO_BALCAO, (o, a, b) => {
+    porBancadaDaLoja(o, c, a, b)
+    porRegistradora(o.em(-a + 17, 1.4), ALTO_DO_BALCAO)
+    porMaquininha(o.em(-a + 38, 5, 0.12), ALTO_DO_BALCAO)
   }),
 } as const satisfies VersoesDesenhadas

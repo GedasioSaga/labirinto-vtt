@@ -3,8 +3,8 @@
  * de cartão e o mostruário de doces. As teclas ficam ao norte, do lado de quem atende; o visor, ao sul, para quem paga.
  *
  * Como lê de longe: o tampo comprido com a máquina escura de teclas claras e o visor verde. Estica no comprimento: a registradora
- * fica do tamanho dela e sobra tampo. Material: `tampo`. A gaveta aberta e o caixa de mercado, com a esteira, moram em
- * `versoes/balcaoComCaixaVersoes.ts`.
+ * fica do tamanho dela e sobra tampo. Material: `tampo`. A gaveta aberta, o caixa de mercado, com a esteira, e o de tampo livre
+ * moram em `versoes/balcaoComCaixaVersoes.ts`.
  */
 import type { Rgb } from '../../ruido'
 import { GRAFITE } from './apoioDaDelegacia'

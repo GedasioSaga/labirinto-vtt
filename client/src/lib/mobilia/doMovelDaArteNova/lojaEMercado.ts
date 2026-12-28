@@ -22,7 +22,7 @@ export const FICHAS_DA_LOJA_E_MERCADO: Readonly<Record<IdDaLojaEMercado, MovelDa
     tamanho: { largura: 2, altura: 0.6 },
     alturaDaSombra: 0.6,
     palavras: ['balcão', 'caixa', 'registradora', 'caixa registradora', 'dinheiro', 'gaveta', 'roubo', 'esteira', 'supermercado', 'mercado', 'loja', 'atendente'],
-    versoes: [{ id: 'registradora', nome: 'Registradora' }, { id: 'gavetaAberta', nome: 'Gaveta aberta' }, { id: 'comEsteira', nome: 'Com esteira', tamanho: { largura: 2.4, altura: 1 } }],
+    versoes: [{ id: 'registradora', nome: 'Registradora' }, { id: 'gavetaAberta', nome: 'Gaveta aberta' }, { id: 'comEsteira', nome: 'Com esteira', tamanho: { largura: 2.4, altura: 1 } }, { id: 'tampoLivre', nome: 'Tampo livre' }],
     riscos: [linha(-0.98, -0.9, 0.98, -0.9, 0.98, 0.9, -0.98, 0.9, -0.98, -0.9), linha(-0.3, -0.7, 0.3, -0.7, 0.3, 0.6, -0.3, 0.6, -0.3, -0.7), linha(-0.2, -0.5, 0.2, -0.5), linha(-0.3, 0, 0.3, 0), linha(-0.12, 0, -0.12, 0.6), linha(0.1, 0, 0.1, 0.6)],
   },
   freezerHorizontal: {

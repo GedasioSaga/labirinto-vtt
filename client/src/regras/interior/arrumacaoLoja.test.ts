@@ -746,7 +746,9 @@ const CAIXA_DA_PORTA = 2
  * escritas antes do código): por cima do balcão de madeira ou da tábua de janela.
  */
 const DE_CIMA_DO_BALCAO: readonly string[] = ['balancaDeMostrador', 'fatiador', 'varaDePendurar']
-const BALCOES_DE_CIMA: ReadonlySet<string> = new Set(['balcao', 'tabuaDeJanela'])
+const BALCOES_DE_CIMA: ReadonlySet<string> = new Set(['balcao', 'balcaoComCaixa', 'tabuaDeJanela'])
+/** No balcão com caixa, a registradora e a maquininha vão até aqui (casas, do meio dele): o par fica no tampo livre. */
+const FIM_DA_REGISTRADORA = -0.22
 /** L-21: o fatiador a até isto (casas, beira a beira) da balança. */
 const FATIADOR_DA_BALANCA = 0.1
 /** L-20 a L-22: cada um em pelo menos esta fração das lojas da regra (PALPITE). */
@@ -804,6 +806,7 @@ function conferirOsDeCima(caso: Caso, c: ContasDeCima, anota: (texto: string) =>
       }
       const meia = { x: balcao.largura / GRADE_DE_PROVA / 2, y: balcao.altura / GRADE_DE_PROVA / 2 }
       if (!cantos(p).every((q) => { const l = noQuadroDoBalcao(balcao, q); return Math.abs(l.x) <= meia.x + EPS && Math.abs(l.y) <= meia.y + EPS })) c.foraDoTampo += 1
+      if (balcao.tipo === 'balcaoComCaixa' && (balcao.versao !== 'tampoLivre' || !cantos(p).every((q) => noQuadroDoBalcao(balcao, q).x >= FIM_DA_REGISTRADORA))) c.foraDoTampo += 1
       if (!giroIgual(p.giro, balcao.giro + (tipo === 'fatiador' ? GIRO_DO_FATIADOR : 0))) c.giroErrado += 1
       if (tipo === 'fatiador') {
         const balanca = pecas.find((b) => b.tipo === 'balancaDeMostrador')
