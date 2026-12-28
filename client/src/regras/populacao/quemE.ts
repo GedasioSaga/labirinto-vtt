@@ -16,17 +16,27 @@ import { zonaDasCasas } from './zonaDasCasas'
 export { zonaDasCasas }
 /** Quantos números a zona das casas tem: folga para a cena cheia, sem repetir gente. */
 export const MORADORES_DAS_CASAS = 400
-/** A semente dos nomes enquanto a campanha não tem cidade; a que nasce da primeira conversa usa a mesma, e ninguém muda de nome. */
-export const SEMENTE_SEM_CIDADE = 'casas'
 
 /** A época dos nomes numa cena sem cidade: a dela. A cidade que nasce da primeira conversa ganha a mesma, e ninguém muda de nome. */
 export const epocaSemCidade = ({ epoca }: Pick<MapData, 'epoca'>): Epoca => epoca ?? 'medieval'
 
-/** A cidade desta cena: a que a lista, senão a primeira da campanha; `null` = a campanha não tem nenhuma. */
-export function cidadeDaCena(populacao: PopulacaoDaCampanha | undefined, sceneId: string, mapaId: string): Cidade | null {
+/** A semente dos nomes numa cena sem cidade, uma por época; a cidade que nasce da primeira conversa usa a mesma, e ninguém muda de nome. */
+export const sementeSemCidade = (epoca: Epoca): string => (epoca === 'medieval' ? 'casas' : `casas-${epoca}`)
+
+/**
+ * A cidade serve a uma cena que ela não lista? A que o mestre fez (ou mudou de época), a qualquer uma. A que nasceu sozinha de uma
+ * conversa, só às da época dela e às pintadas com uma zona dela: senão falar com alguém na cena moderna trocava os nomes da vila inteira.
+ */
+export function serveACena({ semente, epoca, zonas }: Cidade, map: Pick<MapData, 'epoca' | 'gente'>): boolean {
+  if (epoca === epocaSemCidade(map) || semente !== sementeSemCidade(epoca)) return true
+  return (map.gente ?? []).some((area) => zonas.some((z) => z.id === area.zona))
+}
+
+/** A cidade desta cena: a que a lista, senão a primeira que serve a ela; `null` = nenhuma, e a primeira conversa cria uma. */
+export function cidadeDaCena(populacao: PopulacaoDaCampanha | undefined, sceneId: string, map: Pick<MapData, 'id' | 'epoca' | 'gente'>): Cidade | null {
   const cidades = populacao?.cidades ?? []
-  const zona = zonaDasCasas(mapaId)
-  return cidades.find((c) => c.zonas.some((z) => z.id === zona)) ?? cidades.find((c) => c.cenas.includes(sceneId)) ?? cidades[0] ?? null
+  const zona = zonaDasCasas(map.id)
+  return cidades.find((c) => c.zonas.some((z) => z.id === zona)) ?? cidades.find((c) => c.cenas.includes(sceneId)) ?? cidades.find((c) => serveACena(c, map)) ?? null
 }
 
 /** A cidade e a zona de quem já é ficha (`Token.censo`); `null` = uma das duas saiu da campanha, e não há mais quem lembre. */
@@ -63,7 +73,7 @@ export interface CensoDasCasas {
 
 /** Os números de todos os moradores da cena. Dois que cairiam no mesmo número: o segundo pega o próximo livre. */
 export function censoDasCasas(map: MapData, sceneId: string, populacao: PopulacaoDaCampanha | undefined): CensoDasCasas {
-  const cidade = cidadeDaCena(populacao, sceneId, map.id)
+  const cidade = cidadeDaCena(populacao, sceneId, map)
   const zona = cidade?.zonas.find((z) => z.id === zonaDasCasas(map.id)) ?? zonaDasCasasNova(map)
   // Quem já virou ficha continua com o número dele: ninguém mais o usa.
   const usados = new Set(map.tokens.flatMap((t) => (t.censo?.zona === zona.id ? [t.censo.n] : [])))
@@ -84,6 +94,6 @@ export function censoDasCasas(map: MapData, sceneId: string, populacao: Populaca
 export function pessoaDaCasa(censo: CensoDasCasas, morador: Morador): PessoaDoCenso | null {
   const n = censo.numeros.get(chaveDoMorador(morador))
   if (n === undefined) return null
-  const cidade: CidadeDoCenso = censo.cidade ?? { semente: SEMENTE_SEM_CIDADE, epoca: censo.epoca, consultados: [] }
+  const cidade: CidadeDoCenso = censo.cidade ?? { semente: sementeSemCidade(censo.epoca), epoca: censo.epoca, consultados: [] }
   return pessoaDoCenso(cidade, censo.zona, n)
 }

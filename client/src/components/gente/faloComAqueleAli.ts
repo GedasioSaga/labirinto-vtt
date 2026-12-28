@@ -27,7 +27,7 @@ import { chaveDoMorador, temMoradores } from '../../regras/moradia/quemMoraOnde'
 import { lembrancas, moradorDaVaga, type PessoaDoCenso } from '../../regras/populacao/censo'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
 import { OFICIO_NA_LOJA } from '../../regras/populacao/consultaDoMorador'
-import { censoDasCasas, cidadeDaPessoa, SEMENTE_SEM_CIDADE } from '../../regras/populacao/quemE'
+import { censoDasCasas, cidadeDaPessoa, sementeSemCidade } from '../../regras/populacao/quemE'
 import type { MapData } from '../../types/map'
 import type { CensoDaFicha } from '../../types/populacao'
 import { CENSO_CHEIO, NINGUEM_ALI as NINGUEM_DE_NENHUM_JEITO, reencontrou, virouPessoa } from '../populacao/pessoa/rotulosDaPessoa'
@@ -53,7 +53,7 @@ function pessoaDoFigurante(map: MapData, f: Figurante): { pessoa: PessoaDoCenso;
   const daZona = f.morador !== undefined || idDaZona === undefined ? undefined : populacao?.cidades.find((c) => c.zonas.some((z) => z.id === idDaZona))
   const cidade = daZona ?? casas.cidade
   const zona = daZona?.zonas.find((z) => z.id === idDaZona && z.moradores > 0) ?? casas.zona
-  let n = f.morador === undefined ? moradorDaVaga(cidade?.semente ?? SEMENTE_SEM_CIDADE, zona, f.area, f.id) : (casas.numeros.get(chaveDoMorador(f.morador)) ?? 0)
+  let n = f.morador === undefined ? moradorDaVaga(cidade?.semente ?? sementeSemCidade(casas.epoca), zona, f.area, f.id) : (casas.numeros.get(chaveDoMorador(f.morador)) ?? 0)
   // A gente de fundo não toma o número de quem já é ficha nem o de quem mora numa casa.
   if (f.morador === undefined) {
     const usados = new Set([...map.tokens.flatMap((t) => (t.censo?.zona === zona.id ? [t.censo.n] : [])), ...(zona.id === casas.zona.id ? casas.numeros.values() : [])])

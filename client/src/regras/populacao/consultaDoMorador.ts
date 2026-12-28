@@ -2,11 +2,11 @@ import { MORADORES_DA_CIDADE_PADRAO, TETO_DE_CIDADES, TETO_DE_ZONAS_DA_CIDADE, t
 import type { Epoca } from '../../types/mapa/epoca'
 import { consultar, type ConsultaRecusada, type EnderecoDaPessoa, type PessoaDoCenso } from './censo'
 import type { PapelNaLoja } from './loja/pessoas'
-import { SEMENTE_SEM_CIDADE } from './quemE'
+import { sementeSemCidade } from './quemE'
 
 /**
  * "FALO COM AQUELE ALI" NO CENSO (População, fatia 3): a consulta de `censo.ts` com a zona das casas da cena criada na hora, se é a primeira
- * conversa dali, e a cidade também, se a campanha não tem nenhuma. Tudo é um passo só do desfazer da população. Puro.
+ * conversa dali, e a cidade também, se nenhuma da campanha serve à cena. Tudo é um passo só do desfazer da população. Puro.
  */
 export interface ConsultaNaCena {
   /** A cidade da cena (`cidadeDaCena`); `null` = nasce uma. */
@@ -34,7 +34,8 @@ export function consultarNaCena(antes: PopulacaoDaCampanha | undefined, pedido: 
   const populacao = antes ?? { sessao: 1, cidades: [] }
   const achada = populacao.cidades.find((c) => c.id === pedido.cidadeId)
   if (achada === undefined && populacao.cidades.length >= TETO_DE_CIDADES) return { ok: false, motivo: 'teto' }
-  const base: Cidade = achada ?? { ...pedido.nova, semente: SEMENTE_SEM_CIDADE, epoca: pedido.epoca ?? 'medieval', moradores: MORADORES_DA_CIDADE_PADRAO, zonas: [], consultados: [], cenas: pedido.sceneId === '' ? [] : [pedido.sceneId] }
+  const epoca = pedido.epoca ?? 'medieval'
+  const base: Cidade = achada ?? { ...pedido.nova, semente: sementeSemCidade(epoca), epoca, moradores: MORADORES_DA_CIDADE_PADRAO, zonas: [], consultados: [], cenas: pedido.sceneId === '' ? [] : [pedido.sceneId] }
   const temZona = base.zonas.some((z) => z.id === pedido.zona.id)
   if (!temZona && base.zonas.length >= TETO_DE_ZONAS_DA_CIDADE) return { ok: false, motivo: 'teto' }
   const endereco = { zona: pedido.zona.id, n: pedido.n }

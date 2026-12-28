@@ -54,7 +54,7 @@ function EpocaDaCidade({ epoca, onUsar }: { epoca: Epoca | undefined; onUsar: (e
   const cenaId = useAdventureStore((s) => s.activeSceneId)
   const id = useMapStore((s) => s.map.id)
   const gente = useMapStore((s) => s.map.gente)
-  const cidade = cidadeDosEventos(populacao, cenaId ?? id, { id, gente })
+  const cidade = cidadeDosEventos(populacao, cenaId ?? id, { id, gente, epoca })
   if (cidade === null) return null
   const nome = cidade.nome.trim()
   if (epoca !== undefined) {
