@@ -5,10 +5,10 @@ import { arestasDasPortas } from '../../regras/interior/planta/vaoDaPorta'
 import { soCompletaATela } from '../../regras/interior/planta/escolhaDaTela'
 import type { EntradaDaPlanta, PlantaGerada } from '../../regras/interior/planta/gerador'
 import { opcoesDaPlanta } from '../../regras/interior/planta/limitesDaPlanta'
-import { semParedesDoMestre, temParedeDoMestre, temParedePresa } from '../../regras/interior/planta/paredesDoMestre'
+import { temParedeDoMestre, temParedePresa } from '../../regras/interior/planta/paredesDoMestre'
 import { programaDaCasa, type TipoDeCasa, type UsoDoComodo } from '../../regras/interior/planta/programa'
 import { ladoDaPorta, portaPrincipal } from '../../regras/interior/zonas'
-import { casaSemAPlanta } from '../../stores/mapa/plantaNaCasa'
+import { casaPorRefazer, casaSemAPlanta, type JeitoDeRefazer } from '../../stores/mapa/plantaNaCasa'
 import type { MapData, Region } from '../../types/map'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 
@@ -19,8 +19,8 @@ import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
  *
  * AVISO DO P6: as plantas nascem em `gradeDaSala(casaSemAPlanta(map, sala), sala)` com as opções padrão. A store
  * (`stores/mapa/plantaNaCasa.ts`, `comAPlanta`) refaz exatamente essa grade ao pôr a planta; uma grade diferente
- * desencontra os índices das casas sem aviso. Mudou o começo do `comAPlanta`: mude aqui junto. O `refazer` daqui é o
- * `refazerParedes` do pedido da store.
+ * desencontra os índices das casas sem aviso. Mudou o começo do `comAPlanta`: mude aqui junto. O `refazer` daqui são o
+ * `refazerParedes` e o `tirarSoltos` do pedido da store, pela mesma `casaPorRefazer`.
  */
 
 export { temParedeDoMestre }
@@ -68,10 +68,10 @@ export function casaTemPlanta(map: Pick<MapData, 'regions' | 'walls'>, salaId: s
   return salaDe(map, salaId)?.planta !== undefined || map.walls.some((w) => w.planta?.casa === salaId)
 }
 
-/** A grade da casa sem a planta, a porta da rua e a forma; `null` = a sala sumiu ou não vira grade. `refazer` = sem as paredes do dono também. */
-export function casaDaPlanta(map: MapData, salaId: string, fora?: ListasDeFora, refazer = false): CasaDaPlanta | null {
+/** A grade da casa sem a planta, a porta da rua e a forma; `null` = a sala sumiu ou não vira grade. `refazer` = sem as paredes do dono (e sem os móveis soltos) também. */
+export function casaDaPlanta(map: MapData, salaId: string, fora?: ListasDeFora, refazer: JeitoDeRefazer = {}): CasaDaPlanta | null {
   if (salaDe(map, salaId) === undefined) return null
-  const base = casaSemAPlanta(refazer ? semParedesDoMestre(map, salaId) : map, salaId, fora)
+  const base = casaSemAPlanta(casaPorRefazer(map, salaId, refazer, fora).map, salaId, fora)
   const grade = gradeDaSala(base, salaId)
   if (grade === null) return null
   let c0 = Number.POSITIVE_INFINITY
@@ -116,7 +116,7 @@ export function botaoDaPlanta(map: MapData, salaId: string, escolha: EscolhaDaPl
   if (sala === undefined) return { mostra: false }
   const temPlanta = casaTemPlanta(map, salaId)
   const refaz = temParedeDoMestre(map, sala) && sala.planta === undefined
-  const casa = casaDaPlanta(map, salaId, undefined, refaz)
+  const casa = casaDaPlanta(map, salaId, undefined, { refazerParedes: refaz })
   if (casa === null || (!casa.grande && !temPlanta)) return { mostra: false }
   return { mostra: true, temPlanta, motivo: motivoDaCasa(map, sala, casa, escolha, refaz), refaz }
 }

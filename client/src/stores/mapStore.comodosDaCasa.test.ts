@@ -56,10 +56,13 @@ it('um clique mobilia cada cômodo da casa do dono, sem tocar no que é dele, e 
   const palpites = oQueParecem(s().map, comodos, 'medieval')
   const pedidos = comodos.map((comodo, k): PedidoDoComodo => ({ comodo, daCasa: comodos, modeloId: palpites[k].modelo ?? 'deposito', modo: 'somar', vez: 1, janelasLivres: true, opcoes: { epoca: 'medieval', padrao: 'medio' } }))
 
-  const resultados = s().mobiliarComodosAchados(pedidos, 'comodos:1')
-  expect(resultados?.map((r) => r.recusa)).toEqual([undefined, undefined, undefined])
+  const obra = s().abrirObraDosComodos(pedidos)
+  while (obra?.proximo() === true) expect(s().map.props).toEqual([bau])
+  const resultados = obra?.gravar()
+  if (resultados === undefined || typeof resultados === 'string') throw new Error(`a obra não entrou no mapa: ${String(resultados)}`)
+  expect(resultados.map((r) => r.recusa)).toEqual([undefined, undefined, undefined])
   const { map } = s()
-  for (const [k, r] of (resultados ?? []).entries()) {
+  for (const [k, r] of resultados.entries()) {
     const postos = map.props.filter((p) => r.postos.includes(p.id))
     expect(postos.length, comodos[k].id).toBeGreaterThan(2)
     expect(postos.filter((p) => !noPoligono(p, comodos[k].regiao.points, 0.3 * G)), comodos[k].id).toEqual([])

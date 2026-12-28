@@ -19,6 +19,9 @@ export const DICA_FECHADA = 'Esta casa já tem cômodos. Veja o que cada um pare
 const comodos = (n: number): string => (n === 1 ? '1 cômodo' : `${n} cômodos`)
 export const resumoDaCasa = (n: number): string => comodos(n)
 export const casaDeParedes = (n: number): string => `Casa feita só de paredes: ${comodos(n)}.`
+/** O Mobiliar de sempre, na casa com cômodos: é nele que estão os arranjos guardados e os outros pisos do prédio. */
+export const MOBILIAR_COMO_UMA_SO = 'Mobiliar como uma sala só'
+export const DICA_DE_UMA_SO = 'Um modelo só para a casa inteira. Os seus arranjos guardados e “Mobiliar todos os pisos” estão aí.'
 export const SO_COM_A_FERRAMENTA_SALA = 'Trocar a planta: só na casa feita com a ferramenta Sala.'
 
 /** "Cômodo 2 · 4 x 3", com o nome da Sala quando ela tem. */
@@ -34,6 +37,8 @@ function porque(p: PorqueParece): string {
   switch (p.de) {
     case 'nome':
       return `o nome dele é “${p.escrito}”`
+    case 'casa':
+      return `a casa se chama “${p.escrito}”`
     case 'texto':
       return `está escrito “${p.escrito}” dentro`
     case 'movel':
@@ -79,6 +84,7 @@ export const feitos = (n: number, semMovel: number): string => {
   return [cabeca, resto].filter((t) => t !== '').join(' ')
 }
 export const DICA_DO_CTRL_Z = 'Um Ctrl+Z desfaz o que o último clique pôs.'
+export const O_MAPA_MUDOU = 'O mapa mudou enquanto os cômodos eram mobiliados, e nenhum móvel entrou. Clique em Mobiliar de novo.'
 
 export const JA_TEM_MOVEIS = 'A casa já tem móveis'
 export const DICA_DO_MODO = 'Somar guarda tudo o que está lá e põe os móveis em volta. Trocar tira só os móveis soltos de cada cômodo mobiliado.'
@@ -94,10 +100,14 @@ export const SUMIRAM = 'As paredes mudaram e a casa não tem mais cômodo fechad
 export const REFAZER_AS_PAREDES = 'Refazer as suas paredes?'
 export const REFAZER = 'Ver as plantas'
 export const VOLTAR_AS_SUAS_PAREDES = 'Voltar às suas paredes'
-/** A pergunta conta o que sai; quem lê decide antes de ver as plantas. */
-export function textoDoRefazer(m: MudancasNaPlanta): string {
+/** A pergunta conta o que sai; quem lê decide antes de ver as plantas. `soltos`: quantos móveis soltos há na casa. */
+export function textoDoRefazer(m: MudancasNaPlanta, soltos: number): string {
   const portas = m.portas + m.portasSecretas + m.portasTrancadas
   const ligado = portas === 0 ? '' : ` O que estava ligado ${portas === 1 ? 'a essa porta' : 'a essas portas'} (alavanca, chave, fechadura) deixa de valer.`
-  return `Ao escolher uma planta, ${quantasCoisas(m) === 1 ? 'sai' : 'saem'} ${listaDasMudancas(m)} que você pôs dentro da casa.${ligado} Os seus móveis ficam. Nada muda até você clicar numa planta, e um Ctrl+Z traz tudo de volta.`
+  return `Ao escolher uma planta, ${quantasCoisas(m) === 1 ? 'sai' : 'saem'} ${listaDasMudancas(m)} que você pôs dentro da casa.${ligado} Os seus móveis ficam onde estão${soltos === 0 ? '' : ', e alguns podem acabar atravessados nas paredes novas'}. Nada muda até você clicar numa planta, e um Ctrl+Z traz tudo de volta.`
 }
+export const tirarOsSoltos = (n: number): string => (n === 1 ? 'Tirar também o móvel solto' : `Tirar também os móveis soltos (${n} objetos)`)
+export const DICA_DOS_SOLTOS = 'O que você mudou ou ligou a outra coisa fica.'
+/** Com as plantas abertas e as paredes do dono ainda no lugar: o que o clique numa planta leva. */
+export const oQueSaiNoClique = (tiraOsSoltos: boolean): string => (tiraOsSoltos ? 'Ao clicar numa planta, saem as suas paredes de dentro e os móveis soltos.' : 'Ao clicar numa planta, saem as suas paredes de dentro. Os móveis ficam onde estão.')
 const quantasCoisas = (m: MudancasNaPlanta): number => m.paredes + m.portas + m.portasSecretas + m.portasTrancadas

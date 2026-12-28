@@ -15,7 +15,7 @@
 import type { MapData, Region, Wall } from '../../types/map'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { FaltaDoArranjo } from '../../regras/interior/arranjo'
-import { objetosDoComodo, tirarOsSoltos, type CitadoQueFicou, type ListasDeFora } from '../../regras/interior/citados'
+import { objetosDoComodo, tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from '../../regras/interior/citados'
 import { gradeDaSala } from '../../regras/interior/gradeDaSala'
 import { aplicarPlanta, type PedidoDeAplicar, type PlantaAplicada } from '../../regras/interior/planta/aplicarPlanta'
 import { semParedesDoMestre } from '../../regras/interior/planta/paredesDoMestre'
@@ -34,7 +34,12 @@ export interface PedidoDaPlantaNaCasa extends PedidoDeAplicar {
   readonly fora?: ListasDeFora
   /** "Trocar a planta" da casa com as paredes do dono: elas saem no mesmo passo em que a planta entra. */
   readonly refazerParedes?: boolean
+  /** Com `refazerParedes`: os móveis soltos que estão na casa saem junto, pelo filtro do Trocar. Ausente = todos ficam. */
+  readonly tirarSoltos?: boolean
 }
+
+/** O que sai com as paredes do dono para a 1ª planta entrar. Vazio = nada: a planta entra na casa como está. */
+export type JeitoDeRefazer = Pick<PedidoDaPlantaNaCasa, 'refazerParedes' | 'tirarSoltos'>
 
 /** "Outros móveis": a mesma planta, as mesmas paredes, outra vez dos móveis. */
 export interface PedidoDosOutrosMoveis extends PedidoDaPlantaNaCasa {
@@ -228,6 +233,13 @@ export function comOChaoPorComodo<M extends MapData>(map: M, salaId: string, pla
   return chao.length === 0 ? map : { ...map, texturas: [...texturas, ...chao] }
 }
 
+/** A casa que o dono mandou refazer: sem as paredes de dentro dele e, se ele pediu, sem os móveis soltos. A tela e `comAPlanta` partem dela. */
+export function casaPorRefazer<M extends MapData>(map: M, salaId: string, { refazerParedes, tirarSoltos }: JeitoDeRefazer, fora?: ListasDeFora): { readonly map: M; readonly ficaram: readonly CitadoQueFicou[] } {
+  if (refazerParedes !== true) return { map, ficaram: [] }
+  const semParedes = semParedesDoMestre(map, salaId)
+  return tirarSoltos === true ? trocarOsMoveis(semParedes, salaId, fora) : { map: semParedes, ficaram: [] }
+}
+
 /** A casa como a planta a recebe: sem nenhuma parede da planta e sem os móveis dela. A tela gera as plantas nesta. */
 export function casaSemAPlanta<M extends MapData>(map: M, salaId: string, fora?: ListasDeFora): M {
   return semAPlanta(map, salaId, { todas: true, fora }).map
@@ -249,7 +261,8 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
   const sala = salaDaCasa(map, pedido.salaId)
   const vazio = { map, salaId: pedido.salaId, piso: sala === undefined ? 0 : pisoDe(sala), moveis: [], comodos: [], ficaram: [], paredes: [], portas: [] }
   if (sala === undefined) return { ...vazio, recusa: 'sem-sala' }
-  const limpo = semAPlanta(pedido.refazerParedes === true ? semParedesDoMestre(map, sala.id) : map, sala.id, { todas: true, fora: pedido.fora })
+  const refeita = casaPorRefazer(map, sala.id, pedido, pedido.fora)
+  const limpo = semAPlanta(refeita.map, sala.id, { todas: true, fora: pedido.fora })
   const grade = gradeDaSala(limpo.map, sala.id)
   if (grade === null) return { ...vazio, recusa: 'sem-casa' }
   const aplicada = aplicarPlanta(limpo.map, grade, pedido.planta, pedido, novoId)
@@ -270,7 +283,8 @@ export function comAPlanta<M extends MapData>(map: M, pedido: PedidoDaPlantaNaCa
     portas: aplicada.portas,
     moveis: aplicada.moveis.map((p) => p.id),
     comodos: comodosComMoveis(aplicada),
-    ficaram: limpo.ficaram,
+    // O móvel de uma planta de antes que ficou passa pelos dois filtros: entra no aviso uma vez só.
+    ficaram: [...refeita.ficaram, ...limpo.ficaram.filter((f) => !refeita.ficaram.some((r) => r.propId === f.propId))],
   }
 }
 

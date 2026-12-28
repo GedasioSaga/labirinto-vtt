@@ -1,8 +1,8 @@
 import { useDeferredValue, useId, useMemo, useState } from 'react'
-import type { CitadoQueFicou } from '../../regras/interior/citados'
+import { trocarOsMoveis, type CitadoQueFicou } from '../../regras/interior/citados'
 import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import { comodosDoLugar, type LugarDosComodos } from '../../regras/interior/planta/comodosAchados'
-import { contarMudancas, type MudancasNaPlanta } from '../../regras/interior/planta/oQueOMestreMudou'
+import { contarMudancas } from '../../regras/interior/planta/oQueOMestreMudou'
 import { paredesDoMestre, temParedeDoMestre } from '../../regras/interior/planta/paredesDoMestre'
 import { useMapStore } from '../../stores/mapStore'
 import { MotivoDeEstarParado } from '../controleParado/ControleParado'
@@ -14,7 +14,7 @@ import { escolhaLembrada } from './escolhaLembrada'
 import { ParedesQueNaoFecham } from './ParedesQueNaoFecham'
 import { PlantaDaCasa } from './PlantaDaCasa'
 import { botaoDaPlanta } from './plantasDaCasa'
-import { RefazerAsParedes } from './RefazerAsParedes'
+import { RefazerAsParedes, type OQueHaNaCasa } from './RefazerAsParedes'
 import * as P from './rotulosDaPlanta'
 import * as C from './rotulosDosComodos'
 import * as R from './rotulosDoInterior'
@@ -34,7 +34,8 @@ type Aberta = 'nada' | 'mobiliar' | 'comodos' | 'planta' | 'refazer' | 'outrosMo
  * os cômodos (o conselho, 24/12/2026).
  *
  * A CASA COM AS PAREDES DO DONO (27/12/2026): com dois cômodos ou mais separados por parede dele, o 1º botão mobilia cada
- * cômodo (`ComodosDaCasa`) e o 2º vira "Trocar a planta", que pergunta antes: as paredes dele saem com a planta nova.
+ * cômodo (`ComodosDaCasa`) e o 2º vira "Trocar a planta", que pergunta antes: as paredes dele saem com a planta nova. O
+ * Mobiliar de sempre fica embaixo, em "Mobiliar como uma sala só": os arranjos guardados e os outros pisos estão nele.
  */
 export function InteriorDaSala({ salaId }: { salaId: string }) {
   const [aberta, setAberta] = useState<Aberta>('nada')
@@ -53,12 +54,14 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
     const { comodos } = comodosDoLugar(map, lugar)
     return comodos.length > 1 && comodos.some((c) => c.emprestada)
   }, [regionsDepois, wallsDepois, grid, salaId, lugar])
-  /** As paredes e portas do dono que a planta nova tira: a pergunta está aberta. */
-  const [sai, setSai] = useState<MudancasNaPlanta | null>(null)
+  /** O que há na casa que a planta nova tira ou pode tirar: a pergunta está aberta. */
+  const [aRefazer, setARefazer] = useState<OQueHaNaCasa | null>(null)
+  const [tirarSoltos, setTirarSoltos] = useState(false)
   const [nota, setNota] = useState<string | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
   const idDoMotivo = useId()
   const idDoParado = useId()
+  const idDeUmaSo = useId()
   // O mapa entra pelas referências da casa: a ficha que anda não refaz a conta.
   const botao = useMemo(() => {
     const { epoca, padrao } = escolhaLembrada()
@@ -67,7 +70,7 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
 
   if (aberta === 'mobiliar') return <EscolhaDoInterior salaId={salaId} onFechar={() => setAberta('nada')} />
   if (aberta === 'comodos') return <ComodosDaCasa lugar={lugar} onFechar={() => setAberta('nada')} />
-  if (aberta !== 'nada') return <PlantaDaCasa salaId={salaId} arrumarAoAbrir={aberta === 'outrosMoveis'} refazerParedes={aberta === 'refazer'} onFechar={() => setAberta('nada')} />
+  if (aberta !== 'nada') return <PlantaDaCasa salaId={salaId} arrumarAoAbrir={aberta === 'outrosMoveis'} refazerParedes={aberta === 'refazer'} tirarSoltos={tirarSoltos} onFechar={() => setAberta('nada')} />
   const dividida = casaDividida({ regions }, salaId)
   const tirar = () => {
     const resultado = useMapStore.getState().tirarAPlanta(salaId, { fora: listasDeFora() })
@@ -76,7 +79,10 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
   }
   const abrirAPlanta = () => {
     const sala = regions.find((r) => r.id === salaId)
-    if (botao.mostra && botao.refaz && sala !== undefined) return setSai(contarMudancas(paredesDoMestre({ walls, grid }, sala), 0))
+    if (botao.mostra && botao.refaz && sala !== undefined) {
+      const soltos = trocarOsMoveis(useMapStore.getState().map, salaId, listasDeFora()).tirados.length
+      return setARefazer({ paredes: contarMudancas(paredesDoMestre({ walls, grid }, sala), 0), soltos })
+    }
     setAberta('planta')
   }
   const desligado = botao.mostra && botao.motivo !== null && !botao.temPlanta
@@ -105,11 +111,22 @@ export function InteriorDaSala({ salaId }: { salaId: string }) {
           </p>
         )}
       </div>
+      {temComodos && (
+        <>
+          <button type="button" className="lb-btn lb-btn--ghost lb-btn--block" aria-describedby={idDeUmaSo} onClick={() => setAberta('mobiliar')}>
+            {C.MOBILIAR_COMO_UMA_SO}
+          </button>
+          <p id={idDeUmaSo} className="lb-field__hint lb-field__hint--fixa">
+            {C.DICA_DE_UMA_SO}
+          </p>
+        </>
+      )}
       <RefazerAsParedes
-        sai={sai}
-        onCancelar={() => setSai(null)}
-        onRefazer={() => {
-          setSai(null)
+        casa={aRefazer}
+        onCancelar={() => setARefazer(null)}
+        onRefazer={(comOsSoltos) => {
+          setARefazer(null)
+          setTirarSoltos(comOsSoltos)
           setAberta('refazer')
         }}
       />

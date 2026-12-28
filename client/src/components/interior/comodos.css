@@ -89,10 +89,15 @@
   font-size: var(--lb-font-size-sm);
 }
 
-/* Enquanto os cômodos saem um a um, os botões esperam sem perder o foco do teclado. */
+/* Enquanto a conta anda, um cômodo por vez, os botões esperam sem perder o foco do teclado. */
 .lb-comodos .lb-btn[aria-busy='true'] {
   opacity: 0.6;
   cursor: progress;
+}
+
+/* A pergunta de "Trocar a planta": a chave dos móveis não encosta nos botões. */
+.gr-liga + .lb-planta__pergunta {
+  margin-top: var(--lb-space-4);
 }
 
 /* A casa feita só de paredes: a frase do que o programa achou, em cima dos botões. */

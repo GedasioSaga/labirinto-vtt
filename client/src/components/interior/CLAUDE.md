@@ -64,15 +64,20 @@ Plano: `docs/planos/cidade-viva/PARTE-5-PLANTA.md` (§6 e a volta 3 do conselho 
   `desenhoDosComodos.ts`), uma linha por cômodo com o que ele parece ser, o modelo trocável e o botão dele, e um botão
   para todos. A regra está em `regras/interior/planta/comodosAchados.ts` e `oQueParece.ts`; quem mobilia é o
   `mobiliarSala` de sempre, sobre uma Sala emprestada que nunca chega ao mapa.
-- `filaDosComodos.ts`: um cômodo por quadro ocioso, a mesma chave do Ctrl+Z para todos. A fila termina com a ficha
-  fechada e para se o mapa mudar no meio. Os botões usam `aria-busy` enquanto roda, para o teclado não perder o foco.
-- `InteriorDaSala.tsx`: com 2 cômodos ou mais separados por parede dele, o 1º botão abre `ComodosDaCasa` e o 2º é
-  "Trocar a planta". `RefazerAsParedes.tsx` pergunta antes, com a conta do que sai; nada muda até o clique numa planta,
-  e as paredes dele saem no mesmo passo em que ela entra (`refazerParedes`, `stores/mapa/plantaNaCasa.ts`).
+- CADA CLIQUE É UM PASSO do Ctrl+Z, no botão de um cômodo ou no de todos: nada emenda. `filaDosComodos.ts` faz a conta num
+  rascunho, um cômodo por quadro ocioso (`abrirObraDosComodos`, na store), e a casa inteira entra no mapa no fim. Gravar
+  cômodo por cômodo partia o passo em dois quando o mestre selecionava outra coisa no meio. Parede, sala ou objeto que muda
+  no meio para a conta: nada entra e a torrada avisa. Com a ficha fechada, ela termina. Os botões usam `aria-busy`.
+- Somar ou Trocar vale em qualquer clique: mudou, o cômodo que tem móvel do dono volta a faltar. O cômodo que some com a chave
+  da passagem deixa os móveis para o que ficou no lugar dele (`semComodo`), que os tira no clique.
+- `InteriorDaSala.tsx`: com 2 cômodos ou mais separados por parede dele, o 1º botão abre `ComodosDaCasa`, o 2º é
+  "Trocar a planta" e embaixo fica "Mobiliar como uma sala só", o Mobiliar de sempre: "Meus arranjos" e "Mobiliar todos os
+  pisos" só existem nele. `RefazerAsParedes.tsx` pergunta antes, com a conta do que sai e a chave "Tirar também os móveis
+  soltos" (desligada de fábrica); nada muda até o clique numa planta, e tudo sai no mesmo passo em que ela entra.
 - `InteriorDasParedes.tsx` + `useCasaDeParedes.ts`: a mesma ficha na casa sem Sala nenhuma, na ficha da parede, da porta
   e da área (`livro/FichaDaParede.tsx`, `FichaDaPorta.tsx`, `FichaDaRegiao.tsx`). A parede que é de uma Sala não mostra.
   "Trocar a planta" ali fica parado: a planta precisa do contorno da ferramenta Sala.
-- `casaDaPlanta(…, refazer)` da tela e `comAPlanta(…, refazerParedes)` da store tiram as mesmas paredes: mudou um, mude o
-  outro, senão a grade das duas se desencontra.
+- `casaDaPlanta(…, refazer)` da tela e `comAPlanta` da store partem da mesma `casaPorRefazer` (`stores/mapa/plantaNaCasa.ts`):
+  o que sair a mais entra ali, senão a grade das duas se desencontra.
 - A parede de dentro presa a um desenho não sai com a planta: o botão fica parado com o motivo `paredePresa`.
-- Prova: `InteriorDaSala.comodos.test.tsx` (perguntar, cancelar, trocar, voltar).
+- Prova: `InteriorDaSala.comodos.test.tsx` (os passos do Ctrl+Z, Somar e Trocar, juntar cômodos, perguntar, cancelar, trocar, voltar).

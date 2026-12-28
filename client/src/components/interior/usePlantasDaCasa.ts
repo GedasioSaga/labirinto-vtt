@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { JeitoDeRefazer } from '../../stores/mapa/plantaNaCasa'
 import { objetosDoComodo } from '../../regras/interior/citados'
 import type { AjustesDoAcabamento } from '../../regras/interior/meusArranjos'
 import { mobiliarAosPoucos, type PedidoDeAplicar } from '../../regras/interior/planta/aplicarPlanta'
@@ -172,14 +173,14 @@ function useMesmoDesenho(sala: PlantaDaSala | null): PlantaDaSala | null {
   return guardada.current
 }
 
-/** `refazendo` = as plantas nascem na casa sem as paredes do dono, a mesma em que a store as põe (`refazerParedes`). */
-export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento, portasAbertas: boolean, portao: boolean, refazendo: boolean): PlantasNaTela {
+/** `refazer`: as plantas nascem na casa sem as paredes do dono, a mesma em que a store as põe. A referência tem de ser estável. */
+export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: number, acabamento: AjustesDoAcabamento, portasAbertas: boolean, portao: boolean, refazer: JeitoDeRefazer): PlantasNaTela {
   const props = useMapStore((s) => s.map.props)
   const regions = useMapStore((s) => s.map.regions)
   const walls = useMapStore((s) => s.map.walls)
   const grid = useMapStore((s) => s.map.grid)
   // O mapa entra pelas referências da casa: a ficha que anda não refaz nada.
-  const casa = useMemo(() => casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora(), refazendo), [salaId, props, regions, walls, grid, refazendo])
+  const casa = useMemo(() => casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora(), refazer), [salaId, props, regions, walls, grid, refazer])
   const sala = useMesmoDesenho(useMemo(() => (casa === null ? null : plantaDaSala(casa.base, salaId)), [casa, salaId]))
   const chaveDaCasa = casa === null ? '' : assinaturaDaCasa(casa)
   const chave = `${chaveDaCasa}|${escolha.tipo}|${escolha.epoca}|${escolha.padrao}|${vez}`
@@ -205,7 +206,7 @@ export function usePlantasDaCasa(salaId: string, escolha: EscolhaDaPlanta, vez: 
 
   // O pedido: só quando a casa ou a escolha mudam (pôr a planta não muda `chave`).
   useEffect(() => {
-    const agora = casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora(), refazendo)
+    const agora = casaDaPlanta(useMapStore.getState().map, salaId, listasDeFora(), refazer)
     if (agora === null || agora.entrada === null || !agora.retangular) return undefined
     const { grade, entrada } = agora
     const pedido: PedidoDasPlantas = { colunas: grade.colunas, linhas: grade.linhas, dentro: grade.dentro, entrada, tipo: escolha.tipo, epoca: escolha.epoca, padrao: escolha.padrao, casas: agora.casas, vez }

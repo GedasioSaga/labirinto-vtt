@@ -45,6 +45,17 @@ export type ResultadoDaPlanta = Omit<PlantaNaCasa, 'map'>
 export type ResultadoDosOutrosMoveis = Omit<MoveisDaPlanta, 'map'>
 export type ResultadoDoTirar = Omit<PlantaTirada, 'map'>
 
+/** Os cômodos achados sendo mobiliados aos poucos: a conta anda num rascunho, e o mapa só muda no `gravar`. */
+export interface ObraDosComodos {
+  /** Mobilia o próximo cômodo no rascunho. `false` = já foram todos. */
+  readonly proximo: () => boolean
+  /**
+   * Põe no mapa tudo o que o rascunho tem, num passo só do Ctrl+Z; devolve um resultado por cômodo. `parou` = as paredes, as
+   * salas ou os objetos mudaram no meio da conta; `recusou` = a camada Objetos foi travada no meio. Nos dois, nada entra.
+   */
+  readonly gravar: () => readonly ResultadoDaEscolha[] | 'parou' | 'recusou'
+}
+
 export interface AcoesDoInterior {
   /**
    * Mobilia a sala com o modelo (ou sorteia outro arranjo, no `outro`). `chave` é a `typingKey` da escolha: o clique
@@ -54,10 +65,10 @@ export interface AcoesDoInterior {
   /** "Mobiliar a casa" e "Mobiliar todos os pisos": um cômodo por pedido, todos num passo só do Ctrl+Z. */
   mobiliarComodos: (pedidos: readonly PedidoDoInterior[], chave: string) => ResultadoDaEscolha[] | null
   /**
-   * MOBILIAR OS CÔMODOS QUE A CASA JÁ TEM (27/12/2026): os cômodos achados entre as paredes do dono, um pedido cada, num
-   * passo só do Ctrl+Z. As regiões do mapa não mudam. A mesma `chave` emenda no mesmo passo. `null` = a camada Objetos recusou.
+   * MOBILIAR OS CÔMODOS QUE A CASA JÁ TEM (27/12/2026): os cômodos achados entre as paredes do dono, um pedido cada, todos num
+   * passo próprio do Ctrl+Z, que não emenda em nada. As regiões do mapa não mudam. `null` = a camada Objetos recusou.
    */
-  mobiliarComodosAchados: (pedidos: readonly PedidoDoComodo[], chave: string) => ResultadoDaEscolha[] | null
+  abrirObraDosComodos: (pedidos: readonly PedidoDoComodo[]) => ObraDosComodos | null
   /**
    * PLANTA DA CASA: põe a planta escolhida (paredes, portas, móveis e a marca da sala), tirando antes a planta de antes
    * (todas as paredes marcadas e os móveis marcados soltos). `chave` = `planta:<sala>:<n>`, uma por planta: cada planta
@@ -173,22 +184,36 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
       limparSelecao()
       return resultados
     },
-    mobiliarComodosAchados: (pedidos: readonly PedidoDoComodo[], chave: string) => {
+    abrirObraDosComodos: (pedidos: readonly PedidoDoComodo[]): ObraDosComodos | null => {
       if (camadaRecusa([CAMADA_DO_MOVEL])) return null
       const antes = ctx.get().map
-      let mapa = antes
-      const resultados = avisandoDoSegredo(() => {
-        const cada = pedidos.map((pedido) => {
-          const resultado = mobiliarComodoAchado(mapa, comOQueJaViram(pedido), novoId)
-          mapa = resultado.map
-          return semMapa(resultado)
-        })
-        // A casa é de um piso só: todos os móveis nascem nele, num `withHistory` só.
-        if (mapa !== antes) ctx.withHistory(() => mapa, chave, cada[0]?.piso)
-        return cada
-      })
-      limparSelecao()
-      return resultados
+      let rascunho = antes
+      const resultados: ResultadoDaEscolha[] = []
+      return {
+        proximo: () => {
+          const pedido = pedidos[resultados.length]
+          if (pedido === undefined) return false
+          const resultado = mobiliarComodoAchado(rascunho, comOQueJaViram(pedido), novoId)
+          rascunho = resultado.map
+          resultados.push(semMapa(resultado))
+          return true
+        },
+        gravar: () => {
+          // A ficha que andou no meio não conta: só o que a conta leu da casa.
+          const { map } = ctx.get()
+          if (map.props !== antes.props || map.walls !== antes.walls || map.regions !== antes.regions || map.grid !== antes.grid) return 'parou'
+          if (camadaRecusa([CAMADA_DO_MOVEL])) return 'recusou'
+          const { props } = rascunho
+          // Nenhum móvel coube e nenhum saiu: um passo vazio faria o Ctrl+Z seguinte não desfazer nada.
+          const mudou = props.length !== antes.props.length || resultados.some((r) => r.postos.length > 0)
+          avisandoDoSegredo(() => {
+            // A casa é de um piso só: todos os móveis nascem nele.
+            if (mudou) ctx.withHistory((agora) => ({ ...agora, props }), undefined, resultados[0]?.piso)
+          })
+          limparSelecao()
+          return resultados
+        },
+      }
     },
     porPlanta: (pedido: PedidoDaPlantaNaCasa, chave: string) => {
       if (camadaRecusa(CAMADAS_DA_PLANTA)) return null

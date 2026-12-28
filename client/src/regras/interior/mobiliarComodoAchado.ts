@@ -1,5 +1,6 @@
-import type { MapData, Region } from '../../types/map'
+import type { MapData, Prop, Region } from '../../types/map'
 import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from './aplicar'
+import { objetosDoComodo } from './citados'
 import type { ComodoAchado } from './planta/comodosAchados'
 
 /*
@@ -18,6 +19,10 @@ export interface PedidoDoComodo extends Omit<PedidoDoInterior, 'salaId'> {
 /** As regiões que a casa pede emprestadas: um cômodo cada, e os buracos dele como sub-salas (é assim que a grade os tira). */
 const emprestadas = (daCasa: readonly ComodoAchado[]): Region[] =>
   daCasa.filter((c) => c.emprestada).flatMap((c) => [c.regiao, ...c.buracos.map((points, n): Region => ({ ...c.regiao, id: `${c.id}:buraco${n}`, points: [...points], parentId: c.id }))])
+
+/** Os objetos que estão no chão do cômodo; os de um cômodo no meio dele (o buraco) são do outro. */
+export const objetosDoComodoAchado = (map: Pick<MapData, 'regions' | 'props'>, c: ComodoAchado): Prop[] =>
+  objetosDoComodo({ regions: [...map.regions, ...emprestadas([c])], props: map.props }, c.regiao)
 
 /** Mobilia o cômodo. Recusa = o mesmo mapa. As regiões do mapa são sempre as mesmas de antes. */
 export function mobiliarComodoAchado<M extends MapData>(map: M, { comodo, daCasa, ...pedido }: PedidoDoComodo, novoId: () => string): ResultadoDoInterior<M> {

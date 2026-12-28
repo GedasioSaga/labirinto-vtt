@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import type { Drawing, Region, RegionPoint, Wall } from '../../../types/map'
+import type { Drawing, MapData, Region, RegionPoint, Wall } from '../../../types/map'
 import { criarMovel } from '../../../lib/doMobilia/catalogo'
 import { girar } from '../gradeDaSala'
 import { casaPlanejada } from './casaPlanejada.fixture'
@@ -49,7 +49,7 @@ const casas = (comodos: readonly ComodoAchado[]): number[] => comodos.map((c) =>
 const paredes = (giro = 0): LugarDosComodos => ({ tipo: 'paredes', piso: 0, pontos: [{ x: 5, y: 11 }, { x: 5, y: 13 }].map((p) => girar({ x: CANTO.x + p.x * G, y: CANTO.y + p.y * G }, CANTO, giro)) })
 
 it('acha os cômodos da casa do dono, com Sala e só com paredes, e diz o que cada um parece', () => {
-  const soParedes = { grid: G, regions: [], walls: paredesDaCasa(), props: [], drawings: [] }
+  const soParedes: Pick<MapData, 'grid' | 'regions' | 'walls' | 'props' | 'drawings'> = { grid: G, regions: [], walls: paredesDaCasa(), props: [], drawings: [] }
   const comSala = { ...soParedes, regions: [casa('Casa')] }
 
   const achados = comodosDoLugar(soParedes, paredes())
@@ -72,6 +72,11 @@ it('acha os cômodos da casa do dono, com Sala e só com paredes, e diz o que ca
   const cama = criarMovel('camaDeCasal', { x: CANTO.x + 8 * G, y: CANTO.y + 2 * G }, G, 'cama')
   const comPistas = { ...soParedes, drawings: [texto], props: [cama] }
   expect([de(30, comPistas), de(20, comPistas)]).toEqual(['cozinha', 'quarto'])
+
+  // O nome da casa diz o cômodo principal: o maior com porta da rua. O resto da casa segue pelo tamanho.
+  const naTaverna = oQueParecem(soParedes, achados.comodos, 'medieval', 'Taverna do Javali')
+  expect(naTaverna.map((p) => p.modelo).sort()).toEqual(['cozinha', 'quarto', 'salaDeEstar', 'taverna'])
+  expect(naTaverna[achados.comodos.findIndex((c) => c.casas === 70)]).toMatchObject({ modelo: 'taverna', porque: { de: 'casa', escrito: 'Taverna do Javali' } })
 
   // A prova cruzada: a planta do programa, sem as marcas, dá de volta os cômodos que o gerador fez.
   for (const [W, H, vez] of [[14, 10, 1], [16, 12, 2], [18, 12, 3]] as const) {

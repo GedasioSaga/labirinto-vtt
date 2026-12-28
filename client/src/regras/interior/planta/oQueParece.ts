@@ -10,12 +10,13 @@ import type { ComodoAchado } from './comodosAchados'
 /*
  * O QUE CADA CÔMODO PARECE SER (27/12/2026, a casa com as paredes do dono): o palpite que a tela mostra ao lado do cômodo
  * e o dono troca. Vale primeiro o que ele disse (o nome da Sala, o texto escrito dentro), depois o móvel que já está lá,
- * e só então o tamanho e as portas. Pura.
+ * e só então o tamanho e as portas. O nome da CASA ("Taverna do Javali") diz o cômodo principal dela, no lugar da sala de
+ * estar. Pura.
  */
 
 /** De onde saiu o palpite; a frase é da tela (`components/interior/rotulosDosComodos.ts`). */
 export type PorqueParece =
-  | { readonly de: 'nome' | 'texto'; readonly escrito: string }
+  | { readonly de: 'nome' | 'texto' | 'casa'; readonly escrito: string }
   | { readonly de: 'movel'; readonly tipo: TipoMobilia }
   | { readonly de: 'casaDeUm' | 'corredor' | 'apertado' | 'daRua' | 'maior' | 'pequeno' | 'pertoDaSala' | 'resto' }
 
@@ -108,8 +109,8 @@ function ehCorredor(c: ComodoAchado): boolean {
 
 const menorPrimeiro = (a: ComodoAchado, b: ComodoAchado): number => a.casas - b.casas
 
-/** O palpite de cada cômodo, na ordem da lista. O modelo que não é da época vira depósito. */
-export function oQueParecem(map: MapaDasPistas, comodos: readonly ComodoAchado[], epoca: Epoca): Palpite[] {
+/** O palpite de cada cômodo, na ordem da lista. O modelo que não é da época vira depósito. `nomeDaCasa`: o da Sala que a casa é. */
+export function oQueParecem(map: MapaDasPistas, comodos: readonly ComodoAchado[], epoca: Epoca, nomeDaCasa = ''): Palpite[] {
   const palpites = new Map<string, Omit<Palpite, 'comodoId'>>()
   for (const c of comodos) {
     const dito = peloQueTem(map, c)
@@ -121,14 +122,18 @@ export function oQueParecem(map: MapaDasPistas, comodos: readonly ComodoAchado[]
   const semPalpite = (): ComodoAchado[] => comodos.filter((c) => !palpites.has(c.id))
   const ja = (modelo: string): ComodoAchado | undefined => comodos.find((c) => palpites.get(c.id)?.modelo === modelo)
 
-  if (ja(SALA) === undefined) {
+  // A "Sala 3" não diz mais que o tamanho: o porquê segue sendo a porta da rua.
+  const principal = modeloPeloNome(nomeDaCasa) ?? SALA
+  const peloNomeDaCasa = principal !== SALA
+  if (ja(principal) === undefined) {
     const daRua = semPalpite().filter((c) => c.portas.some((p) => p.daRua))
     const maior = [...(daRua.length > 0 ? daRua : semPalpite())].sort(menorPrimeiro).pop()
-    if (maior !== undefined && maior.casas > MAIOR_PEQUENO) palpites.set(maior.id, { modelo: SALA, porque: { de: daRua.length > 0 ? 'daRua' : 'maior' } })
+    if (maior !== undefined && peloNomeDaCasa) palpites.set(maior.id, { modelo: principal, porque: { de: 'casa', escrito: nomeDaCasa } })
+    else if (maior !== undefined && maior.casas > MAIOR_PEQUENO) palpites.set(maior.id, { modelo: SALA, porque: { de: daRua.length > 0 ? 'daRua' : 'maior' } })
   }
   for (const c of semPalpite()) if (c.casas <= MAIOR_PEQUENO) palpites.set(c.id, { modelo: ja(BANHEIRO) === undefined ? BANHEIRO : DEPOSITO, porque: { de: 'pequeno' } })
   if (ja(COZINHA) === undefined && semPalpite().length >= 2) {
-    const sala = ja(SALA)
+    const sala = ja(principal)
     const servem = semPalpite().filter((c) => c.casas >= MENOR_COZINHA).sort(menorPrimeiro)
     // Só o menor serve de quarto: a cozinha vai para um dos grandes.
     const doQuarto = ja(QUARTO) === undefined && servem.length > 1 && servem[0].casas <= MAIOR_QUARTO_CHEIO && servem[1].casas > MAIOR_QUARTO_CHEIO

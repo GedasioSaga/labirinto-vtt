@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { ModoDoInterior } from '../../regras/interior/aplicar'
-import { objetosDoComodo, type CitadoQueFicou } from '../../regras/interior/citados'
-import type { PedidoDoComodo } from '../../regras/interior/mobiliarComodoAchado'
+import type { CitadoQueFicou } from '../../regras/interior/citados'
+import { objetosDoComodoAchado, type PedidoDoComodo } from '../../regras/interior/mobiliarComodoAchado'
 import type { ModeloDeInterior } from '../../regras/interior/modelos'
 import { comodosDoLugar, type ComodoAchado, type LugarDosComodos } from '../../regras/interior/planta/comodosAchados'
 import { oQueParecem, type PorqueParece } from '../../regras/interior/planta/oQueParece'
@@ -9,7 +9,7 @@ import { PRIMEIRA_VEZ } from '../../regras/interior/saidaDaVez'
 import { modelosNaOrdem } from '../../regras/interior/sugestao'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
-import { listasDeFora, modeloDaEpoca, novaChave, passoDosMoveisNoTopo } from './apoioDaEscolha'
+import { listasDeFora, modeloDaEpoca, passoDosMoveisNoTopo } from './apoioDaEscolha'
 import { opcoesDaSaida, type AjustesDoArranjo } from './escolhaLembrada'
 import { mobiliarEmFila } from './filaDosComodos'
 import { CAMADA_RECUSOU } from './rotulosDoInterior'
@@ -24,6 +24,8 @@ export interface JeitoDosComodos {
   readonly janelasLivres: boolean
   readonly vaoSepara: boolean
 }
+
+const SEM_POSTOS: readonly string[] = []
 
 /** O que um clique pôs num cômodo. */
 interface Feito {
@@ -66,8 +68,8 @@ export interface ComodosNaTela {
 }
 
 /**
- * OS CÔMODOS DA CASA NA TELA (27/12/2026): o que cada um parece, o que o dono escolheu e o que já foi posto. Cada linha tem
- * a sua chave do Ctrl+Z, e "todos" tem a dela: desfazer um cômodo não leva os outros.
+ * OS CÔMODOS DA CASA NA TELA (27/12/2026): o que cada um parece, o que o dono escolheu e o que já foi posto. Cada clique, num
+ * cômodo ou em todos, é um passo próprio do Ctrl+Z: desfazer o último não leva o cômodo de que ele já gostou.
  */
 export function useComodosDaCasa(lugar: LugarDosComodos, jeito: JeitoDosComodos): ComodosNaTela {
   const { epoca, padrao, ajustes, modo, janelasLivres, vaoSepara } = jeito
@@ -76,23 +78,35 @@ export function useComodosDaCasa(lugar: LugarDosComodos, jeito: JeitoDosComodos)
   const walls = useMapStore((s) => s.map.walls)
   const props = useMapStore((s) => s.map.props)
   const { comodos, passagens } = useMemo(() => comodosDoLugar({ grid, regions, walls }, lugar, { vaoSepara }), [grid, regions, walls, lugar, vaoSepara])
-  // Com os móveis da hora em que a casa foi lida: os que a tela põe não mudam o palpite dos outros cômodos.
-  const palpites = useMemo(() => oQueParecem(useMapStore.getState().map, comodos, epoca), [comodos, epoca])
-  const modelos = useMemo(() => modelosNaOrdem('').filter((m) => modeloDaEpoca(m, epoca)), [epoca])
-
   const [escolhidos, setEscolhidos] = useState<Readonly<Record<string, string | null>>>({})
   /** O que a tela pôs em cada cômodo, o último por cima: o Ctrl+Z tira o de cima e o de baixo volta a valer. */
   const [pilhas, setPilhas] = useState<Readonly<Record<string, readonly Feito[]>>>({})
+  const daTela = useMemo(() => new Set(Object.values(pilhas).flatMap((pilha) => pilha.flatMap((f) => f.postos))), [pilhas])
+  const nomeDaCasa = lugar.tipo === 'sala' ? (regions.find((r) => r.id === lugar.salaId)?.room?.name ?? '') : ''
+  // Só com os móveis do dono, os da hora em que a casa foi lida: os que a tela põe não mudam o palpite de cômodo nenhum.
+  const palpites = useMemo(() => {
+    const { map } = useMapStore.getState()
+    return oQueParecem({ ...map, props: map.props.filter((p) => !daTela.has(p.id)) }, comodos, epoca, nomeDaCasa)
+  }, [comodos, epoca, nomeDaCasa])
+  const modelos = useMemo(() => modelosNaOrdem('').filter((m) => modeloDaEpoca(m, epoca)), [epoca])
   const [rodando, setRodando] = useState(false)
   const [nota, setNota] = useState<string | null>(null)
   const [ficaram, setFicaram] = useState<readonly CitadoQueFicou[]>([])
-  const [ultimos, setUltimos] = useState<readonly string[]>([])
-  const podeDesfazer = useMapStore((s) => passoDosMoveisNoTopo(s.past, s.map, ultimos))
-  const [chaveDeTodos] = useState(() => novaChave('comodos'))
-  const chaves = useRef(new Map<string, string>())
+  /** Os móveis de cada clique, o último no fim: o Desfazer segue para o clique de antes. */
+  const [cliques, setCliques] = useState<readonly (readonly string[])[]>([])
+  const podeDesfazer = useMapStore((s) => cliques.some((postos) => passoDosMoveisNoTopo(s.past, s.map, postos)))
 
   const noMapa = useMemo(() => new Set(props.map((p) => p.id)), [props])
-  const feitoDe = (id: string): Feito | undefined => [...(pilhas[id] ?? [])].reverse().find((f, n) => (f.postos.length === 0 ? n === 0 : f.postos.some((p) => noMapa.has(p))))
+  const feitoDe = (id: string): Feito | undefined => {
+    const pilha = [...(pilhas[id] ?? [])].reverse()
+    // Sem nenhum da pilha no mapa, vale o clique em que nenhum móvel coube, se foi o último.
+    return pilha.find((f) => f.postos.some((p) => noMapa.has(p))) ?? pilha.slice(0, 1).find((f) => f.postos.length === 0)
+  }
+  /** Os cômodos com móvel que esta tela não pôs: só neles Somar e Trocar dão coisas diferentes. */
+  const comMoveis = useMemo(
+    () => new Set(comodos.filter((c) => objetosDoComodoAchado({ regions, props }, c).some((p) => p.mobilia !== undefined && !daTela.has(p.id))).map((c) => c.id)),
+    [comodos, regions, props, daTela],
+  )
   const oJeito = JSON.stringify([epoca, padrao, ajustes, janelasLivres])
   const serve = (modelo: string): boolean => modelos.some((m) => m.id === modelo)
 
@@ -108,16 +122,21 @@ export function useComodosDaCasa(lugar: LugarDosComodos, jeito: JeitoDosComodos)
       modelo,
       palpite: { modelo: parece, porque },
       moveis: feito === undefined ? null : feito.postos.length,
-      falta: modelo !== null && (feito === undefined || feito.modelo !== modelo || feito.jeito !== oJeito),
+      falta: modelo !== null && (feito === undefined || feito.modelo !== modelo || feito.jeito !== oJeito || (feito.modo !== modo && comMoveis.has(comodo.id))),
     }
   })
 
-  const temMoveis = useMemo(() => {
-    const daTela = new Set(Object.values(pilhas).flatMap((pilha) => pilha.flatMap((f) => f.postos)))
-    return comodos.some((c) => objetosDoComodo({ regions, props }, c.regiao).some((p) => p.mobilia !== undefined && !daTela.has(p.id)))
-  }, [comodos, regions, props, pilhas])
+  /**
+   * Os móveis que esta tela pôs num cômodo que não existe mais (a chave da passagem juntou dois, ou os separou de novo) e que
+   * estão neste: saem com o clique nele, senão um jogo de móveis cairia por cima do outro.
+   */
+  const semComodo = (c: ComodoAchado): string[] => {
+    const deAgora = new Set(comodos.map((o) => o.id))
+    const orfaos = new Set(Object.entries(pilhas).flatMap(([id, pilha]) => (deAgora.has(id) ? [] : pilha.flatMap((f) => f.postos))))
+    return orfaos.size === 0 ? [] : objetosDoComodoAchado({ regions, props }, c).flatMap((p) => (orfaos.has(p.id) ? [p.id] : []))
+  }
 
-  const mobiliar = (quais: readonly LinhaDoComodo[], outro: boolean, chave: string): void => {
+  const mobiliar = (quais: readonly LinhaDoComodo[], outro: boolean): void => {
     if (rodando) return
     const pedidos = quais.flatMap((linha): PedidoDoComodo[] => {
       if (linha.modelo === null) return []
@@ -125,58 +144,46 @@ export function useComodosDaCasa(lugar: LugarDosComodos, jeito: JeitoDosComodos)
       // Dois quartos iguais não saem gêmeos: cada um começa numa vez.
       const gemeos = linhas.filter((l) => l.numero < linha.numero && l.modelo === linha.modelo).length
       const vez = feito === undefined || feito.modelo !== linha.modelo ? PRIMEIRA_VEZ + gemeos : feito.vez + (outro ? 1 : 0)
-      return [{ comodo: linha.comodo, daCasa: comodos, modeloId: linha.modelo, modo: feito?.modo ?? modo, vez, outro: outro && feito !== undefined, tirarAntes: feito?.postos, opcoes: opcoesDaSaida(epoca, padrao, ajustes), fora: listasDeFora(), janelasLivres }]
+      return [{ comodo: linha.comodo, daCasa: comodos, modeloId: linha.modelo, modo, vez, outro: outro && feito !== undefined, tirarAntes: [...(feito?.postos ?? []), ...semComodo(linha.comodo)], opcoes: opcoesDaSaida(epoca, padrao, ajustes), fora: listasDeFora(), janelasLivres }]
     })
-    const postos: string[] = []
-    const citados: CitadoQueFicou[] = []
-    let semMovel = 0
-    let prontos = 0
+    if (pedidos.length === 0) return
     setRodando(true)
     setNota(null)
-    // O modelo mobiliado fica na linha: um palpite refeito depois já veria os móveis novos.
+    // O modelo mobiliado fica na linha: a época nova refaz o palpite, e não o que já está posto.
     setEscolhidos((antes) => ({ ...antes, ...Object.fromEntries(pedidos.map((p) => [p.comodo.id, p.modeloId])) }))
-    mobiliarEmFila(
-      pedidos,
-      chave,
-      ({ comodo, modeloId, modo: usado }, r) => {
-        postos.push(...r.postos)
-        citados.push(...r.ficaram)
-        prontos += 1
-        if (r.postos.length === 0) semMovel += 1
-        setPilhas((antes) => ({ ...antes, [comodo.id]: [...(antes[comodo.id] ?? []), { modelo: modeloId, vez: r.vez, modo: usado, postos: r.postos, jeito: oJeito }] }))
-      },
-      (fim) => {
-        setRodando(false)
-        setUltimos(postos)
-        setFicaram(citados)
-        setNota(fim === 'recusou' ? CAMADA_RECUSOU : prontos === 0 ? null : textoDosFeitos(prontos, semMovel))
-      },
-    )
+    mobiliarEmFila(pedidos, (fim) => {
+      setRodando(false)
+      if (fim === 'parou') return
+      if (fim === 'recusou') return setNota(CAMADA_RECUSOU)
+      setPilhas((antes) => ({
+        ...antes,
+        ...Object.fromEntries(pedidos.map(({ comodo, modeloId }, k): [string, readonly Feito[]] => [comodo.id, [...(antes[comodo.id] ?? []), { modelo: modeloId, vez: fim[k].vez, modo, postos: fim[k].postos, jeito: oJeito }]])),
+      }))
+      setCliques((antes) => [...antes, fim.flatMap((r) => r.postos)])
+      setFicaram(fim.flatMap((r) => r.ficaram))
+      setNota(textoDosFeitos(fim.length, fim.filter((r) => r.postos.length === 0).length))
+    })
   }
 
   // O Ctrl+Z do teclado levou o que o aviso conta: ele sai junto.
+  const ultimos = cliques.length === 0 ? SEM_POSTOS : cliques[cliques.length - 1]
   const vale = ultimos.length === 0 || ultimos.some((id) => noMapa.has(id))
-  const chaveDe = (id: string): string => {
-    const chave = chaves.current.get(id) ?? novaChave(id)
-    chaves.current.set(id, chave)
-    return chave
-  }
 
   return {
     comodos,
     passagens,
     modelos,
     linhas,
-    temMoveis,
+    temMoveis: comMoveis.size > 0,
     rodando,
     nota: vale ? nota : null,
     ficaram: vale ? ficaram : [],
     podeDesfazer,
     escolher: (id, modelo) => setEscolhidos((antes) => ({ ...antes, [id]: modelo })),
-    mobiliarUm: (linha) => mobiliar([linha], !linha.falta, chaveDe(linha.comodo.id)),
+    mobiliarUm: (linha) => mobiliar([linha], !linha.falta),
     mobiliarTodos: () => {
       const faltam = linhas.filter((l) => l.falta)
-      mobiliar(faltam.length > 0 ? faltam : linhas, faltam.length === 0, chaveDeTodos)
+      mobiliar(faltam.length > 0 ? faltam : linhas, faltam.length === 0)
     },
     desfazer: () => {
       if (podeDesfazer) useMapStore.getState().undo()
