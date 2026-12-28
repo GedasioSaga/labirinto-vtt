@@ -64,7 +64,9 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 .fd[data-gesto='fundo'] .fd-parede { cursor: grabbing; }
 /* há trilha abaixo do que se vê: arrastar o fundo, ou rolar sobre os nomes, chega nela */
 .fd-parede[data-ha-mais]::after { content: ''; position: absolute; inset: auto 0 0; height: 36px; z-index: 5; pointer-events: none; background: linear-gradient(transparent, var(--lb-gr-papel-alto)); }
-.fd-pistas, .fd-mundo { position: absolute; left: 0; top: 0; width: 100%; height: 0; }
+/* o que sobe e desce só aparece daqui para baixo: a régua fica limpa, e o clique nela não pega peça */
+.fd-janela { position: absolute; inset: 66px 0 0; overflow: clip; }
+.fd-pistas, .fd-mundo { position: absolute; left: 0; top: -66px; width: 100%; height: 0; }
 .fd-mundo { will-change: transform; }
 .fd-pista { position: absolute; left: 0; width: 100%; box-sizing: border-box; border-bottom: 1px solid var(--lb-gr-filete); }
 .fd-pista:last-child { border-bottom: 0; }
@@ -72,7 +74,7 @@ button.fd-nome { cursor: pointer; transition: background-color var(--lb-motion-f
 /* a era: uma faixa de cima a baixo, com o nome preso à esquerda enquanto ela passa */
 .fd-eras { position: absolute; inset: 0; }
 .fd-era { position: absolute; left: 0; top: 0; bottom: 0; box-sizing: border-box; overflow: clip; border-left: 1px solid var(--lb-gr-filete-latao); background: linear-gradient(90deg, rgba(224, 164, 74, 0.05), transparent 220px); }
-.fd-era__nome { position: relative; z-index: 3; display: inline-block; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; padding: 7px 12px 0; font: 400 15px/1.1 var(--lb-font-display); color: var(--lb-gr-gravado-forte); white-space: nowrap; }
+.fd-era__nome { position: relative; display: inline-block; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; padding: 7px 12px 0; font: 400 15px/1.1 var(--lb-font-display); color: var(--lb-gr-gravado-forte); white-space: nowrap; }
 
 /* a régua: era, ano, e embaixo o mês, o dia ou quantos anos há no vazio */
 .fd-marcas { position: absolute; left: 0; right: 0; top: 0; height: 66px; z-index: 2; pointer-events: none; border-bottom: 1px solid var(--lb-gr-filete); }

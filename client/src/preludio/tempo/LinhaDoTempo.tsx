@@ -91,7 +91,17 @@ function seletor(atributo: string, valor: string): string {
 /** O que a gaveta da faixa mostra, fora o formulário: um evento, ou os de um "+N". */
 type NaGaveta = { readonly t: 'evento'; readonly id: string } | { readonly t: 'pilha'; readonly ids: readonly string[] }
 
-type Edicao = { readonly id: string; readonly novo: boolean; readonly darData: boolean; readonly inicial: RascunhoDoEvento }
+type Edicao = {
+  readonly id: string
+  readonly novo: boolean
+  readonly darData: boolean
+  readonly inicial: RascunhoDoEvento
+  /** Em que vista ela começou: o formulário mora num lugar diferente em cada uma, e trocar no meio apagaria o que se digitou. */
+  readonly naFaixa: boolean
+}
+
+/** Um seletor, ou quem acha o elemento na hora: na faixa, o evento pode ter uma peça em cada trilha. */
+type AlvoDoFoco = string | (() => HTMLElement | null)
 
 interface Aviso {
   readonly chave: number
@@ -178,8 +188,9 @@ export function LinhaDoTempo() {
   const [comoVer, setComoVer] = useVistaGuardada<'faixa' | 'lista'>('tempo:vista', 'faixa', lerComoVer)
   const [separar, setSeparar] = useVistaGuardada<SepararPor>('tempo:separar', 'nada', lerSeparar)
   const datados = linha?.emOrdem.length ?? 0
+  const [edicao, setEdicao] = useState<Edicao | null>(null)
   // Sem evento datado a faixa não teria o que mostrar: a lista ensina a começar.
-  const naFaixa = comoVer === 'faixa' && datados > 0
+  const naFaixa = edicao?.naFaixa ?? (comoVer === 'faixa' && datados > 0)
   const hoje = useHojeDoMapa(campanha)
   const meses = useMemo(() => mesesDaFaixa(hoje?.calendario ?? null, linha?.emOrdem ?? []), [hoje, linha])
   const regua = useMemo(() => (linha === null || !naFaixa ? null : montarRegua(linha, meses, hoje?.data ?? null)), [linha, naFaixa, meses, hoje])
@@ -188,21 +199,20 @@ export function LinhaDoTempo() {
   const caixaDaGaveta = useRef<HTMLElement>(null)
   const porta = useRef<PortaDaFaixa>(null)
 
-  const [edicao, setEdicao] = useState<Edicao | null>(null)
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [criandoEra, setCriandoEra] = useState(false)
   const [chegou, setChegou] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [anuncio, setAnuncio] = useState('')
   const raiz = useRef<HTMLDivElement>(null)
-  /** Seletores, do preferido ao último recurso: na faixa, o evento pode estar atrás de um "+N". */
-  const focarDepois = useRef<readonly string[]>([])
+  /** Do preferido ao último recurso. */
+  const focarDepois = useRef<readonly AlvoDoFoco[]>([])
   const contaDosAvisos = useRef(0)
 
   // Depois de mover, salvar ou desistir, o foco volta ao que a pessoa estava usando (o cartão pode ter trocado de ano e nascido de novo).
   useLayoutEffect(() => {
     for (const alvo of focarDepois.current) {
-      const elemento = raiz.current?.querySelector<HTMLElement>(alvo) ?? null
+      const elemento = typeof alvo === 'string' ? (raiz.current?.querySelector<HTMLElement>(alvo) ?? null) : alvo()
       if (elemento === null) continue
       focarDepois.current = []
       elemento.focus({ preventScroll: true })
@@ -211,7 +221,7 @@ export function LinhaDoTempo() {
       return
     }
   })
-  const focoNoEvento = (id: string) => [seletor('data-abrir', id), seletor('data-pilula', id), `${seletor('data-peca-evento', id)}:not([hidden])`, '[data-acao="novo-evento"]']
+  const focoNoEvento = (id: string): readonly AlvoDoFoco[] => [seletor('data-abrir', id), seletor('data-pilula', id), () => porta.current?.pecaDe(id) ?? null, '[data-acao="novo-evento"]']
 
   // Trocou de campanha: a edição aberta era da outra linha.
   const [campanhaVista, setCampanhaVista] = useState(campanha)
@@ -307,7 +317,7 @@ export function LinhaDoTempo() {
     if (evento === undefined) return
     const inicial = rascunhoDe(evento)
     setRenomeando(null)
-    setEdicao({ id: eventoId, novo: false, darData, inicial: darData ? { ...inicial, era: naEra, ano: '', mes: '', dia: '' } : inicial })
+    setEdicao({ id: eventoId, novo: false, darData, naFaixa, inicial: darData ? { ...inicial, era: naEra, ano: '', mes: '', dia: '' } : inicial })
   }
 
   // Linha sem era nenhuma: o evento novo oferece "Era atual", que só vai ao disco junto com ele.
@@ -322,6 +332,7 @@ export function LinhaDoTempo() {
       id: idNovo('ev'),
       novo: true,
       darData: false,
+      naFaixa,
       inicial: { titulo: '', era: ultimaEra?.era.id ?? primeiraEra?.id ?? '', ano: ultimoAno === undefined ? '' : String(ultimoAno), mes: '', dia: '', resumo: '', sessaoId: '', segredo: false, verbetes: quem },
     })
   }
@@ -341,7 +352,7 @@ export function LinhaDoTempo() {
     pedirNaLinha(null)
   }, [])
 
-  const fecharEdicao = (...foco: readonly string[]) => {
+  const fecharEdicao = (...foco: readonly AlvoDoFoco[]) => {
     setEdicao(null)
     focarDepois.current = foco
   }
@@ -515,6 +526,8 @@ export function LinhaDoTempo() {
   const separaveis = pilhaAberta.some(({ quando }) => dataPorExtenso(quando, meses) !== dataPorExtenso(pilhaAberta[0]?.quando ?? quando, meses) || quando.era !== pilhaAberta[0]?.quando.era)
   /** Muda quando o que está na gaveta muda; vazio = fechada. */
   const naGaveta = edicao !== null ? `formulário ${edicao.id}` : eventoAberto !== undefined ? `evento ${eventoAberto.id}` : pilhaAberta.length > 1 ? `pilha ${pilhaAberta.map(({ id }) => id).join(' ')}` : ''
+  /** A peça de quem está na gaveta: a faixa a traz para fora dela. */
+  const naPeca = naGaveta === '' ? null : edicao !== null && !edicao.novo ? edicao.id : (eventoAberto?.id ?? pilhaAberta[0]?.id ?? null)
   const daGaveta =
     edicao !== null ? (
       <Gaveta nome={edicao.novo ? 'Novo evento' : 'Editar evento'} aoFechar={null} caixa={caixaDaGaveta}>
@@ -526,7 +539,7 @@ export function LinhaDoTempo() {
       </Gaveta>
     ) : pilhaAberta.length > 1 ? (
       <Gaveta nome="Eventos juntos" aoFechar={fecharGaveta} caixa={caixaDaGaveta}>
-        <PilhaNaGaveta eventos={pilhaAberta} meses={meses} aoEscolher={(id) => abrirNaGaveta({ t: 'evento', id }, false)} aoChegarPerto={separaveis ? () => porta.current?.chegarPerto(pilhaAberta.map(({ id }) => id)) : null} />
+        <PilhaNaGaveta eventos={pilhaAberta} meses={meses} aoEscolher={(id) => abrirNaGaveta({ t: 'evento', id }, true)} aoChegarPerto={separaveis ? () => porta.current?.chegarPerto(pilhaAberta.map(({ id }) => id)) : null} />
       </Gaveta>
     ) : null
 
@@ -615,7 +628,7 @@ export function LinhaDoTempo() {
           bandeja={linha.bandeja}
           hoje={hoje}
           editavel={editavel}
-          aberto={edicao !== null && !edicao.novo ? edicao.id : (eventoAberto?.id ?? null)}
+          aberto={naPeca}
           naGaveta={naGaveta}
           chegou={chegou}
           mostrar={pedido?.t === 'evento' ? pedido.eventoId : null}

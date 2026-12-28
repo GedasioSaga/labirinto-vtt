@@ -32,10 +32,14 @@ vi.mock('../../lib/preparo/disco', async (original) => ({
 }))
 
 let raiz: Root
+let altura = 600
 beforeEach(async () => {
+  altura = 600
   Element.prototype.setPointerCapture = () => undefined
   Element.prototype.scrollIntoView = () => undefined
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 900, bottom: 600, x: 0, y: 0, width: 900, height: 600, toJSON: () => ({}) })
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return this.matches('.fd-gaveta') ? new DOMRect(600, 0, 300, altura) : new DOMRect(0, 0, 900, altura)
+  })
   localStorage.clear()
   noDisco = TEMPO
   useAvisoDoRascunho.setState({ aviso: null })
@@ -75,19 +79,30 @@ const xDe = (elemento: HTMLElement) => Number(/-?[\d.]+/.exec(elemento.style.tra
 const quandos = () => Object.fromEntries((usePreludio.getState().tempo.tempo?.eventos ?? []).map(({ id, quando }) => [id, quando]))
 const DE_ANTES = Object.fromEntries(EVENTOS.map(({ id, quando }) => [id, quando]))
 
-/** Pega a peça pelo meio e a leva até o começo dela cair neste ano da régua. */
-async function levarAoAno(id: string, ano: number) {
+/** Pega a peça pelo meio e a leva até o começo dela cair neste ano da régua; `soltarEmY` = a que altura a mão larga. */
+async function levarAoAno(id: string, ano: number, soltarEmY = 120) {
   const peca = um(`[data-peca-evento="${id}"]`)
   const marca = [...document.querySelectorAll<HTMLElement>('.fd-marca--ano')].find((cada) => cada.textContent === String(ano))
   if (marca === undefined) throw new Error(`a régua não mostra ${ano}`)
   const deX = xDe(peca) + xDe(um('.fd-mundo')) + 80
   const dados = { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerId: 1, pointerType: 'mouse', clientY: 120 }
   await act(async () => void peca.dispatchEvent(new PointerEvent('pointerdown', { ...dados, clientX: deX })))
-  await act(async () => void peca.dispatchEvent(new PointerEvent('pointermove', { ...dados, clientX: xDe(marca) + 82 })))
-  await act(async () => void peca.dispatchEvent(new PointerEvent('pointerup', { ...dados, clientX: xDe(marca) + 82 })))
+  await act(async () => void peca.dispatchEvent(new PointerEvent('pointermove', { ...dados, clientX: xDe(marca) + 82, clientY: soltarEmY })))
+  await act(async () => void peca.dispatchEvent(new PointerEvent('pointerup', { ...dados, clientX: xDe(marca) + 82, clientY: soltarEmY })))
 }
 
-it('arrastar de 1520 a 1524 muda só a data daquele evento, e a Lista mostra a mesma coisa', async () => {
+/** Escreve no campo como o teclado: sem o `value` do próprio navegador, o React não vê a mudança. */
+const escreverNoResumo = (texto: string) =>
+  act(async () => {
+    const resumo = um('.lt-form__texto')
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(resumo, texto)
+    resumo.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+const resumoEscrito = () => document.querySelector<HTMLTextAreaElement>('.lt-form__texto')?.value
+
+it('arrastar de 1520 a 1524 muda só a data daquele evento, e a Lista mostra a mesma coisa; solto fora da faixa, nada muda', async () => {
+  await levarAoAno('naufragio', 1524, altura + 60)
+  expect(quandos()).toEqual(DE_ANTES)
   await levarAoAno('naufragio', 1524)
   expect(quandos()).toEqual({ ...DE_ANTES, naufragio: { era: 'era-1', ano: 1524 } })
   expect(noDisco.eventos.find(({ id }) => id === 'naufragio')).toEqual({ ...EVENTOS[0], quando: { era: 'era-1', ano: 1524 } })
@@ -97,7 +112,9 @@ it('arrastar de 1520 a 1524 muda só a data daquele evento, e a Lista mostra a m
   expect(quandos()).toEqual(DE_ANTES)
 })
 
-it('dois personagens são duas trilhas; Segredos desligado tira a peça e o ano; na janela, o hoje do mapa vem pelo fio', async () => {
+it('dois personagens são duas trilhas, e o clique fica na peça clicada; Segredos desligado tira a peça e o ano; na janela, o hoje do mapa vem pelo fio', async () => {
+  // Só cabe uma trilha na altura: ir à peça errada tiraria a clicada da tela.
+  altura = 170
   await act(async () => {
     const separar = um('.fd-separar select')
     Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set?.call(separar, 'personagem')
@@ -106,6 +123,14 @@ it('dois personagens são duas trilhas; Segredos desligado tira a peça e o ano;
   expect([...document.querySelectorAll('button.fd-nome')].map((nome) => nome.textContent)).toEqual(['ana', 'bruno'])
   expect(naTela()).toEqual(['ana|naufragio', 'ana|feira', 'bruno|feira', 'bruno|pacto'])
   expect(marcas()).toContain('1531')
+  await act(async () => um('[data-peca="bruno|feira"]').click())
+  const yDaClicada = Number(/, (-?[\d.]+)px/.exec(um('[data-peca="bruno|feira"]').style.transform)?.[1]) + Number(/, (-?[\d.]+)px/.exec(um('.fd-mundo').style.transform)?.[1])
+  expect(yDaClicada).toBeGreaterThanOrEqual(66)
+  expect(yDaClicada).toBeLessThanOrEqual(altura - 40)
+  await act(async () => void um('.fd-ev__editar').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+  expect(document.querySelector('.fd-gaveta')).toBeNull()
+  expect(document.activeElement).toBe(um('[data-peca="bruno|feira"]'))
+
   await clicar('Segredos')
   expect(naTela()).toEqual(['ana|naufragio', 'ana|feira', 'bruno|feira'])
   expect(marcas()).not.toContain('1531')
@@ -120,17 +145,24 @@ it('dois personagens são duas trilhas; Segredos desligado tira a peça e o ano;
   expect(marcas()).toContain('1527')
 })
 
-it('com um evento por salvar, o arrasto e a troca de vista ficam parados, com o motivo', async () => {
+it('com um evento por salvar, o arrasto e a troca de vista ficam parados, com o motivo, e a tela não troca de vista sozinha', async () => {
   await act(async () => um('[data-peca-evento="feira"]').click())
   await clicar('Editar')
-  const resumo = um('.fd-gaveta textarea')
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(resumo, 'O barqueiro mente.')
-    resumo.dispatchEvent(new Event('input', { bubbles: true }))
-  })
+  await escreverNoResumo('O barqueiro mente.')
   await levarAoAno('naufragio', 1524)
   expect(quandos()).toEqual(DE_ANTES)
   expect(useAvisoDoRascunho.getState().aviso).toBe('Na Linha do tempo há um evento que ainda não foi salvo: salve ou cancele antes.')
   await clicar('Lista')
-  expect(document.querySelector<HTMLTextAreaElement>('.fd-gaveta textarea')?.value).toBe('O barqueiro mente.')
+  expect(document.querySelector('.fd-gaveta')).not.toBeNull()
+  expect(resumoEscrito()).toBe('O barqueiro mente.')
+  await clicar('Cancelar Esc')
+
+  // Sem evento datado quem está na tela é a Lista. A data que volta (um Desfazer, a outra janela) chamaria a Faixa, e o que se escreve sumiria.
+  await act(async () => usePreludio.setState({ tempo: { tempo: { ...TEMPO, eventos: [] }, soLeitura: null } }))
+  await clicar('+ Novo evento')
+  await escreverNoResumo('A ilha afunda.')
+  await act(async () => usePreludio.setState({ tempo: { tempo: TEMPO, soLeitura: null } }))
+  expect(resumoEscrito()).toBe('A ilha afunda.')
+  await clicar('Cancelar Esc')
+  expect(naTela()).toHaveLength(EVENTOS.length)
 })

@@ -27,6 +27,8 @@ const LINHAS_DA_TRILHA = 3
 const LINHAS_DA_UNICA = { menos: 3, mais: 8 }
 /** Fora da tela, com esta folga, a peça nem é desenhada. */
 const FOLGA_FORA = 300
+/** Com a peça na mão, a faixa vai um pouco além da beirada: dos lados, é para lá que a mão passa ao andar no tempo. */
+const FOLGA_DA_MAO = { lados: 48, alto: 8 }
 /** Quanto da tela pode ficar vazio de cada lado da linha (a gaveta aberta tapa um lado). */
 const VAZIO_DO_LADO = 0.6
 /** "Eras" enquadra tudo, sem chegar perto demais de uma linha curta. */
@@ -63,6 +65,10 @@ export interface PartesDaFaixa {
 
 export const chaveDaPeca = (trilhaId: string, eventoId: string): string => `${trilhaId}|${eventoId}`
 
+type Caixa = Readonly<Record<'left' | 'top' | 'right' | 'bottom', number>>
+
+export const dentroDe = ({ x, y }: Ponto, { left, top, right, bottom }: Caixa): boolean => x >= left && x <= right && y >= top && y <= bottom
+
 const entre = (valor: number, minimo: number, maximo: number): number => Math.max(minimo, Math.min(maximo, valor))
 
 export class ControleDaFaixa extends ControleDaVista {
@@ -79,6 +85,8 @@ export class ControleDaFaixa extends ControleDaVista {
   private unica = true
   private tapado = { direita: 0, baixo: 0 }
   private daVez: string | null = null
+  /** A trilha da última peça clicada: o mesmo evento pode ter uma peça em cada trilha, e a que vale é a dali. */
+  private trilhaDaVez: string | null = null
 
   constructor(
     parede: HTMLElement,
@@ -100,6 +108,8 @@ export class ControleDaFaixa extends ControleDaVista {
    * mudar: ele fica onde a mão o soltou. Sem ela, fica parado o meio da tela.
    */
   ligar(regua: Regua, trilhas: readonly Trilha[], unica: boolean, seguir: DataNaFaixa | null): void {
+    // Separar põe a coluna dos nomes no mesmo desenho, e a parede já está mais estreita.
+    this.conferirTamanho()
     const antes = this.regua
     const ancora = antes === null ? null : seguir === null ? this.meio() : { t: 'data' as const, ...seguir }
     this.regua = regua
@@ -282,14 +292,12 @@ export class ControleDaFaixa extends ControleDaVista {
     return posta === undefined ? [] : [posta.eventoId, ...posta.atras]
   }
 
-  /** A peça em que o evento aparece agora: a dele, ou a que o junta. */
+  /** A peça em que o evento aparece agora: a dele, ou a que o junta; na trilha da última peça clicada, se ele está nela. */
   pecaDoEvento(eventoId: string): string | null {
-    let atras: string | null = null
-    for (const [chave, posta] of this.postas) {
-      if (posta.eventoId === eventoId) return chave
-      if (posta.atras.includes(eventoId)) atras ??= chave
-    }
-    return atras
+    const mostram = [...this.postas].filter(([, posta]) => posta.eventoId === eventoId || posta.atras.includes(eventoId))
+    const daTrilha = mostram.filter(([, { trilha }]) => trilha === this.trilhaDaVez)
+    const candidatas = daTrilha.length > 0 ? daTrilha : mostram
+    return (candidatas.find(([, posta]) => posta.eventoId === eventoId) ?? candidatas[0])?.[0] ?? null
   }
 
   elementoDe(chave: string): HTMLElement | null {
@@ -362,14 +370,27 @@ export class ControleDaFaixa extends ControleDaVista {
     this.tapado = tapado
   }
 
-  /** A faixa sem o que a gaveta tapa de lado: é na beirada dela que o arrasto faz a vista andar, e não atrás da gaveta. */
-  molduraLivre(): { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } {
+  /** A faixa sem o que a gaveta tapa: é na beirada dela que o arrasto faz a vista andar, e não atrás da gaveta. */
+  molduraLivre(): Caixa {
     const { left, top, right, bottom } = this.parede.getBoundingClientRect()
-    return { left, top, right: right - this.tapado.direita, bottom }
+    return { left, top, right: right - this.tapado.direita, bottom: bottom - this.tapado.baixo }
+  }
+
+  /**
+   * A mão que leva uma peça ainda está na faixa? A coluna dos nomes e um pouco
+   * além dos lados contam como a beirada dela. A bandeja, os botões, a gaveta e
+   * o que fica embaixo, não: soltar ali não muda a data.
+   */
+  naFaixa(ponto: Ponto): boolean {
+    const { left } = (this.parede.parentElement ?? this.parede).getBoundingClientRect()
+    const { top, right, bottom } = this.molduraLivre()
+    const { direita, baixo } = this.tapado
+    return dentroDe(ponto, { left: left - FOLGA_DA_MAO.lados, top: top - FOLGA_DA_MAO.alto, right: right + (direita > 0 ? 0 : FOLGA_DA_MAO.lados), bottom: bottom + (baixo > 0 ? 0 : FOLGA_DA_MAO.alto) })
   }
 
   /** A peça aparece inteira, fora da gaveta, andando o mínimo. */
   mostrar(chave: string): void {
+    this.conferirTamanho()
     const posta = this.postas.get(chave)
     if (posta === undefined) return
     const { largura, altura } = this.tela()
@@ -382,6 +403,7 @@ export class ControleDaFaixa extends ControleDaVista {
   /** O Tab entra na faixa por uma peça só: a última em foco, ou a primeira à vista. */
   focar(chave: string): void {
     this.daVez = chave
+    this.trilhaDaVez = this.postas.get(chave)?.trilha ?? null
     this.mostrar(chave)
     this.cuidarDoTab()
   }

@@ -8,7 +8,7 @@ import { BordaQueAnda } from '../parede/bordaQueAnda'
 import type { Vista } from '../parede/controleDaVista'
 import { useVistaGuardada } from '../vistaGuardada'
 import { CLASSE_DO_CORPO, criarFantasma, escreverDica, moverFantasma } from './arrastarNaLinha'
-import { chaveDaPeca, ControleDaFaixa } from './controleDaFaixa'
+import { chaveDaPeca, ControleDaFaixa, dentroDe } from './controleDaFaixa'
 import type { HojeDoMapa } from './hojeDoMapa'
 import './faixa.css'
 
@@ -20,8 +20,8 @@ import './faixa.css'
  * - A roda aproxima no ponteiro, Shift+roda anda de lado, o fundo arrasta. O
  *   zoom vai das eras até o dia.
  * - Arrastar uma peça muda SÓ a data, até onde o zoom mostra (ano, mês ou dia),
- *   nunca de quem é o evento. Um evento sem data, arrastado do alto para a
- *   faixa, ganha uma.
+ *   nunca de quem é o evento. Solta fora da faixa, nada muda. Um evento sem
+ *   data, arrastado do alto para a faixa, ganha uma.
  * - Peças que não cabem juntas viram "+N"; o clique lista todas na gaveta.
  */
 
@@ -77,6 +77,8 @@ type Gesto = { readonly deX: number; readonly deY: number; andou: boolean } & (
       readonly borda: BordaQueAnda
       ponteiro: Ponto
       lugar: LugarNaFaixa | null
+      /** Uma peça da faixa por cima dos eventos sem data: ali não solta, e a dica diz como tirar a data. */
+      naBandeja: boolean
       fantasma: ReturnType<typeof criarFantasma> | null
     }
 )
@@ -118,6 +120,8 @@ const Peca = memo(function Peca({ chave, evento, meses, aberta, chegou, aoAcende
 export interface PortaDaFaixa {
   /** Aproxima até estes eventos se separarem. */
   chegarPerto: (eventoIds: readonly string[]) => void
+  /** A peça que mostra este evento, para o foco voltar a ela; `null` = nenhuma à vista. */
+  pecaDe: (eventoId: string) => HTMLElement | null
 }
 
 interface FaixaDoTempoProps {
@@ -163,6 +167,7 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
   const nomes = useRef<HTMLDivElement>(null)
   const linhaDoHoje = useRef<HTMLDivElement>(null)
   const guia = useRef<HTMLDivElement>(null)
+  const caixaDaBandeja = useRef<HTMLDivElement>(null)
   const controle = useRef<ControleDaFaixa | null>(null)
   const gesto = useRef<Gesto | null>(null)
   const { meses } = regua
@@ -264,6 +269,11 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
       const vista = controle.current?.vistaQueSepara(eventoIds) ?? null
       if (vista !== null) controle.current?.levar(new Map(), vista, true)
     },
+    pecaDe: (eventoId) => {
+      const chave = controle.current?.pecaDoEvento(eventoId) ?? null
+      const peca = chave === null ? null : (controle.current?.elementoDe(chave) ?? null)
+      return peca?.hidden === false ? peca : null
+    },
   }))
 
   // ─── Pegar, levar e soltar ─────────────────────────────────────────────────
@@ -284,7 +294,7 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
     if (eventoId !== null && evento.button === 0) {
       const x = chave === null ? null : agora.xDaPeca(chave)
       const pega = x === null ? 0 : (agora.xEm(evento.clientX, agora.molduraLivre()) - x) * agora.vistaDeAgora().z
-      gesto.current = { t: 'mao', eventoId, chave, pega, borda: new BordaQueAnda(), ponteiro: { x: evento.clientX, y: evento.clientY }, lugar: null, fantasma: null, ...base }
+      gesto.current = { t: 'mao', eventoId, chave, pega, borda: new BordaQueAnda(), ponteiro: { x: evento.clientX, y: evento.clientY }, lugar: null, naBandeja: false, fantasma: null, ...base }
     } else gesto.current = { t: 'fundo', vista: agora.vistaDeAgora(), chave: null, ...base }
     raiz.current?.setPointerCapture(evento.pointerId)
   }
@@ -320,7 +330,8 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
   const dizerOnde = (atual: NaMao, lugar: LugarNaFaixa | null, nivelDeAgora: NivelDaData) => {
     const dica = atual.fantasma?.dica ?? null
     if (lugar === null) {
-      escreverDica(dica, 'Solte na faixa', '', '')
+      if (atual.naBandeja) escreverDica(dica, 'Para tirar a data, abra o evento e escolha ', 'Sem data', '')
+      else escreverDica(dica, 'Solte na faixa', '', '')
       return
     }
     const era = regua.eras.find((uma) => uma.era.id === lugar.era)?.era.nome || 'Era sem nome'
@@ -340,15 +351,17 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
     if (agora === null || atual?.t !== 'mao' || !atual.andou) return
     const { ponteiro } = atual
     const moldura = agora.molduraLivre()
-    const dentro = ponteiro.x >= moldura.left && ponteiro.x <= moldura.right && ponteiro.y >= moldura.top && ponteiro.y <= moldura.bottom
-    // A pílula só ganha data por cima da faixa; a peça, que já era dela, em qualquer altura.
-    const mira = dentro || atual.chave !== null
+    // A pílula só ganha data por cima da faixa; a peça, que já era dela, também rente à beirada.
+    const mira = atual.chave === null ? dentroDe(ponteiro, moldura) : agora.naFaixa(ponteiro)
+    const naBandeja = !mira && atual.chave !== null && caixaDaBandeja.current !== null && dentroDe(ponteiro, caixaDaBandeja.current.getBoundingClientRect())
     const anda = mira ? atual.borda.passo(ponteiro, { left: moldura.left, right: moldura.right, top: Number.NEGATIVE_INFINITY, bottom: Number.POSITIVE_INFINITY }, performance.now()) : null
     if (anda !== null && anda.x !== 0) agora.andar({ x: anda.x, y: 0 })
     const x = Math.max(moldura.left + BEIRADA, Math.min(moldura.right - BEIRADA, ponteiro.x)) - atual.pega
     const lugar = mira ? agora.lugarEm(agora.xEm(x, moldura)) : null
-    if (JSON.stringify(lugar) !== JSON.stringify(atual.lugar)) dizerOnde(atual, lugar, agora.nivel())
+    const mudou = naBandeja !== atual.naBandeja || JSON.stringify(lugar) !== JSON.stringify(atual.lugar)
+    atual.naBandeja = naBandeja
     atual.lugar = lugar
+    if (mudou) dizerOnde(atual, lugar, agora.nivel())
     // Depois de a dica mudar: é pela largura nova que ele sabe onde parar.
     if (atual.fantasma !== null) moverFantasma(atual.fantasma.fantasma, ponteiro.x, ponteiro.y)
     agora.guiar(lugar)
@@ -405,7 +418,7 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
       else if (lugar !== null) {
         solto.current = atual.eventoId
         aoSoltar(atual.eventoId, lugar, agora.nivel())
-      }
+      } else anunciar('Ficou onde estava.')
       return
     }
     if (atual.andou || onde === null) return
@@ -546,7 +559,7 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
         </p>
       )}
       {bandeja.length > 0 && (
-        <div className="fd-bandeja" role="group" aria-label="Eventos sem data">
+        <div className="fd-bandeja" ref={caixaDaBandeja} role="group" aria-label="Eventos sem data">
           <span className="fd-bandeja__rot">Sem data</span>
           {bandeja.map((evento) => (
             <button key={evento.id} type="button" className={`fd-pilula${evento.segredo ? ' fd-pilula--segredo' : ''}${chegou === evento.id ? ' fd-peca--chegou' : ''}`} data-pilula={evento.id} title={editavel ? 'Arraste até a faixa, ou clique para dar a data' : undefined} onAnimationEnd={chegou === evento.id ? aoAcenderAcabar : undefined}>
@@ -581,18 +594,22 @@ export function FaixaDoTempo({ porta, campanha, regua, trilhas, separar, bandeja
               </div>
             ))}
           </div>
-          <div className="fd-pistas" ref={pistas} aria-hidden="true">
-            {trilhas.map(({ id }) => (
-              <div key={id} className="fd-pista" data-pista={id} />
-            ))}
+          <div className="fd-janela" aria-hidden="true">
+            <div className="fd-pistas" ref={pistas}>
+              {trilhas.map(({ id }) => (
+                <div key={id} className="fd-pista" data-pista={id} />
+              ))}
+            </div>
           </div>
           <div className="fd-hoje" ref={linhaDoHoje} aria-hidden="true" hidden>
             <span className="fd-hoje__rot">Hoje</span>
           </div>
-          <div className="fd-mundo" ref={mundo}>
-            {trilhas.flatMap(({ id, eventos }) =>
-              eventos.map((evento) => <Peca key={chaveDaPeca(id, evento.id)} chave={chaveDaPeca(id, evento.id)} evento={evento} meses={meses} aberta={aberto === evento.id} chegou={chegou === evento.id} aoAcenderAcabar={aoAcenderAcabar} />),
-            )}
+          <div className="fd-janela">
+            <div className="fd-mundo" ref={mundo}>
+              {trilhas.flatMap(({ id, eventos }) =>
+                eventos.map((evento) => <Peca key={chaveDaPeca(id, evento.id)} chave={chaveDaPeca(id, evento.id)} evento={evento} meses={meses} aberta={aberto === evento.id} chegou={chegou === evento.id} aoAcenderAcabar={aoAcenderAcabar} />),
+              )}
+            </div>
           </div>
           <div className="fd-marcas" ref={marcas} aria-hidden="true" />
           <div className="fd-guia" ref={guia} aria-hidden="true" hidden />
