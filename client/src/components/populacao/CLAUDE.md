@@ -58,11 +58,12 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
 ## Regras
 - Só tela: as ações e as leituras são da store (`stores/aventura/fatiaDaPopulacao.ts`, `aventura/seletores.ts`); a regra é
   de `regras/populacao/`. Nada de `net/` nem `player/` (muro `tela-sem-rede`): o jogador nunca recebe nada disto.
-- O desfazer da página desfaz a ÚLTIMA COISA FEITA NELA, na ordem, seja no mapa (moradores, lojas) ou nas cidades
-  (`stores/desfazerDaPagina.ts`; conferência da 0.6.63). Com o foco na página (fora de campo de texto), Ctrl+Z e Ctrl+Y são
-  dela: o evento para no `onKeyDown`, antes do atalho do mapa na janela; o botão que some ao ser clicado não tira a tecla
-  dela (`useDesfazerAqui`). Os botões do alto fazem o mesmo. O que se fez no mapa depois, fora dali, não é desfeito calado:
-  um aviso manda usar o Ctrl+Z do mapa. No campo de texto, o Ctrl+Z é do campo. Prova: `desfazerDaPagina.test.tsx`.
+- O DESFAZER (`stores/desfazerDaPagina.ts`; conferência da 0.6.63 e 28/12/2026). A TECLA desfaz a última coisa feita, na
+  ordem real. Se ela é da página (moradores, lojas, cidades), o evento para no `onKeyDown`, antes do atalho do mapa na
+  janela, e o botão que some ao ser clicado não tira a tecla dela (`useDesfazerAqui`). Se é do mapa (`Passo.fora`: a rua
+  pintada, a parede), a página deixa a tecla passar, e o Ctrl+Z do mapa a desfaz. Os BOTÕES do alto desfazem só o que é da
+  página: o morador com coisa do mapa por cima fica barrado, com um aviso. No campo de texto, o Ctrl+Z é do campo. Prova:
+  `desfazerDaPagina.test.tsx`.
 - OS EVENTOS DA CIDADE (B8, 27/12/2026; regra em `regras/populacao/eventos.ts` e `eventosNaCena.ts`): `EventosDaCidade.tsx`,
   a ficha "Eventos" logo depois da cidade, com a Feira, a Festa e o Toque de recolher num botão cada. O ligado mostra a
   força e diz o que faz nesta cena agora (`efeitoDosEventos.ts`, as mesmas contas que movem a gente) ou o que falta, com
