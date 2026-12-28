@@ -14,7 +14,8 @@ import type { ModoDasFichas } from '../types/mapa/cassino'
  *  - jogador → mestre: `cassino.pedir`, `cassino.girar`, `cassino.comprar`, `cassino.vender`, `cassino.pilha`, `cassino.sair`, e
  *    `cassino.voltar` (ela está na peça: aceitou o convite, ou a conexão é nova, e a mesa pode ser outra, reaberta).
  *
- * O painel de keno abre, fecha e volta por aqui como as outras peças; a rodada dele tem as próprias mensagens (`protocoloDoKeno.ts`).
+ * O painel de keno e o globo de bingo abrem, fecham e voltam por aqui como as outras peças; a rodada de cada um tem as próprias
+ * mensagens (`protocoloDoKeno.ts`, `protocoloDoBingo.ts`).
  *
  * O QUE NUNCA VAI: o nível, a chance, a vantagem da casa, a fita dos rolos e as fichas de outra pessoa. Do giro vão só os
  * símbolos que ela vê no vidro. Quem sorteia, cobra e paga é o mestre, antes de o primeiro rolo parar.
@@ -34,9 +35,10 @@ export const DOURADA_MAX = 10
 /**
  * Por que o mestre não deixou: `longe` = nenhuma ficha dela encostada; `batalha` = a cena está em combate; `fichas` = não tem
  * para esta aposta; `moedas` = a bolsa não dá, ou não cabe; `aposta` = a máquina não aceita mais este valor; `pausa` = a cena
- * está em pausa; `sumiu` = a peça saiu do mapa, ou da tela dela; `indisponivel` = o resto.
+ * está em pausa; `sumiu` = a peça saiu do mapa, ou da tela dela; `rodada` = o personagem dela tem cartela numa rodada de bingo que
+ * ainda corre; `indisponivel` = o resto. A página antiga não conhece o motivo novo e ignora o recado.
  */
-const MOTIVOS = ['longe', 'batalha', 'fichas', 'moedas', 'aposta', 'pausa', 'sumiu', 'indisponivel'] as const
+const MOTIVOS = ['longe', 'batalha', 'fichas', 'moedas', 'aposta', 'pausa', 'sumiu', 'rodada', 'indisponivel'] as const
 export type CassinoMotivoDaRecusa = (typeof MOTIVOS)[number]
 
 /** As fichas dela e o que vale na mesa agora. */
@@ -80,6 +82,8 @@ export interface CassinoMaquinaMessage {
   partes?: PartesDaFesta
   /** Só do painel de keno: quantas vezes o prêmio a última bola paga (1 = é uma bola comum). O nível nunca vai. */
   dourada?: number
+  /** Só do globo de bingo: não vale ficha nem item. */
+  deGraca?: true
   /** O mestre chamou: ela escolhe entrar ou não. */
   convite?: true
   /** O mestre mexeu na peça com ela aberta: as regras de agora, sem tocar no que está no ar. */
@@ -262,6 +266,7 @@ function lerMaquina(valor: Record<string, unknown>, sessao: string): CassinoMaqu
     festa: ehInteiro(festa, 0, 100) ? festa : 100,
     ...(partes === undefined ? {} : { partes }),
     ...(ehInteiro(valor.dourada, 1, DOURADA_MAX) ? { dourada: valor.dourada } : {}),
+    ...(valor.deGraca === true ? { deGraca: true as const } : {}),
     ...(isRecord(premio) && ehTexto(premio.nome, NOME_DO_PREMIO_MAX) && premio.nome !== '' ? { premio: { nome: premio.nome } } : {}),
     ...(valor.convite === true ? { convite: true as const } : {}),
     ...(valor.mudou === true ? { mudou: true as const } : {}),

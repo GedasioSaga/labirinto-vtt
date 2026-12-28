@@ -422,6 +422,10 @@
  * `dourada`. Mestre -> jogador, só a quem o abriu: `keno.mesa` e `keno.sorteio`. Jogador -> mestre: `keno.apostar`, `keno.tirar` e
  * `keno.vi`. A página antiga não conhece a peça e não a abre; o mestre antigo nunca a manda.
  *
+ * 28/12/2026 (o bingo, `protocoloDoBingo.ts`), tudo aditivo. O globo abre pela `cassino.maquina`, com `peca` 'bingo' e o campo novo
+ * `deGraca`. Mestre -> jogador, só a quem o abriu: `bingo.mesa`, a foto inteira da rodada. Jogador -> mestre: `bingo.cartelas` e
+ * `bingo.gritar`. Recusa nova em `cassino.recusado`: `rodada`. A página antiga não conhece a peça e não a abre.
+ *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e

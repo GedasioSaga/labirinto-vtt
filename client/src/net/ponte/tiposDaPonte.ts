@@ -50,6 +50,7 @@ import type { AppliedDocumento } from '../documentoNoHost'
 import type { DancaAoVivo, DancaConviteResultado } from '../dancaNoHost'
 import type { PescaAoVivo, PescaConviteResultado } from '../pescaNoHost'
 import type { CassinoAoVivo } from '../cassinoNoHost'
+import type { ComandoNoBingo } from '../sessao/bingoNaSessao'
 import type { CassinoConviteResultado, FestaNoMapaDoCassino } from '../sessao/cassinoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from '../tiroNoHost'
 import type { CatalogoDeJogosDeMesa, JogosDeMesaNoMestre, ResultadoDoDesafio } from '../jogoDeMesaNoHost'
@@ -794,6 +795,8 @@ export interface HostBridge extends RedeDosSons {
   encerrarPesca(pinId: string): boolean
   /** CASSINO: chama estas jogadoras para a peça `pinId`; cada uma pode recusar. `null` = sala fechada. O resto chega por `onCassinoChange`. */
   chamarParaOCassino(pinId: string): CassinoConviteResultado | null
+  /** BINGO: os botões do mestre no globo `pinId` (começar, cantar, encerrar) e a cartela dele. O que mudou chega por `onCassinoChange`. */
+  comandoNoBingo(pinId: string, comando: ComandoNoBingo): void
   /** Cada pino com pesca, para o painel; `[]` = nenhuma, ou sala fechada. */
   pesca(): PescaAoVivo[]
   /**

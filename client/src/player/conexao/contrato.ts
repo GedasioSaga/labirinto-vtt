@@ -45,6 +45,7 @@ import type { PedidosDeImagem } from './envioDeImagem'
 import type { PedidosDaCampanha } from './pedidosDaCampanha'
 import type { OQuePreparar } from '../../regras/alquimia/bancadaLivre'
 import type { Aposta } from '../../regras/cassino/maquinas'
+import type { PremioDoBingo } from '../../regras/cassino/bingo/cartela'
 import type { CartelaDoKeno } from '../../regras/cassino/keno/cartela'
 import type { JeitoDeAndar } from '../../types/mapa/movimento'
 import type { PlayerState } from './estado'
@@ -753,6 +754,10 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   tirarDoKeno(): boolean
   /** KENO: esta tela já mostrou o sorteio inteiro. Quando todos viram, a próxima rodada abre. */
   viOKeno(rodada: string): void
+  /** BINGO: fica com `quantas` cartelas (0 devolve); `trocar` = todas novas. Nada se cobra antes de a rodada acabar. `false` com o pedido de antes ainda sem resposta. */
+  cartelasDoBingo(quantas: number, trocar?: boolean): boolean
+  /** BINGO: "Linha!" ou "Bingo!". Quem confere é o mestre, pelo que saiu do globo. `false` = sem conexão. */
+  gritarNoBingo(premio: PremioDoBingo): boolean
   /** CASSINO: a tela fechou. As fichas ficam na conta do personagem. `porque` = o que dizer no mapa, quando não foi ela que saiu. */
   fecharCassino(porque?: string): void
   /**

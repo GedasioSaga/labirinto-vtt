@@ -13,8 +13,9 @@ import { parseDocumentoHostMessage } from '../../net/protocoloDoDocumento'
 import { parseAlquimiaHostMessage, type AlquimiaPlayerMessage } from '../../net/protocoloDaAlquimia'
 import { ALQUIMIA_RECUSA_AVISO_MS, receberAlquimia } from '../estadoDaAlquimia'
 import { parseCassinoHostMessage, type CassinoPlayerMessage } from '../../net/protocoloDoCassino'
+import { parseBingoHostMessage } from '../../net/protocoloDoBingo'
 import { parseKenoHostMessage } from '../../net/protocoloDoKeno'
-import { CASSINO_RECUSA_AVISO_MS, receberCassino, receberDoKeno, textoDaRecusaDoCassino } from '../estadoDoCassino'
+import { CASSINO_RECUSA_AVISO_MS, receberCassino, receberDoBingo, receberDoKeno, textoDaRecusaDoCassino } from '../estadoDoCassino'
 import { festaNoMapaMs } from '../../regras/cassino/festa'
 import { avisarNoMapaDoCassino } from './avisoDoCassino'
 import { parsePescaHostMessage, type PescaPlayerMessage } from '../../net/protocoloDaPesca'
@@ -276,6 +277,13 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         const msg = ctx.isTable || ctx.state.status !== 'playing' ? null : parseKenoHostMessage(data)
         const aberta = ctx.state.cassino
         const cassino = msg === null ? aberta : receberDoKeno(aberta, msg, performance.now())
+        if (cassino !== aberta) ctx.setState({ cassino })
+        return
+      }
+      case 'bingo.mesa': {
+        const msg = ctx.isTable || ctx.state.status !== 'playing' ? null : parseBingoHostMessage(data)
+        const aberta = ctx.state.cassino
+        const cassino = msg === null ? aberta : receberDoBingo(aberta, msg, performance.now())
         if (cassino !== aberta) ctx.setState({ cassino })
         return
       }

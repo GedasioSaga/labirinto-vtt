@@ -143,7 +143,7 @@ import {
   cenaTortaAberta,
   cenasDoVisualNovo,
 } from './__fixtures__/campanhaDoVisualNovo'
-import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
+import { AVENTURA_DO_CASSINO, BALCAO_DO_SALAO, CARRO_NO_SALAO, FICHAS_DO_SALAO, KENO_DO_SALAO, salaoComBingo, salaoComKeno, salaoComPartesDaFesta, salaoComTudo, salaoDeAntes, salaoDoCassino } from './__fixtures__/campanhaDoCassino'
 import { AVENTURA_DO_NAVIO, CARRO_NO_CAIS, CARROCA, GRUMETE, PILOTO, NAVIO, PASSAGEIRA, PORTO_DO_NAVIO, TABERNA_QUE_JA_EXISTE, portoDoNavio, tabernaSobreRodas, TIMAO } from './__fixtures__/campanhaDoVeiculo'
 import { veiculoNoPainel } from '../stores/aventura/fatiaDoMapaDeDentro'
 
@@ -1376,6 +1376,27 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     await abrirComoOApp(caminho)
     const { cassino, desafios, props } = useMapStore.getState().map
     expect({ cassino, desafios, props }).toEqual({ cassino: { ...FICHAS_DO_SALAO, contas }, desafios: comKeno.desafios, props: comKeno.props })
+    expect(hasUnsavedWork()).toBe(false)
+  })
+
+  it('o globo de bingo ligado grava no formato 21 e volta igual, com todas as opções; a opção torta volta à de fábrica, e a do outro jogo some (bingo, J02)', async () => {
+    esvaziarAMemoria()
+    const pasta = `${MAPAS}/adv_bingo`
+    const caminho = `${pasta}/map.json`
+    const comBingo = salaoComBingo()
+    await saveAdventureToDisk(pasta, AVENTURA_DO_CASSINO, [{ file: 'map.json', map: comBingo }])
+    const gravado = () => JSON.parse(disco.textos.get(caminho) ?? 'null')
+    expect(gravado(), 'o app de antes leria o globo como um caça-níquel: ele abre só para leitura').toMatchObject({ versaoDoFormato: 21 })
+    await abrirComoOApp(caminho)
+    expect(useMapStore.getState().map.desafios).toEqual(comBingo.desafios)
+    const torto = { deGraca: 'sim', sala: 7, cantador: 'robô', ritmo: 'normal', mostraFaltas: 1, castigo: 99 }
+    const desafios = comBingo.desafios?.map((um) => ({ ...um, minigame: { ...um.minigame, bingo: torto } }))
+    disco.textos.set(caminho, JSON.stringify({ ...gravado(), desafios }))
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const lidos = (useMapStore.getState().map.desafios ?? []).map(({ minigame }) => minigame)
+    expect(lidos).toHaveLength(4)
+    for (const minigame of lidos) expect(minigame).not.toHaveProperty('bingo')
     expect(hasUnsavedWork()).toBe(false)
   })
 
