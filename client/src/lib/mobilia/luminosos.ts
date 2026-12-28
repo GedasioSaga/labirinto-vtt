@@ -1,20 +1,42 @@
 /**
  * AS LUZES QUE ANDAM E O LETREIRO (26/12/2026, o Cassino): o caça-níquel jogando, a roda girando, o painel sorteando e o
  * letreiro de néon têm lâmpadas pequenas no desenho. O lugar delas vem do estúdio, e quem as acende é
- * `pixi/luzesQueAndam.ts`, no relógio das peças animadas, igual para o mestre e o jogador.
+ * `pixi/luzesQueAndam.ts`, no relógio das peças animadas, igual para o mestre e o jogador. Desde 28/12/2026 as peças modernas
+ * (o giroflex, a tela, a luzinha) usam o mesmo caminho, com o lugar das lâmpadas em `luzesDosModernos.ts`.
  *
  * `Prop.luminoso` guarda só o que o mestre mudou: o texto do letreiro, a força e o desligado. Ausente = como nasce. Pura.
  */
-import type { LuminosoDoObjeto, Prop } from '../../types/mapa/objetos'
+import type { LuminosoDoObjeto, Prop, TipoMobilia } from '../../types/mapa/objetos'
 import { grafemas, PONTOS_POR_CARACTERE_MAX } from '../camadas/arquivo'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
+import { LUZES_DOS_MODERNOS } from './luzesDosModernos'
+import { versaoEmVigor } from './versoes'
+
+/** O que uma lâmpada tem de diferente das outras da peça. */
+export interface JeitoDaLampada {
+  /** Outra cor que não a da peça (o azul do giroflex). */
+  readonly cor?: string
+  /** A altura dela, em casas: é quanto sobe na tela na vista 3/4. */
+  readonly alto?: number
+  /** O claro no auge, de 0 a 1. Ausente = 1. */
+  readonly claro?: number
+  /** É um clarão sem miolo, em volta da tela ou no chão, tantas vezes mais largo que alto. O raio é a meia altura dele. */
+  readonly clarao?: number
+}
+
+/** `[x, y, raio]` em casas a partir do meio do objeto, y para baixo, no tamanho de fábrica. */
+export type PontoDeLuz = readonly [number, number, number, JeitoDaLampada?]
 
 export interface LampadasDoObjeto {
+  /** Como o liga e desliga da ficha a chama. Ausente = "Luzes andando". */
+  readonly nome?: string
   readonly cor: string
-  /** `volta`: um claro passeia de lâmpada em lâmpada. `bola`: um ponto só corre a volta (a bolinha da roleta). */
-  readonly corre: 'volta' | 'bola'
-  /** `[x, y, raio]` em casas a partir do meio do objeto, y para baixo, no tamanho de fábrica. */
-  readonly pontos: readonly (readonly [number, number, number])[]
+  /**
+   * `volta`: um claro passeia de lâmpada em lâmpada. `bola`: um ponto só corre a volta (a bolinha da roleta). `alterna`: as pares
+   * num tempo, as ímpares no outro (o giroflex). `respira`: cada uma sobe e desce devagar. `fixa`: acesa e parada.
+   */
+  readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa'
+  readonly pontos: readonly PontoDeLuz[]
 }
 
 export const FORCA_DAS_LUZES = { minima: 0.1, maxima: 1, padrao: 0.8 } as const
@@ -29,8 +51,11 @@ const INVISIVEIS = /[\p{Cc}\p{Cf}]+/gu
 /** As versões em que as lâmpadas andam; as outras (parada, apagado) ficam escuras. */
 const VERSOES_ACESAS: ReadonlySet<string> = new Set(['jogando', 'girando', 'aceso'])
 
-export function lampadasDoTipo(tipo: string | undefined): LampadasDoObjeto | null {
-  return ehMovelDasSalas(tipo) ? (MOVEIS_DAS_SALAS[tipo].lampadas ?? null) : null
+/** As lâmpadas do tipo. A peça moderna tem uma lista por versão (sem versão gravada vale a 1ª); a do Cassino, uma só. */
+export function lampadasDoTipo(tipo: TipoMobilia | undefined, versao?: string): LampadasDoObjeto | null {
+  if (ehMovelDasSalas(tipo)) return MOVEIS_DAS_SALAS[tipo].lampadas ?? null
+  const emVigor = versaoEmVigor(tipo, versao)
+  return tipo === undefined || emVigor === undefined ? null : (LUZES_DOS_MODERNOS[tipo]?.[emVigor] ?? null)
 }
 
 /** O texto de fábrica do letreiro; `null` = o tipo não tem letreiro. */
@@ -38,13 +63,14 @@ export function textoDeFabrica(tipo: string | undefined): string | null {
   return ehMovelDasSalas(tipo) ? (MOVEIS_DAS_SALAS[tipo].texto ?? null) : null
 }
 
-export function ehLuminoso(tipo: string | undefined): boolean {
-  return lampadasDoTipo(tipo) !== null || textoDeFabrica(tipo) !== null
+/** O tipo tem luz ou letreiro em alguma versão. */
+export function ehLuminoso(tipo: TipoMobilia | undefined): boolean {
+  return tipo !== undefined && (LUZES_DOS_MODERNOS[tipo] !== undefined || lampadasDoTipo(tipo) !== null || textoDeFabrica(tipo) !== null)
 }
 
 /** A versão gravada acende as lâmpadas? Sem versão gravada vale a 1ª da tabela. */
-export function versaoAcesa(tipo: string | undefined, versao: string | undefined): boolean {
-  if (!ehMovelDasSalas(tipo)) return false
+export function versaoAcesa(tipo: TipoMobilia | undefined, versao: string | undefined): boolean {
+  if (!ehMovelDasSalas(tipo)) return lampadasDoTipo(tipo, versao) !== null
   const emVigor = versao ?? MOVEIS_DAS_SALAS[tipo].versoes?.[0].id
   return emVigor !== undefined && VERSOES_ACESAS.has(emVigor)
 }
@@ -59,7 +85,7 @@ function limitarForca(valor: unknown): number | undefined {
  * O texto do mestre em uma linha só, sem caractere invisível e no teto; igual ao de fábrica não se grava. Letra a letra como
  * se vê: o invisível que cola as peças de um emoji fica, e a letra com acento sem fim sai inteira.
  */
-function limparTexto(tipo: string | undefined, valor: unknown): string | undefined {
+function limparTexto(tipo: TipoMobilia | undefined, valor: unknown): string | undefined {
   const deFabrica = textoDeFabrica(tipo)
   if (deFabrica === null || typeof valor !== 'string') return undefined
   const texto = grafemas(valor)
@@ -71,7 +97,7 @@ function limparTexto(tipo: string | undefined, valor: unknown): string | undefin
 }
 
 /** O que vale do campo lido do disco, da rede ou do painel; nada diferente de como nasce = `undefined`. */
-export function lerLuminoso(tipo: string | undefined, valor: unknown): LuminosoDoObjeto | undefined {
+export function lerLuminoso(tipo: TipoMobilia | undefined, valor: unknown): LuminosoDoObjeto | undefined {
   if (!ehLuminoso(tipo) || typeof valor !== 'object' || valor === null) return undefined
   const texto = 'texto' in valor ? limparTexto(tipo, valor.texto) : undefined
   const forca = 'forca' in valor ? limitarForca(valor.forca) : undefined

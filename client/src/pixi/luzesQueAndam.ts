@@ -1,8 +1,9 @@
 import { Container, Sprite, Text, Texture } from 'pixi.js'
 import type { Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
+import { rotationTrig } from '../lib/roomRotation'
+import { pegadaDeFabrica } from '../lib/doMobilia/tamanhoDaVersao'
 import { lampadasDoTipo, luminosoEmVigor, versaoAcesa, type LampadasDoObjeto } from '../lib/mobilia/luminosos'
-import { FICHAS_DAS_PECAS_NOVAS } from '../lib/mobilia/pecasNovas'
 import { ehMovelDasSalas } from '../lib/mobilia/doMovelDeImagem/todos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 
@@ -15,9 +16,12 @@ import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
  *     ├ luzes  (um sprite por lâmpada, todos da MESMA textura: saem num desenho só; alpha = a força do mestre)
  *     └ letra  (o texto do letreiro)
  *
+ * AS PEÇAS MODERNAS (28/12/2026, `lib/mobilia/luzesDosModernos.ts`) usam o mesmo nó: o giroflex alterna as duas cores, a tela tem
+ * um clarão parado ou que respira, a luzinha respira. A lâmpada delas tem altura, e sobe na tela com a peça em 3/4.
+ *
  * SEM PISCAR: o claro passeia de lâmpada em lâmpada em onda, e cada uma sobe e desce devagar, uma vez a cada
- * `CICLO_MS`, bem abaixo de três vezes por segundo. Com "menos movimento" todas ficam acesas por igual, paradas, e a
- * bolinha da roleta fica onde começa.
+ * `CICLO_MS`, bem abaixo de três vezes por segundo; o giroflex dá menos de dois claros por segundo, contando as duas cores. Com
+ * "menos movimento" todas ficam acesas por igual, paradas, e a bolinha da roleta fica onde começa.
  */
 
 type PropLuminoso = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'luminoso'>
@@ -29,6 +33,15 @@ const LAMPADAS_POR_ONDA = 7
 /** A lâmpada nunca apaga de todo: a que apaga e acende lê como defeito. */
 const ALFA_MINIMO = 0.18
 const ALFA_PARADO = 0.7
+/** Uma volta do giroflex: cada cor clareia uma vez. */
+export const GIROFLEX_MS = 1200
+/** O giroflex fora do tempo dele quase apaga: é o contraste que o faz ler como giro. */
+const ALFA_MINIMO_DO_GIROFLEX = 0.06
+/** Uma respiração da luzinha e da televisão, e o mais fraco que ela fica. */
+const RESPIRO_MS = 2600
+const ALFA_MINIMO_DO_RESPIRO = 0.5
+/** O atraso de uma luzinha para a seguinte, em respirações: as do rack não sobem juntas. */
+const ATRASO_DO_RESPIRO = 0.37
 /** Uma volta da bolinha na roleta. */
 export const VOLTA_DA_BOLA_MS = 2600
 /** O halo tem este tanto de raios da lâmpada. */
@@ -65,7 +78,7 @@ interface LuzNoPalco {
 
 export interface LuzesQueAndam {
   /** `null` = o objeto não tem luz acesa nem letreiro (o nó que havia sai). */
-  colocar: (prop: PropLuminoso, tempoMs: number, parada: boolean) => Container | null
+  colocar: (prop: PropLuminoso, tempoMs: number, parada: boolean, sobe?: boolean) => Container | null
   remover: (id: string) => void
   podar: (presentes: ReadonlySet<string>) => void
   /** Um quadro. `false` = nada aqui anda. */
@@ -84,6 +97,29 @@ export function claroDaLampada(indice: number, quantas: number, tempoMs: number)
   return ALFA_MINIMO + (1 - ALFA_MINIMO) * onda * onda
 }
 
+/**
+ * O claro de uma lâmpada do giroflex: as pares num tempo, as ímpares na folga delas. Sem atraso por objeto: duas viaturas
+ * paradas juntas batem no mesmo compasso, e a rua não vira um pisca-pisca.
+ */
+export function claroDoGiroflex(indice: number, tempoMs: number): number {
+  const onda = 0.5 + 0.5 * Math.cos(2 * Math.PI * (tempoMs / GIROFLEX_MS + (indice % 2) / 2))
+  return ALFA_MINIMO_DO_GIROFLEX + (1 - ALFA_MINIMO_DO_GIROFLEX) * onda * onda
+}
+
+function claroQueRespira(indice: number, tempoMs: number): number {
+  const onda = 0.5 + 0.5 * Math.cos(2 * Math.PI * (tempoMs / RESPIRO_MS + indice * ATRASO_DO_RESPIRO))
+  return ALFA_MINIMO_DO_RESPIRO + (1 - ALFA_MINIMO_DO_RESPIRO) * onda
+}
+
+/** O claro da lâmpada `i` agora, de 0 a 1, antes da força do mestre. `fase` = o atraso do objeto, de 0 a 1. */
+function claroDeAgora({ corre, pontos }: LampadasDoObjeto, i: number, tempoMs: number, fase: number, parada: boolean): number {
+  const noAuge = pontos[i][3]?.claro ?? 1
+  if (corre === 'fixa') return noAuge
+  if (corre === 'respira') return noAuge * (parada ? 1 : claroQueRespira(i, tempoMs + fase * RESPIRO_MS))
+  if (parada) return noAuge * ALFA_PARADO
+  return noAuge * (corre === 'alterna' ? claroDoGiroflex(i, tempoMs) : claroDaLampada(i, pontos.length, tempoMs + fase * CICLO_MS))
+}
+
 /** Onde a bolinha está, em casas: anda por igual entre os pontos da pista. */
 export function lugarDaBola(pontos: LampadasDoObjeto['pontos'], tempoMs: number): { x: number; y: number } {
   const andado = (((tempoMs / VOLTA_DA_BOLA_MS) % 1) + 1) % 1
@@ -95,8 +131,13 @@ export function lugarDaBola(pontos: LampadasDoObjeto['pontos'], tempoMs: number)
   return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t }
 }
 
+type Parada = readonly [number, number]
 /** O halo da lâmpada: miolo cheio e borda que some, branco, tingido em cada sprite. */
-function texturaDoHalo(): Texture {
+const HALO_DA_LAMPADA: readonly Parada[] = [[0, 1], [0.26, 0.95], [0.42, 0.42], [1, 0]]
+/** O clarão não tem miolo: some do meio para fora sem nenhum degrau. */
+const CLARAO: readonly Parada[] = [[0, 0.8], [0.35, 0.6], [0.7, 0.18], [1, 0]]
+
+function texturaRedonda(paradas: readonly Parada[]): Texture {
   const tela = document.createElement('canvas')
   tela.width = LADO_DA_TEXTURA
   tela.height = LADO_DA_TEXTURA
@@ -105,10 +146,7 @@ function texturaDoHalo(): Texture {
   if (c === null) return Texture.WHITE
   const meio = LADO_DA_TEXTURA / 2
   const luz = c.createRadialGradient(meio, meio, 0, meio, meio, meio)
-  luz.addColorStop(0, 'rgba(255,255,255,1)')
-  luz.addColorStop(0.26, 'rgba(255,255,255,0.95)')
-  luz.addColorStop(0.42, 'rgba(255,255,255,0.42)')
-  luz.addColorStop(1, 'rgba(255,255,255,0)')
+  for (const [onde, alfa] of paradas) luz.addColorStop(onde, `rgba(255,255,255,${alfa})`)
   c.fillStyle = luz
   c.fillRect(0, 0, LADO_DA_TEXTURA, LADO_DA_TEXTURA)
   return Texture.from(tela, true)
@@ -133,9 +171,13 @@ function criarLetra(texto: string, acesa: boolean): Text {
   return letra
 }
 
+/** Tem o que mover a cada quadro? A tela acesa e a bolinha presa não seguram o relógio. */
+const luzAnda = (luz: LuzNoPalco): boolean => luz.sprites.length > 0 && !luz.presa && luz.lampadas?.corre !== 'fixa'
+
 export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAndam {
   const luzes = new Map<string, LuzNoPalco>()
   let halo: Texture | null = null
+  let clarao: Texture | null = null
 
   function remover(id: string): void {
     const luz = luzes.get(id)
@@ -155,9 +197,8 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     const passo = Math.floor(tempoMs / PASSO_DA_LUZ_MS)
     if (!parada && passo === luz.desenhado) return
     luz.desenhado = parada ? -1 : passo
-    const t = tempoMs + luz.fase * CICLO_MS
     sprites.forEach((sprite, i) => {
-      sprite.alpha = parada ? ALFA_PARADO : claroDaLampada(i, sprites.length, t)
+      sprite.alpha = claroDeAgora(lampadas, i, tempoMs, luz.fase, parada)
     })
   }
 
@@ -170,10 +211,11 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     luz.lampadas = lampadas
     luz.desenhado = -1
     if (lampadas !== null) {
-      halo ??= texturaDoHalo()
+      halo ??= texturaRedonda(HALO_DA_LAMPADA)
+      if (lampadas.pontos.some(([, , , jeito]) => jeito?.clarao !== undefined)) clarao ??= texturaRedonda(CLARAO)
       const pontos = lampadas.corre === 'bola' ? lampadas.pontos.slice(0, 1) : lampadas.pontos
-      for (const _ponto of pontos) {
-        const sprite = new Sprite({ texture: halo, anchor: 0.5, tint: lampadas.cor })
+      for (const [, , , jeito] of pontos) {
+        const sprite = new Sprite({ texture: jeito?.clarao === undefined || clarao === null ? halo : clarao, anchor: 0.5, tint: jeito?.cor ?? lampadas.cor })
         luz.sprites.push(sprite)
         luz.luzes.addChild(sprite)
       }
@@ -183,14 +225,18 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     luz.no.addChild(luz.letra)
   }
 
-  function posicionar(luz: LuzNoPalco): void {
+  /** `sobe` = a peça está em 3/4: a lâmpada vai para o alto dela, para cima na TELA em qualquer giro (`graus`) da peça. */
+  function posicionar(luz: LuzNoPalco, graus: number, sobe: boolean): void {
     const { escalaX, escalaY, lampadas, letra } = luz
+    const { sin, cos } = rotationTrig(graus)
     const casa = Math.min(escalaX, escalaY)
     luz.sprites.forEach((sprite, i) => {
       if (lampadas === null) return
-      const [x, y, raio] = lampadas.pontos[i]
-      sprite.position.set(x * escalaX, y * escalaY)
-      sprite.setSize(2 * raio * (lampadas.corre === 'bola' ? HALO_DA_BOLA : HALO) * casa)
+      const [x, y, raio, jeito] = lampadas.pontos[i]
+      const alto = sobe ? (jeito?.alto ?? 0) * casa : 0
+      sprite.position.set(x * escalaX - alto * sin, y * escalaY - alto * cos)
+      if (jeito?.clarao !== undefined) sprite.setSize(2 * raio * jeito.clarao * casa, 2 * raio * casa)
+      else sprite.setSize(2 * raio * (lampadas.corre === 'bola' ? HALO_DA_BOLA : HALO) * casa)
     })
     if (letra === null) return
     letra.scale.set(1)
@@ -199,15 +245,16 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
   }
 
   return {
-    colocar(prop, tempoMs, parada) {
+    colocar(prop, tempoMs, parada, sobe = false) {
       const { mobilia: tipo } = prop
       const { texto, forca, ligado } = luminosoEmVigor(prop)
-      const acesa = versaoAcesa(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao))
-      const doTipo = acesa ? lampadasDoTipo(tipo) : null
+      const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
+      const acesa = versaoAcesa(tipo, versao)
+      const doTipo = acesa ? lampadasDoTipo(tipo, versao) : null
       const presa = !ligado && doTipo?.corre === 'bola'
       const lampadas = ligado || presa ? doTipo : null
       const temTamanho = prop.width > 0 && prop.height > 0 && Number.isFinite(prop.x) && Number.isFinite(prop.y)
-      if (!ehMovelDasSalas(tipo) || !temTamanho || (lampadas === null && (texto ?? '') === '')) {
+      if (tipo === undefined || !temTamanho || (lampadas === null && (texto ?? '') === '')) {
         remover(prop.id)
         return null
       }
@@ -224,19 +271,21 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
         luz = { no, luzes: camada, sprites: [], letra: null, chave: '', lampadas: null, escalaX: 1, escalaY: 1, fase: faseDe(prop.id), desenhado: -1, presa }
         luzes.set(prop.id, luz)
       }
-      const chave = [tipo, acesa, lampadas === null, texto ?? ''].join('|')
+      const chave = [tipo, versao, acesa, lampadas === null, texto ?? ''].join('|')
       if (luz.chave !== chave) {
         montar(luz, lampadas, texto ?? '', acesa)
         luz.chave = chave
       }
-      const { largura, altura } = FICHAS_DAS_PECAS_NOVAS[tipo].tamanho
-      luz.escalaX = prop.width / largura
-      luz.escalaY = prop.height / altura
+      const deFabrica = pegadaDeFabrica(tipo, versao, 1, 'frente', 'retangular')
+      luz.escalaX = prop.width / deFabrica.width
+      luz.escalaY = prop.height / deFabrica.height
+      // O móvel de imagem estica; o de código cresce por igual dentro da pegada, e a lâmpada vai com ele.
+      if (!ehMovelDasSalas(tipo)) luz.escalaX = luz.escalaY = Math.min(luz.escalaX, luz.escalaY)
       luz.no.position.set(prop.x, prop.y)
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
       // A bolinha da roleta é uma coisa, não uma luz: a força é só das lâmpadas.
       luz.luzes.alpha = lampadas?.corre === 'bola' ? 1 : forca
-      posicionar(luz)
+      posicionar(luz, prop.rotation ?? 0, sobe)
       luz.desenhado = -1
       luz.presa = presa
       acender(luz, tempoMs, parada)
@@ -253,7 +302,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
           luzes.delete(id)
           continue
         }
-        if (luz.sprites.length === 0 || luz.presa) continue
+        if (!luzAnda(luz)) continue
         anda = true
         acender(luz, tempoMs, false)
       }
@@ -263,14 +312,15 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       for (const luz of luzes.values()) if (!luz.no.destroyed) acender(luz, 0, true)
     },
     anda() {
-      for (const luz of luzes.values()) if (luz.sprites.length > 0 && !luz.presa) return true
+      for (const luz of luzes.values()) if (luzAnda(luz)) return true
       return false
     },
     quantas: () => luzes.size,
     destruir() {
       for (const id of [...luzes.keys()]) remover(id)
-      if (halo !== null && halo !== Texture.WHITE) halo.destroy(true)
+      for (const textura of [halo, clarao]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
       halo = null
+      clarao = null
     },
   }
 }

@@ -1,7 +1,7 @@
 import { Container, Graphics, GraphicsContext, type Ticker } from 'pixi.js'
 import type { MapData, Prop } from '../types/map'
 import { chamaDoMovel } from '../lib/mobilia'
-import { deslocamentoDaChama } from '../lib/mobilia/vistaTresQuartos'
+import { deslocamentoDaChama, sobeNaTela } from '../lib/mobilia/vistaTresQuartos'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
 import { ehChafariz } from '../lib/mobilia/chafariz'
 import { corDaChamaDoMovel, TONS_DA_CHAMA, type CorDaChama } from '../lib/mobilia/corDaChama'
@@ -774,7 +774,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       // As luzes que andam e o letreiro não têm chama.
       if (ehLuminoso(prop.mobilia)) {
         remover(prop.id)
-        return luzes.colocar(prop, agora(), parada)
+        return luzes.colocar(prop, agora(), parada, sobeNaTela(prop, tela.vistaDosMoveis))
       }
       luzes.remover(prop.id)
       const forma = chamaDoMovel(prop)
