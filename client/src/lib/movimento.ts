@@ -8,13 +8,16 @@
  * código reprova quem perguntar por fora). O CSS obedece por `movimentoNoCss.ts`.
  *
  * Não importa nada: o site do Lobby, o Pixi e a página do jogador usam o mesmo.
- * A escolha fica só neste navegador; não vai para o mapa nem para a mesa.
+ * A escolha fica só neste navegador; não vai para o mapa nem para o mestre.
  */
 
 export type EscolhaDeMovimento = 'sistema' | 'ligadas' | 'reduzidas'
 
 const CHAVE_DA_ESCOLHA = 'labirinto.animacoes'
 const CHAVE_DO_AVISO = 'labirinto.animacoes.aviso'
+/** A última escolha que chegou pelo link do Lobby (`receberAnimacoesDoLink`). */
+const CHAVE_DO_LOBBY = 'labirinto.animacoes.lobby'
+const CAMPO_DO_LINK = 'animacoes'
 const CONSULTA = '(prefers-reduced-motion: reduce)'
 
 /** A escolha lida ou feita nesta abertura; `null` = ainda não lida. Vale mesmo com o armazenamento bloqueado. */
@@ -22,7 +25,7 @@ let naMemoria: EscolhaDeMovimento | null = null
 const ouvintes = new Set<() => void>()
 
 /** Navegador com o armazenamento bloqueado lança até para ler. */
-function lerGuardado(chave: string): string | null {
+export function lerGuardado(chave: string): string | null {
   try {
     return window.localStorage.getItem(chave)
   } catch {
@@ -30,7 +33,7 @@ function lerGuardado(chave: string): string | null {
   }
 }
 
-function guardar(chave: string, valor: string | null): void {
+export function guardar(chave: string, valor: string | null): void {
   try {
     if (valor === null) window.localStorage.removeItem(chave)
     else window.localStorage.setItem(chave, valor)
@@ -124,4 +127,33 @@ export function avisoDeMovimentoVisto(): boolean {
 
 export function marcarAvisoDeMovimentoVisto(): void {
   guardar(CHAVE_DO_AVISO, '1')
+}
+
+/**
+ * O LINK DO LOBBY LEVA A ESCOLHA. O que o navegador guarda é por endereço, e o link público da mesa ganha um nome novo a
+ * cada abertura: quem joga de longe acharia tudo parado, e o aviso de novo, toda semana. O site do Lobby tem endereço fixo;
+ * o botão "Entrar na mesa agora" põe a escolha de lá no fim do `#entrar=`, que não sai do navegador. Vazio = no Lobby ela
+ * nunca escolheu nem viu o aviso.
+ */
+export function animacoesNoLink(): string {
+  const escolha = escolhaDeMovimento()
+  return escolha !== 'sistema' || avisoDeMovimentoVisto() ? `&${CAMPO_DO_LINK}=${escolha}` : ''
+}
+
+/**
+ * A página da mesa recebe o que veio no link. Na rede local o endereço é sempre o mesmo e guarda o que ela mudou no Painel:
+ * o link só manda de novo quando a escolha de lá mudou desde a última vez.
+ */
+export function receberAnimacoesDoLink(fragmento: string): void {
+  const veio = new URLSearchParams(fragmento.replace(/^#/, '')).get(CAMPO_DO_LINK)
+  if (veio !== 'sistema' && veio !== 'ligadas' && veio !== 'reduzidas') return
+  marcarAvisoDeMovimentoVisto()
+  if (veio === (lerGuardado(CHAVE_DO_LOBBY) ?? 'sistema')) return
+  guardar(CHAVE_DO_LOBBY, veio)
+  definirMovimento(veio)
+}
+
+/** A página está no link público da mesa, que muda de nome a cada abertura: o que se guarda aqui some com ele. */
+export function enderecoSoDestaMesa(): boolean {
+  return typeof location !== 'undefined' && location.hostname.endsWith('.trycloudflare.com')
 }

@@ -1,5 +1,5 @@
 import { useId, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { definirMovimento, escolhaDeMovimento, fraseDoSistema, nomeDoSistema, ouvirMovimento, sistemaReduz, type EscolhaDeMovimento as Escolha } from '../../lib/movimento'
+import { definirMovimento, enderecoSoDestaMesa, escolhaDeMovimento, fraseDoSistema, nomeDoSistema, ouvirMovimento, sistemaReduz, type EscolhaDeMovimento as Escolha } from '../../lib/movimento'
 import './animacoes.css'
 
 const OPCOES: readonly { valor: Escolha; rotulo: string }[] = [
@@ -7,6 +7,15 @@ const OPCOES: readonly { valor: Escolha; rotulo: string }[] = [
   { valor: 'ligadas', rotulo: 'Sempre ligadas' },
   { valor: 'reduzidas', rotulo: 'Reduzidas' },
 ]
+
+/** Até onde a escolha chega, conforme a página em que a pessoa mexe. */
+const ALCANCE = {
+  computador: 'Vale só neste computador.',
+  navegador: 'Vale só neste navegador.',
+  lobby: 'Vale neste navegador e nas mesas em que você entrar por aqui.',
+} as const
+/** No link público a página muda de endereço a cada mesa, e o navegador não guarda nada: quem guarda é o Lobby. */
+const ALCANCE_NO_LINK_PUBLICO = 'Este link muda a cada mesa. Para a escolha ficar guardada, marque no Lobby, no menu da sua conta, e entre por lá.'
 
 /** As setas trocam a opção; sem parar aqui, elas também andariam com a ficha no mapa de trás. */
 function setasFicamAqui(evento: KeyboardEvent): void {
@@ -17,7 +26,7 @@ function setasFicamAqui(evento: KeyboardEvent): void {
  * ANIMAÇÕES (pedido do dono de 01/10/2026): seguir o sistema, sempre ligadas ou reduzidas. O mesmo controle na engrenagem do
  * mestre, no Painel do jogador e no menu da conta do Lobby. Muda na hora e vale só para quem mexeu (`lib/movimento.ts`).
  */
-export function EscolhaDeMovimento({ classeDoTitulo, onde = 'computador' }: { classeDoTitulo?: string; onde?: 'computador' | 'navegador' }) {
+export function EscolhaDeMovimento({ classeDoTitulo, onde = 'computador' }: { classeDoTitulo?: string; onde?: keyof typeof ALCANCE }) {
   const escolha = useSyncExternalStore(ouvirMovimento, escolhaDeMovimento)
   const reduz = useSyncExternalStore(ouvirMovimento, sistemaReduz)
   const id = useId()
@@ -31,7 +40,7 @@ export function EscolhaDeMovimento({ classeDoTitulo, onde = 'computador' }: { cl
         </label>
       ))}
       <p id={`${id}-nota`} className="lb-mov-escolha__nota">
-        {fraseDoSistema(escolha, reduz, nomeDoSistema())} Vale só neste {onde}.
+        {fraseDoSistema(escolha, reduz, nomeDoSistema())} {enderecoSoDestaMesa() ? ALCANCE_NO_LINK_PUBLICO : ALCANCE[onde]}
       </p>
     </fieldset>
   )

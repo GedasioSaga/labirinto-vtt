@@ -116,7 +116,7 @@ export function Cabeca() {
                   </p>
                 )}
                 <div className="lo-menu__vercomo lo-menu__animacoes">
-                  <EscolhaDeMovimento onde="navegador" classeDoTitulo="lo-menu__rotulo" />
+                  <EscolhaDeMovimento onde="lobby" classeDoTitulo="lo-menu__rotulo" />
                 </div>
                 <EscolherQuemVer aoEscolher={() => menuDaConta.current?.hidePopover()} />
                 {demo ? (

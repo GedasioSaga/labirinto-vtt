@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe('a escolha de animações', () => {
-  it('manda na tela, fica guardada, aguenta armazenamento torto e chega às outras janelas', async () => {
+  it('manda na tela, fica guardada, aguenta armazenamento torto, chega às outras janelas e vai do Lobby para a mesa no link', async () => {
     const casos: readonly [EscolhaDeMovimento, boolean, boolean][] = [
       ['sistema', false, false],
       ['sistema', true, true],
@@ -92,5 +92,30 @@ describe('a escolha de animações', () => {
     expect(ouvintesDoSistema.size).toBe(0)
     aberta.definirMovimento('reduzidas')
     expect(avisar).toHaveBeenCalledTimes(2)
+
+    // O LINK DO LOBBY: o endereço público da mesa muda de nome a cada abertura e nasce sem nada guardado.
+    localStorage.clear()
+    const lobby = await abrirAPagina()
+    expect(lobby.animacoesNoLink(), 'quem nunca escolheu nem viu o aviso não leva nada').toBe('')
+    lobby.marcarAvisoDeMovimentoVisto()
+    const soViu = lobby.animacoesNoLink()
+    lobby.definirMovimento('ligadas')
+    const ligou = lobby.animacoesNoLink()
+
+    localStorage.clear()
+    const mesa = await abrirAPagina()
+    mesa.receberAnimacoesDoLink('#entrar=v1.a.b')
+    mesa.receberAnimacoesDoLink('#entrar=v1.a.b&animacoes=turbo')
+    expect(mesa.avisoDeMovimentoVisto(), 'link sem a escolha não mexe em nada').toBe(false)
+    mesa.receberAnimacoesDoLink(`#entrar=v1.a.b${soViu}`)
+    expect([mesa.avisoDeMovimentoVisto(), mesa.escolhaDeMovimento()], 'viu o aviso no Lobby: não vê de novo na mesa').toEqual([true, 'sistema'])
+    mesa.receberAnimacoesDoLink(`#entrar=v1.a.b${ligou}`)
+    expect(mesa.movimentoReduzido()).toBe(false)
+    // Na rede local o endereço é o mesmo de sempre: o que ela trocou no Painel vale até ela mudar de ideia no Lobby.
+    mesa.definirMovimento('reduzidas')
+    mesa.receberAnimacoesDoLink(`#entrar=v1.a.b${ligou}`)
+    expect(mesa.escolhaDeMovimento()).toBe('reduzidas')
+    mesa.receberAnimacoesDoLink(`#entrar=v1.a.b${soViu}`)
+    expect(mesa.escolhaDeMovimento()).toBe('sistema')
   })
 })

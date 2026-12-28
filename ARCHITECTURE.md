@@ -106,7 +106,7 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - **O teste da campanha inteira** (`lib/campanhaInteira.idaEVolta.test.ts`) trava a publicação: grava pelo app, fecha, reabre e compara campo a campo. O mapa que usa tudo do visual novo fica em `lib/__fixtures__/campanhaDoVisualNovo.ts`, com a versão torta de cada campo; campo novo do mapa ou da aventura entra lá, com valor fora do padrão.
 
 ### Animações ligadas ou reduzidas
-- A pessoa escolhe seguir o sistema, sempre ligadas ou reduzidas. A escolha é deste navegador: não vai para o mapa, a aventura nem a rede.
+- A pessoa escolhe seguir o sistema, sempre ligadas ou reduzidas. A escolha é deste navegador: não vai para o mapa, a aventura nem a rede. O link público da mesa muda de endereço a cada abertura e não guarda nada: quem entra pelo Lobby leva a escolha de lá no fim do `#entrar=` (`animacoesNoLink` e `receberAnimacoesDoLink`).
 - **Quem pergunta** usa `client/src/lib/movimento.ts` (`movimentoReduzido`, `ouvirMovimento`), no React, no Pixi e nos minigames. A guarda do código reprova `prefers-reduced-motion` escrito em qualquer outro `.ts`.
 - **O CSS não muda**: as folhas continuam com `@media (prefers-reduced-motion: reduce)`, e `lib/movimentoNoCss.ts` troca a condição das regras já carregadas. Liga com `lib/ligarAnimacoes.ts`, importado no alto de cada entrada (`main.tsx`, janelas extras, `player/boot.tsx`, `lobby-site/main.tsx`).
 - **A tela** mora em `components/animacoes/`: a opção (Configurações do mapa, Painel do jogador, menu da conta do Lobby) e o aviso de uma vez só, para quem está com as animações do sistema desligadas e nunca escolheu.

@@ -2,6 +2,7 @@ import '../lib/ligarAnimacoes'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AvisoDeMovimento } from '../components/animacoes/AvisoDeMovimento'
+import { receberAnimacoesDoLink } from '../lib/movimento'
 import { tableCodeFromSearch, tableKeyFromSearch } from '../lib/tableScreen'
 import { lembrarCanaisDesteAparelho } from '../stores/somStore'
 import { PlayerApp } from './main'
@@ -17,6 +18,8 @@ if (!root) throw new Error('player.html sem #root')
 const tableCode = tableCodeFromSearch(location.search)
 // Música, efeitos e sala: só o jogador tem onde mexer. A TV fica no neutro, e a Visão de jogador não guarda nada.
 if (tableCode === null) lembrarCanaisDesteAparelho()
+// Antes de desenhar: quem entra pelo Lobby traz de lá a escolha de animações, e o aviso não pergunta de novo.
+receberAnimacoesDoLink(location.hash)
 // O aviso das animações mora aqui, e não nas telas: a Visão de jogador usa as mesmas telas e não avisa nada.
 const botoesDoAviso = ['pe-btn pe-btn--primary', 'pe-btn'] as const
 createRoot(root).render(
