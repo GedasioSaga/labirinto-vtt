@@ -5,6 +5,7 @@ import type { CluePeers } from './avisos'
 import type { PlayerState } from './estado'
 import { CHAT_HISTORY_MAX } from '../../lib/chat'
 import { semNarracao } from '../narracao/filaDaNarracao'
+import { aImagemAbre, semAImagem } from './imagemMostrada'
 import { aFraseSobe } from './narracaoNaConexao'
 import type { VariaveisDaConexao } from './variaveis'
 
@@ -116,7 +117,7 @@ export function criarConversa(ctx: ContextoDaConversa) {
       const list = log[msg.channel]
       if (!list.some((known) => known.id === msg.id)) return
       const next = list.filter((known) => known.id !== msg.id)
-      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: unreadKeptIn(ctx.state.chatUnread, msg.channel, next), narracoes: ctx.state.narracoes && semNarracao(ctx.state.narracoes, msg.id) })
+      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: unreadKeptIn(ctx.state.chatUnread, msg.channel, next), narracoes: ctx.state.narracoes && semNarracao(ctx.state.narracoes, msg.id), ...semAImagem(ctx.state, msg.id) })
       return
     }
     const entry = msg.msg
@@ -126,13 +127,13 @@ export function criarConversa(ctx: ContextoDaConversa) {
     const next = [...list, entry].slice(-CHAT_HISTORY_MAX)
     const kept = unreadKeptIn(ctx.state.chatUnread, msg.channel, next)
     const mentionsMe = ctx.state.selfName !== undefined && entry.mentions.includes(ctx.state.selfName)
-    const narracoes = aFraseSobe(ctx.state, msg.tela, { id: entry.id, texto: entry.text })
+    const naTela = { ...aFraseSobe(ctx.state, msg.tela, { id: entry.id, texto: entry.text }), ...aImagemAbre(ctx.state, msg.abrir, { id: entry.id, imagem: entry.imagem, de: entry.from }) }
     if (!mentionsMe) {
-      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: kept, ...narracoes })
+      ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: kept, ...naTela })
       return
     }
     const base = kept ?? NO_CHAT_UNREAD
-    ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: withUnreadChannel(base, msg.channel, [...base[msg.channel], entry.id]), ...narracoes })
+    ctx.setState({ chat: withChatChannel(log, msg.channel, next), chatUnread: withUnreadChannel(base, msg.channel, [...base[msg.channel], entry.id]), ...naTela })
   }
 
   /**

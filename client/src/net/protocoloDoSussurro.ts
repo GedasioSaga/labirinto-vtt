@@ -6,7 +6,7 @@
 import { CHAT_HISTORY_MAX, CHAT_TEXT_MAX_LENGTH, cleanChatText } from '../lib/chat'
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
-import { lerImagemDoChat, type ImagemDoChat } from '../regras/imagemDoChat'
+import { lerAbrir, lerImagemDoChat, type ImagemDoChat } from '../regras/imagemDoChat'
 import type { AjustesDaNarracao } from '../regras/narracao'
 import { lerTelaDaNarracao } from './protocoloDaNarracao'
 import { isRoomName } from './protocolo/leitoresDosRecados'
@@ -53,8 +53,11 @@ export interface SussurroNoFio {
 export type RecusaDoSussurro = 'too_soon' | 'sem_destino' | 'not_seated'
 
 export type SussurroHostMessage =
-  /** `tela` (`protocoloDaNarracao.ts`): esta frase sobe agora na tela dela. Só ao vivo: a linha que esperou por ela não o leva. */
-  | { type: 'sussurro.msg'; msg: SussurroNoFio; tela?: AjustesDaNarracao }
+  /**
+   * `tela` (`protocoloDaNarracao.ts`): esta frase sobe agora na tela dela. `abrir` (`lerAbrir`): a imagem da linha, também.
+   * Só ao vivo: a linha que esperou por ela não leva nenhum dos dois.
+   */
+  | { type: 'sussurro.msg'; msg: SussurroNoFio; tela?: AjustesDaNarracao; abrir?: true }
   /** As conversas dela, a quem entra ou volta. Troca a lista inteira. */
   | { type: 'sussurro.historia'; messages: SussurroNoFio[] }
   /** O mestre apagou a linha: some da tela das duas pontas. */
@@ -87,7 +90,7 @@ export function parseSussurroHostMessage(data: Record<string, unknown>): Sussurr
   switch (data.type) {
     case 'sussurro.msg': {
       const msg = lerSussurro(data.msg)
-      return msg === null ? null : { type: 'sussurro.msg', msg, ...lerTelaDaNarracao(msg, data.tela) }
+      return msg === null ? null : { type: 'sussurro.msg', msg, ...lerTelaDaNarracao(msg, data.tela), ...lerAbrir(msg.deMestre === true, msg.imagem, data.abrir) }
     }
     case 'sussurro.historia': {
       if (!Array.isArray(data.messages)) return null

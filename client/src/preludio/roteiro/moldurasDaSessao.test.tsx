@@ -1,7 +1,8 @@
 /**
  * AS MOLDURAS DO QUADRO NA ABA ROTEIRO, só com cliques: a do mapa aberto em primeiro e já aberta, os cartões com o
- * resumo e o Mostrar de sempre, e a lista que acompanha o quadro. O que a jogadora recebe sai do disco (de mentira): só o
- * que o mestre mandou, nunca a moldura nem a nota. Dados inventados (repositório público).
+ * resumo e o Mostrar de sempre, as notas só para ler, as imagens com o mostrar delas, e a lista que acompanha o quadro. O que a
+ * jogadora recebe sai do disco (de mentira): só o que o mestre mandou, nunca a moldura nem a nota. Dados inventados
+ * (repositório público).
  *
  * @vitest-environment jsdom
  */
@@ -13,21 +14,27 @@ import { montarPacoteDoJogador } from '../../lib/preparo/pacoteDoJogador'
 import { reveladoVazio } from '../../lib/preparo/revelado'
 import type { IndiceDoPreparo, LigaCena, Quadro, Revelado, Verbete } from '../../lib/preparo/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
+import { useImagemAosJogadores } from '../../stores/imagemAosJogadoresStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
+import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import { usePainelAoLado } from '../aoLado/estado'
 import { guardarMapaDaMoldura } from '../estado/mapasDasMolduras'
 import { usePreludio } from '../estado/preludio'
+import type { ImagemAMostrar } from '../janela/protocolo'
 import { relerOQueMudou } from '../janela/relerOQueMudou'
 import { useCatalogoDaMesa } from '../mesa/catalogo'
 import { useQuadros } from '../quadro/estadoDosQuadros'
+import { Sessoes } from '../sessoes/Sessoes'
 import { PaginaRoteiro } from './PaginaRoteiro'
 
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 
 const disco = vi.hoisted(() => ({ indice: null as IndiceDoPreparo | null, verbetes: new Map<string, Verbete>(), revelado: null as Revelado | null, quadros: new Map<string, Quadro>() }))
 
-vi.mock('../midia', () => ({ prepararMidia: async () => null, urlDaMidia: () => null, useRaizDaMidia: () => null }))
+vi.mock('../midia', () => ({ prepararMidia: async () => 'raiz', urlDaMidia: (raiz: string, midia: string | null) => (midia === null ? null : `${raiz}/${midia}`), useRaizDaMidia: () => 'raiz' }))
+const mostrarNaMesa = vi.hoisted(() => vi.fn<(imagem: ImagemAMostrar) => Promise<string | null>>())
+vi.mock('../mesa/mostrarImagem', () => ({ mostrarImagemNaMesa: mostrarNaMesa }))
 vi.mock('../../lib/preparo/disco', async (importar) => ({
   ...(await importar<typeof import('../../lib/preparo/disco')>()),
   lerIndiceDoPreparo: async () => ({ estado: 'ok', valor: structuredClone(disco.indice), aviso: null }),
@@ -119,15 +126,17 @@ afterEach(() => {
   act(() => raiz.unmount())
   casa.remove()
   useAdventureStore.setState({ adventure: null, activeSceneId: null, dir: null })
+  usePreludioNaMesa.setState({ sala: false, campanhaId: null })
+  useImagemAosJogadores.setState({ jogadores: [] })
 })
 
 it('sem texto, o quadro é o roteiro: Este mapa em primeiro e aberta, o Mostrar manda só o nome, e a lista acompanha o cartão que mudou de moldura', async () => {
   await montar('')
   await vi.waitFor(() => expect(linhas()).toHaveLength(4))
   expect(linhasNaTela()).toEqual([
-    ['Este mapaISCA-CAIS1 cartão', 'true'],
+    ['Este mapaISCA-CAIS1 cartão, 1 nota', 'true'],
     ['ISCA-TAVERNA1 cartão', 'false'],
-    ['ISCA-PONTEsem cartões', 'false'],
+    ['ISCA-PONTEvazia', 'false'],
     ['Fora das molduras1 cartão', 'false'],
   ])
   expect(corpo(0)?.textContent).toMatch(/Inventado ana.*resumo de ana.*Mostrar nome e retrato/)
@@ -156,13 +165,83 @@ it('sem texto, o quadro é o roteiro: Este mapa em primeiro e aberta, o Mostrar 
   await irParaAPagina('ficha')
   disco.quadros.set('q', quadroCom('shape:cais'))
   await irParaAPagina('roteiro')
-  await vi.waitFor(() => expect(linhasNaTela().slice(0, 2)).toEqual([['Este mapaISCA-CAIS2 cartões', 'true'], ['ISCA-TAVERNAsem cartões', 'false']]))
+  await vi.waitFor(() => expect(linhasNaTela().slice(0, 2)).toEqual([['Este mapaISCA-CAIS2 cartões, 1 nota', 'true'], ['ISCA-TAVERNAvazia', 'false']]))
   expect(corpo(0)?.textContent).toMatch(/Inventado ana.*Inventado beto/)
 
   // Com a aba à vista e o Prelúdio na janela dele, o que ela grava aparece sem clique nenhum.
   disco.quadros.set('q', quadroCom('shape:taverna'))
   await act(() => relerOQueMudou({ o: 'quadro', id: 'q' }))
-  expect(linhasNaTela().slice(0, 2)).toEqual([['Este mapaISCA-CAIS1 cartão', 'true'], ['ISCA-TAVERNA1 cartão', 'false']])
+  expect(linhasNaTela().slice(0, 2)).toEqual([['Este mapaISCA-CAIS1 cartão, 1 nota', 'true'], ['ISCA-TAVERNA1 cartão', 'false']])
+})
+
+it('cada moldura mostra o que tem: a nota só se lê, e cada miniatura mostra só a dela; na lista Todas, a sessão diz o que há nela', async () => {
+  const midia = (letra: string) => `midia/${letra.repeat(64)}.png`
+  const imagem = (letra: string, x: number, crop: unknown) => ({ id: `shape:${letra}`, typeName: 'shape', type: 'image', parentId: 'shape:imagens', x, y: 0, props: { w: 100, h: 100, assetId: `asset:${letra}`, crop } })
+  const arquivo = (letra: string) => ({ id: `asset:${letra}`, typeName: 'asset', type: 'image', props: { name: `ISCA-${letra}.png` }, meta: { midia: midia(letra) } })
+  const escrito = (id: string, type: string, text: string, y: number) => ({ id: `shape:${id}`, typeName: 'shape', type, parentId: 'shape:notas', x: 0, y, props: { text } })
+  const registros = [
+    { id: 'page:p', typeName: 'page', index: 'a1' },
+    moldura('notas', 'Notas', 0),
+    moldura('imagens', 'Imagens', 500),
+    moldura('gente', 'Gente', 1000),
+    moldura('nada', 'Nada', 1500),
+    escrito('n1', 'note', 'ISCA-NOTA', 0),
+    escrito('n2', 'text', 'ISCA-TEXTO', 250),
+    imagem('a', 0, null),
+    imagem('b', 150, { topLeft: { x: 0.5, y: 0 }, bottomRight: { x: 1, y: 1 } }),
+    arquivo('a'),
+    arquivo('b'),
+    cartao('ana', 'shape:gente'),
+  ]
+  await montar('Eles chegam de noite.')
+  disco.quadros.set('q', { ...quadroCom('page:p'), tldraw: { store: Object.fromEntries(registros.map((um) => [um.id, um])) } })
+  await irParaAPagina('ficha')
+  await irParaAPagina('roteiro')
+  await vi.waitFor(() => expect(linhasNaTela().map(([texto]) => texto)).toEqual(['Notas1 nota, 1 texto', 'Imagens2 imagens', 'Gente1 cartão', 'Nadavazia']))
+  for (const linha of [0, 1, 3]) await abrirLinha(linha)
+  expect(casa.textContent?.match(/[Vv]azia/g)).toHaveLength(2)
+  expect(corpo(3)?.textContent).toContain('Vazia: nenhum cartão, nota nem imagem.')
+
+  // A nota se lê inteira, e não tem botão nenhum: só o "Ver no quadro" da moldura.
+  expect(corpo(0)?.textContent).toMatch(/ISCA-NOTA.*ISCA-TEXTO/)
+  expect([...(corpo(0)?.querySelectorAll('button') ?? [])].map((um) => um.textContent)).toEqual(['Ver no quadro'])
+
+  // Com a mesa fechada, o botão está parado e a tela diz por quê.
+  const daImagem = (qual: number) => corpo(1)?.querySelectorAll('li')[qual] ?? null
+  const paraQuem = () => corpo(1)?.querySelector('select')
+  expect(corpo(1)?.textContent).toContain('A mesa está fechada: abra a mesa online para mostrar.')
+  expect(daImagem(0)?.querySelector('button')?.disabled).toBe(true)
+  act(() => {
+    usePreludioNaMesa.setState({ sala: true, campanhaId: 'mar' })
+    useImagemAosJogadores.setState({ jogadores: [{ id: 'p1', nome: 'Ana', agora: true }, { id: 'p2', nome: 'Bia', agora: true }] })
+  })
+  mostrarNaMesa.mockResolvedValue(null)
+  await clicar('Mostrar esta imagem', daImagem(0))
+  await vi.waitFor(() => expect(daImagem(0)?.textContent).toMatch(/Mostrar de novo.*Mostrada a Ana e Bia\./))
+  expect(mostrarNaMesa.mock.calls).toEqual([[{ midia: midia('a'), para: 'todos' }]])
+
+  // Só para uma delas, e já cortada como no quadro. Quem saiu da mesa não vira "para todos".
+  await act(async () => {
+    const lista = paraQuem()
+    if (lista === null || lista === undefined) throw new Error('sem o para quem')
+    lista.value = 'p1'
+    lista.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(daImagem(1)?.textContent).toContain('Vai só a Ana: a imagem, cortada como no quadro')
+  await clicar('Mostrar esta imagem', daImagem(1))
+  expect(mostrarNaMesa).toHaveBeenLastCalledWith({ midia: midia('b'), recorte: { x: 0.5, y: 0, largura: 0.5, altura: 1 }, para: { so: 'p1' } })
+  act(() => useImagemAosJogadores.setState({ jogadores: [{ id: 'p2', nome: 'Bia', agora: true }] }))
+  expect(corpo(1)?.textContent).toContain('Ana não está mais na mesa. Escolha para quem mostrar.')
+  expect(daImagem(1)?.querySelector('button')?.disabled).toBe(true)
+
+  act(() => raiz.unmount())
+  raiz = createRoot(casa)
+  usePreludio.setState({ lugar: { secao: 'sessoes', sessaoId: null } })
+  await act(async () => raiz.render(<Sessoes sessaoId={null} />))
+  const daSessao = (id: string) => casa.querySelector(`[data-sessao-id="${id}"]`)?.textContent
+  expect(daSessao('sessao')).toContain('Roteiro escrito, 4 molduras, 1 cartão, 2 imagens, 2 textos')
+  expect(daSessao('outra')).toMatch(/1 moldura$|1 moldura[^s]/)
+  expect(daSessao('outra')).not.toContain('Roteiro escrito')
 })
 
 it('com texto escrito, ele continua em cima e as molduras vêm depois, fechadas', async () => {
@@ -192,9 +271,9 @@ it('molduras de sessões diferentes em cenas do mesmo mapa: cada cena abre na se
   await montar('')
   expect(await act(() => guardarMapaDaMoldura({ chave, quadroId: 'q2', molduraId: 'shape:farol', moldura: 'ISCA-FAROL', itens: [], sceneId: 'cena-farol' }, 'outra', 'cena-cais'))).toBeNull()
 
-  await vi.waitFor(() => expect([lista()?.value, linhas()[0]?.textContent]).toEqual(['sessao', 'Este mapaISCA-CAIS1 cartão']))
+  await vi.waitFor(() => expect([lista()?.value, linhas()[0]?.textContent]).toEqual(['sessao', 'Este mapaISCA-CAIS1 cartão, 1 nota']))
   await irACena('cena-farol')
-  await vi.waitFor(() => expect([lista()?.value, linhas()[0]?.textContent]).toEqual(['outra', 'Este mapaISCA-FAROLsem cartões']))
+  await vi.waitFor(() => expect([lista()?.value, linhas()[0]?.textContent]).toEqual(['outra', 'Este mapaISCA-FAROLvazia']))
   expect(casa.textContent).toContain('Guardada com esta cena.')
 
   await escolher('sessao')

@@ -1,4 +1,4 @@
-import { ENVIO_MAX_BYTES, LADO_DA_GRANDE, LADO_DA_MINIATURA, ORIGEM_MAX_BYTES, recusaDaOrigem, type RecusaDaImagem } from '../../regras/imagemDoChat'
+import { ENVIO_MAX_BYTES, LADO_DA_GRANDE, LADO_DA_MINIATURA, ORIGEM_MAX_BYTES, recusaDaOrigem, type RecorteDaImagem, type RecusaDaImagem } from '../../regras/imagemDoChat'
 
 /**
  * A OFICINA da imagem do chat: abre a imagem, reduz e desenha de novo, no mestre e na página do jogador. O arquivo que sai
@@ -56,19 +56,35 @@ async function codificar(canvas: HTMLCanvasElement, qualidade: number): Promise<
   return jpeg
 }
 
-async function reduzirAte(bitmap: ImageBitmap, lado: number): Promise<{ blob: Blob; largura: number; altura: number }> {
-  const escala = Math.min(1, lado / Math.max(bitmap.width, bitmap.height))
-  const canvas = desenhar(bitmap, bitmap.width * escala, bitmap.height * escala, null)
+/** Só o pedaço, em tamanho cheio: cortado antes de reduzir, ele sai nítido, e o resto da imagem não vai em arquivo nenhum. */
+function cortar(bitmap: ImageBitmap, { x, y, largura, altura, redondo }: RecorteDaImagem): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * largura))
+  canvas.height = Math.max(1, Math.round(bitmap.height * altura))
+  const ctx = canvas.getContext('2d')
+  if (ctx === null) throw new ErroDaImagem('estragada')
+  if (redondo) {
+    ctx.beginPath()
+    ctx.ellipse(canvas.width / 2, canvas.height / 2, canvas.width / 2, canvas.height / 2, 0, 0, Math.PI * 2)
+    ctx.clip()
+  }
+  ctx.drawImage(bitmap, bitmap.width * x, bitmap.height * y, bitmap.width * largura, bitmap.height * altura, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
+async function reduzirAte(fonte: ImageBitmap | HTMLCanvasElement, lado: number): Promise<{ blob: Blob; largura: number; altura: number }> {
+  const escala = Math.min(1, lado / Math.max(fonte.width, fonte.height))
+  const canvas = desenhar(fonte, fonte.width * escala, fonte.height * escala, null)
   for (const qualidade of QUALIDADES) {
     const blob = await codificar(canvas, qualidade)
     if (blob.size <= ENVIO_MAX_BYTES) return { blob, largura: canvas.width, altura: canvas.height }
   }
   // Chuvisco puro pode não caber nem na mais leve: diminui e tenta de novo. O lado cai a cada volta, então sempre acaba.
-  return reduzirAte(bitmap, Math.round(Math.max(canvas.width, canvas.height) * 0.75))
+  return reduzirAte(fonte, Math.round(Math.max(canvas.width, canvas.height) * 0.75))
 }
 
-/** Abre os bytes e devolve as duas imagens novas. Lança `ErroDaImagem` com o motivo. */
-export async function reduzirImagemDoChat(fonte: Blob): Promise<ImagemReduzida> {
+/** Abre os bytes e devolve as duas imagens novas, só com o pedaço de `recorte` se houver um. Lança `ErroDaImagem` com o motivo. */
+export async function reduzirImagemDoChat(fonte: Blob, recorte?: RecorteDaImagem): Promise<ImagemReduzida> {
   // O peso antes de ler: um vídeo arrastado por engano não entra inteiro na memória.
   if (fonte.size > ORIGEM_MAX_BYTES) throw new ErroDaImagem('grande')
   const recusa = recusaDaOrigem(new Uint8Array(await fonte.arrayBuffer()))
@@ -81,9 +97,10 @@ export async function reduzirImagemDoChat(fonte: Blob): Promise<ImagemReduzida> 
     throw new ErroDaImagem('estragada')
   }
   try {
-    const { blob: grande, largura, altura } = await reduzirAte(bitmap, LADO_DA_GRANDE)
+    const inteira = recorte === undefined ? bitmap : cortar(bitmap, recorte)
+    const { blob: grande, largura, altura } = await reduzirAte(inteira, LADO_DA_GRANDE)
     const escala = Math.min(1, LADO_DA_MINIATURA / Math.max(largura, altura))
-    const mini = await codificar(desenhar(bitmap, largura * escala, altura * escala, null), QUALIDADE_DA_MINIATURA)
+    const mini = await codificar(desenhar(inteira, largura * escala, altura * escala, null), QUALIDADE_DA_MINIATURA)
     return { grande, mini, largura, altura }
   } finally {
     bitmap.close()

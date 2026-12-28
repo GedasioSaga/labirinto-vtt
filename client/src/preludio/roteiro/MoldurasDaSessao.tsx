@@ -1,6 +1,6 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { IconeDoLivro } from '../../components/livro/icones'
-import { comEstaPrimeiro, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
+import { comEstaPrimeiro, type EscritoLido, type ImagemLida, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { mapaDaMoldura, mapaDaMolduraNaCena, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import type { OndeNoMapa } from '../../lib/preparo/sessaoDoMapa'
@@ -12,31 +12,39 @@ import { abrirOPreludio, type FocoNoPreludio } from '../janela/portaDaJanela'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import type { AbrirNaMesa } from '../mesa/ponte'
 import { verbeteDoCartao } from '../quadro/cartaoSemTldraw'
-import { quadroDaSessao, quadroDaSessaoNaLixeira, useQuadros } from '../quadro/estadoDosQuadros'
+import { contaDe, quadroDaSessao, quadroDaSessaoNaLixeira, useQuadros } from '../quadro/estadoDosQuadros'
 import { QuandoChega } from '../revelar/Revelar'
+import { MostrarImagens } from '../sessoes/MostrarImagens'
 import { RevelarOsCartoes } from '../sessoes/RevelarHoje'
 import './moldurasDaSessao.css'
 
 /**
  * AS MOLDURAS DO QUADRO DA SESSÃO, na aba Roteiro (28/12/2026): quem prepara a
  * sessão no quadro tem ali o roteiro dela. Uma linha por moldura, na ordem de
- * leitura, com os cartões, o resumo e o Mostrar de cada um; a do mapa aberto vem
- * primeiro. Só lê: o quadro muda no Prelúdio, e a aba relê ao aparecer; com ela à
- * vista, o que se grava lá (também na janela dele) chega pela lista. Só na tela do mestre.
+ * leitura, com os cartões, o resumo e o Mostrar de cada um; as notas e os textos, que
+ * são só do mestre e não têm botão; e as imagens, com a miniatura e o mostrar delas. A
+ * do mapa aberto vem primeiro. Só lê: o quadro muda no Prelúdio, e a aba relê ao
+ * aparecer; com ela à vista, o que se grava lá (também na janela dele) chega pela
+ * lista. Só na tela do mestre.
  */
 
-const CARTOES_POR_VEZ = 20
-/** A linha dos cartões que não estão em moldura nenhuma (o id de forma do tldraw começa com `shape:`). */
+const POR_VEZ = 20
+/** A linha do que não está em moldura nenhuma (o id de forma do tldraw começa com `shape:`). */
 const FORA = 'fora'
 
 interface Linha {
   readonly id: string
   readonly nome: string
-  /** Aonde o "Ver no quadro" leva: a moldura; nos de fora dela, o primeiro cartão. `null` = o quadro inteiro. */
+  /** Aonde o "Ver no quadro" leva: a moldura; no que está fora delas, a primeira coisa da linha. `null` = o quadro inteiro. */
   readonly alvo: string | null
   /** O nome da moldura em que esta está; `null` = direto no quadro. */
   readonly dentroDe: string | null
+  /** Há outra moldura dentro desta: sem mais nada, ela não está vazia. */
+  readonly comMolduras: boolean
   readonly cartoes: readonly Verbete[]
+  /** As notas e os textos. A seta liga duas coisas, e não entra. */
+  readonly escritos: readonly EscritoLido[]
+  readonly imagens: readonly ImagemLida[]
   /** O mapa desta moldura: o que nasceu dela, ou o que o mestre ligou a ela. */
   readonly mapa: MapaDaMoldura | undefined
   readonly esteMapa: boolean
@@ -50,7 +58,12 @@ function avisar(texto: string): void {
 
 const nomeDaMoldura = (nome: string) => nome || 'Moldura sem nome'
 
-const contaDosCartoes = (quantos: number) => (quantos === 0 ? 'sem cartões' : quantos === 1 ? '1 cartão' : `${quantos} cartões`)
+/** "1 cartão, 2 notas, 5 imagens". */
+function contaDaLinha({ cartoes, escritos, imagens, comMolduras }: Linha): string {
+  const notas = escritos.filter(({ tipo }) => tipo === 'nota').length
+  const partes = [...contaDe(cartoes.length, 'cartão', 'cartões'), ...contaDe(notas, 'nota', 'notas'), ...contaDe(escritos.length - notas, 'texto', 'textos'), ...contaDe(imagens.length, 'imagem', 'imagens')]
+  return partes.length > 0 ? partes.join(', ') : comMolduras ? 'só molduras' : 'vazia'
+}
 
 /** Quem o mestre pode mostrar: fora a Lixeira, o verbete que não existe mais e a sessão; o mesmo cartão duas vezes na moldura é um só. */
 function verbetesDosCartoes(leitura: LeituraDoQuadro, verbetes: ReadonlyMap<string, Verbete>): ReadonlyMap<string | null, readonly Verbete[]> {
@@ -71,22 +84,29 @@ function linhasDoQuadro(quadroId: string, leitura: LeituraDoQuadro, verbetes: Re
   const doQuadro = mapas.filter((um) => um.quadroId === quadroId)
   const deste = onde === null ? undefined : mapaDaMolduraNaCena(doQuadro, onde)
   const { molduras, daqui } = comEstaPrimeiro(leitura.molduras, deste?.molduraId ?? null)
+  const oQueHaEm = (molduraId: string | null) => ({
+    cartoes: cartoes.get(molduraId) ?? [],
+    escritos: leitura.escritos.filter((um) => um.molduraId === molduraId && um.tipo !== 'seta'),
+    imagens: leitura.imagens.filter((uma) => uma.molduraId === molduraId),
+  })
   const linhas = molduras.map(
     ({ formaId, nome, dentroDe }): Linha => ({
       id: formaId,
       nome: nomeDaMoldura(nome),
       alvo: formaId,
       dentroDe: dentroDe === null ? null : (nomes.get(dentroDe) ?? null),
-      cartoes: cartoes.get(formaId) ?? [],
+      comMolduras: leitura.molduras.some((outra) => outra.dentroDe === formaId),
+      ...oQueHaEm(formaId),
       mapa: mapaDaMoldura(mapas, quadroId, formaId),
       esteMapa: formaId === deste?.molduraId,
       daqui: daqui.has(formaId),
     }),
   )
-  const soltos = cartoes.get(null) ?? []
-  if (soltos.length === 0) return linhas
-  const primeiro = leitura.cartoes.find(({ molduraId, verbeteId }) => molduraId === null && verbeteDoCartao(verbetes, verbeteId) === soltos[0])
-  return [...linhas, { id: FORA, nome: 'Fora das molduras', alvo: primeiro?.formaId ?? null, dentroDe: null, cartoes: soltos, mapa: undefined, esteMapa: false, daqui: false }]
+  const soltos = oQueHaEm(null)
+  if (soltos.cartoes.length + soltos.escritos.length + soltos.imagens.length === 0) return linhas
+  const primeiroCartao = soltos.cartoes.length === 0 ? undefined : leitura.cartoes.find(({ molduraId, verbeteId }) => molduraId === null && verbeteDoCartao(verbetes, verbeteId) === soltos.cartoes[0])
+  const alvo = (primeiroCartao ?? soltos.escritos[0] ?? soltos.imagens[0])?.formaId ?? null
+  return [...linhas, { id: FORA, nome: 'Fora das molduras', alvo, dentroDe: null, comMolduras: false, ...soltos, mapa: undefined, esteMapa: false, daqui: false }]
 }
 
 /** O mapa da moldura, na cena dela; apagado, a linha diz, e o botão não leva a lugar nenhum. */
@@ -102,6 +122,22 @@ function IrAoMapa({ mapa: { chave, sceneId = '' }, nome, aoAbrirNaMesa }: { mapa
   )
 }
 
+/** Uma moldura cheia não trava a página: vinte de cada vez. */
+function PorPartes<T>({ itens, children }: { itens: readonly T[]; children: (agora: readonly T[]) => ReactNode }) {
+  const [quantos, setQuantos] = useState(POR_VEZ)
+  const faltam = itens.length - quantos
+  return (
+    <>
+      {children(itens.slice(0, quantos))}
+      {faltam > 0 && (
+        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={() => setQuantos(quantos + POR_VEZ)}>
+          Mostrar mais {Math.min(faltam, POR_VEZ)}
+        </button>
+      )}
+    </>
+  )
+}
+
 interface ConteudoDaLinhaProps {
   linha: Linha
   quadroId: string
@@ -111,10 +147,8 @@ interface ConteudoDaLinhaProps {
 }
 
 function ConteudoDaLinha({ linha, quadroId, sessao, campanhaId, aoAbrirNaMesa }: ConteudoDaLinhaProps) {
-  const [quantos, setQuantos] = useState(CARTOES_POR_VEZ)
-  const { nome, cartoes, mapa, esteMapa } = linha
+  const { nome, cartoes, escritos, imagens, comMolduras, mapa, esteMapa } = linha
   const abrir = (foco: FocoNoPreludio) => abrirOPreludio(foco, { abrirNaMesa: aoAbrirNaMesa, avisar })
-  const faltam = cartoes.length - quantos
   return (
     <>
       <div className="pr-no-quadro__acoes">
@@ -123,15 +157,31 @@ function ConteudoDaLinha({ linha, quadroId, sessao, campanhaId, aoAbrirNaMesa }:
         </button>
         {mapa !== undefined && !esteMapa && <IrAoMapa mapa={mapa} nome={nome} aoAbrirNaMesa={aoAbrirNaMesa} />}
       </div>
-      {cartoes.length === 0 ? (
-        <p className="pr-quieto">Nenhum cartão nesta moldura.</p>
-      ) : (
-        <RevelarOsCartoes sessao={sessao} verbetes={cartoes.slice(0, quantos)} campanhaId={campanhaId} rotulo={`Cartões de ${nome}`} aoAbrir={(verbete) => abrir({ verbeteId: verbete.id, aba: null })} />
+      {cartoes.length + escritos.length + imagens.length === 0 && <p className="pr-quieto">{comMolduras ? 'Só outras molduras, logo abaixo.' : 'Vazia: nenhum cartão, nota nem imagem.'}</p>}
+      {cartoes.length > 0 && (
+        <PorPartes itens={cartoes}>
+          {(agora) => <RevelarOsCartoes sessao={sessao} verbetes={agora} campanhaId={campanhaId} rotulo={`Cartões de ${nome}`} aoAbrir={(verbete) => abrir({ verbeteId: verbete.id, aba: null })} />}
+        </PorPartes>
       )}
-      {faltam > 0 && (
-        <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" onClick={() => setQuantos(quantos + CARTOES_POR_VEZ)}>
-          Mostrar mais {Math.min(faltam, CARTOES_POR_VEZ)}
-        </button>
+      {escritos.length > 0 && (
+        <>
+          <h5 className="pr-no-quadro__grupo">Notas e textos</h5>
+          <PorPartes itens={escritos}>
+            {(agora) => (
+              <ul className="pr-no-quadro__escritos" aria-label={`Notas e textos de ${nome}`}>
+                {agora.map(({ formaId, texto }) => (
+                  <li key={formaId}>{texto}</li>
+                ))}
+              </ul>
+            )}
+          </PorPartes>
+        </>
+      )}
+      {imagens.length > 0 && (
+        <>
+          <h5 className="pr-no-quadro__grupo">Imagens</h5>
+          <PorPartes itens={imagens}>{(agora) => <MostrarImagens imagens={agora} campanhaId={campanhaId} rotulo={`Imagens de ${nome}`} />}</PorPartes>
+        </>
       )}
     </>
   )
@@ -206,7 +256,7 @@ export function MoldurasDaSessao({ sessao, campanhaId, onde, comTexto, aVista, a
         </p>
       )
     }
-    if (linhas.length === 0) return <p className="pr-quieto">O quadro desta sessão ainda não tem moldura nem cartão.</p>
+    if (linhas.length === 0) return <p className="pr-quieto">O quadro desta sessão ainda não tem moldura, cartão, nota nem imagem.</p>
     return (
       <>
         {/* Com a lista de hoje, o "Revelar hoje" aqui em cima já diz. */}
@@ -224,8 +274,8 @@ export function MoldurasDaSessao({ sessao, campanhaId, onde, comTexto, aVista, a
                       {linha.esteMapa ? <strong>Este mapa</strong> : linha.nome}
                       {linha.esteMapa && <small>{linha.nome}</small>}
                       {linha.dentroDe !== null && <small>dentro de {linha.dentroDe}</small>}
+                      <small>{contaDaLinha(linha)}</small>
                     </span>
-                    <small className="pr-no-quadro__conta">{contaDosCartoes(linha.cartoes.length)}</small>
                   </button>
                 </h4>
                 {aberta && (

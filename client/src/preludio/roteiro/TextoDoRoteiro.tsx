@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Pop } from '../../components/grimorio/Pop'
+import { formaDe } from '../../lib/preparo/enciclopedia'
 import { ehRegistro } from '../../lib/preparo/molde'
 import { alvoDaMesa, type AlvoNaMesa } from '../../lib/preparo/sessoes'
-import { PECAS_DO_TEXTO, type TextoRico } from '../../lib/preparo/tipos'
+import { PECAS_DO_TEXTO, type TextoRico, type Verbete } from '../../lib/preparo/tipos'
 import { alvoDaCitacao, type AlvoDaCitacao } from '../editor/citacao'
 import { copiarEndereco, enderecoDeFora } from '../enderecoDeFora'
 import { useEstadoDoLink } from '../mesa/catalogo'
@@ -277,4 +278,9 @@ const PECAS_COM_CONTEUDO: ReadonlySet<unknown> = new Set(['image', PECAS_DO_TEXT
 export function temTexto(texto: TextoRico): boolean {
   const andar = (nos: readonly No[]): boolean => nos.some((no) => (no.type === 'text' ? textoDe(no.text).trim() !== '' : PECAS_COM_CONTEUDO.has(no.type) || andar(nosDe(no.content))))
   return andar(nosDe(texto.content))
+}
+
+/** A sessão, ou a página dela, tem texto escrito. */
+export function temRoteiro(dono: Verbete): boolean {
+  return (formaDe(dono, null)?.secoes ?? []).some((secao) => temTexto(secao.texto))
 }

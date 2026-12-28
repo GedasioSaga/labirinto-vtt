@@ -69,9 +69,11 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
   /**
    * Guarda o sussurro e o entrega às duas pontas. Quem está fora do ar lê na volta (`historiaDoSussurro`). Quem ainda não
    * recebeu a história nesta conexão a recebe já com esta linha, e a linha não sai de novo.
-   * A FALA DO NARRADOR (26/12/2026) sobe na tela só de quem a recebe agora: a que esperou pela volta dela é só do chat.
+   * A FALA DO NARRADOR (26/12/2026) sobe na tela só de quem a recebe agora: a que esperou pela volta dela é só do chat. A
+   * imagem que o mestre mostra (28/12/2026, `abrirImagem`) segue a mesma regra.
    */
-  const entregar = (de: Ponta, para: Ponta, text: string, at: number, imagem?: ImagemDoChat, { narrador, naTela }: ComNarracao = {}): Outbound[] => {
+  const entregar = (de: Ponta, para: Ponta, text: string, at: number, imagem?: ImagemDoChat, { narrador, naTela, abrirImagem }: ComNarracao = {}): Outbound[] => {
+    const sobe = naTela !== undefined || abrirImagem !== undefined
     const id = randomId()
     const comImagem = { ...(imagem === undefined ? {} : { imagem }), ...(narrador === true ? { narrador } : {}) }
     const subindo = new Set<string>()
@@ -99,8 +101,10 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
         if (dono !== playerId || statusOf(playerId) !== 'playing') continue
         const historia = historiaDoSussurro(clientId, playerId)
         const chegando: Outbound[] = historia.length > 0 ? historia : [{ clientId, msg: { type: 'sussurro.msg', msg: copia } }]
-        for (const { msg } of naTela === undefined ? [] : chegando) {
+        for (const { msg } of sobe ? chegando : []) {
           if (msg.type !== 'sussurro.msg' || msg.msg.id !== id) continue
+          if (abrirImagem !== undefined) msg.abrir = abrirImagem
+          if (naTela === undefined) continue
           msg.tela = naTela
           subindo.add(playerId)
         }
@@ -190,8 +194,9 @@ export function criarMesaAoVivoNaSessao(ctx: ContextoDaMesaAoVivo): MesaAoVivoNa
         if (para === undefined || (legenda === '' && foto === undefined) || legenda.length > CHAT_TEXT_MAX_LENGTH) return { outbound: [], sent: false }
         const { text, imagem } = foto === undefined ? { text: legenda, imagem: undefined } : textoDaImagem(legenda, foto)
         const narrador: ComNarracao = fala?.narrador !== true ? {} : { narrador: true, ...(fala.naTela === undefined || legenda === '' ? {} : { naTela: fala.naTela }) }
+        const abrir: ComNarracao = imagem === undefined || fala?.abrirImagem === undefined ? {} : { abrirImagem: fala.abrirImagem }
         // Fora do ar ou ainda sem ficha: guarda, e ela lê quando voltar à mesa.
-        return { outbound: entregar(O_MESTRE, { playerId, nome: para.name }, text, now(), imagem, narrador), chatChanged: true, sent: true }
+        return { outbound: entregar(O_MESTRE, { playerId, nome: para.name }, text, now(), imagem, { ...narrador, ...abrir }), chatChanged: true, sent: true }
       },
       masterSussurroDelete(id) {
         const posicao = sussurrosNoMestre.findIndex((linha) => linha.id === id)

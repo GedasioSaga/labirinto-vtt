@@ -19,7 +19,7 @@
 }
 
 /* O cartão escolhido no quadro, no alto do Revelar hoje. */
-.pr-hoje__lista.pr-hoje__escolhido { padding: var(--lb-space-1) var(--lb-space-3) var(--lb-space-2); border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md); }
+.pr-hoje__lista.pr-hoje__escolhido, .pr-hoje__imagem { padding: var(--lb-space-1) var(--lb-space-3) var(--lb-space-2); border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md); }
 .pr-hoje__escolhido .pr-hoje__item { border-bottom: 0; }
 
 /* Em cima da lista, fora da rolagem: quem é de fora fica no fim dela, e não se via. */

@@ -610,6 +610,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   narracaoApareceu(id: string): void
   /** A frase foi lida, ou esperou demais por um lugar: sai da fila, e a próxima sobe. */
   narracaoAcabou(id: string): void
+  /** MOSTRAR UMA IMAGEM (28/12/2026): ela fechou a imagem, ou o aviso venceu. A linha continua no chat. */
+  largarImagemMostrada(id: string): void
   /** Fecha o cartão do texto de chegada. */
   dismissArrival(): void
   /**
