@@ -1,11 +1,12 @@
 /**
- * A leitura tolerante dos TRENS (`types/mapa/trens.ts`) do `map.json`: o trem torto, sem locomotiva ou de linha que não existe sai, e o
+ * A leitura tolerante dos TRENS (`types/mapa/trens.ts`) do `map.json`: o trem torto, sem as pontas dele ou de linha que não existe sai, e o
  * resto fica. Mapa sem o campo abre igual.
  */
 import type { MapData, Token } from '../../types/map'
 import type { AvisoNoTrilho, CargaDoMinerio, EfeitosDoTrem, TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
 import { MEDIDAS } from '../../regras/ferrovia/composicao'
-import { AVISO_NO_TRILHO, ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
+import { filaQueVale } from '../../regras/ferrovia/fila'
+import { AVISO_NO_TRILHO, ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
 import { isRecord } from '../fio/validar'
 
@@ -50,8 +51,8 @@ function lerAviso({ antesS, tremor }: Record<string, unknown>): AvisoNoTrilho {
 
 function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
   if (!isRecord(valor) || typeof valor.id !== 'string' || valor.id === '' || typeof valor.trilho !== 'string' || !linhas.has(valor.trilho)) return null
-  const vagoes = lerVagoes(valor.vagoes).slice(0, TETO_DE_VAGOES)
-  if (vagoes[0]?.tipo !== 'diesel') return null
+  const vagoes = filaQueVale(lerVagoes(valor.vagoes))
+  if (vagoes === null) return null
   const efeitos = lerEfeitos(valor.efeitos)
   return {
     id: valor.id,

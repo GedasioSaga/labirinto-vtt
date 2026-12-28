@@ -3,8 +3,14 @@
  * carro são conta (`regras/ferrovia/composicao.ts`), e a viagem em curso mora em `stores/trensStore.ts`.
  */
 
-/** `diesel` é a locomotiva, sempre a primeira. */
-export type TipoDeVagao = 'diesel' | 'fechado' | 'minerio' | 'tanque'
+/**
+ * `diesel` é a locomotiva, sempre a primeira do trem de carga. O metrô tem uma ponta com cabine na frente e outra atrás (`metroCauda`, a
+ * mesma virada para trás), com os carros do meio entre elas.
+ */
+export type TipoDeVagao = 'diesel' | 'fechado' | 'minerio' | 'tanque' | 'metroPonta' | 'metro' | 'metroCauda'
+
+/** As linhas em que anda trem (`TipoDoTrilho`): na de mina, não. */
+export type LinhaComTrem = 'carga' | 'metro'
 
 /** O que vai no vagão de minério. */
 export type CargaDoMinerio = 'carvao' | 'ferro' | 'areia' | 'vazio'

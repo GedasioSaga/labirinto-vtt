@@ -6,8 +6,9 @@ import type { MapData, Token } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { cabeNaLinha, PARTES_DO_CARRO, parteFora, pontasDoCarro, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
+import { caminhoDoTrem } from './fila'
 import { folgaDoCarro } from './naFrente'
-import { noPercurso, percursoDoTrem, type Percurso } from './percurso'
+import { noPercurso, type Percurso } from './percurso'
 import { lugarMaisPerto, lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
 
 export interface QuemVai extends LugarNoVagao {
@@ -101,7 +102,7 @@ export function quemEstaDebaixo(tokens: readonly Token[], trem: TremParado, grid
 
 /** Onde o trem do mapa está; `null` = a linha dele não serve mais, ou ele não cabe nela. */
 export function lugarDoTremNoMapa(map: Pick<MapData, 'trilhos' | 'grid'>, trem: Trem): { percurso: Percurso; s: number; rumo: 1 | -1 } | null {
-  const percurso = percursoDoTrem(map.trilhos, trem.trilho, map.grid)
+  const percurso = caminhoDoTrem(map.trilhos, trem, map.grid)
   if (percurso === null || map.trilhos === undefined) return null
   const onde = noPercurso(percurso, map.trilhos, trem, map.grid)
   if (onde === null) return null

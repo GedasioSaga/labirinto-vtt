@@ -6,6 +6,7 @@ import type { MapData } from '../../types/map'
 import type { Trilho } from '../../types/mapa/ferrovia'
 import type { Trem } from '../../types/mapa/trens'
 import { cabeNaLinha } from './composicao'
+import { caminhoDoTrem } from './fila'
 import { ehVolta, linhaDoTrilho, lugarNaLinha, maisPerto, posDoS, sDaPos } from './linha'
 import { percursoDoTrem } from './percurso'
 
@@ -32,8 +33,8 @@ export function acompanharALinha(antes: readonly Trilho[], depois: readonly Tril
   let melhor: { lugar: LugarDoTrem; distancia: number } | null = null
   for (const t of depois) {
     const candidata = t === agora || nasceu(t) || (agora === undefined && deAntes.get(t.id) !== t)
-    // O trem guardado numa linha de metrô ou de mina segue nela: cortada, ela ainda pode voltar a ser de carga.
-    if (!candidata || (t.tipo !== 'carga' && t.tipo !== era.tipo) || (t.piso ?? 0) !== (era.piso ?? 0)) continue
+    // O trem guardado numa linha de outro tipo segue nela: cortada, ela ainda pode voltar a ser do dele.
+    if (!candidata || (t !== agora && t.tipo !== era.tipo) || (t.piso ?? 0) !== (era.piso ?? 0)) continue
     const linha = linhaDoTrilho(t, grid)
     const perto = maisPerto(linha, daqui)
     if (perto === null || (agora === undefined && perto.distancia > ALCANCE_DA_OUTRA * grid)) continue
@@ -49,7 +50,7 @@ export function acompanharALinha(antes: readonly Trilho[], depois: readonly Tril
 export function temTremSoNasLigadas({ trilhos = [], trens = [], grid }: Pick<MapData, 'trilhos' | 'trens' | 'grid'>, escolhida: string, ligadas: ReadonlySet<string>): boolean {
   const daEscolhida = percursoDoTrem(trilhos, escolhida, grid)
   return trens.some((trem) => {
-    const percurso = ligadas.has(trem.trilho) ? percursoDoTrem(trilhos, trem.trilho, grid) : null
+    const percurso = ligadas.has(trem.trilho) ? caminhoDoTrem(trilhos, trem, grid) : null
     return percurso !== null && percurso !== daEscolhida
   })
 }
@@ -60,10 +61,10 @@ export function temTremSoNasLigadas({ trilhos = [], trens = [], grid }: Pick<Map
  */
 export function tremQueNaoCaberia({ trilhos = [], trens = [], grid }: Pick<MapData, 'trilhos' | 'trens' | 'grid'>, depois: readonly Trilho[]): Trem | null {
   const naoCaberia = (trem: Trem): boolean => {
-    const antes = percursoDoTrem(trilhos, trem.trilho, grid)
+    const antes = caminhoDoTrem(trilhos, trem, grid)
     if (antes === null || !cabeNaLinha(antes, trem.vagoes, grid)) return false
     const onde = acompanharALinha(trilhos, depois, trem, grid)
-    const agora = onde === null ? null : percursoDoTrem(depois, onde.trilho, grid)
+    const agora = onde === null ? null : caminhoDoTrem(depois, { ...trem, ...onde }, grid)
     return agora !== null && !cabeNaLinha(agora, trem.vagoes, grid)
   }
   return trens.find(naoCaberia) ?? null

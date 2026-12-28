@@ -4,7 +4,7 @@
  * Quem chama diz onde cada carro está a cada quadro; aqui não há relógio.
  */
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js'
-import { MEDIDAS, PARTES_DO_CARRO } from '../../regras/ferrovia/composicao'
+import { LINHA_DO_CARRO, MEDIDAS, PARTES_DO_CARRO } from '../../regras/ferrovia/composicao'
 import { ESCAPE_DO_DIESEL, MEIO_ENGATE, SOBRA_DA_SOMBRA, SOBRA_DO_LADO } from '../../texturas/meioTermo/trem'
 import type { CargaDoMinerio, TipoDeVagao } from '../../types/mapa/trens'
 import { abrirPinturasDoTrem } from './pinturasDoTrem'
@@ -240,7 +240,8 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
         if (corpo !== null) {
           vestir(n, v, corpo)
           n.corpo.scale.set(((comprimento + 2 * MEIO_ENGATE) * casa) / corpo.width, ((largura + 2 * SOBRA_DO_LADO) * casa) / corpo.height)
-          brilhar(n, v, casa, calmo)
+          // As rodas do metrô ficam debaixo do carro: do alto não se veem.
+          if (LINHA_DO_CARRO[v.tipo] === 'carga') brilhar(n, v, casa, calmo)
           if (v.alfaDoTunel !== undefined && (v.parte === null || v.parte[1] - v.parte[0] < PARTES_DO_CARRO)) {
             if (n.escuro === null) {
               n.escuro = new Sprite(corpo)

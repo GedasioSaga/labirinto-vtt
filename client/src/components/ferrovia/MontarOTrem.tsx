@@ -1,4 +1,5 @@
 import { type CSSProperties, useState } from 'react'
+import { CARROS_QUE_ENTRAM, comVagao, podeMover, podeTirar } from '../../regras/ferrovia/fila'
 import { lugarComEstesVagoes } from '../../regras/ferrovia/porNaLinha'
 import { AVISO_NO_TRILHO, avisoDeFabrica, ESPERA_NA_PONTA, forcaDoEfeito, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { useMapStore } from '../../stores/mapStore'
@@ -8,11 +9,10 @@ import { COR_DE_FABRICA, CORES_DO_TREM } from '../../texturas/meioTermo/trem'
 import type { CargaDoMinerio, TipoDeVagao, Trem } from '../../types/mapa/trens'
 import { Toggle } from '../Toggle'
 import { Regua } from '../TrilhosControls'
-import { NOME_DA_CARGA, NOME_DO_VAGAO } from './nomes'
+import { linhaDoTrem, NOME_DA_CARGA, NOME_DA_LINHA, NOME_DO_VAGAO } from './nomes'
 import { armarMudanca, novoVagao, porqueNaoCabe } from './porTrem'
 
 /** MONTAR O TREM: a fila de vagões, a cor e a carga do escolhido, a velocidade, as opções e as forças. */
-const PARA_POR: readonly Exclude<TipoDeVagao, 'diesel'>[] = ['fechado', 'minerio', 'tanque']
 const CARGAS: readonly CargaDoMinerio[] = ['carvao', 'ferro', 'areia', 'vazio']
 const FORCAS: readonly { qual: EfeitoDoTrem; nome: string }[] = [
   { qual: 'fumaca', nome: 'Fumaça' },
@@ -30,13 +30,16 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
   const [escolhido, setEscolhido] = useState(trem.vagoes[0]?.id)
   const i = Math.max(0, trem.vagoes.findIndex((v) => v.id === escolhido))
   const vagao = trem.vagoes[i]
+  const linha = linhaDoTrem(trem)
+  // O metrô é elétrico: não tem fumaça.
+  const forcas = linha === 'metro' ? FORCAS.filter(({ qual }) => qual !== 'fumaca') : FORCAS
 
   const por = (tipo: TipoDeVagao): void => {
     const map = mapaComOsTrensDeAgora(useMapStore.getState().map)
     const novo = novoVagao(tipo)
-    const lugar = lugarComEstesVagoes(map, map.trens?.find((t) => t.id === trem.id) ?? trem, [...trem.vagoes, novo])
+    const lugar = lugarComEstesVagoes(map, map.trens?.find((t) => t.id === trem.id) ?? trem, comVagao(trem.vagoes, novo))
     if (lugar.tipo !== 'cabe') {
-      useToastStore.getState().push('info', porqueNaoCabe(lugar))
+      useToastStore.getState().push('info', porqueNaoCabe(lugar, trem.vagoes))
       return
     }
     porVagao(trem.id, novo)
@@ -49,7 +52,7 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
         <label className="lb-label" htmlFor="lb-trem-nome">
           Nome (só você vê)
         </label>
-        <input id="lb-trem-nome" className="lb-input" type="text" maxLength={60} value={trem.nome ?? ''} placeholder="Trem de carga" onChange={(e) => mudarTrem(trem.id, ({ nome: _antes, ...resto }) => (e.target.value === '' ? resto : { ...resto, nome: e.target.value }), 'nome')} />
+        <input id="lb-trem-nome" className="lb-input" type="text" maxLength={60} value={trem.nome ?? ''} placeholder={NOME_DA_LINHA[linha]} onChange={(e) => mudarTrem(trem.id, ({ nome: _antes, ...resto }) => (e.target.value === '' ? resto : { ...resto, nome: e.target.value }), 'nome')} />
       </div>
 
       <div className="lb-trem__fila" role="radiogroup" aria-label="Vagões, da frente para trás">
@@ -80,12 +83,12 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
               ))}
             </div>
           )}
-          {i > 0 && (
+          {podeTirar(trem.vagoes, i) && (
             <div className="lb-trem__linha">
-              <button type="button" className="lb-btn lb-btn--compact" disabled={i < 2} onClick={() => moverVagao(trem.id, vagao.id, -1)}>
+              <button type="button" className="lb-btn lb-btn--compact" disabled={!podeMover(trem.vagoes, i, -1)} onClick={() => moverVagao(trem.id, vagao.id, -1)}>
                 Para a frente
               </button>
-              <button type="button" className="lb-btn lb-btn--compact" disabled={i === trem.vagoes.length - 1} onClick={() => moverVagao(trem.id, vagao.id, 1)}>
+              <button type="button" className="lb-btn lb-btn--compact" disabled={!podeMover(trem.vagoes, i, 1)} onClick={() => moverVagao(trem.id, vagao.id, 1)}>
                 Para trás
               </button>
               <button type="button" className="lb-btn lb-btn--compact" onClick={() => tirarVagao(trem.id, vagao.id)}>
@@ -97,12 +100,12 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
       )}
 
       <div className="lb-field">
-        <span className="lb-label">Pôr no fim</span>
+        <span className="lb-label">{linha === 'metro' ? 'Pôr mais um' : 'Pôr no fim'}</span>
         {trem.vagoes.length >= TETO_DE_VAGOES ? (
           <p className="lb-field__hint">Um trem leva até {TETO_DE_VAGOES} carros.</p>
         ) : (
           <div className="lb-trem__linha">
-            {PARA_POR.map((tipo) => (
+            {CARROS_QUE_ENTRAM[linha].map((tipo) => (
               <button key={tipo} type="button" className="lb-btn lb-btn--compact" onClick={() => por(tipo)}>
                 {NOME_DO_VAGAO[tipo]}
               </button>
@@ -124,7 +127,7 @@ export function MontarOTrem({ trem }: { trem: Trem }) {
         </>
       )}
       <Toggle label="Oculto para jogadores" checked={trem.secret === true} onChange={(liga) => mudarTrem(trem.id, ({ secret: _antes, ...resto }) => (liga ? { ...resto, secret: true } : resto))} />
-      {FORCAS.map(({ qual, nome }) => {
+      {forcas.map(({ qual, nome }) => {
         const valor = forcaDoEfeito(trem.efeitos, qual)
         return <Regua key={qual} id={`lb-trem-${qual}`} rotulo={nome} valor={valor} min={0} max={100} passo={5} texto={emPorcento(valor)} onChange={(forca) => mudarTrem(trem.id, (t) => ({ ...t, efeitos: { ...t.efeitos, [qual]: forca } }), qual)} />
       })}

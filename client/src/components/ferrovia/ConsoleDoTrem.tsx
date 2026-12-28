@@ -141,7 +141,7 @@ function AvisoDoClique() {
   }, [desarmar])
   return (
     <div className="lb-trem lb-trem__aviso" role="status">
-      <span>Clique na linha, onde a locomotiva vai ficar.</span>
+      <span>Clique na linha, onde a frente do trem vai ficar.</span>
       <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={desarmar}>
         Cancelar <kbd>Esc</kbd>
       </button>

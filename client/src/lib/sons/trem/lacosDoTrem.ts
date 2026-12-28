@@ -1,17 +1,18 @@
 /**
  * OS SONS DO TREM (28/12/2026), feitos por conta, sem arquivo e sempre iguais. A roda no trilho é a da viagem (`lacosDaViagem.ts`); o
- * apito, o freio e o engate são os do protótipo aprovado; o motor a diesel é novo. Os três laços fecham a volta sem estalo.
+ * apito, o freio e o engate são os do protótipo aprovado; o motor a diesel e o
+ * elétrico, do metrô, são novos. Os quatro laços fecham a volta sem estalo.
  * Saem em camadas, uma por tarefa de quem toca.
  */
 import { filtrar, ruido, sorteioDe, type Oficina } from '../sonsDosObjetos/prontos'
 import { fazerLacoDaViagem, misturar, motor, nivelar, sopro, TAXA_DOS_LACOS } from '../viagem/lacosDaViagem'
 
-export type SomDaMaquina = 'roda' | 'motor' | 'freio' | 'apito' | 'engate'
+export type SomDaMaquina = 'roda' | 'motor' | 'eletrico' | 'freio' | 'apito' | 'engate'
 type EmCamadas = Generator<void, Float32Array>
 
 const VOLTA = 2 * Math.PI
-const SEGUNDOS: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, number>> = { motor: 4, freio: 3, apito: 1.9, engate: 0.3 }
-const SEMENTE: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, number>> = { motor: 2901, freio: 2902, apito: 2903, engate: 2904 }
+const SEGUNDOS: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, number>> = { motor: 4, eletrico: 4, freio: 3, apito: 1.9, engate: 0.3 }
+const SEMENTE: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, number>> = { motor: 2901, freio: 2902, apito: 2903, engate: 2904, eletrico: 2905 }
 
 /** O DIESEL: as explosões graves batendo doze vezes por segundo, o corpo do motor e um fio da turbina. */
 function* diesel(oficina: Oficina): EmCamadas {
@@ -24,6 +25,19 @@ function* diesel(oficina: Oficina): EmCamadas {
   misturar(onda, chapa, (i) => 0.55 + 0.45 * Math.abs(Math.sin((VOLTA * 24 * i) / total)))
   misturar(onda, turbina, () => 1)
   return nivelar(onda, 0.1)
+}
+
+/** O ELÉTRICO: o zumbido do motor do metrô, que sobe de nota quando ele corre, com o ar dos aparelhos do teto. */
+function* eletrico(oficina: Oficina): EmCamadas {
+  const { total } = oficina
+  const onda = motor(oficina, [[110, 0.7, 0], [220, 0.8, 0.6], [330, 0.34, 1.8], [440, 0.4, 0.3], [660, 0.2, 1.1], [880, 0.12, 2.4]], 300, 12, 0.13)
+  yield
+  // O apito fino do inversor, longe, balançando devagar.
+  const fino = sopro(oficina, [['faixa', 1320, 24]], 0.02)
+  yield
+  misturar(onda, fino, (i) => 0.75 + 0.25 * Math.sin((VOLTA * 3 * i) / total))
+  misturar(onda, sopro(oficina, [['faixa', 620, 0.6], ['grave', 2200, 0.7]], 0.045), () => 1)
+  return nivelar(onda, 0.085)
 }
 
 /** O FREIO: aço raspando em aço. */
@@ -71,7 +85,7 @@ function* engate(oficina: Oficina): EmCamadas {
   return onda
 }
 
-const FEITIO: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, (oficina: Oficina) => EmCamadas>> = { motor: diesel, freio, apito, engate }
+const FEITIO: Readonly<Record<Exclude<SomDaMaquina, 'roda'>, (oficina: Oficina) => EmCamadas>> = { motor: diesel, eletrico, freio, apito, engate }
 
 /** Cada `next()` é uma camada, e o último devolve a onda pronta. */
 export function* fazerSomDoTrem(som: SomDaMaquina): EmCamadas {

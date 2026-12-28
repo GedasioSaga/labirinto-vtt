@@ -1,5 +1,5 @@
 /** O SOM DOS TRENS na tela do mestre (28/12/2026): ele ouve do meio da vista. De longe, a vista larga aproxima o ouvido. */
-import { criarSomDoTrem, volumePelaDistancia } from '../../lib/sons/trem/somDoTrem'
+import { criarSomDoTrem, maquinaDoCarro, volumePelaDistancia } from '../../lib/sons/trem/somDoTrem'
 import { forcaDoEfeito } from '../../regras/ferrovia/trem'
 import { type TremVivo, useTrensStore } from '../../stores/trensStore'
 import type { RegionPoint } from '../../types/map'
@@ -24,7 +24,7 @@ export function ouvirOsTrens(trensAqui: () => readonly TremVivo[], vista: () => 
   /** O que soa mais alto: um de cada vez, para três trens não virarem um ronco só. */
   function escutar(): void {
     const v = vista()
-    const ouvidos = trensAqui().map((vivo) => ({ longe: longeDe(vivo, v), v: Math.abs(vivo.estado.v), forca: forcaDoEfeito(vivo.trem.efeitos, 'som') }))
+    const ouvidos = trensAqui().map((vivo) => ({ longe: longeDe(vivo, v), v: Math.abs(vivo.estado.v), forca: forcaDoEfeito(vivo.trem.efeitos, 'som'), maquina: maquinaDoCarro(vivo.trem.vagoes[0].tipo) }))
     const andando = ouvidos.filter((o) => o.v > 0)
     som.atualizar((andando.length > 0 ? andando : ouvidos).sort((a, b) => a.longe - b.longe)[0] ?? null)
   }

@@ -12,7 +12,7 @@
  */
 import { ehTextoAte } from '../lib/fio/validar'
 import { avisarCampoIgnorado } from '../lib/fio/leitorTolerante'
-import { PARTES_DO_CARRO } from '../regras/ferrovia/composicao'
+import { MEDIDAS, PARTES_DO_CARRO } from '../regras/ferrovia/composicao'
 import { LADOS } from '../regras/ferrovia/aviso'
 import type { CargaDoMinerio, TipoDeVagao } from '../types/mapa/trens'
 
@@ -65,7 +65,7 @@ const inteiro = (valor: unknown, min: number, max: number): valor is number => t
 const numero = (valor: unknown): valor is number => inteiro(valor, 1, NUMERO_MAX)
 const coordenada = (valor: unknown): valor is number => inteiro(valor, -COORDENADA_MAX, COORDENADA_MAX)
 const forca = (valor: unknown): valor is number => inteiro(valor, 0, 100)
-const ehTipo = (valor: unknown): valor is TipoDeVagao => valor === 'diesel' || valor === 'fechado' || valor === 'minerio' || valor === 'tanque'
+const ehTipo = (valor: unknown): valor is TipoDeVagao => typeof valor === 'string' && Object.hasOwn(MEDIDAS, valor)
 const ehCarga = (valor: unknown): valor is CargaDoMinerio => valor === 'carvao' || valor === 'ferro' || valor === 'areia' || valor === 'vazio'
 const casas = (valor: unknown): valor is number => typeof valor === 'number' && valor > 0 && valor <= 40
 

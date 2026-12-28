@@ -3,8 +3,10 @@
  * (`somStore`), sem botão novo; a força de cada um está em "Montar". Parado, o trem não faz som.
  */
 import { LADOS } from '../../../regras/ferrovia/aviso'
+import { LINHA_DO_CARRO } from '../../../regras/ferrovia/composicao'
 import { VELOCIDADE } from '../../../regras/ferrovia/trem'
 import { estaCalado, preferenciaDoCanal, useSomStore } from '../../../stores/somStore'
+import type { TipoDeVagao } from '../../../types/mapa/trens'
 import { quandoOAudioRodar } from '../contexto'
 import { saidaReal } from '../somDaChuva'
 import { TAXA_DOS_LACOS } from '../viagem/lacosDaViagem'
@@ -17,7 +19,11 @@ export interface TremQueSeOuve {
   v: number
   /** A força do som escolhida pelo mestre, de 0 a 100. */
   forca: number
+  maquina: MaquinaDoTrem
 }
+/** O motor que se ouve: o do trem de carga ou o do metrô. */
+export type MaquinaDoTrem = 'motor' | 'eletrico'
+export const maquinaDoCarro = (tipo: TipoDeVagao): MaquinaDoTrem => (LINHA_DO_CARRO[tipo] === 'metro' ? 'eletrico' : 'motor')
 
 export interface SomDoTrem {
   atualizar: (trem: TremQueSeOuve | null) => void
@@ -27,7 +33,7 @@ export interface SomDoTrem {
 }
 
 /** O volume de cada um com tudo no máximo, antes do volume da mesa. */
-export const VOLUME_DO_TREM: Readonly<Record<SomDaMaquina, number>> = { roda: 0.85, motor: 0.7, freio: 0.5, apito: 0.85, engate: 0.8 }
+export const VOLUME_DO_TREM: Readonly<Record<SomDaMaquina, number>> = { roda: 0.85, motor: 0.7, eletrico: 0.6, freio: 0.5, apito: 0.85, engate: 0.8 }
 const PERTO = 4
 const LONGE = 34
 const RAMPA_S = 0.25
@@ -36,19 +42,21 @@ const DE_LADO = 0.85
 const SUMIU_S = RAMPA_S * 7
 /** Perde mais que isto, em casas por segundo a cada segundo: está freando. */
 const FREANDO = 0.6
-const LACOS = ['roda', 'motor', 'freio'] as const
+const LACOS = ['roda', 'motor', 'eletrico', 'freio'] as const
 type Laco = (typeof LACOS)[number]
 
 /** De 1, ao lado, a 0. */
 export const volumePelaDistancia = (longe: number): number => Math.min(1, Math.max(0, (LONGE - longe) / (LONGE - PERTO))) ** 2
 
 /** Quanto cada laço soa, e em que altura: devagar é mais baixo e mais grave. */
-export function misturaDoTrem({ longe, v, forca }: TremQueSeOuve, freando: boolean): Record<Laco, { volume: number; afinacao: number }> {
+export function misturaDoTrem({ longe, v, forca, maquina }: TremQueSeOuve, freando: boolean): Record<Laco, { volume: number; afinacao: number }> {
   const ritmo = Math.min(1, v / VELOCIDADE.maxima)
   const base = v <= 0 ? 0 : volumePelaDistancia(longe) * (forca / 100)
   return {
     roda: { volume: base * VOLUME_DO_TREM.roda * ritmo ** 0.6, afinacao: 0.5 + 0.55 * ritmo },
-    motor: { volume: base * VOLUME_DO_TREM.motor * (0.6 + 0.4 * ritmo), afinacao: 0.8 + 0.4 * ritmo },
+    motor: { volume: maquina === 'motor' ? base * VOLUME_DO_TREM.motor * (0.6 + 0.4 * ritmo) : 0, afinacao: 0.8 + 0.4 * ritmo },
+    // O elétrico quase cala no devagar e sobe quase uma oitava na corrida.
+    eletrico: { volume: maquina === 'eletrico' ? base * VOLUME_DO_TREM.eletrico * (0.45 + 0.55 * ritmo) : 0, afinacao: 0.6 + 0.6 * ritmo },
     freio: { volume: freando ? base * VOLUME_DO_TREM.freio * (0.3 + 0.7 * ritmo) : 0, afinacao: 0.85 + 0.25 * ritmo },
   }
 }
