@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import type { PinItem } from '../types/map'
 import { cleanItemName, ITEM_NAME_MAX_LENGTH, ITEM_QUANTIDADE_MAX, quantidadeDe } from '../lib/items'
-import type { FormaDoItem, FormaNoChao } from '../lib/itemNoMapa'
+import { type FormaDoItem, type FormaNoChao, NOME_DO_BRILHO, nomeJaRevelado, nomeNaEstrela } from '../lib/itemNoMapa'
 import { itemComNomeDoMestre, nomeParaOMestre } from '../regras/nomeDoVerbete'
 import { ImagemOuIniciais } from './FichaPecas'
 import { NomeDoPreludio } from './livro/NomeDoPreludio'
@@ -89,9 +89,17 @@ export function DadosDoItemNoMapa({ item, forma, onChange, onTrocarForma }: Dado
           ))}
         </div>
         {semImagem && <p className="lb-field__hint">{porQueSemImagem}</p>}
+        {forma === 'estrela' && <p className="lb-field__hint">{oQueLeemNaEstrela(item)}</p>}
       </div>
     </div>
   )
+}
+
+/** O que os jogadores leem ao tocar a estrela. O nome já revelado e ainda assim escondido pela estrela: diz como o mostrar. */
+function oQueLeemNaEstrela(item: PinItem): string {
+  const nome = nomeNaEstrela(item)
+  if (nome !== NOME_DO_BRILHO) return `No mapa, os jogadores leem "${nome}".`
+  return `No mapa, os jogadores leem "${NOME_DO_BRILHO}" até pegar.${nomeJaRevelado(item) ? ' Para o nome aparecer, escolha Imagem ou Pino.' : ''}`
 }
 
 /** O item com a pilha nova: 1 tira o campo (ausente === 1, o arquivo fica como o de antes). */
