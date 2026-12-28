@@ -540,8 +540,8 @@ export function MinigameControls(props: MinigameControlsProps) {
         {trocaTravada !== null && <span className="lb-label">{trocaTravada}</span>}
       </fieldset>
       )}
-      {/* O exemplo do cassino é uma máquina de rolos: o keno e o bingo têm o deles no próprio painel. */}
-      {!(minigame.jogo === 'cassino' && (minigame.peca === 'keno' || minigame.peca === 'bingo')) && <VerETestar jogo={minigame.jogo} teste={props.testeSozinho} />}
+      {/* O exemplo do cassino é uma máquina de rolos: o keno, o bingo e o pachinko têm o deles no próprio painel. */}
+      {!(minigame.jogo === 'cassino' && (minigame.peca === 'keno' || minigame.peca === 'bingo' || minigame.peca === 'pachinko')) && <VerETestar jogo={minigame.jogo} teste={props.testeSozinho} />}
       {painelDoJogo(minigame.jogo, props, minigame)}
     </div>
   )

@@ -1,0 +1,41 @@
+/*
+ * O PACHINKO na tela do jogador (28/12/2026), por cima do cassino.css: a máquina é a do mapa, com a tela clara de moldura rosa. Tudo
+ * mora embaixo de `.pk` ou leva `pk-` no nome.
+ */
+.pk-mesa { position: absolute; pointer-events: none; }
+
+.cassino .pk-manopla { position: absolute; border-radius: 50%; cursor: grab; touch-action: none; }
+.pk-manopla:active { cursor: grabbing; }
+.pk-manopla svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform 140ms var(--sai); }
+.pk-manopla:active svg { transform: scale(0.97); }
+.pk-manopla text { font-family: var(--sans); font-variant-numeric: lining-nums tabular-nums; }
+.pk-manopla:focus-visible { outline: none; box-shadow: 0 0 0 0.4cqw #1a1a1e, 0 0 0 0.85cqw var(--latao); }
+.pk-manopla[aria-disabled] { cursor: default; }
+
+/* A barra das fichas e a placa ficam na frente da chuva: o recado e o valor se leem no meio da festa. */
+.pk .cas-mesa { position: relative; z-index: 6; }
+.pk .cas-premios { position: relative; z-index: 6; }
+/* O alto da máquina é aço claro: sem um fundo dela, as pontas da frase dourada somem nele. */
+.pk .cas-placa.grande strong { padding: 0.6cqw 2.2cqw 1cqw; border-radius: 1cqw; background: rgba(22, 11, 4, 0.92); }
+
+.pk-bolas { display: block; margin-top: 2px; font-size: 13px; line-height: 1.2; font-variant-numeric: lining-nums tabular-nums; }
+.pk .cas-saldo { min-width: 148px; }
+
+.pk-agora { min-height: 92px; align-content: start; }
+.pk-agora p { grid-column: 1 / 3; color: var(--apagado); }
+.pk-agora[data-festa] strong { color: var(--latao-claro); }
+.pk-lado table svg { width: 24px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+.pk-lado td { white-space: nowrap; }
+.pk-lado tr { transition: background-color 160ms ease; }
+.pk-lado tr[data-aqui] { background: rgba(224, 164, 74, 0.18); }
+.pk-festas { list-style: none; display: grid; gap: 12px; }
+.pk-festas li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; }
+.pk-festas p, .pk-nota { color: var(--apagado); }
+.pk-festas p b { color: var(--pergaminho); font-weight: 600; }
+.pk-numeros { display: flex; gap: 2px; padding: 3px; border-radius: 5px; background: #c2447c; }
+.pk-numeros b { width: 20px; padding: 3px 0; border-radius: 2px; background: #fff9ec; color: #2b4a86; font: 800 18px/1 var(--sans); text-align: center; }
+.pk-numeros[data-sorte] b { color: #d42b33; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-manopla:active svg { transform: none; }
+}

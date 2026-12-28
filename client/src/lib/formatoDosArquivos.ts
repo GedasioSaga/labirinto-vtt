@@ -29,7 +29,7 @@ export type ArquivoComFormato = 'aventura' | 'mapa' | 'rpg' | 'indiceDePastas' |
 /** O maior formato que ESTA versão do app sabe ler e gravar sem perder nada. */
 export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
   aventura: 1,
-  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto; 11 = o veículo com mapa de dentro ou de mais de 12 lugares; 12 = o cassino da cena; 13 = os fundos da cena, com cor e hora; 14 = o objeto que virou veículo; 15 = a grade, a jaula e o portão que abrem e fecham; 16 = o painel de keno; 17 = o eco do mecanismo; 18 = o pôquer do cassino; 19 = o fundo que se mexe e a viagem do veículo; 20 = a placa do prédio; 21 = o globo de bingo; 22 = a areia pintada no mar; 23 = a gente na rua pintada; 24 = os trilhos; 25 = as falas do guarda; 26 = a época da cena e as paredes de hoje; 28 = o tempo, a luz e o volume do pórtico detector; 30 = o nome da rua pintada e as fileiras da feira nela (27 e 29, outros recursos). */
+  /** 1 = nível e anel da água, alavanca ligada; 2 = a chuva de fogo do Ambiente; 3 = a sala que inunda; 4 = o gás pintado; 5 = os rastros; 6 = a automação dos acionáveis; 7 = o ralo que suga o gás; 8 = o visual novo, o movimento e os campos das peças de 22/12/2026; 9 = o som do YouTube na sala e no objeto e o aviso de que dá para usar (`lib/versaoDoFormato.ts`).; 10 = o que se colhe do objeto; 11 = o veículo com mapa de dentro ou de mais de 12 lugares; 12 = o cassino da cena; 13 = os fundos da cena, com cor e hora; 14 = o objeto que virou veículo; 15 = a grade, a jaula e o portão que abrem e fecham; 16 = o painel de keno; 17 = o eco do mecanismo; 18 = o pôquer do cassino; 19 = o fundo que se mexe e a viagem do veículo; 20 = a placa do prédio; 21 = o globo de bingo; 22 = a areia pintada no mar; 23 = a gente na rua pintada; 24 = os trilhos; 25 = as falas do guarda; 26 = a época da cena e as paredes de hoje; 27 = a máquina de pachinko; 28 = o tempo, a luz e o volume do pórtico detector; 30 = o nome da rua pintada e as fileiras da feira nela (29, outro recurso). */
   mapa: 30,
   rpg: 1,
   indiceDePastas: 1,
@@ -43,7 +43,7 @@ export const FORMATO_CONHECIDO: Readonly<Record<ArquivoComFormato, number>> = {
  * quem reserva um mais alto põe os que faltam: `versaoDoFormato.automacao.test.ts` confere pelos arquivos `doMapFile/formatoN.ts`.
  * O 18 ficou guardado para o pôquer, que entrou sem campo novo no mapa.
  */
-export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18, 27, 29]
+export const FORMATOS_DO_MAPA_QUE_FALTAM: readonly number[] = [18, 29]
 
 /** Gravar por cima de um arquivo com este número apagaria o que esta versão não conhece. */
 export function formatoDesconhecido(arquivo: ArquivoComFormato, formato: number): boolean {

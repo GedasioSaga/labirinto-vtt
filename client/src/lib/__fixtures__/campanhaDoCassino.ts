@@ -46,6 +46,16 @@ export const BINGO_DO_SALAO: Desafio = {
   minigame: { ...cassinoDaPeca('bingo'), fala: 'Quem dá mais por uma cartela?', nivel: 'amigavel', apostaMinima: 5, premioItemId: 'bussola-antiga', bingo: { sala: 36, cantador: 'mestre', ritmo: 'calmo', mostraFaltas: true, castigo: 6 } },
 }
 export const salaoComBingo = (): MapData => ({ ...salaoComKeno(), props: [...salaoComKeno().props, peca('o_bingo', 'globoDeBingo', 832)], desafios: [...(salaoComKeno().desafios ?? []), BINGO_DO_SALAO] })
+/** A máquina de pachinko ligada, com todo número mexido, e o que ela deixou nas contas: a festa pela metade e a sobra de uma ficha. O mapa sobe para o formato 27. */
+export const PACHINKO_DO_SALAO: Desafio = {
+  ...novaPecaDoCassino('d_pachinko', 'o_pachinko', 'pachinko'),
+  minigame: { ...cassinoDaPeca('pachinko'), fala: 'Bolinhas novas hoje.', nivel: 'normal', apostaMinima: 5, premioItemId: 'bussola-antiga', pachinko: { ritmo: 80, peso: 120, quique: 60, folga: 110, meio: 4, lados: 9, portao: 20, aberturas: 8, rastro: 0, faisca: 45, tique: 70, suspense: 20 } },
+}
+export const FICHAS_COM_FESTA: NonNullable<MapData['cassino']> = {
+  ...FICHAS_DO_SALAO,
+  contas: [{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2, pachinko: { moedas: { quintos: 3, festa: { tipo: 'grande', aberturas: 4, entraram: 2, valor: 5 } }, mentira: { quintos: 1 } } }],
+}
+export const salaoComPachinko = (): MapData => ({ ...salaoComBingo(), props: [...salaoComBingo().props, peca('o_pachinko', 'maquinaDePachinko', 960)], desafios: [...(salaoComBingo().desafios ?? []), PACHINKO_DO_SALAO], cassino: FICHAS_COM_FESTA })
 export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640 }
 export const salaoComTudo = (): MapData => ({
   ...salaoComPartesDaFesta(),

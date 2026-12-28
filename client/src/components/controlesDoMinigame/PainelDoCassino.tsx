@@ -5,6 +5,7 @@ import { ponteDoCassino, useCassinoDoMestreStore, type OQueJaSeViu, type PuxadaE
 import { useMapStore } from '../../stores/mapStore'
 import { BotaoVerOBingo } from '../../minigames/cassino/bingo/VerOBingo'
 import { BotaoVerOKeno } from '../../minigames/cassino/keno/VerOKeno'
+import { BotoesVerOPachinko } from '../../minigames/cassino/pachinko/VerOPachinko'
 import { BotaoVerOPremioGrande } from '../../minigames/cassino/tela/VerOPremioGrande'
 import { APOSTAS_MINIMAS, ehNomeDaPeca, FALA_MAX_LENGTH, FORCA_CHEIA, NOME_DA_PECA, NPC_MAX_LENGTH, type MinigameCassino } from '../../minigames/cassino/tipos'
 import { RELAMPAGO } from '../../regras/cassino/bingo/cartela'
@@ -21,6 +22,7 @@ import type { ContaDoCassino, ModoDasFichas } from '../../types/mapa/cassino'
 import { NumeroComPassos } from '../aoAcionar/LinhaDoEfeito'
 import { CasaDoBingo, PlacarDoBingo, RegrasDoBingo } from '../cassino/PainelDoBingo'
 import { CasaDoKeno, PlacarDoKeno } from '../cassino/PainelDoKeno'
+import { CasaDoPachinko, EfeitosDoPachinko } from '../cassino/PainelDoPachinko'
 import { Botao } from '../grimorio/Botao'
 import { GrupoAvancado } from '../grimorio/Nota'
 import { Deslizante } from '../livro/BrilhoESomDoObjetoFicha'
@@ -61,7 +63,7 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
   // O bingo de graça não tem casa, preço nem prêmio: o que não muda nada não aparece.
   const deGraca = peca === 'bingo' && minigame.bingo?.deGraca === true
   const trocarDePeca = (nova: PecaDoCassino) => {
-    const { bingo: _bingo, ...resto } = minigame
+    const { bingo: _bingo, pachinko: _pachinko, ...resto } = minigame
     onChange({ ...resto, peca: nova, ...(ehNomeDaPeca(minigame.npc, peca) ? { npc: NOME_DA_PECA[nova] } : {}) })
   }
   const fichas = useFichasDeQuemChega()
@@ -102,6 +104,8 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
                   </>
                 ) : peca === 'keno' ? (
                   <CasaDoKeno nivel={nivel} apostaMinima={apostaMinima} fichas={fichas} />
+                ) : peca === 'pachinko' ? (
+                  <CasaDoPachinko minigame={minigame} onChange={onChange} fichas={fichas} />
                 ) : (
                   <CasaDoBingo minigame={minigame} fichas={fichas} />
                 )}
@@ -114,18 +118,28 @@ export function PainelDoCassino({ pinId, minigame, onChange, naFicha = false, pe
             </>
           )}
           <fieldset className="lb-minigame__grupo">
-            <legend className="lb-label">{`Som e festa ${ehMaquina(peca) ? 'desta máquina' : peca === 'keno' ? 'deste painel' : 'deste globo'}`}</legend>
+            <legend className="lb-label">{`Som e festa ${peca === 'keno' ? 'deste painel' : peca === 'bingo' ? 'deste globo' : 'desta máquina'}`}</legend>
             <Deslizante rotulo="Som" valor={minigame.som ?? FORCA_CHEIA} mostra={forca(minigame.som)} min={0} max={100} passo={5} onChange={(som) => mudar({ som })} />
             <Deslizante rotulo="Festa" valor={minigame.festa ?? FORCA_CHEIA} mostra={forca(minigame.festa)} min={0} max={100} passo={5} onChange={(festa) => mudar({ festa })} />
-            {ehMaquina(peca) ? <BotaoVerOPremioGrande maquina={peca} minigame={minigame} className="lb-btn lb-btn--sm" /> : peca === 'keno' ? <BotaoVerOKeno minigame={minigame} className="lb-btn lb-btn--sm" /> : <BotaoVerOBingo minigame={minigame} className="lb-btn lb-btn--sm" />}
+            <VerComoE minigame={minigame} />
+            {peca === 'pachinko' && <EfeitosDoPachinko minigame={minigame} onChange={onChange} />}
             <PartesDaFesta minigame={minigame} onChange={onChange} />
           </fieldset>
         </>
       )}
       <QuemJoga pinId={pinId} minigame={minigame} />
-      {!deGraca && <FichasDaCena comPote={peca !== 'keno' && peca !== 'bingo'} />}
+      {!deGraca && <FichasDaCena comPote={ehMaquina(peca) || peca === 'balcao'} />}
     </>
   )
+}
+
+/** A mostra de cada peça, só na tela dele: nada dela toca a cena nem as fichas. */
+function VerComoE({ minigame }: { minigame: MinigameCassino }) {
+  const { peca } = minigame
+  const className = 'lb-btn lb-btn--sm'
+  if (ehMaquina(peca)) return <BotaoVerOPremioGrande maquina={peca} minigame={minigame} className={className} />
+  if (peca === 'keno') return <BotaoVerOKeno minigame={minigame} className={className} />
+  return peca === 'pachinko' ? <BotoesVerOPachinko minigame={minigame} className={className} /> : <BotaoVerOBingo minigame={minigame} className={className} />
 }
 
 /** Com moedas, quem compra decide com quanto chega: a conta das noites é a do começo de fábrica. */
@@ -187,6 +201,7 @@ const PREMIO_DA_MAQUINA: QuandoSaiOItem = { quando: 'Junto com o prêmio grande'
 const PREMIO_DA_PECA: Readonly<Partial<Record<PecaDoCassino, QuandoSaiOItem>>> = {
   keno: { quando: 'Ao acertar tudo com 7 números ou mais', semItem: 'Só as fichas da tabela' },
   bingo: { quando: `Ao fazer bingo até a bola ${RELAMPAGO.ate}`, semItem: `Só fichas (${numero(RELAMPAGO.paga)} vezes a cartela, além do bingo)` },
+  pachinko: { quando: 'Quando a festa grande começa (777)', semItem: 'Só as fichas da festa' },
 }
 
 function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<PainelDoCassinoProps, 'minigame' | 'onChange'>) {
@@ -208,7 +223,8 @@ function PremioDoAcervo({ id, minigame, onChange }: { id: string } & Pick<Painel
 }
 
 /** A linha de quem joga conta só o que a tela dela já mostrou. */
-function oQueSeSabe({ giros, keno, bingo }: Pick<CassinoAoVivo, 'giros' | 'keno' | 'bingo'>, visto: OQueJaSeViu = { giros: 0, ultima: null }): string {
+function oQueSeSabe({ giros, keno, bingo, pachinko }: Pick<CassinoAoVivo, 'giros' | 'keno' | 'bingo' | 'pachinko'>, visto: OQueJaSeViu = { giros: 0, ultima: null }): string {
+  if (pachinko !== undefined) return pachinko.bolas === 0 ? 'ainda não lançou' : `${pachinko.bolas === 1 ? '1 bola' : `${numero(pachinko.bolas)} bolas`}, ${numero(pachinko.noMeio)} no meio${pachinko.naFesta ? ', na festa' : ''}`
   if (giros > visto.giros && bingo === undefined) return keno === undefined ? 'os rolos estão girando' : 'as bolas estão caindo'
   const vezes = keno === undefined && bingo === undefined ? (giros === 1 ? '1 giro' : `${giros} giros`) : giros === 1 ? '1 rodada' : `${giros} rodadas`
   return `${keno?.confirmou === true || bingo?.confirmou === true ? 'cartela na mesa, ' : ''}${vezes}${visto.ultima === null ? '' : `, ${O_QUE_SAIU[visto.ultima]}`}`
@@ -257,7 +273,7 @@ function QuemJoga({ pinId, minigame }: Pick<PainelDoCassinoProps, 'pinId' | 'min
   )
 }
 
-/** As fichas valem para a cena inteira: mudar aqui muda em todas as máquinas dela. `comPote`: o keno e o bingo não juntam nem pagam o prêmio da mesa. */
+/** As fichas valem para a cena inteira: mudar aqui muda em todas as máquinas dela. `comPote`: só as máquinas de rolos juntam e pagam o prêmio da mesa. */
 function FichasDaCena({ comPote }: { comPote: boolean }) {
   const cassino = useMapStore((s) => s.map.cassino)
   const tokens = useMapStore((s) => s.map.tokens)
