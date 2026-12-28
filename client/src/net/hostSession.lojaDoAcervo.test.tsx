@@ -10,12 +10,14 @@ import { afterEach, expect, it } from 'vitest'
 import { ImagemDaMesa } from '../components/ImagemDaMesa'
 import type { ItemDoCatalogo } from '../lib/acervoDeItens'
 import { applyItemChange } from '../lib/items'
+import { rosa } from '../lib/laboratorio/personas.testkit'
 import { createEmptyMap } from '../lib/mapFactory'
+import { comprarNaBanca } from '../lib/mochila/banca'
 import { sala } from '../lib/perigoPlanta.fixture'
 import { PlayerPinCard } from '../player/PlayerPinCard'
 import type { OQueElaLe, PreludioDaMesa } from '../regras/reveladoNoPino'
 import { useAcervoDeItensStore } from '../stores/acervoDeItensStore'
-import type { CarriedItem, EfeitoDoItem, MapData, Pin, Prop, TipoMobilia } from '../types/map'
+import type { CarriedItem, EfeitoDoItem, LojaItem, MapData, Pin, Prop, TipoMobilia } from '../types/map'
 import { createHostSession, type HostWorld } from './hostSession'
 
 const G = 40
@@ -26,6 +28,8 @@ const doAcervo = (id: string, nome: string, resto: Partial<ItemDoCatalogo>): Ite
 
 const POCAO_VELHA = { itemId: 'pocao', imagem: FOTO_VELHA, descricao: 'Cheira a velho.', preco: 40, empilhavel: true as const }
 const COROA = { itemId: 'item_verbete_vb-coroa', imagem: FOTO_DA_COROA, descricao: 'ISCA-DESCRICAO', preco: 5 }
+// O nome e o preço são da banca; a foto e a descrição, a cópia de quando foi escolhida.
+const MERCADORIA_DA_POCAO: LojaItem = { id: 'pocao', nome: 'Poção da casa', preco: '35', estoque: 5, acervo: POCAO_VELHA }
 const BANCA: Pin = {
   id: 'banca',
   x: 200,
@@ -34,8 +38,7 @@ const BANCA: Pin = {
   description: 'Armazém',
   image: null,
   loja: [
-    // O nome e o preço são da banca; a foto e a descrição, a cópia de quando foi escolhida.
-    { id: 'pocao', nome: 'Poção da casa', preco: '35', estoque: 5, acervo: POCAO_VELHA },
+    MERCADORIA_DA_POCAO,
     { id: 'coroa', nome: 'ISCA-COROA', preco: '', acervo: COROA },
     { id: 'corda', nome: 'Corda', preco: '3' },
   ],
@@ -133,4 +136,12 @@ it('mudar a foto, a descrição e o efeito no Acervo muda a banca, o cartão da 
   for (const compra of [comLojista, mesa(true, OCULTA)]) {
     expect(compra.comprar()).toMatchObject({ nome: 'Poção da casa', quantidade: 2, imagem: FOTO_NOVA, descricao: 'Brilha\nno escuro.', efeito })
   }
+  // A compra que o mestre faz pela ficha segue a mesma conta.
+  const pelaFicha = comprarNaBanca({ ...rosa.ficha, moedas: 100, mochila: [] }, MERCADORIA_DA_POCAO, 2, () => 'v-nova')
+  if ('recusa' in pelaFicha) throw new Error(pelaFicha.recusa)
+  expect([pelaFicha.pago, pelaFicha.personagem.mochila?.[0]]).toEqual([70, expect.objectContaining({ nome: 'Poção da casa', quantidade: 2, imagem: FOTO_NOVA, efeito })])
+
+  // Apagada do Acervo, a poção continua à venda com a cópia de quando foi escolhida.
+  useAcervoDeItensStore.setState({ itens: [coroa] })
+  expect(mesa(false, OCULTA).bancaDela().loja?.[0]).toMatchObject({ nome: 'Poção da casa', preco: '35', acervo: { imagem: FOTO_VELHA, descricao: 'Cheira a velho.' } })
 })
