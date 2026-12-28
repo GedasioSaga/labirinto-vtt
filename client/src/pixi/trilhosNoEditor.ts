@@ -2,7 +2,7 @@ import type { Graphics } from 'pixi.js'
 import type { RegionPoint, Trilho } from '../types/map'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDosTrilhos, type ModoDosTrilhos } from '../stores/ferramentaDosTrilhos'
-import { apagarOTrilho, trocarOsTrilhos } from '../stores/mudarOsTrilhos'
+import { apagarOTrecho, apagarOTrilho, trocarOsTrilhos } from '../stores/mudarOsTrilhos'
 import { mapaDoPiso } from '../lib/pisos'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
@@ -21,7 +21,7 @@ import { curvasFechadas, ehVolta, linhaDoTrilho, lugarNaLinha, maisPerto, naLinh
 import { comPontasLigadas, encaixeNoPonto } from '../regras/ferrovia/malha'
 import { raioPedidoNaLinha } from '../regras/ferrovia/raio'
 import { LARGURA_DO_ACO, larguraDoLeito } from '../regras/ferrovia/tabelas'
-import { cortarTrecho, marcarTrecho, remapearTrechos } from '../regras/ferrovia/trechos'
+import { marcarTrecho, remapearTrechos } from '../regras/ferrovia/trechos'
 import { FECHAMENTO_DOIS_TOQUES_JANELA_MS, FECHAMENTO_DOIS_TOQUES_TOLERANCIA_PX } from './canvas/ponteiro/folgas'
 import { mapBoundsRect } from './drawMapBounds'
 import { CORNER_HANDLE_KEYLINE_COLOR, CORNER_HANDLE_KEYLINE_WIDTH, HANDLE_MIDPOINT_RADIUS, HANDLE_VISUAL_RADIUS, SELECTION_COLOR, STROKE_WEIGHT } from './constants'
@@ -313,7 +313,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
     // Na volta fechada a faixa pode passar pelo começo: o fim dela vem uma volta depois.
     const posB = linha.fechada && fimDaFaixa < posA ? fimDaFaixa + linha.fim : fimDaFaixa
     if (modo === 'apagar') {
-      trocarOsTrilhos((trilhos) => trilhos.flatMap((t) => (t.id === id ? cortarTrecho(trilho, posA, posB, grid(), () => crypto.randomUUID()) : [t])))
+      apagarOTrecho(trilho, posA, posB)
       return
     }
     trocarOsTrilhos((trilhos) => trilhos.map((t) => (t.id === id ? marcarTrecho(trilho, posA, posB, modo === 'chao' ? null : modo, grid()) : t)))
