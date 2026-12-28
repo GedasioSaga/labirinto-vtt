@@ -47,14 +47,17 @@ export interface PedidoDaAnulacao {
   rolarD20: () => number
   /** O dano do golpe neste alvo agora (depois da marca): o corte em parte sai dele (pedido de 28/11/2026). */
   dano: number
+  /** B26: sem a 3ª fonte, a passiva do alvo (`MesaDaBatalha.semPassivasQueDisparam`). Ausente = as três. */
+  semPassivas?: boolean
 }
 
 export type AnulacaoNoGolpe =
   /**
    * Anulou: o texto do registro, o SP a cobrar do alvo (0 = nada), o combate dele com o uso contado (`null` =
    * não mudou) e o `dano` que sobra (0 = tudo; o corte em parte deixa o resto, que segue pelos cortes do dano).
+   * `passiva` = o cartão da passiva que anulou (B26: quem conta os disparos); ausente = foi o corte ou a condição.
    */
-  | { anulou: true; texto: string; paga: number; combate: CombateDoPersonagem | null; dano: number; testes?: readonly TesteNaTela[] }
+  | { anulou: true; texto: string; paga: number; combate: CombateDoPersonagem | null; dano: number; passiva?: string; testes?: readonly TesteNaTela[] }
   /** Nenhuma fonte valeu, e alguma tentou: o motivo, para o registro. */
   | { anulou: false; texto: string; testes?: readonly TesteNaTela[] }
 
@@ -119,7 +122,8 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
   const lembradas = combate.lembradas ?? []
   // Dados 3D, E3: os testes que as passivas rolaram (o alvo do golpe, contra a CD), para o efeito 'teste' (origem 'anular').
   const testes: TesteNaTela[] = []
-  for (const { nome, chave, regra } of anulasDasPassivas(alvo, sistema)) {
+  const passivas = pedido.semPassivas === true ? [] : anulasDasPassivas(alvo, sistema)
+  for (const { cartaoId, nome, chave, regra } of passivas) {
     if (!anulaAindaVale(lembradas, chave, regra, turnos.rodada)) {
       motivos.push(`${nome} já anulou ${textoDoLimiteDoAnula(regra)}`)
       continue
@@ -143,7 +147,7 @@ export function anulacaoNoGolpe(pedido: PedidoDaAnulacao): AnulacaoNoGolpe | nul
     const depois: CombateDoPersonagem | null = comOUso === lembradas ? null : { ...combate, lembradas: comOUso.slice(-LEMBRADAS_MAX) }
     const cortado = comOCorte(nomeDoAlvo, nome, pedido.dano, regra.corte)
     // Bug G1-03 (28/11/2026): o porquê da fonte que tentou antes ("Intangível não anulou: o golpe tem Haki") fica na linha.
-    const anulou: AnulacaoNoGolpe = { anulou: true, texto: comOsMotivos(motivos, `${cortado.texto}${tentativa === null ? '' : ` (${tentativa.texto})`}`), paga, combate: depois, dano: cortado.dano }
+    const anulou: AnulacaoNoGolpe = { anulou: true, texto: comOsMotivos(motivos, `${cortado.texto}${tentativa === null ? '' : ` (${tentativa.texto})`}`), paga, combate: depois, dano: cortado.dano, passiva: cartaoId }
     return testes.length === 0 ? anulou : { ...anulou, testes }
   }
   if (motivos.length === 0) return null

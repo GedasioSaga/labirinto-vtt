@@ -17,8 +17,9 @@ export interface OpcoesDoRobo {
   /** Concentrar (de graça na 3ª carga, ou esperando a recarga da técnica forte). Desligada: nunca concentra. */
   readonly concentrar: boolean
   /**
-   * Passivas: ativar a passiva cujo gatilho bateu, o "Ativar" do lembrete e a Preparação para a Batalha. Desligada: nunca
-   * ativa nem aplica a Preparação. O "a cada turno" (o custo da forma e da técnica mantida, o Sangrando, o Queimando) e o
+   * Passivas: ativar a passiva cujo gatilho bateu, o "Ativar" do lembrete e a Preparação para a Batalha, e deixar valer a
+   * que dispara sozinha no motor (o "Anula o dano", a forma que liga ao ser atingido; B26). Desligada: nada disso vale,
+   * nem a Preparação; a passiva que vale sempre (o atributo, a raça) continua. O "a cada turno" (o custo da forma e da técnica mantida, o Sangrando, o Queimando) e o
    * "Tentar sair" da condição continuam respondidos: são regra e custo, e o "Agora não" neles tiraria o dano e o custo.
    */
   readonly passivas: boolean
@@ -222,7 +223,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'cura', rotulo: 'Curar aliados', frase: 'cura o aliado mais ferido abaixo de 60% da vida' },
   { chave: 'apoio', rotulo: 'Buff e Debuff', frase: 'usa a técnica de apoio sem dano e a "Ligar e manter"' },
   { chave: 'concentrar', rotulo: 'Concentrar', frase: 'concentra de graça na 3ª carga ou esperando a técnica forte' },
-  { chave: 'passivas', rotulo: 'Passivas e lembretes', frase: 'ativa a passiva cujo gatilho bateu e a Preparação' },
+  { chave: 'passivas', rotulo: 'Passivas e lembretes', frase: 'ativa a passiva cujo gatilho bateu, deixa valer a que dispara sozinha (o "Anula o dano") e faz a Preparação' },
   { chave: 'marca', rotulo: 'Marca', frase: 'responde o "Marcar o alvo?" com o teste ou o SP' },
   { chave: 'formas', rotulo: 'Transformações', frase: 'ativa a forma que ele consegue pagar' },
   { chave: 'invocacao', rotulo: 'Invocação', frase: 'invoca e joga a carta do bando' },
