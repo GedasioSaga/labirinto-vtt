@@ -249,7 +249,7 @@ function OQueRevela({ sessao, caixa, editavel, mudar }: LigacoesDaCaixaProps) {
       <EscolherVerbete
         aberto={escolhendo}
         titulo="O que esta pista revela?"
-        descricao="O verbete continua escondido até você apertar Revelar."
+        descricao="O verbete continua escondido até você apertar Mostrar."
         fora={NINGUEM}
         aoFechar={() => setEscolhendo(false)}
         aoEscolher={(escolhido) => {

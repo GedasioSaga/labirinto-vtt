@@ -53,7 +53,7 @@ export interface ParteQueChega {
   readonly forma?: string
 }
 
-/** A campanha postiça da cópia: a linha vale também para quem ainda está fora da campanha. */
+/** A campanha postiça da cópia: a linha vale também para quem ainda está fora da campanha, ou na Lixeira. */
 const CAMPANHA_DA_PREVIA = 'previa'
 
 function temImagem(no: NoDoPacote): boolean {
@@ -65,7 +65,7 @@ function estaVazia({ texto }: SecaoDoPacote): boolean {
 }
 
 function partesDoPacote(verbete: VerbeteDoPacote, temOutraForma: boolean): ParteQueChega[] {
-  const partes: ParteQueChega[] = [{ chave: 'nome', nome: 'nome' }]
+  const partes: ParteQueChega[] = [{ chave: 'nome', nome: verbete.tipo === 'pagina' ? 'título' : 'nome' }]
   for (const { id, nome, retrato, resumo, imagens, secoes } of verbete.formas) {
     // A mesma conta do cabeçalho do "Ver como jogador": o nome da forma só aparece quando diz algo a mais.
     const forma = nome.trim() !== '' && (temOutraForma || nome !== verbete.titulo) ? nome.trim() : undefined
@@ -86,7 +86,7 @@ function partesDoPacote(verbete: VerbeteDoPacote, temOutraForma: boolean): Parte
 export function oQueChega(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[] = []): ParteQueChega[] {
   const deste = [...porAlvo.values()].filter(({ alvo }) => (alvo.verbeteId ?? alvo.id) === verbete.id)
   const revelado = comRevelacoes({ ...reveladoVazio(), revelacoes: deste }, mudancas, '')
-  const { paiId: _pai, ...copia } = { ...verbete, campanhas: [CAMPANHA_DA_PREVIA] }
+  const { lixeira: _guardado, ...copia } = { ...verbete, campanhas: [CAMPANHA_DA_PREVIA] }
   // Cada conta escolhida pode receber partes diferentes: a linha junta o que chega a qualquer uma delas.
   const contas = new Set<string | null>([null])
   for (const { para } of revelado.revelacoes) if (para !== 'todos') for (const conta of para) contas.add(conta)

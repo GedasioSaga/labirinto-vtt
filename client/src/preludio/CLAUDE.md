@@ -44,6 +44,14 @@ Tela cheia dentro do app (`TelaDoPreludio.tsx`), painel ao lado do mapa (`aoLado
 - Verbete na Lixeira não chega aos jogadores: a caixa avisa, o Revelar fica parado com o motivo e `TrazerDaLixeira` o traz de volta ali mesmo.
 - `CaminhoDoGrupo.tsx` (agora e a seguir) é um só, ao lado da folha e no Roteiro do Livro. O que foi jogado vai à linha do tempo por `estado/acontecidosDoFluxo.ts`, com o id `ev-<caixa>`: levar de novo não repete.
 
+## Mostrar e anotar (`sessoes/`, 28/12/2026)
+- Um verbete se mostra de dois jeitos: só nome e retrato, ou tudo. O primeiro grava a forma com `so: 'nomeERetrato'` (campo opcional do revelado; sem ele, a forma vai inteira, como sempre). Quem troca o público usa `mudancasDoPublico` ou preserva o `so`: perder esse campo solta o resumo.
+- A linha ao lado de cada botão ("Vai: nome, retrato") sai do pacote de verdade, em `lib/preparo/mostrarOVerbete.ts`. Parte nova no pacote da jogadora ganha nome ali, senão vai sem avisar. As iscas estão em `mesa/nemONomeChega.test.ts`.
+- `ItemDeRevelar` (`RevelarHoje.tsx`) é um só no painel, na lista, na menção, no Fluxo e no Livro. Botão que revela passa por `umClique`: o segundo clique de um duplo clique não vale, e o foco vai para a linha do item.
+- O topo do painel é o cartão escolhido no quadro (`useEscolhaNoQuadro`), e clicar no quadro não fecha o painel. As sugestões "Cartões do quadro" vêm de `cartoesDaSessao.ts`, que só lê.
+- Personagem criado no quadro nasce na campanha da sessão: a regra é `quadro/campanhaDoQuadro.ts`, para tudo o que o quadro cria.
+- "O que aconteceu" é uma lista só em três lugares: a folha da sessão, o Anotar da faixa e a aba Roteiro do Livro (`noLivro`). Quem usa põe `key={sessao.id}`: fechar com a linha pela metade a guarda naquela sessão.
+
 ## O quadro (`quadro/`, 27/12/2026)
 - Abre em partes (`montagemEmPartes.ts`): a tela, as barras do tldraw, depois as formas em levas. Nada que meça ou desenhe forma pode rodar para o quadro inteiro numa tarefa só: a moldura mede o nome quando entra (`molduraDoQuadro.ts`).
 - Abrir não grava. O que o quadro ajusta sozinho (a altura do cartão pela imagem) entra por `store.mergeRemoteChanges`, que não agenda gravação nem deixa passo no desfazer.

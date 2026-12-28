@@ -1,0 +1,27 @@
+/*
+ * Os jeitos de mostrar um verbete (MostrarOVerbete.tsx): o botão e, ao lado, o
+ * que vai com ele. Na coluna estreita do Livro do mestre a linha desce para baixo
+ * do botão: quem mede é o item, não a tela.
+ */
+.pr-hoje__item { container-type: inline-size; }
+.pr-hoje__item:focus { outline: none; }
+.pr-hoje__item:focus-visible { border-radius: var(--lb-radius-sm); box-shadow: var(--lb-shadow-focus); }
+.pr-mostrar:empty { display: none; }
+.pr-mostrar:not(:empty) { display: grid; gap: var(--lb-space-2); margin-top: var(--lb-space-2); }
+.pr-mostrar__opcao { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.pr-mostrar__vai, .pr-mostrar__veem { min-width: 0; margin: 0; font-size: var(--lb-font-size-sm); line-height: 1.35; color: var(--lb-color-parchment-dim); overflow-wrap: anywhere; }
+@container (min-width: 340px) {
+  .pr-mostrar { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--lb-space-1) var(--lb-space-3); }
+  .pr-mostrar__opcao { display: contents; }
+  .pr-mostrar__veem { grid-column: 1 / -1; }
+}
+
+/* O cartão escolhido no quadro, no alto do Revelar hoje. */
+.pr-hoje__escolhido { padding: var(--lb-space-1) var(--lb-space-3) var(--lb-space-2); border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md); }
+.pr-hoje__escolhido .pr-hoje__item { border-bottom: 0; }
+
+/* O achado de outra campanha: o nome em cima, e embaixo o motivo com o botão que resolve. */
+.pr-hoje__achado--fora { flex-direction: column; gap: 2px; }
+.pr-hoje__achado-nome { display: flex; justify-content: space-between; gap: var(--lb-space-2); }
+.pr-hoje__achado-motivo { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
+.pr-hoje__sugestoes-mais { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-faint); }

@@ -151,8 +151,8 @@ function contemPublico(maior: ParaQuem, menor: ParaQuem): boolean {
 }
 
 /**
- * Onde o item está, comparando o público de cada parte com o do item: só o
- * "Revelar" e o "Revelar o resto" seguem sem perguntar, porque não mudam o
+ * Onde o item está, comparando o público de cada parte com o do item: só os
+ * dois "Mostrar" e o "Revelar o resto" seguem sem perguntar, porque não mudam o
  * público de nada que já foi revelado. Público diferente vira `outro`, com
  * botão próprio na tela.
  */
