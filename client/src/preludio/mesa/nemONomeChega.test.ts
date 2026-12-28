@@ -829,10 +829,10 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
   expect(comAOutra).toContain('brilha no escuro')
   expect(onde(TEXTO_DO_VERBETE, comAOutra)).toBeNull()
 
-  // "Revelar o resto": o resumo chega, e o que o item é e faz volta para ele.
+  // "Revelar o resto": o resumo chega, e o que o cartão da banca conta do item volta para ele.
   await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, 'todos')), QUANDO))
   const inteiro = abrirSala().acabar()
-  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', ...Object.values(O_QUE_ELE_FAZ)]) expect(inteiro).toContain(chega)
+  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', O_QUE_ELE_FAZ.descricao, O_QUE_ELE_FAZ.efeitoResumo]) expect(inteiro).toContain(chega)
 
   // O arquivo de antes não tem o campo: a forma dele vai inteira, como sempre foi, e volta ao disco igual.
   const doDisco = { formato: 1, revelacoes: [alvoDoVerbete('vb-pessoa'), alvoDaForma('vb-pessoa', 'f')].map((alvo) => ({ alvo, para: 'todos', quando: QUANDO })) }

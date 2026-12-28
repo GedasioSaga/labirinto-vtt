@@ -1,7 +1,7 @@
 import type { FalaDoPino } from '../types/cenarioEFalas'
 import type { FonteNoPreludio, LojaItem, Pin } from '../types/map'
 import { cleanItemName } from '../lib/leituraDoItem'
-import { precoEmMoedas } from '../lib/loja'
+import { mercadoriaDeAgora, precoEmMoedas } from '../lib/loja'
 import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
 import { verbeteDoItemDoAcervo } from './idDoVerbeteNoAcervo'
 import { coisaSemOTexto, ITEM_DESCONHECIDO, itemEmDia, type RumoDoNome } from './nomeDoVerbete'
@@ -177,11 +177,14 @@ export function pinoComoElaLe(bruto: Pin, leitor: LeitorDoPreludio | undefined):
   return novo
 }
 
-/** A BANCA (26/12/2026): a coisa do Acervo que nasceu de um verbete tem o nome de verdade, e só o id diz de qual. A do mestre não muda. */
+/**
+ * A BANCA (26/12/2026): a coisa do Acervo que nasceu de um verbete tem o nome de verdade, e só o id diz de qual. A do mestre
+ * não muda. A coisa do Acervo de agora entra AQUI, antes de sair o que ela não pode ler (B17, 28/12/2026).
+ */
 function comABancaDela(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
   const { loja } = pin
   if (!Array.isArray(loja)) return pin
-  const dela = loja.map((mercadoria) => mercadoriaComoElaLe(mercadoria, leitor))
+  const dela = loja.map((mercadoria) => mercadoriaComoElaLe(mercadoriaDeAgora(mercadoria), leitor))
   return dela.every((mercadoria, indice) => mercadoria === loja[indice]) ? pin : { ...pin, loja: dela }
 }
 
