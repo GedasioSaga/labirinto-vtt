@@ -83,21 +83,31 @@ function textoDaSecao(secao: FormaDoPacote['secoes'][number]): string {
 }
 
 /**
+ * Ela vê, no retrato desta forma, a imagem que o item e o "!" do mapa copiaram. O retrato trocado depois não serve de
+ * prova: a cópia pode ser a do de antes. A marca é do verbete do mestre, e nunca do pacote.
+ */
+type VeACopia = (forma: FormaDoPacote) => boolean
+
+function veACopiaDe(doMestre: Verbete): VeACopia {
+  return (forma) => forma.retrato !== undefined && doMestre.formas.find((uma) => uma.id === forma.id)?.retratoTrocado !== true
+}
+
+/**
  * O que o mestre ainda guarda do item deste verbete; `undefined` = nada, nenhuma forma espera (`formasQueEsperam`). Ver
  * outra forma inteira não solta: o texto do item pode ser o da que espera. A imagem dele só vai se ela já vê o retrato de
  * todas as que esperam, porque pode ser o de uma ocultada ou, sem retrato, uma foto da galeria.
  */
-function oQueOMestreGuarda({ formas }: VerbeteDoPacote, esperam: ReadonlySet<string>): OQueElaLe['guarda'] {
+function oQueOMestreGuarda({ formas }: VerbeteDoPacote, esperam: ReadonlySet<string>, veACopia: VeACopia): OQueElaLe['guarda'] {
   if (esperam.size === 0) return undefined
-  return [...esperam].every((id) => formas.some((forma) => forma.id === id && forma.retrato !== undefined)) ? 'texto' : 'textoEImagem'
+  return [...esperam].every((id) => formas.some((forma) => forma.id === id && veACopia(forma))) ? 'texto' : 'textoEImagem'
 }
 
-function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete, esperam: ReadonlySet<string>): OQueElaLe {
+function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete, esperam: ReadonlySet<string>, veACopia: VeACopia): OQueElaLe {
   const verbete = pacote.verbetes.find((um) => um.id === verbeteId)
   if (verbete === undefined) return NADA
   const forma = verbete.formas.find((uma) => uma.id === formaId)
   if (forma === undefined) {
-    const guarda = oQueOMestreGuarda(verbete, esperam)
+    const guarda = oQueOMestreGuarda(verbete, esperam, veACopia)
     return { nome: true, titulo: verbete.titulo, texto: false, imagem: false, ...(guarda === undefined ? {} : { guarda }) }
   }
   if (secaoId !== LUGAR_INTEIRO) {
@@ -108,7 +118,7 @@ function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: Li
   // O lugar inteiro: o resumo da forma; sem ele, a primeira seção QUE ELA VÊ (a do mestre pode ser outra).
   const primeira = forma.secoes[0]
   // Só o nome e o retrato: o cartão do verbete leva o rosto, e o "!" fica com o nome até haver o que ler.
-  if (esperam.has(forma.id)) return primeira === undefined ? { nome: true, texto: false, imagem: false } : { nome: true, texto: true, textoDela: textoDaSecao(primeira), imagem: forma.retrato !== undefined }
+  if (esperam.has(forma.id)) return primeira === undefined ? { nome: true, texto: false, imagem: false } : { nome: true, texto: true, textoDela: textoDaSecao(primeira), imagem: veACopia(forma) }
   const textoDela = forma.resumo.trim() || (primeira === undefined ? '' : textoDaSecao(primeira))
   return { nome: true, texto: true, textoDela, imagem: true }
 }
@@ -161,7 +171,7 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
     const leitor: LeitorDoPreludio = (fonte) => {
       const verbete = verbetes.get(fonte.verbeteId)
       const campanha = campanhaDoVerbeteNaMesa(verbete, campanhaId)
-      return verbete === undefined || campanha === null ? NADA : leNoPacote(pacoteDe(campanha, contaId), fonte, queEsperam(campanha, verbete))
+      return verbete === undefined || campanha === null ? NADA : leNoPacote(pacoteDe(campanha, contaId), fonte, queEsperam(campanha, verbete), veACopiaDe(verbete))
     }
     leitores.set(contaId, leitor)
     return leitor

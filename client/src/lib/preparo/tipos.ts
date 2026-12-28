@@ -189,6 +189,11 @@ export const FORMA = objeto({
   nome: texto(),
   /** `midia/<sha256>.<ext>`. */
   retrato: opcional(texto()),
+  /**
+   * O retrato já foi outro (28/12/2026): o item e o "!" que estão no mapa podem
+   * guardar a cópia do de antes (`preludioDaMesa.ts`). Só do mestre. Campo opcional novo: o formato fica.
+   */
+  retratoTrocado: opcional(booleano()),
   resumo: texto(),
   secoes: lista(SECAO),
   imagens: lista(IMAGEM_DA_FORMA),

@@ -20,11 +20,12 @@ interface RetratoProps {
 /** O retrato da forma, ou as iniciais num medalhão quando não há imagem. */
 export function Retrato({ nome, midia, tamanho }: RetratoProps) {
   const raiz = useRaizDaMidia()
-  const [falhou, setFalhou] = useState(false)
-  const url = raiz === null || falhou ? null : urlDaMidia(raiz, midia)
+  // QUAL imagem falhou, e não um sim ou não: a que o mestre põe no lugar dela tem de aparecer.
+  const [falhou, setFalhou] = useState<string | undefined>(undefined)
+  const url = raiz === null || (midia !== undefined && midia === falhou) ? null : urlDaMidia(raiz, midia)
   return (
     <span className={`pr-retrato pr-retrato--${tamanho}`} aria-hidden="true">
-      {url === null ? <span className="pr-retrato__iniciais">{iniciais(nome)}</span> : <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFalhou(true)} />}
+      {url === null ? <span className="pr-retrato__iniciais">{iniciais(nome)}</span> : <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFalhou(midia)} />}
     </span>
   )
 }
