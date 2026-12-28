@@ -164,7 +164,26 @@ export async function porVerbeteNoMapa(fonte: VerbeteParaOMapa, como: ComoVaiAoM
   }
   if (!(await comMapaAberto())) return
   if (fio === null) return porDaTela((mesa, pedido) => mesa.porVerbeteNaMesa(pedido, fonte, como, ficha))
+  contarIdaAoMapa()
   useMesaNaJanela.setState({ pondoVerbete: { pedido: fio.porVerbete(fonte, como, ficha), fonte, como, andamento: 'pedindo' } })
+}
+
+let idasAoMapa = 0
+
+/** Um verbete vai ser lido para o mapa agora, e a imagem dele será copiada. */
+export function contarIdaAoMapa(): void {
+  idasAoMapa += 1
+}
+
+/**
+ * Daqui em diante, algum verbete pode ter ido ao mapa? Pergunta de quem desfaz uma troca de retrato (`semATroca`). A janela
+ * própria não vê o que o mestre põe pela lista "Para posicionar", que fica na do mapa: ali, sair dela já conta.
+ */
+export function vigiarIdasAoMapa(): () => boolean {
+  const antes = idasAoMapa
+  let saiu = false
+  if (fio !== null) window.addEventListener('blur', () => (saiu = true), { once: true })
+  return () => saiu || idasAoMapa !== antes
 }
 
 export function cancelarPorVerbete(): void {

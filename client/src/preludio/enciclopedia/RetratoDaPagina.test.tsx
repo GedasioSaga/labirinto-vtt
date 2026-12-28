@@ -1,5 +1,5 @@
 /**
- * O RETRATO NA PÁGINA (28/12/2026): do arquivo e do colar até a forma, e o que a troca muda na tela de quem já o via.
+ * O RETRATO NA PÁGINA (28/12/2026): do arquivo e do colar até a forma, o que a troca muda na tela de quem já o via, e o Desfazer.
  * O disco é de mentira, e os dados são inventados (repositório público).
  */
 import { act } from 'react'
@@ -11,6 +11,9 @@ import { mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
 import { montarPreludioDaMesa } from '../../lib/preparo/preludioDaMesa'
 import { comRevelacoes, reveladoVazio } from '../../lib/preparo/revelado'
 import type { Forma, Revelado, Verbete } from '../../lib/preparo/tipos'
+import { soONome } from '../../regras/reveladoNoPino'
+import type { FioDoPreludio } from '../janela/fioDaJanela'
+import { useMapaNaTela } from '../mesa/mapaNaTela'
 
 const disco = vi.hoisted(() => new Map<string, Uint8Array>())
 vi.mock('@tauri-apps/api/path', async (original) => ({ ...(await original<typeof import('@tauri-apps/api/path')>()), appDataDir: async () => 'C:/appdata', join: async (...partes: string[]) => partes.join('/') }))
@@ -28,6 +31,7 @@ vi.mock('../midia', () => ({ prepararMidia: vi.fn(async () => 'raiz'), useRaizDa
 
 const { usePreludio } = await import('../estado/preludio')
 const { RetratoDaPagina } = await import('./RetratoDaPagina')
+const { definirFioDaMesa, porVerbeteNoMapa } = await import('../janela/mesaNaJanela')
 
 const forma = (id: string): Forma => ({ id, nome: id, resumo: 'ISCA-RESUMO', secoes: [], imagens: [] })
 const VIGIA: Verbete = { ...verbeteNovo('personagem', 'Vigia', { campanhas: ['camp'] }), id: 'vb', formas: [forma('Dia'), forma('Noite')], formaAtivaId: 'Dia' }
@@ -45,16 +49,20 @@ function arquivo(bytes: Uint8Array<ArrayBuffer>, type: string): File {
 
 const naLoja = () => usePreludio.getState().verbetes.get('vb')?.formas.map((uma) => uma.retrato)
 const revelar = (revelado: Revelado) => act(() => usePreludio.setState({ revelados: new Map([['camp', { revelado, soLeitura: null }]]) }))
-/** O cartão que cada jogadora lê; a imagem é o próprio endereço dela. */
-const cartoesDe = (contaId: string) => {
+const mesaDeAgora = () => {
   const { verbetes, revelados } = usePreludio.getState()
-  return montarPreludioDaMesa({ campanhaId: 'camp', verbetes, revelados, imagemDe: (midia) => midia }).reveladosPara(contaId)
+  return montarPreludioDaMesa({ campanhaId: 'camp', verbetes, revelados, imagemDe: (midia) => midia })
 }
+/** O cartão que cada jogadora lê; a imagem é o próprio endereço dela. */
+const cartoesDe = (contaId: string) => mesaDeAgora().reveladosPara(contaId)
+/** O que fica com o mestre do item deste verbete, na mochila da Ana: só o texto, ou a imagem também. */
+const guardadoDaAna = () => mesaDeAgora().leitorDe('ana')(soONome('vb')).guarda
 
+let desfazer: () => void = () => undefined
 function Pagina() {
   const verbete = usePreludio((estado) => estado.verbetes.get('vb'))
   const primeira = verbete?.formas[0]
-  return verbete === undefined || primeira === undefined ? null : <RetratoDaPagina verbete={verbete} forma={primeira} editavel aoTrocar={() => undefined} />
+  return verbete === undefined || primeira === undefined ? null : <RetratoDaPagina verbete={verbete} forma={primeira} editavel aoTrocar={(troca) => (desfazer = troca.desfazer)} />
 }
 
 let onde: HTMLElement
@@ -90,12 +98,14 @@ beforeEach(() => {
 afterEach(() => {
   act(() => raiz.unmount())
   onde.remove()
+  definirFioDaMesa(null)
+  useMapaNaTela.setState({ editor: false })
   window.localStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-it('põe por arquivo e troca colando, só na forma à vista; o que não abre diz por quê; o que já é visto só muda ao confirmar', async () => {
+it('põe por arquivo e troca colando, só na forma à vista; o que não abre diz por quê; o que já é visto só muda ao confirmar; o Desfazer devolve tudo', async () => {
   await clicar('Pôr um retrato')
   await escolherArquivo(arquivo(new Uint8Array([1, 2, 3, 4]), 'image/png'))
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('não abriu como imagem')
@@ -128,4 +138,30 @@ it('põe por arquivo e troca colando, só na forma à vista; o que não abre diz
   expect(terceiro).not.toBe(segundo)
   expect(cartoesDe('ana')).toEqual([{ ...antes, imagem: terceiro }])
   expect(cartoesDe('caio')).toEqual([])
+
+  // Desfeita, a forma é a de antes da troca: a imagem do item que ela carrega não some da mochila.
+  const nuncaTrocado: Verbete = { ...VIGIA, formas: [{ ...forma('Dia'), retrato: primeiro }, forma('Noite')] }
+  act(() => usePreludio.setState({ verbetes: new Map([['vb', nuncaTrocado]]), salvarPendentes: async () => true }))
+  expect(guardadoDaAna()).toBe('texto')
+  const trocar = async () => {
+    await clicar('Trocar o retrato')
+    await colar(png(4))
+    await clicar('Usar e mostrar a eles')
+    await assentar()
+    expect([naLoja()?.[0] === primeiro, guardadoDaAna()]).toEqual([false, 'textoEImagem'])
+  }
+  await trocar()
+  act(() => desfazer())
+  expect([usePreludio.getState().verbetes.get('vb')?.formas, guardadoDaAna()]).toEqual([nuncaTrocado.formas, 'texto'])
+
+  // Posto no mapa no meio-tempo, ou com o mestre na outra janela, o item pode ter copiado a imagem que saiu: ela fica com o mestre.
+  useMapaNaTela.setState({ editor: true })
+  definirFioDaMesa({ porVerbete: () => 1 } as unknown as FioDoPreludio) // só o que o "Pôr no mapa" usa
+  for (const noMeioTempo of [() => porVerbeteNoMapa({ verbeteId: 'vb', formaId: 'Dia' }, 'item', null), () => void window.dispatchEvent(new Event('blur'))]) {
+    act(() => usePreludio.setState({ verbetes: new Map([['vb', nuncaTrocado]]) }))
+    await trocar()
+    await act(async () => noMeioTempo())
+    act(() => desfazer())
+    expect([naLoja()?.[0], guardadoDaAna()]).toEqual([primeiro, 'textoEImagem'])
+  }
 })

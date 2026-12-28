@@ -3,10 +3,10 @@ import { Dialogo } from '../../components/grimorio/Dialogo'
 import { ATRIBUTO_COLA_IMAGEM, imagemDaTransferencia } from '../../components/PinImageDrop'
 import { prepararRetrato } from '../../lib/preparo/imagemDoRetrato'
 import { gravarMidiaDoQuadro } from '../../lib/preparo/quadros'
-import { comRetrato, retratoAVista } from '../../lib/preparo/retratoDaForma'
+import { comRetrato, retratoAVista, semATroca } from '../../lib/preparo/retratoDaForma'
 import type { Forma, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
-import { haBonecoNoMapa, porRetratoNoBoneco } from '../janela/mesaNaJanela'
+import { haBonecoNoMapa, porRetratoNoBoneco, vigiarIdasAoMapa } from '../janela/mesaNaJanela'
 import { urlDaMidia, useRaizDaMidia } from '../midia'
 import { Retrato } from './Imagens'
 import './retratoDaPagina.css'
@@ -34,6 +34,8 @@ type Escolhida = { readonly t: 'galeria'; readonly midia: string } | { readonly 
 export interface TrocaDoRetrato {
   readonly antes: string | null
   readonly midia: string | null
+  /** A forma volta ao que era, também para a cópia da imagem que já está no mapa. */
+  readonly desfazer: () => void
 }
 
 interface RetratoDaPaginaProps {
@@ -44,12 +46,11 @@ interface RetratoDaPaginaProps {
   aoTrocar: (troca: TrocaDoRetrato) => void
 }
 
-/** Troca o retrato só desta forma; `null` tira. `false` = a loja não aceitou (só leitura, ou travada por uma importação). */
-export function mudarRetrato(verbeteId: string, formaId: string, midia: string | null): boolean {
-  const { mudarVerbete } = usePreludio.getState()
-  mudarVerbete(verbeteId, (atual) => ({ ...atual, formas: atual.formas.map((uma) => (uma.id === formaId ? comRetrato(uma, midia) : uma)) }))
-  const agora = usePreludio.getState().verbetes.get(verbeteId)?.formas.find((uma) => uma.id === formaId)
-  return agora !== undefined && (agora.retrato ?? null) === midia
+const formaDaLoja = (verbeteId: string, formaId: string): Forma | undefined => usePreludio.getState().verbetes.get(verbeteId)?.formas.find((uma) => uma.id === formaId)
+
+/** Muda só esta forma. A loja pode não aceitar (só leitura, ou travada por uma importação): quem precisa saber lê a forma de novo. */
+function mudarForma(verbeteId: string, formaId: string, fazer: (atual: Forma) => Forma): void {
+  usePreludio.getState().mudarVerbete(verbeteId, (atual) => ({ ...atual, formas: atual.formas.map((uma) => (uma.id === formaId ? fazer(uma) : uma)) }))
 }
 
 function IconeCamera() {
@@ -113,8 +114,17 @@ function EscolhaDoRetrato({ verbete, forma, aoTrocar, aoTerminar }: EscolhaDoRet
   }, [escolhida])
 
   const por = (midia: string | null) => {
-    if (!mudarRetrato(verbete.id, forma.id, midia)) return setMotivo(NAO_MUDOU)
-    aoTrocar({ antes: forma.retrato ?? null, midia })
+    const antes = formaDaLoja(verbete.id, forma.id)
+    mudarForma(verbete.id, forma.id, (atual) => comRetrato(atual, midia))
+    const agora = formaDaLoja(verbete.id, forma.id)
+    if (antes === undefined || agora === undefined || (agora.retrato ?? null) !== midia) return setMotivo(NAO_MUDOU)
+    const foiAoMapa = vigiarIdasAoMapa()
+    const desfazer = () => {
+      mudarForma(verbete.id, forma.id, (atual) => semATroca(atual, antes, foiAoMapa()))
+      // Na hora, e não no relógio da gravação: até lá, a janela do mapa ainda leria do disco a imagem que saiu.
+      void usePreludio.getState().salvarPendentes()
+    }
+    aoTrocar({ antes: antes.retrato ?? null, midia, desfazer })
     aoTerminar()
   }
 

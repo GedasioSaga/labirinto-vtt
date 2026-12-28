@@ -24,6 +24,16 @@ export function comRetrato(forma: Forma, midia: string | null): Forma {
 }
 
 /**
+ * A troca desfeita: o retrato e a marca voltam ao que eram em `antes`, e a cópia que está no mapa vale de novo. `foiAoMapa` =
+ * algo foi posto no meio-tempo e copiou a imagem que está saindo: aí a marca fica.
+ */
+export function semATroca(forma: Forma, antes: Forma, foiAoMapa: boolean): Forma {
+  if (foiAoMapa) return comRetrato(forma, antes.retrato ?? null)
+  const { retrato: _retrato, retratoTrocado: _marca, ...resto } = forma
+  return { ...resto, ...(antes.retrato === undefined ? {} : { retrato: antes.retrato }), ...(antes.retratoTrocado === undefined ? {} : { retratoTrocado: antes.retratoTrocado }) }
+}
+
+/**
  * Alguém já vê, ou passa a ver assim que houver um, o retrato desta forma? Lê o mesmo pacote que segue para a jogadora
  * (`oQueChega`), em cada campanha do verbete, com um retrato posto na cópia.
  */

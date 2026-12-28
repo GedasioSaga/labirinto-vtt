@@ -21,7 +21,7 @@ import { IconeLixeira } from './Lixeira'
 import { mandarParaALixeira, restaurarDaLixeira } from './lixeiraDoPreludio'
 import { moverLugares } from './moverLugares'
 import { NosQuadros } from './NosQuadros'
-import { mudarRetrato, RetratoDaPagina, UsarNoBoneco, type TrocaDoRetrato } from './RetratoDaPagina'
+import { RetratoDaPagina, UsarNoBoneco, type TrocaDoRetrato } from './RetratoDaPagina'
 import { AvisoDaLista, type Aviso } from './pastas/partesDaLista'
 import './lixeira.css'
 import './resumo.css'
@@ -389,9 +389,9 @@ export function PaginaDoVerbete({ id }: PaginaDoVerbeteProps) {
     if (movidos !== null) avisar(movidos.texto, movidos.desfazer)
   }
   const mudarForma = (formaId: string, fazer: (atual: Forma) => Forma) => mudar((atual) => ({ ...atual, formas: atual.formas.map((outra) => (outra.id === formaId ? fazer(outra) : outra)) }))
-  const trocouRetrato = ({ antes, midia }: TrocaDoRetrato) => {
+  const trocouRetrato = ({ antes, midia, desfazer }: TrocaDoRetrato) => {
     setRetratoPosto(midia === null ? null : { formaId: forma.id, midia })
-    avisar(midia === null ? 'Retrato tirado.' : antes === null ? 'Retrato posto.' : 'Retrato trocado.', () => mudarRetrato(verbete.id, forma.id, antes))
+    avisar(midia === null ? 'Retrato tirado.' : antes === null ? 'Retrato posto.' : 'Retrato trocado.', desfazer)
   }
   const mudarSecao = (secaoId: string, fazer: (atual: Secao) => Secao) =>
     mudarForma(forma.id, (atual) => ({ ...atual, secoes: atual.secoes.map((secao) => (secao.id === secaoId ? fazer(secao) : secao)) }))

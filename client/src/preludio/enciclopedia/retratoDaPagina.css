@@ -1,8 +1,9 @@
 /* O RETRATO NA PÁGINA DO VERBETE (`RetratoDaPagina.tsx`): o medalhão que se clica, a escolha da imagem e a oferta do boneco. */
 
-/* O medalhão. O selo da câmera fica sempre à vista: sem ele ninguém descobre que o retrato se troca. */
+/* O medalhão. O selo da câmera fica sempre à vista: sem ele ninguém descobre que o retrato se troca.
+   `justify-self`: no painel ao lado do mapa a cabeça tem uma coluna só, e o botão esticaria, com o selo longe do rosto. */
 .pr-retrato-bt {
-  position: relative; flex: none; display: block; padding: 0; border: 0; border-radius: 50%;
+  position: relative; flex: none; display: block; justify-self: start; padding: 0; border: 0; border-radius: 50%;
   background: none; color: inherit; cursor: pointer;
   transition: transform var(--lb-motion-fast) var(--lb-gr-ease-out);
 }
