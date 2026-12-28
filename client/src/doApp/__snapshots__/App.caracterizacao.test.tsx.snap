@@ -15564,6 +15564,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <kbd class="gr-kbd" aria-hidden="true">G</kbd>
 </button>
 <button type="button" role="radio" data-valor="zona" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="7.5" r="2.8">
+</circle>
+<path d="M3.8 16.5a5.3 5.3 0 0110.4 0">
+</path>
+<path d="M15.2 5.4a2.4 2.4 0 010 4.6M16.6 12.6a4.6 4.6 0 013.6 3.9">
+</path>
+<path d="M4 20h2.5M10.8 20h2.5M17.5 20H20">
+</path>
+</svg>
 <span>Zona</span>
 </button>
 </div>
@@ -17661,6 +17671,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <kbd class="gr-kbd" aria-hidden="true">G</kbd>
 </button>
 <button type="button" role="radio" data-valor="zona" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<circle cx="9" cy="7.5" r="2.8">
+</circle>
+<path d="M3.8 16.5a5.3 5.3 0 0110.4 0">
+</path>
+<path d="M15.2 5.4a2.4 2.4 0 010 4.6M16.6 12.6a4.6 4.6 0 013.6 3.9">
+</path>
+<path d="M4 20h2.5M10.8 20h2.5M17.5 20H20">
+</path>
+</svg>
 <span>Zona</span>
 </button>
 </div>
