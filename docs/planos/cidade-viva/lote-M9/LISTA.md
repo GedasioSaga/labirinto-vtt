@@ -20,12 +20,12 @@ ano atual".
 |---|---|---|---|---|---|
 | 1 | Televisão (`televisao`) | 55 polegadas: 1,23 x 0,29 m com o pé | 1,3 x 0,6 | ligada, sem sinal, desligada, de tubo (0,9 x 0,8) | `tvComRack` é o móvel de sala inteiro; esta é só o aparelho, com a imagem à vista |
 | 2 | Notebook (`notebook`) | 0,32 x 0,22 m | 0,6 x 0,5 | aceso, apagado, fechado (0,6 x 0,4) | nada solto |
-| 3 | Celular (`celularNoChao`) | 0,15 x 0,07 m | 0,45 x 0,3 (era 0,3 x 0,2) | as quatro de antes e a nova, inteiro | já existia, só trincado; ganha a tela sem trinca, cresce de fábrica e aparece também aqui |
-| 4 | Telefone de mesa (`telefoneDeMesa`) | 0,19 x 0,19 m | 0,45 x 0,45 | no gancho, tocando, fora do gancho (0,7 x 0,5), de disco | o da `mesaDeEscritorio` é pintado no tampo; este vai em qualquer mesa e toca |
+| 3 | Celular (`celularNoChao`) | 0,15 x 0,07 m | 0,45 x 0,3 (era 0,3 x 0,2) | as quatro de antes e a nova, sem trinca | já existia, só trincado; ganha a tela sem trinca, cresce de fábrica e aparece também aqui |
+| 4 | Telefone de mesa (`telefoneDeMesa`) | 0,19 x 0,19 m | 0,55 x 0,55 | no gancho, tocando, fora do gancho (0,86 x 0,61), de disco | o da `mesaDeEscritorio` é pintado no tampo; este vai em qualquer mesa e toca |
 | 5 | Monitor com teclado (`monitorComTeclado`) | 24 polegadas: 0,54 x 0,20 m com o pé | 0,9 x 0,7 | ligado, desligado, dois monitores (1,4 x 0,7) | `mesaComComputador` é a mesa inteira; este vai em cima de qualquer tampo |
 | 6 | Impressora (`impressora`) | A4 a laser: 0,36 x 0,36 m | 0,65 x 0,6 | pronta, imprimindo, sem papel | nada parecido |
 | 7 | Copiadora (`copiadora`) | 0,57 x 0,72 m, 0,89 m de altura | 0,9 x 0,9 | fechada, copiando (tampa aberta, vidro aceso) | nada parecido |
-| 8 | Câmera de segurança (`cameraDeSeguranca`) | uns 0,2 m | 0,5 x 0,4 | de parede, domo (0,4 x 0,4), quebrada | nada parecido |
+| 8 | Câmera de segurança (`cameraDeSeguranca`) | uns 0,2 m | 0,65 x 0,52 | de parede, domo (0,5 x 0,5), quebrada | nada parecido |
 | 9 | Caixa eletrônico (`caixaEletronico`) | 0,48 a 0,83 x 0,67 a 1,00 m, 1,33 a 1,50 m de altura | 0,8 x 0,8 | ligado, fora do ar, arrombado (1 x 1,1) | nada parecido |
 | 10 | Rack de servidor (`rackDeServidor`) | 0,60 x 1,07 m, 1,99 m de altura | 0,8 x 1,1 | fechado, aberto, fileira de três (2,4 x 1,1) | nada parecido |
 | 11 | Painel de monitores (`painelDeMonitores`) | seis telas de 24 polegadas: 1,65 m de largura | 2 x 0,8 | ligado, sem sinal, desligado, com mesa (2 x 1,3) | nada parecido |

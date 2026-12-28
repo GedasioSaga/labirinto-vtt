@@ -45,11 +45,11 @@ export const GRUPOS_DE_OBJETO = [
   // Entrou em 26/12/2026 (pedido do dono): o salão de jogos, ao lado do lazer.
   { id: 'cassino', titulo: 'Cassino' },
   { id: 'armazenagem', titulo: 'Armazenagem' },
-  // Trabalho. "Aparelhos e eletrônicos" (`eletronicos`) entra entre a perícia e a obra junto com a primeira peça do
-  // lote M9.
+  // Trabalho. "Aparelhos e eletrônicos" (`eletronicos`) entrou entre a perícia e a obra em 28/12/2026, com o lote M9.
   { id: 'escritorioEDelegacia', titulo: 'Escritório e delegacia' },
   { id: 'necroterioELaboratorio', titulo: 'Hospital e necrotério' },
   { id: 'periciaELaboratorio', titulo: 'Perícia e laboratório' },
+  { id: 'eletronicos', titulo: 'Aparelhos e eletrônicos' },
   { id: 'obra', titulo: 'Obra e canteiro' },
   { id: 'oficina', titulo: 'Ferraria e mina' },
   { id: 'fabricaEUsina', titulo: 'Fábrica e usina' },

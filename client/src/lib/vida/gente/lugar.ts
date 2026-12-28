@@ -47,6 +47,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   escritorioEDelegacia: 'cidade',
   necroterioELaboratorio: 'cidade',
   periciaELaboratorio: 'cidade',
+  eletronicos: 'cidade',
   obra: 'oficina',
   oficina: 'oficina',
   fabricaEUsina: 'oficina',

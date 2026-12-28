@@ -13,7 +13,7 @@ import { caixa, capsula, elipse, poligono, type Forma, type Ponto } from './form
 import type { Cena } from './motor'
 import type { Fatiador } from './pilhaDeFatias'
 
-/** 0,45 x 0,45 casa. */
+/** 0,45 x 0,45 casa: a medida do desenho. A ficha o põe na mesa um pouco maior, para se reconhecer no zoom de 100%. */
 export const PEGADA_DO_TELEFONE: Ponto = [12.6, 12.6]
 const VISOR: Rgb = [0xa8, 0xb8, 0xa2]
 const VISOR_ACESO: Rgb = [0xc6, 0xdc, 0xa8]

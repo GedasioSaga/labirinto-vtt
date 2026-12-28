@@ -16,7 +16,7 @@ const ATE_O_TETO = 3
 
 const BAIXOS: readonly TipoMobilia[] = [
   // Pedras, veículos, máquinas de cerco e o tonel.
-  'pedrasERochas', 'pedraDesabada', 'carroca', 'carrocaQuebrada', 'carroAntigo', 'catapulta', 'balista', 'tonelDeAdega', 'tubulao', 'cadinhoDeFundicao',
+  'pedrasERochas', 'pedraDesabada', 'carroca', 'carrocaQuebrada', 'carroAntigo', 'viaturaDePolicia', 'carroBatido', 'catapulta', 'balista', 'tonelDeAdega', 'tubulao', 'cadinhoDeFundicao',
   // Cercas e muretas: a cerca de alambrado passa de uma casa, mas é feita para se escalar.
   'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias',
   // Canhões que se carregam do chão.
@@ -41,6 +41,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'estatuaDeCavalo', 'estatuaDeCavaloSemPedestal', 'cabecaColossal', 'armadura', 'automato', 'estelaMaia', 'guilhotina', 'arvoreSeca', 'laranjeiraEmCanteiro', 'bocaDeCaverna', 'palicadaDeToras', 'esfinge',
   // As chamas, as máquinas e as peças de fortaleza que passam de uma pessoa.
   'muroDeFogo', 'torretaEmDomo', 'destiladorIndustrial', 'bombaDePistao', 'cubaDeComposto', 'bussolaDePedestal',
+  // Os veículos fechados e altos e os gabinetes de aparelho (28/12/2026).
+  'ambulancia', 'onibus', 'furgao', 'caminhao', 'foodTruck', 'rackDeServidor', 'caixaEletronico',
   // O toldo da barraca e o teto do contêiner: baixos para uma construção.
   'barraca', 'conteiner',
 ]

@@ -29,6 +29,11 @@ export interface OpcaoDeVersao {
   /** A versão apaga a luz do objeto (o lustre apagado ou caído); ausente = a luz do tipo, como sempre. */
   readonly semLuz?: true
   /**
+   * A versão que virou peça própria: o mapa que já a usa continua igual, e o painel só a mostra em quem está nela
+   * (`opcoesDoPainel`). Nunca apague a linha: o id está gravado em mapa salvo.
+   */
+  readonly aposentada?: true
+  /**
    * A pegada de fábrica desta versão, em casas, quando ela é outra coisa que não cabe na do tipo (três caixas no lugar
    * de uma). Ausente = a do tipo. A 1ª opção nunca tem: a pegada dela É a do tipo.
    */
@@ -169,7 +174,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   semaforo: { rotulo: 'Versão', opcoes: [{ id: 'verde', nome: 'Verde' }, { id: 'amarelo', nome: 'Amarelo' }, { id: 'vermelho', nome: 'Vermelho' }, { id: 'ciclo', nome: 'Ciclo' }] },
   placaDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'pare', nome: 'Pare' }, { id: 'preferencia', nome: 'Preferência' }, { id: 'proibidoEstacionar', nome: 'Proibido estacionar' }, { id: 'pedestres', nome: 'Pedestres' }, { id: 'velocidade', nome: 'Velocidade' }] },
   lixeiraDeRua: { rotulo: 'Versão', opcoes: [{ id: 'lixeira', nome: 'Lixeira' }, { id: 'conteiner', nome: 'Contêiner' }, { id: 'cacamba', nome: 'Caçamba' }] },
-  carroModerno: { rotulo: 'Versão', opcoes: [{ id: 'seda', nome: 'Sedã' }, { id: 'hatch', nome: 'Hatch' }, { id: 'taxi', nome: 'Táxi' }, { id: 'viatura', nome: 'Viatura' }, { id: 'ambulancia', nome: 'Ambulância' }] },
+  carroModerno: { rotulo: 'Versão', opcoes: [{ id: 'seda', nome: 'Sedã' }, { id: 'hatch', nome: 'Hatch' }, { id: 'taxi', nome: 'Táxi' }, { id: 'viatura', nome: 'Viatura', aposentada: true }, { id: 'ambulancia', nome: 'Ambulância', aposentada: true }] },
   coneDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'cone', nome: 'Cone' }, { id: 'cavalete', nome: 'Cavalete' }, { id: 'barril', nome: 'Barril listrado' }] },
   // Lote L12: o deserto. A 1ª tenda é a de sempre, a lona de hoje.
   tenda: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'beduina', nome: 'Beduína' }, { id: 'comNeve', nome: 'Com neve' }] },
@@ -264,6 +269,12 @@ export function versaoEmVigor(tipo: TipoMobilia | undefined, valor: unknown): st
   const versoes = versoesDoMovel(tipo)
   if (versoes === undefined) return undefined
   return normalizarVersaoDoMovel(tipo, valor) ?? versoes.opcoes[0].id
+}
+
+/** As versões que o painel oferece: a aposentada só aparece no objeto que já está nela, para a escolha dele não sumir da tela. */
+export function opcoesDoPainel(tipo: TipoMobilia | undefined, valor: unknown): readonly OpcaoDeVersao[] {
+  const emVigor = versaoEmVigor(tipo, valor)
+  return versoesDoMovel(tipo)?.opcoes.filter((opcao) => opcao.aposentada !== true || opcao.id === emVigor) ?? []
 }
 
 const NENHUMA_VERSAO: readonly string[] = []
