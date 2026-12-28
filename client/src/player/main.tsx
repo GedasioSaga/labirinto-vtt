@@ -52,6 +52,7 @@ import { telasPorCima } from './pagina/telasPorCima'
 import { telaForaDaMesa } from './pagina/telaForaDaMesa'
 import { CorpoNaTela } from './efeitosDaTela/CorpoNaTela'
 import { fundoDaCenaDe, fundoDoPisoDela } from './vista/fundoDoPiso'
+import { viagemNaTelaDela } from './vista/viagemNaTela'
 import { efeitosDaJogadora, SEM_EFEITOS_DO_CORPO } from '../regras/corpoNaTela'
 import { efeitosDoCorpoLigados } from './painel/ajustes'
 import './player.css'
@@ -129,6 +130,8 @@ export function Session(props: SessionProps) {
     const alcanceDaPedra = quemJoga === undefined || furtividade?.pd === undefined ? null : { x: quemJoga.x, y: quemJoga.y, casas: furtividade.pd[0] }
     const fora = state.vistaDoPredio?.fora
     const fundoDaCena = fundoDaCenaDe(fora)
+    // O balanço para na batalha, para a mira não tremer, e segue a chave "Efeitos do corpo".
+    const viagem = viagemNaTelaDela(state.viagem, efeitosDoCorpoLigados(settings) && state.batalha !== true)
     const efeitosDoCorpo = efeitosDoCorpoLigados(settings) ? efeitosDaJogadora(state.map.tokens, ownTokens, state.corpoNaTela) : SEM_EFEITOS_DO_CORPO
     return (
       <PlayerErrorBoundary onReconnect={() => connection.reconnect()}>
@@ -178,6 +181,7 @@ export function Session(props: SessionProps) {
               espelhoDaCamera={espelhoDaCamera}
               corpoNaTela={efeitosDoCorpo}
               fundoDaCena={fundoDaCena}
+              viagem={viagem}
             />
           )}
           <PlayerView
@@ -203,6 +207,8 @@ export function Session(props: SessionProps) {
             aberturasDaVista={state.vistaDoPredio?.baixo}
             // O FUNDO DA CENA: atrás do piso mais baixo que ela vê, e no lugar do escuro só quando este é o mais baixo.
             {...fundoDoPisoDela(fora, vistaDeBaixo !== undefined)}
+            // A VIAGEM: o veículo em que ela está anda; o fundo corre e a tela balança.
+            viagem={viagem}
             // SOM PELA PORTA: os arcos do lado de onde vem o som, em volta da ficha dela.
             somPelaPorta={state.somPelaPorta}
             ownTokens={ownTokens}
