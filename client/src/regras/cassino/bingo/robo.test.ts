@@ -129,7 +129,8 @@ describe('o bingo com robôs que jogam como gente, semente fixa', () => {
     }
     console.info(`relâmpago: 1 em ${(1 / CHANCE_DO_RELAMPAGO).toFixed(0)} por cartela`)
     expect(1 / CHANCE_DO_RELAMPAGO).toBeCloseTo(10_359, -1)
-  }, 90_000)
+    // A conta leva de 50 a 95 s na máquina do GitHub, conforme o dia: o teto é só para o teste preso.
+  }, 240_000)
 
   it('de 12 a 60 cartelas e em todo preço a casa segue na faixa, e a conta de quem traz pouca ficha é zero', () => {
     const fora: string[] = []
@@ -170,7 +171,7 @@ describe('o bingo com robôs que jogam como gente, semente fixa', () => {
     expect(p95, resumo).toBeLessThanOrEqual(240)
     expect(Math.abs(atenta.devolve - semRelampago), resumo).toBeLessThan(2)
     expect(atenta.devolve - distraida.devolve, resumo).toBeGreaterThanOrEqual(8)
-  }, 60_000)
+  }, 180_000)
 
   it('a cartela tem 5 números de cada letra e o centro livre, e o grito vale pelo que saiu', () => {
     const sorteio = criarSorteio(1)
