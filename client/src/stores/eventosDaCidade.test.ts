@@ -37,7 +37,7 @@ const { parede, porta, sala } = await import('../lib/perigoPlanta.fixture')
 const { comFichaDoMorador } = await import('../lib/vida/gente/moradorViraFicha')
 const { PASSO_DA_VIDA_MS } = await import('../lib/vida/tipos')
 const { zonaDasCasas } = await import('../regras/populacao/quemE')
-const { bancasPedidas, bancasQueFaltam, comMudancaDasBancas } = await import('../regras/populacao/bancasDaFeira')
+const { bancasQueFaltam, comMudancaDasBancas } = await import('../regras/populacao/bancasDaFeira')
 const { efetivoDaArea, zonasDaCampanha } = await import('../regras/populacao/efetivo')
 const { casasDaMancha } = await import('../regras/populacao/rua/mancha')
 const { ruaViva } = await import('../regras/populacao/rua/ruaViva')
@@ -165,8 +165,9 @@ it('a feira enche o Mercado, põe as bancas e dá fila à loja; desligada, tudo 
   const comFeira = { ...cidade, eventos: { feira: { ligado: true, valor: 50 } } }
   const populacao = { sessao: 1, cidades: [comFeira] }
   const efeito = (map: MapData) => {
-    const mudanca = bancasQueFaltam(map, bancasPedidas(map, zonasDaCampanha(populacao)), () => 'banca')
-    return efeitoDaFeira({ sceneId: 'vila', map: mudanca === null ? map : comMudancaDasBancas(map, mudanca), periodo: 'dia', populacao }, comFeira)
+    const zonas = zonasDaCampanha(populacao)
+    const mudanca = bancasQueFaltam(map, zonas, () => 'banca')
+    return efeitoDaFeira({ sceneId: 'vila', map: mudanca === null ? map : comMudancaDasBancas(map, mudanca, zonas), periodo: 'dia', populacao }, comFeira)
   }
   const mapa = vila()
   const beco = mapa.regions.map((r) => (r.id === 'mercado' ? sala('mercado', 'Beco', 100, 700, 250, 850) : r))
@@ -344,4 +345,65 @@ it('a feira na rua pintada segue o tamanho dela: a banca movida fica, a apagada 
   evento('feira', false)
   vi.advanceTimersByTime(1)
   expect(bancas()).toHaveLength(0)
+})
+
+it('a feira arrumada volta igual no Ctrl+Z: a rua ou a Sala tirada, solta da zona ou virada casa leva as bancas, e desfazer devolve as mesmas nos mesmos lugares', () => {
+  const store = useMapStore.getState
+  const G = 50
+  const tique = () => vi.advanceTimersByTime(1)
+  const daFeira = () => {
+    const { props, bancasDaFeira } = store().map
+    return structuredClone({ props, bancasDaFeira })
+  }
+  /** Move uma banca, apaga outra, faz `mudar` e confere que desfazer (e refazer, e desfazer de novo) devolve a arrumação. */
+  const arrumarEMudar = (nome: string, mudar: () => void): void => {
+    const [movida, apagada] = (store().map.bancasDaFeira ?? []).flatMap((b) => b.ids)
+    const peca = store().map.props.find((p) => p.id === movida)
+    if (peca === undefined || apagada === undefined) throw new Error(`${nome}: sem bancas para mexer`)
+    store().moveProp(peca.id, peca.x + G / 2, peca.y)
+    store().removeProp(apagada)
+    tique()
+    const arrumada = daFeira()
+    mudar()
+    tique()
+    expect(store().map.bancasDaFeira, `${nome}: as bancas saem`).toBeUndefined()
+    for (const volta of ['desfazer', 'desfazer de novo']) {
+      store().undo()
+      tique()
+      expect(daFeira(), `${nome}: ${volta}`).toEqual(arrumada)
+      store().redo()
+      tique()
+      expect(store().map.bancasDaFeira, `${nome}: refazer`).toBeUndefined()
+    }
+    store().undo()
+    tique()
+    // As duas mexidas saem do caminho, para a próxima volta arrumar outra vez.
+    store().undo()
+    store().undo()
+    tique()
+  }
+
+  evento('feira', true)
+  tique()
+  arrumarEMudar('Sala tirada', () => store().tirarAGente('g1'))
+  arrumarEMudar('Sala com outra zona', () => store().pintarZonaNasSalas(['mercado'], 'z-praca'))
+
+  store().loadMap(createEmptyMap('rua', 'Rua', 60, 40, G))
+  store().pintarRua('z-mercado', { casas: Array.from({ length: 48 * 8 }, (_, i) => [4 + (i % 48), 10 + Math.floor(i / 48)] as const), piso: 0 }, false)
+  tique()
+  const rua = store().map.gente?.[0]?.id ?? ''
+  expect(store().map.props.length).toBeGreaterThanOrEqual(5)
+  arrumarEMudar('rua tirada', () => store().tirarAGente(rua))
+  arrumarEMudar('rua solta da zona', () => store().soltarDaZona(rua))
+  // A feira desligada é outra coisa: leva as bancas de todos os passos do Ctrl+Z.
+  arrumarEMudar('rua tirada, antes de desligar', () => store().tirarAGente(rua))
+  evento('feira', false)
+  tique()
+  expect([store().map, ...store().past, ...store().future].filter((m) => m.bancasDaFeira !== undefined || m.props.length > 0)).toEqual([])
+
+  // A Sala que virou casa perde as bancas, e a casa desfeita as devolve.
+  evento('feira', true)
+  store().loadMap({ ...createEmptyMap('patio', 'Pátio', 30, 20, G), regions: [sala('patio', 'Pátio', 100, 100, 1400, 900)], props: [movel('cama', 'catre', 150, 200, 50, 100)], gente: [{ id: 'g', sala: 'patio', quantidade: 12, zona: 'z-mercado' }] })
+  tique()
+  arrumarEMudar('Sala que virou casa', () => store().porMoradores([{ lugar: { sala: 'patio' }, moradores: 1 }]))
 })

@@ -25,6 +25,9 @@ import { areaDaRua, ruaViva } from './rua/ruaViva'
  * casa e de loja, nunca: no Mercado que tem lojinhas feitas de paredes, elas ficam do lado de fora das paredes. A cama ou o balcão que ninguém
  * usa não conta. Sem um vão livre, nenhuma. Puro: quem aplica nas cenas, fora do Ctrl+Z, é `stores/bancasDaFeira.ts`.
  *
+ * O mestre arruma a feira (move uma banca, apaga outra), e tirar a rua ou a Sala dela não pode perder isso: a mudança roda também nos mapas do
+ * Ctrl+Z, e cada um só perde as bancas que ELE não quer mais. Desfazer devolve as mesmas, nos mesmos lugares.
+ *
  * A rua pintada do Comércio (B5) também ganha as dela, nas casas da rua, uma fileira a cada tanto de casas: a pintura cresce traço a traço,
  * e as bancas que faltam vêm com ela, sem mexer nas que o mestre já arrumou.
  */
@@ -102,16 +105,22 @@ function salasComLoja(map: MapData): ReadonlySet<string> {
 /** A Sala existe no mapa, ou é uma rua pintada. */
 const temOLugar = (map: MapData, id: string): boolean => map.regions.some((r) => r.id === id) || areaDaRua(map, id) !== null
 
-/** Quantas bancas a feira quer em cada Sala agora. A casa com moradores e a loja aberta ficam fora: nelas já mora ou trabalha alguém. */
-export function bancasPedidas(map: MapData, zonas: ZonasDaCampanha): ReadonlyMap<string, number> {
+/** Quantas bancas a zona quer em cada lugar, sem olhar se ele virou casa ou loja: a conta barata, que roda em cada mapa do Ctrl+Z. */
+function pedidasPelaZona(map: MapData, zonas: ZonasDaCampanha): Map<string, number> {
   const pedidas = new Map<string, number>()
-  // A casa sem loja já saiu daqui, como para a gente de fundo.
-  for (const area of semGenteNasCasas(map).gente ?? []) {
+  for (const area of map.gente ?? []) {
     const achada = area.zona === undefined ? undefined : zonas.get(area.zona)
     if (achada?.emEvento === undefined || achada.zona.uso !== USO_DA_FEIRA) continue
     const quantas = bancasPorSala(achada.emEvento)
     if (quantas > 0 && temOLugar(map, area.sala)) pedidas.set(area.sala, quantas)
   }
+  return pedidas
+}
+
+/** Quantas bancas a feira quer em cada Sala agora. A casa com moradores e a loja aberta ficam fora: nelas já mora ou trabalha alguém. */
+export function bancasPedidas(map: MapData, zonas: ZonasDaCampanha): ReadonlyMap<string, number> {
+  // A casa sem loja já saiu daqui, como para a gente de fundo.
+  const pedidas = pedidasPelaZona(semGenteNasCasas(map), zonas)
   if (pedidas.size === 0) return pedidas
   const naRua = ruaDaCena(map)
   for (const sala of salasComLoja(map)) if (pedidas.has(sala) && !temRua(map, sala, naRua)) pedidas.delete(sala)
@@ -349,10 +358,19 @@ export function salasSemVao(map: MapData): string[] {
   })
 }
 
+/** O que faz de um lugar uma casa ou uma loja. */
+type ChaoDaCena = Pick<MapData, 'moradia' | 'walls' | 'regions'>
+
+/** Um lugar cujas bancas saem. */
+interface LugarSemFeira {
+  readonly sala: string
+  /** A zona ainda as pede ali, mas neste chão o lugar virou casa ou loja; `null` = a zona não as pede mais. */
+  readonly virouCasa: ChaoDaCena | null
+}
+
 /** O que muda nas bancas de uma cena. */
 export interface MudancaDasBancas {
-  /** As Salas cujas bancas saem. */
-  readonly tira: readonly string[]
+  readonly tira: readonly LugarSemFeira[]
   readonly poe: readonly { readonly sala: string; readonly pedidas: number; readonly bancas: readonly Prop[]; readonly rua: RuaDaConta | null }[]
   /** A rua pintada que mudou de tamanho: as bancas que ela ganha, sem mexer nas que tem. */
   readonly mais: readonly { readonly sala: string; readonly bancas: readonly Prop[]; readonly rua: RuaDaConta | null }[]
@@ -372,14 +390,15 @@ function ruaPorConferir(map: MapData, { sala: id, pedidas, ids, casas }: BancasN
  * O que falta para a cena ter as bancas que a feira quer; `null` = nada. A Sala com o número certo fica como está: a banca que o mestre
  * moveu fica onde ele a pôs, e a que ele apagou não volta. A rua pintada que mudou de tamanho só ganha as que faltam.
  */
-export function bancasQueFaltam(map: MapData, pedidas: ReadonlyMap<string, number>, novoId: () => string): MudancaDasBancas | null {
+export function bancasQueFaltam(map: MapData, zonas: ZonasDaCampanha, novoId: () => string): MudancaDasBancas | null {
+  const [pedidas, pelaZona] = [bancasPedidas(map, zonas), pedidasPelaZona(map, zonas)]
   const postas = map.bancasDaFeira ?? []
-  const tira = postas.filter((b) => pedidas.get(b.sala) !== b.pedidas).map((b) => b.sala)
+  const tira = postas.filter((b) => pedidas.get(b.sala) !== b.pedidas).map((b): LugarSemFeira => ({ sala: b.sala, virouCasa: pelaZona.get(b.sala) === b.pedidas ? map : null }))
   const ficam = new Map(postas.filter((b) => pedidas.get(b.sala) === b.pedidas).map((b) => [b.sala, b] as const))
   const faltam = [...pedidas].filter(([sala]) => !ficam.has(sala))
   const mudaram = [...ficam.values()].map((posta) => ({ posta, rua: ruaDaConta(map, posta.sala) })).filter(({ posta, rua }) => ruaPorConferir(map, posta, rua))
   if (tira.length === 0 && faltam.length === 0 && mudaram.length === 0) return null
-  const limpo = semAsBancasDe(map, new Set(tira))
+  const limpo = semAsBancasDe(map, new Set(tira.map(({ sala }) => sala)))
   const comLoja = salasComLoja(limpo)
   const naRua = ruaDaCena(limpo)
   return {
@@ -406,13 +425,19 @@ function semCasas({ casas: _sai, ...posta }: BancasNaSala): BancasNaSala {
   return posta
 }
 
+const mesmoChao = (a: ChaoDaCena, b: ChaoDaCena): boolean => a.moradia === b.moradia && a.walls === b.walls && a.regions === b.regions
+
 /**
- * O mapa com a mudança. Serve também aos mapas do Ctrl+Z: a Sala que não existe neles não ganha banca, e a que já as tem não as repete. Neles
- * a rua pode ter outra pintura: a que já tem as dela fica como está, e a que as ganha agora só fica com as que caem em casa pintada dali, até o
- * vigia a conferir.
+ * O mapa com a mudança. Serve também aos mapas do Ctrl+Z, e cada um responde por si: o que ainda tem a feira naquele lugar guarda as bancas dele
+ * como o mestre as arrumou (nada a mudar: o MESMO mapa); o que não a tem ali não ganha banca, e o que já as tem não as repete. Neles a rua pode
+ * ter outra pintura: a que já tem as dela fica como está, e a que as ganha agora só fica com as que caem em casa pintada dali, até o vigia a
+ * conferir.
  */
-export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDasBancas): MapData {
-  const limpo = semAsBancasDe(map, new Set(tira))
+export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDasBancas, zonas: ZonasDaCampanha): MapData {
+  const pedidas = pedidasPelaZona(map, zonas)
+  const antes = new Map((map.bancasDaFeira ?? []).map((b) => [b.sala, b.pedidas] as const))
+  const saem = tira.filter(({ sala, virouCasa }) => pedidas.get(sala) !== antes.get(sala) || (virouCasa !== null && mesmoChao(virouCasa, map)))
+  const limpo = semAsBancasDe(map, new Set(saem.map(({ sala }) => sala)))
   const bancasNovas: Prop[] = []
   const crescem = new Map(mais.map((m) => [m.sala, m] as const))
   const postas = (limpo.bancasDaFeira ?? []).map((b) => {
@@ -424,11 +449,11 @@ export function comMudancaDasBancas(map: MapData, { tira, poe, mais }: MudancaDa
     bancasNovas.push(...chegam)
     return { ...b, ids: [...b.ids, ...chegam.map((banca) => banca.id)], casas: m.rua.casas }
   })
-  const novas = poe.filter(({ sala }) => temOLugar(limpo, sala) && !postas.some((b) => b.sala === sala)).map(({ sala, pedidas, bancas, rua }): BancasNaSala => {
+  const novas = poe.filter((p) => pedidas.get(p.sala) === p.pedidas && !postas.some((b) => b.sala === p.sala)).map(({ sala, pedidas: quantas, bancas, rua }): BancasNaSala => {
     const aqui = rua === null ? null : areaDaRua(limpo, sala)
     const cabem = rua === null || aqui === null || aqui === rua.mancha ? bancas : bancas.filter((banca) => pontoNaPintura(aqui, banca))
     bancasNovas.push(...cabem)
-    return { sala, pedidas, ids: cabem.map((banca) => banca.id), ...(rua === null || aqui === null ? {} : { casas: aqui === rua.mancha ? rua.casas : POR_CONFERIR }) }
+    return { sala, pedidas: quantas, ids: cabem.map((banca) => banca.id), ...(rua === null || aqui === null ? {} : { casas: aqui === rua.mancha ? rua.casas : POR_CONFERIR }) }
   })
   if (novas.length === 0 && crescem.size === 0) return limpo
   return { ...limpo, props: bancasNovas.length === 0 ? limpo.props : [...limpo.props, ...bancasNovas], bancasDaFeira: [...postas, ...novas] }
