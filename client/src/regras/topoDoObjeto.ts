@@ -13,9 +13,11 @@ import { cantosDoRetangulo, type RetanguloGirado } from './posicaoValida'
  * cima, longe do desenho. É só do desenho e do toque: o alcance da ficha e a névoa seguem medindo do meio do objeto.
  */
 
-/** O que a conta lê do mapa: a vista dos móveis e os outros objetos, porque a coisa em cima da mesa sobe com ela. */
-export interface MapaDoTopo {
-  readonly vistaDosMoveis?: MapData['vistaDosMoveis']
+/** A vista gravada no mapa e o estilo dele: no Simples ela segue gravada, mas todo móvel se desenha visto de cima. */
+export type VistaDoMapa = Readonly<Pick<MapData, 'vistaDosMoveis' | 'estiloVisual'>>
+
+/** O que a conta lê do mapa: a vista e o estilo com que os móveis se desenham, e os outros objetos, porque a coisa em cima da mesa sobe com ela. */
+export interface MapaDoTopo extends VistaDoMapa {
   readonly props: readonly Prop[]
 }
 
@@ -34,9 +36,9 @@ function desenhoDoObjeto(prop: Prop): RetanguloGirado {
 }
 
 /** O menor `y` do desenho do objeto, com o giro dele; na vista 3/4, mais alto o tanto que a peça sobe, e o móvel em que ela está. */
-export function topoDoObjeto(prop: Prop, { props, vistaDosMoveis }: MapaDoTopo): number {
+export function topoDoObjeto(prop: Prop, { props, vistaDosMoveis, estiloVisual }: MapaDoTopo): number {
   const topo = Math.min(...cantosDoRetangulo(desenhoDoObjeto(prop)).map(({ y }) => y))
-  if (!aceitaTresQuartos(prop) || !movelEmTresQuartos(prop, vistaDosMoveis)) return topo
+  if (estiloVisual === 'simples' || !aceitaTresQuartos(prop) || !movelEmTresQuartos(prop, vistaDosMoveis)) return topo
   const doMovel = prop.emCima === true ? alturasDasCoisas(props, vistaDosMoveis, ({ id }) => id === prop.id).get(prop.id) : undefined
   return topo - subidaDoDesenho(prop) - subidaDeCima(prop, doMovel)
 }

@@ -4,6 +4,14 @@
  */
 
 .pq-mesa {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+}
+
+/* A mesa inteira, sem a tabela das mãos ao lado (maosDoPoquer.css): é por ela que tudo se mede, e não pela janela. */
+.pq-tudo {
   --pq-placa: clamp(90px, 15.6cqw, 132px);
   --pq-mini: min(7.2cqh, 5cqw, 42px);
   --pq-da-mesa: min(10.4cqh, 7cqw, 60px);
@@ -11,7 +19,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100%;
+  container: mesa-de-cartas / size;
 }
 
 .pq-sala {
@@ -600,7 +608,7 @@
   .pq-apostar {
     width: 160px;
   }
-  .pq-mesa {
+  .pq-sala {
     --pq-placa: 98px;
   }
   .pq-placa {

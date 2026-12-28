@@ -77,7 +77,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   com a chave, a sombra no pé e a linha "Abrir o sol". Ajuste novo do sol entra no miolo da janela, nunca nos dois lugares.
   - Cena sem sombra, interior ou presa num período: a janela diz por que nada muda e traz a chave ao lado da frase.
   - `components/janela/JanelaArrastavel.tsx` é a janela que anda (a mesma dos jogos de mesa): arrasto só no `transform`, alça
-    com `data-alca` que anda com as setas. Com `aoAbrir` ela fica sempre inteira na tela. Janela nova usa esta.
+    com `data-alca` que anda com as setas. Ela fica sempre inteira na tela, também quando cresce. Janela nova usa esta.
   - Esc com o foco fora dela só a fecha se o mapa não o espera (seleção, ferramenta, campo de texto, outra janela).
 - CENA PRESA NUM PERÍODO (`periodoFixo`): prender é no botão Luz da barra (`LuzDaCenaRapida.tsx`), e o "Período fixo" saiu do
   Ambiente da cena. Soltar é "Seguir o Período", no botão Luz, em Grupo › Período e na janela do sol

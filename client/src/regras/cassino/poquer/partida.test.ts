@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { sortearLugar, sorteioDaSemente } from '../../../lib/jogosDeMesa/cartas.ts'
 import { cartasDoPoquer, somaDasFichas, type EstadoPoquer, type LancePoquer } from './estado.ts'
-import { forcaDaMao } from './maos.ts'
+import { forcaDaMao, NOMES_DAS_MAOS } from './maos.ts'
+import { MAOS_DE_EXEMPLO } from './maosDeExemplo.ts'
 import { poquer } from './partida.ts'
 import { dividirOPote, potesDe } from './potes.ts'
 
@@ -77,6 +78,12 @@ describe('a mão', () => {
     expect(forca('eA oK c9 p8 o7 e3 c2').valor).toBe(forca('oA eK p9 c8 e7 o4 p2').valor)
     // A mesa inteira ganha das cartas da mão.
     expect(new Set(forca('eA oK cQ pJ o10 e2 c2').cartas)).toEqual(new Set(mao('eA oK cQ pJ o10')))
+
+    // A tabela "Qual mão ganha" da mesa diz a verdade: as dez, cada exemplo é a mão que promete, e cada uma ganha da de baixo.
+    const daTabela = MAOS_DE_EXEMPLO.map(({ nome, cartas }) => ({ nome, forca: forcaDaMao(cartas) }))
+    expect(daTabela.map(({ forca: { nome } }) => nome)).toEqual([...NOMES_DAS_MAOS].reverse())
+    expect(daTabela.map(({ nome }) => nome)).toEqual([...NOMES_DAS_MAOS].reverse())
+    expect(daTabela.every(({ forca: { valor } }, i) => i === 0 || valor < daTabela[i - 1].forca.valor)).toBe(true)
   })
 })
 

@@ -11,9 +11,9 @@ import type { DesenhoDaPeca } from './arrastoDaPeca'
 import { NOTA_DA_MOCHILA } from './textos'
 import type { PvNaTela } from './tipos'
 
-/** A grade nunca fica com menos vagas que o v2 (duas fileiras de 4). */
-const VAGAS_MIN = 8
-const COLUNAS = 4
+/** A grade nunca fica com menos de duas fileiras. */
+const COLUNAS = 3
+const VAGAS_MIN = 2 * COLUNAS
 
 interface PropsDaMochila {
   vagas: readonly VagaNaVista[]
@@ -44,6 +44,7 @@ export function inicialDoNome(nome: string): string {
 export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila', nota = NOTA_DA_MOCHILA, usaMochila = true, comoPor = 'Toque num encaixe ou arraste até ele.', onEscolher, onApertar }: PropsDaMochila) {
   const resolver = useImagemDaMesa()
   const naMao = escolhida === null ? null : (vagas.find((vaga) => vaga.vagaId === escolhida) ?? null)
+  const temPv = pv !== null && pv.max > 0
   const vazias = Math.max(VAGAS_MIN, Math.ceil(vagas.length / COLUNAS) * COLUNAS) - vagas.length
 
   return (
@@ -65,6 +66,7 @@ export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila
                 data-vaga={vaga.vagaId}
                 aria-pressed={escolhida === vaga.vagaId}
                 aria-label={vaga.quantidade > 1 ? `${vaga.nome}, ${vaga.quantidade}` : vaga.nome}
+                title={vaga.nome}
                 onPointerDown={(evento) => onApertar(evento, vaga.vagaId, desenho)}
                 // `detail` 0 = Enter ou Espaço: aí o foco segue para o primeiro encaixe que aceita.
                 onClick={(evento) => onEscolher(vaga.vagaId, evento.detail === 0)}
@@ -80,32 +82,36 @@ export function MochilaDoPuzzle({ vagas, escolhida, novas, pv, titulo = 'Mochila
           <div key={`vazia-${i}`} className="tpz-vaga tpz-vaga--vazia" aria-hidden="true" />
         ))}
       </div>
-      {usaMochila && (
-        <div className="tpz-mochila__detalhe" aria-live="polite">
-          {naMao === null ? (
-            <>
-              <h3>Nada na mão</h3>
-              <p>Escolha uma peça. As peças de puzzle vêm primeiro.</p>
-            </>
-          ) : (
-            <>
-              <h3>{naMao.nome}</h3>
-              <p>
-                {comoPor} <kbd>Esc</kbd> solta.
-              </p>
-            </>
+      {(usaMochila || temPv) && (
+        <div className="tpz-mochila__pe">
+          {usaMochila && (
+            <div className="tpz-mochila__detalhe" aria-live="polite">
+              {naMao === null ? (
+                <>
+                  <h3>Nada na mão</h3>
+                  <p>Escolha uma peça. As peças de puzzle vêm primeiro.</p>
+                </>
+              ) : (
+                <>
+                  <h3>{naMao.nome}</h3>
+                  <p>
+                    {comoPor} <kbd>Esc</kbd> solta.
+                  </p>
+                </>
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {pv !== null && pv.max > 0 && (
-        <div className="tpz-pv">
-          <span>PV</span>
-          <span className="tpz-pv__barra" aria-hidden="true">
-            <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, pv.atual / pv.max))})` }} />
-          </span>
-          <span>
-            {pv.atual}/{pv.max}
-          </span>
+          {temPv && (
+            <div className="tpz-pv">
+              <span>PV</span>
+              <span className="tpz-pv__barra" aria-hidden="true">
+                <i style={{ transform: `scaleX(${Math.min(1, Math.max(0, pv.atual / pv.max))})` }} />
+              </span>
+              <span>
+                {pv.atual}/{pv.max}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </aside>
