@@ -8,6 +8,7 @@ import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { DecisaoDoTiro, TiroDoMestre } from '../canhaoNoHost'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
 import type { AutomacaoFeita, PreviaDaAutomacao, RodadaDaAutomacao } from './automacaoNaPonte'
+import type { PedidoDeEco } from './ecoNaPonte'
 import type { ToqueDaAutomacao } from '../sessao/automacaoNaSessao'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
 import type { Cronometro } from '../../regras/cronometro'
@@ -136,6 +137,8 @@ export interface HostBridgeDeps {
   previaDaAutomacao?: (toque: ToqueDaAutomacao) => PreviaDaAutomacao | null
   rodarAutomacao?: (toque: ToqueDaAutomacao, fixas: ReadonlySet<string>, aoRodar: (rodada: RodadaDaAutomacao) => void) => AutomacaoFeita | null
   getEstadosDoMundo?: HostSessionOptions['getEstadosDoMundo']
+  /** O ECO DO MECANISMO (`ecoNaPonte.ts`): a poeira na tela do mestre e o susto dos NPCs. Ausente = só as jogadoras o percebem. */
+  mostrarEco?: (pedido: PedidoDeEco) => void
   /** A PEDRA E A LANTERNA da jogadora (23/12/2026): a vida da cena que age. Ausente = os pedidos recusam. */
   furtividade?: HostSessionOptions['furtividade']
   /** A JOGADORA NO CANHÃO (25/12/2026): a tela do mestre que mostra quem usa e recebe o tiro. Ausente = ela não pega canhão. */
@@ -860,6 +863,8 @@ export interface HostBridge extends RedeDosSons {
   activeAlarm(): { id: string; text: string; sceneIds: string[] } | null
   /** MODO BATALHA: uma cena entrou ou saiu da batalha: snapshot na hora, com o `batalha` novo. */
   notifyBatalhaChanged(): void
+  /** O ECO DO MECANISMO no "Acionar agora": a tela nova na hora e o eco a quem viu ou ouviu. Chamar depois de gravar. */
+  soltarEco(pedido: PedidoDeEco): void
   /**
    * MODO BATALHA: a abertura da batalha (`batalha.iniciada`) aos jogadores
    * conectados da cena `sceneKey` e à tela da mesa que a mostra, uma vez.

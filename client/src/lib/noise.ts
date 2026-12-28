@@ -35,16 +35,18 @@ export const NOISE_RANGE_OPTIONS: readonly { cells: number; label: string }[] = 
   { cells: 60, label: 'A cena toda (60 casas)' },
 ]
 
+const UM_RUIDO = 'Um ruído'
+
 const CUE_TEXT: Record<NoiseDirection, string> = {
-  n: 'Um ruído ao norte',
-  ne: 'Um ruído a nordeste',
-  e: 'Um ruído a leste',
-  se: 'Um ruído a sudeste',
-  s: 'Um ruído ao sul',
-  sw: 'Um ruído a sudoeste',
-  w: 'Um ruído a oeste',
-  nw: 'Um ruído a noroeste',
-  around: 'Um ruído bem perto de você',
+  n: 'ao norte',
+  ne: 'a nordeste',
+  e: 'a leste',
+  se: 'a sudeste',
+  s: 'ao sul',
+  sw: 'a sudoeste',
+  w: 'a oeste',
+  nw: 'a noroeste',
+  around: 'bem perto de você',
 }
 
 export function isNoiseDirection(value: unknown): value is NoiseDirection {
@@ -71,9 +73,9 @@ export function noiseDirection(listener: RegionPoint, source: RegionPoint, grid:
   return COMPASS[sector]
 }
 
-/** O aviso do jogador, em uma linha: a direção, e nada sobre distância ou fonte. */
-export function noiseCueText(dir: NoiseDirection): string {
-  return CUE_TEXT[dir]
+/** O aviso do jogador, em uma linha: a direção, e nada sobre distância ou fonte. `oQue`: a frase do mestre no eco do mecanismo. */
+export function noiseCueText(dir: NoiseDirection, oQue: string = UM_RUIDO): string {
+  return `${oQue} ${CUE_TEXT[dir]}`
 }
 
 /** Ângulo da seta em graus (0 = norte, sentido do relógio); `null` para "ao redor". */

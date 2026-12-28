@@ -46,6 +46,7 @@ import { criarVolanteNaConexao } from './conexao/volanteNaConexao'
 import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
 import { criarDespachoDoFundo } from './conexao/despachoDoFundo'
+import { criarEcoNaConexao } from './conexao/ecoNaConexao'
 import { criarDespachoDaCampanha } from './conexao/despachoDaCampanha'
 import { criarPedidosDaCampanha } from './conexao/pedidosDaCampanha'
 import { criarEnvioDeImagem } from './conexao/envioDeImagem'
@@ -489,6 +490,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharVista } = criarDespachoDaVista(ctx)
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
+  const { despacharEco } = criarEcoNaConexao(ctx)
   const { despacharCampanha } = criarDespachoDaCampanha(ctx)
   const { despacharImagemDoChat, ...pedidosDeImagem } = criarEnvioDeImagem(ctx)
   const { pedidosDaFurtividade, receberPedra } = criarFurtividadeNaConexao(ctx)
@@ -569,6 +571,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'fundo.pedacos':
         despacharFundo(data)
+        return
+      case 'eco.lugar':
+        despacharEco(data)
         return
       case 'furtiva.pedraFoi':
       case 'furtiva.pedraNao':

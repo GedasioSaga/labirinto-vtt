@@ -24,12 +24,14 @@ import { PlayerErrorBoundary } from './ErrorBoundary'
 import { FurtividadeDaJogadora } from './vista/FurtividadeDaJogadora'
 import { folegoDoMostrador } from './conexao/folegoDaFicha'
 import { PedraNoMapa } from './vista/PedraNoMapa'
+import { EcoNoMapa } from '../components/eco/EcoNoMapa'
 import { usarPedra } from './vista/usarPedra'
+import { MAPA_DA_JOGADORA } from './vista/seletorDoMapa'
 import { vezTokenIdDoJogador } from '../components/batalha/dadosDaFaixa'
 import { ultimoGestoDoJudge } from '../pixi/judgeDoMapa'
 import { estaNaMesa, type SessionProps, type Notice } from './pagina/tipos'
 import { type LastJoin, readLastJoin, resumeStorageOrNull, JOIN_NOTICE, hasResumeFor, rememberLastJoin, socketUrl, observeSocket, welcomeName, forgetResume } from './pagina/memoriaDaEntrada'
-import { NO_TOKENS, NO_VISION, IGNORE_MOVE, NO_SIGNALS, NO_DESTINATIONS, NO_PLAYER_LASERS } from './pagina/constantes'
+import { NO_TOKENS, NO_VISION, IGNORE_MOVE, NO_SIGNALS, NO_DESTINATIONS, NO_PLAYER_LASERS, SEM_ECOS } from './pagina/constantes'
 import { AwayScreen, JoinForm } from './pagina/telasDeEntrada'
 import { type ConviteNaUrl, conviteDoFragmento, type Convite, CONVITE_VENCEU, apagarConviteDaUrl, CONVITE_SEM_RESPOSTA, conviteSemResposta, CONVITE_SEM_CONEXAO, EntrandoComo, EntradaPeloConvite } from './pagina/convite'
 import { usarEstadoEFerramentas } from './pagina/usarEstadoEFerramentas'
@@ -337,6 +339,8 @@ export function Session(props: SessionProps) {
         <CorpoNaTela efeitos={efeitosDoCorpo} />
         {/* R5.2: a furtividade da ficha dela (o anel, o medidor, "Te viram", a borda), por cima do mapa; só os botões têm toque. */}
         <PedraNoMapa alcance={alcanceDaPedra} pedra={state.pedra} grid={state.map.grid} />
+        {/* O ECO DO MECANISMO: a poeira no lugar que ela viu se mexer, só no andar em que ela joga. */}
+        <EcoNoMapa seletorDoMapa={MAPA_DA_JOGADORA} ecos={otherFloor === null ? state.ecos ?? SEM_ECOS : SEM_ECOS} grid={state.map.grid} />
         <FurtividadeDaJogadora
           furtividade={furtividade}
           folego={folegoDoMostrador(state)}

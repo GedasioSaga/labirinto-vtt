@@ -22,6 +22,7 @@ import { aberturaComVisual, cenaComVisual } from './visualNovoSempreStore'
 import { donoDosPersonagens, espelhoDasFichas, fichasDonasDaMochila, personagensAtivos, todoBonecoMostraAFicha } from './donoDasFichas'
 import { ligarPersonagensDaMesa } from './mapa/oQueAMesaViu'
 import { gravarAventura, temTrabalhoPorSalvar } from './persistenciaDaAventura'
+import { ligacaoComAFicha, trocaComAFicha } from './trocasAbertas'
 import type { SceneSlot, AdventureState } from './aventura/estado'
 import { type SceneState, pinScenesOf, stairTravelOf, travelSceneOptions } from './aventura/seletores'
 import { NADA_DA_LEITURA, aoAbrirACena } from './aventura/daLeitura'
@@ -565,9 +566,14 @@ function syncTravelLinks(after: MapData, before: MapData): void {
  * mapa da cena, como sempre, e ao boneco da mesma ficha nas outras cenas já
  * abertas (`espelharNasOutrasCenas`). NPC sem ficha não mexe em ficha: a
  * mochila dele continua só no boneco desta cena. Numa pasta publicada, a troca
- * e o pagamento também vão ao Lobby tudo ou nada (`comoTudoOuNada`, §4.6).
+ * e o pagamento também vão ao Lobby tudo ou nada (`comoTudoOuNada`, §4.6), e
+ * o lado da cena vai ao disco junto com a ficha (`trocaComAFicha`).
  */
 export function applyItemsInScene(change: AppliedItems): boolean {
+  return trocaComAFicha(useAdventureStore.getState, change.sceneId, () => aplicarItens(change))
+}
+
+function aplicarItens(change: AppliedItems): boolean {
   const aplicar = (map: MapData): MapData => applyItemChange(map, change)
   const { activeSceneId, cache } = useAdventureStore.getState()
   const deFundo = change.sceneId === undefined || change.sceneId === activeSceneId ? null : change.sceneId
@@ -738,17 +744,19 @@ function espelharSeAsDonasMudaram(antes: readonly Personagem[] | null): void {
  * passo do destino, `mapaComAsFichas`) e põe a ficha no boneco que voltou a
  * ser o único dela.
  */
-function acertarBonecosNoMapa(antes: MapData, depois: MapData, porOsBonecos: (tokens: Token[]) => void): void {
+function acertarBonecosNoMapa(sceneId: string | undefined, antes: MapData, depois: MapData, porOsBonecos: (tokens: Token[]) => void): void {
   const fichas = fichasDonasDaMochila(useAdventureStore.getState())
   if (fichas === null) return
   const acerto = acertarBonecosDasFichas(fichas, antes.tokens, depois.tokens, () => crypto.randomUUID(), todoBonecoMostraAFicha(useAdventureStore.getState()))
   if (acerto.personagens === fichas && acerto.tokens === depois.tokens) return
-  const gravadas = acerto.personagens === fichas ? fichas : gravarFichasDonas(acerto.personagens)
-  if (gravadas === null || gravadas === 'recusada') return
-  if (acerto.tokens !== depois.tokens) porOsBonecos([...acerto.tokens])
-  for (const aviso of avisosDoAcerto(acerto)) useToastStore.getState().push('info', aviso)
-  if (acerto.separadas.length > 0) for (const ouvinte of ouvintesDosBonecosSeparados) ouvinte(acerto.separadas)
-  espelharEmTodaCena(gravadas)
+  ligacaoComAFicha(useAdventureStore.getState, sceneId, () => {
+    const gravadas = acerto.personagens === fichas ? fichas : gravarFichasDonas(acerto.personagens)
+    if (gravadas === null || gravadas === 'recusada') return
+    if (acerto.tokens !== depois.tokens) porOsBonecos([...acerto.tokens])
+    for (const aviso of avisosDoAcerto(acerto)) useToastStore.getState().push('info', aviso)
+    if (acerto.separadas.length > 0) for (const ouvinte of ouvintesDosBonecosSeparados) ouvinte(acerto.separadas)
+    espelharEmTodaCena(gravadas)
+  })
 }
 
 /** Quem mais precisa saber que uma ficha passou a ter vários bonecos na cena (a sala LAN avisa o jogador dono do boneco que ficou vazio). */
@@ -778,7 +786,7 @@ let bonecosChegando = false
  */
 function syncBonecosDasFichas(after: MapData, before: MapData): void {
   if (sceneLoading || bonecosChegando || after.tokens === before.tokens || after.id !== before.id) return
-  acertarBonecosNoMapa(before, after, (tokens) => {
+  acertarBonecosNoMapa(undefined, before, after, (tokens) => {
     const { map } = useMapStore.getState()
     if (map === after) useMapStore.setState({ map: { ...after, tokens } })
   })
@@ -838,7 +846,7 @@ function syncBonecosNaCenaDeFundo(sceneId: string, before: MapData): void {
   if (slot === undefined || slot.status !== 'ok') return
   const after = slot.map
   if (after.tokens === before.tokens || after.id !== before.id) return
-  acertarBonecosNoMapa(before, after, (tokens) => {
+  acertarBonecosNoMapa(sceneId, before, after, (tokens) => {
     const { cache } = useAdventureStore.getState()
     const agora = cache[sceneId]
     if (agora === undefined || agora.status !== 'ok' || agora.map !== after) return

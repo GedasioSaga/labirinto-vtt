@@ -3,6 +3,7 @@
  * entrou no 8. Ausente continua ausente, e a peça sem campo novo volta na MESMA referência; torto sai e o resto abre.
  */
 import { avisosDeUsoDoArquivo, objetoComAvisoDoArquivo } from '../../regras/avisoDeUso'
+import { objetoComEcoDoArquivo } from '../../regras/ecoDoMecanismo'
 import { areaComCustoDoArquivo, efeitosNasFichasDoArquivo, fichaComMovimentoDoArquivo } from '../../regras/movimento/leitura'
 import { lerAlturaDaSombra, sombrasDoArquivo } from '../../regras/sombra/leitura'
 import type { MapData, Prop, Region, Token, Wall } from '../../types/map'
@@ -37,9 +38,9 @@ export function paredeDoFormato8(parede: Wall): Wall {
   return lerAlturaDaSombra(janelaDePertoDoArquivo(parede))
 }
 
-/** `alturaDaSombra`, `video` e o aviso de uso. `emCima` e `desgaste` são do móvel (`propMobiliaFromFile`). */
+/** `alturaDaSombra`, `video`, o aviso de uso e o eco. `emCima` e `desgaste` são do móvel (`propMobiliaFromFile`). */
 export function objetoDoFormato8(objeto: Prop): Prop {
-  return lerAlturaDaSombra(lerVideoDoObjeto(objetoComAvisoDoArquivo(objeto)))
+  return lerAlturaDaSombra(lerVideoDoObjeto(objetoComEcoDoArquivo(objetoComAvisoDoArquivo(objeto))))
 }
 
 /** `movimento`, `moldura` e `areas`; tira as marcas de fio `molduraNaTela` e `segundaBarra`. */

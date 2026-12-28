@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
+import { tocarEco } from '../lib/eco/somDoEco'
 import { NOISE_CUE_TTL_MS, noiseArrowAngle, noiseCueText, type NoiseDirection } from '../lib/noise'
 
 /** Duração da saída (a mesma do `pp-noise-out` em `player.css`). */
@@ -7,6 +8,10 @@ const NOISE_CUE_FADE_OUT_MS = 500
 export interface PlayerNoiseCueProps {
   /** De que lado veio o ruído, visto da ficha do jogador. É tudo o que a tela sabe dele. */
   dir: NoiseDirection
+  /** O ECO DO MECANISMO: a frase do mestre no lugar de "Um ruído". Só com ela o aviso tem som: o Ruído do mestre é mudo. */
+  oQue?: string
+  /** O volume do som, de 0 a 1. */
+  som?: number
 }
 
 /**
@@ -19,7 +24,11 @@ export interface PlayerNoiseCueProps {
  * jogador pedir, no meio de um arrasto de ficha. O texto é anunciado pelo
  * `role="status"`. Some sozinho: quem tira da tela é a conexão, no prazo.
  */
-export function PlayerNoiseCue({ dir }: PlayerNoiseCueProps) {
+export function PlayerNoiseCue({ dir, oQue, som = 1 }: PlayerNoiseCueProps) {
+  const temSom = oQue !== undefined
+  useEffect(() => {
+    if (temSom) tocarEco('baque', som)
+  }, [temSom, som])
   const angle = noiseArrowAngle(dir)
   // Duas animações no CSS (entrada, saída): a saída começa a tempo de acabar
   // junto com o prazo em que a conexão tira o aviso da tela.
@@ -34,7 +43,7 @@ export function PlayerNoiseCue({ dir }: PlayerNoiseCueProps) {
             </svg>
           </span>
         )}
-        <span className="pp-noise__text">{noiseCueText(dir)}</span>
+        <span className="pp-noise__text">{noiseCueText(dir, oQue)}</span>
       </div>
     </div>
   )

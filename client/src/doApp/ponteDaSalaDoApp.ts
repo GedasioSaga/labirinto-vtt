@@ -6,6 +6,7 @@ import { hostPlayerChanges } from '../net/playerChanges'
 import { imagensDaMesaDoApp } from './imagensDaMesaDoApp'
 import { mundoQueMudaNoApp } from './mundoQueMudaNoApp'
 import { automacaoNoApp } from './automacaoNoApp'
+import { ecoNoApp } from './ecoNoApp'
 import { furtividadeNoApp } from './furtividadeNoApp'
 import { canhaoNoApp } from './canhaoNoApp'
 import { setPinPassageFromRequest } from '../net/pinPassageFromRequest'
@@ -146,6 +147,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     ...mundoQueMudaNoApp,
     // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque do jogador roda a lista do acionável.
     ...automacaoNoApp,
+    // O ECO DO MECANISMO: a poeira na tela do mestre e o susto dos NPCs.
+    ...ecoNoApp,
     ...furtividadeNoApp,
     ...canhaoNoApp,
     // "Deixar" do mestre ao pedido de esconder-se (passo do Ctrl+Z dele).
