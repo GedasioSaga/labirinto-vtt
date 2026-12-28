@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { LojaItem } from '../types/map'
-import { LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, LOJA_NOME_MAX, novaMercadoria, precoAConferir, precoEmBerries, precoEmMoedas, precoProprio, precoSemOProprio, textoDoPrecoDaBanca } from '../lib/loja'
+import { LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, LOJA_NOME_MAX, mercadoriaDeAgora, novaMercadoria, precoAConferir, precoEmBerries, precoEmMoedas, precoProprio, precoSemOProprio, textoDoPrecoDaBanca } from '../lib/loja'
 import { ITEM_PRECO_MAX } from '../lib/leituraDoItem'
 import { Toggle } from './Toggle'
 import { itemParaDar, type ItemDoCatalogo as ItemDoAcervo, type PastaDeItens } from '../lib/acervoDeItens'
 import { gruposPorPasta, itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from './BuscaDoAcervoDeItens'
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../stores/acervoDeItensStore'
+import { MiniaturaDoItem } from './MiniaturaDoItem'
+import './PinLojaControls.css'
 
 export interface PinLojaControlsProps {
   /** As mercadorias do pino aberto no painel; `null` = sem loja. */
@@ -153,6 +155,24 @@ function SeletorDaCoisa({ base, numero, item, doAcervo, pastas, onEscolher }: Se
 }
 
 /**
+ * A foto e a descrição da coisa, como a banca as mostra agora (28/12/2026). Só leitura: quem as muda é o Acervo, e a banca
+ * segue. A coisa apagada de lá continua à venda com a cópia de quando foi escolhida.
+ */
+function AmostraDaCoisa({ item, noAcervo }: { item: LojaItem; noAcervo: boolean }) {
+  const { acervo } = mercadoriaDeAgora(item)
+  if (acervo === undefined) return null
+  return (
+    <div className="lb-loja__coisa">
+      <MiniaturaDoItem imagem={acervo.imagem} nome={item.nome} />
+      <div>
+        {acervo.descricao !== undefined && <p className="lb-loja__descricao">{acervo.descricao}</p>}
+        <p className="lb-label">{noAcervo ? 'Foto e descrição seguem o Acervo.' : 'Fora do Acervo: fica a cópia de quando você escolheu.'}</p>
+      </div>
+    </div>
+  )
+}
+
+/**
  * O estoque que o campo digitado pede: vazio = sem conta (`null`); número vira
  * inteiro dentro da faixa; lixo (`NaN`) = não mexe (`undefined`).
  */
@@ -232,6 +252,7 @@ export function PinLojaControls({
                     pastas={pastas}
                     onEscolher={(coisa) => trocar(indice, comCoisa(item, coisa, doAcervo))}
                   />
+                  <AmostraDaCoisa item={item} noAcervo={doAcervo.some((coisa) => coisa.id === item.acervo?.itemId)} />
                   <div className="lb-loja__linha">
                     <div className="lb-loja__campo">
                       <label className="lb-label" htmlFor={`${base}-preco`}>
@@ -302,7 +323,7 @@ export function PinLojaControls({
             + Mercadoria
           </button>
           <p className="lb-label" id={HINT_ID}>
-            O jogador vê nome, preço e estoque no cartão e toca “Quero”; o pedido chega a você com Vender e Não (na loja da aba População, o lojista vende sozinho). Vender baixa o estoque, põe a mercadoria na mochila dele e tira o preço da bolsa dele. Preço vazio segue o Acervo (a digitada sai grátis); um número vale só nesta banca. Estoque vazio não acaba. A coisa do Acervo chega com foto e empilha.
+            O jogador vê foto, nome, preço e estoque no cartão, lê a descrição ao clicar no nome e toca “Quero”; o pedido chega a você com Vender e Não (na loja da aba População, o lojista vende sozinho). Vender baixa o estoque, põe a mercadoria na mochila dele e tira o preço da bolsa dele. Preço vazio segue o Acervo (a digitada sai grátis); um número vale só nesta banca. Estoque vazio não acaba. A coisa do Acervo chega com foto e empilha. Mudou a foto, a descrição ou o efeito no Acervo, a banca muda junto.
           </p>
         </>
       )}

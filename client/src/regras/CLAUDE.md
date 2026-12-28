@@ -12,6 +12,7 @@ A regra que o mestre (`net/hostSession.ts` e os módulos de `net/sessao/`, que d
 ## As funções e quem chama
 - `reveladoNoPino.ts` (24/12/2026): UMA REGRA SÓ PARA MOSTRAR O QUE É DO PRELÚDIO. O pino ligado, a entrada ligada do "?" e o cartão do verbete só vão a quem o mestre revelou (a todos, ou à conta dela). Fecha por padrão: sem leitor, nada sai.
   - `pinoComoElaLe(pin, leitor)`: `lib/nevoa/faseDoPacote.ts` (o recorte, antes de qualquer outra regra do pino) e `net/sessao/preludioNaSessao.ts` ("Ler agora", "Mostrar agora", "Dizer", o caderno). Porta nova por onde um pino saia chama por aqui.
+  - A BANCA segue o Acervo (28/12/2026): `comABancaDela` troca a cópia pela coisa de agora (`mercadoriaDeAgora`, `lib/loja.ts`) ANTES de tirar o que ela não pode ler. Trocar depois, no recorte ou na tela, traria tudo de volta. Prova: `net/hostSession.lojaDoAcervo.test.tsx`.
   - O `LeitorDoPreludio` nasce em `lib/preparo/preludioDaMesa.ts`, do mesmo pacote do "Ver como jogador". O `*` em `secaoId` (`LUGAR_INTEIRO`) é o "!" do lugar inteiro.
   - Prova: `net/hostSession.preludio.test.ts` (uma isca em cada campo, em toda mensagem de cada jogadora).
   - `donoDoNome(pin)`: de que verbete é o nome do pino, e o título de onde ele saiu (`copia`). `verbeteDoNome` é só o id.
