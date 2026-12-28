@@ -1,12 +1,13 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Text, type Container } from 'pixi.js'
+import { Graphics, Text, type Container } from 'pixi.js'
 import { createEmptyMap, setTipoDeMapa } from '../lib/mapFactory'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { ficha, sala, torre } from '../lib/__fixtures__/hazardTower'
 import type { MapData, Region, RegionPoint } from '../types/map'
 import type { EntradaDosNomes, MovimentoDasPilulas } from '../pixi/drawNomesDosLugares'
+import type { TrensNaPagina } from './conexao/tremNaConexao'
 import { DEFAULT_PLAYER_SETTINGS, type PlayerViewSettings } from './PlayerPanel'
 import { LAST_SEEN_LAYER_LABEL } from './lastSeen'
 import { PlayerView } from './PlayerView'
@@ -18,7 +19,8 @@ import { PlayerView } from './PlayerView'
  * - a pílula fica ACIMA da névoa (flutua sobre o preto) e abaixo das fichas;
  * - com a pílula, o mesmo nome não sai também na plaquinha;
  * - "Nomes" desmarcado esconde; "Efeitos do mapa" desmarcado e modo leve
- *   mostram os nomes sem a aparição; masmorra (chave desligada): nada.
+ *   mostram os nomes sem a aparição; masmorra (chave desligada): nada;
+ * - no túnel do trem a pedra tapa o nome onde ela enxerga.
  *
  * Sem navegador: o `Application` do Pixi (WebGL) é a peça trocada; o renderer
  * das pílulas é o de verdade, espionado.
@@ -27,7 +29,9 @@ import { PlayerView } from './PlayerView'
 const registro = vi.hoisted(() => {
   const entradas: (EntradaDosNomes | null)[] = []
   const apps: { stage: Container }[] = []
-  return { entradas, apps }
+  /** Quem se inscreveu no relógio: o teste roda à mão só o que interessa. */
+  const relogio = new Set<() => void>()
+  return { entradas, apps, relogio }
 })
 
 vi.mock('pixi.js', async (importOriginal) => {
@@ -36,7 +40,7 @@ vi.mock('pixi.js', async (importOriginal) => {
     readonly stage = new pixi.Container()
     readonly screen = new pixi.Rectangle(0, 0, 800, 600)
     readonly renderer = { resolution: 1, background: { alpha: 1 } }
-    readonly ticker = { add: () => undefined, remove: () => undefined }
+    readonly ticker = { add: (quadro: () => void) => registro.relogio.add(quadro), remove: (quadro: () => void) => registro.relogio.delete(quadro) }
     readonly canvas = document.createElement('canvas')
     constructor() {
       registro.apps.push(this)
@@ -65,6 +69,12 @@ vi.mock('../pixi/drawNomesDosLugares', async (importOriginal) => {
       }
     },
   }
+})
+
+// A pedra do túnel é pintada num canvas 2D, que o jsdom não tem.
+vi.mock('../pixi/ferrovia/pinturasDoTrem', async () => {
+  const { Texture } = await import('pixi.js')
+  return { abrirPinturasDoTrem: () => ({ carro: () => null, sombra: () => null, fumaca: () => null, pedraDoTunel: () => Texture.WHITE, pendentes: () => 0, largar: () => undefined }) }
 })
 
 const VISAO: RegionPoint[][] = [
@@ -108,6 +118,7 @@ describe('PlayerView — nomes dos lugares', () => {
   beforeEach(() => {
     registro.entradas.length = 0
     registro.apps.length = 0
+    registro.relogio.clear()
     Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal(
       'ResizeObserver',
@@ -182,7 +193,7 @@ describe('PlayerView — nomes dos lugares', () => {
     expect(textos('Brejo')).toHaveLength(0)
   })
 
-  it('camada acima da névoa e abaixo das fichas', async () => {
+  it('camada acima da névoa e abaixo das fichas; no túnel do trem, ela e o resto do morro saem de onde está a pedra', async () => {
     await mostra(CONTINENTE)
     await ultimaEntrada()
     const camada = camadaDosNomes()
@@ -192,7 +203,7 @@ describe('PlayerView — nomes dos lugares', () => {
     // A névoa (nunca vista e lembrada) são os Graphics com a máscara invertida do
     // conhecido e da visão (`redrawFog`): toda camada mascarada fica abaixo das pílulas.
     // Menos o TREM (28/12): os vagões e a fumaça passam por cima dos nomes, recortados pela visão dela, e não são névoa.
-    const doTrem = new Set(['trensDoMapa', 'fumacaDosTrens'])
+    const doTrem = new Set(['trensDoMapa', 'tunelDoTrem', 'fumacaDosTrens'])
     const nevoa = mundo.children.reduce((ultimo, c, i) => (c.mask !== null && c.mask !== undefined && !doTrem.has(c.label) ? i : ultimo), -1)
     // A lembrança da ficha mora logo abaixo das fichas, que são a última camada do mundo.
     const lembranca = mundo.children.findIndex((c) => c.label === LAST_SEEN_LAYER_LABEL)
@@ -200,6 +211,31 @@ describe('PlayerView — nomes dos lugares', () => {
     expect(indice).toBeGreaterThan(nevoa)
     expect(indice).toBeLessThan(lembranca)
     expect(lembranca).toBeLessThan(mundo.children.length - 1)
+
+    // O TÚNEL: a pedra fica sob a névoa e estes, por cima. Enquanto ele dura, cada um leva a máscara inversa da visão; na saída voltam inteiros.
+    let noTunel = true
+    const trens: TrensNaPagina = {
+      quadros: () => [{ t: 0, vagoes: new Map([[1, { x: 4, y: 4, ang: 0, de: 0, ate: 0, andando: true }]]), gente: [{ tokenId: 'ana', n: 1, frente: 0, lado: 0 }], tunel: noTunel }],
+      cara: () => ({ tipo: 'fechado', comprimento: 3, largura: 1.2, fumaca: 0, balanco: 0, som: 0, apito: 0 }),
+      hora: () => 0,
+      ouvir: () => () => undefined,
+    }
+    const deAntes = new Set(registro.relogio)
+    await act(async () => {
+      root.render(<PlayerView map={CONTINENTE} vision={VISAO} trens={trens} ownTokens={['ana']} settings={DEFAULT_PLAYER_SETTINGS} focusTokenId={null} focusSeq={0} onMove={() => {}} />)
+    })
+    const umQuadro = () => [...registro.relogio].filter((quadro) => !deAntes.has(quadro)).forEach((quadro) => quadro())
+    const recortados = () => ['portasNoTelhado', 'fogos', 'nomesDosLugares'].filter((nome) => mundo.getChildByLabel(nome)?.mask instanceof Graphics)
+    const ondeVaoOsCarros = () => mundo.getChildByLabel('vagoes', true)?.parent?.label
+    expect([recortados(), ondeVaoOsCarros()]).toEqual([[], 'trensDoMapa'])
+    umQuadro()
+    expect([recortados(), ondeVaoOsCarros()]).toEqual([['portasNoTelhado', 'fogos', 'nomesDosLugares'], 'tunelDoTrem'])
+    // As chamas desenham num grupo próprio: a máscara de fora dele cairia no lugar errado.
+    const mascara = mundo.getChildByLabel('fogos')?.mask
+    expect(mascara instanceof Graphics ? mascara.parent?.label : null).toBe('fogos')
+    noTunel = false
+    umQuadro()
+    expect([recortados(), ondeVaoOsCarros()]).toEqual([[], 'trensDoMapa'])
   })
 
   it('"Nomes" desmarcado: a camada das pílulas some junto com os nomes', async () => {

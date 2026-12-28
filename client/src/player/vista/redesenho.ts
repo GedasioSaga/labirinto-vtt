@@ -41,7 +41,6 @@ import { isDegenerateRegion } from '../../pixi/shapes'
 import { efeitosDoMapaLigados } from '../PlayerPanel'
 import { MEASURE_OFF, withMeasureArmed } from '../playerMeasure'
 import { syncGlide } from '../tokenGlide'
-import { applyRoofCut } from '../roofCut'
 import { observeRevisit } from '../revisitChanges'
 import { rememberSnapshot } from '../lastSeen'
 import { planoVisivel } from '../../regras/camadas'
@@ -72,6 +71,7 @@ import { gradeNoMapaInteiro, gridMaskChanged, contextoDoPiso, esquecerChavesDoEs
 import { redrawEscuroDeDentro } from './escuroDeDentroNaCena'
 import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
 import { redrawNomesNoGas } from './gasNaCena'
+import { recortarPorCima } from './porCimaDoTunel'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
 import { abrirAsCopas } from './copasNaCena'
 import type { ContextoDaVista } from './contexto'
@@ -417,10 +417,8 @@ export function criarRedesenho(
       ver: [...currentVision, ...regions.filter((r) => roomHasRoof(r.room) && r.points.length >= 3).map((r) => r.points)],
       esconder: currentConcealed,
     }))
-    if (currentGlimpses !== scene.lastRoofCut) {
-      scene.lastRoofCut = currentGlimpses
-      naCamada('roofCut', () => applyRoofCut(scene.roofs, scene.roofCut, currentGlimpses))
-    }
+    // Depois da névoa: dentro do túnel do trem o recorte também é a visão de agora.
+    naCamada('roofCut', () => recortarPorCima(scene, currentGlimpses))
     // Entre os telhados e as portas: o prédio cheio cobre a porta da casa de trás, e o translúcido não.
     naCamada('prédios', () => scene.predios.ajustar(currentMap))
     // Depois dos telhados: o que acabou de sair do pacote ainda está sumindo e segura a porta dele por cima.
