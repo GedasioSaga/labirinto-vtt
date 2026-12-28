@@ -1,7 +1,7 @@
 /**
  * O QUE ESTÁ ESCONDIDO DELA NESTE PISO, para as mensagens que correm ao lado do recorte: a abertura para o andar de
  * baixo (`andarVistoDeCima.ts`), o tiro do canhão (`net/sessao/canhaoNaSessao.ts`) e o recado do mundo que muda
- * (`net/sessao/recadosDoMundoNaSessao.ts`). Cada uma fazia a sua conta do que está à vista, só com a luz e o teto, e a
+ * (`net/sessao/recadosDoMundoNaSessao.ts`). E o mapa inteiro como ela o conhece (`comoElaConhece`), para o tiro dela. Cada uma fazia a sua conta do que está à vista, só com a luz e o teto, e a
  * peça que o recorte não entrega aparecia por elas (22/12/2026). A luz e o teto continuam sendo de quem chama.
  *
  * As contas são as das fases do recorte (`lib/fogFilter.ts`), não cópias: camada, zona oculta (com o pincel de revelar)
@@ -9,24 +9,32 @@
  */
 import type { Light, MapData, Prop, Region, Token, Wall } from '../../types/map'
 import { contextoDeCamadas } from '../camadas/consulta'
+import { semCarimbosQueTapamEscondidos } from '../carimbosQueBarram'
+import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
+import { objetoTapaVisao } from '../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive } from '../roomNesting'
 import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints, wallSamples } from './amostras'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { paredesComoElaConhece } from './paredesDaPortaSecreta'
 import { reguaDasParedes } from './paredesForaDaZona'
 import { penduradoNaSecreta } from './penduradoNaSecreta'
 import { isUsablePolygon, strictlyInside } from './salaSecreta'
+import { mapaSemOQueMoraNaZona } from './zonaComoChao'
 
 export interface OQueAbriuParaEla {
   /** As salas secretas que ela já achou (`PlayerMemory.secretRooms`; a sala em que a ficha dela pisa entra na 1ª tela). */
   salasDescobertas?: ReadonlySet<string>
   /** "Revelar para…": a zona ou a peça secreta que o mestre abriu só a ela. */
   reveladoAEla?: (id: string) => boolean
+  /** As paredes em que ela esbarrou (`PlayerMemory.paredesReveladas`): o lado da sala secreta fechada já está na tela dela. */
+  paredesEsbarradas?: ReadonlySet<string>
 }
 
 const NADA_REVELADO = (): boolean => false
+const NENHUMA_FICHA: ReadonlySet<string> = new Set()
 
 /** As salas secretas que seguem fechadas para ela, com o que some junto, e as perguntas por parede, Sala e porta. */
 export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<string> | undefined) {
@@ -94,4 +102,24 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       return dono !== undefined && fichaEscondida(dono)
     },
   }
+}
+
+/**
+ * O PISO COMO ELA O CONHECE, para o que o mestre responde a ela sem ser o recorte: hoje, onde para a bala do canhão. Sem o que
+ * mora na zona oculta, com a sala secreta fechada disfarçada como no recorte, e sem a construção e o carimbo que ela não recebe:
+ * parar no que ela não vê contaria que está ali. A parede que só a névoa cobre fica: ela segura a bala, e o que chega a ela é
+ * igual. Nada escondido: o mesmo mapa.
+ */
+export function comoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): MapData {
+  const doPiso = comCamadaApagadaOcultaDoJogador(comParedesDaImagem(mapaDoPiso(mapaInteiro, piso)))
+  const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: abriu.reveladoAEla ?? NADA_REVELADO })
+  const semZona = zonas.zones.length === 0
+  const map = semZona ? doPiso : mapaSemOQueMoraNaZona({ map: doPiso, mapaInteiro: doPiso, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA }).map
+  const salas = salasFechadasPara(map, abriu.salasDescobertas)
+  const camadas = contextoDeCamadas(map)
+  const walls = salas.secretRoomIds.size === 0 ? map.walls : paredesComoElaConhece(map.walls, salas.secretRoomIds, salas.playerRegions, abriu.paredesEsbarradas).filter((w) => !salas.daSalaSecreta(w))
+  const props = map.props.filter((p) => !objetoTapaVisao(p) || (camadas.jogadorVeItem('objeto', p) && !propSamplePoints(p).some(salas.inSecretRoom)))
+  const carimbos = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !camadas.jogadorVeItem('carimbo', c) || salas.inSecretRoom(c))
+  const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos
+  return igual ? mapaInteiro : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }) }
 }

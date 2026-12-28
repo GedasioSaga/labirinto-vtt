@@ -3,7 +3,8 @@
  * mestre. O 1º caso é o que ela consegue e cada recusa; o 2º, quando o canhão se solta sozinho; o 3º, o segredo: atirar
  * onde há uma ficha oculta, uma sala secreta ou uma zona oculta responde byte a byte o mesmo que atirar no vazio. O 4º, o
  * resultado: só depois da decisão do mestre, só a ela, e só com quem a tela dela mostrava na queda e ainda mostra. O 5º, a
- * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede. O 6º, a mira em
+ * parede que ela não conhece: a bala para nela, e o que chega à Bia é o mesmo de quando não há parede; a que mora na zona
+ * oculta não segura a bala dela. O 6º, a mira em
  * cima da parede: a porta arromba, a secreta não se denuncia, e no escuro nada muda para a Bia. O 7º, a bala que cai
  * fora da vista: quem atirou vê o disparo até onde a vista vai, e a queda não viaja. O 8º, o torreão com canhão, que tapa a
  * visão: não tapa a de quem está encostada nele. O 9º, de onde ela pega: da beira da peça, em qualquer lado e giro. O 10º, a
@@ -233,6 +234,31 @@ describe('a jogadora no canhão', () => {
     expect(com.tiro?.tiro.quedas[0]?.x).toBeCloseTo(12.85 * G)
     expect([com.tiro?.atingidos, sem.tiro?.atingidos.map((a) => a.id)]).toEqual([[], ['tok-orc']])
     expect(com.fio).toBe(sem.fio)
+  })
+
+  it('a parede e a construção na zona oculta, ou na sala secreta fechada: a bala dela cai onde cairia no pátio vazio; sem o segredo, para', () => {
+    const emVolta = [{ x: 11 * G, y: 2 * G }, { x: 15 * G, y: 2 * G }, { x: 15 * G, y: 8 * G }, { x: 11 * G, y: 8 * G }]
+    const zona: Partial<MapData> = { concealZones: [{ id: 'segredo-zona', name: 'segredo-zona', points: emVolta, revealed: false }] }
+    const secreta: Partial<MapData> = { regions: [{ id: 'segredo-sala', points: emVolta, tag: 'segredo-sala', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true }] }
+    const segura: Record<string, Partial<MapData>> = {
+      parede: { walls: [{ ...parede, id: 'segredo-muro', y1: 3 * G, y2: 7 * G }] },
+      construção: { props: [peca(), { ...peca(), id: 'segredo-torre', x: 13 * G, y: 5 * G, width: 2 * G, height: 2 * G, mobilia: 'torreaoComCanhao', canhao: undefined }] },
+    }
+    const tiroNela = (extra: Partial<MapData>) => {
+      const t = mesa(patio(extra))
+      const fio = JSON.stringify([t.pega('c-bia'), (t.relogio.agora = 3000), t.atira('c-bia')])
+      return { fio, queda: t.tiros[0]?.tiro.quedas[0], tela: JSON.stringify(t.tudo.map((r) => r.outbound)) }
+    }
+    const vazio = tiroNela({})
+    for (const [caso, noMeio] of Object.entries(segura)) {
+      expect(tiroNela(noMeio).queda?.x, `o controle: ${caso} no claro segura`).toBeLessThan(13 * G)
+      for (const [onde, segredo] of Object.entries({ 'na zona': zona, 'na sala secreta': secreta })) {
+        const com = tiroNela({ ...noMeio, ...segredo })
+        expect(com.queda, `${caso} ${onde}`).toEqual(vazio.queda)
+        expect(com.fio, `${caso} ${onde}`).toBe(vazio.fio)
+        expect(com.tela, `${caso} ${onde}`).not.toContain('segredo')
+      }
+    }
   })
 
   it('a mira em cima da parede: no claro, a porta arromba e a secreta não se denuncia; no escuro, parede, porta e nada contam o mesmo à Bia', () => {
