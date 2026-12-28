@@ -5,23 +5,74 @@
 import { expect, it } from 'vitest'
 import { createEmptyMap } from '../mapFactory'
 import type { MapData, Pin, Token } from '../../types/map'
-import { comAListaMudada, comMapaDaMoldura, estaPosto, imagemParaOFundo, jaNoMapa, mapaDaMoldura, mapasDasMoldurasDe, medidasDoMapaNovo, novosNaLista, type MapaDaMoldura } from './mapaDaMoldura'
+import {
+  comAListaMudada,
+  comMapaDaMoldura,
+  donoDaCena,
+  estaPosto,
+  imagemParaOFundo,
+  jaNoMapa,
+  mapaDaMoldura,
+  mapaDaMolduraNaCena,
+  mapasDasMoldurasDe,
+  medidasDoMapaNovo,
+  novosNaLista,
+  semMapaDaMoldura,
+  type MapaDaMoldura,
+} from './mapaDaMoldura'
 import type { IndiceDoPreparo } from './tipos'
 
 const INDICE: IndiceDoPreparo = { formato: 1, campanhas: [] }
-const daMoldura = (chave: string, itens: string[]): MapaDaMoldura => ({ chave, quadroId: 'q', molduraId: 'shape:praia', moldura: 'Praia', itens })
+const PRAIA = { quadroId: 'q', molduraId: 'shape:praia' }
+const daMoldura = (chave: string, itens: string[]): MapaDaMoldura => ({ chave, ...PRAIA, moldura: 'Praia', itens })
 
 it('cada moldura tem um mapa só, e o que o mestre tirou da lista não volta por ela', () => {
   const primeiro = comMapaDaMoldura(INDICE, daMoldura('map_a', ['capitã', 'faca', 'farol']), 'sessao-1')
   expect(primeiro.sessoesDosMapas).toEqual([{ chave: 'map_a', sessaoId: 'sessao-1' }])
-  const semFaca = comAListaMudada(primeiro, 'map_a', { tirar: 'faca' })
+  const semFaca = comAListaMudada(primeiro, PRAIA, { tirar: 'faca' })
   const [registro] = mapasDasMoldurasDe(semFaca)
   expect(novosNaLista(registro, ['capitã', 'faca', 'farol', 'grumete'])).toEqual(['grumete'])
-  expect(mapasDasMoldurasDe(comAListaMudada(semFaca, 'map_a', { mais: ['faca', 'grumete'] }))[0].itens).toEqual(['capitã', 'farol', 'grumete'])
+  expect(mapasDasMoldurasDe(comAListaMudada(semFaca, PRAIA, { mais: ['faca', 'grumete'] }))[0].itens).toEqual(['capitã', 'farol', 'grumete'])
   // O mapa foi apagado e o mestre fez outro: o novo fica no lugar do antigo.
   const outro = comMapaDaMoldura(semFaca, daMoldura('map_b', []), 'sessao-1')
   expect(mapaDaMoldura(mapasDasMoldurasDe(outro), 'q', 'shape:praia')?.chave).toBe('map_b')
   expect(mapasDasMoldurasDe(outro)).toHaveLength(1)
+})
+
+it('duas molduras em duas cenas do mesmo mapa convivem; a mesma cena troca de moldura; e desligar mexe só na moldura escolhida', () => {
+  const RAIZ = 'cena-porto'
+  const elo = (moldura: string, sceneId: string | undefined, itens: string[] = []): MapaDaMoldura => ({
+    chave: 'map_a',
+    quadroId: 'q',
+    molduraId: `shape:${moldura}`,
+    moldura,
+    itens,
+    ...(sceneId === undefined ? {} : { sceneId }),
+  })
+  const naCena = (indice: IndiceDoPreparo, cena: string | null) => mapaDaMolduraNaCena(mapasDasMoldurasDe(indice), { chave: 'map_a', cena, raiz: RAIZ })?.moldura
+  const donos = (indice: IndiceDoPreparo) => mapasDasMoldurasDe(indice).map((um) => um.moldura)
+
+  const duas = comMapaDaMoldura(comMapaDaMoldura(INDICE, elo('Porto', '', ['capitã', 'faca']), 's1', RAIZ), elo('Farol', 'cena-farol', ['capitã', 'faca']), 's1', RAIZ)
+  expect(donos(duas)).toEqual(['Porto', 'Farol'])
+  // '' e o id da primeira cena são a mesma cena; a cena de ninguém não mostra a moldura de outra.
+  expect([naCena(duas, null), naCena(duas, RAIZ), naCena(duas, 'cena-farol'), naCena(duas, 'cena-gruta')]).toEqual(['Porto', 'Porto', 'Farol', undefined])
+  expect(donoDaCena(mapasDasMoldurasDe(duas), 'map_a', RAIZ, RAIZ, elo('Cais', undefined))?.moldura).toBe('Porto')
+  expect(donoDaCena(mapasDasMoldurasDe(duas), 'map_a', RAIZ, RAIZ, elo('Porto', undefined))).toBeUndefined()
+  expect(donoDaCena(mapasDasMoldurasDe(duas), 'map_a', 'cena-gruta', RAIZ, elo('Cais', undefined))).toBeUndefined()
+
+  // A cena que já era de uma moldura passa para a outra, e a primeira fica sem mapa.
+  const trocada = comMapaDaMoldura(duas, elo('Cais', RAIZ), null, RAIZ)
+  expect(donos(trocada)).toEqual(['Farol', 'Cais'])
+
+  // O elo de antes das cenas vale no mapa inteiro, menos na cena que já tem a sua moldura.
+  const deAntes = comMapaDaMoldura(comMapaDaMoldura(INDICE, elo('Vila', undefined), null, RAIZ), elo('Farol', 'cena-farol'), null, RAIZ)
+  expect([naCena(deAntes, null), naCena(deAntes, 'cena-gruta'), naCena(deAntes, 'cena-farol')]).toEqual(['Vila', 'Vila', 'Farol'])
+
+  const semFaca = comAListaMudada(duas, { quadroId: 'q', molduraId: 'shape:Farol' }, { tirar: 'faca' })
+  expect(mapasDasMoldurasDe(semFaca).map((um) => um.itens)).toEqual([['capitã', 'faca'], ['capitã']])
+  const desligada = semMapaDaMoldura(duas, { quadroId: 'q', molduraId: 'shape:Porto' })
+  expect(donos(desligada)).toEqual(['Farol'])
+  expect(desligada.sessoesDosMapas).toEqual(duas.sessoesDosMapas)
 })
 
 it('sai da lista o que está no mapa: o token, o lugar inteiro, o item no chão, na mochila e a ficha de jogador', () => {

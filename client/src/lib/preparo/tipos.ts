@@ -132,8 +132,8 @@ export const INDICE_DO_PREPARO = objeto({
   sessoesDosMapas: opcional(lista(objeto({ chave: texto(), sessaoId: texto() }))),
   /**
    * O MAPA DE CADA MOLDURA (24/12/2026, `lib/preparo/mapaDaMoldura.ts`): qual
-   * mapa nasceu de qual moldura de qual quadro, e os verbetes dela que o mestre
-   * ainda quer pôr nele. Ausente = nenhum. Campo opcional novo: o formato fica.
+   * mapa, ou qual cena dele, é de qual moldura de qual quadro, e os verbetes
+   * dela que o mestre ainda quer pôr nele. Ausente = nenhum. Campo opcional novo: o formato fica.
    */
   mapasDasMolduras: opcional(
     lista(
@@ -142,7 +142,7 @@ export const INDICE_DO_PREPARO = objeto({
         quadroId: texto(),
         /** O id da forma no tldraw (`shape:…`). */
         molduraId: texto(),
-        /** O nome da moldura quando o mapa nasceu: diz de onde ele veio, mesmo sem ela. */
+        /** O nome da moldura quando o mapa nasceu, ou foi ligado a ela: diz de onde ele veio, mesmo sem ela. */
         moldura: texto(),
         /** Os verbetes da lista "Para posicionar". */
         itens: lista(texto()),
@@ -150,6 +150,8 @@ export const INDICE_DO_PREPARO = objeto({
         foraDaLista: opcional(lista(texto())),
         /** A imagem da moldura que virou o fundo do mapa: a miniatura a mostra. */
         fundo: opcional(texto()),
+        /** A cena do mapa (28/12/2026): `''` = a que mora no map.json da raiz. Ausente = o elo de antes das cenas, que vale no mapa inteiro. */
+        sceneId: opcional(texto()),
       }),
     ),
   ),

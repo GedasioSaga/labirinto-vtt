@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { IconeDoLivro } from '../../components/livro/icones'
 import { comEstaPrimeiro, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import { mapaDaMoldura, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
+import { mapaDaMoldura, mapaDaMolduraNaCena, type MapaDaMoldura, type OndeNoMapa } from '../../lib/preparo/mapaDaMoldura'
 import { dadosDaSessao } from '../../lib/preparo/sessoes'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { useToastStore } from '../../stores/toastStore'
@@ -36,7 +36,7 @@ interface Linha {
   /** O nome da moldura em que esta está; `null` = direto no quadro. */
   readonly dentroDe: string | null
   readonly cartoes: readonly Verbete[]
-  /** O mapa que nasceu desta moldura. */
+  /** O mapa desta moldura: o que nasceu dela, ou o que o mestre ligou a ela. */
   readonly mapa: MapaDaMoldura | undefined
   readonly esteMapa: boolean
   /** Esta é a do mapa aberto, ou está dentro dela. */
@@ -64,10 +64,11 @@ function verbetesDosCartoes(leitura: LeituraDoQuadro, verbetes: ReadonlyMap<stri
   return porMoldura
 }
 
-function linhasDoQuadro(quadroId: string, leitura: LeituraDoQuadro, verbetes: ReadonlyMap<string, Verbete>, mapas: readonly MapaDaMoldura[], chaveDoMapa: string | null): readonly Linha[] {
+function linhasDoQuadro(quadroId: string, leitura: LeituraDoQuadro, verbetes: ReadonlyMap<string, Verbete>, mapas: readonly MapaDaMoldura[], onde: OndeNoMapa | null): readonly Linha[] {
   const cartoes = verbetesDosCartoes(leitura, verbetes)
   const nomes = new Map(leitura.molduras.map(({ formaId, nome }) => [formaId, nomeDaMoldura(nome)]))
-  const deste = chaveDoMapa === null ? undefined : mapas.find((um) => um.quadroId === quadroId && um.chave === chaveDoMapa)
+  const doQuadro = mapas.filter((um) => um.quadroId === quadroId)
+  const deste = onde === null ? undefined : mapaDaMolduraNaCena(doQuadro, onde)
   const { molduras, daqui } = comEstaPrimeiro(leitura.molduras, deste?.molduraId ?? null)
   const linhas = molduras.map(
     ({ formaId, nome, dentroDe }): Linha => ({
@@ -87,12 +88,12 @@ function linhasDoQuadro(quadroId: string, leitura: LeituraDoQuadro, verbetes: Re
   return [...linhas, { id: FORA, nome: 'Fora das molduras', alvo: primeiro?.formaId ?? null, dentroDe: null, cartoes: soltos, mapa: undefined, esteMapa: false, daqui: false }]
 }
 
-/** O mapa que nasceu da moldura; apagado, a linha diz, e o botão não leva a lugar nenhum. */
-function IrAoMapa({ chave, nome, aoAbrirNaMesa }: { chave: string; nome: string; aoAbrirNaMesa: AbrirNaMesa }) {
-  const link = useEstadoDoLink({ tipo: 'cena', chave, sceneId: '' })
+/** O mapa da moldura, na cena dela; apagado, a linha diz, e o botão não leva a lugar nenhum. */
+function IrAoMapa({ mapa: { chave, sceneId = '' }, nome, aoAbrirNaMesa }: { mapa: MapaDaMoldura; nome: string; aoAbrirNaMesa: AbrirNaMesa }) {
+  const link = useEstadoDoLink({ tipo: 'cena', chave, sceneId })
   return (
     <>
-      <button type="button" className="gr-bt gr-bt--latao gr-bt--p" aria-label={`Ir ao mapa: ${nome}`} disabled={link.t !== 'ok'} onClick={() => void aoAbrirNaMesa({ chave, sceneId: '' })}>
+      <button type="button" className="gr-bt gr-bt--latao gr-bt--p" aria-label={`Ir ao mapa: ${nome}`} disabled={link.t !== 'ok'} onClick={() => void aoAbrirNaMesa({ chave, sceneId })}>
         Ir ao mapa
       </button>
       {link.t === 'quebrado' && <span className="pr-no-quadro__motivo">{link.aviso}</span>}
@@ -119,7 +120,7 @@ function ConteudoDaLinha({ linha, quadroId, sessao, campanhaId, aoAbrirNaMesa }:
         <button type="button" className="gr-bt gr-bt--p gr-bt--fantasma" aria-label={`Ver no quadro: ${nome}`} onClick={() => abrir({ quadroId, formaId: linha.alvo })}>
           Ver no quadro
         </button>
-        {mapa !== undefined && !esteMapa && <IrAoMapa chave={mapa.chave} nome={nome} aoAbrirNaMesa={aoAbrirNaMesa} />}
+        {mapa !== undefined && !esteMapa && <IrAoMapa mapa={mapa} nome={nome} aoAbrirNaMesa={aoAbrirNaMesa} />}
       </div>
       {cartoes.length === 0 ? (
         <p className="pr-quieto">Nenhum cartão nesta moldura.</p>
@@ -139,14 +140,15 @@ interface MoldurasDaSessaoProps {
   sessao: Verbete
   /** A mesma do "Revelar hoje" da página. */
   campanhaId: string | null
-  chaveDoMapa: string | null
+  /** O mapa aberto e a cena que está na tela: a moldura dela vem primeiro. */
+  onde: OndeNoMapa | null
   /** Há texto escrito em cima: ele vem primeiro, e aqui tudo começa fechado. */
   comTexto: boolean
   aVista: boolean
   aoAbrirNaMesa: AbrirNaMesa
 }
 
-export function MoldurasDaSessao({ sessao, campanhaId, chaveDoMapa, comTexto, aVista, aoAbrirNaMesa }: MoldurasDaSessaoProps) {
+export function MoldurasDaSessao({ sessao, campanhaId, onde, comTexto, aVista, aoAbrirNaMesa }: MoldurasDaSessaoProps) {
   const ids = useId()
   const lista = useQuadros((estado) => estado.lista)
   const verbetes = usePreludio((estado) => estado.verbetes)
@@ -156,7 +158,7 @@ export function MoldurasDaSessao({ sessao, campanhaId, chaveDoMapa, comTexto, aV
   const quadro = quadroDaSessao(lista, sessao.id)
   const quadroId = quadro?.id
   const leitura = quadro?.leitura ?? null
-  const linhas = useMemo(() => (quadroId === undefined || leitura === null ? [] : linhasDoQuadro(quadroId, leitura, verbetes, mapas, chaveDoMapa)), [quadroId, leitura, verbetes, mapas, chaveDoMapa])
+  const linhas = useMemo(() => (quadroId === undefined || leitura === null ? [] : linhasDoQuadro(quadroId, leitura, verbetes, mapas, onde)), [quadroId, leitura, verbetes, mapas, onde])
 
   // A lista de quadros só se lê com o Prelúdio aberto: aqui, quem a pede é a aba.
   useEffect(() => {

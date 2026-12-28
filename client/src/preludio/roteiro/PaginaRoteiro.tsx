@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useMemo, useState } from 'react'
 import { TituloDaPagina } from '../../components/livro/FolhaDoLivro'
 import { formaDe } from '../../lib/preparo/enciclopedia'
 import { fluxoDaSessao } from '../../lib/preparo/fluxo'
+import type { OndeNoMapa } from '../../lib/preparo/mapaDaMoldura'
 import { comAsMarcadas, sessaoDoMapa } from '../../lib/preparo/sessaoDoMapa'
 import { paginasDaSessao, sessoesEmOrdem, type AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { Campanha, LigaCena, Verbete } from '../../lib/preparo/tipos'
@@ -13,7 +14,7 @@ import { usePreludio } from '../estado/preludio'
 import { CaminhoDoGrupo } from '../fluxo/CaminhoDoGrupo'
 import { abrirOPreludio, type FocoNoPreludio } from '../janela/portaDaJanela'
 import { abrirFichaNaCena } from '../mesa/irParaAMesa'
-import { useCatalogoDaMesa, useChaveDoMapaNaMemoria, useEstadoDoLink } from '../mesa/catalogo'
+import { useCatalogoDaMesa, useEstadoDoLink, useOndeNaMemoria } from '../mesa/catalogo'
 import { useRaizDaMidia } from '../midia'
 import { useCampanhaDaRevelacao } from '../revelar/Revelar'
 import { OQueAconteceu } from '../sessoes/OQueAconteceu'
@@ -146,8 +147,8 @@ interface SessaoNoLivroProps {
   campanhaDoMapa: string | null
   /** A sessão marcada com "Jogar esta sessão" no Prelúdio (P2); `null` = nenhuma. */
   emJogo: string | null
-  /** O mapa aberto: a escolha fica guardada com ele. `null` = o mapa não tem pasta no disco, e a escolha vale só enquanto está aberto. */
-  chaveDoMapa: string | null
+  /** O mapa aberto, e a cena que está na tela: a escolha fica guardada com o mapa. `null` = o mapa não tem pasta no disco, e a escolha vale só enquanto está aberto. */
+  onde: OndeNoMapa | null
   /** A sessão guardada com este mapa; `null` = nenhuma ainda. */
   gravada: string | null
   /** A página está na tela (o Livro a mantém montada fechada): ao aparecer, o quadro se relê; ao sair, a linha pela metade entra na lista. */
@@ -155,7 +156,7 @@ interface SessaoNoLivroProps {
   aoAbrirNaMesa: AbrirNaMesa
 }
 
-function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo, chaveDoMapa, gravada, aVista, aoAbrirNaMesa }: SessaoNoLivroProps) {
+function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo, onde, gravada, aVista, aoAbrirNaMesa }: SessaoNoLivroProps) {
   const verbetes = usePreludio((estado) => estado.verbetes)
   const raiz = useRaizDaMidia()
   const tituloDoRevelar = useId()
@@ -201,7 +202,7 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
 
   return (
     <div className="pr-roteiro">
-      <EscolhaDaSessaoDoMapa sessoes={sessoes} sessao={sessao} porque={porque} sumiu={sumiu} emJogo={emJogo} chaveDoMapa={chaveDoMapa} rotuloDe={rotuloDe} aoEscolher={setEscolhida} />
+      <EscolhaDaSessaoDoMapa sessoes={sessoes} sessao={sessao} porque={porque} sumiu={sumiu} emJogo={emJogo} chaveDoMapa={onde?.chave ?? null} rotuloDe={rotuloDe} aoEscolher={setEscolhida} />
       <AbrirOPreludio foco={{ verbeteId: sessao.id, aba: 'quadro' }} aoAbrirNaMesa={aoAbrirNaMesa} />
 
       {fluxoDaSessao(sessao).caixas.length > 0 && <FluxoNoLivro sessao={sessao} campanhaId={campanhaId} aoAbrirNaMesa={aoAbrirNaMesa} />}
@@ -231,7 +232,7 @@ function SessaoNoLivro({ sessoes, campanhas, comCampanha, campanhaDoMapa, emJogo
           </div>
         </section>
       )}
-      <MoldurasDaSessao key={`quadro ${sessao.id}`} sessao={sessao} campanhaId={campanhaId} chaveDoMapa={chaveDoMapa} comTexto={!vazio} aVista={aVista} aoAbrirNaMesa={aoAbrirNaMesa} />
+      <MoldurasDaSessao key={`quadro ${sessao.id}`} sessao={sessao} campanhaId={campanhaId} onde={onde} comTexto={!vazio} aVista={aVista} aoAbrirNaMesa={aoAbrirNaMesa} />
     </div>
   )
 }
@@ -241,7 +242,8 @@ export const PaginaRoteiro = memo(function PaginaRoteiro({ aoAbrirNaMesa }: Pagi
   const verbetes = usePreludio((estado) => estado.verbetes)
   const campanhas = usePreludio((estado) => estado.campanhas)
   const emJogo = usePreludio((estado) => estado.emJogo)
-  const chaveDoMapa = useChaveDoMapaNaMemoria()
+  const onde = useOndeNaMemoria()
+  const chaveDoMapa = onde?.chave ?? null
   const gravada = usePreludio((estado) => (chaveDoMapa === null ? null : (estado.sessoesDosMapas.get(chaveDoMapa) ?? null)))
   const pastaId = useAdventureStore((estado) => estado.pasta?.pastaId ?? null)
   const aberta = useLivroDoMestreStore((estado) => estado.pagina === 'roteiro' && !estado.recolhido)
@@ -293,7 +295,7 @@ export const PaginaRoteiro = memo(function PaginaRoteiro({ aoAbrirNaMesa }: Pagi
             comCampanha={campanha === undefined && campanhas.length > 1}
             campanhaDoMapa={campanha?.id ?? null}
             emJogo={emJogo}
-            chaveDoMapa={chaveDoMapa}
+            onde={onde}
             gravada={gravada}
             aVista={aberta}
             aoAbrirNaMesa={aoAbrirNaMesa}

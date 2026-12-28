@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useEditor, useValue, type Editor, type TLComponents, type TLFrameShape, type TLShapeId } from 'tldraw'
 import { mapaDaMoldura, novosNaLista, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import type { Quadro } from '../../lib/preparo/tipos'
+import { mudarListaDaMoldura } from '../estado/mapasDasMolduras'
 import { usePreludio } from '../estado/preludio'
 import { useEstadoDoLink } from '../mesa/catalogo'
 import { abrirNaMesaPeloPreludio } from '../mesa/ponte'
@@ -199,9 +200,9 @@ function Selo({ molduraId, registro, escolhida, contexto }: SeloProps) {
     const moldura = editor.getShape(molduraId)
     // O cartão que entrou na moldura depois do mapa também vai para a lista dele.
     const mais = ehMoldura(moldura) ? novosNaLista(registro, verbetesDaMoldura(editor, moldura, usePreludio.getState().verbetes).itens) : []
-    const motivo = mais.length === 0 ? null : await usePreludio.getState().mudarListaDoMapa(registro.chave, { mais })
+    const motivo = mais.length === 0 ? null : await mudarListaDaMoldura(registro, { mais })
     if (motivo !== null) contexto.avisar(motivo, true)
-    await abrirNaMesaPeloPreludio({ chave: registro.chave, sceneId: '' })
+    await abrirNaMesaPeloPreludio({ chave: registro.chave, sceneId: registro.sceneId ?? '' })
   }
 
   const tela = contexto.tela.current
@@ -247,7 +248,7 @@ interface MapaDaquiFeitoProps {
 }
 
 function MapaDaquiFeito({ registro, curto, fazendo, podeRefazer, aoAbrir, aoRefazer }: MapaDaquiFeitoProps) {
-  const link = useEstadoDoLink({ tipo: 'cena', chave: registro.chave, sceneId: '' })
+  const link = useEstadoDoLink({ tipo: 'cena', chave: registro.chave, sceneId: registro.sceneId ?? '' })
   if (link.t === 'quebrado') {
     if (curto) return null
     return (
@@ -264,7 +265,7 @@ function MapaDaquiFeito({ registro, curto, fazendo, podeRefazer, aoAbrir, aoRefa
   const nome = link.t === 'ok' ? link.nome : registro.moldura
   return (
     <button type="button" className="pr-moldura__selo" aria-label={`Abrir o mapa ${nome} na mesa`} title={curto ? `${nome}: abrir na mesa` : undefined} onClick={aoAbrir}>
-      <MiniaturaDoMapa chave={registro.chave} fundo={registro.fundo} />
+      <MiniaturaDoMapa chave={registro.chave} sceneId={registro.sceneId ?? ''} fundo={registro.fundo} />
       {!curto && (
         <span className="pr-moldura__texto">
           <span className="pr-moldura__nome">{nome}</span>

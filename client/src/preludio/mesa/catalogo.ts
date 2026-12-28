@@ -6,6 +6,7 @@ import { ADVENTURE_FILE, parseAdventure, type SceneEntry } from '../../lib/adven
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from '../../lib/foraDoApp'
 import { defaultMapsDir, listSavedMaps, loadMapFromDisk } from '../../lib/mapFileIO'
 import { lerIndiceDasPastas, lerRpgDaPasta } from '../../lib/pastasDeMapas'
+import type { OndeNoMapa } from '../../lib/preparo/mapaDaMoldura'
 import type { AlvoNaMesa } from '../../lib/preparo/sessoes'
 import type { LigaCena } from '../../lib/preparo/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -305,6 +306,14 @@ export function useChaveDoMapaNaMemoria(): string | null {
   const dir = useAdventureStore((estado) => estado.dir)
   const id = useMapStore((estado) => estado.map.id)
   return chaveNaMemoria(pastaDoMapa, solto, dir, id)
+}
+
+/** O mapa aberto e a cena que está na tela, também sem refazer a tela a cada pino mexido. */
+export function useOndeNaMemoria(): OndeNoMapa | null {
+  const chave = useChaveDoMapaNaMemoria()
+  const cena = useAdventureStore((estado) => (estado.adventure === null ? null : estado.activeSceneId))
+  const raiz = useAdventureStore((estado) => estado.adventure?.scenes.find((uma) => ehArquivoDaRaiz(uma.file))?.id ?? null)
+  return useMemo(() => (chave === null ? null : { chave, cena, raiz }), [chave, cena, raiz])
 }
 
 /** O mapa aberto, acompanhando as lojas: apagar uma cena ou um pino no editor já muda o link. */

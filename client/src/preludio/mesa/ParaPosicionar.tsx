@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { ROTULO_DO_TIPO } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import { estaPosto, jaNoMapa, molduraNoQuadro } from '../../lib/preparo/mapaDaMoldura'
+import { estaPosto, jaNoMapa, mapaDaMolduraNaCena, molduraNoQuadro } from '../../lib/preparo/mapaDaMoldura'
 import { lerQuadro } from '../../lib/preparo/quadros'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { soONome } from '../../regras/reveladoNoPino'
@@ -10,15 +10,18 @@ import { ehDoVerbete, terminarColocacao, useColocacaoDoPreludio } from '../../st
 import { useMapStore } from '../../stores/mapStore'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
 import { useToastStore } from '../../stores/toastStore'
+import { mudarListaDaMoldura } from '../estado/mapasDasMolduras'
 import { usePreludio } from '../estado/preludio'
 import { porVerbeteNaMesa } from '../janela/porNaMesa'
 import { COMO_DO_TIPO, type ComoVaiAoMapa } from '../janela/protocolo'
+import { useOndeNaMemoria } from './catalogo'
 import { ligarReveladoNaMesa } from './reveladoNaMesa'
 import './paraPosicionar.css'
 
 /**
  * A LISTA "PARA POSICIONAR" (24/12/2026, plano P6): o que veio da moldura com
- * este mapa e ainda não está nele. Nada se põe sozinho: "Pôr" deixa a coisa na
+ * este mapa e ainda não está nele. A moldura ligada a uma cena só mostra a lista
+ * nela; "já está nele" conta todas as cenas. Nada se põe sozinho: "Pôr" deixa a coisa na
  * mão do mestre, e o clique dele diz onde, pelo mesmo caminho do "Pôr no mapa"
  * do Prelúdio. O oculto entra sem nome para os jogadores, sem perguntar.
  *
@@ -62,9 +65,9 @@ function useMolduraApagada(quadroId: string | undefined, molduraId: string | und
 }
 
 export function ParaPosicionar({ chave }: { chave: string }) {
-  const registro = usePreludio((estado) => estado.mapasDasMolduras.find((um) => um.chave === chave))
+  const onde = useOndeNaMemoria()
+  const registro = usePreludio((estado) => (onde?.chave === chave ? mapaDaMolduraNaCena(estado.mapasDasMolduras, onde) : undefined))
   const verbetes = usePreludio((estado) => estado.verbetes)
-  const mudarLista = usePreludio((estado) => estado.mudarListaDoMapa)
   const mesa = usePreludioNaMesa((estado) => estado.mesa)
   const pendente = useColocacaoDoPreludio((estado) => estado.pendente)
   const map = useMapStore((estado) => estado.map)
@@ -127,7 +130,7 @@ export function ParaPosicionar({ chave }: { chave: string }) {
   }
 
   const tirar = async (id: string) => {
-    const motivo = await mudarLista(chave, { tirar: id })
+    const motivo = await mudarListaDaMoldura(registro, { tirar: id })
     if (motivo !== null) useToastStore.getState().push('error', motivo)
   }
 

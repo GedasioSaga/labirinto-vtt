@@ -6,7 +6,7 @@ import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import { comRevelacoes, reveladoVazio, type MudancaDeRevelacao } from '../../lib/preparo/revelado'
 import { indiceComAsPastas } from '../../lib/preparo/pastasDeVerbetes'
 import { comSessaoDoMapa, sessoesDosMapasDe, type SessoesDosMapas } from '../../lib/preparo/sessaoDoMapa'
-import { comAListaMudada, comMapaDaMoldura, mapasDasMoldurasDe, type MapaDaMoldura, type MudancaNaLista } from '../../lib/preparo/mapaDaMoldura'
+import { mapasDasMoldurasDe, type MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import { comEvento, semEvento, tempoVazio } from '../../lib/preparo/sessoes'
 import { ARQUIVO_DO_INDICE, type Campanha, type Evento, type IndiceDoPreparo, type PastaDeVerbetes, type Revelado, type Tempo, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { registrarSalvarAoFechar } from '../aoFechar'
@@ -179,9 +179,6 @@ interface EstadoDoPreludio {
    * o motivo quando não gravou.
    */
   ligarSessaoAoMapa: (chave: string, sessaoId: string | null) => Promise<string | null>
-  /** O mapa que nasceu de uma moldura, ligado também à sessão dela. Devolve o motivo quando não gravou, como as duas abaixo. */
-  guardarMapaDaMoldura: (novo: MapaDaMoldura, sessaoId: string | null) => Promise<string | null>
-  mudarListaDoMapa: (chave: string, mudanca: MudancaNaLista) => Promise<string | null>
   /**
    * PASTAS DE VERBETES (E3): troca a lista na memória na hora e grava o índice
    * pelo salvar automático (o mesmo rodapé e o mesmo "Tentar de novo" dos
@@ -380,7 +377,7 @@ async function indiceParaMudar(): Promise<IndiceDoPreparo> {
 }
 
 /** Muda o índice relido do disco, grava na hora e avisa a outra janela. `mudar` devolve o índice novo, ou o motivo de não mudar. Devolve o motivo quando não gravou. */
-async function mudarOIndice(oQue: string, mudar: (indice: IndiceDoPreparo) => IndiceDoPreparo | string): Promise<string | null> {
+export async function mudarOIndice(oQue: string, mudar: (indice: IndiceDoPreparo) => IndiceDoPreparo | string): Promise<string | null> {
   if (usePreludio.getState().carga.t !== 'pronta') return 'O Prelúdio ainda está abrindo.'
   if (travas.size > 0) return 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
   try {
@@ -933,14 +930,6 @@ export const usePreludio = create<EstadoDoPreludio>()((set, get) => ({
 
   ligarSessaoAoMapa(chave, sessaoId) {
     return mudarOIndice('a sessão deste mapa', (indice) => comSessaoDoMapa(indice, chave, sessaoId))
-  },
-
-  guardarMapaDaMoldura(novo, sessaoId) {
-    return mudarOIndice('o mapa desta moldura', (indice) => comMapaDaMoldura(indice, novo, sessaoId))
-  },
-
-  mudarListaDoMapa(chave, mudanca) {
-    return mudarOIndice('a lista deste mapa', (indice) => comAListaMudada(indice, chave, mudanca))
   },
 
   mudarPastas(pastas) {

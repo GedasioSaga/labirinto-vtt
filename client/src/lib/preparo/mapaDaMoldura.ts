@@ -6,8 +6,10 @@ import type { IndiceDoPreparo, Quadro, Verbete } from './tipos'
 
 /**
  * A MOLDURA VIRA MAPA (24/12/2026, plano P6): a sessão nasce num quadro grande,
- * em molduras, e cada moldura vira um mapa quando o mestre pede. O elo mora no
- * índice do Prelúdio, e não na forma do tldraw nem no arquivo do mapa:
+ * em molduras, e cada moldura vira um mapa quando o mestre pede, ou usa um que
+ * ele já tem (28/12/2026): aí o elo guarda também a cena, e duas molduras podem
+ * usar cenas diferentes do mesmo mapa. O elo mora no índice do Prelúdio, e não
+ * na forma do tldraw nem no arquivo do mapa:
  * - a moldura copiada nasce sem mapa, e o Ctrl+Z de apagar devolve o elo;
  * - a lista "Para posicionar" diz de verbetes que os jogadores ainda não
  *   conhecem: fora do mapa, ela não vai a jogador, à imagem exportada nem à
@@ -19,15 +21,60 @@ export function mapasDasMoldurasDe(indice: IndiceDoPreparo | null): readonly Map
   return indice?.mapasDasMolduras ?? []
 }
 
-export function mapaDaMoldura(registros: readonly MapaDaMoldura[], quadroId: string, molduraId: string): MapaDaMoldura | undefined {
-  return registros.find((um) => um.quadroId === quadroId && um.molduraId === molduraId)
+/** Uma moldura entre todas: o id dela só é único dentro do quadro. */
+export type QualMoldura = Pick<MapaDaMoldura, 'quadroId' | 'molduraId'>
+
+export function mesmaMoldura(a: QualMoldura, b: QualMoldura): boolean {
+  return a.quadroId === b.quadroId && a.molduraId === b.molduraId
 }
 
-/** O índice com o mapa desta moldura: um por moldura (o mapa apagado dá lugar ao novo), ligado também à sessão dela. */
-export function comMapaDaMoldura(indice: IndiceDoPreparo, novo: MapaDaMoldura, sessaoId: string | null): IndiceDoPreparo {
-  const outros = mapasDasMoldurasDe(indice).filter((um) => um.chave !== novo.chave && !(um.quadroId === novo.quadroId && um.molduraId === novo.molduraId))
+export function mapaDaMoldura(registros: readonly MapaDaMoldura[], quadroId: string, molduraId: string): MapaDaMoldura | undefined {
+  return registros.find((um) => mesmaMoldura(um, { quadroId, molduraId }))
+}
+
+/**
+ * São a mesma cena do mesmo mapa? `''` (ou nada) e o id da cena que mora no
+ * map.json da raiz apontam para a mesma: o mapa solto que ganha cenas dá a ela
+ * um id. `raiz` = esse id; `null` = o mapa não tem cenas, ou não se sabe.
+ */
+export function mesmaCena(a: string | null | undefined, b: string | null | undefined, raiz: string | null): boolean {
+  return (a || raiz || '') === (b || raiz || '')
+}
+
+/** A outra moldura que já usa esta cena; `undefined` = a cena está livre, ou já é desta. */
+export function donoDaCena(registros: readonly MapaDaMoldura[], chave: string, sceneId: string, raiz: string | null, fora: QualMoldura): MapaDaMoldura | undefined {
+  return registros.find((um) => um.chave === chave && mesmaCena(um.sceneId, sceneId, raiz) && !mesmaMoldura(um, fora))
+}
+
+/** O mapa aberto na mesa, com a cena que está na tela. */
+export interface OndeNoMapa {
+  readonly chave: string
+  /** `null` = o mapa sem cenas. */
+  readonly cena: string | null
+  /** O id da cena que mora no map.json da raiz; `null` = não há. */
+  readonly raiz: string | null
+}
+
+/** A moldura da cena aberta: a que é dela, senão a do elo de antes das cenas, que vale no mapa inteiro. */
+export function mapaDaMolduraNaCena(registros: readonly MapaDaMoldura[], { chave, cena, raiz }: OndeNoMapa): MapaDaMoldura | undefined {
+  const doMapa = registros.filter((um) => um.chave === chave)
+  return doMapa.find((um) => um.sceneId !== undefined && mesmaCena(um.sceneId, cena, raiz)) ?? doMapa.find((um) => um.sceneId === undefined)
+}
+
+/**
+ * O índice com o mapa desta moldura, ligado também à sessão dela: um mapa por
+ * moldura (o apagado dá lugar ao novo) e uma moldura por cena (a que usava esta
+ * cena fica sem mapa; quem pergunta antes é a tela).
+ */
+export function comMapaDaMoldura(indice: IndiceDoPreparo, novo: MapaDaMoldura, sessaoId: string | null, raiz: string | null = null): IndiceDoPreparo {
+  const outros = mapasDasMoldurasDe(indice).filter((um) => !mesmaMoldura(um, novo) && !(um.chave === novo.chave && mesmaCena(um.sceneId, novo.sceneId, raiz)))
   const comMapa = { ...indice, mapasDasMolduras: [...outros, novo] }
   return sessaoId === null ? comMapa : comSessaoDoMapa(comMapa, novo.chave, sessaoId)
+}
+
+/** O índice com esta moldura sem mapa. O mapa e a sessão dele ficam como estão. */
+export function semMapaDaMoldura(indice: IndiceDoPreparo, qual: QualMoldura): IndiceDoPreparo {
+  return { ...indice, mapasDasMolduras: mapasDasMoldurasDe(indice).filter((um) => !mesmaMoldura(um, qual)) }
 }
 
 /** `mais`: cartões que entraram na moldura depois do mapa. `tirar`: o mestre não quer este no mapa. */
@@ -38,13 +85,13 @@ export function novosNaLista({ itens, foraDaLista = [] }: MapaDaMoldura, daMoldu
   return daMoldura.filter((id) => !itens.includes(id) && !foraDaLista.includes(id))
 }
 
-/** O índice com a lista deste mapa mudada. */
-export function comAListaMudada(indice: IndiceDoPreparo, chave: string, mudanca: MudancaNaLista): IndiceDoPreparo {
+/** O índice com a lista "Para posicionar" desta moldura mudada. */
+export function comAListaMudada(indice: IndiceDoPreparo, qual: QualMoldura, mudanca: MudancaNaLista): IndiceDoPreparo {
   const mudada = (um: MapaDaMoldura): MapaDaMoldura =>
     'tirar' in mudanca
       ? { ...um, itens: um.itens.filter((id) => id !== mudanca.tirar), foraDaLista: [...(um.foraDaLista ?? []), mudanca.tirar] }
       : { ...um, itens: [...um.itens, ...novosNaLista(um, mudanca.mais)] }
-  return { ...indice, mapasDasMolduras: mapasDasMoldurasDe(indice).map((um) => (um.chave === chave ? mudada(um) : um)) }
+  return { ...indice, mapasDasMolduras: mapasDasMoldurasDe(indice).map((um) => (mesmaMoldura(um, qual) ? mudada(um) : um)) }
 }
 
 // ─── O que ainda falta pôr ───────────────────────────────────────────────────

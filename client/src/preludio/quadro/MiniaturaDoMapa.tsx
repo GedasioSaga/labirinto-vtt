@@ -1,32 +1,39 @@
 import { useEffect, useState } from 'react'
+import { convertFileSrc } from '@tauri-apps/api/core'
+import { temPonteDoApp } from '../../lib/foraDoApp'
 import { loadMapFromDisk } from '../../lib/mapFileIO'
 import type { FloorPiece, MapData } from '../../types/map'
-import { useCatalogoDaMesa } from '../mesa/catalogo'
+import { cenaDoLink, useCatalogoDaMesa } from '../mesa/catalogo'
 import { urlDaMidia, useRaizDaMidia } from '../midia'
 
 /**
- * A miniatura do mapa que nasceu de uma moldura: a planta em traço (salas, chão
- * e paredes), com a imagem de fundo que veio da própria moldura. É o que basta
- * para reconhecer o mapa no quadro; o desenho de verdade é o do editor. Decorativa.
+ * A miniatura do mapa de uma moldura, na cena dela: a planta em traço (salas,
+ * chão e paredes), com a imagem de fundo que veio da própria moldura, ou a que o
+ * mapa já tinha. É o que basta para reconhecer o mapa no quadro; o desenho de
+ * verdade é o do editor. Decorativa.
  */
 
 const LADO = 100
 const LINHAS_DA_GRADE = 4
 
-type Tracos = Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | 'regions' | 'walls'>
+type Tracos = Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | 'regions' | 'walls' | 'background'>
 
-/** As últimas plantas lidas, por mapa: voltar ao quadro não relê o disco para desenhar o mesmo. */
+/** As últimas plantas lidas, por cena de cada mapa: voltar ao quadro não relê o disco para desenhar o mesmo. */
 const lidos = new Map<string, Tracos>()
 
-function useTracos(chave: string): Tracos | null {
-  const caminho = useCatalogoDaMesa(({ mapas }) => (mapas?.t === 'lido' ? (mapas.valor.get(chave)?.caminho ?? null) : null))
-  const [tracos, setTracos] = useState<Tracos | null>(() => lidos.get(chave) ?? null)
+function useTracos(chave: string, sceneId: string): Tracos | null {
+  const caminho = useCatalogoDaMesa(({ mapas }) => {
+    const mapa = mapas?.t === 'lido' ? mapas.valor.get(chave) : undefined
+    return mapa === undefined ? null : (cenaDoLink(mapa.cenas, sceneId)?.arquivo ?? mapa.caminho)
+  })
+  const daCena = `${chave}\n${sceneId}`
+  const [tracos, setTracos] = useState<Tracos | null>(() => lidos.get(daCena) ?? null)
   useEffect(() => {
     if (caminho === null) return
     let vivo = true
     loadMapFromDisk(caminho).then(
       (mapa) => {
-        lidos.set(chave, mapa)
+        lidos.set(daCena, mapa)
         if (vivo) setTracos(mapa)
       },
       // Sem a planta fica o papel em branco: quem diz que o mapa não abre é o selo.
@@ -35,8 +42,14 @@ function useTracos(chave: string): Tracos | null {
     return () => {
       vivo = false
     }
-  }, [caminho, chave])
+  }, [caminho, daCena])
   return tracos
+}
+
+/** O endereço da imagem de fundo que o próprio mapa tem; `null` = não tem, ou a página está fora do app. */
+function urlDoFundo(tracos: Tracos | null): string | null {
+  if (tracos === null || tracos.background.type !== 'image' || tracos.background.src === '' || !temPonteDoApp()) return null
+  return convertFileSrc(tracos.background.src)
 }
 
 function Chao({ peca }: { peca: FloorPiece }) {
@@ -56,16 +69,22 @@ function grade(largura: number, altura: number): string {
   return [...deitadas, ...emPe].join('')
 }
 
-export function MiniaturaDoMapa({ chave, fundo }: { chave: string; fundo: string | undefined }) {
-  const tracos = useTracos(chave)
+export function MiniaturaDoMapa({ chave, sceneId, fundo }: { chave: string; sceneId: string; fundo: string | undefined }) {
+  const tracos = useTracos(chave, sceneId)
   const raiz = useRaizDaMidia()
-  const imagem = raiz === null ? null : urlDaMidia(raiz, fundo)
+  /** O fundo do mapa que não abriu (o arquivo saiu do lugar, ou o app não o alcança): fica a planta. */
+  const [semImagem, setSemImagem] = useState<string | null>(null)
+  const daMoldura = raiz === null ? null : urlDaMidia(raiz, fundo)
+  const doMapa = daMoldura === null ? urlDoFundo(tracos) : null
+  const proprio = doMapa === semImagem ? null : doMapa
   const largura = tracos === null ? LADO * 1.5 : tracos.width * tracos.grid
   const altura = tracos === null ? LADO : tracos.height * tracos.grid
-  const emBranco = imagem === null && tracos !== null && tracos.floor.length + tracos.regions.length + tracos.walls.length === 0
+  const emBranco = daMoldura === null && proprio === null && tracos !== null && tracos.floor.length + tracos.regions.length + tracos.walls.length === 0
   return (
     <svg className="pr-mapa-mini" viewBox={`0 0 ${largura} ${altura}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      {imagem !== null && <image href={imagem} width={largura} height={altura} preserveAspectRatio="none" />}
+      {daMoldura !== null && <image href={daMoldura} width={largura} height={altura} preserveAspectRatio="none" />}
+      {/* Sem medida: a imagem do mapa vale o tamanho do arquivo, como o editor a desenha. */}
+      {proprio !== null && <image href={proprio} onError={() => setSemImagem(proprio)} />}
       {emBranco && <path className="pr-mapa-mini__grade" d={grade(largura, altura)} />}
       <g className="pr-mapa-mini__chao">
         {tracos?.floor.map((peca) => (peca.op === 'add' ? <Chao key={peca.id} peca={peca} /> : null))}
