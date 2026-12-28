@@ -11,6 +11,7 @@ import {
   type VidaDaCena,
   FORCA_MAXIMA_DO_BALANCO,
   FORCA_MINIMA_DO_BALANCO,
+  LETRAS_DO_NOME_DA_RUA,
   type LugarDaGente,
   LUGARES_DA_GENTE,
   QUANTIDADE_MAXIMA_DA_AREA,
@@ -115,6 +116,9 @@ function lerArea(valor: unknown): AreaDeGente | null {
     }
     area.mancha = mancha
   }
+  // O nome da rua. Torto ou vazio sai sozinho (volta a "Rua"), e a área fica.
+  const nome = typeof valor.nome === 'string' ? valor.nome.trim().slice(0, LETRAS_DO_NOME_DA_RUA).trim() : ''
+  if (nome !== '') area.nome = nome
   return area
 }
 

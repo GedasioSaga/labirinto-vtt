@@ -9,6 +9,7 @@ import type { AcaoDaTecnica, BonusDaBatalha, SeloDoGolpe } from '../../../lib/ba
 import type { AlvoDeMod } from '../../../lib/batalha/selos'
 import type { AreaAMao, LimpezaAMao } from '../../../lib/batalha/mecanicasAMao'
 import type { MoverDoGolpe, ParteDoBonus } from '../../../lib/batalha/combate'
+import type { OQueOGolpeTem } from '../../../lib/batalha/anulaODano'
 import type { CategoriaDoTeste } from '../../../lib/batalha/mecanica/pecas'
 import type { FormaDoAlcance } from '../../../lib/batalha/alcance/forma'
 import type { PerguntaNaHora, RespostasDoPedido } from '../../../lib/batalha/perguntaNaHora'
@@ -196,6 +197,8 @@ export interface GolpeNaTela {
   tiposDoGolpe?: readonly TipoNaTira[]
   /** REQUISITOS G: o que a técnica soma nos acumuladores (o selo dourado "+1 Polaridade"). Ausente = nada. */
   somas?: readonly SomaNaTira[]
+  /** B27: os tipos do golpe pelo motor e as formas ligadas de quem usa, para a exceção do "Anula o dano" do alvo (`anulaNaMira`). Ausente = não sei. */
+  levaParaOAnula?: OQueOGolpeTem
 }
 
 /**

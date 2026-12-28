@@ -20,12 +20,12 @@ import type { ProximoCtrlZ } from '../regras/batalha/desfazerAUltima'
 /** O motor da batalha da cena aberta. */
 export type SistemaDaMesa = 'op' | 'dbt'
 
-/** Um recurso de atual e máximo (HP, SP, PV, Ki). */
+/** Um recurso de atual e máximo (HP, SP, Escudo, PV, Ki). */
 export interface RecursoNoEspelho {
   rotulo: string
   atual: number
   maximo: number
-  tom: 'vida' | 'energia' | 'neutro'
+  tom: 'vida' | 'energia' | 'escudo' | 'neutro'
 }
 
 /**
@@ -117,13 +117,23 @@ export interface GolpeNoEspelho {
    * são marcados à mão.
    */
   /** `pega` tem os 4 lados retos e, na linha com "Inclui diagonal" (`lado.diagonal`), também as 4 diagonais. */
-  area?: { pega: Readonly<Partial<Record<LadoDaMira, readonly string[]>>>; casa: string }
+  area?: {
+    pega: Readonly<Partial<Record<LadoDaMira, readonly string[]>>>
+    casa: string
+    /** O ataque de oportunidade: quem fugiu de perto. Marcado, o golpe o pega mesmo fora das casas acesas. Ausente = não é um. */
+    oportunidade?: string
+  }
   /**
    * L8e (o "Ficou da L8c" (b) do laboratório): o 2º golpe que salta com "quem usa escolhe". A mesa não tem a grade: a
    * principal conta, de cada ficha, para quem o salto pode ir dali (`opcoesDoSalto`, a conta do host). Ausente = o golpe
    * não salta com escolha (ou ninguém está na grade): o host salta para o mais perto, como antes.
    */
   salto?: SaltoNoEspelho
+  /**
+   * B27: o que o golpe faz de diferente em cada ficha (o id dela → o texto), pela regra da mira: "fora do alcance" ou
+   * "Intangível: chega 0". A área que vira não entra aqui: quem fica fora dela muda com o lado (`area.pega`). Ausente = nada.
+   */
+  notas?: Readonly<Record<string, string>>
 }
 
 /** L8e: o salto que a mesa pergunta: quantos no máximo e, de cada ficha, quem cabe (do mais perto ao mais longe, com as casas). */

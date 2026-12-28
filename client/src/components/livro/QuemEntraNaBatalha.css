@@ -8,6 +8,8 @@
 .gr-entra-todos__conta { margin-left: auto; font-size: var(--lb-font-size-sm); font-variant-numeric: tabular-nums; color: var(--lb-color-parchment-faint); }
 /* O Iniciar e o Cancelar ficam à vista enquanto o livro rola a lista. */
 .gr-entra-acoes { position: sticky; bottom: 0; z-index: 1; margin: 0 -12px -12px; padding: 10px 12px 12px; border-top: 1px solid var(--lb-color-stone-edge, rgba(255, 255, 255, 0.08)); border-radius: 0 0 8px 8px; background: var(--lb-color-stone-sunken); }
+/* B27: quem fica de fora, logo acima do Iniciar: à vista na hora de decidir, sem rolar a lista. */
+.gr-entra-acoes__fora { margin: 0 0 8px; color: var(--lb-color-parchment); overflow-wrap: anywhere; }
 .gr-entra-grupo { border: 0; margin: 0; padding: 0; min-width: 0; }
 .gr-entra-grupo__tit { margin: 0 0 8px; padding: 0; font-size: var(--lb-font-size-md); font-weight: 600; color: var(--lb-color-parchment); }
 .gr-entra-lista { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }

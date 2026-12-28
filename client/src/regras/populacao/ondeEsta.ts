@@ -160,7 +160,9 @@ function conhecidosSemCorpo(cidade: Cidade, cenas: readonly CenaComGente[]): Pes
     for (const { sceneId, map } of cenas) {
       for (const area of map.gente ?? []) {
         const destino = area.zona === zonaId ? destinoDaSala(map, area.sala) : null
-        if (destino !== null) return [{ ...quemE, onde: { sceneId, lugar: destino.tipo === 'rua' && area.mancha?.cercada !== true ? { tipo: 'rua' } : { tipo: 'sala', nome: nomeDoLugar(map, area.sala) }, destino } }]
+        if (destino === null) continue
+        const ruaSemNome = destino.tipo === 'rua' && area.mancha?.cercada !== true && area.nome === undefined
+        return [{ ...quemE, onde: { sceneId, lugar: ruaSemNome ? { tipo: 'rua' } : { tipo: 'sala', nome: nomeDoLugar(map, area.sala) }, destino } }]
       }
     }
     return [{ ...quemE, onde: null }]

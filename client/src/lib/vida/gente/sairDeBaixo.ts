@@ -31,14 +31,16 @@ function retaPassa(sala: SalaDaVida, de: Ponto, para: Ponto, corpo: number): boo
   return true
 }
 
-/** O que `f` faz para sair de baixo do que caiu nele na rua; `null` = nada em cima (ou não é rua). */
+/** O que `f` faz para sair de baixo do que caiu nele na rua; `null` = nada em cima nem encostado nele (ou não é rua). */
 export function saidaDeBaixo(map: MapData, sala: SalaDaVida, f: Ponto, corpo: number, folga: number): SaidaDeBaixo | null {
   const { rua } = sala
   // Quase todos chegam a uma ponta de onde estão: só quem não chega paga a procura.
   if (rua === undefined || rua.alcance.chega(f)) return null
   const emCima = paredesEmCimaDe(map, sala.piso, f)
-  if (emCima.length === 0) return null
-  const solta: SalaDaVida = { ...sala, rua: { ...rua, perto: (x0, y0, x1, y1) => rua.perto(x0, y0, x1, y1).filter((w) => !emCima.some((o) => mesmoTraco(w, o))) } }
+  // Já passou do contorno e ainda encosta nele: termina de sair, senão fica rente ao móvel para sempre, sem caminho.
+  const encostado = emCima.length === 0
+  if (encostado && rua.alcance.livre(f)) return null
+  const solta: SalaDaVida = encostado ? sala : { ...sala, rua: { ...rua, perto: (x0, y0, x1, y1) => rua.perto(x0, y0, x1, y1).filter((w) => !emCima.some((o) => mesmoTraco(w, o))) } }
   for (let raio = PASSO_DA_PROCURA; raio <= LONGE_DEMAIS; raio += PASSO_DA_PROCURA) {
     for (let k = 0; k < DIRECOES; k += 1) {
       const lado = (k * 2 * Math.PI) / DIRECOES
@@ -46,5 +48,5 @@ export function saidaDeBaixo(map: MapData, sala: SalaDaVida, f: Ponto, corpo: nu
       if (pontoLivre(sala, para, folga) && rua.alcance.chega(para) && retaPassa(solta, f, para, corpo)) return { sala: solta, para }
     }
   }
-  return { sala: solta, para: null }
+  return encostado ? null : { sala: solta, para: null }
 }

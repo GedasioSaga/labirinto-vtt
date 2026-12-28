@@ -31,6 +31,15 @@ function listaDeNomes(nomes: readonly string[]): string {
   return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`
 }
 
+/** Quantos nomes a linha de quem fica de fora escreve antes do "e mais N". */
+const NOMES_DE_FORA_MAX = 3
+
+/** "Zumbi, Zumbi 2 e Espectro", "Zumbi, Zumbi 2, Espectro e mais 2". */
+function nomesDeFora(nomes: readonly string[]): string {
+  if (nomes.length <= NOMES_DE_FORA_MAX) return listaDeNomes(nomes)
+  return `${nomes.slice(0, NOMES_DE_FORA_MAX).join(', ')} e mais ${nomes.length - NOMES_DE_FORA_MAX}`
+}
+
 export interface QuemEntraNaBatalhaProps {
   /** A lista à vista. */
   aberto: boolean
@@ -58,6 +67,8 @@ export interface QuemEntraNaBatalhaProps {
   marcadosDePartida?: ReadonlySet<string>
   /** A linha que diz que a seleção do mapa escolheu quem veio marcado, ao lado do "Todos" (que a desfaz). Ausente = a seleção não filtrou. */
   avisoDaSelecao?: string | null
+  /** B27: diz, junto do botão, quem tem ficha de combate e fica de fora, mais as `escondidas` no mapa. Ausente = não diz (no Incluir, ficar de fora é o normal). */
+  deFora?: { escondidas: readonly string[] }
   /** O lado de agora de um NPC com ficha. Ausente = a lista não pergunta o lado. */
   ladoDe?: (personagemId: string) => LadoDoNpc
   /** O título do painel. Ausente = "Quem entra na batalha?". */
@@ -119,6 +130,7 @@ export function QuemEntraNaBatalha({
   cliqueNoMapa = null,
   marcadosDePartida,
   avisoDaSelecao = null,
+  deFora,
   ladoDe,
   titulo = 'Quem entra na batalha?',
   rotuloDoConfirmar = (quantos) => `Iniciar com ${quantos}`,
@@ -195,6 +207,7 @@ export function QuemEntraNaBatalha({
   const escolhidos = candidatos.filter((candidato) => marcados.has(candidato.tokenId))
   const total = escolhidos.length
   const extras = semFicha.filter((candidato) => marcados.has(candidato.tokenId)).length
+  const desmarcados = deFora === undefined ? [] : comFicha.filter((candidato) => !marcados.has(candidato.tokenId)).map(nomeDe)
   const semNinguem = marcaveis.length === 0 && rotuloSemNinguem !== undefined
 
   const confirmar = (evento: FormEvent) => {
@@ -356,6 +369,16 @@ export function QuemEntraNaBatalha({
           </p>
         )}
         <div className="gr-entra-acoes">
+          {desmarcados.length > 0 && (
+            <p className="gr-nota gr-entra-acoes__fora" data-de-fora>
+              {desmarcados.length === 1 ? 'Fica' : 'Ficam'} de fora: {nomesDeFora(desmarcados)}.
+            </p>
+          )}
+          {deFora !== undefined && deFora.escondidas.length > 0 && (
+            <p className="gr-nota gr-entra-acoes__fora" data-escondidas>
+              {deFora.escondidas.length === 1 ? 'Escondida no mapa, fica' : 'Escondidas no mapa, ficam'} de fora: {nomesDeFora(deFora.escondidas)}.
+            </p>
+          )}
           <Acoes>
             <Botao ref={confirmarRef} tipo="submit" variante="primario" disabled={total === 0 && !semNinguem}>
               {semNinguem ? rotuloSemNinguem : total === 0 ? 'Marque quem entra' : rotuloDoConfirmar(total)}

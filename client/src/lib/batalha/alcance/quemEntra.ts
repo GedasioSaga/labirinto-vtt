@@ -140,21 +140,33 @@ export interface GolpeNoAlcance {
   alvos: readonly { tokenId: string; ficha: PegadaNaGrade }[]
 }
 
+/** Tudo o que sai das casas acesas: o centro da área longe e cada ficha marcada, na ordem das marcas. */
+export interface ForaDasCasas {
+  centro: boolean
+  alvos: string[]
+}
+
 /**
- * Onde o golpe sai das casas acesas: `'centro'` = o centro da área longe; um tokenId = a primeira
- * ficha marcada fora; `null` = tudo dentro. Quem usa marcado em si mesmo não é medido aqui (a regra
- * de quem pode ser alvo é outra), exceto na explosão, que o pega se ele está nela à vista do centro.
+ * O que o golpe NÃO pega, ficha por ficha (B27, 28/12/2026: a lista da mira diz "fora da explosão" pela mesma conta que o
+ * host usa para recusar). Quem usa marcado em si mesmo não é medido aqui (a regra de quem pode ser alvo é outra), exceto na
+ * explosão, que o pega se ele está nela à vista do centro.
  */
-export function foraDasCasas(golpe: GolpeNoAlcance): string | 'centro' | null {
+export function todosForaDasCasas(golpe: GolpeNoAlcance): ForaDasCasas {
   const { forma, quemUsa, quemUsaTokenId, direcao, mapa, centro } = golpe
   const longe = forma.tipo === 'ponto' || forma.tipo === 'ficha'
   const acesas = conjuntoDasCasas(casasDaFormaDeQuemUsa(forma, quemUsa, direcao, mapa))
   if (longe && centro !== null) {
     // A granada aos pés de quem usa vale (a casa dele não acende, mas o centro colado nele é dele).
-    if (distanciaEntreFichas(quemUsa, centro) > 0 && !fichaNasCasas(acesas, centro)) return 'centro'
+    const centroFora = distanciaEntreFichas(quemUsa, centro) > 0 && !fichaNasCasas(acesas, centro)
     const explosao = conjuntoDasCasas(casasDaExplosao({ forma, centro, ...mapa }))
-    return golpe.alvos.find((alvo) => !fichaNasCasas(explosao, alvo.ficha))?.tokenId ?? null
+    return { centro: centroFora, alvos: golpe.alvos.filter((alvo) => !fichaNasCasas(explosao, alvo.ficha)).map((alvo) => alvo.tokenId) }
   }
   // Sem centro (o pedido de antes): cada alvo marcado é medido como o centro seria.
-  return golpe.alvos.find((alvo) => alvo.tokenId !== quemUsaTokenId && !fichaNasCasas(acesas, alvo.ficha))?.tokenId ?? null
+  return { centro: false, alvos: golpe.alvos.filter((alvo) => alvo.tokenId !== quemUsaTokenId && !fichaNasCasas(acesas, alvo.ficha)).map((alvo) => alvo.tokenId) }
+}
+
+/** Por que o golpe pede a confirmação: `'centro'` = o centro da área longe; um tokenId = a primeira ficha marcada fora; `null` = tudo dentro. */
+export function foraDasCasas(golpe: GolpeNoAlcance): string | 'centro' | null {
+  const fora = todosForaDasCasas(golpe)
+  return fora.centro ? 'centro' : (fora.alvos[0] ?? null)
 }

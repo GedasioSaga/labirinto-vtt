@@ -107,6 +107,14 @@ export interface MesaDaBatalha {
    */
   danoDoCeu?(sceneKey: string, tokenId: string): number
   /**
+   * B26 (28/12/2026): a mesa sem as passivas que disparam sozinhas: nem o "Ao ser atingido (antes do dano)" (o "Anula o dano"
+   * e o "Liga a forma"), nem os outros gatilhos. Só o balanceador a liga, com "Passivas e lembretes" desligada; a passiva que
+   * vale sempre (o atributo, a raça) continua. Ausente = todas valem.
+   */
+  semPassivasQueDisparam?: true
+  /** B26: a passiva `cartaoId` de `personagemId` disparou sozinha agora. Só para contar (o balanceador); ninguém decide por ela. */
+  passivaDisparou?(personagemId: string, cartaoId: string): void
+  /**
    * Fase C (prazo das condições, `lib/prazoDaCondicao.ts`): a ficha `tokenId`
    * da cena como está AGORA, para a vida por turno no começo da vez e o
    * desconto do prazo no fim. `null` = ficha ou cena fora de alcance.

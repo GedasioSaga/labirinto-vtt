@@ -209,9 +209,11 @@ export function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe:
  * L5c do laboratório (GAT, a Pele de Pedra do Kael): o "Ao ser atingido (antes do dano)" com o "Liga a forma X" liga a forma
  * do alvo aqui, antes do "toma 0" e dos cortes, e o mesmo golpe já lê o "-50% recebido" dela. A forma que a ficha não tem,
  * ou já ligada, não faz nada (é o limite natural: liga uma vez e fica até desligar). As partes vão na linha do golpe (o
- * Desfazer desliga junto) e o "Pele de Pedra: Pedra ligou" vai no pedaço do alvo.
+ * Desfazer desliga junto) e o "Pele de Pedra: Pedra ligou" vai no pedaço do alvo. B26: a mesa sem as passivas que disparam
+ * sozinhas não liga nenhuma.
  */
 function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, dele: Personagem, sistema: SistemaDeRpg, { quem, casasEntre }: Pick<ContextoDaAnulacao, 'quem' | 'casasEntre'>): { acerto: AcertoNaMarca; dele: Personagem } {
+  if (mesa.semPassivasQueDisparam === true) return { acerto, dele }
   let atual = acerto
   let ficha = dele
   for (const gatilho of formasAntesDoDano(dele, sistema)) {
@@ -224,6 +226,7 @@ function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, de
     if (ficha.cartoesAtivos.includes(forma.id)) continue
     const ligada = ligarFormaPeloGatilho(mesa, atual.turnos, ficha.id, forma, { quem, pagar: !gatilho.deGraca, casasEntre })
     if (ligada === null) continue
+    mesa.passivaDisparou?.(dele.id, gatilho.cartaoId)
     ficha = mesa.personagens().find((personagem) => personagem.id === dele.id) ?? ficha
     atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaNoAlvo(atual.alvo, `${gatilho.nome}: ${nomeNaBatalha(ficha, forma, 'a forma')} ligou${ligada.notas.map((nota) => ` · ${nota}`).join('')}`) }
   }
@@ -252,9 +255,10 @@ export function acertoComOsCortes(mesa: MesaDaBatalha, acertoDoGolpe: AcertoNaMa
   const dosSelosDoAlvo = reducoesDosSelos(acerto.turnos.selos, alvo.tokenId, golpe.tipos)
   const doAlvo = [...reducoesDoDano(dele, sistema, acerto.turnos.combate?.[dele.id], nomesDosSelos(acerto.turnos.selos, alvo.tokenId), acerto.turnos), ...dosSelosDoAlvo]
   // Pedido de 27/11/2026: a raça com 100%, a condição Intangível e o "Anula o dano" da passiva, pela mesma função.
-  const anulacao = anulacaoNoGolpe({ turnos: acerto.turnos, golpe, alvoTokenId: alvo.tokenId, alvo: dele, sistema, ...(atacante === undefined ? {} : { atacante }), reducoes: doAlvo, nomeDoAlvo: contexto.nomeDoToken(alvo.tokenId), rolarD20: contexto.rolarD20, dano: danoFinal })
+  const anulacao = anulacaoNoGolpe({ turnos: acerto.turnos, golpe, alvoTokenId: alvo.tokenId, alvo: dele, sistema, ...(atacante === undefined ? {} : { atacante }), reducoes: doAlvo, nomeDoAlvo: contexto.nomeDoToken(alvo.tokenId), rolarD20: contexto.rolarD20, dano: danoFinal, semPassivas: mesa.semPassivasQueDisparam === true })
   for (const teste of anulacao?.testes ?? []) contexto.anotarTeste?.(teste)
   const anulado = anulacao !== null && anulacao.anulou ? acertoAnulado(mesa, acerto, dele.id, anulacao, contexto.quem) : null
+  if (anulado !== null && anulacao?.anulou === true && anulacao.passiva !== undefined) mesa.passivaDisparou?.(dele.id, anulacao.passiva)
   // Pedido de 28/11/2026: o "anula só uma parte" deixa o resto, que passa pelos cortes do dano como o golpe inteiro passaria.
   if (anulado !== null && (anulado.alvo.danoFinal ?? 0) <= 0) return anulado
   // A fonte que tentou e não valeu deixa o porquê no alvo ("Corpo de Fumaça não anulou: o golpe tem Haki").

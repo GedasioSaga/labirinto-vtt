@@ -35,6 +35,38 @@
   top: calc(var(--lb-layout-edge-gap) * 2 + var(--lb-topo-altura, 48px));
 }
 
+/* Na Arena o canto de cima à direita é do "Sair da arena" e, logo abaixo, do placar e do registro (B29, 28/12/2026): a
+   pilha desce para o pé, onde a coluna da direita já acabou, e para antes da caixa REAÇÃO do meio. */
+:root:has(.ar-tela, .dba-tela) .lb-toaststack {
+  position: fixed;
+  top: auto;
+  right: 12px;
+  bottom: 8px;
+  max-width: clamp(300px, calc(50vw - 330px), 440px);
+}
+/* A do Dragon Ball tem o painel do mestre na direita até o pé (420 px, arenaDBT.css): a pilha fica ao lado dele. */
+@media (min-width: 901px) {
+  :root:has(.dba-tela) .lb-toaststack {
+    right: 432px;
+  }
+}
+
+/* O aviso do Desfazer é a linha do pé do próprio registro (`RegistroFixo`), que já diz o que o Ctrl+Z volta: com o painel
+   à vista a torrada não sai por cima dele. Com a mesa da batalha encostada a faixa fica montada e escondida
+   (`data-batalha`, mesaDaBatalha.css): aí não há registro à vista, e a torrada continua. Também continua quando o menu do NPC
+   passa por cima do pé do painel (`data-aviso-coberto`, a tela de 1280): escondida, o aviso ficaria lido pela metade. */
+:root:has(.ar-tela .bt-registro-fixo:not([data-aviso-coberto]) .bt-registro-fixo__aviso) .lb-toast--no-registro,
+:root:not(:has(.ar-tela)):has(.lb-editor:not([data-batalha]) .bt-registro-fixo:not([data-aviso-coberto]) .bt-registro-fixo__aviso) .lb-toast--no-registro {
+  display: none;
+}
+/* Coberto no mapa, o alto à direita é do próprio registro: a torrada vai para o pé, na linha do zoom e antes dele e dos Dados. */
+:root:not(:has(.ar-tela, .dba-tela)) .lb-editor:not([data-batalha]):has(.bt-registro-fixo[data-aviso-coberto]) .lb-toaststack:has(.lb-toast--no-registro) {
+  top: auto;
+  right: calc(var(--lb-layout-edge-gap) + var(--lb-coldir-espaco, 0px) + 84px);
+  bottom: calc(var(--lb-layout-edge-gap) + var(--lb-base-altura, 0px) + var(--lb-space-2));
+  max-width: 270px;
+}
+
 /* Janela aberta (`.lb-dialog-backdrop`, z-index 100, main.css; `.gr-dlg-fundo`, 80, grimorio.css): a pilha sobe acima dela. Sem isso o aviso de uma ação
    feita DENTRO da janela ficava atrás do véu, e o "Desfazer" do "Usar" da ficha (Fase 8) não se via nem se clicava. */
 :root:has(.lb-dialog-backdrop, .gr-dlg-fundo) .lb-toaststack {

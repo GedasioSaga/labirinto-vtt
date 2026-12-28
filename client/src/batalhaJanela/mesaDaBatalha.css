@@ -293,6 +293,7 @@ button.mb-linha__quem:focus-visible,
 .mb-mini__par i > span { display: block; height: 100%; transform-origin: left; background: var(--lb-color-parchment-dim); transition: transform 240ms var(--mb-ease-out); }
 .mb-mini__par[data-tom='vida'] i > span { background: var(--lb-color-ember); }
 .mb-mini__par[data-tom='energia'] i > span { background: var(--lb-color-tide); }
+.mb-mini__par[data-tom='escudo'] i > span { background: var(--lb-color-parchment); }
 .mb-mini__par em { font-style: normal; text-align: right; }
 
 /* ------------------------------------------------------------- a carta da vez, aberta no lugar dela */
@@ -333,6 +334,9 @@ button.mb-linha__quem:focus-visible,
 .mb-barra__cheio { display: block; height: 100%; transform-origin: left; background: var(--lb-color-parchment-dim); transition: transform 240ms var(--mb-ease-out); }
 .mb-barra[data-tom='vida'] .mb-barra__cheio { background: var(--lb-color-ember); }
 .mb-barra[data-tom='energia'] .mb-barra__cheio { background: var(--lb-color-tide); }
+.mb-barra[data-tom='escudo'] .mb-barra__cheio { background: var(--lb-color-parchment); }
+/* "Escudo" não cabe nos 20 px do HP e do SP: a barra dele ocupa a linha de baixo inteira, com o nome por extenso. */
+.mb-barra[data-tom='escudo'] { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; }
 .mb-barra__num { color: var(--lb-color-parchment); font-variant-numeric: tabular-nums; }
 .mb-barra__num small { font-size: inherit; color: var(--lb-color-parchment-faint); }
 .mb-pips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
@@ -378,6 +382,8 @@ button.mb-linha__quem:focus-visible,
 .mb-op--alvo .mb-av { width: 22px; height: 22px; font-size: 9px; }
 .mb-op__alvo { display: grid; min-width: 0; }
 .mb-op__alvo small { font: 11px/1.2 var(--lb-font-utility); color: var(--lb-color-parchment-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* B27: o golpe não pega este alvo daqui, ou a condição dele corta o dano: na cor do aviso, em linha própria. */
+.mb-op__alvo .mb-op__nota { color: var(--lb-color-ember); white-space: normal; }
 .mb-op--alvo[data-caiu] .mb-op__nome { text-decoration: line-through; text-decoration-thickness: 1px; }
 /* Item 16 (25/11/2026): os quatro lados da forma, como os chips do menu da vez (o rádio fica para o leitor de tela). */
 .mb-lados { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
