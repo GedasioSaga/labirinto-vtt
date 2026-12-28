@@ -47,15 +47,17 @@ describe('caracterização do motor dos móveis', () => {
     // fábrica (o desenho é o mesmo); sem os três, a digital dos outros 594 de antes continua 1257726292 de cima e 185447677 na 3/4.
     // 28/12/2026: 616 -> 636, com os 10 da loja e os 10 da rua. Medida à parte, a digital dos 616 de antes continua 2988822797 de
     // cima e 1410605229 na 3/4 (a bicicleta do bicicletário saiu do desenho da bicicleta sem mudar um pixel dela).
+    // 28/12/2026: 636 -> 654, com os 9 da casa e os 9 do hospital. Medida à parte, a digital dos 636 de antes continua 2072808679 de
+    // cima e 1097182310 na 3/4 (o Armário de cozinha na versão de partida é o mesmo desenho).
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 2072808679,
-        "tipos": 636,
-        "tresQuartos": 1097182310,
+        "deCima": 1466415436,
+        "tipos": 654,
+        "tresQuartos": 596970125,
       }
     `)
   }, 600_000)
