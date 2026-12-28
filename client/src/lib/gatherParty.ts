@@ -655,6 +655,15 @@ function localRiderSeats(map: MapData, vehicle: Token, riders: readonly Token[],
 /** A cena da reunião como uma jogadora a tem na tela: as paredes que valem para a casa dela, e o que a corta do pino sem aparecer. */
 export type ChaoDaReuniao = Pick<ChaoDaChegada, 'mapa' | 'cortada'>
 
+/**
+ * A ordem em que as fichas postas pelo mestre sentam: a de jogadora à vista, a de jogadora que o mestre escondeu, a sem dona. Quem não
+ * está na tela das outras escolhe depois delas, e desvia.
+ */
+export function vezDeSentar(token: Token, chao: ChaoDaReuniao | null): number {
+  if (chao === null) return 2
+  return token.hidden === true || token.secret === true ? 1 : 0
+}
+
 /** Onde `chaoDe` pergunta por uma ficha da reunião: quem já está na cena anda no próprio andar; quem vem de outra chega no térreo (`sendPlayer`). */
 export function ondeSeReune(ponto: Point, token: Token, viaja: boolean): Point & { piso?: number } {
   return { x: ponto.x, y: ponto.y, ...(viaja ? {} : { piso: token.piso }) }
@@ -679,8 +688,8 @@ export function ondeSeReune(ponto: Point, token: Token, viaja: boolean): Point &
  *
  * A TELA DE CADA UMA (28/12/2026): `chaoDe` dá a cena como a dona da ficha a
  * tem (`HostSession.chaoDaDona`), com `viaja` para quem vem de outra cena. A
- * casa de cada uma é procurada nela, e todas dividem a mesma lista de casas
- * ocupadas. Sem ela, a cena inteira.
+ * casa de cada uma é procurada nela: ocupam casa as fichas que estão nesse mapa
+ * e as casas já dadas a quem sentou antes (`vezDeSentar`). Sem ela, a cena inteira.
  */
 export function planGather(members: readonly PartyMember[], world: HostWorld, pin: Point, chaoDe?: (token: Token, viaja: boolean) => ChaoDaReuniao | null | undefined): GatherPlan {
   const openMap = world.open.map
@@ -711,18 +720,17 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     ...riders.flat().map((r) => r.id),
   ])
   const cenaInteira: ChaoDaReuniao = { mapa: openMap, cortada: () => false }
-  const chaos = joining.map((j) => chaoDe?.(j.token, j.travels) ?? cenaInteira)
-  const ocupadas = seatedTokens(openMap, moving)
+  const chaos = joining.map((j) => chaoDe?.(j.token, j.travels) ?? null)
   const taken: Seated[] = []
   // TAMANHO AO ENTRAR (`lib/tamanhoAoEntrar.ts`): quem vem de outra cena chega
   // com o padrão da cena do pino, e a casa dele é procurada nesse lado. Quem já
   // está aqui só anda: o tamanho fica.
   const ladoNaReuniao = (token: Token, travels: boolean): number => (travels ? tamanhoAoEntrar(openMap, token) : tokenSizeInSquares(token))
-  const spots = joining.map((j, index) => {
+  const casaDe = (j: (typeof joining)[number], index: number): Point | null => {
     const size = ladoNaReuniao(j.token, j.travels)
     const aboard = riders[index] ?? []
     const { mapa, cortada } = chaos[index] ?? cenaInteira
-    const seats = seatFinder(mapa, pin, moving, [], (casa) => !cortada(pin, casa), ocupadas)
+    const seats = seatFinder(mapa, pin, moving, [], (casa) => !cortada(pin, casa), [...seatedTokens(mapa, moving), ...taken])
     // Primeiro a casa em que todos a bordo acompanham; sem ela, a em que quem a parede barra fica e desce.
     const found =
       seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, true)) ??
@@ -730,7 +738,10 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     if (found === null) return null
     taken.push({ point: found.seat, size }, ...found.along.map((c) => ({ point: c.point, size: c.size })))
     return found.seat
-  })
+  }
+  const porVez = joining.map((j, index) => ({ j, index, vez: vezDeSentar(j.token, chaos[index] ?? null) })).sort((a, b) => a.vez - b.vez)
+  const spots: (Point | null)[] = []
+  for (const { j, index } of porVez) spots[index] = casaDe(j, index)
   const seated = new Set(joining.filter((_j, index) => (spots[index] ?? null) !== null).map((j) => j.token.id))
   const moves: GatherMove[] = []
   const leftOut: string[] = []

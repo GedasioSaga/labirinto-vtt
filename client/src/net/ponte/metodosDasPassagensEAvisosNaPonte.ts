@@ -43,8 +43,8 @@ export function criarMetodosDasPassagensEAvisosNaPonte(ctx: ContextoDasPassagens
     answerTravel,
   } = ctx
   return {
-    chaoDaDona(tokenId, to, onde) {
-      return lerSessao()?.chaoDaDona(tokenId, to, onde) ?? null
+    chaoDaDona(...args) {
+      return lerSessao()?.chaoDaDona(...args) ?? null
     },
 
     sendPlayer(playerId, toSceneId, pinId, gatherAt, tokenId) {

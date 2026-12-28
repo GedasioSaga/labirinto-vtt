@@ -422,10 +422,12 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       }
     },
 
-    chaoDaDona(tokenId, to, onde) {
+    chaoDaDona(tokenId, to, onde, soAsDaTela = false) {
       const dona = Object.keys(ownership).find((playerId) => ownership[playerId]?.includes(tokenId))
+      if (dona === undefined) return null
       // Da ficha só o lugar conta: a sala secreta em que ela já está dentro é a que está aberta para ela.
-      return dona === undefined ? null : chaoDeQuemChega(dona, to, { id: tokenId, characterId: null, name: '', size: 1, image: null, ...onde })
+      const ficha: Token = { id: tokenId, characterId: null, name: '', size: 1, image: null, ...onde }
+      return soAsDaTela ? seenOnArrival(dona, to, ficha, onde, new Set([tokenId])) : chaoDeQuemChega(dona, to, ficha)
     },
 
     returnPlayer(playerId, tokenId, back, source) {
