@@ -267,12 +267,21 @@ function golpeDaTecnica(
 ): GolpeNaTela {
   // Pedido de 28/11/2026 (o "Vale em" do acumulador): só as partes do dano que valem nesta técnica com esta arma.
   const bonus = bonusParaOGolpe(bonusDaVez, golpeDoBonus(tecnica.cartao, arma))
-  const dano = danoNaTela(tecnica.dano)
   // L4 (FOR, nº 9b): as prévias leem o acumulador de quem usa pelo nome, como o host.
   const balas = balasDaTecnica(tecnica.cartao, personagem, sistema, arma, bonus, combate?.acumuladores)
+  // F2 (fatia F, Siegfried): qual arma, quando o dano muda com ela (a técnica com "Dano da Arma").
+  // Construtor C8: a técnica montada pergunta pela peça (`arma: 'perguntar'`), já marcada a arma padrão.
+  const perguntaQualArma = perguntaAArma(idsDosCartoes(personagem)) || pecasDoCartao(tecnica.cartao)?.dano?.arma === 'perguntar'
+  const armas = perguntaQualArma ? armasDaTecnica(tecnica.cartao, personagem, sistema, combate, bonusDaVez) : null
+  // B07: a bala do pente já entra no dano, como no Atacar. Na que pergunta a arma, não: a bala é da arma que escolherem.
+  const doPente = arma === null || balas.length === 0 || armas !== null ? null : balaDoPedido(arma, undefined)
+  const balaQueSai = balas.find((bala) => bala.id === doPente?.id)
+  const semBala = { dano: danoNaTela(tecnica.dano), perfurante: tecnica.perfurante }
+  const dano = balaQueSai?.dano ?? semBala.dano
   const tipo = tecnica.tipo.tipo
   const golpe: GolpeNaTela = {
     ...(balas.length === 0 ? {} : { balas }),
+    ...(balaQueSai === undefined ? {} : { balaQueSai: balaQueSai.id, semBala }),
     ...comBonus(bonus),
     reacao: reacaoDoTipo(tipo),
     alvoEmSi: alvoPadraoEmSi(tipo),
@@ -293,7 +302,7 @@ function golpeDaTecnica(
     dano,
     // F2b (A Caçada Começa): com a forma ligada, todo golpe dele é Overload (a mira diz que o alvo não reage).
     overload: tecnica.overload || golpesSaoOverload(cartoesLigados(personagem)),
-    perfurante: tecnica.perfurante,
+    perfurante: semBala.perfurante || balaQueSai?.perfurante === true,
     perfuracao: tecnica.perfuracao ?? null,
     motivo: tecnica.motivo,
     leitura: leituraDoCartao(tecnica.cartao, sistema, ABA_DAS_TECNICAS, dano),
@@ -373,10 +382,6 @@ function golpeDaTecnica(
   const comSoSe = extrasComSoSe(multiplicadores?.extra)
   if (comSoSe.length > 0) golpe.multiplicadoresSoSe = comSoSe
   if (multiplicadores?.surpresa === false) golpe.semSurpresa = true
-  // F2 (fatia F, Siegfried): qual arma, quando o dano muda com ela (a técnica com "Dano da Arma").
-  // Construtor C8: a técnica montada pergunta pela peça (`arma: 'perguntar'`), já marcada a arma padrão.
-  const perguntaQualArma = perguntaAArma(idsDosCartoes(personagem)) || pecasDoCartao(cartao)?.dano?.arma === 'perguntar'
-  const armas = perguntaQualArma ? armasDaTecnica(tecnica.cartao, personagem, sistema, combate, bonusDaVez) : null
   if (armas !== null) golpe.armas = armas
   // F2 (fatia E, Fúria do Dragão): sem Parte acima, apagada com o motivo (a mesma frase do host).
   const subida = subidaDeParte(personagem, sistema, id)
@@ -768,7 +773,7 @@ export function golpesDeAtaque(
       ...(arma === null || arma.capacidade === null ? {} : { capacidade: arma.capacidade }),
       ...(balas.length === 0 ? {} : { balas }),
       ...(arma?.exigeMunicao === true ? { exigeMunicao: true as const } : {}),
-      ...(balaQueSai === null ? {} : { balaQueSai: balaQueSai.id }),
+      ...(balaQueSai === null ? {} : { balaQueSai: balaQueSai.id, semBala: { dano: danoCom(arma, null), perfurante: false } }),
       // Rodada 3: o "Alvos" do ataque do item é o teto da mira (o host recusa mais que isso, `motivoDoTetoDaArma`).
       ...(arma?.alvos === undefined ? {} : { tetoDeAlvos: arma.alvos }),
       // Fase C do alcance: a arma pelo leitor único, como o host confere (a Mão nua fica sem, como no host).
@@ -832,7 +837,7 @@ function golpeDaArmaMontada(
 ): GolpeNaTela {
   const lida = armaNaVez(arma, personagem, sistema)
   if (lida.tipo === 'texto') return base
-  const { balas: _balas, balaQueSai: _balaQueSai, selo: _selo, ...semOTexto } = base
+  const { balas: _balas, balaQueSai: _balaQueSai, semBala: _semBala, selo: _selo, ...semOTexto } = base
   if (lida.tipo === 'recusada') return { ...semOTexto, motivo: lida.motivo }
   const { mecanica } = lida
   const tempo = [textoDoTempoDaArma(lida.tempo, combate, arma.id), lida.acao === 'simples' ? textoDoAtaqueExtra(acoes) : null].filter((texto): texto is string => texto !== null)
