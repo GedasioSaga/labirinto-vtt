@@ -4,6 +4,7 @@ import { comprimentoDe } from '../../caminhamento/busca'
 import { raioDaFicha } from '../../caminhamento/daFicha'
 import { folgaDaParede } from '../../caminhamento/malha'
 import type { MotorDosNpcs } from '../../caminhamento/tiqueDosNpcs'
+import { faixaDoBarranco } from '../../caminhamento/faixaDoBarranco'
 import { mapaDoPiso } from '../../pisos'
 import { PASSAGEM_DA_GENTE_PADRAO } from '../../../types/mapa/genteDeFundo'
 import { alcanceDaCena, trechoDe } from '../assentosDaCena'
@@ -211,7 +212,8 @@ function desistirDeIr(f: Figurante): void {
 /**
  * Quem fica: área viva, até o que ela quer nesta hora (`quantosNaHora`) e até o teto da cena. Quem sobra da hora sai
  * só fora da vista; na área com zona, quem sobra à vista vai embora a pé (B8) e sai ao chegar à beira. Área apagada ou
- * desligada leva todos na hora. Quem sai larga o pedido de caminho. Na rua, quem estava numa casa que deixou de ser rua (apagada, ou
+ * desligada leva todos na hora, e o barranco riscado por baixo de alguém, esse alguém: ele nasce de novo onde se chega.
+ * Quem sai larga o pedido de caminho. Na rua, quem estava numa casa que deixou de ser rua (apagada, ou
  * coberta por uma construção) sai na hora, e quem está de passagem sai ao chegar à ponta (ou se ficou preso debaixo de algo).
  */
 function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, lotacao: Lotacao): Figurante[] {
@@ -224,7 +226,7 @@ function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, lotac
     const demais = viva !== undefined && n >= quantosQuer(viva, periodo)
     const sobra = demais && (f.vaiEmbora === 'chegou' || !(e.aVista?.(f, viva.sala.piso) ?? false))
     const saiuDaRua = viva?.sala.rua !== undefined && ((f.dePassagem === true && f.vaiEmbora === 'chegou') || !viva.sala.rua.dentro(f))
-    if (viva === undefined || sobra || saiuDaRua || lotacao.cheia(viva)) {
+    if (viva === undefined || sobra || saiuDaRua || lotacao.cheia(viva) || faixaDoBarranco(e.map, viva.sala.piso, 0)?.naTerra(f) === true) {
       e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
       continue
     }
