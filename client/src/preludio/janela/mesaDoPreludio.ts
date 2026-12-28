@@ -23,6 +23,7 @@ import type { LigaCena } from '../../lib/preparo/tipos'
 import type { Pin } from '../../types/map'
 import { fazerMapa } from './mapaQueNasce'
 import { relerOQueMudou } from './relerOQueMudou'
+import { haBonecoNaTela, usarRetratoNoBoneco } from './retratoNoBoneco'
 import { gravarFichaPelaMesa } from './verbeteNaMesa'
 import {
   idDoMapaParaOFio,
@@ -393,6 +394,9 @@ function criarMesa(sessao: string, abrirCanal: (nome: string) => Canal): Mesa {
         return
       case 'fazer-mapa':
         void fazerMapa(pedido.mapa).then((motivo) => responder(pedido.pedido, motivo))
+        return
+      case 'retrato-no-boneco':
+        void (pedido.conferir ? haBonecoNaTela(pedido.fonte) : usarRetratoNoBoneco(pedido.fonte)).then((motivo) => responder(pedido.pedido, motivo))
         return
     }
   }

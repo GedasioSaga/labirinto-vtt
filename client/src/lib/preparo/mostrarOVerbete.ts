@@ -112,7 +112,7 @@ function chegaA(verbete: Verbete, revelado: Revelado, contas: Iterable<string | 
     if (doPacote === undefined) continue
     for (const parte of partesDoPacote(doPacote, verbete.formas.length > 1)) if (!partes.has(parte.chave)) partes.set(parte.chave, parte)
     // O item do mapa e da mochila não passa pelo pacote: com nada dele guardado, ele vai com tudo o que é dele.
-    if (verbete.tipo !== 'item' || oQueOMestreGuarda(doPacote, esperam, soONome) !== undefined) continue
+    if (verbete.tipo !== 'item' || oQueOMestreGuarda(doPacote, verbete, esperam, soONome) !== undefined) continue
     if (doPacote.formas.length < verbete.formas.length) doItem = DO_ITEM_INTEIRO
     else doItem ??= DO_ITEM
   }

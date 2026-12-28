@@ -1,0 +1,67 @@
+/* O RETRATO NA PÁGINA DO VERBETE (`RetratoDaPagina.tsx`): o medalhão que se clica, a escolha da imagem e a oferta do boneco. */
+
+/* O medalhão. O selo da câmera fica sempre à vista: sem ele ninguém descobre que o retrato se troca.
+   `justify-self`: no painel ao lado do mapa a cabeça tem uma coluna só, e o botão esticaria, com o selo longe do rosto. */
+.pr-retrato-bt {
+  position: relative; flex: none; display: block; justify-self: start; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: inherit; cursor: pointer;
+  transition: transform var(--lb-motion-fast) var(--lb-gr-ease-out);
+}
+.pr-retrato-bt:active { transform: scale(0.97); }
+.pr-retrato-bt__selo {
+  position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 30px; height: 30px;
+  border: 1px solid var(--lb-gr-filete-latao); border-radius: 50%;
+  background: var(--lb-gr-papel-alto); color: var(--lb-color-parchment-dim);
+  transition: color var(--lb-motion-fast) ease, border-color var(--lb-motion-fast) ease;
+}
+.pr-retrato-bt:focus-visible .pr-retrato-bt__selo { color: var(--lb-color-brass-bright); }
+
+/* A escolha */
+.pr-troca { display: flex; flex-direction: column; gap: var(--lb-space-4); }
+.pr-troca > .pr-aviso { margin: 0; }
+/* Quem vai ver a troca. É informação, e não erro: latão, para o vermelho continuar sendo só do que não deu certo. */
+.pr-troca__quem-ve {
+  margin: 0; padding: var(--lb-space-2) var(--lb-space-3); border-left: 2px solid var(--lb-color-brass); border-radius: 0 var(--lb-radius-sm) var(--lb-radius-sm) 0;
+  background: var(--lb-color-brass-soft); color: var(--lb-color-parchment); font: 400 var(--lb-font-size-sm)/var(--lb-font-leading-normal) var(--lb-font-sans);
+}
+.pr-troca__arquivo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lb-space-2); }
+.pr-troca__ajuda { margin: 0; color: var(--lb-color-parchment-dim); font: 400 var(--lb-font-size-sm)/var(--lb-font-leading-normal) var(--lb-font-sans); }
+:is(.pr-troca, .pr-no-boneco) .gr-bt[aria-disabled='true'], .pr-troca__miniatura[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+
+.pr-troca__titulo { margin: 0 0 var(--lb-space-2); color: var(--lb-gr-gravado-forte); font: 400 var(--lb-font-size-lg)/1.25 var(--lb-font-display); }
+/* Muitas imagens rolam aqui dentro: o "Tirar o retrato" continua à vista embaixo delas. */
+.pr-troca__grade {
+  list-style: none; margin: 0 -3px; padding: 3px; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--lb-space-2);
+  max-height: 260px; overflow: auto;
+}
+.pr-troca__miniatura {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden;
+  border: 1px solid var(--lb-gr-filete); border-radius: var(--lb-radius-md); background: var(--lb-gr-cartao);
+  cursor: pointer; transition: transform var(--lb-motion-fast) var(--lb-gr-ease-out), border-color var(--lb-motion-fast) ease;
+}
+.pr-troca__miniatura:active:not(:disabled) { transform: scale(0.97); }
+.pr-troca__miniatura:disabled { cursor: default; }
+.pr-troca__miniatura:focus-visible { outline: none; box-shadow: var(--lb-shadow-focus); }
+.pr-troca__miniatura img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+.pr-troca__previa { display: flex; flex-direction: column; align-items: center; gap: var(--lb-space-3); padding: var(--lb-space-2) 0; }
+.pr-troca__acoes { display: flex; flex-wrap: wrap; gap: var(--lb-space-2); }
+.pr-troca__acoes--fim { padding-top: var(--lb-space-3); border-top: 1px solid var(--lb-gr-filete); }
+
+/* A oferta do boneco, embaixo da cabeça da página */
+.pr-no-boneco {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--lb-space-2) var(--lb-space-4);
+  margin: 0 0 var(--lb-space-5); padding: var(--lb-space-2) var(--lb-space-3);
+  border: 1px solid var(--lb-gr-filete-latao); border-radius: var(--lb-radius-md);
+}
+.pr-no-boneco__texto { flex: 1 1 240px; margin: 0; color: var(--lb-color-parchment-dim); font: 400 var(--lb-font-size-sm)/var(--lb-font-leading-normal) var(--lb-font-sans); }
+.pr-no-boneco__motivo { display: block; margin-top: var(--lb-space-1); color: var(--lb-color-parchment); }
+
+@media (hover: hover) and (pointer: fine) {
+  .pr-retrato-bt:hover .pr-retrato-bt__selo { color: var(--lb-color-brass-bright); border-color: var(--lb-color-brass); }
+  .pr-troca__miniatura:hover:not(:disabled) { border-color: var(--lb-gr-filete-latao); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-retrato-bt, .pr-troca__miniatura { transition: none; }
+  .pr-retrato-bt:active, .pr-troca__miniatura:active:not(:disabled) { transform: none; }
+}
