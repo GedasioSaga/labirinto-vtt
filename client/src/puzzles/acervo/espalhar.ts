@@ -1,7 +1,8 @@
 import type { ItemDoCatalogo } from '../../lib/acervoDeItens'
 import { itemParaDar } from '../../lib/itemParaDar'
 import { estrelaDeItem, formaAoSoltar, itemDoAcervoNoMapa, objetoDeItem } from '../../lib/itemNoMapa'
-import type { Prop } from '../../types/map'
+import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
+import type { PinItem, Prop } from '../../types/map'
 
 /**
  * AS PEÇAS DE UM PUZZLE NO CHÃO, todas de uma vez: em volta do meio da vista, cada uma na sua casa, sem cobrir outra
@@ -44,16 +45,29 @@ export interface PecaAPor {
   quantas: number
 }
 
-/** Os objetos das peças. A que empilha (a tábua do barco) é um objeto só com a conta; as outras, um objeto cada. */
-export function pecasNoChao(pecas: readonly PecaAPor[], centro: Ponto, lado: number, props: readonly Pick<Prop, 'x' | 'y' | 'width' | 'height'>[], escondidas: boolean, novoId: () => string): Prop[] {
+/**
+ * Os objetos das peças. A que empilha (a tábua do barco) é um objeto só com a conta; as outras, um objeto cada. `paraElas`: a
+ * peça que nasceu de um verbete do Prelúdio vai como os jogadores podem lê-la; a forma sai da peça de verdade, como no soltar.
+ */
+export function pecasNoChao(
+  pecas: readonly PecaAPor[],
+  centro: Ponto,
+  lado: number,
+  props: readonly Pick<Prop, 'x' | 'y' | 'width' | 'height'>[],
+  escondidas: boolean,
+  novoId: () => string,
+  paraElas: ItemParaElas,
+): Prop[] {
   const noMapa = pecas.flatMap(({ item, quantas }) => {
-    const base = itemDoAcervoNoMapa(itemParaDar(item, []))
-    if (base === null) return []
-    return item.empilhavel ? [quantas > 1 ? { ...base, quantidade: quantas } : base] : Array.from({ length: quantas }, () => base)
+    const deVerdade = itemDoAcervoNoMapa(itemParaDar(item, []))
+    if (deVerdade === null) return []
+    const base: PinItem = { ...paraElas(deVerdade), livre: true }
+    const forma = formaAoSoltar(deVerdade, false)
+    return item.empilhavel ? [{ item: quantas > 1 ? { ...base, quantidade: quantas } : base, forma }] : Array.from({ length: quantas }, () => ({ item: base, forma }))
   })
   const lugares = lugaresEspalhados(centro, noMapa.length, lado, props)
-  return noMapa.map((item, i) => {
-    const objeto = formaAoSoltar(item, false) === 'estrela' ? estrelaDeItem(novoId(), lugares[i], lado, item) : objetoDeItem(novoId(), lugares[i], lado, item)
+  return noMapa.map(({ item, forma }, i) => {
+    const objeto = forma === 'estrela' ? estrelaDeItem(novoId(), lugares[i], lado, item) : objetoDeItem(novoId(), lugares[i], lado, item)
     return escondidas ? { ...objeto, secret: true } : objeto
   })
 }
