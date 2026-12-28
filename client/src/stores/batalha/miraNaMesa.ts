@@ -6,7 +6,7 @@ import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
 import type { MuralhaDaZona } from '../../lib/batalha/combate'
 import { pegadaDaFichaEm } from '../../lib/batalha/movimentoEmBatalha'
 import { criarEnvioDaMira } from '../../net/envioDaMira'
-import type { BatalhaMiraMessage, MiraNaMesaNoFio } from '../../net/protocoloDaBatalha'
+import type { BatalhaMiraMessage, MiraNaMesaNoFio, MiraNaTelaDoMestre } from '../../net/protocoloDaBatalha'
 import type { MapData, Token } from '../../types/map'
 import { useMapStore } from '../mapStore'
 import { useMiraNoMapa, type MiraNoMapa } from './miraNoMapa'
@@ -15,8 +15,9 @@ import { useMiraNoMapa, type MiraNoMapa } from './miraNoMapa'
  * A MIRA NA MESA (plano docs/design/habilidades/ALCANCE.md §6 e §7.2, fase D): as miras dos outros
  * que chegaram pela rede viram miras do chão (`useMiraNoMapa.remotas`), com a ficha e as paredes
  * DESTA tela: o jogador conta as casas com o recorte dele, então nenhuma parede escondida vaza pelo
- * desenho. Os outros veem só as casas na cor certa e o lado: sem alvo marcado, sem o mouse de quem
- * mira, sem nome nem número.
+ * desenho. Os outros jogadores veem só as casas na cor certa e o lado: sem alvo marcado, sem o mouse
+ * de quem mira, sem nome nem número. O mestre vê também os marcados pelos jogadores (B07, 27/12/2026:
+ * a casa vermelha no mapa dele).
  *
  * Só leitura: quem escreve é a rede. No mestre, a ponte da mesa (`hostBridge`) põe aqui as miras dos
  * jogadores (`useMiraNaMesa`); no jogador, a conexão guarda as dela e a `BatalhaDoJogador` as entrega
@@ -25,8 +26,8 @@ import { useMiraNoMapa, type MiraNoMapa } from './miraNoMapa'
 
 interface EstadoDaMiraNaMesa {
   /** As miras abertas dos jogadores, como o host as resolveu (a tela do mestre vê todas as fichas). */
-  miras: readonly MiraNaMesaNoFio[]
-  trocar: (miras: readonly MiraNaMesaNoFio[]) => void
+  miras: readonly MiraNaTelaDoMestre[]
+  trocar: (miras: readonly MiraNaTelaDoMestre[]) => void
 }
 
 export const useMiraNaMesa = create<EstadoDaMiraNaMesa>()((set, get) => ({
@@ -46,10 +47,10 @@ function pegadaDoToken(token: Pick<Token, 'x' | 'y' | 'size'>, grade: number): P
 
 /**
  * As miras do fio como o chão desta tela as desenha. A ficha de quem mira que esta tela não tem
- * (ainda não chegou, ou saiu dela) não acende; o centro numa ficha que ela não tem, também não.
+ * (ainda não chegou, ou saiu dela) não acende; o centro e o marcado numa ficha que ela não tem, também não.
  * Grade hexagonal ou mapa sem grade: nada (a mira só diz o número).
  */
-export function mirasNoChao(miras: readonly MiraNaMesaNoFio[], map: MapData | null | undefined, muralhas?: readonly MuralhaDaZona[]): readonly MiraNoMapa[] {
+export function mirasNoChao(miras: readonly MiraNaTelaDoMestre[], map: MapData | null | undefined, muralhas?: readonly MuralhaDaZona[]): readonly MiraNoMapa[] {
   if (miras.length === 0 || map === null || map === undefined || !(map.grid > 0) || map.gridShape === 'hex') return NENHUMA
   const porId = new Map(map.tokens.map((token) => [token.id, token]))
   const noChao = miras.flatMap((mira): MiraNoMapa[] => {
@@ -68,7 +69,10 @@ export function mirasNoChao(miras: readonly MiraNaMesaNoFio[], map: MapData | nu
         // L7 (MUR): a Muralha "passagem e visão" desta batalha tapa as casas atrás dela, como na mira de quem mira.
         mapa: mapaDaMiraDaFicha(map, token, muralhas),
         centro,
-        alvos: [],
+        alvos: (mira.alvos ?? []).flatMap((id) => {
+          const alvo = porId.get(id)
+          return alvo === undefined ? [] : [pegadaDoToken(alvo, map.grid)]
+        }),
         fichas: [],
       },
     ]
@@ -90,7 +94,7 @@ export function useMirasDaMesaNoChao(miras: readonly MiraNaMesaNoFio[] | undefin
 
 /**
  * A mira desta tela como sai à mesa, para o mestre (a store dele já é a do host: a forma e a cor são
- * as que ele tem). Só o que os outros veem: sem alvo marcado, sem o mouse. `null` = sem mira, ou a
+ * as que ele tem). Só o que os outros veem: sem alvo marcado (`fio.alvos` não sai), sem o mouse. `null` = sem mira, ou a
  * que não sai daqui (`fio` ausente).
  */
 export function miraDaTelaNoFio(mira: MiraNoMapa | null): MiraNaMesaNoFio | null {
