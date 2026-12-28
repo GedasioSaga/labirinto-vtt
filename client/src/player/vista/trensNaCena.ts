@@ -1,7 +1,7 @@
 /**
  * OS TRENS NA TELA DA JOGADORA (28/12/2026): os vagões que o mestre mandou, andando entre dois quadros dele, cortados pela visão de agora.
  * Quem vai a bordo anda junto a cada quadro, e a câmera acompanha a ficha dela enquanto estiver na tela. No túnel, há pedra em volta
- * (`tunelNaCena.ts`). Parado, o relógio dorme.
+ * (`tunelNaCena.ts`), por cima de tudo o que é do morro. Parado, o relógio dorme.
  */
 import { Container, Graphics, type Ticker } from 'pixi.js'
 import { PARTES_DO_CARRO } from '../../regras/ferrovia/composicao'
@@ -10,6 +10,7 @@ import type { TrensNaPagina, VagaoNaTela } from '../conexao/tremNaConexao'
 import { levarCamera } from './cameraDaCena'
 import type { Scene } from './cena'
 import { prefersReducedMotion } from './constantes'
+import { abrirPorCimaDoTunel } from './porCimaDoTunel'
 import { criarTunelNaCena } from './tunelNaCena'
 
 interface Ponto {
@@ -19,8 +20,8 @@ interface Ponto {
 /** O que os trens mexem fora das faixas deles. */
 export interface EmVoltaDosTrens {
   readonly levar: (de: Ponto, para: Ponto) => void
-  /** De 0 a 1: quanto da copa das árvores some, dentro do túnel. */
-  readonly tamparAsCopas: (quanto: number) => void
+  /** A pedra do túnel apareceu ou sumiu. */
+  readonly abrirTunel: (aberto: boolean) => void
 }
 export interface TrensNaCena {
   definir: (trens: TrensNaPagina | undefined, grid: number, minhas: readonly string[], emVolta: EmVoltaDosTrens) => void
@@ -42,7 +43,7 @@ function entre(a: VagaoNaTela, b: VagaoNaTela, k: number): VagaoNaTela {
   return { x: vai(a.x, b.x), y: vai(a.y, b.y), ang: a.ang + maisCurto(a.ang, b.ang) * k, de: Math.round(vai(a.de, b.de)), ate: Math.round(vai(a.ate, b.ate)), andando: a.andando || b.andando }
 }
 
-export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, buscar }: ContextoDosTrensNaCena): { trensMask: Graphics; trensDoMapa: Container; fumacaMask: Graphics; fumacaDosTrens: Container; trens: TrensNaCena } {
+export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, buscar }: ContextoDosTrensNaCena): { trensMask: Graphics; trensDoMapa: Container; tunelMask: Container; tunelDoTrem: Container; fumacaMask: Graphics; fumacaDosTrens: Container; trens: TrensNaCena } {
   const faixa = (nome: string): { mask: Graphics; camada: Container } => {
     const mask = new Graphics(visao.context)
     const camada = new Container({ label: nome, eventMode: 'none', interactiveChildren: false })
@@ -52,18 +53,21 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     return { mask, camada }
   }
   const chao = faixa('trensDoMapa')
+  const dentro = faixa('tunelDoTrem')
   const ar = faixa('fumacaDosTrens')
+  const tunelMask = new Container({ label: 'tunelMask', eventMode: 'none', interactiveChildren: false })
+  tunelMask.addChild(dentro.mask)
   let desenho: DesenhoDosVagoes | null = null
   let trens: TrensNaPagina | undefined
   let largarOuvinte: (() => void) | null = null
   let casa = 1
   let minhas: ReadonlySet<string> = new Set()
-  let emVolta: EmVoltaDosTrens = { levar: () => {}, tamparAsCopas: () => {} }
+  let emVolta: EmVoltaDosTrens = { levar: () => {}, abrirTunel: () => {} }
   let acordado = false
   let antes = 0
   let andados = new Map<number, { x: number; y: number; andou: number; v: number }>()
   let fichaAntes: { id: string; em: Ponto } | null = null
-  const tunel = criarTunelNaCena(chao.camada, acordar)
+  const tunel = criarTunelNaCena(dentro.camada, acordar)
 
   function dormir(): void {
     if (acordado) relogio.remove(quadro)
@@ -121,7 +125,7 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     const meuVagao = b.tunel && ultimo.tunel ? b.gente.find((p) => minhas.has(p.tokenId))?.n : undefined
     const vagaoNoTunel = meuVagao === undefined ? undefined : poses.get(meuVagao)
     if (vagaoNoTunel === undefined) sairDoTunel()
-    else emVolta.tamparAsCopas(tunel.mostrar(vagaoNoTunel, casa, dt))
+    else if (tunel.mostrar(vagaoNoTunel, casa, dt)) entrarNoTunel(desenho.carros)
     el.dataset.vagoes = String(desenho.quantos())
     if (!andando && !desenho.temFumaca() && !tunel.surgindo()) dormir()
   }
@@ -142,16 +146,26 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     fichaAntes = minha
   }
 
+  /** Os carros vão junto com a pedra para a faixa de cima: a copa, o perigo e o gás do morro ficam embaixo dela. */
+  function entrarNoTunel(carros: Container): void {
+    if (dentro.camada.visible) return
+    dentro.camada.addChild(carros)
+    dentro.camada.visible = true
+    emVolta.abrirTunel(true)
+  }
   function sairDoTunel(): void {
     tunel.soltar()
-    emVolta.tamparAsCopas(0)
+    if (dentro.camada.destroyed || !dentro.camada.visible) return
+    dentro.camada.visible = false
+    if (desenho !== null && !chao.camada.destroyed) chao.camada.addChild(desenho.carros)
+    emVolta.abrirTunel(false)
   }
 
   function soltar(): void {
     dormir()
+    sairDoTunel()
     desenho?.destruir()
     desenho = null
-    sairDoTunel()
     andados = new Map()
     if (!chao.camada.destroyed) chao.camada.visible = false
     if (!ar.camada.destroyed) ar.camada.visible = false
@@ -167,6 +181,8 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
   return {
     trensMask: chao.mask,
     trensDoMapa: chao.camada,
+    tunelMask,
+    tunelDoTrem: dentro.camada,
     fumacaMask: ar.mask,
     fumacaDosTrens: ar.camada,
     trens: {
@@ -199,11 +215,8 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
 
 /** O que a página sabe dos trens, na cena: chamado quando muda e a cada tela nova. */
 export function definirTrens(scene: Scene, trens: TrensNaPagina | undefined, grid: number, minhas: readonly string[]): void {
-  const { copas } = scene.carimbos
   scene.trens.definir(trens, grid, minhas, {
     levar: (de, para) => levarCamera(scene, de, para),
-    tamparAsCopas: (quanto) => {
-      if (!copas.destroyed) copas.alpha = 1 - quanto
-    },
+    abrirTunel: (aberto) => abrirPorCimaDoTunel(scene, aberto),
   })
 }

@@ -4,19 +4,23 @@
  */
 import { Container, type Ticker } from 'pixi.js'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { posicionar, type PoseDoVagao } from '../../regras/ferrovia/composicao'
-import { comAParteAVista } from '../../regras/ferrovia/naCena'
+import type { PoseDoVagao } from '../../regras/ferrovia/composicao'
+import type { QuemVai } from '../../regras/ferrovia/naCena'
 import { folgaDoCarro } from '../../regras/ferrovia/naFrente'
 import { lugarNoMapa } from '../../regras/ferrovia/quemVai'
 import { forcaDoEfeito } from '../../regras/ferrovia/trem'
+import { carrosEm, type PreviaDoTrem } from '../../stores/arrastarOTrem'
 import { useMapStore } from '../../stores/mapStore'
-import { TIQUE_DO_TREM_MS, type TremVivo, useTrensStore } from '../../stores/trensStore'
+import { quemVaiNoTrem, TIQUE_DO_TREM_MS, type TremVivo, useTrensStore } from '../../stores/trensStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
 import type { MapData, RegionPoint } from '../../types/map'
 import { criarDesenhoDosVagoes, type VagaoNoDesenho } from './desenhoDosVagoes'
 import { ouvirOsTrens } from './somDosTrensNoMapa'
 
-const NO_TUNEL = 0.35
+/** O que está dentro do morro, na tela e na imagem do mestre. */
+export const NO_TUNEL = 0.35
+/** O trem na mão do mestre, onde ele não cabe. */
+const SEM_LUGAR = 0.45
 const QUADRO_MAX_S = 0.1
 
 export interface TrensNoMapa {
@@ -24,6 +28,8 @@ export interface TrensNoMapa {
   readonly camada: Container
   /** A faixa `fumacaDosTrens`: por cima delas. */
   readonly fumaca: Container
+  /** O trem que o mestre arrasta aparece aqui, com quem vai nele, sem sair do lugar no mapa. `null` = volta para onde está. */
+  prever: (previa: PreviaDoTrem | null) => void
   destruir: () => void
 }
 
@@ -62,6 +68,7 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
   const andados = new Map<string, { s: number; andou: number }>()
   let acordado = false
   let antes = 0
+  let naMao: PreviaDoTrem | null = null
 
   function acordar(): void {
     if (acordado) return
@@ -78,22 +85,24 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
     const vagoes: VagaoNoDesenho[] = []
     let andando = false
     for (const vivo of vivos) {
-      const { trem, percurso, estado, grid } = vivo
-      const s = sDeAgora(vivo, agora)
-      const movendo = estado.v > 0 || agora - vivo.quando < TIQUE_DO_TREM_MS
+      const { trem, estado, grid } = vivo
+      const previa = naMao?.tremId === trem.id ? naMao : null
+      const s = previa?.s ?? sDeAgora(vivo, agora)
+      const movendo = previa !== null || estado.v > 0 || agora - vivo.quando < TIQUE_DO_TREM_MS
       andando ||= movendo
-      const carros = movendo ? comAParteAVista(percurso, posicionar(percurso, trem.vagoes, s, estado.rumo, grid)) : vivo.carros
+      const carros = movendo ? carrosEm(vivo, s) : vivo.carros
       const la = andados.get(trem.id)
       const passo = la === undefined ? 0 : (s - la.s) / grid
       // A volta fechada recomeça do zero: esse salto não é viagem.
       const andou = (la?.andou ?? 0) + (Math.abs(passo) < 4 ? passo * estado.rumo : 0)
       andados.set(trem.id, { s, andou })
-      const [fumaca, balanco] = [estado.v > 0 ? forcaDoEfeito(trem.efeitos, 'fumaca') : 0, forcaDoEfeito(trem.efeitos, 'balanco')]
+      const v = previa === null ? estado.v * estado.dir : 0
+      const [fumaca, balanco] = [v !== 0 ? forcaDoEfeito(trem.efeitos, 'fumaca') : 0, forcaDoEfeito(trem.efeitos, 'balanco')]
       for (const carro of carros) {
         const { vagao, x, y, ang, comprimento, largura, parte } = carro
-        vagoes.push({ chave: `${trem.id}|${vagao.id}`, tipo: vagao.tipo, cor: vagao.cor, carga: vagao.carga, x, y, ang, comprimento, largura, parte, alfaDoTunel: NO_TUNEL, andou, v: estado.v * estado.dir, fumaca, balanco })
+        vagoes.push({ chave: `${trem.id}|${vagao.id}`, tipo: vagao.tipo, cor: vagao.cor, carga: vagao.carga, x, y, ang, comprimento, largura, parte, alfaDoTunel: NO_TUNEL, andou, v, fumaca, balanco, ...(previa?.cabe === false ? { alfa: SEM_LUGAR } : {}) })
       }
-      if (movendo) levarQuemVai(vivo, carros)
+      if (movendo) levarQuemVai(previa === null ? vivo.bordo : quemVaiNoTrem(vivo, useMapStore.getState().map.tokens), carros, grid)
     }
     for (const id of [...andados.keys()]) if (!vivos.some((v) => v.trem.id === id)) andados.delete(id)
     desenho.mostrar(vagoes, useMapStore.getState().map.grid, dt, calmo())
@@ -104,12 +113,24 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
     relogio.remove(quadro)
   }
 
-  function levarQuemVai({ bordo, grid }: TremVivo, carros: readonly PoseDoVagao[]): void {
-    for (const p of bordo) {
+  function levarQuemVai(quem: readonly QuemVai[], carros: readonly PoseDoVagao[], grid: number): void {
+    for (const p of quem) {
       const [carro, ficha] = [carros[p.vagao], buscar(p.tokenId)]
       if (carro === undefined || ficha === null || ficha.destroyed) continue
       const { x, y } = lugarNoMapa(carro, p, grid)
       ficha.position.set(x, y)
+    }
+  }
+
+  /** O trem parado saiu da mão: quem estava na prévia volta ao lugar que tem no mapa. O que anda já se acerta no quadro seguinte. */
+  function devolverQuemVai(tremId: string): void {
+    const vivo = trensAqui().find((v) => v.trem.id === tremId)
+    if (vivo === undefined || vivo.estado.v > 0) return
+    const { tokens } = useMapStore.getState().map
+    const vao = new Set(quemVaiNoTrem(vivo, tokens).map((p) => p.tokenId))
+    for (const { id, x, y } of tokens) {
+      const ficha = vao.has(id) ? buscar(id) : null
+      if (ficha !== null && !ficha.destroyed) ficha.position.set(x, y)
     }
   }
 
@@ -131,6 +152,12 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
   return {
     camada: desenho.carros,
     fumaca: desenho.fumacas,
+    prever(previa) {
+      const saiu = previa === null ? naMao : null
+      naMao = previa
+      if (saiu !== null) devolverQuemVai(saiu.tremId)
+      acordar()
+    },
     destruir() {
       for (const soltar of largar) soltar()
       relogio.remove(quadro)

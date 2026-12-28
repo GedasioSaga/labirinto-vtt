@@ -209,8 +209,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     byClient, patchClients, rastrosFeitos, secretReveals, floorMapOf, pisoOf, agora: now,
   })
   // TREM (sessao/trensNaSessao.ts): os vagões que cada tela mostra, cortados pela última vista dela.
-  const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, tremNaEntrada, presaNoTrem } = criarTrensNaSessao({
-    byClient, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, emBatalha, now,
+  const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, guardarVistaDaMesa, tremNaEntrada, presaNoTrem } = criarTrensNaSessao({
+    byClient, tableClients, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, emBatalha, now,
     telas: porConexao.registrar('conexao', new Map()), vistas: porJogador.registrar('conexao', new Map()), pedidos: porJogador.registrar('kick', new Map()),
     sorte: options.sorteDaGente ?? Math.random,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
@@ -315,7 +315,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     leitorDaMesa, ownership, waits, players, now, randomId, rememberNote, notebookMessage, notebooks, rememberClue, dancaNoHost, pendingTravels,
     awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, toldScene, lostSecretCheckCard, forgetSentView, secretChecks,
     inRoomOrder, alarmShown, byClient, sceneFor, loansFor, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa,
-    formasDoMapa, pastilhasDoMapa, triggerSeen, hazardSeen, options, tableKey, tableClients, revPorConexao,
+    formasDoMapa, pastilhasDoMapa, triggerSeen, hazardSeen, options, tableKey, tableClients, revPorConexao, guardarVistaDaMesa, tremNaEntrada,
     marcarWaitsEndedInViews: () => {
       waitsEndedInViews = true
     },

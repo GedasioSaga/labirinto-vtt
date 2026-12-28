@@ -40,6 +40,7 @@ const NADA_ACESO: Partial<PlayerState> = {
   canhao: undefined,
   volante: undefined,
   trens: undefined,
+  avisoDoTrem: undefined,
   cadernoDeAlquimia: undefined,
   // A frase do Narrador que ela perdeu, ou que esperava a vez, está no chat: não sobe frase velha.
   narracoes: undefined,

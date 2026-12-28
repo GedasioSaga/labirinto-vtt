@@ -5,9 +5,10 @@
 import type { MapData, Token } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { cabeNaLinha, PARTES_DO_CARRO, parteFora, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
+import { cabeNaLinha, PARTES_DO_CARRO, parteFora, pontasDoCarro, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
+import { folgaDoCarro } from './naFrente'
 import { noPercurso, percursoDoTrem, type Percurso } from './percurso'
-import { lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
+import { lugarMaisPerto, lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
 
 export interface QuemVai extends LugarNoVagao {
   tokenId: string
@@ -51,22 +52,50 @@ export const lugarNoTunel = (carro: CarroNaCena, frente: number, grid: number): 
 /** As jogadoras não têm como ver este lugar do trem: ele está oculto, ou ali é túnel ou linha oculta. */
 export const lugarEscondido = ({ secret }: Pick<Trem, 'secret'>, carro: CarroNaCena, frente: number, grid: number): boolean => secret === true || foraDaParte(carro.parte, carro, frente, grid)
 
-/**
- * Quem está em cima do trem PARADO. Dentro do túnel só conta quem já ia nele (`Token.noTunel`): a ficha em pé no morro não está no vagão.
- * `podeIr` responde por quem está num lugar do trem que as jogadoras não veem (`escondido`); sem ele, ninguém: levada por um trem que não
- * vê, a jogadora saberia dele.
- */
-export function quemEstaEmCima(tokens: readonly Token[], trem: Pick<TremNaCena, 'trem' | 'piso' | 'carros'>, grid: number, podeIr: (t: Token, escondido: boolean) => boolean = (_t, escondido) => !escondido): QuemVai[] {
+type TremParado = Pick<TremNaCena, 'trem' | 'piso' | 'carros'>
+/** `escondido`: a ficha está num lugar do trem que as jogadoras não veem. */
+type PodeIr = (t: Token, escondido: boolean) => boolean
+
+/** Dentro do túnel só conta quem já ia no trem (`Token.noTunel`): a ficha em pé no morro não está no vagão. */
+function contaNesteLugar(t: Token, { trem, carros }: TremParado, { vagao, frente }: LugarNoVagao, grid: number, podeIr: PodeIr): boolean {
+  const carro = carros[vagao]
+  const jaIa = t.noTunel === trem.id
+  if (!jaIa && lugarNoTunel(carro, frente, grid)) return false
+  // Quem já ia sabe do trem, a não ser que ele inteiro tenha ficado oculto.
+  return podeIr(t, jaIa ? trem.secret === true : lugarEscondido(trem, carro, frente, grid))
+}
+
+/** Quem está em cima do trem PARADO. Sem `podeIr`, ninguém num lugar escondido: levada por um trem que não vê, a jogadora saberia dele. */
+export function quemEstaEmCima(tokens: readonly Token[], trem: TremParado, grid: number, podeIr: PodeIr = (_t, escondido) => !escondido): QuemVai[] {
   return tokens.flatMap((t) => {
-    if (pisoDe(t) !== trem.piso) return []
-    const lugar = lugarNoTrem(trem.carros, t, grid)
-    if (lugar === null) return []
-    const carro = trem.carros[lugar.vagao]
-    const jaIa = t.noTunel === trem.trem.id
-    if (!jaIa && lugarNoTunel(carro, lugar.frente, grid)) return []
-    // Quem já ia sabe do trem, a não ser que ele inteiro tenha ficado oculto.
-    const escondido = jaIa ? trem.trem.secret === true : lugarEscondido(trem.trem, carro, lugar.frente, grid)
-    return podeIr(t, escondido) ? [{ tokenId: t.id, ...lugar }] : []
+    const lugar = pisoDe(t) === trem.piso ? lugarNoTrem(trem.carros, t, grid) : null
+    return lugar !== null && contaNesteLugar(t, trem, lugar, grid, podeIr) ? [{ tokenId: t.id, ...lugar }] : []
+  })
+}
+
+/** Quanto do corpo pode encostar no trem de quem está em pé ao lado dele, em casas. */
+const ENCOSTADA = 0.25
+
+/** O vão do engate, medido como um carro. */
+function vaoEntre(daFrente: PoseDoVagao, deTras: PoseDoVagao): Pick<PoseDoVagao, 'x' | 'y' | 'ang' | 'comprimento' | 'largura'> {
+  const [{ tx, ty }, { fx, fy }] = [pontasDoCarro(daFrente), pontasDoCarro(deTras)]
+  return { x: (tx + fx) / 2, y: (ty + fy) / 2, ang: Math.atan2(ty - fy, tx - fx), comprimento: Math.hypot(tx - fx, ty - fy), largura: deTras.largura }
+}
+
+/**
+ * Quem o trem PARADO pegou sem que o centro da ficha caia num vagão: a criatura grande com o corpo debaixo dele, e quem ficou no vão entre
+ * dois carros. Ninguém daqui vai a bordo. O lugar é o do carro mais perto dela.
+ */
+export function quemEstaDebaixo(tokens: readonly Token[], trem: TremParado, grid: number, podeIr: PodeIr): QuemVai[] {
+  const { carros, piso } = trem
+  const vaos = carros.slice(1).map((carro, i) => vaoEntre(carros[i], carro))
+  return tokens.flatMap((t) => {
+    if (pisoDe(t) !== piso || lugarNoTrem(carros, t, grid) !== null) return []
+    const folga = (c: Parameters<typeof folgaDoCarro>[0]): number => folgaDoCarro(c, { x: t.x, y: t.y, raio: (t.size * grid) / 2 })
+    if ([...carros, ...vaos].every((c) => folga(c) > -ENCOSTADA * grid)) return []
+    const vagao = carros.reduce((perto, c, i) => (folga(c) < folga(carros[perto]) ? i : perto), 0)
+    const lugar = { vagao, ...lugarMaisPerto(carros[vagao], t, grid) }
+    return contaNesteLugar(t, trem, lugar, grid, podeIr) ? [{ tokenId: t.id, ...lugar }] : []
   })
 }
 
@@ -119,6 +148,14 @@ export function morroPorCima(map: MapData, t: Token): string | undefined {
   const carros = carrosComTunel(map, tremId)
   const lugar = lugarNoTrem(carros, t, map.grid)
   return lugar !== null && lugarNoTunel(carros[lugar.vagao], lugar.frente, map.grid) ? tremId : undefined
+}
+
+/** Na boca do túnel: `b` ainda está de fora, no mesmo vagão deste trem em que `a` já entrou. Entre as duas só há vagão, sem pedra. */
+export function noMesmoVagao(map: MapData, tremId: string, a: Token, b: Token): boolean {
+  const carros = carrosComTunel(map, tremId)
+  const dela = lugarNoTrem(carros, a, map.grid)
+  const dele = lugarNoTrem(carros, b, map.grid)
+  return dela !== null && dele !== null && dela.vagao === dele.vagao && !lugarNoTunel(carros[dele.vagao], dele.frente, map.grid)
 }
 
 /** Há morro entre as duas fichas: uma vai no trem por dentro do túnel e a outra não vai com ela. */

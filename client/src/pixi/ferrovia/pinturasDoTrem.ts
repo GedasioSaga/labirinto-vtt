@@ -16,7 +16,13 @@ function proxima(): void {
   armado = false
   const pedido = fila.shift()
   if (pedido === undefined || ouvintes.size === 0) return
-  const tela = pedido.pintar()
+  let tela: HTMLCanvasElement | null = null
+  try {
+    tela = pedido.pintar()
+  } catch (erro: unknown) {
+    // Uma que falha não prende as outras na fila, nem a imagem que espera por todas.
+    console.warn('[trem] uma pintura do trem falhou', erro)
+  }
   // O carro fica pequeno no mapa afastado: sem os níveis menores ele cintila ao andar.
   pintadas.set(pedido.chave, tela === null ? null : new Texture({ source: new CanvasSource({ resource: tela, autoGenerateMipmaps: true, scaleMode: 'linear' }) }))
   for (const avisar of [...ouvintes]) avisar()
@@ -44,6 +50,8 @@ export interface PinturasDoTrem {
   fumaca: () => Texture | null
   /** O ladrilho de pedra em volta de quem vai no túnel. */
   pedraDoTunel: () => Texture | null
+  /** Quantas faltam pintar. */
+  pendentes: () => number
   largar: () => void
 }
 
@@ -59,6 +67,7 @@ export function abrirPinturasDoTrem(aoPintar: () => void): PinturasDoTrem {
     sombra: (tipo) => pegar(`sombra|${tipo}`, () => pintarSombra(tipo)),
     fumaca: () => pegar('fumaca', pintarFumaca),
     pedraDoTunel: () => pegar('pedra-do-tunel', pintarParedeDoTunel),
+    pendentes: () => fila.length,
     largar() {
       ouvintes.delete(ouvinte)
       if (ouvintes.size > 0) return
