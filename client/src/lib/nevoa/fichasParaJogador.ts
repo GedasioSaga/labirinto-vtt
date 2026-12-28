@@ -21,7 +21,7 @@ import { FALA_MAX_LETRAS } from '../npcPatrol'
 import { lerAura } from '../auras'
 import { ehImagemDaMesa } from '../midia'
 import { itemEmDia } from '../../regras/nomeDoVerbete'
-import { leONomeDe, type LeitorDoPreludio } from '../../regras/reveladoNoPino'
+import { leONomeDe, rumoDoItemParaEla, type LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import { fichasNaCamadaDoJogador } from './escondidoDosJogadores'
 import { movimentoParaOJogador } from '../../regras/movimento/rotulo'
 import { mobiliaParaJogador } from '../mobilia'
@@ -218,7 +218,7 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (cut.isOwner) {
     const mochila = readCarriedItems(token.mochila)
     // EFEITO DO ITEM (Fase 7, decisão C8): a vaga vai com a frase do efeito, nunca com as peças; o host lê as dele.
-    if (mochila !== undefined) forPlayer.mochila = mochila.map((vaga) => semAsPecasDoEfeito(itemEmDia(vaga, (id) => (leONomeDe(cut.preludio, id) ? 'mostra' : 'fica'))))
+    if (mochila !== undefined) forPlayer.mochila = mochila.map((vaga) => semAsPecasDoEfeito(itemEmDia(vaga, (id) => rumoDoItemParaEla(cut.preludio, id))))
     // BOLSA: mesma regra da mochila — só o dono lê quanto a ficha carrega.
     const moedas = readMoedas(token.moedas)
     if (moedas !== undefined) forPlayer.moedas = moedas

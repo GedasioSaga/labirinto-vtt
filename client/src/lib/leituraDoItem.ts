@@ -141,11 +141,18 @@ const VERBETE_ID_MAX = 200
 function doVerbeteLido(value: unknown): ItemDoVerbete | undefined {
   if (!isRecord(value) || typeof value.verbeteId !== 'string' || value.verbeteId === '' || value.verbeteId.length > VERBETE_ID_MAX) return undefined
   const { verbeteId, guardado } = value
-  if (!isRecord(guardado) || typeof guardado.nome !== 'string') return { verbeteId }
+  if (!isRecord(guardado) || typeof guardado.nome !== 'string') return { verbeteId, ...aindaOcultoLido(value.aindaOculto) }
   const nome = cleanItemName(guardado.nome)
   if (nome === '') return { verbeteId }
   const { doVerbete: _aninhado, quantidade: _daVaga, luz: _aVista, ...dados } = dadosDoItemLidos({ ...guardado, doVerbete: undefined })
   return { verbeteId, guardado: { nome, ...dados } }
+}
+
+/** O texto e a imagem que esperam o "Revelar o resto", nos mesmos tetos do item. */
+function aindaOcultoLido(value: unknown): Pick<ItemDoVerbete, 'aindaOculto'> {
+  if (!isRecord(value)) return {}
+  const aindaOculto = dadosDoItemLidos({ descricao: value.descricao, imagem: value.imagem })
+  return Object.keys(aindaOculto).length === 0 ? {} : { aindaOculto }
 }
 
 /** Teto da frase do efeito na vaga (SISTEMA.md §5.1). */

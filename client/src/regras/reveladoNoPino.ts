@@ -4,7 +4,7 @@ import { cleanItemName } from '../lib/leituraDoItem'
 import { precoEmMoedas } from '../lib/loja'
 import { PIN_NOME_MAX_LENGTH } from '../lib/pins'
 import { verbeteDoItemDoAcervo } from './idDoVerbeteNoAcervo'
-import { ITEM_DESCONHECIDO, itemEmDia } from './nomeDoVerbete'
+import { ITEM_DESCONHECIDO, itemEmDia, type RumoDoNome } from './nomeDoVerbete'
 
 /**
  * UMA REGRA SÓ PARA MOSTRAR AO JOGADOR (24/12/2026): o que é do Prelúdio (o
@@ -31,6 +31,11 @@ export interface OQueElaLe {
   readonly textoDela?: string
   /** A imagem do pino: a da forma no lugar inteiro; a que o mestre pôs à mão, junto do texto da seção. */
   readonly imagem: boolean
+  /**
+   * Quando só o nome foi perguntado: o verbete foi mostrado a ela só com o nome e o retrato, e o texto do item dele
+   * ainda é do mestre (sem retrato, a imagem do item também: ela pode ser da galeria). Ausente = nada guardado.
+   */
+  readonly guarda?: 'texto' | 'textoEImagem'
 }
 
 export type LigacaoComVerbete = Pick<FonteNoPreludio, 'verbeteId' | 'formaId' | 'secaoId'>
@@ -84,6 +89,14 @@ export function soONome(verbeteId: string): LigacaoComVerbete {
 /** O nome deste verbete já foi revelado a ela? (quem diz uma entrada do "?") */
 export function leONomeDe(leitor: LeitorDoPreludio | undefined, verbeteId: string): boolean {
   return leituraDaFonte(leitor, soONome(verbeteId)).nome
+}
+
+/** O que ela lê do item deste verbete: `fica` = o nome ainda não é dela, e o item segue como está. */
+export function rumoDoItemParaEla(leitor: LeitorDoPreludio | undefined, verbeteId: string): RumoDoNome {
+  const { nome, guarda } = leituraDaFonte(leitor, soONome(verbeteId))
+  if (!nome) return 'fica'
+  if (guarda === undefined) return 'mostra'
+  return guarda === 'texto' ? 'semTexto' : 'soNome'
 }
 
 /**
@@ -145,7 +158,7 @@ export function falaComoElaLe(fala: FalaDoPino, leitor: LeitorDoPreludio | undef
  */
 export function pinoComoElaLe(bruto: Pin, leitor: LeitorDoPreludio | undefined): Pin {
   // O item de um verbete revelado só a ela: o nome aparece para ela. A todos, ele já está no próprio item.
-  const item = bruto.item === undefined ? undefined : itemEmDia(bruto.item, (id) => (leONomeDe(leitor, id) ? 'mostra' : 'fica'))
+  const item = bruto.item === undefined ? undefined : itemEmDia(bruto.item, (id) => rumoDoItemParaEla(leitor, id))
   const pin = comABancaDela(item === bruto.item ? bruto : { ...bruto, item }, leitor)
   const comFalas = comONomeDela(comAsFalasDela(pin, leitor), pin, leitor)
   if (pin.fonte === undefined) return comFalas
@@ -170,12 +183,24 @@ function comABancaDela(pin: Pin, leitor: LeitorDoPreludio | undefined): Pin {
 function mercadoriaComoElaLe(mercadoria: LojaItem, leitor: LeitorDoPreludio | undefined): LojaItem {
   const verbeteId = verbeteDoItemDoAcervo(mercadoria.acervo?.itemId ?? '')
   if (verbeteId === null) return mercadoria
-  const { nome, titulo } = leituraDaFonte(leitor, soONome(verbeteId))
+  const { nome, titulo, guarda } = leituraDaFonte(leitor, soONome(verbeteId))
   const deAgora = cleanItemName(titulo ?? '')
-  if (nome) return deAgora === '' || deAgora === mercadoria.nome ? mercadoria : { ...mercadoria, nome: deAgora }
+  if (nome) {
+    const dela = guarda === undefined ? mercadoria : semOQueOMestreGuarda(mercadoria, guarda)
+    return deAgora === '' || deAgora === dela.nome ? dela : { ...dela, nome: deAgora }
+  }
   const { acervo: _coisa, ...resto } = mercadoria
   const preco = precoEmMoedas(mercadoria)
   return { ...resto, nome: ITEM_DESCONHECIDO, ...(preco === null ? {} : { preco: String(preco) }) }
+}
+
+/** Mostrada só com o nome e o retrato: a coisa vai à banca sem a descrição, que é o texto do verbete. */
+function semOQueOMestreGuarda(mercadoria: LojaItem, guarda: NonNullable<OQueElaLe['guarda']>): LojaItem {
+  if (mercadoria.acervo === undefined) return mercadoria
+  const acervo = { ...mercadoria.acervo }
+  delete acervo.descricao
+  if (guarda === 'textoEImagem') delete acervo.imagem
+  return { ...mercadoria, acervo }
 }
 
 /** O nome do verbete que ela não conhece sai, venha ele do pino ligado ou do "?". `doMestre`: o pino inteiro, com as cópias de nome. */

@@ -99,10 +99,14 @@ export interface DadosDoItem {
   doVerbete?: ItemDoVerbete
 }
 
-/** `guardado`: o item de verdade enquanto o verbete está oculto; ausente = já revelado, e o item é ele mesmo. `type`: viaja como JSON. */
+/**
+ * `guardado`: o item de verdade enquanto o verbete está oculto; ausente = já revelado, e o item é ele mesmo.
+ * `aindaOculto`: mostrado só com o nome e o retrato, o que ainda é só do mestre. Os dois nunca andam juntos. `type`: viaja como JSON.
+ */
 export type ItemDoVerbete = {
   verbeteId: string
   guardado?: { nome: string } & Omit<DadosDoItem, 'doVerbete' | 'quantidade' | 'luz'>
+  aindaOculto?: Pick<DadosDoItem, 'descricao' | 'imagem'>
 }
 
 /** O bloco de requisitos guardado no item e na vaga: JSON puro (a vaga viaja como JSON da nuvem, como as peças do efeito). */

@@ -19,9 +19,10 @@ import { sala } from '../../lib/perigoPlanta.fixture'
 import { mapForImageExport } from '../../lib/mapImageExport'
 import { nomesParaFalar } from '../../lib/nomesParaFalar'
 import { TIPOS_DE_CAIXA } from '../../lib/preparo/fluxo'
+import { mudancasDeTudo, mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, reveladoVazio } from '../../lib/preparo/revelado'
-import type { Fluxo, TipoDeVerbete, Verbete } from '../../lib/preparo/tipos'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, comRevelacoes, revelacoesPorAlvo, reveladoVazio, type ParaQuem } from '../../lib/preparo/revelado'
+import { ARQUIVO_DO_REVELADO, type Fluxo, type Revelado, type TipoDeVerbete, type Verbete } from '../../lib/preparo/tipos'
 import { cassinoDaPeca } from '../../minigames/cassino/tipos'
 import { createHostSession } from '../../net/hostSession'
 import { mapaComObjetoAberto, type AppliedObjetoAberto } from '../../net/objetoNoHost'
@@ -124,6 +125,7 @@ const PEDIDOS_DO_PRELUDIO: Readonly<Record<string, 'põe' | 'mostra' | 'mapa' | 
   ola: 'nada', 'cancelar-por': 'nada', ping: 'nada', 'ir-a-mesa': 'nada', 'ir-a-ficha': 'nada', mudou: 'nada', gravou: 'nada', 'gravar-ficha': 'nada', 'estou-em': 'nada',
 }
 
+const QUANDO = '2026-12-24T11:00:00.000Z'
 let proximo = 0
 async function porUm(pedir: () => Promise<string | null>): Promise<void> {
   expect(await pedir()).toBeNull()
@@ -728,6 +730,52 @@ it('a imagem exportada para os jogadores e os nomes sugeridos para falar também
   expect(nomesParaFalar(mapaPosto, new Set(['ana', 'caio'])).join()).not.toContain('ISCA')
 })
 
+// ─── Só o nome e o retrato (28/12/2026) ──────────────────────────────────────
+
+/** Tudo o que é do verbete e não é o nome dele: o resumo, o nome da forma, as seções e a descrição do item. */
+const TEXTO_DO_VERBETE = /ISCA-\w+-(?:RESUMO|SECAO|FORMA)|ISCA-TEXTO/
+
+it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no fio; "Revelar o resto" os manda, e a revelação antiga vale igual', async () => {
+  const comRetrato = ocultos.map((um) => (um.tipo === 'item' ? { ...um, formas: um.formas.map((forma) => ({ ...forma, retrato: `midia/${'a'.repeat(64)}.png` })) } : um))
+  const antes = { verbetes: usePreludio.getState().verbetes, revelado: usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), map: useMapStore.getState().map, posto: mapaPosto }
+  const soORosto = (para: ParaQuem) => comRevelacoes(antes.revelado, comRetrato.flatMap((um) => mudancasDoNomeERetrato(um, {}, revelacoesPorAlvo(antes.revelado), para)), QUANDO)
+  const naMesa = async (revelado: Revelado) => {
+    await porNoPreludio(comRetrato, revelado)
+    mapaPosto = useMapStore.getState().map
+  }
+
+  await naMesa(soORosto('todos'))
+  const { vazou, naoRodou } = varrerOMestre(TEXTO_DO_VERBETE)
+  expect({ vazou, naoRodou, pedidos: varrerOsJogadores(TEXTO_DO_VERBETE).vazou }).toEqual({ vazou: [], naoRodou: [], pedidos: [] })
+  const comONome = abrirSala(SEM_SABER).acabar()
+  for (const nome of ['ISCA-LUGAR', 'ISCA-PESSOA', 'ISCA-ITEM']) expect(comONome).toContain(`"${nome}"`)
+
+  // Só para a Ana: a mochila, o pino e a banca dela abrem o nome, e o texto continua fora.
+  await naMesa(soORosto(['conta-ana']))
+  const daAnaSo = abrirSala(SEM_SABER).acabar()
+  expect(daAnaSo).toContain('"ISCA-ITEM"')
+  expect(onde(TEXTO_DO_VERBETE, daAnaSo)).toBeNull()
+
+  // "Revelar o resto": o resumo chega, e o texto do item volta para ele.
+  await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, 'todos')), QUANDO))
+  const inteiro = abrirSala().acabar()
+  for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', 'ISCA-TEXTO']) expect(inteiro).toContain(chega)
+
+  // O arquivo de antes não tem o campo: a forma dele vai inteira, como sempre foi, e volta ao disco igual.
+  const doDisco = { formato: 1, revelacoes: [alvoDoVerbete('vb-pessoa'), alvoDaForma('vb-pessoa', 'f')].map((alvo) => ({ alvo, para: 'todos', quando: QUANDO })) }
+  const lido = ARQUIVO_DO_REVELADO.molde.ler(doDisco, '')
+  if (!lido.ok) throw new Error('o arquivo de antes não abriu')
+  expect(ARQUIVO_DO_REVELADO.molde.gravar(lido.valor)).toEqual(doDisco)
+  await naMesa(lido.valor)
+  const antigo = abrirSala().acabar()
+  expect(antigo).toContain('ISCA-PESSOA-RESUMO')
+  expect(antigo).not.toContain('ISCA-LUGAR')
+
+  await porNoPreludio([...antes.verbetes.values()], antes.revelado)
+  useMapStore.getState().loadMap(antes.map)
+  mapaPosto = antes.posto
+}, PRAZO_MS)
+
 // ─── Renomeado antes de revelar ──────────────────────────────────────────────
 
 /** O título de antes, e o rótulo guardado nas menções. O resumo, a forma e a seção (`ISCA-PESSOA-RESUMO`) são texto, não cópia do título. */
@@ -742,7 +790,9 @@ let pecaDaEstante: Parameters<typeof colocarPecaDoAcervo>[0]
 /** O Prelúdio com os títulos novos e, se pedido, tudo revelado a todos. */
 async function noPreludio(verbetes: readonly Verbete[], revelar: boolean): Promise<void> {
   const alvos = revelar ? verbetes.flatMap((um) => [alvoDoVerbete(um.id), alvoDaForma(um.id, 'f'), alvoDaSecao(um.id, 'f', 's')]) : []
-  const revelado = comRevelacoes(usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), alvos.map((alvo) => ({ alvo, para: 'todos' as const })), '2026-12-24T11:00:00.000Z')
+  await porNoPreludio(verbetes, comRevelacoes(usePreludio.getState().revelados.get('camp')?.revelado ?? reveladoVazio(), alvos.map((alvo) => ({ alvo, para: 'todos' as const })), QUANDO))
+}
+async function porNoPreludio(verbetes: readonly Verbete[], revelado: Revelado): Promise<void> {
   const antes = usePreludioNaMesa.getState().mesa
   usePreludio.setState({ verbetes: new Map([...verbetes, REVELADO].map((um) => [um.id, um])), revelados: new Map([['camp', { revelado, soLeitura: null }]]) } as never) // idem
   await vi.waitUntil(() => usePreludioNaMesa.getState().mesa !== antes)

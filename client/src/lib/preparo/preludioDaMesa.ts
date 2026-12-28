@@ -1,7 +1,7 @@
 import { LUGAR_INTEIRO, type LeitorDoPreludio, type LigacaoComVerbete, type OQueElaLe, type PreludioDaMesa, type VerbeteRevelado } from '../../regras/reveladoNoPino'
 import { imagemDaForma } from './doVerbeteParaOMapa'
 import { montarPacoteDoJogador, textoDoPacoteEmLinhas, type FormaDoPacote, type PacoteDoJogador, type VerbeteDoPacote } from './pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, revelacoesPorAlvo, type MudancaDeRevelacao } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao } from './revelado'
 import type { AlvoDaRevelacao, Campanha, Revelacao, Revelado, Verbete } from './tipos'
 
 /**
@@ -56,13 +56,22 @@ export function alvosDaFonte({ verbeteId, formaId, secaoId }: LigacaoComVerbete)
   return secaoId === LUGAR_INTEIRO ? deCima : [...deCima, alvoDaSecao(verbeteId, formaId, secaoId)]
 }
 
-/** Revelar estas fontes a todos, sem tirar nem repetir o que já vale. */
+/**
+ * Revelar estas fontes a todos, sem tirar nem repetir o que já vale. A forma mostrada só com o nome e o retrato fica
+ * inteira quando a fonte é o lugar todo (o texto dele é o resumo); revelar uma seção dela não solta o resumo.
+ */
 export function mudancasParaRevelar(fontes: Iterable<LigacaoComVerbete>, porAlvo: ReadonlyMap<string, Revelacao>): MudancaDeRevelacao[] {
   const mudancas = new Map<string, MudancaDeRevelacao>()
   for (const fonte of fontes) {
     for (const alvo of alvosDaFonte(fonte)) {
       const chave = chaveDoAlvo(alvo)
-      if (chave !== null && porAlvo.get(chave)?.para !== 'todos') mudancas.set(chave, { alvo, para: 'todos' })
+      if (chave === null) continue
+      const atual = porAlvo.get(chave)
+      const so = fonte.secaoId === LUGAR_INTEIRO ? undefined : atual?.so
+      if (atual?.para === 'todos' && atual.so === so) continue
+      // Outra fonte já deixou a forma inteira: esta não a encolhe.
+      if (so !== undefined && mudancas.has(chave)) continue
+      mudancas.set(chave, so === undefined ? { alvo, para: 'todos' } : { alvo, para: 'todos', so })
     }
   }
   return [...mudancas.values()]
@@ -72,11 +81,32 @@ function textoDaSecao(secao: FormaDoPacote['secoes'][number]): string {
   return textoDoPacoteEmLinhas(secao.texto).trim()
 }
 
-function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete): OQueElaLe {
+const NENHUMA_FORMA: ReadonlySet<string> = new Set()
+
+/** Por verbete, as formas mostradas só com o nome e o retrato, a quem quer que seja. */
+function formasSemTexto(porAlvo: ReadonlyMap<string, Revelacao>): ReadonlyMap<string, ReadonlySet<string>> {
+  const porVerbete = new Map<string, Set<string>>()
+  for (const { alvo, so } of porAlvo.values()) {
+    if (so === undefined || alvo.verbeteId === undefined) continue
+    porVerbete.set(alvo.verbeteId, (porVerbete.get(alvo.verbeteId) ?? new Set<string>()).add(alvo.id))
+  }
+  return porVerbete
+}
+
+/** O que o mestre ainda guarda de quem ela só conhece pelo nome e pelo rosto; `undefined` = nada: ela lê uma forma inteira, ou ninguém a mostrou assim. */
+function oQueOMestreGuarda({ formas }: VerbeteDoPacote, semTexto: ReadonlySet<string>): OQueElaLe['guarda'] {
+  if (semTexto.size === 0 || formas.some((forma) => !semTexto.has(forma.id))) return undefined
+  return formas.some((forma) => forma.retrato !== undefined) ? 'texto' : 'textoEImagem'
+}
+
+function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: LigacaoComVerbete, semTexto: ReadonlySet<string>): OQueElaLe {
   const verbete = pacote.verbetes.find((um) => um.id === verbeteId)
   if (verbete === undefined) return NADA
   const forma = verbete.formas.find((uma) => uma.id === formaId)
-  if (forma === undefined) return { nome: true, titulo: verbete.titulo, texto: false, imagem: false }
+  if (forma === undefined) {
+    const guarda = oQueOMestreGuarda(verbete, semTexto)
+    return { nome: true, titulo: verbete.titulo, texto: false, imagem: false, ...(guarda === undefined ? {} : { guarda }) }
+  }
   if (secaoId !== LUGAR_INTEIRO) {
     const secao = forma.secoes.find((uma) => uma.id === secaoId)
     // O texto sai do pacote dela, e não da cópia do pino: a cópia é do mestre e traz o nome de quem ela não conhece.
@@ -84,6 +114,8 @@ function leNoPacote(pacote: PacoteDoJogador, { verbeteId, formaId, secaoId }: Li
   }
   // O lugar inteiro: o resumo da forma; sem ele, a primeira seção QUE ELA VÊ (a do mestre pode ser outra).
   const primeira = forma.secoes[0]
+  // Só o nome e o retrato: o cartão do verbete leva o rosto, e o "!" fica com o nome até haver o que ler.
+  if (semTexto.has(forma.id)) return primeira === undefined ? { nome: true, texto: false, imagem: false } : { nome: true, texto: true, textoDela: textoDaSecao(primeira), imagem: forma.retrato !== undefined }
   const textoDela = forma.resumo.trim() || (primeira === undefined ? '' : textoDaSecao(primeira))
   return { nome: true, texto: true, textoDela, imagem: true }
 }
@@ -112,13 +144,26 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
     pacotes.set(chave, novo)
     return novo
   }
+  interface RevelacoesLidas {
+    readonly porAlvo: ReadonlyMap<string, Revelacao>
+    readonly semTexto: ReturnType<typeof formasSemTexto>
+  }
+  const lidas = new Map<string, RevelacoesLidas>()
+  const revelacoesDe = (campanha: string): RevelacoesLidas => {
+    const pronta = lidas.get(campanha)
+    if (pronta !== undefined) return pronta
+    const porAlvo = revelacoesPorAlvo(revelados.get(campanha)?.revelado ?? null)
+    const nova = { porAlvo, semTexto: formasSemTexto(porAlvo) }
+    lidas.set(campanha, nova)
+    return nova
+  }
   const leitores = new Map<string | null, LeitorDoPreludio>()
   const leitorDe = (contaId: string | null): LeitorDoPreludio => {
     const pronto = leitores.get(contaId)
     if (pronto !== undefined) return pronto
     const leitor: LeitorDoPreludio = (fonte) => {
       const campanha = campanhaDoVerbeteNaMesa(verbetes.get(fonte.verbeteId), campanhaId)
-      return campanha === null ? NADA : leNoPacote(pacoteDe(campanha, contaId), fonte)
+      return campanha === null ? NADA : leNoPacote(pacoteDe(campanha, contaId), fonte, revelacoesDe(campanha).semTexto.get(fonte.verbeteId) ?? NENHUMA_FORMA)
     }
     leitores.set(contaId, leitor)
     return leitor
@@ -134,14 +179,14 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
       const le = (contaId: string | null): boolean => (fonte.formaId === '' ? leitorDe(contaId)(fonte).nome : leitorDe(contaId)(fonte).texto)
       if (le(null)) return 'todos'
       const contas = new Set<string>()
-      for (const { alvo, para } of revelacoesPorAlvo(revelados.get(campanha)?.revelado ?? null).values()) {
+      for (const { alvo, para } of revelacoesDe(campanha).porAlvo.values()) {
         if (para !== 'todos' && (alvo.id === fonte.verbeteId || alvo.verbeteId === fonte.verbeteId)) for (const conta of para) contas.add(conta)
       }
       return [...contas].some(le) ? 'alguns' : 'ninguem'
     },
     reveladosPara(contaId) {
       if (campanhaId === null) return []
-      const porAlvo = revelacoesPorAlvo(revelados.get(campanhaId)?.revelado ?? null)
+      const { porAlvo } = revelacoesDe(campanhaId)
       const quando = (id: string) => porAlvo.get(chaveDoAlvo(alvoDoVerbete(id)) ?? '')?.quando ?? ''
       return [...pacoteDe(campanhaId, contaId).verbetes]
         .sort((a, b) => quando(a.id).localeCompare(quando(b.id)))
@@ -153,7 +198,8 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
             nome: verbete.titulo.trim(),
             texto: textoDoCartao(verbete),
             imagem: midia === undefined ? null : imagemDe(midia),
-            partes: verbete.formas.flatMap((forma) => [forma.id, ...forma.secoes.map((secao) => `${forma.id}/${secao.id}`)]),
+            // A forma só com o rosto conta como outra parte: quando o resto dela chega, o cartão abre de novo.
+            partes: verbete.formas.flatMap((forma) => [soNomeERetrato(porAlvo, alvoDaForma(verbete.id, forma.id)) ? `retrato:${forma.id}` : forma.id, ...forma.secoes.map((secao) => `${forma.id}/${secao.id}`)]),
           }
         })
     },

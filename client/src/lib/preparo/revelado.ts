@@ -10,6 +10,8 @@ import { ARQUIVO_DO_REVELADO, type AlvoDaRevelacao, type Revelacao, type Revelad
  * - Revelação com chave que esta versão não conhece não vale (ela pode trazer
  *   uma regra, como um prazo, que esta versão não saberia cumprir), nem o
  *   arquivo de formato mais novo inteiro: na dúvida, oculto.
+ * - A forma pode ir só com o nome e o retrato (`so`, 28/12/2026). O arquivo de antes
+ *   não tem o campo, e a forma revelada nele continua inteira.
  * - A tela (`preludio/revelar/`) e o pacote do jogador (`pacoteDoJogador.ts`)
  *   leem pelas mesmas funções daqui: o controle mostra o que o pacote faz.
  */
@@ -21,6 +23,8 @@ export interface MudancaDeRevelacao {
   readonly alvo: AlvoDaRevelacao
   /** `null` = ocultar. */
   readonly para: ParaQuem | null
+  /** Só na forma: vai o retrato, e o resumo, a galeria e o nome dela ficam. Ausente = a forma inteira. */
+  readonly so?: Revelacao['so']
 }
 
 export function reveladoVazio(): Revelado {
@@ -89,6 +93,8 @@ export function revelacoesPorAlvo(revelado: Revelado | null): ReadonlyMap<string
   if (revelado === null || revelado.formato > ARQUIVO_DO_REVELADO.formato) return porAlvo
   for (const revelacao of revelado.revelacoes) {
     if (revelacao.extras !== undefined) continue
+    // Só a forma tem o que deixar para depois: em outro alvo não dá para saber o que o campo quer, e ele fica oculto.
+    if (revelacao.so !== undefined && revelacao.alvo.tipo !== 'forma') continue
     const chave = chaveDoAlvo(revelacao.alvo)
     if (chave === null) continue
     const para = paraNormal(revelacao.para)
@@ -107,6 +113,12 @@ export function paraDe(porAlvo: ReadonlyMap<string, Revelacao>, alvo: AlvoDaReve
   return chave === null ? null : (porAlvo.get(chave)?.para ?? null)
 }
 
+/** Esta forma foi mostrada só com o nome e o retrato? */
+export function soNomeERetrato(porAlvo: ReadonlyMap<string, Revelacao>, alvo: AlvoDaRevelacao): boolean {
+  const chave = chaveDoAlvo(alvo)
+  return chave !== null && porAlvo.get(chave)?.so !== undefined
+}
+
 // ─── Mudança ─────────────────────────────────────────────────────────────────
 
 /**
@@ -116,7 +128,7 @@ export function paraDe(porAlvo: ReadonlyMap<string, Revelacao>, alvo: AlvoDaReve
  */
 export function comRevelacoes(revelado: Revelado, mudancas: readonly MudancaDeRevelacao[], quando: string): Revelado {
   let revelacoes = revelado.revelacoes
-  for (const { alvo, para } of mudancas) {
+  for (const { alvo, para, so } of mudancas) {
     const chave = chaveDoAlvo(alvo)
     if (chave === null) throw new Error(`O alvo ${JSON.stringify(alvo)} não serve para revelar.`)
     const doAlvo = (revelacao: Revelacao) => revelacao.extras === undefined && chaveDoAlvo(revelacao.alvo) === chave
@@ -124,9 +136,9 @@ export function comRevelacoes(revelado: Revelado, mudancas: readonly MudancaDeRe
     const normal = paraNormal(para)
     // Já está assim: nada muda (e o `quando` de quando foi revelado fica).
     const atual = atuais.length === 1 ? atuais[0] : undefined
-    if (normal === null ? atuais.length === 0 : atual !== undefined && JSON.stringify(paraNormal(atual.para)) === JSON.stringify(normal)) continue
+    if (normal === null ? atuais.length === 0 : atual !== undefined && atual.so === so && JSON.stringify(paraNormal(atual.para)) === JSON.stringify(normal)) continue
     const resto = revelacoes.filter((revelacao) => !doAlvo(revelacao))
-    revelacoes = normal === null ? resto : [...resto, { alvo: { ...alvo }, para: normal, quando }]
+    revelacoes = normal === null ? resto : [...resto, { alvo: { ...alvo }, para: normal, quando, ...(so === undefined ? {} : { so }) }]
   }
   return revelacoes === revelado.revelacoes ? revelado : { ...revelado, revelacoes }
 }

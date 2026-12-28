@@ -11,6 +11,8 @@ import { comOTituloDeAgora } from './tituloCopiado'
  * máquina do mestre: chat, crônica, troca, baú e batalha leem o `nome` de sempre
  * e não têm o que contar. Revelado a todos, o nome volta sozinho, onde o item
  * estiver. O token fecha o "Nome para os jogadores", que toda porta já respeita.
+ * Mostrado só com o nome e o retrato (28/12/2026), o item ganha os dois, e a
+ * descrição, que é o texto do verbete, espera com o mestre (`aindaOculto`).
  * O nome guardado é uma cópia do título: o verbete trocou de título, ele troca
  * junto, também enquanto está oculto (`tituloCopiado.ts`).
  * Puro; quem aplica na mesa é `preludio/mesa/nomesEmDia.ts`.
@@ -18,8 +20,11 @@ import { comOTituloDeAgora } from './tituloCopiado'
 
 export const ITEM_DESCONHECIDO = 'Item desconhecido'
 
-/** O que fazer com o nome de um verbete: `fica` = não dá para saber (apagado, Prelúdio não lido), e nada muda. */
-export type RumoDoNome = 'mostra' | 'esconde' | 'fica'
+/**
+ * O que fazer com o nome de um verbete: `fica` = não dá para saber (apagado, Prelúdio não lido), e nada muda. `semTexto` =
+ * o nome e a imagem à vista, e a descrição do item ainda não; `soNome` = nem a imagem (o verbete não tem retrato).
+ */
+export type RumoDoNome = 'mostra' | 'semTexto' | 'soNome' | 'esconde' | 'fica'
 
 /** O que a mesa precisa saber de cada verbete: o rumo do nome e o título de agora (`null` = não dá para saber, e o nome fica). */
 export interface NomesDoPreludio {
@@ -52,14 +57,32 @@ export function itemComTituloEmDia<T extends ItemComNome>(item: T, tituloDe: Nom
   return ligacao.guardado === undefined ? { ...item, nome: titulo } : { ...item, doVerbete: { ...ligacao, guardado: { ...ligacao.guardado, nome: titulo } } }
 }
 
+/** O item com tudo o que é dele, guardado ou à espera. A descrição escrita depois pelo mestre vence a que esperava. */
+function inteiro<T extends ItemComNome>(item: T, { verbeteId, guardado, aindaOculto }: ItemDoVerbete): T {
+  return { ...aindaOculto, ...item, ...guardado, doVerbete: { verbeteId } }
+}
+
+/** O nome à vista e a descrição (e a imagem, se ela também espera) com o mestre. Sempre: texto nenhum vai enquanto só o nome e o retrato foram mostrados. */
+function semOTexto<T extends ItemComNome>(item: T, ligacao: ItemDoVerbete, comImagem: boolean): T {
+  const imagemNoLugar = comImagem ? ligacao.aindaOculto?.imagem === undefined : item.imagem === undefined
+  if (ligacao.guardado === undefined && item.descricao === undefined && imagemNoLugar) return item
+  const novo = inteiro(item, ligacao)
+  const aindaOculto: NonNullable<ItemDoVerbete['aindaOculto']> = {}
+  if (novo.descricao !== undefined) aindaOculto.descricao = novo.descricao
+  if (!comImagem && novo.imagem !== undefined) aindaOculto.imagem = novo.imagem
+  delete novo.descricao
+  if (!comImagem) delete novo.imagem
+  return Object.keys(aindaOculto).length === 0 ? novo : { ...novo, doVerbete: { verbeteId: ligacao.verbeteId, aindaOculto } }
+}
+
 /** O item como o rumo manda; o mesmo objeto quando já está assim, ou quando não é do Prelúdio. */
 export function itemEmDia<T extends ItemComNome>(item: T, rumoDe: (verbeteId: string) => RumoDoNome): T {
   const ligacao = item.doVerbete
   if (ligacao === undefined) return item
   const rumo = rumoDe(ligacao.verbeteId)
-  if (rumo === 'esconde' && ligacao.guardado === undefined) return escondido(item, ligacao.verbeteId)
-  if (rumo === 'mostra' && ligacao.guardado !== undefined) return { ...item, ...ligacao.guardado, doVerbete: { verbeteId: ligacao.verbeteId } }
-  return item
+  if (rumo === 'esconde') return ligacao.guardado === undefined ? escondido(inteiro(item, ligacao), ligacao.verbeteId) : item
+  if (rumo === 'mostra') return ligacao.guardado === undefined && ligacao.aindaOculto === undefined ? item : inteiro(item, ligacao)
+  return rumo === 'fica' ? item : semOTexto(item, ligacao, rumo === 'semTexto')
 }
 
 /** O nome que o MESTRE lê: o de verdade, também enquanto os jogadores leem "Item desconhecido". */
@@ -72,7 +95,7 @@ export function nomeComSinalParaOMestre(item: Pick<ItemComNome, 'nome' | 'doVerb
   return item.doVerbete?.guardado === undefined ? item.nome : `${nomeParaOMestre(item)} (desconhecido para os jogadores)`
 }
 
-/** O mestre escreveu o nome à mão: é dele, vai aos jogadores, e o item não segue mais o verbete. */
+/** O mestre escreveu o nome à mão: é dele, vai aos jogadores, e o item não segue mais o verbete. O texto que esperava não vai junto: trocar o nome não é revelar. */
 export function itemComNomeDoMestre(item: PinItem, nome: string): PinItem {
   const { doVerbete, ...solto } = item
   return { ...solto, ...doVerbete?.guardado, nome }
@@ -102,7 +125,7 @@ export function tokenEmDia(bruto: Token, nomes: NomesDoPreludio): Token {
   if (token.nomeDoVerbete === undefined) return comMochila
   const rumo = nomes.rumoDe(token.nomeDoVerbete)
   if (rumo === 'esconde' && token.publicName !== null) return { ...comMochila, publicName: null }
-  if (rumo === 'mostra' && token.publicName === null) {
+  if (rumo !== 'esconde' && rumo !== 'fica' && token.publicName === null) {
     const { publicName: _fechado, ...aberto } = comMochila
     return aberto
   }
