@@ -84,6 +84,9 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
   const sombras = new Container({ label: 'sombras' })
   const corpos = new Container({ label: 'corpos' })
   carros.addChild(sombras, corpos)
+  // Os vagões mudam a cada quadro, e o tufo de fumaça nasce e some: num grupo próprio, só eles se refazem, e não o mapa inteiro.
+  carros.enableRenderGroup()
+  fumacas.enableRenderGroup()
   const pinturas = abrirPinturasDoTrem(aoPintar)
   const nos = new Map<string, NoDoVagao>()
   const tufos: Tufo[] = []

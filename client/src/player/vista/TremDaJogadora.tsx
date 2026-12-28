@@ -8,13 +8,15 @@ import { VEICULO_PENDENTE_MAX_MS } from '../PlayerVeiculo'
 
 /**
  * O TREM NA TELA DA JOGADORA (28/12/2026), na coluna das ações do lugar: perto de um vagão parado, "Subir no trem"; em cima dele, "No trem"
- * e, parado, "Descer". Os vagões chegam cinco vezes por segundo: a coluna só se refaz quando a oferta muda.
+ * e, parado, "Descer". Na batalha os dois botões saem: ali se sobe e se desce andando, pagando no passo. Os vagões chegam cinco vezes por
+ * segundo: a coluna só se refaz quando a oferta muda.
  */
 interface Props {
   readonly trens: TrensNaPagina
   readonly map: MapData
   readonly minhasFichas: readonly string[]
   readonly paused: boolean
+  readonly emBatalha: boolean
   /** O aviso do rodapé: a recusa também encerra a espera do botão. */
   readonly aviso?: number
   readonly connection: Pick<PlayerConnection, 'subirNoTrem' | 'descerDoTrem'>
@@ -25,16 +27,16 @@ type OfertaDoTrem = { tipo: 'subir'; tokenId: string; n: number } | { tipo: 'a-b
 /** Até onde ela alcança a escada do vagão: a mesma conta do mestre (`net/sessao/trensNaSessao.ts`). */
 const ALCANCE_EM_CASAS = 1
 
-export function ofertaDoTrem(trens: TrensNaPagina, map: MapData, minhas: readonly string[], paused: boolean): OfertaDoTrem | null {
+export function ofertaDoTrem(trens: TrensNaPagina, map: MapData, minhas: readonly string[], paused: boolean, emBatalha: boolean): OfertaDoTrem | null {
   const quadro = trens.quadros().at(-1)
   if (quadro === undefined) return null
   const fichas = map.tokens.filter((t) => minhas.includes(t.id))
   for (const ficha of fichas) {
     const lugar = quadro.gente.find((p) => p.tokenId === ficha.id)
     if (lugar === undefined) continue
-    return { tipo: 'a-bordo', tokenId: ficha.id, podeDescer: quadro.vagoes.get(lugar.n)?.andando === false && !fichaTravada(ficha, { paused }) }
+    return { tipo: 'a-bordo', tokenId: ficha.id, podeDescer: !emBatalha && quadro.vagoes.get(lugar.n)?.andando === false && !fichaTravada(ficha, { paused }) }
   }
-  if (paused) return null
+  if (paused || emBatalha) return null
   const { grid } = map
   for (const ficha of fichas) {
     if (fichaTravada(ficha, { paused })) continue
@@ -49,9 +51,9 @@ export function ofertaDoTrem(trens: TrensNaPagina, map: MapData, minhas: readonl
   return null
 }
 
-export function TremDaJogadora({ trens, map, minhasFichas, paused, aviso, connection }: Props) {
+export function TremDaJogadora({ trens, map, minhasFichas, paused, emBatalha, aviso, connection }: Props) {
   // O texto da oferta: igual enquanto ela não muda, e é ele que decide se a coluna se refaz.
-  const chave = useSyncExternalStore(trens.ouvir, useCallback(() => JSON.stringify(ofertaDoTrem(trens, map, minhasFichas, paused)), [trens, map, minhasFichas, paused]))
+  const chave = useSyncExternalStore(trens.ouvir, useCallback(() => JSON.stringify(ofertaDoTrem(trens, map, minhasFichas, paused, emBatalha)), [trens, map, minhasFichas, paused, emBatalha]))
   const [pendente, setPendente] = useState<string | null>(null)
   useEffect(() => setPendente(null), [chave, aviso])
   useEffect(() => {
@@ -60,7 +62,7 @@ export function TremDaJogadora({ trens, map, minhasFichas, paused, aviso, connec
     return () => clearTimeout(prazo)
   }, [pendente])
 
-  const oferta = ofertaDoTrem(trens, map, minhasFichas, paused)
+  const oferta = ofertaDoTrem(trens, map, minhasFichas, paused, emBatalha)
   if (oferta === null) return null
   const esperando = pendente === chave
   const pedir = (mandar: () => boolean): void => {

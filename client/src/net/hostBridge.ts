@@ -392,7 +392,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     clearLoanTimer,
     armLoanTimer,
     lerPendingBroadcast,
-    difundirDepoisDoTique,
+    difundirDepoisDoTique, difundirQuemFoiLevado,
   } = criarDifusaoNaPonte({
     deps,
     toastSink,
@@ -863,7 +863,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
 
     ...metodosDaLargada,
 
-    ...criarTremNaPonte({ lerSessao: () => session, world, dispatch }),
+    ...criarTremNaPonte({ lerSessao: () => session, world, dispatch, difundirQuemFoiLevado }),
 
     notifyVidaChanged() {
       // O tique da vida (`stores/vidaStore.ts`): a vida sai logo depois do tique, e o próximo só arma depois dele.

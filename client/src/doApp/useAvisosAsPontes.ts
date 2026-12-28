@@ -38,12 +38,14 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
       }),
     [],
   )
-  // OS TRENS: o tique vai só a quem vê vagão, sem difundir o mapa (`net/sessao/trensNaSessao.ts`).
+  // OS TRENS: o tique vai só a quem vê vagão, sem difundir o mapa (`net/sessao/trensNaSessao.ts`). O que gravou o mapa (`levou`) já
+  // mandou os vagões no tique, um instante antes: dele falta só a tela de quem foi levado.
   useEffect(
     () =>
       useTrensStore.subscribe((state, previous) => {
-        const { apito } = state
-        if (state.trens !== previous.trens) notificarPontes((ponte) => ponte.notifyTremAndou())
+        const { apito, levou } = state
+        if (levou !== null && levou !== previous.levou) notificarPontes((ponte) => ponte.notifyTremLevou(levou))
+        else if (state.trens !== previous.trens) notificarPontes((ponte) => ponte.notifyTremAndou())
         if (apito !== null && apito !== previous.apito) notificarPontes((ponte) => ponte.notifyTremApitou(apito))
       }),
     [],

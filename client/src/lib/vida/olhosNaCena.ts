@@ -1,6 +1,7 @@
 import type { MapData, Token } from '../../types/map'
 import { vidaDaCenaCompleta } from '../../types/mapa/vida'
 import { estaCongelada } from '../../regras/congelado'
+import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
 import { segmentsIntersect } from '../collision'
 import { fichasNaCamadaDoJogador } from '../nevoa/escondidoDosJogadores'
 import { pisoDe } from '../pisos'
@@ -85,7 +86,7 @@ export function olhosNaCena(e: EntradaDosOlhos): OlhosNaCena {
   for (const g of guardas) {
     const piso = pisoDe(g)
     const segmentos = segmentosDoPiso(map, piso)
-    const linhaLivre = (a: Token, b: Token): boolean => !segmentos.some((s) => segmentsIntersect(a, b, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }))
+    const linhaLivre = (a: Token, b: Token): boolean => !separadasPeloMorro(map, a, b) && !segmentos.some((s) => segmentsIntersect(a, b, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }))
     const estado = fichas.get(g.id)
     const ang = estado?.ang ?? 0
     const salaDoGuarda = salaOnde(map, g, piso)

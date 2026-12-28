@@ -263,7 +263,7 @@ function recorteDoGrupo(
   const mapaComAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(comParedesDaImagem(soLuzesAcesas(mapaDaCena, viewers)), pisoDoGrupo(mapaDaCena, viewers, loans)))
   if (isWorldMap(mapaComAZona))
     return filterWorldMapForGroup(mapaComAZona, viewers, explored, seenDoors, watchTargets, { pinAudiences, enteredRooms, playerId, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered: lembrancaDaPlanta, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, papeis, pastilhas, fichasDoPersonagem })
-  const olhosNoMapaTodo = faseDasCamadasEDosOlhos({ loans, map: mapaComAZona, playerId, secretReveals, viewers })
+  const olhosNoMapaTodo = faseDasCamadasEDosOlhos({ loans, map: mapaComAZona, mapaDaCena, playerId, secretReveals, viewers })
   const zonas = faseDasZonasOcultas({ map: mapaComAZona, revealedToPlayer: olhosNoMapaTodo.revealedToPlayer })
   const { zones, inConcealZone } = zonas
   /**
@@ -284,7 +284,7 @@ function recorteDoGrupo(
   const mapaInteiro = corte === null ? mapaDaCena : corte.mapaInteiro
   const remembered = corte === null ? lembrancaDaPlanta : corte.remembered
   const { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, limitesDaVisao, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, secretFromPlayer } =
-    corte === null ? olhosNoMapaTodo : faseDasCamadasEDosOlhos({ loans, map: mapaSemVao, playerId, secretReveals, viewers })
+    corte === null ? olhosNoMapaTodo : faseDasCamadasEDosOlhos({ loans, map: mapaSemVao, mapaDaCena, playerId, secretReveals, viewers })
   const { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, playerRegions, radiusRooms, raioNormalDe, radiusOf } = faseDasSalasSecretas({ cegas, discoveredSecretRooms, limitesDaVisao, map: mapaSemVao, olhoDeCima, ownTokens, radiusByToken })
   /**
    * A PORTA NA DIVISA DE DUAS SALAS (`regras/vaoDaPorta.ts`): abre também a parede da sala vizinha, na visão, na luz e no

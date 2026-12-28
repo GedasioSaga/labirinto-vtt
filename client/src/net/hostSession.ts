@@ -210,7 +210,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   })
   // TREM (sessao/trensNaSessao.ts): os vagões que cada tela mostra, cortados pela última vista dela.
   const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, tremNaEntrada, presaNoTrem } = criarTrensNaSessao({
-    byClient, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, now,
+    byClient, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, emBatalha, now,
     telas: porConexao.registrar('conexao', new Map()), vistas: porJogador.registrar('conexao', new Map()), pedidos: porJogador.registrar('kick', new Map()),
     sorte: options.sorteDaGente ?? Math.random,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
