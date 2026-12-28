@@ -171,8 +171,8 @@ export function malhaDoBloco({ tiras, dormentes, portais }: PecasDoBloco, grid: 
 
   function deitarPortal({ oQue, x, y, ang, bitola, tipo }: PortalDoTrilho): void {
     const [dx, dy] = [Math.cos(ang) * grid, Math.sin(ang) * grid]
-    // O alto da pintura fica do lado de fora: o comprimento da peça vai atravessado na linha.
-    const atravessado = ang - Math.PI / 2 + Math.PI
+    // O alto da pintura fica do lado de fora, onde a linha está à vista: a testa de pedra encosta no fim do leito.
+    const atravessado = ang - Math.PI / 2
     if (oQue === 'cabeceira') {
       const largura = tipo === 'mina' ? comprimentoDoDormente(bitola) + 0.3 : larguraDoLeito(bitola) + 0.15
       peca('vao', x, y, atravessado, largura, 0.52, CELULAS.cabeceira)

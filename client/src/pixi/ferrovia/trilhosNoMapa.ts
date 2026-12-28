@@ -3,12 +3,14 @@ import type { Caixa } from '../../lib/texturas'
 import { mapaDoPiso } from '../../lib/pisos'
 import { blocosDosTrilhos } from '../../regras/ferrovia/blocos'
 import { useMapStore } from '../../stores/mapStore'
-import type { MapData } from '../../types/map'
+import type { MapData, Trilho } from '../../types/map'
 import { criarDesenhoDosTrilhos, type DesenhoDosTrilhos } from './desenhoDosTrilhos'
 
 export interface TrilhosNoMapa {
   readonly camada: Container
   ajustarAVista: (vista: Caixa | null) => void
+  /** Mostra estas linhas no lugar das do mapa, no meio de um arrasto; `null` volta às do mapa. */
+  prever: (trilhos: readonly Trilho[] | null) => void
 }
 
 /** OS TRILHOS NO EDITOR (28/12/2026): os do piso em edição, com o túnel tracejado. Assina a store sozinho e se desliga com a camada. */
@@ -20,10 +22,11 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
   // As pinturas só nascem quando a cena tem trilho: a que não tem não paga a memória delas.
   let desenho: DesenhoDosTrilhos | null = null
   let vista: Caixa | null = null
+  let previa: readonly Trilho[] | null = null
 
   function refazer(): void {
     const { map, pisoAtivo } = useMapStore.getState()
-    const trilhos = map.trilhos === undefined ? [] : (mapaDoPiso(map, pisoAtivo).trilhos ?? [])
+    const trilhos = previa?.filter((t) => (t.piso ?? 0) === pisoAtivo) ?? (map.trilhos === undefined ? [] : (mapaDoPiso(map, pisoAtivo).trilhos ?? []))
     if (trilhos.length === 0) {
       desenho?.destruir()
       desenho = null
@@ -55,6 +58,10 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
     ajustarAVista(nova) {
       vista = nova
       desenho?.ajustarAVista(nova)
+    },
+    prever(trilhos) {
+      previa = trilhos
+      refazer()
     },
   }
 }

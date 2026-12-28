@@ -433,8 +433,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     avisar: avisarSemRepetir,
   })
   // TRILHOS (28/12/2026): o gesto e o desenho; os dois assinam a store sozinhos.
-  const gestoDosTrilhos = criarGestoDosTrilhos({ rascunho: draftGraphics, avisar: avisarSemRepetir })
   const trilhosNoMapa = criarTrilhosNoMapa({ el: ctx.el })
+  const gestoDosTrilhos = criarGestoDosTrilhos({ rascunho: draftGraphics, avisar: avisarSemRepetir, prever: trilhosNoMapa.prever })
   pisosNaVista.push(trilhosNoMapa)
   // AS SETE ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
   const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, trilhos: gestoDosTrilhos, poca: pocasNoEditor })

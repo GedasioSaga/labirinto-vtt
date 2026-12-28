@@ -13,6 +13,8 @@ const casa = (x: number, y: number): RegionPoint => ({ x: x * G, y: y * G })
 const quadro = (x0: number, y0: number, x1: number, y1: number): RegionPoint[] => [casa(x0, y0), casa(x1, y0), casa(x1, y1), casa(x0, y1)]
 let gesto: GestoDosTrilhos
 let avisos: string[]
+/** O que o gesto pediu para mostrar no lugar do mapa; `null` = o mapa. */
+let previas: (readonly Trilho[] | null)[]
 
 const trilhos = (): readonly Trilho[] => useMapStore.getState().map.trilhos ?? []
 const unico = (): Trilho => {
@@ -44,7 +46,8 @@ beforeEach(() => {
   useMapStore.setState({ activeTool: 'trilhos', camera: { x: 0, y: 0, scale: 1 } })
   useFerramentaDosTrilhos.setState({ modo: 'desenhar', traco: 'mao', tipo: 'carga', bitola: 1.4, suavidade: 50, ponteSozinha: true, escolhido: null })
   avisos = []
-  gesto = criarGestoDosTrilhos({ rascunho: new Graphics(), avisar: (t) => avisos.push(t) })
+  previas = []
+  gesto = criarGestoDosTrilhos({ rascunho: new Graphics(), avisar: (t) => avisos.push(t), prever: (t) => previas.push(t) })
 })
 
 afterEach(() => gesto.destruir())
@@ -68,9 +71,21 @@ describe('a ferramenta Trilhos', () => {
     expect(trilhos()).toHaveLength(0)
     redo()
 
-    // Ajustar: a bolinha arrastada por muitos quadros.
+    // Ajustar: a bolinha arrastada por muitos quadros. O mapa só muda no soltar; antes disso a linha é prévia, e o Esc a larga.
     ferramenta.setModo('ajustar')
+    let mudancas = 0
+    const parar = useMapStore.subscribe((s, antes) => (mudancas += s.map === antes.map ? 0 : 1))
+    gesto.comecar(nova.pontos[0], false)
+    gesto.mover(casa(3, 3), false)
+    await new Promise((pronto) => requestAnimationFrame(pronto))
+    expect(previas.at(-1)?.[0].pontos[0]).toEqual(casa(3, 3))
+    gesto.cancelar()
+    expect(previas.at(-1)).toBeNull()
+    expect(mudancas).toBe(0)
     await arrastar(nova.pontos[0], casa(2, 4))
+    parar()
+    expect(mudancas).toBe(1)
+    expect(previas.at(-1)).toBeNull()
     expect(unico().pontos[0]).toEqual(casa(2, 4))
     expect(trechosEmCasas(unico(), 'ponte')).toHaveLength(1)
     undo()

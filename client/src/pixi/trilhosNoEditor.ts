@@ -75,8 +75,8 @@ type Gesto =
   /** Um clique do ponto a ponto: já entrou no apertar. */
   | { tipo: 'ponto' }
   | { tipo: 'escolher'; em: RegionPoint }
-  | { tipo: 'bolinha'; id: string; todos: readonly Trilho[]; pontos: RegionPoint[]; marcadas: number[]; k: number; chave: string; mexeu: boolean }
-  | { tipo: 'mover'; id: string; todos: readonly Trilho[]; de: RegionPoint; chave: string; mexeu: boolean }
+  | { tipo: 'bolinha'; id: string; todos: readonly Trilho[]; pontos: RegionPoint[]; marcadas: number[]; k: number }
+  | { tipo: 'mover'; id: string; todos: readonly Trilho[]; de: RegionPoint; mexeu: boolean }
   /** `andado`: px ao longo da linha desde `de`, com sinal. */
   | { tipo: 'trecho'; modo: ModoDeTrecho; id: string; em: RegionPoint; de: number; andado: number; ultimo: RegionPoint }
   /** O apertar já fez tudo. */
@@ -99,12 +99,23 @@ function bolinhasDo(trilho: Trilho, grid: number): number[] {
   return novas
 }
 
-export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: string) => void }): GestoDosTrilhos {
+export interface DependenciasDoGesto {
+  rascunho: Graphics
+  avisar: (texto: string) => void
+  /** As linhas a mostrar no lugar das do mapa enquanto o arrasto dura; `null` = as do mapa. */
+  prever: (trilhos: readonly Trilho[] | null) => void
+}
+
+export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos {
   let gesto: Gesto = { tipo: 'nenhum' }
   /** A mudança que espera o próximo quadro; a mais nova troca a que esperava. */
   let pendente: (() => void) | null = null
   let quadro: number | null = null
-  let arrastos = 0
+  /**
+   * As linhas no meio do arrasto. O mapa só muda no soltar: uma mudança dele por quadro refaria o painel e o app inteiro, e no mapa
+   * grande o arrasto engasgava. De quebra, o arrasto é um passo só do desfazer, e o Esc não deixa rastro.
+   */
+  let previa: readonly Trilho[] | null = null
   let cliques: RegionPoint[] = []
   let cursor: RegionPoint | null = null
 
@@ -120,7 +131,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
   }
   const escolhido = (): Trilho | undefined => {
     const { escolhido: id } = useFerramentaDosTrilhos.getState()
-    return id === null ? undefined : doPiso().find((t) => t.id === id)
+    return id === null ? undefined : (previa ?? doPiso()).find((t) => t.id === id)
   }
   const escolherNoPonto = (p: RegionPoint): void => useFerramentaDosTrilhos.getState().escolher(trilhoNoPonto(doPiso(), useMapStore.getState().pisoAtivo, grid(), p)?.id ?? null)
   const temRascunho = (): boolean => cliques.length > 0 || gesto.tipo === 'mao' || gesto.tipo === 'ponto' || gesto.tipo === 'trecho'
@@ -172,9 +183,24 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
   }
 
   /** A linha `trilho` no lugar da de antes, com as pontas que estavam ligadas a ela indo junto. */
-  function trocar(todos: readonly Trilho[], trilho: Trilho, chave: string): void {
+  function trocar(todos: readonly Trilho[], trilho: Trilho): Trilho[] {
     const depois = todos.map((t) => (t.id === trilho.id ? trilho : t))
-    useMapStore.getState().trocarTrilhos(() => comPontasLigadas(todos, depois, new Set([trilho.id]), grid()), chave)
+    return comPontasLigadas(todos, depois, new Set([trilho.id]), grid())
+  }
+
+  function mostrarPrevia(trilhos: readonly Trilho[]): void {
+    previa = trilhos
+    dep.prever(trilhos)
+    desenharEscolhido()
+  }
+
+  /** O fim do arrasto: a prévia entra no mapa, ou some. */
+  function largarPrevia(valeu: boolean): void {
+    if (previa === null) return
+    const depois = [...previa]
+    previa = null
+    if (valeu) useMapStore.getState().trocarTrilhos(() => depois)
+    dep.prever(null)
   }
 
   /** Uma faixa da linha no rascunho, `lado` px ao lado do meio, de `de` a `ate` px ao longo dela. */
@@ -188,7 +214,8 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
       if (i === 0) g.moveTo(px, py)
       else g.lineTo(px, py)
     }
-    g.stroke({ ...estilo, cap: 'round', join: 'round' })
+    // Os pontos estão a um quarto de casa: a quina não aparece, e a redonda custa o triplo de triângulos na linha comprida.
+    g.stroke({ ...estilo, cap: 'round', join: 'miter' })
   }
 
   function marcarCurvasFechadas(trilho: Trilho, linha: LinhaDoTrilho): void {
@@ -286,8 +313,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
     const fechada = ehVolta(trilho)
     const marcadas = bolinhasDo(trilho, grid())
     const todos = useMapStore.getState().map.trilhos ?? []
-    arrastos += 1
-    const comum = { id, todos, chave: `forma-${arrastos}`, mexeu: false }
+    const comum = { id, todos }
     const naBolinha = findNearestVertexHandleAt(marcadas.map((i) => pontos[i]), p, escala())
     if (naBolinha !== null) {
       if (!alt) {
@@ -299,7 +325,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
       if (sem === null) dep.avisar(`O trilho precisa de pelo menos ${minimo} pontos.`)
       else {
         marcar(sem.pontos, sem.marcadas)
-        trocar(todos, remapearTrechos(trilho, sem.pontos, grid()), comum.chave)
+        useMapStore.getState().trocarTrilhos(() => trocar(todos, remapearTrechos(trilho, sem.pontos, grid())))
       }
       gesto = { tipo: 'feito' }
       return true
@@ -329,7 +355,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
       return true
     }
     if (trilhoNoPonto([trilho], useMapStore.getState().pisoAtivo, grid(), p) === null) return false
-    gesto = { tipo: 'mover', ...comum, de: { x: p.x, y: p.y } }
+    gesto = { tipo: 'mover', ...comum, de: { x: p.x, y: p.y }, mexeu: false }
     return true
   }
 
@@ -426,14 +452,13 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
         andarNoTrecho(g, p)
         desenharTrecho(g)
       } else if (g.tipo === 'bolinha') {
-        g.mexeu = true
         const alvo = lugarDaBolinha(g, p)
         noQuadro(() => {
           const trilho = g.todos.find((t) => t.id === g.id)
           if (trilho === undefined) return
           const pontos = arrastarBolinha(g.pontos, g.marcadas, g.k, alvo, ehVolta(trilho))
           marcar(pontos, g.marcadas)
-          trocar(g.todos, remapearTrechos(trilho, pontos, grid()), g.chave)
+          mostrarPrevia(trocar(g.todos, remapearTrechos(trilho, pontos, grid())))
         })
       } else if (g.tipo === 'mover') {
         const [dx, dy] = [p.x - g.de.x, p.y - g.de.y]
@@ -444,7 +469,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
           if (trilho === undefined) return
           const pontos = moverForma(trilho.pontos, dx, dy)
           marcar(pontos, bolinhasDo(trilho, grid()))
-          trocar(g.todos, { ...trilho, pontos }, g.chave)
+          mostrarPrevia(trocar(g.todos, { ...trilho, pontos }))
         })
       }
     },
@@ -457,6 +482,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
       }
       descarregar()
       gesto = { tipo: 'nenhum' }
+      largarPrevia(true)
       if (g.tipo === 'mao') {
         if (p !== null) {
           if (reto) g.bruto = tracoComReta(g.bruto, g.reta ?? g.bruto.length - 1, p, grid() * PASSO_DA_RETA)
@@ -498,8 +524,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
       if (g.tipo === 'nenhum' && cliques.length === 0) return
       pendente = null
       descarregar()
-      // A linha volta à do começo, no mesmo passo do desfazer.
-      if ((g.tipo === 'bolinha' || g.tipo === 'mover') && g.mexeu) useMapStore.getState().trocarTrilhos(() => [...g.todos], g.chave)
+      largarPrevia(false)
       gesto = { tipo: 'nenhum' }
       cliques = []
       desenharEscolhido()
@@ -523,6 +548,7 @@ export function criarGestoDosTrilhos(dep: { rascunho: Graphics; avisar: (texto: 
     destruir() {
       pendente = null
       descarregar()
+      previa = null
       soltarMapa()
       soltarEscolha()
       gesto = { tipo: 'nenhum' }
