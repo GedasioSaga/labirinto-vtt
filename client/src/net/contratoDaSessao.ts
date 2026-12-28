@@ -43,6 +43,7 @@ import type { PedidoDeFundo } from './sessao/fundoNaSessao'
 import type { SessaoDoVolante } from './sessao/volanteNaSessao'
 import type { SessaoDasRodadas } from './sessao/rodadaNaSessao'
 import type { SessaoDoEco } from './sessao/ecoNaSessao'
+import type { SessaoDoTrem } from './sessao/trensNaSessao'
 import type { SessaoDoCanhao } from './sessao/canhaoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from './tiroNoHost'
 import type { TradeProposal } from '../lib/troca'
@@ -69,7 +70,7 @@ export interface ImagemDoJogador {
   imagem: ImagemDoChat
 }
 
-export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDoEco, SessaoDoCanhao {
+export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDoEco, SessaoDoTrem, SessaoDoCanhao {
   handleMessage(clientId: string, raw: unknown, source: HostMapSource): HostResult
   /**
    * CONTAS DOS JOGADORES: a entrada de quem a ponte JÁ conferiu (nome + PIN ou

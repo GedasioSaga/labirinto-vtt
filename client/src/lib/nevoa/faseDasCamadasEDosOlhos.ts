@@ -59,7 +59,9 @@ export function faseDasCamadasEDosOlhos(ctx: {
   const noite = viewers.some((viewer) => ehRaioDaNoite(viewer.visionRadius))
   // Acordo só vale para ficha que este recorte segura: acordo de outro nunca entra nele.
   const loanOf = (tokenId: string): TokenContract | undefined => (owned.has(tokenId) ? loans?.get(tokenId) : undefined)
-  const layerTokens = naCamadaDoJogador('ficha', map.tokens)
+  // TREM NO TÚNEL (`Token.noTunel`): quem vai dentro do morro só está no recorte dela mesma e de quem vai no mesmo trem.
+  const doMeuTunel = new Set(map.tokens.flatMap((t) => (t.noTunel !== undefined && owned.has(t.id) ? [t.noTunel] : [])))
+  const layerTokens = naCamadaDoJogador('ficha', map.tokens).filter((t) => t.noTunel === undefined || owned.has(t.id) || doMeuTunel.has(t.noTunel))
   /** As Salas da camada que os jogadores veem (a camada escolhida de cada uma, ou Salas). */
   const regioesNaCamada = naCamadaDoJogador('regiao', map.regions)
   // `ownTokens`: as fichas que são OLHOS do recorte (mesma regra de

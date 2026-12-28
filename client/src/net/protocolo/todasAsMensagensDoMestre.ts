@@ -49,6 +49,7 @@ import type { FundoDaViagemHostMessage } from '../protocoloDaViagem'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { EcoLugarHostMessage } from '../protocoloDoEco'
+import type { TremHostMessage } from '../protocoloDoTrem'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
 import type { FurtividadeHostMessage } from '../protocoloDaFurtividade'
 import type { FolegoNoFio } from '../../regras/vida/folego'
@@ -308,6 +309,8 @@ export type HostMessage =
   | FundoHostMessage
   // ECO DO MECANISMO: onde algo pesado se moveu, só a quem o tem na luz (`protocoloDoEco.ts`).
   | EcoLugarHostMessage
+  // TREM: os vagões que ela vê, o apito e a recusa de subir ou descer (`protocoloDoTrem.ts`).
+  | TremHostMessage
   // PUXAR A TELA: o ponto, e quantas casas mostrar (`protocoloDaPuxada.ts`).
   | TelaPuxarMessage
   // FURTIVIDADE: a pedra dela foi, ou por que não foi; só a quem jogou (`protocoloDaFurtividade.ts`).

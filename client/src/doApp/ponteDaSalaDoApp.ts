@@ -35,6 +35,7 @@ import { corpoNaTelaQueVale } from '../stores/corpoNaTelaPadraoStore'
 import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { mundoComOsRastros } from '../stores/rastrosStore'
 import { mundoComAViagem } from '../stores/viagemStore'
+import { mundoComOsTrens } from '../stores/trensStore'
 import { portaDasContasDoApp } from '../stores/contasStore'
 import { useDiceStore } from '../stores/diceStore'
 import { useDonosDasFichasStore } from '../stores/donosDasFichasStore'
@@ -128,7 +129,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // Com a biblioteca de sistemas, a FICHA DE PERSONAGEM de cada um vai junto (`HostWorld.rpg`).
     // GENTE DE FUNDO (R0.2a): os figurantes de cada cena vão no mundo; a sessão recorta para cada um.
     getWorld: () => {
-      const mundo = mundoComAViagem(mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)))))
+      const mundo = mundoComAViagem(mundoComOsTrens(mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca))))))
       // O mestre apagou o mapa em jogo: os jogadores esperam, avisados, em vez de ver o vazio.
       return semMapaAberto() ? { ...mundo, semMapa: true } : mundo
     },
