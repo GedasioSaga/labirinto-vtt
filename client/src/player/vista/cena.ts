@@ -48,6 +48,7 @@ import type { ParticulasDoMapa } from '../../pixi/particulasDoMapa'
 import { createLightsRenderer } from '../../pixi/drawLights'
 import type { MapaDeLuz, Revisao } from '../../pixi/mapaDeLuz'
 import type { MapaDePenumbra, OlhosEluzes, ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
+import type { EscuroDeDentroNaCena } from './escuroDeDentroNaCena'
 import type { DesenhoSobPedido } from '../../pixi/desenhoSobPedido'
 import type { ChamasDasFogueiras } from '../../pixi/chamasDasFogueiras'
 import type { FogosDoMapa } from '../../pixi/fogosDoMapa'
@@ -427,6 +428,8 @@ export interface Scene extends PartesDoVisualNovo {
    * véu preto. `null` no modo leve e sem WebGL2: vale a névoa de antes.
    */
   penumbra: MapaDePenumbra | null
+  /** FUNDO NO LUGAR DO ESCURO: o nunca visto que está dentro continua escuro (`escuroDeDentroNaCena.ts`). */
+  readonly escuroDeDentro: EscuroDeDentroNaCena
   /** Sobe a cada vez que `redrawFog` refaz as máscaras: a penumbra e o recorte das luzes refazem junto. */
   revisaoDaNevoa: number
   /** As paredes que barram a vista, para os traços brancos da penumbra (`paredesDaPenumbra`). */

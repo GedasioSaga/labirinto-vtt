@@ -69,6 +69,7 @@ import type { Scene } from './cena'
 import { sincronizarChaoDaBatalha, syncAnelDaVez, syncJudge } from './batalhaNaCena'
 import { startOwnerPulse, setCameraFromApp } from './cameraDaCena'
 import { gradeNoMapaInteiro, gridMaskChanged, contextoDoPiso, esquecerChavesDoEstilo, redrawFloor, redrawNomesDosLugares } from './chaoNaCena'
+import { redrawEscuroDeDentro } from './escuroDeDentroNaCena'
 import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
 import { redrawNomesNoGas } from './gasNaCena'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
@@ -402,6 +403,7 @@ export function criarRedesenho(
     }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
     naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, currentSettings.exploredBrightness, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro))
+    naCamada('escuroDeDentro', () => redrawEscuroDeDentro(scene, currentMap, currentVision, currentExplored, { regions, drawings }, latestRef.current.fundoNoEscuro))
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
