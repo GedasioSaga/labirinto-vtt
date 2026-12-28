@@ -8,7 +8,7 @@ import type { Casa } from '../../gas'
 import type { AlcanceDaSala } from '../../vida/alcanceDaSala'
 import { type CasasQueValem, casasQueValem } from './casasDaRua'
 import { espacoDaCasa } from './espacos'
-import { mesmasBarreiras, paredesDaRua } from './paredesDaRua'
+import { mesmasBarreiras, paredesDaRua, paredesEmCimaDe } from './paredesDaRua'
 
 /*
  * ANDAR NA RUA (Cidade viva, B5): o que o passo da gente precisa saber de uma rua pintada. No lugar do contorno da Sala, as
@@ -242,9 +242,10 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
   // Os pedaços ligados e as pontas de cada um.
   const pedacoDaCasa = new Int32Array(q.rua.length)
   const pedacos: { numero: number; casas: number[]; saidas: SaidaDaRua[] }[] = []
+  let numero = 0
   for (let i = 0; i < rede.anda.length; i += 1) {
     if (rede.anda[i] !== 1 || pedacoDaCasa[i] !== 0) continue
-    const numero = pedacos.length + 1
+    numero += 1
     const casas = [i]
     pedacoDaCasa[i] = numero
     for (const de of casas) {
@@ -255,6 +256,8 @@ function montar(map: MapData, id: string, piso: number, validas: CasasQueValem, 
         casas.push(j)
       }
     }
+    // O miolo da torre posta em cima da rua não é rua: fechado pelo contorno dela, daria uma "saída" por dentro.
+    if (casas.length >= MENOR_PEDACO && paredesEmCimaDe(map, piso, meioDaCasa(q, i)).length > 0) continue
     if (casas.length < MENOR_PEDACO) {
       pedacos.push({ numero, casas, saidas: [] })
       continue

@@ -12,6 +12,7 @@ import { SEM_OCUPACAO, type OcupacaoDosAssentos } from '../../../regras/vida/ass
 import { fazerDaArea, quantosNaHora, sentaDaArea } from './area'
 import { pontoDaBeira } from './beira'
 import { type AlvoDoFazer, alvoDoFazer, type FazerDoPasso } from './fazer'
+import { type SaidaDeBaixo, saidaDeBaixo } from './sairDeBaixo'
 import {
   assentoAoNascer,
   type AssentosDoPasso,
@@ -54,7 +55,7 @@ import {
  * B8 (os eventos da cidade): na área com zona, quem falta e quem sobra à vista de um jogador chega e vai a pé pela porta ou
  * pela beira da sala (`beira.ts`), em vez de esperar que ninguém olhe.
  * B5 (a rua pintada): a área anda nas casas da rua (`SalaDaVida.rua`), parte da gente está só de passagem e sai por uma ponta, e
- * quem falta chega a pé pela outra.
+ * quem falta chega a pé pela outra. O que cai em cima de alguém não o prende (`sairDeBaixo.ts`).
  *
  * Puro: o mapa, o relógio e a sorte entram por parâmetro; sai a lista nova (a de
  * entrada não muda). A cena tem teto de `TETO_DE_GENTE_POR_CENA` nas Salas e `TETO_DE_GENTE_NA_RUA` nas ruas.
@@ -211,7 +212,7 @@ function desistirDeIr(f: Figurante): void {
  * Quem fica: área viva, até o que ela quer nesta hora (`quantosNaHora`) e até o teto da cena. Quem sobra da hora sai
  * só fora da vista; na área com zona, quem sobra à vista vai embora a pé (B8) e sai ao chegar à beira. Área apagada ou
  * desligada leva todos na hora. Quem sai larga o pedido de caminho. Na rua, quem estava numa casa que deixou de ser rua (apagada, ou
- * coberta por uma construção) sai na hora, e quem está de passagem sai ao chegar à ponta.
+ * coberta por uma construção) sai na hora, e quem está de passagem sai ao chegar à ponta (ou se ficou preso debaixo de algo).
  */
 function quemFica(e: EntradaDaGente, areas: ReadonlyMap<string, AreaViva>, lotacao: Lotacao): Figurante[] {
   const porArea = new Map<string, number>()
@@ -449,13 +450,43 @@ function pararNoPonto(e: EntradaDaGente, f: Figurante, assentos: AssentosNoPasso
   if (f.fogeAte !== undefined && fugindo(e, f)) f.esperaAte = f.fogeAte
 }
 
-/** Vai e vem na rua: quem ia escolher outro passeio só estava de passagem. Quem assiste, trabalha, faz fila ou foge não sai. */
+/** Vai e vem na rua: quem ia escolher outro destino, passeando ou trabalhando, só estava de passagem. Quem foge não sai. */
 function decidirPassagem(e: EntradaDaGente, f: Figurante, area: AreaDeGente, sala: SalaDaVida): void {
-  if (sala.rua === undefined || sala.rua.saidas.length === 0 || f.vaiEmbora !== undefined || fugindo(e, f) || fazerNoPasso(e, area) !== 'passeia') return
+  if (sala.rua === undefined || sala.rua.saidas.length === 0 || f.vaiEmbora !== undefined || fugindo(e, f)) return
   const { ligada, chance } = area.passagem ?? PASSAGEM_DA_GENTE_PADRAO
   if (!ligada || e.sorte() * 100 >= chance) return
   f.dePassagem = true
   f.vaiEmbora = 'sai'
+}
+
+/** Está debaixo de algo na rua: larga o caminho velho, que saía dali por dentro do móvel. Sem chão livre por perto, vai embora já. */
+function acharSaidaDeBaixo(e: EntradaDaGente, f: Figurante, viva: AreaViva | undefined): SaidaDeBaixo | null {
+  if (viva === undefined || noAssento(f)) return null
+  const saida = saidaDeBaixo(e.map, viva.sala, f, CORPO_DO_FIGURANTE * e.map.grid, folgaDoFigurante(e.map.grid))
+  if (saida === null) return null
+  f.caminho = null
+  f.aguardando = false
+  e.motor.agenda.cancelar(chaveDoFigurante(e.sceneId, f.id))
+  if (saida.para === null) {
+    f.dePassagem = true
+    f.vaiEmbora = 'chegou'
+  }
+  return saida
+}
+
+/** Um pedaço da saída de baixo, sem esperar; `true` = chegou ao chão livre. */
+function sairUmPedaco(e: EntradaDaGente, f: Figurante, { sala, para }: SaidaDeBaixo, dt: number): boolean {
+  if (para === null) return false
+  const g = e.map.grid
+  const [dx, dy] = [para.x - f.x, para.y - f.y]
+  const d = Math.hypot(dx, dy)
+  const anda = Math.min(d, (fugindo(e, f) ? VELOCIDADE_DA_FUGA : f.vel) * g * dt)
+  if (anda > 0) {
+    f.angAlvo = Math.atan2(dy, dx)
+    f.ang += Math.max(-GIRO_POR_SEGUNDO * dt, Math.min(GIRO_POR_SEGUNDO * dt, virar(f.ang, f.angAlvo)))
+    tentar(f, sala, (dx / d) * anda, (dy / d) * anda, CORPO_DO_FIGURANTE * g)
+  }
+  return anda === d
 }
 
 /** O que o pedaço do passo sabe além do figurante: os assentos, quantos a área tem e o instante do fim do pedaço. */
@@ -566,6 +597,7 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
   // O jogador vê o figurante deslizar em reta de um tique ao outro: a reta do tique inteiro também não cruza parede.
   const inicio = figurantes.map((f) => ({ x: f.x, y: f.y }))
   const travado = figurantes.map(() => false)
+  const deBaixo = figurantes.map((f) => acharSaidaDeBaixo(e, f, areas.get(f.area)))
   for (let feito = 0; feito < total; feito += SUBPASSO_MS) {
     const dt = Math.min(SUBPASSO_MS, total - feito) / 1000
     // As células são as do começo do pedaço (quem anda nele não troca de célula na grade); as posições são as de agora.
@@ -574,6 +606,13 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
       const viva = areas.get(f.area)
       const de = inicio[i]
       if (viva === undefined || de === undefined || travado[i]) return
+      const saida = deBaixo[i] ?? null
+      if (saida !== null) {
+        // Sair de baixo cruza o contorno do que caiu nele: a reta do tique conta a partir dali.
+        if (sairUmPedaco(e, f, saida, dt)) deBaixo[i] = null
+        inicio[i] = { x: f.x, y: f.y }
+        return
+      }
       const antes = { x: f.x, y: f.y }
       const naCadeira = noAssento(f)
       const quando = e.agora - total + feito + dt * 1000

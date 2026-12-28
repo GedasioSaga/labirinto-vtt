@@ -156,7 +156,7 @@ function SentaDaZona({ zona, editar }: { zona: Zona; editar: Editar }) {
   )
 }
 
-/** O vai e vem na rua pintada (B5): ligado de fábrica, com a chance de quem passeia estar só de passagem. */
+/** O vai e vem na rua pintada (B5): ligado de fábrica, com a chance de cada um estar só de passagem. */
 function VaiEVemDaZona({ zona, editar }: { zona: Zona; editar: Editar }) {
   const passagem = zona.passagem ?? PASSAGEM_DA_GENTE_PADRAO
   return (

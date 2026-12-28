@@ -71,7 +71,7 @@ export interface EfetivoDaArea {
   readonly senta: Readonly<SentaDaGente>
   readonly susto: Readonly<SustoDaGente>
   readonly balanco: Readonly<BalancoDaGente>
-  /** O vai e vem na rua pintada (B5): só a zona o muda, e nas salas não vale. */
+  /** O vai e vem na rua pintada (B5): só a zona o muda, e nas salas não vale. Na feira e na festa ele para: a gente veio para ficar. */
   readonly passagem: Readonly<PassagemDaGente>
   /** O lugar da roupa que a zona dá; `undefined` = o da área (a escolha do mestre, os objetos, o nome da sala). */
   readonly lugar: LugarDaGente | undefined
@@ -166,11 +166,13 @@ function comEventos(base: EfetivoDaArea): EfetivoDaArea {
   if (eventos.length === 0) return base
   const { quantidade, fazer, porHora } = comOsEventos(base, base.zona.zona, cidade)
   const veio = (campo: 'quantidade' | 'fazer' | 'porHora', mudou: boolean): FonteDoEfetivo => (mudou ? 'evento' : base.porque[campo])
+  const veioParaFicar = eventos.includes('feira') || eventos.includes('festa')
   return {
     ...base,
     quantidade,
     fazer,
     porHora,
+    passagem: veioParaFicar ? { ...base.passagem, ligada: false } : base.passagem,
     eventos,
     porque: { ...base.porque, quantidade: veio('quantidade', quantidade !== base.quantidade), fazer: veio('fazer', fazer !== base.fazer), porHora: veio('porHora', porHora !== base.porHora) },
   }

@@ -3,9 +3,10 @@ import { geosDoBarranco, segmentosQueSeguram } from '../../../lib/barranco'
 import { papelDaParede } from '../../../lib/caminhamento/malha'
 import { ehMovelDeCimaDaMesa, ehMovelQueBarra } from '../../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
-import { objetoBarraPassagem, obstaculoDe, paredesDoNpc } from '../../../lib/obstaculosDeObjeto'
+import { objetoBarraPassagem, type ObstaculoDeObjeto, obstaculoDe, paredesDoNpc, pontoNoObstaculo } from '../../../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../../lib/pisos'
 import { movelServe } from '../../../lib/vida/jeitos/moveis'
+import type { Ponto } from '../../../lib/vida/tipos'
 import type { MapData, Prop, Wall } from '../../../types/map'
 import { ehRenteAoPiso } from '../../interior/rentesAoPiso'
 import { paredesComVaoDasPortas } from '../../vaoDaPorta'
@@ -18,6 +19,7 @@ import { paredesComVaoDasPortas } from '../../vaoDaPorta'
 
 /** Longe de tudo: nenhum objeto nem abismo "contém" este ponto, então nenhum sai das paredes. */
 const FORA_DE_TUDO = { x: -1e9, y: -1e9 }
+const SEM_PAREDES: Wall[] = []
 const GUARDADAS = 6
 
 interface Guardada {
@@ -36,9 +38,9 @@ function seguraAGente(prop: Prop): boolean {
   return papel === 'mesa' || papel === 'balcao' || movelServe(prop, 'atende') || ehMovelQueBarra(tipo)
 }
 
-const moveisGuardados = new WeakMap<MapData['props'], Map<string, readonly Wall[]>>()
+const moveisGuardados = new WeakMap<MapData['props'], Map<string, readonly ObstaculoDeObjeto[]>>()
 
-function paredesDosMoveis(props: MapData['props'], grid: number, piso: number): readonly Wall[] {
+function moveisDaRua(props: MapData['props'], grid: number, piso: number): readonly ObstaculoDeObjeto[] {
   const nome = `${piso}:${grid}`
   let porPiso = moveisGuardados.get(props)
   if (porPiso === undefined) {
@@ -48,12 +50,13 @@ function paredesDosMoveis(props: MapData['props'], grid: number, piso: number): 
   const antes = porPiso.get(nome)
   if (antes !== undefined) return antes
   // Quem já barra pela escolha do mestre está nas paredes do motor.
-  const paredes = props.flatMap((p) => (pisoDe(p) === piso && !objetoBarraPassagem(p) && seguraAGente(p) ? (obstaculoDe(p, grid, piso)?.paredes ?? []) : []))
-  porPiso.set(nome, paredes)
-  return paredes
+  const moveis = props.flatMap((p) => (pisoDe(p) === piso && !objetoBarraPassagem(p) && seguraAGente(p) ? (obstaculoDe(p, grid, piso) ?? []) : []))
+  porPiso.set(nome, moveis)
+  return moveis
 }
 
-function mesmoTraco(a: Wall, b: Wall): boolean {
+/** O mesmo traço com o mesmo papel. O id não conta: a feira que desliga e volta põe as bancas no mesmo lugar com ids novos. */
+export function mesmoTraco(a: Wall, b: Wall): boolean {
   return a === b || (a.x1 === b.x1 && a.y1 === b.y1 && a.x2 === b.x2 && a.y2 === b.y2 && papelDaParede(a) === papelDaParede(b))
 }
 
@@ -77,9 +80,24 @@ export function paredesDaRua(map: MapData, piso: number): Wall[] {
   const barranco = segmentosQueSeguram(geosDoBarranco(map.barranco, piso, map.grid)).map((s, i): Wall => ({
     id: `barranco:${i}`, x1: s.ax, y1: s.ay, x2: s.bx, y2: s.by, blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }),
   }))
-  const feitas = [...base, ...barranco, ...paredesDosMoveis(map.props, map.grid, piso)]
+  const feitas = [...base, ...barranco, ...moveisDaRua(map.props, map.grid, piso).flatMap((o) => o.paredes)]
   const igual = guardadas.find((g) => g.piso === piso && mesmasParedes(g.paredes, feitas))
   const nova: Guardada = { piso, chave, paredes: igual?.paredes ?? feitas }
   guardadas = [nova, ...guardadas.filter((g) => g !== igual)].slice(0, GUARDADAS)
   return nova.paredes
+}
+
+/**
+ * As paredes do que está EM CIMA deste ponto: a banca da feira, a árvore ou o buraco que chegou depois de a pessoa já andar
+ * ali. Vazia = nada. É o "nunca prender" das fichas (`paredesDoNpc` com o lugar de quem anda), com os móveis que só a gente
+ * da rua contorna.
+ */
+export function paredesEmCimaDe(map: MapData, piso: number, p: Ponto): readonly Wall[] {
+  const abismos = abismosDoMapa(map)
+  const todas = paredesDoNpc(SEM_PAREDES, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismos)
+  const seguram = paredesDoNpc(SEM_PAREDES, map.props, map.grid, piso, p, map.carimbos, abismos)
+  const moveis = moveisDaRua(map.props, map.grid, piso).flatMap((o) => (pontoNoObstaculo(o, p) ? o.paredes : []))
+  if (todas === seguram) return moveis
+  const ficam = new Set(seguram)
+  return [...todas.filter((w) => !ficam.has(w)), ...moveis]
 }

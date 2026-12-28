@@ -67,7 +67,7 @@ export interface AreaDeGente {
   zona?: string
   /** Cidade viva, B5: as casas pintadas da RUA, onde a gente passeia sem Sala. Ausente = a área é de uma Sala. */
   mancha?: ManchaDeGente
-  /** Vai e vem na rua: a chance de quem passeia só estar de passagem. Só na cópia do passo (`mapaComAsZonas`), nunca no arquivo. */
+  /** Vai e vem na rua: a chance de quem escolhe um destino só estar de passagem. Só na cópia do passo (`mapaComAsZonas`), nunca no arquivo. */
   passagem?: PassagemDaGente
 }
 

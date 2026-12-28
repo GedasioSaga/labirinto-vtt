@@ -74,9 +74,9 @@ export const VEM_DO_USO = '(vem do uso)'
 export const FAZER_SO_DESTA_ZONA = 'O que fazem é só desta zona.'
 export const VOLTAR_AO_DO_USO = 'Voltar ao do uso'
 export const SUSTO_E_BALANCO = 'Susto e balanço'
-/** O vai e vem na rua pintada (B5): parte de quem passeia só está de passagem. */
+/** O vai e vem na rua pintada (B5): parte da gente só está de passagem. */
 export const VAI_E_VEM = 'Vai e vem na rua'
-export const DICA_DO_VAI_E_VEM = 'Na rua pintada, parte da gente só está de passagem: sai por uma ponta, e outra pessoa chega. Nas salas não muda nada.'
+export const DICA_DO_VAI_E_VEM = 'Na rua pintada, parte da gente só está de passagem: sai por uma ponta, e outra pessoa chega. Na feira e na festa todos ficam. Nas salas não muda nada.'
 export const chanceDePassagem = (chance: number): string => `Só de passagem: ${chance}%`
 export const VOLTAR_AO_DE_FABRICA = 'Voltar ao de fábrica'
 export const VAI_E_VEM_DESTA_ZONA = 'Vale nas ruas desta zona.'
