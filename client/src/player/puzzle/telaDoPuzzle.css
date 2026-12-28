@@ -291,6 +291,8 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  /* O item que ganha o foco pelo Tab para acima do pé fixo, e não atrás dele. */
+  scroll-padding-bottom: 150px;
   background: var(--lb-color-stone);
   border: 1px solid var(--lb-color-line-panel);
   border-radius: var(--lb-radius-lg);
@@ -450,6 +452,33 @@
   border-radius: 50%;
   background: var(--lb-color-brass-bright);
   box-shadow: 0 0 0 2px var(--lb-color-stone-solid);
+}
+
+/*
+ * O PÉ da gaveta: a peça na mão e os PV. Com a mochila cheia os itens rolam por trás dele, e os dois seguem à vista.
+ * As margens negativas levam o fundo até a borda da gaveta, por cima do respiro dela.
+ */
+.tpz-mochila__pe {
+  position: sticky;
+  bottom: -12px;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -12px -12px;
+  padding: 0 12px 12px;
+  /* A pedra dos painéis é translúcida: a tinta por baixo fecha, no mesmo tom do resto da gaveta. */
+  background: linear-gradient(var(--lb-color-stone), var(--lb-color-stone)) var(--lb-color-ink);
+}
+
+/* No vão entre a grade e o pé: o item que passa ali se apaga, e se vê que a lista continua. */
+.tpz-mochila__pe::before {
+  content: '';
+  position: absolute;
+  inset: -10px 0 auto;
+  height: 10px;
+  background: linear-gradient(to top, var(--lb-color-stone), transparent);
+  pointer-events: none;
 }
 
 .tpz-mochila__detalhe {
