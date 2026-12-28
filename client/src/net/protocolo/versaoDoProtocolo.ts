@@ -426,6 +426,10 @@
  * `deGraca`. Mestre -> jogador, só a quem o abriu: `bingo.mesa`, a foto inteira da rodada. Jogador -> mestre: `bingo.cartelas` e
  * `bingo.gritar`. Recusa nova em `cassino.recusado`: `rodada`. A página antiga não conhece a peça e não a abre.
  *
+ * 28/12/2026 (o pachinko, `protocoloDoPachinko.ts`), tudo aditivo. A máquina abre pela `cassino.maquina`, com `peca` 'pachinko'.
+ * Mestre -> jogador, só a quem a abriu: `pachinko.mesa` (a foto), `pachinko.trecho` (a semente e a soma) e `pachinko.pago`. Jogador
+ * -> mestre: `pachinko.andar` (a força) e `pachinko.ver`. A página antiga não conhece a peça e não a abre.
+ *
  * 25/12/2026 (a jogadora no canhão, `protocoloDoCanhao.ts`), tudo aditivo. Campo novo na peça do recorte:
  * `canhaoNaTela` (só o canhão do grupo ligado); ausente = um objeto comum. Jogador -> mestre: `canhao.pegar`,
  * `canhao.atirar` e `canhao.largar`. Mestre -> jogador, só a quem usa: `canhao.naMao`, `canhao.nao`, `canhao.foi` e

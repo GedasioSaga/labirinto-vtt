@@ -240,7 +240,8 @@ const decimal = new Float64Array(palavras.buffer)
 export function conferencia({ valor, n, quintos, bolas, reservas, giro, festa }: EstadoDaMaquina): number {
   let soma = 0x811c9dc5
   const juntar = (numero: number): void => {
-    decimal[0] = numero
+    // `+ 0` tira o zero negativo, que o JSON da foto perde.
+    decimal[0] = numero + 0
     soma = Math.imul(soma ^ palavras[0], 0x01000193)
     soma = Math.imul(soma ^ palavras[1], 0x01000193)
   }

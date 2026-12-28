@@ -17,6 +17,7 @@ import { criarConviteDoMinijogo } from './conviteDoMinijogo'
 import type { BingoAoVivo } from './bingoNoHost'
 import type { LugarNaRodada } from './esperaDaRodada'
 import type { KenoAoVivo } from './kenoNoHost'
+import type { PachinkoAoVivo } from './pachinkoNoHost'
 import type { CassinoFestaMessage, CassinoGestoMessage, CassinoGirarMessage, CassinoHostMessage, CassinoMaquinaMessage, CassinoMotivoDaRecusa, ContaNaTela, GiroNaTela } from './protocoloDoCassino'
 
 /**
@@ -87,6 +88,8 @@ export interface CassinoAoVivo {
   keno?: KenoAoVivo
   /** Só no globo de bingo: a mesa como o mestre a vê (`bingoNoHost.ts`). */
   bingo?: BingoAoVivo
+  /** Só na máquina de pachinko: o placar dela na última gravação (`pachinkoNoHost.ts`). */
+  pachinko?: PachinkoAoVivo
 }
 
 /** O que a rodada do keno ou do bingo deu a quem estava nela. */
@@ -149,8 +152,8 @@ export interface CassinoNoHost {
   esquecer(playerId: string): void
   /** Vai junto de cada difusão: o prêmio que cresceu com a aposta de outra, e o que o mestre mexeu no painel (fichas, aposta mínima, prêmio, som). */
   contasQueMudaram(peca: (aberta: PecaAberta) => PecaNaHora | null): SaidaDoCassino[]
-  /** Quem está num painel de keno, ou num globo de bingo: a rodada é do `kenoNoHost` e do `bingoNoHost`, e o lugar de cada um é daqui. */
-  naRodada(qual: 'keno' | 'bingo'): LugarNaRodada[]
+  /** Quem está num painel de keno, num globo de bingo ou num pachinko: o jogo é do `<peça>NoHost`, e o lugar de cada um é daqui. */
+  naRodada(qual: 'keno' | 'bingo' | 'pachinko'): LugarNaRodada[]
   /** Ela aceitou o convite, ou confirmou uma cartela: quem o mestre chamou passa a jogar. */
   aprontar(playerId: string): void
   /** A rodada foi paga: a página dela recebe as fichas novas pela rodada, e não antes. Devolve como desfazer. */

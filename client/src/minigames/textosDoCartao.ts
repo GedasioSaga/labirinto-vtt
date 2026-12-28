@@ -42,6 +42,7 @@ const VAZIO_DA_PECA: Readonly<Partial<Record<PecaDoCassino, string>>> = {
   balcao: 'Aqui se pega, se compra e se troca ficha.',
   keno: 'O globo está cheio de bolas, e o painel espera a sua cartela.',
   bingo: 'As cadeiras se enchem e a gaiola de bolas espera a manivela. Pegue a sua cartela.',
+  pachinko: 'A bandeja está cheia de bolas de aço. A força da mola é da sua mão.',
 }
 /** Os textos do jogo deste selo: os do registro do cartão, com a cena da alavanca. */
 export function textosDoJogoDoSelo(visivel: MinigameVisivel | undefined): { titulo: string; vazio: string; doMestre: string } {
