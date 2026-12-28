@@ -4,10 +4,10 @@
  */
 import type { RegionPoint } from '../../types/map'
 import type { Trilho } from '../../types/mapa/ferrovia'
-import { curvasFechadas, linhaDoTrilho, raioPedido } from './linha'
+import { linhaDoTrilho } from './linha'
 import { encaixeNoPonto } from './malha'
 import { bitolaValida, TETO_DE_LINHAS, TETO_DE_PONTOS, TETO_DE_PONTOS_NO_MAPA } from './tabelas'
-import { abrirCurvas, sairPelaTangente, suavizarTraco } from './tracado'
+import { sairPelaTangente, suavizarTraco } from './tracado'
 import { marcarTrecho, remapearTrechos } from './trechos'
 
 /** Até onde a ponta do traço procura uma linha para encostar, em casas. */
@@ -108,18 +108,4 @@ export function comPonteSozinha({ trilho, de, ate }: LinhaDoTraco, sobreOVazio: 
 /** Cabe no arquivo? Passar dos tetos faria a cena reabrir sem a linha. */
 export function cabemNoMapa(trilhos: readonly Trilho[]): boolean {
   return trilhos.length <= TETO_DE_LINHAS && trilhos.every((t) => t.pontos.length <= TETO_DE_PONTOS) && trilhos.reduce((n, t) => n + t.pontos.length, 0) <= TETO_DE_PONTOS_NO_MAPA
-}
-
-/** Cada volta de "Abrir as curvas" amacia mais um pouco; mais voltas que isto já desmanchariam o desenho do mestre. */
-const VOLTAS_DE_ABRIR = 8
-const FORCA_DE_ABRIR = 0.4
-
-/** A linha com as curvas abertas até o trem dela caber, ou até onde dá sem tirar as pontas do lugar. */
-export function comCurvasAbertas(trilho: Trilho, grid: number): Trilho {
-  const raio = raioPedido(trilho.bitola)
-  let atual = trilho
-  for (let i = 0; i < VOLTAS_DE_ABRIR && curvasFechadas(linhaDoTrilho(atual, grid), raio, grid).length > 0; i += 1) {
-    atual = remapearTrechos(atual, abrirCurvas(atual, FORCA_DE_ABRIR, grid).map(arredondado), grid)
-  }
-  return atual
 }

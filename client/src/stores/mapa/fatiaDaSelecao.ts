@@ -10,6 +10,7 @@ import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
+import { seguradoPeloTrem } from './tremNaLinha'
 import { oQueAMesaViu } from './oQueAMesaViu'
 import { barradoPeloGesto } from './gesto'
 import { GROUP_CREATED_TEXT, GROUP_NEEDS_TWO_TEXT, GROUP_UNDONE_TEXT, PORTA_TIRADA_TEXT, UNGROUP_NOTHING_TEXT } from './textos'
@@ -100,6 +101,7 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       const { selection } = get()
       if (isSelectionEmpty(selection) || barradoPeloGesto()) return
       const sai = separarOsTravados(get().map, selection)
+      if (seguradoPeloTrem(get().map, sai.comOsDeCima)) return
       // Jogador dentro do veículo: a pergunta antes, e o "Tirar todos aqui" volta a este mesmo Delete.
       if (seguraPorGenteDentro(get().map, sai.comOsDeCima, () => get().removeSelected())) return
       avisarDosTravados(sai.ficam)
@@ -139,7 +141,7 @@ export function criarFatiaDaSelecao(ctx: ContextoDaStore) {
       // Como no Delete: o travado fica, e não vai na área de transferência (colado, sairia em dobro).
       const sai = separarOsTravados(get().map, get().selection)
       const { apagar, comOsDeCima } = sai
-      if (seguraPorGenteDentro(get().map, comOsDeCima, () => void get().cutSelected())) return false
+      if (seguradoPeloTrem(get().map, comOsDeCima) || seguraPorGenteDentro(get().map, comOsDeCima, () => void get().cutSelected())) return false
       avisarDosTravados(sai.ficam)
       if (isSelectionEmpty(apagar)) return false
       if (sai.ficam > 0) set({ selection: apagar })
