@@ -13,6 +13,7 @@ import type { ItemParaJogador } from '../itemNaBatalha'
 import type { Equipe } from '../equipes'
 import type { Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
+import type { RegraDaFicha } from '../../../regras/batalha/regraDaFicha'
 
 /**
  * Os tipos do recorte do jogador (corte de `vistaDoJogador.ts`, Fase 3): a carta, o selo, o estado,
@@ -144,6 +145,11 @@ export interface SeloParaJogador {
    * este selo congelou. Ausente = de fábrica, de nome livre ou variação (o ajuste mora na técnica de quem pôs). Aditivo.
    */
   criada?: string
+  /**
+   * B34: a regra deste selo mora numa técnica, e o nome não a conta. O que a mira usa dela, quando quem olha já lê aquela
+   * ficha; `'incerta'` = a mira não promete número (`regraDaFichaNaTela`). Ausente = vale o nome ou a `criada`. Aditivo.
+   */
+  regraDaFicha?: RegraDaFicha
   /**
    * LC-2 (i) (o 23): a regra da `criada`, lida NA TELA DO JOGADOR como o host a lê (`cartasComAsCriadas`), para o menu e a
    * mira dele apagarem o que o host recusaria (`seloComBloqueio`, `motivoDoNaoAlvoNosSelos`). Nunca no fio: o host não a
