@@ -5,7 +5,6 @@ import { comListaDoPiso, comPiso, mapaDoPiso } from '../../lib/pisos'
 import { camadaTravadaDoItem, camadasTravadasDosItens } from '../../lib/camadas/trava'
 import type { Agua, Trilho } from '../../types/map'
 import { comAbismos } from '../../lib/abismo'
-import { tremQueNaoCaberia } from '../../regras/ferrovia/acompanhar'
 import { cabemNoMapa } from '../../regras/ferrovia/ligarTraco'
 import { comTrilhos } from '../../lib/trilhosNaSelecao'
 import { abismoPintadoOuVazio, comAbismoPintado } from '../../lib/abismoPintado'
@@ -24,6 +23,7 @@ import { consultaDaTerra, regioesDaTerra } from '../../lib/relevo'
 import { useToastStore } from '../toastStore'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
+import { barradoPeloTrem } from './tremNaLinha'
 import { CHAVE_DOS_TRAVADOS, textoDosTravadosQueFicaram } from './textos'
 import { TEXTURA_ESCOLHIDA_PADRAO, texturaNaCena, CARIMBO_ESCOLHIDO_PADRAO, escolhaDoCarimbo, carimboNaCena } from './escolhasDasFerramentas'
 
@@ -186,11 +186,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
         useToastStore.getState().push('info', 'Esta cena já tem trilhos demais. Apague uma linha para traçar outra.')
         return false
       }
-      if (tremQueNaoCaberia(get().map, depois) !== null) {
-        // Com chave: a régua da bitola pede isto a cada passo do arrasto.
-        useToastStore.getState().push('info', 'O trem não caberia mais nesta linha. Tire vagões ou mude o trem de lugar antes.', undefined, { chave: 'trem-nao-caberia' })
-        return false
-      }
+      if (barradoPeloTrem(get().map, depois)) return false
       withHistory((m) => comTrilhos(m, depois), juntar === undefined ? undefined : `trilhos-${juntar}`)
       return true
     },

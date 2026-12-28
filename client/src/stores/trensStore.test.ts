@@ -18,7 +18,9 @@ const { useAdventureStore } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { useVidaStore } = await import('./vidaStore')
 const { useBatalhaStore } = await import('./batalhaStore')
-const { TIQUE_DO_TREM_MS, useTrensStore, chaveDoTrem, guardarOsTrensDeAgora } = await import('./trensStore')
+const { TIQUE_DO_TREM_MS, useTrensStore, chaveDoTrem, guardarOsTrensDeAgora, quemVaiNoTrem } = await import('./trensStore')
+const { mudarTipoEBitola } = await import('./mudarOsTrilhos')
+const { useFerramentaDosTrilhos } = await import('./ferramentaDosTrilhos')
 const { useToastStore } = await import('./toastStore')
 const { createEmptyMap } = await import('../lib/mapFactory')
 const { deserializeMap, serializeMap } = await import('../lib/mapFile')
@@ -90,6 +92,9 @@ const vagaoDe = (id: string): number | undefined => {
   return t === undefined ? undefined : lugarNoTrem(vivo().carros, t, G)?.vagao
 }
 
+/** O lugar da ficha dentro do vagão, em casas. */
+const lugarNoCarro = (id: string): { vagao: number; frente: number; lado: number } | undefined => quemVaiNoTrem(vivo(), mapa().tokens).find((p) => p.tokenId === id)
+
 const daFicha = (id: string): Token | undefined => mapa().tokens.find((t) => t.id === id)
 const lugarDe = (id: string) => ({ x: daFicha(id)?.x, y: daFicha(id)?.y, noTunel: daFicha(id)?.noTunel })
 /** Onde a frente do trem está pelo que o mapa diz. */
@@ -103,6 +108,16 @@ function mudarALinha(trocar: (linha: Trilho) => Trilho[]): boolean {
   guardarOsTrensDeAgora()
   return useMapStore.getState().trocarTrilhos((trilhos) => trilhos.flatMap((t) => (t.id === 'l' ? trocar(t) : [t])))
 }
+
+/** O Selecionar com a linha, sozinha ou com a ficha, andando de lado. */
+function moverALinha(casas: number, comAFicha: boolean): void {
+  const { setSelection, moveSelectionBy } = useMapStore.getState()
+  setSelection([{ kind: 'trilho', id: 'l' }, ...(comAFicha ? [{ kind: 'token' as const, id: 'bia' }] : [])])
+  moveSelectionBy(casas * G, 0)
+}
+
+const avisos = (comeco: string): number => useToastStore.getState().toasts.filter((t) => t.text.startsWith(comeco)).length
+const emCasas = (pontos: readonly (readonly [number, number])[]): Trilho['pontos'] => pontos.map(([x, y]) => ({ x: x * G, y: y * G }))
 
 /** O truque mais longe do trilho desenhado agora, em casas. */
 function truquesForaDaLinha(): number {
@@ -328,12 +343,83 @@ describe('o relógio do trem', () => {
       conferir('desfazer dois')
     }
 
+    // A linha e a ficha movidas juntas pelo Selecionar: ela vai o mesmo tanto que a linha, e nenhum Ctrl+Z a tira do lugar no vagão.
+    for (const andando of [false, true]) {
+      abrir(patio([noVagao('bia')]))
+      if (andando) aToda()
+      tiques(andando ? 8 : 1)
+      const noComeco = lugarNoCarro('bia')
+      const conferir = (passo: string): void => {
+        tiques(1)
+        const agora = lugarNoCarro('bia')
+        const nome = `${passo}, ${andando ? 'andando' : 'parado'}`
+        expect.soft(agora?.vagao, nome).toBe(1)
+        expect.soft(Math.hypot((agora?.frente ?? 9) - (noComeco?.frente ?? 0), (agora?.lado ?? 9) - (noComeco?.lado ?? 0)), nome).toBeLessThan(0.05)
+      }
+      moverALinha(2.5, false)
+      conferir('só a linha')
+      moverALinha(1, true)
+      conferir('linha e ficha')
+      useMapStore.getState().undo()
+      conferir('desfazer linha e ficha')
+      useMapStore.getState().redo()
+      conferir('refazer linha e ficha')
+      // O Ctrl+Z segurado: os dois passos no mesmo tique.
+      useMapStore.getState().undo()
+      useMapStore.getState().undo()
+      conferir('desfazer os dois')
+    }
+
     // O corte que não deixa linha para ele é recusado, e o aviso não se empilha.
+    abrir(patio([]))
+    mudarALinha(PASSOS[0][1])
+    tiques(2)
     const inteira = mapa().trilhos
     const lugar = vivo().guardado.pos
     for (let i = 0; i < 2; i += 1) expect.soft(mudarALinha((l) => [soOPedaco(l, lugar - 4, lugar + 4, G)])).toBe(false)
     expect.soft(mapa().trilhos).toBe(inteira)
-    expect.soft(useToastStore.getState().toasts.filter((t) => t.text.startsWith('O trem não caberia mais')).length).toBe(1)
+    expect.soft(avisos('O trem não caberia mais')).toBe(1)
+
+    // Nem apagar com o Selecionar, nem recortar, a linha emendada em que o resto do trem está: nada sai, e a escolha fica.
+    const emendadas: Trilho[] = [
+      { id: 'l', tipo: 'carga', bitola: 1.4, pontos: emCasas([[2, 10], [4, 10], [6, 10]]) },
+      { id: 'l2', tipo: 'carga', bitola: 1.4, pontos: emCasas([[6, 10], [14, 10], [22, 10], [30, 10]]) },
+    ]
+    abrir(patio([ficha('bia', 20, 20)], { trem: { pos: 1 }, mapa: { trilhos: emendadas } }))
+    const emendado = mapa()
+    const escolha = [{ kind: 'trilho' as const, id: 'l2' }, { kind: 'token' as const, id: 'bia' }]
+    useMapStore.getState().setSelection(escolha)
+    useMapStore.getState().removeSelected()
+    expect.soft(mapa(), 'Delete').toBe(emendado)
+    useMapStore.getState().setSelection(escolha)
+    expect.soft(useMapStore.getState().cutSelected(), 'Ctrl+X').toBe(false)
+    expect.soft(mapa(), 'Ctrl+X').toBe(emendado)
+    expect.soft([useMapStore.getState().clipboard, useMapStore.getState().selection.length]).toEqual([null, 2])
+    expect.soft(avisos('O trem não caberia mais')).toBe(1)
+
+    // Trocar o tipo do ramal levaria a linha ligada, e o trem dela sumiria calado. A linha escolhida, com o trem à vista na ficha dela, pode.
+    const comRamal: Trilho[] = [
+      { id: 'l', tipo: 'carga', bitola: 1.4, pontos: emCasas([[2, 10], [10, 10], [20, 10], [30, 10], [40, 10]]) },
+      { id: 'r', tipo: 'carga', bitola: 1.4, pontos: emCasas([[20, 10], [23, 10.2], [26, 11], [30, 13], [34, 15]]) },
+    ]
+    const tipos = (): (string | undefined)[] => ['l', 'r'].map((id) => mapa().trilhos?.find((t) => t.id === id)?.tipo)
+    const trocarOTipo = (id: string, tipo: Trilho['tipo']): void => {
+      const linha = mapa().trilhos?.find((t) => t.id === id)
+      if (linha !== undefined) mudarTipoEBitola(linha, { tipo })
+      tiques(1)
+    }
+    abrir(patio([], { trem: { pos: 1 }, mapa: { trilhos: comRamal } }))
+    useFerramentaDosTrilhos.getState().setMudarAsLigadas(true)
+    trocarOTipo('r', 'metro')
+    expect.soft(tipos(), 'ramal com a linha do trem ligada').toEqual(['carga', 'carga'])
+    expect.soft(avisos('Uma linha ligada a esta tem um trem')).toBe(1)
+    trocarOTipo('l', 'metro')
+    expect.soft(tipos(), 'a linha do trem').toEqual(['metro', 'metro'])
+    // Guardado na linha que virou metrô, ele não se perde quando ela é cortada.
+    mudarALinha((l) => cortarTrecho(l, 2.4, 2.6, G, () => 'l3'))
+    trocarOTipo('l', 'carga')
+    expect.soft(mapa().trens?.map((t) => t.trilho), 'cortada').toEqual(['l'])
+    expect.soft(truquesForaDaLinha()).toBeLessThan(0.05)
 
     // O trem que a jogadora não vê leva o guarda e a deixa onde está: levada, ela saberia dele.
     useVidaStore.getState().definirFichasDosJogadores(new Set(['bia']))

@@ -298,6 +298,8 @@ export function criarEscolhaNoCanvas(dep: {
       useMapStore.getState().removeSelected()
       // Veículo com gente dentro: a pergunta abriu e nada saiu ainda, então não há o que avisar.
       if (usePerguntaDoVeiculo.getState().pergunta !== null) return
+      // Recusado (a linha que o trem segura), quem recusou já avisou.
+      if (useMapStore.getState().map === map) return
       if (oQueSumiu !== null) useToastStore.getState().push('info', `${oQueSumiu} — Ctrl+Z desfaz`)
     },
   }

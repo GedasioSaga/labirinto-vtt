@@ -2,11 +2,11 @@
  * MEXER NA LINHA SEM FAZER BICO (28/12/2026): puxar uma bolinha leva um bom pedaço da linha junto, e "Abrir as curvas" abre só a curva
  * que cabe. O trilho não dobra como o contorno da Água: o trem pede raio (`raio.ts`), e é ele que diz até onde o puxão alcança. Pura.
  */
-import { arrastarBolinha, bolinhasDaForma } from '../../lib/agua/bolinhas'
+import { arrastarBolinha, bolinhasDaForma, tirarBolinha } from '../../lib/agua/bolinhas'
 import type { RegionPoint } from '../../types/map'
 import type { Trilho } from '../../types/mapa/ferrovia'
-import { curvasFechadas, ehVolta, linhaDoTrilho, sDaPos, type FormaDoTrilho } from './linha'
-import { comPontosPorCasa } from './tracado'
+import { curvasFechadas, ehVolta, linhaDoTrilho, lugarNaLinha, sDaPos, type FormaDoTrilho } from './linha'
+import { comPontosPorCasa, curvaEntre, PASSO_DOS_PONTOS } from './tracado'
 import { remapearTrechos } from './trechos'
 
 /** Vizinhos mais longe que isto (casas) são cliques do ponto a ponto: ali a curva é a do clique, e só ele se mexe. */
@@ -78,6 +78,36 @@ export function puxarLinha(pontos: readonly RegionPoint[], marcadas: readonly nu
 }
 
 const emDecimos = (v: number): number => Math.round(v * 10) / 10
+
+/**
+ * A linha sem a bolinha `k`; `null` = ficaria com menos de `minimo` pontos. No traço da mão saem também os pontos entre ela e as vizinhas:
+ * o vão de várias casas ao lado de pontos a cada uma fazia um bico, então o pedaço nasce de novo, com um ponto por casa, e sai e chega no
+ * rumo que a linha já tem nas duas. No ponto a ponto só o clique sai, como na água.
+ */
+export function semBolinha(forma: FormaDoTrilho, marcadas: readonly number[], k: number, minimo: number, grid: number): { pontos: RegionPoint[]; marcadas: number[] } | null {
+  const { pontos } = forma
+  const linha = linhaDoTrilho(forma, grid)
+  const { fechada, total } = linha
+  const sem = tirarBolinha(pontos, marcadas, k, fechada, minimo)
+  const m = marcadas.length
+  // A ponta da linha aberta só a encurta até a vizinha.
+  if (sem === null || (!fechada && (k === 0 || k === m - 1)) || pontos.length - sem.pontos.length === 1) return sem
+  const [sA, sB] = [marcadas[(k - 1 + m) % m], marcadas[(k + 1) % m]].map((i) => sDaPos(linha, i))
+  const [a, b] = [lugarNaLinha(linha, sA), lugarNaLinha(linha, sB)]
+  const distancia = Math.hypot(b.x - a.x, b.y - a.y)
+  const novos = curvaEntre(a, b, distancia, Math.max(1, Math.round(distancia / (PASSO_DOS_PONTOS * grid))))
+    .slice(1, -1)
+    .map((p) => ({ x: emDecimos(p.x), y: emDecimos(p.y) }))
+  // Na volta, o pedaço que passa pelo começo da lista a deixa começar onde começava: é dali que a ponte e o túnel são medidos.
+  const antesDoComeco = fechada && sB <= sA ? Math.round((novos.length * (total - sA)) / (total - sA + sB)) : novos.length
+  const depoisDe = sem.marcadas[(k - 1 + m - 1) % (m - 1)] + 1
+  const comeco = novos.slice(antesDoComeco)
+  return {
+    pontos: [...comeco, ...sem.pontos.slice(0, depoisDe), ...novos.slice(0, antesDoComeco), ...sem.pontos.slice(depoisDe)],
+    marcadas: sem.marcadas.map((i) => comeco.length + (i < depoisDe ? i : i + antesDoComeco)),
+  }
+}
+
 /** Na curva aberta na conta, décimos de px já mudariam o raio. */
 const emCentesimos = (p: RegionPoint): RegionPoint => ({ x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100 })
 

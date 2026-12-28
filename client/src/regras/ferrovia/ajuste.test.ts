@@ -2,13 +2,13 @@
 import { expect, it } from 'vitest'
 import type { RegionPoint } from '../../types/map'
 import type { Trilho } from '../../types/mapa/ferrovia'
-import { bolinhasDoTrilho, comCurvasAbertas, puxarLinha } from './ajuste'
+import { bolinhasDoTrilho, comCurvasAbertas, puxarLinha, semBolinha } from './ajuste'
 import { lerBlocoDeTrilhos } from './blocoDeTrilhos'
 import { blocosDosTrilhos } from './blocos'
 import { linhaDoTraco } from './ligarTraco'
-import { curvasFechadas, linhaDoTrilho, maisPerto, pontoDaCurva } from './linha'
+import { curvasFechadas, linhaDoTrilho, lugarNaLinha, maisPerto, pontoDaCurva, sDaPos } from './linha'
 import { raioPedidoNaLinha } from './raio'
-import { marcarTrecho } from './trechos'
+import { marcarTrecho, remapearTrechos } from './trechos'
 
 const G = 50
 const emCasas = (pontos: readonly (readonly [number, number])[]): RegionPoint[] => pontos.map(([x, y]) => ({ x: x * G, y: y * G }))
@@ -76,6 +76,32 @@ it('puxar, abrir as curvas e tirar a ponte deixam uma linha em que o trem passa'
   expect.soft(pior).toBeLessThan(1)
   const colados = Array.from({ length: 16 }, (_, i): [number, number] => [5 + i * 0.2, 5])
   expect.soft(semDormente(linhaDe(emCasas([[2, 5], ...colados, [12, 5]])))).toBeLessThan(1)
+
+  // Tirar uma bolinha não faz bico: só apagar os pontos dela deixava raio 0,5 nesta linha, que tinha 6,9. As outras ficam onde estavam.
+  const tirar = (t: Trilho, bolinhas: readonly number[], qual: number): Trilho => {
+    const sem = semBolinha(t, bolinhas, qual, 2, G)
+    const nova = remapearTrechos(t, sem?.pontos ?? [], G)
+    expect.soft(sem?.marcadas.map((i) => nova.pontos[i]), `bolinha ${qual}`).toEqual(bolinhas.filter((_, i) => i !== qual).map((i) => t.pontos[i]))
+    return nova
+  }
+  for (let i = 0; i < marcadas.length; i += 1) expect.soft(menorRaio(tirar(torta, marcadas, i)), `sem a bolinha ${i}`).toBeGreaterThan(4.5)
+  const volta: Trilho = {
+    ...linhaDe(Array.from({ length: 100 }, (_, i) => ({ x: (40 + 30 * Math.cos((i / 50) * Math.PI)) * G, y: (20 + (15 + Math.sin(i / 5)) * Math.sin((i / 50) * Math.PI)) * G }))),
+    anel: true,
+    trechos: [{ jeito: 'ponte', de: 40, ate: 46 }],
+  }
+  const ondeFicaAPonte = (t: Trilho): RegionPoint => {
+    const linha = linhaDoTrilho(t, G)
+    const { x, y } = lugarNaLinha(linha, sDaPos(linha, t.trechos?.[0]?.de ?? 0))
+    return { x, y }
+  }
+  const [daVolta, ponte] = [bolinhasDoTrilho(volta, G), ondeFicaAPonte(volta)]
+  for (let i = 0; i < daVolta.length; i += 1) {
+    const sem = tirar(volta, daVolta, i)
+    const foi = ondeFicaAPonte(sem)
+    expect.soft(menorRaio(sem), `volta sem a bolinha ${i}`).toBeGreaterThan(5)
+    expect.soft(Math.hypot(foi.x - ponte.x, foi.y - ponte.y) / G, `a ponte, sem a bolinha ${i}`).toBeLessThan(0.1)
+  }
 
   // Abrir: um clique só, sem encurtar a linha. Onde a curva não cabe, a linha fica como está e a tela sabe.
   const aberta = comCurvasAbertas(torta, 13.5, G)

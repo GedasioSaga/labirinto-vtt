@@ -9,13 +9,13 @@ import { camadaTravada } from '../lib/camadas/trava'
 import { abismoNoPonto } from '../lib/abismo'
 import { abismosDoMapa } from '../lib/abismoPintado'
 import { pontoNaAgua } from '../lib/agua/forma'
-import { apertoNaLinha, bolinhaNaLinha, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio, tirarBolinha } from '../lib/agua/bolinhas'
+import { apertoNaLinha, bolinhaNaLinha, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio } from '../lib/agua/bolinhas'
 import { tracoComReta } from '../lib/agua/formasRapidas'
 import { naBordaDoMapa } from '../lib/agua/pincel'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores } from '../lib/nevoa/escondidoDosJogadores'
 import { CAMADA_DOS_TRILHOS, trilhoNoPonto } from '../lib/trilhosNaSelecao'
-import { bolinhasDoTrilho, puxarLinha } from '../regras/ferrovia/ajuste'
+import { bolinhasDoTrilho, puxarLinha, semBolinha } from '../regras/ferrovia/ajuste'
 import { ALCANCE_DO_ENCAIXE, comPonteSozinha, linhaDoTraco, type LinhaDoTraco, type TracoDoMestre } from '../regras/ferrovia/ligarTraco'
 import { curvasFechadas, ehVolta, linhaDoTrilho, lugarNaLinha, maisPerto, naLinha, posDoS, sDaPos, type LinhaDoTrilho } from '../regras/ferrovia/linha'
 import { comPontasLigadas, encaixeNoPonto } from '../regras/ferrovia/malha'
@@ -335,7 +335,7 @@ export function criarGestoDosTrilhos(dep: DependenciasDoGesto): GestoDosTrilhos 
         return true
       }
       const minimo = fechada ? 3 : 2
-      const sem = tirarBolinha(pontos, marcadas, naBolinha, fechada, minimo)
+      const sem = semBolinha(trilho, marcadas, naBolinha, minimo, grid())
       if (sem === null) dep.avisar(`O trilho precisa de pelo menos ${minimo} pontos.`)
       else {
         marcar(sem.pontos, sem.marcadas)

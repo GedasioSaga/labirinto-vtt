@@ -3,7 +3,7 @@
  * pontas no lugar) e fica com um ponto por casa. O ramal que nasce no meio de outra linha sai por cima dela e abre devagar. Pura.
  */
 import type { RegionPoint } from '../../types/map'
-import { linhaDoTrilho, lugarNaLinha, type FormaDoTrilho } from './linha'
+import { linhaDoTrilho, lugarNaLinha, type FormaDoTrilho, type LugarNaLinha } from './linha'
 
 /** O alcance da média, em casas, com a régua "Curva suave" no máximo. */
 const ALCANCE_MAXIMO = 4
@@ -85,6 +85,21 @@ export function comPontosPorCasa(forma: FormaDoTrilho, grid: number): RegionPoin
 }
 
 /**
+ * A curva que sai de `a` no rumo dele e chega em `b` no dele, em `vaos` pedaços e com as duas pontas. `forca` (px): quanto cada rumo segura
+ * a curva; com a distância entre os dois ela abre sem fazer bico.
+ */
+export function curvaEntre(a: LugarNaLinha, b: LugarNaLinha, forca: number, vaos: number): RegionPoint[] {
+  return Array.from({ length: vaos + 1 }, (_, k) => {
+    const t = k / vaos
+    const [h0, h1, h2, h3] = [2 * t ** 3 - 3 * t ** 2 + 1, (t ** 3 - 2 * t ** 2 + t) * forca, 3 * t ** 2 - 2 * t ** 3, (t ** 3 - t ** 2) * forca]
+    return {
+      x: h0 * a.x + h1 * Math.cos(a.ang) + h2 * b.x + h3 * Math.cos(b.ang),
+      y: h0 * a.y + h1 * Math.sin(a.ang) + h2 * b.y + h3 * Math.sin(b.ang),
+    }
+  })
+}
+
+/**
  * O começo do ramal, deitado na linha de onde ele sai: as primeiras casas viram uma curva que parte na direção dela (`angulo`, num
  * sentido ou no outro) e chega no traço da mão. Atravessado demais, o traço fica como está. Para o fim do traço, a lista ao contrário.
  */
@@ -96,19 +111,9 @@ export function sairPelaTangente(pontos: readonly RegionPoint[], angulo: number,
   const entrada = lugarNaLinha(linha, alcance)
   const [origem] = pontos
   const rumo = Math.atan2(entrada.y - origem.y, entrada.x - origem.x)
-  const sentido = Math.cos(rumo - angulo) >= 0 ? 1 : -1
-  const saida = { x: Math.cos(angulo) * sentido, y: Math.sin(angulo) * sentido }
-  if (Math.acos(Math.min(1, Math.cos(rumo) * saida.x + Math.sin(rumo) * saida.y)) > ANGULO_DE_SAIDA) return [...pontos]
-  const chegada = { x: Math.cos(entrada.ang), y: Math.sin(entrada.ang) }
-  const vaos = Math.max(2, Math.round(alcance / (PASSO_DOS_PONTOS * grid)))
-  const abre = Array.from({ length: vaos + 1 }, (_, k) => {
-    const t = k / vaos
-    const [h0, h1, h2, h3] = [2 * t ** 3 - 3 * t ** 2 + 1, t ** 3 - 2 * t ** 2 + t, 3 * t ** 2 - 2 * t ** 3, t ** 3 - t ** 2]
-    return {
-      x: h0 * origem.x + h1 * saida.x * alcance + h2 * entrada.x + h3 * chegada.x * alcance,
-      y: h0 * origem.y + h1 * saida.y * alcance + h2 * entrada.y + h3 * chegada.y * alcance,
-    }
-  })
+  const saida = Math.cos(rumo - angulo) >= 0 ? angulo : angulo + Math.PI
+  if (Math.acos(Math.min(1, Math.cos(rumo - saida))) > ANGULO_DE_SAIDA) return [...pontos]
+  const abre = curvaEntre({ ...origem, ang: saida }, entrada, alcance, Math.max(2, Math.round(alcance / (PASSO_DOS_PONTOS * grid))))
   const resto = pontos.filter((_, i) => {
     const amostra = linha.pos.indexOf(i)
     return amostra >= 0 && linha.s[amostra] > alcance + (PASSO_DOS_PONTOS * grid) / 2

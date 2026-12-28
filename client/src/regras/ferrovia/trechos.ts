@@ -131,8 +131,8 @@ export function soOPedaco(trilho: Trilho, de: number, ate: number, grid: number)
 }
 
 /**
- * Os trechos na lista nova de pontos. Os pontos que ficaram são reconhecidos pelo próprio objeto, do começo e do fim da lista; no meio
- * que mudou, a mesma quantidade de pontos é o mesmo ponto no lugar novo, e outra quantidade vai pela distância andada.
+ * Os trechos na lista nova de pontos. Os pontos que ficaram são reconhecidos pelo próprio objeto; no que mudou, a mesma quantidade de
+ * pontos é o mesmo ponto no lugar novo, e outra quantidade vai pela distância andada.
  */
 export function remapearTrechos(antes: Trilho, depois: RegionPoint[], grid: number): Trilho {
   const nova: Trilho = { ...antes, pontos: depois }
@@ -149,9 +149,13 @@ export function remapearTrechos(antes: Trilho, depois: RegionPoint[], grid: numb
   const [daquiAntes, daquiDepois] = [Math.min(de.fim, velhos.length - doFim), Math.min(para.fim, depois.length - doFim)]
   const [s0, s1] = [sDaPos(de, ateAqui), sDaPos(de, daquiAntes)]
   const [z0, z1] = [sDaPos(para, ateAqui), sDaPos(para, daquiDepois)]
+  const novoIndice = new Map(depois.map((p, i) => [p, i]))
   const levar = (pos: number): number => {
     if (pos <= ateAqui) return pos
     if (pos >= daquiAntes) return Math.min(para.fim, pos - daquiAntes + daquiDepois)
+    const i = Math.floor(pos)
+    const [a, b] = [novoIndice.get(velhos[i]), novoIndice.get(velhos[i + 1])]
+    if (a !== undefined && b === a + 1) return a + pos - i
     const t = s1 > s0 ? (sDaPos(de, pos) - s0) / (s1 - s0) : 0
     return posDoS(para, z0 + (z1 - z0) * t)
   }

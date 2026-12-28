@@ -3,6 +3,7 @@
  * onde cada trem está agora: gravado há até 5 s, o corte o acharia na metade errada da linha, e o Ctrl+Z o traria para trás.
  */
 import { BITOLA_DE_FABRICA, bitolaValida } from '../regras/ferrovia/tabelas'
+import { temTremSoNasLigadas } from '../regras/ferrovia/acompanhar'
 import { comCurvasAbertas } from '../regras/ferrovia/ajuste'
 import { comPontasLigadas, linhasLigadas } from '../regras/ferrovia/malha'
 import { raioPedidoNaLinha } from '../regras/ferrovia/raio'
@@ -23,13 +24,21 @@ export function apagarOTrilho(id: string): void {
   useMapStore.getState().apagarTrilho(id)
 }
 
-/** O tipo novo traz a bitola de fábrica dele. Com `mudarAsLigadas`, as linhas ligadas mudam no mesmo passo; sem, elas se soltam, com aviso. */
+/**
+ * O tipo novo traz a bitola de fábrica dele. Com `mudarAsLigadas`, as linhas ligadas mudam no mesmo passo; sem, elas se soltam, com aviso.
+ * O trem de uma ligada, que esta ficha não mostra, sumiria do mapa sem ninguém notar: aí a troca de tipo é recusada.
+ */
 export function mudarTipoEBitola(trilho: Trilho, mudanca: { tipo: TipoDoTrilho } | { bitola: number }, juntar?: string): void {
   const { mudarAsLigadas, escolher } = useFerramentaDosTrilhos.getState()
-  const { trilhos = [], grid } = useMapStore.getState().map
+  const { map } = useMapStore.getState()
+  const { trilhos = [], grid } = map
   const tipo = 'tipo' in mudanca ? mudanca.tipo : trilho.tipo
   const bitola = 'tipo' in mudanca ? BITOLA_DE_FABRICA[mudanca.tipo] : bitolaValida(mudanca.bitola)
   const ligadas = linhasLigadas(trilhos, trilho.id, grid)
+  if (tipo !== 'carga' && mudarAsLigadas && temTremSoNasLigadas(map, trilho.id, ligadas)) {
+    useToastStore.getState().push('info', 'Uma linha ligada a esta tem um trem, e ele sumiria do mapa. Tire o trem de lá, ou desligue a chave das linhas ligadas antes.', undefined, { chave: 'trem-na-ligada' })
+    return
+  }
   const muda = (t: Trilho): boolean => (t.id === trilho.id || (mudarAsLigadas && ligadas.has(t.id))) && (t.tipo !== tipo || t.bitola !== bitola)
   const mudou = trocarOsTrilhos((todos) => todos.map((t) => (muda(t) ? { ...t, tipo, bitola } : t)), juntar === undefined ? undefined : `${trilho.id}-${juntar}`)
   // Recusada, a próxima linha continua nascendo igual a esta.
