@@ -111,7 +111,8 @@ export function entourageNear(lead: Token, own: readonly Token[], grid: number):
  * jogador vê (`withPlayerVisibleTokens`): se o pônei desviasse de um guarda
  * escondido, o lugar onde ele sentou entregaria o guarda. `keepClear` são os
  * círculos que o séquito não cobre — na chegada por pino, `pinClearance` do
- * pino par: a casa dele fica colada à do dono e entraria no anel.
+ * pino par: a casa dele fica colada à do dono e entraria no anel. `serve`, de
+ * quem chama, recusa casas.
  */
 export function entourageSeats(
   destination: MapData,
@@ -119,7 +120,8 @@ export function entourageSeats(
   taken: readonly Seat[],
   sizes: readonly number[],
   keepClear: readonly KeepClear[] = [],
+  serve?: (casa: Point) => boolean,
 ): (Point | null)[] {
   if (sizes.length === 0) return []
-  return gatherSpots(withSeats(withPlayerVisibleTokens(destination), taken), center, sizes, new Set(), keepClear)
+  return gatherSpots(withSeats(withPlayerVisibleTokens(destination), taken), center, sizes, new Set(), keepClear, serve)
 }

@@ -88,9 +88,10 @@ const longe = (a: Ponto, b: Ponto): number => Math.hypot(a.x - b.x, a.y - b.y)
 
 /** Alguma bala passou por uma parede do mapa que não está no da bala? Sem a linha da carta, o mestre leria isso como defeito. */
 function passouPorEscondida(canhao: CanhaoResolvido, tiro: TiroComCarta['tiro'], map: MapData, daBala: MapData): boolean {
-  if (daBala === map) return false
-  const comTodas = quedasNoMapa(canhao, tiro, map)
-  return quedasNoMapa(canhao, tiro, daBala).some((queda, i) => longe(queda, comTodas[i] ?? queda) >= MESMO_PONTO_PX)
+  const peca = map.props.find((p) => p.id === tiro.peca)
+  if (daBala === map || peca === undefined) return false
+  const comTodas = quedasNoMapa(canhao, tiro, map, peca)
+  return quedasNoMapa(canhao, tiro, daBala, peca).some((queda, i) => longe(queda, comTodas[i] ?? queda) >= MESMO_PONTO_PX)
 }
 
 /** A quantas casas da boca a parede segurou o tiro; `null` = alguma bala chegou aonde ia. */

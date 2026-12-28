@@ -725,7 +725,7 @@ export function arrivalPoint(map: MapData): { x: number; y: number } {
  * `applySnap`), e puxada para dentro do mapa — pino arrastado até a borda não
  * pode largar a ficha fora do mundo, onde nenhum movimento a traria de volta.
  */
-export function pinSeat(map: MapData, partner: Pin, tokenCells: number): { x: number; y: number } {
+function pinSeat(map: MapData, partner: Pin, tokenCells: number): { x: number; y: number } {
   const raw = { x: partner.x, y: partner.y }
   const snapped = snapPointForTarget('token', map.gridShape, raw.x, raw.y, map.grid)
   const seated = map.gridShape === 'square' ? seatTokenCenter(raw, snapped, map.grid, tokenCells) : snapped
@@ -754,12 +754,17 @@ export function withPlayerVisibleTokens(map: MapData): MapData {
  * que não conta como obstáculo para si. Sem casa livre em volta (pino cercado),
  * cai na casa do pino, como antes: chegar empilhado é melhor que não chegar.
  * Pelo bueiro, a ficha fica ainda meia casa longe da pedra (`longeDaPedraDoBueiro`).
+ * `podeFicar`, de quem chama, recusa casas: a recusada é pulada, e se nem a do
+ * pino serve a ficha fica no ponto dele.
  */
-export function arrivalSpot(map: MapData, partner: Pin, tokenCells: number, arrivingTokenId?: string): { x: number; y: number } {
+export function arrivalSpot(map: MapData, partner: Pin, tokenCells: number, arrivingTokenId?: string, podeFicar: (casa: { x: number; y: number }) => boolean = () => true): { x: number; y: number } {
   const moving = new Set(arrivingTokenId === undefined ? [] : [arrivingTokenId])
   const head = { x: partner.x, y: partner.y - PIN_HEAD_OFFSET, radius: PIN_HEAD_RADIUS }
-  const [free] = gatherSpots(withPlayerVisibleTokens(map), partner, [tokenCells], moving, [head])
-  return longeDaPedraDoBueiro(map, partner, free ?? pinSeat(map, partner, tokenCells), tokenCells, moving, head)
+  const [free] = gatherSpots(withPlayerVisibleTokens(map), partner, [tokenCells], moving, [head], podeFicar)
+  const casa = free ?? pinSeat(map, partner, tokenCells)
+  if (!podeFicar(casa)) return { x: partner.x, y: partner.y }
+  const longe = longeDaPedraDoBueiro(map, partner, casa, tokenCells, moving, head)
+  return podeFicar(longe) ? longe : casa
 }
 
 /**
@@ -786,7 +791,7 @@ function longeDaPedraDoBueiro(
   return !cobreACabeca && seatChecker(withPlayerVisibleTokens(map), moving)(longe, tokenCells) ? longe : spot
 }
 
-/** Até quantas casas do centro a chegada sem pino procura uma que sirva. */
+/** Até quantas casas do centro a chegada sem pino procura uma que sirva, quando o centro é um lugar em que ela pode ficar. */
 const ANEIS_DA_CHEGADA_SEM_PINO = 6
 
 /**
@@ -797,24 +802,35 @@ const ANEIS_DA_CHEGADA_SEM_PINO = 6
  * nunca nasce dentro de uma parede no meio da cena. Nenhuma serve até
  * `ANEIS_DA_CHEGADA_SEM_PINO` casas: o centro, como antes — chegar é melhor
  * que não chegar. `podeFicar`, de quem chama, recusa casas (a sala secreta
- * fechada, que a chegada abriria): só sem nenhuma outra a ficha fica numa delas.
+ * fechada, que a chegada abriria). Com o centro numa delas, a procura segue até
+ * a borda da cena: ele só serve quando a cena não tem mais nenhum lugar.
  */
 export function arrivalSpotWithoutPin(map: MapData, tokenCells: number, arrivingTokenId?: string, podeFicar: (casa: { x: number; y: number }) => boolean = () => true): { x: number; y: number } {
   const centro = arrivalPoint(map)
   if (podeFicar(centro) && seatChecker({ ...map, tokens: [] })(centro, tokenCells)) return freeSeatNear(map, centro, tokenCells, arrivingTokenId, podeFicar)
   const serve = seatChecker(withPlayerVisibleTokens(map), new Set(arrivingTokenId === undefined ? [] : [arrivingTokenId]))
+  // O centro sai do meio até `ANEIS_DE_PROCURA` casas, por um pino (`arrivalPoint`).
+  const ateABorda = Math.ceil(Math.max(map.width, map.height) / 2) + ANEIS_DE_PROCURA
+  for (let aneis = ANEIS_DA_CHEGADA_SEM_PINO; ; aneis = Math.min(aneis * 2, ateABorda)) {
+    const livre = casasEmVoltaDe(map, centro, tokenCells, aneis).find((casa) => podeFicar(casa) && serve(casa, tokenCells))
+    if (livre !== undefined) return livre
+    if (podeFicar(centro)) return freeSeatNear(map, centro, tokenCells, arrivingTokenId, podeFicar)
+    if (aneis >= ateABorda) return freeSeatNear(map, centro, tokenCells, arrivingTokenId)
+  }
+}
+
+/** As casas de uma ficha de `tokenCells` a até `aneis` casas de `centro`, da mais perto à mais longe. */
+function casasEmVoltaDe(map: MapData, centro: { x: number; y: number }, tokenCells: number, aneis: number): { x: number; y: number }[] {
   const casas: { x: number; y: number }[] = []
-  for (let dy = -ANEIS_DA_CHEGADA_SEM_PINO; dy <= ANEIS_DA_CHEGADA_SEM_PINO; dy++) {
-    for (let dx = -ANEIS_DA_CHEGADA_SEM_PINO; dx <= ANEIS_DA_CHEGADA_SEM_PINO; dx++) {
+  for (let dy = -aneis; dy <= aneis; dy++) {
+    for (let dx = -aneis; dx <= aneis; dx++) {
       const bruto = { x: centro.x + dx * map.grid, y: centro.y + dy * map.grid }
       const casa = snapPointForTarget('token', map.gridShape, bruto.x, bruto.y, map.grid)
       casas.push(map.gridShape === 'square' ? seatTokenCenter(bruto, casa, map.grid, tokenCells) : casa)
     }
   }
   const distancia = (p: { x: number; y: number }) => Math.hypot(p.x - centro.x, p.y - centro.y)
-  casas.sort((a, b) => distancia(a) - distancia(b))
-  const ondePode = casas.filter(podeFicar)
-  return ondePode.find((casa) => serve(casa, tokenCells)) ?? freeSeatNear(map, podeFicar(centro) ? centro : (ondePode[0] ?? centro), tokenCells, arrivingTokenId, podeFicar)
+  return casas.sort((a, b) => distancia(a) - distancia(b))
 }
 
 /**

@@ -60,9 +60,11 @@ function mesa(map: MapData, visionRadius = 1400) {
   const mundo = (m: MapData): HostWorld => ({ open: { sceneId: 's-patio', name: 'Patio', map: m }, background: [] })
   const tudo: HostResult[] = []
   const guarda = (r: HostResult) => { tudo.push(r); return r }
+  const ids = new Map<string, string>()
   for (const [conexao, nome, token] of [['c-bia', 'Bia', 'tok-bia'], ['c-ana', 'Ana', 'tok-ana']] as const) {
     const welcome = guarda(s.handleMessage(conexao, { type: 'join', code: CODE, name: nome }, mundo(map))).outbound[0]?.msg
     if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    ids.set(conexao, welcome.playerId)
     s.assignToken(welcome.playerId, token)
   }
   guarda(s.broadcast(mundo(map)))
@@ -71,7 +73,7 @@ function mesa(map: MapData, visionRadius = 1400) {
   const pede = (conexao: string, msg: Record<string, unknown>, m: MapData = map) => doCanhao(guarda(s.handleMessage(conexao, msg, mundo(m))), conexao)
   const pega = (conexao: string, m: MapData = map) => pede(conexao, { type: 'canhao.pegar', propId: CANHAO }, m)
   const atira = (conexao: string, em = ALVO, m: MapData = map) => pede(conexao, { type: 'canhao.atirar', propId: CANHAO, x: em.x, y: em.y, firmeza: 1 }, m)
-  return { s, mundo, relogio, tiros, app, tudo, doCanhao, pega, atira, pede, guarda }
+  return { s, mundo, relogio, tiros, app, tudo, doCanhao, pega, atira, pede, guarda, ids }
 }
 
 describe('a jogadora no canhão', () => {
@@ -533,6 +535,20 @@ describe('a bala para no que cada tela tem (28/12/2026)', () => {
     expect.soft(quedaEm(delaCom.daAna), 'a Ana, no tiro dela').toMatchObject({ quedas: [{ x: expect.closeTo(12.85 * G, 0) }] })
     expect.soft(delaCom.daBia, 'a Bia, no tiro da Ana').toEqual(delaSem.daBia)
     expect.soft(delaSem.daBia, 'o controle: a Bia vê o tiro da Ana').toHaveLength(1)
+
+    // A emboscada: o canhão mora na mesma zona da parede, e ela está aberta só à Ana.
+    const zonaDoCanhao = { id: 'segredo-zona', name: 'segredo-zona', points: [{ x: 2 * G, y: 2 * G }, { x: 15 * G, y: 2 * G }, { x: 15 * G, y: 8 * G }, { x: 2 * G, y: 8 * G }], revealed: false }
+    const emboscada = (walls: Wall[]) => {
+      const map = patio({ tokens: [ficha('tok-bia', 'Bia', 18, 8.5), ficha('tok-ana', 'Ana', 10, 8.6)], concealZones: [zonaDoCanhao], walls })
+      const t = mesa(map)
+      t.s.setSecretReveal('segredo-zona', [t.ids.get('c-ana') ?? ''])
+      t.s.broadcast(t.mundo(map))
+      return doMestre(t, map)
+    }
+    const [deTras, deTrasSemMuro] = [emboscada([muro]), emboscada([])]
+    expect.soft(quedaEm(deTras.daAna), 'a Ana, com a emboscada aberta a ela').toMatchObject({ quedas: [{ x: expect.closeTo(12.85 * G, 0) }] })
+    expect.soft(quedaEm(deTrasSemMuro.daBia), 'o controle: a Bia vê a bala cair').toMatchObject({ quedas: [expect.anything()] })
+    expect.soft(deTras.daBia, 'a Bia, que não conhece o canhão nem a parede').toEqual(deTrasSemMuro.daBia)
 
     // Nenhuma jogadora com esta cena na tela: valem as paredes do mapa.
     const outra = { ...com.map, id: 'm-outro' }

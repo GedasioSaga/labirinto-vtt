@@ -544,6 +544,16 @@ describe('o que segura o passo é o que está na tela dela (28/12/2026)', () => 
       expect.soft(mesa.dirige(18.5, 9.5), `${caso}: de carro, depois de sair`).toHaveProperty('parou', reason)
     }
 
+    // O carro parado rente à sala secreta fechada, com a casa mais perto lá dentro: ela desce no chão livre do outro lado, e não em cima dele.
+    const rente = abrirMesa({ regions: [SALA_SECRETA] })
+    rente.sobe()
+    rente.dirige(9.1, 15.5)
+    rente.dirige(9.1, 10)
+    rente.desce()
+    const desceu = rente.ana()
+    expect.soft(Math.abs(desceu.x - 9.1) >= 0.75 || Math.abs(desceu.y - 10) >= 1.5, `fora do carro: ${JSON.stringify(desceu)}`).toBe(true)
+    expect.soft(desceu.x, 'fora da sala').toBeLessThan(10)
+
     // A camada Paredes fechada aos jogadores: o cômodo não está na tela dela, e nem a porta trancada dele com a camada Portas fechada.
     const camadas = { versaoDasCamadas: 2, ocultasDoJogador: ['paredes', 'portas'] } satisfies Partial<MapData>
     const trancado = comPortas({ regions: [], walls: deParedes('segredo', NO_IMA) }, 'segredo', { locked: true })

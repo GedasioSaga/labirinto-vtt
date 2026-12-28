@@ -1,7 +1,7 @@
 /**
  * AS AÇÕES DO MESTRE NO MAPA DE CADA JOGADORA (28/12/2026). Mandar para, Desfazer, Trazer, Reunir, Viajar junto e Desembarcar
  * procuram a casa no chão que ela tem na tela, como a passagem por um pino (`lib/nevoa/chegadaDela.ts`). O que está à vista
- * dela continua valendo.
+ * dela continua valendo. Perto de uma sala secreta fechada, cada ficha ainda ganha uma casa só dela, também quando vão várias seguidas.
  *
  * Geometria (px, grade 50, cena de 40 x 12): o pino par em (1025, 325), no meio de uma casa; o centro da cena em (1000, 300),
  * na quina de quatro. Os quatro braços de parede saem de perto do ponto da chegada e deixam só as diagonais.
@@ -47,9 +47,11 @@ interface Cena {
   /** A cena aberta no editor. */
   aberta?: string
   noSalao?: Token[]
+  /** Até onde cada uma enxerga, em px. */
+  visao?: number
 }
 
-function mesa({ porao, de = SALAO, aberta = SALAO, noSalao }: Cena) {
+function mesa({ porao, de = SALAO, aberta = SALAO, noSalao, visao = 900 }: Cena) {
   const grupo = [ficha('lanterna', { x: 850, y: 440 }), ficha('machado', { x: 900, y: 390 })]
   const cenas: HostScene[] = [
     { sceneId: SALAO, name: 'Salao', map: { ...createEmptyMap('m-salao', 'Salao', 40, 12, G), tokens: noSalao ?? (de === SALAO ? grupo : []), pins: [viagem('escada-a', ESCADA, PORAO, 'escada-b')] } },
@@ -60,7 +62,7 @@ function mesa({ porao, de = SALAO, aberta = SALAO, noSalao }: Cena) {
   if (open === undefined) throw new Error('sem a cena aberta')
   const w: HostWorld = { open, background: cenas.filter((c) => c !== open) }
   let n = 0
-  const s = createHostSession({ code: CODE, visionRadius: 900, now: () => 1_000_000, randomId: () => `id-${(n += 1)}` })
+  const s = createHostSession({ code: CODE, visionRadius: visao, now: () => 1_000_000, randomId: () => `id-${(n += 1)}` })
   const entra = (clientId: string, name: string, ...fichas: string[]): string => {
     const welcome = s.handleMessage(clientId, { type: 'join', code: CODE, name }, w).outbound[0]?.msg
     if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
@@ -68,9 +70,24 @@ function mesa({ porao, de = SALAO, aberta = SALAO, noSalao }: Cena) {
     return welcome.playerId
   }
   const ana = entra('c1', 'Ana', 'lanterna', 'tocha')
-  entra('c2', 'Bruno', 'machado')
+  const todos = [ana, entra('c2', 'Bruno', 'machado'), entra('c3', 'Carla', 'corda'), entra('c4', 'Davi', 'balde')]
   s.broadcast(w)
-  return { s, w, ana }
+  return { s, w, ana, todos }
+}
+
+/** As quatro mandadas ao Porão uma atrás da outra, cada uma já no mapa antes da próxima: a casa de cada uma. */
+function umaPorUma(porao: Partial<MapData>, pinId: string | null, visao?: number): Ponto[] {
+  const { s, w, todos } = mesa({ porao, visao, noSalao: ['lanterna', 'machado', 'corda', 'balde'].map((id, i) => ficha(id, { x: 700 + i * G, y: 440 })) })
+  const la = w.background.find((c) => c.sceneId === PORAO)
+  if (la === undefined) throw new Error('sem o Porao')
+  return todos.map((playerId) => {
+    const ida = s.sendPlayer(playerId, PORAO, pinId, w).applyTransfer
+    if (ida === undefined) throw new Error('a ficha deveria ir')
+    w.open.map = { ...w.open.map, tokens: w.open.map.tokens.filter((t) => t.id !== ida.tokenId) }
+    la.map = { ...la.map, tokens: [...la.map.tokens, ficha(ida.tokenId, { x: ida.x, y: ida.y })] }
+    s.broadcast(w)
+    return { x: ida.x, y: ida.y }
+  })
 }
 
 type Casas = Record<string, Ponto>
@@ -83,7 +100,8 @@ const ACOES: Record<string, readonly [em: Ponto, faz: (porao: Partial<MapData>) 
   'Mandar para, sem pino': [CENTRO, (porao) => { const { s, w, ana } = mesa({ porao }); return casasDe([s.sendPlayer(ana, PORAO, null, w).applyTransfer]) }, 1],
   // A casa de antes tem outra ficha: a volta é ao lado dela.
   Desfazer: [PAR, (porao) => { const { s, w, ana } = mesa({ porao: { ...porao, tokens: [ficha('machado', PAR)] }, noSalao: [ficha('lanterna', { x: 850, y: 440 })] }); return casasDe([s.returnPlayer(ana, 'lanterna', { sceneId: PORAO, ...PAR }, w).applyTransfer]) }, 1],
-  Trazer: [PAR, (porao) => { const { s, w, ana } = mesa({ porao: { ...porao, tokens: [ficha('lanterna', PAR)] }, noSalao: [ficha('tocha', { x: 200, y: 200 })], aberta: PORAO }); return casasDe([s.bringToken(ana, 'tocha', w).applyTransfer]) }, 1],
+  // Sem o pino, que já guardaria a casa de cima.
+  Trazer: [PAR, (porao) => { const { s, w, ana } = mesa({ porao: { ...porao, pins: [], tokens: [ficha('lanterna', PAR)] }, noSalao: [ficha('tocha', { x: 200, y: 200 })], aberta: PORAO }); return casasDe([s.bringToken(ana, 'tocha', w).applyTransfer]) }, 1],
   Reunir: [PAR, (porao) => {
     const { s, w } = mesa({ porao, aberta: PORAO })
     const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (playerId, tokenId) => s.chaoDaReuniao(playerId, tokenId, PAR, w))
@@ -102,13 +120,15 @@ describe('as ações do mestre, no mapa de cada jogadora', () => {
   it('a casa é a da cena vazia quando a parede não está na tela dela, e ninguém cai na sala secreta fechada; à vista, a parede vale', () => {
     const semVerParedes = { versaoDasCamadas: 2, ocultasDoJogador: ['paredes'] } satisfies Partial<MapData>
     const secreta = (points: RegionPoint[]): Region => ({ id: 'segredo-sala', points, tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true })
-    const [noCentro, aoLado] = [caixa(950, 200, 1050, 300), caixa(1050, 150, 1250, 350)]
-    const emVolta = ([a, b, c, d]: RegionPoint[]): Wall[] => [[a, b], [b, c], [c, d], [d, a]].map(([p, q], i) => parede(`segredo-${i}`, p.x, p.y, q.x, q.y))
+    const [noCentro, aoLado, aoNorte] = [caixa(950, 200, 1050, 300), caixa(1050, 150, 1250, 350), caixa(900, 100, 1100, 300)]
+    const emVolta = ([a, b, c, d]: RegionPoint[]): Wall[] => [[a, b], [b, c], [c, d], [d, a]].map(([p, q], i) => ({ ...parede(`segredo-${i}`, p.x, p.y, q.x, q.y), regionId: 'segredo-sala' }))
     const secretas: Record<string, readonly [RegionPoint[], Partial<MapData>]> = {
       'a sala no centro': [noCentro, { regions: [secreta(noCentro)], walls: emVolta(noCentro) }],
       'a sala ao lado do pino': [aoLado, { regions: [secreta(aoLado)], walls: emVolta(aoLado) }],
       'a sala ao lado do pino, sem parede': [aoLado, { regions: [secreta(aoLado)] }],
+      'a sala ao norte do pino': [aoNorte, { regions: [secreta(aoNorte)], walls: emVolta(aoNorte) }],
     }
+    const semRepetir = (casas: readonly Ponto[]): number => new Set(casas.map(({ x, y }) => `${x},${y}`)).size
 
     for (const [acao, [em, faz, quantas]] of Object.entries(ACOES)) {
       const vazia = faz({})
@@ -122,7 +142,25 @@ describe('as ações do mestre, no mapa de cada jogadora', () => {
         const casas = faz(porao)
         expect.soft(Object.keys(casas), `${acao}, com ${caso}: quem chega`).toHaveLength(quantas)
         expect.soft(Object.values(casas).filter((casa) => strictlyInside(points, casa)), `${acao}, com ${caso}: lá dentro`).toEqual([])
+        // Com chão livre dos outros lados, ninguém fica em cima do pino nem de outra ficha.
+        const doPonto = em === PAR ? [PAR] : []
+        expect.soft(semRepetir([...Object.values(casas), ...doPonto]), `${acao}, com ${caso}: cada uma na sua casa`).toBe(quantas + doPonto.length)
       }
+    }
+
+    const [grande, maiorQueAProcura] = [caixa(850, 150, 1150, 450), caixa(650, 400, 1350, 1100)]
+    const seguidas: Record<string, readonly [string | null, RegionPoint[], Partial<MapData>, visao?: number]> = {
+      'com pino, a sala ao lado': ['escada-b', aoLado, {}],
+      'com pino, a sala ao norte': ['escada-b', aoNorte, {}],
+      'sem pino, a sala no centro': [null, grande, {}],
+      // A quarta só descobre a terceira quando a procura já deu a volta na sala.
+      'sem pino, a sala no centro, no escuro': [null, grande, {}, 120],
+      'sem pino, a sala maior que a procura em volta do centro': [null, maiorQueAProcura, { height: 30 }],
+    }
+    for (const [caso, [pinId, points, resto, visao]] of Object.entries(seguidas)) {
+      const casas = umaPorUma({ regions: [secreta(points)], walls: emVolta(points), ...resto }, pinId, visao)
+      expect.soft(semRepetir(casas), `uma por uma, ${caso}: ${JSON.stringify(casas)}`).toBe(4)
+      expect.soft(casas.filter((casa) => strictlyInside(points, casa)), `uma por uma, ${caso}: lá dentro`).toEqual([])
     }
   })
 })

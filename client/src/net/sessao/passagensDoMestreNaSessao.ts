@@ -2,7 +2,7 @@ import { toWorld, noLadoDeChegada, sceneKey, allScenes, sceneChangedFor, travelP
 import { type TravelRequest, type AppliedPinPassage, type AppliedTransfer, type Outbound, type AppliedMove, type CaravanStop, type CaravanArrival, type PlayerStatus, type CallTarget, type TransferCompanion, type EntourageSeat } from './tiposDosPedidos'
 import { SAIDA_PRINCIPAL, isExitPassage, freeSeatNear } from '../../lib/pinTravel'
 import { clampTravelDenyText, type HostMessage, type DoorRequestAnswer } from '../protocol'
-import { chaoInteiro, semAtravessar, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
+import { casasJuntoDe, chaoInteiro, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { type Token, type MapData, type Pin, type RegionPoint, type TokenContract, type Wall } from '../../types/map'
 import { vehicleDrivenBy } from '../../lib/vehicle'
 import { type Seat, companionSpots, entourageSeats, type Companion } from '../../lib/travelTogether'
@@ -420,7 +420,7 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       // a não ser que quem desfaz saiba o lado de antes da ida (`back.size`): aí volta com ele.
       const ladoDeAntes = back.size !== undefined && Number.isFinite(back.size) && back.size > 0 ? back.size : undefined
       const chegada = seenOnArrival(playerId, to.map, token, { x: back.x, y: back.y }, new Set([tokenId]))
-      const spot = semAtravessar(chegada, back, freeSeatNear(chegada.mapa, { x: back.x, y: back.y }, ladoDeAntes ?? noLadoDeChegada(token, to.map, true).size, tokenId))
+      const spot = freeSeatNear(chegada.mapa, { x: back.x, y: back.y }, ladoDeAntes ?? noLadoDeChegada(token, to.map, true).size, tokenId, (casa) => !chegada.cortada(back, casa))
       currentScene.set(playerId, sceneKey(to))
       // O `scene.changed` sai daqui: o broadcast seguinte não o repete.
       tellScene(playerId, to)
@@ -457,9 +457,9 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       if (owner === undefined) return { outbound: [] }
       // TAMANHO AO ENTRAR: a trazida vem de outra cena, no lado com que entra nesta.
       const chegada = seenOnArrival(playerId, here.map, owner, owner, new Set([owner.id, tokenId]))
-      const [livre] = entourageSeats(chegada.mapa, owner, [{ x: owner.x, y: owner.y, size: owner.size }], [noLadoDeChegada(token, here.map, true).size], travelPinsClearance(here.map))
-      if (livre === undefined || livre === null) return { outbound: [] }
-      const seat = semAtravessar(chegada, owner, livre)
+      const lado = noLadoDeChegada(token, here.map, true).size
+      const [seat = null] = casasJuntoDe(chegada, owner, (serve) => entourageSeats(chegada.mapa, owner, [{ x: owner.x, y: owner.y, size: owner.size }], [lado], travelPinsClearance(here.map), serve))
+      if (seat === null) return { outbound: [] }
       return {
         outbound: [],
         applyTransfer: {
@@ -556,7 +556,7 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
         // puxada quando quem a leva voltasse para lá.
         const companions = carriedBy(from.map, token.id).filter((t) => !memberIds.has(t.id))
         const chegada = chegadaDe(token, spot)
-        const junto = companionArrivals(chegada.mapa, chegando(token), spot, companions.map(chegando)).map((lugar) => ({ ...lugar, ...semAtravessar(chegada, spot, { x: lugar.x, y: lugar.y }) }))
+        const junto = companionArrivals(chegada.mapa, chegando(token), spot, companions.map(chegando), (casa) => !chegada.cortada(spot, casa))
         arrivals.push({
           transfer: {
             tokenId: token.id,

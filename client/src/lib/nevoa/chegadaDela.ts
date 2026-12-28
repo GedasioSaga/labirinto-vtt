@@ -55,7 +55,13 @@ export function chaoDaChegada(map: MapData, ficha: Token | null, { playerId, sec
   }
 }
 
-/** A `casa` achada para quem vem junto de alguém em `de`; do outro lado do que a tela dela não mostra, a própria casa de quem a leva. */
-export function semAtravessar({ cortada }: Pick<ChaoDaChegada, 'cortada'>, de: RegionPoint, casa: RegionPoint): RegionPoint {
-  return cortada(de, casa) ? { x: de.x, y: de.y } : casa
+/**
+ * As casas de quem fica junto de uma ficha em `de`. `procura` recebe o que cada casa tem de passar: a cortada é pulada, e a ficha senta
+ * na livre seguinte, porque empilhada com chão livre em volta ela contaria que há algo ali. Se o corte tira todas, a própria casa de
+ * quem a leva; `null` = não cabe nem sem ele.
+ */
+export function casasJuntoDe({ cortada }: Pick<ChaoDaChegada, 'cortada'>, de: RegionPoint, procura: (serve?: (casa: RegionPoint) => boolean) => readonly (RegionPoint | null)[]): (RegionPoint | null)[] {
+  const casas = procura((casa) => !cortada(de, casa))
+  const semCorte = casas.includes(null) ? procura() : casas
+  return casas.map((casa, i) => casa ?? ((semCorte[i] ?? null) === null ? null : { x: de.x, y: de.y }))
 }

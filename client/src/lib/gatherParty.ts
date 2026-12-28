@@ -410,12 +410,13 @@ export function vehicleRiderSpots(
  * porta: quem está em cima da água vai para a margem. Sem terra por perto, a
  * água rasa que deixa passar (`ondeDaPe`). `null` = nem ela: não dá para
  * descer aqui. `escondidos`: a água e o abismo que não contam, na resposta a quem joga.
+ * `podeFicar`, de quem chama, recusa casas: a recusada é pulada.
  */
-export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}): Point | null {
+export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}, podeFicar: (casa: Point) => boolean = () => true): Point | null {
   const here = { x: rider.x, y: rider.y }
   const size = tokenSizeInSquares(rider)
   const aoLado = !seatIsTaken({ ...map, tokens: [vehicle] }, here, size)
-  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], serve)[0] ?? null))
+  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], (p) => podeFicar(p) && serve(p))[0] ?? null))
   const daPe = ondeDaPe(map, pisoDe(rider), rider, escondidos)
   return lugar(ondeETerra(map, pisoDe(rider), rider, escondidos)) ?? lugar(daPe) ?? (daPe(here) ? here : null)
 }

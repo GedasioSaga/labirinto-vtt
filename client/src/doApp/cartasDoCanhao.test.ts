@@ -13,7 +13,7 @@ import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
 import { useCanhaoStore, type CartaDoTiro } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
 import type { CanhaoDoObjeto } from '../types/mapa/objetos'
-import type { DoorState, Token } from '../types/map'
+import type { DoorState, MapData, Token } from '../types/map'
 import { abrirCartaNaQueda, decisoesDaCarta, passaPorCima, trocarParedeDaCarta } from './cartasDoCanhao'
 
 const G = 50
@@ -83,9 +83,9 @@ describe('a carta do tiro do canhão', () => {
     }
     const porta = () => useMapStore.getState().map.walls[0]?.door
     const { desfazer, naoVale } = decisoesDaCarta(() => undefined)
-    const atirar = (id: string, extra: Partial<CanhaoDoObjeto> = {}) => {
+    const atirar = (id: string, extra: Partial<CanhaoDoObjeto> = {}, mapaDaBala?: (map: MapData) => MapData) => {
       const canhao = resolverCanhao({ modelo: 'muralha', lado: 'grupo', quem: 'todos', ...extra })
-      abrirCartaNaQueda({ tiro: { id, peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [{ x: 7.85 * G, y: 5 * G }], rumos: [QUEDA] }, canhao, titulo: 'Seu tiro', ultimaQueda: 1 })
+      abrirCartaNaQueda({ tiro: { id, peca: 'p-canhao', mapId: 'm-canhao', origem: { x: 2 * G, y: 5 * G }, quedas: [mapaDaBala === undefined ? { x: 7.85 * G, y: 5 * G } : QUEDA], rumos: [QUEDA] }, canhao, titulo: 'Seu tiro', ultimaQueda: 1, mapaDaBala })
       vi.advanceTimersByTime(1100)
       const carta = useCanhaoStore.getState().cartas[0]
       if (carta === undefined) throw new Error('a carta não abriu')
@@ -107,6 +107,11 @@ describe('a carta do tiro do canhão', () => {
     const presa = atirar('t4')
     expect(presa).toMatchObject({ atingidos: [] })
     expect(porta()).toEqual({ ...trancada, secret: true })
+
+    // A parede que ninguém na cena conhece não segura a bala, e a carta diz por que ela passou.
+    const passou = atirar('t5', {}, (map) => ({ ...map, walls: [] }))
+    expect([presa.passouPorEscondida, passou.passouPorEscondida, passou.naParede]).toEqual([undefined, true, undefined])
+    expect(porta(), 'a que está nela fica como estava').toEqual({ ...trancada, secret: true })
 
     // A bala que parou na parede diz a distância, e o botão da carta é o "Para na parede" da ficha do objeto.
     expect(carta.naParede, 'a da porta arrombada').toBeUndefined()

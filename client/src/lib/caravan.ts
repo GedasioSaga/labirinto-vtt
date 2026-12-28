@@ -3,7 +3,7 @@ import { carrierIdOf } from './carry'
 import { tokenRadiusOf } from './doorReach'
 import { gatherSpots } from './gatherParty'
 import { arrivalSpot, isArrivalOnly, resolvePinTravel, type TravelScene } from './pinTravel'
-import { semAtravessar, type ChaoDaChegada } from './nevoa/chegadaDela'
+import type { ChaoDaChegada } from './nevoa/chegadaDela'
 import { passageOf } from './pins'
 import { TOKEN_SIZE_DEFAULT, tokenSizeInSquares, type Point } from './tokenSize'
 import { withSeats, type Seat } from './travelTogether'
@@ -202,9 +202,10 @@ export function landingSpots(city: MapData, partner: Pin, members: readonly Toke
   const dadas: Seat[] = []
   return members.map((member) => {
     const size = tokenSizeInSquares(member)
-    const chao = chaoDe?.(member) ?? { mapa: city, cortada: () => false }
-    const [livre] = gatherSpots(withSeats(chao.mapa, dadas), partner, [size], new Set(), [], (casa) => !chao.cortada(partner, casa))
-    if (livre === undefined || livre === null) return semAtravessar(chao, partner, arrivalSpot(chao.mapa, partner, size))
+    const { mapa, cortada }: Pick<ChaoDaChegada, 'mapa' | 'cortada'> = chaoDe?.(member) ?? { mapa: city, cortada: () => false }
+    const serve = (casa: Point): boolean => !cortada(partner, casa)
+    const [livre] = gatherSpots(withSeats(mapa, dadas), partner, [size], new Set(), [], serve)
+    if (livre === undefined || livre === null) return arrivalSpot(mapa, partner, size, undefined, serve)
     dadas.push({ x: livre.x, y: livre.y, size })
     return livre
   })

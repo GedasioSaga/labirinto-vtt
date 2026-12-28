@@ -5,7 +5,7 @@ import { type HostWorld, type HostScene, allScenes, tableSceneKey, type RpgDoMun
 import { type HostResult } from './resultadoDaSessao'
 import { PISO_CHANGE_MIN_INTERVAL_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, TOKEN_JEITO_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS } from './limitesDaSessao'
 import { filterMapForPlayer } from '../../lib/fogFilter'
-import { semAtravessar, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
 import { congeladaPresaA } from '../../lib/congelar'
@@ -14,7 +14,6 @@ import { type Token, type MapData, type TokenContract } from '../../types/map'
 import { isWorldMap } from '../../lib/caravan'
 import { boardVehicle, vehicleCarrying } from '../../lib/vehicle'
 import { disembarkSpot } from '../../lib/gatherParty'
-import { ondeDaPe } from '../../regras/veiculo/daPe'
 import { type Personagem } from '../../lib/personagem'
 import { retratoNoToken } from '../../lib/mudarFicha'
 import { lerAura } from '../../lib/auras'
@@ -201,13 +200,11 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     // O próprio veículo sempre conta: ela não desce em cima dele.
     const unseen = new Set(scene.map.tokens.filter((t) => !seen.has(t.id) && t.id !== vehicle.id).map((t) => t.id))
     // Nem da parede que a tela dela não mostra: a casa escolhida contaria onde ela está. Do outro lado da de uma sala secreta
-    // fechada ela não desce: fica onde está, se der para ficar em pé ali.
-    const chao = chaoDeQuemChega(playerId, scene.map, token)
-    const andar = mapaDoPiso(chao.mapa, pisoDe(token))
-    const escondidos = escondidosDosJogadores(andar)
-    const livre = disembarkSpot(andar, vehicle, token, unseen, escondidos)
-    const spot = livre === null ? null : semAtravessar(chao, token, livre)
-    if (spot === null || (spot !== livre && !ondeDaPe(andar, pisoDe(token), token, escondidos)(spot))) return reply(clientId, { type: 'vehicle.rejected', reason: 'sem_saida' })
+    // fechada ela não desce: vai para a casa seguinte.
+    const { mapa, cortada } = chaoDeQuemChega(playerId, scene.map, token)
+    const andar = mapaDoPiso(mapa, pisoDe(token))
+    const spot = disembarkSpot(andar, vehicle, token, unseen, escondidosDosJogadores(andar), (casa) => !cortada(token, casa))
+    if (spot === null) return reply(clientId, { type: 'vehicle.rejected', reason: 'sem_saida' })
     return { outbound: [], applyVehicle: { op: 'leave', tokenId: token.id, x: spot.x, y: spot.y, ...backgroundSceneId(scene, world) } }
   }
 

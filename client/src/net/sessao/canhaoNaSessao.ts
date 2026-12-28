@@ -384,7 +384,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
             reveladoAEla: zonaAbertaA(playerId, ctx.secretReveals),
           }).objeto(peca)
         // Parar no vazio, ou seguir por uma parede que ela conhece, contaria o que outra tela mostra: as quedas dela saem das paredes dela.
-        const dela = !noAndarDela || peca === undefined ? tiro : { ...tiro, quedas: quedasNoMapa(resolverCanhao(peca.canhao), tiro, mapaDaBalaPara(scene.map, pisoDela, [playerId])) }
+        const dela = !noAndarDela || peca === undefined ? tiro : { ...tiro, quedas: quedasNoMapa(resolverCanhao(peca.canhao), tiro, mapaDaBalaPara(scene.map, pisoDela, [playerId]), peca) }
         const corte = tiroParaJogadora(dela, naLuz, fichas, scene.map.grid, temOCanhao, tiro.atiradora === playerId)
         if (corte !== null) {
           outbound.push({ clientId, msg: { type: 'canhao.tiro', tiro: corte } })

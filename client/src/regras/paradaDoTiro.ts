@@ -62,11 +62,11 @@ export interface TiroNoMapa {
 
 /**
  * Onde cada bala do tiro já solto cai com as paredes de `map`: na que a segura ou, sem nenhuma, onde ela cairia sem parede (`miradas`).
- * Sem os `rumos`, ou sem a peça no mapa, as quedas do próprio tiro.
+ * `peca`: a que atirou, do mapa inteiro. O da tela dela pode não a ter: o canhão na mesma zona oculta da parede. Sem os `rumos`, as
+ * quedas do próprio tiro.
  */
-export function quedasNoMapa(c: CanhaoResolvido, tiro: TiroNoMapa & { readonly miradas?: readonly Ponto[] }, map: MapData): readonly Ponto[] {
-  const peca = map.props.find((p) => p.id === tiro.peca)
-  if (peca === undefined || tiro.rumos === undefined) return tiro.quedas
+export function quedasNoMapa(c: CanhaoResolvido, tiro: TiroNoMapa & { readonly miradas?: readonly Ponto[] }, map: MapData, peca: Prop): readonly Ponto[] {
+  if (tiro.rumos === undefined) return tiro.quedas
   const paredes = paredesDoTiro(map, peca)
   return tiro.rumos.map((ate, i) => {
     const parou = paradaDaBala(c, tiro.origem, ate, paredes, map.grid)
