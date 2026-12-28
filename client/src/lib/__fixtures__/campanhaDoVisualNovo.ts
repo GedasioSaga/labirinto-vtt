@@ -14,6 +14,7 @@ import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
+import type { Trem } from '../../types/mapa/trens'
 import { ADVENTURE_VERSION, sceneFileFor, type Adventure } from '../adventure'
 import type { CasaDaBarra } from '../barraDoMestre/tipos'
 import { REGRAS_DE_FABRICA, type Baralho, type MesaDeCartas } from '../cartas/tipos'
@@ -155,6 +156,12 @@ const TRILHO_DA_VILA: Trilho = {
   trechos: [{ jeito: 'ponte', de: 0.5, ate: 1.25 }],
 }
 const TRILHO_SECRETO: Trilho = { id: 'trilho_secreto', pontos: [{ x: 6 * CASA, y: 12 * CASA }, { x: 6 * CASA, y: 15 * CASA }], tipo: 'mina', bitola: 0.6, nome: NOME_DA_LINHA, secret: true }
+/** O trem que ela não vê: parado na linha, oculto, com tudo o que o mestre escolheu. */
+export const NOME_DO_TREM = 'Cargueiro da fuga'
+const TREM_DO_PORTO: Trem = {
+  id: 'trem_do_porto', nome: NOME_DO_TREM, trilho: 'trilho_da_vila', pos: 1.5, sentido: -1, velocidade: 7, sozinho: { esperaS: 9 }, secret: true, passa: true, efeitos: { fumaca: 20, apito: 0 },
+  vagoes: [{ id: 'vagao_maquina', tipo: 'diesel', cor: '#3f5d73' }, { id: 'vagao_do_ferro', tipo: 'minerio', carga: 'ferro' }, { id: 'vagao_do_oleo', tipo: 'tanque' }],
+}
 
 export function cenaDaVilaNova(): MapData {
   return {
@@ -175,6 +182,7 @@ export function cenaDaVilaNova(): MapData {
       { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true },
     ],
     trilhos: [{ ...TRILHO_DA_VILA, nome: 'Linha do porto' }, TRILHO_SECRETO],
+    trens: [TREM_DO_PORTO],
     tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' })],
     regions: [CASA_QUEIMADA, sala('r_porao_da_vila', 'Porão', retangulo(12, 9, 4, 4), { custoDeAndar: 1.5 })],
     props: [
