@@ -5,6 +5,7 @@ import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Token } from '../../types/map'
 import { TokenVehicleControls, type TokenVehicleControlsProps } from '../TokenVehicleControls'
+import { LuzesDoVeiculo } from './LuzesDoVeiculo'
 import { MapaDeDentroDoVeiculo } from './MapaDeDentroDoVeiculo'
 import { QuemDirige } from './QuemDirige'
 import { SoNaAgua } from './SoNaAgua'
@@ -35,6 +36,7 @@ export function VeiculoDaFicha({ token, caminhoDoMapa = null, ...controles }: Ve
       {painel !== null && <QuemDirige token={token} painel={painel} />}
       {painel !== null && <SoNaAgua token={token} />}
       {painel !== null && <MapaDeDentroDoVeiculo key={`dentro-${token.id}`} token={token} painel={painel} caminhoDoMapa={caminhoDoMapa} />}
+      {token.corpo !== undefined && <LuzesDoVeiculo key={`luzes-${token.id}`} tokenId={token.id} objeto={token.corpo.objeto} />}
       {token.corpo !== undefined && <VirarObjeto key={`objeto-${token.id}`} token={token} />}
     </>
   )

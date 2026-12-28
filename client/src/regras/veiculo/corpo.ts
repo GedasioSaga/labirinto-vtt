@@ -27,6 +27,15 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAnda>> = {
   carroca: { frente: () => ESQUERDA, lugares: 4 },
   carrinhoDeMina: { frente: () => DIREITA, lugares: 2 },
   treno: { frente: (w, h) => (h > w ? 0 : ESQUERDA), lugares: 2 },
+  // O transporte de hoje (28/12/2026, lote M8). O carro batido não anda.
+  viaturaDePolicia: { frente: () => DIREITA, lugares: 4 },
+  ambulancia: { frente: () => DIREITA, lugares: 4 },
+  moto: { frente: () => DIREITA, lugares: 2 },
+  bicicleta: { frente: () => DIREITA, lugares: 1 },
+  onibus: { frente: () => DIREITA, lugares: 20 },
+  furgao: { frente: () => DIREITA, lugares: 8 },
+  caminhao: { frente: () => DIREITA, lugares: 3 },
+  foodTruck: { frente: () => DIREITA, lugares: 3 },
 }
 
 export const pecaQueAnda = (mobilia: TipoMobilia | undefined): PecaQueAnda | null => (mobilia === undefined ? null : (PECAS[mobilia] ?? null))

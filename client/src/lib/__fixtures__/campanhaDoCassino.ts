@@ -56,7 +56,8 @@ export const FICHAS_COM_FESTA: NonNullable<MapData['cassino']> = {
   contas: [{ de: 'p_kai', nome: 'Kai', mentira: 31, compradas: 640, pilhas: 2, pachinko: { moedas: { quintos: 3, festa: { tipo: 'grande', aberturas: 4, entraram: 2, valor: 5 } }, mentira: { quintos: 1 } } }],
 }
 export const salaoComPachinko = (): MapData => ({ ...salaoComBingo(), props: [...salaoComBingo().props, peca('o_pachinko', 'maquinaDePachinko', 960)], desafios: [...(salaoComBingo().desafios ?? []), PACHINKO_DO_SALAO], cassino: FICHAS_COM_FESTA })
-export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640 }
+/** A viatura que vira veículo com o giroflex fraco e apagado (28/12/2026): a escolha das luzes viaja dentro do objeto guardado. */
+export const CARRO_NO_SALAO: Prop = { ...CARRO_NO_CAIS, x: 960, y: 640, mobilia: 'viaturaDePolicia', luminoso: { forca: 0.35, desligado: true } }
 export const salaoComTudo = (): MapData => ({
   ...salaoComPartesDaFesta(),
   props: [...salaoDeAntes().props, CARRO_NO_SALAO],
