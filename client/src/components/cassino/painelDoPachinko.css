@@ -1,0 +1,4 @@
+/* O pachinko no painel do mestre (28/12/2026): um número por linha, com a explicação embaixo. A tabela das contas é a do keno. */
+.pp-ajuste { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px var(--lb-space-2); }
+.pp-ajuste .lb-ao-acionar__numero output { min-width: 62px; }
+.pp-ajuste small { grid-column: 1 / 3; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-xs); }

@@ -13,13 +13,13 @@ interface Ajuste extends Faixa {
 }
 
 export const AJUSTES_DO_PACHINKO = {
-  ritmo: { minimo: 40, maximo: 100, padrao: 60, nome: 'Tempo entre as bolas', explica: 'Em centésimos de segundo.' },
+  ritmo: { minimo: 40, maximo: 100, padrao: 60, nome: 'Tempo entre as bolas', explica: 'Quanto menos, mais bolas caem ao mesmo tempo.' },
   peso: { minimo: 60, maximo: 140, padrao: 100, nome: 'Peso da bola', explica: 'Mais pesada cai mais depressa.' },
   quique: { minimo: 40, maximo: 150, padrao: 100, nome: 'Quique', explica: 'Quanto a bola pula nos pregos.' },
   folga: { minimo: 88, maximo: 140, padrao: 101, nome: 'Vão da boca do meio', explica: 'Mais aberto, mais bolas entram.' },
-  meio: { minimo: 0, maximo: 10, padrao: 3, nome: 'A boca do meio paga', explica: 'Em bolas.' },
-  lados: { minimo: 0, maximo: 20, padrao: 7, nome: 'As bocas dos lados pagam', explica: 'Em bolas.' },
-  portao: { minimo: 1, maximo: 60, padrao: 16, nome: 'Na festa, cada bola paga', explica: 'Em bolas.' },
+  meio: { minimo: 0, maximo: 10, padrao: 3, nome: 'A boca do meio paga', explica: 'Além de girar os três números.' },
+  lados: { minimo: 0, maximo: 20, padrao: 7, nome: 'As bocas dos lados pagam', explica: '' },
+  portao: { minimo: 1, maximo: 60, padrao: 16, nome: 'Na festa, o portão paga', explica: 'Por bola que entra.' },
   aberturas: { minimo: 1, maximo: 12, padrao: 6, nome: 'Vezes que o portão abre', explica: 'Com o 777. As outras trincas abrem um terço disto.' },
   rastro: { minimo: 0, maximo: 100, padrao: 100, nome: 'Rastro da bola', explica: '', efeito: true },
   faisca: { minimo: 0, maximo: 100, padrao: 100, nome: 'Faísca no prego', explica: '', efeito: true },

@@ -29,6 +29,7 @@ const TEXTOS: Readonly<Partial<Record<PecaDoCassino, TextosDaPeca>>> = {
   balcao: { ligar: 'Trocar fichas neste balcão', ligada: 'Quem encosta a ficha no balcão toca nele e pega ou troca fichas.' },
   keno: { ligar: 'Jogar neste painel', ligada: 'Quem encosta a ficha no painel toca nele e joga, todos na mesma rodada.' },
   bingo: { ligar: 'Jogar neste globo', ligada: 'Quem encosta a ficha no globo toca nele e joga, todos com as mesmas bolas.' },
+  pachinko: { ligar: DA_MAQUINA.ligar, ligada: DA_MAQUINA.ligada },
 }
 
 /** O resumo da ficha fechada. */
