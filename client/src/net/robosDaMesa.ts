@@ -35,8 +35,8 @@ export function criarRelogioDosRobos(semente: number): RelogioDosRobos {
 /** Espera deste tamanho não é pensar: é deixar as pessoas agirem primeiro (dar as cartas). Se a mesa andou, ela caduca. */
 const ESPERA_POR_GENTE_MS = 10_000
 
-/** Marca a hora de quem passou a ter o que fazer e esquece a de quem já não tem. */
-export function marcarOsRobos(relogio: RelogioDosRobos, motor: Motor, estado: unknown, robos: readonly number[], lancesDe: (lugar: number) => unknown[], agora: number): void {
+/** Marca a hora de quem passou a ter o que fazer e esquece a de quem já não tem. `soRobos` = nenhuma pessoa disputa a mão. */
+export function marcarOsRobos(relogio: RelogioDosRobos, motor: Motor, estado: unknown, robos: readonly number[], lancesDe: (lugar: number) => unknown[], agora: number, soRobos = false): void {
   const robo = motor.robo
   if (robo === undefined) return
   for (const lugar of robos) {
@@ -46,7 +46,7 @@ export function marcarOsRobos(relogio: RelogioDosRobos, motor: Motor, estado: un
     }
     const marcada = relogio.quando.get(lugar)
     if (marcada !== undefined && marcada - agora < ESPERA_POR_GENTE_MS) continue
-    const nova = agora + robo.espera(motor.visaoDoLugar(estado, lugar), relogio.acaso)
+    const nova = agora + robo.espera(motor.visaoDoLugar(estado, lugar), relogio.acaso, soRobos)
     relogio.quando.set(lugar, marcada === undefined ? nova : Math.min(marcada, nova))
   }
 }

@@ -96,7 +96,7 @@ export interface ContextoDosMinijogos {
 }
 
 export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
-  const { players, byClient, ownership, pinAudiences, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, inRoomOrder } = ctx
+  const { players, byClient, ownership, pinAudiences, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, pescaNoHost, tiroNoHost, jogoDeMesaNoHost, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, emBatalha, backgroundSceneId, reply, inRoomOrder } = ctx
 
   /**
    * DANÇA: pronto, lote de toques, placar final e desistência. Quem confere sessão, fase e
@@ -427,6 +427,12 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
   /** A cena da mesa que o MESTRE escolheu (ele não tem ficha: vale de qualquer cena). */
   const cenaDaMesa = (propId: string, world: HostWorld): HostScene | undefined =>
     allScenes(world).find((scene) => scene.map.props.some((p) => p.id === propId && ehMesaDeJogo(p)))
+
+  /** O jogo com relógio para com a cena. O mundo só é lido se há partida assim. */
+  const mesaParada = (mundo: (() => HostMapSource) | undefined) => (propId: string): boolean => {
+    const cena = mundo === undefined ? undefined : cenaDaMesa(propId, toWorld(mundo()))
+    return cena !== undefined && (inPausedScene(cena) || emBatalha(cena))
+  }
 
   /**
    * TIRO: o pedido do pino ("Jogador toca no pino"), o Pronto, o vivo e o
@@ -763,12 +769,12 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
       return jogoDeMesaNoHost.doMestre()
     },
 
-    esperaDosRobosDaMesa() {
-      return jogoDeMesaNoHost.esperaDosRobos()
+    esperaDosRobosDaMesa(mundo) {
+      return jogoDeMesaNoHost.esperaDosRobos(mesaParada(mundo))
     },
 
-    passoDosRobosDaMesa() {
-      return { outbound: jogoDeMesaNoHost.passoDosRobos() }
+    passoDosRobosDaMesa(mundo) {
+      return { outbound: jogoDeMesaNoHost.passoDosRobos(mesaParada(mundo)) }
     },
   }
 
