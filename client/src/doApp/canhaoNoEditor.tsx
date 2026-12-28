@@ -14,6 +14,7 @@ import { useCanhaoStore } from '../stores/canhaoStore'
 import { useMapStore } from '../stores/mapStore'
 import { useAdventureStore } from '../stores/adventureStore'
 import type { HostBridge } from '../net/hostBridge'
+import type { MapData } from '../types/map'
 import { gastarAAcaoDaVez } from './canhaoNaBatalha'
 import { abrirCartaNaQueda, decisoesDaCarta, passaPorCima, trocarParedeDaCarta } from './cartasDoCanhao'
 
@@ -24,16 +25,20 @@ import { abrirCartaNaQueda, decisoesDaCarta, passaPorCima, trocarParedeDaCarta }
  */
 const SELETOR_DO_MAPA = '.lb-editor__canvas canvas[data-camera]'
 
-function lerPeca(id: string): PecaNaMao | null {
+/** O que o canhão da mão pede à ponte da sala. */
+type PonteDoCanhao = Pick<HostBridge, 'tiroDeCanhao' | 'quedaDoCanhao' | 'tirarDoCanhao' | 'resultadoDoCanhao' | 'mapaDaBala'>
+
+/** `mapaDaBala`: a mira do mestre para nas mesmas paredes em que a bala dele vai parar. */
+function lerPeca(id: string, mapaDaBala: PonteDoCanhao['mapaDaBala']): PecaNaMao | null {
   const { map } = useMapStore.getState()
   const p = map.props.find((x) => x.id === id)
   if (p === undefined || !canhaoLigado(p)) return null
-  return { canhao: resolverCanhao(p.canhao), origem: bocaDoCanhao(p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(map, p) }
+  return { canhao: resolverCanhao(p.canhao), origem: bocaDoCanhao(p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(mapaDaBala(map, pisoDe(p)), p) }
 }
 
 const novoId = () => `canhao-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 
-export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pick<HostBridge, 'tiroDeCanhao' | 'quedaDoCanhao' | 'tirarDoCanhao' | 'resultadoDoCanhao'> | null> }) {
+export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<PonteDoCanhao | null> }) {
   const pegado = useCanhaoStore((s) => s.pegado)
   const pegadoEm = useCanhaoStore((s) => s.pegadoEm)
   const largar = useCanhaoStore((s) => s.largar)
@@ -56,23 +61,28 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pic
     useCanhaoStore.setState({ tirar: (peca) => hostBridgeRef.current?.tirarDoCanhao(peca), caiu: (tiroId) => hostBridgeRef.current?.quedaDoCanhao(tiroId) })
   }, [hostBridgeRef])
 
+  /** Sem sala aberta, as paredes do próprio mapa. */
+  const mapaDaBala = (map: MapData, piso: number): MapData => hostBridgeRef.current?.mapaDaBala(map, piso) ?? map
   const aoAtirar = ({ canhao, origem, boca, ponto, casas, firmeza, paredes }: TiroPedido) => {
     if (pegado === null) return { ultimaQueda: 0 }
     const solto = soltarTiro(canhao, origem, { ponto, casas }, firmeza, Math.random, grid, paredes)
-    const { quedas, rumos, voo } = solto
+    const { quedas, miradas, rumos, voo } = solto
     const id = novoId()
     const tremor = tremorDaQueda(canhao.tremor, 0)
-    const mapId = useMapStore.getState().map.id
+    const { map } = useMapStore.getState()
+    const mapId = map.id
+    const peca = map.props.find((p) => p.id === pegado)
+    const piso = peca === undefined ? 0 : pisoDe(peca)
     const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem, boca, quedas, efeitos: canhao.efeitos }
     useCanhaoStore.getState().disparou(pegado, solto.ultimaQueda)
     useCanhaoStore.getState().lancar({ ...comum, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
-    hostBridgeRef.current?.tiroDeCanhao({ ...comum, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })
-    abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas, rumos }, canhao, titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda, acao: gastarAAcaoDaVez(pegado) })
+    hostBridgeRef.current?.tiroDeCanhao({ ...comum, miradas, rumos, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })
+    abrirCartaNaQueda({ tiro: { id, peca: pegado, mapId, origem, quedas, miradas, rumos }, canhao, mapaDaBala: (m) => mapaDaBala(m, piso), titulo: canhao.lado === 'inimigo' ? R.TIRO_INIMIGO : R.TIRO_DO_MESTRE, ultimaQueda: solto.ultimaQueda, acao: gastarAAcaoDaVez(pegado) })
     return solto
   }
   const naMao = canhaoPego === undefined ? null : resolverCanhao(canhaoPego)
   const prontoEm = naMao === null || disparo === undefined ? 0 : disparo.em + esperaDoCanhao(naMao, disparo.ultimaQueda) * 1000
-  const { miraRef, atirar, leitura, falta } = useMiraDoCanhao({ peca: pegado, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm, lerPeca, aoAtirar, aoLargar: largar, prontoEm })
+  const { miraRef, atirar, leitura, falta } = useMiraDoCanhao({ peca: pegado, seletorDoMapa: SELETOR_DO_MAPA, grid, pegadoEm, lerPeca: (id) => lerPeca(id, mapaDaBala), aoAtirar, aoLargar: largar, prontoEm })
 
   const { aplicar, naoVale, desfazer } = decisoesDaCarta((tiroId, decisao) => hostBridgeRef.current?.resultadoDoCanhao(tiroId, decisao))
   const casca = document.querySelector<HTMLElement>('.lb-editor__canvas')
