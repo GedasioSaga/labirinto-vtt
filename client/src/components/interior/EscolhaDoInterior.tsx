@@ -17,6 +17,7 @@ import { casasDaSala, listasDeFora, modeloDaEpoca, novaChave, passoDosMoveisNoTo
 import { AvisoDosCitados } from './AvisoDosCitados'
 import { nomeDaVariante, plantaDaSala, type DesenhoDaMiniatura, type FaixaDaSala, type PlantaDaSala } from './desenhoDaMiniatura'
 import { escolhaLembrada, lembrarEscolha, opcoesDaSaida, type AjustesDoArranjo as Ajustes } from './escolhaLembrada'
+import { EpocaERiqueza } from './EpocaERiqueza'
 import { GuardarArranjo } from './GuardarArranjo'
 import { LegendaDaMiniatura, MiniaturaDoArranjo } from './MiniaturaDoArranjo'
 import { MeusArranjos } from './MeusArranjos'
@@ -103,8 +104,6 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     const postos = new Set(aplicado.postos)
     return nadaEmCima(s.map.props.filter((p) => postos.has(p.id)))
   })
-  const idDaEpoca = useId()
-  const idDoPadrao = useId()
   const idDoModo = useId()
   const idDaDicaDoModo = useId()
   const idDosModelos = useId()
@@ -287,30 +286,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
   return (
     <div className="lb-interior">
       <p className="lb-field__hint">{tamanho === null ? R.DICA_ABERTA : `${tamanho} ${R.DICA_ABERTA}`}</p>
-      <div className="lb-field">
-        <span id={idDaEpoca} className="lb-label">
-          {R.ROTULO_DA_EPOCA}
-        </span>
-        <div className="lb-seg" role="radiogroup" aria-labelledby={idDaEpoca}>
-          {R.EPOCAS.map((e) => (
-            <button key={e} type="button" role="radio" aria-checked={epoca === e} className="lb-seg__option" onClick={() => trocarEpoca(e)}>
-              {R.NOME_DA_EPOCA[e]}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="lb-field">
-        <span id={idDoPadrao} className="lb-label">
-          {R.ROTULO_DO_PADRAO}
-        </span>
-        <div className="lb-seg" role="radiogroup" aria-labelledby={idDoPadrao}>
-          {R.PADROES.map((p) => (
-            <button key={p} type="button" role="radio" aria-checked={padrao === p} className="lb-seg__option" onClick={() => trocarPadrao(p)}>
-              {R.NOME_DO_PADRAO[p]}
-            </button>
-          ))}
-        </div>
-      </div>
+      <EpocaERiqueza epoca={epoca} padrao={padrao} onEpoca={trocarEpoca} onPadrao={trocarPadrao} />
       {temMoveis && (
         <div className="lb-field">
           <span id={idDoModo} className="lb-label">
