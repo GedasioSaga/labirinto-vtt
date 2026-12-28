@@ -51,9 +51,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   refaz o passo sem as paredes da sala e só então guarda a que o segurou, na memória dela (`paredesReveladas`). Prova:
   `net/hostSession.abismoNaZona.test.ts`.
 - `chegadaDela.ts` (28/12/2026): `chaoDaChegada`, o mapa em que se procura a casa de uma ficha, só com as paredes da tela da
-  dona naquele andar, e onde ela não pode ser posta: `cortada` (de um ponto a outro) e `naSecreta`. A casa cortada é pulada na
+  dona naquele andar, e onde ela não pode ser posta: `cortada` (de um ponto a outro), `naSecreta` e `presa` (`espacoFechado.ts`). A casa cortada é pulada na
   procura (o `serve` de `gatherSpots`), nunca trocada depois; `casasJuntoDe` cuida de quem fica junto de outra ficha. Passar por
-  um pino, Mandar para, Desfazer, Trazer, Reunir, Viajar junto, desembarcar, descer do veículo e a saída do cômodo sem porta usam
+  um pino (também a bordo), Mandar para, Enviar para perto de, Desfazer, Trazer, Reunir, Viajar junto, desembarcar, descer do veículo e a saída do cômodo sem porta usam
   esta conta; ação nova que põe ficha em algum lugar também. Provas:
   `net/hostSession.mestreNaTelaDela.test.ts` e `net/hostSession.ajudanteViagem.test.ts`.
 - `escondidoDosJogadores.ts`: ficha, objeto, carimbo, abismo e água que camada apagada, zona oculta ou sala secreta escondem. `aneisQueNaoPassam` (27/12/2026): onde sinal, laser, régua e marca não passam de uma jogadora a outra (o teto que quem recebe tem na tela, e a sala secreta aberta para quem aponta e fechada para quem recebe). `comAsSalasDela`: o mapa com as Salas da tela dela (fora as que moram na zona oculta, a menos que a zona esteja aberta a ela). A regra: com e sem o segredo, a tela é igual. Prova: `net/hostSession.apontarNoSegredo.test.ts`.
@@ -103,9 +103,10 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   (`paredesSemAZona`), para o recorte (`zonaComoChao.ts`) e para o juiz do passo (`mapaDoPasso`): regra nova de parede na zona
   entra aqui, nunca num dos dois. A parede da camada escondida sai antes (`semParedesDaCamadaEscondida`), só nos mapas em que a
   vista dela também passa por ali. A zona aberta só a uma jogadora sai antes, por `semAsZonasAbertasA` (`salaSecreta.ts`). A
-  pergunta do mestre que não é um passo (soltar o item, a mão no canhão, na colheita e na grade, descer, chegar) usa
-  `semParedesDaZonaPara` (`escondidoDosJogadores.ts`): "tem uma parede" onde ela vê chão conta a sala. A ficha com o centro bem
-  em cima da linha sai dela para os dois lados (`semAParedeSobEla`). Prova: `net/hostSession.abismoNaZona.test.ts`.
+  pergunta do mestre que não é um passo (soltar o item, a mão no canhão, na colheita, na grade e no timão, descer, chegar) usa
+  o `mapa` de `chaoDaChegada` (`chegadaDela.ts`), que tira também a da sala secreta fechada: "tem uma parede" onde ela vê chão
+  conta a sala. A ficha com o centro bem em cima da linha sai dela para os dois lados (`semAParedeSobEla`). Provas:
+  `net/hostSession.abismoNaZona.test.ts` e `net/hostSession.casaEMaoNaTelaDela.test.ts`.
 - `comodoNaBeira.ts` (27/12/2026): a parede em cima da BEIRA da zona, de Sala ou solta, trecho por trecho. A que só fecha o
   escondido sai; a que também é parede de um lugar que ela vê fica, com a cara da vizinha se era da Sala que saiu. Pergunta aos
   espaços que as paredes fecham, porque o dono faz cômodos sem Sala. `pointInRing` conta só o norte e o oeste como dentro: não
@@ -117,7 +118,10 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   menos onde há uma parede entre os dois. O céu das nuvens segue contando a caixa do chão inteiro da camada (`chaoDoCeu`).
 - `recorteNaZona.ts`: a forma que só ENTRA na zona oculta (o corredor, o nicho) cortada na borda dela; quem chama é o
   `zonaComoChao.ts` e o mapa de papel (`roomOutlineOutsideZones`).
+- `espacoFechado.ts` (28/12/2026): `espacosFechados`, a coluna ou o cômodo murado e sem porta de onde não se sai andando. Só
+  `chaoDaChegada` a chama, para ninguém ser posta dentro de um que a zona oculta esconde.
 - `idOpaco.ts`: o id sem origem que o jogador recebe quando o de verdade contaria um segredo (ilha do chão cortado, luz de item).
+  O da luz sem dona (`idDaLuzSemDona`) ainda é o mesmo a sessão toda: a porta de saída (`net/apelidosDoVulto.ts`) o troca.
 - `listasVazias.ts`: as listas vazias que o recorte usa no lugar das do mapa.
 - `genteParaJogador.ts` (R0.2a da rotina de NPC): a gente de fundo que a jogadora vê agora, como a lista compacta
   `[n, x, y, ang, aparência]` (posição em 1/16 de casa, ângulo em 1/64 de volta), sempre inteira e já filtrada. Pura,

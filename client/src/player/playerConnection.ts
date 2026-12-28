@@ -37,6 +37,7 @@ import { criarDespachoDosItens } from './conexao/despachoDosItens'
 import { criarDespachoDaBatalha } from './conexao/despachoDaBatalha'
 import { criarDespachoDaEntrada } from './conexao/despachoDaEntrada'
 import { criarDespachoDosPinos } from './conexao/despachoDosPinos'
+import { criarAvistamentoNaConexao } from './conexao/avistamentoNaConexao'
 import { criarDespachoDoCronometro } from './conexao/despachoDoCronometro'
 import { criarDespachoDoSomPelaPorta } from './conexao/despachoDoSomPelaPorta'
 import { criarCanhaoNaConexao } from './conexao/canhaoNaConexao'
@@ -492,6 +493,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
   const { despacharFundo } = criarDespachoDoFundo(ctx)
   const { despacharEco } = criarEcoNaConexao(ctx)
+  const { despacharAvistamento } = criarAvistamentoNaConexao(ctx)
   const { despacharTrem, pedidosDoTrem } = criarTremNaConexao(ctx)
   const { despacharCampanha } = criarDespachoDaCampanha(ctx)
   const { despacharImagemDoChat, ...pedidosDeImagem } = criarEnvioDeImagem(ctx)
@@ -553,6 +555,9 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'colheita.vista':
       case 'colheita.recusado':
         despacharColheita(data)
+        return
+      case 'ficha.semMarca':
+        despacharAvistamento(data)
         return
       case 'passagem.recusado':
         despacharPassagem(data)

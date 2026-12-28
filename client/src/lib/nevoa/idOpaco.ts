@@ -29,3 +29,14 @@ export function idOpaco(origem: string): string {
   const variante = ((parseInt(hex[16], 16) & 0b0011) | 0b1000).toString(16)
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variante}${hex.slice(17, 20)}-${hex.slice(20, 32)}`
 }
+
+/**
+ * A LUZ SEM DONA (28/12/2026): a tocha de uma ficha que não vai no recorte. O id opaco dela é o mesmo a sessão toda, e com ele o
+ * mesmo ponto de luz seria reconhecido a cada aparição. O prefixo diz à porta de saída da ponte (`net/apelidosDoVulto.ts`) que esta
+ * luz sai com um id sorteado, outro a cada vez que ela aparece.
+ */
+const PREFIXO_SEM_DONA = 'solta:'
+
+export const idDaLuzSemDona = (id: string): string => `${PREFIXO_SEM_DONA}${idOpaco(id)}`
+
+export const ehLuzSemDona = (id: string): boolean => id.startsWith(PREFIXO_SEM_DONA)

@@ -211,6 +211,7 @@ export function Session(props: SessionProps) {
             trens={state.trens}
             avisosDaVida={state.avisosDaVida}
             rastros={state.rastros}
+            semMarca={state.semMarca}
             aberturasDaVista={state.vistaDoPredio?.baixo}
             // O FUNDO DA CENA: atrás do piso mais baixo que ela vê, e no lugar do escuro só quando este é o mais baixo.
             {...fundoDoPisoDela(fora, vistaDeBaixo !== undefined)}

@@ -53,6 +53,8 @@ export interface ContextoDasEsperasEMesa {
   noteSceneOf: Map<string, string | null>
   lastViews: Map<string, ViewInputs>
   telaDoJogador: Map<string, MapData>
+  /** AVISTAMENTO (`avistamentoNaSessao.ts`): a TV que entra recebe esta tela; é dela que as fichas saem depois. */
+  avistamentoNaMesa: (world: HostWorld, tela: TelaMontada) => HostMessage[]
   toldScene: Map<string, string>
   lostSecretCheckCard: Set<string>
   forgetSentView: (playerId: string) => void
@@ -83,7 +85,7 @@ export interface ContextoDasEsperasEMesa {
 export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
   const {
     ownership, waits, players, now, marcarWaitsEndedInViews, avancarViewEpoch, randomId, rememberNote, notebookMessage, notebooks,
-    rememberClue, dancaNoHost, pendingTravels, awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, toldScene,
+    rememberClue, dancaNoHost, pendingTravels, awayPlayers, statusOf, noteSceneOf, lastViews, telaDoJogador, avistamentoNaMesa, toldScene,
     lostSecretCheckCard, forgetSentView, secretChecks, inRoomOrder, alarmShown, byClient, sceneFor, lerAlarm, loansFor,
     lerTableSceneChoice, tokenRadiusIn, existingMemory, aurasDoMapa, pinAudiences, barrasDoMapa, formasDoMapa, pastilhasDoMapa,
     revPorConexao, triggerSeen, hazardSeen, options, tableKey, tableClients, leitorDaMesa,
@@ -517,7 +519,9 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
     if (msg.tableKey !== tableKey) return reply(clientId, { type: 'error', reason: 'bad_table_key' })
     if (tableClients.size >= MAX_TABLE_SCREENS) return reply(clientId, { type: 'error', reason: 'table_full' })
     tableClients.add(clientId)
-    return reply(clientId, revPorConexao.carimbarTela(clientId, tableView(world)))
+    const tela = tableView(world)
+    avistamentoNaMesa(world, tela)
+    return reply(clientId, revPorConexao.carimbarTela(clientId, tela))
   }
 
   /**

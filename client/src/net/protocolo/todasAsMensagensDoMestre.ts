@@ -50,6 +50,7 @@ import type { FundoDaViagemHostMessage } from '../protocoloDaViagem'
 import type { SomPelaPortaHostMessage } from '../protocoloDoSomPelaPorta'
 import type { FundoHostMessage } from '../protocoloDoFundo'
 import type { EcoLugarHostMessage } from '../protocoloDoEco'
+import type { AvistamentoHostMessage } from '../protocoloDoAvistamento'
 import type { TremHostMessage } from '../protocoloDoTrem'
 import type { TelaPuxarMessage } from '../protocoloDaPuxada'
 import type { FurtividadeHostMessage } from '../protocoloDaFurtividade'
@@ -312,6 +313,8 @@ export type HostMessage =
   | FundoHostMessage
   // ECO DO MECANISMO: onde algo pesado se moveu, só a quem o tem na luz (`protocoloDoEco.ts`).
   | EcoLugarHostMessage
+  // AVISTAMENTO: quais das fichas que vão sair da tela não viram o contorno "há 2 s" (`protocoloDoAvistamento.ts`).
+  | AvistamentoHostMessage
   // TREM: os vagões que ela vê, o apito e a recusa de subir ou descer (`protocoloDoTrem.ts`).
   | TremHostMessage
   // PUXAR A TELA: o ponto, e quantas casas mostrar (`protocoloDaPuxada.ts`).

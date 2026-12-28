@@ -499,5 +499,8 @@
  * 28/12/2026 (o trem de carga, `protocoloDoTrem.ts`), tudo aditivo. Mestre -> jogador: `trem.vista` (só os vagões que ela vê),
  * `trem.apito` e `trem.recusa`. Jogador -> mestre: `trem.subir` e `trem.descer`. `token.move.rejected` ganha o motivo `no_trem`: a
  * página antiga desfaz o passo sem frase. Ela ignora os tipos novos e segue sem ver o trem.
+ *
+ * 28/12/2026 (o avistamento, `protocoloDoAvistamento.ts`), aditivo. Mestre -> jogador: `ficha.semMarca`, antes da tela, com as
+ * fichas que saem dela sem deixar o contorno "há 2 s". A página antiga o ignora e desenha o contorno, como era.
  */
 export const PROTOCOL_VERSION = 1
