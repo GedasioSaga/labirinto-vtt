@@ -4,6 +4,7 @@ import { estaCalado, preferenciaDoCanal, type PreferenciaDeSom } from '../stores
 import type { SomDaAnimacaoDePorta } from './animacoesDePorta'
 import type { CurvaBezier } from './curvaBezier'
 import { agendarSomDaPortaDoPacote, somDoPacote } from './somDasPortasDoPacote'
+import { movimentoReduzido } from '../lib/movimento'
 
 /**
  * SOM DA PORTA (fatia 22): rangido de abrir, rangido curto de fechar, trinco e
@@ -318,7 +319,7 @@ export function criarTocadorDePorta<N>({ obterSaida, lerPreferencia, reduzido, a
  * lugar, e as duas pontas não podem discordar (seria som em dobro ou nenhum).
  */
 export function prefereMovimentoReduzido(): boolean {
-  return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  return movimentoReduzido()
 }
 
 /** O tocador do app (mestre e jogador): o contexto único de `lib/sons/contexto.ts` e os efeitos de sala do aparelho. */

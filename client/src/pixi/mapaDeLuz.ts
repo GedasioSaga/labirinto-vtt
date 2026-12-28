@@ -6,6 +6,7 @@ import { forcaDaLuzViva, LUZ_VIVA_PADRAO } from '../lib/luzViva'
 import { agoraDosRitmos, ehAnimacaoNova, faseDoId, forcaDoRitmo, tremorDoFogo } from '../lib/ritmoDaLuz'
 import { nivelDaMusicaAgora } from '../lib/sons/nivelDaMusica'
 import type { Segment } from '../lib/visibility'
+import { movimentoReduzido } from '../lib/movimento'
 import { quadroDaAnimacao } from '../regras/luz/animacoes'
 import type { Arco } from './fichas/moldura/texturasDaMoldura'
 import { brilhoDaLuz, brilhoDoObjeto, conteudoDoBrilho, desenharBrilho, type FogoQueBrilha, type OndeBrilha } from './luz/brilho'
@@ -187,10 +188,6 @@ const CONFERIR_MOVIMENTO_MS = 1000
 /** Até onde a tinta vai além do mapa quando há fundo em volta, em px de mundo: mais longe do que a câmera chega. */
 const ALEM_DA_BORDA = 200_000
 
-function prefereMenosMovimento(): boolean {
-  return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-}
-
 /** `borrao`: o da penumbra (`criarBorrao`), para a luz macia; ausente = a beira seca de sempre. */
 export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { borrao?: Borrao | null } = {}): MapaDeLuz {
   const borrao = opcoes.borrao ?? null
@@ -262,7 +259,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let chaveDosFogos: string | null = null
   let versaoDosFogos = 0
   let passoDoTremor = -1
-  let reduzido = prefereMenosMovimento()
+  let reduzido = movimentoReduzido()
   let movimentoConferidoEm = 0
   // Os obstáculos da revisão de agora: arrastar um móvel troca a lista de objetos, não as paredes.
   let obstaculosGuardados: { revisao: number; lista: Segment[] } | null = null
@@ -436,7 +433,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   function conferirMovimento(agora: number): void {
     if (Math.abs(agora - movimentoConferidoEm) < CONFERIR_MOVIMENTO_MS) return
     movimentoConferidoEm = agora
-    reduzido = prefereMenosMovimento()
+    reduzido = movimentoReduzido()
   }
 
   /** Alguma caixa está na vista de agora? */

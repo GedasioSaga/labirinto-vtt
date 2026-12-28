@@ -1,5 +1,6 @@
 import { parseTransicao, type TransicaoId } from './catalogo'
 import { carregarThree, preCompilarAbertura, preCompilarTransicao, resolverFabricaDaCena, semCutsceneNoAr, temWebGL } from './motor'
+import { movimentoReduzido } from '../lib/movimento'
 
 /**
  * AQUECIMENTO das cutscenes, em dois tempos:
@@ -28,10 +29,6 @@ function naOciosidade(tarefa: () => void): void {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(tarefa, { timeout: ESPERA_DA_OCIOSIDADE_MAX_MS })
     else setTimeout(tarefa, 0)
   })
-}
-
-function querMovimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 let motorPedido = false
@@ -82,7 +79,7 @@ function aquecerUmaVez<Id extends string>(aquecidas: Set<Id>, id: Id, preCompila
   // O download não espera a ociosidade; a montagem e a compilação, sim.
   aquecerMotorDasCutscenes()
   naOciosidade(() => {
-    void preCompilar(id, querMovimentoReduzido()).then((feito) => {
+    void preCompilar(id, movimentoReduzido()).then((feito) => {
       if (!feito) aquecidas.delete(id)
     })
   })

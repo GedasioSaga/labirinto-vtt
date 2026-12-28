@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { PAREDES_DO_DESENHO_PADRAO } from '../lib/paredesPresas'
+import { movimentoReduzido } from '../lib/movimento'
 import { WALL_COLOR } from '../pixi/drawWalls'
 import { theme } from '../theme'
 import type { ParedesDoDesenho, PassagemDaParede } from '../types/map'
@@ -45,10 +46,6 @@ function frasePresas(quantidade: number): string {
 }
 
 type Fase = 'abrindo' | 'fechando'
-
-function prefereMenosMovimento(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 /**
  * Um bloco que aparece e some com um estado que vem de FORA (`aberto`, do
@@ -168,7 +165,7 @@ export function ParedesAoRedorControls({
   const animar = (): boolean => {
     const doPonteiro = gesto.current === 'ponteiro'
     gesto.current = null
-    return doPonteiro && !prefereMenosMovimento()
+    return doPonteiro && !movimentoReduzido()
   }
 
   const alternarParedes = (ligar: boolean) => {

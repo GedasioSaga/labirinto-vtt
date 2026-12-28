@@ -39,10 +39,8 @@ export function valorOuNada<T>(resultado: PromiseSettledResult<T | null>, aviso:
   return null
 }
 
-/** `prefers-reduced-motion` do sistema: ligado, nada do mapa anima (ficha, anel da vez, câmera). */
-export function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
+/** Animações reduzidas (pela escolha da pessoa ou pelo sistema): nada do mapa anima (ficha, anel da vez, câmera). */
+export { movimentoReduzido as prefersReducedMotion } from '../../lib/movimento'
 
 /** Fundo do canvas do editor; é também o fundo da imagem exportada (fora do chão). */
 export const EDITOR_BACKGROUND_COLOR = 0x2b2b2b

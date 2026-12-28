@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useVolumeDoCanal } from '../stores/somStore'
 import type { CutsceneVideoNoJogador } from '../player/playerConnection'
+import { movimentoReduzido } from '../lib/movimento'
 import './cutsceneDeVideo.css'
 
 /**
@@ -28,10 +29,6 @@ interface CutsceneDeVideoOverlayProps {
 
 /** Saída: o mesmo fade curto das transições. */
 const SAIDA_MS = 260
-
-function querMovimentoReduzido(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 function SeloDaBaixa({ cutscene }: { cutscene: CutsceneVideoNoJogador }) {
   const texto = cutscene.falhou === true ? 'Cutscene: o vídeo não chegou' : cutscene.url === undefined ? `Cutscene: ${cutscene.pct}%` : 'Cutscene pronta: esperando a mesa'
@@ -85,7 +82,7 @@ function TelaDoVideo({ cutscene, url, volume, aoTerminar, aoFalhar }: TelaDoVide
   const sair = (aoSair: (exibicao: number) => void) => {
     if (saindo) return
     setSaindo(true)
-    setTimeout(() => aoSair(cutscene.exibicao), querMovimentoReduzido() ? 0 : SAIDA_MS)
+    setTimeout(() => aoSair(cutscene.exibicao), movimentoReduzido() ? 0 : SAIDA_MS)
   }
 
   const ligarSom = () => {

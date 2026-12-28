@@ -7,6 +7,7 @@ import { tremerOMapa } from '../../lib/canhao/tremerOMapa'
 import type { Ouvidos } from '../../lib/canhao/somDoCanhao'
 import { aquecerAsNuvens } from '../../lib/canhao/tintaDoCanhao'
 import { noOcioso } from '../../lib/noOcioso'
+import { movimentoReduzido } from '../../lib/movimento'
 import type { FichaNoChao } from '../../regras/canhao'
 import type { Prop } from '../../types/map'
 import { criarQuadroDoPalco } from './quadroDoPalco'
@@ -80,7 +81,6 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
   useEffect(() => {
     if (alvo === null) return
     const quadroDoPalco = criarQuadroDoPalco()
-    const menosMovimento = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     // As nuvens são pintadas com a página parada: o primeiro tiro não engasga.
     const desistir = noOcioso(aquecerAsNuvens, AQUECE_ATE_MS)
     let quadro = 0
@@ -116,7 +116,7 @@ export function PalcoDoCanhao({ seletorDoMapa, tiros, grid, miraRef, ouvidos = '
       const prova = quadroDoPalco.desenhar({
         c, cam, grid, agora, mira, ...naTela,
         tela: { largura: w, altura: h },
-        calmo: menosMovimento?.matches === true,
+        calmo: movimentoReduzido(),
         caixas: () => caixasPorCima(alvo),
         tremer: (tremor) => {
           if (alvo.parentElement !== null) tremerOMapa(alvo.parentElement, tremor)

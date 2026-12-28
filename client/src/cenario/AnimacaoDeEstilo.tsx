@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { EstiloDeCenario, InstanciaDeEstilo } from './estilosDeCenario'
+import { movimentoReduzido } from '../lib/movimento'
 import './cenario.css'
 
 interface AnimacaoDeEstiloProps {
@@ -101,7 +102,7 @@ export function AnimacaoDeEstilo({ imagem, estilo, duracaoS, volume, repetir, ro
     const canvas = canvasRef.current
     const foto = fotoRef.current
     if (!temTamanho || !canvas || !foto) return
-    const reduzirMovimento = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduzirMovimento = movimentoReduzido()
     let quadro = 0
     let parado = false
 

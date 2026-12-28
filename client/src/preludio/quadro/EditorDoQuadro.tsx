@@ -52,6 +52,8 @@ import { QuadroEsperando } from './esperando'
 import { TransformarAImagem } from './TransformarAImagem'
 import { definirQuadroAberto, focoFicaFora, MIME_DO_VERBETE, viraCartao } from './quadroAtivo'
 import { vagaDoCartao } from './vagaDoCartao'
+import { quadroSegueAsAnimacoes } from './animacoesDoQuadro'
+import { movimentoReduzido } from '../../lib/movimento'
 
 /**
  * O QUADRO ABERTO (fatias F3a e F3b): o tldraw 4.5.12, o mesmo do Grimório, com a
@@ -161,7 +163,7 @@ function guardarGaveta(aberta: boolean, noPainel: boolean): void {
 
 /** A câmera viaja (curta) ou salta, quem pediu menos movimento. */
 function duracaoDaViagem(): number | undefined {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? undefined : VIAGEM_DA_CAMERA_MS
+  return movimentoReduzido() ? undefined : VIAGEM_DA_CAMERA_MS
 }
 
 /** Onde entra o cartão posto sem arrastar (`vagaDoCartao.ts`). Moldura não ocupa (cartão dentro de cena é o normal); seta também não. */
@@ -481,6 +483,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
 
   const aoMontar = (montado: Editor) => {
     montado.user.updateUserPreferences(preferenciasAoAbrir(getUserPreferences()))
+    const pararDeSeguirAsAnimacoes = quadroSegueAsAnimacoes(montado)
     // O quadro nascido no Prelúdio: a primeira página ganha nome em português, fora do desfazer e antes de marcar a abertura (o importado fica como veio).
     if (quadro.origem === undefined && !somenteVer) {
       const paginas = montado.getPages()
@@ -517,6 +520,7 @@ function QuadroPronto({ id, store, quadro, noDisco, soLeitura, semArquivo, aoVol
     const pararMontagem = montagem.comecar(montado, { aoPrimeiroQuadro: () => setComBarras(true), aoTerminar: () => setInteiro(true) })
     return () => {
       pararMontagem()
+      pararDeSeguirAsAnimacoes()
       const { x, y, z } = montado.getCamera()
       cameras.set(id, { x, y, z })
       pararAtalhos()

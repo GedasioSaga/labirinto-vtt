@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { ImageExportOptions } from '../lib/mapImageExport'
+import { movimentoReduzido } from '../lib/movimento'
 import { CloseIcon } from './icons'
 import './ExportImageDialog.css'
 
@@ -47,7 +48,7 @@ export function ExportImageDialog({ defaultGrid, busy, fundoComSegredo = false, 
     firstOptionRef.current?.focus()
     const box = dialogRef.current
     // `animate` não existe em jsdom, e quem pediu menos movimento não recebe nenhum.
-    if (box && typeof box.animate === 'function' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (box && typeof box.animate === 'function' && !movimentoReduzido()) {
       box.animate([{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }], { duration: ENTER_MS, easing: 'ease-out' })
     }
     return () => {

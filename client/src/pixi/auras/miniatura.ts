@@ -1,4 +1,5 @@
 import type { TipoDeAura } from '../../lib/auras'
+import { movimentoReduzido } from '../../lib/movimento'
 import { canvasDoAtlas, colunaDaCor, plantaDoAtlas } from './atlasDaAura'
 import { ATRAS, criarSaida, FRENTE, poseDaAura, sementeDaAura, SOMA, estadoDaAura, type CamadaDaAura } from './estadoDaAura'
 
@@ -177,10 +178,6 @@ export function aquecerMiniaturasDaAura(tipos: readonly TipoDeAura[], lado: numb
   window.requestIdleCallback(proxima, { timeout: ESPERA_MAXIMA_DA_FOLGA })
 }
 
-function prefereMenosMovimento(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
-
 const NADA_A_PARAR = (): void => {}
 
 /**
@@ -190,7 +187,7 @@ const NADA_A_PARAR = (): void => {}
  */
 export function animarMiniaturaDaAura(canvas: HTMLCanvasElement, tipo: TipoDeAura): () => void {
   const ctx = canvas.getContext('2d')
-  if (ctx === null || prefereMenosMovimento()) return NADA_A_PARAR
+  if (ctx === null || movimentoReduzido()) return NADA_A_PARAR
   const pose = poseDaMiniatura(tipo)
   const desde = performance.now()
   let pedido = 0

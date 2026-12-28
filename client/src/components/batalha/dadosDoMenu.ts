@@ -958,10 +958,8 @@ export function contaDoGolpe(base: number, carga: number, surpresa: boolean, ext
   return { valor, conta: partes.length === 1 && somas.length === 0 ? formatarNumero(valor) : `${partes.join(' × ')} = ${formatarNumero(valor)}` }
 }
 
-/** Movimento reduzido do sistema (o jogador não carrega o grimório, então não importa `grimorio/comum`). */
-export function movimentoReduzido(): boolean {
-  return typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-}
+/** Animações reduzidas, pela escolha da pessoa ou pelo sistema (o jogador não carrega o grimório, então não importa `grimorio/comum`). */
+export { movimentoReduzido } from '../../lib/movimento'
 
 /** Um inteiro de 0 ao teto, a partir do que foi digitado; `null` = vazio ou inválido. */
 /** O modificador de reação digitado ("+3", "-2"); vazio ou torto = 0, no teto de ±`MODIFICADOR_DA_REACAO_MAX`. */

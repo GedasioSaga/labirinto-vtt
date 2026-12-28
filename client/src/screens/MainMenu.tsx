@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { AvisoDeAtualizacao, BotaoProcurarAtualizacao, useAtualizacaoDoApp } from '../components/AvisoDeAtualizacao'
+import { AvisoDeMovimento } from '../components/animacoes/AvisoDeMovimento'
 import { useProcuraDeAnimacoes, useProcuraDeAnimacoesNaAbertura } from '../components/ProcurarAnimacoes'
 import { memoriaDaAbertura, portaDoTauri, type MemoriaDaAbertura, type PortaDoAtualizador } from '../lib/atualizacao'
 import { memoriaDaProcuraDeAnimacoes, portaDoPacoteNoApp, type MemoriaDaProcuraDeAnimacoes, type PortaDoPacote } from '../lib/pacoteDeAnimacoes'
@@ -208,6 +209,7 @@ export function MainMenu({
           )}
 
           <AvisoDeAtualizacao atualizacao={atualizacao} />
+          <AvisoDeMovimento botoes={['lb-btn lb-btn--primary', 'lb-btn lb-btn--ghost']} trocarDepois="em Configurações do mapa, na parte Animações" />
 
           <nav className="lb-home__doors" aria-label="Começar">
             <HomeDoor title="Criar Mapas" description={createDescription} className="lb-home__door--novo-mapa" onClick={onCreate} />

@@ -23,6 +23,7 @@ import {
 } from '../lib/barranco'
 import { chaoDosBarrancos, chaoPintadoDoPiso, type ChaoDoBarranco } from '../lib/materialDoBarranco'
 import type { ConsultaDoChao } from '../lib/chaoPintado'
+import { movimentoReduzido } from '../lib/movimento'
 import { useMapStore } from '../stores/mapStore'
 import { useFerramentaDoBarranco } from '../stores/ferramentaDoBarranco'
 import type { MaterialDoBarranco } from '../texturas/meioTermo/barrancoPorChao'
@@ -68,10 +69,6 @@ export interface GestoDoBarranco {
   apagarEscolhido: () => boolean
   /** O que a camada do barranco desenha agora (o rascunho da área e a virada entram aqui). */
   entrada: () => EntradaDoBarranco
-}
-
-function reduzirMovimento(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function suave(t: number): number {
@@ -159,7 +156,7 @@ export function criarGestoDoBarranco(dep: { rascunho: Graphics; aoMudarDesenho: 
     // Começa de onde a parede está: virar de novo no meio da volta não dá salto.
     const de = mostras?.get(id) ?? risco.lado
     if (!estado().mudarBarranco((b) => virarRisco(b, id))) return
-    if (animado && !reduzirMovimento()) animarVirada(id, de, -risco.lado)
+    if (animado && !movimentoReduzido()) animarVirada(id, de, -risco.lado)
   }
 
   const alcaNoPonto = (p: RegionPoint): string | null => {
