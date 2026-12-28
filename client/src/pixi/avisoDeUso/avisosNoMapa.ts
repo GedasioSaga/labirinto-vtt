@@ -13,7 +13,7 @@ import type { AvisoNaTela } from '../../types/mapa/avisoDeUso'
 import { faseDoId } from '../mapaDeLuz'
 import { assinarSilhuetas, carregarSilhuetas } from '../sombra/pecasDaSombra'
 import { apagarContorno, corDoAviso, desenharContorno, desenharSeta, escalaDaSeta, espessuraDoAviso, formaDoAviso, type FormaDoAviso } from './formaDoAviso'
-import { POSE_PARADA, poseDoAviso, presencaDoAviso, type Passagem } from './movimento'
+import { ENTRADA_MS, poseDoAviso, poseQuieta, presencaDoAviso, type Passagem } from './movimento'
 
 const QUADRO_MS = 1000 / 30
 /** Aceita o quadro um pouco antes da hora: a 60 Hz, o de 16,6 ms às vezes pularia para o terceiro. */
@@ -31,6 +31,8 @@ export interface AvisoNoMapa {
   aviso: AvisoNaTela
   /** Só no editor: o jogador não o vê agora (ninguém perto). */
   apagado?: boolean
+  /** Fica aceso sem respirar, e fora do relógio depois de entrar: dura muito tempo na tela. */
+  quieto?: true
 }
 
 export interface AvisosNoMapa {
@@ -117,7 +119,7 @@ export function criarAvisosNoMapa({ app, world, el, reducedMotion }: ContextoDos
   function posar(n: NoDoAviso, agora: number): boolean {
     const presenca = parado ? Number(n.passagem.entrando) : presencaDoAviso(agora, n.passagem)
     if (!n.passagem.entrando && presenca <= 0) return false
-    const pose = parado ? POSE_PARADA : poseDoAviso(agora, n.fase, presenca)
+    const pose = parado || n.item.quieto === true ? poseQuieta(presenca) : poseDoAviso(agora, n.fase, presenca)
     const forca = n.item.apagado === true ? ALFA_APAGADO : 1
     n.contorno.alpha = pose.contorno * forca
     n.seta.alpha = pose.seta * forca
@@ -169,11 +171,14 @@ export function criarAvisosNoMapa({ app, world, el, reducedMotion }: ContextoDos
       }
     }
     for (const n of nos.values()) if ((n.naVista || !n.passagem.entrando) && !posar(n, agora)) soltar(n)
-    acertarRelogio()
+    acertarRelogio(agora)
   }
 
-  function acertarRelogio(): void {
-    const precisa = !parado && [...nos.values()].some((n) => n.naVista || !n.passagem.entrando)
+  /** Está mudando de pose: saindo, entrando, ou à vista e respirando. */
+  const seMexe = (n: NoDoAviso, agora: number): boolean => !n.passagem.entrando || (n.naVista && (n.item.quieto !== true || agora - n.passagem.desde < ENTRADA_MS))
+
+  function acertarRelogio(agora: number): void {
+    const precisa = !parado && [...nos.values()].some((n) => seMexe(n, agora))
     if (precisa !== noRelogio) {
       noRelogio = precisa
       if (precisa) app.ticker.add(passo)
@@ -189,7 +194,7 @@ export function criarAvisosNoMapa({ app, world, el, reducedMotion }: ContextoDos
     for (const n of nos.values()) desenhar(n)
     recortar()
     for (const n of nos.values()) if (!posar(n, agora)) soltar(n)
-    acertarRelogio()
+    acertarRelogio(agora)
   }
 
   // A câmera: a camada copia o mundo no mesmo quadro, e o que o zoom muda (a linha mínima, a vista) segue logo depois.

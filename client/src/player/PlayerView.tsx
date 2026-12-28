@@ -44,6 +44,7 @@ import { avisarCamadaQueFalhou } from './vista/naCamada'
 import { NENHUMA_FICHA_NA_TELA, type PlayerViewProps } from './vista/props'
 import type { Scene } from './vista/cena'
 import { ligarCorpoNaCamera } from './efeitosDaTela/corpoNaCamera'
+import { fundoParado, viagemQueBalanca } from './vista/viagemNaTela'
 import { criarGenteNaCena, type GenteNaCena } from './vista/genteNaCena'
 import { criarRastrosNaCena, type RastrosNaCena } from './vista/rastrosNaCena'
 import { criarArcosDoSomNaCena, type ArcosDoSomNaCena } from './vista/arcosDoSomNaCena'
@@ -120,6 +121,7 @@ function PlayerViewDoCanvas({
   rastros,
   aberturasDaVista,
   fundoDaCena,
+  viagem,
   fundo,
   somPelaPorta,
   ownTokens,
@@ -236,6 +238,7 @@ function PlayerViewDoCanvas({
     rastros,
     aberturasDaVista,
     fundoDaCena,
+    viagem,
     fundoNoEscuro,
     fundo,
     somPelaPorta,
@@ -439,7 +442,7 @@ function PlayerViewDoCanvas({
       }
       sceneRef.current = scene
       // O CORPO NA TELA: o tremor e o balanço na câmera; o relógio se solta sozinho com o mundo destruído.
-      ligarCorpoNaCamera(app, scene, () => latestRef.current.corpoNaTela, () => posicionarMundo(scene))
+      ligarCorpoNaCamera(app, scene, () => latestRef.current.corpoNaTela, () => viagemQueBalanca(latestRef.current), () => posicionarMundo(scene))
       // CEGUEIRA: as ondas que já chegaram antes do Pixi ficar pronto.
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
       // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (sob a névoa e a penumbra desde o R1.3, abaixo dos telhados, das fichas e da luz).
@@ -468,6 +471,7 @@ function PlayerViewDoCanvas({
         tela: () => app.screen,
         renderer: app.renderer,
         conhecido: scene.knownMask.context,
+        movimento: { ticker: app.ticker, parado: () => fundoParado(latestRef.current.settings, modoLeve), pedir: () => desenho.pedir(), marcas: el.dataset },
         aoTrocar: (paisagem) => {
           el.dataset.fundoDaCena = paisagem
           desenho.pedir()
@@ -475,6 +479,7 @@ function PlayerViewDoCanvas({
       })
       fundoDaCenaRef.current.iluminar(luzDaTinta(tintaDoJogador(latestRef.current.luz)))
       fundoDaCenaRef.current.mostrar(latestRef.current.fundoDaCena ?? null, mapaDoFundo(latestRef.current.map), lugarDoFundo(latestRef.current))
+      fundoDaCenaRef.current.viajar(latestRef.current.viagem ?? null)
       // L7 (MUR): a Muralha que já estava de pé quando o Pixi ficou pronto.
       redrawMuralhas(scene)
       // Fase E do alcance: a mira abriu, virou ou o mouse mudou de casa: só o chão da batalha redesenha.
@@ -593,6 +598,7 @@ function PlayerViewDoCanvas({
         scene.texturas.destruir()
         scene.terreno.destruir()
         scene.agua.destruir()
+        scene.areiaDoFundo.agua.destruir()
         scene.cachoeira.destruir()
         scene.carimbos.destruir()
         // Sai do relógio antes de o app (e o ticker) morrer.
@@ -703,6 +709,9 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ width: map.width, height: map.height, grid: map.grid }), lugarDoFundo({ fundoNoEscuro, fundoTransparente }))
   }, [fundoDaCena, fundoNoEscuro, fundoTransparente, map.width, map.height, map.grid])
+  useEffect(() => {
+    fundoDaCenaRef.current?.viajar(viagem ?? null)
+  }, [viagem])
   useEffect(() => {
     fundoDaCenaRef.current?.iluminar(luzDaTinta(tintaDoJogador(luz)))
   }, [luz])

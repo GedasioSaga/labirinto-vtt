@@ -65,6 +65,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
       ...(fora.cor === undefined ? {} : { cor: fora.cor }),
       ...(fora.hora === undefined ? {} : { hora: fora.hora }),
       ...efeitoDeFora(fora),
+      ...(fora.vida === undefined ? {} : { vida: fora.vida }),
       ...(noEscuro ? { noEscuro: true as const } : {}),
     }
   }

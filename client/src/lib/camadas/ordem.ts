@@ -60,6 +60,9 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('pisoDeBaixoContainer', [], FIXA),
   faixa('mapBoundsGraphics', [], FIXA),
   faixa('mapFrameContainer', [], FIXA),
+  // AREIA NO MAR DO FUNDO (28/12/2026, `pixi/areiaDoFundoNoMapa.ts`): logo acima do fundo da cena, embaixo de todo o Chão.
+  // Fixa como o mar embaixo dela: não sobe com a camada Chão, mas some com o olho dela.
+  faixa('areiaDoFundo', [], FIXA),
   faixa('mapRasterSprite', ['peca'], ['chao']),
   faixa('floorGraphics', ['peca'], ['chao']),
   faixa('mapLinesGraphics', ['linha', 'marcador'], ['paredes', 'portas']),
@@ -185,6 +188,8 @@ const SOBRE: ZonaDaNevoa = 'sobre-a-nevoa'
  */
 export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('mapBackground', [], FIXA, SOB),
+  // AREIA NO MAR DO FUNDO (28/12/2026): o recorte já vem cortado no que ela conhece, e a névoa cobre o resto. Fixa, como no editor.
+  faixa('areiaDoFundo', [], FIXA, SOB),
   faixa('raster', ['peca'], ['chao'], SOB),
   faixa('floor', ['peca'], ['chao'], SOB),
   faixa('mapLines', ['linha', 'marcador'], ['paredes', 'portas'], SOB),

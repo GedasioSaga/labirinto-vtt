@@ -31,10 +31,17 @@ const TEXTO_DA_RECUSA: Record<MotivoDaRecusaDeMesa, string> = {
   // Só quem assiste ouve este motivo, e o mestre assiste pela ficha da mesa, sem pedir.
   jogando: 'Você está em outra partida.',
   recarregar: 'Quem você chamou precisa recarregar a página para jogar este jogo.',
+  batalha: 'Este jogo tem tempo para jogar e não começa com a cena em batalha. Desafie de novo quando ela acabar.',
 }
 
 function avisar(texto: string): void {
   useToastStore.getState().push('info', texto)
+}
+
+/** Quanto falta para a vez acabar: a ponte dá a hora do fim (que não muda a cada olhada) ou, com a mesa parada, o que sobrou. */
+function restaDaVez(p: PartidaNoMestre): { restaMs?: number } {
+  if (p.restaMs !== undefined) return { restaMs: p.restaMs }
+  return p.prazo === undefined ? {} : { restaMs: Math.max(0, p.prazo - Date.now()) }
 }
 
 /** A partida como a ponte a dá ao mestre vira a mensagem de estado que a janela (a mesma do jogador) lê. */
@@ -53,6 +60,8 @@ function estadoDaPartida(p: PartidaNoMestre): JogoDeMesaEstadoMessage {
     ...(p.lances === undefined ? {} : { lances: p.lances }),
     ...(p.resultado === undefined ? {} : { resultado: p.resultado }),
     ...(p.verAsMaos === true ? { mestreVe: true as const } : {}),
+    ...restaDaVez(p),
+    ...(p.parada === true ? { parada: true as const } : {}),
   }
 }
 

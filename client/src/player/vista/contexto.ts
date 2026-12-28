@@ -56,6 +56,7 @@ type PropsSemPadrao =
   | 'rastros'
   | 'aberturasDaVista'
   | 'fundoDaCena'
+  | 'viagem'
   | 'fundo'
   | 'somPelaPorta'
   | 'ownTokens'

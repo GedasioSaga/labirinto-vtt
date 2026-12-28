@@ -1,8 +1,8 @@
 import { type HostScene, type HostWorld, allScenes, noLadoDeChegada } from './mundoDaSessao'
 import { type ValidTravel } from './registrosDaSessao'
-import { escondidosDosJogadores, semParedesDaZonaPara } from '../../lib/nevoa/escondidoDosJogadores'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
+import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
-import { pisoDe } from '../../lib/pisos'
 import { veiculoDaPorta, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { lotacaoDoVeiculo, veiculoSemLugar, type EhDeJogador } from '../../regras/veiculo/lotacao'
 import { casaDeSaida } from '../../regras/veiculo/saida'
@@ -28,16 +28,16 @@ export function recusaDaPortaDoVeiculo(
   quem: readonly Token[],
   world: HostWorld,
   posse: Posse,
-  dela: { playerId: string; secretReveals: ReadonlyMap<string, ReadonlySet<string>> },
+  chaoDela: (travel: ValidTravel) => ChaoDaChegada,
 ): 'cheio' | 'sem_saida' | null {
   const cenas = allScenes(world)
   if (veiculosComPorta(cenas).length === 0) return null
   if (veiculoSemLugar(cenas, travel.from.sceneId, travel.to.sceneId, quem, deJogador(cenas, world, posse)) !== null) return 'cheio'
   if (veiculoDaPorta(travel.to.map, travel.partner) === null) return null
   const naChegada = noLadoDeChegada(travel.token, travel.to.map, travel.from.sceneId !== travel.to.sceneId)
-  // A parede que a zona oculta esconde não conta: "sem saída" num lugar que para ela é chão aberto diria que há parede ali.
+  // A parede que a tela dela não mostra não conta: "sem saída" num lugar que para ela é chão aberto diria que há parede ali.
   // É o mapa em que a casa de chegada é escolhida (`seenOnArrival`, `chegadasNaSessao.ts`).
-  const mapaDela = semParedesDaZonaPara(travel.to.map, pisoDe(travel.partner), dela.playerId, dela.secretReveals)
+  const { mapa: mapaDela } = chaoDela(travel)
   return casaDeSaida(mapaDela, travel.partner, naChegada, naChegada.size, escondidosDosJogadores(mapaDela)) === null ? 'sem_saida' : null
 }
 

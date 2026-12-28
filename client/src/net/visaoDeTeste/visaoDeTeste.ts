@@ -17,6 +17,7 @@ import { criarCamadaDeTeste, fantasmaDaFicha, mesmoFantasma, type CamadaDeTeste 
 import type { Canal } from './canal'
 import { criarEscritoresDeTeste } from './escritoresDeTeste'
 import { criarFurtividadeDeTeste, type FurtividadeDeTeste } from './furtividadeDeTeste'
+import { criarViagemDeTeste, type ViagemDeTeste } from './viagemDeTeste'
 import type { JanelaDeTeste } from './janela'
 import { lerMensagemDaJanela, type MensagemDaJanela, type MensagemDoHost } from './protocoloDoCanal'
 import { sementeDosAssentos, type SementeDoDono } from './semente'
@@ -221,6 +222,8 @@ interface Sessao {
   relogiosDaAutomacao: RelogiosDoTeste
   /** A FURTIVIDADE da ficha olhada (o anel, a pedra, a lanterna): só da janela, como a camada. */
   furtividade: FurtividadeDeTeste
+  /** O veículo que anda no teste, para quem está dentro dele: só da janela, como a camada. */
+  viagem: ViagemDeTeste
   /** Já há uma conferência do fantasma marcada para o fim desta volta do relógio. */
   fantasmaAgendado: boolean
   /** A janela está escondida (minimizada): o recorte agendado não sai até ela voltar. */
@@ -472,7 +475,8 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
 
   /** O mundo que a ponte de teste serve: o vivo do editor com o que o teste mudou por cima. */
   const mundoDoTeste = (s: Sessao): HostWorld => {
-    const mundo = s.furtividade.noMundo(s.camada.aplicarNoMundo(deps.getWorld()))
+    const mesa = deps.getWorld()
+    const mundo = s.viagem.noMundo(s.furtividade.noMundo(s.camada.aplicarNoMundo(mesa)), mesa)
     // Toda mudança (do teste ou do mestre) chega à janela por uma leitura destas.
     agendarFantasma(s)
     return mundo
@@ -752,6 +756,11 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
         mundo: () => camada.aplicarNoMundo(deps.getWorld()),
         mesa: deps.getWorld,
         avisar: () => s.ponte?.notifyVidaChanged(),
+        esperar: relogiosDaAutomacao.esperar,
+        agora: () => Date.now(),
+      }),
+      viagem: criarViagemDeTeste({
+        avisar: () => s.ponte?.notifyMapChanged(),
         esperar: relogiosDaAutomacao.esperar,
         agora: () => Date.now(),
       }),

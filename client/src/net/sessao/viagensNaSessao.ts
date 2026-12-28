@@ -14,6 +14,7 @@ import { leaveVehicle, vehicleDrivenBy, vehicleOf } from '../../lib/vehicle'
 import { cenasDeDentro } from '../../lib/veiculo/mapaDeDentro'
 import { alcancaAPassagem, ehOVeiculoDaPorta, marcaDaPorta, vaiNoVeiculoDaPorta, veiculoQuePassa } from '../../regras/veiculo/passagem'
 import { recusaDaPortaDoVeiculo } from './veiculosNaSessao'
+import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { carriedBy } from '../../lib/carry'
 import { entourageNear } from '../../lib/travelTogether'
 import { quemPodeIrAFrente } from '../../regras/ajudante'
@@ -54,13 +55,14 @@ export interface ContextoDasViagens {
   doPisoDe: (lead: Token, map: MapData, tokens: readonly Token[]) => Token[]
   onBoardTokens: (map: MapData) => Token[]
   transferResult: (playerId: string, clientId: string, playerName: string, travel: ValidTravel, world: HostWorld) => HostResult
+  chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token) => ChaoDaChegada
 }
 
 export function criarViagensNaSessao(ctx: ContextoDasViagens) {
   const {
     now, randomId, players, byClient, ownership, pendingTravels, awayPlayers, lastTravelRequestAt,
     lastTravelRequestByPlayer, lastCabineCallAt, pinAudiences, secretReveals, loansFor, barraAtiva, tokenRadiusIn,
-    statusOf, memoryFor, sceneFor, inPausedScene, reply, doPisoDe, onBoardTokens, transferResult,
+    statusOf, memoryFor, sceneFor, inPausedScene, reply, doPisoDe, onBoardTokens, transferResult, chaoDeQuemChega,
   } = ctx
 
   /**
@@ -352,7 +354,9 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     if (!check.ok) return reject(check.reason)
     const { travel } = check
     // VEÍCULO COM MAPA DE DENTRO: cheio, ou sem chão em volta para sair. Só no pedido dele: o "Deixar ir" passa por cima.
-    const recusa = recusaDaPortaDoVeiculo(travel, quemPassa(playerId, travel), world, ownership, { playerId, secretReveals })
+    const recusa = recusaDaPortaDoVeiculo(travel, quemPassa(playerId, travel), world, ownership, ({ to, token, partner }) =>
+      chaoDeQuemChega(playerId, to.map, { ...token, x: partner.x, y: partner.y, piso: partner.piso }),
+    )
     if (recusa !== null) return reject(recusa)
     // BARRADA do outro lado (um jogador barrou o par): nada vai direto — nem
     // livre, nem passe, nem chave —, vira pedido ao mestre, que decide a

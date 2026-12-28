@@ -44,7 +44,7 @@ describe('jogoDeMesa: do jogador para o host', () => {
       { ...desafio, robos: 9 },
       { ...desafio, convidados: ['c1', 'c1'] },
       { ...desafio, convidados: 'c1' },
-      { ...desafio, jogo: 'poquer' },
+      { ...desafio, jogo: 'gamao' },
       { ...desafio, propId: 'x'.repeat(JOGO_DE_MESA_ID_MAX + 1) },
       { type: 'jogoDeMesa.responder', convite: 'cv1', aceito: 'sim' },
       { type: 'jogoDeMesa.abrir', propId: '' },

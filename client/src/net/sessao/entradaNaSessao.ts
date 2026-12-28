@@ -80,6 +80,8 @@ export interface ContextoDaEntrada {
   parkedMyNotes: Map<string, SavedSeatNotes>
   /** A VISTA DO JOGADOR: o último envio por jogador; a conexão nova a recebe de novo. */
   vistasEnviadas: Map<string, string>
+  /** A VIAGEM: idem (`net/viagemNoHost.ts`). */
+  viagensEnviadas: Map<string, string>
   claimedSeats: Map<string, { seat: SavedSeat; given: string[]; exploration: SavedSeatExploration | undefined; restoredMapIds: string[] }>
   helperLoans: Map<string, { playerId: string; contrato: TokenContract }>
   pendingLetters: Map<string, PendingLetter>
@@ -163,7 +165,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     limparCaderno, preludioNaEntrada, options, now, randomId, porJogador, players, byClient, ownership, memories, currentScene, awayPlayers,
     personagensEnviados, criadasEnviadas, visionOverrides, notebooks, awayNotes, cluebooks, pinAudiences,
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
-    lastMyNotesAt, parkedMyNotes, vistasEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
+    lastMyNotesAt, parkedMyNotes, vistasEnviadas, viagensEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNaSessao, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
@@ -630,6 +632,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     // Conexão nova começa sem tela: o que a antiga recebeu não vale para ela.
     forgetSentView(record.playerId)
     vistasEnviadas.delete(record.playerId)
+    viagensEnviadas.delete(record.playerId)
     // A aba que (re)entra não tem cartão nenhum: com mapa na tela, o teste
     // secreto que ainda espera a resposta DELE chega de novo, depois do mapa.
     lostSecretCheckCard.add(record.playerId)

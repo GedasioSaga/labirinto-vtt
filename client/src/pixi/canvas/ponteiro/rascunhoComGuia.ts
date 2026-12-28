@@ -1,7 +1,10 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaBounds, EMPTY_AREA_SELECTION } from '../../../lib/areaSelection'
+import { contextoDeCamadas } from '../../../lib/camadas/consulta'
+import { encostarParede, type ParedeEncostada } from '../../../lib/encostarParede'
 import { guideBoxesForDrag, type GuideBoxesOptions, guidePointsForDrag } from '../../../lib/guideBoxes'
+import { visibleWalls } from '../../../lib/layers'
 import { placeNewRoom } from '../../../lib/roomNesting'
 import { findNearestExistingVertex } from '../../../lib/selectionHitTest'
 import { constrainDraft } from '../../../lib/shapeConstraint'
@@ -149,6 +152,24 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
   }
 
   /**
+   * O traço da Parede: a ponta de `strokeDraftEnd` e, por cima, as paredes que
+   * param a até 1/3 de casa se encontram (`lib/encostarParede.ts`). Preview e
+   * commit passam os dois por aqui. Com o Ctrl o traço fica como o mestre puxou.
+   * A ponta que mudou de lugar não mostra guia: ela prometeria o alinhamento de antes.
+   */
+  const tracoDaParede = (start: Point, worldPoint: Point, event: GuideKeys): ParedeEncostada & { readonly guides: SmartGuide[] } => {
+    const { end, guides } = strokeDraftEnd(start, worldPoint, event)
+    if (isFreeMoveModifier(event)) return { inicio: start, fim: end, vizinhas: [], guides }
+    const map = ctx.doPisoEmEdicao(useMapStore.getState().map)
+    const camadas = contextoDeCamadas(map)
+    // A parede de Sala e a de desenho seguem a forma delas, e a porta tem a largura que o mestre deu: a nova é que vai até lá.
+    const cresce = (w: Wall): boolean => w.regionId === undefined && w.desenhoId === undefined && w.door === null && camadas.podeMexer('parede', w)
+    const encostada = encostarParede(start, end, visibleWalls(map.walls, map), map.grid, cresce)
+    const mudou = encostada.fim.x !== end.x || encostada.fim.y !== end.y
+    return { ...encostada, guides: mudou ? [] : guides }
+  }
+
+  /**
    * O canto puxado de Sala, Retângulo e Elipse, e o ponto do raio de Sala
    * circular e Polígono regular. `point` já vem com a grade de parede do
    * gesto. O raio do Círculo não passa por aqui: sem grade e sem Shift, ele
@@ -203,5 +224,5 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     }
   }
 
-  return { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, shapeDraftEnd, showDraftGuides, addRoomWithNesting }
+  return { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, shapeDraftEnd, showDraftGuides, addRoomWithNesting }
 }

@@ -13,6 +13,8 @@ export interface DeslocamentoDaCamera {
   dx: number
   dy: number
   rot: number
+  /** O balanço do veículo anda menos de um ponto por quadro: encaixado no pixel, iria aos degraus. */
+  semEncaixe?: true
 }
 
 export const CAMERA_PARADA: DeslocamentoDaCamera = Object.freeze({ dx: 0, dy: 0, rot: 0 })

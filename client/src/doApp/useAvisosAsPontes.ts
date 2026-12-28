@@ -16,6 +16,7 @@ import { mudouOCeu } from '../regras/calendario/horaDaSessao'
 import { vigiarPassagemDaLuz } from '../stores/passagemDaLuz'
 import { useVidaStore } from '../stores/vidaStore'
 import { useRastrosStore } from '../stores/rastrosStore'
+import { useViagemStore } from '../stores/viagemStore'
 
 /**
  * OS AVISOS ÀS PONTES: cada store que muda o que os jogadores veem (o mapa, a
@@ -132,6 +133,14 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
   useEffect(
     () =>
       useRastrosStore.subscribe((state, previous) => {
+        if (state.porCena !== previous.porCena) notificarPontes((ponte) => ponte.notifyMapChanged())
+      }),
+    [],
+  )
+  // A VIAGEM: o veículo partiu, mudou de ritmo ou parou; só quem está dentro dele recebe (`net/viagemNoHost.ts`).
+  useEffect(
+    () =>
+      useViagemStore.subscribe((state, previous) => {
         if (state.porCena !== previous.porCena) notificarPontes((ponte) => ponte.notifyMapChanged())
       }),
     [],
