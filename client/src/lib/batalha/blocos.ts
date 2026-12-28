@@ -1,6 +1,7 @@
 import type { Point } from '../../pixi/world'
 import { distanciaAoTraco } from '../caminhamento/malha'
 import { segmentsIntersect } from '../collision'
+import { emendasDasParedes } from '../../regras/fresta'
 
 /**
  * BLOCOS DO MODO BATALHA (fatia B1 de docs/planos/modo-batalha-2026-10-24.md):
@@ -41,6 +42,8 @@ export interface TracoDeParede {
 
 /** O que o passo precisa da parede. `Wall` (types/map.ts) cabe aqui. */
 export interface ParedeDoPasso extends TracoDeParede {
+  /** Só a fresta o lê (`regras/fresta.ts`): a beira de um objeto não fecha vão como a parede. Ausente = parede. */
+  readonly id?: string
   readonly blocksMove: boolean
   readonly door: PortaDoPasso | null
 }
@@ -218,6 +221,8 @@ function guardarNosBaldes(baldes: Map<number, number[]>, grid: number, colunas: 
  * Monta o mapa dos blocos: `colunas` x `linhas` casas de `grid` px. Grade sem
  * tamanho (ou número que não é número) dá mapa sem casa: todo passo é inválido.
  * Fica só o trecho de cada parede perto do mapa: o resto não chega a casa nenhuma.
+ * O vão mais estreito que a ficha entre duas paredes entra como parede (`regras/fresta.ts`),
+ * como no passo solto: o passo reto por ele não encostaria em nada.
  */
 export function montarMapaDosBlocos(paredes: readonly ParedeDoPasso[], grid: number, colunas: number, linhas: number): MapaDosBlocos {
   const finito = Number.isFinite(grid) && Number.isFinite(colunas) && Number.isFinite(linhas)
@@ -225,12 +230,14 @@ export function montarMapaDosBlocos(paredes: readonly ParedeDoPasso[], grid: num
   const totalDeColunas = Math.ceil(colunas)
   const totalDeLinhas = Math.ceil(linhas)
   const alcance = alcanceDoBalde(grid)
-  const tracos: TracoDeParede[] = []
+  const barram: (TracoDeParede & Pick<ParedeDoPasso, 'id'>)[] = []
   for (const w of paredes) {
     if (!paredeBarraOPasso(w)) continue
     const trecho = trechoNaCaixa(w, -alcance, -alcance, totalDeColunas * grid + alcance, totalDeLinhas * grid + alcance)
-    if (trecho !== null) tracos.push(trecho)
+    if (trecho !== null) barram.push({ ...trecho, id: w.id })
   }
+  const aberturas = paredes.filter((w) => !paredeBarraOPasso(w))
+  const tracos: TracoDeParede[] = [...barram, ...emendasDasParedes(barram, grid, aberturas)]
   const baldes = new Map<number, number[]>()
   tracos.forEach((traco, indice) => guardarNosBaldes(baldes, grid, totalDeColunas, totalDeLinhas, traco, indice))
   return { grid, colunas: totalDeColunas, linhas: totalDeLinhas, paredes: tracos, baldes }

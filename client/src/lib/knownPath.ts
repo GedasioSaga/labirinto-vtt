@@ -270,7 +270,7 @@ export function caminhoConhecido(map: PathMap, from: Point, target: Point, area:
   const mascara = mascaraConhecida(map, area)
   if (!mascara(to.x, to.y)) return SEM_CAMINHO
   const malha = malhaDoJogador(map)
-  const r = acharCaminhoNaMalha(malha, map.walls, { de: from, para: to, fichas: [], mascara, passoDaMascara: passoDaAmostra(map), portaFechadaBarra: true })
+  const r = acharCaminhoNaMalha(malha, map.walls, { de: from, para: to, fichas: [], casa: map.grid, mascara, passoDaMascara: passoDaAmostra(map), portaFechadaBarra: true })
   if (r.tipo === 'sem-caminho') {
     const motivo = motivoDoJogador(r, map.walls)
     return { tipo: 'sem-caminho', motivo, portas: motivo === 'sem-caminho' ? [] : r.portas }

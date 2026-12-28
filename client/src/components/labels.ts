@@ -101,7 +101,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   // Shift+arraste é o caminho de UI até a capacidade, documentado aqui para
   // não ficar "pronta e inalcançável" (lição do ROADMAP.md, dívida D5).
   select: 'Clique para selecionar. Arraste o corpo do item para mover, os cantos/pontas para redimensionar. Shift+arraste numa área vazia para selecionar vários itens de uma vez e movê-los juntos.',
-  wall: 'Clique e arraste para desenhar uma parede. Segure Ctrl para travar horizontal/vertical/diagonal, Alt para inverter o snap na grade.',
+  wall: 'Clique e arraste para desenhar uma parede. Perto de outra, a ponta encosta nela sozinha; segure Ctrl para deixar solta e Alt para inverter o encaixe na grade.',
   door: 'Clique em cima de uma parede para criar uma porta alinhada com ela.',
   light: 'Clique para colocar uma luz.',
   region: 'Clique para adicionar vértice. Duplo clique fecha (mín. 3 pontos). Esc cancela.',
@@ -360,6 +360,8 @@ export const BLOCKED_MOVE_TEXT: Record<BlockedMoveReason, string> = {
   // ligar "Aberta" repetiria o aviso no próximo arrasto.
   door_secret:
     'A porta do caminho é secreta: enquanto ela estiver escondida, ninguém passa, nem com ela aberta. Clique em "Revelar passagem" no painel da porta para liberar.',
+  // O vão entre duas pontas (`regras/fresta.ts`). Quem o deixou de propósito passa com o Ctrl, como em toda borda.
+  fresta: 'A passagem aqui é estreita demais para a ficha. Segure Ctrl ao arrastar para atravessar.',
 }
 
 /**

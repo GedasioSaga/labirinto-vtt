@@ -1,5 +1,6 @@
 import type { DoorState, Wall } from '../types/map'
 import type { Point } from '../pixi/world'
+import { distanciaDoTrecho, emendaDaPonta, folgaDaFresta, type Emenda, type FolgaDaFresta } from '../regras/fresta'
 
 function orientation(a: Point, b: Point, c: Point): number {
   return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
@@ -51,20 +52,6 @@ function blocksPassage(wall: Wall): boolean {
 export function moveCrossesWall(from: Point, to: Point, wall: Wall): boolean {
   if (!blocksPassage(wall)) return false
   return segmentsIntersect(from, to, { x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 })
-}
-
-/** O ponto do trecho `a`-`b` mais perto de `p`. */
-function nearestOnSegment(p: Point, a: Point, b: Point): Point {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const lengthSq = dx * dx + dy * dy
-  const t = lengthSq === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSq))
-  return { x: a.x + dx * t, y: a.y + dy * t }
-}
-
-function distanceToSegment(p: Point, a: Point, b: Point): number {
-  const perto = nearestOnSegment(p, a, b)
-  return Math.hypot(p.x - perto.x, p.y - perto.y)
 }
 
 /**
@@ -161,51 +148,52 @@ function sidesOutside(from: Point, to: Point, center: Point, radius: number, wal
 function tipClosesPassage(from: Point, to: Point, tip: Point, blockers: readonly Wall[], graze: number): boolean {
   const sides: Sides = { left: false, right: false }
   for (const wall of blockers) {
-    if (distanceToSegment(tip, { x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }) > graze) continue
+    if (distanciaDoTrecho(tip, { x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }) > graze) continue
     sidesOutside(from, to, tip, graze, wall, sides)
     if (sides.left && sides.right) return true
   }
   return false
 }
 
-/**
- * A fresta entre duas paredes que conta como emenda fechada mesmo para o traço
- * que não encosta em nenhuma: abaixo de 1 px ela é sobra do desenho (a sala
- * girada ou emendada à mão deixa centésimos), nunca passagem.
- */
-const FRESTA_FECHADA_PX = 1
 /** Quanto o contorno passa além da ponta da parede: o bastante para não encostar nela. */
 const ALEM_DA_PONTA_PX = 1
+/** `from` a menos disto da emenda está em cima dela: sobra de arredondamento, não um lado. */
+const EM_CIMA_DA_FRESTA_PX = 1e-6
+/** A fresta que fecha com `'abertas'`: só a sobra do desenho (a sala girada ou emendada à mão deixa centésimos). */
+const FRESTA_DO_DESENHO_PX = 1
 
-interface Trecho {
-  a: Point
-  b: Point
+/**
+ * A fresta estreita entre duas paredes segura o passo? `'fechadas'` é a regra (`regras/fresta.ts`). `'abertas'` só para
+ * quem já está num cômodo sem porta (`regras/movimento/saidaDoComodo.ts`): a fresta é a única saída dele.
+ */
+export type FrestasDoPasso = 'fechadas' | 'abertas'
+
+/** O que a conta da fresta usa das paredes: as que barram e, para não fechar a porta estreita, as que deixam passar. */
+interface ParedesDoTraco {
+  barram: readonly Wall[]
+  aberturas: readonly Wall[]
 }
 
-function trechoDaParede(w: Wall): Trecho {
-  return { a: { x: w.x1, y: w.y1 }, b: { x: w.x2, y: w.y2 } }
-}
-
-/** As emendas que fecham as frestas de até `folga` px entre a ponta de uma parede e as outras, nas pontas a até `alcance` px do traço. */
-function emendasPerto(from: Point, to: Point, paredes: readonly Trecho[], folga: number, alcance: number): Trecho[] {
-  const emendas: Trecho[] = []
+/** As emendas nas pontas a até `alcance` px do traço. A emenda em que `from` está em cima não segura: senão a ficha nunca sairia dali. */
+function emendasPerto(from: Point, to: Point, { barram, aberturas }: ParedesDoTraco, casa: number, folga: FolgaDaFresta, alcance: number): Emenda<Wall>[] {
+  const emendas: Emenda<Wall>[] = []
   // A caixa do traço descarta quase toda ponta sem raiz quadrada: a conta roda em cada passo de cada ficha.
   const esquerda = Math.min(from.x, to.x) - alcance
   const direita = Math.max(from.x, to.x) + alcance
   const topo = Math.min(from.y, to.y) - alcance
   const base = Math.max(from.y, to.y) + alcance
-  const longe = (p: Point): boolean =>
-    p.x < esquerda || p.x > direita || p.y < topo || p.y > base || distanceToSegment(p, from, to) > alcance
-  for (const parede of paredes) {
-    for (const ponta of [parede.a, parede.b]) {
-      if (longe(ponta)) continue
-      for (const outra of paredes) {
-        if (outra === parede) continue
-        const encontro = nearestOnSegment(ponta, outra.a, outra.b)
-        const vao = Math.hypot(encontro.x - ponta.x, encontro.y - ponta.y)
-        if (vao > 0 && vao <= folga) emendas.push({ a: ponta, b: encontro })
-      }
+  const longe = (x: number, y: number): boolean => x < esquerda || x > direita || y < topo || y > base || distanciaDoTrecho({ x, y }, from, to) > alcance
+  const juntar = (dona: Wall, x: number, y: number): void => {
+    if (longe(x, y)) return
+    for (const outra of barram) {
+      const emenda = outra === dona ? null : emendaDaPonta({ x, y }, dona, outra, casa, aberturas, folga)
+      if (emenda === null) continue
+      if (distanciaDoTrecho(from, { x: emenda.x1, y: emenda.y1 }, { x: emenda.x2, y: emenda.y2 }) > EM_CIMA_DA_FRESTA_PX) emendas.push(emenda)
     }
+  }
+  for (const parede of barram) {
+    juntar(parede, parede.x1, parede.y1)
+    juntar(parede, parede.x2, parede.y2)
   }
   return emendas
 }
@@ -215,24 +203,32 @@ function emendasPerto(from: Point, to: Point, paredes: readonly Trecho[], folga:
  * `from` a `to` que passe logo além das pontas perto do traço (a até `graze` px
  * dele) sem cortar parede nem emenda. Sem isso, cortar uma parede perto do canto
  * e parar antes da outra contava como raspão, e a ficha entrava na sala fechada.
+ *
+ * Aqui a beira de peça fecha com a folga do raspão, nos dois casos: quem já
+ * cortou um pedaço dela não está passando por uma fresta.
  */
-function contornaAsPontas(from: Point, to: Point, blockers: readonly Wall[], graze: number): boolean {
-  const alcance = 2 * graze + ALEM_DA_PONTA_PX
-  const perto = blockers.map(trechoDaParede).filter(({ a, b }) => {
+function contornaAsPontas(from: Point, to: Point, { barram, aberturas }: ParedesDoTraco, casa: number, graze: number, frestas: FrestasDoPasso): boolean {
+  const folga: FolgaDaFresta = { parede: frestas === 'fechadas' ? folgaDaFresta(casa).parede : graze, peca: graze }
+  const alcance = graze + folga.parede + ALEM_DA_PONTA_PX
+  const perto = barram.filter((w) => {
+    const a = { x: w.x1, y: w.y1 }
+    const b = { x: w.x2, y: w.y2 }
     if (segmentsIntersect(from, to, a, b)) return true
-    const distancias = [distanceToSegment(a, from, to), distanceToSegment(b, from, to), distanceToSegment(from, a, b), distanceToSegment(to, a, b)]
+    const distancias = [distanciaDoTrecho(a, from, to), distanciaDoTrecho(b, from, to), distanciaDoTrecho(from, a, b), distanciaDoTrecho(to, a, b)]
     return Math.min(...distancias) <= alcance
   })
-  const barreiras = [...perto, ...emendasPerto(from, to, perto, graze, alcance)]
-  const livre = (p: Point, q: Point): boolean => !barreiras.some((t) => segmentsIntersect(p, q, t.a, t.b))
+  const barreiras = [...perto, ...emendasPerto(from, to, { barram: perto, aberturas }, casa, folga, alcance)]
+  const livre = (p: Point, q: Point): boolean => !barreiras.some((t) => segmentsIntersect(p, q, { x: t.x1, y: t.y1 }, { x: t.x2, y: t.y2 }))
   let porVisitar: Point[] = []
-  for (const { a, b } of perto) {
+  for (const w of perto) {
+    const a = { x: w.x1, y: w.y1 }
+    const b = { x: w.x2, y: w.y2 }
     const length = Math.hypot(b.x - a.x, b.y - a.y)
     if (length === 0) continue
     const ux = ((b.x - a.x) / length) * ALEM_DA_PONTA_PX
     const uy = ((b.y - a.y) / length) * ALEM_DA_PONTA_PX
-    if (distanceToSegment(a, from, to) <= graze) porVisitar.push({ x: a.x - ux, y: a.y - uy })
-    if (distanceToSegment(b, from, to) <= graze) porVisitar.push({ x: b.x + ux, y: b.y + uy })
+    if (distanciaDoTrecho(a, from, to) <= graze) porVisitar.push({ x: a.x - ux, y: a.y - uy })
+    if (distanciaDoTrecho(b, from, to) <= graze) porVisitar.push({ x: b.x + ux, y: b.y + uy })
   }
   const fila: Point[] = [from]
   for (let aqui = fila.pop(); aqui !== undefined; aqui = fila.pop()) {
@@ -245,9 +241,15 @@ function contornaAsPontas(from: Point, to: Point, blockers: readonly Wall[], gra
   return false
 }
 
-/** O traço que não encosta em parede nenhuma passa por uma fresta menor que `FRESTA_FECHADA_PX`? */
-function passaPorFresta(from: Point, to: Point, blockers: readonly Wall[]): boolean {
-  return emendasPerto(from, to, blockers.map(trechoDaParede), FRESTA_FECHADA_PX, FRESTA_FECHADA_PX).some((e) => segmentsIntersect(from, to, e.a, e.b))
+/** A fresta fechada que o traço corta sem encostar em parede nenhuma; `undefined` = nenhuma. */
+function frestaNoTraco(from: Point, to: Point, paredes: ParedesDoTraco, casa: number, frestas: FrestasDoPasso): Emenda<Wall> | undefined {
+  const folga = frestas === 'fechadas' ? folgaDaFresta(casa) : { parede: FRESTA_DO_DESENHO_PX, peca: FRESTA_DO_DESENHO_PX }
+  return emendasPerto(from, to, paredes, casa, folga, folga.parede).find((e) => segmentsIntersect(from, to, { x: e.x1, y: e.y1 }, { x: e.x2, y: e.y2 }))
+}
+
+/** Com `'abertas'`, nenhuma abertura entra na conta: a fresta de 1 px nunca chega ao meio de uma porta. */
+function paredesDoTraco(walls: readonly Wall[], frestas: FrestasDoPasso): ParedesDoTraco {
+  return { barram: walls.filter(blocksPassage), aberturas: frestas === 'fechadas' ? walls.filter((w) => !blocksPassage(w)) : [] }
 }
 
 /** Folga padrão (px de mundo) quando o chamador não informa a célula: 1 célula do mapa novo (64 px). */
@@ -259,18 +261,20 @@ const DOOR_EDGE_INSET = 2
  * O traço reto passa sem cruzar parede que barra. Raspar a ponta de uma
  * parede passa (a diagonal entre células vizinhas cai EXATAMENTE na quina da
  * grade, onde as paredes terminam), a menos que outra parede emendada naquela
- * quina feche o outro lado ou que não haja como contornar a ponta.
+ * quina feche o outro lado ou que não haja como contornar a ponta. O vão mais
+ * estreito que a ficha entre duas paredes (`regras/fresta.ts`) não é passagem.
  */
-function isPathClear(from: Point, to: Point, walls: readonly Wall[], graze: number): boolean {
-  const blockers = walls.filter(blocksPassage)
+function isPathClear(from: Point, to: Point, walls: readonly Wall[], casa: number, frestas: FrestasDoPasso): boolean {
+  const graze = casa * GRAZE_CELL_FRACTION
+  const paredes = paredesDoTraco(walls, frestas)
   const tips: Point[] = []
-  for (const wall of blockers) {
+  for (const wall of paredes.barram) {
     const contact = wallContact(from, to, wall, graze)
     if (contact === 'crosses') return false
     if (contact !== null) tips.push(contact)
   }
-  if (tips.length === 0) return !passaPorFresta(from, to, blockers)
-  return !tips.some((tip) => tipClosesPassage(from, to, tip, blockers, graze)) && contornaAsPontas(from, to, blockers, graze)
+  if (tips.length === 0) return frestaNoTraco(from, to, paredes, casa, frestas) === undefined
+  return !tips.some((tip) => tipClosesPassage(from, to, tip, paredes.barram, graze)) && contornaAsPontas(from, to, paredes, casa, graze, frestas)
 }
 
 /**
@@ -305,15 +309,21 @@ function doorWaypoint(from: Point, to: Point, door: Wall, slack: number): Point 
  * Trajeto do token: `[from, to]` se o traço reto está livre; `[from, vão, to]`
  * se passa pelo vão de uma porta aberta sem cruzar parede nos dois trechos;
  * `null` se bloqueado. `doorSlack` é a folga além da ponta do vão (use a
- * célula do mapa); a folga do raspão na ponta da parede sai dela também.
+ * célula do mapa); a folga do raspão na ponta da parede e o tamanho da fresta
+ * que não deixa passar (`frestas`) saem dela também.
  */
-export function findTokenPath(from: Point, to: Point, walls: readonly Wall[], doorSlack: number = DEFAULT_DOOR_SLACK): Point[] | null {
-  const graze = doorSlack * GRAZE_CELL_FRACTION
-  if (isPathClear(from, to, walls, graze)) return [from, to]
+export function findTokenPath(
+  from: Point,
+  to: Point,
+  walls: readonly Wall[],
+  doorSlack: number = DEFAULT_DOOR_SLACK,
+  frestas: FrestasDoPasso = 'fechadas',
+): Point[] | null {
+  if (isPathClear(from, to, walls, doorSlack, frestas)) return [from, to]
   for (const wall of walls) {
     if (!isDoorPassable(wall.door)) continue
     const via = doorWaypoint(from, to, wall, doorSlack)
-    if (via !== null && isPathClear(from, via, walls, graze) && isPathClear(via, to, walls, graze)) return [from, via, to]
+    if (via !== null && isPathClear(from, via, walls, doorSlack, frestas) && isPathClear(via, to, walls, doorSlack, frestas)) return [from, via, to]
   }
   return null
 }
@@ -325,7 +335,15 @@ export function findTokenPath(from: Point, to: Point, walls: readonly Wall[], do
  * perna do motor de caminhamento (`caminhamento/busca.ts`, `passaPeloArrasto`).
  */
 export function isTokenPathClear(from: Point, to: Point, walls: readonly Wall[], doorSlack: number = DEFAULT_DOOR_SLACK): boolean {
-  return isPathClear(from, to, walls, doorSlack * GRAZE_CELL_FRACTION)
+  return isPathClear(from, to, walls, doorSlack, 'fechadas')
+}
+
+/**
+ * Quem segurou o traço que não encosta em parede nenhuma: a parede em cuja ponta
+ * está a fresta que ele corta. `null` = nenhuma fresta no traço.
+ */
+export function paredeDaFresta(from: Point, to: Point, walls: readonly Wall[], doorSlack: number = DEFAULT_DOOR_SLACK): Wall | null {
+  return frestaNoTraco(from, to, paredesDoTraco(walls, 'fechadas'), doorSlack, 'fechadas')?.dona ?? null
 }
 
 /** A parede barra a passagem do token agora: parede de movimento que não é porta passável. */

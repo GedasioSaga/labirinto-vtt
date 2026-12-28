@@ -1,6 +1,6 @@
 import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../types/map'
 import type { Point } from '../pixi/world'
-import { DEFAULT_DOOR_SLACK, findTokenPath, isDoorPassable, moveCrossesWall } from './collision'
+import { DEFAULT_DOOR_SLACK, findTokenPath, isDoorPassable, moveCrossesWall, paredeDaFresta } from './collision'
 import { ehParedeDeAbismo, semParedesDeAbismo } from './abismo'
 
 import { aguaQueBarra } from './agua/regra'
@@ -22,6 +22,7 @@ import { disputamACasa } from '../regras/movimento/altura'
 import { ateOndeOCustoDeixa, custoEntreCasas } from '../regras/movimento/custo'
 import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
+import { saidaDoComodoSemPorta } from '../regras/movimento/saidaDoComodo'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { terrenoDaCena, type TerrenoDaCena } from '../regras/movimento/terreno'
 import { vaoQueBarra, vaoVistoQueBarra } from '../regras/plataforma'
@@ -330,6 +331,23 @@ function rescueDirections(map: MapData, from: Point): Direction[] {
   return directions
 }
 
+/** O trajeto da ficha, de onde ela está até `para`, contra estas paredes; `null` = barrado. */
+type CaminhoDaFicha = (para: Point, paredes: readonly Wall[]) => Point[] | null
+
+/**
+ * `findTokenPath`, mais a saída de quem já está num cômodo sem porta: a fresta estreita segura o passo de todos, menos o
+ * dela (`regras/movimento/saidaDoComodo.ts`). A pergunta do cômodo só roda quando foi a fresta que barrou.
+ */
+function caminhoDaFicha(map: MapData, piso: number, from: Point): CaminhoDaFicha {
+  const saiDoComodo = saidaDoComodoSemPorta(map, piso, from)
+  return (para, paredes) => {
+    const caminho = findTokenPath(from, para, paredes, map.grid)
+    if (caminho !== null) return caminho
+    const pelaFresta = findTokenPath(from, para, paredes, map.grid, 'abertas')
+    return pelaFresta !== null && saiDoComodo(para) ? pelaFresta : null
+  }
+}
+
 /**
  * Chão mais próximo que a ficha em `from` (fora do chão) alcança: sem
  * atravessar parede, e fora de zona oculta e sala secreta que não contêm a
@@ -339,7 +357,7 @@ function rescueDirections(map: MapData, from: Point): Direction[] {
  * Sala com teto é destino permitido, como no movimento normal
  * (`validateTokenMove` não consulta teto): é entrando que o teto abre.
  */
-function findNearestFloor(map: MapData, compiled: CompiledFloor, from: Point): Point | null {
+function findNearestFloor(map: MapData, compiled: CompiledFloor, from: Point, caminho: CaminhoDaFicha): Point | null {
   const hidden = playerHiddenRings(map).filter((ring) => ring.length >= 3 && !pointInRing(from, ring))
   const hits: FloorHit[] = []
   for (const { dx, dy } of rescueDirections(map, from)) {
@@ -349,7 +367,7 @@ function findNearestFloor(map: MapData, compiled: CompiledFloor, from: Point): P
   hits.sort((a, b) => a.distance - b.distance)
   for (const hit of hits) {
     const point = { x: hit.x, y: hit.y }
-    if (findTokenPath(from, point, paredesComVaoDasPortas(map.walls), map.grid) === null) continue
+    if (caminho(point, paredesComVaoDasPortas(map.walls)) === null) continue
     return point
   }
   return null
@@ -436,12 +454,13 @@ export function validateTokenMove(
       ? semObjetos
       : paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido })
   const temAbismo = paredes !== semObjetos && paredes.some((w) => ehParedeDeAbismo(w.id))
+  const caminho = caminhoDaFicha(map, pisoDe(token), from)
 
   // O chão sumiu debaixo da ficha (o mestre apagou ou mudou o chão): todo
   // trajeto partiria de fora do chão e seria recusado para sempre. O arrasto
   // leva a ficha ao chão mais próximo, e `landing` conta o porquê.
   if (compiled.bounds && compiled.sample(from.x, from.y) > 0) {
-    const landing = findNearestFloor(map, compiled, from)
+    const landing = findNearestFloor(map, compiled, from, caminho)
     if (landing === null) return { ok: false, reason: 'outside_floor' }
     return { ok: true, x: landing.x, y: landing.y, landing: 'nearest_floor' }
   }
@@ -497,10 +516,10 @@ export function validateTokenMove(
   }
 
   // Pode ter 2 trechos: entrar em diagonal por porta aberta passa pelo vão (lib/collision.ts).
-  const path = findTokenPath(from, to, paredes, map.grid)
+  const path = caminho(to, paredes)
   if (path === null) {
     // Passaria se não fosse o objeto? Então quem barrou foi ele. Parede no mesmo traço continua `wall`.
-    const foiObjeto = paredes !== semObjetos && findTokenPath(from, to, semObjetos, map.grid) !== null
+    const foiObjeto = paredes !== semObjetos && caminho(to, semObjetos) !== null
     if (!foiObjeto) return { ok: false, reason: 'wall' }
     // Passaria só com os objetos e os abismos que ele está VENDO (`objetoAVista`, `abismoAVista`)? Então quem barrou
     // foi um que ele não vê: a recusa é a da parede que ele não vê, e não conta que ali há um objeto ou um buraco.
@@ -513,9 +532,9 @@ export function validateTokenMove(
             carimbo: carimboEscondido,
             abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
           })
-    if (oQueEleVe !== paredes && findTokenPath(from, to, oQueEleVe, map.grid) !== null) return { ok: false, reason: 'wall' }
+    if (oQueEleVe !== paredes && caminho(to, oQueEleVe) !== null) return { ok: false, reason: 'wall' }
     // Passaria sem as beiras de abismo? Então quem barrou foi o buraco.
-    if (temAbismo && findTokenPath(from, to, semParedesDeAbismo(oQueEleVe), map.grid) !== null) return { ok: false, reason: 'abismo' }
+    if (temAbismo && caminho(to, semParedesDeAbismo(oQueEleVe)) !== null) return { ok: false, reason: 'abismo' }
     return { ok: false, reason: 'objeto' }
   }
 
@@ -566,12 +585,13 @@ export function validateTokenMove(
 }
 
 /**
- * Por que o traço do token não passou. Nomes separados de `TokenMoveRejection`
+ * Por que o traço do token não passou (`fresta`: ele não encosta em parede nenhuma, e o vão
+ * entre duas é mais estreito que a ficha, `regras/fresta.ts`). Nomes separados de `TokenMoveRejection`
  * de propósito: aquele é o veredito do HOST sobre o pedido de um jogador
  * (posse, trava, fora do mapa); este descreve só o OBSTÁCULO no caminho, que é
  * o que a tela do mestre precisa contar.
  */
-export type BlockedMoveReason = 'wall' | 'door_closed' | 'door_locked' | 'door_secret'
+export type BlockedMoveReason = 'wall' | 'door_closed' | 'door_locked' | 'door_secret' | 'fresta'
 
 export interface BlockedMove {
   reason: BlockedMoveReason
@@ -634,9 +654,9 @@ export function describeBlockedMove(
   if (locked !== undefined) return { reason: 'door_locked', wallId: locked.id, opensPath: false }
 
   const solid = crossing.at(0)
-  // Sem cruzamento e sem trajeto: não acontece hoje (findTokenPath só devolve
-  // null depois que o traço reto cruzou alguma coisa), mas o chamador recebe
-  // "passou" em vez de um wallId inventado se um dia acontecer.
-  if (solid === undefined) return null
-  return { reason: 'wall', wallId: solid.id, opensPath: false }
+  if (solid !== undefined) return { reason: 'wall', wallId: solid.id, opensPath: false }
+  // Sem cruzamento e sem trajeto: quem segurou foi a fresta estreita entre duas paredes. Devolver
+  // `null` aqui diria "passou" a quem moveu a ficha, e ela entraria na sala fechada.
+  const daFresta = paredeDaFresta(from, to, walls, doorSlack)
+  return daFresta === null ? null : { reason: 'fresta', wallId: daFresta.id, opensPath: false }
 }
