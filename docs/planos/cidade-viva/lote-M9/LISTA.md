@@ -30,6 +30,15 @@ ano atual".
 | 10 | Rack de servidor (`rackDeServidor`) | 0,60 x 1,07 m, 1,99 m de altura | 0,8 x 1,1 | fechado, aberto, fileira de três (2,4 x 1,1) | nada parecido |
 | 11 | Painel de monitores (`painelDeMonitores`) | seis telas de 24 polegadas: 1,65 m de largura | 2 x 0,8 | ligado, sem sinal, desligado, com mesa (2 x 1,3) | nada parecido |
 
+## Como ficou (28/12/2026)
+
+- As dez novas entraram em `client/src/lib/mobilia/doMovelDaArteNova/eletronicos.ts` e abriram o grupo **Aparelhos e eletrônicos**.
+- Aparecem também nesse grupo, sem sair do delas: o Celular, a TV com rack e a Mesa com computador.
+- **O Celular foi melhorado, não repetido**: versão Sem trinca, 0,45 x 0,3 casa de fábrica e o Brilho da tela.
+- O telefone e a câmera ficaram maiores do que na vida (0,55 e 0,65 casa), para se reconhecerem no zoom de 100%.
+- O rack não tem ventilador redondo no teto: visto de cima parecia um fogão.
+- Além do Brilho da tela e da Luzinha, a copiadora copiando tem a **Luz do vidro** e o rack, as **Luzinhas**.
+
 ## As luzes (opção liga e desliga, com força)
 
 - **Brilho da tela**: o clarão em volta da tela acesa. A imagem da tela é a versão da peça; o brilho é a chave.

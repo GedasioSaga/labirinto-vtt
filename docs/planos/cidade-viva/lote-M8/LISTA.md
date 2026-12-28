@@ -30,6 +30,17 @@ ano atual".
 | 8 | Carro batido (`carroBatido`) | o sedã de 4,7 m | 3,2 x 1,8 | de frente, de lado, capotado | não vira veículo | nada parecido |
 | 9 | Food truck (`foodTruck`) | caixa de 4,9 x 2,4 m, 3,1 m de altura; janela de 1,8 m | 4 x 2,4 | aberto (toldo e balcão), fechado (4 x 1,8) | 3 | `barraca` é a de feira; este anda |
 
+## Como ficou (28/12/2026)
+
+- As nove entraram em `client/src/lib/mobilia/doMovelDaArteNova/transporte.ts`, no grupo Veículos e transporte, com 24 versões.
+- **Viatura e ambulância saíram do Carro moderno.** Quem já tem uma no mapa continua com ela; no painel só aparece a peça nova.
+- **Oito viram veículo**, com a frente certa e os lugares da lista (dá para mudar). O carro batido não anda.
+- **O giroflex** tem chave e força na ficha da peça e no cartão Veículo. Quem liga é o mestre; a jogadora que dirige vê a luz
+  girar com o carro e não ganha controle. Ao virar objeto de novo a escolha continua.
+- Quem dirige senta no meio do teto, e a ficha tapa a barra: é o clarão no chão, dos dois lados, que mostra a luz ligada.
+- O arquivo do mapa não mudou de formato: a luz usa o campo que o Cassino já tinha.
+- Não entrou: sirene (som) e farol aceso. Ficam para outro item, se o dono quiser.
+
 ## As luzes (opção liga e desliga, com força)
 
 - **Giroflex** na viatura e na ambulância: vermelho e azul na viatura, vermelho e branco na ambulância, em contratempo.

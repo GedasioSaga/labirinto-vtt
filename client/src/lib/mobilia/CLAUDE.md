@@ -40,9 +40,9 @@ Porto e navio), Aventura (Castelo, Cerco e defesa, Base militar, Mar e piratas, 
 - Sumiram "Sala e quarto", "Cidade e vila" e "Descanso e brincadeira". Os ids que ficaram com título novo
   (`ruaEJardim` = Jardim e quintal, `feira`, `esporteELazer`, `necroterioELaboratorio` = Hospital e necrotério,
   `oficina` = Ferraria e mina, `temploEMasmorra` = Templo e ruína) guardam o aberto/fechado do painel.
-- "Loja e mercado" (`lojaEMercado`) e "Aparelhos e eletrônicos" (`eletronicos`) entram em `grupos.ts` com a primeira
-  peça dos lotes M2 e M9 (o lugar está marcado em comentário): grupo vazio não aparece, e o teste de época prende que
-  nenhum grupo declarado fica vazio.
+- "Loja e mercado" (`lojaEMercado`) entra em `grupos.ts` com a primeira peça do lote M2 (o lugar está marcado em
+  comentário): grupo vazio não aparece, e o teste de época prende que nenhum grupo declarado fica vazio. "Aparelhos e
+  eletrônicos" (`eletronicos`) entrou em 28/12/2026, com o lote M9.
 - Quem marca um grupo guarda o id, nunca o título: o atalho da árvore (`PARTE_COM_O_ATALHO_DA_ARVORE` em
   `lib/toolVariants.ts`) é `tituloDoGrupo('ruaEJardim')`.
 - Quem lê o id do grupo fora daqui: `lib/vida/gente/lugar.ts` (`LUGAR_DO_GRUPO`, o voto da roupa do lugar) mapeia
@@ -88,8 +88,11 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
   `texturas/meioTermo/moveis/doIndice/desenhosDaArteNova.ts`. A luz de quem acende mora em `fogoDeCasa.ts` e `lib/luzDoFogo.ts`.
 - `nasceOculta: true` na ficha = a peça nasce com o "Oculto" ligado (`criarMovel` e a troca de Tipo), e a jogadora só a recebe quando o mestre revelar. É a mancha
   de luminol. A cena do crime (28/12/2026) são os 10 ids de antes da delegacia; o número do marcador de prova é a versão dele, de 1 a 20.
-- A DELEGACIA (28/12/2026, `docs/planos/cidade-viva/lote-M1/LISTA.md`): os 12 últimos ids, com as fichas em `delegacia.ts` (`moveis.ts` só as junta). O próximo
+- A DELEGACIA (28/12/2026, `docs/planos/cidade-viva/lote-M1/LISTA.md`): os 12 ids de depois da cena do crime, com as fichas em `delegacia.ts` (`moveis.ts` só as junta). O próximo
   lote faz igual: um arquivo por lote. A cela moderna abre pela tabela de `regras/abreEFecha/`; a mesa de escritório é lugar de trabalhar (`lib/vida/jeitos/moveis.ts`).
+- TRANSPORTE E ELETRÔNICOS (28/12/2026, `docs/planos/cidade-viva/lote-M8/LISTA.md` e `lote-M9/LISTA.md`): fichas em `transporte.ts` e `eletronicos.ts`. O que
+  vira veículo entra em `regras/veiculo/corpo.ts`; onde cada lâmpada fica, em `../luzesDosModernos.ts`. `aposentada: true` numa versão (`../versoes.ts`) = só aparece em quem
+  já a usa: é o caso da viatura e da ambulância do Carro moderno, que viraram peças próprias.
 - `../detector.ts` é o PÓRTICO DETECTOR: ligado é a versão `ligado` da peça, e `Prop.detector` guarda só o que o mestre mudou (tempo aceso, luz, volume; formato
   28 do mapa, `lib/doMapFile/formato28.ts`). Quem passou entre os postes é conta de `regras/detectorDeMetais.ts`; a luz e o apito moram em `lib/detector/` e a
   tela, em `components/detector/DetectorNoMapa.tsx` (no mestre por `doApp/detectorNoEditor.tsx`, na jogadora por `player/main.tsx`). Nada vai pela rede: cada
@@ -172,7 +175,10 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - **O cordão de veludo** (`cordao.ts`, `texturas/moveisDeImagem/planejarCordao.ts`): é um objeto traçado, como os fios. Um
   poste em cada clique, e outro no meio quando o vão passa de 2,2 casas. Não barra a passagem.
 - As mesas de jogar (pôquer, vinte e um, roleta, dados e bacará) estão em `TIPOS_DE_MESA_DE_JOGO`; a mesa do cantador, não.
-- Peça nova com luz: entregar as lâmpadas no `.json` e a versão acesa, sem mexer em código. Testes: `luminosos.test.ts`,
+- **As peças desenhadas por código** (28/12/2026) põem as lâmpadas em `luzesDosModernos.ts`, por versão e na régua do desenho
+  (56 px por casa): `corre: 'alterna'` é o giroflex (1,2 s, todos no mesmo compasso), `'respira'` a luzinha, `'fixa'` a tela.
+  `clarao` é a luz em volta, e `alto` a altura da lâmpada, que sobe com a peça em 3/4. `nome` é o rótulo da chave na ficha.
+- Peça de imagem nova com luz: entregar as lâmpadas no `.json` e a versão acesa, sem mexer em código. Testes: `luminosos.test.ts`,
   `pinturaDoObjeto.test.ts` e `texturas/moveisDeImagem/repetir.test.ts`.
 
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
