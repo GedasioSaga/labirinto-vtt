@@ -17,7 +17,7 @@ import type { ProgressoDoPuzzle } from '../puzzles/tipos'
 import { MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
 import { CASSINO_COM_JOGO } from '../regras/cassino/chave'
 import type { PecaDoCassino } from '../regras/cassino/maquinas'
-import { topoDoObjeto } from '../regras/topoDoObjeto'
+import { topoDoObjeto, type VistaDoMapa } from '../regras/topoDoObjeto'
 import { cassinoDaPeca, ehNomeDaPeca } from '../minigames/cassino/tipos'
 import { ALAVANCA_LUGAR_MAX_LENGTH, CONVITE_DA_CENA_ALAVANCA } from '../minigames/alavanca/tipos'
 import { FALA_DO_CENARIO_BOLHA, MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
@@ -289,13 +289,13 @@ export type ParaQuem = 'mestre' | 'mesa'
 export type TokenDeQuemChama = Pick<Token, 'id' | 'name' | 'publicName'>
 
 /** O mapa como o pino derivado o lê: os bonecos são opcionais (sem eles, vale o nome gravado no convite). */
-type MapaDosDesafios = Pick<MapData, 'desafios' | 'props' | 'vistaDosMoveis'> & { tokens?: readonly TokenDeQuemChama[] }
+type MapaDosDesafios = Pick<MapData, 'desafios' | 'props' | 'vistaDosMoveis' | 'estiloVisual'> & { tokens?: readonly TokenDeQuemChama[] }
 
 /** O que o selo preso a um objeto leva dele: quem é, e onde o desenho acaba em cima (o selo não o tapa). */
-function noObjeto(lugar: LugarDoDesafio, props: readonly Prop[], vistaDosMoveis: MapData['vistaDosMoveis']): Pick<Pin, 'objetoId' | 'topoDoObjeto'> {
+function noObjeto(lugar: LugarDoDesafio, props: readonly Prop[], { vistaDosMoveis, estiloVisual }: VistaDoMapa): Pick<Pin, 'objetoId' | 'topoDoObjeto'> {
   if (lugar.tipo !== 'objeto') return {}
   const prop = props.find((p) => p.id === lugar.propId)
-  return prop === undefined ? {} : { objetoId: prop.id, topoDoObjeto: topoDoObjeto(prop, { props, vistaDosMoveis }) }
+  return prop === undefined ? {} : { objetoId: prop.id, topoDoObjeto: topoDoObjeto(prop, { props, vistaDosMoveis, estiloVisual }) }
 }
 
 /**
@@ -335,14 +335,14 @@ function minigameComQuemDeAgora(desafio: Desafio, tokens: readonly TokenDeQuemCh
  * só de perto, marco, segredo, camada...); desafio novo, com o mínimo de um
  * pino sem texto. `null` = o desafio não tem lugar no mapa. `tokens`: os
  * bonecos da cena, para o convite ler quem chama agora (`minigameComQuemDeAgora`).
- * `vistaDosMoveis`: a do mapa, para o selo ficar acima do móvel em 3/4.
+ * `vista`: o mapa, para o selo ficar acima do móvel como ele se desenha (em 3/4 ou de cima).
  */
 export function pinoDoDesafio(
   desafio: Desafio,
   props: readonly Prop[],
   paraQuem: ParaQuem,
   tokens: readonly TokenDeQuemChama[] = [],
-  vistaDosMoveis?: MapData['vistaDosMoveis'],
+  vista: VistaDoMapa = {},
 ): Pin | null {
   // Sem o pino derivado não há selo no mapa, cartão, convite nem pedido que o host aceite.
   if (desafio.minigame.jogo === 'cassino' && !CASSINO_COM_JOGO) return null
@@ -366,7 +366,7 @@ export function pinoDoDesafio(
     // O tamanho do selo é o do pino derivado: o desenho, o toque e o recorte do jogador já o leem (`Pin.escala`).
     escala: tamanho === 1 ? undefined : tamanho,
     anguloDoSelo: angulo === 0 ? undefined : angulo,
-    ...noObjeto(desafio.lugar, props, vistaDosMoveis),
+    ...noObjeto(desafio.lugar, props, vista),
   }
   if (paraQuem === 'mestre') pino.nome = desafio.nome
   return pino
@@ -425,12 +425,12 @@ export function pinosDosDesafios(map: MapaDosDesafios, paraQuem: ParaQuem, objet
   const pinos: Pin[] = []
   const chega = (lugar: LugarDoDesafio) => objetoChega === undefined || lugar.tipo !== 'objeto' || objetoChega(lugar.propId)
   for (const desafio of desafiosDo(map)) {
-    const pino = chega(desafio.lugar) ? pinoDoDesafio(desafio, map.props, paraQuem, map.tokens, map.vistaDosMoveis) : null
+    const pino = chega(desafio.lugar) ? pinoDoDesafio(desafio, map.props, paraQuem, map.tokens, map) : null
     if (pino !== null) pinos.push(pino)
     // A cooperação: um selo por ponto, cada um com a régua dele (o objeto que não chega também esconde o selo).
     for (let ponto = 1; ponto < pontosDoDesafio(desafio); ponto++) {
       if (!chega(outroLugarDoDesafio(desafio, ponto).lugar)) continue
-      const outro = pinoDoOutroPonto(desafio, ponto, map.props, paraQuem, map.vistaDosMoveis)
+      const outro = pinoDoOutroPonto(desafio, ponto, map.props, paraQuem, map)
       if (outro !== null) pinos.push(outro)
     }
   }
@@ -446,7 +446,7 @@ export function pinosDosDesafios(map: MapaDosDesafios, paraQuem: ParaQuem, objet
 export function pinoDeMinigameDoMapa(map: MapaDosDesafios & Pick<MapData, 'pins'>, id: string): Pin | undefined {
   const { desafioId, ponto } = seloDoPonto(id)
   const desafio = desafiosDo(map).find((d) => d.id === desafioId)
-  if (desafio !== undefined) return (ponto === 0 ? pinoDoDesafio(desafio, map.props, 'mesa', map.tokens, map.vistaDosMoveis) : pinoDoOutroPonto(desafio, ponto, map.props, 'mesa', map.vistaDosMoveis)) ?? undefined
+  if (desafio !== undefined) return (ponto === 0 ? pinoDoDesafio(desafio, map.props, 'mesa', map.tokens, map) : pinoDoOutroPonto(desafio, ponto, map.props, 'mesa', map)) ?? undefined
   return map.pins.find((pin) => pin.id === id && pin.kind === 'minigame')
 }
 
@@ -484,7 +484,7 @@ export function outroLugarDoDesafio(desafio: Pick<Desafio, 'outrosLugares'>, pon
  * Entrar por ele é estar NAQUELE ponto (o host confere o alcance por este
  * pino). `null` = não marcado, objeto apagado, ou o puzzle não tem esse ponto.
  */
-export function pinoDoOutroPonto(desafio: Desafio, ponto: number, props: readonly Prop[], paraQuem: ParaQuem, vistaDosMoveis?: MapData['vistaDosMoveis']): Pin | null {
+export function pinoDoOutroPonto(desafio: Desafio, ponto: number, props: readonly Prop[], paraQuem: ParaQuem, vista: VistaDoMapa = {}): Pin | null {
   if (!Number.isInteger(ponto) || ponto < 1 || ponto >= pontosDoDesafio(desafio)) return null
   const outro = outroLugarDoDesafio(desafio, ponto)
   const centro = pontoDoDesafio(outro, props)
@@ -499,7 +499,7 @@ export function pinoDoOutroPonto(desafio: Desafio, ponto: number, props: readonl
     description: '',
     image: null,
     minigame: desafio.minigame,
-    ...noObjeto(outro.lugar, props, vistaDosMoveis),
+    ...noObjeto(outro.lugar, props, vista),
   }
   if (tamanho !== 1) pino.escala = tamanho
   if (paraQuem === 'mestre') pino.nome = `${desafio.nome} · ponto ${ponto + 1}`
@@ -530,7 +530,7 @@ export function faltaNosOutrosPontos(desafio: Desafio, props: readonly Prop[]): 
 export function pinoDoConvite(map: MapaDosDesafios & Pick<MapData, 'pins'>, id: string): Pin | undefined {
   const desafio = desafiosDo(map).find((d) => d.id === id)
   if (desafio === undefined) return map.pins.find((pin) => pin.id === id && pin.kind === 'minigame')
-  return pinoDoDesafio(desafio, map.props, 'mesa', map.tokens) ?? pinoDoDesafio({ ...desafio, lugar: { tipo: 'ponto', x: 0, y: 0 } }, map.props, 'mesa', map.tokens) ?? undefined
+  return pinoDoDesafio(desafio, map.props, 'mesa', map.tokens, map) ?? pinoDoDesafio({ ...desafio, lugar: { tipo: 'ponto', x: 0, y: 0 } }, map.props, 'mesa', map.tokens) ?? undefined
 }
 
 /** `pinoDoConvite` na primeira cena que tem o desafio (os convites do mestre valem para qualquer cena aberta). */
