@@ -84,8 +84,8 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     if (desenho === null) return
     if (trens === undefined) {
       desenho.mostrar([], casa, dt, prefersReducedMotion())
-      tunel.passo(null, casa, dt, emVolta.tamparAsCopas)
-      if (!desenho.temFumaca() && !tunel.mudando()) soltar()
+      sairDoTunel()
+      if (!desenho.temFumaca()) soltar()
       return
     }
     const quadros = trens.quadros()
@@ -117,10 +117,13 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     desenho.mostrar(vagoes, casa, dt, prefersReducedMotion())
     const andando = b.t > hora || (ultimo.vagoes.size > 0 && hora - ultimo.t < SEM_NOVIDADE_MS)
     if (andando) levarQuemVai(b.gente, poses)
-    const meuVagao = b.tunel ? b.gente.find((p) => minhas.has(p.tokenId))?.n : undefined
-    tunel.passo((meuVagao === undefined ? undefined : poses.get(meuVagao)) ?? null, casa, dt, emVolta.tamparAsCopas)
+    // A visão muda quando o mestre manda, um instante antes do que esta tela mostra do trem: na saída vale o quadro mais novo.
+    const meuVagao = b.tunel && ultimo.tunel ? b.gente.find((p) => minhas.has(p.tokenId))?.n : undefined
+    const vagaoNoTunel = meuVagao === undefined ? undefined : poses.get(meuVagao)
+    if (vagaoNoTunel === undefined) sairDoTunel()
+    else emVolta.tamparAsCopas(tunel.mostrar(vagaoNoTunel, casa, dt))
     el.dataset.vagoes = String(desenho.quantos())
-    if (!andando && !desenho.temFumaca() && !tunel.mudando()) dormir()
+    if (!andando && !desenho.temFumaca() && !tunel.surgindo()) dormir()
   }
 
   /** A ficha chega ao mapa mais devagar que o trem: a cada quadro ela vai para o lugar dela no vagão. */
@@ -139,12 +142,16 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     fichaAntes = minha
   }
 
+  function sairDoTunel(): void {
+    tunel.soltar()
+    emVolta.tamparAsCopas(0)
+  }
+
   function soltar(): void {
     dormir()
     desenho?.destruir()
     desenho = null
-    tunel.soltar()
-    emVolta.tamparAsCopas(0)
+    sairDoTunel()
     andados = new Map()
     if (!chao.camada.destroyed) chao.camada.visible = false
     if (!ar.camada.destroyed) ar.camada.visible = false
