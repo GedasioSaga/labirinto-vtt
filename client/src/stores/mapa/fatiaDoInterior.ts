@@ -11,6 +11,7 @@
  */
 import { pisoDe } from '../../lib/pisos'
 import { mobiliarSala, type PedidoDoInterior, type ResultadoDoInterior } from '../../regras/interior/aplicar'
+import { mobiliarComodoAchado, type PedidoDoComodo } from '../../regras/interior/mobiliarComodoAchado'
 import type { PadraoDaZona } from '../../types/mapa/epoca'
 import type { ListasDeFora } from '../../regras/interior/citados'
 import { aplicarEstado, voltarAoArrumado, type PedidoDoEstado } from '../../regras/interior/estado/indice'
@@ -52,6 +53,11 @@ export interface AcoesDoInterior {
   mobiliarSala: (pedido: PedidoDoInterior, chave: string) => ResultadoDaEscolha | null
   /** "Mobiliar a casa" e "Mobiliar todos os pisos": um cômodo por pedido, todos num passo só do Ctrl+Z. */
   mobiliarComodos: (pedidos: readonly PedidoDoInterior[], chave: string) => ResultadoDaEscolha[] | null
+  /**
+   * MOBILIAR OS CÔMODOS QUE A CASA JÁ TEM (27/12/2026): os cômodos achados entre as paredes do dono, um pedido cada, num
+   * passo só do Ctrl+Z. As regiões do mapa não mudam. A mesma `chave` emenda no mesmo passo. `null` = a camada Objetos recusou.
+   */
+  mobiliarComodosAchados: (pedidos: readonly PedidoDoComodo[], chave: string) => ResultadoDaEscolha[] | null
   /**
    * PLANTA DA CASA: põe a planta escolhida (paredes, portas, móveis e a marca da sala), tirando antes a planta de antes
    * (todas as paredes marcadas e os móveis marcados soltos). `chave` = `planta:<sala>:<n>`, uma por planta: cada planta
@@ -164,6 +170,23 @@ export function criarFatiaDoInterior(ctx: ContextoDaStore) {
       // Cada cômodo é um `withHistory` com a mesma chave: o primeiro abre o passo, os outros emendam nele, cada um
       // com o piso da sua sala (um `withHistory` só poria todos os móveis num piso).
       const resultados = avisandoDoSegredo(() => pedidos.map((pedido) => umComodo(pedido, chave)))
+      limparSelecao()
+      return resultados
+    },
+    mobiliarComodosAchados: (pedidos: readonly PedidoDoComodo[], chave: string) => {
+      if (camadaRecusa([CAMADA_DO_MOVEL])) return null
+      const antes = ctx.get().map
+      let mapa = antes
+      const resultados = avisandoDoSegredo(() => {
+        const cada = pedidos.map((pedido) => {
+          const resultado = mobiliarComodoAchado(mapa, comOQueJaViram(pedido), novoId)
+          mapa = resultado.map
+          return semMapa(resultado)
+        })
+        // A casa é de um piso só: todos os móveis nascem nele, num `withHistory` só.
+        if (mapa !== antes) ctx.withHistory(() => mapa, chave, cada[0]?.piso)
+        return cada
+      })
       limparSelecao()
       return resultados
     },
