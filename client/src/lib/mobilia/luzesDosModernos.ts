@@ -29,8 +29,12 @@ const DO_AVISO = '#ffd29a'
 const VERDE = '#92f0a0'
 const AMBAR = '#ffc470'
 
-/** O clarão que o giroflex joga no chão, de cada lado. */
-const NO_CHAO = 0.24
+/**
+ * O clarão que o giroflex joga no chão, na beira do carro. Quem dirige senta no meio do teto, e a ficha tapa a barra: é por ele que
+ * se vê a luz ligada.
+ */
+const NO_CHAO = { claro: 0.46, clarao: 1.15 } as const
+const RAIO_NO_CHAO = 52
 /** Quanto a tela clareia em volta dela. */
 const EM_VOLTA_DA_TELA = 0.5
 
@@ -43,7 +47,7 @@ function daViatura(x: number, alto: number): LampadasDoObjeto {
     pontos: [
       lampada(x, -19, 3.6, alto), lampada(x, 19, 3.6, alto, { cor: AZUL }),
       lampada(x, -11, 3.6, alto), lampada(x, 11, 3.6, alto, { cor: AZUL }),
-      lampada(x, -30, 46, 0, { claro: NO_CHAO, clarao: 1 }), lampada(x, 30, 46, 0, { cor: AZUL, claro: NO_CHAO, clarao: 1 }),
+      lampada(x, -43, RAIO_NO_CHAO, 0, NO_CHAO), lampada(x, 43, RAIO_NO_CHAO, 0, { ...NO_CHAO, cor: AZUL }),
     ],
   }
 }
@@ -60,7 +64,8 @@ function daAmbulancia(dx: number): LampadasDoObjeto {
       lampada(barra, 24, 3.8, 85), lampada(barra, 3.4, 3.4, 85, { cor: CLARO }),
       lampada(barra, -15, 3.8, 85), lampada(atras, -27, 3.2, 84),
       lampada(barra, 15, 3.8, 85), lampada(atras, 27, 3.2, 84),
-      lampada(barra, 0, 56, 0, { claro: NO_CHAO, clarao: 1 }), lampada(barra + 16, 0, 44, 0, { cor: CLARO, claro: NO_CHAO, clarao: 1 }),
+      lampada(barra, -45, RAIO_NO_CHAO, 0, NO_CHAO), lampada(barra, -45, RAIO_NO_CHAO, 0, { ...NO_CHAO, cor: CLARO }),
+      lampada(barra, 45, RAIO_NO_CHAO, 0, NO_CHAO), lampada(barra, 45, RAIO_NO_CHAO, 0, { ...NO_CHAO, cor: CLARO }),
     ],
   }
 }
@@ -98,7 +103,7 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
       corre: 'alterna',
       pontos: [
         lampada(-9.3, -15.3, 4, 60), lampada(-9.3, -15.3, 4, 60, { cor: AZUL }),
-        lampada(-9.3, -24, 40, 0, { claro: NO_CHAO, clarao: 1 }), lampada(-9.3, -24, 40, 0, { cor: AZUL, claro: NO_CHAO, clarao: 1 }),
+        lampada(-9.3, -43, RAIO_NO_CHAO, 0, NO_CHAO), lampada(-9.3, -43, RAIO_NO_CHAO, 0, { ...NO_CHAO, cor: AZUL }),
       ],
     },
   },

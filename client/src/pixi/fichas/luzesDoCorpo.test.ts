@@ -26,13 +26,14 @@ function naMesa() {
   let vista: CorpoNaTela | null = null
   return {
     passos, wrapper,
-    por(token: Token): CorpoNaTela | null {
-      vista = sincronizarCorpo(vista, token, G, anel, { escala: 1, resolucao: 1, movimento: movimento as never }, { giros: createTokenTurns(), now: 0, animar: false }) // as: só o add e o remove do relógio são usados
+    por(token: Token, vistaDosMoveis?: 'tres-quartos'): CorpoNaTela | null {
+      vista = sincronizarCorpo(vista, token, G, anel, { escala: 1, resolucao: 1, vistaDosMoveis, movimento: movimento as never }, { giros: createTokenTurns(), now: 0, animar: false }) // as: só o add e o remove do relógio são usados
       return vista
     },
     quadro(ms: number): void { agora = ms; for (const passo of [...passos]) passo() },
     pedirMenosMovimento(): void { menosMovimento = true },
     luz: () => wrapper.children.find((no) => no.label === 'luzes-do-corpo'),
+    lugares: () => wrapper.children.find((no) => no.label === 'luzes-do-corpo')?.children[0]?.children[0]?.children.slice(0, 2).map((l) => [Math.round(l.x), Math.round(l.y)]) ?? [],
     claros: () => wrapper.children.find((no) => no.label === 'luzes-do-corpo')?.children[0]?.children[0]?.children.map((l) => l.alpha) ?? [],
   }
 }
@@ -51,6 +52,14 @@ it('o giroflex vira com o carro no meio da curva, fica entre a arte e o anel, e 
   mesa.por(viatura({ forca: 0.4 }))
   expect(mesa.passos.size).toBe(1)
   expect(mesa.luz()?.children[0]?.children[0]?.alpha).toBe(0.4)
+})
+
+it('em 3/4 a barra acompanha a arte em qualquer ângulo: ela é pintada no quarto de volta mais perto, e a lâmpada sobe nele', () => {
+  const mesa = naMesa()
+  const em = (rotation: number): number[][] => { mesa.por({ ...viatura(), rotation }, 'tres-quartos'); return mesa.lugares() }
+  const [reto, torto, outroQuarto] = [em(180), em(139), em(90)]
+  expect(torto).toEqual(reto)
+  expect(outroQuarto).not.toEqual(reto)
 })
 
 it('anda no relógio, para acesa com menos movimento e larga o relógio quando a ficha sai da tela ou volta ao disco', () => {

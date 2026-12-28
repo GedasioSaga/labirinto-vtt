@@ -6,6 +6,7 @@ import { pegadaDeFabrica } from '../lib/doMobilia/tamanhoDaVersao'
 import { lampadasDoTipo, luminosoEmVigor, versaoAcesa, type LampadasDoObjeto } from '../lib/mobilia/luminosos'
 import { ehMovelDasSalas } from '../lib/mobilia/doMovelDeImagem/todos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
+import { giroDaImagem } from './moveis/chaveDoMovel'
 
 /**
  * AS LUZES QUE ANDAM E O LETREIRO (26/12/2026, o Cassino; `lib/mobilia/luminosos.ts`). O móvel é a imagem parada de
@@ -225,10 +226,13 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     luz.no.addChild(luz.letra)
   }
 
-  /** `sobe` = a peça está em 3/4: a lâmpada vai para o alto dela, para cima na TELA em qualquer giro (`graus`) da peça. */
-  function posicionar(luz: LuzNoPalco, graus: number, sobe: boolean): void {
+  /**
+   * `sobe` = a peça está em 3/4: a lâmpada vai para o alto dela. A arte é pintada no quarto de volta mais perto (`pintado`, em
+   * graus), com o alto para cima na tela, e gira inteira pelo resto: a lâmpada faz igual.
+   */
+  function posicionar(luz: LuzNoPalco, pintado: number, sobe: boolean): void {
     const { escalaX, escalaY, lampadas, letra } = luz
-    const { sin, cos } = rotationTrig(graus)
+    const { sin, cos } = rotationTrig(pintado)
     const casa = Math.min(escalaX, escalaY)
     luz.sprites.forEach((sprite, i) => {
       if (lampadas === null) return
@@ -285,7 +289,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
       // A bolinha da roleta é uma coisa, não uma luz: a força é só das lâmpadas.
       luz.luzes.alpha = lampadas?.corre === 'bola' ? 1 : forca
-      posicionar(luz, prop.rotation ?? 0, sobe)
+      posicionar(luz, giroDaImagem(prop), sobe)
       luz.desenhado = -1
       luz.presa = presa
       acender(luz, tempoMs, parada)
