@@ -75,7 +75,7 @@ interface EstadoDosQuadros {
   mudarCampanha: (id: string, campanhaId: string | null) => Promise<string | null>
 }
 
-const TRAVADO = 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
+export const TRAVADO = 'O Prelúdio está gravando uma importação ou uma cópia restaurada. Tente de novo quando terminar.'
 
 /**
  * Muda o arquivo de um quadro fechado (a lista): lê o de agora (a gravação
@@ -122,7 +122,7 @@ export function nomesDaMoldura(lista: ListaDosQuadros, { quadroId, molduraId, mo
 
 const ORDEM = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
 
-function motivo(erro: unknown): string {
+export function motivo(erro: unknown): string {
   return erro instanceof Error ? erro.message : String(erro)
 }
 
@@ -381,12 +381,28 @@ export function chaveDaGravacaoDoQuadro(id: string): string {
  */
 const naoGravados = new Map<string, Quadro>()
 
-/** Grava o quadro e avisa a outra janela; até o disco aceitar, quem relê vê este (`lerQuadroAtual`). */
-export async function gravarQuadroAtual(id: string, quadro: Quadro): Promise<void> {
+/**
+ * Grava o quadro e avisa a outra janela; até o disco aceitar, quem relê vê este (`lerQuadroAtual`). `antes` é o que
+ * precisa dar certo para ele poder ir por cima do que está no disco: se lançar, vale como o disco ter recusado.
+ */
+export async function gravarQuadroAtual(id: string, quadro: Quadro, antes?: () => Promise<void>): Promise<void> {
   naoGravados.set(id, quadro)
+  await antes?.()
   await gravarQuadro(id, quadro)
   avisarMudanca({ o: 'quadro', id })
   if (naoGravados.get(id) === quadro) naoGravados.delete(id)
+}
+
+/** Os quadros que a outra janela gravou depois que esta os leu: quem for gravar por cima guarda o dela antes (`voltarOQuadro.ts`). */
+const gravadosLaFora = new Set<string>()
+
+export function marcarQuadroDeFora(id: string): void {
+  gravadosLaFora.add(id)
+}
+
+/** Tira a marca e diz se havia. */
+export function tirarMarcaDeFora(id: string): boolean {
+  return gravadosLaFora.delete(id)
 }
 
 /** O que o disco recusou (`naoGravado`) ou o que o disco tem. */

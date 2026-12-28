@@ -180,7 +180,7 @@ beforeAll(async () => {
     // A linha do tempo é só do mestre: nem o segredo dela, nem o nome de uma era, têm por onde sair.
     tempo: { tempo: { formato: 1, eras: [{ id: 'era-isca', nome: 'ISCA-ERA', campanhaId: 'camp' }], faixas: [], eventos: [{ id: 'ev-isca', titulo: 'ISCA-EVENTO', quando: { era: 'era-isca', ano: 1524 }, verbetes: ['vb-praca'], resumo: 'ISCA-RESUMO', segredo: true, campanhaId: 'camp' }] }, soLeitura: null },
     // O quadro da sessão do mapa aberto também é só do mestre: a moldura em que ele nasceu, e o que está escrito nela.
-    mapasDasMolduras: [{ chave: 'm', quadroId: 'q-isca', molduraId: 'shape:m', moldura: 'ISCA-MOLDURA', itens: ocultos.map((um) => um.id) }],
+    mapasDasMolduras: [{ chave: 'm', quadroId: 'q-isca', molduraId: 'shape:m', moldura: 'ISCA-MOLDURA', sceneId: 'ISCA-CENA', itens: ocultos.map((um) => um.id) }],
     relerDoDisco: async () => undefined,
   } as never) // idem: o Prelúdio já lido
   const leitura = {
