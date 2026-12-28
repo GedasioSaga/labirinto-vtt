@@ -24,7 +24,7 @@ export const SO_COM_A_FERRAMENTA_SALA = 'Trocar a planta: só na casa feita com 
 /** "Cômodo 2 · 4 x 3", com o nome da Sala quando ela tem. */
 export const tituloDoComodo = (numero: number, nome: string, colunas: number, linhas: number): string => `Cômodo ${numero}${nome === '' ? '' : ` · ${nome}`} · ${colunas} x ${linhas}`
 export const rotuloDoModelo = (numero: number): string => `Modelo do cômodo ${numero}`
-export const DEIXAR_COMO_ESTA = 'Deixar como está'
+export const DEIXAR_ASSIM = 'Deixar assim'
 export const MOBILIAR = 'Mobiliar'
 export const OUTRA_VERSAO = 'Outra versão'
 /** O nome acessível dos botões da linha: sem ele, o leitor de tela ouve "Mobiliar" quatro vezes. */

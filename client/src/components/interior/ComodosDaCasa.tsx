@@ -204,7 +204,7 @@ function Linha({ linha, modelos, epoca, rodando, onAcender, onEscolher, onMobili
             {nomeDoModelo(m, epoca)}
           </option>
         ))}
-        <option value="">{C.DEIXAR_COMO_ESTA}</option>
+        <option value="">{C.DEIXAR_ASSIM}</option>
       </select>
       <button type="button" className="lb-btn" disabled={modelo === null} aria-busy={rodando} aria-label={C.doComodo(botao, numero)} onClick={onMobiliar}>
         {botao}
