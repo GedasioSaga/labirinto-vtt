@@ -70,7 +70,7 @@ import { sincronizarChaoDaBatalha, syncAnelDaVez, syncJudge } from './batalhaNaC
 import { startOwnerPulse, setCameraFromApp } from './cameraDaCena'
 import { gradeNoMapaInteiro, gridMaskChanged, contextoDoPiso, esquecerChavesDoEstilo, redrawFloor, redrawNomesDosLugares } from './chaoNaCena'
 import { redrawEscuroDeDentro } from './escuroDeDentroNaCena'
-import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
+import { brilhoDoLembrado, corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
 import { redrawNomesNoGas } from './gasNaCena'
 import { recortarPorCima } from './porCimaDoTunel'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
@@ -371,7 +371,8 @@ export function criarRedesenho(
     // Ficha alheia que saiu do pacote vira contorno; a que voltou apaga o dela; cena nova zera. Antes dos nomes das
     // Salas, que desviam dos contornos também.
     const wallNow = Date.now()
-    scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow, latestRef.current.semMarca)
+    // Na vista do piso de baixo, não: a ficha que ela viu de cima some, sem marca de "visto por último".
+    if (latestRef.current.vistaDeBaixo === undefined) scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow, latestRef.current.semMarca)
     scene.obstaculosDosNomes = roomLabelObstacles(currentMap, scene.lastSeenMemory.ghosts.values())
     naCamada('roomNames', () => scene.roomNamesRenderer.draw(
       scene.roomNames,
@@ -407,7 +408,7 @@ export function criarRedesenho(
       leve: modoLeve,
     }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
-    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, currentSettings.exploredBrightness, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro))
+    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoDoLembrado(scene, currentSettings.exploredBrightness, latestRef.current.vistaDeBaixo !== undefined), corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo))
     naCamada('escuroDeDentro', () => redrawEscuroDeDentro(scene, currentMap, currentVision, currentExplored, { regions, drawings }, latestRef.current.fundoNoEscuro))
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))

@@ -45,7 +45,7 @@ import { ehConstrucao } from './mobilia/construcoes'
 import { comParedesDaImagem } from './importarMapa/paredesDaImagem'
 import { raioPelaFichaDeVerdade, type VisionRadius } from './nevoa/raio'
 export { comCegueira, type MarcaDaCegueira, raioDaNoite, type RaioDaNoite, raioDoPeriodo, type RaioDoPeriodo, type VisionRadius } from './nevoa/raio'
-import type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
+import type { CompanionMarks, FloorMemoryView, GroupViewer, LembrancaDeOutroPiso, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 export type { CompanionMarks, FloorMemoryView, GroupViewer, OlharDaVisao, OlharDeCima, PinAudiences, PlanMemory, PlayerEye, PlayerMapView, PlayerOnlyView, RoofPeek, SalaSecreta, SecretReveals, SoDoJogadorNoOutroPiso, VistaDeOutroPiso } from './nevoa/tiposDaVista'
 import { boxRings, inAnyRing, inRoomStrictly } from './nevoa/caixas'
 export { activeConcealRings, giftableRoomsOf, playerHiddenRings, salasSecretasPara, type QuemVe, zonaAbertaA } from './nevoa/salaSecreta'
@@ -739,9 +739,9 @@ const NINGUEM_VIGIADO: ReadonlySet<string> = new Set()
  * OUTRO piso (o jogador em cima da muralha olhando o reino; o de baixo olhando
  * a muralha). UMA regra de névoa só, como `espiadaPeloPino`: o recorte de
  * sempre, com um olho de mentira no ponto de cada ficha, no piso olhado, e a
- * regra de olhar de `olhar` (`recorteDoGrupo` com `deCima`). Sem memória:
- * nada explorado nem porta lembrada entra, e nada daqui volta para a memória
- * de ninguém. Os olhos de mentira não saem. Mapa-múndi ou sem olho: `null`.
+ * regra de olhar de `olhar` (`recorteDoGrupo` com `deCima`). `lembranca`: o que ele
+ * já olhou DAQUI, e só isso; ausente (o olhar para cima), só o que vê agora.
+ * Os olhos de mentira não saem. Mapa-múndi ou sem olho: `null`.
  */
 export function vistaDeOutroPiso(
   mapaInteiro: MapData,
@@ -752,6 +752,7 @@ export function vistaDeOutroPiso(
   only: SoDoJogadorNoOutroPiso = {},
   /** O recorte inteiro desse olhar, para o host cortar por ele o que anda sem snapshot (o trem). Não sai pela rede. */
   aoRecortar?: (inteiro: PlayerMapView) => void,
+  lembranca?: LembrancaDeOutroPiso,
 ): VistaDeOutroPiso | null {
   if (olhos.length === 0 || isWorldMap(mapaInteiro)) return null
   const deVerdade = new Map<string, string>()
@@ -773,7 +774,8 @@ export function vistaDeOutroPiso(
   // Os olhos são de mentira: sem tirar as dele, a outra ficha do próprio jogador viraria vulto de colega.
   const asDele = new Set(doJogador.playerId === undefined ? [] : (ownership?.[doJogador.playerId] ?? []))
   const deColegas = new Set([...allPlayerTokens(ownership ?? {})].filter((id) => !asDele.has(id)))
-  const view = recorteDoGrupo(comOlhos, viewers, undefined, undefined, NINGUEM_VIGIADO, { ...doJogador, ...marcas }, false, olhar, deColegas)
+  const lembrado: Pick<PlayerOnlyView, 'remembered' | 'seenRooms'> = lembranca === undefined ? {} : { remembered: lembranca.planta, seenRooms: lembranca.comodos }
+  const view = recorteDoGrupo(comOlhos, viewers, lembranca?.explorado, lembranca?.portas, NINGUEM_VIGIADO, { ...doJogador, ...marcas, ...lembrado }, false, olhar, deColegas)
   aoRecortar?.(view)
   return { map: { ...view.map, tokens: view.map.tokens.filter((t) => !deVerdade.has(t.id)) }, vision: view.vision, concealed: view.concealed }
 }
