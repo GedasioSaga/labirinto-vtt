@@ -1,5 +1,5 @@
 /** Fatia da store do mapa: o que ficou FORA DO MAPA (E08) volta para dentro da borda, num Ctrl+Z só. */
-import type { SelectionSet } from '../../lib/selectionModel'
+import type { ItemDeFora } from '../../lib/foraDoMapa/semSelecao'
 import { useToastStore } from '../toastStore'
 import type { ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
@@ -7,7 +7,7 @@ import { trazerNoMapa } from './trazerNoMapa'
 
 export interface AcoesDoForaDoMapa {
   /** As peças de fora voltam para dentro, com o arranjo entre elas. Devolve o que andou (vazio: nada, e nenhum passo no Ctrl+Z). */
-  trazerParaDentro: (itens: SelectionSet) => SelectionSet
+  trazerParaDentro: (itens: readonly ItemDeFora[]) => readonly ItemDeFora[]
 }
 
 /** "2 peças travadas ficaram fora." */

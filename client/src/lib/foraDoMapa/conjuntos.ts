@@ -6,18 +6,17 @@
 import type { Bounds } from '../../pixi/world'
 import type { MapData, Prop } from '../../types/map'
 import { ROTULO_MOBILIA } from '../doMobilia/catalogo'
-import { chaveDoItem } from '../gruposSalvos'
 import { pinSummary } from '../pins'
-import type { SelectionItem } from '../selectionModel'
 import { juntarCaixas } from './caixas'
 import { gruposQueSeTocam } from './encostadas'
 import type { PecaDeFora } from './fora'
+import { chaveDeFora, idDoSelo, type ItemDeFora } from './semSelecao'
 import { contaDasPecas, nomeDoTipo } from './textos'
 
 export interface ConjuntoDeFora {
   /** Estável enquanto o conjunto tiver as mesmas peças: vira a `key` da linha. */
   readonly chave: string
-  readonly itens: readonly SelectionItem[]
+  readonly itens: readonly ItemDeFora[]
   readonly caixa: Bounds
   readonly piso: number
   /** "Cozinha", "Lírio", "Cama" ou, sem nome nenhum, "12 móveis". */
@@ -42,9 +41,9 @@ const nomeDoMovel = ({ playerLabel = '', mobilia }: Prop): string => {
   return mobilia === undefined ? '' : ROTULO_MOBILIA[mobilia]
 }
 
-/** O nome de cada sala, ficha, pino e móvel que ficou fora, numa passada por lista. */
+/** O nome de cada sala, ficha, pino, móvel e selo de jogo que ficou fora, numa passada por lista. */
 function nomesDasPecas(map: MapData, pecas: readonly PecaDeFora[]): ReadonlyMap<string, string> {
-  const fora = new Set(pecas.map((peca) => chaveDoItem(peca.item)))
+  const fora = new Set(pecas.map((peca) => chaveDeFora(peca.item)))
   const nomes = new Map<string, string>()
   const guardar = (chave: string, nome: () => string): void => {
     if (!fora.has(chave)) return
@@ -55,6 +54,8 @@ function nomesDasPecas(map: MapData, pecas: readonly PecaDeFora[]): ReadonlyMap<
   for (const ficha of map.tokens) guardar(`token:${ficha.id}`, () => ficha.name)
   for (const pino of map.pins) guardar(`pin:${pino.id}`, () => pinSummary(pino))
   for (const movel of map.props) guardar(`prop:${movel.id}`, () => nomeDoMovel(movel))
+  // O jogo em vários lugares tem um selo por lugar, com o nome que o pino dele já tem no mapa.
+  for (const desafio of map.desafios ?? []) for (let ponto = 0; ponto <= (desafio.outrosLugares?.length ?? 0); ponto += 1) guardar(`selo:${idDoSelo(desafio.id, ponto)}`, () => (ponto === 0 ? desafio.nome : `${desafio.nome} · ponto ${ponto + 1}`))
   return nomes
 }
 
@@ -87,19 +88,19 @@ function comOQueAsParedesCercam(grupos: readonly PecaDeFora[][]): readonly Grupo
   return [...daCasa].map(([{ caixa }, pecas]) => ({ pecas, caixa }))
 }
 
-/** A peça que dá nome ao conjunto: a sala, senão a ficha, senão o pino, senão o móvel sozinho. */
-function quemDaNome(itens: readonly SelectionItem[], nomes: ReadonlyMap<string, string>): SelectionItem | undefined {
-  const comNome = (tipo: SelectionItem['kind']) => itens.find((item) => item.kind === tipo && nomes.has(chaveDoItem(item)))
-  return comNome('region') ?? comNome('token') ?? comNome('pin') ?? (itens.length === 1 ? comNome('prop') : undefined)
+/** A peça que dá nome ao conjunto: a sala, senão a ficha, senão o pino, senão o selo de jogo, senão o móvel sozinho. */
+function quemDaNome(itens: readonly ItemDeFora[], nomes: ReadonlyMap<string, string>): ItemDeFora | undefined {
+  const comNome = (tipo: ItemDeFora['kind']) => itens.find((item) => item.kind === tipo && nomes.has(chaveDeFora(item)))
+  return comNome('region') ?? comNome('token') ?? comNome('pin') ?? comNome('selo') ?? (itens.length === 1 ? comNome('prop') : undefined)
 }
 
-function descrever(itens: readonly SelectionItem[], nomes: ReadonlyMap<string, string>): Pick<ConjuntoDeFora, 'nome' | 'detalhe'> {
+function descrever(itens: readonly ItemDeFora[], nomes: ReadonlyMap<string, string>): Pick<ConjuntoDeFora, 'nome' | 'detalhe'> {
   const dono = quemDaNome(itens, nomes)
-  const nome = dono === undefined ? undefined : nomes.get(chaveDoItem(dono))
+  const nome = dono === undefined ? undefined : nomes.get(chaveDeFora(dono))
   if (dono === undefined || nome === undefined) return { nome: contaDasPecas(itens.map((item) => item.kind)), detalhe: '' }
   const resto = itens.filter((item) => item !== dono)
   if (resto.length === 0) return { nome, detalhe: nomeDoTipo(dono.kind) }
-  const citados = resto.flatMap((item) => (item.kind === 'token' || item.kind === 'pin' ? (nomes.get(chaveDoItem(item)) ?? []) : []))
+  const citados = resto.flatMap((item) => (item.kind === 'token' || item.kind === 'pin' || item.kind === 'selo' ? (nomes.get(chaveDeFora(item)) ?? []) : []))
   const quem = citados.length === 0 ? '' : ` (${citados.slice(0, NOMES_NO_DETALHE).join(', ')}${citados.length > NOMES_NO_DETALHE ? '…' : ''})`
   return { nome, detalhe: `e mais ${contaDasPecas(resto.map((item) => item.kind))}${quem}` }
 }
@@ -112,7 +113,7 @@ export function conjuntosDeFora(map: MapData, pecas: readonly PecaDeFora[]): rea
     .map(({ pecas: doGrupo, caixa }): ConjuntoDeFora => {
       const itens = doGrupo.map((peca) => peca.item)
       const [{ item, piso }] = doGrupo
-      return { chave: `${piso}:${chaveDoItem(item)}`, itens, caixa, piso, ...descrever(itens, nomes) }
+      return { chave: `${piso}:${chaveDeFora(item)}`, itens, caixa, piso, ...descrever(itens, nomes) }
     })
     .sort((a, b) => a.piso - b.piso || a.caixa.minY - b.caixa.minY || a.caixa.minX - b.caixa.minX)
 }

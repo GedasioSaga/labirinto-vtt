@@ -5,10 +5,13 @@ import { createEmptyMap, setMapSize } from '../lib/mapFactory'
 import { conjuntosDeFora } from '../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../lib/foraDoMapa/fora'
 import { contaDasPecas } from '../lib/foraDoMapa/textos'
+import { MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
+import { bytesDe, gravarBits, porBit, quantasCasas, retangulosDoGas } from '../regras/gas'
 import type { MapData } from '../types/map'
 import { useAdventureStore } from './adventureStore'
 import { trazerNoMapa } from './mapa/trazerNoMapa'
 import { useMapStore } from './mapStore'
+import { irAoConjunto, trazerEMostrar } from './oQueFicouFora'
 import { useToastStore } from './toastStore'
 
 const GRADE = 50
@@ -136,5 +139,52 @@ describe('o que fica fora do mapa', () => {
     expect(conta(daCripta().map)).toBe('')
     expect(daCripta().past.map((m) => m.width)).toEqual([40, 20])
     expect(useMapStore.getState().map).toBe(aberta)
+  })
+
+  it('a poça, o gás, o papel e o selo de jogo também contam, com "Ir até" e "Trazer" num Ctrl+Z só', () => {
+    const [colunas, linhas] = [40, 20]
+    const bits = new Uint8Array(bytesDe(colunas * linhas))
+    for (const [coluna, linha] of [[32, 8], [33, 8], [33, 9]]) porBit(bits, linha * colunas + coluna, true)
+    const porao: MapData = {
+      ...createEmptyMap('porao', 'Porão', colunas, linhas, GRADE),
+      pocas: [
+        { id: 'poca', x: 1625, y: 325, raio: 1, liquido: 'agua' },
+        { id: 'de-dentro', x: 125, y: 125, raio: 1, liquido: 'agua' },
+      ],
+      gas: { casa: GRADE, colunas, linhas, gases: [{ id: 'nevoeiro', cor: '#8fa27a', casas: [{ bits: gravarBits(bits) }] }] },
+      documentos: [{ id: 'bilhete', docId: 'doc', lugar: { tipo: 'ponto', x: 1725, y: 325 }, depois: 'fica' }],
+      desafios: [{ id: 'bolha', nome: 'Emboscada', lugar: { tipo: 'ponto', x: 1675, y: 325 }, outrosLugares: [{ lugar: { tipo: 'ponto', x: 1675, y: 825 } }], minigame: MINIGAME_BOLHA_PADRAO }],
+    }
+    useMapStore.setState({ map: porao, past: [], future: [] })
+    useMapStore.getState().setMapSize(20, 20)
+    const pequeno = useMapStore.getState().map
+    expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual(['Ficou fora do mapa: 1 poça, 1 gás, 1 papel, 2 selos de jogo. Nada foi apagado.'])
+    const conjuntos = conjuntosDeFora(pequeno, pecasDeFora(pequeno).fora)
+    expect(conjuntos.map((c) => [c.nome, c.detalhe])).toEqual([['Emboscada', 'e mais 1 poça, 1 papel'], ['1 gás', ''], ['Emboscada · ponto 2', 'selo de jogo']])
+
+    // "Ir até": a câmera vai, e nada que o editor não sabe escolher entra na seleção.
+    for (const conjunto of conjuntos) irAoConjunto(conjunto)
+    expect(useMapStore.getState().selection).toEqual([])
+    expect(useMapStore.getState().map).toBe(pequeno)
+
+    trazerEMostrar(conjuntos.flatMap((c) => c.itens))
+    const trazido = useMapStore.getState().map
+    expect(conta(trazido)).toBe('')
+    expect(trazido.pocas?.[1]).toBe(porao.pocas?.[1])
+    // O arranjo fica: tudo andou o mesmo tanto, em casas inteiras.
+    const andou = (trazido.pocas?.[0]?.x ?? 0) - 1625
+    expect(andou).toBeLessThan(0)
+    expect(Math.abs(andou) % GRADE).toBe(0)
+    expect(trazido.documentos?.[0]?.lugar).toEqual({ tipo: 'ponto', x: 1725 + andou, y: 325 })
+    expect(trazido.desafios?.[0]).toMatchObject({ lugar: { tipo: 'ponto', x: 1675 + andou, y: 325 }, outrosLugares: [{ lugar: { tipo: 'ponto', x: 1675 + andou, y: 825 } }] })
+    const gas = trazido.gas
+    const [nevoeiro] = gas?.gases ?? []
+    if (gas === undefined || nevoeiro === undefined) throw new Error('o gás devia estar no mapa')
+    expect(quantasCasas(gas, nevoeiro, 0)).toBe(3)
+    expect(retangulosDoGas(gas, nevoeiro, 0)[0]).toMatchObject({ x: 1600 + andou, y: 400 })
+
+    expect(useMapStore.getState().past).toHaveLength(2)
+    useMapStore.getState().undo()
+    expect(useMapStore.getState().map).toEqual(pequeno)
   })
 })

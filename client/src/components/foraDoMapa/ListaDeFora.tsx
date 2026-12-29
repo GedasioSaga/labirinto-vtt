@@ -2,9 +2,9 @@ import { useMemo, useRef, useState, type RefObject } from 'react'
 import { conjuntosDeFora, type ConjuntoDeFora } from '../../lib/foraDoMapa/conjuntos'
 import type { DeForaDoMapa } from '../../lib/foraDoMapa/fora'
 import { passoParaDentro } from '../../lib/foraDoMapa/passo'
+import type { ItemDeFora } from '../../lib/foraDoMapa/semSelecao'
 import { contaDasPecas, MAIOR_QUE_O_MAPA } from '../../lib/foraDoMapa/textos'
 import { nomeDoPiso } from '../../lib/pisos'
-import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
 import './foraDoMapa.css'
 
@@ -15,7 +15,7 @@ export interface AcoesDaListaDeFora {
   /** "Ir até": a câmera do mestre vai ao conjunto, e ele fica escolhido. */
   onIr: (conjunto: ConjuntoDeFora) => void
   /** "Trazer" de uma linha, ou de todas: um Ctrl+Z só. */
-  onTrazer: (itens: SelectionSet) => void
+  onTrazer: (itens: readonly ItemDeFora[]) => void
 }
 
 export interface ListaDeForaProps extends AcoesDaListaDeFora {
@@ -100,7 +100,7 @@ export function ListaDeFora({ mapa, deFora, onIr, onTrazer, focoDeVolta }: Lista
     <div className="lb-de-fora">
       {conjuntos.length > 0 && (
         <>
-          <p className="lb-field__hint">Além da borda: {contaDasPecas(deFora.fora.map((peca) => peca.item.kind))}. Nada foi apagado.</p>
+          <p className="lb-field__hint">Além da borda: {contaDasPecas(deFora.fora.map((peca) => peca.item.kind))}. Nada foi apagado, e os jogadores não recebem o que está aqui.</p>
           {conjuntos.length > 1 && (
             <button type="button" className="lb-btn lb-btn--block" onClick={trazerTodos}>
               Trazer todos
