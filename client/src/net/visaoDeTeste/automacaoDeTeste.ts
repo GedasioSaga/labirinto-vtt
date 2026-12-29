@@ -1,7 +1,7 @@
 import { comValorAtual, type EstadoDoMundo } from '../../lib/estadoDoMundo'
 import type { Cronometro } from '../../regras/cronometro'
 import type { PercebemDoMundo } from '../../regras/mundoQueMuda'
-import type { MapData } from '../../types/map'
+import type { MapData, Token } from '../../types/map'
 import type { HostBridgeDeps } from '../hostBridge'
 import type { HostWorld } from '../hostSession'
 import { criarMotorDaAutomacao, ondeDoToque, type AoRodar, type DonoDoMundo } from '../motorDaAutomacao'
@@ -45,6 +45,8 @@ export interface FontesDaAutomacao {
   somDoAviso?: (id: string) => SomDoAviso | undefined
   /** O que os jogadores percebem da mudança do mundo (Livro › Aventura); ausente = o padrão da ponte. */
   percebem?: () => PercebemDoMundo
+  /** Quem conta como jogador na placa de pressão, além da ficha de quem testa e das marcadas. */
+  ehJogador?: () => (ficha: Token) => boolean
 }
 
 /** Os relógios da automação do teste: todos os da janela, para o fechar parar de uma vez. */
@@ -96,19 +98,17 @@ function mapaNoMundo(mundo: HostWorld, sceneId: string | undefined): MapData | n
   return [mundo.open, ...mundo.background].find((cena) => cena.sceneId === sceneId)?.map ?? null
 }
 
-export function criarAutomacaoDeTeste(ctx: ContextoDaAutomacaoDeTeste): AutomacaoDeTeste {
-  const { camada, mundoBase, fontes, relogios, embrulhar } = ctx
+/** O dono do mundo do teste, o mesmo para a alavanca e para a placa de pressão (`placasDeTeste.ts`): lê o mundo com a camada e grava nela. */
+export function criarDonoDoTeste({ camada, mundoBase, fontes, relogios }: Pick<ContextoDaAutomacaoDeTeste, 'camada' | 'mundoBase' | 'fontes' | 'relogios'>): DonoDoMundo {
   const destino = destinoDaCamada(camada, mundoBase)
-  const estados = () => camada.estadosPorCima(fontes.estados?.() ?? [])
-  const cronometros = () => camada.cronometrosPorCima(fontes.cronometros?.() ?? [])
-  const dono: DonoDoMundo = {
+  return {
     mapaDaCena: (sceneId) => mapaNoMundo(camada.aplicarNoMundo(mundoBase()), sceneId),
     // O teste não tem Ctrl+Z: o "Acionar agora" do mestre não roda aqui, e o toque grava igual.
     gravarMapa: (sceneId, transform) => destino.aplicar(sceneId, transform),
-    estados,
+    estados: () => camada.estadosPorCima(fontes.estados?.() ?? []),
     // O estado vai à camada: vale em toda cena do teste, por baixo das mudanças (o mapa do acionável vem depois, por cima).
     trocarEstado: (estadoId, valor) => camada.registrarEstado(estadoId, valor),
-    cronometros,
+    cronometros: () => camada.cronometrosPorCima(fontes.cronometros?.() ?? []),
     gravarCronometros: (antes, depois) => {
       for (const [i, cronometro] of depois.entries()) if (cronometro !== antes[i]) camada.registrarCronometro(cronometro)
     },
@@ -116,6 +116,12 @@ export function criarAutomacaoDeTeste(ctx: ContextoDaAutomacaoDeTeste): Automaca
     agora: () => Date.now(),
     esperar: relogios.esperar,
   }
+}
+
+export function criarAutomacaoDeTeste(ctx: ContextoDaAutomacaoDeTeste): AutomacaoDeTeste {
+  const { camada, mundoBase, fontes, embrulhar } = ctx
+  const dono = criarDonoDoTeste(ctx)
+  const { estados, cronometros } = dono
   const motor = criarMotorDaAutomacao(dono)
   const donoDoMundoQueMuda: DonoDoMundoQueMuda = {
     mapaDaCena: dono.mapaDaCena,
@@ -126,7 +132,7 @@ export function criarAutomacaoDeTeste(ctx: ContextoDaAutomacaoDeTeste): Automaca
       camada.registrarEstado(estadoId, valor)
       return true
     },
-    gravarMapa: (sceneId, transform) => destino.aplicar(sceneId, transform),
+    gravarMapa: (sceneId, transform) => dono.gravarMapa(sceneId, transform, 'jogador'),
     cenasDaConta: () => {
       const mundo = camada.aplicarNoMundo(mundoBase())
       return [mundo.open, ...mundo.background].map((cena) => ({ nome: cena.name, map: cena.map }))

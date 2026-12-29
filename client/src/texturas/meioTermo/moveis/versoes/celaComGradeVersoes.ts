@@ -15,7 +15,7 @@
  * tampo no alto, as dobradiças em pinos); a folha caída fica rente às lajes. Lugares de material: `grade` e `piso`.
  */
 import type { VersoesDesenhadas } from '.'
-import { montarCelaComGrade } from '../celaComGrade'
+import { montarCelaComGrade, TOM_DA_PORTA } from '../celaComGrade'
 import { G, type ContextoDoMovel, type MontarMovel } from '../contexto'
 import { barra, cadeia, caixa, capsula, dentroDe, elipse, poligono, uniao, type Forma, type Ponto } from '../formas'
 import { contato, SOMBRA_X, SOMBRA_Y, type Cena, type CriarPeca, type MaterialDaPeca, type Peca, type Sombra } from '../motor'
@@ -29,13 +29,12 @@ const MEIO_LADO_DE_PARTIDA = G
 const MARGEM = 5
 const ALTURA_DA_GRADE = 1.15
 const ESPACO_DAS_BARRAS = 0.18
-const RAIO_DA_BARRA = 0.95
-const MEIO_TRILHO = 1.4
+const RAIO_DA_BARRA = 1.7
+const MEIO_TRILHO = 1.9
 const MEIA_PORTA = 0.36
 const FOLGA_DA_PORTA = 1.1
 const DOBRADICAS: readonly number[] = [0.2, 0.74]
-const RAIO_DO_REBITE = 0.72
-const TOM_DO_TRILHO = 0.96
+const RAIO_DO_REBITE = 0.9
 const TOM_DO_POSTE = 1.04
 const TOM_DO_REBITE = 1.3
 const BRILHO_DO_FERRO = 0.32
@@ -111,6 +110,9 @@ function celaSemAPorta(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela, tirarOC
   montarCelaComGrade({ ...c, peca: P }, base)
   if (base.corDoPiso !== undefined) cena.corDoPiso = base.corDoPiso
   cena.partes.push(...base.partes.filter((p) => !tiradas.has(p)))
+  // A soleira escura do vão: sem ela, a cela aberta se lia como fechada de longe.
+  const vao = caixa(-m.porta + m.folga + m.mt, m.Y - 2.6 * m.k, m.porta - m.folga - m.mt, m.Y + 2.6 * m.k, 0.6 * m.k)
+  cena.partes.push(c.peca(vao, SOMBRA_NO_PISO, { tabua: 0, bisel: 0, contorno: 0.2, alfa: 0.82, semente: 14050 }))
   cena.sombras.push(...base.sombras.filter((s) => !sombraDaPorta(s, m, tirarOCadeado)))
 }
 
@@ -163,7 +165,7 @@ function folhaGirada(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela, angulo: n
   const trilho = barra(ax, ay, bx, by, 2 * m.mt)
   cena.sombras.push({ forma: trilho, z: m.altura, ...SOMBRA_DO_TRILHO })
   const [vx, vy] = ponto(comprido / n / 2)
-  L.push(P(comMeioEm(trilho, vx, vy), ferro, { tabua: 0, bisel: m.mt * 0.9, tom: TOM_DO_TRILHO, metal: BRILHO_DO_FERRO, contorno: 0.3, semente: 14040 }))
+  L.push(P(comMeioEm(trilho, vx, vy), ferro, { tabua: 0, bisel: m.mt * 0.9, tom: TOM_DA_PORTA, metal: BRILHO_DO_FERRO, contorno: 0.3, semente: 14040 }))
   const cabecas = [...barras, ...montantes].map(([x, y]) => elipse(x, y, RAIO_DO_REBITE * k, RAIO_DO_REBITE * k)).reduce(uniao)
   L.push(P(comMeioEm(cabecas, vx, vy), ferro, { tabua: 0, bisel: RAIO_DO_REBITE * k, tom: TOM_DO_REBITE, metal: 0.5, contorno: 0.22, semente: 14041 }))
   // As dobradiças: o nó no batente e a folha dela correndo pela porta aberta, cada par num pino da altura dele.
@@ -278,7 +280,7 @@ function folhaCaida(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela): void {
   F.travessas.forEach((f, i) => {
     const t = comprido * f
     const [a, b] = [em(-meia, t), em(meia, t)]
-    L.push(P(barra(a[0], a[1], b[0], b[1], F.travessa * k), ferro, { ...lisa, bisel: 0.9 * k, tom: TOM_DO_TRILHO, semente: 14090 + i }))
+    L.push(P(barra(a[0], a[1], b[0], b[1], F.travessa * k), ferro, { ...lisa, bisel: 0.9 * k, tom: TOM_DA_PORTA, semente: 14090 + i }))
     const cabecas = [-meia + F.montante * 0.5 * k, ...F.barras.map((x) => x * largura), meia - F.montante * 0.5 * k].map((s) => {
       const [x, y] = em(s, t)
       return elipse(x, y, RAIO_DO_REBITE * k, RAIO_DO_REBITE * k)

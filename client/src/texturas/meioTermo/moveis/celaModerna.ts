@@ -25,12 +25,15 @@ const TRILHO_DA_PORTA = 0.912
 /** A porta fechada, em fração da meia largura; aberta, ela anda isto para a esquerda. */
 const PORTA = { de: 0.04, ate: 0.96 } as const
 export const PERCURSO_DA_PORTA = PORTA.ate - PORTA.de
-const MEIA_BARRA = 1.05
+const MEIA_BARRA = 1.6
+/** A porta mais clara que a grade parada: é ela que diz por onde se sai. */
+const TOM_DA_PORTA = 1.2
 /** Uma barra a cada tanto (px): menos que na masmorra, que a cela é de hoje e o desenho sai mais rápido. */
 const PASSO_DAS_BARRAS = 11.5
+const MEIO_TRILHO = 1.8
 
 /** Um lanço de grade de `de` a `ate`: as barras em pé, os montantes das pontas e a travessa do alto. */
-function porGrade(c: ContextoDoMovel, cena: Cena, de: Ponto, ate: Ponto, sem: number, montantes = true): void {
+function porGrade(c: ContextoDoMovel, cena: Cena, de: Ponto, ate: Ponto, sem: number, montantes = true, tom = 1): void {
   const comprido = Math.hypot(ate[0] - de[0], ate[1] - de[1])
   const n = Math.max(2, Math.round(comprido / PASSO_DAS_BARRAS))
   const ponto = (t: number): Ponto => [de[0] + (ate[0] - de[0]) * t, de[1] + (ate[1] - de[1]) * t]
@@ -46,11 +49,11 @@ function porGrade(c: ContextoDoMovel, cena: Cena, de: Ponto, ate: Ponto, sem: nu
   }
   const [x0, y0] = de
   const [x1, y1] = ate
-  const trilho = deitada ? caixa(x0, y0 - 1.5, x1, y1 + 1.5, 0.5) : caixa(x0 - 1.5, y0, x1 + 1.5, y1, 0.5)
+  const trilho = deitada ? caixa(x0, y0 - MEIO_TRILHO, x1, y1 + MEIO_TRILHO, 0.5) : caixa(x0 - MEIO_TRILHO, y0, x1 + MEIO_TRILHO, y1, 0.5)
   cena.sombras.push({ forma: trilho, z: ALTURA_DA_GRADE, solta: true, suave: 2, forca: 0.2 })
   // O meio da caixa num vão entre duas barras: é ele que diz à 3/4 que a travessa sobe com o trilho, e não com a barra.
   const [mx, my] = ponto(0.5 + (n % 2 === 0 ? 0.5 / n : 0))
-  cena.partes.push(c.peca(comMeioEm(trilho, mx, my), c.m.grade, { tabua: 0, bisel: 1.1, contorno: 0.34, metal: 0.3, semente: sem + 2, projeta: { dist: 1.6, forca: 0.3, suave: 1.4 } }))
+  cena.partes.push(c.peca(comMeioEm(trilho, mx, my), c.m.grade, { tabua: 0, bisel: 1.1, contorno: 0.34, metal: 0.3, tom, semente: sem + 2, projeta: { dist: 1.6, forca: 0.3, suave: 1.4 } }))
   // A solda de cada barra na travessa: são os pontinhos que, de cima, dizem que aquilo é grade.
   const cabecas = Array.from({ length: n + 1 }, (_, i) => ponto(i / n)).map(([x, y]) => elipse(x, y, 0.95, 0.95)).reduce(uniao)
   cena.partes.push(c.peca(comMeioEm(cabecas, mx, my), c.m.grade, { tabua: 0, bisel: 0.9, contorno: 0.36, tom: 1.18, metal: 0.4, semente: sem + 3 }))
@@ -143,6 +146,8 @@ export const montarCelaModernaSemPorta: MontarMovel = (c, cena) => {
     porGrade(c, daqui, [-X, -Y], [-X, Y], 44, false)
     porGrade(c, daqui, [X, -Y], [X, Y], 48, false)
     porGrade(c, daqui, [-X, Y], [a * PORTA.de, Y], 52)
+    // A canaleta escura no chão do vão: com a porta aberta é ela que se vê.
+    daqui.partes.push(P(caixa(a * PORTA.de + 2, b * TRILHO_DA_PORTA - 2.4, X - 2, b * TRILHO_DA_PORTA + 2.4, 0.6), liso(GRAFITE), { ...RENTE, contorno: 0.2, semente: 55 }))
     // O trilho da porta corre a frente inteira; no batente da direita, a caixa da fechadura.
     const trilho = caixa(a * PORTA.de, Y - 1, X, Y + 1, 0.4)
     daqui.sombras.push({ forma: trilho, z: ALTURA_DA_GRADE, solta: true, suave: 2, forca: 0.16 })
@@ -160,7 +165,7 @@ const comPorta = (aberta: number): MontarMovel => (c, cena) => {
     const y = b * TRILHO_DA_PORTA
     const anda = aberta * PERCURSO_DA_PORTA * a
     const [x0, x1] = [a * PORTA.de + 1.6 - anda, a * PORTA.ate - 1.6 - anda]
-    porGrade(c, daqui, [x0, y], [x1, y], 60)
+    porGrade(c, daqui, [x0, y], [x1, y], 60, true, TOM_DA_PORTA)
     // A chapa da fechadura, no lado que bate.
     const chapa = caixa(x1 - 7, y - 1.9, x1 - 1.4, y + 1.9, 0.5)
     daqui.sombras.push({ forma: chapa, z: 0.56 * G, solta: true, forca: 0 })

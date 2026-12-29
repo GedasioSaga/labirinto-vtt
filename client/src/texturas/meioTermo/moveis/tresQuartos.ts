@@ -243,7 +243,8 @@ function estruturaNoPonto(cx: number, cy: number, estruturas: readonly Estrutura
 
 /** O material da frente: o da maior peça da estrutura; sem peça, o da maior peça do móvel. */
 function materialDaFrente(partes: readonly Peca[], todas: readonly Peca[]): MaterialDaPeca {
-  const fonte = partes.length > 0 ? partes : todas
+  const daObra = todas.filter((p) => p.decalque !== true)
+  const fonte = partes.length > 0 ? partes : daObra.length > 0 ? daObra : todas
   let maior = fonte[0]
   for (const p of fonte) if (areaDaCaixa(p.forma.b) > areaDaCaixa(maior.forma.b)) maior = p
   return maior.mat

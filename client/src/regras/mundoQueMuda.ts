@@ -44,6 +44,12 @@ export function objetoMudaOMundo(mobilia: string | undefined): boolean {
   return mobilia !== undefined && OBJETOS_QUE_MUDAM_O_MUNDO.includes(mobilia)
 }
 
+/**
+ * O objeto tem a lista "Ao acionar": o que se aciona com a mão, e a placa de pressão, que o pé aciona (`regras/placa/`). Só do lado do
+ * mestre: o que a jogadora toca é `objetoMudaOMundo`, e o pedido dela para tocar numa placa é recusado como o de um objeto qualquer.
+ */
+export const objetoComLista = (mobilia: string | undefined): boolean => mobilia === 'placaDePressao' || objetoMudaOMundo(mobilia)
+
 /** O gatilho novo, como o painel o cria: pergunta ao mestre e, puxado de novo, volta. */
 export function novoGatilho(estadoId: string, valor: string): GatilhoDoMundo {
   return { estadoId, valor, perguntar: true, deNovo: 'volta' }

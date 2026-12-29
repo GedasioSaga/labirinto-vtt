@@ -13,10 +13,36 @@ export interface RetanguloDaPlanta {
   readonly y1: number
 }
 
-export interface PecaQueAbre {
-  /** As versões (`lib/mobilia/versoes.ts`) de cada estado. */
+/** As duas versões (`lib/mobilia/versoes.ts`) de um feitio: a que deixa passar e a que barra. */
+export interface ParDeVersoes {
   readonly aberta: string
   readonly fechada: string
+}
+
+/** Como a tela fala da peça que não se diz "aberta" nem "fechada": a cancela se ergue, a ponte se baixa. */
+interface PalavrasDaPeca {
+  readonly aberta: string
+  readonly fechada: string
+  readonly abrir: string
+  readonly fechar: string
+  readonly abriu: string
+  readonly fechou: string
+  /** O que ela faz sozinha, na frase da lista "Ao acionar": "Quando o peso sai: ergue." */
+  readonly abre: string
+  readonly fecha: string
+}
+
+export interface PecaQueAbre extends ParDeVersoes {
+  /** Os feitios da mesma peça, com o nome na tela; o 1º é o par de cima. Ausente = um só. */
+  readonly modelos?: readonly (ParDeVersoes & { readonly nome: string })[]
+  /** Ausente = Aberta, Fechada, abrir, fechar. */
+  readonly palavras?: PalavrasDaPeca
+  /** O desenho corre pelo lado maior da pegada: a peça em pé é a deitada com um quarto de volta. */
+  readonly peloLadoMaior?: true
+  /** Leve: mexer nela não levanta poeira nem se ouve de longe (`regras/ecoDoMecanismo.ts`). */
+  readonly leve?: true
+  /** Não fecha com gente em cima: espera esvaziar (`trocar.ts`), a menos que o mestre mande. */
+  readonly naoFechaComGente?: true
   /** Outras versões que contam como fechadas, com alguém ou algo dentro. Aberta, a peça fica vazia, e ao fechar volta sempre à `fechada`. */
   readonly outrasFechadas?: readonly string[]
   /** Versões arrombadas: contam como abertas e não fecham. */
@@ -66,6 +92,10 @@ const NORTE_DO_PORTAO_DE_JAULA = { y0: -0.5, y1: -0.42 } as const
 /** A grade de corredor: as travessas na linha da peça, e os batentes chumbados nas duas pontas. */
 const MEIA_GRADE = 0.1
 const MEIO_BATENTE = 0.125
+/** A cancela, na régua do desenho dela (`cancelaListrada.ts`): o braço começa depois do poste, que fica a meia casa da ponta. */
+const DEPOIS_DO_POSTE = -0.85
+/** A ponte levadiça: a pegada toda, um fio para dentro, para não encostar no Chão da margem. */
+const MEIA_PONTE = { x: 1.48, y: 0.98 } as const
 
 const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
   portaoComGradeLevadica: {
@@ -170,6 +200,39 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     eixo: 'y',
     nome: 'a grade',
     segundos: 1.8,
+  },
+  cancelaListrada: {
+    aberta: 'erguida',
+    fechada: 'abaixada',
+    modelos: [
+      { nome: 'De rua', aberta: 'erguida', fechada: 'abaixada' },
+      { nome: 'De trem', aberta: 'deTremErguida', fechada: 'deTrem' },
+    ],
+    palavras: { aberta: 'Erguida', fechada: 'Abaixada', abrir: 'Erguer', fechar: 'Abaixar', abriu: 'ergueu', fechou: 'abaixou', abre: 'ergue', fecha: 'abaixa' },
+    peloLadoMaior: true,
+    leve: true,
+    largura: 3,
+    altura: 0.5,
+    fixas: [{ x0: -1.5, y0: -0.15, x1: DEPOIS_DO_POSTE, y1: 0.15 }],
+    folha: { x0: DEPOIS_DO_POSTE, y0: -0.1, x1: 1.5, y1: 0.1 },
+    eixo: 'y',
+    nome: 'a cancela',
+    segundos: 1.6,
+  },
+  // Baixada, é chão; erguida, a pegada dela é o fosso aberto, e barra inteira.
+  ponteLevadica: {
+    aberta: 'baixada',
+    fechada: 'erguida',
+    palavras: { aberta: 'Baixada', fechada: 'Erguida', abrir: 'Baixar', fechar: 'Erguer', abriu: 'baixou', fechou: 'ergueu', abre: 'baixa', fecha: 'ergue' },
+    peloLadoMaior: true,
+    naoFechaComGente: true,
+    largura: 3,
+    altura: 2,
+    fixas: [],
+    folha: { x0: -MEIA_PONTE.x, y0: -MEIA_PONTE.y, x1: MEIA_PONTE.x, y1: MEIA_PONTE.y },
+    eixo: 'x',
+    nome: 'a ponte',
+    segundos: 3,
   },
 }
 

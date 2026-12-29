@@ -9,6 +9,7 @@ import type { FocusPointRequest } from '../PlayerView'
 import { type PersonalNote, removePersonalNote, notesOnMap } from '../personalNotes'
 import { mapaParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { mapaParaPlanejar } from '../objetosLembrados'
+import { passagemNoCaminho } from '../../lib/cliqueParaAndar'
 import { findKnownPath } from '../../lib/knownPath'
 import { type PreparoDoCaminho, criarPreparoDoCaminho } from '../../lib/preparoDoCaminho'
 import { type ZoomStepRequest, NO_ZOOM_STEP, type ZoomLimits, type ZoomDirection } from '../playerZoom'
@@ -90,6 +91,14 @@ export function usarMenusNotasECaminho(ctx: EntradaDeUsarMenusNotasECaminho) {
     const mapaQueAnda = mapaParaAndarDaFicha(mapaParaPlanejar(map, state.objetosLembrados), walker)
     return findKnownPath(mapaQueAnda, walker, { x: pointMenu.x, y: pointMenu.y }, { explored: state.explored, vision: state.vision, concealed: state.concealed ?? [] })
   }, [pointMenu, state.map, state.objetosLembrados, state.explored, state.vision, state.concealed])
+  /** Sem caminho por causa de uma grade fechada à vista: a frase dela no lugar de "Você não conhece o caminho". */
+  const porqueNaoAnda = useMemo(() => {
+    const map = state.map
+    if (pointMenuLegs !== null || pointMenu === null || pointMenu.tokenId === null || map === undefined || state.vision === undefined) return null
+    const walker = map.tokens.find((t) => t.id === pointMenu.tokenId)
+    if (walker === undefined) return null
+    return passagemNoCaminho(mapaParaPlanejar(map, state.objetosLembrados), walker, { x: pointMenu.x, y: pointMenu.y }, { explored: state.explored, vision: state.vision, concealed: state.concealed ?? [] })
+  }, [pointMenuLegs, pointMenu, state.map, state.objetosLembrados, state.explored, state.vision, state.concealed])
   /**
    * A malha do "Andar até aqui" é montada em fatias assim que a cena chega
    * (`lib/preparoDoCaminho.ts`): no mapa grande, montá-la inteira no toque
@@ -208,7 +217,7 @@ export function usarMenusNotasECaminho(ctx: EntradaDeUsarMenusNotasECaminho) {
   return {
     setOpenTokenId, openTokenId, pointMenu, menuDaFicha, ultimaFichaArrastada, floorTab, cliqueFechouMenu, setPointMenu, closePointMenu,
     setMenuDaFicha, sceneNotes, removeNote, noteArmed, setNoteArmed, setNoteDraft, pointFocus, zoomStep, setZoomLimits, focusOnPoint, setFloorTab,
-    screenAwake, zoomLimits, requestZoomStep, noteDraft, changePersonalNotes, cancelNoteDraft, pointMenuLegs, fecharMenuDaFicha, handshakeOverdue,
+    screenAwake, zoomLimits, requestZoomStep, noteDraft, changePersonalNotes, cancelNoteDraft, pointMenuLegs, porqueNaoAnda, fecharMenuDaFicha, handshakeOverdue,
     setAttempt,
   }
 }

@@ -258,7 +258,8 @@ const montarPortao = (grade0: GradeDoPortao): MontarMovel => (c, cena) => {
   // ---------- os decalques (debaixo do adarve e dos terraços na vista de cima) ----------
   const frenteDoVao = cFrente + VAO_SAI
   const yDoArco = naAltura(frenteDoVao, zPe, zDoArco)
-  L.push(P(noPino(metadeDeCima(caixa(-ow, yDoArco - ow, ow, yDoArco + 1, ow), yDoArco + 0.5), pinoDoArco), ESCURO, { tabua: 0, bisel: 0, contorno: 0.2, tom: 0.62, semente: 18823 }))
+  // `decalque`: a caixa dele vai até o pino e ganhava da pedra na escolha do material da fachada (`materialDaFrente`).
+  L.push({ ...P(noPino(metadeDeCima(caixa(-ow, yDoArco - ow, ow, yDoArco + 1, ow), yDoArco + 0.5), pinoDoArco), ESCURO, { tabua: 0, bisel: 0, contorno: 0.2, tom: 0.62, semente: 18823 }), decalque: true })
   // A grade numa peça só (cada peça de decalque tem a caixa até o pino: muitas peças pesam): as barras do arco até
   // as pontas, com a ponta afinando, e as travessas.
   const passoDaBarra = (2 * ow) / (medidas.barras + 1)
@@ -280,7 +281,7 @@ const montarPortao = (grade0: GradeDoPortao): MontarMovel => (c, cena) => {
     },
   }
   // A grade abaixada só existe em decalque na 3/4: de cima, ela é a folha na frente do vão.
-  if (grade0 === 'erguida' || (grade0 === 'abaixada' && emTresQuartos)) L.push(P(noPino(grade, pinoDaGrade), PREGO, { tabua: 0, bisel: 0.6, contorno: 0.3, metal: 0.45, eixo: Math.PI / 2, semente: 18830 }))
+  if (grade0 === 'erguida' || (grade0 === 'abaixada' && emTresQuartos)) L.push({ ...P(noPino(grade, pinoDaGrade), PREGO, { tabua: 0, bisel: 0.6, contorno: 0.3, metal: 0.45, eixo: Math.PI / 2, semente: 18830 }), decalque: true })
   // As aduelas em volta do arco numa peça só, com a junta em leque; a chave no alto, mais clara.
   const ra = ow + q(ADUELAS.largura)
   const yDasAduelas = naAltura(frenteDoVao, zPe, zDoArco)

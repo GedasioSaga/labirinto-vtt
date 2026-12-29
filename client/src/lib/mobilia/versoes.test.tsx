@@ -8,9 +8,10 @@ import { criarMovel, mobiliaParaJogador, propMobiliaFromFile } from '../mobilia'
 import { trocarObraNoTeste } from '../estiloDoMapa'
 import { useMapStore } from '../../stores/mapStore'
 import { chaveDoMovel } from '../../pixi/rasterDosMoveis'
-import { pintarMovel, type DesenhoDoMovel } from '../../texturas/meioTermo/moveis'
+import { montarCena, pintarMovel, type DesenhoDoMovel } from '../../texturas/meioTermo/moveis'
 import { VERSOES_DESENHADAS } from '../../texturas/meioTermo/moveis/versoes'
 import { MobiliaControls } from '../../components/MobiliaControls'
+import { TIPOS_MOBILIA } from './tipos'
 import { VERSOES_DO_MOVEL } from './versoes'
 import { luzDoObjeto } from '../luzDoFogo'
 
@@ -145,7 +146,7 @@ describe('versões dentro do objeto', () => {
     expect(pintado(chaveAlagada.desenho)).toEqual(pintado({ ...chaveAlagada.desenho, versao: undefined, variante: 1 }))
   })
 
-  it('toda versão da tabela (menos a 1ª) tem desenho, e todo desenho tem linha na tabela', () => {
+  it('toda versão da tabela (menos a 1ª) tem desenho, e todo desenho tem linha na tabela', { timeout: TETO_DE_QUEM_PINTA_MS }, () => {
     const naTabela = Object.entries(VERSOES_DO_MOVEL).flatMap(([tipo, versoes]) => (versoes?.opcoes.slice(1) ?? []).map((o) => `${tipo}:${o.id}`))
     const pintadas = Object.entries(VERSOES_DESENHADAS).flatMap(([tipo, versoes]) => Object.keys(versoes ?? {}).map((id) => `${tipo}:${id}`))
     // O móvel de imagem não tem montador: a versão dele é o arquivo `pintura/<tipo>.<versão>.png`, o que o carregador pede.
@@ -153,6 +154,15 @@ describe('versões dentro do objeto', () => {
     const desenhadas = [...pintadas, ...deImagem]
     expect(naTabela.length).toBeGreaterThan(0)
     expect(desenhadas.sort()).toEqual(naTabela.sort())
+    // E o desenho sai: o que falta num montador só estoura na hora de montar a peça (a cela arrombada, 29/12/2026).
+    for (const tipo of TIPOS_MOBILIA) {
+      for (const versao of Object.keys(VERSOES_DESENHADAS[tipo] ?? {})) {
+        const desenho = chaveDoMovel({ ...criarMovel(tipo, { x: 0, y: 0 }, GRADE, 'peca'), mobiliaVersao: versao }, 1, 1)?.desenho
+        if (desenho === undefined) throw new Error(`${tipo}:${versao} sem desenho com textura`)
+        expect(desenho.versao, tipo).toBe(versao)
+        expect(() => montarCena(desenho), `${tipo}:${versao}`).not.toThrow()
+      }
+    }
   })
 
   it('o lustre apagado e o caído (L03) não acendem, o aceso acende como sempre', () => {

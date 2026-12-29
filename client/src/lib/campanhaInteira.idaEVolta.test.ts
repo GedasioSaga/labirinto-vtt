@@ -1271,6 +1271,20 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(gasEm(recorte.map.gas, CASA_DO_RALO, 0), 'sugando, a casa do ralo vai sem gás').toBeNull()
     const pacote = JSON.stringify(recorte)
     for (const segredo of ['automacao', 'sugando', 'paraNaParede', 'gas_metano']) expect(pacote, `o recorte não leva ${segredo}`).not.toContain(segredo)
+    // A PLACA DE PRESSÃO, A CANCELA E A PONTE (29/12/2026), na mesma cena: voltam iguais, no formato 37, e a placa escondida não sai no recorte.
+    const pecas: Prop[] = [
+      { ...criarMovel('placaDePressao', HEROI_DO_ESGOTO, cena.grid, 'placa-do-esgoto'), secret: true, mobiliaVersao: 'metalAfundada', placa: { porPisada: true, semNpcs: true, naoAparece: true, som: 0.4 }, automacao: LISTA_DA_VALVULA_DO_RALO },
+      { ...criarMovel('cancelaListrada', HEROI_DO_ESGOTO, cena.grid, 'cancela-do-esgoto'), mobiliaVersao: 'deTremErguida' },
+      { ...criarMovel('ponteLevadica', HEROI_DO_ESGOTO, cena.grid, 'ponte-do-esgoto'), mobiliaVersao: 'erguida', abreEFecha: { sobeComGente: true, segundos: 3 } },
+    ]
+    useMapStore.getState().applyPlayerChange((m) => ({ ...m, props: [...m.props, ...pecas] }))
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes apagaria as três: ele abre só para leitura').toMatchObject({ versaoDoFormato: 37 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const reaberta = useMapStore.getState().map
+    expect(reaberta.props.filter(({ id }) => pecas.some((p) => p.id === id))).toEqual(pecas)
+    expect(JSON.stringify(filterMapForPlayer(reaberta, 'p1', donos, 700))).not.toContain('placa-do-esgoto')
     expect(hasUnsavedWork()).toBe(false)
   })
 

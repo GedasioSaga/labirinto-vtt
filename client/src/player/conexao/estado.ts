@@ -288,7 +288,7 @@ export interface PlayerState {
    *
    * VEÍCULO: a recusa do "Subir" (`VehicleNotice`) sai no mesmo lugar.
    */
-  moveNotice?: { id: number; reason: MoveNoticeReason }
+  moveNotice?: { id: number; reason: MoveNoticeReason; /** A frase pronta, quando ela diz qual peça barra. */ texto?: string }
   /**
    * MODO BATALHA (B6): o host parou a ficha antes do que a prévia dele
    * contava — uma parede que ele não via barrou o caminho. O texto traz o

@@ -18,6 +18,7 @@ import type { Canal } from './canal'
 import { criarCasasDeTeste, type PrepararCasa } from './casasDeTeste'
 import { criarEscritoresDeTeste } from './escritoresDeTeste'
 import { criarFurtividadeDeTeste, type FurtividadeDeTeste } from './furtividadeDeTeste'
+import { criarPlacasDeTeste, type PlacasDeTeste } from './placasDeTeste'
 import { criarViagemDeTeste, type ViagemDeTeste } from './viagemDeTeste'
 import type { JanelaDeTeste } from './janela'
 import { lerMensagemDaJanela, type MensagemDaJanela, type MensagemDoHost } from './protocoloDoCanal'
@@ -227,6 +228,8 @@ interface Sessao {
   furtividade: FurtividadeDeTeste
   /** O veículo que anda no teste, para quem está dentro dele: só da janela, como a camada. */
   viagem: ViagemDeTeste
+  /** A PLACA DE PRESSÃO e a ponte que espera esvaziar, no mundo do teste: só da janela, como a camada. */
+  placas: PlacasDeTeste
   /** Já há uma conferência do fantasma marcada para o fim desta volta do relógio. */
   fantasmaAgendado: boolean
   /** A janela está escondida (minimizada): o recorte agendado não sai até ela voltar. */
@@ -473,6 +476,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       const ficha = estadoAtual.ficha
       if (sessao !== s || ficha === null) return
       mudarEstado(estadoAberto(ficha, fantasmaAgora(s), estadoAtual))
+      s.placas.conferir()
     })
   }
 
@@ -767,6 +771,15 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
         avisar: () => s.ponte?.notifyMapChanged(),
         esperar: relogiosDaAutomacao.esperar,
         agora: () => Date.now(),
+      }),
+      placas: criarPlacasDeTeste({
+        camada,
+        mundoBase: deps.getWorld,
+        fontes: deps.automacao ?? {},
+        relogios: relogiosDaAutomacao,
+        ficha: () => s.tokenId,
+        ponte: () => s.ponte,
+        avisos: () => s.avisos,
       }),
       fantasmaAgendado: false,
       oculta: false,

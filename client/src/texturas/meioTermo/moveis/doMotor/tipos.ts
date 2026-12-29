@@ -130,6 +130,8 @@ export interface Peca {
   readonly sv: number
   /** De cima ela não pinta nada (`soNaTresQuartos`): quem mede o que a vista de cima mostra num ponto passa por ela. */
   readonly soNaTresQuartos?: true
+  /** Desenho colado na fachada na 3/4: não diz de que material ela é (`materialDaFrente` em `tresQuartos.ts`). */
+  readonly decalque?: true
 }
 
 /** Sombra no chão: a forma arrastada do pé até a altura `z` (px). */

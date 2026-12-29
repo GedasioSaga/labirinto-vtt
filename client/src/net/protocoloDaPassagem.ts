@@ -10,7 +10,7 @@ const ID_MAX = 200
 /** `abrir` diz o que ela quer, e não "troque": dois toques seguidos não desfazem um ao outro. */
 export type PassagemPlayerMessage = { type: 'passagem.mover'; propId: string; abrir: boolean }
 
-const RECUSAS = ['trancado', 'quebrado', 'longe', 'parado', 'pausa', 'indisponivel'] as const
+const RECUSAS = ['trancado', 'quebrado', 'longe', 'parado', 'pausa', 'ocupado', 'indisponivel'] as const
 export type RecusaNaPassagem = (typeof RECUSAS)[number]
 
 /** Só a recusa responde: a peça que se moveu chega no recorte de todas. */

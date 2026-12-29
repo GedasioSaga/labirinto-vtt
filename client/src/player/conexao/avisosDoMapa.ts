@@ -109,9 +109,9 @@ export function criarAvisosDoMapa(ctx: ContextoDosAvisosDoMapa) {
     }, MEDIDA_ENVIO_INTERVALO_MS)
   }
 
-  function showMoveNotice(reason: MoveNoticeReason): void {
+  function showMoveNotice(reason: MoveNoticeReason, texto?: string): void {
     clearMoveNotice()
-    ctx.setState({ moveNotice: { id: ctx.nextNoticeId++, reason } })
+    ctx.setState({ moveNotice: { id: ctx.nextNoticeId++, reason, ...(texto === undefined ? {} : { texto }) } })
     moveNoticeTimer = setTimeout(() => {
       moveNoticeTimer = null
       ctx.setState({ moveNotice: undefined })

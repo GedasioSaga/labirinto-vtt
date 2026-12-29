@@ -59,6 +59,7 @@ import { avisarCasasAbertas, comMoradiaSeguida } from './mapa/moradiaNoPasso'
 import { comAsCasasSeguidas } from '../regras/cidade/casasSeguidas'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoAbreEFecha } from './mapa/fatiaDoAbreEFecha'
+import { criarFatiaDaPlaca } from './mapa/fatiaDaPlaca'
 import { criarFatiaDoExtintor } from './mapa/fatiaDoExtintor'
 import { criarFatiaDoRalo } from './mapa/fatiaDoRalo'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
@@ -182,7 +183,7 @@ function withLaterPlayerChanges(before: MapData): MapData {
 }
 
 /** `map` saiu de `before` só por mudanças do jogador (ou é o próprio `before`)? */
-function changedOnlyByPlayer(map: MapData, before: MapData): boolean {
+export function changedOnlyByPlayer(map: MapData, before: MapData): boolean {
   if (map === before) return true
   const base = masterBaseOfMap.get(map)
   return base !== undefined && base === (masterBaseOfMap.get(before) ?? before)
@@ -459,6 +460,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoCanhao(ctx),
     ...criarFatiaDoRalo(ctx),
     ...criarFatiaDoAbreEFecha(ctx),
+    ...criarFatiaDaPlaca(ctx),
     ...criarFatiaDoExtintor(ctx),
     ...criarFatiaDoInterior(ctx),
     ...criarFatiaDaAutomacao(ctx),
