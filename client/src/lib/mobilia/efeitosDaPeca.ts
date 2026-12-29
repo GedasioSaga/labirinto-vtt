@@ -1,0 +1,148 @@
+/**
+ * OS EFEITOS DA MÁQUINA (29/12/2026, o céu steampunk): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz de janela de uma peça, cada
+ * um com a chave e a barra dele. O `luminoso` guarda uma chave só por peça, e a caldeira tem a fornalha E o vapor.
+ *
+ * `Prop.efeitos` guarda só o que o mestre mudou: desligado, o valor da barra e, no giro, o sentido. Ausente = como nasce, e o mapa antigo
+ * abre igual. Que versão tem que efeito, o nome dele na ficha e onde a luz fica: a tabela de `doEfeito/tabela.ts`. Quem mexe a peça e
+ * acende a luz é `pixi/maquinas/`; a luz no escuro sai de `lib/luzDoFogo.ts`. Pura.
+ */
+import type { EfeitoDaPeca, EfeitosDaPeca, NomeDoEfeito, Prop } from '../../types/mapa/objetos'
+import { EFEITOS_DA_PECA, type DoEfeito, type EfeitosDaVersao } from './doEfeito/tabela'
+import { FORCA_DAS_LUZES, forcaQueSeVe } from './luminosos'
+import type { TipoMobilia } from './tipos'
+import { versaoEmVigor } from './versoes'
+
+/** A ordem deles na ficha. */
+export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela']
+
+export interface FaixaDoEfeito {
+  readonly minimo: number
+  readonly maximo: number
+  readonly padrao: number
+}
+
+/** A velocidade do giro vai de um quarto a três vezes a de fábrica. */
+export const VELOCIDADE_DO_GIRO: FaixaDoEfeito = { minimo: 0.25, maximo: 3, padrao: 1 }
+/** A força dos outros, na mesma régua das luzes. */
+export const FORCA_DO_EFEITO: FaixaDoEfeito = { minimo: FORCA_DAS_LUZES.minima, maximo: FORCA_DAS_LUZES.maxima, padrao: FORCA_DAS_LUZES.padrao }
+
+export const faixaDoEfeito = (nome: NomeDoEfeito): FaixaDoEfeito => (nome === 'giro' ? VELOCIDADE_DO_GIRO : FORCA_DO_EFEITO)
+
+type PecaComEfeito = Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'efeitos'>
+
+/** O tipo tem efeito em alguma versão. */
+export function temEfeitos(tipo: TipoMobilia | undefined): boolean {
+  return tipo !== undefined && EFEITOS_DA_PECA[tipo] !== undefined
+}
+
+/** Os efeitos da versão em vigor; `null` = ela não tem nenhum (a quebrada, a parada). */
+export function efeitosDaVersao(tipo: TipoMobilia | undefined, versao: string | undefined): EfeitosDaVersao | null {
+  const emVigor = versaoEmVigor(tipo, versao)
+  return tipo === undefined || emVigor === undefined ? null : (EFEITOS_DA_PECA[tipo]?.[emVigor] ?? null)
+}
+
+export interface EfeitoEmVigor {
+  readonly nome: NomeDoEfeito
+  readonly doEfeito: DoEfeito
+  readonly ligado: boolean
+  readonly valor: number
+  /** Só o giro anda ao contrário. */
+  readonly aoContrario: boolean
+}
+
+/** O que vale de um efeito agora; `null` = a versão em vigor não o tem. */
+export function efeitoEmVigor(prop: PecaComEfeito, nome: NomeDoEfeito): EfeitoEmVigor | null {
+  const doEfeito = efeitosDaVersao(prop.mobilia, prop.mobiliaVersao)?.[nome]
+  if (doEfeito === undefined) return null
+  const mudado = prop.efeitos?.[nome]
+  return { nome, doEfeito, ligado: mudado?.desligado !== true, valor: mudado?.valor ?? faixaDoEfeito(nome).padrao, aoContrario: nome === 'giro' && prop.efeitos?.giro?.aoContrario === true }
+}
+
+/** Os efeitos que a ficha mostra agora, na ordem dela. */
+export function efeitosEmVigor(prop: PecaComEfeito): readonly EfeitoEmVigor[] {
+  return NOMES_DOS_EFEITOS.map((nome) => efeitoEmVigor(prop, nome)).filter((e) => e !== null)
+}
+
+/** Quantas vezes a velocidade de fábrica a peça anda: negativa ao contrário, 0 desligada; `null` = a versão não gira. */
+export function vezesDoGiro(prop: PecaComEfeito): number | null {
+  const giro = efeitoEmVigor(prop, 'giro')
+  if (giro === null) return null
+  return giro.ligado ? giro.valor * (giro.aoContrario ? -1 : 1) : 0
+}
+
+/** A força do efeito como o olho a vê, em partes da de fábrica: 1 = como nasce, 0 = desligado ou a versão não o tem. */
+export function parteDoEfeito(prop: PecaComEfeito, nome: Exclude<NomeDoEfeito, 'giro'>): number {
+  const efeito = efeitoEmVigor(prop, nome)
+  return efeito === null || !efeito.ligado ? 0 : forcaQueSeVe(efeito.valor) / FORCA_DO_EFEITO.padrao
+}
+
+/** Os efeitos que podem clarear a sala. */
+const QUE_CLAREIAM = ['fornalha', 'janela', 'faisca'] as const
+
+/**
+ * Quanto a máquina ilumina agora, em partes da luz de fábrica: vale o mais forte dos efeitos que clareiam. `null` = a versão em vigor não
+ * tem luz com chave, e a luz dela (se houver) é a de sempre.
+ */
+export function luzDosEfeitos(prop: PecaComEfeito): number | null {
+  const daVersao = efeitosDaVersao(prop.mobilia, prop.mobiliaVersao)
+  const clareiam = QUE_CLAREIAM.filter((nome) => daVersao?.[nome]?.ilumina === true)
+  return clareiam.length === 0 ? null : Math.min(1, Math.max(...clareiam.map((nome) => parteDoEfeito(prop, nome))))
+}
+
+function lerValor(nome: NomeDoEfeito, valor: unknown): number | undefined {
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) return undefined
+  const { minimo, maximo, padrao } = faixaDoEfeito(nome)
+  const numero = Math.round(Math.min(maximo, Math.max(minimo, valor)) * 100) / 100
+  return numero === padrao ? undefined : numero
+}
+
+/** Um efeito lido do disco, da rede ou do painel; nada diferente de como nasce = `undefined`. */
+function lerUm(nome: NomeDoEfeito, valor: unknown): EfeitoDaPeca | undefined {
+  if (typeof valor !== 'object' || valor === null) return undefined
+  const numero = 'valor' in valor ? lerValor(nome, valor.valor) : undefined
+  const desligado = 'desligado' in valor && valor.desligado === true
+  const aoContrario = nome === 'giro' && 'aoContrario' in valor && valor.aoContrario === true
+  if (numero === undefined && !desligado && !aoContrario) return undefined
+  return { ...(desligado ? { desligado } : {}), ...(numero === undefined ? {} : { valor: numero }), ...(aoContrario ? { aoContrario } : {}) }
+}
+
+/** O efeito é de alguma versão deste tipo? A escolha fica guardada enquanto a versão muda: a caldeira apagada acende de novo apagada. */
+const doTipo = (tipo: TipoMobilia, nome: NomeDoEfeito): boolean => Object.values(EFEITOS_DA_PECA[tipo] ?? {}).some((daVersao) => daVersao[nome] !== undefined)
+
+/** O que vale do campo inteiro; o torto, o desconhecido e o igual ao de fábrica não se gravam. */
+export function lerEfeitos(tipo: TipoMobilia | undefined, valor: unknown): EfeitosDaPeca | undefined {
+  if (tipo === undefined || !temEfeitos(tipo) || typeof valor !== 'object' || valor === null) return undefined
+  const bruto = new Map<string, unknown>(Object.entries(valor))
+  const lidos: EfeitosDaPeca = {}
+  for (const nome of NOMES_DOS_EFEITOS) {
+    const um = doTipo(tipo, nome) ? lerUm(nome, bruto.get(nome)) : undefined
+    if (um !== undefined) lidos[nome] = um
+  }
+  return Object.keys(lidos).length === 0 ? undefined : lidos
+}
+
+const mesmoEfeito = (a: EfeitoDaPeca | undefined, b: EfeitoDaPeca | undefined): boolean =>
+  a?.desligado === b?.desligado && a?.valor === b?.valor && a?.aoContrario === b?.aoContrario && Object.keys(a ?? {}).length === Object.keys(b ?? {}).length
+
+/** O objeto com o campo lido (ou sem ele). Nada a mudar: o mesmo objeto. */
+export function comEfeitos(prop: Prop, valor: unknown): Prop {
+  const efeitos = lerEfeitos(prop.mobilia, valor)
+  if (efeitos === undefined) {
+    if (!('efeitos' in prop)) return prop
+    const { efeitos: _efeitos, ...sem } = prop
+    return sem
+  }
+  const antes = prop.efeitos
+  const igual = antes !== undefined && Object.keys(antes).length === Object.keys(efeitos).length && NOMES_DOS_EFEITOS.every((nome) => mesmoEfeito(antes[nome], efeitos[nome]))
+  return igual ? prop : { ...prop, efeitos }
+}
+
+/** O que a ficha muda: de cada efeito, só o que mudou. `desligado: false` liga de novo. */
+export type MudancaDosEfeitos = { readonly [K in NomeDoEfeito]?: { readonly desligado?: boolean; readonly valor?: number; readonly aoContrario?: boolean } }
+
+/** O campo depois do pedido da ficha: o resto do efeito e os outros efeitos ficam como estavam. */
+export function efeitosComAMudanca(antes: EfeitosDaPeca | undefined, mudanca: MudancaDosEfeitos): Record<string, unknown> {
+  const depois: Record<string, unknown> = { ...antes }
+  for (const nome of NOMES_DOS_EFEITOS) if (mudanca[nome] !== undefined) depois[nome] = { ...antes?.[nome], ...mudanca[nome] }
+  return depois
+}

@@ -243,11 +243,11 @@ export interface LuzDoFogo extends LuzNoMapa {
  */
 export function conteudoDosFogos(fogos: readonly FogoQueIlumina[] | undefined): string {
   let chave = ''
-  // O tipo entra na chave: cada objeto de luz tem o seu alcance e o seu tom, e a lareira apagada sai da lista. A cor e a força mudam
+  // O tipo entra na chave: cada objeto de luz tem o seu alcance e o seu tom, e a lareira apagada sai da lista. A cor, a força e o giro mudam
   // com a versão e com a ficha, sem nada mudar de lugar.
   for (const f of fogos ?? []) {
     const luz = luzDoObjeto(f)
-    if (luz !== null) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height}|${luz.cor}|${luz.forca};`
+    if (luz !== null) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height}|${luz.cor}|${luz.forca}|${luz.facho?.rumo ?? ''}|${luz.facho?.vezes ?? ''};`
   }
   return chave
 }

@@ -459,7 +459,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     if (passo === passoDoGiro) return
     passoDoGiro = passo
     for (const { desenho, luz, facho } of fachosNoPalco) {
-      const angulo = anguloDoFacho(passo < 0 ? 0 : passo * QUADRO_DO_GIRO_MS, facho, luz.fase)
+      const angulo = anguloDoFacho(passo < 0 ? null : passo * QUADRO_DO_GIRO_MS, facho, luz.fase)
       desenho.clear()
       for (const cunha of cunhasDoFacho(luz, luz.poligono, luz.raio, facho, angulo)) {
         pintarClaro(desenho, cunha, luz, 1)

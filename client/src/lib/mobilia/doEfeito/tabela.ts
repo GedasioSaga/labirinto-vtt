@@ -1,0 +1,97 @@
+/**
+ * QUE VERSÃO TEM QUE EFEITO (29/12/2026, `../efeitosDaPeca.ts`): o nome dele na ficha e, na fornalha, na janela e na faísca, onde ele
+ * acende, na régua do desenho (px de 56 por casa, a partir do meio da peça). O giro mora no desenho (`texturas/meioTermo/moveis/pecasQueMexem.ts`), e o
+ * vapor e a fumaça saem da boca que a animação deles diz.
+ *
+ * A peça de antes do lote que já girava ou fumegava ganhou só a chave: sem ponto de luz a mais, e sem mexer na chave ela fica como sempre foi.
+ */
+import type { NomeDoEfeito } from '../../../types/mapa/objetos'
+import type { TipoMobilia } from '../tipos'
+
+/** Um ponto que acende: onde, o raio do clarão e a altura dele no desenho, que a 3/4 sobe. Tudo em casas. */
+export interface PontoDoEfeito {
+  readonly x: number
+  readonly y: number
+  readonly raio: number
+  readonly alto: number
+  /** Quanto o clarão é achatado de través: 1 = redondo. */
+  readonly achata?: number
+  /** O ponto dá a volta com a peça que gira (a lente do holofote). */
+  readonly noGiro?: true
+}
+
+export interface DoEfeito {
+  /** Como a chave se chama na ficha. */
+  readonly nome: string
+  readonly pontos?: readonly PontoDoEfeito[]
+  /** O nome da barra, quando não é o de sempre ("Força do gás"). */
+  readonly barra?: string
+  /** O claro do objeto no escuro (`lib/luzDoFogo.ts`) segue este efeito: desligado, ele não ilumina a sala. */
+  readonly ilumina?: true
+  /** Só no giro: a peça vai e volta em linha reta, e andar ao contrário daria no mesmo. */
+  readonly semSentido?: true
+}
+
+export type EfeitosDaVersao = Readonly<Partial<Record<NomeDoEfeito, DoEfeito>>>
+
+const PX_POR_CASA = 56
+/** Do desenho (px) para casas. */
+const ponto = (x: number, y: number, raio: number, alto = 0, mais: Pick<PontoDoEfeito, 'achata' | 'noGiro'> = {}): PontoDoEfeito => ({
+  x: x / PX_POR_CASA, y: y / PX_POR_CASA, raio: raio / PX_POR_CASA, alto: alto / PX_POR_CASA, ...mais,
+})
+
+const GIRA: DoEfeito = { nome: 'Gira' }
+const VAPOR: DoEfeito = { nome: 'Vapor' }
+const FUMACA: DoEfeito = { nome: 'Fumaça' }
+const fornalha = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Fornalha acesa', pontos, ilumina: true })
+const luz = (nome: string, ...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome, pontos, ilumina: true })
+const faisca = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Faíscas', pontos, ilumina: true })
+
+const GIRO_SO: EfeitosDaVersao = { giro: GIRA }
+const GIRA_E_SOLTA_VAPOR: EfeitosDaVersao = { giro: GIRA, vapor: VAPOR }
+const VAPOR_SO: EfeitosDaVersao = { vapor: VAPOR }
+const FUMACA_SO: EfeitosDaVersao = { fumaca: FUMACA }
+
+const CALDEIRA_ACESA: EfeitosDaVersao = { fornalha: fornalha(ponto(-84, 0, 44, 50, { achata: 1.2 })), fumaca: FUMACA }
+const PISTOES: EfeitosDaVersao = { giro: { nome: 'Bate', semSentido: true }, vapor: VAPOR }
+const NA_BOBINA: EfeitosDaVersao = { faisca: faisca(...([[1, 1], [-1, 1], [-1, -1], [1, -1]] as const).map(([x, y]) => ponto(x * 23.3, y * 23.3, 22, 38)), ponto(0, 0, 26, 58)) }
+const MESA_ACESA: EfeitosDaVersao = { janela: luz('Vidros acesos', ponto(17, -11, 15, 39), ponto(33, -11, 15, 39)) }
+const LUMINARIA: EfeitosDaVersao = { janela: luz('Luminária', ponto(41, -14, 32, 30)) }
+const HOLOFOTE: EfeitosDaVersao = { giro: GIRA, janela: luz('Luz do holofote', ponto(0, 26, 24, 42, { noGiro: true })) }
+
+export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
+  // ---------- as de antes, só com a chave ----------
+  engrenagem: { simples: GIRO_SO, par: GIRO_SO, catraca: GIRO_SO, pequena: GIRO_SO, grande: GIRO_SO, gigante: GIRO_SO },
+  cano: { juntaVazando: VAPOR_SO },
+  bombaDePistao: { vazando: VAPOR_SO },
+  painelDeValvulas: { estourado: VAPOR_SO },
+  mostradorDeRelogio: { inteiro: { giro: { nome: 'Andando' } } },
+  caldeiraAVapor: { ligada: VAPOR_SO, rachada: VAPOR_SO },
+  caldeiraColossal: { acesa: VAPOR_SO },
+  chamineIndustrial: { aco: FUMACA_SO, tijolo: FUMACA_SO, deLatao: FUMACA_SO },
+  dinamoGigante: { girando: GIRO_SO },
+  destiladorIndustrial: { fervendo: VAPOR_SO },
+  respiroBlindado: { soltandoGas: { vapor: { nome: 'Gás', barra: 'Força do gás' } }, soltandoVapor: VAPOR_SO },
+  colunaDeDescarga: { ativa: { faisca: { nome: 'Descarga', barra: 'Força da descarga', ilumina: true } } },
+  // ---------- a casa de máquinas ----------
+  caldeiraDeFornalha: { acesa: CALDEIRA_ACESA, gasta: CALDEIRA_ACESA, rachada: VAPOR_SO },
+  motorAVapor: { girando: GIRA_E_SOLTA_VAPOR, gasto: GIRA_E_SOLTA_VAPOR },
+  turbinaAVapor: { girando: GIRA_E_SOLTA_VAPOR, gasta: GIRA_E_SOLTA_VAPOR },
+  geradorDeCobre: { girando: GIRO_SO, gasto: GIRO_SO },
+  compressorDeAr: { ligado: GIRO_SO, gasto: GIRO_SO, furado: VAPOR_SO },
+  prensaAVapor: { girando: GIRA_E_SOLTA_VAPOR, gasta: GIRA_E_SOLTA_VAPOR },
+  pistoesEmFila: { batendo: PISTOES, gastos: PISTOES },
+  tanqueDeVapor: { furado: VAPOR_SO },
+  torreDeResfriamento: { nova: VAPOR_SO, gasta: VAPOR_SO },
+  condensador: { novo: VAPOR_SO, gasto: VAPOR_SO },
+  mesaDeComando: { ligada: MESA_ACESA, gasta: MESA_ACESA },
+  bobinaDeCobre: { ligada: NA_BOBINA, gasta: NA_BOBINA },
+  paraRaios: { comGlobo: { faisca: faisca(ponto(0, 0, 20, 78)) } },
+  holofoteGiratorio: { aceso: HOLOFOTE, gasto: HOLOFOTE },
+  relogioDeEngrenagens: { andando: { giro: { nome: 'Andando' } }, gasto: { giro: { nome: 'Andando' } } },
+  bancadaDeInventor: { emUso: LUMINARIA, arrumada: LUMINARIA },
+  ventiladorDeChao: { girando: GIRO_SO, gasto: GIRO_SO },
+  // ---------- os canos e as engrenagens ----------
+  canoGrosso: { juntaVazando: VAPOR_SO },
+  engrenagemDeParede: { media: GIRO_SO, pequena: GIRO_SO, grande: GIRO_SO, gigante: GIRO_SO, conjunto: GIRO_SO },
+}
