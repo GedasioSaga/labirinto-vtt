@@ -204,6 +204,15 @@ export function pecasEscolhidas(map: MapData, itens: SelectionSet): readonly Pec
   return achadas
 }
 
+/**
+ * A peça só perdeu um pedaço, sem ir a lugar nenhum: a parede cortada na beira da sala por "Abrir para o corredor". O que
+ * sobrou do lado de fora já estava lá, e avisar que "saiu" seria falar de uma coisa que o mestre não fez.
+ */
+function soEncolheu(era: Bounds | null, agora: Bounds): boolean {
+  if (era === null) return false
+  return agora.minX >= era.minX - EPS && agora.minY >= era.minY - EPS && agora.maxX <= era.maxX + EPS && agora.maxY <= era.maxY + EPS
+}
+
 /** O que este passo mexeu e pode ter saído do mapa. */
 function mexidasNoTipo<K extends SelectionKind>(antes: MapData, depois: MapData, tipo: K, mexidas: Set<string>): void {
   const linha: TipoDoEditor<K> = TIPOS_DO_EDITOR[tipo]
@@ -220,13 +229,14 @@ function mexidasNoTipo<K extends SelectionKind>(antes: MapData, depois: MapData,
     if (agora === null) continue
     // A parede em cima da borda está fora ou não conforme a casa dela: quem decide é a conta inteira.
     const podeTerSaido = tipo === 'wall' ? !longeDaBorda(agora.caixa, limiteX, limiteY) : ladoDaPeca(tipo, agora.caixa, limiteX, limiteY) === 'fora'
-    if (podeTerSaido) mexidas.add(chaveDoItem(agora.item))
+    if (podeTerSaido && !soEncolheu(caixaDaPeca(tipo, era, antes.grid), agora.caixa)) mexidas.add(chaveDoItem(agora.item))
   }
 }
 
 /**
  * O que saiu do mapa NESTE passo (o arrasto, a seta, o alinhar). O que já estava fora e continua não entra:
- * arrumar a pilha do lado de fora não repete o aviso. A conta inteira só roda quando algo mexido passou da borda.
+ * arrumar a pilha do lado de fora não repete o aviso. Nem o que só foi encurtado no lugar.
+ * A conta inteira só roda quando algo mexido passou da borda.
  */
 export function pecasQueSairam(antes: MapData, depois: MapData): readonly PecaDeFora[] {
   const mexidas = new Set<string>()
