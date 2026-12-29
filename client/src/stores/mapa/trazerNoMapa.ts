@@ -4,7 +4,7 @@ import { caixaDeTodas } from '../../lib/foraDoMapa/caixas'
 import { conjuntosDeFora } from '../../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../../lib/foraDoMapa/fora'
 import { passoParaDentro } from '../../lib/foraDoMapa/passo'
-import { chaveDeFora, doEditor, levarSemSelecao, type ItemDeFora } from '../../lib/foraDoMapa/semSelecao'
+import { chaveDeFora, doEditor, levarSemSelecao, type ItemDeFora, type Levados } from '../../lib/foraDoMapa/semSelecao'
 import * as mapFactory from '../../lib/mapFactory'
 import { selectionToAreaSelection, type SelectionSet } from '../../lib/selectionModel'
 import { emCimaDosEscolhidos } from '../../regras/interior/oQueEstaEmCima'
@@ -18,6 +18,8 @@ export interface Trazidos {
   readonly itens: readonly ItemDeFora[]
   /** Quantas peças o cadeado segurou do lado de fora. */
   readonly travados: number
+  /** Quantos gases não acharam lugar livre e ficaram por cima de outro. */
+  readonly gasesJuntos: number
 }
 
 interface Passo {
@@ -38,7 +40,7 @@ function moverDoEditor(map: MapData, itens: SelectionSet, { dx, dy }: Passo): Ma
 }
 
 /** O que o editor escolhe e o que ele não escolhe (a poça, o gás, o papel, o selo de jogo) andam juntos, no mesmo passo. */
-function mover(map: MapData, itens: readonly ItemDeFora[], passo: Passo): MapData {
+function mover(map: MapData, itens: readonly ItemDeFora[], passo: Passo): Levados {
   return levarSemSelecao(moverDoEditor(map, doEditor(itens), passo), itens, passo)
 }
 
@@ -55,11 +57,11 @@ export function trazerNoMapa(map: MapData, pedidos: readonly ItemDeFora[]): Traz
   const soltas = fora.filter((peca) => !presos.has(chaveDeFora(peca.item)))
   const itens = soltas.map((peca) => peca.item)
   const todas = caixaDeTodas(soltas.map((peca) => peca.caixa))
-  if (todas === null) return { map, itens: [], travados: presos.size }
+  if (todas === null) return { map, itens: [], travados: presos.size, gasesJuntos: 0 }
 
-  let next = map
+  let levados: Levados = { map, gasesJuntos: 0 }
   const juntos = passoParaDentro(todas, map)
-  if (!juntos.maior) next = mover(map, itens, juntos)
+  if (!juntos.maior) levados = mover(map, itens, juntos)
   else {
     // Os conjuntos de passo igual andam numa vez só: mil cadeiras soltas não são mil voltas pelo mapa inteiro.
     const porPasso = new Map<string, { passo: Passo; itens: readonly ItemDeFora[] }>()
@@ -68,7 +70,11 @@ export function trazerNoMapa(map: MapData, pedidos: readonly ItemDeFora[]): Traz
       const chave = `${passo.dx}|${passo.dy}`
       porPasso.set(chave, { passo, itens: [...(porPasso.get(chave)?.itens ?? []), ...conjunto.itens] })
     }
-    for (const grupo of porPasso.values()) next = mover(next, grupo.itens, grupo.passo)
+    for (const grupo of porPasso.values()) {
+      const doGrupo = mover(levados.map, grupo.itens, grupo.passo)
+      levados = { map: doGrupo.map, gasesJuntos: levados.gasesJuntos + doGrupo.gasesJuntos }
+    }
   }
-  return { map: next === map ? map : reparentRooms(next, movedRoomIds(next, doEditor(itens)), map), itens, travados: presos.size }
+  const { map: next, gasesJuntos } = levados
+  return { map: next === map ? map : reparentRooms(next, movedRoomIds(next, doEditor(itens)), map), itens, travados: presos.size, gasesJuntos }
 }

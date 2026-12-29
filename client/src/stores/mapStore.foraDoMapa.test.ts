@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { buildLineDrawing, buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap, setMapSize } from '../lib/mapFactory'
+import { chaoDaPrevia } from '../lib/foraDoMapa/chaoDaPrevia'
 import { conjuntosDeFora } from '../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../lib/foraDoMapa/fora'
 import { contaDasPecas } from '../lib/foraDoMapa/textos'
@@ -186,5 +187,71 @@ describe('o que fica fora do mapa', () => {
     expect(useMapStore.getState().past).toHaveLength(2)
     useMapStore.getState().undo()
     expect(useMapStore.getState().map).toEqual(pequeno)
+  })
+
+  it('o gás trazido vai para a vaga mais perto do outro gás; sem vaga, fica por cima, com aviso e nada perdido', () => {
+    const [colunas, linhas] = [40, 20]
+    const comGas = (daqui: readonly (readonly [number, number])[], deFora: readonly (readonly [number, number])[]): MapData => {
+      const bitsDe = (casas: readonly (readonly [number, number])[]): string => {
+        const bits = new Uint8Array(bytesDe(colunas * linhas))
+        for (const [coluna, linha] of casas) porBit(bits, linha * colunas + coluna, true)
+        return gravarBits(bits)
+      }
+      return {
+        ...createEmptyMap('cripta', 'Cripta', 20, linhas, GRADE),
+        gas: { casa: GRADE, colunas, linhas, gases: [{ id: 'trazido', cor: '#8fa27a', casas: [{ bits: bitsDe(deFora) }] }, { id: 'de-dentro', cor: '#aa5500', casas: [{ bits: bitsDe(daqui) }] }] },
+      }
+    }
+    const casasDe = (map: MapData, id: string): string[] => {
+      const { gas } = map
+      const g = gas?.gases.find((um) => um.id === id)
+      if (gas === undefined || g === undefined) throw new Error(`o gás ${id} sumiu`)
+      return retangulosDoGas(gas, g, 0).flatMap(({ x, y, w }) => Array.from({ length: w / GRADE }, (_, i) => `${x / GRADE + i},${y / GRADE}`))
+    }
+    const avisos = (): string[] => useToastStore.getState().toasts.map((t) => t.text)
+    const AVISO = 'Não havia lugar livre: 1 gás ficou por cima de outro. Nada se perdeu.'
+    const DE_FORA = [[32, 8], [33, 8], [33, 9]] as const
+
+    // O outro gás está bem onde ele cairia: duas casas para cima há lugar, e a mancha anda inteira até lá.
+    useMapStore.setState({ map: comGas([[18, 8], [19, 8], [19, 9], [18, 9], [17, 8], [17, 9]], DE_FORA), past: [], future: [] })
+    trazerEMostrar(pecasDeFora(useMapStore.getState().map).fora.map((peca) => peca.item))
+    const comVaga = useMapStore.getState().map
+    expect(casasDe(comVaga, 'trazido')).toEqual(['18,6', '19,6', '19,7'])
+    expect(casasDe(comVaga, 'de-dentro')).toHaveLength(6)
+    expect(avisos()).toEqual([])
+
+    // Sem casa livre no mapa: ele entra por cima, as casas dos dois seguem as mesmas, e um Ctrl+Z desfaz.
+    const cheio = comGas(Array.from({ length: 20 * linhas }, (_, i) => [i % 20, Math.floor(i / 20)] as const), DE_FORA)
+    useMapStore.setState({ map: cheio, past: [], future: [] })
+    trazerEMostrar(pecasDeFora(cheio).fora.map((peca) => peca.item))
+    const juntos = useMapStore.getState().map
+    expect(casasDe(juntos, 'trazido')).toEqual(['18,8', '19,8', '19,9'])
+    expect(casasDe(juntos, 'de-dentro')).toHaveLength(20 * linhas)
+    expect(juntos.gas?.gases.map((g) => g.id)).toEqual(['de-dentro', 'trazido'])
+    expect(avisos()).toEqual([AVISO])
+    expect(useMapStore.getState().past).toHaveLength(1)
+    useMapStore.getState().undo()
+    expect(useMapStore.getState().map).toEqual(cheio)
+  })
+
+  it('a prévia do tamanho mostra o chão na cor do material e da textura, e o liso na cor dele', () => {
+    const peca = (id: string, cx: number, material?: string): MapData['floor'][number] => ({ id, shape: { kind: 'rect', cx, cy: 500, w: 400, h: 400 }, op: 'add', modifiers: {}, ...(material === undefined ? {} : { material }) })
+    const map: MapData = {
+      ...createEmptyMap('praca', 'Praça', 40, 20, GRADE),
+      floor: [peca('gramado', 300, 'grama'), peca('pintado', 1000), peca('liso', 1700)],
+      texturas: [{ id: 'piso', tipo: 'balde', textura: 'lajotas', forca: 1, alvo: { tipo: 'area', pontos: [{ x: 800, y: 300 }, { x: 1200, y: 300 }, { x: 1200, y: 700 }, { x: 800, y: 700 }] } }],
+    }
+    const trechos = chaoDaPrevia(map, 0)
+    const [grama, lajota] = trechos
+    expect(trechos).toHaveLength(2)
+    expect(grama?.color).toBe('#7fc468')
+    expect(lajota?.color).toMatch(/^#[0-9a-f]{6}$/)
+    expect(trechos.map((t) => t.color)).not.toContain(map.floorStyle.fillColor)
+    // Cada cor só em cima do chão dela.
+    const colunas = (d: string | undefined): number[] => [...(d ?? '').matchAll(/M([\d.]+) /g)].map((m) => Number(m[1]))
+    expect(Math.max(...colunas(grama?.d))).toBeLessThan(500)
+    expect(Math.min(...colunas(lajota?.d))).toBeGreaterThan(780)
+    // No piso de cima não há chão nenhum.
+    expect(chaoDaPrevia(map, 1)).toEqual([])
   })
 })

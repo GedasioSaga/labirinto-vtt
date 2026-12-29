@@ -1,9 +1,10 @@
 import { memo, useMemo } from 'react'
+import { chaoDaPrevia } from '../../lib/foraDoMapa/chaoDaPrevia'
 import type { PecaDeFora, TamanhoDoMapa } from '../../lib/foraDoMapa/fora'
 import type { MapData } from '../../types/map'
 import { DesenhoDaCena } from '../DesenhoDaCena'
 import { arteDaCena } from '../SceneOverview'
-import type { ArtFrame } from '../sceneOverviewArt'
+import type { ArtFrame, SceneArt } from '../sceneOverviewArt'
 import './foraDoMapa.css'
 
 /** Respiro em volta do desenho, em parte do lado maior: a linha da borda não encosta na moldura. */
@@ -39,6 +40,14 @@ function Borda({ d, nova = false }: { d: string; nova?: boolean }) {
   )
 }
 
+/** A miniatura da cena com o chão na cor do material e da textura, por cima das salas e embaixo das paredes. */
+function arteDaPrevia(mapa: MapData, piso: number): SceneArt | null {
+  const art = arteDaCena(mapa, piso)
+  if (art === null) return null
+  const chao = chaoDaPrevia(mapa, piso).map(({ d, color }) => ({ key: `chao-${color}`, d, color, filled: true, faded: false }))
+  return chao.length === 0 ? art : { ...art, regions: [...art.regions, ...chao] }
+}
+
 export interface PreviaDoTamanhoProps {
   mapa: MapData
   /** O piso que o editor mostra desta cena. */
@@ -54,7 +63,7 @@ export interface PreviaDoTamanhoProps {
  * fora. Mora na janela, e não por cima do mapa: a janela cobre o mapa, e a miniatura cabe o antes e o depois juntos.
  */
 export function PreviaDoTamanho({ mapa, piso, novo, ficamFora }: PreviaDoTamanhoProps) {
-  const cena = useMemo(() => arteDaCena(mapa, piso), [mapa, piso])
+  const cena = useMemo(() => arteDaPrevia(mapa, piso), [mapa, piso])
   const { grid } = mapa
   const mudou = novo.width !== mapa.width || novo.height !== mapa.height
   const hoje = retangulo(mapa, grid)

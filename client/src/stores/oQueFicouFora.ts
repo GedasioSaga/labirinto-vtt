@@ -12,7 +12,7 @@ import { doEditor, type ItemDeFora } from '../lib/foraDoMapa/semSelecao'
 import { chaveDoItem } from '../lib/gruposSalvos'
 import { useAdventureStore } from './adventureStore'
 import { useFollowStore } from './followStore'
-import { avisarDosQueFicaramFora } from './mapa/fatiaDoForaDoMapa'
+import { avisarDosGasesJuntos, avisarDosQueFicaramFora } from './mapa/fatiaDoForaDoMapa'
 import { trazerNoMapa } from './mapa/trazerNoMapa'
 import { useMapStore } from './mapStore'
 
@@ -51,11 +51,13 @@ export function trazerEMostrar(itens: readonly ItemDeFora[]): void {
 
 /** Traz as peças numa cena que não está aberta, sem trocar de cena: um passo no Ctrl+Z dela. */
 export function trazerNaCenaFechada(sceneId: string, itens: readonly ItemDeFora[]): void {
-  let travados = 0
+  let [travados, gasesJuntos] = [0, 0]
   useAdventureStore.getState().passoNaCenaDeFundo(sceneId, (map) => {
     const trazidos = trazerNoMapa(map, itens)
     travados = trazidos.travados
+    gasesJuntos = trazidos.gasesJuntos
     return trazidos.map
   })
   avisarDosQueFicaramFora(travados)
+  avisarDosGasesJuntos(gasesJuntos)
 }
