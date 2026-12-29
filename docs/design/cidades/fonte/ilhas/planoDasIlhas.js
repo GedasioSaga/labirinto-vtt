@@ -135,7 +135,11 @@ function planoMexido(semente, jeito) {
 
 /** Como `espalharIlhas`, medindo de beira a beira: serve para ilha de qualquer forma. */
 function soltarNoMapa(semente, fazer, grande, quantas, largura, altura, vao, arruma) {
-  const medir = (ilha) => ({ ilha, x: ilha.x, y: ilha.y, p: ilha.contorno(30, 1), alcance: alcanceDaIlha(ilha) })
+  const medir = (ilha) => {
+    const alcance = alcanceDaIlha(ilha)
+    // Um ponto a cada 4 ou 5 quadrados da beira: com menos, duas ilhas grandes se tocavam no meio de dois pontos.
+    return { ilha, x: ilha.x, y: ilha.y, p: ilha.contorno(Math.round(entre(alcance * 1.4, 30, 160)), 1), alcance }
+  }
   const ilhas = [grande]
   const postas = [medir(grande)]
   for (let k = 1; k <= quantas; k += 1) {
@@ -165,8 +169,12 @@ function vaoEntre(o, molde, x, y, vao) {
   // Uma dentro da outra também está longe da beira dela.
   const rumo = Math.atan2(y - o.y, x - o.x)
   if (comprimento(o.x - x, o.y - y) < o.ilha.largo(rumo) + molde.ilha.largo(rumo + Math.PI) * 0.5) return 0
-  let menor = Infinity
-  for (const [ax, ay] of o.p) for (const [bx, by] of molde.p) menor = Math.min(menor, (ax - bx - x) ** 2 + (ay - by - y) ** 2)
+  let menor = (vao + 26) ** 2
+  const perto = molde.alcance + vao + 26
+  for (const [ax, ay] of o.p) {
+    if (comprimento(ax - x, ay - y) > perto) continue
+    for (const [bx, by] of molde.p) menor = Math.min(menor, (ax - bx - x) ** 2 + (ay - by - y) ** 2)
+  }
   // De ponto a ponto a conta sobra um pouco: a beira passa por fora deles.
   return Math.sqrt(menor) - 1.5
 }

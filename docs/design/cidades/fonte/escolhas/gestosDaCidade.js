@@ -7,7 +7,7 @@ import { COM_ESTILO, ESCOLHAS_DO_ESTILO } from '../branca/escolhasDoEstilo.js'
 import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
 import { mudarLigacao } from '../ilhas/ligacao.js'
 import { mudarMoinhos } from '../ilhas/moinhos.js'
-import { tipoDoEstado, tipoPeloId } from '../tipos.js'
+import { tipoDoEstado } from '../tipos.js'
 import { ESCOLHAS, comValor, mudarJeito } from './escolhas.js'
 
 /** O que a cidade nova recebe mesmo que ela não nasça com o campo. */
@@ -95,4 +95,3 @@ function mudarHora(estado, tipo, hora) {
   return { ...semMudar(estado), estado: TINTAS_DA_HORA[hora] ? { ...sem, hora, luz: luz ?? LUZ_DE_FABRICA } : sem, nota: null }
 }
 
-export const montarDoTipo = (id, semente, gosto) => prontaDoTipo(tipoPeloId(id), semente, gosto)

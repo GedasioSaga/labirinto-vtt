@@ -16,7 +16,7 @@ const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 export const SOMBRA_AZUL = [58, 82, 128]
 const OURO = [206, 168, 84]
 /** Os pisos do terraço: cal, barro lavado, pedra, areia e lajota rosada. */
-const PISOS = [[228, 223, 212], [219, 206, 184], [204, 200, 192], [224, 212, 190], [214, 190, 168]]
+const PISOS = [[238, 234, 224], [230, 219, 199], [222, 219, 211], [234, 224, 205], [226, 205, 185]]
 const PARAPEITO = 0.24
 const AGUA_DA_PISCINA = [92, 190, 200]
 const FOLHA = [92, 124, 78]

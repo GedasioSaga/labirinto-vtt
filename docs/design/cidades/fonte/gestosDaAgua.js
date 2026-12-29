@@ -182,8 +182,12 @@ function semAsDaPonte(estado) {
 
 /** A cor da água e a força das ondas. */
 export function mudarAgua(estado, muda) {
-  if (!Object.keys(muda).some((k) => estado.agua[k] !== muda[k])) return semMudar(estado)
-  return { ...semMudar(estado), estado: { ...estado, agua: { ...estado.agua, ...muda } } }
+  const agua = { ...estado.agua, ...muda }
+  // A areia e a rocha de fábrica não ficam escritas: a cidade volta a ser a de sempre, byte a byte.
+  if (agua.areia === 'clara') delete agua.areia
+  if (agua.rocha === 'cinza') delete agua.rocha
+  if (JSON.stringify(agua) === JSON.stringify(estado.agua)) return semMudar(estado)
+  return { ...semMudar(estado), estado: { ...estado, agua } }
 }
 
 /** Cais, píer ou quebra-mar: uma rua com feitio. */

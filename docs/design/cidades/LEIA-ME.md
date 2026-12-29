@@ -15,8 +15,36 @@ A cidade murada que abre primeiro é a mesma de antes. O que dá para fazer nela
 
 ## O que há de novo
 
-Com nada escolhido (tecla Esc), o cartão da direita tem **Tipo de cidade**: Murada, Costeira, Arquipélago, Moderna,
-Sci-fi, Montanhosa e Subterrânea. As duas últimas são as novas.
+Com nada escolhido (tecla Esc), o cartão da direita é o da cidade inteira. Ele ganhou blocos: três ou quatro escolhas à
+vista, o resto em **Mais escolhas**, e **Voltar ao de fábrica** para a cidade de sempre. Cada mudança é um Ctrl+Z.
+
+1. **Ilhas do seu jeito** (Arquipélago): **De uma ilha à outra** troca entre pontes, algumas pontes e só barco. No "só
+   barco" as ruas acabam no píer, com barco esperando. Há também quantas ilhas (de 1 a 24), arrumação, forma (redonda,
+   comprida, recortada, meia-lua, atol com lagoa), tamanhos, quanto variam, mar entre elas, ilhas sem casa, praia ou
+   penhasco, muralha, farol, moinhos, barcos, mata, rochas e recifes. Enquanto a alça anda, a planta das ilhas aparece por
+   cima do mapa; soltou, a cidade nasce dela.
+2. **Uma ligação só:** clique numa ponte ou balsa e escolha madeira, pedra, com casas, balsa, barco ou nada.
+3. **Cartão da ilha:** clique no chão dela. Dá para mudar tamanho, giro, forma e o que há nela, e apagar. Para levar a ilha
+   a outro lugar, arraste a **alça redonda no meio**: as casas vão junto e as pontes se esticam. Fica vermelho onde não cabe.
+4. **Costeira:** forma da costa (baía, reta, cabo, foz de rio), de que lado fica o mar, muralha, beira, píeres, píer em L,
+   armazéns, navio grande, quebra-mar, farol e o que é do mar. **Murada:** tamanho, traçado (redondo, em grade, torto),
+   nenhuma, uma ou duas muralhas, torres, ruas grandes, praça e campo em volta.
+5. **Casas brancas e azuis:** no bloco Casas, troque Telhas por **Branca e azul**. Casas de laje com terraço, piscina,
+   guarda-sol e roupa no varal, cúpulas, cones, abóbadas, arcos, escadarias, flores, palmeiras e oliveiras. Você escolhe a
+   cor da parede, a dos detalhes (com uma livre) e quanto de cada coisa. Vale na murada, na costeira e no arquipélago.
+6. **Costeira branca e azul** e **Arquipélago branco e azul:** dois botões que põem tudo junto numa cidade nova. Depois é só
+   mexer nos controles.
+7. **Moinhos gigantes** com varanda e pás que giram: quantos, de que tamanho e em que velocidade.
+8. **Hora do dia** (cidades de mar): dia, fim de tarde dourado e noite, com janelas e lanternas acesas e a força da luz.
+9. **Água:** clique nela para escolher também a cor da areia e a da rocha. A cor nova é turquesa.
+10. **Semente:** o número que faz a cidade está no cartão. Escreva outro e aperte Enter, ou use **Copiar a receita da
+    cidade**: uma linha com a semente e todas as escolhas, para colar no mesmo campo outro dia. O que você mudou à mão no
+    mapa não vai na receita.
+
+Mudar a quantidade, o tamanho ou a forma faz a cidade de novo com a mesma semente, e o que foi mexido à mão sai; a tela
+avisa. Trocar a ligação, o estilo, a hora ou as cores não tira casa do lugar.
+
+## O que já havia nas cidades do alto
 
 1. **Montanhosa:** a cidade sobe a encosta em 3 a 5 terraços, com penhasco entre eles e sombra que cresce com a altura.
    Quanto mais alto, mais claro e mais seco o chão. Muros de arrimo junto das casas, ladeiras e escadarias de um terraço
@@ -92,11 +120,10 @@ Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do 
 
 Três perguntas para você responder depois de brincar:
 
-1. Na montanhosa, dá para sentir a altura olhando a cidade inteira, sem chegar perto? Se não dá, o que falta: sombra mais
-   comprida, penhasco mais largo ou mais diferença de cor entre os andares?
-2. Na subterrânea, em que ponto da alça você deixou a força da luz? Você quer que a jogadora veja a cidade acesa, ou só o
-   que a tocha dela alcança?
-3. O que você quer achar lá embaixo que ainda não tem: templo escavado, mercado, prisão, cidade em ruína, outra coisa?
+1. Abra "Costeira branca e azul" e olhe a cidade inteira: é essa a vila que você imaginou? O que falta primeiro: mais
+   casa colada uma na outra, mais degrau na encosta ou outra coisa?
+2. No arquipélago, qual escolha você procurou e não achou?
+3. No fim de tarde e na noite, em que ponto da alça você deixou a força da luz? As lanternas estão demais ou de menos?
 
 A próxima cidade, o império, entra no mesmo seletor quando existir.
 
@@ -107,7 +134,9 @@ Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `
 (os tipos são `murada`, `costeira`, `arquipelago`, `moderna`, `scifi`, `montanhosa` e `subterranea`),
 `node --test docs/design/cidades/cidade.test.mjs` confere as contas das cidades antigas (uns seis minutos),
 `node --test docs/design/cidades/cidadeDeHoje.test.mjs`, as da moderna e da sci-fi (uns dois minutos), e
-`node --test docs/design/cidades/cidadesAltas.test.mjs`, as da montanhosa e da subterrânea (uns dez minutos). São 200
-sementes de cada cidade. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
+`node --test docs/design/cidades/cidadesAltas.test.mjs`, as da montanhosa e da subterrânea (uns dez minutos), e
+`node --test docs/design/cidades/ilhasECosteira.test.mjs`, as escolhas, as ilhas e o estilo branco. São 200 sementes de
+cada cidade. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/` e o estilo branco em `fonte/branca/`. Uma
+receita também vira foto: `folha.cjs <pasta> receita "arquipelago 5 ligacao=barco estilo=branca" jpg`. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
 usam a rocha dos protótipos do relevo e das cavernas. As fotos de lugares reais que guiaram o desenho estão em
 `REFERENCIAS.md`.

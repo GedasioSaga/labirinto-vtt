@@ -21,11 +21,15 @@ const opcoes = (id, nome, itens, fabrica, resto = {}) => ({ id, nome, controle: 
 const liga = (id, nome, ajuda, fabrica, resto = {}) => ({ id, nome, controle: 'liga', ajuda, fabrica, quando: 'monta', ...resto })
 
 const BEIRAS = [['mistura', 'Mistura'], ['praia', 'Praia'], ['falesia', 'Penhasco']]
+/** `vale`: sem moinho, sem muralha ou com uma ilha só, estes controles não mudariam nada, e saem da tela. */
+const temMoinho = { vale: (estado) => contarMoinhos(estado) > 0 }
+const temMuralha = { vale: (estado) => estado.jeito?.muralhas !== 0 }
+const temOutraIlha = { vale: (estado) => (estado.jeito?.quantas ?? FABRICA_DAS_ILHAS.quantas) > 1 }
 /** O que as duas cidades de água dividem. */
 const DO_MAR = [
   medida('moinhos', 'Moinhos', [0, 12, 1], 0, { quando: 'noLugar', ler: contarMoinhos, mudar: mudarMoinhos }),
-  medida('moinhoTam', 'Tamanho dos moinhos', [0.6, 1.2, 0.1], 1, { quando: 'naHora', dizer: (v) => `${Math.round(v * 100)}%` }),
-  faixa('vento', 'Giro das pás', ['Paradas', 'Rápidas'], VENTO_DE_FABRICA, { quando: 'naHora' }),
+  medida('moinhoTam', 'Tamanho dos moinhos', [0.6, 1.2, 0.1], 1, { ...temMoinho, quando: 'naHora', dizer: (v) => `${Math.round(v * 100)}%` }),
+  faixa('vento', 'Giro das pás', ['Paradas', 'Rápidas'], VENTO_DE_FABRICA, { ...temMoinho, quando: 'naHora' }),
   medida('barcos', 'Barcos no mar', [0, 30, 1], NAVEGANDO_DE_FABRICA, { quando: 'naHora' }),
   faixa('mata', 'Mata', ['Rala', 'Fechada'], 0.5, { quando: 'naHora' }),
   faixa('rochas', 'Rochas e recifes', ['Poucos', 'Muitos'], 0.5, { quando: 'naHora' }),
@@ -39,7 +43,7 @@ export const ESCOLHAS = {
     medida('tamanho', 'Tamanho da cidade', [70, 150, 5], 100, { aVista: true, dizer: (v) => `${v}%` }),
     opcoes('tracado', 'Traçado', [['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']], (estado) => ['redondo', 'grade', 'torto'][Math.floor(sorte(estado.semente, 1) * 3)], { aVista: true }),
     opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true }),
-    medida('torres', 'Torre a cada', [10, 40, 1], 20, { dizer: quadrados }),
+    medida('torres', 'Torre a cada', [10, 40, 1], 20, { ...temMuralha, dizer: quadrados }),
     medida('ruas', 'Ruas grandes', [2, 8, 1], 4),
     medida('praca', 'Tamanho da praça', [60, 180, 10], 100, { dizer: (v) => `${v}%` }),
     medida('campo', 'Campo em volta', [0, 60, 5], 0, { dizer: (v) => (v ? `mais ${v} quadrados` : 'O de sempre') }),
@@ -63,10 +67,10 @@ export const ESCOLHAS = {
     opcoes('arruma', 'Arrumação', [['volta', 'Em volta'], ['fila', 'Em fila'], ['soltas', 'Espalhadas']], FABRICA_DAS_ILHAS.arruma, { aVista: true }),
     opcoes('forma', 'Forma das ilhas', [...FORMAS, ['sortidas', 'Sortidas']], FABRICA_DAS_ILHAS.forma, { aVista: true }),
     medida('principal', 'Tamanho da principal', [30, 110, 2], FABRICA_DAS_ILHAS.principal, { naPlanta: true, dizer: quadrados }),
-    medida('outras', 'Tamanho das outras', [10, 50, 1], FABRICA_DAS_ILHAS.outras, { naPlanta: true, dizer: quadrados }),
-    faixa('varia', 'Quanto variam', ['Todas iguais', 'Bem diferentes'], FABRICA_DAS_ILHAS.varia, { naPlanta: true }),
-    medida('distancia', 'Mar entre elas', [4, 40, 1], FABRICA_DAS_ILHAS.distancia, { naPlanta: true, dizer: quadrados }),
-    medida('semCasa', 'Ilhas sem casa', [0, 23, 1], (estado, jeito) => planoDasIlhas(estado.semente, { ...jeito, semCasa: undefined }).pequenas, { naPlanta: true, maximo: (estado, jeito) => (jeito.quantas ?? FABRICA_DAS_ILHAS.quantas) - 1 }),
+    medida('outras', 'Tamanho das outras', [10, 50, 1], FABRICA_DAS_ILHAS.outras, { ...temOutraIlha, naPlanta: true, dizer: quadrados }),
+    faixa('varia', 'Quanto variam', ['Todas iguais', 'Bem diferentes'], FABRICA_DAS_ILHAS.varia, { ...temOutraIlha, naPlanta: true }),
+    medida('distancia', 'Mar entre elas', [4, 40, 1], FABRICA_DAS_ILHAS.distancia, { ...temOutraIlha, naPlanta: true, dizer: quadrados }),
+    medida('semCasa', 'Ilhas sem casa', [0, 23, 1], (estado, jeito) => planoDasIlhas(estado.semente, { ...jeito, semCasa: undefined }).pequenas, { ...temOutraIlha, naPlanta: true, maximo: (estado, jeito) => (jeito.quantas ?? FABRICA_DAS_ILHAS.quantas) - 1 }),
     opcoes('beira', 'Beira das ilhas', BEIRAS, 'mistura'),
     liga('muralha', 'Muralha na principal', 'Fecha a cidade, com um portão em cada rua', true),
     liga('farol', 'Farol nas ilhas sem casa', 'Uma sim, outra não: a outra tem uma ruína', true),

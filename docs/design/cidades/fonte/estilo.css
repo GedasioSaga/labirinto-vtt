@@ -149,6 +149,8 @@ button:disabled { cursor: not-allowed; }
 .cor--livre { width: 100%; cursor: pointer; }
 .cor--livre::-webkit-color-swatch-wrapper { padding: 0; }
 .cor--livre::-webkit-color-swatch { border: 0; border-radius: 4px; }
+/* Sem cor livre escolhida, o quadrinho mostra todas: igual ao primeiro, parecia repetido. */
+.cor--livre:not([data-escolhida='true'])::-webkit-color-swatch { background-image: conic-gradient(from 90deg, #c8524a, #d9a441, #4f9d6a, #3f78b5, #8a5ba8, #c8524a); }
 .setas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .setas .gr-bt { padding: 0; }
 .paletas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }

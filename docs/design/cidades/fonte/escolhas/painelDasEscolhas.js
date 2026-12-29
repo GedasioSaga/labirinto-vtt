@@ -51,7 +51,13 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     }
   }
 
-  function controle(item, { ler, clicar, anda, para }) {
+  function controle(item, gestos) {
+    const campo = campoDaEscolha(item, gestos)
+    if (item.vale) aoAcertar(() => { campo.hidden = !item.vale(mesa.estado) })
+    return campo
+  }
+
+  function campoDaEscolha(item, { ler, clicar, anda, para }) {
     const mesmo = (v) => v
     if (item.controle === 'opcoes') return opcoes(item.nome, item.itens, ler, clicar)
     if (item.controle === 'liga') return liga(item.nome, item.ajuda, ler, clicar)

@@ -202,7 +202,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         const pisada = mistura(mistura(mapa.terra[k], mapa.terra[k + 1], fx), mistura(mapa.terra[k + mapa.L], mapa.terra[k + mapa.L + 1], fx), fy)
         const largo = ruido(x * 0.21, y * 0.21)
         const n = largo * 0.7 + ruido(x * 0.83 + 40, y * 0.83) * 0.5
-        const m = entre(pisada * 0.62 + (pisada > 0.02 ? n * 0.55 * Math.min(1, pisada * 2) : 0) + (seco && pisada > 0.12 ? seco * 1.5 * pisada : 0), 0, cheio)
+        const m = entre(pisada * 0.62 + (pisada > 0.02 ? n * 0.55 * Math.min(1, pisada * 2) : 0) + (seco ? 0.14 + (pisada > 0.12 ? seco * 1.5 * pisada : 0) : 0), 0, cheio)
         const o = q * 4
         // O verde do programa, um tom mais calmo: aqui ele cobre o mapa inteiro e ao lado dele estão 300 telhados.
         const [r, g, b] = [grama[o], grama[o + 1], grama[o + 2]]
