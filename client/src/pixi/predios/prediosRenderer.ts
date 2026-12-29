@@ -24,6 +24,11 @@ export const DURACAO_DO_VEU_MS = 150
 /** O telhado sobe isto, em px de TELA, enquanto o corte o tira: o mesmo do teto que abre. */
 export const SUBIDA_NO_CORTE_PX = 6
 const VARIACOES_DA_PINTURA = 8
+/**
+ * O primeiro quadro de um corte conta no máximo isto. O passo que abre o prédio refaz a tela do mestre no mesmo bloco, e a
+ * curva sai depressa: contando o tempo do bloco, o corte aparecia quase no fim, e parecia que o telhado sumia de uma vez.
+ */
+const PRIMEIRO_QUADRO_MS = 16
 
 export interface PredioParaDesenhar {
   readonly predio: PredioNaTela
@@ -64,6 +69,8 @@ interface Caminho {
   para: number
   inicio: number
   duracao: number
+  /** Já andou um quadro nesta direção? */
+  comecou: boolean
 }
 
 interface Predio {
@@ -96,7 +103,7 @@ function semEvento<T extends Container>(c: T): T {
   return c
 }
 
-const parado = (valor: number): Caminho => ({ valor, de: valor, para: valor, inicio: 0, duracao: 0 })
+const parado = (valor: number): Caminho => ({ valor, de: valor, para: valor, inicio: 0, duracao: 0, comecou: false })
 const andando = (c: Caminho): boolean => c.valor !== c.para
 
 function destruirFoto(foto: Container): void {
@@ -283,6 +290,7 @@ export function criarPrediosRenderer(opcoes: { readonly movimento?: MovimentoDos
     c.de = c.valor
     c.para = para
     c.inicio = agora()
+    c.comecou = false
     // Só o trecho que falta: virar no meio não demora o corte inteiro de novo.
     c.duracao = movimento === undefined || curso <= 0 ? 0 : duracaoCheia * Math.min(1, Math.abs(para - c.valor) / curso)
     if (c.duracao <= 0) c.valor = para
@@ -290,6 +298,10 @@ export function criarPrediosRenderer(opcoes: { readonly movimento?: MovimentoDos
 
   function andar(c: Caminho, t: number): void {
     if (!andando(c)) return
+    if (!c.comecou) {
+      c.comecou = true
+      c.inicio = Math.max(c.inicio, t - PRIMEIRO_QUADRO_MS)
+    }
     const k = c.duracao <= 0 ? 1 : Math.min(1, Math.max(0, (t - c.inicio) / c.duracao))
     c.valor = k >= 1 ? c.para : c.de + (c.para - c.de) * CURVAS.saida.f(k)
   }

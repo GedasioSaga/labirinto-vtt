@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react'
 import { abreEFechaLigado, parDaPassagem, passagemFechada, passagemQuebrada, segundosParaAbrir, somDaPassagem } from '../../regras/abreEFecha/estado'
+import { tapaVisaoEscolhida } from '../../lib/obstaculosDeObjeto'
 import { DANO_DA_PASSAGEM, LETRAS_DA_CHAVE, pecaQueAbre, SEGUNDOS_DA_PASSAGEM } from '../../regras/abreEFecha/tabela'
 import { palavrasDaPassagem, passagemNoComeco, verboDaPassagem } from '../../regras/abreEFecha/textos'
 import { useMapStore } from '../../stores/mapStore'
@@ -31,6 +32,7 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
   const fechada = passagemFechada(prop)
   const quebrada = passagemQuebrada(prop)
   const palavras = palavrasDaPassagem(prop)
+  const tapa = tapaVisaoEscolhida(prop)
   const segundos = segundosParaAbrir(prop)
   const som = Math.round(somDaPassagem(prop) * 100)
   const tempo = `${segundos.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s`
@@ -38,7 +40,7 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
     <section className="lb-section">
       <Toggle label="Abre e fecha" checked={ligado} describedBy={`${ids}-liga`} onChange={(liga) => mudar(prop.id, { desligado: liga ? undefined : true })} />
       <p className="lb-field__hint" id={`${ids}-liga`}>
-        {ligado ? `${palavras.fechada}, barra a passagem e deixa ver através. ${palavras.aberta}, deixa passar.` : 'Desligado, o objeto só enfeita.'}
+        {ligado ? `${palavras.fechada}, barra a passagem e ${tapa ? 'tapa a visão' : 'deixa ver através'}. ${palavras.aberta}, deixa passar${tapa ? ' e ver pelo vão' : ''}.` : tapa ? 'Desligado, não abre nem fecha. A visão segue a chave "Tapa a visão".' : 'Desligado, o objeto só enfeita.'}
       </p>
       {ligado && (
         <>

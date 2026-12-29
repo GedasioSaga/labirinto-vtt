@@ -342,6 +342,62 @@ import { montarTapeteComBarra } from '../tapeteComBarra'
 import { versoesDoTapeteComBarra } from '../versoes/tapeteComBarraVersoes'
 import { montarBandeiraComprida } from '../bandeiraComprida'
 import { versoesDaBandeiraComprida } from '../versoes/bandeiraCompridaVersoes'
+import { montarVeioDeMinerio } from '../veioDeMinerio'
+import { versoesDoVeioDeMinerio } from '../versoes/veioDeMinerioVersoes'
+import { montarGuinchoDeMina } from '../guinchoDeMina'
+import { versoesDoGuinchoDeMina } from '../versoes/guinchoDeMinaVersoes'
+import { montarElevadorDeMina } from '../elevadorDeMina'
+import { versoesDoElevadorDeMina } from '../versoes/elevadorDeMinaVersoes'
+import { montarBritador } from '../britador'
+import { versoesDoBritador } from '../versoes/britadorVersoes'
+import { montarBarrilDePolvora } from '../barrilDePolvora'
+import { versoesDoBarrilDePolvora } from '../versoes/barrilDePolvoraVersoes'
+import { montarDinamite } from '../dinamite'
+import { versoesDaDinamite } from '../versoes/dinamiteVersoes'
+import { montarDetonador } from '../detonador'
+import { versoesDoDetonador } from '../versoes/detonadorVersoes'
+import { montarLampiaoDeMineiro } from '../lampiaoDeMineiro'
+import { versoesDoLampiaoDeMineiro } from '../versoes/lampiaoDeMineiroVersoes'
+import { montarCapaceteDeMineiro } from '../capaceteDeMineiro'
+import { versoesDoCapaceteDeMineiro } from '../versoes/capaceteDeMineiroVersoes'
+import { montarCaixoteDeFerramentas } from '../caixoteDeFerramentas'
+import { versoesDoCaixoteDeFerramentas } from '../versoes/caixoteDeFerramentasVersoes'
+import { montarPlacaDePerigo } from '../placaDePerigo'
+import { versoesDaPlacaDePerigo } from '../versoes/placaDePerigoVersoes'
+import { montarAndaimeDeMadeira } from '../andaimeDeMadeira'
+import { versoesDoAndaimeDeMadeira } from '../versoes/andaimeDeMadeiraVersoes'
+import { montarPlataformaDeMadeira } from '../plataformaDeMadeira'
+import { versoesDaPlataformaDeMadeira } from '../versoes/plataformaDeMadeiraVersoes'
+import { montarTabuasTortas } from '../tabuasTortas'
+import { versoesDasTabuasTortas } from '../versoes/tabuasTortasVersoes'
+import { montarColunaDeCaverna } from '../colunaDeCaverna'
+import { versoesDaColunaDeCaverna } from '../versoes/colunaDeCavernaVersoes'
+import { montarRachaduraNoChao } from '../rachaduraNoChao'
+import { versoesDaRachaduraNoChao } from '../versoes/rachaduraNoChaoVersoes'
+import { montarBuracoComLuz } from '../buracoComLuz'
+import { versoesDoBuracoComLuz } from '../versoes/buracoComLuzVersoes'
+import { montarPocaQuePinga } from '../pocaQuePinga'
+import { versoesDaPocaQuePinga } from '../versoes/pocaQuePingaVersoes'
+import { montarCristaisQueBrilham } from '../cristaisQueBrilham'
+import { versoesDosCristaisQueBrilham } from '../versoes/cristaisQueBrilhamVersoes'
+import { montarCogumeloGigante } from '../cogumeloGigante'
+import { versoesDoCogumeloGigante } from '../versoes/cogumeloGiganteVersoes'
+import { montarCogumelosQueBrilham } from '../cogumelosQueBrilham'
+import { versoesDosCogumelosQueBrilham } from '../versoes/cogumelosQueBrilhamVersoes'
+import { montarNinhoDeGalhos } from '../ninhoDeGalhos'
+import { versoesDoNinhoDeGalhos } from '../versoes/ninhoDeGalhosVersoes'
+import { montarOssoGigante } from '../ossoGigante'
+import { versoesDoOssoGigante } from '../versoes/ossoGiganteVersoes'
+import { montarPinturaRupestre } from '../pinturaRupestre'
+import { versoesDaPinturaRupestre } from '../versoes/pinturaRupestreVersoes'
+import { montarArcoNatural } from '../arcoNatural'
+import { versoesDoArcoNatural } from '../versoes/arcoNaturalVersoes'
+import { montarPortaoDeRocha } from '../portaoDeRocha'
+import { versoesDoPortaoDeRocha } from '../versoes/portaoDeRochaVersoes'
+import { montarPonteDeRochas } from '../ponteDeRochas'
+import { versoesDaPonteDeRochas } from '../versoes/ponteDeRochasVersoes'
+import { montarMochilaDeCouro } from '../mochilaDeCouro'
+import { versoesDaMochilaDeCouro } from '../versoes/mochilaDeCouroVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -512,6 +568,34 @@ export const MONTADORES_DA_ARTE_NOVA = {
   escadaLarga: montarEscadaLarga,
   tapeteComBarra: montarTapeteComBarra,
   bandeiraComprida: montarBandeiraComprida,
+  veioDeMinerio: montarVeioDeMinerio,
+  guinchoDeMina: montarGuinchoDeMina,
+  elevadorDeMina: montarElevadorDeMina,
+  britador: montarBritador,
+  barrilDePolvora: montarBarrilDePolvora,
+  dinamite: montarDinamite,
+  detonador: montarDetonador,
+  lampiaoDeMineiro: montarLampiaoDeMineiro,
+  capaceteDeMineiro: montarCapaceteDeMineiro,
+  caixoteDeFerramentas: montarCaixoteDeFerramentas,
+  placaDePerigo: montarPlacaDePerigo,
+  andaimeDeMadeira: montarAndaimeDeMadeira,
+  plataformaDeMadeira: montarPlataformaDeMadeira,
+  tabuasTortas: montarTabuasTortas,
+  colunaDeCaverna: montarColunaDeCaverna,
+  rachaduraNoChao: montarRachaduraNoChao,
+  buracoComLuz: montarBuracoComLuz,
+  pocaQuePinga: montarPocaQuePinga,
+  cristaisQueBrilham: montarCristaisQueBrilham,
+  cogumeloGigante: montarCogumeloGigante,
+  cogumelosQueBrilham: montarCogumelosQueBrilham,
+  ninhoDeGalhos: montarNinhoDeGalhos,
+  ossoGigante: montarOssoGigante,
+  pinturaRupestre: montarPinturaRupestre,
+  arcoNatural: montarArcoNatural,
+  portaoDeRocha: montarPortaoDeRocha,
+  ponteDeRochas: montarPonteDeRochas,
+  mochilaDeCouro: montarMochilaDeCouro,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -683,4 +767,32 @@ export const VERSOES_DA_ARTE_NOVA = {
   escadaLarga: versoesDaEscadaLarga,
   tapeteComBarra: versoesDoTapeteComBarra,
   bandeiraComprida: versoesDaBandeiraComprida,
+  veioDeMinerio: versoesDoVeioDeMinerio,
+  guinchoDeMina: versoesDoGuinchoDeMina,
+  elevadorDeMina: versoesDoElevadorDeMina,
+  britador: versoesDoBritador,
+  barrilDePolvora: versoesDoBarrilDePolvora,
+  dinamite: versoesDaDinamite,
+  detonador: versoesDoDetonador,
+  lampiaoDeMineiro: versoesDoLampiaoDeMineiro,
+  capaceteDeMineiro: versoesDoCapaceteDeMineiro,
+  caixoteDeFerramentas: versoesDoCaixoteDeFerramentas,
+  placaDePerigo: versoesDaPlacaDePerigo,
+  andaimeDeMadeira: versoesDoAndaimeDeMadeira,
+  plataformaDeMadeira: versoesDaPlataformaDeMadeira,
+  tabuasTortas: versoesDasTabuasTortas,
+  colunaDeCaverna: versoesDaColunaDeCaverna,
+  rachaduraNoChao: versoesDaRachaduraNoChao,
+  buracoComLuz: versoesDoBuracoComLuz,
+  pocaQuePinga: versoesDaPocaQuePinga,
+  cristaisQueBrilham: versoesDosCristaisQueBrilham,
+  cogumeloGigante: versoesDoCogumeloGigante,
+  cogumelosQueBrilham: versoesDosCogumelosQueBrilham,
+  ninhoDeGalhos: versoesDoNinhoDeGalhos,
+  ossoGigante: versoesDoOssoGigante,
+  pinturaRupestre: versoesDaPinturaRupestre,
+  arcoNatural: versoesDoArcoNatural,
+  portaoDeRocha: versoesDoPortaoDeRocha,
+  ponteDeRochas: versoesDaPonteDeRochas,
+  mochilaDeCouro: versoesDaMochilaDeCouro,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

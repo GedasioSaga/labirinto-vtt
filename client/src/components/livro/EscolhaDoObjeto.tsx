@@ -91,17 +91,27 @@ function itensDaBusca(opcoes: readonly OpcaoDoEixo[]) {
   return opcoes.map((opcao) => ({ opcao, rotulo: opcao.label, grupo: tituloDoGrupo.get(opcao.id) ?? '', tipo: ehTipo(opcao.id) ? opcao.id : undefined }))
 }
 
+/** As opções que a busca acha, na ordem dela: pelo nome, pelo grupo e pelas palavras do dia a dia. */
+export function acharNasOpcoes(opcoes: readonly OpcaoDoEixo[], consulta: string): OpcaoDoEixo[] {
+  return acharObjetos(itensDaBusca(opcoes), consulta).map((achado) => achado.opcao)
+}
+
+/** O que a linha do achado mostra: o id que a outra ferramenta entende, o nome e o desenho. */
+export type AchadoDeOutraFerramenta = Pick<OpcaoDoEixo, 'id' | 'label' | 'icon'>
+
 /**
- * O catálogo de OUTRA ferramenta que a busca também acha (decisão do mestre de 12/11/2026: a busca do Objeto
- * acha as construções). Cada achado sai numa linha "Torre de pedra — em Construção"; escolher leva à outra
- * ferramenta com ele escolhido (quem chama troca a ferramenta).
+ * O catálogo de OUTRA ferramenta que a busca também acha (decisão do mestre de 12/11/2026: a busca do Objeto acha as
+ * construções; desde 29/12/2026 também os carimbos, porque pedra, raiz e estalagmite moram lá). Cada achado sai numa linha
+ * "Torre de pedra — em Construção"; escolher leva à outra ferramenta com ele escolhido (quem chama troca a ferramenta).
  */
 export interface DaOutraFerramenta {
   /** O nome da outra ferramenta, como na barra ("Construção"). */
   nome: string
-  opcoes: readonly OpcaoDoEixo[]
+  achar: (consulta: string) => readonly AchadoDeOutraFerramenta[]
   escolher: (id: string) => void
 }
+/** Sem outra ferramenta: a mesma lista a cada desenho da tela. */
+const NENHUMA_OUTRA: readonly DaOutraFerramenta[] = []
 
 export interface EscolhaDoObjetoProps {
   /** O nome do eixo ("Objeto"), o rótulo do campo. */
@@ -110,7 +120,8 @@ export interface EscolhaDoObjetoProps {
   opcoes: readonly OpcaoDoEixo[]
   marcada: string | null
   escolher: (id: string) => void
-  daOutraFerramenta?: DaOutraFerramenta
+  /** Na ordem em que aparecem embaixo dos objetos achados. */
+  dasOutrasFerramentas?: readonly DaOutraFerramenta[]
 }
 
 /** O que dá para pôr nesta escolha, no singular e no plural ("objeto", "construção"), pelo rótulo do eixo. */
@@ -137,7 +148,7 @@ function palavraDoItem(rotulo: string): { singular: string; plural: string } {
  * escolhem (`andarPelosRadios`) e digitar uma letra volta à busca com ela;
  * nos títulos dos grupos as setas passam de um título ao outro.
  */
-export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerramenta }: EscolhaDoObjetoProps) {
+export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, dasOutrasFerramentas = NENHUMA_OUTRA }: EscolhaDoObjetoProps) {
   const palavra = palavraDoItem(rotulo)
   const ids = useId()
   const entradaRef = useRef<HTMLInputElement | null>(null)
@@ -184,10 +195,10 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
   const consulta = busca.trim()
   const filtrando = consulta !== ''
   // A busca acha sempre em todas as épocas; quem está fora do filtro vai para "De outra época", embaixo.
-  const todosOsAchados = filtrando ? acharObjetos(itensDaBusca(opcoes), consulta).map((achado) => achado.opcao) : []
+  const todosOsAchados = filtrando ? acharNasOpcoes(opcoes, consulta) : []
   const achados = todosOsAchados.filter((opcao) => cabe(opcao, filtro))
   const deOutraEpoca = todosOsAchados.filter((opcao) => !cabe(opcao, filtro))
-  const achadosDaOutra = filtrando && daOutraFerramenta !== undefined ? acharObjetos(itensDaBusca(daOutraFerramenta.opcoes), consulta).map((achado) => achado.opcao) : []
+  const emOutras = filtrando ? dasOutrasFerramentas.map((outra) => ({ ...outra, achados: outra.achar(consulta) })).filter((outra) => outra.achados.length > 0) : []
   const opcoesUsadas = usados.flatMap((tipo) => porId.get(tipo) ?? [])
 
   // "/" de qualquer lugar: o cursor na busca. Só com a ficha à vista e sem
@@ -229,10 +240,10 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
         return
       }
       // Nada neste catálogo: o Enter leva ao primeiro achado da outra ferramenta ("torre" no Objeto).
-      const daOutra = achadosDaOutra[0]
-      if (daOutra === undefined || daOutraFerramenta === undefined) return
+      const outra = emOutras[0]
+      if (outra === undefined) return
       consumir(evento)
-      daOutraFerramenta.escolher(daOutra.id)
+      outra.escolher(outra.achados[0].id)
       return
     }
     if (evento.key === 'Escape') {
@@ -342,7 +353,7 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
               {/* Com o bloco de outra época, a contagem fecha a frase antes dele ("1 objeto. De outra época: 1."). */}
               {achados.length > 0 && deOutraEpoca.length > 0 ? '.' : ''}
               {deOutraEpoca.length > 0 ? ` De outra época: ${deOutraEpoca.length}.` : ''}
-              {achadosDaOutra.length > 0 && daOutraFerramenta !== undefined ? ` Em ${daOutraFerramenta.nome}: ${achadosDaOutra.length}.` : ''}
+              {emOutras.map(({ nome, achados: nela }) => ` Em ${nome}: ${nela.length}.`).join('')}
             </p>
             {achados.length > 0 ? (
               <CampoSeg
@@ -354,7 +365,7 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
               />
             ) : (
               deOutraEpoca.length === 0 &&
-              achadosDaOutra.length === 0 && (
+              emOutras.length === 0 && (
                 <div className="lb-escolha-objeto__vazio">
                   <span>Tente só o começo do nome, ou o lugar: “cozinha”, “feira”.</span>
                   <Botao variante="fantasma" tamanho="p" onClick={limparBusca}>
@@ -372,30 +383,30 @@ export function EscolhaDoObjeto({ rotulo, opcoes, marcada, escolher, daOutraFerr
                 <CampoSeg nomeAcessivel={`De outra época (pode usar), com “${consulta}”`} forma="grade" opcoes={paraOSeg(deOutraEpoca)} valor={marcada ?? undefined} onChange={escolher} />
               </section>
             )}
-            {achadosDaOutra.length > 0 && daOutraFerramenta !== undefined && (
-              <section className="lb-escolha-objeto__outra" aria-labelledby={`${ids}-outra`}>
-                <h3 className="lb-escolha-objeto__legenda" id={`${ids}-outra`}>
-                  Em {daOutraFerramenta.nome}
+            {emOutras.map((outra) => (
+              <section key={outra.nome} className="lb-escolha-objeto__outra" aria-labelledby={`${ids}-outra-${outra.nome}`}>
+                <h3 className="lb-escolha-objeto__legenda" id={`${ids}-outra-${outra.nome}`}>
+                  Em {outra.nome}
                 </h3>
                 <ul className="lb-escolha-objeto__outra-lista">
-                  {achadosDaOutra.map((opcao) => (
+                  {outra.achados.map((opcao) => (
                     <li key={opcao.id}>
                       <button
                         type="button"
                         className="lb-escolha-objeto__outra-linha"
                         data-da-outra=""
-                        title={`Abre a ferramenta ${daOutraFerramenta.nome} com ${opcao.label} escolhida`}
-                        onClick={() => daOutraFerramenta.escolher(opcao.id)}
+                        title={`Abre a ferramenta ${outra.nome} já em ${opcao.label}`}
+                        onClick={() => outra.escolher(opcao.id)}
                       >
                         {opcao.icon !== undefined && <span className="lb-escolha-objeto__outra-icone" aria-hidden="true">{opcao.icon}</span>}
                         <span>{opcao.label}</span>
-                        <small>— em {daOutraFerramenta.nome}</small>
+                        <small>— em {outra.nome}</small>
                       </button>
                     </li>
                   ))}
                 </ul>
               </section>
-            )}
+            ))}
           </>
         ) : (
           <>

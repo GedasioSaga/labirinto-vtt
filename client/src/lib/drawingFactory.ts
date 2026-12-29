@@ -186,6 +186,16 @@ export function isValidRegularPolygonDraft(center: Point, radiusPoint: Point): b
   return radius > MIN_POLYGON_RADIUS
 }
 
+/** Os vértices do polígono regular de `sides` lados, com o primeiro em `radiusPoint`: a prévia e a Sala gravada usam os mesmos. */
+export function pontosDoPoligonoRegular(center: Point, radiusPoint: Point, sides: number): RegionPoint[] {
+  const radius = Math.hypot(radiusPoint.x - center.x, radiusPoint.y - center.y)
+  const angle0 = Math.atan2(radiusPoint.y - center.y, radiusPoint.x - center.x)
+  return Array.from({ length: sides }, (_, i) => {
+    const angle = angle0 + (i * 2 * Math.PI) / sides
+    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }
+  })
+}
+
 /**
  * Poligono regular inscrito num círculo — base compartilhada por "Sala
  * Circular" (sides=24 fixo) e "Poligono Regular" (sides configurável, 3..12).
@@ -218,13 +228,7 @@ export function buildRegularPolygonRoomFromDraft(
   // ferramentas de Sala numeram na mesma corrida, sem "Sala 1" repetido.
   roomName = nextDefaultRoomName(),
 ): { region: Region; walls: Wall[] } {
-  const radius = Math.hypot(radiusPoint.x - center.x, radiusPoint.y - center.y)
-  const angle0 = Math.atan2(radiusPoint.y - center.y, radiusPoint.x - center.x)
-
-  const points: RegionPoint[] = Array.from({ length: sides }, (_, i) => {
-    const angle = angle0 + (i * 2 * Math.PI) / sides
-    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }
-  })
+  const points = pontosDoPoligonoRegular(center, radiusPoint, sides)
 
   const region: Region = {
     ...buildRegionFromPoints(regionId, points, 'region', fillColor, fillPattern),

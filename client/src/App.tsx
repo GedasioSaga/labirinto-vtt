@@ -110,6 +110,7 @@ import { telaDoEditor } from './doApp/telaDoEditor'
 import { acoesDoGrupoNoPino } from './doApp/grupoNoPino'
 import { pilhaDeAvisosDoApp } from './doApp/pilhaDeAvisosDoApp'
 import { useAventuraDaTela } from './doApp/useAventuraDaTela'
+import { useCacheDaTela } from './doApp/useCacheDaTela'
 import { useAvisoDeQuemEspera } from './doApp/useAvisoDeQuemEspera'
 import { gruposDoPainel, pecasSelecionadas } from './doApp/selecaoNoPainel'
 import { useVisaoDeTesteNoEditor } from './doApp/useVisaoDeTesteNoEditor'
@@ -312,7 +313,7 @@ function App() {
   // cena de onde se veio na última troca. A mudança que é só da população não refaz a tela no clique (`useAventuraDaTela.ts`).
   const adventure = useAventuraDaTela()
   const activeSceneId = useAdventureStore((state) => state.activeSceneId)
-  const sceneCache = useAdventureStore((state) => state.cache)
+  const sceneCache = useCacheDaTela()
   // Caça 12/11 (O6): a lista de pinos só muda com os pinos, o nome do mapa solto ou as cenas; o passo de uma ficha e
   // cada movimento do arrasto não a refazem (com `PinsSectionSemRefazer`). `pinScenesOf` lê do mapa vivo só `pins` e
   // `name`: são eles as dependências do mapa aqui.

@@ -12,7 +12,7 @@ import { idDaRefDeVideo } from '../lib/midia'
 import { urlDaMidiaNoMestre, urlDoVideoNoMestre } from '../lib/midiaNoDisco'
 import { contornoDaCercaCurva } from '../lib/cercaCurva'
 import { propCorners } from '../lib/objectTransform'
-import { ehMovelDoChao, ficaEmCima, temParteAnimada } from '../lib/mobilia'
+import { ficaEmCima, moraNoChao, temParteAnimada } from '../lib/mobilia'
 import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
 import { alturasDasCoisas } from '../regras/interior/alturaDoTampo'
 import { createChamasDasFogueiras, type OpcoesDasChamas } from './chamasDasFogueiras'
@@ -470,8 +470,8 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       entry = { drawing, sombra, painted: null, chama: null, pintura: null }
       furnitureCache.set(prop.id, entry)
     }
-    // O tapete (e o tapete longo, MT5) mora no chão; o resto, nos objetos (o "Tipo" do painel pode trocar um pelo outro).
-    if (ehMovelDoChao(prop.mobilia)) {
+    // O tapete (e o tapete longo, MT5) mora no chão; o resto, nos objetos (o "Tipo" e a "Versão" do painel podem trocar um pelo outro).
+    if (moraNoChao(prop)) {
       if (entry.drawing.parent !== floor) floor.addChild(entry.drawing)
     } else if (ficaEmCima(prop)) {
       if (entry.drawing.parent !== mesaPosta) mesaPosta.addChild(entry.drawing)
@@ -572,7 +572,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
    */
   function ordenarPelaBase(container: Container, props: readonly Prop[], vistaDoMapa: MapData['vistaDosMoveis']): void {
     const nos: Container[] = []
-    for (const prop of emOrdemDasVistas(props.filter((p) => p.mobilia !== undefined && !ehMovelDoChao(p.mobilia)), vistaDoMapa)) {
+    for (const prop of emOrdemDasVistas(props.filter((p) => p.mobilia !== undefined && !moraNoChao(p)), vistaDoMapa)) {
       const entry = furnitureCache.get(prop.id)
       if (entry === undefined || entry.drawing.parent !== container) continue
       nos.push(...nosDoMovel(container, entry))

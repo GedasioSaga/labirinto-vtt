@@ -6,6 +6,9 @@
  * TOMBADO tem a boca virada para fora da luz e o pó aberto em leque; a tampa caiu ao lado. O ACESO é o fechado com o
  * pavio queimando: a fagulha é a única coisa quente da família, e se acha do outro lado do mapa. O ABERTO mostra o pó
  * até a boca, em monte e com a concha espetada: raso e liso, ele lia como barril vazio.
+ *
+ * O ESTOURADO (29/12/2026, a mina do dono) é a marca que ele deixa: a mesma da dinamite, com as aduelas partidas no lugar do papel.
+ * Pegada de 1,6 x 1,6 casa. Quem troca o barril por ele é o "Ao acionar" do detonador.
  */
 import { hash, misturar, type Rgb } from '../../../ruido'
 import type { ContextoDoMovel } from '../contexto'
@@ -16,6 +19,9 @@ import { claridade, inclinacaoDoRolo, liso, luzNaCoisa, noLugar, noTamanho, ting
 import { semEstourar } from '../apoioDosFardosSacosEVasos'
 import { crescida, ESCURO_DA_POLVORA, POLVORA, porPo, preso } from '../apoioDaPolvoraCaixaEMochila'
 import { ALTURA_DO_BARRIL, barrilEmPe, pavio, PEGADA_DO_BARRIL, RAIO_DO_BARRIL, raioDaTampa, tampaPintada, type BarrilEmPe } from '../barrilDePolvora'
+import { naPegada as naMedida } from '../apoioDaCasaEDoHospital'
+import { porEstouro } from '../dinamite'
+import { quartosDoGiro } from '../pipaDeitada'
 import type { VersoesDesenhadas } from '.'
 
 const NO_CHAO: Lugar = { x: 0, y: 0, ang: 0 }
@@ -213,4 +219,6 @@ function concha(c: ContextoDoMovel, cena: Cena, lugar: Lugar, sem: number): void
   por(menos(pa, vao), madeira, { tabua: 0, bisel: 0.6, contorno: 0.24, tom: 1.06, semente: sem + 2, textura: veio(0.04) })
 }
 
-export const versoesDoBarrilDePolvora: VersoesDesenhadas = { trio, tombado, aceso, aberto }
+const estourado = naMedida(1.6, 1.6, (o, _largura, _altura, c) => porEstouro(o, quartosDoGiro(c.giro), 43, c.m.madeira, 9))
+
+export const versoesDoBarrilDePolvora: VersoesDesenhadas = { trio, tombado, aceso, aberto, estourado }

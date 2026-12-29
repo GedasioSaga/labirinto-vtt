@@ -221,6 +221,12 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
   }
 
   /**
+   * O mesmo para a Sala retangular, a redonda e a de polígono (29/12/2026): a forma fica como foi desenhada, e a parede solta cresce
+   * até ela. O Ctrl ao soltar deixa a sala inteira solta. Prévia e commit passam por aqui.
+   */
+  const vizinhasDaForma = (pontos: readonly Point[], event: GuideKeys): PontaQueCresce[] => (isFreeMoveModifier(event) ? [] : vizinhasDoContorno(pontos, true, pontos, []))
+
+  /**
    * O canto puxado de Sala, Retângulo e Elipse, e o ponto do raio de Sala
    * circular e Polígono regular. `point` já vem com a grade de parede do
    * gesto. O raio do Círculo não passa por aqui: sem grade e sem Shift, ele
@@ -276,5 +282,5 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     }
   }
 
-  return { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, pontaEncostada, pontasDaLinhaLivre, vizinhasDoContorno, shapeDraftEnd, showDraftGuides, addRoomWithNesting }
+  return { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, pontaEncostada, pontasDaLinhaLivre, vizinhasDoContorno, vizinhasDaForma, shapeDraftEnd, showDraftGuides, addRoomWithNesting }
 }

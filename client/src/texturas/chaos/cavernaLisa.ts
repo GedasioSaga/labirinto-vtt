@@ -13,7 +13,8 @@ import { sorteador } from '../espalhar'
 import { aguada, entre, mancha, meioTom, noLadrilho, partir, pintarTrinca, tingir, trincar, vezes, type TintaDaTrinca } from './_chaoDeCaverna'
 import { chaoVelho, formaDaPeca, type CorDoChao } from './_pisosGastos'
 
-interface Pedra {
+/** A pedra calma: a da caverna com cristais e a da úmida são esta, com outra cor. */
+export interface Pedra {
   readonly semente: number
   readonly base: Rgb
   readonly funda: Rgb
@@ -24,7 +25,7 @@ interface Pedra {
   readonly trincada: number
 }
 
-const lisa = (p: Pedra): CorDoChao => {
+export const lisa = (p: Pedra): CorDoChao => {
   const tinta: TintaDaTrinca = { raiz: p.trinca, ponta: meioTom(p.trinca, p.base), beico: vezes(p.base, 1.16), alfa: 0.95, acende: 0.5, longe: 0.013 }
   const moita = mancha(5, 2, p.semente + 60, 0.06 - p.trincada, 0.3 - p.trincada)
   return chaoVelho({
@@ -55,8 +56,8 @@ const lisa = (p: Pedra): CorDoChao => {
   })
 }
 
-const AZULADA: Pedra = { semente: 7504, base: rgb('#6d7682'), funda: rgb('#626b77'), clara: rgb('#78818c'), outra: rgb('#6b7179'), trinca: rgb('#4c535e'), trincada: 0.1 }
-const ESVERDEADA: Pedra = { semente: 7514, base: rgb('#6b7168'), funda: rgb('#60665d'), clara: rgb('#767c73'), outra: rgb('#6e6e65'), trinca: rgb('#4a4f48'), trincada: 0.1 }
+export const AZULADA: Pedra = { semente: 7504, base: rgb('#6d7682'), funda: rgb('#626b77'), clara: rgb('#78818c'), outra: rgb('#6b7179'), trinca: rgb('#4c535e'), trincada: 0.1 }
+export const ESVERDEADA: Pedra = { semente: 7514, base: rgb('#6b7168'), funda: rgb('#60665d'), clara: rgb('#767c73'), outra: rgb('#6e6e65'), trinca: rgb('#4a4f48'), trincada: 0.1 }
 const PETROLEO: Pedra = { semente: 7724, base: rgb('#3f5a5c'), funda: rgb('#375053'), clara: rgb('#4a6668'), outra: rgb('#455759'), trinca: rgb('#283d40'), trincada: 0.1 }
 const LILAS: Pedra = { semente: 7534, base: rgb('#77707c'), funda: rgb('#6b6470'), clara: rgb('#827b87'), outra: rgb('#786f76'), trinca: rgb('#544e59'), trincada: 0.1 }
 /** A mesma pedra da azulada, quase sem trinca: as duas se pintam lado a lado sem mudar de cor. */
@@ -65,10 +66,10 @@ const QUASE_LISA: Pedra = { ...AZULADA, semente: 7544, trincada: -0.12 }
 const NOME = 'Caverna lisa'
 const GRUPO = 'caverna-lisa'
 /** As nuvens de duas a quatro casas e o apagar das trincas, pelo lugar no mapa. */
-const VIDA = { tom: [-3, 1, 4], luz: 0.02, moita: [-10, -10, -10], broto: [9, 9, 9], ralo: 0.3 } as const
+export const VIDA_DA_PEDRA = { tom: [-3, 1, 4], luz: 0.02, moita: [-10, -10, -10], broto: [9, 9, 9], ralo: 0.3 } as const
 
-export const textura = formaDaPeca(GRUPO, NOME, 'caverna-lisa', 'Cinza-azulada', lisa(AZULADA), { ...VIDA, meio: AZULADA.base })
-export const esverdeada = formaDaPeca(GRUPO, NOME, 'caverna-lisa-esverdeada', 'Esverdeada', lisa(ESVERDEADA), { ...VIDA, tom: [1, 2, -4], meio: ESVERDEADA.base })
-export const petroleo = formaDaPeca(GRUPO, NOME, 'caverna-lisa-petroleo', 'Petróleo', lisa(PETROLEO), { ...VIDA, tom: [-3, 1, 2], moita: [-8, -8, -8], broto: [8, 9, 9], meio: PETROLEO.base })
-export const lilas = formaDaPeca(GRUPO, NOME, 'caverna-lisa-lilas', 'Lilás', lisa(LILAS), { ...VIDA, tom: [3, -2, 2], meio: LILAS.base })
-export const quaseLisa = formaDaPeca(GRUPO, NOME, 'caverna-lisa-quase-lisa', 'Quase lisa', lisa(QUASE_LISA), { ...VIDA, meio: QUASE_LISA.base })
+export const textura = formaDaPeca(GRUPO, NOME, 'caverna-lisa', 'Cinza-azulada', lisa(AZULADA), { ...VIDA_DA_PEDRA, meio: AZULADA.base })
+export const esverdeada = formaDaPeca(GRUPO, NOME, 'caverna-lisa-esverdeada', 'Esverdeada', lisa(ESVERDEADA), { ...VIDA_DA_PEDRA, tom: [1, 2, -4], meio: ESVERDEADA.base })
+export const petroleo = formaDaPeca(GRUPO, NOME, 'caverna-lisa-petroleo', 'Petróleo', lisa(PETROLEO), { ...VIDA_DA_PEDRA, tom: [-3, 1, 2], moita: [-8, -8, -8], broto: [8, 9, 9], meio: PETROLEO.base })
+export const lilas = formaDaPeca(GRUPO, NOME, 'caverna-lisa-lilas', 'Lilás', lisa(LILAS), { ...VIDA_DA_PEDRA, tom: [3, -2, 2], meio: LILAS.base })
+export const quaseLisa = formaDaPeca(GRUPO, NOME, 'caverna-lisa-quase-lisa', 'Quase lisa', lisa(QUASE_LISA), { ...VIDA_DA_PEDRA, meio: QUASE_LISA.base })

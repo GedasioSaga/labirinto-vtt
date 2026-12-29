@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useAdventureStore } from '../../stores/adventureStore'
 import type { VeiculoNoPainel } from '../../stores/aventura/fatiaDoMapaDeDentro'
+import { avisarCorpoNaParede } from '../../stores/avisoDoCorpoNaParede'
 import { useFollowStore } from '../../stores/followStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -112,6 +113,8 @@ function ComMapa({ token, painel, dentro }: Omit<MapaDeDentroProps, 'caminhoDoMa
   }
   const tirarTodos = () => {
     const quantos = useAdventureStore.getState().tirarTodosDoVeiculo(token.id)
+    // Quem não saiu não está na cena de fora: o aviso só olha quem está.
+    avisarCorpoNaParede(useAdventureStore.getState().activeSceneId, lotacao.dentro.map(({ token: quem }) => quem.id))
     useToastStore.getState().push(quantos === 0 ? 'error' : 'info', quantos === 0 ? 'Não deu para tirar ninguém.' : `${fichas(quantos)} ao lado do veículo.`)
   }
 

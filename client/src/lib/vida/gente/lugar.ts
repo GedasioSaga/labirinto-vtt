@@ -53,6 +53,8 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   eletronicos: 'cidade',
   obra: 'oficina',
   oficina: 'oficina',
+  mina: 'oficina',
+  caverna: 'campo',
   fabricaEUsina: 'oficina',
   fazenda: 'campo',
   portoENavio: 'porto',

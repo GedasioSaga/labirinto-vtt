@@ -1,4 +1,4 @@
-import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { moraNoChao } from '../../lib/doMobilia/catalogo'
 import { tracosDoGlifo } from '../../lib/mobilia'
 import { mobiliarSala, type PedidoDoInterior, type RecusaDoInterior } from '../../regras/interior/aplicar'
 import { objetosDoComodo, tirarOsSoltos, type ListasDeFora } from '../../regras/interior/citados'
@@ -212,7 +212,7 @@ export function nomeDaVariante(modelo: ModeloDeInterior, id: string | undefined)
 
 /** A peça do mapa como a miniatura a pinta. */
 export function pecaDaMiniatura(p: Prop, tom: TomDaPeca): PecaDaMiniatura {
-  return { id: p.id, x: p.x, y: p.y, giro: p.rotation ?? 0, largura: p.width, altura: p.height, tom, chao: ehMovelDoChao(p.mobilia), glifo: glifoDe(p) }
+  return { id: p.id, x: p.x, y: p.y, giro: p.rotation ?? 0, largura: p.width, altura: p.height, tom, chao: moraNoChao(p), glifo: glifoDe(p) }
 }
 
 /** O de chão primeiro: o tapete fica por baixo da mesa, como no mapa. */

@@ -98,6 +98,19 @@ export interface MaterialDoCatalogo {
   readonly receita: ReceitaDaParede
 }
 
+/** A rocha enrugada, nas cores da rocha do subsolo (`ROCHAS` de `texturas/meioTermo/materiais.ts`). */
+const ROCHAS_ENRUGADAS: readonly (readonly [MaterialDaParede, string, string])[] = [
+  ['rocha-enrugada-cinza', 'Rocha enrugada cinza', 'Rocha bruta de caverna, partida em pedaços tortos, sem fiada nem junta.'],
+  ['rocha-enrugada-parda', 'Rocha enrugada parda', 'A rocha enrugada na cor de terra das minas.'],
+  ['rocha-enrugada-vulcanica', 'Rocha enrugada vulcânica', 'A rocha enrugada escura e arroxeada do vulcão.'],
+  ['rocha-enrugada-gelo', 'Rocha enrugada de gelo', 'A rocha enrugada azul e clara da caverna de gelo.'],
+  ['rocha-enrugada-arenito', 'Rocha enrugada de deserto', 'A rocha enrugada cor de areia do deserto.'],
+  ['rocha-enrugada-cristal', 'Rocha enrugada de cristal', 'A rocha enrugada lilás da gruta de cristal.'],
+]
+const DA_ROCHA_ENRUGADA: ReceitaDaParede = {
+  fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 0, luz: 0.26, sombra: 0.42, face: 'rolica', tampaComBisel: false, detalhe: 'nenhum',
+}
+
 /**
  * A ordem é a da tela: o castelo primeiro (o pedido do usuário), as pedras, o barro, as madeiras (a nova, a velha e
  * os troncos), as fibras, o metal e, no fim, a base militar (concreto e sacos de areia). As quatro de 14/11/2026 (a
@@ -359,6 +372,18 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     nome: 'Sebe de folhas',
     descricao: 'Cerca viva aparada, de folha miúda e densa, com o ombro escuro e a borda reta.',
     receita: { fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 0, luz: 0.22, sombra: 0.32, face: 'rolica', tampaComBisel: false, detalhe: 'nenhum' },
+  },
+  // O subsolo (29/12/2026; `prova/paredes/materiais/rocha-enrugada.py` no estúdio), no FIM pela semente das juntas. A Rocha de
+  // caverna de antes é um muro de blocos; a enrugada é uma massa só, e monta como a sebe: uma peça por trecho, sem junta, com o
+  // ombro roído pintado na faixa. As seis cores são as mesmas da rocha das peças e do carimbo, com o mesmo desenho: trocar a cor
+  // não troca as frestas.
+  ...ROCHAS_ENRUGADAS.map(([id, nome, descricao]): MaterialDoCatalogo => ({ id, nome, descricao, receita: DA_ROCHA_ENRUGADA })),
+  // A escorada tem o travessão de madeira pintado na faixa a cada 128 texels (o `modulo`): a peça começa e acaba no meio do vão.
+  {
+    id: 'rocha-escorada',
+    nome: 'Rocha escorada',
+    descricao: 'Rocha parda da mina entre pranchas, com um travessão de madeira aparafusado a cada duas casas e esteio nos cantos.',
+    receita: { ...DA_ROCHA_ENRUGADA, modulo: 128 },
   },
 ]
 

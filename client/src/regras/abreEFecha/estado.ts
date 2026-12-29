@@ -27,6 +27,9 @@ export function parDaPassagem(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao'>): Pa
   return peca?.modelos?.find(({ aberta, fechada }) => versao === aberta || versao === fechada) ?? peca
 }
 
+/** De pedra cheia: não se vê através dela (o portão de rocha). */
+export const passagemMacica = (tipo: TipoMobilia | undefined): boolean => pecaQueAbre(tipo)?.macica === true
+
 /** Está fechada? A versão que não é fechada nem arrombada é a aberta. */
 export function passagemFechada(prop: PecaDoMapa): boolean {
   const versao = versaoEmVigor(prop.mobilia, prop.mobiliaVersao)

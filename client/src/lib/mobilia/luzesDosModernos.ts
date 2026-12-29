@@ -1,5 +1,5 @@
 /**
- * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2 a M6 e M8 a M10 da Cidade viva, e a sala de rádio de 29/12/2026): o giroflex da viatura e da ambulância, o brilho das
+ * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2 a M6 e M8 a M10 da Cidade viva, e a sala de rádio e o subsolo de 29/12/2026): o giroflex da viatura e da ambulância, o brilho das
  * telas e as luzinhas. É a mesma luz do Cassino (`luminosos.ts` e `pixi/luzesQueAndam.ts`), com o mesmo liga e desliga e a mesma
  * força da ficha: aqui mora só onde cada lâmpada fica. A imagem da tela é a VERSÃO da peça, pintada no desenho; esta luz é o
  * clarão em volta. Versão sem linha não tem luz, e a ficha não mostra chave nenhuma.
@@ -299,6 +299,35 @@ const DO_LUSTRE = luzDaLanterna(Array.from({ length: 6 }, (_nada, i) => {
   return daLanterna(42 * Math.cos(giro), 42 * Math.sin(giro), 10.6, 74)
 }).flat(), 'Luz do lustre')
 
+/** O tom de cada cristal e cogumelo, na cor da versão. */
+const DA_GRUTA = { azul: '#9fd0ff', lilas: '#cbb8ff', verde: '#a4f0ca', ambar: '#ffd48c', rosa: '#ffb8d0' } as const
+const DA_CHAMA = '#ffcf8a'
+
+/** O que brilha sozinho no escuro: o clarão no pé e o miolo claro nas pontas mais altas, subindo e descendo devagar. */
+const brilhoDaGruta = (cor: string, pontos: readonly PontoDeLuz[]): LampadasDoObjeto => ({ nome: 'Brilho', rotuloDaForca: 'Força do brilho', cor, corre: 'respira', pontos })
+/** `FEIXE`, no desenho: o cristal do meio e os dois maiores dos lados. */
+const dosCristais = (cor: string): LampadasDoObjeto => brilhoDaGruta(cor, [
+  lampada(0, 2, 38, 14, { claro: 0.5, clarao: 1.1 }), lampada(-1, -5, 5, 40, { claro: 0.6 }), lampada(24, 0, 3.6, 24, { claro: 0.5 }), lampada(-25, -2, 3.4, 22, { claro: 0.5 }),
+])
+/** O chapéu grande e os três pequenos. */
+const doCogumelo = (cor: string): LampadasDoObjeto => brilhoDaGruta(cor, [
+  lampada(-2, -5, 56, 50, { claro: 0.5, clarao: 1 }), lampada(-38, 31, 20, 18, { claro: 0.5, clarao: 1 }), lampada(39, 36, 17, 14, { claro: 0.5, clarao: 1 }), lampada(25, 43, 11, 9, { claro: 0.5, clarao: 1 }),
+])
+/** A `MOITA`: um clarão por punhado. */
+const daMoita = (cor: string): LampadasDoObjeto => brilhoDaGruta(cor, [
+  lampada(-9, 2, 24, 14, { claro: 0.5, clarao: 1 }), lampada(8, -6, 20, 20, { claro: 0.5, clarao: 1 }), lampada(21, 8, 17, 12, { claro: 0.5, clarao: 1 }),
+])
+/** A chama do lampião e do capacete: o miolo firme e o clarão curto em volta. */
+const daChama = (nome: string, x: number, y: number, alto: number, raio: number): LampadasDoObjeto => ({
+  nome, cor: DA_CHAMA, corre: 'fixa', pontos: [lampada(x, y, raio * 0.3, alto, { claro: 0.8 }), lampada(x, y, raio, alto, { claro: 0.55, clarao: 1 })],
+})
+/** O claro que desce pela abertura do teto, do tamanho do mato (`RAIO`, no desenho). */
+const peloBuraco = (nome: string, cor: string): LampadasDoObjeto => ({ nome, cor, corre: 'fixa', pontos: [lampada(0, 0, 58, 0, { claro: 0.42, clarao: 1 }), lampada(0, 0, 30, 0, { claro: 0.34, clarao: 1 })] })
+/** Dois anéis, um atrás do outro, no ponto em que o pingo bate (`PINGO`, no desenho). */
+const DO_PINGO: LampadasDoObjeto = { nome: 'Pingando', rotuloDaForca: 'Velocidade', cor: '#e4f2f4', corre: 'pinga', voltaMs: 2400, pontos: [lampada(-6, -3, 17, 0), lampada(-6, -3, 11, 0)] }
+/** O tambor do guincho e a cuba do britador são peças do desenho: daqui saem só a chave e a velocidade. */
+const DA_MAQUINA: LampadasDoObjeto = { nome: 'Girando', rotuloDaForca: 'Velocidade', cor: CLARO, corre: 'peca', pontos: [] }
+
 export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<string, LampadasDoObjeto>>>> = {
   viaturaDePolicia: {
     seda: daViatura(-7.3, 58),
@@ -383,6 +412,16 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   luminariaDeLatao: { deCupula: daCupulaDeLatao(0, -1.6, 10.4, 24), deBraco: daCupulaDeLatao(4.6, -5, 7.6, 28) },
   lustreDeLanternas: { pendurado: DO_LUSTRE },
   lanternaDeLatao: { naParede: luzDaLanterna(daLanterna(0, 3.6, 10.6, 50)), pendurada: luzDaLanterna(daLanterna(0, 0.6, 12.4, 62)) },
+  // A mina e a caverna (29/12/2026). O apagado, o cortado, a poça parada, o parado e o emperrado não têm linha.
+  cristaisQueBrilham: { azul: dosCristais(DA_GRUTA.azul), lilas: dosCristais(DA_GRUTA.lilas), verde: dosCristais(DA_GRUTA.verde), ambar: dosCristais(DA_GRUTA.ambar) },
+  cogumeloGigante: { azul: doCogumelo(DA_GRUTA.azul), verde: doCogumelo(DA_GRUTA.verde), rosado: doCogumelo(DA_GRUTA.rosa) },
+  cogumelosQueBrilham: { azul: daMoita(DA_GRUTA.azul), verde: daMoita(DA_GRUTA.verde), rosa: daMoita(DA_GRUTA.rosa) },
+  lampiaoDeMineiro: { aceso: daChama('Luz do lampião', 0, 0, 12, 14), pendurado: daChama('Luz do lampião', 0, 10, 40, 14) },
+  capaceteDeMineiro: { comVela: daChama('Luz do capacete', 0, 9.6, 20, 9), comLampiao: daChama('Luz do capacete', 0, 12, 12, 11), comPicareta: daChama('Luz do capacete', -13.6, 6.4, 20, 9) },
+  buracoComLuz: { sol: peloBuraco('Luz do sol', '#ffe7a6'), luar: peloBuraco('Luar', '#c6dcff') },
+  pocaQuePinga: { pingando: DO_PINGO, comMusgo: DO_PINGO },
+  guinchoDeMina: { girando: DA_MAQUINA },
+  britador: { girando: DA_MAQUINA },
 }
 
 /**

@@ -528,7 +528,13 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   sombrasNoEditor.ligarFichas((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null)
   ligarFichasAosTrens((tokenId) => tokensRenderer.involucroDe?.(tokenId) ?? null)
   // A VIDA (R0.3): a gente de fundo, os cones e o barulho da cena aberta, pelo `vidaStore`. Sem vida, parada.
-  const genteNoMapa = criarGenteNoMapa({ camada: genteDaVida, relogio: desenho.relogio, reducedMotion: prefersReducedMotion })
+  const genteNoMapa = criarGenteNoMapa({
+    camada: genteDaVida,
+    relogio: desenho.relogio,
+    reducedMotion: prefersReducedMotion,
+    ondeEstaAFicha: (tokenId) => tokensRenderer.involucroDe?.(tokenId)?.position ?? null,
+    aoMarcar: (tokenIds) => tokensRenderer.definirMarcasDaVida?.(tokenIds),
+  })
   // RASTROS: as marcas da cena aberta no piso em edição, pelo `rastrosStore`; `data-rastros` conta as marcas e
   // `data-rastros-pecas` as peças que a camada mostra (pés, gotas, riscos).
   const rastrosNoMapa = criarRastrosNoMapa({ camada: rastrosDoMapa, aoDesenhar: (quantas, pecas) => { el.dataset.rastros = String(quantas); el.dataset.rastrosPecas = String(pecas) } })

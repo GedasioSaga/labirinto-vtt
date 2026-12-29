@@ -4,9 +4,13 @@
  * cascalho serem os mesmos: a de OURO (o veio e as pepitas do Monte de ouro) e a de CRISTAL (pontas de ametista).
  */
 import type { VersoesDesenhadas } from '.'
-import { montarPilhaDeMinerioDeCristal, montarPilhaDeMinerioDeOuro } from '../pilhaDeMinerio'
+import { montarPilhaDeCarvao, montarPilhaDeMinerioDeCobre, montarPilhaDeMinerioDeCristal, montarPilhaDeMinerioDeOuro, montarPilhaDeMinerioDePrata } from '../pilhaDeMinerio'
 
 export const versoesDoPilhaDeMinerio: VersoesDesenhadas = {
   ouro: montarPilhaDeMinerioDeOuro,
   cristal: montarPilhaDeMinerioDeCristal,
+  // A mina do dono (29/12/2026).
+  prata: montarPilhaDeMinerioDePrata,
+  cobre: montarPilhaDeMinerioDeCobre,
+  carvao: montarPilhaDeCarvao,
 }

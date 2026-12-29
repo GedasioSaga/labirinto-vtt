@@ -72,8 +72,8 @@ describe('materialMaisPerto (os 3 exemplos do plano)', () => {
   })
 })
 
-/** Os materiais que só valem pelo tom oficial: o inox e o mármore (16/11/2026), a obsidiana, o gelo, o osso e o cobre (28/11/2026, I0-d). */
-const SO_PELO_TOM: readonly OpcaoDeMaterial[] = ['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre']
+/** Os materiais que só valem pelo tom oficial: o inox e o mármore (16/11/2026), a obsidiana, o gelo, o osso e o cobre (28/11/2026, I0-d); as três rochas da caverna (29/12/2026). */
+const SO_PELO_TOM: readonly OpcaoDeMaterial[] = ['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre', 'rochaParda', 'rochaVulcanica', 'rochaCristal']
 
 /** A lista de cada lugar ANTES de 16/11/2026 (54bd8f54): sem os materiais só pelo tom; o assento da cadeira só com a palha. */
 function opcoesDeAntes(tipo: TipoMobilia, l: LugarDeMaterial): readonly OpcaoDeMaterial[] {
@@ -905,6 +905,35 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       escadaLarga: ['tecido:azul'],
       tapeteComBarra: ['tecido:azul'],
       bandeiraComprida: ['tecido:azul'],
+      // A mina e a caverna (29/12/2026).
+      veioDeMinerio: ['pedra:granito'],
+      guinchoDeMina: ['madeira:carvalho', 'ferragens:ferro'],
+      elevadorDeMina: ['madeira:carvalho', 'ferragens:ferro'],
+      britador: ['ferragens:ferro'],
+      barrilDePolvora: ['madeira:carvalho', 'aros:ferro', 'pintura:vinho'],
+      dinamite: [],
+      detonador: ['madeira:carvalho'],
+      lampiaoDeMineiro: ['ferragens:latao'],
+      capaceteDeMineiro: ['couro:nogueira'],
+      caixoteDeFerramentas: ['madeira:pinho'],
+      placaDePerigo: ['madeira:velha'],
+      andaimeDeMadeira: ['madeira:velha'],
+      plataformaDeMadeira: ['madeira:velha'],
+      tabuasTortas: ['madeira:velha'],
+      colunaDeCaverna: ['pedra:granito'],
+      rachaduraNoChao: [],
+      buracoComLuz: ['pedra:granito'],
+      pocaQuePinga: [],
+      cristaisQueBrilham: ['pedra:granito'],
+      cogumeloGigante: [],
+      cogumelosQueBrilham: [],
+      ninhoDeGalhos: ['galho:lenhaCarvalho'],
+      ossoGigante: ['osso:osso'],
+      pinturaRupestre: ['pedra:arenito'],
+      arcoNatural: ['pedra:granito'],
+      portaoDeRocha: ['pedra:granito'],
+      ponteDeRochas: ['pedra:granito'],
+      mochilaDeCouro: ['pano:ocre'],
     })
   })
 

@@ -28,6 +28,9 @@ import { giroDaImagem } from './moveis/chaveDoMovel'
  * O RADAR (29/12/2026): o ponteiro é o que gira, com o rastro atrás, e cada ponto da tela acende quando ele passa e vai sumindo até a volta
  * seguinte. Os pontos são do desenho, iguais para todo mundo. Desligado, somem o ponteiro e os pontos: fica a tela escura do desenho.
  *
+ * A GOTEIRA (29/12/2026): o pingo bate, o anel abre e some na água, com outro menor logo atrás, e a poça descansa até o pingo seguinte. A
+ * força da ficha é a velocidade; desligada, fica a poça do desenho.
+ *
  * O MONITOR CARDÍACO: a linha do batimento é só daqui, sempre à vista inteira, e um claro a percorre da esquerda para a direita.
  *
  * SEM PISCAR: o claro passeia de lâmpada em lâmpada em onda, e cada uma sobe e desce devagar, uma vez a cada
@@ -71,6 +74,13 @@ const ALFA_MINIMO_DO_RADAR = 0.12
 const ABERTURA_DO_RASTRO = Math.PI / 2
 const FATIAS_DO_RASTRO = 40
 const LADO_DO_PONTEIRO = 256
+/** Do pingo: o pedaço da volta em que o anel abre e some, quanto o anel de trás demora a sair e o tamanho com que ele nasce. */
+const ANEL_DO_PINGO = 0.62
+const ATRASO_DO_ANEL = 0.14
+const ANEL_NASCENDO = 0.12
+/** Com "menos movimento" o anel fica aberto neste ponto da volta. */
+const ANEL_PARADO = 0.2
+const LADO_DO_ANEL = 128
 /** O halo tem este tanto de raios da lâmpada. */
 const HALO = 3.4
 const HALO_DA_BOLA = 1.7
@@ -169,6 +179,16 @@ export function claroDoRadar(anguloDoPonto: number, giro: number): number {
   return ALFA_MINIMO_DO_RADAR + (1 - ALFA_MINIMO_DO_RADAR) * doRastro
 }
 
+/**
+ * O anel `i` do pingo quando a volta está em `volta` (de 0 a 1): `abre` = o tamanho dele, `claro` = quanto ele se vê. Ele nasce pequeno e
+ * claro, abre depressa e vai parando, e some antes do pingo seguinte: a volta recomeça sem pulo.
+ */
+export function claroDoPingo(i: number, volta: number): { abre: number; claro: number } {
+  const andou = (volta - i * ATRASO_DO_ANEL) / ANEL_DO_PINGO
+  if (andou <= 0 || andou >= 1) return { abre: ANEL_NASCENDO, claro: 0 }
+  return { abre: ANEL_NASCENDO + (1 - ANEL_NASCENDO) * (1 - (1 - andou) ** 2.2), claro: Math.min(1, andou / 0.06) * (1 - andou) ** 1.4 }
+}
+
 /** O claro da lâmpada `i` agora, de 0 a 1, antes da força do mestre. `fase` = o atraso do objeto, de 0 a 1. */
 function claroDeAgora({ corre, pontos }: LampadasDoObjeto, i: number, tempoMs: number, fase: number, parada: boolean): number {
   const noAuge = pontos[i][3]?.claro ?? 1
@@ -210,6 +230,21 @@ function texturaRedonda(paradas: readonly Parada[]): Texture {
   for (const [onde, alfa] of paradas) luz.addColorStop(onde, `rgba(255,255,255,${alfa})`)
   c.fillStyle = luz
   c.fillRect(0, 0, LADO_DA_TEXTURA, LADO_DA_TEXTURA)
+  return Texture.from(tela, true)
+}
+
+/** O anel da goteira: uma onda fina, mais clara na crista, com a beira macia dos dois lados. */
+function texturaDoAnel(): Texture {
+  const tela = document.createElement('canvas')
+  tela.width = LADO_DO_ANEL
+  tela.height = LADO_DO_ANEL
+  const c = tela.getContext('2d')
+  if (c === null) return Texture.WHITE
+  const meio = LADO_DO_ANEL / 2
+  const onda = c.createRadialGradient(meio, meio, 0, meio, meio, meio)
+  for (const [onde, alfa] of [[0, 0.1], [0.62, 0.06], [0.78, 0.9], [0.86, 0.95], [1, 0]] as const) onda.addColorStop(onde, `rgba(255,255,255,${alfa})`)
+  c.fillStyle = onda
+  c.fillRect(0, 0, LADO_DO_ANEL, LADO_DO_ANEL)
   return Texture.from(tela, true)
 }
 
@@ -279,8 +314,8 @@ function girarAte(luz: LuzNoPalco, agora: number, parada: boolean): void {
   luz.giradoAte = parada || luz.presa ? null : agora
 }
 
-/** A pá e o ponteiro do radar dão a volta no ângulo que o nó guarda. */
-const daVolta = (lampadas: LampadasDoObjeto | null): boolean => lampadas?.corre === 'gira' || lampadas?.corre === 'radar'
+/** A pá, o ponteiro do radar e o pingo andam pela volta que o nó guarda: mudar a velocidade não os faz pular. */
+const daVolta = (lampadas: LampadasDoObjeto | null): boolean => lampadas?.corre === 'gira' || lampadas?.corre === 'radar' || lampadas?.corre === 'pinga'
 
 const voltaDe = (lampadas: LampadasDoObjeto | null): number => lampadas?.voltaMs ?? VOLTA_DO_VENTILADOR_MS
 
@@ -293,6 +328,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
   let clarao: Texture | null = null
   let pa: Texture | null = null
   let ponteiro: Texture | null = null
+  let anel: Texture | null = null
 
   function remover(id: string): void {
     const luz = luzes.get(id)
@@ -314,6 +350,16 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       sprites.forEach((sprite, i) => {
         sprite.alpha = claroDeAgora(lampadas, i, tempoMs, luz.fase, parada)
         sprite.rotation = 2 * Math.PI * (luz.girado + i / sprites.length)
+      })
+      return
+    }
+    if (lampadas.corre === 'pinga') {
+      girarAte(luz, tempoMs, parada)
+      const casa = Math.min(luz.escalaX, luz.escalaY)
+      sprites.forEach((sprite, i) => {
+        const { abre, claro } = claroDoPingo(i, parada ? ANEL_PARADO : luz.girado)
+        sprite.alpha = claro
+        sprite.setSize(2 * lampadas.pontos[i][2] * abre * casa)
       })
       return
     }
@@ -351,11 +397,13 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       const gira = lampadas.corre === 'gira'
       if (gira) pa ??= texturaRedonda(PA)
       else if (lampadas.corre === 'radar') ponteiro ??= texturaDoPonteiro()
+      else if (lampadas.corre === 'pinga') anel ??= texturaDoAnel()
       else if (lampadas.pontos.some(([, , , jeito]) => jeito?.clarao !== undefined)) clarao ??= texturaRedonda(CLARAO)
       const larga = gira ? pa : lampadas.corre === 'radar' ? ponteiro : clarao
       const pontos = lampadas.corre === 'bola' ? lampadas.pontos.slice(0, 1) : lampadas.pontos
       for (const [, , , jeito] of pontos) {
-        const sprite = new Sprite({ texture: jeito?.clarao === undefined || larga === null ? halo : larga, anchor: gira ? { x: -VAO_DO_MIOLO, y: 0.5 } : 0.5, tint: jeito?.cor ?? lampadas.cor })
+        const daLampada = jeito?.clarao === undefined || larga === null ? halo : larga
+        const sprite = new Sprite({ texture: lampadas.corre === 'pinga' && anel !== null ? anel : daLampada, anchor: gira ? { x: -VAO_DO_MIOLO, y: 0.5 } : 0.5, tint: jeito?.cor ?? lampadas.cor })
         luz.sprites.push(sprite)
         luz.luzes.addChild(sprite)
       }
@@ -444,7 +492,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       }
       luz.no.position.set(prop.x, prop.y)
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
-      // A bolinha da roleta e a pá do ventilador são coisas, não luzes: a força é só das lâmpadas (e a velocidade das pás e do radar).
+      // A bolinha da roleta e a pá do ventilador são coisas, não luzes: a força é só das lâmpadas (e a velocidade das pás, do radar e do pingo).
       luz.luzes.alpha = lampadas?.corre === 'bola' || daVolta(lampadas) ? 1 : forcaQueSeVe(forca)
       luz.forca = forca
       posicionar(luz, giroDaImagem(prop), sobe)
@@ -480,11 +528,12 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     quantas: () => luzes.size,
     destruir() {
       for (const id of [...luzes.keys()]) remover(id)
-      for (const textura of [halo, clarao, pa, ponteiro]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
+      for (const textura of [halo, clarao, pa, ponteiro, anel]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
       halo = null
       clarao = null
       pa = null
       ponteiro = null
+      anel = null
     },
   }
 }
