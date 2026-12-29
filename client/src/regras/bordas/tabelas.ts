@@ -144,7 +144,7 @@ export const PESO_NA_AGUA: Readonly<Record<FamiliaDaBeira, number>> = { capim: 1
 
 /** As texturas de chão da natureza (`texturas/embutidas.ts` e `texturas/chaos/`). Fora daqui = chão feito, nada nasce. */
 const CHAOS_DE_CADA_CLASSE: ReadonlyArray<readonly [ClasseDoChao, readonly string[]]> = [
-  ['grama', ['grama', 'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-com-folhagem', 'grama-com-folhagem-miuda', 'grama-gasta', 'grama-gasta-umida', 'laje-gasta-mato']],
+  ['grama', ['grama', 'grama-calma', 'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-com-folhagem', 'grama-com-folhagem-miuda', 'grama-gasta', 'grama-gasta-umida', 'laje-gasta-mato']],
   ['mata', ['grama-escura', 'floresta', 'bosque', 'pinheiros', 'chao-de-floresta', 'grama-de-laminas-mata', 'grama-de-laminas-noite', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite', 'folhico-da-mata', 'folhico-da-mata-ralo', 'folhico-da-mata-molhado', 'folhico-da-mata-noite']],
   ['seca', ['grama-amarela', 'grama-morta', 'grama-gasta-cinza', 'grama-gasta-terra', 'capim-de-outono', 'capim-de-outono-ferrugem', 'capim-de-outono-seco']],
   ['terra', ['terra', 'terra-rachada', 'terra-arada', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura', 'terra-batida-fria', 'pedras-com-lama', 'laje-gasta-terra']],

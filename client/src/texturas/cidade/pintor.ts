@@ -4,13 +4,19 @@
  *
  * São dois andares: o QUINTAL (terra pisada, pátio, mureta, objetos, puxado, copas), embaixo de quem anda, e o TELHADO
  * (sombra da casa, telhados do mais baixo ao mais alto, chaminé, mansarda), por cima. O telhado é pintado já no giro
- * final: imagem girada leva a luz para o lado errado. A rua é o Caminho do mapa; aqui ela só abre a terra pisada.
+ * final: imagem girada leva a luz para o lado errado.
+ *
+ * Embaixo dos dois vai a RUA (P45), com a conta do protótipo: a menor distância até todos os trechos, e por isso o
+ * cruzamento é uma rua só, sem emenda. O Caminho comum continua sendo do terreno; aqui ele só abre a terra pisada.
  */
 import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
+import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
 import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
 import { cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
+import { BORDA_DA_RUA, CHAOS_DA_RUA, type ChaoDaRua } from '../../regras/cidade/ruas'
+import type { FloorPiece } from '../../types/map'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import { texturaDoCatalogo } from '../catalogo'
 import { LADO_DO_LADRILHO, pixelsDoLadrilho } from '../ladrilhos'
@@ -26,19 +32,28 @@ export const NIVEL_DE_PERTO = -1
 export const NIVEL_DE_LONGE = 5
 export const ladoEmCasas = (nivel: number): number => (S * 2 ** nivel) / PX
 
-export type AndarDaCidade = 'quintal' | 'telhado'
+export type AndarDaCidade = 'rua' | 'quintal' | 'telhado'
 
 export interface RuaNoPintor {
   readonly linha: readonly Ponto[]
   readonly largura: number
   /** Rua de terra: o chão em volta dela também é pisado. */
   readonly terra: boolean
+  /** O chão, quando quem a desenha é este pintor; ausente = o terreno a desenha. */
+  readonly pintada?: ChaoDaRua
+  /** Quanto a beira ondula, de 0 a 1. */
+  readonly borda?: number
+  /** O chão que o mestre pôs por cima dela depois, pelo id: ali ela não aparece. */
+  readonly tampas?: readonly string[]
 }
 
 export interface CenaDoPintor {
   readonly casas: readonly CasaVista['c'][]
   readonly quintal: readonly BlocoDoQuintal[]
+  /** Na ordem do chão do mapa: entre duas de mesma largura, a mais nova fica por cima. */
   readonly ruas: readonly RuaNoPintor[]
+  /** As peças de que alguma rua fala em `tampas`, em px do mapa, com `grade` px por casa. */
+  readonly tampas?: { readonly grade: number; readonly pecas: readonly FloorPiece[] }
 }
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -57,7 +72,16 @@ const ALCANCE_DA_TERRA = 6.5
 /** Quanto do vizinho uma coisa ainda pinta (sombra e terra), em casas: quem repinta por caixa usa esta folga. */
 export const FOLGA_DA_PINTURA = 7.5
 
-type ChaoDoQuintal = 'terra-batida' | 'cascalho' | 'lajotas'
+/** As lajotas do programa são quase brancas, e a pedra da rua sai apagada: o protótipo acerta a luz de cada chão. */
+const LUZ_DO_CHAO: Readonly<Record<ChaoDaRua, number>> = { 'terra-batida': 0.9, cascalho: 0.98, paralelepipedo: 1.1, lajotas: 0.82 }
+/** A beira nítida de um chão: nunca menos que isto, em casas. */
+const BEIRA_NITIDA = 0.05
+/** A tampa come a rua um pouco para dentro da beira dela: nunca sobra fresta entre as duas. */
+const RECUO_DA_TAMPA = 0.15
+/** Longe assim da beira, em casas, a rua não pinta nada. */
+const FOLGA_DA_RUA = 0.6
+const TERRA_DA_RUA = CHAOS_DA_RUA.indexOf('terra-batida')
+const SEM_CHAO = 255
 
 interface Telhado {
   readonly cantos: Cantos
@@ -73,6 +97,17 @@ interface TrechoDeRua {
   readonly a: Ponto
   readonly b: Ponto
   readonly r: number
+}
+
+type Tampa = (x: number, y: number) => number
+
+interface TrechoPintado extends TrechoDeRua {
+  /** A posição em `CHAOS_DA_RUA`: é o que o azulejo guarda por pixel. */
+  readonly chao: number
+  /** Quanto a beira ondula: 1 na rua da ferramenta. */
+  readonly onda: number
+  readonly ordem: number
+  readonly tampas: readonly Tampa[]
 }
 
 interface TerraPisada {
@@ -164,14 +199,16 @@ export interface PintorDaCidade {
 }
 
 export function criarPintor(): PintorDaCidade {
-  const chaos = new Map<ChaoDoQuintal, ChaoDaTextura>()
+  const chaos = new Map<ChaoDaRua, ChaoDaTextura>()
   const pedacos = new Map<string, Uint8ClampedArray>()
   const telhadosPintados = new Map<string, ImagemDoNivel>()
   let bytesDosTelhados = 0
   let telhados = new Blocos<Telhado>(16)
   let puxados = new Blocos<Telhado>(16)
   let pecas = new Blocos<PecaDoQuintal>(16)
+  /** As que o terreno pinta. */
   let ruas = new Blocos<TrechoDeRua>(16)
+  let pintadas = new Blocos<TrechoPintado>(16)
   let pisada: TerraPisada = { x0: 0, y0: 0, L: 0, A: 0, terra: new Float32Array(0) }
 
   // Os mesmos rascunhos para todos os azulejos: alocar 1 MB a cada um seria o trabalho do coletor de lixo.
@@ -179,6 +216,9 @@ export function criarPintor(): PintorDaCidade {
   const alfa = new Float32Array(S * S)
   const sombra = new Float32Array(S * S)
   const dono = new Int16Array(S * S)
+  const daRua = new Float32Array(S * S)
+  const doChao = new Uint8Array(S * S)
+  const aOnda = new Float32Array(S * S)
 
   /** Chama `f(índice, x, y)` em cada pixel do azulejo dentro da caixa (em casas). */
   function cadaPixel(T: Azulejo, [x0, y0, x1, y1]: Caixa, f: (q: number, x: number, y: number) => void): void {
@@ -227,11 +267,23 @@ export function criarPintor(): PintorDaCidade {
     return { x0, y0, L, A, terra: d.map((v) => 1 - suave(0.4, ALCANCE_DA_TERRA, v)) }
   }
 
+  /** A distância até cada tampa, em casas da grade. */
+  function tampasDaCena({ tampas }: CenaDoPintor): ReadonlyMap<string, Tampa> {
+    if (tampas === undefined) return new Map()
+    const { grade, pecas: doMapa } = tampas
+    return new Map(doMapa.map((peca) => {
+      const b = pieceBounds(peca)
+      const longe = (x: number, y: number): boolean => x < b.minX || y < b.minY || x > b.maxX || y > b.maxY
+      return [peca.id, (x: number, y: number) => (longe(x * grade, y * grade) ? FOLGA_DA_RUA : pieceDistance(peca, x * grade, y * grade, grade) / grade)]
+    }))
+  }
+
   function trocarCena(cena: CenaDoPintor): void {
     telhados = new Blocos(16)
     puxados = new Blocos(16)
     pecas = new Blocos(16)
     ruas = new Blocos(16)
+    pintadas = new Blocos(16)
     for (const c of cena.casas) {
       const t = telhadoDaCasa(c)
       telhados.por(caixaDosPontos(t.cantos, 2.5), t)
@@ -247,15 +299,22 @@ export function criarPintor(): PintorDaCidade {
         }
       }
     }
-    for (const { linha, largura } of cena.ruas) {
-      for (let i = 1; i < linha.length; i += 1) ruas.por(caixaDosPontos([linha[i - 1], linha[i]], largura / 2 + 1), { a: linha[i - 1], b: linha[i], r: largura / 2 })
-    }
+    const tampas = tampasDaCena(cena)
+    cena.ruas.forEach(({ linha, largura, pintada, borda = BORDA_DA_RUA, tampas: porCima = [] }, ordem) => {
+      const r = largura / 2
+      const daRuaToda = { r, chao: pintada === undefined ? SEM_CHAO : CHAOS_DA_RUA.indexOf(pintada), onda: borda / BORDA_DA_RUA, ordem, tampas: porCima.flatMap((id) => tampas.get(id) ?? []) }
+      for (let i = 1; i < linha.length; i += 1) {
+        const [a, b] = [linha[i - 1], linha[i]]
+        if (pintada === undefined) ruas.por(caixaDosPontos([a, b], r + 1), { a, b, r })
+        else pintadas.por(caixaDosPontos([a, b], r + 1), { a, b, ...daRuaToda })
+      }
+    })
     pisada = terraPisada(cena)
   }
 
   // -------------------------------------------------------------- o chão
 
-  function chaoDoPrograma(id: ChaoDoQuintal): ChaoDaTextura {
+  function chaoDoPrograma(id: ChaoDaRua): ChaoDaTextura {
     const guardado = chaos.get(id)
     if (guardado !== undefined) return guardado
     const t = texturaDoCatalogo(id)
@@ -266,7 +325,7 @@ export function criarPintor(): PintorDaCidade {
     return chao
   }
 
-  function pedaco(id: ChaoDoQuintal, { nivel, i, j }: Azulejo): Uint8ClampedArray {
+  function pedaco(id: ChaoDaRua, { nivel, i, j }: Azulejo): Uint8ClampedArray {
     const chave = `${id}|${nivel}|${i}|${j}`
     const guardado = pedacos.get(chave)
     if (guardado !== undefined) return guardado
@@ -279,16 +338,67 @@ export function criarPintor(): PintorDaCidade {
     return p
   }
 
+  // -------------------------------------------------------------- as ruas
+
+  /** A distância até a beira da rua mais perto e o chão de cada pixel. `false` = nenhuma rua aqui. */
+  function medirRuas(T: Azulejo): boolean {
+    // A mais larga por cima: no cruzamento é ela que passa, e a estreita encosta. As lajotas são praça: por cima de todas.
+    const peso = ({ r, chao }: TrechoPintado): number => r + (CHAOS_DA_RUA[chao] === 'lajotas' ? 9 : 0)
+    const daqui = [...pintadas.perto(T.caixa)].sort((p, q) => peso(p) - peso(q) || p.ordem - q.ordem)
+    if (daqui.length === 0) return false
+    daRua.fill(9)
+    doChao.fill(SEM_CHAO)
+    for (const { a, b, r, chao, onda, tampas } of daqui) {
+      cadaPixel(T, caixaDosPontos([a, b], r + FOLGA_DA_RUA), (q, x, y) => {
+        let d = distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]) - r
+        for (const tampa of tampas) d = Math.max(d, -RECUO_DA_TAMPA - tampa(x, y))
+        if (d < daRua[q]) daRua[q] = d
+        if (d >= 0.02 && doChao[q] !== SEM_CHAO) return
+        doChao[q] = chao
+        aOnda[q] = onda
+      })
+    }
+    return true
+  }
+
+  /** A distância até a beira já comida pelo tempo: régua no chão é cara de computador. */
+  const beiraDaRua = (q: number, x: number, y: number): number => daRua[q] + (ruido(x * 1.1, y * 1.1) * (doChao[q] === TERRA_DA_RUA ? 0.42 : 0.16) + ruido(x * 5, y * 5) * 0.1) * aOnda[q]
+
+  /** Quanto a rua cobre do que está embaixo. A de terra some na grama aos poucos e nunca a tapa de todo. */
+  const cobreDaRua = (q: number, d: number, nitido: number): number => (doChao[q] === TERRA_DA_RUA ? 0.8 * (1 - suave(-nitido, nitido + 0.28, d)) : 1 - suave(-nitido, nitido, d))
+
+  function pintarRuas(T: Azulejo): boolean {
+    if (!medirRuas(T)) return false
+    const nitido = Math.max(T.passo * 0.7, BEIRA_NITIDA)
+    const tintas: (Uint8ClampedArray | undefined)[] = []
+    cadaPixel(T, T.caixa, (q, x, y) => {
+      if (daRua[q] > FOLGA_DA_RUA) return
+      const d = beiraDaRua(q, x, y)
+      const cobre = cobreDaRua(q, d, nitido)
+      if (cobre <= 0) return
+      const chao = CHAOS_DA_RUA[doChao[q]]
+      const tinta = (tintas[doChao[q]] ??= pedaco(chao, T))
+      // A sarjeta escura na beira, o meio gasto de tanto pisar e manchas largas.
+      const luz = LUZ_DO_CHAO[chao] * (1 - SARJETA * suave(-0.38, -0.02, d)) * (1 + 0.05 * suave(0.5, 1.6, -d)) * (1 + ruido(x * 0.6, y * 0.6) * 0.09)
+      const o = q * 4
+      por(q, tinta[o] * luz + 3, tinta[o + 1] * luz, tinta[o + 2] * luz - 4, cobre)
+    })
+    return true
+  }
+
   function pintarTerra(T: Azulejo): void {
     const { x0, y0, L, A, terra } = pisada
     if (L < 2 || T.caixa[2] < x0 || T.caixa[3] < y0 || T.caixa[0] > x0 + L || T.caixa[1] > y0 + A) return
-    // A rua do mapa fica à vista: a terra para na beira dela.
-    const daRua = sombra
-    daRua.fill(9)
+    // A rua da cidade está embaixo desta faixa: a terra só entra onde ela não cobre.
+    const comRuas = medirRuas(T)
+    const nitido = Math.max(T.passo * 0.7, BEIRA_NITIDA)
+    // O Caminho do mapa fica à vista: a terra para na beira dele.
+    const doCaminho = sombra
+    doCaminho.fill(9)
     for (const { a, b, r } of ruas.perto(T.caixa)) {
       cadaPixel(T, caixaDosPontos([a, b], r + 0.5), (q, x, y) => {
         const d = distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]) - r
-        if (d < daRua[q]) daRua[q] = d
+        if (d < doCaminho[q]) doCaminho[q] = d
       })
     }
     let tinta: Uint8ClampedArray | null = null
@@ -299,9 +409,11 @@ export function criarPintor(): PintorDaCidade {
       const fx = entre(x - x0 - ix, 0, 1)
       const quanto = mistura(mistura(terra[k], terra[k + 1], fx), mistura(terra[k + L], terra[k + L + 1], fx), entre(y - y0 - iy, 0, 1))
       if (quanto <= 0.02) return
-      if (daRua[q] < 0) gastarARua(q, daRua[q], suave(0.02, 0.3, quanto))
+      const livre = comRuas && daRua[q] <= FOLGA_DA_RUA ? 1 - cobreDaRua(q, beiraDaRua(q, x, y), nitido) : 1
+      if (livre <= 0) return
+      if (doCaminho[q] < 0) gastarOCaminho(q, doCaminho[q], suave(0.02, 0.3, quanto) * livre)
       const n = ruido(x * 0.21, y * 0.21) * 0.7 + ruido(x * 0.83 + 40, y * 0.83) * 0.5
-      const m = entre(quanto * 0.62 + n * 0.55 * Math.min(1, quanto * 2), 0, 0.86) * suave(-0.12, 0.16, daRua[q])
+      const m = entre(quanto * 0.62 + n * 0.55 * Math.min(1, quanto * 2), 0, 0.86) * suave(-0.12, 0.16, doCaminho[q]) * livre
       if (m <= 0.004) return
       tinta ??= pedaco('terra-batida', T)
       const o = q * 4
@@ -309,8 +421,8 @@ export function criarPintor(): PintorDaCidade {
     })
   }
 
-  /** A sarjeta escura na beira da rua e o meio gasto de tanto pisar. Some longe das casas: na estrada ninguém calçou nada. */
-  function gastarARua(q: number, d: number, forca: number): void {
+  /** A sarjeta e o meio gasto no Caminho que serve de rua. Some longe das casas: na estrada ninguém calçou nada. */
+  function gastarOCaminho(q: number, d: number, forca: number): void {
     const sarjeta = SARJETA * suave(-0.38, -0.02, d) * forca
     if (sarjeta > 0) por(q, 0, 0, 0, sarjeta)
     const meio = MEIO_GASTO * suave(0.5, 1.6, -d) * forca
@@ -318,8 +430,9 @@ export function criarPintor(): PintorDaCidade {
   }
 
   function pintarPatio(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'patio' }>): void {
-    const [qual, luzDoChao] = e.jeito % 2 === 1 ? (['lajotas', 0.82] as const) : (['cascalho', 0.98] as const)
-    const nitido = Math.max(T.passo * 0.7, 0.05)
+    const qual: ChaoDaRua = e.jeito % 2 === 1 ? 'lajotas' : 'cascalho'
+    const luzDoChao = LUZ_DO_CHAO[qual]
+    const nitido = Math.max(T.passo * 0.7, BEIRA_NITIDA)
     const tinta = pedaco(qual, T)
     cadaPixel(T, [e.x - e.raio - 1, e.y - e.raio - 1, e.x + e.raio + 1, e.y + e.raio + 1], (q, x, y) => {
       const a = Math.atan2(y - e.y, x - e.x)
@@ -585,6 +698,7 @@ export function criarPintor(): PintorDaCidade {
     const daqui = [...pecas.perto(T.caixa)].sort((a, b) => a.y - b.y || a.x - b.x)
     const baixos = [...puxados.perto(T.caixa)]
     pintarTerra(T)
+    if (daqui.length === 0 && baixos.length === 0) return true
     for (const e of daqui) if (e.tipo === 'patio') pintarPatio(T, e)
     for (const e of daqui) {
       if (e.tipo === 'mureta') pintarMureta(T, e)
@@ -610,6 +724,8 @@ export function criarPintor(): PintorDaCidade {
     return true
   }
 
+  const pintarOAndar: Readonly<Record<AndarDaCidade, (T: Azulejo) => boolean>> = { rua: pintarRuas, quintal: pintarQuintal, telhado: pintarCasas }
+
   return {
     trocarCena,
     pintarAzulejo(andar, nivel, i, j) {
@@ -618,7 +734,7 @@ export function criarPintor(): PintorDaCidade {
       const T: Azulejo = { nivel, i, j, passo: lado / S, x0, y0, caixa: [x0, y0, x0 + lado, y0 + lado] }
       cor.fill(0)
       alfa.fill(0)
-      if (!(andar === 'quintal' ? pintarQuintal(T) : pintarCasas(T))) return null
+      if (!pintarOAndar[andar](T)) return null
       const bytes = new Uint8Array(S * S * 4)
       let tem = false
       for (let q = 0; q < S * S; q += 1) {

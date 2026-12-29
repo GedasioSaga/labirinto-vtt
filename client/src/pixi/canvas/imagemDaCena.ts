@@ -6,6 +6,7 @@ import { type FabricanteDeMiniatura, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTR
 import { mapaDoPiso } from '../../lib/pisos'
 import { relevoLigado } from '../../lib/relevo'
 import { trensDaImagem } from '../../lib/trensDaImagem'
+import { semAsRuasPintadas } from '../../regras/cidade/ruas'
 import { useMapStore } from '../../stores/mapStore'
 import { guardarOsTrensDeAgora } from '../../stores/trensStore'
 import type { MapData } from '../../types/map'
@@ -161,7 +162,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       relevoLigado(mapaDaImagem) ? ctx.relevo.gerarAParte(ctx.entradaDoRelevo(mapaDaImagem)) : Promise.resolve(null),
       mapaDaImagem.texturas === undefined ? Promise.resolve(null) : ctx.texturas.pintarAParte(ctx.entradaDasTexturas(mapaDaImagem)),
       // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
-      ctx.terreno.pintarAParte({ cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? mapaDaImagem.floor : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }),
+      ctx.terreno.pintarAParte({ cena: pedido.cenaDoTerreno, mapa: mapaDaImagem, floor: contextoDeCamadas(mapaDaImagem).mestreVe('chao') ? semAsRuasPintadas(mapaDaImagem.floor) : EMPTY_FLOOR, importadas: mapaDaImagem.texturasImportadas }),
       // FUNDO IMPORTADO (23/12/2026): o mapa pronto traz a sala secreta e a porta secreta pintadas nele.
       tapaOSegredo && fundoDoPalco ? fundoSemOSegredo(mapaDoPiso(pedido.cena, 0), fundo) : Promise.resolve(null),
       // TRENS (28/12/2026): do mapa sem corte, e na dos jogadores só o que eles podem ver.
@@ -303,6 +304,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       }
       // No lugar das camadas do mestre, na mesma altura: a textura por baixo da luz do relevo.
       if (texturasDaImagem !== null) ctx.texturas.camada.parent?.addChildAt(texturasDaImagem, ctx.texturas.camada.parent.getChildIndex(ctx.texturas.camada) + 1)
+      // As ruas da cidade entram antes para acabar por cima do terreno.
+      if (cidadePintada !== null && contextoDeCamadas(mapaDaImagem).mestreVe('chao')) ctx.terreno.camada.parent?.addChildAt(cidadePintada.ruas, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
       if (terrenoDaImagem !== null) ctx.terreno.camada.parent?.addChildAt(terrenoDaImagem, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
       if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)
       if (aguaDaImagem !== null) {

@@ -1,4 +1,5 @@
 import { Container } from 'pixi.js'
+import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import type { Caixa } from '../../lib/texturas'
 import { pegarOnda } from '../../stores/cidade/onda'
 import { useMapStore } from '../../stores/mapStore'
@@ -7,6 +8,8 @@ import { cidadeDoMapa } from './cenaDaCidade'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
 
 export interface CidadeNoMapa {
+  /** As ruas da cidade: moram dentro da camada do terreno, por cima dele. */
+  readonly ruas: Container
   /** A faixa `cidadeQuintal`: a terra pisada e os fundos das casas. */
   readonly quintal: Container
   /** A faixa `cidadeTelhados`. */
@@ -36,6 +39,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
       pedirQuadro()
     },
   })
+  const ruas = faixaDaCidade('cidadeRuas', palco.ruas)
   const quintal = faixaDaCidade('cidadeQuintal', palco.quintal)
   const telhados = faixaDaCidade('cidadeTelhados', palco.telhados)
 
@@ -57,6 +61,13 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     else refazer()
   }
 
+  /** As ruas são chão: somem com a camada dele, e no mapa que se pinta inteiro numa imagem elas já estão na imagem. */
+  const ruasAMostra = ({ map }: ReturnType<typeof useMapStore.getState>): boolean => contextoDeCamadas(map).mestreVe('chao') && map.floorStyle.renderMode !== 'raster'
+  ruas.visible = ruasAMostra(useMapStore.getState())
+  const pararDasRuas = useMapStore.subscribe(ruasAMostra, (sim) => {
+    ruas.visible = sim
+  })
+
   refazer()
   const parar = useMapStore.subscribe(
     (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo] as const,
@@ -65,8 +76,9 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
   )
   telhados.on('destroyed', () => {
     parar()
+    pararDasRuas()
     if (quadro !== null) cancelAnimationFrame(quadro)
     palco.destruir()
   })
-  return { quintal, telhados, ajustarAVista: palco.ajustarAVista }
+  return { ruas, quintal, telhados, ajustarAVista: palco.ajustarAVista }
 }
