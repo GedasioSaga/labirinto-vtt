@@ -18,7 +18,7 @@
  * do mestre, que mostra o que qualquer jogador veria: sem zona revelada só a um nem sala descoberta).
  */
 import type { MapData, Region, Wall } from '../../types/map'
-import { porReferencia } from '../cacheDoRecorte'
+import { cacheDoRecorte, porReferencia } from '../cacheDoRecorte'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
@@ -34,6 +34,8 @@ import type { PlanMemory } from './tiposDaVista'
 import { mapaSemOQueMoraNaZona } from './zonaComoChao'
 
 const NENHUMA: ReadonlySet<string> = new Set()
+
+type PlantaDoAndar = Pick<MapData, 'regions' | 'walls'>
 
 export interface QuemOlhaDeCima extends OQueAbriuParaEla {
   /** As fichas de jogador: seguem à vista dentro da zona oculta, como no recorte (0.6.39). */
@@ -82,10 +84,9 @@ export function andarVistoDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): Pic
 /**
  * A PLANTA QUE ELA LEMBRA DE TER VISTO DALI, sem o que está escondido dela agora. A conta é a da memória do piso em que ela anda
  * (`mapaAteABorda.ts`, `zonaComoChao.ts`, `memoriaDaPlanta.ts`): cada peça fica como ela viu, e sai se a de agora, ou o lugar dela,
- * está escondido. Nada do que mudou lá entra, e o que volta a ficar à mostra reaparece. Devolve a pergunta, para o andar com várias
- * aberturas fazer a conta uma vez.
+ * está escondido. Nada do que mudou lá entra, e o que volta a ficar à mostra reaparece.
  */
-export function lembrancaDoAndarDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): (planta: PlanMemory) => Pick<MapData, 'regions' | 'walls'> {
+function corteDaLembranca(andar: MapData, quem: QuemOlhaDeCima): (planta: PlanMemory) => PlantaDoAndar {
   const { comAZona: map, zonas } = terreoParaEla(andar, quem)
   const reguas = zonas.zones.length === 0 ? null : { salas: reguaDasSalas(zonas), paredes: reguaDasParedes(map, zonas) }
   const salas = salasFechadasPara(map, quem.salasDescobertas)
@@ -108,5 +109,34 @@ export function lembrancaDoAndarDeCima(andar: MapData, quem: QuemOlhaDeCima = {}
       regions: (reguas === null ? regions : reguas.salas.cortar(regions)).filter((r) => !salaEscondida(salasDeAgora.get(r.id) ?? r) && !salas.dentroDaSecreta(r)),
       walls: conhecidas.filter((w) => !paredeEscondida(paredesDeAgora.get(w.id) ?? w)),
     }
+  }
+}
+
+/** O andar sem o que anda por ele: a planta lembrada não depende de quem está lá, nem da luz e do pino que vão junto. */
+const semOQueAnda = ({ tokens: _fichas, lights: _luzes, pins: _pinos, ...resto }: MapData): ReadonlyMap<string, unknown> => new Map(Object.entries(resto))
+
+function mesmoAndar(a: MapData, b: MapData): boolean {
+  if (a === b) return true
+  const [antes, agora] = [semOQueAnda(a), semOQueAnda(b)]
+  return antes.size === agora.size && [...antes].every(([campo, valor]) => agora.has(campo) && agora.get(campo) === valor)
+}
+
+const lembrancasCortadas = new WeakMap<PlanMemory, { andar: MapData; aberto: string; saida: PlantaDoAndar }>()
+
+/**
+ * `corteDaLembranca`, guardado pela própria lembrança: roda a cada tela de quem já olhou dali, e só se refaz quando o andar ou o que
+ * está aberto a ela muda. Devolve a pergunta, para o andar com várias aberturas montar o corte uma vez.
+ */
+export function lembrancaDoAndarDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): (planta: PlanMemory) => PlantaDoAndar {
+  const zonasAbertas = (andar.concealZones ?? []).filter((zona) => quem.reveladoAEla?.(zona.id) === true).map((zona) => zona.id)
+  const aberto = JSON.stringify([zonasAbertas, [...(quem.salasDescobertas ?? [])]])
+  let corte: ReturnType<typeof corteDaLembranca> | null = null
+  return (planta) => {
+    const guardada = lembrancasCortadas.get(planta)
+    if (cacheDoRecorte.ligado && guardada?.aberto === aberto && mesmoAndar(guardada.andar, andar)) return guardada.saida
+    corte ??= corteDaLembranca(andar, quem)
+    const saida = corte(planta)
+    lembrancasCortadas.set(planta, { andar, aberto, saida })
+    return saida
   }
 }
