@@ -70,7 +70,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   let traco = null
   let espaco = false
   let previa = null
-  const veu = criarVeuDaAgua()
+  const veu = criarVeuDaAgua(pedir)
   const telinhas = criarTelinhas(objetos)
   const desenharBarcos = criarBarcos(telinhas)
   const carros = criarCarrosNaTela(telinhas)
