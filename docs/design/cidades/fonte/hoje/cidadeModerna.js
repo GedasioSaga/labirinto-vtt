@@ -11,7 +11,7 @@ import { CLASSES, RAMPA } from './vias.js'
 
 const LADOS = [284, 244]
 /** Quadrados de mapa por construção na cidade cheia, e o que a borda cortada pede a mais. Medido em 60 sementes. */
-const MAPA_POR_CASA = [268, 3300]
+const MAPA_POR_CASA = [277, 3300]
 /** Uma em tantas partes dos bairros ganha a escola, o mercado e o posto só dela: a cidade já tem os seus. */
 const CHANCE_DO_ESPECIAL = 0.25
 const RAIO_DA_ROTATORIA = 12
@@ -64,12 +64,14 @@ export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
   for (const [i, bairro] of fila.entries()) {
     const nivel = bairro.nivel || 0
     if (!terrenos.has(nivel)) terrenos.set(nivel, montarTerreno(estado, { nivel }))
-    const cheia = estado.casas.length >= casas
-    if (cheia && !nivel) estado = { ...estado, bairros: estado.bairros.map((b) => (b.id === bairro.id && !estado.casas.some((c) => c[7] === b.id) ? { ...b, uso: 'parque' } : b)) }
-    else {
+    let nasceram = 0
+    if (nivel || estado.casas.length < casas) {
       const r = lotear(terrenos.get(nivel), bairro, { proximo: estado.proximo, teto: casas - estado.casas.length, especiais: nivel > 0 || sorte(bairro.semente, 9) < CHANCE_DO_ESPECIAL })
       estado = { ...estado, casas: [...estado.casas, ...r.casas], proximo: r.proximo }
+      nasceram = r.casas.length
     }
+    // Quarteirão que ficou sem ninguém, porque a cidade já tem o número pedido ou porque nada cabe nele, vira parque.
+    if (!nivel && !nasceram && !estado.casas.some((c) => c[7] === bairro.id)) estado = { ...estado, bairros: estado.bairros.map((b) => (b.id === bairro.id ? { ...b, uso: 'parque' } : b)) }
     yield { estado, parte: Math.min(1, Math.max((i + 1) / fila.length, estado.casas.length / casas)) }
   }
 }

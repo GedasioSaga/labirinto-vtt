@@ -335,7 +335,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     if (!saiu.length && !nasceu.length) return mesa.estado.tema ? 'Feito. Nenhuma construção mudou.' : 'Feito. Nenhuma casa mudou.'
     if (!saiu.length) return `${casas(nasceu.length)} ${nasceu.length === 1 ? 'nasceu' : 'nasceram'}.`
     if (!nasceu.length) return `${casas(saiu.length)} ${saiu.length === 1 ? 'abriu' : 'abriram'} espaço. O resto ficou no lugar.`
-    return `${casas(saiu.length)} ${saiu.length === 1 ? 'abriu' : 'abriram'} espaço e ${nasceu.length} ${nasceu.length === 1 ? 'nasceu' : 'nasceram'} na beira. O resto ficou no lugar.`
+    return `${casas(saiu.length)} ${saiu.length === 1 ? 'abriu' : 'abriram'} espaço e ${nasceu.length} ${nasceu.length === 1 ? 'nasceu' : 'nasceram'} ${mesa.estado.tema ? 'de frente para a rua' : 'na beira'}. O resto ficou no lugar.`
   }
 
   function soltarOQueSumiu() {

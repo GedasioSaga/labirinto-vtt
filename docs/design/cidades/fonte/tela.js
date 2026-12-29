@@ -8,7 +8,7 @@ import { criarBarcos, criarTelinhas } from './barcos.js'
 import { TAMANHO_DO_MARCO, cantosDaCasa, casasNoCaminho, estaAberta, linhaDaRua, lugarDaCasa, noPonto, tracosDaMuralha } from './cidade.js'
 import { PX } from './cena.js'
 import { criarCarrosNaTela } from './hoje/carrosNaTela.js'
-import { lotesNoCaminho, noPontoDeHoje } from './hoje/gestosDeHoje.js'
+import { lotesNoCaminho, lotesNoContorno, noPontoDeHoje } from './hoje/gestosDeHoje.js'
 import { noTransito } from './hoje/transito.js'
 import { CLASSES, linhaDaVia } from './hoje/vias.js'
 import { naRota } from './porto.js'
@@ -629,6 +629,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   /** O traço como vai ficar (a mesma conta do gesto) e as casas no caminho dele. */
   function preverTraco(tipo) {
     const pontos = traco.livre || !mouse ? traco.pontos : [...traco.pontos, noMapa(mouse.x, mouse.y)]
+    if (tipo === 'bairro' && mesa.estado.tema) return { linha: pontos, saem: pontos.length > 2 ? lotesNoContorno(mesa.estado, pontos, mesa.novo.hoje[mesa.estado.tema].bairro.nivel) : [] }
     if (tipo === 'bairro' || eOFarol()) return { linha: pontos, saem: [] }
     if (tipo === 'agua') return preverAgua(pontos)
     const enxuto = enxugar(pontos, tipo === 'rua' ? 0.6 : 1.5)

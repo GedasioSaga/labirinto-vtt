@@ -47,6 +47,37 @@ export function lotesNoCaminho(estado, linha, ferramenta, novo) {
 
 // ---------------------------------------------------------------- bairro
 
+/** Quanto do bairro de antes o novo tem de cobrir para ficar com o lugar dele. */
+const COBRE_O_BAIRRO = 0.6
+
+/** Os lotes que dão lugar a um bairro novo. O que o mestre abriu fica. */
+export function lotesNoContorno(estado, p, nivel = 0) {
+  // A plataforma cobre o que está embaixo: só rua passa por baixo dela.
+  if (nivel) return estado.casas.filter((c) => !nivelDoBairro(estado, c[7]) && tocaOPoligono(cantosDoLote(c), p))
+  const altos = new Set(estado.bairros.filter((b) => b.nivel).map((b) => b.id))
+  return estado.casas.filter((c) => !(c[8] & 1) && !altos.has(c[7]) && dentroDoContorno(p, c[1], c[2]))
+}
+
+/** Os bairros de antes sem os lotes vazios que ficaram dentro do novo, e sem os que ele cobriu quase inteiros. */
+function cederLugar(estado, casas, p) {
+  const comCasa = new Set(casas.map((c) => c[7]))
+  return estado.bairros.flatMap((b) => {
+    if (b.nivel) return [b]
+    if (!comCasa.has(b.id) && parteCoberta(b.contorno, p) > COBRE_O_BAIRRO) return []
+    const vazios = b.vazios.filter(([x, y]) => !dentroDoContorno(p, x, y))
+    return [vazios.length === b.vazios.length ? b : { ...b, vazios }]
+  })
+}
+function parteCoberta(contorno, p) {
+  const [x0, y0, x1, y1] = caixaDosPontos(contorno)
+  let [dentro, cobertos] = [0, 0]
+  for (let y = y0 + 1; y < y1; y += 3) for (let x = x0 + 1; x < x1; x += 3) if (dentroDoContorno(contorno, x, y)) {
+    dentro += 1
+    if (dentroDoContorno(p, x, y)) cobertos += 1
+  }
+  return dentro ? cobertos / dentro : 0
+}
+
 export function porBairroDeHoje(estado, contorno, { semente = 1, uso, nivel = 0, escolhas = {} } = {}) {
   const p = curtos(enxugar(contorno, 0.8))
   if (p.length > 2 && comprimento(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 1.5) p.pop()
@@ -55,9 +86,9 @@ export function porBairroDeHoje(estado, contorno, { semente = 1, uso, nivel = 0,
   const qual = quais[uso] ? uso : Object.keys(quais)[0]
   if (nivel && estado.bairros.some((b) => b.nivel && p.some(([x, y]) => dentroDoContorno(b.contorno, x, y)))) return semMudar(estado, 'Já há uma plataforma aí. Contorne um lugar livre ao lado dela.')
   const bairro = { id: estado.proximo, semente, uso: qual, contorno: p, vazios: [], escolhas: { ...ESCOLHAS_DE_HOJE, altura: quais[qual].altura, ...escolhas }, ...(nivel ? { nivel } : null) }
-  // A plataforma cobre o que está embaixo: só rua passa por baixo dela.
-  const saiu = nivel ? estado.casas.filter((c) => !nivelDoBairro(estado, c[7]) && tocaOPoligono(cantosDoLote(c), p)) : []
-  const base = { ...estado, proximo: estado.proximo + 1, casas: semOs(estado.casas, saiu), bairros: [...estado.bairros, bairro] }
+  const saiu = lotesNoContorno(estado, p, nivel)
+  const casas = semOs(estado.casas, saiu)
+  const base = { ...estado, proximo: estado.proximo + 1, casas, bairros: [...(nivel ? estado.bairros : cederLugar(estado, casas, p)), bairro] }
   const r = encherBairro(base, bairro)
   return { estado: r.estado, id: bairro.id, saiu, nasceu: r.nasceu, avisos: r.nasceu.length || quais[qual].semCasa ? [] : ['Não coube nenhuma construção aqui. Contorne um lugar maior, ou longe da água e das vias altas.'] }
 }
@@ -137,9 +168,34 @@ export function porViaDeHoje(estado, traco, { via: classe = 'rua' } = {}) {
   const chao = !c.alta && !c.agua
   if (chao || classe === 'viaduto') p = p.map((q, i) => (i && i < p.length - 1 ? q : grudarNaVia(estado.ruas, q, classe === 'viaduto' ? 8 : 5)))
   if (medirLinha(p).total < 2) return semMudar(estado, 'As duas pontas caíram no mesmo lugar. Puxe um traço mais comprido.')
+  if (classe === 'viaduto') p = comPeNoSeco(estado, p)
+  if (!p) return semMudar(estado, PE_NA_AGUA)
+  if (c.agua && afogaUmPe(estado, p, c.largura)) return semMudar(estado, RIO_NO_PE)
   const nova = { id: estado.proximo, p, largura: c.largura, classe, ...(chao ? { chao: chaoDaClasse(estado.tema) } : null), ...(c.alta ? { z: c.z, ...(classe === 'passarela' ? nasPontas(estado, p) : null) } : null) }
   return comAVia({ ...estado, proximo: estado.proximo + 1 }, nova)
 }
+
+const PE_NA_AGUA = 'O viaduto precisa descer em terra firme nas duas pontas. Puxe mais para fora da água.'
+const RIO_NO_PE = 'O rio passaria no pé de um viaduto. Desvie dele, ou apague o viaduto antes.'
+/** Quanto o traço do viaduto encurta por vez procurando terra, e de quanto em quanto ele guarda um ponto. */
+const [PASSO_DO_PE, PONTO_DO_VIADUTO] = [1, 14]
+
+/** O traço sem as pontas que caíam na água; nulo se o que sobra não dá para subir e descer. */
+function comPeNoSeco(estado, p) {
+  const { total, em } = medirLinha(linhaDaVia({ p }))
+  const molhado = (s) => {
+    const [x, y] = em(s)
+    return estado.aguas.some((a) => longeDaVia(a, x, y) < a.largura / 2 + 1)
+  }
+  let [de, ate] = [0, total]
+  while (de < ate && molhado(de)) de += PASSO_DO_PE
+  while (ate > de && molhado(ate)) ate -= PASSO_DO_PE
+  if (de === 0 && ate === total) return p
+  if (ate - de < VIA_CURTA.viaduto) return null
+  const n = Math.max(1, Math.round((ate - de) / PONTO_DO_VIADUTO))
+  return curtos(Array.from({ length: n + 1 }, (_, k) => em(de + ((ate - de) * k) / n)))
+}
+const afogaUmPe = (estado, p, largura) => estado.elevadas.some((v) => v.classe === 'viaduto' && [v.p[0], v.p[v.p.length - 1]].some(([x, y]) => longeDaVia({ p }, x, y) < largura / 2 + 1))
 
 /** A passarela liga as plataformas das duas pontas; ponta fora delas desce até o chão. */
 function nasPontas(estado, p) {
@@ -184,7 +240,10 @@ function mudarVia(estado, lista, id, { via: classe }) {
   if (!c || via.classe === classe || via.passeio) return semMudar(estado)
   if (medirLinha(linhaDaVia(via)).total < (VIA_CURTA[classe] || 0)) return semMudar(estado, 'Esta rua é curta demais para isso.')
   const sem = { ...estado, [lista]: estado[lista].filter((v) => v !== via) }
-  const { p, reta, bairro } = via
+  const { reta, bairro } = via
+  const p = classe === 'viaduto' ? comPeNoSeco(sem, via.p) : via.p
+  if (!p) return semMudar(estado, PE_NA_AGUA)
+  if (c.agua && afogaUmPe(sem, p, c.largura)) return semMudar(estado, RIO_NO_PE)
   const chao = !c.alta && !c.agua
   const r = comAVia(sem, { id, p, largura: c.largura, classe, ...(reta ? { reta } : null), ...(chao ? { chao: chaoDaClasse(estado.tema), ...(bairro ? { bairro } : null) } : null), ...(c.alta ? { z: c.z } : null) }, estado)
   return chao ? r : semAcessoSaem(r)

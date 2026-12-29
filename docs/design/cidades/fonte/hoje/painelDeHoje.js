@@ -19,7 +19,7 @@ const O_QUE_FAZ = {
 }
 export const DICAS_DE_HOJE = {
   mover: 'Arraste para andar no mapa e use a roda para chegar perto. Clique numa construção, numa via ou num bairro para mexer nele.',
-  bairro: 'Contorne um lugar e solte: as construções nascem de frente para as ruas. Clicar ponto a ponto também vale.',
+  bairro: 'Contorne um lugar e solte: o que está dentro sai e o bairro novo nasce de frente para as ruas. Clicar ponto a ponto também vale.',
   rua: 'Puxe uma via. O que está no caminho desbota, sai e nasce de novo de frente para ela.',
   muralha: 'Contorne a cidade com o escudo. Cada rua que cruza ganha portão.',
   apagar: 'Clique numa construção ou numa via. O lote da construção apagada fica vazio.',

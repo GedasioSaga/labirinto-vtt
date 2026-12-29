@@ -9,6 +9,7 @@ import { comprimento, curto, varrerContorno, varrerLinha } from '../contas.js'
 import { cenaDeHoje } from './cenaDeHoje.js'
 import { partesDaCasa } from './lotes.js'
 import { noTransito, transitoDoEstado } from './transito.js'
+import { ALTURA_DO_NIVEL } from './vias.js'
 
 export const NADA = 0
 export const PAREDE = -1
@@ -77,12 +78,14 @@ export function chaoDaRua(estado) {
   for (const p of cena.postes) por('postes', p, [[p[0], p[1]]], 0.5)
   for (const s of cena.soltos) por('soltos', s, [[s[1], s[2]]], 0.6)
   for (const a of cena.arvores) por('arvores', a, [[a[0], a[1]]], 0.6)
-  for (const [a, b, c, d, za, zb, s, largura, classe] of cena.trechos) noMeio('trechos', [a, b, c, d, za, zb, curto(s % 6), largura, classe], [a, b], [c, d], largura / 2)
+  // Passeio e passarela lá do alto ficam com a plataforma: daqui de baixo, a volta deles contaria a forma dela.
+  const deCima = cena.trechos.filter(([, , , , za, zb, , , classe]) => classe !== 'passeio' && (classe !== 'passarela' || Math.min(za, zb) < ALTURA_DO_NIVEL[1]))
+  for (const [a, b, c, d, za, zb, s, largura, classe] of deCima) noMeio('trechos', [a, b, c, d, za, zb, curto(s % 6), largura, classe], [a, b], [c, d], largura / 2)
   for (const m of cena.muros) noMeio('muros', m, [m[0], m[1]], [m[2], m[3]], 0.8)
 
   const corpos = []
   const lotes = cena.lotes.filter(([, z]) => !z).map(([casa, , idade]) => ({ ...partesDaCasa(casa), idade }))
-  for (const P of [...cena.partes.filter((p) => p.corpos.length === 0 || p.corpos[0].z0 < 2), ...lotes]) guardarAsPartes(P)
+  for (const P of [...cena.partes.filter(noChao), ...lotes]) guardarAsPartes(P)
   corpos.forEach(({ corpo }, i) => varrerContorno(M, cantosDoCorpo(corpo), (q) => { M.m[q] = i + 1 }))
   return { M, corpos, itens, chao: cena.chao }
 
@@ -112,6 +115,9 @@ export function chaoDaRua(estado) {
     }
   }
 }
+
+/** O jardim e os postes de uma plataforma ficam com ela, no alto. */
+const noChao = (P) => (P.corpos.length ? P.corpos[0].z0 : Math.min(...[...P.arvores, ...P.pecas, ...P.pisos].map((v) => v.z || v.z0 || 0))) < 2
 
 const CAMPOS = ['ruas', 'aguas', 'trilhas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'muros', 'corpos', 'pisos', 'pecas', 'copas', 'cercas']
 
@@ -163,6 +169,8 @@ const MONTE = 20
 export function cenaDelaHoje(pacote, largura, altura) {
   const [L, A] = [Math.ceil(largura), Math.ceil(altura)]
   const [m, visto] = [new Uint8Array(L * A), new Uint8Array(L * A)]
+  // O chão que ela viu escorre dois quadrados para fora: senão a beira da névoa mostrava grama onde é terra ou calçada.
+  for (const [y, de, ate, qual] of pacote.chao) for (let j = Math.max(0, y - 2); j <= Math.min(A - 1, y + 2); j += 1) m.fill(qual, j * L + Math.max(0, de - 2), j * L + Math.min(L, ate + 2))
   for (const [y, de, ate, qual] of pacote.chao) {
     m.fill(qual, y * L + de, y * L + ate)
     visto.fill(1, y * L + de, y * L + ate)

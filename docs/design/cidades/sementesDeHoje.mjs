@@ -39,7 +39,7 @@ async function trabalhar({ tipo, fatia }) {
     const errar = (onde, oQue) => erros.push(`${tipo} ${semente}, ${onde}: ${oQue}`)
     const limpa = (estado, onde) => {
       const { faltas } = conferirHoje(estado)
-      for (const [qual, lista] of Object.entries(faltas)) if (lista.length) errar(onde, `${lista.length} ${qual} (${JSON.stringify(lista[0]).slice(0, 80)})`)
+      for (const [qual, quantos] of Object.entries(faltas)) if (quantos) errar(onde, `${quantos} ${qual}`)
     }
     const e = tipoPeloId(tipo).pronta(semente)
     limpa(e, 'pronta')
@@ -77,7 +77,7 @@ async function trabalhar({ tipo, fatia }) {
       const r = fazerGesto(agora, nome, args)
       // Rua que o gesto põe ou tira muda os quarteirões: vazio ali é de propósito. O resto continua proibido.
       const { faltas } = conferirHoje(r.estado)
-      for (const [qual, lista] of Object.entries(faltas)) if (lista.length && qual !== 'quarteiraoVazio') errar(nome, `${lista.length} ${qual} (${JSON.stringify(lista[0]).slice(0, 80)})`)
+      for (const [qual, quantos] of Object.entries(faltas)) if (quantos && qual !== 'quarteiraoVazio') errar(nome, `${quantos} ${qual}`)
       agora = r.estado
     }
   }

@@ -327,7 +327,7 @@ export function obra(L, s, andares) {
   L.piso(0, 0, w, d, 'terra')
   const z = altura(Math.max(3, Math.round(andares * 0.6)))
   L.corpo(0.8, -1.2, w - 4.4, d - 6.4, 0, z, 'crua', [172, 166, 154])
-  L.peca('guindaste', -1.4, -1.6, s(1) * 1.4 - 0.7, 1, z + 3)
+  L.peca('grua', -1.4, -1.6, s(1) * 1.4 - 0.7, 1, z + 3)
   L.peca('betoneira', -w / 2 + 2.6, d / 2 - 1.9, 0)
   L.peca('cacamba', w / 2 - 2.4, d / 2 - 1.7, 0)
   L.cerca([[-w / 2 + 0.12, d / 2 - 0.2], [-w / 2 + 0.12, -d / 2 + 0.12], [w / 2 - 0.12, -d / 2 + 0.12], [w / 2 - 0.12, d / 2 - 0.2], [1, d / 2 - 0.2]], 'madeira')

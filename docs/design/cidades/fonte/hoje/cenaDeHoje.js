@@ -50,15 +50,20 @@ const PISTA_DO_PARQUE = 10
 /** O que há dentro de cada parque: a pista em volta, os caminhos que levam a ela, o lago no meio e os postes. */
 const jardins = guardar((bairros, _largura, estado) => {
   const [trilhas, lagos, postes] = [[], [], []]
-  for (const b of bairros) {
+  for (const [n, b] of bairros.entries()) {
     if (b.nivel || !usoDoBairro(estado, b).semCasa) continue
+    // Bairro contornado depois por cima do parque manda no chão: ali não há mais pista nem lago.
+    const porCima = bairros.slice(n + 1).filter((o) => !o.nivel)
+    const tomado = (x, y) => porCima.some((o) => dentroDoContorno(o.contorno, x, y))
     const volta = encolher(b.contorno, PISTA_DO_PARQUE)
     if (areaDoContorno(b.contorno) < 900 || !volta.every(([x, y]) => dentroDoContorno(b.contorno, x, y))) continue
     const linha = curva([...volta, volta[0]], 4)
-    const risco = (p, q, r) => trilhas.push([...p, ...q].map(curto).concat(r))
+    const risco = (p, q, r) => {
+      if (!tomado((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) trilhas.push([...p, ...q].map(curto).concat(r))
+    }
     linha.slice(1).forEach((q, i) => {
       risco(linha[i], q, 0.95)
-      if (i % 3 === 0) postes.push([curto(q[0]), curto(q[1]), sorte(b.semente, i) * 6.28, 4.4])
+      if (i % 3 === 0 && !tomado(...q)) postes.push([curto(q[0]), curto(q[1]), sorte(b.semente, i) * 6.28, 4.4])
     })
     b.contorno.forEach((p, i) => {
       const [q, u, v] = [b.contorno[(i + 1) % b.contorno.length], volta[i], volta[(i + 1) % volta.length]]
@@ -71,11 +76,12 @@ const jardins = guardar((bairros, _largura, estado) => {
     // Estica o lago para onde há mais parque.
     const [x0, y0, x1, y1] = caixaDosPontos(volta)
     const [ex, ey] = x1 - x0 > y1 - y0 ? [Math.min(1.7, (x1 - x0) / (y1 - y0)), 1] : [1, Math.min(1.7, (y1 - y0) / (x1 - x0))]
-    lagos.push({ lago: true, p: Array.from({ length: 22 }, (_, k) => {
+    const p = Array.from({ length: 22 }, (_, k) => {
       const a = (k / 22) * Math.PI * 2
       const r = raio * (0.9 + 0.1 * Math.sin(a * 2 + sorte(b.semente, 1) * 6) + 0.09 * Math.sin(a * 3 + sorte(b.semente, 2) * 6))
       return [curto(meio[0] + Math.cos(a) * r * ex), curto(meio[1] + Math.sin(a) * r * ey)]
-    }) })
+    })
+    if (!p.some((q) => tomado(...q)) && !tomado(...meio)) lagos.push({ lago: true, p })
   }
   return { trilhas, lagos, postes }
 })
@@ -168,7 +174,8 @@ const avulsas = guardar((elevadas, ruas, muralhas, bairros, estado) => {
     }
   }
   for (const b of estado.bairros) if (b.nivel) partes.push(jardimSuspenso(b))
-  return partes
+  // Parte sem nada não tem caixa: plataforma pequena não ganha jardim.
+  return partes.filter((P) => P.corpos.length + P.pisos.length + P.pecas.length + P.arvores.length + P.cercas.length > 0)
 })
 
 /** O escudo em riscos, com o vão dos portões aberto. */
