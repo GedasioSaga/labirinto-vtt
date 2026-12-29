@@ -42,5 +42,13 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
       const novo = nome === '' ? resto : { ...resto, nome }
       withHistory((m) => ({ ...m, cidade: { ...cidade, bairros: cidade.bairros.map((b) => (b === bairro ? novo : b)) } }), juntar)
     },
+    mudarQuemMora: (id, quemMora, juntar) => {
+      const { cidade } = get().map
+      const bairro = cidade?.bairros.find((b) => b.id === id)
+      if (cidade === undefined || bairro === undefined || (bairro.quemMora?.zona === quemMora?.zona && bairro.quemMora?.porCasa === quemMora?.porCasa)) return
+      const { quemMora: _antes, ...resto } = bairro
+      const novo = quemMora === null ? resto : { ...resto, quemMora }
+      withHistory((m) => ({ ...m, cidade: { ...cidade, bairros: cidade.bairros.map((b) => (b === bairro ? novo : b)) } }), juntar)
+    },
   } satisfies Partial<MapStoreState>
 }

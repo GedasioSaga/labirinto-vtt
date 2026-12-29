@@ -175,14 +175,19 @@ export const NOME_DA_ESTACAO_OCULTA = 'Parada do contrabando'
 const ESTACAO_DA_VILA: Estacao = { id: 'estacao_da_vila', nome: NOME_DA_ESTACAO, trilho: 'trilho_da_vila', pos: 1.5, lado: -1, esperaS: 20, plataforma: 8 }
 const ESTACAO_OCULTA: Estacao = { id: 'estacao_oculta', nome: NOME_DA_ESTACAO_OCULTA, trilho: 'trilho_da_vila', pos: 2.5, lado: 1, esperaS: 3, plataforma: 0, secret: true }
 
-/** A CIDADE (P30): o bairro com o nome no teto que o cartão deixa digitar, um lote vazio, uma casa que a Nara vê e outra que ela nunca viu, mexida pelo mestre. */
+/** A CIDADE (P30): o bairro com o nome no teto que o cartão deixa digitar, um lote vazio, uma casa que a Nara vê e outra que ela nunca viu, mexida pelo mestre. Com a praça, a muralha com portão e a zona da População que mora nele (P32). */
 export const NOME_DO_BAIRRO = 'Beco dos contrabandistas, entre o cais velho e o velho farol'
 const CIDADE_DA_VILA: CidadeDoMapa = {
   grade: CASA,
   proximo: 9,
   bairros: [{
-    id: 1, nome: NOME_DO_BAIRRO, contorno: [[0, 0], [20, 0], [20, 13], [0, 13]], semente: 5150, escolhas: { aperto: 0.4, torto: 0.2, tamanho: 0.5, becos: true, patio: false }, paleta: 'ardosia',
-    vazios: [[9, 3, 0, 3, 3]], ruasDele: [['rua_do_bairro', 2, '1x2y']],
+    id: 1, nome: NOME_DO_BAIRRO, contorno: [[0, 0], [20, 0], [20, 13], [0, 13]], semente: 5150, escolhas: { aperto: 0.4, torto: 0.2, tamanho: 0.5, becos: true, patio: false, praca: true }, paleta: 'ardosia',
+    vazios: [[9, 3, 0, 3, 3]], ruasDele: [['rua_do_bairro', 2, '1x2y']], praca: { x: 10.5, y: 6, raio: 5 }, quemMora: { zona: 'zona_do_cais', porCasa: 50 },
+  }],
+  muralhas: [{
+    id: 6, p: [[1, 14.5], [11, 14.5]], fechada: false, largura: 1.6, cadaTorre: 22, quina: 35,
+    pecas: [[1, 1, 14.5, 0, 3.4, 3.4], [0, 3.5, 14.5, 0, 5, 1.6], [2, 7, 14.5, 0, 2, 1.6], [0, 9.5, 14.5, 0, 3, 1.6]],
+    portoes: [['portao_da_vila', 7, 14.5]],
   }],
   casas: [[3, 1.8, 11.4, 0, 0, 2, 4, 1, 0], [4, 18, 2.5, 1.57, 1, 1, 0, 1, 2]],
   // A casa que o mestre abriu, com o telhado posto de volta para ele, e que a mesa já viu por dentro.
@@ -513,6 +518,7 @@ export function cenaTorta(): Record<string, unknown> {
       grade: CASA, proximo: 'muitos',
       bairros: [{ id: 'sem numero' }, { ...CIDADE_DA_VILA.bairros[0], nome: 7, semente: 'sorte', paleta: 'ouro', escolhas: { ...CIDADE_DA_VILA.bairros[0].escolhas, aperto: 9 }, vazios: [[1, 2]] }],
       casas: [CIDADE_DA_VILA.casas[0], [5, 3, 3, 0, 900, 0, 0, 1, 0], [6, 3, 3, 0, 0, 0, 0, 44, 0]],
+      muralhas: ['torta', { id: 3, p: [[1, 1]], pecas: [] }],
       abertas: ['torta', { c: [8, 3, 3, 0, 0, 0, 0, 1, 0], sala: 12 }],
       quintal: [{ id: 'nada', p: 'AAAA' }],
     },

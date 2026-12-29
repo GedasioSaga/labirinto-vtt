@@ -6,6 +6,7 @@ import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/mo
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import type { MapData } from '../../types/map'
 import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, RuaDoBairro } from '../../types/mapa/cidade'
+import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
 import { isRecord } from '../fio/validar'
 
 const TETO_DE_PONTOS = 2000
@@ -18,7 +19,6 @@ const TETO_DE_MURALHAS = 200
 const TETO_DE_PECAS = 5000
 /** Maior lado de uma peça de muralha e maior raio de praça, em casas: o portão mais largo não chega perto disto. */
 const TETO_DA_MEDIDA = 100
-const TETO_POR_CASA = 50
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const inteiro = (v: unknown, teto = Number.MAX_SAFE_INTEGER): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < teto
@@ -53,7 +53,7 @@ function lerPraca(v: unknown): Pick<BairroDoMapa, 'praca'> {
 }
 
 function lerQuemMora(v: unknown): Pick<BairroDoMapa, 'quemMora'> {
-  return isRecord(v) && typeof v.zona === 'string' && v.zona !== '' && inteiro(v.porCasa, TETO_POR_CASA) && v.porCasa > 0 ? { quemMora: { zona: v.zona, porCasa: v.porCasa } } : {}
+  return isRecord(v) && typeof v.zona === 'string' && v.zona !== '' && inteiro(v.porCasa, TETO_DE_MORADORES_POR_CASA + 1) && v.porCasa > 0 ? { quemMora: { zona: v.zona, porCasa: v.porCasa } } : {}
 }
 
 function lerMuralha(v: unknown): MuralhaDoMapa | null {

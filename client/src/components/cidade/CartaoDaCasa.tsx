@@ -6,6 +6,7 @@ import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import type { CasaLeve } from '../../types/mapa/cidade'
 import { ApagarNoFim, Cabeca } from './Cabeca'
+import { QuemMoraNaCasa } from './QuemMoraNaCasa'
 
 export function CartaoDaCasa({ casa }: { readonly casa: CasaLeve }) {
   const n = casa[N]
@@ -30,6 +31,7 @@ export function CartaoDaCasa({ casa }: { readonly casa: CasaLeve }) {
           {!vista && <button type="button" className="lb-btn lb-btn--block" onClick={() => mostrar(n)}>Mostrar aos jogadores</button>}
         </>
       )}
+      <QuemMoraNaCasa casa={casa} />
       <button type="button" className="lb-btn lb-btn--block" onClick={() => escolher({ tipo: 'bairro', id: casa[BAIRRO] })}>Mexer no bairro dela</button>
       <ApagarNoFim onClick={() => fazerNaCidade({ tipo: 'apagarCasas', casas: [n] })}>Apagar a casa</ApagarNoFim>
     </>

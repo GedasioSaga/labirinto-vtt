@@ -15,6 +15,7 @@ import { CartaoDaMuralha, CartaoDaMuralhaNova } from './CartaoDaMuralha'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { EscolhasDoBairro } from './EscolhasDoBairro'
 import { ModosDaCidade } from './ModosDaCidade'
+import { QuemMoraNoBairro } from './QuemMoraNoBairro'
 import './cidade.css'
 
 /**
@@ -59,6 +60,7 @@ function BairroEscolhido({ bairro, casas }: { readonly bairro: BairroDoMapa; rea
       <button type="button" className="lb-btn lb-btn--block" onClick={() => (muralha === undefined ? fazerNaCidade({ tipo: 'muralhaEmVolta', bairro: bairro.id, medidas: muralhaNova }, { onda }) : escolher({ tipo: 'muralha', id: muralha.id }))}>
         {muralha === undefined ? 'Muralha em volta' : 'Mexer na muralha'}
       </button>
+      <QuemMoraNoBairro bairro={bairro} />
       <div className="lb-field">
         <label className="lb-label" htmlFor="lb-cidade-nome">Nome (só você vê)</label>
         <input id="lb-cidade-nome" className="lb-input" type="text" maxLength={TETO_DO_NOME} value={bairro.nome ?? ''} placeholder="Bairro do porto" onChange={(evento) => nomearBairro(bairro.id, evento.target.value, `nome-do-bairro-${bairro.id}`)} />

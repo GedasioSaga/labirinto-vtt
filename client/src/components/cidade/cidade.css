@@ -117,6 +117,36 @@
   font-size: 12px;
 }
 
+.lb-cidade-moradores {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lb-cidade-moradores li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lb-cidade-moradores .lb-btn {
+  flex: none;
+}
+
+.lb-cidade-morador {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lb-cidade-morador small {
+  display: block;
+  color: var(--lb-color-parchment-dim);
+  font-size: 12px;
+}
+
 /* Preso no pé da página: o cartão do bairro é mais alto que a tela, e o Apagar ficava fora dela. */
 .lb-cidade-fim {
   position: sticky;
