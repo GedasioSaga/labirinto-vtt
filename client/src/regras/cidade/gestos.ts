@@ -3,7 +3,7 @@
  * um devolve a cena nova, as ruas que nasceram e as que saem. A casa que o gesto não toca continua a MESMA tupla. Puro.
  */
 import type { FloorPiece } from '../../types/map'
-import type { BairroDoMapa, CasaLeve, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import type { BairroDoMapa, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import { tracarBecos, type FazerRua } from './becos'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
 import { encher, type ZonaDoGesto } from './encher'
