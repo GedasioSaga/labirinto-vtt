@@ -746,6 +746,10 @@ function PlayerViewDoCanvas({
   useEffect(() => {
     fundoDaCenaRef.current?.viajar(viagem ?? null)
   }, [viagem])
+  // "Efeitos do mapa" ligado ou desligado: o fundo parado não tem relógio para perceber sozinho.
+  useEffect(() => {
+    fundoDaCenaRef.current?.conferirOMovimento()
+  }, [settings])
   useEffect(() => {
     fundoDaCenaRef.current?.iluminar(luzDaTinta(tintaDoJogador(luz)))
   }, [luz])
