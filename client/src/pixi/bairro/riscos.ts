@@ -1,0 +1,136 @@
+/** OS RISCOS DA CIDADE por cima do mapa do mestre: o que está escolhido, o que o mouse toca e o traço que ele está puxando. */
+import type { Graphics } from 'pixi.js'
+import { computeDashSegments } from '../../lib/dashPattern'
+import { casaPeloNumero } from '../../regras/cidade/abertas'
+import { comprimento, enxugar, type Ponto } from '../../regras/cidade/contas'
+import { casasNoCaminho, type TracoDaRua } from '../../regras/cidade/gestosDaRua'
+import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
+import { pecaDaRua, ruaDaCidade, ruaDoMestre } from '../../regras/cidade/ruas'
+import type { EscolhidoNaCidade, RuaNova } from '../../stores/ferramentaDoBairro'
+import type { MapData, RegionPoint } from '../../types/map'
+import { gradeDaCidade } from './noPonto'
+
+export const LATAO = 0xf3ba66
+export const BRASA = 0xf0897f
+const CLARO = 0xfffaee
+const TINTA = 0x0c0a08
+/** A casa que o traço vai tirar, desbotada. */
+const DESBOTADO = { color: 0xece4ce, alpha: 0.62 } as const
+/** O chão de cada rua, no tom que se vê de longe. */
+const TINTA_DO_CHAO: Readonly<Record<string, number>> = { paralelepipedo: 0xa39d92, cascalho: 0xb9a888, 'terra-batida': 0xc2a06d, lajotas: 0xcfc8b8 }
+const TINTA_DE_OUTRO_CHAO = 0xa39d92
+/** Traço e vão do contorno do bairro, em px da tela. */
+const TRACEJADO = { traco: 9, vao: 7 }
+
+export interface Pena {
+  readonly g: Graphics
+  /** Um px da tela, em px do mundo. */
+  readonly z: number
+}
+
+const naTela = (pontos: readonly Ponto[], grade: number): RegionPoint[] => pontos.map(([x, y]) => ({ x: x * grade, y: y * grade }))
+
+function porALinha(g: Graphics, pontos: readonly RegionPoint[], fechada: boolean): void {
+  g.poly(pontos.map((p) => ({ x: p.x, y: p.y })), fechada)
+}
+
+/** Risco claro com beira escura: aparece em cima de telha, grama e pedra. */
+function riscar({ g, z }: Pena, pontos: readonly RegionPoint[], { fechada, cor, grossura = 2, alpha = 1, tracejado = false }: { readonly fechada: boolean; readonly cor: number; readonly grossura?: number; readonly alpha?: number; readonly tracejado?: boolean }): void {
+  if (pontos.length < 2) return
+  const por = (): void => {
+    if (!tracejado) {
+      porALinha(g, pontos, fechada)
+      return
+    }
+    const volta = fechada ? [...pontos, pontos[0]] : [...pontos]
+    for (const { from, to } of computeDashSegments(volta, { length: TRACEJADO.traco * z, period: (TRACEJADO.traco + TRACEJADO.vao) * z })) g.moveTo(from.x, from.y).lineTo(to.x, to.y)
+  }
+  por()
+  g.stroke({ width: (grossura + 2) * z, color: TINTA, alpha: 0.65, join: 'round', cap: 'round' })
+  por()
+  g.stroke({ width: grossura * z, color: cor, alpha, join: 'round', cap: 'round' })
+}
+
+/** A linha deslocada para o lado: a beira de uma rua. */
+function paralela(linha: readonly Ponto[], d: number): Ponto[] {
+  return linha.map(([x, y], i) => {
+    const a = linha[Math.max(0, i - 1)]
+    const b = linha[Math.min(linha.length - 1, i + 1)]
+    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+    return [x - ((b[1] - a[1]) / l) * d, y + ((b[0] - a[0]) / l) * d]
+  })
+}
+
+function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: number, grossura: number, alpha: number): void {
+  const grade = gradeDaCidade(map)
+  if (coisa.tipo === 'casa') {
+    const casa = casaPeloNumero(map, coisa.n)
+    if (casa !== undefined) riscar(pena, naTela(cantosDaCasa(casa, 0.12), grade), { fechada: true, cor, grossura, alpha })
+  } else if (coisa.tipo === 'rua') {
+    const rua = ruaDaCidade(map, coisa.id)
+    if (rua !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(paralela(rua.linha, (lado * rua.largura) / 2), grade), { fechada: false, cor, grossura, alpha })
+  } else {
+    const bairro = map.cidade?.bairros.find((b) => b.id === coisa.id)
+    if (bairro !== undefined) riscar(pena, naTela(bairro.contorno, grade), { fechada: true, cor, grossura, alpha, tracejado: true })
+  }
+}
+
+export const riscarEscolhido = (pena: Pena, map: MapData, coisa: EscolhidoNaCidade): void => contornar(pena, map, coisa, LATAO, 2, 1)
+
+/** O que o clique pegaria agora. Um bairro inteiro não acende: ele cobre a tela. */
+export function riscarSobOMouse(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, apagando: boolean): void {
+  if (coisa.tipo !== 'bairro') contornar(pena, map, coisa, apagando ? BRASA : CLARO, 1.5, apagando ? 1 : 0.85)
+}
+
+/** Cobre as casas que um Caminho ou uma Rua com este traço tiraria do lugar: é o que o mestre perde se soltar agora. */
+export function desbotarNoCaminho(g: Graphics, map: MapData, traco: TracoDaRua): void {
+  const { cidade } = map
+  if (cidade === undefined || cidade.casas.length === 0 || traco.linha.length < 2) return
+  const indice = indiceDasCasas(cidade.casas)
+  const saem = casasNoCaminho((caixa) => indice.perto(caixa).map(({ casa }) => casa), traco).filter((c) => c[MARCAS] === 0)
+  for (const casa of saem) {
+    porALinha(g, naTela(cantosDaCasa(casa), cidade.grade), true)
+    g.fill(DESBOTADO)
+  }
+}
+
+export interface TracoNaTela {
+  readonly tipo: 'bairro' | 'rua'
+  readonly pontos: readonly RegionPoint[]
+  /** Feito num arrasto só; senão, quina por quina. */
+  readonly livre: boolean
+  /** O próximo clique fecha o contorno no começo. */
+  readonly fecha: boolean
+}
+
+export function riscarTraco(pena: Pena, map: MapData, { tipo, pontos, livre, fecha }: TracoNaTela, rua: RuaNova): void {
+  const { g, z } = pena
+  if (tipo === 'bairro') {
+    if (pontos.length > 2) {
+      porALinha(g, pontos, true)
+      g.fill({ color: LATAO, alpha: 0.16 })
+    }
+    riscar(pena, pontos, { fechada: pontos.length > 2, cor: LATAO, tracejado: true })
+  } else riscarARua(pena, map, pontos, rua)
+  if (livre && tipo === 'rua') return
+  for (const [i, p] of (livre ? pontos.slice(0, 1) : pontos).entries()) {
+    g.circle(p.x, p.y, (i === 0 && fecha ? 8 : 4) * z)
+    g.fill({ color: LATAO })
+    g.stroke({ width: 1.5 * z, color: TINTA, alpha: 0.8 })
+  }
+}
+
+/** A rua como vai ficar, com a mesma curva do gesto, e as casas no caminho dela. */
+function riscarARua({ g, z }: Pena, map: MapData, pontos: readonly RegionPoint[], { largura, chao }: RuaNova): void {
+  const grade = gradeDaCidade(map)
+  const enxuto = enxugar(pontos.map((p): Ponto => [p.x / grade, p.y / grade]), 0.6)
+  const peca = enxuto.length < 2 ? null : pecaDaRua('previa', enxuto, largura, chao, grade)
+  const rua = peca === null ? null : ruaDoMestre(peca, grade)
+  if (rua === null) return
+  desbotarNoCaminho(g, map, rua)
+  const linha = naTela(rua.linha, grade)
+  porALinha(g, linha, false)
+  g.stroke({ width: largura * grade + 3 * z, color: TINTA, alpha: 0.5, join: 'round', cap: 'round' })
+  porALinha(g, linha, false)
+  g.stroke({ width: largura * grade, color: TINTA_DO_CHAO[chao] ?? TINTA_DE_OUTRO_CHAO, join: 'round', cap: 'round' })
+}

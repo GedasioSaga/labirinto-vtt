@@ -14,6 +14,7 @@ import { ehLuzDeItem, luzesDosItensLembradas } from '../../../lib/luzDoItem'
 import { chaoQueLimita } from '../../../lib/offFloor'
 import { pinNameScale, pinSizeFloor, pinSizeFloorFor, pinSizeScale } from '../../../lib/pins'
 import { roomHasRoof } from '../../../lib/roomOps'
+import { casasAbertas } from '../../../regras/cidade/abertas'
 import { propRotateHandle } from '../../../lib/roomRotation'
 import { selectionSingle } from '../../../lib/selectionModel'
 import { pecasLisas } from '../../../lib/terrenoDoChao'
@@ -229,8 +230,10 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     // CAMADAS (fatia 3b): o telhado de camada escolhida desenha no nó dela, com o olho do mestre dela.
     const daSala = (r: Region) => camadas.camadaDe('telhado', r)
     const noDoTelhado = noDoItem(ctx.pilha.nosDaFaixa('telhadosContainer'), daSala)
+    // CIDADE (P31): a casa que o mestre abriu mostra os cômodos a ele; coberta de novo, o telhado é o da cidade.
+    const abertas = new Set(paraJogadores ? [] : casasAbertas(ctx.sceneState().map).map((a) => a.sala))
     const salas = regioes.filter(
-      (r) => roomHasRoof(r.room) && r.points.length >= 3 && (paraJogadores ? camadas.jogadorVeItem('telhado', r) : camadas.mestreVe(daSala(r))),
+      (r) => !abertas.has(r.id) && roomHasRoof(r.room) && r.points.length >= 3 && (paraJogadores ? camadas.jogadorVeItem('telhado', r) : camadas.mestreVe(daSala(r))),
     )
     // PRÉDIO POR FORA (27/12/2026): o desenhista dos prédios diz onde cada telhado pousa.
     const camadaDoTelhado = (r: Region) => (noDoTelhado === undefined || paraJogadores ? ctx.telhadosContainer : noDoTelhado(r))

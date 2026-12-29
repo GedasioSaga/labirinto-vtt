@@ -1,40 +1,152 @@
-/* Cartão do bairro (P30): só o que as peças do programa não têm. */
+/* O cartão da cidade (P30, P31): só o que as peças do programa não têm. */
+.lb-cidade-modos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 12px;
+  background: var(--lb-color-stone-sunken);
+}
+
+.lb-cidade-modo {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--lb-font-weight-medium);
+  cursor: pointer;
+  transition:
+    color var(--lb-motion-fast) var(--lb-motion-ease),
+    background-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-cidade-modo[aria-pressed='true'] {
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}
+
+.lb-cidade-modo:active,
+.lb-cidade-cor:active {
+  transform: scale(0.96);
+}
+
+.lb-cidade-topo {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--lb-color-line);
+}
+
+.lb-cidade-topo h2 {
+  margin: 0;
+  font-family: var(--lb-font-display);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.lb-cidade-topo p {
+  margin: 1px 0 0;
+  color: var(--lb-color-parchment-dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-cidade-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+
+.lb-cidade-titulo output {
+  color: var(--lb-color-parchment);
+  font-weight: var(--lb-font-weight-medium);
+  white-space: nowrap;
+}
+
 .lb-cidade-cores {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .lb-cidade-cor {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
   min-width: 0;
-  padding: 6px 2px;
+  padding: 3px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 7px;
+  background: var(--lb-color-stone-sunken);
+  cursor: pointer;
+  transition:
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-cidade-cor[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  box-shadow: 0 0 0 1px var(--lb-color-brass);
 }
 
 .lb-cidade-cor__tons {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  width: 28px;
-  height: 20px;
+  gap: 1px;
   overflow: hidden;
   border-radius: 4px;
+}
+
+.lb-cidade-cor__tons span {
+  height: 13px;
 }
 
 .lb-cidade-pontas {
   display: flex;
   justify-content: space-between;
+  color: var(--lb-color-parchment-dim);
   font-size: 12px;
-  opacity: 0.75;
 }
 
-.lb-cidade-acoes {
-  display: grid;
-  gap: 8px;
+.lb-cidade-fim {
+  margin-top: 2px;
+  padding-top: 13px;
+  border-top: 1px solid var(--lb-color-line);
 }
 
-/* O lugar do recado existe vazio: o cartão não pula quando ele chega. */
+.lb-cidade-fim .lb-btn {
+  background: none;
+  color: var(--lb-color-ember);
+}
+
+/* A maior dica cabe em três linhas: o cartão não pula quando ela vira um recado curto. */
 .lb-cidade-recado {
-  min-height: 1.4em;
+  min-height: 4.2em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-cidade-modo[aria-pressed='false']:hover {
+    background: var(--lb-color-stone-hover);
+    color: var(--lb-color-parchment);
+  }
+
+  .lb-cidade-cor[aria-checked='false']:hover {
+    border-color: var(--lb-color-brass);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-cidade-modo,
+  .lb-cidade-cor {
+    transition-duration: 0ms;
+  }
 }

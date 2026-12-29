@@ -6,6 +6,7 @@
  *   igual do nível vizinho. O que mudou de cor ou de lugar fica como estava até o novo chegar, com um esmaecer curto.
  * - A placa guarda no máximo `TETO_NA_PLACA`; o mais antigo fora da vista sai. Azulejo vazio não vira textura.
  * - No máximo `POR_QUADRO` texturas sobem por quadro.
+ * - O gesto do mestre traz uma onda (`ondaNoPalco.ts`): o que mudou aparece em círculo, em vez do esmaecer.
  */
 import { BufferImageSource, Container, Particle, ParticleContainer, Rectangle, Sprite, Texture } from 'pixi.js'
 import type { Caixa as Vista } from '../../lib/texturas'
@@ -14,7 +15,9 @@ import { MODELOS, telhaDaTinta } from '../../regras/cidade/modelos'
 import { abrirMaosDaCidade, type MaosDaCidade, type PedidoDeAzulejo } from '../../texturas/cidade/azulejosNoWorker'
 import type { AzulejoPintado } from '../../texturas/cidade/azulejos.worker'
 import { LADO_DO_AZULEJO, NIVEL_DE_LONGE, NIVEL_DE_PERTO, ladoEmCasas, type AndarDaCidade } from '../../texturas/cidade/pintor'
+import type { OndaDaCidade } from '../../stores/cidade/onda'
 import { caixaDaCidade, caixasMudadas, type CidadeParaDesenhar } from './cenaDaCidade'
+import { criarOndaNoPalco, distanciaDaCaixa } from './ondaNoPalco'
 
 const TETO_NA_PLACA = 48 * 1024 * 1024
 const BYTES_DO_AZULEJO = LADO_DO_AZULEJO * LADO_DO_AZULEJO * 4
@@ -44,6 +47,8 @@ interface Lugar {
   textura: Texture | null
   entrando: Sprite | null
   desde: number
+  /** O que a onda guarda deste lugar enquanto passa: o velho, por fora do círculo, e o novo, por dentro. */
+  naOnda: { readonly velhos: readonly Container[]; readonly nova: Sprite | null } | null
 }
 
 export interface CidadeNoPalco {
@@ -51,8 +56,8 @@ export interface CidadeNoPalco {
   readonly quintal: Container
   /** Os telhados. */
   readonly telhados: Container
-  /** `cena`: outra cena joga fora tudo o que estava pintado. `null` = sem cidade. */
-  atualizar: (cidade: CidadeParaDesenhar | null, cena: string) => void
+  /** `cena`: outra cena joga fora tudo o que estava pintado. `null` = sem cidade. `onda`: de onde o gesto do mestre abre o que mudou. */
+  atualizar: (cidade: CidadeParaDesenhar | null, cena: string, onda?: OndaDaCidade | null) => void
   ajustarAVista: (vista: Vista | null) => void
   /** Casas desenhadas e azulejos que ainda faltam na vista. */
   conta: () => { readonly casas: number; readonly faltam: number; readonly naPlaca: number }
@@ -87,6 +92,9 @@ export function silhuetaDasCasas(casas: CidadeParaDesenhar['casas']): ParticleCo
 
 export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = () => false }: OpcoesDaCidadeNoPalco = {}): CidadeNoPalco {
   const faixas: Readonly<Record<AndarDaCidade, Container>> = { quintal: criarFaixa('cidadeQuintal'), telhado: criarFaixa('cidadeTelhados') }
+  const onda = criarOndaNoPalco(faixas)
+  /** De onde a onda sai: quem está perto dela é pintado primeiro. */
+  let origem: OndaDaCidade | null = null
   const guardados = new Map<string, Azulejo>()
   const lugares = new Map<string, Lugar>()
   const noAr = new Set<string>()
@@ -194,12 +202,34 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     l.entrando = null
   }
 
+  /** A onda passou: o velho sai, e o novo volta para o lugar dele. */
+  function soltarDaOnda(l: Lugar): void {
+    if (l.naOnda === null) return
+    for (const velho of l.naOnda.velhos) velho.destroy()
+    if (l.naOnda.nova !== null) l.no.addChild(l.naOnda.nova)
+    l.naOnda = null
+  }
+
+  function terminarOnda(): void {
+    if (!onda.viva()) return
+    for (const l of lugares.values()) soltarDaOnda(l)
+    onda.acabar()
+    origem = null
+  }
+
   /** O lugar passa a mostrar o que o azulejo tem agora. */
   function acertar(l: Lugar): void {
     const { azulejo: a } = l
     if (a.versao < 0 || l.textura === a.textura) return
     firmar(l)
+    soltarDaOnda(l)
     l.textura = a.textura
+    if (onda.viva()) {
+      const nova = a.textura === null ? null : sprite(a.textura, a.caixa)
+      l.naOnda = { velhos: [...l.no.children], nova }
+      onda.dividir(a.andar, l.naOnda.velhos, nova)
+      return
+    }
     if (a.textura === null) {
       esvaziar(l.no)
       return
@@ -217,6 +247,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
 
   function tirarLugar(l: Lugar): void {
     lugares.delete(l.azulejo.chave)
+    soltarDaOnda(l)
     l.no.destroy({ children: true })
   }
 
@@ -224,7 +255,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
 
   function usadas(): Set<unknown> {
     const fontes = new Set<unknown>()
-    for (const { no } of lugares.values()) for (const filho of no.children) if (filho instanceof Sprite) fontes.add(filho.texture.source)
+    for (const { no, naOnda } of lugares.values()) for (const filho of [...no.children, ...(naOnda?.velhos ?? []), naOnda?.nova]) if (filho instanceof Sprite) fontes.add(filho.texture.source)
     return fontes
   }
 
@@ -292,17 +323,19 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
         entrando = true
       }
     }
+    if (onda.viva() && onda.andar(agora, [...lugares.values()].filter((l) => falta(l.azulejo)).map((l) => l.azulejo.caixa))) terminarOnda()
     repartir()
     podar()
     aoMudar()
-    if (chegados.length > 0 || entrando) pedirQuadro()
+    if (chegados.length > 0 || entrando || onda.viva()) pedirQuadro()
   }
 
   function repartir(): void {
     const faltam = [...lugares.values()].map((l) => l.azulejo).filter(falta)
-    if (silhueta !== null) silhueta.visible = faltam.some((a) => a.andar === 'telhado')
+    // Na onda o velho fica à mostra até o círculo chegar: a silhueta entregaria a casa nova antes da hora.
+    if (silhueta !== null) silhueta.visible = !onda.viva() && faltam.some((a) => a.andar === 'telhado')
     if (maos === null) return
-    for (const p of maos.repartir(faltam.filter((a) => !noAr.has(a.chave)).sort((a, b) => a.usadoEm - b.usadoEm))) noAr.add(p.chave)
+    for (const p of maos.repartir(faltam.filter((a) => !noAr.has(a.chave)).sort((a, b) => (origem === null ? a.usadoEm - b.usadoEm : distanciaDaCaixa(a.caixa, origem.x, origem.y) - distanciaDaCaixa(b.caixa, origem.x, origem.y))))) noAr.add(p.chave)
   }
 
   /** Põe no palco os azulejos da vista, com o que cada um tem. */
@@ -313,7 +346,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     for (const a of lista) {
       let l = lugares.get(a.chave)
       if (l === undefined) {
-        l = { azulejo: a, no: new Container(), textura: null, entrando: null, desde: 0 }
+        l = { azulejo: a, no: new Container(), textura: null, entrando: null, desde: 0, naOnda: null }
         lugares.set(a.chave, l)
         faixas[a.andar].addChild(l.no)
         if (a.textura !== null) {
@@ -337,6 +370,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
 
   /** Joga tudo fora: a cena que abre nunca mostra um azulejo da outra. */
   function limpar(): void {
+    terminarOnda()
     for (const l of [...lugares.values()]) tirarLugar(l)
     for (const a of guardados.values()) if (a.textura !== null) soltarTextura(a.textura)
     for (const t of lixo) soltarTextura(t)
@@ -350,7 +384,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
   return {
     quintal: faixas.quintal,
     telhados: faixas.telhado,
-    atualizar(nova, cena) {
+    atualizar(nova, cena, doGesto = null) {
       const antes = cena === cenaDeAgora ? cidade : null
       if (nova === null && cidade === null) return
       if (cena !== cenaDeAgora || nova === null) limpar()
@@ -371,6 +405,12 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       const mudou = antes === null ? null : caixasMudadas(antes, nova)
       if (mudou !== null && mudou.telhado.length === 0 && mudou.quintal.length === 0 && antes?.grade === nova.grade) return
       versao += 1
+      terminarOnda()
+      if (mudou !== null && doGesto !== null && !semMovimento()) {
+        origem = doGesto
+        onda.comecar(doGesto, [...mudou.telhado, ...mudou.quintal])
+        pedirQuadro()
+      }
       caixa = caixaDaCidade(nova)
       if (mudou !== null) {
         for (const a of guardados.values()) if (mudou[a.andar].some((c) => caixasSeTocam(c, a.caixa))) a.precisa = versao
@@ -394,6 +434,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       quadro = null
       cidade = null
       limpar()
+      onda.destruir()
       maos?.destruir()
       maos = null
       for (const faixa of Object.values(faixas)) if (!faixa.destroyed) faixa.destroy({ children: true })

@@ -54,9 +54,12 @@ type MapaDaCidade = Pick<MapData, 'grid' | 'floor' | 'cidade' | 'casasVistas' | 
 export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
   const { cidade } = map
   if (cidade !== undefined) {
-    if (cidade.casas.length === 0 && cidade.quintal.length === 0) return null
+    // A casa aberta que o mestre cobriu de novo volta ao pintor como o telhado que ela era.
+    const cobertas = (cidade.abertas ?? []).filter((a) => a.telhado === 'fechado').map((a) => a.c)
+    const casas = cobertas.length === 0 ? cidade.casas : [...cidade.casas, ...cobertas]
+    if (casas.length === 0 && cidade.quintal.length === 0) return null
     const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
-    return { grade: cidade.grade, casas: cidade.casas.map((c) => naTela(c, tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]))), quintal: cidade.quintal, ruas: ruasDoChao(map.floor, cidade.grade) }
+    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]))), quintal: cidade.quintal, ruas: ruasDoChao(map.floor, cidade.grade) }
   }
   const { casasVistas = [], quintalVisto = [] } = map
   if (casasVistas.length === 0 && quintalVisto.length === 0) return null
