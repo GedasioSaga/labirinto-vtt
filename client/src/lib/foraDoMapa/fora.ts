@@ -13,7 +13,7 @@ import type { Bounds } from '../../pixi/world'
 import type { MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import { pisoDe } from '../pisoDaEntidade'
-import type { SelectionItem } from '../selectionModel'
+import type { SelectionItem, SelectionSet } from '../selectionModel'
 import { isStairPin } from '../stairTravel'
 import { TIPOS_DO_EDITOR, TODOS_OS_TIPOS, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
 import { caixaDaPeca } from './caixas'
@@ -107,6 +107,25 @@ export function pecasDeFora(map: MapData, tamanho: TamanhoDoMapa = map): DeForaD
   const cortadas: PecaDeFora[] = []
   for (const tipo of TODOS_OS_TIPOS) separarTipo(map, tipo, tamanho, fora, cortadas)
   return { fora, cortadas }
+}
+
+function acharNoTipo<K extends SelectionKind>(map: MapData, tipo: K, ids: ReadonlySet<string>, achadas: PecaDeFora[]): void {
+  const linha: TipoDoEditor<K> = TIPOS_DO_EDITOR[tipo]
+  for (const item of linha.lista(map)) {
+    if (!ids.has(item.id)) continue
+    const peca = pecaDoItem(tipo, item, map.grid)
+    if (peca !== null) achadas.push(peca)
+  }
+}
+
+/** As peças escolhidas onde estão AGORA, para a câmera mostrar onde caiu o que foi trazido. */
+export function pecasEscolhidas(map: MapData, itens: SelectionSet): readonly PecaDeFora[] {
+  const achadas: PecaDeFora[] = []
+  for (const tipo of TODOS_OS_TIPOS) {
+    const ids = new Set(itens.filter((item) => item.kind === tipo).map((item) => item.id))
+    if (ids.size > 0) acharNoTipo(map, tipo, ids, achadas)
+  }
+  return achadas
 }
 
 function sairamNoTipo<K extends SelectionKind>(antes: MapData, depois: MapData, tipo: K, sairam: PecaDeFora[]): void {

@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { pecasDeFora } from '../lib/foraDoMapa/fora'
+import { contaDasPecas } from '../lib/foraDoMapa/textos'
 import { AVISO_DO_TETO_DO_MAPA, MAP_SIDE_MAX, isValidMapSide, ladoNoTeto } from '../lib/mapFactory'
+import { ForaNoTamanho, type ForaDoMapaNoPainel } from './foraDoMapa/ForaNoTamanho'
+import { PreviaDoTamanho } from './foraDoMapa/PreviaDoTamanho'
 
 export interface MapSizeControlsProps {
   /** `MapData.width` atual, em quadros. */
@@ -10,6 +14,8 @@ export interface MapSizeControlsProps {
    *  Só no Aplicar ou no Enter, nunca a cada tecla: largura e altura são dois
    *  campos, e cada tecla viraria uma entrada de undo e um envio aos jogadores. */
   onApply: (width: number, height: number) => void
+  /** A cena por trás dos campos: a prévia da borda nova e a lista do que ficou fora. Ausente, só os campos. */
+  fora?: ForaDoMapaNoPainel
 }
 
 const SIDE_ERROR = `Use um número inteiro de 1 a ${MAP_SIDE_MAX}.`
@@ -30,13 +36,28 @@ function passaDoTeto(text: string): boolean {
   return Number.isInteger(value) && value > MAP_SIDE_MAX
 }
 
+/** A borda nova antes de aplicar e, em palavras, o que ficaria além dela. */
+function AntesDeAplicar({ fora: { mapa, piso }, width, height }: { fora: ForaDoMapaNoPainel; width: number; height: number }) {
+  const ficamFora = useMemo(() => pecasDeFora(mapa, { width, height }).fora, [mapa, width, height])
+  const mudou = width !== mapa.width || height !== mapa.height
+  const conta = contaDasPecas(ficamFora.map((peca) => peca.item.kind))
+  return (
+    <>
+      <PreviaDoTamanho mapa={mapa} piso={piso} novo={{ width, height }} ficamFora={ficamFora} />
+      <p id="lb-mapsize-cabe" className="lb-field__hint lb-mapsize__cabe" role="status">
+        {mudou && (conta === '' ? 'Tudo cabe.' : `Vão ficar fora: ${conta}. Nada é apagado.`)}
+      </p>
+    </>
+  )
+}
+
 /**
  * "Tamanho do mapa" na janela Configurações do mapa. Aumentar põe quadros
  * novos à direita e embaixo e deixa tudo o que existe no mesmo lugar — e é
  * esse "mesmo lugar" que deixa o explorado de cada jogador onde estava
  * (`hostSession.existingMemory`), com a faixa nova preta.
  */
-export function MapSizeControls({ width, height, onApply }: MapSizeControlsProps) {
+export function MapSizeControls({ width, height, onApply, fora }: MapSizeControlsProps) {
   const [widthText, setWidthText] = useState(String(width))
   const [heightText, setHeightText] = useState(String(height))
   // Erro só depois de tentar aplicar: não reprovar a cada tecla da digitação.
@@ -145,9 +166,11 @@ export function MapSizeControls({ width, height, onApply }: MapSizeControlsProps
         </div>
 
         <p id="lb-mapsize-hint" className="lb-field__hint">
-          Aumentar põe casas novas à direita e embaixo: o que já está desenhado fica no mesmo lugar, e o que os
-          jogadores exploraram também. Diminuir tira casas da direita e de baixo.
+          De 1 a {MAP_SIDE_MAX} casas. Aumentar põe casas novas à direita e embaixo: o que já está desenhado fica no mesmo
+          lugar, e o que os jogadores exploraram também. Diminuir tira casas da direita e de baixo.
         </p>
+
+        {fora && <AntesDeAplicar fora={fora} width={nextWidth ?? width} height={nextHeight ?? height} />}
 
         <button
           ref={applyRef}
@@ -159,6 +182,7 @@ export function MapSizeControls({ width, height, onApply }: MapSizeControlsProps
           {nextWidth !== null && nextHeight !== null ? `Aplicar ${nextWidth} × ${nextHeight}` : 'Aplicar tamanho'}
         </button>
       </form>
+      {fora && <ForaNoTamanho mapa={fora.mapa} onIr={fora.onIr} onTrazer={fora.onTrazer} focoDeVolta={widthRef} />}
     </section>
   )
 }

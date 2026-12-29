@@ -1,5 +1,6 @@
 import { memo, type ComponentProps, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { AgendaSection } from '../components/AgendaSection'
+import { FichaForaDoMapa } from '../components/foraDoMapa/FichaForaDoMapa'
 import { LivroDoMestre } from '../components/livro/LivroDoMestre'
 import { PaginaJogos, sessoesAoVivo } from '../components/livro/PaginaJogos'
 import { MapObjectsSection } from '../components/MapObjectsSection'
@@ -39,6 +40,8 @@ import { irAoAchado, mandarFichaPara, type fontesDaBusca } from '../stores/busca
 import type { MapStoreState } from '../stores/mapa/estado'
 import { framePlace, goToMapObject } from '../stores/mapObjectNavigation'
 import { useMapStore } from '../stores/mapStore'
+import { irAoConjunto, trazerEMostrar } from '../stores/oQueFicouFora'
+import { useConfiguracoesDoMapaStore } from '../stores/configuracoesDoMapaStore'
 import { useRotinaAndandoStore } from '../stores/rotinaAndandoStore'
 import type { useArrivalTextSettings } from '../stores/useArrivalTextSettings'
 import type { acoesDoModeloDeCamadasCom } from '../stores/virarAventura'
@@ -229,7 +232,21 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
               scenarioLink: map.scenarioLink,
               onScenarioLinkChange: setScenarioLink,
             }}
-            mapSize={{ width: map.width, height: map.height, onApply: setMapSize }}
+            mapSize={{
+              width: map.width,
+              height: map.height,
+              onApply: setMapSize,
+              fora: {
+                mapa: map,
+                piso: pisoAtivo,
+                onIr: (conjunto) => {
+                  // A janela cobre o mapa: ir até lá com ela aberta não mostraria nada.
+                  useConfiguracoesDoMapaStore.getState().fechar()
+                  irAoConjunto(conjunto)
+                },
+                onTrazer: trazerEMostrar,
+              },
+            }}
           />
         }
       >
@@ -335,6 +352,18 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
             variantes={variantBindings}
             objects={
               <>
+                {/* O livro fica na página Cena, com a lista à vista: a peça escolhida abriria a Ficha a cada linha. */}
+                <FichaForaDoMapa
+                  map={map}
+                  onIr={(conjunto) => {
+                    marcarSelecaoDoAcervo()
+                    irAoConjunto(conjunto)
+                  }}
+                  onTrazer={(itens) => {
+                    marcarSelecaoDoAcervo()
+                    trazerEMostrar(itens)
+                  }}
+                />
                 <MapObjectsSection
                   map={map}
                   currentKey={currentMapObjectKey}

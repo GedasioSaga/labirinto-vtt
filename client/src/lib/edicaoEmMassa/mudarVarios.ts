@@ -217,6 +217,16 @@ export function presosNoLugar(map: MapData, selecao: SelectionSet): ReadonlySet<
   return presos
 }
 
+/** Os escolhidos de camada travada, pela chave: esses nem o clique no mapa pega. */
+export function daCamadaTravada(map: MapData, selecao: SelectionSet): ReadonlySet<string> {
+  const presos = new Set<string>()
+  if (map.lockedLayers.length === 0) return presos
+  cadaEscolhido(map, selecao, (tipo, item, regra) => {
+    if (regra.camadaQueSegura(map, item) !== null) presos.add(chaveDoItem({ kind: tipo, id: item.id }))
+  })
+  return presos
+}
+
 export interface OQueSai {
   /** Os escolhidos que saem. */
   readonly apagar: SelectionSet
