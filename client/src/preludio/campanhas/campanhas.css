@@ -26,6 +26,7 @@
 .cp-nova > label { font-size: var(--lb-font-size-sm); color: var(--lb-color-parchment-dim); }
 .cp-nova__linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cp-nova__linha .pr-campo__entrada { flex: 1 1 220px; }
+.cp-nova__aviso { margin: 0; line-height: 1.5; }
 .cp-lista { display: flex; flex-direction: column; gap: var(--lb-space-4); }
 .cp-cartao { padding: 16px 18px; border-radius: 12px; background: var(--lb-gr-cartao); border: 1px solid var(--lb-gr-filete); }
 .cp-cartao.e-aberta { border-color: var(--lb-gr-filete-latao); }

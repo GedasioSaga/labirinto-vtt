@@ -12,11 +12,13 @@ const RASCUNHO = 'Em Campanhas e sistemas há uma campanha nova que ainda não f
 
 interface NovaCampanhaProps {
   readonly parado: boolean
+  /** O que criar muda nas campanhas que já existem; `null` = nada. */
+  readonly aviso: string | null
   /** Devolve o motivo quando não criou; `null` = criou. */
   readonly aoCriar: (nome: string) => Promise<string | null>
 }
 
-export function NovaCampanha({ parado, aoCriar }: NovaCampanhaProps) {
+export function NovaCampanha({ parado, aviso, aoCriar }: NovaCampanhaProps) {
   const [aberta, setAberta] = useState(false)
   const [nome, setNome] = useState('')
   const [motivo, setMotivo] = useState<string | null>(null)
@@ -80,7 +82,7 @@ export function NovaCampanha({ parado, aoCriar }: NovaCampanhaProps) {
           maxLength={NOME_DA_CAMPANHA_MAX}
           autoComplete="off"
           aria-invalid={motivo !== null}
-          aria-describedby={motivo === null ? undefined : `${id}-motivo`}
+          aria-describedby={`${aviso === null ? '' : `${id}-aviso`} ${motivo === null ? '' : `${id}-motivo`}`.trim() || undefined}
           onChange={(evento) => {
             setNome(evento.target.value)
             setMotivo(null)
@@ -96,6 +98,11 @@ export function NovaCampanha({ parado, aoCriar }: NovaCampanhaProps) {
       {motivo !== null && (
         <p id={`${id}-motivo`} className="cp-aviso" role="alert">
           {motivo}
+        </p>
+      )}
+      {aviso !== null && (
+        <p id={`${id}-aviso`} className="cp-explica cp-nova__aviso">
+          {aviso}
         </p>
       )}
     </form>

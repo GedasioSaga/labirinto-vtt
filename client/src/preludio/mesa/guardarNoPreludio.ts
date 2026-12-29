@@ -1,10 +1,14 @@
 import { readFile } from '@tauri-apps/plugin-fs'
 import { chaveDoNome } from '../../lib/contasDosJogadores'
+import { pointInRing } from '../../lib/floorContour'
 import { nomeDaFonte } from '../../lib/fonteNoPreludio'
 import { motivoDaFalhaDeDisco } from '../../lib/foraDoApp'
 import { bytesDoRetrato } from '../../lib/ia/retratos'
 import { bytesDaDataUrl } from '../../lib/midia'
+import { fichasNaCamadaDoJogador } from '../../lib/nevoa/escondidoDosJogadores'
+import { playerHiddenRings } from '../../lib/nevoa/salaSecreta'
 import type { Personagem } from '../../lib/personagem'
+import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { gravarVerbete } from '../../lib/preparo/disco'
 import { verbeteNovo } from '../../lib/preparo/enciclopedia'
 import { fichasDoBoneco, verbeteDoBoneco } from '../../lib/preparo/fichaDoVerbete'
@@ -23,7 +27,7 @@ import { usePreludio } from '../estado/preludio'
 import { avisarMudanca } from '../janela/mudancas'
 import { rumoDoNome } from './nomesEmDia'
 import { ligarPinosLigados } from './pinosLigados'
-import { campanhaDoMapaAberto } from './reveladoNaMesa'
+import { campanhaDoMapaAberto, emTodasAsCenas } from './reveladoNaMesa'
 
 /**
  * "GUARDAR NO PRELÚDIO" (28/12/2026): o personagem inventado na hora vira página num clique, com o nome, a imagem e a ficha
@@ -31,8 +35,8 @@ import { campanhaDoMapaAberto } from './reveladoNaMesa'
  *
  * PARA OS JOGADORES NADA MUDA. Boneco ligado pelo nome (`nomeDoVerbete`) a uma página oculta perde o nome na tela deles;
  * então, com o nome público "O mesmo", o nome nasce revelado na página, sem cartão (`semCartao`), e só depois de a mesa
- * responder que todos o leem o boneco se liga por ele. Em qualquer outro caso o elo só diz a página (`paginaDoPreludio`),
- * e quem manda no nome continua sendo o mestre.
+ * responder que todos o leem o boneco se liga por ele. Em qualquer outro caso, e com o boneco escondido dos jogadores, o elo
+ * só diz a página (`paginaDoPreludio`), e quem manda no nome continua sendo o mestre.
  */
 
 /** `ok: false` = nada mudou, e dá para tentar de novo. */
@@ -72,6 +76,15 @@ function paginaDe(token: Token): string | null {
   const aventura = useAdventureStore.getState()
   const fichas = fichasDoBoneco(token.characterId, personagensAtivos(aventura))
   return verbeteDoBoneco({ nomeDoVerbete: token.nomeDoVerbete, pagina: token.paginaDoPreludio, pastaId: pastaQueManda(aventura)?.pastaId ?? null, fichas }, usePreludio.getState().verbetes)
+}
+
+/**
+ * O mestre escondeu este boneco dos jogadores: oculto, secreto, numa camada que eles não veem, na zona oculta ou na sala
+ * secreta. Ninguém lê o nome dele, e contá-lo como lido o levaria ao texto que citar a página.
+ */
+function escondidoDosJogadores(map: MapData, token: Token): boolean {
+  if (token.hidden === true || token.secret === true || fichasNaCamadaDoJogador(map, [token]).length === 0) return true
+  return playerHiddenRings(mapaDoPiso(map, pisoDe(token))).some((anel) => pointInRing(token, anel))
 }
 
 /**
@@ -115,9 +128,10 @@ const ocultarONome = (campanha: string, verbeteId: string): Promise<void> => use
 const apontaPara = (token: Token, verbeteId: string): boolean => token.nomeDoVerbete === verbeteId || token.paginaDoPreludio === verbeteId
 
 /** Muda os bonecos escolhidos em cada versão do mapa: a ligação não é passo do Ctrl+Z, e desfazer outra coisa não a leva junto. */
-function mudarBonecos(serve: (token: Token) => boolean, mudar: (token: Token) => Token): void {
-  useMapStore.getState().applyPlayerChange((map: MapData) => (map.tokens.some(serve) ? { ...map, tokens: map.tokens.map((token) => (serve(token) ? mudar(token) : token)) } : map))
-}
+const comBonecos =
+  (serve: (token: Token) => boolean, mudar: (token: Token) => Token) =>
+  (map: MapData): MapData =>
+    map.tokens.some(serve) ? { ...map, tokens: map.tokens.map((token) => (serve(token) ? mudar(token) : token)) } : map
 
 /** O boneco sem os campos da ligação. O "Nome para os jogadores" não muda. */
 function solto(token: Token): Token {
@@ -156,18 +170,27 @@ export async function guardarNoPreludio(tokenId: string): Promise<GuardadoNoPrel
   const verbete = usePreludio.getState().verbetes.get(nova.id) ?? nova
   const nasceu = JSON.stringify(verbete)
 
-  const peloNome = token.publicName === undefined && doBoneco !== '' && campanha !== null && (await revelarSoONome(campanha, verbete))
+  /** Lido de novo a cada vez: o mestre pode trocar o nome, ou esconder o boneco, enquanto a página nasce. */
+  const leemONome = (): boolean => {
+    const { map } = useMapStore.getState()
+    const um = map.tokens.find(({ id }) => id === tokenId)
+    return doBoneco !== '' && um !== undefined && um.publicName === undefined && um.name === token.name && !escondidoDosJogadores(map, um)
+  }
+  const revelado = leemONome() && campanha !== null && (await revelarSoONome(campanha, verbete))
+  const peloNome = revelado && leemONome()
   if (useMapStore.getState().map.id === mapaId) {
-    mudarBonecos(
-      // A ligação com uma página apagada de vez não conta; com uma que existe, o boneco já é de alguém.
-      (um) => um.id === tokenId && ![um.nomeDoVerbete, um.paginaDoPreludio].some((id) => id !== undefined && verbetes.has(id)),
-      // O mestre pode ter trocado o nome enquanto a página nascia: aí ele manda, e a página só diz de quem é.
-      (um) => (peloNome && um.publicName === undefined && um.name === token.name ? { ...solto(um), nomeDoVerbete: nova.id, tituloCopiado: titulo } : { ...solto(um), paginaDoPreludio: nova.id }),
+    useMapStore.getState().applyPlayerChange(
+      comBonecos(
+        // A ligação com uma página apagada de vez não conta; com uma que existe, o boneco já é de alguém.
+        (um) => um.id === tokenId && ![um.nomeDoVerbete, um.paginaDoPreludio].some((id) => id !== undefined && verbetes.has(id)),
+        // Nas versões do Ctrl+Z o nome pode ser outro: aí o mestre manda nele, e a página só diz de quem é.
+        (um) => (peloNome && um.publicName === undefined && um.name === token.name ? { ...solto(um), nomeDoVerbete: nova.id, tituloCopiado: titulo } : { ...solto(um), paginaDoPreludio: nova.id }),
+      ),
     )
   }
   const agora = useMapStore.getState().map.tokens.find((um) => um.id === tokenId && apontaPara(um, nova.id))
   // Revelado para o boneco, e o boneco não o usa: o nome volta a ser só do mestre.
-  if (peloNome && campanha !== null && agora?.nomeDoVerbete !== nova.id) await ocultarONome(campanha, nova.id)
+  if (revelado && campanha !== null && agora?.nomeDoVerbete !== nova.id) await ocultarONome(campanha, nova.id)
 
   const nomeDaCampanha = campanhas.find(({ id }) => id === campanha)?.nome
   const frase = [
@@ -203,8 +226,14 @@ async function desfazer({ tokenId, verbeteId, nasceu, ficha }: OQueNasceu): Prom
   const verbete = verbetes.get(verbeteId)
   const mostrada = jaMostrada(verbeteId)
   const intocada = JSON.stringify(verbete) === nasceu && !mostrada
-  // O boneco antes da página: ligado pelo nome, ele o perderia na tela dos jogadores quando ela se ocultasse. Se ela sai, as cópias dele também se soltam.
-  mudarBonecos((um) => apontaPara(um, verbeteId) && (intocada || um.id === tokenId), solto)
+  // Os bonecos antes da página: ligados pelo nome, eles o perderiam na tela dos jogadores quando ela se ocultasse. Se ela sai,
+  // as cópias também se soltam; se ela fica e o nome dela se oculta, as cópias continuam dizendo a página, com o nome que têm.
+  emTodasAsCenas(
+    comBonecos(
+      (um) => apontaPara(um, verbeteId) && (um.id === tokenId || !mostrada),
+      (um) => (intocada || um.id === tokenId ? solto(um) : { ...solto(um), paginaDoPreludio: verbeteId }),
+    ),
+  )
   if (verbete === undefined) return { ok: true, frase: 'O boneco foi solto. A página já não estava no Prelúdio.' }
   // Pela ficha o boneco ainda acharia a página.
   if (ficha !== null) {

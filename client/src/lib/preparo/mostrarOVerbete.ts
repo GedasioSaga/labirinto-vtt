@@ -3,7 +3,7 @@ import { imagemDaForma } from './doVerbeteParaOMapa'
 import { estaNaLixeira } from './lixeira'
 import { formaDaImagem, montarPacoteDoJogador, temImagem, textoDoPacoteEmLinhas, type SecaoDoPacote, type VerbeteDoPacote } from './pacoteDoJogador'
 import { leNoPacote, mudancasParaRevelar, oQueOMestreGuarda } from './preludioDaMesa'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, comRevelacoes, deOsDois, formasQueEsperam, paraDe, paraNormal, quemLia, revelacoesPorAlvo, reveladoVazio, soDe, soNoBoneco, type MudancaDeRevelacao, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, comRevelacoes, deOsDois, formasQueEsperam, paraDe, paraNormal, quemLia, quemTemOCartao, revelacoesPorAlvo, reveladoVazio, soDe, soNoBoneco, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import { alvosParaRevelar, formaParaRevelar } from './sessoes'
 import type { ParaRevelar, Revelacao, Revelado, Verbete } from './tipos'
 
@@ -23,11 +23,12 @@ export type ItemParaMostrar = FormaDoItem & { readonly para: ParaQuem }
 type PorAlvo = ReadonlyMap<string, Revelacao>
 
 /**
- * O nome que todos já leem no boneco do mapa (`semCartao`) fica como está quando a página vai só a alguns: trocar o público
- * dele tiraria o nome do boneco na tela dos outros. Quem recebe a forma ganha o cartão do mesmo jeito.
+ * O nome que todos já leem no boneco do mapa (`semCartao`) fica como está, vá a página a quem for: quem recebe a forma ganha
+ * o cartão do mesmo jeito. Trocar o público dele tiraria o nome do boneco na tela dos outros; perder a marca, mesmo indo a
+ * todos, faria o "Ocultar" de depois tirá-lo de todos.
  */
-function semTirarDoBoneco(verbete: Verbete, porAlvo: PorAlvo, para: ParaQuem, mudancas: readonly MudancaDeRevelacao[]): MudancaDeRevelacao[] {
-  const nomeFica = para !== 'todos' && soNoBoneco(porAlvo, verbete.id)
+function semTirarDoBoneco(verbete: Verbete, porAlvo: PorAlvo, mudancas: readonly MudancaDeRevelacao[]): MudancaDeRevelacao[] {
+  const nomeFica = soNoBoneco(porAlvo, verbete.id)
   return mudancas.filter(({ alvo }) => !nomeFica || alvo.tipo !== 'verbete')
 }
 
@@ -42,7 +43,7 @@ export function mudancasDoNomeERetrato(verbete: Verbete, item: FormaDoItem, porA
   const mudancas: MudancaDeRevelacao[] = [{ alvo: alvoDoVerbete(verbete.id), para }]
   if (doRetrato !== null) mudancas.push({ alvo: doRetrato, para, so: 'nomeERetrato' })
   for (const [chave, { alvo }] of porAlvo) if (alvo.verbeteId === verbete.id && chave !== chaveDoRetrato) mudancas.push({ alvo, para: null })
-  return semTirarDoBoneco(verbete, porAlvo, para, mudancas)
+  return semTirarDoBoneco(verbete, porAlvo, mudancas)
 }
 
 /** O verbete, a forma inteira e as seções comuns dela. Seção de segredo nunca. */
@@ -50,7 +51,6 @@ export function mudancasDeTudo(verbete: Verbete, item: FormaDoItem, porAlvo: Por
   return semTirarDoBoneco(
     verbete,
     porAlvo,
-    para,
     alvosParaRevelar(verbete, item).map((alvo) => ({ alvo, para })),
   )
 }
@@ -68,7 +68,7 @@ export function mudancasDoPublico(verbete: Verbete, item: FormaDoItem, porAlvo: 
     const so = soDe(porAlvo, alvo)
     return [so === undefined ? { alvo, para } : { alvo, para, so }]
   })
-  return semTirarDoBoneco(verbete, porAlvo, para, mudancas)
+  return semTirarDoBoneco(verbete, porAlvo, mudancas)
 }
 
 // ─── A linha do que vai ──────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ export function paraMostrarAParte(verbete: Verbete, item: ItemParaMostrar, secao
   const doResumo = secaoId === LUGAR_INTEIRO
   if (!doResumo && forma.secoes.find((secao) => secao.id === secaoId)?.segredo !== false) return null
   const alvo = doResumo ? alvoDaForma(verbete.id, forma.id) : alvoDaSecao(verbete.id, forma.id, secaoId)
-  const para = deOsDois(paraDe(porAlvo, alvoDoVerbete(verbete.id)), item.para) ?? paraNormal(item.para) ?? []
+  const para = deOsDois(quemTemOCartao(porAlvo, verbete), item.para) ?? paraNormal(item.para) ?? []
   const mudancas = mudancasParaRevelar([{ verbeteId: verbete.id, formaId: forma.id, secaoId }], porAlvo, new Map([[verbete.id, verbete]]), para)
   const vai = oQuePassaAChegar(verbete, porAlvo, mudancas, para === 'todos' ? [null] : para)
   const presa = sobraParaOutros(verbete, porAlvo, mudancas, para)

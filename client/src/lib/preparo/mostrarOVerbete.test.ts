@@ -55,6 +55,15 @@ describe('Mostrar nome e retrato', () => {
     expect(situacao).toEqual({ t: 'parte', para: 'todos', faltam: [alvoDaForma('vb-vigia', 'dia'), alvoDaSecao('vb-vigia', 'dia', 's-historia')] })
     const completo = com(rapido, situacao.t === 'parte' ? situacao.faltam.map((alvo) => ({ alvo, para: 'todos' as const })) : [])
     expect(pacote(completo)?.formas[0]).toMatchObject({ nome: 'Vigia do Farol', resumo: 'é quem apaga a luz', secoes: [{ id: 's-historia' }], imagens: [] })
+
+    // O nome dele já se lia no boneco do mapa, e a página só foi mostrada depois da outra: o cartão dele é o mais novo, e não o primeiro a cair do teto.
+    const outro: Verbete = { ...vigia, id: 'vb-outro' }
+    const as = (hora: number, revelado: Revelado, mudancas: readonly MudancaDeRevelacao[]) => comRevelacoes(revelado, mudancas, `2026-12-28T${hora}:00:00.000Z`)
+    const doBoneco = as(10, reveladoVazio(), [{ alvo: alvoDoVerbete('vb-vigia'), para: 'todos', so: 'nomeERetrato', semCartao: true }])
+    const comOutro = as(11, doBoneco, mudancasDeTudo(outro, {}, NADA_REVELADO, 'todos'))
+    const osDois = as(12, comOutro, mudancasDoNomeERetrato(vigia, {}, revelacoesPorAlvo(comOutro), 'todos'))
+    const mesa = montarPreludioDaMesa({ campanhaId: 'camp-ilha', verbetes: new Map([vigia, outro].map((um) => [um.id, um])), revelados: new Map([['camp-ilha', { revelado: osDois }]]), imagemDe: () => null })
+    expect(mesa.reveladosPara(null).map(({ id }) => id)).toEqual(['vb-outro', 'vb-vigia'])
   })
 
   it('a linha de cada botão diz o que o pacote leva', () => {

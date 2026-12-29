@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Torrada, Torradas } from '../../components/grimorio/Torrada'
-import { mapasNaPasta, mapasQueUsamAPasta, campanhaComPasta, campanhaComSistema, nomeDaCampanhaLimpo, sistemaDaCampanha } from '../../lib/preparo/campanhaESistema'
+import { avisoDaSegundaCampanha, mapasNaPasta, mapasQueUsamAPasta, campanhaComPasta, campanhaComSistema, nomeDaCampanhaLimpo, sistemaDaCampanha } from '../../lib/preparo/campanhaESistema'
 import { lerIndiceDasPastas, lerRpgDaPasta, rpgComSistema } from '../../lib/pastasDeMapas'
 import { SISTEMAS_EMBUTIDOS } from '../../lib/sistemaOnePiece'
 import { tipoDaFichaLigada, type TiposDasFichas } from '../../lib/preparo/fichaDoVerbete'
@@ -76,6 +76,8 @@ export interface CartoesDasCampanhasProps {
 }
 
 const NOVA_PASTA = '__nova'
+/** O aviso da campanha criada diz o que falta fazer: o tempo de sempre não dá para ler. */
+const AVISO_DA_CRIADA_MS = 9000
 
 function plural(n: number, um: string, varios: string): string {
   return n === 1 ? um : varios
@@ -111,7 +113,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
   const { campanhas, pastas, aviso, sistemas, numeros, podeMudarNaPasta, travado } = props
   const [mudando, setMudando] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [torrada, setTorrada] = useState<{ chave: number; texto: string; desfazer?: () => Promise<unknown> } | null>(null)
+  const [torrada, setTorrada] = useState<{ chave: number; texto: string; desfazer?: () => Promise<unknown>; duracaoMs?: number } | null>(null)
 
   const nomeDoSistema = (id: string) => sistemas.find((sistema) => sistema.id === id)?.nome ?? 'um sistema que não está neste computador'
 
@@ -127,9 +129,11 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
     }
   }
 
+  const avisoDaSegunda = avisoDaSegundaCampanha(campanhas)
   const criarComNome = async (nome: string): Promise<string | null> => {
     const motivo = await props.aoCriarCampanha(nome)
-    if (motivo === null) setTorrada({ chave: Date.now(), texto: `Campanha ${nomeDaCampanhaLimpo(nome)} criada. Escolha uma pasta de mapas para ela e marque-a no filtro Campanha para preparar nela.` })
+    const oQueFalta = avisoDaSegunda ?? 'Escolha uma pasta de mapas para ela e marque-a no filtro Campanha para preparar nela.'
+    if (motivo === null) setTorrada({ chave: Date.now(), texto: `Campanha ${nomeDaCampanhaLimpo(nome)} criada. ${oQueFalta}`, duracaoMs: AVISO_DA_CRIADA_MS })
     return motivo
   }
   const renomear = async (campanha: Campanha, nome: string): Promise<string | null> => {
@@ -151,7 +155,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
           {aviso}
         </p>
       )}
-      <NovaCampanha parado={travado} aoCriar={criarComNome} />
+      <NovaCampanha parado={travado} aviso={avisoDaSegunda} aoCriar={criarComNome} />
       {campanhas.length === 0 ? (
         <p className="pr-vazio__texto">Nenhuma campanha ainda. Crie a primeira aqui, ou importe as do Grimório na tela Início.</p>
       ) : (
@@ -294,7 +298,9 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
                       </span>
                     )}
                     {pastas === null && <span className="cp-explica">Lendo as pastas…</span>}
-                    {campanha.pastaId === undefined && campanhas.length > 1 && <span className="cp-explica">Com mais de uma campanha, a pasta diz de qual delas é o mapa aberto.</span>}
+                    {campanha.pastaId === undefined && campanhas.length > 1 && (
+                      <span className="cp-aviso">Com mais de uma campanha, os jogadores desta só recebem os cartões se ela tiver pasta, ou com uma sessão dela em jogo.</span>
+                    )}
                   </div>
                 </div>
                 <div className="cp-linha">
@@ -335,6 +341,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
           <Torrada
             key={torrada.chave}
             mensagem={torrada.texto}
+            duracaoMs={torrada.duracaoMs}
             acao={
               torrada.desfazer === undefined
                 ? undefined

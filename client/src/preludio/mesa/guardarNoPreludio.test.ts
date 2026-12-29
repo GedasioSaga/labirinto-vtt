@@ -4,14 +4,15 @@
  * lado do boneco, Bia longe. O disco é de mentira e os dados, inventados (repositório público).
  */
 import { beforeEach, expect, it, vi } from 'vitest'
+import { cloneToken } from '../../lib/entityClone'
 import { createEmptyMap } from '../../lib/mapFactory'
-import { mudancasDoNomeERetrato } from '../../lib/preparo/mostrarOVerbete'
-import { revelacoesPorAlvo } from '../../lib/preparo/revelado'
+import { mudancasDeOcultar, mudancasDoNomeERetrato, paraMostrarAParte } from '../../lib/preparo/mostrarOVerbete'
+import { alvoDoVerbete, paraDe, revelacoesPorAlvo } from '../../lib/preparo/revelado'
 import type { Campanha, Revelado, TextoRico, Verbete } from '../../lib/preparo/tipos'
 import { novoPersonagem } from '../../lib/personagem'
 import { SISTEMA_ONE_PIECE } from '../../lib/sistemaOnePiece'
 import { createHostSession } from '../../net/hostSession'
-import type { Token } from '../../types/map'
+import type { MapData, Token } from '../../types/map'
 
 vi.setConfig({ testTimeout: 30_000 })
 
@@ -45,15 +46,18 @@ const NOME = 'ISCA Estivador'
 const A_ILHA: Campanha = { id: 'camp', nome: 'A Ilha', pastaId: 'pasta-ilha' }
 const boneco = (id: string, x: number, y: number, resto: Partial<Token> = {}): Token => ({ id, characterId: null, name: id, x, y, size: 1, image: null, ...resto })
 const npc = () => useMapStore.getState().map.tokens.find(({ id }) => id === 'npc')
+const revelacoes = () => revelacoesPorAlvo(usePreludio.getState().revelados.get('camp')?.revelado ?? null)
+/** Uma zona oculta em volta do NPC, e de mais ninguém. */
+const NA_ZONA: Partial<MapData> = { concealZones: [{ id: 'z', name: 'Emboscada', revealed: false, points: [{ x: 280, y: 250 }, { x: 370, y: 250 }, { x: 370, y: 300 }, { x: 280, y: 300 }] }] }
 
 /** O mapa aberto com o NPC inventado na hora, e a sala por abrir. */
-async function mesaCom(partes: Partial<Token>, campanhas: readonly Campanha[] = [A_ILHA]) {
+async function mesaCom(partes: Partial<Token>, campanhas: readonly Campanha[] = [A_ILHA], doMapa: Partial<MapData> = {}) {
   disco.campanhas = JSON.stringify(campanhas)
   disco.verbetes.clear()
   disco.revelados.clear()
   const personagens = [{ ...novoPersonagem(SISTEMA_ONE_PIECE, 'npc', 'Ficha do estivador'), id: 'pers-npc' }]
   const tokens = [boneco('ana', 225, 225), boneco('caio', 225, 325), boneco('bia', 925, 925), boneco('npc', 325, 275, { name: NOME, characterId: 'pers-npc', image: 'C:/appdata/maps/m/npc.png', ...partes })]
-  await useAdventureStore.getState().open({ path: '', map: { ...createEmptyMap('m', 'M', 20, 20, 50), tokens }, adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [] })
+  await useAdventureStore.getState().open({ path: '', map: { ...createEmptyMap('m', 'M', 20, 20, 50), ...doMapa, tokens }, adventure: null, adventureDir: null, activeSceneId: null, scenes: [], changedSceneIds: [], adventureChanged: false, legacySources: [] })
   useAdventureStore.setState({ pasta: { chave: 'ilha', pastaId: 'pasta-ilha', nome: 'Ilha', proprio: false, sistemaDeRpg: SISTEMA_ONE_PIECE.id, personagens } })
   await usePreludio.getState().carregar()
 
@@ -74,7 +78,8 @@ async function mesaCom(partes: Partial<Token>, campanhas: readonly Campanha[] = 
       const de = (nome: string) => {
         const msgs = saiu.filter(({ clientId }) => clientId === `c-${nome}`).map(({ msg }) => msg)
         const mapa = msgs.flatMap((msg) => (msg.type === 'snapshot' ? [msg.map] : [])).at(-1)
-        return { doNpc: mapa?.tokens.find(({ id }) => id === 'npc')?.name, cartoes: msgs.filter(({ type }) => type === 'cenario.ler' || type === 'verbetes.revelados'), texto: JSON.stringify(msgs) }
+        const nomeDe = (tokenId: string) => mapa?.tokens.find(({ id }) => id === tokenId)?.name
+        return { doNpc: nomeDe('npc'), daCopia: nomeDe('copia'), cartoes: msgs.filter(({ type }) => type === 'cenario.ler' || type === 'verbetes.revelados'), texto: JSON.stringify(msgs) }
       }
       const cada = { ana: de('ana'), caio: de('caio'), bia: de('bia') }
       saiu = []
@@ -96,22 +101,35 @@ beforeEach(() => {
   usePreludio.setState({ carga: { t: 'fechada' } })
 })
 
-it('guardar não muda nada para ninguém na mesa, com cada "Nome para os jogadores" e sem campanha', async () => {
+interface Caso {
+  readonly partes: Partial<Token>
+  readonly campanhas: readonly Campanha[]
+  readonly doMapa?: Partial<MapData>
+  /** O que a Ana e o Caio leem no boneco; `undefined` = nem o boneco eles veem. */
+  readonly leem: string | undefined
+  readonly elo: 'nomeDoVerbete' | 'paginaDoPreludio'
+}
+
+it('guardar não muda nada para ninguém na mesa, com cada "Nome para os jogadores", sem campanha e com o boneco escondido', async () => {
   const semPasta = [{ id: 'camp', nome: 'A Ilha' }, { id: 'camp-2', nome: 'Outra' }]
-  const casos = [
+  const casos: readonly Caso[] = [
     { partes: {}, campanhas: [A_ILHA], leem: NOME, elo: 'nomeDoVerbete' },
     { partes: { publicName: 'Homem do cais' }, campanhas: [A_ILHA], leem: 'Homem do cais', elo: 'paginaDoPreludio' },
     { partes: { publicName: null }, campanhas: [A_ILHA], leem: '', elo: 'paginaDoPreludio' },
     { partes: {}, campanhas: semPasta, leem: NOME, elo: 'paginaDoPreludio' },
-  ] as const
-  for (const { partes, campanhas, leem, elo } of casos) {
-    const abrirASala = await mesaCom(partes, campanhas)
+    // O vilão que espera a hora: ninguém lia o nome dele, e guardar não pode contar como lido.
+    { partes: { hidden: true }, campanhas: [A_ILHA], leem: undefined, elo: 'paginaDoPreludio' },
+    { partes: {}, campanhas: [A_ILHA], doMapa: NA_ZONA, leem: undefined, elo: 'paginaDoPreludio' },
+  ]
+  for (const { partes, campanhas, doMapa, leem, elo } of casos) {
+    const abrirASala = await mesaCom(partes, campanhas, doMapa)
     const ouvir = abrirASala()
     const antes = ouvir()
     expect([antes.ana.doNpc, antes.caio.doNpc, antes.bia.doNpc]).toEqual([leem, leem, undefined])
 
     const { verbeteId, pagina } = await guardar()
     expect(npc()?.[elo]).toBe(verbeteId)
+    expect(paraDe(revelacoes(), alvoDoVerbete(verbeteId))).toBe(elo === 'nomeDoVerbete' ? 'todos' : null)
     expect(pagina()).toMatchObject({ titulo: NOME, formas: [{ retrato: MIDIA }], liga: { fichas: [{ pastaId: 'pasta-ilha', personagemId: 'pers-npc' }] }, campanhas: campanhas.length === 1 ? ['camp'] : [] })
 
     // Quem já estava na sala não recebe cartão nenhum; quem entra agora recebe, letra por letra, o mesmo de antes.
@@ -135,15 +153,27 @@ it('mostrar a página só a uma não tira o nome do boneco das outras; e o Desfa
   expect(npc()).not.toHaveProperty('nomeDoVerbete')
   expect(abrirASala()()).toEqual(antes)
 
-  // Com texto escrito nela, a página fica viva, e só o boneco se solta.
-  await mesaCom({ publicName: null })
+  // Com texto escrito nela, a página fica viva, e só o boneco se solta. As cópias dele, aqui e noutra cena, ficam com o nome.
+  abrirASala = await mesaCom({})
   const escrita = await guardar()
+  const original = npc()
+  if (original === undefined) throw new Error('o boneco sumiu')
+  const copia: Token = { ...cloneToken(original, { dx: 0, dy: 50 }), id: 'copia' }
+  useMapStore.getState().applyPlayerChange((map) => ({ ...map, tokens: [...map.tokens, copia] }))
+  useAdventureStore.setState({ cache: { fundo: { status: 'ok', map: { ...createEmptyMap('f', 'F', 20, 20, 50), tokens: [copia] }, past: [], future: [], camera: null } } })
   const texto: TextoRico = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Deve dinheiro ao capitão.' }] }] }
   usePreludio.getState().mudarVerbete(escrita.verbeteId, (verbete) => ({ ...verbete, formas: verbete.formas.map((forma) => ({ ...forma, secoes: forma.secoes.map((secao) => ({ ...secao, texto })) })) }))
   expect((await escrita.desfazer()).frase).toContain('continua em Personagens')
   expect(escrita.pagina()?.lixeira).toBeUndefined()
   expect(disco.verbetes.get(escrita.verbeteId)).toContain('Deve dinheiro ao capitão.')
-  expect(npc()).not.toHaveProperty('paginaDoPreludio')
+  for (const elo of ['nomeDoVerbete', 'paginaDoPreludio']) expect(npc()).not.toHaveProperty(elo)
+  expect(paraDe(revelacoes(), alvoDoVerbete(escrita.verbeteId))).toBeNull()
+  const comACopia = abrirASala()()
+  expect([comACopia.ana.doNpc, comACopia.ana.daCopia, comACopia.caio.daCopia]).toEqual([NOME, NOME, NOME])
+  const { fundo } = useAdventureStore.getState().cache
+  const doFundo = fundo?.status === 'ok' ? fundo.map.tokens[0] : undefined
+  expect(doFundo).toMatchObject({ name: NOME, paginaDoPreludio: escrita.verbeteId })
+  expect(doFundo).not.toHaveProperty('publicName')
 
   // "Mostrar nome e retrato" só à Ana: o cartão é dela, e o Caio continua lendo o nome no boneco.
   abrirASala = await mesaCom({})
@@ -152,13 +182,22 @@ it('mostrar a página só a uma não tira o nome do boneco das outras; e o Desfa
   ouvir()
   const verbete = mostrada.pagina()
   if (verbete === undefined) throw new Error('a página não nasceu')
-  await usePreludio.getState().revelar('camp', mudancasDoNomeERetrato(verbete, {}, revelacoesPorAlvo(usePreludio.getState().revelados.get('camp')?.revelado ?? null), ['conta-ana']))
+  await usePreludio.getState().revelar('camp', mudancasDoNomeERetrato(verbete, {}, revelacoes(), ['conta-ana']))
   const { ana, caio, bia } = ouvir()
   expect(ana.cartoes).not.toEqual([])
   expect([caio.cartoes, bia.cartoes]).toEqual([[], []])
   expect(bia.texto).not.toContain('ISCA')
   const quemEntra = abrirASala()()
   expect([quemEntra.ana.doNpc, quemEntra.caio.doNpc, quemEntra.bia.doNpc]).toEqual([NOME, NOME, undefined])
+  // "Mostrar esta parte" de um item "para todos" vai a quem já tem o cartão, e ler o nome no boneco não é ter o cartão.
+  expect(paraMostrarAParte(verbete, { para: 'todos' }, verbete.formas[0]?.secoes[0]?.id ?? '', revelacoes())?.para).toEqual(['conta-ana'])
+
+  // Mostrar a todos e ocultar depois: some o cartão, e todos continuam lendo o nome no boneco.
+  await usePreludio.getState().revelar('camp', mudancasDoNomeERetrato(verbete, {}, revelacoes(), 'todos'))
+  expect(ouvir().caio.cartoes).not.toEqual([])
+  await usePreludio.getState().revelar('camp', mudancasDeOcultar(verbete, {}, revelacoes()))
+  const oculta = abrirASala()()
+  expect([oculta.ana.doNpc, oculta.caio.doNpc, oculta.ana.cartoes, oculta.caio.cartoes]).toEqual([NOME, NOME, [], []])
   await mostrada.desfazer()
   expect(mostrada.pagina()?.lixeira).toBeUndefined()
 })

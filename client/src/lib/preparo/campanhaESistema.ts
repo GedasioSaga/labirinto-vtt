@@ -50,6 +50,19 @@ export function comCampanhaRenomeada(indice: IndiceDoPreparo, id: string, nome: 
   return problema ?? { ...indice, campanhas: indice.campanhas.map((campanha) => (campanha.id === id ? { ...campanha, nome: limpo } : campanha)) }
 }
 
+/**
+ * O que a segunda campanha tira da primeira, para o mestre ler antes de criar; `null` = nada. Com uma só, todo mapa é dela
+ * (`campanhaDaMesa`, em `preludioDaMesa.ts`). Com duas, quem diz é a pasta de mapas, e sem ela os cartões sumiam calados.
+ */
+export function avisoDaSegundaCampanha(campanhas: readonly Campanha[]): string | null {
+  const [unica, ...outras] = campanhas
+  if (unica === undefined || outras.length > 0) return null
+  const nome = unica.nome || 'a campanha sem nome'
+  return unica.pastaId === undefined
+    ? `Com duas campanhas, é a pasta de mapas que diz de qual delas é o mapa aberto. Escolha também a pasta de ${nome}: sem ela, os cartões somem da tela dos jogadores.`
+    : `Com duas campanhas, só os mapas da pasta de ${nome} continuam sendo dela: nos outros, os cartões somem da tela dos jogadores.`
+}
+
 export function idDeCampanhaNova(): string {
   return idNovo('camp')
 }

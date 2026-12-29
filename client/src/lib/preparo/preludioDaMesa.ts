@@ -224,11 +224,13 @@ export function montarPreludioDaMesa({ campanhaId, verbetes, revelados, imagemDe
     reveladosPara(contaId) {
       if (campanhaId === null) return []
       const porAlvo = revelacoesDe(campanhaId)
-      const quando = (id: string) => porAlvo.get(chaveDoAlvo(alvoDoVerbete(id)) ?? '')?.quando ?? ''
+      const reveladoEm = (alvo: AlvoDaRevelacao) => porAlvo.get(chaveDoAlvo(alvo) ?? '')?.quando ?? ''
+      // Com o nome já lido no boneco, o cartão é de quando a forma foi mostrada: pela hora do nome, o de agora seria dos primeiros a cair do teto.
+      const quando = ({ id, formas }: VerbeteDoPacote) => (soNoBoneco(porAlvo, id) ? formas.map((forma) => reveladoEm(alvoDaForma(id, forma.id))).sort().at(-1) ?? '' : reveladoEm(alvoDoVerbete(id)))
       // O nome que ela lê no boneco do mapa não é um cartão: só o que o mestre mostrar da página traz um.
       const comCartao = pacoteDe(campanhaId, contaId).verbetes.filter(({ id, formas }) => formas.length > 0 || !soNoBoneco(porAlvo, id))
       return comCartao
-        .sort((a, b) => quando(a.id).localeCompare(quando(b.id)))
+        .sort((a, b) => quando(a).localeCompare(quando(b)))
         .slice(-VERBETES_DA_JOGADORA_MAX)
         .map((verbete): VerbeteRevelado => {
           const comImagem = formaDaImagem(verbete.formas)

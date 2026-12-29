@@ -4,6 +4,8 @@
  * inventados (repositório público).
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { avisoDaSegundaCampanha } from '../../lib/preparo/campanhaESistema'
+import { campanhaDaMesa } from '../../lib/preparo/preludioDaMesa'
 import { alvoDoVerbete, paraDe, revelacoesPorAlvo } from '../../lib/preparo/revelado'
 import type { IndiceDoPreparo, Revelado } from '../../lib/preparo/tipos'
 
@@ -74,6 +76,13 @@ it('a campanha criada numa janela já revela nas duas, e renomear guarda o id, a
     expect(qual.loja.getState().campanhas[0]).toEqual({ id: 'camp-ilha', nome: 'A Ilha do Farol', pastaId: 'pasta-ilha' })
     expect(quemLeONome(qual, 'camp-ilha', 'vb-farol')).toEqual(['conta-ana'])
   }
+
+  // Com uma só, todo mapa é dela. A segunda tira isso, e os cartões somem da tela dos jogadores: a página avisa antes de criar.
+  const [semPasta, outra] = [{ id: 'camp-ilha', nome: 'A Ilha' }, { id: 'camp-2', nome: 'O Deserto' }]
+  expect([campanhaDaMesa(null, null, [semPasta]), campanhaDaMesa(null, null, [semPasta, outra])]).toEqual(['camp-ilha', null])
+  expect(avisoDaSegundaCampanha([semPasta])).toMatch(/pasta de A Ilha: sem ela, os cartões somem/)
+  expect(avisoDaSegundaCampanha([{ ...semPasta, pastaId: 'pasta-ilha' }])).toMatch(/só os mapas da pasta de A Ilha/)
+  expect([avisoDaSegundaCampanha([]), avisoDaSegundaCampanha([semPasta, outra])]).toEqual([null, null])
 
   // Vazio e repetido (sem olhar caixa nem espaço) não gravam nada, e dizem por quê.
   const antes = disco.indice

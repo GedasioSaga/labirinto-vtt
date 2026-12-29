@@ -275,17 +275,21 @@ function mapasAbertos(): [string, MapData][] {
   return [...sceneMaps(useAdventureStore.getState(), useMapStore.getState().map)]
 }
 
-/** Troca os pinos de todas as cenas abertas, fora do Ctrl+Z (é a resposta a uma pergunta, não uma edição do mapa). */
-function trocarPinos(trocar: (pin: Pin) => Pin): void {
-  const noMapa = (map: MapData): MapData => {
-    const pins = map.pins.map(trocar)
-    return pins.some((pin, indice) => pin !== map.pins[indice]) ? { ...map, pins } : map
-  }
+/** Muda o mapa aberto e as cenas de fundo já lidas, fora do Ctrl+Z. `noMapa` devolve o mesmo mapa quando não há o que mudar. */
+export function emTodasAsCenas(noMapa: (map: MapData) => MapData): void {
   const aventura = useAdventureStore.getState()
   useMapStore.getState().applyPlayerChange(noMapa)
   for (const [sceneId, slot] of Object.entries(aventura.cache)) {
     if (sceneId !== aventura.activeSceneId && slot.status === 'ok') aventura.applyPlayerChangeToBackgroundScene(sceneId, noMapa)
   }
+}
+
+/** Troca os pinos de todas as cenas abertas: é a resposta a uma pergunta, e não uma edição do mapa. */
+function trocarPinos(trocar: (pin: Pin) => Pin): void {
+  emTodasAsCenas((map) => {
+    const pins = map.pins.map(trocar)
+    return pins.some((pin, indice) => pin !== map.pins[indice]) ? { ...map, pins } : map
+  })
 }
 
 /** O pino passa a seguir a regra sem perguntar de novo: o mestre já respondeu, e o texto de antes não serve mais. */
