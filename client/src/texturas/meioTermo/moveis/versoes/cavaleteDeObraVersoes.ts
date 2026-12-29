@@ -9,13 +9,12 @@ import { caixa, capsula, poligono, type Ponto } from '../formas'
 import type { VersoesDesenhadas } from '.'
 
 const AZUL_DA_POLICIA: Rgb = [0x5e, 0x80, 0xa4]
-const FAROL_AZUL: Rgb = [0x6a, 0x86, 0xa6]
 
 export const versoesDoCavaleteDeObra = {
   // O da polícia: azul e branco, sem palavra nenhuma.
   dePolicia: naPegada(1.2, 0.5, (o, a) => {
     porCavalete(o, a, AZUL_DA_POLICIA, [0xe2, 0xe2, 0xdc])
-    for (const lado of [-1, 1]) porFarol(o, lado * FAROIS.x, FAROIS.y, FAROIS.z, 30 + lado * 3, FAROL_AZUL)
+    for (const lado of [-1, 1]) porFarol(o, lado * FAROIS.x, FAROIS.y, FAROIS.z, 30 + lado * 3)
   }),
   // Derrubado: as tábuas no chão, viradas para cima, com um farol solto e os cacos da lente.
   tombado: naPegada(1.2, 0.9, (o, a) => {
