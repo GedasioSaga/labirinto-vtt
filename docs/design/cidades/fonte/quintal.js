@@ -8,6 +8,9 @@ import { FALESIA, LARGURA_DA_AREIA, PRAIA, aguaEm, beiraEm, campoDoEstado, rumoD
 import { TAMANHO_DO_MARCO, cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
 import { viradaPara } from './porto.js'
 import { marcarOAlto, vidaDoAlto } from './altas/vidaDoAlto.js'
+import { estiloDe } from './branca/estiloBranco.js'
+import { arvoreDoSul, vidaBranca } from './branca/vidaBranca.js'
+import { terrasDoEstado } from './ilhas/terras.js'
 
 const VOLTA = Math.PI * 2
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3']
@@ -15,6 +18,8 @@ const COPAS_GRANDES = ['copa4', 'copa5', 'copa6']
 const MOITAS = ['moita0', 'moita0', 'moita1', 'moita2']
 /** A maior chance de uma árvore nascer num ponto da grade: a de dentro do bairro. */
 const MAIOR_VONTADE = 0.62
+/** O meio de um controle que vai de nenhum a muito: é o de fábrica, e não muda nada. */
+const MEIO = 0.5
 /** Diâmetro pintado de cada peça que muda de tamanho, em quadrados. */
 const DIAMETRO = { copa0: 3.1, copa1: 3.1, copa2: 3.1, copa3: 3.2, copa4: 5.5, copa5: 5.5, copa6: 4.7, moita0: 1.6, moita1: 2, moita2: 1.1 }
 /** Meio quadrado da malha que é água ou beira: nada de quintal ali. */
@@ -71,17 +76,26 @@ export function quintais(estado) {
       reservarCirculo(x, y, raio * 0.75)
       return
     }
+    const doSul = estilo && arvoreDoSul(estilo, x, y, raio)
+    if (doSul) {
+      por(doSul.peca, x, y, 0, doSul.tam)
+      reservarCirculo(x, y, raio * 0.75)
+      return
+    }
     const nome = raio > 1.9 ? COPAS_GRANDES[Math.floor(h * 3)] : COPAS[Math.floor(h * 4)]
     por(nome, x, y, 0, Math.min(1.15, (raio * 2) / DIAMETRO[nome]))
     reservarCirculo(x, y, raio * 0.75)
   }
 
+  const estilo = estiloDe(estado)
+  const { mata = MEIO, rochas = MEIO } = estado.jeito || {}
   if (campo) aBeira()
   if (estado.relevo) marcarOAlto(estado, M, AGUA)
   estado.pracas.forEach(vidaDaPraca)
   estado.bairros.forEach(patios)
   // Do menor `n` para o maior: casa nova entra no fim e não rouba o quintal de quem já estava.
-  for (const c of estado.casas) fundosDaCasa(c)
+  if (estilo) vidaBranca(estado, estilo, { M, enfeites, por, cabeRetangulo, livre, reservar })
+  else for (const c of estado.casas) fundosDaCasa(c)
   if (estado.relevo) vidaDoAlto(estado, { M, enfeites, por, cabeCirculo, cabeRetangulo, reservar, reservarCirculo })
   else {
     lavouras()
@@ -96,6 +110,7 @@ export function quintais(estado) {
     for (const m of estado.marcos || []) {
       const q = (k) => sorte(121, Math.round(m.x), Math.round(m.y), k)
       if (m.tipo === 'farol') por('farol', m.x, m.y, 0, 1.6)
+      else if (m.tipo === 'moinho') enfeites.push({ tipo: 'moinho', x: m.x, y: m.y, tam: estado.jeito?.moinhoTam ?? 1, vira: curto(q(0) * 1.5) })
       else if (m.tipo === 'naufragio') por('naufragio', m.x, m.y, (q(0) - 0.5) * 1.2)
       else {
         por('torreEmRuina', m.x, m.y)
@@ -116,7 +131,7 @@ export function quintais(estado) {
         if (d < -LARGURA_DA_AREIA - 0.6 || d > 2.6 || naMalha(M, x, y) !== AGUA || noPorto.some((r) => pontoMaisPerto(linhaDaRua(r), x, y).d < r.largura / 2 + 2.5)) continue
         const beira = beiraEm(campo, x, y)
         if (beira === FALESIA) {
-          if (d > 0.7 && h < 0.42) por(h < 0.13 ? 'rochedo1' : h < 0.3 ? 'rochaDoMar0' : 'rochaDoMar1', x, y, (sorte(127, i, j) - 0.5) * 1.2, h < 0.13 ? 0.8 : mistura(0.8, 1.7, sorte(126, i, j)))
+          if (d > 0.7 && h < 0.42 * (rochas / MEIO)) por(h < 0.13 ? 'rochedo1' : h < 0.3 ? 'rochaDoMar0' : 'rochaDoMar1', x, y, (sorte(127, i, j) - 0.5) * 1.2, h < 0.13 ? 0.8 : mistura(0.8, 1.7, sorte(126, i, j)))
           continue
         }
         if (beira !== PRAIA) continue
@@ -125,12 +140,30 @@ export function quintais(estado) {
         if (d < -2.2 && h < 0.3) {
           por(h < 0.15 ? 'palmeira0' : 'palmeira1', x, y, 0, mistura(0.8, 1.15, sorte(126, i, j)))
           reservarCirculo(x, y, 1)
-        } else if (d < -1.1 && d > -2.6 && h > 0.3 && h < 0.36) {
+        } else if (estilo && d < -1 && d > -2.8 && h > 0.52 && h < 0.63) enfeites.push({ tipo: 'sol', x: curto(x), y: curto(y), giro: curto(h * 40), listra: h < 0.575 })
+        else if (d < -1.1 && d > -2.6 && h > 0.3 && h < 0.36) {
           const v = viradaPara('bote', Math.atan2(mar[1], mar[0]) + (h - 0.33) * 12)
           por(v.peca, x, y, v.giro)
         } else if (d < -1.4 && h > 0.36 && h < 0.42) por('rede', x, y, (sorte(127, i, j) - 0.5) * 1.4)
         else if (d < -0.6 && h > 0.42 && h < 0.52) por('pedraDaPraia', x, y, sorte(127, i, j) * VOLTA, mistura(0.5, 1, sorte(126, i, j)))
-        else if (d > 0.4 && h > 0.93) por('rochaDoMar0', x, y, 0, 0.9)
+        else if (d > 0.4 && h > (rochas === MEIO ? 0.93 : 1 - 0.14 * rochas)) por('rochaDoMar0', x, y, 0, 0.9)
+      }
+    }
+    if (rochas > MEIO) recifes(noPorto)
+  }
+
+  /** Pedras soltas mais ao largo, em grupos: o recife que o barco contorna. */
+  function recifes(noPorto) {
+    const passo = 4.2
+    for (let j = 0; j * passo < estado.altura; j += 1) {
+      for (let i = 0; i * passo < estado.largura; i += 1) {
+        const grupo = sorte(128, Math.floor(i / 4), Math.floor(j / 4))
+        const h = sorte(129, i, j)
+        if (grupo > (rochas - MEIO) * 1.5 || h > 0.6) continue
+        const [x, y] = [(i + 0.5 + (h - 0.3)) * passo, (j + 0.5 + (sorte(130, i, j) - 0.5) * 0.9) * passo]
+        const d = aguaEm(campo, x, y)
+        if (d < 2.8 || d > 7 || noPorto.some((r) => pontoMaisPerto(linhaDaRua(r), x, y).d < r.largura / 2 + 6)) continue
+        por(h < 0.3 ? 'rochaDoMar0' : 'rochaDoMar1', x, y, (h - 0.3) * 3, mistura(0.8, 1.9, sorte(126, i, j)))
       }
     }
   }
@@ -263,7 +296,8 @@ export function quintais(estado) {
     for (let j = 0; j * passo < estado.altura; j += 1) {
       for (let i = 0; i * passo < estado.largura; i += 1) {
         const q = (k) => sorte(81, i, j, k, estado.semente)
-        if (q(0) < 0.22) continue
+        // Terra seca e pedra: no sul há menos roça, e a oliveira toma o lugar dela.
+        if (q(0) < (estilo ? 0.62 : 0.22)) continue
         const x = (i + 0.5 + (q(1) - 0.5) * 0.3) * passo
         const y = (j + 0.5 + (q(2) - 0.5) * 0.3) * passo
         if (naMalha(M, x, y) !== FORA) continue
@@ -304,6 +338,9 @@ export function quintais(estado) {
     const passo = 2.6
     const muros = estado.muralhas.flatMap((m) => tracosDaMuralha(estado, m))
     const torres = estado.muralhas.flatMap((m) => partesDaMuralha(estado, m).torres)
+    // A ilha que ele pediu coberta de mata, ou vazia, não segue o resto do mapa.
+    const deMata = new Map(Object.entries(estado.ilhas || {}).filter(([, i]) => i.tem === 'mata' || i.tem === 'nada').map(([id, i]) => [Number(id), i.tem]))
+    const terras = deMata.size ? terrasDoEstado(estado) : null
     for (let j = 0; j * passo < estado.altura; j += 1) {
       for (let i = 0; i * passo < estado.largura; i += 1) {
         const h = sorte(91, i, j, estado.semente)
@@ -319,6 +356,8 @@ export function quintais(estado) {
           const capao = sorte(94, Math.floor(x / 13), Math.floor(y / 13), estado.semente)
           vontade = doMuro > 3 && doMuro < 8 ? 0.6 : capao > 0.72 ? 0.5 : 0.045
         }
+        const daIlha = terras && deMata.get(terras.quem(x, y))
+        vontade = daIlha === 'mata' ? MAIOR_VONTADE : daIlha === 'nada' ? 0 : Math.min(MAIOR_VONTADE, vontade * (mata / MEIO))
         if (h > vontade) continue
         const t = h / vontade
         const raio = mistura(1, 2.5, t * t)

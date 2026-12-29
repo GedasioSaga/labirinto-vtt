@@ -11,6 +11,9 @@ import { comprimento, curto, dentroDoContorno, medirLinha, varrerContorno, varre
 import { cantosDaCasa, casasDoChao, ehEscavada, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
 import { aguaEm, beiraEm, campoDoEstado, casasPorQuadrado } from './agua.js'
 import { naRota, portoDoEstado } from './porto.js'
+import { aparencia } from './cena.js'
+import { estiloDe, tintasDoEstilo } from './branca/estiloBranco.js'
+import { ventoDoEstado } from './ilhas/moinhos.js'
 import { partesDaRua } from './ruas.js'
 import { linhaDaVia } from './hoje/vias.js'
 import { altoDosOlhos, ateOndeNoAlto, marcarOPasso, relevoConhecido } from './altas/vistaDoAlto.js'
@@ -141,7 +144,7 @@ function aguaConhecida(estado, { campo, margem: feitas }, pisado) {
       else fundo.push(y, x, x + 1)
     }
   }
-  return margem.length + fundo.length ? { cor: estado.agua.cor, ondas: estado.agua.ondas, margem: Int16Array.from(margem), fundo: Int16Array.from(fundo) } : null
+  return margem.length + fundo.length ? { ...aparencia(estado.agua), margem: Int16Array.from(margem), fundo: Int16Array.from(fundo) } : null
 }
 
 /** Um quadrado: a distância do meio dele até a margem e, colado nela, os números que vão no pacote (ver `itemDaMargem`). */
@@ -226,6 +229,11 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
     pacote.agua = agua
     pacote.obras = conhecidos(chao.obras, (o) => `${o.tipo}|${chaveDoTrecho(o)}`, (o) => doMeio(o.largura / 2 + 0.4)(o)).sort((a, b) => antes(a.linha[0], b.linha[0]) || antes(a.linha[1], b.linha[1]) || a.largura - b.largura)
   }
+  const estilo = estiloDe(estado)
+  if (estilo) pacote.estilo = tintasDoEstilo(estilo)
+  if (estado.hora) Object.assign(pacote, { hora: estado.hora, luz: estado.luz })
+  // Quanto venta só se nota num moinho: antes de ver um, o pacote não fala nele.
+  if (pacote.enfeites.some((e) => e.tipo === 'moinho')) pacote.vento = ventoDoEstado(estado)
   if (chao.alto) {
     pacote.relevo = relevoConhecido(estado, chao, ficha, lembra.pisado, enfeites, { conhecidos, ve })
     if ('noite' in estado) Object.assign(pacote, { noite: estado.noite, luz: estado.luz })

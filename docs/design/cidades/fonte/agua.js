@@ -23,7 +23,11 @@ export const CORES_DA_AGUA = [
   { id: 'recife', nome: 'Recife', tom: [92, 160, 152] },
   { id: 'frio', nome: 'Mar frio', tom: [84, 116, 138] },
   { id: 'rio', nome: 'Rio', tom: [104, 134, 112] },
+  { id: 'turquesa', nome: 'Turquesa', tom: [58, 158, 172], raso: [132, 212, 204], fundo: [48, 134, 160] },
 ]
+/** A areia e a pedra da beira: a primeira de cada lista é a de sempre, e não fica guardada. */
+export const AREIAS = [['clara', 'Clara'], ['dourada', 'Dourada'], ['rosada', 'Rosada']]
+export const ROCHAS = [['cinza', 'Cinza'], ['rosada', 'Rosada']]
 export const AGUA_PADRAO = { cor: 'mar', ondas: 0.6 }
 
 const tracos = new WeakMap()
@@ -256,7 +260,7 @@ export function rumoDoMar(campo, x, y) {
 }
 
 /** O chão deste ponto está perto demais da água para uma casa? */
-export const molhaACasa = (campo, x, y) => aguaEm(campo, x, y) > -FOLGA_DA_BEIRA[beiraEm(campo, x, y)]
+export const molhaACasa = (campo, x, y, perdao = 0) => aguaEm(campo, x, y) > perdao - FOLGA_DA_BEIRA[beiraEm(campo, x, y)]
 
 /** O ponto mais perto em que a margem está a `nivel` quadrados. */
 export function noNivel(campo, x, y, nivel, voltas = 24) {

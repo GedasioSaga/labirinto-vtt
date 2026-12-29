@@ -14,6 +14,11 @@ import { lotesNoCaminho, lotesNoContorno, noPontoDeHoje } from './hoje/gestosDeH
 import { carrosNaJanela } from './hoje/transito.js'
 import { TINTA_DA_NOITE } from './hoje/noite.js'
 import { CLASSES, linhaDaVia } from './hoje/vias.js'
+import { criarMoinhosNaTela } from './branca/moinhosNaTela.js'
+import { TINTAS_DA_HORA } from './hora.js'
+import { ilhaCabe } from './ilhas/gestosDasIlhas.js'
+import { desenharPlanta } from './ilhas/plantaNaTela.js'
+import { contornoDaIlha, terrasDoEstado } from './ilhas/terras.js'
 import { naRota } from './porto.js'
 import { FEITIOS } from './ruas.js'
 import { criarVeuDaAgua } from './veuDaAgua.js'
@@ -42,6 +47,8 @@ const ESPERA_DA_AGUA = 33
 const ESPERA_PELO_CARRO = 250
 /** Enchendo a cidade, o mapa mostra os bairros novos neste ritmo: a cada um, desenhar levava três vezes o tempo de construir. */
 const RITMO_DA_OBRA = 700
+/** A alça redonda da ilha: o raio que se vê e o que o dedo alcança, em pixels. */
+const ALCA = { raio: 15, alcance: 22 }
 
 export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, aoRiscar, aoMostrar }) {
   const ctx = canvas.getContext('2d', { alpha: false })
@@ -76,6 +83,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   const carros = criarCarrosNaTela(telinhas)
   /** De 0, dia, a 1, noite. */
   let escuro = 0
+  let tintaDoEscuro = TINTA_DA_NOITE
+  const girarMoinhos = criarMoinhosNaTela()
+  let moinhos = null
+  /** A ilha que ele arrasta pela alça: `{ id, dx, dy, cabe, soltou }`. Solta, o risco espera a cidade nova chegar. */
+  let ilhaNaMao = null
+  let margens = { estado: null, de: new Map() }
   let rotas = []
   /** De que cidade são as rotas: a mesa já pode estar em outra enquanto a cena nova não chega. */
   let rotasDeHoje = false
@@ -87,7 +100,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   medir()
   ouvirOMouse()
 
-  return { pedir, trocarCidade, trocarAgua: veu.trocar, verComo, inteira, zoom, tecla, soltarTecla, largarTraco, deslocar, meio: () => ({ x: camera.x, y: camera.y }) }
+  return { pedir, trocarCidade, trocarAgua: veu.trocar, trocarMoinhos: (novos) => { moinhos = novos }, largarIlhaSolta, verComo, inteira, zoom, tecla, soltarTecla, largarTraco, deslocar, meio: () => ({ x: camera.x, y: camera.y }) }
 
   // -------------------------------------------------------------- câmera
 
@@ -183,6 +196,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       // Vazio é que são as mesmas: na cidade cheia elas pesam, e quase nenhum gesto as muda.
       rotas = resto.rotas || rotas
       rotasDeHoje = resto.deHoje
+      moinhos = resto.moinhos
+      if (ilhaNaMao && ilhaNaMao.soltou && estado === mesa.estado) ilhaNaMao = null
       mesa.passagens = resto.passagens || {}
       const outroMapa = !naTela || naTela.largura !== largura || naTela.altura !== altura
       const primeira = !naTela
@@ -220,6 +235,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     azulejos.limpar()
     veu.trocar(null)
     rotas = []
+    moinhos = null
+    ilhaNaMao = null
     conta.limpar()
     if (quem === 'jogadora') {
       deOndeSaiu = { ...alvo }
@@ -244,7 +261,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     canvas.addEventListener('pointerdown', aoDescer)
     canvas.addEventListener('pointermove', aoMover)
     canvas.addEventListener('pointerup', aoSubir)
-    canvas.addEventListener('pointercancel', () => { arrasto = null; largarTraco() })
+    canvas.addEventListener('pointercancel', () => { largarTraco(); arrasto = null })
     canvas.addEventListener('pointerleave', () => { mouse = null; pedir() })
     canvas.addEventListener('dblclick', aoClicarDuasVezes)
     // Trocou de janela com a tecla no fundo: o `keyup` nunca chega e a ficha andaria sozinha.
@@ -272,6 +289,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (arrasto) return
     canvas.focus({ preventScroll: true })
     canvas.setPointerCapture(e.pointerId)
+    if (e.button === 0 && !espaco && naAlca(e.offsetX, e.offsetY)) {
+      arrasto = { id: e.pointerId, x: e.offsetX, y: e.offsetY, ilha: true }
+      ilhaNaMao = { id: mesa.escolhido.id, dx: 0, dy: 0, cabe: true, soltou: false }
+      arrumarCursor()
+      return
+    }
     const mover = e.button !== 0 || espaco || !riscando()
     arrasto = { id: e.pointerId, x: e.offsetX, y: e.offsetY, mover, botao: e.button, andou: false }
     if (!mover && !traco) traco = { livre: true, pontos: [noMapa(e.offsetX, e.offsetY)] }
@@ -280,6 +303,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
 
   function aoMover(e) {
     mouse = { x: e.offsetX, y: e.offsetY }
+    if (arrasto && arrasto.ilha) {
+      if (arrasto.id === e.pointerId) Object.assign(ilhaNaMao, { dx: (e.offsetX - arrasto.x) / camera.z, dy: (e.offsetY - arrasto.y) / camera.z, cabe: null })
+      pedir()
+      return
+    }
+    if (!arrasto) arrumarCursor()
     if (arrasto && arrasto.id === e.pointerId) {
       if (!arrasto.andou && comprimento(e.offsetX - arrasto.x, e.offsetY - arrasto.y) > TREMOR) {
         arrasto.andou = true
@@ -306,6 +335,10 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
 
   function aoSubir(e) {
     if (!arrasto || arrasto.id !== e.pointerId) return
+    if (arrasto.ilha) {
+      soltarIlha()
+      return
+    }
     const { mover, andou, botao } = arrasto
     arrasto = null
     arrumarCursor()
@@ -328,6 +361,44 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       if (traco) aoRiscar(traco)
     }
     pedir()
+  }
+
+  /** Onde a alça da ilha escolhida está na tela, ou `null`. */
+  function alcaDaIlha() {
+    const e = mesa.escolhido
+    if (vendo !== 'mestre' || !e || e.tipo !== 'ilha' || mesa.ferramenta !== 'mover' || outroMapaNaMesa()) return null
+    const terras = terrasDoEstado(mesa.estado)
+    const ilha = terras && terras.ilhas.get(e.id)
+    return ilha ? [(ilha.x - camera.x) * camera.z + tamanho.L / 2, (ilha.y - camera.y) * camera.z + tamanho.A / 2] : null
+  }
+  function naAlca(x, y) {
+    const alca = alcaDaIlha()
+    return alca !== null && comprimento(x - alca[0], y - alca[1]) < ALCA.alcance
+  }
+  function soltarIlha() {
+    const { id, dx, dy } = ilhaNaMao
+    arrasto = null
+    if (comprimento(dx, dy) * camera.z <= TREMOR) ilhaNaMao = null
+    else {
+      ilhaNaMao.soltou = true
+      mesa.mudar('ilha', id, { dx, dy })
+    }
+    arrumarCursor()
+    pedir()
+  }
+  /** A conta respondeu que ali ela não cabe: o risco sai. */
+  function largarIlhaSolta() {
+    if (ilhaNaMao && ilhaNaMao.soltou) ilhaNaMao = null
+  }
+  /** A margem de uma ilha para riscar por cima do mapa: varre a ilha inteira, por isso fica guardada enquanto a cidade não muda. */
+  function margemDaIlha(id) {
+    if (margens.estado !== mesa.estado) margens = { estado: mesa.estado, de: new Map() }
+    if (!margens.de.has(id)) {
+      const riscos = contornoDaIlha(mesa.estado, id)
+      if (!riscos.length) return riscos
+      margens.de.set(id, riscos)
+    }
+    return margens.de.get(id)
   }
 
   /** O pincel deixa uma mancha e o farol nasce onde ele clicou; o resto precisa de um traço. */
@@ -367,6 +438,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       if (!coisa) mesa.dizer('Não há nada para apagar aqui.')
       // Um bairro inteiro nunca some num clique solto: o botão dele fica no cartão.
       else if (coisa.tipo === 'bairro') mesa.dizer(`Clique ${mesa.estado.tema ? 'numa construção ou numa via' : 'numa casa, numa rua ou na muralha'}. Para apagar o bairro inteiro, escolha o bairro com Mover.`)
+      else if (coisa.tipo === 'ilha') mesa.dizer('Clique numa casa, numa rua ou na muralha. Para apagar a ilha inteira, escolha a ilha com Mover.')
       else mesa.apagar(coisa, { x, y })
     } else mesa.escolher(oQueHa(x, y))
   }
@@ -395,6 +467,13 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   }
 
   function largarTraco() {
+    if (ilhaNaMao && !ilhaNaMao.soltou) {
+      ilhaNaMao = null
+      arrasto = null
+      arrumarCursor()
+      pedir()
+      return true
+    }
     if (!traco) return false
     traco = null
     previa = null
@@ -437,7 +516,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   }
 
   function arrumarCursor() {
-    const mao = arrasto && arrasto.mover && arrasto.andou ? 'grabbing' : espaco ? 'grab' : null
+    const mao = arrasto && (arrasto.ilha || (arrasto.mover && arrasto.andou)) ? 'grabbing' : espaco ? 'grab' : mouse && naAlca(mouse.x, mouse.y) ? 'move' : null
     canvas.style.cursor = mao || (vendo === 'jogadora' ? 'pointer' : riscando() ? 'crosshair' : mesa.ferramenta === 'apagar' ? 'pointer' : 'grab')
   }
 
@@ -479,11 +558,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     const espera = vazia ? 0 : (rotasDeHoje ? moverOTransito : moverAAgua)(vista, agora / 1000)
     if (cairANoite(dt)) mexendo = true
     if (!vazia && escuro > 0) {
-      azulejos.anoitecer(ctx, vista, escuro, mesa.estado.luz ?? 0, mesa.estado.relevo ? TINTA_DA_CAVERNA : TINTA_DA_NOITE)
+      azulejos.anoitecer(ctx, vista, escuro, mesa.estado.luz ?? 0, tintaDoEscuro)
       carros.acender(ctx, vista, mapa, azulejos.cobrir, escuro * (mesa.estado.luz ?? 0))
     }
     if (vazia) ctx.fillRect(0, 0, canvas.width, canvas.height)
     else if (vendo === 'jogadora') jogadora.desenhar(ctx, vista, agora)
+    else if (mesa.planta) desenharPlanta(ctx, vista, mapa, mesa.planta)
     else if (!outroMapaNaMesa()) riscos(vista)
     canvas.toggleAttribute('data-pronto', prontos && !mexendo && !azulejos.ondaViva() && !mostrando && !pendente)
     if (mexendo || azulejos.ondaViva()) pedir()
@@ -500,7 +580,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     const ondas = !parado && veu.aVista(vista, canvas, tamanho.dpr)
     if (ondas) veu.desenhar(ctx, vista, tamanho.dpr, t, mapa, azulejos.cobrir)
     const barcos = desenharBarcos(ctx, vista, vendo === 'jogadora' ? jogadora.barcos(t) : rotas.map((rota) => ({ peca: rota.peca, ...naRota(rota, t) })))
-    return !parado && (ondas || barcos) ? ESPERA_DA_AGUA : 0
+    const giram = girarMoinhos(ctx, vista, moinhos, parado ? null : segundo)
+    return !parado && (ondas || barcos || giram) ? ESPERA_DA_AGUA : 0
   }
 
   function moverOTransito(vista, segundo) {
@@ -515,11 +596,16 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
 
   /** Um passo do dia para a noite, ou de volta; devolve se ainda falta. */
   function cairANoite(dt) {
-    const alvoDaNoite = mesa.estado.noite ? 1 : 0
-    if (escuro === alvoDaNoite) return false
+    const { noite, hora, relevo } = mesa.estado
+    const alvoDaNoite = noite || hora ? 1 : 0
+    const alvoDaTinta = !alvoDaNoite ? tintaDoEscuro : TINTAS_DA_HORA[hora] || (relevo ? TINTA_DA_CAVERNA : TINTA_DA_NOITE)
+    // De dia a tinta nova entra sem aparecer; já escuro, ela caminha: do fim de tarde para a noite não há salto.
+    if (escuro === 0) tintaDoEscuro = alvoDaTinta
+    if (escuro === alvoDaNoite && tintaDoEscuro.every((v, k) => v === alvoDaTinta[k])) return false
     const passo = semMovimento.matches ? 1 : dt / ANOITECE_EM
     escuro = alvoDaNoite ? Math.min(1, escuro + passo) : Math.max(0, escuro - passo)
-    return escuro !== alvoDaNoite
+    tintaDoEscuro = tintaDoEscuro.map((v, k) => (v < alvoDaTinta[k] ? Math.min(alvoDaTinta[k], v + passo * 255) : Math.max(alvoDaTinta[k], v - passo * 255)))
+    return true
   }
 
   /** A mesa já tem outra cidade e a tela ainda mostra a de antes: riscar por cima apontaria para o lugar errado. */
@@ -552,6 +638,15 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     }
     const linhasDoMuro = (m) => (mesa.estado.agua ? tracosDaMuralha(mesa.estado, m) : [m.fechada ? [...m.p, m.p[0]] : m.p])
     const contornar = (coisa, cor, grossura = 2) => {
+      if (coisa.tipo === 'ilha') {
+        ctx.beginPath()
+        for (const [a, b] of margemDaIlha(coisa.id)) {
+          ctx.moveTo((a[0] - x) * escala, (a[1] - y) * escala)
+          ctx.lineTo((b[0] - x) * escala, (b[1] - y) * escala)
+        }
+        riscar(cor, grossura)
+        return
+      }
       const lista = { casa: mesa.estado.casas, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, bairro: mesa.estado.bairros, marco: mesa.estado.marcos, elevada: mesa.estado.elevadas, rio: mesa.estado.aguas }[coisa.tipo] || []
       const v = lista.find((c) => (coisa.tipo === 'casa' ? lugarDaCasa(c).n : c.id) === coisa.id)
       if (!v) return
@@ -577,6 +672,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     }
     const sabe = sabeDaAgua()
     if (mesa.escolhido && (sabe || mesa.escolhido.tipo !== 'muralha')) contornar(mesa.escolhido, LATAO)
+    riscarIlhaNaMao(contornar, escala)
     // O tamanho do que vai sair do pincel, ou do farol, antes do clique.
     if (mouse && !traco && (eOFarol() || pincelNaMao())) {
       roda(...noMapa(mouse.x, mouse.y), eOFarol() ? TAMANHO_DO_MARCO.farol : pincelNaMao() / 2)
@@ -584,9 +680,46 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     }
     if (mouse && !arrasto && !traco && sabe && (mesa.ferramenta === 'mover' || mesa.ferramenta === 'apagar')) {
       const coisa = oQueHa(...noMapa(mouse.x, mouse.y))
-      if (coisa && coisa.tipo !== 'bairro' && coisa.tipo !== 'agua') contornar(coisa, mesa.ferramenta === 'apagar' ? BRASA : 'rgba(255, 250, 238, 0.85)', 1.5)
+      if (coisa && !['bairro', 'agua', 'ilha'].includes(coisa.tipo)) contornar(coisa, mesa.ferramenta === 'apagar' ? BRASA : 'rgba(255, 250, 238, 0.85)', 1.5)
     }
     if (traco) riscarTraco({ caminho, riscar, x, y, escala })
+  }
+
+  /** A alça no meio da ilha escolhida e, no arrasto, a margem dela no lugar para onde vai: vermelha onde não cabe. */
+  function riscarIlhaNaMao(contornar, escala) {
+    const { dpr } = tamanho
+    if (ilhaNaMao) {
+      const { id, dx, dy } = ilhaNaMao
+      ilhaNaMao.cabe ??= ilhaCabe(mesa.estado, id, { dx, dy })
+      ctx.save()
+      ctx.translate(dx * escala, dy * escala)
+      contornar({ tipo: 'ilha', id }, ilhaNaMao.cabe ? LATAO : BRASA, 2.5)
+      ctx.restore()
+    }
+    const alca = alcaDaIlha()
+    if (!alca) return
+    const { dx, dy, cabe } = ilhaNaMao || { dx: 0, dy: 0, cabe: true }
+    const [px, py] = [(alca[0] + dx * camera.z) * dpr, (alca[1] + dy * camera.z) * dpr]
+    ctx.beginPath()
+    ctx.arc(px, py, ALCA.raio * dpr, 0, Math.PI * 2)
+    ctx.fillStyle = cabe === false ? BRASA : LATAO
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(12, 10, 8, 0.8)'
+    ctx.lineWidth = 1.5 * dpr
+    ctx.stroke()
+    // As quatro setas de quem se arrasta para qualquer lado.
+    const [haste, ponta] = [8 * dpr, 3 * dpr]
+    ctx.beginPath()
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const [fx, fy] = [px + a * haste, py + b * haste]
+      ctx.moveTo(px, py)
+      ctx.lineTo(fx, fy)
+      ctx.moveTo(fx - a * ponta + b * ponta, fy - b * ponta + a * ponta)
+      ctx.lineTo(fx, fy)
+      ctx.lineTo(fx - a * ponta - b * ponta, fy - b * ponta - a * ponta)
+    }
+    ctx.lineWidth = 1.8 * dpr
+    ctx.stroke()
   }
 
   function riscarTraco({ caminho, riscar, x, y, escala }) {

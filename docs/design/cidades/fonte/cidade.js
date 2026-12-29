@@ -21,13 +21,15 @@ import { faltasDaAgua } from './conferirAgua.js'
 import { linhasDaMuralha, partesDaMuralha, tracosDaMuralha } from './muralha.js'
 import { casasDasPontes, linhaDaRua, partesDaRua } from './ruas.js'
 import { MEDIDAS_DE_HOJE } from './hoje/lotes.js'
+import { estiloDe, vesteDaCasa } from './branca/estiloBranco.js'
+import { ilhaNoPonto } from './ilhas/terras.js'
 import { andarDoContorno, andaresDoEstado, proibeCasa } from './altas/andares.js'
 import { faltasDoAlto } from './altas/conferirAlto.js'
 import { PASSEIO_DA_PORTA, cantosComAFachada, cantosDaFachada, lugaresNaRocha, portaDaEscavada } from './altas/escavadas.js'
 
 export { linhaDaRua, partesDaMuralha, tracosDaMuralha }
 
-const [N, X, Y, GIRO, MODELO, PINTURA, COR, BAIRRO, MARCAS] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+export const [N, X, Y, GIRO, MODELO, PINTURA, COR, BAIRRO, MARCAS] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 export const ABERTA = 1
 /** A casa mora dentro da rocha: de fora só se vê a fachada. */
 export const ESCAVADA = 2
@@ -120,7 +122,9 @@ const bairroDaCasa = (estado, casa) => estado.bairros.find((b) => b.id === casa[
 export function telhadoDaCasa(estado, casa) {
   const paleta = TODAS_AS_PALETAS.find((p) => p.id === (bairroDaCasa(estado, casa) || {}).paleta) || PALETAS[0]
   const [telha, cor] = paleta.tons[casa[COR]]
-  return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor }
+  const estilo = estiloDe(estado)
+  const [w, d] = tamanhoDaCasa(casa)
+  return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor, ...(estilo ? { veste: vesteDaCasa(estilo, { x: casa[X], y: casa[Y], modelo: casa[MODELO], w, d }) } : null) }
 }
 
 const naRocha = (estado, casa) => Boolean(estado.relevo) && ehEscavada(casa)
@@ -148,7 +152,7 @@ export function casaNoPonto(estado, x, y) {
 
 /** Todo telhado que ocupa lugar no mapa: as casas da cidade e as de cima das pontes. */
 export const casasDoChao = (estado) => (estado.agua ? [...estado.casas, ...casasDasPontes(estado)] : estado.casas)
-export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6 }
+export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 4.6 }
 
 /** O que está debaixo do ponto, do mais alto ao mais baixo: `{ tipo, id }` ou `null`. */
 export function noPonto(estado, x, y) {
@@ -168,6 +172,9 @@ export function noPonto(estado, x, y) {
   if (rua) return { tipo: 'rua', id: rua.id }
   if (estado.agua && aguaEm(campoDoEstado(estado), x, y) > 0) return { tipo: 'agua', id: 0 }
   const bairro = estado.bairros.find((b) => dentroDoContorno(b.contorno, x, y))
+  // No arquipélago o chão é da ilha; na costa, o bairro vem antes dela.
+  const ilha = (estado.tipo === 'arquipelago' || !bairro) && ilhaNoPonto(estado, x, y)
+  if (ilha) return { tipo: 'ilha', id: ilha, ...(bairro ? { bairro: bairro.id } : null) }
   return bairro ? { tipo: 'bairro', id: bairro.id } : null
 }
 
@@ -471,11 +478,12 @@ function encher(estado, bairro, zona = null, armazem = 0) {
     const medida = medirLinha(linhaDaRua(rua))
     const passos = Math.floor((medida.total - MODELOS[CASAS_COMUNS][0]) * 2) + 1
     const jaTem = estado.casas.filter((c) => c[BAIRRO] === bairro.id && c[MODELO] >= CASAS_COMUNS).length
-    const quantos = Math.max(medida.total < 24 ? 1 : 2, Math.round(medida.total / CAIS_POR_ARMAZEM)) - jaTem
+    const pedidos = estado.jeito?.armazens
+    const quantos = (pedidos ?? Math.max(medida.total < 24 ? 1 : 2, Math.round(medida.total / CAIS_POR_ARMAZEM))) - jaTem
     for (let k = 0; k < quantos; k += 1) {
       const q = (v) => sorte(semente, rua.chave, 7000 + k, v)
       // O primeiro perto de uma ponta do cais, o segundo perto da outra: do meio, um tomava o lugar dos dois.
-      const comeco = k < 2 ? 0 : Math.floor(q(3) * passos)
+      const comeco = k < 2 ? 0 : Math.floor((pedidos ? (k - 1) / Math.max(1, quantos - 1) : q(3)) * passos)
       const cabeEm = (g) => {
         const s = (k === 1 ? passos - 1 - g : (comeco + g) % passos) / 2
         return [1, -1].some((lado) => tentarLote(medida, rua.largura / 2, lado, s, medida.em(s), Math.min(armazem, CASAS_COMUNS + Math.floor(q(0) * 2)), q, CASAS_COMUNS))

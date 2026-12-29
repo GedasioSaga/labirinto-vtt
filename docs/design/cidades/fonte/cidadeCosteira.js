@@ -22,18 +22,22 @@ export function costeiraVazia(largura, altura, semente) {
   return porAgua(semMar(largura, altura, semente), [...costa, [largura, altura], [0, altura]], { jeito: 'contorno' }).estado
 }
 
+/** Quanto o mar entra na frente da cidade, e quanto da ponta do outro lado sobra. */
+const COSTAS = { baia: [17, 1], reta: [0, 0], cabo: [-19, 0.4], foz: [9, 0.4] }
+
 /**
  * O desenho da costa deitado, com o mar embaixo, e a conta que o vira para o lado que a semente pede. `em(u, v)`: `u` ao
  * longo da costa, `v` quadrados para o mar (negativo é terra).
  */
-export function desenhoDaCosta(semente, costa, fundo, escala = 1) {
+export function desenhoDaCosta(semente, costa, fundo, escala = 1, jeito = null) {
   const q = (k) => sorte(semente, 21, k) - 0.5
-  const [virada, espelho] = [Math.floor(sorte(semente, 22) * 4), sorte(semente, 23) < 0.5]
+  const [virada, espelho] = [jeito?.lado ?? Math.floor(sorte(semente, 22) * 4), sorte(semente, 23) < 0.5]
+  const [entra, sai] = COSTAS[jeito?.costa || 'baia']
   const meio = costa / 2 + q(1) * 14 * escala
   const linha = fundo * 0.635
   const morro = (u, onde, larga) => Math.exp(-(((u - onde) / larga) ** 2))
   /** Onde a terra acaba. */
-  const margem = (u) => linha - 17 * escala * morro(u, meio, 40 * escala) + (7 + q(2) * 5) * escala * morro(u, meio + 82 * escala, 30 * escala) + 2.4 * Math.sin(u / (13 * escala) + q(3) * 6)
+  const margem = (u) => linha - entra * escala * morro(u, meio, 40 * escala) + sai * (7 + q(2) * 5) * escala * morro(u, meio + 82 * escala, 30 * escala) + 2.4 * Math.sin(u / (13 * escala) + q(3) * 6)
   const virar = (x, y) => {
     const u = espelho ? costa - x : x
     if (virada === 0) return [u, y]
@@ -44,16 +48,24 @@ export function desenhoDaCosta(semente, costa, fundo, escala = 1) {
   return { q, meio, margem, largura: virada % 2 ? fundo : costa, altura: virada % 2 ? costa : fundo, livre: virar, em: (u, v) => virar(u, margem(u) + v) }
 }
 
-export function cidadeCosteira(semente) {
-  const { q, meio, margem, largura, altura, livre, em } = desenhoDaCosta(semente, COSTA, FUNDO)
-  let e = semMar(largura, altura, semente)
+export function cidadeCosteira(semente, jeito = null) {
+  const { q, meio, margem, largura, altura, livre, em } = desenhoDaCosta(semente, COSTA, FUNDO, 1, jeito)
+  const { costa = 'baia', beira = 'mistura', muralha = true, quebramar = true, farol: comFarol = true, pieres } = jeito || {}
+  let e = { ...semMar(largura, altura, semente), ...(jeito ? { jeito } : null) }
+  const [daCosta, daPonta] = beira === 'mistura' ? ['praia', 'falesia'] : [beira, beira]
   const gesto = (r) => { e = r.estado }
 
   // ------------------------------------------------ o mar, a ponta de pedra e as pedras soltas
-  gesto(porAgua(e, [...passos(0, COSTA, 28).map((u) => em(u, 0)), livre(COSTA, FUNDO), livre(0, FUNDO)], { jeito: 'contorno' }))
+  gesto(porAgua(e, [...passos(0, COSTA, 28).map((u) => em(u, 0)), livre(COSTA, FUNDO), livre(0, FUNDO)], { jeito: 'contorno', beira: daCosta }))
+  // O rio desce da serra entre a cidade e a vila dos pescadores, e alarga na boca.
+  if (costa === 'foz') {
+    const rio = [[84 + q(160) * 20, -FUNDO], [92 + q(161) * 16, -92], [78 + q(162) * 8, -48], [80, 6]].map(([u, v]) => em(meio + u, v))
+    gesto(porAgua(e, rio, { faz: 'agua', tamanho: 7.5, beira: daCosta }))
+    gesto(porAgua(e, [em(meio + 79, -20), em(meio + 80, 8)], { faz: 'agua', tamanho: 12, beira: daCosta }))
+  }
   const ponta = meio - 97 + q(10) * 5
   const avanca = 27 + q(11) * 8
-  gesto(porAgua(e, [[-24, -16], [-22, 2], [-16, avanca * 0.55], [-5, avanca * 0.95], [7, avanca], [15, avanca * 0.6], [18, avanca * 0.2], [21, -9]].map(([u, v], k) => em(ponta + u + q(12 + k) * 4, v + q(20 + k) * 3)), { jeito: 'contorno', faz: 'terra', beira: 'falesia' }))
+  gesto(porAgua(e, [[-24, -16], [-22, 2], [-16, avanca * 0.55], [-5, avanca * 0.95], [7, avanca], [15, avanca * 0.6], [18, avanca * 0.2], [21, -9]].map(([u, v], k) => em(ponta + u + q(12 + k) * 4, v + q(20 + k) * 3)), { jeito: 'contorno', faz: 'terra', beira: daPonta }))
   for (let k = 0; k < 3; k += 1) {
     const [x, y] = em(ponta + [12, -14, 24][k] + q(30 + k) * 5, avanca + [11, 8, 3][k] + q(33 + k) * 3)
     gesto(porAgua(e, [[x - 1.5, y], [x + 1.5, y + 1]], { faz: 'terra', tamanho: 3.4 + sorte(semente, 24, k) * 3, beira: 'falesia' }))
@@ -86,19 +98,20 @@ export function cidadeCosteira(semente) {
   gesto(porRua(e, [em(leste - 2, -18), em(meio + 80, -17), em(meio + 96, -15 + q(111) * 4), em(COSTA, -17)], { largura: 2.5, chao: 'terra-batida' }))
 
   // ------------------------------------------------ o porto
-  for (const [k, u] of [-24, 4, 25].entries()) {
-    if (k === 2 && sorte(semente, 25) < 0.3) continue
+  const noCais = pieres === undefined ? [-24, 4, 25].filter((_, k) => k < 2 || sorte(semente, 25) >= 0.3) : passos(-28, 28, Math.max(1, pieres - 1)).slice(0, pieres)
+  for (const [k, u] of noCais.entries()) {
     const onde = meio + u + q(120 + k) * 5
     gesto(porCais(e, [em(onde, -1), em(onde + q(124 + k) * 5, 24 + sorte(semente, 26, k) * 9)], { feitio: 'pier' }))
   }
-  gesto(porCais(e, [em(meio + 56, -2), em(meio + 58, 16), em(meio + 51, 36), em(meio + 33, 48 + q(130) * 4), em(meio + 13, 51 + q(131) * 4)], { feitio: 'quebramar' }))
+  if (jeito?.pierL) gesto(porCais(e, [em(meio - 46, -1), em(meio - 47, 27), em(meio - 28, 29)], { feitio: 'pier' }))
+  if (quebramar) gesto(porCais(e, [em(meio + 56, -2), em(meio + 58, 16), em(meio + 51, 36), em(meio + 33, 48 + q(130) * 4), em(meio + 13, 51 + q(131) * 4)], { feitio: 'quebramar' }))
   gesto(porCais(e, [em(meio + 97 + q(132) * 5, -5), em(meio + 98, 15)], { feitio: 'pier' }))
-  gesto(porMarco(e, 'farol', ...em(...farol)))
+  if (comFarol) gesto(porMarco(e, 'farol', ...em(...farol)))
   if (sorte(semente, 27) < 0.6) gesto(porMarco(e, 'naufragio', ...em(meio + 83 + q(133) * 6, 10)))
 
   // ------------------------------------------------ a muralha e os bairros
   const muro = [[-74, 9], [-75, -14], [-72, -44], [-60, -74], [-36, -97], [-4, -103], [28, -98], [55, -75], [68, -46], [71, -15], [69, 9]]
-  gesto(porMuralha(e, muro.map(([u, v], k) => em(meio + u + q(140 + k) * 4, v + (Math.abs(v) > 20 ? q(152 + k) * 5 : 0))), { naAgua: 'torre' }))
+  if (muralha) gesto(porMuralha(e, muro.map(([u, v], k) => em(meio + u + q(140 + k) * 4, v + (Math.abs(v) > 20 ? q(152 + k) * 5 : 0))), { naAgua: 'torre' }))
   const faixa = (u0, u1, v0, v1) => [...passos(u0, u1, 10).map((u) => em(u, v1)), ...passos(u1, u0, 10).map((u) => em(u, v0))]
   gesto(porBairro(e, faixa(oeste - 0.5, leste + 0.5, -35, 1), { semente, paleta: 'barro', escolhas: { tamanho: 0.15, aperto: 1, torto: 0.4 } }))
   const serra = [[64, -46], [52, -72], [27, -93], [-4, -98], [-34, -92], [-56, -71], [-67, -45]]
@@ -113,23 +126,25 @@ const PARTE_EM_TERRA = 0.715
 const RECUO_DO_CENTRO = 0.46
 
 /** De 1.000 a 10.000 casas na costa: a cidade redonda cortada pelo mar, com o porto no lugar do corte. */
-export function* costeiraGrande(semente, casas) {
+export function* costeiraGrande(semente, casas, jeito = null) {
   const plano = planoDaCidade(Math.round(casas / PARTE_EM_TERRA))
   const { lado, raio } = plano
   const escala = Math.sqrt(raio / 75)
-  const { q, meio, largura, altura, livre, em } = desenhoDaCosta(semente, lado, lado, escala)
-  let e = semMar(largura, altura, semente)
+  const { q, meio, largura, altura, livre, em } = desenhoDaCosta(semente, lado, lado, escala, jeito)
+  const { muralha = true, quebramar = true, farol = true, beira = 'mistura' } = jeito || {}
+  const [daCosta, daPonta] = beira === 'mistura' ? ['praia', 'falesia'] : [beira, beira]
+  let e = { ...semMar(largura, altura, semente), ...(jeito ? { jeito } : null) }
   const gesto = (r) => { e = r.estado }
-  gesto(porAgua(e, [...passos(0, lado, 40).map((u) => em(u, 0)), livre(lado, lado), livre(0, lado)], { jeito: 'contorno' }))
+  gesto(porAgua(e, [...passos(0, lado, 40).map((u) => em(u, 0)), livre(lado, lado), livre(0, lado)], { jeito: 'contorno', beira: daCosta }))
   const ponta = Math.max(26 * escala, meio - raio * 0.98)
-  gesto(porAgua(e, [[-24, -16], [-22, 2], [-15, 16], [-4, 27], [8, 27], [15, 16], [19, 4], [21, -9]].map(([u, v], k) => em(ponta + u * escala + q(12 + k) * 5, v * escala)), { jeito: 'contorno', faz: 'terra', beira: 'falesia' }))
+  gesto(porAgua(e, [[-24, -16], [-22, 2], [-15, 16], [-4, 27], [8, 27], [15, 16], [19, 4], [21, -9]].map(([u, v], k) => em(ponta + u * escala + q(12 + k) * 5, v * escala)), { jeito: 'contorno', faz: 'terra', beira: daPonta }))
   const doCais = Math.min(raio * 0.62, 34 * escala * 1.7)
   gesto(porCais(e, passos(meio - doCais, meio + doCais, 16).map((u) => em(u, 0)), { feitio: 'cais' }))
   yield { estado: e, parte: 0 }
 
   const campo = campoDoEstado(e)
   const centro = em(meio, -raio * RECUO_DO_CENTRO)
-  for (const passo of discoDeBairros(e, { plano, semente, centro, seco: (x, y, folga) => aguaEm(campo, x, y) < -3.4 - folga })) {
+  for (const passo of discoDeBairros(e, { plano, semente, centro, muralha, seco: (x, y, folga) => aguaEm(campo, x, y) < -3.4 - folga })) {
     e = passo.estado
     yield { estado: e, parte: passo.parte * 0.98 }
   }
@@ -139,7 +154,7 @@ export function* costeiraGrande(semente, casas) {
     gesto(porCais(e, [em(u, -1), em(u + q(230 + k) * 6, 24 + sorte(semente, 26, k) * 14)], { feitio: 'pier' }))
   }
   const f = escala * 1.05
-  gesto(porCais(e, [em(meio + doCais + 14, -2), em(meio + doCais + 17, 18 * f), em(meio + doCais * 0.8, 40 * f), em(meio + doCais * 0.35, 52 * f)], { feitio: 'quebramar' }))
-  gesto(porMarco(e, 'farol', ...em(ponta + 2, 15 * escala)))
+  if (quebramar) gesto(porCais(e, [em(meio + doCais + 14, -2), em(meio + doCais + 17, 18 * f), em(meio + doCais * 0.8, 40 * f), em(meio + doCais * 0.35, 52 * f)], { feitio: 'quebramar' }))
+  if (farol) gesto(porMarco(e, 'farol', ...em(ponta + 2, 15 * escala)))
   yield { estado: e, parte: 1 }
 }

@@ -13,6 +13,11 @@ import { USOS } from './hoje/lotes.js'
 import { CLASSES } from './hoje/vias.js'
 import { FEITIOS } from './ruas.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
+import { ESCOLHAS, comValor } from './escolhas/escolhas.js'
+import { aparenciaDaAgua } from './escolhas/gestosDaCidade.js'
+import { lerReceita, receitaEmTexto } from './escolhas/receita.js'
+import { planoDasIlhas } from './ilhas/planoDasIlhas.js'
+import { terrasDoEstado } from './ilhas/terras.js'
 
 const PASSOS_GUARDADOS = 80
 /** Refazer um bairro grande leva um décimo de segundo: o ensaio espera a alça dar uma trégua. */
@@ -23,7 +28,7 @@ const FOLGA_DA_OBRA = 40
 export const DA_AGUA = ['agua', 'cais']
 /** E as que só existem onde há andares. */
 export const DO_ALTO = ['terreno']
-const APAGADO = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.', farol: 'Farol apagado.', ruina: 'Ruína apagada.', naufragio: 'Naufrágio apagado.', vigia: 'Torre de vigia apagada.', menagem: 'Torre do castelo apagada.', sineira: 'Torre do sino apagada.', mina: 'Mina apagada.', fornalha: 'Fornalha apagada.', claraboia: 'Abertura do teto fechada: a luz do dia não entra mais por ali.' }
+const APAGADO = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.', farol: 'Farol apagado.', ruina: 'Ruína apagada.', naufragio: 'Naufrágio apagado.', vigia: 'Torre de vigia apagada.', menagem: 'Torre do castelo apagada.', sineira: 'Torre do sino apagada.', mina: 'Mina apagada.', fornalha: 'Fornalha apagada.', claraboia: 'Abertura do teto fechada: a luz do dia não entra mais por ali.', moinho: 'Moinho apagado.', ilha: 'Ilha apagada.' }
 
 const APAGADO_DE_HOJE = { casa: 'Construção apagada. O lote fica vazio até você encher os vazios do bairro.', muralha: 'Escudo apagado.', bairro: 'Bairro apagado. Rua que serve outro bairro fica.' }
 /** O que a próxima coisa nova vai ter, em cada cidade de hoje. */
@@ -38,8 +43,9 @@ const novoDoAlto = () => ({
   caverna: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'laje' }, rua: { ...RUA_PADRAO }, terreno: { faz: 'alargar', tamanho: 18 } },
 })
 /** O que cada cidade escolhe inteira. A moderna e a sci-fi dividem a mesma noite; o escuro da caverna é outro. */
-const GOSTOS = { deHoje: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'] }
-const gostoDoTipo = ({ deHoje, id }) => (deHoje ? 'deHoje' : id in GOSTOS ? id : null)
+const DO_MAR = ['jeito', 'estilo', 'hora', 'luz', 'agua']
+const GOSTOS = { deHoje: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo'], costeira: DO_MAR, arquipelago: DO_MAR }
+const gostoDoTipo = ({ deHoje, id }) => (deHoje ? 'deHoje' : id)
 
 export function criarMesa(estadoInicial, conta = contaNaHora()) {
   const ouvintes = new Set()
@@ -136,7 +142,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     /** O controle deslizante andando: mostra na hora, sem empilhar. */
     experimentar(tipo, id, muda) {
       mesa.pararAObra()
-      const alca = `${tipo} ${id} ${Object.keys(muda)}`
+      const alca = `${tipo} ${id} ${Object.entries(muda).map(([k, v]) => (v && typeof v === 'object' ? `${k}.${Object.keys(v)}` : k))}`
       if (ensaio && ensaio.alca !== alca) fecharEnsaio()
       ensaio ??= abrirEnsaio(alca)
       Object.assign(ensaio, { args: [tipo, id, muda], feito: null })
@@ -149,6 +155,39 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
       fecharEnsaio()
     },
     fecharEnsaio,
+    /** A planta das ilhas enquanto a alça anda, sem chamar a conta; `null` quando ela para. */
+    planta: null,
+    mostrarPlanta(muda) {
+      mesa.pararAObra()
+      const jeito = comValor(ESCOLHAS.arquipelago, mesa.estado, mesa.estado.jeito, muda) || {}
+      mesa.planta = { ...planoDasIlhas(mesa.estado.semente, jeito), jeito, ligacao: jeito.ligacao || 'algumas' }
+      avisar('planta')
+    },
+    largarPlanta() {
+      if (!mesa.planta) return
+      mesa.planta = null
+      avisar('planta')
+    },
+    /** A cidade de uma receita colada ou de uma semente escrita: vale o que está escrito, e na semente sozinha as escolhas de agora. */
+    montarReceita(texto) {
+      const r = lerReceita(texto, mesa.tipo().id)
+      if (r.erro) {
+        mesa.dizer(r.erro, 'ruim')
+        return false
+      }
+      montando(r.tipo)
+      gesto('pronta', () => [r.tipo, r.semente, r.soSemente ? gostoPara(mesa.tipo()) : r.gosto], { texto: r.soSemente ? `Cidade da semente ${r.semente}. Ctrl+Z traz a de antes.` : 'Cidade da receita. Ctrl+Z traz a de antes.' })
+      return true
+    },
+    receita: () => receitaEmTexto(mesa.estado),
+    /** Um conjunto de escolhas de uma vez, numa cidade nova. */
+    montarConjunto(tipo, gosto, texto) {
+      montando(tipo)
+      gesto('pronta', () => {
+        gostoPara(mesa.tipo())
+        return [tipo, outraSemente(), gosto]
+      }, { texto })
+    },
 
     desfazer: () => voltar(passado, futuro, 'Desfeito.'),
     refazer: () => voltar(futuro, passado, 'Refeito.'),
@@ -221,7 +260,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
    */
   function gostoPara(tipo) {
     const daqui = gostoDoTipo(mesa.tipo())
-    if (daqui) gostos[daqui] = Object.fromEntries(GOSTOS[daqui].map((qual) => [qual, mesa.estado[qual]]))
+    if (daqui) gostos[daqui] = Object.fromEntries(GOSTOS[daqui].map((qual) => [qual, qual === 'agua' ? aparenciaDaAgua(mesa.estado) : mesa.estado[qual]]))
     return gostos[gostoDoTipo(tipo)] || null
   }
 
@@ -341,8 +380,11 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     fecharEnsaio()
     mesa.pararAObra()
     naVez((livre) => conta.fazer(mesa.estado, nome, typeof args === 'function' ? args() : args, (r) => {
+      const tinhaPlanta = mesa.planta !== null
+      mesa.planta = null
       if (r.estado !== mesa.estado) assentar(r, jeito)
       else if (r.avisos.length) mesa.dizer(r.avisos.join(' '), 'ruim')
+      else if (tinhaPlanta) avisar('planta')
       livre()
     }))
   }
@@ -379,6 +421,12 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     if (!e) return
     if (e.tipo === 'agua') {
       if (!mesa.estado.agua) mesa.escolhido = null
+      return
+    }
+    if (e.tipo === 'ilha') {
+      // A ilha existe enquanto a primeira forma dela existir; o campo novo a página ainda pode não ter.
+      const terras = terrasDoEstado(mesa.estado)
+      if (terras ? !terras.ilhas.has(e.id) : !mesa.estado.agua || !mesa.estado.agua.formas.some((f) => f.id === e.id)) mesa.escolhido = null
       return
     }
     const lista = { bairro: mesa.estado.bairros, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, marco: mesa.estado.marcos || [], elevada: mesa.estado.elevadas || [], rio: mesa.estado.tema ? mesa.estado.aguas : [] }[e.tipo]
