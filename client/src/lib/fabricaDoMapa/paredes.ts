@@ -8,6 +8,7 @@
  */
 import type { MapData, Wall, FeitioDaParede, MaterialDaParede } from '../../types/map'
 import { alturaLida } from '../../regras/sombra/leitura'
+import type { PontaQueCresce } from '../encostarParede'
 import { canInteract } from '../itemTransform'
 import { lerJanelaDePerto } from '../luzViva'
 import { EDGE_PIECE_EPSILON } from './portas'
@@ -30,6 +31,21 @@ export function updateWallPoint(map: MapData, wallId: string, endpoint: 0 | 1, x
     walls: map.walls.map((w) =>
       w.id === wallId ? (endpoint === 0 ? { ...w, x1: x, y1: y } : { ...w, x2: x, y2: y }) : w,
     ),
+  }
+}
+
+/** As pontas que crescem até a vizinha (`lib/encostarParede.ts`), numa passada só pelo mapa. Sem nenhuma, o MESMO mapa. */
+export function comPontasMovidas(map: MapData, pontas: readonly PontaQueCresce[]): MapData {
+  if (pontas.length === 0) return map
+  const porParede = new Map<string, PontaQueCresce[]>()
+  for (const p of pontas) porParede.set(p.id, [...(porParede.get(p.id) ?? []), p])
+  return {
+    ...map,
+    walls: map.walls.map((w) => {
+      const dela = w.regionId === undefined ? porParede.get(w.id) : undefined
+      if (dela === undefined) return w
+      return dela.reduce<Wall>((atual, { ponta, ate }) => (ponta === 0 ? { ...atual, x1: ate.x, y1: ate.y } : { ...atual, x2: ate.x, y2: ate.y }), w)
+    }),
   }
 }
 
