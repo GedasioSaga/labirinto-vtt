@@ -172,11 +172,34 @@ function contarPatios(ligou: boolean, patios: number, antes: number): string {
   return patios === 1 ? '1 pátio apareceu.' : `${patios} pátios apareceram.`
 }
 
+/** Sem lugar para ela, quem fala é o aviso. */
+function contarAPraca(ligou: boolean, { sairam, avisos }: RespostaDaCidade): string {
+  if (!ligou) return 'A praça saiu, e as ruas voltaram a se cruzar ali.'
+  if (avisos.length > 0 && sairam === 0) return ''
+  return sairam === 0 ? 'A praça apareceu.' : `A praça apareceu: ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`
+}
+
 /** O que a rua fez com as casas. */
 function contarNaRua({ nasceram, sairam }: RespostaDaCidade): string {
   if (sairam === 0) return nasceram === 0 ? 'Feito. Nenhuma casa mudou.' : `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
   const abriram = `${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço`
   return nasceram === 0 ? `${abriram}. O resto ficou no lugar.` : `${abriram} e ${nasceram.toLocaleString('pt-BR')} ${nasceram === 1 ? 'nasceu' : 'nasceram'} na beira. O resto ficou no lugar.`
+}
+
+/** "7 torres e 2 portões": o mesmo no recado e no cartão. */
+export const torresEPortoes = ({ torres, portoes }: { readonly torres: number; readonly portoes: number }): string =>
+  `${torres === 1 ? '1 torre' : `${torres} torres`} e ${portoes === 0 ? 'nenhum portão' : portoes === 1 ? '1 portão' : `${portoes} portões`}`
+
+function contarNaMuralha({ sairam, muralha }: RespostaDaCidade, comeco: string): string {
+  const casasQueSairam = sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`
+  return muralha === undefined ? '' : `${comeco} ${torresEPortoes(muralha)}.${casasQueSairam}`
+}
+
+/** A borracha leva casas e muralhas na mesma passada. */
+function contarApagadas(nCasas: number, nMuralhas: number, sairam: number): string {
+  if (nMuralhas === 0) return sairam === 1 ? 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.' : `${casas(sairam)} apagadas. Os lotes ficam vazios até você encher os vazios do bairro.`
+  const muros = nMuralhas === 1 ? 'Muralha apagada, com os portões dela' : `${nMuralhas} muralhas apagadas, com os portões delas`
+  return nCasas === 0 ? `${muros}.` : `${muros}, e mais ${casas(nCasas)}.`
 }
 
 function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQueSairam: number): string {
@@ -186,13 +209,17 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'contornar':
     case 'encher': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
     case 'sortear': return 'Sorteio novo: as casas abertas e os lotes vazios ficaram.'
-    case 'apagarCasas': return sairam === 1 ? 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.' : `${casas(sairam)} apagadas. Os lotes ficam vazios até você encher os vazios do bairro.`
+    case 'apagarCasas': return contarApagadas(gesto.casas.length, gesto.muralhas?.length ?? 0, sairam)
     case 'apagarBairro': return abertasQueSairam === 0 ? 'Bairro apagado.' : `Bairro apagado, com ${abertasQueSairam === 1 ? 'uma casa aberta' : `${abertasQueSairam} casas abertas`}. Ctrl+Z traz tudo de volta.`
     case 'puxarRua':
     case 'ruasMudaram':
     case 'mudarRua': return contarNaRua(resposta)
     case 'apagarRua': return 'Rua apagada.'
-    case 'escolhas': return gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
+    case 'puxarMuralha':
+    case 'muralhaEmVolta': return contarNaMuralha(resposta, 'Muralha com')
+    case 'mudarMuralha': return contarNaMuralha(resposta, 'A muralha ficou com')
+    case 'apagarMuralha': return contarApagadas(0, 1, sairam)
+    case 'escolhas': return gesto.muda.praca !== undefined ? contarAPraca(gesto.muda.praca, resposta) : gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
     case 'paleta':
     case 'arredoresMudaram': return ''
   }
@@ -203,7 +230,8 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, abertasQueSairam:
   if (!resposta.igual) {
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
-    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua') escolher(null)
+    if ((gesto.tipo === 'puxarMuralha' || gesto.tipo === 'muralhaEmVolta') && resposta.muralha !== undefined) escolher({ tipo: 'muralha', id: resposta.muralha.id })
+    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha') escolher(null)
   }
   const texto = textoDoGesto(gesto, resposta, abertasQueSairam)
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.

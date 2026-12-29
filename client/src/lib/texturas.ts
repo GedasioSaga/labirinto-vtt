@@ -154,7 +154,8 @@ function lerPincelada(valor: unknown): PinceladaDeTextura | null {
   if (typeof id !== 'string' || id === '') return null
   if (tipo === 'sala') {
     const regiao = 'regiao' in valor ? valor.regiao : undefined
-    return typeof regiao === 'string' && regiao !== '' ? { id, tipo, regiao, ...pisoLido(valor) } : null
+    const sobreOChao = 'sobreOChao' in valor && valor.sobreOChao === true ? { sobreOChao: true as const } : {}
+    return typeof regiao === 'string' && regiao !== '' ? { id, tipo, regiao, ...sobreOChao, ...pisoLido(valor) } : null
   }
   if (tipo === 'esvaziar') {
     const alvo = lerAlvo('alvo' in valor ? valor.alvo : undefined)
@@ -334,9 +335,9 @@ export function semTexturaImportada(map: MapData, id: string): MapData {
   return comTexturas(comTexturasImportadas(map, importadas.filter((t) => t.id !== id)), soComTinta(passos))
 }
 
-/** Borracha (e sala) no começo da lista não tira nada de ninguém: sai. */
+/** Borracha (e sala) no começo da lista não tira nada de ninguém: sai. Fica a sala que abre as peças de Chão (`sobreOChao`), que não são destes passos. */
 function soComTinta<T extends PinceladaDeTextura>(lista: readonly T[]): T[] {
-  const primeira = lista.findIndex((item) => item.tipo === 'pincel' || item.tipo === 'balde')
+  const primeira = lista.findIndex((item) => item.tipo === 'pincel' || item.tipo === 'balde' || (item.tipo === 'sala' && item.sobreOChao === true))
   return primeira < 0 ? [] : lista.slice(primeira)
 }
 

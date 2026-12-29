@@ -92,7 +92,7 @@ export function Session(props: SessionProps) {
   } = menusNotasECaminho
 
   const fichasEInventario = usarFichasEInventario({ ...estadoEFerramentas })
-  const { map, ownTokens, vistaDeBaixo, filtroDaAltura, espelhoDaCamera, visaoNaTela, waitingTokens, ownLaserColor, fichasDeCima } = fichasEInventario
+  const { map, ownTokens, vistaDeBaixo, exploradoDeBaixo, filtroDaAltura, espelhoDaCamera, visaoNaTela, waitingTokens, ownLaserColor, fichasDeCima } = fichasEInventario
 
   const pinoAbertoEPuzzle = usarPinoAbertoEPuzzle({ ...estadoEFerramentas, ...fichasEInventario, ...props })
 
@@ -180,6 +180,7 @@ export function Session(props: SessionProps) {
             <PlayerView
               map={vistaDeBaixo.map}
               vision={vistaDeBaixo.vision}
+              explored={exploradoDeBaixo}
               concealed={vistaDeBaixo.concealed}
               trens={state.trensDeBaixo}
               ownTokens={NO_TOKENS}
@@ -203,6 +204,7 @@ export function Session(props: SessionProps) {
             fundo={state.fundo?.lugar === state.place ? state.fundo : undefined}
             vision={visaoNaTela ?? state.vision}
             explored={state.explored}
+            exploradoDeBaixo={exploradoDeBaixo}
             concealed={state.concealed}
             peek={state.peek}
             glimpses={state.glimpses}

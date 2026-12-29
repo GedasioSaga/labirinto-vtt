@@ -1,4 +1,5 @@
 /** A névoa na cena do jogador: névoa, penumbra, perigos, gatilhos e áreas ocultas (saíram do `PlayerView.tsx`, Fase 3). */
+import type { Graphics } from 'pixi.js'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { OlharDaVisao } from '../../lib/fogFilter'
 import { countExploredCells, forEachExploredNotch, forEachExploredRun } from '../../lib/exploration'
@@ -40,8 +41,11 @@ export function corposDaNevoa(scene: Scene, map: MapData, vision: RegionPoint[][
  * sala por descobrir e lugar vazio dão a mesma cor, a do fundo. SÓ o nunca visto: o que ela vê ou lembra fica igual ao de
  * sempre, ponto a ponto (embaixo do mundo está o fundo de sempre). O véu do lembrado, que passa por cima do apagado, vira
  * multiply só para não tampar o buraco: em cima do mapa a conta é a mesma.
+ *
+ * `exploradoDeBaixo` (TERRENO ALTO): o que ela lembra do piso de baixo. Abre o nunca visto, para a tela de baixo aparecer ali; não é
+ * visão, e quem escurece é a tela de baixo (`brilhoDoLembrado`).
  */
-export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[], fundoNoEscuro = false): void {
+export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[], fundoNoEscuro = false, exploradoDeBaixo?: Exploration): void {
   // O MAPA ACABA NA BORDA: a névoa cobre até ela, e o que ela vê ou lembra abre só até ela.
   const borda = bordaDoMapa(map)
   const { largura: width, altura: height } = borda
@@ -58,12 +62,13 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
 
   // As máscaras só mudam com snapshot novo, com paredes novas ou com a pedra do túnel; o slider de brilho só repinta a camada acima.
   const noTunel = scene.porCimaDoTunel.aberto
-  if (vision === scene.lastVision && explored === scene.lastExplored && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa) return
+  if (vision === scene.lastVision && explored === scene.lastExplored && exploradoDeBaixo === scene.lastExploradoDeBaixo && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa) return
   scene.porCimaDoTunel.naNevoa = noTunel
   // A troca do passo da penumbra: a foto do escuro de agora, ANTES de as máscaras mudarem.
   penumbra?.guardarAntes(map.id, map.grid)
   scene.lastVision = vision
   scene.lastExplored = explored
+  scene.lastExploradoDeBaixo = exploradoDeBaixo
   scene.lastFogCorpos = corpos
   scene.revisaoDaNevoa += 1
 
@@ -95,23 +100,9 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
       scene.knownMask.poly(faixa, true).fill({ color: 0xffffff })
       memoryRings += 1
     }
-    const cell = explored.cell
-    // colEnd exclusivo (lib/exploration.ts): largura = (colEnd - colStart) * cell.
-    // Continua valendo: é a memória de "Revelar planta" e a de perto de área
-    // proibida, que não tem contorno guardado.
-    forEachExploredRun(explored, (row, colStart, colEnd) => {
-      scene.knownMask.rect(colStart * cell, row * cell, (colEnd - colStart) * cell, cell)
-      runs += 1
-    })
-    // Sem contorno guardado (teto de vértices, área proibida, gravação antiga)
-    // os retângulos saem em escadinha longe do jogador: tapa os dentes da
-    // borda diagonal até as pontas das células vistas.
-    forEachExploredNotch(explored, (ax, ay, bx, by, cx, cy) => {
-      scene.knownMask.poly([ax, ay, bx, by, cx, cy], true)
-      runs += 1
-    })
-    if (runs > 0) scene.knownMask.fill({ color: 0xffffff })
+    runs += abrirCasas(scene.knownMask, explored)
   }
+  if (exploradoDeBaixo !== undefined) runs += abrirCasas(scene.knownMask, exploradoDeBaixo)
   scene.exploredCells = explored ? countExploredCells(explored) : 0
 
   if (polygons.length > 0) scene.fogDim.setMask({ mask: scene.visionMask, inverse: true })
@@ -122,6 +113,36 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   if (hasKnown) scene.fogUnknown.setMask({ mask: scene.knownMask, inverse: true })
   else scene.fogUnknown.mask = null
   scene.knownMask.visible = hasKnown
+}
+
+/** As casas exploradas na máscara; devolve quantas formas entraram. */
+function abrirCasas(mascara: Graphics, explorado: Exploration): number {
+  const { cell } = explorado
+  let formas = 0
+  // colEnd exclusivo (lib/exploration.ts): largura = (colEnd - colStart) * cell.
+  // Continua valendo: é a memória de "Revelar planta" e a de perto de área
+  // proibida, que não tem contorno guardado.
+  forEachExploredRun(explorado, (row, colStart, colEnd) => {
+    mascara.rect(colStart * cell, row * cell, (colEnd - colStart) * cell, cell)
+    formas += 1
+  })
+  // Sem contorno guardado (teto de vértices, área proibida, gravação antiga)
+  // os retângulos saem em escadinha longe do jogador: tapa os dentes da
+  // borda diagonal até as pontas das células vistas.
+  forEachExploredNotch(explorado, (ax, ay, bx, by, cx, cy) => {
+    mascara.poly([ax, ay, bx, by, cx, cy], true)
+    formas += 1
+  })
+  if (formas > 0) mascara.fill({ color: 0xffffff })
+  return formas
+}
+
+/**
+ * O BRILHO DO LEMBRADO desta tela. TERRENO ALTO: o piso de baixo lembrado escurece uma vez só. Com a penumbra, na tela de baixo (na
+ * de cima ela só multiplica o que está desenhado nela, e ali não há nada); no modo leve, quem escurece é o véu da tela de cima.
+ */
+export function brilhoDoLembrado(scene: Pick<Scene, 'penumbra'>, ajuste: number, eAVistaDeBaixo: boolean): number {
+  return eAVistaDeBaixo && scene.penumbra === null ? 1 : ajuste
 }
 
 /**

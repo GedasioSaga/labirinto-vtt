@@ -10,7 +10,7 @@ import type { PecaDoQuintal } from './blocoDoQuintal'
 import { BARRADO, CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, curto, dentroDoContorno, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { cantosDaCasa } from './modelos'
 import { copaDoTamanho, moitaDaSorte } from './copas'
-import { NADA_BARRADO, riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
+import { NADA_BARRADO, barradoDoQuintal, linhaDaMuralha, riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
 
 /** Até onde o campo vai, a partir da beira do bairro, em casas. */
 export const LARGURA_DO_CAMPO = 26
@@ -27,6 +27,9 @@ const PASSO_DAS_COPAS = 2.6
 const LADO_DO_CAPAO = 13
 /** A linha de árvores, em casas a partir da beira do bairro. */
 const LINHA_DE_ARVORES: readonly [perto: number, longe: number] = [3, 6]
+/** A mesma linha em volta de uma muralha, a partir do meio do muro, e até onde o muro manda nela. */
+const LINHA_DO_MURO: readonly [perto: number, longe: number] = [3, 8]
+const PERTO_DO_MURO = 14
 const VOLTA = Math.PI * 2
 
 export const temCampo = (bairro: BairroDoMapa): boolean => bairro.escolhas.campo === true
@@ -68,7 +71,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   const M = novaMalha(caixa)
   M.m.fill(LIVRE)
   for (const b of cena.bairros) varrerContorno(M, b.contorno, (q) => { M.m[q] = FORA })
-  for (const barrado of [cena.barrado, terreno.barrado]) riscarOBarrado(M, barrado, { ...com[0], contorno: cantosDaCaixa(caixa) }, false)
+  for (const barrado of [barradoDoQuintal(cena), terreno.barrado]) riscarOBarrado(M, barrado, { ...com[0], contorno: cantosDaCaixa(caixa) }, false)
   for (const r of cena.ruas) if (r.linha.length > 1) varrerLinha(M, r.linha, r.largura / 2 + 0.6, riscar(M, RUA))
   for (const c of cena.casas) varrerContorno(M, cantosDaCasa(c, 1), riscar(M, CASA))
 
@@ -83,6 +86,17 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
       if (p.d <= LARGURA_DO_CAMPO && (melhor === null || p.d < melhor.d)) melhor = p
     }
     return melhor
+  }
+  const muros = (cena.muralhas ?? []).map((m) => ({ linha: linhaDaMuralha(m), caixa: caixaDosPontos(m.p, PERTO_DO_MURO) }))
+  /** A distância ao muro mais perto; `null` = nenhum por perto. */
+  const doMuro = (x: number, y: number): number | null => {
+    const d = muros.reduce((menor, { linha, caixa: c }) => (x < c[0] || y < c[1] || x > c[2] || y > c[3] ? menor : Math.min(menor, pontoMaisPerto(linha, x, y).d)), Infinity)
+    return d <= PERTO_DO_MURO ? d : null
+  }
+  const naLinhaDeArvores = (x: number, y: number, daBeira: number): boolean => {
+    const muro = doMuro(x, y)
+    const [d, [perto, longe]] = muro === null ? [daBeira, LINHA_DE_ARVORES] : [muro, LINHA_DO_MURO]
+    return d > perto && d < longe
   }
   const dentro = (x: number, y: number): boolean => x > caixa[0] && y > caixa[1] && x < caixa[2] && y < caixa[3] && naMalha(M, x, y) === LIVRE
   const cabeRetangulo = (x: number, y: number, giro: number, w: number, d: number): boolean => {
@@ -155,7 +169,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         const beira = naBeira(x, y)
         if (beira === null) continue
         const capao = sorte(94, Math.floor(x / LADO_DO_CAPAO), Math.floor(y / LADO_DO_CAPAO)) > 0.72
-        const vontade = beira.d > LINHA_DE_ARVORES[0] && beira.d < LINHA_DE_ARVORES[1] ? 0.6 : capao ? 0.5 : 0.045
+        const vontade = naLinhaDeArvores(x, y, beira.d) ? 0.6 : capao ? 0.5 : 0.045
         if (h > vontade) continue
         const t = h / vontade
         const raio = mistura(1, 2.5, t * t)

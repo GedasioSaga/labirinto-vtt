@@ -8,11 +8,12 @@
  * A memória (o que ela já viu) fica no mestre e nunca vai no pacote.
  */
 import { comprimento, curto, dentroDoContorno, medirLinha, varrerContorno, varrerLinha } from './contas.js'
-import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
+import { cantosDaCasa, casasDoChao, ehEscavada, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
 import { aguaEm, beiraEm, campoDoEstado, casasPorQuadrado } from './agua.js'
 import { naRota, portoDoEstado } from './porto.js'
 import { partesDaRua } from './ruas.js'
 import { linhaDaVia } from './hoje/vias.js'
+import { altoDosOlhos, ateOndeNoAlto, marcarOPasso, relevoConhecido } from './altas/vistaDoAlto.js'
 import { MAR, NADA, PAREDE, carrosQueElaVe, chaoDaRua, vistaDeHoje } from './hoje/vistaDeHoje.js'
 
 export const ALCANCE_DOS_OLHOS = 24
@@ -45,7 +46,9 @@ function chaoDoEstado(estado) {
     for (let j = 0, q = 0; j < M.A; j += 1) for (let i = 0; i < M.L; i += 1, q += 1) if (aguaEm(campo, (i + 0.5) / 2, (j + 0.5) / 2) > DA_PE) M.m[q] = MAR
     for (const o of partes.flatMap((p) => p.obras)) varrerLinha(M, o.linha, o.largura / 2 + 0.2, (q) => { M.m[q] = NADA })
   }
-  const casas = casasDoChao(estado)
+  if (estado.relevo) marcarOPasso(estado, M, partes)
+  // A casa escavada mora dentro da rocha: dela só se vê a fachada, que vai com o relevo.
+  const casas = estado.relevo ? casasDoChao(estado).filter((c) => !ehEscavada(c)) : casasDoChao(estado)
   casas.forEach((c, i) => varrerContorno(M, cantosDaCasa(c), (q) => { M.m[q] = i + 1 }))
   const muros = []
   for (const m of estado.muralhas) {
@@ -69,6 +72,7 @@ function chaoDoEstado(estado) {
     return { tipo: o.tipo, linha, largura: o.largura, pontas: linha[0][0] === curto(a[0]) && linha[0][1] === curto(a[1]) ? pontas : pontas.reverse() }
   })))
   const chao = { M, muros, ruas, obras, casas, campo, margem: new Map() }
+  if (estado.relevo) chao.alto = altoDosOlhos(estado, casas, M, partes)
   chaos.set(estado, chao)
   return chao
 }
@@ -83,23 +87,29 @@ const naCasaDaMalha = (M, x, y) => {
   return i < 0 || j < 0 || i >= M.L || j >= M.A ? PAREDE : M.m[j * M.L + i]
 }
 
+/** Até onde vai um raio no chão plano; a casa que o segura entra em `casas`. */
+function ateOndeNoPlano({ M }, ficha, dx, dy, alcance, casas) {
+  let t = 0
+  while (t < alcance) {
+    t += PASSO_DO_RAIO
+    const v = naCasaDaMalha(M, ficha.x + dx * t, ficha.y + dy * t)
+    if (v === NADA || v === MAR) continue
+    if (v > 0) casas.add(v - 1)
+    break
+  }
+  return t
+}
+
 /** Os olhos: até onde cada raio vai, quais casas ele toca e uma pergunta `ve(x, y, folga)`. */
 function olhar(estado, ficha, alcance) {
-  const { M } = chaoDoEstado(estado)
+  const chao = chaoDoEstado(estado)
+  const ateOnde = chao.alto ? ateOndeNoAlto : ateOndeNoPlano
   const longe = new Float32Array(RAIOS)
   const casas = new Set()
   const vista = []
   for (let k = 0; k < RAIOS; k += 1) {
     const [dx, dy] = [Math.cos((k / RAIOS) * VOLTA), Math.sin((k / RAIOS) * VOLTA)]
-    let t = 0
-    while (t < alcance) {
-      t += PASSO_DO_RAIO
-      const v = naCasaDaMalha(M, ficha.x + dx * t, ficha.y + dy * t)
-      if (v === NADA || v === MAR) continue
-      if (v > 0) casas.add(v - 1)
-      break
-    }
-    longe[k] = Math.min(t, alcance)
+    longe[k] = Math.min(ateOnde(chao, ficha, dx, dy, alcance, casas), alcance)
     vista.push([curto(ficha.x + dx * longe[k]), curto(ficha.y + dy * longe[k])])
   }
   const ve = (x, y, folga) => {
@@ -215,6 +225,10 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   if (agua) {
     pacote.agua = agua
     pacote.obras = conhecidos(chao.obras, (o) => `${o.tipo}|${chaveDoTrecho(o)}`, (o) => doMeio(o.largura / 2 + 0.4)(o)).sort((a, b) => antes(a.linha[0], b.linha[0]) || antes(a.linha[1], b.linha[1]) || a.largura - b.largura)
+  }
+  if (chao.alto) {
+    pacote.relevo = relevoConhecido(estado, chao, ficha, lembra.pisado, enfeites, { conhecidos, ve })
+    if ('noite' in estado) Object.assign(pacote, { noite: estado.noite, luz: estado.luz })
   }
   return { pacote, memoria: lembra }
 }

@@ -185,7 +185,9 @@ export function faseDosComodos(ctx: {
    * de prédio de teto dentro dele (`roofsInsideComodo`) e fora de Sala sem
    * teto dentro dele (`roomsInsideComodo`).
    */
+  // TERRENO ALTO: olhado de cima, o cômodo não se abre inteiro. Vale ponto a ponto: o resto dele pode estar embaixo do chão de quem olha.
   const inKnownComodo = (p: RegionPoint): boolean =>
+    !olhoDeCima &&
     !inUnseenComodo(p) && knownComodos.some((room) => inRoomStrictly(room, p) && !inNestedRoomOfComodo(room, p))
   /**
    * MEMÓRIA SEM SPOILER x CÔMODO LEMBRADO: ver dentro do cômodo AGORA
@@ -193,7 +195,7 @@ export function faseDosComodos(ctx: {
    * planta (`recallItems`, "visto agora"). Só lembrado (`seenRooms`), o cômodo
    * mostra a versão que ele viu, não o que o mestre mudou lá longe dele.
    */
-  const comodosSeenNow = knownComodos.filter(seesIntoNow)
+  const comodosSeenNow = olhoDeCima ? [] : knownComodos.filter(seesIntoNow)
   const inComodoSeenNow = (p: RegionPoint): boolean =>
     comodosSeenNow.length > 0 &&
     !inUnseenComodo(p) &&

@@ -18,6 +18,7 @@ import { relevoLigado } from '../lib/relevo'
 import { nomesDosLugaresLigados } from '../lib/nomesDosLugares'
 import { nuvensLigadas } from '../lib/nuvens'
 import { alcasAparecem } from './drawEditHandles'
+import { assinaturaDasSalasNoTerreno } from './entradasDaPintura'
 
 /**
  * Camadas vetoriais do mapa no editor, NA ORDEM de pintura do PixiCanvas.
@@ -182,7 +183,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // O tamanho entra nos dois modos: o chão é recortado na borda do mapa (`mapFloorClip`).
       return rasterMode
         ? ['raster', map.floor, map.lines, map.markers, map.floorStyle, hidden, map.width, map.height, map.grid]
-        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas, map.width, map.height, map.grid]
+        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas, map.width, map.height, map.grid, assinaturaDasSalasNoTerreno(map)]
     case 'gridMask':
       // Lê os polígonos do chão, que o `floorStyle` também molda (amostragem). Da opacidade de Salas e de Chão, só
       // se é 0%: entre 1% e 100% a silhueta é a mesma, e arrastar o slider não a refaz.

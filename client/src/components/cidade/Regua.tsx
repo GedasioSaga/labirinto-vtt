@@ -8,15 +8,18 @@ const PAUSA_DO_TECLADO_MS = 800
 interface ReguaDaEscolha {
   readonly id: string
   readonly rotulo: string
-  readonly menos: string
-  readonly mais: string
   readonly valor: number
   readonly aoMudar: (valor: number, juntar: string) => void
 }
 
+/** A que vai de um jeito a outro (0 a 1) diz os dois nas pontas; a que mede diz o número em cima. */
+type PontasOuMedida =
+  | { readonly menos: string; readonly mais: string }
+  | { readonly limites: readonly [minimo: number, maximo: number]; readonly passo: number; readonly dizer: (valor: number) => string }
+
 let arrastos = 0
 
-export function Regua({ id, rotulo, menos, mais, valor, aoMudar }: ReguaDaEscolha) {
+export function Regua({ id, rotulo, valor, aoMudar, ...escala }: ReguaDaEscolha & PontasOuMedida) {
   /** O valor da mão, enquanto o bairro refeito não chega. */
   const [daMao, setDaMao] = useState<number | null>(null)
   const segurando = useRef(false)
@@ -52,18 +55,26 @@ export function Regua({ id, rotulo, menos, mais, valor, aoMudar }: ReguaDaEscolh
   }
 
   const mostra = daMao ?? valor
+  const mede = 'dizer' in escala
+  const [minimo, maximo] = mede ? escala.limites : [0, 1]
   return (
     <div className="lb-field">
+      {mede && (
+        <label className="lb-label lb-cidade-titulo" htmlFor={id}>
+          {rotulo}
+          <output>{escala.dizer(mostra)}</output>
+        </label>
+      )}
       <input
         id={id}
         className="lb-range"
         type="range"
         aria-label={rotulo}
-        min={0}
-        max={1}
-        step={0.05}
+        min={minimo}
+        max={maximo}
+        step={mede ? escala.passo : 0.05}
         value={mostra}
-        aria-valuetext={`${Math.round(mostra * 100)}% ${mais.toLowerCase()}`}
+        aria-valuetext={mede ? escala.dizer(mostra) : `${Math.round(mostra * 100)}% ${escala.mais.toLowerCase()}`}
         onPointerDown={() => {
           segurando.current = true
           arrastos += 1
@@ -72,10 +83,12 @@ export function Regua({ id, rotulo, menos, mais, valor, aoMudar }: ReguaDaEscolh
         onPointerCancel={soltar}
         onChange={(evento) => mudar(evento.target.valueAsNumber)}
       />
-      <div className="lb-cidade-pontas" aria-hidden="true">
-        <span>{menos}</span>
-        <span>{mais}</span>
-      </div>
+      {!mede && (
+        <div className="lb-cidade-pontas" aria-hidden="true">
+          <span>{escala.menos}</span>
+          <span>{escala.mais}</span>
+        </div>
+      )}
     </div>
   )
 }

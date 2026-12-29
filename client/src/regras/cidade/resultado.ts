@@ -17,6 +17,8 @@ export interface ResultadoDoGesto {
   readonly avisos: readonly string[]
   /** O bairro que o gesto criou ou mexeu. */
   readonly bairro?: number
+  /** A muralha que o gesto criou ou mexeu. */
+  readonly muralha?: number
   /** Até onde o gesto pode ter mudado alguma coisa, em casas da grade. Ausente = a cidade toda. */
   readonly mexida?: Caixa
 }

@@ -1,6 +1,6 @@
 /**
- * O BAIRRO no editor (P30, P31), com os quatro modos do cartão: Mover escolhe no clique e anda no arrasto; Bairro e Rua
- * traçam, à mão ou quina por quina; Apagar tira a casa ou a rua do clique. A conta corre fora da página
+ * O BAIRRO no editor (P30, P31, P32), com os cinco modos do cartão: Mover escolhe no clique e anda no arrasto; Bairro, Rua e
+ * Muralha traçam, à mão ou quina por quina; Apagar tira a casa, a rua ou a muralha do clique. A conta corre fora da página
  * (`stores/cidade/fazerACidade.ts`): o traço fica na tela até as casas chegarem.
  *
  * Na SELECIONAR (P45) a casa também se pega: o telhado está por cima do chão, e o clique nele levava a grama.
@@ -17,8 +17,10 @@ import { alternarTelhado, aquecerCasa } from '../stores/cidade/abrirCasa'
 import { fazerNaCidade, outraSemente } from '../stores/cidade/fazerACidade'
 import { TECLA_DO_MODO, useFerramentaDoBairro, type EscolhidoNaCidade, type ModoDoBairro } from '../stores/ferramentaDoBairro'
 import { useMapStore } from '../stores/mapStore'
+import type { GestoPedido } from '../regras/cidade/gestos'
 import type { RegionPoint } from '../types/map'
-import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, noPonto, telhadoNoPonto } from './bairro/noPonto'
+import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, muralhaNoPonto, noPonto, telhadoNoPonto } from './bairro/noPonto'
+import { criarPontosDaMuralha } from './bairro/pontosDaMuralha'
 import { riscarEscolhido, riscarSobOMouse, riscarTraco, type TracoNaTela } from './bairro/riscos'
 
 export { criarPassadaNasCasas } from './bairro/passadaNasCasas'
@@ -26,9 +28,9 @@ export { criarPassadaNasCasas } from './bairro/passadaNasCasas'
 /** Quanto a mão pode tremer e ainda ser um clique, em px da tela. */
 const TREMOR_PX = 4
 const PASSO_DA_MAO = 0.4
-/** O clique perto da primeira quina fecha o contorno do bairro, em px da tela. */
+/** O clique perto da primeira quina fecha o contorno do bairro e a volta da muralha, em px da tela. */
 const FECHA_ATE_PX = 12
-const MODOS: readonly ModoDoBairro[] = ['mover', 'bairro', 'rua', 'apagar']
+const MODOS: readonly ModoDoBairro[] = ['mover', 'bairro', 'rua', 'muralha', 'apagar']
 const AVISO_DO_TERREO = 'O bairro fica no térreo. Volte para o térreo e mexa nele lá.'
 
 export interface GestoDoBairroNoEditor {
@@ -49,9 +51,9 @@ export interface GestoDoBairroNoEditor {
   tirarUltimaQuina: () => void
   cancelar: () => void
   redesenhar: () => void
-  /** Há um telhado neste ponto para a Selecionar pegar? A ficha por cima dele ganha. */
+  /** Há um telhado ou uma muralha neste ponto para a Selecionar pegar? A ficha por cima ganha. */
   telhadoNaSeta: (p: RegionPoint) => boolean
-  /** O clique da Selecionar num telhado pega a casa, e só ela: o bairro sai do botão do cartão, para o Delete nunca levar 300 casas por um clique a mais. */
+  /** O clique da Selecionar no vão da muralha pega o portão, que é uma porta como as outras. Num telhado pega a casa, e só ela: o bairro sai do botão do cartão, para o Delete nunca levar 300 casas por um clique a mais. */
   escolherNaSeta: (p: RegionPoint) => void
   /** `true` = havia uma casa, uma rua ou um bairro escolhido, e ele saiu. */
   apagarEscolhido: () => boolean
@@ -73,11 +75,13 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   /** O que o clique pegaria agora. */
   let sobOMouse: EscolhidoNaCidade | null = null
 
+  const pontosDaMuralha = criarPontosDaMuralha(() => redesenhar())
+
   /** Havia algo da cidade riscado com a Selecionar na mão. */
   let riscadoNaSeta = false
 
   /**
-   * 1, 2, 3 e 5 trocam o modo do cartão. É a régua das teclas de som (fora de campo de texto, sem modificador nem diálogo), e
+   * De 1 a 5 trocam o modo do cartão. É a régua das teclas de som (fora de campo de texto, sem modificador nem diálogo), e
    * quem ouve aqui ouve antes dela: com a Bairro na mão o número é da cidade.
    */
   function aoTeclar(evento: KeyboardEvent): void {
@@ -97,13 +101,13 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
 
   const naMao = (): boolean => useMapStore.getState().activeTool === 'bairro'
   const naSeta = (): boolean => useMapStore.getState().activeTool === 'select'
-  const oQueTraca = (): 'bairro' | 'rua' | null => {
+  const oQueTraca = (): TracoNaTela['tipo'] | null => {
     const { modo } = useFerramentaDoBairro.getState()
-    return modo === 'bairro' || modo === 'rua' ? modo : null
+    return modo === 'mover' || modo === 'apagar' ? null : modo
   }
   const pxDaTela = (): number => 1 / useMapStore.getState().camera.scale
 
-  const fechaNoComeco = (p: RegionPoint): boolean => oQueTraca() === 'bairro' && quinas.length > 2 && distancia(p, quinas[0]) < FECHA_ATE_PX * pxDaTela()
+  const fechaNoComeco = (p: RegionPoint): boolean => oQueTraca() !== 'rua' && quinas.length > 2 && distancia(p, quinas[0]) < FECHA_ATE_PX * pxDaTela()
 
   function tracoDeAgora(): TracoNaTela | null {
     const tipo = oQueTraca()
@@ -132,16 +136,17 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     if (!naMao()) return
     rascunho.clear()
     const { map, pisoAtivo } = useMapStore.getState()
-    const { escolhido, ruaNova, modo } = useFerramentaDoBairro.getState()
+    const { escolhido, ruaNova, muralhaNova, modo } = useFerramentaDoBairro.getState()
     const pena = { g: rascunho, z: pxDaTela() }
     const traco = tracoDeAgora()
     if (traco !== null) {
-      riscarTraco(pena, map, traco, ruaNova)
+      riscarTraco(pena, map, traco, ruaNova, muralhaNova)
       return
     }
     if (pisoAtivo !== 0) return
     if (escolhido !== null) riscarEscolhido(pena, map, escolhido)
     if (sobOMouse !== null && !mesmaCoisa(sobOMouse, modo === 'mover' ? escolhido : null)) riscarSobOMouse(pena, map, sobOMouse, modo === 'apagar')
+    pontosDaMuralha.riscar(pena, map)
   }
 
   /** O cartão diz como terminar enquanto o mestre põe quina por quina. */
@@ -150,10 +155,18 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     if (riscando !== quinas.length > 0) setRiscando(quinas.length > 0)
   }
 
-  function entregar(tipo: 'bairro' | 'rua', pontos: readonly RegionPoint[], livre: boolean): void {
+  function gestoDoTraco(tipo: TracoNaTela['tipo'], traco: readonly Ponto[]): GestoPedido {
+    const { escolhas, paleta, ruaNova, muralhaNova } = useFerramentaDoBairro.getState()
+    switch (tipo) {
+      case 'bairro': return { tipo: 'contornar', contorno: traco, semente: outraSemente(), escolhas, paleta }
+      case 'rua': return { tipo: 'puxarRua', id: crypto.randomUUID(), traco, ...ruaNova }
+      case 'muralha': return { tipo: 'puxarMuralha', traco, medidas: muralhaNova }
+    }
+  }
+
+  function entregar(tipo: TracoNaTela['tipo'], pontos: readonly RegionPoint[], livre: boolean): void {
     const { map } = useMapStore.getState()
     const g = gradeDaCidade(map)
-    const { escolhas, paleta, ruaNova } = useFerramentaDoBairro.getState()
     const traco = pontos.map((p): Ponto => [p.x / g, p.y / g])
     const [x, y] = traco[traco.length - 1]
     const este: TracoNaTela = { tipo, pontos, livre, fecha: false }
@@ -163,7 +176,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       esperando = null
       redesenhar()
     }
-    fazerNaCidade(tipo === 'bairro' ? { tipo: 'contornar', contorno: traco, semente: outraSemente(), escolhas, paleta } : { tipo: 'puxarRua', id: crypto.randomUUID(), traco, ...ruaNova }, { onda: { x, y }, aoAcabar })
+    fazerNaCidade(gestoDoTraco(tipo, traco), { onda: { x, y }, aoAcabar })
     redesenhar()
   }
 
@@ -185,6 +198,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     quinas = []
     cursor = null
     sobOMouse = null
+    pontosDaMuralha.largar()
     dizerQueRisca()
   }
 
@@ -192,12 +206,23 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     const como = onda === undefined ? {} : { onda }
     if (coisa.tipo === 'casa') fazerNaCidade({ tipo: 'apagarCasas', casas: [coisa.n] }, como)
     else if (coisa.tipo === 'rua') fazerNaCidade({ tipo: 'apagarRua', id: coisa.id }, como)
+    else if (coisa.tipo === 'muralha') fazerNaCidade({ tipo: 'apagarMuralha', id: coisa.id }, como)
     else fazerNaCidade({ tipo: 'apagarBairro', bairro: coisa.id }, como)
   }
 
   const telhadoNaSeta = (p: RegionPoint): boolean => {
     const { map, pisoAtivo } = useMapStore.getState()
-    return pisoAtivo === 0 && map.cidade !== undefined && telhadoNoPonto(map, p) !== null && !fichaNoPonto(map, p)
+    return pisoAtivo === 0 && map.cidade !== undefined && (telhadoNoPonto(map, p) !== null || muralhaNoPonto(map, p) !== null) && !fichaNoPonto(map, p)
+  }
+
+  /** O que a Selecionar pega da cidade aqui: a casa ou a muralha. No vão do portão, a porta dele. */
+  function naSetaNoPonto(p: RegionPoint): { readonly coisa: EscolhidoNaCidade | null; readonly portao: string | null } {
+    const { map } = useMapStore.getState()
+    const casa = telhadoNoPonto(map, p)
+    if (casa !== null) return { coisa: { tipo: 'casa', n: casa[N] }, portao: null }
+    const muralha = muralhaNoPonto(map, p)
+    if (muralha === null) return { coisa: null, portao: null }
+    return muralha.portao === null ? { coisa: { tipo: 'muralha', id: muralha.id }, portao: null } : { coisa: null, portao: muralha.portao }
   }
 
   /** A escolha da cidade é exclusiva, como a do pino e a do papel: pegar outra coisa, ou outra ferramenta, solta a casa. */
@@ -224,7 +249,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     if (impedido()) return
     if (coisa === null) dizer('Não há nada para apagar aqui.')
     // Um bairro inteiro nunca some num clique solto: o botão dele fica no cartão.
-    else if (coisa.tipo === 'bairro') dizer('Clique numa casa ou numa rua. Para apagar o bairro inteiro, escolha o bairro com Mover.')
+    else if (coisa.tipo === 'bairro') dizer('Clique numa casa, numa rua ou na muralha. Para apagar o bairro inteiro, escolha o bairro com Mover.')
     else {
       sobOMouse = null
       const g = gradeDaCidade(map)
@@ -237,11 +262,14 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     const { escolhido, escolher } = useFerramentaDoBairro.getState()
     const { map } = useMapStore.getState()
     if (escolhido === null) return
-    const existe = escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
+    const existe = escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
     if (!existe) escolher(null)
   }
 
-  const minimoDoTracado = (): { readonly minimo: number; readonly oQue: string } => (oQueTraca() === 'rua' ? { minimo: 2, oQue: 'A rua' } : { minimo: 3, oQue: 'O bairro' })
+  const minimoDoTracado = (): { readonly minimo: number; readonly oQue: string } => {
+    const tipo = oQueTraca()
+    return tipo === 'bairro' ? { minimo: 3, oQue: 'O bairro' } : { minimo: 2, oQue: tipo === 'muralha' ? 'A muralha' : 'A rua' }
+  }
 
   function terminar(): void {
     const pontos = quinas
@@ -277,10 +305,14 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       if (oQueTraca() !== null) {
         if (quinas.length === 0 && impedido()) return
         esperando = null
+      } else if (pontosDaMuralha.pegar(p, pxDaTela())) {
+        if (impedido()) pontosDaMuralha.largar()
+        return
       }
       mao = { pontos: [{ x: p.x, y: p.y }], arrastou: false }
     },
     mover(p) {
+      if (pontosDaMuralha.puxando()) pontosDaMuralha.levar(p)
       if (mao === null) return false
       const andou = distancia(p, mao.pontos[mao.pontos.length - 1])
       if (oQueTraca() === null) {
@@ -300,6 +332,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       return false
     },
     soltar(p) {
+      pontosDaMuralha.soltar()
       const solto = mao
       mao = null
       if (solto === null) return
@@ -314,6 +347,8 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
         return
       }
       if (fechaNoComeco(em)) {
+        // O contorno do bairro é sempre fechado; a muralha só dá a volta se a linha voltar ao começo.
+        if (tipo === 'muralha') quinas = [...quinas, quinas[0]]
         terminar()
         return
       }
@@ -332,8 +367,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
         return
       }
       const { map, pisoAtivo } = useMapStore.getState()
-      const casa = naSeta() && telhadoNaSeta(p) ? telhadoNoPonto(map, p) : null
-      const agora: EscolhidoNaCidade | null = casa !== null ? { tipo: 'casa', n: casa[N] } : naMao() && oQueTraca() === null && pisoAtivo === 0 ? noPonto(map, p) : null
+      const agora: EscolhidoNaCidade | null = naSeta() ? (telhadoNaSeta(p) ? naSetaNoPonto(p).coisa : null) : naMao() && oQueTraca() === null && pisoAtivo === 0 ? noPonto(map, p) : null
       if (mesmaCoisa(agora, sobOMouse)) return
       sobOMouse = agora
       redesenhar()
@@ -363,10 +397,10 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     redesenhar,
     telhadoNaSeta,
     escolherNaSeta(p) {
-      const casa = telhadoNoPonto(useMapStore.getState().map, p)
-      if (casa === null) return
-      useFerramentaDoBairro.getState().escolher({ tipo: 'casa', n: casa[N] })
-      aquecerCasa(casa[N])
+      const { coisa, portao } = naSetaNoPonto(p)
+      if (portao !== null) useMapStore.getState().setSelection([{ kind: 'wall', id: portao }])
+      if (portao !== null || coisa !== null) useFerramentaDoBairro.getState().escolher(coisa)
+      if (coisa?.tipo === 'casa') aquecerCasa(coisa.n)
     },
     apagarEscolhido() {
       const { escolhido } = useFerramentaDoBairro.getState()

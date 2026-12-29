@@ -5,14 +5,20 @@
  */
 import { type BordaDoMapa, type Caixa, anelNaBorda, dentroDaBorda, ladoDaCaixa, trechoNaBorda, tracoNaBorda } from '../../regras/bordaDoMapa'
 import type { Desafio, Drawing, FloorPiece, MapData, MapLine, OutroLugarDoDesafio, PinceladaDeTextura, Prop, Region, RegionPoint, Stair, Wall } from '../../types/map'
+import { flattenCurve } from '../dashPattern'
 import { pieceBounds } from '../floorSdf'
 import { rotationTrig } from '../roomRotation'
 import { stairMidpoint } from '../stairCurve'
 import { wallMidpoint } from './amostras'
 import { idOpaco } from './idOpaco'
 
-/** Lados do polígono em que vira o círculo que a borda corta: redondo a olho nu. */
-const LADOS_DO_CIRCULO = 48
+/** O polígono em que vira o círculo que a borda corta sai no máximo isto do redondo, em px: o traço de dentro não muda de lugar. */
+const DESVIO_DO_CIRCULO = 0.25
+const LADOS_DO_CIRCULO = { minimo: 48, maximo: 720 }
+
+/** Quantos lados cabem no desvio: a flecha de cada lado é `raio × (1 − cos(π / lados))`. */
+const ladosDoCirculo = (raio: number): number =>
+  Math.min(LADOS_DO_CIRCULO.maximo, Math.max(LADOS_DO_CIRCULO.minimo, Math.ceil(Math.PI / Math.acos(Math.max(0, 1 - DESVIO_DO_CIRCULO / raio)))))
 
 type Cortar<T> = (peca: T, borda: BordaDoMapa) => T[]
 
@@ -67,11 +73,13 @@ const salaNaBorda = guardado<Region>((sala, borda) => {
 
 export const salasNaBorda = (salas: Region[], borda: BordaDoMapa): Region[] => listaCortada(salas, (sala) => salaNaBorda(sala, borda))
 
-const emRedor = (cx: number, cy: number, rx: number, ry: number): RegionPoint[] =>
-  Array.from({ length: LADOS_DO_CIRCULO }, (_, i) => {
-    const volta = (2 * Math.PI * i) / LADOS_DO_CIRCULO
+const emRedor = (cx: number, cy: number, rx: number, ry: number): RegionPoint[] => {
+  const lados = ladosDoCirculo(Math.max(rx, ry))
+  return Array.from({ length: lados }, (_, i) => {
+    const volta = (2 * Math.PI * i) / lados
     return { x: cx + Math.cos(volta) * rx, y: cy + Math.sin(volta) * ry }
   })
+}
 
 const caixaDaElipse = (cx: number, cy: number, rx: number, ry: number): Caixa => ({ minX: cx - rx, minY: cy - ry, maxX: cx + rx, maxY: cy + ry })
 
@@ -84,8 +92,12 @@ const desenhoNaBorda = guardado<Drawing>((d, borda) => {
       if (trecho === null) return []
       return trecho === d ? [d] : [{ ...d, x1: trecho.x1, y1: trecho.y1, x2: trecho.x2, y2: trecho.y2 }]
     }
+    case 'curve': {
+      if (d.points.every((p) => dentroDaBorda(borda, p))) return [d]
+      // Cortar os pontos de controle mudaria a curva inteira: corta-se o traçado já aberto, que segue o mesmo do lado de dentro.
+      return tracoNaBorda(borda, flattenCurve(d.points)).map((points, i) => ({ ...d, id: idDoPedaco(d.id, i), points }))
+    }
     case 'freehand':
-    case 'curve':
     case 'path': {
       const pedacos = tracoNaBorda(borda, d.points)
       return pedacos[0] === d.points ? [d] : pedacos.map((points, i) => ({ ...d, id: idDoPedaco(d.id, i), points }))

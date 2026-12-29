@@ -1,7 +1,6 @@
 /** Os relógios (`app.ticker`) da tela do jogador: zoom, deslize da câmera, anel da vez, sinais, laser, régua, pulso, revisita, mapa de luz e penumbra (saíram do efeito do `PlayerView.tsx`, Fase 3). */
 import { Container } from 'pixi.js'
 import { visibleLights } from '../../lib/layers'
-import { chaoQueLimita } from '../../lib/offFloor'
 import { cameraGlideFrame, edgeScrollCamera, startCameraGlide } from '../edgeFollow'
 import { drawOwnerPulse, ownerRingOuterPx } from '../ownerMarker'
 import { carimbosComOsAbismos } from '../../lib/abismo'
@@ -27,7 +26,7 @@ import { passoDoAnelDaVez } from './batalhaNaCena'
 import { applyCamera, syncZoomLayers, setCameraFromApp } from './cameraDaCena'
 import { levarOVeiculo } from './veiculoNaMao'
 import { andarAtrasDaMao } from './volanteNaMao'
-import { obstaculosDasLuzes } from './chaoNaCena'
+import { obstaculosDasLuzes, pecasDaLuz } from './chaoNaCena'
 import type { ContextoDaVista } from './contexto'
 import type { criarMedidaERotulos } from './medidaERotulos'
 import type { criarCamadasDoMapa } from './camadasDoMapa'
@@ -394,7 +393,7 @@ export function ligarRelogiosDaCena(
     const comFundo = latestRef.current.fundoDaCena !== undefined
     scene.mapaDeLuz.atualizar({
       tinta,
-      revisao: scene.revisaoDoMapaDeLuz.de([m.lights, m.walls, chaoQueLimita(m), m.hiddenLayers]),
+      revisao: scene.revisaoDoMapaDeLuz.de(pecasDaLuz(m)),
       luzes: () => visibleLights(m.lights, m.hiddenLayers),
       obstaculos: () => obstaculosDasLuzes(scene, m),
       mapa: { largura: m.width * m.grid, altura: m.height * m.grid },

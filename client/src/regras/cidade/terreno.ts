@@ -2,13 +2,13 @@
  * O TERRENO DE UM BAIRRO (P30): a malha com tudo o que já existe riscado nela, e a pergunta "este lote serve?". Puro.
  */
 import type { FloorPiece } from '../../types/map'
-import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
+import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
   type Cantos, type Malha, type Ponto,
 } from './contas'
-import { MODELOS, X, Y, cantosDaCasa } from './modelos'
+import { MODELOS, TORRE, X, Y, cantosDaCasa } from './modelos'
 
 /** Uma rua ou beco, já com a curva amostrada, em casas da grade da cidade. */
 export interface RuaDaCena {
@@ -44,6 +44,15 @@ export interface TerrenoDoCampo {
   readonly barrado: Barrado
 }
 
+/** A parede com a porta de um portão, em px de mundo. */
+export interface ParedeDoPortao {
+  readonly id: string
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
+}
+
 export interface CenaDaCidade {
   /** Ausente = nenhum campo em volta nasce. */
   readonly terreno?: TerrenoDoCampo
@@ -53,6 +62,30 @@ export interface CenaDaCidade {
   readonly casas: readonly CasaLeve[]
   readonly ruas: readonly RuaDaCena[]
   readonly barrado: Barrado
+  readonly muralhas?: readonly MuralhaDoMapa[]
+  /** Os portões que estão no mapa: a parede que o mestre apagou não vem. */
+  readonly portas?: readonly ParedeDoPortao[]
+}
+
+/** Da pedra ao telhado, em casas. A torre passa do muro em até 1,05 e também cabe. */
+export const FOLGA_DO_MURO = 1.1
+/** Da pedra à horta e à copa. */
+const FOLGA_DO_MURO_NO_QUINTAL = 0.6
+const EM_VOLTA_DA_TORRE = 0.4
+
+/** A linha da muralha; a fechada repete a primeira quina no fim. */
+export const linhaDaMuralha = ({ p, fechada }: Pick<MuralhaDoMapa, 'p' | 'fechada'>): readonly Ponto[] => (fechada ? [...p, p[0]] : p)
+
+/** O que barra, mais o muro com esta folga. */
+const comOMuro = ({ barrado, muralhas = [] }: Pick<CenaDaCidade, 'barrado' | 'muralhas'>, folga: number): Barrado =>
+  muralhas.length === 0 ? barrado : { ...barrado, linhas: [...barrado.linhas, ...muralhas.map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 + folga }))] }
+
+/** O que barra o quintal e o campo: o muro com folga menor, e as torres dele. */
+export function barradoDoQuintal(cena: Pick<CenaDaCidade, 'barrado' | 'muralhas'>): Barrado {
+  const { muralhas = [] } = cena
+  const comMuro = comOMuro(cena, FOLGA_DO_MURO_NO_QUINTAL)
+  const torres = muralhas.flatMap((m) => m.pecas.filter(([tipo]) => tipo === TORRE).map(([, x, y, , lado]) => ({ p: [[x, y]] as const, r: lado / 2 + EM_VOLTA_DA_TORRE }))) // as const: o ponto como tupla
+  return torres.length === 0 ? comMuro : { ...comMuro, linhas: [...comMuro.linhas, ...torres] }
 }
 
 export const FOLGA_DA_RUA = 0.15
@@ -116,7 +149,7 @@ export function terrenoDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, casas:
   const caixa = caixaDosPontos(bairro.contorno, 2)
   const M = novaMalha(caixa)
   varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
-  const barras = riscarOBarrado(M, cena.barrado, bairro, true)
+  const barras = riscarOBarrado(M, comOMuro(cena, FOLGA_DO_MURO), bairro, true)
   const ruas = cena.ruas.filter((r) => r.linha.length > 1 && caixasSeTocam(caixaDosPontos(r.linha, r.largura), caixa))
   for (const r of ruas) varrerLinha(M, r.linha, r.largura / 2, riscar(M, RUA))
   const T: Terreno = { M, bairro, ruas, trechos: trechosDasRuas(ruas), barras, lotes: new Blocos(16) }

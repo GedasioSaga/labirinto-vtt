@@ -1,8 +1,8 @@
 /**
  * OS MODELOS DA CASA LEVE (P30): tamanhos, cores e formas do telhado, e a leitura da tupla que o mapa guarda. Puro.
  */
-import type { CasaLeve, PaletaDoBairro } from '../../types/mapa/cidade'
-import { Blocos, caixaDosPontos, cantosDoRetangulo, dentroDoContorno, sorte, type Cantos } from './contas'
+import type { CasaLeve, CasaVista, PaletaDoBairro, PecaDoMuro } from '../../types/mapa/cidade'
+import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, dentroDoContorno, sorte, type Cantos, type Ponto } from './contas'
 
 export const N = 0
 export const X = 1
@@ -72,32 +72,57 @@ export function sortearPintura(semente: number, x: number, y: number, [w, d]: re
   return aguas + (atraves ? 3 : 0) + (q(2) < 0.4 ? 6 : 0) + (w * d >= 40 && q(3) < 0.35 ? 12 : 0)
 }
 
+/** O tipo de uma `PecaDoMuro`. */
+export const TRECHO = 0
+export const TORRE = 1
+export const PORTAO = 2
+
 /** O retângulo de uma casa: o que a tupla do mestre e a do jogador têm em comum. */
 export interface LugarDaCasa {
   readonly x: number
   readonly y: number
   readonly giro: number
   readonly modelo: number
+  /** A peça de muralha traz as medidas dela, e o modelo não conta. */
+  readonly medida?: readonly [comprimento: number, largura: number]
+  /** Torre: um círculo com `medida` de diâmetro. */
+  readonly redonda?: true
 }
 
 export const lugarDaCasa = (casa: CasaLeve): LugarDaCasa => ({ x: casa[X], y: casa[Y], giro: casa[GIRO], modelo: casa[MODELO] })
 
-export function cantosDoLugar({ x, y, giro, modelo }: LugarDaCasa, folga = 0): Cantos {
-  const [w, d] = MODELOS[modelo]
+export const lugarDaPeca = ([tipo, x, y, giro, comprimento, largura]: PecaDoMuro): LugarDaCasa => ({ x, y, giro, modelo: 0, medida: [comprimento, largura], ...(tipo === TORRE ? { redonda: true } : {}) })
+
+/** O lugar do que a jogadora conhece: casa ou peça de muralha. */
+export const lugarDaVista = ({ c: [x, y, giro, modelo], m }: CasaVista): LugarDaCasa => (m === undefined ? { x, y, giro, modelo } : lugarDaPeca([m[0], x, y, giro, m[1], m[2]]))
+
+export function cantosDoLugar({ x, y, giro, modelo, medida }: LugarDaCasa, folga = 0): Cantos {
+  const [w, d] = medida ?? MODELOS[modelo]
   return cantosDoRetangulo(x, y, giro, w, d, folga)
 }
 
 /** O contorno é visto por fora: a parede da casa segura o olhar bem em cima da linha. Em casas da grade. */
 const FOLGA_DO_CONTORNO = 0.15
 const AMOSTRAS_POR_LADO = 4
+/** No muro as amostras são juntas, em casas: a nesga de trecho entre duas torres também se vê. */
+const PASSO_NO_MURO = 0.5
+const AMOSTRAS_DA_TORRE = 12
+
+/** A volta de um círculo em `lados` pontos. */
+export const voltaDoCirculo = (x: number, y: number, raio: number, lados: number): Ponto[] =>
+  Array.from({ length: lados }, (_, k): Ponto => [x + Math.cos((k / lados) * Math.PI * 2) * raio, y + Math.sin((k / lados) * Math.PI * 2) * raio])
 
 /** Os pontos do mundo que dizem se a casa está à vista: um deles basta. O recorte da jogadora e a tela dela usam os mesmos. */
 export function contornoVisto(lugar: LugarDaCasa, grade: number): readonly { readonly x: number; readonly y: number }[] {
+  if (lugar.redonda === true && lugar.medida !== undefined) {
+    return voltaDoCirculo(lugar.x, lugar.y, lugar.medida[0] / 2 + FOLGA_DO_CONTORNO, AMOSTRAS_DA_TORRE).map(([x, y]) => ({ x: x * grade, y: y * grade }))
+  }
   const cantos = cantosDoLugar(lugar, FOLGA_DO_CONTORNO)
   return cantos.flatMap(([x, y], i) => {
     const [fx, fy] = cantos[(i + 1) % cantos.length]
-    return Array.from({ length: AMOSTRAS_POR_LADO }, (_, k) => {
-      const t = k / AMOSTRAS_POR_LADO
+    const quantas = lugar.medida === undefined ? AMOSTRAS_POR_LADO : Math.max(AMOSTRAS_POR_LADO, Math.ceil(comprimento(fx - x, fy - y) / PASSO_NO_MURO))
+    return Array.from({ length: quantas }, (_, k) => {
+      const t = k / quantas
       return { x: (x + (fx - x) * t) * grade, y: (y + (fy - y) * t) * grade }
     })
   })

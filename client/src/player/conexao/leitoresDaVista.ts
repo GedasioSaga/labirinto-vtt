@@ -27,6 +27,7 @@ import {
   type TokenChange,
   type TokenListPatch,
 } from '../../net/viewPatch'
+import { leitorTolerante } from '../../lib/fio/leitorTolerante'
 import { ehListaDeTextos as isStringList, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
 import type { PlayerFloorMemory, PlayerFloors } from './partesDoEstado'
 
@@ -61,6 +62,11 @@ function ehListaDeFichas(value: unknown): value is Token[] {
   return Array.isArray(value) && value.every((t) => isRecord(t) && typeof t.id === 'string' && isFiniteNumber(t.x) && isFiniteNumber(t.y))
 }
 
+/** O explorado como veio no fio, conferido pelo leitor de sempre; `null` = não se lê. */
+function exploradoNoFio(value: unknown): ExploredWire | null {
+  return decodeExploration(value) === null ? null : (value as ExploredWire) // as: `decodeExploration` acabou de validar o formato inteiro
+}
+
 /**
  * TERRENO ALTO (`snapshot.alto`): o piso de baixo (mapa, visão, zonas e
  * altura) e as fichas do piso de cima. Cada parte ausente é tolerada; parte
@@ -75,7 +81,9 @@ export function lerTerrenoAlto(value: unknown): TerrenoAlto | null {
   // TEMA DO AMBIENTE: a tinta do piso de baixo, só quando é outra que a dele. Presente e torta: a mensagem cai.
   const luz = abaixo.luz === undefined ? undefined : lerLuzDoJogador(abaixo.luz)
   if (luz === null) return null
-  const vistaDeBaixo = { map: comCamadasDoJogadorLidas(abaixo.map), vision: abaixo.vision, concealed: abaixo.concealed, altura: abaixo.altura, ...(luz === undefined ? {} : { luz }) }
+  // A LEMBRANÇA DE CIMA: opcional. Torta, sai sozinha com aviso, e o piso de baixo fica só com o que ela vê agora.
+  const explored = leitorTolerante('jogador:alto')('explored', abaixo.explored, exploradoNoFio)
+  const vistaDeBaixo = { map: comCamadasDoJogadorLidas(abaixo.map), vision: abaixo.vision, concealed: abaixo.concealed, altura: abaixo.altura, ...(luz === undefined ? {} : { luz }), ...(explored === undefined ? {} : { explored }) }
   return acima === undefined ? { abaixo: vistaDeBaixo } : { abaixo: vistaDeBaixo, acima }
 }
 
@@ -299,7 +307,7 @@ export function isMapPatchShape(value: unknown): value is MapPatch {
  */
 export function aplicarPatchDoAlto(antes: TerrenoAlto | undefined, value: unknown): TerrenoAlto | undefined | null {
   if (!isRecord(value)) return null
-  const { inteiro, mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, acima } = value
+  const { inteiro, mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, acima, exploradoDeBaixo, trechosDeBaixo } = value
   if (inteiro !== undefined) {
     const lido = lerTerrenoAlto(inteiro)
     return lido === null ? null : applyAltoPatch(antes, { inteiro: lido })
@@ -307,10 +315,14 @@ export function aplicarPatchDoAlto(antes: TerrenoAlto | undefined, value: unknow
   if (mapaDeBaixo !== undefined && !isMapPatchShape(mapaDeBaixo)) return null
   if ((visaoDeBaixo !== undefined && !isVision(visaoDeBaixo)) || (ocultoDeBaixo !== undefined && !isVision(ocultoDeBaixo))) return null
   if ((altura !== undefined && !ehAlturaDoPiso(altura)) || (acima !== undefined && !isTokenListPatch(acima))) return null
-  const patch: PatchDoAlto = { mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, acima }
+  const explorado = exploradoDeBaixo === undefined ? undefined : exploradoNoFio(exploradoDeBaixo)
+  if (explorado === null || (trechosDeBaixo !== undefined && !isExploredEdits(trechosDeBaixo))) return null
+  const patch: PatchDoAlto = { mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, acima, exploradoDeBaixo: explorado, trechosDeBaixo }
   const depois = applyAltoPatch(antes, patch)
   if (depois === null || depois === undefined) return depois
   if (depois.acima !== undefined && !ehListaDeFichas(depois.acima)) return null
+  // Os trechos podem encaixar e montar um explorado que não se lê: aí é a tela de outra base.
+  if (trechosDeBaixo !== undefined && exploradoNoFio(depois.abaixo?.explored) === null) return null
   if (depois.abaixo === undefined || mapaDeBaixo === undefined) return depois
   if (!isMapShape(depois.abaixo.map)) return null
   const map = comCamadasDoJogadorLidas(depois.abaixo.map)

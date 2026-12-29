@@ -12,7 +12,9 @@ import type { RegionPoint } from './salas'
  *   forma menos o que está desenhado por cima dela), lida na hora de pintar;
  * - `sala`: a sala `regiao` nasceu aqui, depois dos passos de antes — tira a
  *   textura deles de dentro dela (o chão da sala fica por cima); o que vem
- *   depois cobre a sala de novo (`salasPorCimaDasTexturas`, pedido de 12/10/2026);
+ *   depois cobre a sala de novo (`salasPorCimaDasTexturas`, pedido de 12/10/2026).
+ *   `sobreOChao` (29/12/2026, a casa aberta da cidade): as peças de Chão com
+ *   material também não a cobrem (`salasNoTerreno`, `pixi/entradasDaPintura.ts`);
  * - `esvaziar`: o Alt + clique do Balde — tira a textura (qualquer uma) da
  *   forma inteira do `alvo`, com força cheia (pedido de 12/11/2026).
  * `forca` (0 a 1) é o quanto o passo cobre o que veio antes: 1 cobre tudo.
@@ -27,7 +29,7 @@ export type PinceladaDeTextura = NoPiso & (
   | { id: string; tipo: 'pincel'; textura: string; forca: number; raio: number; pontos: RegionPoint[] }
   | { id: string; tipo: 'borracha'; forca: number; raio: number; pontos: RegionPoint[] }
   | { id: string; tipo: 'balde'; textura: string; forca: number; alvo: AlvoDoBalde; planta?: { casa: string } }
-  | { id: string; tipo: 'sala'; regiao: string }
+  | { id: string; tipo: 'sala'; regiao: string; sobreOChao?: true }
   | { id: string; tipo: 'esvaziar'; alvo: AlvoDoBalde }
 )
 
