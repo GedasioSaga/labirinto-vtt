@@ -6,6 +6,7 @@ import type { ModoDoAndarDeBaixo } from '../stores/andarDeBaixoNoEditorStore'
 import { assinarTexturas } from '../texturas/catalogo'
 import { assinarDesenhado } from '../texturas/desenhado/carregador'
 import type { PintarAndar, PinturaDoAndar } from './andarDeBaixo/pinturaDoAndar'
+import type { TrensNoMapa } from './ferrovia/trensNoMapa'
 import { BORRAO_EM_CASAS, chaveDaPintura, type ChaveDaPintura, detalheServe, mesmaChave, planoDaPintura, type PlanoDaPintura, planoDoDetalhe } from './andarDeBaixo/plano'
 
 /**
@@ -22,7 +23,7 @@ import { BORRAO_EM_CASAS, chaveDaPintura, type ChaveDaPintura, detalheServe, mes
  * Desempenho: nada disto é redesenhado a cada quadro. A pintura sai em fatias,
  * fora do palco, e só é refeita quando o andar de baixo muda. Enquanto ela não
  * chega, aparece uma PLANTA simples (chão, salas e paredes). As fichas ficam à
- * parte: a do térreo que anda refaz só o desenho delas. No Nítido de um mapa
+ * parte: a do térreo que anda refaz só o desenho delas. Os trens de lá passam entre o chão e elas (`ferrovia/trensNoMapa.ts`). No Nítido de um mapa
  * grande a pintura inteira tem poucos px por casa: com a mão parada, a parte à
  * vista é pintada por cima na definição da tela (o DETALHE).
  *
@@ -92,7 +93,8 @@ function raioDaFicha(tamanho: number, grade: number): number {
 
 const borraoDe = ({ modo, altura }: EntradaDoPisoDeBaixo): number => (modo === 'nitido' ? 0 : BORRAO_EM_CASAS[altura])
 
-export function criarPisoDeBaixoNoEditor(): PisoDeBaixoNoEditor {
+/** `trens`: os do andar de baixo, que se movem sozinhos; saem junto com a camada. */
+export function criarPisoDeBaixoNoEditor(trens?: Pick<TrensNoMapa, 'camada' | 'destruir'>): PisoDeBaixoNoEditor {
   const camada = new Container()
   camada.label = 'piso-de-baixo'
   camada.eventMode = 'none'
@@ -102,7 +104,7 @@ export function criarPisoDeBaixoNoEditor(): PisoDeBaixoNoEditor {
   /** O buraco da pintura inteira debaixo do detalhe: os fios dela são mais grossos, e apareceriam em volta dos dele. */
   const furo = new Graphics()
   const fichas = new Graphics()
-  camada.addChild(planta, pintada, fichas)
+  camada.addChild(planta, pintada, ...(trens === undefined ? [] : [trens.camada]), fichas)
   let ultimaChaveDaPlanta: readonly unknown[] | null = null
   let ultimaChaveDasFichas: readonly unknown[] | null = null
 
@@ -282,6 +284,7 @@ export function criarPisoDeBaixoNoEditor(): PisoDeBaixoNoEditor {
     atual = null
     cancelarPedido()
     cancelarDetalhe()
+    trens?.destruir()
     for (const parar of pararDeOuvir) parar()
   })
 

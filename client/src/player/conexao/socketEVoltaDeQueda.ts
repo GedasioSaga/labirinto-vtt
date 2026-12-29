@@ -40,6 +40,7 @@ const NADA_ACESO: Partial<PlayerState> = {
   canhao: undefined,
   volante: undefined,
   trens: undefined,
+  trensDeBaixo: undefined,
   noMetro: undefined,
   avisoDoTrem: undefined,
   cadernoDeAlquimia: undefined,

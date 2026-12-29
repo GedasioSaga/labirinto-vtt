@@ -584,6 +584,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         despacharEco(data)
         return
       case 'trem.vista':
+      case 'trem.abaixo':
       case 'trem.apito':
       case 'trem.aviso':
       case 'trem.recusa':

@@ -420,7 +420,7 @@ export function criarRedesenho(
       esconder: currentConcealed,
     }))
     // Depois da névoa: dentro do túnel do trem o recorte também é a visão de agora.
-    naCamada('roofCut', () => recortarPorCima(scene, currentGlimpses))
+    naCamada('roofCut', () => recortarPorCima(scene, currentGlimpses, currentMap, regions))
     // Entre os telhados e as portas: o prédio cheio cobre a porta da casa de trás, e o translúcido não.
     naCamada('prédios', () => scene.predios.ajustar(currentMap))
     // Depois dos telhados: o que acabou de sair do pacote ainda está sumindo e segura a porta dele por cima.

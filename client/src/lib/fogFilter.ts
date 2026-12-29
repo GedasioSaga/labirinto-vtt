@@ -713,6 +713,8 @@ export function vistaDeOutroPiso(
   raio: VisionRadius,
   olhar: OlharDeCima,
   only: SoDoJogadorNoOutroPiso = {},
+  /** O recorte inteiro desse olhar, para o host cortar por ele o que anda sem snapshot (o trem). Não sai pela rede. */
+  aoRecortar?: (inteiro: PlayerMapView) => void,
 ): VistaDeOutroPiso | null {
   if (olhos.length === 0 || isWorldMap(mapaInteiro)) return null
   const deVerdade = new Map<string, string>()
@@ -735,6 +737,7 @@ export function vistaDeOutroPiso(
   const asDele = new Set(doJogador.playerId === undefined ? [] : (ownership?.[doJogador.playerId] ?? []))
   const deColegas = new Set([...allPlayerTokens(ownership ?? {})].filter((id) => !asDele.has(id)))
   const view = recorteDoGrupo(comOlhos, viewers, undefined, undefined, NINGUEM_VIGIADO, { ...doJogador, ...marcas }, false, olhar, deColegas)
+  aoRecortar?.(view)
   return { map: { ...view.map, tokens: view.map.tokens.filter((t) => !deVerdade.has(t.id)) }, vision: view.vision, concealed: view.concealed }
 }
 

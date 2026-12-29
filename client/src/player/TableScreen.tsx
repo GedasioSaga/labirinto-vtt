@@ -10,6 +10,7 @@ import type { PlayerViewSettings } from './PlayerPanel'
 import { PlayerErrorBoundary } from './ErrorBoundary'
 import { tableScreenText } from './tableScreenText'
 import { instalarSonsAoVivo, type SonsAoVivo } from './sonsAoVivoDoJogador'
+import { SomDoTremDela } from './efeitosDaTela/SomDoTremDela'
 import { instalarSonsDosObjetos } from './sonsDosObjetosDoJogador'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { AberturaDeBatalhaOverlay } from '../transicoes/AberturaDeBatalhaOverlay'
@@ -162,6 +163,8 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
           focusSeq={0}
           onMove={IGNORE_MOVE}
         />
+        {/* O TREM: a força só chega com "Som do trem na TV" ligado pelo mestre. O aviso de quem está no trilho nunca vem para cá. */}
+        <SomDoTremDela trens={state.trens} apito={state.apitoDoTrem} aviso={undefined} map={state.map} minhasFichas={state.partyTokens ?? NO_TOKENS} volumeFixo={PREFERENCIA_DE_SOM_PADRAO} />
         {/* MODO BATALHA (B5): a TV toca a abertura também, no volume fixo dela (o mesmo dos sons ao vivo). */}
         <AberturaDeBatalhaOverlay
           abertura={state.batalhaIniciada}

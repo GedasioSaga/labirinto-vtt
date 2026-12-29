@@ -7,8 +7,10 @@ import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { Estacao, EstacoesVistas, FatiaDaPlataforma, PlacaDaEstacao } from '../../types/mapa/estacoes'
 import type { Trilho } from '../../types/mapa/ferrovia'
 import { larguraNaLinha, truqueNaLinha } from './composicao'
+import { caminhoDoTrem } from './fila'
 import { naLinha } from './linha'
-import type { FichaNoCaminho } from './naFrente'
+import type { TremNaCena } from './naCena'
+import { folgaDoCarro, longeDaLinha, RASPA, type FichaNoCaminho } from './naFrente'
 import { lugarNoPercurso, noPercurso, percursoDoTrem, type Percurso } from './percurso'
 
 /** O comprimento, em casas. O de fábrica é o do metrô de três carros. */
@@ -138,6 +140,21 @@ function naPlataforma({ estacoes, trilhos, grid }: Pick<MapData, 'estacoes' | 't
 export function fichaNaConta(map: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, piso: number, { id, x, y, size }: Pick<Token, 'id' | 'x' | 'y' | 'size'>): FichaNoCaminho {
   const casas = size / 2 - (naPlataforma(map, piso, { x, y }) ? PASSA_DA_BEIRA : 0)
   return { id, x, y, raio: Math.max(0, casas) * map.grid }
+}
+
+/** O que os jogadores não veem não muda a casa em que um deles para: ela contaria que há uma estação ali. */
+const estacoesAVista = ({ estacoes, trilhos, grid }: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>): MapData['estacoes'] => estacoes?.filter((e) => e.secret !== true && pecasDaEstacao(e, trilhos, grid)?.escondida !== true)
+
+/**
+ * A ficha posta aqui, ao lado do trem parado, não o segura na partida? Não basta estar fora dele: a menos de `RASPA` do carro, ou de onde o
+ * próximo vai passar, ele já espera por ela. `para`: quem escolhe a casa; a da jogadora sai só do que os jogadores podem ver.
+ */
+export function naoSeguraOTrem(map: Pick<MapData, 'estacoes' | 'trilhos' | 'grid'>, { trem, carros }: Pick<TremNaCena, 'trem' | 'carros'>, ficha: Pick<Token, 'id' | 'x' | 'y' | 'size'>, para: 'mestre' | 'jogadora'): boolean {
+  const percurso = caminhoDoTrem(map.trilhos, trem, map.grid)
+  if (percurso === null) return true
+  const conta = fichaNaConta(para === 'mestre' ? map : { ...map, estacoes: estacoesAVista(map) }, percurso.piso, ficha)
+  // Em cima do morro ninguém está no trilho.
+  return carros.every((c) => folgaDoCarro(c, conta) >= RASPA * map.grid) && longeDaLinha(percurso, conta, conta.raio, map.grid, para === 'mestre' ? percurso.tunel : percurso.escondido)
 }
 
 const porLugar = (a: readonly [number, number], b: readonly [number, number]): number => a[0] - b[0] || a[1] - b[1]

@@ -2,7 +2,7 @@
  * O TREM NO FIO (28/12/2026, `net/sessao/trensNaSessao.ts`), tudo aditivo: a página antiga ignora os tipos e segue sem o trem.
  *
  * Mestre -> jogadora: `trem.vista`, os vagões que ELA vê agora, a lista inteira a cada vez (vazia = nenhum mais), e `tunel` quando ela
- * mesma vai dentro do morro; `trem.apito`, com o
+ * mesma vai dentro do morro; `trem.abaixo`, a mesma forma, com os que ela vê passar no piso de baixo, sem som; `trem.apito`, com o
  * vagão que ela vê ou só a força, para quem o ouve sem ver; `trem.recusa`, por que não subiu ou não desceu.
  * `trem.aviso`, a quem está no trilho com o trem chegando: de que lado, a força do tremor e a do apito, e mais nada.
  * `trem.dentro`, a quem está na cena de dentro do metrô: se dá para sair agora, e mais nada; sem `pode`, ela não está mais lá.
@@ -35,7 +35,8 @@ export type CaraNoFio = readonly [n: number, tipo: TipoDeVagao, comprimento: num
 export type PassageiroNoFio = readonly [tokenId: string, n: number, frente: number, lado: number]
 
 export interface TremVistaHostMessage {
-  readonly type: 'trem.vista'
+  /** Os do piso dela, ou os que ela vê do alto, no piso de baixo. */
+  readonly type: 'trem.vista' | 'trem.abaixo'
   /** A hora do mestre, em ms: a página anda entre duas. */
   readonly t: number
   readonly v: readonly VagaoNoFio[]
@@ -123,9 +124,9 @@ function lista<T>(campo: string, valor: unknown, teto: number, ler: (item: unkno
 }
 
 export function parseTremDoMestre({ type, t, v, novos, gente, tunel, n, forca: longe, lado, tremor, apito, reason, pode }: Record<string, unknown>): TremHostMessage | null {
-  if (type === 'trem.vista') {
+  if (type === 'trem.vista' || type === 'trem.abaixo') {
     if (typeof t !== 'number' || !Number.isFinite(t) || !Array.isArray(v)) return null
-    return { type, t, v: lista('v', v, VAGOES_NO_FIO, lerVagao), novos: lista('novos', novos, VAGOES_NO_FIO, lerCara), gente: lista('gente', gente, GENTE_NO_FIO, lerPassageiro), ...(tunel === 1 ? { tunel } : {}) }
+    return { type, t, v: lista('v', v, VAGOES_NO_FIO, lerVagao), novos: lista('novos', novos, VAGOES_NO_FIO, lerCara), gente: lista('gente', gente, GENTE_NO_FIO, lerPassageiro), ...(tunel === 1 && type === 'trem.vista' ? { tunel } : {}) }
   }
   if (type === 'trem.apito') {
     if (numero(n)) return { type, n }

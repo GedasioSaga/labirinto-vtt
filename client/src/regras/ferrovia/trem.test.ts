@@ -7,6 +7,7 @@ import { createEmptyMap } from '../../lib/mapFactory'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { Trilho } from '../../types/mapa/ferrovia'
 import type { TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
+import { quemAvisar } from './aviso'
 import { linhaQueOTremPede, pontasDoCarro, posicionar, sDentroDaLinha } from './composicao'
 import { alcanceDoOlhar, folgaDoCarro, quemEstaNaFrente } from './naFrente'
 import { daquiDoPercurso, lugarNoPercurso, noPercurso, percursoDoTrem, type Percurso } from './percurso'
@@ -172,5 +173,27 @@ describe('o trem nos trilhos', () => {
     const comMaisUm = [...fila, { id: 'f4', tipo: 'tanque' } as const]
     const crescer = (atras: number): string => lugarComEstesVagoes(mapa(trem('a', 100), trem('b', atras)), trem('a', 100), comMaisUm).tipo
     expect([59, 45].map(crescer)).toEqual(['ocupada', 'cabe'])
+  })
+
+  it('avisa quem ele pegaria, e não quem só tem um quarto de casa do corpo debaixo dele; os dois o fazem parar', () => {
+    // Um quarto exato em cada rumo: a conta do ângulo erra no último algarismo, e o erro não pode decidir por ela.
+    const visto = (debaixo: number, emPe: boolean, rumo: 1 | -1, grid: number): [avisada: boolean, parou: boolean] => {
+      const em = (longe: number, lado: number): RegionPoint => (emPe ? { x: lado * grid, y: longe * grid } : { x: longe * grid, y: lado * grid })
+      const percurso = percursoDoTrem([linhaDe('reta', Array.from({ length: 201 }, (_, i) => em(i, 5)))], 'reta', grid)
+      if (percurso === null) throw new Error('sem percurso')
+      const andando = { ...tremParado(100 * grid, rumo), v: 6, marcha: 2 as const }
+      const carros = posicionar(percurso, [{ id: 'a', tipo: 'diesel' }], andando.s, rumo, grid)
+      // Do meio do trilho à beira do carro há uma casa e meia, e a ficha tem meia de raio.
+      const ficha = { id: 'bia', ...em(100 + 15 * rumo, 7 - debaixo), raio: grid / 2 }
+      const parou = quemEstaNaFrente(percurso, carros[0], rumo, rumo, [ficha], 30, grid) !== null
+      return [quemAvisar(percurso, { velocidade: 6, aviso: { antesS: 6, tremor: 40 } }, carros, andando, [ficha], grid).length > 0, parou]
+    }
+    for (const grid of [50, 70]) {
+      for (const emPe of [false, true]) {
+        for (const rumo of [1, -1] as const) {
+          expect([0.5, 0.3, 0.25, 0].map((d) => visto(d, emPe, rumo, grid)), `${emPe ? 'em pé' : 'deitada'}, ${rumo}, ${grid}`).toEqual([[true, true], [true, true], [false, true], [false, true]])
+        }
+      }
+    }
   })
 })

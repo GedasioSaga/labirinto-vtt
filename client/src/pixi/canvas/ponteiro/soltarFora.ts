@@ -3,6 +3,7 @@ import { useMapStore } from '../../../stores/mapStore'
 import { encostarTochaArrastadaNaParede } from '../../../stores/mobiliaNoPonto'
 import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import type { ContextoDoPonteiro } from './contexto'
+import { acabarACurva } from './passoDaFicha'
 import { soltarPincelDaZona } from './pincelDaZona'
 import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
@@ -144,6 +145,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   // Onda 1, item 3 (Frente F) — mesmo padrão de commit acima, ver
   // comentário completo no pointerup.
   if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.tokenDragSnapshot) {
+    acabarACurva(ctx.gesto)
     useMapStore.getState().commitDragHistory(ctx.gesto.tokenDragSnapshot)
     andarDoMestreNaBatalha(ctx.gesto.tokenDragSnapshot, ctx.gesto.draggingTokenId)
   }

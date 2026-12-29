@@ -17,6 +17,8 @@ export interface FichaNoCaminho extends RegionPoint {
 export const ENCOSTO = 0.4
 /** Mais perto que isto do carro passando, a pessoa está no caminho, em casas. */
 export const RASPA = 0.2
+/** Quanto do corpo pode encostar no trem de quem está em pé ao lado dele, em casas: nem é pego, nem precisa de aviso. */
+export const ENCOSTADA = 0.25
 /** De quanto em quanto o carro é empurrado na conta, em casas. */
 const PASSO = 0.3
 const MENOR_ALCANCE = 6
@@ -47,8 +49,11 @@ export interface NoCaminho {
   falta: number
 }
 
-/** Cada ficha no caminho, na ordem em que vieram. `lado`: para que lado do percurso o trem anda. */
-export function quemEstaNoCaminho(percurso: Percurso, ponta: PoseDoVagao, rumo: 1 | -1, lado: 1 | -1, fichas: readonly FichaNoCaminho[], alcance: number, grid: number): NoCaminho[] {
+/**
+ * Cada ficha no caminho, na ordem em que vieram. `lado`: para que lado do percurso o trem anda. `raspa` (casas): mais perto que isto do
+ * carro, a ficha conta; negativo = só com esse tanto dela debaixo dele.
+ */
+export function quemEstaNoCaminho(percurso: Percurso, ponta: PoseDoVagao, rumo: 1 | -1, lado: 1 | -1, fichas: readonly FichaNoCaminho[], alcance: number, grid: number, raspa = RASPA): NoCaminho[] {
   const poses = new Map<number, PoseDoVagao>()
   const adiante = (s: number): PoseDoVagao => assentar(percurso, ponta, ponta.frente + lado * s, rumo)
   const adianteGuardado = (k: number): PoseDoVagao => {
@@ -78,7 +83,7 @@ export function quemEstaNoCaminho(percurso: Percurso, ponta: PoseDoVagao, rumo: 
         }
         falta = a
       }
-      if (falta !== null && g < RASPA * grid) {
+      if (falta !== null && g < raspa * grid) {
         achadas.push({ ficha, falta })
         break
       }

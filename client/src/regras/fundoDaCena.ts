@@ -11,6 +11,8 @@ export interface FichaDoFundo {
   readonly nome: string
   /** A cor de fábrica, a que o mestre pode trocar. */
   readonly cor: string
+  /** A cor média do desenho pronto, de dia e na cor de fábrica: é ela que segura a tela enquanto ele é pintado. */
+  readonly tom: string
   /** O que a cor pinta, para o rótulo do campo ("Cor da água"). */
   readonly daCor: string
   /** A altura em que o fundo nasce: chão e água encostados no mapa; céu e abismo, longe. */
@@ -27,21 +29,21 @@ export type FamiliaDoFundo = 'agua' | 'ar' | 'trilhos' | 'tunel' | 'terra'
 const DENTRO_DO_TUNEL = 'Dentro do túnel a hora não muda: quem ilumina são os lampiões.'
 
 export const FICHA_DO_FUNDO: Readonly<Record<IdDoFundo, FichaDoFundo>> = {
-  marAberto: { nome: 'Mar', cor: '#25557f', daCor: 'da água', altura: 'rente', vivo: 'As ondas andam devagar.' },
-  campo: { nome: 'Campo', cor: '#8cbf80', daCor: 'da grama', altura: 'rente' },
-  mata: { nome: 'Mata', cor: '#4a9b62', daCor: 'das copas', altura: 'rente' },
-  cidade: { nome: 'Cidade', cor: '#b56e50', daCor: 'dos telhados', altura: 'rente' },
-  trilhos: { nome: 'Trilhos', cor: '#a9a07f', daCor: 'do chão', altura: 'rente' },
-  tunel: { nome: 'Túnel', cor: '#8f8577', daCor: 'da pedra', altura: 'rente', semHora: DENTRO_DO_TUNEL },
-  tunelCongelado: { nome: 'Túnel congelado', cor: '#9ccbe0', daCor: 'do gelo', altura: 'rente', semHora: DENTRO_DO_TUNEL },
-  nuvens: { nome: 'Nuvens', cor: '#5f9fd4', daCor: 'do céu', altura: 'media', vivo: 'As nuvens andam com o vento, as de cima mais devagar.' },
-  rio: { nome: 'Rio', cor: '#4f8fa8', daCor: 'da água', altura: 'rente' },
-  marDeTempestade: { nome: 'Mar de tempestade', cor: '#31505f', daCor: 'da água', altura: 'rente', vivo: 'As ondas andam depressa.' },
-  fundoDoMar: { nome: 'Fundo do mar', cor: '#2f7f96', daCor: 'da água', altura: 'rente', vivo: 'A luz da superfície mexe, e as algas balançam.' },
-  deserto: { nome: 'Deserto', cor: '#deb67c', daCor: 'da areia', altura: 'rente', vivo: 'O vento sopra a areia.' },
-  neve: { nome: 'Neve', cor: '#e4ecf3', daCor: 'da neve', altura: 'rente', vivo: 'O vento sopra a neve.' },
-  ponteSobreOAbismo: { nome: 'Ponte sobre o abismo', cor: '#46526e', daCor: 'do abismo', altura: 'rente' },
-  estrelas: { nome: 'Estrelas', cor: '#1a2147', daCor: 'do céu', altura: 'alta', semHora: 'As estrelas já são da noite.', vivo: 'As estrelas maiores piscam devagar.' },
+  marAberto: { nome: 'Mar', cor: '#25557f', tom: '#234d71', daCor: 'da água', altura: 'rente', vivo: 'As ondas andam devagar.' },
+  campo: { nome: 'Campo', cor: '#8cbf80', tom: '#99ad7b', daCor: 'da grama', altura: 'rente' },
+  mata: { nome: 'Mata', cor: '#4a9b62', tom: '#66945d', daCor: 'das copas', altura: 'rente' },
+  cidade: { nome: 'Cidade', cor: '#b56e50', tom: '#9b8f74', daCor: 'dos telhados', altura: 'rente' },
+  trilhos: { nome: 'Trilhos', cor: '#a9a07f', tom: '#979a72', daCor: 'do chão', altura: 'rente' },
+  tunel: { nome: 'Túnel', cor: '#8f8577', tom: '#796759', daCor: 'da pedra', altura: 'rente', semHora: DENTRO_DO_TUNEL },
+  tunelCongelado: { nome: 'Túnel congelado', cor: '#9ccbe0', tom: '#6f92ad', daCor: 'do gelo', altura: 'rente', semHora: DENTRO_DO_TUNEL },
+  nuvens: { nome: 'Nuvens', cor: '#5f9fd4', tom: '#6691b6', daCor: 'do céu', altura: 'media', vivo: 'As nuvens andam com o vento, as de cima mais devagar.' },
+  rio: { nome: 'Rio', cor: '#4f8fa8', tom: '#7eae8d', daCor: 'da água', altura: 'rente' },
+  marDeTempestade: { nome: 'Mar de tempestade', cor: '#31505f', tom: '#35505c', daCor: 'da água', altura: 'rente', vivo: 'As ondas andam depressa.' },
+  fundoDoMar: { nome: 'Fundo do mar', cor: '#2f7f96', tom: '#4a7d7f', daCor: 'da água', altura: 'rente', vivo: 'A luz da superfície mexe, e as algas balançam.' },
+  deserto: { nome: 'Deserto', cor: '#deb67c', tom: '#d3a871', daCor: 'da areia', altura: 'rente', vivo: 'O vento sopra a areia.' },
+  neve: { nome: 'Neve', cor: '#e4ecf3', tom: '#b8cadb', daCor: 'da neve', altura: 'rente', vivo: 'O vento sopra a neve.' },
+  ponteSobreOAbismo: { nome: 'Ponte sobre o abismo', cor: '#46526e', tom: '#645f60', daCor: 'do abismo', altura: 'rente' },
+  estrelas: { nome: 'Estrelas', cor: '#1a2147', tom: '#151930', daCor: 'do céu', altura: 'alta', semHora: 'As estrelas já são da noite.', vivo: 'As estrelas maiores piscam devagar.' },
 }
 
 /** "O fundo se mexe": a força em que o fundo escolhido agora nasce, e os limites da barra. */

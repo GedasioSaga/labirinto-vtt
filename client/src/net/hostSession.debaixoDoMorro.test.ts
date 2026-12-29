@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { ficha, G, mapaComOTremEm } from '../lib/__fixtures__/tremNoTunel'
 import { pointInRing } from '../lib/floorContour'
 import { buildPin } from '../lib/mapFactory'
-import { quemEstaEmCima } from '../regras/ferrovia/naCena'
+import { lugarNoTunel, quemEstaEmCima } from '../regras/ferrovia/naCena'
+import { lugarNoMapa } from '../regras/ferrovia/quemVai'
 import type { MapData, Region, Token } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld, tableSceneKey } from './hostSession'
 import type { HostMessage } from './protocol'
@@ -29,11 +30,18 @@ function comOTremEm(casa: number, extra: Partial<MapData> = {}): HostWorld {
   return { open: { sceneId: 'c1', name: 'Mapa', map, trens: [{ ...parado, bordo: quemEstaEmCima(map.tokens, parado, G), portas: 0 }] }, background: [] }
 }
 
+/** A Ana no fundo do segundo carro e, na locomotiva, bem fora da volta dela, quem mais vier. */
+function emVagoesVizinhos(casa: number, naFrente: Token[]): HostWorld {
+  const { carros } = mapaComOTremEm(casa)
+  const aBordo = (t: Token, vagao: number, frente: number): Token => ({ ...t, ...lugarNoMapa(carros[vagao], { frente, lado: 0 }, G), ...(lugarNoTunel(carros[vagao], frente, G) ? { noTunel: 'trem' } : {}) })
+  return comOTremEm(casa, { tokens: [aBordo(ficha('ana', 0, 0, { playerCharacter: true }), 1, -1.2), ...naFrente.map((t) => aBordo(t, 0, 1.5))] })
+}
+
 /** A Ana, a Bia e a TV à mesa. */
 function mesa(primeiro: HostWorld) {
   let n = 0
   let agora = 0
-  const s = createHostSession({ code: CODIGO, visionRadius: 4 * G, now: () => (agora += 1000), randomId: () => `id-${(n += 1)}`, tableKey: CHAVE })
+  const s = createHostSession({ code: CODIGO, visionRadius: 4 * G, now: () => (agora += 1000), randomId: () => `id-${(n += 1)}`, sorteDaGente: () => 0.5, tableKey: CHAVE })
   for (const [clientId, name, tokenId] of [['c1', 'Ana', 'ana'], ['c2', 'Bia', 'bia']] as const) {
     const welcome = s.handleMessage(clientId, { type: 'join', code: CODIGO, name }, primeiro).outbound[0]?.msg
     if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
@@ -87,6 +95,25 @@ describe('quem viaja no túnel', () => {
     expect(saida.flatMap((r) => r.triggerEntries ?? []).map((e) => e.areaName)).toEqual(['Cais Velho', 'Cais Velho'])
     expect(saida.flatMap((r) => para(r, 'c1')).filter((m) => m.type === 'hazard.entered')).toHaveLength(1)
     expect(achados(saida.flatMap((r) => [...para(r, 'c1'), ...para(r, 'tv')]), ['Cais Velho', 'Ruina Queimada'])).toEqual(['Cais Velho'])
+  })
+
+  it('em vagões vizinhos as duas se veem, com o vagão; quem o mestre escondeu ali não muda o fio', () => {
+    const bia = ficha('bia', 0, 0, { playerCharacter: true })
+    const fioDe = (mundo: HostWorld): HostMessage[] => {
+      const s = mesa(mundo)
+      return [s.broadcast(mundo), s.tremAndou(mundo)].flatMap((r) => para(r, 'c1'))
+    }
+    const vagoes = (fio: readonly HostMessage[]): number => fio.flatMap((m) => (m.type === 'trem.vista' ? [m.v.length] : [])).at(-1) ?? 0
+    const juntas = fioDe(emVagoesVizinhos(38, [bia]))
+    expect(tela(juntas)?.map.tokens.map((t) => [t.id, t.name])).toEqual([['ana', 'nome-ana'], ['bia', 'nome-bia']])
+    expect(vagoes(juntas)).toBe(2)
+
+    // A Ana ainda não entrou: há pedra entre ela e a colega que já foi.
+    expect(tela(fioDe(emVagoesVizinhos(23.5, [bia])))?.map.tokens.map((t) => t.id)).toEqual(['ana'])
+
+    const sozinha = fioDe(emVagoesVizinhos(38, []))
+    expect(vagoes(sozinha)).toBe(1)
+    for (const extra of [{ hidden: true }, { secret: true }]) expect(fioDe(emVagoesVizinhos(38, [ficha('espiao', 0, 0, extra)])), JSON.stringify(extra)).toEqual(sozinha)
   })
 
   it('de dentro do túnel a mão dela só alcança o que está no túnel', () => {
