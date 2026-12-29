@@ -35,6 +35,8 @@ import { type ResultadoDaTextura } from '../../lib/texturas'
 import { type ResultadoDaNeblina } from '../../lib/neblina'
 import { type AcertoNoTerreno } from '../../lib/terrenoNaSelecao'
 import type { RespostaDaCidade } from '../../regras/cidade/noMapa'
+import type { CasaPronta } from '../../regras/cidade/abrirCasa'
+import type { CasaLeve } from '../../types/mapa/cidade'
 import { type EfeitoDeParticula } from '../../lib/particulasDaCena'
 import { type MudancaDoAmbiente } from '../../lib/ambiente'
 import { type MudancaDoCarimbo, type ResultadoDoCarimbo } from '../../lib/carimbos'
@@ -372,6 +374,14 @@ export interface AcoesDaCena {
   mudarTrilho: (id: string, mudanca: Partial<Pick<Trilho, 'tipo' | 'bitola' | 'nome' | 'secret'>>, juntar?: string) => void
   /** CIDADE (28/12/2026): põe no mapa o resultado de um gesto do bairro (casas, quintais e ruas juntos), num passo do desfazer. `false` = nada mudou, ou a camada está travada. */
   porACidade: (resposta: RespostaDaCidade, como?: ComoGuardar) => boolean
+  /** CIDADE: a casa que o mestre abriu (`stores/cidade/abrirCasa.ts`) troca o telhado pela sala, num passo só. `false` = ela já não está lá, ou a camada está travada. */
+  porCasaAberta: (casa: CasaLeve, pronta: CasaPronta) => boolean
+  /** CIDADE: cobre os cômodos de uma casa aberta com o telhado de novo, ou os mostra. Só o desenho do mestre muda. */
+  fecharTelhadoDaCasa: (n: number, fechado: boolean) => void
+  /** Destranca e abre a porta da rua da casa aberta `n`. Daí em diante a jogadora a vê como sala. Com histórico. */
+  abrirPortaDaCasa: (n: number) => void
+  /** A jogadora passa a ver a casa aberta `n` como sala, mesmo com a porta fechada. Com histórico. */
+  mostrarCasa: (n: number) => void
   /** CIDADE: o nome do bairro, que só o mestre vê. Vazio = sem nome. */
   nomearBairro: (id: number, nome: string, juntar?: string) => void
   /** TRILHOS: tira a linha inteira. Com desfazer. */
