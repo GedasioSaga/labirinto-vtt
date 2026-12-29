@@ -104,6 +104,7 @@ export async function abrirCasa(n: number, cena?: string): Promise<boolean> {
   const naTela = useMapStore.getState().map.id === daqui.id
   if (naTela) marcarOnda({ x: c[X], y: c[Y], dura: ONDA_DA_CASA_MS })
   const abriu = naTela ? useMapStore.getState().porCasaAberta(c, pronta) : porNaCenaDeFundo(daqui.id, c, pronta)
+  if (!abriu) marcarOnda(null)
   const { dizer, recado } = useFerramentaDoBairro.getState()
   if (abriu) {
     dizer('Casa aberta: só você vê os cômodos.')

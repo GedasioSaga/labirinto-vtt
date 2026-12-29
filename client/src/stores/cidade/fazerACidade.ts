@@ -124,6 +124,8 @@ function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
     const { onda } = pedido.como
     marcarOnda(onda === undefined || resposta.igual ? null : { ...onda, dura: ONDA_DO_GESTO_MS })
     const aplicou = porACidade(resposta, pedido.como)
+    // Barrado pelo cadeado, nada mudou: a onda guardada sairia no próximo desenho, que pode ser um Ctrl+Z.
+    if (!aplicou) marcarOnda(null)
     if (aplicou || resposta.igual) contar(pedido, resposta, quantasAbertas(map) - quantasAbertas(useMapStore.getState().map))
   }
   acabar(pedido)
