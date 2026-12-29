@@ -131,12 +131,12 @@ function casasDela({ lembranca, rings, pintado, aVista, explorado, fichas }: Olh
   }
   // `agora` já vem na ordem do lugar: as novas de um passo não contam a ordem em que nasceram.
   for (const [id, casa] of agora) if (!dela.has(id) && vejo(casa)) dela.set(id, casa)
-  tirarAsDeBaixo(dela, agora, grade, vejo)
+  tirarAsDeBaixo(dela, agora, vejo)
   return dela
 }
 
 /** A casa que ela vê agora está de pé no lugar de uma que não existe mais (o Sorteio novo): a lembrança daquela sai. A que ela não viu nada muda. */
-function tirarAsDeBaixo(dela: Map<string, CasaVista>, agora: ReadonlyMap<string, CasaVista>, grade: number, vejo: (casa: CasaVista) => boolean): void {
+function tirarAsDeBaixo(dela: Map<string, CasaVista>, agora: ReadonlyMap<string, CasaVista>, vejo: (casa: CasaVista) => boolean): void {
   const sumidas = [...dela].filter(([id]) => !agora.has(id))
   if (sumidas.length === 0) return
   const dePe = [...agora].filter(([id, casa]) => dela.get(id) === casa && vejo(casa)).map(([, casa]) => cantosDoLugar(lugarDaVista(casa), -ENTRA / 2))
