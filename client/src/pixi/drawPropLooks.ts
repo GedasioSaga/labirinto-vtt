@@ -42,14 +42,17 @@ export interface PropLooksCount {
   labels: number
 }
 
+/** O nó em que a imagem do mestre deste objeto entra; `null` = no das imagens, por cima dos móveis. */
+export type LugarDaImagem = (id: string) => Container | null
+
 export interface PropLooksRenderer {
   /**
    * Redesenha rótulos e imagens dos objetos recebidos; o que saiu da lista sai
    * da tela. `imagemDaMesa` diz de onde vem a imagem do ITEM NO CHÃO (a URL da
    * sala no jogador, a ponte de arquivos na janela de teste); sem ele, o item
-   * no chão fica só no toque, sem desenho.
+   * no chão fica só no toque, sem desenho. `lugarDaImagem`: o nó da imagem do mestre de um tapete, embaixo dos móveis.
    */
-  draw: (images: Container, labels: Container, props: readonly Prop[], grid: number, cameraScale: number, imagemDaMesa?: ResolverDeImagem) => PropLooksCount
+  draw: (images: Container, labels: Container, props: readonly Prop[], grid: number, cameraScale: number, imagemDaMesa?: ResolverDeImagem, lugarDaImagem?: LugarDaImagem) => PropLooksCount
   /** Só o zoom mudou: reescala e mostra/esconde os rótulos, sem refazer nada. */
   setCameraScale: (cameraScale: number) => void
   /** Nó da camada descartado (ou a tela desmontada): as estrelas e os vídeos deste desenhista saem do relógio. */
@@ -240,9 +243,10 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
 
   /**
    * PINTURA COM A IMAGEM DO MESTRE (28/11/2026): a referência `midia:<id>` resolvida pela tela (a URL da sala
-   * no jogador, como os retratos), recortada na janela da moldura. Sem o resolvedor, só o desenho da moldura.
+   * no jogador, como os retratos), recortada na janela da moldura. Sem o resolvedor, só o desenho da moldura. A do tapete vai no lugar
+   * dela, embaixo da sombra e dos móveis (`lugarDaImagem`, de `sombra/moveisComTapete.ts`).
    */
-  function drawPinturas(container: Container, props: readonly Prop[], imagemDaMesa: ResolverDeImagem | undefined): number {
+  function drawPinturas(container: Container, props: readonly Prop[], imagemDaMesa: ResolverDeImagem | undefined, lugarDaImagem: LugarDaImagem | undefined): number {
     const wanted = new Map<string, { prop: Prop; url: string }>()
     for (const prop of props) {
       const imagem = imagemMostradaNaPintura(prop)
@@ -256,7 +260,9 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
     }
     for (const [id, { prop, url }] of wanted) {
       let view = pinturaViews.get(id)
-      if (view === undefined) {
+      // O nó dos móveis saiu da cena com a imagem do tapete dentro: faz outra.
+      if (view === undefined || view.no.sprite.destroyed) {
+        if (view !== undefined) destruirImagemNaPintura(view.no)
         view = { no: criarImagemNaPintura(url), prop }
         pinturaViews.set(id, view)
         carregarPintura(id, view.no)
@@ -265,7 +271,8 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
         carregarPintura(id, view.no)
       }
       view.prop = prop
-      if (view.no.sprite.parent !== container) container.addChild(view.no.sprite)
+      const lugar = lugarDaImagem?.(id) ?? container
+      if (view.no.sprite.parent !== lugar) lugar.addChild(view.no.sprite)
       const imagem = imagemMostradaNaPintura(prop)
       if (imagem !== undefined) encaixarImagemNaPintura(view.no, prop, imagem, lastGrid)
     }
@@ -325,10 +332,10 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
   }
 
   return {
-    draw(images, labels, props, grid, cameraScale, imagemDaMesa) {
+    draw(images, labels, props, grid, cameraScale, imagemDaMesa, lugarDaImagem) {
       lastCameraScale = cameraScale
       lastGrid = grid
-      const pinturas = drawPinturas(images, props, imagemDaMesa)
+      const pinturas = drawPinturas(images, props, imagemDaMesa, lugarDaImagem)
       return { images: drawImages(images, props, imagemDaMesa) + pinturas, labels: drawLabels(labels, props, grid) }
     },
     setCameraScale(cameraScale) {

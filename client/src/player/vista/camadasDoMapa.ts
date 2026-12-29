@@ -181,7 +181,7 @@ export function criarCamadasDoMapa(
     const contagem: PropLooksCount = { images: 0, labels: 0 }
     distribuir(doChao, pares.map((par) => par.imagem), deObjeto).forEach(({ itens }, i) => {
       const { imagem, rotulo } = pares[i]
-      const feito = scene.looksPorNo.de(imagem.no).draw(imagem.no, rotulo.no, itens, currentMap.grid, scale, latestRef.current.imagemDaMesa)
+      const feito = scene.looksPorNo.de(imagem.no).draw(imagem.no, rotulo.no, itens, currentMap.grid, scale, latestRef.current.imagemDaMesa, scene.sombras.lugarDaImagem)
       contagem.images += feito.images
       contagem.labels += feito.labels
     })

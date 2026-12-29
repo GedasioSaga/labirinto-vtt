@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom'
 import { escolherImagemDoItem } from '../lib/imagemDoItem'
 import {
   ZOOM_MAXIMO_DA_IMAGEM,
-  geometriaDaPintura,
+  janelaDaImagem,
   normalizarImagemDaPintura,
-  opcoesDaPintura,
+  ondeVaiAImagem,
   prenderFocoDaImagem,
   type ImagemDaPintura,
 } from '../lib/mobilia/pintura'
@@ -54,11 +54,10 @@ interface Janela {
   readonly h: number
 }
 
-/** A janela da moldura escolhida, no meio do canvas, na proporção da pegada de agora. */
+/** A janela da imagem (a da moldura escolhida, ou o miolo do pano), no meio do canvas, na proporção da pegada de agora. */
 function janelaNoCanvas(prop: Prop, grade: number): Janela {
-  const { moldura, tamanho } = opcoesDaPintura(prop.mobiliaForma)
   const pegada: [number, number] = [prop.width / grade, prop.height / grade]
-  const { janela } = geometriaDaPintura(tamanho, moldura, pegada)
+  const janela = janelaDaImagem(prop.mobilia, prop.mobiliaForma, pegada)
   const proporcao = ((janela.x1 - janela.x0) * pegada[0]) / Math.max(1e-6, (janela.y1 - janela.y0) * pegada[1])
   const w = Math.min(LARGURA * FRACAO_DA_JANELA_L, ALTURA * FRACAO_DA_JANELA_A * proporcao)
   const h = w / proporcao
@@ -66,7 +65,7 @@ function janelaNoCanvas(prop: Prop, grade: number): Janela {
 }
 
 /**
- * O ENCAIXE DA IMAGEM DO MESTRE na pintura de parede (a proposta da seção 5 da folha, `docs/design/pintura-objeto/`):
+ * O ENCAIXE DA IMAGEM DO MESTRE na pintura de parede, na bandeira e no tapete (a proposta da seção 5 da folha, `docs/design/pintura-objeto/`):
  * escolher a imagem (o caminho do item do acervo: o diálogo do computador, reduzida e gravada na mídia da mesa,
  * que devolve `midia:<id>`), arrastar para escolher a parte que aparece e aproximar (roda, barra, + e −). Setas
  * movem, Enter encaixa, Esc desfaz. Só o ponto do meio e a aproximação ficam guardados: trocar a moldura ou o
@@ -83,7 +82,7 @@ export function EncaixeDaPintura({ prop, aoEncaixar, aoFechar }: EncaixeDaPintur
   const arrasto = useRef<{ id: number; x: number; y: number } | null>(null)
   const resolver = useImagemDaMesa()
   const grade = useMapStore((state) => state.map.grid)
-  const inicial = normalizarImagemDaPintura('pintura', prop.mobiliaImagem)
+  const inicial = normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
   const [midia, setMidia] = useState<string | null>(inicial?.midia ?? null)
   const [foco, setFoco] = useState({ fx: inicial?.fx ?? 0.5, fy: inicial?.fy ?? 0.5 })
   const [zoom, setZoom] = useState(inicial?.zoom ?? 1)
@@ -280,7 +279,7 @@ export function EncaixeDaPintura({ prop, aoEncaixar, aoFechar }: EncaixeDaPintur
       >
         <header className="lb-dialog__head">
           <h2 id={tituloId} className="lb-dialog__title">
-            Imagem sua na pintura
+            Imagem sua {ondeVaiAImagem(prop.mobilia)}
           </h2>
           <button type="button" className="lb-iconbtn lb-iconbtn--sm" aria-label="Fechar" onClick={aoFechar}>
             <CloseIcon size={16} />
@@ -297,7 +296,7 @@ export function EncaixeDaPintura({ prop, aoEncaixar, aoFechar }: EncaixeDaPintur
             className="lb-encaixe__recorte"
             tabIndex={0}
             role="img"
-            aria-label={imagem === null ? 'Nenhuma imagem escolhida' : 'A imagem dentro da janela da moldura'}
+            aria-label={imagem === null ? 'Nenhuma imagem escolhida' : `A parte da imagem que aparece ${ondeVaiAImagem(prop.mobilia)}`}
             aria-disabled={imagem === null}
             onPointerDown={noAperto}
             onPointerMove={noMovimento}

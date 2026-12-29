@@ -35,6 +35,8 @@ export interface SombrasNaCena {
    * Sem as sombras ligadas, ou sem tapete, é a pintura de sempre. Devolve quantos desenhou.
    */
   moveis(no: Graphics, itens: readonly Prop[], pintar: PintarMoveis): number
+  /** Onde vai a imagem do mestre num tapete: entre o pano e a sombra; `null` = no nó das imagens, por cima dos móveis. */
+  lugarDaImagem(id: string): Container | null
   readonly medidas: MedidasDasSombras
   destruir(): void
 }
@@ -104,6 +106,7 @@ export function montarSombrasNaCena(
         if (cena !== null && gastar((ms) => doChao.pintar(vista, ms))) ctx.pedir()
       },
       moveis: comTapete.moveis,
+      lugarDaImagem: comTapete.lugarDaImagem,
       medidas,
       destruir() {
         comTapete.destruir()
