@@ -13,6 +13,7 @@ import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
 import { SEM_MURALHA, moveTokenExplaining } from './moverFicha'
+import { segurarOCaminho, soltarAsFichasDaMao } from './naMaoDoMestre'
 import { movedRoomIds, selecaoDepoisDoHistorico } from './selecao'
 import { moverSelecaoNoArrasto, reparentRooms, settleRoomRotation } from './ajudantes'
 
@@ -163,7 +164,9 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       // bordo segue a regra dele (`setTokenPosition`).
       // L7 (MUR): na batalha, a Muralha de pé (`muralha`, as casas que o canvas lê da cena) segura como a parede.
       const next = atravessar ? mapFactory.setTokenPosition(map, token.id, targetX, targetY) : moveTokenExplaining(map, token, targetX, targetY, muralha)
-      if (next !== map) set({ map: next })
+      if (next === map) return
+      segurarOCaminho(map, next, atravessar)
+      set({ map: next })
     },
     movePropLive: (id, x, y) => set((state) => ({ map: mapFactory.setPropPosition(state.map, id, x, y) })),
     cancelPropDragLive: (before) => set((state) => {
@@ -178,6 +181,7 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       const volta = get().past.at(-1)
       if (get().past === past || volta === undefined) return
       set((state) => ({ map: volta, past, future, ...selecaoDepoisDoHistorico(volta, state) }))
+      soltarAsFichasDaMao()
     },
     moveWallLive: (wallId, dx, dy) => set((state) => ({ map: mapFactory.moveWall(state.map, wallId, dx, dy) })),
     moveRegionLive: (regionId, dx, dy) => set((state) => ({ map: mapFactory.moveRegion(state.map, regionId, dx, dy) })),
@@ -192,11 +196,13 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
     setRegionStrokeWidthForRegionLive: (id, strokeWidth) => set((state) => ({
       map: { ...state.map, regions: state.map.regions.map((r) => (r.id === id ? { ...r, strokeWidth } : r)) },
     })),
-    moveSelectionLive: (dx, dy, andado, juntos) => set((state) =>
-      isSelectionEmpty(state.selection)
-        ? {}
-        : { map: moverSelecaoNoArrasto(state.map, state.selection, dx, dy, andado, juntos) },
-    ),
+    moveSelectionLive: (dx, dy, andado, juntos) => {
+      const { map, selection } = get()
+      if (isSelectionEmpty(selection)) return
+      const next = moverSelecaoNoArrasto(map, selection, dx, dy, andado, juntos)
+      segurarOCaminho(map, next, 'conferir')
+      set({ map: next })
+    },
     moveSelectionBy: (dx, dy) => {
       const { map, selection } = get()
       if (isSelectionEmpty(selection) || barradoPeloGesto()) return

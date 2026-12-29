@@ -21,6 +21,7 @@ import { mundoComAViagem } from '../stores/viagemStore'
 import { mundoComOsTrens } from '../stores/trensStore'
 import { ligarSalaAoCassino, useCassinoDoMestreStore } from '../stores/cassinoDoMestreStore'
 import { JOGOS_DE_MESA_VAZIOS, ligarSalaAoJogoDeMesa, useJogoDeMesaDoMestreStore } from '../stores/jogoDeMesaDoMestreStore'
+import { mundoComAsFichasNaMao } from '../stores/mapa/naMaoDoMestre'
 import { useMapStore } from '../stores/mapStore'
 import { lerDonosDaMesa, lerExploradoDaMesa } from '../stores/mesaDaSalaNoApp'
 import { useRpgStore } from '../stores/rpgStore'
@@ -47,7 +48,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
   const [visaoDeTeste] = useState(() =>
     criarControladorDaVisao({
       getMap: () => useMapStore.getState().map,
-      getWorld: () => mundoComAViagem(mundoComOsTrens(mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)))))),
+      getWorld: () => mundoComAsFichasNaMao(mundoComAViagem(mundoComOsTrens(mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)))))), null),
       getBatalha: (sceneKey) => useBatalhaStore.getState().ligada(sceneKey) || useBatalhaDBTStore.getState().ligada(sceneKey),
       getPeriodo: () => periodoDaSessao(useAdventureStore.getState()),
       getPassagem: passagemDaCena,
