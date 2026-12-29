@@ -96,6 +96,6 @@ export function montarVisualNovoNaCena(
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, trens, porCimaDoTunel: criarPorCimaDoTunel(mascaras.visao, faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

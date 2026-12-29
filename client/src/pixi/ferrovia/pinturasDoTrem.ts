@@ -35,10 +35,10 @@ function armar(): void {
   setTimeout(proxima, 0)
 }
 
-function pegar(chave: string, pintar: () => HTMLCanvasElement | null): Texture | null {
+function pegar(chave: string, pintar: () => HTMLCanvasElement | null, naFrente = false): Texture | null {
   const ja = pintadas.get(chave)
   if (ja !== undefined) return ja
-  if (!fila.some((p) => p.chave === chave)) fila.push({ chave, pintar })
+  if (!fila.some((p) => p.chave === chave)) fila[naFrente ? 'unshift' : 'push']({ chave, pintar })
   armar()
   return null
 }
@@ -48,7 +48,7 @@ export interface PinturasDoTrem {
   carro: (tipo: TipoDeVagao, cor: string | undefined, carga: CargaDoMinerio | undefined) => Texture | null
   sombra: (tipo: TipoDeVagao) => Texture | null
   fumaca: () => Texture | null
-  /** O ladrilho de pedra em volta de quem vai no túnel. */
+  /** O ladrilho de pedra em volta de quem vai no túnel. Passa na frente dos carros: ele toma a tela inteira dela. */
   pedraDoTunel: () => Texture | null
   /** Quantas faltam pintar. */
   pendentes: () => number
@@ -66,7 +66,7 @@ export function abrirPinturasDoTrem(aoPintar: () => void): PinturasDoTrem {
     },
     sombra: (tipo) => pegar(`sombra|${tipo}`, () => pintarSombra(tipo)),
     fumaca: () => pegar('fumaca', pintarFumaca),
-    pedraDoTunel: () => pegar('pedra-do-tunel', pintarParedeDoTunel),
+    pedraDoTunel: () => pegar('pedra-do-tunel', pintarParedeDoTunel, true),
     pendentes: () => fila.length,
     largar() {
       ouvintes.delete(ouvinte)
