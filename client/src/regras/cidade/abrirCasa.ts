@@ -17,6 +17,7 @@ import { gerarPlantas, type EntradaDaPlanta, type PlantaGerada } from '../interi
 import { programaDaCasa, type TipoDeCasa } from '../interior/planta/programa'
 import { arestasDasPortas } from '../interior/planta/vaoDaPorta'
 import { ladoDaPorta, portaPrincipal } from '../interior/zonas'
+import { oQueJaEstava } from './abertas'
 import { sorte } from './contas'
 import { BAIRRO, COR, GIRO, MODELO, MODELOS, N, PINTURA, cantosDaCasa, lerPintura, telhaDaTinta, tintaDaCasa } from './modelos'
 
@@ -130,7 +131,8 @@ export function comOTelhadoDaCasa(map: MapData, { c, sala }: CasaAberta, cidade:
 export function comACasaAberta(map: MapData, c: CasaLeve, pronta: CasaPronta, novoId: () => string): MapData {
   const { cidade } = map
   if (cidade === undefined || !cidade.casas.includes(c)) return map
-  const aberta: CasaAberta = { c, sala: pronta.regiao.id }
+  const jaEstavam = oQueJaEstava(map, c)
+  const aberta: CasaAberta = { c, sala: pronta.regiao.id, ...(jaEstavam.length === 0 ? {} : { jaEstavam }) }
   const nova: CidadeDoMapa = { ...cidade, casas: cidade.casas.filter((outra) => outra !== c), abertas: [...(cidade.abertas ?? []), aberta] }
   // O passo da sala tira o que havia pintado no chão, e vem antes do chão dela: o que `salasPorCimaDasTexturas` poria no fim apagaria o da planta.
   const porBaixo: PinceladaDeTextura = { id: novoId(), tipo: 'sala', regiao: pronta.regiao.id }

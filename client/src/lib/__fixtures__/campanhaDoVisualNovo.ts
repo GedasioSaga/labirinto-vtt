@@ -186,7 +186,7 @@ const CIDADE_DA_VILA: CidadeDoMapa = {
   }],
   casas: [[3, 1.8, 11.4, 0, 0, 2, 4, 1, 0], [4, 18, 2.5, 1.57, 1, 1, 0, 1, 2]],
   // A casa que o mestre abriu, com o telhado posto de volta para ele, e que a mesa já viu por dentro.
-  abertas: [{ c: [5, 14, 9, 0, 0, 1, 0, 1, 0], sala: 'casa_aberta_da_vila', telhado: 'fechado', mostrada: true }],
+  abertas: [{ c: [5, 14, 9, 0, 0, 1, 0, 1, 0], sala: 'casa_aberta_da_vila', jaEstavam: ['placa_da_vila'], telhado: 'fechado', mostrada: true }],
   quintal: gravarQuintal([{ tipo: 'objeto', peca: 'poco', x: 3.9, y: 10.6, giro: 0, tam: 1 }]),
 }
 

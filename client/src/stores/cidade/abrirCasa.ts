@@ -59,7 +59,8 @@ function abrirWorker(): Worker | null {
   return worker
 }
 
-function contaDaCasa(map: MapData, c: CasaLeve): Promise<CasaPronta> | null {
+/** A casa `c` por dentro, pronta para entrar no mapa. `null` = o mapa não tem cidade. */
+export function prepararCasa(map: MapData, c: CasaLeve): Promise<CasaPronta> | null {
   if (map.cidade === undefined) return null
   const pedido: PedidoDeAbrir = { c, grade: map.cidade.grade, grid: map.grid, epoca: map.epoca ?? 'medieval' }
   const guardada = contas.get(c)
@@ -84,7 +85,7 @@ const telhado = (map: MapData, n: number): CasaLeve | undefined => map.cidade?.c
 export function aquecerCasa(n: number): void {
   const { map } = useMapStore.getState()
   const c = telhado(map, n)
-  if (c !== undefined) void contaDaCasa(map, c)
+  if (c !== undefined) void prepararCasa(map, c)
 }
 
 /**
@@ -96,11 +97,17 @@ export async function abrirCasa(n: number, cena?: string): Promise<boolean> {
   const aberta = cena === undefined || cena === map.id
   const daqui = aberta ? map : cenaDeFundo(cena)?.map
   const c = daqui === undefined ? undefined : telhado(daqui, n)
-  const conta = daqui === undefined || c === undefined ? null : contaDaCasa(daqui, c)
+  const conta = daqui === undefined || c === undefined ? null : prepararCasa(daqui, c)
   if (daqui === undefined || c === undefined || conta === null) return false
-  const relogio = setTimeout(() => useFerramentaDoBairro.getState().dizer(ABRINDO), DEMOROU_MS)
+  const avisos: string[] = []
+  const relogio = setTimeout(() => {
+    // O recado mora no cartão da ferramenta Bairro; com outra na mão, só um aviso aparece.
+    if (useMapStore.getState().activeTool === 'bairro') useFerramentaDoBairro.getState().dizer(ABRINDO)
+    else avisos.push(useToastStore.getState().push('info', ABRINDO, undefined, { chave: 'abrindo-casa' }))
+  }, DEMOROU_MS)
   const pronta = await conta
   clearTimeout(relogio)
+  avisos.forEach(useToastStore.getState().dismiss)
   const naTela = useMapStore.getState().map.id === daqui.id
   if (naTela) marcarOnda({ x: c[X], y: c[Y], dura: ONDA_DA_CASA_MS })
   const abriu = naTela ? useMapStore.getState().porCasaAberta(c, pronta) : porNaCenaDeFundo(daqui.id, c, pronta)

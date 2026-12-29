@@ -27,10 +27,18 @@ const FRENTE_NA_RUA = 1.2
 /** A metade do maior telhado, com folga: quem está mais longe que isto nem entra na conta. */
 const MAIOR_CASA = 8
 
+/** O que o cartão pede: só o que mudou. O resto da rua é o do mapa na hora da conta: dois cliques seguidos somam. */
+export interface MudancaDaRua {
+  readonly tipo: 'mudarRua'
+  readonly id: string
+  readonly largura?: number
+  readonly chao?: string
+}
+
 export type GestoDaRua =
   | { readonly tipo: 'puxarRua'; readonly id: string; readonly traco: readonly Ponto[]; readonly largura: number; readonly chao: string }
-  /** `peca` = o Caminho como está no mapa. */
-  | { readonly tipo: 'mudarRua'; readonly peca: FloorPiece; readonly largura?: number; readonly chao?: string }
+  /** `peca` = o Caminho como está no mapa em que a conta corre (`gestoNoMapa`). */
+  | (MudancaDaRua & { readonly peca: FloorPiece })
   | { readonly tipo: 'apagarRua'; readonly id: string }
   /** O mestre mexeu nas ruas com as ferramentas de sempre: o chão já está pronto, faltam as casas. */
   | { readonly tipo: 'ruasMudaram'; readonly antes: readonly TracoDaRua[]; readonly agora: readonly string[] }

@@ -3,13 +3,17 @@
  * recebe o que receberia da mesa em que ninguém abriu casa nenhuma, até a porta abrir.
  */
 import { describe, expect, it } from 'vitest'
+import { removeRegion } from '../lib/mapFactory'
+import { mapaDaMesa } from '../regras/cidade/abertas'
 import { casaPorDentro, cantosNoMundo, comACasaAberta } from '../regras/cidade/abrirCasa'
+import { comAsCasasSeguidas } from '../regras/cidade/casasSeguidas'
 import { comBairro, mapaDeUmBairro } from '../regras/cidade/cidadeGrande.testkit'
 import { N, X, Y } from '../regras/cidade/modelos'
-import { casasDoMapa } from '../regras/cidade/paredes'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../regras/cidade/noMapa'
+import { casasDoMapa, nomeDoLugar } from '../regras/cidade/paredes'
 import type { MapData } from '../types/map'
 import type { CasaLeve } from '../types/mapa/cidade'
-import { createHostSession, type HostSession } from './hostSession'
+import { createHostSession, type HostSession, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 
 const G = 50
@@ -24,8 +28,19 @@ interface Batida {
   readonly casa: string
 }
 
+interface ComoOlhar {
+  readonly bater?: (passo: number) => Batida | null
+  /** Onde ficam as batidas que o mestre ouviu. */
+  readonly avisos?: number[]
+  /** "Planta conhecida por todos": ela vê o que se põe longe dela. */
+  readonly planta?: true
+  /** Só telas inteiras, sem remendo. */
+  readonly inteiras?: true
+}
+
 /** Tudo o que a Ana recebe por estes mapas, um por passo; em alguns ela tenta entrar na casa ao lado e bate na porta. */
-function fioDaAna(mapas: readonly MapData[], bater: (passo: number) => Batida | null = () => null, avisos: number[] = []): HostMessage[] {
+function fioDaAna(passos: readonly MapData[], { bater = () => null, avisos = [], planta, inteiras }: ComoOlhar = {}): HostMessage[] {
+  const mapas = passos.map((map): HostWorld => ({ open: { sceneId: null, name: map.name, map, ...(planta === undefined ? {} : { planKnownByAll: planta }) }, background: [] }))
   let n = 0
   let agora = 0
   const s: HostSession = createHostSession({ code: 'CD12AB', visionRadius: RAIO, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0 })
@@ -33,7 +48,7 @@ function fioDaAna(mapas: readonly MapData[], bater: (passo: number) => Batida | 
   const [welcome] = entrou
   if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
   s.assignToken(welcome.playerId, 'ana')
-  s.handleMessage('ana', { type: 'view.patches' }, mapas[0])
+  if (inteiras !== true) s.handleMessage('ana', { type: 'view.patches' }, mapas[0])
   return [...entrou, ...mapas.flatMap((m, passo) => {
     agora = passo * 10_000
     const batida = bater(passo)
@@ -63,12 +78,31 @@ function abrirECheia(map: MapData, c: CasaLeve): MapData {
   }
 }
 
+/** A última tela inteira que chegou a ela. */
+function ultimaTela(fio: readonly HostMessage[]): MapData {
+  const telas = fio.flatMap((m) => (m.type === 'snapshot' ? [m.map] : []))
+  return telas[telas.length - 1]
+}
+
+/** O que o mestre já tinha posto ali antes de abrir a casa: um caixote com o meio na beira do telhado e a ponta na rua, e um pino no meio dele. */
+function comCoisasNoTelhado(map: MapData, c: CasaLeve): MapData {
+  const [, , direita, esquerda] = cantosNoMundo(c, G)
+  const [frenteX, frenteY] = [(direita.x + esquerda.x) / 2, (direita.y + esquerda.y) / 2]
+  const recuo = 4 / Math.hypot(frenteX - c[X] * G, frenteY - c[Y] * G)
+  return {
+    ...map,
+    props: [...map.props, { id: `caixote-${c[N]}`, src: '', x: frenteX + (c[X] * G - frenteX) * recuo, y: frenteY + (c[Y] * G - frenteY) * recuo, width: 40, height: 40, rotation: 0, linkedMapPath: null, mobilia: 'armario' }],
+    pins: [...map.pins, { id: `placa-${c[N]}`, x: c[X] * G, y: c[Y] * G, kind: 'exclamacao', description: 'Taverna' }],
+  }
+}
+
 describe('a casa que só o mestre abriu', () => {
   const pequenas = { aperto: 1, tamanho: 0 }
-  const bairro: MapData = comBairro({ ...mapaDeUmBairro(5, pequenas, G), width: 130, offFloor: 'free' }, [[70, 9], [120, 10], [121, 50], [69, 51]], 6, pequenas)
-  const casas = bairro.cidade?.casas ?? []
+  const vazio: MapData = comBairro({ ...mapaDeUmBairro(5, pequenas, G), width: 130, offFloor: 'free' }, [[70, 9], [120, 10], [121, 50], [69, 51]], 6, pequenas)
+  const casas = vazio.cidade?.casas ?? []
   const rota = Array.from({ length: 60 }, (_, i): Lugar => [4 + i * 0.25, 30 + Math.sin(i / 5)])
   const perto = [...casas].sort((a, b) => Math.hypot(a[X] - 10, a[Y] - 30) - Math.hypot(b[X] - 10, b[Y] - 30)).slice(0, 40)
+  const bairro = perto.reduce(comCoisasNoTelhado, vazio)
   const comCasas = perto.reduce(abrirECheia, bairro)
 
   it('40 casas abertas e cheias: as mensagens de quem anda pela rua e bate nas portas são as da mesa só de telhados', () => {
@@ -85,9 +119,14 @@ describe('a casa que só o mestre abriu', () => {
     // O NPC fica: ficha nunca some. Na mesa só de telhados ele está no mesmo lugar, embaixo do telhado.
     const soTelhados: MapData = { ...bairro, tokens: comCasas.tokens }
     const avisos: number[] = []
-    const fio = fioDaAna(rota.map((lugar) => comAna(comCasas, lugar)), bate, avisos)
+    const fio = fioDaAna(rota.map((lugar) => comAna(comCasas, lugar)), { bater: bate, avisos })
     expect(fio.length).toBeGreaterThan(60)
-    expect(fio).toEqual(fioDaAna(rota.map((lugar) => comAna(soTelhados, lugar)), bate))
+    expect(fio).toEqual(fioDaAna(rota.map((lugar) => comAna(soTelhados, lugar)), { bater: bate }))
+    // O que ela já via em cima dos telhados continua lá: o caixote na beira da rua e, com a planta conhecida, a placa.
+    expect(JSON.stringify(fio)).toContain('"caixote-')
+    const naPlanta = (map: MapData): HostMessage[] => fioDaAna(rota.slice(0, 4).map((lugar) => comAna(map, lugar)), { planta: true })
+    expect(JSON.stringify(naPlanta(soTelhados))).toContain('"placa-')
+    expect(naPlanta(comCasas)).toEqual(naPlanta(soTelhados))
     // O mestre ouviu alguma: sem isso, calar não provaria nada.
     expect(avisos.length).toBeGreaterThan(0)
     expect(JSON.stringify(fio)).not.toMatch(/"(cidade|abertas|sala|mostrada|telhado|room|regionId|planta)":|nova-/)
@@ -109,12 +148,27 @@ describe('a casa que só o mestre abriu', () => {
       const meio = { x: (frenteDireita.x + frenteEsquerda.x) / 2, y: (frenteDireita.y + frenteEsquerda.y) / 2 }
       return [(meio.x + (meio.x - c[X] * G) * vezes) / G, (meio.y + (meio.y - c[Y] * G) * vezes) / G]
     }
-    const regioes = (map: MapData): string[] => {
-      const telas = fioDaAna([comAna(map, naRua(0.4)), comAna(map, naRua(0.5))]).flatMap((m) => (m.type === 'snapshot' ? [m.map] : []))
-      return telas[telas.length - 1].regions.map((r) => r.id)
-    }
+    const regioes = (map: MapData): string[] => ultimaTela(fioDaAna([comAna(map, naRua(0.4)), comAna(map, naRua(0.5))])).regions.map((r) => r.id)
     expect(regioes(com(false, false))).toEqual([])
     expect(regioes(com(true, false))).toEqual([aberta.sala])
     expect(regioes(com(false, true))).toEqual([aberta.sala])
+
+    // Ela viu o telhado da rua, e o mestre a põe lá dentro com a porta fechada: o telhado lembrado não tapa os cômodos.
+    const telhado = nomeDoLugar(c[X], c[Y])
+    const daRua = comAna(bairro, naRua(0.4))
+    expect(ultimaTela(fioDaAna([daRua], { inteiras: true })).casasVistas?.map((v) => v.id)).toContain(telhado)
+    const la = ultimaTela(fioDaAna([daRua, comAna(com(false, true), [c[X], c[Y]])], { inteiras: true }))
+    expect(la.regions.map((r) => r.id)).toContain(aberta.sala)
+    expect((la.casasVistas ?? []).map((v) => v.id)).not.toContain(telhado)
+  })
+
+  it('apagar a sala de uma casa que a mesa nunca viu não deixa no chão o que o mestre guardou nela', () => {
+    const [c] = perto
+    const sala = comCasas.cidade?.abertas?.find((a) => a.c[N] === c[N])?.sala ?? ''
+    const pelaSala = comAsCasasSeguidas(comCasas, removeRegion(comCasas, sala))
+    const peloCartao = comACidade(comCasas, contaDoGesto(cenaDoMapa(comCasas), { tipo: 'apagarCasas', casas: [c[N]] }))
+    const oQueSobrou = ({ props, pins, lights, drawings, documentos, pocas, walls, regions }: MapData) => ({ props, pins, lights, drawings, documentos, pocas, walls, regions })
+    expect(oQueSobrou(pelaSala)).toEqual(oQueSobrou(peloCartao))
+    expect(mapaDaMesa(pelaSala).pins).toEqual(bairro.pins)
   })
 })

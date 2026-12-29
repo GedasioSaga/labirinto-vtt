@@ -7,7 +7,7 @@ import type { BairroDoMapa, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBa
 import { tracarBecos, type FazerRua } from './becos'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
 import { encher, type ZonaDoGesto } from './encher'
-import { fazerGestoDaRua, type GestoDaRua } from './gestosDaRua'
+import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
 import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
@@ -33,6 +33,8 @@ export type GestoDoBairro =
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
 
 export type GestoDaCidade = GestoDoBairro | GestoDaRua
+/** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
+export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' }> | MudancaDaRua
 
 const comBairro = (cena: CenaDaCidade, novo: BairroDoMapa): readonly BairroDoMapa[] => cena.bairros.map((b) => (b.id === novo.id ? novo : b))
 

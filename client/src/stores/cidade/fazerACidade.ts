@@ -4,9 +4,9 @@
  * corria, ela é refeita sobre o de agora: a resposta velha apagaria a rua que o mestre acabou de puxar. O gesto só vale na
  * cena em que nasceu: aberta outra, ele sai da fila, com um aviso.
  */
-import { cenaDoMapa, contaDoGesto, type RespostaDaCidade } from '../../regras/cidade/noMapa'
+import { cenaDoMapa, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { PedidoDaCidade } from '../../regras/cidade/conta.worker'
-import type { GestoDaCidade } from '../../regras/cidade/gestos'
+import type { GestoPedido } from '../../regras/cidade/gestos'
 import type { MapData } from '../../types/map'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
@@ -15,7 +15,7 @@ import { useToastStore } from '../toastStore'
 import { ONDA_DO_GESTO_MS, marcarOnda } from './onda'
 
 interface Pedido {
-  readonly gesto: GestoDaCidade
+  readonly gesto: GestoPedido
   readonly como: ComoFazer
   /** A cena em que o gesto nasceu. */
   readonly cena: string
@@ -66,13 +66,19 @@ function abrirWorker(): Worker | null {
 
 function mandar(pedido: Pedido): void {
   const { map } = useMapStore.getState()
+  const gesto = gestoNoMapa(map, pedido.gesto)
+  if (gesto === null) {
+    acabar(pedido)
+    andar()
+    return
+  }
   contador += 1
   pedido.numero = contador
   pedido.base = map
   const cena = cenaDoMapa(map)
   const fio = abrirWorker()
-  if (fio === null) receber(pedido, contaDoGesto(cena, pedido.gesto))
-  else fio.postMessage({ numero: contador, cena, gesto: pedido.gesto } satisfies PedidoDaCidade)
+  if (fio === null) receber(pedido, contaDoGesto(cena, gesto))
+  else fio.postMessage({ numero: contador, cena, gesto } satisfies PedidoDaCidade)
 }
 
 /** O gesto acabou: valeu, não mudou nada, ou a cena dele não está mais aberta. */
@@ -151,7 +157,7 @@ function contarNaRua({ nasceram, sairam }: RespostaDaCidade): string {
   return nasceram === 0 ? `${abriram}. O resto ficou no lugar.` : `${abriram} e ${nasceram.toLocaleString('pt-BR')} ${nasceram === 1 ? 'nasceu' : 'nasceram'} na beira. O resto ficou no lugar.`
 }
 
-function textoDoGesto(gesto: GestoDaCidade, resposta: RespostaDaCidade, abertasQueSairam: number): string {
+function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQueSairam: number): string {
   const { nasceram, sairam, patios, patiosDeAntes = 0, igual } = resposta
   if (igual) return ''
   switch (gesto.tipo) {
@@ -189,7 +195,7 @@ export interface ComoFazer extends ComoGuardar {
   readonly vale?: () => boolean
 }
 
-export function fazerNaCidade(gesto: GestoDaCidade, como: ComoFazer = {}): void {
+export function fazerNaCidade(gesto: GestoPedido, como: ComoFazer = {}): void {
   const { map } = useMapStore.getState()
   if (como.juntar !== undefined) {
     // O arrasto de uma régua: só o último pedido dela vale. A conta que já corre ficou velha, e a resposta não acha dono.

@@ -1,11 +1,12 @@
 /**
  * A CASA ABERTA SEGUE A SALA (P31): a sala que ela virou é uma sala comum na mão do mestre. Movida ou girada inteira, o
- * telhado que ela era vai junto; apagada, o lote dela fica vazio; com outro tamanho ou noutro andar, deixa de ser casa do
- * bairro e segue como sala. Acerto do fim do passo, no mesmo desfazer. Pura.
+ * telhado que ela era vai junto; apagada, o lote dela fica vazio e o que a mesa nunca viu lá dentro sai com ela; com outro
+ * tamanho ou noutro andar, deixa de ser casa do bairro e segue como sala. Acerto do fim do passo, no mesmo desfazer. Pura.
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CasaAberta, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
+import { casaMostrada, semAsCasasAbertas } from './abertas'
 import { comprimento, curto } from './contas'
 import { BAIRRO, GIRO, MODELO, MODELOS, X, Y } from './modelos'
 
@@ -37,13 +38,18 @@ export function comAsCasasSeguidas(antes: MapData, depois: MapData): MapData {
   const eram = new Map(antes.regions.map((r) => [r.id, r]))
   const sao = new Map(depois.regions.map((r) => [r.id, r]))
   const apagadas: CasaLeve[] = []
+  /** Apagada em segredo: sem a sala, nada mais fecharia o lugar, e o baú que o mestre guardou nela ficaria à vista no lote vazio. */
+  const nuncaVistas: CasaAberta[] = []
   let mudou = false
   const abertas = cidade.abertas.flatMap((a): CasaAberta[] => {
     const sala = sao.get(a.sala)
     const era = eram.get(a.sala)
     // A sala que nasceu neste passo é a casa acabada de abrir.
     if (sala !== undefined && (era === undefined || sala === era)) return [a]
-    if (sala === undefined) apagadas.push(a.c)
+    if (sala === undefined) {
+      apagadas.push(a.c)
+      if (!casaMostrada(antes, a)) nuncaVistas.push(a)
+    }
     const c = sala === undefined || pisoDe(sala) !== 0 ? null : sala.points === era?.points ? a.c : telhadoDaSala(a.c, sala.points, cidade.grade)
     if (c === a.c) return [a]
     mudou = true
@@ -55,5 +61,5 @@ export function comAsCasasSeguidas(antes: MapData, depois: MapData): MapData {
     return dele.length === 0 ? b : { ...b, vazios: [...b.vazios, ...dele.map(loteDaCasa)] }
   })
   const { abertas: _antes, ...resto } = cidade
-  return { ...depois, cidade: { ...resto, bairros, ...(abertas.length === 0 ? {} : { abertas }) } }
+  return { ...semAsCasasAbertas(depois, nuncaVistas), cidade: { ...resto, bairros, ...(abertas.length === 0 ? {} : { abertas }) } }
 }

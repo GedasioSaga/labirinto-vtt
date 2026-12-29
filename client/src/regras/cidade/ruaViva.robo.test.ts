@@ -83,7 +83,7 @@ describe('a rua puxada por cima do bairro', () => {
 
       const peca = puxada.map.floor.find((p) => p.id === 'nova')
       if (peca?.shape.kind !== 'corridor') throw new Error('sem a rua')
-      const larga = fazer(puxada.map, { tipo: 'mudarRua', peca, largura: 4 })
+      const larga = fazer(puxada.map, { tipo: 'mudarRua', id: 'nova', peca, largura: 4 })
       conferirTudo(puxada.map, larga.map, [linha(larga.map)], `${semente} alargar`)
 
       const pontos = peca.shape.points.map((p, i) => (i === 1 ? { ...p, x: p.x + 5 * G } : p))

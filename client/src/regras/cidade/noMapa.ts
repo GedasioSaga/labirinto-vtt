@@ -8,7 +8,7 @@ import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
 import { gravarQuintal } from './blocoDoQuintal'
 import { blocosDepoisDoGesto } from './blocosDoGesto'
 import type { Caixa } from './contas'
-import { fazerGesto, type GestoDaCidade } from './gestos'
+import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
 import { MARCAS, MARCA_ABERTA, N } from './modelos'
 import { obstaculosDoMapa } from './obstaculos'
 import { quintalDaCidade } from './quintal'
@@ -58,6 +58,13 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
     grade, bairros, proximo: cidade?.proximo ?? 1, casas: abertas.length === 0 ? casas : [...casas, ...abertas.map((a) => casaFixa(a.c))],
     ruas: ruasDoMapa(map, bairros, grade), barrado: obstaculosDoMapa(fechado, grade),
   }
+}
+
+/** O gesto sobre este mapa. `null` = a rua que ele muda não está mais aqui. */
+export function gestoNoMapa(map: MapData, pedido: GestoPedido): GestoDaCidade | null {
+  if (pedido.tipo !== 'mudarRua') return pedido
+  const peca = map.floor.find((p) => p.id === pedido.id)
+  return peca === undefined ? null : { ...pedido, peca }
 }
 
 /** O gesto inteiro: as casas, as ruas e o quintal. */

@@ -71,6 +71,18 @@ describe('o gesto do bairro enquanto a conta corre', () => {
     expect(agora().past.length).toBe(1)
   })
 
+  it('Larga e, antes de a conta voltar, Cascalho: a rua fica com os dois', () => {
+    const map = mapaDeUmBairro(3)
+    abrir(map)
+    const rua = () => agora().map.floor.find((p) => p.id === 'rua-a')
+    const larguras = () => (rua()?.shape.kind === 'corridor' ? new Set(rua()?.shape.points.map((p) => p.width)) : null)
+    fazerNaCidade({ tipo: 'mudarRua', id: 'rua-a', largura: 4 })
+    fazerNaCidade({ tipo: 'mudarRua', id: 'rua-a', chao: 'cascalho' })
+    responderTudo()
+    expect([larguras(), rua()?.material]).toEqual([new Set([4 * G]), 'cascalho'])
+    expect(agora().past.length).toBe(2)
+  })
+
   it('cada passada da borracha é um passo só do desfazer, com a resposta antes ou depois de soltar, e com parede junto', () => {
     const parede: MapData['walls'][number] = { id: 'muro', x1: 0, y1: 0, x2: G, y2: 0, blocksLight: true, blocksMove: true, door: null }
     const map: MapData = { ...mapaDeUmBairro(3), walls: [parede] }

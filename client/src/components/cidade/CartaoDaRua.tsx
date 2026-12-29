@@ -39,7 +39,7 @@ export function CartaoDaRua({ rua, peca }: { readonly rua: RuaDaCena; readonly p
   return (
     <>
       <Cabeca titulo={rua.beco ? 'Beco' : 'Rua'}>{`${largura.toLocaleString('pt-BR')} ${largura === 1 ? 'quadrado' : 'quadrados'} de largura`}</Cabeca>
-      <EscolhasDaRua valor={{ largura, chao: peca.material ?? '' }} aoMudar={(muda) => fazerNaCidade({ tipo: 'mudarRua', peca, ...muda })} />
+      <EscolhasDaRua valor={{ largura, chao: peca.material ?? '' }} aoMudar={(muda) => fazerNaCidade({ tipo: 'mudarRua', id: rua.id, ...muda })} />
       <ApagarNoFim onClick={() => fazerNaCidade({ tipo: 'apagarRua', id: rua.id })}>{rua.beco ? 'Apagar o beco' : 'Apagar a rua'}</ApagarNoFim>
     </>
   )

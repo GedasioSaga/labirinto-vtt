@@ -56,6 +56,8 @@ export interface CasaAberta {
   readonly c: CasaLeve
   /** O id da sala (`Region`) que ela virou. */
   readonly sala: string
+  /** Os ids do que já estava em cima do telhado quando ele a abriu. É da rua, não da casa: a mesa segue vendo como via. */
+  readonly jaEstavam?: readonly string[]
   /** O mestre cobriu os cômodos com o telhado de novo. Só muda o desenho dele. */
   readonly telhado?: 'fechado'
   /** A mesa já viu por dentro: não volta a ser só telhado para ela. */
