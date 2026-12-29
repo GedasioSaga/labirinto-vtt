@@ -215,3 +215,12 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   como `peca`, com a chave e a velocidade dela (`vezesDaPeca`, `animadores.ts`). Texto do mestre: `letreiros.ts` (o nome do radar, o visor da bancada).
 - IMAGEM DO MESTRE além da pintura: `aceitaImagemDoMestre` e `janelaDaImagem` (`pintura.ts`) servem à bandeira comprida e ao tapete com barra. Peça nova que
   receba imagem entra ali e ganha a versão "Imagem sua".
+
+## A mina e a caverna (29/12/2026)
+- As 28 peças dos grupos `mina` e `caverna` são das duas épocas (`doMovelDaArteNova/mina.ts` e `caverna.ts`). A lista, com medidas e opções: `docs/planos/subsolo/LISTA.md`.
+- A ROCHA é uma só: `porRocha` e `pincelDaRocha` (`texturas/meioTermo/moveis/apoioDoSubsolo.ts`), nos seis materiais de `ROCHAS`. O carimbo 'Rocha de caverna' e as
+  paredes enrugadas têm as mesmas seis cores. Pedra nova desta família sai dali, e não de um desenho à parte.
+- O anel da poça corre como `pinga` (`luminosos.ts`; a conta é `claroDoPingo`, `pixi/luzesQueAndam.ts`). Guincho e britador correm como `peca`, com chave e velocidade.
+- O portão de rocha abre pelo "Abre e fecha" (`regras/abreEFecha/tabela.ts`), e o detonador é acionador, como a alavanca.
+- Pedra, estalagmite, raiz e osso solto são CARIMBO. A busca do Objeto mostra o que está em outra ferramenta (`dasOutrasFerramentas`, `components/livro/EscolhaDoObjeto.tsx`).
+  Teste: `subsolo.test.ts`.

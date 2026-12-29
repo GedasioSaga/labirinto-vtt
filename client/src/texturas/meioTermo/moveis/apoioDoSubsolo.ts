@@ -83,6 +83,11 @@ const BOJO = 2.1
 const PASSO_DA_ROCHA = 2
 /** A casca de cada fatia, em px: o que a de cima deixa à mostra na 3/4. */
 const CASCA_DA_ROCHA = 9
+/**
+ * Quanto a luz da rocha da gruta baixa, na escada de `corDaLuz`. Sem isto o alto de toda pedra saía quase branco e o monte lia papel
+ * amassado em cima dos chãos escuros da caverna; assim o claro fica só na quina virada para a luz.
+ */
+const NA_PENUMBRA = 0.17
 /** O passo com que a inclinação é medida, em px. */
 const ENTRE_AMOSTRAS = 0.8
 
@@ -103,7 +108,7 @@ export function pincelDaRocha(q: number, altoEm: (x: number, y: number) => numbe
     const aqui = alturaEm(x, y)
     const [gx, gy] = naTela((aoLado - aqui) / ENTRE_AMOSTRAS, (abaixo - aqui) / ENTRE_AMOSTRAS, q)
     const sobe = Math.min(1, Math.max(0, altoEm(x, y) / r.alto))
-    const luz = luzDoPlano(gx * 0.86, gy * 0.86) + dobra.tom * 0.2 - (1 - dobra.fenda) * 0.62 + (sobe - 0.75) * 0.22 + ruido(x * 0.7, y * 0.7) * 0.07
+    const luz = luzDoPlano(gx * 0.86, gy * 0.86) + dobra.tom * 0.2 - (1 - dobra.fenda) * 0.62 + (sobe - 0.75) * 0.22 + ruido(x * 0.7, y * 0.7) * 0.07 - NA_PENUMBRA
     corDaLuz(r.escada, luz, s)
     s[3] = 0
     s[6] = 0

@@ -76,3 +76,21 @@ guardada no repositório. Elas foram abertas em 29/12/2026, para conferir o dese
 | Escora dupla e passarela | esteios abertos para fora e a travessa em cima, repetidos galeria adentro | foto "Adit 2 Timbering (1)", Partonez, Wikimedia Commons (CC BY-SA 4.0): só o jeito |
 | Arco natural de pedra | o arco é a própria rocha, grosso dos dois lados e fino no meio | foto "La Ventana Natural Arch", James St. John, Wikimedia Commons (CC BY 2.0): só o jeito |
 | Guincho, britador, coluna, buraco com luz e cristais vistos do alto | procurei em 29/12/2026 e não achei foto do alto com licença livre: a vista de cima é proporção nossa | nenhuma |
+
+## Carimbos, chãos e paredes
+
+- **Carimbos** (famílias novas): Rocha de caverna em seis cores (3 casas, oito desenhos cada; é o bloco solto, o monte de pedra e a beira da
+  gruta) e Estalactite caída, inteira e partida (2,6 casas).
+- **Chãos**: Túnel com marca de roda (deitado e em pé), Caverna com cristais (azuis e âmbar) e Caverna úmida (molhada e com musgo). O chão
+  de caverna liso, em lascas e de cascalho já existia.
+- **Paredes**: Rocha enrugada em seis cores e Rocha escorada, com um travessão de madeira a cada duas casas. A beira é reta, como toda
+  parede: a rocha larga e torta da borda da gruta é outro trabalho. Até lá, o carimbo de rocha encostado por fora faz esse papel.
+
+## Como ficou (29/12/2026)
+
+- As 28 peças estão no menu, com 98 versões ao todo, e as quatro antigas ganharam a versão nova delas.
+- A pedra das peças, do carimbo e da parede é a mesma, nas mesmas seis cores: cinza, parda, vulcânica, de gelo, de deserto e de cristal.
+- A busca do menu Objeto mostra o que está nos Carimbos. Escolher um achado abre os Carimbos com ele na mão.
+- Fica como enfeite: a explosão da dinamite e do barril é a versão "estourado", que o detonador pode acionar, e o elevador é o desenho por
+  cima do transporte que o mestre já tem.
+- Ficou para depois: mobiliar sozinho uma sala como "Mina" ou "Acampamento na caverna"; a borda de rocha larga e torta; vulcão e lava.

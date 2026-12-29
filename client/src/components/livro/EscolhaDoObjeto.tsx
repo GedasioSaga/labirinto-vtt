@@ -96,6 +96,9 @@ export function acharNasOpcoes(opcoes: readonly OpcaoDoEixo[], consulta: string)
   return acharObjetos(itensDaBusca(opcoes), consulta).map((achado) => achado.opcao)
 }
 
+/** O que a linha do achado mostra: o id que a outra ferramenta entende, o nome e o desenho. */
+export type AchadoDeOutraFerramenta = Pick<OpcaoDoEixo, 'id' | 'label' | 'icon'>
+
 /**
  * O catálogo de OUTRA ferramenta que a busca também acha (decisão do mestre de 12/11/2026: a busca do Objeto acha as
  * construções; desde 29/12/2026 também os carimbos, porque pedra, raiz e estalagmite moram lá). Cada achado sai numa linha
@@ -104,7 +107,7 @@ export function acharNasOpcoes(opcoes: readonly OpcaoDoEixo[], consulta: string)
 export interface DaOutraFerramenta {
   /** O nome da outra ferramenta, como na barra ("Construção"). */
   nome: string
-  achar: (consulta: string) => readonly OpcaoDoEixo[]
+  achar: (consulta: string) => readonly AchadoDeOutraFerramenta[]
   escolher: (id: string) => void
 }
 /** Sem outra ferramenta: a mesma lista a cada desenho da tela. */

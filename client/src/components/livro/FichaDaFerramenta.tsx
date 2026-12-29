@@ -10,13 +10,13 @@ import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { DICAS_DA_FICHA, DICA_DA_FICHA_PENHASCO_FORA_DO_CONTINENTE, DICA_DA_FICHA_SALA_LIVRE_PAREDE, TOOL_LABELS, clusterOfTool } from '../labels'
 import { isContinente } from '../../lib/marcadorDeContinente'
 import { useMapStore } from '../../stores/mapStore'
-import { eixoDaVariante, type OpcaoDoEixo, type ToolVariantBindings } from '../ToolVariantMenu'
+import { eixoDaVariante, type ToolVariantBindings } from '../ToolVariantMenu'
 import { BLOCOS_VISTOS_DE_CIMA, acharNosBlocos } from '../carimbos/biblioteca'
 import { TOOL_ICONS } from '../toolIcons'
 import { Cabeca, CabecaMedalha } from '../grimorio/Cabeca'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import { Nota, type NotaProps } from '../grimorio/Nota'
-import { EscolhaDoObjeto, acharNasOpcoes, type DaOutraFerramenta } from './EscolhaDoObjeto'
+import { EscolhaDoObjeto, acharNasOpcoes, type AchadoDeOutraFerramenta, type DaOutraFerramenta } from './EscolhaDoObjeto'
 import { ehObjetoTracado, jeitoDoFio } from '../../lib/mobilia/fio'
 import { FrestasDoMapa } from './FrestasDoMapa'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
@@ -137,7 +137,7 @@ function grupoValeAgora(grupo: ToolVariantGroup, variantes: ToolVariantBindings)
 }
 
 /** Os carimbos vistos de cima que a busca do Objeto acha, com o desenho da ferramenta deles. */
-function acharCarimbos(consulta: string): OpcaoDoEixo[] {
+function acharCarimbos(consulta: string): AchadoDeOutraFerramenta[] {
   const Icone = TOOL_ICONS[ATALHO_DA_ARVORE.ferramenta]
   return acharNosBlocos(BLOCOS_VISTOS_DE_CIMA, consulta).flatMap(({ azulejos }) => azulejos.map(({ cara, nome }) => ({ id: cara.id, label: nome, icon: Icone && <Icone size={TAMANHO_DA_OPCAO} /> })))
 }
