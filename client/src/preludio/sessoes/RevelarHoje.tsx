@@ -2,9 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { IconeDoLivro } from '../../components/livro/icones'
 import { compararTitulos, ROTULO_DO_TIPO, semAcento } from '../../lib/preparo/enciclopedia'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
-import { mudancasDoPublico, oQueChega, oQueFaltaChegar, partesEmTexto } from '../../lib/preparo/mostrarOVerbete'
+import { mudancasDeOcultar, mudancasDoPublico, oQueChega, oQueFaltaChegar, partesEmTexto } from '../../lib/preparo/mostrarOVerbete'
 import { paraNormal, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
-import { alvosParaRevelar, comParaRevelar, dadosDaSessao, formaParaRevelar, situacaoDoItem, type SituacaoDoItem } from '../../lib/preparo/sessoes'
+import { comParaRevelar, dadosDaSessao, formaParaRevelar, situacaoDoItem, type SituacaoDoItem } from '../../lib/preparo/sessoes'
 import type { DadosDaSessao, ParaRevelar, Verbete } from '../../lib/preparo/tipos'
 import { TrazerDaLixeira } from '../enciclopedia/TrazerDaLixeira'
 import { usePreludio } from '../estado/preludio'
@@ -46,6 +46,9 @@ const CHECK = (
   </svg>
 )
 
+/** O NPC guardado a partir do mapa: o nome já era lido, e nenhum cartão foi aberto. */
+const SO_NO_BONECO = 'Só o nome, no boneco do mapa'
+
 function textoDaSituacao(situacao: SituacaoDoItem, para: ParaQuem | null, contas: readonly ContaDoJogo[]): string {
   if (situacao.t === 'revelado') return estadoEmTexto(situacao.para, contas, false)
   if (situacao.t === 'parte') return `${estadoEmTexto(situacao.para, contas, false)}, em parte`
@@ -53,7 +56,8 @@ function textoDaSituacao(situacao: SituacaoDoItem, para: ParaQuem | null, contas
     const agora = situacao.para === null ? 'Revelado a jogadores diferentes em cada parte' : estadoEmTexto(situacao.para, contas, false)
     return `${agora}${situacao.emParte ? ', em parte' : ''}`
   }
-  return para === null ? 'Oculto' : `Oculto. O que você mostrar chega ${aQuem(para, contas)}`
+  const agora = situacao.noBoneco === true ? SO_NO_BONECO : 'Oculto'
+  return para === null ? agora : `${agora}. O que você mostrar chega ${aQuem(para, contas)}`
 }
 
 const SEM_PUBLICO = 'Escolha para quem revelar.'
@@ -211,7 +215,7 @@ function ItemDeRevelar({ item, verbete, campanhaId, bloqueio, porAlvo, contas, r
               className="gr-bt gr-bt--p gr-bt--fantasma pr-hoje__ocultar"
               disabled={paradoParaOcultar !== null}
               title={paradoParaOcultar ?? `Ocultar ${nome} de novo`}
-              onClick={umClique(() => mudar(alvosParaRevelar(verbete, item).map((alvo) => ({ alvo, para: null }))))}
+              onClick={umClique(() => mudar(mudancasDeOcultar(verbete, item, porAlvo)))}
             >
               Ocultar
             </button>
