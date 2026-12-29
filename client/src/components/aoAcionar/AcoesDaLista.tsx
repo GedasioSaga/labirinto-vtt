@@ -14,6 +14,7 @@ import { automacaoDe, useMapStore, type AcionavelDoMapa } from '../../stores/map
 import { useToastStore } from '../../stores/toastStore'
 import type { EfeitoDaAutomacao } from '../../types/map'
 import { IconeDoLivro } from '../livro/icones'
+import { irParaAMesa, irParaOMestre } from '../livro/irPara'
 import { MenuDaFicha, type ItemDoMenu } from './MenuDaFicha'
 import { comecarModelo } from './modeloNoMapa'
 import type { NomesDaFicha } from './nomesDeFora'
@@ -25,6 +26,9 @@ export interface AcoesDaListaProps {
   /** O modelo "emperrada" liga a opção: a ficha abre "Mais opções" para o mestre escolher o estado e a frase. */
   abrirMaisOpcoes: () => void
 }
+
+const IR_AOS_ESTADOS = { rotulo: R.IR_PARA_AVENTURA, onClick: irParaOMestre('aventura') }
+const IR_AOS_RELOGIOS = { rotulo: R.IR_PARA_MESA, onClick: irParaAMesa('mesa') }
 
 const avisar = (texto: string) => useToastStore.getState().push('info', texto)
 
@@ -47,7 +51,7 @@ export function AcoesDaLista({ acionavel, nomes, abrirMaisOpcoes }: AcoesDaLista
     {
       id: 'estado',
       rotulo: R.EVENTO_ESTADO,
-      ...(estados.length === 0 ? { indisponivel: true, detalhe: R.SEM_ESTADOS } : {}),
+      ...(estados.length === 0 ? { indisponivel: true, detalhe: R.SEM_ESTADOS, ir: IR_AOS_ESTADOS } : {}),
       onEscolher: () => {
         const estado = estados[0]
         if (estado !== undefined) adicionar(acionavel, { ligado: true, tipo: 'estado', alvo: estado.id, valor: estado.valores.find((v) => v !== estado.atual) ?? estado.atual })
@@ -56,7 +60,7 @@ export function AcoesDaLista({ acionavel, nomes, abrirMaisOpcoes }: AcoesDaLista
     {
       id: 'relogio',
       rotulo: R.EVENTO_RELOGIO,
-      ...(relogios.length === 0 ? { indisponivel: true, detalhe: R.SEM_RELOGIOS } : {}),
+      ...(relogios.length === 0 ? { indisponivel: true, detalhe: R.SEM_RELOGIOS, ir: IR_AOS_RELOGIOS } : {}),
       onEscolher: () => {
         const relogio = relogios[0]
         if (relogio !== undefined) adicionar(acionavel, { ligado: true, tipo: 'relogio', alvo: relogio.id, valor: 'pausar' })
@@ -73,6 +77,7 @@ export function AcoesDaLista({ acionavel, nomes, abrirMaisOpcoes }: AcoesDaLista
       rotulo: modelo.nome,
       detalhe: semEstado ? R.SEM_ESTADOS : `Pede ${modelo.pede}`,
       ...(semEstado || (cheio && modelo.emperrada !== true) ? { indisponivel: true } : {}),
+      ...(semEstado ? { ir: IR_AOS_ESTADOS } : {}),
       onEscolher: () => {
         if (comecarModelo(acionavel, modelo, estados)) abrirMaisOpcoes()
       },
@@ -99,7 +104,7 @@ export function AcoesDaLista({ acionavel, nomes, abrirMaisOpcoes }: AcoesDaLista
 
   return (
     <div className="lb-ao-acionar__acoes">
-      <MenuDaFicha rotulo={R.OUTROS_EVENTOS} icone="relogio" titulo={R.TITULO_DOS_OUTROS} itens={cheio ? outros.map((item) => ({ ...item, indisponivel: true, detalhe: R.NO_TETO })) : outros} />
+      <MenuDaFicha rotulo={R.OUTROS_EVENTOS} icone="relogio" titulo={R.TITULO_DOS_OUTROS} itens={cheio ? outros.map(({ ir: _ir, ...item }) => ({ ...item, indisponivel: true, detalhe: R.NO_TETO })) : outros} />
       <MenuDaFicha rotulo={R.MODELOS} icone="estrela" titulo={R.TITULO_DOS_MODELOS} itens={modelos} />
       <button type="button" className="gr-bt gr-bt--fantasma" disabled={quantos === 0} onClick={copiar}>
         <IconeDoLivro nome="copiar" />

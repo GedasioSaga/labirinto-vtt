@@ -123,13 +123,14 @@ describe('FichaDoPino: essencial', () => {
     expect(cabecalho('Na mesa')).toBeUndefined()
   })
 
-  it('alavanca: a porta ligada e o "Acionar agora" de latão, apagado com o motivo', () => {
+  it('alavanca: a porta ligada e o "Mover a porta agora" de latão, apagado com o motivo', () => {
     const lever = { value: 'w1', options: [{ id: 'w1', label: 'Porta norte' }], onChange: vi.fn(), onPull: vi.fn(), pullBlocked: 'A porta está trancada.' }
     montar(<FichaDoPino {...propsDoPino('alavanca', 'p-alavanca')} lever={lever} />)
     expect(container.querySelector('section.lb-ficha-do-pino > h2')?.textContent).toBe('Alavanca')
-    // O "Ao acionar" vem antes e tem o próprio "Acionar agora", que testa a lista; o daqui é o da porta ligada, o último.
-    const acionar = [...container.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent?.trim() === 'Acionar agora').at(-1)
-    expect(acionar?.closest('[aria-labelledby="lb-pin-ao-acionar"]')).toBeNull()
+    // "Acionar agora" é um só, o de "Ao acionar", que testa a lista; o da porta ligada diz o que move.
+    const doNome = (nome: string) => [...container.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent?.trim() === nome)
+    expect(doNome('Acionar agora')).toHaveLength(1)
+    const [acionar] = doNome('Mover a porta agora')
     expect(acionar?.classList.contains('gr-bt--latao')).toBe(true)
     expect(acionar?.disabled).toBe(true)
     expect(container.textContent).toContain('A porta está trancada.')

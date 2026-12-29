@@ -11,6 +11,7 @@ import { carregarBytesDoMestre } from '../../lib/sons/aoVivo/carregadorDoMestre'
 import { pararAmostra, tocarAmostra } from '../../lib/sons/sonsDosObjetos/amostra'
 import { useBibliotecaDeSonsStore } from '../../stores/bibliotecaDeSonsStore'
 import { comSomDaBiblioteca, gruposDaBiblioteca, nomeNaLista } from '../livro/BrilhoESomDoObjetoFicha'
+import { irParaAMesa } from '../livro/irPara'
 import { FalhaDoSomDoYoutube } from '../livro/SomDoYoutubeNoLugar'
 import * as R from './rotulosDoAoAcionar'
 
@@ -81,6 +82,14 @@ export function SomDoAviso({ som, mudar }: SomDoAvisoProps) {
       </div>
       <p className="lb-field__hint" id={`${ids}-som-dica`}>
         {mudo ? R.COMPUTADOR_NO_MUDO : dica}
+        {vazia && !sumiu && !mudo && (
+          <>
+            {' '}
+            <button type="button" className="gr-link" onClick={irParaAMesa('sons')}>
+              {R.IR_PARA_SONS}
+            </button>
+          </>
+        )}
       </p>
       {amostra !== undefined && <FalhaDoSomDoYoutube fonte={amostra.fonte} />}
     </div>

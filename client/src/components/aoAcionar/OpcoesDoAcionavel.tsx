@@ -11,6 +11,8 @@ import { comMaiuscula, type GestoDoAcionavel } from '../../regras/automacao/fras
 import { cortarFrase, DE_NOVO_DA_LISTA, FRASE_DA_AUTOMACAO_MAX, ID_DA_AUTOMACAO_MAX, novaAutomacao, QUEM_ACIONA, TRAVA_S } from '../../regras/automacao/limites'
 import { useMapStore, type AcionavelDoMapa, type OpcoesDaAutomacao } from '../../stores/mapStore'
 import { CampoSeg } from '../grimorio/CampoSeg'
+import { Nota } from '../grimorio/Nota'
+import { irParaOMestre } from '../livro/irPara'
 import { Toggle } from '../Toggle'
 import { NumeroComPassos } from './LinhaDoEfeito'
 import * as R from './rotulosDoAoAcionar'
@@ -55,7 +57,7 @@ function Emperrada({ acionavel, emperrada, estados }: { acionavel: AcionavelDoMa
           gravar({ ...emperrada, quando: tipo === 'semItem' || primeiro === undefined ? { tipo: 'semItem', item: '' } : { tipo: 'estado', estadoId: primeiro.id, valor: primeiro.valores[0] ?? primeiro.atual } })
         }}
       />
-      {quando.tipo === 'estado' && estados.length === 0 && <p className="lb-field__hint">{R.SEM_ESTADOS}</p>}
+      {quando.tipo === 'estado' && estados.length === 0 && <Nota ir={{ rotulo: R.IR_PARA_AVENTURA, onClick: irParaOMestre('aventura') }}>{R.SEM_ESTADOS}</Nota>}
       {quando.tipo === 'estado' && estados.length > 0 && (
         <div className="lb-ao-acionar__linha">
           <label className="lb-label" htmlFor={`${ids}-estado`}>
