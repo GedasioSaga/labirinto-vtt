@@ -32,7 +32,7 @@ import { useTintaNoEditor } from '../../stores/tintaNoEditor'
 import { subscribeToTokensRedraw } from '../../stores/tokensSubscription'
 import type { criarGestoDoAbismo } from '../abismoNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
-import { preaquecerContornoDoChao } from '../aberturaDoEditor'
+import { preaquecerContornoDoChao, proximaTarefa } from '../aberturaDoEditor'
 import { registrarCameraDaBatalha } from '../cameraDaBatalha'
 import type { criarDesenhoSobPedido } from '../desenhoSobPedido'
 import type { criarDesenhoDoAbismo } from '../drawAbismo'
@@ -178,9 +178,11 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   // cheio, ele e a pintura juntos travariam a tela. Outra cena não passa por aqui: a troca dela já repinta tudo.
   const pararDeOuvirOTamanho = useMapStore.subscribe((state, previous) => {
     if (state.map.id !== previous.map.id || (state.map.width === previous.map.width && state.map.height === previous.map.height)) return
-    void preaquecerContornoDoChao(() => ctx.sceneState().map).then(() => {
-      if (!ctx.destroyed) ctx.redrawShapes()
-    })
+    void preaquecerContornoDoChao(() => ctx.sceneState().map)
+      .then(proximaTarefa)
+      .then(() => {
+        if (!ctx.destroyed) ctx.redrawShapes()
+      })
   })
   const unsubscribeShapes = () => {
     pararDeOuvirAsFormas()
