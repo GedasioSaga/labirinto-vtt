@@ -82,7 +82,7 @@ A rua sai cortada em trechos conhecidos, como o rio (`aguaParaJogador`, `lib/agu
 
 ## 6. Quem mora
 - O bairro aponta para uma zona da População e congela quantos moram por casa. O app oferece "usar 1.240 moradores"; não troca o número sozinho.
-- Moradores da casa `n` = pessoas `n × p` até `n × p + p - 1` do censo (`pessoaDoCenso`, `regras/populacao/censo.ts:121`). "Quem mora aqui?" responde na hora, sem ficha e sem gravar. Só o consultado é gravado, como hoje.
+- Moradores da casa `n` = pessoas `n × p` até `n × p + p - 1` do censo (`pessoaDoCenso`, `regras/populacao/censo.ts:121`). "Quem mora aqui?" responde na hora, sem ficha e sem gravar. Só o consultado é gravado, como hoje. **Como ficou (29/12/2026):** a vaga da casa `n` é a `n`-ésima, dando a volta no total da zona; vaga tomada anda ao próximo número livre, da casa mais antiga para a mais nova, e a que sobra fica vazia. A conta mora em `regras/cidade/quemMora.ts`.
 - Ao abrir a casa nasce a `CasaMorada`, e os moradores dela dormem nas camas reais.
 - Gente na rua: espera o pincel livre (B5) e respeita `TETO_DE_GENTE_POR_CENA = 80` (`lib/vida/tipos.ts:39`). Nunca são 3.000 bonecos.
 
@@ -94,8 +94,8 @@ A rua sai cortada em trechos conhecidos, como o rio (`aguaParaJogador`, `lib/agu
 | **F2 A jogadora vê** (publica junto com a F1; feita em 29/12/2026) | Ela anda e descobre telhados | Prova das duas mesas; até 5 KB de casas por passo; até 3 ms a mais no recorte com 3.000 |
 | **F3 Rua viva (feita em 29/12/2026)** | Puxa rua e as casas se afastam | Quarteirões não tocados byte a byte iguais; 0 casas na rua; a isca da rua não vista fora do pacote |
 | **F4 Abrir esta casa (feita em 29/12/2026)** | Clica e entra | 200 casas, 12 modelos, vários giros: cantos a até 1 px, 0 recusas; resposta em até 1 s; Ctrl+Z volta igual |
-| **F5 Muralha** | Muro, torre, portão, andar em cima | 100 traços: torre em toda quina, portão em todo cruzamento, 0 furos por onde a ficha passa |
-| **F6 Quem mora** | "Quem mora aqui?" e zona no bairro | Mesma casa, mesma família depois de reabrir; ninguém em duas casas |
+| **F5 Muralha** (feita em 29/12/2026, com a praça; falta andar em cima) | Muro, torre, portão, praça; andar em cima fica para depois | 100 traços: torre em toda quina, portão em todo cruzamento, 0 furos por onde a ficha passa |
+| **F6 Quem mora** (feita em 29/12/2026) | "Quem mora aqui?" e zona no bairro | Mesma casa, mesma família depois de reabrir; ninguém em duas casas |
 
 **DECISÃO:** o F0 vai ao dono para mexer, mas não trava a fila. O dado e a contagem do F1 não dependem do gosto dele, e o que ele disser muda números e pinturas. A ordem da População segue como está; só o "gente na rua" espera o B5.
 
