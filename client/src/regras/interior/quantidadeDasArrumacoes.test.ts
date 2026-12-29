@@ -227,8 +227,10 @@ const BANHEIRO_COM_O_LOTE_2 = 'd5600359'
  * 'c479a006' (sem eles no arranjo, 'd2c04a53' de novo e as outras 7 iguais, por descarte).
  * Lote M2 da Cidade viva (28/12/2026: o caixa da D moderna é o `balcaoComCaixa`, com o par no tampo livre): de 'c479a006' para
  * '643f712f', as outras 7 iguais.
+ * Lote M4 (28/12/2026: a loja moderna sem barril, saco de grão e baú, com pilhas de caixas): de '643f712f' para '93c7f65', as outras 7
+ * iguais. As medievais não mudam: a peça de outra época sai da lista antes do sorteio.
  */
-const LOJA_COM_O_LOTE_2 = '643f712f'
+const LOJA_COM_O_LOTE_2 = '93c7f65'
 /**
  * A adega com os objetos de imagem (3ª volta, 21/12/2026, `lote2DaAdega.ts`): de '76ccb1c9' para '4e2f86fb' (com
  * `objetosDeImagem: false`, '76ccb1c9' de novo e as outras 7 iguais, conferido por descarte e desfeito).
