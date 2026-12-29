@@ -37,7 +37,7 @@ export const FICHA_DO_FUNDO: Readonly<Record<IdDoFundo, FichaDoFundo>> = {
   tunel: { nome: 'Túnel', cor: '#8f8577', tom: '#796759', daCor: 'da pedra', altura: 'rente', semHora: DENTRO_DO_TUNEL },
   tunelCongelado: { nome: 'Túnel congelado', cor: '#9ccbe0', tom: '#6f92ad', daCor: 'do gelo', altura: 'rente', semHora: DENTRO_DO_TUNEL },
   nuvens: { nome: 'Nuvens', cor: '#5f9fd4', tom: '#6691b6', daCor: 'do céu', altura: 'media', vivo: 'As nuvens andam com o vento, as de cima mais devagar.' },
-  rio: { nome: 'Rio', cor: '#4f8fa8', tom: '#7fa081', daCor: 'da água', altura: 'rente' },
+  rio: { nome: 'Rio', cor: '#4f8fa8', tom: '#7eae8d', daCor: 'da água', altura: 'rente' },
   marDeTempestade: { nome: 'Mar de tempestade', cor: '#31505f', tom: '#35505c', daCor: 'da água', altura: 'rente', vivo: 'As ondas andam depressa.' },
   fundoDoMar: { nome: 'Fundo do mar', cor: '#2f7f96', tom: '#4a7d7f', daCor: 'da água', altura: 'rente', vivo: 'A luz da superfície mexe, e as algas balançam.' },
   deserto: { nome: 'Deserto', cor: '#deb67c', tom: '#d3a871', daCor: 'da areia', altura: 'rente', vivo: 'O vento sopra a areia.' },
