@@ -20,9 +20,11 @@ import { MARGEM_DE_CIMA, SUBIDA } from './vistas.js'
 const GUARDA_DE_CHAO = 150
 const [GRAMA, TERRA, PEDRA, , NEVE] = MATERIAIS.map((_, i) => i)
 /** Quanto de cinza e quanto de luz entra em cada chão do programa: ele cobre o mapa inteiro e a pedra clara tem de saltar. */
-const AJUSTE = [[0.5, 0.67], [0.04, 0.85], [0.4, 1], [0.12, 0.95], [0, 0.96], [0.25, 0.98]]
+const AJUSTE = [[0.44, 0.61], [0.04, 0.85], [0.4, 1], [0.12, 0.95], [0, 0.96], [0.25, 0.98]]
 
 const FOGO = [1.25, 0.66, 0.22]
+const OLIVA = [1.1, 0.88, 0.6]
+const BRANCO = [1, 1, 1]
 const sorteDoDegrau = (n) => sorte(91, n)
 /** A cor do que a jogadora não viu. */
 const ESCURO = [12, 12, 14]
@@ -394,12 +396,15 @@ export function criarPintor({ objetos, ladrilhos }) {
       return
     }
     const n = Math.max(2, Math.round(fl / 0.5))
-    const d = (fr / fl) * n + ruido(fv * 0.8, fr * 0.3) * 0.22
+    const d = (fr / fl) * n + ruido(fv * 0.9 + 9, fr * 0.3) * 0.5 + ruido(fv * 3.1, fr * 0.8) * 0.2
     const degrau = Math.floor(d)
     const t = d - degrau
-    // O piso é claro na quina e escurece no fundo, embaixo do degrau seguinte; o meio, pisado, é mais claro.
-    const quebra = 1 - suave(0.01, 0.05 + T.passo, Math.abs(ruido(degrau * 5.1, 2) * meia * 2 - fv))
-    const L = mistura(75, 60, t) - 30 * suave(0.74, 0.92, t) + 5 * suave(meia, 0, Math.abs(fv)) + (sorteDoDegrau(degrau) - 0.5) * 10 + ruido(x * 6, y * 6) * 7 + ruido(x * 1.6, y * 1.6) * 8 - 13 * quebra
+    // Lajes de pedra: cada degrau tem duas ou três, de tons diferentes. A quina é clara, o fundo fica embaixo do degrau
+    // seguinte, e a escada inteira escurece para baixo, como a parede em que foi talhada.
+    const [j1, j2] = [(sorteDoDegrau(degrau) - 0.75) * meia * 1.3, (sorteDoDegrau(degrau + 40) - 0.1) * meia * 1.1]
+    const junta = 1 - suave(0.02, 0.07 + T.passo, Math.min(Math.abs(fv - j1), Math.abs(fv - j2)) + ruido(x * 4, y * 4) * 0.05)
+    const laje = sorteDoDegrau(degrau * 3 + (fv > j1 ? 1 : 0) + (fv > j2 ? 1 : 0) + 200) - 0.5
+    const L = mistura(74, 60, t) - 34 * suave(0.7, 0.95, t) - 17 * (1 - fr / fl) + 7 * suave(meia, 0, Math.abs(fv)) + laje * 17 + ruido(x * 6, y * 6) * 9 + ruido(x * 1.6, y * 1.6) * 10 - 24 * junta
     tingir(e.rocha === GRAMA ? PEDRA : e.rocha, L * (1 - parede), cor, c)
     peso[q] = 0.62
     chapado[q] = 0
@@ -472,12 +477,13 @@ export function criarPintor({ objetos, ladrilhos }) {
       }
       if (alfa <= 0.003) return
       const s = q * 3
-      // As copas do programa são verdes vivas; um pouco de cinza as deixa no mesmo ar da pedra.
+      // As copas do programa puxam para o azul; um pouco de cinza e de amarelo as põe no mesmo ar da pedra e da grama.
       const l = o.calma ? (a * 0.3 + b * 0.59 + c * 0.11) * o.calma : 0
       const t = o.calma ? 1 - o.calma : 1
-      cor[s] = cor[s] * (1 - alfa) + (a * t + l) * o.luz
-      cor[s + 1] = cor[s + 1] * (1 - alfa) + (b * t + l) * o.luz
-      cor[s + 2] = cor[s + 2] * (1 - alfa) + (c * t + l) * o.luz
+      const [r1, g1, b1] = o.calma ? OLIVA : BRANCO
+      cor[s] = cor[s] * (1 - alfa) + (a * t + l) * o.luz * r1
+      cor[s + 1] = cor[s + 1] * (1 - alfa) + (b * t + l) * o.luz * g1
+      cor[s + 2] = cor[s + 2] * (1 - alfa) + (c * t + l) * o.luz * b1
       if (alfa > 0.5) {
         zb[q] = Math.max(zb[q], o.z)
         xb[q] = o.x
@@ -507,9 +513,9 @@ export function criarPintor({ objetos, ladrilhos }) {
     const { dia, sombra: naSombra, nevoa: corDaNevoa } = LUZES[cena.hora]
     const noite = cena.hora === 'noite'
     const { dx, dy, comprida } = cena.sol
-    const alcance = [T.x0 - 14, T.y0 - 14, T.x0 + T.lado + 14, T.y0 + T.lado + 26]
+    const alcance = [T.x0 - 14, T.y0 - 14, T.x0 + T.lado + 14, T.y0 + T.lado + 14 + MARGEM_DE_CIMA]
     const vaos = cena.pontes.filter((f) => Math.max(f.a[0], f.b[0]) > alcance[0] && Math.min(f.a[0], f.b[0]) < alcance[2] && Math.max(f.a[1], f.b[1]) > alcance[1] && Math.min(f.a[1], f.b[1]) < alcance[3])
-    const fogos = noite ? cena.fogos.filter((f) => f.x > T.x0 - 10 && f.x < T.x0 + T.lado + 10 && f.y > T.y0 - 10 && f.y < T.y0 + T.lado + 24) : []
+    const fogos = noite ? cena.fogos.filter((f) => f.x > T.x0 - 10 && f.x < T.x0 + T.lado + 10 && f.y > T.y0 - 10 && f.y < T.y0 + T.lado + 10 + MARGEM_DE_CIMA) : []
     const nevoa = T.vista === 'andares' ? 0 : cena.nevoa
     for (let q = 0; q < S * S; q += 1) {
       const [x, y, z] = [xb[q], yb[q], zb[q]]
@@ -581,7 +587,7 @@ export function criarPintor({ objetos, ladrilhos }) {
   /** Na vista inclinada cada coluna é varrida da frente para trás: o que está na frente tapa o que está atrás. */
   function projetar() {
     let [alto, baixo] = [-99, 99]
-    for (let cj = Math.floor((T.y0 - 4) / PEDACO); cj <= Math.floor((T.y0 + T.lado + 13) / PEDACO); cj += 1) {
+    for (let cj = Math.floor((T.y0 - 4) / PEDACO); cj <= Math.floor((T.y0 + T.lado + MARGEM_DE_CIMA + 1) / PEDACO); cj += 1) {
       for (let ci = Math.floor(T.x0 / PEDACO); ci <= Math.floor((T.x0 + T.lado - 1e-6) / PEDACO); ci += 1) {
         const p = campo.pedaco(ci, cj)
         alto = Math.max(alto, p.zmax)

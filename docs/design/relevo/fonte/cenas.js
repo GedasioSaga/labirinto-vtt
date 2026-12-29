@@ -8,8 +8,8 @@ import {
 
 export const CORES_DAS_FICHAS = ['#5fb0a8', '#d9a05b', '#c46d6d']
 
-const PONTE_DO_OESTE = [[14, 45], [34, 44]]
-const LAGO_DA_TRILHA = [[57, 50.2], [61, 49.8]]
+const PONTE_DO_OESTE = [[15, 44], [33, 44]]
+const LAGO_DA_TRILHA = [[44.5, 49.2], [50.5, 50.4]]
 
 /** Aplica os gestos em fila e reclama do que não coube: cena pronta não pode ter peça faltando. */
 function encadear(estado, gestos) {
@@ -67,10 +67,10 @@ function desfiladeiro() {
 function acampamento() {
   let estado = encadear(criarEstado(94, 74, 13), [
     (e) => mudarMapa(e, { chao: 'pedra' }),
-    (e) => porMontanha(e, { x: 54, y: 39, raio: 30, altura: 18, andares: 4, irregular: 0.4, trilha: true, semente: 14, material: 'pedra' }),
+    (e) => porMontanha(e, { x: 54, y: 39, raio: 30, altura: 20, andares: 3, irregular: 0.4, trilha: true, semente: 14, material: 'pedra' }),
     (e) => porMontanha(e, { x: 13, y: 47, raio: 12, altura: 9, andares: 2, irregular: 0.4, trilha: true, semente: 45, material: 'pedra' }),
     (e) => porPassagem(e, PONTE_DO_OESTE[0], PONTE_DO_OESTE[1], { tipo: 'corda' }),
-    (e) => porLago(e, LAGO_DA_TRILHA, { tamanho: 4 }),
+    (e) => porLago(e, LAGO_DA_TRILHA, { tamanho: 5 }),
     (e) => porMontanha(e, { x: 11, y: 11, raio: 9, altura: 7, andares: 1, irregular: 0.6, trilha: false, semente: 46, material: 'pedra' }),
   ])
   const [cx, cy] = meioDoTopo(malhaDe(estado))

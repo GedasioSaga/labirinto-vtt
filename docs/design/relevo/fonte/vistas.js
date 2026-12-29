@@ -9,9 +9,9 @@ export const VISTAS = ['pintado', 'andares', 'inclinada']
 /** Quanto cresce cada 1 de altura no jeito em andares. */
 export const CRESCE = 0.012
 /** Quanto sobe na tela cada 1 de altura na vista inclinada. */
-export const SUBIDA = 0.6
-/** Espaço por cima do mapa na vista inclinada: a montanha mais alta (20) sobe 12 quadrados. */
-export const MARGEM_DE_CIMA = 12
+export const SUBIDA = 0.75
+/** Espaço por cima do mapa na vista inclinada: a montanha mais alta (20) sobe 15 quadrados. */
+export const MARGEM_DE_CIMA = 15
 const PASSO = 0.1
 
 /** `{ vista, cx, cy }`: o jeito e o centro da paralaxe. */

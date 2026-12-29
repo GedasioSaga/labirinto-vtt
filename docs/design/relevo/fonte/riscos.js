@@ -5,7 +5,7 @@
  */
 import { comprimento, entre, mistura } from './contas.js'
 import {
-  METROS_POR_ALTURA, alturaDaFicha, celulasDoTraco, contornoDoPenhasco, degrausDaMontanha, linhaDoRio, malhaDe, numerosDosAndares, preverPassagem,
+  METROS_POR_ALTURA, alturaDaFicha, celulasDoTraco, contornoDoPenhasco, degrausDaMontanha, larguraDaFace, linhaDoRio, malhaDe, numerosDosAndares, preverPassagem,
 } from './relevo.js'
 import { quedaPerto } from './visao.js'
 
@@ -67,7 +67,7 @@ export function criarRiscos({ mesa }) {
     ctx.fillText(texto, x + w / 2, y + h / 2 + v.dpr)
   }
 
-  const retangulo = ({ a, b, largura }) => {
+  function retangulo({ a, b, largura }) {
     const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
     const [nx, ny] = [(-(b[1] - a[1]) / l) * (largura / 2), ((b[0] - a[0]) / l) * (largura / 2)]
     return [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]]
@@ -96,22 +96,31 @@ export function criarRiscos({ mesa }) {
       const [x1, y1] = v.naTela((d.i0 + d.L) / 2, (d.j0 + d.A) / 2, altura)
       ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0)
     }
-    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
     let baixo = 0
-    for (const { altura, claro, escuro } of andares) {
+    andares.forEach(({ altura, claro, escuro, branco }, n) => {
       if (v.proj.vista === 'inclinada') for (let k = baixo; k < altura; k += 0.4) por(escuro, z + k)
       else {
-        const longe = Math.min(3, 0.5 + (altura - baixo) * 0.35) * v.escala
-        ctx.globalAlpha = 0.4
-        ctx.translate(longe * 0.54, longe * 0.84)
-        por(escuro, z + baixo)
-        ctx.setTransform(1, 0, 0, 1, 0, 0)
-        ctx.globalAlpha = 1
-        por(escuro, z + (baixo + altura) / 2)
+        // Visto de cima a parede é um anel em volta do andar, com a sombra dele caindo para longe da luz.
+        const longe = larguraDaFace(altura - baixo, 0) * v.escala
+        const pousar = (dx, dy, forca) => {
+          ctx.globalAlpha = forca
+          ctx.translate(dx, dy)
+          por(escuro, z + baixo)
+          ctx.setTransform(1, 0, 0, 1, 0, 0)
+        }
+        pousar(longe * 0.9, longe * 1.4, 0.35)
+        for (let k = 0; k < 12; k += 1) pousar(Math.cos((k / 6) * Math.PI) * longe * 0.7, Math.sin((k / 6) * Math.PI) * longe * 0.7, 1)
       }
       por(claro, z + altura)
+      // Cada andar de cima é um pouco mais claro que o de baixo.
+      if (n) {
+        ctx.globalAlpha = Math.min(0.5, n * 0.16)
+        por(branco, z + altura)
+        ctx.globalAlpha = 1
+      }
       baixo = altura
-    }
+    })
     const [px, py] = v.naTela(x, y, z + baixo)
     rotulo(ctx, v, [px, py], `${baixo ? `+${baixo}` : 'pequena demais'}${andares.length > 1 ? `, ${andares.length} andares` : ''}`)
     return null
@@ -131,7 +140,7 @@ export function criarRiscos({ mesa }) {
         return c
       }
       const cores = BARRO[m.material]
-      return { chave: nome, d: conta, andares: conta.meios.map((a) => ({ altura: a.altura, claro: forma(a.altura, cores[0]), escuro: forma(a.altura, cores[1]) })) }
+      return { chave: nome, d: conta, andares: conta.meios.map((a) => ({ altura: a.altura, claro: forma(a.altura, cores[0]), escuro: forma(a.altura, cores[1]), branco: forma(a.altura, '#fff8e4') })) }
     }
   }
 
@@ -222,11 +231,14 @@ export function criarRiscos({ mesa }) {
     ctx.fillStyle = { lago: 'rgb(58, 140, 148)', altura: LATAO, material: TINTA[mesa.novo.material.material] }[tipo]
     ctx.globalAlpha = { lago: 0.7, altura: 0.2, material: 0.45 }[tipo]
     const lado = Math.ceil(v.escala / 2) + 1
+    // Um caminho só: quadradinho por cima de quadradinho não escurece duas vezes.
+    ctx.beginPath()
     for (const q of celulasDoTraco(mesa.estado, pontos, tamanho)) {
       const [x, y] = [(q % (largura * 2)) / 2, Math.floor(q / (largura * 2)) / 2]
       const [px, py] = v.naTela(x, y, v.chao(x + 0.25, y + 0.25))
-      ctx.fillRect(Math.round(px), Math.round(py), lado, lado)
+      ctx.rect(Math.round(px), Math.round(py), lado, lado)
     }
+    ctx.fill()
     ctx.globalAlpha = 1
     return null
   }
@@ -306,8 +318,12 @@ export function criarRiscos({ mesa }) {
     ctx.setLineDash([])
   }
 
-  const escolhido = (ctx, v) => mesa.escolhido && contornar(ctx, v, mesa.escolhido, LATAO, 2)
-  const passando = (ctx, v, coisa) => contornar(ctx, v, coisa, mesa.ferramenta === 'apagar' ? BRASA : CLARO, 1.5)
+  function escolhido(ctx, v) {
+    return mesa.escolhido && contornar(ctx, v, mesa.escolhido, LATAO, 2)
+  }
+  function passando(ctx, v, coisa) {
+    return contornar(ctx, v, coisa, mesa.ferramenta === 'apagar' ? BRASA : CLARO, 1.5)
+  }
 
   // -------------------------------------------------------------- fichas
 

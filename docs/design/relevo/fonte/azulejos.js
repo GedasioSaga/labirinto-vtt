@@ -72,7 +72,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     terminarOnda()
     for (const a of guardados.values()) if (!a.ponte && (!caixas || caixas.some((c) => tocam(c, a.caixa)))) a.precisa = versao
     onda = { x: 0, y: 0, dura: 0, ...efeito, raio: 60, nasceu: agoraMesmo(), t: 0, ultimo: agoraMesmo() }
-    if (caixas && efeito) onda.raio = MACIO + caixas.reduce((r, c) => Math.max(r, Math.hypot(Math.max(Math.abs(c[0] - efeito.x), Math.abs(c[2] - efeito.x)), Math.max(Math.abs(c[1] - 12 - efeito.y), Math.abs(c[3] - efeito.y)))), 0)
+    if (caixas && efeito) onda.raio = MACIO + caixas.reduce((r, c) => Math.max(r, Math.hypot(Math.max(Math.abs(c[0] - efeito.x), Math.abs(c[2] - efeito.x)), Math.max(Math.abs(c[1] - margem() - efeito.y), Math.abs(c[3] - efeito.y)))), 0)
     aoMudar()
   }
 
@@ -142,7 +142,9 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     }
   }
 
-  const margem = () => (vista === 'inclinada' ? MARGEM_DE_CIMA : 0)
+  function margem() {
+    return vista === 'inclinada' ? MARGEM_DE_CIMA : 0
+  }
 
   /** `[x0, y0, x1, y1]` do azulejo na tela, em quadrados. */
   function lugar({ nivel, i, j }) {
@@ -163,7 +165,9 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     return a
   }
 
-  const falta = (a) => !a.partes || a.versao < a.precisa
+  function falta(a) {
+    return !a.partes || a.versao < a.precisa
+  }
 
   /** Os azulejos de um nível que tocam a janela, do meio para fora. */
   function daJanela(nivel, [x0, y0, x1, y1], folga) {

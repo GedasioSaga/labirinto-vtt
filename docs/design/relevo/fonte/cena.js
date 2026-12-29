@@ -20,9 +20,9 @@ const SOL = { manha: [1.6, -20], dia: [1.15, 0], tarde: [1.9, 20], noite: [1.2, 
 
 /** A luz de cada hora: a cor do dia, a cor do que fica na sombra e a da névoa. */
 export const LUZES = {
-  manha: { dia: [1.02, 0.97, 0.91], sombra: [0.44, 0.49, 0.62], nevoa: [205, 208, 206] },
-  dia: { dia: [1, 1, 1], sombra: [0.4, 0.43, 0.48], nevoa: [158, 178, 190] },
-  tarde: { dia: [1.08, 0.92, 0.75], sombra: [0.4, 0.4, 0.54], nevoa: [214, 178, 150] },
+  manha: { dia: [1.02, 0.97, 0.91], sombra: [0.44, 0.49, 0.62], nevoa: [176, 184, 188] },
+  dia: { dia: [1, 1, 1], sombra: [0.4, 0.43, 0.48], nevoa: [104, 128, 142] },
+  tarde: { dia: [1.08, 0.92, 0.75], sombra: [0.4, 0.4, 0.54], nevoa: [186, 146, 122] },
   noite: { dia: [0.47, 0.5, 0.78], sombra: [0.4, 0.42, 0.56], nevoa: [44, 72, 132] },
 }
 /** Até onde a fogueira ilumina, em quadrados, e só no andar dela. */

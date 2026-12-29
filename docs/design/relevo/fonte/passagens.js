@@ -53,13 +53,32 @@ export function lancesNaLinha(M, p0, p1, largura, tipo) {
       const baixo = sobe ? firme.s : s
       const alto = sobe ? s : firme.s
       const em = (t) => [p0[0] + ux * t, p0[1] + uy * t]
-      const lance = assentarLance(M, em(baixo), em(alto), Math.min(firme.h, M.H[q]), Math.max(firme.h, M.H[q]), largura, tipo)
+      const lance = encaixarLance(M, em(baixo), em(alto), Math.min(firme.h, M.H[q]), Math.max(firme.h, M.H[q]), largura, tipo)
       if (lance) lances.push(lance)
       else recusa = 'espaco'
     }
     firme = { s, h: M.H[q] }
   }
   return { lances, recusa: lances.length ? null : recusa || 'mesmoAndar' }
+}
+
+/** Quanto a escada pode andar para o lado (em quadrados) e girar (em radianos) quando o traço exato não cabe. */
+const JEITINHOS = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.22], [0, -0.22], [1, 0], [-1, 0], [0, 0.45], [0, -0.45], [1, 0.3], [-1, -0.3], [1, -0.3], [-1, 0.3], [2, 0], [-2, 0]]
+
+/** O lance no lugar do traço ou no mais perto dele em que cabe: a mão não acerta o prumo da rocha. */
+function encaixarLance(M, baixo, alto, ...resto) {
+  const l = comprimento(alto[0] - baixo[0], alto[1] - baixo[1])
+  const [ux, uy] = [(alto[0] - baixo[0]) / l, (alto[1] - baixo[1]) / l]
+  const [mx, my] = [(alto[0] + baixo[0]) / 2, (alto[1] + baixo[1]) / 2]
+  for (const [lado, giro] of JEITINHOS) {
+    const [c, s] = [Math.cos(giro), Math.sin(giro)]
+    const [vx, vy] = [ux * c - uy * s, ux * s + uy * c]
+    const meio = l / 2 + (lado || giro ? 0.6 : 0)
+    const [x, y] = [mx - uy * lado, my + ux * lado]
+    const lance = assentarLance(M, [x - vx * meio, y - vy * meio], [x + vx * meio, y + vy * meio], ...resto)
+    if (lance) return lance
+  }
+  return null
 }
 
 /** Do pé (`baixo`) ao topo (`alto`) de uma face: onde a escada começa e acaba, ou `null` se não cabe. */

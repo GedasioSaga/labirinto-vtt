@@ -149,7 +149,9 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
     return [...pacote.fichas, { ...onde(agora), cor: ficha.cor, dela: true, naPonte: pacote.ela.naPonte }]
   }
 
-  const aviso = () => (de || !pacote.queda ? null : dizerQueda(pacote.queda))
+  function aviso() {
+    return (de || !pacote.queda ? null : dizerQueda(pacote.queda))
+  }
 
   /**
    * O véu, feito num quadriculado grosso preso ao mapa (senão ele treme quando a câmera anda) e esticado macio. Cada

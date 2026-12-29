@@ -17,7 +17,7 @@ export function pintarAgua(g, x, y, agua, { passo }) {
   }
   const fundo = suave(0, 1.7, -d)
   const onda = ruido(x * 0.8 + ruido(x * 0.4, y * 0.4) * 2, y * 2.2) + ruido(x * 2.1, y * 5) * 0.5
-  const [a, b, c] = [mistura(96, 24, fundo) + onda * 16, mistura(168, 98, fundo) + onda * 22, mistura(156, 104, fundo) + onda * 20]
+  const [a, b, c] = [mistura(84, 16, fundo) + onda * 16, mistura(176, 104, fundo) + onda * 24, mistura(158, 104, fundo) + onda * 20]
   // Malha de luz do fundo raso, e duas linhas de luz que acompanham a margem.
   const linha = (onde, larga) => (1 - suave(larga * 0.4, larga + passo, Math.abs(-d - onde - ruido(x * 0.7, y * 0.7) * 0.16))) * entre(0.55 + ruido(x * 0.9 + onde * 20, y * 0.9) * 1.6, 0, 1)
   const luz = Math.max(linha(0.12, 0.05) * 0.75, linha(0.52, 0.035) * 0.32, (1 - suave(0, 0.05 + passo, Math.abs(ruido(x * 0.9, y * 0.9 + 70) + ruido(x * 2.2, y * 2.2) * 0.4))) * 0.2)
@@ -31,8 +31,8 @@ export function pintarAgua(g, x, y, agua, { passo }) {
 export function pintarCachoeira(cor, c, x, y, u, gx, gy) {
   const largo = x * -gy + y * gx
   const fio = ruido(largo * 3.4, u * 1.4) + ruido(largo * 9, u * 2.6 + 5) * 0.6
-  const L = entre(0.6 + fio * 0.75 + (1 - suave(0, 0.12, u)) * 0.25 + suave(0.7, 1, u) * 0.35, 0, 1)
-  cor[c] = mistura(74, 232, L)
-  cor[c + 1] = mistura(134, 246, L)
-  cor[c + 2] = mistura(152, 248, L)
+  const L = entre(0.52 + fio * 1.15 + (1 - suave(0, 0.12, u)) * 0.25 + suave(0.7, 1, u) * 0.35, 0, 1)
+  cor[c] = mistura(34, 236, L)
+  cor[c + 1] = mistura(104, 248, L)
+  cor[c + 2] = mistura(112, 246, L)
 }

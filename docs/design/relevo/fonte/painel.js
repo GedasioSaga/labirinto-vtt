@@ -127,12 +127,20 @@ export function criarPainel({ mesa, verComo }) {
   function corpo(...filhos) {
     return el('div', { className: 'pagina__corpo rola' }, ...filhos)
   }
-  const botao = (texto, aoClicar, classe = '') => el('button', { type: 'button', className: `gr-bt gr-bt--largo ${classe}`, onclick: aoClicar }, texto)
-  const nota = (texto) => el('p', { className: 'gr-nota' }, texto)
-  const achar = (id) => mesa.estado.formas.find((f) => f.id === id)
+  function botao(texto, aoClicar, classe = '') {
+    return el('button', { type: 'button', className: `gr-bt gr-bt--largo ${classe}`, onclick: aoClicar }, texto)
+  }
+  function nota(texto) {
+    return el('p', { className: 'gr-nota' }, texto)
+  }
+  function achar(id) {
+    return mesa.estado.formas.find((f) => f.id === id)
+  }
   /** O que muda numa coisa que já está no mapa: a alça anda, a alça para, um clique. */
-  const mexe = (id) => ({ anda: (m) => mesa.experimentar(id, m), para: (m) => mesa.firmar(id, m), clica: (m) => mesa.mudar(id, m) })
-  const mexeNoNovo = (tipo) => {
+  function mexe(id) {
+    return { anda: (m) => mesa.experimentar(id, m), para: (m) => mesa.firmar(id, m), clica: (m) => mesa.mudar(id, m) }
+  }
+  function mexeNoNovo(tipo) {
     const muda = (m) => mesa.mudarNovo(tipo, m)
     return { anda: muda, para: muda, clica: muda }
   }
@@ -158,7 +166,7 @@ export function criarPainel({ mesa, verComo }) {
         neve,
         liga('Altura escrita', 'Um número por andar, só para você', () => mesa.olhar.numeros, (v) => mesa.olharDe({ numeros: v })),
         liga('Mato e pedras', 'Árvores, moitas e pedras soltas', () => estado().enfeites, (v) => clica({ enfeites: v })),
-        el('div', { className: 'ficha__fim pilha' }, botao('Começar vazio', mesa.comecarVazio), botao('Mapa grande, 160 por 120', mesa.abrirMapaGrande)),
+        el('div', { className: 'mapa__fim pilha' }, botao('Começar vazio', mesa.comecarVazio), botao('Mapa grande, 160 por 120', mesa.abrirMapaGrande)),
       ),
     ]
   }

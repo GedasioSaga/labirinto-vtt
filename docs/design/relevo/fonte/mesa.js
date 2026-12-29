@@ -124,11 +124,15 @@ export function criarMesa(idDaCena) {
   function avisar(oQue, efeito = null) {
     for (const f of ouvintes) f(oQue, efeito)
   }
-  const achar = (id) => mesa.estado.formas.find((f) => f.id === id)
+  function achar(id) {
+    return mesa.estado.formas.find((f) => f.id === id)
+  }
   function meio(f) {
     return f.linha ? { x: f.linha[Math.floor(f.linha.length / 2)][0], y: f.linha[Math.floor(f.linha.length / 2)][1] } : { x: f.x, y: f.y }
   }
-  const aplicar = (estado, id, muda) => (id === null ? mudarMapa(estado, muda) : mudarForma(estado, id, muda))
+  function aplicar(estado, id, muda) {
+    return id === null ? mudarMapa(estado, muda) : mudarForma(estado, id, muda)
+  }
 
   function empilhar(estado) {
     passado.push(estado)

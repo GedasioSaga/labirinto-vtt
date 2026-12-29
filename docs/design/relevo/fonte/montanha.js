@@ -69,11 +69,12 @@ export function degrausDaMontanha(m) {
     const queda = alturas[n] - (n ? alturas[n - 1] : 0)
     const recuo = n ? larguraDaFace(queda, BEIRAS.indexOf(m.beira)) + SOBRA_DO_ANDAR : 0
     if (n) {
-      // O que sobra da largura é repartido entre os andares; o meio sobe um pouco para o norte.
+      // O que sobra da largura é repartido entre os andares; o meio sobe para o norte: na frente fica o
+      // patamar largo e a parede alta que se veem na vista inclinada.
       const livre = Math.max(0, m.raio - RAIO_DO_TOPO - recuo * (alturas.length - 1)) * 0.3
       const passo = recuo + livre / Math.max(1, alturas.length - 1)
       raio -= passo
-      cy -= Math.min(1.4, passo * 0.22)
+      cy -= Math.min(3.4, passo * 0.42)
     }
     if (raio < RAIO_DO_TOPO * 0.75 && n) break
     const dentro = new Uint8Array(L * A)

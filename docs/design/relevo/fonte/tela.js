@@ -7,7 +7,7 @@
 import { comprimento, entre } from './contas.js'
 import { PX, cenaDoMestre, mudancas } from './cena.js'
 import { RAIO_DA_MONTANHA, alturaDaFicha, ladoDeCima, malhaDe, noPonto, pisoDaPonte } from './relevo.js'
-import { CRESCE, MARGEM_DE_CIMA, SUBIDA, doMapa, doPlano, paraTela, tapado } from './vistas.js'
+import { CRESCE, SUBIDA, doMapa, doPlano, paraTela, tapado } from './vistas.js'
 import { criarRiscos, quedaDaFicha } from './riscos.js'
 import { PASSO_DO_VIVO, criarVivos } from './vivos.js'
 
@@ -21,6 +21,14 @@ const TREMOR = 4
 const BARRA = 66
 /** Ferramentas que riscam: arrastar com elas não anda no mapa. */
 const DE_RISCAR = ['montanha', 'altura', 'penhasco', 'passagem', 'agua', 'material']
+
+/** O que a barra de cima diz enquanto ele puxa. */
+const AJUDA = {
+  montanha: 'Puxe para o tamanho e solte. Esc desiste.',
+  penhasco: 'Solte para erguer. F troca o lado alto, Esc desiste.',
+  rio: 'Puxe pelos andares: ele corre do alto para o baixo e cai em cachoeira. Esc desiste.',
+  lago: 'Pinte dentro de um andar só. Esc desiste.',
+}
 
 export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda }) {
   const ctx = canvas.getContext('2d', { alpha: false })
@@ -48,6 +56,7 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
   let espaco = false
   let inverte = false
   let quedaDita = null
+  let medida = { cena: null, passa: 0 }
 
   new ResizeObserver(medir).observe(canvas)
   medir()
@@ -72,8 +81,18 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
   }
 
   /** Quanto a montanha mais alta passa por cima do mapa na vista inclinada. */
-  const sobra = () => (jeito === 'inclinada' ? Math.min(MARGEM_DE_CIMA, (vendo === 'mestre' && cena ? cena.alto : 0) * SUBIDA) : 0)
-  const zoomDoMapa = () => Math.min(tamanho.L / mesa.estado.largura, Math.max(1, tamanho.A - BARRA) / (mesa.estado.altura + sobra()))
+  function sobra() {
+    if (jeito !== 'inclinada' || vendo !== 'mestre' || !cena) return 0
+    if (medida.cena !== cena) {
+      let topo = 0
+      for (let q = 0; q < cena.Z.length; q += 1) topo = Math.min(topo, Math.floor(q / cena.L) / 2 - cena.Z[q] * SUBIDA)
+      medida = { cena, passa: -topo }
+    }
+    return medida.passa
+  }
+  function zoomDoMapa() {
+    return Math.min(tamanho.L / mesa.estado.largura, Math.max(1, tamanho.A - BARRA) / (mesa.estado.altura + sobra()))
+  }
 
   function inteira(jaLa = false) {
     if (vendo === 'jogadora') seguirAFicha(performance.now(), ZOOM_DELA)
@@ -125,8 +144,12 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     return cena.Z[entre(Math.floor(y * 2), 0, cena.A - 1) * cena.L + entre(Math.floor(x * 2), 0, cena.L - 1)]
   }
 
-  const naCamera = (px, py) => [camera.x + (px - tamanho.L / 2) / camera.z, camera.y + (py - tamanho.A / 2) / camera.z]
-  const noMapa = (px, py) => doMapa(projecao(), ...naCamera(px, py), chaoDoGesto || chaoDaCena)
+  function naCamera(px, py) {
+    return [camera.x + (px - tamanho.L / 2) / camera.z, camera.y + (py - tamanho.A / 2) / camera.z]
+  }
+  function noMapa(px, py) {
+    return doMapa(projecao(), ...naCamera(px, py), chaoDoGesto || chaoDaCena)
+  }
 
   /** O que está debaixo do mouse: ficha e ponte ficam no alto delas, o resto fica no chão. */
   function mira(px, py) {
@@ -159,7 +182,7 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     azulejos.trocarCena(cena, caixas, efeito && !semMovimento.matches ? { ...noLugar(efeito), dura: efeito.dura } : null)
   }
 
-  const noLugar = ({ x, y }) => {
+  function noLugar({ x, y }) {
     const [a, b] = paraTela(projecao(), x, y, chaoDaCena(x, y))
     return { x: a, y: b }
   }
@@ -215,7 +238,9 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     pedir()
   }
 
-  const focoDeAgora = () => (vendo === 'jogadora' ? jogadora.altura() : chaoDaCena(...doMapa(projecao(), camera.x, camera.y, chaoDaCena)))
+  function focoDeAgora() {
+    return vendo === 'jogadora' ? jogadora.altura() : chaoDaCena(...doMapa(projecao(), camera.x, camera.y, chaoDaCena))
+  }
 
   // -------------------------------------------------------------- mouse
 
@@ -237,7 +262,9 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     }, { passive: false })
   }
 
-  const riscando = () => vendo === 'mestre' && DE_RISCAR.includes(mesa.ferramenta)
+  function riscando() {
+    return vendo === 'mestre' && DE_RISCAR.includes(mesa.ferramenta)
+  }
 
   function aoDescer(e) {
     if (arrasto) return
@@ -373,12 +400,6 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     return true
   }
 
-  const AJUDA = {
-    montanha: 'Puxe para o tamanho e solte. Esc desiste.',
-    penhasco: 'Solte para erguer. F troca o lado alto, Esc desiste.',
-    rio: 'Puxe pelos andares: ele corre do alto para o baixo e cai em cachoeira. Esc desiste.',
-    lago: 'Pinte dentro de um andar só. Esc desiste.',
-  }
   function dizerOTraco(recusa = null) {
     aoRiscar(recusa || AJUDA[traco.tipo] || 'Solte para valer. Esc desiste.', recusa ? 'ruim' : '')
   }
