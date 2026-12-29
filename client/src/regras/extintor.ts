@@ -58,6 +58,18 @@ export function extintorPronto(prop: Pick<Prop, 'mobilia' | 'extintor' | 'hidden
   return cargasQueRestam(extintor) > 0 ? extintor : null
 }
 
+/** Liga e desliga sem perder os números. */
+export function comLigaDoExtintor(extintor: ExtintorDaPeca | undefined, liga: boolean): ExtintorDaPeca {
+  const { desligado: _antes, ...ligado } = extintor ?? extintorNovo()
+  return liga ? ligado : { ...ligado, desligado: true }
+}
+
+/** Com menos cargas do que já gastou, ele fica vazio, e não devendo. */
+export function comNumeroDoExtintor(extintor: ExtintorDaPeca, campo: 'cargas' | 'alcance', valor: number): ExtintorDaPeca {
+  const novo = { ...extintor, [campo]: valor }
+  return novo.usadas === undefined || novo.usadas <= novo.cargas ? novo : { ...novo, usadas: novo.cargas }
+}
+
 /** O que está queimando ao alcance, pelo id: a sala, o móvel aceso e o fogo solto. */
 export interface FogosAoAlcance {
   salas: string[]
