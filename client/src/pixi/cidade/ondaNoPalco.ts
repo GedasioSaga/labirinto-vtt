@@ -5,7 +5,6 @@
 import { BufferImageSource, Container, Sprite, Texture } from 'pixi.js'
 import { mistura, suave, type Caixa } from '../../regras/cidade/contas'
 import type { OndaDaCidade } from '../../stores/cidade/onda'
-import type { AndarDaCidade } from '../../texturas/cidade/pintor'
 
 /** Quanto ela espera por um azulejo atrasado antes de passar por cima dele. */
 const PACIENCIA_MS = 900
@@ -41,20 +40,22 @@ interface Metades {
   readonly rodas: readonly Sprite[]
 }
 
-export interface OndaNoPalco {
+export interface OndaNoPalco<Andar extends string> {
   viva: () => boolean
   comecar: (onda: OndaDaCidade, mudaram: readonly Caixa[]) => void
   /** Guarda o velho e o novo de um lugar cada um do seu lado do círculo. */
-  dividir: (andar: AndarDaCidade, velhos: readonly Container[], nova: Sprite | null) => void
+  dividir: (andar: Andar, velhos: readonly Container[], nova: Sprite | null) => void
   /** Anda um quadro. `faltam`: as caixas dos azulejos que ainda não chegaram; ela para na mais perto. `true` = chegou ao fim. */
   andar: (agora: number, faltam: readonly Caixa[]) => boolean
   acabar: () => void
   destruir: () => void
 }
 
-export function criarOndaNoPalco(faixas: Readonly<Record<AndarDaCidade, Container>>): OndaNoPalco {
+/** `faixas`: os andares que ela abre ao mesmo tempo. A cidade tem três, a caverna dois. */
+export function criarOndaNoPalco<Andar extends string>(faixas: Readonly<Record<Andar, Container>>): OndaNoPalco<Andar> {
+  const andares = Object.keys(faixas) as Andar[] // as chaves de `faixas` são os próprios andares: é o tipo dela
   let roda: Texture | null = null
-  let metades: Readonly<Record<AndarDaCidade, Metades>> | null = null
+  let metades: ReadonlyMap<Andar, Metades> | null = null
   let onda: (OndaDaCidade & { readonly raio: number; readonly nasceu: number }) | null = null
   let t = 0
   let ultimo = 0
@@ -75,7 +76,7 @@ export function criarOndaNoPalco(faixas: Readonly<Record<AndarDaCidade, Containe
 
   function abrirRodas(raio: number): void {
     if (onda === null || metades === null) return
-    for (const { rodas } of Object.values(metades)) {
+    for (const { rodas } of metades.values()) {
       for (const s of rodas) {
         s.position.set(onda.x, onda.y)
         s.scale.set((Math.max(raio, 0.01) * 2) / LADO_DA_RODA)
@@ -86,8 +87,8 @@ export function criarOndaNoPalco(faixas: Readonly<Record<AndarDaCidade, Containe
   return {
     viva: () => onda !== null,
     comecar(nova, mudaram) {
-      roda ??= rodaMacia()
-      metades ??= { rua: montar(faixas.rua, roda), quintal: montar(faixas.quintal, roda), telhado: montar(faixas.telhado, roda) }
+      const macia = (roda ??= rodaMacia())
+      metades ??= new Map(andares.map((andar): [Andar, Metades] => [andar, montar(faixas[andar], macia)]))
       const agora = performance.now()
       onda = { ...nova, raio: mudaram.reduce((r, c) => Math.max(r, ateOFimDaCaixa(c, nova.x, nova.y)), 0) + MACIO, nasceu: agora }
       t = 0
@@ -95,8 +96,8 @@ export function criarOndaNoPalco(faixas: Readonly<Record<AndarDaCidade, Containe
       abrirRodas(0)
     },
     dividir(andar, velhos, nova) {
-      if (metades === null) return
-      const metade = metades[andar]
+      const metade = metades?.get(andar)
+      if (metade === undefined) return
       // Os azulejos novos da faixa entram depois das metades: a onda volta para cima deles.
       faixas[andar].addChild(metade.velhos, metade.novos, ...metade.rodas)
       if (velhos.length > 0) metade.velhos.addChild(...velhos)
@@ -117,7 +118,7 @@ export function criarOndaNoPalco(faixas: Readonly<Record<AndarDaCidade, Containe
     acabar() {
       onda = null
       if (metades === null) return
-      for (const { velhos, novos } of Object.values(metades)) {
+      for (const { velhos, novos } of metades.values()) {
         velhos.visible = false
         novos.visible = false
       }
@@ -125,7 +126,7 @@ export function criarOndaNoPalco(faixas: Readonly<Record<AndarDaCidade, Containe
     destruir() {
       onda = null
       if (metades !== null) {
-        for (const { velhos, novos, rodas } of Object.values(metades)) {
+        for (const { velhos, novos, rodas } of metades.values()) {
           for (const no of [velhos, novos]) {
             no.setMask({ mask: null })
             if (!no.destroyed) no.destroy({ children: true })

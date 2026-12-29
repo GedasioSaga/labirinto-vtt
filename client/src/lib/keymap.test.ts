@@ -72,8 +72,9 @@ describe('resolveShortcut — letras de ferramenta', () => {
     // E o 17º, Conjunto (22/12/2026), ainda fora da barra e também sem letra: sem letra ficam doze.
     // E o 18º, Trilhos (28/12/2026), no botão Objeto, também sem letra: sem letra ficam treze.
     // E o 19º, Bairro (P30, 28/12/2026), no botão Sala, também sem letra: sem letra ficam catorze.
-    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 19)
-    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(14)
+    // E o 20º, Caverna (29/12/2026), no botão Sala, também sem letra: sem letra ficam quinze.
+    expect(Object.keys(TOOL_SHORTCUTS)).toHaveLength(ALL_TOOLS.length + 20)
+    expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho === '')).toHaveLength(15)
     expect(Object.values(TOOL_SHORTCUTS).filter((atalho) => atalho.startsWith('Shift+'))).toHaveLength(4)
     expect(TOOL_SHORTCUTS.barranco).toBe('')
     expect(TOOL_SHORTCUTS.abismo).toBe('Shift+F')

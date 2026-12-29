@@ -435,7 +435,7 @@ export interface Scene extends PartesDoVisualNovo {
   /** Sobe a cada vez que `redrawFog` refaz as máscaras: a penumbra e o recorte das luzes refazem junto. */
   revisaoDaNevoa: number
   /** As paredes que barram a vista, para os traços brancos da penumbra (`paredesDaPenumbra`). */
-  paredesDaPenumbra: { fonte: readonly Wall[]; hidden: MapData['hiddenLayers']; grid: number; paredes: ParedeDaPenumbra[] } | null
+  paredesDaPenumbra: { fonte: readonly Wall[]; rocha: readonly ParedeDaPenumbra[]; hidden: MapData['hiddenLayers']; grid: number; paredes: ParedeDaPenumbra[] } | null
   /** QUEDA DO ALCANCE: os olhos e as luzes da penumbra, refeitos só quando a visão ou os olhares mudam (`separarOlhares`). */
   olharesDaPenumbra: { vision: RegionPoint[][]; olhares: readonly OlharDaVisao[] | undefined; separados: OlhosEluzes } | null
   /** CEGUEIRA: as ondas no chão, abaixo dos contornos lembrados e das fichas (`camadaDasOndas.ts`). */

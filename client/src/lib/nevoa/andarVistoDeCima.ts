@@ -58,7 +58,7 @@ export function andarVistoDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): Pic
   const map =
     zonas.zones.length === 0
       ? comAZona
-      : mapaSemOQueMoraNaZona({ map: comAZona, mapaInteiro: comAZona, remembered: undefined, zonas, fichasQueFicam: quem.fichasDeJogador ?? NENHUMA }).map
+      : mapaSemOQueMoraNaZona({ map: comAZona, mapaInteiro: comAZona, remembered: undefined, zonas, fichasQueFicam: quem.fichasDeJogador ?? NENHUMA, delaMesma: quem.fichasDela ?? NENHUMA }).map
   const salas = salasFechadasPara(map, quem.salasDescobertas)
   const camadas = contextoDeCamadas(map)
 

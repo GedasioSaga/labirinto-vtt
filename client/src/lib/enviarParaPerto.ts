@@ -103,7 +103,7 @@ export function lugaresPertoDoAlvo(map: MapData, alvoId: string, tokenIds: reado
     const moradoras = chao === null ? semQuemVai : withPlayerVisibleTokens(semQuemVai)
     const [casa = null] = gatherSpots(
       { ...moradoras, tokens: [...moradoras.tokens, alvo, ...sentadas] },
-      { x: alvo.x, y: alvo.y },
+      alvo,
       [quemSenta(token)],
       new Set(),
       [],

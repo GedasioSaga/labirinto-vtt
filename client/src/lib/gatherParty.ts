@@ -18,7 +18,7 @@ import { casasDoCasco } from './veiculo/casasDoCasco'
 import { casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
 import { ondeDaPe, ondeETerra } from '../regras/veiculo/daPe'
 import type { EscondidosDoVeiculo } from '../regras/veiculo/naAgua'
-import { pisoDe } from './pisos'
+import { pisoDe, type LugarNoPiso } from './pisos'
 
 /**
  * REUNIR O GRUPO AQUI (G5) — a parte pura: ONDE cada ficha assenta em volta
@@ -106,20 +106,20 @@ export function seatIsTaken(map: MapData, p: Point, size: number, movingTokenIds
  * menos o caminho até o pino — não há pino. O chão é compilado uma vez só.
  *
  * `regra`: a de mais de uma casa e o veículo só cabem com o corpo inteiro fora da parede; com 'meiaCasa', basta o meio dela, como na
- * de uma casa (para quem já procurou e não achou onde o corpo caiba).
+ * de uma casa (para quem já procurou e não achou onde o corpo caiba). `piso`: o andar da casa.
  */
-export function seatChecker(map: MapData, movingTokenIds: ReadonlySet<string> = new Set(), regra: 'corpo' | 'meiaCasa' = 'corpo'): (p: Point, quem: QuemSenta) => boolean {
+export function seatChecker(map: MapData, movingTokenIds: ReadonlySet<string> = new Set(), regra: 'corpo' | 'meiaCasa' = 'corpo', piso = 0): (p: Point, quem: QuemSenta) => boolean {
   const grid = map.grid
   const width = map.width * grid
   const height = map.height * grid
   const floor = compileFloor(chaoQueLimita(map))
-  const blocking = comAsCasasDeParede(map.walls, map, 0, null).filter((wall) => wall.blocksMove)
+  const blocking = comAsCasasDeParede(map.walls, map, piso, null).filter((wall) => wall.blocksMove)
   const queSeguram = blocking.filter(wallBlocksToken)
   const taken = seatedTokens(map, movingTokenIds)
   return (p, quem) => {
     if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) return false
     if (floor.bounds !== null && floor.sample(p.x, p.y) > 0) return false
-    if (!blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON) || casaCobreOPonto(map, p)) return false
+    if (!blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON) || casaCobreOPonto(map, p, piso)) return false
     if (regra === 'corpo' && passaDeUmaCasa(quem) && !corpoLivreDeParede(quem, p, map, queSeguram)) return false
     return !overlapsSeated(taken, p, ladoDeQuemSenta(quem), grid)
   }
@@ -142,8 +142,8 @@ function deixaOPinoLivre(token: Token, lado: number, casa: Point, pin: Point, gr
 }
 
 /**
- * As casas livres em volta de `pin`, uma para cada ficha de `quantos` (na
- * mesma ordem): o lado dela em casas, ou o próprio veículo (`QuemSenta`).
+ * As casas livres em volta de `pin`, no andar dele, uma para cada ficha de `quantos`
+ * (na mesma ordem): o lado dela em casas, ou o próprio veículo (`QuemSenta`).
  * `null` = não coube até `GATHER_MAX_RING`.
  *
  * Uma casa serve quando:
@@ -172,7 +172,7 @@ function deixaOPinoLivre(token: Token, lado: number, casa: Point, pin: Point, gr
  */
 export function gatherSpots(
   map: MapData,
-  pin: Point,
+  pin: LugarNoPiso,
   quantos: readonly QuemSenta[],
   movingTokenIds: ReadonlySet<string> = new Set(),
   keepClear: readonly KeepClear[] = [],
@@ -213,7 +213,7 @@ interface Companion extends Seated {
 /** `taken`: as casas já ocupadas, quando várias procuras dividem a mesma lista (a reunião); ausente, as fichas de `map`. */
 function seatFinder(
   map: MapData,
-  pin: Point,
+  pin: LugarNoPiso,
   movingTokenIds: ReadonlySet<string>,
   keepClear: readonly KeepClear[],
   serve: (p: Point) => boolean = () => true,
@@ -224,7 +224,7 @@ function seatFinder(
   const width = map.width * grid
   const height = map.height * grid
   const floor = compileFloor(chaoQueLimita(map))
-  const blocking = comAsCasasDeParede(paredesComVaoDasPortas(map.walls), map, 0, pin).filter((wall) => wall.blocksMove)
+  const blocking = comAsCasasDeParede(paredesComVaoDasPortas(map.walls), map, pisoDe(pin), pin).filter((wall) => wall.blocksMove)
   const queSeguram = blocking.filter(wallBlocksToken)
   const origin = snapPointForTarget('token', map.gridShape, pin.x, pin.y, grid)
   const originKey = `${Math.round(origin.x)}|${Math.round(origin.y)}`
@@ -417,7 +417,7 @@ interface BuscaDoPassageiro {
  */
 export function vehicleRiderSpots(
   map: MapData,
-  vehicle: Point & { size: number },
+  vehicle: LugarNoPiso & { size: number },
   riders: readonly ArrivingRider[],
   keepClear: readonly KeepClear[] = [],
   held: readonly HeldSeat[] = [],
@@ -484,7 +484,7 @@ export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore
   const here = { x: rider.x, y: rider.y }
   const size = tokenSizeInSquares(rider)
   const aoLado = !seatIsTaken({ ...map, tokens: [vehicle] }, here, size)
-  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, here, [size], new Set([...ignore, rider.id]), [], (p) => podeFicar(p) && serve(p), aneis)[0] ?? null))
+  const lugar = (serve: (p: Point) => boolean): Point | null => (aoLado && serve(here) ? here : (gatherSpots(map, rider, [size], new Set([...ignore, rider.id]), [], (p) => podeFicar(p) && serve(p), aneis)[0] ?? null))
   const daPe = ondeDaPe(map, pisoDe(rider), rider, escondidos)
   return lugar(ondeETerra(map, pisoDe(rider), rider, escondidos)) ?? lugar(daPe) ?? (daPe(here) ? here : null)
 }
@@ -657,7 +657,7 @@ function withTakenSeats(map: MapData, taken: readonly Seated[]): MapData {
  * da reunião: o séquito não senta nele nem cobre a cabeça (`pinClearance`).
  * `chao`: a cena como a dona a tem na tela (`ChaoDaReuniao`).
  */
-function entourageSpots(chao: ChaoDaReuniao, center: Point, pin: Point, tokens: readonly Token[], moving: ReadonlySet<string>, taken: Seated[], lado: (token: Token) => number): EntourageSeat[] {
+function entourageSpots(chao: ChaoDaReuniao, center: LugarNoPiso, pin: Point, tokens: readonly Token[], moving: ReadonlySet<string>, taken: Seated[], lado: (token: Token) => number): EntourageSeat[] {
   if (tokens.length === 0) return []
   const seats = gatherSpots(withTakenSeats(chao.mapa, taken), center, tokens.map((token) => quemSenta(token, lado(token))), moving, pinClearance(pin), (casa) => !chao.cortada(center, casa))
   const placed: EntourageSeat[] = []
@@ -711,7 +711,7 @@ export function vezDeSentar(token: Pick<Token, 'hidden' | 'secret'>, chao: ChaoD
 }
 
 /** Onde `chaoDe` pergunta por uma ficha da reunião: quem já está na cena anda no próprio andar; quem vem de outra chega no térreo (`sendPlayer`). */
-export function ondeSeReune(ponto: Point, token: Token, viaja: boolean): Point & { piso?: number } {
+export function ondeSeReune(ponto: Point, token: Token, viaja: boolean): LugarNoPiso {
   return { x: ponto.x, y: ponto.y, ...(viaja ? {} : { piso: token.piso }) }
 }
 
@@ -783,7 +783,7 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     const { mapa, cortada } = chaos[index] ?? cenaInteira
     const quem = quemSenta(j.token, size)
     const procurar = (serve: (casa: Point) => boolean, aneis: number, inteiro = false): { seat: Point; along: Companion[] } | null => {
-      const seats = seatFinder(mapa, pin, moving, [], (casa) => !cortada(pin, casa) && serve(casa), [...seatedTokens(mapa, moving), ...taken], aneis)
+      const seats = seatFinder(mapa, ondeSeReune(pin, j.token, j.travels), moving, [], (casa) => !cortada(pin, casa) && serve(casa), [...seatedTokens(mapa, moving), ...taken], aneis)
       // Primeiro a casa em que todos a bordo acompanham; sem ela, a em que quem a parede barra fica e desce.
       return (
         seats.takeNearestWith(quem, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, true), inteiro) ??
@@ -806,7 +806,7 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     for (const { j, index } of juntas) spots[index] = casaDe(j, index)
     for (const { j, index } of juntas) {
       const spot = spots[index] ?? null
-      if (spot !== null) sequitos[index] = entourageSpots(chaos[index] ?? cenaInteira, spot, pin, j.entourage, moving, taken, (token) => ladoNaReuniao(token, j.travels))
+      if (spot !== null) sequitos[index] = entourageSpots(chaos[index] ?? cenaInteira, ondeSeReune(spot, j.token, j.travels), pin, j.entourage, moving, taken, (token) => ladoNaReuniao(token, j.travels))
     }
   }
   const seated = new Set(joining.filter((_j, index) => (spots[index] ?? null) !== null).map((j) => j.token.id))
