@@ -92,8 +92,16 @@ function mandar(acao: (fichas: ReadonlyMap<string, FichaComVida>, agora: number)
   useVidaStore.getState().mudarOsGuardas(acao, folga)
 }
 
+/**
+ * O nome da ficha `id`: nas fichas desta cena (`tokens`) e, se ela já não está aqui (fugiu por um pino enquanto a procuram), nas das
+ * outras. Apagada ou sem nome, "alguém": o id não diz nada ao mestre.
+ */
 function nomeDe(tokens: readonly Token[], id: string): string {
-  return tokens.find((t) => t.id === id)?.name ?? id
+  for (const fichas of [tokens, ...cenasDaVida().map((c) => c.map.tokens)]) {
+    const nome = fichas.find((t) => t.id === id)?.name.trim() ?? ''
+    if (nome !== '') return nome
+  }
+  return R.ALGUEM
 }
 
 function Botao({ children, onClick, primario = false }: { children: ReactNode; onClick: () => void; primario?: boolean }) {

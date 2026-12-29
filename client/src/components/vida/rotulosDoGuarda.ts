@@ -26,6 +26,8 @@ export const QUANDO_FALA: Readonly<Record<MomentoDaFala, string>> = {
 export const DICA_DAS_FALAS = 'Uma frase por vez. Só lê quem vê o guarda e quem ele viu. No barulho, fala quem vai ver, e lê quem também ouviu. Vazio, ele não fala nessa hora.'
 
 export const TITULO_DO_CARTAO = 'Guardas'
+/** Quem o guarda viu, quando a ficha já não está em cena nenhuma. */
+export const ALGUEM = 'alguém'
 
 /** As linhas do cartão, uma por guarda que espera o mestre. */
 export const alcancou = (guarda: string, ficha: string) => `${guarda} alcançou ${ficha}`

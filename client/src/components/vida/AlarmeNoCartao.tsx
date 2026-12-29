@@ -81,7 +81,7 @@ function EscolhaDoNivel() {
 }
 
 function nomeDe(tokens: readonly Token[], id: string | null): string | null {
-  return id === null ? null : (tokens.find((t) => t.id === id)?.name ?? id)
+  return id === null ? null : (tokens.find((t) => t.id === id)?.name ?? A.ALGUEM)
 }
 
 /**

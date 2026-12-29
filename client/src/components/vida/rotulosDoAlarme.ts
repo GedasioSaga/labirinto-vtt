@@ -26,6 +26,8 @@ export const NINGUEM_SEGUIDO: Readonly<Record<Exclude<NivelDaCena, 'calmo'>, str
 
 export const correAoAlarme = (guarda: string, ficha: string): string => `${guarda} viu ${ficha} e corre ao alarme.`
 export const tocaOAlarme = (guarda: string): string => `${guarda} está tocando o alarme.`
+/** Quem tocou e já não está na cena. */
+export const ALGUEM = 'Alguém'
 export const tocou = (quem: string | null): string => (quem === null ? 'Você tocou o alarme.' : `${quem} tocou o alarme.`)
 
 export function resumoDoAlarme(ligado: boolean, alcance: number): string {

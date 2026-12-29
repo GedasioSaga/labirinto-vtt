@@ -193,6 +193,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
       if (foi && tamanho === undefined) avisarCorpoNaParede(toSceneId, [tokenId, ...(de === null ? [] : passengerIdsOf(de, tokenId))])
       return foi
     },
+    // O atalho na mesma cena não passa pelo `applyTransfer`: a ponte chama a mesma conferência depois do salto.
+    avisarCorpoNaParede,
     // CABINE DE TRANSPORTE: quem passou pela parada levou a cabine junto.
     applyCabine: ({ cabineId, parada }) => {
       useAdventureStore.getState().moverCabine(cabineId, parada)

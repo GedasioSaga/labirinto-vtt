@@ -18,6 +18,7 @@ vi.mock('@tauri-apps/api/path', () => ({ appDataDir: vi.fn(async () => 'C:/appda
 
 const { CartaoDosGuardas } = await import('./CartaoDosGuardas')
 const { useAdventureStore } = await import('../../stores/adventureStore')
+const { useMapStore } = await import('../../stores/mapStore')
 const { useVidaStore } = await import('../../stores/vidaStore')
 const { createEmptyMap } = await import('../../lib/mapFactory')
 
@@ -27,7 +28,7 @@ const jogadora = (id: string, name: string): Token => ({ id, characterId: null, 
 const cena = (id: string, name: string, tokens: Token[]): MapData => ({ ...createEmptyMap(id, name, 12, 10, G), tokens, vidaDaCena: { furtividade: { ligada: true } } })
 const naFase = (fase: FaseDoGuarda, alvo: string): FichaComVida => ({ sala: null, alvo: null, esperaAte: 0, guarda: { fase, desde: 0, alvo, foco: { x: 275, y: 125 } } })
 
-const irLa = vi.fn(async () => undefined)
+const irLa = vi.fn(() => true)
 const daLoja = useAdventureStore.getState().goToPointNoPiso
 let raiz: Root
 let caixa: HTMLDivElement
@@ -103,6 +104,15 @@ it('o guarda de uma cena de fundo avisa com o nome dela, o "Ir até" leva onde e
   act(() => useAdventureStore.getState().applyPlayerChangeToBackgroundScene('s_porao', (map) => ({ ...map, tokens: map.tokens.map((t) => (t.id === 'bruno' ? { ...t, x: 425 } : t)) })))
   clicar('Ir até')
   expect(irLa).toHaveBeenCalledExactlyOnceWith('s_porao', { x: 425, y: 125 }, 0)
+
+  // Quem ele procura fugiu por um pino para a cena aberta: a linha segue com o nome dela, e nunca com o id.
+  act(() => {
+    useAdventureStore.getState().transferToken('ana', 's_porao', 's_patio', 425, 125)
+    useVidaStore.setState((s) => ({ fichas: new Map([...s.fichas, ['bruno', naFase('procura', 'ana')]]) }))
+  })
+  expect(texto()).toContain('Bruno procura Ana em Porão')
+  act(() => useMapStore.getState().applyPlayerChange((map) => ({ ...map, tokens: map.tokens.filter((t) => t.id !== 'ana') })))
+  expect(texto()).toContain('Bruno procura alguém em Porão')
 
   act(() => useVidaStore.setState((s) => ({ fichas: new Map([...s.fichas, ['tome', naFase('corre', 'cris')]]) })))
   clicar('Todos esquecem')
