@@ -491,7 +491,12 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
       const tokenId = (cena.turnos.contras ?? []).find((contra) => contra.golpeId === contraDe)?.tokenId
       if (tokenId === undefined || !fichaDeVerdade(lugar, cena, tokenId)) return RECUSA_GENERICA
     } else if (!podePedirAcao(lugar, cena, msg)) return RECUSA_GENERICA
-    const motivo = ponte.motivoDoAgir?.(lugar.sceneKey, autorDe(conexao), msg.vez, msg.pedido, lugar.tela) ?? null
+    return motivoDaRegra(ponte, lugar, conexao, msg)
+  }
+
+  /** O motivo da regra, com a tela dele; sem motivo, a recusa genérica. O do invocado que ele comanda também: a ficha dele já foi com os aliados. */
+  const motivoDaRegra = (ponte: PonteDaBatalha, lugar: LugarNaBatalha, conexao: ConexaoNaBatalha, msg: BatalhaAgirMessage): Recusa => {
+    const motivo = ponte.motivoDoAgir?.(lugar.sceneKey, autorDe(conexao), msg.vez, msg.pedido, lugar.tela, msg.invocado) ?? null
     return motivo === null ? RECUSA_GENERICA : { motivo }
   }
 
@@ -613,7 +618,7 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
         if (msg.invocado !== undefined) {
           if (msg.vez === null || !invocadoQueEleComanda(lugar, cena, msg.vez, msg.invocado)) return RECUSA_DA_FICHA
           if (!alvosNaTela(lugar, msg)) return RECUSA_DO_ALVO
-          return ponte.agirComInvocado?.(lugar.sceneKey, autorDe(conexao), msg.vez, msg.invocado, msg.pedido) ?? false
+          return ponte.agirComInvocado?.(lugar.sceneKey, autorDe(conexao), msg.vez, msg.invocado, msg.pedido, lugar.tela) || motivoDaRegra(ponte, lugar, conexao, msg)
         }
         if (!podePedirAcao(lugar, cena, msg)) return RECUSA_DA_FICHA
         if (!alvosNaTela(lugar, msg)) return RECUSA_DO_ALVO

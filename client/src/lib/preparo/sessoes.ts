@@ -1,5 +1,5 @@
 import { compararTitulos, ordemDe } from './enciclopedia'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, contemPublico, paraDe, paraNormal, soNomeERetrato, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, contemPublico, paraDe, paraNormal, quemTemOCartao, soNoBoneco, soNomeERetrato, type ParaQuem } from './revelado'
 import { ARQUIVO_DO_TEMPO, LIGA_CENA, LIGA_FICHA, PECAS_DO_TEXTO } from './tipos'
 import type { Acontecimento, AlvoDaRevelacao, DadosDaSessao, Evento, Forma, LigaCena, LigaFicha, ParaRevelar, Revelacao, Tempo, TextoRico, Verbete } from './tipos'
 
@@ -127,8 +127,8 @@ export function alvosParaRevelar(verbete: Verbete, item: Pick<ParaRevelar, 'form
 }
 
 export type SituacaoDoItem =
-  /** O verbete está oculto: nada do item chega ao jogador. */
-  | { readonly t: 'oculto' }
+  /** O verbete está oculto: nada do item chega ao jogador. `noBoneco`: só o nome, que ele já lê no boneco do mapa (`semCartao`). */
+  | { readonly t: 'oculto'; readonly noBoneco?: true }
   /** O verbete e tudo o que o item revela, para o público do item. */
   | { readonly t: 'revelado'; readonly para: ParaQuem }
   /** O verbete foi revelado ao público do item, mas a forma ou alguma seção comum ainda não, ou a forma foi só com o nome e o retrato: `faltam` (o "Revelar o resto"). */
@@ -153,9 +153,9 @@ function mesmoPublico(a: ParaQuem, b: ParaQuem): boolean {
  */
 export function situacaoDoItem(verbete: Verbete, item: Pick<ParaRevelar, 'formaId' | 'para'>, porAlvo: ReadonlyMap<string, Revelacao>): SituacaoDoItem {
   const alvos = alvosParaRevelar(verbete, item)
-  const publicos = alvos.map((alvo) => paraDe(porAlvo, alvo))
-  const doVerbete = publicos[0] ?? null
-  if (doVerbete === null) return { t: 'oculto' }
+  const doVerbete = quemTemOCartao(porAlvo, verbete)
+  if (doVerbete === null) return soNoBoneco(porAlvo, verbete.id) ? { t: 'oculto', noBoneco: true } : { t: 'oculto' }
+  const publicos = alvos.map((alvo) => (alvo.tipo === 'verbete' ? doVerbete : paraDe(porAlvo, alvo)))
   const revelados = publicos.filter((para): para is ParaQuem => para !== null)
   const faltam = alvos.filter((alvo, indice) => publicos[indice] === null || soNomeERetrato(porAlvo, alvo))
   const doItem = paraNormal(item.para)

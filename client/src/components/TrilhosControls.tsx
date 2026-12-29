@@ -8,6 +8,7 @@ import { useFerramentaDosTrilhos, type ModoDosTrilhos, type TracoDosTrilhos } fr
 import { useMapStore } from '../stores/mapStore'
 import { abrirAsCurvas, mudarTipoEBitola, type LinhaSemEspaco } from '../stores/mudarOsTrilhos'
 import type { TipoDoTrilho, Trilho } from '../types/map'
+import { EstacoesDaLinha } from './ferrovia/EstacoesDaLinha'
 import { TremDaLinha } from './ferrovia/TremDaLinha'
 import { Toggle } from './Toggle'
 import './trilhos.css'
@@ -226,6 +227,7 @@ export function TrilhoEscolhido({ trilho }: { trilho: Trilho }) {
       </div>
       <AvisoDaCurva trilho={trilho} />
       <TremDaLinha trilho={trilho} />
+      <EstacoesDaLinha trilho={trilho} />
       <Toggle label="Oculto para jogadores" checked={trilho.secret === true} onChange={(oculto) => mudarTrilho(trilho.id, { secret: oculto ? true : undefined })} />
       {ferramentaNaMao ? (
         <button type="button" className="lb-btn" onClick={() => f.escolher(null)}>

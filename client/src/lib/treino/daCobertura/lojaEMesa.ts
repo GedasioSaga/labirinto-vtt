@@ -297,6 +297,8 @@ export const COBERTURA_DA_MESA = {
   catalogoDeCondicoes: pelaOpcao('condicoesDoMestre'),
   empurrarToken: NO_MAPA,
   deslocarToken: NO_MAPA,
+  /** 28/12: só o pedido que vem da tela de uma jogadora pergunta (`motivoDaCasaDela`); o robô pede com o mapa inteiro, como o mestre. */
+  soNaTelaDela: pula('a casa conferida pela tela da jogadora: a luta de teste não tem névoa nem tela de jogadora, e o robô joga com o mapa inteiro'),
   voltarEmpurrao: NO_MAPA,
   nuvemDoFrasco: pula('a nuvem do frasco de gás: é só desenho no mapa, e quem o golpe pegou já conta'),
 } satisfies Record<keyof MesaDaBatalha, Cobertura>

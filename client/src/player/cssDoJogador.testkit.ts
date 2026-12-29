@@ -61,9 +61,9 @@ export function blocosDaMidia(css: string, condicao: string): string[] {
   return blocos(css, `@media ${condicao} {`)
 }
 
-/** A lista de seletores de uma regra (`a,\n b {`) contém o seletor exato. */
+/** A lista de seletores de uma regra (`a,\n b {`) contém o seletor exato. A vírgula de dentro de um `:has(a, b)` não separa. */
 function temSeletor(seletores: string, seletor: string): boolean {
-  return seletores.split(',').some((um) => um.trim() === seletor)
+  return seletores.split(/,(?![^()]*\))/).some((um) => um.trim() === seletor)
 }
 
 function regrasDoBloco(bloco: string, seletor: string): Regra[] {
@@ -199,7 +199,8 @@ export function px(valor: string | undefined, vars: ReadonlyMap<string, string> 
   if (valor === undefined) return Number.NaN
   let texto = valor
   for (let volta = 0; volta < 20 && texto.includes('var('); volta += 1) {
-    texto = texto.replace(/var\((--[\w-]+)(?:,\s*([^()]*))?\)/g, (_, nome: string, reserva: string | undefined) => vars.get(nome) ?? reserva ?? '0px')
+    // A reserva pode ser uma conta (`var(--a, calc(…))`): o `var()` de dentro dela sai numa volta, e ela na seguinte.
+    texto = texto.replace(/var\((--[\w-]+)(?:,\s*((?:[^()]|\([^()]*\))*))?\)/g, (_, nome: string, reserva: string | undefined) => vars.get(nome) ?? reserva ?? '0px')
   }
   try {
     return avaliarConta(texto.replace(/env\([^()]*\)/g, '0px'))

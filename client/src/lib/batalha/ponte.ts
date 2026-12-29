@@ -72,6 +72,8 @@ export interface VezEsperada {
  */
 export interface TelaDoPedido {
   mapaDoAlcance(tokenId: string): MapaDoAlcance | null
+  /** Os ids das fichas que a tela dele mostra. Ausente = não se sabe: valem todas. */
+  fichas?: ReadonlySet<string>
 }
 
 /** Por que a batalha não deixa atirar do canhão agora. */
@@ -111,9 +113,9 @@ export interface PonteDaBatalha {
   /**
    * Conserto das fichas F1 (bug 1): por que o `agir` recusaria este pedido
    * agora (texto curto da regra), ou `null`. Só lê. Ausente = o host diz a
-   * recusa genérica.
+   * recusa genérica. `invocado`: o do `agirComInvocado`, com o token dele.
    */
-  motivoDoAgir?(sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, tela?: TelaDoPedido): string | null
+  motivoDoAgir?(sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, tela?: TelaDoPedido, invocado?: string): string | null
   /**
    * Fase D do alcance: a forma, a cor e a ajuda da mira que `tokenId` tem aberta agora (a carta da
    * vez, ou a do contra-ataque guardado), pelo cartão da ficha. Só lê. `null` = nada acende. Ausente
@@ -166,7 +168,7 @@ export interface PonteDaBatalha {
    * "o dono comanda". O host já conferiu a vez e que o dono é dele (como o companion); a store confere a regra e a peça.
    * Opcional: a ponte sem invocação recusa.
    */
-  agirComInvocado?(sceneKey: string, autor: AutorDaAcao, vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao): boolean
+  agirComInvocado?(sceneKey: string, autor: AutorDaAcao, vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao, tela?: TelaDoPedido): boolean
   /** R1 (lote de 01/11): responder ao lembrete da marca. Opcional, como `passiva`. */
   marcar?(sceneKey: string, autor: AutorDaAcao, pedido: PedidoDeMarca): boolean
   /** R4 (lote de 01/11): o "Ajustar..." (ficha e modificador de atributo até o fim da batalha). Opcional. */

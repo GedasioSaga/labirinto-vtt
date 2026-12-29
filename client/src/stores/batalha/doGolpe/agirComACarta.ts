@@ -51,6 +51,7 @@ import { tirarDaFichaPeloEspelho } from '../condicoesNaFicha'
 import { acertoComMarca, danoNoAlvo, saidasDoDano } from './acertoNoAlvo'
 import { comGolpe } from './listaDeGolpes'
 import type { BaseDoGolpe } from './base'
+import { motivoDaCasaDela } from './casaNaTelaDela'
 import type { criarContextoDaCarta } from './contextoDaCarta'
 import type { criarGolpesSemResposta } from './golpesSemResposta'
 
@@ -220,6 +221,8 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
       gravarCena(sceneKey, comMudanca(cena, turnos, { tipo: 'acao', texto, autor, tokenIds: [carta.tokenId], reversao: { tipo: 'composta', partes: [] } }))
       return true
     }
+    // A CASA PELA TELA DELA: antes do dado, do custo e da linha, para nada ser gasto.
+    if (motivoDaCasaDela(mesa, sceneKey, ctxSemTestes, pedidoDeQuemAge, tela) !== null) return false
     // REQUISITOS D (H1, H2): o teste do requisito é rolado AQUI, no host, e só depois de o resto do pedido valer (supondo que
     // passe): pedido torto não gasta dado. Falhou: a linha diz o dado e, com "perde a ação", a ação e o custo vão.
     const antesDosTestes = portaoDoPedido(ctxSemTestes, pedidoDeQuemAge)

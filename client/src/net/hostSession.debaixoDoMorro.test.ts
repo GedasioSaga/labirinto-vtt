@@ -26,7 +26,7 @@ const sala = (id: string, name: string, de: number, ate: number): Region => ({
 function comOTremEm(casa: number, extra: Partial<MapData> = {}): HostWorld {
   const { map, trem, carros } = mapaComOTremEm(casa, extra)
   const parado = { trem, piso: 0, andando: false, quando: casa * 1000, carros }
-  return { open: { sceneId: 'c1', name: 'Mapa', map, trens: [{ ...parado, bordo: quemEstaEmCima(map.tokens, parado, G) }] }, background: [] }
+  return { open: { sceneId: 'c1', name: 'Mapa', map, trens: [{ ...parado, bordo: quemEstaEmCima(map.tokens, parado, G), portas: 0 }] }, background: [] }
 }
 
 /** A Ana, a Bia e a TV à mesa. */

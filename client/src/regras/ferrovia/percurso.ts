@@ -3,6 +3,7 @@
  * saber de quem é cada pedaço. No desvio e no cruzamento ele segue reto. É conta, nunca dado gravado. Pura.
  */
 import type { Trilho } from '../../types/mapa/ferrovia'
+import type { LinhaComTrem } from '../../types/mapa/trens'
 import { linhaDoTrilho, lugarNaLinha, posDoS, sDaPos, type LinhaDoTrilho, type LugarNaLinha } from './linha'
 import { malhaDosTrilhos, type PontaDaLinha } from './malha'
 
@@ -24,6 +25,8 @@ export interface Percurso {
   tunel: readonly FaixaDoPercurso[]
   /** Onde as jogadoras não veem o trem: os túneis e as linhas ocultas. Sem linha oculta, a mesma lista de `tunel`. */
   escondido: readonly FaixaDoPercurso[]
+  /** O das linhas dele: só se emendam as do mesmo tipo e da mesma bitola. */
+  tipo: LinhaComTrem
   bitola: number
   piso: number
 }
@@ -92,7 +95,7 @@ function corrente(trilhos: readonly Trilho[], inicial: Trilho, grid: number): { 
   return { passos, fechada }
 }
 
-function juntar({ passos, fechada }: { passos: Passo[]; fechada: boolean }, grid: number): Percurso {
+function juntar({ passos, fechada }: { passos: Passo[]; fechada: boolean }, tipo: LinhaComTrem, grid: number): Percurso {
   const { bitola, piso = 0 } = passos[0].trilho
   const tunel: FaixaDoPercurso[] = []
   const ocultas: FaixaDoPercurso[] = []
@@ -105,7 +108,7 @@ function juntar({ passos, fechada }: { passos: Passo[]; fechada: boolean }, grid
   const primeira = linhaDoTrilho(passos[0].trilho, grid)
   if (passos.length === 1 && (primeira.fechada || !fechada)) {
     esconder(passos[0].trilho, primeira, (s) => s)
-    return { linha: primeira, pedacos: [{ id: passos[0].trilho.id, de: 0, ate: primeira.total, invertido: false }], ...faixas(), bitola, piso }
+    return { linha: primeira, pedacos: [{ id: passos[0].trilho.id, de: 0, ate: primeira.total, invertido: false }], ...faixas(), tipo, bitola, piso }
   }
   const xy: number[] = []
   const s: number[] = []
@@ -139,13 +142,13 @@ function juntar({ passos, fechada }: { passos: Passo[]; fechada: boolean }, grid
   }
   const total = s[s.length - 1] ?? 0
   // A régua do percurso é a própria distância: `pos` só fala de uma linha.
-  return { linha: { xy, s, ang, pos: s, total, fechada, fim: total }, pedacos, ...faixas(), bitola, piso }
+  return { linha: { xy, s, ang, pos: s, total, fechada, fim: total }, pedacos, ...faixas(), tipo, bitola, piso }
 }
 
 /** O mesmo percurso para todas as linhas dele, enquanto a lista de linhas for a mesma. */
 const guardados = new WeakMap<readonly Trilho[], { grid: number; porId: Map<string, Percurso> }>()
 
-/** O caminho do trem que está nesta linha; `null` = linha que não existe, sem trecho nenhum ou que não é de carga. */
+/** O caminho que passa por esta linha; `null` = linha que não existe, sem trecho nenhum ou de mina. O de um trem é `caminhoDoTrem` (`fila.ts`). */
 export function percursoDoTrem(trilhos: readonly Trilho[] | undefined, idDaLinha: string, grid: number): Percurso | null {
   if (trilhos === undefined) return null
   let guarda = guardados.get(trilhos)
@@ -156,8 +159,8 @@ export function percursoDoTrem(trilhos: readonly Trilho[] | undefined, idDaLinha
   const antes = guarda.porId.get(idDaLinha)
   if (antes !== undefined) return antes
   const trilho = trilhos.find((t) => t.id === idDaLinha)
-  if (trilho === undefined || trilho.tipo !== 'carga' || linhaDoTrilho(trilho, grid).total <= 0) return null
-  const percurso = juntar(corrente(trilhos, trilho, grid), grid)
+  if (trilho === undefined || trilho.tipo === 'mina' || linhaDoTrilho(trilho, grid).total <= 0) return null
+  const percurso = juntar(corrente(trilhos, trilho, grid), trilho.tipo, grid)
   for (const { id } of percurso.pedacos) guarda.porId.set(id, percurso)
   return percurso
 }

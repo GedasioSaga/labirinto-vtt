@@ -49,7 +49,7 @@ export function mudarTipoEBitola(trilho: Trilho, mudanca: { tipo: TipoDoTrilho }
   const tipo = 'tipo' in mudanca ? mudanca.tipo : trilho.tipo
   const bitola = 'tipo' in mudanca ? BITOLA_DE_FABRICA[mudanca.tipo] : bitolaValida(mudanca.bitola)
   const ligadas = linhasLigadas(trilhos, trilho.id, grid)
-  if (tipo !== 'carga' && mudarAsLigadas && temTremSoNasLigadas(map, trilho.id, ligadas)) {
+  if (tipo !== trilho.tipo && mudarAsLigadas && temTremSoNasLigadas(map, trilho.id, ligadas)) {
     useToastStore.getState().push('info', 'Uma linha ligada a esta tem um trem, e ele sumiria do mapa. Tire o trem de lá, ou desligue a chave das linhas ligadas antes.', undefined, { chave: 'trem-na-ligada' })
     return
   }

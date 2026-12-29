@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { janelaDeCartas, porNoCabecalho, vaiAoCabecalho } from './avisosNoJogo'
+import './rodape.css'
 
 /**
  * PILHA DO PÉ — os avisos (`.pp-notice`) e a doca do caminho
@@ -20,17 +21,24 @@ import { janelaDeCartas, porNoCabecalho, vaiAoCabecalho } from './avisosNoJogo'
  * Com um jogo de cartas aberto o pé é da mão dela: os avisos saem da pilha e
  * vão para o cabeçalho da janela (`avisosNoJogo.ts`).
  *
- * A oferta de troca (`.pp-troca`) conta como a de baixo de todas: ela não sobe,
- * e os avisos sobem acima dela (28/12/2026).
+ * Os cartões do rodapé entram na mesma conta (28/12/2026): a oferta de troca, o
+ * "Jogar nesta mesa" e o teste secreto. A caixa REAÇÃO tem prazo e manda: ela
+ * é fixa, e os outros sobem acima dela (o `rodape.css` os encolhe numa linha).
  */
 
+/** As caixas da REAÇÃO: ficam sempre na casa delas. */
+const SELETOR_DAS_FIXAS = '.pp-batalha-reacao, .dbb-jogador-reacao'
+
 /** Quem mora no pé da tela, no meio, e não pode cobrir o botão de outro. */
-export const SELETOR_DA_PILHA = '.pp-notice, .pp-route-dock, .pp-troca'
+const SELETOR_DA_PILHA = `.pp-notice, .pp-route-dock, .pp-troca, .pp-note--secret, .pp-jogo-de-mesa-cartoes, ${SELETOR_DAS_FIXAS}`
+
+/** O aviso da mesa de jogo mora dentro da caixa dos cartões dela, e sobe com ela. */
+const naPilha = (elemento: Element): elemento is HTMLElement => elemento instanceof HTMLElement && (elemento.parentElement?.closest('.pp-jogo-de-mesa-cartoes') ?? null) === null
 
 /** Entre o topo de um e o pé do que sobe acima dele: o vão dos controles (`--lb-control-gap`). */
 export const FOLGA_DA_PILHA_PX = 8
 
-/** A variável que o `translate` de `.pp-notice` e `.pp-route-dock` lê (`player.css`). */
+/** A variável que o `translate` de cada um lê (`player.css` e `rodape.css`). */
 const VARIAVEL_DA_SUBIDA = '--pp-pe-subida'
 
 /**
@@ -50,6 +58,8 @@ export interface CaixaDaPilha {
   /** Do fundo da janela ao pé do elemento, sem subida (o `bottom` calculado). */
   base: number
   altura: number
+  /** A caixa REAÇÃO: não sai da casa, por mais baixo que outro more. */
+  fixa?: true
 }
 
 const cruzaAColuna = (a: CaixaDaPilha, b: CaixaDaPilha): boolean => a.esquerda < b.direita && a.direita > b.esquerda
@@ -59,19 +69,20 @@ const cruzaNaAltura = (baseA: number, alturaA: number, baseB: number, alturaB: n
 
 /**
  * Quanto cada caixa sobe (px inteiros, na ordem de `caixas`) para nenhuma
- * cruzar outra. Do andar mais baixo ao mais alto (no mesmo andar, a ordem da
- * lista): cada uma fica na casa ou, se cruza uma já posta, sobe acima dela e
- * confere de novo.
+ * cruzar outra. As fixas primeiro, na casa delas; depois, do andar mais baixo ao
+ * mais alto (no mesmo andar, a ordem da lista): cada uma fica na casa ou, se
+ * cruza uma já posta, sobe acima dela e confere de novo.
  */
 export function subidasDaPilha(caixas: readonly CaixaDaPilha[], folga = FOLGA_DA_PILHA_PX): number[] {
-  const ordem = caixas.map((_, indice) => indice).sort((a, b) => caixas[a].base - caixas[b].base || a - b)
+  const primeiro = (indice: number) => (caixas[indice].fixa === true ? 0 : 1)
+  const ordem = caixas.map((_, indice) => indice).sort((a, b) => primeiro(a) - primeiro(b) || caixas[a].base - caixas[b].base || a - b)
   const subidas = caixas.map(() => 0)
   const postas: Array<{ caixa: CaixaDaPilha; base: number }> = []
   for (const indice of ordem) {
     const caixa = caixas[indice]
     let base = caixa.base
     let k = 0
-    while (k < postas.length) {
+    while (caixa.fixa !== true && k < postas.length) {
       const posta = postas[k]
       if (cruzaAColuna(caixa, posta.caixa) && cruzaNaAltura(base, caixa.altura, posta.base, posta.caixa.altura)) {
         // Inteiro: a caixa fica exatamente onde a conta a pôs, e a próxima confere contra ela.
@@ -90,7 +101,8 @@ export function subidasDaPilha(caixas: readonly CaixaDaPilha[], folga = FOLGA_DA
 /** A casa do elemento: a faixa visível na horizontal; na vertical, a caixa do CSS (sem a subida nem a entrada de 6 px). */
 function caixaDe(elemento: HTMLElement): CaixaDaPilha {
   const r = elemento.getBoundingClientRect()
-  return { esquerda: r.left, direita: r.right, base: Number.parseFloat(getComputedStyle(elemento).bottom), altura: elemento.offsetHeight }
+  const caixa = { esquerda: r.left, direita: r.right, base: Number.parseFloat(getComputedStyle(elemento).bottom), altura: elemento.offsetHeight }
+  return elemento.matches(SELETOR_DAS_FIXAS) ? { ...caixa, fixa: true } : caixa
 }
 
 /** Escreve a subida (ou a tira, em 0); diz se mudou. */
@@ -116,7 +128,7 @@ export function usePilhaDoPe(): void {
     const doc = document
 
     const arrumar = () => {
-      const todos = Array.from(doc.querySelectorAll(SELETOR_DA_PILHA)).filter((elemento): elemento is HTMLElement => elemento instanceof HTMLElement)
+      const todos = Array.from(doc.querySelectorAll(SELETOR_DA_PILHA)).filter(naPilha)
       // Só os novos: observar de novo dispara a primeira leitura, e a arrumação não pararia.
       for (const elemento of todos) {
         if (observados.has(elemento)) continue

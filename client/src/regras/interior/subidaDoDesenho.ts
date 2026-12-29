@@ -118,6 +118,15 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   conteinerDeLixo: 35, 'conteinerDeLixo/tombado': [43, 30, 9, 25], parquimetro: 42, caixaDeCorreio: 38, fradinho: 30, bicicletario: 34,
   'bicicletario/comBicicletas': [28, 42, 28, 23], quiosqueDePraca: 57, 'quiosqueDePraca/flores': [44, 37, 29, 37], 'quiosqueDePraca/fechado': 46,
   placaDeRua: 40, 'placaDeRua/naParede': 23,
+  microOndas: 13, camaBox: 29, 'camaBox/bauAberto': [45, 45, 12, 45], ventiladorDePe: 49, 'ventiladorDePe/tombado': 9, arCondicionado: 41,
+  'arCondicionado/deJanela': 43, 'arCondicionado/condensadora': 31, luminariaDeChao: 55, estanteModerna: 67, 'estanteModerna/comPlantas': 75,
+  'estanteModerna/revirada': [66, 66, 36, 66], mesaDeCentroDeVidro: 21, sofaModerno: 35, 'sofaModerno/comManta': 39,
+  poltronaReclinavel: [46, 41, 29, 41], 'poltronaReclinavel/reclinada': 31, suporteDeSoro: 57, 'suporteDeSoro/tombado': 14,
+  monitorCardiaco: [57, 58, 38, 58], cadeiraDeRodas: [47, 41, 16, 41], 'cadeiraDeRodas/comManta': [47, 47, 20, 47],
+  'cadeiraDeRodas/comSoro': [59, 59, 41, 59], biomboHospitalar: 60, armarioDeRemedios: 65, carrinhoDeEmergencia: 48,
+  'carrinhoDeEmergencia/comDesfibrilador': 52, mesaDeCirurgia: [73, 39, 53, 68], 'mesaDeCirurgia/coberta': 39, 'mesaDeCirurgia/usada': 39,
+  cilindroDeOxigenio: 53, 'cilindroDeOxigenio/noCarrinho': 63, 'cilindroDeOxigenio/caido': 9, lixeiraHospitalar: 33,
+  'lixeiraHospitalar/perfurocortante': 18, 'lixeiraHospitalar/tombada': 16,
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

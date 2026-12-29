@@ -32,6 +32,6 @@ describe('cobertura do robô: caracterização da partição', () => {
   })
 
   it('as tabelas, os pulos e o resto exportado têm os mesmos valores', () => {
-    expect(hashDoTexto(JSON.stringify(exportacoesEmOrdem(cobertura)))).toMatchInlineSnapshot(`"1090f13b4e9b25"`)
+    expect(hashDoTexto(JSON.stringify(exportacoesEmOrdem(cobertura)))).toMatchInlineSnapshot(`"14599086b3a5e6"`)
   })
 })

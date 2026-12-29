@@ -24,6 +24,7 @@ import { abismoNoPonto, CAMADA_DO_ABISMO, comAbismos } from './abismo'
 import { contextoDeCamadas, type CamposDeCamadas } from './camadas/consulta'
 import { carimboNoPonto } from './carimbos'
 import { desenhoFicaSobAsSalas } from './desenhoSobAsSalas'
+import { estacaoDaPlaca } from './estacoesNosTrilhos'
 import { pisoDe } from './pisos'
 import { REVEAL_BRUSH_CELL } from './revealBrushCell'
 
@@ -239,5 +240,9 @@ export function trilhoPorCima(doPiso: MapData, piso: number, ponto: RegionPoint,
   if (doPiso.trilhos === undefined) return null
   if (hit !== null && hit.kind !== 'region' && !(hit.kind === 'drawing' && doPiso.drawings.some((d) => d.id === hit.id && desenhoFicaSobAsSalas(d)))) return null
   const achado = terrenoNoPonto(doPiso, piso, ponto, false)
-  return achado?.acerto.kind === 'trilho' ? { id: achado.acerto.id, travada: achado.travada } : null
+  if (achado !== null) return achado.acerto.kind === 'trilho' ? { id: achado.acerto.id, travada: achado.travada } : null
+  // A placa da estação pega a linha dela. Só no Selecionar: na borracha, o clique na placa apagaria a linha inteira.
+  const camadas = contextoDeCamadas(doPiso)
+  const estacao = camadas.mestreVe(CAMADA_DOS_TRILHOS) ? estacaoDaPlaca(doPiso, ponto) : null
+  return estacao === null ? null : { id: estacao.trilho, travada: camadas.travada(CAMADA_DOS_TRILHOS) ? camadas.camadaQueManda(CAMADA_DOS_TRILHOS) : null }
 }

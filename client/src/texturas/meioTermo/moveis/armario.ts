@@ -10,10 +10,10 @@ import { contato, type Cena, type MaterialDaPeca, type Peca, type CriarPeca } fr
 import { QUARTO, sombraDeLado, type ContextoDoMovel, type MontarMovel } from './contexto'
 
 /** Alturas da bancada e do armário de cima, em casas (as sombras). */
-const ALTURA_DA_BANCADA = 0.9
-const ALTURA_DO_ARMARIO_DE_CIMA = 1.52
+export const ALTURA_DA_BANCADA = 0.9
+export const ALTURA_DO_ARMARIO_DE_CIMA = 1.52
 /** Onde o armário de cima acaba, em fração da profundidade a partir de trás. */
-const DEGRAU = 0.45
+export const DEGRAU = 0.45
 /** Altura da sombra do armário de lado (px do protótipo). */
 const ALTURA_DE_LADO = 18
 /**
@@ -41,9 +41,9 @@ export function gavetas(L: Peca[], P: CriarPeca, mad: MaterialDaPeca, pux: Mater
   }
 }
 
-function montarArmarioDeLado(c: ContextoDoMovel, cena: Cena): void {
+/** `mad` = a madeira das portas: a da ficha, ou a clara da versão de hoje. */
+export function montarArmarioDeLado(c: ContextoDoMovel, cena: Cena, mad = c.m.madeira): void {
   const { hw, hh, w, h, peca: P } = c
-  const mad = c.m.madeira
   const pux = c.m.puxadores
   const nA = (f: number): number => -hh + f * h
   sombraDeLado(cena, caixa(-hw, -hh, hw, hh, 1), ALTURA_DE_LADO)

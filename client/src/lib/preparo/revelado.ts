@@ -15,6 +15,8 @@ import { ARQUIVO_DO_REVELADO, type AlvoDaRevelacao, type Revelacao, type Revelad
  * - A forma pode ir só com o nome e o retrato, e o verbete só com o nome (`so`,
  *   28/12/2026). O arquivo de antes não tem o campo, e o que foi revelado nele
  *   continua inteiro: o que alguém já leu não volta atrás.
+ * - O verbete que nasceu de um boneco do mapa pode ter o nome revelado sem cartão
+ *   (`semCartao`, 28/12/2026): quem lia o nome no boneco continua lendo, e só isso.
  * - A tela (`preludio/revelar/`) e o pacote do jogador (`pacoteDoJogador.ts`)
  *   leem pelas mesmas funções daqui: o controle mostra o que o pacote faz.
  */
@@ -28,6 +30,8 @@ export interface MudancaDeRevelacao {
   readonly para: ParaQuem | null
   /** Na forma: vai o retrato, e o resumo, a galeria e o nome dela ficam. No verbete: o nome não solta o item dele. Ausente = inteiro. */
   readonly so?: Revelacao['so']
+  /** No verbete: o nome só se lê no boneco do mapa, e nenhum cartão nasce dele. A mudança sem ele traz o cartão. */
+  readonly semCartao?: true
 }
 
 export function reveladoVazio(): Revelado {
@@ -101,6 +105,7 @@ export function revelacoesPorAlvo(revelado: Revelado | null): ReadonlyMap<string
     if (revelacao.extras !== undefined) continue
     // Só a forma e o verbete têm o que deixar para depois: em outro alvo não dá para saber o que o campo quer, e ele fica oculto.
     if (revelacao.so !== undefined && revelacao.alvo.tipo !== 'forma' && revelacao.alvo.tipo !== 'verbete') continue
+    if (revelacao.semCartao !== undefined && revelacao.alvo.tipo !== 'verbete') continue
     const chave = chaveDoAlvo(revelacao.alvo)
     if (chave === null) continue
     const para = paraNormal(revelacao.para)
@@ -128,6 +133,12 @@ export function soNomeERetrato(porAlvo: ReadonlyMap<string, Revelacao>, alvo: Al
 export function soDe(porAlvo: ReadonlyMap<string, Revelacao>, alvo: AlvoDaRevelacao): Revelacao['so'] {
   const chave = chaveDoAlvo(alvo)
   return chave === null ? undefined : porAlvo.get(chave)?.so
+}
+
+/** O nome deste verbete se lê no boneco do mapa, e nenhum cartão nasceu dele: o cartão espera uma forma. */
+export function soNoBoneco(porAlvo: ReadonlyMap<string, Revelacao>, verbeteId: string): boolean {
+  const alvo = alvoDoVerbete(verbeteId)
+  return paraDe(porAlvo, alvo) !== null && porAlvo.get(chaveDoAlvo(alvo) ?? '')?.semCartao === true
 }
 
 /**
@@ -165,6 +176,18 @@ export function quemLia(porAlvo: ReadonlyMap<string, Revelacao>, alvo: AlvoDaRev
   return deCima.reduce((para, um) => deOsDois(para, paraDe(porAlvo, um)), paraDe(porAlvo, alvo))
 }
 
+/**
+ * Quem tem o cartão deste verbete. O nome lido só no boneco do mapa não é cartão: aí ele é de quem já vê alguma forma, e
+ * tomar o público do nome pelo do cartão diria que todos já receberam a página.
+ */
+export function quemTemOCartao(porAlvo: ReadonlyMap<string, Revelacao>, { id, formas }: Pick<Verbete, 'id' | 'formas'>): ParaQuem | null {
+  if (!soNoBoneco(porAlvo, id)) return paraDe(porAlvo, alvoDoVerbete(id))
+  return formas.reduce<ParaQuem | null>((quem, forma) => {
+    const daForma = paraDe(porAlvo, alvoDaForma(id, forma.id))
+    return daForma === null ? quem : juntarPublicos(quem, daForma)
+  }, null)
+}
+
 /** Todos os que veem o verbete veem também alguma forma dele? */
 function todosVeemForma(porAlvo: ReadonlyMap<string, Revelacao>, { id, formas }: Pick<Verbete, 'id' | 'formas'>, para: ParaQuem): boolean {
   const publicos = formas.map((forma) => paraDe(porAlvo, alvoDaForma(id, forma.id)))
@@ -193,7 +216,7 @@ export function mudancaDoNome(porAlvo: ReadonlyMap<string, Revelacao>, verbete: 
  */
 export function comRevelacoes(revelado: Revelado, mudancas: readonly MudancaDeRevelacao[], quando: string): Revelado {
   let revelacoes = revelado.revelacoes
-  for (const { alvo, para, so: pedido } of mudancas) {
+  for (const { alvo, para, so: pedido, semCartao: pedeSemCartao } of mudancas) {
     const chave = chaveDoAlvo(alvo)
     if (chave === null) throw new Error(`O alvo ${JSON.stringify(alvo)} não serve para revelar.`)
     const doAlvo = (revelacao: Revelacao) => revelacao.extras === undefined && chaveDoAlvo(revelacao.alvo) === chave
@@ -201,12 +224,13 @@ export function comRevelacoes(revelado: Revelado, mudancas: readonly MudancaDeRe
     const normal = paraNormal(para)
     // Ocultar não é soltar o texto: a forma só com o retrato segue marcada, até ir inteira. O verbete não precisa: oculto, nada dele sai.
     const so = normal === null ? (alvo.tipo === 'forma' ? atuais[atuais.length - 1]?.so : undefined) : pedido
+    const semCartao = normal !== null && alvo.tipo === 'verbete' && pedeSemCartao === true
     const some = normal === null && so === undefined
     // Já está assim: nada muda (e o `quando` de quando foi revelado fica).
     const atual = atuais.length === 1 ? atuais[0] : undefined
-    if (some ? atuais.length === 0 : atual !== undefined && atual.so === so && JSON.stringify(paraNormal(atual.para)) === JSON.stringify(normal)) continue
+    if (some ? atuais.length === 0 : atual !== undefined && atual.so === so && (atual.semCartao === true) === semCartao && JSON.stringify(paraNormal(atual.para)) === JSON.stringify(normal)) continue
     const resto = revelacoes.filter((revelacao) => !doAlvo(revelacao))
-    revelacoes = some ? resto : [...resto, { alvo: { ...alvo }, para: normal ?? [], quando, ...(so === undefined ? {} : { so }) }]
+    revelacoes = some ? resto : [...resto, { alvo: { ...alvo }, para: normal ?? [], quando, ...(so === undefined ? {} : { so }), ...(semCartao ? { semCartao } : {}) }]
   }
   return revelacoes === revelado.revelacoes ? revelado : { ...revelado, revelacoes }
 }

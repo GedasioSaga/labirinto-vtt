@@ -29,6 +29,8 @@ export const GRUPOS_DE_OBJETO = [
   // Casa. A cozinha e o banheiro se separaram em 15/11/2026, quando chegou o banheiro moderno.
   { id: 'mesasEAssentos', titulo: 'Mesas e assentos' },
   { id: 'sala', titulo: 'Sala' },
+  // Entrou em 28/12/2026, com o lote M4: a sala passaria das 30 peças, e o que é de pôr em qualquer cômodo saiu dela.
+  { id: 'enfeites', titulo: 'Tapetes, luz e enfeites' },
   { id: 'quarto', titulo: 'Quarto' },
   { id: 'cozinha', titulo: 'Cozinha' },
   { id: 'banheiro', titulo: 'Banheiro' },

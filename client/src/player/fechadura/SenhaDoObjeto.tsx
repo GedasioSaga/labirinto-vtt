@@ -40,7 +40,7 @@ export function SenhaDoObjeto({ objeto, trancado, aoTentar, aoFechar }: SenhaDoO
   const [fechadura] = useState<Fechadura>(() => ({ tipo, dificuldade, ...(dica === undefined ? {} : { dica }) }))
   const estado: EstadoDaMoldura =
     objeto.recusa !== null
-      ? { fase: 'recusado', texto: textoDaRecusaDoObjeto(objeto.recusa) }
+      ? { fase: 'recusado', texto: objeto.recusaTexto ?? textoDaRecusaDoObjeto(objeto.recusa) }
       : semResposta
         ? { fase: 'recusado', texto: 'O mestre não respondeu. Feche e tente de novo.' }
         : { fase: esperando ? 'conferindo' : 'jogando' }

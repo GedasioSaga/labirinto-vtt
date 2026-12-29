@@ -90,6 +90,8 @@ function umaPorUma(porao: Partial<MapData>, pinId: string | null, visao?: number
   })
 }
 
+const semRepetir = (casas: readonly Ponto[]): number => new Set(casas.map(({ x, y }) => `${x},${y}`)).size
+
 type Casas = Record<string, Ponto>
 const casasDe = (idas: readonly (AppliedTransfer | undefined)[]): Casas =>
   Object.fromEntries(idas.flatMap((t) => (t === undefined ? [] : [[t.tokenId, { x: t.x, y: t.y }]])))
@@ -104,7 +106,7 @@ const ACOES: Record<string, readonly [em: Ponto, faz: (porao: Partial<MapData>) 
   Trazer: [PAR, (porao) => { const { s, w, ana } = mesa({ porao: { ...porao, pins: [], tokens: [ficha('lanterna', PAR)] }, noSalao: [ficha('tocha', { x: 200, y: 200 })], aberta: PORAO }); return casasDe([s.bringToken(ana, 'tocha', w).applyTransfer]) }, 1],
   Reunir: [PAR, (porao) => {
     const { s, w } = mesa({ porao, aberta: PORAO })
-    const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja)))
+    const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja), true))
     return Object.fromEntries(plano.moves.map((m) => [m.tokenId, { x: m.x, y: m.y }]))
   }, 2],
   'Viajar junto': [PAR, (porao) => {
@@ -128,8 +130,6 @@ describe('as ações do mestre, no mapa de cada jogadora', () => {
       'a sala ao lado do pino, sem parede': [aoLado, { regions: [secreta(aoLado)] }],
       'a sala ao norte do pino': [aoNorte, { regions: [secreta(aoNorte)], walls: emVolta(aoNorte) }],
     }
-    const semRepetir = (casas: readonly Ponto[]): number => new Set(casas.map(({ x, y }) => `${x},${y}`)).size
-
     for (const [acao, [em, faz, quantas]] of Object.entries(ACOES)) {
       const vazia = faz({})
       expect.soft(Object.keys(vazia), `${acao}: quem chega`).toHaveLength(quantas)
@@ -162,5 +162,57 @@ describe('as ações do mestre, no mapa de cada jogadora', () => {
       expect.soft(semRepetir(casas), `uma por uma, ${caso}: ${JSON.stringify(casas)}`).toBe(4)
       expect.soft(casas.filter((casa) => strictlyInside(points, casa)), `uma por uma, ${caso}: lá dentro`).toEqual([])
     }
+  })
+
+  it('Reunir o grupo aqui: só ocupa casa a ficha que está na tela de quem chega, e a mesa recebe o mesmo', () => {
+    /** O grupo todo reunido em volta do pino: as casas e tudo o que sai para as telas dele. */
+    const reunir = (porao: Partial<MapData>): { casas: Casas; fio: string } => {
+      const { s, w } = mesa({ porao, aberta: PORAO })
+      const plano = planGather(partyMembers(s.listPlayers(w), w).filter((m) => m.token?.id !== 'corda'), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja), true))
+      const fio = plano.moves.map((m) => {
+        const ida = s.sendPlayer(m.playerId, PORAO, null, w, { x: m.x, y: m.y, hold: plano.hold })
+        w.background = w.background.map((c) => ({ ...c, map: { ...c.map, tokens: c.map.tokens.filter((t) => t.id !== m.tokenId) } }))
+        w.open.map = { ...w.open.map, tokens: [...w.open.map.tokens, ficha(m.tokenId, m)] }
+        return [ida.outbound, s.broadcast(w).outbound]
+      })
+      return { casas: Object.fromEntries(plano.moves.map((m) => [m.tokenId, { x: m.x, y: m.y }])), fio: JSON.stringify(fio) }
+    }
+    const vazia = reunir({})
+    const [perto, seguinte] = [vazia.casas.lanterna, vazia.casas.machado]
+    if (perto === undefined || seguinte === undefined) throw new Error('as duas deveriam ter casa')
+    const npcs = (extra: Partial<Token>): Token[] => [ficha('segredo-npc', perto, extra), ficha('segredo-outro', seguinte, extra)]
+    const zona = { concealZones: [{ id: 'segredo-zona', name: 'segredo', revealed: false, points: caixa(PAR.x - 175, PAR.y - 175, PAR.x + 175, PAR.y + 175) }] }
+    const foraDaTela: Record<string, readonly [Partial<Token>, Partial<MapData>]> = { 'escondido pelo mestre': [{ hidden: true }, {}], secreto: [{ secret: true }, {}], 'na zona oculta': [{}, zona] }
+    for (const [caso, [extra, porao]] of Object.entries(foraDaTela)) {
+      const { casas, fio } = reunir({ ...porao, tokens: npcs(extra) })
+      expect.soft(casas, caso).toEqual(vazia.casas)
+      expect.soft(fio, `${caso}: no fio`).toBe(reunir(porao).fio)
+      expect.soft(fio, `${caso}: a isca`).not.toContain('segredo')
+    }
+    // A de outro andar aparece na tela dela (`alto`), mas não ocupa a casa deste.
+    expect.soft(reunir({ tokens: npcs({ piso: 1 }) }).casas, 'noutro andar').toEqual(vazia.casas)
+    const naTela: Record<string, Partial<MapData>> = {
+      'o NPC à vista': { tokens: [ficha('npc', perto)] },
+      'a colega à vista': { tokens: [ficha('corda', perto)] },
+      'a colega dentro da zona': { tokens: [ficha('corda', perto)], ...zona },
+    }
+    for (const [caso, porao] of Object.entries(naTela)) {
+      const { casas } = reunir(porao)
+      expect.soft(casas.lanterna, `o controle, com ${caso}`).not.toEqual(perto)
+      expect.soft(semRepetir([perto, ...Object.values(casas)]), `${caso}: cada uma na sua casa`).toBe(3)
+    }
+    // O pônei dela também: a ficha escondida de outra jogadora, marcada na mesma reunião, senta depois dele.
+    // Os guardas à vista deixam a quina do pino como a casa mais perto, para o pônei e para ela.
+    const guardas = [[1025, 225], [975, 325], [1075, 325], [1025, 375]].map(([x, y], i) => ficha(`guarda-${i}`, { x, y }))
+    const doPonei = (machado: Partial<Token> | null): Ponto | undefined => {
+      const { s, w } = mesa({ aberta: PORAO, porao: { tokens: guardas }, noSalao: [ficha('lanterna', { x: 850, y: 440 }), ficha('tocha', { x: 850, y: 390 }), ...(machado === null ? [] : [ficha('machado', { x: 900, y: 390 }, machado)])] })
+      const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja), true))
+      const casa = plano.moves.find((m) => m.tokenId === 'lanterna')?.entourage?.[0]
+      return casa === undefined ? undefined : { x: casa.x, y: casa.y }
+    }
+    const sozinho = doPonei(null)
+    expect.soft(sozinho, 'o pônei vem junto').toBeDefined()
+    expect.soft(doPonei({ hidden: true }), 'o pônei, com a escondida na reunião').toEqual(sozinho)
+    expect.soft(doPonei({}), 'o controle, com a colega à vista').not.toEqual(sozinho)
   })
 })

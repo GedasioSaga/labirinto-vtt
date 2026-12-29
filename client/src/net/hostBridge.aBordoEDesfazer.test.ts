@@ -39,6 +39,7 @@ async function mesa(estrada: Partial<MapData>, vila: Partial<MapData>, donas: Re
     },
     cenaComMarca: () => null,
     salvarPersonagem: () => undefined,
+    salvarPersonagens: () => true,
   })
   let diario: TravelLogEntry[] = []
   let relogio = 0
@@ -77,7 +78,11 @@ async function mesa(estrada: Partial<MapData>, vila: Partial<MapData>, donas: Re
     pede(nome, { type: 'join', code: ROOM.code, name: nome })
     for (const id of fichas) bridge.assignToken(playerId(nome), id)
   }
-  return { bridge, pede, playerId, diario: () => diario, token: (sceneId: string, id: string) => mapa(sceneId).tokens.find((t) => t.id === id) }
+  /** O mestre mexe numa ficha da cena. */
+  const muda = (sceneId: string, id: string, troca: Partial<Token>): void => {
+    cenas.set(sceneId, { ...mapa(sceneId), tokens: mapa(sceneId).tokens.map((t) => (t.id === id ? { ...t, ...troca } : t)) })
+  }
+  return { bridge, pede, playerId, muda, diario: () => diario, token: (sceneId: string, id: string) => mapa(sceneId).tokens.find((t) => t.id === id) }
 }
 
 describe('a casa de quem vai junto', () => {
@@ -128,5 +133,50 @@ describe('a casa de quem vai junto', () => {
     }
     expect({ ana: lugar('ana'), coruja: lugar('coruja'), gato: lugar('gato'), falcao: lugar('falcao') }).toEqual(antes)
     expect(m.diario()).toEqual([])
+  })
+
+  it('"Desfazer" traz de volta quem ela levava e não é de ninguém, ao ponto exato e ainda preso a ela, ou ao lado de quem parou ali; quem o mestre soltou lá fica lá', async () => {
+    /** A viagem e a volta, com a Bia já no lugar do ferido (`parada`), ou longe dele. */
+    const desfeita = async (parada: Partial<Token> = {}) => {
+      const m = await mesa(
+        {
+          tokens: [
+            ficha('ana', 312, 331),
+            ficha('coruja', 268, 389, { size: 0.5 }),
+            ficha('ferido', 361, 340, { levadoPor: 'ana', size: 0.75 }),
+            ficha('vulto', 300, 280, { levadoPor: 'ana', hidden: true }),
+            ficha('cabra', 350, 290, { levadoPor: 'ana' }),
+            ficha('bia', 900, 340),
+          ],
+          pins: [pino('poco', 325, 375, 'vila', 'saida')],
+        },
+        { pins: [pino('saida', 1025, 375, 'estrada', 'poco')] },
+        { Ana: ['ana', 'coruja'], Bia: ['bia'] },
+      )
+      expect(m.bridge.sendPlayer(m.playerId('Ana'), 'vila', 'saida')).toBe(true)
+      m.muda('vila', 'cabra', { levadoPor: null })
+      m.muda('estrada', 'bia', parada)
+      expect(m.bridge.undoTravel(m.diario()[0].id)).toBe(true)
+      const lugar = (id: string) => {
+        const token = m.token('estrada', id)
+        return token === undefined ? null : { x: token.x, y: token.y, piso: token.piso ?? 0, size: token.size, levadoPor: token.levadoPor ?? null }
+      }
+      return { m, lugar }
+    }
+    const { m, lugar } = await desfeita()
+    expect({ ana: lugar('ana'), ferido: lugar('ferido'), vulto: lugar('vulto'), cabra: lugar('cabra') }).toEqual({
+      ana: { x: 312, y: 331, piso: 0, size: 1, levadoPor: null },
+      ferido: { x: 361, y: 340, piso: 0, size: 0.75, levadoPor: 'ana' },
+      vulto: { x: 300, y: 280, piso: 0, size: 1, levadoPor: 'ana' },
+      cabra: null,
+    })
+    expect(m.token('vila', 'cabra')).toBeDefined()
+    expect(m.token('vila', 'ferido')).toBeUndefined()
+    // A Bia parou no lugar dele: ele volta ao lado, sem empilhar. Quem está fora da tela da Ana não muda a casa.
+    const aoLado = (await desfeita({ x: 361, y: 340 })).lugar('ferido')
+    if (aoLado === null) throw new Error('o ferido deveria ter voltado')
+    expect(aoLado).toMatchObject({ piso: 0, size: 0.75, levadoPor: 'ana' })
+    expect(Math.hypot(aoLado.x - 361, aoLado.y - 340), 'longe da Bia').toBeGreaterThan(0.75 * G)
+    expect((await desfeita({ x: 361, y: 340, hidden: true })).lugar('ferido')).toEqual(lugar('ferido'))
   })
 })

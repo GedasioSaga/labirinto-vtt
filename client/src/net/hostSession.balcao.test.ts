@@ -222,4 +222,25 @@ describe('o boato', () => {
     t.virar('noite')
     expect(pino()?.balcao).toEqual({ aberta: false })
   })
+
+  it.each<[string, Partial<MapData>]>([
+    ['interior', { externa: undefined }],
+    ['presa no dia', { periodoFixo: 'dia' }],
+    ['presa na noite', { periodoFixo: 'noite' }],
+  ])('a cena %s segue a hora da sessão na loja: de dia vende; à noite a tela dela muda, e a compra não sai', (_cena, extra) => {
+    const t = mesa({ ...armazem(), ...extra })
+    expect(t.tela().map.pins[0]?.balcao).toEqual({ aberta: true })
+    expect(resposta(t.comprar('corda'))).toMatchObject({ answer: 'sold' })
+    t.virar('noite')
+    expect(t.tela().map.pins[0]?.balcao).toEqual({ aberta: false })
+    expect(resposta(t.comprar('corda', 'de-noite'))).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
+    expect(resposta(t.falar())).toMatchObject({ recusa: 'closed' })
+  })
+
+  it('a cena interior sem loja não ganha tela nova quando a hora da sessão muda', () => {
+    const t = mesa({ ...armazem(), externa: undefined, moradia: undefined })
+    t.recados()
+    t.virar('noite')
+    expect(t.recados()).toBe(0)
+  })
 })

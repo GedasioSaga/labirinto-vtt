@@ -183,7 +183,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
     andarDaCena, configuringSecao, setConfiguringSecao, setSceneVisionCells, setSceneDark, setSceneOffFloor, setMapSize, setTipoDeMapa, setWorldMap, setRelevo,
     setNomesDosLugares, setNuvens, definirTemaDoAndar, usarTemaDoAndarEmTodos, cenasExpandidas, setResetZoomRequest, mapaTemPisos, shortcutsOpen, mundoNoEditor,
     aplicarItensDoMestre, garantirAventuraDoMapa, exportImageState, handleExportImage, setExportImageState, diceRolls,
-    paginasDoPreludio, abrirNaMesaPeloRoteiro,
+    paginasDoPreludio, abrirNaMesaPeloRoteiro, currentMapPath,
   } = ctx
   /**
    * "Pausar NPCs": congela rotina e patrulha andando para o mestre narrar. Na
@@ -544,7 +544,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         fichasDosJogadores={() => new Set(roomPlayers.flatMap((player) => player.tokenIds))}
       />
       <VigiaDosTrens pausadas={pausedScenes} />
-      <ConsoleDoTrem />
+      <ConsoleDoTrem caminhoDoMapa={currentMapPath} />
       {/* CANHÃO QUE ATIRA (ideia 18): a mira do canhão pego, a bala, a queda e a carta do tiro. */}
       <CanhaoNoEditor hostBridgeRef={hostBridgeRef} />
       {/* CASSINO: a festa de quem ganhou numa máquina desta cena. */}

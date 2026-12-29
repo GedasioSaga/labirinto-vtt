@@ -1,13 +1,15 @@
 /**
  * O resultado dos desafios no mapa do mestre: o baú, a caixa e o barril
- * abertos, o puzzle e o documento lido. Cada um grava, manda a vista nova a
- * todos e avisa o mestre com "Ver". Saiu do `createHostBridge` (Fase 3).
+ * abertos, o puzzle e o documento lido. `gravarDesafio` grava ANTES de a
+ * jogadora ler a resposta; depois dela, cada um manda a vista nova a todos e
+ * avisa o mestre com "Ver". Saiu do `createHostBridge` (Fase 3).
  */
 import type { ToastSink } from '../avisosDaPonte'
 import type { AppliedObjetoAberto } from '../objetoNoHost'
 import type { AppliedPuzzle } from '../puzzleNoHost'
 import { paredeDoSelo } from '../../lib/fechaduras/fechadura'
 import type { AppliedDocumento } from '../documentoNoHost'
+import type { HostResult } from '../sessao/resultadoDaSessao'
 import { useDocumentosDoMestreStore } from '../../components/documentos/documentosDoMestreStore'
 import { useDesafiosStore } from '../../stores/desafiosStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
@@ -24,14 +26,27 @@ export interface ContextoDosDesafios {
 export function criarDesafiosNaPonte(ctx: ContextoDosDesafios) {
   const { deps, toastSink, broadcastNow } = ctx
   /**
-   * BAÚ, CAIXA E BARRIL: a vitória no mapa do mestre. O jogador já recebeu o
-   * desfecho no `outbound`; aqui o objeto abre (ou vira destroços), a ficha
-   * ganha a pastilha e a mochila, a ficha de personagem a picada, e o mestre
-   * lê o resultado ao vivo na página Jogos, com "Ver" no aviso.
+   * O baú, o puzzle e o documento de `result`, no mapa e nas fichas do mestre. `false` = o Lobby recusou a ficha dela e
+   * nada mudou: quem chama responde `seNaoGravar`. Sem `seNaoGravar` não há o que dizer a ela, e segue (o "lido" do papel).
+   */
+  const gravarDesafio = (result: Pick<HostResult, 'applyObjetoAberto' | 'applyPuzzle' | 'applyDocumento' | 'seNaoGravar'>): boolean => {
+    const { applyObjetoAberto, applyPuzzle, applyDocumento, seNaoGravar } = result
+    const gravou = [
+      applyObjetoAberto === undefined || deps.applyObjetoAberto?.(applyObjetoAberto) !== false,
+      applyPuzzle === undefined || deps.applyPuzzle?.(applyPuzzle) !== false,
+      applyDocumento === undefined || deps.applyDocumento?.(applyDocumento) !== false,
+    ]
+    return seNaoGravar === undefined || !gravou.includes(false)
+  }
+
+  /**
+   * BAÚ, CAIXA E BARRIL: a vitória já está no mapa do mestre
+   * (`gravarDesafio`) e a jogadora já recebeu o desfecho no `outbound`. Aqui
+   * todos veem o objeto aberto (ou os destroços), e o mestre lê o resultado ao
+   * vivo na página Jogos, com "Ver" no aviso.
    */
   const aplicarObjetoAberto = (aplicado: AppliedObjetoAberto) => {
     if (deps.applyObjetoAberto === undefined) return
-    deps.applyObjetoAberto(aplicado)
     broadcastNow()
     const { registro } = aplicado
     useDesafiosStore.getState().registrarAbertura(registro)
@@ -51,15 +66,14 @@ export function criarDesafiosNaPonte(ctx: ContextoDosDesafios) {
   }
 
   /**
-   * PUZZLES: a ação no mapa do mestre, numa gravação só (progresso, porta,
-   * mochilas, fichas). O broadcast logo atrás leva a todos a mochila nova e,
-   * a quem está dentro, a vista nova (`syncPuzzles` da sessão). O mestre vê o
+   * PUZZLES: a ação já está no mapa do mestre, numa gravação só (progresso,
+   * porta, mochilas, fichas). O broadcast leva a todos a mochila nova e, a
+   * quem está dentro, a vista nova (`syncPuzzles` da sessão). O mestre vê o
    * progresso ao vivo no painel do desafio; o aviso sai só no que pede
    * atenção (resolveu, errou, trocou, ou a peça que não voltou), com "Ver".
    */
   const aplicarPuzzle = (aplicado: AppliedPuzzle) => {
     if (deps.applyPuzzle === undefined) return
-    deps.applyPuzzle(aplicado)
     broadcastNow()
     const aviso = aplicado.aviso
     if (aviso === undefined) return
@@ -93,14 +107,13 @@ export function criarDesafiosNaPonte(ctx: ContextoDosDesafios) {
   }
 
   /**
-   * DOCUMENTOS: a leitura no mapa e nas fichas do mestre, numa gravação só. O
-   * broadcast logo atrás leva a lista nova a quem leu e tira o papel pego do
+   * DOCUMENTOS: a leitura já está no mapa e nas fichas do mestre. O
+   * broadcast leva a lista nova a quem leu e tira o papel pego do
    * mapa de todos. O mestre é avisado da primeira leitura de cada um, do papel
    * que saiu do mapa e da lista que não guardou, com "Ver" (página Documentos).
    */
   const aplicarDocumento = (aplicado: AppliedDocumento) => {
     if (deps.applyDocumento === undefined) return
-    deps.applyDocumento(aplicado)
     broadcastNow()
     const aviso = aplicado.aviso
     if (aviso === undefined) return
@@ -117,5 +130,5 @@ export function criarDesafiosNaPonte(ctx: ContextoDosDesafios) {
     })
   }
 
-  return { aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento }
+  return { gravarDesafio, aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento }
 }

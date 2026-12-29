@@ -185,21 +185,22 @@ export interface HostBridgeDeps {
    * BAÚ, CAIXA E BARRIL: o jogador venceu o minigame do objeto (a sessão já
    * conferiu). O integrador grava o objeto aberto, a pastilha, a mochila e a
    * ficha de personagem, fora do Ctrl+Z do mestre. Opcional como `applyPersonagem`.
+   * `false` = a ficha foi recusada e nada mudou (vale também para os dois de baixo).
    */
-  applyObjetoAberto?: (aplicado: AppliedObjetoAberto) => void
+  applyObjetoAberto?: (aplicado: AppliedObjetoAberto) => boolean | void
   /**
    * PUZZLES: a ação de um jogador valeu (a sessão já conferiu). O integrador
    * grava numa vez só o progresso, a porta ligada, a mochila dos bonecos sem
    * ficha e as fichas de personagem, fora do Ctrl+Z do mestre. Opcional como
    * `applyObjetoAberto`: sem ele, nada muda e ninguém é avisado.
    */
-  applyPuzzle?: (aplicado: AppliedPuzzle) => void
+  applyPuzzle?: (aplicado: AppliedPuzzle) => boolean | void
   /**
    * DOCUMENTOS: a leitura de um jogador valeu (a sessão já conferiu). O
    * integrador grava numa vez só as fichas cuja lista mudou e o papel pego no
    * mapa, fora do Ctrl+Z do mestre. Opcional como `applyPuzzle`.
    */
-  applyDocumento?: (aplicado: AppliedDocumento) => void
+  applyDocumento?: (aplicado: AppliedDocumento) => boolean | void
   /**
    * FECHADURA COM SEGREDO: o jogador acertou a combinação (a sessão já
    * conferiu). O integrador abre a fechadura e destranca a porta ligada.
@@ -616,7 +617,7 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
    */
   sendPlayer(playerId: string, toSceneId: string, pinId: string | null, gatherAt?: GatherArrival, tokenId?: string): boolean
   /** O mapa `to` como a dona da ficha o tem na tela, para achar a casa dela (`hostSession.chaoDaDona`). `null` = sem dona, ou sala fechada. */
-  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }): ChaoDaReuniao | null
+  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }, soAsDaTela?: boolean): ChaoDaReuniao | null
   /**
    * "Trazer" do painel Grupo: a ficha `tokenId` do jogador, que ficou em
    * outra cena, vem para o lado dele. Não é viagem: sem "Você chegou" e fora

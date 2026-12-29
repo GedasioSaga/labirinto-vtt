@@ -3,6 +3,7 @@ import { subscribeWithSelector } from 'zustand/middleware'
 import type { MapData } from '../types/map'
 import { sincronizarParedesDosDesenhos } from '../lib/paredesPresas'
 import { comLagosPresosAsSalas } from '../lib/agua/enchente'
+import { comEstacoesNosTrilhos } from '../lib/estacoesNosTrilhos'
 import { comTrensNosTrilhos } from '../lib/trensNosTrilhos'
 import { comOsFiosNosPostes } from '../lib/mobilia/fiosComOsPostes'
 import * as mapFactory from '../lib/mapFactory'
@@ -213,8 +214,8 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       const pedido = typeof parcial === 'function' ? parcial(state) : parcial
       if (pedido.map === undefined || pedido.map === state.map) return pedido
       // A SALA QUE INUNDA: o lago preso à sala anda com ela, pelo mesmo lugar (`comLagosPresosAsSalas`).
-      // OS TRENS seguem a linha: a apagada leva o dela (`comTrensNosTrilhos`).
-      const sincronizado = comTrensNosTrilhos(state.map, comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, pedido.map)))
+      // OS TRENS e AS ESTAÇÕES seguem a linha: a apagada leva os dela (`comTrensNosTrilhos`, `comEstacoesNosTrilhos`).
+      const sincronizado = comEstacoesNosTrilhos(state.map, comTrensNosTrilhos(state.map, comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, pedido.map))))
       // GRUPOS SALVOS: o espelho `itemGroups` acompanha `MapData.grupos` (`comGruposEspelhados`).
       const comParedes = comGruposEspelhados(state, sincronizado === pedido.map ? pedido : { ...pedido, map: sincronizado }, sincronizado)
       // GRADE LEMBRA A ESCOLHA: OUTRO mapa virou o atual (abrir, trocar de cena)

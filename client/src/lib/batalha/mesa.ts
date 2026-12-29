@@ -5,6 +5,7 @@ import type { Casa, Direcao, PegadaNaGrade } from './area'
 import type { MapaDoAlcance } from './alcance/quemEntra'
 import type { ParadaDoDeslocamento, RumoDoDeslocamento } from './deslocamento'
 import type { Equipe } from './equipes'
+import type { TelaDoPedido } from './ponte'
 
 /**
  * A MESA DA BATALHA (fase 0 de docs/planos/batalha-arena-de-testes-plano.md,
@@ -172,6 +173,12 @@ export interface MesaDaBatalha {
    * treino, o duelo) não move ninguém, e o registro diz "sem mapa: o mestre move".
    */
   deslocarToken?(sceneKey: string, tokenId: string, pedido: PedidoDeDeslocamento): DeslocamentoNaMesa | null
+  /**
+   * Só na tela de quem pede este deslocamento anda: pelas paredes e fichas da `tela` ela sairia do lugar, e pelo mapa do mestre não sai.
+   * Só lê. `saiAntes`: a ficha que já deixou a casa dela quando esta anda (a outra da troca de lugar). Opcional: a mesa sem mapa não move
+   * ninguém.
+   */
+  soNaTelaDela?(sceneKey: string, tokenId: string, pedido: PedidoDeDeslocamento, tela: TelaDoPedido, saiAntes?: string): boolean
   /**
    * A NUVEM DO FRASCO DE GÁS (a alquimia, 25/12/2026): o item jogado em volta de um ponto estourou ali. Só desenho: o golpe já pegou
    * quem pegou. Opcional: a mesa sem mapa (a Arena, o treino, o duelo) não desenha nada.

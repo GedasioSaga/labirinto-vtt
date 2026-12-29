@@ -382,7 +382,7 @@ export function* mobiliarComoSala(mapa: MapaDaGrade, sala: Region, modelo: Model
     const comMeio = comOMeioDaSala(recorte, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos, ...(jantar ? { semTipos: FORA_DO_JANTAR } : {}) })
     yield
     const comCamas = pedido.aprovada === true ? comMeio : comAsCamasCertas(comMeio, comodo.variante, ondeCabe(recorte, fixos))
-    const pecas = acabarNoMundo(recorte, comCamas, { modeloId: modelo.id, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })
+    const pecas = acabarNoMundo(recorte, comCamas, { modeloId: modelo.id, variante: arranjo.variante, epoca, padrao, semente, fixos, ajustes: pedido.ajustes })
     yield
     const moveis = pecas.map((p, n) => movelDaPeca(p, mapa.grid, `conta-${n}`, recorte.piso))
     const props = [...comSala.props, ...moveis]

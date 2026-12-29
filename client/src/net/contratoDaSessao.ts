@@ -716,9 +716,9 @@ export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDo
   ): HostResult
   /**
    * As ações do mestre que põem uma ficha em algum lugar: o mapa `to` como a dona de `tokenId` o teria na tela com ela em `onde`
-   * (`lib/nevoa/chegadaDela.ts`). É onde se procura a casa dela. Ficha sem dona: `null`, vale o mapa inteiro.
+   * (`lib/nevoa/chegadaDela.ts`). É onde se procura a casa dela; `soAsDaTela`: só com as fichas que ela veria dali. Sem dona: `null`, vale o mapa inteiro.
    */
-  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }): ChaoDaChegada | null
+  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }, soAsDaTela?: boolean): ChaoDaChegada | null
   /**
    * "Desfazer" do diário de viagens: devolve a ficha `tokenId` do jogador à
    * cena `back.sceneId`, na casa (`back.x`, `back.y`) de onde ela saiu. Mesmo

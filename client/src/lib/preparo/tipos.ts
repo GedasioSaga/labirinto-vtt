@@ -505,6 +505,12 @@ export const REVELACAO = objeto({
    * o nome da forma. No verbete: vai só o nome, e o item dele espera, para quem ainda não vê forma nenhuma. Ausente = inteiro.
    */
   so: opcional(umDe('nomeERetrato')),
+  /**
+   * Só no alvo `verbete` (28/12/2026): o nome já se lia no boneco do mapa quando a página nasceu dele, e ler não é receber
+   * um cartão. O nome continua de quem o lia, e cartão nenhum nasce até o mestre mostrar uma forma. Campo opcional novo: o
+   * formato fica, e a versão antiga, que não o conhece, trata o verbete como oculto.
+   */
+  semCartao: opcional(booleano()),
 })
 
 export const REVELADO = objeto({

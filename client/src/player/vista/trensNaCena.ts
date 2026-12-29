@@ -40,7 +40,7 @@ const maisCurto = (de: number, ate: number): number => ((((ate - de + Math.PI) %
 
 function entre(a: VagaoNaTela, b: VagaoNaTela, k: number): VagaoNaTela {
   const vai = (de: number, ate: number): number => de + (ate - de) * k
-  return { x: vai(a.x, b.x), y: vai(a.y, b.y), ang: a.ang + maisCurto(a.ang, b.ang) * k, de: Math.round(vai(a.de, b.de)), ate: Math.round(vai(a.ate, b.ate)), andando: a.andando || b.andando }
+  return { x: vai(a.x, b.x), y: vai(a.y, b.y), ang: a.ang + maisCurto(a.ang, b.ang) * k, de: Math.round(vai(a.de, b.de)), ate: Math.round(vai(a.ate, b.ate)), andando: a.andando || b.andando, portas: k < 1 ? a.portas : b.portas }
 }
 
 export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, buscar }: ContextoDosTrensNaCena): { trensMask: Graphics; trensDoMapa: Container; tunelMask: Container; tunelDoTrem: Container; fumacaMask: Graphics; fumacaDosTrens: Container; trens: TrensNaCena } {
@@ -114,7 +114,7 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
       agoraAndados.set(n, { x: p.x, y: p.y, andou: (la?.andou ?? 0) + passo, v })
       vagoes.push({
         chave: String(n), tipo: cara.tipo, cor: cara.cor, carga: cara.carga, x: p.x * casa, y: p.y * casa, ang: p.ang, comprimento: cara.comprimento * casa, largura: cara.largura * casa,
-        parte: p.ate > p.de ? [p.de, Math.min(p.ate, PARTES_DO_CARRO)] : null, andou: (la?.andou ?? 0) + passo, v: p.andando ? v : 0, fumaca: p.andando ? cara.fumaca : 0, balanco: cara.balanco,
+        parte: p.ate > p.de ? [p.de, Math.min(p.ate, PARTES_DO_CARRO)] : null, andou: (la?.andou ?? 0) + passo, v: p.andando ? v : 0, fumaca: p.andando ? cara.fumaca : 0, balanco: cara.balanco, portas: p.portas,
       })
     }
     andados = agoraAndados
@@ -127,7 +127,7 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     if (vagaoNoTunel === undefined) sairDoTunel()
     else if (tunel.mostrar(vagaoNoTunel, casa, dt)) entrarNoTunel(desenho.carros)
     el.dataset.vagoes = String(desenho.quantos())
-    if (!andando && !desenho.temFumaca() && !tunel.surgindo()) dormir()
+    if (!andando && !desenho.temFumaca() && !desenho.portasMexendo() && !tunel.surgindo()) dormir()
   }
 
   /** A ficha chega ao mapa mais devagar que o trem: a cada quadro ela vai para o lugar dela no vagão. */

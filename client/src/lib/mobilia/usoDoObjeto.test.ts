@@ -60,6 +60,8 @@ const DEPOIS_DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number
   ['bancoDeEspera', 'assento', 3], ['mesaDeInterrogatorio', 'mesa', undefined], ['balcaoDeAtendimento', 'balcao', undefined],
   // A loja e a lanchonete (28/12/2026).
   ['balcaoComCaixa', 'balcao', undefined], ['mesaDeLanchonete', 'mesa', 4],
+  // A casa de hoje e o hospital (28/12/2026).
+  ['sofaModerno', 'assento', 3], ['poltronaReclinavel', 'assento', 1], ['cadeiraDeRodas', 'assento', 1], ['mesaDeCentroDeVidro', 'mesa', undefined],
 ]
 
 describe('a tabela de uso (C1)', () => {
