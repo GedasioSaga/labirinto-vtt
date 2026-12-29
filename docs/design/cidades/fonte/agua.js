@@ -6,7 +6,7 @@
  * Uma forma: `{ id, faz: 'agua' | 'terra', p, raio?, folga?, beira: 'praia' | 'falesia' }`. Com `raio` é pincel; sem ele,
  * contorno fechado, que `folga` alarga.
  */
-import { amostrar, caixaDosPontos, comprimento, curva, dentroDoContorno, entre, enxugar, medirLinha, pontoMaisPerto, ruido, varrerContorno, varrerLinha } from './contas.js'
+import { Blocos, amostrar, caixaDosPontos, comprimento, curva, dentroDoContorno, distanciaAoTrecho, entre, enxugar, medirLinha, pontoMaisPerto, ruido, varrerContorno, varrerLinha } from './contas.js'
 
 export const [PRAIA, FALESIA, CAIS] = [0, 1, 2]
 /** Quanto de chão a beira come antes de uma casa caber: a areia inteira, a borda da pedra, o calçamento. */
@@ -34,12 +34,48 @@ export function tracoDaForma(forma) {
   return t
 }
 
-/** Quanto o ponto está dentro da forma (negativo fora). */
+const caixas = new WeakMap()
+/** Quanto o ponto está dentro da forma (negativo fora; bem longe dela, qualquer negativo). */
 function dentroDaForma(forma, x, y) {
   const linha = tracoDaForma(forma)
+  let caixa = caixas.get(forma)
+  if (!caixa) caixas.set(forma, (caixa = caixaDosPontos(linha, forma.raio || forma.folga || 0)))
+  if (x < caixa[0] || y < caixa[1] || x > caixa[2] || y > caixa[3]) return -1
   const { d } = pontoMaisPerto(linha, x, y)
   if (forma.raio) return forma.raio - d
   return (dentroDoContorno(linha, x, y) ? d : -d) + (forma.folga || 0)
+}
+
+/** Mais longe que isto da beira, o quanto exato não importa: quem manda ali é outra forma. */
+const PERTO_DA_BEIRA = 4
+const indices = new WeakMap()
+
+/**
+ * A mesma conta de `dentroDaForma`, para milhares de pontos junto da margem: só olha os trechos vizinhos. Longe da beira
+ * responde `PERTO_DA_BEIRA`, com o sinal certo.
+ */
+function medidorDaForma(forma) {
+  let indice = indices.get(forma)
+  if (!indice) {
+    const linha = tracoDaForma(forma)
+    const [trechos, porFaixa] = [new Blocos(8), new Map()]
+    const alcance = (forma.raio || forma.folga || 0) + PERTO_DA_BEIRA
+    for (let i = linha.length > 1 ? 1 : 0; i < linha.length; i += 1) {
+      const t = { a: linha[Math.max(0, i - 1)], b: linha[i] }
+      trechos.por(caixaDosPontos([t.a, t.b], alcance), t)
+      if (!forma.raio) for (let y = Math.floor(Math.min(t.a[1], t.b[1])); y <= Math.max(t.a[1], t.b[1]); y += 1) porFaixa.set(y, [...(porFaixa.get(y) || []), t])
+    }
+    indices.set(forma, (indice = { trechos, porFaixa }))
+  }
+  const { trechos, porFaixa } = indice
+  return (x, y) => {
+    let d = PERTO_DA_BEIRA + (forma.raio || forma.folga || 0)
+    for (const { a, b } of trechos.perto([x, y, x, y])) d = Math.min(d, distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]))
+    if (forma.raio) return forma.raio - d
+    let dentro = false
+    for (const { a, b } of porFaixa.get(Math.floor(y)) || []) if (a[1] > y !== b[1] > y && x < a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1])) dentro = !dentro
+    return (dentro ? d : -d) + (forma.folga || 0)
+  }
 }
 
 /** Há água neste ponto? Pela conta direta dos traços, sem malha: é a que confere as outras. */
@@ -89,7 +125,7 @@ export function fazerCampo(agua, largura, altura, cais = []) {
   const molhada = new Uint8Array(L * A).fill(agua.base === 'agua' ? 1 : 0)
   const formas = [...agua.formas, ...cais.flatMap((c) => formasDoCais(agua, c))].map((f) => {
     const linha = tracoDaForma(f)
-    return { ...f, linha, caixa: caixaDosPontos(linha, (f.raio || f.folga || 0) + 3), qual: f.beira === 'falesia' ? FALESIA : PRAIA }
+    return { ...f, linha, medir: medidorDaForma(f), caixa: caixaDosPontos(linha, (f.raio || f.folga || 0) + 3), qual: f.beira === 'falesia' ? FALESIA : PRAIA }
   })
   for (const f of formas) {
     const vale = f.faz === 'agua' ? 1 : 0
@@ -121,7 +157,7 @@ export function fazerCampo(agua, largura, altura, cais = []) {
     let qual = PRAIA
     for (const f of formas) {
       if (x < f.caixa[0] || y < f.caixa[1] || x > f.caixa[2] || y > f.caixa[3]) continue
-      const s = dentroDaForma(f, x, y)
+      const s = f.medir(x, y)
       const novo = f.faz === 'agua' ? Math.max(d, s) : Math.min(d, -s)
       if (novo !== d) qual = f.qual
       d = novo
@@ -164,21 +200,36 @@ export function espalhar(longe, beira, exata, L, A, passo) {
   }
 }
 
-const campos = new WeakMap()
+/**
+ * Os últimos campos feitos. Poucos e para todos os estados: num mapa cheio cada um tem 5 MB, e a pilha do desfazer pode
+ * ter dezenas de costas diferentes.
+ */
+const CAMPOS_GUARDADOS = 8
+let campos = []
+const caisDoEstado = (estado) => estado.ruas.filter((r) => r.feitio === 'cais')
+
+/** O campo que já está feito, ou `null`: a página pergunta sem parar para fazer a conta. */
+export function campoPronto(estado, cais = caisDoEstado(estado)) {
+  const { formas, base } = estado.agua
+  const k = campos.findIndex((v) => v.formas === formas && v.base === base && v.L === estado.largura && v.A === estado.altura && v.cais.length === cais.length && v.cais.every((p, i) => p === cais[i].p))
+  if (k < 0) return null
+  if (k) campos.unshift(...campos.splice(k, 1))
+  return campos[0].campo
+}
+/** Guarda um campo feito em outro lugar (a conta) para este estado. */
+export function lembrarCampo(estado, campo, cais = caisDoEstado(estado)) {
+  campos = [{ formas: estado.agua.formas, base: estado.agua.base, L: estado.largura, A: estado.altura, cais: cais.map((c) => c.p), campo }, ...campos.slice(0, CAMPOS_GUARDADOS - 1)]
+}
+
 /** O campo do estado (`null` no mapa seco). Trocar a cor ou puxar uma rua comum não o refaz. */
 export function campoDoEstado(estado, comCais = true) {
   if (!estado.agua) return null
-  const { formas, base } = estado.agua
-  const cais = comCais ? estado.ruas.filter((r) => r.feitio === 'cais') : []
-  let guardados = campos.get(formas)
-  if (!guardados) campos.set(formas, (guardados = []))
-  let g = guardados.find((v) => v.base === base && v.L === estado.largura && v.A === estado.altura && v.cais.length === cais.length && v.cais.every((p, i) => p === cais[i].p))
-  if (!g) {
-    g = { base, L: estado.largura, A: estado.altura, cais: cais.map((c) => c.p), campo: fazerCampo(estado.agua, estado.largura, estado.altura, cais) }
-    guardados.push(g)
-    if (guardados.length > 3) guardados.shift()
-  }
-  return g.campo
+  const cais = comCais ? caisDoEstado(estado) : []
+  const pronto = campoPronto(estado, cais)
+  if (pronto) return pronto
+  const campo = fazerCampo(estado.agua, estado.largura, estado.altura, cais)
+  lembrarCampo(estado, campo, cais)
+  return campo
 }
 
 /** A distância até a margem neste ponto: positiva na água. */
@@ -278,22 +329,38 @@ export function passarDaMoldura(p, largura, altura) {
   return p.map(([x, y]) => [fora(x, largura), fora(y, altura)])
 }
 
-/** Monta o campo com o que se sabe da margem: `margem` são as casas medidas, `fundo` as faixas de água longe dela. */
+/** Até onde a água que ela viu continua por baixo da névoa: sem isto a beira do que se conhece viraria praia. */
+const ALEM_DO_VISTO = 3
+/** Números de cada item da margem na malha de `n` casas por quadrado: x, y, as distâncias e o tipo da beira. */
+export const itemDaMargem = (n) => 3 + n * n
+export const casasPorQuadrado = (largura, altura) => (Math.max(largura, altura) > LADO_DA_MALHA_FINA ? 1 : 2)
+
+/**
+ * Monta o campo com o que se sabe da água, vindo do pacote da jogadora: `margem` são os quadrados com a distância medida
+ * (ver `itemDaMargem`), `fundo` as faixas `y, x0, x1` de água longe de qualquer beira que ela viu.
+ */
 export function campoConhecido({ margem, fundo }, largura, altura) {
-  const passo = Math.max(largura, altura) > LADO_DA_MALHA_FINA ? 1 : 0.5
-  const [L, A] = [Math.ceil(largura / passo), Math.ceil(altura / passo)]
+  const n = casasPorQuadrado(largura, altura)
+  const passo = 1 / n
+  const [L, A] = [Math.ceil(largura * n), Math.ceil(altura * n)]
   const longe = new Float32Array(L * A).fill(-LONGE)
   const beira = new Uint8Array(L * A)
   const exata = new Uint8Array(L * A)
-  const n = 1 / passo
-  for (const [y, x0, x1] of fundo) for (let v = y * n; v < (y + 1) * n; v += 1) longe.fill(LONGE, v * L + x0 * n, v * L + x1 * n)
-  for (const [x, y, ds, bs] of margem) {
-    ds.forEach((d, k) => {
-      const q = (y * n + Math.floor(k / n)) * L + x * n + (k % n)
-      longe[q] = d
-      beira[q] = bs[k]
-      exata[q] = 1
-    })
+  const molhar = (y, x0, x1) => {
+    for (let v = Math.max(0, (y - ALEM_DO_VISTO) * n); v < Math.min(A, (y + 1 + ALEM_DO_VISTO) * n); v += 1) longe.fill(LONGE, v * L + Math.max(0, x0 - ALEM_DO_VISTO) * n, v * L + Math.min(L, (x1 + ALEM_DO_VISTO) * n))
+  }
+  const item = itemDaMargem(n)
+  for (let k = 0; k < fundo.length; k += 3) molhar(fundo[k], fundo[k + 1], fundo[k + 2])
+  for (let k = 0; k < margem.length; k += item) if (margem[k + 2] > 0) molhar(margem[k + 1], margem[k], margem[k] + 1)
+  for (let k = 0; k < margem.length; k += item) {
+    for (let v = 0; v < n; v += 1) {
+      for (let u = 0; u < n; u += 1) {
+        const q = (margem[k + 1] * n + v) * L + margem[k] * n + u
+        longe[q] = margem[k + 2 + v * n + u] / ESCALA_DO_CAMPO
+        beira[q] = margem[k + 2 + n * n]
+        exata[q] = 1
+      }
+    }
   }
   espalhar(longe, beira, exata, L, A, passo)
   return { passo, L, A, d: Int16Array.from(longe, (v) => Math.round(v * ESCALA_DO_CAMPO)), beira }

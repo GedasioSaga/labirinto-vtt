@@ -129,6 +129,7 @@ function casasDaPonte(campo, rua, obra) {
   const afasta = rua.largura / 2 + 0.25 + CASA_DA_PONTE / 2
   for (const lado of [1, -1]) {
     let s = ENCONTRO + 0.6
+    let daVizinha = null
     for (let k = 0; s + 5 < medida.total - ENCONTRO; k += 1) {
       const q = (v) => sorte(rua.chave, 97, lado, k, v)
       // De tantas em tantas casas, um vão: dali quem atravessa vê a água.
@@ -144,7 +145,10 @@ function casasDaPonte(campo, rua, obra) {
       s += w + 0.15
       // Casa que ficaria com o pé na terra disputaria o lugar com as do bairro.
       const naAgua = [[-w / 2, -2.5], [w / 2, -2.5], [w / 2, 2.5], [-w / 2, 2.5]].every(([u, v]) => aguaEm(campo, x + u * Math.cos(rumo) - v * Math.sin(rumo), y + u * Math.sin(rumo) + v * Math.cos(rumo)) > 0.4)
-      if (naAgua) casas.push([0, x, y, Math.round((rumo + (lado > 0 ? Math.PI : 0)) * 1000) / 1000, modelo, 1 + (q(1) < 0.4 ? 6 : 0), Math.floor(q(2) * 6), 0, 0])
+      const sorteada = Math.floor(q(2) * 6)
+      const cor = sorteada === daVizinha ? (sorteada + 1) % 6 : sorteada
+      daVizinha = cor
+      if (naAgua) casas.push([0, x, y, Math.round((rumo + (lado > 0 ? Math.PI : 0)) * 1000) / 1000, modelo, 1 + (q(1) < 0.4 ? 6 : 0), cor, 0, 0])
     }
   }
   return casas

@@ -2,7 +2,7 @@
  * A CIDADE GRANDE: de 1.000 a 10.000 casas num mapa que cresce com elas, para ver se a conta e o desenho aguentam. É
  * feita com os mesmos gestos do mestre, um por vez: cada `yield` é uma cidade inteira, e a página mostra uma por passo.
  */
-import { mistura, sorte } from './contas.js'
+import { amostrar, caixaDosPontos, dentroDoContorno, enxugar, mistura, sorte } from './contas.js'
 import { criarEstado, porBairro, porMuralha, porPraca, porRua } from './cidade.js'
 
 const VOLTA = Math.PI * 2
@@ -41,8 +41,11 @@ export function obraDaCidade(semente, casas) {
   return discoDeBairros(criarEstado(plano.lado, plano.lado, semente), { plano, semente, centro: [plano.lado / 2, plano.lado / 2] })
 }
 
-/** A cidade redonda em volta de uma praça, num lugar qualquer do mapa: praças, avenidas, anéis, setores e muralha. */
-export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha = true, cortar = (linha) => linha, saida = 1.35 }) {
+/**
+ * A cidade redonda em volta de uma praça, num lugar qualquer do mapa: praças, avenidas, anéis, setores e muralha.
+ * `seco(x, y)` diz onde há terra: a rua se parte na margem e o bairro que cairia quase todo na água não nasce.
+ */
+export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha = true, seco = null, saida = 1.35 }) {
   const { coroas, setores, avenidas, aneis } = plano
   const q = (k) => sorte(semente, 9, k) - 0.5
   /** Ponto na direção `a`, na fração `f` do raio: um quadrado bem arredondado, com ondas. */
@@ -58,8 +61,7 @@ export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha =
   const largo = (x, y, raio, k) => Array.from({ length: 6 }, (_, i) => [x + Math.cos((i / 6) * VOLTA + q(k)) * raio * (1 + q(k + i) * 0.3), y + Math.sin((i / 6) * VOLTA + q(k)) * raio * (1 + q(k + 9 + i) * 0.3)])
   const quantos = (n) => Math.round(n * plano.pontos)
   const rua = (linha, jeito) => {
-    const p = cortar(linha)
-    if (p.length > 1) e = porRua(e, p, jeito).estado
+    for (const p of seco ? pedacosSecos(linha, seco) : [linha]) if (p.length > 1) e = porRua(e, p, jeito).estado
   }
 
   e = porPraca(e, largo(mx, my, 15, 20)).estado
@@ -67,7 +69,7 @@ export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha =
     const a = ((k + 0.5) / plano.largos) * VOLTA + q(40 + k) * 0.3
     // Os largos pequenos ficam no meio do caminho; numa cidade maior, alternam entre perto e longe.
     const onde = em(a, plano.largos > 4 ? (k % 2 ? 0.74 : 0.42) : 0.5)
-    if (cortar([onde]).length) e = porPraca(e, largo(...onde, 9, 50 + k * 20)).estado
+    if (!seco || seco(...onde, 14)) e = porPraca(e, largo(...onde, 9, 50 + k * 20)).estado
   }
   yield { estado: e, parte: 0 }
 
@@ -93,10 +95,41 @@ export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha =
     }
   }
   for (const [k, contorno] of bairros.entries()) {
+    if (seco && !temTerra(contorno, seco)) continue
     e = porBairro(e, contorno, { semente: semente + k, paleta: PALETAS_DA_CIDADE[k % PALETAS_DA_CIDADE.length], escolhas: { tamanho: k ? 0.1 : 0.5, aperto: 1 } }).estado
     yield { estado: e, parte: (k + 1) / (bairros.length + 1) }
   }
   if (!muralha) return
   e = porMuralha(e, volta(1.045, quantos(26)), { largura: 2.5, cadaTorre: 26 }).estado
   yield { estado: e, parte: 1 }
+}
+
+/** Os pedaços da linha em terra; numa volta fechada, o pedaço que passa pelo começo dela não se parte ali. */
+function pedacosSecos(linha, seco) {
+  const pontos = amostrar(linha, 4)
+  const fechada = String(linha[0]) === String(linha[linha.length - 1])
+  const pedacos = [[]]
+  for (const p of pontos) {
+    if (seco(...p, 0)) pedacos[pedacos.length - 1].push(p)
+    else if (pedacos[pedacos.length - 1].length) pedacos.push([])
+  }
+  const cheios = pedacos.filter((p) => p.length)
+  if (cheios.length === 1 && cheios[0].length === pontos.length) return [linha]
+  if (fechada && cheios.length > 1 && seco(...pontos[0], 0)) cheios.unshift([...cheios.pop(), ...cheios.shift().slice(1)])
+  return cheios.filter((p) => p.length > 3).map((p) => enxugar(p, 0.4))
+}
+
+/** Bairro com menos terra que isto seria uma rua solta na praia. */
+const TERRA_DE_UM_BAIRRO = 0.12
+function temTerra(contorno, seco) {
+  const [x0, y0, x1, y1] = caixaDosPontos(contorno)
+  let [todos, secos] = [0, 0]
+  for (let y = y0 + 2; y < y1; y += 5) {
+    for (let x = x0 + 2; x < x1; x += 5) {
+      if (!dentroDoContorno(contorno, x, y)) continue
+      todos += 1
+      if (seco(x, y, 4)) secos += 1
+    }
+  }
+  return secos > todos * TERRA_DE_UM_BAIRRO
 }

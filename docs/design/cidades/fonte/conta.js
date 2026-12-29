@@ -4,19 +4,22 @@
  * chamam direto.
  */
 import { dentroDoContorno } from './contas.js'
-import {
-  abrirCasa, apagar, encherVazios, mudarEscolhas, mudarMuralha, mudarPaleta, mudarRua, porBairro, porMuralha, porRua, sortearDeNovo,
-} from './cidade.js'
+import { espumaDasObras } from './agua.js'
+import { abrirCasa, apagar, encherVazios, mudarEscolhas, mudarMuralha, mudarPaleta, mudarRua, porMuralha, sortearDeNovo } from './cidade.js'
 import { caixasMudadas, cenaDaJogadora, cenaDoMestre, quintaisDoEstado } from './cena.js'
+import { mudarAgua, mudarTravessia, porAgua, porBairroOuIlha, porCais, porMarco, porRuaNaAgua } from './gestosDaAgua.js'
+import { portoDoEstado } from './porto.js'
 import { fazerRemendo } from './remendo.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
-import { lugarLivre, malhaDoPasso, ondeElaNasce, semMemoria, vistaDaJogadora } from './vista.js'
+import { barcosQueElaVe, lugarLivre, malhaDoPasso, ondeElaNasce, semMemoria, vistaDaJogadora } from './vista.js'
 
 const trocaTudo = (estado) => ({ estado, saiu: [], nasceu: [], avisos: [] })
 
 const GESTOS = {
-  porBairro, porRua, porMuralha, apagar, abrirCasa, sortearDeNovo, encherVazios,
+  porBairro: porBairroOuIlha, porRua: porRuaNaAgua, porMuralha, porAgua, porCais, porMarco, apagar, abrirCasa, sortearDeNovo, encherVazios,
   mudar(estado, tipo, id, muda) {
+    if (tipo === 'agua') return mudarAgua(estado, muda)
+    if (muda.travessia) return mudarTravessia(estado, id, muda.travessia)
     if (tipo === 'rua') return mudarRua(estado, id, muda)
     if (tipo === 'muralha') return mudarMuralha(estado, id, muda)
     if (muda.paleta) return mudarPaleta(estado, id, muda.paleta)
@@ -74,6 +77,8 @@ export function criarCorreio({ aosPintores }) {
   /** A última cena que os pintores receberam: é contra ela que se mede o que mudou. */
   let pintada = null
   let dela = null
+  /** A água que a página já tem: num mapa cheio são megabytes, e quase nenhum gesto a muda. */
+  let naPagina = { campo: null, obras: null }
 
   const guardar = (estado) => {
     ultimo += 1
@@ -84,9 +89,22 @@ export function criarCorreio({ aosPintores }) {
     const caixas = pintada && pintada.largura === cena.largura && pintada.altura === cena.altura ? caixasMudadas(pintada, cena) : null
     // Nada mudou, nada a repintar: vai só o número novo, que os azulejos seguintes vão pedir.
     const mudou = !caixas || caixas.length > 0
+    // Os pintores guardam o campo da água: ele só vai de novo quando muda.
+    const mesmaAgua = pintada && pintada.agua && cena.agua && pintada.agua.campo === cena.agua.campo
     if (mudou) pintada = cena
-    aosPintores({ tipo: 'cena', versao, cena: mudou ? cena : null })
+    aosPintores({ tipo: 'cena', versao, cena: !mudou ? null : mesmaAgua ? { ...cena, agua: { ...cena.agua, campo: null } } : cena })
     return juntarCaixas(caixas)
+  }
+  /** O que a página precisa para a água se mexer: a cor, as ondas e, se mudou, o campo e a espuma das obras. */
+  const aguaDaCena = ({ agua, obras }, querCampo = false) => {
+    if (!agua) {
+      naPagina = { campo: null, obras: null }
+      return null
+    }
+    const texto = JSON.stringify(obras)
+    const igual = !querCampo && naPagina.campo === agua.campo && naPagina.obras === texto
+    naPagina = { campo: agua.campo, obras: texto }
+    return { cor: agua.cor, ondas: agua.ondas, ...(igual ? null : { campo: agua.campo, espuma: espumaDasObras(agua.campo, obras) }) }
   }
 
   const PEDIDOS = {
@@ -111,13 +129,16 @@ export function criarCorreio({ aosPintores }) {
       const maior = Math.max(...numeros)
       for (const n of estados.keys()) if (n < maior && !vivos.has(n)) estados.delete(n)
     },
-    mostrar({ de, versao, semQuintal }) {
+    mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
       const cena = cenaDoMestre(estado, { semQuintal })
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao) }
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), rotas: estado.agua && !semQuintal ? portoDoEstado(estado).rotas : [] }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
-    limpar() { pintada = null },
+    limpar() {
+      pintada = null
+      naPagina = { campo: null, obras: null }
+    },
     entrar({ de, versao }) {
       const estado = estados.get(de)
       const mesmoMapa = dela && dela.estado.semente === estado.semente && dela.estado.largura === estado.largura && dela.estado.altura === estado.altura
@@ -131,8 +152,11 @@ export function criarCorreio({ aosPintores }) {
       const pisou = [...r.memoria.pisado].filter((q) => !dela.pisado.has(q))
       for (const q of pisou) dela.pisado.add(q)
       dela = { ...dela, ficha, memoria: r.memoria }
-      return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cenaDaJogadora(r.pacote, estado.largura, estado.altura), versao) }
+      const cena = cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada && pintada.agua)
+      return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena) }
     },
+    /** Os barcos que passam na frente dela agora. */
+    barcos: ({ ficha, t }) => ({ barcos: dela ? barcosQueElaVe(dela.estado, ficha, t) : [] }),
   }
   return { atender: ({ pedido, id, ...dados }) => ({ id, ...PEDIDOS[pedido](dados) }) }
 }

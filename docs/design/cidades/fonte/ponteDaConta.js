@@ -26,6 +26,7 @@ export function abrirPonte({ codigo, portasDosPintores, aoPintorDaPagina }) {
     limpar: () => pedir('limpar', {}),
     entrar: (estado, dados, pronto) => pedir('entrar', { de: numeros.get(estado), ...dados }, pronto),
     olhar: (dados, pronto) => pedir('olhar', dados, pronto),
+    barcos: (dados, pronto) => pedir('barcos', dados, pronto),
   }
 
   function abrir() {

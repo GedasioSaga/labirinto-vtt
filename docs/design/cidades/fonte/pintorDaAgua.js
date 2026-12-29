@@ -55,7 +55,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
         if (l < 0.01) return
         const [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
         // As tábuas contam do lugar no mapa: a ponte vista aos pedaços emenda certo.
-        obras.por(caixaDosPontos([a, b], r + 3), { a, b, l, ux, uy, r, s: a[0] * ux + a[1] * uy, tipo: o.tipo, mar, comeca: i === 1, acaba: i === o.linha.length - 1 })
+        obras.por(caixaDosPontos([a, b], r + 3), { a, b, l, ux, uy, r, s: a[0] * ux + a[1] * uy, tipo: o.tipo, mar, comeca: i === 1 && (!o.pontas || o.pontas[0]), acaba: i === o.linha.length - 1 && (!o.pontas || o.pontas[1]) })
       })
     }
   }

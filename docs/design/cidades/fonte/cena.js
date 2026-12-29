@@ -64,10 +64,15 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
   }
 }
 
-/** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. */
-export function cenaDaJogadora(pacote, largura, altura) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras, agua } = pacote
-  return { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(agua ? { obras, agua: { cor: agua.cor, ondas: agua.ondas, campo: campoConhecido(agua, largura, altura) } } : null) }
+const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
+/** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a água da cena anterior. */
+export function cenaDaJogadora(pacote, largura, altura, antes = null) {
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites }
+  if (!agua) return seca
+  const { cor, ondas, margem, fundo } = agua
+  const igual = antes && antes.de && mesmosNumeros(antes.de.margem, margem) && mesmosNumeros(antes.de.fundo, fundo)
+  return { ...seca, obras, agua: { cor, ondas, campo: igual ? antes.campo : campoConhecido(agua, largura, altura), de: { margem, fundo } } }
 }
 
 /** As mansardas de um telhado: duas aguinhas viradas para fora, no meio da descida. */

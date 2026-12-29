@@ -8,13 +8,17 @@
 import { sorte } from './contas.js'
 import { ESCOLHAS_PADRAO, MURALHA_PADRAO, RUA_PADRAO, estaAberta, lugarDaCasa } from './cidade.js'
 import { contaNaHora } from './conta.js'
-import { tipoDoEstado } from './tipos.js'
+import { FEITIOS } from './ruas.js'
+import { tipoDoEstado, tipoPeloId } from './tipos.js'
 
 const PASSOS_GUARDADOS = 80
 /** Refazer um bairro grande leva um décimo de segundo: o ensaio espera a alça dar uma trégua. */
 const ESPERA_DO_ENSAIO = 70
 /** Folga entre um bairro e outro da cidade grande: é nela que a tela mostra o que nasceu. */
 const FOLGA_DA_OBRA = 40
+/** Ferramentas que só existem onde há água. */
+export const DA_AGUA = ['agua', 'cais']
+const APAGADO = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.', farol: 'Farol apagado.', ruina: 'Ruína apagada.', naufragio: 'Naufrágio apagado.' }
 
 export function criarMesa(estadoInicial, conta = contaNaHora()) {
   const ouvintes = new Set()
@@ -34,7 +38,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     escolhido: null,
     recado: null,
     /** O que a próxima coisa nova vai ter. */
-    novo: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'barro' }, rua: { ...RUA_PADRAO }, muralha: { ...MURALHA_PADRAO } },
+    novo: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'barro' }, rua: { ...RUA_PADRAO }, muralha: { ...MURALHA_PADRAO }, agua: { faz: 'agua', jeito: 'pincel', tamanho: 14, beira: 'praia' }, cais: { feitio: 'cais' } },
     escutar: (f) => ouvintes.add(f),
     /** Quantas casas o botão de encher põe. */
     casasDaObra: 5000,
@@ -64,8 +68,17 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     porBairro: (contorno, onde) => gesto('porBairro', [contorno, { semente: outraSemente(), ...mesa.novo.bairro }], { tipo: 'bairro', onde }),
     porRua: (traco, onde) => gesto('porRua', [traco, { ...mesa.novo.rua }], { tipo: 'rua', onde }),
     porMuralha: (traco, onde) => gesto('porMuralha', [traco, { ...mesa.novo.muralha }], { tipo: 'muralha', onde }),
+    porAgua: (traco, onde) => gesto('porAgua', [traco, { ...mesa.novo.agua }], { onde }),
+    porCais: (traco, onde) => gesto('porCais', [traco, { ...mesa.novo.cais }], { tipo: 'rua', onde }),
+    porMarco: (tipo, x, y) => gesto('porMarco', [tipo, x, y], { tipo: 'marco', onde: { x, y }, texto: 'Farol no lugar.' }),
     apagar(coisa, onde) {
-      const texto = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.' }[coisa.tipo]
+      if (coisa.tipo === 'agua') {
+        mesa.dizer('Para tirar a água, pinte terra por cima com a ferramenta Água.')
+        return
+      }
+      const lista = { rua: mesa.estado.ruas, marco: mesa.estado.marcos }[coisa.tipo]
+      const dela = lista && lista.find((v) => v.id === coisa.id)
+      const texto = dela && dela.feitio ? `${FEITIOS[dela.feitio].nome}: apagado.` : APAGADO[coisa.tipo === 'marco' ? dela.tipo : coisa.tipo]
       gesto('apagar', [coisa], { onde, texto })
     },
     abrir(n, aberta) {
@@ -105,15 +118,23 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     refazer: () => voltar(futuro, passado, 'Refeito.'),
 
     comecarVazio: () => gesto('vazia', [outraSemente()], { texto: 'Mapa vazio. Puxe uma rua ou contorne um bairro.' }),
-    cidadePronta: () => gesto('pronta', [mesa.tipo().id, outraSemente()], { texto: 'Outra cidade pronta. Ctrl+Z traz a de antes.' }),
-    trocarTipo: (id) => gesto('pronta', [id, outraSemente()], { texto: 'Outro tipo de cidade. Ctrl+Z traz a de antes.' }),
+    cidadePronta() {
+      const { id } = mesa.tipo()
+      montando(id)
+      gesto('pronta', [id, outraSemente()], { texto: 'Outra cidade pronta. Ctrl+Z traz a de antes.' })
+    },
+    trocarTipo(id) {
+      if (id === mesa.tipo().id) return
+      montando(id)
+      gesto('pronta', [id, outraSemente()], { texto: 'Outro tipo de cidade. Ctrl+Z traz a de antes.' })
+    },
     /** A cidade cheia num mapa do tamanho dela, um bairro por vez. É um passo só do desfazer. */
     encherTudo() {
       fecharEnsaio()
       naVez((livre) => {
         empilhar(mesa.estado)
         mesa.escolhido = null
-        const minha = { casas: mesa.casasDaObra, parte: 0 }
+        const minha = { casas: Math.min(mesa.casasDaObra, mesa.tipo().teto), parte: 0 }
         obra = minha
         conta.comecarObra(mesa.tipo().id, outraSemente(), minha.casas)
         livre()
@@ -144,6 +165,11 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
 
   function avisar(oQue, efeito = null) {
     for (const f of ouvintes) f(oQue, efeito)
+  }
+
+  /** A cidade com água leva um ou dois segundos para nascer: sem aviso, o botão parecia não ter feito nada. */
+  function montando(id) {
+    if (tipoPeloId(id).temAgua) mesa.dizer('Montando a cidade...')
   }
 
   function outraSemente() {
@@ -244,6 +270,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     if (tipo) mesa.escolhido = { tipo, id: r.id }
     else soltarOQueSumiu()
     if (r.avisos.length) mesa.recado = { texto: r.avisos.join(' '), tom: 'ruim' }
+    else if (r.nota) mesa.recado = { texto: tipo === 'rua' && r.saiu.length ? `${r.nota} ${contar(r)}` : r.nota, tom: '' }
     else mesa.recado = texto === null ? null : { texto: typeof texto === 'function' ? texto(r) : texto || contar(r), tom: '' }
     guardar()
     avisar('cidade', onde ? { ...onde, dura } : null)
@@ -260,9 +287,14 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   }
 
   function soltarOQueSumiu() {
+    if (!mesa.estado.agua && DA_AGUA.includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
     const e = mesa.escolhido
     if (!e) return
-    const lista = { bairro: mesa.estado.bairros, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas }[e.tipo]
+    if (e.tipo === 'agua') {
+      if (!mesa.estado.agua) mesa.escolhido = null
+      return
+    }
+    const lista = { bairro: mesa.estado.bairros, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, marco: mesa.estado.marcos || [] }[e.tipo]
     const existe = e.tipo === 'casa' ? mesa.estado.casas.some((c) => lugarDaCasa(c).n === e.id) : lista.some((v) => v.id === e.id)
     if (!existe) mesa.escolhido = null
   }

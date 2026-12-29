@@ -27,11 +27,13 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   let valeDesde = 0
   let fila = []
   let onda = null
+  /** O que o último quadro desenhou: é por cima disto que o véu da água é recortado. */
+  let naJanela = []
 
   const maos = abrirMaos()
   for (const mao of maos) mao.manda({ tipo: 'pecas', pecas })
 
-  return { novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
+  return { novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
 
   function abrirMaos() {
     const quantas = entre((navigator.hardwareConcurrency || 4) - 1, 1, 3)
@@ -104,8 +106,10 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   function soltar(a) {
     if (a.img) a.img.close()
     if (a.antes) a.antes.close()
+    if (a.mascara) a.mascara.close()
     a.img = null
     a.antes = null
+    a.mascara = null
   }
 
   function terminarOnda() {
@@ -117,15 +121,19 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     }
   }
 
-  function chegou(mao, { chave, versao: pintada, imagem }) {
+  function chegou(mao, { chave, versao: pintada, imagem, mascara }) {
     mao.livre = true
     naMao.delete(chave)
     const a = guardados.get(chave)
-    if (!a || pintada < valeDesde) imagem.close()
-    else {
+    if (!a || pintada < valeDesde) {
+      imagem.close()
+      if (mascara) mascara.close()
+    } else {
       if (a.img && onda && !a.antes) a.antes = a.img
       else if (a.img) a.img.close()
+      if (a.mascara) a.mascara.close()
       a.img = imagem
+      a.mascara = mascara
       a.versao = pintada
     }
     distribuir()
@@ -150,7 +158,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     if (a) guardados.delete(chave)
     else {
       const l = ladoEmQuadrados(nivel)
-      a = { chave, nivel, i, j, img: null, antes: null, versao: 0, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
+      a = { chave, nivel, i, j, img: null, antes: null, mascara: null, versao: 0, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
     }
     guardados.set(chave, a)
     return a
@@ -183,14 +191,11 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     // Quem está perto do gesto é pintado primeiro: a onda sai dali e só anda até onde já há azulejo novo.
     if (onda && onda.dura) aVista.sort((a, b) => distanciaDaCaixa(a.caixa, onda) - distanciaDaCaixa(b.caixa, onda))
 
+    naJanela = aVista
     fila = [...new Set([...aVista, ...longe, ...volta])].filter((a) => falta(a) && !naMao.has(a.chave))
     distribuir()
 
-    const naTela = (a) => {
-      const l = ladoEmQuadrados(a.nivel)
-      const [px, py] = [Math.round((a.i * l - x) * escala), Math.round((a.j * l - y) * escala)]
-      return [px, py, Math.round(((a.i + 1) * l - x) * escala) - px, Math.round(((a.j + 1) * l - y) * escala) - py]
-    }
+    const naTela = (a) => lugarNaTela(a, vista)
     ctx.save()
     ctx.beginPath()
     ctx.rect(Math.round(-x * escala), Math.round(-y * escala), Math.round(mapa.largura * escala), Math.round(mapa.altura * escala))
@@ -214,6 +219,34 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
       }
     }
     return { nivel, prontos: aVista.every((a) => !falta(a)) }
+  }
+
+  function lugarNaTela(a, { x, y, escala }) {
+    const l = ladoEmQuadrados(a.nivel)
+    const [px, py] = [Math.round((a.i * l - x) * escala), Math.round((a.j * l - y) * escala)]
+    return [px, py, Math.round(((a.i + 1) * l - x) * escala) - px, Math.round(((a.j + 1) * l - y) * escala) - py]
+  }
+
+  /** Pinta em `ctx` o que os azulejos da tela têm por cima da água. Azulejo que ainda não chegou usa o do nível de cima; sem ele, cobre tudo. */
+  function cobrir(ctx, vista) {
+    for (const a of naJanela) {
+      const lugar = lugarNaTela(a, vista)
+      if (a.img) {
+        if (a.mascara) ctx.drawImage(a.mascara, ...lugar)
+        continue
+      }
+      let pai = null
+      let passo = 1
+      for (let n = a.nivel + 1; n < niveis && !(pai && pai.img); n += 1) {
+        passo = 2 ** (n - a.nivel)
+        pai = guardados.get(`${n}|${Math.floor(a.i / passo)}|${Math.floor(a.j / passo)}`)
+      }
+      if (!pai || !pai.img) ctx.fillRect(...lugar)
+      else if (pai.mascara) {
+        const s = pai.mascara.width / passo
+        ctx.drawImage(pai.mascara, (a.i % passo) * s, (a.j % passo) * s, s, s, ...lugar)
+      }
+    }
   }
 
   /** O pedaço que falta, tirado do nível de cima ou, se não há, dos quatro de baixo. */

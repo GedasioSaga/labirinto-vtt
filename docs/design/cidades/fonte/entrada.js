@@ -31,12 +31,15 @@ async function abrir() {
   const jogadora = criarJogadora({
     conta,
     novaVersao: azulejos.novaVersao,
-    aoVer: (mapa, caixas, versao) => azulejos.trocarCena(mapa, caixas, null, versao),
+    aoVer(mapa, { caixas, agua }, versao) {
+      azulejos.trocarCena(mapa, caixas, null, versao)
+      tela.trocarAgua(agua)
+    },
     aoMudar: () => tela.pedir(),
     dizer: dizerParaEla,
   })
   const painel = criarPainel({ mesa, verComo })
-  tela = criarTela({ canvas: $('mapa'), mesa, conta, azulejos, jogadora, aoRiscar: painel.aoRiscar })
+  tela = criarTela({ canvas: $('mapa'), mesa, conta, azulejos, jogadora, objetos: pecas.objetos, aoRiscar: painel.aoRiscar, aoMostrar: painel.acertar })
   tela.trocarCidade(null)
 
   mesa.escutar((oQue, efeito) => {
@@ -92,7 +95,7 @@ async function abrir() {
       else if (!tela.largarTraco()) mesa.escolher(null)
       return
     }
-    if (!ela && /^[1-5]$/.test(e.key)) painel.ferramentaNumero(Number(e.key))
+    if (!ela && /^[1-7]$/.test(e.key)) painel.ferramentaNumero(Number(e.key))
     else if (!ela && e.key === 'Delete' && mesa.escolhido) mesa.apagar(mesa.escolhido)
     else if (e.key === '+' || e.key === '=') tela.zoom(1.5)
     else if (e.key === '-') tela.zoom(1 / 1.5)

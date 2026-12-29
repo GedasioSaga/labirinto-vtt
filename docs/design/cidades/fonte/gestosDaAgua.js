@@ -32,6 +32,8 @@ function comAForma(estado, forma) {
   const linha = tracoDaForma(forma)
   const caixa = caixaDosPontos(linha, (forma.raio || forma.folga || 0) + 8)
   const comAgua = { ...estado, agua, proximo: estado.proximo + 1 }
+  // No mapa ainda vazio ninguém precisa do campo: quem desenha a costa inteira traço a traço não espera por ele.
+  if (!estado.casas.length && !estado.bairros.length && !estado.ruas.length) return semMudar(comAgua)
   const avisos = []
   const mudaram = []
   const seco = campoDoEstado(comAgua, false)

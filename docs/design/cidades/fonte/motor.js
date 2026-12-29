@@ -7,6 +7,8 @@ import { criarPintor } from './pintor.js'
 
 let pintor = null
 let versao = 0
+/** O último campo da água: a cena que não mexeu nela vem sem ele. */
+let campo = null
 /** O pedido que chegou antes da cena dele: a cena vem da conta, por outra porta. */
 let espera = null
 
@@ -17,7 +19,9 @@ self.onmessage = ({ data }) => {
     // Cena atrasada não volta atrás: pintaria a cidade do mestre na tela da jogadora.
     if (data.versao < versao) return
     versao = data.versao
-    if (data.cena) pintor.trocarCena(data.cena)
+    const { cena } = data
+    if (cena && cena.agua) campo = cena.agua.campo ||= campo
+    if (cena) pintor.trocarCena(cena)
     if (espera && espera.versao <= versao) {
       const pedido = espera
       espera = null
@@ -30,6 +34,16 @@ self.onmessage = ({ data }) => {
 async function pintar(data) {
   const pintada = versao
   const pixels = pintor.pintarAzulejo(data.nivel, data.i, data.j)
+  const cobre = pintor.mascara()
   const imagem = await createImageBitmap(new ImageData(pixels, LADO_DO_AZULEJO, LADO_DO_AZULEJO))
-  self.postMessage({ chave: data.chave, versao: pintada, imagem }, [imagem])
+  const mascara = cobre && await createImageBitmap(comoImagem(cobre))
+  self.postMessage({ chave: data.chave, versao: pintada, imagem, mascara }, mascara ? [imagem, mascara] : [imagem])
+}
+
+/** O que cobre a água, em transparência: a página recorta o véu das ondas com ela. */
+function comoImagem(cobre) {
+  const lado = Math.sqrt(cobre.length)
+  const pixels = new Uint8ClampedArray(cobre.length * 4)
+  for (let q = 0; q < cobre.length; q += 1) pixels[q * 4 + 3] = cobre[q]
+  return new ImageData(pixels, lado, lado)
 }

@@ -4,7 +4,7 @@
  * página tem a malha do que segura a ficha.
  */
 import { dentroDoContorno, entre } from './contas.js'
-import { andarNaMalha, caminhoNaMalha } from './vista.js'
+import { INTERVALO_DOS_BARCOS, andarNaMalha, caminhoNaMalha } from './vista.js'
 
 /** Pixels da névoa por quadrado: a beira é macia, não precisa de mais. No mapa grande, menos: são quatro telas do tamanho dele. */
 const pontosDaNevoa = (lado) => (lado > 520 ? 2 : 4)
@@ -36,8 +36,11 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   let mudouANevoa = 0
   let caminho = []
   const teclas = new Set()
+  /** Os barcos à vista, de um instante a outro, e se a pergunta seguinte já saiu. */
+  let vistos = { t: -1, barcos: [] }
+  let perguntando = false
 
-  return { entrar, sair, irEmbora, tecla, tocar, quadro, onde, desenhar, chegou: () => pacote !== null }
+  return { entrar, sair, irEmbora, tecla, tocar, quadro, onde, desenhar, barcos, chegou: () => pacote !== null }
 
   /** Entra (ou volta) com a cidade de agora; a ficha fica onde estava, se o lugar ainda está livre. Outra cidade, outra memória. */
   function entrar(estado, pronto) {
@@ -72,6 +75,25 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     sair()
     visita += 1
     pacote = null
+    vistos = { t: -1, barcos: [] }
+    perguntando = false
+  }
+
+  /** Os barcos que ela vê no segundo `t`. A conta só responde pelos que estão à vista; entre duas respostas eles deslizam. */
+  function barcos(t) {
+    if (!pacote || !pacote.agua) return []
+    if (!perguntando && (t < vistos.t || t - vistos.t >= INTERVALO_DOS_BARCOS * 0.8)) {
+      perguntando = true
+      const minha = visita
+      conta.barcos({ ficha, t }, (r) => {
+        if (minha !== visita) return
+        perguntando = false
+        vistos = { t, barcos: r.barcos }
+        aoMudar()
+      })
+    }
+    const k = entre((t - vistos.t) / INTERVALO_DOS_BARCOS, 0, 1.4)
+    return vistos.barcos.map(({ peca, de: a, ate: b }) => ({ peca, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, giro: a.giro + Math.atan2(Math.sin(b.giro - a.giro), Math.cos(b.giro - a.giro)) * k, anda: a.anda }))
   }
 
   /** Pergunta à conta o que ela vê daqui. Uma pergunta por vez: andando depressa, só o lugar de agora interessa. */
@@ -98,7 +120,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     pacote = r.pacote
     for (const q of r.pisou) pisado.add(q)
     refazerNevoa()
-    aoVer(mapa, r.caixas, versao)
+    aoVer(mapa, r, versao)
     aoMudar()
   }
 

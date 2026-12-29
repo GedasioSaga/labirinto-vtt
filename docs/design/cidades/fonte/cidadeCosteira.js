@@ -4,14 +4,23 @@
  */
 import { mistura, sorte } from './contas.js'
 import { criarEstado, porBairro, porMuralha, porPraca, porRua } from './cidade.js'
-import { AGUA_PADRAO } from './agua.js'
+import { discoDeBairros, planoDaCidade } from './cidadeGrande.js'
+import { AGUA_PADRAO, aguaEm, campoDoEstado } from './agua.js'
 import { porAgua, porCais, porMarco } from './gestosDaAgua.js'
 
 /** Ao longo da costa e da serra para o mar. */
 const [COSTA, FUNDO] = [250, 210]
 const PALETAS_DO_ALTO = ['vinho', 'barro', 'ardosia']
 
-export const costeiraVazia = (largura, altura, semente) => ({ ...criarEstado(largura, altura, semente), tipo: 'costeira', agua: { base: 'terra', ...AGUA_PADRAO, formas: [] } })
+const semMar = (largura, altura, semente) => ({ ...criarEstado(largura, altura, semente), tipo: 'costeira', agua: { base: 'terra', ...AGUA_PADRAO, formas: [] } })
+const passos = (de, ate, n) => Array.from({ length: n + 1 }, (_, k) => mistura(de, ate, k / n))
+
+/** O mapa vazio já tem a costa: sem mar nenhum ele seria o da cidade murada. */
+export function costeiraVazia(largura, altura, semente) {
+  const q = (k) => sorte(semente, 29, k) - 0.5
+  const costa = passos(0, largura, 14).map((x, k) => [x, altura * (0.66 + q(k) * 0.05) - Math.exp(-(((x / largura - 0.5) / 0.2) ** 2)) * altura * 0.07])
+  return porAgua(semMar(largura, altura, semente), [...costa, [largura, altura], [0, altura]], { jeito: 'contorno' }).estado
+}
 
 /**
  * O desenho da costa deitado, com o mar embaixo, e a conta que o vira para o lado que a semente pede. `em(u, v)`: `u` ao
@@ -37,9 +46,8 @@ export function desenhoDaCosta(semente, costa, fundo, escala = 1) {
 
 export function cidadeCosteira(semente) {
   const { q, meio, margem, largura, altura, livre, em } = desenhoDaCosta(semente, COSTA, FUNDO)
-  let e = costeiraVazia(largura, altura, semente)
+  let e = semMar(largura, altura, semente)
   const gesto = (r) => { e = r.estado }
-  const passos = (de, ate, n) => Array.from({ length: n + 1 }, (_, k) => mistura(de, ate, k / n))
 
   // ------------------------------------------------ o mar, a ponta de pedra e as pedras soltas
   gesto(porAgua(e, [...passos(0, COSTA, 28).map((u) => em(u, 0)), livre(COSTA, FUNDO), livre(0, FUNDO)], { jeito: 'contorno' }))
@@ -97,4 +105,40 @@ export function cidadeCosteira(semente) {
   gesto(porBairro(e, faixa(meio + 78, Math.min(COSTA - 5, meio + 116), -33, -2), { semente: semente + 2, paleta: 'palha', escolhas: { tamanho: 0.1, aperto: 0.35, torto: 0.8 } }))
   gesto(porBairro(e, faixa(ponta - 10, ponta + 13, -22, 5), { semente: semente + 3, paleta: 'ardosia', escolhas: { tamanho: 0.15, aperto: 0.2, torto: 0.6, becos: false } }))
   return e
+}
+
+/** Que parte do disco da cidade cai em terra: o centro dele fica recuado da margem. */
+const PARTE_EM_TERRA = 0.715
+const RECUO_DO_CENTRO = 0.46
+
+/** De 1.000 a 10.000 casas na costa: a cidade redonda cortada pelo mar, com o porto no lugar do corte. */
+export function* costeiraGrande(semente, casas) {
+  const plano = planoDaCidade(Math.round(casas / PARTE_EM_TERRA))
+  const { lado, raio } = plano
+  const escala = Math.sqrt(raio / 75)
+  const { q, meio, largura, altura, livre, em } = desenhoDaCosta(semente, lado, lado, escala)
+  let e = semMar(largura, altura, semente)
+  const gesto = (r) => { e = r.estado }
+  gesto(porAgua(e, [...passos(0, lado, 40).map((u) => em(u, 0)), livre(lado, lado), livre(0, lado)], { jeito: 'contorno' }))
+  const ponta = Math.max(26 * escala, meio - raio * 0.98)
+  gesto(porAgua(e, [[-24, -16], [-22, 2], [-15, 16], [-4, 27], [8, 27], [15, 16], [19, 4], [21, -9]].map(([u, v], k) => em(ponta + u * escala + q(12 + k) * 5, v * escala)), { jeito: 'contorno', faz: 'terra', beira: 'falesia' }))
+  const doCais = Math.min(raio * 0.62, 34 * escala * 1.7)
+  gesto(porCais(e, passos(meio - doCais, meio + doCais, 16).map((u) => em(u, 0)), { feitio: 'cais' }))
+  yield { estado: e, parte: 0 }
+
+  const campo = campoDoEstado(e)
+  const centro = em(meio, -raio * RECUO_DO_CENTRO)
+  for (const passo of discoDeBairros(e, { plano, semente, centro, seco: (x, y, folga) => aguaEm(campo, x, y) < -3.4 - folga })) {
+    e = passo.estado
+    yield { estado: e, parte: passo.parte * 0.98 }
+  }
+  const quantos = Math.max(3, Math.round(doCais / 17))
+  for (let k = 0; k < quantos; k += 1) {
+    const u = meio + mistura(-doCais, doCais, (k + 0.5) / quantos) + q(200 + k) * 6
+    gesto(porCais(e, [em(u, -1), em(u + q(230 + k) * 6, 24 + sorte(semente, 26, k) * 14)], { feitio: 'pier' }))
+  }
+  const f = escala * 1.05
+  gesto(porCais(e, [em(meio + doCais + 14, -2), em(meio + doCais + 17, 18 * f), em(meio + doCais * 0.8, 40 * f), em(meio + doCais * 0.35, 52 * f)], { feitio: 'quebramar' }))
+  gesto(porMarco(e, 'farol', ...em(ponta + 2, 15 * escala)))
+  yield { estado: e, parte: 1 }
 }

@@ -63,6 +63,7 @@ button:disabled { cursor: not-allowed; }
 /* ---------------------------------------------------------------- por cima do mapa */
 .ferramentas { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: linear-gradient(180deg, var(--couro-3), var(--couro-1)); border: 1px solid var(--filete-forte); box-shadow: var(--float); }
 .ferr { min-width: 62px; min-height: 46px; padding: 3px 8px; border-radius: 8px; display: grid; justify-items: center; align-content: center; gap: 2px; color: var(--gravado); font: 500 11px/1.1 var(--utility); white-space: nowrap; transition: color var(--fast) ease, background-color var(--fast) ease, transform var(--fast) var(--ease-out); }
+.ferr[hidden] { display: none; }
 .ferr:active { transform: scale(0.96); }
 .ferr[aria-pressed='true'] { color: var(--brass-contrast); background: linear-gradient(180deg, var(--latao-1), var(--latao-2) 55%, var(--latao-3)); }
 .perto { position: absolute; right: 10px; bottom: 10px; display: flex; padding: 3px; gap: 1px; border-radius: 10px; background: linear-gradient(180deg, var(--couro-3), var(--couro-1)); border: 1px solid var(--filete-forte); box-shadow: var(--float); color: var(--gravado); }
@@ -80,7 +81,7 @@ button:disabled { cursor: not-allowed; }
 .e-a-jogadora .modo { display: flex; }
 
 /* ---------------------------------------------------------------- a cidade enchendo */
-.gr-campo[hidden] { display: none; }
+.gr-campo[hidden], .gr-nota[hidden] { display: none; }
 .obra__barra { height: 8px; border-radius: 999px; overflow: hidden; background: var(--campo); box-shadow: inset 0 0 0 1px var(--filete); }
 .obra__barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(180deg, var(--latao-1), var(--latao-2)); transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--base) linear; }
 .obra__barra + .gr-bt, .gr-campo .gr-campo + .gr-bt { margin-top: 5px; }
@@ -107,6 +108,8 @@ button:disabled { cursor: not-allowed; }
 .gr-nota { font-size: 12px; color: var(--dim); margin: 0; line-height: 1.45; text-wrap: pretty; }
 .gr-seg { display: flex; padding: 2px; gap: 2px; border-radius: 8px; background: var(--campo); border: 1px solid var(--filete); }
 .gr-seg__op { flex: 1 1 auto; min-width: 0; min-height: 28px; padding: 0 6px; border-radius: 6px; color: var(--dim); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease-out); }
+.gr-seg--duas { flex-wrap: wrap; }
+.gr-seg--duas .gr-seg__op { flex-basis: 31%; }
 .gr-seg__op:active { transform: scale(0.97); }
 .gr-seg__op[aria-checked='true'] { background: var(--cartao-alto); color: var(--parchment); box-shadow: inset 0 0 0 1px var(--filete-latao), 0 1px 2px rgba(0, 0, 0, 0.4); }
 .gr-seg__op[aria-checked='true']:focus-visible { box-shadow: var(--foco); }

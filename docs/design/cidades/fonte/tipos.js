@@ -3,6 +3,8 @@
  * montanhosa, subterrânea, moderna, sci-fi e império entram nesta lista quando existirem.
  */
 import { criarEstado } from './cidade.js'
+import { arquipelago, arquipelagoGrande, arquipelagoVazio } from './arquipelago.js'
+import { cidadeCosteira, costeiraGrande, costeiraVazia } from './cidadeCosteira.js'
 import { obraDaCidade } from './cidadeGrande.js'
 import { cenaPronta } from './cenaPronta.js'
 
@@ -14,6 +16,8 @@ export const TIPOS = [
     vazia: (largura, altura, semente) => criarEstado(largura, altura, semente),
     grande: (semente, casas) => obraDaCidade(semente, casas),
   },
+  { id: 'costeira', nome: 'Costeira', temAgua: true, teto: 10000, pronta: cidadeCosteira, vazia: costeiraVazia, grande: costeiraGrande },
+  { id: 'arquipelago', nome: 'Arquipélago', temAgua: true, teto: 10000, pronta: arquipelago, vazia: arquipelagoVazio, grande: arquipelagoGrande },
 ]
 
 /** O estado sem o campo é a cidade murada: era a única que existia. */

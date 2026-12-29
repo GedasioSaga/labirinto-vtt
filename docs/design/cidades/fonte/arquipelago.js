@@ -4,7 +4,8 @@
  */
 import { comprimento, mistura, sorte } from './contas.js'
 import { criarEstado, porBairro, porMuralha, porPraca } from './cidade.js'
-import { AGUA_PADRAO } from './agua.js'
+import { discoDeBairros, planoDaCidade } from './cidadeGrande.js'
+import { AGUA_PADRAO, aguaEm, campoDoEstado } from './agua.js'
 import { mudarTravessia, porAgua, porCais, porMarco, porRuaNaAgua } from './gestosDaAgua.js'
 import { partesDaRua } from './ruas.js'
 
@@ -126,9 +127,10 @@ export function arquipelago(semente) {
   }
   const anel = Array.from({ length: 16 }, (_, k) => grande.beira((k / 16) * VOLTA, 0.5 + q(100 + k) * 0.05))
   gesto(porRuaNaAgua(e, [...anel, anel[0]], { largura: 3, chao: 'cascalho' }))
-  const muro = Array.from({ length: 13 }, (_, k) => {
-    const a = (k / 13) * VOLTA + q(120 + k) * 0.1
-    return grande.beira(a, 0.86 + q(134 + k) * 0.03, -2)
+  // Atrás do cais o muro recua: ali fica o bairro do porto, do lado de fora.
+  const muro = Array.from({ length: 15 }, (_, k) => {
+    const a = (k / 15) * VOLTA + q(120 + k) * 0.08
+    return grande.beira(a, 0.87 + q(135 + k) * 0.03 - 0.16 * Math.exp(-((afasta(a, porto) / (abre * 1.35)) ** 4)), -2)
   })
   gesto(porMuralha(e, [...muro, muro[0]], { naAgua: 'beira' }))
   for (const u of [-11, 9]) {
@@ -139,9 +141,9 @@ export function arquipelago(semente) {
   const volta = quebra > porto ? -1 : 1
   gesto(porCais(e, [[0, -2], [0.02, 13], [0.16, 27], [0.38, 33]].map(([v, fora]) => grande.beira(quebra + v * volta, 1, fora)), { feitio: 'quebramar' }))
 
-  gesto(porBairro(e, grande.contorno(36, 0.86, -4), { semente, paleta: 'barro', escolhas: { tamanho: 0.38, aperto: 0.95 } }))
+  gesto(porBairro(e, [...muro].map(([x, y]) => [mistura(x, grande.x, 0.035), mistura(y, grande.y, 0.035)]), { semente, paleta: 'barro', escolhas: { tamanho: 0.38, aperto: 0.95 } }))
   const arco = (f, folga, sentido) => Array.from({ length: 12 }, (_, k) => grande.beira(porto + sentido * mistura(-abre * 1.5, abre * 1.5, k / 11), f, folga))
-  gesto(porBairro(e, [...arco(1, 0, 1), ...arco(0.86, 0.5, -1)], { semente: semente + 1, paleta: 'vinho', escolhas: { tamanho: 0.1, aperto: 1 } }))
+  gesto(porBairro(e, [...arco(1, 0, 1), ...arco(0.735, 0.5, -1)], { semente: semente + 1, paleta: 'vinho', escolhas: { tamanho: 0.1, aperto: 1 } }))
 
   // ------------------------------------------------ as ilhas pequenas
   let faroleiras = 0
@@ -163,4 +165,78 @@ export function arquipelago(semente) {
     gesto(porBairro(e, i.contorno(22, 0.96), { semente: semente + 10 + k, paleta: PALETAS_DAS_VILAS[k % PALETAS_DAS_VILAS.length], escolhas: { tamanho: 0.12, aperto: 0.78 + q(190 + k) * 0.4, torto: 0.6 } }))
   }
   return e
+}
+
+/** Que parte das casas pedidas vai para cada ilha; a primeira é a murada. */
+const PARTES_DAS_ILHAS = [0.5, 0.15, 0.11, 0.08, 0.06, 0.05, 0.03, 0.02]
+/** Ilha com menos casas que isto é uma vila em volta de uma rua, não uma cidade com anéis. */
+const CASAS_DE_UMA_VILA = 260
+
+/**
+ * De 1.000 a 10.000 casas em ilhas. A margem come uma parte de cada ilha, e nas pequenas come mais: por isso se pede um
+ * pouco acima do que se quer. A grande tem metade delas, e cada uma das outras é uma cidade menor.
+ */
+export function* arquipelagoGrande(semente, casas) {
+  const q = (k) => sorte(semente, 38, k) - 0.5
+  const planos = PARTES_DAS_ILHAS.map((parte) => {
+    const dela = casas * parte * (1.07 + 0.27 * (1000 / casas) ** 0.75)
+    const plano = planoDaCidade(Math.max(40, Math.round(dela)))
+    // A vila não tem coroas: a ilha dela é medida pelas casas.
+    const vila = dela < CASAS_DE_UMA_VILA
+    return { plano, vila, r: vila ? 11 + Math.sqrt(dela) * 2.55 : plano.raio * 1.1 + 7 }
+  })
+  const area = planos.reduce((s, p) => s + p.r * p.r * Math.PI, 0)
+  let lado = Math.round(Math.sqrt(area / 0.56))
+  let ilhas = []
+  while (ilhas.length < planos.length) {
+    const grande = fazerIlha(semente, 0, lado * (0.5 + q(1) * 0.08), lado * (0.5 + q(2) * 0.08), planos[0].r, planos[0].r)
+    ilhas = espalharIlhas(semente, grande, planos.slice(1).map((p) => p.r), lado, lado, 12)
+    if (ilhas.length < planos.length) lado = Math.round(lado * 1.03)
+  }
+  let e = arquipelagoVazio(lado, lado, semente)
+  const gesto = (r) => {
+    e = r.estado
+    return r
+  }
+  for (const [k, i] of ilhas.entries()) gesto(porAgua(e, i.contorno(k ? 20 : 36), { jeito: 'contorno', faz: 'terra', beira: k % 3 === 2 ? 'falesia' : 'praia' }))
+  const ligas = ligarIlhas(ilhas)
+  const afasta = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
+  const rumosDe = (i) => ligas.filter((l) => l.includes(i)).map(([a, b]) => (a === i ? Math.atan2(b.y - a.y, b.x - a.x) : Math.atan2(a.y - b.y, a.x - b.x)))
+  const portos = ilhas.map((i) => {
+    const chega = rumosDe(i)
+    const noMapa = (a) => i.beira(a, 1, 26).every((v) => v > 2 && v < lado - 2)
+    const livres = Array.from({ length: 30 }, (_, v) => (v / 30) * VOLTA).filter(noMapa)
+    return livres.sort((a, b) => Math.min(...chega.map((c) => afasta(b, c))) - Math.min(...chega.map((c) => afasta(a, c))))[0]
+  })
+  for (const [k, i] of ilhas.entries()) {
+    const abre = Math.min(0.42, (planos[k].vila ? 9 : 26) / i.r)
+    if (portos[k] !== undefined) gesto(porCais(e, Array.from({ length: 9 }, (_, v) => i.beira(portos[k] + mistura(-abre, abre, v / 8))), { feitio: 'cais' }))
+  }
+  for (const [k, [a, b]] of ligas.entries()) {
+    const rumo = Math.atan2(b.y - a.y, b.x - a.x)
+    const pe = (i, para) => (planos[ilhas.indexOf(i)].vila ? [[i.x, i.y], i.beira(para, 0.9)] : [i.beira(para, 0.72), i.beira(para, 0.93)])
+    const r = gesto(porRuaNaAgua(e, [...pe(a, rumo), ...pe(b, rumo + Math.PI).reverse()], { largura: 3 }))
+    if (r.id && !k) gesto(mudarTravessia(e, r.id, 'casas'))
+  }
+  yield { estado: e, parte: 0 }
+
+  const campo = campoDoEstado(e)
+  const seco = (x, y, folga) => aguaEm(campo, x, y) < -3.4 - folga
+  let feitas = 0
+  for (const [k, i] of ilhas.entries()) {
+    const { plano, vila } = planos[k]
+    if (vila) {
+      if (portos[k] !== undefined) gesto(porRuaNaAgua(e, [[i.x, i.y], i.beira(portos[k], 1, -1.5)], { largura: 2.5, chao: 'cascalho' }))
+      gesto(porBairro(e, i.contorno(24, 0.97), { semente: semente + 500 + k, paleta: PALETAS_DAS_VILAS[k % PALETAS_DAS_VILAS.length], escolhas: { tamanho: 0.1, aperto: 1 } }))
+    } else {
+      for (const passo of discoDeBairros(e, { plano, semente: semente + k * 1000, centro: [i.x, i.y], muralha: k === 0, seco })) {
+        e = passo.estado
+        yield { estado: e, parte: feitas + passo.parte * PARTES_DAS_ILHAS[k] * 0.99 }
+      }
+    }
+    feitas += PARTES_DAS_ILHAS[k] * 0.99
+    if (portos[k] !== undefined) for (const u of vila ? [0.1] : [-15, 1, 16]) gesto(porCais(e, [i.beira(portos[k] + u / i.r, 1, -1), i.beira(portos[k] + u / i.r, 1, vila ? 12 : 23 + q(60 + k * 3 + u) * 8)], { feitio: 'pier' }))
+    yield { estado: e, parte: feitas }
+  }
+  yield { estado: e, parte: 1 }
 }
