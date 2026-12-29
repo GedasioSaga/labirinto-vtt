@@ -11,6 +11,7 @@ import {
   type TrilhaDanca,
 } from '../minigames/danca/tipos'
 import { isRecord } from '../lib/fio/validar'
+import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
 /**
  * MINIGAME DE DANÇA AO VIVO — as mensagens da dança entre o mestre e os
@@ -166,8 +167,11 @@ export interface DancaDesfechoMessage {
   todosPassaram: boolean
   portaAberta: boolean
   mesa: DancaLinhaDaMesa[]
-  /** O que é DESTE jogador: o prêmio só com todos passando; a consequência só para quem não passou. */
-  seu: { passou: boolean; premio?: MinigameDanca['premio']; consequencia?: MinigameDanca['consequencia'] }
+  /**
+   * O que é DESTE jogador: o prêmio só com todos passando; a consequência só para quem não passou. `fichaRecusada`: o Lobby não
+   * aceitou a ficha com o item, e o prêmio espera no mestre pelo mesmo `danca.fim` outra vez.
+   */
+  seu: { passou: boolean; premio?: MinigameDanca['premio']; consequencia?: MinigameDanca['consequencia'] } & ComFichaRecusada
 }
 
 export type DancaHostMessage =
@@ -388,7 +392,7 @@ export function parseDancaHostMessage(value: unknown): DancaHostMessage | null {
       const { todosPassaram, portaAberta, seu } = value
       const mesa = listaDe(value.mesa, DANCA_PARTICIPANTES_MAX, lerLinhaDaMesa)
       if (typeof todosPassaram !== 'boolean' || typeof portaAberta !== 'boolean' || mesa === null || !isRecord(seu) || typeof seu.passou !== 'boolean') return null
-      const lido: DancaDesfechoMessage['seu'] = { passou: seu.passou }
+      const lido: DancaDesfechoMessage['seu'] = { passou: seu.passou, ...lerFichaRecusada(seu) }
       if (seu.premio !== undefined) {
         const premio = lerPremio(seu.premio)
         if (premio === null) return null
