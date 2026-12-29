@@ -7,12 +7,15 @@ import type { RegionPoint } from '../../types/map'
 import type { Trem } from '../../types/mapa/trens'
 import { pontasNoPercurso, type PoseDoVagao } from './composicao'
 import { lugarNaLinha } from './linha'
-import { ENCOSTO, quemEstaNoCaminho, type FichaNoCaminho } from './naFrente'
+import { ENCOSTADA, ENCOSTO, quemEstaNoCaminho, type FichaNoCaminho } from './naFrente'
 import type { Percurso } from './percurso'
 import { andaEm, type EstadoDoTrem } from './trem'
 
 /** 0 = de cima, e segue no sentido do relógio: a ordem de `LADOS_DO_SOM`. */
 export const LADOS = 8
+
+/** Quem tem só `ENCOSTADA` debaixo do trem não é avisada, e a conta do ângulo erra no último algarismo: a folga, em casas, é dela. */
+const DEBAIXO_DE_VERDADE = ENCOSTADA + 0.01
 
 export interface FichaAvisada {
   tokenId: string
@@ -39,7 +42,8 @@ export function quemAvisar(percurso: Percurso, trem: Pick<Trem, 'velocidade' | '
   const daPonta = estado.dir === 1 ? pontas.nariz : pontas.cauda
   // Na volta fechada o caminho pode passar pelo começo da medida: a faixa conta também uma volta antes e uma depois.
   const voltas = linha.fechada ? [-linha.total, 0, linha.total] : [0]
-  return quemEstaNoCaminho(percurso, ponta, estado.rumo, lado, fichas, alcance, grid).flatMap(({ ficha, falta }): FichaAvisada[] => {
+  // Quem o trem só raspa o faz parar, e não é avisado: o aviso é de quem ele pegaria.
+  return quemEstaNoCaminho(percurso, ponta, estado.rumo, lado, fichas, alcance, grid, -DEBAIXO_DE_VERDADE).flatMap(({ ficha, falta }): FichaAvisada[] => {
     if (falta > alcance * grid) return []
     const ate = falta + ENCOSTO * grid + ficha.raio
     const [a, b] = [Math.min(daPonta, daPonta + lado * ate), Math.max(daPonta, daPonta + lado * ate)]

@@ -605,6 +605,8 @@ export interface PlayerState {
   ecos?: readonly EcoNaTela[]
   /** TREM: os vagões que ela vê, num objeto que se atualiza por dentro (`tremNaConexao.ts`). Ausente = nenhum à vista. */
   trens?: TrensNaPagina
+  /** Os que ela vê do alto, no piso de baixo (`alto.abaixo`): só desenho, sem som e sem subir. */
+  trensDeBaixo?: TrensNaPagina
   /** Ela está dentro do metrô, no mapa de dentro dele. `pode`: dá para sair agora. Ausente = não está. */
   noMetro?: { readonly pode: boolean }
   /** O último apito que ela ouviu; `vez` muda a cada um. */

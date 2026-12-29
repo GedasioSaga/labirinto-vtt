@@ -11,6 +11,7 @@ import { vehicleCarrying, vehicleOf } from '../../lib/vehicle'
 import { passaPelaPorta } from '../../regras/ferrovia/estacao'
 import { lugarNoTunel, type TremNaCena } from '../../regras/ferrovia/naCena'
 import { folgaDoCarro } from '../../regras/ferrovia/naFrente'
+import { naoSeguraOTrem } from '../../regras/ferrovia/plataforma'
 import { chegadaLaDentro, naSala, ondeEstaLaDentro, salasDosCarros, type LugarPorDentro } from '../../regras/ferrovia/porDentro'
 import { lugarMaisPerto, lugarNoMapa } from '../../regras/ferrovia/quemVai'
 import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
@@ -128,9 +129,11 @@ export function criarDentroDoTrem({ viajar, seenOnArrival, casaNoPino }: Context
     const serve = (casa: RegionPoint): boolean => trem.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0) && passaPelaPorta(carro, casa, portas)
     // Sem casa livre a passagem a poria no lugar da porta: melhor dizer que não dá do que deixá-la debaixo do trem.
     const chegada = seenOnArrival(playerId, map, token, { ...porta, piso: partner.piso }, new Set([token.id]))
-    const casa = casaNoPino({ ...chegada, cortada: (de, para) => chegada.cortada(de, para) || !serve(para) }, partner, token)
-    if (!serve(casa)) return 'sem_saida'
-    return viajar(playerId, clientId, { from: scene, to: fora, pin: buildPin('vagao-por-dentro', token, 'viagem'), partner, token, cabine: null, serve }, world)
+    // A casa em que ela prenderia o próprio trem na partida só serve quando não há outra.
+    const semSegurar = (c: RegionPoint): boolean => serve(c) && naoSeguraOTrem(map, trem, { id: token.id, x: c.x, y: c.y, size: token.size }, 'jogadora')
+    const vale = [semSegurar, serve].find((regra) => regra(casaNoPino({ ...chegada, cortada: (de, para) => chegada.cortada(de, para) || !regra(para) }, partner, token)))
+    if (vale === undefined) return 'sem_saida'
+    return viajar(playerId, clientId, { from: scene, to: fora, pin: buildPin('vagao-por-dentro', token, 'viagem'), partner, token, cabine: null, serve: vale }, world)
   }
 
   return { entrar, sair }

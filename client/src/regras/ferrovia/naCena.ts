@@ -8,7 +8,7 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import { cabeNaLinha, PARTES_DO_CARRO, parteFora, pontasDoCarro, posicionar, sDentroDaLinha, type PoseDoVagao } from './composicao'
 import { caminhoDoTrem } from './fila'
 import type { PortasAbertas } from './estacao'
-import { folgaDoCarro } from './naFrente'
+import { ENCOSTADA, folgaDoCarro } from './naFrente'
 import { noPercurso, type Percurso } from './percurso'
 import { lugarMaisPerto, lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
 
@@ -79,9 +79,6 @@ export function quemEstaEmCima(tokens: readonly Token[], trem: TremParado, grid:
 
 /** Metade do lado da ficha, em px, para quem mede se o trem a pega. */
 type RaioDaFicha = (t: Token) => number
-
-/** Quanto do corpo pode encostar no trem de quem está em pé ao lado dele, em casas. */
-const ENCOSTADA = 0.25
 
 /** O vão do engate, medido como um carro. */
 function vaoEntre(daFrente: PoseDoVagao, deTras: PoseDoVagao): Pick<PoseDoVagao, 'x' | 'y' | 'ang' | 'comprimento' | 'largura'> {

@@ -144,6 +144,32 @@ describe('o metrô com mapa de dentro', () => {
     expect(useMapStore.getState().apagarTrem(METRO.id)).toBe(true)
   })
 
+  it('quem o mestre tira de dentro fica numa casa em que não segura o próprio trem', () => {
+    // Com a linha por aqui, a primeira casa da grade ao lado da frente fica fora do trem por menos do que ele aceita.
+    for (let k = 0; k < 8; k += 1) {
+      abrirCidade()
+      const y = (10 + k / 40) * G
+      useMapStore.getState().loadMap({ ...mapa(), trilhos: (mapa().trilhos ?? []).map((l) => ({ ...l, pontos: l.pontos.map((p) => ({ x: p.x, y })) })) })
+      useTrensStore.getState().reset()
+      expect(useMapStore.getState().porTrem(METRO)).toBe(true)
+      const { criarDentroDoTrem, transferToken } = useAdventureStore.getState()
+      const dentro = criarDentroDoTrem(METRO.id, 'Por dentro', null)
+      const casa = dentro === null ? null : chegadaLaDentro(salasDosCarros(oMetro() ?? METRO, daCena(dentro)), { vagao: 0, frente: 0, lado: -1 }, G)
+      if (dentro === null || casa === null) throw new Error('sem sala')
+      transferToken('ana', 's_rua', dentro, casa.x, casa.y)
+      useVidaStore.getState().definirFichasDosJogadores(new Set(['ana']))
+      tiques(1)
+      useAdventureStore.getState().desligarDentroDoTrem(METRO.id)
+      useToastStore.getState().toasts.filter((t) => t.actions?.[0]?.label === 'Tirar todos').at(-1)?.actions?.[0]?.run()
+      expect(mapa().tokens.map((t) => t.id)).toEqual(['ana'])
+      useTrensStore.getState().acelerar(METRO.id)
+      useTrensStore.getState().acelerar(METRO.id)
+      const antes = frente()
+      tiques(30)
+      expect([k, useTrensStore.getState().trens.get(chaveDoTrem('s_rua', METRO.id))?.bloqueio?.nome, frente() - antes > 5 * G]).toEqual([k, undefined, true])
+    }
+  })
+
   it('quem espera na plataforma, na primeira fileira que seja, não segura o trem nem é avisado; quem está no trilho, sim', () => {
     /** A viagem até a estação e além dela, com a Ana em pé neste lugar. */
     const viagem = (y: number, ana: Token, plataforma?: number) => {

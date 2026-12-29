@@ -505,7 +505,8 @@ export function porVeiculo(c: ContextoDoMovel, f: Fatiador, k: number, m: Modelo
   }
   const v: NoVeiculo = { f, k, L, W, zBase, zCintura: zCint, zTeto, teto: alto }
   g.emVolta?.(v)
-  g.porCima?.(m.reto ? { ...v, f: emCamada(f, 3) } : v)
+  // Uma camada acima da lataria: na 3/4, com o carro virado para cima, a chapa do teto ordena depois do que está em cima dela.
+  g.porCima?.({ ...v, f: emCamada(f, m.reto ? 3 : 2) })
 
   // A sombra do carro (varrida do chão até a da metade do teto), a de baixo da lataria e o contato de cada pneu.
   return [

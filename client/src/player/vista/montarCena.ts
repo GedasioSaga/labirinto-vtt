@@ -340,6 +340,7 @@ export function montarCena(
   const concealed = new Graphics()
   const farLights = new Graphics()
   const roofs = new Container()
+  roofs.label = 'roofs'
   roofs.eventMode = 'none'
   // Máscara do telhado: mora no mundo (acompanha a câmera, como `gridMask`).
   const roofCut = new Graphics()

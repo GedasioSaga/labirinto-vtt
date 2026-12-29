@@ -53,7 +53,11 @@ async function abrir(fundo: FundoEscolhido) {
     aoTrocar: (p) => naTela.push(p),
   })
   noPalco.mostrar(fundo, MAPA)
-  await vi.waitFor(() => expect(naTela).toContain(fundo.paisagem))
+  await vi.waitFor(() => {
+    // A cor lisa de espera desbota no mesmo relógio, e entra nele por último.
+    inscritos.at(-1)?.({ deltaMS: 300, elapsedMS: 0 })
+    expect(naTela).toContain(fundo.paisagem)
+  })
   return noPalco
 }
 

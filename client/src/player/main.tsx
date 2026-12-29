@@ -181,6 +181,7 @@ export function Session(props: SessionProps) {
               map={vistaDeBaixo.map}
               vision={vistaDeBaixo.vision}
               concealed={vistaDeBaixo.concealed}
+              trens={state.trensDeBaixo}
               ownTokens={NO_TOKENS}
               // TEMA DO AMBIENTE: o piso de baixo na tinta dele quando é outra (o host manda); senão, a do piso de cima.
               luz={vistaDeBaixo.luz ?? state.luz}

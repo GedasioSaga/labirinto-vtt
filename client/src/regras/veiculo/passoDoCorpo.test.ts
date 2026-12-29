@@ -4,7 +4,7 @@ import { boardVehicle } from '../../lib/vehicle'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { objetoViraVeiculo } from './conversao'
 import { cantosDoCorpo, pontoNoCorpo, temCorpo } from './corpo'
-import { passoDoCorpo } from './passoDoCorpo'
+import { passoDoCorpo, puxarACorda, viradaNoLugar } from './passoDoCorpo'
 
 const G = 64
 const parede = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({ id, x1, y1, x2, y2, blocksMove: true, blocksLight: true, door: null })
@@ -60,6 +60,31 @@ describe('o passo do veículo com corpo', () => {
       for (const p of cantosDoCorpo(agora, G, 0.9)) expect(p.x >= 0 && p.y >= 0 && p.x <= 24 * G && p.y <= 24 * G).toBe(true)
     }
     expect(andou).toBeGreaterThan(80)
+  })
+
+  it('o ônibus arrastado duas casas, uma de cada vez, acaba virado para onde foi; o de uma casa só se ajeita', () => {
+    const base: MapData = { ...createEmptyMap('p', 'Pátio', 40, 40, G), props: [{ id: 'onibus', src: '', x: 20 * G, y: 20 * G, width: 8 * G, height: 2 * G, linkedMapPath: null, mobilia: 'onibus' }] }
+    const arrastar = (casas: number): number | undefined => {
+      let map = objetoViraVeiculo(base, 'onibus', 'v')
+      let corda: RegionPoint = { x: 20 * G, y: 20 * G }
+      for (let i = 1; i <= casas; i += 1) {
+        const v = map.tokens[0]
+        if (!temCorpo(v)) throw new Error('sem veículo')
+        const passo = passoDoCorpo(map, v, { x: 20 * G, y: (20 + i) * G }, { soOChao: true })
+        if (passo === null) throw new Error('não coube')
+        map = setTokenPosition(map, 'v', passo.x, passo.y)
+        corda = puxarACorda(corda, passo, G)
+      }
+      const v = map.tokens[0]
+      if (!temCorpo(v)) throw new Error('sem veículo')
+      const rumo = viradaNoLugar(map, v, corda)
+      return rumo === null ? v.rotation : setTokenPosition(map, 'v', v.x, v.y, rumo).tokens[0].rotation
+    }
+    expect(objetoViraVeiculo(base, 'onibus', 'v').tokens[0].rotation).toBe(90)
+    expect([arrastar(2), arrastar(4)]).toEqual([180, 180])
+    const ajeitado = arrastar(1) ?? 0
+    expect(ajeitado).toBeGreaterThan(90)
+    expect(ajeitado).toBeLessThan(150)
   })
 
   it('anda para baixo e a frente aponta para baixo; o vão estreito segura', () => {

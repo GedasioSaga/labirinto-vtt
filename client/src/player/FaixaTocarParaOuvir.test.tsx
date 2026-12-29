@@ -11,7 +11,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarElementoDeAudioFalso, type ElementoDeAudioFalso } from '../lib/sons/audioFalso.fixture'
 import type { EventoDoMotor, MotorAoVivo } from '../lib/sons/aoVivo/motor'
+import { criarSomDoTrem, type SomDoTrem } from '../lib/sons/trem/somDoTrem'
 import type { SomHostMessage } from '../net/protocol'
+import { PREFERENCIA_DE_SOM_PADRAO } from '../stores/somStore'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import type { PlayerState } from './playerConnection'
 import { criarReservaDoGesto, instalarSonsAoVivo, RESERVAS_POR_GESTO, type ConexaoDosSons, type SonsAoVivo } from './sonsAoVivoDoJogador'
@@ -134,6 +136,25 @@ describe('faixinha "Toque para ouvir"', () => {
   it('sem sons instalados não mostra nada', () => {
     act(() => raiz.render(createElement(FaixaTocarParaOuvir, { sons: null })))
     expect(botao()).toBeNull()
+  })
+
+  it('na TV, aparece também pelo trem que já se devia ouvir, e só por ele', () => {
+    const m = montar()
+    act(() => raiz.render(createElement(FaixaTocarParaOuvir, { sons: m.sons })))
+    const passa = (som: SomDoTrem, trem: { v: number; forca: number; longe: number } | null): boolean => {
+      act(() => som.atualizar(trem === null ? null : { ...trem, maquina: 'eletrico' }))
+      return botao() !== null
+    }
+    const daTv = criarSomDoTrem(PREFERENCIA_DE_SOM_PADRAO)
+    // Parado, longe demais ou com o som desligado pelo mestre, não há o que ouvir.
+    expect([{ v: 0, forca: 60, longe: 3 }, { v: 6, forca: 60, longe: 40 }, { v: 6, forca: 0, longe: 3 }, { v: 6, forca: 60, longe: 3 }, null].map((trem) => passa(daTv, trem))).toEqual([false, false, false, true, false])
+    passa(daTv, { v: 6, forca: 60, longe: 3 })
+    act(() => daTv.destruir())
+    expect(botao()).toBeNull()
+    // A jogadora toca na tela dela de qualquer jeito.
+    const dela = criarSomDoTrem()
+    expect(passa(dela, { v: 6, forca: 60, longe: 3 })).toBe(false)
+    act(() => dela.destruir())
   })
 
   it('o texto é fixo e o aviso é anunciado (região viva sempre montada)', () => {

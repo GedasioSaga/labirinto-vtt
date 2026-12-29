@@ -12,6 +12,7 @@ import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../regras/ferr
 import { percursoDoTrem } from '../regras/ferrovia/percurso'
 import { tremParado } from '../regras/ferrovia/trem'
 import type { MapData, Region, Token, Trilho } from '../types/map'
+import { useTrensStore } from '../stores/trensStore'
 import type { Trem } from '../types/mapa/trens'
 import { createHostSession, type HostWorld, tableSceneKey } from './hostSession'
 import type { HostMessage } from './protocol'
@@ -67,10 +68,12 @@ interface Mesa {
   outro?: { trem: Trem; em: (casa: number) => number }
   /** A cena de trás: é lá que está a ficha do grupo. */
   longe?: MapData
+  /** O mestre ligou o som do trem na TV. */
+  somNaTv?: true
 }
 
 /** O que cada conexão recebe, e o que recebe a segunda TV, que entra só no fim. */
-function mesa({ map, passos, trem = TREM, outro, longe }: Mesa) {
+function mesa({ map, passos, trem = TREM, outro, longe, somNaTv }: Mesa) {
   let n = 0
   let agora = 0
   const s = createHostSession({ code: CODIGO, visionRadius: 400, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0, sorteDaGente: () => 0.5, tableKey: CHAVE })
@@ -83,6 +86,7 @@ function mesa({ map, passos, trem = TREM, outro, longe }: Mesa) {
       ...(casa === undefined ? {} : { trens: trensEm(casa).map((t) => tremEm(map, t.casa, t.trem)) }),
     },
     background: longe === undefined ? [] : [{ sceneId: 'c2', name: 'Longe', map: longe }],
+    ...(somNaTv === undefined ? {} : { somDoTremNaTv: somNaTv }),
   })
   const primeiro = passos?.[0]
   const [entrada] = s.handleMessage('ana', { type: 'join', code: CODIGO, name: 'Ana' }, mundo(primeiro)).outbound
@@ -190,5 +194,22 @@ describe('o trem para quem está à mesa', () => {
       outro: { trem: { ...soALocomotiva, id: 'trem_do_sul', trilho: 'linha_do_sul' }, em: (casa) => casa - 3 },
     })
     expect(avisos(osDois.ana).map((m) => m.type === 'trem.aviso' && m.lado)).toEqual([6, 2])
+  })
+
+  it('a TV nasce muda; com o som ligado ela ouve o trem que o grupo vê, e do escondido nada', () => {
+    expect(useTrensStore.getState().somNaTv).toBe(false)
+    const forcas = (fio: readonly HostMessage[]) => vistas(fio).flatMap((m) => m.novos ?? []).map((cara) => cara[4].slice(2))
+    const apitos = (fio: readonly HostMessage[]) => fio.filter((m) => m.type === 'trem.apito')
+    const aVista: Mesa = { map: mapa(linha(), [ficha('ana', 20, 9)]), passos: anda(18, 26), trem: { ...TREM, efeitos: { som: 70, apito: 80 } } }
+    const muda = mesa(aVista)
+    expect([new Set(forcas(muda.tv).flat()), apitos(muda.tv)]).toEqual([new Set([0]), []])
+    const comSom = mesa({ ...aVista, somNaTv: true })
+    expect(new Set(forcas(comSom.tv).map(String))).toEqual(new Set(['70,80']))
+    const deUm = vistas(comSom.tv).flatMap((m) => m.v.map(([n]) => n))
+    expect(apitos(comSom.tv).length).toBeGreaterThan(3)
+    expect(apitos(comSom.tv).every((m) => m.type === 'trem.apito' && 'n' in m && deUm.includes(m.n))).toBe(true)
+    // O apito do mestre no trem escondido chega à jogadora perto dele só pela força; à TV, que é de todos, nem isso.
+    const escondido: Mesa = { ...aVista, map: mapa(linha(TUNEL), [ficha('ana', 34, 9)]), passos: anda(42, 44), somNaTv: true }
+    expect(mesa(escondido).tv).toEqual(mesa({ ...escondido, passos: undefined }).tv)
   })
 })
