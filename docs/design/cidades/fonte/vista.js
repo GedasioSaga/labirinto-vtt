@@ -72,7 +72,7 @@ function chaoDoEstado(estado) {
     return { tipo: o.tipo, linha, largura: o.largura, pontas: linha[0][0] === curto(a[0]) && linha[0][1] === curto(a[1]) ? pontas : pontas.reverse() }
   })))
   const chao = { M, muros, ruas, obras, casas, campo, margem: new Map() }
-  if (estado.relevo) chao.alto = altoDosOlhos(estado, casas)
+  if (estado.relevo) chao.alto = altoDosOlhos(estado, casas, M, partes)
   chaos.set(estado, chao)
   return chao
 }

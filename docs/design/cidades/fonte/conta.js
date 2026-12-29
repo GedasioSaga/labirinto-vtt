@@ -18,9 +18,9 @@ import { GESTOS_DO_ALTO } from './altas/gestosDoAlto.js'
 import { transitoDoEstado } from './hoje/transito.js'
 import { barcosQueElaVe, lugarLivre, malhaDoPasso, ondeElaNasce, semMemoria, vistaDaJogadora } from './vista.js'
 
-/** `ceu`: a noite e a luz que o mestre deixou. Só vale para a cidade que tem céu. */
-export const comOCeu = (estado, ceu) => (ceu && 'noite' in estado ? { ...estado, ...ceu } : estado)
-const trocaTudo = (estado, ceu) => ({ estado: comOCeu(estado, ceu), saiu: [], nasceu: [], avisos: [] })
+/** `gosto`: o que o mestre deixou escolhido para a cidade inteira (noite, luz, neve, fundo). A nova leva só o que ela também tem. */
+const comOGosto = (estado, gosto) => (gosto ? { ...estado, ...Object.fromEntries(Object.entries(gosto).filter(([qual]) => qual in estado)) } : estado)
+const trocaTudo = (estado, gosto) => ({ estado: comOGosto(estado, gosto), saiu: [], nasceu: [], avisos: [] })
 
 const GESTOS = {
   porBairro: porBairroOuIlha, porRua: porRuaNaAgua, porMuralha, porAgua, porCais, porMarco, apagar, abrirCasa, sortearDeNovo, encherVazios,
@@ -34,8 +34,8 @@ const GESTOS = {
     // Desligar o pátio também conta quantos eram: sem dizer isso, num bairro apertado o botão parecia quebrado.
     return muda.patio === undefined || r.estado === estado ? r : { ...r, patios: contarPatios(muda.patio ? r.estado : estado, id) }
   },
-  pronta: (estado, tipo, semente, ceu) => trocaTudo(tipoPeloId(tipo).pronta(semente), ceu),
-  vazia: (estado, semente, ceu) => trocaTudo(tipoDoEstado(estado).vazia(estado.largura, estado.altura, semente), ceu),
+  pronta: (estado, tipo, semente, gosto) => trocaTudo(tipoPeloId(tipo).pronta(semente), gosto),
+  vazia: (estado, semente, gosto) => trocaTudo(tipoDoEstado(estado).vazia(estado.largura, estado.altura, semente), gosto),
 }
 
 function contarPatios(estado, id) {
@@ -55,7 +55,7 @@ export function contaNaHora() {
   let obra = null
   return {
     fazer: (estado, nome, args, pronto) => pronto(fazerGesto(estado, nome, args)),
-    comecarObra(tipo, semente, casas, ceu) { obra = obraComCeu(tipo, semente, casas, ceu) },
+    comecarObra(tipo, semente, casas, gosto) { obra = obraComOGosto(tipo, semente, casas, gosto) },
     passoDaObra(estado, pronto) {
       const { value, done } = obra.next()
       pronto(done ? { estado, fim: true, parte: 1 } : { ...value, fim: false })
@@ -64,9 +64,9 @@ export function contaNaHora() {
   }
 }
 
-/** A cidade que enche, sempre com a noite e a luz de agora. */
-function* obraComCeu(tipo, semente, casas, ceu) {
-  for (const passo of tipoPeloId(tipo).grande(semente, casas)) yield { ...passo, estado: comOCeu(passo.estado, ceu) }
+/** A cidade que enche, sempre com a noite, a neve e o fundo de agora. */
+function* obraComOGosto(tipo, semente, casas, gosto) {
+  for (const passo of tipoPeloId(tipo).grande(semente, casas)) yield { ...passo, estado: comOGosto(passo.estado, gosto) }
 }
 
 /** Quanto tempo de conta entra em cada leva de bairros da cidade grande, em milissegundos. */
@@ -151,7 +151,7 @@ export function criarCorreio({ aosPintores }) {
       const { estado, ...resto } = fazerGesto(antes, nome, args)
       return { numero: estado === antes ? de : guardar(estado), remendo: fazerRemendo(antes, estado), ...resto }
     },
-    obra({ tipo, semente, casas, ceu }) { obra = obraComCeu(tipo, semente, casas, ceu) },
+    obra({ tipo, semente, casas, gosto }) { obra = obraComOGosto(tipo, semente, casas, gosto) },
     passo({ de }) {
       let { value, done } = obra.next()
       // Nas cidades de hoje os bairros vêm em levas: um a um, encher com dez mil levava meio minuto.

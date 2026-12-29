@@ -6,10 +6,12 @@ import { createRequire } from 'node:module'
 import test from 'node:test'
 import { caixasMudadas, cenaDaJogadora, cenaDoMestre, quintaisDoEstado } from './fonte/cena.js'
 import { conferir, ehEscavada, estaAberta } from './fonte/cidade.js'
+import { lerAndar } from './fonte/altas/andares.js'
 import { fazerGesto } from './fonte/conta.js'
-import { comprimento, sorte } from './fonte/contas.js'
+import { comprimento, medirLinha, sorte } from './fonte/contas.js'
 import { criarMesa } from './fonte/mesa.js'
 import { abrirPonte } from './fonte/ponteDaConta.js'
+import { partesDaRua } from './fonte/ruas.js'
 import { tipoPeloId } from './fonte/tipos.js'
 import { ALCANCE_DOS_OLHOS, andar, lugarLivre, ondeElaNasce, semMemoria, vistaDaJogadora } from './fonte/vista.js'
 import { conferirAltas } from './sementesAltas.mjs'
@@ -108,6 +110,22 @@ test('os cinco tipos de antes saem iguais, byte a byte, e a noite que o mestre l
   mesa.encherTudo()
   assert.deepEqual(comoEsta(), ['moderna', true, 0.4], 'cidade enchendo')
   mesa.pararAObra()
+  // A neve e o que há no fundo são escolhas da cidade inteira como a noite: ficam com a cidade seguinte do mesmo tipo.
+  for (const [tipo, qual, valor] of [['montanhosa', 'neve', 0], ['subterranea', 'fundo', 'lava']]) {
+    mesa.trocarTipo(tipo)
+    mesa.mudar('cidade', 0, { [qual]: valor })
+    mesa.cidadePronta()
+    assert.equal(mesa.estado[qual], valor, `${qual}: outra cidade pronta`)
+    mesa.trocarTipo('murada')
+    assert.ok(!(qual in mesa.estado), `${qual} não existe na murada`)
+    mesa.trocarTipo(tipo)
+    assert.equal(mesa.estado[qual], valor, `${qual}: ida à murada e volta`)
+    mesa.comecarVazio()
+    assert.equal(mesa.estado[qual], valor, `${qual}: mapa vazio`)
+    mesa.encherTudo()
+    assert.equal(mesa.estado[qual], valor, `${qual}: cidade enchendo`)
+    mesa.pararAObra()
+  }
 })
 
 const SEMENTES = Array.from({ length: 200 }, (_, k) => k + 1)
@@ -173,6 +191,29 @@ test('o pacote da jogadora não muda com o que é só do mestre nem com o que el
     for (let k = 0; k < tiras.length; k += 4) for (let i = tiras[k + 1]; i < tiras[k + 2]; i += 1) {
       const c = tiras[k] * inteiro.campo.L + i
       assert.ok(inteiro.campo.nivel[c] <= meu || inteiro.campo.desce[c] < 3 * 256, `${onde}: ela enxerga por cima do penhasco`)
+    }
+    // Em cima da ponte ela está no andar das cabeceiras, e não no fundo do vão: do meio dela vê casa dos dois lados.
+    if (tipo === 'montanhosa') {
+      const altas = cidade.ruas.flatMap((r) => partesDaRua(cidade, r).pontes).filter((p) => p.andar > 1 && p.tipo === 'corda')
+      assert.ok(altas.length, `${onde}: sem ponte num andar de cima`)
+      for (const { linha } of altas) {
+        const medida = medirLinha(linha)
+        const [mx, my] = medida.em(medida.total / 2)
+        const [dx, dy] = [linha.at(-1)[0] - linha[0][0], linha.at(-1)[1] - linha[0][1]]
+        const { pacote } = vistaDaJogadora(cidade, lugarLivre(cidade, mx, my), semMemoria(), { enfeites: [] })
+        const lados = pacote.telhados.map(({ cantos: [a, , c] }) => Math.sign(((a[0] + c[0]) / 2 - mx) * dx + ((a[1] + c[1]) / 2 - my) * dy))
+        assert.ok(lados.includes(1) && lados.includes(-1), `${onde}: do meio da ponte ela vê ${lados.length} casas, e não dos dois lados`)
+      }
+    }
+    // No último degrau os olhos dela já passaram da beira: o andar de cima aparece antes de ela pisar nele.
+    for (const { linha, de } of cidade.ruas.flatMap((r) => partesDaRua(cidade, r).lances)) {
+      const { em } = medirLinha(linha)
+      let s = 0
+      while (lerAndar(inteiro.campo, ...em(s)).nivel === de) s += 0.1
+      const [x, y] = em(s + 0.3)
+      const { memoria } = vistaDaJogadora(cidade, { x, y }, semMemoria(), { enfeites: [] })
+      const deCima = [...memoria.pisado].filter((q) => lerAndar(inteiro.campo, (q % cidade.largura) + 0.5, Math.floor(q / cidade.largura) + 0.5).nivel === de).length
+      assert.ok(deCima > 60, `${onde}: do alto da escada ela vê só ${deCima} quadrados do andar de cima`)
     }
     // A cena dela se monta só com o pacote, e os números dela são todos números.
     const cena = cenaDaJogadora(ultimo, cidade.largura, cidade.altura)

@@ -6,11 +6,11 @@ import { caixaDosPontos, comprimento, sorte } from '../contas.js'
 import { TAMANHO_DO_MARCO, ehEscavada, estaAberta, tamanhoDaCasa } from '../cidade.js'
 import { partesDaRua } from '../ruas.js'
 import { ROCHA, andaresDoEstado, andaresMudados, lerAndar } from './andares.js'
-import { portaDaEscavada } from './escavadas.js'
+import { LARGURA_DA_FACHADA, portaDaEscavada, temFachada } from './escavadas.js'
 import { luzesDaCaverna } from './luzDaCaverna.js'
 
-/** A sombra de um penhasco vai longe: o que muda nele repinta até aqui. */
-const ALCANCE_DA_SOMBRA = 20
+/** A sombra de um penhasco vai longe: o que muda nele repinta até aqui. No mapa grande, visto inteiro, ela estica. */
+const [ALCANCE_DA_SOMBRA, ALCANCE_NO_MAPA_GRANDE] = [20, 48]
 const QUARTEIRAO = 12.8
 
 const fachadas = new WeakMap()
@@ -22,12 +22,13 @@ function fachadaDaCasa(estado, casa) {
   const [w] = tamanhoDaCasa(casa)
   const p = portaDaEscavada(estado, casa, tamanhoDaCasa(casa))
   const curto = (v) => Math.round(v * 100) / 100
-  const fachada = { x: curto(p.x), y: curto(p.y), nx: curto(p.nx), ny: curto(p.ny), w: curto(w * 0.86), face: curto(p.face), jeito: Math.floor(sorte(232, Math.round(p.x * 4), Math.round(p.y * 4)) * 1000) }
+  const fachada = { x: curto(p.x), y: curto(p.y), nx: curto(p.nx), ny: curto(p.ny), w: curto(w * LARGURA_DA_FACHADA), face: curto(p.face), jeito: Math.floor(sorte(232, Math.round(p.x * 4), Math.round(p.y * 4)) * 1000) }
   fachadas.set(casa, { campo, fachada })
   return fachada
 }
 
-const fachadasDoEstado = (estado) => estado.casas.filter((c) => ehEscavada(c) && !estaAberta(c)).map((c) => fachadaDaCasa(estado, c))
+/** Aberta, ela continua com a porta na parede; só a perde se o mestre cavou a rocha em volta. */
+const fachadasDoEstado = (estado) => estado.casas.filter((c) => ehEscavada(c) && (!estaAberta(c) || temFachada(estado, c, tamanhoDaCasa(c)))).map((c) => fachadaDaCasa(estado, c))
 
 const quedasFeitas = new WeakMap()
 /** Onde o rio desce de um andar: o meio da cachoeira e o rumo dela, `[rx, ry]`. */
@@ -74,7 +75,8 @@ export function caixasDoAlto(antes, depois) {
   if (!antes || !depois || antes.feitio !== depois.feitio || antes.neve !== depois.neve || antes.fundo !== depois.fundo) return null
   const caixas = antes.campo === depois.campo ? [] : andaresMudados(antes.campo, depois.campo, QUARTEIRAO)
   if (!caixas) return null
-  const crescida = caixas.map(([x0, y0, x1, y1]) => [x0 - 3, y0 - 3, x1 + ALCANCE_DA_SOMBRA, y1 + ALCANCE_DA_SOMBRA])
+  const sombra = depois.campo.passo < 1 ? ALCANCE_DA_SOMBRA : ALCANCE_NO_MAPA_GRANDE
+  const crescida = caixas.map(([x0, y0, x1, y1]) => [x0 - 3, y0 - 3, x1 + sombra, y1 + sombra])
   const juntar = (lista, folga, cantos) => new Map(lista.map((v) => [JSON.stringify(v), caixaDosPontos(cantos(v), folga(v))]))
   const pares = [
     ['lances', (l) => l.largura / 2 + 4, (l) => l.linha],

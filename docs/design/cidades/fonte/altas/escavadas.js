@@ -5,8 +5,12 @@
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaDoRetangulo, entre, mistura, pontoMaisPerto, retangulosSeTocam, sorte } from '../contas.js'
 import { tracosDaMuralha } from '../muralha.js'
 import { linhaDaRua } from '../ruas.js'
-import { ROCHA, andarNoPonto, andaresDoEstado, larguraDaFace, lerAndar, proibeCasa, quedaEntre, rumoDaParede } from './andares.js'
+import { ROCHA, andarNoPonto, andaresDoEstado, larguraDaFace, lerAndar, proibeCasa, quedaEntre, rumoDaParede, sePisa } from './andares.js'
 
+/** O degrau da porta, que sai do pé da rocha. */
+export const SOLEIRA = 0.3
+/** A frente talhada é um pouco mais estreita que a casa atrás dela. */
+export const LARGURA_DA_FACHADA = 0.86
 /** Quanto chão pode haver entre a porta e a rua. */
 export const PASSEIO_DA_PORTA = 4.2
 /** Cada tantos quadrados de parede, uma porta: menos que isso vira pombal, mais que isso some na rocha. */
@@ -31,6 +35,40 @@ export function portaDaEscavada(estado, casa, tamanho) {
     if (nivel !== ROCHA && nivel > 0 && sobe >= larguraDaFace(quedaEntre(campo, acima > ROCHA ? nivel : acima, nivel))) return { ...f, x: f.x + f.nx * t, y: f.y + f.ny * t, face: t }
   }
   return { ...f, face: 3 }
+}
+
+const faces = new WeakMap()
+/**
+ * Da frente da casa até o degrau da porta, em quadrados. A página pergunta isto a cada passo do mouse e não tem o campo dos
+ * andares: aqui a face se mede pela conta direta dos traços.
+ */
+function ateOPeDaPorta({ relevo }, casa, { x, y, nx, ny }) {
+  const guardada = faces.get(casa)
+  if (guardada && guardada.formas === relevo.formas) return guardada.sai
+  let t = 0
+  let andar = ROCHA
+  for (; t < 7; t += 0.25) if ((andar = andarNoPonto(relevo, x + nx * t, y + ny * t)) !== ROCHA) break
+  // Já fora da rocha na frente: o mestre cavou em volta da casa aberta, e parede para uma fachada não há.
+  const sai = t ? SOLEIRA + (sePisa(andar) ? t + larguraDaFace(relevo.alturas[ROCHA] - relevo.alturas[andar]) : 3) : 0
+  faces.set(casa, { formas: relevo.formas, sai })
+  return sai
+}
+
+export const temFachada = (estado, casa, tamanho) => ateOPeDaPorta(estado, casa, frente(casa, tamanho)) > 0
+
+/** A frente talhada na parede: da casa escavada fechada, é só o que se vê. */
+export function cantosDaFachada(estado, casa, tamanho) {
+  const f = frente(casa, tamanho)
+  const pe = ateOPeDaPorta(estado, casa, f)
+  // Na parede de viés a face é um pouco mais comprida que a conta: a folga deixa o pé da porta dentro.
+  const sai = pe && pe + SOLEIRA
+  return cantosDoRetangulo(f.x + (f.nx * sai) / 2, f.y + (f.ny * sai) / 2, casa[3], tamanho[0] * LARGURA_DA_FACHADA, sai)
+}
+/** A casa inteira com a frente dela: do fundo, dentro da rocha, até o degrau da porta. */
+export function cantosComAFachada(estado, casa, tamanho, folga = 0) {
+  const f = frente(casa, tamanho)
+  const sai = ateOPeDaPorta(estado, casa, f)
+  return cantosDoRetangulo(casa[1] + (f.nx * sai) / 2, casa[2] + (f.ny * sai) / 2, casa[3], tamanho[0], tamanho[1] + sai, folga)
 }
 
 /**

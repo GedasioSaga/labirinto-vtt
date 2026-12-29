@@ -21,7 +21,7 @@ export function abrirPonte({ codigo, portasDosPintores, aoPintorDaPagina }) {
       return estado
     },
     fazer: (estado, nome, args, pronto) => pedir('fazer', { de: numeros.get(estado), nome, args }, (r) => pronto(r.erro ? { estado, saiu: [], nasceu: [], avisos: [QUEBROU] } : { ...r, estado: remendar(estado, r) })),
-    comecarObra: (tipo, semente, casas, ceu) => pedir('obra', { tipo, semente, casas, ceu }),
+    comecarObra: (tipo, semente, casas, gosto) => pedir('obra', { tipo, semente, casas, gosto }),
     passoDaObra: (estado, pronto) => pedir('passo', { de: numeros.get(estado) }, (r) => pronto(r.erro ? { estado, parte: 1, fim: true, avisos: [QUEBROU] } : { ...r, estado: remendar(estado, r) })),
     guardar: (estados) => pedir('vivos', { numeros: estados.map((e) => numeros.get(e)) }),
     mostrar: (estado, dados, pronto) => pedir('mostrar', { de: numeros.get(estado), ...dados }, pronto),

@@ -23,7 +23,7 @@ import { casasDasPontes, linhaDaRua, partesDaRua } from './ruas.js'
 import { MEDIDAS_DE_HOJE } from './hoje/lotes.js'
 import { andarDoContorno, andaresDoEstado, proibeCasa } from './altas/andares.js'
 import { faltasDoAlto } from './altas/conferirAlto.js'
-import { PASSEIO_DA_PORTA, lugaresNaRocha, portaDaEscavada } from './altas/escavadas.js'
+import { PASSEIO_DA_PORTA, cantosComAFachada, cantosDaFachada, lugaresNaRocha, portaDaEscavada } from './altas/escavadas.js'
 
 export { linhaDaRua, partesDaMuralha, tracosDaMuralha }
 
@@ -123,8 +123,27 @@ export function telhadoDaCasa(estado, casa) {
   return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor }
 }
 
+const naRocha = (estado, casa) => Boolean(estado.relevo) && ehEscavada(casa)
+/** O contorno que o mestre vê: o da casa escavada vai até a porta, que fica no pé da rocha. */
+export const contornoDaCasa = (estado, casa, folga = 0) => (naRocha(estado, casa) ? cantosComAFachada(estado, casa, tamanhoDaCasa(casa), folga) : cantosDaCasa(casa, folga))
+
 export function casaNoPonto(estado, x, y) {
-  return estado.casas.find((c) => Math.abs(c[X] - x) < 8 && Math.abs(c[Y] - y) < 8 && dentroDoContorno(cantosDaCasa(c), x, y)) || null
+  const aLonge = (c, longe) => Math.abs(c[X] - x) >= longe || Math.abs(c[Y] - y) >= longe
+  const noCorpo = () => estado.casas.find((c) => !aLonge(c, 8) && dentroDoContorno(cantosDaCasa(c), x, y)) || null
+  if (!estado.relevo) return noCorpo()
+  // No canto da parede a fachada de uma casa fica por cima do corpo da vizinha: vale a que se vê. Duas fachadas também se
+  // cruzam no canto apertado: ali vale a de meio mais perto, que é a dona da porta.
+  let melhor = { casa: null, d: Infinity }
+  for (const casa of estado.casas) {
+    if (aLonge(casa, 13)) continue
+    const aVista = [...(naRocha(estado, casa) ? [cantosDaFachada(estado, casa, tamanhoDaCasa(casa))] : []), ...(naRocha(estado, casa) && !estaAberta(casa) ? [] : [cantosDaCasa(casa)])]
+    for (const P of aVista) {
+      if (!dentroDoContorno(P, x, y)) continue
+      const d = comprimento((P[0][0] + P[2][0]) / 2 - x, (P[0][1] + P[2][1]) / 2 - y)
+      if (d < melhor.d) melhor = { casa, d }
+    }
+  }
+  return melhor.casa || noCorpo()
 }
 
 /** Todo telhado que ocupa lugar no mapa: as casas da cidade e as de cima das pontes. */

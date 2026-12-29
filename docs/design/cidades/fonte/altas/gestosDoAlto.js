@@ -7,12 +7,13 @@ import { caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho
 import {
   apagar, avisoDasPresas, cantosDaCasa, casaNoChao, ehEscavada, encherVazios, encherZona, estaAberta, lugarDaCasa, meioDaFrente, mudarRua, porBairro, porMuralha, porRua, semMudar, sortearDeNovo, zonaDoGesto,
 } from '../cidade.js'
+import { pedacoDaLinha } from '../agua.js'
 import { comEspacoNaRua } from '../gestosDaAgua.js'
 import { linhaDaRua, partesDaRua } from '../ruas.js'
 import { ABISMO, ANDAR_MAIS_ALTO, ROCHA, andarDoContorno, andarNoPonto, andaresDoEstado, lerAndar, naFace, proibeCasa, sePisa } from './andares.js'
 import { casasSemCaminho, redeDasRuas } from './conferirAlto.js'
 import { PASSEIO_DA_PORTA, inteiraNaRocha } from './escavadas.js'
-import { dizerDoAlto } from './passagens.js'
+import { dizerDoAlto, recusaDoAlto } from './passagens.js'
 
 /** O traço que puxa a beira começa até esta distância dela. */
 const PERTO_DA_BEIRA = 5
@@ -24,8 +25,14 @@ const BECO_NOVO = { largura: 2, chao: 'terra-batida' }
 const RUA_DO_TUNEL = { largura: 2.6, chao: 'paralelepipedo' }
 /** O túnel nunca é mais fino que a rua dele com a face das duas paredes. */
 const TUNEL_MAIS_FINO = 9
-const MARCOS_SEM_PENHASCO = ['menagem', 'sineira', 'vigia', 'fornalha']
-const NOMES_DOS_MARCOS = { menagem: 'A torre do castelo', sineira: 'A torre do sino', vigia: 'Uma torre de vigia', fornalha: 'Uma fornalha', mina: 'A mina' }
+const MARCOS_SEM_PENHASCO = ['menagem', 'sineira', 'vigia', 'fornalha', 'claraboia']
+const NOMES_DOS_MARCOS = { menagem: 'A torre do castelo', sineira: 'A torre do sino', vigia: 'Uma torre de vigia', fornalha: 'Uma fornalha', mina: 'A mina', claraboia: 'O poço de luz' }
+/** Muro com menos chão que isto embaixo não fecha nada: é menos que um portão estreito. */
+const MENOR_MURO = 3
+/** Quanto a ponta do muro cortado entra na parede. */
+const PE_NA_ROCHA = 1
+/** Ponta cortada mais curta que isto cabe embaixo da torre da quina: duas torres, ali, nasceriam uma em cima da outra. */
+const TOCO = PE_NA_ROCHA + 2.2
 
 export const O_QUE_O_TERRACO_FAZ = [['puxar', 'Puxar a beira'], ['subir', 'Subir'], ['descer', 'Descer'], ['novo', 'Andar novo']]
 export const O_QUE_O_CAVAR_FAZ = [['alargar', 'Alargar'], ['tunel', 'Túnel'], ['tapar', 'Tapar']]
@@ -58,7 +65,8 @@ export const GESTOS_DO_ALTO = {
     const r = porRua(estado, traco.map(noMapa), jeito)
     if (r.estado === estado) return r
     const rua = r.estado.ruas.find((v) => v.id === r.id)
-    return { ...r, nota: dizerDoAlto(r.estado, rua, linhaDaRua(rua)) }
+    const recusa = recusaDoAlto(r.estado, rua, linhaDaRua(rua))
+    return recusa ? semMudar(estado, recusa) : { ...r, nota: dizerDoAlto(r.estado, rua, linhaDaRua(rua)) }
   }),
   mudar(estado, tipo, id, muda) {
     if (tipo === 'cidade') return mudarOAlto(estado, muda)
@@ -88,11 +96,15 @@ export function porTerreno(estado, traco, { faz, tamanho = 12 } = {}) {
   return comOAvisoDasIlhadas(estado, { estado: comRua.estado, saiu: [...r.saiu, ...comRua.saiu], nasceu: [...r.nasceu, ...comRua.nasceu], avisos: [...r.avisos, ...comRua.avisos], nota: 'Túnel aberto, com uma rua no meio.' })
 }
 
-/** O gesto pode cortar um caminho do mestre, mas não calado. */
+/**
+ * O gesto pode cortar um caminho do mestre, mas não calado. Conta a casa sem caminho agora cujo lugar tinha um antes: na
+ * cidade que ainda não tem saída, ou no canto que o mestre nunca ligou, nada foi cortado.
+ */
 function comOAvisoDasIlhadas(antes, r) {
-  const ilhadas = casasSemCaminho(r.estado).length
-  if (ilhadas <= casasSemCaminho(antes).length) return r
-  return { ...r, avisos: [...r.avisos, `${ilhadas === 1 ? '1 casa ficou' : `${ilhadas} casas ficaram`} sem caminho até o portão: puxe uma rua para ligar os dois lados.`] }
+  const semCaminho = casasSemCaminho(r.estado)
+  const ilhadas = semCaminho.length - casasSemCaminho(antes, semCaminho).length
+  if (!ilhadas) return r
+  return { ...r, avisos: [...r.avisos, `${ilhadas === 1 ? '1 casa ficou' : `${ilhadas} casas ficaram`} sem caminho até ${r.estado.muralhas.length ? 'o portão' : 'a saída do mapa'}: puxe uma rua para ligar os dois lados.`] }
 }
 
 /** A rua do túnel começa na rua que já existe mais perto da boca dele, se dá para ir reto até lá. */
@@ -193,7 +205,7 @@ function comOChao(estado, formas, { andar }) {
   let base = comRelevo
   const marcos = (estado.marcos || []).filter((m) => !marcoFica(antes, m) || marcoFica(campo, m) || !avisos.push(`${NOMES_DOS_MARCOS[m.tipo]} perdeu o chão e saiu.`))
   if (marcos.length < (estado.marcos || []).length) base = { ...base, marcos }
-  base = semPracasPartidas(base, campo, avisos)
+  base = semMurosEnterrados(semPracasPartidas(base, campo, avisos), antes, campo, avisos)
 
   const { trechos } = redeDasRuas(base)
   const VIZINHO = 24
@@ -234,7 +246,8 @@ function comOChao(estado, formas, { andar }) {
   }
   base = encher(base, traco.length > 1 ? traco : [traco[0], traco[0]], raio + 5)
   const saiuDeVez = new Set(fora)
-  return { estado: base, saiu: fora, nasceu: nasceu.filter((n) => !saiuDeVez.has(n)), avisos }
+  const semBairro = !fora.length && !nasceu.length && sePisa(andar) && !mudou.some(([x, y]) => base.bairros.some((b) => dentroDoContorno(b.contorno, x, y)))
+  return { estado: base, saiu: fora, nasceu: nasceu.filter((n) => !saiuDeVez.has(n)), avisos, ...(semBairro ? { nota: 'O chão mudou, mas nenhum bairro chega até aqui. Contorne um para nascerem casas.' } : null) }
 }
 
 /** Os pontos da malha que trocaram de andar, de dois em dois quadrados. */
@@ -262,9 +275,47 @@ function semPracasPartidas(estado, campo, avisos) {
     return !sePisa(andar) || p.some(([x, y]) => proibeCasa(campo, x, y, andar))
   })
   if (!partidas.length) return estado
-  avisos.push('A praça ficou em dois andares e saiu.')
+  avisos.push('A praça perdeu o chão plano e saiu.')
   const quais = new Set(partidas.map((v) => v.id))
   return { ...estado, pracas: estado.pracas.filter((v) => !quais.has(v.id)), ruas: estado.ruas.filter((r) => !quais.has(r.praca)) }
+}
+
+/** O muro perde o pedaço que a rocha ou o vão tomou, com o portão que estava nele; o que ainda tem chão fica. */
+function semMurosEnterrados(estado, antes, campo, avisos) {
+  let { proximo } = estado
+  const muralhas = estado.muralhas.flatMap((m) => {
+    const linha = m.fechada ? [...m.p, m.p[0]] : m.p
+    const { total, em } = medirLinha(linha)
+    const passos = Math.ceil(total * 2)
+    const passo = total / passos
+    const pisa = (c, k) => sePisa(lerAndar(c, ...em(Math.min(total - 1e-6, k * passo))).nivel)
+    const chao = Array.from({ length: passos + 1 }, (_, k) => pisa(campo, k))
+    const ficam = chao.map((tem, k) => tem || !pisa(antes, k))
+    if (ficam.every(Boolean)) return [m]
+    let pedacos = []
+    ficam.forEach((fica, k) => {
+      if (fica && (!k || !ficam[k - 1])) pedacos.push([k, k])
+      else if (fica) pedacos[pedacos.length - 1][1] = k
+    })
+    // Na volta fechada, o começo e o fim do traço são o mesmo pedaço.
+    const daVolta = m.fechada && pedacos.length > 1 && ficam[0] && ficam[passos] ? pedacos.pop() : null
+    pedacos = pedacos.map(([a, b], i) => (!i && daVolta ? [daVolta, [a, b]] : [[a, b]]))
+      .filter((partes) => partes.reduce((s, [a, b]) => s + chao.slice(a, b + 1).filter(Boolean).length, 0) * passo >= MENOR_MURO)
+    avisos.push(pedacos.length ? 'A muralha perdeu o pedaço que ficou sem chão.' : 'Uma muralha ficou sem chão e saiu.')
+    return pedacos.map((partes, i) => {
+      const p = partes.flatMap(([a, b], k) => pedacoDaLinha(linha, Math.max(0, a * passo - (k ? 0 : PE_NA_ROCHA)), Math.min(total, b * passo + (k < partes.length - 1 ? 0 : PE_NA_ROCHA))).slice(k ? 1 : 0))
+      return { ...m, id: i ? proximo++ : m.id, p: semTocos(enxugar(p, 0.3), partes[0][0] > 0, partes[partes.length - 1][1] < passos).map((v) => v.map(curto)), fechada: false }
+    })
+  })
+  return muralhas.some((m, i) => m !== estado.muralhas[i]) || muralhas.length < estado.muralhas.length ? { ...estado, proximo, muralhas } : estado
+}
+
+/** `noComeco` e `noFim` dizem que pontas foram cortadas. */
+function semTocos(p, noComeco, noFim) {
+  const curta = (a, b) => comprimento(a[0] - b[0], a[1] - b[1]) < TOCO
+  const de = noComeco && p.length > 2 && curta(p[0], p[1]) ? 1 : 0
+  const ate = noFim && p.length - de > 2 && curta(p[p.length - 1], p[p.length - 2]) ? p.length - 1 : p.length
+  return p.slice(de, ate)
 }
 
 function temRuaNaPorta(estado, trechos, casa) {

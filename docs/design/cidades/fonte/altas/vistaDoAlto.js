@@ -8,11 +8,12 @@
  * altura dele, que o tom do chão já mostra.
  */
 import { comprimento, curto, enxugar, medirLinha, varrerLinha } from '../contas.js'
-import { espalhar } from '../agua.js'
+import { espalhar, pedacoDaLinha } from '../agua.js'
 import { ABERTA, TAMANHO_DO_MARCO, estaAberta, lugarDaCasa } from '../cidade.js'
 import { MAR, NADA, PAREDE } from '../hoje/vistaDeHoje.js'
 import { ABISMO, ANDAR_MAIS_ALTO, ESCALA, LADO_DA_MALHA_FINA, LONGE, NENHUM, ROCHA, andaresDoEstado, espalharBeira, facesDasAlturas, larguraDaFace, lerAndar, liquidoEm, quedaEntre } from './andares.js'
 import { relevoDaCena } from './cenaDoAlto.js'
+import { SOLEIRA } from './escavadas.js'
 
 /** Quanto do andar de cima se vê de baixo, em quadrados. */
 const BEIRA_DE_CIMA = 1
@@ -47,10 +48,21 @@ export function marcarOPasso(estado, M, partes) {
   for (const { linha, largura } of partes.flatMap((p) => [...p.lances, ...p.pontes])) varrerLinha(M, linha, largura / 2 + 0.2, (q) => { M.m[q] = NADA })
 }
 
-/** O que os olhos perguntam a cada passo do raio: o campo e em que andar está cada casa. */
-export function altoDosOlhos(estado, casas) {
+/** A quantos quadrados do pé ficam os olhos dela: no fim da subida eles passam da beira antes da ficha. */
+const ALTURA_DOS_OLHOS = 1.6
+/**
+ * O que os olhos perguntam a cada passo do raio: o campo, em que andar está cada casa e, para quem está numa ponte ou no
+ * alto de uma escada, de que andar ela olha.
+ */
+export function altoDosOlhos(estado, casas, M, partes) {
   const campo = andaresDoEstado(estado)
-  return { campo, andarDaCasa: casas.map((c) => lerAndar(campo, lugarDaCasa(c).x, lugarDaCasa(c).y).nivel), enfeites: null, cena: null }
+  const andarDoOlhar = new Map()
+  const olharDe = (linha, largura, andar) => varrerLinha(M, linha, largura / 2 + 0.2, (q) => { andarDoOlhar.set(q, Math.max(andar, andarDoOlhar.get(q) || 0)) })
+  for (const { pontes, lances } of partes) {
+    for (const { linha, largura, andar } of pontes) olharDe(linha, largura, andar)
+    for (const { linha, largura, de, queda } of lances) olharDe(pedacoDaLinha(linha, 0, medirLinha(linha).total * Math.min(1, ALTURA_DOS_OLHOS / queda)), largura, de)
+  }
+  return { campo, andarDaCasa: casas.map((c) => lerAndar(campo, lugarDaCasa(c).x, lugarDaCasa(c).y).nivel), andarDoOlhar, enfeites: null, cena: null }
 }
 
 /** O que há de alto na cidade para ela ver, como se nenhuma casa estivesse aberta: casa aberta é segredo do mestre. */
@@ -72,10 +84,12 @@ function emPedacos({ tipo, linha, largura }, ponte) {
 }
 
 /** Até onde vai um raio; o que ele toca entra em `casas`. Casa e muro de um andar mais baixo não o seguram. */
-export function ateOndeNoAlto({ M, alto: { campo, andarDaCasa } }, ficha, dx, dy, alcance, casas) {
+export function ateOndeNoAlto({ M, alto: { campo, andarDaCasa, andarDoOlhar } }, ficha, dx, dy, alcance, casas) {
   const { nivel, passo, L, A } = campo
   const andarEm = (x, y) => nivel[Math.min(A - 1, Math.max(0, Math.floor(y / passo))) * L + Math.min(L - 1, Math.max(0, Math.floor(x / passo)))]
-  const daqui = Math.max(1, Math.min(ANDAR_MAIS_ALTO, andarEm(ficha.x, ficha.y)))
+  // Em cima da ponte ela olha do andar das cabeceiras: o chão debaixo dela é o fundo do vão.
+  const doOlhar = andarDoOlhar.get(Math.floor(ficha.y * 2) * M.L + Math.floor(ficha.x * 2)) || 0
+  const daqui = Math.max(1, doOlhar, Math.min(ANDAR_MAIS_ALTO, andarEm(ficha.x, ficha.y)))
   let t = 0
   let dentro = 0
   while (t < alcance) {
@@ -298,5 +312,5 @@ function completar(nivel, L, A) {
 export const portaNaRocha = (relevo, x, y) => Boolean(relevo) && relevo.fachadas.some((f) => {
   const [dx, dy] = [x - f.x, y - f.y]
   const sai = -(dx * f.nx + dy * f.ny)
-  return Math.abs(dy * f.nx - dx * f.ny) < f.w / 2 && sai > -0.3 && sai < f.face + 0.5 && comprimento(dx, dy) < f.w + f.face
+  return Math.abs(dy * f.nx - dx * f.ny) < f.w / 2 && sai > -SOLEIRA && sai < f.face + 0.5
 })

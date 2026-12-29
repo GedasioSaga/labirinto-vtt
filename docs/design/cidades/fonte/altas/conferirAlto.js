@@ -63,13 +63,13 @@ export function faltasDoAlto(estado) {
 
 /**
  * As casas de onde não se chega a portão nenhum, andando só por rua, ladeira, escadaria e ponte. Cidade sem portão:
- * vale a rua que sai do mapa.
+ * vale a rua que sai do mapa. `casas` pode ser de outro estado: aí se pergunta pelo lugar delas neste.
  */
-export function casasSemCaminho(estado) {
+export function casasSemCaminho(estado, casas = estado.casas) {
   const rede = redeDasRuas(estado)
   const { trechos, chefes } = rede
   const saidas = saidasDaRede(estado, rede)
-  return estado.casas.filter((casa) => {
+  return casas.filter((casa) => {
     const [x, y] = meioDaFrente(estado, casa)
     const limite = ehEscavada(casa) ? PASSEIO_DA_PORTA : 1.2
     const perto = trechos.indice.perto([x - 5, y - 5, x + 5, y + 5]).filter((t) => distanciaAoTrecho(x, y, ...t.a, ...t.b) - t.r <= limite)

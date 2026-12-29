@@ -7,7 +7,7 @@
  */
 import { amostrar, comprimento, enxugar } from '../contas.js'
 import { pedacoDaLinha } from '../agua.js'
-import { andaresDoEstado, larguraDaFace, lerAndar, liquidoEm, quedaEntre, sePisa } from './andares.js'
+import { NENHUM, andaresDoEstado, larguraDaFace, lerAndar, liquidoEm, quedaEntre, sePisa } from './andares.js'
 
 /** Até aqui, ponte de pedra (se a rua é larga); até ali, de corda; mais que isso, a rua para. */
 export const PONTE_DE_PEDRA = 26
@@ -23,6 +23,10 @@ const TOPO_DA_ESCADA = 0.5
 /** Chão que precisa sobrar depois da passagem. */
 const SOBRA = 0.6
 const FUNDO_DA_MARGEM = 0.05
+/** Ponta de rua que some menos que isto na parede é só o tremor da mão: ninguém deu por falta dela. */
+const PONTA_PERDIDA = 1
+/** De viés a face da parede é mais comprida: até aqui se procura o pé dela. */
+const FACE_DE_VIES = 9
 /** A esta distância da beira o chão já é firme, qualquer que seja o tremor dela. */
 const FIRME = 0.45
 
@@ -78,21 +82,34 @@ function repartir(campo, rua, linha) {
   /** Trechos que se pisam, com o quanto cada ponta já foi comido por uma passagem. */
   const pisos = trechos.filter((t) => t.andar > 0).map((t) => ({ ...t, de: t.s0, ate: t.s1 }))
   const parou = (motivo, comprida = 0) => paradas.push({ motivo, comprida })
+  /** A ponta `t` da rua não tem chão: diz a parada e se foi numa parede. */
+  const naParede = (t) => {
+    if (!t || t.andar > 0 || t.s1 - t.s0 <= PONTA_PERDIDA) return false
+    parou(t.andar < 0 ? 'rocha' : 'semMargem')
+    return t.andar < 0
+  }
+  if (naParede(trechos[0]) && pisos.length) comecarNoPe(pisos[0])
   for (let k = 1; k < pisos.length; k += 1) {
     const [a, b] = [pisos[k - 1], pisos[k]]
     const entreEles = trechos.filter((t) => t.andar <= 0 && t.s0 >= a.s1 - 1e-6 && t.s1 <= b.s0 + 1e-6)
     if (!entreEles.length) {
       const lance = porLance(a, b)
-      if (typeof lance === 'string') parou(lance)
-      else {
+      if (typeof lance === 'string') {
+        parou(lance)
+        if (a.andar < b.andar) acabarNoPe(a)
+        else comecarNoPe(b)
+      } else {
         lances.push(lance)
         ligacoes.push([k - 1, k])
       }
       continue
     }
     const comprida = b.s0 - a.s1
-    if (entreEles.some((t) => t.andar < 0)) parou('rocha')
-    else if (a.andar !== b.andar) parou('desnivel')
+    if (entreEles.some((t) => t.andar < 0)) {
+      parou('rocha')
+      acabarNoPe(a)
+      comecarNoPe(b)
+    } else if (a.andar !== b.andar) parou('desnivel')
     else if (comprida > PONTE_DE_CORDA) parou('largo', comprida)
     else {
       const pedida = rua.travessia && rua.travessia !== 'auto' ? rua.travessia : null
@@ -109,6 +126,7 @@ function repartir(campo, rua, linha) {
       b.de = Math.min(b.s1, b.s0 + dali - 0.5)
     }
   }
+  if (pisos.length && naParede(trechos[trechos.length - 1])) acabarNoPe(pisos[pisos.length - 1])
   const quais = new Map()
   pisos.forEach((t, k) => {
     // Rua que só encosta num andar não é rua dele.
@@ -117,6 +135,29 @@ function repartir(campo, rua, linha) {
     chao.push({ linha: pedaco(t.de, t.ate), andar: t.andar })
   })
   return { chao: chao.map((c) => c.linha), andares: chao.map((c) => c.andar), obras: [], travessias: [], lances, pontes, paradas, ligacoes: ligacoes.filter((l) => l.every((k) => quais.has(k))).map((l) => l.map((k) => quais.get(k))) }
+
+  /** Rua que para numa parede para no pé dela: o calçamento não sobe pela face. */
+  function comecarNoPe(t) {
+    t.de = Math.max(t.de, peDaParede(t.s0, 1))
+    seSobrar(t)
+  }
+  function acabarNoPe(t) {
+    t.ate = Math.min(t.ate, peDaParede(t.s1, -1))
+    seSobrar(t)
+  }
+  /** Rua que já nasceu em cima da face não tem pé nenhum: o toco que sobra não é rua. */
+  function seSobrar(t) { if (t.ate - t.de < SOBRA) t.ate = t.de }
+  function peDaParede(beira, sentido) {
+    const folgas = []
+    for (let anda = 0; anda < FACE_DE_VIES; anda += 0.2) {
+      const v = lerAndar(campo, ...pontoEm(beira + sentido * anda))
+      if (sePisa(v.nivel) && (v.acima === NENHUM || v.sobe >= larguraDaFace(quedaEntre(campo, v.acima, v.nivel)))) return beira + sentido * anda
+      folgas.push(sePisa(v.nivel) ? v.sobe : 0)
+    }
+    // No túnel apertado nada é pé: ela para onde a parede do fundo já não está mais perto que as dos lados.
+    const quase = Math.max(...folgas) * 0.85
+    return beira + sentido * 0.2 * folgas.findIndex((v) => v >= quase)
+  }
 
   /** Quanto a ponte entra no chão deste lado: de viés, ou com o rio colado na beira, ela avança até pisar firme. */
   function cabeceira(beira, sentido, andar) {
@@ -181,14 +222,26 @@ const MOTIVOS = {
   semChao: 'A rua parou na beira: falta chão plano para a rampa descer. Puxe a rua mais de frente para o penhasco ou alargue o terraço.',
   desnivel: 'A rua parou na beira: a ponte precisa dos dois lados no mesmo andar.',
   margem: 'A rua parou na beira: a ponte precisa de chão firme dos dois lados. Puxe a rua mais de frente para o vão.',
-  rocha: 'A rua parou na rocha: cave um caminho antes.',
+  semMargem: 'A rua parou na beira: para virar ponte, ela precisa chegar ao chão do outro lado.',
 }
+const MOTIVO_DA_ROCHA = {
+  montanha: 'A rua parou na serra. Para ela passar, desça o chão com o Terraço.',
+  caverna: 'A rua parou na rocha. Para ela passar, cave um caminho.',
+}
+const SEM_CHAO_NENHUM = {
+  montanha: 'Aqui não há chão para uma rua. Comece num andar da encosta.',
+  caverna: 'Aqui não há chão para uma rua. Comece no chão da caverna ou cave um caminho antes.',
+}
+
+/** Por que a rua não chega a existir: nenhum pedaço dela tem onde pisar. `null` se ela existe. */
+export const recusaDoAlto = (estado, rua, linha) => (partesNoAlto(estado, rua, linha).chao.length ? null : SEM_CHAO_NENHUM[estado.relevo.feitio])
 
 /** A frase que conta o que a rua virou no alto, ou `null`. */
 export function dizerDoAlto(estado, rua, linha) {
   const { lances, pontes, paradas } = partesNoAlto(estado, rua, linha)
   const parada = paradas[0]
-  if (parada) return parada.motivo === 'largo' ? `O vão tem ${Math.round(parada.comprida)} quadrados e a ponte de corda chega a ${PONTE_DE_CORDA}: a rua parou nas duas beiras.` : MOTIVOS[parada.motivo]
+  if (parada && parada.motivo === 'largo') return `O vão tem ${Math.round(parada.comprida)} quadrados e a ponte de corda chega a ${PONTE_DE_CORDA}: a rua parou nas duas beiras.`
+  if (parada) return parada.motivo === 'rocha' ? MOTIVO_DA_ROCHA[estado.relevo.feitio] : MOTIVOS[parada.motivo]
   const fez = []
   for (const [tipo, um, muitos] of [['ladeira', 'uma ladeira', 'ladeiras'], ['escadaria', 'uma escadaria', 'escadarias']]) {
     const n = lances.filter((l) => l.tipo === tipo).length

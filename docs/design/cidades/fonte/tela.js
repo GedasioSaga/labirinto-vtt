@@ -7,7 +7,7 @@ import { CORES_DA_AGUA, campoPronto, lembrarCampo } from './agua.js'
 import { TINTA_DA_CAVERNA } from './altas/luzDaCaverna.js'
 import { TEM_PINCEL } from './altas/painelDoAlto.js'
 import { criarBarcos, criarTelinhas } from './barcos.js'
-import { TAMANHO_DO_MARCO, cantosDaCasa, casasNoCaminho, estaAberta, linhaDaRua, lugarDaCasa, noPonto, tracosDaMuralha } from './cidade.js'
+import { TAMANHO_DO_MARCO, casasNoCaminho, contornoDaCasa, estaAberta, linhaDaRua, lugarDaCasa, noPonto, tracosDaMuralha } from './cidade.js'
 import { PX } from './cena.js'
 import { criarCarrosNaTela } from './hoje/carrosNaTela.js'
 import { lotesNoCaminho, lotesNoContorno, noPontoDeHoje } from './hoje/gestosDeHoje.js'
@@ -556,7 +556,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       const v = lista.find((c) => (coisa.tipo === 'casa' ? lugarDaCasa(c).n : c.id) === coisa.id)
       if (!v) return
       if (coisa.tipo === 'casa') {
-        caminho(cantosDaCasa(v, 0.12), true)
+        caminho(contornoDaCasa(mesa.estado, v, 0.12), true)
         riscar(cor, grossura)
       } else if (coisa.tipo === 'bairro') {
         caminho(v.contorno, true)
@@ -597,7 +597,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     // As casas do caminho desbotam: é o que ele vai perder se soltar agora.
     ctx.fillStyle = 'rgba(236, 228, 206, 0.62)'
     for (const c of saem) {
-      caminho(cantosDaCasa(c), true)
+      caminho(contornoDaCasa(mesa.estado, c), true)
       ctx.fill()
     }
     const contorna = pedeContorno()

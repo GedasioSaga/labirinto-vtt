@@ -7,7 +7,7 @@ import { DIRECAO_DA_SOMBRA } from '@programa/lib/sombra'
 import { Blocos, caixaDosPontos, comprimento, entre, medirLinha, mistura, ruido, sorte } from '../contas.js'
 import { LADO_DO_AZULEJO as S } from '../cena.js'
 import { cadaPixel, suave } from '../pincel.js'
-import { aqui, larguraDaFace, lerAndar } from './andares.js'
+import { SERRA, aqui, larguraDaFace, lerAndar } from './andares.js'
 import { criarPintorDaCaverna } from './pintorDaCaverna.js'
 import { criarPintorDaMontanha, deLonge } from './pintorDaMontanha.js'
 
@@ -20,6 +20,12 @@ const SOMBRA_MAIS_LONGA = 17
 /** Lá embaixo a luz vem de toda parte: a sombra da parede é curta. */
 const SOMBRA_NA_CAVERNA = 4.6
 const FORCA = 0.5
+/**
+ * Na cidade cheia vista inteira o penhasco tem dois pixels e some. Ali a sombra estica e a beira de cima clareia para
+ * dentro do andar, até o degrau se ler de novo. O mapa comum nunca é visto de tão longe.
+ */
+const deMuitoLonge = (passo) => suave(0.4, 1.1, passo)
+const [ESTICA, BEIRA_CLARA, FUNDO_DA_BEIRA] = [3.4, 0.27, 38]
 /** O telhado já está alto: a sombra do penhasco chega nele mais curta. */
 const ALTURA_DO_TELHADO = 1.6
 const NENHUM = 255
@@ -339,8 +345,12 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
    */
   function sombrear(T) {
     const naCaverna = campo.feitio === 'caverna'
-    const longe = naCaverna ? SOMBRA_NA_CAVERNA : SOMBRA_MAIS_LONGA
-    const forca = FORCA * (naCaverna ? 1 : 1 - 0.3 * deLonge(T.passo))
+    const estica = naCaverna ? 0 : deMuitoLonge(T.passo)
+    const deitada = DEITADA * (1 + ESTICA * estica)
+    const longe = naCaverna ? SOMBRA_NA_CAVERNA : SOMBRA_MAIS_LONGA * (1 + ESTICA * estica)
+    const macia = 0.9 + 2.6 * estica
+    const forca = FORCA * (naCaverna ? 1 : 1 - 0.3 * deLonge(T.passo) + 0.4 * estica)
+    const telhado = ALTURA_DO_TELHADO * (1 - estica)
     const passo = Math.max(0.5, T.passo * 4)
     const n = Math.ceil((S * T.passo) / passo) + 3
     const [chao, alto] = [new Float32Array(n * n), new Float32Array(n * n)]
@@ -352,15 +362,16 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
         const minha = alturaEm(x, y)
         let [a, b] = [0, 0]
         for (let t = anda; t < longe; t += anda) {
-          const sobra = alturaEm(x - SX * t, y - SY * t) - minha - t / DEITADA
+          const sobra = alturaEm(x - SX * t, y - SY * t) - minha - t / deitada
           if (sobra > a) a = sobra
-          if (sobra - ALTURA_DO_TELHADO > b) b = sobra - ALTURA_DO_TELHADO
+          if (sobra - telhado > b) b = sobra - telhado
         }
-        chao[q] = suave(0, 0.9, a)
-        alto[q] = suave(0, 0.9, b)
+        chao[q] = suave(0, macia, a)
+        alto[q] = suave(0, macia, b)
         if (a > 0) algum = true
       }
     }
+    if (estica) clarearAsBeiras(estica)
     if (!algum) return
     for (let j = 0, q = 0; j < S; j += 1) {
       const v = ((j + 0.5) * T.passo) / passo + 0.5
@@ -375,6 +386,14 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
         const f = mistura(mistura(lista[o], lista[o + 1], fu), mistura(lista[o + n], lista[o + n + 1], fu), fv) * forca
         if (f > 0.004) escurecer(q * 3, f)
       }
+    }
+  }
+
+  /** De cada andar, a faixa junto da beira de onde se cai: chão e telhado ficam mais claros quanto mais perto dela. */
+  function clarearAsBeiras(quanto) {
+    for (let j = 0, q = 0; j < S; j += 1) for (let i = 0; i < S; i += 1, q += 1) {
+      const k = j * N + i
+      if (P.nivel[k] > 0 && P.nivel[k] < SERRA && P.abaixo[k] !== NENHUM) escurecer(q * 3, -BEIRA_CLARA * quanto * (1 - suave(0, FUNDO_DA_BEIRA, P.desce[k])))
     }
   }
 

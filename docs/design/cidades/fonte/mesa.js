@@ -37,8 +37,9 @@ const novoDoAlto = () => ({
   montanha: { bairro: { escolhas: { ...ESCOLHAS_PADRAO, aperto: 0.86, torto: 0.45 }, paleta: 'serra' }, rua: { ...RUA_PADRAO }, terreno: { faz: 'puxar', tamanho: 14 } },
   caverna: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'laje' }, rua: { ...RUA_PADRAO }, terreno: { faz: 'alargar', tamanho: 18 } },
 })
-/** Que céu a cidade tem: o aberto, que nasce de dia, o da caverna, que nasce escuro, ou nenhum. */
-const ceuDoTipo = ({ deHoje, id }) => (deHoje ? 'aberto' : id === 'subterranea' ? 'caverna' : null)
+/** O que cada cidade escolhe inteira. A moderna e a sci-fi dividem a mesma noite; o escuro da caverna é outro. */
+const GOSTOS = { deHoje: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'] }
+const gostoDoTipo = ({ deHoje, id }) => (deHoje ? 'deHoje' : id in GOSTOS ? id : null)
 
 export function criarMesa(estadoInicial, conta = contaNaHora()) {
   const ouvintes = new Set()
@@ -49,8 +50,8 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   let ensaio = null
   /** A cidade que está enchendo: `{ casas, parte }`. */
   let obra = null
-  /** A noite e a luz que ele deixou em cada céu: trocar de cidade não as apaga. */
-  const ceus = { aberto: null, caverna: null }
+  /** O que ele deixou escolhido em cada `GOSTOS`: trocar de cidade não apaga. */
+  const gostos = {}
   const fila = []
   let ocupada = false
 
@@ -152,16 +153,16 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     desfazer: () => voltar(passado, futuro, 'Desfeito.'),
     refazer: () => voltar(futuro, passado, 'Refeito.'),
 
-    comecarVazio: () => gesto('vazia', () => [outraSemente(), ceuPara(mesa.tipo())], { texto: mesa.estado.relevo ? mesa.estado.relevo.feitio === 'montanha' ? 'Só a encosta. Puxe uma rua ou contorne um bairro num andar.' : 'Só a caverna. Puxe uma rua ou contorne um bairro no salão.' : 'Mapa vazio. Puxe uma rua ou contorne um bairro.' }),
+    comecarVazio: () => gesto('vazia', () => [outraSemente(), gostoPara(mesa.tipo())], { texto: mesa.estado.relevo ? mesa.estado.relevo.feitio === 'montanha' ? 'Só a encosta. Puxe uma rua ou contorne um bairro num andar.' : 'Só a caverna. Puxe uma rua ou contorne um bairro no salão.' : 'Mapa vazio. Puxe uma rua ou contorne um bairro.' }),
     cidadePronta() {
       const { id } = mesa.tipo()
       montando(id)
-      gesto('pronta', () => [id, outraSemente(), ceuPara(tipoPeloId(id))], { texto: 'Outra cidade pronta. Ctrl+Z traz a de antes.' })
+      gesto('pronta', () => [id, outraSemente(), gostoPara(tipoPeloId(id))], { texto: 'Outra cidade pronta. Ctrl+Z traz a de antes.' })
     },
     trocarTipo(id) {
       if (id === mesa.tipo().id) return
       montando(id)
-      gesto('pronta', () => [id, outraSemente(), ceuPara(tipoPeloId(id))], { texto: 'Outro tipo de cidade. Ctrl+Z traz a de antes.' })
+      gesto('pronta', () => [id, outraSemente(), gostoPara(tipoPeloId(id))], { texto: 'Outro tipo de cidade. Ctrl+Z traz a de antes.' })
     },
     /** A cidade cheia num mapa do tamanho dela, alguns bairros por vez. É um passo só do desfazer. */
     encherTudo() {
@@ -171,7 +172,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
         mesa.escolhido = null
         const minha = { casas: Math.min(mesa.casasDaObra, mesa.tipo().teto), parte: 0 }
         obra = minha
-        conta.comecarObra(mesa.tipo().id, outraSemente(), minha.casas, ceuPara(mesa.tipo()))
+        conta.comecarObra(mesa.tipo().id, outraSemente(), minha.casas, gostoPara(mesa.tipo()))
         livre()
         const passo = () => obra === minha && conta.passoDaObra(mesa.estado, ({ estado, parte, fim, avisos }) => {
           // Parar é só não pedir o próximo bairro: fica o que já nasceu, e um desfazer traz a cidade de antes.
@@ -215,13 +216,13 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   }
 
   /**
-   * A noite e a luz da próxima cidade: as de agora, se o céu é o mesmo; senão, as da última vez que ele esteve nele.
-   * `null` deixa a cidade nascer com as dela.
+   * A noite, a neve ou o fundo da próxima cidade: os de agora, se ela é do mesmo jeito; senão, os da última vez que ele
+   * esteve numa assim. `null` deixa a cidade nascer com os dela.
    */
-  function ceuPara(tipo) {
-    const daqui = ceuDoTipo(mesa.tipo())
-    if (daqui) ceus[daqui] = { noite: Boolean(mesa.estado.noite), luz: mesa.estado.luz }
-    return ceus[ceuDoTipo(tipo)] || null
+  function gostoPara(tipo) {
+    const daqui = gostoDoTipo(mesa.tipo())
+    if (daqui) gostos[daqui] = Object.fromEntries(GOSTOS[daqui].map((qual) => [qual, mesa.estado[qual]]))
+    return gostos[gostoDoTipo(tipo)] || null
   }
 
   /** A cidade com água leva um ou dois segundos para nascer: sem aviso, o botão parecia não ter feito nada. */

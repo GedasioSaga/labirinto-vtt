@@ -29,9 +29,11 @@ Sci-fi, Montanhosa e Subterrânea. As duas últimas são as novas.
    avança; para o de cima, ele recua. O cartão troca o traço para subir, descer ou fazer um andar novo. Só muda o que está
    em volta.
 4. **Ferramenta Cavar** (na subterrânea, a mesma tecla 8): pinte a rocha encostada no salão e a caverna abre, com o
-   bairro crescendo para dentro. O cartão troca para abrir um túnel, que já nasce com uma rua no meio, ou para tapar.
+   bairro crescendo para dentro. O cartão troca para abrir um túnel, que já nasce com uma rua no meio, ou para tapar: com o
+   chão saem as casas, o portão e o poço de luz que estavam ali.
 5. **Rua que troca de andar:** vira ladeira ou escadaria sozinha. Por cima do vão ela vira ponte. No cartão da rua dá para
-   trocar uma pela outra. Se o vão é largo demais para uma ponte, a rua para na beira e a tela avisa.
+   trocar uma pela outra. Se o vão é largo demais para uma ponte, ou se a rua acaba dentro da rocha, da serra ou do vão,
+   ela para na beira e a tela avisa.
 6. **Neve** (montanhosa): uma alça, de nenhuma a muita. Ela é mais forte no alto.
 7. **Escuridão e força da luz** (subterrânea): a cidade nasce no escuro, com a luz dela. Desligue a chave para mexer com
    tudo claro. No fundo do salão há um **lago escuro** ou um **rio de lava**, à sua escolha.
@@ -40,7 +42,10 @@ Sci-fi, Montanhosa e Subterrânea. As duas últimas são as novas.
 9. **Ver como jogadora:** o que está num andar de cima que ela não alcança com os olhos, ou atrás da rocha, não aparece.
    Do alto ela enxerga mais longe, por cima das casas de baixo.
 
-A noite que você liga na moderna ou na sci-fi fica ligada quando você sorteia outra cidade ou troca de tipo e volta.
+Para abrir uma **casa escavada**, dê dois cliques na porta ou nas janelas dela, na parede da rocha; mais dois fecham.
+
+O que você escolhe para a cidade inteira fica quando você sorteia outra, começa do vazio, enche ou troca de tipo e volta: a
+noite da moderna e da sci-fi, a neve da montanhosa, a escuridão, a força da luz e o lago ou a lava da subterrânea.
 
 ## O que já havia nas cidades de hoje e do futuro
 

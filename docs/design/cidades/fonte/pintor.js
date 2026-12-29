@@ -460,6 +460,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       })
     }
     for (const t of telhados) {
+      const vestir = cena.relevo ? doAlto.vestirTelhado(T, t) : null
       const { atraves } = lerPintura(t.pintura)
       const cores = coresDoTelhado(t, atraves)
       const [A, B, C, D] = t.cantos
@@ -472,6 +473,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         const lado = entre(((x - mx) * nx + (y - my) * ny) / l + 0.5, 0, 1)
         const luz = [t.claro * (1 + t.quente), t.claro, t.claro * (1 - t.quente)]
         for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = mistura(cor[q * 3 + k], mistura(cores[0][k], cores[1][k], lado) * luz[k] * 0.98, a)
+        if (vestir) vestir(q * 3, a, x, y)
       })
     }
   }
