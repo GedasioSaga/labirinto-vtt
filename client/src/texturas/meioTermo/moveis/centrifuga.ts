@@ -2,7 +2,7 @@
  * CENTRÍFUGA vista de cima (lote M6 da Cidade viva, 28/12/2026): a de bancada, uma caixa clara de cantos redondos com a cuba de aço
  * no meio, a tampa de vidro fechada por cima e o painel de teclas na frente. Como lê de longe: um círculo escuro numa caixa clara.
  *
- * OS QUATRO BRAÇOS DO ROTOR NÃO ESTÃO AQUI: eles giram, e quem os desenha é `pixi/luzesQueAndam.ts` (`lib/mobilia/
+ * OS SEIS TUBOS DO ROTOR NÃO ESTÃO AQUI: eles giram, e quem os desenha é `pixi/luzesQueAndam.ts` (`lib/mobilia/
  * luzesDosModernos.ts`, `centrifuga`), no meio (`Y_DA_CUBA`) e na altura (`Z_DO_ROTOR`) daqui. Mudou um, mude o outro.
  *
  * Mora em cima da mesa. Material: nenhum. A aberta e a fechada moram em `versoes/centrifugaVersoes.ts`.
