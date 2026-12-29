@@ -123,8 +123,9 @@ describe('o rodapé da jogadora', () => {
       for (const [nome, valor] of v) v.set(nome, valor.replaceAll('100vw', '1366px').replaceAll('50vw', '683px'))
       v.set('--pp-painel-ocupa', `${painel}px`)
       const [daTroca, doTeste] = [troca, secreto].map(({ cartao }) => {
-        const casa = regraNaMidia(rodape, TELA_BAIXA, `body ${cartao}`)
-        return { centro: px(casa.get('left'), v), metade: px(casa.get('width'), v) / 2 }
+        const casa = regraNaMidia(rodape, TELA_BAIXA, `html body ${cartao}`)
+        // O recado mede o conteúdo (`content-box`): o respiro de 14 px e o filete de cada lado somam por fora.
+        return { centro: px(casa.get('left'), v), metade: (px(casa.get('width'), v) + 30) / 2 }
       })
       expect(doTeste.centro - doTeste.metade - (daTroca.centro + daTroca.metade), `painel ${painel}`).toBeCloseTo(8)
       expect([daTroca.metade, daTroca.centro - daTroca.metade > painel, doTeste.centro + doTeste.metade < 1366], `painel ${painel}`).toEqual([210, true, true])
@@ -132,6 +133,11 @@ describe('o rodapé da jogadora', () => {
       const respiroComFilete = 26
       expect(768 - px(casa.get('bottom'), v) - respiroComFilete - px(casa.get('max-height')?.replaceAll('100%', '768px'), v), `painel ${painel}, o alto do teste`).toBeGreaterThanOrEqual(300)
     }
+    // Com o relógio, o recado do mestre abre no meio pela folha do cronômetro, carregada depois: a coluna do par tem de pesar mais.
+    const doRecado = 'html:has(.crono-pilha) .pp-note'
+    const peso = (seletor: string): number => (seletor.match(/\.[\w-]+/g) ?? []).length * 100 + (seletor.match(/(?:^|\s)[a-z]+/g) ?? []).length
+    expect(regraBase(crono, doRecado).get('left')).toBeDefined()
+    for (const { cartao } of [troca, secreto]) expect(peso(`html body ${cartao}`), cartao).toBeGreaterThan(peso(doRecado))
     // "O convite foi recusado." mora dentro da caixa da mesa, que já sobe: subindo de novo, saía pelo alto dela, cortado.
     expect(regraBase(player, '.pp-jogo-de-mesa-cartoes > .pp-notice').get('translate')).toBe('none')
   })

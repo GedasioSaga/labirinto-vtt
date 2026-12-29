@@ -97,17 +97,23 @@ body:has(.dbb-jogador-reacao) .pp-jogo-de-mesa .jm-pilula {
   body:has(.pp-note--secret):has(.pp-troca, .pp-jogo-de-mesa-cartoes > .pp-pe__linha) {
     --pp-lugar-do-teste: 0px;
     --pp-par-largura: min(420px, calc((100vw - var(--pp-painel-ocupa, 0px)) / 2 - 4px - var(--pp-coluna-de-pedra, 64px)));
+    /* O recado mede o conteúdo: o respiro e o filete dos lados (30 px) saem daqui, senão as colunas se tocam e a pilha as empilha. */
+    --pp-par-recado: calc(var(--pp-par-largura) - 30px);
     --pp-par-esquerda: calc(50vw + var(--pp-painel-ocupa, 0px) / 2 - 4px - var(--pp-par-largura) / 2);
     --pp-par-direita: calc(50vw + var(--pp-painel-ocupa, 0px) / 2 + 4px + var(--pp-par-largura) / 2);
   }
-  body .pp-note.pp-troca,
-  body .pp-jogo-de-mesa-cartoes {
+  /* O `html body` é de propósito: com o relógio na tela, o recado do mestre abre no meio (cronometro.css) e venceria o empate. */
+  html body .pp-note.pp-troca {
+    left: var(--pp-par-esquerda, 50%);
+    width: var(--pp-par-recado, min(420px, 100% - 24px));
+  }
+  html body .pp-jogo-de-mesa-cartoes {
     left: var(--pp-par-esquerda, 50%);
     width: var(--pp-par-largura, min(420px, 100% - 24px));
   }
-  body .pp-note.pp-note--secret {
+  html body .pp-note.pp-note--secret {
     left: var(--pp-par-direita, 50%);
-    width: var(--pp-par-largura, min(420px, 100% - 24px));
+    width: var(--pp-par-recado, min(420px, 100% - 24px));
   }
 
   /* Com a REAÇÃO: quantos esperam, e a casa de cada um na linha, a troca primeiro e o teste por último. */
