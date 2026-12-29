@@ -76,4 +76,34 @@ O que saiu delas:
 
 O sci-fi não copia obra nenhuma: as formas saem dessas fotos e do próprio traço do programa.
 
+## Cidade montanhosa e subterrânea
+
+| Foto | Autor | Licença |
+| --- | --- | --- |
+| [Hallstatt, entre a encosta e o lago](https://commons.wikimedia.org/wiki/File:Hallstatt_by_TheTokl_1.jpg) | TheTokl | CC BY-SA 4.0 |
+| [Terraços de arroz em Longsheng](https://commons.wikimedia.org/wiki/File:Longsheng_Rice_Terraces_November_2017_003.jpg) | King of Hearts | CC BY-SA 4.0 |
+| [Civita di Bagnoregio, em cima do penhasco](https://commons.wikimedia.org/wiki/File:Civita_di_Bagnoregio_aerial_panorama._June_2024.jpg) | BobTanGo | CC BY 4.0 |
+| [Castelmezzano, encostada na rocha](https://commons.wikimedia.org/wiki/File:Castelmezzano_panorama_02.JPG) | Luca Aless | CC BY-SA 4.0 |
+| [Machu Picchu e a estrada em ziguezague, do alto](https://commons.wikimedia.org/wiki/File:Machu_Picchu_%2829934630824%29.jpg) | Ministerio de Defensa del Perú | CC BY 2.0 |
+| [Matera, vista do oeste](https://commons.wikimedia.org/wiki/File:Aerial_image_of_Matera_%28view_from_the_west%29.jpg) | Carsten Steger | CC BY-SA 4.0 |
+| [Matera, de drone](https://commons.wikimedia.org/wiki/File:DRONE_MATERA.png) | Wendelin Jacober | CC BY 2.0 |
+| [Cenote perto de Chichén Itzá, visto da borda](https://commons.wikimedia.org/wiki/File:Cenote_near_Chich%C3%A9n_Itz%C3%A1_from_above%2C_January_2009.jpg) | Matt01273 | CC BY-SA 4.0 |
+| [Dolina da caverna Son Doong](https://commons.wikimedia.org/wiki/File:Steps_to_Doline_2.jpg) | Thinhakapete | CC BY-SA 4.0 |
+| [Salão da caverna de Postojna](https://commons.wikimedia.org/wiki/File:Postojna_Cave._Concert_Hall._2012-07-26_13-42-19.jpg) | Shesmax | CC BY-SA 4.0 |
+| [Cristais da caverna de Naica](https://commons.wikimedia.org/wiki/File:Cristales_cueva_de_Naica.JPG) | Alexander Van Driessche | CC BY 3.0 |
+
+O que saiu delas:
+
+- **O terraço segue a encosta:** as beiras correm quase juntas, abrem e fecham, e nunca são paralelas de régua.
+- **A beira clara e a face escura:** de cima, o que diz a altura é a linha clara na borda e a parede em sombra logo abaixo.
+- **As ruas principais correm ao longo do andar:** quem sobe é a ladeira ou a escada, curta e atravessada.
+- **As casas acompanham a beira:** telhados virados para o vale, em fila torta, e as últimas quase penduradas.
+- **O alto é mais claro e mais seco:** o verde fica embaixo, a pedra aparece em cima e a neve para nas prateleiras da rocha.
+- **Muro onde há gente, rocha onde não há:** junto das casas o penhasco é arrimo de pedra cortada; longe delas, volta a ser pedra solta.
+- **A casa escavada mostra só a frente:** porta, janela e chaminé que sai da própria rocha.
+- **O poço de luz é a coisa mais clara da caverna:** a luz fria do dia cai num lugar só, e é ali que há verde.
+- **Na caverna a luz é que desenha a rua:** lampião quente no caminho, telhado apagado ao lado, rocha quase preta em volta.
+
+As duas também não copiam obra nenhuma. A rocha do penhasco vem do protótipo do relevo, e a da caverna, do protótipo das cavernas.
+
 Os telhados, os pisos, os objetos e as plantas das casas são os do próprio programa.
