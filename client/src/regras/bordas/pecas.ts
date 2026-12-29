@@ -145,8 +145,13 @@ export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly Bl
  * volta de um rio que a imagem não mostra o desenharia, e o do rio secreto o contaria aos jogadores.
  */
 export function pecasDaImagem(map: MapaDasBordas): readonly BlocoDeBordas[] {
-  return pecasDasBordas({ ...map, aguas: undefined })
+  return pecasDasBordas(semAguas(map))
 }
+
+/** A mesma conta, para andar em fatias (`contaDasBordas`). */
+export const contaDaImagem = (map: MapaDasBordas): ReturnType<typeof contaDasBordas> => contaDasBordas(semAguas(map))
+
+const semAguas = (map: MapaDasBordas): MapaDasBordas => ({ ...map, aguas: undefined })
 
 /** Quantas peças há no bloco, sem abri-lo: 4 letras do texto são 3 bytes. */
 export function quantasNoBloco({ p }: BlocoDeBordas): number {

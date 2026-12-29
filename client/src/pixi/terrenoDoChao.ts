@@ -1,10 +1,11 @@
 import { Container, Graphics } from 'pixi.js'
 import type { FloorPiece, PinceladaDeTextura, TexturaImportada } from '../types/map'
 import { mapFloorClip } from '../lib/floorContour'
-import { pontosDoCorredor } from '../lib/floorSdf'
+import { movimentoReduzido } from '../lib/movimento'
 import type { Caixa } from '../lib/texturas'
 import { MATERIAIS_DO_CHAO, temMaterial } from '../lib/terrenoDoChao'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
+import { pintarLisa, temBuracoDepois } from './chaoLiso'
 import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
 
 /**
@@ -23,19 +24,20 @@ import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas
  * nova entra quando ele volta. Resposta de pedido que já foi trocado por outro
  * não pinta. Troca de cena solta a pintura da anterior e pede na hora.
  *
- * O CAMINHO QUE ACABOU DE NASCER (P31) não espera por nada: aparece no tom liso do
- * material dele até a pintura chegar. Numa cidade grande ela leva segundos, e sem
- * isto a rua nova ficava um rasgo escuro no meio das casas.
+ * A PEÇA QUE ACABOU DE NASCER, e o chão inteiro da cena que abre (P31, P45), não esperam
+ * por nada: aparecem no tom liso do material até a pintura chegar, e a pintura entra por
+ * baixo dele, que esmaece. Numa cidade grande ela leva segundos, e sem isto a rua nova
+ * era um rasgo escuro e o mapa abria preto.
  */
 
 export const ESPERA_DO_TERRENO_MS = 150
 
-/** O tom dos chãos de rua da cidade, visto de longe; os outros usam a amostra do painel. */
-const TINTA_DA_RUA: Readonly<Record<string, number>> = { paralelepipedo: 0xa39d92, cascalho: 0xb9a888, 'terra-batida': 0xc2a06d, lajotas: 0xcfc8b8 }
+/** Quanto o tom liso leva para dar lugar à pintura pronta. */
+const SAIDA_DO_LISO_MS = 250
 
-/** O tom liso de um caminho deste material; `undefined` = um que o programa não conhece. */
+/** O tom liso de um chão deste material; `undefined` = um que o painel não oferece. */
 export function tintaDoCaminho(material: string): number | string | undefined {
-  return TINTA_DA_RUA[material] ?? MATERIAIS_DO_CHAO.find((m) => m.textura === material)?.amostra
+  return MATERIAIS_DO_CHAO.find((m) => m.textura === material)?.amostra
 }
 
 export interface EntradaDoTerreno {
@@ -83,10 +85,10 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
     aoAssentar: () => {
       if (entregue === null) return
       prontos = new Set(entregue.map((p) => p.id))
-      desenharLisos()
+      soltarLisos()
     },
   })
-  /** Os caminhos que ainda não têm pintura, lisos, por cima dela: a rua nova cruza as que já estavam lá. */
+  /** As peças que ainda não têm pintura, lisas, por cima dela: a rua nova cruza as que já estavam lá. */
   const lisos = new Graphics()
   const camada = new Container()
   camada.label = 'terrenoDoChao'
@@ -105,6 +107,8 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
   let destruido = false
   /** Sobe a cada pedido: a resposta do worker de um pedido trocado por outro não pinta. */
   let versao = 0
+  /** O quadro da saída do tom liso; `null` = ele está parado. */
+  let saindo: number | null = null
 
   const mostrar = () => {
     const agora = pintado || comLisos
@@ -113,18 +117,44 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
     opcoes.aoMudarVisibilidade?.(agora)
   }
 
+  const pararDeSair = () => {
+    if (saindo !== null) cancelAnimationFrame(saindo)
+    saindo = null
+    lisos.alpha = 1
+  }
+
   const desenharLisos = () => {
+    pararDeSair()
     if (comLisos) lisos.clear()
     comLisos = false
-    for (const { id, op, shape, material } of floorDeAgora) {
-      const tinta = material === undefined ? undefined : tintaDoCaminho(material)
-      if (tinta === undefined || op !== 'add' || shape.kind !== 'corridor' || prontos.has(id)) continue
-      const linha = pontosDoCorredor(shape)
-      lisos.poly(linha.map(({ x, y }) => ({ x, y })), false)
-      lisos.stroke({ width: Math.max(...linha.map((p) => p.width)), color: tinta, join: 'round', cap: 'round' })
+    floorDeAgora.forEach((peca, i) => {
+      const tinta = peca.material === undefined ? undefined : tintaDoCaminho(peca.material)
+      if (tinta === undefined || peca.op !== 'add' || peca.hidden === true || prontos.has(peca.id)) return
+      if (peca.shape.kind !== 'corridor' && temBuracoDepois(floorDeAgora, i)) return
+      pintarLisa(lisos, peca, tinta)
       comLisos = true
-    }
+    })
     mostrar()
+  }
+
+  /** A pintura chegou embaixo: o tom liso das que já a têm esmaece. */
+  const soltarLisos = () => {
+    if (!comLisos || movimentoReduzido() || floorDeAgora.some((p) => temMaterial(p) && !prontos.has(p.id))) {
+      desenharLisos()
+      return
+    }
+    if (saindo !== null) return
+    const comeco = performance.now()
+    const passo = () => {
+      const t = (performance.now() - comeco) / SAIDA_DO_LISO_MS
+      if (t >= 1) {
+        desenharLisos()
+        return
+      }
+      lisos.alpha = 1 - t
+      saindo = requestAnimationFrame(passo)
+    }
+    saindo = requestAnimationFrame(passo)
   }
 
   const entregar = (entrada: EntradaDoTerreno, passos: PinceladaDeTextura[]) => {
@@ -198,6 +228,7 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
     destruir: () => {
       destruido = true
       cancelar()
+      pararDeSair()
       pintor.destruir()
       lisos.destroy()
       camada.destroy()
