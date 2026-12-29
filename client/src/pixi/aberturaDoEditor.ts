@@ -11,6 +11,7 @@
  */
 import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { buildFloorOutline, mapFloorClip } from '../lib/floorContour'
+import { pecasLisas } from '../lib/terrenoDoChao'
 import type { MapData } from '../types/map'
 
 /** Uma tarefa nova do navegador (não microtarefa): o que vem depois não soma na tarefa de agora. */
@@ -70,7 +71,7 @@ export function esperarAGpuSossegar(): Promise<void> {
 
 /** A primeira pintura do editor vai contornar o chão deste mapa? (o mesmo teste de `paintFloor`) */
 function vaiContornar(map: MapData): boolean {
-  return map.floorStyle.renderMode !== 'raster' && map.floor.length > 0 && contextoDeCamadas(map).mestreVe('chao')
+  return map.floorStyle.renderMode !== 'raster' && pecasLisas(map.floor).length > 0 && contextoDeCamadas(map).mestreVe('chao')
 }
 
 /**
@@ -92,7 +93,8 @@ export function preaquecerContornoDoChao(lerMapa: () => MapData): Promise<boolea
   return new Promise((resolver) => {
     setTimeout(() => {
       try {
-        buildFloorOutline(map.floor, { step: map.floorStyle.sampleStep, clip: mapFloorClip(map) })
+        // Só as peças lisas: a com material é do terreno, e a lista inteira guardaria um contorno que ninguém pede.
+        buildFloorOutline(pecasLisas(map.floor), { step: map.floorStyle.sampleStep, clip: mapFloorClip(map) })
       } catch {
         // A primeira pintura chama a mesma função e trata o erro onde sempre tratou.
       }

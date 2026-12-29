@@ -23,7 +23,6 @@ import { relevoLigado } from './relevo'
 import { nomesDosLugaresLigados } from './nomesDosLugares'
 import { nuvensLigadas } from './nuvens'
 import { isContinente } from './marcadorDeContinente'
-import { drawingBoundingBox } from './objectTransform'
 export {
   setWallDoor, portaSozinhaNaSelecao, setWallDoorKind, MIN_DOOR_LENGTH, resizeDoorEnd, tirarPorta, setDoorLocked, setDoorSecret, setDoorOpensFrom,
   setDoorSemEspiar, revealSecretPassage, addDoorOnWall, addOpeningOnWall,
@@ -396,8 +395,8 @@ export function ladoNoTeto(value: number): number {
   return value > MAP_SIDE_MAX ? MAP_SIDE_MAX : value
 }
 
-/** O aviso de quando o lado digitado passou do teto e virou `MAP_SIDE_MAX`. */
-export const AVISO_DO_TETO_DO_MAPA = `O mapa tem no máximo ${MAP_SIDE_MAX} casas de lado.`
+/** O aviso de quando o lado digitado passou do teto e virou `MAP_SIDE_MAX`: o número e o porquê dele. */
+export const AVISO_DO_TETO_DO_MAPA = `O mapa tem no máximo ${MAP_SIDE_MAX} casas de lado. Acima disso ele pesa demais para você e para os jogadores.`
 
 /** Lado do mapa aceito por `setMapSize`: inteiro de 1 a `MAP_SIDE_MAX` casas. */
 export function isValidMapSide(value: number): boolean {
@@ -405,34 +404,10 @@ export function isValidMapSide(value: number): boolean {
 }
 
 /**
- * Quantas peças ficam FORA do retângulo do mapa (caça 12/11, E15): parede,
- * sala, objeto, ficha, luz, escada, pino e desenho com algum ponto além da
- * borda. É o que o aviso de diminuir o mapa conta.
- */
-export function pecasForaDoMapa(map: MapData): number {
-  const maxX = map.width * map.grid
-  const maxY = map.height * map.grid
-  const fora = (x: number, y: number) => x < 0 || y < 0 || x > maxX || y > maxY
-  const algumFora = (pontos: readonly { x: number; y: number }[]) => pontos.some((p) => fora(p.x, p.y))
-  return (
-    map.walls.filter((w) => fora(w.x1, w.y1) || fora(w.x2, w.y2)).length +
-    map.regions.filter((r) => algumFora(r.points)).length +
-    map.props.filter((p) => fora(p.x, p.y)).length +
-    map.tokens.filter((t) => fora(t.x, t.y)).length +
-    map.lights.filter((l) => fora(l.x, l.y)).length +
-    map.stairs.filter((s) => s.segments.some((lance) => fora(lance.x1, lance.y1) || fora(lance.x2, lance.y2))).length +
-    map.pins.filter((p) => fora(p.x, p.y)).length +
-    map.drawings.filter((d) => {
-      const caixa = drawingBoundingBox(d)
-      return caixa !== null && (fora(caixa.minX, caixa.minY) || fora(caixa.maxX, caixa.maxY))
-    }).length
-  )
-}
-
-/**
  * Muda `MapData.width`/`height` (em quadros), mantendo id, grade e tudo o que
  * está desenhado no mesmo lugar do mundo: aumentar acrescenta à direita e
- * embaixo, diminuir corta de lá sem apagar item nenhum. Mesmo id e mesma grade
+ * embaixo, diminuir corta de lá sem apagar item nenhum (o que sobra do lado de
+ * fora: `lib/foraDoMapa/fora.ts`). Mesmo id e mesma grade
  * é o que faz a sessão de rede carregar o explorado de cada jogador para o
  * tamanho novo (`hostSession.existingMemory`).
  *

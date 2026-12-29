@@ -174,6 +174,12 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
     contar()
   }
 
+  /** O bloco inteiro além da borda nova não se pinta mais (`blocosDaVista`): guardado, ficaria na tela com a sombra de antes. */
+  function soltarAlemDaBorda({ larguraDoMapa, alturaDoMapa }: CenaDosBlocos): void {
+    for (const [chave, bloco] of blocos) if (bloco.coluna * LADO >= larguraDoMapa || bloco.linha * LADO >= alturaDoMapa) soltarBloco(chave, bloco)
+    contar()
+  }
+
   function contar(): void {
     let comImagem = 0
     for (const bloco of blocos.values()) if (bloco.chao.sprite !== null || bloco.deBaixo.sprite !== null) comImagem += 1
@@ -261,7 +267,9 @@ export function criarBlocosDaSombra(nome: string, ctx: { readonly pedir: () => v
       esvaziar()
       return
     }
-    if (!mesmoTraco(antes.traco, cena.traco) || antes.larguraDoMapa !== cena.larguraDoMapa || antes.alturaDoMapa !== cena.alturaDoMapa) for (const bloco of blocos.values()) if (bloco.nitidez > 0) sujarInteiro(bloco)
+    const mudouOTamanho = antes.larguraDoMapa !== cena.larguraDoMapa || antes.alturaDoMapa !== cena.alturaDoMapa
+    if (mudouOTamanho) soltarAlemDaBorda(cena)
+    if (mudouOTamanho || !mesmoTraco(antes.traco, cena.traco)) for (const bloco of blocos.values()) if (bloco.nitidez > 0) sujarInteiro(bloco)
     if (antes.pecas === cena.pecas) return
     sujarADiferenca(antes.pecas.comPe, cena.pecas.comPe, cena)
     sujarADiferenca(antes.pecas.tapetes, cena.pecas.tapetes, cena)

@@ -99,7 +99,7 @@ exports[`App: caracterização antes de partir o arquivo > a configuração da c
 <div id="<id>-tamanho" class="gr-dlg-duas__secao">
 <section class="lb-section">
 <h2 class="lb-eyebrow">Tamanho do mapa</h2>
-<form novalidate="">
+<form class="lb-mapsize" novalidate="">
 <div class="lb-field">
 <label class="lb-label" for="lb-mapsize-width">Largura (casas)</label>
 <input id="lb-mapsize-width" class="lb-input" min="1" max="500" step="1" aria-describedby="lb-mapsize-hint" type="number" value="20">
@@ -110,9 +110,35 @@ exports[`App: caracterização antes de partir o arquivo > a configuração da c
 </div>
 <div id="lb-mapsize-teto" role="status">
 </div>
-<p id="lb-mapsize-hint" class="lb-field__hint">Aumentar põe casas novas à direita e embaixo: o que já está desenhado fica no mesmo lugar, e o que os jogadores exploraram também. Diminuir tira casas da direita e de baixo.</p>
+<p id="lb-mapsize-hint" class="lb-field__hint">De 1 a 500 casas. Aumentar põe casas novas à direita e embaixo: o que já está desenhado fica no mesmo lugar, e o que os jogadores exploraram também. Diminuir tira casas da direita e de baixo.</p>
+<figure class="lb-previa-do-tamanho">
+<svg viewBox="-30 -30 1060 810" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Prévia: o mapa tem 20 × 15 casas">
+<rect x="0" y="0" width="1000" height="750" fill="#2b2b2b">
+</rect>
+<circle cx="275" cy="225" r="23" fill="#5a8fd6" stroke="#858480" stroke-width="1" vector-effect="non-scaling-stroke">
+</circle>
+<path d="M0 0H1000V750H0Z" class="lb-previa-do-tamanho__sombra">
+</path>
+<path d="M0 0H1000V750H0Z" class="lb-previa-do-tamanho__hoje">
+</path>
+</svg>
+<figcaption class="lb-previa-do-tamanho__legenda">
+<span class="lb-previa-do-tamanho__chave" data-traco="hoje">Hoje</span>
+</figcaption>
+</figure>
+<p id="lb-mapsize-cabe" class="lb-field__hint lb-mapsize__cabe" role="status">
+</p>
 <button id="lb-mapsize-apply" type="submit" class="lb-btn lb-btn--primary lb-btn--block" disabled="">Aplicar 20 × 15</button>
 </form>
+<div class="lb-field">
+<label class="lb-switch">
+<span>Avisar quando algo sair do mapa</span>
+<span class="lb-switch__track">
+<input class="lb-switch__input" aria-describedby="<id>" type="checkbox" checked="">
+</span>
+</label>
+<p id="<id>" class="lb-field__hint">Um aviso curto quando você leva uma peça para além da borda. Vale neste computador.</p>
+</div>
 </section>
 </div>
 <div id="<id>-fichas" class="gr-dlg-duas__secao">

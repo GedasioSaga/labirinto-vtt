@@ -20,6 +20,7 @@ import { adicionarDesafio, novaPecaDoCassino } from '../../lib/desafios'
 import { nomeNoObjeto, pecaDoObjeto } from '../../minigames/cassino/tipos'
 import { mapaComAjustesDoCassino } from '../../regras/cassino/fichas'
 import type { MapData, Prop } from '../../types/map'
+import { avisarDoTamanho } from './avisoDeFora'
 import { oQueAMesaViu } from './oQueAMesaViu'
 import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
 
@@ -88,12 +89,8 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
       const next = mapFactory.setMapSize(antes, width, height)
       if (next === antes) return
       withHistory(() => next)
-      // Caça 12/11 (E15, decisão 18): diminuir não apaga nada, mas o que ficou além da borda é dito.
-      const diminuiu = width < antes.width || height < antes.height
-      const fora = diminuiu ? mapFactory.pecasForaDoMapa(next) : 0
-      if (fora > 0) {
-        useToastStore.getState().push('info', `${fora === 1 ? '1 peça ficou' : `${fora} peças ficaram`} fora do mapa; aumente de volta ou mova-as.`)
-      }
+      // Diminuir não apaga nada, mas o que ficou além da borda é dito.
+      if (width < antes.width || height < antes.height) avisarDoTamanho(get().map)
     },
     setBackground: (background) => withHistory((map) => mapFactory.setBackground(map, background)),
     toggleLayerVisibility: (id) => {
