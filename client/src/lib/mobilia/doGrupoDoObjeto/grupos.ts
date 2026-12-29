@@ -51,6 +51,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'armazenagem', titulo: 'Armazenagem' },
   // Trabalho. "Aparelhos e eletrônicos" (`eletronicos`) entrou entre a perícia e a obra em 28/12/2026, com o lote M9.
   { id: 'escritorioEDelegacia', titulo: 'Escritório e delegacia' },
+  // Entrou em 29/12/2026 (pedido do dono): a bancada, o radar, as antenas e a sala em volta deles, ao lado do escritório.
+  { id: 'radioETransmissao', titulo: 'Rádio e transmissão' },
   { id: 'necroterioELaboratorio', titulo: 'Hospital e necrotério' },
   { id: 'periciaELaboratorio', titulo: 'Perícia e laboratório' },
   { id: 'eletronicos', titulo: 'Aparelhos e eletrônicos' },

@@ -135,6 +135,13 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   betoneira: [43, 39, 42, 30], 'betoneira/despejando': [49, 18, 44, 28], cacambaDeEntulho: 44, 'cacambaDeEntulho/coberta': [52, 46, 52, 46],
   tapume: 72, 'tapume/metalico': [70, 75, 70, 75], 'tapume/derrubado': 0, pilhaDeTijolos: 24, 'pilhaDeTijolos/soltos': 0, 'pilhaDeTijolos/blocos': 31, sacosDeCimento: 20,
   'sacosDeCimento/umSaco': 0, 'sacosDeCimento/rasgado': 0, cavaleteDeObra: [49, 48, 41, 48], 'cavaleteDeObra/tombado': [9, 4, 4, 4],
+  bancadaDeRadio: [37, 36, 24, 36], radioDeMesa: [15, 13, 13, 12], gravadorDeRolo: [10, 11, 9, 11], telegrafo: [6, 7, 5, 10], microfoneDeMesa: [15, 13, 12, 13],
+  foneDeOuvido: [12, 12, 7, 12], telefoneConcha: [11, 10, 8, 10], cornetaDeSom: [26, 27, 25, 27], 'cornetaDeSom/naParede': [47, 47, 39, 47],
+  consoleDeControle: [43, 41, 26, 41], antenaGiratoria: [35, 37, 34, 25], 'antenaGiratoria/enferrujada': [18, 25, 25, 25], torreDeHastes: 84,
+  mesaDeMapas: 29, estanteDeRolos: [53, 51, 51, 48], 'estanteDeRolos/revirada': [53, 51, 21, 48], bauDeViagem: [20, 19, 21, 19],
+  'bauDeViagem/aberto': [27, 25, 15, 25], 'bauDeViagem/comMaletas': [28, 25, 24, 25], luminariaDeLatao: [16, 14, 12, 14],
+  'luminariaDeLatao/deBraco': [22, 16, 12, 19], 'luminariaDeLatao/tombada': [3, 5, 5, 5], lustreDeLanternas: 65, 'lustreDeLanternas/caido': 2,
+  lanternaDeLatao: [57, 50, 46, 50], 'lanternaDeLatao/pendurada': 55, feixeDeCabos: 56, 'feixeDeCabos/comCanos': [66, 60, 56, 60], 'feixeDeCabos/partido': [5, 4, 3, 4],
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
 }
 

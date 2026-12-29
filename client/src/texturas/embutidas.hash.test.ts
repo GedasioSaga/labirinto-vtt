@@ -69,6 +69,9 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'pedras-com-lama': 'fbcdef106776ad415f39dfec0c4744ab5bc880274ec3bd30828bde26de9717a9',
   'marmore-negro': '1239a9a39ea54e7615c48222f1829133b79222a14bf5c30c696a27143621720d',
   'moldura-entalhada': '07bd36f0353642afaa1ecc3c5cc685b7bdecf56f2929053af1b6551560076b7e',
+  // O Mármore com faixa (29/12/2026): o hash é o do código que o criou.
+  'marmore-com-faixa': '46e5012fc90530741ceed90bdd1b3eb270803583f201ce61ea702ec06dc702ce',
+  'marmore-com-faixa-em-pe': '892d9849963f35df0ac88b20e414bf39813cc7b5deb6646fa335956e4e8ea8a4',
   concreto: 'cf339783f28235f312238e747c6ff58d2ff70a277054f90ac31e09f6296b0338',
   'asfalto-faixa': 'e058b8bc85288cccd2befae472706709ed697588feebc7b0ddb899943b280926',
   'lona-camuflagem': 'cafda43d227050997edded6730a2f11aa335e006e2cda1b51fbfbc27ac1e948e',

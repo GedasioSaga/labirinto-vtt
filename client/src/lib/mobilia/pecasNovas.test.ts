@@ -1334,7 +1334,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia. E as 12 da delegacia (28/12/2026), depois dela.
     // E as 9 do transporte e os 10 aparelhos (28/12/2026), no fim das de código. E as 20 da loja, da lanchonete e da rua (28/12/2026).
     // E as 18 da casa de hoje e do hospital (28/12/2026), no fim. E as 16 do laboratório e da obra (28/12/2026), depois delas.
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 133 + 18 + 23)
+    // E as 24 da sala de rádio (29/12/2026), depois delas.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 24 + 133 + 18 + 23)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1365,7 +1366,9 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E o mastro de navio da arte nova (22/12/2026).
     expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa', 'mastroDeCima',
       // Da arte nova (22/12/2026), os que têm "navio" nas palavras da busca.
-      'lampiaoDeMesa', 'guardaCorpoDeMadeira', 'cordaSolta', 'barcoNaufragado', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
+      'lampiaoDeMesa', 'guardaCorpoDeMadeira', 'cordaSolta', 'barcoNaufragado',
+      // E os da sala de rádio (29/12/2026) que também servem a bordo.
+      'radarDeParede', 'bauDeViagem', 'lustreDeLanternas', 'lanternaDeLatao', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
       // As bússolas de 15/12/2026, no grupo Porto e navio.
       'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem',
       // E os outros da arte nova no mesmo grupo.
@@ -1449,8 +1452,9 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // CONSTRUÇÕES (12/11/2026): as duas torres são construções. A ficha do Objeto não as tem; a da Construção acha as
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).
     // No Objeto, "torre" acha o guindaste de torre e a torreta em domo (14/12/2026), pelo nome, e a escada de marinheiro
-    // (15/12/2026) e o parapeito de madeira (22/12/2026), pelas palavras da busca.
-    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'torreDeFichas', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira'])
+    // (15/12/2026) e o parapeito de madeira (22/12/2026), pelas palavras da busca. A torre de hastes e o radar (o da torre de
+    // controle) são da sala de rádio (29/12/2026).
+    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'torreDeFichas', 'torreDeHastes', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira', 'radarDeParede'])
     // As três torres de 14/11/2026 (a de cerco, a do sino e a de rádio) também pelo nome. A caixa d'água elevada, o
     // pombal e o silo moram nos grupos da lista do dia (base militar e vila e campo), não em "Torres e prédios".
     expect(acharObjetos(dasFichas(TIPOS_DA_CONSTRUCAO), 'torre').map((item) => item.tipo)).toEqual([

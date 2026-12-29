@@ -188,6 +188,12 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   // O laboratório (28/12/2026): curtas e fracas, clareiam a bancada e quem está nela.
   mesaDeLuz: { alcanceEmCasas: 1.5, cor: 0xf3f9ff, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comNegativos', 'limpa'] },
   capelaDeExaustao: { alcanceEmCasas: 2, cor: 0xeef7f4, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['acesa', 'vidroFechado', 'derramada'] },
+  // A sala de rádio (29/12/2026): lâmpadas quentes e o verde claro das telas, todas paradas. As versões sem luz dizem isso na ficha delas (`semLuz`).
+  luminariaDeLatao: { alcanceEmCasas: 2, cor: 0xffe8bc, forca: 0.7, fumacaEBrasas: false, semTremer: true },
+  lustreDeLanternas: { alcanceEmCasas: 4, cor: 0xffe6b4, forca: 0.85, fumacaEBrasas: false, semTremer: true },
+  lanternaDeLatao: { alcanceEmCasas: 2.5, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true },
+  radarDeParede: { alcanceEmCasas: 1.5, cor: 0xd8f6e0, forca: 0.5, fumacaEBrasas: false, semTremer: true },
+  bancadaDeRadio: { alcanceEmCasas: 1.2, cor: 0xdcf6e0, forca: 0.45, fumacaEBrasas: false, semTremer: true },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */

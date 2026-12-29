@@ -173,6 +173,16 @@ describe('createChamasDasFogueiras — o relógio', () => {
     ])
   })
 
+  it('a peça com luz que vira outra coisa (o radar que virou antena ou barril) apaga a luz de antes, sem esperar sair do mapa', () => {
+    for (const mobilia of ['antenaGiratoria', 'barril'] as const) {
+      const { chamas } = palco()
+      const daTela = chamas.colocar(fogueira({ mobilia: 'radarDeParede' }), TELA)
+      expect(daTela?.destroyed).toBe(false)
+      chamas.colocar(fogueira({ mobilia }), TELA)
+      expect(daTela?.destroyed, mobilia).toBe(true)
+    }
+  })
+
   it('por quadro só mexe em números: a borda pulsa, as formas são as mesmas e nada é criado', () => {
     const { chamas, quadro } = palco()
     const no = chamas.colocar(fogueira(), TELA)

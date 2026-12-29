@@ -22,9 +22,11 @@ export interface ExtrasDaPeca {
   readonly repetivel?: boolean
   /** As camas lado a lado na mesma parede (o Dormitório, o Alojamento). `PecaDoModelo.emFila`. */
   readonly emFila?: boolean
+  /** Nada entra na frente da peça de parede. `PecaDoModelo.frenteLivre`. */
+  readonly frenteLivre?: true
 }
 
-/** Uma peça: id, papel, onde, quantas, candidatos e, opcional, obrigatória, padrões, cadeiras, ordem, repetível e em fila. */
+/** Uma peça: id, papel, onde, quantas, candidatos e, opcional, obrigatória, padrões, cadeiras, ordem, repetível, em fila e frente livre. */
 export function peca(id: string, papel: PapelDaPeca, onde: OndeFica, q: Quantas, candidatos: readonly CandidatoDaPeca[], extras: ExtrasDaPeca = {}): PecaDoModelo {
   const [min, max, porCasas] = q
   const quantas = porCasas !== undefined ? { min, max, porCasas } : max > min ? { min, max, porCasas: POR_CASAS_PADRAO } : { min, max }
@@ -40,6 +42,7 @@ export function peca(id: string, papel: PapelDaPeca, onde: OndeFica, q: Quantas,
     ...(extras.ordem ? { ordem: true } : {}),
     ...(extras.repetivel !== undefined ? { repetivel: extras.repetivel } : {}),
     ...(extras.emFila === true ? { emFila: true } : {}),
+    ...(extras.frenteLivre === true ? { frenteLivre: true as const } : {}),
   }
 }
 

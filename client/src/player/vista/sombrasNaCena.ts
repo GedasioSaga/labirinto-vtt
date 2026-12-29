@@ -32,9 +32,11 @@ export interface SombrasNaCena {
   quadro(entrada: QuadroNoJogador): void
   /**
    * Pinta os móveis de um nó da faixa `props` com a sombra dos tapetes no meio: o tapete, a sombra que cai nele, o resto.
-   * Sem as sombras ligadas, ou sem tapete, é a pintura de sempre. Devolve quantos desenhou.
+   * Sem as sombras ligadas, ou sem tapete, é a pintura de sempre. Devolve quantos desenhou. A imagem do mestre parte a lista na peça dela.
    */
-  moveis(no: Graphics, itens: readonly Prop[], pintar: PintarMoveis): number
+  moveis(no: Graphics, itens: readonly Prop[], pintar: PintarMoveis, vistaDosMoveis?: MapData['vistaDosMoveis']): number
+  /** Onde vai a imagem do mestre de uma peça: logo acima dela; `null` = no nó das imagens, por cima dos móveis. */
+  lugarDaImagem(id: string): Container | null
   readonly medidas: MedidasDasSombras
   destruir(): void
 }
@@ -104,6 +106,7 @@ export function montarSombrasNaCena(
         if (cena !== null && gastar((ms) => doChao.pintar(vista, ms))) ctx.pedir()
       },
       moveis: comTapete.moveis,
+      lugarDaImagem: comTapete.lugarDaImagem,
       medidas,
       destruir() {
         comTapete.destruir()

@@ -420,9 +420,9 @@ it.skipIf(PEDIDO_DO_P4B === undefined)('folha de contato do P4b: estábulo, paio
 /**
  * A FOLHA DO HOSPITAL (28/12/2026): as quatro salas de hoje e a enfermaria medieval, em Pouca e em Muita, mobiliadas pelo caminho do
  * app e com o DESENHO DE VERDADE de cada peça, de cima. O móvel de imagem, que não é pintado por código, sai como caixa cinza. A
- * saída é o valor da variável: `FOLHA_DO_HOSPITAL=../tmp/hospital.png`.
+ * saída é o valor da variável: `FOLHA_DO_HOSPITAL=../tmp/hospital.png`. A da Sala de rádio (29/12/2026) é a mesma folha, em
+ * `FOLHA_DA_SALA_DE_RADIO`.
  */
-const PEDIDO_DO_HOSPITAL: unknown = import.meta.env.FOLHA_DO_HOSPITAL
 const SALAS_DO_HOSPITAL = [
   { variante: 'base', epoca: 'moderno', largura: 8, altura: 6 },
   { variante: 'recepcao', epoca: 'moderno', largura: 8, altura: 6 },
@@ -430,16 +430,24 @@ const SALAS_DO_HOSPITAL = [
   { variante: 'consultorio', epoca: 'moderno', largura: 5, altura: 5 },
   { variante: 'base', epoca: 'medieval', largura: 8, altura: 6 },
 ] as const // o literal é a época do modelo
+const SALAS_DE_RADIO = [
+  { variante: 'base', epoca: 'moderno', largura: 9, altura: 7 },
+  { variante: 'base', epoca: 'medieval', largura: 7, altura: 5 },
+] as const // o literal é a época do modelo
+const FOLHAS_COM_O_DESENHO = [
+  { nome: 'do Hospital', modelo: 'hospital', salas: SALAS_DO_HOSPITAL, saida: import.meta.env.FOLHA_DO_HOSPITAL as unknown, maior: [8, 6] },
+  { nome: 'da Sala de rádio', modelo: 'salaDeRadio', salas: SALAS_DE_RADIO, saida: import.meta.env.FOLHA_DA_SALA_DE_RADIO as unknown, maior: [9, 7] },
+] as const // o literal é o id do modelo
 /** Quantas vezes o tamanho de mesa (50 px por casa). */
 const ZOOM_DO_HOSPITAL = 1.2
 
-it.skipIf(typeof PEDIDO_DO_HOSPITAL !== 'string')('folha de contato do Hospital, com o desenho de cada peça', { timeout: 240_000 }, async () => {
+for (const { nome, modelo, salas, saida, maior } of FOLHAS_COM_O_DESENHO) it.skipIf(typeof saida !== 'string')(`folha de contato ${nome}, com o desenho de cada peça`, { timeout: 240_000 }, async () => {
   const casa = GRADE_DE_REFERENCIA * ZOOM_DO_HOSPITAL
-  const [larguraDaSala, alturaDaSala] = [8 * casa + 40, 6 * casa + 60]
-  const t = novaTela(MARGEM * 2 + SALAS_DO_HOSPITAL.length * larguraDaSala, MARGEM * 2 + 2 * alturaDaSala, FUNDO)
-  SALAS_DO_HOSPITAL.forEach(({ variante, epoca, largura, altura }, coluna) =>
+  const [larguraDaSala, alturaDaSala] = [maior[0] * casa + 40, maior[1] * casa + 60]
+  const t = novaTela(MARGEM * 2 + salas.length * larguraDaSala, MARGEM * 2 + 2 * alturaDaSala, FUNDO)
+  salas.forEach(({ variante, epoca, largura, altura }, coluna) =>
     (['pouca', 'cheia'] as const).forEach((quantidade, linha) => {
-      const sala = mobiliada({ modelo: 'hospital', semente: 2, epoca, largura, altura, opcoes: { variante, padrao: 'medio', quantidade } })
+      const sala = mobiliada({ modelo, semente: 2, epoca, largura, altura, opcoes: { variante, padrao: 'medio', quantidade } })
       const cantos = sala.mapa.regions[0].points
       const [x0, y0] = [Math.min(...cantos.map((p) => p.x)), Math.min(...cantos.map((p) => p.y))]
       const [xDaSala, yDaSala] = [MARGEM + coluna * larguraDaSala + 14, MARGEM + linha * alturaDaSala + 30]
@@ -466,5 +474,5 @@ it.skipIf(typeof PEDIDO_DO_HOSPITAL !== 'string')('folha de contato do Hospital,
       }
     }),
   )
-  await gravar(t, PEDIDO_DO_HOSPITAL as string) // as: o `skipIf` acima garante o texto
+  await gravar(t, saida as string) // as: o `skipIf` acima garante o texto
 })

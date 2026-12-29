@@ -128,6 +128,9 @@ export function emOrdemDasVistas<T extends PropNaOrdem>(props: readonly T[], vis
   return [...chao, ...comOsTresQuartosPelaBase(doMeio, emTresQuartos), ...comOsTresQuartosPelaBase(deCimaDaMesa, emTresQuartos)]
 }
 
+/** A ordem em que o app pinta agora: com a chave de obra, a das vistas; sem ela, a de sempre. É a de `drawPropSilhouettes`, e quem parte a lista usa a mesma. */
+export const naOrdemDeDesenho = <T extends PropNaOrdem>(props: readonly T[], vistaDoMapa: VistaDoMapa): readonly T[] => (meioTermoLigado() ? emOrdemDasVistas(props, vistaDoMapa) : emOrdemDeDesenho(props))
+
 /** Os da faixa que estão em 3/4 trocam de lugar entre si, pela base, nas posições que já ocupavam; o resto não sai do lugar. */
 function comOsTresQuartosPelaBase<T extends PropNaOrdem>(faixa: readonly T[], emTresQuartos: (prop: T) => boolean): T[] {
   const ordenados = pelaBase(faixa.filter(emTresQuartos))

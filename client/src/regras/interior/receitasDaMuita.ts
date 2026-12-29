@@ -90,6 +90,10 @@ export const RECEITAS_DA_MUITA: Readonly<Record<ModeloDaRegua, readonly ReceitaD
     uma('prateleiraDeFrascos', { ...M, vezes: 2 }), uma('aparador', M), uma('bancoCorrido', { ...M, vezes: 2 }), uma('balde', M),
     uma('candelabroDeChao', { ...M, enfeite: true }), uma('vaso', { fora: ['cirurgia'], vezes: 2, enfeite: true }),
   ],
+  salaDeRadio: [
+    uma('gaveteiroDeArquivo', { vezes: 2 }), uma('estanteDeRolos', { seFalta: true }), uma('estanteDeLivros', { padroes: DE_POSSE }), uma('caixa', { vezes: 2 }), uma('bauDeViagem'),
+    uma('papeisPregados', { vezes: 2, enfeite: true }), uma('mapaDeParede', { seFalta: true, enfeite: true }), uma('lanternaDeLatao', { enfeite: true }), CABIDE, VASO,
+  ],
   deposito: [
     uma('caixa', { vezes: 3 }), uma('barril', { vezes: 3 }), uma('sacosDeGrao', { fora: ['garagem', 'adega'], vezes: 2 }), uma('pilhaDeCaixas'), uma('sacosEmPilha', { fora: ['garagem', 'adega'] }), uma('engradados', { ...X, vezes: 2 }),
     uma('paletesDeMadeira', { ...X, fora: ['adega', 'despensa'], vezes: 2 }), uma('tamborQuimico', { ...X, fora: ['adega', 'despensa', 'poraoDeRaizes'] }), uma('anforasDeBarro', { ...M, vezes: 2 }),

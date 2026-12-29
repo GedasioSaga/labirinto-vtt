@@ -95,6 +95,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   // A leva de 15/12/2026: girar (a bússola, o dínamo), piscar (a coluna de descarga) e vapor (o destilador). A bomba, o
   // relógio de fachada, a roda e o ventilador ficam parados por ora (a sombra da peça, em `texturas/meioTermo/moveis/pecasQueMexem.ts`).
   'bussolaDePedestal', 'colunaDeDescarga', 'destiladorIndustrial', 'dinamoGigante',
+  // O prato da antena (29/12/2026), com chave e velocidade na ficha.
+  'antenaGiratoria',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {

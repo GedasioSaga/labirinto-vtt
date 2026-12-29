@@ -32,6 +32,13 @@ const PALAVRAS: readonly (readonly [string, string])[] = [
   ['peixaria', 'loja'],
   ['ferraria', 'ferraria'],
   ['forja', 'ferraria'],
+  // Antes do escritório e do quartel: o "Rádio do quartel" é a sala de rádio dele. E a radiologia, antes: ela é do hospital.
+  ['radiolog', 'hospital'],
+  ['radioter', 'hospital'],
+  ['radio', 'salaDeRadio'],
+  ['transmiss', 'salaDeRadio'],
+  ['comunicac', 'salaDeRadio'],
+  ['telegraf', 'salaDeRadio'],
   ['escritorio', 'escritorio'],
   ['delegacia', 'delegacia'],
   ['quartel', 'delegacia'],
@@ -85,6 +92,9 @@ const PALAVRAS_DA_VERSAO: Readonly<Partial<Record<string, readonly (readonly [st
   ],
 }
 
+/** Com uma destas no nome, a sala não é a de rádio: o "Depósito de rádios" guarda, e o "Laboratório radioativo" não transmite. */
+const NAO_E_A_DE_RADIO: readonly string[] = ['deposito', 'armazem', 'despensa', 'porao', 'radioat']
+
 /** O nome sem acento e em minúsculas. */
 function semAcento(texto: string): string {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
@@ -98,7 +108,8 @@ const bate = (p: string, chave: string): boolean => p === chave || (chave.length
 /** O id do modelo que o nome da sala diz ("Quarto do Tomé", "Taverna"); `undefined` se o nome não diz nenhum. */
 export function modeloPeloNome(nomeDaSala: string): string | undefined {
   const palavras = palavrasDe(nomeDaSala)
-  for (const [chave, modelo] of PALAVRAS) if (palavras.some((p) => bate(p, chave))) return modelo
+  const tem = (chave: string): boolean => palavras.some((p) => bate(p, chave))
+  for (const [chave, modelo] of PALAVRAS) if (tem(chave) && !(modelo === 'salaDeRadio' && NAO_E_A_DE_RADIO.some(tem))) return modelo
   return undefined
 }
 
