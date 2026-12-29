@@ -248,6 +248,8 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   // A arte nova (22/12/2026, item 16): as versões vêm da ficha de cada móvel (`doMovelDaArteNova/moveis.ts`).
   // O armário de cozinha de hoje (28/12/2026, lote M4 da Cidade viva).
   armario: { rotulo: 'Versão', opcoes: [{ id: 'deMadeira', nome: 'De madeira' }, { id: 'deHoje', nome: 'De hoje' }, { id: 'deHojeAberto', nome: 'De hoje, aberto' }] },
+  // A cadeira de girar (29/12/2026, a sala de rádio): a 1ª é a de antes.
+  cadeiraGiratoria: { rotulo: 'Versão', opcoes: [{ id: 'deHospital', nome: 'De hospital' }, { id: 'deCouro', nome: 'De couro azul' }, { id: 'deCouroGasta', nome: 'De couro, gasta' }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

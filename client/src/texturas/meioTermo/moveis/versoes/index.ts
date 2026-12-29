@@ -67,6 +67,7 @@ import { versoesDoTreno } from './trenoVersoes'
 import { versoesDoPortalMagico } from './portalMagicoVersoes'
 import { versoesDoRespiradouroVulcanico } from './respiradouroVulcanicoVersoes'
 import { versoesDoEstacaComCranio } from './estacaComCranioVersoes'
+import { versoesDaCadeiraGiratoria } from './cadeiraGiratoriaVersoes'
 import { versoesDoCaldeirao } from './caldeiraoVersoes'
 import { versoesDoEngrenagem } from './engrenagemVersoes'
 import { versoesDoRelogioDePe } from './relogioDePeVersoes'
@@ -272,6 +273,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   tanqueDeVidro: versoesDoTanqueDeVidro,
   // O armário de cozinha de hoje (28/12/2026, lote M4).
   armario: versoesDoArmario,
+  // A cadeira giratória de escritório (29/12/2026, a sala de rádio).
+  cadeiraGiratoria: versoesDaCadeiraGiratoria,
   ...VERSOES_DA_ARTE_NOVA,
 }
 
