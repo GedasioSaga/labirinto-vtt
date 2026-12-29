@@ -35,7 +35,7 @@ import { LinhaDosRequisitos } from './linhas/LinhaDosRequisitos'
 import type { ModeloNoEditor } from './modelosDoEditor'
 import type { MudarNoEditor } from './mudarNoEditor'
 import { PecasDaHabilidade } from './PecasDaHabilidade'
-import { comOsRequisitosDoModelo, fontesDaFicha, listasDaFicha } from './requisitosDoCartao'
+import { comOsRequisitosDoModelo, fontesDaFicha, listasDaFicha, semAHoraDoModeloAnterior } from './requisitosDoCartao'
 import { TopoDaHabilidade } from './TopoDaHabilidade'
 import './editor.css'
 
@@ -287,7 +287,8 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
     onModelo?.(modelo)
     const { requisitos } = modelo
     const preencheu = requisitos !== undefined ? 'trouxe a Ação, as peças, o custo do exemplo e o "Só abre quando" dos Requisitos. Nome e descrição ficaram.' : !naTecnica ? 'confira cada linha. Os requisitos ficaram.' : modelo.familia === undefined ? 'preencheu Ação, Alcance, Dano, Acerto, Efeitos e Custo. Nome, descrição e requisitos ficaram.' : 'trouxe a Ação, as peças e o custo do exemplo. Nome, descrição e requisitos ficaram.'
-    mudar(modelo.montar(fichaFixa, cartao), 'novo', `Modelo ${modelo.nome}: ${preencheu}`, requisitos === undefined ? undefined : (doModelo) => comOsRequisitosDoModelo(doModelo, requisitos))
+    const aHoraSai = requisitos === undefined && semAHoraDoModeloAnterior(cartao) !== cartao
+    mudar(modelo.montar(fichaFixa, cartao), 'novo', `Modelo ${modelo.nome}: ${preencheu}${aHoraSai ? ' O "Só abre quando" do modelo anterior saiu.' : ''}`, requisitos !== undefined ? (doModelo) => comOsRequisitosDoModelo(doModelo, requisitos) : aHoraSai ? semAHoraDoModeloAnterior : undefined)
   }
 
   /** O Salvar da técnica: cada mudança completa já foi ao cartão; aqui vai também ao catálogo, se marcado, e o editor fecha. */

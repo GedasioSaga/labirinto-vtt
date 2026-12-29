@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { cartaoComAMecanica } from '../../../components/batalha/editor/gravarNoCartao'
-import { comOsRequisitosDoModelo } from '../../../components/batalha/editor/requisitosDoCartao'
-import { novoCartao } from '../../personagem'
+import { comOsRequisitosDoModelo, semAHoraDoModeloAnterior } from '../../../components/batalha/editor/requisitosDoCartao'
+import { novoCartao, type CartaoDaFicha } from '../../personagem'
 import { SISTEMA_DO_TESTE, ze } from '../../treino/fichasDeTreino.testkit'
 import { lerRequisitos } from '../requisitos/ler'
 import { lerMecanica } from './modelo'
@@ -72,5 +72,16 @@ describe('a mecânica 18', () => {
       expect([texto.includes('"r1"'), texto.includes(`"${requisitos[0]?.tipo}"`), JSON.stringify(duas.requisitos) === texto], id).toEqual([true, true, true])
       expect(lerRequisitos(uma.requisitos).bloco?.usar?.todos.map((peca) => 'tipo' in peca && peca.tipo), id).toEqual(['vida', requisitos[0]?.tipo])
     }
+  })
+
+  it('trocar de modelo troca o "Só abre quando", em vez de pedir os dois; o que a pessoa mudou à mão e os outros requisitos ficam', () => {
+    const doModelo = (id: string) => MODELOS_DA_QUEDA.find((modelo) => modelo.id === id)?.requisitos ?? []
+    const pede = (cartao: CartaoDaFicha) => lerRequisitos(cartao.requisitos).bloco?.usar?.todos.map((peca) => ('tipo' in peca ? peca.tipo : ''))
+    const vida = { ...novoCartao('Teste'), requisitos: { v: 1, usar: { todos: [{ id: 'r1', tipo: 'vida', porcento: 50, lado: 'abaixo' }] } } }
+    const porDerrubados = comOsRequisitosDoModelo(vida, doModelo('golpePorDerrubados'))
+    const naQueda = comOsRequisitosDoModelo(porDerrubados, doModelo('segundaChance'))
+    expect([pede(porDerrubados), pede(naQueda), pede(semAHoraDoModeloAnterior(naQueda))]).toEqual([['vida', 'derrubou'], ['vida', 'caiu'], ['vida']])
+    const aMao = { ...vida, requisitos: { v: 1, usar: { todos: [{ id: 'r2', tipo: 'derrubou', n: 5 }] } } }
+    expect([semAHoraDoModeloAnterior(aMao) === aMao, comOsRequisitosDoModelo(aMao, doModelo('golpePorDerrubados')) === aMao]).toEqual([true, true])
   })
 })
