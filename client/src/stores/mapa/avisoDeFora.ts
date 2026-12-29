@@ -4,8 +4,8 @@
  */
 import { conjuntosDeFora } from '../../lib/foraDoMapa/conjuntos'
 import { pecasDeFora, pecasQueSairam, type PecaDeFora } from '../../lib/foraDoMapa/fora'
+import type { ItemDeFora } from '../../lib/foraDoMapa/semSelecao'
 import { contaDasPecas } from '../../lib/foraDoMapa/textos'
-import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
 import { useAvisarForaDoMapa } from '../avisarForaDoMapaStore'
 import { useLivroDoMestreStore } from '../livroDoMestreStore'
@@ -41,7 +41,7 @@ export function avisarDoTamanho(map: MapData): void {
 }
 
 /** Depois de um passo do mestre: a peça que ele acabou de levar para fora da borda, pelo nome. */
-export function avisarDoArrasto(antes: MapData, depois: MapData, trazer: (itens: SelectionSet) => void): void {
+export function avisarDoArrasto(antes: MapData, depois: MapData, trazer: (itens: readonly ItemDeFora[]) => void): void {
   if (antes === depois || antes.id !== depois.id || !useAvisarForaDoMapa.getState().ligado) return
   // O aviso do tamanho já está contando tudo o que está fora: ele se acerta sozinho e não dá lugar ao curto.
   if (contado?.motivo === 'tamanho' && naTela() !== undefined) return

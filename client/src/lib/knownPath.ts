@@ -10,6 +10,7 @@ import { compileFloor, type CompiledFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
 import { pointInRing } from './floorContour'
 import { pisoDe } from './pisoDaEntidade'
+import { type BordaDoMapa, bordaDoMapa, dentroDaBorda, noMapaMaisPerto, type TamanhoComGrade, trechoNaBorda, trechosNaBorda } from '../regras/bordaDoMapa'
 import { saidaDoComodoSemPorta } from '../regras/movimento/saidaDoComodo'
 
 /**
@@ -66,6 +67,14 @@ const MAX_PONTOS_DA_REDE_FINA = 90_000
 const RAIO_NA_REDE = 0.5
 /** Amostras do trecho por casa: o mesmo passo com que o host confere o chão. */
 const AMOSTRAS_POR_CASA = 4
+/** Quanto para dentro da borda do mapa a amostra encosta, em px: em cima dela o ponto já é da casa seguinte, que não existe. */
+const NA_BEIRA = 0.01
+
+/** Até onde o conhecido é perguntado: o ponto rente à borda pergunta pelo da beira (`noMapaMaisPerto`), aqui e no mestre (`cliqueParaAndar.ts`). */
+export function beiraDoMapa(map: TamanhoComGrade): BordaDoMapa {
+  const { largura, altura } = bordaDoMapa(map)
+  return { largura: largura - NA_BEIRA, altura: altura - NA_BEIRA }
+}
 /** Quantas frestas a saída do cômodo sem porta experimenta: cada uma custa duas buscas. A sala tem quatro quinas. */
 const MAX_FRESTAS_TENTADAS = 4
 /** Teto de amostras de um trecho, como no host (`MAX_PATH_SAMPLES`). */
@@ -136,20 +145,21 @@ function chaoDe(pecas: FloorPiece[]): CompiledFloor {
  */
 function mascaraConhecida(map: PathMap, area: KnownArea): Mascara {
   const chao = chaoDe(chaoQueLimita(map))
-  const largura = map.width * map.grid
-  const altura = map.height * map.grid
+  const borda = bordaDoMapa(map)
+  // Rente à borda, a ponta do quadrado da amostra cairia fora do mapa, onde nada é conhecido: ela encosta na borda.
+  const beira = beiraDoMapa(map)
   const ocultas = comCaixas(area.concealed)
   const visao = comCaixas(area.vision)
   const memoria = area.explored
   const meio = passoDaAmostra(map) / 2
   const conhece = (x: number, y: number): boolean => {
-    const p = { x, y }
+    const p = noMapaMaisPerto(beira, { x, y })
     if (emAlgum(ocultas, p)) return false
     if (memoria !== undefined && isPointExplored(memoria, p)) return true
     return emAlgum(visao, p)
   }
   return (x, y) => {
-    if (!(x >= 0 && y >= 0 && x <= largura && y <= altura)) return false
+    if (!dentroDaBorda(borda, { x, y })) return false
     if (chao.bounds !== null && chao.sample(x, y) > 0) return false
     return conhece(x - meio, y - meio) && conhece(x + meio, y - meio) && conhece(x - meio, y + meio) && conhece(x + meio, y + meio)
   }
@@ -315,8 +325,34 @@ export function caminhoConhecido(map: PathMap, from: Point & NoPiso, target: Poi
   const mascara = mascaraConhecida(map, area)
   if (!mascara(to.x, to.y)) return SEM_CAMINHO
   const malha = malhaDoJogador(map)
+  if (!dentroDaBorda(bordaDoMapa(map), from)) return deForaDoMapa(malha, map, from, to, mascara)
   const r = pelaMalha(malha, map, from, to, mascara)
   return r.tipo === 'caminho' ? r : (pelaFresta(malha, map, from, to, mascara) ?? r)
+}
+
+/**
+ * De quem ficou além da borda do mapa: lá não há o que conhecer nem o que segure, e a malha acaba nela. Direto até `to`; senão entra
+ * pela beira, no rumo de `to` ou no ponto mais perto dela, e dali em diante é o caminho de sempre.
+ */
+function deForaDoMapa(malha: Malha, map: PathMap, from: Point, to: Point, mascara: Mascara): CaminhoConhecido {
+  const borda = bordaDoMapa(map)
+  const paredes = trechosNaBorda(borda, map.walls)
+  const chega = (p: Point): boolean => isTokenPathClear(from, p, paredes, map.grid) && trechoNaMascara(map, from, p, (x, y) => !dentroDaBorda(borda, { x, y }) || mascara(x, y))
+  if (chega(to)) return { tipo: 'caminho', trechos: [to] }
+  const rumo = trechoNaBorda(borda, { x1: from.x, y1: from.y, x2: to.x, y2: to.y })
+  const meiaCasa = map.grid / 2
+  const paraDentro = (p: Point): Point => {
+    const { x, y } = noMapaMaisPerto({ largura: borda.largura - map.grid, altura: borda.altura - map.grid }, { x: p.x - meiaCasa, y: p.y - meiaCasa })
+    return roundPoint({ x: x + meiaCasa, y: y + meiaCasa })
+  }
+  let falta: CaminhoConhecido = SEM_CAMINHO
+  for (const entrada of [...(rumo === null ? [] : [{ x: rumo.x1, y: rumo.y1 }]), from].map(paraDentro)) {
+    if (!chega(entrada)) continue
+    const r = pelaMalha(malha, map, entrada, to, mascara)
+    if (r.tipo === 'caminho') return { tipo: 'caminho', trechos: [entrada, ...r.trechos] }
+    falta = r
+  }
+  return falta
 }
 
 /** O passo com que o host amostra o chão de um trecho (`moveValidation`): as amostras daqui caem nas mesmas posições. */

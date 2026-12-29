@@ -9,6 +9,7 @@ import type { PlayerAreaTrigger } from '../../lib/areaTriggers'
 import { drawAreaTriggers } from '../../pixi/drawAreaTriggers'
 import { wallLetsSightThrough } from '../../lib/visibility'
 import { AJUSTE_DA_PENUMBRA, separarOlhares, type ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
+import { anelNaBorda, bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis } from '../../regras/camadas'
 import type { Scene } from './cena'
 import { gasDaPenumbra } from './gasNaCena'
@@ -41,8 +42,9 @@ export function corposDaNevoa(scene: Scene, map: MapData, vision: RegionPoint[][
  * multiply só para não tampar o buraco: em cima do mapa a conta é a mesma.
  */
 export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[], fundoNoEscuro = false): void {
-  const width = map.width * map.grid
-  const height = map.height * map.grid
+  // O MAPA ACABA NA BORDA: a névoa cobre até ela, e o que ela vê ou lembra abre só até ela.
+  const borda = bordaDoMapa(map)
+  const { largura: width, altura: height } = borda
   const penumbra = scene.penumbra
   // Com a penumbra, o nunca visto fica quase preto e frio, e o véu preto do
   // lembrado dá lugar à tinta fria dela (que mora debaixo desta camada).
@@ -65,7 +67,7 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   scene.lastFogCorpos = corpos
   scene.revisaoDaNevoa += 1
 
-  const polygons = vision.filter((poly) => poly.length >= 3)
+  const polygons = vision.map((poly) => anelNaBorda(borda, poly)).filter((poly) => poly.length >= 3)
   scene.visionMask.clear()
   scene.knownMask.clear()
   for (const poly of polygons) {
@@ -83,12 +85,13 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
     // O contorno lembrado vem com a MESMA borda que o jogador viu ao vivo; sem
     // ele a memória sairia recortada em degrau de célula, faltando a faixa que
     // o bitset perde por só marcar célula inteira (lib/exploration.ts).
-    for (const ring of explored.rings) {
-      scene.knownMask.poly(ring.points, true).fill({ color: 0xffffff })
+    const contornos = explored.rings.map((ring) => anelNaBorda(borda, ring.points)).filter((ring) => ring.length >= 3)
+    for (const ring of contornos) {
+      scene.knownMask.poly(ring, true).fill({ color: 0xffffff })
       memoryRings += 1
     }
     // A parede com textura na borda do lembrado também sai inteira (escurecida, como o resto do lembrado).
-    for (const faixa of faixasDaParede(explored.rings.map((ring) => ring.points), corpos)) {
+    for (const faixa of faixasDaParede(contornos, corpos)) {
       scene.knownMask.poly(faixa, true).fill({ color: 0xffffff })
       memoryRings += 1
     }

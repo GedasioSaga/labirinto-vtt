@@ -2,7 +2,8 @@ import type { MapData, Prop, Token } from '../types/map'
 import type { Point } from '../pixi/world'
 import { abreEFechaLigado, comPassagem, passagemFechada } from '../regras/abreEFecha/estado'
 import { frasePassagemFechada } from '../regras/abreEFecha/textos'
-import { caminhoConhecido, destinoConhecidoForaDoChao, isPointKnown, type KnownArea } from './knownPath'
+import { dentroDoMapa, noMapaMaisPerto, type TamanhoComGrade } from '../regras/bordaDoMapa'
+import { beiraDoMapa, caminhoConhecido, destinoConhecidoForaDoChao, isPointKnown, type KnownArea } from './knownPath'
 import { disputamACasa } from '../regras/movimento/altura'
 import { mapaParaAndarDaFicha, objetoSeguraNoPonto } from '../regras/movimento/paredes'
 import { casaLeveNoPonto } from '../regras/cidade/paredes'
@@ -87,18 +88,22 @@ export function comCliqueParaAndar(map: MapData, ligado: boolean): MapData {
  * agora ou memória, fora de zona oculta)? É a conferência do HOST no trecho
  * marcado: amostra no mesmo passo do chão (`moveValidation`), sem a origem
  * (a ficha já está lá). Mais frouxa que a máscara do cliente (que confere os
- * cantos de cada amostra), então trecho que o cliente calculou passa.
+ * cantos de cada amostra), então trecho que o cliente calculou passa. A ficha
+ * que ficou além da borda do mapa volta: do lado de fora não há o que conhecer.
  */
-export function trechoNoConhecido(map: Pick<MapData, 'grid'>, de: Point, para: Point, area: KnownArea): boolean {
+export function trechoNoConhecido(map: TamanhoComGrade, de: Point, para: Point, area: KnownArea): boolean {
   if (![de.x, de.y, para.x, para.y].every(Number.isFinite)) return false
   const passo = Math.max(map.grid / AMOSTRAS_POR_CASA, 1)
   const querido = Math.ceil(Math.hypot(para.x - de.x, para.y - de.y) / passo)
   // Coordenada hostil (longe demais) não vira laço gigante no host: além do teto, recusa.
   if (!Number.isFinite(querido) || querido > MAX_PATH_SAMPLES) return false
   const amostras = Math.max(1, querido)
+  const voltando = !dentroDoMapa(map, de)
+  const beira = beiraDoMapa(map)
   for (let k = 1; k <= amostras; k += 1) {
     const t = k / amostras
-    if (!isPointKnown(area, { x: de.x + (para.x - de.x) * t, y: de.y + (para.y - de.y) * t })) return false
+    const p = { x: de.x + (para.x - de.x) * t, y: de.y + (para.y - de.y) * t }
+    if (!(voltando && !dentroDoMapa(map, p)) && !isPointKnown(area, noMapaMaisPerto(beira, p))) return false
   }
   return true
 }
