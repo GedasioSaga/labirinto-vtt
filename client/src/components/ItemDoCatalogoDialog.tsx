@@ -540,6 +540,12 @@ export function ItemDoCatalogoDialog({ item, novo, alvos, onSalvar, onApagar, on
                 bloqueio={empilhaSozinho ? 'Liga sozinho neste tipo.' : null}
                 onChange={(empilhavel) => setRascunho((atual) => ({ ...atual, empilhavel }))}
               />
+              <Marcar
+                rotulo="É de metal: faz apitar o detector que só apita com metal"
+                marcado={rascunho.metal === true}
+                bloqueio={null}
+                onChange={(metal) => setRascunho(({ metal: _antes, ...atual }) => (metal ? { ...atual, metal: true } : atual))}
+              />
               {/* Kit magnético (D5): o material da arma, da armadura e da munição ("Metálico"), lido pelas regras «só em». */}
               {TIPOS_COM_ETIQUETA.has(tipo) && (
                 <CampoDeEtiquetas

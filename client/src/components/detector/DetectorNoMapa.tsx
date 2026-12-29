@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { desenharLuz, forcaDaLuz } from '../../lib/detector/luzDoDetector'
@@ -16,7 +16,8 @@ import './detector.css'
  * (`data-camera`) e só existe e gasta quadro com um pórtico aceso.
  *
  * Quem decide é a tela, com as fichas que ela mostra: a do mestre conta todas, a da jogadora só as que ela recebeu. Nada vai pela
- * rede, e o NPC que ela não vê não apita na tela dela.
+ * rede, e o NPC que ela não vê não apita na tela dela. A exceção é o "Só apita com metal" (29/12/2026): a mochila só o mestre conhece,
+ * e a tela da jogadora acende com o `apito` que ele manda.
  *
  * Prova: `data-acesos` diz quantos pórticos estão acesos agora.
  */
@@ -31,6 +32,10 @@ export interface DetectorNoMapaProps {
   readonly fichas: readonly FichaNoMapa[]
   readonly grid: number
   readonly vistaDosMoveis: MapData['vistaDosMoveis']
+  /** Só a tela do mestre: a ficha leva metal? Lido na hora em que ela passa. */
+  readonly levaMetal?: (fichaId: string) => boolean
+  /** Só a da jogadora: o último apito que o mestre mandou. `n` cresce a cada um. */
+  readonly apito?: { readonly n: number; readonly propId: string }
 }
 
 /** Um pórtico aceso, no relógio da página (`performance.now`). */
@@ -49,12 +54,37 @@ function comNovos(acesos: readonly Aceso[], novos: readonly Aceso[], agora: numb
   return [...continuam.filter(({ id }) => !novos.some((novo) => novo.id === id)), ...daVez]
 }
 
-export function DetectorNoMapa({ seletorDoMapa, mapId, props, fichas, grid, vistaDosMoveis }: DetectorNoMapaProps) {
+export function DetectorNoMapa({ seletorDoMapa, mapId, props, fichas, grid, vistaDosMoveis, levaMetal, apito }: DetectorNoMapaProps) {
   const [alvo, setAlvo] = useState<HTMLCanvasElement | null>(null)
   const [acesos, setAcesos] = useState<readonly Aceso[]>(NENHUM)
   const palcoRef = useRef<HTMLCanvasElement | null>(null)
   const foto = useRef<{ mapId: string; fichas: readonly FichaNoMapa[] } | null>(null)
   const porticos = useMemo(() => porticosLigados(props), [props])
+  /** O apito que já estava na conexão quando esta tela nasceu não toca de novo. */
+  const ultimoApito = useRef(apito?.n ?? 0)
+  const levaMetalAgora = useRef(levaMetal)
+  levaMetalAgora.current = levaMetal
+
+  const acender = useCallback(
+    (passados: readonly string[]) => {
+      const agora = performance.now()
+      const novos = porticos.filter(({ id }) => passados.includes(id)).map((portico) => {
+        const { segundos, som } = detectorEmVigor(portico)
+        tocarApito(portico.id, som)
+        return { id: portico.id, desde: agora, ate: agora + segundos * 1000 }
+      })
+      if (novos.length === 0) return
+      setAlvo(document.querySelector<HTMLCanvasElement>(seletorDoMapa))
+      setAcesos((atuais) => comNovos(atuais, novos, agora))
+    },
+    [porticos, seletorDoMapa],
+  )
+
+  useEffect(() => {
+    if (apito === undefined || apito.n <= ultimoApito.current) return
+    ultimoApito.current = apito.n
+    acender([apito.propId])
+  }, [apito, acender])
 
   // Onde as fichas estavam e onde estão. A 1ª foto de um mapa só guarda: ninguém andou ainda.
   useEffect(() => {
@@ -65,17 +95,9 @@ export function DetectorNoMapa({ seletorDoMapa, mapId, props, fichas, grid, vist
       return
     }
     if (porticos.length === 0 || antes.fichas === fichas) return
-    const passados = quemPassou(porticos, antes.fichas, fichas)
-    if (passados.length === 0) return
-    const agora = performance.now()
-    const novos = porticos.filter(({ id }) => passados.includes(id)).map((portico) => {
-      const { segundos, som } = detectorEmVigor(portico)
-      tocarApito(portico.id, som)
-      return { id: portico.id, desde: agora, ate: agora + segundos * 1000 }
-    })
-    setAlvo(document.querySelector<HTMLCanvasElement>(seletorDoMapa))
-    setAcesos((atuais) => comNovos(atuais, novos, agora))
-  }, [mapId, fichas, porticos, seletorDoMapa])
+    const passados = quemPassou(porticos, antes.fichas, fichas, levaMetalAgora.current)
+    if (passados.length > 0) acender(passados)
+  }, [mapId, fichas, porticos, acender])
 
   useEffect(() => {
     const palco = palcoRef.current

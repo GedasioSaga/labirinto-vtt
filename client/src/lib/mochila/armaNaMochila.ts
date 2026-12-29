@@ -19,6 +19,8 @@ import { mochilaComItemDoAcervo, quantidadeDe, type ItemParaDar } from '../items
 export interface ItemDaArma {
   tipo?: TipoDoItem
   pente?: { capacidade: number; aceita: readonly string[] }
+  /** "É de metal": o pórtico que só apita com metal pergunta por aqui (`regras/metalNaMochila.ts`). */
+  metal?: true
 }
 
 /** Acha o item do Acervo pelo id: o tipo e o pente (`ItemDaArma`) e como ele vai para a mochila (`ItemParaDar`). */

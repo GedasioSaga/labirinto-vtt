@@ -206,6 +206,8 @@ export interface ItemDoCatalogo extends BlocosDoItem {
   preco: number | null
   /** Dar de novo a quem já tem soma na mesma vaga ("Poção ×3"). */
   empilhavel: boolean
+  /** É DE METAL (29/12/2026): faz apitar o pórtico com "Só apita com metal". Mora só aqui: vale na hora para as cópias já dadas. */
+  metal?: true
   /**
    * MUNIÇÃO (pedido de 16/11/2026: "cada arma pode usar certos de munição"):
    * os ids dos itens de Munição que a arma de fogo aceita. A batalha mostra
