@@ -57,7 +57,19 @@ function doPrograma(codigo) {
   return modulo.exports
 }
 
-function pintarObjetos() {
+/**
+ * O programa pinta o móvel de pé, já com a luz do giro, e quem o põe no mapa é que gira a imagem. Aqui ela gira uma vez
+ * só, em volta do meio da peça.
+ */
+async function girar(o, graus) {
+  if (!graus) return o
+  const { data, info } = await daRaiz('sharp')(o.pixels, { raw: { width: o.w, height: o.h, channels: 4 } }).rotate(graus, { background: { r: 0, g: 0, b: 0, alpha: 0 } }).raw().toBuffer({ resolveWithObject: true })
+  const [cx, cy, a] = [o.x + o.w / 2, o.y + o.h / 2, (graus * Math.PI) / 180]
+  const [gx, gy] = [cx * Math.cos(a) - cy * Math.sin(a), cx * Math.sin(a) + cy * Math.cos(a)]
+  return { ...o, x: gx - info.width / 2, y: gy - info.height / 2, w: info.width, h: info.height, pixels: data }
+}
+
+async function pintarObjetos() {
   const modulos = [...new Set(PINTADOS.map(([, m]) => m))]
   const p = doPrograma([
     ...modulos.map((m) => `export * as ${m} from '${FONTE}/carimbos/pintados/${m}'`),
@@ -67,7 +79,7 @@ function pintarObjetos() {
   // O programa devolve a origem na medida da cena (56 por quadrado) e o tamanho já na escala pedida.
   const pronto = (nome, i) => ({ nome, x: i.limites.x0 * ESCALA, y: i.limites.y0 * ESCALA, w: i.limites.W, h: i.limites.H, pixels: Buffer.from(i.pixels.buffer, i.pixels.byteOffset, i.pixels.byteLength) })
   return [
-    ...MOVEIS.map(([nome, tipo, casasW, casasH, giro, semente]) => pronto(nome, p.pintarMovel({ tipo, lado: 'lado', materiais: [], casasW, casasH, giro, semente }, ESCALA))),
+    ...await Promise.all(MOVEIS.map(([nome, tipo, casasW, casasH, giro, semente]) => girar(pronto(nome, p.pintarMovel({ tipo, lado: 'lado', materiais: [], casasW, casasH, giro, semente }, ESCALA)), giro))),
     ...PINTADOS.map(([nome, modulo, qual, giro, semente]) => pronto(nome, p.pintarCena(p[modulo][qual].cena(giro, semente), ESCALA))),
   ]
 }
@@ -89,14 +101,14 @@ async function pintarLadrilhos() {
 
 /** As peças pintadas, guardadas na pasta temporária: repintar leva alguns segundos. */
 async function pecas(deNovo = false) {
-  const chave = crypto.createHash('sha1').update(JSON.stringify([MOVEIS, PINTADOS, CHAOS, PX])).digest('hex').slice(0, 12)
+  const chave = crypto.createHash('sha1').update(JSON.stringify([MOVEIS, PINTADOS, CHAOS, PX, 'girados'])).digest('hex').slice(0, 12)
   const guarda = path.join(os.tmpdir(), `cavernas-pecas-${chave}.json`)
   if (!deNovo && fs.existsSync(guarda)) {
     const lido = JSON.parse(fs.readFileSync(guarda, 'utf8'))
     const deTexto = (o) => ({ ...o, pixels: Buffer.from(o.pixels, 'base64') })
     return { objetos: lido.objetos.map(deTexto), ladrilhos: lido.ladrilhos.map(deTexto) }
   }
-  const prontas = { objetos: pintarObjetos(), ladrilhos: await pintarLadrilhos() }
+  const prontas = { objetos: await pintarObjetos(), ladrilhos: await pintarLadrilhos() }
   const emTexto = (o) => ({ ...o, pixels: o.pixels.toString('base64') })
   fs.writeFileSync(guarda, JSON.stringify({ objetos: prontas.objetos.map(emTexto), ladrilhos: prontas.ladrilhos.map(emTexto) }))
   return prontas

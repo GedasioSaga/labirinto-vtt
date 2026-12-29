@@ -7,7 +7,7 @@ import { ALTURA, caixaDaLigacao, naLigacao } from './caverna.js'
 import { LADO_DO_AZULEJO as S } from './cena.js'
 import { TABELA, entre, mistura, ruido, suave } from './contas.js'
 import { COR_FRIA, COR_QUENTE } from './cores.js'
-import { N } from './pintorDaRocha.js'
+import { N, fendaDoGomo, gomo, qualGomo } from './pintorDaRocha.js'
 
 const [SX, SY] = [0.537, 0.844]
 const MADEIRA = [142, 106, 74]
@@ -179,30 +179,34 @@ function rampa(O, P, t, lado, beira) {
   }
 }
 
-/** Arco de pedra: aduelas atravessadas e duas muretas; o meio, mais alto, pega mais luz. */
+/** Arco de pedra: piso de lajes tortas e duas muretas de pedra grande; o meio, mais alto, pega mais luz. */
 function arco(O, P, t, lado, beira) {
   const { total, w, jeito, tinta, fino } = P
   const pontas = t < 0 ? -t : t > total ? t - total : 0
-  if (pontas > 0.6) return
-  const aberto = pontas * 0.35
-  const sobe = 1 - (2 * entre(t / total, 0, 1) - 1) ** 2
-  const naMureta = Math.abs(lado) > w - 0.26
-  const comprido = naMureta ? 0.8 : 0.46
-  const n = Math.floor((t + 1) / comprido + (naMureta ? Math.sign(lado) * 0.3 : 0))
-  const ao = (t + 1) / comprido + (naMureta ? Math.sign(lado) * 0.3 : 0) - n
-  const fila = naMureta ? 9 + Math.sign(lado) : Math.floor((lado + w - 0.26) / ((w * 2 - 0.52) / 3) + (n % 2) * 0.5)
-  const de = naMureta ? 0.5 : (lado + w - 0.26) / ((w * 2 - 0.52) / 3) + (n % 2) * 0.5 - fila
-  const junta = Math.min(Math.min(ao, 1 - ao) * comprido, naMureta ? 1 : Math.min(de, 1 - de) * ((w * 2 - 0.52) / 3), naMureta ? w - Math.abs(lado) + 0.04 : Math.abs(w - 0.26 - Math.abs(lado)))
-  const a = dentroDe(Math.abs(lado), w + aberto, beira)
+  if (pontas > 0.7) return
+  // A beira é de pedra bruta: abre nas cabeceiras e nunca corre reta.
+  const torta = ruido(t * 0.8 + jeito, lado > 0 ? 3 : 9) * 0.22 + ruido(t * 2.6, lado > 0 ? 13 : 19) * 0.12
+  const meia = w + torta + suave(1.6, 0, Math.min(t, total - t)) * 0.3
+  const a = dentroDe(Math.abs(lado), meia, beira) * dentroDe(pontas, 0.35 + ruido(lado * 1.7, jeito) * 0.5, beira + 0.04)
   if (a <= 0) return
-  const tom = 1 + (acaso(jeito + n * 5 + fila * 31, 3) - 0.5) * 0.3 + (ruido(t * 3, lado * 3 + jeito) * 0.22 + ruido(t * 11, lado * 11) * 0.12) * fino
-  const relevo = suave(0, 0.05, junta)
-  const luz = (naMureta ? 1.12 + (lado < 0 ? 0.06 : -0.08) : 0.86 + sobe * 0.16) * tom * (0.45 + 0.55 * relevo)
-  // O pé da mureta do lado da luz faz sombra no piso.
-  const pe = !naMureta && lado < -w + 0.5 ? 1 - suave(0.24, 0, lado + w - 0.26) * 0.38 : 1
-  const pedra = naMureta ? tinta.pedra : tinta.laje
+  const sobe = 1 - (2 * entre(t / total, 0, 1) - 1) ** 2
+  const daBeira = meia - Math.abs(lado)
+  const mureta = suave(0.36, 0.3, daBeira + ruido(t * 3, lado) * 0.1)
+  gomo(t * 1.25 + ruido(t, lado * 2) * 0.4, lado * 1.5 + 40, jeito & 63, 0.7)
+  let [fenda, tom] = [fendaDoGomo(), TABELA[(qualGomo() * 31) & 65535]]
+  if (mureta > 0.5) {
+    const n = Math.floor(t / 0.62 + Math.sign(lado) * 0.3 + ruido(t * 0.7, jeito) * 0.3)
+    const p = t / 0.62 + Math.sign(lado) * 0.3 + ruido(t * 0.7, jeito) * 0.3 - n
+    fenda = Math.min(p, 1 - p, daBeira * 3, 0.5)
+    tom = acaso(jeito + n * 7 + (lado > 0 ? 500 : 0), 3) - 0.5
+  }
+  const relevo = 0.42 + 0.58 * suave(0, 0.11, fenda)
+  const gasto = 1 + tom * 0.34 + (ruido(t * 3, lado * 3 + jeito) * 0.24 + ruido(t * 11, lado * 11) * 0.16) * fino
+  // A mureta do lado da luz faz sombra no piso.
+  const pe = mureta < 0.5 && lado < 0 ? 1 - suave(0.72, 0.34, daBeira) * 0.42 : 1
+  const luz = mistura(0.8 + sobe * 0.2, 1.06 + (lado < 0 ? 0.08 : -0.12), mureta) * gasto * relevo * pe
   O.a = a
-  O.r = pedra[0] * luz * pe
-  O.g = pedra[1] * luz * pe
-  O.b = pedra[2] * luz * pe
+  O.r = mistura(tinta.laje[0], tinta.pedra[0], mureta) * luz
+  O.g = mistura(tinta.laje[1], tinta.pedra[1], mureta) * luz
+  O.b = mistura(tinta.laje[2], tinta.pedra[2], mureta) * luz
 }

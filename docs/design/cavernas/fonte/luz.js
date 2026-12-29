@@ -31,8 +31,8 @@ function raiosDaLuz(estado, l) {
   return longe
 }
 
-/** Quanto uma luz clareia um ponto, de 0 a `forca`. */
-function clarear(longe, l, x, y) {
+/** Quanto uma luz clareia um ponto, de 0 a `forca`. Só a rocha pega luz depois da beira: chão atrás de parede fina, não. */
+function clarear(estado, longe, l, x, y) {
   const [dx, dy] = [x - l.x, y - l.y]
   const d = comprimento(dx, dy)
   if (d >= l.raio) return 0
@@ -40,7 +40,8 @@ function clarear(longe, l, x, y) {
   const k = Math.floor(a)
   const ate = longe[k % RAIOS] + (longe[(k + 1) % RAIOS] - longe[k % RAIOS]) * (a - k)
   const cai = 1 - d / l.raio
-  return cai * cai * l.forca * suave(ate + NA_FACE, ate + 0.2, d)
+  const passa = nivelEm(estado, x, y) === ROCHA ? suave(ate + NA_FACE, ate + 0.2, d) : suave(ate + 0.2, ate - 0.3, d)
+  return cai * cai * l.forca * passa
 }
 
 /** Chama `f(i, j, quente, fria)` em cada amostra do retângulo que alguma luz alcança. */
@@ -55,7 +56,7 @@ export function iluminar(estado, [i0, j0, i1, j1], porQuadrado, f) {
     const fria = l.cor === 'fria'
     for (let j = b0; j < b1; j += 1) {
       for (let i = a0; i < a1; i += 1) {
-        const v = clarear(longe, l, (i + 0.5) / porQuadrado, (j + 0.5) / porQuadrado)
+        const v = clarear(estado, longe, l, (i + 0.5) / porQuadrado, (j + 0.5) / porQuadrado)
         if (v) f(i, j, fria ? 0 : v, fria ? v : 0)
       }
     }
@@ -95,7 +96,7 @@ export function luzNoPonto(estado, x, y) {
   for (const l of estado.luzes) {
     const caixa = caixaDaLuz(l)
     if (x < caixa[0] || y < caixa[1] || x > caixa[2] || y > caixa[3]) continue
-    const v = l.tipo === 'facho' ? manchaDoFacho(l, x, y) : clarear(raiosDaLuz(estado, l), l, x, y)
+    const v = l.tipo === 'facho' ? manchaDoFacho(l, x, y) : clarear(estado, raiosDaLuz(estado, l), l, x, y)
     if (l.cor === 'fria') fria += v
     else quente += v
   }

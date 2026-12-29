@@ -126,8 +126,8 @@ export function enrugar(T, canais, R, { enrugada, s }) {
           vinco = Math.abs(ruido(wx * 3.1 + tom * 7, wy * 3.1 + g2)) * 0.3 + (fina ? Math.abs(ruido(wx * 7.3 + g2 * 2, wy * 7.3)) * 0.12 * fina : 0)
         }
         const grao = fina ? ruido(x * 13, y * 13) * 0.022 + ruido(x * 27 + 5, y * 27) * 0.012 : 0
-        h += (g1 * 0.55 + (quina - p) * 0.22 * media + g2 * 0.24 * media + vinco * media + grao * fina) * f * forca
-        fenda = Math.min(1, f1 * 3 + 0.35, f2 * 2.6 + 0.3 + (1 - media))
+        h += (g1 * 0.42 + (quina - p) * 0.24 + g2 * 0.3 * media + vinco * media + grao * fina) * f * forca
+        fenda = Math.min(1, f1 * 3 + 0.62, f2 * 2.6 + 0.3 + (1 - media))
       }
       if (topo > 0) {
         // O topo é laje gasta: quase lisa, com uma trinca aqui e outra ali.

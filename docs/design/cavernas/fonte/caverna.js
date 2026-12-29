@@ -21,7 +21,7 @@ export const AGUA = 1
 export const LAVA = 2
 
 /** A altura de cada nível, em quadrados, com o chão comum no zero. É a mesma do desenho e da sombra. */
-export const ALTURA = [-3.4, -0.8, 0, 0.9, 1.8, 3.9]
+export const ALTURA = [-3.4, -1.1, 0, 1, 2, 3.9]
 export const NOME_DO_NIVEL = ['o abismo', 'o fundo', 'o chão', 'o alto', 'o mais alto', 'a rocha']
 
 export const APARENCIA_PADRAO = { rocha: 'cinza', enrugada: 0.65, pedras: 0.55, plantas: 0.45, umidade: 0.3 }

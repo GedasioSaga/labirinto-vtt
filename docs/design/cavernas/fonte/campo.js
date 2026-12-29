@@ -33,9 +33,9 @@ const FOLGA_DA_SOMBRA = 12
 export const ALCANCE = (FOLGA_DA_BEIRA + FOLGA_DA_SOMBRA) / AMOSTRAS
 
 /** Onde cada patamar do abismo começa (quadrados para dentro da boca) e quanto desce. Depois do último, o preto. */
-const PATAMARES = [[0, 0.9], [-0.95, 1], [-1.9, 1.5]]
+const PATAMARES = [[0, 0.9], [-1.25, 1], [-2.4, 1.5]]
 /** Quanto a face de um degrau de chão ocupa, antes e depois da beira. */
-const FACE = [-0.15, 0.5]
+const FACE = [-0.3, 0.75]
 /** Rumo de onde a luz vem, o da sombra do programa (`lib/sombra`), e quanto a sombra se deita. */
 const [SOL_X, SOL_Y] = [0.537, 0.844]
 const QUEDA_DA_SOMBRA = 0.95
@@ -222,8 +222,8 @@ export function criarCampo() {
           if (s > 0) nivel = k
         }
         const d = r.s[5][q]
-        // A face da rocha tem de 1 a 3 quadrados, conforme o lugar: ora paredão, ora costa deitada.
-        const costa = d > -0.9 ? 0.9 + 2.1 * suave(-0.36, 0.2, ruido(x * 0.17 + 5, y * 0.17)) : 1
+        // A face da rocha tem de 1,5 a 3 quadrados, conforme o lugar: ora paredão, ora costa deitada.
+        const costa = d > -0.9 ? 1.5 + 1.5 * suave(-0.36, 0.2, ruido(x * 0.17 + 5, y * 0.17)) : 1
         for (let k = 2; k <= 4; k += 1) {
           const s = r.s[k][q]
           const t = (s - FACE[0]) / (FACE[1] - FACE[0])
@@ -239,8 +239,9 @@ export function criarCampo() {
         if (d > -0.06) alto += (ALTURA[5] - ALTURA[4]) * subida(d, costa)
         if (temAbismo) {
           const s = r.s[1][q]
+          const longe = 1 - suave(2.3, 2.95, -s)
           PATAMARES.forEach(([onde, desce], p) => {
-            const t = s + (p ? ruido(x * 0.6 + p * 23, y * 0.6) * 1.1 + ruido(x * 1.9 + p * 11, y * 1.9) * 0.4 : 0) - onde
+            const t = s + (p ? ruido(x * 0.6 + p * 23, y * 0.6) * 1.1 + ruido(x * 1.9 + p * 11, y * 1.9) * 0.4 : 0) * longe - onde
             const v = 1 - suave(-0.38, 0.06, t)
             alto -= desce * v
             face = Math.max(face, 4 * v * (1 - v))

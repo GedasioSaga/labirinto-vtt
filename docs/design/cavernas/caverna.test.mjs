@@ -1,0 +1,220 @@
+// Os três testes do protótipo das cavernas. Rodar da raiz: node --test docs/design/cavernas/caverna.test.mjs
+// Só contas puras: nem tela, nem navegador, nem o programa.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { AMOSTRAS, CANAIS, DE_LAVA, criarCampo } from './fonte/campo.js'
+import { ALTO, CELULAS, CHAO, FUNDO, ROCHA, criarEstado, nivelEm } from './fonte/caverna.js'
+import { CAVERNAS, cavernaPronta, conferir } from './fonte/cavernaPronta.js'
+import { caixaDaTroca, oQueMudou } from './fonte/cena.js'
+import { distanciaAoTrecho, sorte, tocam } from './fonte/contas.js'
+import * as gestos from './fonte/gestos.js'
+import { andar, andares, caminhoAte, comecoDaFicha } from './fonte/passo.js'
+import { BLOCO, soltosDoBloco } from './fonte/soltos.js'
+import { aberturaDa, criarConhecido, criarVisao, olhar, receber } from './fonte/vista.js'
+
+const bytes = (m) => Buffer.from(m.buffer, m.byteOffset, m.byteLength)
+const iguais = (a, b) => a.length === b.length && Buffer.compare(bytes(a), bytes(b)) === 0
+const mesmaCaverna = (a, b) => iguais(a.nivel, b.nivel) && iguais(a.liquido, b.liquido) && JSON.stringify([a.ligacoes, a.luzes, a.objetos, a.aparencia, a.grao]) === JSON.stringify([b.ligacoes, b.luzes, b.objetos, b.aparencia, b.grao])
+
+test('a caverna pronta: 200 sementes sem pedaço solto, com salões, duas alturas e caminho para tudo', () => {
+  const lentas = []
+  for (const tipo of Object.keys(CAVERNAS)) {
+    for (let semente = 1; semente <= 40; semente += 1) {
+      const nome = `${tipo} ${semente}`
+      const t0 = performance.now()
+      const estado = cavernaPronta(tipo, semente)
+      const t1 = performance.now()
+      const outra = cavernaPronta(tipo, semente)
+      const ms = Math.min(t1 - t0, performance.now() - t1)
+      if (ms > 300) lentas.push(`${nome}: ${ms.toFixed(0)} ms`)
+      assert.ok(mesmaCaverna(estado, outra), `${nome}: a mesma semente deu outra caverna`)
+
+      const r = conferir(estado)
+      assert.equal(r.soltos, 0, `${nome}: pedaço sem caminho`)
+      assert.equal(r.pontesSemChao, 0, `${nome}: ligação sem chão na ponta`)
+      assert.ok(r.saloes >= 4, `${nome}: só ${r.saloes} salões`)
+      const m = andares(estado)
+      const alturas = new Set(estado.nivel.filter((_, q) => m.firme[q]))
+      assert.ok(alturas.size >= 2, `${nome}: tudo na mesma altura`)
+
+      // A pé, passo a passo, a partir do começo da ficha: cada andar de chão tem de ser alcançado.
+      const comeco = comecoDaFicha(m, 80, 60)
+      const conhece = new Uint8Array(estado.nivel.length).fill(1)
+      for (const mancha of m.lista) {
+        const [x, y] = [((mancha.celula % m.L) + 0.5) / CELULAS, (Math.floor(mancha.celula / m.L) + 0.5) / CELULAS]
+        assert.ok(caminhoAte(m, conhece, comeco, x, y), `${nome}: não se chega a pé em ${x}, ${y}`)
+      }
+    }
+  }
+  assert.deepEqual(lentas, [], 'caverna demorando mais de 300 ms')
+})
+
+test('cavar muda só o lugar do gesto, a janela dá o mesmo que refazer tudo, e desfazer volta', () => {
+  const [L, A] = [64, 48]
+  const s = (n, k) => sorte(77, n, k)
+  let estado = criarEstado(L, A, 9)
+  estado = gestos.porSalao(estado, [[6, 6], [24, 5], [30, 20], [18, 28], [5, 22]], { colunas: 'poucas' }).estado
+  estado = gestos.porSalao(estado, [[38, 20], [58, 18], [60, 40], [40, 43]], { colunas: 'nenhuma' }).estado
+  for (const [a, b] of [[[9, 9], [9, 20]], [[20, 9], [26, 14]], [[43, 24], [54, 24]], [[44, 37], [55, 36]]]) estado = gestos.porLigacao(estado, 'madeira', a, b).estado
+  const vivo = criarCampo()
+  vivo.trocar(estado)
+  vivo.garantir([0, 0, L, A])
+  const inteiro = (e) => {
+    const c = criarCampo()
+    c.trocar(e)
+    c.garantir([0, 0, L, A])
+    return c
+  }
+  const soltosDe = (campo, e, foraDe) => {
+    const lista = []
+    for (let j = 0; j * BLOCO < A; j += 1) for (let i = 0; i * BLOCO < L; i += 1) if (!foraDe.some((c) => tocam(c, [i * BLOCO - 1, j * BLOCO - 1, (i + 1) * BLOCO + 1, (j + 1) * BLOCO + 1]))) lista.push([i, j, soltosDoBloco(campo, e, i, j)])
+    return JSON.stringify(lista)
+  }
+  const usados = new Set()
+  let sairam = 0
+  for (let n = 0; n < 200; n += 1) {
+    const p = [3 + s(n, 1) * (L - 6), 3 + s(n, 2) * (A - 6)]
+    const q = [p[0] + (s(n, 3) - 0.5) * 16, p[1] + (s(n, 4) - 0.5) * 16]
+    const largura = 1 + s(n, 5) * 6
+    const lista = [
+      ['cavar', () => gestos.cavar(estado, [p, q], largura)], ['cavar', () => gestos.cavar(estado, [p, q], largura)],
+      ['encher', () => gestos.encher(estado, [p, q], largura * 0.7)],
+      ['porNivel', () => gestos.porNivel(estado, [p, q], largura, [FUNDO, ALTO, CHAO, 4][n % 4])],
+      ['porAbismo', () => gestos.porAbismo(estado, [p, q], largura)],
+      ['porLiquido', () => gestos.porLiquido(estado, [p, q], largura * 0.6, 1 + (n % 2))],
+      ['porTunel', () => gestos.porTunel(estado, [p, q], 2.5)],
+      ['porSalao', () => gestos.porSalao(estado, [p, [p[0] + 9, p[1] + 1], [p[0] + 8, p[1] + 9], [p[0], p[1] + 8]], { colunas: 'muitas' })],
+      ['porLigacao', () => gestos.porLigacao(estado, ['madeira', 'rampa', 'escada', 'tabua', 'arco'][n % 5], p, q)], ['porLigacao', () => gestos.porLigacao(estado, ['rampa', 'madeira'][n % 2], p, q)],
+      ['porLuz', () => gestos.porLuz(estado, ['tocha', 'facho', 'cristal', 'lampiao'][n % 4], ...p)],
+    ]
+    const [nome, faz] = lista[Math.floor(s(n, 6) * lista.length)]
+    const antes = estado
+    const copia = { ...antes, nivel: antes.nivel.slice(), liquido: antes.liquido.slice() }
+    const r = faz()
+    if (r.estado === antes) continue
+    usados.add(nome)
+
+    // Fora da caixa que o gesto declarou, nem uma célula muda; dentro do campo, só o alcance dela.
+    const caixa = r.caixa
+    const troca = caixaDaTroca(antes, r.estado)
+    if (troca) assert.ok(caixa && troca[0] >= caixa[0] && troca[1] >= caixa[1] && troca[2] <= caixa[2] && troca[3] <= caixa[3], `${nome} ${n}: mexeu fora da caixa`)
+    const { campo: sujas, tudo } = oQueMudou(antes, r.estado, caixa)
+    const velho = vivo.dados.slice()
+    const soltosAntes = soltosDe(vivo, antes, tudo)
+    vivo.trocar(r.estado)
+    for (const c of sujas) vivo.sujar(c)
+    vivo.garantir([0, 0, L, A])
+    for (let j = 0; j < A * AMOSTRAS; j += 1) {
+      for (let i = 0; i < L * AMOSTRAS; i += 1) {
+        const o = (j * L * AMOSTRAS + i) * CANAIS
+        const [x, y] = [(i + 0.5) / AMOSTRAS, (j + 0.5) / AMOSTRAS]
+        if (sujas.some((c) => x > c[0] - 0.25 && y > c[1] - 0.25 && x < c[2] + 0.25 && y < c[3] + 0.25)) continue
+        for (let k = 0; k < CANAIS; k += 1) if (velho[o + k] !== vivo.dados[o + k]) assert.fail(`${nome} ${n}: o campo mudou longe do gesto, em ${x}, ${y}`)
+      }
+    }
+    assert.equal(soltosDe(vivo, r.estado, tudo), soltosAntes, `${nome} ${n}: pedra ou planta mudou longe do gesto`)
+    if (n % 5 === 0) assert.ok(iguais(vivo.dados, inteiro(r.estado).dados), `${nome} ${n}: a janela não deu o mesmo que refazer tudo`)
+
+    // Desfazer é devolver o estado de antes: ele não pode ter sido tocado.
+    assert.ok(mesmaCaverna(antes, copia), `${nome} ${n}: o estado de antes foi alterado`)
+    // Ligação sem chão na ponta não fica.
+    for (const l of r.estado.ligacoes) assert.ok(nivelEm(r.estado, ...l.a) === l.na && nivelEm(r.estado, ...l.b) === l.nb && ![0, ROCHA].includes(l.na), `${nome} ${n}: ligação sem chão`)
+    sairam += Math.max(0, antes.ligacoes.length - r.estado.ligacoes.length)
+    estado = r.estado
+  }
+  assert.equal(usados.size, 9, `gestos que valeram: ${[...usados]}`)
+  assert.ok(sairam > 0, 'nenhuma ponte perdeu o chão nos 200 gestos')
+
+  // Uma pincelada reta só: a distância da beira ao traço varia pelo menos meio quadrado, ou a borda pareceria de régua.
+  const reta = gestos.cavar(criarEstado(L, A, 9), [[10, 24], [54, 24]], 4).estado
+  const raios = []
+  for (let i = 12 * CELULAS; i < 52 * CELULAS; i += 1) {
+    let y = 24
+    while (nivelEm(reta, (i + 0.5) / CELULAS, y) !== ROCHA) y += 0.5
+    raios.push(distanciaAoTrecho((i + 0.5) / CELULAS, y, 10, 24, 54, 24))
+  }
+  assert.ok(Math.max(...raios) - Math.min(...raios) >= 0.5, 'a beira da pincelada saiu reta')
+})
+
+test('a jogadora só recebe o que viu, e a ficha nunca entra na rocha nem muda de altura sem ligação', () => {
+  const [L, A] = [80, 60]
+  const comum = (e) => {
+    e = gestos.porSalao(e, [[6, 6], [30, 5], [34, 24], [20, 30], [5, 24]], { colunas: 'nenhuma' }).estado
+    e = gestos.porNivel(e, [[12, 12], [16, 12]], 7, ALTO).estado
+    e = gestos.porTunel(e, [[30, 18], [46, 20]], 3).estado
+    return gestos.porSalao(e, [[44, 8], [66, 8], [68, 34], [46, 34]], { colunas: 'nenhuma' }).estado
+  }
+  const doMeio = (e) => {
+    e = gestos.porAbismo(e, [[56, 6], [56, 36]], 5, false).estado
+    e = gestos.porLigacao(e, 'madeira', [51, 20], [61, 20]).estado
+    e = gestos.porLigacao(e, 'escada', [16, 15], [18, 19]).estado
+    e = gestos.porLuz(e, 'tocha', 48, 12).estado
+    return gestos.porLuz(e, 'facho', 63, 14).estado
+  }
+  // Uma caverna simples e outra com um salão secreto atrás de uma parede de 1 quadrado, com luz, peça e ponte lá dentro.
+  const simples = doMeio(comum(criarEstado(L, A, 5)))
+  let secreta = comum(criarEstado(L, A, 5))
+  const m0 = andares(secreta)
+  let alto = 60
+  for (let x = 47; x < 66; x += 0.5) for (let y = 30; y < 45; y += 0.5) if (nivelEm(secreta, x, y) !== ROCHA) alto = Math.min(alto, 60 - y)
+  const teto = 60 - alto + 0.5 + 1
+  const nivel = secreta.nivel.slice()
+  for (let y = teto; y < teto + 9; y += 0.5) for (let x = 46; x < 68; x += 0.5) nivel[Math.floor(y * CELULAS) * L * CELULAS + Math.floor(x * CELULAS)] = CHAO
+  secreta = { ...secreta, nivel }
+  for (const x of [48, 53, 58, 63]) secreta = gestos.porLuz(secreta, x % 2 ? 'tocha' : 'cristal', x, teto + 0.75, { raio: 9, forca: 1 }).estado
+  secreta = gestos.porLuz(secreta, 'lampiao', 55, teto + 4).estado
+  secreta = doMeio(secreta)
+  secreta = { ...secreta, luzes: secreta.luzes.slice().reverse(), ligacoes: secreta.ligacoes.slice().reverse() }
+  assert.ok(m0.principal && secreta.luzes.length > simples.luzes.length, 'o salão secreto não foi montado')
+
+  const jogar = (estado) => {
+    const mundo = andares(estado)
+    const visao = criarVisao(estado)
+    const dela = criarConhecido(aberturaDa(estado))
+    const pacotes = []
+    const andadas = []
+    let ficha = comecoDaFicha(mundo, 24, 14)
+    const parar = (f) => {
+      ficha = f
+      andadas.push(f)
+      const pacote = olhar(visao, f)
+      receber(dela, pacote)
+      pacotes.push(JSON.stringify(pacote))
+    }
+    parar(ficha)
+    const escada = estado.ligacoes.find((l) => l.tipo === 'escada')
+    const meio = [0, 1].map((k) => (escada.a[k] + escada.b[k]) / 2)
+    for (const [x, y] of [meio, [13, 12], meio, [24, 18], [30, 18], [37, 19], [44, 20], [48, 26], [49, 32], [50, 25], [56, 20], [62, 25], [63, 31], [62, 24], [56, 20], [49, 16]]) {
+      const rota = caminhoAte(mundo, visao.vistas, ficha, x, y)
+      assert.ok(rota, `sem caminho até ${x}, ${y}`)
+      rota.forEach(parar)
+    }
+    // Depois, empurrões sem mirar: a regra é que segura.
+    for (let n = 0; n < 500; n += 1) {
+      const rumo = Math.floor(sorte(3, Math.floor(n / 6)) * 8) * 0.7854
+      const r = andar(mundo, ficha, Math.round(Math.cos(rumo)) / CELULAS, Math.round(Math.sin(rumo)) / CELULAS)
+      if (r.ficha) parar(r.ficha)
+    }
+    return { pacotes, andadas, dela, visao }
+  }
+  const [a, b] = [jogar(simples), jogar(secreta)]
+  assert.deepEqual(a.pacotes, b.pacotes, 'o salão secreto mudou o que a jogadora recebe')
+  assert.ok(iguais(a.dela.cena.nivel, b.dela.cena.nivel) && iguais(a.dela.cena.lume.quente, b.dela.cena.lume.quente), 'o salão secreto mudou o desenho dela')
+  assert.doesNotMatch(a.pacotes.join(), /"(id|proximo|semente|raio|grao)":(?!2\.2)/, 'o pacote leva número de peça, semente ou alcance de luz')
+  assert.ok(a.dela.vistas.every((v, q) => v === 255 || v === simples.nivel[q]), 'ela conhece uma célula errada')
+
+  // O passo é por células; o desenho é pelo campo. O corpo da ficha tem de caber no desenho também.
+  const campo = criarCampo()
+  campo.trocar(simples)
+  campo.garantir([0, 0, L, A])
+  for (const [i, f] of a.andadas.entries()) {
+    if (!f.sobre) for (let k = 0; k < 9; k += 1) {
+      const [x, y] = [f.x + (k ? Math.cos(k) * 0.3 : 0), f.y + (k ? Math.sin(k) * 0.3 : 0)]
+      assert.equal(campo.nivelNoPonto(x, y), f.nivel, `o corpo da ficha saiu do andar em ${f.x}, ${f.y}`)
+      assert.ok(campo.ler(x, y, DE_LAVA) < 0, 'a ficha pisou na lava')
+    }
+    const antes = a.andadas[i - 1]
+    if (antes && antes.nivel !== f.nivel) assert.ok(antes.sobre && !f.sobre, `mudou de altura sem ligação em ${f.x}, ${f.y}`)
+  }
+  assert.ok(new Set(a.andadas.map((f) => f.nivel)).size > 1 && a.andadas.some((f) => f.sobre), 'a andada não subiu nem atravessou nada')
+})

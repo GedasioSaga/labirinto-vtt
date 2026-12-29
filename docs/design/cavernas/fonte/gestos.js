@@ -5,18 +5,18 @@
  */
 import {
   ABISMO, AGUA, CELULAS, CHAO, LAVA, NOME_DO_NIVEL, ROCHA, SECO,
-  cadaCelula, caixaDaLigacao, caixaDasMudancas, liquidoEm, manchas, naLigacao, nivelEm,
+  cadaCelula, caixaDasMudancas, liquidoEm, manchas, naLigacao, nivelEm,
 } from './caverna.js'
 import { alargar, caixaDosPontos, comprimento, curto, curva, dentroDoContorno, distanciaAoTrecho, entre, enxugar, mistura, ruido, sorte, tamanhoDaLinha } from './contas.js'
 
 export const LARGURAS_DO_TUNEL = [1.5, 2.5, 4]
-export const COLUNAS = { nenhuma: 0, poucas: 0.42, muitas: 0.95 }
+export const COLUNAS = { nenhuma: 0, poucas: 0.28, muitas: 0.9 }
 
 /** O que cada ligação aceita. Medidas em quadrados; `desnivel` em andares. */
 export const LIGACOES = {
   tabua: { nome: 'Tábua torta', min: 1, max: 6, largura: 0.9, desnivel: [0, 1] },
-  madeira: { nome: 'Ponte de madeira', min: 1, max: 24, largura: 1.5, desnivel: [0, 1] },
-  arco: { nome: 'Arco de pedra', min: 1, max: 16, largura: 2, desnivel: [0, 1] },
+  madeira: { nome: 'Ponte de madeira', min: 1, max: 28, largura: 1.5, desnivel: [0, 1] },
+  arco: { nome: 'Arco de pedra', min: 1, max: 24, largura: 2, desnivel: [0, 1] },
   escada: { nome: 'Escada', min: 1, max: 6, largura: 1.2, desnivel: [1, 3] },
   rampa: { nome: 'Rampa', min: 2, max: 10, largura: 2, desnivel: [1, 3] },
 }
@@ -40,12 +40,18 @@ function pincelar(estado, pontos, largura, f) {
   const raio = largura / 2
   const treme = Math.min(raio * 0.5, 0.95)
   const linha = pontos.length > 1 ? pontos : [pontos[0], pontos[0]]
-  cadaCelula(estado, caixaDosPontos(linha, raio + treme), (q, x, y) => {
-    let d = Infinity
-    for (let i = 1; i < linha.length; i += 1) d = Math.min(d, distanciaAoTrecho(x, y, linha[i - 1][0], linha[i - 1][1], linha[i][0], linha[i][1]))
-    if (d < 0.36 || d < raio + treme * vivo(x, y)) f(q, x, y)
+  cadaTrecho(estado, linha, raio + treme, (q, x, y, d) => {
+    if (d < 0.36 || d < raio - treme || (d < raio + treme && d < raio + treme * vivo(x, y))) f(q, x, y)
   })
   return alargar(caixaDosPontos(linha), raio + treme + 1)
+}
+
+/** Chama `f(q, x, y, distância)` trecho por trecho: num traço comprido, a caixa inteira seria quase toda à toa. */
+function cadaTrecho(estado, linha, alcance, f) {
+  for (let i = 1; i < linha.length; i += 1) {
+    const [[ax, ay], [bx, by]] = [linha[i - 1], linha[i]]
+    cadaCelula(estado, caixaDosPontos([linha[i - 1], linha[i]], alcance), (q, x, y) => f(q, x, y, distanciaAoTrecho(x, y, ax, ay, bx, by)))
+  }
 }
 
 /** Malhas novas com o que `muda(q, nivel, liquido)` escreveu; o resto do estado se acerta com elas. */
@@ -181,18 +187,12 @@ export function porTunel(estado, pontos, largura = 2.5) {
   if (enxuto.length < 2 || tamanhoDaLinha(enxuto) < 1) return nada(estado, 'Puxe o túnel um pouco mais.')
   const linha = curva(enxuto, 0.6)
   const r = refazer(estado, (nivel) => {
-    const caixa = alargar(caixaDosPontos(linha), largura * 0.5 + 1.5)
-    cadaCelula(estado, caixa, (q, x, y) => {
-      if (nivel[q] !== ROCHA) return
-      const ate = (largura / 2) * (1.12 + ruido(x * 0.3 + 90, y * 0.3) * 0.45) + vivo(x, y) * 0.12
-      for (let i = 1; i < linha.length; i += 1) {
-        if (distanciaAoTrecho(x, y, linha[i - 1][0], linha[i - 1][1], linha[i][0], linha[i][1]) < ate) {
-          nivel[q] = CHAO
-          return
-        }
-      }
+    const alcance = largura * 0.7 + 0.2
+    cadaTrecho(estado, linha, alcance, (q, x, y, d) => {
+      if (nivel[q] !== ROCHA || d > alcance) return
+      if (d < (largura / 2) * (1.12 + ruido(x * 0.3 + 90, y * 0.3) * 0.45) + vivo(x, y) * 0.12) nivel[q] = CHAO
     })
-    return caixa
+    return alargar(caixaDosPontos(linha), alcance + 1)
   })
   if (!r.caixa) return nada(estado, 'Aqui já está tudo cavado.')
   return avisarSolto(estado, r)
@@ -219,7 +219,7 @@ function avisarSolto(antes, r) {
 
 // -------------------------------------------------------------- ligações
 
-const NA_BEIRA = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]
+const NA_BEIRA = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.5, 0.5], [-0.5, 0.5], [0.5, -0.5], [-0.5, -0.5]]
 
 /** O chão firme mais perto da ponta, a até 2,5 quadrados: um lugar com o mesmo nível em volta e sem líquido. */
 function acharPonta(estado, x, y) {
@@ -228,7 +228,7 @@ function acharPonta(estado, x, y) {
     const d = comprimento(u - x, v - y)
     if (d > 2.5 || (melhor && d >= melhor.d)) return
     const n = nivelEm(estado, u, v)
-    if (n === ROCHA || n === ABISMO || !NA_BEIRA.every(([a, b]) => nivelEm(estado, u + a, v + b) === n && liquidoEm(estado, u + a, v + b) !== LAVA)) return
+    if (n === ROCHA || n === ABISMO || !NA_BEIRA.every(([a, b]) => nivelEm(estado, u + a, v + b) === n && !liquidoEm(estado, u + a, v + b))) return
     melhor = { d, x: u, y: v, n }
   })
   return melhor
@@ -319,5 +319,3 @@ export function apagar(estado, coisa) {
     return [0, 0, estado.largura, estado.altura]
   })
 }
-
-export { caixaDaLigacao }

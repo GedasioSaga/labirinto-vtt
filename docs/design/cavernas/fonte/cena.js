@@ -2,9 +2,9 @@
  * A CENA: o que o pintor recebe. Sai do estado (mestre) ou do que a jogadora já viu, sempre na mesma forma, e não leva
  * nada que não se veja. Também diz quais pedaços do mapa mudaram de uma cena para outra, para repintar só eles.
  */
-import { caixaDaLigacao, caixaDaLuz } from './caverna.js'
+import { caixaDaLigacao, caixaDaLuz, caixaDasMudancas } from './caverna.js'
 import { caixasSujas } from './campo.js'
-import { alargar } from './contas.js'
+import { alargar, juntar } from './contas.js'
 
 export const LADO_DO_AZULEJO = 256
 /** Pixels por quadrado no nível 0; cada nível tem a metade do anterior. */
@@ -28,7 +28,7 @@ const CAIXAS = {
  * O que repintar entre duas cenas do mesmo mapa, em quadrados: `{ campo, tudo }`. `campo` é onde o relevo e a luz se
  * refazem; `tudo` soma a isso as peças que entraram ou saíram. `null` quer dizer o mapa inteiro.
  */
-export function oQueMudou(antes, depois, caixa) {
+export function oQueMudou(antes, depois, caixa = antes && caixaDaTroca(antes, depois)) {
   if (!antes || antes.largura !== depois.largura || antes.altura !== depois.altura) return null
   const campo = caixasSujas(antes, depois, caixa)
   const { grao, aparencia } = depois
@@ -42,4 +42,11 @@ export function oQueMudou(antes, depois, caixa) {
     for (const [chave, v] of b) if (!a.has(chave)) tudo.push(caixaDe(v))
   }
   return { campo, tudo }
+}
+
+/** Onde as células de dois estados do mesmo tamanho são diferentes, ou `null`. */
+export function caixaDaTroca(antes, depois) {
+  if (antes.nivel.length !== depois.nivel.length) return null
+  const mapa = [0, 0, depois.largura, depois.altura]
+  return juntar(antes.nivel === depois.nivel ? null : caixaDasMudancas(depois, antes.nivel, depois.nivel, mapa), antes.liquido === depois.liquido ? null : caixaDasMudancas(depois, antes.liquido, depois.liquido, mapa))
 }

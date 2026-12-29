@@ -47,25 +47,25 @@ export function soltosDoBloco(campo, cena, bi, bj) {
     }
   }
   /** As pedras se juntam em moitas: há lugar com muita e lugar limpo. */
-  const moita = (x, y) => suave(-0.12, 0.3, ruido(x * 0.13 + grao, y * 0.13 + 7) + ruido(x * 0.4, y * 0.4 + grao) * 0.35)
+  const moita = (x, y) => suave(0.02, 0.36, ruido(x * 0.15 + grao, y * 0.15 + 7) + ruido(x * 0.45, y * 0.45 + grao) * 0.4)
   const pedra = (x, y, r, s) => lista.push({ tipo: 'pedra', x: curto(x), y: curto(y), r: curto(r), jeito: Math.floor(s(5) * 65536) })
 
   if (pedras > 0) {
     vagas(2, 1, (x, y, s) => {
       const r = 0.36 + s(3) ** 2.2 * 0.72
       const v = em(x, y)
-      if (s(2) < pedras * moita(x, y) * 0.62 && chao(v, r * 0.8)) pedra(x, y, r, s)
+      if (s(2) < pedras * moita(x, y) * 0.8 && chao(v, r * 0.8)) pedra(x, y, r, s)
     })
     vagas(1, 2, (x, y, s) => {
       const r = 0.13 + s(3) ** 1.6 * 0.22
       const v = em(x, y)
       const noPe = suave(-1.4, -0.3, v.d)
-      if (s(2) < pedras * (moita(x, y) * 0.75 + noPe * 0.3) && chao(v, r)) pedra(x, y, r, s)
+      if (s(2) < pedras * (moita(x, y) * 0.9 + noPe * 0.36) && chao(v, r)) pedra(x, y, r, s)
     })
     vagas(0.5, 3, (x, y, s) => {
       const v = em(x, y)
       const noPe = suave(-1, -0.2, v.d)
-      if (s(2) < pedras * (moita(x, y) * 0.5 + noPe * 0.32 + 0.03) && chao(v, 0.08)) pedra(x, y, 0.045 + s(3) ** 2 * 0.09, s)
+      if (s(2) < pedras * (moita(x, y) * 0.75 + noPe * 0.4 + 0.015) && chao(v, 0.08)) pedra(x, y, 0.045 + s(3) ** 2 * 0.09, s)
     })
   }
   if (plantas > 0) {
