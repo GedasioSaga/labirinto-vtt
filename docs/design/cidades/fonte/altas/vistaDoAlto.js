@@ -11,7 +11,7 @@ import { comprimento, curto, enxugar, medirLinha, varrerLinha } from '../contas.
 import { espalhar } from '../agua.js'
 import { ABERTA, TAMANHO_DO_MARCO, estaAberta, lugarDaCasa } from '../cidade.js'
 import { MAR, NADA, PAREDE } from '../hoje/vistaDeHoje.js'
-import { ABISMO, ANDAR_MAIS_ALTO, ESCALA, LONGE, NENHUM, ROCHA, andaresDoEstado, espalharBeira, larguraDaFace, lerAndar, liquidoEm, quedaEntre } from './andares.js'
+import { ABISMO, ANDAR_MAIS_ALTO, ESCALA, LADO_DA_MALHA_FINA, LONGE, NENHUM, ROCHA, andaresDoEstado, espalharBeira, larguraDaFace, lerAndar, liquidoEm, quedaEntre } from './andares.js'
 import { relevoDaCena } from './cenaDoAlto.js'
 
 /** Quanto do andar de cima se vê de baixo, em quadrados. */
@@ -22,6 +22,8 @@ const DA_PE = 0.7
 const JUNTO = 1.6 * ESCALA
 /** O pedaço em que uma ponte é vista. */
 const TRECHO_DA_PONTE = 1
+/** Além disto dela nenhuma escadaria acabou de aparecer: nem vale medir. */
+const PERTO_DELA = 60
 /** Na tira, soma-se isto ao andar do chão que está debaixo do lago, do rio ou da lava. */
 const MOLHADO = 32
 const SEM_FIM = 120
@@ -96,7 +98,7 @@ export function ateOndeNoAlto({ M, alto: { campo, andarDaCasa } }, ficha, dx, dy
 }
 
 /** O relevo que vai no pacote. `conhecidos` é o crivo da vista: guarda na memória o que ela viu uma vez. */
-export function relevoConhecido(estado, chao, pisado, enfeites, { conhecidos, ve }) {
+export function relevoConhecido(estado, chao, ficha, pisado, enfeites, { conhecidos, ve }) {
   const alto = cenaFechada(estado, chao.alto, enfeites)
   const { campo } = alto
   const { tiras, beiras, margem, andares, viuOFundo } = campoVisto(estado, campo, pisado)
@@ -113,7 +115,8 @@ export function relevoConhecido(estado, chao, pisado, enfeites, { conhecidos, ve
     ...(caverna ? null : { neve: alto.neve }),
     ...(viuOFundo ? { fundo: alto.fundo } : null),
     // Uma escadaria é curta: aparece inteira quando mais da metade dela já foi vista.
-    lances: alto.lances.filter(({ linha }) => {
+    lances: conhecidos(alto.lances, ({ linha }) => `lance|${linha[0]}|${linha[linha.length - 1]}`, ({ linha }) => {
+      if (comprimento(linha[0][0] - ficha.x, linha[0][1] - ficha.y) > PERTO_DELA) return false
       const { total, em } = medirLinha(linha)
       const quantos = Math.ceil(total * 2)
       let vistos = 0
@@ -199,62 +202,93 @@ export function relevoDoPacote({ alturas, tiras, beiras, margem, ...resto }, lar
   return { neve: 0, fundo: 'agua', ...resto, campo, de }
 }
 
+/** Só a janela em volta do que ela viu entra na conta: no mapa cheio, refazer o campo inteiro a cada passo levava segundos. */
+const FOLGA_DA_JANELA = 12
+function janelaDoVisto(tiras, passo, L, A) {
+  let [i0, j0, i1, j1] = [L, A, 0, 0]
+  for (let k = 0; k < tiras.length; k += 4) {
+    j0 = Math.min(j0, tiras[k])
+    j1 = Math.max(j1, tiras[k])
+    i0 = Math.min(i0, tiras[k + 1])
+    i1 = Math.max(i1, tiras[k + 2])
+  }
+  const f = FOLGA_DA_JANELA / passo
+  ;[i0, j0, i1, j1] = [Math.max(0, i0 - f), Math.max(0, j0 - f), Math.min(L, i1 + f), Math.min(A, j1 + 1 + f)]
+  return { i0, j0, l: i1 - i0, a: j1 - j0 }
+}
+
 function campoDoPacote({ alturas, tiras, beiras, margem, feitio }, largura, altura) {
-  const passo = Math.max(largura, altura) > 520 ? 1 : 0.5
+  const passo = Math.max(largura, altura) > LADO_DA_MALHA_FINA ? 1 : 0.5
   const [L, A] = [Math.ceil(largura / passo), Math.ceil(altura / passo)]
-  const nivel = new Uint8Array(L * A).fill(NENHUM)
-  const molhada = new Uint8Array(L * A)
+  const { i0, j0, l, a } = janelaDoVisto(tiras, passo, L, A)
+  const nivel = new Uint8Array(l * a).fill(NENHUM)
+  const molhada = new Uint8Array(l * a)
   let temLiquido = margem.length > 0
   for (let k = 0; k < tiras.length; k += 4) {
-    const [j, i0, i1, codigo] = [tiras[k], tiras[k + 1], tiras[k + 2], tiras[k + 3]]
-    nivel.fill(codigo % MOLHADO, j * L + i0, j * L + i1)
+    const linha = (tiras[k] - j0) * l - i0
+    const codigo = tiras[k + 3]
+    nivel.fill(codigo % MOLHADO, linha + tiras[k + 1], linha + tiras[k + 2])
     if (codigo < MOLHADO) continue
     temLiquido = true
-    molhada.fill(1, j * L + i0, j * L + i1)
+    molhada.fill(1, linha + tiras[k + 1], linha + tiras[k + 2])
   }
-  completar(nivel, L, A)
-  const [desce, sobe] = [new Float32Array(L * A).fill(LONGE), new Float32Array(L * A).fill(LONGE)]
-  const [abaixo, acima] = [new Uint8Array(L * A).fill(NENHUM), new Uint8Array(L * A).fill(NENHUM)]
+  completar(nivel, l, a)
+  const [desce, sobe] = [new Float32Array(l * a).fill(LONGE), new Float32Array(l * a).fill(LONGE)]
+  const [abaixo, acima] = [new Uint8Array(l * a).fill(NENHUM), new Uint8Array(l * a).fill(NENHUM)]
   for (let k = 0; k < beiras.length; k += 6) {
-    const c = beiras[k + 1] * L + beiras[k]
+    const c = (beiras[k + 1] - j0) * l + beiras[k] - i0
     if (beiras[k + 2] !== NADA_PERTO) [desce[c], abaixo[c]] = [beiras[k + 2] / ESCALA, beiras[k + 3]]
     if (beiras[k + 4] !== NADA_PERTO) [sobe[c], acima[c]] = [beiras[k + 4] / ESCALA, beiras[k + 5]]
   }
-  espalharBeira(desce, abaixo, nivel, L, A, passo, 1)
-  espalharBeira(sobe, acima, nivel, L, A, passo, -1)
-  const inteiro = (v) => Int16Array.from(v, (d) => Math.round(Math.min(d, LONGE) * ESCALA))
+  espalharBeira(desce, abaixo, nivel, l, a, passo, 1)
+  espalharBeira(sobe, acima, nivel, l, a, passo, -1)
+  /** Fora da janela, debaixo da névoa, o mapa repete a beira dela: assim nenhum degrau aparece na emenda. */
+  const noMapa = (Tipo, lista, escala = 1) => {
+    const inteiro = new Tipo(L * A)
+    for (let j = 0, q = 0; j < A; j += 1) {
+      const linha = Math.min(a - 1, Math.max(0, j - j0)) * l
+      for (let i = 0; i < L; i += 1, q += 1) inteiro[q] = Math.round(lista[linha + Math.min(l - 1, Math.max(0, i - i0))] * escala)
+    }
+    return inteiro
+  }
   const conhecidas = new Array(ROCHA + 1).fill(null)
   for (const [n, h] of alturas) conhecidas[n] = h
-  const campo = { passo, L, A, nivel, abaixo, acima, desce: inteiro(desce), sobe: inteiro(sobe), liquido: null, alturas: conhecidas, feitio, parcial: true }
+  const campo = { passo, L, A, nivel: noMapa(Uint8Array, nivel), abaixo: noMapa(Uint8Array, abaixo), acima: noMapa(Uint8Array, acima), desce: noMapa(Int16Array, desce, ESCALA), sobe: noMapa(Int16Array, sobe, ESCALA), liquido: null, alturas: conhecidas, feitio, parcial: true }
   if (temLiquido) {
     const longe = Float32Array.from(molhada, (v) => (v ? SEM_FIM : -SEM_FIM))
-    const exata = new Uint8Array(L * A)
+    const exata = new Uint8Array(l * a)
     for (let k = 0; k < margem.length; k += 3) {
-      const c = margem[k + 1] * L + margem[k]
+      const c = (margem[k + 1] - j0) * l + margem[k] - i0
       longe[c] = margem[k + 2] / ESCALA
       exata[c] = 1
     }
-    espalhar(longe, new Uint8Array(L * A), exata, L, A, passo)
-    campo.liquido = Int16Array.from(longe, (d) => Math.round(d * ESCALA))
+    espalhar(longe, new Uint8Array(l * a), exata, l, a, passo)
+    campo.liquido = noMapa(Int16Array, longe, ESCALA)
   }
   return campo
 }
 
 /** O que ela não viu fica no andar do conhecido mais perto: debaixo da névoa, nenhum degrau inventado faz sombra no que se vê. */
 function completar(nivel, L, A) {
-  const longe = Float32Array.from(nivel, (v) => (v === NENHUM ? 1e9 : 0))
-  const viz = [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.4142], [1, -1, 1.4142]]
+  const longe = new Float32Array(L * A)
+  for (let c = 0; c < longe.length; c += 1) if (nivel[c] === NENHUM) longe[c] = 1e9
   for (const s of [1, -1]) {
     for (let j = s > 0 ? 0 : A - 1; j >= 0 && j < A; j += s) {
+      const temLinha = j - s >= 0 && j - s < A
       for (let i = s > 0 ? 0 : L - 1; i >= 0 && i < L; i += s) {
         const c = j * L + i
-        if (!longe[c]) continue
-        for (const [x, y, custo] of viz) {
-          const [u, v] = [i + x * s, j + y * s]
-          if (u < 0 || v < 0 || u >= L || v >= A) continue
-          const o = v * L + u
-          if (longe[o] + custo < longe[c]) [longe[c], nivel[c]] = [longe[o] + custo, nivel[o]]
+        if (longe[c] === 0) continue
+        const doLado = (o, custo) => {
+          if (longe[o] + custo >= longe[c]) return
+          longe[c] = longe[o] + custo
+          nivel[c] = nivel[o]
         }
+        const [antes, depois] = [i - s >= 0 && i - s < L, i + s >= 0 && i + s < L]
+        if (antes) doLado(c - s, 1)
+        if (!temLinha) continue
+        doLado(c - s * L, 1)
+        if (antes) doLado(c - s * L - s, Math.SQRT2)
+        if (depois) doLado(c - s * L + s, Math.SQRT2)
       }
     }
   }

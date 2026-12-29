@@ -25,6 +25,9 @@ const ALTURA_DO_TELHADO = 1.6
 const NENHUM = 255
 const [PEDRA, TABUA, CORDA] = [[170, 163, 150], [152, 118, 82], [198, 168, 122]]
 
+/** Onde a ponte acaba mesmo; na vista da jogadora, a cabeceira que ela não viu não tem estaca. */
+const acaba = ({ medida: { total }, pontas = [true, true] }) => [0.35, total - 0.35].filter((_, k) => pontas[k])
+
 export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }) {
   /** Por pixel: o andar, as duas distâncias e quem está do outro lado de cada beira. */
   const P = { nivel: new Uint8Array(N * N), desce: new Float32Array(N * N), sobe: new Float32Array(N * N), abaixo: new Uint8Array(N * N), acima: new Uint8Array(N * N) }
@@ -197,9 +200,6 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
       for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], (muro ? PEDRA[k] : pavimento[o + k]) * luz, cobre)
     })
   }
-
-  /** Onde a ponte acaba mesmo; na vista da jogadora, a cabeceira que ela não viu não tem estaca. */
-  const acaba = ({ medida: { total }, pontas = [true, true] }) => [0.35, total - 0.35].filter((_, k) => pontas[k])
 
   /** A ponte de corda: tábuas com vão entre elas, estreita no meio, e as cordas que afundam. */
   function pontePorCima(T, p) {

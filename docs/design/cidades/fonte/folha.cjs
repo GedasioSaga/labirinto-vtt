@@ -1,6 +1,7 @@
 // Folha de provas sem navegador: a mesma conta e o mesmo pintor da página, direto do node para PNG.
 // Rodar da raiz do repositório:
-//   node docs/design/cidades/fonte/folha.cjs <pasta de saída> [murada|costeira|arquipelago|moderna|scifi] [noite] [semente[:x,y,largura,altura:nível] ...]
+//   node docs/design/cidades/fonte/folha.cjs <pasta de saída> [tipo] [noite] [lava] [semente[:x,y,largura,altura:nível] ...]
+// Os tipos: murada, costeira, arquipelago, moderna, scifi, montanhosa e subterranea. Na subterranea, `noite` é o escuro dela.
 // Sem sementes: 6 cidades de longe numa folha só e recortes de perto. O balanço das ondas e os barcos que navegam só
 // existem na página; aqui a água sai parada.
 const fs = require('node:fs')
@@ -20,14 +21,17 @@ async function main() {
   const { TIPOS, tipoPeloId } = await trazer('tipos.js')
   const tipo = tipoPeloId(TIPOS.some((t) => t.id === resto[0]) ? resto.shift() : 'murada')
   const noite = resto[0] === 'noite' && Boolean(resto.shift())
+  const lava = resto[0] === 'lava' && Boolean(resto.shift())
   const pedidos = resto
   const { cenaPronta } = await trazer('cenaPronta.js')
   const { cenaDoMestre, ladoEmQuadrados } = await trazer('cena.js')
   const { abrirCasa, conferir } = await trazer(tipo.deHoje ? 'hoje/ferramentaDaFolha.js' : 'cidade.js')
-  const { escurecerDeNoite } = await trazer('hoje/noite.js')
+  const { TINTA_DA_NOITE, escurecerDeNoite } = await trazer('hoje/noite.js')
+  const { TINTA_DA_CAVERNA } = await trazer('altas/luzDaCaverna.js')
+  const tinta = tipo.noAlto ? TINTA_DA_CAVERNA : TINTA_DA_NOITE
   const { partesDaRua } = await trazer('ruas.js')
   const { aguaEm, beiraEm, campoDoEstado, PRAIA } = await trazer('agua.js')
-  const pronta = (semente, paleta) => (tipo.id !== 'murada' ? tipo.pronta(semente) : cenaPronta(semente, { paleta }))
+  const pronta = (semente, paleta) => (lava ? { ...tipo.pronta(semente), fundo: 'lava' } : tipo.id !== 'murada' ? tipo.pronta(semente) : cenaPronta(semente, { paleta }))
   const pintor = pintorNoNode().criarPintor(pecas())
 
   /** Um recorte do mapa, em quadrados, num nível do pintor. */
@@ -45,7 +49,7 @@ async function main() {
         const t = performance.now()
         const azulejo = pintor.pintarAzulejo(nivel, i, j)
         ms += performance.now() - t
-        if (noite) escurecerDeNoite(azulejo, pintor.luz())
+        if (noite) escurecerDeNoite(azulejo, pintor.luz(), undefined, tinta)
         quantos += 1
         for (let v = 0; v < LADO; v += 1) {
           const yy = j * LADO + v - oy
@@ -92,13 +96,29 @@ async function main() {
   const partes = await Promise.all(fotos.map(async (r, k) => ({
     input: await sharp(r.px, { raw: { width: r.L, height: r.A, channels: 3 } }).png().toBuffer(), left: (k % 3) * (L + 8), top: Math.floor(k / 3) * (A + 8),
   })))
-  await sharp({ create: { width: L * 3 + 16, height: A * 2 + 8, channels: 3, background: '#121214' } }).composite(partes).png().toFile(path.join(saida, `folha-6-sementes${tipo.id !== 'murada' ? `-${tipo.id}` : ''}${noite ? '-noite' : ''}.png`))
+  await sharp({ create: { width: L * 3 + 16, height: A * 2 + 8, channels: 3, background: '#121214' } }).composite(partes).png().toFile(path.join(saida, `folha-6-sementes${tipo.id !== 'murada' ? `-${tipo.id}` : ''}${noite ? '-noite' : ''}${lava ? '-lava' : ''}.png`))
   if (tipo.deHoje) return
-  for (const [nome, semente, x, y] of tipo.temAgua ? dePerto(cidades) : [['perto-1', 1, 104, 91], ['perto-4', 4, 72, 75], ['perto-6', 6, 132, 105]]) {
+  for (const [nome, semente, x, y] of tipo.noAlto ? doAltoDePerto(cidades) : tipo.temAgua ? dePerto(cidades) : [['perto-1', 1, 104, 91], ['perto-4', 4, 72, 75], ['perto-6', 6, 132, 105]]) {
     const { largura, altura } = cidades[semente - 1]
     const r = recortar(cidades[semente - 1], [Math.max(0, Math.min(largura - 44, x - 22)), Math.max(0, Math.min(altura - 30, y - 15)), 44, 30], 0)
     contar(r, nome)
-    await gravar(r, `${nome}.png`)
+    await gravar(r, `${nome}${noite ? '-noite' : ''}${lava ? '-lava' : ''}.png`)
+  }
+
+  /** O que cada cidade do alto e do fundo tem para mostrar de perto. */
+  function doAltoDePerto(estados) {
+    const achados = new Map()
+    const achar = (nome, semente, p) => { if (p && !achados.has(nome)) achados.set(nome, [`${tipo.id}-${nome}`, semente, ...p]) }
+    const meio = (linha) => linha[Math.floor(linha.length / 2)]
+    for (const [k, estado] of estados.entries()) {
+      const { lances, pontes, marcos, quedas, fachadas } = cenaDoMestre(estado).relevo
+      for (const l of lances) achar(l.tipo, k + 1, meio(l.linha))
+      for (const p of pontes) achar(`ponte-de-${p.tipo}`, k + 1, meio(p.linha))
+      for (const m of marcos) achar(m.tipo, k + 1, [m.x, m.y])
+      for (const q of quedas) achar('cachoeira', k + 1, [q.x, q.y])
+      for (const f of fachadas) achar('fachada', k + 1, [f.x, f.y])
+    }
+    return [...achados.values()]
   }
 
   /** O que cada cidade de água tem para mostrar de perto: `[nome, semente, x, y]`. */

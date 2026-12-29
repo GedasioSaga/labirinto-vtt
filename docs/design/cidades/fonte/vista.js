@@ -227,7 +227,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
     pacote.obras = conhecidos(chao.obras, (o) => `${o.tipo}|${chaveDoTrecho(o)}`, (o) => doMeio(o.largura / 2 + 0.4)(o)).sort((a, b) => antes(a.linha[0], b.linha[0]) || antes(a.linha[1], b.linha[1]) || a.largura - b.largura)
   }
   if (chao.alto) {
-    pacote.relevo = relevoConhecido(estado, chao, lembra.pisado, enfeites, { conhecidos, ve })
+    pacote.relevo = relevoConhecido(estado, chao, ficha, lembra.pisado, enfeites, { conhecidos, ve })
     if ('noite' in estado) Object.assign(pacote, { noite: estado.noite, luz: estado.luz })
   }
   return { pacote, memoria: lembra }

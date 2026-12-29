@@ -17,7 +17,7 @@ export const ANDAR_MAIS_ALTO = 9
 export const sePisa = (nivel) => nivel > ABISMO && nivel <= ANDAR_MAIS_ALTO
 
 /** Mapa maior que este usa malha de 1 quadrado, como a água. */
-const LADO_DA_MALHA_FINA = 520
+export const LADO_DA_MALHA_FINA = 520
 export const ESCALA = 256
 /** Além disto da beira, o quanto exato não importa. */
 export const LONGE = 60
