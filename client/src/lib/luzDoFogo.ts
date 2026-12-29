@@ -396,7 +396,8 @@ export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   const parte = partePelaForca(f) * (daMaquina ?? 1)
   const facho = fachoDoObjeto(f)
   if (tomDaChama === undefined && parte === 1 && facho === luz.facho) return luz
-  return { ...luz, cor: tomDaChama ?? luz.cor, forca: luz.forca * parte, ...(facho === undefined ? {} : { facho }) }
+  // A força da ficha é a da lâmpada: enfraquece o claro redondo e o facho juntos.
+  return { ...luz, cor: tomDaChama ?? luz.cor, forca: luz.forca * parte, ...(facho === undefined ? {} : { facho: { ...facho, forca: facho.forca * parte } }) }
 }
 
 /** O objeto ilumina? */

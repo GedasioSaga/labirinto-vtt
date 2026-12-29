@@ -2,8 +2,8 @@
  * AS MÁQUINAS DE FOGO, VAPOR E ÁGUA, vistas de cima (29/12/2026, o céu steampunk): a caldeira de fornalha, o tanque deitado e em pé, o
  * condensador com a serpentina na água e a torre de resfriamento.
  *
- * A brasa e a água são pintadas a meia força: o clarão da fornalha vem por cima, na tela (`pixi/maquinas/luzesDaMaquina.ts`), e some
- * quando o mestre a apaga.
+ * A brasa e a água são pintadas a meia força: o clarão da fornalha vem por cima, na tela (`pixi/maquinas/luzesDaMaquina.ts`). Quando o
+ * mestre a apaga na ficha, o clarão some e a boca é pintada fria (`apagada`).
  */
 import { ACO, naRepeticao, sorteado, tinta, type Obra } from '../apoioDaLoja'
 import { dentro, puxar } from '../apoioDaTransmissao'
@@ -36,8 +36,8 @@ function porChamine(o: Obra, x: number, y: number, r: number, [z0, z1]: Ponto, m
 const CALDEIRA = naMedida(4, 2.4)
 const CHAMINE: Ponto = [-34, 0]
 
-const caldeiraQueEsta = (estado: Estado, acesa: boolean): Desenho => (o, a, _b, { m }) => {
-  const uso = usoDe(estado, 71)
+const caldeiraQueEsta = (estado: Estado): Desenho => (o, a, _b, { m, apagada }) => {
+  const [uso, acesa] = [usoDe(estado, 71), estado !== 'quebrada' && apagada !== true]
   const [de, ate]: readonly [Ponto, Ponto] = [[-52, 0], [74, 0]]
   o.sombra(caixa(-106, -50, 96, 50, 14), 44)
   // Os três berços em que o corpo descansa.
@@ -61,10 +61,10 @@ const caldeiraQueEsta = (estado: Estado, acesa: boolean): Desenho => (o, a, _b, 
 }
 
 export const caldeiraDeFornalha: VersoesDaMaquina = {
-  acesa: CALDEIRA.versao(caldeiraQueEsta('nova', true), { vapor: { x: CHAMINE[0], y: CHAMINE[1], fumaca: true } }),
-  gasta: CALDEIRA.versao(caldeiraQueEsta('gasta', true), { vapor: { x: CHAMINE[0], y: CHAMINE[1], fumaca: true } }),
+  acesa: CALDEIRA.versao(caldeiraQueEsta('nova'), { vapor: { x: CHAMINE[0], y: CHAMINE[1], fumaca: true } }),
+  gasta: CALDEIRA.versao(caldeiraQueEsta('gasta'), { vapor: { x: CHAMINE[0], y: CHAMINE[1], fumaca: true } }),
   rachada: CALDEIRA.versao((o, a, b, c) => {
-    caldeiraQueEsta('quebrada', false)(o, a, b, c)
+    caldeiraQueEsta('quebrada')(o, a, b, c)
     porRachadura(o, [[58, -40], [66, -28], [60, -16], [72, -4], [66, 10], [78, 24]], 58, 70, { r: 2.4, camada: 7 })
     porRachadura(o, [[66, 10], [58, 18], [60, 28]], 58, 72, { r: 1.6, camada: 7 })
   }, { vapor: { x: 67, y: 0 } }),

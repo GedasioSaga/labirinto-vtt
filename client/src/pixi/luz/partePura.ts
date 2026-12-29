@@ -1,5 +1,5 @@
 import type { Matrix } from 'pixi.js'
-import type { Light, MapData, Periodo, RegionPoint, RitmoDaLuz } from '../../types/map'
+import type { Light, MapData, Periodo, Prop, RegionPoint, RitmoDaLuz } from '../../types/map'
 import {
   luzDoObjeto,
   raioDaLuzDoObjeto,
@@ -9,6 +9,7 @@ import {
 } from '../../lib/luzDoFogo'
 import type { FachoQueGira } from '../../lib/fachoDoFarol'
 import { LUZ_POR_PERIODO, ambienteDaHora, ambienteDoPeriodo, periodoDaCena, type Ambiente, type ExtrasDaLuz, type LuzDoJogador, type PeriodoLido } from '../../lib/periodo'
+import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { faseDoId } from '../../lib/ritmoDaLuz'
 import { ambienteComTema, type AmbienteComTema, type EscolhaDoTema } from '../../lib/temasDoAmbiente'
 import { computeVisibility, type Segment } from '../../lib/visibility'
@@ -283,6 +284,11 @@ export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segm
     })
   }
   return saida
+}
+
+/** O facho na vista em que a peça está: na 3/4 a cabeça do holofote fica parada na imagem inteira, e a luz para com ela, no mesmo rumo. */
+export function fachoNaVista(facho: FachoQueGira, peca: Pick<Prop, 'mobiliaTresQuartos'>, vistaDosMoveis: MapData['vistaDosMoveis']): FachoQueGira {
+  return facho.rumo !== undefined && tresQuartosAtivo(peca, vistaDosMoveis) ? { ...facho, vezes: 0 } : facho
 }
 
 /** Uma luz pronta no palco dos fogos: `treme` = segue o tremor do fogo (a da rocha vulcânica); senão, parada (a dos cogumelos). */

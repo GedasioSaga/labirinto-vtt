@@ -76,6 +76,9 @@ export function parteDoEfeito(prop: PecaComEfeito, nome: Exclude<NomeDoEfeito, '
   return efeito === null || !efeito.ligado ? 0 : forcaQueSeVe(efeito.valor) / FORCA_DO_EFEITO.padrao
 }
 
+/** A peça é pintada apagada: a chave de um efeito que faz parte do desenho dela está desligada. */
+export const desenhoApagado = (prop: PecaComEfeito): boolean => prop.efeitos !== undefined && efeitosEmVigor(prop).some(({ doEfeito, ligado }) => doEfeito.pintado === true && !ligado)
+
 /** Os efeitos que podem clarear a sala. */
 const QUE_CLAREIAM = ['fornalha', 'janela', 'faisca'] as const
 

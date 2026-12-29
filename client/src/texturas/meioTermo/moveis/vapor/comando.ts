@@ -31,9 +31,9 @@ function porAlavanca(o: Obra, x: number, y: number, t: number, z: number, m: Mat
 // ---------- a mesa de comando ----------
 
 const MESA = naMedida(2.4, 1)
-const mesaQue = (estado: Estado): Desenho => (o, _a, _b, { m }) => {
+const mesaQue = (estado: Estado): Desenho => (o, _a, _b, { m, apagada }) => {
   const uso = usoDe(estado, 111)
-  const [acesa, nova] = [estado !== 'quebrada', estado === 'nova']
+  const [acesa, nova] = [estado !== 'quebrada' && apagada !== true, estado === 'nova']
   o.sombra(caixa(-65, -26, 65, 26, 4), 40)
   o.bloco(caixa(-65, -26, 65, 26, 4), 0, 36, m.madeira, 2, { camada: 1, bisel: 2.4, contorno: 0.52 })
   o.bloco(caixa(-60, -22, 60, 22, 3), 36, 39, m.corpo, 4, { camada: 2, bisel: 1.6, contorno: 0.5, metal: 0.22, pincel: uso })
@@ -193,8 +193,8 @@ const peDoHolofote = (estado: Estado): Desenho => (o, _a, _b, { m }) => {
   o.bloco(elipse(0, 0, 22, 22), 4, 14, m.corpo, 8, { camada: 2, bisel: 2.4, contorno: 0.54, metal: 0.24, pincel: usoDe(estado, 151) })
   porRebites(o, rebitesEmRoda(0, 0, 18.4, 12, 1.3), 14, m.friso, 10, 2)
 }
-const cabecaDoHolofote = (estado: Estado): Desenho => (o, _a, _b, { m }) => {
-  const aceso = estado !== 'quebrada'
+const cabecaDoHolofote = (estado: Estado): Desenho => (o, _a, _b, { m, apagada }) => {
+  const aceso = estado !== 'quebrada' && apagada !== true
   // O garfo que segura o canhão pelos dois lados.
   for (const lado of [-1, 1]) o.bloco(caixa(lado * 21 - 3, -7, lado * 21 + 3, 7, 2), 14, 42, m.friso, 20 + lado, { camada: 4, bisel: 1.6, contorno: 0.52, metal: 0.38 })
   o.bloco(caixa(-22, -4, 22, 4, 2), 14, 20, m.friso, 23, { camada: 3, bisel: 1.4, contorno: 0.5, metal: 0.36 })

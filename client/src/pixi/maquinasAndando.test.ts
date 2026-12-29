@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { comAparenciaDoMovel } from '../lib/doMobilia/mudancasDoMovel'
 import { criarMovel } from '../lib/mobilia'
-import type { MudancaDosEfeitos } from '../lib/mobilia/efeitosDaPeca'
+import { efeitosDaVersao, temEfeitos, type MudancaDosEfeitos } from '../lib/mobilia/efeitosDaPeca'
+import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
+import { normalizarVersaoDoMovel, versoesDoMovel } from '../lib/mobilia/versoes'
 import { movelQueMexe, vaporDoMovel } from '../texturas/meioTermo/moveis/pecasQueMexem'
 import type { Prop, TipoMobilia } from '../types/map'
 import type { ModuloDoRaster } from './drawPropSilhouettes'
@@ -119,6 +121,15 @@ describe('as máquinas a vapor andando (29/12/2026)', () => {
       const quieta = noPalco(tipo)
       aplicarPoseDoMovel(quieta, 3456, true)
       for (const { pivo, base } of quieta.pecas) expect([pivo.rotation, pivo.x, pivo.y], tipo).toEqual([0, base.x, base.y])
+    }
+
+    // A chave e o que ela mexe andam juntas em toda versão: nem chave que não faz nada, nem peça que mexe sem chave.
+    for (const tipo of TIPOS_MOBILIA.filter(temEfeitos)) {
+      for (const { id } of versoesDoMovel(tipo)?.opcoes ?? []) {
+        const [versao, efeitos] = [normalizarVersaoDoMovel(tipo, id), efeitosDaVersao(tipo, id)]
+        const comPeca = efeitos?.giro !== undefined || (efeitos?.faisca !== undefined && efeitos.faisca.pontos === undefined)
+        expect([movelQueMexe(tipo, versao) !== null, vaporDoMovel(tipo, versao) !== null], `${tipo}/${id}`).toEqual([comPeca, efeitos?.vapor !== undefined || efeitos?.fumaca !== undefined])
+      }
     }
   })
 })

@@ -46,7 +46,7 @@ import {
   type VentoNoPalco,
 } from './pasDoVento'
 import { ehMovelQueMexe } from '../lib/mobilia/animadores'
-import { temEfeitos, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
+import { efeitosDaVersao, temEfeitos, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { criarLuzesQueAndam } from './luzesQueAndam'
 import { criarLuzesDasMaquinas } from './maquinas/luzesDaMaquina'
@@ -752,7 +752,8 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       // continua no mapa, e o `podar` não a tiraria.
       const temLuzPropria = ehLuminoso(prop.mobilia) && !ehMovelQueMexe(prop.mobilia)
       if (!temLuzPropria) luzes.remover(prop.id)
-      if (!temEfeitos(prop.mobilia)) maquinas.remover(prop.id)
+      const temEfeitoAgora = efeitosDaVersao(prop.mobilia, prop.mobiliaVersao) !== null
+      if (!temEfeitoAgora) maquinas.remover(prop.id)
       // O chafariz tem água, não chama (e o que era fogueira e virou chafariz leva a chama embora).
       if (ehChafariz(prop.mobilia)) {
         remover(prop.id)
@@ -781,6 +782,11 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       // A máquina: as peças que mexem e, por cima, o que acende nela.
       if (temEfeitos(prop.mobilia)) {
         remover(prop.id)
+        // O cano reto e a peça quebrada não têm o que mexer nem acender: nenhum nó para eles.
+        if (!temEfeitoAgora) {
+          removerQueMexe(prop.id)
+          return null
+        }
         const pecas = ehMovelQueMexe(prop.mobilia) ? colocarQueMexe(prop, tela) : null
         const cabeca = mexem.get(prop.id)
         const giro = cabeca === undefined ? null : { deAgora: () => cabeca.pecas[0]?.pivo.rotation ?? 0, anda: vezesDoGiro(prop) !== 0 }

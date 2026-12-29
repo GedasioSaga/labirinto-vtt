@@ -235,5 +235,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - EFEITO DA PEÇA (`efeitosDaPeca.ts`, tabela em `doEfeito/tabela.ts`): giro, vapor, fumaça, faísca, fornalha e janela, por versão. `Prop.efeitos` guarda só o que o
   mestre mudou (formato 43); máquina nova que mexe ou acende entra na tabela, nunca com um campo próprio. O giro obedece `tempo` por peça
   (`pixi/pecasQueMexem.ts`), e por isso desligar e religar não pula; os pontos que acendem são `pixi/maquinas/luzesDaMaquina.ts`.
+- O QUE ESTÁ PINTADO TAMBÉM APAGA: a brasa, o vidro aceso, a baforada ou o arco que faz parte do desenho leva `pintado: true` na tabela. Desligado, a
+  imagem sai com `apagada` (`desenhoApagado`, chave `a0` em `pixi/moveis/chaveDoMovel.ts`), e o montador da peça lê `c.apagada`. Peça nova que pinta
+  o próprio fogo marca os dois. A força da ficha não repinta: ela muda só a luz da tela.
 - ENGRENAGEM: o dente tem o mesmo tamanho em todas (`regras/engrenagem/rodas.ts`: módulo, período pelos dentes e `engrenadaEm`).
 - Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).

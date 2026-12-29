@@ -50,6 +50,10 @@ describe('o que fica por cima da luz', () => {
     // Atrás da placa, ou sem encostar nela: a tela é a de antes, sem desenho a mais.
     expect(mostra([naFrente, placa, longe])).toEqual(['luz placa'])
     expect(andaresDaLuz([naFrente, placa, longe], undefined)).toHaveLength(1)
+    // O encanamento comum, um por cima do outro, é um desenho só: brilha a versão que solta vapor, e não o tipo dela.
+    const canos = Array.from({ length: 6 }, (_, i) => movel('cano', `cano ${i}`, 300 + i * 40, 300))
+    expect(andaresDaLuz(canos, undefined)).toHaveLength(1)
+    expect(andaresDaLuz(canos.map((cano, i) => (i === 2 ? { ...cano, mobiliaVersao: 'juntaVazando' } : cano)), undefined)).toHaveLength(2)
   })
 
   it('quem está na frente do que subiu sobe junto, e uma segunda placa por cima acende por cima', () => {

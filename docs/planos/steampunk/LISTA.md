@@ -65,7 +65,8 @@ latão (engrenagens, losangos) e Madeira com friso de latão (deitada, em pé).
 
 - **Gira** (ou "Bate", nos pistões): liga e desliga, velocidade de 25% a 300% e sentido. O vapor não anda ao contrário com a máquina.
 - **Vapor, Fumaça, Faíscas, Fornalha acesa, Vidros acesos**: liga e desliga, e força de 10% a 100%. A fornalha, a janela e a faísca iluminam o
-  mapa; desligadas, não iluminam, nem no mapa da jogadora.
+  mapa; desligadas, não iluminam, nem no mapa da jogadora, e a brasa, o vidro e a baforada do desenho saem apagados. A caldeira a vapor e a
+  colossal, de antes, têm a mesma chave da fornalha.
 - Com "reduzir animações" ligado no sistema, tudo fica parado, na pose de repouso.
 - A jogadora vê a mesma coisa e não tem controle nenhum. Peça secreta continua não chegando a ela.
 - O que o mestre mexeu mora em `Prop.efeitos` (formato 43). Sem mexer, nada entra no arquivo.

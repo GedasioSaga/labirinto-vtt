@@ -101,11 +101,8 @@ export const painelEstourado = parada(porCimaDe(montarPainelDeValvulas, PAINEL, 
 
 const RESPIRO: Ponto = [1, 1]
 export const respiroSoltandoVapor: VersaoDaMaquina = {
-  // A baforada clara do desenho é a que fica quando ninguém anima: a da tela sobe por cima.
-  inteira: porCimaDe(montarRespiroBlindadoPersiana, RESPIRO, (o) => {
-    porPoca(o, 2, 20, 12, 3.4, 2)
-    for (const [i, [x, y, rx, ry]] of ([[-6, -4, 10, 7], [5, -10, 9, 7], [-2, -17, 8, 5]] as const).entries()) o.chapa(elipse(x, y, rx, ry), 30 + i * 4, [0xe2, 0xe0, 0xda], 6 + i, { camada: 7 + i, alfa: 0.3, contorno: 0, suave: 4 })
-  }),
+  // Só a poça é do desenho: o vapor é todo da tela, que com "menos movimento" deixa uma nuvem parada, e some com a chave da ficha.
+  inteira: porCimaDe(montarRespiroBlindadoPersiana, RESPIRO, (o) => porPoca(o, 2, 20, 12, 3.4, 2)),
   mexe: null,
   vapor: { animacao: ANIMACAO_DO_RESPIRO_BLINDADO, escala: 'quadrada', cor: COR_DO_VAPOR, efeito: 'vapor' },
 }

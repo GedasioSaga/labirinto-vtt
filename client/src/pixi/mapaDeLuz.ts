@@ -23,6 +23,7 @@ import {
   chaveDaVista,
   conteudoDosCarimbos,
   conteudoDosFogos,
+  fachoNaVista,
   grampear01,
   luzesDoMapa,
   luzesDosFogos,
@@ -424,7 +425,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       const desenhoDoFacho = new Graphics()
       desenhoDoFacho.alpha = luz.facho.forca * grampear01(tinta.fatorDaLuz)
       clarosDosFogos.addChild(desenhoDoFacho)
-      fachosNoPalco.push({ desenho: desenhoDoFacho, luz, facho: luz.facho, caixa })
+      fachosNoPalco.push({ desenho: desenhoDoFacho, luz, facho: objeto === undefined ? luz.facho : fachoNaVista(luz.facho, objeto, quadro.vistaDosMoveis), caixa })
     }
     passoDoTremor = -1
   }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { fachoNaVista } from '../../pixi/luz/partePura'
+import { chaveDoMovel } from '../../pixi/moveis/chaveDoMovel'
+import { pintarMovel } from '../../texturas/meioTermo/moveis'
+import { G } from '../../texturas/meioTermo/moveis/contexto'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
+import type { NomeDoEfeito } from '../../types/mapa/objetos'
 import { comAparenciaDoMovel } from '../doMobilia/mudancasDoMovel'
 import { filterMapForPlayer } from '../fogFilter'
 import { fogoAcendeLuz, LUZ_DOS_OBJETOS, luzDoObjeto } from '../luzDoFogo'
@@ -13,7 +18,7 @@ import { versoesDoMovel } from './versoes'
 
 /**
  * OS EFEITOS DA MÁQUINA (29/12/2026): sem mexer na ficha a peça é a de sempre, o que o mestre mudou volta igual do arquivo, o torto some, e a
- * jogadora recebe só o que mudou, sem a peça secreta e sem a luz da fornalha apagada.
+ * jogadora recebe só o que mudou, sem a peça secreta e sem a luz da fornalha apagada. Desligado, o efeito some também do desenho.
  */
 
 const GRADE = 40
@@ -21,6 +26,35 @@ const casa = (props: Prop[]): MapData => ({ ...createEmptyMap('m', 'Casa de máq
 const dela = (props: Prop[]): Prop[] => filterMapForPlayer(casa(props), 'p1', { p1: ['ana'] }, 700).map.props
 const peca = (tipo: TipoMobilia): Prop => criarMovel(tipo, { x: 400, y: 400 }, GRADE, tipo)
 const gravado = (mapa: MapData): unknown => JSON.parse(serializeMap(mapa)).versaoDoFormato
+const naVersao = (tipo: TipoMobilia, mobiliaVersao: string): Prop => ({ ...peca(tipo), mobiliaVersao })
+const sem = (prop: Prop, nome: NomeDoEfeito): Prop => comAparenciaDoMovel(prop, { efeitos: { [nome]: { desligado: true } } })
+
+/** A peça pintada como o mapa a pede, e a cor num ponto dela, em casas a partir do meio. */
+function pintada(prop: Prop): { pixels: Uint8ClampedArray; corEm: (x: number, y: number) => number[] } {
+  const chave = chaveDoMovel(prop, 1, 1)
+  if (chave === null) throw new Error(`${prop.mobilia} sem desenho`)
+  const { limites, pixels } = pintarMovel(chave.desenho, 1)
+  // A imagem sai na escala da casa de referência, e não na da grade deste mapa.
+  const pxPorCasa = (chave.desenho.casasW * G) / (prop.width / GRADE)
+  return {
+    pixels,
+    corEm(x, y) {
+      const onde = (Math.round(y * pxPorCasa - limites.y0) * limites.W + Math.round(x * pxPorCasa - limites.x0)) * 4
+      return [...pixels.slice(onde, onde + 4)]
+    },
+  }
+}
+/** O quanto a cor é quente: o vermelho menos o azul. A brasa, o âmbar e a lente acesos passam longe do ferro, da fuligem e do vidro fosco. */
+const calor = ([vermelho, , azul]: readonly number[]): number => vermelho - azul
+const iguais = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean => a.length === b.length && a.every((v, i) => v === b[i])
+
+/** O meio da fornalha é uma barra da grelha, igual acesa ou apagada: vale o ponto ou o logo ao lado, em casas. */
+const NO_PONTO_OU_AO_LADO = [0, 0.05]
+
+/** As de antes: o desenho da peça desligada é o desta outra versão dela. */
+const COMO_A_DESLIGADA: readonly (readonly [TipoMobilia, string, NomeDoEfeito, string])[] = [
+  ['caldeiraAVapor', 'ligada', 'fornalha', 'fria'], ['caldeiraColossal', 'acesa', 'fornalha', 'fria'], ['respiroBlindado', 'soltandoGas', 'vapor', 'persiana'],
+]
 const voltou = (prop: unknown): Prop => deserializeMap(JSON.stringify({ ...JSON.parse(serializeMap(casa([]))), props: [prop] })).props[0]
 
 describe('os efeitos da máquina (29/12/2026)', () => {
@@ -69,5 +103,41 @@ describe('os efeitos da máquina (29/12/2026)', () => {
     const fraca = luzDoObjeto(comAparenciaDoMovel(caldeira, { efeitos: { fornalha: { valor: 0.3 } } }))
     expect(fraca?.forca ?? 0).toBeLessThan(luzDoObjeto(caldeira)?.forca ?? 0)
     expect(dela([{ ...apagada, secret: true }, { ...peca('motorAVapor'), secret: true }])).toEqual([])
+    // As caldeiras de antes têm a mesma chave, e sem mexer nela a luz delas é a da tabela.
+    for (const tipo of ['caldeiraAVapor', 'caldeiraColossal'] as const) {
+      expect(luzDoObjeto(peca(tipo)), tipo).toBe(LUZ_DOS_OBJETOS[tipo])
+      expect([fogoAcendeLuz(sem(peca(tipo), 'fornalha')), fogoAcendeLuz(sem(peca(tipo), 'vapor'))], tipo).toEqual([false, true])
+    }
+    // No holofote a força enfraquece o facho junto com o claro redondo.
+    const [cheio, fraco] = [1, 0.1].map((valor) => luzDoObjeto(comAparenciaDoMovel(peca('holofoteGiratorio'), { efeitos: { janela: { valor } } })))
+    const parte = (fraco?.forca ?? 1) / (cheio?.forca ?? 1)
+    expect(parte).toBeLessThan(0.6)
+    expect((fraco?.facho?.forca ?? 1) / (cheio?.facho?.forca ?? 1)).toBeCloseTo(parte, 6)
+    // Na 3/4 a cabeça dele é a da imagem, parada: o facho para com ela. O farol, que não tem cabeça desenhada, continua a volta.
+    const [doHolofote, doFarol] = [cheio, luzDoObjeto(peca('farol'))].map((luz) => luz?.facho)
+    if (doHolofote === undefined || doFarol === undefined) throw new Error('sem facho')
+    expect([fachoNaVista(doHolofote, {}, 'tres-quartos').vezes, fachoNaVista(doHolofote, {}, undefined).vezes, fachoNaVista(doFarol, {}, 'tres-quartos')]).toEqual([0, 1, doFarol])
+  })
+
+  it('desligado, o efeito some também do que está pintado: a brasa, os vidros, a lente, a baforada e os arcos', () => {
+    const pintados = TIPOS_MOBILIA.flatMap((tipo) =>
+      Object.keys(EFEITOS_DA_PECA[tipo] ?? {}).flatMap((versao) => efeitosEmVigor(naVersao(tipo, versao)).filter(({ doEfeito }) => doEfeito.pintado === true).map(({ nome, doEfeito }) => ({ tipo, versao, nome, pontos: doEfeito.pontos ?? [] }))),
+    )
+    expect(pintados.map(({ tipo, versao }) => `${tipo}/${versao}`).sort()).toEqual([
+      'caldeiraAVapor/ligada', 'caldeiraColossal/acesa', 'caldeiraDeFornalha/acesa', 'caldeiraDeFornalha/gasta', 'colunaDeDescarga/ativa', 'holofoteGiratorio/aceso', 'holofoteGiratorio/gasto',
+      'mesaDeComando/gasta', 'mesaDeComando/ligada', 'respiroBlindado/soltandoGas',
+    ])
+    for (const { tipo, versao, nome, pontos } of pintados) {
+      const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
+      expect(iguais(acesa.pixels, apagada.pixels), `${tipo}/${versao}`).toBe(false)
+      for (const { x, y } of pontos) {
+        const maisQuente = NO_PONTO_OU_AO_LADO.map((dx) => calor(acesa.corEm(x + dx, y)) - calor(apagada.corEm(x + dx, y)))
+        expect(Math.max(...maisQuente), `${tipo}/${versao} em ${x}, ${y}`).toBeGreaterThan(40)
+      }
+    }
+    for (const [tipo, versao, nome, como] of COMO_A_DESLIGADA) expect(iguais(pintada(sem(naVersao(tipo, versao), nome)).pixels, pintada(naVersao(tipo, como)).pixels), tipo).toBe(true)
+    // O vapor do respiro é só o da tela: no meio da grade o desenho é o da persiana, com a folga do granulado (a baforada somava mais de 40).
+    const [vapor, persiana] = ['soltandoVapor', 'persiana'].map((versao) => pintada(naVersao('respiroBlindado', versao)))
+    for (const [x, y] of [[-0.1, -0.08], [0.08, -0.18], [0, -0.3], [-0.04, 0]]) expect(Math.max(...vapor.corEm(x, y).map((v, i) => Math.abs(v - persiana.corEm(x, y)[i]))), `${x}, ${y}`).toBeLessThan(25)
   })
 })
