@@ -239,6 +239,8 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
     applyNivelDaAgua: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string): void => destino.aplicar(sceneId, (map) => comNivelDaAgua(map, aguaId, nivel)),
     // A GRADE, A JAULA E O PORTÃO (26/12/2026): a troca e o empurrão, fora do Ctrl+Z do mestre, como a porta.
     applyPassagem: (propId: string, abrir: boolean, destranca: boolean, sceneId?: string): void => destino.aplicar(sceneId, (map) => comPassagemNoMapa(map, propId, abrir, destranca)),
+    // O QUADRO E O EXTINTOR (29/12/2026): o bilhete preso e o fogo apagado, fora do Ctrl+Z do mestre, como a porta.
+    applyNaPeca: (mudar: MapTransform, sceneId?: string): void => destino.aplicar(sceneId, mudar),
     applyUsoDoAviso: (pinId: string, sceneId?: string): void => destino.aplicar(sceneId, (map) => comUsoDoAviso(map, { tipo: 'pino', id: pinId }, true)),
     // A FOTO SEGUE A FICHA: a foto nova no token e, quando o retrato da ficha ligada venceria, no retrato dela também.
     applyTokenEdit: (edit: AppliedTokenEdit): void => {

@@ -18,6 +18,8 @@ import { videoParaJogador } from '../videoDoObjeto'
 import { marcaDoCanhao } from '../../regras/canhao'
 import { marcaDaPassagem } from '../../regras/abreEFecha/estado'
 import { colheitaLigada } from '../../regras/colheita/vista'
+import { extintorPronto } from '../../regras/extintor'
+import { quadroLigado } from '../../regras/quadro/estado'
 import { alturaLida } from '../../regras/sombra/leitura'
 import { idDaLuzSemDona } from './idOpaco'
 
@@ -282,6 +284,10 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // ABRE E FECHA (26/12): o que muda a tela dela. A tranca, a chave, o dano e a alavanca ficam no mestre.
   const passagem = marcaDaPassagem(prop)
   if (passagem !== undefined) forPlayer.passagemNaTela = passagem
+  // QUADRO DE INVESTIGAÇÃO (29/12): só "este se olha", igual com nada ou com tudo escondido nele. Quem encosta pede a vista dela.
+  if (quadroLigado(prop) !== null) forPlayer.quadroNaTela = true
+  // EXTINTOR (29/12): só "este se usa", com carga. O alcance e quantas restam ficam no mestre.
+  if (extintorPronto(prop) !== null) forPlayer.extintorNaTela = true
   // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
   const anda = andam.get(prop.id)
   if (anda !== undefined) forPlayer.empurravel = anda

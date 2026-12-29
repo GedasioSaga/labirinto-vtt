@@ -595,6 +595,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'balcao.vender': () => ({ pinId: BANCA_DO_LOJISTA.id, vagaId: 'corda', pedido: 'toque' }),
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'passagem.mover': () => ({ abrir: true }),
+  'quadro.prender': () => ({ texto: 'Vi isto ontem' }),
   'trem.subir': (_, sala) => ({ n: vagaoDaAna(sala) }),
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),

@@ -27,6 +27,7 @@ import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { TremPlayerMessage } from '../protocoloDoTrem'
 import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
+import type { PecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
 import type { SussurroEnviarMessage } from '../protocoloDoSussurro'
 import type { NarracaoNaSessao } from './narracaoNaSessao'
@@ -118,6 +119,7 @@ export interface ContextoDaRota {
   handleObjeto: (clientId: string, msg: ObjetoPlayerMessage, world: HostWorld) => HostResult
   handleColheita: (clientId: string, msg: ColheitaPlayerMessage, world: HostWorld) => HostResult
   handlePassagem: (clientId: string, msg: PassagemPlayerMessage, world: HostWorld) => HostResult
+  handlePecaDeUso: (clientId: string, msg: PecaDeUsoPlayerMessage, world: HostWorld) => HostResult
   handleVolante: (clientId: string, msg: VolantePlayerMessage, world: HostWorld) => HostResult
   handlePuzzle: (clientId: string, msg: PuzzlePlayerMessage, world: HostWorld) => HostResult
   handleDocumento: (clientId: string, msg: DocumentoPlayerMessage, world: HostWorld) => HostResult
@@ -143,7 +145,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleTrem, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handleVolante, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handlePecaDeUso, handleVolante, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu,
   } = ctx
 
@@ -395,6 +397,12 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handleColheita(clientId, msg, world)
       case 'passagem.mover':
         return handlePassagem(clientId, msg, world)
+      case 'quadro.olhar':
+      case 'quadro.fechar':
+      case 'quadro.prender':
+      case 'quadro.tirar':
+      case 'extintor.usar':
+        return handlePecaDeUso(clientId, msg, world)
       case 'volante.dirigir':
       case 'volante.pedir':
       case 'volante.passar':
