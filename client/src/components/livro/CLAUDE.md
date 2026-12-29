@@ -173,5 +173,9 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 - "Fechar e repor" tranca de novo com a mesma senha. A cópia nasce fechada, sem os erros nem a trava (`objetoDeCopia`), e não leva o puzzle.
 - A digitação é um Ctrl+Z só: `updateProp(id, patch, chave)`. Teste: `conteudo/SenhaDoObjetoFicha.test.tsx`.
 
+## Fechar as frestas deste mapa (`FrestasDoMapa.tsx`, 28/12/2026)
+- No fim da ficha da ferramenta Parede, e só lá. O primeiro clique só procura, em todos os andares, e marca no mapa; a lista passa por elas, liga ou desliga cada uma, e fechar é um Ctrl+Z só.
+- A procura é `lib/frestasDoMapa.ts` (pura), a revisão é `stores/revisaoDasFrestas.ts` e quem grava é `fecharFrestas` da `mapStore`. Parede de Sala, de desenho, da planta da casa, com porta ou travada não se mexe: a solta é que vai até ela. Teste: `stores/frestasDoMapa.test.ts`.
+
 ## A seção Alquimia (`AlquimiaDoObjetoFicha.tsx`, 23/12/2026)
 - Só na mesa de alquimia, antes dos Jogos de mesa: a chave "Preparar poções nesta mesa" cria ou tira o desafio `alquimia` preso ao objeto (o mesmo da página Jogos, com o mesmo Ctrl+Z), e ligada mostra o `PainelDaAlquimia` (Livre ou Só receitas, dificuldade, jogar o preparo). Livre tem o botão do caderno do mestre (`components/alquimia/CadernoDoMestre.tsx`); as receitas só aparecem em Só receitas.
