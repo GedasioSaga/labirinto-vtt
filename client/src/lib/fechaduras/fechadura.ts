@@ -121,6 +121,7 @@ export function fechaduraLida(value: unknown): Fechadura | undefined {
   }
   const quantos = NUMEROS_DO_COFRE_ESCOLHIDOS.find((n) => n === value.numerosDoCofre)
   if (quantos !== undefined) lida.numerosDoCofre = quantos
+  if (value.chamaAoEncostar === true) lida.chamaAoEncostar = true
   return lida
 }
 
