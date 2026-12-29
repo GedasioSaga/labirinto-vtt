@@ -41,6 +41,21 @@ export interface ParedeEncostada {
   readonly vizinhas: readonly PontaQueCresce[]
 }
 
+/**
+ * D33 (29/12/2026): na Sala livre, o lado com um canto clicado com o Ctrl não puxa parede nenhuma, nem a que aponta para o
+ * meio dele. O lado é o CLICADO mais perto de onde a ponta chegaria: com o Arredondar, a curva já não passa pelos cantos.
+ * Entre um lado solto e um comum à mesma distância, vale o solto.
+ */
+export function foraDosLadosSoltos(chegam: readonly PontaQueCresce[], cliques: readonly RegionPoint[], fechado: boolean, soltos: readonly RegionPoint[]): PontaQueCresce[] {
+  const solto = (p: RegionPoint): boolean => soltos.some((s) => s.x === p.x && s.y === p.y)
+  const volta = fechado && cliques.length > 2 ? [...cliques, cliques[0]] : cliques
+  const lados = volta.slice(1).map((ate, i) => ({ de: volta[i], ate, solto: solto(volta[i]) || solto(ate) }))
+  return chegam.filter(({ ate }) => {
+    const maisPerto = (dosSoltos: boolean): number => Math.min(...lados.filter((lado) => lado.solto === dosSoltos).map((lado) => distanciaDoTrecho(ate, lado.de, lado.ate)))
+    return maisPerto(false) < maisPerto(true) - BEIRA
+  })
+}
+
 /** Um trecho reto, de uma ponta à outra. */
 export type Trecho = readonly [RegionPoint, RegionPoint]
 

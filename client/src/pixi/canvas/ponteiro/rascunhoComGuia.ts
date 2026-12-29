@@ -2,7 +2,7 @@ import type { EstadoDoGesto } from '../estadoDoGesto'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaBounds, EMPTY_AREA_SELECTION } from '../../../lib/areaSelection'
 import { buildWallFromDraft } from '../../../lib/drawingFactory'
-import { encostarParede, encostarPonta, pontasQueChegam, type ParedeEncostada, type PontaEncostada, type PontaQueCresce } from '../../../lib/encostarParede'
+import { encostarParede, encostarPonta, foraDosLadosSoltos, pontasQueChegam, type ParedeEncostada, type PontaEncostada, type PontaQueCresce } from '../../../lib/encostarParede'
 import { encostoDaMao, type EncostoDaMao } from '../../../lib/encostoSemSegredo'
 import { guideBoxesForDrag, type GuideBoxesOptions, guidePointsForDrag } from '../../../lib/guideBoxes'
 import { placeNewRoom } from '../../../lib/roomNesting'
@@ -11,7 +11,6 @@ import { constrainDraft } from '../../../lib/shapeConstraint'
 import { dragPointWithGuides, type GuideMode, guideModeForDrag, type GuideOverlay, pointBox, screenPxToWorld, SMART_GUIDE_SCREEN_PX, type SmartGuide } from '../../../lib/smartGuides'
 import { useMapStore } from '../../../stores/mapStore'
 import { useToastStore } from '../../../stores/toastStore'
-import { FRESTA_FECHADA_CASAS } from '../../../regras/fresta'
 import type { MapData, Region, Wall } from '../../../types/map'
 import type { SnapTargetKind } from '../../grid'
 import type { Camera, Point } from '../../world'
@@ -206,9 +205,9 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
 
   /**
    * As paredes soltas que param perto do contorno da Sala livre e crescem até ele, nos dois modos: a sala fica como foi desenhada.
-   * Em volta de um canto clicado com o Ctrl nenhuma cresce.
+   * No lado com um canto clicado com o Ctrl nenhuma cresce. `cliques`: os cantos como o mestre os pôs, antes do Arredondar.
    */
-  const vizinhasDoContorno = (pontos: readonly Point[], fechado: boolean, soltos: readonly Point[]): PontaQueCresce[] => {
+  const vizinhasDoContorno = (pontos: readonly Point[], fechado: boolean, cliques: readonly Point[], soltos: readonly Point[]): PontaQueCresce[] => {
     const encosto = encostoNoPiso()
     const volta = fechado && pontos.length > 2 ? [...pontos, pontos[0]] : pontos
     const trechos = volta.slice(1).map((ate, i) => [volta[i], ate] as const)
@@ -218,7 +217,7 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
       const { paredes, mexe, podeIr } = encosto.daClasse(escondidos)
       return pontasQueChegam(lados, paredes, encosto.casa, mexe, podeIr)
     })
-    return chegam.filter(({ ate }) => !soltos.some((s) => Math.hypot(s.x - ate.x, s.y - ate.y) <= encosto.casa * FRESTA_FECHADA_CASAS))
+    return foraDosLadosSoltos(chegam, cliques, fechado, soltos)
   }
 
   /**

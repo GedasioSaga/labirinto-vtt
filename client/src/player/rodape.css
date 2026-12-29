@@ -88,6 +88,68 @@ body:has(.dbb-jogador-reacao) .pp-jogo-de-mesa .jm-pilula {
   max-width: min(360px, calc(50vw - var(--pp-painel-ocupa, 0px) / 2 - 210px - 8px - var(--pp-coluna-de-pedra, 12px)));
 }
 
+/*
+ * TELA BAIXA (D33, 29/12/2026): no notebook de 768 não há altura para uma pilha. O teste secreto vai para a coluna ao lado da
+ * troca e da mesa, as duas no meio do mapa que sobra do painel; com a REAÇÃO aberta, quem espera divide uma linha só, e ela
+ * guarda 44 px no total. A pilha continua a mesma: ela só empilha quem divide coluna.
+ */
+@media (min-width: 900px) and (max-height: 820px) {
+  body:has(.pp-note--secret):has(.pp-troca, .pp-jogo-de-mesa-cartoes > .pp-pe__linha) {
+    --pp-lugar-do-teste: 0px;
+    --pp-par-largura: min(420px, calc((100vw - var(--pp-painel-ocupa, 0px)) / 2 - 4px - var(--pp-coluna-de-pedra, 64px)));
+    --pp-par-esquerda: calc(50vw + var(--pp-painel-ocupa, 0px) / 2 - 4px - var(--pp-par-largura) / 2);
+    --pp-par-direita: calc(50vw + var(--pp-painel-ocupa, 0px) / 2 + 4px + var(--pp-par-largura) / 2);
+  }
+  body .pp-note.pp-troca,
+  body .pp-jogo-de-mesa-cartoes {
+    left: var(--pp-par-esquerda, 50%);
+    width: var(--pp-par-largura, min(420px, 100% - 24px));
+  }
+  body .pp-note.pp-note--secret {
+    left: var(--pp-par-direita, 50%);
+    width: var(--pp-par-largura, min(420px, 100% - 24px));
+  }
+
+  /* Com a REAÇÃO: quantos esperam, e a casa de cada um na linha, a troca primeiro e o teste por último. */
+  body:has(.pp-troca) {
+    --pp-fila-troca: 1;
+  }
+  body:has(.pp-jogo-de-mesa-cartoes > .pp-pe__linha) {
+    --pp-fila-mesa: 1;
+  }
+  body:has(.pp-note--secret) {
+    --pp-fila-teste: 1;
+  }
+  body {
+    --pp-fila-quantos: max(1, calc(var(--pp-fila-troca, 0) + var(--pp-fila-mesa, 0) + var(--pp-fila-teste, 0)));
+    --pp-fila-largura: min(840px, calc(100vw - var(--pp-painel-ocupa, 0px) - 2 * var(--pp-coluna-de-pedra, 64px)));
+    --pp-fila-cada: min(540px, calc((var(--pp-fila-largura) - (var(--pp-fila-quantos) - 1) * 8px) / var(--pp-fila-quantos)));
+    --pp-fila-inicio: calc(50vw + var(--pp-painel-ocupa, 0px) / 2 - (var(--pp-fila-cada) + 8px) * (var(--pp-fila-quantos) - 1) / 2);
+  }
+  body:has(.pp-troca, .pp-note--secret, .pp-jogo-de-mesa-cartoes > .pp-pe__linha, .pp-jogo-de-mesa-cartoes > .pp-notice) {
+    --pp-espera-da-troca: 44px;
+    --pp-espera-da-mesa: 0px;
+    --pp-espera-do-aviso-da-mesa: 0px;
+    --pp-espera-do-teste: 0px;
+  }
+  body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-note.pp-troca {
+    left: var(--pp-fila-inicio);
+    width: var(--pp-fila-cada);
+  }
+  body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes {
+    left: calc(var(--pp-fila-inicio) + (var(--pp-fila-cada) + 8px) * var(--pp-fila-troca, 0));
+    width: var(--pp-fila-cada);
+  }
+  body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-note.pp-note--secret {
+    left: calc(var(--pp-fila-inicio) + (var(--pp-fila-cada) + 8px) * (var(--pp-fila-troca, 0) + var(--pp-fila-mesa, 0)));
+    width: var(--pp-fila-cada);
+  }
+  /* O aviso da mesa ("O convite foi recusado.") toma a casa da linha dela enquanto está na tela. */
+  body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes:has(> .pp-notice) > .pp-pe__linha {
+    display: none;
+  }
+}
+
 /* A reação do Dragon Ball mora no mesmo lugar e reserva o mesmo para quem espera. */
 body .dbb-jogador-reacao {
   max-height: min(

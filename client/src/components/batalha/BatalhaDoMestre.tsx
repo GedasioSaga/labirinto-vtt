@@ -16,6 +16,7 @@ import { quemEstaNoChao } from './dadosDaQueda'
 import { avisoDasReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import { alvosDeMod, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
+import { selosEmPilulas } from '../../lib/batalha/selosDaMesmaPilula'
 import { aparenciaDaForma } from '../../lib/batalha/transformacao'
 import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -79,7 +80,7 @@ export type DialogoDoMestre =
 
 /** F3: os selos da ficha da vez, em botões (editar ou tirar), e "Pôr selo…". F2 dos tipos: a cor da natureza e os mods ("FOR +20"). */
 function SelosDaVez({ turnos, tokenId, nome, sistema, onDialogo }: { turnos: TurnosDaCena; tokenId: string; nome: string; sistema: SistemaDeRpg | null; onDialogo: (dialogo: DialogoDoMestre) => void }) {
-  const selos = selosDoToken(turnos.selos, tokenId)
+  const selos = selosEmPilulas(selosDoToken(turnos.selos, tokenId))
   return (
     <div className="bt-selos-da-vez" role="group" aria-label={`Selos de ${nome}`}>
       {selos.map((selo) => {
@@ -792,7 +793,7 @@ export function DialogoDoMestreNaCena({ sceneKey, dialogo, onFechar }: { sceneKe
   }
   if (dialogo.tipo === 'selo') {
     const { tokenId, seloId } = dialogo
-    const selo = seloId === null ? null : (selosDoToken(turnos.selos, tokenId).find((candidato) => candidato.id === seloId) ?? null)
+    const selo = seloId === null ? null : (selosEmPilulas(selosDoToken(turnos.selos, tokenId)).find((candidato) => candidato.id === seloId) ?? null)
     // O selo saiu (desfeito, acabou) com a janela aberta: ela fecha.
     if (seloId !== null && selo === null) return null
     return (
