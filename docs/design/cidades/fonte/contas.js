@@ -317,3 +317,22 @@ export function pontoMaisPerto(linha, x, y) {
   }
   return melhor
 }
+
+const TABELA = new Float32Array(65536)
+for (let i = 0; i < 65536; i += 1) TABELA[i] = sorte(11, i) - 0.5
+/** Ruído de valor em tabela, de -0,5 a 0,5, com período de 256: basta para sujar borda e variar tom. */
+export function ruido(x, y) {
+  const xf = Math.floor(x)
+  const yf = Math.floor(y)
+  let fx = x - xf
+  let fy = y - yf
+  fx = fx * fx * (3 - 2 * fx)
+  fy = fy * fy * (3 - 2 * fy)
+  const x0 = xf & 255
+  const x1 = (xf + 1) & 255
+  const y0 = (yf & 255) << 8
+  const y1 = ((yf + 1) & 255) << 8
+  const a = TABELA[y0 + x0]
+  const c = TABELA[y1 + x0]
+  return mistura(a + (TABELA[y0 + x1] - a) * fx, c + (TABELA[y1 + x1] - c) * fx, fy)
+}

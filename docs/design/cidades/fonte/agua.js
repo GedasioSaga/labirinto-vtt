@@ -1,0 +1,335 @@
+/**
+ * A ÁGUA do mapa. O estado guarda só os traços do mestre (`estado.agua.formas`, a última vence); daqui sai o campo: a
+ * distância de cada ponto até a beira, positiva dentro da água. Casa, rua, muralha, desenho e onda leem o mesmo campo,
+ * por isso ninguém discorda de onde o mar começa. Estado sem `agua` é mapa seco, e nada daqui roda.
+ *
+ * Uma forma: `{ id, faz: 'agua' | 'terra', p, raio?, folga?, beira: 'praia' | 'falesia' }`. Com `raio` é pincel; sem ele,
+ * contorno fechado, que `folga` alarga.
+ */
+import { amostrar, caixaDosPontos, comprimento, curva, dentroDoContorno, entre, enxugar, medirLinha, pontoMaisPerto, ruido, varrerContorno, varrerLinha } from './contas.js'
+
+export const [PRAIA, FALESIA, CAIS] = [0, 1, 2]
+/** Quanto de chão a beira come antes de uma casa caber: a areia inteira, a borda da pedra, o calçamento. */
+const FOLGA_DA_BEIRA = [4.4, 1.3, 0.7]
+/** Largura da areia, da beira para dentro. */
+export const LARGURA_DA_AREIA = 3.8
+/** Mapa maior que este usa malha de 1 quadrado: a de meio seria de milhões de casas a cada pincelada. */
+const LADO_DA_MALHA_FINA = 520
+const ESCALA_DO_CAMPO = 256
+const LONGE = 120
+
+export const CORES_DA_AGUA = [
+  { id: 'mar', nome: 'Mar aberto', tom: [84, 148, 156] },
+  { id: 'recife', nome: 'Recife', tom: [92, 160, 152] },
+  { id: 'frio', nome: 'Mar frio', tom: [84, 116, 138] },
+  { id: 'rio', nome: 'Rio', tom: [104, 134, 112] },
+]
+export const AGUA_PADRAO = { cor: 'mar', ondas: 0.6 }
+
+const tracos = new WeakMap()
+/** O traço suave de uma forma: a linha do pincel ou o contorno fechado. */
+export function tracoDaForma(forma) {
+  let t = tracos.get(forma)
+  if (!t) tracos.set(forma, (t = curva(forma.raio || forma.reta ? forma.p : [...forma.p, forma.p[0]], 1)))
+  return t
+}
+
+/** Quanto o ponto está dentro da forma (negativo fora). */
+function dentroDaForma(forma, x, y) {
+  const linha = tracoDaForma(forma)
+  const { d } = pontoMaisPerto(linha, x, y)
+  if (forma.raio) return forma.raio - d
+  return (dentroDoContorno(linha, x, y) ? d : -d) + (forma.folga || 0)
+}
+
+/** Há água neste ponto? Pela conta direta dos traços, sem malha: é a que confere as outras. */
+export function aguaNoPonto(agua, x, y) {
+  for (let i = agua.formas.length - 1; i >= 0; i -= 1) if (dentroDaForma(agua.formas[i], x, y) > 0) return agua.formas[i].faz === 'agua'
+  return agua.base === 'agua'
+}
+
+/** O lado da água de um cais: 1 à esquerda de quem anda na linha, -1 à direita. */
+export function ladoDaAgua(agua, linha, largura) {
+  const medida = medirLinha(linha)
+  let votos = 0
+  for (let s = 0.5; s < medida.total; s += 2) {
+    const [a, b] = [medida.em(s), medida.em(Math.min(medida.total, s + 0.5))]
+    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+    const n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]
+    for (const lado of [1, -1]) if (aguaNoPonto(agua, a[0] + n[0] * lado * (largura / 2 + 2), a[1] + n[1] * lado * (largura / 2 + 2))) votos += lado
+  }
+  return votos >= 0 ? 1 : -1
+}
+
+/** O cais refaz a beira: a faixa dele é terra firme e, na frente, a água encosta direto na pedra. */
+function formasDoCais(agua, cais) {
+  const lado = ladoDaAgua(agua, cais.p, cais.largura)
+  const medida = medirLinha(cais.p)
+  const frente = []
+  for (let s = 1.6; s <= medida.total - 1.6; s += 1) {
+    const [a, b] = [medida.em(s - 0.5), medida.em(s + 0.5)]
+    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+    const f = lado * (cais.largura / 2 + 1.3)
+    frente.push([(a[0] + b[0]) / 2 - ((b[1] - a[1]) / l) * f, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / l) * f])
+  }
+  const faixa = { faz: 'terra', reta: true, p: cais.p, raio: cais.largura / 2 - 0.1, beira: 'praia' }
+  return frente.length > 1 ? [{ faz: 'agua', p: frente, raio: 1.5, beira: 'praia' }, faixa] : [faixa]
+}
+
+/**
+ * O campo: `{ passo, L, A, d, beira }`. `d` em 1/256 de quadrado; `beira` diz se a margem mais perto é praia, falésia ou
+ * cais. A conta exata vale na margem; dali para fora a distância se espalha pela malha.
+ */
+export function fazerCampo(agua, largura, altura, cais = []) {
+  const passo = Math.max(largura, altura) > LADO_DA_MALHA_FINA ? 1 : 0.5
+  const [L, A] = [Math.ceil(largura / passo), Math.ceil(altura / passo)]
+  // As contas de varrer andam em meio quadrado: na malha grossa, os pontos vão pela metade.
+  const e = 0.5 / passo
+  const M = { x0: 0, y0: 0, L, A }
+  const molhada = new Uint8Array(L * A).fill(agua.base === 'agua' ? 1 : 0)
+  const formas = [...agua.formas, ...cais.flatMap((c) => formasDoCais(agua, c))].map((f) => {
+    const linha = tracoDaForma(f)
+    return { ...f, linha, caixa: caixaDosPontos(linha, (f.raio || f.folga || 0) + 3), qual: f.beira === 'falesia' ? FALESIA : PRAIA }
+  })
+  for (const f of formas) {
+    const vale = f.faz === 'agua' ? 1 : 0
+    const linha = f.linha.map(([x, y]) => [x * e, y * e])
+    if (!f.raio) varrerContorno(M, linha, (q) => { molhada[q] = vale })
+    if (f.raio || f.folga) varrerLinha(M, enxugar(linha, 0.05), (f.raio || f.folga) * e, (q) => { molhada[q] = vale })
+  }
+
+  const longe = new Float32Array(L * A)
+  const beira = new Uint8Array(L * A)
+  const exata = new Uint8Array(L * A)
+  for (let q = 0; q < longe.length; q += 1) longe[q] = molhada[q] ? LONGE : -LONGE
+  const volta = passo < 1 ? 2 : 1
+  for (let j = 0; j < A; j += 1) {
+    for (let i = 0; i < L; i += 1) {
+      const q = j * L + i
+      if (!(i + 1 < L && molhada[q + 1] !== molhada[q]) && !(j + 1 < A && molhada[q + L] !== molhada[q])) continue
+      for (let v = Math.max(0, j - volta + 1); v <= Math.min(A - 1, j + volta); v += 1) for (let u = Math.max(0, i - volta + 1); u <= Math.min(L - 1, i + volta); u += 1) exata[v * L + u] = 1
+    }
+  }
+  for (let j = 0, q = 0; j < A; j += 1) for (let i = 0; i < L; i += 1, q += 1) if (exata[q]) medirNaBeira(q, (i + 0.5) * passo, (j + 0.5) * passo)
+  espalhar(longe, beira, exata, L, A, passo)
+  const d = new Int16Array(L * A)
+  for (let q = 0; q < d.length; q += 1) d[q] = Math.round(entre(longe[q], -LONGE, LONGE) * ESCALA_DO_CAMPO)
+  return { passo, L, A, d, beira }
+
+  function medirNaBeira(q, x, y) {
+    let d = agua.base === 'agua' ? LONGE : -LONGE
+    let qual = PRAIA
+    for (const f of formas) {
+      if (x < f.caixa[0] || y < f.caixa[1] || x > f.caixa[2] || y > f.caixa[3]) continue
+      const s = dentroDaForma(f, x, y)
+      const novo = f.faz === 'agua' ? Math.max(d, s) : Math.min(d, -s)
+      if (novo !== d) qual = f.qual
+      d = novo
+    }
+    // A margem à mão nunca é régua; a do cais é.
+    let doCais = Infinity
+    for (const c of cais) doCais = Math.min(doCais, pontoMaisPerto(c.p, x, y).d - c.largura / 2)
+    if (doCais < 1.6) qual = CAIS
+    const treme = qual === FALESIA ? ruido(x * 0.8, y * 0.8) * 0.75 + ruido(x * 0.3, y * 0.3) * 0.25 : ruido(x * 0.28, y * 0.28) * 0.7 + ruido(x * 0.9 + 7, y * 0.9) * 0.25
+    longe[q] = d + treme * entre((doCais - 1) / 3, 0, 1)
+    beira[q] = qual
+  }
+}
+
+/** Espalha a distância das casas exatas para o resto, em duas passadas; os saltos de cavalo tiram a cara de octógono. */
+export function espalhar(longe, beira, exata, L, A, passo) {
+  const viz = [[-1, 0, 1], [0, -1, 1], [-1, -1, 1.4142], [1, -1, 1.4142], [-2, -1, 2.2361], [2, -1, 2.2361], [-1, -2, 2.2361], [1, -2, 2.2361]]
+  for (const s of [1, -1]) {
+    const saltos = viz.map(([x, y, c]) => [x * s, y * s, y * s * L + x * s, c * passo])
+    for (let j = s > 0 ? 0 : A - 1; j >= 0 && j < A; j += s) {
+      for (let i = s > 0 ? 0 : L - 1; i >= 0 && i < L; i += s) {
+        const q = j * L + i
+        if (exata[q]) continue
+        const lado = longe[q] >= 0 ? 1 : -1
+        let menor = longe[q] * lado
+        for (const [x, y, pula, custo] of saltos) {
+          const u = i + x
+          const v = j + y
+          if (u < 0 || v < 0 || u >= L || v >= A) continue
+          // Beira que ninguém mediu não é beira: na vista da jogadora, o que ela não viu não faz praia.
+          if (longe[q + pula] === LONGE || longe[q + pula] === -LONGE) continue
+          const t = longe[q + pula] * lado + custo
+          if (t >= menor) continue
+          menor = t
+          beira[q] = beira[q + pula]
+        }
+        longe[q] = lado * Math.max(menor, 0.02)
+      }
+    }
+  }
+}
+
+const campos = new WeakMap()
+/** O campo do estado (`null` no mapa seco). Trocar a cor ou puxar uma rua comum não o refaz. */
+export function campoDoEstado(estado, comCais = true) {
+  if (!estado.agua) return null
+  const { formas, base } = estado.agua
+  const cais = comCais ? estado.ruas.filter((r) => r.feitio === 'cais') : []
+  let guardados = campos.get(formas)
+  if (!guardados) campos.set(formas, (guardados = []))
+  let g = guardados.find((v) => v.base === base && v.L === estado.largura && v.A === estado.altura && v.cais.length === cais.length && v.cais.every((p, i) => p === cais[i].p))
+  if (!g) {
+    g = { base, L: estado.largura, A: estado.altura, cais: cais.map((c) => c.p), campo: fazerCampo(estado.agua, estado.largura, estado.altura, cais) }
+    guardados.push(g)
+    if (guardados.length > 3) guardados.shift()
+  }
+  return g.campo
+}
+
+/** A distância até a margem neste ponto: positiva na água. */
+export function aguaEm({ passo, L, A, d }, x, y) {
+  const u = entre(x / passo - 0.5, 0, L - 1.001)
+  const v = entre(y / passo - 0.5, 0, A - 1.001)
+  const i = Math.floor(u)
+  const j = Math.floor(v)
+  const q = j * L + i
+  const f = u - i
+  const g = v - j
+  return ((d[q] * (1 - f) + d[q + 1] * f) * (1 - g) + (d[q + L] * (1 - f) + d[q + L + 1] * f) * g) / ESCALA_DO_CAMPO
+}
+export const beiraEm = ({ passo, L, A, beira }, x, y) => beira[entre(Math.floor(y / passo), 0, A - 1) * L + entre(Math.floor(x / passo), 0, L - 1)]
+
+/** Para onde a água fica mais funda. */
+export function rumoDoMar(campo, x, y) {
+  const e = 0.5
+  const gx = aguaEm(campo, x + e, y) - aguaEm(campo, x - e, y)
+  const gy = aguaEm(campo, x, y + e) - aguaEm(campo, x, y - e)
+  const l = comprimento(gx, gy)
+  return l < 0.05 ? null : [gx / l, gy / l]
+}
+
+/** O chão deste ponto está perto demais da água para uma casa? */
+export const molhaACasa = (campo, x, y) => aguaEm(campo, x, y) > -FOLGA_DA_BEIRA[beiraEm(campo, x, y)]
+
+/** O ponto mais perto em que a margem está a `nivel` quadrados. */
+export function noNivel(campo, x, y, nivel, voltas = 24) {
+  for (let k = 0; k < voltas; k += 1) {
+    const falta = nivel - aguaEm(campo, x, y)
+    if (Math.abs(falta) < 0.03) break
+    const g = rumoDoMar(campo, x, y)
+    if (!g) return null
+    x += g[0] * falta * 0.9
+    y += g[1] * falta * 0.9
+  }
+  return [x, y]
+}
+
+/** Anda pela margem, a `nivel` quadrados dela, de A até B. Dos dois lados possíveis, o que acompanha a `guia` (ou o mais curto). */
+export function pelaMargem(campo, A, B, nivel, guia = null) {
+  const [a, b] = [noNivel(campo, ...A, nivel), noNivel(campo, ...B, nivel)]
+  if (!a || !b) return null
+  let melhor = null
+  for (const lado of [1, -1]) {
+    const p = [a]
+    let chegou = false
+    for (let k = 0; k < 900 && !chegou; k += 1) {
+      const [x, y] = p[p.length - 1]
+      const g = rumoDoMar(campo, x, y)
+      const v = g && noNivel(campo, x - g[1] * lado, y + g[0] * lado, nivel, 3)
+      if (!v || v[0] < 0 || v[1] < 0 || v[0] > campo.L * campo.passo || v[1] > campo.A * campo.passo) break
+      if (k > 6 && comprimento(v[0] - a[0], v[1] - a[1]) < 0.7) break
+      p.push(v)
+      chegou = comprimento(v[0] - b[0], v[1] - b[1]) < 1.1
+    }
+    if (!chegou) continue
+    p.push(b)
+    const nota = guia ? p.reduce((s, v) => s + pontoMaisPerto(guia, ...v).d, 0) / p.length + p.length * 0.002 : p.length
+    if (!melhor || nota < melhor.nota) melhor = { nota, p }
+  }
+  return melhor && melhor.p
+}
+
+/** Os trechos de uma linha que passam na água: `{ s0, s1, abre, fecha }`, com `abre`/`fecha` quando ela começa ou acaba nela. */
+export function trechosNaAgua(campo, linha, { fundo = 0.15, emenda = 1.5, menor = 0.75 } = {}) {
+  const pontos = amostrar(linha, 0.25)
+  const trechos = []
+  let s = 0
+  pontos.forEach((p, i) => {
+    if (i) s += comprimento(p[0] - pontos[i - 1][0], p[1] - pontos[i - 1][1])
+    if (aguaEm(campo, p[0], p[1]) <= fundo) return
+    const u = trechos[trechos.length - 1]
+    if (u && s - u.s1 <= emenda) u.s1 = s
+    else trechos.push({ s0: s, s1: s })
+  })
+  return trechos.filter((t) => t.s1 - t.s0 >= menor).map((t) => ({ ...t, abre: t.s0 < 0.3, fecha: t.s1 > s - 0.3, total: s }))
+}
+
+/** O pedaço da linha entre `s0` e `s1`, com as quinas dela. */
+export function pedacoDaLinha(linha, s0, s1) {
+  const medida = medirLinha(linha)
+  const o = [medida.em(Math.max(0, s0))]
+  let s = 0
+  for (let i = 1; i < linha.length; i += 1) {
+    s += comprimento(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1])
+    if (s > s0 + 0.01 && s < s1 - 0.01) o.push(linha[i])
+  }
+  o.push(medida.em(Math.min(medida.total, s1)))
+  return o
+}
+
+/** Ponto colado na beira do mapa sai dele: senão o mar puxado até o canto ganharia praia na moldura. */
+export function passarDaMoldura(p, largura, altura) {
+  const fora = (v, limite) => (v < 2.5 ? -30 : v > limite - 2.5 ? limite + 30 : v)
+  return p.map(([x, y]) => [fora(x, largura), fora(y, altura)])
+}
+
+/** Monta o campo com o que se sabe da margem: `margem` são as casas medidas, `fundo` as faixas de água longe dela. */
+export function campoConhecido({ margem, fundo }, largura, altura) {
+  const passo = Math.max(largura, altura) > LADO_DA_MALHA_FINA ? 1 : 0.5
+  const [L, A] = [Math.ceil(largura / passo), Math.ceil(altura / passo)]
+  const longe = new Float32Array(L * A).fill(-LONGE)
+  const beira = new Uint8Array(L * A)
+  const exata = new Uint8Array(L * A)
+  const n = 1 / passo
+  for (const [y, x0, x1] of fundo) for (let v = y * n; v < (y + 1) * n; v += 1) longe.fill(LONGE, v * L + x0 * n, v * L + x1 * n)
+  for (const [x, y, ds, bs] of margem) {
+    ds.forEach((d, k) => {
+      const q = (y * n + Math.floor(k / n)) * L + x * n + (k % n)
+      longe[q] = d
+      beira[q] = bs[k]
+      exata[q] = 1
+    })
+  }
+  espalhar(longe, beira, exata, L, A, passo)
+  return { passo, L, A, d: Int16Array.from(longe, (v) => Math.round(v * ESCALA_DO_CAMPO)), beira }
+}
+
+/**
+ * A espuma em volta do que quebra a onda (quebra-mar e pé de ponte), de 0 a 255 por casa da malha: o véu da água a lê
+ * para bater ali também.
+ */
+export function espumaDasObras(campo, obras) {
+  const espuma = new Uint8Array(campo.L * campo.A)
+  const M = { x0: 0, y0: 0, L: campo.L, A: campo.A }
+  const e = 0.5 / campo.passo
+  for (const o of obras) {
+    if (o.tipo !== 'quebramar' && o.tipo !== 'pedra' && o.tipo !== 'casas') continue
+    const alcance = o.tipo === 'quebramar' ? 1.6 : 0.8
+    varrerLinha(M, o.linha.map(([x, y]) => [x * e, y * e]), (o.largura / 2 + alcance) * e, (q) => {
+      const { d } = pontoMaisPerto(o.linha, ((q % campo.L) + 0.5) * campo.passo, (Math.floor(q / campo.L) + 0.5) * campo.passo)
+      espuma[q] = Math.max(espuma[q], Math.round(255 * entre(1 - (d - o.largura / 2) / alcance, 0, 1)))
+    })
+  }
+  return espuma
+}
+
+/** Os quarteirões em que duas águas diferem, contando só a parte que se vê (a areia e o raso). */
+export function aguaMudada(a, b, lado) {
+  if (a.L !== b.L || a.A !== b.A || a.passo !== b.passo) return null
+  const quais = new Set()
+  const visto = (v) => entre(v, -5 * ESCALA_DO_CAMPO, 9 * ESCALA_DO_CAMPO)
+  for (let q = 0; q < a.d.length; q += 1) {
+    if (a.d[q] === b.d[q] && a.beira[q] === b.beira[q]) continue
+    if (visto(a.d[q]) === visto(b.d[q]) && (a.beira[q] === b.beira[q] || Math.abs(visto(a.d[q])) !== Math.abs(a.d[q]))) continue
+    quais.add(Math.floor(((q % a.L) * a.passo) / lado) * 4096 + Math.floor((Math.floor(q / a.L) * a.passo) / lado))
+  }
+  return [...quais].map((k) => {
+    const [i, j] = [Math.floor(k / 4096), k % 4096]
+    return [i * lado - 0.5, j * lado - 0.5, (i + 1) * lado + 0.5, (j + 1) * lado + 0.5]
+  })
+}

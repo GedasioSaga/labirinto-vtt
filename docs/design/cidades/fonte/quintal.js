@@ -4,7 +4,9 @@
  * trocar o quintal do outro. Nada daqui se grava nem segura passo: é só o que se vê.
  */
 import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
-import { cantosDaCasa, linhaDaRua, lugarDaCasa, partesDaMuralha, tamanhoDaCasa } from './cidade.js'
+import { FALESIA, LARGURA_DA_AREIA, PRAIA, aguaEm, beiraEm, campoDoEstado, rumoDoMar } from './agua.js'
+import { TAMANHO_DO_MARCO, cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
+import { viradaPara } from './porto.js'
 
 const VOLTA = Math.PI * 2
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3']
@@ -14,6 +16,8 @@ const MOITAS = ['moita0', 'moita0', 'moita1', 'moita2']
 const MAIOR_VONTADE = 0.62
 /** Diâmetro pintado de cada peça que muda de tamanho, em quadrados. */
 const DIAMETRO = { copa0: 3.1, copa1: 3.1, copa2: 3.1, copa3: 3.2, copa4: 5.5, copa5: 5.5, copa6: 4.7, moita0: 1.6, moita1: 2, moita2: 1.1 }
+/** Meio quadrado da malha que é água ou beira: nada de quintal ali. */
+const AGUA = 6
 
 /** `enfeites`: tudo com `tipo`, `x` e `y`; é a mesma lista para o mestre e, recortada pelo que ela viu, para a jogadora. */
 export function quintais(estado) {
@@ -22,8 +26,10 @@ export function quintais(estado) {
   for (const b of estado.bairros) varrerContorno(M, b.contorno, marca(LIVRE))
   for (const p of estado.pracas) varrerContorno(M, p.p, marca(RESERVADO))
   for (const r of estado.ruas) varrerLinha(M, linhaDaRua(r), r.largura / 2 + (r.beco ? 0.1 : 0.3), marca(RUA))
-  for (const m of estado.muralhas) varrerLinha(M, m.fechada ? [...m.p, m.p[0]] : m.p, m.largura / 2 + 0.6, marca(MURO))
-  for (const c of estado.casas) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
+  for (const m of estado.muralhas) for (const linha of tracosDaMuralha(estado, m)) varrerLinha(M, linha, m.largura / 2 + 0.6, marca(MURO))
+  const campo = campoDoEstado(estado)
+  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], TAMANHO_DO_MARCO[m.tipo] + 0.4, marca(RESERVADO))
+  for (const c of casasDoChao(estado)) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
   const enfeites = []
   const por = (nome, x, y, giro = 0, tam = 1) => enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
   const livre = (x, y) => {
@@ -49,6 +55,7 @@ export function quintais(estado) {
     reservarCirculo(x, y, raio * 0.75)
   }
 
+  if (campo) aBeira()
   estado.pracas.forEach(vidaDaPraca)
   estado.bairros.forEach(patios)
   // Do menor `n` para o maior: casa nova entra no fim e não rouba o quintal de quem já estava.
@@ -56,6 +63,53 @@ export function quintais(estado) {
   lavouras()
   arvores()
   return enfeites
+
+  /** Os marcos, e a vida da praia e do pé da falésia; o resto do quintal não chega perto da água. */
+  function aBeira() {
+    for (let q = 0; q < M.m.length; q += 1) {
+      const [x, y] = [((q % M.L) + 0.5) / 2, (Math.floor(q / M.L) + 0.5) / 2]
+      if (M.m[q] !== CASA && aguaEm(campo, x, y) > (beiraEm(campo, x, y) === PRAIA ? -LARGURA_DA_AREIA - 0.4 : -1.9)) M.m[q] = M.m[q] === RUA || M.m[q] === MURO ? M.m[q] : AGUA
+    }
+    for (const m of estado.marcos || []) {
+      const q = (k) => sorte(121, Math.round(m.x), Math.round(m.y), k)
+      if (m.tipo === 'farol') por('farol', m.x, m.y, 0, 1.6)
+      else if (m.tipo === 'naufragio') por('naufragio', m.x, m.y, (q(0) - 0.5) * 1.2)
+      else {
+        por('torreEmRuina', m.x, m.y)
+        for (let k = 0; k < 5; k += 1) {
+          const a = ((k + q(k) * 0.6) / 5) * VOLTA
+          por(k % 2 ? 'muroEmRuina0' : 'muroEmRuina1', m.x + Math.cos(a) * (3.4 + q(k + 9)), m.y + Math.sin(a) * (3.2 + q(k + 9)), (q(k + 20) - 0.5) * 0.9)
+        }
+      }
+    }
+    const passo = 2.4
+    for (let j = 0; j * passo < estado.altura; j += 1) {
+      for (let i = 0; i * passo < estado.largura; i += 1) {
+        const h = sorte(123, i, j)
+        const x = (i + 0.5 + (sorte(124, i, j) - 0.5) * 0.9) * passo
+        const y = (j + 0.5 + (sorte(125, i, j) - 0.5) * 0.9) * passo
+        const d = aguaEm(campo, x, y)
+        if (d < -LARGURA_DA_AREIA - 0.6 || d > 2.6 || naMalha(M, x, y) !== AGUA || estado.ruas.some((r) => r.feitio && pontoMaisPerto(linhaDaRua(r), x, y).d < r.largura / 2 + 2.5)) continue
+        const beira = beiraEm(campo, x, y)
+        if (beira === FALESIA) {
+          if (d > 0.7 && h < 0.42) por(h < 0.13 ? 'rochedo1' : h < 0.3 ? 'rochaDoMar0' : 'rochaDoMar1', x, y, (sorte(127, i, j) - 0.5) * 1.2, h < 0.13 ? 0.8 : mistura(0.8, 1.7, sorte(126, i, j)))
+          continue
+        }
+        if (beira !== PRAIA) continue
+        const mar = rumoDoMar(campo, x, y)
+        if (!mar) continue
+        if (d < -2.2 && h < 0.3) {
+          por(h < 0.15 ? 'palmeira0' : 'palmeira1', x, y, 0, mistura(0.8, 1.15, sorte(126, i, j)))
+          reservarCirculo(x, y, 1)
+        } else if (d < -1.1 && d > -2.6 && h > 0.3 && h < 0.36) {
+          const v = viradaPara('bote', Math.atan2(mar[1], mar[0]) + (h - 0.33) * 12)
+          por(v.peca, x, y, v.giro)
+        } else if (d < -1.4 && h > 0.36 && h < 0.42) por('rede', x, y, (sorte(127, i, j) - 0.5) * 1.4)
+        else if (d < -0.6 && h > 0.42 && h < 0.52) por('pedraDaPraia', x, y, sorte(127, i, j) * VOLTA, mistura(0.5, 1, sorte(126, i, j)))
+        else if (d > 0.4 && h > 0.93) por('rochaDoMar0', x, y, 0, 0.9)
+      }
+    }
+  }
 
   /** Chafariz no meio, feira em volta e umas árvores na beira. */
   function vidaDaPraca(praca) {
@@ -191,7 +245,7 @@ export function quintais(estado) {
         let giro = 0
         let perto = 60
         for (const r of estado.ruas) {
-          if (r.beco || r.praca !== undefined) continue
+          if (r.beco || r.praca !== undefined || r.feitio) continue
           const linha = linhaDaRua(r)
           const p = pontoMaisPerto(linha, x, y)
           if (p.d < perto) {
@@ -223,7 +277,7 @@ export function quintais(estado) {
   /** Copas e moitas no que sobrou: ralas dentro do bairro, em cordão por fora da muralha e em capões no campo. */
   function arvores() {
     const passo = 2.6
-    const muros = estado.muralhas.map((m) => (m.fechada ? [...m.p, m.p[0]] : m.p))
+    const muros = estado.muralhas.flatMap((m) => tracosDaMuralha(estado, m))
     const torres = estado.muralhas.flatMap((m) => partesDaMuralha(estado, m).torres)
     for (let j = 0; j * passo < estado.altura; j += 1) {
       for (let i = 0; i * passo < estado.largura; i += 1) {

@@ -16,12 +16,20 @@ import {
   distanciaAoTrecho, distanciaDoRetangulo, entre, enxugar, medirLinha, mistura, naMalha, novaMalha,
   pontoMaisPerto, retangulosSeTocam, sorte, varrerContorno, varrerLinha,
 } from './contas.js'
+import { aguaEm, campoDoEstado, molhaACasa } from './agua.js'
+import { faltasDaAgua } from './conferirAgua.js'
+import { linhasDaMuralha, partesDaMuralha, tracosDaMuralha } from './muralha.js'
+import { casasDasPontes, linhaDaRua } from './ruas.js'
+
+export { linhaDaRua, partesDaMuralha, tracosDaMuralha }
 
 const [N, X, Y, GIRO, MODELO, PINTURA, COR, BAIRRO, MARCAS] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 export const ABERTA = 1
 
 /** Frente x fundo de cada modelo, em quadrados inteiros (é o que a planta de cômodos pede), do menor ao maior. */
-export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8]]
+export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8]]
+/** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. */
+const CASAS_COMUNS = 12
 
 /** As cores do bairro: 6 tons por paleta, cada um com a sua telha. Croma contido, da régua do telhado do programa. */
 export const PALETAS = [
@@ -56,15 +64,6 @@ export function criarEstado(largura, altura, semente = 1) {
 }
 
 // ---------------------------------------------------------------- leitura
-
-const linhas = new WeakMap()
-
-/** A linha curva da rua, amostrada. A rua guarda só os pontos que o mestre deu. */
-export function linhaDaRua(rua) {
-  let linha = linhas.get(rua)
-  if (!linha) linhas.set(rua, (linha = rua.reta ? rua.p : curva(rua.p)))
-  return linha
-}
 
 export const tamanhoDaCasa = (casa) => MODELOS[casa[MODELO]]
 export const estaAberta = (casa) => (casa[MARCAS] & ABERTA) !== 0
@@ -103,13 +102,16 @@ export function casaNoPonto(estado, x, y) {
   return estado.casas.find((c) => Math.abs(c[X] - x) < 8 && Math.abs(c[Y] - y) < 8 && dentroDoContorno(cantosDaCasa(c), x, y)) || null
 }
 
-const contornoDaMuralha = (m) => (m.fechada ? [...m.p, m.p[0]] : m.p)
+/** Todo telhado que ocupa lugar no mapa: as casas da cidade e as de cima das pontes. */
+export const casasDoChao = (estado) => (estado.agua ? [...estado.casas, ...casasDasPontes(estado)] : estado.casas)
+export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3 }
 
 /** O que está debaixo do ponto, do mais alto ao mais baixo: `{ tipo, id }` ou `null`. */
 export function noPonto(estado, x, y) {
   const casa = casaNoPonto(estado, x, y)
   if (casa) return { tipo: 'casa', id: casa[N] }
-  for (const m of estado.muralhas) if (pontoMaisPerto(contornoDaMuralha(m), x, y).d <= m.largura / 2 + 0.6) return { tipo: 'muralha', id: m.id }
+  for (const m of estado.marcos || []) if (comprimento(m.x - x, m.y - y) <= TAMANHO_DO_MARCO[m.tipo]) return { tipo: 'marco', id: m.id }
+  for (const m of estado.muralhas) if (tracosDaMuralha(estado, m).some((l) => pontoMaisPerto(l, x, y).d <= m.largura / 2 + 0.6)) return { tipo: 'muralha', id: m.id }
   let rua = null
   let perto = Infinity
   for (const r of estado.ruas) {
@@ -120,6 +122,7 @@ export function noPonto(estado, x, y) {
     }
   }
   if (rua) return { tipo: 'rua', id: rua.id }
+  if (estado.agua && aguaEm(campoDoEstado(estado), x, y) > 0) return { tipo: 'agua', id: 0 }
   const bairro = estado.bairros.find((b) => dentroDoContorno(b.contorno, x, y))
   return bairro ? { tipo: 'bairro', id: bairro.id } : null
 }
@@ -147,6 +150,10 @@ function terrenoDoBairro(estado, bairro, casas, recorte = null) {
     if (M.m[q] !== FORA) M.m[q] = codigo
   }
   varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
+  const campo = campoDoEstado(estado)
+  // Água e areia ficam fora do bairro: beco e casa as tratam como a beira dele.
+  if (campo) for (let q = 0; q < M.m.length; q += 1) if (M.m[q] === LIVRE && molhaACasa(campo, M.x0 + ((q % M.L) + 0.5) / 2, M.y0 + (Math.floor(q / M.L) + 0.5) / 2)) M.m[q] = FORA
+  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], TAMANHO_DO_MARCO[m.tipo] + 0.5, risca(RESERVADO))
   for (const p of estado.pracas) varrerContorno(M, p.p, risca(RESERVADO))
   const ruas = estado.ruas.filter((r) => {
     const c = caixaDosPontos(linhaDaRua(r), r.largura)
@@ -155,12 +162,15 @@ function terrenoDoBairro(estado, bairro, casas, recorte = null) {
   for (const r of ruas) varrerLinha(M, linhaDaRua(r), r.largura / 2, risca(RUA))
   const muros = new Blocos()
   for (const m of estado.muralhas) {
-    const linha = contornoDaMuralha(m)
-    varrerLinha(M, linha, m.largura / 2 + FOLGA_DO_MURO, risca(MURO))
-    for (let i = 1; i < linha.length; i += 1) muros.por(caixaDosPontos([linha[i - 1], linha[i]], m.largura / 2 + 2), { a: linha[i - 1], b: linha[i], r: m.largura / 2 })
+    for (const linha of tracosDaMuralha(estado, m)) {
+      varrerLinha(M, linha, m.largura / 2 + FOLGA_DO_MURO, risca(MURO))
+      for (let i = 1; i < linha.length; i += 1) muros.por(caixaDosPontos([linha[i - 1], linha[i]], m.largura / 2 + 2), { a: linha[i - 1], b: linha[i], r: m.largura / 2 })
+    }
   }
-  const T = { M, bairro, ruas, segs: trechosDasRuas(ruas), muros, casas: new Blocos(16), risca }
+  const T = { M, campo, bairro, ruas, segs: trechosDasRuas(ruas), muros, casas: new Blocos(16), risca }
   for (const [x, y, giro, w, d] of bairro.vazios) T.casas.por(caixaDosPontos(cantosDoRetangulo(x, y, giro, w, d)), { P: cantosDoRetangulo(x, y, giro, w, d), folga: 0 })
+  // As da ponte ocupam lugar como as outras, mas não se mexem com o bairro.
+  for (const c of casasDasPontes(estado)) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) T.casas.por(caixaDosPontos(cantosDaCasa(c)), { P: cantosDaCasa(c), folga: 0.3 })
   for (const c of casas) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) guardarCasa(T, c)
   return T
 }
@@ -184,6 +194,7 @@ function cabe(T, x, y, giro, w, d, folgaDaRua = FOLGA_DA_RUA) {
     }
   }
   for (const [px, py] of P) if (!dentroDoContorno(T.bairro.contorno, px, py)) return false
+  if (T.campo) for (let e = 0; e < 4; e += 1) for (let k = 0; k < 1; k += 0.25) if (aguaEm(T.campo, mistura(P[e][0], P[(e + 1) % 4][0], k), mistura(P[e][1], P[(e + 1) % 4][1], k)) > -0.6) return false
   const caixa = caixaDosPontos(P, 0.2)
   for (const o of T.casas.perto(caixa)) if (retangulosSeTocam(P, o.P, o.folga)) return false
   for (const s of T.segs.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r + folgaDaRua) return false
@@ -358,8 +369,8 @@ function encher(estado, bairro, zona = null) {
   }
   // A praça escolhe primeiro (é o que se vê de longe), depois as ruas largas e por fim os becos.
   const vez = (r) => (r.praca === undefined ? r.largura : 99)
-  const ruas = [...T.ruas].sort((a, b) => vez(b) - vez(a) || a.chave - b.chave)
-  for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELOS.length - 1)
+  const ruas = T.ruas.filter((r) => r.feitio !== 'pier' && r.feitio !== 'quebramar').sort((a, b) => vez(b) - vez(a) || a.chave - b.chave)
+  for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, CASAS_COMUNS - 1)
   // O repasse põe casa pequena nas falhas que as grandes deixaram: sem ele a fila fica banguela.
   if (aperto >= 0.5) for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, 3)
   if (!becos) segundaFila()
@@ -385,7 +396,8 @@ function encher(estado, bairro, zona = null) {
       }
       // Em volta da praça as casas são as maiores do bairro: a praça se lê de longe.
       const puxa = rua.praca === undefined ? 1.7 - 1.35 * tamanho : 0.35
-      const maior = Math.min(teto, Math.floor(q(0) ** puxa * MODELOS.length))
+      const armazem = rua.feitio === 'cais' && teto === CASAS_COMUNS - 1 && q(5) < 0.55
+      const maior = armazem ? CASAS_COMUNS + Math.floor(q(0) * (MODELOS.length - CASAS_COMUNS)) : Math.min(teto, Math.floor(q(0) ** puxa * CASAS_COMUNS))
       const passo = tentarLote(medida, meia, lado, s, A, maior, q)
       s += passo ? passo + vao * (0.4 + q(2) * 1.2) : 0.5
     }
@@ -464,14 +476,14 @@ function pintarSemRepetir(estado, bairro, novas) {
 
 // ---------------------------------------------------------------- gestos
 
-const semMudar = (estado, ...avisos) => ({ estado, saiu: [], nasceu: [], avisos })
+export const semMudar = (estado, ...avisos) => ({ estado, saiu: [], nasceu: [], avisos })
 const caixasSeTocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 const trocar = (lista, id, novo) => lista.map((v) => (v.id === id ? novo : v))
 /** O que muda de verdade: a alça que foi e voltou manda o valor que já estava lá, e isso não é um gesto. */
 const oQueMuda = (antes, muda) => Object.keys(muda).filter((k) => antes[k] !== muda[k])
 
 /** A parte mexida: os lotes que saíram e a faixa em volta do traço. */
-function zonaDoGesto(lotes, linha, alcance = ALCANCE_DO_GESTO) {
+export function zonaDoGesto(lotes, linha, alcance = ALCANCE_DO_GESTO) {
   const caixa = linha ? caixaDosPontos(linha, alcance) : null
   const contornos = lotes.map((c) => ({ P: cantosDaCasa(c, 1), x: c[X], y: c[Y] }))
   const quarteiroes = new Map()
@@ -502,7 +514,7 @@ function zonaDoGesto(lotes, linha, alcance = ALCANCE_DO_GESTO) {
 }
 
 /** Refaz só a zona: as casas que ficam são obstáculo, e casa nova só nasce lá dentro. */
-function encherZona(estado, zona, caixa) {
+export function encherZona(estado, zona, caixa) {
   let e = estado
   const nasceu = []
   for (const b of estado.bairros) {
@@ -515,7 +527,7 @@ function encherZona(estado, zona, caixa) {
   return { estado: e, nasceu }
 }
 
-function abrirEspaco(estado, linha, margem) {
+export function abrirEspaco(estado, linha, margem) {
   const caixa = caixaDosPontos(linha, margem + 8)
   const saiu = []
   const presas = []
@@ -538,7 +550,7 @@ function abrirEspaco(estado, linha, margem) {
 /** As casas que um traço ainda não solto tiraria do lugar (a página as desbota enquanto o mestre puxa). */
 export const casasNoCaminho = (estado, linha, largura, muralha = false) => abrirEspaco(estado, linha, largura / 2 + (muralha ? FOLGA_DO_MURO : FOLGA_DA_RUA)).saiu
 
-const avisoDasPresas = (oQue, presas) =>
+export const avisoDasPresas = (oQue, presas) =>
   presas.length ? [`${oQue} passa por cima de ${presas.length === 1 ? 'uma casa aberta, que ficou' : `${presas.length} casas abertas, que ficaram`} no lugar. Feche o telhado para ela abrir espaço.`] : []
 
 /** Bairro que terminou sem casa nova: só conta a rua que passa por dentro dele, não a que existe noutro canto do mapa. */
@@ -579,10 +591,10 @@ export function porPraca(estado, contorno, { largura = 2.5 } = {}) {
 }
 
 /** A ponta que chega perto de outra rua gruda no meio dela: o cruzamento emenda sozinho. */
-function grudar(estado, [x, y], ignorar) {
+export function grudar(estado, [x, y], ignorar) {
   let melhor = null
   for (const r of estado.ruas) {
-    if (r.beco || r.id === ignorar) continue
+    if (r.beco || r.id === ignorar || r.feitio === 'quebramar') continue
     const p = pontoMaisPerto(linhaDaRua(r), x, y)
     if (p.d <= r.largura / 2 + GRUDA_NA_RUA && (!melhor || p.d < melhor.d)) melhor = p
   }
@@ -600,7 +612,7 @@ export function porRua(estado, traco, { largura = RUA_PADRAO.largura, chao = RUA
   return { ...comARua(estado, rua, [...estado.ruas, rua], estado.proximo + 1), id: rua.id }
 }
 
-function comARua(estado, rua, ruas, proximo) {
+export function comARua(estado, rua, ruas, proximo) {
   const linha = linhaDaRua(rua)
   const { casas, saiu, presas } = abrirEspaco(estado, linha, rua.largura / 2 + FOLGA_DA_RUA)
   const base = { ...estado, ruas, casas, proximo }
@@ -621,19 +633,27 @@ export function mudarRua(estado, id, muda) {
 }
 
 /** Puxa a muralha: retas entre quinas; a ponta perto do começo fecha a volta. */
-export function porMuralha(estado, traco, { largura = MURALHA_PADRAO.largura, cadaTorre = MURALHA_PADRAO.cadaTorre, quina = MURALHA_PADRAO.quina } = {}) {
+export function porMuralha(estado, traco, { largura = MURALHA_PADRAO.largura, cadaTorre = MURALHA_PADRAO.cadaTorre, quina = MURALHA_PADRAO.quina, naAgua } = {}) {
   let p = enxugar(traco, 1.5).map(([x, y]) => [curto(x), curto(y)])
   const total = p.length > 1 ? medirLinha(p).total : 0
   if (total < 6) return semMudar(estado, 'A muralha ficou curta demais: puxe pelo menos 6 quadrados.')
   const fechada = p.length > 3 && comprimento(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) <= FECHA_A_MURALHA
   if (fechada) p = p.slice(0, -1)
-  const m = { id: estado.proximo, p, fechada, largura, cadaTorre, quina }
+  const m = { id: estado.proximo, p, fechada, largura, cadaTorre, quina, ...(naAgua ? { naAgua } : null) }
+  if (!linhasDaMuralha(estado, m).length) return semMudar(estado, 'Aqui só há água: a muralha precisa de chão.')
   return { ...comAMuralha(estado, m, [...estado.muralhas, m], estado.proximo + 1), id: m.id }
 }
 
 function comAMuralha(estado, m, muralhas, proximo) {
-  const linha = contornoDaMuralha(m)
-  const { casas, saiu, presas } = abrirEspaco(estado, linha, m.largura / 2 + FOLGA_DO_MURO)
+  const linha = m.fechada ? [...m.p, m.p[0]] : m.p
+  const [saiu, presas] = [[], []]
+  let { casas } = estado
+  for (const l of tracosDaMuralha(estado, m)) {
+    const r = abrirEspaco({ ...estado, casas }, l, m.largura / 2 + FOLGA_DO_MURO)
+    casas = r.casas
+    saiu.push(...r.saiu)
+    presas.push(...r.presas)
+  }
   const r = encherZona({ ...estado, muralhas, casas, proximo }, zonaDoGesto(saiu, linha), caixaDosPontos(linha, ALCANCE_DO_GESTO + 6))
   return { estado: r.estado, saiu: saiu.map((c) => c[N]), nasceu: r.nasceu, avisos: avisoDasPresas('A muralha', presas) }
 }
@@ -643,7 +663,7 @@ export function mudarMuralha(estado, id, muda) {
   if (!antes || !oQueMuda(antes, muda).length) return semMudar(estado)
   const m = { ...antes, ...muda }
   const muralhas = trocar(estado.muralhas, id, m)
-  if (m.largura === antes.largura) return { ...semMudar(estado), estado: { ...estado, muralhas } }
+  if (m.largura === antes.largura && m.naAgua === antes.naAgua) return { ...semMudar(estado), estado: { ...estado, muralhas } }
   return comAMuralha(estado, m, muralhas, estado.proximo)
 }
 
@@ -661,9 +681,10 @@ export function apagar(estado, { tipo, id }) {
     return { estado: { ...estado, bairros: estado.bairros.filter((b) => b.id !== id), ruas: estado.ruas.filter((r) => r.bairro !== id), casas: estado.casas.filter((c) => c[BAIRRO] !== id) }, saiu: saiu.map((c) => c[N]), nasceu: [], avisos: [] }
   }
   if (tipo === 'rua') return apagarRua(estado, id)
+  if (tipo === 'marco') return { ...semMudar(estado), estado: { ...estado, marcos: estado.marcos.filter((m) => m.id !== id) } }
   const m = estado.muralhas.find((v) => v.id === id)
   if (tipo !== 'muralha' || !m) return semMudar(estado)
-  const linha = contornoDaMuralha(m)
+  const linha = m.fechada ? [...m.p, m.p[0]] : m.p
   const r = encherZona({ ...estado, muralhas: estado.muralhas.filter((v) => v !== m) }, zonaDoGesto([], linha, m.largura / 2 + 9), caixaDosPontos(linha, 16))
   return { estado: r.estado, saiu: [], nasceu: r.nasceu, avisos: [] }
 }
@@ -731,117 +752,6 @@ export function abrirCasa(estado, n, aberta = true) {
   return { ...semMudar(estado), estado: { ...estado, casas } }
 }
 
-// ---------------------------------------------------------------- as partes da muralha
-
-const partes = new WeakMap()
-
-/**
- * Torres, portões e panos da muralha: calculados, nunca gravados, por isso a rua puxada depois ganha portão sozinha.
- * Torre em quina acima de `quina` graus, nas pontas da muralha aberta e a cada `cadaTorre` na reta; os dois torreões
- * do portão valem como a torre da quina colada nele.
- */
-export function partesDaMuralha(estado, m) {
-  const guardada = partes.get(m)
-  if (guardada && guardada.ruas === estado.ruas) return guardada.partes
-  const linha = contornoDaMuralha(m)
-  const medida = medirLinha(linha)
-  const ate = [0]
-  for (let i = 1; i < linha.length; i += 1) ate.push(ate[i - 1] + comprimento(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1]))
-  const L = medida.total
-  const distancia = (a, b) => (m.fechada ? Math.min(Math.abs(a - b), L - Math.abs(a - b)) : Math.abs(a - b))
-  const em = (s) => medida.em(m.fechada ? ((s % L) + L) % L : entre(s, 0, L))
-
-  const portoes = []
-  for (const rua of estado.ruas) {
-    if (rua.beco) continue
-    const r = linhaDaRua(rua)
-    for (let i = 1; i < linha.length; i += 1) {
-      const [a, b] = [linha[i - 1], linha[i]]
-      const caixa = caixaDosPontos([a, b])
-      for (let k = 1; k < r.length; k += 1) {
-        if (!caixasSeTocam(caixa, caixaDosPontos([r[k - 1], r[k]], 0.01))) continue
-        const x = cruzamentoDosTrechos(a, b, r[k - 1], r[k])
-        if (!x) continue
-        const comp = ate[i] - ate[i - 1]
-        const seno = Math.abs((b[0] - a[0]) * (r[k][1] - r[k - 1][1]) - (b[1] - a[1]) * (r[k][0] - r[k - 1][0])) / (comp * comprimento(r[k][0] - r[k - 1][0], r[k][1] - r[k - 1][1]))
-        const s = ate[i - 1] + comprimento(x[0] - a[0], x[1] - a[1])
-        const vao = (rua.largura + 1) / Math.max(0.55, seno)
-        const junto = portoes.find((p) => distancia(p.s, s) < (p.vao + vao) / 2 + 1)
-        // Dois cruzamentos colados (a rua que passa bem na quina, duas ruas juntas) viram um portão só, mais largo.
-        if (junto) junto.vao = Math.max(junto.vao, 2 * distancia(junto.s, s) + vao)
-        else portoes.push({ s, vao, giro: Math.atan2(b[1] - a[1], b[0] - a[0]) })
-      }
-    }
-  }
-  const torres = []
-  const noPortao = (s, folga) => portoes.some((p) => distancia(p.s, s) <= p.vao / 2 + folga)
-  const porTorre = (s, raio) => {
-    const [x, y] = em(s)
-    torres.push({ x: curto(x), y: curto(y), raio })
-  }
-  for (const p of portoes) {
-    const [x, y] = em(p.s)
-    p.x = curto(x)
-    p.y = curto(y)
-    p.vao = curto(p.vao)
-    for (const lado of [-1, 1]) porTorre(p.s + lado * (p.vao / 2 + RAIO_DO_TORREAO * 0.8), RAIO_DO_TORREAO)
-  }
-
-  // Quinas fortes viram torre; entre duas delas, torres a cada tantos quadrados, encostadas nas quinas leves.
-  const n = m.p.length
-  const fortes = []
-  const leves = []
-  for (let i = 0; i < n; i += 1) {
-    if (!m.fechada && (i === 0 || i === n - 1)) {
-      fortes.push(ate[i])
-      continue
-    }
-    const a = m.p[(i + n - 1) % n]
-    const b = m.p[i]
-    const c = m.p[(i + 1) % n]
-    let vira = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]))
-    if (vira > Math.PI) vira = Math.PI * 2 - vira
-    if ((vira * 180) / Math.PI > m.quina) fortes.push(ate[i])
-    else leves.push(ate[i])
-  }
-  const raio = curto(Math.max(1.8, m.largura / 2 + 1))
-  for (const s of fortes) if (!noPortao(s, RAIO_DO_TORREAO * 2.6)) porTorre(s, raio)
-  const cortes = fortes.length ? fortes.map((s, i) => [s, i + 1 < fortes.length ? fortes[i + 1] : m.fechada ? fortes[0] + L : null]).filter((c) => c[1] !== null) : [[0, L]]
-  if (!fortes.length && !noPortao(0, 4)) porTorre(0, raio)
-  for (const [s0, s1] of cortes) {
-    const quantas = Math.ceil((s1 - s0) / m.cadaTorre - 0.01)
-    for (let k = 1; k < quantas; k += 1) {
-      const s = s0 + ((s1 - s0) * k) / quantas
-      const leve = leves.find((v) => Math.min(Math.abs(v - s), Math.abs(v + L - s)) < 3)
-      const onde = leve === undefined ? s : leve
-      if (!noPortao(onde, RAIO_DO_TORREAO * 2.6)) porTorre(onde, raio)
-    }
-  }
-  const prontas = { torres, portoes: portoes.map(({ x, y, vao, giro }) => ({ x, y, vao, giro })), panos: panosDaMuralha(linha, ate, portoes, L, m.fechada) }
-  partes.set(m, { ruas: estado.ruas, partes: prontas })
-  return prontas
-}
-
-/** O muro sem os vãos dos portões, em pedaços curtos: é o que tapa a visão e o passo. */
-function panosDaMuralha(linha, ate, portoes, L, fechada) {
-  const vaos = portoes.flatMap(({ s, vao }) => {
-    const [a, b] = [s - vao / 2, s + vao / 2]
-    if (!fechada) return [[a, b]]
-    return [[a, b], [a + L, b + L], [a - L, b - L]]
-  })
-  const panos = []
-  for (let i = 1; i < linha.length; i += 1) {
-    const comp = ate[i] - ate[i - 1]
-    let livres = [[ate[i - 1], ate[i]]]
-    for (const [a, b] of vaos) livres = livres.flatMap(([p, q]) => [[p, Math.min(q, a)], [Math.max(p, b), q]].filter(([u, v]) => v - u > 0.05))
-    for (const [p, q] of livres) {
-      const no = (s) => [curto(mistura(linha[i - 1][0], linha[i][0], (s - ate[i - 1]) / comp)), curto(mistura(linha[i - 1][1], linha[i][1], (s - ate[i - 1]) / comp))]
-      panos.push([no(p), no(q)])
-    }
-  }
-  return panos
-}
-
 // ---------------------------------------------------------------- conferência
 
 /** As faltas da cidade, por uma conta à parte da que põe as casas. Tudo zero = pronta. */
@@ -849,7 +759,8 @@ export function conferir(estado) {
   const faltas = { casas: estado.casas.length, sobrepostas: 0, naRua: 0, noMuro: 0, longeDaRua: 0, repetidas: 0, quinaSemTorre: 0, cruzamentoSemPortao: 0 }
   const segs = trechosDasRuas(estado.ruas)
   const perto = new Blocos(16)
-  for (const casa of estado.casas) {
+  const casasDaCidade = estado.casas.length
+  for (const [i, casa] of casasDoChao(estado).entries()) {
     const P = cantosDaCasa(casa)
     const caixa = caixaDosPontos(P, 1)
     for (const o of perto.perto(caixa)) {
@@ -857,35 +768,42 @@ export function conferir(estado) {
       if (o.casa[MODELO] === casa[MODELO] && o.casa[COR] === casa[COR] && retangulosSeTocam(P, o.P, 2)) faltas.repetidas += 1
     }
     perto.por(caixa, { casa, P })
+    // A casa de cima da ponte é parte dela: a rua da ponte passa no meio por construção.
+    if (i >= casasDaCidade) continue
     if (!estaAberta(casa)) {
       if (segs.perto(caixa).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r)) faltas.naRua += 1
-      if (estado.muralhas.some((m) => contornoDaMuralha(m).some((p, i, l) => i > 0 && distanciaDoRetangulo(P, l[i - 1], p) < m.largura / 2))) faltas.noMuro += 1
+      if (estado.muralhas.some((m) => tracosDaMuralha(estado, m).some((l) => l.some((p, k) => k > 0 && distanciaDoRetangulo(P, l[k - 1], p) < m.largura / 2)))) faltas.noMuro += 1
     }
     if (distanciaDaFrenteNosTrechos(casa, segs) > 1) faltas.longeDaRua += 1
   }
   for (const m of estado.muralhas) {
     const { torres, portoes } = partesDaMuralha(estado, m)
-    const linha = contornoDaMuralha(m)
-    for (let i = 0; i < m.p.length; i += 1) {
-      const n = m.p.length
-      const [a, b, c] = [m.p[(i + n - 1) % n], m.p[i], m.p[(i + 1) % n]]
-      const u = [b[0] - a[0], b[1] - a[1]]
-      const v = [c[0] - b[0], c[1] - b[1]]
-      const angulo = (Math.acos(entre((u[0] * v[0] + u[1] * v[1]) / (comprimento(...u) * comprimento(...v)), -1, 1)) * 180) / Math.PI
-      const ponta = !m.fechada && (i === 0 || i === n - 1)
-      const alcance = Math.max(4.5, ...portoes.filter((p) => comprimento(p.x - b[0], p.y - b[1]) < p.vao).map((p) => p.vao / 2 + 3))
-      if ((ponta || angulo > m.quina) && !torres.some((t) => comprimento(t.x - b[0], t.y - b[1]) <= alcance)) faltas.quinaSemTorre += 1
-    }
-    for (const rua of estado.ruas) {
-      if (rua.beco) continue
-      const r = linhaDaRua(rua)
-      for (let i = 1; i < linha.length; i += 1) {
-        for (let k = 1; k < r.length; k += 1) {
-          const x = cruzamentoDosTrechos(linha[i - 1], linha[i], r[k - 1], r[k])
-          if (x && !portoes.some((p) => comprimento(p.x - x[0], p.y - x[1]) <= p.vao / 2 + 0.1)) faltas.cruzamentoSemPortao += 1
-        }
+    for (const parte of linhasDaMuralha(estado, m)) conferirMuro(estado, m, parte, torres, portoes, faltas)
+  }
+  if (estado.agua) Object.assign(faltas, faltasDaAgua(estado, estado.casas.filter((casa) => !estaAberta(casa)).map((casa) => cantosDaCasa(casa))))
+  return faltas
+}
+
+function conferirMuro(estado, m, { p, fechada }, torres, portoes, faltas) {
+  const linha = fechada ? [...p, p[0]] : p
+  const n = p.length
+  for (let i = 0; i < n; i += 1) {
+    const [a, b, c] = [p[(i + n - 1) % n], p[i], p[(i + 1) % n]]
+    const u = [b[0] - a[0], b[1] - a[1]]
+    const v = [c[0] - b[0], c[1] - b[1]]
+    const angulo = (Math.acos(entre((u[0] * v[0] + u[1] * v[1]) / (comprimento(...u) * comprimento(...v)), -1, 1)) * 180) / Math.PI
+    const ponta = !fechada && (i === 0 || i === n - 1)
+    const alcance = Math.max(4.5, ...portoes.filter((q) => comprimento(q.x - b[0], q.y - b[1]) < q.vao).map((q) => q.vao / 2 + 3))
+    if ((ponta || angulo > m.quina) && !torres.some((t) => comprimento(t.x - b[0], t.y - b[1]) <= alcance)) faltas.quinaSemTorre += 1
+  }
+  for (const rua of estado.ruas) {
+    if (rua.beco) continue
+    const r = linhaDaRua(rua)
+    for (let i = 1; i < linha.length; i += 1) {
+      for (let k = 1; k < r.length; k += 1) {
+        const x = cruzamentoDosTrechos(linha[i - 1], linha[i], r[k - 1], r[k])
+        if (x && !portoes.some((q) => comprimento(q.x - x[0], q.y - x[1]) <= q.vao / 2 + 0.1)) faltas.cruzamentoSemPortao += 1
       }
     }
   }
-  return faltas
 }

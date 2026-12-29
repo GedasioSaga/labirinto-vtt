@@ -27,14 +27,31 @@ const MOVEIS = [
   ['torre', 'torreDePedra', 4, 4, 0, 3], ['torreao', 'torreDePedra', 3, 3, 0, 5],
   ['cama', 'camaDeCasal', 2, 2, 0, 3], ['catre', 'catre', 1, 2, 0, 3], ['mesa', 'mesa', 2, 1, 0, 3], ['cadeira', 'cadeira', 1, 1, 0, 3],
   ['lareira', 'lareira', 2, 1, 0, 3], ['tapete', 'tapete', 2, 2, 0, 3], ['armario', 'armario', 2, 1, 0, 3], ['bau', 'bau', 1, 1, 0, 3],
+  // O porto e a praia.
+  ['farol', 'farol', 3, 3, 0, 3],
+  ['rede', 'redeDePesca', 2, 1, 0, 3], ['barrilDePeixe', 'barrilDePeixe', 1, 1, 0, 3], ['caixoteDePeixe', 'caixoteDePeixe', 1, 0.7, 0, 3], ['banca', 'bancaDeFrutas', 2, 1, 0, 3],
+  ['toldo', 'toldoListrado', 2, 2, 0, 3], ['cordas', 'cordasEnroladas', 1, 1, 0, 3], ['caixas', 'pilhaDeCaixas', 2, 2, 0, 3], ['sacos', 'sacosDeGrao', 1, 1, 0, 3],
+  ['naufragio', 'barcoNaufragado', 7, 4, 0, 3], ['muroEmRuina0', 'muroEmRuina', 3, 2, 0, 3], ['muroEmRuina1', 'muroEmRuina', 2, 2, 90, 6],
+]
+/**
+ * O que flutua, pintado nos quatro quartos de volta: o barco vira para qualquer lado e a luz nele erra no máximo 45 graus.
+ * [nome, módulo, exportação, casasW, casasH, semente]
+ */
+const BARCOS = [
+  ['navio', 'navioAtracado', 'montarNavioAtracado', 13, 4.2, 3], ['navioDeDois', 'versoes/navioAtracadoVersoes', 'dois', 10, 3.6, 4],
+  ['pesqueiro', 'versoes/navioAtracadoVersoes', 'pesca', 7, 2.8, 5], ['veleiro', 'barcoComVela', 'montarBarcoComVela', 5, 2.4, 3], ['cargueiro', 'versoes/barcoComVelaVersoes', 'carregado', 5.4, 2.6, 6],
+  ['velaAberta', 'versoes/barcoComVelaVersoes', 'aberta', 5.4, 2.8, 4], ['balsa', 'jangada', 'montarJangada', 5.5, 3.4, 3], ['bote', 'bote', 'montarBote', 3, 1.4, 3],
+  ['guindaste', 'guindasteDePorto', 'montarGuindasteDePorto', 3, 2, 3],
 ]
 /** [nome, módulo, exportação, giro, semente] */
 const COPAS = [
   ['copa0', 'copaRedonda', 'carimbo', 0.4, 2], ['copa1', 'copaRedonda', 'meiaLuz', 1.7, 5], ['copa2', 'copaRedonda', 'oliva', 2.9, 7], ['copa3', 'copaRedonda', 'aneis', 0.9, 4],
   ['copa4', 'copaGrande', 'carimbo', 0.2, 3], ['copa5', 'copaGrande', 'tresLobulos', 1.3, 6], ['copa6', 'copaAberta', 'carimbo', 2.2, 2],
   ['moita0', 'moitaDensa', 'carimbo', 0.3, 2], ['moita1', 'moitaDensa', 'comprida', 0.1, 4], ['moita2', 'moitaDensa', 'bolinha', 0, 3],
+  ['palmeira0', 'palmeiraDeCima', 'carimbo', 0.3, 2], ['palmeira1', 'palmeiraDeCima', 'carimbo', 2.1, 5],
+  ['rochaDoMar0', 'pedraDeMargem', 'carimbo', 0.2, 2], ['rochaDoMar1', 'pedraDeMargem', 'ardosia', 1.4, 5], ['rochedo0', 'rochedoFacetado', 'carimbo', 0, 2], ['rochedo1', 'rochedoFacetado', 'terra', 1.2, 4], ['pedraDaPraia', 'pedraMedia', 'areia', 0, 3],
 ]
-const FRENTES = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8]]
+const FRENTES = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8]]
 
 /** Empacota um pedaço do programa para rodar no node. */
 function doPrograma(codigo) {
@@ -50,21 +67,40 @@ function doPrograma(codigo) {
 }
 
 function pintarObjetos() {
-  const modulos = ['copaRedonda', 'copaAberta', 'copaGrande', 'moitaDensa']
+  const modulos = [...new Set(COPAS.map((c) => c[1]))]
+  const dosBarcos = [...new Set([...BARCOS.map((b) => b[1]), 'torreEmRuina'])]
   const p = doPrograma([
     ...modulos.map((m) => `export * as ${m} from '${FONTE}/carimbos/pintados/${m}'`),
+    ...dosBarcos.map((m, i) => `export * as barcos${i} from '${FONTE}/texturas/meioTermo/moveis/${m}'`),
+    `export { criarPecas } from '${FONTE}/texturas/meioTermo/moveis/motor'`,
+    `export { girarCena } from '${FONTE}/texturas/meioTermo/moveis/tresQuartos'`,
+    `export { materialDaPeca, G } from '${FONTE}/texturas/meioTermo/moveis/contexto'`,
     `export { pintarMovel } from '${FONTE}/texturas/meioTermo/moveis/index'`,
     `export { pintarCena } from '${FONTE}/texturas/meioTermo/moveis/motor'`,
   ].join('\n'))
   // O programa devolve a origem na medida da cena (56 por quadrado) e o tamanho já na escala pedida.
   const pronto = (nome, i) => ({ nome, x: i.limites.x0 * ESCALA, y: i.limites.y0 * ESCALA, w: i.limites.W, h: i.limites.H, pixels: Buffer.from(i.pixels.buffer, i.pixels.byteOffset, i.pixels.byteLength) })
+  // Estes barcos não estão no índice do programa: a cena deles é montada direto.
+  const barco = ([nome, modulo, qual, casasW, casasH, semente]) => {
+    const m = p[`barcos${dosBarcos.indexOf(modulo)}`]
+    const montar = m[qual] || Object.values(m).find((v) => typeof v === 'object' && v[qual])[qual]
+    const [w, h] = [casasW * p.G, casasH * p.G]
+    const materiais = { madeira: p.materialDaPeca('carvalho'), pano: p.materialDaPeca('linho'), pedra: p.materialDaPeca('granito'), ferragens: p.materialDaPeca('ferro'), corda: p.materialDaPeca('corda') }
+    return [0, 1, 2, 3].map((quartos) => {
+      const cena = { partes: [], sombras: [] }
+      montar({ w, h, hw: w / 2, hh: h / 2, g: p.G, lado: 'lado', m: materiais, peca: p.criarPecas(semente), forma: 'retangular', curva: 0, variante: 0, giro: 0 }, cena)
+      return pronto(`${nome}${quartos * 90}`, p.pintarCena(p.girarCena(cena, quartos), ESCALA))
+    })
+  }
   return [
+    ...BARCOS.flatMap(barco),
+    { ...barco(['', 'torreEmRuina', 'montarTorreEmRuina', 5, 5, 3])[0], nome: 'torreEmRuina' },
     ...MOVEIS.map(([nome, tipo, casasW, casasH, giro, semente]) => pronto(nome, p.pintarMovel({ tipo, lado: 'lado', materiais: [], casasW, casasH, giro, semente }, ESCALA))),
     ...COPAS.map(([nome, modulo, qual, giro, semente]) => pronto(nome, p.pintarCena(p[modulo][qual].cena(giro, semente), ESCALA))),
   ]
 }
 
-/** Os cômodos de cada um dos 12 modelos, pelo gerador de plantas do programa; o pequeno demais fica um cômodo só. */
+/** Os cômodos de cada modelo de casa, pelo gerador de plantas do programa; o pequeno demais fica um cômodo só. */
 function fazerPlantas() {
   const p = doPrograma([
     `export { gerarPlantas } from '${FONTE}/regras/interior/planta/gerador'`,
@@ -154,7 +190,7 @@ function pecas(deNovo = false) {
   return prontas
 }
 
-const CHAOS = ['grama', 'terra-batida', 'cascalho', 'paralelepipedo', 'lajotas']
+const CHAOS = ['grama', 'terra-batida', 'cascalho', 'paralelepipedo', 'lajotas', 'areia']
 
 /** Os ladrilhos de chão do programa, já pintados: fazê-los na página atrasaria a primeira imagem em mais de um segundo. */
 function pintarLadrilhos() {

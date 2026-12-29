@@ -3,8 +3,11 @@
  * leva nada que não se veja. Também diz quais azulejos mudaram de uma cena para outra, para repintar só eles.
  */
 import { cantosDoRetangulo, sorte } from './contas.js'
-import { estaAberta, lerPintura, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
+import { aguaMudada, campoConhecido, campoDoEstado } from './agua.js'
+import { casasDoChao, estaAberta, lerPintura, lugarDaCasa, partesDaMuralha, telhadoDaCasa, tracosDaMuralha } from './cidade.js'
+import { portoDoEstado } from './porto.js'
 import { quintais } from './quintal.js'
+import { partesDaRua } from './ruas.js'
 
 export const LADO_DO_AZULEJO = 256
 /** Pixels do mapa por quadrado (o do programa) no nível 0; cada nível tem a metade do anterior. */
@@ -17,7 +20,7 @@ export const niveisDoMapa = ({ largura, altura }) => NIVEIS + (Math.max(largura,
 export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
 
 /** Mesmo chão, mesmos quintais? Abrir uma casa ou trocar a paleta não mexe em nenhum lote. */
-const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.casas.length === b.casas.length
+const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && a.casas.length === b.casas.length
   && a.casas.every((c, i) => lugarDaCasa(c).n === lugarDaCasa(b.casas[i]).n)
   && a.bairros.length === b.bairros.length && a.bairros.every((v, i) => v.contorno === b.bairros[i].contorno && v.escolhas.patio === b.bairros[i].escolhas.patio)
 
@@ -26,7 +29,7 @@ let ultimo = null
 export function quintaisDoEstado(estado) {
   let guardado = quintaisGuardados.get(estado)
   if (guardado) return guardado
-  guardado = ultimo && mesmoChao(ultimo.estado, estado) ? ultimo.quintais : quintais(estado)
+  guardado = ultimo && mesmoChao(ultimo.estado, estado) ? ultimo.quintais : estado.agua ? [...quintais(estado), ...portoDoEstado(estado).enfeites] : quintais(estado)
   quintaisGuardados.set(estado, guardado)
   ultimo = { estado, quintais: guardado }
   return guardado
@@ -50,19 +53,21 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
     largura: estado.largura,
     altura: estado.altura,
     pracas: estado.pracas.map((p) => p.p),
-    ruas: estado.ruas.map((r) => ({ linha: vista(linhaDaRua(r)), largura: r.largura, chao: r.chao })),
+    ruas: estado.ruas.flatMap((r) => partesDaRua(estado, r).chao.map((linha) => ({ linha: vista(linha), largura: r.largura, chao: r.chao }))),
     muralhas: estado.muralhas.map((m) => {
       const { torres, portoes } = partesDaMuralha(estado, m)
-      return { linhas: [m.fechada ? [...m.p, m.p[0]] : m.p], largura: m.largura, torres, portoes }
+      return { linhas: tracosDaMuralha(estado, m), largura: m.largura, torres, portoes }
     }),
-    telhados: estado.casas.map((c) => telhadoDaCena(estado, c, paletas)),
+    telhados: casasDoChao(estado).map((c) => telhadoDaCena(estado, c, paletas)),
     enfeites: semQuintal ? [] : quintaisDoEstado(estado),
+    ...(estado.agua ? { obras: estado.ruas.flatMap((r) => partesDaRua(estado, r).obras), agua: { cor: estado.agua.cor, ondas: estado.agua.ondas, campo: campoDoEstado(estado) } } : null),
   }
 }
 
 /** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. */
 export function cenaDaJogadora(pacote, largura, altura) {
-  return { largura, altura, pracas: pacote.pracas, ruas: pacote.ruas, muralhas: pacote.muralhas, telhados: pacote.telhados, enfeites: pacote.enfeites }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras, agua } = pacote
+  return { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(agua ? { obras, agua: { cor: agua.cor, ondas: agua.ondas, campo: campoConhecido(agua, largura, altura) } } : null) }
 }
 
 /** As mansardas de um telhado: duas aguinhas viradas para fora, no meio da descida. */
@@ -114,23 +119,30 @@ function coisasDaCena(cena, iguais) {
   const por = (coisa, pontos, folga) => coisas.set(textoDe(coisa), caixaDe(pontos, folga))
   for (const p of cena.pracas) por(p, p, 3)
   for (const r of cena.ruas) for (let i = 1; i < r.linha.length; i += 1) por([r.largura, r.chao, r.linha[i - 1], r.linha[i]], [r.linha[i - 1], r.linha[i]], r.largura / 2 + (r.chao === 'terra-batida' ? 8 : 1.5))
+  for (const o of cena.obras || []) for (let i = 1; i < o.linha.length; i += 1) por([o.tipo, o.largura, o.linha[i - 1], o.linha[i]], [o.linha[i - 1], o.linha[i]], o.largura / 2 + 2.5)
   for (const m of cena.muralhas) {
     for (const l of m.linhas) for (let i = 1; i < l.length; i += 1) por([m.largura, l[i - 1], l[i]], [l[i - 1], l[i]], m.largura / 2 + 3)
     for (const t of m.torres) por(t, [[t.x, t.y]], t.raio + 3)
     for (const p of m.portoes) por(p, [[p.x, p.y]], p.vao / 2 + 4)
   }
   for (const t of cena.telhados) if (!iguais.has(t)) por(t, t.cantos, 7.5)
-  for (const e of cena.enfeites) por(e, e.cantos || [[e.x, e.y]], e.cantos ? 1 : 4.5)
+  for (const e of cena.enfeites) por(e, e.cantos || [[e.x, e.y]], e.cantos ? 1 : /^navio/.test(e.peca) ? 7.5 : 4.5)
   return coisas
 }
 
-/** As caixas que mudaram entre duas cenas, em quadrados. */
+/** Lado dos quarteirões em que a água mudada se conta. */
+const QUARTEIRAO_DA_AGUA = 12.8
+
+/** As caixas que mudaram entre duas cenas, em quadrados; `null` quando mudou tudo. */
 export function caixasMudadas(antes, depois) {
+  if (!antes.agua !== !depois.agua || (antes.agua && antes.agua.cor !== depois.agua.cor)) return null
+  const daAgua = antes.agua && antes.agua.campo !== depois.agua.campo ? aguaMudada(antes.agua.campo, depois.agua.campo, QUARTEIRAO_DA_AGUA) : []
+  if (!daAgua) return null
   const deAntes = new Set(antes.telhados)
   const iguais = new Set(depois.telhados.filter((t) => deAntes.has(t)))
   const a = coisasDaCena(antes, iguais)
   const b = coisasDaCena(depois, iguais)
-  const mudou = []
+  const mudou = [...daAgua]
   for (const [chave, caixa] of a) if (!b.has(chave)) mudou.push(caixa)
   for (const [chave, caixa] of b) if (!a.has(chave)) mudou.push(caixa)
   return mudou

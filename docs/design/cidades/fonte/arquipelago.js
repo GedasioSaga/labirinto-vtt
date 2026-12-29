@@ -1,0 +1,166 @@
+/**
+ * O ARQUIPÉLAGO que já vem pronto: a ilha grande com a cidade murada, e em volta ilhas de vila, de farol e de ruína,
+ * todas ligadas por ponte ou balsa. Feito com os gestos do mestre, com semente.
+ */
+import { comprimento, mistura, sorte } from './contas.js'
+import { criarEstado, porBairro, porMuralha, porPraca } from './cidade.js'
+import { AGUA_PADRAO } from './agua.js'
+import { mudarTravessia, porAgua, porCais, porMarco, porRuaNaAgua } from './gestosDaAgua.js'
+import { partesDaRua } from './ruas.js'
+
+const VOLTA = Math.PI * 2
+const [LARGURA, ALTURA] = [270, 235]
+const PALETAS_DAS_VILAS = ['palha', 'vinho', 'musgo', 'barro', 'ardosia']
+
+export const arquipelagoVazio = (largura, altura, semente) => ({ ...criarEstado(largura, altura, semente), tipo: 'arquipelago', agua: { base: 'agua', cor: 'recife', ondas: AGUA_PADRAO.ondas, formas: [] } })
+
+/** Uma ilha: centro, raios e a beira em cada direção, com ondas que não se repetem. */
+export function fazerIlha(semente, k, x, y, rx, ry) {
+  const q = (v) => sorte(semente, 31, k, v)
+  const beira = (a, f = 1, folga = 0) => {
+    const onda = 1 + (q(1) - 0.5) * 0.3 * Math.sin(2 * a + q(2) * VOLTA) + (q(3) - 0.5) * 0.24 * Math.sin(3 * a + q(4) * VOLTA) + (q(5) - 0.5) * 0.16 * Math.sin(5 * a + q(6) * VOLTA)
+    return [x + Math.cos(a) * (rx * onda * f + folga), y + Math.sin(a) * (ry * onda * f + folga)]
+  }
+  return { k, x, y, r: Math.min(rx, ry), beira, contorno: (n, f, folga) => Array.from({ length: n }, (_, i) => beira((i / n) * VOLTA, f, folga)) }
+}
+
+/** Onde cabem as ilhas pequenas: da maior para a menor, cada uma no lugar sorteado que sobra perto das outras. */
+export function espalharIlhas(semente, grande, tamanhos, largura, altura, vao = 9) {
+  const ilhas = [grande]
+  tamanhos.forEach((r, k) => {
+    let melhor = null
+    for (let t = 0; t < 90; t += 1) {
+      const [x, y] = [mistura(r + 7, largura - r - 7, sorte(semente, 32, k, t)), mistura(r + 7, altura - r - 7, sorte(semente, 33, k, t))]
+      const longe = Math.min(...ilhas.map((o) => comprimento(o.x - x, o.y - y) - r * 1.12 - (o === grande ? comprimento(...o.beira(Math.atan2(y - o.y, x - o.x)).map((v, i) => v - [o.x, o.y][i])) : o.r * 1.12)))
+      if (longe < vao) continue
+      const nota = Math.abs(longe - vao - 6 - sorte(semente, 34, k) * 12)
+      if (!melhor || nota < melhor.nota) melhor = { nota, x, y }
+    }
+    if (melhor) ilhas.push(fazerIlha(semente, k + 1, melhor.x, melhor.y, r * (1 + (sorte(semente, 35, k) - 0.5) * 0.3), r * (1 - (sorte(semente, 35, k) - 0.5) * 0.3)))
+  })
+  return ilhas
+}
+
+/** As ligações mais curtas que juntam todas as ilhas numa só rede: `[de, para, quanto de mar]`. */
+export function ligarIlhas(ilhas) {
+  const mar = (a, b) => {
+    const rumo = Math.atan2(b.y - a.y, b.x - a.x)
+    const [p, q] = [a.beira(rumo), b.beira(rumo + Math.PI)]
+    return comprimento(p[0] - q[0], p[1] - q[1])
+  }
+  const [dentro, fora] = [[ilhas[0]], ilhas.slice(1)]
+  const ligas = []
+  while (fora.length) {
+    let melhor = null
+    for (const a of dentro) for (const b of fora) if (!melhor || mar(a, b) < melhor[2]) melhor = [a, b, mar(a, b)]
+    ligas.push(melhor)
+    dentro.push(melhor[1])
+    fora.splice(fora.indexOf(melhor[1]), 1)
+  }
+  return ligas
+}
+
+export function arquipelago(semente) {
+  const q = (k) => sorte(semente, 36, k) - 0.5
+  let e = arquipelagoVazio(LARGURA, ALTURA, semente)
+  const gesto = (r) => {
+    e = r.estado
+    return r
+  }
+  const grande = fazerIlha(semente, 0, LARGURA / 2 + q(1) * 36, ALTURA / 2 + q(2) * 26, 66 + q(3) * 8, 56 + q(4) * 6)
+  const ilhas = espalharIlhas(semente, grande, [25, 22, 20, 17, 16, 13, 12, 10].map((r, k) => r * (1 + q(10 + k) * 0.16)), LARGURA, ALTURA)
+  for (const i of ilhas) {
+    gesto(porAgua(e, i.contorno(i === grande ? 26 : 15), { jeito: 'contorno', faz: 'terra', beira: i !== grande && i.r < 14 ? 'falesia' : 'praia' }))
+  }
+  // Um lado da ilha grande é de pedra: a areia não dá a volta inteira.
+  const deCostas = sorte(semente, 37) * VOLTA
+  gesto(porAgua(e, [...Array.from({ length: 7 }, (_, k) => grande.beira(deCostas + (k - 3) * 0.17, 1.03, q(20 + k) * 4)), grande.beira(deCostas + 0.4, 0.8), grande.beira(deCostas - 0.4, 0.8)], { jeito: 'contorno', faz: 'terra', beira: 'falesia' }))
+
+  // ------------------------------------------------ a cidade da ilha grande: praça, cais, muralha
+  const [cx, cy] = [grande.x + q(30) * 8, grande.y + q(31) * 6]
+  gesto(porPraca(e, Array.from({ length: 6 }, (_, k) => [cx + Math.cos((k / 6) * VOLTA + q(32)) * (11 + q(33 + k) * 3), cy + Math.sin((k / 6) * VOLTA + q(32)) * (9.5 + q(39 + k) * 3)])))
+  const daPraca = (a) => [cx + Math.cos(a) * 9, cy + Math.sin(a) * 8]
+  const ligas = ligarIlhas(ilhas)
+  const rumos = []
+  /** A rua da praça até a margem da ilha grande naquele rumo; as que vão para outra ilha seguem pela água. */
+  const daCidade = (a, fim, jeito) => {
+    rumos.push(a)
+    return gesto(porRuaNaAgua(e, [daPraca(a), grande.beira(a + q(50 + rumos.length) * 0.12, 0.6), ...fim], jeito))
+  }
+  // O porto fica do lado mais aberto: longe da pedra e das pontes.
+  const daLiga = ligas.filter(([a]) => a === grande).map(([, b]) => Math.atan2(b.y - grande.y, b.x - grande.x))
+  const afasta = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
+  const porto = Array.from({ length: 36 }, (_, k) => (k / 36) * VOLTA).sort((a, b) => nota(b) - nota(a))[0]
+  function nota(a) {
+    const ponta = grande.beira(a, 1, 34)
+    const cabe = ponta[0] > 6 && ponta[1] > 6 && ponta[0] < LARGURA - 6 && ponta[1] < ALTURA - 6 ? 1 : 0
+    const vizinha = Math.min(40, ...ilhas.slice(1).map((o) => comprimento(o.x - ponta[0], o.y - ponta[1]) - o.r))
+    return cabe * 1.5 + Math.min(1.1, afasta(a, deCostas)) + Math.min(0.7, ...daLiga.map((b) => afasta(a, b))) + vizinha / 40
+  }
+  const abre = 21 / grande.r
+  gesto(porCais(e, Array.from({ length: 7 }, (_, k) => grande.beira(porto + mistura(-abre, abre, k / 6))), { feitio: 'cais' }))
+  daCidade(porto, [grande.beira(porto, 1, -1.5)], { largura: 4 })
+
+  // A ponte com casas vai para a ilha a uma distância que caiba uma rua inteira em cima dela.
+  const deCasas = ligas.filter(([a]) => a === grande).sort((a, b) => Math.abs(a[2] - 30) - Math.abs(b[2] - 30))[0]
+  for (const [k, [a, b]] of ligas.entries()) {
+    const rumo = Math.atan2(b.y - a.y, b.x - a.x)
+    const entra = [b.beira(rumo + Math.PI, 0.9), [b.x + q(70 + k) * 3, b.y + q(80 + k) * 3]]
+    const largura = b.r > 18 ? 3 : 2.5
+    const r = a === grande
+      ? daCidade(rumo, [grande.beira(rumo, 0.95), ...entra], { largura })
+      : gesto(porRuaNaAgua(e, [[a.x, a.y], a.beira(rumo, 0.93), ...entra], { largura, chao: 'cascalho' }))
+    if (r.id && ligas[k] === deCasas) gesto(mudarTravessia(e, r.id, 'casas'))
+  }
+  // A ilha mais longe vai de balsa: toda carta de arquipélago tem uma.
+  const daBalsa = [...ligas].sort((a, b) => b[2] - a[2])[0]
+  const longe = e.ruas.filter((r) => partesDaRua(e, r).travessias.length && r.travessia !== 'casas').sort((a, b) => maiorTravessia(b) - maiorTravessia(a))[0]
+  function maiorTravessia(r) {
+    return Math.max(...partesDaRua(e, r).travessias.map((t) => t.comprida))
+  }
+  if (daBalsa && longe) gesto(mudarTravessia(e, longe.id, 'balsa'))
+  // Os vãos entre as pontes ganham ruas de dentro da cidade.
+  for (let k = 0; k < 9; k += 1) {
+    const a = (k / 9) * VOLTA + q(90) * 0.6
+    if (rumos.every((b) => afasta(a, b) > 0.55)) daCidade(a, [grande.beira(a, 0.78)], { largura: 2.5, chao: 'cascalho' })
+  }
+  const anel = Array.from({ length: 16 }, (_, k) => grande.beira((k / 16) * VOLTA, 0.5 + q(100 + k) * 0.05))
+  gesto(porRuaNaAgua(e, [...anel, anel[0]], { largura: 3, chao: 'cascalho' }))
+  const muro = Array.from({ length: 13 }, (_, k) => {
+    const a = (k / 13) * VOLTA + q(120 + k) * 0.1
+    return grande.beira(a, 0.86 + q(134 + k) * 0.03, -2)
+  })
+  gesto(porMuralha(e, [...muro, muro[0]], { naAgua: 'beira' }))
+  for (const u of [-11, 9]) {
+    const a = porto + u / grande.r
+    gesto(porCais(e, [grande.beira(a, 1, -1), grande.beira(a, 1, 20 + q(150 + u) * 7)], { feitio: 'pier' }))
+  }
+  const quebra = porto + (abre + 0.24) * (q(160) < 0 ? 1 : -1)
+  const volta = quebra > porto ? -1 : 1
+  gesto(porCais(e, [[0, -2], [0.02, 13], [0.16, 27], [0.38, 33]].map(([v, fora]) => grande.beira(quebra + v * volta, 1, fora)), { feitio: 'quebramar' }))
+
+  gesto(porBairro(e, grande.contorno(36, 0.86, -4), { semente, paleta: 'barro', escolhas: { tamanho: 0.38, aperto: 0.95 } }))
+  const arco = (f, folga, sentido) => Array.from({ length: 12 }, (_, k) => grande.beira(porto + sentido * mistura(-abre * 1.5, abre * 1.5, k / 11), f, folga))
+  gesto(porBairro(e, [...arco(1, 0, 1), ...arco(0.86, 0.5, -1)], { semente: semente + 1, paleta: 'vinho', escolhas: { tamanho: 0.1, aperto: 1 } }))
+
+  // ------------------------------------------------ as ilhas pequenas
+  let faroleiras = 0
+  for (const [k, i] of ilhas.slice(1).entries()) {
+    const chega = ligas.filter((l) => l.includes(i)).map(([a, b]) => (a === i ? Math.atan2(b.y - a.y, b.x - a.x) : Math.atan2(a.y - b.y, a.x - b.x)))
+    // O lado livre da ilha: o mais longe das pontes que chegam nela.
+    const noMapa = (a) => i.beira(a, 1, 20).every((v, eixo) => v > 1 && v < [LARGURA, ALTURA][eixo] - 1)
+    const livre = Array.from({ length: 24 }, (_, v) => (v / 24) * VOLTA).filter(noMapa).sort((a, b) => Math.min(...chega.map((c) => afasta(b, c))) - Math.min(...chega.map((c) => afasta(a, c))))[0]
+    if (i.r < 14) {
+      const tipo = faroleiras % 2 ? 'ruina' : 'farol'
+      gesto(porMarco(e, tipo, ...i.beira(livre, tipo === 'farol' ? 0.5 : 0.35)))
+      faroleiras += 1
+      continue
+    }
+    gesto(porRuaNaAgua(e, [[i.x, i.y], i.beira(livre, 1, -1.5)], { largura: 2.5, chao: 'cascalho' }))
+    const meio = 8 / i.r
+    if (i.r > 18) gesto(porCais(e, [-1, -0.4, 0.4, 1].map((v) => i.beira(livre + v * meio)), { feitio: 'cais' }))
+    gesto(porCais(e, [i.beira(livre + 0.1, 1, -1), i.beira(livre + 0.1, 1, 11 + q(180 + k) * 5)], { feitio: 'pier' }))
+    gesto(porBairro(e, i.contorno(22, 0.96), { semente: semente + 10 + k, paleta: PALETAS_DAS_VILAS[k % PALETAS_DAS_VILAS.length], escolhas: { tamanho: 0.12, aperto: 0.78 + q(190 + k) * 0.4, torto: 0.6 } }))
+  }
+  return e
+}
