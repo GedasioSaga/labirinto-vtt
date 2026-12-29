@@ -192,9 +192,9 @@ test('a cidade murada que o mestre aprovou sai igual, letra por letra, com a mes
 /** O resumo do protótipo de antes da água, tirado do código daquela versão. */
 const OURO = '9dcdf6cc247b5ace8d19'
 
-const SECA = { ...PRONTA, naAgua: 0, ilhaSolta: 0, caisSolto: 0 }
+const SECA = { ...PRONTA, naAgua: 0, ilhaSolta: 0, caisSolto: 0, pracaNaAgua: 0 }
 const EM_PARTES = 4
-test('200 sementes de cada cidade com água: nenhuma casa no mar ou sobre outra, toda ilha ligada, todo cais na margem, e cheia de até 10.000', async () => {
+test('200 sementes de cada cidade com água: nenhuma casa ou praça no mar, toda ilha ligada, todo cais na margem, porto completo, e cheia de até 10.000', async () => {
   const partes = ['costeira', 'arquipelago'].flatMap((tipo) => Array.from({ length: EM_PARTES }, (_, k) => ({ tipo, de: k * 50 + 1, ate: (k + 1) * 50, cheias: [[1000], [3000], [10000], []][k] })))
   const respostas = (await Promise.all([0, 1, 2, 3].map(async (n) => {
     const minhas = []
@@ -203,12 +203,16 @@ test('200 sementes de cada cidade com água: nenhuma casa no mar ou sobre outra,
   }))).flat()
   assert.equal(respostas.filter((r) => r.s).length, 400)
   let [casas, longe] = [0, 0]
+  const ilhas = respostas.flatMap((r) => r.ilhas || [])
+  assert.ok(ilhas.filter(Boolean).length >= ilhas.length * 0.95, `de ${ilhas.length} ilhas novas, só ${ilhas.filter(Boolean).length} ganharam píer`)
   for (const r of respostas) {
-    for (const nome of ['pronta', 'mexida', 'cheia']) {
+    if (r.ilhas) continue
+    if (r.s) assert.equal(r.falta, '', `${r.tipo}, semente ${r.s}: falta ${r.falta}`)
+    for (const nome of ['pronta', 'mexida', 'meia', 'toda', 'semMuro', 'cheia']) {
       if (!r[nome]) continue
       const { casas: quantas, longeDaRua, ...resto } = r[nome]
-      // Ilha que o mestre acabou de contornar ainda não tem ponte: quem liga é ele.
-      if (nome === 'mexida') resto.ilhaSolta = 0
+      // Ilha que o mestre acabou de contornar, ou de cortar com mar, ainda não tem ponte: quem liga é ele.
+      if (nome !== 'pronta' && nome !== 'cheia') resto.ilhaSolta = 0
       assert.deepEqual(resto, SECA, `${r.tipo}, semente ${r.s || r.pedidas}, ${nome}`)
       casas += quantas
       longe += longeDaRua
@@ -260,6 +264,8 @@ test('na água, a página e a conta guardam a mesma cidade, e a jogadora não sa
     assert.equal(JSON.stringify(ordenar(naPagina)), JSON.stringify(ordenar(direto)), `gesto ${k}: ${nome}`)
   }
 
+  await aMesaEspera(ponte)
+
   const proibidas = /"(total|n|id|semente|bairro|nome|vazios|marcas|planta|modelo|aberta|escolhas|praca|beco|chave|formas|tipoDaCidade|travessia|rotas|fase|marcos)":/
   for (const s of [2, 5, 8]) {
     const cidade = tipoPeloId('costeira').pronta(s)
@@ -286,6 +292,50 @@ test('na água, a página e a conta guardam a mesma cidade, e a jogadora não sa
     }
   }
 })
+
+/** Com a conta respondendo depois, como o Worker: nenhum gesto some, e conta que quebra não prende a mesa. */
+async function aMesaEspera(ponte) {
+  const [erros, deVerdade] = [[], console.error]
+  console.error = (texto) => erros.push(texto)
+  const conta = { ...ponte, fazer: (estado, nome, args, pronto) => ponte.fazer(estado, nome, args, (r) => setTimeout(pronto, 40, r)) }
+  const mesa = criarMesa(await ponte.comecar('murada', 4), conta)
+  const quieta = async () => {
+    let antes = null
+    while (antes !== mesa.estado) {
+      antes = mesa.estado
+      await new Promise((ok) => setTimeout(ok, 400))
+    }
+  }
+  const [bairro] = mesa.estado.bairros
+  const eram = mesa.estado.ruas
+  const puxada = () => mesa.estado.ruas.some((r) => !r.beco && !eram.includes(r))
+  mesa.sortear(bairro.id)
+  mesa.porRua([[60, 60], [140, 120]])
+  mesa.experimentar('bairro', bairro.id, { torto: 0.9 })
+  mesa.firmar('bairro', bairro.id, { torto: 0.9 })
+  await quieta()
+  assert.ok(puxada() && mesa.estado.bairros[0].semente !== bairro.semente && mesa.estado.bairros[0].escolhas.torto === 0.9, 'a alça mexida com o gesto ainda na conta apagou o gesto')
+  mesa.desfazer()
+  await quieta()
+  assert.ok(puxada() && mesa.estado.bairros[0].escolhas.torto !== 0.9, 'o desfazer da alça levou a rua junto')
+
+  const inteira = mesa.estado
+  mesa.porRua(null)
+  await quieta()
+  assert.ok(mesa.estado === inteira && /errado/.test(mesa.recado.texto) && erros.length === 1, 'a conta quebrou e a mesa não avisou')
+  mesa.porRua([[40, 120], [120, 60]])
+  await quieta()
+  assert.ok(mesa.estado.ruas.length > inteira.ruas.length, 'depois da conta quebrada a mesa não aceita mais gesto')
+  console.error = deVerdade
+
+  const noMar = criarMesa(await ponte.comecar('arquipelago', 7), ponte)
+  noMar.porMuralha([[6, 6], [6, 14], [14, 14]])
+  noMar.novo.muralha.naAgua = 'beira'
+  const ilhas = noMar.estado
+  noMar.porMuralha([[6, 6], [6, 14], [14, 14]])
+  await new Promise((ok) => setTimeout(ok, 300))
+  assert.ok(noMar.estado === ilhas && /só há água/.test(noMar.recado.texto), 'muralha no mar aberto')
+}
 
 const ordenar = (estado) => Object.fromEntries(Object.entries(estado).sort(([a], [b]) => (a < b ? -1 : 1)))
 

@@ -70,8 +70,9 @@ export function cidadeCosteira(semente) {
   gesto(porRua(e, [em(alto[0], alto[1] + 7), em(mistura(alto[0], meio, 0.5) + q(53) * 8, -26), em(meio + q(54) * 6, -1.5)], larga))
   // As ruas que acompanham a costa: apertadas perto do porto, folgadas no alto.
   const [oeste, leste] = [meio - 71, meio + 67]
-  for (const [k, [v, encurta, largura]] of [[-15, 6, 2.5], [-33, 1, 3.5], [-68, 12, 3]].entries()) {
-    const linha = passos(oeste + encurta, leste - encurta, 6).map((u, i) => [u, v + q(60 + k * 7 + i) * 6 + (Math.abs(u - meio) / 68) ** 2 * (k ? 10 : 1)])
+  // A de baixo quase não ondula: entre ela e o cais cabem os armazéns.
+  for (const [k, [v, encurta, largura, ondula]] of [[-17.5, 6, 2.5, 2], [-33, 1, 3.5, 6], [-68, 12, 3, 6]].entries()) {
+    const linha = passos(oeste + encurta, leste - encurta, 6).map((u, i) => [u, v + q(60 + k * 7 + i) * ondula + (Math.abs(u - meio) / 68) ** 2 * (k ? 10 : 1)])
     gesto(porRua(e, linha.map((p) => em(...p)), { largura, chao: largura > 3 ? 'paralelepipedo' : 'cascalho' }))
   }
   // As ladeiras, da muralha ao cais.
