@@ -11,7 +11,7 @@ import type { NoPiso } from '../../types/mapa/pisos'
 import { caixaDosPontos, dentroDoContorno, distanciaAoTrecho, type Ponto } from '../cidade/contas'
 import { obstaculosDoCampo, obstaculosDoMapa } from '../cidade/obstaculos'
 import { casinhaDe, espacoDoPiso, casinhasAoLado, naBeiraDeFora } from '../moradia/espacoDeParedes'
-import { DE_OUTRO, SEM_ROCHA_SOZINHA, type FichaNoCaminho } from './gestos'
+import { CLAREIRA, DE_OUTRO, SEM_ROCHA_SOZINHA, type FichaNoCaminho } from './gestos'
 import { CELULAS, cadaCelula, type MedidaDaMalha } from './malha'
 import { salasDaCaverna } from './salas'
 
@@ -26,13 +26,13 @@ function comoTerreo<T extends NoPiso>(lista: readonly T[] | undefined, piso: num
   return (lista ?? []).filter((item) => pisoDe(item) === piso).map((item) => (piso === 0 ? item : { ...item, piso: 0 }))
 }
 
-/** Um valor por célula do mapa: 0, `DE_OUTRO` ou `SEM_ROCHA_SOZINHA` (`gestos.ts`). */
+/** Um valor por célula do mapa: 0, `DE_OUTRO`, `SEM_ROCHA_SOZINHA` ou `CLAREIRA` (`gestos.ts`). */
 export function reservasDoMapa(map: MapData, piso: number, grade: number, medida: MedidaDaMalha): Uint8Array {
   const { L, A } = medida
   const bits = new Uint8Array(L * A)
   const teto = L * A * PARTE_QUE_JA_E_FUNDO
-  const segurar = (q: number): void => { if (bits[q] === 0) bits[q] = SEM_ROCHA_SOZINHA }
-  const emVolta = (x: number, y: number, raio: number): void => cadaCelula(medida, [x - raio, y - raio, x + raio, y + raio], (q, u, v) => { if (Math.hypot(u - x, v - y) <= raio) segurar(q) })
+  const segurar = (q: number): void => { if (bits[q] !== DE_OUTRO) bits[q] = SEM_ROCHA_SOZINHA }
+  const emVolta = (x: number, y: number, raio: number): void => cadaCelula(medida, [x - raio, y - raio, x + raio, y + raio], (q, u, v) => { if (bits[q] === 0 && Math.hypot(u - x, v - y) <= raio) bits[q] = CLAREIRA })
   const quadrado = map.grid / grade
 
   const { cidade: _cidade, ...semCidade } = map
@@ -40,8 +40,8 @@ export function reservasDoMapa(map: MapData, piso: number, grade: number, medida
     ...semCidade,
     // Parede solta não reserva: a rocha encosta nela. A porta, sim.
     walls: comoTerreo(map.walls, piso).filter((w) => w.door !== null),
-    regions: [], tokens: [], pins: [],
-    props: comoTerreo(map.props, piso), stairs: comoTerreo(map.stairs, piso), aguas: comoTerreo(map.aguas, piso), abismos: comoTerreo(map.abismos, piso),
+    regions: [], tokens: [], pins: [], props: [],
+    stairs: comoTerreo(map.stairs, piso), aguas: comoTerreo(map.aguas, piso), abismos: comoTerreo(map.abismos, piso),
     ...(piso === 0 ? {} : { abismoPintado: undefined, barranco: undefined }),
     trilhos: comoTerreo(map.trilhos, piso), penhascos: comoTerreo(map.penhascos, piso), drawings: comoTerreo(map.drawings, piso), pocas: comoTerreo(map.pocas, piso),
   }
@@ -56,7 +56,7 @@ export function reservasDoMapa(map: MapData, piso: number, grade: number, medida
   }
   for (const w of andar.walls) emVolta((w.x1 + w.x2) / 2 / grade, (w.y1 + w.y2) / 2 / grade, EM_VOLTA * quadrado + Math.hypot(w.x2 - w.x1, w.y2 - w.y1) / 2 / grade)
   for (const t of map.tokens) if (pisoDe(t) === piso) emVolta(t.x / grade, t.y / grade, (tokenSizeInSquares(t) / 2 + EM_VOLTA) * quadrado)
-  for (const o of andar.props) emVolta(o.x / grade, o.y / grade, Math.max(o.width, o.height) / 2 / grade + EM_VOLTA * quadrado)
+  for (const o of map.props) if (pisoDe(o) === piso) emVolta(o.x / grade, o.y / grade, Math.hypot(o.width, o.height) / 2 / grade + EM_VOLTA * quadrado)
   for (const pino of map.pins) if (pisoDe(pino) === piso) emVolta(pino.x / grade, pino.y / grade, EM_VOLTA * quadrado)
   if (piso === 0) {
     for (const bairro of map.cidade?.bairros ?? []) {

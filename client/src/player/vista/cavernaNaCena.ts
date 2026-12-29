@@ -11,7 +11,7 @@ import { dentroDoAnel } from '../../lib/faixasDoPoligono'
 import type { Caixa } from '../../lib/texturas'
 import { criarCavernaNoPalco, type CavernaNoPalco } from '../../pixi/caverna/cavernaNoPalco'
 import type { ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
-import { DESCONHECIDA, medidaDaMalha } from '../../regras/caverna/malha'
+import { CELULAS, DESCONHECIDA, medidaDaMalha } from '../../regras/caverna/malha'
 import { rochasDoMapa, type RochaDePe } from '../../regras/caverna/paredes'
 import { salasDaCaverna } from '../../regras/caverna/salas'
 import type { CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
@@ -20,8 +20,12 @@ import { prefersReducedMotion } from './constantes'
 
 /** Quanto da face da pedra aparece para dentro da beira, em quadrados. */
 const FACE_A_VISTA = 1.4
-/** A que distância da beira, do lado aberto, se pergunta se ela está à vista, em quadrados. */
+/**
+ * A que distância da beira, do lado aberto, se pergunta se ela está à vista, em quadrados: encostado nela, e uma célula para cá.
+ * Só com o de perto, a pedra que se vê de raspão ficava com um pedaço escuro de corte reto.
+ */
 const DO_LADO_DE_CA = 0.06
+const UMA_CELULA = 1 / CELULAS
 /** Na quina a faixa estica para não abrir um vão, até isto. */
 const ESTICA_ATE = 2.5
 
@@ -33,8 +37,8 @@ export interface CavernaNaCena {
 }
 
 export interface FaixaDaRocha {
-  /** Um ponto do lado aberto, encostado no meio do trecho. */
-  readonly deCa: RegionPoint
+  /** Os pontos do lado aberto, no meio do trecho, em que se pergunta se ela está à vista. */
+  readonly deCa: readonly RegionPoint[]
   readonly face: RegionPoint[]
 }
 
@@ -72,7 +76,7 @@ export function faixasDaRocha(map: MapData): readonly FaixaDaRocha[] {
   }
   const lado = DO_LADO_DE_CA * rocha.grade
   const faixas = trechos.map(({ x1, y1, x2, y2, nx, ny }): FaixaDaRocha => ({
-    deCa: { x: (x1 + x2) / 2 - nx * lado, y: (y1 + y2) / 2 - ny * lado },
+    deCa: [lado, UMA_CELULA * rocha.grade].map((d) => ({ x: (x1 + x2) / 2 - nx * d, y: (y1 + y2) / 2 - ny * d })),
     // Um fio para o lado aberto: sem ele sobra um risco escuro entre o anel da visão e a pedra.
     face: [{ x: x1 - nx * lado, y: y1 - ny * lado }, { x: x2 - nx * lado, y: y2 - ny * lado }, paraDentro(x2, y2, nx, ny), paraDentro(x1, y1, nx, ny)],
   }))
@@ -87,7 +91,7 @@ export function faixasAVista(faixas: readonly FaixaDaRocha[], aneis: readonly Re
     const [menor, maior] = [(v: number[]): number => v.reduce((a, b) => Math.min(a, b), Infinity), (v: number[]): number => v.reduce((a, b) => Math.max(a, b), -Infinity)]
     return { anel, x0: menor(xs), y0: menor(ys), x1: maior(xs), y1: maior(ys) }
   })
-  return faixas.filter(({ deCa: p }) => caixas.some((c) => p.x >= c.x0 && p.x <= c.x1 && p.y >= c.y0 && p.y <= c.y1 && dentroDoAnel(p, c.anel)))
+  return faixas.filter(({ deCa }) => caixas.some((c) => deCa.some((p) => p.x >= c.x0 && p.x <= c.x1 && p.y >= c.y0 && p.y <= c.y1 && dentroDoAnel(p, c.anel))))
 }
 
 const paredesDe = new WeakMap<RochaDePe, readonly ParedeDaPenumbra[]>()

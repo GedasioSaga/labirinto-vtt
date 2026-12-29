@@ -148,9 +148,12 @@ export function criarPintor(): PintorDaCaverna {
     // A beira de fora tem um pixel e meio de maciez, em qualquer nível.
     const nitidez = T.px / 1.5
     let [temChao, temRocha] = [false, false]
-    for (let j = 0, k = 0; j < S; j += 1) {
-      for (let i = 0; i < S; i += 1, k += 1) {
-        const q = j * N + i
+    // O azulejo não acaba onde o mapa acaba: dali para fora não há caverna.
+    const naBorda = (celulas: number, comeco: number): number => entre(Math.round((celulas / CELULAS - comeco) * T.px), 0, S)
+    const [ateI, ateJ] = [naBorda(daCena.L, T.x0), naBorda(daCena.A, T.y0)]
+    for (let j = 0; j < ateJ; j += 1) {
+      for (let i = 0; i < ateI; i += 1) {
+        const [q, k] = [j * N + i, j * S + i]
         const livre = salas === null ? 1 : salas[k]
         if (livre <= 0) continue
         const [c, o] = [k * 3, k * 4]
