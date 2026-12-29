@@ -39,6 +39,8 @@ export interface PaginaCenaProps {
   mapGrid: number
   /** Objetos do mapa (com a busca do Ctrl+K), Locais e Marcas: cada um já é a ficha dele. */
   objetos?: ReactNode
+  /** O cartão "Fora do mapa" (28/12/2026), pronto: não desenha nada com tudo dentro da borda. */
+  foraDoMapa?: ReactNode
   territorio?: TerritorioControlsProps
   floorStyle: FloorStyleControlsProps
   floorLayers?: FloorLayersListProps
@@ -72,13 +74,15 @@ function resumoDasCamadas(layers: LayersPanelProps): string {
  * delas, os mesmos controles. A página mostra tudo sempre, sem o "momento de mapa" que escondia
  * seções conforme a ferramenta: quem abriu o marcador Cena veio ver a cena.
  */
-export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, territorio, floorStyle, floorLayers, layers, grid, mapaVivo, ambiente }: PaginaCenaProps) {
+export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, foraDoMapa, territorio, floorStyle, floorLayers, layers, grid, mapaVivo, ambiente }: PaginaCenaProps) {
   // Com o pincel do chão na mão a lista aparece mesmo sem peça: é nela que se vê onde a primeira pincelada cai.
   const temCamadasDoChao = floorLayers !== undefined && (floorLayers.floor.length > 0 || floorLayers.pincel !== undefined)
   const resumoDasAlavancas = useResumoDasAlavancas()
   return (
     <>
       <TituloDaPagina titulo="Esta cena" sub={`${mapName}, ${mapWidth} × ${mapHeight} casas de ${mapGrid} px`} />
+      {/* O que ficou além da borda: é aviso, e lá embaixo ninguém o veria. */}
+      {foraDoMapa}
       {/* VISUAL NOVO (22/12/2026): só no mapa de antes, enquanto faltar algum campo novo. */}
       <LigarVisualNovo />
       {/* Só leitura: as chaves moram no "Configurar cena", seção Mapa vivo, que o link abre. */}

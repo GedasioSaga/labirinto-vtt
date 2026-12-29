@@ -99,7 +99,7 @@ exports[`App: caracterização antes de partir o arquivo > a configuração da c
 <div id="<id>-tamanho" class="gr-dlg-duas__secao">
 <section class="lb-section">
 <h2 class="lb-eyebrow">Tamanho do mapa</h2>
-<form novalidate="">
+<form class="lb-mapsize" novalidate="">
 <div class="lb-field">
 <label class="lb-label" for="lb-mapsize-width">Largura (casas)</label>
 <input id="lb-mapsize-width" class="lb-input" min="1" max="500" step="1" aria-describedby="lb-mapsize-hint" type="number" value="20">

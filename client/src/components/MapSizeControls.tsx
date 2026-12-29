@@ -4,6 +4,7 @@ import { contaDasPecas } from '../lib/foraDoMapa/textos'
 import { AVISO_DO_TETO_DO_MAPA, MAP_SIDE_MAX, isValidMapSide, ladoNoTeto } from '../lib/mapFactory'
 import { ForaNoTamanho, type ForaDoMapaNoPainel } from './foraDoMapa/ForaNoTamanho'
 import { PreviaDoTamanho } from './foraDoMapa/PreviaDoTamanho'
+import './foraDoMapa/foraDoMapa.css'
 
 export interface MapSizeControlsProps {
   /** `MapData.width` atual, em quadros. */
@@ -36,16 +37,21 @@ function passaDoTeto(text: string): boolean {
   return Number.isInteger(value) && value > MAP_SIDE_MAX
 }
 
+/** "Vão ficar fora: 3 pinos, 12 móveis. A borda corta: 4 paredes. Nada é apagado." */
+function oQueMuda(fora: string, cortadas: string): string {
+  const partes = [fora === '' ? '' : `Vão ficar fora: ${fora}.`, cortadas === '' ? '' : `A borda corta: ${cortadas}.`].filter((parte) => parte !== '')
+  return partes.length === 0 ? 'Tudo cabe.' : `${partes.join(' ')} Nada é apagado.`
+}
+
 /** A borda nova antes de aplicar e, em palavras, o que ficaria além dela. */
 function AntesDeAplicar({ fora: { mapa, piso }, width, height }: { fora: ForaDoMapaNoPainel; width: number; height: number }) {
-  const ficamFora = useMemo(() => pecasDeFora(mapa, { width, height }).fora, [mapa, width, height])
+  const { fora: ficamFora, cortadas } = useMemo(() => pecasDeFora(mapa, { width, height }), [mapa, width, height])
   const mudou = width !== mapa.width || height !== mapa.height
-  const conta = contaDasPecas(ficamFora.map((peca) => peca.item.kind))
   return (
     <>
       <PreviaDoTamanho mapa={mapa} piso={piso} novo={{ width, height }} ficamFora={ficamFora} />
       <p id="lb-mapsize-cabe" className="lb-field__hint lb-mapsize__cabe" role="status">
-        {mudou && (conta === '' ? 'Tudo cabe.' : `Vão ficar fora: ${conta}. Nada é apagado.`)}
+        {mudou && oQueMuda(contaDasPecas(ficamFora.map((peca) => peca.item.kind)), contaDasPecas(cortadas.map((peca) => peca.item.kind)))}
       </p>
     </>
   )
@@ -106,7 +112,7 @@ export function MapSizeControls({ width, height, onApply, fora }: MapSizeControl
   return (
     <section className="lb-section">
       <h2 className="lb-eyebrow">Tamanho do mapa</h2>
-      <form onSubmit={apply} noValidate>
+      <form className="lb-mapsize" onSubmit={apply} noValidate>
         <div className="lb-field">
           <label className="lb-label" htmlFor="lb-mapsize-width">
             Largura (casas)

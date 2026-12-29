@@ -5,6 +5,7 @@
 import { conjuntosDeFora } from '../../lib/foraDoMapa/conjuntos'
 import { pecasDeFora, pecasQueSairam } from '../../lib/foraDoMapa/fora'
 import { contaDasPecas } from '../../lib/foraDoMapa/textos'
+import { chaveDoItem } from '../../lib/gruposSalvos'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
 import { useAvisarForaDoMapa } from '../avisarForaDoMapaStore'
@@ -42,7 +43,11 @@ export function avisarDoArrasto(antes: MapData, depois: MapData, trazer: (itens:
   if (antes === depois || antes.id !== depois.id || !useAvisarForaDoMapa.getState().ligado) return
   // O aviso do tamanho já está contando tudo o que está fora: ele se acerta sozinho e não dá lugar ao curto.
   if (contado?.motivo === 'tamanho' && naTela() !== undefined) return
-  const sairam = pecasQueSairam(antes, depois)
+  const passaram = pecasQueSairam(antes, depois)
+  if (passaram.length === 0) return
+  // Só o que o "Trazer" traz: a parede que saiu mas segue presa a uma casa cortada pela borda fica com a casa.
+  const fora = new Set(pecasDeFora(depois).fora.map((peca) => chaveDoItem(peca.item)))
+  const sairam = passaram.filter((peca) => fora.has(chaveDoItem(peca.item)))
   if (sairam.length === 0) return
   const conjuntos = conjuntosDeFora(depois, sairam)
   const itens = sairam.map((peca) => peca.item)

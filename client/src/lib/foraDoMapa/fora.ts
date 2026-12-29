@@ -5,7 +5,8 @@
  * FORA: a ficha, o pino, o objeto, o carimbo e a luz com o CENTRO além da borda (a mesa encostada na beira, com um dedo
  * para fora, continua no mapa); o resto só quando está inteiro do lado de fora. CORTADA: a sala, a parede, a escada e o
  * desenho com um pedaço de cada lado. A água, o chão, o trilho, o abismo, o barranco e a zona passam da borda de
- * propósito (o mar vai até o fim da folha): cortados, não são assunto.
+ * propósito (o mar vai até o fim da folha): cortados, não são assunto. A parede inteira do lado de fora que encosta numa
+ * cortada é da mesma casa, e conta como cortada.
  *
  * Só o editor do mestre lê daqui: a contagem e os nomes dizem o que há escondido no mapa.
  */
@@ -17,6 +18,7 @@ import type { SelectionItem, SelectionSet } from '../selectionModel'
 import { isStairPin } from '../stairTravel'
 import { TIPOS_DO_EDITOR, TODOS_OS_TIPOS, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
 import { caixaDaPeca } from './caixas'
+import { gruposQueSeTocam } from './encostadas'
 
 /** O tamanho do mapa em casas. Todo `MapData` serve; a prévia passa o que está digitado. */
 export interface TamanhoDoMapa {
@@ -101,12 +103,24 @@ function separarTipo<K extends SelectionKind>(map: MapData, tipo: K, tamanho: Ta
   }
 }
 
+/**
+ * A casa que a borda corta no meio segue no mapa: trazer só as paredes que sobraram do lado de fora a desmancharia. A
+ * ficha, o pino e o móvel de dentro dela continuam FORA: esses o mestre traz, se quiser.
+ */
+function comACasaInteira({ fora, cortadas }: DeForaDoMapa): DeForaDoMapa {
+  const estrutura = fora.filter((peca) => !PELO_CENTRO.has(peca.item.kind))
+  if (cortadas.length === 0 || estrutura.length === 0) return { fora, cortadas }
+  const aBordaCorta = new Set(cortadas)
+  const daCasa = new Set(gruposQueSeTocam([...cortadas, ...estrutura]).filter((grupo) => grupo.some((peca) => aBordaCorta.has(peca))).flat())
+  return { fora: fora.filter((peca) => !daCasa.has(peca)), cortadas: [...cortadas, ...estrutura.filter((peca) => daCasa.has(peca))] }
+}
+
 /** O que está além da borda do mapa, ou da borda que ele teria com `tamanho`. Vale para todos os pisos. */
 export function pecasDeFora(map: MapData, tamanho: TamanhoDoMapa = map): DeForaDoMapa {
   const fora: PecaDeFora[] = []
   const cortadas: PecaDeFora[] = []
   for (const tipo of TODOS_OS_TIPOS) separarTipo(map, tipo, tamanho, fora, cortadas)
-  return { fora, cortadas }
+  return comACasaInteira({ fora, cortadas })
 }
 
 function acharNoTipo<K extends SelectionKind>(map: MapData, tipo: K, ids: ReadonlySet<string>, achadas: PecaDeFora[]): void {

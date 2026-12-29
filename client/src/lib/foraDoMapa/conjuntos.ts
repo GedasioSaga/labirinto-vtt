@@ -10,6 +10,7 @@ import { chaveDoItem } from '../gruposSalvos'
 import { pinSummary } from '../pins'
 import type { SelectionItem } from '../selectionModel'
 import { juntarCaixas } from './caixas'
+import { gruposQueSeTocam } from './encostadas'
 import type { PecaDeFora } from './fora'
 import { contaDasPecas, nomeDoTipo } from './textos'
 
@@ -29,8 +30,6 @@ export interface ConjuntoDeFora {
 const NOMES_NO_DETALHE = 3
 /** Quantas letras de um nome: a descrição de um pino pode ser um parágrafo. */
 const LETRAS_DO_NOME = 40
-/** Folga para "encostado", em px: a parede e a mesa colada nela. */
-const FOLGA = 1
 
 const umaLinha = (texto: string): string => {
   const limpo = texto.replace(/\s+/g, ' ').trim()
@@ -52,42 +51,11 @@ function nomesDasPecas(map: MapData, pecas: readonly PecaDeFora[]): ReadonlyMap<
     const limpo = umaLinha(nome())
     if (limpo !== '') nomes.set(chave, limpo)
   }
-  for (const sala of map.regions) guardar(`region:${sala.id}`, () => sala.name)
+  for (const sala of map.regions) guardar(`region:${sala.id}`, () => sala.room?.name ?? '')
   for (const ficha of map.tokens) guardar(`token:${ficha.id}`, () => ficha.name)
   for (const pino of map.pins) guardar(`pin:${pino.id}`, () => pinSummary(pino))
   for (const movel of map.props) guardar(`prop:${movel.id}`, () => nomeDoMovel(movel))
   return nomes
-}
-
-/** As peças em grupos que se tocam (varredura da esquerda para a direita, em vez de comparar todas com todas). */
-function gruposQueSeTocam(pecas: readonly PecaDeFora[]): PecaDeFora[][] {
-  const emOrdem = pecas.map((peca, lugar) => ({ peca, lugar })).sort((a, b) => a.peca.caixa.minX - b.peca.caixa.minX)
-  const dono = pecas.map((_, lugar) => lugar)
-  const raiz = (lugar: number): number => {
-    let i = lugar
-    while (dono[i] !== i) {
-      dono[i] = dono[dono[i]]
-      i = dono[i]
-    }
-    return i
-  }
-  let abertas: typeof emOrdem = []
-  for (const atual of emOrdem) {
-    const { caixa, piso } = atual.peca
-    abertas = abertas.filter(({ peca }) => peca.caixa.maxX + FOLGA >= caixa.minX)
-    for (const { peca, lugar } of abertas) {
-      if (peca.piso === piso && peca.caixa.minY <= caixa.maxY + FOLGA && peca.caixa.maxY + FOLGA >= caixa.minY) dono[raiz(atual.lugar)] = raiz(lugar)
-    }
-    abertas.push(atual)
-  }
-  const grupos = new Map<number, PecaDeFora[]>()
-  pecas.forEach((peca, lugar) => {
-    const chave = raiz(lugar)
-    const grupo = grupos.get(chave)
-    if (grupo === undefined) grupos.set(chave, [peca])
-    else grupo.push(peca)
-  })
-  return [...grupos.values()]
 }
 
 interface Grupo {

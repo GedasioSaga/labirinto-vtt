@@ -1,5 +1,6 @@
 /** E08: diminuir o mapa não apaga nada, diz o que ficou fora, e "Trazer todos" põe de volta com o arranjo, num Ctrl+Z só. */
 import { beforeEach, describe, expect, it } from 'vitest'
+import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap, setMapSize } from '../lib/mapFactory'
 import { conjuntosDeFora } from '../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../lib/foraDoMapa/fora'
@@ -68,6 +69,17 @@ describe('o que fica fora do mapa', () => {
 
     useMapStore.getState().undo()
     expect(lugares(useMapStore.getState().map)).toEqual(lugares(antes))
+
+    // A borda no meio da casa: a parede do lado de fora é da casa, e trazê-la sozinha a desmancharia.
+    const cortada = setMapSize(antes, 33, 40)
+    expect(conta(cortada)).toBe('1 pino, 1 ficha')
+    expect(contaDasPecas(pecasDeFora(cortada).cortadas.map((peca) => peca.item.kind))).toBe('3 paredes')
+
+    // A sala entra pelo nome que o mestre deu; a região comum, que não tem nome, pela conta.
+    const sala = buildRoomFromDraft('sala', ['a', 'b', 'c', 'd'], { x: 500, y: 100 }, { x: 700, y: 300 }, undefined, undefined, 'Cozinha')
+    const comum = { ...sala.region, id: 'comum', room: undefined, points: sala.region.points.map(({ x, y }) => ({ x, y: y + 400 })) }
+    const comSalas = { ...createEmptyMap('salas', 'Salas', 5, 20, GRADE), regions: [sala.region, comum], walls: sala.walls }
+    expect(conjuntosDeFora(comSalas, pecasDeFora(comSalas).fora).map((c) => c.nome)).toEqual(['Cozinha', '1 sala'])
   })
 
   it('na cena de fundo, cada mudança é um passo no desfazer dela e a cena aberta não sente', () => {

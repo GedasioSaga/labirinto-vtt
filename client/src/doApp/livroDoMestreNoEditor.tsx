@@ -350,20 +350,22 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
             }
             nesteMapa={{ map, onIr: goToMapObject }}
             variantes={variantBindings}
+            foraDoMapa={
+              // O livro fica na página Cena, com a lista à vista: a peça escolhida abriria a Ficha a cada linha.
+              <FichaForaDoMapa
+                map={map}
+                onIr={(conjunto) => {
+                  marcarSelecaoDoAcervo()
+                  irAoConjunto(conjunto)
+                }}
+                onTrazer={(itens) => {
+                  marcarSelecaoDoAcervo()
+                  trazerEMostrar(itens)
+                }}
+              />
+            }
             objects={
               <>
-                {/* O livro fica na página Cena, com a lista à vista: a peça escolhida abriria a Ficha a cada linha. */}
-                <FichaForaDoMapa
-                  map={map}
-                  onIr={(conjunto) => {
-                    marcarSelecaoDoAcervo()
-                    irAoConjunto(conjunto)
-                  }}
-                  onTrazer={(itens) => {
-                    marcarSelecaoDoAcervo()
-                    trazerEMostrar(itens)
-                  }}
-                />
                 <MapObjectsSection
                   map={map}
                   currentKey={currentMapObjectKey}

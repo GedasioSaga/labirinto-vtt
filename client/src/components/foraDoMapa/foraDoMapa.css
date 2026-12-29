@@ -3,6 +3,7 @@
  * Usadas na página Cena e na seção "Tamanho do mapa" das duas janelas.
  */
 
+.lb-de-fora__cartao { padding-bottom: var(--lb-space-2); }
 .lb-de-fora__titulo { margin: 0; }
 .lb-de-fora { display: flex; flex-direction: column; gap: var(--lb-space-2); }
 .lb-de-fora__lista { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -41,5 +42,7 @@
 .lb-previa-do-tamanho__chave[data-traco='nova']::before { border-top: 2px dashed var(--lb-color-brass-bright); }
 .lb-previa-do-tamanho__chave[data-traco='ponto']::before { width: 7px; height: 7px; border: 0; border-radius: 50%; background: var(--lb-color-ember); }
 
+/* Os campos, a prévia e o botão com o mesmo respiro; o aviso do teto, vazio, não abre um vão. */
+.lb-mapsize > :not(:empty):not(:last-child) { margin-bottom: var(--lb-space-3); }
 /* A altura fica reservada: a frase nasce e some a cada tecla sem empurrar o botão de aplicar. */
 .lb-mapsize__cabe { min-height: calc(var(--lb-font-size-sm) * 1.45); }

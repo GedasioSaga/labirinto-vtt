@@ -17,8 +17,10 @@ export function FichaForaDoMapa({ map, onIr, onTrazer }: AcoesDaListaDeFora & { 
   const deFora = useMemo(() => pecasDeFora(mapa), [mapa])
   if (deFora.fora.length === 0) return null
   return (
-    <FichaDaPagina id={FICHA_FORA_DO_MAPA} titulo="Fora do mapa" icone="mira" padrao resumo={contaDasPecas(deFora.fora.map((peca) => peca.item.kind))}>
-      <ListaDeFora mapa={mapa} deFora={deFora} onIr={onIr} onTrazer={onTrazer} />
-    </FichaDaPagina>
+    <div className="gr-paginas lb-de-fora__cartao">
+      <FichaDaPagina id={FICHA_FORA_DO_MAPA} titulo="Fora do mapa" icone="mira" padrao resumo={contaDasPecas(deFora.fora.map((peca) => peca.item.kind))}>
+        <ListaDeFora mapa={mapa} deFora={deFora} onIr={onIr} onTrazer={onTrazer} />
+      </FichaDaPagina>
+    </div>
   )
 }
