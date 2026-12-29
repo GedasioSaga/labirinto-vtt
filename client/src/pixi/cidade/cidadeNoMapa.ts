@@ -1,12 +1,15 @@
-import { Container } from 'pixi.js'
+import { Container, Graphics } from 'pixi.js'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import { selectionSingle } from '../../lib/selectionModel'
 import type { Caixa } from '../../lib/texturas'
+import { portoesDePe } from '../../regras/cidade/portoes'
 import { aquecerAConta } from '../../stores/cidade/fazerACidade'
 import { pegarOnda } from '../../stores/cidade/onda'
 import { useMapStore } from '../../stores/mapStore'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
+import { desenharPortoes } from './portoesNoPalco'
 
 export interface CidadeNoMapa {
   /** As ruas da cidade: moram dentro da camada do terreno, por cima dele. */
@@ -43,6 +46,16 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
   const ruas = faixaDaCidade('cidadeRuas', palco.ruas)
   const quintal = faixaDaCidade('cidadeQuintal', palco.quintal)
   const telhados = faixaDaCidade('cidadeTelhados', palco.telhados)
+  // OS PORTÕES DA MURALHA (P32): por cima da passarela, com a cara da porta de agora. O escolhido acende.
+  const portoes = new Graphics()
+  telhados.addChild(portoes)
+  function mostrarPortoes(): void {
+    const { map, pisoAtivo, selection } = useMapStore.getState()
+    const escolha = selectionSingle(selection)
+    portoes.scale.set(map.cidade?.grade ?? 1)
+    desenharPortoes(portoes, pisoAtivo === 0 && map.cidade?.muralhas !== undefined ? [...portoesDePe(map).values()] : [], escolha?.kind === 'wall' ? escolha.id : null)
+    pedirQuadro()
+  }
 
   let quadro: number | null = null
   let naTela = ''
@@ -87,6 +100,15 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     else palco.esfriar()
   }, { fireImmediately: true })
 
+  mostrarPortoes()
+  const pararDosPortoes = useMapStore.subscribe(
+    (s) => [s.map.cidade?.muralhas, s.map.walls, s.selection, s.pisoAtivo] as const, // as const: a lista do que se compara
+    (agora, antes) => {
+      if (agora[0] !== undefined || antes[0] !== undefined) mostrarPortoes()
+    },
+    { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
+  )
+
   refazer()
   const parar = useMapStore.subscribe(
     (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo] as const,
@@ -95,6 +117,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
   )
   telhados.on('destroyed', () => {
     parar()
+    pararDosPortoes()
     pararDasRuas()
     pararDaFerramenta()
     if (quadro !== null) cancelAnimationFrame(quadro)

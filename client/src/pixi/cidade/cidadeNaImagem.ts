@@ -1,7 +1,9 @@
-import { Container, type Rectangle } from 'pixi.js'
+import { Container, Graphics, type Rectangle } from 'pixi.js'
+import { portoesDePe } from '../../regras/cidade/portoes'
 import type { MapData } from '../../types/map'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { cidadeAParte, silhuetaDasCasas } from './cidadeNoPalco'
+import { desenharPortoes } from './portoesNoPalco'
 import { ruasLisas } from './ruasLisas'
 
 export interface CidadeNaImagem {
@@ -15,16 +17,26 @@ export interface CidadeNaImagem {
 export async function cidadeDaImagem(map: MapData, quadro: Pick<Rectangle, 'x' | 'y' | 'width' | 'height'>, escala: number, nitida: boolean): Promise<CidadeNaImagem | null> {
   const cidade = cidadeDoMapa(map)
   if (cidade === null) return null
+  const portoes = [...portoesDePe(map).values()]
+  const comPortoes = (telhados: Container): void => {
+    if (portoes.length === 0) return
+    const g = new Graphics()
+    desenharPortoes(g, portoes)
+    telhados.addChild(g)
+  }
   if (nitida) {
     try {
-      return await cidadeAParte(cidade, { minX: quadro.x, minY: quadro.y, maxX: quadro.x + quadro.width, maxY: quadro.y + quadro.height }, escala)
+      const pintada = await cidadeAParte(cidade, { minX: quadro.x, minY: quadro.y, maxX: quadro.x + quadro.width, maxY: quadro.y + quadro.height }, escala)
+      comPortoes(pintada.telhados)
+      return pintada
     } catch (erro: unknown) {
       console.warn('[exportar] a cidade da imagem falhou; ela sai só com a cor das casas', erro)
     }
   }
   const telhados = new Container()
   telhados.scale.set(cidade.grade)
-  telhados.addChild(silhuetaDasCasas(cidade.casas))
+  telhados.addChild(silhuetaDasCasas(cidade.casas, cidade.muro))
+  comPortoes(telhados)
   const ruas = new Container()
   ruas.scale.set(cidade.grade)
   ruas.addChild(ruasLisas(cidade.ruas))

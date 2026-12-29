@@ -1,7 +1,7 @@
 /* O cartão da cidade (P30, P31): só o que as peças do programa não têm. */
 .lb-cidade-modos {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--lb-color-line-strong);

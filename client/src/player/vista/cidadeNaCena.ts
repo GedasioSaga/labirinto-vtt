@@ -2,6 +2,8 @@ import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
 import { criarCidadeNoPalco, type CidadeNoPalco } from '../../pixi/cidade/cidadeNoPalco'
+import { desenharPortoes } from '../../pixi/cidade/portoesNoPalco'
+import { portoesDePe } from '../../regras/cidade/portoes'
 import type { MapData, RegionPoint } from '../../types/map'
 import { prefersReducedMotion } from './constantes'
 import { criarVeuDosTelhados, type VeuDosTelhados } from './veuDosTelhados'
@@ -52,6 +54,22 @@ export function montarCidadeNaCena(
   let veu: VeuDosTelhados | null = null
   let vista: Caixa | null = null
   let desenhado: readonly unknown[] = []
+  // OS PORTÕES DA MURALHA (P32): por cima da passarela e embaixo do véu, com a porta como ela a conhece.
+  let portoes: Graphics | null = null
+  let portoesDesenhados = ''
+  function mostrarPortoes(map: MapData): void {
+    const agora = [...portoesDePe(map).values()]
+    if (portoes === null && agora.length === 0) return
+    const chave = JSON.stringify([map.gradeDasCasas ?? map.grid, agora.map(({ parede, x, y, giro, vao, largura }) => [x, y, giro, vao, largura, parede.door?.open, parede.door?.locked])])
+    if (chave === portoesDesenhados) return
+    portoesDesenhados = chave
+    if (portoes === null) {
+      portoes = new Graphics()
+      cidadeTelhados.addChildAt(portoes, Math.min(1, cidadeTelhados.children.length))
+    }
+    portoes.scale.set(map.gradeDasCasas ?? map.grid)
+    desenharPortoes(portoes, agora)
+  }
   const contar = (): void => {
     const conta = palco?.conta()
     el.dataset.casasDaCidade = String(conta?.casas ?? 0)
@@ -67,6 +85,7 @@ export function montarCidadeNaCena(
     cidadeTelhados,
     cidade: {
       atualizar(map, comRuas) {
+        mostrarPortoes(map)
         const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor]
         if (agora.every((v, i) => v === desenhado[i])) return
         desenhado = agora

@@ -29,6 +29,7 @@ import { pixelGrid } from '../../pixi/pixelAlign'
 import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../../pixi/drawZonas'
 import { forgetExpired, lastSeenLabel, liveGhosts } from '../lastSeen'
 import { paredesVisiveis } from '../../regras/camadas'
+import { portoesDePe, semOsPortoesDePe } from '../../regras/cidade/portoes'
 import { alturasDasCoisas } from '../../regras/interior/alturaDoTampo'
 import { MAP_BACKGROUND, prefersReducedMotion, DOOR_HINT_COLOR, DOOR_HINT_ALPHA, DOOR_HINT_WIDTH_PX, temSilhueta } from './constantes'
 import { selosAVista } from './selosAVista'
@@ -261,7 +262,9 @@ export function criarCamadasDoMapa(
     const drawn = scene.culler.cull(currentMap, currentVision, currentExplored).walls
     // MAPA PRONTO (item 27): a parede que a imagem já desenha barra a luz e o passo, e só é pintada sem a imagem na tela.
     const daImagem = temImagemDoMestre(scene.faixaDoFundo)
-    const pintada = (w: Wall) => !daImagem || !aImagemPinta(w)
+    // O portão da muralha é desenhado por cima da passarela dela (`cidadeNaCena.ts`).
+    const naMuralha = portoesDePe(currentMap)
+    const pintada = (w: Wall) => (!daImagem || !aImagemPinta(w)) && !naMuralha.has(w.id)
     const walls = paredesVisiveis(drawn, currentMap.hiddenLayers).filter(pintada)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
@@ -321,7 +324,7 @@ export function criarCamadasDoMapa(
   function redrawPortasNoTelhado(scene: Scene): void {
     const { map: currentMap, vision: currentVision, explored: currentExplored, porAtravessar: toCross } = latestRef.current
     // As mesmas paredes da camada `doors` (o recorte devolve o mesmo resultado para a mesma entrada).
-    const walls = paredesVisiveis(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers)
+    const walls = semOsPortoesDePe(paredesVisiveis(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers), currentMap)
     const desenhados = scene.telhados.idsVisiveis()
     // A cópia de dentro vale como o telhado da Sala dela: a porta da rua não some debaixo do beiral quando a ficha entra.
     const visiveis = new Set([...desenhados].map(salaDoTelhado))

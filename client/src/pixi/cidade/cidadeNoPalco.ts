@@ -11,10 +11,12 @@
 import { BufferImageSource, Container, type Graphics, Particle, ParticleContainer, Rectangle, Sprite, Texture } from 'pixi.js'
 import type { Caixa as Vista } from '../../lib/texturas'
 import { caixasSeTocam, type Caixa } from '../../regras/cidade/contas'
-import { MODELOS, telhaDaTinta } from '../../regras/cidade/modelos'
+import { MODELOS, TORRE, telhaDaTinta } from '../../regras/cidade/modelos'
 import { abrirMaosDaCidade, type MaosDaCidade, type PedidoDeAzulejo } from '../../texturas/cidade/azulejosNoWorker'
 import type { AzulejoPintado } from '../../texturas/cidade/azulejos.worker'
-import { LADO_DO_AZULEJO, NIVEL_DE_LONGE, NIVEL_DE_PERTO, ladoEmCasas, type AndarDaCidade } from '../../texturas/cidade/pintor'
+import { LADO_DO_AZULEJO, NIVEL_DE_LONGE, NIVEL_DE_PERTO, ladoEmCasas, type AndarDaCidade, type CenaDoPintor } from '../../texturas/cidade/pintor'
+import { temChapeu } from '../../texturas/cidade/pintorDaMuralha'
+import type { PecaDoMuro } from '../../types/mapa/cidade'
 import type { OndaDaCidade } from '../../stores/cidade/onda'
 import { caixaDaCidade, caixasMudadas, type CidadeParaDesenhar } from './cenaDaCidade'
 import { criarOndaNoPalco, distanciaDaCaixa } from './ondaNoPalco'
@@ -30,6 +32,11 @@ const NIVEL_DO_TREINO = 1
 const ESMAECER_MS = 150
 /** A silhueta fica um pouco para dentro do telhado: pronta a pintura, nada dela sobra na beira. */
 const RECUO_DA_SILHUETA = 0.3
+/** O tom do passeio de pedra e o do chapéu das torres, medidos no azulejo do pintor. */
+const TINTA_DO_MURO = 0x9d978b
+const TINTA_DO_CHAPEU = 0x59636d
+/** O quadrado que cabe na torre redonda, em parte do diâmetro. */
+const QUADRADO_DA_TORRE = 0.76
 const ANDARES: readonly AndarDaCidade[] = ['rua', 'quintal', 'telhado']
 /** Quantos azulejos cada andar espera na fila: o telhado primeiro, é ele que troca a silhueta pela casa. */
 const ESPERA_DO_ANDAR: Readonly<Record<AndarDaCidade, number>> = { rua: 0.5, quintal: 1, telhado: 0 }
@@ -81,6 +88,9 @@ export interface OpcoesDaCidadeNoPalco {
   readonly semMovimento?: () => boolean
 }
 
+/** O que quem pinta precisa da cidade; o resto não atravessa para o worker. */
+const paraPintar = ({ casas, quintal, muro, ruas, tampas }: CidadeParaDesenhar): CenaDoPintor => ({ casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }) })
+
 function criarFaixa(nome: string): Container {
   const no = new Container({ label: nome })
   no.eventMode = 'none'
@@ -89,14 +99,18 @@ function criarFaixa(nome: string): Container {
   return no
 }
 
-/** Um retângulo por casa, na cor e no giro dela, em casas da grade: um lote só na placa. */
-export function silhuetaDasCasas(casas: CidadeParaDesenhar['casas']): ParticleContainer {
+/** Um retângulo por casa e por peça de muralha, na cor e no giro deles, em casas da grade: um lote só na placa. */
+export function silhuetaDasCasas(casas: CidadeParaDesenhar['casas'], muro: readonly PecaDoMuro[] = []): ParticleContainer {
   const no = new ParticleContainer({ texture: Texture.WHITE, dynamicProperties: { position: false, rotation: false, vertex: false, uvs: false, color: false } })
   const { width, height } = Texture.WHITE
   const particulas = casas.map(([x, y, rotation, modelo, , tinta]) => {
     const [w, d] = MODELOS[modelo]
     return new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: (w - RECUO_DA_SILHUETA * 2) / width, scaleY: (d - RECUO_DA_SILHUETA * 2) / height, tint: telhaDaTinta(tinta)[1] })
   })
+  for (const [tipo, x, y, rotation, comprimento, largura] of [...muro].sort((a, b) => Number(a[0] === TORRE) - Number(b[0] === TORRE))) {
+    const lados = tipo === TORRE ? [comprimento * QUADRADO_DA_TORRE, comprimento * QUADRADO_DA_TORRE] : [comprimento, largura]
+    particulas.push(new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: lados[0] / width, scaleY: lados[1] / height, tint: tipo === TORRE && temChapeu(x, y) ? TINTA_DO_CHAPEU : TINTA_DO_MURO }))
+  }
   if (particulas.length > 0) no.addParticle(...particulas)
   return no
 }
@@ -400,8 +414,8 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
   function refazerSilhueta(): void {
     silhueta?.destroy()
     silhueta = null
-    if (cidade === null || cidade.casas.length === 0) return
-    silhueta = silhuetaDasCasas(cidade.casas)
+    if (cidade === null || (cidade.casas.length === 0 && cidade.muro === undefined)) return
+    silhueta = silhuetaDasCasas(cidade.casas, cidade.muro)
     faixas.telhado.addChildAt(silhueta, 0)
   }
 
@@ -468,7 +482,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       if (mudou === null || mudou.rua.length > 0) refazerLisas()
       treino = []
       maos ??= abrirMaos()
-      maos.trocarCena(versao, { casas: nova.casas, quintal: nova.quintal, ruas: nova.ruas, tampas: nova.tampas })
+      maos.trocarCena(versao, paraPintar(nova))
       arrumar()
       aoMudar()
     },
@@ -484,7 +498,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
         for (let i = Math.floor(inteira[0] / l); i * l < inteira[2]; i += 1) for (const andarDaVez of ANDARES) treino.push({ chave: `treino|${andarDaVez}|${i}|${j}`, andar: andarDaVez, nivel: NIVEL_DO_TREINO, i, j })
       }
       maos = abrirMaos()
-      maos.trocarCena(versao, { casas: deMentira.casas, quintal: deMentira.quintal, ruas: deMentira.ruas, tampas: deMentira.tampas })
+      maos.trocarCena(versao, paraPintar(deMentira))
       treinar()
     },
     esfriar() {
@@ -552,7 +566,7 @@ export async function cidadeAParte(cidade: CidadeParaDesenhar, quadro: Vista, es
         pronto()
       } else andar()
     })
-    maos.trocarCena(1, { casas: cidade.casas, quintal: cidade.quintal, ruas: cidade.ruas, tampas: cidade.tampas })
+    maos.trocarCena(1, paraPintar(cidade))
     andar()
   })
   for (const no of Object.values(nos)) no.scale.set(grade)
