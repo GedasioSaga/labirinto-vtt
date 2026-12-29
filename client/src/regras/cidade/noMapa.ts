@@ -2,6 +2,7 @@
  * A CIDADE NO MAPA (P30): lê do mapa o que o gesto do bairro precisa saber, faz a conta e devolve o mapa com a cidade e o
  * chão trocados juntos. A conta corre no worker (`conta.worker.ts`) ou aqui mesmo, com o mesmo resultado. Pura.
  */
+import { pisoDe } from '../../lib/pisos'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
 import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
@@ -10,9 +11,9 @@ import { blocosDepoisDoGesto } from './blocosDoGesto'
 import type { Caixa } from './contas'
 import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
 import { MARCAS, MARCA_ABERTA, N } from './modelos'
-import { obstaculosDoMapa } from './obstaculos'
+import { obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
 import { quintalDaCidade } from './quintal'
-import { ruasDoMapa } from './ruas'
+import { ruasDoMapa, serveDeRua } from './ruas'
 import type { CenaDaCidade } from './terreno'
 
 export interface RespostaDaCidade {
@@ -31,6 +32,8 @@ export interface RespostaDaCidade {
   readonly patiosDeAntes?: number
   /** Até onde o gesto pode ter mudado alguma coisa. Ausente = a cidade toda. */
   readonly mexida?: Caixa
+  /** Só o quintal se refez: bairros e casas são os do mapa. */
+  readonly soOQuintal?: true
   /** O gesto não mudou nada: nenhum passo no desfazer. */
   readonly igual: boolean
 }
@@ -57,6 +60,10 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   return {
     grade, bairros, proximo: cidade?.proximo ?? 1, casas: abertas.length === 0 ? casas : [...casas, ...abertas.map((a) => casaFixa(a.c))],
     ruas: ruasDoMapa(map, bairros, grade), barrado: obstaculosDoMapa(fechado, grade),
+    terreno: {
+      largura: (map.width * map.grid) / grade, altura: (map.height * map.grid) / grade,
+      chao: map.floor.filter((p) => pisoDe(p) === 0 && p.hidden !== true && !serveDeRua(p)), barrado: obstaculosDoCampo(fechado, grade),
+    },
   }
 }
 
@@ -76,7 +83,7 @@ export function contaDoGesto(cena: CenaDaCidade, gesto: GestoDaCidade): Resposta
   if (bairros.length === 0 && casas.length === 0) return { ...comum, cidade: null, patios: 0 }
   const quintal = quintalDaCidade(r.cena)
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
-  return { ...comum, ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(cena).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
+  return { ...comum, ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(cena).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
 }
 
 /** A casa que não mudou continua a MESMA tupla: a resposta do worker chega em cópia, e o desenho só refaz o que é outro. */
@@ -101,9 +108,18 @@ function comAsRuas(floor: FloorPiece[], { ruasNovas, ruasTrocadas, ruasQueSaem }
   return [...ficam.slice(0, onde), ...ruasNovas, ...ficam.slice(onde)]
 }
 
+/** O mapa com o quintal da resposta; nada mudou nele: o próprio mapa. */
+function soComOQuintal(map: MapData, resposta: RespostaDaCidade): MapData {
+  const { cidade } = map
+  if (cidade === undefined || resposta.cidade === null) return map
+  const quintal = blocosDepoisDoGesto(cidade.quintal, resposta.cidade.quintal, resposta.mexida)
+  return quintal.length === cidade.quintal.length && quintal.every((b, i) => b === cidade.quintal[i]) ? map : { ...map, cidade: { ...cidade, quintal } }
+}
+
 /** O mapa com a cidade e o chão da resposta. A casa aberta que o gesto tirou leva a sala dela; a que ficou continua aberta. */
 export function comACidade(antes: MapData, resposta: RespostaDaCidade): MapData {
   if (resposta.igual) return antes
+  if (resposta.soOQuintal === true) return soComOQuintal(antes, resposta)
   const ficaram = new Set(resposta.cidade?.casas.map((c) => c[N]))
   const eramAbertas = new Set(casasAbertas(antes).map((a) => a.c[N]))
   const map = semAsCasasAbertas(antes, casasAbertas(antes).filter((a) => !ficaram.has(a.c[N])))

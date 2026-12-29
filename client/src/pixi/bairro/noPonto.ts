@@ -1,5 +1,6 @@
 /** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a rua ou, no vão entre elas, o bairro. */
 import { camadaOcultaDoMestre } from '../../lib/camadas/trava'
+import { pisoDe } from '../../lib/pisos'
 import { casaAbertaNoPonto } from '../../regras/cidade/abertas'
 import { dentroDoContorno, distanciaDaLinha } from '../../regras/cidade/contas'
 import { N, casaNoPonto } from '../../regras/cidade/modelos'
@@ -19,6 +20,10 @@ export function telhadoNoPonto(map: MapData, p: RegionPoint): CasaLeve | null {
   const coberta = casaAbertaNoPonto(map, x, y)
   return casaNoPonto(cidade.casas, x, y) ?? (coberta?.telhado === 'fechado' ? coberta.c : null)
 }
+
+/** Uma ficha do térreo cobre este ponto? No editor ela fica por cima dos telhados, e o clique é dela. */
+export const fichaNoPonto = (map: MapData, p: RegionPoint): boolean =>
+  camadaOcultaDoMestre(map, 'tokens') === null && map.tokens.some((t) => pisoDe(t) === 0 && Math.hypot(t.x - p.x, t.y - p.y) <= (t.size * map.grid) / 2)
 
 /** A casa neste ponto, fechada ou aberta. */
 export function casaDaCidadeNoPonto(map: MapData, p: RegionPoint): CasaLeve | null {

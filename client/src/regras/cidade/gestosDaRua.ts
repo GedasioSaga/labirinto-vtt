@@ -5,6 +5,7 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { CasaLeve } from '../../types/mapa/cidade'
+import { ALCANCE_DA_ROCA, LARGURA_DO_CAMPO, temCampo } from './campo'
 import {
   caixaDosPontos, caixasSeTocam, comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDaLinha, distanciaDoRetangulo, enxugar, medirLinha, pontoMaisPerto,
   type Caixa, type Cantos, type Ponto,
@@ -87,8 +88,9 @@ function zonaDoGesto(sairam: readonly CasaLeve[], tracos: readonly TracoDaRua[])
 }
 
 /** Até onde o gesto pode ter mudado alguma coisa: fora daqui o quintal também fica como era. */
-function caixaMexida(sairam: readonly CasaLeve[], tracos: readonly TracoDaRua[]): Caixa {
-  return caixaDosPontos([...tracos.flatMap(({ linha }) => caixaEmPontos(caixaDosPontos(linha, ALCANCE_DO_GESTO + MAIOR_CASA))), ...sairam.flatMap((c) => caixaEmPontos(caixaDosPontos(cantosDaCasa(c), 9)))])
+function caixaMexida(bairros: CenaDaCidade['bairros'], sairam: readonly CasaLeve[], tracos: readonly TracoDaRua[]): Caixa {
+  const alcance = bairros.some(temCampo) ? ALCANCE_DA_ROCA : ALCANCE_DO_GESTO + MAIOR_CASA
+  return caixaDosPontos([...tracos.flatMap(({ linha }) => caixaEmPontos(caixaDosPontos(linha, alcance))), ...sairam.flatMap((c) => caixaEmPontos(caixaDosPontos(cantosDaCasa(c), 9)))])
 }
 const caixaEmPontos = ([x0, y0, x1, y1]: Caixa): Ponto[] => [[x0, y0], [x1, y1]]
 
@@ -119,7 +121,7 @@ function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], entrara
     noTeto ||= r.noTeto
     nova = { ...nova, casas: [...nova.casas, ...r.casas], proximo: r.proximo }
   }
-  return { cena: nova, nasceram, sairam: saem.size, avisos: [...avisoDasPresas(presas), ...(noTeto ? [AVISO_DO_TETO] : [])], mexida: caixaMexida(lotes, tracos) }
+  return { cena: nova, nasceram, sairam: saem.size, avisos: [...avisoDasPresas(presas), ...(noTeto ? [AVISO_DO_TETO] : [])], mexida: caixaMexida(cena.bairros, lotes, tracos) }
 }
 
 /** A ponta perto de outra rua vai para o meio dela. Beco não conta: ele se refaz com o bairro. */
@@ -162,11 +164,11 @@ function apagarRua(cena: CenaDaCidade, id: string): ResultadoDoGesto {
   return { ...semMudar(cena), ...abrirEEncher({ ...cena, ruas: cena.ruas.filter((r) => r !== rua) }, [rua], []), ruasQueSaem: [id] }
 }
 
-/** O chão já mudou. A rua longe de todo bairro não mexe em nada. */
+/** O chão já mudou. A rua longe de todo bairro, e do campo em volta dele, não mexe em nada. */
 function ruasMudaram(cena: CenaDaCidade, antes: readonly TracoDaRua[], agora: readonly string[]): ResultadoDoGesto {
   const novas = cena.ruas.filter((r) => agora.includes(r.id))
   const caixas = [...antes, ...novas].map(({ linha }) => caixaDosPontos(linha, ALCANCE_DO_GESTO + 6))
-  if (!cena.bairros.some((b) => caixas.some((caixa) => caixasSeTocam(caixaDosPontos(b.contorno), caixa)))) return semMudar(cena)
+  if (!cena.bairros.some((b) => caixas.some((caixa) => caixasSeTocam(caixaDosPontos(b.contorno, temCampo(b) ? LARGURA_DO_CAMPO : 0), caixa)))) return semMudar(cena)
   const r = abrirEEncher(cena, antes, novas)
   return { ...semMudar(cena, ...r.avisos), ...r }
 }

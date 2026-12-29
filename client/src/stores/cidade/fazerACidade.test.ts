@@ -27,12 +27,14 @@ const fio = vi.hoisted(() => {
 
 import { createEmptyMap } from '../../lib/mapFactory'
 import { criarGestosDoPincel, type ContextoDosGestosDoPincel } from '../../pixi/canvas/ponteiro/gestosDoPincel'
-import { mapaDeUmBairro } from '../../regras/cidade/cidadeGrande.testkit'
+import { lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { caminho, comBairro, mapaDeCapim, mapaDeUmBairro } from '../../regras/cidade/cidadeGrande.testkit'
 import { N, X, Y } from '../../regras/cidade/modelos'
 import { contaDoGesto } from '../../regras/cidade/noMapa'
 import type { MapData } from '../../types/map'
 import { useMapStore } from '../mapStore'
 import { fazerNaCidade } from './fazerACidade'
+import { ligarRuasVivas } from './ruasVivas'
 
 const G = 64
 
@@ -84,6 +86,36 @@ describe('o gesto do bairro enquanto a conta corre', () => {
     responderTudo()
     expect([larguras(), rua()?.material]).toEqual([new Set([4 * G]), 'cascalho'])
     expect(agora().past.length).toBe(2)
+  })
+
+  it('o lago e a rua postos depois, no meio das roças: elas saem de cima deles no mesmo passo do desfazer, e longe dali nada muda', async () => {
+    const map = comBairro(mapaDeCapim(120), [[45, 45], [75, 45], [75, 75], [45, 75]], 3, { campo: true })
+    abrir(map)
+    const parar = ligarRuasVivas()
+    const assentar = async (): Promise<void> => {
+      await new Promise((pronto) => { setTimeout(pronto, 5) })
+      responderTudo()
+    }
+    const quintal = () => agora().map.cidade?.quintal ?? []
+    const emCima = (x0: number, y0: number, x1: number, y1: number): number => quintal().flatMap((b) => lerBlocoDoQuintal(b)).filter((p) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1).length
+    const ponto = (x: number, y: number) => ({ x: x * G, y: y * G })
+    expect([emCima(22, 50, 40, 70) > 0, emCima(20, 96.5, 100, 99.5) > 0]).toEqual([true, true])
+
+    agora().porAgua({ id: 'lago', tipo: 'lago', pontos: [ponto(21, 48), ponto(41, 48), ponto(41, 72), ponto(21, 72)], cor: '#3377aa' })
+    await assentar()
+    expect([emCima(22, 50, 40, 70), agora().past.length]).toEqual([0, 1])
+    expect(quintal().filter((b) => map.cidade?.quintal.includes(b)).length).toBeGreaterThan(8)
+    expect(agora().map.cidade?.casas).toBe(map.cidade?.casas)
+
+    // A rua que passa longe do bairro, mas ainda pelo campo dele.
+    agora().addFloorPiece(caminho('estrada', [[5, 98], [115, 98]], 3, G))
+    await assentar()
+    expect([emCima(20, 96.5, 100, 99.5), agora().past.length]).toEqual([0, 2])
+    agora().undo()
+    agora().undo()
+    await assentar()
+    expect(quintal()).toEqual(map.cidade?.quintal)
+    parar()
   })
 
   it('cada passada da borracha é um passo só do desfazer, com a resposta antes ou depois de soltar, e com parede junto', () => {

@@ -17,6 +17,7 @@ import { semParedesDeObjeto } from './obstaculosDeObjeto'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
 import type { Casa, ParedeDoPasso } from './batalha/blocos'
+import { bordaDoMapa, dentroDaBorda, dentroDoMapa, trechoNaBorda, trechosNaBorda } from '../regras/bordaDoMapa'
 import { estaCongelada } from '../regras/congelado'
 import { aguaEVaoDoPasso, juntarAguaEVao } from '../regras/movimento/aguaEVao'
 import { disputamACasa } from '../regras/movimento/altura'
@@ -163,9 +164,17 @@ const MIN_SAMPLE_STEP = 1
 /** Teto de amostras do trajeto: coordenada hostil nunca vira laço gigante no mestre. */
 export const MAX_PATH_SAMPLES = 10_000
 
-/** `!(a && b)` e não `a || b`: NaN falha em toda comparação e precisa cair em "fora". */
 function isInsideMap(map: MapData, x: number, y: number): boolean {
-  return x >= 0 && x <= map.width * map.grid && y >= 0 && y <= map.height * map.grid
+  return dentroDoMapa(map, { x, y })
+}
+
+/** A que distância o raio que sai de `from` entra no mapa: 0 para quem já está nele; `null` = ele não passa por aqui. */
+function entradaNoMapa(map: MapData, from: Point, { dx, dy }: Direction): number | null {
+  if (isInsideMap(map, from.x, from.y)) return 0
+  const borda = bordaDoMapa(map)
+  const longe = Math.abs(from.x) + Math.abs(from.y) + borda.largura + borda.altura
+  const dentro = trechoNaBorda(borda, { x1: from.x, y1: from.y, x2: from.x + dx * longe, y2: from.y + dy * longe })
+  return dentro === null ? null : Math.hypot(dentro.x1 - from.x, dentro.y1 - from.y) + RING_EXIT_EPSILON
 }
 
 /** Direções fixas (espaçadas por igual) em que se procura o chão mais próximo de uma ficha sem chão. */
@@ -242,7 +251,10 @@ function marchToFloor(
   const lipschitz = compiled.lipschitz >= 1 ? compiled.lipschitz : 1
   const inset = map.grid * RESCUE_INSET_CELLS
   const allowed = (x: number, y: number): boolean => !hidden.some((ring) => pointInRing({ x, y }, ring))
-  let t = 0
+  // Quem ficou além da borda procura o chão a partir de onde o raio entra no mapa.
+  const entrada = entradaNoMapa(map, from, { dx, dy })
+  if (entrada === null) return null
+  let t = entrada
   for (let i = 0; i < MAX_RESCUE_SAMPLES_PER_DIRECTION; i += 1) {
     const x = from.x + dx * t
     const y = from.y + dy * t
@@ -431,7 +443,9 @@ export function validateTokenMove(
   // PAREDE NA ZONA, BARRANCO E VÃO DA PLATAFORMA que o recorte nunca entrega: para quem joga, não estão ali.
   // O veículo não abre sala: quem abre é a ficha, e o host já sabe quais (`salasAbertas`).
   const map = options.isHost && options.objetosBarram !== true ? mapa : mapaDoPasso(mapa, token, { olhos: options.isHost ? [] : [token], descobertas: options.salasAbertas })
-  if (!isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }
+  // Parada onde está não é passo para fora: assim o host pergunta só pela posse e pela trava de quem dirige além da borda.
+  const parada = request.x === token.x && request.y === token.y
+  if (!parada && !isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }
 
   const from = { x: token.x, y: token.y }
   // Passo máximo da cena: o jogador anda até o último ponto do alcance, na
@@ -445,7 +459,16 @@ export function validateTokenMove(
   const compiled = compileFloor(chaoQueLimita(map))
   // BARRANCO (`lib/barranco.ts`): a linha do barranco do piso da ficha segura o passo como parede que deixa ver. O jeito de
   // andar e a altura dela entram aqui e nas de baixo (`regras/movimento/paredes.ts`).
-  const semObjetos = paredesDoChaoParaAFicha(map.walls, map, token)
+  const doChao = paredesDoChaoParaAFicha(map.walls, map, token)
+  // ALÉM DA BORDA DO MAPA: a ficha que ficou do lado de fora só tem de voltar, e nada de lá a segura (`mapaDoPasso`). Aqui saem as
+  // linhas que nascem do relevo e a água de lá, que o mapa do passo ainda leva inteiros.
+  const naMaoDoMestre = options.isHost === true && options.objetosBarram !== true
+  const borda = bordaDoMapa(map)
+  const alem = (p: Point): boolean => !naMaoDoMestre && !dentroDaBorda(borda, p)
+  const voltando = alem(token)
+  const semObjetos = voltando ? trechosNaBorda(borda, doChao) : doChao
+  /** As paredes de andar, até a borda para quem volta. A lista sem objeto nenhum segue sendo a mesma de `semObjetos`. */
+  const ateABorda = (lista: Wall[]): Wall[] => (lista === doChao ? semObjetos : voltando ? trechosNaBorda(borda, lista) : lista)
   // OBJETO QUE BARRA (`lib/obstaculosDeObjeto.ts`): só o JOGADOR; o mestre atravessa sempre. A ficha que
   // começa dentro de um objeto ignora as paredes dele (nunca fica presa), e o objeto que o recorte não
   // entrega a ele (camada, zona oculta, sala secreta) não barra: a recusa contaria que ele existe.
@@ -459,11 +482,8 @@ export function validateTokenMove(
   const abismoEscondido = (abismo: Abismo): boolean => (testeDoAbismo ??= abismoEscondidoDosJogadores(map))(abismo)
   // A ÁGUA QUE BARRA, idem. Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
   let testeDaAgua: ((agua: Agua) => boolean) | null = null
-  const aguaEscondidaDele = (agua: Agua): boolean => atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua)
-  const paredes =
-    options.isHost && options.objetosBarram !== true
-      ? semObjetos
-      : paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido })
+  const aguaEscondidaDele = (agua: Agua, p: RegionPoint): boolean => (voltando && alem(p)) || atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua)
+  const paredes = naMaoDoMestre ? semObjetos : ateABorda(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido }))
   const temAbismo = paredes !== semObjetos && paredes.some((w) => ehParedeDeAbismo(w.id))
   const caminho = caminhoDaFicha(map, pisoDe(token), from, options.chaoDaTela)
 
@@ -489,6 +509,7 @@ export function validateTokenMove(
       aguaAVista: options.aguaAVista,
       vaosDoJogador: options.batalha.vaosDoJogador,
     })
+    const paredesDoJogador = voltando ? trechosNaBorda(borda, options.batalha.paredesDoJogador) : options.batalha.paredesDoJogador
     const pedido: PedidoEmBatalha = {
       grid: map.grid,
       colunas: map.width,
@@ -498,7 +519,7 @@ export function validateTokenMove(
       tamanho: token.size,
       passoMaximo: passoDaFicha,
       paredesDoHost: comAMuralha(paredes),
-      paredesDoJogador: comAMuralha(options.batalha.paredesDoJogador),
+      paredesDoJogador: comAMuralha(paredesDoJogador),
       barradoNoHost: juntarAguaEVao(noHost),
       barradoParaOJogador: juntarAguaEVao(paraOJogador),
       noChao: (p: Point): boolean => !compiled.bounds || compiled.sample(p.x, p.y) <= 0,
@@ -508,12 +529,12 @@ export function validateTokenMove(
     const passo = passoEmBatalha(pedido)
     // Sem caminho por causa de um ABISMO (a casa pedida fica na boca, ou atrás dela): a recusa diz isso.
     if (!passo.ok && passo.reason === 'wall' && temAbismo) {
-      const semAbismo = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semParedesDeAbismo(paredes)), paredesDoJogador: comAMuralha(semParedesDeAbismo(options.batalha.paredesDoJogador)) })
+      const semAbismo = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semParedesDeAbismo(paredes)), paredesDoJogador: comAMuralha(semParedesDeAbismo(paredesDoJogador)) })
       if (semAbismo.ok) return { ok: false, reason: 'abismo' }
     }
     // Sem caminho por causa de um objeto (a casa pedida fica dentro dele, ou cercada por eles): a recusa diz isso.
     if (!passo.ok && passo.reason === 'wall' && paredes !== semObjetos) {
-      const semOsObjetos = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semObjetos), paredesDoJogador: comAMuralha(semParedesDeObjeto(options.batalha.paredesDoJogador)) })
+      const semOsObjetos = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semObjetos), paredesDoJogador: comAMuralha(semParedesDeObjeto(paredesDoJogador)) })
       if (semOsObjetos.ok) return { ok: false, reason: 'objeto' }
     }
     // Sem caminho por causa da água ou do poço que ele vê: a recusa é a mesma de fora da batalha.
@@ -538,11 +559,13 @@ export function validateTokenMove(
     const oQueEleVe =
       objetoAVista === undefined && abismoAVista === undefined
         ? paredes
-        : paredesParaAndarDaFicha(map.walls, map, token, {
-            objeto: (prop) => escondido(prop) || objetoAVista?.(prop) === false,
-            carimbo: carimboEscondido,
-            abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
-          })
+        : ateABorda(
+            paredesParaAndarDaFicha(map.walls, map, token, {
+              objeto: (prop) => escondido(prop) || objetoAVista?.(prop) === false,
+              carimbo: carimboEscondido,
+              abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
+            }),
+          )
     if (oQueEleVe !== paredes && caminho(to, oQueEleVe) !== null) return { ok: false, reason: 'wall' }
     // Passaria sem as beiras de abismo? Então quem barrou foi o buraco.
     if (temAbismo && caminho(to, semParedesDeAbismo(oQueEleVe)) !== null) return { ok: false, reason: 'abismo' }
@@ -561,14 +584,14 @@ export function validateTokenMove(
   // agora barra com a recusa da parede que ele não vê. A PONTE (08/12/2026) abre a passagem por cima dela,
   // menos a que o recorte não entrega a ele (o mesmo `escondido` do objeto que barra).
   if (!options.isHost || options.objetosBarram === true) {
-    const barraNoCaminho = (escondida: (agua: Agua) => boolean): boolean =>
+    const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean =>
       path.some((b, i) => {
         const a = i > 0 ? path[i - 1] : undefined
         return a !== undefined && aguaQueBarra(map, pisoDe(token), a, b, escondida, escondido) !== null
       })
     if (barraNoCaminho(aguaEscondidaDele)) {
       const aVista = options.aguaAVista
-      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua) => !aVista(agua) || aguaEscondidaDele(agua))
+      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua) || aguaEscondidaDele(agua, p))
       return { ok: false, reason: foiUmaQueEleVe ? 'agua' : 'wall' }
     }
   }

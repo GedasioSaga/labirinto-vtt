@@ -89,7 +89,7 @@ import { apagarOTrilho } from '../stores/mudarOsTrilhos'
 import { PocaControls } from './PocaControls'
 import { GasControls } from './GasControls'
 import { ZonaControls } from './gente/ZonaControls'
-import { CartaoDoBairro } from './cidade/CartaoDoBairro'
+import { CartaoDaSeta, CartaoDoBairro } from './cidade/CartaoDoBairro'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { CarimbosControls } from './CarimbosControls'
 import { PinControls } from './PinControls'
@@ -504,7 +504,7 @@ export function PropertiesPanel({
         )}
         {/* Selecionar na mão e nada selecionado: o convite com os atalhos e
             um exemplo de cada tipo da cena (fatia 7). */}
-        {!algoSelecionado && ferramentaDaFicha === null && <NadaSelecionado nesteMapa={nesteMapa} />}
+        {!algoSelecionado && ferramentaDaFicha === null && <CartaoDaSeta senao={<NadaSelecionado nesteMapa={nesteMapa} />} />}
         {variosSelecionados && controlesDeVarios !== null && (
           <div className="lb-ficha-multipla">
             <Essencial>{controlesDeVarios}</Essencial>

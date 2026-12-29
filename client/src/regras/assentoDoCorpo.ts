@@ -12,7 +12,7 @@ import type { MapData, RegionPoint, Token, Wall } from '../types/map'
 import { comAsCasasDeParede } from './cidade/paredes'
 import { paredesComVaoDasPortas } from './vaoDaPorta'
 import { temCorpo, type FichaComCorpo } from './veiculo/corpo'
-import { corpoBateNaParede, corpoCabe } from './veiculo/passoDoCorpo'
+import { corpoCabe, semParedeNoCorpo } from './veiculo/passoDoCorpo'
 
 /** Quem vai sentar: o lado em casas, de quem é redondo, ou a própria ficha, de quem tem corpo comprido (o veículo). */
 export type QuemSenta = number | (Token & FichaComCorpo)
@@ -58,5 +58,5 @@ export function corpoNaParede(map: MapData, token: Token): boolean {
   if (!passaDeUmaCasa(quem)) return false
   const andar = mapaDoPiso(map, pisoDe(token))
   const paredes = comAsCasasDeParede(paredesComVaoDasPortas(andar.walls), andar, 0, token).filter(wallBlocksToken)
-  return typeof quem === 'number' ? redondoBateNaParede(quem, token, map.grid, paredes) : corpoBateNaParede(quem, map.grid, paredes)
+  return typeof quem === 'number' ? redondoBateNaParede(quem, token, map.grid, paredes) : !semParedeNoCorpo(quem, map, paredes)
 }

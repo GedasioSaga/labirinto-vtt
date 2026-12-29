@@ -2,14 +2,16 @@ import { Container, type Rectangle } from 'pixi.js'
 import type { MapData } from '../../types/map'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { cidadeAParte, silhuetaDasCasas } from './cidadeNoPalco'
+import { ruasLisas } from './ruasLisas'
 
 export interface CidadeNaImagem {
+  readonly ruas: Container
   readonly quintal: Container
   readonly telhados: Container
   destruir: () => void
 }
 
-/** A cidade de uma imagem exportada. `nitida: false` (a miniatura): só o retângulo e a cor de cada casa. `null` = sem casas, ou a pintura falhou. */
+/** A cidade de uma imagem exportada. `nitida: false` (a miniatura): só a rua lisa, o retângulo e a cor de cada casa. `null` = sem casas, ou a pintura falhou. */
 export async function cidadeDaImagem(map: MapData, quadro: Pick<Rectangle, 'x' | 'y' | 'width' | 'height'>, escala: number, nitida: boolean): Promise<CidadeNaImagem | null> {
   const cidade = cidadeDoMapa(map)
   if (cidade === null) return null
@@ -23,6 +25,9 @@ export async function cidadeDaImagem(map: MapData, quadro: Pick<Rectangle, 'x' |
   const telhados = new Container()
   telhados.scale.set(cidade.grade)
   telhados.addChild(silhuetaDasCasas(cidade.casas))
+  const ruas = new Container()
+  ruas.scale.set(cidade.grade)
+  ruas.addChild(ruasLisas(cidade.ruas))
   const quintal = new Container()
-  return { quintal, telhados, destruir: () => [quintal, telhados].forEach((no) => no.destroy({ children: true })) }
+  return { ruas, quintal, telhados, destruir: () => [ruas, quintal, telhados].forEach((no) => no.destroy({ children: true })) }
 }

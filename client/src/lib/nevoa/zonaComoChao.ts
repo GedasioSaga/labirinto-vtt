@@ -16,6 +16,7 @@ import type { BlocoDoQuintal } from '../../types/mapa/cidade'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { largadoAqui } from './largadoNaZona'
+import { comQuemVaiJunto } from './quemVaiJunto'
 import { reguaDaZona } from './moraNaZona'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples } from './amostras'
@@ -23,8 +24,6 @@ import { drawingOutline, floorInCells, listaSemIds } from './pincelNoChao'
 import { paredesSemAZona, reguaDasParedes } from './paredesForaDaZona'
 import { clippedIslandId, drawingAreaRing, floorOutsideZones, zonesRevealedByFloor } from './recorteNaZona'
 import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
-import { carrierIdOf } from '../carry'
-import { passengerIdsOf } from '../vehicle'
 import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lugarDaVista } from './cidadeEscondida'
@@ -59,19 +58,12 @@ function ficam<T>(lista: T[], fica: (item: T) => boolean): T[] {
 }
 
 /**
- * As fichas que seguem à vista dentro da zona: as de jogador e, desde 27/12/2026, quem vai com elas. O veículo em que uma delas vai
- * e todos a bordo, quem uma delas leva junto, e o veículo que ela largou ali enquanto ninguém o muda de lugar
- * (`Token.largadaNaZona`): a jogadora acabou de vê-los, e sumir só ali marcaria o lugar.
+ * As fichas que seguem à vista dentro da zona: as de jogador, quem vai com elas (`quemVaiJunto.ts`) e o veículo que uma delas
+ * largou ali enquanto ninguém o muda de lugar (`Token.largadaNaZona`): a jogadora acabou de vê-los, e sumir só ali marcaria o lugar.
  */
-function comQuemVaiJunto(map: MapData, deJogador: ReadonlySet<string>): ReadonlySet<string> {
-  const ficam = new Set(deJogador)
-  for (const t of map.tokens) {
-    if (largadoAqui(t)) ficam.add(t.id)
-    if (t.veiculo === undefined) continue
-    const aBordo = passengerIdsOf(map, t.id)
-    if (aBordo.some((id) => deJogador.has(id))) for (const id of [t.id, ...aBordo]) ficam.add(id)
-  }
-  for (const t of map.tokens) if (deJogador.has(carrierIdOf(t) ?? '')) ficam.add(t.id)
+function asQueSeguemAVista(map: MapData, deJogador: ReadonlySet<string>): ReadonlySet<string> {
+  const ficam = comQuemVaiJunto(map, deJogador)
+  for (const t of map.tokens) if (largadoAqui(t)) ficam.add(t.id)
   return ficam
 }
 
@@ -96,7 +88,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
   fichasQueFicam: ReadonlySet<string>
 }): MapaSemAZona {
   const { map, mapaInteiro, remembered } = ctx
-  const fichasQueFicam = comQuemVaiJunto(map, ctx.fichasQueFicam)
+  const fichasQueFicam = asQueSeguemAVista(map, ctx.fichasQueFicam)
   const { playerConcealZones, inConcealZone: escondido, anyInConcealZone: algumEscondido } = ctx.zonas
   const chave = chaveDasZonas(playerConcealZones)
   const { pintada, noAnel, mora, aguaMora } = reguaDaZona(ctx.zonas)
@@ -217,7 +209,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(map.trilhos, escondido, chave, map.grid) }),
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
-    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido) }),
+    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, true) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
     ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
@@ -274,7 +266,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
   }
   const gradeDaCidade = map.cidade?.grade ?? map.grid
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {
-    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido) ?? [])
+    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido, map.cidade?.bairros ?? []) ?? [])
     return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
   }
   const lembrancaCortada = (r: PlanMemory): PlanMemory => ({

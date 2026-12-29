@@ -3,8 +3,11 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
+import { anelNaBorda, type BordaDoMapa, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
+import { pontoNaPlataforma } from '../../regras/plataforma'
 import type { Abismo, Agua, BarrancoDoMapa, Carimbo, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
-import { abismoMoraEm } from '../abismo'
+import { abismoMoraEm, pontoNoAbismo } from '../abismo'
+import { abismosDoMapa } from '../abismoPintado'
 import { barrancoSemOQueMora } from '../barranco'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { segmentsIntersect } from '../collision'
@@ -14,8 +17,10 @@ import { subtreeIds } from '../roomNesting'
 import { cidadeSemAsDaSecreta, cidadeSemOQueMora } from './cidadeEscondida'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { mapaAteABorda } from './mapaAteABorda'
 import { aguaMoraNaZona, reguaDaZona } from './moraNaZona'
 import { paredesSemAZona } from './paredesForaDaZona'
+import { chaoNaBorda } from './pecasNaBorda'
 import { activeConcealZones, isUsablePolygon, playerHiddenRings, roofRoomsOf, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, withoutSecretMark, type QuemVe } from './salaSecreta'
 import { salasSemAZona } from './salasForaDaZona'
 import { interiorSamples, propSamplePoints } from './amostras'
@@ -166,7 +171,7 @@ function cidadeForaDaZona(map: MapData, piso: number): MapData['cidade'] {
   if (map.cidade === undefined || piso !== 0) return map.cidade
   const zonas = faseDasZonasOcultas({ map: mapaDoPiso(map, piso), revealedToPlayer: () => false })
   if (zonas.zones.length === 0) return map.cidade
-  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone)
+  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, true)
 }
 
 /** CIDADE (P30): sem as casas da sala secreta que continua fechada para `quem`. */
@@ -240,12 +245,48 @@ export function comAsSecretasAbertas(map: MapData, piso: number, { olhos, descob
   return { ...map, regions: semAMarcaDasAbertas(map.regions, [...abertas].sort().join(), (salas) => salas.map((r) => (abertas.has(r.id) ? withoutSecretMark(r) : r))) }
 }
 
+const chaoAteABorda = cortesPorLista<MapData['floor'][number]>()
+
+/**
+ * O abismo e o vão da plataforma até a borda, que `mapaAteABorda` deixa inteiros: é para a `ficha` que está do lado de fora. O que a
+ * tem dentro não a segura, como em todo passo: cortado, ele deixaria de a ter.
+ */
+function buracosAteABorda(map: MapData, borda: BordaDoMapa, ficha: RegionPoint): MapData {
+  const todos = abismosDoMapa(map)
+  if (todos === undefined && map.plataformas === undefined) return map
+  const abismos = todos?.flatMap((abismo): Abismo[] => {
+    if (pontoNoAbismo(abismo, ficha)) return []
+    const pontos = anelNaBorda(borda, abismo.pontos)
+    if (pontos === abismo.pontos) return [abismo]
+    return pontos.length === 0 ? [] : [{ ...abismo, pontos, ilhas: abismo.ilhas?.map((ilha) => anelNaBorda(borda, ilha)).filter((ilha) => ilha.length > 0) }]
+  })
+  const plataformas = map.plataformas?.flatMap((p) => {
+    const [x, y] = [Math.max(0, p.x), Math.max(0, p.y)]
+    const [largura, altura] = [Math.min(borda.largura, p.x + p.largura) - x, Math.min(borda.altura, p.y + p.altura) - y]
+    return pontoNaPlataforma(p, ficha) || largura <= 0 || altura <= 0 ? [] : [{ ...p, x, y, largura, altura }]
+  })
+  return { ...map, abismos, abismoPintado: undefined, plataformas }
+}
+
+/**
+ * O MAPA ACABA NA BORDA (29/12/2026), o lado do passo. O Chão inteiro do lado de fora não limita quem anda no mapa: no recorte ele não
+ * existe. E para a ficha que ficou além da borda, nada de lá a segura: ela não vê o que seria, e só tem de voltar.
+ */
+function semOQueEstaAlem(map: MapData, ficha: Pick<Token, 'x' | 'y'>): MapData {
+  const borda = bordaDoMapa(map)
+  if (!dentroDaBorda(borda, ficha)) return buracosAteABorda(mapaAteABorda(map, new Set(map.tokens.map((t) => t.id))), borda, ficha)
+  const floor = chaoAteABorda(map.floor, `borda:${borda.largura}x${borda.altura}`, (chao) => chaoNaBorda(chao, borda))
+  return floor === map.floor ? map : { ...map, floor }
+}
+
 /**
  * O MAPA EM QUE QUEM JOGA ANDA, para a `ficha` (a dela, a levada ou o veículo): sem o relevo e as paredes que o recorte nunca entrega,
  * sem a parede bem embaixo dela, e com a sala secreta que já abriu como sala comum. É a porta única do passo, a pé e no veículo.
  * As abertas vêm por último: o barranco e a zona guardam a conta pela lista de salas. Nada saiu nem abriu: o mesmo mapa.
+ * O que está além da borda sai antes de tudo (`semOQueEstaAlem`).
  */
-export function mapaDoPasso(map: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData {
+export function mapaDoPasso(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData {
+  const map = semOQueEstaAlem(doMestre, ficha)
   const piso = pisoDe(ficha)
   const semOEscondido = semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(map, piso, quem), piso, quem), piso)
   const walls = semAParedeSobEla(semOEscondido.walls, ficha)

@@ -1,5 +1,6 @@
 import type { ExitPassage, MapData, Pin, PinDestination, PinExit, PinExitLabel, PinPassage } from '../types/map'
 import { ladoDeQuemSenta, passaDeUmaCasa, type QuemSenta } from '../regras/assentoDoCorpo'
+import { bordaDoMapa, noMapaMaisPerto } from '../regras/bordaDoMapa'
 import { gatherSpots, seatChecker, seatIsTaken } from './gatherParty'
 import { bocaDoBueiro, chegadaLongeDaPedra, ehEscadaDeBueiro } from './escadaDeBueiro'
 import { PIN_HEAD_OFFSET, PIN_HEAD_RADIUS, PIN_HEIGHT, passageOf, pinSummary } from './pins'
@@ -764,7 +765,8 @@ export function arrivalSpot(map: MapData, partner: Pin, quem: QuemSenta, arrivin
   const head = { x: partner.x, y: partner.y - PIN_HEAD_OFFSET, radius: PIN_HEAD_RADIUS }
   const [free] = gatherSpots(withPlayerVisibleTokens(map), partner, [quem], moving, [head], podeFicar)
   const casa = free ?? pinSeat(map, partner, ladoDeQuemSenta(quem))
-  if (!podeFicar(casa)) return { x: partner.x, y: partner.y }
+  // O pino guardado além da borda do mapa: ela chega na beira mais perto dele, nunca do lado de fora.
+  if (!podeFicar(casa)) return noMapaMaisPerto(bordaDoMapa(map), { x: partner.x, y: partner.y })
   const longe = longeDaPedraDoBueiro(map, partner, casa, quem, moving, head)
   return podeFicar(longe) ? longe : casa
 }

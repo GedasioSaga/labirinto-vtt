@@ -4,6 +4,7 @@
  */
 import { Container, Graphics, Ticker } from 'pixi.js'
 import { expect, it } from 'vitest'
+import { forcaQueSeVe } from '../../lib/mobilia/luminosos'
 import { createTokenTurns } from '../../player/tokenTurn'
 import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { Token } from '../../types/map'
@@ -52,7 +53,9 @@ it('o giroflex vira com o carro no meio da curva, fica entre a arte e o anel, e 
   expect([mesa.claros().length, mesa.passos.size]).toEqual([0, 0])
   mesa.por(viatura({ forca: 0.4 }))
   expect(mesa.passos.size).toBe(1)
-  expect(mesa.luz()?.children[0]?.children[0]?.alpha).toBe(0.4)
+  // A mesma regra da luz do objeto parado (`forcaQueSeVe`): a fraca acende um pouco mais, para não parecer apagada, e de 50% para cima é a que o mestre pôs.
+  const acesa = (forca: number) => { mesa.por(viatura({ forca })); return mesa.luz()?.children[0]?.children[0]?.alpha }
+  expect([0.1, 0.4, 0.5, 0.8].map(acesa)).toEqual([0.3, forcaQueSeVe(0.4), 0.5, 0.8])
 })
 
 it('em 3/4 a barra acompanha a arte em qualquer ângulo: ela é pintada no quarto de volta mais perto, e a lâmpada sobe nele', () => {

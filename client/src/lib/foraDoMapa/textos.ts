@@ -1,7 +1,7 @@
-import type { SelectionKind } from '../../types/tools'
+import type { TipoDeFora } from './semSelecao'
 
 /** Como o mestre chama cada tipo, no singular e no plural. A ORDEM é a da frase: o que ele procura primeiro vem primeiro. */
-const NOMES: Readonly<Record<SelectionKind, readonly [string, string]>> = {
+const NOMES: Readonly<Record<TipoDeFora, readonly [string, string]>> = {
   pin: ['pino', 'pinos'],
   token: ['ficha', 'fichas'],
   region: ['sala', 'salas'],
@@ -17,10 +17,14 @@ const NOMES: Readonly<Record<SelectionKind, readonly [string, string]>> = {
   abismo: ['abismo', 'abismos'],
   barranco: ['barranco', 'barrancos'],
   floor: ['peça de chão', 'peças de chão'],
+  poca: ['poça', 'poças'],
+  gas: ['gás', 'gases'],
+  papel: ['papel', 'papéis'],
+  selo: ['selo de jogo', 'selos de jogo'],
 }
 
 /** "3 pinos, 1 ficha, 12 móveis". Sem nada: texto vazio. */
-export function contaDasPecas(tipos: readonly SelectionKind[]): string {
+export function contaDasPecas(tipos: readonly TipoDeFora[]): string {
   const quantos = new Map<string, number>()
   for (const tipo of tipos) quantos.set(tipo, (quantos.get(tipo) ?? 0) + 1)
   return Object.entries(NOMES)
@@ -32,7 +36,7 @@ export function contaDasPecas(tipos: readonly SelectionKind[]): string {
 }
 
 /** "ficha": o que é a peça que já aparece pelo nome. */
-export const nomeDoTipo = (tipo: SelectionKind): string => NOMES[tipo][0]
+export const nomeDoTipo = (tipo: TipoDeFora): string => NOMES[tipo][0]
 
 /** O que o programa diz da peça maior que o mapa: trazida, ela encosta no canto e ainda passa da outra borda. */
 export const MAIOR_QUE_O_MAPA = 'maior que o mapa: uma parte segue fora'

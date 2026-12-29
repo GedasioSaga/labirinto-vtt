@@ -8,8 +8,8 @@ import { daCamadaTravada } from '../lib/edicaoEmMassa/mudarVarios'
 import { caixaDeTodas } from '../lib/foraDoMapa/caixas'
 import type { ConjuntoDeFora } from '../lib/foraDoMapa/conjuntos'
 import { pecasEscolhidas } from '../lib/foraDoMapa/fora'
+import { doEditor, type ItemDeFora } from '../lib/foraDoMapa/semSelecao'
 import { chaveDoItem } from '../lib/gruposSalvos'
-import type { SelectionSet } from '../lib/selectionModel'
 import { useAdventureStore } from './adventureStore'
 import { useFollowStore } from './followStore'
 import { avisarDosQueFicaramFora } from './mapa/fatiaDoForaDoMapa'
@@ -29,13 +29,15 @@ export function irAoConjunto({ itens, caixa, piso }: Pick<ConjuntoDeFora, 'itens
   if (sceneId === null) store.setPisoAtivo(piso)
   if (store.activeTool !== 'select') store.setActiveTool('select')
   // Peça de camada travada: o clique do mapa também não a pegaria.
-  const presas = daCamadaTravada(store.map, itens)
-  store.setSelection(itens.filter((item) => !presas.has(chaveDoItem(item))))
+  // A poça, o gás, o papel e o selo de jogo o editor não escolhe: para eles, só a câmera vai.
+  const escolhiveis = doEditor(itens)
+  const presas = daCamadaTravada(store.map, escolhiveis)
+  store.setSelection(escolhiveis.filter((item) => !presas.has(chaveDoItem(item))))
   if (sceneId === null) useAdventureStore.getState().goToPoint(null, centro, caixa)
 }
 
 /** Traz as peças na cena aberta (um Ctrl+Z só) e mostra onde caíram. */
-export function trazerEMostrar(itens: SelectionSet): void {
+export function trazerEMostrar(itens: readonly ItemDeFora[]): void {
   const { trazerParaDentro, pisoAtivo } = useMapStore.getState()
   const trazidas = pecasEscolhidas(useMapStore.getState().map, trazerParaDentro(itens))
   const [primeira] = trazidas
@@ -48,7 +50,7 @@ export function trazerEMostrar(itens: SelectionSet): void {
 }
 
 /** Traz as peças numa cena que não está aberta, sem trocar de cena: um passo no Ctrl+Z dela. */
-export function trazerNaCenaFechada(sceneId: string, itens: SelectionSet): void {
+export function trazerNaCenaFechada(sceneId: string, itens: readonly ItemDeFora[]): void {
   let travados = 0
   useAdventureStore.getState().passoNaCenaDeFundo(sceneId, (map) => {
     const trazidos = trazerNoMapa(map, itens)

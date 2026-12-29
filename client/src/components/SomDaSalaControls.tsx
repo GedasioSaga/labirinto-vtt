@@ -36,6 +36,7 @@ function comOQueEDaSala(base: SomDoObjeto, som: SomDaSala): SomDaSala {
 const MOTIVO: Record<PorQueNaoOuve, string> = {
   segredo: 'sala secreta: calada para quem não a conhece',
   zona: 'na zona oculta: calada até você revelar a zona',
+  fora: 'fora do mapa: os jogadores não ouvem o que está além da borda',
   portas: 'portas fechadas demais no caminho',
   longe: 'longe demais ou atrás de parede',
 }
