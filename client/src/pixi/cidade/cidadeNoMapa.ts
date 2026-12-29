@@ -1,5 +1,6 @@
 import { Container } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
+import { pegarOnda } from '../../stores/cidade/onda'
 import { useMapStore } from '../../stores/mapStore'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cidadeDoMapa } from './cenaDaCidade'
@@ -46,7 +47,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     quadro = null
     const { map, pisoAtivo } = useMapStore.getState()
     naTela = `${map.id}|${pisoAtivo}`
-    palco.atualizar(pisoAtivo === 0 ? cidadeDoMapa(map) : null, map.id)
+    palco.atualizar(pisoAtivo === 0 ? cidadeDoMapa(map) : null, map.id, pegarOnda())
   }
 
   /** O gesto entra no quadro seguinte: na mesma tarefa dos painéis, a cidade cheia segurava a tela. Outra cena ou piso troca na hora. */

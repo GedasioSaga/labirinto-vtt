@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import type { HostBridge } from '../net/hostBridge'
 import { deveAvisarJogadoresDBT, useBatalhaDBTStore } from '../stores/batalhaDBTStore'
 import { deveAvisarJogadores, useBatalhaStore } from '../stores/batalhaStore'
+import { ligarAvisoDaSalaComum } from '../stores/cidade/avisoDaSalaComum'
+import { ligarRuasVivas } from '../stores/cidade/ruasVivas'
 import { periodoDaSessao, subscribeToServedScenes, useAdventureStore } from '../stores/adventureStore'
 import { assinarAlquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
 import { ligarNuvemDoFrasco } from '../stores/mesaDaAventura'
@@ -30,6 +32,9 @@ import { useTrensStore } from '../stores/trensStore'
 export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) => void) => void) {
   // A TROCA DE PERÍODO AOS POUCOS (22/12/2026): a vigia nasce antes dos avisos, para a passagem já existir quando a tela sai.
   useEffect(() => vigiarPassagemDaLuz(), [])
+  // CIDADE (P31): o Caminho puxado com as ferramentas de sempre também abre espaço nas casas.
+  useEffect(() => ligarRuasVivas(), [])
+  useEffect(() => ligarAvisoDaSalaComum(), [])
   // Desfazer/refazer avisa como tal: a caravana do mapa-mundi não o lê como arrasto.
   useEffect(
     () =>

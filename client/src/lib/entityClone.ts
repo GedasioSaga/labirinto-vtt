@@ -503,6 +503,15 @@ function idsTrocados(antes: readonly { id: string }[], depois: readonly { id: st
   return new Map(antes.map((item, i) => [item.id, depois[i].id]))
 }
 
+/** A casa aberta da cidade aponta, na cópia, para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id). */
+function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>): MapData {
+  const { cidade } = copia
+  if (cidade?.abertas === undefined) return copia
+  const novo = (id: string): string => trocados.get(id) ?? id
+  const abertas = cidade.abertas.map((a) => ({ ...a, sala: novo(a.sala), ...(a.jaEstavam === undefined ? {} : { jaEstavam: a.jaEstavam.map(novo) }) }))
+  return { ...copia, cidade: { ...cidade, abertas } }
+}
+
 /** O trem como nasce numa cena copiada. */
 function tremSemMapaDeDentro({ dentro: _cena, ...trem }: Trem): Trem {
   return trem.vagoes.some((v) => v.sala !== undefined) ? { ...trem, vagoes: trem.vagoes.map(({ sala: _sala, ...v }) => v) } : trem
@@ -600,7 +609,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     lockedLayers: [...map.lockedLayers],
     scale: { ...map.scale },
   }
-  return comIdsNovos(copia, {
+  const tabelas = {
     region: regionIds,
     wall: idsTrocados(map.walls, walls),
     prop: idsTrocados(map.props, props),
@@ -608,5 +617,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     token: copiaDaFicha,
     drawing: drawingIds,
     pin: idsTrocados(pinosQueVem, pins),
-  })
+  }
+  const soDaCena = [idsTrocados(map.stairs, copia.stairs), idsTrocados(map.floor, copia.floor), idsTrocados(map.lines, copia.lines), idsTrocados(map.markers, copia.markers), idsTrocados(map.concealZones, copia.concealZones)]
+  return comAsCasasDaCopia(comIdsNovos(copia, tabelas), new Map([...Object.values(tabelas), ...soDaCena].flatMap((tabela) => [...tabela])))
 }

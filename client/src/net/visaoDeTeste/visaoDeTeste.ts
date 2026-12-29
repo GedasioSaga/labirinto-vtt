@@ -15,6 +15,7 @@ import { criarAutomacaoDeTeste, criarRelogiosDoTeste, type FontesDaAutomacao, ty
 import { criarAvisosDeTeste, type AvisosDeTeste } from './avisosDeTeste'
 import { criarCamadaDeTeste, fantasmaDaFicha, mesmoFantasma, type CamadaDeTeste } from './camadaDeTeste'
 import type { Canal } from './canal'
+import { criarCasasDeTeste, type PrepararCasa } from './casasDeTeste'
 import { criarEscritoresDeTeste } from './escritoresDeTeste'
 import { criarFurtividadeDeTeste, type FurtividadeDeTeste } from './furtividadeDeTeste'
 import { criarPlacasDeTeste, type PlacasDeTeste } from './placasDeTeste'
@@ -158,6 +159,8 @@ export interface DepsDaVisao extends FontesDaSemente {
   getDiaDoMapa?: HostBridgeDeps['getDiaDoMapa']
   /** A LISTA "AO ACIONAR" no teste (`automacaoDeTeste.ts`): o que ela lê da mesa de verdade. Ausente = nada. */
   automacao?: FontesDaAutomacao
+  /** CIDADE: os cômodos da casa que "Abrir esta casa" abre no teste. Ausente = a batida do teste não vira aviso. */
+  prepararCasa?: PrepararCasa
   /** A pilha de avisos do editor: os do teste entram nela marcados "Teste ·". */
   avisos: ToastSink
   abrirCanal: () => Canal
@@ -568,6 +571,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
         embrulhar: (aoRodar) => (rodada) => (daGeracaoAtual() ? aoRodar(rodada) : s.ponte?.notifyMapChanged()),
       }),
       furtividade: s.furtividade.acoes,
+      ...(deps.prepararCasa === undefined ? {} : { casas: criarCasasDeTeste({ camada: s.camada, mundoBase: deps.getWorld, preparar: deps.prepararCasa, aoMudar: () => s.ponte?.notifyMapChanged() }) }),
       // O CANHÃO no teste: o tiro sai só nesta janela, sem carta e sem tomar o canhão da mesa.
       canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, tiroDaJogadora: () => undefined },
       // A ficha pode já estar em outro lugar no teste (geração nova depois de "Trocar ficha").

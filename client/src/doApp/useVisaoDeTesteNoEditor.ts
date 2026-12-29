@@ -15,6 +15,7 @@ import { useBatalhaStore } from '../stores/batalhaStore'
 import { mundoComAsCondicoesCriadas } from '../stores/condicoesPropriasStore'
 import { corpoNaTelaQueVale } from '../stores/corpoNaTelaPadraoStore'
 import { useCronometroStore } from '../stores/cronometroStore'
+import { prepararCasa } from '../stores/cidade/abrirCasa'
 import { mundoComAGenteDaVida } from '../stores/vidaStore'
 import { mundoComOsRastros } from '../stores/rastrosStore'
 import { mundoComAViagem } from '../stores/viagemStore'
@@ -66,6 +67,7 @@ export function useVisaoDeTesteNoEditor(hostBridgeRef: RefObject<HostBridge | nu
         percebem: percebemDaAventura,
         ehJogador: quemEhJogador,
       },
+      prepararCasa,
       avisos: PILHA_DO_EDITOR,
       abrirCanal: () => abrirCanalDoNavegador(),
       criarJanela: criarJanelaDoSistema,

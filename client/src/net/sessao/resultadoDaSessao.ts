@@ -107,6 +107,8 @@ export interface HostResult {
   myNotesChanged?: true
   /** Pedido da porta trancada válido: o integrador pergunta ao mestre. */
   doorRequest?: DoorRequest
+  /** Uma jogadora bateu na porta de uma casa da cidade: o integrador avisa o mestre. Ela não recebe nada. */
+  batidaNaCasa?: BatidaNaCasa
   /** Pedido de esconder-se válido: o integrador pergunta ao mestre. */
   hideRequest?: HideRequest
   /** "Deixar" do esconder-se: o integrador esconde a ficha ANTES do broadcast. */
@@ -585,4 +587,15 @@ export type PlayerNoteDelivery = 'sent' | 'queued' | null
 export interface PinClueState {
   received: string[]
   read: string[]
+}
+
+/** A batida na porta de uma casa da cidade (P31). `casa` = o número dela no mapa do mestre: nunca sai do lado dele. */
+export interface BatidaNaCasa {
+  playerId: string
+  /** O nome da ficha que bateu. */
+  quem: string
+  mapaId: string
+  casa: number
+  /** O nome da cena, só quando o mestre está olhando outra. */
+  cena?: string
 }

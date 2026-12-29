@@ -13,6 +13,8 @@ export const PINTURA = 5
 export const COR = 6
 export const BAIRRO = 7
 export const MARCAS = 8
+/** Em `MARCAS`: a casa está aberta no mapa do mestre. Só existe durante a conta do gesto, nunca no arquivo. */
+export const MARCA_ABERTA = 1
 
 /** Frente x fundo de cada modelo, em casas inteiras (é o que a planta de cômodos pede), do menor ao maior. */
 export const MODELOS: readonly (readonly [frente: number, fundo: number])[] = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8]]

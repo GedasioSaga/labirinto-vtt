@@ -34,7 +34,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     unsubscribeVistaDosMoveis, unsubscribeSombras, wallsGraphics, zoomDaRoda } = cena
   const { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
-    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho,
+    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribePisoDoRascunho,
     unsubscribeRascunhoDaZona } = ligado
   app.ticker.remove(tickSignals)
   app.ticker.remove(tickDestinations)
@@ -53,6 +53,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   redrawFantasmaRef.current = null
   unsubscribeLaserCursor()
   unsubscribeNoiseCursor()
+  unsubscribeModoDoBairro()
   unsubscribeContaGotasCursor()
   noiseGesture.cancel()
   contaGotasGesture.cancel()

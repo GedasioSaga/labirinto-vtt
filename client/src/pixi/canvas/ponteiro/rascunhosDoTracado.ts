@@ -25,6 +25,7 @@ import type { criarGestoDoAbismo } from '../../abismoNoEditor'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
+import { desbotarNoCaminho } from '../../bairro/riscos'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
 import type { criarGestoDosBlocos } from '../../blocosNoEditor'
 import type { criarGestoDoCarimbo } from '../../carimboNoEditor'
@@ -245,6 +246,11 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (floorShapeKind === 'caminho' && shape.kind === 'corridor') {
       const curva = pontosDoCorredor(shape)
       ctx.draftGraphics.clear()
+      // RUA VIVA (P31): o Caminho com material também tira as casas de cima dele, e elas desbotam desde já.
+      if (map.cidade !== undefined && useTerrenoStore.getState().material !== null && useMapStore.getState().pisoAtivo === 0) {
+        const { grade } = map.cidade
+        desbotarNoCaminho(ctx.draftGraphics, map, { linha: curva.map((p): [number, number] => [p.x / grade, p.y / grade]), largura: shape.points[0].width / grade })
+      }
       ctx.draftGraphics.moveTo(curva[0].x, curva[0].y)
       for (let i = 1; i < curva.length; i += 1) ctx.draftGraphics.lineTo(curva[i].x, curva[i].y)
       ctx.draftGraphics.stroke({ width: shape.points[0].width, color: map.floorStyle.fillColor, alpha: 0.45, cap: 'round', join: 'round' })
@@ -678,7 +684,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     }
     if (tool === 'bairro') {
       const tem = ctx.gestoDoBairro.quinasDoTracado()
-      return tem > 0 ? { tem, minimo: 3, oQue: 'O bairro' } : null
+      return tem > 0 ? { tem, ...ctx.gestoDoBairro.minimoDoTracado() } : null
     }
     if (ctx.usaTracadoPontoAPonto(tool)) {
       const tem = normalizeDraftPolygonPoints(ctx.gesto.regionDraftPoints).length

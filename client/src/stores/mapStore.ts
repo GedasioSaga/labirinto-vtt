@@ -56,6 +56,7 @@ import { comOsAcertosDoPasso } from './mapa/acertosDoPasso'
 import { avisarDoArrasto } from './mapa/avisoDeFora'
 import { criarFatiaDoForaDoMapa } from './mapa/fatiaDoForaDoMapa'
 import { avisarCasasAbertas, comMoradiaSeguida } from './mapa/moradiaNoPasso'
+import { comAsCasasSeguidas } from '../regras/cidade/casasSeguidas'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoAbreEFecha } from './mapa/fatiaDoAbreEFecha'
 import { criarFatiaDaPlaca } from './mapa/fatiaDaPlaca'
@@ -482,7 +483,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     commitDragHistory: (before) => {
       const passos = get().past
       set((state) =>
-        changedOnlyByPlayer(state.map, before) ? {} : { map: comMoradiaSeguida(before, comOsFiosNosPostes(before, state.map)), past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
+        changedOnlyByPlayer(state.map, before) ? {} : { map: comAsCasasSeguidas(before, comMoradiaSeguida(before, comOsFiosNosPostes(before, state.map))), past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
       )
       avisarCasasAbertas(before, get().map)
       // Sem passo novo, quem andou foi o jogador: o aviso é do arrasto do mestre.

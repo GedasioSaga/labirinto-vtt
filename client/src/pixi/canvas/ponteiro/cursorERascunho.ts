@@ -10,6 +10,7 @@ import { hoverNoPiso } from '../../../lib/pisoEmEdicao'
 import { isOnPropRotateHandle } from '../../../lib/roomRotation'
 import { selectionSingle, selectionToAreaSelection } from '../../../lib/selectionModel'
 import { useContaGotasStore } from '../../../stores/contaGotasStore'
+import { useFerramentaDoBairro } from '../../../stores/ferramentaDoBairro'
 import { isLaserArmed, useLaserStore } from '../../../stores/laserStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { useNoiseStore } from '../../../stores/noiseStore'
@@ -139,6 +140,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       hoverKind: ctx.gesto.hoverKind,
       corner: ctx.gesto.hoverCorner,
       spaceHeld: ctx.gesto.spaceHeld,
+      modoDoBairro: useFerramentaDoBairro.getState().modo,
     })
   }
   updateCursor()
@@ -155,6 +157,9 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     ctx.gesto.hoverTarget = null
     ctx.gesto.hoverGroupPoint = null
     updateCursor()
+  })
+  const unsubscribeModoDoBairro = useFerramentaDoBairro.subscribe((state, previous) => {
+    if (state.modo !== previous.modo) updateCursor()
   })
   // O anel de hover sai também por isto: ele é desenhado no stage e a
   // pipeta leria a cor dele em vez da do mapa.
@@ -264,7 +269,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   const unsubscribePisoDoRascunho = useMapStore.subscribe((state) => state.pisoAtivo, descartarRascunhoDeOutroLugar)
   const unsubscribeRascunhoDaZona = ligarRascunhoDaZona(ctx)
   return {
-    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor,
+    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro,
     unsubscribeContaGotasCursor, resolveHoverAtIdle, unsubscribeActiveTool, unsubscribeFloorShape,
     unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho, unsubscribeRascunhoDaZona,
   }
