@@ -54,12 +54,21 @@ export function lancesNaLinha(M, p0, p1, largura, tipo) {
       const alto = sobe ? s : firme.s
       const em = (t) => [p0[0] + ux * t, p0[1] + uy * t]
       const lance = encaixarLance(M, em(baixo), em(alto), Math.min(firme.h, M.H[q]), Math.max(firme.h, M.H[q]), largura, tipo)
-      if (lance) lances.push(lance)
+      // Num alto estreito a subida de um lado ocupa o lugar da descida do outro: fica a que o traço encontrou antes.
+      const ultimo = lances[lances.length - 1]
+      if (lance && !(ultimo && encostam(ultimo, lance, ux, uy))) lances.push(lance)
       else recusa = 'espaco'
     }
     firme = { s, h: M.H[q] }
   }
   return { lances, recusa: lances.length ? null : recusa || 'mesmoAndar' }
+}
+
+/** Os dois lances dividem o mesmo pedaço do traço? */
+function encostam(m, n, ux, uy) {
+  const trecho = (f) => [f.a, f.b].map(([x, y]) => x * ux + y * uy).sort((i, j) => i - j)
+  const [[m0, m1], [n0, n1]] = [trecho(m), trecho(n)]
+  return Math.min(m1, n1) - Math.max(m0, n0) > -PATAMAR
 }
 
 /** Quanto a escada pode andar para o lado (em quadrados) e girar (em radianos) quando o traço exato não cabe. */
@@ -207,7 +216,8 @@ export function conferirPonte(M, f) {
     const q = celula(M, f.a[0] + ux * s, f.a[1] + uy * s)
     const z = mistura(za, zb, s / l)
     if (q < 0 || M.Z[q] > z + 0.6) return { recusa: 'tapada' }
-    if (M.Z[q] < z - 0.9) vao += 0.25
+    // Rio raso também se atravessa por ponte: a água segura a ficha mesmo sem buraco.
+    if (M.agua[q] || M.Z[q] < z - 0.9) vao += 0.25
   }
   return vao < 1 ? { recusa: 'semVao' } : { za, zb }
 }
