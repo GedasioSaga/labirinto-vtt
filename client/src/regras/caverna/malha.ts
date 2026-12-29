@@ -122,11 +122,11 @@ export function celulaEm({ blocos, falta }: LeituraDaCaverna, i: number, j: numb
   return bloco === undefined ? falta : bloco.celulas[(j & 31) * LADO_DO_BLOCO + (i & 31)]
 }
 
-/** A malha inteira do mapa, para os gestos: uma cópia, que quem chama pode escrever. */
-export function malhaInteira(lista: readonly BlocoDaCaverna[] | undefined, { L, A }: MedidaDaMalha): Uint8Array {
-  const malha = new Uint8Array(L * A).fill(SEM)
+/** A malha inteira do mapa, para os gestos e para a memória da jogadora: uma cópia, que quem chama pode escrever. */
+export function malhaInteira(lista: readonly BlocoDaCaverna[] | undefined, { L, A }: MedidaDaMalha, falta: number = SEM): Uint8Array {
+  const malha = new Uint8Array(L * A).fill(falta)
   if (lista === undefined) return malha
-  for (const { bloco, celulas } of lerBlocos(lista).blocos.values()) {
+  for (const { bloco, celulas } of lerBlocos(lista, falta).blocos.values()) {
     const [coluna, linha] = lugarDoBloco(bloco.id) ?? [0, 0]
     const [i0, j0] = [coluna * LADO_DO_BLOCO, linha * LADO_DO_BLOCO]
     const n = Math.min(LADO_DO_BLOCO, L - i0)
@@ -140,8 +140,8 @@ export function malhaInteira(lista: readonly BlocoDaCaverna[] | undefined, { L, 
  * Os blocos com o que a malha tem agora dentro da caixa (em quadrados; ausente = o mapa todo). Só os que mudaram são outros;
  * nenhum mudou: a própria lista. Bloco que ficou sem nada sai dela.
  */
-export function comCelulas(lista: readonly BlocoDaCaverna[], malha: Uint8Array, { L, A }: MedidaDaMalha, caixa?: Caixa): readonly BlocoDaCaverna[] {
-  const { blocos } = lerBlocos(lista)
+export function comCelulas(lista: readonly BlocoDaCaverna[], malha: Uint8Array, { L, A }: MedidaDaMalha, caixa?: Caixa, falta: number = SEM): readonly BlocoDaCaverna[] {
+  const { blocos } = lerBlocos(lista, falta)
   const emBlocos = LADO_DO_BLOCO / CELULAS
   const [c0, l0, c1, l1] = caixa === undefined ? [0, 0, Infinity, Infinity] : caixa.map((v) => Math.floor(v / emBlocos))
   const ultimo = [Math.ceil(L / LADO_DO_BLOCO) - 1, Math.ceil(A / LADO_DO_BLOCO) - 1]
@@ -149,16 +149,24 @@ export function comCelulas(lista: readonly BlocoDaCaverna[], malha: Uint8Array, 
   for (let linha = Math.max(0, l0); linha <= Math.min(ultimo[1], l1); linha += 1) {
     for (let coluna = Math.max(0, c0); coluna <= Math.min(ultimo[0], c1); coluna += 1) {
       const antes = blocos.get(chaveDoBloco(coluna, linha))?.celulas
-      const celulas = antes === undefined ? new Uint8Array(NO_BLOCO).fill(SEM) : antes.slice()
+      const celulas = antes === undefined ? new Uint8Array(NO_BLOCO).fill(falta) : antes.slice()
       const [i0, j0] = [coluna * LADO_DO_BLOCO, linha * LADO_DO_BLOCO]
       const n = Math.min(LADO_DO_BLOCO, L - i0)
       for (let j = 0; j < LADO_DO_BLOCO && j0 + j < A; j += 1) celulas.set(malha.subarray((j0 + j) * L + i0, (j0 + j) * L + i0 + n), j * LADO_DO_BLOCO)
-      const vazio = celulas.every((v) => v === SEM)
-      if (antes === undefined ? vazio : !vazio && celulas.every((v, q) => v === antes[q])) continue
-      const id = idDoBloco(coluna, linha)
-      trocados.set(id, vazio ? null : gravarBloco(id, celulas))
+      trocar(trocados, idDoBloco(coluna, linha), antes, celulas, falta)
     }
   }
+  return comOsTrocados(lista, trocados)
+}
+
+/** Anota o bloco que ficou diferente; `null` = ficou sem nada. */
+function trocar(trocados: Map<string, BlocoDaCaverna | null>, id: string, antes: Uint8Array | undefined, celulas: Uint8Array, falta: number): void {
+  const vazio = celulas.every((v) => v === falta)
+  if (antes === undefined ? vazio : !vazio && celulas.every((v, q) => v === antes[q])) return
+  trocados.set(id, vazio ? null : gravarBloco(id, celulas))
+}
+
+function comOsTrocados(lista: readonly BlocoDaCaverna[], trocados: Map<string, BlocoDaCaverna | null>): readonly BlocoDaCaverna[] {
   if (trocados.size === 0) return lista
   const nova: BlocoDaCaverna[] = []
   for (const bloco of lista) {
@@ -169,6 +177,49 @@ export function comCelulas(lista: readonly BlocoDaCaverna[], malha: Uint8Array, 
   }
   for (const troca of trocados.values()) if (troca !== null) nova.push(troca)
   return nova
+}
+
+/** Um pedaço do mapa em blocos inteiros: começa no bloco `coluna,linha`, e `L` e `A` são múltiplos do bloco. */
+export interface JanelaDaMalha extends MedidaDaMalha {
+  readonly coluna: number
+  readonly linha: number
+}
+
+/** A menor janela de blocos com estas células dentro. `null` = nenhuma célula. */
+export function janelaEmVolta([i0, j0, i1, j1]: readonly [number, number, number, number]): JanelaDaMalha | null {
+  if (i1 < i0 || j1 < j0) return null
+  const [coluna, linha] = [Math.max(0, i0) >> 5, Math.max(0, j0) >> 5]
+  return { coluna, linha, L: ((i1 >> 5) - coluna + 1) * LADO_DO_BLOCO, A: ((j1 >> 5) - linha + 1) * LADO_DO_BLOCO }
+}
+
+/** As células da janela, numa cópia: a visão de uma ficha não paga pelo tamanho do mapa. */
+export function malhaDaJanela({ blocos, falta }: LeituraDaCaverna, { coluna, linha, L, A }: JanelaDaMalha): Uint8Array {
+  const malha = new Uint8Array(L * A).fill(falta)
+  for (let l = 0; l < A / LADO_DO_BLOCO; l += 1) {
+    for (let c = 0; c < L / LADO_DO_BLOCO; c += 1) {
+      const celulas = blocos.get(chaveDoBloco(coluna + c, linha + l))?.celulas
+      if (celulas === undefined) continue
+      for (let j = 0; j < LADO_DO_BLOCO; j += 1) malha.set(celulas.subarray(j * LADO_DO_BLOCO, (j + 1) * LADO_DO_BLOCO), (l * LADO_DO_BLOCO + j) * L + c * LADO_DO_BLOCO)
+    }
+  }
+  return malha
+}
+
+/** Os blocos com o que a janela tem agora, com as regras de `comCelulas`. */
+export function comAJanela(lista: readonly BlocoDaCaverna[], malha: Uint8Array, { coluna, linha, L, A }: JanelaDaMalha, falta: number = SEM): readonly BlocoDaCaverna[] {
+  const { blocos } = lerBlocos(lista, falta)
+  const trocados = new Map<string, BlocoDaCaverna | null>()
+  for (let l = 0; l < A / LADO_DO_BLOCO; l += 1) {
+    for (let c = 0; c < L / LADO_DO_BLOCO; c += 1) {
+      const celulas = new Uint8Array(NO_BLOCO)
+      for (let j = 0; j < LADO_DO_BLOCO; j += 1) {
+        const de = (l * LADO_DO_BLOCO + j) * L + c * LADO_DO_BLOCO
+        celulas.set(malha.subarray(de, de + LADO_DO_BLOCO), j * LADO_DO_BLOCO)
+      }
+      trocar(trocados, idDoBloco(coluna + c, linha + l), blocos.get(chaveDoBloco(coluna + c, linha + l))?.celulas, celulas, falta)
+    }
+  }
+  return comOsTrocados(lista, trocados)
 }
 
 /** Chama `f(índice, x, y)` no meio (em quadrados) de cada célula que toca a caixa. */

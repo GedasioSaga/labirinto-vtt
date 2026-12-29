@@ -1,4 +1,5 @@
 /** A névoa na cena do jogador: névoa, penumbra, perigos, gatilhos e áreas ocultas (saíram do `PlayerView.tsx`, Fase 3). */
+import type { Graphics } from 'pixi.js'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { OlharDaVisao } from '../../lib/fogFilter'
 import { countExploredCells, forEachExploredNotch, forEachExploredRun } from '../../lib/exploration'
@@ -11,6 +12,7 @@ import { wallLetsSightThrough } from '../../lib/visibility'
 import { AJUSTE_DA_PENUMBRA, separarOlhares, type ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
 import { anelNaBorda, bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis } from '../../regras/camadas'
+import { faixasAVista, faixasDaRocha, rochaNaPenumbra } from './cavernaNaCena'
 import type { Scene } from './cena'
 import { gasDaPenumbra } from './gasNaCena'
 
@@ -58,7 +60,9 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
 
   // As máscaras só mudam com snapshot novo, com paredes novas ou com a pedra do túnel; o slider de brilho só repinta a camada acima.
   const noTunel = scene.porCimaDoTunel.aberto
-  if (vision === scene.lastVision && explored === scene.lastExplored && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa) return
+  const rocha = faixasDaRocha(map)
+  if (vision === scene.lastVision && explored === scene.lastExplored && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa && rocha === scene.caverna.naNevoa) return
+  scene.caverna.naNevoa = rocha
   scene.porCimaDoTunel.naNevoa = noTunel
   // A troca do passo da penumbra: a foto do escuro de agora, ANTES de as máscaras mudarem.
   penumbra?.guardarAntes(map.id, map.grid)
@@ -79,8 +83,12 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
     scene.visionMask.poly(faixa, true).fill({ color: 0xffffff })
     scene.knownMask.poly(faixa, true).fill({ color: 0xffffff })
   }
+  // CAVERNA: a face da pedra. A que ela vê abre nas duas; a que só lembra, na do conhecido. No túnel, a pedra dele é que está por cima.
+  const faces = noTunel ? [] : rocha
+  for (const { face } of faixasAVista(faces, polygons)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
+  for (const { face } of faces) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
   let runs = 0
-  let memoryRings = 0
+  let memoryRings = faces.length
   if (explored) {
     // O contorno lembrado vem com a MESMA borda que o jogador viu ao vivo; sem
     // ele a memória sairia recortada em degrau de célula, faltando a faixa que
@@ -124,6 +132,10 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   scene.knownMask.visible = hasKnown
 }
 
+function abrirAFace(mascara: Graphics, face: readonly RegionPoint[]): void {
+  if (face.length >= 3) mascara.poly([...face], true).fill({ color: 0xffffff })
+}
+
 /**
  * As PAREDES DO PACOTE que barram a vista, para os traços brancos da penumbra
  * (sem eles a borda macia escurece o pé de toda parede). As mesmas do desenho
@@ -133,13 +145,15 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
 export function paredesDaPenumbra(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined): ParedeDaPenumbra[] {
   const fonte = scene.culler.cull(map, vision, explored).walls
   const memo = scene.paredesDaPenumbra
-  if (memo !== null && memo.fonte === fonte && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.paredes
+  const rocha = rochaNaPenumbra(map)
+  if (memo !== null && memo.fonte === fonte && memo.rocha === rocha && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.paredes
   const paredes: ParedeDaPenumbra[] = []
   for (const w of paredesVisiveis(fonte, map.hiddenLayers)) {
     if (wallLetsSightThrough(w)) continue
     paredes.push({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, espessura: paredeComMaterial(w) ? espessuraDoMaterial(w, map.grid) : 0 })
   }
-  scene.paredesDaPenumbra = { fonte, hidden: map.hiddenLayers, grid: map.grid, paredes }
+  paredes.push(...rocha)
+  scene.paredesDaPenumbra = { fonte, rocha, hidden: map.hiddenLayers, grid: map.grid, paredes }
   return paredes
 }
 

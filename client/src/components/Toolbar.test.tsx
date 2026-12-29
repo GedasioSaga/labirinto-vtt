@@ -221,8 +221,8 @@ describe('Toolbar — botão Sala (as quatro salas e a Região)', () => {
     const onSelectTool = render('select', 'brush')
     act(() => botao('Opções de Sala').click())
     expect(gruposDoMenu('Sala')).toEqual(['Forma', 'Preenchimento', 'Desenho da parede'])
-    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele.
-    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro'])
+    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele, e a Caverna.
+    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro', 'Caverna'])
     act(() => radiosDe('Sala', 'Forma').find((r) => r.getAttribute('aria-label') === 'Circular')?.click())
     expect(onSelectTool).toHaveBeenCalledWith('roomCircle')
     expect(menu('Sala')).toBeNull()

@@ -653,7 +653,7 @@ export interface MapData {
   /** CAVERNA (29/12/2026, `types/mapa/caverna.ts`): a rocha cavada, uma por andar. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 41. */
   cavernas?: CavernaDoMapa[]
   /** SÓ NO RECORTE DO JOGADOR: os blocos da caverna do andar dele, com o que ele não conhece marcado. Nunca no arquivo. */
-  cavernaVista?: BlocoDaCaverna[]
+  cavernaVista?: readonly BlocoDaCaverna[]
   /** SÓ NO RECORTE DO JOGADOR: a rocha e o sorteio dela, quando ele conhece algum pedaço. Nunca no arquivo. */
   caraDaCaverna?: CaraDaCaverna
   /**

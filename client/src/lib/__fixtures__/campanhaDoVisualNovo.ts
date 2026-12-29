@@ -13,7 +13,10 @@ import type { ChatEntry } from '../../net/protocol'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
+import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
+import { CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
+import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import type { Estacao } from '../../types/mapa/estacoes'
@@ -177,6 +180,19 @@ const ESTACAO_OCULTA: Estacao = { id: 'estacao_oculta', nome: NOME_DA_ESTACAO_OC
 
 /** A CIDADE (P30): o bairro com o nome no teto que o cartão deixa digitar, um lote vazio, uma casa que a Nara vê e outra que ela nunca viu, mexida pelo mestre. */
 export const NOME_DO_BAIRRO = 'Beco dos contrabandistas, entre o cais velho e o velho farol'
+/** O morro cavado no canto da vila: uma câmara de 1,5 x 1 quadrado, com um quadrado de pedra em volta. */
+const CAVERNA_DA_VILA: CavernaDoMapa = {
+  grade: CASA,
+  grao: 41,
+  aparencia: { rocha: 'arenito', enrugada: 0.35, pedras: 0.2, plantas: 0.65, umidade: 0.45, corDaPedra: '#8a5a3c', corDoChao: '#5d4a33' },
+  blocos: [gravarBloco('0,0', Uint8Array.from({ length: LADO_DO_BLOCO * LADO_DO_BLOCO }, (_, q) => {
+    const [i, j] = [q % LADO_DO_BLOCO, Math.floor(q / LADO_DO_BLOCO)]
+    if (i < 23 || i > 29 || j < 26 || j > 31) return SEM
+    return i >= 25 && i <= 27 && j >= 28 && j <= 29 ? CHAO : ROCHA
+  }))],
+}
+const CAVERNA_DO_ANDAR: CavernaDoMapa = { ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1 } }
+
 const CIDADE_DA_VILA: CidadeDoMapa = {
   grade: CASA,
   proximo: 9,
@@ -212,6 +228,7 @@ export function cenaDaVilaNova(): MapData {
     trens: [TREM_DO_PORTO, METRO_DA_VILA],
     estacoes: [ESTACAO_DA_VILA, ESTACAO_OCULTA],
     cidade: CIDADE_DA_VILA,
+    cavernas: [CAVERNA_DA_VILA, CAVERNA_DO_ANDAR],
     tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' })],
     regions: [CASA_QUEIMADA, sala('r_porao_da_vila', 'Porão', retangulo(12, 9, 4, 4), { custoDeAndar: 1.5 })],
     props: [
@@ -509,6 +526,13 @@ export function cenaTorta(): Record<string, unknown> {
     casasVistas: [{ id: '0_0', c: [1, 1, 0, 0, 0, 0] }],
     quintalVisto: [{ id: '0,0', p: 'AAAA' }],
     gradeDasCasas: 64,
+    cavernaVista: [{ id: '0,0', p: 'AAAA' }],
+    caraDaCaverna: { grade: 64, grao: 1, aparencia: {} },
+    cavernas: [
+      7,
+      { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33' }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
+      { ...CAVERNA_DO_ANDAR, piso: 0 },
+    ],
     cidade: {
       grade: CASA, proximo: 'muitos',
       bairros: [{ id: 'sem numero' }, { ...CIDADE_DA_VILA.bairros[0], nome: 7, semente: 'sorte', paleta: 'ouro', escolhas: { ...CIDADE_DA_VILA.bairros[0].escolhas, aperto: 9 }, vazios: [[1, 2]] }],
@@ -556,6 +580,7 @@ export function cenaTortaAberta(): Partial<MapData> {
     movement: { maxStepCells: 7, terreno: { agua: 5 } },
     trilhos: [{ ...TRILHO_DA_VILA, bitola: 2, trechos: [{ jeito: 'ponte', de: 0.5, ate: 3 }] }],
     cidade: { grade: CASA, proximo: 4, bairros: [{ ...bairro, semente: 1, paleta: 'barro', escolhas: { ...bairro.escolhas, aperto: 1 }, vazios: [] }], casas: [CIDADE_DA_VILA.casas[0]], quintal: [] },
+    cavernas: [{ grade: CASA, grao: 1, aparencia: { rocha: APARENCIA_PADRAO.rocha, enrugada: 1, pedras: 0, plantas: APARENCIA_PADRAO.plantas, umidade: 0.45, corDoChao: '#5d4a33' }, blocos: CAVERNA_DA_VILA.blocos }],
     estacoes: [{ id: ESTACAO_DA_VILA.id, nome: '', trilho: ESTACAO_DA_VILA.trilho, pos: 0, lado: 1, esperaS: 120, plataforma: 80 }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
     walls: [muro, janela],

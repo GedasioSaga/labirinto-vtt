@@ -237,7 +237,7 @@ export function samePlan(a: PlanMemory, b: PlanMemory): boolean {
     if (left.size !== right.size) return false
     for (const [id, item] of left) if (right.get(id) !== item) return false
     return true
-  }) && mesmosOpcionais(a.construcoes, b.construcoes) && mesmosOpcionais(a.casas, b.casas) && mesmosOpcionais(a.quintal, b.quintal)
+  }) && mesmosOpcionais(a.construcoes, b.construcoes) && mesmosOpcionais(a.casas, b.casas) && mesmosOpcionais(a.quintal, b.quintal) && a.caverna?.blocos === b.caverna?.blocos && a.caverna?.cara === b.caverna?.cara
 }
 
 /** Os campos opcionais da planta (construções, casas do bairro e os fundos delas): ausente conta como vazio. */
@@ -315,6 +315,7 @@ export function planOfSent(map: MapData, sent: MapData): PlanMemory {
     // CIDADE (P30): o que saiu já é o que ela viu.
     ...(sent.casasVistas === undefined ? {} : { casas: new Map(sent.casasVistas.map((c) => [c.id, c])) }),
     ...(sent.quintalVisto === undefined ? {} : { quintal: new Map(sent.quintalVisto.map((b) => [b.id, b])) }),
+    ...(sent.cavernaVista === undefined || sent.caraDaCaverna === undefined ? {} : { caverna: { cara: sent.caraDaCaverna, blocos: sent.cavernaVista } }),
   }
 }
 

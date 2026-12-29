@@ -26,6 +26,8 @@ import { clippedIslandId, drawingAreaRing, floorOutsideZones, zonesRevealedByFlo
 import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
 import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
+import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, type CavernaLembrada } from './cavernaEscondida'
+import { DESCONHECIDA } from '../../regras/caverna/malha'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lugarDaVista } from './cidadeEscondida'
 import { ruaForaDo, ruasQueSaemEmTrechos } from './ruaEmTrechos'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
@@ -86,9 +88,12 @@ export function mapaSemOQueMoraNaZona(ctx: {
   remembered: PlanMemory | undefined
   zonas: ReturnType<typeof faseDasZonasOcultas>
   fichasQueFicam: ReadonlySet<string>
+  /** As fichas de quem olha: o túnel em que uma delas pisa segue aberto. */
+  delaMesma: ReadonlySet<string>
 }): MapaSemAZona {
   const { map, mapaInteiro, remembered } = ctx
   const fichasQueFicam = asQueSeguemAVista(map, ctx.fichasQueFicam)
+  const dela = map.tokens.filter((t) => ctx.delaMesma.has(t.id))
   const { playerConcealZones, inConcealZone: escondido, anyInConcealZone: algumEscondido } = ctx.zonas
   const chave = chaveDasZonas(playerConcealZones)
   const { pintada, noAnel, mora, aguaMora } = reguaDaZona(ctx.zonas)
@@ -210,6 +215,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(map.trilhos, escondido, chave, map.grid) }),
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
     ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, true) }),
+    // CAVERNA: o túnel fechado que passa por ela vira rocha, e o pedaço de salão aberto segue chão (`cavernaEscondida.ts`).
+    ...(map.cavernas === undefined ? {} : { cavernas: cavernasSemAZona(map, chave, escondido, dela) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
     ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
@@ -269,6 +276,14 @@ export function mapaSemOQueMoraNaZona(ctx: {
     const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido, map.cidade?.bairros ?? []) ?? [])
     return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
   }
+  /** CAVERNA: célula por célula, porque um bloco tem o tapado e o que ela está vendo. */
+  const cavernaCortada = (lembrada: CavernaLembrada): CavernaLembrada => {
+    const blocos = blocosSemAZona(lembrada.blocos, map, lembrada.cara.grade, chave, escondido, dela, DESCONHECIDA)
+    if (blocos === lembrada.blocos) return lembrada
+    const tapada = { ...lembrada, blocos }
+    voltas.push((plan) => (plan.caverna === undefined ? plan : { ...plan, caverna: comOTapadoDeVolta(plan.caverna, lembrada, tapada, map) }))
+    return tapada
+  }
   const lembrancaCortada = (r: PlanMemory): PlanMemory => ({
     walls: cortarLembranca(r.walls, reguaParedes.cortar, (plan, novo) => ({ ...plan, walls: novo }), (plan) => plan.walls),
     floor: cortarLembranca(r.floor, semAZonaNoChao, (plan, novo) => ({ ...plan, floor: novo }), (plan) => plan.floor),
@@ -285,6 +300,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
       ? {}
       : { casas: cortarLembranca(r.casas, (lista) => ficam(lista, (c) => !casaMora(lugarDaVista(c), gradeDaCidade, mora)), (plan, novo) => ({ ...plan, casas: novo }), (plan) => plan.casas) }),
     ...(r.quintal === undefined ? {} : { quintal: cortarLembranca(r.quintal, semAZonaNoQuintal, (plan, novo) => ({ ...plan, quintal: novo }), (plan) => plan.quintal) }),
+    ...(r.caverna === undefined ? {} : { caverna: cavernaCortada(r.caverna) }),
   })
 
   return {

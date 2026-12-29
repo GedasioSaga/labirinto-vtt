@@ -48,6 +48,15 @@ function levantar(blocos: CavernaDoMapa['blocos'], falta: number, piso: number |
   return feita
 }
 
+/** As Salas que esta caverna não conhece: para quem joga, a secreta que segue fechada não abre buraco na rocha. */
+const semSaberDe = new WeakMap<readonly CavernaDoMapa[], ReadonlySet<string>>()
+
+export function semSaberDasSalas(cavernas: readonly CavernaDoMapa[], salas: readonly string[]): CavernaDoMapa[] {
+  const dela = [...cavernas]
+  semSaberDe.set(dela, new Set(salas))
+  return dela
+}
+
 const SEM_ROCHA: readonly RochaDePe[] = []
 const doMapa = new WeakMap<readonly unknown[], { readonly regions: MapData['regions'] | undefined; readonly grade: number; readonly rochas: readonly RochaDePe[] }>()
 
@@ -61,11 +70,13 @@ export function rochasDoMapa(map: MapaComCaverna): readonly RochaDePe[] {
   if (pronta !== undefined && pronta.regions === regions && pronta.grade === grade) return pronta.rochas
   const feitas = cavernas === undefined
     ? [levantar(cavernaVista ?? [], DESCONHECIDA, null, grade, regions)]
-    : cavernas.map((c) => levantar(c.blocos, SEM, c.piso ?? 0, c.grade, regions))
+    : cavernas.map((c) => levantar(c.blocos, SEM, c.piso ?? 0, c.grade, semAsDesconhecidas(regions, semSaberDe.get(cavernas))))
   const rochas = pronta !== undefined && pronta.grade === grade && pronta.rochas.every((r, i) => r === feitas[i]) ? pronta.rochas : feitas
   doMapa.set(lista, { regions, grade, rochas })
   return rochas
 }
+
+const semAsDesconhecidas = (regions: MapData['regions'] | undefined, ids: ReadonlySet<string> | undefined): MapData['regions'] | undefined => (ids === undefined ? regions : regions?.filter((r) => !ids.has(r.id)))
 
 /** Os trechos que seguram o olhar e a luz. */
 export function trechosDaRocha(map: MapaComCaverna): readonly Wall[] {

@@ -12,6 +12,7 @@ import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
 import { prefersReducedMotion } from './constantes'
 import { criarPorCimaDoTunel, type PorCimaDoTunel } from './porCimaDoTunel'
 import { criarPrediosNaCena, type PrediosNaCena } from './prediosNaCena'
+import { montarCavernaNaCena, type CavernaNaCena } from './cavernaNaCena'
 import { montarCidadeNaCena, type CidadeNaCena } from './cidadeNaCena'
 import { montarTrensNaCena, type TrensNaCena } from './trensNaCena'
 import { montarTrilhosNaCena, type TrilhosNaCena } from './trilhosNaCena'
@@ -30,6 +31,8 @@ export interface PartesDoVisualNovo {
   readonly trilhos: TrilhosNaCena
   /** CIDADE (P30): as casas e os fundos que ela conhece. */
   readonly cidade: CidadeNaCena
+  /** CAVERNA (29/12/2026): as células que ela conhece, e a face da pedra que a névoa descobre. */
+  readonly caverna: CavernaNaCena
   /** TREM: os vagões que ela vê, e quem vai neles. */
   readonly trens: TrensNaCena
   /** O TÚNEL do trem: o que fica por cima da névoa e a pedra não tapa sozinha. */
@@ -56,6 +59,10 @@ export type FaixaDoVisualNovo =
   | 'bordasContainer'
   | 'trilhosMask'
   | 'trilhosContainer'
+  | 'cavernaChaoMask'
+  | 'cavernaChao'
+  | 'cavernaRochaMask'
+  | 'cavernaRocha'
   | 'cidadeQuintalMask'
   | 'cidadeQuintal'
   | 'cidadeTelhados'
@@ -81,6 +88,7 @@ export function montarVisualNovoNaCena(
   const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
   const { trilhosMask, trilhosContainer, trilhos } = montarTrilhosNaCena(el, mascaras.conhecido)
   const { cidade, ...faixasDaCidade } = montarCidadeNaCena(el, { conhecido: mascaras.conhecido, terreno }, () => desenho.pedir())
+  const { caverna, ...faixasDaCaverna } = montarCavernaNaCena(el, mascaras.conhecido, () => desenho.pedir())
   const { trens, ...faixasDosTrens } = montarTrensNaCena(el, mascaras.visao, { relogio: desenho.relogio, buscar })
   const areasPresasDoMapa = criarFaixaDasAreas()
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
@@ -98,12 +106,13 @@ export function montarVisualNovoNaCena(
       trilhosMask,
       trilhosContainer,
       ...faixasDaCidade,
+      ...faixasDaCaverna,
       ...faixasDosTrens,
       areasPresasDoMapa,
       tetosDeDentro: tetosDeDentro.camada,
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, caverna, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }
