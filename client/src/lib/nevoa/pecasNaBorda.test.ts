@@ -11,6 +11,7 @@ import { desenhosNaBorda } from './pecasNaBorda'
 const BORDA: BordaDoMapa = { largura: 1000, altura: 800 }
 const FOLGA = 0.5
 const estilo = { color: '#886644', width: 4 }
+const redondo = { ...estilo, filled: true, fillAlpha: 0.4 }
 
 /** A curva como a tela a desenha (`pixi/drawDrawings.ts`: os Bézier dos pontos), em passos miúdos. */
 function comoDesenha(pontos: readonly RegionPoint[]): RegionPoint[] {
@@ -75,8 +76,8 @@ describe('o desenho cortado pela borda do mapa', () => {
 
   it('o círculo e a elipse grandes continuam redondos do lado de dentro', () => {
     const redondas: { peca: Drawing; rx: number; ry: number }[] = [
-      { peca: { id: 'lago', kind: 'circle', cx: 1000, cy: 400, radius: 900, ...estilo }, rx: 900, ry: 900 },
-      { peca: { id: 'ilha', kind: 'ellipse', cx: 1000, cy: 400, rx: 700, ry: 350, ...estilo }, rx: 700, ry: 350 },
+      { peca: { id: 'lago', kind: 'circle', cx: 1000, cy: 400, radius: 900, ...redondo }, rx: 900, ry: 900 },
+      { peca: { id: 'ilha', kind: 'ellipse', cx: 1000, cy: 400, rx: 700, ry: 350, ...redondo }, rx: 700, ry: 350 },
     ]
     for (const { peca, rx, ry } of redondas) {
       const inteira = Array.from({ length: 2000 }, (_, i) => ({ x: 1000 + Math.cos((i * Math.PI) / 1000) * rx, y: 400 + Math.sin((i * Math.PI) / 1000) * ry }))
