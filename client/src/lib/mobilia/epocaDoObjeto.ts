@@ -13,7 +13,7 @@
  * pela regra acima; o mestre corrige por número na vitrine.
  */
 import type { Epoca } from '../../types/mapa/epoca'
-import { porMovelDaArteNova } from './doMovelDaArteNova/moveis'
+import { porMovelDaArteNova } from './doMovelDaArteNova/porMovel'
 import { porMovelDasSalas } from './doMovelDeImagem/todos'
 import type { TipoMobilia } from './tipos'
 

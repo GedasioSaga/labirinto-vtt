@@ -103,8 +103,8 @@ export interface FeitioDaPonteDeRochas {
 // ---------- a lava e a brasa ----------
 
 const BRASA_FUNDA: Rgb = rgb('#9c4632')
-const BRASA: Rgb = rgb('#de7a48')
-const BRASA_CLARA: Rgb = rgb('#ecb858')
+const BRASA: Rgb = rgb('#cf7a52')
+const BRASA_CLARA: Rgb = rgb('#dfb473')
 /** A crosta que esfriou: o basalto do chão com brasa, um nada mais quente. */
 const CROSTA: EscadaDaPedra = [rgb('#423836'), rgb('#524642'), rgb('#6a5b54'), rgb('#85756a'), rgb('#a19082')]
 /** A ardósia escura da ponte sobre a lava. */

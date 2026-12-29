@@ -63,15 +63,17 @@ describe('caracterização do motor dos móveis', () => {
     // 4043888396 na 3/4 (a cadeira giratória e o gaveteiro de arquivo, que ganharam versões, são os mesmos na de partida).
     // 29/12/2026, depois: o radar de parede e a bancada de rádio mudaram de propósito (a plaqueta e o visor cresceram, para o nome se ler
     // com o zoom em 100%). Comparados linha a linha com o desenho de antes, os outros 692 estão iguais, de cima e na 3/4.
+    // 29/12/2026: 694 -> 722, com os 14 da mina e os 14 da caverna. Medida à parte, a digital dos 694 de antes continua 4249709026 de cima e
+    // 1607397457 na 3/4 (a pilha de minério, o carrinho, a escora e a bigorna, que ganharam versões, são os mesmos na de partida).
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 4249709026,
-        "tipos": 694,
-        "tresQuartos": 1607397457,
+        "deCima": 2850973391,
+        "tipos": 722,
+        "tresQuartos": 1242510853,
       }
     `)
   }, 600_000)

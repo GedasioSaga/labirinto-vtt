@@ -455,7 +455,7 @@ describe('TOOL_VARIANTS', () => {
     expect(grupo.options.find((o) => o.value === 'fogo')?.description).toBe('Clique no mapa para pôr um fogo.')
   })
 
-  it('o menu do Objeto se divide nas partes da ficha (Mesas e assentos 12, Sala 6, Tapetes, luz e enfeites 7, Quarto 8, Cozinha 12, Banheiro 20, Rua e calçada 20, Veículos e transporte 5, Jardim e quintal 17, Esgoto e canal 9, Feira e barraca 10, Taverna e festa 13, Lazer, jogo e esporte 24, Armazenagem 12, Escritório e delegacia 3, Hospital e necrotério 7, Perícia e laboratório 13, Obra e canteiro 2, Ferraria e mina 18, Fábrica e usina 19, Fazenda 14, Porto e navio 13, Castelo 15, Cerco e defesa 20, Base militar 16, Mar e piratas 14, Tesouro 8, Destroços e sucata 15, Templo e ruína 16, Prisão e cela 19, Masmorra e armadilha 19, Sala de tortura 17, Cemitério 20, Magia e alquimia 12; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
+  it('o menu do Objeto se divide nas partes da ficha (Mesas e assentos 12, Sala 6, Tapetes, luz e enfeites 7, Quarto 8, Cozinha 12, Banheiro 20, Rua e calçada 20, Veículos e transporte 5, Jardim e quintal 17, Esgoto e canal 9, Feira e barraca 10, Taverna e festa 13, Lazer, jogo e esporte 24, Armazenagem 12, Escritório e delegacia 3, Hospital e necrotério 7, Perícia e laboratório 13, Obra e canteiro 2, Ferraria e oficina 14, Mina 4, Fábrica e usina 19, Fazenda 14, Porto e navio 13, Castelo 15, Cerco e defesa 20, Base militar 16, Mar e piratas 14, Tesouro 8, Destroços e sucata 15, Templo e ruína 16, Prisão e cela 19, Masmorra e armadilha 19, Sala de tortura 17, Cemitério 20, Magia e alquimia 12; grupo vazio não aparece) e todo tipo do catálogo cai em exatamente uma', () => {
     const entry = TOOL_VARIANTS.mobilia
     if (!entry || !entry.available) throw new Error('mobilia deveria estar disponível')
     const catalogo = entry.groups[0].options.map((o) => o.value)
@@ -475,7 +475,7 @@ describe('TOOL_VARIANTS', () => {
       ['Rua e calçada', 30],
       // O transporte (28/12/2026) soma 9.
       ['Veículos e transporte', 14],
-      ['Jardim e quintal', 21],
+      ['Jardim e quintal', 22],
       ['Esgoto e canal', 9],
       // 26 da loja do estúdio e 8 novas, menos as 5 que foram para a Lanchonete, grupo novo de 28/12/2026.
       ['Loja e mercado', 29],
@@ -499,7 +499,10 @@ describe('TOOL_VARIANTS', () => {
       // Grupo novo de 28/12/2026: aqui, só as peças dele (as de outros grupos aparecem lá por `TAMBEM_NO_GRUPO`).
       ['Aparelhos e eletrônicos', 10],
       ['Obra e canteiro', 12],
-      ['Ferraria e mina', 30],
+      ['Ferraria e oficina', 26],
+      // A mina e a gruta (29/12/2026): 4 peças saíram da ferraria para a mina; as outras são da arte nova.
+      ['Mina', 18],
+      ['Caverna e gruta', 13],
       ['Fábrica e usina', 25],
       ['Fazenda', 17],
       ['Porto e navio', 19],
@@ -597,11 +600,12 @@ describe('TOOL_VARIANTS', () => {
       'Obra e canteiro': [
       'vigaTrelicada', 'guindasteDeTorre',
       ],
-      'Ferraria e mina': [
+      'Ferraria e oficina': [
       'fornalha', 'bigorna', 'balde', 'bancadaDeFerramentas', 'pedraDeAmolar', 'suporteDeArmas', 'fole', 'manequimComArmadura',
-      'pilhaDeLingotes', 'serra', 'carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio', 'engrenagem', 'automato',
-      'mostradorDeRelogio', 'rodaDeEmpurrar',
+      'pilhaDeLingotes', 'serra', 'engrenagem', 'automato', 'mostradorDeRelogio', 'rodaDeEmpurrar',
       ],
+      'Mina': ['carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio'],
+      'Caverna e gruta': [],
       'Fábrica e usina': [
       'caldeiraAVapor', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
       'guardaCorpoDeAco', 'respiroBlindado', 'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
