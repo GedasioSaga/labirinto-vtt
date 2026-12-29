@@ -3,6 +3,8 @@ import { pintarMovel, type DesenhoDoMovel } from '../../texturas/meioTermo/movei
 import { G } from '../../texturas/meioTermo/moveis/contexto'
 import { VOLTA_DO_HOLOFOTE } from '../../texturas/meioTermo/moveis/vapor/comando'
 import type { TipoMobilia } from '../../types/map'
+import { MATERIAIS_DA_PAREDE } from '../../texturas/paredes/catalogo'
+import { urlDaAmostra, urlDoMaterial } from '../../texturas/paredes/materiais'
 import { LUZ_DOS_OBJETOS } from '../luzDoFogo'
 import { ROTULO_MOBILIA } from '../mobilia'
 import { partesDaEscolha } from './doGrupoDoObjeto/grupoPorTipo'
@@ -60,6 +62,10 @@ describe('o céu steampunk, 1º lote (29/12/2026)', () => {
     const partes = new Map(partesDaEscolha(TIPOS_DO_OBJETO).map((parte) => [parte.titulo, parte.tipos.length]))
     expect([partes.get('Máquinas a vapor'), partes.get('Canos e engrenagens')]).toEqual([30, 10])
     for (const titulo of ['Máquinas a vapor', 'Canos e engrenagens']) expect(partes.get(titulo) ?? Infinity).toBeLessThanOrEqual(TETO_DO_GRUPO)
+    // As paredes, com imagem e amostra, no fim da lista: a posição do material entra na semente das juntas.
+    const paredes = MATERIAIS_DA_PAREDE.slice(-3).map(({ id }) => id)
+    expect(paredes).toEqual(['ferro-com-friso', 'ferro-com-canos', 'vitral-de-engrenagem'])
+    for (const id of paredes) expect([urlDoMaterial(id), urlDaAmostra(id)].every((url) => typeof url === 'string' && url.length > 0), id).toBe(true)
     // A cabeça desenhada e o facho de luz do holofote dão a volta no mesmo tempo.
     expect(LUZ_DOS_OBJETOS.holofoteGiratorio?.facho?.voltaEmSegundos).toBe(VOLTA_DO_HOLOFOTE)
   })
