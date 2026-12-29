@@ -28,6 +28,8 @@ O que saiu delas:
 | --- | --- | --- |
 | [Saint-Malo vista do sul](https://commons.wikimedia.org/wiki/File:Aerial_image_of_Saint-Malo_(view_from_the_south).jpg) | Carsten Steger | CC BY-SA 4.0 |
 | [Krämerbrücke, em Erfurt, da torre da igreja](https://commons.wikimedia.org/wiki/File:2018-03_EF_Kr%C3%A4merbr%C3%BCcke_von_%C3%84K.jpg) | Jannis Raabe | CC BY 4.0 |
+| [Burano, do avião](https://commons.wikimedia.org/wiki/File:Burano_from_air.jpg) | Abxbay | CC BY-SA 4.0 |
+| [Birgu, do alto](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Birgu,_in_2026_(first_angle).jpg) | Christian Camenzuli | CC BY-SA 4.0 |
 
 O que saiu delas:
 
@@ -38,5 +40,8 @@ O que saiu delas:
 - **Um braço fecha o porto:** do lado de dentro dele a água é calma, e é ali que os barcos param.
 - **Ponte com casas:** duas fileiras de telhado e uma rua estreita no meio. De vez em quando falta uma casa, e dali se vê
   a água.
+
+Burano e Birgu foram vistas com o desenho já pronto, para conferir. Batem com ele: a vila enche a ilha até a beira, e a
+muralha acompanha a costa com um caminho entre ela e o mar.
 
 Os telhados, os pisos, os objetos e as plantas das casas são os do próprio programa.
