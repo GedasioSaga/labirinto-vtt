@@ -23,7 +23,7 @@ import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
 import { terrenoAltoDoJogador } from '../../lib/terrenoAlto'
-import { comBalcaoParaJogador } from '../../regras/populacao/loja/balcao'
+import { comBalcaoParaJogador, horaDaLoja, temBalcao } from '../../regras/populacao/loja/balcao'
 import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
@@ -347,7 +347,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
     // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora"; o lembrado, só o horário.
     const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, periodoDaCena(map, sessionPeriod()), new Set(cut.visiblePinIds), scene.lojasFechadas) } }
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, horaDaLoja(sessionPeriod()), new Set(cut.visiblePinIds), scene.lojasFechadas) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.
@@ -549,7 +549,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   /** As entradas da tela que não mudam o mapa (`SentView.session`), em JSON. */
   const sessionKeyFor = (playerId: string, world: HostWorld, scene: HostScene | null): string => {
     const map = scene === null ? null : scene.map
-    // DIA/TARDE/NOITE: entra o período DA CENA dele, não o da sessão — a troca não mexe em quem está numa cena interior ou fixa.
+    // DIA/TARDE/NOITE: entra o período DA CENA dele, não o da sessão — a troca não mexe em quem está numa cena interior ou fixa sem loja.
     const periodoAqui = sessionPeriod()
     // MODO BATALHA: o `rev` do caminho andado entra — "Zerar caminhos" refaz o recorte de quem está na cena.
     const batalhaAqui = scene !== null && emBatalha(scene)
@@ -560,6 +560,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       batalhaAqui,
       caminhosRev,
       map === null || periodoAqui === null ? null : periodoDaCena(map, periodoAqui),
+      // A LOJA DA CENA: abre e fecha pela hora da sessão, também na cena interior ou presa num período.
+      map === null || !temBalcao(map) ? null : horaDaLoja(periodoAqui),
       // O SOL DO CALENDÁRIO: a hora andou o bastante para o céu DESTA cena mudar, e a tela sai de novo.
       map === null ? null : ceuDaCena(map, horaDoSol()),
       factorFor(playerId),

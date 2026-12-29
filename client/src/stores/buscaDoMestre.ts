@@ -78,7 +78,7 @@ export interface PonteDeMandar {
   players(): PlayerInfo[]
   sendPlayer(playerId: string, toSceneId: string, pinId: string | null, gatherAt?: Point): boolean
   /** A cena aberta como o jogador a tem na tela: a casa dele é procurada nela. Ausente = a cena inteira. */
-  chaoDaDona?(tokenId: string, to: MapData, onde: Point & { piso?: number }): ChaoDaReuniao | null
+  chaoDaDona?(tokenId: string, to: MapData, onde: Point & { piso?: number }, soAsDaTela?: boolean): ChaoDaReuniao | null
 }
 
 export interface AlvoDeMandar extends AlvoDaBusca {
@@ -127,7 +127,7 @@ export function mandarFichaPara(playerId: string, alvo: AlvoDeMandar, ponte: Pon
   const ponto = pontoDeChegada(map, alvo.objectKey)
   if (ponto === null) return { ok: false, mensagem: `${alvo.name} não está mais no mapa.` }
   const world = hostWorldOf(useAdventureStore.getState(), map)
-  const plan = planGather(partyMembers([player], world), world, ponto, (token, viaja) => ponte.chaoDaDona?.(token.id, map, ondeSeReune(ponto, token, viaja)))
+  const plan = planGather(partyMembers([player], world), world, ponto, (token, viaja) => ponte.chaoDaDona?.(token.id, map, ondeSeReune(ponto, token, viaja), true))
   if (plan.moves.length === 0) return { ok: false, mensagem: `Sem casa livre perto de ${alvo.name} para ${player.name}. A ficha ficou onde estava.` }
   const falhou = applyGatherPlan(plan, {
     sceneId: world.open.sceneId,

@@ -139,8 +139,9 @@ export interface BatalhaState {
   /**
    * Conserto das fichas F1 (bug 1): por que o `agir` deste pedido seria
    * recusado agora (o texto curto da regra, `podeAgir`), ou `null`. Só lê.
+   * `invocado`: o do `agirComInvocado`, com o token do invocado na vez do bando.
    */
-  motivoDoAgir: (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, tela?: TelaDoPedido) => string | null
+  motivoDoAgir: (sceneKey: string, autor: AutorDaAcao, vez: VezEsperada | null, pedido: PedidoDeAcao, tela?: TelaDoPedido, invocado?: string) => string | null
   /**
    * W1c (d) (linha 20d da fila do laboratório): por que o `reagir` deste pedido seria recusado agora, ou `null`. Só lê.
    * Na reação com técnica, o motivo de cada recusa de regra do host (`portaDaReacaoComTecnica`, a mesma que o `reagir`
@@ -342,9 +343,10 @@ export interface BatalhaState {
    * ou Habilidade, com a ficha temporária dele; o dano vem no pedido, como
    * sempre). Cada invocado tem a Simples e o movimento dele
    * (`acoesDoInvocado`). Mesmo caminho do `agir`: linha, efeitos, alvo
-   * invocado sem reação, HP 0 tira o invocado do mapa.
+   * invocado sem reação, HP 0 tira o invocado do mapa. `tela`: a do jogador
+   * que o comanda, como no `agir`.
    */
-  agirComInvocado: (sceneKey: string, vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao, autor?: AutorDaAcao) => boolean
+  agirComInvocado: (sceneKey: string, vez: VezEsperada, tokenId: string, pedido: PedidoDeAcao, autor?: AutorDaAcao, tela?: TelaDoPedido) => boolean
   /**
    * COMPANION (PLANO-COMPANION.md): o dono `donoPersonagemId` (pelo jogador,
    * ou o mestre no "Escolher por ela") diz quem vai, até o limite de cada

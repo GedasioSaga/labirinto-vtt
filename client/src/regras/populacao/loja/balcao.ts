@@ -1,6 +1,7 @@
 import { cleanItemName, quantidadeDe } from '../../../lib/items'
 import type { AcervoDaMochila } from '../../../lib/mochila/armaNaMochila'
 import { vendaDaVaga } from '../../../lib/mochila/banca'
+import { lerPeriodo, PERIODO_PADRAO, type PeriodoLido } from '../../../lib/periodo'
 import { MOEDAS_MAX, moedasDe } from '../../../lib/troca'
 import type { CarriedItem, LojaItem, MapData, Periodo, Pin, Token } from '../../../types/map'
 import type { LojaAberta } from '../../../types/mapa/moradia'
@@ -23,6 +24,15 @@ export function lojaDoPino(map: MapData, pinId: string): LojaComDono | null {
   return moradiaDaCena(map).lojas.find((l) => l.loja.banca === pinId) ?? null
 }
 
+/**
+ * A hora que abre e fecha a loja: a da sessão, em toda cena. A luz da cena interior ou presa num período (`periodoDaCena`) não conta: quem
+ * atende vive pela hora da sessão, e a loja fecha quando ele vai dormir.
+ */
+export const horaDaLoja = (sessao: PeriodoLido | null | undefined): Periodo => lerPeriodo(sessao) ?? PERIODO_PADRAO
+
+/** A cena tem loja que vende no balcão: a hora da loja muda a tela de quem está nela. */
+export const temBalcao = (map: Pick<MapData, 'moradia'>): boolean => LOJA_COMPLETA && map.moradia?.lojas?.some((l) => l.banca !== undefined) === true
+
 /** Tem quem atenda e é hora dela. */
 export const abertaAgora = (loja: LojaComDono, periodo: Periodo): boolean => loja.falta === null && loja.abre.includes(periodo)
 
@@ -37,7 +47,7 @@ export interface BalcaoNoPino {
  * de recolher (`fechadas`) também, então ele só fecha a que ela vê. A compra é sempre decidida pela regra inteira (`abertaAgora`).
  */
 export function comBalcaoParaJogador(pins: readonly Pin[], map: MapData, periodo: Periodo, aVista: ReadonlySet<string>, fechadas = false): Pin[] {
-  if (!LOJA_COMPLETA || map.moradia?.lojas?.some((l) => l.banca !== undefined) !== true) return [...pins]
+  if (!temBalcao(map)) return [...pins]
   return pins.map((pin) => {
     const loja = lojaDoPino(map, pin.id)
     return loja === null ? pin : { ...pin, balcao: { aberta: aVista.has(pin.id) ? !fechadas && abertaAgora(loja, periodo) : loja.abre.includes(periodo) } }

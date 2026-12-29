@@ -14,6 +14,7 @@ import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { largadoAqui } from './largadoNaZona'
 import { reguaDaZona } from './moraNaZona'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples } from './amostras'
@@ -62,7 +63,7 @@ function ficam<T>(lista: T[], fica: (item: T) => boolean): T[] {
 function comQuemVaiJunto(map: MapData, deJogador: ReadonlySet<string>): ReadonlySet<string> {
   const ficam = new Set(deJogador)
   for (const t of map.tokens) {
-    if (t.largadaNaZona !== undefined && t.largadaNaZona.x === t.x && t.largadaNaZona.y === t.y) ficam.add(t.id)
+    if (largadoAqui(t)) ficam.add(t.id)
     if (t.veiculo === undefined) continue
     const aBordo = passengerIdsOf(map, t.id)
     if (aBordo.some((id) => deJogador.has(id))) for (const id of [t.id, ...aBordo]) ficam.add(id)
@@ -78,7 +79,7 @@ function comQuemVaiJunto(map: MapData, deJogador: ReadonlySet<string>): Readonly
  *
  * A ficha de jogador (`fichasQueFicam`: as deste recorte, as dos colegas e as marcadas) continua à vista dentro da zona,
  * com a luz e o pino que andam com ela (decisão do dono, 0.6.39): o colega que some ao pisar marca o lugar. Quem vai com
- * ela também fica (`comQuemVaiJunto`). A ficha do mestre some.
+ * ela também fica (`comQuemVaiJunto`), e o item que ela largou ali (`largadoNaZona.ts`). A ficha do mestre some.
  *
  * PINCEL DE REVELAR: a célula pintada não é escondida (`inConcealZone`), então o que cabe nela fica. A forma com um
  * pedaço pintado e outro escondido é julgada como antes do pincel, pelo anel inteiro: sai, e o chão dela volta só nas
@@ -167,7 +168,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ficha !== undefined && fichasDoMapa.has(ficha) ? !fichasTiradas.has(ficha) : foraDaZona(lugar)
   const luzFica = (l: Light): boolean => presoFica(l.attachedTokenId, l)
   const pinoFica = (p: MapData['pins'][number]): boolean => presoFica(p.presoA, p)
-  const objetoFica = (p: MapData['props'][number]): boolean => !algumEscondido(propSamplePoints(p))
+  const objetoFica = (p: MapData['props'][number]): boolean => largadoAqui(p) || !algumEscondido(propSamplePoints(p))
   const escadaFica = (s: MapData['stairs'][number]): boolean => {
     const meio = stairMidpoint(s)
     return !(meio !== null && escondido(meio)) && !algumEscondido(stairSamples(s))
