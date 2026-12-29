@@ -10,7 +10,7 @@ export type QuemVeNoQuadro = 'todos' | string[]
 /** O que toda coisa presa tem. O `id` é sorteado: o número de coisas não se lê nele. */
 interface NaCortica {
   id: string
-  /** O meio do papel, de 0 a 1000, da esquerda para a direita e de cima para baixo. */
+  /** O alfinete, de onde o papel pende: de 0 a 1000, da esquerda para a direita e de cima para baixo. */
   x: number
   y: number
   vistoPor?: QuemVeNoQuadro

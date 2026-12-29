@@ -10,7 +10,7 @@ import type { BilheteDoQuadro, ItemDoQuadro, QuadroDaPeca, QuemVeNoQuadro } from
 
 export const TIPO_DO_QUADRO = 'quadroDeInvestigacao'
 /** Com o pano por cima não há o que ler: a peça não se olha, e quem estava olhando fecha. */
-const VERSAO_COBERTA = 'coberto'
+export const VERSAO_COBERTA = 'coberto'
 /** Bilhetes presos por uma jogadora num quadro. */
 export const BILHETES_POR_JOGADORA_MAX = 6
 
@@ -25,8 +25,11 @@ export function quadroLigado(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'qua
 /** O bilhete que uma jogadora prendeu; o do mestre não tem `de`. */
 export const ehBilheteDela = (coisa: ItemDoQuadro): coisa is BilheteDoQuadro & { de: string } => coisa.tipo === 'bilhete' && coisa.de !== undefined
 
-/** O nome como o quadro o compara: sem maiúscula, acento nem espaço de sobra, o mesmo de quem volta à mesa. */
+/** O nome como o quadro o compara: sem maiúscula nem espaço, o mesmo de quem volta à mesa. "José" e "Jose" são duas pessoas. */
 export const chaveDoNome = (nome: string): string => nameSkeleton(nome)
+
+/** Quem olha sem ser ninguém em especial (o "Ver como: todos" do mestre). Nenhum nome vira isto. */
+export const CHAVE_DE_TODOS = ' '
 
 /** Esta pessoa já vê a coisa? `chave` é o nome por `chaveDoNome`. */
 export function jaVe(vistoPor: QuemVeNoQuadro | undefined, chave: string): boolean {
@@ -43,9 +46,17 @@ export function giroDoPapel(id: string): number {
   return Math.round(((conta / 9973) * 2 - 1) * MAIOR_GIRO * 10) / 10
 }
 
-/** Os lugares em que um papel novo pode cair, do meio para fora: longe da borda, para ele caber inteiro. */
-const COLUNAS = [500, 320, 680, 160, 840]
-const LINHAS = [500, 260, 740]
+/** Até onde o alfinete chega para o papel, que pende dele, caber inteiro na cortiça. */
+const BORDA = { esquerda: 85, direita: 915, cima: 40, baixo: 700 }
+
+/** O lugar do alfinete na tela, a mesma conta para o papel e para o barbante. O arquivo pode trazer um rente à borda. */
+export function alfineteNaCortica({ x, y }: Pick<ItemDoQuadro, 'x' | 'y'>): { x: number; y: number } {
+  return { x: Math.min(BORDA.direita, Math.max(BORDA.esquerda, x)), y: Math.min(BORDA.baixo, Math.max(BORDA.cima, y)) }
+}
+
+/** Os lugares em que um papel novo pode cair, do meio para fora. */
+const COLUNAS = [500, 320, 680, 140, 860]
+const LINHAS = [370, 60, 680]
 /** Mais longe que isto já não se encosta em nada: o primeiro lugar assim serve. */
 const LONGE = 320
 

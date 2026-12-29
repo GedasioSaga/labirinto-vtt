@@ -50,6 +50,10 @@ import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './
 import { CassinoDoObjetoFicha, pecaDoCassino, useResumoDoCassino } from './CassinoDoObjetoFicha'
 import { aceitaPintura, corProntaDe, paletaDoObjeto, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
 import { alturaDoObjeto } from '../../regras/sombra/alturas'
+import { ehExtintor } from '../../regras/extintor'
+import { ehQuadro } from '../../regras/quadro/estado'
+import { ExtintorNaFicha, resumoDoExtintor } from '../extintor/ExtintorNaFicha'
+import { QuadroNaFicha, resumoDoQuadroNaFicha } from '../quadroDeInvestigacao/QuadroNaFicha'
 import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import { VideoDoObjetoFicha } from './VideoDoObjetoFicha'
 import './fichaDoItem.css'
@@ -217,6 +221,18 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
           <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={conteudoDoObjeto === null ? 'Não guarda itens' : resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
             {ehMovelQueGuarda(prop.mobilia) && <GuardaItens prop={prop} />}
             {conteudoDoObjeto !== null && <ConteudoDoObjetoFicha prop={prop} />}
+          </FichaDoObjetoLembrada>
+        )}
+        {/* QUADRO DE INVESTIGAÇÃO (29/12/2026): as fotos, os bilhetes e os cartões que o mestre prende e revela aos poucos. */}
+        {!ehItem && ehQuadro(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="quadro" titulo="Quadro" icone="busca" padrao resumo={resumoDoQuadroNaFicha(prop)}>
+            <QuadroNaFicha key={prop.id} prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* O EXTINTOR QUE APAGA (29/12/2026): cargas, alcance e o "Usar agora" do mestre. */}
+        {!ehItem && ehExtintor(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="extintor" titulo="Extintor" icone="degelo" padrao resumo={resumoDoExtintor(prop)}>
+            <ExtintorNaFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* MESA DE ALQUIMIA (23/12/2026, docs/design/alquimia/ENCAIXE.md): liga e desliga o preparo de poções nesta mesa. */}

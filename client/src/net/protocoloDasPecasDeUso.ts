@@ -8,6 +8,7 @@ import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 import { ehRefDeMidia } from '../lib/midia'
 import { MARCA_TEXTO_MAX } from '../lib/marcas'
 import { COISAS_NO_QUADRO_MAX, FIOS_NO_QUADRO_MAX, ID_DO_QUADRO_MAX, LADO_DA_CORTICA, TEXTO_DO_BILHETE_MAX } from '../regras/quadro/leitura'
+import { RECUSAS_DO_QUADRO, RESPOSTAS_DO_EXTINTOR, type RecusaNoQuadro, type RespostaDoExtintor } from '../regras/quadro/textos'
 import type { CoisaNaVista, FioNaVista, VistaDoQuadro } from '../regras/quadro/vista'
 
 const ID_MAX = 200
@@ -21,12 +22,6 @@ export type PecaDeUsoPlayerMessage =
   | { type: 'quadro.prender'; propId: string; texto: string }
   | { type: 'quadro.tirar'; propId: string; itemId: string }
   | { type: 'extintor.usar'; propId: string }
-
-const RECUSAS_DO_QUADRO = ['indisponivel', 'longe', 'pausa', 'parado', 'cedo', 'seusBilhetes', 'cheio'] as const
-export type RecusaNoQuadro = (typeof RECUSAS_DO_QUADRO)[number]
-
-const RESPOSTAS_DO_EXTINTOR = ['apagou', 'semFogo', 'indisponivel', 'longe', 'pausa', 'parado'] as const
-export type RespostaDoExtintor = (typeof RESPOSTAS_DO_EXTINTOR)[number]
 
 export type PecaDeUsoHostMessage =
   /** `podePrender`: o mestre deixa as jogadoras prenderem bilhete neste quadro. */

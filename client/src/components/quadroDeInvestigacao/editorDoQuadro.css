@@ -1,0 +1,172 @@
+/* A JANELA DO QUADRO DO MESTRE: a cortiça do maior tamanho que a tela deixa, e a coluna da coisa escolhida ao lado. */
+.gr-dlg.qi-janela {
+  width: min(1640px, 100%);
+  max-height: calc(100dvh - 24px);
+}
+
+.qi-janela .gr-dlg__topo {
+  padding: 10px 12px 8px 18px;
+}
+
+.qi-janela .gr-dlg__corpo {
+  padding: 12px 16px 16px;
+}
+
+.qi-editor {
+  /* O que a janela gasta em altura fora da cortiça: o topo, a barra e as folgas. */
+  --qi-resto: 172px;
+  display: grid;
+  grid-template-columns: minmax(0, calc((100dvh - var(--qi-resto)) * 16 / 9)) 280px;
+  align-items: start;
+  justify-content: center;
+  gap: 10px 16px;
+}
+
+.qi-editor__barra {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qi-editor__prender {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.qi-editor__barra .gr-campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 280px;
+  margin: 0;
+}
+
+.qi-editor__barra .gr-campo__rot {
+  flex: none;
+  margin: 0;
+}
+
+.qi-editor__coluna {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  max-height: calc(100dvh - var(--qi-resto) + 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.qi-detalhe {
+  display: grid;
+  gap: 14px;
+}
+
+.qi-detalhe h3 {
+  margin: 0;
+  font: 400 18px/1.25 var(--lb-font-display);
+  overflow-wrap: anywhere;
+}
+
+.qi-detalhe .gr-campo {
+  margin: 0;
+}
+
+.qi-detalhe textarea {
+  min-height: 108px;
+}
+
+.qi-detalhe .gr-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.qi-falta {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.qi-barbantes,
+.qi-barbantes ul {
+  display: grid;
+  gap: 10px;
+}
+
+.qi-barbantes ul,
+.qi-achados {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qi-barbantes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.qi-barbantes .gr-campo__rot {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qi-achados {
+  display: grid;
+  gap: 2px;
+}
+
+.qi-achados button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--lb-color-parchment);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.qi-achados button:disabled {
+  color: var(--lb-color-parchment-faint);
+  cursor: default;
+}
+
+.qi-achados button:focus-visible {
+  outline: 2px solid var(--lb-color-brass);
+  outline-offset: -2px;
+}
+
+.qi-achados span {
+  overflow-wrap: anywhere;
+}
+
+.qi-achados small {
+  flex: none;
+  color: var(--lb-color-parchment-faint);
+  font-size: var(--lb-font-size-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qi-achados button:hover:not(:disabled) {
+    background: var(--lb-gr-hover);
+  }
+}
+
+.qi-erro {
+  color: var(--lb-color-ember-bright, #f0a08c);
+}

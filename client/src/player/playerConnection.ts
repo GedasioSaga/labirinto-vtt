@@ -43,6 +43,7 @@ import { criarDespachoDoSomPelaPorta } from './conexao/despachoDoSomPelaPorta'
 import { criarCanhaoNaConexao } from './conexao/canhaoNaConexao'
 import { criarColheitaNaConexao } from './conexao/colheitaNaConexao'
 import { criarPassagemNaConexao } from './conexao/passagemNaConexao'
+import { criarPecasDeUsoNaConexao } from './conexao/pecasDeUsoNaConexao'
 import { criarVolanteNaConexao } from './conexao/volanteNaConexao'
 import { criarDespachoDaVista } from './conexao/despachoDaVista'
 import { criarDespachoDaMesaAoVivo } from './conexao/despachoDaMesaAoVivo'
@@ -488,6 +489,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
   const { despacharCanhao, pedidosDoCanhao } = criarCanhaoNaConexao(ctx)
   const { despacharColheita, pedidosDaColheita } = criarColheitaNaConexao(ctx)
   const { despacharPassagem, pedidosDaPassagem } = criarPassagemNaConexao(ctx)
+  const { despacharPecaDeUso, pedidosDasPecasDeUso } = criarPecasDeUsoNaConexao(ctx)
   const { despacharVolante, pedidosDoVolante } = criarVolanteNaConexao(ctx)
   const { despacharVista } = criarDespachoDaVista(ctx)
   const { despacharMesaAoVivo } = criarDespachoDaMesaAoVivo(ctx)
@@ -558,6 +560,13 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
         return
       case 'ficha.semMarca':
         despacharAvistamento(data)
+        return
+      case 'quadro.vista':
+      case 'quadro.recusado':
+      case 'quadro.novidade':
+      case 'extintor.resposta':
+      case 'detector.apitou':
+        despacharPecaDeUso(data)
         return
       case 'passagem.recusado':
         despacharPassagem(data)
@@ -867,6 +876,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
     ...pedidosDoCanhao,
     ...pedidosDaColheita,
     ...pedidosDaPassagem,
+    ...pedidosDasPecasDeUso,
     ...pedidosDoVolante,
     ...pedidosDoTrem,
     reconnect: restart,
