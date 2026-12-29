@@ -11,7 +11,7 @@ function textura(id: string, forma?: { grupo: string; nome: string }): TexturaDo
 }
 
 describe('agruparPorForma', () => {
-  it('a biblioteca embutida: as Lajotas viram cartão de três formas, o Campo de quatro, o Chão de metal de quatro, a Base militar de cinco, os Pisos de madeira de sete, os de cerâmica de sete, os de pedra de dez, o resto fica de uma', () => {
+  it('a biblioteca embutida: as Lajotas viram cartão de três formas, o Campo de quatro, o Chão de metal de quatro, a Base militar de cinco, os Pisos de madeira de sete, os de cerâmica de sete, os de pedra de doze, o resto fica de uma', () => {
     const grupos = agruparPorForma(listarTexturas())
     const lajotas = grupos.find((g) => g.grupo === 'lajotas')
     expect(lajotas?.nome).toBe('Lajotas de pedra')
@@ -29,7 +29,8 @@ describe('agruparPorForma', () => {
     const pedra = grupos.find((g) => g.grupo === 'pisos-de-pedra')
     expect(pedra?.nome).toBe('Pisos de pedra')
     // As Pedras com lama (15/11/2026) entraram no fim do cartão; o Mármore negro e a Moldura entalhada (lote das referências) depois delas.
-    expect(pedra?.formas.map((t) => t.forma?.nome)).toEqual(['Paralelepípedo', 'Mármore', 'Pedra com musgo', 'Laje de templo', 'Rocha de caverna', 'Basalto em colunas', 'Pedras com lama', 'Mármore negro', 'Moldura entalhada', 'Ladrilho azulado'])
+    // E as duas do Mármore com faixa (29/12/2026), deitada e em pé.
+    expect(pedra?.formas.map((t) => t.forma?.nome)).toEqual(['Paralelepípedo', 'Mármore', 'Pedra com musgo', 'Laje de templo', 'Rocha de caverna', 'Basalto em colunas', 'Pedras com lama', 'Mármore negro', 'Moldura entalhada', 'Mármore com faixa', 'Mármore com faixa (em pé)', 'Ladrilho azulado'])
     const militar = grupos.find((g) => g.grupo === 'base-militar')
     expect(militar?.nome).toBe('Base militar')
     expect(militar?.formas.map((t) => t.forma?.nome)).toEqual(['Concreto', 'Asfalto com faixa', 'Lona camuflada', 'Piso de borracha', 'Chapa de pouso'])
