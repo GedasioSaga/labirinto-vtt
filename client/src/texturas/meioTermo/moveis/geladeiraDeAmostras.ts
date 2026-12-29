@@ -34,7 +34,7 @@ export function porFloco(o: Obra, x: number, y: number, z: number, r: number, n:
   for (let i = 0; i < 3; i += 1) {
     const f = o.em(x, y, (i * Math.PI) / 3 + Math.PI / 6)
     const pontas = [-1, 1].flatMap((lado) => [capsula(lado * r * 0.62, 0, lado * r * 0.94, r * 0.3, r * 0.08), capsula(lado * r * 0.62, 0, lado * r * 0.94, -r * 0.3, r * 0.08)])
-    f.chapa(uniao(capsula(-r, 0, r, 0, r * 0.1), ...pontas), z, GELO, n + i, { camada, contorno: 0.3 })
+    f.chapa(pontas.reduce(uniao, capsula(-r, 0, r, 0, r * 0.1)), z, GELO, n + i, { camada, contorno: 0.3 })
   }
 }
 

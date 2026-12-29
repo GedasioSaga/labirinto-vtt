@@ -73,8 +73,10 @@ export function formasDaChama(x: number, y: number, r: number): { readonly fora:
   const q = r * 0.5
   return {
     fora: uniao(
-      elipse(x, y + 0.36 * r, 0.7 * r, 0.62 * r),
-      poligono([[x + 0.14 * r, y - 1.1 * r], [x + 0.62 * r, y - 0.1 * r], [x + 0.68 * r, y + 0.42 * r], [x - 0.6 * r, y + 0.3 * r], [x - 0.22 * r, y - 0.34 * r]]),
+      uniao(
+        elipse(x, y + 0.36 * r, 0.7 * r, 0.62 * r),
+        poligono([[x + 0.14 * r, y - 1.1 * r], [x + 0.62 * r, y - 0.1 * r], [x + 0.68 * r, y + 0.42 * r], [x - 0.6 * r, y + 0.3 * r], [x - 0.22 * r, y - 0.34 * r]]),
+      ),
       poligono([[x - 0.62 * r, y - 0.56 * r], [x - 0.2 * r, y + 0.2 * r], [x - 0.7 * r, y + 0.42 * r]]),
     ),
     miolo: uniao(elipse(x, y + r * 0.5, q * 0.72, q * 0.6), poligono([[x + q * 0.1, y - r * 0.24], [x + q * 0.7, y + r * 0.46], [x - q * 0.7, y + r * 0.46]])),
