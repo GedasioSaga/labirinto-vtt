@@ -76,9 +76,9 @@ function linha(rascunho: Graphics, pontos: readonly RegionPoint[], fechada: bool
   rascunho.poly(pontos.map((p) => ({ x: p.x, y: p.y })), fechada)
   if (cheio > 0) rascunho.fill({ color: COR_DA_ESCOLHIDA, alpha: cheio })
   // Dois traços: o claro some na grama, e o escuro, no telhado.
-  rascunho.stroke({ width: (STROKE_WEIGHT.regular + 2) * z, color: CORNER_HANDLE_KEYLINE_COLOR, alpha: 0.55, join: 'round', cap: 'round' })
+  rascunho.stroke({ width: (STROKE_WEIGHT.medium + 2) * z, color: CORNER_HANDLE_KEYLINE_COLOR, alpha: 0.55, join: 'round', cap: 'round' })
   rascunho.poly(pontos.map((p) => ({ x: p.x, y: p.y })), fechada)
-  rascunho.stroke({ width: STROKE_WEIGHT.regular * z, color: COR_DA_ESCOLHIDA, join: 'round', cap: 'round' })
+  rascunho.stroke({ width: STROKE_WEIGHT.medium * z, color: COR_DA_ESCOLHIDA, join: 'round', cap: 'round' })
 }
 
 export interface PassadaNasCasas {
