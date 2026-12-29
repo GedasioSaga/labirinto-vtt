@@ -329,7 +329,8 @@ export interface LinhaDoRegistro {
   publico?: { texto: string; segredoDe: readonly string[] }
   /**
    * O CHOQUE COM A FICHA FORA DA VISTA (29/12/2026): a mesma linha (e o `publico` dela) sem os choques, para quem não tem na tela uma das
-   * `tokenIds`. Vai pronta, com o teto dela: cortar o trecho da linha já no teto mostraria que faltou algo. Ausente = ninguém bateu em ninguém.
+   * `tokenIds` (o invocado que o choque tirou do mapa: para quem não é o dono nem aliado dele). Vai pronta, com o teto dela: cortar o trecho
+   * da linha já no teto mostraria que faltou algo. Ausente = ninguém bateu em ninguém.
    */
   semVista?: { tokenIds: readonly string[]; texto: string; publico?: string }
   /** Quem a linha toca, para o recorte do jogador. Vazio = a linha não fala de ninguém (regras). */

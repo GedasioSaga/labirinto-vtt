@@ -120,12 +120,22 @@ function escondeOAutor({ autor, envolve }: LinhaDoRegistro, ctx: ContextoDoRegis
 }
 
 /**
- * O texto da linha para ele: o inteiro, ou o público se falta a ele uma das fichas de `segredoDe` (na Arena, onde todas são de todos, não
- * falta); os dois sem os choques se a tela dele não tem uma das fichas batidas.
+ * Ele lê o choque com a ficha batida `tokenId`? Lê se a tela dele a tem. O invocado que o próprio choque derrubou sai do mapa antes de a
+ * linha chegar, e não está mais em tela nenhuma: aí decide de quem ele era (dele, de aliado ou, na Arena, de todos).
  */
-function textoParaJogador({ texto, publico, semVista, envolve }: LinhaDoRegistro, ctx: ContextoDoRegistro): string {
+function leOChoqueCom(tokenId: string, { reversao }: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean {
+  if (ctx.tokensNoRecorte.has(tokenId)) return true
+  return partesDe(reversao).some((parte) => parte.tipo === 'invocadoSaiu' && parte.invocado.tokenId === tokenId && ctx.personagensVisiveis.has(parte.invocado.donoPersonagemId))
+}
+
+/**
+ * O texto da linha para ele: o inteiro, ou o público se falta a ele uma das fichas de `segredoDe` (na Arena, onde todas são de todos, não
+ * falta); os dois sem os choques se ele não lê um deles (`leOChoqueCom`).
+ */
+function textoParaJogador(linha: LinhaDoRegistro, ctx: ContextoDoRegistro): string {
+  const { texto, publico, semVista, envolve } = linha
   const leTudo = publico === undefined || publico.segredoDe.every((id) => ctx.personagensVisiveis.has(id))
-  const semChoque = semVista?.tokenIds.some((id) => !ctx.tokensNoRecorte.has(id)) === true ? semVista : undefined
+  const semChoque = semVista?.tokenIds.every((id) => leOChoqueCom(id, linha, ctx)) === false ? semVista : undefined
   const inteiro = semChoque === undefined ? texto : semChoque.texto
   const semAsFichas = semChoque === undefined ? publico?.texto : semChoque.publico
   const dele = leTudo ? inteiro : (semAsFichas ?? inteiro)
