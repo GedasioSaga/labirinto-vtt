@@ -30,6 +30,11 @@ export function numeroDoTexto(texto: string): number {
 export const comprimento = (x: number, y: number): number => Math.sqrt(x * x + y * y)
 export const entre = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v)
 export const mistura = (a: number, b: number, t: number): number => a + (b - a) * t
+/** 0 antes de `a`, 1 depois de `b`, e uma curva macia entre os dois. */
+export const suave = (a: number, b: number, t: number): number => {
+  const v = entre((t - a) / (b - a), 0, 1)
+  return v * v * (3 - 2 * v)
+}
 /** Duas casas decimais bastam (1/100 de casa da grade) e deixam o arquivo do mapa pequeno. */
 export const curto = (v: number): number => Math.round(v * 100) / 100
 

@@ -9,7 +9,7 @@
 import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
 import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
-import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
+import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
 import { cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import { texturaDoCatalogo } from '../catalogo'
@@ -93,10 +93,6 @@ interface Azulejo {
   readonly caixa: Caixa
 }
 
-const suave = (a: number, b: number, t: number): number => {
-  const v = entre((t - a) / (b - a), 0, 1)
-  return v * v * (3 - 2 * v)
-}
 
 // Ruído de valor em tabela, com período de 256: basta para sujar borda e variar tom.
 const TABELA = Float32Array.from({ length: 65536 }, (_, i) => sorte(11, i) - 0.5)
