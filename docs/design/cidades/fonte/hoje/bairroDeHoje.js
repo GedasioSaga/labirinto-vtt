@@ -6,7 +6,7 @@ import {
   Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, retangulosSeTocam, sorte,
 } from '../contas.js'
 import { ESPECIES, PRIMEIRA_ESPECIE, andaresDoLote, cantosDoLote, numeroDaEspecie, usoDoBairro } from './lotes.js'
-import { CLASSES, andarNaLinha, chaoDaClasse, linhaDaVia } from './vias.js'
+import { CLASSES, andarNaLinha, chaoDaClasse, linhaDaVia, niveisDaVia } from './vias.js'
 
 export const ESCOLHAS_DE_HOJE = { altura: 0.5, espaco: 0.15, verde: 0.5, idade: 0.3 }
 const FOLGA_DA_RUA = 0.1
@@ -33,14 +33,14 @@ export function areaDoContorno(p) {
 
 /** Tudo o que segura um lote num nível: vias, água, o que passa por cima, outros lotes e a plataforma. */
 export function montarTerreno(estado, { casas = estado.casas, nivel = 0 } = {}) {
-  const T = { estado, nivel, vias: [], segs: new Blocos(24), lotes: new Blocos(24), lagos: [], lajes: [] }
+  const T = { estado, nivel, vias: [], segs: new Blocos(24), lotes: new Blocos(24), lagos: [], lajes: [], parques: [] }
   const trecho = (via, r, qual) => {
     const l = linhaDaVia(via)
     for (let i = 1; i < l.length; i += 1) T.segs.por(caixaDosPontos([l[i - 1], l[i]], r + 0.2), { a: l[i - 1], b: l[i], r, via: qual ? via : null })
   }
   T.vias = nivel ? estado.elevadas.filter((v) => v.nivel === nivel && v.passeio) : estado.ruas
   for (const v of T.vias) trecho(v, v.largura / 2, true)
-  if (nivel) for (const v of estado.elevadas) if (v.niveis && v.niveis.includes(nivel)) trecho(v, v.largura / 2 + 0.3, false)
+  if (nivel) for (const v of estado.elevadas) if (!v.passeio && niveisDaVia(v).includes(nivel)) trecho(v, v.largura / 2 + 0.3, false)
   if (!nivel) {
     for (const v of estado.elevadas) if (!v.passeio) trecho(v, v.largura / 2 + 0.4, false)
     for (const v of estado.aguas) {
@@ -48,7 +48,10 @@ export function montarTerreno(estado, { casas = estado.casas, nivel = 0 } = {}) 
       else trecho(v, v.largura / 2 + 1.6, false)
     }
     for (const m of estado.muralhas) trecho({ p: m.fechada ? [...m.p, m.p[0]] : m.p, reta: true }, m.largura / 2 + 0.6, false)
-    for (const b of estado.bairros) if (b.nivel) T.lajes.push({ p: b.contorno, caixa: caixaDosPontos(b.contorno, 1) })
+    for (const [vez, b] of estado.bairros.entries()) {
+      if (b.nivel) T.lajes.push({ p: b.contorno, caixa: caixaDosPontos(b.contorno, 1) })
+      else if (usoDoBairro(estado, b).semCasa) T.parques.push({ p: b.contorno, caixa: caixaDosPontos(b.contorno, 1), vez })
+    }
   }
   const niveis = new Map(estado.bairros.map((b) => [b.id, b.nivel || 0]))
   for (const c of casas) if ((niveis.get(c[7]) || 0) === nivel) porLote(T, c)
@@ -70,7 +73,7 @@ const tocaOContorno = (P, { p, caixa }) => {
   return p.some((a, i) => distanciaDoRetangulo(P, a, p[(i + 1) % p.length]) < 0.4)
 }
 
-function cabe(T, contorno, P) {
+function cabe(T, contorno, tomado, P) {
   const { largura, altura } = T.estado
   for (let i = 0; i < 4; i += 1) {
     const [x, y] = P[i]
@@ -81,7 +84,7 @@ function cabe(T, contorno, P) {
   const caixa = caixaDosPontos(P)
   for (const s of T.segs.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r + (s.via ? FOLGA_DA_RUA - 0.02 : 0)) return false
   for (const l of T.lotes.perto(caixa)) if (retangulosSeTocam(P, l.P, ENCOSTADOS)) return false
-  return !T.lagos.some((l) => tocaOContorno(P, l)) && !T.lajes.some((l) => tocaOContorno(P, l))
+  return ![T.lagos, T.lajes, tomado].some((lista) => lista.some((l) => tocaOContorno(P, l)))
 }
 
 /** O trecho de uma via que passa perto da caixa, para não andar a avenida inteira por causa de um bairro. */
@@ -127,10 +130,10 @@ const medidas = (n) => {
 }
 
 /**
- * Enche um bairro. `vias` são as que recebem lote (todas as do nível, se não vier); `caixa` limita até onde; `teto`, quantos
- * lotes cabem ainda; `so` põe um lote só, da espécie pedida. Devolve `{ casas, proximo }` e deixa os lotes novos no terreno.
+ * Enche um bairro. `vias` são as que recebem lote (todas as do nível, se não vier); `caixa` limita até onde; `so`
+ * põe um lote só, da espécie pedida. Devolve `{ casas, proximo }` e deixa os lotes novos no terreno.
  */
-export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, teto = Infinity, especiais = true, so = null }) {
+export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, especiais = true, so = null }) {
   const uso = usoDoBairro(T.estado, bairro)
   const casas = []
   if (uso.semCasa) return { casas, proximo }
@@ -138,6 +141,9 @@ export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, teto =
   const limite = caixa ? [Math.max(caixa[0], daCaixa[0]), Math.max(caixa[1], daCaixa[1]), Math.min(caixa[2], daCaixa[2]), Math.min(caixa[3], daCaixa[3])] : daCaixa
   if (limite[2] <= limite[0] || limite[3] <= limite[1]) return { casas, proximo }
   const { semente, escolhas } = bairro
+  // O parque contornado depois por cima deste bairro é dele: ali não nasce mais construção daqui.
+  const vez = T.estado.bairros.indexOf(bairro)
+  const tomado = T.parques.filter((p) => p.vez > vez && p.caixa[0] < daCaixa[2] && p.caixa[2] > daCaixa[0] && p.caixa[1] < daCaixa[3] && p.caixa[3] > daCaixa[1])
   const filas = vias.map((via) => ({ via, linha: linhaDaVia(via) }))
     .map((f) => ({ ...f, trecho: trechoPerto(f.linha, limite, 5) })).filter((f) => f.trecho)
     .map((f) => ({ ...f, anda: andarNaLinha(f.linha) }))
@@ -173,7 +179,7 @@ export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, teto =
     for (const [i, id] of uso.sempre.entries()) {
       const n = numeroDaEspecie(id)
       const [w, d] = medidas(n)
-      if (casas.length >= teto || area < w * d * VEZES_O_ESPECIAL || T.estado.casas.some((c) => c[7] === bairro.id && c[4] === n)) continue
+      if (area < w * d * VEZES_O_ESPECIAL || T.estado.casas.some((c) => c[7] === bairro.id && c[4] === n)) continue
       procurar(n, w, d, i)
     }
   }
@@ -185,7 +191,7 @@ export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, teto =
         for (let s = 0; s < ate - de; s += 2) {
           const onde = de + ((s + comeco) % (ate - de))
           const lugar = lugarNaFila(f.anda, f.via, lado, onde, w, d)
-          if (!lugar || !cabe(T, bairro.contorno, lugar.P)) continue
+          if (!lugar || !cabe(T, bairro.contorno, tomado, lugar.P)) continue
           guardar(n, lugar)
           return
         }
@@ -196,13 +202,13 @@ export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, teto =
   for (const { via, anda, trecho } of filas) {
     for (const lado of [1, -1]) {
       let s = trecho[0]
-      while (s < trecho[1] && casas.length < teto) {
+      while (s < trecho[1]) {
         const h = sorte(semente, via.id, lado, Math.round(s * 4))
         let andou = 0
         for (const n of [sortear(h), ...resto]) {
           const [w, d] = medidas(n)
           const lugar = lugarNaFila(anda, via, lado, s, w, d)
-          if (!lugar || !cabe(T, bairro.contorno, lugar.P)) continue
+          if (!lugar || !cabe(T, bairro.contorno, tomado, lugar.P)) continue
           guardar(n, lugar)
           andou = w + escolhas.espaco * (escolhas.espaco > 0.05 ? 1 + sorte(semente, via.id, lado, Math.round(s * 4), 1) * 7 : 0)
           break

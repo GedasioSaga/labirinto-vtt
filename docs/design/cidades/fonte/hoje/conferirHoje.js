@@ -1,9 +1,10 @@
 /** As regras das cidades de hoje, contadas uma a uma. Tudo tem de dar zero; quem roda é o teste e a folha de provas. */
-import { Blocos, caixaDosPontos, comprimento, cruzamentoDosTrechos, dentroDoContorno, distanciaDoRetangulo, retangulosSeTocam, varrerContorno, varrerLinha } from '../contas.js'
+import { Blocos, amostrar, caixaDosPontos, comprimento, cruzamentoDosTrechos, dentroDoContorno, distanciaDoRetangulo, retangulosSeTocam, varrerContorno, varrerLinha } from '../contas.js'
 import { ENCOSTADOS, montarTerreno } from './bairroDeHoje.js'
-import { lotesSemAcesso } from './gestosDeHoje.js'
+import { cenaDeHoje } from './cenaDeHoje.js'
+import { lotesNaFaixa, lotesSemAcesso } from './gestosDeHoje.js'
 import { cantosDoLote, usoDoBairro } from './lotes.js'
-import { CLASSES, alturaDaVia, andarNaLinha, linhaDaVia, longeDaVia } from './vias.js'
+import { CLASSES, alturaDaVia, andarNaLinha, linhaDaVia, longeDaVia, niveisDaVia } from './vias.js'
 
 /**
  * Quarteirão vazio é onde caberia uma casa com folga e não há nenhuma. Tira com menos de 12 de largura, dessas que uma
@@ -31,8 +32,26 @@ export function conferirHoje(estado) {
     if (T.lagos.some((l) => P.some(([x, y]) => dentroDoContorno(l.p, x, y)))) naAgua += 1
     if (T.lajes.some((l) => P.some(([x, y]) => dentroDoContorno(l.p, x, y)))) sobPlataforma += 1
   }
-  return { casas: estado.casas.length, faltas: { sobrepostas, naRua, sobAlta, naAgua, sobPlataforma, semAcesso: lotesSemAcesso(estado).length, viadutoNoAr: viadutosNoAr(estado), quarteiraoVazio: quarteiroesVazios(estado) } }
+  // Torre de plataforma cortada pelo trilho que passa por cima da laje.
+  for (const v of estado.elevadas) if (!v.passeio) for (const nivel of niveisDaVia(v)) if (nivel) sobAlta += lotesNaFaixa(estado, linhaDaVia(v), v.largura / 2, nivel).length
+  const lagos = lagosErrados(estado, lotes)
+  return { casas: estado.casas.length, faltas: { sobrepostas, naRua, sobAlta, naAgua, sobPlataforma, ...lagos, semAcesso: lotesSemAcesso(estado).length, viadutoNoAr: viadutosNoAr(estado), passarelaNoAr: passarelasNoAr(estado), quarteiraoVazio: quarteiroesVazios(estado) } }
 }
+
+/** Os lagos dos parques não estão no estado, só na cena: nenhum pode cair em cima de construção, de rua ou do rio. */
+function lagosErrados(estado, lotes) {
+  let [lagoNoLote, lagoNaRua] = [0, 0]
+  for (const { lago, p } of cenaDeHoje(estado).aguas) {
+    if (!lago) continue
+    const beira = amostrar([...p, p[0]], 1)
+    if (lotes.perto(caixaDosPontos(p)).some((l) => !l.nivel && (beira.some(([x, y]) => dentroDoContorno(l.P, x, y)) || l.P.some(([x, y]) => dentroDoContorno(p, x, y))))) lagoNoLote += 1
+    if ([...estado.ruas, ...estado.aguas].some((v) => beira.some(([x, y]) => longeDaVia(v, x, y) < v.largura / 2) || amostrar(linhaDaVia(v), 2).some(([x, y]) => dentroDoContorno(p, x, y)))) lagoNaRua += 1
+  }
+  return { lagoNoLote, lagoNaRua }
+}
+
+/** Passarela com uma ponta na altura de uma plataforma que não está ali. */
+const passarelasNoAr = (estado) => estado.elevadas.filter((v) => v.niveis && [v.p[0], v.p[v.p.length - 1]].some(([x, y], i) => v.niveis[i] && !estado.bairros.some((b) => b.nivel === v.niveis[i] && dentroDoContorno(b.contorno, x, y)))).length
 
 /** Viaduto de pé errado: ponta longe do chão, ponta em cima de construção ou sem passar por cima de rua nenhuma. */
 function viadutosNoAr(estado) {

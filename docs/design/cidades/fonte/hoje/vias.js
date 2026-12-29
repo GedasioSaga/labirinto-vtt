@@ -17,6 +17,8 @@ export const CLASSES = {
 }
 /** Altura do chão de cada plataforma, em quadrados de sombra. */
 export const ALTURA_DO_NIVEL = [0, 2.2, 4]
+/** Os níveis em que uma via tira o lugar dos lotes: o chão, as plataformas em que a passarela encosta e as que o trilho cruza por cima. */
+export const niveisDaVia = ({ z = 0, niveis }) => [...new Set([0, ...(niveis || ALTURA_DO_NIVEL.flatMap((alto, n) => (n && alto < z ? [n] : [])))])]
 /** Comprimento da rampa que leva o viaduto ao chão. */
 export const RAMPA = 13
 
@@ -205,8 +207,9 @@ export function pintadoNaRua(estado, naAgua) {
     if (moderna && d.rua.classe === 'avenida') {
       const s = d.total * (0.3 + q(1, 60) * 0.4)
       if (livre(s, 5)) {
-        const [p, o] = [anda.em(s, c.pista + 0.75), anda.em(s, c.pista - 1.1)]
-        soltos.push(['pontoDeOnibus', p.x, p.y, p.giro + Math.PI, 0.9], ['onibus', o.x, o.y, o.giro, 0.95])
+        // Só o abrigo: um ônibus parado aqui seria atravessado pelos carros da faixa de fora.
+        const p = anda.em(s, c.pista + 0.75)
+        soltos.push(['pontoDeOnibus', p.x, p.y, p.giro + Math.PI, 0.9])
       }
     }
   }

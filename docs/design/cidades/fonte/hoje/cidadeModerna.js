@@ -11,7 +11,7 @@ import { CLASSES, RAMPA } from './vias.js'
 
 const LADOS = [284, 244]
 /** Quadrados de mapa por construção na cidade cheia, e o que a borda cortada pede a mais. Medido em 60 sementes. */
-const MAPA_POR_CASA = [277, 3300]
+const MAPA_POR_CASA = [289, 3300]
 /** Uma em tantas partes dos bairros ganha a escola, o mercado e o posto só dela: a cidade já tem os seus. */
 const CHANCE_DO_ESPECIAL = 0.25
 const RAIO_DA_ROTATORIA = 12
@@ -62,20 +62,23 @@ export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
     const [x0, y0, x1, y1] = caixaDosPontos(b.contorno)
     return comprimento((x0 + x1) / 2 - cx, (y0 + y1) / 2 - cy)
   }
-  const fila = [...estado.bairros].sort((a, b) => (b.nivel || 0) - (a.nivel || 0) || longe(a) - longe(b))
+  // Quem já ganhou a escola ou o hospital enche logo: se o número pedido acabasse antes, ele ficaria sozinho no quarteirão.
+  const comUnico = new Set(estado.casas.map((c) => c[7]))
+  const fila = [...estado.bairros].sort((a, b) => (b.nivel || 0) - (a.nivel || 0) || comUnico.has(b.id) - comUnico.has(a.id) || longe(a) - longe(b))
   for (const [i, bairro] of fila.entries()) {
     const nivel = bairro.nivel || 0
     if (!terrenos.has(nivel)) terrenos.set(nivel, montarTerreno(estado, { nivel }))
     let nasceram = 0
-    if (nivel || estado.casas.length < casas) {
-      const r = lotear(terrenos.get(nivel), bairro, { proximo: estado.proximo, teto: casas - estado.casas.length, especiais: nivel > 0 || sorte(bairro.semente, 9) < CHANCE_DO_ESPECIAL })
+    // O que está à sombra de uma plataforma nunca vira parque: ninguém planta um jardim embaixo de uma laje.
+    const naSombra = !nivel && estado.bairros.some((b) => b.nivel && parteCoberta(bairro.contorno, b.contorno) > NA_SOMBRA)
+    // O bairro começado termina, mesmo passando um pouco do número pedido: parado no meio, ele deixaria quarteirão vazio.
+    if (nivel || naSombra || estado.casas.length < casas) {
+      const r = lotear(terrenos.get(nivel), bairro, { proximo: estado.proximo, especiais: nivel > 0 || sorte(bairro.semente, 9) < CHANCE_DO_ESPECIAL })
       estado = { ...estado, casas: [...estado.casas, ...r.casas], proximo: r.proximo }
       nasceram = r.casas.length
     }
     // Quarteirão que ficou sem ninguém, porque a cidade já tem o número pedido ou porque nada cabe nele, vira parque.
-    // O que está à sombra de uma plataforma fica como é: ninguém planta um jardim embaixo de uma laje.
-    const naSombra = () => estado.bairros.some((b) => b.nivel && parteCoberta(bairro.contorno, b.contorno) > NA_SOMBRA)
-    if (!nivel && !nasceram && !estado.casas.some((c) => c[7] === bairro.id) && !naSombra()) estado = { ...estado, bairros: estado.bairros.map((b) => (b.id === bairro.id ? { ...b, uso: 'parque' } : b)) }
+    if (!nivel && !nasceram && !naSombra && !estado.casas.some((c) => c[7] === bairro.id)) estado = { ...estado, bairros: estado.bairros.map((b) => (b.id === bairro.id ? { ...b, uso: 'parque' } : b)) }
     yield { estado, parte: Math.min(1, Math.max((i + 1) / fila.length, estado.casas.length / casas)) }
   }
 }

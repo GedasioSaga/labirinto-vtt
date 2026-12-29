@@ -20,18 +20,23 @@ export function criarCarrosNaTela(telinhas) {
 
   return { desenhar, acender }
 
-  /** Devolve se há algum andando à vista. `cobrir` pinta o que está por cima do chão. */
-  function desenhar(ctx, vista, carros, cobrir) {
+  /**
+   * Devolve se há algum andando à vista, ou `null` se daqui nem daria para ver um carro. `cobrir` pinta o que está por
+   * cima do chão; quem sai do mapa some atrás da beira dele.
+   */
+  function desenhar(ctx, vista, mapa, carros, cobrir) {
     const { x, y, escala } = vista
     const [L, A] = [ctx.canvas.width, ctx.canvas.height]
     aVista = []
-    if (CARRO * escala < MENOR_CARRO) return false
+    if (CARRO * escala < MENOR_CARRO) return null
     const folga = 9 * escala
     for (const c of carros) {
       const [px, py] = [(c.x - x) * escala, (c.y - y) * escala]
       if (px > -folga && py > -folga && px < L + folga && py < A + folga && aVista.length < NO_MAXIMO) aVista.push({ ...c, px, py })
     }
     const baixos = aVista.filter((c) => !c.z)
+    ctx.save()
+    soNoMapa(ctx, vista, mapa)
     if (baixos.length) {
       limpar(L, A)
       for (const c of baixos) por(camada, c, escala)
@@ -44,17 +49,19 @@ export function criarCarrosNaTela(telinhas) {
       por(ctx, c, escala)
       ctx.restore()
     }
+    ctx.restore()
     return aVista.length > 0
   }
 
   /** Os faróis e as lanternas, somados por cima da noite. */
-  function acender(ctx, vista, cobrir, quanto) {
+  function acender(ctx, vista, mapa, cobrir, quanto) {
     if (!aVista.length || quanto <= 0) return
     const { escala } = vista
     limpar(ctx.canvas.width, ctx.canvas.height)
     for (const c of aVista) if (!c.z) luzes(camada, c, escala)
     recortar(vista, cobrir)
     ctx.save()
+    soNoMapa(ctx, vista, mapa)
     ctx.globalCompositeOperation = 'lighter'
     ctx.globalAlpha = quanto
     ctx.drawImage(camada.canvas, 0, 0)
@@ -100,6 +107,12 @@ export function criarCarrosNaTela(telinhas) {
     for (const lado of [-0.5, 0.36]) alvo.fillRect(-1.5 * escala, lado * escala, 0.16 * escala, 0.16 * escala)
     alvo.restore()
   }
+}
+
+function soNoMapa(ctx, { x, y, escala }, { largura, altura }) {
+  ctx.beginPath()
+  ctx.rect(-x * escala, -y * escala, largura * escala, altura * escala)
+  ctx.clip()
 }
 
 /** Só pinta fora dos pedaços da via que passa por cima. */

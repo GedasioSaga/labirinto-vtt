@@ -8,7 +8,7 @@
 import { comprimento, curto, varrerContorno, varrerLinha } from '../contas.js'
 import { cenaDeHoje } from './cenaDeHoje.js'
 import { partesDaCasa } from './lotes.js'
-import { noTransito, transitoDoEstado } from './transito.js'
+import { noTransito, rotasNaJanela, transitoDoEstado } from './transito.js'
 import { ALTURA_DO_NIVEL } from './vias.js'
 
 export const NADA = 0
@@ -21,6 +21,8 @@ const segura = (c) => c.z0 < 0.5 && c.z1 >= 0.9 && Math.min(c.w, c.d) > 0.6
 /** Pedaço de rua, de rio ou de faixa que se vê de uma vez. */
 const PEDACO = 4
 const VOLTA = Math.PI * 2
+/** De que parede ela se lembra: o lugar e a forma. Idade, tom e altura o mestre muda na alça, e a parede é a mesma. */
+const lembranca = (c) => `corpos|${[c.f, c.x, c.y, c.w, c.d, c.giro, c.z0]}`
 
 const dentroDoCorpo = (c, x, y) => {
   const [dx, dy] = [x - c.x, y - c.y]
@@ -58,7 +60,10 @@ export function chaoDaRua(estado) {
   for (const [a, b, c, d] of cena.muros) varrerLinha(M, [[a, b], [c, d]], 0.6, (q) => { M.m[q] = MAR })
 
   const itens = []
-  const por = (campo, v, pontos, folga, precisa = 1) => itens.push({ campo, v, pontos, folga, precisa, chave: `${campo}|${JSON.stringify(v)}` })
+  const por = (campo, v, pontos, folga, precisa = 1) => {
+    const ordem = `${campo}|${JSON.stringify(v)}`
+    itens.push({ campo, v, pontos, folga, precisa, ordem, chave: campo === 'corpos' ? lembranca(v) : ordem })
+  }
   const noMeio = (campo, v, a, b, folga) => por(campo, v, [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]], folga)
   for (const r of cena.ruas) for (const [a, b] of pedacos(r.linha)) noMeio('ruas', { linha: emOrdem(a, b), largura: r.largura, classe: r.classe }, a, b, 0.6)
   for (const a of cena.aguas) {
@@ -85,7 +90,8 @@ export function chaoDaRua(estado) {
 
   const corpos = []
   const lotes = cena.lotes.filter(([, z]) => !z).map(([casa, , idade]) => ({ ...partesDaCasa(casa), idade }))
-  for (const P of [...cena.partes.filter(noChao), ...lotes]) guardarAsPartes(P)
+  // O jardim de uma plataforma fica com ela; a estação de trem, alta também, se vê da rua.
+  for (const P of [...cena.partes.filter((p) => !p.daPlataforma), ...lotes]) guardarAsPartes(P)
   corpos.forEach(({ corpo }, i) => varrerContorno(M, cantosDoCorpo(corpo), (q) => { M.m[q] = i + 1 }))
   return { M, corpos, itens, chao: cena.chao }
 
@@ -96,7 +102,7 @@ export function chaoDaRua(estado) {
     const dono = (x, y, z) => deles.filter(({ corpo: c }) => dentroDoCorpo(c, x, y) && c.z1 >= z - 0.5).sort((a, b) => a.corpo.z1 - b.corpo.z1)[0]
     const guardarUm = (campo, v, z, folga) => {
       const quem = dono(v.x, v.y, z)
-      if (quem) quem.junto.push({ campo, v, chave: `${campo}|${JSON.stringify(v)}` })
+      if (quem) quem.junto.push({ campo, v, ordem: `${campo}|${JSON.stringify(v)}` })
       else por(campo, v, [[v.x, v.y]], folga)
     }
     for (const c of P.corpos) if (!segura(c)) guardarUm('corpos', { ...c, idade }, c.z0, 0.6)
@@ -111,13 +117,10 @@ export function chaoDaRua(estado) {
     for (const c of P.cercas) for (const [a, b] of pedacos(c.p, 3)) noMeio('cercas', { tipo: c.tipo, p: emOrdem(a, b) }, a, b, 0.4)
     for (const d of deles) {
       const v = { ...d.corpo, idade }
-      corpos.push({ corpo: v, campo: 'corpos', v, chave: `corpos|${JSON.stringify(v)}`, junto: d.junto })
+      corpos.push({ corpo: v, campo: 'corpos', v, ordem: `corpos|${JSON.stringify(v)}`, chave: lembranca(v), junto: d.junto })
     }
   }
 }
-
-/** O jardim e os postes de uma plataforma ficam com ela, no alto. */
-const noChao = (P) => (P.corpos.length ? P.corpos[0].z0 : Math.min(...[...P.arvores, ...P.pecas, ...P.pisos].map((v) => v.z || v.z0 || 0))) < 2
 
 const CAMPOS = ['ruas', 'aguas', 'trilhas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'muros', 'corpos', 'pisos', 'pecas', 'copas', 'cercas']
 
@@ -136,8 +139,8 @@ export function vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve }) {
     }
     vao[e.campo].push(e)
   }
-  // A chave é só o lugar e a forma: em ordem de chave, a lista não conta quem o mestre fez primeiro.
-  for (const k of CAMPOS) pacote[k] = vao[k].sort((a, b) => (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0)).map((e) => e.v)
+  // Em ordem de lugar e forma, a lista não conta quem o mestre fez primeiro.
+  for (const k of CAMPOS) pacote[k] = vao[k].sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0)).map((e) => e.v)
   return { pacote, memoria: lembra }
 }
 
@@ -154,9 +157,9 @@ function chaoConhecido({ L, m }, pisado) {
 }
 
 /** Os carros à vista dela agora e daqui a pouco; a rota não sai. */
-export function carrosQueElaVe(estado, t, ve, intervalo) {
+export function carrosQueElaVe(estado, t, intervalo, ve, janela) {
   const lugar = ({ x, y, giro }) => ({ x: curto(x), y: curto(y), giro: curto(giro), anda: 0 })
-  return transitoDoEstado(estado).flatMap((rota) => {
+  return rotasNaJanela(transitoDoEstado(estado), janela).flatMap((rota) => {
     const [agora, depois] = [noTransito(rota, t), noTransito(rota, t + intervalo)]
     if (agora.length !== depois.length) return []
     return agora.flatMap((c, i) => (ve(c.x, c.y, 0.5) ? [{ peca: c.peca, z: c.z, de: lugar(c), ate: lugar(depois[i]) }] : []))

@@ -9,7 +9,7 @@ import { TAMANHO_DO_MARCO, cantosDaCasa, casasNoCaminho, estaAberta, linhaDaRua,
 import { PX } from './cena.js'
 import { criarCarrosNaTela } from './hoje/carrosNaTela.js'
 import { lotesNoCaminho, lotesNoContorno, noPontoDeHoje } from './hoje/gestosDeHoje.js'
-import { noTransito } from './hoje/transito.js'
+import { carrosNaJanela } from './hoje/transito.js'
 import { CLASSES, linhaDaVia } from './hoje/vias.js'
 import { naRota } from './porto.js'
 import { FEITIOS } from './ruas.js'
@@ -33,6 +33,8 @@ const TINTA_DA_VIA = { rua: '#77777a', avenida: '#77777a', viaduto: '#a9a59b', t
 const ANOITECE_EM = 420
 /** A água anda a 30 quadros por segundo: mais que isso ninguém nota, e a página fica livre para o resto. */
 const ESPERA_DA_AGUA = 33
+/** Sem carro à vista, a tela olha de novo neste ritmo: parada de vez, ela nunca veria o próximo chegar. */
+const ESPERA_PELO_CARRO = 250
 /** Enchendo a cidade, o mapa mostra os bairros novos neste ritmo: a cada um, desenhar levava três vezes o tempo de construir. */
 const RITMO_DA_OBRA = 700
 
@@ -173,7 +175,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       }
       if (agua && agua.campo) lembrarCampo(estado, agua.campo)
       veu.trocar(agua)
-      rotas = resto.rotas
+      // Vazio é que são as mesmas: na cidade cheia elas pesam, e quase nenhum gesto as muda.
+      rotas = resto.rotas || rotas
       rotasDeHoje = resto.deHoje
       const outroMapa = !naTela || naTela.largura !== largura || naTela.altura !== altura
       const primeira = !naTela
@@ -455,37 +458,41 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     // Trocando de vista a tela fica escura: nada da cidade do mestre pode aparecer na dela.
     const { prontos } = vazia ? { prontos: false } : azulejos.desenhar(ctx, vista)
-    const aguaViva = !vazia && (rotasDeHoje ? moverOTransito : moverAAgua)(vista, agora / 1000)
+    const espera = vazia ? 0 : (rotasDeHoje ? moverOTransito : moverAAgua)(vista, agora / 1000)
     if (cairANoite(dt)) mexendo = true
     if (!vazia && escuro > 0) {
       azulejos.anoitecer(ctx, vista, escuro, mesa.estado.luz ?? 0)
-      carros.acender(ctx, vista, azulejos.cobrir, escuro * (mesa.estado.luz ?? 0))
+      carros.acender(ctx, vista, mapa, azulejos.cobrir, escuro * (mesa.estado.luz ?? 0))
     }
     if (vazia) ctx.fillRect(0, 0, canvas.width, canvas.height)
     else if (vendo === 'jogadora') jogadora.desenhar(ctx, vista, agora)
     else if (!outroMapaNaMesa()) riscos(vista)
     canvas.toggleAttribute('data-pronto', prontos && !mexendo && !azulejos.ondaViva() && !mostrando && !pendente)
     if (mexendo || azulejos.ondaViva()) pedir()
-    else if (aguaViva) {
+    else if (espera) {
       clearTimeout(relogioDaAgua)
-      relogioDaAgua = setTimeout(pedir, Math.max(0, ESPERA_DA_AGUA - (performance.now() - agora)))
+      relogioDaAgua = setTimeout(pedir, Math.max(0, espera - (performance.now() - agora)))
     }
   }
 
-  /** As ondas e os barcos por cima dos azulejos; devolve se há o que continuar mexendo. Sem movimento, os barcos param onde estão. */
+  /** As ondas e os barcos por cima dos azulejos; devolve quanto esperar pelo quadro seguinte (0: nada se mexe). Sem movimento, os barcos param onde estão. */
   function moverAAgua(vista, segundo) {
     const parado = semMovimento.matches
     const t = parado ? 0 : segundo
     const ondas = !parado && veu.aVista(vista, canvas, tamanho.dpr)
     if (ondas) veu.desenhar(ctx, vista, tamanho.dpr, t, mapa, azulejos.cobrir)
     const barcos = desenharBarcos(ctx, vista, vendo === 'jogadora' ? jogadora.barcos(t) : rotas.map((rota) => ({ peca: rota.peca, ...naRota(rota, t) })))
-    return !parado && (ondas || barcos)
+    return !parado && (ondas || barcos) ? ESPERA_DA_AGUA : 0
   }
 
   function moverOTransito(vista, segundo) {
-    const t = semMovimento.matches ? 0 : segundo
-    const andam = carros.desenhar(ctx, vista, vendo === 'jogadora' ? jogadora.barcos(t) : rotas.flatMap((r) => noTransito(r, t)), azulejos.cobrir)
-    return !semMovimento.matches && andam
+    const parado = semMovimento.matches
+    const t = parado ? 0 : segundo
+    const dela = vendo === 'jogadora'
+    const { x, y, escala } = vista
+    const andam = carros.desenhar(ctx, vista, mapa, dela ? jogadora.barcos(t) : carrosNaJanela(rotas, t, [x, y, x + canvas.width / escala, y + canvas.height / escala]), azulejos.cobrir)
+    if (parado || andam === null || !(dela || rotas.length)) return 0
+    return andam ? ESPERA_DA_AGUA : ESPERA_PELO_CARRO
   }
 
   /** Um passo do dia para a noite, ou de volta; devolve se ainda falta. */

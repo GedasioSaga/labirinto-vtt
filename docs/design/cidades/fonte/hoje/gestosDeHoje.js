@@ -7,7 +7,7 @@ import { ALCANCE_DO_GESTO, criarEstado, semMudar } from '../cidade.js'
 import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDoRetangulo, enxugar, medirLinha } from '../contas.js'
 import { ACESSO, ESCOLHAS_DE_HOJE, areaDoContorno, grudarNaVia, lotear, montarTerreno, nivelDoBairro, tracarPorDentro } from './bairroDeHoje.js'
 import { ESPECIES, PRIMEIRA_ESPECIE, USOS, andaresDoLote, cantosDoLote, corpoQueAbre } from './lotes.js'
-import { ALTURA_DO_NIVEL, CLASSES, RAMPA, chaoDaClasse, linhaDaVia, longeDaVia } from './vias.js'
+import { ALTURA_DO_NIVEL, CLASSES, RAMPA, chaoDaClasse, linhaDaVia, longeDaVia, niveisDaVia } from './vias.js'
 
 export const LUZ_PADRAO = { noite: false, luz: 0.7 }
 const MENOR_BAIRRO = 90
@@ -41,8 +41,10 @@ const semOs = (casas, saem) => {
 export const margemDaVia = (classe, largura = CLASSES[classe].largura) => largura / 2 + (classe === 'rio' ? 1.6 : CLASSES[classe].alta ? 0.4 : 0)
 
 /** O que a tela mostra desbotado enquanto ele puxa. */
-export function lotesNoCaminho(estado, linha, ferramenta, novo) {
-  return lotesNaFaixa(estado, linha, ferramenta === 'muralha' ? 1.4 : margemDaVia(novo.via))
+export function lotesNoCaminho(estado, linha, ferramenta, { via }) {
+  if (ferramenta === 'muralha') return lotesNaFaixa(estado, linha, 1.4)
+  const niveis = niveisDaVia({ z: CLASSES[via].z, ...(via === 'passarela' ? nasPontas(estado, linha) : null) })
+  return niveis.flatMap((nivel) => lotesNaFaixa(estado, linha, margemDaVia(via), nivel))
 }
 
 // ---------------------------------------------------------------- bairro
@@ -70,6 +72,8 @@ function cederLugar(estado, casas, p) {
 }
 export function parteCoberta(contorno, p) {
   const [x0, y0, x1, y1] = caixaDosPontos(contorno)
+  const [px0, py0, px1, py1] = caixaDosPontos(p)
+  if (px0 > x1 || px1 < x0 || py0 > y1 || py1 < y0) return 0
   let [dentro, cobertos] = [0, 0]
   for (let y = y0 + 1; y < y1; y += 3) for (let x = x0 + 1; x < x1; x += 3) if (dentroDoContorno(contorno, x, y)) {
     dentro += 1
@@ -96,7 +100,7 @@ export function porBairroDeHoje(estado, contorno, { semente = 1, uso, nivel = 0,
 const tocaOPoligono = (P, p) => P.some(([x, y]) => dentroDoContorno(p, x, y)) || p.some((a, i) => distanciaDoRetangulo(P, a, p[(i + 1) % p.length]) < 0.4)
 
 /** Ruas de dentro (ou o passeio da plataforma) e os lotes de um bairro que ainda não os tem. */
-export function encherBairro(estado, bairro, { teto = Infinity } = {}) {
+export function encherBairro(estado, bairro) {
   let { proximo, ruas, elevadas } = estado
   if (bairro.nivel) {
     if (!elevadas.some((v) => v.passeio && v.bairro === bairro.id)) {
@@ -114,7 +118,7 @@ export function encherBairro(estado, bairro, { teto = Infinity } = {}) {
   const presas = novas.flatMap((v) => lotesNaFaixa(estado, linhaDaVia(v), v.largura / 2))
   const base = { ...estado, ruas, elevadas, casas: semOs(estado.casas, presas) }
   const T = montarTerreno(base, { nivel: bairro.nivel || 0 })
-  const r = lotear(T, bairro, { proximo, teto })
+  const r = lotear(T, bairro, { proximo })
   return { estado: { ...base, casas: [...base.casas, ...r.casas], proximo: r.proximo }, nasceu: r.casas, saiu: presas }
 }
 
@@ -133,14 +137,33 @@ export function encolher(p, quanto) {
   })
 }
 
-/** O bairro de novo, do zero, menos o que o mestre abriu e os lotes que ele esvaziou. */
-function refazer(estado, bairro) {
+/**
+ * O bairro de novo, do zero, menos o que o mestre abriu e os lotes que ele esvaziou. Só o uso novo pede outras ruas por
+ * dentro, e mesmo aí fica a que dá frente para construção que não sai.
+ */
+function refazer(estado, bairro, { outrasRuas = false } = {}) {
   const ficam = (c) => c[7] !== bairro.id || (c[8] & 1) !== 0
   const casas = estado.casas.filter(ficam)
-  const ruas = estado.ruas.some((r) => r.bairro === bairro.id) ? estado.ruas.filter((r) => r.bairro !== bairro.id) : estado.ruas
+  const ruas = outrasRuas ? semAsRuasDele({ ...estado, casas }, bairro.id) : estado.ruas
   const base = { ...estado, casas, ruas, bairros: estado.bairros.map((b) => (b.id === bairro.id ? bairro : b)) }
   const r = encherBairro(base, bairro)
   return { estado: r.estado, saiu: [...estado.casas.filter((c) => !ficam(c)), ...r.saiu], nasceu: r.nasceu, avisos: [] }
+}
+
+/** As ruas sem as de dentro do bairro, menos as que ainda são a única frente de alguma construção. */
+function semAsRuasDele(estado, id) {
+  const [deles, outras] = [[], []]
+  for (const r of estado.ruas) (r.bairro === id ? deles : outras).push(r)
+  if (!deles.length) return estado.ruas
+  let presas = lotesSemAcesso({ ...estado, ruas: outras })
+  const servem = new Set()
+  for (const rua of deles) {
+    if (!presas.length) break
+    const ainda = lotesSemAcesso({ ...estado, ruas: [rua] }, presas)
+    if (ainda.length < presas.length) servem.add(rua)
+    presas = ainda
+  }
+  return estado.ruas.filter((r) => r.bairro !== id || servem.has(r))
 }
 
 export function sortearDeNovoHoje(estado, id, semente) {
@@ -208,7 +231,7 @@ function nasPontas(estado, p) {
 function comAVia(estado, via, antes = estado) {
   const c = CLASSES[via.classe]
   const linha = linhaDaVia(via)
-  const saiu = [...new Set([0, ...(via.niveis || [])])].flatMap((nivel) => lotesNaFaixa(estado, linha, margemDaVia(via.classe, via.largura), nivel))
+  const saiu = niveisDaVia(via).flatMap((nivel) => lotesNaFaixa(estado, linha, margemDaVia(via.classe, via.largura), nivel))
   const lista = c.agua ? 'aguas' : c.alta ? 'elevadas' : 'ruas'
   const base = { ...estado, casas: semOs(estado.casas, saiu), [lista]: [...estado[lista], via] }
   const caixa = caixaDosPontos([...saiu.flatMap((v) => cantosDoLote(v)), ...linha], 2)
@@ -245,8 +268,12 @@ function mudarVia(estado, lista, id, { via: classe }) {
   if (!p) return semMudar(estado, PE_NA_AGUA)
   if (c.agua && afogaUmPe(sem, p, c.largura)) return semMudar(estado, RIO_NO_PE)
   const chao = !c.alta && !c.agua
-  const r = comAVia(sem, { id, p, largura: c.largura, classe, ...(reta ? { reta } : null), ...(chao ? { chao: chaoDaClasse(estado.tema), ...(bairro ? { bairro } : null) } : null), ...(c.alta ? { z: c.z } : null) }, estado)
-  return chao ? r : semAcessoSaem(r)
+  const nova = { id, p, largura: c.largura, classe, ...(reta ? { reta } : null), ...(chao ? { chao: chaoDaClasse(estado.tema), ...(bairro ? { bairro } : null) } : null), ...(c.alta ? { z: c.z } : null) }
+  if (!chao) return semAcessoSaem(comAVia(sem, nova, estado))
+  // A avenida que vira rua se afasta das construções: as que ficam sem frente saem e nascem outras, rentes à rua.
+  const presas = c.largura < via.largura ? lotesSemAcesso({ ...sem, ruas: [...sem.ruas, nova] }) : []
+  const r = comAVia({ ...sem, casas: semOs(sem.casas, presas) }, nova, estado)
+  return { ...r, saiu: [...r.saiu, ...presas] }
 }
 
 /** Rua que virou viaduto ou rio não dá mais frente: quem dava só para ela sai. */
@@ -298,6 +325,10 @@ export function portoesDoEscudo(estado, muro) {
 
 // ---------------------------------------------------------------- apagar, mudar, abrir
 
+const semDono = ({ bairro: _bairro, ...rua }) => rua
+/** Passarela com uma ponta nesta plataforma: sem ela, ficaria pendurada no ar. */
+const apoiadaEm = (v, { nivel, contorno }) => Boolean(nivel && v.niveis) && [v.p[0], v.p[v.p.length - 1]].some(([x, y], i) => v.niveis[i] === nivel && dentroDoContorno(contorno, x, y))
+
 export function apagarDeHoje(estado, { tipo, id }) {
   if (tipo === 'casa') {
     const casa = estado.casas.find((c) => c[0] === id)
@@ -306,8 +337,13 @@ export function apagarDeHoje(estado, { tipo, id }) {
   }
   if (tipo === 'bairro') {
     const saiu = estado.casas.filter((c) => c[7] === id)
-    const semDele = (lista) => (lista.some((v) => v.bairro === id) ? lista.filter((v) => v.bairro !== id) : lista)
-    return { estado: { ...estado, casas: semOs(estado.casas, saiu), bairros: estado.bairros.filter((b) => b.id !== id), ruas: semDele(estado.ruas), elevadas: semDele(estado.elevadas) }, saiu, nasceu: [], avisos: [] }
+    const bairro = estado.bairros.find((b) => b.id === id)
+    const casas = semOs(estado.casas, saiu)
+    // A rua que fica por causa do vizinho deixa de ser dele: vira rua da cidade.
+    const ruas = semAsRuasDele({ ...estado, casas }, id)
+    const comuns = ruas.some((r) => r.bairro === id) ? ruas.map((r) => (r.bairro === id ? semDono(r) : r)) : ruas
+    const elevadas = estado.elevadas.filter((v) => v.bairro !== id && !apoiadaEm(v, bairro))
+    return { estado: { ...estado, casas, bairros: estado.bairros.filter((b) => b !== bairro), ruas: comuns, elevadas: elevadas.length < estado.elevadas.length ? elevadas : estado.elevadas }, saiu, nasceu: [], avisos: [] }
   }
   const lista = { rua: 'ruas', elevada: 'elevadas', rio: 'aguas', muralha: 'muralhas' }[tipo]
   const coisa = estado[lista].find((v) => v.id === id)
@@ -331,7 +367,7 @@ export function mudarDeHoje(estado, tipo, id, muda) {
   if (tipo === 'rua' || tipo === 'elevada' || tipo === 'rio') return mudarVia(estado, { rua: 'ruas', elevada: 'elevadas', rio: 'aguas' }[tipo], id, muda)
   if (tipo !== 'bairro') return semMudar(estado)
   const antes = estado.bairros.find((b) => b.id === id)
-  if (muda.uso) return muda.uso === antes.uso ? semMudar(estado) : refazer(estado, { ...antes, uso: muda.uso, escolhas: { ...antes.escolhas, altura: USOS[estado.tema][muda.uso].altura } })
+  if (muda.uso) return muda.uso === antes.uso ? semMudar(estado) : refazer(estado, { ...antes, uso: muda.uso, escolhas: { ...antes.escolhas, altura: USOS[estado.tema][muda.uso].altura } }, { outrasRuas: true })
   const [k] = Object.keys(muda)
   if (antes.escolhas[k] === muda[k]) return semMudar(estado)
   const novo = { ...antes, escolhas: { ...antes.escolhas, ...muda } }

@@ -6,12 +6,15 @@ import { createRequire } from 'node:module'
 import test from 'node:test'
 import { caixasMudadas, cenaDoMestre } from './fonte/cena.js'
 import { fazerGesto } from './fonte/conta.js'
-import { sorte } from './fonte/contas.js'
+import { comprimento, medirLinha, sorte } from './fonte/contas.js'
 import { abreEste } from './fonte/hoje/gestosDeHoje.js'
+import { conferirHoje } from './fonte/hoje/conferirHoje.js'
+import { transitoDoEstado } from './fonte/hoje/transito.js'
+import { linhaDaVia } from './fonte/hoje/vias.js'
 import { abrirPonte } from './fonte/ponteDaConta.js'
 import { tipoPeloId } from './fonte/tipos.js'
 import { ALCANCE_DOS_OLHOS, andar, barcosQueElaVe, lugarLivre, ondeElaNasce, semMemoria, vistaDaJogadora } from './fonte/vista.js'
-import { conferirSementes } from './sementesDeHoje.mjs'
+import { VOLTAS_NO_CHAO, conferirSementes, voltasNoChao } from './sementesDeHoje.mjs'
 
 const { pecas, pintorNoNode } = createRequire(import.meta.url)('./fonte/montar.cjs')
 
@@ -65,18 +68,23 @@ test('as três cidades de antes saem iguais, byte a byte: estado, cena e azulejo
 })
 
 const SEMENTES = Array.from({ length: 200 }, (_, k) => k + 1)
-/** Quanto a cidade cheia pode errar do número pedido. */
-const ERRO_DA_CHEIA = 0.06
+/** Quanto a cidade cheia pode passar do número pedido: o último bairro começado termina. Faltar, não pode. */
+const SOBRA_DA_CHEIA = 0.04
 
 test('200 sementes de cada tipo: nada na rua, sobreposto ou sem acesso, viaduto no chão dos dois lados, tudo o que ele pediu, e cheia de até 10.000', async () => {
   for (const tipo of ['moderna', 'scifi']) {
     const erros = await conferirSementes(tipo, SEMENTES)
     assert.deepEqual(erros.slice(0, 12), [], `${erros.length} erros em ${tipo}`)
+    // No mapa que o mestre desenha do zero os carros também andam.
+    const aMao = fazerGesto(tipoPeloId(tipo).vazia(240, 200, 5), 'porBairro', [[[30, 30], [180, 30], [180, 150], [30, 150]], { semente: 3 }]).estado
+    assert.ok(voltasNoChao(transitoDoEstado(aMao)) >= VOLTAS_NO_CHAO, `${tipo} feita à mão: ${voltasNoChao(transitoDoEstado(aMao))} voltas de carro`)
     for (const pedidas of [1000, 3000, 10000]) {
       let cheia = null
       for (const passo of tipoPeloId(tipo).grande(7, pedidas)) cheia = passo.estado
-      const erro = cheia.casas.length / pedidas - 1
-      assert.ok(Math.abs(erro) <= ERRO_DA_CHEIA, `${tipo} de ${pedidas}: nasceram ${cheia.casas.length}`)
+      const sobra = cheia.casas.length / pedidas - 1
+      assert.ok(sobra >= 0 && sobra <= SOBRA_DA_CHEIA, `${tipo} de ${pedidas}: nasceram ${cheia.casas.length}`)
+      const faltas = Object.entries(conferirHoje(cheia).faltas).filter(([, quantos]) => quantos)
+      assert.deepEqual(faltas, [], `${tipo} de ${pedidas}`)
     }
   }
 })
@@ -108,13 +116,27 @@ const ordenar = (v) => (Array.isArray(v) ? v.map(ordenar) : v && typeof v === 'o
 
 test('o pacote da jogadora não muda com o que é só do mestre, e a página guarda a mesma cidade que a conta', async () => {
   // `nome` vai: é o da peça solta que ela viu (o banco, o carro parado), não o do bairro.
-  const proibidas = /"(total|n|id|semente|bairro|vazios|marcas|planta|modelo|aberta|andar|andares|uso|lote|escolhas|contorno|chave|especie|rotas|fase|linhas|nivel|lajes|elevadas)":|"passeio"/
+  const proibidas = /"(total|n|id|semente|bairro|vazios|marcas|planta|modelo|aberta|andar|andares|uso|lote|escolhas|contorno|chave|especie|rotas|fase|linhas|nivel|lajes|elevadas|daPlataforma|ordem|altos|paradas)":|"passeio"/
   for (const [tipo, s] of [['moderna', 3], ['moderna', 8], ['scifi', 3], ['scifi', 6]]) {
     const cidade = tipoPeloId(tipo).pronta(s)
     const { pacotes, fichas, memoria } = andada(cidade, s, 70)
     const ultimo = JSON.parse(pacotes.at(-1))
     assert.ok(ultimo.ruas.length && ultimo.corpos.length > 3 && ultimo.corpos.length < cidade.casas.length, `${tipo} ${s}: ela viu ${ultimo.corpos.length} construções`)
     for (const pacote of pacotes) assert.ok(!proibidas.test(pacote), `${tipo} ${s}: chave que só o mestre pode ter, ${(proibidas.exec(pacote) || [])[0]}`)
+
+    // A estação fica no alto, mas da rua se vê.
+    const trilho = cidade.elevadas.find((v) => (v.estacoes || []).length)
+    const [ex, ey] = medirLinha(linhaDaVia(trilho)).em(trilho.estacoes[0])
+    const daRua = lugarLivre(cidade, ex + 4, ey + 4)
+    assert.ok(comprimento(daRua.x - ex, daRua.y - ey) < ALCANCE_DOS_OLHOS, `${tipo} ${s}: sem lugar perto da estação`)
+    const perto = vistaDaJogadora(cidade, daRua, semMemoria(), { enfeites: [] }).pacote.corpos
+    assert.ok(perto.some((c) => c.z0 >= trilho.z - 0.4 && comprimento(c.x - ex, c.y - ey) < 4), `${tipo} ${s}: ela não vê a estação de trem`)
+
+    // Idade e Altura são alças do mestre: mexer nelas não apaga da memória dela o que ela já viu.
+    let mexida = cidade
+    for (const b of cidade.bairros) for (const k of ['idade', 'altura']) mexida = fazerGesto(mexida, 'mudar', ['bairro', b.id, { [k]: b.escolhas[k] > 0.5 ? 0.1 : 0.9 }]).estado
+    const lembra = (estado) => vistaDaJogadora(estado, fichas.at(-1), memoria, { enfeites: [] }).pacote.corpos.length
+    assert.ok(lembra(mexida) >= lembra(cidade), `${tipo} ${s}: ela lembrava de ${lembra(cidade)} corpos e ficou com ${lembra(mexida)}`)
 
     // Prédio aberto num andar qualquer, números trocados, sorteio de bairro trocado e um bairro e uma plataforma onde ela não esteve.
     const abrem = cidade.casas.filter(abreEste)
@@ -132,7 +154,8 @@ test('o pacote da jogadora não muda com o que é só do mestre, e a página gua
     const outros = andada(outra, s, 70).pacotes
     assert.ok(pacotes.every((p, k) => p === outros[k]), `${tipo} ${s}: o pacote muda com o que é só do mestre`)
 
-    for (const [k, ficha] of fichas.entries()) for (const carro of barcosQueElaVe(cidade, ficha, k * 2)) {
+    for (const [k, ficha] of fichas.entries()) for (const [i, carro] of barcosQueElaVe(cidade, ficha, k * 2).entries()) {
+      assert.deepEqual(carro, barcosQueElaVe(outra, ficha, k * 2)[i], `${tipo} ${s}: o carro muda com o que é só do mestre`)
       assert.deepEqual(Object.keys(carro), ['peca', 'z', 'de', 'ate'])
       assert.ok(Math.hypot(carro.de.x - ficha.x, carro.de.y - ficha.y) <= ALCANCE_DOS_OLHOS + 1, 'carro fora da vista')
     }

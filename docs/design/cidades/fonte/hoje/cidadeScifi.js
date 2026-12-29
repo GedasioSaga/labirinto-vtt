@@ -11,7 +11,7 @@ import { USOS } from './lotes.js'
 import { ALTURA_DO_NIVEL, CLASSES } from './vias.js'
 
 const LADOS = [324, 296]
-const MAPA_POR_CASA = [248, 3700]
+const MAPA_POR_CASA = [264, 3900]
 /** Do meio de um lado do anel até o centro. O primeiro abraça a plataforma do centro. */
 const PRIMEIRO_ANEL = 43
 const ENTRE_ANEIS = [47.4, 44.4]
@@ -94,7 +94,9 @@ function planoDoFuturo(semente, largura, altura) {
     }
   }
   function usoDoSetor(b, k, i) {
-    const h = q(6, b, k, i)
+    const daqui = q(6, b, k, i)
+    // Longe do centro o uso vem por região, com uma exceção aqui e ali: sorteado setor a setor, tudo ficaria igual de longe.
+    const h = grande && b > 2 && daqui < 0.965 && q(17, b, k, i) > 0.22 ? q(18, Math.floor((b - 3) / 3), k, Math.floor((i * 2) / partes(b))) * 0.96 : daqui
     const so = b === 1 && i === 0
     if (so && k === daUsina) return 'usina'
     if (so && k === doPorto % n) return 'porto'
@@ -130,13 +132,30 @@ function planoDoFuturo(semente, largura, altura) {
     alto(roda(onde, raio, 8, giro + Math.PI / 8), k === 1 ? 'cupulas' : 'torres', 3 + k, 1)
     const d = comprimento(onde[0] - meio[0], onde[1] - meio[1])
     const em = (r) => [meio[0] + Math.cos(giro) * r, meio[1] + Math.sin(giro) * r]
-    passarela(em(RAIO_DO_CENTRO * quina - PASSEIO), em(d - raio * 0.92 + PASSEIO), ALTURA_DO_NIVEL[2] + 0.05, ALTURA_DO_NIVEL[1] + 0.05, [1, 2])
+    passarela(em(RAIO_DO_CENTRO * quina - PASSEIO), em(d - raio * 0.92 + PASSEIO), ALTURA_DO_NIVEL[2] + 0.05, ALTURA_DO_NIVEL[1] + 0.05, [2, 1])
   }
-  // O trilho corre por cima da avenida do segundo anel, com uma parada em cada dois lados.
-  const doTrilho = Array.from({ length: n + 1 }, (_, k) => no(aneis[1], k % n))
-  const lado = comprimento(doTrilho[1][0] - doTrilho[0][0], doTrilho[1][1] - doTrilho[0][1])
-  elevadas.push({ id: proximo, p: doTrilho.map((p) => p.map(curto)), largura: CLASSES.trilho.largura, classe: 'trilho', reta: true, z: 3.2, estacoes: Array.from({ length: Math.floor(n / 2) }, (_, k) => curto(lado * (k * 2 + 0.5))) })
-  proximo += 1
+  // O trilho corre por cima da avenida de um anel, com uma parada em cada dois lados.
+  const trilho = (b) => {
+    const p = Array.from({ length: n + 1 }, (_, k) => no(aneis[b], k % n))
+    const lado = comprimento(p[1][0] - p[0][0], p[1][1] - p[0][1])
+    elevadas.push({ id: proximo, p: p.map((v) => v.map(curto)), largura: CLASSES.trilho.largura, classe: 'trilho', reta: true, z: 3.2, estacoes: Array.from({ length: Math.floor(n / 2) }, (_, k) => curto(lado * (k * 2 + 0.5))) })
+    proximo += 1
+  }
+  trilho(1)
+  // Na cidade grande, cada anel de avenida tem os seus bairros suspensos, e o primeiro deles outro trilho.
+  const cabeNoMapa = (p) => p.every(([x, y]) => Math.min(x, y, largura - x, altura - y) > 6)
+  if (grande) for (let b = 5; b < aneis.length - 1; b += 4) {
+    if (b === 5 && cabeNoMapa(Array.from({ length: n }, (_, k) => no(aneis[b], k)))) trilho(b)
+    if (Math.abs((aneis[b - 1] + aneis[b]) / 2 - doEscudo) < 40) continue
+    for (let k = 0; k < n; k += 1) {
+      const quais = [0, 1, 2].slice(0, Math.min(3, partes(b - 1))).filter((i) => q(19, b, k, i) < 0.62)
+      const primeira = Math.floor(q(20, b, k) * (partes(b - 1) - quais.length + 1))
+      for (const i of quais) {
+        const contorno = roda(no((aneis[b - 1] + aneis[b]) / 2 + 0.6, k + (primeira + i + 0.5) / partes(b - 1)), 25.5, 8, q(21, b, k, i))
+        if (cabeNoMapa(contorno)) alto(contorno, q(22, b, k, i) < 0.7 ? 'torres' : 'cupulas', 100000 + b * 1000 + k * 40 + i, 1)
+      }
+    }
+  }
 
   const muralhas = [{ id: proximo, p: Array.from({ length: n }, (_, k) => no(doEscudo, k).map(curto)), largura: 1.6, fechada: true }]
   proximo += 1

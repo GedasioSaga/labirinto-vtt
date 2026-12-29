@@ -2,11 +2,11 @@
  * A CENA das cidades de hoje: o que o pintor recebe. A do mestre leva os lotes na tupla (o pintor abre as partes); a da
  * jogadora leva só as partes que ela viu, na mesma forma. Também diz quais caixas mudaram de uma cena para outra.
  */
-import { caixaDosPontos, comprimento, curto, curva, dentroDoContorno, distanciaAoTrecho, sorte, varrerContorno } from '../contas.js'
-import { areaDoContorno } from './bairroDeHoje.js'
-import { encolher, portoesDoEscudo } from './gestosDeHoje.js'
+import { caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, sorte, varrerContorno } from '../contas.js'
+import { portoesDoEscudo } from './gestosDeHoje.js'
 import { ESPECIES, PRIMEIRA_ESPECIE, usoDoBairro } from './lotes.js'
-import { ALTURA_DO_NIVEL, CLASSES, alturaDaVia, andarNaLinha, linhaDaVia, longeDaVia, pintadoNaRua } from './vias.js'
+import { parquesDe } from './parque.js'
+import { ALTURA_DO_NIVEL, CLASSES, alturaDaVia, andarNaLinha, linhaDaVia, longeDaVia, niveisDaVia, pintadoNaRua } from './vias.js'
 
 /** O chão de cada bairro, num número por quadrado do mapa: o nome nos 4 bits de baixo, quanto verde nos 4 de cima. */
 export const CHAOS_DE_HOJE = ['mato', 'calcada', 'gramado', 'concreto', 'placa', 'terra', 'chapa']
@@ -45,49 +45,6 @@ const malhaDoChao = guardar((bairros, _largura, estado) => {
   return { L, A, m }
 })
 
-/** Da beira do parque (o eixo da rua) até a pista de correr. */
-const PISTA_DO_PARQUE = 10
-/** O que há dentro de cada parque: a pista em volta, os caminhos que levam a ela, o lago no meio e os postes. */
-const jardins = guardar((bairros, _largura, estado) => {
-  const [trilhas, lagos, postes] = [[], [], []]
-  for (const [n, b] of bairros.entries()) {
-    if (b.nivel || !usoDoBairro(estado, b).semCasa) continue
-    // Bairro contornado depois por cima do parque manda no chão: ali não há mais pista nem lago.
-    const porCima = bairros.slice(n + 1).filter((o) => !o.nivel)
-    const tomado = (x, y) => porCima.some((o) => dentroDoContorno(o.contorno, x, y))
-    const volta = encolher(b.contorno, PISTA_DO_PARQUE)
-    if (areaDoContorno(b.contorno) < 900 || !volta.every(([x, y]) => dentroDoContorno(b.contorno, x, y))) continue
-    const linha = curva([...volta, volta[0]], 4)
-    const risco = (p, q, r) => {
-      if (!tomado((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) trilhas.push([...p, ...q].map(curto).concat(r))
-    }
-    linha.slice(1).forEach((q, i) => {
-      risco(linha[i], q, 0.95)
-      if (i % 3 === 0 && !tomado(...q)) postes.push([curto(q[0]), curto(q[1]), sorte(b.semente, i) * 6.28, 4.4])
-    })
-    b.contorno.forEach((p, i) => {
-      const [q, u, v] = [b.contorno[(i + 1) % b.contorno.length], volta[i], volta[(i + 1) % volta.length]]
-      if (comprimento(q[0] - p[0], q[1] - p[1]) > 26) risco([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], 0.7)
-    })
-    const meio = [0, 1].map((e) => volta.reduce((s, p) => s + p[e], 0) / volta.length)
-    const longe = (x, y) => volta.reduce((m, p, i) => Math.min(m, distanciaAoTrecho(x, y, p[0], p[1], ...volta[(i + 1) % volta.length])), Infinity)
-    const raio = longe(...meio) * 0.72
-    if (raio < 3.6 || !dentroDoContorno(volta, ...meio)) continue
-    // Estica o lago para onde há mais parque.
-    const [x0, y0, x1, y1] = caixaDosPontos(volta)
-    const [ex, ey] = x1 - x0 > y1 - y0 ? [Math.min(1.7, (x1 - x0) / (y1 - y0)), 1] : [1, Math.min(1.7, (y1 - y0) / (x1 - x0))]
-    const margem = (cabe) => Array.from({ length: 22 }, (_, k) => {
-      const a = (k / 22) * Math.PI * 2
-      const r = raio * cabe * (0.9 + 0.1 * Math.sin(a * 2 + sorte(b.semente, 1) * 6) + 0.09 * Math.sin(a * 3 + sorte(b.semente, 2) * 6))
-      return [curto(meio[0] + Math.cos(a) * r * ex), curto(meio[1] + Math.sin(a) * r * ey)]
-    })
-    // Num parque de três pontas o lago esticado passaria por cima da calçada: ele encolhe até caber na volta da pista.
-    const p = [1, 0.8, 0.62, 0.48].map(margem).find((m) => m.every((q) => dentroDoContorno(volta, ...q)))
-    if (p && !p.some((q) => tomado(...q)) && !tomado(...meio)) lagos.push({ lago: true, p })
-  }
-  return { trilhas, lagos, postes }
-})
-
 const marcasDasRuas = guardar((ruas, aguas, semente, estado) => pintadoNaRua(estado, (x, y) => aguas.some((v) => !v.lago && longeDaVia(v, x, y) < v.largura / 2 + 1)))
 
 /** O que passa por cima, em pedaços curtos: `[ax, ay, bx, by, za, zb, s, largura, classe]`. */
@@ -113,12 +70,14 @@ const vazias = () => ({ corpos: [], pisos: [], pecas: [], arvores: [], cercas: [
 const corpo = (x, y, w, d, z0, z1, topo, tom, resto) => ({ f: 0, x, y, w, d, giro: 0, z0, z1, topo, tom, jeito: Math.round(x * 7 + y * 13), ...resto })
 
 /** Os lotes da plataforma ficam junto do passeio da beira; o miolo dela é um jardim com um holograma no meio. */
-function jardimSuspenso(b) {
-  const P = vazias()
+function jardimSuspenso(b, elevadas) {
+  const P = { ...vazias(), daPlataforma: true }
   const z = ALTURA_DO_NIVEL[b.nivel]
   const [x, y] = [0, 1].map((e) => b.contorno.reduce((s, p) => s + p[e], 0) / b.contorno.length)
   const beira = b.contorno.reduce((m, p, i) => Math.min(m, distanciaAoTrecho(x, y, ...p, ...b.contorno[(i + 1) % b.contorno.length])), Infinity)
-  const raio = beira - FUNDO_DA_PLATAFORMA
+  // O trilho que passa por cima da laje corta o jardim: ele encolhe, ou some.
+  const trilhos = elevadas.filter((v) => !v.niveis && !v.passeio && niveisDaVia(v).includes(b.nivel))
+  const raio = trilhos.reduce((m, v) => Math.min(m, longeDaVia(v, x, y) - v.largura / 2 - 1), beira - FUNDO_DA_PLATAFORMA)
   if (raio < 3 || !dentroDoContorno(b.contorno, x, y)) return P
   const roda = (r, z0, z1, topo, tom, resto) => P.corpos.push(corpo(x, y, r * 2, r * 2, z + z0, z + z1, topo, tom, { f: 1, ...resto }))
   roda(raio, 0, 0.12, 'jardim', [112, 146, 96])
@@ -175,7 +134,7 @@ const avulsas = guardar((elevadas, ruas, muralhas, bairros, estado) => {
       poste(corpo(curto(p.x + Math.cos(p.giro) * d * lado), curto(p.y + Math.sin(p.giro) * d * lado), 2.4, 3.4, 0, 3, 'pilar', [172, 178, 182], { giro: p.giro, luz: [255, 178, 84], habitado: true }))
     }
   }
-  for (const b of estado.bairros) if (b.nivel) partes.push(jardimSuspenso(b))
+  for (const b of estado.bairros) if (b.nivel) partes.push(jardimSuspenso(b, elevadas))
   // Parte sem nada não tem caixa: plataforma pequena não ganha jardim.
   return partes.filter((P) => P.corpos.length + P.pisos.length + P.pecas.length + P.arvores.length + P.cercas.length > 0)
 })
@@ -202,7 +161,7 @@ const murosDoEscudo = guardar((muralhas, ruas, estado) => muralhas.flatMap((m) =
 
 export function cenaDeHoje(estado) {
   const bairros = new Map(estado.bairros.map((b) => [b.id, [b.nivel ? ALTURA_DO_NIVEL[b.nivel] : 0, b.escolhas.idade]]))
-  const { trilhas, lagos, postes } = jardins(estado.bairros, [estado.largura], estado)
+  const { trilhas, lagos, postes } = parquesDe(estado)
   const marcas = marcasDasRuas(estado.ruas, [estado.aguas, estado.semente], estado)
   return {
     tema: estado.tema,

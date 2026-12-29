@@ -82,6 +82,8 @@ export function criarCorreio({ aosPintores }) {
   let dela = null
   /** A água que a página já tem: num mapa cheio são megabytes, e quase nenhum gesto a muda. */
   let naPagina = { campo: null, obras: null }
+  /** As rotas que a página já tem: só vão de novo quando mudam. */
+  let rotasNaPagina = null
 
   const guardar = (estado) => {
     ultimo += 1
@@ -110,6 +112,13 @@ export function criarCorreio({ aosPintores }) {
     return { cor: agua.cor, ondas: agua.ondas, ...(igual ? null : { campo: agua.campo, espuma: espumaDasObras(agua.campo, obras) }) }
   }
 
+  const rotasNovas = (estado) => {
+    const rotas = estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : []
+    const iguais = rotas === rotasNaPagina
+    rotasNaPagina = rotas
+    return iguais ? null : rotas
+  }
+
   const PEDIDOS = {
     comecar: ({ tipo, semente }) => {
       const estado = tipoPeloId(tipo).pronta(semente)
@@ -135,12 +144,13 @@ export function criarCorreio({ aosPintores }) {
     mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
       const cena = cenaDoMestre(estado, { semQuintal })
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), deHoje: Boolean(estado.tema), rotas: semQuintal ? [] : estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : [] }
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado) }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
     limpar() {
       pintada = null
       naPagina = { campo: null, obras: null }
+      rotasNaPagina = null
     },
     entrar({ de, versao }) {
       const estado = estados.get(de)

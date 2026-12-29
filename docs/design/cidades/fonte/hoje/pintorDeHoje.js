@@ -134,7 +134,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     for (const l of lotes) for (const p of l.pisos) if (Math.min(p.w, p.d) > some && noAzulejo(T, p.x, p.y, comprimento(p.w, p.d) / 2)) chao.pintarPiso(T, p)
     if (nivel < 4) for (const l of lotes) for (const c of l.cercas) chao.pintarCerca(T, c)
     chao.pintarRuas(T, ruas, scifi)
-    if (nivel < 5) chao.pintarRiscos(T, pega('faixas'), nivel < 4 ? pega('zebras') : [], scifi)
+    if (nivel < 5) chao.pintarRiscos(T, pega('faixas'), nivel < 4 ? pega('zebras') : [], ruas, scifi)
     acesoNoChao.set(solta)
     for (const m of pega('muros')) pintarMuro(T, m)
 
@@ -146,7 +146,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     for (const l of lajes) altos.push([l.z, () => pintarLaje(T, l)])
     const trechos = pega('trechos')
     for (const t of trechos) altos.push([Math.max(t[4], t[5]) + 0.001, () => pintarTrecho(T, t, scifi)])
-    const arvores = [...pega('arvores'), ...lotes.flatMap((l) => l.arvores), ...brotar(T)].filter((a) => a.r > T.passo * 0.8 && noAzulejo(T, a.x, a.y, a.r + 0.6))
+    const arvores = [...pega('arvores'), ...lotes.flatMap((l) => l.arvores), ...brotar(T)].filter((a) => a.r > T.passo * 0.8 && noAzulejo(T, a.x, a.y, a.r + 0.6 + topoDaCopa(a)))
     for (const a of arvores) altos.push([a.z + topoDaCopa(a), () => pintarArvore(T, a)])
     if (nivel < 4) {
       for (const [nome, x, y, giro, tam] of pega('soltos')) altos.push([0.3, () => por(T, nome, x, y, giro, tam, 0)])

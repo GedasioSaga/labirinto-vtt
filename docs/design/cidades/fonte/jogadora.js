@@ -39,8 +39,8 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   let mudouANevoa = 0
   let caminho = []
   const teclas = new Set()
-  /** Os barcos à vista, de um instante a outro, e se a pergunta seguinte já saiu. */
-  let vistos = { t: -1, barcos: [] }
+  /** Os barcos à vista de um lugar, de um instante a outro, e se a pergunta seguinte já saiu. */
+  let vistos = { t: -1, daqui: null, barcos: [] }
   let perguntando = false
 
   return { entrar, sair, irEmbora, tecla, tocar, quadro, onde, desenhar, barcos, chegou: () => pacote !== null }
@@ -82,20 +82,21 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     sair()
     visita += 1
     pacote = null
-    vistos = { t: -1, barcos: [] }
+    vistos = { t: -1, daqui: null, barcos: [] }
     perguntando = false
   }
 
   /** Os barcos que ela vê no segundo `t`. A conta só responde pelos que estão à vista; entre duas respostas eles deslizam. */
   function barcos(t) {
     if (!pacote || !(pacote.agua || pacote.hoje)) return []
-    if (!perguntando && (t < vistos.t || t - vistos.t >= INTERVALO_DOS_BARCOS * 0.8)) {
+    // Sem movimento o relógio não anda: ali só o passo dela pede outra resposta.
+    if (!perguntando && (t < vistos.t || t - vistos.t >= INTERVALO_DOS_BARCOS * 0.8 || (!t && vistos.daqui !== ficha))) {
       perguntando = true
-      const minha = visita
+      const [minha, daqui] = [visita, ficha]
       conta.barcos({ ficha, t }, (r) => {
         if (minha !== visita) return
         perguntando = false
-        vistos = { t, barcos: r.barcos || [] }
+        vistos = { t, daqui, barcos: r.barcos || [] }
         aoMudar()
       })
     }

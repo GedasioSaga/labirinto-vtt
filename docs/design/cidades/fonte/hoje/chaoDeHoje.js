@@ -32,6 +32,7 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
   const daCalcada = new Float32Array(S * S)
   const daPista = new Float32Array(S * S)
   const desta = new Float32Array(S * S)
+  const doLago = new Uint8Array(S * S)
   const P = [0, 0, 0, 1]
   const misturar = (q, a) => {
     if (a <= 0) return
@@ -91,17 +92,17 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
   function pintarAguas(T, aguas, segsDaRua) {
     if (!aguas.length) return
     desta.fill(LONGE)
-    for (const a of aguas) {
-      if (a.lago) cadaPixel(T, caixaDosPontos(a.p, 2.4), (q, x, y) => { desta[q] = Math.min(desta[q], longeDoContorno(a.p, x, y) + ruido(x * 0.5, y * 0.5) * 0.7 + 0.001) })
-      else cadaPixel(T, caixaDosPontos([a.a, a.b], a.r + 2.6), (q, x, y) => {
-        const d = distanciaAoTrecho(x, y, a.a[0], a.a[1], a.b[0], a.b[1]) - a.r
-        if (d < desta[q]) desta[q] = d
-      })
-    }
-    const lago = aguas.every((a) => a.lago)
+    for (const a of aguas) cadaPixel(T, a.lago ? caixaDosPontos(a.p, 2.4) : caixaDosPontos([a.a, a.b], a.r + 2.6), (q, x, y) => {
+      const d = a.lago ? longeDoContorno(a.p, x, y) + ruido(x * 0.5, y * 0.5) * 0.7 + 0.001 : distanciaAoTrecho(x, y, a.a[0], a.a[1], a.b[0], a.b[1]) - a.r
+      if (d >= desta[q]) return
+      desta[q] = d
+      // Ponto a ponto: decidido por azulejo, o lago perto do rio mudava de margem na emenda.
+      doLago[q] = a.lago ? 1 : 0
+    })
     for (let q = 0; q < S * S; q += 1) {
       const d = desta[q]
       if (d > 2.4) continue
+      const lago = doLago[q] === 1
       const x = T.x0 + ((q % S) + 0.5) * T.passo
       const y = T.y0 + (Math.floor(q / S) + 0.5) * T.passo
       if (lago) {
@@ -220,11 +221,14 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
   }
 
   /** Os riscos ao longo da rua, o canteiro da avenida e as faixas de pedestre. No sci-fi, canais de luz no lugar. */
-  function pintarRiscos(T, faixas, zebras, scifi) {
+  function pintarRiscos(T, faixas, zebras, segs, scifi) {
     for (const [ax, ay, bx, by, classe, de] of faixas) {
       const c = CLASSES[classe]
       const l = comprimento(bx - ax, by - ay) || 1
       const [ux, uy] = [(bx - ax) / l, (by - ay) / l]
+      // Na esquina fechada o canal da beira entraria no asfalto da outra rua: ele para onde ela começa. Ângulo menor que
+      // 30 graus é a curva desta mesma rua.
+      const outras = scifi ? segs.filter((v) => Math.abs((v.b[0] - v.a[0]) * uy - (v.b[1] - v.a[1]) * ux) > 0.5 * comprimento(v.b[0] - v.a[0], v.b[1] - v.a[1])) : []
       cadaPixel(T, caixaDosPontos([[ax, ay], [bx, by]], c.pista), (q, x, y) => {
         const s = (x - ax) * ux + (y - ay) * uy
         if (s < 0 || s > l) return
@@ -234,7 +238,7 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
           const canal = Math.max(risco(Math.abs(t) - c.pista + 0.5, 0.1, T.passo), c.canteiro ? risco(Math.abs(t) - c.canteiro, 0.08, T.passo) : 0)
           const seta = risco(t - (c.eixo || 0), 0.09, T.passo) * ((de + s) % 3 < 1.3 ? 1 : 0) * (c.canteiro ? 0 : 1)
           const f = Math.max(canal, seta)
-          if (f <= 0) return
+          if (f <= 0 || outras.some((v) => distanciaAoTrecho(x, y, v.a[0], v.a[1], v.b[0], v.b[1]) < v.meia)) return
           const [r, g, b] = c.canteiro ? [255, 178, 84] : [92, 226, 226]
           tingir(q, r * 0.6 + 80, g * 0.6 + 80, b * 0.6 + 80, f * 0.85)
           emitir(q, r, g, b, f)

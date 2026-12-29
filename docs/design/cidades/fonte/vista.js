@@ -146,7 +146,7 @@ function medirQuadrado(campo, x, y, n) {
 export function barcosQueElaVe(estado, ficha, t, alcance = ALCANCE_DOS_OLHOS) {
   if (!estado.agua && !estado.tema) return []
   const { ve } = olhar(estado, ficha, alcance)
-  if (estado.tema) return carrosQueElaVe(estado, t, ve, INTERVALO_DOS_BARCOS)
+  if (estado.tema) return carrosQueElaVe(estado, t, INTERVALO_DOS_BARCOS, ve, [ficha.x - alcance, ficha.y - alcance, ficha.x + alcance, ficha.y + alcance])
   return portoDoEstado(estado).rotas.flatMap((rota) => {
     const agora = naRota(rota, t)
     if (!ve(agora.x, agora.y, 0.5)) return []
