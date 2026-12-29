@@ -22,10 +22,10 @@ Com nada escolhido (tecla Esc), o cartão da direita tem **Tipo de cidade**: Mur
 2. **Arquipélago:** uma ilha grande com muralha e várias pequenas, ligadas por ponte de pedra, ponte de madeira, ponte
    com casas em cima ou balsa.
 3. **Ferramenta Água** (só nas cidades de mar): pinte mar ou terra com o pincel, ou contorne. A praia ou a falésia nasce
-   sozinha na beira, e o mar leva só as casas que ele alcança.
+   sozinha na beira, e o mar leva só as casas que ele alcança. A praça e a muralha são cortadas na margem nova.
 4. **Ferramenta Cais:** cais ao longo da margem, píer da terra para o mar, quebra-mar pela água e farol num clique. Os
    barcos encostam sozinhos.
-5. **Ilha nova:** com a ferramenta Bairro, contorne um lugar no mar. Nascem a ilha, o bairro e um píer.
+5. **Ilha nova:** com a ferramenta Bairro, contorne um lugar no mar. Nascem a ilha, o bairro e um píer, quando há lugar para ele.
 6. **Ponte nova:** puxe uma rua de uma ilha até a outra. Curta vira ponte e longa vira balsa. No cartão da rua dá para
    trocar por madeira, pedra, com casas ou balsa.
 7. **A água:** clique nela para trocar a cor e as ondas, de parada a agitada.
@@ -47,5 +47,5 @@ existirem.
 
 Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `index.html`,
 `node docs/design/cidades/fonte/folha.cjs <pasta> [murada|costeira|arquipelago]` pinta as fotos sem navegador e
-`node --test docs/design/cidades/cidade.test.mjs` confere as contas (uns quatro minutos: são 200 sementes de cada
+`node --test docs/design/cidades/cidade.test.mjs` confere as contas (uns seis minutos: são 200 sementes de cada
 cidade). As fotos de cidades reais que guiaram o desenho estão em `REFERENCIAS.md`.

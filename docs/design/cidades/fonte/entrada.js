@@ -9,19 +9,34 @@ import { criarTela } from './tela.js'
 const SEMENTE_DA_ABERTURA = 4
 const $ = (id) => document.getElementById(id)
 
-/** Cada imagem embutida vira bytes: é o que o pintor entende. */
-async function abrirImagem({ url, ...resto }) {
-  const img = new Image()
-  img.src = url
-  await img.decode()
-  const ctx = new OffscreenCanvas(resto.w, resto.h).getContext('2d', { willReadFrequently: true })
-  ctx.drawImage(img, 0, 0)
-  return { ...resto, pixels: ctx.getImageData(0, 0, resto.w, resto.h).data }
+/** Quanto a página trabalha de uma vez ao abrir, em milissegundos, antes de deixar o navegador respirar. */
+const FOLEGO = 24
+
+/** Cada imagem embutida vira bytes: é o que o pintor entende. São cem delas, em pedaços, para a página não travar ao abrir. */
+async function abrirImagens(lista) {
+  const chegando = lista.map(async ({ url, ...resto }) => {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    return { img, resto }
+  })
+  const abertas = []
+  let desde = performance.now()
+  for (const vem of chegando) {
+    const { img, resto } = await vem
+    const ctx = new OffscreenCanvas(resto.w, resto.h).getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(img, 0, 0)
+    abertas.push({ ...resto, pixels: ctx.getImageData(0, 0, resto.w, resto.h).data })
+    if (performance.now() - desde < FOLEGO) continue
+    await new Promise((ok) => setTimeout(ok))
+    desde = performance.now()
+  }
+  return abertas
 }
 
 async function abrir() {
   const { plantas, objetos, ladrilhos } = JSON.parse($('pecas').textContent)
-  const pecas = { plantas, objetos: await Promise.all(objetos.map(abrirImagem)), ladrilhos: await Promise.all(ladrilhos.map(abrirImagem)) }
+  const pecas = { plantas, objetos: await abrirImagens(objetos), ladrilhos: await abrirImagens(ladrilhos) }
 
   let tela = null
   let marcada = 0
