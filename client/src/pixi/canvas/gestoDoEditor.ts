@@ -112,7 +112,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     gesto,
     applySnap,
   }
-  const { showGuides, endGuides, hideAltMeasure, refreshAltMeasure, pararDeOuvirOAlt, guideReach, moveBodyWithGuides, startRoomGuideDrag, startWallGuideDrag, startStairGuideDrag, startDrawingGuideDrag, startPropGuideDrag, startFloorGuideDrag, startSelectionGuideDrag, startPointGuides, startTokenGuides, pointWithGuides, pontoComGrude, pontaComGuiaEGrude, strokeLabel, mostrarPontaPuxada, esconderPontaPuxada, fecharArrastoDePonta } = criarGuiasDoArrasto(contextoDasGuias)
+  const { showGuides, endGuides, hideAltMeasure, refreshAltMeasure, pararDeOuvirOAlt, guideReach, moveBodyWithGuides, startRoomGuideDrag, startWallGuideDrag, startStairGuideDrag, startDrawingGuideDrag, startPropGuideDrag, startFloorGuideDrag, startSelectionGuideDrag, startPointGuides, startTokenGuides, pointWithGuides, pontoComGrude, pontaComGuiaEGrude, strokeLabel, mostrarPontaPuxada, esconderPontaPuxada, assentarQuemChega, fecharArrastoDePonta } = criarGuiasDoArrasto(contextoDasGuias)
   tardias.hideAltMeasure = hideAltMeasure
   const contextoDoPassoDaFicha: ContextoDoPassoDaFicha = {
     angleIndicatorContainer,
@@ -156,7 +156,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     guideReach,
     pontoComGrude,
   }
-  const { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, pontaEncostada, pontasDaLinhaLivre, vizinhasDoContorno, shapeDraftEnd, showDraftGuides, addRoomWithNesting } = criarRascunhoComGuia(contextoDoRascunhoComGuia)
+  const { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, pontaEncostada, pontasDaLinhaLivre, vizinhasDoContorno, vizinhasDaForma, shapeDraftEnd, showDraftGuides, addRoomWithNesting } = criarRascunhoComGuia(contextoDoRascunhoComGuia)
   const contextoDoAlvoDoClique: ContextoDoAlvoDoClique = {
     get camera() { return cena.camera },
     doPisoEmEdicao,
@@ -380,6 +380,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     mostrarPontaPuxada,
     esconderPontaPuxada,
     fecharArrastoDePonta,
+    assentarQuemChega,
     passoDoArrastoDaFicha,
     pegarFichaDoApertoComCtrl,
     vertexMagnetTolerance,
@@ -389,6 +390,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     strokeDraftEnd,
     tracoDaParede,
     pontaEncostada,
+    vizinhasDaForma,
     shapeDraftEnd,
     showDraftGuides,
     addRoomWithNesting,

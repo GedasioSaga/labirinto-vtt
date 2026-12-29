@@ -181,7 +181,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
         crypto.randomUUID(),
       ]
       const result = buildRoomFromDraft(crypto.randomUUID(), wallIds, ctx.gesto.roomDraftStart, end, roomFillColor, regionFillPattern)
-      ctx.addRoomWithNesting(result)
+      ctx.addRoomWithNesting(result, ctx.vizinhasDaForma(result.region.points, event))
       // A3 — a Sala nova já nasce selecionada e pede o nome sobre ela
       // mesma (o mesmo campo do duplo clique), com o texto selecionado.
       // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
@@ -245,7 +245,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
         roomFillColor,
         regionFillPattern,
       )
-      ctx.addRoomWithNesting(result)
+      ctx.addRoomWithNesting(result, ctx.vizinhasDaForma(result.region.points, event))
       // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
       ctx.onRoomCreatedRef.current?.(result.region.id)
       if (result.region.room) ctx.openNameEditor({ kind: 'room', regionId: result.region.id, value: result.region.room.name })
@@ -378,6 +378,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       useMapStore.getState().reparentAfterMoveLive(ctx.gesto.roomCornerDragSnapshot, [ctx.gesto.resizingRoomId])
       useMapStore.getState().plantaNoTamanhoNovoLive(ctx.gesto.roomCornerDragSnapshot, ctx.gesto.resizingRoomId)
     }
+    ctx.assentarQuemChega()
     useMapStore.getState().commitDragHistory(ctx.gesto.roomCornerDragSnapshot)
   }
   ctx.fecharArrastoDePonta()

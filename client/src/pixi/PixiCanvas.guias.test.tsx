@@ -1132,6 +1132,80 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       expect(paredes()[0]).toEqual([40, 260, 120, 260])
     })
 
+    // B43 (29/12/2026): as outras Salas e a Sala que muda de forma usam a mesma régua da Sala livre.
+    const soltaDe = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null })
+    const cantosDe = (id: string): number[] => atual().walls.filter((w) => w.id === id).flatMap((w) => [w.x1, w.y1, w.x2, w.y2]).map((n) => Math.round(n * 100) / 100)
+
+    it('a Sala retangular e a redonda chamam a parede solta que para perto delas, num passo só do Ctrl+Z; com Ctrl ela fica onde estava', async () => {
+      const desenha = (activeTool: DrawingTool, doMapa: Wall[], de: Point, ate: Point, teclas: Teclas = {}): void => {
+        act(() => prepara(mapa([], doMapa)))
+        act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 }, activeTool }))
+        ponteiro('pointerdown', de, teclas)
+        ponteiro('pointermove', ate, teclas)
+        ponteiro('pointerup', ate, teclas)
+      }
+      const aoLado = [soltaDe('solta', 40, 260, 118, 260)]
+      const canto = [{ x: 128, y: 128 }, { x: 448, y: 384 }] as const
+      await monta({ x: 0, y: 0, scale: 1.74 })
+      desenha('room', aoLado, ...canto)
+      expect(cantosDe('solta')).toEqual([40, 260, 128, 260])
+      expect(atual().regions[0]?.points[2]).toEqual({ x: 448, y: 384 })
+      act(() => useMapStore.getState().undo())
+      expect([cantosDe('solta'), atual().regions.length]).toEqual([[40, 260, 118, 260], 0])
+      desenha('room', aoLado, ...canto, { ctrl: true })
+      expect([cantosDe('solta'), atual().regions.length]).toEqual([[40, 260, 118, 260], 1])
+
+      // A redonda de raio 100: em cima do centro, a 10 px dele, o contorno passa em y = 200,51.
+      const emCima = [soltaDe('solta', 410, 60, 410, 190)]
+      desenha('roomCircle', emCima, { x: 400, y: 300 }, { x: 500, y: 300 })
+      expect(cantosDe('solta')).toEqual([410, 60, 410, 200.51])
+      desenha('roomCircle', emCima, { x: 400, y: 300 }, { x: 500, y: 300 }, { ctrl: true })
+      expect(cantosDe('solta')).toEqual([410, 60, 410, 190])
+    })
+
+    it('o vértice e o canto puxados da Sala vão até a parede vizinha, e a solta cresce até ela; um Ctrl+Z desfaz tudo, e o Ctrl solta', async () => {
+      const comParedes = (shape: 'rect' | 'polygon'): { region: Region; lados: Wall[] } => {
+        const region: Region = { ...sala('minha', 128, 128, 448, 384), room: { shape, name: 'Minha' } }
+        const lados = region.points.map((p, i) => {
+          const ate = region.points[(i + 1) % 4]
+          return { ...soltaDe(`lado-${i}`, p.x, p.y, ate.x, ate.y), regionId: 'minha', regionEdgeIndex: i }
+        })
+        return { region, lados }
+      }
+      const puxa = (shape: 'rect' | 'polygon', doMapa: Wall[], de: Point, ate: Point, teclas: Teclas = {}): void => {
+        const { region, lados } = comParedes(shape)
+        act(() => prepara(mapa([region], [...lados, ...doMapa])))
+        act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 }, selection: [{ kind: 'region', id: 'minha' }] }))
+        ponteiro('pointerdown', de, teclas)
+        ponteiro('pointermove', { x: (de.x + ate.x) / 2, y: (de.y + ate.y) / 2 }, teclas)
+        ponteiro('pointermove', ate, teclas)
+        ponteiro('pointerup', ate, teclas)
+      }
+      const ponto = (i: number): Point | undefined => atual().regions[0]?.points[i]
+      const muro = soltaDe('muro', 560, 40, 560, 600)
+      await monta({ x: 0, y: 0, scale: 1.74 })
+
+      const vertice = [{ x: 448, y: 128 }, { x: 550, y: 128 }] as const
+      puxa('polygon', [muro], ...vertice)
+      expect(ponto(1)).toEqual({ x: 560, y: 128 })
+      expect(cantosDe('lado-0')).toEqual([128, 128, 560, 128])
+      act(() => useMapStore.getState().undo())
+      expect(ponto(1)).toEqual({ x: 448, y: 128 })
+      puxa('polygon', [muro], ...vertice, { ctrl: true })
+      expect(ponto(1)?.x).toBeCloseTo(550)
+
+      // O canto da retangular: só na largura, e a parede que parava 12 px embaixo do lado sobe até ele.
+      const embaixo = soltaDe('embaixo', 300, 500, 300, 396)
+      const canto = [{ x: 448, y: 384 }, { x: 550, y: 384 }] as const
+      puxa('rect', [muro, embaixo], ...canto)
+      expect([ponto(2), cantosDe('embaixo')]).toEqual([{ x: 560, y: 384 }, [300, 500, 300, 384]])
+      act(() => useMapStore.getState().undo())
+      expect([ponto(2), cantosDe('embaixo')]).toEqual([{ x: 448, y: 384 }, [300, 500, 300, 396]])
+      puxa('rect', [muro, embaixo], ...canto, { ctrl: true })
+      expect(ponto(2)?.x).toBeCloseTo(550)
+      expect(cantosDe('embaixo')).toEqual([300, 500, 300, 396])
+    })
+
     // O canto de uma parede à vista com uma escondida mostraria onde ela está (`lib/encostoSemSegredo.ts`).
     it('a parede escondida dos jogadores não cresce até a que está à vista, nem a puxa: nenhuma ferramenta mostra onde ela está', async () => {
       const solta = (id: string, x1: number, y1: number, x2: number, y2: number, extra: Partial<Wall> = {}): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null, ...extra })

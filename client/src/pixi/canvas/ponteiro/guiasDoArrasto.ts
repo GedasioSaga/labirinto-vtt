@@ -523,6 +523,14 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
     ctx.tracosRetosGraphics.clear()
   }
 
+  /** As paredes que crescem até a ponta, o vértice ou o canto puxado assentam, antes do passo do Ctrl+Z do gesto. */
+  const assentarQuemChega = (): void => {
+    if (ctx.gesto.pontasQueChegam.length === 0) return
+    for (const { id, ponta, ate } of ctx.gesto.pontasQueChegam) useMapStore.getState().updateWallPointLive(id, ponta, ate.x, ate.y)
+    ctx.gesto.pontasQueChegam = []
+    ctx.draftGraphics.clear()
+  }
+
   /**
    * Fim do arrasto de ponta de parede ou de vértice de sala, no pointerup e
    * no pointerupoutside (o mouse pode sair do canvas no meio do gesto): os
@@ -534,15 +542,11 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * paredes que crescem até a ponta puxada entram no mesmo passo.
    */
   const fecharArrastoDePonta = (): void => {
-    if (ctx.gesto.pontasQueChegam.length > 0) {
-      for (const { id, ponta, ate } of ctx.gesto.pontasQueChegam) useMapStore.getState().updateWallPointLive(id, ponta, ate.x, ate.y)
-      ctx.gesto.pontasQueChegam = []
-      ctx.draftGraphics.clear()
-    }
+    assentarQuemChega()
     if (ctx.gesto.pointDragSnapshot !== null) useMapStore.getState().commitDragHistory(ctx.gesto.pointDragSnapshot)
     ctx.gesto.pointDragSnapshot = null
     ctx.gesto.pointDragAnchors = []
   }
 
-  return { showGuides, endGuides, hideAltMeasure, refreshAltMeasure, pararDeOuvirOAlt, guideReach, moveBodyWithGuides, startRoomGuideDrag, startWallGuideDrag, startStairGuideDrag, startDrawingGuideDrag, startPropGuideDrag, startFloorGuideDrag, startSelectionGuideDrag, startPointGuides, startTokenGuides, pointWithGuides, pontoComGrude, pontaComGuiaEGrude, strokeLabel, mostrarPontaPuxada, esconderPontaPuxada, fecharArrastoDePonta }
+  return { showGuides, endGuides, hideAltMeasure, refreshAltMeasure, pararDeOuvirOAlt, guideReach, moveBodyWithGuides, startRoomGuideDrag, startWallGuideDrag, startStairGuideDrag, startDrawingGuideDrag, startPropGuideDrag, startFloorGuideDrag, startSelectionGuideDrag, startPointGuides, startTokenGuides, pointWithGuides, pontoComGrude, pontaComGuiaEGrude, strokeLabel, mostrarPontaPuxada, esconderPontaPuxada, assentarQuemChega, fecharArrastoDePonta }
 }
