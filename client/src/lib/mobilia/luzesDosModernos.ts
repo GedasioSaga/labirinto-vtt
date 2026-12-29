@@ -182,16 +182,18 @@ function naTelaDoMonitor(altura: (onde: number) => number): LampadasDoObjeto {
   return { nome: 'Linha do monitor', cor: VERDE, corre: 'pulso', pontos: [lampada(0, 4, 17, 54, { claro: 0.3, clarao: 1.25 }), ...linha] }
 }
 
-/** O que dá volta em cima de uma peça: `quantas` pás presas em `x, y`, de comprimento `alcance`, na altura `alto`. Desligadas, param à vista. */
-function girando(quantas: number, [x, y]: readonly [number, number], alcance: number, alto: number, cor: string, voltaMs?: number): LampadasDoObjeto {
-  const GORDURA = 1.8
+/**
+ * O que dá volta em cima de uma peça: `quantas` pás presas em `x, y`, de comprimento `alcance`, na altura `alto`. Desligadas, param à
+ * vista. `fina` = quantas larguras cabem no comprimento: com menos de 2 ela parece a pá do ventilador.
+ */
+function girando(quantas: number, [x, y]: readonly [number, number], alcance: number, alto: number, fina: number, cor: string, voltaMs?: number): LampadasDoObjeto {
   return {
     nome: 'Girando',
     rotuloDaForca: 'Velocidade',
     cor,
     corre: 'gira',
     ...(voltaMs === undefined ? {} : { voltaMs }),
-    pontos: Array.from({ length: quantas }, () => lampada(x, y, alcance / 2 / GORDURA, alto, { claro: 0.8, clarao: GORDURA })),
+    pontos: Array.from({ length: quantas }, () => lampada(x, y, alcance / 2 / fina, alto, { claro: 0.8, clarao: fina })),
   }
 }
 
@@ -309,10 +311,10 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   monitorCardiaco: { batendo: naTelaDoMonitor(alturaDoBatimento), semPulso: naTelaDoMonitor(() => LINHA_RETA) },
   mesaDeCirurgia: { comFoco: DO_FOCO_CIRURGICO },
   // O laboratório e a obra (28/12/2026). A capela derramada continua acesa; o cavalete tombado quebrou o farol e não pisca.
-  centrifuga: { girando: girando(4, [0, -3.4], 8.6, 17.6, DO_ROTOR) },
+  centrifuga: { girando: girando(6, [0, -3.4], 8.6, 17.6, 3.4, DO_ROTOR) },
   mesaDeLuz: { comNegativos: DA_MESA_DE_LUZ, limpa: DA_MESA_DE_LUZ },
   capelaDeExaustao: { acesa: DA_CAPELA, vidroFechado: DA_CAPELA, derramada: DA_CAPELA },
-  betoneira: { girando: girando(3, [-8, 0], 8, 61.6, DA_MASSA, VOLTA_DA_BETONEIRA_MS) },
+  betoneira: { girando: girando(3, [-8, 0], 8, 61.6, 2.8, DA_MASSA, VOLTA_DA_BETONEIRA_MS) },
   cavaleteDeObra: { listrado: DO_CAVALETE, dePolicia: DO_CAVALETE },
 }
 
