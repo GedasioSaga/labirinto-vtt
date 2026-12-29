@@ -5,7 +5,7 @@
  */
 import { entre } from './contas.js'
 import { LADO_DO_AZULEJO, LUZES, NIVEIS, PX, ladoEmQuadrados } from './cena.js'
-import { CRESCE, MARGEM_DE_CIMA } from './vistas.js'
+import { CRESCE, MARGEM_DE_CIMA, veuEntre } from './vistas.js'
 
 /** Memória das imagens prontas, em bytes. */
 const GUARDA = 120 * 1024 * 1024
@@ -238,13 +238,13 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     }
     const [r, g, b] = LUZES[cena.hora].nevoa
     const emAndares = vista === 'andares'
-    let primeira = true
+    let antes = null
     for (const z of [...porAltura.keys()].sort((a, b) => a - b)) {
-      if (emAndares && !primeira && cena.nevoa > 0 && z < foco + 1) {
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${cena.nevoa * (1 - Math.exp(-Math.max(0, foco + 1 - z) / 5)) * 0.42})`
+      if (emAndares && antes !== null && cena.nevoa > 0 && antes < foco + 1) {
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${veuEntre(cena.nevoa, foco + 1, antes, z)})`
         ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
       }
-      primeira = false
+      antes = z
       const k = emAndares ? 1 + CRESCE * z : 1
       const px = (v) => Math.round((cx + (v - cx) * k - x) * escala)
       const py = (v) => Math.round((cy + (v - cy) * k - y) * escala)

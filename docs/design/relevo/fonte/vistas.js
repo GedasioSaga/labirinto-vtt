@@ -14,6 +14,17 @@ export const SUBIDA = 0.75
 export const MARGEM_DE_CIMA = 15
 const PASSO = 0.1
 
+/** Quanto da névoa cobre uma fatia que está `fundo` abaixo do foco. Nunca cobre tudo: lá embaixo ainda há mapa. */
+const cobertura = (nevoa, fundo) => 0.72 * nevoa ** 0.6 * (1 - Math.exp(-Math.max(0, fundo) / 7))
+
+/**
+ * A força do véu que passa entre a fatia `antes` e a fatia `z`. É a conta do que falta para a de baixo chegar à
+ * cobertura dela, então o fundo fica igual com fatias finas (de perto) ou grossas (de longe).
+ */
+export function veuEntre(nevoa, foco, antes, z) {
+  return 1 - (1 - cobertura(nevoa, foco - antes)) / (1 - cobertura(nevoa, foco - z))
+}
+
 /** `{ vista, cx, cy }`: o jeito e o centro da paralaxe. */
 export function paraTela({ vista, cx = 0, cy = 0 }, x, y, z) {
   if (vista === 'inclinada') return [x, y - z * SUBIDA]

@@ -132,8 +132,8 @@ export function claridadeDaFace(x, y, fundo, u, gx, gy, passo, deLado) {
   const wy = y + ruido(y * 0.6 + 31, x * 0.6 - fundo * 0.5) * 1.1
   const wz = fundo + ruido(x * 0.45 + 7, y * 0.45) * 1.5 + ruido(x * 1.5, y * 1.5 + 9) * 0.35
   // Do alto claro ao pé escuro: é esta descida que o olho lê como altura.
-  let L = deLado ? mistura(55, 23, u ** 0.9) : mistura(60, 23, u ** 0.85)
-  L += sol > 0 ? sol * 15 * (1 - u * 0.85) : sol * 7
+  let L = deLado ? mistura(55, 23, u ** 0.9) : mistura(56, 22, u ** 0.8)
+  L += sol > 0 ? sol * 10 * (1 - u * 0.85) : sol * 7
 
   // Os blocos: compridos ao longo da beira, um por cima do outro.
   if (deLado) celula3(wx / 0.95, wy / 0.95, wz / 3.1)

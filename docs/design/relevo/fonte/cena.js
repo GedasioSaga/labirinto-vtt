@@ -23,7 +23,7 @@ export const LUZES = {
   manha: { dia: [1.02, 0.97, 0.91], sombra: [0.44, 0.49, 0.62], nevoa: [176, 184, 188] },
   dia: { dia: [1, 1, 1], sombra: [0.4, 0.43, 0.48], nevoa: [104, 128, 142] },
   tarde: { dia: [1.08, 0.92, 0.75], sombra: [0.4, 0.4, 0.54], nevoa: [186, 146, 122] },
-  noite: { dia: [0.47, 0.5, 0.78], sombra: [0.4, 0.42, 0.56], nevoa: [44, 72, 132] },
+  noite: { dia: [0.47, 0.5, 0.78], sombra: [0.4, 0.42, 0.56], nevoa: [38, 62, 118] },
 }
 /** Até onde a fogueira ilumina, em quadrados, e só no andar dela. */
 export const ALCANCE_DO_FOGO = 9
@@ -41,7 +41,7 @@ function objeto(nome, x, y, z, tam, giro, luz = 1) {
   const familia = nome.replace(/\d+$/, '')
   const [raio, alto] = ALTO[nome] || ALTO[familia] || [0, 0]
   const verde = familia === 'copa' || familia === 'pinheiro' || familia === 'moita' || familia === 'tufo'
-  return { nome, x, y, z, tam, giro, luz, raio: raio * tam, alto: alto * tam, calma: verde ? 0.3 : 0 }
+  return { nome, x, y, z, tam, giro, luz, raio: raio * tam, alto: alto * tam, calma: verde ? 0.4 : 0 }
 }
 
 /** Lado do quadradinho de sorteio: cabe no máximo uma coisa em cada um. */
@@ -66,12 +66,15 @@ export function enfeites(c, evitar) {
       const h = c.H[q]
       const m = c.mat[q]
       let [cai, sobe, muda, molha] = [0, 0, false, false]
-      let escuro = false
+      let [escuro, rente] = [false, false]
       for (let k = 0; k < 8 && !escuro; k += 1) {
-        for (const d of [0.6, 1.3, 2.2]) {
+        for (const d of [0.6, 1.3, 2.2, 3.1]) {
           const v = olha(x + Math.cos(k * 0.785) * d, y + Math.sin(k * 0.785) * d)
           if (v < 0) continue
           if (c.conhecido && !c.conhecido[v]) { escuro = true; break }
+          // Copa que chega até a beira tapa justo a pedra clara que diz qual é o lado alto.
+          if (c.H[v] < h) rente = true
+          if (d > 3) continue
           if (c.H[v] < h || (c.face[v] && c.H[v] < h)) cai = Math.max(cai, 3 - d)
           if (c.face[v] && c.H[v] === h) sobe = Math.max(sobe, 3 - d)
           if (d < 2 && c.mat[v] !== m) muda = true
@@ -101,7 +104,7 @@ export function enfeites(c, evitar) {
         continue
       }
       if (m === GRAMA) {
-        if (bosque > 0.14 && t < 0.34) por(escolhe(['copa0', 'copa1', 'copa2', 'copa0', 'copa3', 'pinheiro0', 'pinheiro1', 'copa4']), 0.68 + s(6) * 0.4)
+        if (bosque > 0.14 && t < 0.34 && !rente) por(escolhe(['copa0', 'copa1', 'copa2', 'copa0', 'copa3', 'pinheiro0', 'pinheiro1', 'copa4']), 0.68 + s(6) * 0.4)
         else if (t < 0.085) por(escolhe(['tufo0', 'tufo1', 'tufo0', 'tufo1', 'pedra4', 'moita1', 'moita0', 'pedra2']), 0.8 + s(6) * 0.6)
       } else if (m === NEVE) {
         if (bosque > 0.12 && t < 0.16) por('nevado0', 0.8 + s(6) * 0.5)

@@ -23,7 +23,7 @@ const [GRAMA, TERRA, PEDRA, , NEVE] = MATERIAIS.map((_, i) => i)
 const AJUSTE = [[0.44, 0.61], [0.04, 0.85], [0.4, 1], [0.12, 0.95], [0, 0.96], [0.25, 0.98]]
 
 const FOGO = [1.25, 0.66, 0.22]
-const OLIVA = [1.1, 0.88, 0.6]
+const OLIVA = [1.02, 0.86, 0.62]
 const BRANCO = [1, 1, 1]
 const sorteDoDegrau = (n) => sorte(91, n)
 /** A cor do que a jogadora não viu. */
@@ -95,9 +95,17 @@ export function criarPintor({ objetos, ladrilhos }) {
       tingir(PEDRA, 62 + (l - 145) * 0.22 + (cel.sorte - 0.5) * 6 + ruido(x * 0.33, y * 0.33) * 11 + ruido(x * 1.1, y * 1.1) * 6 + ruido(x * 2.6, y * 2.6) * 5 + ruido(x * 8, y * 8) * 3 - racha * 17, g)
       return
     }
-    g[0] = mistura(a, l, cinza) * n + (m === GRAMA ? 9 : 0)
-    g[1] = mistura(b, l, cinza) * n * (m === GRAMA ? 0.95 : 1)
-    g[2] = mistura(c, l, cinza) * n * (m === GRAMA ? 0.72 : 1)
+    if (m === GRAMA) {
+      // Manchas de mato mais fundo: grama de uma cor só parece feltro, e o lado alto perde a escala.
+      const funda = suave(-0.1, 0.5, ruido(x * 0.27 + 40 + ruido(y * 0.8, x * 0.8) * 0.9, y * 0.27 + ruido(x * 0.8 + 7, y * 0.8) * 0.9) + ruido(x * 3.7, y * 3.7 + 12) * 0.22) * 0.24
+      g[0] = (mistura(a, l, cinza) * n + 9) * (1 - funda * 0.95)
+      g[1] = mistura(b, l, cinza) * n * 0.95 * (1 - funda)
+      g[2] = mistura(c, l, cinza) * n * 0.72 * (1 - funda)
+      return
+    }
+    g[0] = mistura(a, l, cinza) * n
+    g[1] = mistura(b, l, cinza) * n
+    g[2] = mistura(c, l, cinza) * n
   }
 
   // -------------------------------------------------------------- o ponto do relevo
@@ -161,8 +169,8 @@ export function criarPintor({ objetos, ladrilhos }) {
       const z = mistura(f.za, f.zb, s / l)
       const rente = Math.abs(e.z - z) < 0.45
       // Cada degrau tem a sua largura; a guia de pedra só existe onde há parede ou queda do lado.
-      const borda = Math.abs(v) - f.largura / 2 + 0.1 + (f.tipo === 'escada' ? (sorteDoDegrau(Math.floor((s / l) * Math.max(2, Math.round(l / 0.5))) + (v > 0 ? 50 : 0)) - 0.5) * 0.3 : 0) + ruido(x * 1.3, y * 1.3) * 0.36
-      if (borda > (rente ? 0 : 0.34 + ruido(x * 1.7, y * 1.7) * 0.4)) continue
+      const borda = Math.abs(v) - f.largura / 2 + 0.1 + (f.tipo === 'escada' ? (sorteDoDegrau(Math.floor((s / l) * Math.max(2, Math.round(l / 0.5))) + (v > 0 ? 50 : 0)) - 0.5) * 0.1 : 0) + ruido(x * 1.3, y * 1.3) * 0.22
+      if (borda > (rente ? 0 : 0.36 + ruido(x * 1.7, y * 1.7) * 0.22)) continue
       if (rente && Math.min(s, l - s) < 0.3 + ruido(x * 1.9, y * 1.9) * 0.7) continue
       e.faixa = f
       e.fr = s
@@ -324,15 +332,15 @@ export function criarPintor({ objetos, ladrilhos }) {
       cor[c] = r[0]
       cor[c + 1] = r[1]
       cor[c + 2] = r[2]
-      peso[q] = 0.22
       chapado[q] = 0
       // O pé não acaba em régua: o chão sobe entre as lascas.
       const some = agua < 0.3 ? 0 : suave(0.86, 1, e.u + ruido(x * 2.6, y * 2.6) * 0.24)
       if (some > 0) {
         chaoPlano(x, y)
         for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], mistura(g[k], 26, 0.62), some)
-        peso[q] = mistura(0.22, 1, some)
       }
+      // Vista de lado, a parede vai entrando na névoa já no último terço.
+      peso[q] = mistura(0.22, 1, Math.max(some, T.deLado ? suave(0.55, 1, e.u) * 0.75 : 0))
       return
     }
     // A beira de rocha clara do alto, com a grama entrando em línguas pelas frestas.
@@ -396,7 +404,7 @@ export function criarPintor({ objetos, ladrilhos }) {
       return
     }
     const n = Math.max(2, Math.round(fl / 0.5))
-    const d = (fr / fl) * n + ruido(fv * 0.9 + 9, fr * 0.3) * 0.5 + ruido(fv * 3.1, fr * 0.8) * 0.2
+    const d = (fr / fl) * n + ruido(fv * 0.9 + 9, fr * 0.3) * 0.24 + ruido(fv * 3.1, fr * 0.8) * 0.14
     const degrau = Math.floor(d)
     const t = d - degrau
     // Lajes de pedra: cada degrau tem duas ou três, de tons diferentes. A quina é clara, o fundo fica embaixo do degrau
@@ -404,8 +412,8 @@ export function criarPintor({ objetos, ladrilhos }) {
     const [j1, j2] = [(sorteDoDegrau(degrau) - 0.75) * meia * 1.3, (sorteDoDegrau(degrau + 40) - 0.1) * meia * 1.1]
     const junta = 1 - suave(0.02, 0.07 + T.passo, Math.min(Math.abs(fv - j1), Math.abs(fv - j2)) + ruido(x * 4, y * 4) * 0.05)
     const laje = sorteDoDegrau(degrau * 3 + (fv > j1 ? 1 : 0) + (fv > j2 ? 1 : 0) + 200) - 0.5
-    const L = mistura(74, 60, t) - 34 * suave(0.7, 0.95, t) - 17 * (1 - fr / fl) + 7 * suave(meia, 0, Math.abs(fv)) + laje * 17 + ruido(x * 6, y * 6) * 9 + ruido(x * 1.6, y * 1.6) * 10 - 24 * junta
-    tingir(e.rocha === GRAMA ? PEDRA : e.rocha, L * (1 - parede), cor, c)
+    const L = mistura(82, 66, t) - 34 * suave(0.7, 0.95, t) - 17 * (1 - fr / fl) + 7 * suave(meia, 0, Math.abs(fv)) + laje * 17 + ruido(x * 6, y * 6) * 9 + ruido(x * 1.6, y * 1.6) * 10 - 24 * junta
+    tingir(e.rocha, L * (1 - parede), cor, c)
     peso[q] = 0.62
     chapado[q] = 0
   }
@@ -551,7 +559,8 @@ export function criarPintor({ objetos, ladrilhos }) {
       if (nevoa > 0) {
         const n = nevoaEm(x, y, z, nevoa)
         // Nuvem, não chapa: a cor dela também clareia e escurece devagar.
-        const nuvem = 1 + ruido(x * 0.07 + 30, y * 0.1) * 0.5 + ruido(x * 0.22, y * 0.3 + 4) * 0.22
+        // A parede some no escuro e o chão some na nuvem: é o que separa um andar do outro lá embaixo.
+        const nuvem = mistura(0.5, 1, suave(0.22, 0.9, peso[q])) + ruido(x * 0.07 + 30, y * 0.1) * 0.5 + ruido(x * 0.22, y * 0.3 + 4) * 0.22
         for (let m = 0; m < 3; m += 1) cor[c + m] = mistura(cor[c + m], corDaNevoa[m] * nuvem, n)
       }
       if (p.conhecido) {
@@ -669,6 +678,12 @@ export function criarPintor({ objetos, ladrilhos }) {
     }
     const aba = Math.min(40, Math.ceil(1.1 / T.passo))
     const perto = new Uint8Array(S * S)
+    // A beira de cada fatia entra na de baixo em meio tom, senão o corte sai em escadinha.
+    const naFatia = (k, x, y) => {
+      let n = 0
+      for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) n += dela[entre(y + b, 0, S - 1) * S + entre(x + a, 0, S - 1)] >= k ? 1 : 0
+      return entre((n - 1.5) / 6, 0.2, 1)
+    }
     return [...quais].sort((a, b) => a - b).map((k, ordem) => {
       const temAcima = ordem < quais.size - 1
       if (temAcima) alargar(dela, k, perto, aba)
@@ -692,9 +707,9 @@ export function criarPintor({ objetos, ladrilhos }) {
             px[o] = cor[q * 3]
             px[o + 1] = cor[q * 3 + 1]
             px[o + 2] = cor[q * 3 + 2]
-            px[o + 3] = 255
+            px[o + 3] = ordem ? 255 * naFatia(k, x + x0, y + y0) : 255
           } else if (temAcima && dela[q] > k && perto[q]) {
-            const luz = chapado[q] ? 0.52 : 1
+            const luz = chapado[q] ? 0.7 : 1
             px[o] = cor[q * 3] * luz
             px[o + 1] = cor[q * 3 + 1] * luz * (chapado[q] ? 0.94 : 1)
             px[o + 2] = cor[q * 3 + 2] * luz

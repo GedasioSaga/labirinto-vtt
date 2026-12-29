@@ -16,7 +16,7 @@ async function main() {
   const trazer = (nome) => import(pathToFileURL(path.join(PASTA, nome)).href)
   const { CENAS, mapaGrande } = await trazer('cenas.js')
   const { mudarMapa } = await trazer('relevo.js')
-  const { CRESCE, MARGEM_DE_CIMA, SUBIDA, VISTAS } = await trazer('vistas.js')
+  const { CRESCE, MARGEM_DE_CIMA, SUBIDA, VISTAS, veuEntre } = await trazer('vistas.js')
   const { LUZES, cenaDoMestre, criarPintor, ladoEmQuadrados } = pintorNoNode()
   const pintor = criarPintor(pecas())
 
@@ -56,7 +56,7 @@ async function main() {
     for (const z of niveis) {
       // Entre uma fatia e outra passa um véu: é a névoa que apaga os andares de baixo.
       if (vista === 'andares' && camadas.length) {
-        const n = estado.nevoa * (1 - Math.exp(-Math.max(0, foco - z) / 5)) * 0.42
+        const n = veuEntre(estado.nevoa, foco, niveis[niveis.indexOf(z) - 1], z)
         const [r, g, b] = LUZES[estado.hora].nevoa
         camadas.push({ input: { create: { width: L, height: A, channels: 4, background: { r, g, b, alpha: n } } }, left: 0, top: 0 })
       }
