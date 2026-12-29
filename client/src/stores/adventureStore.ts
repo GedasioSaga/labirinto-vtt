@@ -34,6 +34,7 @@ import { criarFatiaDasCenas } from './aventura/fatiaDasCenas'
 import { criarFatiaDasFichas } from './aventura/fatiaDasFichas'
 import { criarFatiaDaTravessia } from './aventura/fatiaDaTravessia'
 import { criarFatiaDoMapaDeDentro } from './aventura/fatiaDoMapaDeDentro'
+import { criarFatiaDoDentroDoTrem } from './aventura/fatiaDoDentroDoTrem'
 import { criarFatiaDasCenasDeFundo } from './aventura/fatiaDasCenasDeFundo'
 import { criarFatiaDaPopulacao } from './aventura/fatiaDaPopulacao'
 import { criarFatiaDaBarra } from './aventura/fatiaDaBarra'
@@ -452,6 +453,7 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
 
   ...criarFatiaDaTravessia({ set, get, syncBonecosNaCenaDeFundo }),
   ...criarFatiaDoMapaDeDentro({ set, get }),
+  ...criarFatiaDoDentroDoTrem({ set, get }),
 
   ...criarFatiaDaPopulacao({ set, get }),
 

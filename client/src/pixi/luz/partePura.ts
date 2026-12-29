@@ -1,7 +1,6 @@
 import type { Matrix } from 'pixi.js'
 import type { Light, MapData, Periodo, RegionPoint, RitmoDaLuz } from '../../types/map'
 import {
-  fogoAcendeLuz,
   luzDoObjeto,
   raioDaLuzDoObjeto,
   raioDaLuzDosCarimbos,
@@ -233,6 +232,8 @@ export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fato
 export interface LuzDoFogo extends LuzNoMapa {
   fase: number
   facho?: FachoQueGira
+  /** É lâmpada, e não fogo: a luz fica parada. */
+  semTremer?: true
 }
 
 /**
@@ -242,8 +243,12 @@ export interface LuzDoFogo extends LuzNoMapa {
  */
 export function conteudoDosFogos(fogos: readonly FogoQueIlumina[] | undefined): string {
   let chave = ''
-  // O tipo entra na chave: cada objeto de luz tem o seu alcance e o seu tom, e a lareira apagada sai da lista.
-  for (const f of fogos ?? []) if (fogoAcendeLuz(f)) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height};`
+  // O tipo entra na chave: cada objeto de luz tem o seu alcance e o seu tom, e a lareira apagada sai da lista. A cor e a força mudam
+  // com a versão e com a ficha, sem nada mudar de lugar.
+  for (const f of fogos ?? []) {
+    const luz = luzDoObjeto(f)
+    if (luz !== null) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height}|${luz.cor}|${luz.forca};`
+  }
   return chave
 }
 
@@ -274,6 +279,7 @@ export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segm
       poligono,
       fase: faseDoId(f.id),
       ...(luz.facho !== undefined ? { facho: luz.facho } : {}),
+      ...(luz.semTremer === true ? { semTremer: true as const } : {}),
     })
   }
   return saida

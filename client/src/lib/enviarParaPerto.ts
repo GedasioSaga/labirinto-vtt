@@ -1,5 +1,5 @@
 import type { MapData, Token } from '../types/map'
-import { gatherSpots, type ChaoDaReuniao } from './gatherParty'
+import { gatherSpots, vezDeSentar, type ChaoDaReuniao } from './gatherParty'
 import { grupoDaFicha, textoDeBusca } from './pastasDeFichas'
 import type { Personagem } from './personagem'
 import { withPlayerVisibleTokens } from './pinTravel'
@@ -60,12 +60,6 @@ export function alvosParaPerto(
 export function filtrarAlvos(alvos: readonly AlvoDoEnvio[], busca: string): AlvoDoEnvio[] {
   const termo = textoDeBusca(busca)
   return termo.length === 0 ? [...alvos] : alvos.filter((alvo) => textoDeBusca(alvo.nome).includes(termo))
-}
-
-/** A ordem em que as fichas do envio sentam: a de jogadora à vista, a de jogadora que o mestre escondeu, a sem dona. */
-function vezDeSentar(token: Token, chao: ChaoDaReuniao | null): number {
-  if (chao === null) return 2
-  return token.hidden === true || token.secret === true ? 1 : 0
 }
 
 /** Onde cada ficha assenta, o piso do alvo e as que não couberam. */

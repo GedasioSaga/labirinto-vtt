@@ -31,8 +31,8 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   poltrona: 'mesasEAssentos',
   catre: 'quarto',
   aparador: 'sala',
-  tapete: 'sala',
-  tapeteLongo: 'sala',
+  tapete: 'enfeites',
+  tapeteLongo: 'enfeites',
   lareira: 'sala',
   estanteDeLivros: 'sala',
   guardaRoupa: 'quarto',
@@ -43,7 +43,7 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   banqueta: 'mesasEAssentos',
   biombo: 'sala',
   piano: 'sala',
-  candelabroDeChao: 'sala',
+  candelabroDeChao: 'enfeites',
   // Cozinha; o caldeirão e o forno de pão (11/11/2026); e a cozinha do lote 5 dos objetos novos (11/11/2026), da
   // prateleira de potes ao gancho com carne pendurada.
   armario: 'cozinha',
@@ -425,7 +425,7 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   mesaDeCaixote: 'mesasEAssentos',
   cadeiraRemendada: 'mesasEAssentos',
   bancoCorrido: 'tavernaEFesta',
-  cortinaDePassagem: 'sala',
+  cortinaDePassagem: 'enfeites',
   trouxaDeRoupa: 'armazenagem',
   vasoComPiaDeAco: 'banheiro',
   mesinhaDeCela: 'prisaoECela',
@@ -439,7 +439,7 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   cercaDeAlambrado: 'ruaEJardim',
   balaustradaDeCamarote: 'esporteELazer',
   pocoDeSangue: 'salaDeTortura',
-  velaNoPires: 'sala',
+  velaNoPires: 'enfeites',
   salamandra: 'cozinha',
   monteDeEntulho: 'destrocosESucata',
   camaDeTrapos: 'quarto',
@@ -484,7 +484,7 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   // L10: os mecanismos na Oficina; o relógio de pé na Sala e quarto; a esfera armilar na Magia e alquimia (o estudo
   // dos astros, junto da bola de cristal).
   engrenagem: 'oficina',
-  relogioDePe: 'sala',
+  relogioDePe: 'enfeites',
   caldeiraAVapor: 'fabricaEUsina',
   automato: 'oficina',
   mostradorDeRelogio: 'oficina',
@@ -505,7 +505,7 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   barracaDeEspeciarias: 'feira',
   ossadaGigante: 'destrocosESucata',
   // A pintura de parede (28/11/2026), na sala com os tapetes.
-  pintura: 'sala',
+  pintura: 'enfeites',
   // As alavancas (07/12/2026, só enfeite), as quatro juntas no fim do Templo e masmorra: é onde o mestre monta o enigma
   // de masmorra, perto do alçapão e da placa de pressão. Decisão do Claude; a manivela podia ir à Oficina, mas separada
   // das outras três o mestre não acharia o conjunto.
@@ -598,11 +598,13 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
   // O que um cassino também tem e já existia (26/12/2026).
   cassino: ['mesaDeJogo', 'mesaDeSinuca', 'pebolim', 'cofre', 'banqueta', 'piano', 'sofa', 'poltrona', 'lustreDeVelas'],
   // Os aparelhos que já existiam em outros grupos (28/12/2026).
-  eletronicos: ['tvComRack', 'celularNoChao', 'mesaComComputador', 'radioComRetratos', 'radioDeCampanha'],
+  eletronicos: ['tvComRack', 'celularNoChao', 'mesaComComputador', 'radioComRetratos', 'radioDeCampanha', 'microOndas', 'ventiladorDePe', 'arCondicionado', 'monitorCardiaco'],
   // O que a loja, a lanchonete e a rua de hoje também têm (28/12/2026).
   lojaEMercado: ['letreiroDeNeon'],
   lanchonete: ['quiosqueDePraca', 'foodTruck', 'geladeiraDePortaDeVidro'],
   ruaECalcada: ['fioEsticado', 'posteDeFio', 'quiosque'],
+  // A recepção e o corredor do hospital já existiam na delegacia (28/12/2026).
+  necroterioELaboratorio: ['bancoDeEspera', 'balcaoDeAtendimento', 'bebedouro'],
 }
 
 /**

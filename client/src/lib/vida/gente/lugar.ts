@@ -29,6 +29,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   // Casa.
   mesasEAssentos: 'cidade',
   sala: 'cidade',
+  enfeites: 'cidade',
   quarto: 'cidade',
   cozinha: 'cidade',
   banheiro: 'cidade',

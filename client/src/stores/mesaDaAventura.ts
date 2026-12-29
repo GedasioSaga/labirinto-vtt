@@ -6,7 +6,8 @@ import { fichaNaLuz } from '../lib/luzNaFicha'
 import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
 import { pisoDe } from '../lib/pisos'
 import { temporariosDaCena } from '../lib/batalha/invocacao'
-import type { FrascoQueEstourou, MesaDaBatalha } from '../lib/batalha/mesa'
+import type { Casa } from '../lib/batalha/area'
+import type { FrascoQueEstourou, MesaDaBatalha, PedidoDeDeslocamento } from '../lib/batalha/mesa'
 import { casaDoToken, pegadaDaFichaEm } from '../lib/batalha/movimentoEmBatalha'
 import * as mapFactory from '../lib/mapFactory'
 import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
@@ -15,7 +16,7 @@ import type { MapData, Token } from '../types/map'
 import { applyItemsInScene, equipesAtivas, mochilaMoraNaFicha, periodoDaSessao, personagensAtivos, sistemaAtivo, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
-import { caminhoDoDeslocamento, passoComAMuralha, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
+import { caminhoDoDeslocamento, passoComAMuralha, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { hasLineOfSight, type Segment } from '../lib/linhaDeVisao'
 import { comoElaConhece } from '../lib/nevoa/escondidoDela'
 import { findOccupant } from '../lib/movementRules'
@@ -173,6 +174,37 @@ export function ligarNuvemDoFrasco(pintar: PintorDaNuvem): void {
   pintarANuvem = pintar
 }
 
+/**
+ * A conta do deslocamento da ficha `tokenId` (`MesaDaBatalha.deslocarToken`): `caminho` a anda com os `segmentos` de parede e as `fichas`
+ * que lhe derem. `null` = ela, a referência ou a cena fora de alcance.
+ */
+function contaDoDeslocamento(sceneKey: string, tokenId: string, pedido: PedidoDeDeslocamento) {
+  const map = mapaDaCena(sceneKey)
+  const movido = map?.tokens.find((candidato) => candidato.id === tokenId)
+  if (map === null || movido === undefined || !(map.grid > 0)) return null
+  const { grid } = map
+  const { de: daReferencia } = pedido
+  const referencia = typeof daReferencia === 'string' ? map.tokens.find((candidato) => candidato.id === daReferencia) : undefined
+  const casaDaReferencia = typeof daReferencia !== 'string' ? daReferencia : referencia === undefined ? null : casaDoToken(referencia, referencia.size, grid)
+  if (casaDaReferencia === null) return null
+  const piso = pisoDe(movido)
+  const casaDoMovido = casaDoToken(movido, movido.size, grid)
+  const pontoDa = (casa: Casa) => ({ x: movido.x + (casa.col - casaDoMovido.col) * grid, y: movido.y + (casa.row - casaDoMovido.row) * grid })
+  const caminho = (segmentos: readonly Segment[], fichas: readonly Token[]): CaminhoDoDeslocamento => {
+    const passo = (de: Casa, para: Casa): PassoDoDeslocamento => {
+      if (para.col < 0 || para.row < 0 || para.col >= Math.ceil(map.width) || para.row >= Math.ceil(map.height)) return 'borda'
+      const ponto = pontoDa(para)
+      if (!hasLineOfSight(pontoDa(de), ponto, segmentos)) return 'parede'
+      const ocupante = findOccupant(fichas, tokenId, ponto, grid)
+      if (ocupante === undefined) return 'livre'
+      // A ficha grande de quem puxa ocupa mais de uma casa: chegar nela é ficar colado, não bater.
+      return ocupante.id === referencia?.id ? 'colado' : { ficha: ocupante.id }
+    }
+    return caminhoDoDeslocamento(casaDaReferencia, casaDoMovido, pedido.casas, pedido.rumo, passoComAMuralha(passo, pedido.muralha))
+  }
+  return { map, movido, piso, doPiso: map.tokens.filter((token) => pisoDe(token) === piso), pontoDa, caminho }
+}
+
 export const mesaDaAventura: MesaDaBatalha = {
   personagens: () => personagensAtivos(useAdventureStore.getState()),
   sistema: () => sistemaPorId(useRpgStore.getState().biblioteca, sistemaAtivo(useAdventureStore.getState())) ?? null,
@@ -319,28 +351,10 @@ export const mesaDaAventura: MesaDaBatalha = {
   // Kit magnético (E3): casa por casa para longe da referência (um token ou uma casa) ou na direção dela, sem sair do mapa,
   // sem cair em cima de outra ficha do mesmo piso e sem atravessar parede (a mesma da visão e do alcance). Fora do Ctrl+Z.
   deslocarToken: (sceneKey, tokenId, pedido) => {
-    const map = mapaDaCena(sceneKey)
-    const movido = map?.tokens.find((candidato) => candidato.id === tokenId)
-    if (map === null || map === undefined || movido === undefined || !(map.grid > 0)) return null
-    const grid = map.grid
-    const referencia = typeof pedido.de === 'string' ? map.tokens.find((candidato) => candidato.id === pedido.de) : undefined
-    if (typeof pedido.de === 'string' && referencia === undefined) return null
-    const casaDaReferencia = referencia === undefined || typeof pedido.de !== 'string' ? (typeof pedido.de === 'string' ? null : pedido.de) : casaDoToken(referencia, referencia.size, grid)
-    if (casaDaReferencia === null) return null
-    const piso = pisoDe(movido)
-    const doPiso = map.tokens.filter((token) => pisoDe(token) === piso)
-    const casaDoMovido = casaDoToken(movido, movido.size, grid)
-    const pontoDa = (casa: { col: number; row: number }) => ({ x: movido.x + (casa.col - casaDoMovido.col) * grid, y: movido.y + (casa.row - casaDoMovido.row) * grid })
-    const passoEntre = (segmentos: readonly Segment[]) => (de: { col: number; row: number }, para: { col: number; row: number }): PassoDoDeslocamento => {
-      if (para.col < 0 || para.row < 0 || para.col >= Math.ceil(map.width) || para.row >= Math.ceil(map.height)) return 'borda'
-      const ponto = pontoDa(para)
-      if (!hasLineOfSight(pontoDa(de), ponto, segmentos)) return 'parede'
-      const ocupante = findOccupant(doPiso, tokenId, ponto, grid)
-      if (ocupante === undefined) return 'livre'
-      // A ficha grande de quem puxa ocupa mais de uma casa: chegar nela é ficar colado, não bater.
-      return ocupante.id === referencia?.id ? 'colado' : { ficha: ocupante.id }
-    }
-    const caminhoNo = (mapa: MapData) => caminhoDoDeslocamento(casaDaReferencia, casaDoMovido, pedido.casas, pedido.rumo, passoComAMuralha(passoEntre(mapaDoAlcance(mapa, piso).segmentos), pedido.muralha))
+    const conta = contaDoDeslocamento(sceneKey, tokenId, pedido)
+    if (conta === null) return null
+    const { map, movido, piso, doPiso, pontoDa } = conta
+    const caminhoNo = (mapa: MapData): CaminhoDoDeslocamento => conta.caminho(mapaDoAlcance(mapa, piso).segmentos, doPiso)
     const caminho = caminhoNo(map)
     // A parede vale: a ficha para nela. Se com o mapa que as jogadoras conhecem ela andaria mais, a parede é segredo.
     const semSegredo = caminho.parou === 'parede' ? caminhoNo(comoElaConhece(map, piso)) : caminho
@@ -352,6 +366,15 @@ export const mesaDaAventura: MesaDaBatalha = {
     const mover = (mapa: MapData): MapData => mapFactory.setTokenPosition(mapa, tokenId, para.x, para.y)
     const andou = mudarACena(sceneKey, () => useMapStore.getState().applyPlayerChange(mover), mover)
     return andou ? { de, para, casas: caminho.casas.length, parou: caminho.parou, ...escondida } : null
+  },
+
+  soNaTelaDela: (sceneKey, tokenId, pedido, tela, saiAntes) => {
+    const conta = contaDoDeslocamento(sceneKey, tokenId, pedido)
+    const dela = tela.mapaDoAlcance(tokenId)
+    if (conta === null || dela === null) return false
+    const doPiso = conta.doPiso.filter((token) => token.id !== saiAntes)
+    if (conta.caminho(mapaDoAlcance(conta.map, conta.piso).segmentos, doPiso).casas.length > 0) return false
+    return conta.caminho(dela.segmentos, doPiso.filter((token) => tela.fichas?.has(token.id) !== false)).casas.length > 0
   },
 
   nuvemDoFrasco: (sceneKey, estouro) => {

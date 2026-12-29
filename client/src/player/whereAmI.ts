@@ -62,14 +62,15 @@ function roomName(region: Region): string {
 /**
  * A faixa acompanha a ficha em foco (a do "Minha ficha", a que acabou de
  * chegar por viagem) quando ela é do jogador e está no mapa; senão, a primeira
- * ficha dele que está no mapa. Sem ficha no mapa, nada a mostrar.
+ * ficha dele que está no mapa. Sem ficha no mapa, nada a mostrar. `noTunel`:
+ * ela vai no trem por dentro do túnel, e a Sala de cima do morro não é onde está.
  */
-export function whereAmI(map: MapData, ownTokens: readonly string[], focusTokenId: string | null): WhereAmI | null {
+export function whereAmI(map: MapData, ownTokens: readonly string[], focusTokenId: string | null, noTunel = false): WhereAmI | null {
   const onMap = new Map(map.tokens.map((t) => [t.id, t]))
   const focused = focusTokenId !== null && ownTokens.includes(focusTokenId) ? onMap.get(focusTokenId) : undefined
   const token = focused ?? ownTokens.map((id) => onMap.get(id)).find((t) => t !== undefined)
   if (token === undefined) return null
-  return { tokenId: token.id, tokenName: token.name, trail: roomTrailAt(map.regions, { x: token.x, y: token.y }) }
+  return { tokenId: token.id, tokenName: token.name, trail: noTunel ? [] : roomTrailAt(map.regions, { x: token.x, y: token.y }) }
 }
 
 /** O caminho como uma frase: "Farol, piso 5 › Sala do Faroleiro". */

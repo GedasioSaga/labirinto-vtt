@@ -9,7 +9,8 @@
  * A luz de quem nem está na tela (`idDaLuzSemDona`) vai com um sorteado a cada aparição, também na batalha: nenhuma carta a aponta, e
  * com o mesmo id de antes ela seria reconhecida de uma vez para a outra.
  *
- * O apelido vai no FIM da lista de fichas, e a luz dele no fim da de luzes: o lugar entre as outras seria o mesmo da vez passada.
+ * O apelido vai no FIM da lista de fichas, e a luz dele no fim da de luzes: o lugar entre as outras seria o mesmo da vez passada. Entre
+ * as luzes apelidadas vale a ordem do apelido, que é sorteado (`luzesNoFim`).
  */
 import type { MapData, Token } from '../types/map'
 import type { TerrenoAlto } from '../lib/terrenoAlto'
@@ -18,7 +19,7 @@ import { idDaLuzTrocado } from '../lib/luzDoItem'
 import { ehVulto } from '../lib/nomeDoVulto'
 import { trocarIds } from '../lib/trocarIds'
 import type { HostMessage } from './protocol'
-import type { MapPatch } from './viewPatch'
+import type { ItemListPatch, MapPatch } from './viewPatch'
 
 type Tela = Extract<HostMessage, { type: 'snapshot' }>
 type Pedaco = Extract<HostMessage, { type: 'patch' }>
@@ -70,7 +71,17 @@ function noFim<T>(lista: readonly T[], id: (item: T) => string, apelidos: Apelid
   return [...lista.filter((item) => !apelidos.has(id(item))), ...lista.filter((item) => apelidos.has(id(item)))]
 }
 
-const mapaNoFim = (map: MapData, apelidos: Apelidos): MapData => ({ ...map, tokens: noFim(map.tokens, idDe, apelidos), lights: noFim(map.lights, idDe, apelidos) })
+/** As luzes: as apelidadas no fim e na ordem do apelido, que é sorteado. A ordem entre elas não é a do mapa. */
+function luzesNoFim<T>(lista: readonly T[], id: (item: T) => string, apelidos: Apelidos): T[] {
+  const apelidadas = lista.flatMap((item) => {
+    const apelido = apelidos.get(id(item))
+    return apelido === undefined ? [] : [{ item, apelido }]
+  })
+  apelidadas.sort((a, b) => (a.apelido < b.apelido ? -1 : 1))
+  return [...lista.filter((item) => !apelidos.has(id(item))), ...apelidadas.map(({ item }) => item)]
+}
+
+const mapaNoFim = (map: MapData, apelidos: Apelidos): MapData => ({ ...map, tokens: noFim(map.tokens, idDe, apelidos), lights: luzesNoFim(map.lights, idDe, apelidos) })
 
 function altoNoFim(alto: TerrenoAlto, apelidos: Apelidos): TerrenoAlto {
   const { abaixo, acima } = alto
@@ -90,25 +101,40 @@ interface PedacoDaLista {
   order?: string[]
 }
 
+/** A ordem a que a tela chega sozinha (`applyMapPatch`): tira as removidas, troca no lugar, as novas no fim. */
+function sozinhaDepoisDe(antes: readonly string[], { change, remove }: PedacoDaLista): string[] {
+  const sairam = new Set(remove)
+  return [...new Set([...antes.filter((id) => !sairam.has(id)), ...ids(change)])]
+}
+
+const mesmaOrdem = (uma: readonly string[], outra: readonly string[]): boolean => uma.length === outra.length && uma.every((id, i) => id === outra[i])
+
 /**
  * A lista de uma tela depois do pedaço que mudou, e o pedaço como ele vai. A `order` do mestre sai quando a tela já chega sozinha à
  * ordem dela (`applyMapPatch`): só o lugar do apelidado era outro.
  */
 function depoisDoPedaco<T extends PedacoDaLista>(antes: readonly string[], pedaco: T | undefined, apelidos: Apelidos): { lista: readonly string[]; pedaco: T | undefined } {
   if (pedaco === undefined) return { lista: antes, pedaco }
-  const sairam = new Set(pedaco.remove)
-  const sozinha = [...new Set([...antes.filter((id) => !sairam.has(id)), ...ids(pedaco.change)])]
+  const sozinha = sozinhaDepoisDe(antes, pedaco)
   if (pedaco.order === undefined) return { lista: sozinha, pedaco }
   const ordem = noFim(pedaco.order, (id) => id, apelidos)
-  const mesma = ordem.length === sozinha.length && ordem.every((id, i) => id === sozinha[i])
-  return { lista: ordem, pedaco: { ...pedaco, order: mesma ? undefined : ordem } }
+  return { lista: ordem, pedaco: { ...pedaco, order: mesmaOrdem(ordem, sozinha) ? undefined : ordem } }
+}
+
+/** As luzes de uma tela depois do pedaço que mudou, e o pedaço como ele vai: a que muda, a que apaga e a lista final, na ordem de `luzesNoFim`. */
+function luzesDepoisDoPedaco(antes: readonly string[], pedaco: ItemListPatch | undefined, apelidos: Apelidos): { lista: readonly string[]; pedaco: ItemListPatch | undefined } {
+  if (pedaco === undefined) return { lista: antes, pedaco }
+  const [change, remove] = [luzesNoFim(pedaco.change, idDe, apelidos), luzesNoFim(pedaco.remove, String, apelidos)]
+  const sozinha = sozinhaDepoisDe(antes, { change, remove })
+  const lista = luzesNoFim(pedaco.order ?? sozinha, String, apelidos)
+  return { lista, pedaco: { change, remove, ...(mesmaOrdem(lista, sozinha) ? {} : { order: lista }) } }
 }
 
 /** As fichas e as luzes de um mapa depois do pedaço dele, e o pedaço como ele vai. A lista de luzes que mudou muito vem inteira. */
 function mapaDepoisDoPedaco(fichasDeAntes: readonly string[], luzesDeAntes: readonly string[], pedaco: MapPatch, apelidos: Apelidos): { fichas: readonly string[]; luzes: readonly string[]; pedaco: MapPatch } {
   const fichas = depoisDoPedaco(fichasDeAntes, pedaco.tokens, apelidos)
-  const luzes = depoisDoPedaco(luzesDeAntes, pedaco.items?.lights, apelidos)
-  const inteiras = pedaco.set.lights === undefined ? undefined : noFim(pedaco.set.lights, idDe, apelidos)
+  const luzes = luzesDepoisDoPedaco(luzesDeAntes, pedaco.items?.lights, apelidos)
+  const inteiras = pedaco.set.lights === undefined ? undefined : luzesNoFim(pedaco.set.lights, idDe, apelidos)
   return {
     fichas: fichas.lista,
     luzes: inteiras === undefined ? luzes.lista : ids(inteiras),

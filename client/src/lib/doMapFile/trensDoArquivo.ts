@@ -1,12 +1,15 @@
 /**
- * A leitura tolerante dos TRENS (`types/mapa/trens.ts`) do `map.json`: o trem torto, sem locomotiva ou de linha que não existe sai, e o
+ * A leitura tolerante dos TRENS (`types/mapa/trens.ts`) do `map.json`: o trem torto, sem as pontas dele ou de linha que não existe sai, e o
  * resto fica. Mapa sem o campo abre igual.
  */
 import type { MapData, Token } from '../../types/map'
+import type { ViagemDoVeiculo } from '../../types/mapa/fichas'
 import type { AvisoNoTrilho, CargaDoMinerio, EfeitosDoTrem, TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
 import { MEDIDAS } from '../../regras/ferrovia/composicao'
-import { AVISO_NO_TRILHO, ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, TETO_DE_VAGOES, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
+import { filaQueVale, linhaDaFila } from '../../regras/ferrovia/fila'
+import { AVISO_NO_TRILHO, ESPERA_NA_PONTA, FORCA_DE_FABRICA, TETO_DE_TRENS, VELOCIDADE, type EfeitoDoTrem } from '../../regras/ferrovia/trem'
 import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
+import { lerViagem } from '../../regras/veiculo/viagem'
 import { isRecord } from '../fio/validar'
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -31,6 +34,7 @@ function lerVagoes(valor: unknown): Vagao[] {
         tipo: v.tipo,
         ...(typeof v.cor === 'string' && COR.test(v.cor) ? { cor: v.cor } : {}),
         ...(carga === undefined ? {} : { carga }),
+        ...(typeof v.sala === 'string' && v.sala !== '' ? { sala: v.sala } : {}),
       },
     ]
   })
@@ -48,10 +52,21 @@ function lerAviso({ antesS, tremor }: Record<string, unknown>): AvisoNoTrilho {
   return { antesS: numero(antesS) ? entre(antesS, minima, maxima) : fabrica, tremor: numero(tremor) ? Math.round(entre(tremor, 0, 100)) : AVISO_NO_TRILHO.tremor }
 }
 
+/** O MAPA DE DENTRO, só do metrô. No trem, quem diz se ele anda e para que lado é o próprio trem: só as forças são do arquivo. */
+function lerDentro({ dentro, saiAndando, viagem }: Record<string, unknown>): Pick<Trem, 'dentro' | 'saiAndando' | 'viagem'> {
+  const lida: ViagemDoVeiculo = lerViagem(viagem) ?? {}
+  const { modo: _modo, frente: _frente, ...forcas } = lida
+  return {
+    ...(typeof dentro === 'string' && dentro !== '' ? { dentro } : {}),
+    ...(saiAndando === true ? { saiAndando } : {}),
+    ...(Object.keys(forcas).length === 0 ? {} : { viagem: forcas }),
+  }
+}
+
 function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
   if (!isRecord(valor) || typeof valor.id !== 'string' || valor.id === '' || typeof valor.trilho !== 'string' || !linhas.has(valor.trilho)) return null
-  const vagoes = lerVagoes(valor.vagoes).slice(0, TETO_DE_VAGOES)
-  if (vagoes[0]?.tipo !== 'diesel') return null
+  const vagoes = filaQueVale(lerVagoes(valor.vagoes))
+  if (vagoes === null) return null
   const efeitos = lerEfeitos(valor.efeitos)
   return {
     id: valor.id,
@@ -66,8 +81,10 @@ function lerTrem(valor: unknown, linhas: ReadonlySet<string>): Trem | null {
       : {}),
     ...(valor.secret === true ? { secret: true as const } : {}),
     ...(valor.passa === true ? { passa: true as const } : {}),
+    ...(valor.passaDireto === true ? { passaDireto: true as const } : {}),
     ...(isRecord(valor.aviso) ? { aviso: lerAviso(valor.aviso) } : {}),
     ...(efeitos === undefined ? {} : { efeitos }),
+    ...(linhaDaFila(vagoes) === 'metro' ? lerDentro(valor) : {}),
   }
 }
 

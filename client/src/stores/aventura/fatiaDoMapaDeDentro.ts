@@ -9,6 +9,7 @@
 import type { MapData, Pin, Token } from '../../types/map'
 import type { LadoDeFora } from '../../types/mapa/vista'
 import * as mapFactory from '../../lib/mapFactory'
+import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import { arrivalPoint, arrivalSpot, travelExitsOf, unlinkBack } from '../../lib/pinTravel'
 import { casaDeSaida } from '../../regras/veiculo/saida'
@@ -20,6 +21,7 @@ import { comandosDoVeiculo, deOndePegou, lugarDeVolta } from '../../lib/veiculo/
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
 import { pisoDe } from '../../lib/pisos'
 import { lotacaoDoVeiculo, type EhDeJogador, type LotacaoDoVeiculo } from '../../regras/veiculo/lotacao'
+import { chaoNaTelaDela } from '../chaoNaTelaDela'
 import { personagensAtivos } from '../donoDasFichas'
 import { useDonosDasFichasStore } from '../donosDasFichasStore'
 import { ligarGenteDosVeiculos, type VeiculoComGente } from '../mapa/genteDentroDoVeiculo'
@@ -34,15 +36,29 @@ import { cenasCarregadas } from './seletores'
 const LARGURA_DE_DENTRO = 40
 const ALTURA_DE_DENTRO = 30
 
-type EstadoLido = Pick<AdventureState, 'adventure' | 'activeSceneId' | 'cache' | 'pasta'>
+export type EstadoLido = Pick<AdventureState, 'adventure' | 'activeSceneId' | 'cache' | 'pasta'>
 
 /** As cenas carregadas, a aberta primeiro; mapa solto = só ele, sem id de cena. */
-function cenasDe(state: EstadoLido, live: MapData): readonly CenaDaAventura[] {
+export function cenasDe(state: EstadoLido, live: MapData): readonly CenaDaAventura[] {
   return state.activeSceneId === null ? [{ sceneId: null, map: live }] : cenasCarregadas(state.activeSceneId, live, state.cache)
 }
 
+/**
+ * Onde `ficha` sai: na casa que o mapa da tela da dona dela dá, como quando é ela que sai pela porta (`chegadasNaSessao.ts`). Uma por
+ * vez, com quem já saiu no lugar (as que não são de `jaEstavam`): ninguém cai em cima de ninguém, também a que ela não vê.
+ */
+function casaForaDoVeiculo(fora: MapData, porta: Pin, ficha: Token, tamanho: number, jaEstavam: ReadonlySet<string>): { x: number; y: number } {
+  const chao = chaoNaTelaDela(ficha.id, fora, { x: porta.x, y: porta.y, piso: porta.piso })
+  if (chao === null) return casaDeSaida(fora, porta, ficha, tamanho) ?? arrivalSpot(fora, porta, tamanho, ficha.id)
+  const naTela = new Set(chao.mapa.tokens.map((t) => t.id))
+  const jaSairam = fora.tokens.filter((t) => !jaEstavam.has(t.id) && !naTela.has(t.id)).map((t) => ({ ...t, hidden: false, secret: false }))
+  const mapa = { ...chao.mapa, tokens: [...chao.mapa.tokens, ...jaSairam] }
+  const serve = (casa: { x: number; y: number }): boolean => !chao.cortada(porta, casa)
+  return casaDeSaida(mapa, porta, ficha, tamanho, escondidosDosJogadores(mapa), serve) ?? arrivalSpot(mapa, porta, tamanho, ficha.id, serve)
+}
+
 /** A régua da casa de "ficha de jogador", para as fichas de `cenas`: o dono na mesa, a marca, ou o personagem de um jogador. */
-function deJogadorNaAventura(state: EstadoLido, cenas: readonly CenaDaAventura[]): EhDeJogador {
+export function deJogadorNaAventura(state: EstadoLido, cenas: readonly CenaDaAventura[]): EhDeJogador {
   const ids = fichasDeJogadorNoMapa(cenas.flatMap((c) => c.map.tokens), personagensAtivos(state), useDonosDasFichasStore.getState().posse)
   return (token) => ids.has(token.id)
 }
@@ -114,7 +130,7 @@ function comGenteDentro(state: EstadoLido, live: MapData, sceneId: string | null
 }
 
 /** O mesmo `mudar` no mapa e em todo passo do desfazer. */
-const emTodosOsPassos = ({ map, past, future }: SceneHistory, mudar: (map: MapData) => MapData): SceneHistory => ({ map: mudar(map), past: past.map(mudar), future: future.map(mudar) })
+export const emTodosOsPassos = ({ map, past, future }: SceneHistory, mudar: (map: MapData) => MapData): SceneHistory => ({ map: mudar(map), past: past.map(mudar), future: future.map(mudar) })
 
 /** O centro da casa do meio; ocupado por outro pino, o lugar livre de `arrivalPoint`. */
 function casaDoMeio(map: MapData): { x: number; y: number } {
@@ -153,14 +169,14 @@ export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
     if (token === undefined) return 0
     const ehDeJogador = deJogadorNaAventura(get(), cenas)
     const dentro = lotacaoDoVeiculo(cenas, sceneId, token, ehDeJogador)?.dentro ?? []
+    const jaEstavam = new Set(mapaDa(sceneId)?.tokens.map((t) => t.id))
     let quantos = 0
     for (const { token: ficha, cena } of dentro) {
       const fora = mapaDa(sceneId)
       const porta = fora === null ? null : portaDoVeiculo(fora, token)
       if (!ehDeJogador(ficha) || cena.sceneId === null || fora === null || porta === null) continue
-      // Uma por vez, com quem já saiu no lugar: ninguém cai em cima de ninguém.
       const tamanho = tamanhoAoEntrar(fora, ficha)
-      const casa = casaDeSaida(fora, porta, ficha, tamanho) ?? arrivalSpot(fora, porta, tamanho, ficha.id)
+      const casa = casaForaDoVeiculo(fora, porta, ficha, tamanho, jaEstavam)
       if (get().transferToken(ficha.id, cena.sceneId, sceneId, casa.x, casa.y, porta.piso)) quantos += 1
     }
     return quantos
@@ -263,7 +279,7 @@ export function criarFatiaDoMapaDeDentro(ctx: ContextoDaAventura) {
       const cenas = cenasDe(get(), map)
       // Quem dirigia volta para onde estava antes de pegar; por fora, segue a bordo (`lugarDeVolta`). Lido antes de o volante mudar.
       const dirigia = map.tokens.find((t) => t.id === driverOf(map, vehicleId))
-      const volta = token === undefined || dirigia === undefined || dirigia.id === tokenId ? null : lugarDeVolta(cenas, activeSceneId, token, dirigia)
+      const volta = token === undefined || dirigia === undefined || dirigia.id === tokenId ? null : lugarDeVolta(cenas, activeSceneId, token, dirigia, (la, onde) => chaoNaTelaDela(dirigia.id, la, onde))
       const devolver = (): boolean =>
         volta !== null && dirigia !== undefined && activeSceneId !== null && volta.cena.sceneId !== null && get().transferToken(dirigia.id, activeSceneId, volta.cena.sceneId, volta.x, volta.y, volta.piso)
       if (tokenId === null) return devolver() || darOVolante(vehicleId, null)

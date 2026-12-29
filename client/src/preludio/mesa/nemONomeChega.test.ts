@@ -336,7 +336,7 @@ function trensParados(map: MapData): TremNaCena[] {
   const percurso = percursoDoTrem(map.trilhos, LINHA.id, map.grid)
   if (percurso === null) throw new Error('esperava a linha do trem')
   const parado = { trem: TREM, piso: 0, andando: false, quando: 0, carros: comAParteAVista(percurso, posicionar(percurso, TREM.vagoes, 12 * map.grid, 1, map.grid)) }
-  return [{ ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid) }]
+  return [{ ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid), portas: 0 }]
 }
 /** O número que a Ana recebeu para o vagão; o do Caio é outro. */
 const vagaoDaAna = (sala: Sala) => Number(/"clientId":"c-ana","msg":\{"type":"trem\.vista","t":\d+,"v":\[\[(\d+)/.exec(sala.saidas.join())?.[1])
@@ -446,7 +446,7 @@ const VALORES: Readonly<Record<string, (sala: Sala, coisa: { id: string; falaId:
   roomIds: () => ['sala'],
   vizinhas: () => [],
   ...Object.fromEntries(['raw', 'text', 'motivo', 'label'].map((nome) => [nome, () => 'Recado'])),
-  ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused', 'doMestre'].map((nome) => [nome, () => true])),
+  ...Object.fromEntries(['accepted', 'hidden', 'force', 'aceito', 'aceita', 'ligado', 'podem', 'paused', 'doMestre', 'soAsDaTela'].map((nome) => [nome, () => true])),
   ...Object.fromEntries(['x', 'y'].map((nome) => [nome, () => 225])),
   onde: () => ({ x: 225, y: 225 }),
   ...Object.fromEntries(['rangeCells', 'factor', 'versao', 'indice', 'lugar'].map((nome) => [nome, () => 1])),

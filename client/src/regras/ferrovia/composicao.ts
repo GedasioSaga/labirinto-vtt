@@ -3,16 +3,29 @@
  * curva sem cortar caminho. Da locomotiva para trás, cada um fica à distância exata do engate do anterior. É a conta do protótipo que o
  * dono aprovou. Pura; o mestre, o recorte e o desenho leem daqui.
  */
-import type { TipoDeVagao, Vagao } from '../../types/mapa/trens'
+import type { LinhaComTrem, TipoDeVagao, Vagao } from '../../types/mapa/trens'
 import { lugarNoPercurso, type FaixaDoPercurso, type Percurso } from './percurso'
 import { BITOLA_DE_FABRICA } from './tabelas'
 
-/** Em casas, na bitola de fábrica da linha de carga; outra bitola escala o trem inteiro. */
+/** Em casas, na bitola de fábrica da linha em que o carro anda; outra bitola escala o trem inteiro. */
 export const MEDIDAS: Readonly<Record<TipoDeVagao, { comprimento: number; largura: number }>> = {
   diesel: { comprimento: 10, largura: 3 },
   fechado: { comprimento: 8, largura: 3 },
   tanque: { comprimento: 8, largura: 3 },
   minerio: { comprimento: 7, largura: 3 },
+  metroPonta: { comprimento: 8, largura: 2 },
+  metro: { comprimento: 8, largura: 2 },
+  metroCauda: { comprimento: 8, largura: 2 },
+}
+/** O tipo de linha em que cada carro anda. */
+export const LINHA_DO_CARRO: Readonly<Record<TipoDeVagao, LinhaComTrem>> = {
+  diesel: 'carga',
+  fechado: 'carga',
+  tanque: 'carga',
+  minerio: 'carga',
+  metroPonta: 'metro',
+  metro: 'metro',
+  metroCauda: 'metro',
 }
 /** O vão entre dois carros, em casas. */
 export const ENGATE = 1
@@ -21,7 +34,16 @@ const ERRO_DO_ENGATE = 1e-6
 /** Em quantas partes o comprimento do carro vai no fio e no corte da boca do túnel. */
 export const PARTES_DO_CARRO = 16
 
-export const escalaDoTrem = (bitola: number): number => bitola / BITOLA_DE_FABRICA.carga
+const escalaNaLinha = (tipo: LinhaComTrem, bitola: number): number => bitola / BITOLA_DE_FABRICA[tipo]
+/** Quanto este carro cresce nesta bitola: a régua é a bitola de fábrica da linha dele, senão o metrô nasceria menor que o tamanho. */
+export const escalaDoCarro = (tipo: TipoDeVagao, bitola: number): number => escalaNaLinha(LINHA_DO_CARRO[tipo], bitola)
+/** A largura do carro mais largo que anda nesta linha, em casas. */
+export const larguraNaLinha = ({ tipo, bitola }: Pick<Percurso, 'tipo' | 'bitola'>): number => MEDIDAS[tipo === 'metro' ? 'metro' : 'diesel'].largura * escalaNaLinha(tipo, bitola)
+
+/** Do meio do carro a cada truque, em casas, na bitola de fábrica. */
+const ateOTruque = (comprimento: number): number => comprimento / 2 - Math.max(0.9, comprimento * 0.14)
+/** O mesmo no carro mais comprido que anda nesta linha: quanto mais longe, mais ele sai do traçado na curva. */
+export const truqueNaLinha = ({ tipo, bitola }: Pick<Percurso, 'tipo' | 'bitola'>): number => ateOTruque(MEDIDAS[tipo === 'metro' ? 'metro' : 'diesel'].comprimento) * escalaNaLinha(tipo, bitola)
 
 /** O meio do carro, o rumo dele (a frente é para onde a locomotiva aponta) e o tamanho, tudo em px do mundo. */
 export interface PoseDoVagao {
@@ -46,9 +68,9 @@ interface Corpo {
 }
 
 function corpoDe(vagao: Vagao, bitola: number, grid: number): Corpo {
-  const k = escalaDoTrem(bitola) * grid
+  const k = escalaDoCarro(vagao.tipo, bitola) * grid
   const { comprimento, largura } = MEDIDAS[vagao.tipo]
-  return { vagao, comprimento: comprimento * k, largura: largura * k, truque: (comprimento / 2 - Math.max(0.9, comprimento * 0.14)) * k }
+  return { vagao, comprimento: comprimento * k, largura: largura * k, truque: ateOTruque(comprimento) * k }
 }
 
 /** O carro com o truque da frente em `s`; `rumo` é o sentido do percurso para onde a locomotiva aponta. */
@@ -72,11 +94,9 @@ export function pontasDoCarro({ x, y, ang, comprimento }: Pick<PoseDoVagao, 'x' 
   return { fx: x + dx, fy: y + dy, tx: x - dx, ty: y - dy }
 }
 
-const engateDe = (bitola: number, grid: number): number => ENGATE * escalaDoTrem(bitola) * grid
-
 /** Todos os carros, com o truque da frente da locomotiva em `s`. */
 export function posicionar(percurso: Percurso, vagoes: readonly Vagao[], s: number, rumo: 1 | -1, grid: number): PoseDoVagao[] {
-  const engate = engateDe(percurso.bitola, grid)
+  const engate = ENGATE * escalaNaLinha(percurso.tipo, percurso.bitola) * grid
   const poses: PoseDoVagao[] = []
   for (const vagao of vagoes) {
     const corpo = corpoDe(vagao, percurso.bitola, grid)
@@ -103,7 +123,7 @@ export function posicionar(percurso: Percurso, vagoes: readonly Vagao[], s: numb
 
 /** De para-choque a para-choque, em casas. */
 export function comprimentoDoTrem(vagoes: readonly Vagao[], bitola: number): number {
-  const k = escalaDoTrem(bitola)
+  const k = vagoes.length === 0 ? 1 : escalaDoCarro(vagoes[0].tipo, bitola)
   return k * (vagoes.reduce((soma, v) => soma + MEDIDAS[v.tipo].comprimento, 0) + ENGATE * Math.max(0, vagoes.length - 1))
 }
 

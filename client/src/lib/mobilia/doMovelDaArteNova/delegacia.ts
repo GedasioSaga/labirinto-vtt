@@ -92,7 +92,7 @@ export const FICHAS_DA_DELEGACIA: Readonly<Record<IdDaDelegacia, MovelDaArteNova
     alturaDaSombra: 0.4,
     grupo: 'escritorioEDelegacia',
     epoca: 'moderno',
-    palavras: ['banco', 'cadeira', 'cadeiras', 'assento', 'longarina', 'espera', 'recepção', 'fila', 'hospital', 'aeroporto', 'rodoviária', 'escritório', 'delegacia'],
+    palavras: ['banco', 'cadeira', 'cadeiras', 'assento', 'longarina', 'longarina de espera', 'espera', 'recepção', 'fila', 'hospital', 'aeroporto', 'rodoviária', 'escritório', 'delegacia'],
     versoes: [{ id: 'tres', nome: 'Três lugares' }, { id: 'dois', nome: 'Dois lugares', tamanho: { largura: 1.1, altura: 0.55 } }, { id: 'quatro', nome: 'Quatro lugares', tamanho: { largura: 2.2, altura: 0.55 } }, { id: 'comMesinha', nome: 'Com mesinha' }],
     riscos: [linha(-0.94, -0.5, -0.36, -0.5, -0.36, 0.84, -0.94, 0.84, -0.94, -0.5), linha(-0.29, -0.5, 0.29, -0.5, 0.29, 0.84, -0.29, 0.84, -0.29, -0.5), linha(0.36, -0.5, 0.94, -0.5, 0.94, 0.84, 0.36, 0.84, 0.36, -0.5), linha(-0.94, -0.9, -0.36, -0.9), linha(-0.29, -0.9, 0.29, -0.9), linha(0.36, -0.9, 0.94, -0.9)],
   },

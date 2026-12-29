@@ -1,7 +1,8 @@
 import { contextoDeCamadas } from '../camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from '../camadas/padrao'
-import { morroPorCima, noMesmoVagao } from '../../regras/ferrovia/naCena'
-import { tunelDaFicha } from '../../regras/ferrovia/quemVai'
+import { debaixoDaTerra, morroPorCima, noMesmoVagao } from '../../regras/ferrovia/naCena'
+import { tunelDaFicha, VISAO_NO_TUNEL } from '../../regras/ferrovia/quemVai'
+import { computeVisibility } from '../visibility'
 import { cegasDoRaio, ehRaioDaNoite, limitesDoRaio } from './raio'
 import type { MapData, Token, TokenContract } from '../../types/map'
 import type { GroupViewer, PlayerOnlyView } from './tiposDaVista'
@@ -65,24 +66,46 @@ export function faseDasCamadasEDosOlhos(ctx: {
   const loanOf = (tokenId: string): TokenContract | undefined => (owned.has(tokenId) ? loans?.get(tokenId) : undefined)
   // TREM NO TÚNEL (`Token.noTunel`): quem vai dentro do morro, ou na linha oculta, só está no recorte dela mesma e de quem vai no mesmo trem.
   const doMeuTunel = new Set(map.tokens.flatMap((t) => (owned.has(t.id) ? (tunelDaFicha(map, t) ?? []) : [])))
-  // Com todos os olhos debaixo do morro, quem está em pé nele também não: há pedra entre um e outro. Na linha oculta é céu aberto.
-  const soOTunel = doMeuTunel.size > 0 && map.tokens.every((t) => !owned.has(t.id) || t.hidden || morroPorCima(mapaDaCena, t) !== undefined)
-  // Na boca do túnel, o colega do mesmo vagão que ainda não entrou continua com quem já entrou.
-  const minhasNoMorro = soOTunel ? map.tokens.filter((t) => owned.has(t.id) && !t.hidden) : []
-  const naBocaComigo = (t: Token): boolean => minhasNoMorro.some((minha) => noMesmoVagao(mapaDaCena, tunelDaFicha(map, minha) ?? '', minha, t))
-  const layerTokens = naCamadaDoJogador('ficha', map.tokens).filter((t) => {
+  /** As fichas que vão por dentro do morro (`debaixoDaTerra`). Na linha oculta é céu aberto, e elas não entram aqui. */
+  const noMorro: ReadonlySet<string> = new Set(map.tokens.flatMap((t) => (debaixoDaTerra(mapaDaCena, t) ? [t.id] : [])))
+  // Com todos os olhos debaixo do morro, quem está em pé nele não está no recorte: há pedra entre um e outro.
+  const soOTunel = doMeuTunel.size > 0 && map.tokens.every((t) => !owned.has(t.id) || t.hidden || noMorro.has(t.id))
+  const naCamada = naCamadaDoJogador('ficha', map.tokens)
+  const enxerga = (t: Token): boolean => owned.has(t.id) && !t.hidden && loanOf(t.id)?.visao !== false
+  // A tela da mesa (sem `playerId`) não tem quem vá no trem: nela, a passageira some com o vagão.
+  const daMesa = playerId === undefined
+  // OLHOS NO TÚNEL: a volta curta de cada um, sem parede: as do mapa estão em cima do morro. A pedra quem pinta é a tela.
+  const alcanceNoTunel = (t: Token): number => (noMorro.has(t.id) && !cegas.has(t.id) ? Math.min(VISAO_NO_TUNEL * map.grid, radiusByToken.get(t.id) ?? 0, limitesDaVisao.get(t.id) ?? Infinity) : 0)
+  const olhosNoTrem = daMesa ? [] : naCamada.filter((t) => enxerga(t) && !cegas.has(t.id))
+  const olhosNoTunel = olhosNoTrem.flatMap((t) => (alcanceNoTunel(t) > 0 ? [{ x: t.x, y: t.y, raio: alcanceNoTunel(t) }] : []))
+  const noTunel = olhosNoTunel.length === 0 ? undefined : { vision: olhosNoTunel.map((o) => computeVisibility(o, [], o.raio)), olhares: olhosNoTunel.map((o, i) => ({ ...o, aneis: [i] })) }
+  /**
+   * Esta ficha vai com uma das dela, e chega inteira, sem a conta da visão do chão: no mesmo vagão, mesmo na boca do túnel, com uma lá dentro
+   * e a outra ainda não; ou no mesmo trem, na volta que ela enxerga lá dentro.
+   */
+  const comigoNoTunel = (t: Token): boolean =>
+    olhosNoTrem.some((minha) => {
+      const trem = morroPorCima(mapaDaCena, minha) ?? morroPorCima(mapaDaCena, t)
+      if (trem === undefined) return false
+      if (noMesmoVagao(mapaDaCena, trem, minha, t)) return true
+      const alcance = alcanceNoTunel(minha)
+      return alcance > 0 && morroPorCima(mapaDaCena, t) === trem && Math.hypot(t.x - minha.x, t.y - minha.y) <= alcance + (t.size * map.grid) / 2
+    })
+  const layerTokens = naCamada.filter((t) => {
     const tunel = tunelDaFicha(map, t)
-    return owned.has(t.id) || (tunel === undefined ? !soOTunel || naBocaComigo(t) : doMeuTunel.has(tunel))
+    if (daMesa && tunel !== undefined) return false
+    return owned.has(t.id) || (tunel === undefined ? !soOTunel : doMeuTunel.has(tunel)) || comigoNoTunel(t)
   })
   /** As Salas da camada que os jogadores veem (a camada escolhida de cada uma, ou Salas). */
   const regioesNaCamada = naCamadaDoJogador('regiao', map.regions)
   // `ownTokens`: as fichas que são OLHOS do recorte (mesma regra de
   // `playerEyeTokens`). O ajudante sem visão fica de fora. O raio de cada uma
-  // (`radiusOf`, com a ZONA DE PERIGO) vem abaixo, depois das Salas.
-  const ownTokens = layerTokens.filter((t) => owned.has(t.id) && !t.hidden && loanOf(t.id)?.visao !== false)
+  // (`radiusOf`, com a ZONA DE PERIGO) vem abaixo, depois das Salas. Quem vai
+  // debaixo da terra não olha o morro nem está nele: a volta dela é `noTunel`.
+  const ownTokens = layerTokens.filter((t) => enxerga(t) && !noMorro.has(t.id))
   /** O mestre revelou este item a este jogador ("Revelar para…")? */
   const revealedToPlayer = (itemId: string): boolean => playerId !== undefined && secretReveals?.get(itemId)?.has(playerId) === true
   /** "Oculto para jogadores" PARA ESTE jogador: secreto e não revelado a ele. */
   const secretFromPlayer = (item: { id: string; secret?: boolean }): boolean => item.secret === true && !revealedToPlayer(item.id)
-  return { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, limitesDaVisao, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, revealedToPlayer, secretFromPlayer }
+  return { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, limitesDaVisao, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, noMorro, comigoNoTunel, noTunel, revealedToPlayer, secretFromPlayer }
 }

@@ -2,6 +2,7 @@ import type { Carimbo, Prop, TipoMobilia } from '../types/map'
 import type { FachoQueGira } from './fachoDoFarol'
 import { CASA_DO_FOGO_PX } from './mobilia/fogo'
 import { corDaChamaDoMovel, TONS_DA_CHAMA } from './mobilia/corDaChama'
+import { FORCA_DAS_LUZES } from './mobilia/luminosos'
 import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
 
 /**
@@ -23,8 +24,11 @@ import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
  * RASCUNHO: a tabela e o teto abaixo são os números que o mestre ajusta.
  */
 
-/** O que a luz lê do objeto. A versão (I0-c, 28/11/2026) dá a cor da chama, e a luz vai no tom dela. */
-export type FogoQueIlumina = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaForma' | 'mobiliaVersao' | 'hidden'>
+/**
+ * O que a luz lê do objeto. A versão (I0-c, 28/11/2026) dá a cor da chama, e a luz vai no tom dela. O `luminoso` é a chave e a força
+ * da peça de hoje (28/12/2026): as mesmas do brilho dela, então apagar a luminária na ficha escurece a sala.
+ */
+export type FogoQueIlumina = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaForma' | 'mobiliaVersao' | 'hidden' | 'luminoso'>
 
 export interface LuzDoObjeto {
   /** Até onde a luz vai além da pegada do objeto, em casas do mapa. */
@@ -42,6 +46,8 @@ export interface LuzDoObjeto {
   fumacaEBrasas: boolean
   /** Os fachos que giram por cima do claro redondo (só o farol, `lib/fachoDoFarol.ts`); ausente = luz parada. */
   facho?: FachoQueGira
+  /** Lâmpada elétrica: a luz não crepita como a do fogo. */
+  semTremer?: true
   /** O tom de cada VERSÃO, pelo id dela (o portal mágico: cada redemoinho com a sua luz); versão fora = `cor`. */
   corDaVersao?: Readonly<Record<string, number>>
   /** Só acende nestas versões (o caldeirão: só o Verde borbulhando tem fogo); ausente = acende em todas. */
@@ -175,6 +181,10 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   velasEmPunhado: { alcanceEmCasas: 1.5, cor: 0xffe8c4, forca: 0.7, fumacaEBrasas: false },
   casticalDeTresVelas: { alcanceEmCasas: 2, cor: 0xffe8c4, forca: 0.75, fumacaEBrasas: false },
   lareiraDeCima: { alcanceEmCasas: 3.5, cor: 0xffd8a4, forca: 0.9, fumacaEBrasas: true },
+  // A casa de hoje e o hospital (28/12/2026): luz de lâmpada, quente na sala e branca na cirurgia. A chave e a força são as da ficha
+  // (`luzesDosModernos.ts`). A mesa sem o foco não ilumina.
+  luminariaDeChao: { alcanceEmCasas: 3.5, cor: 0xffecc8, forca: 0.85, fumacaEBrasas: false, semTremer: true },
+  mesaDeCirurgia: { alcanceEmCasas: 3, cor: 0xf4faff, forca: 0.9, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comFoco'] },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */
@@ -326,9 +336,12 @@ export function raioDaLuzDosCarimbos(luz: Pick<LuzDoCarimbo, 'alcanceEmCasas'>, 
  */
 export const TETO_DA_LUZ_EM_VISOES_DO_DIA = 1
 
-/** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo apagado ou medida torta). */
+/** Quanto a força da ficha enfraquece a luz da peça: a de fábrica e as mais fortes dão a luz inteira da tabela. */
+const partePelaForca = (f: FogoQueIlumina): number => Math.min(1, (f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
+
+/** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo ou lâmpada apagados, ou medida torta). */
 export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
-  if (f.mobilia === undefined || f.hidden === true || f.mobiliaForma === 'apagado') return null
+  if (f.mobilia === undefined || f.hidden === true || f.mobiliaForma === 'apagado' || f.luminoso?.desligado === true) return null
   // A versão que apaga (o lustre apagado e o caído, L03 do plano de arte por tema): o mesmo tipo, sem luz.
   if (versaoSemLuz(f.mobilia, f.mobiliaVersao)) return null
   if (!Number.isFinite(f.x) || !Number.isFinite(f.y) || !(f.width > 0) || !(f.height > 0)) return null
@@ -340,7 +353,8 @@ export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   const tomDaVersao = versao !== undefined && luz.corDaVersao !== undefined && Object.hasOwn(luz.corDaVersao, versao) ? luz.corDaVersao[versao] : undefined
   // A CHAMA COLORIDA (I0-c): a versão azul, verde ou roxa troca só o tom; a laranja é a luz de sempre, o mesmo objeto.
   const tomDaChama = TONS_DA_CHAMA[corDaChamaDoMovel(f)].luz ?? tomDaVersao
-  return tomDaChama === undefined ? luz : { ...luz, cor: tomDaChama }
+  const parte = partePelaForca(f)
+  return tomDaChama === undefined && parte === 1 ? luz : { ...luz, cor: tomDaChama ?? luz.cor, forca: luz.forca * parte }
 }
 
 /** O objeto ilumina? */

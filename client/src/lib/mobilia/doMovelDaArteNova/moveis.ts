@@ -18,8 +18,10 @@ import type { IdDoGrupoDeObjeto } from '../doGrupoDoObjeto/grupos'
 import type { EpocaDoObjeto } from '../epocaDoObjeto'
 import type { FichaDaPecaNova } from '../pecasNovas'
 import type { VersoesDoMovel } from '../versoes'
+import { FICHAS_DA_CASA_MODERNA } from './casaModerna'
 import { FICHAS_DA_DELEGACIA } from './delegacia'
 import { FICHAS_DOS_ELETRONICOS } from './eletronicos'
+import { FICHAS_DO_HOSPITAL } from './hospital'
 import type { IdDaArteNova } from './ids'
 import { FICHAS_DA_LOJA_E_MERCADO } from './lojaEMercado'
 import { anel, linha, type Risco } from './riscos'
@@ -141,7 +143,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     tamanho: { largura: 2.2, altura: 2.2 },
     redonda: true,
     alturaDaSombra: 0,
-    grupo: 'sala',
+    grupo: 'enfeites',
     epoca: 'ambas',
     mora: 'chao',
     palavras: ['tapete', 'franja', 'trança', 'sol', 'lua', 'pano', 'carpete'],
@@ -154,7 +156,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     tamanho: { largura: 2.6, altura: 1.8 },
     redonda: false,
     alturaDaSombra: 0,
-    grupo: 'sala',
+    grupo: 'enfeites',
     epoca: 'ambas',
     mora: 'chao',
     palavras: ['tapete', 'passadeira', 'losango', 'pano', 'carpete', 'corredor'],
@@ -167,7 +169,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     tamanho: { largura: 2.6, altura: 1.8 },
     redonda: false,
     alturaDaSombra: 0,
-    grupo: 'sala',
+    grupo: 'enfeites',
     epoca: 'ambas',
     mora: 'chao',
     palavras: ['tapete', 'velho', 'furado', 'queimado', 'trapo', 'abandonado', 'saqueado', 'ruína'],
@@ -180,7 +182,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     tamanho: { largura: 1.9, altura: 1.5 },
     redonda: false,
     alturaDaSombra: 0,
-    grupo: 'sala',
+    grupo: 'enfeites',
     epoca: 'ambas',
     mora: 'chao',
     palavras: ['pele', 'couro', 'urso', 'lobo', 'vaca', 'ovelha', 'tapete', 'caçador', 'bárbaro'],
@@ -795,6 +797,8 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DOS_ELETRONICOS,
   ...FICHAS_DA_LOJA_E_MERCADO,
   ...FICHAS_DA_RUA_MODERNA,
+  ...FICHAS_DA_CASA_MODERNA,
+  ...FICHAS_DO_HOSPITAL,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -925,5 +929,23 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     bicicletario: valor(m.bicicletario),
     quiosqueDePraca: valor(m.quiosqueDePraca),
     placaDeRua: valor(m.placaDeRua),
+    microOndas: valor(m.microOndas),
+    camaBox: valor(m.camaBox),
+    ventiladorDePe: valor(m.ventiladorDePe),
+    arCondicionado: valor(m.arCondicionado),
+    luminariaDeChao: valor(m.luminariaDeChao),
+    estanteModerna: valor(m.estanteModerna),
+    mesaDeCentroDeVidro: valor(m.mesaDeCentroDeVidro),
+    sofaModerno: valor(m.sofaModerno),
+    poltronaReclinavel: valor(m.poltronaReclinavel),
+    suporteDeSoro: valor(m.suporteDeSoro),
+    monitorCardiaco: valor(m.monitorCardiaco),
+    cadeiraDeRodas: valor(m.cadeiraDeRodas),
+    biomboHospitalar: valor(m.biomboHospitalar),
+    armarioDeRemedios: valor(m.armarioDeRemedios),
+    carrinhoDeEmergencia: valor(m.carrinhoDeEmergencia),
+    mesaDeCirurgia: valor(m.mesaDeCirurgia),
+    cilindroDeOxigenio: valor(m.cilindroDeOxigenio),
+    lixeiraHospitalar: valor(m.lixeiraHospitalar),
   }
 }

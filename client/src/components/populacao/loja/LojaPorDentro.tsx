@@ -11,13 +11,12 @@ import { cenaAbertaDaVida, useVidaStore } from '../../../stores/vidaStore'
 import { buildPin } from '../../../lib/fabricaDoMapa/pinos'
 import { novaMercadoria } from '../../../lib/loja'
 import { mapObjectKey, mapObjectOf } from '../../../lib/mapObjects'
-import { periodoDaCena } from '../../../lib/periodo'
 import { pinMasterLabel } from '../../../lib/pins'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { Figurante } from '../../../lib/vida/tipos'
 import { chaveDoMorador, moradiaDaCena, type LojaComDono } from '../../../regras/moradia/quemMoraOnde'
 import { pontoNoLugar } from '../../../regras/moradia/lugares'
-import { quantoPaga } from '../../../regras/populacao/loja/balcao'
+import { horaDaLoja, quantoPaga } from '../../../regras/populacao/loja/balcao'
 import { LETRAS_DO_BOATO } from '../../../regras/populacao/loja/boato'
 import { AJUDANTES_MAX, FILA_MAX, PAGA_MAX, PAGA_PADRAO } from '../../../regras/populacao/loja/limites'
 import { lugaresDaFila, pessoasDasLojas, type PessoaDaLoja } from '../../../regras/populacao/loja/pessoas'
@@ -134,12 +133,12 @@ const naLojaAgora = (gente: readonly Figurante[], lojaId: string): string =>
 function GenteDaLoja({ loja }: { loja: LojaComDono }) {
   const map = useMapStore((s) => s.map)
   const nome = useNomesDaCena()
-  const daSessao = useAdventureStore(periodoDaSessao)
+  // A loja e quem trabalha nela seguem a hora da sessão, também na cena interior (`horaDaLoja`).
+  const periodo = horaDaLoja(useAdventureStore(periodoDaSessao))
   const sceneId = cenaAbertaDaVida()
   const daqui = useVidaStore((s) => naLojaAgora(s.gente.get(sceneId) ?? SEM_GENTE, loja.loja.id)).split(' ')
   const { id, fila, equipe } = loja.loja
   const { mudarLojaPorDentro } = useMapStore.getState()
-  const periodo = periodoDaCena(map, daSessao)
   // Os eventos da cidade: a feira põe gente na fila de toda loja; o toque de recolher fecha a loja e manda a fila para casa.
   const eventos = useEventosDaqui()
   const toque = eventos?.todosEmCasa === true

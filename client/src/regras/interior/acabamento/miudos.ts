@@ -32,6 +32,7 @@ export const MIUDEZAS = {
   assado: [p('pratoDeCarne', 0.68, 0.51)],
   centro: [p('centroDeMesa', 0.9, 0.45)],
   vela: [p('velaNoPires', 0.36, 0.36)],
+  microOndas: [p('microOndas', 0.55, 0.45)],
   // A luz de trabalho: na época moderna a sala já tem lâmpada.
   luz: [p('lampiaoDeMesa', 0.35, 0.35, { epoca: 'medieval', versoes: ['', 'vela'] })],
   lampiao: [p('lampiaoDeMesa', 0.35, 0.35, { versoes: ['', 'navio', 'vela'] })],
@@ -72,7 +73,7 @@ export type NomeDaMiudeza = keyof typeof MIUDEZAS
 export const ACENDEM: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['vela', 'luz', 'lampiao'])
 
 /** O que ninguém tem dois na mesma sala: repetido em duas estantes, parece carimbo. */
-export const UMA_POR_SALA: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['globo', 'navio', 'bussola', 'cranio', 'radio', 'balanca', 'maquina', 'centro', 'assado', 'livroSagrado', 'jogo', 'almofariz'])
+export const UMA_POR_SALA: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['globo', 'navio', 'bussola', 'cranio', 'radio', 'balanca', 'maquina', 'centro', 'assado', 'livroSagrado', 'jogo', 'almofariz', 'microOndas'])
 
 /** A peça do catálogo para a miudeza nesta época, ou `null` (a máquina de escrever na sala medieval). */
 export function miudezaDaEpoca(nome: NomeDaMiudeza, epoca: Epoca): PecaDaMiudeza | null {
@@ -218,4 +219,20 @@ const TEMAS: Readonly<Partial<Record<string, TemaDaSala>>> = {
   },
 }
 
-export const temaDoModelo = (modeloId: string): TemaDaSala => TEMAS[modeloId] ?? CASA
+/** O que a loja e o bar de hoje não põem em cima dos móveis (28/12/2026): são de taverna medieval. */
+const FORA_DO_BALCAO_DE_HOJE: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['cesto', 'navio', 'lampiao'])
+const semOsDeTaverna = (nomes: readonly NomeDaMiudeza[]): readonly NomeDaMiudeza[] => nomes.filter((nome) => !FORA_DO_BALCAO_DE_HOJE.has(nome))
+
+/** O tema da sala na época moderna: o balcão sem as coisas de taverna, e a bancada da cozinha com o micro-ondas. */
+function temaDeHoje(modeloId: string, tema: TemaDaSala): TemaDaSala {
+  if (modeloId === 'cozinha') return { ...tema, fila: ['microOndas', ...tema.fila], alto: ['microOndas', ...tema.alto] }
+  if (modeloId !== 'loja' && modeloId !== 'taverna') return tema
+  const { lugar, meio, fila, alto, baixo } = tema
+  return { ...tema, lugar: semOsDeTaverna(lugar), meio: semOsDeTaverna(meio), fila: semOsDeTaverna(fila), alto: semOsDeTaverna(alto), baixo: semOsDeTaverna(baixo) }
+}
+
+/** O tema do modelo na época; a lista medieval não muda, nem de ordem: a ordem entra na sorte. */
+export function temaDoModelo(modeloId: string, epoca: Epoca): TemaDaSala {
+  const tema = TEMAS[modeloId] ?? CASA
+  return epoca === 'moderno' ? temaDeHoje(modeloId, tema) : tema
+}

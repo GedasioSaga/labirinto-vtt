@@ -872,7 +872,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
  * dos mesmos objetos que a silhueta desenha — já recortados pela visão, então
  * fogueira que sai da visão leva a chama junto. Devolve quantas chamas há.
  */
-export function sincronizarChamas(chamas: ChamasDasFogueiras, camada: Container, props: readonly PropDaChama[], tela: TelaDasChamas): number {
+export function sincronizarChamas(chamas: Pick<ChamasDasFogueiras, 'colocar' | 'podar'>, camada: Container, props: readonly PropDaChama[], tela: TelaDasChamas): number {
   const presentes = new Set<string>()
   for (const prop of props) {
     const no = chamas.colocar(prop, tela)

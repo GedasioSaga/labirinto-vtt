@@ -128,6 +128,7 @@ import { versoesDoMastroDeSinais } from './mastroDeSinaisVersoes'
 import { versoesDoRelogioEmblema } from './relogioEmblemaVersoes'
 import { versoesDoSobradoDeArdosia } from './sobradoDeArdosiaVersoes'
 import { versoesDoTanqueDeVidro } from './tanqueDeVidroVersoes'
+import { versoesDoArmario } from './armarioVersoes'
 import { VERSOES_DA_ARTE_NOVA } from '../doIndice/desenhosDaArteNova'
 
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
@@ -269,6 +270,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   relogioEmblema: versoesDoRelogioEmblema,
   sobradoDeArdosia: versoesDoSobradoDeArdosia,
   tanqueDeVidro: versoesDoTanqueDeVidro,
+  // O armário de cozinha de hoje (28/12/2026, lote M4).
+  armario: versoesDoArmario,
   ...VERSOES_DA_ARTE_NOVA,
 }
 

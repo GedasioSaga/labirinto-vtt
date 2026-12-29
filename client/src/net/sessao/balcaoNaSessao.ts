@@ -38,7 +38,8 @@ export interface ContextoDoBalcao {
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
   reply: (clientId: string, msg: HostMessage) => HostResult
   pinoAoAlcance: (playerId: string, map: MapData, pinId: string, world: HostWorld) => PinoAoAlcance | null
-  periodoAqui: (map: MapData) => Periodo
+  /** A hora da loja (`horaDaLoja`). */
+  periodoAqui: () => Periodo
   acervo: () => Pick<AcervoDaMochila, 'paraDar'>
   /** O item como as jogadoras podem lê-lo agora (`estadoNaSessao.ts`). */
   itemParaElas: ItemParaElas
@@ -78,7 +79,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
   }
 
   /** Há quem atenda, é hora dela e a cidade não a mandou fechar (`HostScene.lojasFechadas`). */
-  const atendeAgora = (scene: HostScene, loja: LojaComDono): boolean => scene.lojasFechadas !== true && abertaAgora(loja, ctx.periodoAqui(scene.map))
+  const atendeAgora = (scene: HostScene, loja: LojaComDono): boolean => scene.lojasFechadas !== true && abertaAgora(loja, ctx.periodoAqui())
 
   /** A loja tem hora: fechada (ou sem ninguém no balcão), nem a compra que pergunta ao mestre vale. */
   const fechada = (scene: HostScene, pinId: string): boolean => {

@@ -6,6 +6,7 @@ import { removeSelectionItem, selectionHas, type SelectionItem } from '../lib/se
 import { tamanhoAoEntrar } from '../lib/tamanhoAoEntrar'
 import { comAsCasasDeQuemVaiABordo, type ChaoDoPassageiro, type PedidoDeTravessia } from '../lib/travessiaDaFicha'
 import { useAdventureStore } from './adventureStore'
+import { ligarChaoNaTelaDela } from './chaoNaTelaDela'
 import { useMapStore } from './mapStore'
 import { perguntarSeJoga, type JogosDaSala } from './perguntaDoEnvio'
 import { useToastStore } from './toastStore'
@@ -39,6 +40,7 @@ let ponteDaSala: () => PonteDoEnvio | null = () => null
 /** O App liga a ponte da sala uma vez; sem sala aberta ela devolve `null` e toda ficha vai como ficha sem dono. */
 export function ligarSalaAoEnvio(fonte: () => PonteDoEnvio | null): void {
   ponteDaSala = fonte
+  ligarChaoNaTelaDela((tokenId, to, onde) => fonte()?.chaoDaDona?.(tokenId, to, onde, true) ?? null)
 }
 
 /** A ponte da sala aberta agora, para as outras ações do mestre que põem fichas em algum lugar; `null` = sem sala. */

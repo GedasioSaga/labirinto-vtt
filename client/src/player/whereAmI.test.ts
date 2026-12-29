@@ -94,6 +94,8 @@ describe('whereAmI: qual ficha a faixa acompanha', () => {
   it('a ficha em foco, quando é do jogador; senão a primeira dele que está no mapa', () => {
     const map = mapWith([token('ana', 50, 50), token('bia', 300, 100)])
     expect(whereAmI(map, ['ana', 'bia'], 'bia')).toEqual({ tokenId: 'bia', tokenName: 'nome-bia', trail: ['Farol', 'Farol, piso 6'] })
+    // No túnel do trem, a Sala de cima do morro não é onde ela está.
+    expect(whereAmI(map, ['ana', 'bia'], 'bia', true)).toEqual({ tokenId: 'bia', tokenName: 'nome-bia', trail: [] })
     expect(whereAmI(map, ['ana', 'bia'], null)?.tokenId).toBe('ana')
     // Foco numa ficha alheia não conta.
     expect(whereAmI(map, ['bia'], 'ana')?.tokenId).toBe('bia')
