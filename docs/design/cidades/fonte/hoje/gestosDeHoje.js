@@ -68,7 +68,7 @@ function cederLugar(estado, casas, p) {
     return [vazios.length === b.vazios.length ? b : { ...b, vazios }]
   })
 }
-function parteCoberta(contorno, p) {
+export function parteCoberta(contorno, p) {
   const [x0, y0, x1, y1] = caixaDosPontos(contorno)
   let [dentro, cobertos] = [0, 0]
   for (let y = y0 + 1; y < y1; y += 3) for (let x = x0 + 1; x < x1; x += 3) if (dentroDoContorno(contorno, x, y)) {

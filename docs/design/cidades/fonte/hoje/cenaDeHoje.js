@@ -76,12 +76,14 @@ const jardins = guardar((bairros, _largura, estado) => {
     // Estica o lago para onde há mais parque.
     const [x0, y0, x1, y1] = caixaDosPontos(volta)
     const [ex, ey] = x1 - x0 > y1 - y0 ? [Math.min(1.7, (x1 - x0) / (y1 - y0)), 1] : [1, Math.min(1.7, (y1 - y0) / (x1 - x0))]
-    const p = Array.from({ length: 22 }, (_, k) => {
+    const margem = (cabe) => Array.from({ length: 22 }, (_, k) => {
       const a = (k / 22) * Math.PI * 2
-      const r = raio * (0.9 + 0.1 * Math.sin(a * 2 + sorte(b.semente, 1) * 6) + 0.09 * Math.sin(a * 3 + sorte(b.semente, 2) * 6))
+      const r = raio * cabe * (0.9 + 0.1 * Math.sin(a * 2 + sorte(b.semente, 1) * 6) + 0.09 * Math.sin(a * 3 + sorte(b.semente, 2) * 6))
       return [curto(meio[0] + Math.cos(a) * r * ex), curto(meio[1] + Math.sin(a) * r * ey)]
     })
-    if (!p.some((q) => tomado(...q)) && !tomado(...meio)) lagos.push({ lago: true, p })
+    // Num parque de três pontas o lago esticado passaria por cima da calçada: ele encolhe até caber na volta da pista.
+    const p = [1, 0.8, 0.62, 0.48].map(margem).find((m) => m.every((q) => dentroDoContorno(volta, ...q)))
+    if (p && !p.some((q) => tomado(...q)) && !tomado(...meio)) lagos.push({ lago: true, p })
   }
   return { trilhas, lagos, postes }
 })

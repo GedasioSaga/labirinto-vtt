@@ -70,6 +70,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   /** De 0, dia, a 1, noite. */
   let escuro = 0
   let rotas = []
+  /** De que cidade são as rotas: a mesa já pode estar em outra enquanto a cena nova não chega. */
+  let rotasDeHoje = false
   let relogioDaAgua = 0
   /** O clique que veio antes de a página saber onde a costa nova passa. */
   let toque = null
@@ -172,6 +174,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       if (agua && agua.campo) lembrarCampo(estado, agua.campo)
       veu.trocar(agua)
       rotas = resto.rotas
+      rotasDeHoje = resto.deHoje
       const outroMapa = !naTela || naTela.largura !== largura || naTela.altura !== altura
       const primeira = !naTela
       mapa = { largura, altura }
@@ -452,7 +455,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     // Trocando de vista a tela fica escura: nada da cidade do mestre pode aparecer na dela.
     const { prontos } = vazia ? { prontos: false } : azulejos.desenhar(ctx, vista)
-    const aguaViva = !vazia && (mesa.estado.tema ? moverOTransito : moverAAgua)(vista, agora / 1000)
+    const aguaViva = !vazia && (rotasDeHoje ? moverOTransito : moverAAgua)(vista, agora / 1000)
     if (cairANoite(dt)) mexendo = true
     if (!vazia && escuro > 0) {
       azulejos.anoitecer(ctx, vista, escuro, mesa.estado.luz ?? 0)

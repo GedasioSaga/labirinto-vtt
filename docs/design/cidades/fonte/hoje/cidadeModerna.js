@@ -5,7 +5,7 @@
  */
 import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, sorte } from '../contas.js'
 import { ESCOLHAS_DE_HOJE, areaDoContorno, lotear, montarTerreno } from './bairroDeHoje.js'
-import { estadoDeHoje } from './gestosDeHoje.js'
+import { estadoDeHoje, parteCoberta } from './gestosDeHoje.js'
 import { USOS } from './lotes.js'
 import { CLASSES, RAMPA } from './vias.js'
 
@@ -42,6 +42,8 @@ export function* modernaGrande(semente, casas) {
  * Lotes de um plano, bairro a bairro, do centro para fora. Os que existem um só por cidade (hospital, escola) entram
  * antes de todos. Batendo o total pedido, os bairros que faltam viram parque: a borda da cidade fica verde, não vazia.
  */
+/** A parte de um quarteirão que, coberta por uma plataforma, faz dele chão de sombra. */
+const NA_SOMBRA = 0.15
 export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
   let estado = plano
   const antes = montarTerreno(estado)
@@ -71,7 +73,9 @@ export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
       nasceram = r.casas.length
     }
     // Quarteirão que ficou sem ninguém, porque a cidade já tem o número pedido ou porque nada cabe nele, vira parque.
-    if (!nivel && !nasceram && !estado.casas.some((c) => c[7] === bairro.id)) estado = { ...estado, bairros: estado.bairros.map((b) => (b.id === bairro.id ? { ...b, uso: 'parque' } : b)) }
+    // O que está à sombra de uma plataforma fica como é: ninguém planta um jardim embaixo de uma laje.
+    const naSombra = () => estado.bairros.some((b) => b.nivel && parteCoberta(bairro.contorno, b.contorno) > NA_SOMBRA)
+    if (!nivel && !nasceram && !estado.casas.some((c) => c[7] === bairro.id) && !naSombra()) estado = { ...estado, bairros: estado.bairros.map((b) => (b.id === bairro.id ? { ...b, uso: 'parque' } : b)) }
     yield { estado, parte: Math.min(1, Math.max((i + 1) / fila.length, estado.casas.length / casas)) }
   }
 }

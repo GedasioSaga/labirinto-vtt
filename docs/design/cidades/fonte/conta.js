@@ -135,7 +135,7 @@ export function criarCorreio({ aosPintores }) {
     mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
       const cena = cenaDoMestre(estado, { semQuintal })
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), rotas: semQuintal ? [] : estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : [] }
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), deHoje: Boolean(estado.tema), rotas: semQuintal ? [] : estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : [] }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
     limpar() {
