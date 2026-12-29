@@ -59,6 +59,16 @@ const RESTO: Wall[] = [
   // A parede à vista para a 9 px da invisível: fica como está.
   parede('a-vista', 1400, 300, 1400, 491),
   parede('invisivel', 1330, 500, 1500, 500, { hidden: true }),
+  // Dois cantos já fechados, a 12 px um do outro: a luz passa entre eles, e nenhuma ponta dali está solta para crescer.
+  parede('canto-a', 1400, 800, 1600, 800),
+  parede('canto-b', 1600, 800, 1600, 1000),
+  parede('canto-c', 1612, 800, 1800, 800),
+  parede('canto-d', 1612, 800, 1612, 650),
+  // Duas casas lado a lado, a 16 px: o beco entre elas é de propósito.
+  parede('casa-a', 200, 800, 400, 800),
+  parede('casa-b', 400, 800, 400, 1000),
+  parede('casa-c', 416, 800, 600, 800),
+  parede('casa-d', 416, 800, 416, 1000),
 ]
 
 const ficha = (id: string, x: number, y: number): Token => ({ id, characterId: null, name: id, x, y, size: 1, image: null })
@@ -83,7 +93,7 @@ describe('fechar as frestas do mapa', () => {
     s().loadMap(antes)
     const { frestas, ficam } = procurarFrestas(s().map)
     expect(frestas.map((f) => [f.onde.x, f.onde.y].map(Math.round))).toEqual([[128, 128], [512, 128], [768, 384], [128, 512], [512, 512]])
-    expect(ficam.map((f) => [f.onde.x, f.onde.y].map(Math.round))).toEqual([[1400, 491]])
+    expect(ficam.map((f) => [f.onde.x, f.onde.y].map(Math.round))).toEqual([[1400, 491], [1600, 800]])
     expect(dela(s().map).tokens.map((t) => t.id)).toContain('la-dentro')
 
     // Pulada: só aquele canto fica aberto.

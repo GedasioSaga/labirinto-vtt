@@ -8,9 +8,10 @@
 import type { MapData, RegionPoint, Wall } from '../types/map'
 import { criarVizinhas, distanciaDoTrecho, emendaDaPonta, FRESTA_FECHADA_CASAS, pontasDaParede } from '../regras/fresta'
 import { contextoDeCamadas } from './camadas/consulta'
-import { cresceReto, encostarPonta, JA_ENCOSTA_PX, paredeAoLado, paredePodeCrescer, type PontaQueCresce } from './encostarParede'
+import { cresceReto, encostarPonta, JA_ENCOSTA_PX, paredeAoLado, paredePodeCrescer, type PodeIr, type PontaQueCresce } from './encostarParede'
+import { criarEscondida } from './encostoSemSegredo'
 import { visibleWalls } from './layers'
-import { comCamadaApagadaOcultaDoJogador, lugarEscondidoNoPiso } from './nevoa/escondidoDosJogadores'
+import { lugarEscondidoNoPiso } from './nevoa/escondidoDosJogadores'
 import { mapaDoPiso, pisoDe } from './pisos'
 
 /** Um vão que o mestre pode fechar: as pontas que crescem e o lugar em que as paredes se encontram. */
@@ -22,7 +23,7 @@ export interface Fresta {
   readonly pontas: readonly PontaQueCresce[]
 }
 
-/** Um vão pequeno que fica como está: nenhuma das paredes dali pode crescer até a outra. */
+/** Um vão pequeno que fica como está: nenhuma das paredes dali pode crescer até a outra, ou as pontas dele já estão presas em outras. */
 export interface VaoQueFica {
   readonly piso: number
   readonly onde: RegionPoint
@@ -37,6 +38,8 @@ export interface FrestasDoMapa {
 const VOLTAS = 3
 /** Até onde uma ponta olha, em casas: a diagonal da régua dos dois lados do canto, com sobra. */
 const ALCANCE_CASAS = 1
+/** Duas paredes que saem no mesmo rumo, a menos de 15 graus, fazem um beco entre elas. */
+const COSSENO_DO_BECO = Math.cos(Math.PI / 12)
 
 /** A ponta `ponta` (0 ou 1) da parede, com a oposta. */
 function pontaDe(w: Wall, ponta: 0 | 1): { p: RegionPoint; oposta: RegionPoint } {
@@ -70,24 +73,41 @@ function cruzam(a: Wall, b: Wall): boolean {
   return deA1 * deA2 <= 0 && ladoDaReta(b1, a1, a2) * ladoDaReta(b2, a1, a2) <= 0
 }
 
-const chaveDaPonta = ({ id, ponta }: Pick<PontaQueCresce, 'id' | 'ponta'>): string => `${id}#${ponta}`
-
-/**
- * O que os jogadores não veem: a parede invisível, a de camada escondida deles, a de Sala oculta e a que mora inteira numa zona
- * ou Sala oculta. A que está à vista não se junta a ela: o encontro das duas mostraria onde ela está.
- */
-function criarEscondida(map: MapData, doPiso: MapData, lugarEscondido: (p: RegionPoint) => boolean): (w: Wall) => boolean {
-  const dosJogadores = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))
-  const salasOcultas = new Set(doPiso.regions.filter((r) => r.secret === true || r.hidden === true).map((r) => r.id))
-  return (w) => {
-    // A parede de imagem importada nasce invisível porque a imagem já a mostra: não é segredo.
-    if (w.hidden === true && w.naImagem !== true) return true
-    if (!dosJogadores.jogadorVeItem('parede', w)) return true
-    if (w.regionId !== undefined && salasOcultas.has(w.regionId)) return true
-    const [a, b] = pontasDaParede(w)
-    return lugarEscondido(a) && lugarEscondido(b) && lugarEscondido({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
-  }
+/** As caixas das duas paredes não se tocam: nem é preciso medir o encontro. */
+function longe(a: Wall, b: Wall): boolean {
+  return separadas(a.x1, a.x2, b.x1, b.x2) || separadas(a.y1, a.y2, b.y1, b.y2)
 }
+
+/** Os trechos `a` e `b` de um eixo só não se tocam. */
+function separadas(a1: number, a2: number, b1: number, b2: number): boolean {
+  return Math.max(a1, a2) + JA_ENCOSTA_PX < Math.min(b1, b2) || Math.max(b1, b2) + JA_ENCOSTA_PX < Math.min(a1, a2)
+}
+
+/** A parede em que outra encosta, e o lugar. */
+interface Contato {
+  readonly com: Wall
+  readonly onde: RegionPoint
+}
+
+/** Onde as duas paredes se encontram: a ponta de uma na outra, ou o cruzamento. Vazio = não se tocam. */
+function encontros(a: Wall, b: Wall): RegionPoint[] {
+  const nasPontas = [...pontasDaParede(a).filter((p) => toca(p, b)), ...pontasDaParede(b).filter((p) => toca(p, a))]
+  if (nasPontas.length > 0 || !cruzam(a, b)) return nasPontas
+  const [a1, a2] = pontasDaParede(a)
+  const [de, ate] = [Math.abs(ladoDaReta(a1, ...pontasDaParede(b))), Math.abs(ladoDaReta(a2, ...pontasDaParede(b)))]
+  const u = de / (de + ate || 1)
+  return [{ x: a1.x + (a2.x - a1.x) * u, y: a1.y + (a2.y - a1.y) * u }]
+}
+
+/** Para onde a parede segue a partir de `p`, que está nela: um rumo na ponta, dois no meio. */
+function rumosDe(p: RegionPoint, w: Wall): RegionPoint[] {
+  return pontasDaParede(w).flatMap((q) => {
+    const px = distancia(p, q)
+    return px <= JA_ENCOSTA_PX ? [] : [{ x: (q.x - p.x) / px, y: (q.y - p.y) / px }]
+  })
+}
+
+const chaveDaPonta = ({ id, ponta }: Pick<PontaQueCresce, 'id' | 'ponta'>): string => `${id}#${ponta}`
 
 interface FrestaEmObra {
   onde: RegionPoint
@@ -111,7 +131,9 @@ function procurarNoPiso(map: MapData, piso: number, fora: readonly Fresta[]): Fr
 
   const camadas = contextoDeCamadas(doPiso)
   const lugarEscondido = lugarEscondidoNoPiso(map)(piso)
-  const contaDaEscondida = criarEscondida(map, doPiso, lugarEscondido)
+  /** A ponta que sai de um lugar à vista não entra no escondido, nem o contrário. */
+  const podeIr: PodeIr = (de, ate) => lugarEscondido(de) === lugarEscondido(ate)
+  const contaDaEscondida = criarEscondida(doPiso, lugarEscondido)
   const jaMedidas = new Map<string, boolean>()
   /** Pela parede de partida: crescer até a vizinha não a tira do esconderijo nem a põe lá. */
   const escondida = (w: Wall): boolean => {
@@ -168,7 +190,7 @@ function procurarNoPiso(map: MapData, piso: number, fora: readonly Fresta[]): Fr
     const classe = escondida(w)
     const vizinhas = perto(p, w.id).filter((o) => escondida(o) === classe)
     if (vizinhas.length === 0) return null
-    const { ate, vizinhas: queVem } = encostarPonta(p, oposta, vizinhas, casa, (o, dela) => podeAndar(o, dela) && semNinguem(o, dela))
+    const { ate, vizinhas: queVem } = encostarPonta(p, oposta, vizinhas, casa, (o, dela) => podeAndar(o, dela) && semNinguem(o, dela), podeIr)
     const andou = distancia(p, ate) > 0
     if (!andou && queVem.length === 0) return null
     const pontas = [...(andou ? [{ id: w.id, ponta, de: p, ate }] : []), ...queVem]
@@ -177,8 +199,7 @@ function procurarNoPiso(map: MapData, piso: number, fora: readonly Fresta[]): Fr
       if (junto === null) return null
       pontas.push(...junto)
     }
-    // A ponta que sai de um lugar à vista não entra no escondido, nem o contrário.
-    if (pontas.some((v) => lugarEscondido(v.de) !== lugarEscondido(v.ate) || fechaAbertura(v))) return null
+    if (pontas.some((v) => !podeIr(v.de, v.ate) || fechaAbertura(v))) return null
     return { onde: ate, pontas }
   }
 
@@ -214,13 +235,48 @@ function procurarNoPiso(map: MapData, piso: number, fora: readonly Fresta[]): Fr
     }
   }
 
+  const prontas = [...atuais.values()]
+  /** Quem toca em cada parede, e onde. Medido uma vez por parede: a curva feita de trechos curtos tem centenas no mesmo canto. */
+  const contatos = new Map<string, readonly Contato[]>()
+  const contatosDe = (w: Wall): readonly Contato[] => {
+    const medidos = contatos.get(w.id)
+    if (medidos !== undefined) return medidos
+    const novos = prontas.filter((com) => com !== w && !longe(w, com)).flatMap((com) => encontros(w, com).map((onde) => ({ com, onde })))
+    contatos.set(w.id, novos)
+    return novos
+  }
+  /** As paredes a que se chega de `p`, saindo das que o tocam, pelas que se encostam ali perto: entre dois degraus não há vão. */
+  const emendadasEm = (p: RegionPoint, noPonto: readonly Wall[]): ReadonlySet<Wall> => {
+    const alcancadas = new Set(noPonto)
+    for (const w of alcancadas) {
+      for (const { com, onde } of contatosDe(w)) if (distancia(onde, p) <= ALCANCE_CASAS * casa) alcancadas.add(com)
+    }
+    return alcancadas
+  }
+  /** Do vão entre `p` e `q` sai uma parede de cada lado no mesmo rumo: é o beco entre duas casas, de propósito. */
+  const becoEntre = (p: RegionPoint, q: RegionPoint): boolean => {
+    const rumos = (de: RegionPoint): RegionPoint[] => perto(de, '').filter((w) => toca(de, w)).flatMap((w) => rumosDe(de, w))
+    const deQ = rumos(q)
+    return rumos(p).some((a) => deQ.some((b) => a.x * b.x + a.y * b.y > COSSENO_DO_BECO))
+  }
+  /** O vão entre dois cantos já fechados: `p` (em `noPonto`) e a ponta de uma das `outras` estão presas, e nenhuma vai até a outra. */
+  const vaoEntreCantos = (p: RegionPoint, noPonto: readonly Wall[], outras: readonly Wall[]): boolean => {
+    const pontas = outras.flatMap((o) => ([0, 1] as const).map((ponta) => ({ o, ponta, q: pontaDe(o, ponta).p })).filter(({ q }) => distancia(p, q) <= regua))
+    if (pontas.length === 0) return false
+    const emendadas = emendadasEm(p, noPonto)
+    return pontas.some(({ o, ponta, q }) => !emendadas.has(o) && !semNinguem(o, ponta) && !becoEntre(p, q))
+  }
+
   const ficam: VaoQueFica[] = []
-  for (const w of atuais.values()) {
+  for (const w of prontas) {
     for (const ponta of [0, 1] as const) {
       const { p, oposta } = pontaDe(w, ponta)
-      if (distancia(p, oposta) === 0 || !semNinguem(w, ponta) || ficam.some((f) => distancia(f.onde, p) <= regua)) continue
+      if (distancia(p, oposta) === 0 || ficam.some((f) => distancia(f.onde, p) <= regua)) continue
       const portas = aberturasPerto(p.x)
-      if (perto(p, w.id).some((o) => !cruzam(w, o) && !paredeAoLado(p, oposta, o) && emendaDaPonta(p, w, o, casa, portas) !== null)) ficam.push({ piso, onde: p })
+      const emVolta = perto(p, w.id)
+      const noPonto = emVolta.filter((o) => toca(p, o))
+      const comVao = emVolta.filter((o) => !cruzam(w, o) && emendaDaPonta(p, w, o, casa, portas) !== null)
+      if (noPonto.length === 0 ? comVao.some((o) => !paredeAoLado(p, oposta, o)) : vaoEntreCantos(p, [w, ...noPonto], comVao)) ficam.push({ piso, onde: p })
     }
   }
   return { frestas: emObra.map(({ onde, pontas }) => ({ id: `${piso}:${pontas.map(chaveDaPonta).sort().join()}`, piso, onde, pontas })), ficam }

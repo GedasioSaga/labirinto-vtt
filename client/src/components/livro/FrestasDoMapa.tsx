@@ -22,7 +22,7 @@ function oQueAchou(achadas: number, ficam: number): string {
 /** Por que as outras não entram na conta: o mestre fecha à mão, se quiser. */
 function porQueFicam(ficam: number): string {
   const quantas = ficam === 1 ? '1 vão pequeno fica como está' : `${ficam} vãos pequenos ficam como estão`
-  return `${quantas}, em cinza no mapa: a parede dali é de Sala, de desenho ou da planta da casa, está travada, é curta demais, segura uma porta ou uma das duas é escondida dos jogadores.`
+  return `${quantas}, em cinza no mapa: a parede dali é de Sala, de desenho ou da planta da casa, está travada, é curta demais, já está presa em outra, segura uma porta ou uma das duas é escondida dos jogadores.`
 }
 
 function textoDoBotao(marcadas: number, achadas: number): string {

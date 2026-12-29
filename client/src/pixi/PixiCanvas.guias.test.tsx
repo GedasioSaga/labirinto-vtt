@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent, Graphics, Text } from 'pixi.js'
+import { filterMapForPlayer } from '../lib/fogFilter'
 import { createEmptyMap } from '../lib/mapFactory'
 import { ALT_TOQUE_JANELA_MS } from '../lib/toqueDeAlt'
 import { useMapStore } from '../stores/mapStore'
@@ -1123,6 +1124,74 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       expect(paredes()).toEqual([[128, 128, 448, 128], [448, 128, 448, 384], [448, 384, 128, 384], [128, 384, 128, 128]])
       contorno({ x: 128, y: 139 }, { ctrl: true })
       expect(paredes().at(-1)).toEqual([128, 384, 128, 139])
+    })
+
+    // O canto de uma parede à vista com uma escondida mostraria onde ela está (`lib/encostoSemSegredo.ts`).
+    it('a parede escondida dos jogadores não cresce até a que está à vista, nem a puxa: nenhuma ferramenta mostra onde ela está', async () => {
+      const solta = (id: string, x1: number, y1: number, x2: number, y2: number, extra: Partial<Wall> = {}): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null, ...extra })
+      const segredo = solta('segredo', 800, 300, 505, 300)
+      const invisivel = solta('invisivel', 300, 700, 600, 700, { hidden: true })
+      const zona = [{ x: 500, y: 200 }, { x: 900, y: 200 }, { x: 900, y: 400 }, { x: 500, y: 400 }]
+      const comeca = (activeTool: DrawingTool, naMao: Wall[] = []): void => {
+        act(() => prepara({
+          ...mapa([], [segredo, invisivel, ...naMao]),
+          concealZones: [{ id: 'z', name: 'Zona', points: zona, revealed: false }],
+          tokens: [{ id: 'dela', characterId: null, name: 'Dela', x: 420, y: 320, size: 1, image: null }],
+        }))
+        act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 }, activeTool, roomFreeRounded: false, selection: naMao.map(({ id }) => ({ kind: 'wall', id })) }))
+      }
+      const traca = (de: Point, ate: Point): void => {
+        ponteiro('pointerdown', de)
+        ponteiro('pointermove', ate)
+        ponteiro('pointerup', ate)
+      }
+      const clica = (cantos: Point[]): void => {
+        for (const p of cantos) traca(p, p)
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        })
+      }
+      const pontasDe = (w: Wall | undefined): number[] => [w?.x1, w?.y1, w?.x2, w?.y2].map((n) => Math.round((n ?? Number.NaN) * 100) / 100)
+      const daMao = (): number[] => pontasDe(atual().walls.filter((w) => w.id !== 'segredo' && w.id !== 'invisivel').at(-1))
+      /** As duas ficam onde estavam, e na tela da jogadora não há pedaço delas. */
+      const nadaMudou = (): void => {
+        expect(atual().walls.filter((w) => w.id === 'segredo' || w.id === 'invisivel')).toEqual([segredo, invisivel])
+        const naTelaDela = filterMapForPlayer(atual(), 'p', { p: ['dela'] }, 40 * GRADE).map.walls.map((w) => w.id)
+        expect(naTelaDela).not.toContain('segredo')
+        expect(naTelaDela).not.toContain('invisivel')
+      }
+      await monta({ x: 0, y: 0, scale: 1.74 })
+
+      // Puxar a ponta: ao lado da zona, e parando a 10 px da invisível.
+      comeca('select', [solta('mao', 488, 100, 488, 250)])
+      traca({ x: 488, y: 250 }, { x: 488, y: 290 })
+      expect(daMao()).toEqual([488, 100, 488, 290])
+      nadaMudou()
+      comeca('select', [solta('mao', 400, 500, 400, 650)])
+      traca({ x: 400, y: 650 }, { x: 400, y: 690 })
+      expect(daMao()).toEqual([400, 500, 400, 690])
+      nadaMudou()
+
+      comeca('wall')
+      traca({ x: 488, y: 100 }, { x: 488, y: 290 })
+      expect(daMao()).toEqual([488, 100, 488, 290])
+      nadaMudou()
+
+      comeca('roomFree')
+      act(() => useMapStore.setState({ roomFreeKind: 'parede' }))
+      clica([{ x: 300, y: 100 }, { x: 488, y: 100 }, { x: 488, y: 290 }])
+      expect(daMao()).toEqual([488, 100, 488, 290])
+      nadaMudou()
+      comeca('roomFree')
+      act(() => useMapStore.setState({ roomFreeKind: 'sala' }))
+      clica([{ x: 488, y: 100 }, { x: 488, y: 360 }, { x: 440, y: 360 }, { x: 440, y: 100 }])
+      expect(atual().regions).toHaveLength(1)
+      nadaMudou()
+
+      // As duas dentro da zona: ali o canto fecha como em qualquer lugar.
+      comeca('select', [solta('mao', 700, 380, 700, 340)])
+      traca({ x: 700, y: 340 }, { x: 700, y: 310 })
+      expect(daMao()).toEqual([700, 380, 700, 300])
     })
   })
 

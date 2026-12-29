@@ -1,10 +1,10 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaBounds, EMPTY_AREA_SELECTION } from '../../../lib/areaSelection'
-import { contextoDeCamadas } from '../../../lib/camadas/consulta'
-import { encostarParede, encostarPonta, paredePodeCrescer, pontasQueChegam, type ParedeEncostada, type PontaEncostada, type PontaQueCresce } from '../../../lib/encostarParede'
+import { buildWallFromDraft } from '../../../lib/drawingFactory'
+import { encostarParede, encostarPonta, pontasQueChegam, type ParedeEncostada, type PontaEncostada, type PontaQueCresce } from '../../../lib/encostarParede'
+import { encostoDaMao, type EncostoDaMao } from '../../../lib/encostoSemSegredo'
 import { guideBoxesForDrag, type GuideBoxesOptions, guidePointsForDrag } from '../../../lib/guideBoxes'
-import { visibleWalls } from '../../../lib/layers'
 import { placeNewRoom } from '../../../lib/roomNesting'
 import { findNearestExistingVertex } from '../../../lib/selectionHitTest'
 import { constrainDraft } from '../../../lib/shapeConstraint'
@@ -152,12 +152,14 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     return { end: final.point, guides: final.guides }
   }
 
-  /** As paredes do piso em edição a que se encosta, menos a que está na mão, e quais delas podem crescer. */
-  const paredesDoEncosto = (naMao?: string): { paredes: Wall[]; casa: number; mexe: (parede: Wall) => boolean } => {
-    const map = ctx.doPisoEmEdicao(useMapStore.getState().map)
-    const camadas = contextoDeCamadas(map)
-    return { paredes: visibleWalls(map.walls, map).filter((w) => w.id !== naMao), casa: map.grid, mexe: (w) => paredePodeCrescer(w, camadas) }
+  /** O encosto no piso em edição, sem a parede que está na mão. A que os jogadores não veem não entra na conta da que eles veem. */
+  const encostoNoPiso = (naMao?: string): EncostoDaMao => {
+    const { map, pisoAtivo } = useMapStore.getState()
+    return encostoDaMao(map, pisoAtivo, naMao)
   }
+
+  /** O trecho que a ferramenta desenha é dos que os jogadores não veem? */
+  const trechoEscondido = (encosto: EncostoDaMao, de: Point, ate: Point): boolean => encosto.escondida(buildWallFromDraft('', de, ate))
 
   /**
    * O traço da Parede: a ponta de `strokeDraftEnd` e, por cima, as paredes que
@@ -168,16 +170,20 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
   const tracoDaParede = (start: Point, worldPoint: Point, event: GuideKeys): ParedeEncostada & { readonly guides: SmartGuide[] } => {
     const { end, guides } = strokeDraftEnd(start, worldPoint, event)
     if (isFreeMoveModifier(event)) return { inicio: start, fim: end, vizinhas: [], guides }
-    const { paredes, casa, mexe } = paredesDoEncosto()
-    const encostada = encostarParede(start, end, paredes, casa, mexe)
+    const encosto = encostoNoPiso()
+    const { paredes, mexe, podeIr } = encosto.daClasse(trechoEscondido(encosto, start, end))
+    const encostada = encostarParede(start, end, paredes, encosto.casa, mexe, podeIr)
     const mudou = encostada.fim.x !== end.x || encostada.fim.y !== end.y
     return { ...encostada, guides: mudou ? [] : guides }
   }
 
   /** A ponta puxada de uma parede já desenhada (28/12/2026): vai até a vizinha como a do traço novo, e a `oposta` não sai do lugar. */
   const pontaEncostada = (paredeId: string, oposta: Point, ponta: Point): PontaEncostada => {
-    const { paredes, casa, mexe } = paredesDoEncosto(paredeId)
-    return encostarPonta(ponta, oposta, paredes, casa, mexe)
+    const puxada = useMapStore.getState().map.walls.find((w) => w.id === paredeId)
+    if (puxada === undefined) return { ate: ponta, vizinhas: [] }
+    const encosto = encostoNoPiso(paredeId)
+    const { paredes, mexe, podeIr } = encosto.daClasse(encosto.escondida({ ...puxada, x1: oposta.x, y1: oposta.y, x2: ponta.x, y2: ponta.y }))
+    return encostarPonta(ponta, oposta, paredes, encosto.casa, mexe, podeIr)
   }
 
   /**
@@ -186,12 +192,14 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
    */
   const pontasDaLinhaLivre = (pontos: Point[], soltos: readonly Point[]): Point[] => {
     if (pontos.length < 2) return pontos
-    const { paredes, casa, mexe } = paredesDoEncosto()
+    const encosto = encostoNoPiso()
     const solto = (p: Point): boolean => soltos.some((s) => s.x === p.x && s.y === p.y)
     const nova = [...pontos]
     const ultima = nova.length - 1
     for (const [ponta, oposta] of [[0, 1], [ultima, ultima - 1]]) {
-      if (!solto(pontos[ponta])) nova[ponta] = encostarPonta(nova[ponta], nova[oposta], paredes, casa, mexe).ate
+      if (solto(pontos[ponta])) continue
+      const { paredes, mexe, podeIr } = encosto.daClasse(trechoEscondido(encosto, nova[oposta], nova[ponta]))
+      nova[ponta] = encostarPonta(nova[ponta], nova[oposta], paredes, encosto.casa, mexe, podeIr).ate
     }
     return nova
   }
@@ -201,10 +209,16 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
    * Em volta de um canto clicado com o Ctrl nenhuma cresce.
    */
   const vizinhasDoContorno = (pontos: readonly Point[], fechado: boolean, soltos: readonly Point[]): PontaQueCresce[] => {
-    const { paredes, casa, mexe } = paredesDoEncosto()
+    const encosto = encostoNoPiso()
     const volta = fechado && pontos.length > 2 ? [...pontos, pontos[0]] : pontos
     const trechos = volta.slice(1).map((ate, i) => [volta[i], ate] as const)
-    return pontasQueChegam(trechos, paredes, casa, mexe).filter(({ ate }) => !soltos.some((s) => Math.hypot(s.x - ate.x, s.y - ate.y) <= casa * FRESTA_FECHADA_CASAS))
+    const chegam = [false, true].flatMap((escondidos) => {
+      const lados = trechos.filter(([de, ate]) => trechoEscondido(encosto, de, ate) === escondidos)
+      if (lados.length === 0) return []
+      const { paredes, mexe, podeIr } = encosto.daClasse(escondidos)
+      return pontasQueChegam(lados, paredes, encosto.casa, mexe, podeIr)
+    })
+    return chegam.filter(({ ate }) => !soltos.some((s) => Math.hypot(s.x - ate.x, s.y - ate.y) <= encosto.casa * FRESTA_FECHADA_CASAS))
   }
 
   /**

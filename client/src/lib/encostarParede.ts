@@ -49,6 +49,9 @@ export type ParedeComId = ParedeDaFresta & { readonly id: string }
 /** Esta ponta da parede pode andar? */
 export type PodeMexer<W> = (parede: W, ponta: 0 | 1) => boolean
 
+/** A ponta que está em `de` pode ficar em `ate`? Vale para a da mão e para a das vizinhas (`lib/encostoSemSegredo.ts`). */
+export type PodeIr = (de: RegionPoint, ate: RegionPoint) => boolean
+
 /** A ponta `q` da parede `w`; `longe` é a outra ponta dela. */
 interface PontaDeParede<W> {
   readonly w: W
@@ -152,14 +155,14 @@ interface ContaDoEncosto<W> {
   queCrescem: (trechos: readonly Trecho[]) => PontaQueCresce[]
 }
 
-function criarEncosto<W extends ParedeComId>(paredes: readonly W[], casa: number, mexe: PodeMexer<W>): ContaDoEncosto<W> {
+function criarEncosto<W extends ParedeComId>(paredes: readonly W[], casa: number, mexe: PodeMexer<W>, podeIr: PodeIr): ContaDoEncosto<W> {
   const inteiras = paredes.filter((w) => comprimentoDa(w) > 0)
   /** A ponta pode crescer: a parede se mexe, e nenhuma terceira está emendada ali. */
   const solta = ({ w, ponta, q }: PontaDeParede<W>): boolean => mexe(w, ponta) && !inteiras.some((o) => o !== w && distanciaDoTrecho(q, ...pontasDaParede(o)) <= JA_ENCOSTA_PX)
 
   const cresceAte = (ponta: PontaDeParede<W>, trecho: Trecho): RegionPoint | null => {
     const ate = cresceReto(ponta.q, ponta.longe, trecho, casa)
-    return ate !== null && solta(ponta) ? ate : null
+    return ate !== null && solta(ponta) && podeIr(ponta.q, ate) ? ate : null
   }
 
   const encostoDa = (p: RegionPoint, oposta: RegionPoint): Encosto<W> => {
@@ -177,7 +180,9 @@ function criarEncosto<W extends ParedeComId>(paredes: readonly W[], casa: number
     const noCorpo = criarMelhor()
     for (const w of perto) {
       const k = cruzamento(p, d, ...pontasDaParede(w))
-      if (k !== null && k.s > 0 && k.s <= limite && k.u >= 0 && k.u <= 1) noCorpo.oferecer(adiante(p, d, k.s), k.s)
+      if (k === null || k.s <= 0 || k.s > limite || k.u < 0 || k.u > 1) continue
+      const noMeio = adiante(p, d, k.s)
+      if (podeIr(p, noMeio)) noCorpo.oferecer(noMeio, k.s)
     }
     const corpo = noCorpo.escolhido()
     if (corpo !== null) return { tipo: 'vai', ate: corpo }
@@ -192,7 +197,7 @@ function criarEncosto<W extends ParedeComId>(paredes: readonly W[], casa: number
         const canto = adiante(p, d, k.s)
         const daOutra = rumo(longe, q)
         const cresce = (canto.x - q.x) * daOutra.x + (canto.y - q.y) * daOutra.y
-        if (cresce >= 0 && cresce <= limiteDoEncosto(comprimentoDa(w), casa)) noCanto.oferecer(canto, k.s)
+        if (cresce >= 0 && cresce <= limiteDoEncosto(comprimentoDa(w), casa) && podeIr(p, canto) && podeIr(q, canto)) noCanto.oferecer(canto, k.s)
       }
     }
     const canto = noCanto.escolhido()
@@ -209,7 +214,7 @@ function criarEncosto<W extends ParedeComId>(paredes: readonly W[], casa: number
           chegam.push(outra)
           continue
         }
-        if (!correAoLado(p, d, w, q)) naPonta.oferecer(q, distancia(p, q))
+        if (!correAoLado(p, d, w, q) && podeIr(p, q)) naPonta.oferecer(q, distancia(p, q))
       }
     }
     const ponta = naPonta.escolhido()
@@ -240,7 +245,7 @@ export function paredePodeCrescer(w: Wall, camadas: Pick<ContextoDeCamadas, 'pod
 
 /**
  * O traço `inicio`-`fim` encostado nas `paredes` do piso, e as pontas delas que crescem até ele. `mexe` diz que parede já
- * desenhada pode crescer (`paredePodeCrescer`).
+ * desenhada pode crescer (`paredePodeCrescer`), e `podeIr`, que ponta pode ir aonde.
  */
 export function encostarParede<W extends ParedeComId>(
   inicio: RegionPoint,
@@ -248,9 +253,10 @@ export function encostarParede<W extends ParedeComId>(
   paredes: readonly W[],
   casa: number,
   mexe: PodeMexer<W>,
+  podeIr: PodeIr,
 ): ParedeEncostada {
   if (distancia(inicio, fim) === 0) return { inicio, fim, vizinhas: [] }
-  const { encostoDa, cresceAte, queCrescem } = criarEncosto(paredes, casa, mexe)
+  const { encostoDa, cresceAte, queCrescem } = criarEncosto(paredes, casa, mexe, podeIr)
   const doInicio = encostoDa(inicio, fim)
   const doFim = encostoDa(fim, inicio)
   const u = rumo(inicio, fim)
@@ -265,7 +271,7 @@ export function encostarParede<W extends ParedeComId>(
     const vy = daOposta.ate.y - oposta.y
     const aoLongo = vx * u.x + vy * u.y
     const andou = { x: p.x + vx - u.x * aoLongo, y: p.y + vy - u.y * aoLongo }
-    return dela.chegam.every((ponta) => cresceAte(ponta, [daOposta.ate, andou]) !== null) ? andou : p
+    return podeIr(p, andou) && dela.chegam.every((ponta) => cresceAte(ponta, [daOposta.ate, andou]) !== null) ? andou : p
   }
   const novoInicio = assentar(inicio, doInicio, fim, doFim)
   const novoFim = assentar(fim, doFim, inicio, doInicio)
@@ -284,9 +290,16 @@ export interface PontaEncostada {
  * Uma ponta SÓ encostada nas `paredes` do piso (sem a dela): a `oposta` fica onde está. As vizinhas são as pontas soltas em
  * volta do encontro, e não as que param perto do meio da parede.
  */
-export function encostarPonta<W extends ParedeComId>(p: RegionPoint, oposta: RegionPoint, paredes: readonly W[], casa: number, mexe: PodeMexer<W>): PontaEncostada {
+export function encostarPonta<W extends ParedeComId>(
+  p: RegionPoint,
+  oposta: RegionPoint,
+  paredes: readonly W[],
+  casa: number,
+  mexe: PodeMexer<W>,
+  podeIr: PodeIr,
+): PontaEncostada {
   if (distancia(p, oposta) === 0) return { ate: p, vizinhas: [] }
-  const { encostoDa, queCrescem } = criarEncosto(paredes, casa, mexe)
+  const { encostoDa, queCrescem } = criarEncosto(paredes, casa, mexe, podeIr)
   const encosto = encostoDa(p, oposta)
   const ate = encosto.tipo === 'vai' ? encosto.ate : p
   return { ate, vizinhas: queCrescem([[oposta, ate]]).filter((v) => distancia(v.de, ate) <= alcanceDoCanto(casa)) }
@@ -298,6 +311,6 @@ function alcanceDoCanto(casa: number): number {
 }
 
 /** As pontas soltas das `paredes` que crescem reto até algum dos `trechos` (o contorno da Sala livre). */
-export function pontasQueChegam<W extends ParedeComId>(trechos: readonly Trecho[], paredes: readonly W[], casa: number, mexe: PodeMexer<W>): PontaQueCresce[] {
-  return criarEncosto(paredes, casa, mexe).queCrescem(trechos)
+export function pontasQueChegam<W extends ParedeComId>(trechos: readonly Trecho[], paredes: readonly W[], casa: number, mexe: PodeMexer<W>, podeIr: PodeIr): PontaQueCresce[] {
+  return criarEncosto(paredes, casa, mexe, podeIr).queCrescem(trechos)
 }
