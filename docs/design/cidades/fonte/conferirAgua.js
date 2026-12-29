@@ -2,11 +2,11 @@
  * A CONFERÊNCIA DA ÁGUA, por uma conta à parte da que põe as coisas: olha os traços do mestre direto, sem o campo que as
  * casas leram.
  */
-import { Blocos, caixaDosPontos, comprimento, distanciaAoTrecho, medirLinha } from './contas.js'
+import { Blocos, caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, medirLinha } from './contas.js'
 import { aguaNoPonto, tracoDaForma } from './agua.js'
 import { linhaDaRua, partesDaRua } from './ruas.js'
 
-/** `naAgua`: casas fechadas com alguma beira na água. `ilhaSolta`: terra com casas sem caminho até a maior. `caisSolto`: cais longe da margem. */
+/** `naAgua`: casas fechadas com alguma beira na água. `ilhaSolta`: terra com casas sem caminho até a maior. `caisSolto`: cais longe da margem. `pracaNaAgua`: praça com algum pedaço no mar. */
 export function faltasDaAgua(estado, cantos) {
   const { agua } = estado
   const tracos = new Blocos(16)
@@ -25,7 +25,13 @@ export function faltasDaAgua(estado, cantos) {
     const [x, y] = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2]
     return !tracos.perto([x - 9, y - 9, x + 9, y + 9]).length && !aguaNoPonto(agua, x, y)
   }
-  return { naAgua, ilhaSolta: ilhasSoltas(estado, cantos), caisSolto: estado.ruas.filter((r) => r.feitio === 'cais' && !encosta(agua, r)).length }
+  return { naAgua, ilhaSolta: ilhasSoltas(estado, cantos), caisSolto: estado.ruas.filter((r) => r.feitio === 'cais' && !encosta(agua, r)).length, pracaNaAgua: estado.pracas.filter(({ p }) => molhada(agua, p)).length }
+}
+
+function molhada(agua, p) {
+  const [x0, y0, x1, y1] = caixaDosPontos(p)
+  for (let y = y0 + 0.5; y < y1; y += 1) for (let x = x0 + 0.5; x < x1; x += 1) if (dentroDoContorno(p, x, y) && aguaNoPonto(agua, x, y)) return true
+  return false
 }
 
 /** Em quase todo ponto do cais, de um lado há água e do outro terra, a menos de dois quadrados das beiras dele. */

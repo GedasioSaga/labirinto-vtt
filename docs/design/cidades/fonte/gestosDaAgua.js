@@ -2,11 +2,12 @@
  * OS GESTOS NA ÁGUA: pintar mar ou terra, pôr cais, píer, quebra-mar e farol, e contornar uma ilha nova. Mesma forma dos
  * outros gestos: entra um estado, sai `{ estado, saiu, nasceu, avisos }`.
  */
-import { caixaDosPontos, comprimento, curto, dentroDoContorno, enxugar, medirLinha, retangulosSeTocam } from './contas.js'
+import { amostrar, caixaDosPontos, comprimento, curto, dentroDoContorno, enxugar, medirLinha, pontoMaisPerto, retangulosSeTocam } from './contas.js'
 import {
-  FOLGA_DO_MURO, RUA_PADRAO, abrirEspaco, avisoDasPresas, cantosDaCasa, comARua, encherZona, estaAberta, grudar, lugarDaCasa, porBairro, porRua, semMudar, tracosDaMuralha, zonaDoGesto,
+  FOLGA_DO_MURO, RUA_PADRAO, abrirEspaco, avisoDasPresas, cantosDaCasa, casasSemFrente, comARua, encherZona, estaAberta, grudar, lugarDaCasa, porBairro, porRua, semMudar, tracosDaMuralha, zonaDoGesto,
 } from './cidade.js'
-import { aguaEm, aguaNoPonto, campoDoEstado, molhaACasa, noNivel, passarDaMoldura, tracoDaForma } from './agua.js'
+import { aguaEm, aguaNoPonto, campoDoEstado, molhaACasa, noNivel, passarDaMoldura, rumoDoMar, tracoDaForma } from './agua.js'
+import { linhasDaMuralha } from './muralha.js'
 import { FEITIOS, casasDasPontes, dizerDaTravessia, linhaDaRua, linhaDoCais, linhaDoPier } from './ruas.js'
 
 /** Com esta parte do contorno na água, o bairro novo é uma ilha nova. */
@@ -14,6 +15,9 @@ const PARTE_DE_ILHA = 0.6
 const FOLGA_DA_ILHA = 5.5
 /** Até onde o píer da ilha nova avança no mar. */
 const PIER_DA_ILHA = 11
+/** Quanto chão a praça guarda até a água, e a menor parte dela que ainda é uma praça. */
+const MARGEM_DA_PRACA = 3
+const PARTE_DA_PRACA = 0.4
 
 /** Pinta mar ou terra. Só saem as casas que a água alcança; o cais que perdeu a margem vai atrás dela. */
 export function porAgua(estado, traco, { faz = 'agua', jeito = 'pincel', tamanho = 12, beira = 'praia' } = {}) {
@@ -68,6 +72,10 @@ function comAForma(estado, forma) {
     return false
   })
   base = { ...base, casas }
+  const pracas = acertarPracas(base, campo)
+  base = pracas.estado
+  saiu.push(...pracas.saiu)
+  avisos.push(...pracas.avisos)
   const abrir = (linha, margem) => {
     const espaco = abrirEspaco(base, linha, margem)
     base = { ...base, casas: espaco.casas }
@@ -75,8 +83,13 @@ function comAForma(estado, forma) {
     presas.push(...espaco.presas)
   }
   for (const r of mudaram) abrir(r.p, r.largura / 2 + 0.15)
+  const comChao = base.muralhas.filter((m) => linhasDaMuralha(base, m).length)
+  if (comChao.length < base.muralhas.length) {
+    base = { ...base, muralhas: comChao }
+    avisos.push('A muralha ficou toda no mar e saiu.')
+  }
   // A muralha que segue a beira foi atrás dela: abre espaço no caminho novo.
-  for (const m of estado.muralhas) {
+  for (const m of comChao) {
     const linhas = tracosDaMuralha(base, m)
     if (JSON.stringify(linhas) !== JSON.stringify(tracosDaMuralha(estado, m))) for (const l of linhas) abrir(l, m.largura / 2 + FOLGA_DO_MURO)
   }
@@ -89,6 +102,57 @@ function comAForma(estado, forma) {
   if (forma.faz === 'agua') return { estado: base, saiu: fora, nasceu: [], avisos }
   const r = encherZona(base, zonaDoGesto(saiu, linha, (forma.raio || forma.folga || 0) + 4), caixa)
   return { estado: r.estado, saiu: fora, nasceu: r.nasceu, avisos }
+}
+
+/** A praça que o mar alcançou fica com a parte seca, e a rua em volta dela acompanha; coberta quase toda, as duas saem. */
+function acertarPracas(estado, campo) {
+  let { ruas } = estado
+  const [saiu, avisos] = [[], []]
+  const pracas = estado.pracas.flatMap((praca) => {
+    const p = parteSeca(campo, praca.p)
+    if (p === praca.p) return [praca]
+    const volta = ruas.find((r) => r.praca === praca.id)
+    if (p) {
+      ruas = ruas.map((r) => (r === volta ? { ...r, p: [...p, p[0]] } : r))
+      return [{ ...praca, p }]
+    }
+    ruas = ruas.filter((r) => r !== volta)
+    saiu.push(...casasSemFrente(estado, volta, ruas))
+    avisos.push('A praça ficou no mar e saiu.')
+    return []
+  })
+  if (ruas === estado.ruas) return { estado, saiu, avisos }
+  const fora = new Set(saiu)
+  return { estado: { ...estado, pracas, ruas, casas: estado.casas.filter((c) => !fora.has(c)) }, saiu, avisos }
+}
+
+/** O mesmo contorno se a água não chega nele, `null` se o que sobra não faz praça; senão, o contorno recuado até o seco. */
+function parteSeca(campo, p) {
+  const seco = (x, y) => aguaEm(campo, x, y) < -MARGEM_DA_PRACA
+  const volta = amostrar([...p, p[0]], 1).slice(0, -1)
+  if (volta.every(([x, y]) => seco(x, y))) return p
+  const [x0, y0, x1, y1] = caixaDosPontos(p)
+  let [todos, secos, sx, sy] = [0, 0, 0, 0]
+  for (let y = y0 + 0.5; y < y1; y += 1) {
+    for (let x = x0 + 0.5; x < x1; x += 1) {
+      if (!dentroDoContorno(p, x, y)) continue
+      todos += 1
+      if (!seco(x, y)) continue
+      secos += 1
+      sx += x
+      sy += y
+    }
+  }
+  const [cx, cy] = [sx / secos, sy / secos]
+  if (secos < todos * PARTE_DA_PRACA || !seco(cx, cy)) return null
+  // De dentro da parte seca para fora, até a beira da praça de antes ou até perto da água.
+  const recuada = volta.map(([x, y]) => {
+    const passos = Math.ceil(comprimento(x - cx, y - cy) * 2)
+    let k = 0
+    while (k < passos && seco(cx + ((x - cx) * (k + 1)) / passos, cy + ((y - cy) * (k + 1)) / passos)) k += 1
+    return [curto(cx + ((x - cx) * k) / passos), curto(cy + ((y - cy) * k) / passos)]
+  })
+  return enxugar([...recuada, recuada[0]], 0.5).slice(0, -1)
 }
 
 /** A ponte com casas que mudou de lugar ou acabou de nascer tira as casas da cidade que ficaram embaixo dela. */
@@ -158,11 +222,12 @@ export function porBairroOuIlha(estado, contorno, opcoes) {
   const bairro = comEspacoNaRua(porBairro(ilha.estado, contorno, opcoes))
   // Fora do mapa não cabe bairro: a terra também não fica.
   if (bairro.estado === ilha.estado) return { ...bairro, estado }
-  const pier = pierDaIlha(bairro.estado, bairro.id)
-  const fim = pier ? porCais(bairro.estado, pier, { feitio: 'pier' }) : bairro
+  const fim = comPier(bairro)
   const saiu = new Set(fim.saiu)
   const nasceu = fim === bairro ? bairro.nasceu : [...bairro.nasceu.filter((n) => !saiu.has(n)), ...fim.nasceu]
-  return { estado: fim.estado, saiu: ilha.saiu, nasceu, avisos: bairro.avisos, nota: `Ilha nova com ${nasceu.length} casas e um píer. Puxe uma rua até outra ilha para ligar as duas.`, id: bairro.id }
+  const casas = nasceu.length === 1 ? '1 casa' : `${nasceu.length} casas`
+  const nota = fim === bairro ? `Ilha nova com ${casas}. Não coube um píer nela: puxe um com a ferramenta Cais.` : `Ilha nova com ${casas} e um píer. Puxe uma rua até outra ilha para ligar as duas.`
+  return { estado: fim.estado, saiu: ilha.saiu, nasceu, avisos: bairro.avisos, nota, id: bairro.id }
 }
 
 /** A rua que o bairro novo abriu sozinho passa por cima de um pedaço do bairro vizinho: as casas de lá saem do caminho. */
@@ -193,17 +258,35 @@ function molhado(agua, p) {
   return todos ? naAgua / todos : 0
 }
 
-/** Da ponta da rua do bairro novo que está mais perto da margem para o mar. */
-function pierDaIlha(estado, id) {
+/** O bairro da ilha nova com um píer: sai de uma ponta das ruas dela ou, se dali não há mar livre, de outro lado da ilha. */
+function comPier(bairro) {
+  const { estado, id } = bairro
   const campo = campoDoEstado(estado)
-  const pontas = estado.ruas.filter((r) => r.bairro === id && !r.beco).flatMap((r) => [r.p[0], r.p[r.p.length - 1]])
-  const pe = pontas.sort((a, b) => aguaEm(campo, ...b) - aguaEm(campo, ...a))[0]
-  if (!pe) return null
-  const [margem, longe] = [noNivel(campo, ...pe, 0.5), noNivel(campo, ...pe, PIER_DA_ILHA - 2)]
-  if (!margem) return null
-  const l = comprimento(margem[0] - pe[0], margem[1] - pe[1]) || 1
-  const fim = longe || [margem[0] + ((margem[0] - pe[0]) / l) * PIER_DA_ILHA, margem[1] + ((margem[1] - pe[1]) / l) * PIER_DA_ILHA]
-  return [pe, margem, fim]
+  const dela = estado.ruas.filter((r) => r.bairro === id)
+  const pontas = [false, true].flatMap((beco) => dela.filter((r) => Boolean(r.beco) === beco).flatMap((r) => [r.p[0], r.p[r.p.length - 1]]).sort((a, b) => aguaEm(campo, ...b) - aguaEm(campo, ...a)))
+  const { contorno } = estado.bairros.find((b) => b.id === id)
+  for (const pe of [...pontas, ...amostrar([...contorno, contorno[0]], 3)]) {
+    const traco = pierSaindoDe(estado, campo, pe)
+    const r = traco && porCais(estado, traco, { feitio: 'pier' })
+    if (r && r.estado !== estado) return r
+  }
+  return bairro
+}
+
+/** Um píer deste pé para o mar fundo, ou `null` se no caminho há outra margem, outra obra ou a moldura do mapa. */
+function pierSaindoDe(estado, campo, pe) {
+  const margem = noNivel(campo, ...pe, 0.5)
+  if (!margem || comprimento(margem[0] - pe[0], margem[1] - pe[1]) > PIER_DA_ILHA) return null
+  const rumo = rumoDoMar(campo, ...margem)
+  if (!rumo) return null
+  const em = (d) => [margem[0] + rumo[0] * d, margem[1] + rumo[1] * d]
+  const obras = estado.ruas.filter((r) => r.feitio || !r.bairro).map((r) => ({ linha: linhaDaRua(r), folga: r.largura / 2 + 2.5 }))
+  for (const alcance of [PIER_DA_ILHA, PIER_DA_ILHA * 0.7]) {
+    const livre = Array.from({ length: 9 }, (_, k) => em((alcance * (k + 1)) / 9)).every(([x, y], k) => x > 1 && y > 1 && x < estado.largura - 1 && y < estado.altura - 1
+      && aguaEm(campo, x, y) > Math.min(2, 0.4 + k * 0.4) && obras.every((o) => pontoMaisPerto(o.linha, x, y).d > o.folga))
+    if (livre) return [comprimento(margem[0] - pe[0], margem[1] - pe[1]) > 1.5 ? pe : em(-3), margem, em(alcance)]
+  }
+  return null
 }
 
 /** Troca o jeito da rua atravessar a água. */

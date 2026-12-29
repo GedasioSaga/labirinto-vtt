@@ -208,7 +208,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       cadaPixel(T, caixaDosPontos(p, 0.2), (q, x, y) => {
         const d = -distanciaAoContorno(p, x, y)
         if (d < daRua[q]) daRua[q] = d
-        if (d < 0.1) doChao[q] = 3
+        if (d < 0.1 || doChao[q] === 255) doChao[q] = 3
       })
     }
     for (const e of patios) {

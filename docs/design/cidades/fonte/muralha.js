@@ -45,6 +45,7 @@ function cortarNaAgua(campo, m) {
     if (t.s0 - ate > 4) secos.push([ate, t.s0])
     ate = t.s1
   }
+  if (!secos.length) return []
   if (m.naAgua !== 'beira') return secos.map(([s0, s1]) => ({ p: pedacoDaLinha(linha, Math.max(0, s0 - PE_NA_AGUA), Math.min(total, s1 + PE_NA_AGUA)).map((v) => v.map(curto)), fechada: false }))
   const pedacos = secos.map(([s0, s1]) => pedacoDaLinha(linha, s0, s1))
   const nivel = -(m.largura / 2 + 1.4)
