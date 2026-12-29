@@ -1,5 +1,7 @@
-import type { MapData, Token } from '../types/map'
+import type { MapData, Prop, Token } from '../types/map'
 import type { Point } from '../pixi/world'
+import { abreEFechaLigado, comPassagem, passagemFechada } from '../regras/abreEFecha/estado'
+import { frasePassagemFechada } from '../regras/abreEFecha/textos'
 import { caminhoConhecido, destinoConhecidoForaDoChao, isPointKnown, type KnownArea } from './knownPath'
 import { disputamACasa } from '../regras/movimento/altura'
 import { mapaParaAndarDaFicha, objetoSeguraNoPonto } from '../regras/movimento/paredes'
@@ -24,10 +26,15 @@ export type MotivoDaCaminhada = 'caminhada_desligada' | 'nevoa'
  * o destino que ele vê, mas fica fora do Chão de uma cena em "Fora do Chão:
  * bloqueado" (`lib/offFloor.ts`): a mesma recusa que o arrasto recebe do host.
  * `objeto` é o destino dentro de um objeto que barra (`lib/obstaculosDeObjeto.ts`). `casa_trancada` é a porta da casa do bairro.
+ * `passagem_fechada` é a grade, a cancela ou a ponte à vista no meio do
+ * caminho (`passagemNoCaminho`), com a frase dela.
  */
-export type AvisoDoClique = 'caminhada_desligada' | 'caminho_desconhecido' | 'occupied' | 'outside_floor' | 'objeto' | 'casa_trancada'
+export type AvisoDoClique = 'caminhada_desligada' | 'caminho_desconhecido' | 'occupied' | 'outside_floor' | 'objeto' | 'casa_trancada' | 'passagem_fechada'
 
-export type PlanoDaCaminhada = { tipo: 'andar'; trechos: Point[]; destino: Point } | { tipo: 'aviso'; motivo: AvisoDoClique }
+export type PlanoDaCaminhada =
+  | { tipo: 'andar'; trechos: Point[]; destino: Point }
+  | { tipo: 'aviso'; motivo: Exclude<AvisoDoClique, 'passagem_fechada'> }
+  | { tipo: 'aviso'; motivo: 'passagem_fechada'; texto: string }
 
 /** Casas em volta do destino ocupado onde se procura uma livre (anel quadrado). */
 const RAIO_DA_BUSCA_EM_CASAS = 2
@@ -35,6 +42,26 @@ const RAIO_DA_BUSCA_EM_CASAS = 2
 const MAX_CASAS_TENTADAS = 8
 /** Amostras do trecho por casa: o passo com que o host confere o chão (`moveValidation`). */
 const AMOSTRAS_POR_CASA = 4
+
+/** Quantas peças fechadas se testa uma a uma para achar a que barra: cada uma é uma busca de caminho. */
+const MAX_PASSAGENS_TENTADAS = 6
+
+/**
+ * "VOCÊ NÃO CONHECE O CAMINHO" COM A GRADE À VISTA (29/12/2026): sem caminho, a conta é refeita com as peças fechadas da tela dela
+ * abertas. Chegou: a frase da que barra ("A grade está fechada."). A conta é a mesma do clique, pelo mapa e pela área que ela conhece:
+ * com o destino ou a volta no escuro ela continua sem chegar, e a frase de sempre não conta que há algo além da grade.
+ */
+export function passagemNoCaminho(map: MapData, quemAnda: Token, destino: Point, area: KnownArea): string | null {
+  const longe = (p: Prop): number => Math.hypot(p.x - quemAnda.x, p.y - quemAnda.y)
+  const fechadas = map.props.filter((p) => abreEFechaLigado(p) && passagemFechada(p)).sort((a, b) => longe(a) - longe(b))
+  if (fechadas.length === 0) return null
+  const chegaCom = (abertas: readonly Prop[]): boolean => {
+    const aberto = { ...map, props: map.props.map((p) => (abertas.includes(p) ? comPassagem(p, true) : p)) }
+    return caminhoConhecido(mapaParaAndarDaFicha(aberto, quemAnda), quemAnda, destino, area).tipo === 'caminho'
+  }
+  if (!chegaCom(fechadas)) return null
+  return frasePassagemFechada(fechadas.slice(0, MAX_PASSAGENS_TENTADAS).find((p) => chegaCom([p])) ?? fechadas[0])
+}
 
 /** Ausente = ligada: só `false` desliga. */
 export function cliqueParaAndarLigado(map: Pick<MapData, 'cliqueParaAndar'>): boolean {
@@ -119,6 +146,8 @@ export function planejarCaminhada(map: MapData, quemAnda: Token, alvo: Point, ar
     if (r.tipo === 'caminho') return { tipo: 'andar', trechos: r.trechos, destino: destinoPedido }
     // O destino fica dentro de um objeto que barra (só os que a tela dele recebeu): a frase da recusa do host.
     if (objetoSeguraNoPonto(map, quemAnda, destinoPedido)) return { tipo: 'aviso', motivo: 'objeto' }
+    const texto = passagemNoCaminho(map, quemAnda, destinoPedido, area)
+    if (texto !== null) return { tipo: 'aviso', motivo: 'passagem_fechada', texto }
     // Ele conhece o ponto; quem barra é a borda do Chão. No escuro, a frase de sempre.
     return { tipo: 'aviso', motivo: destinoConhecidoForaDoChao(mapaQueAnda, destinoPedido, area) ? 'outside_floor' : 'caminho_desconhecido' }
   }

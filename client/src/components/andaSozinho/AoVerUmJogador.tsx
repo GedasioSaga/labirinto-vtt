@@ -1,6 +1,7 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { readTokenWatch } from '../../lib/npcWatch'
 import type { Token } from '../../types/map'
+import { ControleParado } from '../controleParado/ControleParado'
 import { Botao } from '../grimorio/Botao'
 import { Nota } from '../grimorio/Nota'
 import { TokenWatchControls, type TokenWatchControlsProps } from '../TokenWatchControls'
@@ -25,10 +26,11 @@ export interface AoVerUmJogadorProps {
  */
 export function AoVerUmJogador({ token, podeTerDia, diaAberto, vigia, aoVerODia, aoCorrerAtras }: AoVerUmJogadorProps) {
   const tituloId = useId()
+  const secao = useRef<HTMLElement>(null)
   const watch = readTokenWatch(token.vigia)
   const jeito = token.vida?.jeito
   return (
-    <section className="lb-anda__ver" aria-labelledby={tituloId}>
+    <section ref={secao} className="lb-anda__ver" aria-labelledby={tituloId}>
       <h3 id={tituloId} className="lb-eyebrow">
         {R.AO_VER_UM_JOGADOR}
       </h3>
@@ -36,7 +38,11 @@ export function AoVerUmJogador({ token, podeTerDia, diaAberto, vigia, aoVerODia,
       {jeito === 'guarda' ? (
         <>
           <Nota ir={diaAberto ? undefined : { rotulo: R.VER_O_DIA_DELE, onClick: aoVerODia }}>{R.E_GUARDA}</Nota>
-          {watch !== null && <Nota>{R.DOIS_CONES}</Nota>}
+          {watch !== null && (
+            <ControleParado botao={R.DESLIGAR_A_VIGIA} aoResolver={() => vigia.onWatchChange(null)} controle={secao}>
+              {R.VIGIA_CALADA}
+            </ControleParado>
+          )}
         </>
       ) : (
         <>

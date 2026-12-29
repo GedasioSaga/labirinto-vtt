@@ -9,17 +9,18 @@ export const SECAO = 'Ao acionar'
 export const LIGAR = 'Ligar a um evento'
 export const LIGAR_MAIS = 'Ligar a mais um evento'
 export const CANCELAR = 'Cancelar'
-export const NO_TETO = 'Chegou ao teto de 12 eventos nesta alavanca. Tire um para ligar outro.'
+export const NO_TETO = 'Chegou ao teto de 12 eventos nesta peça. Tire um para ligar outro.'
 export const NADA_ALI = 'Aí não há nada para ligar. Clique numa comporta, grade, jaula, ralo, porta, água, luz, gás ou sala.'
-export const NAO_COUBE = 'Não deu para ligar: esta alavanca já tem 12 eventos.'
+export const NAO_COUBE = 'Não deu para ligar: esta peça já tem 12 eventos.'
 
 /** O aviso sobre o mapa enquanto o clique está armado. */
 export function avisoNoMapa(): string {
-  return 'Clique no que esta alavanca mexe'
+  return 'Clique no que esta peça mexe'
 }
 
 /** A dica embaixo da frase, sem nenhum evento ainda. */
 export function dicaSemEvento(gesto: GestoDoAcionavel): string {
+  if (gesto === 'pisar') return 'Aponte no mapa o que esta placa mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.'
   return gesto === 'girar' ? 'Aponte no mapa o que esta válvula mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.' : 'Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.'
 }
 
@@ -33,6 +34,15 @@ export const DICA_DO_QUEM: Readonly<Record<QuemAciona, string>> = {
   sozinho: 'O jogador toca e tudo acontece na hora. O aviso traz Desfazer.',
   aprova: 'O jogador toca e você lê o pedido em Pedidos: Deixar ou Recusar.',
   mestre: 'Os jogadores não acionam. Só você.',
+}
+
+/** Na placa de pressão ninguém toca com a mão: o pé aciona, e as três escolhas falam dele. */
+export const QUEM_ACIONA_NA_PLACA = 'Quando alguém pisa'
+export const ROTULO_DO_QUEM_NA_PLACA: Readonly<Record<QuemAciona, string>> = { sozinho: 'Acontece', aprova: 'Eu aprovo', mestre: 'Só afunda' }
+export const DICA_DO_QUEM_NA_PLACA: Readonly<Record<QuemAciona, string>> = {
+  sozinho: 'Tudo acontece na hora. O aviso traz Desfazer.',
+  aprova: 'Você lê o pedido na Caixa: Deixar ou Recusar.',
+  mestre: 'A placa afunda e nada mais. Quem aciona é você, em Acionar agora.',
 }
 
 export const MAIS_OPCOES = 'Mais opções'
@@ -55,12 +65,19 @@ export const ITEM = 'Item que falta na mochila'
 export const FRASE_DA_EMPERRADA = 'O que o jogador lê'
 export const FRASE_AO_JOGADOR = 'Mostrar a frase a quem tocou'
 export const DICA_DA_FRASE = 'Desligada, a recusa é a de sempre e não conta que o objeto faz algo.'
-export const SEM_ESTADOS = 'Crie antes um estado em Livro › Aventura › Estados do mundo.'
+export const SEM_ESTADOS = 'Crie antes um estado em Aventura › Estados do mundo.'
+export const IR_PARA_AVENTURA = 'Ir para Aventura'
 
 /** O resumo de "Mais opções" fechado: "Só de perto · Puxar de novo: volta tudo · Trava de 2 s". */
 export function resumoDasOpcoes(soDePerto: boolean, deNovo: DeNovoDaLista, travaS: number, emperrada: boolean): string {
   const partes = [soDePerto ? 'Só de perto' : 'De qualquer lugar', `De novo: ${ROTULO_DO_DE_NOVO[deNovo].toLowerCase()}`, travaS === 0 ? 'Sem trava' : `Trava de ${travaS} s`]
   if (emperrada) partes.push('Pode emperrar')
+  return partes.join(' · ')
+}
+
+/** O mesmo resumo na placa: a trava só existe quando cada pisada vale. */
+export function resumoDasOpcoesDaPlaca(enquanto: boolean, travaS: number, emperrada: boolean): string {
+  const partes = [...(enquanto ? [] : [travaS === 0 ? 'Sem trava' : `Trava de ${travaS} s`]), ...(emperrada ? ['Pode emperrar'] : enquanto ? ['Nunca emperra'] : [])]
   return partes.join(' · ')
 }
 
@@ -119,6 +136,7 @@ export const EVENTO_RELOGIO = 'Mexer num relógio'
 export const EVENTO_AVISAR = 'Avisar os jogadores'
 export const DETALHE_AVISAR = 'Nasce desligado: escreva a frase e ligue.'
 export const SEM_RELOGIOS = 'Crie antes um relógio no Cronômetro da sala.'
+export const IR_PARA_MESA = 'Ir para Mesa'
 
 export const MODELOS = 'Modelos'
 export const TITULO_DOS_MODELOS = 'Preenche a lista; você só aponta os alvos'
@@ -143,6 +161,7 @@ export const SOM_DO_AVISO_DICA = 'Toca uma vez, só para quem lê o aviso.'
 export const SOM_DO_YOUTUBE_DICA = 'Toca uma vez, só para quem lê o aviso. Vem do YouTube: o aparelho de cada um precisa de internet.'
 export const SOM_QUE_SAIU = 'Esse som saiu da biblioteca: o aviso vai sem ele. Escolha outro, ou "Sem som".'
 export const SEM_SONS_NA_BIBLIOTECA = 'Ainda não há sons na biblioteca: eles entram pela página Sons do livro da mesa.'
+export const IR_PARA_SONS = 'Ir para Sons'
 export const OUVIR_O_SOM = 'Ouvir'
 export const PARAR_O_SOM = 'Parar'
 export const COMPUTADOR_NO_MUDO = 'O som deste computador está no mudo.'

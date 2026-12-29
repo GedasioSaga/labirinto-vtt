@@ -57,8 +57,8 @@ describe('telas da alavanca', () => {
     if (achado === undefined) throw new Error(`sem botão "${texto}" em: ${container.textContent ?? ''}`)
     return achado
   }
-  // São dois "Acionar agora": o de "Ao acionar", no alto desde 27/12/2026, testa a lista de eventos; o de "Liga a" aciona a porta ligada.
-  const acionarDaPorta = (): HTMLButtonElement[] => botoes().filter((b) => b.textContent === 'Acionar agora' && b.closest('.lb-ao-acionar__agora') === null)
+  // "Acionar agora" é o de "Ao acionar", que testa a lista de eventos; o de "Liga a" move a porta ligada e diz isso.
+  const acionarDaPorta = (): HTMLButtonElement[] => botoes().filter((b) => b.textContent === 'Mover a porta agora')
   const lista = (): HTMLSelectElement => {
     const achada = container.querySelector('select')
     if (achada === null) throw new Error('sem lista')
@@ -98,7 +98,7 @@ describe('telas da alavanca', () => {
     expect(onChange).toHaveBeenLastCalledWith('p2')
   })
 
-  it('painel: com porta ligada, "Acionar agora" aciona; "Nenhuma" manda null', () => {
+  it('painel: com porta ligada, "Mover a porta agora" aciona; "Nenhuma" manda null', () => {
     const onChange = vi.fn()
     const onPull = vi.fn()
     act(() => root.render(<FichaDoPino {...painel({ value: 'p1', options: [{ id: 'p1', label: 'Porta 1' }], onChange, onPull, pullBlocked: null })} />))
@@ -113,7 +113,7 @@ describe('telas da alavanca', () => {
     expect(onChange).toHaveBeenLastCalledWith(null)
   })
 
-  it('painel: porta trancada desliga "Acionar agora" e diz por quê', () => {
+  it('painel: porta trancada desliga "Mover a porta agora" e diz por quê', () => {
     act(() =>
       root.render(
         <FichaDoPino
@@ -129,7 +129,7 @@ describe('telas da alavanca', () => {
     act(() => root.render(<FichaDoPino {...painel({ value: null, options: [], onChange: vi.fn(), onPull: vi.fn(), pullBlocked: null })} />))
     expect(lista().disabled).toBe(true)
     expect(container.textContent).toContain('Ponha uma porta ou uma água no mapa para ligar a alavanca.')
-    // O "Acionar agora" de "Liga a" (o botão de latão) só aparece com porta ou água ligada.
+    // O botão de latão de "Liga a" só aparece com porta ou água ligada.
     expect(acionarDaPorta()).toHaveLength(0)
     // O de "Ao acionar" (automação, fatia d2, 3387a0678, 20/12/2026) testa a lista de eventos: vazia, ele fica desligado.
     const daLista = container.querySelector<HTMLButtonElement>('.lb-ao-acionar__agora button')

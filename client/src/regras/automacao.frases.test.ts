@@ -4,10 +4,13 @@
  * tipo de efeito tem frase sem o id do alvo, e o menu põe primeiro o que o alvo provavelmente vai fazer.
  */
 import { describe, expect, it } from 'vitest'
-import type { AutomacaoDoAcionavel, EfeitoDaAutomacao } from '../types/map'
+import { criarMovel } from '../lib/doMobilia/catalogo'
+import { createEmptyMap } from '../lib/mapFactory'
+import type { AutomacaoDoAcionavel, EfeitoDaAutomacao, MapData } from '../types/map'
 import { fraseDoAcionarAgora } from './automacao/fraseDoFeito'
 import { fraseDaLista, fraseDoEfeito, propostasDoAlvo, type NomeNaFrase } from './automacao/frases'
 import { novaAutomacao } from './automacao/limites'
+import { nomeDoAlvo } from './automacao/nomes'
 
 const COMPORTA: NomeNaFrase = { artigo: 'a', nome: 'Grande Comporta' }
 const ID_ESCONDIDO = 'id-que-o-mestre-nao-ve'
@@ -33,6 +36,13 @@ describe('as frases do "Ao acionar"', () => {
     const lista: AutomacaoDoAcionavel = { ...novaAutomacao(), efeitos: [{ tipo: 'comporta', ligado: true, alvo: 'grande-comporta', valor: 'fechar' }] }
     expect(fraseDaLista(lista, () => COMPORTA)).toBe('Ao puxar: fechar a Grande Comporta. Puxar de novo: abre.')
     expect(fraseDaLista(undefined, () => COMPORTA, 'girar')).toBe('Ao girar: nada ainda.')
+    // A ponte se baixa e a cancela se ergue: a frase fala como o menu delas, e o que se grava continua "abrir".
+    const map: MapData = { ...createEmptyMap('m', 'Fosso', 10, 10, 64), props: [criarMovel('ponteLevadica', { x: 200, y: 200 }, 64, 'ponte'), criarMovel('cancelaListrada', { x: 400, y: 400 }, 64, 'cancela')] }
+    const move = (alvo: string): AutomacaoDoAcionavel => ({ ...novaAutomacao(), efeitos: [{ tipo: 'passagem', ligado: true, alvo, valor: 'abrir' }] })
+    const nomeDe = (efeito: EfeitoDaAutomacao): NomeNaFrase | null => nomeDoAlvo(map, efeito)
+    expect(fraseDaLista(move('ponte'), nomeDe, 'pisar', true)).toBe('Ao pisar: baixar a ponte levadiça. Quando o peso sai: ergue.')
+    expect(fraseDaLista(move('cancela'), nomeDe)).toBe('Ao puxar: erguer a cancela listrada. Puxar de novo: abaixa.')
+    expect([fraseDoAcionarAgora(move('ponte'), [], nomeDe), fraseDoAcionarAgora({ ...move('cancela'), puxada: true, efeitos: move('cancela').efeitos.map((e) => ({ ...e, antes: 'fechada' })) }, [], nomeDe)]).toEqual([{ frase: 'Baixou a ponte levadiça.' }, { frase: 'Abaixou a cancela listrada.' }])
     for (const efeito of UM_DE_CADA) {
       const frase = fraseDoEfeito(efeito, null)
       expect(frase.length, efeito.tipo).toBeGreaterThan(0)

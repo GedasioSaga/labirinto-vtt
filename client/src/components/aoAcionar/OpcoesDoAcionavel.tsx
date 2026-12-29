@@ -11,6 +11,8 @@ import { comMaiuscula, type GestoDoAcionavel } from '../../regras/automacao/fras
 import { cortarFrase, DE_NOVO_DA_LISTA, FRASE_DA_AUTOMACAO_MAX, ID_DA_AUTOMACAO_MAX, novaAutomacao, QUEM_ACIONA, TRAVA_S } from '../../regras/automacao/limites'
 import { useMapStore, type AcionavelDoMapa, type OpcoesDaAutomacao } from '../../stores/mapStore'
 import { CampoSeg } from '../grimorio/CampoSeg'
+import { Nota } from '../grimorio/Nota'
+import { irParaOMestre } from '../livro/irPara'
 import { Toggle } from '../Toggle'
 import { NumeroComPassos } from './LinhaDoEfeito'
 import * as R from './rotulosDoAoAcionar'
@@ -19,43 +21,48 @@ export interface OpcoesDoAcionavelProps {
   acionavel: AcionavelDoMapa
   automacao: AutomacaoDoAcionavel | undefined
   gesto: GestoDoAcionavel
+  /** A placa de pressão que só vale enquanto há peso: sem trava, que é de quem pisa duas vezes. */
+  enquanto?: boolean
   estados: readonly EstadoDoMundo[]
   /** Fatia d2: muda quando o modelo "emperrada" liga a opção; "Mais opções" abre e vai à vista. */
   abrirMais?: number
 }
 
 /** O "emperrada quando" que nasce do interruptor: o primeiro estado, ou "falta um item" sem estado nenhum. */
-function emperradaNova(estados: readonly EstadoDoMundo[]): EmperradaQuando {
+function emperradaNova(estados: readonly EstadoDoMundo[], soEstado: boolean): EmperradaQuando {
   const estado = estados[0]
   return {
     ligada: true,
-    quando: estado === undefined ? { tipo: 'semItem', item: '' } : { tipo: 'estado', estadoId: estado.id, valor: estado.valores[0] ?? estado.atual },
+    quando: estado === undefined ? (soEstado ? { tipo: 'estado', estadoId: '', valor: '' } : { tipo: 'semItem', item: '' }) : { tipo: 'estado', estadoId: estado.id, valor: estado.valores[0] ?? estado.atual },
     frase: '',
     fraseAoJogador: false,
   }
 }
 
-function Emperrada({ acionavel, emperrada, estados }: { acionavel: AcionavelDoMapa; emperrada: EmperradaQuando; estados: readonly EstadoDoMundo[] }) {
+/** `soEstado`: na placa de pressão a mochila de quem pisa não conta, e "falta um item" não aparece. */
+function Emperrada({ acionavel, emperrada, estados, soEstado }: { acionavel: AcionavelDoMapa; emperrada: EmperradaQuando; estados: readonly EstadoDoMundo[]; soEstado: boolean }) {
   const ids = useId()
   const gravar = (nova: EmperradaQuando, juntar?: string) => useMapStore.getState().mudarOpcaoDaAutomacao(acionavel, { emperrada: nova }, juntar)
   const { quando } = emperrada
   const estado = quando.tipo === 'estado' ? estados.find((e) => e.id === quando.estadoId) : undefined
   return (
     <>
-      <CampoSeg
-        nomeAcessivel={R.EMPERRADA}
-        opcoes={[
-          { valor: 'estado', rotulo: R.EMPERRA_POR_ESTADO },
-          { valor: 'semItem', rotulo: R.EMPERRA_SEM_ITEM },
-        ]}
-        valor={quando.tipo}
-        onChange={(tipo) => {
-          if (tipo === quando.tipo) return
-          const primeiro = estados[0]
-          gravar({ ...emperrada, quando: tipo === 'semItem' || primeiro === undefined ? { tipo: 'semItem', item: '' } : { tipo: 'estado', estadoId: primeiro.id, valor: primeiro.valores[0] ?? primeiro.atual } })
-        }}
-      />
-      {quando.tipo === 'estado' && estados.length === 0 && <p className="lb-field__hint">{R.SEM_ESTADOS}</p>}
+      {!soEstado && (
+        <CampoSeg
+          nomeAcessivel={R.EMPERRADA}
+          opcoes={[
+            { valor: 'estado', rotulo: R.EMPERRA_POR_ESTADO },
+            { valor: 'semItem', rotulo: R.EMPERRA_SEM_ITEM },
+          ]}
+          valor={quando.tipo}
+          onChange={(tipo) => {
+            if (tipo === quando.tipo) return
+            const primeiro = estados[0]
+            gravar({ ...emperrada, quando: tipo === 'semItem' || primeiro === undefined ? { tipo: 'semItem', item: '' } : { tipo: 'estado', estadoId: primeiro.id, valor: primeiro.valores[0] ?? primeiro.atual } })
+          }}
+        />
+      )}
+      {quando.tipo === 'estado' && estados.length === 0 && <Nota ir={{ rotulo: R.IR_PARA_AVENTURA, onClick: irParaOMestre('aventura') }}>{R.SEM_ESTADOS}</Nota>}
       {quando.tipo === 'estado' && estados.length > 0 && (
         <div className="lb-ao-acionar__linha">
           <label className="lb-label" htmlFor={`${ids}-estado`}>
@@ -117,7 +124,8 @@ function Emperrada({ acionavel, emperrada, estados }: { acionavel: AcionavelDoMa
   )
 }
 
-export function OpcoesDoAcionavel({ acionavel, automacao, gesto, estados, abrirMais = 0 }: OpcoesDoAcionavelProps) {
+export function OpcoesDoAcionavel({ acionavel, automacao, gesto, enquanto = false, estados, abrirMais = 0 }: OpcoesDoAcionavelProps) {
+  const naPlaca = gesto === 'pisar'
   const ids = useId()
   const mais = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
@@ -132,34 +140,41 @@ export function OpcoesDoAcionavel({ acionavel, automacao, gesto, estados, abrirM
   return (
     <>
       <div className="lb-field">
-        <CampoSeg<QuemAciona> rotulo={R.QUEM_ACIONA_ROTULO} opcoes={QUEM_ACIONA.map((valor) => ({ valor, rotulo: R.ROTULO_DO_QUEM[valor] }))} valor={a.quem} onChange={(quem) => mudar({ quem })} />
-        <p className="lb-field__hint">{R.DICA_DO_QUEM[a.quem]}</p>
+        <CampoSeg<QuemAciona> rotulo={naPlaca ? R.QUEM_ACIONA_NA_PLACA : R.QUEM_ACIONA_ROTULO} opcoes={QUEM_ACIONA.map((valor) => ({ valor, rotulo: (naPlaca ? R.ROTULO_DO_QUEM_NA_PLACA : R.ROTULO_DO_QUEM)[valor] }))} valor={a.quem} onChange={(quem) => mudar({ quem })} />
+        <p className="lb-field__hint">{(naPlaca ? R.DICA_DO_QUEM_NA_PLACA : R.DICA_DO_QUEM)[a.quem]}</p>
       </div>
       <details ref={mais} className="lb-ao-acionar__mais">
         <summary>
-          <b>{R.MAIS_OPCOES}</b> · {R.resumoDasOpcoes(a.soDePerto, a.deNovo, a.travaS, emperradaLigada)}
+          <b>{R.MAIS_OPCOES}</b> · {naPlaca ? R.resumoDasOpcoesDaPlaca(enquanto, a.travaS, emperradaLigada) : R.resumoDasOpcoes(a.soDePerto, a.deNovo, a.travaS, emperradaLigada)}
         </summary>
         <div className="lb-ao-acionar__mais-corpo">
-          <div className="lb-field">
-            <Toggle label={R.SO_DE_PERTO} checked={a.soDePerto} describedBy={`${ids}-perto`} onChange={(soDePerto) => mudar({ soDePerto })} />
-            <p className="lb-field__hint" id={`${ids}-perto`}>
-              {R.DICA_SO_DE_PERTO}
-            </p>
-          </div>
-          <CampoSeg<DeNovoDaLista> rotulo={rotuloDoDeNovo} opcoes={DE_NOVO_DA_LISTA.map((valor) => ({ valor, rotulo: R.ROTULO_DO_DE_NOVO[valor] }))} valor={a.deNovo} onChange={(deNovo) => mudar({ deNovo })} />
-          <div className="lb-field">
-            <div className="lb-ao-acionar__linha">
-              <span className="lb-label">{R.TRAVA_ROTULO}</span>
-              <NumeroComPassos rotulo={R.TRAVA_ROTULO} valor={a.travaS} faixa={TRAVA_S} passo={1} mostrar={(s) => (s === 0 ? 'sem trava' : `${s} s`)} onChange={(travaS) => mudar({ travaS }, `trava:${acionavel.id}`)} />
+          {/* Na placa, o perto é o pé em cima, e o "de novo" é o "Quando funciona" da seção dela. */}
+          {!naPlaca && (
+            <div className="lb-field">
+              <Toggle label={R.SO_DE_PERTO} checked={a.soDePerto} describedBy={`${ids}-perto`} onChange={(soDePerto) => mudar({ soDePerto })} />
+              <p className="lb-field__hint" id={`${ids}-perto`}>
+                {R.DICA_SO_DE_PERTO}
+              </p>
             </div>
-            <p className="lb-field__hint">{R.DICA_DA_TRAVA}</p>
-          </div>
+          )}
+          {!naPlaca && (
+            <CampoSeg<DeNovoDaLista> rotulo={rotuloDoDeNovo} opcoes={DE_NOVO_DA_LISTA.map((valor) => ({ valor, rotulo: R.ROTULO_DO_DE_NOVO[valor] }))} valor={a.deNovo} onChange={(deNovo) => mudar({ deNovo })} />
+          )}
+          {!(naPlaca && enquanto) && (
+            <div className="lb-field">
+              <div className="lb-ao-acionar__linha">
+                <span className="lb-label">{R.TRAVA_ROTULO}</span>
+                <NumeroComPassos rotulo={R.TRAVA_ROTULO} valor={a.travaS} faixa={TRAVA_S} passo={1} mostrar={(s) => (s === 0 ? 'sem trava' : `${s} s`)} onChange={(travaS) => mudar({ travaS }, `trava:${acionavel.id}`)} />
+              </div>
+              <p className="lb-field__hint">{R.DICA_DA_TRAVA}</p>
+            </div>
+          )}
           <Toggle
             label={R.EMPERRADA}
             checked={emperradaLigada}
-            onChange={(liga) => mudar({ emperrada: a.emperrada === undefined ? (liga ? emperradaNova(estados) : null) : { ...a.emperrada, ligada: liga } })}
+            onChange={(liga) => mudar({ emperrada: a.emperrada === undefined ? (liga ? emperradaNova(estados, naPlaca) : null) : { ...a.emperrada, ligada: liga } })}
           />
-          {a.emperrada !== undefined && emperradaLigada && <Emperrada acionavel={acionavel} emperrada={a.emperrada} estados={estados} />}
+          {a.emperrada !== undefined && emperradaLigada && <Emperrada acionavel={acionavel} emperrada={a.emperrada} estados={estados} soEstado={naPlaca} />}
         </div>
       </details>
     </>

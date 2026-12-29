@@ -36,7 +36,7 @@ export interface ContextoDosPedidosDoMapa {
   readonly socket: SocketLike | null
   nextNoticeId: number
   readonly clearDoorNotice: () => void
-  readonly showMoveNotice: (reason: MoveNoticeReason) => void
+  readonly showMoveNotice: (reason: MoveNoticeReason, texto?: string) => void
   readonly clearHideTimer: () => void
   readonly showDoorRequest: (phase: DoorRequestPhase) => void
   travelTimer: ReturnType<typeof setTimeout> | null
@@ -131,7 +131,7 @@ export function criarPedidosDoMapa(ctx: ContextoDosPedidosDoMapa): PedidosDoMapa
       if (plano.tipo === 'aviso') {
         // Nada sai: a caminhada de antes para (o clique novo manda nela) e o aviso diz por quê.
         ctx.stopWalk()
-        ctx.showMoveNotice(plano.motivo)
+        ctx.showMoveNotice(plano.motivo, plano.motivo === 'passagem_fechada' ? plano.texto : undefined)
         return false
       }
       return andou(ctx.startWalk(tokenId, plano.trechos))

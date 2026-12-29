@@ -4783,6 +4783,8 @@ label.lb-switch[data-dica-linha='aberta'] > span:first-child::after,
 
 .lb-world-amarra__agora {
   color: var(--lb-color-brass);
+  /* "(agora)" não se parte do nome do valor no meio dos parênteses. */
+  white-space: nowrap;
 }
 
 .lb-world-amarra__vazio {
@@ -4791,12 +4793,11 @@ label.lb-switch[data-dica-linha='aberta'] > span:first-child::after,
   font-size: var(--lb-font-size-sm);
 }
 
-/* Rotina do NPC: um turno por linha — o nome, onde a ficha fica e os botões. */
+/* Rotina do NPC, um turno por vez: o nome, onde a ficha fica e os botões embaixo. Com os botões ao lado, "Manhã (agora)" quebrava. */
 .lb-rotina__turno {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--lb-space-1) var(--lb-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-space-1);
 }
 
 .lb-rotina__turno .lb-label {
@@ -4804,15 +4805,12 @@ label.lb-switch[data-dica-linha='aberta'] > span:first-child::after,
 }
 
 .lb-rotina__onde {
-  grid-column: 1;
   color: var(--lb-color-parchment-faint);
   font-size: var(--lb-font-size-sm);
   overflow-wrap: anywhere;
 }
 
 .lb-rotina__acoes {
-  grid-column: 2;
-  grid-row: 1 / span 2;
   display: flex;
   gap: var(--lb-space-1);
 }

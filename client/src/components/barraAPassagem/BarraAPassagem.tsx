@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, type RefObject } from 'react'
 import { barraPassagemEscolhida, objetoBarraPassagem, passagemDosVarios, porQueNaoBarra } from '../../lib/obstaculosDeObjeto'
 import { abreEFechaLigado, passagemFechada, passagemQuebrada } from '../../regras/abreEFecha/estado'
-import { verboDaPassagem } from '../../regras/abreEFecha/textos'
+import { verboDaPassagemAgora } from '../../regras/abreEFecha/textos'
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
 import { ControleParado, MotivoDeEstarParado } from '../controleParado/ControleParado'
@@ -34,7 +34,7 @@ export function BarraNaFicha({ prop, onMostrar }: BarraNaFichaProps) {
     <div className="lb-field" ref={campo}>
       <Toggle label={BARRA_A_PASSAGEM} checked={barra} disabled={nunca !== null} onChange={(ligada) => setPropBarraPassagem(prop.id, ligada)} describedBy={esperaAparecer || abreEFechaLigado(prop) ? undefined : textoId} />
       {nunca !== null && abreEFechaLigado(prop) && !passagemQuebrada(prop) ? (
-        <ControleParado botao={verboDaPassagem(prop, passagemFechada(prop))} aoResolver={() => moverPassagem(prop.id)} controle={campo}>
+        <ControleParado botao={verboDaPassagemAgora(prop)} aoResolver={() => moverPassagem(prop.id)} controle={campo}>
           {nunca}
         </ControleParado>
       ) : nunca !== null ? (

@@ -56,9 +56,9 @@ const ESCURO_DO_FERRO: Rgb = rgb('#4a4541')
 // ---------- o lugar (frações da meia pegada) ----------
 
 /** O poste a oeste, a gaiola a leste, os dois na mesma linha, um pouco ao norte (as sombras caem para o sul). */
-const POSTE_X = -0.66
-const GAIOLA_X = 0.12
-const LINHA_Y = -0.25
+const POSTE_X = -0.84
+const GAIOLA_X = 0.2
+const LINHA_Y = -0.2
 
 // ---------- as medidas (px na gaiola de 1 casa) ----------
 
@@ -99,15 +99,15 @@ const FUNDO = 14
 const CINTURA = 40
 const OMBRO = 64
 const TOPO = 76
-const RAIO_DO_FUNDO = 12.2
-const RAIO_DA_CINTURA = 9.4
-const RAIO_DO_OMBRO = 9.8
+const RAIO_DO_FUNDO = 21
+const RAIO_DA_CINTURA = 16.5
+const RAIO_DO_OMBRO = 17
 /** O achatado dos aros na 3/4: o sino é visto de frente e um pouco de cima. */
 const ACHATADO = 0.36
 /** As tiras: quantas, a meia largura; a meia largura dos aros. */
 const TIRAS = 8
-const MEIA_TIRA = 0.95
-const MEIO_ARO = 1.05
+const MEIA_TIRA = 1.6
+const MEIO_ARO = 1.7
 /** Quantos passos tem o perfil do sino (o corpo e o domo) e cada aro. */
 const PASSOS_DO_CORPO = 10
 const PASSOS_DO_DOMO = 8

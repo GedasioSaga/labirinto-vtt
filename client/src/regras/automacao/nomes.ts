@@ -10,6 +10,7 @@ import { versoesDoMovel } from '../../lib/mobilia/versoes'
 import type { EfeitoDaAutomacao, MapData, Prop } from '../../types/map'
 import { nomeDaPorta, salaEm } from '../mundoQueMuda'
 import { pecaQueAbre } from '../abreEFecha/tabela'
+import { verbosNaFrase } from '../abreEFecha/textos'
 import { ehRalo } from '../ralo'
 import type { GestoDoAcionavel, NomeNaFrase } from './frases'
 
@@ -38,10 +39,11 @@ export function nomeDoObjeto(prop: Pick<Prop, 'playerLabel' | 'mobilia'>): NomeN
   return doCatalogo === undefined ? { artigo: 'o', nome: 'objeto' } : { artigo, nome: doCatalogo.charAt(0).toLowerCase() + doCatalogo.slice(1) }
 }
 
-/** O gesto de quem aciona: a roda e a válvula giram, o disjuntor se aciona, o resto se puxa (o pino Alavanca também). */
+/** O gesto de quem aciona: a roda e a válvula giram, o disjuntor se aciona, na placa se pisa, o resto se puxa (o pino Alavanca também). */
 export function gestoDoAcionavel(mobilia: string | undefined): GestoDoAcionavel {
   if (mobilia === 'manivelaDeValvula' || mobilia === 'painelDeValvulas' || mobilia === 'rodaDeEmpurrar') return 'girar'
   if (mobilia === 'quadroDeDisjuntores') return 'acionar'
+  if (mobilia === 'placaDePressao') return 'pisar'
   return 'puxar'
 }
 
@@ -74,7 +76,9 @@ export function nomeDoAlvo(map: MapData, efeito: EfeitoDaAutomacao, fora: NomesD
     }
     case 'passagem': {
       const prop = map.props.find((p) => p.id === efeito.alvo)
-      return prop === undefined || pecaQueAbre(prop.mobilia) === undefined ? null : nomeDoObjeto(prop)
+      if (prop === undefined || pecaQueAbre(prop.mobilia) === undefined) return null
+      const verbos = verbosNaFrase(prop)
+      return { ...nomeDoObjeto(prop), ...(verbos === undefined ? {} : { verbos }) }
     }
     case 'versao': {
       const prop = map.props.find((p) => p.id === efeito.alvo)

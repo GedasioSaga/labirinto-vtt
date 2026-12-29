@@ -5,14 +5,18 @@ import { montarMalha } from '../../lib/caminhamento/marcos'
 import { moveCrossesWall } from '../../lib/collision'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { filterMapForPlayer } from '../../lib/fogFilter'
+import { ehCaminhoSobreAAgua } from '../../lib/agua/regra'
+import { planejarCaminhada } from '../../lib/cliqueParaAndar'
 import { caminhoConhecido } from '../../lib/knownPath'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { AbreEFecha, MapData, MovimentoDaFicha, Prop, RegionPoint, TipoMobilia, Token, Wall } from '../../types/map'
+import { aplicadorDaAutomacao, novoMundo } from '../automacao'
 import { mapaParaAndarDaFicha, paredesParaAndarDaFicha } from '../movimento/paredes'
 import { pecasComFichaDentro } from './quemEstaDentro'
+import { passagemFechada } from './estado'
 import { TIPOS_QUE_ABREM } from './tabela'
-import { comPassagemNoMapa } from './trocar'
+import { comEsperasDaPonte, comPassagemNoMapa } from './trocar'
 
 // Com a peça ligada, seja qual for a chave de hoje.
 vi.mock('./chave', () => ({ GRADES_QUE_ABREM: true }))
@@ -85,8 +89,9 @@ describe('a grade, a jaula e o portão', () => {
       expect([olhar(fechada), olhar(aberta)], tipo).toEqual([[false, false], [true, false]])
     }
     // Quem vem de lado também acha o vão, e não só quem anda em linha reta por ele: as duas malhas guardam distância da parede. Fechada,
-    // nem quem escala ou voa a 1 casa passa por cima: as barras vão acima da cabeça. Peça nova na tabela entra aqui também.
-    const voltas: readonly { tipo: TipoMobilia; onde: RegionPoint; de: RegionPoint; para: RegionPoint; walls?: Wall[] }[] = [
+    // nem quem escala ou voa a 1 casa passa por cima: as barras vão acima da cabeça. Só a cancela, da altura da cintura, se pula. Peça
+    // nova na tabela entra aqui também.
+    const voltas: readonly { tipo: TipoMobilia; onde: RegionPoint; de: RegionPoint; para: RegionPoint; walls?: Wall[]; giro?: number; pula?: true }[] = [
       { tipo: 'jaulaDeChao', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), para: casa(8.5, 2.5) },
       { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), para: casa(8.5, 2.5) },
       { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 5.5), para: casa(8.5, 3.5) },
@@ -94,15 +99,18 @@ describe('a grade, a jaula e o portão', () => {
       { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(3.5, 8.5), para: casa(7.5, 2.5), walls: paredeComVao(5, 5, 6) },
       { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 5, 7) },
       { tipo: 'portaoComGradeLevadica', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 2.5), walls: paredeComVao(6, 4.1, 7.9) },
+      { tipo: 'cancelaListrada', onde: casa(5.5, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 4, 7), pula: true },
+      // Pela ponte se passa ao comprido: girada, ela atravessa a parede deitada.
+      { tipo: 'ponteLevadica', onde: casa(6, 5.5), de: casa(3.5, 8.5), para: casa(8.5, 2.5), walls: paredeComVao(6, 5, 7), giro: 90 },
     ]
     expect(voltas.map(({ tipo }) => tipo).sort()).toEqual([...TIPOS_QUE_ABREM].sort())
     const porCima: readonly MovimentoDaFicha[] = [{ jeito: 'escalar' }, { jeito: 'voar', altura: 1 }]
-    const deLado = voltas.map(({ tipo, onde, de, para, walls = [] }) => {
-      const aberta = comPassagemNoMapa({ ...mapa(peca(tipo, onde), ficha(de)), walls }, tipo, true)
+    const deLado = voltas.map(({ tipo, onde, de, para, walls = [], giro = 0 }) => {
+      const aberta = comPassagemNoMapa({ ...mapa({ ...peca(tipo, onde), rotation: giro }, ficha(de)), walls }, tipo, true)
       const fechada = comPassagemNoMapa(aberta, tipo, false)
       return { tipo, aberta: chegam(aberta, para), fechada: chegam(fechada, para), porCima: porCima.map((movimento) => chegam({ ...fechada, tokens: [{ ...ficha(de), movimento }] }, para).clique) }
     })
-    expect(deLado).toEqual(voltas.map(({ tipo }) => ({ tipo, aberta: { clique: true, npc: true }, fechada: { clique: false, npc: false }, porCima: [false, false] })))
+    expect(deLado).toEqual(voltas.map(({ tipo, pula = false }) => ({ tipo, aberta: { clique: true, npc: true }, fechada: { clique: false, npc: false }, porCima: [pula, pula] })))
     // Fechado na parede de um corredor de uma casa, o portão de jaula não atrapalha quem só passa ao longo dele.
     const corredor = { ...mapa(peca('portaoDeJaula', casa(5.5, 5.5)), ficha(casa(2.5, 5.5))), walls: [...paredeComVao(5, 5, 6), ...paredeComVao(6, LADO, LADO)] }
     expect(chegam(corredor, casa(8.5, 5.5))).toEqual({ clique: true, npc: true })
@@ -116,5 +124,30 @@ describe('a grade, a jaula e o portão', () => {
     expect(dentro(ficha(casa(5.5, 6.5)))).toEqual([])
     expect(dentro({ ...ficha(casa(8.5, 5.5)), piso: 1 })).toEqual([])
     expect(dentro(ficha(casa(8.5, 5.5)), ficha(casa(2.5, 2.5)))).toEqual(['gaiolaSuspensa'])
+  })
+
+  it('a ponte levadiça não sobe com gente em cima: espera, e sobe quando esvazia; erguida, não cruza a água, e o clique diz quem barra', () => {
+    const noMeio = casa(6, 5.5)
+    const de = casa(5.5, 8.5)
+    const baixada = (regras?: AbreEFecha, bia: Token = ficha(noMeio)): MapData => mapa({ ...peca('ponteLevadica', noMeio, regras), rotation: 90 }, bia)
+    const erguida = (map: MapData): boolean => passagemFechada(map.props[0])
+    const espera = comPassagemNoMapa(baixada(), 'ponteLevadica', false)
+    expect([erguida(espera), espera.props[0].abreEFecha, comEsperasDaPonte(espera) === espera]).toEqual([false, { espera: true }, true])
+    // Quem a segura baixada agora (a alavanca, a placa) devolve a ponte erguida: é o que o mestre já tinha mandado.
+    const aEspera = novoMundo(espera, 0, { estados: [], cronometros: [] })
+    expect(aplicadorDaAutomacao.valorDeAgora({ ligado: true, tipo: 'passagem', alvo: 'ponteLevadica', valor: 'abrir' }, aEspera)).toBe('fechada')
+    const vazia = comEsperasDaPonte({ ...espera, tokens: [ficha(de)] })
+    expect([erguida(vazia), vazia.props[0].abreEFecha]).toEqual([true, {}])
+    // Quem voa não está em cima. Com a chave do mestre, ela sobe e leva a ficha para a margem.
+    expect(erguida(comPassagemNoMapa(baixada({}, { ...ficha(noMeio), movimento: { jeito: 'voar', altura: 1 } }), 'ponteLevadica', false))).toBe(true)
+    const empurrou = comPassagemNoMapa(baixada({ sobeComGente: true }), 'ponteLevadica', false)
+    expect([erguida(empurrou), Math.abs(empurrou.tokens[0].y - noMeio.y) > 1.5 * G]).toEqual([true, true])
+    expect([espera, vazia].map(({ props }) => ehCaminhoSobreAAgua(props[0]))).toEqual([true, false])
+    // Ela vê a ponte erguida e o outro lado: a frase fala da ponte. O outro lado no escuro: a frase de sempre, que não conta o que há lá.
+    const barrada = { ...vazia, walls: paredeComVao(6, 5, 7) }
+    const clique = (ateOnde: number) =>
+      planejarCaminhada(barrada, barrada.tokens[0], casa(5.5, 2.5), { explored: undefined, vision: [[casa(-1, ateOnde), casa(LADO + 1, ateOnde), casa(LADO + 1, LADO + 1), casa(-1, LADO + 1)]], concealed: [] })
+    expect(clique(-1)).toEqual({ tipo: 'aviso', motivo: 'passagem_fechada', texto: 'A ponte está erguida.' })
+    expect(clique(4)).toEqual({ tipo: 'aviso', motivo: 'caminho_desconhecido' })
   })
 })
