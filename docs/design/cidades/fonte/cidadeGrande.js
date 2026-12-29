@@ -53,7 +53,7 @@ export function* cidadeGrande(semente) {
     }
   }
   for (const [k, contorno] of bairros.entries()) {
-    e = porBairro(e, contorno, { semente: semente + k, paleta: paletas[k % paletas.length], escolhas: { tamanho: k ? 0.12 : 0.5, aperto: 1 } }).estado
+    e = porBairro(e, contorno, { semente: semente + k, paleta: paletas[k % paletas.length], escolhas: { tamanho: k ? 0.1 : 0.5, aperto: 1 } }).estado
     yield e
   }
   e = porMuralha(e, volta(1.045, 26), { largura: 2.5, cadaTorre: 26 }).estado

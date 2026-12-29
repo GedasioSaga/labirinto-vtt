@@ -263,7 +263,7 @@ export function criarPainel({ mesa, verComo }) {
     return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, 'Cor dos telhados', nome), caixa)
   }
 
-  /** Controle deslizante: `anda` durante o gesto, `para` ao soltar. */
+  /** Controle deslizante: `anda` durante o gesto, `para` ao soltar. Quem volta ao valor de antes solta sem `change`. */
   function deslizante(rotulo, props, ler, montar, anda, para, dizer) {
     const campo = el('input', { type: 'range', className: 'gr-faixa', 'aria-label': rotulo, ...props })
     campo.addEventListener('input', () => {
@@ -271,6 +271,7 @@ export function criarPainel({ mesa, verComo }) {
       anda(montar(Number(campo.value)))
     })
     campo.addEventListener('change', () => para(montar(Number(campo.value))))
+    for (const soltou of ['pointerup', 'pointercancel', 'blur']) campo.addEventListener(soltou, mesa.fecharEnsaio)
     acertos.push(() => {
       if (Number(campo.value) !== ler()) campo.value = String(ler())
       campo.setAttribute('aria-valuetext', dizer(ler()))

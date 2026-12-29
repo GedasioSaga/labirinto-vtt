@@ -44,6 +44,8 @@ const FECHA_A_MURALHA = 4
 const FOLGA_DA_RUA = 0.15
 const FOLGA_DO_MURO = 1
 const LARGURA_DO_BECO = 1.5
+/** A `chave` semeia as casas da rua. A do beco conta daqui para não mudar quando o bairro se refaz; a da principal vem antes. */
+const PRIMEIRA_CHAVE_DE_BECO = 10000
 /** No máximo 5% das casas podem ficar na segunda fila (as outras 95% dão para a rua). */
 const PARTE_DA_SEGUNDA_FILA = 0.045
 const RAIO_DO_TORREAO = 1.5
@@ -220,21 +222,28 @@ function andarAteBater(M, x, y, dx, dy, limite) {
 
 /**
  * Os becos: enquanto houver um miolo fundo demais, um beco passa pelo ponto mais fundo dele, na direção que liga
- * duas ruas pelo caminho mais curto. Bairro sem rua nenhuma ganha antes uma rua, na corda mais longa.
+ * duas ruas pelo caminho mais curto. Bairro sem rua nenhuma por dentro ganha antes uma rua, na corda mais longa;
+ * ela já nasce `fixa`: é rua como as que o mestre puxa, e só os becos se refazem com o bairro.
  */
 function tracarBecos(estado, bairro, casas, proximo) {
   const T = terrenoDoBairro(estado, bairro, casas)
   const { M } = T
   const novas = []
-  const porRuaNova = (p, largura, chao) => {
-    const rua = { id: proximo + novas.length, p: p.map(([x, y]) => [curto(x), curto(y)]), largura, chao, bairro: bairro.id, chave: 10000 + novas.length }
-    if (largura === LARGURA_DO_BECO) rua.beco = true
+  if (!bairro.escolhas.becos) return novas
+  const porRuaNova = (p, jeito) => {
+    const rua = { id: proximo + novas.length, p: p.map(([x, y]) => [curto(x), curto(y)]), bairro: bairro.id, ...jeito }
     novas.push(rua)
-    varrerLinha(M, linhaDaRua(rua), largura / 2, T.risca(RUA))
+    varrerLinha(M, linhaDaRua(rua), rua.largura / 2, T.risca(RUA))
     return rua
   }
-  if (T.ruas.length === 0 && bairro.escolhas.becos) porRuaNova(cordaMaisLonga(bairro, M), 3, 'paralelepipedo')
-  if (!bairro.escolhas.becos) return novas
+  const usadas = new Set(T.ruas.filter((r) => r.bairro === bairro.id).map((r) => r.chave))
+  let chave = PRIMEIRA_CHAVE_DE_BECO - 1
+  const porBeco = (p) => {
+    chave += 1
+    while (usadas.has(chave)) chave += 1
+    return porRuaNova(p, { largura: LARGURA_DO_BECO, chao: 'terra-batida', beco: true, chave })
+  }
+  if (!M.m.includes(RUA)) porRuaNova(cordaMaisLonga(bairro, M), { ...RUA_PADRAO, fixa: true, chave })
   const C = campoDosBecos(M)
   const limite = mistura(14, 8, bairro.escolhas.aperto)
   for (let volta = 0; volta < 220; volta += 1) {
@@ -272,7 +281,7 @@ function tracarBecos(estado, bairro, casas, proximo) {
       C.rua[q] = 0
       continue
     }
-    const linha = linhaDaRua(porRuaNova(pontos, LARGURA_DO_BECO, 'terra-batida'))
+    const linha = linhaDaRua(porBeco(pontos))
     const caixa = caixaDosPontos(linha, 40)
     for (let j = Math.max(0, Math.floor(caixa[1] - M.y0)); j < Math.min(C.A, caixa[3] - M.y0); j += 1) {
       for (let i = Math.max(0, Math.floor(caixa[0] - M.x0)); i < Math.min(C.L, caixa[2] - M.x0); i += 1) {
@@ -449,6 +458,8 @@ function pintarSemRepetir(estado, bairro, novas) {
 const semMudar = (estado, ...avisos) => ({ estado, saiu: [], nasceu: [], avisos })
 const caixasSeTocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 const trocar = (lista, id, novo) => lista.map((v) => (v.id === id ? novo : v))
+/** O que muda de verdade: a alça que foi e voltou manda o valor que já estava lá, e isso não é um gesto. */
+const oQueMuda = (antes, muda) => Object.keys(muda).filter((k) => antes[k] !== muda[k])
 
 /** A parte mexida: os lotes que saíram e a faixa em volta do traço. */
 function zonaDoGesto(lotes, linha, alcance = ALCANCE_DO_GESTO) {
@@ -503,14 +514,21 @@ export const casasNoCaminho = (estado, linha, largura, muralha = false) => abrir
 const avisoDasPresas = (oQue, presas) =>
   presas.length ? [`${oQue} passa por cima de ${presas.length === 1 ? 'uma casa aberta, que ficou' : `${presas.length} casas abertas, que ficaram`} no lugar. Feche o telhado para ela abrir espaço.`] : []
 
-/** Refaz o bairro inteiro com a semente dele. Casa aberta fica; lote apagado continua vazio. */
+/** Bairro que terminou sem casa nova: só conta a rua que passa por dentro dele, não a que existe noutro canto do mapa. */
+function avisoSemCasa(estado, bairro) {
+  return terrenoDoBairro(estado, bairro, []).M.m.includes(RUA)
+    ? 'Nenhuma casa coube neste bairro: falta lugar livre na beira da rua.'
+    : 'Este bairro não tem rua. Puxe uma rua por dentro dele ou ligue Becos.'
+}
+
+/** Refaz o bairro inteiro com a semente dele. Casa aberta e rua `fixa` ficam; lote apagado continua vazio. */
 function refazer(estado, bairro) {
   const ficam = estado.casas.filter((c) => c[BAIRRO] !== bairro.id || estaAberta(c))
-  const base = { ...estado, bairros: trocar(estado.bairros, bairro.id, bairro), ruas: estado.ruas.filter((r) => r.bairro !== bairro.id), casas: ficam }
+  const base = { ...estado, bairros: trocar(estado.bairros, bairro.id, bairro), ruas: estado.ruas.filter((r) => r.bairro !== bairro.id || r.fixa), casas: ficam }
   const becos = tracarBecos(base, bairro, ficam, base.proximo)
   const comBecos = { ...base, ruas: [...base.ruas, ...becos], proximo: base.proximo + becos.length }
   const r = encher(comBecos, bairro)
-  const avisos = r.casas.length || comBecos.ruas.length ? [] : ['Este bairro não tem rua. Puxe uma rua por dentro dele ou ligue Becos.']
+  const avisos = r.casas.length ? [] : [avisoSemCasa(comBecos, bairro)]
   const fica = new Set(ficam)
   return { estado: { ...comBecos, casas: [...ficam, ...r.casas], proximo: r.proximo }, saiu: estado.casas.filter((c) => !fica.has(c)).map((c) => c[N]), nasceu: r.casas.map((c) => c[N]), avisos }
 }
@@ -566,8 +584,10 @@ function comARua(estado, rua, ruas, proximo) {
 /** Muda a largura ou o chão de uma rua que já existe. Só a largura mexe em casa. */
 export function mudarRua(estado, id, muda) {
   const antes = estado.ruas.find((r) => r.id === id)
-  if (!antes) return semMudar(estado)
+  if (!antes || !oQueMuda(antes, muda).length) return semMudar(estado)
   const rua = { ...antes, ...muda }
+  // Beco que o mestre mudou à mão não se refaz mais com o bairro: perderia o que ele escolheu.
+  if (rua.beco) rua.fixa = true
   const ruas = trocar(estado.ruas, id, rua)
   if (rua.largura === antes.largura) return { ...semMudar(estado), estado: { ...estado, ruas } }
   return comARua(estado, rua, ruas, estado.proximo)
@@ -593,7 +613,7 @@ function comAMuralha(estado, m, muralhas, proximo) {
 
 export function mudarMuralha(estado, id, muda) {
   const antes = estado.muralhas.find((m) => m.id === id)
-  if (!antes) return semMudar(estado)
+  if (!antes || !oQueMuda(antes, muda).length) return semMudar(estado)
   const m = { ...antes, ...muda }
   const muralhas = trocar(estado.muralhas, id, m)
   if (m.largura === antes.largura) return { ...semMudar(estado), estado: { ...estado, muralhas } }
@@ -659,13 +679,19 @@ export function encherVazios(estado, id) {
 
 export function mudarEscolhas(estado, id, muda) {
   const antes = estado.bairros.find((b) => b.id === id)
-  return antes ? refazer(estado, { ...antes, escolhas: { ...antes.escolhas, ...muda } }) : semMudar(estado)
+  const mudou = antes ? oQueMuda(antes.escolhas, muda) : []
+  if (!mudou.length) return semMudar(estado)
+  const bairro = { ...antes, escolhas: { ...antes.escolhas, ...muda } }
+  // O pátio é só do quintal: refazer o bairro por ele tirava quase todas as casas do lugar.
+  if (mudou.every((k) => k === 'patio')) return { ...semMudar(estado), estado: { ...estado, bairros: trocar(estado.bairros, id, bairro) } }
+  return refazer(estado, bairro)
 }
 
 /** A cor é da paleta, não da casa: nenhuma casa sai do lugar. */
 export function mudarPaleta(estado, id, paleta) {
   const antes = estado.bairros.find((b) => b.id === id)
-  return antes ? { ...semMudar(estado), estado: { ...estado, bairros: trocar(estado.bairros, id, { ...antes, paleta }) } } : semMudar(estado)
+  if (!antes || antes.paleta === paleta) return semMudar(estado)
+  return { ...semMudar(estado), estado: { ...estado, bairros: trocar(estado.bairros, id, { ...antes, paleta }) } }
 }
 
 export function sortearDeNovo(estado, id, semente) {

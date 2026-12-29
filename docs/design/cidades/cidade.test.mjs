@@ -5,8 +5,11 @@ import test from 'node:test'
 import { quintaisDoEstado } from './fonte/cena.js'
 import { cenaPronta } from './fonte/cenaPronta.js'
 import { cidadeGrande } from './fonte/cidadeGrande.js'
-import { abrirCasa, ALCANCE_DO_GESTO, apagar, conferir, linhaDaRua, lugarDaCasa, porMuralha, porRua, sortearDeNovo } from './fonte/cidade.js'
+import {
+  abrirCasa, ALCANCE_DO_GESTO, apagar, conferir, criarEstado, linhaDaRua, lugarDaCasa, mudarEscolhas, mudarRua, porBairro, porMuralha, porRua, sortearDeNovo,
+} from './fonte/cidade.js'
 import { pontoMaisPerto, sorte } from './fonte/contas.js'
+import { criarMesa } from './fonte/mesa.js'
 import { andar, lugarLivre, semMemoria, vistaDaJogadora } from './fonte/vista.js'
 
 const PRONTA = { sobrepostas: 0, naRua: 0, noMuro: 0, repetidas: 0, quinaSemTorre: 0, cruzamentoSemPortao: 0 }
@@ -46,7 +49,7 @@ test('200 sorteios: nenhuma casa sobre outra, na rua ou repetida ao lado, frente
   assert.ok(cheia.casas >= 2900, `a cidade grande só tem ${cheia.casas} casas`)
 })
 
-test('100 ruas e 100 muralhas puxadas: abrem espaço, ganham torre e portão, e o resto da cidade não se mexe', () => {
+test('100 ruas e 100 muralhas puxadas: abrem espaço, ganham torre e portão, e o que o mestre já fez não se mexe nem some', () => {
   for (let s = 1; s <= 200; s += 1) {
     const cidade = cenaPronta((s % 20) + 1, { muralha: false })
     const q = (k) => sorte(s, 700, k)
@@ -74,6 +77,45 @@ test('100 ruas e 100 muralhas puxadas: abrem espaço, ganham torre e portão, e 
     const semEla = sortearDeNovo(apagar(feito, { tipo: 'casa', id: alvo.n }).estado, alvo.bairro, s + 900).estado
     assert.ok(semEla.casas.every((c) => Math.hypot(lugarDaCasa(c).x - alvo.x, lugarDaCasa(c).y - alvo.y) > 2), `traço ${s}: o lote apagado ganhou casa`)
   }
+
+  // O bairro do mapa vazio ganha uma rua sozinho: dali em diante ela é do mestre, e só os becos se refazem.
+  const campo = [[15, 15], [105, 15], [105, 95], [15, 95]]
+  const sozinho = porBairro(criarEstado(300, 260), campo, { semente: 3 }).estado
+  const { id } = sozinho.bairros[0]
+  const { id: principal } = sozinho.ruas.find((r) => !r.beco)
+  const { id: beco } = sozinho.ruas.find((r) => r.beco)
+  let cidade = porRua(sozinho, [[20, 80], [60, 70], [100, 85]]).estado
+  cidade = mudarRua(cidade, principal, { largura: 4, chao: 'cascalho' }).estado
+  cidade = mudarRua(cidade, beco, { chao: 'lajotas' }).estado
+  const mexido = mudarEscolhas(cidade, id, { torto: 0.9 }).estado
+  for (const n of [principal, beco]) assert.ok(mexido.ruas.includes(cidade.ruas.find((r) => r.id === n)), 'mexer no Torto levou uma rua do mestre')
+  assert.deepEqual(faltas(mexido).resto, PRONTA)
+
+  const semPatio = mudarEscolhas(cidade, id, { patio: false }).estado
+  assert.ok(semPatio.casas === cidade.casas && semPatio.ruas === cidade.ruas && !semPatio.bairros[0].escolhas.patio, 'o Pátio mexeu em casa ou rua')
+
+  // A rua passa ao lado deste bairro, e o outro bairro tem as dele: aqui dentro não há nenhuma.
+  const longe = campo.map(([x, y]) => [x + 130, y + 120])
+  assert.match(porBairro(cidade, longe, { escolhas: { becos: false } }).avisos.join(), /não tem rua/)
+
+  // A alça que vai e volta não manda 'change': o gesto seguinte não pode partir da cidade de antes dela.
+  const mesa = criarMesa(cenaPronta(4))
+  const deAntes = mesa.estado
+  const [bairro] = deAntes.bairros
+  mesa.experimentar('bairro', bairro.id, { aperto: 0.6 })
+  mesa.experimentar('bairro', bairro.id, { aperto: bairro.escolhas.aperto })
+  mesa.porRua([[60, 60], [140, 120]])
+  const rua = mesa.estado.ruas.at(-1)
+  mesa.experimentar('bairro', bairro.id, { torto: 0.8 })
+  mesa.firmar('bairro', bairro.id, { torto: 0.8 })
+  assert.ok(mesa.estado.ruas.includes(rua), 'a alça seguinte apagou a rua')
+  mesa.desfazer()
+  assert.ok(mesa.estado.ruas.includes(rua), 'o desfazer não passou pela rua')
+  mesa.desfazer()
+  assert.equal(mesa.estado, deAntes)
+  // O Pátio não mexe em casa: a barra conta o que ele fez, senão num bairro apertado o botão parece quebrado.
+  mesa.mudar('bairro', bairro.id, { patio: false })
+  assert.match(mesa.recado.texto, /pátio/i)
 })
 
 test('a jogadora recebe o mesmo pacote com casas abertas, nome, semente e números diferentes', () => {
