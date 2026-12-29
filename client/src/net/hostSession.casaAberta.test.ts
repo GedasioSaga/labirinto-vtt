@@ -70,7 +70,7 @@ function abrirECheia(map: MapData, c: CasaLeve): MapData {
   return {
     ...aberta,
     lights: [...aberta.lights, { id: id(), x, y, radius: 300, color: '#ffcc66', intensity: 1 }],
-    pins: [...aberta.pins, { id: id(), x: x + 10, y, kind: 'exclamacao', description: 'O cofre do dono' }],
+    pins: [...aberta.pins, { id: id(), x: x + 10, y, kind: 'exclamacao', description: 'O cofre do dono', image: null }],
     documentos: [...(aberta.documentos ?? []), { id: id(), docId: 'carta', lugar: { tipo: 'ponto', x, y }, depois: 'fica' }],
     drawings: [...aberta.drawings, { id: id(), kind: 'text', x, y, text: 'esconderijo', color: '#000000', fontSize: 12 }],
     pocas: [...(aberta.pocas ?? []), { id: id(), x, y: y + 10, raio: 10, liquido: 'agua' }],
@@ -92,7 +92,7 @@ function comCoisasNoTelhado(map: MapData, c: CasaLeve): MapData {
   return {
     ...map,
     props: [...map.props, { id: `caixote-${c[N]}`, src: '', x: frenteX + (c[X] * G - frenteX) * recuo, y: frenteY + (c[Y] * G - frenteY) * recuo, width: 40, height: 40, rotation: 0, linkedMapPath: null, mobilia: 'armario' }],
-    pins: [...map.pins, { id: `placa-${c[N]}`, x: c[X] * G, y: c[Y] * G, kind: 'exclamacao', description: 'Taverna' }],
+    pins: [...map.pins, { id: `placa-${c[N]}`, x: c[X] * G, y: c[Y] * G, kind: 'exclamacao', description: 'Taverna', image: null }],
   }
 }
 

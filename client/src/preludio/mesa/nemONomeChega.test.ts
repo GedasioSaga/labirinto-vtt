@@ -47,6 +47,9 @@ import type { Puzzle } from '../../puzzles/tipos'
 import { comPassagemNoMapa } from '../../regras/abreEFecha/trocar'
 import { pegosPelasBalas } from '../../regras/canhao'
 import { girar } from '../../regras/cassino/rolos'
+import { ESCOLHAS_PADRAO } from '../../regras/cidade/gestos'
+import { N, X, Y } from '../../regras/cidade/modelos'
+import { nomeDoLugar } from '../../regras/cidade/paredes'
 import { posicionar } from '../../regras/ferrovia/composicao'
 import { comAParteAVista, quemEstaEmCima, type TremNaCena } from '../../regras/ferrovia/naCena'
 import { percursoDoTrem } from '../../regras/ferrovia/percurso'
@@ -55,6 +58,7 @@ import { itemDaOferta } from '../../regras/itemDoAcervoParaElas'
 import { escondido, itemComNomeDoMestre, itemEmDia } from '../../regras/nomeDoVerbete'
 import { LUGAR_INTEIRO, soONome, type LigacaoComVerbete } from '../../regras/reveladoNoPino'
 import type { CarriedItem, ColheitaDoObjeto, Desafio, MapData, Pin, PinItem, Prop, Token, Trilho } from '../../types/map'
+import type { CasaLeve } from '../../types/mapa/cidade'
 import type { Trem } from '../../types/mapa/trens'
 import type { ComoVaiAoMapa, TipoParaOMapa } from '../janela/protocolo'
 import fonteDoProtocolo from '../janela/protocolo.ts?raw'
@@ -341,13 +345,29 @@ function trensParados(map: MapData): TremNaCena[] {
 /** O número que a Ana recebeu para o vagão; o do Caio é outro. */
 const vagaoDaAna = (sala: Sala) => Number(/"clientId":"c-ana","msg":\{"type":"trem\.vista","t":\d+,"v":\[\[(\d+)/.exec(sala.saidas.join())?.[1])
 
+/**
+ * A CASA DA CIDADE que o mestre já abriu e que para a Ana é só um telhado (29/12/2026), ao alcance da mão dela: o bairro, a
+ * sala e o que há lá dentro são só do mestre. Não conta entre as coisas postas.
+ */
+const TELHADO: CasaLeve = [1, 6, 11.25, 0, 0, 0, 0, 2, 0]
+const comACasaDaCidade = (map: MapData): MapData => ({
+  ...map,
+  cidade: {
+    grade: 20, proximo: 3, casas: [], quintal: [], abertas: [{ c: TELHADO, sala: 'ISCA-CASA' }],
+    bairros: [{ id: 2, nome: 'ISCA-BAIRRO', contorno: [[3, 8], [9, 8], [9, 14], [3, 14]], semente: 1, escolhas: ESCOLHAS_PADRAO, paleta: 'barro', vazios: [], ruasDele: [] }],
+  },
+  regions: [...map.regions, sala('ISCA-CASA', 'ISCA-SALA', 80, 175, 160, 275)],
+  pins: [...map.pins, { id: 'no-cofre', x: 120, y: 225, kind: 'exclamacao', description: 'ISCA-COFRE', image: null }],
+})
+const NA_PORTA = { casa: nomeDoLugar(TELHADO[X], TELHADO[Y]) }
+
 function abrirSala(naMao: readonly CarriedItem[] = []) {
   let n = 0
   let paradas = 0
   let agora = 0
   const ids: string[] = []
   const acertou: string[] = []
-  let map = comOTrem(comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto))))
+  let map = comACasaDaCidade(comOTrem(comOItemDoAcervo(comOCassino(comOCanhao(mapaPosto)))))
   map = { ...map, tokens: map.tokens.map((um) => (um.id === 'ana' ? { ...um, mochila: [...naMao, ...(um.mochila ?? [])] } : um)) }
   const saidas: string[] = []
   const mundo = () => ({ open: { sceneId: 's', name: 'ISCA-CENA', map, trens: trensParados(map) }, background: [OUTRA_CENA] })
@@ -596,6 +616,7 @@ const CORPO_PROPRIO: Readonly<Record<string, (coisa: { id: string }, sala: Sala)
   'volante.responder': (coisa) => ({ pedidoId: coisa.id, aceita: true }),
   'passagem.mover': () => ({ abrir: true }),
   'trem.subir': (_, sala) => ({ n: vagaoDaAna(sala) }),
+  'casa.bater': () => NA_PORTA,
   'canhao.pegar': () => ({ propId: CANHAO.id }),
   'canhao.atirar': () => ({ propId: CANHAO.id, ...ALVO_DO_CANHAO, firmeza: 1 }),
   ...Object.fromEntries(GESTOS_NA_MAQUINA.map((type) => [type, naMaquina])),
@@ -663,7 +684,9 @@ it('a varredura enxerga o que chega: o revelado vai, a menção vai sem nome, e 
   const item = [...mapaPosto.pins, ...mapaPosto.props].find((um) => um.item !== undefined)
   sala.guardar(sala.s.handleMessage('c-ana', { type: 'pin.take', pinId: item?.id }, sala.mundo()))
   const tudo = sala.acabar()
-  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer', 'trem.vista']) expect(tudo).toContain(chega)
+  for (const chega of ['Praça', 'alguém', 'um lugar', 'um grupo', 'algo', 'Item desconhecido', 'pin.take.answer', 'trem.vista', '"casasVistas":[']) expect(tudo).toContain(chega)
+  // E a batida na casa que ela vê como telhado chega ao mestre: sem isso, a varredura dela não provaria nada.
+  expect(sala.s.handleMessage('c-ana', { type: 'casa.bater', ...NA_PORTA }, sala.mundo()).batidaNaCasa?.casa).toBe(TELHADO[N])
 })
 
 it('o tiro de canhão da varredura vai até o fim: sai, cai na isca, e a Ana lê o resultado sem o nome do oculto', () => {
