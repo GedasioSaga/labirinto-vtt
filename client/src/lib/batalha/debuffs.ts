@@ -42,9 +42,9 @@ function seloPositivo(selo: SeloDaLimpeza): boolean {
 /** Fase 5: quais selos a limpeza tira (ausente = os negativos, como a Revigorar). */
 export type QuaisSelosTira = 'positivos' | 'todos' | { nomes: readonly string[] }
 
-/** O que nunca sai por limpeza: o contador, a marca, o "Ajustar..." do mestre e o selo de passiva (tem dono). */
-function seloDeRegra(selo: Pick<SeloDaBatalha, 'contador' | 'marca' | 'ajuste' | 'donoId'>): boolean {
-  return selo.contador !== undefined || selo.marca === true || selo.ajuste === true || selo.donoId !== undefined
+/** O que nunca sai por limpeza: o contador, a marca, o "Ajustar..." do mestre, o "De pé" da queda e o selo de passiva (tem dono). */
+function seloDeRegra(selo: Pick<SeloDaBatalha, 'contador' | 'marca' | 'ajuste' | 'donoId' | 'dePe'>): boolean {
+  return selo.contador !== undefined || selo.marca === true || selo.ajuste === true || selo.dePe !== undefined || selo.donoId !== undefined
 }
 
 /**
@@ -68,8 +68,8 @@ export function selosQueALimpezaTira(selos: readonly SeloDaBatalha[] | undefined
  * de uma passiva pôs (com dono, `donoId`, mas sem a natureza "passiva"): a técnica que a gasta a escolhe pelo nome.
  * O selo da própria passiva ligada (natureza "passiva", "até desligar") segue de fora, como nas limpezas gerais.
  */
-function seloDeRegraNoNome(selo: Pick<SeloDaBatalha, 'contador' | 'marca' | 'ajuste' | 'donoId' | 'natureza'>): boolean {
-  return selo.contador !== undefined || selo.marca === true || selo.ajuste === true || (selo.donoId !== undefined && selo.natureza === 'passiva')
+function seloDeRegraNoNome(selo: Pick<SeloDaBatalha, 'contador' | 'marca' | 'ajuste' | 'donoId' | 'natureza' | 'dePe'>): boolean {
+  return selo.contador !== undefined || selo.marca === true || selo.ajuste === true || selo.dePe !== undefined || (selo.donoId !== undefined && selo.natureza === 'passiva')
 }
 
 /** Os selos negativos do token, na ordem da cena. */

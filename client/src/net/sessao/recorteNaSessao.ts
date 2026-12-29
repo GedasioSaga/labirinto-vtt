@@ -22,7 +22,7 @@ import { strictlyInside } from '../../lib/nevoa/salaSecreta'
 import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
-import { terrenoAltoDoJogador } from '../../lib/terrenoAlto'
+import { type OlharParaBaixo, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
 import { comBalcaoParaJogador, horaDaLoja, temBalcao } from '../../regras/populacao/loja/balcao'
 import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
@@ -116,7 +116,7 @@ export interface ContextoDoRecorte {
   /** GENTE DE FUNDO (R0.2a, `net/vidaNoHost.ts`): a `vida` da tela dele; `undefined` = o campo nem sai. */
   vidaDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => VidaNoFio | undefined
   /** TREM: a tela que ela recebe agora, por onde os vagões são cortados até a próxima (`trensNaSessao.ts`). */
-  guardarVista: (playerId: string, scene: HostScene, view: PlayerMapView) => void
+  guardarVista: (playerId: string, scene: HostScene, view: PlayerMapView, abaixo: OlharParaBaixo | null) => void
   /** RASTROS (`net/rastrosNoHost.ts`): as marcas no chão que a tela dele leva; `undefined` = o campo nem sai. */
   rastrosDoJogador: (playerId: string, scene: HostScene, view: PlayerMapView) => RastrosNoFio | undefined
   /** A VISTA DO JOGADOR (`net/vistaDoPredioNoHost.ts`): a `vista.predio` desta tela, só quando mudou. */
@@ -479,6 +479,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (andares !== undefined) base.andares = andares
     // TERRENO ALTO: o piso de baixo visto de cima e as fichas do piso de cima vistas daqui (`lib/terrenoAlto.ts`).
     // Cena sem pisos, ou nada a mostrar: o campo nem sai, e o snapshot fica igual ao de antes.
+    let olharParaBaixo: OlharParaBaixo | null = null
     const alto = terrenoAltoDoJogador({
       mapaInteiro: mapaDoRecorte,
       playerId,
@@ -487,6 +488,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       loans: loansFor(playerId),
       recorte: view,
       only: { pinAudiences, playerId, secretReveals, discoveredSecretRooms: memory.secretRooms, oneWayExits: oneWay, barras, formas, pastilhas, ownership, companions: companionMarks() },
+      aoOlharParaBaixo: (olhar) => (olharParaBaixo = olhar),
     })
     // DIA/TARDE/NOITE: o período DESTA cena e a tinta dele. De dia (ou sem período no mestre) o campo nem sai.
     // TEMA DO AMBIENTE: a tinta é a do PISO dele (o tema do piso, senão o do mapa), até de dia.
@@ -511,7 +513,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // GENTE DE FUNDO (R0.2a): o único lugar que monta a `vida` de uma tela. Só a quem lê a vida, só quem está à vista
     // dela agora e com número sorteado (`net/vidaNoHost.ts`); sem ninguém à vista, o campo nem sai.
     const vida = uso === 'tela' ? vidaDoJogador(playerId, scene, view) : undefined
-    if (uso === 'tela') guardarVista(playerId, scene, view)
+    if (uso === 'tela') guardarVista(playerId, scene, view, olharParaBaixo)
     if (vida !== undefined) base.vida = vida
     // RASTROS: o único lugar que monta os `rastros` de uma tela, no molde da vida (`net/rastrosNoHost.ts`).
     const rastros = uso === 'tela' ? rastrosDoJogador(playerId, scene, view) : undefined

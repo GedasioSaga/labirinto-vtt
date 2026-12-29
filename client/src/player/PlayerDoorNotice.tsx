@@ -52,6 +52,8 @@ export interface PlayerDoorNoticeProps {
   onRequest(wallId: string, how: DoorRequestHow, texto: string): void
   /** CHAVE ABRE PORTA: "Usar <chave>". Sem ele, o botão não aparece nem com a chave na mochila. */
   onUseKey?(wallId: string): void
+  /** FECHADURA: "Tentar abrir" o minigame da porta. Ausente = porta sem fechadura, ou nenhuma ficha dele encostada nela. */
+  onTentarAbrir?(): void
   onClose(): void
 }
 
@@ -59,7 +61,8 @@ export interface PlayerDoorNoticeProps {
  * O aviso da porta na tela do jogador. As recusas de sempre continuam uma
  * linha que some sozinha. "Trancada" vira a pergunta "e agora?" (decisão 1 do
  * mestre, 12/11): quem tem a chave DESTA porta vê "Usar <chave>", que abre na
- * hora; todo mundo vê UM "Pedir ao mestre", que abre o campo "O que você
+ * hora; quem está encostado numa porta com fechadura vê "Tentar abrir", o
+ * minigame; todo mundo vê UM "Pedir ao mestre", que abre o campo "O que você
  * faz?" (opcional, até 120 letras, como o Falar e o Ação da ficha) com os
  * atalhos "Bater" e "Forçar". O × fecha sem pedir.
  *
@@ -72,7 +75,7 @@ export interface PlayerDoorNoticeProps {
  * tela anuncia o grupo "Porta trancada" ao chegar nele. O texto e os botões
  * são texto do React (sem HTML).
  */
-export function PlayerDoorNotice({ notice, onRequest, onUseKey, onClose }: PlayerDoorNoticeProps) {
+export function PlayerDoorNotice({ notice, onRequest, onUseKey, onTentarAbrir, onClose }: PlayerDoorNoticeProps) {
   const [pedindo, setPedindo] = useState(false)
   const [texto, setTexto] = useState('')
   const [ponteiroEmCima, setPonteiroEmCima] = useState(false)
@@ -183,6 +186,11 @@ export function PlayerDoorNotice({ notice, onRequest, onUseKey, onClose }: Playe
       {key !== undefined && onUseKey !== undefined && (
         <button type="button" className="pp-notice__action pp-notice__action--primary" onClick={() => onUseKey(notice.wallId)}>
           {`Usar ${key}`}
+        </button>
+      )}
+      {onTentarAbrir !== undefined && (
+        <button type="button" className="pp-notice__action pp-notice__action--primary" onClick={onTentarAbrir}>
+          Tentar abrir
         </button>
       )}
       <button ref={pedirRef} type="button" className="pp-notice__action" onClick={() => setPedindo(true)}>

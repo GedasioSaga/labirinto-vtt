@@ -2,6 +2,7 @@ import { JOGO_BARRIL } from '../../barril/jogo'
 import { JOGO_BAU } from '../../bau/jogo'
 import { JOGO_CAIXA } from '../../caixa/jogo'
 import { JOGO_COFRE } from '../../cofre/jogo'
+import { JOGO_ARMARIO, JOGO_GAVETA } from '../../movel/jogo'
 import type { JogoDoObjeto } from '../objeto'
 import type { Dificuldade, Entrada, Evento, Fim, IdDoJogo, JogoDeAbrir, OpcoesDeDesenho, Retangulo } from '../tipos'
 
@@ -80,4 +81,6 @@ export const JOGOS_NA_TELA: Readonly<Record<JogoDoObjeto, JogoNaTela>> = {
   cofre: naTela(JOGO_COFRE),
   caixa: naTela(JOGO_CAIXA),
   barril: naTela(JOGO_BARRIL),
+  gaveta: naTela(JOGO_GAVETA),
+  armario: naTela(JOGO_ARMARIO),
 }

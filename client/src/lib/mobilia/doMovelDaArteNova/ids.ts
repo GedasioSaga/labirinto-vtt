@@ -41,6 +41,17 @@ export const IDS_DO_HOSPITAL = [
   'carrinhoDeEmergencia', 'mesaDeCirurgia', 'cilindroDeOxigenio', 'lixeiraHospitalar',
 ] as const
 
+/** O laboratório e a obra de hoje (28/12/2026, lotes M6 e M10): as fichas moram em `laboratorio.ts` e `obra.ts`, ao lado. */
+export const IDS_DO_LABORATORIO = [
+  'microscopio', 'centrifuga', 'capelaDeExaustao', 'estanteDeReagentes', 'geladeiraDeAmostras', 'mesaDeLuz',
+  'armarioDeInflamaveis', 'lavaOlhos',
+] as const
+export const IDS_DA_OBRA = [
+  'andaime', 'betoneira', 'cacambaDeEntulho', 'tapume', 'pilhaDeTijolos', 'sacosDeCimento', 'cavaleteDeObra', 'banheiroQuimico',
+] as const
+
+export type IdDoLaboratorio = (typeof IDS_DO_LABORATORIO)[number]
+export type IdDaObra = (typeof IDS_DA_OBRA)[number]
 export type IdDaCasaModerna = (typeof IDS_DA_CASA_MODERNA)[number]
 export type IdDoHospital = (typeof IDS_DO_HOSPITAL)[number]
 export type IdDaLojaEMercado = (typeof IDS_DA_LOJA_E_MERCADO)[number]
@@ -68,6 +79,8 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DA_RUA_MODERNA,
   ...IDS_DA_CASA_MODERNA,
   ...IDS_DO_HOSPITAL,
+  ...IDS_DO_LABORATORIO,
+  ...IDS_DA_OBRA,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

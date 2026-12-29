@@ -1,6 +1,7 @@
 import { corDoProximo } from './corLembrada'
 import { useMapStore } from './mapStore'
 import { avisarCamadaOculta, avisarCamadaTravada } from '../lib/avisoCamadaTravada'
+import { avisarQueNasceuOculta } from '../lib/avisoDaPecaOculta'
 import { convidarALigarOCanhao } from '../lib/canhao/conviteDoCanhao'
 import { compileFloor } from '../lib/floorSdf'
 import { isLayerLocked, isLayerVisible } from '../lib/layers'
@@ -73,6 +74,7 @@ export function porMovelNoPonto(
   // "Usados há pouco" da ficha da ferramenta: conta o móvel posto, não a escolha.
   lembrarObjetoUsado(tipo)
   convidarALigarOCanhao(movel)
+  avisarQueNasceuOculta(movel)
   return { kind: 'posto', id: movel.id }
 }
 

@@ -37,12 +37,14 @@ import type { BatalhaDBTHostMessage } from '../protocoloDaBatalhaDBT'
 import type { BatalhaIniciadaMessage, CutsceneAquecerMessage, CutsceneTocarMessage, CutsceneVideoPararMessage, CutsceneVideoPrepararMessage, CutsceneVideoTocarMessage } from './cutsceneEBatalha'
 import type { AbaloMessage, AccountHostMessage, CallReplyMessage, CallStateMessage, CenarioLerMessage, ChatHostMessage, ClueHostMessage, CoinsGiveRejection, ColecoesMessage, CondicoesCriadasMessage, DoorRequestRejection, DoorToggleRejection, HostErrorReason, ItemGiveRejection, LaserMessage, LetterHostMessage, MapShareHostMessage, MarkPlaceResultMessage, MyNotesHostMessage, NoiseMessage, NotebookMessage, NotesAwayMessage, NotesRecolherMessage, PartyUpdateMessage, PeekHostMessage, PinAnswerResultMessage, PinBuyRejection, PinLeverRejection, PinShowMessage, PinTakeRejection, PinTravelCancelReason, PinTravelRejection, RelayedLaserMessage, RoomTextMessage, RouteHostMessage, SceneAlarmEndMessage, SceneAlarmMessage, SceneNoteMessage, ScenePausedMessage, SeatClaimState, SeatOptionsMessage, SecretCheckClosedMessage, SecretCheckMessage, TokenActionHostMessage, TokenHideRejection, TokenMoveRejectionReason, WaitHostMessage } from './mensagensDoMestre'
 import type { DestinationsMessage, DiceRolledMessage, ItemGivenMessage, TradeClosedMessage, TradeOfferMessage, VehicleRejection } from './mensagensDoJogador'
+import type { ComFichaRecusada } from './fichaRecusada'
 import type { DoorRequestAnswerMessage } from './leitoresDosRecados'
 import type { SomHostMessage } from './somNaRede'
 import type { CronometroHostMessage } from '../protocoloDoCronometro'
 import type { CanhaoHostMessage } from '../protocoloDoCanhao'
 import type { ColheitaHostMessage } from '../protocoloDaColheita'
 import type { PassagemHostMessage } from '../protocoloDaPassagem'
+import type { PecaDeUsoHostMessage } from '../protocoloDasPecasDeUso'
 import type { VolanteHostMessage } from '../protocoloDoVolante'
 import type { BalcaoConversaMessage } from '../protocoloDoBalcao'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
@@ -162,24 +164,25 @@ export type HostMessage =
   | { type: 'token.hide.rejected'; reason: TokenHideRejection }
   | { type: 'pin.travel.rejected'; reason: PinTravelRejection }
   // ITEM PEGÁVEL. `nome` só no `taken`: o jogador lê o que agora carrega.
-  | { type: 'pin.take.rejected'; reason: PinTakeRejection }
+  // `fichaRecusada` (`fichaRecusada.ts`), aqui e nas três de baixo: o Lobby não aceitou a ficha, e nada mudou.
+  | ({ type: 'pin.take.rejected'; reason: PinTakeRejection } & ComFichaRecusada)
   // `imagem` (21/11/2026): a referência de mídia do item pego, para a miniatura
   // do aviso; só no `taken`, quando o item já é dele (a estrelinha não a manda antes).
   | { type: 'pin.take.answer'; answer: 'taken'; nome: string; imagem?: string }
   | { type: 'pin.take.answer'; answer: 'denied' }
   // LOJA COM PREÇOS, só a quem pediu. `nome` só no `sold`: o que agora está na mochila dele.
-  | { type: 'pin.buy.rejected'; reason: PinBuyRejection }
+  | ({ type: 'pin.buy.rejected'; reason: PinBuyRejection } & ComFichaRecusada)
   | { type: 'pin.buy.answer'; answer: 'sold'; nome: string }
   | { type: 'pin.buy.answer'; answer: 'denied' }
   // O BALCÃO DA LOJA (27/12/2026): o que o lojista disse, só a quem falou com ele.
   | BalcaoConversaMessage
-  | { type: 'item.give.rejected'; reason: ItemGiveRejection }
+  | ({ type: 'item.give.rejected'; reason: ItemGiveRejection } & ComFichaRecusada)
   // Fase 8: a resposta ao `item.usar`, só a quem pediu; `motivo` só na recusa.
   | { type: 'item.usar.result'; reqId: string; ok: boolean; motivo?: string }
   // DAR ITEM (decisão 8): o aviso de quem deu e de quem recebeu. Aditivo.
   | ItemGivenMessage
   // MOEDAS E TROCA, só a quem pagou ou a quem a oferta foi feita.
-  | { type: 'coins.give.rejected'; reason: CoinsGiveRejection }
+  | ({ type: 'coins.give.rejected'; reason: CoinsGiveRejection } & ComFichaRecusada)
   | TradeOfferMessage
   | TradeClosedMessage
   // ALAVANCA. `pulled` não diz qual porta nem se abriu ou fechou: a porta
@@ -301,6 +304,8 @@ export type HostMessage =
   | ColheitaHostMessage
   // A GRADE, A JAULA E O PORTÃO: por que a peça não se moveu, só a quem tentou (`protocoloDaPassagem.ts`).
   | PassagemHostMessage
+  // O QUADRO DE INVESTIGAÇÃO, O EXTINTOR E O PÓRTICO COM METAL: a vista montada para quem olha, a resposta e o apito (`protocoloDasPecasDeUso.ts`).
+  | PecaDeUsoHostMessage
   // O VOLANTE: quem dirige e o que ela pode fazer, só a quem está no veículo (`protocoloDoVolante.ts`).
   | VolanteHostMessage
   // SOM PELA PORTA: o que as fichas dela ouvem do som das salas, abafado pela porta fechada (`protocoloDoSomPelaPorta.ts`).

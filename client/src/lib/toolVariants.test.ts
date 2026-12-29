@@ -492,10 +492,11 @@ describe('TOOL_VARIANTS', () => {
       ['Escritório e delegacia', 18],
       // O hospital (28/12/2026) soma 9.
       ['Hospital e necrotério', 16],
-      ['Perícia e laboratório', 13],
+      // O laboratório e a obra (28/12/2026) somam 8 cada um.
+      ['Perícia e laboratório', 21],
       // Grupo novo de 28/12/2026: aqui, só as peças dele (as de outros grupos aparecem lá por `TAMBEM_NO_GRUPO`).
       ['Aparelhos e eletrônicos', 10],
-      ['Obra e canteiro', 4],
+      ['Obra e canteiro', 12],
       ['Ferraria e mina', 30],
       ['Fábrica e usina', 25],
       ['Fazenda', 17],
@@ -720,8 +721,8 @@ describe('DRAWING_SHAPE_GROUP e drawingClusterGroups (botão Desenho)', () => {
 describe('botões que agrupam ferramentas na barra (fatia 6: Sala e Objeto)', () => {
   it('Sala: Forma lista as quatro salas e a Região, na ordem do botão, com a letra de cada uma', () => {
     expect(SALA_SHAPE_GROUP.options.map((o) => o.value)).toEqual(TOOL_CLUSTERS.sala.tools)
-    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala.
-    expect(SALA_SHAPE_GROUP.options.map((o) => o.label)).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona'])
+    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele.
+    expect(SALA_SHAPE_GROUP.options.map((o) => o.label)).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro'])
     for (const option of SALA_SHAPE_GROUP.options) {
       const letra = TOOL_SHORTCUTS[option.value]
       if (letra) expect(option.description, option.id).toContain(`(${letra})`)

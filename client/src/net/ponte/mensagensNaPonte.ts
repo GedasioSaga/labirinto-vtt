@@ -368,9 +368,13 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     if (result.applyTransfer !== undefined) completeTransfer(result, result.applyTransfer)
     // Item livre ou "Dar a…": grava antes de responder, pelo mesmo motivo.
     else if (result.applyItems !== undefined) {
-      const gravou = completeItems(result, result.applyItems)
+      // Não gravou: o gesto não aconteceu, e nada do que vem abaixo (a doação, a colheita, a troca aceita, o caderno) é dito a ninguém.
+      if (!completeItems(result, result.applyItems)) {
+        notifyPlayersIfChanged()
+        return
+      }
       // O LOJISTA ATENDEU sem o mestre: ele lê o que saiu e o que entrou.
-      if (gravou && result.avisoDaLoja !== undefined) toastSink.push('info', result.avisoDaLoja)
+      if (result.avisoDaLoja !== undefined) toastSink.push('info', result.avisoDaLoja)
     }
     // O volante: a ficha vai para cima do veículo (ou volta para dentro) antes de qualquer tela.
     else if (result.volante !== undefined) concluirVolante(result, result.volante)
@@ -426,6 +430,12 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       deps.applyPassagem?.(propId, abrir, destranca, sceneId)
       broadcastNow()
       toastSink.push('info', texto)
+    }
+    if (result.applyNaPeca !== undefined) {
+      const { mudar, sceneId, aviso } = result.applyNaPeca
+      deps.applyNaPeca?.(mudar, sceneId)
+      broadcastNow()
+      if (aviso !== undefined) toastSink.push('info', aviso)
     }
     // Antes da porta e da água: a tela que elas difundem já vai sem o aviso que some depois de usado.
     if (result.usoDaAlavanca !== undefined) deps.applyUsoDoAviso?.(result.usoDaAlavanca.pinId, result.usoDaAlavanca.sceneId)

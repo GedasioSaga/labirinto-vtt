@@ -569,6 +569,8 @@ export function criarPersonagensNaSessao(ctx: ContextoDosPersonagens) {
         return batalhaNoHost.companions(conexao, msg)
       case 'batalha.ajuda':
         return batalhaNoHost.ajuda(conexao, msg)
+      case 'batalha.queda':
+        return batalhaNoHost.queda(conexao, msg)
     }
   }
 

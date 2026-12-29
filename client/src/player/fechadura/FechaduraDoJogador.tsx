@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
-import { distanceToWall, tokenReachesDoor } from '../../lib/doorReach'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ajudaDaFicha, alargarDoAtributo, type AjudaDoAtributo } from '../../lib/fechaduras/atributo'
 import { vagaDaPeca } from '../../lib/fechaduras/lockPick'
 import type { Fechadura, JogadaNaFechadura } from '../../lib/fechaduras/tipos'
@@ -8,7 +7,10 @@ import type { AtributoDoSistema } from '../../lib/sistemaDeRpg'
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
 import { mochilaQueConta } from '../../net/puzzleNoHost'
-import type { MapData, Token } from '../../types/map'
+import { aindaEncostadas, chaveDaEncostada, comAPortaVista, conviteDeAgora, oQueFalta, portasEncostadas, type OQueFalta, type PortaEncostada } from '../../regras/conviteDaFechadura'
+import type { CarriedItem, MapData, Token } from '../../types/map'
+import { ConviteDaFechadura } from './ConviteDaFechadura'
+import { usePedidoDeFechadura } from './pedidoDeFechadura'
 import type { RespostaDaFechaduraNoJogador } from './respostaDaFechadura'
 
 /**
@@ -17,39 +19,26 @@ import type { RespostaDaFechaduraNoJogador } from './respostaDaFechadura'
  * fechadura, `lib/fogFilter.ts`), a pílula aparece na coluna das ações do
  * lugar, como o "Espiar". Tocar abre a moldura do minigame; o fim vai ao host,
  * que responde abriu, não abriu ou a recusa.
+ *
+ * A porta que chama ao encostar (28/12/2026) se oferece sozinha: o convite do
+ * pé da tela (`ConviteDaFechadura.tsx`), uma vez por encostada. A regra é a de
+ * `regras/conviteDaFechadura.ts`, a mesma do app do mestre.
  */
 
-export interface PortaComFechadura {
-  wallId: string
-  tokenId: string
-  fechadura: Fechadura
+/** As portas com fechadura em que as fichas dele encostam, a mais perto primeiro. */
+export function portasDoJogador(map: MapData, ownTokens: readonly string[]): PortaEncostada[] {
+  const own = new Set(ownTokens)
+  return portasEncostadas(map, map.tokens.filter((t) => own.has(t.id)), false)
 }
 
-/** A porta fechada com fechadura encostada numa ficha dele (a mesma conta de alcance do host); a mais perto. `null` = nenhuma. */
-export function portaComFechaduraAoAlcance(map: MapData, ownTokens: readonly string[]): PortaComFechadura | null {
-  const own = new Set(ownTokens)
-  const tokens = map.tokens.filter((t) => own.has(t.id))
-  let melhor: PortaComFechadura | null = null
-  let menor = Number.POSITIVE_INFINITY
-  for (const wall of map.walls) {
-    const fechadura = wall.door?.fechadura
-    if (wall.door === null || wall.door.open || fechadura === undefined) continue
-    for (const token of tokens) {
-      if (!tokenReachesDoor(token, wall, map.grid)) continue
-      const distancia = distanceToWall(token, wall)
-      if (distancia < menor) {
-        melhor = { wallId: wall.id, tokenId: token.id, fechadura }
-        menor = distancia
-      }
-    }
-  }
-  return melhor
-}
+/** Encostada este tempo, a porta chama: quem só passa por ela não vê o convite piscar. */
+const ENCOSTADA_CHAMA_EM_MS = 300
+const NENHUMA_VISTA: ReadonlySet<string> = new Set()
 
 /** Sem resposta do host neste tempo, a moldura para de esperar (a rede caiu no meio). */
 const ESPERA_DO_HOST_MS = 10_000
 
-interface Tentativa extends PortaComFechadura {
+interface Tentativa extends PortaEncostada {
   semente: number
   estado: EstadoDaMoldura
   aviso: AvisoNaTela | null
@@ -71,6 +60,31 @@ interface FechaduraDoJogadorProps {
   fichaDoToken: (tokenId: string) => Personagem | null
   /** Os atributos do sistema da mesa (o nome do atributo que ajuda acha o valor por aqui); vazio = mesa sem sistema. */
   atributosDoSistema: readonly AtributoDoSistema[]
+  /** A porta pode chamar sozinha agora: nada aberto por cima, sem pausa nem batalha, e o andar na tela é o da ficha. */
+  podeChamar: boolean
+  /** A porta do aviso "Trancada" aberto: ele já traz o "Tentar abrir", e o convite dela não repete. */
+  portaDoAviso?: string
+}
+
+/**
+ * A mochila que conta é a da ficha; sem ficha, a do boneco (a mesma regra do host, `mochilaQueConta`). Mas a ficha chega à
+ * jogadora pela LAN SEM a mochila (`paraOFio`): aí vale o boneco, que espelha a da ficha (`lib/mochila/espelho.ts`).
+ * `null` = nem um nem outro chegaram.
+ */
+function mochilaDeQuemTenta(token: Pick<Token, 'mochila'> | undefined, ficha: Pick<Personagem, 'mochila'> | null): CarriedItem[] | null {
+  const daFicha = ficha !== null && ficha.mochila !== undefined ? ficha : null
+  return token === undefined && daFicha === null ? null : mochilaQueConta(token ?? {}, daFicha)
+}
+
+/**
+ * O que o convite diz que falta a quem tenta. Ficha que chegou sem a mochila e boneco de mãos vazias não provam que ela não tem o
+ * item (campanha em que o boneco ainda não espelha a ficha): o convite diz o que falta e deixa tentar, porque o mestre confere.
+ */
+function oQueFaltaA(token: Pick<Token, 'mochila'> | undefined, ficha: Pick<Personagem, 'mochila'> | null, fechadura: Fechadura): OQueFalta | null {
+  const mochila = mochilaDeQuemTenta(token, ficha)
+  const falta = oQueFalta(fechadura, mochila)
+  const naoSeSabe = ficha !== null && ficha.mochila === undefined && mochila?.length === 0
+  return falta !== null && naoSeSabe ? { ...falta, impede: false } : falta
 }
 
 /** O que a ficha que tenta traz à tela: o valor do atributo que ajuda e se tem a peça do Mecanismo. */
@@ -82,11 +96,9 @@ export function fichaNaFechadura(
 ): { atributo: AjudaDoAtributo | null; temAPeca: boolean | null } {
   const atributo = ficha === null ? null : ajudaDaFicha(fechadura, ficha, atributosDoSistema)
   const falta = fechadura.tipo === 'mecanismo' && fechadura.peca !== undefined
-  // A mochila que conta é a da ficha; sem ficha, a do boneco (a mesma regra do host, `mochilaQueConta`). Mas a ficha
-  // chega à jogadora pela LAN SEM a mochila (`paraOFio`): aí vale o boneco, que espelha a da ficha (`lib/mochila/espelho.ts`).
-  const daFicha = ficha !== null && ficha.mochila !== undefined ? ficha : null
+  const mochila = mochilaDeQuemTenta(token, ficha)
   // A peça da lista confere pelo item do Acervo; a porta de antes dela, pelo nome (`vagaDaPeca`, a mesma regra do host).
-  const temAPeca = !falta || (token === undefined && daFicha === null) ? null : vagaDaPeca(mochilaQueConta(token ?? {}, daFicha), fechadura) !== undefined
+  const temAPeca = !falta || mochila === null ? null : vagaDaPeca(mochila, fechadura) !== undefined
   return { atributo, temAPeca }
 }
 
@@ -94,9 +106,31 @@ function sementeNova(): number {
   return Math.floor(Math.random() * 2 ** 31)
 }
 
-export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, fichaDoToken, atributosDoSistema }: FechaduraDoJogadorProps) {
+export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, fichaDoToken, atributosDoSistema, podeChamar, portaDoAviso }: FechaduraDoJogadorProps) {
   const [tentativa, setTentativa] = useState<Tentativa | null>(null)
-  const alcance = portaComFechaduraAoAlcance(map, ownTokens)
+  const encostadas = useMemo(() => portasDoJogador(map, ownTokens), [map, ownTokens])
+  const alcance = encostadas[0] ?? null
+
+  /** As portas que já se ofereceram nesta encostada: afastou, saem daqui e chamam de novo na próxima. */
+  const [vistas, setVistas] = useState(NENHUMA_VISTA)
+  const jaVista = ({ wallId }: PortaEncostada) => setVistas((antes) => comAPortaVista(antes, encostadas, wallId))
+  const doAviso = encostadas.find(({ wallId }) => wallId === portaDoAviso)
+  const continuam = aindaEncostadas(vistas, encostadas)
+  const vistasAgora = doAviso === undefined ? continuam : comAPortaVista(continuam, encostadas, doAviso.wallId)
+  if (vistasAgora !== vistas) setVistas(vistasAgora)
+
+  const convite = conviteDeAgora(encostadas, vistasAgora, podeChamar && tentativa === null && doAviso === undefined)
+  const chaveDoConvite = convite === null ? null : chaveDaEncostada(convite)
+  const [prontoPara, setProntoPara] = useState<string | null>(null)
+  useEffect(() => {
+    if (chaveDoConvite === null) return
+    const relogio = window.setTimeout(() => setProntoPara(chaveDoConvite), ENCOSTADA_CHAMA_EM_MS)
+    return () => {
+      window.clearTimeout(relogio)
+      setProntoPara(null)
+    }
+  }, [chaveDoConvite])
+
   const daFicha = tentativa === null ? null : fichaNaFechadura(tentativa.fechadura, map.tokens.find((t) => t.id === tentativa.tokenId), fichaDoToken(tentativa.tokenId), atributosDoSistema)
 
   // A resposta nova do host para esta porta muda a moldura.
@@ -121,13 +155,23 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, 
     return () => window.clearTimeout(relogio)
   }, [conferindo])
 
-  const ajudaAgora = (porta: PortaComFechadura): AjudaDoAtributo | null =>
+  const ajudaAgora = (porta: PortaEncostada): AjudaDoAtributo | null =>
     fichaNaFechadura(porta.fechadura, map.tokens.find((t) => t.id === porta.tokenId), fichaDoToken(porta.tokenId), atributosDoSistema).atributo
 
-  const abrir = (porta: PortaComFechadura) => {
+  const abrir = (porta: PortaEncostada) => {
+    jaVista(porta)
     setTentativa({ ...porta, semente: sementeNova(), estado: { fase: 'jogando' }, aviso: null, respostaVista: resposta?.id ?? 0, ultima: 'fim', ajuda: ajudaAgora(porta) })
     onJogar(porta.wallId, porta.tokenId, null)
   }
+
+  // O "Tentar abrir" do aviso "Trancada", que mora noutra parte da página.
+  const pedida = usePedidoDeFechadura((s) => s.wallId)
+  useEffect(() => {
+    if (pedida === null) return
+    usePedidoDeFechadura.getState().atendido()
+    const porta = encostadas.find(({ wallId }) => wallId === pedida)
+    if (porta !== undefined && tentativa === null) abrir(porta)
+  })
 
   const enviar = useCallback(
     (jogada: JogadaNaFechadura) => {
@@ -154,7 +198,16 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, 
 
   return (
     <>
-      {tentativa === null && alcance !== null && (
+      {convite !== null && prontoPara === chaveDoConvite && (
+        <ConviteDaFechadura
+          key={chaveDoConvite}
+          fechadura={convite.fechadura}
+          falta={oQueFaltaA(map.tokens.find((t) => t.id === convite.tokenId), fichaDoToken(convite.tokenId), convite.fechadura)}
+          onTentar={() => abrir(convite)}
+          onFechar={() => jaVista(convite)}
+        />
+      )}
+      {tentativa === null && convite === null && alcance !== null && (
         <button type="button" className="pp-espiar" aria-label="Tentar abrir" onClick={() => abrir(alcance)}>
           Tentar<span className="pp-rotulo-resto"> abrir</span>
         </button>

@@ -52,14 +52,15 @@ export function casasNoSalto(map: MapData, vehicleId: string, x: number, y: numb
   const piso = pisoDe(vehicle)
   const going = new Set([vehicleId, ...riders.map((r) => r.id)])
   // Quem salta não ocupa casa no destino: o veículo entra pela casa dele, e cada passageiro pela que achar.
-  const planta = mapaDoPiso({ ...map, tokens: map.tokens.filter((t) => !going.has(t.id)) }, piso)
+  const semQuemSalta = { ...map, tokens: map.tokens.filter((t) => !going.has(t.id)) }
+  const planta = mapaDoPiso(semQuemSalta, piso)
   const seats = vehicleRiderSpots(
     withPlayerVisibleTokens(planta),
     { x, y, size: tokenSizeInSquares(vehicle) },
     riders.map((r) => passageiroQueChega(r, vehicle, map.grid, { casco: tokenSizeInSquares(vehicle), tamanho: tokenSizeInSquares(r), grid: map.grid })),
     [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
     hold?.seats ?? [],
-    chaoNoPiso(riders, piso, (id) => chaoDe(id, map, { x, y, piso: vehicle.piso })),
+    chaoNoPiso(riders, piso, (id) => chaoDe(id, semQuemSalta, { x, y, piso: vehicle.piso })),
   )
   return riders.map((r, index) => ({ tokenId: r.id, x: seats[index].x, y: seats[index].y }))
 }

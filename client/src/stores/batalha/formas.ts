@@ -68,6 +68,7 @@ import type { BatalhaDaCena, BatalhaState } from './tipos'
 import { MESTRE, GASTO_ZERO, comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa, nomeDoBandoNa } from './cena'
 import { mexerNaFicha, reversaoDaFicha, semOsQueAcabaram, textoDosQueSairam, tirarDoMapa, trocarFicha } from './naMesa'
 import { comBandosEmDia } from '../../lib/batalha/invocacao'
+import { comODePeNaVez } from '../../lib/batalha/queda'
 import { efeitoDaFormaEmVolta } from './formaPeloGatilho'
 import type { NucleoDaBatalha } from './nucleo'
 
@@ -453,7 +454,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
         notaDosRequisitos = notaDaLinha(gastosDoPortao.texto, notaDosRequisitos)
         // REQUISITOS D: o SP que o "Para ligar" gastou sobe o acumulador "a cada N SP gastos" (gatilho gastaSp). Só as partes
         // dos gastos: o atual que a troca de Parte mexe (o máximo que cai) não é gasto.
-        const rastreado = rastrear(novos, [], gastosDoPortao.partes)
+        const rastreado = rastrear(sceneKey, novos, [], gastosDoPortao.partes)
         partes.push(...rastreado.partes)
         novos = rastreado.turnos
       }
@@ -469,6 +470,12 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       if (saidasDoFim !== undefined) forma.saidas = saidasDoFim
       partes.push({ tipo: 'forma', personagemId, antes: formaAntes })
       novos = { ...novos, formas: { ...(novos.formas ?? {}), [personagemId]: forma } }
+      // A peça "De pé" da forma ligada na vez (a que abre por derrubados): o selo conta os mesmos turnos que ela.
+      const dePe = cartao === null ? null : comODePeNaVez(novos, { tokenId: carta.tokenId, personagemId }, cartao, nomeDaForma)
+      if (dePe !== null) {
+        novos = dePe.turnos
+        partes.push({ tipo: 'selo', seloId: dePe.seloId, antes: null })
+      }
       // L10b (FRM): o Escudo da forma soma no Escudo do dono, e o "ao ligar" pega quem está em volta, nesta linha.
       // M3 (D3): o número fixo ou o atributo da ficha agora (a forma já ligada nela).
       const fichaAgora = mesa.personagens().find((candidato) => candidato.id === personagemId)
@@ -571,7 +578,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: combate }, ...doCustoNaLinha)
       novos = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: combate } }
       // REQUISITOS D: o SP que a forma ligada paga na vez sobe o acumulador "a cada N SP gastos" (gatilho gastaSp).
-      const rastreado = rastrear(novos, [], doCustoNaLinha)
+      const rastreado = rastrear(sceneKey, novos, [], doCustoNaLinha)
       partes.push(...rastreado.partes)
       novos = rastreado.turnos
       texto = `${dono} mantém ${nome} (paga ${textoDoCustoPorTurno(custo, sistema)})`
@@ -608,7 +615,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       }
       // M2 (D5): o SP que a Parte de baixo paga sobe o acumulador "a cada N SP gastos", como no Aplicar.
       if (pago !== null) {
-        const rastreado = rastrear(novos, [], pago.linha)
+        const rastreado = rastrear(sceneKey, novos, [], pago.linha)
         partes.push(...rastreado.partes)
         novos = rastreado.turnos
       }

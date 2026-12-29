@@ -350,13 +350,13 @@ describe('MapSettingsButton / MapSettingsDialog', () => {
       expect(field('lb-mapsize-height').value).toBe('2.5')
       // O teto da decisão 18 (E15), caça 12/11 P22: 2000 vira 500, com o aviso do app, e aplica.
       type(field('lb-mapsize-height'), '2000')
-      expect(document.getElementById('lb-mapsize-teto')?.textContent).toBe('O mapa tem no máximo 500 casas de lado.')
+      expect(document.getElementById('lb-mapsize-teto')?.textContent).toBe('O mapa tem no máximo 500 casas de lado. Acima disso ele pesa demais para você e para os jogadores.')
       expect(applyButton().textContent).toBe('Aplicar 30 × 500')
       submit()
       expect(onMapSizeApply).toHaveBeenCalledWith(30, 500)
       expect(document.getElementById('lb-mapsize-height-error')).toBeNull()
       expect(field('lb-mapsize-height').value).toBe('500')
-      expect(document.getElementById('lb-mapsize-teto')?.textContent).toBe('O mapa tem no máximo 500 casas de lado.')
+      expect(document.getElementById('lb-mapsize-teto')?.textContent).toBe('O mapa tem no máximo 500 casas de lado. Acima disso ele pesa demais para você e para os jogadores.')
       // A próxima tecla tira o aviso.
       type(field('lb-mapsize-height'), '40')
       expect(document.getElementById('lb-mapsize-teto')?.textContent).toBe('')

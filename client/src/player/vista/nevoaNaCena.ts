@@ -54,8 +54,10 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   penumbra?.definirBrilho(brightness)
   penumbra?.definirFundoNoEscuro(fundoNoEscuro)
 
-  // As máscaras só mudam com snapshot novo (ou paredes novas); o slider de brilho só repinta a camada acima.
-  if (vision === scene.lastVision && explored === scene.lastExplored && corpos === scene.lastFogCorpos) return
+  // As máscaras só mudam com snapshot novo, com paredes novas ou com a pedra do túnel; o slider de brilho só repinta a camada acima.
+  const noTunel = scene.porCimaDoTunel.aberto
+  if (vision === scene.lastVision && explored === scene.lastExplored && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa) return
+  scene.porCimaDoTunel.naNevoa = noTunel
   // A troca do passo da penumbra: a foto do escuro de agora, ANTES de as máscaras mudarem.
   penumbra?.guardarAntes(map.id, map.grid)
   scene.lastVision = vision
@@ -70,8 +72,8 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
     scene.visionMask.poly(poly, true).fill({ color: 0xffffff })
     scene.knownMask.poly(poly, true).fill({ color: 0xffffff })
   }
-  // O CORPO INTEIRO da parede com textura que encosta no que ele vê (`lib/faixasDaParede.ts`).
-  for (const faixa of faixasDaParede(polygons, corpos)) {
+  // O CORPO INTEIRO da parede com textura que encosta no que ele vê (`lib/faixasDaParede.ts`). No túnel a parede está em cima da pedra.
+  for (const faixa of noTunel ? [] : faixasDaParede(polygons, corpos)) {
     scene.visionMask.poly(faixa, true).fill({ color: 0xffffff })
     scene.knownMask.poly(faixa, true).fill({ color: 0xffffff })
   }
@@ -151,7 +153,8 @@ export function atualizarPenumbra(scene: Scene, map: MapData, vision: RegionPoin
     largura: map.width * map.grid,
     altura: map.height * map.grid,
     revisao: scene.revisaoDaNevoa,
-    paredes: paredesDaPenumbra(scene, map, vision, explored),
+    // Os traços de parede riscariam a pedra do túnel, que está embaixo deles.
+    paredes: scene.porCimaDoTunel.aberto ? [] : paredesDaPenumbra(scene, map, vision, explored),
     temVisao: vision.some((poly) => poly.length >= 3),
     olhos: separados.olhos,
     luzes: separados.luzes,

@@ -8,6 +8,7 @@ import { BLOCOS_DO_INVOCADO_MAX, chaveDaVez, GOLPES_PENDENTES_MAX, type AcaoDaAj
 import { efeitosDoLote, efeitosDosTestes, testeDaDisputa, type TesteDaOrigem } from '../../../lib/batalha/efeitoDoTeste'
 import { comBandosEmDia } from '../../../lib/batalha/invocacao'
 import { golpeComOAlvo } from '../../../lib/batalha/marca'
+import { comODePeNaVez, tiraOCansaco } from '../../../lib/batalha/queda'
 import { naOrdemDoMover } from '../../../lib/batalha/deslocamento'
 import { curaComOsSelos, notaDosSelosNaCura, seloComBloqueio, selosQueSaemNoGolpe } from '../../../lib/batalha/condicoes'
 import { debuffsDobrados, selosQueALimpezaTira } from '../../../lib/batalha/debuffs'
@@ -40,7 +41,7 @@ import { chamarInvocadoPeloAtaque, primeiroGolpeDoInvocado } from '../formaPeloG
 import { saidasNoToken } from '../saidasNoToken'
 import type { BatalhaDaCena } from '../tipos'
 import { comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, nomeDoTokenNa, nomeDoBandoNa, partesDosLembretes } from '../cena'
-import { mexerNaFicha, type CuraDoItemNoAlvo, gastarMunicaoNaMesa, gastarItemNaMesa, gastarConsumivelNaMesa, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from '../naMesa'
+import { mexerNaFicha, type CuraDoItemNoAlvo, gastarMunicaoNaMesa, gastarItemNaMesa, gastarConsumivelNaMesa, quemSaiuSemAsBatidas, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from '../naMesa'
 import { armaNaMesa, gastarDoPenteNaMesa, recargaDepoisDoTiro } from '../recargaDoPente'
 import { arremessoDepoisDoAtaque } from '../arremessoNaMesa'
 import { gastarOsRequisitos, notaDaLinha } from '../gastosDosRequisitos'
@@ -187,7 +188,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
       if (doCusto === 'recusada') return false
       partes.push(...reversaoDaFicha(carta.personagemId, doCusto))
       // O SP perdido conta como gasto para o acumulador "a cada N SP gastos".
-      const rastreado = rastrear(novos, [], partes)
+      const rastreado = rastrear(sceneKey, novos, [], partes)
       partes.push(...rastreado.partes)
       novos = rastreado.turnos
     }
@@ -396,7 +397,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     }
     // Conserto das fichas F1 (Overload): quem usou fica com os atributos base pela metade até o fim da batalha.
     // F2b (revisão): só a técnica Overload cansa aqui; o golpe Overload pela forma (A Caçada Começa) cansa no fim dela.
-    if (lancado.gastaOOverload === true && carta.personagemId !== null) {
+    if (lancado.gastaOOverload === true && carta.personagemId !== null && !tiraOCansaco(cartaoDoPedido)) {
       const cansado = cansarNoOverload(carta.personagemId, carta.tokenId, novos)
       if (cansado !== null) {
         partes.push(...cansado.partes)
@@ -444,6 +445,12 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
           const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, proprio.notas.length === 0 ? null : proprio.notas.join('; '))
           if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
         }
+      }
+      // A peça "De pé" usada na vez (a técnica que abre por derrubados): o selo entra agora e segura a queda quando ela vier.
+      const dePe = cartaoUsado === null || carta.personagemId === null ? null : comODePeNaVez(novos, { tokenId: carta.tokenId, personagemId: carta.personagemId }, cartaoUsado.cartao, golpe.nome)
+      if (dePe !== null) {
+        novos = dePe.turnos
+        partes.push({ tipo: 'selo', seloId: dePe.seloId, antes: null })
       }
       // Kit magnético (E4): a Zona no chão nasce agora (quem já está dentro testa), com o Desfazer na linha do golpe.
       const daZona = comAZonaDoGolpe(sceneKey, novos, golpe)
@@ -709,7 +716,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
       novos = agiu.turnos
     }
     const golpesDaLinha = [...(golpe === null ? [] : [{ antes: null, depois: golpe }]), ...seguintes.map((parte) => ({ antes: null, depois: parte.golpe }))]
-    const rastreado = rastrear(novos, efeitos, [...partes, ...seguintes.flatMap((parte) => parte.partes)], golpesDaLinha)
+    const rastreado = rastrear(sceneKey, novos, efeitos, [...partes, ...seguintes.flatMap((parte) => parte.partes)], golpesDaLinha)
     partes.push(...rastreado.partes)
     novos = rastreado.turnos
     // Invocação (decisão 9): o invocado que o dano levou a 0 sai do mapa e do bando. L6f: sempre em dia (o Erguer marca o
@@ -742,7 +749,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     const quemSaiu = textoDosQueSairam(caidos.nomes)
     if (golpe !== null) {
       // Fase 8: o gasto do item (`sobraDoItem`) vem por último, depois de quem saiu: o teto do registro não o come.
-      textos = textosDoGolpe(golpe, nomeDoToken, quemSaiu)
+      textos = textosDoGolpe(golpe, nomeDoToken, quemSaiu, quemSaiuSemAsBatidas(caidos.partes, golpe))
       tipo = pedido.tipo === 'habilidade' ? 'habilidade' : 'golpe'
     } else {
       let texto = pedido.tipo === 'concentrar' ? `${quemAge} concentrou (carga ${lancado.combate?.carga ?? 0}${lancado.acao === 'livre' ? ', sem gastar ação' : ''})` : `${quemAge} usou o contra-ataque para se mover`

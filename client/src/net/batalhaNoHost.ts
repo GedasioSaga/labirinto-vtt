@@ -9,7 +9,7 @@ import { usaDirecao } from '../lib/batalha/alcance/forma'
 import { comOsDoMeuLado, ehDisfarce } from '../lib/batalha/daVista/cartas'
 import { cartasDaLuta } from '../lib/batalha/daVista/nomesDeTrabalho'
 import { efeitosParaJogador, NOME_NA_CARTA_MAX, vistaParaJogador, type ContextoDoJogador, type EfeitoParaJogador } from '../lib/batalha/vistaDoJogador'
-import { comCompanionsNaVista } from '../lib/caracteristicas/naBatalha'
+import { comCompanionsNaVista, tokensDosCompanionsDe } from '../lib/caracteristicas/naBatalha'
 import type { CompanionNaBatalha } from '../lib/caracteristicas/tipos'
 import { VULTO_NAME } from '../lib/tokenVulto'
 import {
@@ -101,6 +101,7 @@ const RECUSA_DA_AJUDA_FECHADA: Recusa = { motivo: 'Esse pedido de ajuda já fech
 const RECUSA_DA_AJUDA_DE_OUTRO: Recusa = { motivo: 'Esse pedido de ajuda não é para você' }
 const RECUSA_DO_ACEITE: Recusa = { motivo: 'O pedido não vale mais: quem pediu já não pode usar' }
 const RECUSA_DA_AJUDA_VENCIDA: Recusa = { motivo: 'O pedido venceu: passou de 60 s' }
+const RECUSA_DA_QUEDA: Recusa = { motivo: 'Essa pergunta já fechou, ou falta o preço da técnica' }
 
 const mesmasReferencias = (a: readonly Personagem[], b: readonly Personagem[]): boolean => a.length === b.length && a.every((personagem, i) => personagem === b[i])
 
@@ -278,9 +279,19 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     if (daVez === null || daVez.personagemId === null || daVez.bando !== undefined) return null
     if (!lugar.meusTokens.has(daVez.tokenId) || lugar.meusPersonagens.has(daVez.personagemId)) return null
     const personagem = personagens.find((um) => um.id === daVez.personagemId)
-    if (personagem === undefined) return null
-    // 24/12/2026: a pessoa de um verbete oculto do Prelúdio está sem nome também na tela de quem a controla.
-    return lugar.fichasNaTela.some((ficha) => ficha.id === daVez.tokenId && ficha.name.trim() === '') ? semDizerQuemE(personagem) : personagem
+    return personagem === undefined ? null : comoEleVe(lugar, daVez.tokenId, personagem)
+  }
+
+  /** 24/12/2026: a pessoa de um verbete oculto do Prelúdio está sem nome também na tela de quem a controla. */
+  const comoEleVe = (lugar: LugarNaBatalha, tokenId: string, personagem: Personagem): Personagem =>
+    lugar.fichasNaTela.some((ficha) => ficha.id === tokenId && ficha.name.trim() === '') ? semDizerQuemE(personagem) : personagem
+
+  /** A peça "De pé": as fichas dos companions dele que caíram e esperam a resposta. Sem a ficha, a caixa não teria o preço nem o dado. */
+  const companionsQuePerguntam = ({ turnos }: BatalhaEmTurnos, lugar: LugarNaBatalha, personagens: readonly Personagem[]): Personagem[] => {
+    const perguntas = Object.entries(turnos.quedas ?? {}).filter(([, queda]) => queda.fase === 'pergunta')
+    if (perguntas.length === 0) return []
+    const deles = new Set(tokensDosCompanionsDe(turnos, lugar.meusPersonagens))
+    return perguntas.flatMap(([personagemId, { tokenId }]) => (deles.has(tokenId) ? personagens.filter((um) => um.id === personagemId).map((um) => comoEleVe(lugar, tokenId, um)) : []))
   }
 
   /** Uma cópia por ficha: a referência nova a cada passo mandaria a lista dos aliados de novo a cada passo. */
@@ -316,7 +327,7 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
     const daVez = fichaDaVezQueEleControla(cena, lugar, ctx.personagens)
     // G1 (L2): na vez do bando que ele comanda, as fichas temporárias dos invocados vão na frente (a tela monta o menu de cada um).
     const comandados = comandadosNaVez(lugar, cena).flatMap((invocado) => ctx.personagens.filter((personagem) => personagem.id === invocado.personagemId))
-    const primeiros = daVez === null ? comandados : [daVez, ...comandados]
+    const primeiros = [...new Set([...(daVez === null ? [] : [daVez]), ...comandados, ...companionsQuePerguntam(cena, lugar, ctx.personagens)])]
     const naOrdem = aliadosNaOrdem(cena, ctx, disfarcadas)
     const aliados = primeiros.length === 0 ? naOrdem : [...primeiros, ...naOrdem.filter((personagem) => !primeiros.includes(personagem))].slice(0, ALIADOS_MAX)
     // A tela que apagou a faixa também apagou os aliados: para ela é como a primeira vez.
@@ -817,6 +828,20 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
         // Cancelar (ou fechar o aviso): só quem pediu, pela ficha que pediu.
         if (!fichaDele(lugar, ajuda.deTokenId, ajuda.dePersonagemId)) return RECUSA_DA_AJUDA_DE_OUTRO
         return ponte.ajuda(lugar.sceneKey, autorDe(conexao), msg.pedido) || RECUSA_DA_AJUDA_FECHADA
+      })
+    },
+
+    queda(conexao, msg) {
+      return pedidoUnico(conexao, msg.reqId, () => {
+        const daCena = cenaDa(conexao)
+        if (daCena === null) return RECUSA_FORA_DA_BATALHA
+        const { ponte, lugar, cena } = daCena
+        const { pedido } = msg
+        // O personagem é DELE de verdade (`meusPersonagens`), ou é companion de um dele: a ficha de outro nunca responde por aqui.
+        const daFicha = lugar.personagemDaFicha.get(pedido.tokenId)
+        const dele = typeof daFicha === 'string' && lugar.meusPersonagens.has(daFicha) && fichaDeVerdade(lugar, cena, pedido.tokenId)
+        if (ponte.responderQueda === undefined || !(dele || tokensDosCompanionsDe(cena.turnos, lugar.meusPersonagens).includes(pedido.tokenId))) return RECUSA_DA_FICHA
+        return ponte.responderQueda(lugar.sceneKey, autorDe(conexao), pedido) || RECUSA_DA_QUEDA
       })
     },
 

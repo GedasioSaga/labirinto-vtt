@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { passagemFechada } from '../../regras/abreEFecha/estado'
 import { textoDaRecusaNaPassagem, verboDaPassagem } from '../../regras/abreEFecha/textos'
-import { alcancaAColheita } from '../../regras/colheita/alcance'
+import { alcancaNaTela } from '../../regras/colheita/alcance'
 import type { MapData, Prop } from '../../types/map'
 import type { AvisoDaPassagem } from '../conexao/passagemNaConexao'
 import type { PlayerConnection } from '../playerConnection'
@@ -27,7 +27,7 @@ function pecaEncostada(map: MapData, minhas: readonly string[]): Prop | null {
   const fichas = map.tokens.filter((t) => minhas.includes(t.id))
   const perto = map.props.flatMap((p) => {
     if (p.passagemNaTela?.toca !== true) return []
-    const longe = Math.min(...fichas.filter((t) => alcancaAColheita(p, t, map)).map((t) => distanciaAoObjeto(p, t)))
+    const longe = Math.min(...fichas.filter((t) => alcancaNaTela(p, t, map)).map((t) => distanciaAoObjeto(p, t)))
     return Number.isFinite(longe) ? [{ p, longe }] : []
   })
   return perto.sort((a, b) => a.longe - b.longe)[0]?.p ?? null

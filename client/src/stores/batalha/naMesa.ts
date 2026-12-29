@@ -3,7 +3,8 @@
  * publicada), a munição da mochila, a equipe e o invocado que sai do mapa. Cada gravação devolve a parte
  * que o Desfazer precisa.
  */
-import { type InvocadoNaBatalha, type MudancaDoAjuste, DANO_MAX as DELTA_DO_AJUSTE_MAX } from '../../lib/batalha/combate'
+import { type GolpeDaBatalha, type InvocadoNaBatalha, type MudancaDoAjuste, DANO_MAX as DELTA_DO_AJUSTE_MAX } from '../../lib/batalha/combate'
+import { fichasBatidas } from '../../lib/batalha/doGolpe/textos'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import type { CarriedItem, Token } from '../../types/map'
 import {
@@ -22,7 +23,7 @@ import { tempoDoInvocadoAcabou } from '../../lib/batalha/invocacao'
 import { vagaDoConsumivel, type ItemQueATecnicaGasta } from '../../lib/batalha/mecanicasAMao'
 import { tirarDaMochilaDaFicha } from '../../lib/mochila/darNaFicha'
 import { partesDoAjuste, type ParteDaFicha, type Reversao } from '../../lib/batalha/registro'
-import type { TurnosDaCena } from '../../lib/batalha/turnos'
+import { seguraDePe, type TurnosDaCena } from '../../lib/batalha/turnos'
 import { aplicarAjustes, NUMERO_DA_FICHA_MAX, type Ajuste } from '../../lib/ajusteDaFicha'
 import { tirarCondicaoDaFicha } from '../../lib/prazoDaCondicao'
 import { comCondicoes, condicoesDaFicha } from '../../lib/turnoForaDaBatalha'
@@ -253,7 +254,8 @@ export function semOsCaidos(mesa: MesaDaBatalha, sceneKey: string, turnos: Turno
     const dono = invocado.someComODono === true ? personagens.find((candidato) => candidato.id === invocado.donoPersonagemId) : undefined
     const vidaDoDono = dono === undefined ? null : vidaDoPersonagem(dono, recurso)
     const caiu = vida !== null && vida.atual <= 0
-    const donoCaiu = vidaDoDono !== null && vidaDoDono.atual <= 0
+    // A peça "De pé": o dono que ainda responde, ou que está de pé com 0 de vida, não caiu.
+    const donoCaiu = vidaDoDono !== null && vidaDoDono.atual <= 0 && !seguraDePe(turnos.quedas, invocado.donoPersonagemId)
     if (!caiu && !donoCaiu) continue
     const tirado = tirarDoMapa(mesa, sceneKey, novos, invocado)
     novos = tirado.turnos
@@ -300,6 +302,12 @@ export function semOsDaFormaDesligada(mesa: MesaDaBatalha, sceneKey: string, tur
   const esperando = (novos.invocacoes ?? []).filter((pendente) => !(pendente.dura === 'forma' && acabou({ dura: 'forma', cartaoId: pendente.cartaoId, donoPersonagemId: pendente.donoPersonagemId })))
   if (esperando.length !== (novos.invocacoes ?? []).length) novos = { ...novos, invocacoes: esperando }
   return novos
+}
+
+/** O mesmo que `textoDosQueSairam`, para quem não vê as fichas em que o `golpe` fez alguém bater: a saída delas não aparece. */
+export function quemSaiuSemAsBatidas(partes: readonly Reversao[], golpe: GolpeDaBatalha): string {
+  const batidas = fichasBatidas(golpe)
+  return textoDosQueSairam(partes.flatMap((parte) => (parte.tipo === 'invocadoSaiu' && !batidas.includes(parte.invocado.tokenId) ? [parte.invocado.nome] : [])))
 }
 
 /** " · Lobo saiu do mapa" para o texto da linha; ninguém saiu = vazio. */

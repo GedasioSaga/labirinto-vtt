@@ -24,6 +24,8 @@ import { wallWithPlayerDoor, withoutLock } from './nevoa/pecasParaJogador'
 import { estacoesParaJogador } from './nevoa/estacoesParaJogador'
 import { trilhosSemOSegredo } from './nevoa/trilhosParaJogador'
 import { mapaSemOQueMoraNaZona } from './nevoa/zonaComoChao'
+import { cidadeSemOQueMora, moraPelaMaioria } from './nevoa/cidadeEscondida'
+import { chaveDosObjetos } from './nevoa/cortesDaZona'
 import { caminhoMoraEm } from './penhasco'
 import { isPinReadDistance } from './pins'
 import { NESTING_TOLERANCE, pertoDoSegmento } from './roomNesting'
@@ -81,12 +83,13 @@ export function chaoDaImagem(
   piso: number,
   naZona: Lugar,
   naSalaSecreta: Lugar,
-): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora'> {
+): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade'> {
   const camadas = contextoDeCamadas(map)
   const [chao, terreno] = [camadas.jogadorVe('chao'), camadas.jogadorVe('terreno')]
   const mora: Lugar = (p) => naSalaSecreta(p) || naZona(p)
   const aguaEscondida = aguaEscondidaDosJogadores(map)
   const gas = map.gas === undefined || !chao ? undefined : gasSugado(map.gas, cru.props, cru.regions)
+  const cidade = map.cidade === undefined || !camadas.jogadorVe('telhados') ? undefined : cidadeSemOQueMora(map.cidade, `imagem:${chaveDosObjetos(map.regions)}`, moraPelaMaioria(naSalaSecreta), naSalaSecreta)
   const gasesQueSaem = gas === undefined ? undefined : { ...gas, gases: gas.gases.filter((g) => g.secret !== true && g.desligado !== true) }
   return {
     pocas: chao ? map.pocas?.filter((p) => p.secret !== true && !naSalaSecreta(p)) : undefined,
@@ -102,6 +105,8 @@ export function chaoDaImagem(
     // Medidas na linha inteira: a cortada conta o lugar de outro jeito.
     estacoesVistas: terreno ? estacoesParaJogador(cru, { piso, conhece: SEMPRE, mora, escondido: mora }) : undefined,
     aguas: chao ? map.aguas?.filter((a) => a.secret !== true && (a.pontos.length === 0 || !aguaEscondida(a))) : undefined,
+    // CIDADE (P30): as casas são da camada dos telhados, e os fundos, do terreno.
+    cidade: cidade === undefined || terreno ? cidade : { ...cidade, quintal: [] },
     // A areia pintada no mar do fundo conta como Chão (`lib/agua/areiaDoFundo.ts`).
     ladoDeFora: chao || map.ladoDeFora === undefined ? map.ladoDeFora : { ...map.ladoDeFora, areia: undefined },
   }

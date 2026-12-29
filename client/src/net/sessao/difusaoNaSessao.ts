@@ -25,6 +25,7 @@ import { type BatalhaDBTNoHost, type ConexaoNaBatalhaDBT } from '../batalhaDBTNo
 export interface ContextoDaDifusao {
   /** PRELÚDIO: os cartões revelados e ocultados de cada conexão (`preludioNaSessao.ts`). */
   syncPreludio: (world: HostWorld) => Outbound[]
+  syncPecasDeUso: (world: HostWorld) => Outbound[]
   /** TREM: os vagões à vista da tela que acabou de sair (`trensNaSessao.ts`). */
   tremParaElas: (world: HostWorld) => Outbound[]
   podarFerrolhosDe: (world: HostWorld) => void
@@ -110,7 +111,7 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
     conexoesNaBatalhaDBT, destinationUpdates, loans, snapshotFor, floorsFor, elsewhereFor, hazardEntriesIn, avisosDepoisDaTela,
     triggerEntriesIn, pruneDestinations, players, ownership, baseRadiusFor, factorFor, pendingTravels, pedeAlgo, loansFor, namesOf, waits,
     awayPlayers, destinations, laserColorOf, lastPartySent, existingMemory, avancarBroadcastsFeitos, revPorConexao,
-    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio, tremParaElas,
+    lerWaitsEndedInViews, zerarWaitsEndedInViews, verAVoltaDaMesa, tirarVidaPorAcertar, syncPreludio, syncPecasDeUso, tremParaElas,
   } = ctx
 
   const metodosDaDifusao: Pick<HostSession, 'broadcast' | 'listPlayers' | 'partyUpdates'> = {
@@ -223,6 +224,8 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       outbound.push(...syncPersonagens(world))
       // PRELÚDIO: depois dos mapas — os cartões revelados a cada uma, o que foi ocultado, e a pista que saiu do caderno.
       outbound.push(...syncPreludio(world))
+      // QUADRO DE INVESTIGAÇÃO E PÓRTICO COM METAL: depois do Prelúdio, porque o cartão preso mostra o que ela já sabe dele agora.
+      outbound.push(...syncPecasDeUso(world))
       // PUZZLES: depois das fichas — a vista nova de quem está dentro (o colega pôs, o mestre mudou ou zerou).
       outbound.push(...syncPuzzles(world))
       // MISTURA LIVRE: a página que alguém abriu (ou que o mestre revelou) chega ao grupo, na mesa ou longe dela.
@@ -281,16 +284,20 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       if (world !== null) pruneDestinations(world)
       // MESA RETOMADA: a ponte pede a lista assim que a sala abre, antes de qualquer jogador; é o andar desse momento que eles lembram.
       if (world !== null) verAVoltaDaMesa(world)
+      // FICHA DESFEITA (E10): o Ctrl+Z tira a ficha do mapa e a posse fica guardada, para o Ctrl+Y devolvê-la à mesma
+      // pessoa. O painel só recebe a que existe em alguma cena: da que não existe, só haveria o id para mostrar.
+      const noMundo = world === null ? null : new Set([world.open, ...world.background].flatMap((scene) => scene.map.tokens.map((t) => t.id)))
       return [...players.values()]
         .sort((a, b) => a.joinedAt - b.joinedAt)
         .map((p) => {
+          const tokenIds = (ownership[p.playerId] ?? []).filter((id) => noMundo === null || noMundo.has(id))
           const info: PlayerInfo = {
             clientId: p.clientId,
             playerId: p.playerId,
             name: p.name,
-            status: statusOf(p.playerId),
+            status: tokenIds.length > 0 ? 'playing' : 'waiting',
             connected: p.clientId !== null,
-            tokenIds: [...(ownership[p.playerId] ?? [])],
+            tokenIds,
             visionRadius: baseRadiusFor(p.playerId),
             visionFactor: factorFor(p.playerId),
           }

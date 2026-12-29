@@ -25,7 +25,8 @@ import './seloDoChat.css'
  * joga; Desistir com confirmação dentro da janela; Minimizar vira uma pílula
  * com a vez, que reabre; Fechar para quem assiste ou com a partida acabada.
  * Quando a cena para (pausa ou batalha), a janela do jogo com relógio vai
- * sozinha para a pílula, sai da frente do mapa e volta com a mesa.
+ * sozinha para a pílula, sai da frente do mapa e volta com a mesa. Na página,
+ * a caixa REAÇÃO de um golpe faz o mesmo (`guardarEnquanto`).
  *
  * O mestre que assiste a um jogo de cartas ganha a chave "Ver as mãos"; com
  * ela ligada, a mesa inteira lê o aviso aqui em cima.
@@ -53,6 +54,8 @@ export interface PropsDaJanela {
   onMinimizar?: (minimizada: boolean) => void
   /** Na página: cada número novo guarda a janela, para o que ela pediu para ver não abrir atrás dela. */
   guardarNoPedido?: number
+  /** Na página: `true` guarda a janela, e a volta a `false` reabre só a que ele guardou. Aberta já com ele, nasce guardada. */
+  guardarEnquanto?: boolean
 }
 
 /** Os jogos de cartas usam a janela larga: a mão precisa de espaço. */
@@ -191,8 +194,8 @@ function saida(tabuleiro: TabuleiroNoFio | null, robos: readonly number[]): { se
   }
 }
 
-export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar, chat, onMinimizar, guardarNoPedido }: PropsDaJanela) {
-  const [minimizada, setMinimizada] = useState(false)
+export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verAsMaos, onTirar, chat, onMinimizar, guardarNoPedido, guardarEnquanto = false }: PropsDaJanela) {
+  const [minimizada, setMinimizada] = useState(guardarEnquanto)
   const [confirmando, setConfirmando] = useState(false)
   const tabuleiro = useMemo(() => propsDoTabuleiro(estado.jogo, estado.visao, estado.lances), [estado])
   // Aqui, e não na mesa: a janela guardada na pílula desmonta a mesa, e o tempo continua correndo.
@@ -211,10 +214,10 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   const caidos = lugaresCaidos.map((i) => nomeDoLugar(estado.nomes, i))
   const nomeDoJogo = NOME_DO_JOGO[estado.jogo]
   const parada = estado.parada === true && !acabou
-  /** Foi a parada que guardou a janela: ela reabre com a mesa. Quem mexeu nela no meio decide sozinho. */
-  const guardadaPelaParada = useRef(false)
+  /** Quem guardou a janela sozinho: ela reabre quando ele passa. Quem mexeu nela no meio decide (`null`). */
+  const guardadaPor = useRef<'parada' | 'espera' | null>(guardarEnquanto ? 'espera' : null)
   const guardar = (sim: boolean): void => {
-    guardadaPelaParada.current = false
+    guardadaPor.current = null
     setMinimizada(sim)
     onMinimizar?.(sim)
   }
@@ -226,21 +229,34 @@ export function JanelaDoJogoDeMesa({ estado, onLance, onDesistir, onFechar, verA
   useEffect(() => {
     if (pedidoAtendido.current === guardarNoPedido) return
     pedidoAtendido.current = guardarNoPedido
-    guardadaPelaParada.current = false
+    guardadaPor.current = null
     setMinimizada(true)
     onMinimizar?.(true)
   }, [guardarNoPedido, onMinimizar])
   // Aberta com a mesa já parada, ela fica: quem abriu quis ver.
-  const paradaVista = useRef(parada)
+  const vistos = useRef({ parada, guardarEnquanto })
   useEffect(() => {
-    if (paradaVista.current === parada) return
-    paradaVista.current = parada
-    const reabre = !parada && !acabou && guardadaPelaParada.current
-    guardadaPelaParada.current = parada && !minimizada
-    if (!reabre && !guardadaPelaParada.current) return
-    setMinimizada(parada)
-    onMinimizar?.(parada)
-  }, [parada, acabou, minimizada, onMinimizar])
+    const antes = vistos.current
+    if (antes.parada === parada && antes.guardarEnquanto === guardarEnquanto) return
+    vistos.current = { parada, guardarEnquanto }
+    const mudar = (sim: boolean): void => {
+      setMinimizada(sim)
+      onMinimizar?.(sim)
+    }
+    const chegou = guardarEnquanto && !antes.guardarEnquanto ? 'espera' : parada && !antes.parada ? 'parada' : null
+    if (chegou !== null) {
+      // Já na pílula: continua de quem a guardou primeiro, e a que ela mesma guardou não reabre.
+      if (minimizada) return
+      guardadaPor.current = chegou
+      mudar(true)
+      return
+    }
+    if (parada || guardarEnquanto || guardadaPor.current === null) return
+    // A partida que acabou enquanto a mesa estava parada fica na pílula; a que esperou o golpe volta, também com o resultado.
+    const reabre = guardadaPor.current === 'espera' || !acabou
+    guardadaPor.current = null
+    if (reabre) mudar(false)
+  }, [parada, guardarEnquanto, acabou, minimizada, onMinimizar])
 
   if (minimizada) {
     return (

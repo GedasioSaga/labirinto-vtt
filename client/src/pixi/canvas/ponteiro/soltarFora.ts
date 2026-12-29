@@ -1,7 +1,9 @@
+import { useFechaduraDoMestreStore } from '../../../stores/fechaduraDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { encostarTochaArrastadaNaParede } from '../../../stores/mobiliaNoPonto'
 import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import type { ContextoDoPonteiro } from './contexto'
+import { acabarACurva } from './passoDaFicha'
 import { soltarPincelDaZona } from './pincelDaZona'
 import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
@@ -128,6 +130,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'painting-abismo') ctx.gestoDoAbismo.soltar(null)
   if (ctx.gesto.mode === 'painting-agua') ctx.gestoDaAgua.soltar(null)
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(null, false)
+  if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(null)
   if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gestoDoMuroDeFogo.soltar(null, null)
   if (ctx.gesto.mode === 'painting-textura') ctx.gestoDaTextura.soltar(null)
   if (ctx.gesto.mode === 'painting-neblina') ctx.gestoDaNeblina.soltar(null)
@@ -142,11 +145,13 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   // Onda 1, item 3 (Frente F) — mesmo padrão de commit acima, ver
   // comentário completo no pointerup.
   if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.tokenDragSnapshot) {
+    acabarACurva(ctx.gesto)
     useMapStore.getState().commitDragHistory(ctx.gesto.tokenDragSnapshot)
     andarDoMestreNaBatalha(ctx.gesto.tokenDragSnapshot, ctx.gesto.draggingTokenId)
   }
   // Mesmo assentar do pointerup: soltar fora do canvas também larga a ficha.
   if (ctx.gesto.mode === 'dragging-token') {
+    if (ctx.gesto.tokenDragLifted && ctx.gesto.draggingTokenId !== null) useFechaduraDoMestreStore.getState().mexeu(ctx.gesto.draggingTokenId)
     ctx.tokensRenderer.levantar(null)
     ctx.gesto.tokenDragLifted = false
   }

@@ -20,6 +20,11 @@ import { saidaDaVez } from './saidaDaVez'
  */
 
 const SEMENTES = 200
+/**
+ * Os modelos do rodízio. Sem o Hospital (28/12/2026): com ele, cada semente cairia noutra sala, e a Cela, numa sala em L gigante com
+ * uma costa longe que ela já tinha. As quatro salas dele se conferem em `modernoNoMobiliar.test.ts`.
+ */
+const EM_RODIZIO = MODELOS_DE_INTERIOR.filter((m) => m.id !== 'hospital')
 /** As costas longe que sobram, conhecidas (ver o fim do arquivo). */
 const COSTA_LONGE_CONHECIDA = 2
 /** A costa encostada fica da face até isto, em px (regra 1 de `objetos-e-paredes.md`: de 0 a 0,1 casa; o aceite pede 2). */
@@ -37,9 +42,9 @@ function casoDaSemente(s: number): Caso {
   const espessura = ESPESSURAS_DE_PROVA[s % ESPESSURAS_DE_PROVA.length]
   const sobra = SOBRAS_DE_PROVA[Math.floor(s / ESPESSURAS_DE_PROVA.length) % SOBRAS_DE_PROVA.length]
   const vez = 1 + (s % 3)
-  // A cada 5 sementes, a Casa inteira numa casa grande; nas outras, os 12 modelos em rodízio.
+  // A cada 5 sementes, a Casa inteira numa casa grande; nas outras, os 15 modelos de antes do Hospital, em rodízio.
   if (s % 5 === 0) return { sala: salaGrandeComParede(s, espessura, sobra), modeloId: 'casaInteira', vez }
-  return { sala: salaComParede(s, espessura, sobra), modeloId: MODELOS_DE_INTERIOR[s % MODELOS_DE_INTERIOR.length].id, vez }
+  return { sala: salaComParede(s, espessura, sobra), modeloId: EM_RODIZIO[s % EM_RODIZIO.length].id, vez }
 }
 
 function mapaDoCaso(c: Caso): MapData {

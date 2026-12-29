@@ -663,8 +663,8 @@ export function MobiliaControls({
             (`trocarComporta`, que liga o "Corta a água" da comporta antiga). Dois controles do mesmo estado, e o
             daqui baixava a folha sem secar o rio. */}
         {/* A grade, a jaula e o portão ligados também: a versão é o aberto e o fechado do "Abre e fecha". E o pórtico detector: a
-            versão dele é o ligado e o desligado do interruptor abaixo. */}
-        {versoes !== undefined && tipo !== 'pintura' && tipo !== 'comporta' && !ehDetector(tipo) && !abreEFechaLigado(prop) && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
+            versão dele é o ligado e o desligado do interruptor abaixo. Com uma opção só (as outras se aposentaram), não há o que escolher. */}
+        {versoes !== undefined && opcoesDeVersao.length > 1 && tipo !== 'pintura' && tipo !== 'comporta' && !ehDetector(tipo) && !abreEFechaLigado(prop) && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
             {/* Quatro nomes não cabem numa fila na largura do livro (o "De viagem" da mesa de alquimia saía do painel). */}

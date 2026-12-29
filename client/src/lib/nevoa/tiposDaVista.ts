@@ -5,6 +5,7 @@
  */
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
+import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
 import type { OneWayExits } from '../pinTravel'
@@ -183,8 +184,8 @@ export interface PlayerMapView {
    */
   olhares?: OlharDaVisao[]
   /**
-   * DEBAIXO DA TERRA (`debaixoDaTerra`, `regras/ferrovia/naCena.ts`): a volta que os olhos dele no túnel do trem alcançam, com os olhares
-   * dela. À parte de `vision` porque ali não há chão de todos: nada disto vira explorado, mostra o que está em cima do morro nem entra em
+   * DEBAIXO DA TERRA (`debaixoDaTerra`, `regras/ferrovia/naCena.ts`): a volta que os olhos dele no túnel do trem alcançam, e a mesma
+   * em volta de cada colega que ele vê nesse trem, com os olhares dela. À parte de `vision` porque ali não há chão de todos: nada disto vira explorado, mostra o que está em cima do morro nem entra em
    * conta do que ele vê. Só a tela junta as duas (`visaoDaTela`). Ausente = nenhum olho dele no túnel.
    */
   noTunel?: { vision: RegionPoint[][]; olhares: OlharDaVisao[] }
@@ -305,6 +306,9 @@ export interface PlanMemory {
    * de antes (mesa retomada, `lib/savedTable.ts`) abre sem ela, e a torre volta à memória na próxima vez que ele a vê.
    */
   construcoes?: ReadonlyMap<string, MapData['props'][number]>
+  /** CIDADE (P30): as casas que ela viu, pelo lugar, e os fundos delas por bloco. Opcionais como as construções. */
+  casas?: ReadonlyMap<string, CasaVista>
+  quintal?: ReadonlyMap<string, BlocoDoQuintal>
 }
 
 /**

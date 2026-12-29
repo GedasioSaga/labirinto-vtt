@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import type { PincelNasCamadas } from '../components/FloorLayersList'
 import type { PropertiesPanel } from '../components/PropertiesPanel'
 import { selectionOfItem } from '../lib/selectionModel'
+import { ruasDosBairros } from '../regras/cidade/ruas'
 import type { MapStoreState } from '../stores/mapa/estado'
 import { useMapStore } from '../stores/mapStore'
 import type { FloorPiece, MapData } from '../types/map'
@@ -49,6 +50,7 @@ export function propsDoChaoNoPainel(ctx: ContextoDoChaoNoPainel): PropsDoChaoNoP
     },
     floorLayers: {
       floor: map.floor,
+      foraDaLista: map.cidade === undefined ? undefined : ruasDosBairros(map.cidade),
       floorFillColor: map.floorStyle.fillColor,
       selectedPieceId: selectedFloorPiece?.id ?? null,
       onSelect: (id) => acoes.setSelection(selectionOfItem({ kind: 'floor', id })),

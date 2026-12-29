@@ -14,6 +14,7 @@ import { tamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
 import { linhaDaFila } from '../../regras/ferrovia/fila'
 import { tremDoMapa } from '../../regras/ferrovia/naCena'
 import { folgaDoCarro } from '../../regras/ferrovia/naFrente'
+import { naoSeguraOTrem } from '../../regras/ferrovia/plataforma'
 import { ondeEstaLaDentro, salasDosCarros, type LugarPorDentro } from '../../regras/ferrovia/porDentro'
 import { lugarNoMapa } from '../../regras/ferrovia/quemVai'
 import { guardarOLugarDosTrens, ligarGenteDosTrens } from '../mapa/genteNoTrem'
@@ -83,14 +84,17 @@ function casaAoLadoDoTrem(map: MapData, trem: Trem, daqui: LugarPorDentro, taman
   if (parado === null || carro === undefined) return arrivalPoint(map)
   const { grid } = map
   const raio = (tamanho * grid) / 2
-  const serve = (casa: RegionPoint): boolean => parado.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0)
-  const doLado = (lado: 1 | -1): RegionPoint => {
+  type Regra = (casa: RegionPoint) => boolean
+  const foraDele: Regra = (casa) => parado.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0)
+  // A casa em que ela prenderia o próprio trem na partida só serve quando não há outra.
+  const semSegurar: Regra = (casa) => foraDele(casa) && naoSeguraOTrem(map, parado, { id, ...casa, size: tamanho }, 'mestre')
+  const doLado = (lado: 1 | -1, serve: Regra): RegionPoint => {
     const onde = lugarNoMapa(carro, { frente: (daqui.frente * carro.comprimento) / 2 / grid, lado: lado * (carro.largura / 2 / grid + AO_LADO) }, grid)
     return arrivalSpot(map, comPiso(buildPin('ao-lado-do-trem', onde, 'viagem'), parado.piso), tamanho, id, serve)
   }
-  const doLadoDela = doLado(daqui.lado)
   const outro: 1 | -1 = daqui.lado === 1 ? -1 : 1
-  const casa = serve(doLadoDela) ? doLadoDela : doLado(outro)
+  const procura = (serve: Regra): RegionPoint | undefined => [daqui.lado, outro].map((lado) => doLado(lado, serve)).find(serve)
+  const casa = procura(semSegurar) ?? procura(foraDele) ?? doLado(outro, foraDele)
   return { ...casa, ...(parado.piso === 0 ? {} : { piso: parado.piso }) }
 }
 

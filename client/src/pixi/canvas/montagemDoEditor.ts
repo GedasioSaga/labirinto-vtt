@@ -102,7 +102,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   }
   const {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
-    gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, floorGraphics, pisoDoChao, pisosNaVista,
+    gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, linhaDaBorda, floorGraphics, pisoDoChao, pisosNaVista,
     contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, desenhoDoAbismo,
     desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
@@ -112,7 +112,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, cidadeNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, trensNoMapa, arrastoDoTrem, ligarFichasAosTrens,
     claroDasJanelasContainer, areasPresasDoMapa, sombrasNoEditor, bordasNoEditor, barrasPorCima, prediosNoEditor,
@@ -198,6 +198,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     if (pixel === null) return null
     const camadasDeTrabalho = [
       gridAlignOverlayGraphics,
+      linhaDaBorda,
       pisoDeBaixo.camada,
       // Pelo nome da faixa, não pela altura no `world`: a lista de camadas pode descer Anotações.
       ...nosDeTrabalho(FAIXAS_EDITOR, baseDaFaixa),
@@ -325,6 +326,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     nomesDosLugares,
     gradeDaBatalha,
     mapBoundsGraphics,
+    linhaDaBorda,
     gridAlignOverlayGraphics,
   }
   const { computeViewport, redrawGrid, redrawGridMask, campoDaCena, redesenharAlcance, pararDeOuvirAMira, redesenharFios, redrawMapBounds, redrawGridAlignOverlay } = criarGradeDoMapa(contextoDaGradeDoMapa)
@@ -606,6 +608,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     aoMudarFabricanteDeMiniaturaRef,
     bordasNoEditor,
     trilhosNoMapa,
+    cidadeNoMapa,
     sombrasNoEditor,
   }
   criarImagemDaCena(contextoDaImagemDaCena)
@@ -671,6 +674,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     straightenGhostGraphics,
     bordasNoEditor,
     trilhosNoMapa,
+    cidadeNoMapa,
   }
   const { unsubscribeGrid, containerResizeObserver, stopWatchingResolution, unsubscribeShapes, unsubscribeBarranco, unsubscribeAbismo, unsubscribeEscolhaDoAbismo, unsubscribeTravelLinks, unsubscribeSeloAberto, unsubscribeCassino, unsubscribePaginaDoSelo, unsubscribeBibliotecaDosDocumentos, unsubscribeMiniaturasComoJogador, unsubscribeDocumentoAberto, unsubscribePapelEscolhido, unsubscribeTelhados, unsubscribeParedesTortas, unsubscribeParedesTortasDoMapa, unsubscribeTerritorio, unsubscribePontoAberto, unsubscribeTokens, unsubscribeAwayTokens, unsubscribeCampo, unsubscribeContinente, unsubscribeDonos, unsubscribeOlharDoGuarda, unsubscribeVidaDasFichas, unsubscribeSistemas, unsubscribeCondicoesCriadas, unsubscribeProps, unsubscribeBackground, unsubscribeGridOffset, zoomDaRoda, glideDaCamera, soltarCameraDaBatalha, unsubscribeCameraScaleForWalls, unsubscribeHiddenLayersForTokensAndProps, unsubscribeVistaDosMoveis, unsubscribeEstiloDoMapa, unsubscribeCamadas, unsubscribePisoAtivo, unsubscribeAlturaDoPiso, unsubscribeFichasDaPlanta, straightenGhost, unsubscribeStraightenGhost, unsubscribeSombras } = ligarAsReacoesDoMapa(contextoDasReacoesDoMapa)
   // O que o gesto (`gestoDoEditor.ts`) e a limpeza (`limpezaDoEditor.ts`) usam daqui.
@@ -679,7 +683,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     caminhos, carimboAlcaGesture, carimbos, cercaCurvaGesture, comecarMuroDeFogo, computeViewport, contaGotasArmado,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, dimensionLabelRenderer,
     doPisoEmEdicao, doorEndGesture, draftGraphics, escolhaNoCanvas, estrelasDosItens, fantasmaRenderer, fitToContent,
-    fogos, gestoDaAgua, gestoDosTrilhos, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo, glideDaCamera, guideLabels,
+    fogos, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo, glideDaCamera, guideLabels,
     guidesGraphics, hoverGraphics, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, marqueeHint,
     measurementIndicatorRenderer, montagemDaCena, neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens,
     objetoPrendeOCliqueDePor, onCanvasPointerLeave, onWindowBlur, papelEscolhidoNoPiso, papelGesture,

@@ -3,7 +3,7 @@ import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { linhaCurtaDoPapel } from './fraseDoPapel'
 import type { DoQueNoEditor } from './gravarNoCartao'
 import { modelosDoEditor, type ModeloNoEditor } from './modelosDoEditor'
-import { MedalhaoDaPeca } from './PecasDaHabilidade'
+import { Medalhao, MedalhaoDaPeca } from './PecasDaHabilidade'
 
 interface ComecarDeUmModeloProps {
   ficha: FichaDaPrevia
@@ -22,7 +22,7 @@ interface ComecarDeUmModeloProps {
  */
 /** O que o modelo preenche, na frase do topo: a arma e o item não têm a ação, o custo e o dano do cartão de texto. */
 const O_QUE_PREENCHE: Readonly<Record<DoQueNoEditor, string>> = {
-  tecnica: 'Os modelos novos trazem as peças do exemplo, com os números dele. Os de hoje preenchem a ação, o alcance, o dano, o acerto, os efeitos e o custo (o custo, a ação e o dano escritos no cartão entram quando dá). O nome, a descrição e os requisitos ficam. Dá para desfazer.',
+  tecnica: 'Os modelos novos trazem as peças do exemplo, com os números dele. Os de hoje preenchem a ação, o alcance, o dano, o acerto, os efeitos e o custo (o custo, a ação e o dano escritos no cartão entram quando dá). O nome, a descrição e os requisitos ficam; o que só abre numa hora traz também o requisito dele. Dá para desfazer.',
   arma: 'O modelo preenche o que a arma faz no Atacar: o alcance, o dano, o acerto, os efeitos e os usos. O dano soma o que a arma já soma. Os requisitos ficam. Dá para desfazer.',
   item: 'O modelo preenche o que o item faz ao ser usado: o alcance, os efeitos e onde vale. Os requisitos ficam. Dá para desfazer.',
 }
@@ -84,8 +84,9 @@ export function ComecarDeUmModelo({ ficha, doQue, onEscolher, onFechar }: Comeca
                 </p>
                 <div className="lb-ed__modelos">
                   {doGrupo.map((modelo) => (
-                    <button key={modelo.id} type="button" className="lb-ed__modelo" data-novo={modelo.familia === undefined ? undefined : ''} onClick={() => onEscolher(modelo)}>
+                    <button key={modelo.id} type="button" className="lb-ed__modelo" data-novo={modelo.familia === undefined && modelo.desenho === undefined ? undefined : ''} onClick={() => onEscolher(modelo)}>
                       {modelo.familia !== undefined && <MedalhaoDaPeca familia={modelo.familia} />}
+                      {modelo.desenho !== undefined && <Medalhao icone={modelo.desenho.icone} cor={modelo.desenho.cor} />}
                       <b>{modelo.nome}</b>
                       <span>{modelo.dica}</span>
                       <span className="lb-ed__modelo-linha">{linhas.get(modelo.id)}</span>

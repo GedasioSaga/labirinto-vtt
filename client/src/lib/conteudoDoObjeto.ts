@@ -4,7 +4,9 @@ import { colheitaReposta } from '../regras/colheita/registro'
 import { destravada, fechaduraLida } from './fechaduras/fechadura'
 import type { Fechadura } from './fechaduras/tipos'
 import { ITEM_QUANTIDADE_MAX, readPinItem, type ItemParaDar } from './items'
-import { pegadaDePartidaEmCasas } from './mobilia'
+import { readDoorKey } from './doorKey'
+import { movelComOutraVersao, pegadaDePartidaEmCasas } from './mobilia'
+import { normalizarVersaoDoMovel, versaoEmVigor } from './mobilia/versoes'
 
 /**
  * CONTEÚDO DE BAÚ, COFRE, CAIXA E BARRIL (Fase C do pedido de 15/11/2026). O mestre
@@ -25,15 +27,34 @@ import { pegadaDePartidaEmCasas } from './mobilia'
  * - O COFRE e a SENHA (23/12/2026): o cofre abre como o baú, sem jogo de destreza. Com `fechadura` (o cofre e o
  *   baú), a senha ou a combinação do disco fica no lugar do jogo: quem confere é o mestre (`net/senhaDoObjetoNoHost.ts`),
  *   e o jogador só sabe que está trancado.
+ * - OS MÓVEIS DE ESCRITÓRIO (29/12/2026): o gaveteiro, o armário de evidências e a mesa guardam do mesmo jeito, só depois
+ *   que o mestre liga "Guarda itens" (`MOVEIS_QUE_GUARDAM`). Abrem com um toque, como o cofre.
+ * - ABRE COM (29/12/2026): o que se abre aceita também uma chave, o item pelo nome, como na porta (`lib/doorKey.ts`).
  * - Os itens são a cópia do item do Acervo do momento em que o mestre os pôs
  *   (`itemParaDar`, com o `itemId`): o mapa não depende do Acervo deste
  *   computador para entregar, e a mochila recebe pela porta da Fase 1.
  */
 
+/** Os móveis de escritório que guardam quando o mestre liga "Guarda itens". Desligado, são só móvel. */
+export type MovelQueGuarda = 'gaveteiroDeArquivo' | 'armarioDeEvidencias' | 'mesaDeEscritorio'
+interface JeitoDoMovelQueGuarda {
+  /** A tela de abrir (`minigames/movel/`). */
+  readonly jogo: 'gaveta' | 'armario'
+  /** As versões fechadas que, aberto o móvel, trocam pela aberta. A fileira e o arrombado ficam como estão. */
+  readonly fechadas: readonly string[]
+  readonly aberta?: string
+}
+/** Móvel novo que guarda: uma linha aqui, e o tsc cobra os textos dele. */
+export const MOVEIS_QUE_GUARDAM: Readonly<Record<MovelQueGuarda, JeitoDoMovelQueGuarda>> = {
+  gaveteiroDeArquivo: { jogo: 'gaveta', fechadas: ['fechado'], aberta: 'aberto' },
+  armarioDeEvidencias: { jogo: 'armario', fechadas: ['trancado', 'lacrado'], aberta: 'aberto' },
+  mesaDeEscritorio: { jogo: 'gaveta', fechadas: [] },
+}
+
 /** Os móveis que guardam conteúdo; o minigame vem do tipo. */
-export type MobiliaComConteudo = 'bau' | 'cofre' | 'caixa' | 'barril'
-/** Os que só se abrem, e por isso aceitam senha: a caixa e o barril se quebram, e senha nenhuma segura uma marretada. */
-export type MobiliaQueAbre = 'bau' | 'cofre'
+export type MobiliaComConteudo = MobiliaQueAbre | 'caixa' | 'barril'
+/** Os que só se abrem, e por isso aceitam senha e chave: a caixa e o barril se quebram, e tranca nenhuma segura uma marretada. */
+export type MobiliaQueAbre = 'bau' | 'cofre' | MovelQueGuarda
 /** O que se quebra no minigame (o baú e o cofre só se abrem). */
 type MobiliaQueQuebra = Exclude<MobiliaComConteudo, MobiliaQueAbre>
 /** Em que móvel do catálogo cada um vira quando quebra. */
@@ -55,10 +76,16 @@ export const DANO_DA_ARMADILHA_MAX = 999
 export const TURNOS_DA_ARMADILHA_MAX = 20
 export const POR_VEZ_DA_ARMADILHA_MAX = 99
 
-export const NOME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'Baú', cofre: 'Cofre', caixa: 'Caixa', barril: 'Barril' }
+export const NOME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = {
+  bau: 'Baú', cofre: 'Cofre', caixa: 'Caixa', barril: 'Barril', gaveteiroDeArquivo: 'Gaveteiro', armarioDeEvidencias: 'Armário', mesaDeEscritorio: 'Mesa de escritório',
+}
+/** "a caixa", "na mesa": os outros são masculinos. */
+export const ehNomeFeminino = (tipo: MobiliaComConteudo): boolean => tipo === 'caixa' || tipo === 'mesaDeEscritorio'
 export const NOME_DA_ARMADILHA: Readonly<Record<TipoDeArmadilha, string>> = { cobra: 'Cobra', aranha: 'Aranha' }
 /** O nome do minigame de cada objeto, como a ficha diz ("Minigame: Abrir o baú."). */
-export const MINIGAME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'Abrir o baú', cofre: 'Abrir o cofre', caixa: 'Arrombar a caixa', barril: 'Quebrar o barril' }
+export const MINIGAME_DO_OBJETO: Readonly<Record<MobiliaComConteudo, string>> = {
+  bau: 'Abrir o baú', cofre: 'Abrir o cofre', caixa: 'Arrombar a caixa', barril: 'Quebrar o barril', gaveteiroDeArquivo: 'Abrir a gaveta', armarioDeEvidencias: 'Abrir o armário', mesaDeEscritorio: 'Abrir a gaveta',
+}
 
 /**
  * Os padrões aprovados pelo mestre (15/11/2026): a cobra tira 8 PV na hora e
@@ -90,7 +117,18 @@ export function ehMobiliaComConteudo(tipo: unknown): tipo is MobiliaComConteudo 
 }
 
 export function ehMobiliaQueAbre(tipo: unknown): tipo is MobiliaQueAbre {
-  return tipo === 'bau' || tipo === 'cofre'
+  return tipo === 'bau' || tipo === 'cofre' || ehMovelQueGuarda(tipo)
+}
+
+export function ehMovelQueGuarda(tipo: unknown): tipo is MovelQueGuarda {
+  return typeof tipo === 'string' && Object.hasOwn(MOVEIS_QUE_GUARDAM, tipo)
+}
+
+/** "Guarda itens" ligado ou desligado. Desligar não perde a lista; o móvel que nunca guardou liga vazio e já com o jogador podendo abrir. */
+export function comGuardaItens(conteudo: ConteudoDoObjeto | undefined, liga: boolean): ConteudoDoObjeto | undefined {
+  if (conteudo === undefined) return liga ? { ...conteudoVazio(), minigame: true } : undefined
+  const { naoGuarda: _desligado, ...guarda } = conteudo
+  return liga ? guarda : { ...guarda, naoGuarda: true }
 }
 
 /** Os destroços em que a caixa ou o barril podem ter virado (os de hoje e os de antes). */
@@ -99,10 +137,11 @@ export function ehMobiliaDeDestrocos(tipo: Prop['mobilia']): boolean {
 }
 
 /**
- * O tipo do objeto que guarda conteúdo: o baú, o cofre, a caixa e o barril, e os
+ * O tipo do objeto que guarda conteúdo: o baú, o cofre, a caixa e o barril, o móvel de escritório com "Guarda itens" ligado e os
  * destroços que ERAM caixa ou barril (o tipo de antes). `null` = não guarda.
  */
 export function mobiliaDoConteudo(prop: Pick<Prop, 'mobilia' | 'conteudo'>): MobiliaComConteudo | null {
+  if (ehMovelQueGuarda(prop.mobilia)) return prop.conteudo === undefined || prop.conteudo.naoGuarda === true ? null : prop.mobilia
   if (ehMobiliaComConteudo(prop.mobilia)) return prop.mobilia
   const quebradoDe = prop.conteudo?.aberto?.quebradoDe
   return ehMobiliaDeDestrocos(prop.mobilia) && quebradoDe !== undefined ? quebradoDe : null
@@ -134,13 +173,25 @@ export function minigameLigado(conteudo: ConteudoDoObjeto | undefined): boolean 
 
 /** A senha (ou o disco) que o objeto fechado pede agora; `null` = abre sem senha, já está aberto ou não aceita. */
 export function fechaduraDoObjeto(prop: Pick<Prop, 'mobilia' | 'conteudo'>): Fechadura | null {
-  if (!ehMobiliaQueAbre(prop.mobilia) || prop.conteudo?.aberto !== undefined) return null
+  if (!ehMobiliaQueAbre(mobiliaDoConteudo(prop)) || prop.conteudo?.aberto !== undefined) return null
   return prop.conteudo?.fechadura ?? null
 }
 
-/** Não há jogo de abrir: o cofre abre com um toque, e o que tem senha abre com ela. O interruptor da ficha só diz se o jogador pode. */
+/** O nome do item que abre o objeto fechado; `undefined` = sem chave, já aberto ou não aceita. */
+export function chaveDoObjeto(prop: Pick<Prop, 'mobilia' | 'conteudo'>): string | undefined {
+  return ehMobiliaQueAbre(mobiliaDoConteudo(prop)) && prop.conteudo?.aberto === undefined ? prop.conteudo?.abreCom : undefined
+}
+
+/** O conteúdo com outra chave; vazio tira o campo. */
+export function comChaveNoConteudo(conteudo: ConteudoDoObjeto, nome: string): ConteudoDoObjeto {
+  const { abreCom: _antes, ...sem } = conteudo
+  const abreCom = readDoorKey(nome)
+  return abreCom === undefined ? sem : { ...sem, abreCom }
+}
+
+/** Não há jogo de abrir: o cofre e o móvel de escritório abrem com um toque, e o que tem senha abre com ela. O interruptor da ficha só diz se o jogador pode. */
 export function abreSemJogo(tipo: MobiliaComConteudo, conteudo: ConteudoDoObjeto): boolean {
-  return tipo === 'cofre' || conteudo.fechadura !== undefined
+  return tipo === 'cofre' || ehMovelQueGuarda(tipo) || conteudo.fechadura !== undefined
 }
 
 /** Só estas duas fechaduras vão num objeto: a senha digitada e o disco. As outras são jogos da porta. */
@@ -169,7 +220,8 @@ export function resumoDoConteudo(conteudo: ConteudoDoObjeto): string {
   if (documentos > 0) partes.push(documentos === 1 ? '1 documento' : `${documentos} documentos`)
   if (conteudo.armadilha !== null) partes.push(NOME_DA_ARMADILHA[conteudo.armadilha.tipo])
   const senha = conteudo.fechadura === undefined ? '' : ', com senha'
-  const resumo = `${partes.length === 0 ? 'Vazio' : partes.join(', ')}${senha}`
+  const chave = conteudo.abreCom === undefined ? '' : ', com chave'
+  const resumo = `${partes.length === 0 ? 'Vazio' : partes.join(', ')}${senha}${chave}`
   return conteudo.aberto === undefined ? resumo : `Aberto · ${resumo}`
 }
 
@@ -234,12 +286,16 @@ function lerAbertura(valor: unknown): AberturaDoObjeto | undefined {
   const por = typeof valor.por === 'string' ? valor.por.trim().slice(0, 64) : ''
   const em = typeof valor.em === 'number' && Number.isFinite(valor.em) ? valor.em : 0
   const abertura: AberturaDoObjeto = { por, em }
-  if (valor.quebradoDe !== 'caixa' && valor.quebradoDe !== 'barril') return abertura
-  abertura.quebradoDe = valor.quebradoDe
+  if (valor.quebradoDe === 'caixa' || valor.quebradoDe === 'barril') abertura.quebradoDe = valor.quebradoDe
+  if (typeof valor.versaoDeAntes === 'string' && valor.versaoDeAntes !== '') abertura.versaoDeAntes = valor.versaoDeAntes.slice(0, VERSAO_MAX)
+  if (abertura.quebradoDe === undefined && abertura.versaoDeAntes === undefined) return abertura
   const pegada = valor.pegadaDeAntes
   if (isRecord(pegada) && ehTamanho(pegada.width) && ehTamanho(pegada.height)) abertura.pegadaDeAntes = { width: pegada.width, height: pegada.height }
   return abertura
 }
+
+/** Teto do nome de uma versão do disco: só barra lixo. */
+const VERSAO_MAX = 40
 
 /** Os ids dos documentos do conteúdo como vêm do disco: o torto cai sozinho, o repetido sai. */
 function lerDocumentosDoConteudo(valor: unknown): string[] {
@@ -259,13 +315,13 @@ function ehTamanho(valor: unknown): valor is number {
 export function lerConteudoDoArquivo(valor: unknown, mobilia: Prop['mobilia']): ConteudoDoObjeto | undefined {
   if (!isRecord(valor)) return undefined
   const aberto = lerAbertura(valor.aberto)
-  const tipo = mobiliaDoConteudo({ mobilia, conteudo: aberto === undefined ? undefined : { ...conteudoVazio(), aberto } })
+  // O móvel de escritório desligado guarda a lista do mesmo jeito: quem diz se vale é o `naoGuarda`.
+  const tipo = ehMobiliaComConteudo(mobilia) ? mobilia : mobiliaDoConteudo({ mobilia, conteudo: aberto === undefined ? undefined : { ...conteudoVazio(), aberto } })
   if (tipo === null) return undefined
-  // A caixa que ainda é caixa não está quebrada: o "quebradoDe" (e o tamanho de antes) só vale nos destroços.
-  if (aberto !== undefined && ehMobiliaComConteudo(mobilia)) {
-    delete aberto.quebradoDe
-    delete aberto.pegadaDeAntes
-  }
+  // A caixa que ainda é caixa não está quebrada: o "quebradoDe" (e o tamanho de antes) só vale nos destroços. A versão de antes, só no móvel de escritório.
+  if (aberto !== undefined && ehMobiliaComConteudo(mobilia)) delete aberto.quebradoDe
+  if (aberto !== undefined && !ehMovelQueGuarda(mobilia)) delete aberto.versaoDeAntes
+  if (aberto !== undefined && aberto.quebradoDe === undefined && aberto.versaoDeAntes === undefined) delete aberto.pegadaDeAntes
   const itens = Array.isArray(valor.itens) ? valor.itens.flatMap((item) => lerItemNoConteudo(item) ?? []).slice(0, ITENS_NO_CONTEUDO_MAX) : []
   const conteudo: ConteudoDoObjeto = {
     itens,
@@ -281,6 +337,10 @@ export function lerConteudoDoArquivo(valor: unknown, mobilia: Prop['mobilia']): 
   // A SENHA (23/12/2026): só a senha e o disco, só no que se abre; a torta sai sozinha e o objeto abre sem senha.
   const fechadura = ehMobiliaQueAbre(tipo) ? fechaduraLida(valor.fechadura) : undefined
   if (ehFechaduraDeObjeto(fechadura)) conteudo.fechadura = fechadura
+  // ABRE COM e GUARDA ITENS (29/12/2026): novos e opcionais.
+  const abreCom = ehMobiliaQueAbre(tipo) ? readDoorKey(valor.abreCom) : undefined
+  if (abreCom !== undefined) conteudo.abreCom = abreCom
+  if (valor.naoGuarda === true && ehMovelQueGuarda(mobilia)) conteudo.naoGuarda = true
   return conteudo
 }
 
@@ -316,7 +376,7 @@ export function abrivelParaJogador(prop: Pick<Prop, 'mobilia' | 'conteudo'>): 'f
 
 /** O tipo do objeto ainda fechado, ligado ou não. `null` = aberto, quebrado ou não guarda. */
 function tipoDoObjetoFechado(prop: Pick<Prop, 'mobilia' | 'conteudo'>): MobiliaComConteudo | null {
-  return ehMobiliaComConteudo(prop.mobilia) && prop.conteudo?.aberto === undefined ? prop.mobilia : null
+  return prop.conteudo?.aberto === undefined ? mobiliaDoConteudo(prop) : null
 }
 
 /**
@@ -342,19 +402,39 @@ function pegadaDosDestrocos(prop: Pick<Prop, 'width' | 'height'>, tipo: MobiliaQ
 /**
  * O objeto depois de aberto: marca quem e quando; a caixa e o barril viram destroços (`DESTROCOS_DO_OBJETO`),
  * no mesmo centro, com o mesmo giro e as mesmas cores (os materiais: os lugares são os mesmos). O tamanho de
- * antes fica guardado para o "Fechar e repor".
+ * antes fica guardado para o "Fechar e repor". O gaveteiro e o armário fechados ficam na versão aberta, na pegada dela (`grade`, em
+ * px; ausente = a versão não troca).
  */
-export function objetoAberto(prop: Prop, por: string, em: number): Prop {
+export function objetoAberto(prop: Prop, por: string, em: number, grade?: number): Prop {
   // Sem o interruptor aqui: o host já conferiu a vitória (`jogoDoObjetoFechado`); a abertura só registra.
   const tipo = tipoDoObjetoFechado(prop)
   if (tipo === null) return prop
   const aberto: AberturaDoObjeto = { por, em }
   const conteudo: ConteudoDoObjeto = { ...(prop.conteudo ?? conteudoVazio()), aberto }
+  if (ehMovelQueGuarda(tipo) && grade !== undefined) return movelAberto({ ...prop, conteudo }, tipo, aberto, grade)
   if (ehMobiliaQueAbre(tipo)) return { ...prop, conteudo }
   const destrocos = DESTROCOS_DO_OBJETO[tipo]
   aberto.quebradoDe = tipo
   aberto.pegadaDeAntes = { width: prop.width, height: prop.height }
   return { ...prop, mobilia: destrocos, ...pegadaDosDestrocos(prop, tipo, destrocos), conteudo }
+}
+
+/** O móvel de escritório desenhado aberto. `aberto` é o registro que já está no conteúdo dele: leva a versão e a pegada de antes. */
+function movelAberto(prop: Prop, tipo: MovelQueGuarda, aberto: AberturaDoObjeto, grade: number): Prop {
+  const { fechadas, aberta } = MOVEIS_QUE_GUARDAM[tipo]
+  const versao = versaoEmVigor(tipo, prop.mobiliaVersao)
+  if (aberta === undefined || versao === undefined || !fechadas.includes(versao)) return prop
+  aberto.versaoDeAntes = versao
+  aberto.pegadaDeAntes = { width: prop.width, height: prop.height }
+  return movelComOutraVersao(prop, aberta, grade)
+}
+
+/** O móvel de escritório na versão e na pegada de antes de aberto. */
+function comVersaoDeAntes(prop: Prop, { versaoDeAntes, pegadaDeAntes }: AberturaDoObjeto): Prop {
+  if (versaoDeAntes === undefined) return prop
+  const { mobiliaVersao: _aberta, ...semVersao } = prop
+  const versao = normalizarVersaoDoMovel(prop.mobilia, versaoDeAntes)
+  return { ...semVersao, ...pegadaDeAntes, ...(versao === undefined ? {} : { mobiliaVersao: versao }) }
 }
 
 /**
@@ -367,7 +447,7 @@ export function objetoReposto(prop: Prop): Prop {
   if (conteudo?.aberto === undefined) return prop
   const { aberto, ...reposto } = conteudo
   const fechado = reposto.fechadura === undefined ? reposto : { ...reposto, fechadura: destravada(reposto.fechadura) }
-  if (aberto.quebradoDe === undefined) return { ...prop, conteudo: fechado }
+  if (aberto.quebradoDe === undefined) return { ...comVersaoDeAntes(prop, aberto), conteudo: fechado }
   const pegada = aberto.pegadaDeAntes === undefined ? {} : { width: aberto.pegadaDeAntes.width, height: aberto.pegadaDeAntes.height }
   return { ...prop, mobilia: aberto.quebradoDe, ...pegada, conteudo: fechado }
 }
@@ -377,11 +457,12 @@ export function objetoReposto(prop: Prop): Prop {
  * erros e sem a trava do original. A caixa e o barril quebrados copiam como estão: o destroço é a aparência dele.
  * A horta copiada leva a lista do que se colhe e as regras, e ninguém colheu nela ainda.
  */
-export function objetoDeCopia<T extends Prop>(original: T): T {
+export function objetoDeCopia(original: Prop): Prop {
   const prop = original.colheita?.feitas === undefined ? original : { ...original, colheita: colheitaReposta(original.colheita) }
   if (!ehMobiliaQueAbre(prop.mobilia) || prop.conteudo === undefined) return prop
-  const { aberto: _aberto, ...conteudo } = prop.conteudo
-  return { ...prop, conteudo: conteudo.fechadura === undefined ? conteudo : { ...conteudo, fechadura: destravada(conteudo.fechadura) } }
+  const { aberto, ...conteudo } = prop.conteudo
+  const fechado = aberto === undefined ? prop : comVersaoDeAntes(prop, aberto)
+  return { ...fechado, conteudo: conteudo.fechadura === undefined ? conteudo : { ...conteudo, fechadura: destravada(conteudo.fechadura) } }
 }
 
 /** O item do conteúdo pronto para a mochila (`darNaFicha`). */

@@ -35,6 +35,7 @@ function abrirFichaDoObjeto(prop: Prop): void {
 function etiquetaDeQuemAbre(tipo: MobiliaComConteudo, conteudo: ConteudoDoObjeto, trancado: boolean): string {
   if (trancado) return 'Puzzle'
   if (conteudo.fechadura !== undefined) return 'Senha'
+  if (conteudo.abreCom !== undefined) return 'Chave'
   return abreSemJogo(tipo, conteudo) ? 'Com um toque' : 'Minigame'
 }
 
@@ -57,7 +58,7 @@ export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
   return (
     <>
       <h3 className="mg-secao">
-        Baús, cofres, caixas e barris <small>{objetos.length}</small>
+        Baús, cofres, gavetas, caixas e barris <small>{objetos.length}</small>
       </h3>
       {aoVivo.length > 0 && (
         <ul className="mg-vivo" aria-label="Abertos agora">
@@ -89,7 +90,7 @@ export function ObjetosQueAbrem({ props }: { props: readonly Prop[] }) {
         </ul>
       )}
       {objetos.length === 0 ? (
-        <p className="mg-vazio">Nenhum baú, cofre, caixa ou barril nesta cena. Ponha um pelo catálogo de objetos e escolha o que ele guarda na ficha dele.</p>
+        <p className="mg-vazio">Nenhum baú, cofre, gaveta, caixa ou barril nesta cena. Ponha um pelo catálogo de objetos e escolha o que ele guarda na ficha dele.</p>
       ) : (
         <ul className="mg-lista">
           {objetos.map((prop) => {

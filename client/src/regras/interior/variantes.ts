@@ -96,14 +96,16 @@ export function variantesQueServem(g: GradeDaSala, modelo: ModeloDeInterior, epo
 }
 
 /**
- * A variante da vez: a forçada (`id`: a versão que o mestre escolheu), senão a da semente entre as que servem e estão no
- * sorteio (semente 1 = a primeira, a base quando ela serve; `VarianteDoInterior.foraDoSorteio`). Não gasta o sorteio do
- * arranjo.
+ * A variante da vez: a forçada (`id`: a versão que o mestre escolheu), senão a que o nome da sala diz (`doNome`), senão a da
+ * semente entre as que servem e estão no sorteio (semente 1 = a primeira, a base quando ela serve;
+ * `VarianteDoInterior.foraDoSorteio`). Não gasta o sorteio do arranjo.
  */
-export function varianteDaVez(g: GradeDaSala, modelo: ModeloDeInterior, epoca: Epoca, padrao: PadraoDaZona, semente: number, id?: string): VarianteDoInterior {
+export function varianteDaVez(g: GradeDaSala, modelo: ModeloDeInterior, epoca: Epoca, padrao: PadraoDaZona, semente: number, id?: string, doNome?: string): VarianteDoInterior {
   if (id !== undefined) return varianteDoModelo(modelo, id)
   // A de fora do sorteio sai ANTES da conta de tamanho: a oficina de casa (F8) era a única que cabia na sala moderna
   // pequena e tomava o lugar da oficina mecânica que o Mobiliar sempre deu ali (24/12/2026).
   const lista = variantesQueServem(g, { ...modelo, variantes: modelo.variantes?.filter((v) => v.foraDoSorteio !== true) }, epoca, padrao)
+  // Sala pequena demais para a que o nome diz: a primeira, nunca outra do sorteio (o segundo consultório sairia uma recepção).
+  if (doNome !== undefined) return lista.find((v) => v.id === doNome) ?? lista[0]
   return lista[Math.max(0, Math.floor(semente) - 1) % lista.length]
 }

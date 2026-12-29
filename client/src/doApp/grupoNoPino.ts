@@ -29,7 +29,7 @@ export function acoesDoGrupoNoPino({ hostBridgeRef }: ContextoDoGrupoNoPino) {
     const world = hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map)
     const wanted = new Set(playerIds)
     const members = partyMembers(bridge.players(), world).filter((member) => wanted.has(member.playerId))
-    const plan = planGather(members, world, pin, (token, viaja) => bridge.chaoDaDona(token.id, world.open.map, ondeSeReune(pin, token, viaja), true))
+    const plan = planGather(members, world, pin, (token, viaja) => bridge.chaoDaDona(token.id, world.open.map, ondeSeReune(pin, token, viaja)))
     const failed = applyGatherPlan(plan, {
       sceneId: world.open.sceneId,
       bringFromOtherScene: (playerId, sceneId, at) => bridge.sendPlayer(playerId, sceneId, null, at),

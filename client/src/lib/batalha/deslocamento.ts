@@ -111,12 +111,18 @@ export function textoDoMover(mover: Pick<MoverDoGolpe, 'quem' | 'rumo' | 'casas'
   return `${mover.rumo === 'perto' ? 'puxa' : 'empurra'} ${casasEmTexto(mover.casas)}${centro}`
 }
 
+/**
+ * Quem não andou nada, seja por parede, borda ou outra ficha (29/12/2026): uma frase só, para o mestre e para as jogadoras. Uma por motivo
+ * contaria a elas o que a tela não mostra.
+ */
+const NAO_SAIU_DO_LUGAR = 'não saiu do lugar'
+
 /** O que o deslocamento fez, para a linha do golpe: "puxado 2 casas, fica colado", "empurrado 1 casa (parede)", "Vagn anda 3 casas até o Goblin". */
 export function textoDoDeslocamento(mover: Pick<MoverDoGolpe, 'quem' | 'rumo'>, casas: number, parou: ParadaDoDeslocamento, quemUsa: string, alvo: string): string {
-  if (mover.quem === 'quemUsa' && mover.rumo === 'longe') return casas === 0 ? `${quemUsa} não tinha para onde recuar` : `${quemUsa} recua ${casasEmTexto(casas)} de ${alvo}`
-  if (mover.quem === 'quemUsa') return casas === 0 ? `${quemUsa} não tinha para onde andar` : `${quemUsa} anda ${casasEmTexto(casas)} até ${alvo}`
+  if (mover.quem === 'quemUsa' && casas === 0) return `${quemUsa} ${NAO_SAIU_DO_LUGAR}`
+  if (mover.quem === 'quemUsa') return mover.rumo === 'longe' ? `${quemUsa} recua ${casasEmTexto(casas)} de ${alvo}` : `${quemUsa} anda ${casasEmTexto(casas)} até ${alvo}`
+  if (casas === 0) return parou === 'colado' ? 'já estava colado' : NAO_SAIU_DO_LUGAR
   const feito = mover.rumo === 'perto' ? 'puxado' : 'empurrado'
-  if (casas === 0) return parou === 'colado' ? 'já estava colado' : `não tinha para onde ser ${feito}`
   const onde = parou === 'colado' ? ', fica colado' : parou === 'parede' ? ' (parede)' : parou === 'borda' ? ' (borda do mapa)' : ''
   return `${feito} ${casasEmTexto(casas)}${onde}`
 }
@@ -149,18 +155,15 @@ export function naOrdemDoMover<T extends { tokenId: string }>(alvos: readonly T[
 /** "bateu na parede: 10": a colisão de quem parou nela. */
 export const textoDaBatidaNaParede = (colisao: number): string => `bateu na parede: ${colisao}`
 
-/** Quem não anda por causa de uma parede escondida: o que o registro das jogadoras diz no lugar do motivo. */
-export const NAO_SAIU_DO_LUGAR = 'não saiu do lugar'
-
 /** O dono dos trechos que só o mestre lê (`TrechoDaFicha.de`): não é ficha de ninguém, então nenhuma jogadora os lê. */
 const SO_O_MESTRE = 'mestre'
 
 /**
  * A PAREDE ESCONDIDA NO REGISTRO (28/12/2026): a ficha para na parede da sala secreta, mas o que as jogadoras leem não diz que há uma
- * ali. `frase` é o que o deslocamento disse; `casas`, quanto andou; `colisao`, o dano da batida (0 = sem).
+ * ali. `frase` é o que o deslocamento disse; `colisao`, o dano da batida (0 = sem).
  */
-export function trechosDaParedeEscondida(frase: string, casas: number, colisao = 0): TrechoDaFicha[] {
-  const publico = casas === 0 ? frase.replace(/não tinha (para onde|como) .*$/, NAO_SAIU_DO_LUGAR) : frase.replace(' (parede)', '')
+export function trechosDaParedeEscondida(frase: string, colisao: number): TrechoDaFicha[] {
+  const publico = frase.replace(' (parede)', '')
   return [
     ...(publico === frase ? [] : [{ trecho: frase, publico, de: SO_O_MESTRE }]),
     ...(colisao > 0 ? [{ trecho: textoDaBatidaNaParede(colisao), publico: '', de: SO_O_MESTRE }] : []),

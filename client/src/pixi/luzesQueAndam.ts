@@ -22,8 +22,10 @@ import { giroDaImagem } from './moveis/chaveDoMovel'
  * de rua e o do letreiro luminoso (`lib/mobilia/letreiros.ts`) sobem igual, em uma ou duas linhas. O letreiro e o freezer enchem a
  * pegada esticada, e a luz e a letra vão de ponta a ponta com eles.
  *
- * O VENTILADOR E O MONITOR CARDÍACO (28/12/2026): as pás são três clarões firmes presos pela ponta no miolo, que dão a volta juntos;
- * desligadas, ficam à vista e paradas. No monitor, um claro corre a linha do batimento da esquerda para a direita e deixa rastro.
+ * O QUE GIRA (28/12/2026; o ventilador, a centrífuga, a betoneira): as pás são clarões firmes presos pela ponta no miolo, que dão a volta
+ * juntos; desligadas, param onde estão e ficam à vista. Mudar a velocidade vale dali em diante: o ângulo não pula.
+ *
+ * O MONITOR CARDÍACO: a linha do batimento é só daqui, sempre à vista inteira, e um claro a percorre da esquerda para a direita.
  *
  * SEM PISCAR: o claro passeia de lâmpada em lâmpada em onda, e cada uma sobe e desce devagar, uma vez a cada
  * `CICLO_MS`, bem abaixo de três vezes por segundo; o giroflex dá menos de dois claros por segundo, contando as duas cores. Com
@@ -53,6 +55,8 @@ export const VOLTA_DA_BOLA_MS = 2600
 /** Uma passada do claro pela linha do monitor cardíaco, e o pedaço dela que o rastro cobre. */
 export const PASSADA_DO_PULSO_MS = 2000
 const RASTRO_DO_PULSO = 0.55
+/** O mais fraco que a linha fica: ela inteira se lê, e a passada é o pedaço mais forte. */
+const ALFA_MINIMO_DO_PULSO = 0.3
 /** Uma volta do ventilador na velocidade cheia. Mais depressa que isto, de quadro em quadro as três pás parecem andar para trás. */
 export const VOLTA_DO_VENTILADOR_MS = 900
 /** O vão entre o meio do ventilador e a raiz da pá, em comprimentos dela: o miolo. */
@@ -96,6 +100,9 @@ interface LuzNoPalco {
   /** A bolinha desligada fica parada na pista, e as pás, na grade: sem elas, a roleta e o ventilador ficariam sem uma peça. */
   presa: boolean
   forca: number
+  /** Do que gira: quantas voltas já deu, e até que instante a conta foi feita (`null` = parado). */
+  girado: number
+  giradoAte: number | null
 }
 
 export interface LuzesQueAndam {
@@ -133,10 +140,11 @@ function claroQueRespira(indice: number, tempoMs: number): number {
   return ALFA_MINIMO_DO_RESPIRO + (1 - ALFA_MINIMO_DO_RESPIRO) * onda
 }
 
-/** O claro do ponto `indice` da linha do monitor: cheio onde a passada está, sumindo no rastro atrás dela. */
+/** O claro do ponto `indice` da linha do monitor: cheio onde a passada está, descendo no rastro até o mínimo da linha. */
 export function claroDoPulso(indice: number, quantos: number, tempoMs: number): number {
   const atras = (((tempoMs / PASSADA_DO_PULSO_MS - indice / quantos) % 1) + 1) % 1
-  return atras > RASTRO_DO_PULSO ? 0 : (1 - atras / RASTRO_DO_PULSO) ** 1.5
+  const doRastro = atras > RASTRO_DO_PULSO ? 0 : (1 - atras / RASTRO_DO_PULSO) ** 1.5
+  return ALFA_MINIMO_DO_PULSO + (1 - ALFA_MINIMO_DO_PULSO) * doRastro
 }
 
 /** O claro da lâmpada `i` agora, de 0 a 1, antes da força do mestre. `fase` = o atraso do objeto, de 0 a 1. */
@@ -214,6 +222,16 @@ function criarLetra(texto: string, acesa: boolean): Text {
   return letra
 }
 
+/** Leva o que gira até `agora`, na velocidade em que ele vinha. Parado, não anda, e a conta recomeça de onde ele está. */
+function girarAte(luz: LuzNoPalco, agora: number, parada: boolean): void {
+  if (luz.lampadas?.corre !== 'gira') return
+  const andou = parada || luz.presa || luz.giradoAte === null ? 0 : (Math.max(0, agora - luz.giradoAte) * luz.forca) / voltaDe(luz.lampadas)
+  luz.girado = (luz.girado + andou) % 1
+  luz.giradoAte = parada || luz.presa ? null : agora
+}
+
+const voltaDe = (lampadas: LampadasDoObjeto | null): number => lampadas?.voltaMs ?? VOLTA_DO_VENTILADOR_MS
+
 /** Tem o que mover a cada quadro? A tela acesa e a bolinha presa não seguram o relógio. */
 const luzAnda = (luz: LuzNoPalco): boolean => luz.sprites.length > 0 && !luz.presa && luz.lampadas?.corre !== 'fixa'
 
@@ -239,10 +257,10 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       return
     }
     if (lampadas.corre === 'gira') {
-      const volta = parada || luz.presa ? luz.fase : luz.fase + (tempoMs * luz.forca) / VOLTA_DO_VENTILADOR_MS
+      girarAte(luz, tempoMs, parada)
       sprites.forEach((sprite, i) => {
         sprite.alpha = claroDeAgora(lampadas, i, tempoMs, luz.fase, parada)
-        sprite.rotation = 2 * Math.PI * ((volta % 1) + i / sprites.length)
+        sprite.rotation = 2 * Math.PI * (luz.girado + i / sprites.length)
       })
       return
     }
@@ -329,9 +347,13 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
         const camada = new Container()
         no.addChild(camada)
         no.eventMode = 'none'
-        luz = { no, luzes: camada, sprites: [], letra: null, lugar: null, chave: '', lampadas: null, escalaX: 1, escalaY: 1, esticouX: 1, esticouY: 1, fase: faseDe(prop.id), desenhado: -1, forca, presa }
+        luz = { no, luzes: camada, sprites: [], letra: null, lugar: null, chave: '', lampadas: null, escalaX: 1, escalaY: 1, esticouX: 1, esticouY: 1, fase: faseDe(prop.id), desenhado: -1, forca, presa, girado: 0, giradoAte: null }
+        // O ângulo de partida sai do relógio: dois montados na mesma hora saem iguais, e cada um tem o seu atraso.
+        luz.girado = luz.fase + (parada || presa ? 0 : ((tempoMs * forca) / voltaDe(lampadas)) % 1)
         luzes.set(prop.id, luz)
       }
+      // Até aqui ele veio na velocidade de antes: a nova vale do ângulo em que ele está.
+      girarAte(luz, tempoMs, parada)
       const deFabrica = pegadaDeFabrica(tipo, versao, 1, 'frente', 'retangular')
       luz.escalaX = prop.width / deFabrica.width
       luz.escalaY = prop.height / deFabrica.height

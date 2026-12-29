@@ -4,7 +4,7 @@ import { comNaTela, telaDoMonitor } from '../monitorCardiaco'
 import type { VersoesDesenhadas } from '.'
 
 export const versoesDoMonitorCardiaco = {
-  // A linha reta, com a luz do alarme em cima.
-  semPulso: comNaTela(telaDoMonitor(() => 0.66), true),
+  // A linha reta é da luz do objeto; aqui só a lâmpada do alarme em cima.
+  semPulso: comNaTela(telaDoMonitor, true),
   desligado: comNaTela(telaApagada),
 } as const satisfies VersoesDesenhadas

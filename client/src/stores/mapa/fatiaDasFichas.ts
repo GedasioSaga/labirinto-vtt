@@ -18,6 +18,7 @@ import { trazerABordo } from '../../lib/veiculo/trazerABordo'
 import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
 import { objetoViraVeiculo, porQueNaoVira, porQueNaoVolta, veiculoViraObjeto } from '../../regras/veiculo/conversao'
 import { comLuzesDoVeiculo } from '../../regras/veiculo/luzes'
+import { chaoNaTelaDela } from '../chaoNaTelaDela'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
@@ -129,7 +130,7 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
     setVehiclePassenger: (vehicleId, tokenId, aBordo) => {
       const { map } = get()
       if (!aBordo) {
-        const next = vehicleCarrying(map, tokenId)?.id === vehicleId ? descerDoVeiculo(map, vehicleId, tokenId) : map
+        const next = vehicleCarrying(map, tokenId)?.id === vehicleId ? descerDoVeiculo(map, vehicleId, tokenId, chaoNaTelaDela) : map
         if (next !== map) withHistory(() => next)
         return true
       }

@@ -82,13 +82,13 @@ export function atributoNoMotor(id: string): string {
 // ─── Os tipos ───────────────────────────────────────────────────────────────
 
 /** As famílias guardadas na `mecanica` (o Acumulador do protótipo mora no `cartao.acumulador`, D9). */
-export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste' | 'seloPelasRespostas' | 'ligada' | 'reageComoSempre'
+export type FamiliaDaPeca = 'pergunta' | 'imbuir' | 'gatilho' | 'raca' | 'transformacao' | 'status' | 'diminui' | 'marca' | 'invocacao' | 'devolve' | 'valor' | 'resiste' | 'seloPelasRespostas' | 'ligada' | 'reageComoSempre' | 'dePe'
 
 /**
  * As famílias na ordem da tela (`ORDEM_DAS_PECAS` do protótipo, sem o Acumulador). Kit magnético: os Valores da ficha e o
  * Resiste no fim; a migração das habilidades (P5), o Selo pelas respostas depois deles.
  */
-export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada', 'reageComoSempre']
+export const FAMILIAS_DAS_PECAS: readonly FamiliaDaPeca[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada', 'reageComoSempre', 'dePe']
 
 /**
  * Kit magnético (PLANO.md D7, E3): contra o quê o teste é ("teste contra deslocamento"), no teste da técnica, no do

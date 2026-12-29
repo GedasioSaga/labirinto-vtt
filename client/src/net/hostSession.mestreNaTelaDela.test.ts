@@ -106,7 +106,7 @@ const ACOES: Record<string, readonly [em: Ponto, faz: (porao: Partial<MapData>) 
   Trazer: [PAR, (porao) => { const { s, w, ana } = mesa({ porao: { ...porao, pins: [], tokens: [ficha('lanterna', PAR)] }, noSalao: [ficha('tocha', { x: 200, y: 200 })], aberta: PORAO }); return casasDe([s.bringToken(ana, 'tocha', w).applyTransfer]) }, 1],
   Reunir: [PAR, (porao) => {
     const { s, w } = mesa({ porao, aberta: PORAO })
-    const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja), true))
+    const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja)))
     return Object.fromEntries(plano.moves.map((m) => [m.tokenId, { x: m.x, y: m.y }]))
   }, 2],
   'Viajar junto': [PAR, (porao) => {
@@ -168,7 +168,7 @@ describe('as ações do mestre, no mapa de cada jogadora', () => {
     /** O grupo todo reunido em volta do pino: as casas e tudo o que sai para as telas dele. */
     const reunir = (porao: Partial<MapData>): { casas: Casas; fio: string } => {
       const { s, w } = mesa({ porao, aberta: PORAO })
-      const plano = planGather(partyMembers(s.listPlayers(w), w).filter((m) => m.token?.id !== 'corda'), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja), true))
+      const plano = planGather(partyMembers(s.listPlayers(w), w).filter((m) => m.token?.id !== 'corda'), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja)))
       const fio = plano.moves.map((m) => {
         const ida = s.sendPlayer(m.playerId, PORAO, null, w, { x: m.x, y: m.y, hold: plano.hold })
         w.background = w.background.map((c) => ({ ...c, map: { ...c.map, tokens: c.map.tokens.filter((t) => t.id !== m.tokenId) } }))
@@ -206,7 +206,7 @@ describe('as ações do mestre, no mapa de cada jogadora', () => {
     const guardas = [[1025, 225], [975, 325], [1075, 325], [1025, 375]].map(([x, y], i) => ficha(`guarda-${i}`, { x, y }))
     const doPonei = (machado: Partial<Token> | null): Ponto | undefined => {
       const { s, w } = mesa({ aberta: PORAO, porao: { tokens: guardas }, noSalao: [ficha('lanterna', { x: 850, y: 440 }), ficha('tocha', { x: 850, y: 390 }), ...(machado === null ? [] : [ficha('machado', { x: 900, y: 390 }, machado)])] })
-      const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja), true))
+      const plano = planGather(partyMembers(s.listPlayers(w), w), w, PAR, (token, viaja) => s.chaoDaDona(token.id, w.open.map, ondeSeReune(PAR, token, viaja)))
       const casa = plano.moves.find((m) => m.tokenId === 'lanterna')?.entourage?.[0]
       return casa === undefined ? undefined : { x: casa.x, y: casa.y }
     }

@@ -13,7 +13,7 @@ export type { NumerosDoInvocado, PedidoDeInvocacao, InvocacaoPendente, DuracaoNa
 export { FORMAS_PENDENTES_MAX, AJUDAS_PENDENTES_MAX, AVISO_DA_AJUDA_MS, MODS_DA_DECISAO_MAX, NOME_DA_HABILIDADE_MAX, TEXTO_DA_HABILIDADE_MAX } from './doCombate/pendentes'
 export type { FormaPendente, AjudaPendente, AcaoDaAjuda, DecisaoDaForma } from './doCombate/pendentes'
 export { NATUREZAS_DO_SELO } from './doCombate/selos'
-export type { SeloDaBatalha, RegrasDoSelo, AtaqueDoSelo, CriticoDoSelo, AcoesDaCondicaoNoSelo, DeslocamentoDoSelo, AnulaDoSelo, ValorNoAtributo, DanoDeUmTipo, DanoFixoDoSelo, AuraDoSelo, ContraDoSelo, RegraDoSeloNaBatalha, TesteDoSeloNoGolpe, MoverDoGolpe, RegeneraDoSelo, DrenaSpDoSelo, SeloPedido, SeloDoGolpe, QuedaDoSelo, ModDoSelo, NaturezaDoSelo } from './doCombate/selos'
+export type { DePeNoSelo, SeloDaBatalha, RegrasDoSelo, AtaqueDoSelo, CriticoDoSelo, AcoesDaCondicaoNoSelo, DeslocamentoDoSelo, AnulaDoSelo, ValorNoAtributo, DanoDeUmTipo, DanoFixoDoSelo, AuraDoSelo, ContraDoSelo, RegraDoSeloNaBatalha, TesteDoSeloNoGolpe, MoverDoGolpe, RegeneraDoSelo, DrenaSpDoSelo, SeloPedido, SeloDoGolpe, QuedaDoSelo, ModDoSelo, NaturezaDoSelo } from './doCombate/selos'
 export type { PegaDaZonaNoGolpe, ZonaDoGolpe, ArmadilhaDaZonaNoGolpe, BloqueioDaZona, ArmadilhaParaJogador, MuralhaDaZona, ZonaDaBatalha } from './doCombate/zonas'
 
 /**
@@ -171,6 +171,19 @@ export interface CombateDoPersonagem {
    * da linha (`combateSemALinha`). Ausente = nenhuma regra com teto subiu.
    */
   subidasNaRodada?: Readonly<Record<string, SubidaNaRodada>>
+  /**
+   * Quem esta ficha derrubou nesta batalha, na ordem (até `DERRUBADOS_MAX`), só na ficha com técnica que conta
+   * (`contaQuemDerruba`). Só o host lê os ids: o jogador recebe a conta (`contarDerrubados`). Ausente = ninguém.
+   */
+  derrubou?: readonly Derrubado[]
+  /** De que posição da lista a conta recomeçou (o requisito com "zera ao usar"). Ausente = do começo. */
+  derrubouDesde?: number
+}
+
+/** Uma ficha levada a 0: o personagem, e se era invocado (que só conta quando o requisito pede). */
+export interface Derrubado {
+  quem: string
+  invocado?: true
 }
 
 /** Bug do dono (30/11/2026): uma condição que a técnica mantida pôs: o selo, a ficha e o nome (para a linha "Goblin saiu do Agarrado"). */
@@ -344,6 +357,8 @@ export interface AlvoDoGolpe {
   disputa?: string
   /** B34: os trechos do registro que têm outra versão para quem não lê a ficha (`textosDoGolpe`). Ausente = o mesmo texto para todos. */
   segredos?: readonly TrechoDaFicha[]
+  /** 29/12/2026: o trecho do `disputa` que conta o choque com cada ficha batida (`LinhaDoRegistro.semVista`). Ausente = não bateu em ninguém. */
+  choques?: readonly { trecho: string; tokenId: string }[]
   /** F2 (fatia D, Revigorar): o que a técnica fez no alvo além do dano, em texto para o registro ("tirou 2 debuffs, curou 100"). */
   nota?: string
   /**
@@ -478,6 +493,12 @@ export interface LembreteDaMarca {
   rodada: number
 }
 
+/** A peça "De pé": a resposta de quem caiu a 0. `cartaoId` = a técnica que ele ativa; `null` = "Cair". */
+export interface RespostaDaQueda {
+  tokenId: string
+  cartaoId: string | null
+}
+
 /**
  * R1: a resposta ao lembrete da marca. "sp" = paga o SP da passiva; "teste" =
  * o host rola d20 + modificador do atributo contra a CD; "passou"/"falhou" =
@@ -562,9 +583,9 @@ export type EfeitoDaBatalha =
   /**
    * F3 (fatia T): a forma ligou. `imagem` = a da forma, se o dono quis trocar.
    * `numeros` (a prévia: "FOR 160 → 220") só sai a quem é dono ou aliado do
-   * token (`efeitosParaJogador`); ausente = só o nome.
+   * token (`efeitosParaJogador`); ausente = só o nome. `dePe` = não é forma: a técnica da queda, sem Transformação, segurou a pessoa.
    */
-  | { seq: number; tipo: 'transformacao'; tokenId: string; forma: string; imagem: string | null; numeros?: readonly NumeroDaForma[] }
+  | { seq: number; tipo: 'transformacao'; tokenId: string; forma: string; imagem: string | null; numeros?: readonly NumeroDaForma[]; dePe?: true }
   /** F3 (fatia T): desfez a forma (ação livre). Texto curto sobre o token. */
   | { seq: number; tipo: 'forma'; tokenId: string; forma: string; ligou: false }
   /** F3 (fatia T): um selo acabou ("ATORDOADO ACABOU"). */
@@ -580,10 +601,10 @@ export type EfeitoDaBatalha =
  * Dados 3D, E2: de onde vem o teste (decide a palavra na tela). 'outro' = a origem que o leitor do fio não conhece
  * (host de versão mais nova): o motor nunca o emite, e a tela diz Passou / Não passou.
  */
-export type OrigemDoTeste = 'marca' | 'sairDoSelo' | 'fimDaVez' | 'mover' | 'selo' | 'seloNoAcerto' | 'zona' | 'requisito' | 'disputa' | 'anular' | 'outro'
+export type OrigemDoTeste = 'marca' | 'sairDoSelo' | 'fimDaVez' | 'mover' | 'selo' | 'seloNoAcerto' | 'zona' | 'requisito' | 'disputa' | 'anular' | 'dePe' | 'outro'
 
 /** As origens que o fio aceita como estão (as outras viram 'outro'). */
-export const ORIGENS_DO_TESTE: readonly OrigemDoTeste[] = ['marca', 'sairDoSelo', 'fimDaVez', 'mover', 'selo', 'seloNoAcerto', 'zona', 'requisito', 'disputa', 'anular', 'outro']
+export const ORIGENS_DO_TESTE: readonly OrigemDoTeste[] = ['marca', 'sairDoSelo', 'fimDaVez', 'mover', 'selo', 'seloNoAcerto', 'zona', 'requisito', 'disputa', 'anular', 'dePe', 'outro']
 
 /** De que lado está quem rola: quem usa (a Marca, quem pega) ou o alvo (quem resiste, quem tenta sair do selo). */
 export type LadoDoTeste = 'quemUsa' | 'alvo'
@@ -606,6 +627,8 @@ export interface TesteNaTela extends RolagemDoTeste {
   atributo: string
   contra: ContraDoTeste
   passou: boolean
+  /** O dado que não é d20 (a peça "De pé" deixa escolher): quantos lados `d20` tem. Ausente = d20. */
+  lados?: number
 }
 
 /** Um número que a forma muda: "FOR 160 → 220", "HP máx 1.200 → 1.800", "HP 900 → 1.500". */

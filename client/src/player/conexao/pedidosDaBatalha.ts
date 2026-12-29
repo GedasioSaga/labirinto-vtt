@@ -15,6 +15,7 @@ import {
   parseBatalhaInvocar,
   parseBatalhaMarcar,
   parseBatalhaPassiva,
+  parseBatalhaQueda,
   parseBatalhaReagir,
   parseBatalhaRecarregar,
   parseBatalhaZerarCarga,
@@ -55,6 +56,7 @@ export type PedidosDaBatalha = Pick<
   | 'marcarNaBatalha'
   | 'ajustarNaBatalha'
   | 'ajudaNaBatalha'
+  | 'quedaNaBatalha'
   | 'escolherCompanionsNaBatalha'
   | 'ganharContadorNaBatalha'
   | 'declararNaBatalhaDBT'
@@ -191,6 +193,13 @@ export function criarPedidosDaBatalha(ctx: ContextoDaBatalha): PedidosDaBatalha 
       const mensagem = parseBatalhaAjuda({ type: 'batalha.ajuda', reqId: `b${ctx.nextReqId++}`, pedido })
       if (mensagem === null) return false
       return ctx.pedirNaBatalha(`ajuda:${mensagem.pedido.tipo}:${mensagem.pedido.ajudaId}`, mensagem)
+    },
+    quedaNaBatalha(pedido) {
+      if (ctx.state.status !== 'playing' || ctx.state.batalhaEstado === undefined) return false
+      const mensagem = parseBatalhaQueda({ type: 'batalha.queda', reqId: `b${ctx.nextReqId++}`, pedido })
+      if (mensagem === null) return false
+      // Uma resposta por queda: o segundo clique, antes de o estado novo chegar, não manda outra.
+      return ctx.pedirNaBatalha(`queda:${mensagem.pedido.tokenId}`, mensagem)
     },
     escolherCompanionsNaBatalha(donoPersonagemId, escolhidos) {
       if (ctx.state.status !== 'playing' || ctx.state.batalhaEstado === undefined) return false

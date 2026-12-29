@@ -239,6 +239,8 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
     applyNivelDaAgua: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string): void => destino.aplicar(sceneId, (map) => comNivelDaAgua(map, aguaId, nivel)),
     // A GRADE, A JAULA E O PORTÃO (26/12/2026): a troca e o empurrão, fora do Ctrl+Z do mestre, como a porta.
     applyPassagem: (propId: string, abrir: boolean, destranca: boolean, sceneId?: string): void => destino.aplicar(sceneId, (map) => comPassagemNoMapa(map, propId, abrir, destranca)),
+    // O QUADRO E O EXTINTOR (29/12/2026): o bilhete preso e o fogo apagado, fora do Ctrl+Z do mestre, como a porta.
+    applyNaPeca: (mudar: MapTransform, sceneId?: string): void => destino.aplicar(sceneId, mudar),
     applyUsoDoAviso: (pinId: string, sceneId?: string): void => destino.aplicar(sceneId, (map) => comUsoDoAviso(map, { tipo: 'pino', id: pinId }, true)),
     // A FOTO SEGUE A FICHA: a foto nova no token e, quando o retrato da ficha ligada venceria, no retrato dela também.
     applyTokenEdit: (edit: AppliedTokenEdit): void => {
@@ -294,6 +296,13 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
   }
 }
 
+/** As fichas de um gesto só: ou todas entram, ou nenhuma. `false` = o Lobby recusou alguma, e nada mudou. */
+export function salvarFichasJuntas(personagens: readonly Personagem[]): boolean {
+  if (personagens.length === 0) return true
+  const novas = new Map(personagens.map((personagem) => [personagem.id, personagem]))
+  return useAdventureStore.getState().ajustarPersonagens([...novas.keys()], (atual) => novas.get(atual.id) ?? atual)
+}
+
 /** As mudanças do jogador no jogo de verdade: no mapa do mestre, fora do Ctrl+Z dele. */
 export const hostPlayerChanges = createPlayerChanges({
   aplicar: applyToScene,
@@ -302,11 +311,7 @@ export const hostPlayerChanges = createPlayerChanges({
   salvarPersonagem: (personagem) => {
     useAdventureStore.getState().salvarPersonagem(personagem)
   },
-  salvarPersonagens: (personagens) => {
-    if (personagens.length === 0) return true
-    const novas = new Map(personagens.map((personagem) => [personagem.id, personagem]))
-    return useAdventureStore.getState().ajustarPersonagens([...novas.keys()], (atual) => novas.get(atual.id) ?? atual)
-  },
+  salvarPersonagens: salvarFichasJuntas,
   salvarRetratoDaFoto,
   // A cena de fundo não tem desfazer: lá a melhoria entra como a mudança do jogador, e o "Tirar do barco" da ficha a devolve.
   melhorarOBarco: (sceneId, transform) => (sceneId === undefined ? useMapStore.getState().mudarBarcoDoPuzzle(transform) : applyToScene(sceneId, transform)),

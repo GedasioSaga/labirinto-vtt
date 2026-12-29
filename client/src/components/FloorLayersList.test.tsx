@@ -1,8 +1,11 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FloorPiece } from '../types/map'
+import type { FloorPiece, MapData } from '../types/map'
+import { propsDoChaoNoPainel } from '../doApp/propsDoChao'
 import { NOVA_CAMADA } from '../lib/camadasDoPincel'
+import { createEmptyMap } from '../lib/mapFactory'
+import { useMapStore } from '../stores/mapStore'
 import { FloorLayersList, type FloorLayersListProps } from './FloorLayersList'
 
 let container: HTMLDivElement
@@ -59,6 +62,31 @@ describe('FloorLayersList', () => {
     expect(botao('Descer Mar').disabled).toBe(true)
     act(() => botao('Chão').click())
     expect(onSelect).toHaveBeenCalledWith('chao')
+  })
+
+  it('as ruas do bairro ficam fora da lista, e subir passa por cima delas', () => {
+    const rua = (n: number): FloorPiece => ({ id: `rua_${n}`, shape: { kind: 'corridor', points: [{ x: 0, y: n, width: 9 }, { x: 90, y: n, width: 9 }] }, op: 'add', material: 'calcamento', modifiers: {} })
+    const ruas = [1, 2, 3].map(rua)
+    const bairro = { id: 1, contorno: [], semente: 1, escolhas: { aperto: 1, torto: 0, tamanho: 0, becos: true, patio: true }, paleta: 'barro', vazios: [], ruasDele: ruas.map((r) => [r.id, 1, ''] as const) } as const
+    const mapa: MapData = { ...createEmptyMap('cidade', 'Cidade', 20, 20, 50), floor: [peca('mar', '#2f6690'), ...ruas, peca('chao')], cidade: { grade: 50, proximo: 2, bairros: [bairro], casas: [], quintal: [] } }
+    useMapStore.getState().loadMap(mapa)
+    const mostrar = (): void => {
+      const { floorLayers } = propsDoChaoNoPainel({ map: useMapStore.getState().map, polygonSides: 4, selectedFloorPiece: null, selectedFloorIndex: -1, pincelNasCamadas: undefined })
+      if (floorLayers === undefined) throw new Error('sem a lista do chão')
+      act(() => root.render(<FloorLayersList {...floorLayers} />))
+    }
+    const nomes = (): (string | null)[] => [...container.querySelectorAll('.lb-floor-layers__pick')].map((b) => b.textContent)
+    mostrar()
+    expect(nomes()).toEqual(['Chão', 'Mar'])
+    expect(container.textContent).toContain('As 3 ruas que os bairros criaram')
+    act(() => botao('Subir Mar').click())
+    mostrar()
+    expect(nomes()).toEqual(['Mar', 'Chão'])
+    // A rua escondida não se clica no mapa: a linha dela é o único caminho de volta.
+    useMapStore.getState().updateFloorPiece('rua_2', { hidden: true, nome: 'Travessa' })
+    mostrar()
+    expect(nomes()).toEqual(['Mar', 'Chão', 'Travessa'])
+    expect(container.textContent).toContain('As 2 ruas que os bairros criaram')
   })
 
   describe('camadas do pincel', () => {

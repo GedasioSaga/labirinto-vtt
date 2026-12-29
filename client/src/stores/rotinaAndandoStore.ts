@@ -22,6 +22,7 @@ import type { MapData } from '../types/map'
 import { periodoDaSessao, subscribeToApito, subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
+import { comoPassoDeNpc } from './raizDoMapa'
 
 /**
  * ROTINA ANDANDO no editor do mestre: quem está com a rotina ligada e o
@@ -112,7 +113,7 @@ function aplicarPortas(portas: readonly PortaDoNpc[]): void {
   const aberta = useAdventureStore.getState().activeSceneId
   for (const sceneId of new Set(portas.map((p) => p.sceneId))) {
     const daCena = portas.filter((p) => p.sceneId === sceneId)
-    const transform = (map: MapData) => comPortasDoNpc(map, daCena)
+    const transform = comoPassoDeNpc((map) => comPortasDoNpc(map, daCena))
     if (sceneId === aberta) useMapStore.getState().applyPlayerChange(transform)
     else useAdventureStore.getState().applyPlayerChangeToBackgroundScene(sceneId, transform)
   }

@@ -49,15 +49,21 @@ describe('caracterização do motor dos móveis', () => {
     // cima e 1410605229 na 3/4 (a bicicleta do bicicletário saiu do desenho da bicicleta sem mudar um pixel dela).
     // 28/12/2026: 636 -> 654, com os 9 da casa e os 9 do hospital. Medida à parte, a digital dos 636 de antes continua 2072808679 de
     // cima e 1097182310 na 3/4 (o Armário de cozinha na versão de partida é o mesmo desenho).
+    // 29/12/2026: 654 -> 670, com os 8 do laboratório e os 8 da obra. Só o monitor cardíaco mudou, e de propósito: a linha do batimento
+    // passou para a luz. Medida à parte, com ele de volta ao desenho de antes, a digital dos 654 continua 1466415436 de cima e 596970125
+    // na 3/4.
+    // 29/12/2026: só as pegadas no chão, que ganharam a beira de barro seco para aparecer no calçamento e no asfalto. Comparados um a
+    // um, os outros 669 tipos têm a mesma digital de antes, de cima e na 3/4.
+    // 29/12/2026: só a ambulância e o caminhão, e só na 3/4 (a carroceria virada para cima). Comparados um a um, os outros 668 não mudaram.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 1466415436,
-        "tipos": 654,
-        "tresQuartos": 596970125,
+        "deCima": 2681269389,
+        "tipos": 670,
+        "tresQuartos": 3492429345,
       }
     `)
   }, 600_000)

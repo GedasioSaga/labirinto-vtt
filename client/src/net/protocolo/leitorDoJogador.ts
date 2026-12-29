@@ -25,6 +25,7 @@ import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
 import { parsePassagemPlayerMessage } from '../protocoloDaPassagem'
+import { parsePecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import { parseVolantePlayerMessage } from '../protocoloDoVolante'
 import { parseTremDoJogador } from '../protocoloDoTrem'
 import { lerPedidoDoBalcao } from '../protocoloDoBalcao'
@@ -43,7 +44,7 @@ import { parseCanhaoPlayerMessage } from '../protocoloDoCanhao'
 import { parseDiceRolar } from '../protocoloDosDados'
 import { parseSussurroEnviar } from '../protocoloDoSussurro'
 import { parseNarracaoSubiu } from '../protocoloDaNarracao'
-import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
+import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaQueda, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
 import { parseBatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
@@ -443,6 +444,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parseBatalhaContador(value)
     case 'batalha.ajuda':
       return parseBatalhaAjuda(value)
+    case 'batalha.queda':
+      return parseBatalhaQueda(value)
     case 'batalha.companions':
       return parseBatalhaCompanions(value)
     case 'batalha.mira':
@@ -515,6 +518,12 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parseColheitaPlayerMessage(value)
     case 'passagem.mover':
       return parsePassagemPlayerMessage(value)
+    case 'quadro.olhar':
+    case 'quadro.fechar':
+    case 'quadro.prender':
+    case 'quadro.tirar':
+    case 'extintor.usar':
+      return parsePecaDeUsoPlayerMessage(value)
     case 'volante.dirigir':
     case 'volante.pedir':
     case 'volante.passar':

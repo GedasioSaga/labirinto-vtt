@@ -31,6 +31,7 @@ import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
+import type { PecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
 import type { BalcaoFalarMessage, BalcaoVenderMessage } from '../protocoloDoBalcao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
@@ -41,6 +42,7 @@ import type { BatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 import type { TremPlayerMessage } from '../protocoloDoTrem'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, isRecord } from '../../lib/fio/validar'
+import type { ComFichaRecusada } from './fichaRecusada'
 import type { CallReason, CampoDaTela } from './limitesDoProtocolo'
 import type { CenarioLidoMessage, LaserMessage, MyNotesSetMessage, PinReadMessage, SecretCheckAnswerMessage, TradeClosedResult } from './mensagensDoMestre'
 
@@ -526,8 +528,8 @@ export interface TradeOfferMessage {
   peco: { itens: CarriedItem[]; moedas: number }
 }
 
-/** A troca `offerId` acabou, e como. Só a quem ela foi oferecida. */
-export interface TradeClosedMessage {
+/** A troca `offerId` acabou, e como. Só a quem ela foi oferecida. `fichaRecusada` só com `unavailable`. */
+export interface TradeClosedMessage extends ComFichaRecusada {
   type: 'trade.closed'
   offerId: string
   result: TradeClosedResult
@@ -812,6 +814,8 @@ export type PlayerMessage =
   | ColheitaPlayerMessage
   // A GRADE, A JAULA E O PORTÃO (26/12/2026): encostada, abrir e fechar (`protocoloDaPassagem.ts`).
   | PassagemPlayerMessage
+  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026): encostada, olhar, prender e usar (`protocoloDasPecasDeUso.ts`).
+  | PecaDeUsoPlayerMessage
   // O VOLANTE (26/12/2026): dirigir, pedir o lugar, passar, responder e largar (`protocoloDoVolante.ts`).
   | VolantePlayerMessage
   | ItemAcenderMessage

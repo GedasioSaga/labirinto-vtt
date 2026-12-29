@@ -419,6 +419,11 @@ export interface AdventureState extends EstadoDaPopulacao, EstadoDoMapaDeDentro,
   /** Muda uma cena de FUNDO sem passar pelo desfazer da cena aberta. */
   updateBackgroundScene: (sceneId: string, updater: (map: MapData) => MapData) => void
   /**
+   * A mudança do MESTRE numa cena de fundo que pede volta (o tamanho do mapa, trazer para dentro): como o de cima, mais um
+   * passo no desfazer DAQUELA cena. O Ctrl+Z vale quando o mestre a abrir.
+   */
+  passoNaCenaDeFundo: (sceneId: string, updater: (map: MapData) => MapData) => void
+  /**
    * "FORA DO CHÃO" EM LOTE (caça de 12/11/2026, E19, decisão 23): põe `valor`
    * em toda cena da aventura que tem Chão (`cenaTemChao`) e abriu. A aberta
    * muda pelo histórico dela (um Ctrl+Z desfaz), as de fundo pelo

@@ -59,6 +59,7 @@ import { mexerNaFicha, semOsCaidos, semOsQueAcabaram, textoDosQueSairam, reversa
 import { recargasNoComecoDaVez } from './recargaDoPente'
 import type { NucleoDaBatalha } from './nucleo'
 import type { FormasDaBatalha } from './formas'
+import type { QuedaDaBatalha } from './queda'
 import { efeitosDosSelos, type SelosDaBatalha } from './selos'
 import { condicoesQueAcabamNoFimDaVez, contarFimDaVezNaMesa, daFichaNaMesa } from './condicoesNaFicha'
 import { textoDoDisparo } from '../../lib/condicoes/gatilho'
@@ -85,6 +86,8 @@ interface VezQueComeca {
   ordem?: readonly string[]
   /** As linhas "Não reagiu" que a virada gravou antes da vez. */
   fechados: readonly string[]
+  /** As quedas de quando a vez ainda era de quem sai, antes dos "Não reagiu" da virada: só a pergunta que já esperava aqui vence. */
+  quedasDeAntes: TurnosDaCena['quedas']
   /** Os selos que acabaram com a vez (efeito na tela). */
   acabaram: readonly SeloDaBatalha[]
   /** A rodada virou. */
@@ -110,7 +113,7 @@ function fichasQueSaem(antes: TurnosDaCena, sai: CartaDaOrdem | null): FichaQueS
 }
 
 /** A vez presa ao núcleo da store, às formas e ao golpe. */
-export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore, fatiaDosSelos: Pick<SelosDaBatalha, 'estouroDasPilhas' | 'atributoDeQuemPos'>) {
+export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalha, fatiaDoGolpe: GolpeNaStore, fatiaDosSelos: Pick<SelosDaBatalha, 'estouroDasPilhas' | 'atributoDeQuemPos'>, { quedasNaVez }: Pick<QuedaDaBatalha, 'quedasNaVez'>) {
   const { mesa, get, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, lembrarDepoisDoDano, rastrear, dispararGatilhos, zonasNoComecoDaVez } = nucleo
   const { desligarAForma, custoDaMantidaNaVez } = fatiaDasFormas
   const { fecharGolpesSemResposta } = fatiaDoGolpe
@@ -156,7 +159,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       // Explorador 26/11/2026, bug 8: só passa se alguém que fica ainda joga. Sem isso a vez voltava à própria
       // carta (rodada +1) e o laço repetia "Vez: A → A", com veneno, prazos e recargas descontando a cada volta.
       const { personagens, sistema } = mesaDoRpg()
-      if (proximaCarta(turnos, tokensCaidos(turnos.cartas, personagens, sistema), (carta) => !sai(carta)) === null) return
+      if (proximaCarta(turnos, tokensCaidos(turnos, personagens, sistema), (carta) => !sai(carta)) === null) return
       jaPassadas.add(daVez.id)
       if (!get().passarVez(sceneKey)) return
     }
@@ -448,7 +451,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     if (textos.length === 0) return partes
     const atual = cenaDe(sceneKey) ?? cena
     // REQUISITOS B3: o dano do prazo no começo da vez também é "apanhou" (e pode derrubar).
-    const rastreado = rastrear(atual.turnos, efeitos, partes)
+    const rastreado = rastrear(sceneKey, atual.turnos, efeitos, partes)
     partes.push(...rastreado.partes)
     const caidos = semOsCaidos(mesa, sceneKey, rastreado.turnos)
     partes.push(...caidos.partes)
@@ -574,7 +577,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     const cena = cenaDe(sceneKey)
     if (personagem === undefined || sistema === null || forma === null || forma.controle !== 'robo' || cena === undefined) return
     const { turnos } = cena
-    const caidos = tokensCaidos(turnos.cartas, personagens, sistema)
+    const caidos = tokensCaidos(turnos, personagens, sistema)
     const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(turnos) }
     const pegadaDe = (tokenId: string): PegadaNaGrade | null => {
       const posicao = mesa.posicaoDoToken?.(sceneKey, tokenId) ?? null
@@ -638,6 +641,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     espelharPastilhas(sceneKey)
     // Rework das condições (E5): o Efeito na vez, o gatilho, o teste para sair e o "Tentar sair" dos selos.
     prazos.push(...condicoesDaVez(sceneKey, sai, vez.entra, vez.acabaram, autor, antes.rodada))
+    // A peça "De pé": quem sai sem responder a pergunta cai, o tempo de pé acaba, e quem entra paga o turno dele.
+    prazos.push(...quedasNaVez(sceneKey, { esperavam: vez.quedasDeAntes, sai, entra: vez.entra }))
     // Bug do dono (30/11/2026): a técnica mantida cujas condições já saíram todas para sozinha (depois do prazo e do teste de quem saiu).
     mantidasSemACondicao(sceneKey, vez.entra)
     // ITENS REFEITOS, E6a (decisão 3): o pente vazio de quem entra recarrega sozinho, gastando a ação desta vez.
@@ -700,7 +705,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       if (inicio === undefined) return false
       if (esperado !== undefined && (inicio.turnos.vez !== esperado.cartaId || inicio.turnos.rodada !== esperado.rodada)) return false
       const mesaDeAntes = mesaDoRpg()
-      const caidosAntes = tokensCaidos(inicio.turnos.cartas, mesaDeAntes.personagens, mesaDeAntes.sistema)
+      const caidosAntes = tokensCaidos(inicio.turnos, mesaDeAntes.personagens, mesaDeAntes.sistema)
       // F2b (revisão, Ignição): as agilidades de agora põem no lugar novo, na virada, quem mudou de Velocidade na rodada.
       const previa = passarVezNaOrdem(inicio.turnos, caidosAntes, agilidadesDasCartas(inicio.turnos.cartas, mesaDeAntes.personagens, mesaDeAntes.sistema))
       if (previa === null) return false
@@ -716,7 +721,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       const { personagens, sistema } = mesaDoRpg()
       // Sem fechamento a cena não mudou: vale a prévia. Todos caíram no fechamento: a vez anda como andaria antes dele (a batalha não trava).
       const agilidades = agilidadesDasCartas(turnos.cartas, personagens, sistema)
-      const passadaNaOrdem = fechados.length === 0 ? previa : (passarVezNaOrdem(turnos, tokensCaidos(turnos.cartas, personagens, sistema), agilidades) ?? passarVezNaOrdem(turnos, caidosAntes, agilidades))
+      const passadaNaOrdem = fechados.length === 0 ? previa : (passarVezNaOrdem(turnos, tokensCaidos(turnos, personagens, sistema), agilidades) ?? passarVezNaOrdem(turnos, caidosAntes, agilidades))
       if (passadaNaOrdem === null) return false
       // Invocação: a carta do bando que ficou vazia na vez dela sai agora; o Desfazer da vez a põe de volta no lugar.
       const semVazios = semBandosVazios(passadaNaOrdem.turnos, turnos.cartas)
@@ -747,6 +752,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         removidas: passada.removidas,
         ...(movidas.length === 0 ? {} : { ordem: idsDaOrdem(turnos) }),
         fechados,
+        quedasDeAntes: inicio.turnos.quedas,
         acabaram,
         virou: passada.turnos.rodada !== turnos.rodada,
       })
@@ -780,6 +786,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         tokenIds: para === null ? [] : [para.tokenId],
         removidas,
         fechados: [],
+        quedasDeAntes: antes.quedas,
         acabaram,
         virou: false,
       })

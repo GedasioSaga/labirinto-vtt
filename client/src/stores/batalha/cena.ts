@@ -181,15 +181,15 @@ export function nomeDoBandoNa(turnos: TurnosDaCena, personagens: readonly Person
   return (donoTokenId) => `Bando de ${nomeDoToken(donoTokenId)}`
 }
 
-/** A linha do registro com outros textos (o público de antes sai) e mais partes na reversão (o golpe que se resolve alvo a alvo). */
+/** A linha do registro com outros textos (os de antes saem todos) e mais partes na reversão (o golpe que se resolve alvo a alvo). */
 export function linhaAtualizada(registro: readonly LinhaDoRegistro[], linhaId: string, textos: TextosDaLinha, maisPartes: readonly Reversao[]): readonly LinhaDoRegistro[] {
   const indice = registro.findIndex((linha) => linha.id === linhaId)
   const linha = registro[indice]
   if (linha === undefined) return registro
   const reversao: Reversao = maisPartes.length === 0 ? linha.reversao : { tipo: 'composta', partes: [...(linha.reversao.tipo === 'composta' ? linha.reversao.partes : [linha.reversao]), ...maisPartes] }
-  const { publico: _antigo, ...semOPublico } = linha
+  const { publico: _oPublico, semVista: _aSemVista, ...semOsTextos } = linha
   const lista = [...registro]
-  lista[indice] = { ...semOPublico, ...textosNoTeto(textos), reversao }
+  lista[indice] = { ...semOsTextos, ...textosNoTeto(textos), reversao }
   return lista
 }
 

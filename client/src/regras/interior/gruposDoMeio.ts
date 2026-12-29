@@ -179,6 +179,9 @@ const LOJAS_DE_ESTANTE = ['base', 'penhores', 'boticario', 'livraria', 'armasEAr
 const LOJAS_DE_MOSTRA = ['base', 'penhores', 'boticario', 'armasEArmaduras']
 /** O que fica nas pontas da mesa de mostra de cada loja; fora daqui, a feira de sempre. */
 const PONTAS_DA_MOSTRA: Readonly<Record<string, readonly TipoMobilia[]>> = { penhores: ['bau', 'vaso'], armasEArmaduras: ['barril', 'caixa'] }
+/** As pontas da loja da cena: a de penhores de hoje guarda em caixa, não em baú. */
+const pontasDaMostra = (c: CenaDoMeio): readonly TipoMobilia[] | undefined =>
+  PONTAS_DA_MOSTRA[c.variante]?.map((tipo) => (c.epoca === 'moderno' && tipo === 'bau' ? 'caixa' : tipo))
 
 /** Com as paredes já cheias de livro, o meio da livraria é a mesa de ler, e não mais uma estante. */
 const ESTANTES_NAS_PAREDES = 5
@@ -190,16 +193,16 @@ const LOJA: readonly ReceitaDoMeio[] = [
   { variantes: LOJAS_DE_ESTANTE, vezes: 1, monta: (c) => ((c.epoca === 'moderno' && c.variante === 'base') || jaTemEstantes(c) ? null : ilha('estantes', ESTANTE_DA_LOJA[c.variante] ?? ['prateleiraDeDeposito'], 2)) },
   { variantes: LOJAS_DE_ESTANTE, vezes: 2, monta: (c) => ((c.epoca === 'moderno' && c.variante === 'base') || jaTemEstantes(c) ? null : ilha('estantes', ESTANTE_DA_LOJA[c.variante] ?? ['prateleiraDeDeposito'], 1)) },
   { ...MEDIEVAL, variantes: ['base'], vezes: 1, monta: () => mostra('bancaDeFrutas', ['cestoDeVime', 'sacosDeGrao']) },
-  // O alfaiate corta o pano numa mesa lisa (`loja.md`), nunca na tábua de cozinha: o rolo e o baú ficam na ponta dela.
+  // O alfaiate corta o pano numa mesa lisa (`loja.md`), nunca na tábua de cozinha: o rolo e o baú (hoje, o manequim) ficam na ponta dela.
   { variantes: ['alfaiate'], vezes: 1, monta: () => mostra('mesa', ['rolosDeTecido']) },
-  { variantes: ['alfaiate'], vezes: 1, monta: () => mostra('mesa', ['bau']) },
+  { variantes: ['alfaiate'], vezes: 1, monta: (c) => mostra('mesa', [c.epoca === 'moderno' ? 'manequimDeLoja' : 'bau']) },
   // Na livraria a mesa do meio é de ler: tem cadeira, e nenhum cesto de feira.
   { variantes: ['livraria'], vezes: 1, monta: (c) => mesaCom('leitura', 'mesa', cadeiraDaCena(c), { norte: 1, sul: 2 }) },
   { variantes: ['livraria'], vezes: 2, monta: (c) => mesaCom('leitura', 'mesaQuadrada', cadeiraDaCena(c), { leste: 1, oeste: 1 }) },
-  { ...MEDIEVAL, variantes: LOJAS_DE_MOSTRA, vezes: 2, monta: (c) => mostra('mesa', PONTAS_DA_MOSTRA[c.variante] ?? ['barril', 'cestoDeVime']) },
-  { ...MODERNO, variantes: LOJAS_DE_MOSTRA, vezes: 2, monta: (c) => mostra('mesa', PONTAS_DA_MOSTRA[c.variante] ?? ['expositorGiratorio', 'caixa']) },
-  { variantes: LOJAS_DE_MOSTRA, vezes: 1, monta: (c) => mostra('mesa', (PONTAS_DA_MOSTRA[c.variante] ?? [c.epoca === 'moderno' ? 'expositorGiratorio' : 'cestoDeVime']).slice(0, 1)) },
-  { variantes: LOJAS_DE_MOSTRA, vezes: 1, monta: (c) => mostra('mesaQuadrada', (PONTAS_DA_MOSTRA[c.variante] ?? [c.epoca === 'moderno' ? 'expositorGiratorio' : 'cestoDeVime']).slice(-1)) },
+  { ...MEDIEVAL, variantes: LOJAS_DE_MOSTRA, vezes: 2, monta: (c) => mostra('mesa', pontasDaMostra(c) ?? ['barril', 'cestoDeVime']) },
+  { ...MODERNO, variantes: LOJAS_DE_MOSTRA, vezes: 2, monta: (c) => mostra('mesa', pontasDaMostra(c) ?? ['expositorGiratorio', 'caixa']) },
+  { variantes: LOJAS_DE_MOSTRA, vezes: 1, monta: (c) => mostra('mesa', (pontasDaMostra(c) ?? [c.epoca === 'moderno' ? 'expositorGiratorio' : 'cestoDeVime']).slice(0, 1)) },
+  { variantes: LOJAS_DE_MOSTRA, vezes: 1, monta: (c) => mostra('mesaQuadrada', (pontasDaMostra(c) ?? [c.epoca === 'moderno' ? 'expositorGiratorio' : 'cestoDeVime']).slice(-1)) },
 ]
 const LOJA_NA_PAREDE: readonly TipoMobilia[] = ['prateleiraDeDeposito', 'aparador', 'sacosDeGrao', 'barril', 'caixa', 'cestoDeVime', 'vaso', 'engradados']
 /** O que a loja e a lanchonete de hoje não guardam na parede (28/12/2026): são de taverna medieval. */

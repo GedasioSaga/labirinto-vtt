@@ -20,6 +20,7 @@ import { type HostResult } from './sessao/resultadoDaSessao'
 import { criarMinijogosNaSessao } from './sessao/minijogosNaSessao'
 import { criarColheitaNaSessao } from './sessao/colheitaNaSessao'
 import { criarPassagemNaSessao } from './sessao/passagemNaSessao'
+import { criarPecasDeUsoNaSessao } from './sessao/pecasDeUsoNaSessao'
 import { criarPuzzlesNaSessao } from './sessao/puzzlesNaSessao'
 import { criarCorreioEChatNaSessao } from './sessao/correioEChatNaSessao'
 import { criarMesaAoVivoNaSessao } from './sessao/mesaAoVivoNaSessao'
@@ -212,7 +213,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // TREM (sessao/trensNaSessao.ts): os vagões que cada tela mostra, cortados pela última vista dela.
   const { metodosDoTrem, handleTrem, tremParaElas, guardarVista, guardarVistaDaMesa, tremNaEntrada, presaNoTrem, entraPeloPasso } = criarTrensNaSessao({
     byClient, tableClients, statusOf, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, emBatalha, now,
-    telas: porConexao.registrar('conexao', new Map()), dentros: porConexao.registrar('conexao', new Map()), vistas: porJogador.registrar('conexao', new Map()), pedidos: porJogador.registrar('kick', new Map()),
+    telas: porConexao.registrar('conexao', new Map()), telasDeBaixo: porConexao.registrar('conexao', new Map()), dentros: porConexao.registrar('conexao', new Map()), vistas: porJogador.registrar('conexao', new Map()), pedidos: porJogador.registrar('kick', new Map()),
     sorte: options.sorteDaGente ?? Math.random,
     // Declaradas mais abaixo: entram por uma seta (só rodam depois de a sessão montar).
     sceneFor: (...args) => sceneFor(...args),
@@ -414,7 +415,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // CHEGADAS: a bordo, a comitiva, a resposta do mestre, o Volto já, a marca e a espiada (sessao/chegadasNaSessao.ts).
   const {
     doPisoDe, onBoardTokens, transferResult, handlePeek, handlePinAnswer, handleMarkPlace, handleAway, withEntourage,
-    loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
+    loanedFollowers, carriedAlong, cenaDasDonas, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
     seenOnArrival, casaNoPino, casaSemPino,
   } = criarChegadasNaSessao({
     now, randomId, players, byClient, ownership, currentScene, viajouNoVeiculo, pendingTravels, awayPlayers,
@@ -692,6 +693,12 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   // A GRADE, A JAULA E O PORTÃO (sessao/passagemNaSessao.ts): a mão da jogadora na peça que o mestre deixou mover.
   const handlePassagem = criarPassagemNaSessao({ players, byClient, ownership, pinAudiences, chaoDeQuemChega, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply })
 
+  // O QUADRO DE INVESTIGAÇÃO, O EXTINTOR E O PÓRTICO COM METAL (sessao/pecasDeUsoNaSessao.ts).
+  const { handlePecaDeUso, syncPecasDeUso } = criarPecasDeUsoNaSessao({
+    players, byClient, ownership, pinAudiences, chaoDeQuemChega, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply,
+    options, now, randomId, telaDoJogador, quadrosPorConexao: porJogador.registrar('conexao', new Map()),
+  })
+
   // OBJETO, PUZZLE E DOCUMENTO (sessao/puzzlesNaSessao.ts).
   const {
     handleObjeto,
@@ -789,7 +796,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleTrem, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handleVolante, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handlePecaDeUso, handleVolante, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
 
@@ -812,8 +819,8 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     sceneFor, lerApi: () => api, tokenTargetOf, lastTravelRequestByPlayer, lastTravelRequestAt, companionsOf, currentScene,
     tellScene, withEntourage, findPendingDoor, pendingDoors, doorAnswer, backgroundSceneId, findPendingBarDispute,
     pendingBarDisputes, ferrolhoAtivo, tirarFerrolho, distanceToPinNow, findPendingHide, pendingHides, ownership, hideableTokenOf,
-    loansFor, forgetSentView, loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage,
-    caravanAt, onBoardTokens, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
+    loansFor, forgetSentView, loanedFollowers, carriedAlong, cenaDasDonas, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage,
+    caravanAt, onBoardTokens, seenOnArrival, casaNoPino, casaSemPino,
   })
 
   // JOGADORES DO MESTRE NA SESSÃO (sessao/jogadoresDoMestreNaSessao.ts).
@@ -848,7 +855,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const pedidosDaCaixa = new Map<string, { playerId: string }>()
   // DIFUSÃO NA SESSÃO (sessao/difusaoNaSessao.ts).
   const { metodosDaDifusao } = criarDifusaoNaSessao({
-    syncPreludio, tremParaElas, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
+    syncPreludio, syncPecasDeUso, tremParaElas, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
     telaDela, avistamentoNaMesa, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,

@@ -4,9 +4,9 @@ import type { CitadoQueFicou } from '../../regras/interior/citados'
 import { objetosDoComodoAchado, type PedidoDoComodo } from '../../regras/interior/mobiliarComodoAchado'
 import type { ModeloDeInterior } from '../../regras/interior/modelos'
 import { comodosDoLugar, type ComodoAchado, type LugarDosComodos } from '../../regras/interior/planta/comodosAchados'
-import { oQueParecem, type PorqueParece } from '../../regras/interior/planta/oQueParece'
+import { oEscritoDoComodo, oQueParecem, type PorqueParece } from '../../regras/interior/planta/oQueParece'
 import { PRIMEIRA_VEZ } from '../../regras/interior/saidaDaVez'
-import { modelosNaOrdem } from '../../regras/interior/sugestao'
+import { comAVersaoDoNome, modelosNaOrdem } from '../../regras/interior/sugestao'
 import { useMapStore } from '../../stores/mapStore'
 import type { Epoca, PadraoDaZona } from '../../types/mapa/epoca'
 import { listasDeFora, modeloDaEpoca, passoDosMoveisNoTopo } from './apoioDaEscolha'
@@ -144,7 +144,7 @@ export function useComodosDaCasa(lugar: LugarDosComodos, jeito: JeitoDosComodos)
       // Dois quartos iguais não saem gêmeos: cada um começa numa vez.
       const gemeos = linhas.filter((l) => l.numero < linha.numero && l.modelo === linha.modelo).length
       const vez = feito === undefined || feito.modelo !== linha.modelo ? PRIMEIRA_VEZ + gemeos : feito.vez + (outro ? 1 : 0)
-      return [{ comodo: linha.comodo, daCasa: comodos, modeloId: linha.modelo, modo, vez, outro: outro && feito !== undefined, tirarAntes: [...(feito?.postos ?? []), ...semComodo(linha.comodo)], opcoes: opcoesDaSaida(epoca, padrao, ajustes), fora: listasDeFora(), janelasLivres }]
+      return [{ comodo: linha.comodo, daCasa: comodos, modeloId: linha.modelo, modo, vez, outro: outro && feito !== undefined, tirarAntes: [...(feito?.postos ?? []), ...semComodo(linha.comodo)], opcoes: comAVersaoDoNome(opcoesDaSaida(epoca, padrao, ajustes), oEscritoDoComodo(linha.palpite.porque, linha.comodo), linha.modelo), fora: listasDeFora(), janelasLivres }]
     })
     if (pedidos.length === 0) return
     setRodando(true)

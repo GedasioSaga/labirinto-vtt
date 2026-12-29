@@ -17,6 +17,7 @@ import { type Casa, pegadaDaCasa, distanciaEntreFichas } from '../area'
 import type { pecasDoCartao } from '../mecanica/leitura'
 import type { RespostasDoPedido } from '../perguntaNaHora'
 import { motivoDoNaoAlvo, motivoDoProvocado } from '../condicoes'
+import { seguraDePe } from '../turnos'
 import type { ContextoDoGolpe, TecnicaPedida } from './tipos'
 import { vidaDoToken, nomeDoAlvo, fichaDoToken, mestreComNpc, aliadoDeQuemAge, motivoDeForaDaAjuda, cartoesDoDono, ligadasDoGolpe } from './contexto'
 import { custosDoGolpe } from './partesDoLancar'
@@ -134,7 +135,8 @@ export function motivoDoAlvoDePe(nome: string): string {
 export function motivoDoReviver(ctx: ContextoDoGolpe, linha: MecanicaAMao | null, alvos: readonly PedidoDeAlvo[]): string | null {
   if (linha?.reviver === undefined) return null
   if (alvos.length === 0) return 'Escolha quem caiu para reviver'
-  const dePe = alvos.find((alvo) => (vidaDoToken(ctx, alvo.tokenId)?.atual ?? 1) > 0)
+  // Quem está de pé com 0 de vida pela peça "De pé" (ou ainda na pergunta) não caiu: não há o que reviver.
+  const dePe = alvos.find((alvo) => (vidaDoToken(ctx, alvo.tokenId)?.atual ?? 1) > 0 || seguraDePe(ctx.turnos.quedas, ctx.personagemDoToken(alvo.tokenId) ?? null))
   return dePe === undefined ? null : motivoDoAlvoDePe(nomeDoAlvo(ctx, dePe.tokenId))
 }
 

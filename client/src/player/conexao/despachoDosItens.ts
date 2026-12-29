@@ -9,6 +9,7 @@ import {
   PIN_BUY_REJECTIONS,
   parseItemGivenMessage,
 } from '../../net/protocol'
+import { motivoNaTela } from '../../net/protocolo/fichaRecusada'
 import { parseMochilaResultado } from '../../net/protocoloDaMochila'
 import { MOTIVO_PADRAO_DA_RECUSA, parseTrocaEntregue, parseTrocaResultado } from '../../net/protocoloDaTroca'
 import { parseDarDevagar, type DarDevagarMessage } from '../../net/protocoloDoDevagar'
@@ -62,7 +63,7 @@ export function criarDespachoDosItens(ctx: ContextoDoDespachoDosItens) {
         if (ctx.state.status !== 'playing') return
         const reason = PIN_TAKE_REJECTIONS.find((r) => r === data.reason)
         if (reason === undefined) return
-        ctx.showItemNotice({ id: ctx.nextNoticeId++, phase: 'rejected', reason })
+        ctx.showItemNotice({ id: ctx.nextNoticeId++, phase: 'rejected', reason: motivoNaTela(data, reason) })
         return
       }
       case 'pin.buy.answer': {
@@ -82,7 +83,7 @@ export function criarDespachoDosItens(ctx: ContextoDoDespachoDosItens) {
         if (ctx.state.status !== 'playing') return
         const reason = PIN_BUY_REJECTIONS.find((r) => r === data.reason)
         if (reason === undefined) return
-        ctx.answerCompra(reason)
+        ctx.answerCompra(motivoNaTela(data, reason))
         return
       }
       case 'balcao.conversa': {
@@ -146,14 +147,14 @@ export function criarDespachoDosItens(ctx: ContextoDoDespachoDosItens) {
         if (ctx.state.status !== 'playing') return
         const reason = ITEM_GIVE_REJECTIONS.find((r) => r === data.reason)
         if (reason === undefined) return
-        ctx.showItemNotice({ id: ctx.nextNoticeId++, phase: 'give_rejected', reason })
+        ctx.showItemNotice({ id: ctx.nextNoticeId++, phase: 'give_rejected', reason: motivoNaTela(data, reason) })
         return
       }
       case 'coins.give.rejected': {
         if (ctx.state.status !== 'playing') return
         const reason = COINS_GIVE_REJECTIONS.find((r) => r === data.reason)
         if (reason === undefined) return
-        ctx.showItemNotice({ id: ctx.nextNoticeId++, phase: 'coins_rejected', reason })
+        ctx.showItemNotice({ id: ctx.nextNoticeId++, phase: 'coins_rejected', reason: motivoNaTela(data, reason) })
         return
       }
       case 'item.given': {

@@ -116,6 +116,8 @@ export interface AlquimiaNoHost {
   sair(playerId: string, msg: AlquimiaSairMessage): SaidaDaAlquimia[]
   /** A sessão recusou (longe, batalha, pausa…): o preparo que corria se perde, sem gastar. */
   recusar(playerId: string, motivo: AlquimiaMotivoDaRecusa): SaidaDaAlquimia[]
+  /** O Lobby não aceitou a ficha com o frasco: o desfecho não aconteceu, e o preparo repetido não o ouve de novo. Ela prepara outra vez. */
+  naoGravou(playerId: string): SaidaDaAlquimia[]
   /** A conexão do jogador é nova (entrou, voltou, abriu outra aba): a bancada de novo, ou o desfecho que ela não ouviu. */
   entrou(playerId: string): SaidaDaAlquimia[]
   caiu(playerId: string): void
@@ -296,6 +298,13 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       if (b === undefined) return []
       largar(b)
       return recusada(b, motivo)
+    },
+
+    naoGravou(playerId) {
+      const b = bancadas.get(playerId)
+      if (b === undefined) return []
+      b.desfecho = null
+      return para(playerId, { type: 'alquimia.recusado', pinId: b.pinId, motivo: 'indisponivel', fichaRecusada: true })
     },
 
     entrou(playerId) {

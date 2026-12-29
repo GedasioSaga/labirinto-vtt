@@ -1,7 +1,8 @@
 import { partyDestinations, type TokenCarryWiring } from '../lib/party'
 import type { HostWorld } from '../net/hostSession'
 import { useAdventureStore, type CarriedToken } from './adventureStore'
-import { chaoDoPassageiro, enviarParaCena } from './enviarParaCena'
+import { chaoNaTelaDela } from './chaoNaTelaDela'
+import { enviarParaCena } from './enviarParaCena'
 import { useToastStore } from './toastStore'
 
 /**
@@ -22,7 +23,7 @@ export function carriedTokenText(carried: CarriedToken): string {
 
 /** Leva a ficha e avisa o mestre. `false` = não deu, e nada mudou. */
 export function levarFichaPara(tokenId: string, toSceneId: string, pinId: string | null): boolean {
-  const carried = useAdventureStore.getState().carryToken(tokenId, toSceneId, pinId, chaoDoPassageiro)
+  const carried = useAdventureStore.getState().carryToken(tokenId, toSceneId, pinId, chaoNaTelaDela)
   if (carried === null) return false
   useToastStore.getState().push('info', carriedTokenText(carried), undefined, {
     // PISOS: e no piso onde ela chegou — só a câmera deixaria o editor no piso de antes.

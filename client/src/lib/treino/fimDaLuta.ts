@@ -1,5 +1,6 @@
 import { quemEncantou } from '../batalha/condicoes'
 import { quemDaOLadoNaBatalha, quemLutaPeloDono, type QuemLutaNosTurnos } from '../batalha/equipes'
+import { seguraDePe, type TurnosDaCena } from '../batalha/turnos'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import type { LadoDaLuta, LadoDoTreino, LutadoresDaLuta, MesaDaLuta, VagaDaLuta } from './mesaEmMemoria'
@@ -53,7 +54,10 @@ export type FimDaLuta<L extends LadoDaLuta = LadoDoTreino> =
   | { tipo: 'tempo'; teto: 'rodadas' | 'passos' }
 
 /** O que o fim lê da mesa: as vagas, as cópias de agora e o sistema. */
-export type MesaParaOFim<L extends LadoDaLuta = LadoDoTreino> = Pick<MesaDaLuta<L>, 'vagas' | 'personagens' | 'sistema'>
+export type MesaParaOFim<L extends LadoDaLuta = LadoDoTreino> = Pick<MesaDaLuta<L>, 'vagas' | 'personagens' | 'sistema'> & {
+  /** A peça "De pé": as quedas de agora (quem está de pé com 0 de vida ainda luta). Quem as põe é o `noLadoDeAgora`. */
+  quedas?: () => TurnosDaCena['quedas']
+}
 
 /** A leitura do fim sobre os lutadores guardados (o estado do duelo e da luta v4), sem montar a mesa inteira. */
 export function mesaDosLutadores<L extends LadoDaLuta>(sistema: SistemaDeRpg | null, lutadores: LutadoresDaLuta<L>): MesaParaOFim<L> {
@@ -61,7 +65,7 @@ export function mesaDosLutadores<L extends LadoDaLuta>(sistema: SistemaDeRpg | n
 }
 
 /** O que o lado de agora lê dos turnos: os selos (o "Luta por quem pôs") e os invocados (o quem pôs que é invocado). */
-export type TurnosDoLado = Pick<QuemLutaNosTurnos, 'selos' | 'invocados'>
+export type TurnosDoLado = Pick<QuemLutaNosTurnos, 'selos' | 'invocados'> & Pick<TurnosDaCena, 'quedas'>
 
 /**
  * L6 do laboratório (LAD): o lado em que a vaga luta agora: o de quem a encantou ou ergueu (o "Luta por quem pôs", a mesma
@@ -100,6 +104,7 @@ export function contaQueComanda(vagas: readonly VagaDaLuta[], turnos: TurnosDoLa
 export function noLadoDeAgora<L extends LadoDaLuta>(mesa: MesaParaOFim<L>, turnos: () => TurnosDoLado | undefined): MesaParaOFim<L> {
   return {
     ...mesa,
+    quedas: () => turnos()?.quedas,
     vagas: () => {
       const vagas = mesa.vagas()
       const deAgora = turnos()
@@ -122,13 +127,14 @@ export function dePeNosLados<L extends LadoDaLuta>(mesa: MesaParaOFim<L>): Map<L
   const recurso = recursoDeVida(mesa.sistema())
   const porId = new Map(mesa.personagens().map((personagem) => [personagem.id, personagem]))
   const dePe = new Map<L, number>()
+  const quedas = mesa.quedas?.()
   for (const vaga of mesa.vagas()) {
     const antes = dePe.get(vaga.lado) ?? 0
     dePe.set(vaga.lado, antes)
     const copia = porId.get(vaga.personagemId)
     if (copia === undefined || vaga.fora === true) continue
     const vida = recurso === null ? null : vidaDoPersonagem(copia, recurso)
-    if (vida === null || vida.atual > 0) dePe.set(vaga.lado, antes + 1)
+    if (vida === null || vida.atual > 0 || seguraDePe(quedas, vaga.personagemId)) dePe.set(vaga.lado, antes + 1)
   }
   return dePe
 }

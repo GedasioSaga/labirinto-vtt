@@ -3,6 +3,7 @@ import { distanciaAoTrecho } from '../lib/linhaDeVisao'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { distanciaAoObjeto, pontoDoObjetoNoMapa, pontoMaisPertoDoObjeto } from '../lib/retanguloDoObjeto'
 import type { MapData, Prop, Wall } from '../types/map'
+import { comAsCasasDeParede, type MapaComCasas } from './cidade/paredes'
 import { paredesComVaoDasPortas } from './vaoDaPorta'
 
 /**
@@ -22,7 +23,7 @@ export interface Ponto {
   readonly y: number
 }
 export type PecaNoMapa = Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'piso'>
-export type MapaDaMao = Pick<MapData, 'grid' | 'walls'>
+export type MapaDaMao = Pick<MapData, 'grid' | 'walls'> & MapaComCasas
 
 /** Esta parede segura a mão? A barreira invisível não: ninguém a vê, e a recusa contaria que ela existe. */
 const seguraAMao = (w: Wall): boolean => w.blocksLight || w.hidden !== true || w.naImagem === true
@@ -42,7 +43,7 @@ export function maoAlcancaPeca(peca: PecaNoMapa, ficha: Ponto, map: MapaDaMao, a
   if (distanciaAoObjeto(peca, ficha) > alcance) return false
   const piso = pisoDe(peca)
   const ateOnde = Math.hypot(peca.width, peca.height) / 2 + alcance
-  const paredes = paredesComVaoDasPortas(map.walls).filter((w) => pisoDe(w) === piso && seguraAMao(w) && distanciaAoTrecho(peca.x, peca.y, w) <= ateOnde)
+  const paredes = comAsCasasDeParede(paredesComVaoDasPortas(map.walls), map, piso, ficha).filter((w) => pisoDe(w) === piso && seguraAMao(w) && distanciaAoTrecho(peca.x, peca.y, w) <= ateOnde)
   if (paredes.length === 0) return true
   // A parede que passa por baixo do miolo (a peça ao comprido em cima da muralha) não tem lado de fora.
   const noMeio = paredes.filter((w) => distanciaAoTrecho(miolo.x, miolo.y, w) > EM_CIMA_DA_PAREDE_CASAS * map.grid)

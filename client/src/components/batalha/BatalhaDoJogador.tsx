@@ -38,6 +38,9 @@ import type { RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
 import { medidoresDaFicha, nivelNosSelos, perguntasDosRequisitos } from './requisitosNoMenu'
 import { LembretesDaPassiva, lembretesNaTela, passivasNoRecorte, recursosParaSair, type LembreteNaTela } from './PassivasDaBatalha'
 import type { ConexaoDaBatalha } from './pedidosDaVez'
+import { quedasDoRecorte } from './dadosDaQueda'
+import { PerguntaDaQueda } from './PerguntaDaQueda'
+import { MOTIVO_DE_QUEM_CAIU, NOME_DO_DE_PE, podeFicarDePe } from '../../lib/batalha/queda'
 import './batalha.css'
 import './combate.css'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
@@ -225,7 +228,8 @@ export function reacoesDaCaixa(recorte: RecorteDaReacao, meus: readonly Personag
   // (`tecnicasDaReacao`): Overload e Surpresa, a que só o mestre usa, os requisitos na reação, as saídas tiradas (os
   // selos dele e a raça de quem atacou) e o "Não pode reagir" ou "Não pode usar técnica" dele, cinza com o motivo do host.
   const tecnicasDe = (reacao: ReacaoParaJogador, quemReage: string, ficha: Personagem, sistemaDaMesa: SistemaDeRpg) => {
-    const combate = combateDoJogador(recorte.meus?.find((meu) => meu.personagemId === ficha.id), null)
+    const doRecorte = recorte.meus?.find((meu) => meu.personagemId === ficha.id)
+    const combate = combateDoJogador(doRecorte, null)
     return tecnicasDaReacao({
       alvo: { podeReagir: true, rolagem: reacao.rolagem },
       personagem: ficha,
@@ -237,7 +241,7 @@ export function reacoesDaCaixa(recorte: RecorteDaReacao, meus: readonly Personag
       quemPede: 'jogador',
       selos: selosDaCarta(quemReage),
       tiradasPeloAtacante: reacao.semSaidas ?? [],
-      requisitos: contextoDoMenuDoJogador(ficha, sistemaDaMesa, quemReage, combate),
+      requisitos: contextoDoMenuDoJogador(ficha, sistemaDaMesa, quemReage, combate, doRecorte),
     })
   }
   return (recorte.reacoes ?? []).map((reacao) => {
@@ -420,7 +424,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     const bonus = comOBonusDosAcumuladores(comOBonusDasPassivas(bonusDaBatalha(selosQueSomam, cartaQueAge.tokenId), personagem, sistema, combate, nomesDosSelos(selosQueSomam, cartaQueAge.tokenId)), personagem, combate)
     // REQUISITOS C: o que o recorte deixa ver dos requisitos (o que falta apaga com o motivo; o host confere tudo).
     // REQUISITOS E: no treino do Lobby o pedido ao aliado apaga com "Só na mesa".
-    const doMenu = personagem !== null && sistema !== null ? contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate) : undefined
+    const doMenu = personagem !== null && sistema !== null ? contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate, meuCombate) : undefined
     const requisitos = doMenu === undefined || !noTreino ? doMenu : { ...doMenu, noTreino: true }
     // REQUISITOS G: os acumuladores dele no topo ("POLARIDADE 1/3"); o contador antigo, pelo selo da carta.
     const seloDaCarta = estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos
@@ -498,7 +502,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     if (noTreino || pedirAjuda === undefined || personagem === null || sistema === null || cartaQueAge === undefined) return null
     const cartao = cartaoDoPedido(personagem, cartaoId)
     if (cartao === undefined) return null
-    return escolhaDaAjuda(cartao.requisitos, para, { ...contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate), aliados: vizinhosDaTela(aliadosDaAjuda, sistema) }, respostas)
+    return escolhaDaAjuda(cartao.requisitos, para, { ...contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate, meuCombate), aliados: vizinhosDaTela(aliadosDaAjuda, sistema) }, respostas)
   }
   const agirOuEscolher = (pedido: PedidoDeAcao): boolean => {
     if ((pedido.tipo === 'habilidade' || pedido.tipo === 'atacar') && pedido.ajudaDe === undefined) {
@@ -529,6 +533,13 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   }, [pedirMarca, estado.meus, meus, sistema, nomeDe, selosQueSomam, chave])
   // Na Arena o mestre opera tudo ("Vez de Lia"): aplica o "a cada turno" quando quiser, como na aba Batalha.
   const operaComoMestre = textoDaVez === 'vezDe'
+  // A peça "De pé": a ficha dele que caiu a 0 e espera a resposta; e quem está de pé com 0 de vida não tomba no mapa.
+  const responderQueda = conexao.queda
+  const perguntasDaQueda = useMemo(
+    () => (responderQueda === undefined ? [] : quedasDoRecorte({ combates: estado.meus, meus, emprestadas: aliados, sistema, selos: selosQueSomam, nomeDe, comNome: operaComoMestre || (estado.meus?.length ?? 0) > 1 })),
+    [responderQueda, estado.meus, meus, aliados, sistema, selosQueSomam, nomeDe, operaComoMestre],
+  )
+  const segura = useCallback((tokenId: string) => estado.cartas.some((carta) => carta.tokenId === tokenId && carta.selos?.some((selo) => selo.nome === NOME_DO_DE_PE) === true), [estado.cartas])
 
   // ---- Tipos de habilidade F4: o Evoluir na leitura das Habilidades. O jogador, só na vez dele (o contra-ataque guardado é
   // fora dela); na Arena o mestre opera e evolui sempre. A regra da ficha é a do host (`motivoDoEvoluirNaFicha`); ele confere de novo
@@ -542,8 +553,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
           motivo: (cartaoId, custo) =>
             !operaComoMestre && !estado.minhaVez
               ? 'Evoluir só na sua vez'
-              : (motivoDoEvoluirNaFicha(personagem, sistema, meuCombate?.evoluidas, { cartaoId, custo }) ?? motivoDosRequisitosNoMenu(cartaoDoPedido(personagem, cartaoId)?.requisitos, 'evoluir', contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate))),
-          perguntas: (cartaoId, respostas) => perguntasDosRequisitos(cartaoDoPedido(personagem, cartaoId)?.requisitos, 'evoluir', contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate), respostas),
+              : (motivoDoEvoluirNaFicha(personagem, sistema, meuCombate?.evoluidas, { cartaoId, custo }) ?? motivoDosRequisitosNoMenu(cartaoDoPedido(personagem, cartaoId)?.requisitos, 'evoluir', contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate, meuCombate))),
+          perguntas: (cartaoId, respostas) => perguntasDosRequisitos(cartaoDoPedido(personagem, cartaoId)?.requisitos, 'evoluir', contextoDoMenuDoJogador(personagem, sistema, cartaQueAge.tokenId, combate, meuCombate), respostas),
           onEvoluir: (cartaoId, custo, extra) => {
             // O jogador não força: só as respostas vão.
             const pedido = { tipo: 'evoluir' as const, tokenId: cartaQueAge.tokenId, cartaoId, custo, ...(extra?.respostas === undefined ? {} : { respostas: extra.respostas }) }
@@ -683,6 +694,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
         onTremor={onTremor}
         onPalco={setPalco}
         vidaDe={vidaDe}
+        segura={segura}
       />
       {mostrarMenu && !esperandoOContra && <div className="pp-batalha-veu" aria-hidden="true" data-palco={noPalco} />}
       {mostrarMenu && (
@@ -732,7 +744,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
             evoluir={evoluir}
             invocacao={invocacao}
             {...(conexao.semInvocar === undefined ? {} : { motivoSemInvocar: conexao.semInvocar })}
-            travado={travaDosSelos(estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos)}
+            // A peça "De pé": o dado que falha no começo da vez derruba com a vez na mão; o host recusa o resto (`travaDaQueda`).
+            travado={travaDosSelos(estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos) ?? (cartaQueAge.caiu === true && personagem !== null && podeFicarDePe(personagem) ? MOTIVO_DE_QUEM_CAIU : null)}
           />
         </div>
       )}
@@ -788,6 +801,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
           {lembretes.length > 0 && conexao.passiva !== undefined && <LembretesDaPassiva itens={lembretes} sistema={sistema} aplicarLivre={operaComoMestre} onPedir={conexao.passiva} />}
         </div>
       )}
+      {responderQueda !== undefined && <PerguntaDaQueda itens={perguntasDaQueda} onResponder={responderQueda} lugar="centro" palco={noPalco} />}
       <div className="pp-batalha-reacao-botao">
         <BotaoDeReacao
           esperando={reacoes.length}

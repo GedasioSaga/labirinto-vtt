@@ -9,16 +9,19 @@ import { pinKindAfterShortcut } from '../../lib/pins'
 import { mapaDoPiso } from '../../lib/pisos'
 import { isSelectionEmpty, selectionFromAreaSelection } from '../../lib/selectionModel'
 import { comFichaPropriaNasCopias } from '../../stores/fichaPropriaDoToken'
+import { useFechaduraDoMestreStore } from '../../stores/fechaduraDoMestreStore'
 import type { CameraOrigin } from '../../stores/followStore'
 import { useLaserStore } from '../../stores/laserStore'
 import { runClipboardShortcut } from '../../stores/mapClipboard'
 import { useFerramentaDosTrilhos } from '../../stores/ferramentaDosTrilhos'
+import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import { alternarPausaDosNpcs } from '../../stores/npcsAndando'
 import type { PinKind, MapData } from '../../types/map'
 import type { DrawingTool } from '../../types/tools'
 import type { criarGestoDaAgua } from '../aguaNoEditor'
 import type { GestoDosTrilhos } from '../trilhosNoEditor'
+import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
 import type { createCarimboAlcaGesture } from '../carimboAlcaGesture'
 import type { createCercaCurvaGesture } from '../cercaCurvaGesture'
@@ -94,6 +97,9 @@ function nudgeSelected(dx: number, dy: number, fine: boolean): void {
   if (isSelectionEmpty(selection)) return
   const scale = fine ? 1 : map.grid
   useMapStore.getState().moveSelectionBy(dx * scale, dy * scale)
+  // Uma ficha só: se ela encostou numa porta trancada que chama, o convite aparece, como ao soltar o arrasto.
+  const [item, ...outros] = selection
+  if (item?.kind === 'token' && outros.length === 0) useFechaduraDoMestreStore.getState().mexeu(item.id)
 }
 
 /**
@@ -136,6 +142,7 @@ export interface ContextoDoTeclado {
   readonly roomRotateGesture: Pick<ReturnType<typeof createRoomRotateGesture>, 'cancel' | 'setShift' | 'setLivre'>
   readonly gestoDaAgua: Pick<ReturnType<typeof criarGestoDaAgua>, 'teclas' | 'cantosDoTracado' | 'fecharPontoAPonto'>
   readonly gestoDosTrilhos: Pick<GestoDosTrilhos, 'pontosDoTracado'>
+  readonly gestoDoBairro: Pick<GestoDoBairroNoEditor, 'quinasDoTracado'>
   readonly gestoDoMuroDeFogo: Pick<ReturnType<typeof criarGestoDoMuroDeFogo>, 'pontosDoTracado'>
   readonly gestoDoBarranco: Pick<ReturnType<typeof criarGestoDoBarranco>, 'virarEscolhido'>
   readonly escolhaNoCanvas: Pick<ReturnType<typeof criarEscolhaNoCanvas>, 'soltarTerrenoNoEsc' | 'soltarPainelNoEsc' | 'apagar'>
@@ -396,6 +403,7 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
         // Água: com menos de 3 cantos o Enter avisa e deixa o traçado aberto, como o do Polígono.
         else if (gestoDaAgua.cantosDoTracado() > 0) gestoDaAgua.fecharPontoAPonto()
         else if (ctx.gestoDosTrilhos.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('trilhos')
+        else if (ctx.gestoDoBairro.quinasDoTracado() > 0) ctx.fecharTracadoPontoAPonto('bairro')
         // Muro de fogo: pela saída única do traçado (com 1 canto só, avisa o que faltou e descarta).
         else if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.fecharTracadoPontoAPonto('mobilia')
         else if (ctx.gesto.polygonDraftPoints.length > 0) ctx.finishPolygon()
@@ -458,7 +466,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       estadoNoEsc.selection.length === 0 &&
       estadoNoEsc.selectedPinId === null &&
       estadoNoEsc.barrancoEscolhido === null &&
-      (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null)
+      (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null) &&
+      (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null)
     ctx.clearDrafts()
     // O risco do Barranco e a água escolhidos soltam.
     escolhaNoCanvas.soltarTerrenoNoEsc()

@@ -3,6 +3,7 @@ import { DIFICULDADES_ALQUIMIA, FALA_MAX_LENGTH, NPC_MAX_LENGTH, RECEITAS_MAX, t
 import { lerCadernoNaTela, lerFrascoNaTela } from './protocoloDaMisturaLivre'
 import { misturaLida, type CadernoNaTela, type FrascoNaTela, type IngredienteNaMesa } from '../regras/alquimia/bancadaLivre'
 import { QUALIDADES, type QualidadeDoFrasco } from '../regras/alquimia/preparo'
+import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
 /**
  * MESA DE ALQUIMIA — as mensagens entre o mestre e os jogadores (docs/design/alquimia/ENCAIXE.md). Aditivo como o resto do
@@ -80,7 +81,8 @@ export interface AlquimiaFrascoMessage {
   frascos: number
 }
 
-export interface AlquimiaRecusadoMessage {
+/** `fichaRecusada`: o Lobby não aceitou a ficha, e nada foi gasto. */
+export interface AlquimiaRecusadoMessage extends ComFichaRecusada {
   type: 'alquimia.recusado'
   pinId: string
   motivo: AlquimiaMotivoDaRecusa
@@ -179,7 +181,7 @@ export function parseAlquimiaHostMessage(valor: unknown): AlquimiaHostMessage | 
   const { type, sessao } = valor
   if (type === 'alquimia.recusado') {
     const motivo = MOTIVOS.find((nome) => nome === valor.motivo)
-    return ehId(valor.pinId) && motivo !== undefined ? { type, pinId: valor.pinId, motivo } : null
+    return ehId(valor.pinId) && motivo !== undefined ? { type, pinId: valor.pinId, motivo, ...lerFichaRecusada(valor) } : null
   }
   if (type === 'alquimia.caderno') return { type, ...(ehId(sessao) ? { sessao } : {}), caderno: lerCadernoNaTela(valor.caderno) }
   if (!ehId(sessao)) return null

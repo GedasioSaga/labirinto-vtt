@@ -2,6 +2,7 @@ import { toWorld, allScenes, sceneKey, type HostScene, type HostWorld, type Host
 import { type Outbound, type MasterCall, type PlayerStatus, type CallTarget, type AlvoDaEntrega, type AppliedItems, type MasterChatState } from './tiposDosPedidos'
 import { acharItemNoMapa, type ItemNoMapa } from '../../lib/itemNoMapa'
 import { MOTIVO_PADRAO_DA_RECUSA, type TrocaPlayerMessage, type EstadoDaTroca, type TrocaResultadoMessage, type TrocaEntregueMessage } from '../protocoloDaTroca'
+import { TEXTO_DA_FICHA_RECUSADA } from '../protocolo/fichaRecusada'
 import { nomeOuAlguem } from './utilidadesDaSessao'
 import { mercadoriaParaEntregar } from '../../lib/loja'
 import { carriedItemsOf, type ItemChange, type ItemParaDar } from '../../lib/items'
@@ -63,7 +64,7 @@ export interface ContextoDasRespostasDoMestre {
   askText: (token: Token | undefined, ask: TradeAsk) => string
   tradeTokenNow: (trade: PendingTrade, world: HostWorld) => { token: Token; scene: HostScene } | null
   closeTradeWith: (trade: PendingTrade, ask: TradeAsk, clientId: string, world: HostWorld) => HostResult & { failed: boolean }
-  tradeUpdateOf: (trade: PendingTrade, kind: "accepted" | "refused" | "countered" | "failed", pedido: string) => TradeUpdate
+  tradeUpdateOf: (trade: PendingTrade, kind: TradeUpdate['kind'], pedido: string) => TradeUpdate
   openCalls: Map<string, OpenCall>
   masterCallOf: (call: OpenCall) => MasterCall | null
   findOpenCall: (callId: string) => OpenCall | undefined
@@ -184,6 +185,7 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
       return {
         ...respostaDaTroca(clientId, pendente.msg.reqId, 'aceito', { oQue: conferido.oQue, quem: conferido.quem }),
         applyItems: { ...backgroundSceneId(conferido.scene, world), ...conferido.change, ...autoriaDosItens(pendente.playerId) },
+        naoGravou: respostaDaTroca(clientId, pendente.msg.reqId, 'invalido', { motivo: TEXTO_DA_FICHA_RECUSADA }),
       }
     },
 
@@ -257,6 +259,7 @@ export function criarRespostasDoMestreNaSessao(ctx: ContextoDasRespostasDoMestre
       return {
         outbound: [{ clientId, msg: { type: 'pin.buy.answer', answer: 'sold', nome: entrega.nome } }, ...ofertasDeNovo(scene.map, pin, token, entrega.change).map((msg) => ({ clientId, msg }))],
         applyItems: { ...backgroundSceneId(scene, world), ...entrega.change },
+        seNaoGravar: () => [{ clientId, msg: { type: 'pin.buy.rejected', reason: 'unavailable', fichaRecusada: true } }],
       }
     },
 

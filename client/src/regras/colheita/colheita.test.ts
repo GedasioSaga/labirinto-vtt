@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { cloneSceneMap } from '../../lib/entityClone'
+import { filterMapForPlayer } from '../../lib/fogFilter'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { applyItemChange } from '../../lib/items'
 import { itemRevelado, revelarNaMochila } from '../itemEscondido'
 import type { CarriedItem, MapData, Prop, Token, Wall } from '../../types/map'
 import type { ColheitaDoObjeto } from '../../types/mapa/objetos'
-import { alcancaAColheita } from './alcance'
+import { alcancaAColheita, alcancaNaTela } from './alcance'
 import { colher, type ColheitaPronta } from './colher'
 import { vistaDaColheita } from './vista'
 
@@ -120,6 +121,17 @@ describe('o que se colhe aqui', () => {
     expect(alcancaAColheita(horta(), perto, mapa([parede]))).toBe(false)
     expect(alcancaAColheita(horta(), { ...perto, piso: 1 }, mapa([]))).toBe(false)
     expect(alcancaAColheita(horta(), { ...perto, y: 420 }, mapa([]))).toBe(false)
+
+    // Na página, no andar de cima: a horta chega sem o piso, e o botão aparece do mesmo jeito, com a parede valendo.
+    const deCima = (walls: Wall[]) => {
+      const heroi: Token = { id: 'heroi', characterId: null, name: 'Heroi', image: null, ...perto, piso: 1 }
+      const cena: MapData = { ...createEmptyMap('m', 'Estufa', 16, 16, 40), externa: true, props: [{ ...horta(colheita()), piso: 1 }], tokens: [heroi], walls }
+      const recorte = filterMapForPlayer(cena, 'ana', { ana: ['heroi'] }, 600).map
+      return alcancaNaTela(recorte.props[0], recorte.tokens[0], recorte)
+    }
+    expect(deCima([])).toBe(true)
+    // Pelo vidro ela vê a horta e não a alcança.
+    expect(deCima([{ ...parede, piso: 1, blocksLight: false }])).toBe(false)
 
     // A mudança é refeita em cada passo do desfazer: antes de o mestre mudar a regra, o colhido também já saiu.
     const antes: MapData = { ...createEmptyMap('map_lab', 'Laboratório', 640, 640, 64), props: [horta(colheita())] }

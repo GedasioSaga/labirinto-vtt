@@ -4,6 +4,7 @@ import { damas } from '../lib/jogosDeMesa/index'
 import { botaoComTexto, clicar, montar, trocar } from '../minigames/mesa/testeDaMesa'
 import type { ChatEntry } from '../net/protocol'
 import type { JogoDeMesaDoJogador } from './estadoDoJogoDeMesa'
+import { usePilhaDoPe } from './pilhaDoPe'
 import { irAsPistas } from './verbetesNaTela'
 import { JogoDeMesaNaTela, type AcoesDoJogoDeMesa, type ConversaNaPartida } from './JogoDeMesaNaTela'
 
@@ -70,5 +71,69 @@ describe('o "Ver" do aviso das pistas novas com a partida aberta', () => {
     expect(onde.querySelector('.jm-pilula')).toBeNull()
     act(() => irAsPistas())
     expect(onde.querySelector('.jm-pilula')).not.toBeNull()
+  })
+})
+
+describe('um golpe chega com a partida aberta', () => {
+  function Mesa({ jogo = JOGO }: { jogo?: JogoDeMesaDoJogador }) {
+    usePilhaDoPe()
+    return <JogoDeMesaNaTela jogo={jogo} eu="Ana" acoes={ACOES} />
+  }
+  /** A caixa REAÇÃO entra ou sai da tela, e a pilha do pé vê. */
+  const reacao = async (classe: string | null) => {
+    await act(async () => {
+      document.querySelector('[data-reacao]')?.remove()
+      if (classe === null) return
+      const caixa = document.createElement('section')
+      caixa.className = classe
+      caixa.dataset.reacao = ''
+      document.body.append(caixa)
+    })
+  }
+
+  it.each(['pp-batalha-reacao', 'dbb-jogador-reacao'])('a caixa .%s guarda a partida na pílula e a devolve ao sair, menos a que ela guardou ou reabriu', async (classe) => {
+    const onde = montar(<Mesa />)
+    const guardada = (): boolean => onde.querySelector('.jm-pilula') !== null
+    await reacao(classe)
+    expect(guardada(), 'o golpe chegou').toBe(true)
+    await reacao(null)
+    expect(guardada(), 'ela reagiu').toBe(false)
+
+    // Reabriu com a caixa na tela: a escolha é dela, e o golpe seguinte guarda de novo.
+    await reacao(classe)
+    clicar(onde.querySelector('.jm-pilula'))
+    expect(guardada()).toBe(false)
+    await reacao(null)
+    expect(guardada()).toBe(false)
+
+    // Guardada por ela antes do golpe: a caixa que sai não a abre.
+    clicar(botaoComTexto(onde, 'Minimizar'))
+    await reacao(classe)
+    await reacao(null)
+    expect(guardada(), 'guardada à mão').toBe(true)
+  })
+
+  it('a partida que abre com a caixa na tela nasce na pílula; a mesa que para no meio continua guardada, e a que acabou volta com o resultado', async () => {
+    await reacao('pp-batalha-reacao')
+    const onde = montar(<Mesa jogo={{ convites: [], aberturas: 0 }} />)
+    const guardada = (): boolean => onde.querySelector('.jm-pilula') !== null
+    const com = (extra: Partial<NonNullable<JogoDeMesaDoJogador['partida']>>): JogoDeMesaDoJogador => {
+      if (JOGO.partida === undefined) throw new Error('sem partida')
+      return { ...JOGO, partida: { ...JOGO.partida, ...extra } }
+    }
+    trocar(<Mesa />)
+    expect(guardada(), 'nasceu guardada').toBe(true)
+    trocar(<Mesa jogo={com({ parada: true })} />)
+    await reacao(null)
+    expect(guardada(), 'a mesa segue parada').toBe(true)
+    trocar(<Mesa />)
+    expect(guardada(), 'a mesa voltou').toBe(false)
+
+    const acabou = com({ vez: null })
+    trocar(<Mesa jogo={acabou} />)
+    await reacao('pp-batalha-reacao')
+    expect(guardada()).toBe(true)
+    await reacao(null)
+    expect(guardada(), 'o resultado volta').toBe(false)
   })
 })

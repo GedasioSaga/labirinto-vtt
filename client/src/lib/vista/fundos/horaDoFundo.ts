@@ -2,7 +2,7 @@
 import type { Periodo } from '../../../types/map'
 
 /** A tinta de cada hora, por cima do desenho de dia: multiplica e, na tarde, esquenta. */
-const TINTA_DA_HORA: Readonly<Record<Exclude<Periodo, 'dia'>, { readonly multiplica: string; readonly esquenta?: string }>> = {
+export const TINTA_DA_HORA: Readonly<Record<Exclude<Periodo, 'dia'>, { readonly multiplica: string; readonly esquenta?: string }>> = {
   tarde: { multiplica: '#ffd3a6', esquenta: 'rgba(255,140,60,0.2)' },
   noite: { multiplica: '#46568c' },
 }

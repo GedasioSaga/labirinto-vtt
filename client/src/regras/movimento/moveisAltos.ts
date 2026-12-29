@@ -16,7 +16,7 @@ const ATE_O_TETO = 3
 
 const BAIXOS: readonly TipoMobilia[] = [
   // Pedras, veículos, máquinas de cerco e o tonel.
-  'pedrasERochas', 'pedraDesabada', 'carroca', 'carrocaQuebrada', 'carroAntigo', 'viaturaDePolicia', 'carroBatido', 'catapulta', 'balista', 'tonelDeAdega', 'tubulao', 'cadinhoDeFundicao', 'conteinerDeLixo',
+  'pedrasERochas', 'pedraDesabada', 'carroca', 'carrocaQuebrada', 'carroAntigo', 'viaturaDePolicia', 'carroBatido', 'catapulta', 'balista', 'tonelDeAdega', 'tubulao', 'cadinhoDeFundicao', 'conteinerDeLixo', 'cacambaDeEntulho',
   // Cercas e muretas: a cerca de alambrado passa de uma casa, mas é feita para se escalar.
   'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias',
   // Canhões que se carregam do chão.
@@ -45,6 +45,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'ambulancia', 'onibus', 'furgao', 'caminhao', 'foodTruck', 'rackDeServidor', 'caixaEletronico',
   // A estante da casa de hoje e o que é alto no hospital (28/12/2026).
   'estanteModerna', 'armarioDeRemedios', 'biomboHospitalar',
+  // O laboratório e a obra de hoje (28/12/2026).
+  'capelaDeExaustao', 'estanteDeReagentes', 'geladeiraDeAmostras', 'armarioDeInflamaveis', 'andaime', 'tapume', 'banheiroQuimico',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]

@@ -1,0 +1,353 @@
+/*
+ * A CORTIÇA DO QUADRO DE INVESTIGAÇÃO (29/12/2026), a mesma nas duas telas. As medidas são da largura dela (cqw), para o quadro ser o
+ * mesmo em 1366 e em 1920; a letra nunca passa para baixo de 13 px. As pintas são uma folha só, repetida.
+ */
+.qi-moldura {
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(8px, 0.9vw, 16px);
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgba(255, 236, 200, 0.16), rgba(0, 0, 0, 0.22)),
+    repeating-linear-gradient(92deg, #5d4027 0 7px, #553a23 7px 11px, #634529 11px 19px);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 10px 28px rgba(0, 0, 0, 0.42);
+}
+
+.qi-cortica {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: #b78753;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cellipse cx=%274%27 cy=%277%27 rx=%271.8%27 ry=%271.6%27 transform=%27rotate(75 4 7)%27 fill=%27%23d9b27c%27 opacity=%270.48%27/%3E%3Cellipse cx=%27154%27 cy=%2720%27 rx=%273.1%27 ry=%271.8%27 transform=%27rotate(97 154 20)%27 fill=%27%23d9b27c%27 opacity=%270.38%27/%3E%3Cellipse cx=%27122%27 cy=%2788%27 rx=%272.0%27 ry=%271.3%27 transform=%27rotate(91 122 88)%27 fill=%27%23d9b27c%27 opacity=%270.40%27/%3E%3Cellipse cx=%27159%27 cy=%2718%27 rx=%272.1%27 ry=%270.8%27 transform=%27rotate(75 159 18)%27 fill=%27%23d9b27c%27 opacity=%270.24%27/%3E%3Cellipse cx=%2770%27 cy=%27156%27 rx=%273.2%27 ry=%271.5%27 transform=%27rotate(47 70 156)%27 fill=%27%238a5f33%27 opacity=%270.32%27/%3E%3Cellipse cx=%27147%27 cy=%2744%27 rx=%272.7%27 ry=%272.1%27 transform=%27rotate(156 147 44)%27 fill=%27%238a5f33%27 opacity=%270.24%27/%3E%3Cellipse cx=%2770%27 cy=%27139%27 rx=%271.6%27 ry=%271.7%27 transform=%27rotate(58 70 139)%27 fill=%27%238a5f33%27 opacity=%270.22%27/%3E%3Cellipse cx=%27149%27 cy=%276%27 rx=%271.4%27 ry=%271.3%27 transform=%27rotate(95 149 6)%27 fill=%27%238a5f33%27 opacity=%270.44%27/%3E%3Cellipse cx=%27133%27 cy=%27176%27 rx=%272.6%27 ry=%271.2%27 transform=%27rotate(63 133 176)%27 fill=%27%238a5f33%27 opacity=%270.31%27/%3E%3Cellipse cx=%274%27 cy=%2718%27 rx=%272.2%27 ry=%270.7%27 transform=%27rotate(39 4 18)%27 fill=%27%23d9b27c%27 opacity=%270.41%27/%3E%3Cellipse cx=%2711%27 cy=%27112%27 rx=%273.2%27 ry=%270.8%27 transform=%27rotate(112 11 112)%27 fill=%27%238a5f33%27 opacity=%270.22%27/%3E%3Cellipse cx=%27152%27 cy=%2795%27 rx=%273.2%27 ry=%271.6%27 transform=%27rotate(12 152 95)%27 fill=%27%238a5f33%27 opacity=%270.41%27/%3E%3Cellipse cx=%2760%27 cy=%2741%27 rx=%273.3%27 ry=%271.3%27 transform=%27rotate(76 60 41)%27 fill=%27%238a5f33%27 opacity=%270.20%27/%3E%3Cellipse cx=%272%27 cy=%2728%27 rx=%272.7%27 ry=%271.2%27 transform=%27rotate(90 2 28)%27 fill=%27%23d9b27c%27 opacity=%270.32%27/%3E%3Cellipse cx=%2745%27 cy=%27113%27 rx=%272.6%27 ry=%271.6%27 transform=%27rotate(65 45 113)%27 fill=%27%238a5f33%27 opacity=%270.37%27/%3E%3Cellipse cx=%27119%27 cy=%27109%27 rx=%271.7%27 ry=%271.2%27 transform=%27rotate(103 119 109)%27 fill=%27%238a5f33%27 opacity=%270.19%27/%3E%3Cellipse cx=%27171%27 cy=%27149%27 rx=%272.5%27 ry=%270.7%27 transform=%27rotate(44 171 149)%27 fill=%27%238a5f33%27 opacity=%270.25%27/%3E%3Cellipse cx=%27145%27 cy=%27173%27 rx=%272.6%27 ry=%271.8%27 transform=%27rotate(76 145 173)%27 fill=%27%238a5f33%27 opacity=%270.48%27/%3E%3Cellipse cx=%2728%27 cy=%27112%27 rx=%273.0%27 ry=%271.7%27 transform=%27rotate(165 28 112)%27 fill=%27%23d9b27c%27 opacity=%270.41%27/%3E%3Cellipse cx=%2714%27 cy=%2789%27 rx=%271.1%27 ry=%271.1%27 transform=%27rotate(111 14 89)%27 fill=%27%23d9b27c%27 opacity=%270.27%27/%3E%3Cellipse cx=%2771%27 cy=%2727%27 rx=%272.3%27 ry=%271.3%27 transform=%27rotate(69 71 27)%27 fill=%27%238a5f33%27 opacity=%270.47%27/%3E%3Cellipse cx=%27177%27 cy=%2735%27 rx=%272.4%27 ry=%271.1%27 transform=%27rotate(128 177 35)%27 fill=%27%238a5f33%27 opacity=%270.39%27/%3E%3Cellipse cx=%27118%27 cy=%2778%27 rx=%273.6%27 ry=%271.4%27 transform=%27rotate(36 118 78)%27 fill=%27%238a5f33%27 opacity=%270.39%27/%3E%3Cellipse cx=%2766%27 cy=%27123%27 rx=%273.2%27 ry=%271.6%27 transform=%27rotate(121 66 123)%27 fill=%27%23d9b27c%27 opacity=%270.35%27/%3E%3Cellipse cx=%2715%27 cy=%27150%27 rx=%271.1%27 ry=%270.7%27 transform=%27rotate(74 15 150)%27 fill=%27%238a5f33%27 opacity=%270.46%27/%3E%3Cellipse cx=%27156%27 cy=%27163%27 rx=%272.1%27 ry=%271.5%27 transform=%27rotate(154 156 163)%27 fill=%27%23d9b27c%27 opacity=%270.21%27/%3E%3Cellipse cx=%27116%27 cy=%276%27 rx=%272.5%27 ry=%271.9%27 transform=%27rotate(175 116 6)%27 fill=%27%23d9b27c%27 opacity=%270.29%27/%3E%3Cellipse cx=%27148%27 cy=%2757%27 rx=%271.9%27 ry=%271.2%27 transform=%27rotate(133 148 57)%27 fill=%27%238a5f33%27 opacity=%270.20%27/%3E%3Cellipse cx=%2769%27 cy=%2796%27 rx=%271.9%27 ry=%271.5%27 transform=%27rotate(56 69 96)%27 fill=%27%23d9b27c%27 opacity=%270.35%27/%3E%3Cellipse cx=%2746%27 cy=%27162%27 rx=%272.3%27 ry=%272.2%27 transform=%27rotate(6 46 162)%27 fill=%27%238a5f33%27 opacity=%270.38%27/%3E%3Cellipse cx=%2772%27 cy=%27101%27 rx=%272.0%27 ry=%270.7%27 transform=%27rotate(53 72 101)%27 fill=%27%23d9b27c%27 opacity=%270.39%27/%3E%3Cellipse cx=%2778%27 cy=%27158%27 rx=%272.6%27 ry=%270.9%27 transform=%27rotate(137 78 158)%27 fill=%27%238a5f33%27 opacity=%270.43%27/%3E%3Cellipse cx=%2787%27 cy=%27144%27 rx=%271.7%27 ry=%270.9%27 transform=%27rotate(19 87 144)%27 fill=%27%238a5f33%27 opacity=%270.32%27/%3E%3Cellipse cx=%27132%27 cy=%27176%27 rx=%271.9%27 ry=%271.3%27 transform=%27rotate(4 132 176)%27 fill=%27%23d9b27c%27 opacity=%270.43%27/%3E%3Cellipse cx=%2774%27 cy=%27124%27 rx=%273.4%27 ry=%271.4%27 transform=%27rotate(81 74 124)%27 fill=%27%23d9b27c%27 opacity=%270.28%27/%3E%3Cellipse cx=%27170%27 cy=%2777%27 rx=%271.8%27 ry=%272.2%27 transform=%27rotate(146 170 77)%27 fill=%27%23d9b27c%27 opacity=%270.35%27/%3E%3Cellipse cx=%270%27 cy=%27180%27 rx=%272.2%27 ry=%271.3%27 transform=%27rotate(76 0 180)%27 fill=%27%23d9b27c%27 opacity=%270.40%27/%3E%3Cellipse cx=%27118%27 cy=%2768%27 rx=%271.5%27 ry=%271.2%27 transform=%27rotate(4 118 68)%27 fill=%27%23d9b27c%27 opacity=%270.27%27/%3E%3Cellipse cx=%27133%27 cy=%27153%27 rx=%271.1%27 ry=%271.1%27 transform=%27rotate(124 133 153)%27 fill=%27%238a5f33%27 opacity=%270.26%27/%3E%3Cellipse cx=%27172%27 cy=%27107%27 rx=%271.3%27 ry=%271.0%27 transform=%27rotate(111 172 107)%27 fill=%27%238a5f33%27 opacity=%270.37%27/%3E%3Cellipse cx=%27150%27 cy=%27172%27 rx=%272.5%27 ry=%271.0%27 transform=%27rotate(123 150 172)%27 fill=%27%238a5f33%27 opacity=%270.29%27/%3E%3Cellipse cx=%2771%27 cy=%2725%27 rx=%271.2%27 ry=%271.0%27 transform=%27rotate(56 71 25)%27 fill=%27%23d9b27c%27 opacity=%270.44%27/%3E%3Cellipse cx=%2743%27 cy=%27174%27 rx=%273.4%27 ry=%271.1%27 transform=%27rotate(139 43 174)%27 fill=%27%238a5f33%27 opacity=%270.32%27/%3E%3Cellipse cx=%27101%27 cy=%27116%27 rx=%272.4%27 ry=%271.2%27 transform=%27rotate(1 101 116)%27 fill=%27%238a5f33%27 opacity=%270.26%27/%3E%3Cellipse cx=%27165%27 cy=%27176%27 rx=%272.6%27 ry=%270.8%27 transform=%27rotate(178 165 176)%27 fill=%27%238a5f33%27 opacity=%270.48%27/%3E%3Cellipse cx=%2719%27 cy=%2799%27 rx=%273.2%27 ry=%271.1%27 transform=%27rotate(176 19 99)%27 fill=%27%238a5f33%27 opacity=%270.33%27/%3E%3Cellipse cx=%27172%27 cy=%2738%27 rx=%271.2%27 ry=%270.9%27 transform=%27rotate(157 172 38)%27 fill=%27%23d9b27c%27 opacity=%270.38%27/%3E%3Cellipse cx=%27113%27 cy=%27135%27 rx=%271.3%27 ry=%271.4%27 transform=%27rotate(49 113 135)%27 fill=%27%23d9b27c%27 opacity=%270.29%27/%3E%3Cellipse cx=%2754%27 cy=%27162%27 rx=%272.8%27 ry=%271.3%27 transform=%27rotate(42 54 162)%27 fill=%27%238a5f33%27 opacity=%270.35%27/%3E%3Cellipse cx=%27127%27 cy=%27158%27 rx=%271.3%27 ry=%271.5%27 transform=%27rotate(136 127 158)%27 fill=%27%238a5f33%27 opacity=%270.42%27/%3E%3Cellipse cx=%27167%27 cy=%27156%27 rx=%271.4%27 ry=%271.6%27 transform=%27rotate(125 167 156)%27 fill=%27%23d9b27c%27 opacity=%270.28%27/%3E%3Cellipse cx=%2735%27 cy=%2783%27 rx=%272.1%27 ry=%271.8%27 transform=%27rotate(96 35 83)%27 fill=%27%238a5f33%27 opacity=%270.29%27/%3E%3Cellipse cx=%2763%27 cy=%27139%27 rx=%272.0%27 ry=%272.0%27 transform=%27rotate(88 63 139)%27 fill=%27%23d9b27c%27 opacity=%270.48%27/%3E%3Cellipse cx=%2727%27 cy=%2772%27 rx=%271.8%27 ry=%270.9%27 transform=%27rotate(115 27 72)%27 fill=%27%238a5f33%27 opacity=%270.33%27/%3E%3Cellipse cx=%272%27 cy=%27176%27 rx=%271.9%27 ry=%271.9%27 transform=%27rotate(169 2 176)%27 fill=%27%238a5f33%27 opacity=%270.32%27/%3E%3Cellipse cx=%2770%27 cy=%2781%27 rx=%272.9%27 ry=%272.0%27 transform=%27rotate(74 70 81)%27 fill=%27%238a5f33%27 opacity=%270.28%27/%3E%3Cellipse cx=%27157%27 cy=%2784%27 rx=%273.3%27 ry=%271.9%27 transform=%27rotate(120 157 84)%27 fill=%27%238a5f33%27 opacity=%270.45%27/%3E%3Cellipse cx=%2787%27 cy=%2765%27 rx=%272.1%27 ry=%270.9%27 transform=%27rotate(97 87 65)%27 fill=%27%23d9b27c%27 opacity=%270.24%27/%3E%3Cellipse cx=%27179%27 cy=%270%27 rx=%273.4%27 ry=%271.0%27 transform=%27rotate(40 179 0)%27 fill=%27%238a5f33%27 opacity=%270.19%27/%3E%3Cellipse cx=%2765%27 cy=%27114%27 rx=%273.5%27 ry=%271.7%27 transform=%27rotate(129 65 114)%27 fill=%27%23d9b27c%27 opacity=%270.46%27/%3E%3Cellipse cx=%2764%27 cy=%2766%27 rx=%271.7%27 ry=%271.0%27 transform=%27rotate(32 64 66)%27 fill=%27%23d9b27c%27 opacity=%270.38%27/%3E%3Cellipse cx=%27123%27 cy=%27125%27 rx=%272.3%27 ry=%271.5%27 transform=%27rotate(69 123 125)%27 fill=%27%238a5f33%27 opacity=%270.42%27/%3E%3Cellipse cx=%2781%27 cy=%27149%27 rx=%271.6%27 ry=%271.4%27 transform=%27rotate(77 81 149)%27 fill=%27%23d9b27c%27 opacity=%270.42%27/%3E%3Cellipse cx=%27153%27 cy=%2739%27 rx=%272.6%27 ry=%271.6%27 transform=%27rotate(133 153 39)%27 fill=%27%238a5f33%27 opacity=%270.26%27/%3E%3Cellipse cx=%277%27 cy=%2760%27 rx=%271.9%27 ry=%271.8%27 transform=%27rotate(168 7 60)%27 fill=%27%238a5f33%27 opacity=%270.29%27/%3E%3Cellipse cx=%2799%27 cy=%274%27 rx=%271.6%27 ry=%271.4%27 transform=%27rotate(120 99 4)%27 fill=%27%23d9b27c%27 opacity=%270.40%27/%3E%3Cellipse cx=%2742%27 cy=%27165%27 rx=%272.1%27 ry=%271.9%27 transform=%27rotate(119 42 165)%27 fill=%27%23d9b27c%27 opacity=%270.32%27/%3E%3Cellipse cx=%2744%27 cy=%274%27 rx=%273.1%27 ry=%271.8%27 transform=%27rotate(79 44 4)%27 fill=%27%238a5f33%27 opacity=%270.40%27/%3E%3Cellipse cx=%2747%27 cy=%27135%27 rx=%273.3%27 ry=%270.8%27 transform=%27rotate(6 47 135)%27 fill=%27%238a5f33%27 opacity=%270.27%27/%3E%3Cellipse cx=%27178%27 cy=%2743%27 rx=%272.6%27 ry=%272.0%27 transform=%27rotate(81 178 43)%27 fill=%27%238a5f33%27 opacity=%270.38%27/%3E%3Cellipse cx=%27157%27 cy=%27148%27 rx=%272.5%27 ry=%270.7%27 transform=%27rotate(129 157 148)%27 fill=%27%23d9b27c%27 opacity=%270.31%27/%3E%3Cellipse cx=%2789%27 cy=%2753%27 rx=%272.1%27 ry=%271.6%27 transform=%27rotate(127 89 53)%27 fill=%27%23d9b27c%27 opacity=%270.33%27/%3E%3Cellipse cx=%27103%27 cy=%2733%27 rx=%273.2%27 ry=%271.0%27 transform=%27rotate(130 103 33)%27 fill=%27%23d9b27c%27 opacity=%270.43%27/%3E%3Cellipse cx=%27170%27 cy=%27168%27 rx=%272.3%27 ry=%271.7%27 transform=%27rotate(46 170 168)%27 fill=%27%238a5f33%27 opacity=%270.21%27/%3E%3C/svg%3E");
+  box-shadow: inset 0 3px 14px rgba(40, 22, 6, 0.62);
+  user-select: none;
+}
+
+/* O papel pende do alfinete: o lugar dele é o meio da borda de cima. */
+.qi-papel {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  translate: -50% -1cqw;
+  transform-origin: 50% 1cqw;
+  border: 0;
+  border-radius: 1px;
+  color: #2b2118;
+  font-family: var(--lb-font-sans, system-ui, sans-serif);
+  font-size: max(13px, 1.18cqw);
+  line-height: 1.32;
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    0 0.1cqw 0.2cqw rgba(30, 15, 4, 0.5),
+    0 0.5cqw 1cqw rgba(30, 15, 4, 0.36);
+  transition:
+    translate 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.qi-papel--foto {
+  width: max(112px, 13cqw);
+  padding: 0.7cqw 0.7cqw 0;
+  background: #f5f0e4;
+}
+
+.qi-papel__imagem {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  margin-bottom: 0.7cqw;
+  background: #cfc5b1;
+  box-shadow: inset 0 0 0 1px rgba(43, 33, 24, 0.22);
+  font-size: 3cqw;
+}
+
+.qi-papel__imagem img,
+.qi-papel__retrato img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+/* As iniciais são tinta no papel, e não a cor viva da lista de fichas. */
+.qi-papel .lb-ficha__iniciais[data-tom] {
+  color: #4a3b2a;
+  font-size: inherit;
+}
+
+.qi-papel__legenda {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-bottom: 0.5cqw;
+  overflow-wrap: anywhere;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.qi-papel--bilhete {
+  width: max(132px, 14.5cqw);
+  padding: 2.5cqw 1cqw 0.9cqw;
+  background: linear-gradient(180deg, #f0dc94, #ecd482);
+}
+
+/* O bilhete das jogadoras é de outro bloco: dá para ver de longe quem escreveu. */
+.qi-papel--bilhete[data-dela] {
+  background: linear-gradient(180deg, #d5e2e4, #c6d6d9);
+}
+
+.qi-papel__texto {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+.qi-papel__de {
+  margin-top: 0.4cqw;
+  overflow: hidden;
+  color: #3d4a50;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qi-papel--cartao {
+  align-items: center;
+  width: max(108px, 11.5cqw);
+  padding: 1.6cqw 0.8cqw 0.8cqw;
+  background: linear-gradient(180deg, transparent 0 0.9cqw, rgba(158, 44, 32, 0.75) 0.9cqw 1.08cqw, transparent 1.08cqw), #ece3cd;
+}
+
+.qi-papel__retrato {
+  display: grid;
+  place-items: center;
+  width: 7.4cqw;
+  height: 7.4cqw;
+  overflow: hidden;
+  background: #cdc2a9;
+  box-shadow: inset 0 0 0 1px rgba(43, 33, 24, 0.25);
+  color: #4a3b2a;
+  font-size: 2.6cqw;
+  font-weight: 600;
+}
+
+.qi-papel__nome {
+  display: -webkit-box;
+  max-width: 100%;
+  margin-top: 0.5cqw;
+  overflow: hidden;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.qi-papel:focus-visible {
+  z-index: 2;
+  outline: 3px solid #fff6dc;
+  outline-offset: 2px;
+}
+
+.qi-papel[aria-pressed=true] {
+  z-index: 2;
+  outline: 3px solid var(--lb-color-brass, #e0a44a);
+  outline-offset: 2px;
+}
+
+.qi-papel[data-arrastando] {
+  z-index: 3;
+  scale: 1.04;
+  cursor: grabbing;
+}
+
+.qi-cortica[data-ligando] .qi-papel {
+  cursor: crosshair;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qi-papel:hover {
+    z-index: 2;
+    scale: 1.03;
+  }
+}
+
+/* Só na cortiça do mestre: o que os jogadores ainda não veem. */
+.qi-papel[data-escondida] {
+  opacity: 0.58;
+}
+
+.qi-papel__oculto {
+  position: absolute;
+  top: 0.4cqw;
+  right: 0.4cqw;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(28, 20, 12, 0.86);
+  color: #fff;
+}
+
+.qi-fios {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.qi-fio path {
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 250ms cubic-bezier(0.23, 1, 0.32, 1) 60ms;
+}
+
+.qi-fio__sombra {
+  stroke: rgba(38, 14, 6, 0.38);
+  stroke-width: 6;
+  translate: 2px 5px;
+}
+
+.qi-fio__linha {
+  stroke: #ad241b;
+  stroke-width: 4.6;
+}
+
+.qi-fio path.qi-fio__trama {
+  stroke: rgba(255, 176, 158, 0.55);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+  transition: opacity 120ms ease 240ms;
+}
+
+.qi-fio[data-solto] path {
+  stroke-dasharray: 0.02 0.016;
+  opacity: 0.55;
+}
+
+.qi-fio[data-solto] path.qi-fio__trama {
+  display: none;
+}
+
+.qi-alfinete {
+  position: absolute;
+  z-index: 5;
+  width: max(13px, 1.35cqw);
+  height: max(13px, 1.35cqw);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ff9c8c 0 12%, #cf3325 42%, #87190f 100%);
+  box-shadow: 0.15cqw 0.4cqw 0.4cqw rgba(30, 12, 4, 0.5);
+  pointer-events: none;
+  transition:
+    translate 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 140ms ease;
+}
+
+.qi-alfinete--bilhete {
+  background: radial-gradient(circle at 34% 30%, #cfe4ff 0 12%, #2f6fb3 42%, #173e6b 100%);
+}
+
+.qi-alfinete--cartao {
+  background: radial-gradient(circle at 34% 30%, #fff0b8 0 12%, #d99a1f 42%, #8a5a08 100%);
+}
+
+.qi-alfinete[data-escondida],
+.qi-palavra[data-escondida] {
+  opacity: 0.6;
+}
+
+/* A palavra numa tirinha de papel, por cima do barbante. */
+.qi-palavra {
+  position: absolute;
+  z-index: 6;
+  max-width: 17cqw;
+  padding: 0.1cqw 0.7cqw;
+  translate: -50% -50%;
+  overflow: hidden;
+  border-radius: 1px;
+  background: #fbf7ec;
+  color: #4b1a12;
+  font: 600 max(13px, 1.1cqw) / 1.35 var(--lb-font-sans, system-ui, sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 0.15cqw 0.35cqw rgba(30, 15, 4, 0.45);
+  pointer-events: none;
+  transition: opacity 160ms ease 220ms;
+}
+
+.qi-vazio {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 12%;
+  color: #3a2412;
+  font: 600 max(16px, 1.6cqw) / 1.4 var(--lb-font-sans, system-ui, sans-serif);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* CAI E PRENDE: só o que entra com a cortiça já aberta. */
+@starting-style {
+  .qi-cortica[data-pronta] .qi-papel {
+    translate: -50% -3.6cqw;
+    scale: 1.07;
+    opacity: 0;
+  }
+
+  .qi-cortica[data-pronta] .qi-alfinete {
+    translate: -50% calc(-50% - 2.6cqw);
+    opacity: 0;
+  }
+
+  .qi-cortica[data-pronta] .qi-fio path {
+    stroke-dashoffset: 1;
+  }
+
+  .qi-cortica[data-pronta] .qi-fio path.qi-fio__trama,
+  .qi-cortica[data-pronta] .qi-palavra {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qi-papel,
+  .qi-alfinete,
+  .qi-palavra,
+  .qi-fio path,
+  .qi-fio path.qi-fio__trama {
+    transition: none;
+  }
+
+  .qi-papel:hover {
+    scale: none;
+  }
+}

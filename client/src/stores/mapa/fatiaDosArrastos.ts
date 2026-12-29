@@ -9,6 +9,8 @@ import { selectionToAreaSelection, isSelectionEmpty } from '../../lib/selectionM
 import { comRamaisDosMovidos } from '../../lib/trilhosNaSelecao'
 import { emCimaDosEscolhidos, giradoComOsDeCima, levarOsDeCima, noTamanhoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import { comAPlantaNoTamanhoNovo } from '../../regras/interior/planta/aoMudarOTamanho'
+import { temCorpo } from '../../regras/veiculo/corpo'
+import { viradaNoLugar } from '../../regras/veiculo/passoDoCorpo'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { barradoPeloGesto } from './gesto'
@@ -167,6 +169,13 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       if (next === map) return
       segurarOCaminho(map, next, atravessar)
       set({ map: next })
+    },
+    virarNoFimDoArrasto: (id, corda) => {
+      const { map } = get()
+      const veiculo = map.tokens.find((t) => t.id === id)
+      if (veiculo === undefined || !temCorpo(veiculo)) return
+      const rumo = viradaNoLugar(map, veiculo, corda)
+      if (rumo !== null) set({ map: mapFactory.setTokenPosition(map, id, veiculo.x, veiculo.y, rumo) })
     },
     movePropLive: (id, x, y) => set((state) => ({ map: mapFactory.setPropPosition(state.map, id, x, y) })),
     cancelPropDragLive: (before) => set((state) => {

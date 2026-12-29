@@ -5,6 +5,7 @@ import { mesmaGeometriaDoChao } from './floorGeometry'
 import { chaoQueLimita } from './offFloor'
 import { construcoesQueTapam } from './obstaculosDeObjeto'
 import { trechosDosCarimbosQueTapam } from './carimbosQueBarram'
+import { trechosDasCasas } from '../regras/cidade/paredes'
 import { simplifyRing } from './refineFloor'
 import { distanciaAoTrecho, MIN_HIT_DISTANCE, PARALLEL_EPSILON, trechoSegura, type QuemAtravessa, type Segment } from './linhaDeVisao'
 
@@ -224,7 +225,8 @@ export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, 
     .filter((w) => !wallLetsSightThrough(w, peekDoorIds))
     .map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }))
   // CARIMBO com "Tapa a visão" (Fase 2): a pegada segura o olhar; sem nenhum, nada entra.
-  return [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos)]
+  // CASA LEVE do bairro (`regras/cidade/paredes.ts`): segura como parede; a que contém quem olha vem em `naoTapam`.
+  return [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos), ...trechosDasCasas(map, naoTapam)]
 }
 
 /**

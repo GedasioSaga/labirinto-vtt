@@ -540,6 +540,11 @@ export function LeituraDoDocumento({ aberto, de, instant, nomeDoItem, onClose }:
           <EstadoDaLeitura blocos={blocosDaPagina} estadoRef={estadoRef} nomeDoItem={nomeDoItem} />
           {doMapa && aberto.guardado === 'agora' && <span className="pp-leitura__guardado">Guardado em Documentos</span>}
           {doMapa && aberto.guardado === 'antes' && <span className="pp-leitura__guardado pp-leitura__guardado--antes">Já está nos seus Documentos</span>}
+          {doMapa && aberto.guardado === 'nao' && (
+            <span className="pp-leitura__guardado pp-leitura__guardado--nao">
+              {aberto.fichaRecusada === true ? 'Não ficou guardado: o Lobby não aceitou a sua ficha. Avise o mestre e leia de novo.' : 'Não ficou guardado nos seus Documentos'}
+            </span>
+          )}
           <button ref={fecharRef} type="button" className="pp-button pp-leitura__fechar" onClick={(event) => fechar(event.detail === 0)}>
             Fechar{' '}
             <kbd className="pp-leitura__tecla" aria-hidden="true">

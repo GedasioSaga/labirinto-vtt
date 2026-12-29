@@ -6,7 +6,8 @@ import { comAlfa, mistura, type Pincel, sorteio } from './comum'
 
 export const CASAS_DA_PEDRA = 8
 const PX_POR_CASA = 64
-const PEDRA = '#473f47'
+/** A cor de base, que segura o lugar enquanto o ladrilho não fica pronto. */
+export const PEDRA = '#473f47'
 const LUZ = '#8d7f7b'
 const FUNDO = '#271f2a'
 const MANCHAS = 40

@@ -19,6 +19,10 @@ export interface PecaDaMiudeza {
   readonly versoes?: readonly string[]
   /** As formas do prato (`mobiliaForma`). */
   readonly formas?: readonly FormaDosPratos[]
+  /** Até onde ela pode encolher para caber, do tamanho dela para baixo (0 a 1). Ausente = o tanto das outras. */
+  readonly menorEscala?: number
+  /** Ela vai até a beira do móvel, e não só do tampo livre: o micro-ondas é tão fundo quanto a bancada. */
+  readonly noMovelInteiro?: true
 }
 
 const p = (id: TipoMobilia, largura: number, altura: number, resto: Omit<PecaDaMiudeza, 'id' | 'largura' | 'altura'> = {}): PecaDaMiudeza => ({ id, largura, altura, ...resto })
@@ -32,7 +36,7 @@ export const MIUDEZAS = {
   assado: [p('pratoDeCarne', 0.68, 0.51)],
   centro: [p('centroDeMesa', 0.9, 0.45)],
   vela: [p('velaNoPires', 0.36, 0.36)],
-  microOndas: [p('microOndas', 0.55, 0.45)],
+  microOndas: [p('microOndas', 0.55, 0.45, { menorEscala: 0.9, noMovelInteiro: true })],
   // A luz de trabalho: na época moderna a sala já tem lâmpada.
   luz: [p('lampiaoDeMesa', 0.35, 0.35, { epoca: 'medieval', versoes: ['', 'vela'] })],
   lampiao: [p('lampiaoDeMesa', 0.35, 0.35, { versoes: ['', 'navio', 'vela'] })],
@@ -188,6 +192,13 @@ const TEMAS: Readonly<Partial<Record<string, TemaDaSala>>> = {
     alto: ['vela', 'vaso', 'livros', 'cranio'],
     baixo: ['vela', 'vaso'],
   },
+  hospital: {
+    lugar: ['papeis', 'remedios', 'livroAberto'],
+    meio: ['remedios', 'papeis'],
+    fila: ['remedios', 'papeis', 'livros'],
+    alto: ['remedios', 'livros', 'vaso'],
+    baixo: ['remedios'],
+  },
   deposito: {
     lugar: ['papeis', 'canecas'],
     meio: ['papeis', 'lampiao', 'moedas'],
@@ -223,9 +234,10 @@ const TEMAS: Readonly<Partial<Record<string, TemaDaSala>>> = {
 const FORA_DO_BALCAO_DE_HOJE: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['cesto', 'navio', 'lampiao'])
 const semOsDeTaverna = (nomes: readonly NomeDaMiudeza[]): readonly NomeDaMiudeza[] => nomes.filter((nome) => !FORA_DO_BALCAO_DE_HOJE.has(nome))
 
-/** O tema da sala na época moderna: o balcão sem as coisas de taverna, e a bancada da cozinha com o micro-ondas. */
+/** O tema da sala na época moderna: o balcão sem as coisas de taverna, e a bancada da cozinha com o micro-ondas no lugar do cesto de vime. */
 function temaDeHoje(modeloId: string, tema: TemaDaSala): TemaDaSala {
-  if (modeloId === 'cozinha') return { ...tema, fila: ['microOndas', ...tema.fila], alto: ['microOndas', ...tema.alto] }
+  const semCesto = (nomes: readonly NomeDaMiudeza[]): readonly NomeDaMiudeza[] => nomes.filter((nome) => nome !== 'cesto')
+  if (modeloId === 'cozinha') return { ...tema, fila: ['microOndas', ...tema.fila], alto: ['microOndas', ...semCesto(tema.alto)], baixo: semCesto(tema.baixo) }
   if (modeloId !== 'loja' && modeloId !== 'taverna') return tema
   const { lugar, meio, fila, alto, baixo } = tema
   return { ...tema, lugar: semOsDeTaverna(lugar), meio: semOsDeTaverna(meio), fila: semOsDeTaverna(fila), alto: semOsDeTaverna(alto), baixo: semOsDeTaverna(baixo) }

@@ -37,6 +37,7 @@ import type { BlocoNoFio, DocumentoNoFio, ExtrasDoDocumento, MostraDoTrecho, Pag
 import { isRecord } from '../lib/fio/validar'
 import { comoLeitor, leitorTolerante } from '../lib/fio/leitorTolerante'
 import { nomeDaRota } from '../lib/fio/rotaProtegida'
+import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
 // ------------------------------------------------------------------ tetos do fio (só barram lixo)
 
@@ -104,8 +105,8 @@ export type DocumentoPlayerMessage =
   | { type: 'documento.lido'; docId: string }
 
 export type DocumentoHostMessage =
-  /** `noMapaId`: a leitura veio do papel no chão (a tela o liga ao toque que ela fez). */
-  | { type: 'documento.conteudo'; documento: DocumentoNoFio; guardado: GuardadoDoDocumento; noMapaId?: string }
+  /** `noMapaId`: a leitura veio do papel no chão (a tela o liga ao toque que ela fez). `fichaRecusada`, só com `nao`: o papel continua lá. */
+  | ({ type: 'documento.conteudo'; documento: DocumentoNoFio; guardado: GuardadoDoDocumento; noMapaId?: string } & ComFichaRecusada)
   | { type: 'documento.recusado'; motivo: DocumentoMotivoDaRecusa; noMapaId?: string; docId?: string }
 
 // ------------------------------------------------------------------ peças pequenas
@@ -215,7 +216,7 @@ export function parseDocumentoHostMessage(value: unknown): DocumentoHostMessage 
       const documento = lerDocumentoNoFio(value.documento)
       const guardado = umDaLista(GUARDADOS, value.guardado)
       if (documento === null || guardado === undefined) return null
-      return noMapaId === undefined ? { type: 'documento.conteudo', documento, guardado } : { type: 'documento.conteudo', documento, guardado, noMapaId }
+      return { type: 'documento.conteudo', documento, guardado, ...(noMapaId === undefined ? {} : { noMapaId }), ...lerFichaRecusada(value) }
     }
     case 'documento.recusado': {
       const motivo = umDaLista(MOTIVOS_DA_RECUSA, value.motivo)

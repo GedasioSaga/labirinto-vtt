@@ -31,11 +31,12 @@ import type { Personagem } from '../lib/personagem'
 import type { DependenciasDaBatalha, InicioDaBatalha, BatalhaDaCena, AnuncioDaBatalha, BatalhaState } from './batalha/tipos'
 import { SEM_CAMINHOS, SEM_TRILHAS, CENA_NOVA, MESTRE, GASTO_ZERO, semACena, fichasDaMesa, comMudanca, cenasComOPersonagem, nomeDoTokenNa, personagemDoTokenNa, type LinhaNova } from './batalha/cena'
 import { trocarEquipeNaMesa, textoDaTrocaDeEquipe } from './batalha/naMesa'
-import { linhasDaDecisaoDe, reacoesComTecnicaDe, golpesDaReversao, linhasJuntoDe } from './batalha/desfazer'
+import { linhasDaDecisaoDe, linhasQueSeguemAQueda, reacoesComTecnicaDe, golpesDaReversao, linhasJuntoDe } from './batalha/desfazer'
 import { criarNucleo, maximosDaFadigaEmDia } from './batalha/nucleo'
 import { criarFormas } from './batalha/formas'
 import { criarSelos } from './batalha/selos'
 import { criarGolpe } from './batalha/golpe'
+import { criarQueda } from './batalha/queda'
 import { criarVez } from './batalha/vez'
 import { criarOrdem } from './batalha/ordem'
 import { criarInvocacao } from './batalha/invocacao'
@@ -111,7 +112,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   nucleo.ligarATecnicaForaDaVez(fatiaDoGolpe.tecnicaForaDaVez)
   // L10b (FRM): o "acaba quando" das formas, conferido pelo núcleo depois de cada linha que avisa quem caiu.
   nucleo.ligarAsFormasQueAcabam(fatiaDasFormas.formasQueAcabam)
-  const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos)
+  const fatiaDaQueda = criarQueda(nucleo, fatiaDasFormas)
+  const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos, fatiaDaQueda)
   const { prazosDaVez } = fatiaDaVez
   const fatiaDaOrdem = criarOrdem(nucleo, fatiaDaVez)
   const fatiaDaInvocacao = criarInvocacao(nucleo, fatiaDoGolpe)
@@ -203,7 +205,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       const semSobras = inicio === undefined || sobras.size === 0 ? inicio : { ...inicio, combatentes: inicio.combatentes.filter((carta) => carta.personagemId === null || !sobras.has(carta.personagemId)) }
       // Conserto das fichas F1 (resposta do Vincent): o Escudo de cada combatente volta cheio. Sem linha: o Iniciar não se desfaz.
       if (semSobras !== undefined) encherOsEscudos(semSobras.combatentes)
-      set({ cenas: { ...get().cenas, [sceneKey]: semSobras === undefined ? CENA_NOVA : cenaDoInicio(mesa, semSobras, deps.rolarD20) }, anuncio: novo })
+      set({ cenas: { ...get().cenas, [sceneKey]: semSobras === undefined ? CENA_NOVA : nucleo.quedas.emDia(sceneKey, cenaDoInicio(mesa, semSobras, deps.rolarD20)) }, anuncio: novo })
       if (semSobras === undefined) return
       // Rodada 3 (28/11/2026): a vez que o Iniciar abre passa pelo começo de vez de sempre: o espelho das pastilhas entra antes,
       // e a vida que o selo pede (o Envenenado) vai pelo "Aplicar / pular" do lembrete, sem o prazo tirar sozinho por cima.
@@ -340,7 +342,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       for (const { chave, cena, tokenIds } of cenasComOPersonagem(cenas, personagemId)) {
         const registro = registrarAjusteNasLinhas(cena.registro, { antes, depois, autor, sistema, quando: Date.now(), rodada: cena.turnos.rodada, tokenIds })
         if (registro === cena.registro) continue
-        cenas[chave] = { ...cena, registro, turnosRev: cena.turnosRev + 1 }
+        // A peça "De pé": a vida mexida na ficha (o mestre, o perigo do mapa) também pergunta na queda.
+        cenas[chave] = nucleo.quedas.emDia(chave, { ...cena, registro, turnosRev: cena.turnosRev + 1 })
         mudou = true
       }
       if (mudou) set({ cenas })
@@ -351,29 +354,34 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       const linha = cena?.registro.find((candidata) => candidata.id === linhaId)
       if (cena === undefined || linha === undefined || linha.desfeita !== undefined) return false
       if (autor.tipo === 'jogador' && (linha.autor.tipo !== 'jogador' || linha.autor.playerId !== autor.playerId || !TIPOS_QUE_O_JOGADOR_DESFAZ.has(linha.tipo))) return false
+      // A peça "De pé": a resposta da queda e o que ela cobrou saem antes da linha que derrubou a pessoa.
+      const desfazerComAQueda = (id: string): boolean => {
+        for (const seguinte of linhasQueSeguemAQueda(cenaDe(sceneKey)?.registro ?? [], id)) desfazerLinha(sceneKey, seguinte, autor)
+        return desfazerLinha(sceneKey, id, autor)
+      }
       // F2 (fatia B, Rapid Dash): a linha que nasceu junto (o 2º golpe) sai com esta.
       const juntas = linhasJuntoDe(linha.reversao).flatMap((id) => cena.registro.find((candidata) => candidata.id === id) ?? [])
       // Tipos de habilidade F1: desfazer o golpe desfaz ANTES as reações com técnica a ele (o custo de quem reagiu volta).
       const golpeIds = new Set([linha, ...juntas].flatMap((dela) => golpesDaReversao(dela.reversao)))
       if (golpeIds.size > 0) {
         for (const outra of cena.registro) {
-          if (outra.desfeita === undefined && reacoesComTecnicaDe(outra.reversao).some((parte) => golpeIds.has(parte.golpe.id))) desfazerLinha(sceneKey, outra.id, autor)
+          if (outra.desfeita === undefined && reacoesComTecnicaDe(outra.reversao).some((parte) => golpeIds.has(parte.golpe.id))) desfazerComAQueda(outra.id)
         }
       }
-      for (const junta of [...juntas].reverse()) desfazerLinha(sceneKey, junta.id, autor)
+      for (const junta of [...juntas].reverse()) desfazerComAQueda(junta.id)
       // Construtor C6: desfazer o pedido da forma desfaz antes a decisão do mestre que veio dele (o Desfazer volta tudo).
-      for (const decisao of linhasDaDecisaoDe(cena.registro, linha.reversao)) desfazerLinha(sceneKey, decisao, autor)
+      for (const decisao of linhasDaDecisaoDe(cena.registro, linha.reversao)) desfazerComAQueda(decisao)
       // Explorador 26/11/2026, bug 6: as linhas automáticas do começo da vez (Fim da vez, Condições, Recarga) saem antes
       // dela, da mais nova para a mais velha; ficavam de pé e o "Passar a vez" seguinte aplicava tudo de novo.
       if (linha.reversao.tipo === 'vez') {
-        for (const junta of [...(linha.reversao.juntas ?? [])].reverse()) desfazerLinha(sceneKey, junta, autor)
+        for (const junta of [...(linha.reversao.juntas ?? [])].reverse()) desfazerComAQueda(junta)
       }
-      if (!desfazerLinha(sceneKey, linhaId, autor)) return false
+      if (!desfazerComAQueda(linhaId)) return false
       // Conserto das fichas F1 (bug 2): o Desfazer da vez desfaz junto os "Não reagiu" que a virada dela escreveu,
       // do mais novo para o mais velho. O já desfeito fica como está. (Bug 3: a vez guarda só o que ela mudou, então
       // o "Não reagiu" desfeito sozinho antes não volta com ela.)
       if (linha.reversao.tipo === 'vez') {
-        for (const fechado of [...(linha.reversao.fechados ?? [])].reverse()) desfazerLinha(sceneKey, fechado, autor)
+        for (const fechado of [...(linha.reversao.fechados ?? [])].reverse()) desfazerComAQueda(fechado)
       }
       return true
     },
@@ -403,6 +411,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
     ...fatiaDosCompanions.acoes,
     ...fatiaDasPassivas.acoes,
     ...fatiaDaAjuda.acoes,
+    ...fatiaDaQueda.acoes,
     ...fatiaDoDar.acoes,
     ...fatiaDaRecarga.acoes,
     ...fatiaDoCanhao.acoes,
@@ -472,7 +481,7 @@ function cenaDoInicio(mesa: MesaDaBatalha, inicio: InicioDaBatalha, rolarD20: ()
   const vazios = turnosVazios(inicio.desempate)
   const comCartas: TurnosDaCena = { ...vazios, cartas: [...inicio.combatentes] }
   const ordenados = ordenarNaOrdem(comCartas, agilidadesDasCartas(comCartas.cartas, personagens, sistema), rolarD20)
-  const comeco = passarVezNaOrdem(ordenados, tokensCaidos(ordenados.cartas, personagens, sistema))
+  const comeco = passarVezNaOrdem(ordenados, tokensCaidos(ordenados, personagens, sistema))
   // Tipos de habilidade F3: o lembrete das passivas de início do combate (e das que já começam no gatilho: rodada 1, vida baixa).
   // Nunca ativa (decisão 3). Sem linha: o Iniciar não se desfaz.
   const lembrados = comLembretesDoMomento('inicio', comeco?.turnos ?? ordenados, { personagens, sistema }).turnos

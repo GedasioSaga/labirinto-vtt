@@ -13,6 +13,8 @@ import type { ChatEntry } from '../../net/protocol'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
 import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
+import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
+import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import type { Estacao } from '../../types/mapa/estacoes'
 import type { Trem } from '../../types/mapa/trens'
@@ -173,6 +175,19 @@ export const NOME_DA_ESTACAO_OCULTA = 'Parada do contrabando'
 const ESTACAO_DA_VILA: Estacao = { id: 'estacao_da_vila', nome: NOME_DA_ESTACAO, trilho: 'trilho_da_vila', pos: 1.5, lado: -1, esperaS: 20, plataforma: 8 }
 const ESTACAO_OCULTA: Estacao = { id: 'estacao_oculta', nome: NOME_DA_ESTACAO_OCULTA, trilho: 'trilho_da_vila', pos: 2.5, lado: 1, esperaS: 3, plataforma: 0, secret: true }
 
+/** A CIDADE (P30): o bairro com o nome no teto que o cartão deixa digitar, um lote vazio, uma casa que a Nara vê e outra que ela nunca viu, mexida pelo mestre. */
+export const NOME_DO_BAIRRO = 'Beco dos contrabandistas, entre o cais velho e o velho farol'
+const CIDADE_DA_VILA: CidadeDoMapa = {
+  grade: CASA,
+  proximo: 9,
+  bairros: [{
+    id: 1, nome: NOME_DO_BAIRRO, contorno: [[0, 0], [20, 0], [20, 13], [0, 13]], semente: 5150, escolhas: { aperto: 0.4, torto: 0.2, tamanho: 0.5, becos: true, patio: false }, paleta: 'ardosia',
+    vazios: [[9, 3, 0, 3, 3]], ruasDele: [['rua_do_bairro', 2, '1x2y']],
+  }],
+  casas: [[3, 1.8, 11.4, 0, 0, 2, 4, 1, 0], [4, 18, 2.5, 1.57, 1, 1, 0, 1, 2]],
+  quintal: gravarQuintal([{ tipo: 'objeto', peca: 'poco', x: 3.9, y: 10.6, giro: 0, tam: 1 }]),
+}
+
 export function cenaDaVilaNova(): MapData {
   return {
     ...createEmptyMap('map_vila_nova', 'Vila nova', LARGURA, ALTURA, CASA),
@@ -194,6 +209,7 @@ export function cenaDaVilaNova(): MapData {
     trilhos: [{ ...TRILHO_DA_VILA, nome: 'Linha do porto' }, TRILHO_SECRETO],
     trens: [TREM_DO_PORTO, METRO_DA_VILA],
     estacoes: [ESTACAO_DA_VILA, ESTACAO_OCULTA],
+    cidade: CIDADE_DA_VILA,
     tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' })],
     regions: [CASA_QUEIMADA, sala('r_porao_da_vila', 'Porão', retangulo(12, 9, 4, 4), { custoDeAndar: 1.5 })],
     props: [
@@ -488,6 +504,15 @@ export function cenaTorta(): Record<string, unknown> {
     movement: { maxStepCells: 7, terreno: { agua: 99, escalar: 'muito' } },
     bordasVistas: [{ id: '0,0', p: 'AAAA' }],
     trilhosVistos: [{ id: '0,0', p: 'AAAA' }],
+    casasVistas: [{ id: '0_0', c: [1, 1, 0, 0, 0, 0] }],
+    quintalVisto: [{ id: '0,0', p: 'AAAA' }],
+    gradeDasCasas: 64,
+    cidade: {
+      grade: CASA, proximo: 'muitos',
+      bairros: [{ id: 'sem numero' }, { ...CIDADE_DA_VILA.bairros[0], nome: 7, semente: 'sorte', paleta: 'ouro', escolhas: { ...CIDADE_DA_VILA.bairros[0].escolhas, aperto: 9 }, vazios: [[1, 2]] }],
+      casas: [CIDADE_DA_VILA.casas[0], [5, 3, 3, 0, 900, 0, 0, 1, 0], [6, 3, 3, 0, 0, 0, 0, 44, 0]],
+      quintal: [{ id: 'nada', p: 'AAAA' }],
+    },
     trilhos: [{ id: 'sem_pontos', pontos: [] }, { ...TRILHO_DA_VILA, nome: 7, bitola: 99, trechos: [{ jeito: 'voar', de: 0, ate: 0.25 }, { jeito: 'ponte', de: 0.5, ate: 99 }] }],
     estacoesVistas: { fatias: [], placas: [{ x: 0, y: 0, ang: 0, nome: 'de fio' }] },
     estacoes: [{ id: 'estacao_sem_linha', nome: 'Perdida', trilho: 'sem_pontos', pos: 1 }, { ...ESTACAO_DA_VILA, nome: 7, pos: -4, lado: 'direita', esperaS: 900, plataforma: 500, secret: 'sim' }],
@@ -520,12 +545,14 @@ export function cenaTortaAberta(): Partial<MapData> {
   const { janelaDePerto: _daJanela, ...janela } = JANELA_DO_FAROL
   const { estadoDoInterior: _daCasa, ...casa } = CASA_QUEIMADA
   const { emCima: _doVaso, ...vaso } = VASO_DA_ESCONDIDA
+  const { nome: _doBairro, ...bairro } = CIDADE_DA_VILA.bairros[0]
   return {
     luzViva: { realce: { ligado: true, valor: 100 } },
     bordas: { beira: { ligado: true, valor: 100 }, encontro: { ligado: true, valor: 65, texturas: { conves: 'reta' } } },
     coberturas: { telhado: { ligado: true, forca: 20 } },
     movement: { maxStepCells: 7, terreno: { agua: 5 } },
     trilhos: [{ ...TRILHO_DA_VILA, bitola: 2, trechos: [{ jeito: 'ponte', de: 0.5, ate: 3 }] }],
+    cidade: { grade: CASA, proximo: 4, bairros: [{ ...bairro, semente: 1, paleta: 'barro', escolhas: { ...bairro.escolhas, aperto: 1 }, vazios: [] }], casas: [CIDADE_DA_VILA.casas[0]], quintal: [] },
     estacoes: [{ id: ESTACAO_DA_VILA.id, nome: '', trilho: ESTACAO_DA_VILA.trilho, pos: 0, lado: 1, esperaS: 120, plataforma: 80 }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
     walls: [muro, janela],

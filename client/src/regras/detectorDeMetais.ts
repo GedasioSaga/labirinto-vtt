@@ -2,6 +2,9 @@
  * QUEM PASSOU PELO PÓRTICO DETECTOR (28/12/2026). Pura: compara onde as fichas estavam com onde estão e devolve os pórticos por onde
  * alguém passou. Cada tela faz a conta com as fichas que ELA mostra: o NPC que a jogadora não vê não apita na tela dela, e nada disso
  * vai pela rede.
+ *
+ * SÓ APITA COM METAL (29/12/2026): a exceção. A mochila só o mestre conhece, então quem decide é ele: a tela da jogadora não tem
+ * `levaMetal`, não apita sozinha nesse pórtico e espera o aviso (`net/sessao/detectorNaSessao.ts`).
  */
 import { detectorLigado } from '../lib/mobilia/detector'
 import { pisoDe } from '../lib/pisoDaEntidade'
@@ -44,13 +47,13 @@ function passou(portico: Prop, antes: RegionPoint, agora: RegionPoint): boolean 
 }
 
 /**
- * Os ids dos pórticos ligados por onde alguma ficha passou entre as duas fotos. A ficha que não estava na foto de antes (acabou de
+ * Os pórticos ligados e a ficha que passou por cada um entre as duas fotos. A ficha que não estava na foto de antes (acabou de
  * entrar, saiu da névoa) e a que trocou de piso não contam: não há caminho entre os dois lugares.
  *
  * Os objetos e as fichas têm de ser do MESMO andar, o que a tela mostra. A conta não compara o piso dos dois: o objeto que chega à
  * jogadora vem sem ele (`propForPlayer`), e comparar deixaria o pórtico mudo para ela fora do térreo.
  */
-export function quemPassou(props: readonly Prop[], antes: readonly FichaNoMapa[], agora: readonly FichaNoMapa[]): string[] {
+export function passagensPeloPortico<F extends FichaNoMapa>(props: readonly Prop[], antes: readonly FichaNoMapa[], agora: readonly F[]): { portico: Prop; ficha: F }[] {
   const porticos = porticosLigados(props)
   if (porticos.length === 0) return []
   const deAntes = new Map(antes.map((ficha) => [ficha.id, ficha]))
@@ -58,6 +61,11 @@ export function quemPassou(props: readonly Prop[], antes: readonly FichaNoMapa[]
     const de = deAntes.get(ficha.id)
     return de === undefined || (de.x === ficha.x && de.y === ficha.y) || pisoDe(de) !== pisoDe(ficha) ? [] : [{ de, para: ficha }]
   })
-  if (andaram.length === 0) return []
-  return porticos.filter((portico) => andaram.some(({ de, para }) => passou(portico, de, para))).map(({ id }) => id)
+  return porticos.flatMap((portico) => andaram.filter(({ de, para }) => passou(portico, de, para)).map(({ para }) => ({ portico, ficha: para })))
+}
+
+/** Os que acendem agora. `levaMetal` (a ficha, pelo id) só a tela do mestre tem: sem ele, o "Só apita com metal" fica quieto. */
+export function quemPassou(props: readonly Prop[], antes: readonly FichaNoMapa[], agora: readonly FichaNoMapa[], levaMetal?: (fichaId: string) => boolean): string[] {
+  const acendem = passagensPeloPortico(props, antes, agora).filter(({ portico, ficha }) => portico.detector?.soMetal !== true || levaMetal?.(ficha.id) === true)
+  return [...new Set(acendem.map(({ portico }) => portico.id))]
 }

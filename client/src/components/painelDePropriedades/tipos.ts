@@ -93,6 +93,8 @@ export interface PropertiesPanelProps {
   rotinaDaFicha?: ReactNode
   /** Seção "Objetos do mapa" (busca e "Ir até lá"), montada pelo App, que sabe da câmera e da seleção. */
   objects?: ReactNode
+  /** "Fora do mapa", no alto da página Cena: só aparece com peça além da borda. */
+  foraDoMapa?: ReactNode
   /**
    * "Neste mapa" da página Ficha sem seleção (fatia 7): a cena aberta e o mesmo
    * "ir até" da lista de objetos (seleciona e leva a câmera). Ausente = sem a lista.

@@ -370,8 +370,8 @@ export function criarDespachoDosMinigames(ctx: ContextoDoDespachoDosMinigames) {
         if (msg === null || ctx.state.status !== 'playing') return
         const id = ctx.nextNoticeId++
         if (msg.type === 'documento.conteudo') {
-          const { documento, guardado, noMapaId } = msg
-          ctx.setState({ documento: noMapaId === undefined ? { id, documento, guardado } : { id, documento, guardado, noMapaId }, documentoRecusado: undefined })
+          const { type: _tipo, ...leitura } = msg
+          ctx.setState({ documento: { id, ...leitura }, documentoRecusado: undefined })
           return
         }
         ctx.setState({ documentoRecusado: { id, motivo: msg.motivo } })

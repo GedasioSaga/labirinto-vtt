@@ -1,8 +1,9 @@
 import { acabarNoMundo } from './acabamento/indice'
+import { vestirDeHoje } from './acabamento/vestirDeHoje'
 import type { MapData, Prop, Region } from '../../types/map'
 import { criarMovel, ehMovelDoChao, normalizarFormaDosPratos } from '../../lib/doMobilia/catalogo'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
-import { EPOCA_PADRAO, type FaltaDoArranjo, type ZonaDoArranjo } from './arranjo'
+import { EPOCA_PADRAO, PADRAO_PADRAO, type FaltaDoArranjo, type ZonaDoArranjo } from './arranjo'
 import { temParedeDeDentro } from './casaInteira'
 import { tirarOsSoltos, trocarOsMoveis, type CitadoQueFicou, type ListasDeFora } from './citados'
 import type { PecaPosta } from './colocacao'
@@ -139,10 +140,12 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
     const conferidas = conferirNoMundo(grade, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), fixos).pecas
     // O MEIO DA SALA (24/12/2026, `meioDaSala.ts`): o pedaço vazio grande demais ganha um grupo que faz sentido ali.
     const comMeio = comOMeioDaSala(grade, conferidas, { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos })
+    // A Pouca e a Muita são julgadas já com os móveis de hoje: o baú da sala vira cômoda, e a cômoda pede a frente livre.
+    const deHoje = { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca ?? EPOCA_PADRAO, padrao: opcoes.padrao ?? PADRAO_PADRAO, lado: grade.lado }
     const naQuantidade = (moveis: readonly PecaPosta[]): PecaPosta[] => daRegua === undefined ? [...moveis] : comAQuantidade(grade, moveis, {
       modeloId: daRegua, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, enfeites: opcoes.enfeites, teto: opcoes.teto, semente: vez, fixos,
       ...pecasQueFicam(modelo, arranjo.variante),
-      faltas: (pecas) => conferirSala({ mapa: { ...troca.map, props: [...troca.map.props, ...pecas.map((p, n) => movelDaPeca(p, map.grid, `conta-${n}`, piso))] }, salaId: sala.id, modelo: daRegua, epoca: opcoes.epoca ?? EPOCA_PADRAO })?.length ?? 0,
+      faltas: (pecas) => conferirSala({ mapa: { ...troca.map, props: [...troca.map.props, ...vestirDeHoje(pecas, deHoje).map((p, n) => movelDaPeca(p, map.grid, `conta-${n}`, piso))] }, salaId: sala.id, modelo: daRegua, epoca: deHoje.epoca })?.length ?? 0,
     })
     // O ACABAMENTO (22/12/2026, `acabamento/indice.ts`): o que fica em cima dos móveis, já postos e conferidos.
     const pecas = acabarNoMundo(grade, comMeio, { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos, naQuantidade })

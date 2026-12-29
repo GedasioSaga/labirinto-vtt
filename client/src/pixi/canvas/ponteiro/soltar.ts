@@ -12,6 +12,7 @@ import { EMPTY_SELECTION, selectionFromItems } from '../../../lib/selectionModel
 import { buildStairFromDraft, isValidStairDraft, stairStepWidthForPreset } from '../../../lib/stairs'
 import { comTerreno } from '../../../lib/terrenoDoChao'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
+import { useFechaduraDoMestreStore } from '../../../stores/fechaduraDoMestreStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { encostarTochaArrastadaNaParede } from '../../../stores/mobiliaNoPonto'
@@ -22,6 +23,7 @@ import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import { LIGHT_CLICK_THRESHOLD, REGION_DRAG_THRESHOLD, TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { ContextoDoPonteiro } from './contexto'
+import { acabarACurva } from './passoDaFicha'
 import { soltarPincelDaZona } from './pincelDaZona'
 import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
@@ -215,6 +217,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-abismo') ctx.gestoDoAbismo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-agua') ctx.gestoDaAgua.soltar(ctx.toWorldPoint(event.global.x, event.global.y), { shift: event.shiftKey, ctrl: event.ctrlKey })
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
+  if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-muro-de-fogo') {
     const pontoDoMuro = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.gestoDoMuroDeFogo.soltar(pontoDoMuro, ctx.applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
@@ -505,11 +508,14 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   // snapshot de ANTES do gesto (pointerdown), pointermoves do meio
   // usaram as variantes *Live (sem histórico).
   if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.tokenDragSnapshot) {
+    acabarACurva(ctx.gesto)
     useMapStore.getState().commitDragHistory(ctx.gesto.tokenDragSnapshot)
     andarDoMestreNaBatalha(ctx.gesto.tokenDragSnapshot, ctx.gesto.draggingTokenId)
   }
   // Soltou a ficha: ela assenta na mesa. Sem arrasto de verdade, nada levantou e nada anima.
   if (ctx.gesto.mode === 'dragging-token') {
+    // Encostou numa porta trancada que chama? O convite do minigame é com `components/fechaduras/conviteDoMestre.ts`.
+    if (ctx.gesto.tokenDragLifted && ctx.gesto.draggingTokenId !== null) useFechaduraDoMestreStore.getState().mexeu(ctx.gesto.draggingTokenId)
     ctx.tokensRenderer.levantar(null)
     ctx.gesto.tokenDragLifted = false
   }

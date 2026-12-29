@@ -1,6 +1,6 @@
 import type { CartaoDaFicha, Modificador, ParteDoAjuste, Personagem } from '../../personagem'
 import type { CartaGuardada } from '../cartaDeVolta'
-import type { AcoesExtras, AutorDaAcao, CartaDaOrdem, GastoDaVez, TurnosDaCena } from '../turnos'
+import type { AcoesExtras, AutorDaAcao, CartaDaOrdem, GastoDaVez, QuedaNaBatalha, TurnosDaCena } from '../turnos'
 import type { RegrasDaBatalha } from '../regrasDoCampo'
 import type { AlvoDoGolpe, CombateDoPersonagem, ContraAtaque, FormaNaBatalha, FormaPendente, GolpeDaBatalha, InvocacaoPendente, InvocadoNaBatalha, LembreteDaMarca, SeloDaBatalha, ZonaDaBatalha } from '../combate'
 import type { CondicoesDaFicha } from '../../turnoForaDaBatalha'
@@ -278,6 +278,12 @@ export type Reversao =
    * `TurnosDaCena.jaCairam`. Desfazer = sai UMA entrada dela (a outra queda fica).
    */
   | { tipo: 'caiu'; tokenId: string }
+  /**
+   * A linha mexeu na queda da peça "De pé": Desfazer = a entrada de `TurnosDaCena.quedas` volta a `antes` (ausente = a linha não
+   * a mudou). `segue`: a linha veio de uma queda já aberta (a resposta, a cobrança do turno, o fim), então desfazer a que a
+   * abriu desfaz esta antes (`linhasQueSeguemAQueda`, stores/batalha/desfazer.ts).
+   */
+  | { tipo: 'queda'; personagemId: string; antes?: QuedaNaBatalha | null; segue?: true }
 
 /** O combate de um personagem antes e depois da vez (as recargas que desceram, a reação que voltou, os lembretes). */
 export interface CombateNaVez {
@@ -325,6 +331,12 @@ export interface LinhaDoRegistro {
   texto: string
   /** B34: a mesma linha para quem não lê as fichas de `segredoDe` (`registroParaJogador`). Ausente = o `texto` serve a todos. */
   publico?: { texto: string; segredoDe: readonly string[] }
+  /**
+   * O CHOQUE COM A FICHA FORA DA VISTA (29/12/2026): a mesma linha (e o `publico` dela) sem os choques, para quem não tem na tela uma das
+   * `tokenIds` (o invocado que o choque tirou do mapa: para quem não é o dono nem aliado dele). Vai pronta, com o teto dela: cortar o trecho
+   * da linha já no teto mostraria que faltou algo. Ausente = ninguém bateu em ninguém.
+   */
+  semVista?: { tokenIds: readonly string[]; texto: string; publico?: string }
   /** Quem a linha toca, para o recorte do jogador. Vazio = a linha não fala de ninguém (regras). */
   envolve: { tokenIds: readonly string[]; personagemIds: readonly string[] }
   reversao: Reversao
@@ -332,8 +344,8 @@ export interface LinhaDoRegistro {
   desfeita?: { por: string; quando: number }
 }
 
-/** Os textos de uma linha: o inteiro e, quando difere, o de quem não lê todas as fichas. */
-export type TextosDaLinha = Pick<LinhaDoRegistro, 'texto' | 'publico'>
+/** Os textos de uma linha: o inteiro e, quando diferem, o de quem não lê todas as fichas e o de quem não vê todas. */
+export type TextosDaLinha = Pick<LinhaDoRegistro, 'texto' | 'publico' | 'semVista'>
 
 /** O HP (ou o Escudo) de uma ficha antes e depois da linha, com o nome que quem olha dá a ela (`regras/batalha/vidasNoRegistro.ts`). */
 export interface VidaNaLinha {

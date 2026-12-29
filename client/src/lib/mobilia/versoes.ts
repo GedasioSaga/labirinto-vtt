@@ -179,9 +179,9 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   posteDeLuzModerno: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'duplo', nome: 'Duplo' }] },
   semaforo: { rotulo: 'Versão', opcoes: [{ id: 'verde', nome: 'Verde' }, { id: 'amarelo', nome: 'Amarelo' }, { id: 'vermelho', nome: 'Vermelho' }, { id: 'ciclo', nome: 'Ciclo' }] },
   placaDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'pare', nome: 'Pare' }, { id: 'preferencia', nome: 'Preferência' }, { id: 'proibidoEstacionar', nome: 'Proibido estacionar' }, { id: 'pedestres', nome: 'Pedestres' }, { id: 'velocidade', nome: 'Velocidade' }] },
-  lixeiraDeRua: { rotulo: 'Versão', opcoes: [{ id: 'lixeira', nome: 'Lixeira' }, { id: 'conteiner', nome: 'Contêiner', aposentada: true }, { id: 'cacamba', nome: 'Caçamba' }] },
+  lixeiraDeRua: { rotulo: 'Versão', opcoes: [{ id: 'lixeira', nome: 'Lixeira' }, { id: 'conteiner', nome: 'Contêiner', aposentada: true }, { id: 'cacamba', nome: 'Caçamba', aposentada: true }] },
   carroModerno: { rotulo: 'Versão', opcoes: [{ id: 'seda', nome: 'Sedã' }, { id: 'hatch', nome: 'Hatch' }, { id: 'taxi', nome: 'Táxi' }, { id: 'viatura', nome: 'Viatura', aposentada: true }, { id: 'ambulancia', nome: 'Ambulância', aposentada: true }] },
-  coneDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'cone', nome: 'Cone' }, { id: 'cavalete', nome: 'Cavalete' }, { id: 'barril', nome: 'Barril listrado' }] },
+  coneDeTransito: { rotulo: 'Versão', opcoes: [{ id: 'cone', nome: 'Cone' }, { id: 'cavalete', nome: 'Cavalete', aposentada: true }, { id: 'barril', nome: 'Barril listrado' }] },
   // Lote L12: o deserto. A 1ª tenda é a de sempre, a lona de hoje.
   tenda: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'beduina', nome: 'Beduína' }, { id: 'comNeve', nome: 'Com neve' }] },
   esfinge: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'emRuina', nome: 'Em ruína' }] },

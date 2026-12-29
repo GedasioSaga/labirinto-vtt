@@ -154,8 +154,29 @@ function alvoNaVersaoPublica(alvo: AlvoDoGolpe): AlvoDoGolpe {
   return { ...resto, ...(daDisputa === '' ? {} : { disputa: daDisputa }), ...(reducaoDe === undefined ? {} : { reducaoDe: comOsTrechosPublicos(reducaoDe, segredos) }) }
 }
 
-/** B34: a linha do golpe e, quando um alvo ou a nota têm trecho da ficha, a versão de quem não a lê. A troca vem antes do teto do registro. */
-export function textosDoGolpe(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string, depois = ''): TextosDaLinha {
+/** As fichas em que alguém bateu neste golpe, cada uma uma vez. */
+export function fichasBatidas({ alvos }: GolpeDaBatalha): string[] {
+  return [...new Set(alvos.flatMap(({ choques = [] }) => choques.map(({ tokenId }) => tokenId)))]
+}
+
+function semOsChoques({ choques = [], disputa, ...resto }: AlvoDoGolpe): AlvoDoGolpe {
+  const semEles = comOsTrechosPublicos(disputa ?? '', choques.map(({ trecho }) => ({ trecho, publico: '', de: '' })))
+  return { ...resto, ...(semEles === '' ? {} : { disputa: semEles }) }
+}
+
+/**
+ * B34: a linha do golpe e, quando um alvo ou a nota têm trecho da ficha, a versão de quem não a lê; quando alguém bateu numa ficha, também
+ * a de quem não a vê (`semVista`, com `semAsBatidas` no lugar de `depois`). A troca vem antes do teto do registro.
+ */
+export function textosDoGolpe(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string, depois = '', semAsBatidas = depois): TextosDaLinha {
+  const linha = textosPelaLeitura(golpe, nomeDoToken, depois)
+  const batidas = fichasBatidas(golpe)
+  if (batidas.length === 0) return linha
+  const { texto, publico } = textosPelaLeitura({ ...golpe, alvos: golpe.alvos.map(semOsChoques) }, nomeDoToken, semAsBatidas)
+  return { ...linha, semVista: { tokenIds: batidas, texto, ...(publico === undefined ? {} : { publico: publico.texto }) } }
+}
+
+function textosPelaLeitura(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: string) => string, depois: string): TextosDaLinha {
   const texto = textoDoGolpe(golpe, nomeDoToken, depois)
   const daNota = golpe.segredosDaNota ?? []
   const segredoDe = donosDosTrechos([...golpe.alvos.flatMap((alvo) => alvo.segredos ?? []), ...daNota])

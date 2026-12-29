@@ -67,6 +67,8 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
   let antes = 0
   let andados = new Map<number, { x: number; y: number; andou: number; v: number }>()
   let fichaAntes: { id: string; em: Ponto } | null = null
+  /** Destes trens já houve quadro com ela fora do túnel. */
+  let jaEsteveFora = false
   const tunel = criarTunelNaCena(dentro.camada, acordar)
 
   function dormir(): void {
@@ -124,8 +126,13 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
     // A visão muda quando o mestre manda, um instante antes do que esta tela mostra do trem: na saída vale o quadro mais novo.
     const meuVagao = b.tunel && ultimo.tunel ? b.gente.find((p) => minhas.has(p.tokenId))?.n : undefined
     const vagaoNoTunel = meuVagao === undefined ? undefined : poses.get(meuVagao)
-    if (vagaoNoTunel === undefined) sairDoTunel()
-    else if (tunel.mostrar(vagaoNoTunel, casa, dt)) entrarNoTunel(desenho.carros)
+    if (vagaoNoTunel === undefined) {
+      jaEsteveFora = true
+      sairDoTunel()
+    } else {
+      tunel.mostrar(vagaoNoTunel, casa, dt, jaEsteveFora)
+      entrarNoTunel(desenho.carros)
+    }
     el.dataset.vagoes = String(desenho.quantos())
     if (!andando && !desenho.temFumaca() && !desenho.portasMexendo() && !tunel.surgindo()) dormir()
   }
@@ -195,6 +202,7 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
         largarOuvinte?.()
         largarOuvinte = null
         andados = new Map()
+        jaEsteveFora = false
         if (novos === undefined) {
           acordar()
           return
@@ -214,9 +222,9 @@ export function montarTrensNaCena(el: HTMLElement, visao: Graphics, { relogio, b
 }
 
 /** O que a página sabe dos trens, na cena: chamado quando muda e a cada tela nova. */
-export function definirTrens(scene: Scene, trens: TrensNaPagina | undefined, grid: number, minhas: readonly string[]): void {
+export function definirTrens(scene: Scene, trens: TrensNaPagina | undefined, grid: number, minhas: readonly string[], refazer: () => void): void {
   scene.trens.definir(trens, grid, minhas, {
     levar: (de, para) => levarCamera(scene, de, para),
-    abrirTunel: (aberto) => abrirPorCimaDoTunel(scene, aberto),
+    abrirTunel: (aberto) => abrirPorCimaDoTunel(scene, aberto, refazer),
   })
 }

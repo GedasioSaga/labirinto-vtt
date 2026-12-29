@@ -216,7 +216,7 @@ export function lutasDoBalanco(pedido: Omit<PedidoDoBalanco, 'n'>, parte: ParteD
     const { resumo, contadores, primeiraACair } = lutaContada({ sistema, lutadores, semente, opcoes, catalogo })
     const { fim, rodada } = resumo
     const dePe = { a: 0, b: 0 }
-    for (const lutador of resumo.lutadores) if (escolhidas.has(lutador.vaga) && lutador.vida !== null && lutador.vida.atual > 0) dePe[lutador.lado] += 1
+    for (const lutador of resumo.lutadores) if (escolhidas.has(lutador.vaga) && lutador.vida !== null && (lutador.vida.atual > 0 || lutador.dePe === true)) dePe[lutador.lado] += 1
     lutas.push({ semente, rodada, vencedor: fim.tipo === 'vitoria' ? fim.vencedor : null, noTeto: fim.tipo === 'tempo', dePe, contadores, primeiraACair })
     aoLutar?.(lutas.length)
   }

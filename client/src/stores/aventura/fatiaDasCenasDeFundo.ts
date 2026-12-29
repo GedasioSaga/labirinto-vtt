@@ -4,11 +4,15 @@
  * fora do desfazer da cena aberta, e o que vale para várias cenas de uma vez
  * (Fora do Chão em todas, o tamanho ao entrar).
  */
+import { comEstacoesNosTrilhos } from '../../lib/estacoesNosTrilhos'
 import * as mapFactory from '../../lib/mapFactory'
 import { cenaTemChao } from '../../lib/offFloor'
 import { comTamanhoAoEntrar } from '../../lib/tamanhoAoEntrar'
-import { useMapStore } from '../mapStore'
+import { comTrensNosTrilhos } from '../../lib/trensNosTrilhos'
+import { comOsAcertosDoPasso } from '../mapa/acertosDoPasso'
+import { pushPast, useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
+import { aoMudarNoFundo } from './daLeitura'
 import { cenasDeFundoComChao, quantasCenasComChao } from './seletores'
 import type { MapData } from '../../types/map'
 import type { AdventureState } from './estado'
@@ -42,6 +46,18 @@ export function criarFatiaDasCenasDeFundo(ctx: ContextoDasCenasDeFundo) {
       if (map === slot.map) return
       set({ cache: { ...cache, [sceneId]: { ...slot, map } }, dirty: { ...dirty, [sceneId]: true } })
       // MOCHILA NA FICHA (C1): boneco ligado, desligado ou apagado nesta cena de fundo.
+      syncBonecosNaCenaDeFundo(sceneId, slot.map)
+    },
+
+    passoNaCenaDeFundo: (sceneId, updater) => {
+      const { cache, dirty } = get()
+      const slot = cache[sceneId]
+      if (slot === undefined || slot.status !== 'ok') return get().updateBackgroundScene(sceneId, updater)
+      const mudado = updater(slot.map)
+      if (mudado === slot.map) return
+      // Os mesmos acertos da cena aberta: lá as estações e os trens passam pelo `set` da store do mapa.
+      const map = comEstacoesNosTrilhos(slot.map, comTrensNosTrilhos(slot.map, comOsAcertosDoPasso(slot.map, mudado)))
+      set({ cache: { ...cache, [sceneId]: { ...slot, map, past: pushPast(slot.past, slot.map), future: [] } }, dirty: { ...dirty, [sceneId]: true } })
       syncBonecosNaCenaDeFundo(sceneId, slot.map)
     },
 
@@ -81,7 +97,7 @@ export function criarFatiaDasCenasDeFundo(ctx: ContextoDasCenasDeFundo) {
       if (map === slot.map) return
       const past = slot.past.map(transform)
       const future = slot.future.map(transform)
-      set({ cache: { ...cache, [sceneId]: { ...slot, map, past, future } }, dirty: { ...dirty, [sceneId]: true } })
+      set({ cache: { ...cache, [sceneId]: { ...slot, map, past, future } }, dirty: { ...dirty, [sceneId]: true }, daLeitura: aoMudarNoFundo(get(), sceneId, slot.map, map) })
       // MOCHILA NA FICHA (C1): o jogador da sala ligou a ficha dele ("Criar minha ficha") nesta cena de fundo.
       syncBonecosNaCenaDeFundo(sceneId, slot.map)
     },

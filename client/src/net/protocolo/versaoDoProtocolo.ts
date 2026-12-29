@@ -458,6 +458,12 @@
  * (com `abrir`). Mestre -> jogador, só a quem tentou: `passagem.recusado`. Página antiga vê a peça trocar de desenho, sem o
  * movimento; o mestre antigo não manda a marca, e a nova não pede.
  *
+ * 29/12/2026 (o quadro de investigação, o extintor e o pórtico com metal, `protocoloDasPecasDeUso.ts`), tudo aditivo. Campos novos
+ * na peça do recorte: `quadroNaTela` e `extintorNaTela`, só "dá para usar". Jogador -> mestre: `quadro.olhar`, `quadro.fechar`,
+ * `quadro.prender` (com `texto`), `quadro.tirar` (com `itemId`) e `extintor.usar`. Mestre -> jogador: `quadro.vista` (montada para
+ * quem olha), `quadro.recusado`, `quadro.novidade` (sem dizer quantas nem o quê), `extintor.resposta` e `detector.apitou`. No mesmo
+ * dia, `objeto.jogo` ganhou as telas `gaveta` e `armario`. Página antiga ignora; o mestre antigo não manda as marcas, e a nova não pede.
+ *
  * 26/12/2026 (o volante dos veículos, `protocoloDoVolante.ts`), tudo aditivo. Jogador -> mestre: `volante.dirigir`,
  * `volante.pedir`, `volante.passar` (com `para`), `volante.responder` (com `pedidoId` e `aceita`) e `volante.largar`. Mestre ->
  * jogador, só a quem está a bordo ou dentro do veículo: `volante.estado` (quem dirige e o que ela pode fazer; `null` = saiu
@@ -514,5 +520,13 @@
  * `token.move.rejected`, `trem_portas`. A página antiga vê os vagões sem portas nem plataforma, não desenha os carros do metrô, que não
  * conhece, e desfaz o passo sem frase. O mapa de dentro do metrô: mestre -> jogador, `trem.dentro`, só a quem está lá; `trem.recusa`
  * ganha `a_bordo`. A página antiga entra e vê os vagões como uma cena qualquer, sem o botão de sair: o mestre a tira.
+ *
+ * 29/12/2026 (o trem visto do alto), aditivo. Mestre -> jogador: `trem.abaixo`, na forma de `trem.vista`, com os vagões que ela vê passar
+ * no piso de baixo (`snapshot.alto`). A página antiga ignora o tipo e segue vendo só os trilhos.
+ *
+ * 29/12/2026 (a ficha recusada pelo Lobby, `protocolo/fichaRecusada.ts`), aditivo. Mestre -> jogador: `pin.take.rejected`,
+ * `pin.buy.rejected`, `item.give.rejected`, `coins.give.rejected`, `trade.closed`, `balcao.conversa`, `colheita.recusado`,
+ * `alquimia.recusado` e `documento.conteudo` levam `fichaRecusada`. A página antiga ignora o campo e lê o motivo de sempre; no papel,
+ * só não lê que ficou guardado.
  */
 export const PROTOCOL_VERSION = 1

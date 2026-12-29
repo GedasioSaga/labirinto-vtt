@@ -246,6 +246,8 @@ export function criarRedesenho(
     naCamada('bordas', () => scene.bordas.atualizar(currentMap.bordasVistas, currentMap.grid, currentMap.trilhosVistos))
     // TRILHOS: os blocos do recorte e as plataformas que ela conhece; o que não mudou fica como está.
     naCamada('trilhos', () => scene.trilhos.atualizar(currentMap.trilhosVistos, currentMap.estacoesVistas, currentMap.grid))
+    // CIDADE (P30): as casas do recorte; só os azulejos que mudaram são pintados de novo.
+    naCamada('cidade', () => scene.cidade.atualizar(currentMap))
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
     // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
     // A ficha em cima da plataforma que anda vai na pose dela (encolhe e escurece junto; `pixi/fichasNaPlataforma.ts`).
@@ -418,7 +420,7 @@ export function criarRedesenho(
       esconder: currentConcealed,
     }))
     // Depois da névoa: dentro do túnel do trem o recorte também é a visão de agora.
-    naCamada('roofCut', () => recortarPorCima(scene, currentGlimpses))
+    naCamada('roofCut', () => recortarPorCima(scene, currentGlimpses, currentMap, regions))
     // Entre os telhados e as portas: o prédio cheio cobre a porta da casa de trás, e o translúcido não.
     naCamada('prédios', () => scene.predios.ajustar(currentMap))
     // Depois dos telhados: o que acabou de sair do pacote ainda está sumindo e segura a porta dele por cima.
