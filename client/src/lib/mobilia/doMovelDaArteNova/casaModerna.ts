@@ -55,8 +55,8 @@ export const FICHAS_DA_CASA_MODERNA: Readonly<Record<IdDaCasaModerna, MovelDaArt
     tamanho: { largura: 0.9, altura: 0.4 },
     alturaDaSombra: 0.3,
     grupo: 'sala',
-    palavras: ['ar-condicionado', 'ar condicionado', 'split', 'condensadora', 'janela', 'frio', 'climatizador', 'escritório', 'quarto', 'aparelho'],
-    versoes: [{ id: 'split', nome: 'Split, na parede' }, { id: 'deJanela', nome: 'De janela', tamanho: { largura: 0.7, altura: 0.6 } }, { id: 'condensadora', nome: 'A de fora' }],
+    palavras: ['ar-condicionado', 'ar condicionado', 'split', 'condensadora', 'unidade externa', 'janela', 'frio', 'climatizador', 'escritório', 'quarto', 'aparelho'],
+    versoes: [{ id: 'split', nome: 'Split, na parede' }, { id: 'deJanela', nome: 'De janela', tamanho: { largura: 0.7, altura: 0.6 } }, { id: 'condensadora', nome: 'Unidade externa' }],
     riscos: [linha(-0.96, -0.86, 0.96, -0.86, 0.96, 0.86, -0.96, 0.86, -0.96, -0.86), linha(-0.96, 0, 0.96, 0), linha(-0.8, 0.44, 0.8, 0.44), linha(-0.8, -0.44, 0.8, -0.44), linha(0.7, 0.2, 0.84, 0.2)],
   },
   luminariaDeChao: {

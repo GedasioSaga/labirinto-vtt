@@ -71,6 +71,8 @@ export type DrawingTool =
   | 'agua'
   // TRILHOS (28/12/2026, `pixi/trilhosNoEditor.ts`): linhas de trem traçadas com o mouse. Mora no botão Objeto.
   | 'trilhos'
+  // BAIRRO (P30, `pixi/bairroNoEditor.ts`): contorna um lugar e as casas nascem de frente para as ruas. Mora no botão Sala.
+  | 'bairro'
   // POÇAS DE LÍQUIDO (14/12/2026, `pixi/pocaNoEditor.ts`): o clique põe, o arrasto abre o raio; ferramenta própria, fora da água.
   | 'poca'
   // GÁS PINTADO (15/12/2026, `pixi/gasNoEditor.ts`): o pincel pinta casas de gás; Alt ou o modo Apagar tira. Mora no botão Perigo, com a Poça.

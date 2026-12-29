@@ -81,12 +81,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
    * origem vão junto, assentadas em volta de `spot` (`companionArrivals`). O
    * vínculo é lido do mapa do MESTRE (`from.map`), nunca do recorte do jogador,
    * que não o carrega. Ficha levada que é de OUTRO jogador leva a cena dele
-   * junto: ele recebe o mesmo aviso de quem leva foi movido pelo mestre (`by`:
-   * 'master' no pino e no "Mandar para…", 'gather' na reunião), porque não
-   * foi ele quem pediu — e o pedido de passagem que ele tinha perde o pino.
-   * Só quando ele ESTAVA na cena de origem e não deixa ficha lá: dono de duas
-   * fichas que fica com a principal para trás continua onde está, mandando
-   * nela, com o pedido que tinha. Um aviso por dono, mesmo levando duas dele.
+   * junto (`cenaDasDonas`; `by`: 'master' no pino e no "Mandar para…", 'gather' na reunião).
    * Ninguém levado: `transfer` vazio, e o `applyTransfer` fica como sempre foi.
    * `chegada`: a cena como ela a vê ao chegar (`seenOnArrival`), em que se procura a casa de cada um. A cortada por uma parede que
    * ela não vê é pulada.
@@ -104,14 +99,35 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const carrier = from.map.tokens.find((t) => t.id === carrierId)
     const carried = carriedBy(from.map, carrierId)
     if (carrier === undefined || carried.length === 0) return { transfer: {}, outbound: [], lost: {} }
-    const carriedIds = new Set(carried.map((t) => t.id))
+    const donas = cenaDasDonas(carrierPlayerId, carried, new Set(carried.map((t) => t.id)), from, to, world, by)
+    // TAMANHO AO ENTRAR: quem leva e quem é levado já no lado com que entram (no atalho, o de sempre).
+    const muda = from.sceneId !== to.sceneId
+    const chegando = (t: Token): Token => noLadoDeChegada(t, to.map, muda)
+    return { transfer: { junto: companionArrivals(chegada.mapa, chegando(carrier), spot, carried.map(chegando), (casa) => !chegada.cortada(spot, casa)) }, ...donas }
+  }
+
+  /**
+   * A cena de quem é dono das `levadas` por outro jogador muda com elas, na travessia e no "Desfazer": ele recebe o mesmo aviso de quem
+   * foi movido pelo mestre, porque não foi ele quem pediu, e o pedido de passagem que ele tinha perde o pino. Só quando ele ESTAVA na
+   * cena de origem e não deixa ficha lá (`saem`, todas as que vão agora): dono de duas fichas que fica com a principal para trás continua
+   * onde está, mandando nela, com o pedido que tinha. Um aviso por dono, mesmo levando duas dele.
+   */
+  function cenaDasDonas(
+    carrierPlayerId: string,
+    levadas: readonly Token[],
+    saem: ReadonlySet<string>,
+    from: HostScene,
+    to: HostScene,
+    world: HostWorld,
+    by: 'master' | 'gather',
+  ): { outbound: Outbound[]; lost: Pick<HostResult, 'lostTravels'> } {
     const moved = new Set<string>()
     const outbound: Outbound[] = []
     const lostTravels: Outbound[] = []
-    for (const token of carried) {
+    for (const token of levadas) {
       const owner = Object.entries(ownership).find(([, ids]) => ids.includes(token.id))?.[0]
       if (owner === undefined || owner === carrierPlayerId || moved.has(owner) || statusOf(owner) !== 'playing') continue
-      if (!leavesWithCarried(owner, from, carriedIds, world)) continue
+      if (!leavesWithCarried(owner, from, saem, world)) continue
       moved.add(owner)
       currentScene.set(owner, sceneKey(to))
       // O `scene.changed` sai daqui: o broadcast seguinte não o repete.
@@ -125,14 +141,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
       // "Aguardando o mestre" para sempre.
       if (hadPending) lostTravels.push({ clientId, msg: { type: 'pin.travel.rejected', reason: 'unavailable' } })
     }
-    // TAMANHO AO ENTRAR: quem leva e quem é levado já no lado com que entram (no atalho, o de sempre).
-    const muda = from.sceneId !== to.sceneId
-    const chegando = (t: Token): Token => noLadoDeChegada(t, to.map, muda)
-    return {
-      transfer: { junto: companionArrivals(chegada.mapa, chegando(carrier), spot, carried.map(chegando), (casa) => !chegada.cortada(spot, casa)) },
-      outbound,
-      lost: lostTravels.length === 0 ? {} : { lostTravels },
-    }
+    return { outbound, lost: lostTravels.length === 0 ? {} : { lostTravels } }
   }
 
   /**
@@ -651,7 +660,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
 
   return {
     doPisoDe, onBoardTokens, transferResult, handlePeek, handlePinAnswer, handleMarkPlace, handleAway, withEntourage,
-    loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
+    loanedFollowers, carriedAlong, cenaDasDonas, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
     seenOnArrival, casaNoPino, casaSemPino,
   }
 }

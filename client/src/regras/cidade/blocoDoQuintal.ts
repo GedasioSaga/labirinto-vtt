@@ -1,0 +1,145 @@
+/**
+ * O BLOCO DO QUINTAL (P30): os fundos das casas em bytes, por quadrado de 16 x 16 casas. É o que o mapa grava e o que vai
+ * para a jogadora. A ordem é a do lugar: não conta de que casa é cada peça, nem qual nasceu antes. Pura.
+ */
+import type { BlocoDoQuintal } from '../../types/mapa/cidade'
+import { gravarBits } from '../gas'
+
+/** De 8 para 16, o nome e as aspas de cada bloco custam menos da metade: 22 KB no arquivo de 3.000 casas. */
+export const LADO_DO_BLOCO = 16
+
+/** As peças pintadas dos fundos, na ordem dos bytes: peça nova entra no FIM. */
+export const PECAS_DO_QUINTAL = [
+  'poco', 'estatua', 'chafariz', 'laranjeira', 'barril', 'horta0', 'horta90', 'galinheiro0', 'galinheiro90', 'troncos0', 'troncos90', 'varal0', 'varal90',
+  'copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'copa5', 'copa6', 'moita0', 'moita1', 'moita2',
+] as const
+export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
+
+/** Tudo em casas da grade da cidade; `giro` em radianos. */
+export type PecaDoQuintal =
+  | { readonly tipo: 'objeto'; readonly peca: NomeDaPecaDoQuintal; readonly x: number; readonly y: number; readonly giro: number; readonly tam: number }
+  | { readonly tipo: 'patio'; readonly x: number; readonly y: number; readonly raio: number; readonly jeito: number }
+  | { readonly tipo: 'puxado'; readonly x: number; readonly y: number; readonly giro: number; readonly frente: number; readonly fundo: number; readonly jeito: number }
+  | { readonly tipo: 'mureta'; readonly x: number; readonly y: number; readonly giro: number; readonly comp: number; readonly sebe: boolean }
+
+const TIPO_PATIO = 200
+const TIPO_PUXADO = 201
+const TIPO_MURO = 202
+const TIPO_SEBE = 203
+const VOLTA = Math.PI * 2
+/** Frações da casa em que cada medida se guarda. */
+const NO_LUGAR = 100
+const NA_MEDIDA = 20
+const NO_TAMANHO = 100
+
+const ID_DO_BLOCO = /^(-?\d{1,5}),(-?\d{1,5})$/
+
+const byte = (v: number): number => Math.min(255, Math.max(0, Math.round(v)))
+const dois = (v: number): number[] => {
+  const n = Math.min(65535, Math.max(0, Math.round(v)))
+  return [n >> 8, n & 255]
+}
+const voltaEm = (giro: number, partes: number): number => Math.round(((((giro % VOLTA) + VOLTA) % VOLTA) / VOLTA) * partes) % partes
+
+function bytesDaPeca(p: PecaDoQuintal, x0: number, y0: number): number[] {
+  const lugar = [...dois((p.x - x0) * NO_LUGAR), ...dois((p.y - y0) * NO_LUGAR)]
+  switch (p.tipo) {
+    case 'objeto': return [PECAS_DO_QUINTAL.indexOf(p.peca), ...lugar, voltaEm(p.giro, 256), byte(p.tam * NO_TAMANHO)]
+    case 'patio': return [TIPO_PATIO, ...lugar, byte(p.raio * NA_MEDIDA), byte(p.jeito)]
+    case 'puxado': return [TIPO_PUXADO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), byte(p.jeito)]
+    case 'mureta': return [p.sebe ? TIPO_SEBE : TIPO_MURO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA)]
+  }
+}
+
+function porConteudo(a: readonly number[], b: readonly number[]): number {
+  // Do lugar para o tipo: os quatro bytes do lugar vêm depois do primeiro.
+  for (const i of [3, 4, 1, 2, 0, 5, 6, 7, 8, 9]) {
+    const d = (a[i] ?? -1) - (b[i] ?? -1)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
+export const idDoBloco = (x: number, y: number): string => `${Math.floor(x / LADO_DO_BLOCO)},${Math.floor(y / LADO_DO_BLOCO)}`
+
+export function lugarDoBloco(id: string): readonly [coluna: number, linha: number] | null {
+  const lugar = ID_DO_BLOCO.exec(id)
+  return lugar === null ? null : [Number(lugar[1]), Number(lugar[2])]
+}
+
+/** As peças em blocos, na ordem do lugar do bloco. */
+export function gravarQuintal(pecas: readonly PecaDoQuintal[]): BlocoDoQuintal[] {
+  const porBloco = new Map<string, number[][]>()
+  for (const p of pecas) {
+    const id = idDoBloco(p.x, p.y)
+    const bytes = bytesDaPeca(p, Math.floor(p.x / LADO_DO_BLOCO) * LADO_DO_BLOCO, Math.floor(p.y / LADO_DO_BLOCO) * LADO_DO_BLOCO)
+    const lista = porBloco.get(id)
+    if (lista === undefined) porBloco.set(id, [bytes])
+    else lista.push(bytes)
+  }
+  const lugar = (id: string): readonly [number, number] => lugarDoBloco(id) ?? [0, 0]
+  return [...porBloco]
+    .sort(([a], [b]) => lugar(a)[1] - lugar(b)[1] || lugar(a)[0] - lugar(b)[0])
+    .map(([id, lista]) => ({ id, p: gravarBits(Uint8Array.from(lista.sort(porConteudo).flat())) }))
+}
+
+/** O mesmo bloco só com `pecas`. Fica no lugar dele, mesmo com a peça arredondada em cima da divisa. */
+export function blocoCom(id: string, pecas: readonly PecaDoQuintal[]): BlocoDoQuintal {
+  const [coluna, linha] = lugarDoBloco(id) ?? [0, 0]
+  const bytes = pecas.map((p) => bytesDaPeca(p, coluna * LADO_DO_BLOCO, linha * LADO_DO_BLOCO))
+  return { id, p: gravarBits(Uint8Array.from(bytes.sort(porConteudo).flat())) }
+}
+
+const lidos = new WeakMap<BlocoDoQuintal, readonly PecaDoQuintal[]>()
+
+/** As peças do bloco; o que não se entende (arquivo de fora) termina a leitura dele. Guardada pelo próprio bloco. */
+export function lerBlocoDoQuintal(bloco: BlocoDoQuintal): readonly PecaDoQuintal[] {
+  let pecas = lidos.get(bloco)
+  if (pecas === undefined) {
+    pecas = ler(bloco)
+    lidos.set(bloco, pecas)
+  }
+  return pecas
+}
+
+function ler(bloco: BlocoDoQuintal): PecaDoQuintal[] {
+  const lugar = lugarDoBloco(bloco.id)
+  if (lugar === null) return []
+  let cru: string
+  try {
+    cru = atob(bloco.p)
+  } catch {
+    return []
+  }
+  const b = (i: number): number => cru.charCodeAt(i)
+  const pecas: PecaDoQuintal[] = []
+  let i = 0
+  while (i + 7 <= cru.length) {
+    const tipo = b(i)
+    const x = lugar[0] * LADO_DO_BLOCO + ((b(i + 1) << 8) | b(i + 2)) / NO_LUGAR
+    const y = lugar[1] * LADO_DO_BLOCO + ((b(i + 3) << 8) | b(i + 4)) / NO_LUGAR
+    if (tipo < PECAS_DO_QUINTAL.length) {
+      pecas.push({ tipo: 'objeto', peca: PECAS_DO_QUINTAL[tipo], x, y, giro: (b(i + 5) / 256) * VOLTA, tam: b(i + 6) / NO_TAMANHO })
+      i += 7
+      continue
+    }
+    if (tipo === TIPO_PATIO) {
+      pecas.push({ tipo: 'patio', x, y, raio: b(i + 5) / NA_MEDIDA, jeito: b(i + 6) })
+      i += 7
+      continue
+    }
+    const giro = (((b(i + 5) << 8) | b(i + 6)) / 65536) * VOLTA
+    if (tipo === TIPO_PUXADO && i + 10 <= cru.length) {
+      pecas.push({ tipo: 'puxado', x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, jeito: b(i + 9) })
+      i += 10
+      continue
+    }
+    if ((tipo === TIPO_MURO || tipo === TIPO_SEBE) && i + 8 <= cru.length) {
+      pecas.push({ tipo: 'mureta', x, y, giro, comp: b(i + 7) / NA_MEDIDA, sebe: tipo === TIPO_SEBE })
+      i += 8
+      continue
+    }
+    break
+  }
+  return pecas
+}

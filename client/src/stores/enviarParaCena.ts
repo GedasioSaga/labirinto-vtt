@@ -4,9 +4,9 @@ import { casaDeChegada, pinoDeChegada, textoDoEnvio } from '../lib/enviarParaCen
 import { pisoDe } from '../lib/pisos'
 import { removeSelectionItem, selectionHas, type SelectionItem } from '../lib/selectionModel'
 import { tamanhoAoEntrar } from '../lib/tamanhoAoEntrar'
-import { comAsCasasDeQuemVaiABordo, type ChaoDoPassageiro, type PedidoDeTravessia } from '../lib/travessiaDaFicha'
+import { comAsCasasDeQuemVaiABordo, type PedidoDeTravessia } from '../lib/travessiaDaFicha'
 import { useAdventureStore } from './adventureStore'
-import { ligarChaoNaTelaDela } from './chaoNaTelaDela'
+import { chaoNaTelaDela, ligarChaoNaTelaDela } from './chaoNaTelaDela'
 import { useMapStore } from './mapStore'
 import { perguntarSeJoga, type JogosDaSala } from './perguntaDoEnvio'
 import { useToastStore } from './toastStore'
@@ -40,14 +40,8 @@ let ponteDaSala: () => PonteDoEnvio | null = () => null
 /** O App liga a ponte da sala uma vez; sem sala aberta ela devolve `null` e toda ficha vai como ficha sem dono. */
 export function ligarSalaAoEnvio(fonte: () => PonteDoEnvio | null): void {
   ponteDaSala = fonte
-  ligarChaoNaTelaDela((tokenId, to, onde) => fonte()?.chaoDaDona?.(tokenId, to, onde, true) ?? null)
+  ligarChaoNaTelaDela((...args) => fonte()?.chaoDaDona?.(...args) ?? null)
 }
-
-/** A ponte da sala aberta agora, para as outras ações do mestre que põem fichas em algum lugar; `null` = sem sala. */
-export const salaDoEnvio = (): PonteDoEnvio | null => ponteDaSala()
-
-/** O mapa de chegada como a dona do passageiro o tem na tela; sem sala aberta, ninguém tem dona. */
-export const chaoDoPassageiro: ChaoDoPassageiro = (...args) => ponteDaSala()?.chaoDaDona?.(...args) ?? null
 
 /**
  * A travessia da ficha sem dona. Pode ser um veículo com uma jogadora dentro: a casa de cada passageira é procurada no mapa que a tela
@@ -57,7 +51,7 @@ function atravessar(deId: string, paraId: string, pedido: PedidoDeTravessia): bo
   const { tokenId, x, y, piso, tamanho } = pedido
   const de = mapaDaCena(deId)
   const para = mapaDaCena(paraId)
-  const hold = de === null || para === null ? undefined : comAsCasasDeQuemVaiABordo(de, para, pedido, chaoDoPassageiro)
+  const hold = de === null || para === null ? undefined : comAsCasasDeQuemVaiABordo(de, para, pedido, chaoNaTelaDela)
   return useAdventureStore.getState().transferToken(tokenId, deId, paraId, x, y, piso, hold, tamanho)
 }
 

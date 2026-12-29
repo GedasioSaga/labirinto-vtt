@@ -61,6 +61,8 @@ export interface HostResult {
   festaDoCassino?: FestaNoMapaDoCassino
   /** O mestre não aceitou o `applyItems`, o `applyObjetoAberto`, o `applyPuzzle` ou o `applyDocumento` (a ficha foi recusada): o gesto volta a não ter acontecido, e isto é o que se diz a ela. */
   seNaoGravar?: () => Outbound[]
+  /** O mesmo do `seNaoGravar`, para as respostas que não são `Outbound`: vão no lugar das de cima quando a ficha é recusada. */
+  naoGravou?: Pick<HostResult, 'respostaDaMochila' | 'respostaDaTroca' | 'tradeUpdate'>
   /** O LOJISTA ATENDEU (População, fatia 2): o aviso discreto do mestre, só depois de gravar. */
   avisoDaLoja?: string
   /** O VOLANTE (V2 dos veículos): quem passa a dirigir, em ordem; a ponte aplica tudo antes de mandar o `outbound` e a tela. */
@@ -303,13 +305,14 @@ export interface AbaloResult extends HostResult {
  * MOEDAS E TROCA — a linha que o mestre lê: quem (`playerName`), com quem ele
  * trocava (`de`, o que o mestre escreveu), o que o mestre dava (`oferta`) e o
  * que o jogador dá (`pedido`: o pedido do mestre, ou a contraproposta).
- * `failed`: ele aceitou, mas já não tinha o que pagar. Só do mestre.
+ * `failed`: ele aceitou, mas já não tinha o que pagar. `recusada`: o Lobby não
+ * aceitou a ficha, e nada trocou de mão. Só do mestre.
  */
 export interface TradeUpdate {
   offerId: string
   playerName: string
   de: string
-  kind: 'accepted' | 'refused' | 'countered' | 'failed'
+  kind: 'accepted' | 'refused' | 'countered' | 'failed' | 'recusada'
   oferta: string
   pedido: string
 }

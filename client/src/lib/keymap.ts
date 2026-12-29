@@ -264,6 +264,8 @@ export const TOOL_SHORTCUTS: Record<DrawingTool, string> = {
   agua: '',
   // Trilhos: sem letra, como a Água; mora no botão Objeto.
   trilhos: '',
+  // Bairro: idem; mora no botão Sala.
+  bairro: '',
   poca: '',
   gas: '',
   // Pincel de zona (Cidade viva, B4): sem letra, como a Água e o Gás; a barra o alcança no fim do Terreno.

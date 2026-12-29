@@ -4030,6 +4030,15 @@ export function TokenIcon(props: IconProps) {
   )
 }
 
+/** Bairro: duas casas de frente, lado a lado na mesma rua. */
+export function BairroIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3" />
+    </Icon>
+  )
+}
+
 /**
  * O pincel de zona: duas pessoas sobre o chão pintado (o tracejado). A ficha
  * (`TokenIcon`) é uma pessoa só, dentro do círculo.

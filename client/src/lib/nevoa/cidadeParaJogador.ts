@@ -1,0 +1,155 @@
+/**
+ * A CIDADE PARA A JOGADORA (P30). Vai a casa inteira quando ela vê um pedaço do contorno, e fica lembrada como a parede: o que o
+ * mestre muda longe dela só muda na tela quando ela vê o lugar de novo. Nada diz quantas casas há, de que bairro são nem em que
+ * ordem nasceram: o id é o lugar, e a que chega entra no fim da lista. O que mora na zona oculta, na sala secreta fechada ou na
+ * camada escondida já saiu do mapa antes da visão (`cidadeEscondida.ts`); aqui só se corta a lembrança. Pura.
+ */
+import { blocoCom, lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { cantosDoLugar, tintaDaCasa } from '../../regras/cidade/modelos'
+import { nomeDoLugar } from '../../regras/cidade/paredes'
+import type { MapData, RegionPoint } from '../../types/map'
+import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa } from '../../types/mapa/cidade'
+import { amostrasNosAneis, boxOf, type Box, type BoxedRing } from './caixas'
+import { blocoSemOEscondido, caixaDoBloco, casaMora, lugarDaVista, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
+import type { PlanMemory } from './tiposDaVista'
+
+/** O contorno é visto por fora: a parede da casa segura o olhar bem em cima da linha. Em casas da grade. */
+const FOLGA_DO_CONTORNO = 0.15
+const AMOSTRAS_POR_LADO = 4
+
+interface CasaNoMundo {
+  readonly grade: number
+  readonly contorno: readonly RegionPoint[]
+  readonly caixa: Box | null
+}
+
+const vistas = new WeakMap<CasaLeve, CasaVista>()
+const noMundo = new WeakMap<CasaVista, CasaNoMundo>()
+
+/** O que se vê de uma casa, sempre no mesmo objeto enquanto ela não muda. */
+function vistaDaCasa(casa: CasaLeve, tinta: number): CasaVista {
+  const antes = vistas.get(casa)
+  if (antes !== undefined && antes.c[5] === tinta) return antes
+  const nova: CasaVista = { id: nomeDoLugar(casa[1], casa[2]), c: [casa[1], casa[2], casa[3], casa[4], casa[5], tinta] }
+  vistas.set(casa, nova)
+  return nova
+}
+
+function casaNoMundo(casa: CasaVista, grade: number): CasaNoMundo {
+  const antes = noMundo.get(casa)
+  if (antes !== undefined && antes.grade === grade) return antes
+  const cantos = cantosDoLugar(lugarDaVista(casa), FOLGA_DO_CONTORNO)
+  const contorno = cantos.flatMap(([x, y], i) => {
+    const [fx, fy] = cantos[(i + 1) % cantos.length]
+    return Array.from({ length: AMOSTRAS_POR_LADO }, (_, k): RegionPoint => {
+      const t = k / AMOSTRAS_POR_LADO
+      return { x: (x + (fx - x) * t) * grade, y: (y + (fy - y) * t) * grade }
+    })
+  })
+  const nova = { grade, contorno, caixa: boxOf(contorno) }
+  noMundo.set(casa, nova)
+  return nova
+}
+
+const porLugar = (a: { readonly id: string }, b: { readonly id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+const deCadaCidade = new WeakMap<CidadeDoMapa, { readonly casas: ReadonlyMap<string, CasaVista>; readonly quintal: ReadonlyMap<string, BlocoDoQuintal> }>()
+
+/** A cidade inteira como ela a veria, por lugar. É também a planta que o mestre revela. */
+export function cidadeInteira(cidade: CidadeDoMapa): { readonly casas: ReadonlyMap<string, CasaVista>; readonly quintal: ReadonlyMap<string, BlocoDoQuintal> } {
+  const antes = deCadaCidade.get(cidade)
+  if (antes !== undefined) return antes
+  const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
+  const casas = cidade.casas.map((c) => vistaDaCasa(c, tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]))).sort(porLugar)
+  const nova = { casas: new Map(casas.map((c) => [c.id, c])), quintal: new Map([...cidade.quintal].sort(porLugar).map((b) => [b.id, b])) }
+  deCadaCidade.set(cidade, nova)
+  return nova
+}
+
+export interface OlharNaCidade {
+  /** O mapa do recorte, já sem as casas escondidas. */
+  readonly map: Pick<MapData, 'grid' | 'cidade'>
+  readonly lembranca: PlanMemory | undefined
+  readonly rings: readonly BoxedRing[]
+  /** O pincel de revelar mostrou algum pedaço: a visão dela não é só a dos anéis. */
+  readonly pintado: boolean
+  readonly aVista: Escondido
+  /** Sem memória da planta (mesa retomada), vale o que ela explorou. */
+  readonly explorado: (pontos: readonly RegionPoint[]) => boolean
+  readonly naSecreta: Escondido
+  readonly telhadosAVista: boolean
+  readonly terrenoAVista: boolean
+}
+
+export interface CidadeDela {
+  readonly noRecorte: Pick<MapData, 'casasVistas' | 'quintalVisto' | 'gradeDasCasas'>
+  readonly plano: Pick<PlanMemory, 'casas' | 'quintal'>
+}
+
+const NENHUMA_CIDADE = { casas: new Map<string, CasaVista>(), quintal: new Map<string, BlocoDoQuintal>() }
+const opcional = <T>(plano: ReadonlyMap<string, T>): ReadonlyMap<string, T> | undefined => (plano.size === 0 ? undefined : plano)
+
+export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
+  const { map, lembranca, telhadosAVista, terrenoAVista } = olhar
+  // A camada dos telhados escondida leva a cidade toda, e a lembrança espera por ela.
+  if (!telhadosAVista) return { noRecorte: { casasVistas: undefined, quintalVisto: undefined, gradeDasCasas: undefined }, plano: { casas: lembranca?.casas, quintal: lembranca?.quintal } }
+  const grade = map.cidade?.grade ?? map.grid
+  const agora = map.cidade === undefined ? NENHUMA_CIDADE : cidadeInteira(map.cidade)
+  const casas = casasDela(olhar, agora.casas, grade)
+  const quintal = quintalDela(olhar, agora.quintal, grade)
+  const moraNaSecreta = moraPelaMaioria(olhar.naSecreta)
+  const casasVistas = [...casas.values()].filter((c) => !casaMora(lugarDaVista(c), grade, moraNaSecreta))
+  const quintalVisto = terrenoAVista ? [...quintal.values()].flatMap((b) => blocoSemOEscondido(b, grade, olhar.naSecreta) ?? []) : []
+  const temAlgo = casasVistas.length > 0 || quintalVisto.length > 0
+  return {
+    noRecorte: {
+      casasVistas: casasVistas.length === 0 ? undefined : casasVistas,
+      quintalVisto: quintalVisto.length === 0 ? undefined : quintalVisto,
+      gradeDasCasas: temAlgo && grade !== map.grid ? grade : undefined,
+    },
+    plano: { casas: opcional(casas), quintal: opcional(quintal) },
+  }
+}
+
+const perto = (caixa: Box | null, rings: readonly BoxedRing[]): boolean =>
+  caixa !== null && rings.some((r) => caixa.maxX >= r.minX && caixa.minX <= r.maxX && caixa.maxY >= r.minY && caixa.minY <= r.maxY)
+
+function casasDela({ lembranca, rings, pintado, aVista, explorado }: OlharNaCidade, agora: ReadonlyMap<string, CasaVista>, grade: number): ReadonlyMap<string, CasaVista> {
+  const vejo = (casa: CasaVista): boolean => {
+    const { contorno, caixa } = casaNoMundo(casa, grade)
+    if (pintado) return contorno.some(aVista)
+    return perto(caixa, rings) && amostrasNosAneis(contorno, rings).some(aVista)
+  }
+  if (lembranca === undefined) return new Map([...agora].filter(([, casa]) => vejo(casa) || explorado(casaNoMundo(casa, grade).contorno)))
+  const dela = new Map<string, CasaVista>()
+  for (const [id, antiga] of lembranca.casas ?? []) {
+    const atual = agora.get(id)
+    if (atual === antiga || !vejo(antiga)) dela.set(id, antiga)
+    // O lugar está à vista e mudou: fica a de agora, ou o lote vazio.
+    else if (atual !== undefined) dela.set(id, atual)
+  }
+  // `agora` já vem na ordem do lugar: as novas de um passo não contam a ordem em que nasceram.
+  for (const [id, casa] of agora) if (!dela.has(id) && vejo(casa)) dela.set(id, casa)
+  return dela
+}
+
+function quintalDela({ lembranca, rings, pintado, aVista, explorado }: OlharNaCidade, agora: ReadonlyMap<string, BlocoDoQuintal>, grade: number): ReadonlyMap<string, BlocoDoQuintal> {
+  const lembrado = lembranca?.quintal
+  const dela = new Map<string, BlocoDoQuintal>()
+  for (const id of new Set([...(lembrado?.keys() ?? []), ...agora.keys()])) {
+    const [antes, atual] = [lembrado?.get(id), agora.get(id)]
+    if (lembranca !== undefined && !pintado && !perto(caixaDoBloco(id, grade), rings)) {
+      if (antes !== undefined) dela.set(id, antes)
+      continue
+    }
+    const conheco = (p: RegionPoint): boolean => aVista(p) || (lembranca === undefined && explorado([p]))
+    const pecas = [
+      ...(antes === undefined ? [] : lerBlocoDoQuintal(antes).filter((p) => !aVista(pontoDaPeca(p, grade)))),
+      ...(atual === undefined ? [] : lerBlocoDoQuintal(atual).filter((p) => conheco(pontoDaPeca(p, grade)))),
+    ]
+    if (pecas.length === 0) continue
+    const novo = blocoCom(id, pecas)
+    dela.set(id, [antes, atual].find((b) => b?.p === novo.p) ?? novo)
+  }
+  return dela
+}

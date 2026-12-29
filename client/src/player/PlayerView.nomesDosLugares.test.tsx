@@ -6,6 +6,7 @@ import { createEmptyMap, setTipoDeMapa } from '../lib/mapFactory'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { ficha, sala, torre } from '../lib/__fixtures__/hazardTower'
 import type { MapData, Region, RegionPoint } from '../types/map'
+import type { CasaVista } from '../types/mapa/cidade'
 import type { EntradaDosNomes, MovimentoDasPilulas } from '../pixi/drawNomesDosLugares'
 import type { TrensNaPagina } from './conexao/tremNaConexao'
 import { DEFAULT_PLAYER_SETTINGS, type PlayerViewSettings } from './PlayerPanel'
@@ -243,7 +244,9 @@ describe('PlayerView — nomes dos lugares', () => {
     registro.semPintura = true
     const casa = (id: string, x: number): Region => ({ ...lugar(id, x, 100, x + 200, 300, ''), room: { shape: 'polygon', name: '', roof: true } })
     const parede = { id: 'p', x1: 400, y1: 0, x2: 400, y2: 400, blocksMove: true, blocksSight: true, door: null, material: 'tijolo' as const, thickness: 'thick' as const }
-    const mapa: MapData = { ...CONTINENTE, regions: [casa('perto', 360), casa('longe', 700)], walls: [parede] }
+    // As casas leves da cidade: 160 x 200 px, com o meio em (x, 350).
+    const leve = (x: number): CasaVista => ({ id: `leve-${x}`, c: [x / 40, 350 / 40, 0, 0, 0, 0] })
+    const mapa: MapData = { ...CONTINENTE, regions: [casa('perto', 360), casa('longe', 700)], walls: [parede], casasVistas: [leve(420), leve(720)], gradeDasCasas: 40 }
     let noTunel = true
     const trens: TrensNaPagina = {
       quadros: () => [{ t: 0, vagoes: new Map([[1, { x: 4, y: 4, ang: 0, de: 0, ate: 0, andando: true, portas: 0 }]]), gente: [{ tokenId: 'ana', n: 1, frente: 0, lado: 0 }], tunel: noTunel }],
@@ -263,6 +266,9 @@ describe('PlayerView — nomes dos lugares', () => {
     const telhado = palco().getChildByLabel('roofs', true)
     const portas = palco().getChildByLabel('portasNoTelhado', true)
     for (const camada of [telhado, portas]) expect([[380, 200], [550, 290], [720, 200]].map(([x, y]) => dentroDaMascara(camada, x, y))).toEqual([true, true, false])
+    const cidade = palco().getChildByLabel('cidadeTelhados', true)
+    // A que toca a volta sai até a beira dela, e não mais: a vizinha pode estar encostada.
+    expect([[380, 350], [480, 400], [510, 400], [720, 400]].map(([x, y]) => dentroDaMascara(cidade, x, y))).toEqual([true, true, false, false])
     expect(dentroDaMascara(faixa, 408, 200)).toBe(false)
     // Na saída tudo volta, e o corpo da parede também.
     noTunel = false

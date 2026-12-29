@@ -138,11 +138,11 @@ describe('caracterização da mecânica montada (Fase 3)', () => {
     expect({ mecanicas: todas.length, saidas: saidas.flat().length, recusas }).toMatchInlineSnapshot(`
       {
         "mecanicas": 1133,
-        "recusas": 50507,
-        "saidas": 66430,
+        "recusas": 51307,
+        "saidas": 67336,
       }
     `)
-    expect(digital(saidas.map((uma) => uma.join('\n')).join('\n'))).toMatchInlineSnapshot(`"d9a511fa"`)
+    expect(digital(saidas.map((uma) => uma.join('\n')).join('\n'))).toMatchInlineSnapshot(`"5a926d1a"`)
     // São mais de mil mecânicas com cada chave torta: com a máquina ocupada passa dos 5 s de fábrica.
   }, 30_000)
 })

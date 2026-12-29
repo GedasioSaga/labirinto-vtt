@@ -197,6 +197,8 @@ function recortarPiso(map: MapData, piso: number): MapData {
     ...(map.desafios === undefined ? {} : { desafios: doPiso(map.desafios, chave, (d) => desafioNoPiso(d, piso)) }),
     // AREIA NO MAR DO FUNDO: é do térreo.
     ...(piso === 0 || map.ladoDeFora?.areia === undefined ? {} : { ladoDeFora: { ...map.ladoDeFora, areia: undefined } }),
+    // A CIDADE de casas leves (`types/mapa/cidade.ts`): só existe no térreo.
+    ...(piso === 0 || (map.cidade === undefined && map.casasVistas === undefined && map.quintalVisto === undefined) ? {} : { cidade: undefined, casasVistas: undefined, quintalVisto: undefined }),
   }
 }
 

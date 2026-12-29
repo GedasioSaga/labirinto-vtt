@@ -17,6 +17,8 @@ desenha, pergunta e chama a store (`stores/mapa/fatiaDoInterior.ts`). Ligada por
   ajustes (`AjustesDoArranjo.tsx`, `escolhaLembrada.ts`; "Coisas em cima dos móveis", a chave e "até quantas", é
   `ajustes.acabamento`, e a regra dela mora em `regras/interior/acabamento/`; a tela é `CoisasEmCimaDosMoveis.tsx`, a mesma no Mobiliar e na planta), "Meus arranjos" (`MeusArranjos.tsx`, `GuardarArranjo.tsx`),
   o aviso do que ficou (`AvisoDosCitados.tsx`) e "Mobiliar a casa" na sala com sub-salas (`MobiliarVarios.tsx`).
+  O nome da sala escolhe a versão do Hospital (`comAVersaoDoNome`), no cartão, em "Mobiliar a casa" e nos cômodos achados; a
+  versão clicada à mão vence. Pedido novo de mobiliar leva o nome junto. Prova: `versaoPeloNome.test.tsx`.
   O cartão "Casa inteira" saiu da lista em 18/12/2026 (P7a): a casa grande se divide pela planta.
 - As miniaturas: `desenhoDaMiniatura.ts` (o `mobiliarSala` simulado, sem store) e `MiniaturaDoArranjo.tsx` (SVG no
   `viewBox` da sala), uma por quadro ocioso em `useMiniaturas.ts` (que exporta `quandoOcioso` e `cancelar`).

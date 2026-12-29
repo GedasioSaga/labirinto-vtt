@@ -4,6 +4,7 @@ import { linhasDeCamada, type LinhaDeCamada } from '../lib/camadasDoChao'
 import { NOVA_CAMADA } from '../lib/camadasDoPincel'
 import { ChevronDownIcon, ChevronUpIcon, EyeIcon, EyeOffIcon, LockIcon, UnlockIcon } from './icons'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
+import { Nota } from './grimorio/Nota'
 
 /**
  * Ferramenta Chão em Pincel de blocos ou Balde: a lista vira a lista das
@@ -22,14 +23,20 @@ export interface PincelNasCamadas {
 
 export interface FloorLayersListProps {
   floor: FloorPiece[]
+  /**
+   * As peças sem linha aqui, pelo id: as ruas que os bairros criaram. Uma cidade tem centenas, e desenhar a linha de cada
+   * uma segurava a tela a cada gesto. Aparecem a escolhida no mapa e a que o mestre escondeu, travou ou batizou por aqui: a
+   * escondida não se clica no mapa, e sem a linha dela o olho não voltaria.
+   */
+  foraDaLista?: ReadonlySet<string>
   /** Cor do chão do mapa: a da peça sem cor própria. */
   floorFillColor: string
   selectedPieceId: string | null
   onSelect: (id: string) => void
   onToggleLock: (id: string, locked: boolean) => void
   onColorChange: (id: string, color: string) => void
-  /** `+1` sobe (pinta por cima da vizinha), `-1` desce. */
-  onReorder: (id: string, delta: 1 | -1) => void
+  /** Positivo sobe (pinta por cima da linha vizinha), negativo desce; passa por cima das que estão fora da lista. */
+  onReorder: (id: string, delta: number) => void
   /** Olho: escondida some do mestre e do jogador. Ausente = sem olho. */
   onToggleHidden?: (id: string, hidden: boolean) => void
   /** Nome novo; `undefined` volta ao nome automático. Ausente = sem renomear. */
@@ -52,6 +59,7 @@ export interface FloorLayersListProps {
  */
 function ListaDasCamadasDoChao({
   floor,
+  foraDaLista,
   floorFillColor,
   selectedPieceId,
   onSelect,
@@ -62,8 +70,9 @@ function ListaDasCamadasDoChao({
   onRename,
   pincel,
 }: FloorLayersListProps) {
-  const linhas = linhasDeCamada(floor, floorFillColor)
-  const ultimo = floor.length - 1
+  const doMestre = (p: FloorPiece): boolean => p.id === selectedPieceId || p.hidden === true || p.locked === true || p.nome !== undefined
+  const linhas = linhasDeCamada(floor, floorFillColor, (p) => foraDaLista?.has(p.id) !== true || doMestre(p))
+  const fora = floor.length - linhas.length
   const [renomeando, setRenomeandoState] = useState<string | null>(null)
   // O Enter fecha o campo e o blur que vem depois não pode gravar de novo.
   const renomeandoRef = useRef<string | null>(null)
@@ -108,7 +117,9 @@ function ListaDasCamadasDoChao({
             <span className="lb-floor-layers__dica">pinte para criar</span>
           </li>
         )}
-        {linhas.map((linha) => {
+        {linhas.map((linha, k) => {
+          const acima = k === 0 ? undefined : linhas.at(k - 1)
+          const abaixo = linhas.at(k + 1)
           const ehAtiva = pincel !== undefined && linha.id === pincel.ativaId
           const ativavel = pincel !== undefined && linha.pincel
           return (
@@ -180,8 +191,8 @@ function ListaDasCamadasDoChao({
                 className="lb-iconbtn lb-iconbtn--sm"
                 aria-label={`Subir ${linha.nome}`}
                 title={`Subir ${linha.nome}`}
-                disabled={linha.index === ultimo}
-                onClick={() => onReorder(linha.id, 1)}
+                disabled={acima === undefined}
+                onClick={() => acima !== undefined && onReorder(linha.id, acima.index - linha.index)}
               >
                 <ChevronUpIcon size={16} />
               </button>
@@ -190,8 +201,8 @@ function ListaDasCamadasDoChao({
                 className="lb-iconbtn lb-iconbtn--sm"
                 aria-label={`Descer ${linha.nome}`}
                 title={`Descer ${linha.nome}`}
-                disabled={linha.index === 0}
-                onClick={() => onReorder(linha.id, -1)}
+                disabled={abaixo === undefined}
+                onClick={() => abaixo !== undefined && onReorder(linha.id, abaixo.index - linha.index)}
               >
                 <ChevronDownIcon size={16} />
               </button>
@@ -209,6 +220,7 @@ function ListaDasCamadasDoChao({
           )
         })}
       </ul>
+      {fora > 0 && <Nota>{fora === 1 ? 'A rua que o bairro criou fica fora desta lista.' : `As ${fora} ruas que os bairros criaram ficam fora desta lista.`} Para mexer numa rua, escolha-a no mapa.</Nota>}
     </div>
   )
 }
@@ -224,6 +236,7 @@ function ListaDasCamadasDoChao({
 function mesmosDados(a: FloorLayersListProps, b: FloorLayersListProps): boolean {
   return (
     a.floor === b.floor &&
+    a.foraDaLista === b.foraDaLista &&
     a.floorFillColor === b.floorFillColor &&
     a.selectedPieceId === b.selectedPieceId &&
     (a.onToggleHidden === undefined) === (b.onToggleHidden === undefined) &&
@@ -247,7 +260,7 @@ export function FloorLayersList(props: FloorLayersListProps) {
       onSelect: (id: string) => ultimas.current.onSelect(id),
       onToggleLock: (id: string, locked: boolean) => ultimas.current.onToggleLock(id, locked),
       onColorChange: (id: string, color: string) => ultimas.current.onColorChange(id, color),
-      onReorder: (id: string, delta: 1 | -1) => ultimas.current.onReorder(id, delta),
+      onReorder: (id: string, delta: number) => ultimas.current.onReorder(id, delta),
       onToggleHidden: (id: string, hidden: boolean) => ultimas.current.onToggleHidden?.(id, hidden),
       onRename: (id: string, nome: string | undefined) => ultimas.current.onRename?.(id, nome),
       onAtivar: (id: string) => ultimas.current.pincel?.onAtivar(id),
@@ -259,6 +272,7 @@ export function FloorLayersList(props: FloorLayersListProps) {
   return (
     <ListaMemorizada
       floor={props.floor}
+      foraDaLista={props.foraDaLista}
       floorFillColor={props.floorFillColor}
       selectedPieceId={props.selectedPieceId}
       onSelect={procuradores.onSelect}

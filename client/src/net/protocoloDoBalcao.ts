@@ -1,5 +1,6 @@
 import { isRecord } from '../lib/fio/validar'
 import type { OfertaDoLojista } from '../regras/populacao/loja/balcao'
+import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
 /**
  * O BALCÃO DA LOJA (População, fatia 2): falar com o lojista e vender a ele. A compra continua sendo o `pin.buy`. Aditivo: o app antigo
@@ -30,7 +31,7 @@ export type RecusaDoBalcao = (typeof RECUSAS_DO_BALCAO)[number]
 /** O lojista respondeu, só a quem falou. */
 export type BalcaoConversaMessage =
   | { type: 'balcao.conversa'; pinId: string; boato?: string; ofertas: OfertaDoLojista[]; vendeu?: { vagaId: string; recebeu: number } }
-  | { type: 'balcao.conversa'; pinId: string; recusa: RecusaDoBalcao }
+  | ({ type: 'balcao.conversa'; pinId: string; recusa: RecusaDoBalcao } & ComFichaRecusada)
 
 /** Teto dos ids que chegam pelo fio (o `REQ_ID_MAX_LENGTH` do protocolo). */
 const ID_MAX = 64
@@ -52,7 +53,7 @@ export function lerPedidoDoBalcao(valor: Record<string, unknown>): BalcaoFalarMe
 export function lerConversaDoBalcao(valor: Record<string, unknown>): BalcaoConversaMessage | null {
   if (!id(valor.pinId)) return null
   const recusa = RECUSAS_DO_BALCAO.find((r) => r === valor.recusa)
-  if (recusa !== undefined) return { type: 'balcao.conversa', pinId: valor.pinId, recusa }
+  if (recusa !== undefined) return { type: 'balcao.conversa', pinId: valor.pinId, recusa, ...lerFichaRecusada(valor) }
   if (!Array.isArray(valor.ofertas)) return null
   const ofertas = valor.ofertas.slice(0, OFERTAS_MAX).flatMap((o: unknown): OfertaDoLojista[] => (isRecord(o) && id(o.vagaId) && moeda(o.paga) ? [{ vagaId: o.vagaId, paga: o.paga }] : []))
   const { vendeu } = valor

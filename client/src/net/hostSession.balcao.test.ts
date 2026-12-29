@@ -153,7 +153,7 @@ describe('comprar do lojista', () => {
     const repetido = t.comprar('corda', 'toque-1')
     expect([resposta(repetido), repetido.applyItems]).toEqual([resposta(r), undefined])
     const falhou = t.comprar('corda', 'toque-2')
-    expect(falhou.seNaoGravar?.()[0]?.msg).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable' })
+    expect(falhou.seNaoGravar?.()[0]?.msg).toEqual({ type: 'pin.buy.rejected', reason: 'unavailable', fichaRecusada: true })
     expect(t.comprar('corda', 'toque-2').applyItems).toBeDefined()
   })
 

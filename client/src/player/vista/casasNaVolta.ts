@@ -10,6 +10,7 @@ import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { roomHasRoof } from '../../lib/roomOps'
 import { rotationTrig } from '../../lib/roomRotation'
 import { caixasSeTocam, type Caixa } from '../../lib/texturas'
+import { casasDoMapa } from '../../regras/cidade/paredes'
 import { predioDaSala } from '../../regras/predio'
 import type { MapData, Prop, Region, RegionPoint } from '../../types/map'
 import { FOLGA_DA_FOTO } from './telhadosNaCena'
@@ -63,12 +64,24 @@ function daConstrucao(prop: Prop, map: MapData): Anel[] {
   return comBeiral(retangulo(prop.x - meiaLargura, prop.y - meiaAltura - subida, prop.x + meiaLargura, prop.y + meiaAltura))
 }
 
+/** As casas leves da cidade perto da volta. Sem beiral: o telhado cabe no lote, e a folga cortaria a vizinha encostada. */
+function daCidade(map: MapData, olhares: readonly Anel[]): Anel[][] {
+  const indice = casasDoMapa(map)?.indice
+  if (indice === undefined) return []
+  const perto = olhares.flatMap((anel) => {
+    const { minX, minY, maxX, maxY } = caixaDe(anel)
+    return indice.perto([minX, minY, maxX, maxY])
+  })
+  return [...new Set(perto)].map(({ cantos }) => [cantos.map(([x, y]) => ({ x, y }))])
+}
+
 /** Os anéis que cobrem cada casa e cada construção que encosta na volta que ela enxerga no túnel. `salas`: as que aparecem na tela dela. */
 export function casasNaVolta(map: MapData, salas: readonly Region[], volta: readonly Anel[]): Anel[] {
   const olhares = volta.filter((anel) => anel.length >= 3)
   const casas = [
     ...salas.filter((r) => roomHasRoof(r.room) && r.points.length >= 3).map((r) => daSala(r, map)),
     ...map.props.filter((p) => ehConstrucao(p.mobilia)).map((p) => daConstrucao(p, map)),
+    ...daCidade(map, olhares),
   ]
   return casas.filter((casa) => casa.some((parte) => olhares.some((anel) => seTocam(parte, anel)))).flat()
 }

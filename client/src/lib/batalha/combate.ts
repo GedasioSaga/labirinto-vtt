@@ -357,6 +357,8 @@ export interface AlvoDoGolpe {
   disputa?: string
   /** B34: os trechos do registro que têm outra versão para quem não lê a ficha (`textosDoGolpe`). Ausente = o mesmo texto para todos. */
   segredos?: readonly TrechoDaFicha[]
+  /** 29/12/2026: o trecho do `disputa` que conta o choque com cada ficha batida (`LinhaDoRegistro.semVista`). Ausente = não bateu em ninguém. */
+  choques?: readonly { trecho: string; tokenId: string }[]
   /** F2 (fatia D, Revigorar): o que a técnica fez no alvo além do dano, em texto para o registro ("tirou 2 debuffs, curou 100"). */
   nota?: string
   /**

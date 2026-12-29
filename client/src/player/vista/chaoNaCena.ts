@@ -27,7 +27,7 @@ import type { Scene } from './cena'
 export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | 'obstaculosDasLuzes'>, map: MapData): Segment[] {
   // O chão que LIMITA (`chaoQueLimita`): o mestre trocar o "Fora do Chão" da cena refaz os obstáculos.
   // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão (a que ele recebe) segura a luz; os objetos entram na revisão.
-  const revisao = scene.revisaoDosObstaculos.de([map.walls, chaoQueLimita(map), map.hiddenLayers, map.props])
+  const revisao = scene.revisaoDosObstaculos.de([map.walls, chaoQueLimita(map), map.hiddenLayers, map.props, map.casasVistas])
   if (scene.obstaculosDasLuzes !== null && scene.obstaculosDasLuzes.revisao === revisao) return scene.obstaculosDasLuzes.segmentos
   const segmentos = visionSegments({ ...map, walls: visibleWalls(map) })
   scene.obstaculosDasLuzes = { revisao, segmentos }

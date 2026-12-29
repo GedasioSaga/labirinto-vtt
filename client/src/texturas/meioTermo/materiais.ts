@@ -1154,6 +1154,23 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   mesaDeCirurgia: [],
   cilindroDeOxigenio: [],
   lixeiraHospitalar: [],
+  // O laboratório e a obra de hoje (28/12/2026).
+  microscopio: [],
+  centrifuga: [],
+  capelaDeExaustao: [],
+  estanteDeReagentes: [],
+  geladeiraDeAmostras: [],
+  mesaDeLuz: [],
+  armarioDeInflamaveis: [],
+  lavaOlhos: [],
+  andaime: [],
+  betoneira: [],
+  cacambaDeEntulho: [lugar('pintura', 'Chapa', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'ocre')],
+  tapume: [],
+  pilhaDeTijolos: [],
+  sacosDeCimento: [],
+  cavaleteDeObra: [],
+  banheiroQuimico: [],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

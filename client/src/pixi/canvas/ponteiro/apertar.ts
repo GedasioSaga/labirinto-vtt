@@ -350,6 +350,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  if (activeTool === 'bairro') {
+    // BAIRRO (`bairroNoEditor.ts`): o arrasto contorna, o clique escolhe ou põe uma quina.
+    ctx.gestoDoBairro.comecar(worldPoint)
+    ctx.gesto.mode = 'painting-bairro'
+    return
+  }
+
   if (activeTool === 'penhasco') {
     // Sem snap, como o Pincel de revelar; Alt INVERTE o modo do painel só
     // neste risco, lido no começo. O raio segue o tamanho do mapa, como a

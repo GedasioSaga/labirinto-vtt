@@ -42,6 +42,7 @@ import { type PlayerRecord } from './registrosDaSessao'
 import type { Documento } from '../../documentos/tipos'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { type HostMessage } from '../protocol'
+import type { ComFichaRecusada } from '../protocolo/fichaRecusada'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
@@ -686,9 +687,9 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     if (papel === undefined || documento === null) return recusa('apagado')
     // A lista só entra numa ficha de personagem DELE (a emprestada e o NPC do mestre ficam de fora: lê, mas não guarda).
     const leitura = lerNoMapa({ papel, documento, token: ficha, personagens: personagensDele(playerId, world), temAventura: world.rpg !== undefined, nomeDoJogador: record.name, agora })
-    const responder = (guardado: GuardadoDoDocumento) => reply(clientId, { type: 'documento.conteudo', documento: leitura.noFio, guardado, noMapaId: papel.id }).outbound
+    const responder = (guardado: GuardadoDoDocumento, recusada: ComFichaRecusada = {}) => reply(clientId, { type: 'documento.conteudo', documento: leitura.noFio, guardado, noMapaId: papel.id, ...recusada }).outbound
     // A ficha recusada: ela lê o papel do mesmo jeito, mas ele não voa para a lista e continua no lugar, para tentar de novo.
-    return leitura.aplicado === null ? { outbound: responder(leitura.guardado) } : { outbound: responder(leitura.guardado), applyDocumento: { ...backgroundSceneId(scene, world), ...leitura.aplicado }, seNaoGravar: () => responder('nao') }
+    return leitura.aplicado === null ? { outbound: responder(leitura.guardado) } : { outbound: responder(leitura.guardado), applyDocumento: { ...backgroundSceneId(scene, world), ...leitura.aplicado }, seNaoGravar: () => responder('nao', { fichaRecusada: true }) }
   }
 
   const metodosDosPuzzles: Pick<HostSession, 'puzzlesAoVivo'> = {

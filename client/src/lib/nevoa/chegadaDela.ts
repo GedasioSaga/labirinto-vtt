@@ -5,7 +5,8 @@
  * no dia em que a zona abre. É a peça única das chegadas e das ações do mestre. Quem chama:
  * `chegadasNaSessao.ts`, `passagensDoMestreNaSessao.ts`, `fichaNaSessao.ts`, `movimentoNaSessao.ts` e `veiculosNaSessao.ts`, em
  * `net/sessao/` (e as mãos dela: `trocasNaSessao.ts`, `colheitaNaSessao.ts`, `passagemNaSessao.ts`, `canhaoNaSessao.ts` e
- * `volanteNaSessao.ts`), `lib/caravan.ts`, `lib/gatherParty.ts`, `lib/enviarParaPerto.ts` e `lib/travessiaDaFicha.ts`.
+ * `volanteNaSessao.ts`), `lib/caravan.ts`, `lib/gatherParty.ts`, `lib/vehicleHop.ts`, `lib/enviarParaPerto.ts`,
+ * `lib/veiculo/descerDoVeiculo.ts` e `lib/travessiaDaFicha.ts`.
  */
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import { moveCrossesWall } from '../collision'

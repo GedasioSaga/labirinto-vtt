@@ -48,7 +48,7 @@ describe('alvoDaQuantidade: a régua da arrumação pela quantidade', () => {
 describe('comAQuantidade: a Pouca, a Média e a Muita da mesma sala', () => {
   const SALA_MEDIA: Readonly<Record<ModeloDaRegua, readonly [number, number]>> = {
     quarto: [5, 5], salaDeEstar: [7, 5], cozinha: [6, 5], banheiro: [4, 3], taverna: [12, 9], loja: [7, 6], ferraria: [8, 7], escritorio: [6, 5], delegacia: [7, 6],
-    cela: [4, 3], templo: [8, 11], deposito: [7, 6], estabulo: [8, 6], paiol: [6, 6], quintal: [8, 6],
+    hospital: [8, 6], cela: [4, 3], templo: [8, 11], deposito: [7, 6], estabulo: [8, 6], paiol: [6, 6], quintal: [8, 6],
   }
   const SEMENTES = 4
   /** A Muita tem pelo menos 30% mais peças que a Pouca, na mediana. */

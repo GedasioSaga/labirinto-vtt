@@ -1,0 +1,144 @@
+/**
+ * O TERRENO DE UM BAIRRO (P30): a malha com tudo o que já existe riscado nela, e a pergunta "este lote serve?". Puro.
+ */
+import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
+import {
+  BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
+  caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
+  type Cantos, type Malha, type Ponto,
+} from './contas'
+import { MODELOS, X, Y, cantosDaCasa } from './modelos'
+
+/** Uma rua ou beco, já com a curva amostrada, em casas da grade da cidade. */
+export interface RuaDaCena {
+  readonly id: string
+  /** Semeia as casas da beira dela. */
+  readonly chave: number
+  readonly linha: readonly Ponto[]
+  readonly largura: number
+  /** O bairro que a criou; ausente = é do mestre. */
+  readonly bairro?: number
+  /** O mestre não mexeu nela desde que o bairro a criou: some com ele. */
+  readonly intacta: boolean
+  /** Beco intacto: o único que se refaz com o bairro. */
+  readonly beco: boolean
+}
+
+/** O que não é rua nem casa e não pode ficar debaixo de uma: parede, trilho, sala, água, abismo, objeto, ficha. */
+export interface Barrado {
+  /** Linha com meia largura `r`, já com a folga. `passageiro` = ficha ou pino: segura a casa, mas não mexe no quintal. */
+  readonly linhas: readonly { readonly p: readonly Ponto[]; readonly r: number; readonly passageiro?: true }[]
+  /** Área fechada. `chao` = sala: a que contém o bairro inteiro é o chão dele, e não segura nada. */
+  readonly areas: readonly { readonly p: readonly Ponto[]; readonly chao?: true }[]
+}
+
+export const NADA_BARRADO: Barrado = { linhas: [], areas: [] }
+
+export interface CenaDaCidade {
+  readonly grade: number
+  readonly proximo: number
+  readonly bairros: readonly BairroDoMapa[]
+  readonly casas: readonly CasaLeve[]
+  readonly ruas: readonly RuaDaCena[]
+  readonly barrado: Barrado
+}
+
+export const FOLGA_DA_RUA = 0.15
+/** A beira de sala, água e abismo barra como linha fina, para a conta exata pegar o que a malha de meia casa deixa passar. */
+const BEIRA_DA_AREA = 0.1
+
+export interface TrechoDeRua {
+  readonly a: Ponto
+  readonly b: Ponto
+  readonly r: number
+}
+
+export function trechosDasRuas(ruas: readonly RuaDaCena[]): Blocos<TrechoDeRua> {
+  const trechos = new Blocos<TrechoDeRua>()
+  for (const { linha, largura } of ruas) {
+    for (let i = 1; i < linha.length; i += 1) trechos.por(caixaDosPontos([linha[i - 1], linha[i]], largura / 2 + 1), { a: linha[i - 1], b: linha[i], r: largura / 2 })
+  }
+  return trechos
+}
+
+export interface Terreno {
+  readonly M: Malha
+  readonly bairro: BairroDoMapa
+  readonly ruas: readonly RuaDaCena[]
+  readonly trechos: Blocos<TrechoDeRua>
+  readonly barras: Blocos<TrechoDeRua>
+  readonly lotes: Blocos<{ readonly P: Cantos; readonly folga: number }>
+}
+
+/** Escreve o código na malha, sem sair do contorno do bairro. */
+export const riscar = (M: Malha, codigo: number) => (q: number): void => {
+  if (M.m[q] !== FORA) M.m[q] = codigo
+}
+
+/** As áreas que seguram casa neste bairro: a sala que o contém inteiro é o chão dele. */
+function areasNoBairro(barrado: Barrado, bairro: BairroDoMapa): Barrado['areas'] {
+  return barrado.areas.filter(({ p, chao }) => p.length > 2 && !(chao === true && bairro.contorno.every(([x, y]) => dentroDoContorno(p, x, y))))
+}
+
+/** Risca na malha o que barra e devolve os trechos da conta exata. */
+export function riscarOBarrado(M: Malha, barrado: Barrado, bairro: BairroDoMapa, comPassageiros: boolean): Blocos<TrechoDeRua> {
+  const caixa = caixaDosPontos(bairro.contorno, 2)
+  const barras = new Blocos<TrechoDeRua>()
+  const porLinha = (p: readonly Ponto[], r: number): void => {
+    // Ficha e pino chegam com um ponto só: o trecho de tamanho zero é o círculo deles.
+    const linha = p.length === 1 ? [p[0], p[0]] : p
+    if (!caixasSeTocam(caixaDosPontos(linha, r + 1), caixa)) return
+    varrerLinha(M, linha, r, riscar(M, BARRADO))
+    for (let i = 1; i < linha.length; i += 1) barras.por(caixaDosPontos([linha[i - 1], linha[i]], r + 1), { a: linha[i - 1], b: linha[i], r })
+  }
+  for (const { p, r, passageiro } of barrado.linhas) if (comPassageiros || passageiro !== true) porLinha(p, r)
+  for (const { p } of areasNoBairro(barrado, bairro)) {
+    varrerContorno(M, p, riscar(M, BARRADO))
+    porLinha([...p, p[0]], BEIRA_DA_AREA)
+  }
+  return barras
+}
+
+/** A malha do bairro com tudo o que já existe riscado nela, mais os índices da conta exata. */
+export function terrenoDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, casas: readonly CasaLeve[]): Terreno {
+  const caixa = caixaDosPontos(bairro.contorno, 2)
+  const M = novaMalha(caixa)
+  varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
+  const barras = riscarOBarrado(M, cena.barrado, bairro, true)
+  const ruas = cena.ruas.filter((r) => r.linha.length > 1 && caixasSeTocam(caixaDosPontos(r.linha, r.largura), caixa))
+  for (const r of ruas) varrerLinha(M, r.linha, r.largura / 2, riscar(M, RUA))
+  const T: Terreno = { M, bairro, ruas, trechos: trechosDasRuas(ruas), barras, lotes: new Blocos(16) }
+  for (const [x, y, giro, w, d] of bairro.vazios) {
+    const P = cantosDoRetangulo(x, y, giro, w, d)
+    T.lotes.por(caixaDosPontos(P), { P, folga: 0 })
+  }
+  for (const c of casas) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) guardarCasa(T, c)
+  return T
+}
+
+export function guardarCasa(T: Terreno, casa: CasaLeve): void {
+  const P = cantosDaCasa(casa)
+  T.lotes.por(caixaDosPontos(P), { P, folga: 0.05 })
+  varrerContorno(T.M, P, riscar(T.M, CASA))
+}
+
+/** O lote serve? Primeiro a malha (barato, recusa quase tudo), depois a conta exata. */
+export function cabe(T: Terreno, x: number, y: number, giro: number, modelo: number, folgaDaRua = FOLGA_DA_RUA): boolean {
+  const [w, d] = MODELOS[modelo]
+  const P = cantosDoRetangulo(x, y, giro, w, d)
+  for (let e = 0; e < 4; e += 1) {
+    const p = P[e]
+    const q = P[(e + 1) % 4]
+    for (let k = 0; k < 6; k += 1) {
+      const px = mistura(p[0], q[0], k / 6)
+      const py = mistura(p[1], q[1], k / 6)
+      if (naMalha(T.M, mistura(px, x, 0.12), mistura(py, y, 0.12)) !== LIVRE) return false
+    }
+  }
+  for (const [px, py] of P) if (!dentroDoContorno(T.bairro.contorno, px, py)) return false
+  const caixa = caixaDosPontos(P, 0.2)
+  for (const o of T.lotes.perto(caixa)) if (retangulosSeTocam(P, o.P, o.folga)) return false
+  for (const s of T.trechos.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r + folgaDaRua) return false
+  for (const s of T.barras.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r) return false
+  return true
+}

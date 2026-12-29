@@ -8,6 +8,7 @@ import { paredesDoNpc } from '../obstaculosDeObjeto'
 import { type AguaDoPiso, aguaDoPiso } from '../../regras/populacao/rua/aguaDoPiso'
 import { mesmasBarreiras, paredesDaRua } from '../../regras/populacao/rua/paredesDaRua'
 import { criarPerto, type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
+import { comAsCasasDeParede } from '../../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { pointInPolygonInclusive, roomsAt } from '../roomNesting'
@@ -100,7 +101,7 @@ export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
   const piso = pisoDe(sala)
   const doPiso = mapaDoPiso(map, piso)
   // O barranco entra na linha da terra mesmo: aqui a distância do corpo é a de toda barreira (`pontoLivre`, `passoPassa`).
-  const doChao = paredesParaAndar(paredesComVaoDasPortas(doPiso.walls), map, piso, 0)
+  const doChao = paredesParaAndar(comAsCasasDeParede(paredesComVaoDasPortas(doPiso.walls), map, piso, null), map, piso, 0)
   const paredes = paredesDoNpc(doChao, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
   return { sala, piso, grid: map.grid, paredes, barreiras: barreirasDa(sala, paredes, map.grid) }
 }

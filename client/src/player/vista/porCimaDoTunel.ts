@@ -1,8 +1,8 @@
 /**
- * A PEDRA DO TÚNEL TAPA O QUE É DESENHADO DEPOIS DELA (28/12/2026): nome de lugar, construção, telhado, porta no telhado, chama, luz de longe
- * e o gás da sala ficam acima da névoa, e a pedra, embaixo. Com a passageira no túnel eles saem de onde ela enxerga, que é onde a pedra está,
- * e de cada casa que toca esse lugar (`casasNaVolta.ts`); no resto da tela continuam. Pinos, bilhetes e fichas ficam: são recado e gente, e não
- * paisagem do morro.
+ * A PEDRA DO TÚNEL TAPA O QUE É DESENHADO DEPOIS DELA (28/12/2026): nome de lugar, construção, telhado, casa da cidade, porta no telhado,
+ * chama, luz de longe e o gás da sala ficam acima da névoa, e a pedra, embaixo. Com a passageira no túnel eles saem de onde ela enxerga, que é
+ * onde a pedra está, e de cada casa que toca esse lugar (`casasNaVolta.ts`); no resto da tela continuam. Pinos, bilhetes e fichas ficam: são
+ * recado e gente, e não paisagem do morro.
  */
 import { Graphics, GraphicsContext, type Container } from 'pixi.js'
 import type { MapData, Region, RegionPoint } from '../../types/map'
@@ -11,7 +11,7 @@ import { casasNaVolta } from './casasNaVolta'
 import type { Scene } from './cena'
 
 /** O telhado não entra: ele já tem o recorte dele (`roofCut.ts`), que aqui ganha a visão. */
-const FAIXAS_POR_CIMA = ['construcoes', 'farLights', 'portasNoTelhado', 'fogos', 'nomesDosLugares', 'selosDasPortas'] as const
+const FAIXAS_POR_CIMA = ['construcoes', 'farLights', 'cidadeTelhados', 'portasNoTelhado', 'fogos', 'nomesDosLugares', 'selosDasPortas'] as const
 
 export interface PorCimaDoTunel {
   /** Há pedra na tela dela. */

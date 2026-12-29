@@ -1,9 +1,9 @@
 /**
  * MONITOR CARDÍACO visto de cima (lote M5 da Cidade viva, 28/12/2026): a tela preta no pé de rodinhas, deitada para trás para se
- * ver de cima, com a linha verde do batimento, outras duas linhas mais fracas e os números em blocos à direita.
+ * ver de cima, com duas linhas fracas e os números em blocos à direita.
  *
- * A LINHA que anda é da ficha: `pixi/luzesQueAndam.ts` passa um claro por cima da daqui, nos pontos de
- * `lib/mobilia/luzesDosModernos.ts` (`monitorCardiaco`), tirados de `TELA_DO_MONITOR` e de `batimento`. Mudou um, mude o outro.
+ * A LINHA VERDE DO BATIMENTO NÃO ESTÁ AQUI: quem a desenha é a luz do objeto (`lib/mobilia/luzesDosModernos.ts`, `monitorCardiaco`),
+ * nos lugares tirados de `TELA_DO_MONITOR` e de `FIM_DA_LINHA`. Desligar a chave da ficha apaga a linha. Mudou um, mude o outro.
  *
  * Material: nenhum. Sem pulso e desligado moram em `versoes/monitorCardiacoVersoes.ts`.
  */
@@ -16,28 +16,14 @@ import { caixa } from './formas'
 /** Onde a tela fica, em px: de `y` (a beira de baixo, em `z0`) ela recua até `z1`. */
 export const TELA_DO_MONITOR = { x0: -15.6, x1: 15.6, y: 13.6, z0: 42, z1: 66, recuo: 19, moldura: 1.6 } as const
 
-/** A altura da linha do batimento em `u` (0 a 1 da parte da linha), de 0 a 1 da tela: reta, a ondinha, o pico e o vale. */
-export function batimento(u: number): number {
-  const t = naRepeticao(u, 0.5) * 2
-  if (entre(t, 0.18, 0.32)) return 0.66 + 0.05 * Math.sin(((t - 0.18) / 0.14) * Math.PI)
-  if (entre(t, 0.4, 0.48)) return 0.66 + ((t - 0.4) / 0.08) * 0.27
-  if (entre(t, 0.48, 0.58)) return 0.93 - ((t - 0.48) / 0.1) * 0.42
-  if (entre(t, 0.58, 0.64)) return 0.51 + ((t - 0.58) / 0.06) * 0.15
-  return 0.66
-}
-
-/** Até onde vai a linha, da esquerda; o resto da tela são os números. */
+/** Até onde vão as linhas, da esquerda; o resto da tela são os números. */
 export const FIM_DA_LINHA = 0.7
 
-export const telaDoMonitor = (linha: (u: number) => number): Conteudo => (u, v, s) => {
+export const telaDoMonitor: Conteudo = (u, v, s) => {
   tinta(s, [0x32, 0x3c, 0x42])
   s[4] = 0.75
   if (naRepeticao(u, 0.1) < 0.012 || naRepeticao(v, 0.2) < 0.02) tinta(s, [0x3c, 0x48, 0x4e])
   if (u < FIM_DA_LINHA) {
-    const deAqui = u / FIM_DA_LINHA
-    // Entre dois pontos a linha sobe quase em pé: a grossura leva isso em conta, senão o pico some.
-    const perto = Math.min(Math.abs(v - linha(deAqui)), Math.abs(v - linha(deAqui + 0.012)), Math.abs(v - linha(deAqui - 0.012)))
-    if (perto < 0.04) tinta(s, [0x5e, 0xa4, 0x74])
     if (Math.abs(v - 0.34 - 0.05 * Math.sin(u * 40)) < 0.026) tinta(s, [0x9c, 0x8c, 0x56])
     if (Math.abs(v - 0.14 - 0.03 * Math.sin(u * 26)) < 0.024) tinta(s, [0x5c, 0x86, 0xa0])
     return
@@ -60,4 +46,4 @@ export const comNaTela = (mostra: Conteudo, alarme = false): MontarMovel => naPe
   if (alarme) o.chapa(caixa(-3.4, -11.6, 3.4, -9.4, 1), z1 + 0.4, VERMELHO_LED, 24, { camada: 4, pincel: (_x, _y, s) => { s[4] = 0.7 } })
 })
 
-export const montarMonitorCardiaco = comNaTela(telaDoMonitor(batimento))
+export const montarMonitorCardiaco = comNaTela(telaDoMonitor)

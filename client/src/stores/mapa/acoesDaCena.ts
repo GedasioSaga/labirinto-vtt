@@ -34,6 +34,7 @@ import type { AlturaDoPiso, BarrancoDoMapa, EscolhaDoTema } from '../../types/ma
 import { type ResultadoDaTextura } from '../../lib/texturas'
 import { type ResultadoDaNeblina } from '../../lib/neblina'
 import { type AcertoNoTerreno } from '../../lib/terrenoNaSelecao'
+import type { RespostaDaCidade } from '../../regras/cidade/noMapa'
 import { type EfeitoDeParticula } from '../../lib/particulasDaCena'
 import { type MudancaDoAmbiente } from '../../lib/ambiente'
 import { type MudancaDoCarimbo, type ResultadoDoCarimbo } from '../../lib/carimbos'
@@ -43,6 +44,14 @@ export interface AndadoNoArrasto {
   readonly antes: Point
   readonly depois: Point
   readonly doComeco: MapData
+}
+
+/** CIDADE: em que passo do desfazer entra o resultado de um gesto do bairro. */
+export interface ComoGuardar {
+  /** Os gestos seguidos da mesma chave são um passo só. */
+  readonly juntar?: string
+  /** A pilha do desfazer como ficou no passo a que este gesto pertence (a borracha que tirou paredes e casas). Mudou: passo próprio. */
+  readonly noPasso?: readonly MapData[]
 }
 
 export interface AcoesDaCena {
@@ -361,6 +370,10 @@ export interface AcoesDaCena {
   trocarTrilhos: (trocar: (trilhos: readonly Trilho[]) => Trilho[], juntar?: string) => boolean
   /** TRILHOS: muda uma linha (tipo, bitola, nome, oculta). `juntar` junta o arrasto de um controle num passo só. */
   mudarTrilho: (id: string, mudanca: Partial<Pick<Trilho, 'tipo' | 'bitola' | 'nome' | 'secret'>>, juntar?: string) => void
+  /** CIDADE (28/12/2026): põe no mapa o resultado de um gesto do bairro (casas, quintais e ruas juntos), num passo do desfazer. `false` = nada mudou, ou a camada está travada. */
+  porACidade: (resposta: RespostaDaCidade, como?: ComoGuardar) => boolean
+  /** CIDADE: o nome do bairro, que só o mestre vê. Vazio = sem nome. */
+  nomearBairro: (id: number, nome: string, juntar?: string) => void
   /** TRILHOS: tira a linha inteira. Com desfazer. */
   apagarTrilho: (id: string) => void
   /**

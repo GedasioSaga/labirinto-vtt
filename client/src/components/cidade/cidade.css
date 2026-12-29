@@ -1,0 +1,40 @@
+/* Cartão do bairro (P30): só o que as peças do programa não têm. */
+.lb-cidade-cores {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.lb-cidade-cor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 2px;
+}
+
+.lb-cidade-cor__tons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 28px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.lb-cidade-pontas {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.lb-cidade-acoes {
+  display: grid;
+  gap: 8px;
+}
+
+/* O lugar do recado existe vazio: o cartão não pula quando ele chega. */
+.lb-cidade-recado {
+  min-height: 1.4em;
+}

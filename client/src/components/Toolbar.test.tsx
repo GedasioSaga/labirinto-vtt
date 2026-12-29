@@ -221,8 +221,8 @@ describe('Toolbar — botão Sala (as quatro salas e a Região)', () => {
     const onSelectTool = render('select', 'brush')
     act(() => botao('Opções de Sala').click())
     expect(gruposDoMenu('Sala')).toEqual(['Forma', 'Preenchimento', 'Desenho da parede'])
-    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala.
-    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona'])
+    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele.
+    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro'])
     act(() => radiosDe('Sala', 'Forma').find((r) => r.getAttribute('aria-label') === 'Circular')?.click())
     expect(onSelectTool).toHaveBeenCalledWith('roomCircle')
     expect(menu('Sala')).toBeNull()
@@ -477,8 +477,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // antena parabólica): 504. O caça-níquel e o pachinko deixaram de dividir um ícone (27/12/2026, 2762ee9fb): 506.
     // Os 10 da cena do crime (28/12/2026), cada um com o seu: 516. E os 12 da delegacia (28/12/2026): 528.
     // E os 9 do transporte e os 10 aparelhos (28/12/2026), cada um com o seu: 547. E os 20 da loja e da rua (28/12/2026): 567.
-    // E os 18 da casa de hoje e do hospital (28/12/2026): 585.
-    expect(new Set(desenhos).size).toBe(585)
+    // E os 18 da casa de hoje e do hospital (28/12/2026): 585. E os 16 do laboratório e da obra (28/12/2026): 601.
+    expect(new Set(desenhos).size).toBe(601)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

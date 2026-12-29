@@ -83,6 +83,11 @@ body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes > .pp
   translate: none;
 }
 
+/* A partida que espera na pílula mora no canto, abaixo da REAÇÃO da batalha. A do Dragon Ball desce até lá: a pílula acaba antes dela. */
+body:has(.dbb-jogador-reacao) .pp-jogo-de-mesa .jm-pilula {
+  max-width: min(360px, calc(50vw - var(--pp-painel-ocupa, 0px) / 2 - 210px - 8px - var(--pp-coluna-de-pedra, 12px)));
+}
+
 /* A reação do Dragon Ball mora no mesmo lugar e reserva o mesmo para quem espera. */
 body .dbb-jogador-reacao {
   max-height: min(

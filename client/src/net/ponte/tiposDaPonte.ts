@@ -617,7 +617,7 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
    */
   sendPlayer(playerId: string, toSceneId: string, pinId: string | null, gatherAt?: GatherArrival, tokenId?: string): boolean
   /** O mapa `to` como a dona da ficha o tem na tela, para achar a casa dela (`hostSession.chaoDaDona`). `null` = sem dona, ou sala fechada. */
-  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }, soAsDaTela?: boolean): ChaoDaReuniao | null
+  chaoDaDona(tokenId: string, to: MapData, onde: { x: number; y: number; piso?: number }): ChaoDaReuniao | null
   /**
    * "Trazer" do painel Grupo: a ficha `tokenId` do jogador, que ficou em
    * outra cena, vem para o lado dele. Não é viagem: sem "Você chegou" e fora

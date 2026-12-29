@@ -119,7 +119,7 @@ export function criarAvisosDosPedidos(ctx: ContextoDosAvisosDosPedidos) {
     }
     const atual = ctx.state.troca
     if (atual === undefined || atual.offerId !== msg.offerId) return
-    showTrade({ ...atual, id: ctx.nextNoticeId++, phase: msg.result })
+    showTrade({ ...atual, id: ctx.nextNoticeId++, phase: msg.fichaRecusada === true ? 'ficha_recusada' : msg.result })
   }
 
   /** As fichas dele no mapa que ele tem agora. */

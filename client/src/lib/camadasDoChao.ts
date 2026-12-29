@@ -124,12 +124,14 @@ export interface LinhaDeCamada {
 /**
  * Linhas da lista "Camadas do chão", DE CIMA PARA BAIXO: a primeira linha é a
  * última peça aplicada, a que aparece por cima — como numa lista de camadas
- * de editor de imagem.
+ * de editor de imagem. `entra` deixa peças fora da lista e da numeração; a
+ * posição (`index`) continua a do mapa.
  */
-export function linhasDeCamada(floor: readonly FloorPiece[], corDoChao: string): LinhaDeCamada[] {
+export function linhasDeCamada(floor: readonly FloorPiece[], corDoChao: string, entra: (piece: FloorPiece) => boolean = () => true): LinhaDeCamada[] {
   const doPincel = nomesDasCamadasDoPincel(floor)
   const vistos = new Map<string, number>()
-  const linhas = floor.map((piece, index) => {
+  const linhas = floor.flatMap((piece, index) => {
+    if (!entra(piece)) return []
     const automatico = (): string => {
       const base = nomeDaCamadaDaPeca(piece)
       const n = (vistos.get(base) ?? 0) + 1

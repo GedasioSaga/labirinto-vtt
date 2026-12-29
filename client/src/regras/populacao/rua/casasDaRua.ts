@@ -1,5 +1,6 @@
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import { pointInPolygonInclusive } from '../../../lib/roomNesting'
+import { casaLeveNoPonto, casasDoMapa, type CidadeDePe } from '../../cidade/paredes'
 import type { MapData, Region } from '../../../types/map'
 import type { ManchaDeGente } from '../../../types/mapa/manchaDeGente'
 import type { Casa } from '../../gas'
@@ -19,6 +20,8 @@ import { casasNaGrade } from './mancha'
 export type MotivoDaRecusa = 'fora' | 'sala' | 'fechada' | 'agua'
 
 export interface TerrenoDaRua {
+  /** As casas leves do bairro: debaixo de um telhado não é rua. */
+  readonly cidade: CidadeDePe | null
   readonly espacos: EspacosDoPiso
   /** `null` = a casa é rua. `lugar`: 0 = a rua aberta; n = o lugar fechado (`espacos.ts`) da rua cercada. */
   readonly recusa: (coluna: number, linha: number, lugar: number) => MotivoDaRecusa | null
@@ -50,19 +53,20 @@ function salasDoPiso(regions: MapData['regions'], piso: number): SalaNoTerreno[]
   })
 }
 
-function montar(map: MapData, piso: number, espacos: EspacosDoPiso, agua: AguaDoPiso | null): Terreno {
+function montar(map: MapData, piso: number, espacos: EspacosDoPiso, agua: AguaDoPiso | null, cidade: CidadeDePe | null): Terreno {
   const { grid } = map
   const [largura, altura] = [Math.ceil(map.width), Math.ceil(map.height)]
   const salas = salasDoPiso(map.regions, piso)
-  /** O que a Sala e a água dizem de cada casa, guardado na primeira pergunta. 1 = nada contra; 2 = Sala; 3 = água. */
+  /** O que a Sala e a água dizem de cada casa, guardado na primeira pergunta. 1 = nada contra; 2 = Sala; 3 = água; 4 = telhado. */
   const respostas = new Uint8Array(largura * altura)
   const responder = (coluna: number, linha: number): number => {
     const meio = { x: (coluna + 0.5) * grid, y: (linha + 0.5) * grid }
     if (salas.some((s) => meio.x >= s.x0 && meio.x <= s.x1 && meio.y >= s.y0 && meio.y <= s.y1 && pointInPolygonInclusive(meio, s.points))) return 2
+    if (cidade !== null && casaLeveNoPonto(map, meio) !== null) return 4
     return agua?.(coluna, linha) === true ? 3 : 1
   }
   return {
-    piso, grid, regions: map.regions, agua, espacos,
+    piso, grid, regions: map.regions, agua, espacos, cidade,
     recusa: (coluna, linha, lugar) => {
       if (coluna < 0 || linha < 0 || coluna >= largura || linha >= altura) return 'fora'
       const chave = linha * largura + coluna
@@ -72,7 +76,7 @@ function montar(map: MapData, piso: number, espacos: EspacosDoPiso, agua: AguaDo
         respostas[chave] = resposta
       }
       if (resposta === 2) return 'sala'
-      if (espacoDaCasa(espacos, coluna, linha) !== lugar) return 'fechada'
+      if (resposta === 4 || espacoDaCasa(espacos, coluna, linha) !== lugar) return 'fechada'
       return resposta === 3 ? 'agua' : null
     },
   }
@@ -82,7 +86,8 @@ function montar(map: MapData, piso: number, espacos: EspacosDoPiso, agua: AguaDo
 export function terrenoDaRua(map: MapData, piso: number): TerrenoDaRua {
   const espacos = espacosDoPiso(map, piso)
   const agua = aguaDoPiso(map, piso)
-  const achado = terrenos.find((t) => t.espacos === espacos && t.piso === piso && t.grid === map.grid && t.regions === map.regions && t.agua === agua) ?? montar(map, piso, espacos, agua)
+  const cidade = piso === 0 ? casasDoMapa(map) : null
+  const achado = terrenos.find((t) => t.espacos === espacos && t.piso === piso && t.grid === map.grid && t.regions === map.regions && t.agua === agua && t.cidade === cidade) ?? montar(map, piso, espacos, agua, cidade)
   terrenos = [achado, ...terrenos.filter((t) => t !== achado)].slice(0, GUARDADOS)
   return achado
 }

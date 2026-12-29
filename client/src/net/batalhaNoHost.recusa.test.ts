@@ -174,7 +174,10 @@ describe('o golpe que leva quem usa, medido com a tela dela (28/12/2026)', () =>
   const vulto = (p: { x: number; y: number }): Token => ({ id: 'segredo-npc', characterId: null, name: 'segredo-npc', ...p, size: 1, image: null })
   const passoPeloChao = (dono: Parameters<typeof saltoIlusorio>[0]): CartaoDaFicha =>
     tecnica('Passo', dono, (golpe) => ({ ...golpe, custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 4 }, teste: { tipo: 'naoErra' }, dano: undefined, efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 4, ate: 'casa', pelo: 'chao' }] }))
-  const GOLPES = { salto: saltoIlusorio, passo: passoPeloChao, troca: substituicao }
+  /** Não leva ninguém a lugar nenhum: só mede o alcance até o aliado. */
+  const tiroNoAliado = (dono: Parameters<typeof saltoIlusorio>[0]): CartaoDaFicha =>
+    tecnica('Tiro', dono, (golpe) => ({ ...golpe, custos: [], alvo: { quem: 'escolha', forma: { tipo: 'um' }, alcance: 4 }, teste: { tipo: 'naoErra' }, dano: undefined, efeitos: [] }))
+  const GOLPES = { salto: saltoIlusorio, passo: passoPeloChao, troca: substituicao, tiro: tiroNoAliado }
 
   /** Quem usa o golpe: a Yume, ou a cópia que ela pôs no mapa e comanda (também a que está fora da tela dela). */
   type QuemUsa = 'a Yume' | 'o invocado' | 'o invocado fora da tela'
@@ -229,7 +232,7 @@ describe('o golpe que leva quem usa, medido com a tela dela (28/12/2026)', () =>
       nome: 'Ana',
       lugar: { sceneKey: CENA, meusTokens: new Set([dela.id]), fichasNaTela: naTela.tokens.map(({ id, name }) => ({ id, name })), meusPersonagens: new Set([yume.id]), personagemDaFicha: new Map([[dela.id, yume.id]]), tela },
     }
-    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: carta.id, armaId: null, alvos: golpe === 'troca' ? [{ tokenId: doAliado.id, dano: null }] : [], surpresa: false, perfurante: false, custo: null, acao: null, ...(golpe === 'troca' ? {} : { ponto: ALVO }), ...(aVista ? { foraDoAlcance: true } : {}) }
+    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: carta.id, armaId: null, alvos: golpe === 'troca' || golpe === 'tiro' ? [{ tokenId: doAliado.id, dano: null }] : [], surpresa: false, perfurante: false, custo: null, acao: null, ...(golpe === 'troca' || golpe === 'tiro' ? {} : { ponto: ALVO }), ...(aVista && golpe !== 'tiro' ? { foraDoAlcance: true } : {}) }
     const { saidas } = host.agir(ana, { type: 'batalha.agir', reqId: 'r1', vez: { cartaId: vez, rodada }, pedido, ...(invocado === undefined ? {} : { invocado }) })
     const onde = useMapStore.getState().map.tokens.find(({ id }) => id === quemUsa)
     return { saidas, casa: onde === undefined ? null : Math.floor(onde.x / GRADE), nadaMudou: cena() === antes }
@@ -262,6 +265,17 @@ describe('o golpe que leva quem usa, medido com a tela dela (28/12/2026)', () =>
     expect.soft(usa('salto', {}, false, 'o invocado').casa, 'livre, o invocado').toBe(4)
     const parteDoCaminho = usa('passo', { walls: [paredeEm(4)] })
     expect.soft([parteDoCaminho.saidas[0]?.msg, parteDoCaminho.casa], 'anda parte').toEqual([expect.objectContaining({ ok: true }), 3])
+  })
+
+  it('o alcance do invocado que ela comanda é o do mapa dela: a parede que ela não vê não recusa o golpe, e a que ela vê recusa', () => {
+    const comParede = { walls: [paredeEm(4)] }
+    for (const quem of ['a Yume', 'o invocado', 'o invocado fora da tela'] as const) {
+      const { saidas, nadaMudou } = usa('tiro', comParede, false, quem)
+      expect.soft([saidas.map(({ msg }) => msg), nadaMudou], quem).toEqual([[{ type: 'batalha.resultado', reqId: 'r1', ok: true }], false])
+      expect.soft(JSON.stringify(saidas), `${quem}: a isca`).not.toMatch(/segredo|parede/i)
+      const visto = usa('tiro', comParede, true, quem)
+      expect.soft([visto.saidas[0]?.msg, visto.nadaMudou], `${quem}: à vista`).toEqual([expect.objectContaining({ ok: false }), true])
+    }
   })
 })
 

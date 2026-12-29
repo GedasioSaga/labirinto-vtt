@@ -12,6 +12,7 @@ import type { Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, RegionPoi
 import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
+import type { BlocoDoQuintal } from '../../types/mapa/cidade'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { largadoAqui } from './largadoNaZona'
@@ -26,6 +27,8 @@ import { carrierIdOf } from '../carry'
 import { passengerIdsOf } from '../vehicle'
 import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
+import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lugarDaVista } from './cidadeEscondida'
+import { ruaForaDo, ruasQueSaemEmTrechos } from './ruaEmTrechos'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
 
 /** O que o recorte usa no lugar do mapa quando há zona oculta ativa. */
@@ -104,6 +107,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
 
   // ------------------------------------------------------------------ o chão, as Salas e os desenhos
 
+  const emTrechos = ruasQueSaemEmTrechos(map)
   const semAZonaNoChao = (floor: FloorPiece[]): FloorPiece[] => {
     let mudou = false
     const saida = floor.flatMap((peca): FloorPiece[] => {
@@ -112,6 +116,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
       const entrou = moraNela ? [] : zonesRevealedByFloor(peca, sondas)
       if (!moraNela && entrou.length === 0) return [peca]
       mudou = true
+      // CIDADE (P30): a rua cortada continua rua, para sair em trechos; virada em área, iria inteira.
+      if (emTrechos(peca)) return ruaForaDo(peca, map.grid, escondido)
       const deFora = moraNela ? [] : floorOutsideZones(peca, entrou)
       const pedaco = celulasPintadas.length > 0 ? floorInCells(peca, celulasPintadas) : null
       // O pintado da peça que também tem um pedaço de fora é outra peça: id opaco, sem sufixo que conte o corte.
@@ -210,6 +216,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(map.trilhos, escondido, chave, map.grid) }),
+    // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
+    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
     ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
@@ -264,6 +272,11 @@ export function mapaSemOQueMoraNaZona(ctx: {
     })
     return porId
   }
+  const gradeDaCidade = map.cidade?.grade ?? map.grid
+  const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {
+    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido) ?? [])
+    return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
+  }
   const lembrancaCortada = (r: PlanMemory): PlanMemory => ({
     walls: cortarLembranca(r.walls, reguaParedes.cortar, (plan, novo) => ({ ...plan, walls: novo }), (plan) => plan.walls),
     floor: cortarLembranca(r.floor, semAZonaNoChao, (plan, novo) => ({ ...plan, floor: novo }), (plan) => plan.floor),
@@ -276,6 +289,10 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(r.construcoes === undefined
       ? {}
       : { construcoes: cortarLembranca(r.construcoes, (lista) => ficam(lista, objetoFica), (plan, novo) => ({ ...plan, construcoes: novo }), (plan) => plan.construcoes) }),
+    ...(r.casas === undefined
+      ? {}
+      : { casas: cortarLembranca(r.casas, (lista) => ficam(lista, (c) => !casaMora(lugarDaVista(c), gradeDaCidade, mora)), (plan, novo) => ({ ...plan, casas: novo }), (plan) => plan.casas) }),
+    ...(r.quintal === undefined ? {} : { quintal: cortarLembranca(r.quintal, semAZonaNoQuintal, (plan, novo) => ({ ...plan, quintal: novo }), (plan) => plan.quintal) }),
   })
 
   return {
