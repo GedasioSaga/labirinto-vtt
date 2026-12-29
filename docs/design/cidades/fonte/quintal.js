@@ -10,6 +10,8 @@ const VOLTA = Math.PI * 2
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3']
 const COPAS_GRANDES = ['copa4', 'copa5', 'copa6']
 const MOITAS = ['moita0', 'moita0', 'moita1', 'moita2']
+/** A maior chance de uma árvore nascer num ponto da grade: a de dentro do bairro. */
+const MAIOR_VONTADE = 0.62
 /** Diâmetro pintado de cada peça que muda de tamanho, em quadrados. */
 const DIAMETRO = { copa0: 3.1, copa1: 3.1, copa2: 3.1, copa3: 3.2, copa4: 5.5, copa5: 5.5, copa6: 4.7, moita0: 1.6, moita1: 2, moita2: 1.1 }
 
@@ -82,6 +84,8 @@ export function quintais(estado) {
     for (let y = Math.ceil(y0) + 2; y < y1 - 2; y += 1) {
       for (let x = Math.ceil(x0) + 2; x < x1 - 2; x += 1) {
         if (naMalha(M, x, y) !== LIVRE) continue
+        // Quase todo canto reprova no círculo de 3: olhar esse primeiro poupa os outros.
+        if (!circuloDoBairro(x, y, 3)) continue
         let r = 0
         while (r < 4.5 && circuloDoBairro(x, y, r + 0.5)) r += 0.5
         if (r >= 3) candidatos.push([x, y, r, sorte(63, x, y)])
@@ -224,11 +228,12 @@ export function quintais(estado) {
     for (let j = 0; j * passo < estado.altura; j += 1) {
       for (let i = 0; i * passo < estado.largura; i += 1) {
         const h = sorte(91, i, j, estado.semente)
+        if (h > MAIOR_VONTADE) continue
         const x = (i + 0.5 + (sorte(92, i, j) - 0.5) * 0.9) * passo
         const y = (j + 0.5 + (sorte(93, i, j) - 0.5) * 0.9) * passo
         const onde = naMalha(M, x, y)
         if (onde !== LIVRE && onde !== FORA) continue
-        let vontade = 0.62
+        let vontade = MAIOR_VONTADE
         if (onde === FORA) {
           let doMuro = Infinity
           for (const linha of muros) doMuro = Math.min(doMuro, pontoMaisPerto(linha, x, y).d)

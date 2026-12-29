@@ -196,13 +196,15 @@ async function montar(deNovo) {
     return { ...resto, w: resto.lado, h: resto.lado, url: `data:image/webp;base64,${webp.toString('base64')}` }
   }))
   const motor = empacotar('motor.js')
+  const conta = empacotar('contaNoWorker.js')
   const pagina = empacotar('entrada.js')
   const css = fs.readFileSync(path.join(PASTA, 'estilo.css'), 'utf8')
-  for (const codigo of [motor, pagina]) if (/<\/script/i.test(codigo)) throw new Error('o pacote tem "</script" e quebraria a página')
+  for (const codigo of [motor, conta, pagina]) if (/<\/script/i.test(codigo)) throw new Error('o pacote tem "</script" e quebraria a página')
   const partes = {
     '/*ESTILO*/': css,
     '/*PECAS*/': JSON.stringify({ plantas, objetos: imagens, ladrilhos: chaos }),
     '/*MOTOR*/': motor,
+    '/*CONTA*/': conta,
     '/*PAGINA*/': pagina,
   }
   let html = fs.readFileSync(path.join(PASTA, 'pagina.html'), 'utf8')

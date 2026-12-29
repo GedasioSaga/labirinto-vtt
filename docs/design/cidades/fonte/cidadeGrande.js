@@ -1,61 +1,102 @@
 /**
- * A CIDADE GRANDE: umas 3.000 casas em 520 x 520 quadrados, para ver se a conta e o desenho aguentam. É feita com os
- * mesmos gestos do mestre, um por vez: cada `yield` é uma cidade inteira, e a página mostra uma por quadro.
+ * A CIDADE GRANDE: de 1.000 a 10.000 casas num mapa que cresce com elas, para ver se a conta e o desenho aguentam. É
+ * feita com os mesmos gestos do mestre, um por vez: cada `yield` é uma cidade inteira, e a página mostra uma por passo.
  */
 import { mistura, sorte } from './contas.js'
 import { criarEstado, porBairro, porMuralha, porPraca, porRua } from './cidade.js'
 
-const LADO = 520
 const VOLTA = Math.PI * 2
-/** Até onde vai cada coroa de bairros, da praça para a muralha, em fração do raio. */
-const COROAS = [0.34, 0.67, 1]
-const AVENIDAS = 8
+const PALETAS_DA_CIDADE = ['vinho', 'barro', 'palha', 'barro', 'ardosia', 'barro', 'musgo', 'barro', 'vinho', 'ardosia', 'palha', 'barro', 'vinho']
+/** Casas por quadrado do mapa: é a conta que diz o tamanho do mapa para as casas pedidas. */
+const CASAS_POR_QUADRADO = 0.01145
+const LARGURA_DA_COROA = 80
+const CASAS_POR_SETOR = 230
 
-export function* cidadeGrande(semente) {
+/**
+ * O desenho da cidade: até onde vai cada coroa de bairros, em fração do raio, em quantos setores ela se parte e quantas
+ * avenidas saem da praça. O de 3.000 é o primeiro que existiu, escrito à mão; os outros seguem as proporções dele.
+ */
+export function planoDaCidade(casas) {
+  if (casas === 3000) return { lado: 520, raio: 241, coroas: [0.34, 0.67, 1], setores: [1, 4, 8], avenidas: 8, aneis: [0.19, 0.51, 0.84], largos: 4, pontos: 1 }
+  // Na cidade pequena a muralha e a praça comem uma parte maior do mapa.
+  const lado = Math.round((Math.sqrt(casas / CASAS_POR_QUADRADO) * (casas < 1500 ? 1.025 : 1)) / 5) * 5
+  const raio = lado * 0.4635
+  const quantas = Math.max(2, Math.round(raio / LARGURA_DA_COROA))
+  const coroas = Array.from({ length: quantas }, (_, k) => (k + 1.08) / (quantas + 0.08))
+  const area = (k) => coroas[k] ** 2 - (k ? coroas[k - 1] ** 2 : 0)
+  const setores = coroas.map((_, k) => (k ? Math.max(3, Math.round((casas * area(k)) / CASAS_POR_SETOR)) : 1))
+  return {
+    lado, raio, coroas, setores, avenidas: casas > 4000 ? 12 : 8, largos: Math.max(2, Math.round(casas / 750)), pontos: Math.max(1, raio / 241),
+    aneis: coroas.map((f, k) => (k ? (f + coroas[k - 1]) / 2 : f * 0.56)),
+  }
+}
+
+export function* cidadeGrande(semente, casas = 3000) {
+  for (const { estado } of obraDaCidade(semente, casas)) yield estado
+}
+
+/** A mesma cidade, dizendo que parte da obra já foi (de 0 a 1). */
+export function obraDaCidade(semente, casas) {
+  const plano = planoDaCidade(casas)
+  return discoDeBairros(criarEstado(plano.lado, plano.lado, semente), { plano, semente, centro: [plano.lado / 2, plano.lado / 2] })
+}
+
+/** A cidade redonda em volta de uma praça, num lugar qualquer do mapa: praças, avenidas, anéis, setores e muralha. */
+export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha = true, cortar = (linha) => linha, saida = 1.35 }) {
+  const { coroas, setores, avenidas, aneis } = plano
   const q = (k) => sorte(semente, 9, k) - 0.5
-  const meio = LADO / 2
   /** Ponto na direção `a`, na fração `f` do raio: um quadrado bem arredondado, com ondas. */
   const em = (a, f) => {
     const onda = 1 + q(1) * 0.08 * Math.sin(2 * a + q(2) * VOLTA) + q(3) * 0.08 * Math.sin(3 * a + q(4) * VOLTA)
-    const r = 241 * f * onda * (Math.abs(Math.cos(a)) ** 3.2 + Math.abs(Math.sin(a)) ** 3.2) ** (-1 / 3.2)
-    return [meio + Math.cos(a) * r, meio + Math.sin(a) * r]
+    const r = plano.raio * f * onda * (Math.abs(Math.cos(a)) ** 3.2 + Math.abs(Math.sin(a)) ** 3.2) ** (-1 / 3.2)
+    return [mx + Math.cos(a) * r, my + Math.sin(a) * r]
   }
   const volta = (f, n, treme = 0) => {
     const p = Array.from({ length: n }, (_, k) => em((k / n) * VOLTA, f + q(100 + k) * treme))
     return [...p, p[0]]
   }
   const largo = (x, y, raio, k) => Array.from({ length: 6 }, (_, i) => [x + Math.cos((i / 6) * VOLTA + q(k)) * raio * (1 + q(k + i) * 0.3), y + Math.sin((i / 6) * VOLTA + q(k)) * raio * (1 + q(k + 9 + i) * 0.3)])
+  const quantos = (n) => Math.round(n * plano.pontos)
+  const rua = (linha, jeito) => {
+    const p = cortar(linha)
+    if (p.length > 1) e = porRua(e, p, jeito).estado
+  }
 
-  let e = criarEstado(LADO, LADO, semente)
-  e = porPraca(e, largo(meio, meio, 15, 20)).estado
-  for (let k = 0; k < 4; k += 1) e = porPraca(e, largo(...em(((k + 0.5) / 4) * VOLTA + q(40 + k) * 0.3, 0.5), 9, 50 + k * 20)).estado
-  yield e
+  e = porPraca(e, largo(mx, my, 15, 20)).estado
+  for (let k = 0; k < plano.largos; k += 1) {
+    const a = ((k + 0.5) / plano.largos) * VOLTA + q(40 + k) * 0.3
+    // Os largos pequenos ficam no meio do caminho; numa cidade maior, alternam entre perto e longe.
+    const onde = em(a, plano.largos > 4 ? (k % 2 ? 0.74 : 0.42) : 0.5)
+    if (cortar([onde]).length) e = porPraca(e, largo(...onde, 9, 50 + k * 20)).estado
+  }
+  yield { estado: e, parte: 0 }
 
   const giro = q(5) * 0.5
-  for (let k = 0; k < AVENIDAS; k += 1) {
-    const a = giro + (k / AVENIDAS) * VOLTA + q(60 + k) * 0.16
+  const naBeira = (v, k) => Math.min(k ? e.altura : e.largura, Math.max(0, v))
+  for (let k = 0; k < avenidas; k += 1) {
+    const a = giro + (k / avenidas) * VOLTA + q(60 + k) * 0.16
     const larga = k % 2 === 0
-    // As quatro largas saem da cidade; as outras morrem na última coroa.
-    const fim = larga ? [em(a, 1.35).map((v) => Math.min(LADO, Math.max(0, v)))] : []
-    e = porRua(e, [em(a, larga ? 0.07 : COROAS[0]), em(a + q(70 + k) * 0.14, 0.5), em(a, larga ? 1.06 : 0.95), ...fim], { largura: larga ? 4 : 3 }).estado
+    // As largas saem da cidade; as outras morrem na última coroa.
+    const fim = larga ? [em(a, saida).map(naBeira)] : []
+    rua([em(a, larga ? 0.07 : coroas[0]), em(a + q(70 + k) * 0.14, 0.5), em(a, larga ? 1.06 : 0.95), ...fim], { largura: larga ? 4 : 3 })
   }
-  for (const f of COROAS.slice(0, 2)) e = porRua(e, volta(f, 18, 0.03), { largura: 3.5 }).estado
-  for (const f of [0.19, 0.51, 0.84]) e = porRua(e, volta(f, 22, 0.05), { largura: 2.5, chao: 'cascalho' }).estado
-  yield e
+  for (const f of coroas.slice(0, -1)) rua(volta(f, quantos(18), 0.03), { largura: 3.5 })
+  for (const f of aneis) rua(volta(f, quantos(22), 0.05 / plano.pontos), { largura: 2.5, chao: 'cascalho' })
+  yield { estado: e, parte: 0 }
 
   const arco = (a0, a1, f) => Array.from({ length: 15 }, (_, k) => em(mistura(a0, a1, k / 14), f))
-  const paletas = ['vinho', 'barro', 'palha', 'barro', 'ardosia', 'barro', 'musgo', 'barro', 'vinho', 'ardosia', 'palha', 'barro', 'vinho']
-  const bairros = [volta(COROAS[0], 24).slice(0, -1)]
-  for (const [coroa, quantos] of [[1, 4], [2, 8]]) {
-    for (let k = 0; k < quantos; k += 1) {
-      const [a0, a1] = [giro + (k / quantos) * VOLTA, giro + ((k + 1) / quantos) * VOLTA]
-      bairros.push([...arco(a0, a1, COROAS[coroa]), ...arco(a1, a0, COROAS[coroa - 1])])
+  const bairros = [volta(coroas[0], 24).slice(0, -1)]
+  for (let coroa = 1; coroa < coroas.length; coroa += 1) {
+    for (let k = 0; k < setores[coroa]; k += 1) {
+      const [a0, a1] = [giro + (k / setores[coroa]) * VOLTA, giro + ((k + 1) / setores[coroa]) * VOLTA]
+      bairros.push([...arco(a0, a1, coroas[coroa]), ...arco(a1, a0, coroas[coroa - 1])])
     }
   }
   for (const [k, contorno] of bairros.entries()) {
-    e = porBairro(e, contorno, { semente: semente + k, paleta: paletas[k % paletas.length], escolhas: { tamanho: k ? 0.1 : 0.5, aperto: 1 } }).estado
-    yield e
+    e = porBairro(e, contorno, { semente: semente + k, paleta: PALETAS_DA_CIDADE[k % PALETAS_DA_CIDADE.length], escolhas: { tamanho: k ? 0.1 : 0.5, aperto: 1 } }).estado
+    yield { estado: e, parte: (k + 1) / (bairros.length + 1) }
   }
-  e = porMuralha(e, volta(1.045, 26), { largura: 2.5, cadaTorre: 26 }).estado
-  yield e
+  if (!muralha) return
+  e = porMuralha(e, volta(1.045, quantos(26)), { largura: 2.5, cadaTorre: 26 }).estado
+  yield { estado: e, parte: 1 }
 }

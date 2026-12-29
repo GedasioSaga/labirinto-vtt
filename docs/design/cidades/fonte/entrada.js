@@ -1,9 +1,9 @@
 /** A ENTRADA da página: abre as imagens embutidas, liga as peças umas nas outras e cuida do teclado. */
 import { criarAzulejos } from './azulejos.js'
-import { cenaPronta } from './cenaPronta.js'
 import { criarJogadora } from './jogadora.js'
 import { criarMesa } from './mesa.js'
 import { criarPainel } from './painel.js'
+import { abrirPonte } from './ponteDaConta.js'
 import { criarTela } from './tela.js'
 
 const SEMENTE_DA_ABERTURA = 4
@@ -23,20 +23,22 @@ async function abrir() {
   const { plantas, objetos, ladrilhos } = JSON.parse($('pecas').textContent)
   const pecas = { plantas, objetos: await Promise.all(objetos.map(abrirImagem)), ladrilhos: await Promise.all(ladrilhos.map(abrirImagem)) }
 
-  const mesa = criarMesa(cenaPronta(SEMENTE_DA_ABERTURA))
   let tela = null
   let marcada = 0
   const azulejos = criarAzulejos({ pecas, codigoDoMotor: $('motor').textContent, aoMudar: () => tela && tela.pedir() })
+  const conta = abrirPonte({ codigo: $('conta').textContent, portasDosPintores: azulejos.portas(), aoPintorDaPagina: azulejos.paraODaPagina })
+  const mesa = criarMesa(await conta.comecar('murada', SEMENTE_DA_ABERTURA), conta)
   const jogadora = criarJogadora({
-    aoVer: azulejos.trocarCena,
+    conta,
+    novaVersao: azulejos.novaVersao,
+    aoVer: (mapa, caixas, versao) => azulejos.trocarCena(mapa, caixas, null, versao),
     aoMudar: () => tela.pedir(),
     dizer: dizerParaEla,
   })
   const painel = criarPainel({ mesa, verComo })
-  tela = criarTela({ canvas: $('mapa'), mesa, azulejos, jogadora, aoRiscar: painel.aoRiscar })
+  tela = criarTela({ canvas: $('mapa'), mesa, conta, azulejos, jogadora, aoRiscar: painel.aoRiscar })
   tela.trocarCidade(null)
 
-  // A conta do gesto e a cena nova ficam em tarefas separadas: juntas seguravam um quadro inteiro.
   mesa.escutar((oQue, efeito) => {
     if (oQue === 'cidade') {
       clearTimeout(marcada)

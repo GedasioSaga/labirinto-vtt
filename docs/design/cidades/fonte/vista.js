@@ -145,10 +145,23 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
 
 const livre = (M, x, y) => [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([dx, dy]) => naCasaDaMalha(M, x + dx, y + dy) === NADA)
 
+/** O que segura o passo, para a página dela andar sem esperar a conta; não diz de quem é cada casa. */
+export function malhaDoPasso(estado) {
+  const { M } = chaoDoEstado(estado)
+  return { L: M.L, A: M.A, m: Uint8Array.from(M.m, (v) => (v === NADA ? 0 : 1)) }
+}
+
+/** Onde a ficha entra num mapa que ela não conhece: na praça, senão numa rua, senão no meio. */
+export function ondeElaNasce(estado) {
+  if (estado.pracas.length) return estado.pracas[0].p[0]
+  return estado.ruas.length ? linhaDaRua(estado.ruas[0])[0] : [estado.largura / 2, estado.altura / 2]
+}
+
 /** Um passo de um quadrado; casa, muro e a beira do mapa seguram. */
-export function andar(estado, ficha, dx, dy) {
+export const andar = (estado, ficha, dx, dy) => andarNaMalha(chaoDoEstado(estado).M, ficha, dx, dy)
+export function andarNaMalha(M, ficha, dx, dy) {
   const [x, y] = [ficha.x + dx, ficha.y + dy]
-  return livre(chaoDoEstado(estado).M, x, y) ? { x, y } : ficha
+  return livre(M, x, y) ? { x, y } : ficha
 }
 
 /** O quadrado livre mais perto de um ponto: onde a ficha nasce. */
@@ -160,13 +173,12 @@ export function lugarLivre(estado, x, y) {
 }
 
 /** Caminho a pé até um ponto, só pelo chão que ela já viu; `null` se não há. */
-export function caminhoAte(estado, memoria, ficha, x, y) {
-  const { M } = chaoDoEstado(estado)
-  const L = estado.largura
+export function caminhoNaMalha(M, pisado, ficha, x, y) {
+  const L = M.L / 2
   const chave = (i, j) => j * L + i
   const alvo = chave(Math.floor(x), Math.floor(y))
   const comeco = chave(Math.floor(ficha.x), Math.floor(ficha.y))
-  if (!memoria.pisado.has(alvo) || !livre(M, Math.floor(x) + 0.5, Math.floor(y) + 0.5)) return null
+  if (!pisado.has(alvo) || !livre(M, Math.floor(x) + 0.5, Math.floor(y) + 0.5)) return null
   const veio = new Map([[comeco, -1]])
   let fila = [comeco]
   while (fila.length && !veio.has(alvo)) {
@@ -175,7 +187,7 @@ export function caminhoAte(estado, memoria, ficha, x, y) {
       const [i, j] = [q % L, Math.floor(q / L)]
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const k = chave(i + dx, j + dy)
-        if (veio.has(k) || !memoria.pisado.has(k) || !livre(M, i + dx + 0.5, j + dy + 0.5)) continue
+        if (veio.has(k) || !pisado.has(k) || !livre(M, i + dx + 0.5, j + dy + 0.5)) continue
         // Na diagonal os dois lados têm de estar livres: a ficha não corta quina.
         if (dx && dy && (!livre(M, i + dx + 0.5, j + 0.5) || !livre(M, i + 0.5, j + dy + 0.5))) continue
         veio.set(k, q)

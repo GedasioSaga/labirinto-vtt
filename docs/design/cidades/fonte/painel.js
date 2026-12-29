@@ -113,10 +113,42 @@ export function criarPainel({ mesa, verComo }) {
         el('p', { className: 'gr-nota' }, 'Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.'),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.cidadePronta }, 'Outra cidade pronta'),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.comecarVazio }, 'Começar vazio'),
-        el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.encherTudo }, 'Encher com 3.000 casas'),
-        el('p', { className: 'gr-nota' }, 'A cidade cheia é o teste de peso: o mapa cresce e os bairros nascem um a um.'),
+        ...encherACidade(),
       ),
     ]
+  }
+
+  /** Quantas casas e o botão que enche; enchendo, a barra do que já foi e o Parar. */
+  function encherACidade() {
+    const mil = (v) => v.toLocaleString('pt-BR')
+    const muda = ({ casasDaObra }) => {
+      mesa.casasDaObra = casasDaObra
+      acertar()
+    }
+    const quantasCasas = medida('Quantas casas', 1000, mesa.tipo().teto, 1000, mil, () => mesa.casasDaObra, (v) => ({ casasDaObra: v }), muda, muda)
+    const encher = el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.encherTudo })
+    const cheio = el('i')
+    const barra = el('div', { className: 'obra__barra', role: 'progressbar', 'aria-label': 'Enchendo a cidade', 'aria-valuemin': '0', 'aria-valuemax': '100' }, cheio)
+    const conta = el('p', { className: 'gr-campo__rot' }, 'Enchendo', el('output'))
+    const parar = el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.pararAObra }, 'Parar')
+    const antes = el('div', { className: 'gr-campo' }, quantasCasas, encher)
+    const durante = el('div', { className: 'gr-campo' }, conta, barra, parar)
+    acertos.push(() => {
+      const obra = mesa.obra()
+      const tinhaFoco = document.activeElement === encher || document.activeElement === parar
+      antes.hidden = obra !== null
+      durante.hidden = obra === null
+      encher.textContent = `Encher com ${mil(mesa.casasDaObra)} casas`
+      if (obra) {
+        const parte = Math.round(obra.parte * 100)
+        barra.setAttribute('aria-valuenow', String(parte))
+        cheio.style.transform = `scaleX(${obra.parte})`
+        conta.lastChild.textContent = `${mil(mesa.estado.casas.length)} de ${mil(obra.casas)}`
+      }
+      // O botão que tinha o foco some: o que tomou o lugar dele o recebe.
+      if (tinhaFoco) (obra ? parar : encher).focus()
+    })
+    return [antes, durante, el('p', { className: 'gr-nota' }, 'O mapa cresce para caber e os bairros nascem um a um. Um Ctrl+Z traz a cidade de antes.')]
   }
 
   function bairroNovo() {

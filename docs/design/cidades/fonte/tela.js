@@ -4,7 +4,7 @@
  */
 import { comprimento, curva, entre, enxugar, medirLinha } from './contas.js'
 import { cantosDaCasa, casasNoCaminho, estaAberta, linhaDaRua, lugarDaCasa, noPonto } from './cidade.js'
-import { PX, cenaDoMestre, caixasMudadas } from './cena.js'
+import { PX } from './cena.js'
 
 const ZOOM_MAXIMO = PX * 2
 /** A distância de onde a jogadora olha a ficha dela. */
@@ -19,7 +19,7 @@ const BRASA = '#f0897f'
 const TINTA_DO_CHAO = { paralelepipedo: '#a39d92', cascalho: '#b9a888', 'terra-batida': '#c2a06d', lajotas: '#cfc8b8' }
 const DE_RISCAR = ['bairro', 'rua', 'muralha']
 
-export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
+export function criarTela({ canvas, mesa, conta, azulejos, jogadora, aoRiscar }) {
   const ctx = canvas.getContext('2d', { alpha: false })
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)')
   const camera = { x: 0, y: 0, z: 6 }
@@ -30,7 +30,13 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
   let vendo = 'mestre'
   /** Onde o mestre estava olhando antes de passar para a tela da jogadora. */
   let deOndeSaiu = null
-  let cena = null
+  /** O mapa que está na tela. O da mesa pode já ser outro: a conta ainda não entregou a cena nova. */
+  let mapa = { largura: mesa.estado.largura, altura: mesa.estado.altura }
+  let naTela = null
+  /** A troca de cena à espera da vez, e quantas vezes a vista mudou (resposta de outra vista não vale). */
+  let pendente = null
+  let mostrando = false
+  let estadia = 0
   let mouse = null
   let arrasto = null
   /** O traço em andamento: `livre` acompanha o arrasto; senão, cada clique é uma quina. */
@@ -61,7 +67,7 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
   }
 
   function zoomDaCidade() {
-    return Math.min(tamanho.L / mesa.estado.largura, Math.max(1, tamanho.A - BARRA) / mesa.estado.altura)
+    return Math.min(tamanho.L / mapa.largura, Math.max(1, tamanho.A - BARRA) / mapa.altura)
   }
   function zoomMinimo() {
     return zoomDaCidade() * 0.7
@@ -69,8 +75,9 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
 
   function inteira(jaLa = false) {
     const z = zoomDaCidade() * 0.98
-    if (vendo === 'jogadora') Object.assign(alvo, jogadora.onde(performance.now()), { z: ZOOM_DELA })
-    else Object.assign(alvo, { x: mesa.estado.largura / 2, y: mesa.estado.altura / 2 + BARRA / 2 / z, z })
+    if (vendo === 'jogadora') {
+      if (jogadora.chegou()) Object.assign(alvo, jogadora.onde(performance.now()), { z: ZOOM_DELA })
+    } else Object.assign(alvo, { x: mapa.largura / 2, y: mapa.altura / 2 + BARRA / 2 / z, z })
     if (jaLa) Object.assign(camera, alvo)
     pedir()
   }
@@ -94,8 +101,8 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
   }
 
   function segurar() {
-    alvo.x = entre(alvo.x, 0, mesa.estado.largura)
-    alvo.y = entre(alvo.y, 0, mesa.estado.altura)
+    alvo.x = entre(alvo.x, 0, mapa.largura)
+    alvo.y = entre(alvo.y, 0, mapa.altura)
   }
 
   function noMapa(px, py) {
@@ -106,29 +113,53 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
 
   function trocarCidade(efeito) {
     if (vendo !== 'mestre') return
-    const antes = cena
-    cena = cenaDoMestre(mesa.estado)
-    const outroMapa = !antes || antes.largura !== cena.largura || antes.altura !== cena.altura
-    if (antes && outroMapa) {
-      azulejos.limpar()
-      inteira(true)
-    }
-    azulejos.trocarCena(cena, outroMapa ? null : caixasMudadas(antes, cena), semMovimento.matches && efeito ? { ...efeito, dura: 0 } : efeito)
     previa = null
+    pendente = { efeito }
+    if (!mostrando) mostrar()
+  }
+
+  /** Pede à conta a cena da cidade de agora. Uma por vez: gestos seguidos viram uma troca só. */
+  function mostrar() {
+    const { efeito } = pendente
+    const minha = estadia
+    const versao = azulejos.novaVersao()
+    pendente = null
+    mostrando = true
+    conta.mostrar(mesa.estado, { versao, semQuintal: mesa.obra() !== null }, ({ largura, altura, caixas }) => {
+      if (minha !== estadia) return
+      mostrando = false
+      const outroMapa = !naTela || naTela.largura !== largura || naTela.altura !== altura
+      const primeira = !naTela
+      mapa = { largura, altura }
+      naTela = mapa
+      if (outroMapa && !primeira) {
+        azulejos.limpar(versao)
+        inteira(true)
+      }
+      azulejos.trocarCena(mapa, outroMapa ? null : caixas, semMovimento.matches && efeito ? { ...efeito, dura: 0 } : efeito, versao)
+      if (pendente) mostrar()
+      pedir()
+    })
   }
 
   function verComo(quem) {
     largarTraco()
     vendo = quem
-    cena = null
+    naTela = null
+    estadia += 1
+    pendente = null
+    mostrando = false
     azulejos.limpar()
+    conta.limpar()
     if (quem === 'jogadora') {
       deOndeSaiu = { ...alvo }
-      const ficha = jogadora.entrar(mesa.estado)
-      Object.assign(alvo, { x: ficha.x, y: ficha.y, z: ZOOM_DELA })
-      Object.assign(camera, alvo)
+      jogadora.entrar(mesa.estado, (ficha) => {
+        Object.assign(alvo, { x: ficha.x, y: ficha.y, z: ZOOM_DELA })
+        Object.assign(camera, alvo)
+        pedir()
+      })
     } else {
-      jogadora.sair()
+      jogadora.irEmbora()
       Object.assign(alvo, deOndeSaiu)
       Object.assign(camera, deOndeSaiu)
       trocarCidade(null)
@@ -321,7 +352,8 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
     const dt = Math.min(60, agora - ultimo || 16)
     ultimo = agora
     let mexendo = false
-    if (vendo === 'jogadora') {
+    const vazia = vendo === 'jogadora' && !jogadora.chegou()
+    if (vendo === 'jogadora' && !vazia) {
       const andando = jogadora.quadro(agora)
       const p = jogadora.onde(agora)
       if (andando) Object.assign(alvo, { x: p.x, y: p.y })
@@ -342,11 +374,18 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
     const vista = { x: camera.x - (L * dpr) / 2 / escala, y: camera.y - (A * dpr) / 2 / escala, escala }
     ctx.fillStyle = '#0c0c0e'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
-    const { prontos } = azulejos.desenhar(ctx, vista)
-    if (vendo === 'jogadora') jogadora.desenhar(ctx, vista, agora)
-    else riscos(vista)
-    canvas.toggleAttribute('data-pronto', prontos && !mexendo && !azulejos.ondaViva())
+    // Trocando de vista a tela fica escura: nada da cidade do mestre pode aparecer na dela.
+    const { prontos } = vazia ? { prontos: false } : azulejos.desenhar(ctx, vista)
+    if (vazia) ctx.fillRect(0, 0, canvas.width, canvas.height)
+    else if (vendo === 'jogadora') jogadora.desenhar(ctx, vista, agora)
+    else if (!outroMapaNaMesa()) riscos(vista)
+    canvas.toggleAttribute('data-pronto', prontos && !mexendo && !azulejos.ondaViva() && !mostrando && !pendente)
     if (mexendo || azulejos.ondaViva()) pedir()
+  }
+
+  /** A mesa já tem outra cidade e a tela ainda mostra a de antes: riscar por cima apontaria para o lugar errado. */
+  function outroMapaNaMesa() {
+    return mapa.largura !== mesa.estado.largura || mapa.altura !== mesa.estado.altura
   }
 
   // -------------------------------------------------------------- por cima do mapa do mestre

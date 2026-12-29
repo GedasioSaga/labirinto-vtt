@@ -7,17 +7,27 @@ import { criarPintor } from './pintor.js'
 
 let pintor = null
 let versao = 0
+/** O pedido que chegou antes da cena dele: a cena vem da conta, por outra porta. */
+let espera = null
 
-self.onmessage = async ({ data }) => {
-  if (data.tipo === 'pecas') {
-    pintor = criarPintor(data.pecas)
-    return
-  }
-  if (data.tipo === 'cena') {
+self.onmessage = ({ data }) => {
+  if (data.tipo === 'pecas') pintor = criarPintor(data.pecas)
+  else if (data.tipo === 'porta') data.porta.onmessage = self.onmessage
+  else if (data.tipo === 'cena') {
+    // Cena atrasada não volta atrás: pintaria a cidade do mestre na tela da jogadora.
+    if (data.versao < versao) return
     versao = data.versao
-    pintor.trocarCena(data.cena)
-    return
-  }
+    if (data.cena) pintor.trocarCena(data.cena)
+    if (espera && espera.versao <= versao) {
+      const pedido = espera
+      espera = null
+      pintar(pedido)
+    }
+  } else if (data.versao > versao) espera = data
+  else pintar(data)
+}
+
+async function pintar(data) {
   const pintada = versao
   const pixels = pintor.pintarAzulejo(data.nivel, data.i, data.j)
   const imagem = await createImageBitmap(new ImageData(pixels, LADO_DO_AZULEJO, LADO_DO_AZULEJO))

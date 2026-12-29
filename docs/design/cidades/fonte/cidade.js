@@ -135,9 +135,13 @@ function trechosDasRuas(ruas) {
   return segs
 }
 
-/** A malha do bairro com tudo o que já existe riscado nela, mais os índices da conta exata. */
-function terrenoDoBairro(estado, bairro, casas) {
-  const caixa = caixaDosPontos(bairro.contorno, 2)
+/**
+ * A malha do bairro com tudo o que já existe riscado nela, mais os índices da conta exata. `recorte` (opcional) é a
+ * caixa do gesto: numa cidade de 10.000 casas, riscar o bairro inteiro por causa de uma rua era quase todo o tempo dela.
+ */
+function terrenoDoBairro(estado, bairro, casas, recorte = null) {
+  const inteira = caixaDosPontos(bairro.contorno, 2)
+  const caixa = recorte ? inteira.map((v, i) => (i < 2 ? Math.max(v, recorte[i]) : Math.min(v, recorte[i]))) : inteira
   const M = novaMalha(caixa)
   const risca = (codigo) => (q) => {
     if (M.m[q] !== FORA) M.m[q] = codigo
@@ -157,7 +161,7 @@ function terrenoDoBairro(estado, bairro, casas) {
   }
   const T = { M, bairro, ruas, segs: trechosDasRuas(ruas), muros, casas: new Blocos(16), risca }
   for (const [x, y, giro, w, d] of bairro.vazios) T.casas.por(caixaDosPontos(cantosDoRetangulo(x, y, giro, w, d)), { P: cantosDoRetangulo(x, y, giro, w, d), folga: 0 })
-  for (const c of casas) if (Math.abs(c[X] - mistura(caixa[0], caixa[2], 0.5)) < (caixa[2] - caixa[0]) / 2 + 8) guardarCasa(T, c)
+  for (const c of casas) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) guardarCasa(T, c)
   return T
 }
 
@@ -341,7 +345,8 @@ function cordaMaisLonga(bairro, M) {
 function encher(estado, bairro, zona = null) {
   const { aperto, torto, tamanho, becos } = bairro.escolhas
   const { semente } = bairro
-  const T = terrenoDoBairro(estado, bairro, estado.casas)
+  // A segunda fila sorteia pela malha do bairro inteiro: sem becos, nada de recorte.
+  const T = terrenoDoBairro(estado, bairro, estado.casas, zona && becos ? zona.caixa : null)
   const vao = mistura(2.6, 0.1, Math.sqrt(aperto))
   const novas = []
   let n = estado.proximo
@@ -372,7 +377,10 @@ function encher(estado, bairro, zona = null) {
       const a = Math.atan2(B[1] - A[1], B[0] - A[0])
       const [fx, fy] = [(A[0] + B[0]) / 2 - Math.sin(a) * lado * (meia + 2), (A[1] + B[1]) / 2 + Math.cos(a) * lado * (meia + 2)]
       if (naMalha(T.M, fx, fy) !== LIVRE || (zona && !zona.perto(fx, fy))) {
+        // O trecho longe da caixa do bairro (ou da zona) é pulado, no mesmo passo de meio quadrado: somar de uma vez mudaria a última casa decimal.
+        const longe = Math.max(T.M.x0 - fx, fx - T.M.x0 - T.M.L / 2, T.M.y0 - fy, fy - T.M.y0 - T.M.A / 2, zona ? zona.longe(fx, fy) : 0) - 2 * (meia + 2)
         s += 0.5
+        for (let k = 1; k < longe * 2; k += 1) s += 0.5
         continue
       }
       // Em volta da praça as casas são as maiores do bairro: a praça se lê de longe.
@@ -438,7 +446,8 @@ function encher(estado, bairro, zona = null) {
 function pintarSemRepetir(estado, bairro, novas) {
   const perto = new Blocos(16)
   const guardar = (casa, P) => perto.por(caixaDosPontos(P, 1), { casa, P })
-  for (const c of estado.casas) guardar(c, cantosDaCasa(c))
+  const volta = caixaDosPontos(novas.map((c) => [c[X], c[Y]]), 20)
+  for (const c of estado.casas) if (c[X] > volta[0] && c[X] < volta[2] && c[Y] > volta[1] && c[Y] < volta[3]) guardar(c, cantosDaCasa(c))
   return novas.map((casa) => {
     const P = cantosDaCasa(casa)
     const usadas = new Set()
@@ -465,11 +474,28 @@ const oQueMuda = (antes, muda) => Object.keys(muda).filter((k) => antes[k] !== m
 function zonaDoGesto(lotes, linha, alcance = ALCANCE_DO_GESTO) {
   const caixa = linha ? caixaDosPontos(linha, alcance) : null
   const contornos = lotes.map((c) => ({ P: cantosDaCasa(c, 1), x: c[X], y: c[Y] }))
+  const quarteiroes = new Map()
   const noTraco = (x, y, limite) => {
     if (!caixa || x < caixa[0] - 8 || y < caixa[1] - 8 || x > caixa[2] + 8 || y > caixa[3] + 8) return false
-    return pontoMaisPerto(linha, x, y).d <= limite
+    // Quarteirões de 4 x 4 inteiros dentro ou fora do limite: a conta exata fica só para a beira dele.
+    const chave = `${limite}|${Math.floor(x / 4)}|${Math.floor(y / 4)}`
+    let v = quarteiroes.get(chave)
+    if (v === undefined) {
+      const { d } = pontoMaisPerto(linha, Math.floor(x / 4) * 4 + 2, Math.floor(y / 4) * 4 + 2)
+      quarteiroes.set(chave, (v = d > limite + 2.9 ? false : d < limite - 2.9 ? true : null))
+    }
+    return v === null ? pontoMaisPerto(linha, x, y).d <= limite : v
   }
+  const caixas = contornos.map((c) => [c.x - 9, c.y - 9, c.x + 9, c.y + 9])
+  if (caixa) caixas.push([caixa[0] - 12, caixa[1] - 12, caixa[2] + 12, caixa[3] + 12])
+  const junta = caixas.reduce((m, b) => [Math.min(m[0], b[0]), Math.min(m[1], b[1]), Math.max(m[2], b[2]), Math.max(m[3], b[3])], [Infinity, Infinity, -Infinity, -Infinity])
   return {
+    /** A caixa do gesto com a folga de uma casa das grandes. */
+    caixa: junta.map((v, i) => v + (i < 2 ? -16 : 16)),
+    /** Quanto falta, no mínimo, para chegar perto da zona. */
+    longe: (x, y) => caixas.reduce((m, b) => Math.min(m, Math.max(b[0] - x, x - b[2], b[1] - y, y - b[3])), Infinity),
+    tocaACaixa: (B) => contornos.some((c) => c.x > B[0] - 9 && c.x < B[2] + 9 && c.y > B[1] - 9 && c.y < B[3] + 9)
+      || (linha !== null && linha.some((p, i) => i > 0 && caixasSeTocam(caixaDosPontos([linha[i - 1], p], alcance + 4), B))),
     aceita: (x, y) => noTraco(x, y, alcance) || contornos.some((c) => dentroDoContorno(c.P, x, y)),
     perto: (x, y) => noTraco(x, y, alcance + 4) || contornos.some((c) => comprimento(c.x - x, c.y - y) < 9),
   }
@@ -480,7 +506,8 @@ function encherZona(estado, zona, caixa) {
   let e = estado
   const nasceu = []
   for (const b of estado.bairros) {
-    if (!caixasSeTocam(caixaDosPontos(b.contorno), caixa)) continue
+    const doBairro = caixaDosPontos(b.contorno)
+    if (!caixasSeTocam(doBairro, caixa) || !zona.tocaACaixa(doBairro)) continue
     const r = encher(e, b, zona)
     nasceu.push(...r.casas.map((c) => c[N]))
     e = { ...e, casas: [...e.casas, ...r.casas], proximo: r.proximo }

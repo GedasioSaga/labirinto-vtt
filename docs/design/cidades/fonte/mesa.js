@@ -1,31 +1,32 @@
 /**
  * A MESA: o estado da página do mestre. Guarda a cidade, a ferramenta na mão, o que está escolhido e a pilha do
  * desfazer (um passo por gesto). Não conhece tela nem painel: os dois escutam e chamam.
+ *
+ * Quem faz a conta vem de fora: na página, um Worker que responde depois; nos testes, a conta na hora. Por isso os gestos
+ * entram numa fila, um por vez, e cada um parte da cidade que o anterior deixou.
  */
-import { dentroDoContorno, sorte } from './contas.js'
-import { quintaisDoEstado } from './cena.js'
-import {
-  ESCOLHAS_PADRAO, MURALHA_PADRAO, RUA_PADRAO,
-  abrirCasa, apagar, criarEstado, encherVazios, estaAberta, lugarDaCasa, mudarEscolhas, mudarMuralha, mudarPaleta, mudarRua,
-  porBairro, porMuralha, porRua, sortearDeNovo,
-} from './cidade.js'
-import { cidadeGrande } from './cidadeGrande.js'
-import { cenaPronta } from './cenaPronta.js'
+import { sorte } from './contas.js'
+import { ESCOLHAS_PADRAO, MURALHA_PADRAO, RUA_PADRAO, estaAberta, lugarDaCasa } from './cidade.js'
+import { contaNaHora } from './conta.js'
+import { tipoDoEstado } from './tipos.js'
 
 const PASSOS_GUARDADOS = 80
-/** Refazer um bairro grande leva quase um décimo de segundo: o ensaio espera a alça dar uma trégua. */
+/** Refazer um bairro grande leva um décimo de segundo: o ensaio espera a alça dar uma trégua. */
 const ESPERA_DO_ENSAIO = 70
 /** Folga entre um bairro e outro da cidade grande: é nela que a tela mostra o que nasceu. */
 const FOLGA_DA_OBRA = 40
 
-export function criarMesa(estadoInicial) {
+export function criarMesa(estadoInicial, conta = contaNaHora()) {
   const ouvintes = new Set()
   const passado = []
   const futuro = []
   let semente = 1
   /** A alça que está andando e a cidade de antes dela: o arrasto inteiro é um passo só. */
   let ensaio = null
-  let obra = 0
+  /** A cidade que está enchendo: `{ casas, parte }`. */
+  let obra = null
+  const fila = []
+  let ocupada = false
 
   const mesa = {
     estado: estadoInicial,
@@ -35,6 +36,10 @@ export function criarMesa(estadoInicial) {
     /** O que a próxima coisa nova vai ter. */
     novo: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'barro' }, rua: { ...RUA_PADRAO }, muralha: { ...MURALHA_PADRAO } },
     escutar: (f) => ouvintes.add(f),
+    /** Quantas casas o botão de encher põe. */
+    casasDaObra: 5000,
+    obra: () => obra,
+    tipo: () => tipoDoEstado(mesa.estado),
     podeDesfazer: () => passado.length > 0,
     podeRefazer: () => futuro.length > 0,
 
@@ -56,48 +61,38 @@ export function criarMesa(estadoInicial) {
       avisar('recado')
     },
 
-    porBairro: (contorno, onde) => gesto((e) => porBairro(e, contorno, { semente: outraSemente(), ...mesa.novo.bairro }), { tipo: 'bairro', onde }),
-    porRua: (traco, onde) => gesto((e) => porRua(e, traco, mesa.novo.rua), { tipo: 'rua', onde }),
-    porMuralha: (traco, onde) => gesto((e) => porMuralha(e, traco, mesa.novo.muralha), { tipo: 'muralha', onde }),
+    porBairro: (contorno, onde) => gesto('porBairro', [contorno, { semente: outraSemente(), ...mesa.novo.bairro }], { tipo: 'bairro', onde }),
+    porRua: (traco, onde) => gesto('porRua', [traco, { ...mesa.novo.rua }], { tipo: 'rua', onde }),
+    porMuralha: (traco, onde) => gesto('porMuralha', [traco, { ...mesa.novo.muralha }], { tipo: 'muralha', onde }),
     apagar(coisa, onde) {
       const texto = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.' }[coisa.tipo]
-      gesto((e) => apagar(e, coisa), { onde, texto })
+      gesto('apagar', [coisa], { onde, texto })
     },
     abrir(n, aberta) {
       fecharEnsaio()
       const casa = mesa.estado.casas.find((c) => lugarDaCasa(c).n === n)
       if (!casa || estaAberta(casa) === aberta) return
       const { x, y } = lugarDaCasa(casa)
-      gesto((e) => abrirCasa(e, n, aberta), { onde: { x, y }, dura: 300, texto: aberta ? 'Casa aberta: só você vê os cômodos.' : 'Telhado fechado.' })
+      gesto('abrirCasa', [n, aberta], { onde: { x, y }, dura: 300, texto: aberta ? 'Casa aberta: só você vê os cômodos.' : 'Telhado fechado.' })
     },
     sortear(id) {
-      gesto((e) => sortearDeNovo(e, id, outraSemente()), { onde: meioDoBairro(id), texto: 'Sorteio novo: as casas abertas e os lotes vazios ficaram.' })
+      gesto('sortearDeNovo', [id, outraSemente()], { onde: meioDoBairro(id), texto: 'Sorteio novo: as casas abertas e os lotes vazios ficaram.' })
     },
     encherVazios(id) {
-      gesto((e) => encherVazios(e, id), { onde: meioDoBairro(id) })
+      gesto('encherVazios', [id], { onde: meioDoBairro(id) })
     },
 
     /** Um botão ou um clique num controle: vale um passo do desfazer. */
-    mudar(tipo, id, muda) {
-      const antes = mesa.estado
-      gesto((e) => aplicar(e, tipo, id, muda), { texto: null })
-      if (muda.patio !== undefined && mesa.estado !== antes) mesa.dizer(contarPatios(id, muda.patio, antes))
-    },
+    mudar: (tipo, id, muda) => gesto('mudar', [tipo, id, muda], { texto: muda.patio === undefined ? null : ({ patios }) => dizerDosPatios(patios, muda.patio) }),
     /** O controle deslizante andando: mostra na hora, sem empilhar. */
     experimentar(tipo, id, muda) {
-      pararAObra()
+      mesa.pararAObra()
       const alca = `${tipo} ${id} ${Object.keys(muda)}`
       if (ensaio && ensaio.alca !== alca) fecharEnsaio()
-      ensaio ??= { alca, antes: mesa.estado }
+      ensaio ??= { alca, antes: mesa.estado, relogio: 0, contando: false }
+      Object.assign(ensaio, { args: [tipo, id, muda], feito: null })
       clearTimeout(ensaio.relogio)
-      const este = ensaio
-      este.calcular = () => aplicar(este.antes, tipo, id, muda)
-      este.feito = null
-      este.relogio = setTimeout(() => {
-        este.feito = este.calcular()
-        mesa.estado = este.feito.estado
-        avisar('cidade')
-      }, ESPERA_DO_ENSAIO)
+      ensaio.relogio = setTimeout(ensaiar, ESPERA_DO_ENSAIO, ensaio)
     },
     /** O controle parou: agora sim é um passo. */
     firmar(tipo, id, muda) {
@@ -109,41 +104,43 @@ export function criarMesa(estadoInicial) {
     desfazer: () => voltar(passado, futuro, 'Desfeito.'),
     refazer: () => voltar(futuro, passado, 'Refeito.'),
 
-    comecarVazio() {
-      trocarTudo(criarEstado(mesa.estado.largura, mesa.estado.altura, outraSemente()), 'Mapa vazio. Puxe uma rua ou contorne um bairro.')
-    },
-    cidadePronta() {
-      const s = outraSemente()
-      trocarTudo(cenaPronta(s), 'Outra cidade pronta. Ctrl+Z traz a de antes.')
-    },
-    /** Umas 3.000 casas num mapa maior, um bairro por vez, com a conta na barra. É um passo só do desfazer. */
+    comecarVazio: () => gesto('vazia', [outraSemente()], { texto: 'Mapa vazio. Puxe uma rua ou contorne um bairro.' }),
+    cidadePronta: () => gesto('pronta', [mesa.tipo().id, outraSemente()], { texto: 'Outra cidade pronta. Ctrl+Z traz a de antes.' }),
+    trocarTipo: (id) => gesto('pronta', [id, outraSemente()], { texto: 'Outro tipo de cidade. Ctrl+Z traz a de antes.' }),
+    /** A cidade cheia num mapa do tamanho dela, um bairro por vez. É um passo só do desfazer. */
     encherTudo() {
       fecharEnsaio()
-      pararAObra()
-      empilhar(mesa.estado)
-      mesa.escolhido = null
-      const bairros = cidadeGrande(outraSemente())
-      const passo = () => {
-        const { value, done } = bairros.next()
-        const conta = casas((value ?? mesa.estado).casas.length)
-        if (done) obra = 0
-        else {
-          mesa.estado = value
-          obra = setTimeout(passo, FOLGA_DA_OBRA)
-        }
-        mesa.recado = { texto: done ? `Pronta: ${conta}. Ctrl+Z traz a cidade de antes.` : `Enchendo a cidade: ${conta}...`, tom: '' }
-        avisar(done ? 'recado' : 'cidade')
-      }
-      passo()
+      naVez((livre) => {
+        empilhar(mesa.estado)
+        mesa.escolhido = null
+        const minha = { casas: mesa.casasDaObra, parte: 0 }
+        obra = minha
+        conta.comecarObra(mesa.tipo().id, outraSemente(), minha.casas)
+        livre()
+        const passo = () => obra === minha && conta.passoDaObra(mesa.estado, ({ estado, parte, fim }) => {
+          // Parar é só não pedir o próximo bairro: fica o que já nasceu, e um desfazer traz a cidade de antes.
+          if (obra !== minha) return
+          mesa.estado = estado
+          minha.parte = parte
+          const quantas = casas(estado.casas.length)
+          if (fim) obra = null
+          mesa.recado = { texto: fim ? `Pronta: ${quantas}. Ctrl+Z traz a cidade de antes.` : `Enchendo a cidade: ${quantas}...`, tom: '' }
+          avisar('cidade')
+          if (fim) guardar()
+          else setTimeout(passo, FOLGA_DA_OBRA)
+        })
+        passo()
+      })
     },
-    pararAObra,
+    pararAObra() {
+      if (!obra) return
+      obra = null
+      mesa.recado = { texto: `Parou com ${casas(mesa.estado.casas.length)}. Ctrl+Z traz a cidade de antes.`, tom: '' }
+      guardar()
+      avisar('cidade')
+    },
   }
   return mesa
-
-  function pararAObra() {
-    clearTimeout(obra)
-    obra = 0
-  }
 
   function avisar(oQue, efeito = null) {
     for (const f of ouvintes) f(oQue, efeito)
@@ -154,16 +151,38 @@ export function criarMesa(estadoInicial) {
     return Math.floor(sorte(semente, 4242) * 1e6)
   }
 
-  function aplicar(estado, tipo, id, muda) {
-    if (tipo === 'bairro') return muda.paleta ? mudarPaleta(estado, id, muda.paleta) : mudarEscolhas(estado, id, muda)
-    return tipo === 'rua' ? mudarRua(estado, id, muda) : mudarMuralha(estado, id, muda)
+  /** Roda `f` quando os gestos de antes acabarem; ela avisa que terminou chamando `livre`. */
+  function naVez(f) {
+    fila.push(f)
+    if (!ocupada) proximo()
+  }
+  function proximo() {
+    const f = fila.shift()
+    if (!f) return
+    ocupada = true
+    f(() => {
+      ocupada = false
+      proximo()
+    })
+  }
+
+  /** O valor de agora da alça. Enquanto a conta responde a alça já andou: quando ela volta, conta de novo. */
+  function ensaiar(este) {
+    if (ensaio !== este || este.contando) return
+    este.contando = true
+    const { args } = este
+    conta.fazer(este.antes, 'mudar', args, (r) => {
+      este.contando = false
+      if (ensaio !== este) return
+      if (este.args === args) este.feito = r
+      else ensaiar(este)
+      mesa.estado = r.estado
+      avisar('cidade')
+    })
   }
 
   /** Bairro apertado não tem onde pôr pátio: sem dizer isso, o botão parecia quebrado. */
-  function contarPatios(id, ligou, antes) {
-    const estado = ligou ? mesa.estado : antes
-    const { contorno } = estado.bairros.find((b) => b.id === id)
-    const n = quintaisDoEstado(estado).filter((e) => e.tipo === 'patio' && dentroDoContorno(contorno, e.x, e.y)).length
+  function dizerDosPatios(n, ligou) {
     if (!n) return ligou ? 'Pátio ligado, mas não sobra espaço neste bairro. Deixe as casas mais espaçadas para ele aparecer.' : 'Pátio desligado. Este bairro não tinha nenhum.'
     if (ligou) return n === 1 ? '1 pátio apareceu.' : `${n} pátios apareceram.`
     return n === 1 ? '1 pátio virou pomar.' : `${n} pátios viraram pomar.`
@@ -176,10 +195,15 @@ export function criarMesa(estadoInicial) {
   }
 
   function empilhar(estado) {
-    pararAObra()
+    mesa.pararAObra()
     passado.push(estado)
     if (passado.length > PASSOS_GUARDADOS) passado.shift()
     futuro.length = 0
+  }
+
+  /** Os estados a que ainda se pode voltar: a conta esquece os outros. */
+  function guardar() {
+    conta.guardar([...passado, mesa.estado, ...futuro])
   }
 
   /**
@@ -188,30 +212,40 @@ export function criarMesa(estadoInicial) {
    */
   function fecharEnsaio() {
     if (!ensaio) return
-    const { antes, calcular, feito, relogio } = ensaio
+    const { antes, args, feito, relogio } = ensaio
     clearTimeout(relogio)
     ensaio = null
-    const mostrava = mesa.estado
-    const r = feito || calcular()
-    mesa.estado = antes
-    if (r.estado !== antes) gesto(() => r, { texto: null })
-    else if (mostrava !== antes) avisar('cidade')
+    naVez((livre) => {
+      const terminar = (r) => {
+        const mostrava = mesa.estado
+        mesa.estado = antes
+        if (r.estado !== antes) assentar(r, { texto: null })
+        else if (mostrava !== antes) avisar('cidade')
+        livre()
+      }
+      if (feito) terminar(feito)
+      else conta.fazer(antes, 'mudar', args, terminar)
+    })
   }
 
-  /** `faz` recebe a cidade de agora e devolve a de depois: assim nenhum gesto parte de uma cidade velha. */
-  function gesto(faz, { tipo = null, onde = null, dura = 540, texto }) {
+  /** Pede um gesto à conta. Ele parte da cidade de quando chega a vez dele, nunca de uma velha. */
+  function gesto(nome, args, jeito) {
     fecharEnsaio()
-    const r = faz(mesa.estado)
-    if (r.estado === mesa.estado) {
-      if (r.avisos.length) mesa.dizer(r.avisos.join(' '), 'ruim')
-      return
-    }
+    naVez((livre) => conta.fazer(mesa.estado, nome, args, (r) => {
+      if (r.estado !== mesa.estado) assentar(r, jeito)
+      else if (r.avisos.length) mesa.dizer(r.avisos.join(' '), 'ruim')
+      livre()
+    }))
+  }
+
+  function assentar(r, { tipo = null, onde = null, dura = 540, texto }) {
     empilhar(mesa.estado)
     mesa.estado = r.estado
     if (tipo) mesa.escolhido = { tipo, id: r.id }
     else soltarOQueSumiu()
     if (r.avisos.length) mesa.recado = { texto: r.avisos.join(' '), tom: 'ruim' }
-    else mesa.recado = texto === null ? null : { texto: texto || contar(r), tom: '' }
+    else mesa.recado = texto === null ? null : { texto: typeof texto === 'function' ? texto(r) : texto || contar(r), tom: '' }
+    guardar()
     avisar('cidade', onde ? { ...onde, dura } : null)
   }
 
@@ -235,21 +269,17 @@ export function criarMesa(estadoInicial) {
 
   function voltar(de, para, texto) {
     fecharEnsaio()
-    if (!de.length) return
-    pararAObra()
-    para.push(mesa.estado)
-    mesa.estado = de.pop()
-    soltarOQueSumiu()
-    mesa.recado = { texto, tom: '' }
-    avisar('cidade')
-  }
-
-  function trocarTudo(estado, texto) {
-    fecharEnsaio()
-    empilhar(mesa.estado)
-    mesa.estado = estado
-    mesa.escolhido = null
-    mesa.recado = { texto, tom: '' }
-    avisar('cidade')
+    naVez((livre) => {
+      if (de.length) {
+        mesa.pararAObra()
+        para.push(mesa.estado)
+        mesa.estado = de.pop()
+        soltarOQueSumiu()
+        mesa.recado = { texto, tom: '' }
+        guardar()
+        avisar('cidade')
+      }
+      livre()
+    })
   }
 }

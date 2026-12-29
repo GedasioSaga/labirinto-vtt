@@ -290,7 +290,8 @@ export function medirLinha(linha) {
   return {
     total: acumulado[acumulado.length - 1],
     em(s) {
-      if (acumulado[i - 1] > s) i = 1
+      // Volta um trecho por vez: recomeçar do primeiro fazia a conta de uma rua comprida crescer ao quadrado.
+      if (acumulado[i - 1] > s) while (i > 1 && acumulado[i - 1] >= s) i -= 1
       while (i < linha.length - 1 && acumulado[i] < s) i += 1
       const t = (s - acumulado[i - 1]) / (acumulado[i] - acumulado[i - 1] || 1)
       return [mistura(linha[i - 1][0], linha[i][0], t), mistura(linha[i - 1][1], linha[i][1], t)]

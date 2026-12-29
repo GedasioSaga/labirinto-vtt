@@ -10,6 +10,9 @@ export const LADO_DO_AZULEJO = 256
 /** Pixels do mapa por quadrado (o do programa) no nível 0; cada nível tem a metade do anterior. */
 export const PX = 40
 export const NIVEIS = 5
+/** Mapa maior que este ganha níveis: a cidade inteira na tela não pode pedir cem azulejos. */
+const LADO_DE_CINCO_NIVEIS = 520
+export const niveisDoMapa = ({ largura, altura }) => NIVEIS + (Math.max(largura, altura) > LADO_DE_CINCO_NIVEIS ? 2 : 0)
 
 export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
 
@@ -31,7 +34,18 @@ export function quintaisDoEstado(estado) {
 
 const vista = (linha) => linha.map(([x, y]) => [x, y])
 
-export function cenaDoMestre(estado) {
+/** O telhado de uma casa que não mudou é o MESMO objeto: comparar duas cenas fica barato numa cidade cheia. */
+const telhadosFeitos = new WeakMap()
+function telhadoDaCena(estado, casa, paletas) {
+  const paleta = paletas.get(lugarDaCasa(casa).bairro)
+  let feito = telhadosFeitos.get(casa)
+  if (!feito || feito.paleta !== paleta) telhadosFeitos.set(casa, (feito = { paleta, telhado: { ...telhadoDaCasa(estado, casa), ...(estaAberta(casa) ? { planta: lugarDaCasa(casa).modelo } : null) } }))
+  return feito.telhado
+}
+
+/** `semQuintal`: a cidade ainda está enchendo, e o quintal só vale a conta no fim. */
+export function cenaDoMestre(estado, { semQuintal = false } = {}) {
+  const paletas = new Map(estado.bairros.map((b) => [b.id, b.paleta]))
   return {
     largura: estado.largura,
     altura: estado.altura,
@@ -41,8 +55,8 @@ export function cenaDoMestre(estado) {
       const { torres, portoes } = partesDaMuralha(estado, m)
       return { linhas: [m.fechada ? [...m.p, m.p[0]] : m.p], largura: m.largura, torres, portoes }
     }),
-    telhados: estado.casas.map((c) => ({ ...telhadoDaCasa(estado, c), ...(estaAberta(c) ? { planta: lugarDaCasa(c).modelo } : null) })),
-    enfeites: quintaisDoEstado(estado),
+    telhados: estado.casas.map((c) => telhadoDaCena(estado, c, paletas)),
+    enfeites: semQuintal ? [] : quintaisDoEstado(estado),
   }
 }
 
@@ -86,10 +100,18 @@ const caixaDe = (pontos, folga) => {
   return [x0 - folga, y0 - folga, x1 + folga, y1 + folga]
 }
 
-/** Cada coisa da cena com a caixa que ela pinta (sombra e terra pisada incluídas). */
-function coisasDaCena(cena) {
+/** O que cada coisa é, em texto. Guardado: a cena de agora é a "de antes" do gesto seguinte. */
+const textos = new WeakMap()
+const textoDe = (coisa) => {
+  let t = textos.get(coisa)
+  if (!t) textos.set(coisa, (t = JSON.stringify(coisa)))
+  return t
+}
+
+/** Cada coisa da cena com a caixa que ela pinta (sombra e terra pisada incluídas), menos os telhados de `iguais`. */
+function coisasDaCena(cena, iguais) {
   const coisas = new Map()
-  const por = (coisa, pontos, folga) => coisas.set(JSON.stringify(coisa), caixaDe(pontos, folga))
+  const por = (coisa, pontos, folga) => coisas.set(textoDe(coisa), caixaDe(pontos, folga))
   for (const p of cena.pracas) por(p, p, 3)
   for (const r of cena.ruas) for (let i = 1; i < r.linha.length; i += 1) por([r.largura, r.chao, r.linha[i - 1], r.linha[i]], [r.linha[i - 1], r.linha[i]], r.largura / 2 + (r.chao === 'terra-batida' ? 8 : 1.5))
   for (const m of cena.muralhas) {
@@ -97,22 +119,17 @@ function coisasDaCena(cena) {
     for (const t of m.torres) por(t, [[t.x, t.y]], t.raio + 3)
     for (const p of m.portoes) por(p, [[p.x, p.y]], p.vao / 2 + 4)
   }
-  for (const t of cena.telhados) por(t, t.cantos, 7.5)
+  for (const t of cena.telhados) if (!iguais.has(t)) por(t, t.cantos, 7.5)
   for (const e of cena.enfeites) por(e, e.cantos || [[e.x, e.y]], e.cantos ? 1 : 4.5)
   return coisas
 }
 
-const coisasGuardadas = new WeakMap()
-const coisas = (cena) => {
-  let c = coisasGuardadas.get(cena)
-  if (!c) coisasGuardadas.set(cena, (c = coisasDaCena(cena)))
-  return c
-}
-
 /** As caixas que mudaram entre duas cenas, em quadrados. */
 export function caixasMudadas(antes, depois) {
-  const a = coisas(antes)
-  const b = coisas(depois)
+  const deAntes = new Set(antes.telhados)
+  const iguais = new Set(depois.telhados.filter((t) => deAntes.has(t)))
+  const a = coisasDaCena(antes, iguais)
+  const b = coisasDaCena(depois, iguais)
   const mudou = []
   for (const [chave, caixa] of a) if (!b.has(chave)) mudou.push(caixa)
   for (const [chave, caixa] of b) if (!a.has(chave)) mudou.push(caixa)

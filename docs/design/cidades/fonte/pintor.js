@@ -19,6 +19,10 @@ const BEIRAL = 8
 const FORCA_DA_SOMBRA = 0.4
 const GUARDA_DE_TELHADOS = 56 * 1024 * 1024
 const GUARDA_DE_CHAO = 150
+/** Com tantos telhados a guarda não cabe em todos os níveis: fica só o pedido, e o de longe parte de uma pintura menor. */
+const TELHADOS_DEMAIS = 4000
+/** Deste nível para cima uma casa tem poucos pixels: o telhado é a cor média de cada água, sem telha nem sombra fina. */
+const NIVEL_DE_LONGE = 5
 
 const suave = (a, b, t) => {
   const v = entre((t - a) / (b - a), 0, 1)
@@ -57,6 +61,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   const chaos = new Map()
   const pedacos = new Map()
   const telhadosPintados = new Map()
+  const coresDeLonge = new Map()
   let bytesDosTelhados = 0
   let cena = null
   let perto = null
@@ -361,7 +366,15 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       telhadosPintados.set(chave, guardado)
       return guardado
     }
-    const img = nivel > 2 ? metadeDaImagem(telhadoNoNivel(t, nivel - 1)) : pintarTelhadoNoNivel(t, nivel)
+    const demais = cena.telhados.length > TELHADOS_DEMAIS
+    const base = demais ? 3 : 2
+    let img
+    if (nivel <= base) img = nivel > 2 && !demais ? metadeDaImagem(telhadoNoNivel(t, nivel - 1)) : pintarTelhadoNoNivel(t, nivel)
+    else if (!demais) img = metadeDaImagem(telhadoNoNivel(t, nivel - 1))
+    else {
+      img = pintarTelhadoNoNivel(t, base)
+      for (let n = base; n < nivel; n += 1) img = metadeDaImagem(img)
+    }
     telhadosPintados.set(chave, img)
     bytesDosTelhados += img.px.length * 4
     while (bytesDosTelhados > GUARDA_DE_TELHADOS) {
@@ -416,6 +429,59 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       }
     }
     return { L: largura, A: altura, x: Math.round(origemX / u), y: Math.round(origemY / u), px }
+  }
+
+  /** A cor média de cada água de um telhado deste tom virado para este lado: a luz é a da pintura de verdade. */
+  function coresDoTelhado(t, atraves) {
+    const [A, B] = t.cantos
+    const giro = Math.round((Math.atan2(B[1] - A[1], B[0] - A[0]) / Math.PI) * 8) & 15
+    const chave = `${t.telha}|${t.cor}|${giro}|${atraves}`
+    let cores = coresDeLonge.get(chave)
+    if (cores) return cores
+    const a = (giro / 8) * Math.PI
+    const [co, si] = [Math.cos(a) * 3, Math.sin(a) * 3]
+    const cantos = [[-co + si, -si - co], [co + si, si - co], [co - si, si + co], [-co - si, -si + co]].map(([x, y]) => [x + 20, y + 20])
+    const img = pintarTelhadoNoNivel({ ...t, cantos, pintura: atraves ? 4 : 1 }, 3)
+    cores = [[0, 0, 0, 0], [0, 0, 0, 0]]
+    const passo = 8 / PX
+    for (let j = 0; j < img.A; j += 1) {
+      for (let i = 0; i < img.L; i += 1) {
+        const [x, y] = [(img.x + i + 0.5) * passo - 20, (img.y + j + 0.5) * passo - 20]
+        const soma = cores[(atraves ? x * co + y * si : y * co - x * si) < 0 ? 0 : 1]
+        for (let k = 0; k < 4; k += 1) soma[k] += img.px[(j * img.L + i) * 4 + k]
+      }
+    }
+    for (const soma of cores) for (let k = 0; k < 3; k += 1) soma[k] /= soma[3] || 1
+    coresDeLonge.set(chave, cores)
+    return cores
+  }
+
+  /** A cidade inteira na tela: cada telhado são duas manchas de cor e uma sombra curta. */
+  function pintarTelhadosDeLonge(T) {
+    const telhados = T.telhados.filter((t) => t.planta === undefined)
+    const cobre = (P, x, y) => entre(distanciaAoConvexo(P, x, y) / T.passo + 0.5, 0, 1)
+    for (const t of telhados) {
+      const P = t.cantos.map(([x, y]) => [x + SX * t.altura, y + SY * t.altura])
+      cadaPixel(T, caixaDosPontos(P, T.passo), (q, x, y) => {
+        const f = cobre(P, x, y) * FORCA_DA_SOMBRA
+        if (f > 0) escurecer(q * 3, f)
+      })
+    }
+    for (const t of telhados) {
+      const { atraves } = lerPintura(t.pintura)
+      const cores = coresDoTelhado(t, atraves)
+      const [A, B, C, D] = t.cantos
+      const [mx, my] = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2]
+      const [nx, ny] = atraves ? [B[0] - A[0], B[1] - A[1]] : [D[0] - A[0], D[1] - A[1]]
+      const l = comprimento(nx, ny) * T.passo
+      cadaPixel(T, caixaDosPontos(t.cantos, T.passo), (q, x, y) => {
+        const a = cobre(t.cantos, x, y)
+        if (a <= 0) return
+        const lado = entre(((x - mx) * nx + (y - my) * ny) / l + 0.5, 0, 1)
+        const luz = [t.claro * (1 + t.quente), t.claro, t.claro * (1 - t.quente)]
+        for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = mistura(cor[q * 3 + k], mistura(cores[0][k], cores[1][k], lado) * luz[k] * 0.98, a)
+      })
+    }
   }
 
   function carimbarTelhado(T, t, marca) {
@@ -698,12 +764,17 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     pintarChao(T)
     for (const e of T.enfeites) if (e.tipo === 'lavoura') pintarLavoura(T, e)
     pintarRuas(T)
+    const deLonge = nivel >= NIVEL_DE_LONGE
     for (const e of T.enfeites) {
+      if (deLonge && !ehGrande(e)) continue
       if (e.tipo === 'mureta') pintarMureta(T, e)
       else if (e.tipo === 'objeto' && !ehCopa(e.peca)) desenharPeca(T, e.peca, e.x, e.y, e.giro, e.tam)
     }
-    pintarSombras(T)
-    pintarTelhados(T)
+    if (deLonge) pintarTelhadosDeLonge(T)
+    else {
+      pintarSombras(T)
+      pintarTelhados(T)
+    }
     for (const e of T.enfeites) if (e.tipo === 'objeto' && ehCopa(e.peca)) desenharPeca(T, e.peca, e.x, e.y, e.giro, e.tam)
     pintarMuralha(T)
     const bytes = new Uint8ClampedArray(S * S * 4)
@@ -717,6 +788,8 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   }
 }
 
+/** O que ainda se vê com a cidade inteira na tela. */
+const ehGrande = (e) => e.tipo === 'objeto' && /^(copa|chafariz)/.test(e.peca)
 const ehCopa = (nome) => nome.startsWith('copa') || nome.startsWith('moita')
 const tocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
