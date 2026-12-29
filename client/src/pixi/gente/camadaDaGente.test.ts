@@ -1,4 +1,4 @@
-import type { Ticker } from 'pixi.js'
+import type { Renderer, Ticker } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 import { aparenciaNoFio } from '../../lib/vida/gente/aparencia'
 import { criarCamadaDaGente, type PessoaNoDesenho, VIDA_VAZIA } from './camadaDaGente'
@@ -77,6 +77,26 @@ describe('a camada da gente com o passo (R1.3), amostrada a cada 0,1 s', () => {
     const fim = amostras.filter((a) => a.t >= 5)
     expect(fim.every((a) => Math.abs(a.giro) < 1e-3)).toBe(true)
     expect(ligado).toBe(false)
+  })
+
+  it('a marca vai na cabeça da ficha desenhada, no meio do deslize dela, e sem a ficha na tela desliza sozinha', () => {
+    const r = relogio()
+    const ficha = { x: 100, y: 200 }
+    const camada = criarCamadaDaGente({ ticker: r.ticker, reducedMotion: () => false, agora: r.agora, ondeEstaAFicha: (id) => (id === 'guarda' ? ficha : null) })
+    const mostrar = (x: number) => camada.mostrar({ ...VIDA_VAZIA, marcas: [{ id: 'guarda', x, y: 200, sinal: '!' }, { id: 'fora', x, y: 300, sinal: '?' }] }, CASA)
+    const lugares = () => {
+      camada.container.onRender?.({ resolution: 1 } as unknown as Renderer) // as: a camada só lê a resolução dele.
+      return camada.container.children[3]?.children.map((s) => s.position.x)
+    }
+    mostrar(100)
+    mostrar(140)
+    // A ficha ainda não saiu do lugar, embora o tique já diga aonde ela vai.
+    r.avancar(100)
+    expect(lugares()?.[0]).toBe(100)
+    ficha.x = 113
+    r.avancar(50)
+    expect(lugares()?.[0]).toBe(113)
+    expect(lugares()?.[1]).toBeGreaterThan(120)
   })
 
   it('com "Menos movimento" o boneco desliza sem girar nem subir, e com o balanço desligado na área também', () => {

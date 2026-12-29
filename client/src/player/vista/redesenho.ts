@@ -55,6 +55,7 @@ import {
   Z_DO_CORPO,
   placeCompanionLabel,
   separarNomesDasFichas,
+  livrarAsMarcasDaTela,
   syncFacing,
   syncTokenPhoto,
   syncSelosDaVista,
@@ -544,6 +545,7 @@ export function criarRedesenho(
     naCamada('fichas caídas', porCaidasNasTelas)
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
+    naCamada('tokens (falas)', () => livrarAsMarcasDaTela(scene.tokenViews, fichasNaTela, currentMap.grid, latestRef.current.avisosDaVida?.marcas))
     naCamada('barras da jaula', () => redrawBarras(scene))
     // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))

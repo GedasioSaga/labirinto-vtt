@@ -26,6 +26,8 @@ export const QUANDO_FALA: Readonly<Record<MomentoDaFala, string>> = {
 export const DICA_DAS_FALAS = 'Uma frase por vez. Só lê quem vê o guarda e quem ele viu. No barulho, fala quem vai ver, e lê quem também ouviu. Vazio, ele não fala nessa hora.'
 
 export const TITULO_DO_CARTAO = 'Guardas'
+/** Quem o guarda viu, quando a ficha já não está em cena nenhuma. */
+export const ALGUEM = 'alguém'
 
 /** As linhas do cartão, uma por guarda que espera o mestre. */
 export const alcancou = (guarda: string, ficha: string) => `${guarda} alcançou ${ficha}`
@@ -46,6 +48,13 @@ export const CONVERSAR = 'Conversar'
 export const CORRER_ATRAS = 'Correr atrás'
 export const MANDAR_ATRAS = 'Mandar atrás'
 export const DEIXAR_PASSAR = 'Deixar passar'
+
+/** O que os guardas das cenas de fundo fazem: a frase da linha com o nome da cena ("Tomé viu Ana em Porão"). */
+export const EM_OUTRAS_CENAS = 'Em outras cenas'
+export const emOutraCena = (frase: string, cena: string) => `${frase.replace(/[.]$/, '')} em ${cena}`
+export const IR_ATE = 'Ir até'
+/** O nome do botão para o leitor de tela: há um por linha. */
+export const irAteOGuarda = (guarda: string, cena: string) => `Ir até ${guarda}, em ${cena}`
 
 /** Quantos ficam fora do cartão (no máximo 3 linhas). */
 export const maisGuardas = (n: number) => (n === 1 ? 'mais 1 guarda' : `mais ${n} guardas`)

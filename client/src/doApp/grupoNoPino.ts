@@ -4,6 +4,7 @@ import { applyGatherPlan, ondeSeReune, planGather } from '../lib/gatherParty'
 import { partyMembers } from '../lib/party'
 import type { HostBridge } from '../net/hostBridge'
 import { hostWorldOf, useAdventureStore } from '../stores/adventureStore'
+import { avisarCorpoNaParede } from '../stores/avisoDoCorpoNaParede'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 
@@ -33,7 +34,10 @@ export function acoesDoGrupoNoPino({ hostBridgeRef }: ContextoDoGrupoNoPino) {
     const failed = applyGatherPlan(plan, {
       sceneId: world.open.sceneId,
       bringFromOtherScene: (playerId, sceneId, at) => bridge.sendPlayer(playerId, sceneId, null, at),
-      placeInScene: (positions) => useMapStore.getState().setTokenPositions(positions),
+      placeInScene: (positions) => {
+        useMapStore.getState().setTokenPositions(positions)
+        avisarCorpoNaParede(world.open.sceneId, positions.map((p) => p.id))
+      },
     })
     if (plan.leftOut.length > 0) useToastStore.getState().push('error', `Sem casa livre perto do pino para: ${plan.leftOut.join(', ')}. As fichas ficaram onde estavam.`)
     if (failed.length > 0) useToastStore.getState().push('error', `Não deu para trazer: ${failed.join(', ')}. A cena ou a ficha mudou; tente de novo.`)
