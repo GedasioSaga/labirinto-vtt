@@ -44,6 +44,15 @@ export function aindaEncostadas(vistas: ReadonlySet<string>, encostadas: readonl
   return restam.length === vistas.size ? vistas : new Set(restam)
 }
 
+/**
+ * A porta `wallId` já se ofereceu a quem tem todas as `encostadas` na mesma tela (a ficha dela e o ajudante): vale para todas, senão
+ * fechar o convite de uma chamava o da outra, igual. Nada mudou: a mesma lista.
+ */
+export function comAPortaVista(vistas: ReadonlySet<string>, encostadas: readonly PortaEncostada[], wallId: string): ReadonlySet<string> {
+  const novas = encostadas.filter((porta) => porta.wallId === wallId).map(chaveDaEncostada).filter((chave) => !vistas.has(chave))
+  return novas.length === 0 ? vistas : new Set([...vistas, ...novas])
+}
+
 /** A porta que se oferece agora: a mais perto que chama ao encostar e ainda não foi vista nesta encostada. */
 export function conviteDeAgora(encostadas: readonly PortaEncostada[], vistas: ReadonlySet<string>, pode: boolean): PortaEncostada | null {
   if (!pode) return null

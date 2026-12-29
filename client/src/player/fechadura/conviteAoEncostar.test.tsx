@@ -4,7 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Fechadura } from '../../lib/fechaduras/tipos'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { doorForPlayer, withoutLock } from '../../lib/nevoa/pecasParaJogador'
-import type { CarriedItem, MapData } from '../../types/map'
+import { novoPersonagem, paraOFio, type Personagem } from '../../lib/personagem'
+import { SISTEMA_ONE_PIECE } from '../../lib/sistemaOnePiece'
+import type { CarriedItem, MapData, Token } from '../../types/map'
 import { FechaduraDoJogador } from './FechaduraDoJogador'
 
 /**
@@ -12,6 +14,8 @@ import { FechaduraDoJogador } from './FechaduraDoJogador'
  * vez por encostada. A porta passa pelo recorte de verdade: o convite só sabe o que ela pode saber.
  */
 const LOCK_PICK: CarriedItem = { id: 'v1', nome: 'Lock pick' }
+/** A ficha com o Lock pick, como a LAN a entrega à jogadora: sem a mochila. */
+const FICHA_PELA_LAN = paraOFio({ ...novoPersonagem(SISTEMA_ONE_PIECE, 'jogador', 'Ana'), mochila: [LOCK_PICK] })
 const NA_PORTA = 340
 const NA_PORTA_UM_PASSO = 350
 const LONGE = 200
@@ -36,12 +40,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function mapa(x: number, fechadura: Fechadura, mochila: CarriedItem[]): MapData {
+function mapa(x: number, fechadura: Fechadura, mochila: CarriedItem[], comAjudante: boolean): MapData {
   const door = doorForPlayer(withoutLock({ open: false, locked: true, kind: 'normal', fechadura }))
+  const ana: Token = { id: 'tok-ana', characterId: null, name: 'Ana', x, y: 225, size: 1, image: null, mochila }
   return {
     ...createEmptyMap('m', 'Sala', 16, 10, 50),
     walls: [{ id: 'w-porta', x1: 400, y1: 200, x2: 400, y2: 250, blocksLight: true, blocksMove: true, door }],
-    tokens: [{ id: 'tok-ana', characterId: null, name: 'Ana', x, y: 225, size: 1, image: null, mochila }],
+    tokens: comAjudante ? [ana, { ...ana, id: 'tok-ajudante', name: 'Ajudante', y: 235 }] : [ana],
   }
 }
 
@@ -49,19 +54,22 @@ interface Cena {
   fechadura?: Fechadura
   mochila?: CarriedItem[]
   podeChamar?: boolean
+  /** Uma segunda ficha dela (o ajudante contratado) encosta na mesma porta. */
+  comAjudante?: boolean
+  fichaDeAna?: Personagem | null
 }
 
 /** A ficha para em `x` e o tempo da encostada passa. */
-function parar(x: number, { fechadura = { tipo: 'lockpick', dificuldade: 'facil', chamaAoEncostar: true }, mochila = [LOCK_PICK], podeChamar = true }: Cena = {}) {
+function parar(x: number, { fechadura = { tipo: 'lockpick', dificuldade: 'facil', chamaAoEncostar: true }, mochila = [LOCK_PICK], podeChamar = true, comAjudante = false, fichaDeAna = null }: Cena = {}) {
   act(() =>
     raiz.render(
       <FechaduraDoJogador
-        map={mapa(x, fechadura, mochila)}
-        ownTokens={['tok-ana']}
+        map={mapa(x, fechadura, mochila, comAjudante)}
+        ownTokens={['tok-ana', 'tok-ajudante']}
         resposta={undefined}
         onJogar={onJogar}
         onSair={() => {}}
-        fichaDoToken={() => null}
+        fichaDoToken={(tokenId) => (tokenId === 'tok-ana' ? fichaDeAna : null)}
         atributosDoSistema={[]}
         podeChamar={podeChamar}
       />,
@@ -108,6 +116,23 @@ it('encostar na porta trancada chama o minigame uma vez por encostada, diz o ite
   parar(NA_PORTA, { mochila: [] })
   expect(convite()?.textContent).toContain('Falta um Lock pick na mochila.')
   expect(botoes()).toEqual(['Fechar aviso'])
+
+  // Com ficha ligada e nada no boneco, a tela dela não sabe da mochila da ficha: diz o que falta, mas quem confere é o mestre.
+  parar(LONGE)
+  parar(NA_PORTA, { mochila: [], fichaDeAna: FICHA_PELA_LAN })
+  expect(convite()?.textContent).toContain('Falta um Lock pick na mochila.')
+  expect(botoes()).toEqual(['Tentar abrir', 'Fechar aviso'])
+
+  // Duas fichas dela na mesma porta: o x (e desistir do minigame) vale para as duas, sem um segundo convite igual.
+  for (const saida of ['Fechar aviso', 'Tentar abrir']) {
+    parar(LONGE)
+    parar(NA_PORTA, { comAjudante: true })
+    expect(convite()).not.toBeNull()
+    tocar(saida)
+    if (saida === 'Tentar abrir') tocar('Desistir')
+    parar(NA_PORTA, { comAjudante: true })
+    expect(convite()).toBeNull()
+  }
 
   parar(LONGE)
   parar(NA_PORTA, { fechadura: { tipo: 'senha', dificuldade: 'facil', senha: 'CORVO', travaApos: 3, erros: 2, chamaAoEncostar: true } })

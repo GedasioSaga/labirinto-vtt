@@ -7,7 +7,7 @@ import type { AtributoDoSistema } from '../../lib/sistemaDeRpg'
 import { MolduraDaFechadura } from '../../fechaduras/MolduraDaFechadura'
 import type { AvisoNaTela, EstadoDaMoldura, FimDaTela } from '../../fechaduras/tipos'
 import { mochilaQueConta } from '../../net/puzzleNoHost'
-import { aindaEncostadas, chaveDaEncostada, conviteDeAgora, oQueFalta, portasEncostadas, type PortaEncostada } from '../../regras/conviteDaFechadura'
+import { aindaEncostadas, chaveDaEncostada, comAPortaVista, conviteDeAgora, oQueFalta, portasEncostadas, type OQueFalta, type PortaEncostada } from '../../regras/conviteDaFechadura'
 import type { CarriedItem, MapData, Token } from '../../types/map'
 import { ConviteDaFechadura } from './ConviteDaFechadura'
 import { usePedidoDeFechadura } from './pedidoDeFechadura'
@@ -76,6 +76,17 @@ function mochilaDeQuemTenta(token: Pick<Token, 'mochila'> | undefined, ficha: Pi
   return token === undefined && daFicha === null ? null : mochilaQueConta(token ?? {}, daFicha)
 }
 
+/**
+ * O que o convite diz que falta a quem tenta. Ficha que chegou sem a mochila e boneco de mãos vazias não provam que ela não tem o
+ * item (campanha em que o boneco ainda não espelha a ficha): o convite diz o que falta e deixa tentar, porque o mestre confere.
+ */
+function oQueFaltaA(token: Pick<Token, 'mochila'> | undefined, ficha: Pick<Personagem, 'mochila'> | null, fechadura: Fechadura): OQueFalta | null {
+  const mochila = mochilaDeQuemTenta(token, ficha)
+  const falta = oQueFalta(fechadura, mochila)
+  const naoSeSabe = ficha !== null && ficha.mochila === undefined && mochila?.length === 0
+  return falta !== null && naoSeSabe ? { ...falta, impede: false } : falta
+}
+
 /** O que a ficha que tenta traz à tela: o valor do atributo que ajuda e se tem a peça do Mecanismo. */
 export function fichaNaFechadura(
   fechadura: Fechadura,
@@ -102,13 +113,13 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, 
 
   /** As portas que já se ofereceram nesta encostada: afastou, saem daqui e chamam de novo na próxima. */
   const [vistas, setVistas] = useState(NENHUMA_VISTA)
-  const jaVista = (porta: PortaEncostada) => setVistas((antes) => new Set(antes).add(chaveDaEncostada(porta)))
-  const continuam = aindaEncostadas(vistas, encostadas)
-  if (continuam !== vistas) setVistas(continuam)
+  const jaVista = ({ wallId }: PortaEncostada) => setVistas((antes) => comAPortaVista(antes, encostadas, wallId))
   const doAviso = encostadas.find(({ wallId }) => wallId === portaDoAviso)
-  if (doAviso !== undefined && !continuam.has(chaveDaEncostada(doAviso))) jaVista(doAviso)
+  const continuam = aindaEncostadas(vistas, encostadas)
+  const vistasAgora = doAviso === undefined ? continuam : comAPortaVista(continuam, encostadas, doAviso.wallId)
+  if (vistasAgora !== vistas) setVistas(vistasAgora)
 
-  const convite = conviteDeAgora(encostadas, continuam, podeChamar && tentativa === null && doAviso === undefined)
+  const convite = conviteDeAgora(encostadas, vistasAgora, podeChamar && tentativa === null && doAviso === undefined)
   const chaveDoConvite = convite === null ? null : chaveDaEncostada(convite)
   const [prontoPara, setProntoPara] = useState<string | null>(null)
   useEffect(() => {
@@ -191,7 +202,7 @@ export function FechaduraDoJogador({ map, ownTokens, resposta, onJogar, onSair, 
         <ConviteDaFechadura
           key={chaveDoConvite}
           fechadura={convite.fechadura}
-          falta={oQueFalta(convite.fechadura, mochilaDeQuemTenta(map.tokens.find((t) => t.id === convite.tokenId), fichaDoToken(convite.tokenId)))}
+          falta={oQueFaltaA(map.tokens.find((t) => t.id === convite.tokenId), fichaDoToken(convite.tokenId), convite.fechadura)}
           onTentar={() => abrir(convite)}
           onFechar={() => jaVista(convite)}
         />
