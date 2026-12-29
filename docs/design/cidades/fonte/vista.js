@@ -89,6 +89,11 @@ function olhar(estado, ficha, alcance) {
 /** Memória vazia: tudo por conhecer. */
 export const semMemoria = () => ({ casas: new Set(), vistos: new Set(), pisado: new Set() })
 
+/** A casa é lembrada pelo lugar e pela forma: pelo número, a cidade seguinte nasceria já vista. */
+const chaveDaCasa = (casa) => {
+  const { x, y, giro, modelo } = lugarDaCasa(casa)
+  return `${x}|${y}|${giro}|${modelo}`
+}
 const chaveDoTrecho = (t) => `${t.linha}|${t.largura}`
 const chaveDoPonto = (tipo, p) => `${tipo}|${p.x}|${p.y}`
 
@@ -99,8 +104,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   const chao = chaoDoEstado(estado)
   const { vista, casas, ve } = olhar(estado, ficha, alcance)
   const lembra = { casas: new Set(memoria.casas), vistos: new Set(memoria.vistos), pisado: new Set(memoria.pisado) }
-  // O número da casa só serve de lembrança aqui dentro.
-  for (const i of casas) lembra.casas.add(lugarDaCasa(estado.casas[i]).n)
+  for (const i of casas) lembra.casas.add(chaveDaCasa(estado.casas[i]))
   for (let y = Math.floor(ficha.y - alcance); y <= ficha.y + alcance; y += 1) for (let x = Math.floor(ficha.x - alcance); x <= ficha.x + alcance; x += 1) if (ve(x + 0.5, y + 0.5, 0)) lembra.pisado.add(y * estado.largura + x)
 
   const conhecidos = (lista, chave, visivel) => lista.filter((v) => {
@@ -131,7 +135,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
     pracas: conhecidos(estado.pracas, (p) => `praca|${p.p}`, ({ p }) => p.filter(([x, y]) => ve(x, y, 0.5)).length > p.length / 2).map((p) => p.p).sort((a, b) => antes(a[0], b[0])),
     ruas: conhecidos(chao.ruas, chaveDoTrecho, doMeio(0.4)).sort((a, b) => antes(a.linha[0], b.linha[0]) || antes(a.linha[1], b.linha[1]) || a.largura - b.largura),
     muralhas,
-    telhados: estado.casas.filter((c) => lembra.casas.has(lugarDaCasa(c).n)).map((c) => telhadoDaCasa(estado, c)).sort((a, b) => antes(a.cantos[0], b.cantos[0])),
+    telhados: estado.casas.filter((c) => lembra.casas.has(chaveDaCasa(c))).map((c) => telhadoDaCasa(estado, c)).sort((a, b) => antes(a.cantos[0], b.cantos[0])),
     enfeites: conhecidos(enfeites, (e) => chaveDoPonto(e.tipo, e), (e) => ve(e.x, e.y, 0.3)).sort((a, b) => a.x - b.x || a.y - b.y || (a.tipo < b.tipo ? -1 : 1)),
   }
   return { pacote, memoria: lembra }
