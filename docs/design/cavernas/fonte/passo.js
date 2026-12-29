@@ -19,27 +19,26 @@ const AVISOS = {
 
 // -------------------------------------------------------------- por células, para a caverna inteira
 
-/** As células firmes: a volta inteira no mesmo andar, sem lava, e na água só o raso. A ficha cabe em qualquer uma. */
-export function pisaveis({ largura, altura, nivel, liquido }) {
-  const L = largura * CELULAS
-  const A = altura * CELULAS
-  const o = new Uint8Array(L * A)
-  for (let j = 1; j < A - 1; j += 1) {
-    for (let i = 1; i < L - 1; i += 1) {
-      const q = j * L + i
-      const n = nivel[q]
-      if (n < FUNDO || n > MAIS_ALTO) continue
-      if (nivel[q - 1] !== n || nivel[q + 1] !== n || nivel[q - L] !== n || nivel[q + L] !== n || nivel[q - L - 1] !== n || nivel[q - L + 1] !== n || nivel[q + L - 1] !== n || nivel[q + L + 1] !== n) continue
-      let seca = false
-      let lava = false
-      for (let v = -1; v <= 1; v += 1) for (let u = -1; u <= 1; u += 1) {
-        const l = liquido[q + v * L + u]
-        if (l === LAVA) lava = true
-        if (l !== AGUA) seca = true
-      }
-      if (!lava && seca) o[q] = 1
-    }
+/** A célula é firme? A volta inteira no mesmo andar, sem lava, e na água só o raso. É onde a ficha cabe de pé. */
+export function firmeNaCelula({ nivel, liquido }, L, q) {
+  const n = nivel[q]
+  if (n < FUNDO || n > MAIS_ALTO) return false
+  if (nivel[q - 1] !== n || nivel[q + 1] !== n || nivel[q - L] !== n || nivel[q + L] !== n || nivel[q - L - 1] !== n || nivel[q - L + 1] !== n || nivel[q + L - 1] !== n || nivel[q + L + 1] !== n) return false
+  let seca = false
+  for (let v = -L; v <= L; v += L) for (let u = -1; u <= 1; u += 1) {
+    const l = liquido[q + v + u]
+    if (l === LAVA) return false
+    if (l !== AGUA) seca = true
   }
+  return seca
+}
+
+/** Todas as células firmes da caverna. A beira do mapa nunca é. */
+export function pisaveis(estado) {
+  const L = estado.largura * CELULAS
+  const A = estado.altura * CELULAS
+  const o = new Uint8Array(L * A)
+  for (let j = 1; j < A - 1; j += 1) for (let i = 1, q = j * L + 1; i < L - 1; i += 1, q += 1) if (firmeNaCelula(estado, L, q)) o[q] = 1
   return o
 }
 
@@ -115,9 +114,10 @@ function andarNaLigacao(mundo, ficha, dx, dy) {
   }
   const novo = t + Math.sign(rumo) * passo
   if (novo > 0 && novo < total) return naLinha(l, novo, ficha.nivel)
-  // Sai na ponta exata, que é sempre chão firme, e dali segue pisando.
+  // Sai na ponta exata e dali segue pisando. Quem mexe na caverna tira a ligação de ponta sem chão (`gestos.js`).
   const [ponta, nivel] = novo <= 0 ? [l.a, l.na] : [l.b, l.nb]
-  return { ficha: { x: ponta[0], y: ponta[1], nivel, sobre: null } }
+  const chao = pisar(mundo, ...ponta)
+  return chao.motivo ? chao : { ficha: { x: ponta[0], y: ponta[1], nivel, sobre: null } }
 }
 
 /** O chão firme mais perto de um ponto, na maior parte da caverna: é onde a ficha começa. */

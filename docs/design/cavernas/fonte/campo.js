@@ -25,17 +25,28 @@ export const QUENTE = 7
 export const FRIA = 8
 /** Distância até a boca do abismo: negativa lá dentro. */
 export const BOCA = 9
-export const CANAIS = 10
+/** A quina de cima de um degrau de chão ou de um patamar: é onde a pedra gasta pega o fio de luz. */
+export const QUINA = 10
+export const CANAIS = 11
 
-/** A distância até a beira é exata e cortada em 3 quadrados. */
-const CORTE = 3.75 * AMOSTRAS
+/** A distância até a beira é exata e cortada em 4,5 quadrados: é onde a última queda do abismo acaba. */
+const CORTE = 4.5 * AMOSTRAS
 /** Folga das contas: a distância cortada mais o borrão, e depois a sombra que vem de longe. */
 const FOLGA_DA_BEIRA = CORTE + 4
 const FOLGA_DA_SOMBRA = 12
 export const ALCANCE = (FOLGA_DA_BEIRA + FOLGA_DA_SOMBRA) / AMOSTRAS
 
-/** Onde cada patamar do abismo começa (quadrados para dentro da boca) e quanto desce. Depois do último, o preto. */
-const PATAMARES = [[0, 0.85], [-1.1, 0.75], [-2.25, 0.7], [-3.35, 1.1]]
+/** Quanto cada queda do abismo desce: a da boca, a do primeiro patamar e a do segundo, que vai até o preto. */
+const QUEDAS = [0.6, 0.7, 1.7]
+/** Quantos quadrados cada queda ocupa: a última é um paredão que se perde no escuro. */
+const PAREDAO = [0.36, 0.5, 1]
+/**
+ * A largura dos dois patamares num ponto da volta, em quadrados. Ora são largos, com chão para ver; ora quase somem, e as
+ * quedas se juntam num paredão só.
+ */
+const larguraDosPatamares = (x, y) => [0.45 + 1.7 * suave(-0.2, 0.2, ruido(x * 0.15 + 23, y * 0.15 + 61)), 0.4 + 1 * suave(-0.22, 0.2, ruido(x * 0.19 + 71, y * 0.19 + 11))]
+/** Buraco estreito não tem lugar para os patamares: no meio dele o fundo fica isto mais perto, e o preto aparece. */
+const FUNDO_DA_RACHA = 2.8
 /** Quanto a face de um degrau de chão ocupa, antes e depois da beira. */
 const FACE = [-0.3, 0.75]
 /** Rumo de onde a luz vem, o da sombra do programa (`lib/sombra`), e quanto a sombra se deita. */
@@ -62,6 +73,18 @@ function assentar(s, crua, n) {
 function subida(d, costa) {
   const t = entre((d + 0.06) / costa, 0, 1)
   return 1 - (1 - t) ** 1.9
+}
+
+/** O meio de um buraco, de 0 a 1: onde as duas beiras empatam, e a distância até elas para de crescer. */
+function acharRachas(s, racha, wa, ha) {
+  racha.fill(0, 0, wa * ha)
+  for (let j = 2; j < ha - 2; j += 1) {
+    for (let q = j * wa + 2, fim = (j + 1) * wa - 2; q < fim; q += 1) {
+      if (s[q] > -0.35) continue
+      const [gx, gy] = [s[q + 2] - s[q - 2], s[q + wa * 2] - s[q - wa * 2]]
+      racha[q] = suave(0.62, 0.2, Math.sqrt(gx * gx + gy * gy)) * suave(-0.35, -0.9, s[q])
+    }
+  }
 }
 
 export function criarCampo() {
@@ -209,7 +232,8 @@ export function criarCampo() {
 
     const temAbismo = tem[ABISMO] > 0
     const rampas = estado.ligacoes.filter((l) => l.tipo === 'rampa' && tocam(caixaDaLigacao(l, 0.6), [a0 / AMOSTRAS, b0 / AMOSTRAS, (a0 + wa) / AMOSTRAS, (b0 + ha) / AMOSTRAS]))
-    const { alt, degrau } = r
+    const { alt, degrau, racha } = r
+    if (temAbismo) acharRachas(r.s[1], racha, wa, ha)
     for (let j = 0, q = 0; j < ha; j += 1) {
       const y = (j + b0 + 0.5) / AMOSTRAS
       for (let i = 0; i < wa; i += 1, q += 1) {
@@ -219,6 +243,7 @@ export function criarCampo() {
         let alto = 0
         let face = 0
         let nivel = 0
+        const bocaCrua = r.s[1][q]
         for (let k = 1; k <= 5; k += 1) {
           const s = (r.s[k][q] = assentar(r.s[k][q], r.crua[k][q], n))
           if (s > 0) nivel = k
@@ -240,17 +265,23 @@ export function criarCampo() {
         }
         if (d > -0.06) alto += (ALTURA[5] - ALTURA[4]) * subida(d, costa)
         if (temAbismo) {
-          const s = r.s[1][q]
-          const longe = 1 - suave(3, 3.7, -s)
-          PATAMARES.forEach(([onde, desce], p) => {
-            const t = s + (p ? ruido(x * 0.6 + p * 23, y * 0.6) * 1.1 + ruido(x * 1.9 + p * 11, y * 1.9) * 0.4 : 0) * longe - onde
-            const v = 1 - suave(-0.38, 0.06, t)
-            alto -= desce * v
+          const [um, dois] = larguraDosPatamares(x, y)
+          let t = r.s[1][q] - racha[q] * FUNDO_DA_RACHA
+          for (let p = 0; p < 3; p += 1) {
+            // A quina de cada patamar tem o próprio serrilhado: iguais, pareceriam curvas de nível.
+            const quina = p ? ruido(x * 0.7 + p * 23, y * 0.7) * 0.5 + ruido(x * 2 + p * 11, y * 2) * 0.3 : 0
+            const v = 1 - suave(-PAREDAO[p], 0.06, t + quina)
+            alto -= QUEDAS[p] * v
             face = Math.max(face, 4 * v * (1 - v))
-          })
+            t += p ? dois : um
+          }
         }
-        agua[q] += n * 0.8
-        lava[q] += n * 0.8
+        for (const S of [agua, lava]) {
+          // Líquido que enche o abismo até a boca treme com ela: solto, ele derramava em cima da beira.
+          const junto = temAbismo ? (1 - suave(0.2, 0.6, Math.abs(S[q] + bocaCrua))) * suave(3.4, 2.4, Math.abs(bocaCrua)) : 0
+          S[q] += n * 0.8
+          if (junto) S[q] += (-r.s[1][q] - S[q]) * junto
+        }
         alto -= 0.3 * suave(-0.15, 0.7, Math.max(agua[q], lava[q]))
         for (const l of rampas) {
           const { t, lado, total } = naLigacao(l, x, y)
@@ -286,7 +317,6 @@ export function criarCampo() {
         }
         const c = ((j + j0) * L + i + i0) * CANAIS
         const d = r.s[5][q]
-        const brilho = suave(-3, 0.3, lava[q])
         dados[c + ALT] = base
         dados[c + DENTRO] = d
         dados[c + DEGRAU] = degrau[q]
@@ -294,9 +324,10 @@ export function criarCampo() {
         dados[c + OCLUSAO] = o / 8
         dados[c + DE_AGUA] = agua[q]
         dados[c + DE_LAVA] = lava[q]
-        dados[c + QUENTE] = brilho * brilho * 0.8 * (1 - suave(0.8, 2.2, d))
+        dados[c + QUENTE] = 0
         dados[c + FRIA] = 0
         dados[c + BOCA] = r.s[1][q]
+        dados[c + QUINA] = entre((base * 4 - alt[q - 1] - alt[q + 1] - alt[q - wa] - alt[q + wa]) * 1.6 - 0.1, 0, 1) * (1 - suave(-0.1, 0.12, d))
         piso[(j + j0) * L + i + i0] = r.piso[q]
       }
     }
@@ -323,7 +354,7 @@ function rascunho() {
     if (n <= cabe) return
     cabe = n
     for (const nome of ['nivel', 'liquido', 'piso']) r[nome] = new Uint8Array(n)
-    for (const nome of ['alt', 'degrau']) r[nome] = new Float32Array(n)
+    for (const nome of ['alt', 'degrau', 'racha']) r[nome] = new Float32Array(n)
     // De 1 a 5 os níveis; 6 a água, 7 a lava.
     r.s = Array.from({ length: 8 }, () => new Float32Array(n))
     r.crua = Array.from({ length: 6 }, () => new Float32Array(n))

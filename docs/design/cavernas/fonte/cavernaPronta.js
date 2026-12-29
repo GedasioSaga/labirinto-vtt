@@ -7,7 +7,7 @@
  */
 import { ABISMO, AGUA, ALTO, CELULAS, CHAO, FUNDO, LAVA, MAIS_ALTO, ROCHA, SECO, criarEstado, manchas, naLigacao, nivelEm } from './caverna.js'
 import { comprimento, curva, entre, mistura, sorte } from './contas.js'
-import { mudarAparencia, porAbismo, porLigacao, porLiquido, porLuz, porNivel, porSalao, porTunel, preverLigacao } from './gestos.js'
+import { mudarAparencia, porAbismo, porLigacao, porLiquido, porLuz, porNivel, porSalao, porTunel, preverLigacao, tirarOQueFicouSemLugar } from './gestos.js'
 import { andares } from './passo.js'
 
 const [LARGURA, ALTURA] = [160, 120]
@@ -183,14 +183,7 @@ function* darAcesso(obra) {
   const { dado } = obra
   const tentou = new Map()
   for (let volta = 0; volta < 60; volta += 1) {
-    let m = andares(obra.estado)
-    // Um túnel ou um conserto pode ter mexido no chão de uma ponta: a ligação sai, e a mancha volta para a fila.
-    const { nivel, ligacoes } = obra.estado
-    const boas = ligacoes.filter((l) => [[l.a, l.na], [l.b, l.nb]].every(([p, n]) => m.donoEm(p) && nivel[Math.floor(p[1] * CELULAS) * m.L + Math.floor(p[0] * CELULAS)] === n))
-    if (boas.length < ligacoes.length) {
-      obra.estado = { ...obra.estado, ligacoes: boas }
-      m = andares(obra.estado)
-    }
+    const m = andares(obra.estado)
     const soltas = m.lista.filter((c) => m.grupo(c.n) !== m.principal)
     if (!soltas.length) {
       obra.estado = semCrateras(obra.estado, m)
@@ -287,8 +280,7 @@ function tapar(estado, m, quais) {
       liquido[v] = SECO
     }
   }
-  const temChao = (l) => [l.a, l.b].every(([x, y]) => nivel[Math.floor(y * CELULAS) * m.L + Math.floor(x * CELULAS)] !== ROCHA)
-  return { ...estado, nivel, liquido, ligacoes: estado.ligacoes.filter(temChao) }
+  return tirarOQueFicouSemLugar({ ...estado, nivel, liquido })
 }
 
 /** Um lugar firme dentro de um salão que passe em `criterio(distância até a parede)`, longe do que já foi posto. */
@@ -464,7 +456,7 @@ function* abismo(obra) {
     const [x, y] = meio(t)
     faz(porNivel(obra.estado, [[x, y - sul * (largo / 2 + 2.5)], [x + dado(-2, 2), y - sul * dado(0.5, 2)]], dado(2.6, 3.8), CHAO, false))
   }
-  if (comLava) faz(porLiquido(obra.estado, trecho(0.05, 0.95), largo, LAVA, false))
+  if (comLava) faz(porLiquido(obra.estado, trecho(0.05, 0.95), largo + 3, LAVA, false, true))
   yield
   patamar(obra, grande, ALTO, 9, sul > 0 ? -2.4 : 0.9, 1.3)
   patamar(obra, cantos[0], ALTO, 7)

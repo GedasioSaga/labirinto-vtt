@@ -7,7 +7,7 @@ import { AGUA, ALTO, CHAO, FUNDO, LAVA, MAIS_ALTO, NOME_DO_NIVEL } from './caver
 import { CAVERNAS } from './cavernaPronta.js'
 import { comprimento } from './contas.js'
 import { ROCHAS } from './cores.js'
-import { LARGURAS_DO_TUNEL, LIGACOES, LUZES } from './gestos.js'
+import { LARGURAS_DO_TUNEL, LARGURA_DA_FICHA, LIGACOES, LUZES } from './gestos.js'
 
 /** [id, nome, tecla, desenho] */
 const FERRAMENTAS = [
@@ -171,9 +171,17 @@ export function criarPainel({ mesa, verComo, amostras }) {
       corpo(
         escolha ? escolha() : null,
         medida('Pincel', 1, 8, 0.5, quadrados, () => mesa.novo.pincel, (pincel) => ({ pincel }), muda, muda),
+        ferramenta === 'cavar' ? daFresta() : null,
         nota(['encher', 'cavar'].includes(ferramenta) ? 'Ctrl+Z desfaz a pincelada inteira de uma vez.' : 'Começando na rocha, ele também cava. Começando no chão, fica só no que já está aberto.'),
       ),
     ]
+  }
+
+  /** Só aparece com o pincel mais fino que a ficha. */
+  function daFresta() {
+    const p = nota('Tão fino, sai só uma fresta: a luz passa, a ficha não.')
+    acertos.push(() => { p.hidden = mesa.novo.pincel >= LARGURA_DA_FICHA })
+    return p
   }
 
   function oSalaoNovo() {
@@ -230,7 +238,7 @@ export function criarPainel({ mesa, verComo, amostras }) {
     const emGraus = () => (Math.round((ler().giro * 180) / Math.PI / 5) * 5 + 450) % 360
     return [
       opcoes('Vem de onde', [['quente', 'Sol'], ['fria', 'Luar']], () => ler().cor, (cor) => clica({ cor })),
-      medida('Rumo', 0, 355, 5, (v) => `${v} graus`, emGraus, (v) => ({ giro: ((v - 90) * Math.PI) / 180 }), anda, para),
+      emRoda(medida('Rumo', 0, 355, 5, (v) => `${v} graus`, emGraus, (v) => ({ giro: ((v - 90) * Math.PI) / 180 }), anda, para)),
       medida('Comprimento', 4, 30, 1, quadrados, () => ler().comprimento, (v) => ({ comprimento: v }), anda, para),
       medida('Largura', 1, 6, 0.2, quadrados, () => ler().raio, (raio) => ({ raio }), anda, para),
       forca,
@@ -315,6 +323,21 @@ export function criarPainel({ mesa, verComo, amostras }) {
     const valor = el('output')
     acertos.push(() => { valor.textContent = dizer(ler()) })
     return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, rotulo, valor), deslizante(rotulo, { min: String(min), max: String(max), step: String(step) }, ler, montar, anda, para, dizer))
+  }
+
+  /** Um ângulo dá a volta: a seta do teclado passa de uma ponta da faixa para a outra. */
+  function emRoda(campo) {
+    const faixa = campo.querySelector('input')
+    faixa.addEventListener('keydown', (e) => {
+      const mais = e.key === 'ArrowRight' || e.key === 'ArrowUp'
+      if (!mais && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown') return
+      const [fim, volta] = mais ? [faixa.max, faixa.min] : [faixa.min, faixa.max]
+      if (faixa.value !== fim) return
+      e.preventDefault()
+      faixa.value = volta
+      for (const nome of ['input', 'change']) faixa.dispatchEvent(new Event(nome))
+    })
+    return campo
   }
 
   function liga(rotulo, ajuda, ler, muda) {

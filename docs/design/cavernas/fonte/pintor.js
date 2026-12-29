@@ -5,7 +5,7 @@
  * Ordem: relevo e dobras, pedras soltas, a luz de tudo isso numa conta só, água e lava, peças e plantas, ligações,
  * facho. O campo se refaz sozinho no pedaço que o azulejo pede.
  */
-import { ALT, CANAIS, DENTRO, DE_AGUA, DE_LAVA, FRIA, OCLUSAO, QUENTE, SOMBRA, criarCampo } from './campo.js'
+import { ALT, BOCA, CANAIS, DENTRO, DE_AGUA, DE_LAVA, FRIA, OCLUSAO, QUENTE, QUINA, SOMBRA, criarCampo } from './campo.js'
 import { caixaDaLigacao, caixaDaLuz } from './caverna.js'
 import { LADO_DO_AZULEJO as S, NIVEIS, ladoEmQuadrados } from './cena.js'
 import { Blocos, alargar, entre, mistura, ruido, suave, tocam } from './contas.js'
@@ -119,6 +119,7 @@ export function criarPintor({ objetos, ladrilhos }) {
     const quente = canais[QUENTE]
     const fria = canais[FRIA]
     const agua = canais[DE_AGUA]
+    const lava = canais[DE_LAVA]
     const { umidade } = cena.aparencia
     const doChao = chaos.get(tinta.ladrilho)[nivel]
     const daLaje = chaos.get(tinta.ladrilhoDaLaje)[nivel]
@@ -126,6 +127,7 @@ export function criarPintor({ objetos, ladrilhos }) {
     const perto1 = entre((px - 10) / 22, 0, 1)
     const forca = tinta.contraste
     const dentro = canais[DENTRO]
+    const quina = canais[QUINA]
     const solta3 = tinta.pedra.map((v, c) => mistura(v, tinta.chao[c], 0.34))
     for (let j = 0; j < S; j += 1) {
       const Y = tj * S + j
@@ -136,7 +138,7 @@ export function criarPintor({ objetos, ladrilhos }) {
         const X = ti * S + i
         const x = x0 + (i + 0.5) * passo
         const a = alt[q]
-        const some = suave(-2.25, -3.3, a)
+        const some = suave(-2.8, -3.9, a)
         // No fundo do abismo a borda faz sombra em tudo: sem este alívio os patamares virariam um preto só.
         const alivio = 1 - 0.6 * suave(-1.15, -1.5, a)
         const nx = (h[q] - h[q + 1]) * px
@@ -169,11 +171,13 @@ export function criarPintor({ objetos, ladrilhos }) {
         const brilho = molha * suave(0.86, 1.12, sol) * 26 * (0.4 + m)
         const f = 0.2 + 0.8 * fenda[q]
         const pedraTom = 1 + tom[q] * 0.34 + largo * 0.22 + (s ? 0.1 : 0)
-        const lq = quente[q] * (0.35 + 0.75 * sol) * 1.15
+        // A lava do poço acende os patamares de baixo para cima.
+        const deBaixo = lava[q] > 0 ? 1 + 1.5 * suave(-1.6, -2.7, a) : 1
+        const lq = quente[q] * (0.35 + 0.75 * sol) * 1.15 * deBaixo
         const lf = fria[q] * (0.35 + 0.75 * sol) * 0.95
         // Quanto mais fundo o andar, mais escuro; quanto mais dentro da rocha, mais ela se apaga: o olho fica na caverna.
-        const fundo = a < 0 ? 1 - 0.3 * suave(0, -1.1, a) - 0.22 * suave(-1.2, -2.3, a) : 1 + 0.05 * a
-        const naParede = a < 0 ? 1 - 0.3 * suave(-0.1, -1, a) - 0.34 * suave(-1.1, -2.3, a) : 1
+        const fundo = (a < 0 ? 1 - 0.3 * suave(0, -1.1, a) - 0.36 * suave(-1.2, -2.4, a) : 1 + 0.05 * a) * (1 + quina[q] * 0.6)
+        const naParede = (a < 0 ? 1 - 0.3 * suave(-0.1, -1, a) - 0.3 * suave(-1.1, -2.4, a) : 1) * (1 + quina[q] * 0.75)
         const longe = t * (1.12 - 0.5 * suave(0.6, 3, dentro[q])) + 1 - t
         for (let c = 0; c < 3; c += 1) {
           let v = mistura(mistura(tinta.chao[c], tinta.chao2[c], manchas), tinta.laje[c] * (0.94 + manchas * 0.12), alto) * veio * (1 - molha * 0.28) * fundo
@@ -197,6 +201,7 @@ export function criarPintor({ objetos, ladrilhos }) {
     const lava = canais[DE_LAVA]
     const alt = canais[ALT]
     const quente = canais[QUENTE]
+    const boca = canais[BOCA]
     const fina = entre((px - 6) / 16, 0, 1)
     for (let j = 0; j < S; j += 1) {
       const y = y0 + (j + 0.5) * passo
@@ -208,11 +213,14 @@ export function criarPintor({ objetos, ladrilhos }) {
         const x = x0 + (i + 0.5) * passo
         const o = (j * S + i) * 3
         const fundo = suave(-1.75, -3, alt[q])
+        // No abismo o líquido fica lá embaixo, depois do último patamar.
+        const noPoco = suave(0.12, -0.05, boca[q])
+        const enche = 1 - noPoco * (1 - suave(-2.75, -3.3, alt[q]))
         if (w >= -0.6) {
           const seca = R.solta[q] && w < 0.5 ? 0 : 1
           // A margem molhada escurece antes de a água começar.
           const margem = suave(-0.6, 0, w) * 0.34 * (1 - suave(0, 0.05, w))
-          const cobre = suave(-0.02, 0.05, w) * seca
+          const cobre = suave(-0.02, 0.05, w) * seca * enche
           const n = ruido(x * 1.3 + ruido(x * 0.6, y * 0.6) * 2, y * 2.1) + ruido(x * 3.7, y * 5.1) * 0.4 * fina
           const profundo = suave(0.05, 1.9, w + n * 0.25)
           const fio = suave(0.16, 0.05, Math.abs(w - 0.09)) * 0.16 + suave(0.33, 0.44, n) * 0.12 * fina
@@ -223,9 +231,9 @@ export function criarPintor({ objetos, ladrilhos }) {
           }
         }
         if (l >= -0.7) {
-          const cobre = suave(-0.03, 0.08, l) * (R.solta[q] && l < 0.6 ? 0 : 1)
+          const cobre = suave(-0.03, 0.08, l) * (R.solta[q] && l < 0.6 ? 0 : 1) * enche
           // O chão torrado em volta: escuro, com a beira em brasa.
-          const torrado = suave(-0.7, -0.05, l) * (1 - cobre)
+          const torrado = suave(-0.7, -0.05, l) * (1 - cobre) * (1 - noPoco * 0.6)
           for (let c = 0; c < 3; c += 1) cor[o + c] = cor[o + c] * (1 - torrado * 0.45) + torrado * torrado * [120, 46, 16][c] * 0.55
           if (!cobre) continue
           const [tx, ty] = [ruido(x * 0.5, y * 0.5 + 9) * 1.6, ruido(x * 0.5 + 33, y * 0.5) * 1.6]
@@ -235,7 +243,7 @@ export function criarPintor({ objetos, ladrilhos }) {
           const corre = suave(-0.22, 0.34, ruido(x * 0.17 + 5, y * 0.17 + 40) + ruido(x * 0.6, y * 0.6 + 21) * 0.25)
           const veio = (1 - suave(0.02, 0.1 + corre * 0.2 + placa * 0.05, fendaDoGomo() + ruido(x * 4, y * 4) * 0.05 * fina)) * (0.55 + corre * 0.45)
           const mexe = 0.9 + ruido(x * 1.7, y * 1.7 + 8) * 0.28
-          const quenteAqui = Math.max(veio, suave(0.5, 0.02, l) * 0.9, corre * corre * (0.55 + placa * 0.2)) * mexe
+          const quenteAqui = Math.max(veio, Math.max(suave(0.5, 0.02, l), noPoco * suave(1, 0.45, enche)) * 0.9, corre * corre * (0.55 + placa * 0.2)) * mexe
           const cascaLuz = 0.8 + placa * 0.5 + ruido(x * 5, y * 5) * 0.3 * fina
           for (let c = 0; c < 3; c += 1) {
             const casca = [66, 38, 34][c] * cascaLuz

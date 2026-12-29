@@ -3,13 +3,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { AMOSTRAS, CANAIS, DE_LAVA, criarCampo } from './fonte/campo.js'
-import { ALTO, CELULAS, CHAO, FUNDO, ROCHA, criarEstado, nivelEm } from './fonte/caverna.js'
+import { ALTO, CELULAS, CHAO, FUNDO, LAVA, ROCHA, criarEstado, nivelEm } from './fonte/caverna.js'
 import { CAVERNAS, cavernaPronta, conferir } from './fonte/cavernaPronta.js'
 import { caixaDaTroca, oQueMudou } from './fonte/cena.js'
 import { distanciaAoTrecho, sorte, tocam } from './fonte/contas.js'
 import * as gestos from './fonte/gestos.js'
+import { criarMesa } from './fonte/mesa.js'
+import montar from './fonte/montar.cjs'
 import { andar, andares, caminhoAte, comecoDaFicha } from './fonte/passo.js'
-import { BLOCO, soltosDoBloco } from './fonte/soltos.js'
+import { BLOCO, NOMES_DOS_SOLTOS, soltosDoBloco } from './fonte/soltos.js'
 import { aberturaDa, criarConhecido, criarVisao, olhar, receber } from './fonte/vista.js'
 
 const bytes = (m) => Buffer.from(m.buffer, m.byteOffset, m.byteLength)
@@ -18,6 +20,7 @@ const mesmaCaverna = (a, b) => iguais(a.nivel, b.nivel) && iguais(a.liquido, b.l
 
 test('a caverna pronta: 200 sementes sem pedaço solto, com salões, duas alturas e caminho para tudo', () => {
   const lentas = []
+  const usadas = new Set([...Object.keys(gestos.LUZES).filter((tipo) => tipo !== 'facho'), ...NOMES_DOS_SOLTOS])
   for (const tipo of Object.keys(CAVERNAS)) {
     for (let semente = 1; semente <= 40; semente += 1) {
       const nome = `${tipo} ${semente}`
@@ -29,6 +32,7 @@ test('a caverna pronta: 200 sementes sem pedaço solto, com salões, duas altura
       if (ms > 300) lentas.push(`${nome}: ${ms.toFixed(0)} ms`)
       assert.ok(mesmaCaverna(estado, outra), `${nome}: a mesma semente deu outra caverna`)
 
+      for (const o of estado.objetos) usadas.add(o.tipo)
       const r = conferir(estado)
       assert.equal(r.soltos, 0, `${nome}: pedaço sem caminho`)
       assert.equal(r.pontesSemChao, 0, `${nome}: ligação sem chão na ponta`)
@@ -47,6 +51,8 @@ test('a caverna pronta: 200 sementes sem pedaço solto, com salões, duas altura
     }
   }
   assert.deepEqual(lentas, [], 'caverna demorando mais de 300 ms')
+  // O que se põe e o que nasce sozinho tem desenho na página: peça sem desenho some calada.
+  assert.deepEqual([...usadas].filter((nome) => !montar.NOMES.includes(nome)), [], 'peça sem desenho')
 })
 
 test('cavar muda só o lugar do gesto, a janela dá o mesmo que refazer tudo, e desfazer volta', () => {
@@ -125,6 +131,44 @@ test('cavar muda só o lugar do gesto, a janela dá o mesmo que refazer tudo, e 
   assert.equal(usados.size, 9, `gestos que valeram: ${[...usados]}`)
   assert.ok(sairam > 0, 'nenhuma ponte perdeu o chão nos 200 gestos')
 
+  // Quem liga dois lugares chega ao outro a pé: em toda largura de túnel, e com o pincel a partir de 1,5 quadrado.
+  const passagens = [...gestos.LARGURAS_DO_TUNEL.map((v) => [`túnel de ${v}`, (e, p) => gestos.porTunel(e, p, v)]), ...[1.5, 2, 2.5, 3].map((v) => [`pincel de ${v}`, (e, p) => gestos.cavar(e, p, v)])]
+  for (const [nome, abrir] of passagens) {
+    let chegou = 0
+    for (let n = 0; n < 40; n += 1) {
+      const [a, b] = [[8 + s(n, 11) * 6, 10 + s(n, 12) * 28], [50 + s(n, 13) * 6, 10 + s(n, 14) * 28]]
+      let e = gestos.cavar(gestos.cavar(criarEstado(L, A, 9), [a], 8).estado, [b], 8).estado
+      e = abrir(e, [a, [26 + s(n, 15) * 12, 8 + s(n, 16) * 32], b]).estado
+      const m = andares(e)
+      if (m.donoEm(a) && m.donoEm(b) && m.grupo(m.donoEm(a)) === m.grupo(m.donoEm(b))) chegou += 1
+    }
+    assert.equal(chegou, 40, `${nome}: a ficha não passa`)
+  }
+  assert.ok(gestos.soFresta(criarEstado(L, A, 9), gestos.cavar(criarEstado(L, A, 9), [[10, 24], [54, 24]], 1).estado), 'o pincel de 1 abriu uma fresta e não avisou')
+
+  // O que muda no meio ou na ponta de uma ligação a tira, com aviso; água no fundo do vão, não.
+  const comPonte = gestos.porLuz(gestos.porLigacao(gestos.porAbismo(gestos.cavar(criarEstado(L, A, 9), [[10, 24], [54, 24]], 16).estado, [[32, 14], [32, 34]], 9).estado, 'madeira', [25, 24], [39, 24]).estado, 'tocha', 24, 28).estado
+  assert.equal(comPonte.ligacoes.length, 1, 'a ponte do teste não nasceu')
+  for (const [nome, faz, ficam] of [
+    ['rocha no meio', (e) => gestos.encher(e, [[32, 20], [32, 28]], 3), [0, 1]], ['andar mais alto no meio', (e) => gestos.porNivel(e, [[32, 20], [32, 28]], 3, 4), [0, 1]],
+    ['lava na ponta', (e) => gestos.porLiquido(e, [comPonte.ligacoes[0].a], 3, LAVA), [0, 1]], ['lava debaixo da tocha', (e) => gestos.porLiquido(e, [[24, 28]], 2, LAVA), [1, 0]],
+    ['água no fundo', (e) => gestos.porLiquido(e, [[32, 20], [32, 28]], 4), [1, 1]],
+  ]) {
+    const r = faz(comPonte)
+    assert.deepEqual([r.estado.ligacoes.length, r.estado.luzes.length], ficam, nome)
+    assert.equal(r.avisos.length, ficam.includes(0) ? 1 : 0, `${nome}: o aviso`)
+  }
+
+  // Na mesa: soltar a alça manda `pointerup` e depois `change`, e o arrasto inteiro é um passo só do desfazer.
+  const mesa = criarMesa(criarEstado(L, A, 9))
+  for (const enrugada of [0.7, 0.8, 0.9]) mesa.experimentar('aparencia', 0, { enrugada })
+  mesa.fecharEnsaio()
+  mesa.firmar('aparencia', 0, { enrugada: 0.9 })
+  assert.equal(mesa.estado.aparencia.enrugada, 0.9)
+  mesa.desfazer()
+  assert.equal(mesa.estado.aparencia.enrugada, 0.65, 'um arrasto da alça virou mais de um passo do desfazer')
+  assert.ok(!mesa.podeDesfazer(), 'sobrou um passo que não muda nada')
+
   // Uma pincelada reta só: a distância da beira ao traço varia pelo menos meio quadrado, ou a borda pareceria de régua.
   const reta = gestos.cavar(criarEstado(L, A, 9), [[10, 24], [54, 24]], 4).estado
   const raios = []
@@ -142,7 +186,8 @@ test('a jogadora só recebe o que viu, e a ficha nunca entra na rocha nem muda d
     e = gestos.porSalao(e, [[6, 6], [30, 5], [34, 24], [20, 30], [5, 24]], { colunas: 'nenhuma' }).estado
     e = gestos.porNivel(e, [[12, 12], [16, 12]], 7, ALTO).estado
     e = gestos.porTunel(e, [[30, 18], [46, 20]], 3).estado
-    return gestos.porSalao(e, [[44, 8], [66, 8], [68, 34], [46, 34]], { colunas: 'nenhuma' }).estado
+    e = gestos.porSalao(e, [[44, 8], [66, 8], [68, 34], [46, 34]], { colunas: 'nenhuma' }).estado
+    return gestos.porLiquido(e, [[63, 11], [65, 12]], 3, LAVA, false).estado
   }
   const doMeio = (e) => {
     e = gestos.porAbismo(e, [[56, 6], [56, 36]], 5, false).estado
@@ -163,6 +208,7 @@ test('a jogadora só recebe o que viu, e a ficha nunca entra na rocha nem muda d
   secreta = { ...secreta, nivel }
   for (const x of [48, 53, 58, 63]) secreta = gestos.porLuz(secreta, x % 2 ? 'tocha' : 'cristal', x, teto + 0.75, { raio: 9, forca: 1 }).estado
   secreta = gestos.porLuz(secreta, 'lampiao', 55, teto + 4).estado
+  secreta = gestos.porLiquido(secreta, [[50, teto + 1], [62, teto + 1]], 1.5, LAVA, false).estado
   secreta = doMeio(secreta)
   secreta = { ...secreta, luzes: secreta.luzes.slice().reverse(), ligacoes: secreta.ligacoes.slice().reverse() }
   assert.ok(m0.principal && secreta.luzes.length > simples.luzes.length, 'o salão secreto não foi montado')
@@ -204,6 +250,13 @@ test('a jogadora só recebe o que viu, e a ficha nunca entra na rocha nem muda d
   assert.ok(iguais(a.dela.cena.nivel, b.dela.cena.nivel) && iguais(a.dela.cena.lume.quente, b.dela.cena.lume.quente), 'o salão secreto mudou o desenho dela')
   assert.ok(!/"(id|proximo|semente|grao|luzes)"/.test(a.pacotes.join()), 'o pacote leva número de peça, semente ou lista de luzes')
   assert.ok(a.dela.vistas.every((v, q) => v === 255 || v === simples.nivel[q]), 'ela conhece uma célula errada')
+
+  // A lava é luz: longe da tocha dela, em linha reta livre, aparece; e o clarão dela chega ao desenho.
+  const galeria = gestos.porLiquido(gestos.cavar(criarEstado(L, A, 5), [[6, 30], [70, 30]], 8).estado, [[46, 30]], 4, LAVA).estado
+  const deLonge = olhar(criarVisao(galeria), { x: 8.25, y: 30.25, nivel: CHAO, sobre: null })
+  assert.ok(deLonge.celulas.some(([, , liquido, quente]) => liquido === LAVA && quente > 40), 'a lava longe ficou no escuro')
+  assert.ok(deLonge.celulas.some(([q, , liquido, quente]) => liquido !== LAVA && quente > 10 && q % (L * CELULAS) > 30 * CELULAS), 'o chão ao lado da lava ficou no escuro')
+  assert.ok(!deLonge.celulas.some(([q, nivel]) => nivel === CHAO && Math.abs((q % (L * CELULAS)) / CELULAS - 30) < 3), 'o meio da galeria, sem luz nenhuma, apareceu')
 
   // O passo é por células; o desenho é pelo campo. O corpo da ficha tem de caber no desenho também.
   const campo = criarCampo()

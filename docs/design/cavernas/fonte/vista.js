@@ -8,7 +8,7 @@
 import { CELULAS, ROCHA, caixaDaLigacao, naLigacao } from './caverna.js'
 import { ALCANCE } from './campo.js'
 import { alargar, comprimento, suave } from './contas.js'
-import { luzNoPonto } from './luz.js'
+import { claraoDaLava, luzNoPonto } from './luz.js'
 
 /** Até onde a tocha dela alcança, em quadrados. */
 export const TOCHA_DELA = 9
@@ -28,7 +28,9 @@ const COMPLETA = 4 * CELULAS
 
 export function criarVisao(estado) {
   const n = estado.nivel.length
-  return { estado, vistas: new Uint8Array(n), ditas: new Set(), luz: new Float32Array(n).fill(-1), L: estado.largura * CELULAS }
+  const L = estado.largura * CELULAS
+  const clarao = claraoDaLava(estado, [0, 0, L, estado.altura * CELULAS]) || new Float32Array(n)
+  return { estado, vistas: new Uint8Array(n), ditas: new Set(), luz: new Float32Array(n).fill(-1), clarao, L }
 }
 
 /** A abertura da tela dela: o tamanho do mapa e a cara da pedra. */
@@ -59,11 +61,11 @@ function celulasDaLigacao(l) {
   return p
 }
 
-/** A luz que chega numa célula, contando o facho: é o que decide se ela se vê de longe. */
+/** A luz que chega numa célula, contando o facho e a lava: é o que decide se ela se vê de longe. */
 function luzDaCelula(visao, q) {
   if (visao.luz[q] < 0) {
     const [quente, fria] = luzNoPonto(visao.estado, ((q % visao.L) + 0.5) / CELULAS, (Math.floor(q / visao.L) + 0.5) / CELULAS)
-    visao.luz[q] = quente + fria
+    visao.luz[q] = quente + fria + visao.clarao[q]
   }
   return visao.luz[q]
 }
@@ -98,11 +100,14 @@ function celulasAVista(visao, ficha) {
 
 /**
  * Quanto a célula está acesa, sem o facho (ele vai inteiro, e o pintor o desenha). A parede fica com a luz do chão à
- * vista ao lado dela: assim a luz do outro lado de uma parede fina nunca chega aqui.
+ * vista ao lado dela: assim a luz do outro lado de uma parede fina nunca chega aqui. O clarão da lava vai junto.
  */
-function lumeDaCelula({ estado, L }, q, avista) {
+function lumeDaCelula({ estado, clarao, L }, q, avista) {
   const semFacho = { ...estado, luzes: estado.luzes.filter((l) => l.tipo !== 'facho') }
-  const em = (c) => luzNoPonto(semFacho, ((c % L) + 0.5) / CELULAS, (Math.floor(c / L) + 0.5) / CELULAS)
+  const em = (c) => {
+    const [quente, fria] = luzNoPonto(semFacho, ((c % L) + 0.5) / CELULAS, (Math.floor(c / L) + 0.5) / CELULAS)
+    return [quente + clarao[c], fria]
+  }
   let luz = [0, 0]
   if (estado.nivel[q] !== ROCHA) luz = em(q)
   else for (const d of [1, -1, L, -L, L + 1, L - 1, 1 - L, -L - 1]) if (avista.has(q + d) && estado.nivel[q + d] !== ROCHA) luz = em(q + d).map((v, i) => Math.max(v, luz[i]))

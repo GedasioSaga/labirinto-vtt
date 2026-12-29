@@ -9,6 +9,8 @@ import { N } from './pintorDaRocha.js'
 
 /** O que tem luz própria não escurece com o lugar. */
 const ACESAS = /^(fungo|tocha|lampiao|cristal|roseta)/
+/** O vidro já é a luz: recebendo inteiro o próprio clarão, ele estourava em amarelo. */
+const DE_VIDRO = /^lampiao/
 /** Verde de caverna: o das plantas do programa é de sol cheio. */
 const DE_FOLHA = /^(musgo|hera|folha)/
 
@@ -20,7 +22,8 @@ export function criarPecas(objetos) {
   /** Põe a peça com o meio em (x, y). `tinge` pinta a pedra dela com a cor da rocha da caverna. */
   function desenhar(T, cor, claro, canais, nome, x, y, tam, tinge) {
     const o = prontas.get(nome)
-    if (!o) return
+    // Sair calado aqui deixou o lampião sem desenho e ninguém notou.
+    if (!o) throw new Error(`peça sem desenho: ${nome}`)
     const escala = (PX * T.passo) / tam
     const m = Math.min(o.mips.length - 1, Math.max(0, Math.round(Math.log2(escala))))
     const img = o.mips[m]
@@ -30,6 +33,7 @@ export function criarPecas(objetos) {
     if (esq > S || cima > S || esq + w < 0 || cima + h < 0) return
     const acesa = ACESAS.test(nome) ? 0.75 : 0
     const folha = DE_FOLHA.test(nome)
+    const pega = DE_VIDRO.test(nome) ? 0.28 : 0.8
     const [quente, fria] = [canais[QUENTE], canais[FRIA]]
     const j1 = Math.min(S, Math.ceil(cima + h))
     const i1 = Math.min(S, Math.ceil(esq + w))
@@ -65,9 +69,9 @@ export function criarPecas(objetos) {
           b = (b * 0.62 + cinza * 0.38) * 0.86
         }
         const luz = Math.max(claro[q] * 1.02, acesa)
-        cor[c] = cor[c] * (1 - a) + r * (luz + quente[q] * COR_QUENTE[0] * 0.8 + fria[q] * COR_FRIA[0] * 0.8)
-        cor[c + 1] = cor[c + 1] * (1 - a) + g * (luz + quente[q] * COR_QUENTE[1] * 0.8 + fria[q] * COR_FRIA[1] * 0.8)
-        cor[c + 2] = cor[c + 2] * (1 - a) + b * (luz + quente[q] * COR_QUENTE[2] * 0.8 + fria[q] * COR_FRIA[2] * 0.8)
+        cor[c] = cor[c] * (1 - a) + r * (luz + (quente[q] * COR_QUENTE[0] + fria[q] * COR_FRIA[0]) * pega)
+        cor[c + 1] = cor[c + 1] * (1 - a) + g * (luz + (quente[q] * COR_QUENTE[1] + fria[q] * COR_FRIA[1]) * pega)
+        cor[c + 2] = cor[c + 2] * (1 - a) + b * (luz + (quente[q] * COR_QUENTE[2] + fria[q] * COR_FRIA[2]) * pega)
       }
     }
   }

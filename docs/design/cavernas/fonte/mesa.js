@@ -6,8 +6,8 @@ import { AGUA, ALTO, criarEstado } from './caverna.js'
 import { fazerCaverna } from './cavernaPronta.js'
 import { sorte } from './contas.js'
 import {
-  LARGURAS_DO_TUNEL, LIGACOES, LUZES,
-  apagar, cavar, comecaNaRocha, encher, mudarAparencia, mudarCoisa, porAbismo, porLigacao, porLiquido, porLuz, porNivel, porSalao, porTunel, preverLigacao, sortearVisual,
+  LARGURAS_DO_TUNEL, LARGURA_DA_FICHA, LIGACOES, LUZES,
+  apagar, cavar, comecaNaRocha, comecaNoAbismo, encher, mudarAparencia, mudarCoisa, oQueSaiu, porAbismo, porLigacao, porLiquido, porLuz, porNivel, porSalao, porTunel, preverLigacao, soFresta, sortearVisual,
 } from './gestos.js'
 
 const PASSOS_GUARDADOS = 80
@@ -25,7 +25,7 @@ export function criarMesa(estadoInicial) {
   let semente = 1
   /** A alça que está andando e a caverna de antes dela: o arrasto inteiro é um passo só. */
   let ensaio = null
-  /** A pincelada em andamento: a caverna de antes dela, se cava rocha e o que saiu pelo caminho. */
+  /** A pincelada em andamento: a caverna de antes dela, se cava rocha e se só enche o abismo. */
   let pincelada = null
   let obra = 0
 
@@ -79,22 +79,21 @@ export function criarMesa(estadoInicial) {
       fecharEnsaio()
       pararAObra()
       const { pincel, nivel, liquido } = mesa.novo
-      pincelada ??= { antes: mesa.estado, cava: comecaNaRocha(mesa.estado, pontos), avisos: [] }
-      const { cava } = pincelada
+      pincelada ??= { antes: mesa.estado, cava: comecaNaRocha(mesa.estado, pontos), noAbismo: comecaNoAbismo(mesa.estado, pontos) }
+      const { cava, noAbismo } = pincelada
       const e = mesa.estado
       const faz = {
         cavar: () => (enchendo ? encher(e, pontos, pincel) : cavar(e, pontos, pincel)),
         encher: () => encher(e, pontos, pincel),
         nivel: () => porNivel(e, pontos, pincel, nivel, cava),
         abismo: () => porAbismo(e, pontos, pincel, cava),
-        agua: () => porLiquido(e, pontos, pincel, liquido, cava),
+        agua: () => porLiquido(e, pontos, pincel, liquido, cava, noAbismo),
       }
       const r = faz[mesa.ferramenta]()
       if (r.estado === e) {
         pincelada.motivo = r.avisos[0]
         return
       }
-      pincelada.avisos.push(...r.avisos)
       mesa.estado = r.estado
       soltarOQueSumiu()
       const [x, y] = pontos[pontos.length - 1]
@@ -102,14 +101,16 @@ export function criarMesa(estadoInicial) {
     },
     soltarPincel() {
       if (!pincelada) return
-      const { antes, avisos, motivo } = pincelada
+      const { antes, motivo } = pincelada
       pincelada = null
       if (mesa.estado === antes) {
         if (motivo) mesa.dizer(motivo)
         return
       }
       empilhar(antes)
-      mesa.recado = avisos.length ? { texto: avisos[avisos.length - 1], tom: 'ruim' } : null
+      const avisos = oQueSaiu(antes, mesa.estado)
+      if (mesa.ferramenta === 'cavar' && mesa.novo.pincel < LARGURA_DA_FICHA && soFresta(antes, mesa.estado)) avisos.push('Estreito demais para a ficha passar. Use o pincel a partir de 1,5 quadrado.')
+      mesa.recado = avisos.length ? { texto: avisos.join(' '), tom: 'ruim' } : null
       avisar('recado')
     },
     /** Esc no meio da pincelada: volta como estava. */
@@ -234,8 +235,11 @@ export function criarMesa(estadoInicial) {
     clearTimeout(relogio)
     ensaio = null
     const r = feito || calcular()
+    const aVista = mesa.estado
     mesa.estado = antes
-    gesto(() => r, { texto: null })
+    if (r.estado !== antes) gesto(() => r, { texto: null })
+    // Foi e voltou ao mesmo valor: não é um passo, mas a tela pode ter ficado no meio do caminho.
+    else if (aVista !== antes) avisar('caverna')
   }
 
   /** `faz` recebe a caverna de agora e devolve a de depois: assim nenhum gesto parte de uma caverna velha. */

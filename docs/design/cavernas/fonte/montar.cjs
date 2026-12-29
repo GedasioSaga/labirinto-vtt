@@ -21,7 +21,7 @@ const daRaiz = (nome) => require(path.join(RAIZ, 'node_modules', nome))
 
 /** [nome, tipo, casasW, casasH, giro, semente] */
 const MOVEIS = [
-  ['tocha', 'tochaDePe', 1, 1, 0, 3],
+  ['tocha', 'tochaDePe', 1, 1, 0, 3], ['lampiao', 'lampiao', 0.46, 0.46, 0, 3],
   ['escora0', 'escoraDeMina', 3, 1, 0, 3], ['escora1', 'escoraDeMina', 3, 1, 90, 5],
   ...[0, 45, 90, 135].map((g, i) => [`trilho${i}`, 'trilhoDeMina', 1, 2, g, 3 + i]),
   ['carrinho0', 'carrinhoDeMina', 1, 2, 0, 3], ['carrinho1', 'carrinhoDeMina', 1, 2, 90, 4],
@@ -170,7 +170,7 @@ async function montar(deNovo) {
   return { bytes, motor: motor.length, pagina: pagina.length }
 }
 
-module.exports = { pecas, daRaiz, PASTA }
+module.exports = { pecas, daRaiz, PASTA, NOMES: [...MOVEIS, ...PINTADOS].map(([nome]) => nome) }
 
 if (require.main === module) {
   montar(process.argv.includes('--de-novo')).then((r) => console.log(`index.html: ${(r.bytes / 1024).toFixed(0)} KB (pintor ${(r.motor / 1024).toFixed(0)} KB, página ${(r.pagina / 1024).toFixed(0)} KB)`))

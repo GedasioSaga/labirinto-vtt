@@ -25,6 +25,7 @@ const PINTURAS = {
   cogumelo: [['cogumelo0', 'cogumelo1', 'cogumelo2'], 0.7, 1.1], fungo: [['fungo0', 'fungo1', 'fungo2'], 0.7, 1.1], raiz: [['raiz0', 'raiz1'], 0.5, 0.85], estalagmite: [['estalagmite0', 'estalagmite1', 'estalagmite2'], 0.5, 0.95],
   heraSeca: [['hera2'], 0.6, 0.95], folhaSeca: [['folha3'], 0.55, 0.85], roseta: [['roseta0', 'roseta1', 'roseta2', 'cristal'], 0.6, 1.1],
 }
+export const NOMES_DOS_SOLTOS = Object.values(PINTURAS).flatMap(([nomes]) => nomes)
 
 /** Tudo o que está solto num bloco, do fundo da tela para a frente. */
 export function soltosDoBloco(campo, cena, bi, bj) {
@@ -35,7 +36,7 @@ export function soltosDoBloco(campo, cena, bi, bj) {
     d: campo.ler(x, y, DENTRO), degrau: campo.ler(x, y, DEGRAU), alt: campo.ler(x, y, ALT), agua: campo.ler(x, y, DE_AGUA), lava: campo.ler(x, y, DE_LAVA),
   })
   /** Chão de verdade, sem degrau, líquido nem buraco, com `r` de folga até a parede. */
-  const chao = (v, r) => v.d < -r && v.degrau < 0.25 && v.agua < -r && v.lava < -r - 0.2 && v.alt > -1.2
+  const chao = (v, r) => v.d < -r && v.degrau < 0.25 && v.agua < -r && v.lava < -r - 0.2 && v.alt > -1.85
   const vagas = (passo, qual, f) => {
     const n = BLOCO / passo
     for (let j = 0; j < n; j += 1) {

@@ -102,9 +102,10 @@ export function enrugar(T, canais, R, { enrugada, s }) {
       const face = rocha * (1 - topo * 0.66)
       const b = boca[q]
       const poco = b < 0.2 ? suave(0.12, -0.12, b) : 0
-      const f = Math.max(face, degrau[q] * 0.75, poco * 0.36)
-      // Rocha adentro só a forma grande: o detalhe fino ali não se vê, e é a maior parte do mapa.
-      const perto = topo < 0.9
+      const queda = poco && poco * suave(0.12, 0.6, degrau[q])
+      const f = Math.max(face, degrau[q] * 0.75)
+      // Rocha adentro só a forma grande: o detalhe fino some aos poucos ali, onde não se vê e é a maior parte do mapa.
+      const perto = suave(0.9, 0.5, topo)
       let h = a * 0.5
       let fenda = 1
       let tom = 0
@@ -130,19 +131,20 @@ export function enrugar(T, canais, R, { enrugada, s }) {
           g2 = gomo(wx * 2.3 + g1 * 1.2 + tom * 5, wy * 2.3 + n2, s + 91, 0.8)
           f2 = G.fenda
           if (perto) vinco = Math.abs(ruido(wx * 3.1 + tom * 7, wy * 3.1 + g2)) * 0.3 + (fina ? Math.abs(ruido(wx * 7.3 + g2 * 2, wy * 7.3)) * 0.12 * fina : 0)
+          vinco *= perto
         }
-        const grao = fina && perto ? ruido(x * 13, y * 13) * 0.022 + ruido(x * 27 + 5, y * 27) * 0.012 : 0
+        const grao = fina && perto ? (ruido(x * 13, y * 13) * 0.022 + ruido(x * 27 + 5, y * 27) * 0.012) * perto : 0
         h += (g1 * 0.42 + (quina - p) * 0.24 + g2 * 0.3 * media + vinco * media + grao * fina) * f * forca
         fenda = Math.min(1, f1 * 3 + 0.62, f2 * 2.6 + 0.3 + (1 - media))
-        if (poco > 0) {
-          // A parede do poço é riscada de cima a baixo: cada risco nasce num ponto da boca e desce reto até o preto.
+        if (queda > 0) {
+          // Cada queda do poço é riscada de cima a baixo: o risco nasce num ponto da boca e desce reto. O patamar fica liso.
           const gx = (boca[i < N - 1 ? q + 1 : q] - boca[i < N - 1 ? q : q - 1]) / passo
           const gy = (boca[j < N - 1 ? q + N : q] - boca[j < N - 1 ? q : q - N]) / passo
           const anda = b / (Math.sqrt(gx * gx + gy * gy) || 1)
           const [bx, by] = [x - gx * anda, y - gy * anda]
           const risco = ruido(bx * 2.1 + 11, by * 2.1) * 0.55 + ruido(bx * 5.2, by * 5.2 + 23) * 0.5
-          h += risco * 0.95 * poco * media
-          fenda = Math.min(fenda, 0.74 + risco * 1.5 + (1 - poco))
+          h += risco * (0.5 + 0.35 * suave(-2.4, -3, a)) * queda * media
+          fenda = Math.min(fenda, 0.74 + risco * 1.5 + (1 - queda))
         }
       }
       if (topo > 0) {
@@ -157,7 +159,7 @@ export function enrugar(T, canais, R, { enrugada, s }) {
         fenda = Math.min(fenda, 1 - trinca * 0.6)
       }
       R.h[q] = h
-      R.massa[q] = Math.max(f, rocha, poco * 0.85)
+      R.massa[q] = Math.max(f, rocha)
       R.topo[q] = topo
       R.fenda[q] = fenda
       R.tom[q] = tom

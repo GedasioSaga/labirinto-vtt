@@ -8,8 +8,11 @@ import {
   cadaCelula, caixaDasMudancas, liquidoEm, manchas, naLigacao, nivelEm,
 } from './caverna.js'
 import { alargar, caixaDosPontos, comprimento, curto, curva, dentroDoContorno, distanciaAoTrecho, entre, enxugar, mistura, ruido, sorte, tamanhoDaLinha } from './contas.js'
+import { firmeNaCelula, pisaveis } from './passo.js'
 
 export const LARGURAS_DO_TUNEL = [1.5, 2.5, 4]
+/** A ficha pede três células lado a lado. A partir desta largura, pincel e túnel garantem isso o caminho inteiro. */
+export const LARGURA_DA_FICHA = 3 / CELULAS
 export const COLUNAS = { nenhuma: 0, poucas: 0.28, muitas: 0.9 }
 
 /** O que cada ligação aceita. Medidas em quadrados; `desnivel` em andares. */
@@ -35,14 +38,38 @@ const nada = (estado, ...avisos) => ({ estado, id: null, caixa: null, avisos })
 /** A beira viva: quanto o raio do pincel cresce ou encolhe neste lugar, de -1 a 1. */
 const vivo = (x, y) => entre(ruido(x * 0.55 + 71, y * 0.55 + 9) * 1.5 + ruido(x * 1.5 + 7, y * 1.5 + 43) * 0.8, -1, 1)
 
+/** O miolo de um traço: três por três células em volta de cada uma que a linha cruza, sempre emendadas por um lado. */
+function miolo(estado, linha, f) {
+  const [L, A] = [estado.largura * CELULAS, estado.altura * CELULAS]
+  const emVolta = (i, j) => {
+    for (let v = Math.max(0, j - 1); v <= Math.min(A - 1, j + 1); v += 1) for (let u = Math.max(0, i - 1); u <= Math.min(L - 1, i + 1); u += 1) f(v * L + u)
+  }
+  for (let k = 1; k < linha.length; k += 1) {
+    const [ax, ay, bx, by] = [...linha[k - 1], ...linha[k]].map((v) => v * CELULAS)
+    let [i, j] = [Math.floor(ax), Math.floor(ay)]
+    const [fi, fj] = [Math.floor(bx), Math.floor(by)]
+    const [si, sj] = [Math.sign(fi - i), Math.sign(fj - j)]
+    emVolta(i, j)
+    while (i !== fi || j !== fj) {
+      // Entra na vizinha cuja divisa a linha cruza primeiro.
+      const noX = i === fi ? Infinity : (i + (si > 0) - ax) / (bx - ax)
+      const noY = j === fj ? Infinity : (j + (sj > 0) - ay) / (by - ay)
+      if (noX < noY) i += si
+      else j += sj
+      emVolta(i, j)
+    }
+  }
+}
+
 /** Chama `f(q)` nas células que uma pincelada cobre. A beira nasce irregular, e sempre igual no mesmo lugar. */
 function pincelar(estado, pontos, largura, f) {
   const raio = largura / 2
   const treme = Math.min(raio * 0.5, 0.95)
   const linha = pontos.length > 1 ? pontos : [pontos[0], pontos[0]]
   cadaTrecho(estado, linha, raio + treme, (q, x, y, d) => {
-    if (d < 0.36 || d < raio - treme || (d < raio + treme && d < raio + treme * vivo(x, y))) f(q, x, y)
+    if (d < 0.36 || d < raio - treme || (d < raio + treme && d < raio + treme * vivo(x, y))) f(q)
   })
+  if (largura >= LARGURA_DA_FICHA) miolo(estado, linha, f)
   return alargar(caixaDosPontos(linha), raio + treme + 1)
 }
 
@@ -64,36 +91,62 @@ function refazer(estado, muda) {
   if (!doNivel && !doLiquido) return nada(estado)
   const caixa = !doNivel ? doLiquido : !doLiquido ? doNivel : [Math.min(doNivel[0], doLiquido[0]), Math.min(doNivel[1], doLiquido[1]), Math.max(doNivel[2], doLiquido[2]), Math.max(doNivel[3], doLiquido[3])]
   const novo = { ...estado, nivel: doNivel ? nivel : estado.nivel, liquido: doLiquido ? liquido : estado.liquido }
-  return doNivel ? acertarOQueFicou(novo, caixa) : { estado: novo, id: null, caixa, avisos: [] }
+  const certo = tirarOQueFicouSemLugar(novo)
+  return { estado: certo, id: null, caixa, avisos: oQueSaiu(novo, certo) }
 }
 
-/** Ponte que perdeu a ponta sai; luz e objeto que ficaram dentro da rocha ou por cima do buraco, também. */
-function acertarOQueFicou(estado, caixa) {
-  const ligacoes = estado.ligacoes.map((l) => revisarLigacao(estado, l)).filter(Boolean)
+/** Ligação de ponta sem chão ou de caminho tapado sai; luz e objeto na rocha, na lava ou por cima do buraco, também. */
+export function tirarOQueFicouSemLugar(estado) {
   const temChao = (o) => ![ROCHA, ABISMO].includes(nivelEm(estado, o.x, o.y))
-  const luzes = estado.luzes.filter((l) => (l.tipo === 'facho' ? nivelEm(estado, l.x, l.y) !== ROCHA : temChao(l)))
-  const objetos = estado.objetos.filter(temChao)
-  const sairam = estado.ligacoes.length - ligacoes.length
-  const avisos = sairam ? [`${sairam === 1 ? '1 ligação perdeu a ponta e saiu' : `${sairam} ligações perderam a ponta e saíram`}. Ctrl+Z traz de volta.`] : []
-  const igual = (a, b) => (a.length === b.length && a.every((v, i) => v === b[i]) ? a : b)
-  return {
-    estado: { ...estado, ligacoes: igual(estado.ligacoes, ligacoes), luzes: igual(estado.luzes, luzes), objetos: igual(estado.objetos, objetos) },
-    id: null, caixa, avisos,
+  const fica = {
+    ligacoes: estado.ligacoes.map((l) => revisarLigacao(estado, l)).filter(Boolean),
+    luzes: estado.luzes.filter((l) => (l.tipo === 'facho' ? nivelEm(estado, l.x, l.y) !== ROCHA : temChao(l) && !liquidoEm(estado, l.x, l.y))),
+    objetos: estado.objetos.filter((o) => temChao(o) && liquidoEm(estado, o.x, o.y) !== LAVA),
   }
+  const certo = { ...estado }
+  // Lista que não mudou continua a mesma: é por ela que a tela sabe o que repintar.
+  for (const [lista, v] of Object.entries(fica)) if (v.length !== estado[lista].length || v.some((c, i) => c !== estado[lista][i])) certo[lista] = v
+  return certo
 }
 
+/** O aviso do que um gesto levou junto, em uma linha, ou nenhum. */
+export function oQueSaiu(antes, depois) {
+  const partes = [['ligacoes', 'ligação', 'ligações'], ['luzes', 'luz', 'luzes'], ['objetos', 'objeto', 'objetos']].flatMap(([lista, um, varios]) => {
+    const n = antes[lista].filter((v) => !depois[lista].some((d) => d.id === v.id)).length
+    return n ? [`${n} ${n === 1 ? um : varios}`] : []
+  })
+  return partes.length ? [`Ficou sem lugar e saiu: ${partes.join(', ')}. Ctrl+Z traz de volta.`] : []
+}
+
+/** A ligação como fica na caverna de agora, ou `null` se não dá mais para passar por ela. */
 function revisarLigacao(estado, l) {
+  const L = estado.largura * CELULAS
+  if (![l.a, l.b].every(([x, y]) => firmeNaCelula(estado, L, Math.floor(y * CELULAS) * L + Math.floor(x * CELULAS)))) return null
   const [na, nb] = [nivelEm(estado, ...l.a), nivelEm(estado, ...l.b)]
-  if (na === l.na && nb === l.nb) return l
   const [min, max] = LIGACOES[l.tipo].desnivel
   const sobe = Math.abs(na - nb)
-  if ([na, nb].some((n) => n === ROCHA || n === ABISMO) || sobe < min || sobe > max) return null
-  return { ...l, na, nb }
+  if (sobe < min || sobe > max || oQueBarra(estado, l.a, l.b, Math.max(na, nb))) return null
+  return na === l.na && nb === l.nb ? l : { ...l, na, nb }
 }
 
 /** Cava: rocha vira chão. O que já estava aberto fica como está. */
 export function cavar(estado, pontos, largura = 3) {
   return refazer(estado, (nivel) => pincelar(estado, pontos, largura, (q) => { if (nivel[q] === ROCHA) nivel[q] = CHAO }))
+}
+
+/** O que acabou de abrir é só uma fresta? A maior parte das células novas fica longe de onde a ficha cabe. */
+export function soFresta(antes, depois) {
+  const caixa = caixaDasMudancas(depois, antes.nivel, depois.nivel, [0, 0, depois.largura, depois.altura])
+  if (!caixa) return false
+  const L = depois.largura * CELULAS
+  const firme = pisaveis(depois)
+  let [novas, largas] = [0, 0]
+  cadaCelula(depois, caixa, (q) => {
+    if (antes.nivel[q] !== ROCHA || depois.nivel[q] === ROCHA) return
+    novas += 1
+    if ([0, 1, -1, L, -L, L + 1, L - 1, 1 - L, -L - 1].some((d) => firme[q + d])) largas += 1
+  })
+  return largas * 2 < novas
 }
 
 /** Devolve a rocha. */
@@ -122,9 +175,13 @@ export function porAbismo(estado, pontos, largura = 5, cavaTambem = comecaNaRoch
   return r.caixa ? r : nada(estado, 'Aqui já é o abismo.')
 }
 
-/** Água ou lava. No abismo ela aparece lá embaixo. */
-export function porLiquido(estado, pontos, largura = 3, qual = AGUA, cavaTambem = comecaNaRocha(estado, pontos)) {
+/** O traço de líquido que começou no abismo fica nele: não derrama na beira de cima. */
+export const comecaNoAbismo = (estado, pontos) => nivelEm(estado, ...pontos[0]) === ABISMO
+
+/** Água ou lava. No abismo ela aparece lá embaixo, depois dos patamares. */
+export function porLiquido(estado, pontos, largura = 3, qual = AGUA, cavaTambem = comecaNaRocha(estado, pontos), soNoAbismo = comecaNoAbismo(estado, pontos)) {
   const r = refazer(estado, (nivel, liquido) => pincelar(estado, pontos, largura, (q) => {
+    if (soNoAbismo && nivel[q] !== ABISMO) return
     if (nivel[q] === ROCHA) {
       if (!cavaTambem) return
       nivel[q] = CHAO
@@ -181,7 +238,7 @@ function porColunas(estado, nivel, caixa, chance) {
   }
 }
 
-/** Um túnel com curva. A largura respira pelo caminho, sem nunca ficar menor que a pedida. */
+/** Um túnel com curva. A largura respira pelo caminho, e a ficha passa por ele inteiro. */
 export function porTunel(estado, pontos, largura = 2.5) {
   const enxuto = enxugar(pontos, 0.5)
   if (enxuto.length < 2 || tamanhoDaLinha(enxuto) < 1) return nada(estado, 'Puxe o túnel um pouco mais.')
@@ -192,6 +249,7 @@ export function porTunel(estado, pontos, largura = 2.5) {
       if (nivel[q] !== ROCHA || d > alcance) return
       if (d < (largura / 2) * (1.12 + ruido(x * 0.3 + 90, y * 0.3) * 0.45) + vivo(x, y) * 0.12) nivel[q] = CHAO
     })
+    miolo(estado, linha, (q) => { if (nivel[q] === ROCHA) nivel[q] = CHAO })
     return alargar(caixaDosPontos(linha), alcance + 1)
   })
   if (!r.caixa) return nada(estado, 'Aqui já está tudo cavado.')
@@ -234,6 +292,17 @@ function acharPonta(estado, x, y) {
   return melhor
 }
 
+/** O que há no meio do caminho entre duas pontas que não deixa passar, ou `null`. */
+function oQueBarra(estado, a, b, teto) {
+  const total = comprimento(b[0] - a[0], b[1] - a[1])
+  for (let t = 0.5; t < total - 0.5; t += 0.25) {
+    const n = nivelEm(estado, mistura(a[0], b[0], t / total), mistura(a[1], b[1], t / total))
+    if (n === ROCHA) return 'Tem rocha no meio do caminho.'
+    if (n > teto) return 'Tem um chão mais alto no meio do caminho.'
+  }
+  return null
+}
+
 /** Confere uma ligação antes de pôr: devolve `{ ligacao }` ou `{ motivo }`. A tela usa a mesma conta na prévia. */
 export function preverLigacao(estado, tipo, a, b, largura = LIGACOES[tipo].largura) {
   const regra = LIGACOES[tipo]
@@ -245,12 +314,8 @@ export function preverLigacao(estado, tipo, a, b, largura = LIGACOES[tipo].largu
   const sobe = Math.abs(pa.n - pb.n)
   if (sobe < regra.desnivel[0]) return { motivo: `As duas pontas estão na mesma altura. ${regra.nome} liga alturas diferentes.` }
   if (sobe > regra.desnivel[1]) return { motivo: 'As pontas estão em alturas muito diferentes. Use escada ou rampa.' }
-  const teto = Math.max(pa.n, pb.n)
-  for (let t = 0.5; t < total - 0.5; t += 0.25) {
-    const n = nivelEm(estado, mistura(pa.x, pb.x, t / total), mistura(pa.y, pb.y, t / total))
-    if (n === ROCHA) return { motivo: 'Tem rocha no meio do caminho.' }
-    if (n > teto) return { motivo: 'Tem um chão mais alto no meio do caminho.' }
-  }
+  const barra = oQueBarra(estado, [pa.x, pa.y], [pb.x, pb.y], Math.max(pa.n, pb.n))
+  if (barra) return { motivo: barra }
   return { ligacao: { tipo, a: [curto(pa.x), curto(pa.y)], b: [curto(pb.x), curto(pb.y)], na: pa.n, nb: pb.n, largura } }
 }
 
@@ -273,13 +338,17 @@ export function porLuz(estado, tipo, x, y, escolhas = {}) {
   return { estado: { ...estado, luzes: [...estado.luzes, { id, tipo, x: curto(x), y: curto(y), ...padrao, ...escolhas }], proximo: id + 1 }, id, caixa: null, avisos: [] }
 }
 
+/** Já está assim? Então o gesto devolve o mesmo estado, e não gasta um passo do desfazer. */
+const jaEsta = (coisa, muda) => !coisa || Object.entries(muda).every(([campo, v]) => coisa[campo] === v)
+
 /** Muda um campo de uma luz ou de uma ligação. */
 export function mudarCoisa(estado, tipo, id, muda) {
   const lista = LISTAS[tipo]
+  if (jaEsta(estado[lista].find((v) => v.id === id), muda)) return nada(estado)
   return { estado: { ...estado, [lista]: estado[lista].map((v) => (v.id === id ? { ...v, ...muda } : v)) }, id, caixa: null, avisos: [] }
 }
 
-export const mudarAparencia = (estado, muda) => ({ estado: { ...estado, aparencia: { ...estado.aparencia, ...muda } }, id: null, caixa: null, avisos: [] })
+export const mudarAparencia = (estado, muda) => (jaEsta(estado.aparencia, muda) ? nada(estado) : { estado: { ...estado, aparencia: { ...estado.aparencia, ...muda } }, id: null, caixa: null, avisos: [] })
 /** Outras dobras, pedras e plantas. O que ele cavou e onde se pisa não mudam. */
 export const sortearVisual = (estado, grao) => ({ estado: { ...estado, grao }, id: null, caixa: null, avisos: [] })
 
