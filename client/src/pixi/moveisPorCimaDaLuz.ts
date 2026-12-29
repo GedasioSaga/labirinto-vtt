@@ -1,9 +1,7 @@
 import { Container, Graphics } from 'pixi.js'
 import type { MapData, Prop } from '../types/map'
-import { meioTermoLigado } from '../lib/estiloDoMapa'
-import { emOrdemDeDesenho } from '../lib/mobilia'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
-import { emOrdemDasVistas } from '../lib/mobilia/vistaTresQuartos'
+import { naOrdemDeDesenho } from '../lib/mobilia/vistaTresQuartos'
 import { cantosDoRetangulo } from '../regras/posicaoValida'
 import { topoDoObjeto } from '../regras/topoDoObjeto'
 import { sincronizarChamas, type ChamasDasFogueiras, type TelaDasChamas } from './chamasDasFogueiras'
@@ -35,8 +33,7 @@ function caixaNaTela(prop: Prop, props: readonly Prop[], vistaDosMoveis: MapData
 /** Os móveis por andar, na ordem de desenho: o primeiro é o desenho de sempre; cada um dos outros vai por cima das luzes dos de baixo. */
 export function andaresDaLuz(itens: readonly Prop[], vistaDosMoveis: MapData['vistaDosMoveis']): readonly (readonly Prop[])[] {
   if (!itens.some((p) => ehLuminoso(p.mobilia))) return [itens]
-  // A mesma ordem de quem pinta (`drawPropSilhouettes`).
-  const naOrdem = meioTermoLigado() ? emOrdemDasVistas(itens, vistaDosMoveis) : emOrdemDeDesenho(itens)
+  const naOrdem = naOrdemDeDesenho(itens, vistaDosMoveis)
   const andares: Prop[][] = [[]]
   /** Quem empurra para cima quem encosta nele depois: a peça que brilha, um andar; a que já subiu, para o andar dela. */
   const empurram: { readonly caixa: Caixa; readonly para: number }[] = []

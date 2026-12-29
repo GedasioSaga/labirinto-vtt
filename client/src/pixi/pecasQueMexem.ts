@@ -2,6 +2,7 @@ import { Container, Graphics, GraphicsContext } from 'pixi.js'
 import type { MapData, Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
 import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, pivoNoObjeto, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
+import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
@@ -37,12 +38,15 @@ import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
  * escala e alpha das nuvens (vapor). Com "menos movimento" a pose é o REPOUSO: o giro zero e o aceso, que é a imagem
  * inteira do catálogo; o vapor fica em duas nuvens paradas, como a fumaça do fogo.
  *
+ * A ANTENA GIRATÓRIA (29/12/2026) é a peça com CHAVE E VELOCIDADE na ficha (`luminosos.ts`, o corre `peca`): o relógio dela é o tempo que ela
+ * já andou, e não a hora. Desligada, para onde está; mudar a velocidade vale dali em diante, sem pulo. As outras seguem na hora de sempre.
+ *
  * As peças de um objeto andam no mesmo relógio (`atrasoMs`, um só por objeto): as rodas do Par engrenam e os
  * ponteiros do mostrador guardam a razão de 12 para 1. Dois objetos, cada um no seu atraso, não mexem juntos.
  */
 
 /** O que o nó lê do objeto: o lugar, a vista e o que a imagem da peça precisa (o tamanho, os materiais, a versão). */
-export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste'> & MovelParaImagem
+export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste' | 'luminoso'> & MovelParaImagem
 
 export interface TelaDasPecas {
   cameraScale: number
@@ -129,6 +133,28 @@ export function escreverPoseDoVapor(animacao: AnimacaoDoMovel, tempoMs: number, 
   return destino
 }
 
+// ---------- a peça com chave e velocidade ----------
+
+/** O tempo que a peça já andou, e até que instante a conta foi feita (`null` = ainda não começou). */
+export interface TempoDaPeca {
+  andadoMs: number
+  ateMs: number | null
+}
+
+/** Quantas vezes a velocidade de fábrica a peça anda agora (0 = desligada); `null` = o tipo não tem chave: segue na hora de sempre. */
+export function vezesDaPeca(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'luminoso'>): number | null {
+  if (lampadasDoTipo(prop.mobilia, prop.mobiliaVersao)?.corre !== 'peca') return null
+  const { forca, ligado } = luminosoEmVigor(prop)
+  return ligado ? forca / FORCA_DAS_LUZES.padrao : 0
+}
+
+/** Leva o tempo da peça até `agora`, na velocidade `vezes`. Na primeira vez ele parte da hora: dois objetos montados juntos saem iguais. */
+export function andarAPeca(tempo: TempoDaPeca, agora: number, vezes: number): number {
+  tempo.andadoMs = tempo.ateMs === null ? agora * vezes : tempo.andadoMs + Math.max(0, agora - tempo.ateMs) * vezes
+  tempo.ateMs = agora
+  return tempo.andadoMs
+}
+
 // ---------- o nó no palco ----------
 
 /**
@@ -192,6 +218,9 @@ export interface MovelQueMexeNoPalco {
   /** A fração [0, 1) do objeto; o atraso do relógio dele sai dela e do maior período das peças. */
   readonly fase: number
   atrasoMs: number
+  /** Quanto anda a peça que tem chave na ficha (`null` = não tem), e o tempo que ela já andou. */
+  vezes: number | null
+  readonly tempo: TempoDaPeca
   prop: PropQueMexe
   tela: TelaDasPecas
 }
@@ -204,7 +233,7 @@ export function criarMovelQueMexe(prop: PropQueMexe, tela: TelaDasPecas, fase: n
   const plano = new Container()
   plano.label = 'plano'
   no.addChild(plano)
-  return { no, plano, pecas: [], vapor: null, montado: '', fase, atrasoMs: 0, prop, tela }
+  return { no, plano, pecas: [], vapor: null, montado: '', fase, atrasoMs: 0, vezes: null, tempo: { andadoMs: 0, ateMs: null }, prop, tela }
 }
 
 /** Tem algo que pede quadro (uma peça ou o vapor)? */
@@ -232,6 +261,7 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
   const { prop } = movel
   if (prop.mobilia === undefined) return
   const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
+  movel.vezes = vezesDaPeca(prop)
   // Na 3/4 as peças ficam paradas na imagem inteira: o nó só tem o vapor (`podeMexer`).
   const tresQuartos = tresQuartosAtivo(prop, movel.tela.vistaDosMoveis)
   const chave = `${prop.mobilia}|${versao ?? ''}|${tresQuartos ? '3/4' : 'cima'}`
@@ -387,7 +417,8 @@ function colar(movel: MovelQueMexeNoPalco, camada: Camada, parte: `peca:${number
 
 /** Só números: o giro de cada pivô, o alpha das peças que piscam e as nuvens do vapor, no instante `tempoMs`. */
 export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, parada: boolean): void {
-  const t = tempoMs + movel.atrasoMs
+  // Parada (o "menos movimento"), a peça vai para o repouso, e o tempo dela não anda.
+  const t = movel.atrasoMs + (movel.vezes === null || parada ? tempoMs : andarAPeca(movel.tempo, tempoMs, movel.vezes))
   for (const peca of movel.pecas) {
     // A sombra anda junto: o mesmo giro (em volta do pivô dela) e o mesmo aceso.
     if (peca.animacao.animador === 'piscar') {

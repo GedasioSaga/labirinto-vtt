@@ -8,7 +8,8 @@ import { usoDoObjeto } from '../../mobilia/usoDoObjeto'
  * bancada para trabalhar, o banco para conversar sentado. É o `trabalho`/`atende`/`senta`/`deita` dos móveis do
  * protótipo, aqui pelo tipo do catálogo (`Prop.mobilia`). Tipo fora da lista não serve a nada: o palpite não o escolhe.
  * Assento, mesa e balcão vêm da tabela de uso (`lib/mobilia/usoDoObjeto.ts`, C1 da Cidade viva): assento e mesa
- * servem ao `conversa`, balcão ao `atende`. As barracas, a bancada e a cama ficam nas listas daqui.
+ * servem ao `conversa`, balcão ao `atende`. As barracas, a bancada e a cama ficam nas listas daqui; quem está em `TRABALHA`
+ * é posto de trabalho mesmo sendo mesa na tabela de uso (a bancada de rádio e o console, 29/12/2026).
  */
 
 type UsoDoMovel = Extract<FazerDoDia, 'trabalha' | 'atende' | 'conversa' | 'dorme'>
@@ -16,7 +17,7 @@ type UsoDoMovel = Extract<FazerDoDia, 'trabalha' | 'atende' | 'conversa' | 'dorm
 const DEITA: readonly TipoMobilia[] = ['catre', 'camaDeCasal', 'catreDeFerro', 'esteiraDePalha', 'catreDesarrumado', 'camaDeCaixotes', 'leitoHospitalar', 'camaDeTrapos', 'camaDesfeita', 'sacoDeDormir', 'camaBox']
 /** Quem atende sem ser balcão: as barracas de feira (o balcão vem da tabela de uso). */
 const BARRACAS: readonly TipoMobilia[] = ['barraca', 'bancaDeFrutas', 'barracaDeEspeciarias', 'bancaDeJornal', 'quiosqueDePraca']
-const TRABALHA: readonly TipoMobilia[] = ['bigorna', 'fornalha', 'bancadaDeFerramentas', 'mesaDeCorte', 'mesaDeInstrumentos', 'mesaDeLaboratorio', 'mesaDeCalibragem', 'mesaComComputador', 'mesaDeEscritorio', 'mesaDeLuz', 'capelaDeExaustao']
+const TRABALHA: readonly TipoMobilia[] = ['bancadaDeRadio', 'consoleDeControle', 'bigorna', 'fornalha', 'bancadaDeFerramentas', 'mesaDeCorte', 'mesaDeInstrumentos', 'mesaDeLaboratorio', 'mesaDeCalibragem', 'mesaComComputador', 'mesaDeEscritorio', 'mesaDeLuz', 'capelaDeExaustao']
 
 const USO: ReadonlyMap<TipoMobilia, UsoDoMovel> = new Map([
   ...DEITA.map((tipo) => [tipo, 'dorme'] as const),
@@ -24,10 +25,12 @@ const USO: ReadonlyMap<TipoMobilia, UsoDoMovel> = new Map([
   ...TRABALHA.map((tipo) => [tipo, 'trabalha'] as const),
 ])
 
-/** O que o tipo faz no dia: pela tabela de uso, senão pelas listas daqui. */
+/** O que o tipo faz no dia: o posto de trabalho primeiro, depois a tabela de uso, senão as outras listas daqui. */
 function usoDoMovel(tipo: TipoMobilia): UsoDoMovel | undefined {
+  const daqui = USO.get(tipo)
+  if (daqui === 'trabalha') return daqui
   const uso = usoDoObjeto(tipo)
-  if (uso === undefined) return USO.get(tipo)
+  if (uso === undefined) return daqui
   return uso.papel === 'balcao' ? 'atende' : 'conversa'
 }
 

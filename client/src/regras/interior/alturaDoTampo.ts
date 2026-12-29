@@ -48,6 +48,11 @@ const ALTURA_DO_TAMPO: Readonly<Partial<Record<TipoMobilia, number>>> = {
   mesaDeLuz: 36,
   estanteDeReagentes: 58,
   armarioDeInflamaveis: 57,
+  // A sala de rádio (29/12/2026).
+  consoleDeControle: 38,
+  mesaDeMapas: 32,
+  estanteDeRolos: 54,
+  bauDeViagem: 22,
 }
 
 /** Quanto o tampo deste móvel sobe na 3/4. O móvel de imagem tem um desenho só: não sobe nada. */

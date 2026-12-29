@@ -7,7 +7,6 @@ import {
   desenhoDoTapete,
   ehMovelRedondo,
   ehMovelVazado,
-  emOrdemDeDesenho,
   formaDoTapete,
   normalizarCorDeTecido,
   normalizarCorDoMovel,
@@ -31,7 +30,7 @@ import { varianteDaPilha } from '../lib/mobilia/pilhas'
 import { formaDoChafariz, varianteDaFormaDoChafariz } from '../lib/mobilia/chafariz'
 import { varianteDaPonte } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
-import { emOrdemDasVistas, movelEmTresQuartos } from '../lib/mobilia/vistaTresQuartos'
+import { movelEmTresQuartos, naOrdemDeDesenho } from '../lib/mobilia/vistaTresQuartos'
 import { normalizarVersaoDoMovel, versoesParaPrePintar } from '../lib/mobilia/versoes'
 import { subidaDeCima } from '../regras/interior/alturaDoTampo'
 import { WALL_COLOR } from './drawWalls'
@@ -680,7 +679,7 @@ export function drawPropSilhouettes(
   try {
     let drawn = 0
     // O tapete fica no chão: pintado antes, por baixo de todo objeto. Os que estão em 3/4, pela base entre si.
-    for (const prop of obraLigada ? emOrdemDasVistas(props, vistaDosMoveis) : emOrdemDeDesenho(props)) {
+    for (const prop of naOrdemDeDesenho(props, vistaDosMoveis)) {
       if (!hasDrawableGeometry(prop)) continue
       if (esperaOMotor && prop.mobilia !== undefined && comTextura(prop)) drawSoftSilhouette(graphics, prop, null, grid)
       else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas)) {

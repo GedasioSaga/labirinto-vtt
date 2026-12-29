@@ -58,7 +58,9 @@ import { FORMAS_DA_PONTE, ROTULO_DA_FORMA_DA_PONTE, formaDaPonte, type FormaDaPo
 import { FORMAS_DA_COVA, ROTULO_DA_FORMA_DA_COVA, formaDaCova, type FormaDaCova } from '../lib/mobilia/cova'
 import { NEVES_DA_MONTANHA, ROTULO_DA_NEVE_DA_MONTANHA, ehMontanha, neveDaMontanha, type NeveDaMontanha } from '../lib/mobilia/montanha'
 import type { MudancaDaPintura } from '../lib/mobilia'
+import { aceitaImagemDoMestre } from '../lib/mobilia/pintura'
 import { PinturaControls } from './PinturaControls'
+import { VersaoComImagem } from './VersaoComImagem'
 import { opcoesDoPainel, versaoEmVigor, versoesDoMovel } from '../lib/mobilia/versoes'
 import { Toggle } from './Toggle'
 import './MobiliaControls.css'
@@ -660,12 +662,14 @@ export function MobiliaControls({
         {/* A PINTURA DE PAREDE (28/11/2026): a pintura, a moldura e o tamanho num lugar só, e o encaixe da imagem do
             mestre. Em todo estilo: o tamanho mexe na pegada e a imagem do mestre aparece também no Simples. */}
         {tipo === 'pintura' && onPinturaChange !== undefined && <PinturaControls prop={prop} onChange={onPinturaChange} />}
+        {/* A bandeira e o tapete que recebem a imagem do mestre (29/12/2026): a mesma escolha, sem moldura nem tamanho. */}
+        {tipo !== 'pintura' && aceitaImagemDoMestre(tipo) && onPinturaChange !== undefined && <VersaoComImagem prop={prop} onChange={onPinturaChange} />}
         {/* A COMPORTA fica fora (volta 3 do conselho, 14/12/2026): abrir e fechar é a seção Comporta da ficha
             (`trocarComporta`, que liga o "Corta a água" da comporta antiga). Dois controles do mesmo estado, e o
             daqui baixava a folha sem secar o rio. */}
         {/* A grade, a jaula e o portão ligados também: a versão é o aberto e o fechado do "Abre e fecha". E o pórtico detector: a
             versão dele é o ligado e o desligado do interruptor abaixo. Com uma opção só (as outras se aposentaram), não há o que escolher. */}
-        {versoes !== undefined && opcoesDeVersao.length > 1 && tipo !== 'pintura' && tipo !== 'comporta' && !ehDetector(tipo) && !abreEFechaLigado(prop) && !ehPlaca(prop) && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
+        {versoes !== undefined && opcoesDeVersao.length > 1 && !aceitaImagemDoMestre(tipo) && tipo !== 'comporta' && !ehDetector(tipo) && !abreEFechaLigado(prop) && !ehPlaca(prop) && onVersaoChange !== undefined && meioTermoLigado() && !desenhadoLigado() && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
             {/* Quatro nomes não cabem numa fila na largura do livro (o "De viagem" da mesa de alquimia saía do painel). */}

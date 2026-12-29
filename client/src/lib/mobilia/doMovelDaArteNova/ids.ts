@@ -50,8 +50,19 @@ export const IDS_DA_OBRA = [
   'andaime', 'betoneira', 'cacambaDeEntulho', 'tapume', 'pilhaDeTijolos', 'sacosDeCimento', 'cavaleteDeObra', 'banheiroQuimico',
 ] as const
 
+export const IDS_DA_TRANSMISSAO = [
+  'bancadaDeRadio', 'radioDeMesa', 'gravadorDeRolo', 'telegrafo', 'microfoneDeMesa', 'foneDeOuvido', 'telefoneConcha', 'cornetaDeSom',
+  'radarDeParede', 'consoleDeControle', 'antenaGiratoria', 'torreDeHastes',
+] as const
+/** O resto da sala de rádio, do mesmo pedido: os mapas, a luz, a escada e os panos. */
+export const IDS_DA_SALA_DE_RADIO = [
+  'mapaDeParede', 'mesaDeMapas', 'estanteDeRolos', 'bauDeViagem', 'papeisPregados', 'luminariaDeLatao', 'lustreDeLanternas', 'lanternaDeLatao',
+  'feixeDeCabos', 'escadaLarga', 'tapeteComBarra', 'bandeiraComprida',
+] as const
 export type IdDoLaboratorio = (typeof IDS_DO_LABORATORIO)[number]
 export type IdDaObra = (typeof IDS_DA_OBRA)[number]
+export type IdDaTransmissao = (typeof IDS_DA_TRANSMISSAO)[number]
+export type IdDaSalaDeRadio = (typeof IDS_DA_SALA_DE_RADIO)[number]
 export type IdDaCasaModerna = (typeof IDS_DA_CASA_MODERNA)[number]
 export type IdDoHospital = (typeof IDS_DO_HOSPITAL)[number]
 export type IdDaLojaEMercado = (typeof IDS_DA_LOJA_E_MERCADO)[number]
@@ -81,6 +92,8 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DO_HOSPITAL,
   ...IDS_DO_LABORATORIO,
   ...IDS_DA_OBRA,
+  ...IDS_DA_TRANSMISSAO,
+  ...IDS_DA_SALA_DE_RADIO,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

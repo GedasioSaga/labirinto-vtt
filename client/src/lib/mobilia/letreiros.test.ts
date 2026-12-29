@@ -11,10 +11,12 @@ import { comAparenciaDoMovel, propMobiliaFromFile } from '../doMobilia/mudancasD
 import { filterMapForPlayer } from '../fogFilter'
 import { createEmptyMap } from '../mapFactory'
 import { criarMovel } from '../mobilia'
-import { letreiroDoTipo, lugarDoLetreiro, lugarEsticado, lugarNaPeca, quebrarEmLinhas } from './letreiros'
+import { letreiroDoTipo, lugarDoLetreiro, lugarEsticado, lugarNaPeca, quebrarEmLinhas, tamanhoDaLetra } from './letreiros'
 import { versoesDoMovel } from './versoes'
 
 const GRADE = 50
+/** A menor letra que ainda se lê no mapa. */
+const LETRA_QUE_SE_LE_PX = 9
 const placa = (campos: Partial<Prop> = {}): Prop => ({ ...criarMovel('placaDeRua', { x: 500, y: 500 }, GRADE, 'placa'), ...campos })
 const rua = (props: Prop[]): MapData => ({ ...createEmptyMap('m', 'Esquina', 1000, 1000, GRADE), tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 500, y: 650, size: 1, image: null }], props })
 /** Até onde vai a luz da peça de cada lado, em meias pegadas (1 = a beira). */
@@ -27,7 +29,7 @@ function pontasDaLuz(prop: Prop): number[] {
 }
 const dela = (mapa: MapData): MapData => filterMapForPlayer(mapa, 'p1', { p1: ['ana'] }, 700).map
 
-describe('o nome na placa de rua e no letreiro luminoso (28/12/2026)', () => {
+describe('o nome na placa de rua, no letreiro luminoso, no radar e no visor da bancada (28 e 29/12/2026)', () => {
   it('é limpo em 32 letras, abre igual do disco e chega à jogadora; vazio tira o campo, e a placa Oculta não deixa o nome em lugar nenhum', () => {
     const escrita = comAparenciaDoMovel(placa(), { luminoso: { texto: 'Rua das\nPalmeiras' } })
     expect(escrita.luminoso).toEqual({ texto: 'Rua das Palmeiras' })
@@ -43,7 +45,7 @@ describe('o nome na placa de rua e no letreiro luminoso (28/12/2026)', () => {
   })
 
   it('em toda versão a letra cai em cima da chapa desenhada, sobe com ela na 3/4 em qualquer giro, cresce com a peça esticada, e o nome comprido quebra em duas linhas', () => {
-    for (const tipo of ['placaDeRua', 'letreiroLuminoso'] as const satisfies readonly TipoMobilia[]) {
+    for (const tipo of ['placaDeRua', 'letreiroLuminoso', 'radarDeParede', 'bancadaDeRadio'] as const satisfies readonly TipoMobilia[]) {
       for (const [i, { id }] of (versoesDoMovel(tipo)?.opcoes ?? []).entries()) {
         const lugar = lugarDoLetreiro(tipo, i === 0 ? undefined : id)
         if (lugar === undefined) throw new Error(`${tipo}/${id} sem lugar para a letra`)
@@ -72,6 +74,13 @@ describe('o nome na placa de rua e no letreiro luminoso (28/12/2026)', () => {
           expect(dx * Math.cos(a) - dy * Math.sin(a), `${tipo}/${id} a ${giro}: não anda de lado`).toBeCloseTo(0)
           expect(dx * Math.sin(a) + dy * Math.cos(a), `${tipo}/${id} a ${giro}: só sobe`).toBeCloseTo(-lugar.alto * GRADE)
         }
+      }
+    }
+    // No zoom 100% o texto mais comprido que o campo do radar e o da bancada aceitam ainda se lê.
+    for (const tipo of ['radarDeParede', 'bancadaDeRadio'] as const) {
+      const { letras, lugares } = letreiroDoTipo(tipo) ?? { letras: 0, lugares: {} }
+      for (const [versao, { largura, altura }] of Object.entries(lugares)) {
+        expect(tamanhoDaLetra(['x'.repeat(letras)], largura / altura) * altura * GRADE, `${tipo}/${versao}: px da letra`).toBeGreaterThanOrEqual(LETRA_QUE_SE_LE_PX)
       }
     }
     // Esticados no comprimento, o letreiro e o freezer acendem de ponta a ponta, como de fábrica.

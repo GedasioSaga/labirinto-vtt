@@ -106,7 +106,7 @@ describe('biblioteca inicial de texturas', () => {
       'pantano', 'terra', 'terra-rachada', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura', 'terra-batida-fria',
       'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'lajotas-escuras', 'piso-de-masmorra', 'calcamento', 'chao-de-metal', 'chao-de-metal-xadrez', 'chao-de-metal-grade', 'chao-de-metal-paineis',
       'assoalho-claro', 'tabua-envernizada', 'taco-espinha', 'parque-cesta', 'madeira-gasta', 'troncos', 'tabuas-com-frestas', 'assoalho-empenado', 'assoalho-empenado-avermelhado', 'assoalho-empenado-bege', 'assoalho-empenado-em-pe', 'assoalho-empenado-remendado',
-      'paralelepipedo', 'marmore', 'pedra-musgo', 'laje-de-templo', 'rocha-de-caverna', 'basalto-hexagonal', 'pedras-com-lama', 'marmore-negro', 'moldura-entalhada', 'ladrilho-azulado', 'laje-gasta', 'laje-gasta-mato', 'laje-gasta-terra', 'laje-gasta-areia', 'laje-gasta-patio',
+      'paralelepipedo', 'marmore', 'pedra-musgo', 'laje-de-templo', 'rocha-de-caverna', 'basalto-hexagonal', 'pedras-com-lama', 'marmore-negro', 'moldura-entalhada', 'marmore-com-faixa', 'marmore-com-faixa-em-pe', 'ladrilho-azulado', 'laje-gasta', 'laje-gasta-mato', 'laje-gasta-terra', 'laje-gasta-areia', 'laje-gasta-patio',
       // O 2º lote da arte nova: três lajes de interior e as duas cavernas depois delas, as neves depois do gelo, a
       // vulcânica entre as cinzas e o basalto, e o claro de sol depois da sombra de pintar.
       'laje-de-quina-clara', 'laje-de-quina-clara-gasta', 'laje-de-quina-clara-trincada', 'laje-de-quina-clara-falhada', 'laje-de-quina-clara-com-areia',

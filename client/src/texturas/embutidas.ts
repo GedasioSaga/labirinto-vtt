@@ -52,6 +52,7 @@ import { texturaCinzas } from './chaos/cinzas'
 import { texturaBasaltoComBrasa } from './chaos/basaltoComBrasa'
 import { texturaMosaicoDeEngrenagem } from './chaos/mosaicoDeEngrenagem'
 import { texturaFaixaDePedestres, texturaFaixaDePedestresEmPe } from './chaos/faixaDePedestres'
+import { texturaMarmoreComFaixa, texturaMarmoreComFaixaEmPe } from './chaos/marmoreComFaixa'
 import { texturaCalcadaPortuguesa } from './chaos/calcadaPortuguesa'
 import { texturaArenitoEmLajes } from './chaos/arenitoEmLajes'
 import { texturaChapaEnferrujada } from './chaos/chapaEnferrujada'
@@ -1507,6 +1508,9 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   // A Moldura cai na grade (um bloco por casa): pintada numa faixa de uma casa, é a borda lavrada em volta de outro chão.
   { id: 'marmore-negro', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Mármore negro' }, cor: texturaMarmoreNegro },
   { id: 'moldura-entalhada', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Moldura entalhada' }, cor: texturaMolduraEntalhada },
+  // O mármore da sala de rádio (29/12/2026): a faixa azul corre deitada ou em pé (a textura não gira).
+  { id: 'marmore-com-faixa', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Mármore com faixa' }, cor: texturaMarmoreComFaixa },
+  { id: 'marmore-com-faixa-em-pe', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Mármore com faixa (em pé)' }, cor: texturaMarmoreComFaixaEmPe },
   { id: 'ladrilho-azulado', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Ladrilho azulado' }, cor: texturaLadrilhoAzulado },
   ...LAJES_DA_ARTE_NOVA,
   ...CAVERNAS_DA_ARTE_NOVA,
