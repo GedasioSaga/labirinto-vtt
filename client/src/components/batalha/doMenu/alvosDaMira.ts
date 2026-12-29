@@ -66,7 +66,7 @@ export function vidaNaMira(personagem: Personagem | null | undefined, sistema: S
  */
 export function alvoDaMira(dados: DadosDoAlvo): AlvoNaMira {
   const { vida } = dados
-  const caiu = dados.caiu === true || (vida !== undefined && vida.atual <= 0)
+  const caiu = dados.caiu === true || (vida !== undefined && vida.atual <= 0 && dados.segura !== true)
   const alvo: AlvoNaMira = { tokenId: dados.tokenId, nome: dados.nome, lado: dados.lado, caiu, motivo: dados.motivo ?? null, imagem: dados.imagem ?? null, cor: dados.cor ?? null }
   if (vida !== undefined) {
     alvo.vida = vida
@@ -203,6 +203,7 @@ export function alvosDoRecorte(mira: MiraDoRecorte): AlvoNaMira[] {
         nome: carta.nome.trim() || nomeDe(carta.tokenId),
         lado: ladoDe(carta),
         caiu: carta.caiu === true,
+        ...(carta.dePe === true ? { segura: true } : {}),
         // A carta "outro" do recorte não diz se tem personagem: o host confere.
         motivo: carta.lado !== 'outro' && carta.personagemId === undefined ? MOTIVO_SEM_PERSONAGEM : null,
         // A imagem da carta na faixa: a forma, a foto do token e o retrato (só de ficha que quem olha já tem).

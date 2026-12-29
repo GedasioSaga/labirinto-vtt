@@ -26,6 +26,7 @@ import {
 import { LADOS_DA_MIRA, type Casa, type LadoDaMira } from '../../lib/batalha/area'
 import { formaDoAlcanceGuardada } from '../../lib/batalha/alcanceDoCartao'
 import { CASAS_MAX } from '../../lib/batalha/mecanica/modelo'
+import { LADOS_DO_DADO } from '../../lib/batalha/mecanica/pecas'
 import type { AcaoDaMira } from '../../lib/batalha/golpe'
 import { ehNomeDeSelo } from '../../lib/batalha/selos'
 import { lerVisualNaTela } from '../../regras/visualDoGolpe'
@@ -136,9 +137,9 @@ function lerOrigemDoTeste(value: unknown): OrigemDoTeste | null {
 }
 
 /** Dados 3D, E2: um d20 do teste; o total bate com o dado e o modificador; `outro` (o d20 descartado da vantagem) é um d20. */
-function lerRolagemDoTeste(value: Record<string, unknown>): RolagemDoTeste | null {
+function lerRolagemDoTeste(value: Record<string, unknown>, lados = 20): RolagemDoTeste | null {
   const { d20, modificador, total } = value
-  if (!lerD20(d20) || !lerModificador(modificador) || total !== d20 + modificador) return null
+  if (!inteiroAte(d20, 1, lados) || !lerModificador(modificador) || total !== d20 + modificador) return null
   // Fase 2 da arrumação: o `outro` torto sai sozinho com aviso e o teste chega sem ele.
   const outro = opcionalNosEfeitos('outro', value.outro, (item) => (lerD20(item) ? item : null))
   return outro === undefined ? { d20, modificador, total } : { d20, modificador, total, outro }
@@ -160,10 +161,13 @@ function lerTesteNaTela(value: unknown): TesteNaTela | null {
   if (!isRecord(value)) return null
   const { tokenId, lado, atributo, passou } = value
   if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || (lado !== 'quemUsa' && lado !== 'alvo') || !textoAte(atributo, 0, ATRIBUTO_DO_TESTE_MAX) || typeof passou !== 'boolean') return null
-  const rolagem = lerRolagemDoTeste(value)
+  // A peça "De pé" rola o dado que quem montou escolheu (d4 a d100); os outros testes são d20 e não dizem os lados.
+  const lados = LADOS_DO_DADO.find((candidato) => candidato === value.lados)
+  if (value.lados !== undefined && lados === undefined) return null
+  const rolagem = lerRolagemDoTeste(value, lados)
   const contra = lerContraDoTeste(value.contra)
   if (rolagem === null || contra === null) return null
-  return { tokenId, lado, atributo, ...rolagem, contra, passou }
+  return { tokenId, lado, atributo, ...rolagem, contra, passou, ...(lados === undefined ? {} : { lados }) }
 }
 
 /** F3: uma linha da prévia da forma ("FOR 160 → 220"). */

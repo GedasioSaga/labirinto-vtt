@@ -76,7 +76,8 @@
 .lb-danca [hidden] {
   display: none !important;
 }
-.lb-danca button {
+/* A regra de base não pesa mais que a classe do botão: com o peso cheio, a letra do botão de latão saía clara sobre o âmbar. */
+.lb-danca :where(button) {
   font: inherit;
   color: inherit;
   cursor: pointer;

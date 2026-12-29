@@ -30,28 +30,33 @@ function montar(gravar?: (aplicado: AppliedDocumento) => void) {
         }),
   }
   const desafios = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => ordem.push('vista') })
-  return { desafios, push, ordem }
+  /** Como a ponte faz: grava e, com a resposta já dada, manda a vista e avisa. */
+  const concluir = (applyDocumento: AppliedDocumento) => {
+    desafios.gravarDesafio({ applyDocumento })
+    desafios.aplicarDocumento(applyDocumento)
+  }
+  return { concluir, push, ordem }
 }
 
 describe('desafios na ponte: documento', () => {
   it('sem quem grave o documento, nada acontece', () => {
-    const { desafios, ordem } = montar()
-    desafios.aplicarDocumento({ personagens: [], aviso: { docId: 'd1', tom: 'info', texto: 'Ana leu Diário' } })
+    const { concluir, ordem } = montar()
+    concluir({ personagens: [], aviso: { docId: 'd1', tom: 'info', texto: 'Ana leu Diário' } })
     expect(ordem).toEqual([])
   })
 
   it('grava, manda a vista e avisa o mestre por 8 s com "Ver"', () => {
     const gravar = vi.fn()
-    const { desafios, push, ordem } = montar(gravar)
-    desafios.aplicarDocumento({ personagens: [], aviso: { docId: 'd1', tom: 'error', texto: 'A lista de Ana não guardou' } })
+    const { concluir, push, ordem } = montar(gravar)
+    concluir({ personagens: [], aviso: { docId: 'd1', tom: 'error', texto: 'A lista de Ana não guardou' } })
     expect(ordem).toEqual(['grava', 'vista', 'aviso'])
     expect(push.mock.calls[0]?.slice(0, 3)).toEqual(['error', 'A lista de Ana não guardou', 8000])
     expect(push.mock.calls[0]?.[3]?.actions?.map((acao) => acao.label)).toEqual(['Ver'])
   })
 
   it('sem aviso, grava e manda a vista em silêncio', () => {
-    const { desafios, ordem } = montar(vi.fn())
-    desafios.aplicarDocumento({ personagens: [] })
+    const { concluir, ordem } = montar(vi.fn())
+    concluir({ personagens: [] })
     expect(ordem).toEqual(['grava', 'vista'])
   })
 })

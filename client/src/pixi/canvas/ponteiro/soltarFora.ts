@@ -1,3 +1,4 @@
+import { useFechaduraDoMestreStore } from '../../../stores/fechaduraDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { encostarTochaArrastadaNaParede } from '../../../stores/mobiliaNoPonto'
 import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
@@ -147,6 +148,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   }
   // Mesmo assentar do pointerup: soltar fora do canvas também larga a ficha.
   if (ctx.gesto.mode === 'dragging-token') {
+    if (ctx.gesto.tokenDragLifted && ctx.gesto.draggingTokenId !== null) useFechaduraDoMestreStore.getState().mexeu(ctx.gesto.draggingTokenId)
     ctx.tokensRenderer.levantar(null)
     ctx.gesto.tokenDragLifted = false
   }

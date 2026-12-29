@@ -9,6 +9,7 @@ import { CenarioOverlay } from '../../cenario/CenarioOverlay'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { createPlayerConnection, type PlayerConnection, type SocketLike } from '../playerConnection'
 import { PlayerInventory } from '../PlayerInventory'
+import { PlayerPinCard } from '../PlayerPinCard'
 import { ImagemMostrada } from './ImagemMostrada'
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
@@ -28,13 +29,15 @@ class FakeSocket implements SocketLike {
 
 const fechouORevelado = vi.fn()
 const fechouOInventario = vi.fn()
+const fechouALoja = vi.fn()
 
-function Pagina({ connection, comJogo, cartao, revelacao }: { connection: PlayerConnection; comJogo: boolean; cartao: boolean; revelacao: boolean }) {
+function Pagina({ connection, comJogo, cartao, loja, revelacao }: { connection: PlayerConnection; comJogo: boolean; cartao: boolean; loja: boolean; revelacao: boolean }) {
   const { imagensMostradas } = useSyncExternalStore(connection.subscribe, connection.getState)
   return (
     <>
       <textarea aria-label="Mensagem" />
       {cartao && <PlayerInventory characters={[]} onGive={() => false} onPay={() => false} onClose={fechouOInventario} />}
+      {loja && <PlayerPinCard pin={{ id: 'banca', kind: 'exclamacao', description: 'Banca.', image: null, loja: [{ id: 'a', nome: 'Xarope', preco: '3' }] }} stairs={[]} onBuy={() => {}} onClose={fechouALoja} />}
       <ImagemMostrada mostradas={imagensMostradas} comJogo={comJogo} abaixoDoPlacar={comJogo} antesDeVer={fechouORevelado} acoes={connection} />
       {revelacao && <CenarioOverlay imagem={null} nome="Farol" descricao="Uma torre torta." onFim={() => undefined} />}
     </>
@@ -58,6 +61,13 @@ const campo = () => {
 /** O inventário tira de cena o que fica atrás dele. */
 const livre = (seletor: string) => document.querySelector(seletor)?.closest('[inert]') === null
 const clicar = (seletor: string) => act(() => document.querySelector<HTMLElement>(seletor)?.click())
+/** O toque inteiro: o dedo desce (é aí que o cartão decide se foi fora dele) e o clique sai. */
+function tocar(seletor: string): void {
+  const alvo = document.querySelector<HTMLElement>(seletor)
+  if (alvo === null) throw new Error(`sem ${seletor}`)
+  act(() => void alvo.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true })))
+  act(() => alvo.click())
+}
 /** A tecla sai de onde está o foco; volta `true` se chegou lá, e não parou na imagem. */
 function tecla(key: string): boolean {
   let chegou = false
@@ -78,7 +88,7 @@ function naMesa() {
   const container = document.body.appendChild(document.createElement('div'))
   container.id = 'root'
   raiz = createRoot(container)
-  const pintar = ({ comJogo = false, cartao = false, revelacao = false }) => act(() => raiz.render(<Pagina connection={connection} comJogo={comJogo} cartao={cartao} revelacao={revelacao} />))
+  const pintar = ({ comJogo = false, cartao = false, loja = false, revelacao = false }) => act(() => raiz.render(<Pagina connection={connection} comJogo={comJogo} cartao={cartao} loja={loja} revelacao={revelacao} />))
   pintar({})
   return { socket, connection, pintar }
 }
@@ -89,6 +99,7 @@ afterEach(() => {
   document.body.replaceChildren()
   fechouORevelado.mockClear()
   fechouOInventario.mockClear()
+  fechouALoja.mockClear()
   vi.useRealTimers()
 })
 
@@ -172,6 +183,23 @@ it('com um cartão ou um jogo aberto ele continua, e vem o aviso; o prazo dele s
   act(() => vi.advanceTimersByTime(1500))
   expect([naTela(), aviso()]).toEqual([null, null])
   expect(connection.getState().chat?.global).toHaveLength(4)
+})
+
+it('com a loja de um pino aberta, "Ver" e "Fechar" da imagem não a fecham; o toque fora dela, sim', () => {
+  const { socket, pintar } = naMesa()
+  pintar({ loja: true })
+  socket.receive(chat('1', 'a', true))
+  expect([naTela(), aviso()]).toEqual([null, 'O mestre mostrou uma imagemVer'])
+  tocar('.im-aviso button')
+  expect(naTela()).toBe('a')
+  act(() => vi.advanceTimersByTime(500))
+  tocar('.ic-visor__botao--fechar')
+  expect(naTela()).toBeNull()
+  expect(fechouALoja).not.toHaveBeenCalled()
+  expect(document.querySelector('.pp-pincard')?.textContent).toContain('Xarope')
+
+  tocar('textarea')
+  expect(fechouALoja).toHaveBeenCalledOnce()
 })
 
 it('com a revelação do local por cima, o Esc é dela: a imagem só fecha no seguinte, abra quem abrir primeiro', () => {

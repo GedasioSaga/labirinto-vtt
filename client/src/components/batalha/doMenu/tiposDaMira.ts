@@ -113,6 +113,8 @@ export interface DadosDoAlvo {
   lado: AlvoNaMira['lado']
   /** Quem monta já sabe que caiu (a carta do recorte, `tokensCaidos`). Com a vida na mão, a vida em 0 também vale. */
   caiu?: boolean
+  /** De pé com 0 de vida pela peça "De pé" (ou esperando a pergunta da queda): a vida em 0 não o derruba na mira. */
+  segura?: boolean
   motivo?: string | null
   imagem?: string | null
   cor?: string | null

@@ -4,6 +4,7 @@ import { ACOES_DA_FORMA, type AcaoDaForma, type PedidoDeAcao } from '../../lib/b
 import { armazemDoAparelho, gravarEscolhaDaImagem, lerEscolhaDaImagem } from '../../lib/batalha/escolhaDaImagem'
 import { acoesAMaisDaForma, ataquesExtrasDaForma, deslocamentoDaForma, fadigaDaForma, formaLivre, formaMontada, motivoDaForma, motivoDaFormaTravada, reducaoDaForma, usosDaForma, type FormaNoMenu } from '../../lib/batalha/transformacao'
 import { formaDecididaPeloMestre } from '../../lib/batalha/mecanica/formaDoMestre'
+import { soAbreNaHora } from '../../lib/batalha/queda'
 import { formatarNumero, textoDaAcao, type PipDaVez } from './dadosDoMenu'
 import { CabecaDaVez, Tira, andarComSetas, semRolarDeLado } from './ListaDeTecnicas'
 import './batalha.css'
@@ -408,6 +409,8 @@ export function ListaDeFormas({ pips, carga, formas, acoes, personagemId, instan
                 nome={nomeDaForma(item)}
                 lado={item.ligada ? 'ATIVA' : formaLivre(item.cartao) ? 'LIVRE' : textoDaAcao(item.acaoDaFicha)}
                 detalhe={item.ligada ? 'Ativa: escolha para desfazer (ação livre)' : detalheDaForma(item)}
+                // A forma que só abre na queda ou por derrubados fica cinza até a hora dela, como a técnica.
+                motivo={!item.ligada && soAbreNaHora(item.cartao) ? item.motivoDaFicha : null}
                 chips={
                   <>
                     {item.ligada && <span className="bt-etq bt-etq--forma">Ativa</span>}

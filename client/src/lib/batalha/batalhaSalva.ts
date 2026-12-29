@@ -119,7 +119,7 @@ function ehTurnosSalvos(valor: unknown): valor is TurnosDaCena {
   if (!registroDe(d20, ehNumero) || !registroDe(empates, ehNumero) || !registroDe(extras, isRecord) || !registroDe(gastos, isRecord)) return false
   const listas = [valor.golpes, valor.contras, valor.selos, valor.invocados, valor.invocacoes, valor.formasPendentes, valor.lembretesDaMarca, valor.zonas]
   if (!listas.every((lista) => ausenteOu(lista, listaDeObjetos))) return false
-  return ausenteOu(valor.combate, (combate) => registroDe(combate, isRecord)) && ausenteOu(valor.formas, (formas) => registroDe(formas, isRecord))
+  return ausenteOu(valor.combate, (combate) => registroDe(combate, isRecord)) && ausenteOu(valor.formas, (formas) => registroDe(formas, isRecord)) && ausenteOu(valor.quedas, (quedas) => registroDe(quedas, isRecord))
 }
 
 function ehAutor(valor: unknown): boolean {

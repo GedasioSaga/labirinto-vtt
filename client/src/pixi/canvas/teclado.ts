@@ -9,6 +9,7 @@ import { pinKindAfterShortcut } from '../../lib/pins'
 import { mapaDoPiso } from '../../lib/pisos'
 import { isSelectionEmpty, selectionFromAreaSelection } from '../../lib/selectionModel'
 import { comFichaPropriaNasCopias } from '../../stores/fichaPropriaDoToken'
+import { useFechaduraDoMestreStore } from '../../stores/fechaduraDoMestreStore'
 import type { CameraOrigin } from '../../stores/followStore'
 import { useLaserStore } from '../../stores/laserStore'
 import { runClipboardShortcut } from '../../stores/mapClipboard'
@@ -94,6 +95,9 @@ function nudgeSelected(dx: number, dy: number, fine: boolean): void {
   if (isSelectionEmpty(selection)) return
   const scale = fine ? 1 : map.grid
   useMapStore.getState().moveSelectionBy(dx * scale, dy * scale)
+  // Uma ficha só: se ela encostou numa porta trancada que chama, o convite aparece, como ao soltar o arrasto.
+  const [item, ...outros] = selection
+  if (item?.kind === 'token' && outros.length === 0) useFechaduraDoMestreStore.getState().mexeu(item.id)
 }
 
 /**

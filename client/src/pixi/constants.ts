@@ -31,6 +31,13 @@ export const SMART_GUIDE_LABEL_COLOR = 0xd600a8
 export const ALINHAMENTO_RETO_COLOR = 0x35e08a
 export const PAREDE_TORTA_COLOR = 0xff7a1f
 
+/**
+ * FRESTAS (28/12/2026, `frestasNoEditor.ts`): ciano = "esta fresta vai fechar"; cinza = fica como está. O ciano não existe em
+ * outra marca do editor e fica longe do amarelo da seleção, do magenta da guia e das duas cores do alinhamento.
+ */
+export const FRESTA_COLOR = 0x2fd6ff
+export const FRESTA_PARADA_COLOR = 0xa8adb3
+
 /** Cor de traço dos degraus e da moldura da escada (drawStairs.ts) — bege
  * claro, perto do cinza de WALL_COLOR['exterior'] (drawWalls.ts) mas
  * visivelmente distinto, pra não confundir lance de escada com parede num

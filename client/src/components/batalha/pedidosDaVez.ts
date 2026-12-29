@@ -1,4 +1,4 @@
-import type { PedidoDeAcao, PedidoDeEvolucao, PedidoDeInvocacao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } from '../../lib/batalha/combate'
+import type { PedidoDeAcao, PedidoDeEvolucao, PedidoDeInvocacao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, RespostaDaQueda } from '../../lib/batalha/combate'
 import type { VezEsperada } from '../../lib/batalha/ponte'
 import type { BatalhaMiraMessage } from '../../tipos/rede'
 import type { AutorDaAcao } from '../../lib/batalha/turnos'
@@ -51,6 +51,8 @@ export interface ConexaoDaBatalha {
   marcar?: (pedido: PedidoDeMarca) => boolean
   /** REQUISITOS E: responder ao pedido de ajuda (Aceitar/Recusar) ou cancelar o dele. Ausente = sem os cartões do pedido. */
   ajuda?: (pedido: RespostaDaAjuda | CancelamentoDaAjuda) => boolean
+  /** A peça "De pé": responder "Você caiu. Ativar X?". Ausente = sem a pergunta (o app de antes). */
+  queda?: (pedido: RespostaDaQueda) => boolean
   /**
    * Fase D do alcance: a mira aberta vai à mesa (os outros veem só as casas, a cor e o lado). Ausente =
    * só esta tela vê (a Arena, o treino do Lobby).
@@ -77,6 +79,7 @@ export interface PedidosDaVez extends ConexaoDaBatalha {
   evoluir: ComAutor<'evoluir'>
   marcar: ComAutor<'marcar'>
   ajuda: ComAutor<'ajuda'>
+  queda: ComAutor<'responderQueda'>
   /** REQUISITOS E: o prazo dos pedidos de ajuda (o mestre é o host: a tela dele varre a cada segundo). */
   vencerAjudas: SoDoMestre<'vencerAjudas'>
   /** O motivo da regra para o `agir` que ela recusaria agora; `null` = não recusa. */
@@ -123,6 +126,7 @@ export function pedidosDaVez(loja: LojaDaBatalha, sceneKey: string, autor: Autor
     evoluir: (pedido) => agora().evoluir(sceneKey, autor, pedido),
     marcar: (pedido) => agora().marcar(sceneKey, autor, pedido),
     ajuda: (pedido) => agora().ajuda(sceneKey, autor, pedido),
+    queda: (pedido) => agora().responderQueda(sceneKey, autor, pedido),
     ajustar: (pedido) => agora().ajustar(sceneKey, autor, pedido),
     contador: (pedido) => agora().contador(sceneKey, autor, pedido),
     darDano: (tokenId, valor) => agora().darDano(sceneKey, autor, tokenId, valor),

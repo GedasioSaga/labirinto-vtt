@@ -23991,6 +23991,12 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </section>
+<div class="lb-frestas" tabindex="-1">
+<button type="button" class="gr-bt gr-bt--largo">Fechar as frestas deste mapa</button>
+<p class="gr-nota">Acha os cantos em que as paredes param a menos de 1/3 de casa uma da outra. Mostra antes de mexer.</p>
+<p class="lb-frestas__conta" role="status">
+</p>
+</div>
 </div>
 </div>
 </div>

@@ -13,6 +13,7 @@ import type {
   BatalhaAgirMessage,
   BatalhaAjustarMessage,
   BatalhaAjudaMessage,
+  BatalhaQuedaMessage,
   BatalhaContadorMessage,
   BatalhaCompanionsMessage,
   BatalhaMarcarMessage,
@@ -180,6 +181,11 @@ export interface BatalhaNoHost {
    * mestre, na tela dele) ou cancelá-lo (só quem pediu). O prazo e o portão a store confere.
    */
   ajuda(conexao: ConexaoNaBatalha, msg: BatalhaAjudaMessage): RespostaDaBatalha
+  /**
+   * A peça "De pé": o "Você caiu. Ativar X?" da ficha DELE de verdade (a emprestada e o NPC que ele controla, o mestre
+   * responde). A técnica, o preço e se a pergunta ainda espera, a store confere.
+   */
+  queda(conexao: ConexaoNaBatalha, msg: BatalhaQuedaMessage): RespostaDaBatalha
   /** COMPANION: quem vai com o personagem DELE de verdade (nunca o emprestado). O grupo, o limite e a vida a store confere. */
   companions(conexao: ConexaoNaBatalha, msg: BatalhaCompanionsMessage): RespostaDaBatalha
   /**

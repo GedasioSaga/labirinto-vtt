@@ -5,7 +5,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { motorDeMentira } from './jogoDeMesa.fixture'
+import { domino } from '../lib/jogosDeMesa/domino'
 import { textoDasRespostas } from '../minigames/mesa/comum'
+import { propsDoTabuleiro } from '../minigames/mesa/visaoNoFio'
 import { criarJogoDeMesaNoHost, type PessoaNaMesa, type SaidaDoJogoDeMesa } from './jogoDeMesaNoHost'
 import { parseJogoDeMesaHostMessage } from './protocoloDoJogoDeMesa'
 
@@ -160,5 +162,65 @@ describe('jogoDeMesaNoHost', () => {
     const expulsao = host.esquecer('bia')
     expect(para(expulsao, 'c-caio')).toContainEqual({ type: 'jogoDeMesa.fim', partida: segunda, resultado: { vencedores: [1], empate: false, motivo: 'desistência' } })
     expect(host.mesa('m1', CAIO, [], true).emAndamento).toBeUndefined()
+  })
+
+  it('dominó a quatro sem o mestre: o cancelado libera a mesa, a partida vai até o fim com cada um vendo só a própria mão, e quem sai no meio encerra para os quatro', () => {
+    let n = 0
+    const host = criarJogoDeMesaNoHost({ conexaoDe: (id) => `c-${id}`, randomId: () => `id${++n}`, catalogo: { domino } })
+    const EVA: PessoaNaMesa = { tipo: 'jogador', playerId: 'eva', nome: 'Eva' }
+    const amigos = [BIA, CAIO, DAVI, EVA]
+    const canais = ['c-bia', 'c-caio', 'c-davi', 'c-eva']
+    const convidar = (): string => {
+      const { resultado } = host.desafiar({ propId: 'm1', jogo: 'domino', quem: BIA, convidados: [CAIO, DAVI, EVA] })
+      if (!resultado.ok) throw new Error(resultado.motivo)
+      return resultado.convite
+    }
+    /** As mãos que cada canal recebeu, depois de conferir que nenhuma veio na mensagem de outro. */
+    const lerMesa = (saidas: readonly SaidaDoJogoDeMesa[]) => {
+      const vistas = canais.map((canal, lugar) => {
+        const [estado] = para(saidas, canal).flatMap((msg) => (msg.type === 'jogoDeMesa.estado' ? [msg] : []))
+        const lido = estado === undefined ? null : propsDoTabuleiro('domino', estado.visao, estado.lances)
+        if (estado === undefined || lido?.jogo !== 'domino') throw new Error(`${canal} ficou sem o estado`)
+        expect(estado.lugar).toBe(lugar)
+        return { versao: estado.versao, vez: estado.vez, lances: estado.lances ?? [], mao: lido.visao.minhaMao ?? [], tudo: JSON.stringify(estado.visao) }
+      })
+      vistas.forEach((vista, lugar) => vistas.forEach((outra, l) => {
+        if (l !== lugar) for (const peca of outra.mao) expect(vista.tudo, `${canais[lugar]} viu a mão de ${canais[l]}`).not.toContain(JSON.stringify(peca))
+      }))
+      return vistas
+    }
+
+    const primeiro = convidar()
+    host.responder(CAIO, primeiro, true)
+    const cancelado = host.cancelar(BIA, primeiro)
+    for (const canal of canais) expect(para(cancelado, canal)).toEqual([{ type: 'jogoDeMesa.conviteFechado', convite: primeiro, motivo: 'Bia cancelou o desafio.' }])
+
+    const comecar = () => {
+      const partida = convidar()
+      host.responder(CAIO, partida, true)
+      host.responder(DAVI, partida, true)
+      return { partida, saidas: host.responder(EVA, partida, true) }
+    }
+    const { partida, saidas } = comecar()
+    let ultimas = saidas
+    let lances = 0
+    while (!ultimas.some((s) => s.msg.type === 'jogoDeMesa.fim')) {
+      const vistas = lerMesa(ultimas)
+      const vez = vistas[0]?.vez ?? -1
+      const [quem, vista] = [amigos[vez], vistas[vez]]
+      if (quem === undefined || vista === undefined) throw new Error('ninguém na vez')
+      expect(vistas.map((v) => v.lances.length > 0)).toEqual(amigos.map((_, l) => l === vez))
+      ultimas = host.lance(quem, partida, vista.versao, 0)
+      lances += 1
+      expect(lances).toBeLessThan(200)
+    }
+    expect(lances).toBeGreaterThan(8)
+    for (const canal of canais) expect(para(ultimas, canal)).toContainEqual(expect.objectContaining({ type: 'jogoDeMesa.fim', partida }))
+
+    const segunda = comecar().partida
+    const saida = host.desistir(DAVI, segunda)
+    const resultado: unknown = expect.objectContaining({ vencedores: [1, 3], empate: false, motivo: 'desistência: a outra dupla venceu' })
+    for (const canal of canais) expect(para(saida, canal)).toContainEqual({ type: 'jogoDeMesa.fim', partida: segunda, resultado })
+    expect(host.mesa('m1', BIA, [], true).emAndamento).toBeUndefined()
   })
 })

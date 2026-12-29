@@ -36,6 +36,7 @@ import { criarNucleo, maximosDaFadigaEmDia } from './batalha/nucleo'
 import { criarFormas } from './batalha/formas'
 import { criarSelos } from './batalha/selos'
 import { criarGolpe } from './batalha/golpe'
+import { criarQueda } from './batalha/queda'
 import { criarVez } from './batalha/vez'
 import { criarOrdem } from './batalha/ordem'
 import { criarInvocacao } from './batalha/invocacao'
@@ -111,7 +112,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   nucleo.ligarATecnicaForaDaVez(fatiaDoGolpe.tecnicaForaDaVez)
   // L10b (FRM): o "acaba quando" das formas, conferido pelo núcleo depois de cada linha que avisa quem caiu.
   nucleo.ligarAsFormasQueAcabam(fatiaDasFormas.formasQueAcabam)
-  const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos)
+  const fatiaDaQueda = criarQueda(nucleo, fatiaDasFormas)
+  const fatiaDaVez = criarVez(nucleo, fatiaDasFormas, fatiaDoGolpe, fatiaDosSelos, fatiaDaQueda)
   const { prazosDaVez } = fatiaDaVez
   const fatiaDaOrdem = criarOrdem(nucleo, fatiaDaVez)
   const fatiaDaInvocacao = criarInvocacao(nucleo, fatiaDoGolpe)
@@ -203,7 +205,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       const semSobras = inicio === undefined || sobras.size === 0 ? inicio : { ...inicio, combatentes: inicio.combatentes.filter((carta) => carta.personagemId === null || !sobras.has(carta.personagemId)) }
       // Conserto das fichas F1 (resposta do Vincent): o Escudo de cada combatente volta cheio. Sem linha: o Iniciar não se desfaz.
       if (semSobras !== undefined) encherOsEscudos(semSobras.combatentes)
-      set({ cenas: { ...get().cenas, [sceneKey]: semSobras === undefined ? CENA_NOVA : cenaDoInicio(mesa, semSobras, deps.rolarD20) }, anuncio: novo })
+      set({ cenas: { ...get().cenas, [sceneKey]: semSobras === undefined ? CENA_NOVA : nucleo.quedas.emDia(sceneKey, cenaDoInicio(mesa, semSobras, deps.rolarD20)) }, anuncio: novo })
       if (semSobras === undefined) return
       // Rodada 3 (28/11/2026): a vez que o Iniciar abre passa pelo começo de vez de sempre: o espelho das pastilhas entra antes,
       // e a vida que o selo pede (o Envenenado) vai pelo "Aplicar / pular" do lembrete, sem o prazo tirar sozinho por cima.
@@ -340,7 +342,8 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       for (const { chave, cena, tokenIds } of cenasComOPersonagem(cenas, personagemId)) {
         const registro = registrarAjusteNasLinhas(cena.registro, { antes, depois, autor, sistema, quando: Date.now(), rodada: cena.turnos.rodada, tokenIds })
         if (registro === cena.registro) continue
-        cenas[chave] = { ...cena, registro, turnosRev: cena.turnosRev + 1 }
+        // A peça "De pé": a vida mexida na ficha (o mestre, o perigo do mapa) também pergunta na queda.
+        cenas[chave] = nucleo.quedas.emDia(chave, { ...cena, registro, turnosRev: cena.turnosRev + 1 })
         mudou = true
       }
       if (mudou) set({ cenas })
@@ -403,6 +406,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
     ...fatiaDosCompanions.acoes,
     ...fatiaDasPassivas.acoes,
     ...fatiaDaAjuda.acoes,
+    ...fatiaDaQueda.acoes,
     ...fatiaDoDar.acoes,
     ...fatiaDaRecarga.acoes,
     ...fatiaDoCanhao.acoes,
@@ -472,7 +476,7 @@ function cenaDoInicio(mesa: MesaDaBatalha, inicio: InicioDaBatalha, rolarD20: ()
   const vazios = turnosVazios(inicio.desempate)
   const comCartas: TurnosDaCena = { ...vazios, cartas: [...inicio.combatentes] }
   const ordenados = ordenarNaOrdem(comCartas, agilidadesDasCartas(comCartas.cartas, personagens, sistema), rolarD20)
-  const comeco = passarVezNaOrdem(ordenados, tokensCaidos(ordenados.cartas, personagens, sistema))
+  const comeco = passarVezNaOrdem(ordenados, tokensCaidos(ordenados, personagens, sistema))
   // Tipos de habilidade F3: o lembrete das passivas de início do combate (e das que já começam no gatilho: rodada 1, vida baixa).
   // Nunca ativa (decisão 3). Sem linha: o Iniciar não se desfaz.
   const lembrados = comLembretesDoMomento('inicio', comeco?.turnos ?? ordenados, { personagens, sistema }).turnos

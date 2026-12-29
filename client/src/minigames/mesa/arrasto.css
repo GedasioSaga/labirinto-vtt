@@ -1,0 +1,63 @@
+/*
+ * Arrastar a peça com o mouse no Xadrez, nas Damas e no Dominó. A peça anda por
+ * `transform` escrito no elemento (arrastoNoTabuleiro.ts, arrastoNoDomino.ts);
+ * aqui ficam o cursor, a casa sob o ponteiro e a cópia que sai da mão.
+ */
+
+@media (hover: hover) and (pointer: fine) {
+  .jm-tabuleiro .jm-casa--pegavel,
+  .jm-mao .jm-mao-peca--joga {
+    cursor: grab;
+  }
+}
+
+.jm-tabuleiro[data-arrastando] .jm-casa,
+.jm-mao .jm-mao-peca--no-ar {
+  cursor: grabbing;
+}
+
+.jm-camada-pecas .jm-peca[data-na-mao] {
+  z-index: 3;
+  will-change: transform;
+}
+
+/* A casa onde ela cai se for solta agora: acende inteira, porque a peça cobre o ponto do meio. */
+.jm-tabuleiro .jm-casa--alvo[data-sobre]::after,
+.jm-tabuleiro .jm-casa--captura[data-sobre]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(243, 186, 102, 0.36);
+  box-shadow: inset 0 0 0 3px var(--lb-color-brass-bright);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- dominó */
+
+.jm-jogo-domino {
+  position: relative;
+}
+
+/* O lugar dela na mão fica vazio, sem fechar a fila. */
+.jm-mao .jm-mao-peca--no-ar {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.jm-mao .jm-mao-peca--no-ar .jm-domino-svg {
+  visibility: hidden;
+}
+
+.jm-peca-no-ar {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.jm-peca-no-ar .jm-domino-svg {
+  filter: drop-shadow(0 7px 5px rgba(0, 0, 0, 0.45));
+}
+
+.jm-ponta-alvo[data-lado='centro'] {
+  pointer-events: none;
+}

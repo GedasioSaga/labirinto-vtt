@@ -1,8 +1,8 @@
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
 import { GRADE_MEDIA } from '../arena/grade'
-import { chaveDaVez, type InvocacaoPendente, type PedidoDeAcao, type PedidoDeInvocacao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao } from '../batalha/combate'
+import { chaveDaVez, type InvocacaoPendente, type PedidoDeAcao, type PedidoDeInvocacao, type PedidoDeMarca, type PedidoDePassiva, type PedidoDeReacao, type RespostaDaQueda } from '../batalha/combate'
 import { idDoCartaoDoItem } from '../batalha/itemNaBatalha'
-import { cartaDaVez, combatentesIniciais, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
+import { cartaDaVez, combatentesIniciais, seguraDePe, type AutorDaAcao, type TurnosDaCena } from '../batalha/turnos'
 import type { SistemaDeRpg } from '../sistemaDeRpg'
 import { numeroDaFicha } from '../personagem'
 import type { CondicaoPropria } from '../../types/map'
@@ -13,6 +13,7 @@ import { casaParaOInvocado, criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, po
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { alvoDoCanhao } from './canhaoNaLuta'
+import { quedaDoRobo } from './doRobo/queda'
 import { contraDoRobo, decisoesDasFormasDoMestre, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
 import { pegadaDaCasa, type Casa } from '../batalha/area'
 import { casasDaMuralha, casasDasArmadilhasQueEvita, mapaComAMuralha, paredesDaMuralha } from '../batalha/zona'
@@ -118,6 +119,8 @@ export interface LutaGravada<L extends LadoDaLuta = LadoDoTreino> {
 export type PassoDaLuta =
   /** B3: o lembrete da marca respondido (fora da vez): a ficha que acertou e o cartão da passiva da marca. */
   | { tipo: 'marcar'; tokenId: string; cartaoId: string; pedido: PedidoDeMarca }
+  /** A peça "De pé": quem caiu a 0 respondeu (a técnica ativada, ou `null` = caiu). */
+  | { tipo: 'queda'; tokenId: string; pedido: RespostaDaQueda }
   | { tipo: 'reagir'; pedido: PedidoDeReacao; aceito: boolean }
   /** R2: a passiva do robô (fora da vez, sem gastar ação): o lembrete respondido ou a passiva ativada. */
   | { tipo: 'passiva'; pedido: PedidoDePassiva }
@@ -150,6 +153,8 @@ export interface LutadorNoResumo<L extends LadoDaLuta = LadoDoTreino> {
   lado: L
   nome: string
   vida: VidaDaFicha | null
+  /** Acabou a luta de pé pela peça "De pé", com 0 de vida. Ausente = vale a vida. */
+  dePe?: true
 }
 
 /** Como a luta acabou. Sem id nem hora: duas lutas com a mesma semente dão o mesmo resumo. */
@@ -196,13 +201,13 @@ function lojaDoTreino(mesa: MesaDaLuta, sorteio: Sorteio): LojaDaBatalha {
   return criarBatalhaStore(mesa, { rolarD20: () => sorteio.d20(), outraBatalhaLigada: () => false, treino: true })
 }
 
-function lutadoresNoResumo<L extends LadoDaLuta>(mesa: MesaDaLuta<L>): LutadorNoResumo<L>[] {
+function lutadoresNoResumo<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, quedas: TurnosDaCena['quedas']): LutadorNoResumo<L>[] {
   const recurso = recursoDeVida(mesa.sistema())
   const porId = new Map(mesa.personagens().map((personagem) => [personagem.id, personagem]))
   return mesa.vagas().map((vaga) => {
     const copia = porId.get(vaga.personagemId)
     const vida = copia === undefined || recurso === null ? null : vidaDoPersonagem(copia, recurso)
-    return { vaga: vaga.id, lado: vaga.lado, nome: copia?.nome ?? vaga.id, vida }
+    return { vaga: vaga.id, lado: vaga.lado, nome: copia?.nome ?? vaga.id, vida, ...(seguraDePe(quedas, vaga.personagemId) ? { dePe: true } : {}) }
   })
 }
 
@@ -270,7 +275,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     const personagemId = mesa.tokens().find((token) => token.id === tokenId)?.characterId
     const personagem = personagemId === undefined ? undefined : mesa.personagens().find((candidato) => candidato.id === personagemId)
     const vida = personagem === undefined || vidaDaMesa === null ? null : vidaDoPersonagem(personagem, vidaDaMesa)
-    return vida !== null && vida.atual <= 0
+    return vida !== null && vida.atual <= 0 && !seguraDePe(cenaDeAgora().turnos.quedas, personagemId ?? null)
   }
 
   /** Quem o canhão de `lado` acerta quando ninguém tem golpe: o inimigo de pé com menos vida. */
@@ -436,7 +441,7 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       rodada: cena.turnos.rodada,
       passos,
       d20: sorteio.estado().jogadas,
-      lutadores: lutadoresNoResumo(mesa),
+      lutadores: lutadoresNoResumo(mesa, cena.turnos.quedas),
       registro: cena.registro.map((linha) => linha.texto),
     }
   }
@@ -447,6 +452,16 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
     if (marca === null) return null
     for (const pedido of marca.pedidos) {
       if (loja.getState().marcar(CENA_DO_TREINO, AUTOR_DO_ROBO, pedido)) return { tipo: 'marcar', tokenId: marca.tokenId, cartaoId: marca.cartaoId, pedido }
+    }
+    return null
+  }
+
+  /** Quem caiu a 0 e espera a pergunta: a primeira técnica que a batalha aceitar, ou "Cair"; `null` = ninguém na pergunta. */
+  const quedaAceita = (turnos: TurnosDaCena): PassoDaLuta | null => {
+    const queda = quedaDoRobo(turnos, () => true, opcoes)
+    if (queda === null) return null
+    for (const pedido of queda.pedidos) {
+      if (loja.getState().responderQueda(CENA_DO_TREINO, AUTOR_DO_ROBO, pedido)) return { tipo: 'queda', tokenId: queda.tokenId, pedido }
     }
     return null
   }
@@ -530,8 +545,8 @@ function lutaSobre<L extends LadoDaLuta>(mesa: MesaDaLuta<L>, sorteio: Sorteio, 
       ...(mesa.catalogoDeCondicoes === undefined ? {} : { catalogo: mesa.catalogoDeCondicoes() }),
       ...(mapaDaVista === null ? {} : { mapa: mapaDaVista }),
     }
-    // A marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (a marca primeiro, como em `luta.ts`).
-    const feito = marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? jogar(vista)
+    // A queda, a marca e as passivas valem fora da vez e não gastam ação: vêm antes da reação e da vez (como em `luta.ts`).
+    const feito = quedaAceita(cena.turnos) ?? marcaAceita(cena.turnos) ?? passivaAceita(vista) ?? jogar(vista)
     passos += 1
     fim = fimDaLuta(mesaDoFim, relogio(), tetos)
     return feito
@@ -684,6 +699,8 @@ interface FotoDaVaga {
   /** HP + Escudo. */
   defesa: number
   hp: number
+  /** De pé com 0 de vida pela peça "De pé" (ou na pergunta): ainda não caiu. */
+  segura: boolean
   sp: number
   spMaximo: number
 }
@@ -728,6 +745,8 @@ function usoDoPasso(passo: PassoDaLuta): string | null {
   if (passo.tipo === 'passiva' && passo.pedido.tipo === 'passiva') return passo.pedido.cartaoId
   // B3: a marca respondida (o teste rolado ou o SP pago) é uso da passiva da marca; o "Agora não" não usa nada.
   if (passo.tipo === 'marcar') return passo.pedido.como === 'agoraNao' ? null : passo.cartaoId
+  // A peça "De pé": a técnica ativada na queda é uso dela; o "Cair" não usa nada.
+  if (passo.tipo === 'queda') return passo.pedido.cartaoId
   return null
 }
 
@@ -780,6 +799,7 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const fotografar = (): Map<string, FotoDaVaga> => {
     const porId = new Map(mesa.personagens().map((personagem) => [personagem.id, personagem]))
     const foto = new Map<string, FotoDaVaga>()
+    const { quedas } = luta.cena().turnos
     for (const vaga of mesa.vagas()) {
       const copia = porId.get(vaga.personagemId)
       if (copia === undefined) continue
@@ -787,7 +807,7 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
       const sp = recursoSp === null ? null : vidaDoPersonagem(copia, recursoSp)
       const escudo = escudoId === null ? 0 : Math.max(0, numeroDaFicha(copia.recursos, escudoId) || 0)
       const hp = vida?.atual ?? 0
-      foto.set(vaga.id, { defesa: hp + escudo, hp, sp: sp?.atual ?? 0, spMaximo: sp?.maximo ?? 0 })
+      foto.set(vaga.id, { defesa: hp + escudo, hp, segura: seguraDePe(quedas, vaga.personagemId), sp: sp?.atual ?? 0, spMaximo: sp?.maximo ?? 0 })
     }
     return foto
   }
@@ -820,7 +840,7 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
     const autor = passo === null ? null : passo.tipo === 'bando' ? vagaDoToken(passo.donoTokenId) : passo.tipo === 'agir' || passo.tipo === 'canhao' || passo.tipo === 'passarVez' || passo.tipo === 'invocar' ? vagaDoToken(passo.tokenId) : null
     if (passo !== null && (passo.tipo === 'agir' || passo.tipo === 'canhao' || passo.tipo === 'bando') && autor !== null) agressor = autor
     const uso = passo === null ? null : usoDoPasso(passo)
-    const quemReagiu = passo === null ? null : passo.tipo === 'reagir' || passo.tipo === 'passiva' ? vagaDoToken(passo.pedido.tokenId) : passo.tipo === 'marcar' ? vagaDoToken(passo.tokenId) : null
+    const quemReagiu = passo === null ? null : passo.tipo === 'reagir' || passo.tipo === 'passiva' ? vagaDoToken(passo.pedido.tokenId) : passo.tipo === 'marcar' || passo.tipo === 'queda' ? vagaDoToken(passo.tokenId) : null
     const quemUsou = autor ?? quemReagiu
     // B9b: a técnica do contra-ataque (a chave do dano por uso também é ela, não o "contra").
     const doContra = passo === null ? null : tecnicaDoContra(passo)
@@ -866,7 +886,7 @@ export function lutaContada<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
         const curou = agora.hp - eraAssim.hp
         if (curou > 0 && autor !== null) contador(autor).cura += curou
         if (agora.sp < eraAssim.sp) conta.spGasto += eraAssim.sp - agora.sp
-        if (eraAssim.hp > 0 && agora.hp <= 0 && conta.caiuNaRodada === null) {
+        if ((eraAssim.hp > 0 || eraAssim.segura) && agora.hp <= 0 && !agora.segura && conta.caiuNaRodada === null) {
           conta.caiuNaRodada = rodada
           primeiraACair ??= vaga
         }

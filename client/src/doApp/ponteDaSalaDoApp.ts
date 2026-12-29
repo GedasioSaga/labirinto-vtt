@@ -49,6 +49,7 @@ import { useConexaoDosJogadoresStore } from '../stores/conexaoDosJogadoresStore'
 import { passagemDaCena } from '../stores/passagemDaLuz'
 import { useMedidasDosJogadoresStore } from '../stores/medidasDosJogadoresStore'
 import { usePatrulhaAndandoStore } from '../stores/patrulhaAndandoStore'
+import { mundoComAsFichasNaMao } from '../stores/mapa/naMaoDoMestre'
 import { portasDaMesaGuardada } from '../stores/mesaDaSalaNoApp'
 import { useMesaDoPino } from '../stores/mesaDoPino'
 import { usePlayerLaserStore } from '../stores/playerLaserStore'
@@ -129,7 +130,8 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     // Com a biblioteca de sistemas, a FICHA DE PERSONAGEM de cada um vai junto (`HostWorld.rpg`).
     // GENTE DE FUNDO (R0.2a): os figurantes de cada cena vão no mundo; a sessão recorta para cada um.
     getWorld: () => {
-      const mundo = mundoComAViagem(mundoComOsTrens(mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca))))))
+      const deVerdade = mundoComAViagem(mundoComOsTrens(mundoComOsRastros(mundoComAGenteDaVida(mundoComAsCondicoesCriadas(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca))))))
+      const mundo = mundoComAsFichasNaMao(deVerdade, usePatrulhaAndandoStore.getState().fixas)
       // O mestre apagou o mapa em jogo: os jogadores esperam, avisados, em vez de ver o vazio.
       return semMapaAberto() ? { ...mundo, semMapa: true } : mundo
     },

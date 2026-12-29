@@ -137,6 +137,23 @@ function coversKeepClear(keepClear: readonly KeepClear[], p: Point, size: number
 }
 
 /**
+ * A ficha que pode cobrir o pino da casa ao lado: a de mais de uma casa e a de corpo comprido. A de uma casa senta como sempre, colada
+ * ao pino.
+ */
+const cobreOPinoDoLado = (token: Token, lado: number): boolean => lado > 1 || temCorpo(token)
+
+/** Até quantas casas do pino a ficha grande procura: metade do corpo dela fica entre o centro e o pino. */
+const aneisDaGrande = (lado: number): number => GATHER_MAX_RING + Math.ceil(lado / 2)
+
+/** O corpo da ficha, com `lado` casas e o centro em `casa`, deixa livres a ponta e a cabeça do pino (28/12/2026)? */
+function deixaOPinoLivre(token: Token, lado: number, casa: Point, pin: Point, grid: number): boolean {
+  const livre = pinClearance(pin)
+  if (!temCorpo(token)) return !coversKeepClear(livre, casa, lado, grid)
+  const noLugar = { ...token, x: casa.x, y: casa.y, size: lado }
+  return !livre.some((c) => casasAteOCorpo(noLugar, grid, c) * grid <= c.radius)
+}
+
+/**
  * As casas livres em volta de `pin`, uma para cada tamanho de ficha em
  * `sizes` (na mesma ordem). `null` = não coube até `GATHER_MAX_RING`.
  *
@@ -519,7 +536,7 @@ export interface GatherCandidate {
   /** Nome da cena, que o MESTRE lê no grupo ("PC - Cais (3)"). Nunca vai ao jogador. */
   sceneLabel: string
   /**
-   * Já está no pino: na cena dele, a até `GATHER_MAX_RING` casas. Vem no
+   * Já está no pino: na cena dele, a até `GATHER_MAX_RING` casas (a grande, um pouco mais: `aneisDaGrande`). Vem no
    * grupo "Já aqui", por último e desmarcado — o caso comum é trazer quem
    * está longe, e quem já está em volta do pino não precisa andar.
    */
@@ -537,6 +554,10 @@ export function gatherCandidates(members: readonly PartyMember[], world: HostWor
     const scene = sceneOf(member, world)
     // Casas inteiras (Chebyshev), como os anéis de `gatherSpots`: ficha de 2 casas senta na linha da grade, o arredondamento a põe no anel certo.
     const ring = Math.round(Math.max(Math.abs(member.token.x - pin.x), Math.abs(member.token.y - pin.y)) / grid)
+    const tokenId = member.token.id
+    const token = scene?.map.tokens.find((t) => t.id === tokenId)
+    const lado = tokenSizeInSquares(token)
+    const aneis = token !== undefined && cobreOPinoDoLado(token, lado) ? aneisDaGrande(lado) : GATHER_MAX_RING
     return [
       {
         playerId: member.playerId,
@@ -544,7 +565,7 @@ export function gatherCandidates(members: readonly PartyMember[], world: HostWor
         color: member.token.color,
         sceneId: scene === undefined ? member.sceneId : scene.sceneId,
         sceneLabel: scene?.name ?? member.sceneName ?? UNKNOWN_SCENE_LABEL,
-        alreadyHere: scene === world.open && ring <= GATHER_MAX_RING,
+        alreadyHere: scene === world.open && ring <= aneis,
       },
     ]
   })
@@ -687,6 +708,9 @@ export function ondeSeReune(ponto: Point, token: Token, viaja: boolean): Point &
  * casa livre, fora do pino e das casas dos outros (`localRiderSeats`), e essas
  * casas entram em `hold` como as de todo mundo.
  *
+ * FICHA GRANDE (28/12/2026): a de mais de uma casa e o veículo sentam onde o corpo não cobre a ponta nem a cabeça do pino
+ * (`deixaOPinoLivre`), e para isso procuram um pouco mais longe.
+ *
  * A TELA DE CADA UMA (28/12/2026): `chaoDe` dá a cena como a dona da ficha a
  * tem (`HostSession.chaoDaDona`), com `viaja` para quem vem de outra cena. A
  * casa de cada uma é procurada nela: ocupam casa as fichas que estão nesse mapa
@@ -731,11 +755,17 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     const size = ladoNaReuniao(j.token, j.travels)
     const aboard = riders[index] ?? []
     const { mapa, cortada } = chaos[index] ?? cenaInteira
-    const seats = seatFinder(mapa, pin, moving, [], (casa) => !cortada(pin, casa), [...seatedTokens(mapa, moving), ...taken])
-    // Primeiro a casa em que todos a bordo acompanham; sem ela, a em que quem a parede barra fica e desce.
-    const found =
-      seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, true)) ??
-      (aboard.length === 0 ? null : seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, false)))
+    const procurar = (serve: (casa: Point) => boolean, aneis: number): { seat: Point; along: Companion[] } | null => {
+      const seats = seatFinder(mapa, pin, moving, [], (casa) => !cortada(pin, casa) && serve(casa), [...seatedTokens(mapa, moving), ...taken], aneis)
+      // Primeiro a casa em que todos a bordo acompanham; sem ela, a em que quem a parede barra fica e desce.
+      return (
+        seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, true)) ??
+        (aboard.length === 0 ? null : seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, false)))
+      )
+    }
+    // A grande senta com o pino livre em volta do corpo dela; sem espaço para isso (o quarto pequeno), senta como as outras: ninguém fica de fora por ser grande.
+    const comPinoLivre = cobreOPinoDoLado(j.token, size) ? procurar((casa) => deixaOPinoLivre(j.token, size, casa, pin, openMap.grid), aneisDaGrande(size)) : null
+    const found = comPinoLivre ?? procurar(() => true, GATHER_MAX_RING)
     if (found === null) return null
     taken.push({ point: found.seat, size }, ...found.along.map((c) => ({ point: c.point, size: c.size })))
     return found.seat

@@ -26,6 +26,7 @@ import {
 import { trazerMidiaAoAbrir } from './midiaDaPasta'
 import { comHoraDoSalvar, horaDoSalvarDoTexto } from './mochila/horaDoSalvar'
 import { lerAventuraDaPasta } from './doMapFileIO/aventuraDaPasta'
+import { naFilaDaAventura } from './doMapFileIO/filaDaAventura'
 import { cenaComAsTrocas, lerTrocas, type Troca } from './trocas/trocasNoDisco'
 import { writeTextFileSafely } from './doMapFileIO/gravacaoSegura'
 import { pedirPonto } from './pontos/pedirPonto'
@@ -967,7 +968,12 @@ async function convertLegacyPortals(opened: OpenedMapFile): Promise<OpenedMapFil
  * Grava as cenas pedidas e, POR ÚLTIMO, o `adventure.json` — nessa ordem para
  * a lista nunca apontar para uma cena que ainda não chegou ao disco.
  */
-export async function saveAdventureToDisk(adventureDir: string, adventure: Adventure, writes: { file: string; map: MapData }[]): Promise<void> {
+export function saveAdventureToDisk(adventureDir: string, adventure: Adventure, writes: { file: string; map: MapData }[]): Promise<void> {
+  return naFilaDaAventura(() => gravarAventuraNoDisco(adventureDir, adventure, writes))
+}
+
+/** `saveAdventureToDisk` para quem já está na fila da aventura (`trocas/cenaNovaNoDisco.ts`). */
+export async function gravarAventuraNoDisco(adventureDir: string, adventure: Adventure, writes: { file: string; map: MapData }[]): Promise<void> {
   await ensureDir(adventureDir)
   for (const write of writes) {
     const path = await scenePath(adventureDir, write.file)

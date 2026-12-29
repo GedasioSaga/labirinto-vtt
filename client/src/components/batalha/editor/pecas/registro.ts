@@ -5,6 +5,7 @@ import type { AcumuladorDaFicha, Referencia } from '../../../../lib/batalha/requ
 import type { CartaoDaFicha, Personagem, RequisitosGuardados } from '../../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../../lib/sistemaDeRpg'
 import { PecaAcumulador } from './PecaAcumulador'
+import { PecaDePe } from './PecaDePe'
 import { PecaDevolve } from './PecaDevolve'
 import { PecaDiminui } from './PecaDiminui'
 import { PecaGatilho } from './PecaGatilho'
@@ -179,6 +180,16 @@ const FAMILIAS: EntradasDasFamilias = {
     novo: true,
     Componente: PecaReageComoSempre,
   },
+  // Pedido de 28/12/2026: quem cai a 0 ativa e fica de pé por uns turnos, pagando para seguir.
+  dePe: {
+    familia: 'dePe',
+    nome: 'De pé',
+    faz: 'Quem cai a 0 de vida ativa e fica de pé por N turnos: paga SP, joga um dado ou derruba alguém para seguir.',
+    icone: 'dePe',
+    cor: 'var(--lb-peca-cura)',
+    novo: true,
+    Componente: PecaDePe,
+  },
 }
 
 /** O Acumulador: fora da mecânica, no `cartao.acumulador` (D9). */
@@ -189,7 +200,7 @@ export const REGISTRO_DAS_PECAS: RegistroDasPecas = { ...FAMILIAS, acumulador: A
 
 /** A ordem do catálogo "Pôr peça" (`ORDEM_DAS_PECAS` do protótipo: o Acumulador entre o Diminui e a Marca). */
 // Kit magnético: os Valores da ficha (E1) e o Resiste (E3) no fim, como em `FAMILIAS_DAS_PECAS`.
-export const ORDEM_NA_TELA: readonly (FamiliaDaPeca | 'acumulador')[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'acumulador', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada', 'reageComoSempre']
+export const ORDEM_NA_TELA: readonly (FamiliaDaPeca | 'acumulador')[] = ['pergunta', 'imbuir', 'gatilho', 'raca', 'transformacao', 'status', 'diminui', 'acumulador', 'marca', 'invocacao', 'devolve', 'valor', 'resiste', 'seloPelasRespostas', 'ligada', 'reageComoSempre', 'dePe']
 
 /** A entrada de uma família, sempre presente (o registro está completo). */
 export function entradaDaPeca<F extends FamiliaDaPeca>(familia: F): PecaNaTela<F> {

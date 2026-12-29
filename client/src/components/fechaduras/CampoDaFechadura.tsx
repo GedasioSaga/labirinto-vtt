@@ -76,7 +76,7 @@ export function CampoDaFechadura({ fechadura, trancada, onChange }: CampoDaFecha
   const escolha: Escolha = fechadura?.tipo ?? 'nenhuma'
   return (
     <div className="lb-campo-da-fechadura">
-      <CampoSel<Escolha> rotulo="Fechadura" opcoes={opcoesDoTipo(fechadura?.tipo)} valor={escolha} onChange={(valor) => onChange(valor === 'nenhuma' ? null : fechaduraPadrao(valor))} />
+      <CampoSel<Escolha> rotulo="Fechadura" opcoes={opcoesDoTipo(fechadura?.tipo)} valor={escolha} onChange={(valor) => onChange(valor === 'nenhuma' ? null : fechaduraDoTipo(valor, fechadura))} />
       {fechadura === undefined ? (
         <Nota>Sem fechadura, só você (ou a chave do "Abre com") abre a porta trancada.</Nota>
       ) : (
@@ -88,6 +88,7 @@ export function CampoDaFechadura({ fechadura, trancada, onChange }: CampoDaFecha
           <CampoSeg rotulo="Dificuldade" opcoes={OPCOES_DA_DIFICULDADE} valor={fechadura.dificuldade} onChange={(dificuldade) => onChange({ ...fechadura, dificuldade })} />
           <OpcoesDoTipo fechadura={fechadura} onChange={onChange} />
           <OpcaoDoAtributo fechadura={fechadura} onChange={onChange} />
+          <OpcaoDeChamar fechadura={fechadura} onChange={onChange} />
           <Acoes>
             <Botao variante="latao" tamanho="p" onClick={() => setTestando(true)}>
               Testar a fechadura
@@ -103,6 +104,23 @@ export function CampoDaFechadura({ fechadura, trancada, onChange }: CampoDaFecha
         </>
       )}
     </div>
+  )
+}
+
+/** A fechadura do tipo escolhido: a primeira da porta já nasce chamando ao encostar; trocar o tipo mantém o que o mestre deixou. */
+function fechaduraDoTipo(tipo: TipoDeFechadura, antes: Fechadura | undefined): Fechadura {
+  const nova = fechaduraPadrao(tipo)
+  return antes === undefined || antes.chamaAoEncostar === true ? { ...nova, chamaAoEncostar: true } : nova
+}
+
+function OpcaoDeChamar({ fechadura, onChange }: { fechadura: Fechadura; onChange: CampoDaFechaduraProps['onChange'] }) {
+  const { chamaAoEncostar, ...semChamar } = fechadura
+  const chama = chamaAoEncostar === true
+  return (
+    <>
+      <Toggle label="Chama o minigame ao encostar" checked={chama} onChange={(ligado) => onChange(ligado ? { ...semChamar, chamaAoEncostar: true } : semChamar)} />
+      {chama && <Nota>A ficha encosta na porta trancada e o convite para tentar abrir aparece sozinho, uma vez a cada encostada. Em batalha, não.</Nota>}
+    </>
   )
 }
 

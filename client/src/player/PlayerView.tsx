@@ -12,6 +12,7 @@ import { criarDesenhoSobPedido } from '../pixi/desenhoSobPedido'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo, type FundoDaCenaNoPalco } from '../pixi/fundoDaCena'
 import { tintaDoJogador } from '../pixi/mapaDeLuz'
 import { ligarSondaDoQuadro } from '../pixi/sondaDoQuadro'
+import { guardarAsVagasDoLote } from '../pixi/vagaNoLote'
 import { mensagemDoErro } from '../pixi/consertoDoQuadro'
 import { livreNaTela } from '../pixi/cameraDaBatalha'
 import { centrarNoLivre } from '../pixi/cameraDaMira'
@@ -373,6 +374,7 @@ function PlayerViewDoCanvas({
     if (!el) return
     let destroyed = false
     let initialized = false
+    guardarAsVagasDoLote()
     const app = new Application()
     let removeWheel: (() => void) | null = null
     let resizeObserver: ResizeObserver | null = null

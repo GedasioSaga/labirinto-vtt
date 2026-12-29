@@ -1,6 +1,6 @@
 import type { CartaoDaFicha, Modificador, ParteDoAjuste, Personagem } from '../../personagem'
 import type { CartaGuardada } from '../cartaDeVolta'
-import type { AcoesExtras, AutorDaAcao, CartaDaOrdem, GastoDaVez, TurnosDaCena } from '../turnos'
+import type { AcoesExtras, AutorDaAcao, CartaDaOrdem, GastoDaVez, QuedaNaBatalha, TurnosDaCena } from '../turnos'
 import type { RegrasDaBatalha } from '../regrasDoCampo'
 import type { AlvoDoGolpe, CombateDoPersonagem, ContraAtaque, FormaNaBatalha, FormaPendente, GolpeDaBatalha, InvocacaoPendente, InvocadoNaBatalha, LembreteDaMarca, SeloDaBatalha, ZonaDaBatalha } from '../combate'
 import type { CondicoesDaFicha } from '../../turnoForaDaBatalha'
@@ -278,6 +278,8 @@ export type Reversao =
    * `TurnosDaCena.jaCairam`. Desfazer = sai UMA entrada dela (a outra queda fica).
    */
   | { tipo: 'caiu'; tokenId: string }
+  /** A linha respondeu a queda ou derrubou quem estava de pé: Desfazer = a entrada de `TurnosDaCena.quedas` volta a `antes`. */
+  | { tipo: 'queda'; personagemId: string; antes: QuedaNaBatalha | null }
 
 /** O combate de um personagem antes e depois da vez (as recargas que desceram, a reação que voltou, os lembretes). */
 export interface CombateNaVez {

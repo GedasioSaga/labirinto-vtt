@@ -23,7 +23,7 @@ function baseDosSaltos(ctx: ContextoDoGolpe, pedidos: readonly Pick<PedidoDeAlvo
   const de = ultimo === undefined || pegadaDe === undefined ? null : pegadaDe(ultimo.tokenId)
   if (pegadaDe === undefined || de === null) return null
   const jaPegos = new Set([ctx.carta.tokenId, ...pedidos.map((pedido) => pedido.tokenId)])
-  const caidos = tokensCaidos(ctx.turnos.cartas, ctx.personagens, ctx.sistema)
+  const caidos = tokensCaidos(ctx.turnos, ctx.personagens, ctx.sistema)
   const candidatos = ctx.turnos.cartas.flatMap((carta): CandidatoDoSalto[] => {
     if (carta.bando !== undefined || jaPegos.has(carta.tokenId) || caidos.has(carta.tokenId)) return []
     const personagemId = ctx.personagemDoToken(carta.tokenId)

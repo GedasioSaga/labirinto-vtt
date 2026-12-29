@@ -94,7 +94,7 @@ interface EscolhaDoTipoProps {
 }
 
 /**
- * "+ Requisito": a busca nos 41 tipos, com pulo por letra, setas e Esc (protótipo, `pickerHTML`).
+ * "+ Requisito": a busca nos 43 tipos, com pulo por letra, setas e Esc (protótipo, `pickerHTML`).
  * Busca sem achado oferece "Pôr como personalizado" (J1 com o texto buscado).
  */
 function EscolhaDoTipo({ onEscolher, onFechar, ligacoes }: EscolhaDoTipoProps) {
@@ -468,7 +468,7 @@ export function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar
         {ficha.aceitaGasta && t.tipo !== 'contador' && !semGasto && (
           <label className="lb-req__marca">
             <input type="checkbox" checked={objeto.gasta === true} onChange={(evento) => marcar('gasta', evento.target.checked)} />
-            <span>e gasta</span>
+            <span>{t.tipo === 'derrubou' ? 'zera a conta ao usar' : 'e gasta'}</span>
           </label>
         )}
         <span className="lb-ed__etq" data-confere={ficha.confere} title={confere.longo}>
@@ -487,7 +487,7 @@ export function LinhaDoRequisito({ peca, lida, fontes, listas, onChange, onTirar
 
 /**
  * O BLOCO DOS REQUISITOS (REQUISITOS.md §9; protótipo `requisitos/prototipo.html`, tela 1): grupos
- * "Todos estes" e "Um destes" ligados por "e também", "+ Requisito" com a busca nos 41 tipos, os
+ * "Todos estes" e "Um destes" ligados por "e também", "+ Requisito" com a busca nos 43 tipos, os
  * campos de cada tipo em frase, "não ter" e "e gasta" onde cabem e o selo de quem confere. Sem teto
  * de quantidade (decisão do dono, 23/11). Grava sempre no campo `requisitos` do cartão, fora da
  * mecânica. Usado na linha Requisitos (para usar) e na linha Evolução (para evoluir).

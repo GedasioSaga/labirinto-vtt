@@ -27,7 +27,7 @@ import {
   type RequisitosDoCartao,
   type UmDestes,
 } from './modelo'
-import { mesmaReferencia, type AlvoNoContexto, type ContextoDosRequisitos, type RespostasDosRequisitos, type VizinhoNoContexto, type VizinhosNoContexto } from './contexto'
+import { mesmaReferencia, quantosDerrubou, type AlvoNoContexto, type ContextoDosRequisitos, type RespostasDosRequisitos, type VizinhoNoContexto, type VizinhosNoContexto } from './contexto'
 import type { OpcaoDaPergunta, PerguntaNaHora } from '../perguntaNaHora'
 
 /**
@@ -63,6 +63,8 @@ export type Gasto = { requisitoId: string } & (
   | { recurso: 'acumulador'; acumulador: Referencia; n: number }
   | { recurso: 'concentracao'; n: number }
   | { recurso: 'reacao' }
+  /** A conta de derrubados volta a zero (B9 com "gasta"). */
+  | { recurso: 'derrubados' }
   | { recurso: 'item'; item: Referencia; n: number }
   | { recurso: 'municao'; n: number }
   | { recurso: 'doAliado'; aliadoTokenId: string; de: RecursoDoAliado; n: number }
@@ -257,7 +259,7 @@ function julgarRecurso(r: RequisitoDo<'sp' | 'vida' | 'escudo' | 'concentracao' 
   }
 }
 
-function julgarEstado(r: RequisitoDo<'ligada' | 'selo' | 'naForma' | 'parado' | 'andou' | 'apanhou' | 'acertou' | 'errou'>, ctx: ContextoDosRequisitos): Julgamento {
+function julgarEstado(r: RequisitoDo<'ligada' | 'selo' | 'naForma' | 'parado' | 'andou' | 'apanhou' | 'acertou' | 'errou' | 'derrubou' | 'caiu'>, ctx: ContextoDosRequisitos): Julgamento {
   const quem = ctx.quemUsa
   const rastro = quem.rastro
   switch (r.tipo) {
@@ -285,6 +287,13 @@ function julgarEstado(r: RequisitoDo<'ligada' | 'selo' | 'naForma' | 'parado' | 
       return conforme(rastro?.acertouNaVez, r.nao)
     case 'errou':
       return conforme(rastro?.ultimoAtaque === undefined ? undefined : rastro.ultimoAtaque === 'errou', r.nao)
+    case 'derrubou': {
+      if (quem.derrubados === undefined) return naoSei()
+      const tem = quantosDerrubou(quem.derrubados, r)
+      return tem < r.n ? falta(tem) : ok(r.gasta === true ? [{ requisitoId: r.id, recurso: 'derrubados' }] : [])
+    }
+    case 'caiu':
+      return conforme(quem.queda === undefined ? undefined : quem.queda === 'agora' || (quem.queda === 'antes' && r.depois === true), undefined)
   }
 }
 
@@ -506,6 +515,8 @@ function julgarRequisito(r: Requisito, ctx: ContextoDosRequisitos, pedido: Respo
     case 'apanhou':
     case 'acertou':
     case 'errou':
+    case 'derrubou':
+    case 'caiu':
       return julgarEstado(r, ctx)
     case 'rodada':
     case 'depoisDe':

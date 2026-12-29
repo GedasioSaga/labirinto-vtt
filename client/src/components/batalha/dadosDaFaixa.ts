@@ -323,7 +323,7 @@ export interface EntradaDoMestre {
 export function faixaDoMestre({ turnos, fichas, personagens, equipes, sistema, registro = [] }: EntradaDoMestre): DadosDaFaixa {
   const fichaPorId = porId(fichas)
   const personagemPorId = porId(personagens)
-  const caidos = tokensCaidos(turnos.cartas, personagens, sistema)
+  const caidos = tokensCaidos(turnos, personagens, sistema)
   // Achado 4 (09/11): as fichas de mesmo nome com número, pela ordem do mapa ("Urso 1", "Urso 2"), como na lista de quem entra e na mira.
   const rotulos = nomesNumerados(fichas.map((ficha) => ({ id: ficha.id, nome: ficha.name })))
   const lutamPeloDono = quemLutaPeloDono(turnos)
@@ -446,7 +446,7 @@ export interface EntradaDoJogador {
  * só traz a `vida` (U, 45289b57): vida 0 também é caído (T3, 10/11).
  */
 function caiuNaVista(carta: CartaParaJogador): boolean {
-  return carta.caiu === true || carta.vida?.atual === 0
+  return carta.caiu === true || (carta.vida?.atual === 0 && carta.dePe !== true)
 }
 
 /** Quantos turnos faltam para a próxima carta dele que não caiu, contando só as que ele vê. */
