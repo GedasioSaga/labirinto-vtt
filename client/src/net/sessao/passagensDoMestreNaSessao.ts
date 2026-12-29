@@ -4,7 +4,7 @@ import { SAIDA_PRINCIPAL, isExitPassage, freeSeatNear, withPlayerVisibleTokens }
 import { clampTravelDenyText, type HostMessage, type DoorRequestAnswer } from '../protocol'
 import { casasJuntoDe, chaoInteiro, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { type Token, type MapData, type Pin, type RegionPoint, type TokenContract, type Wall } from '../../types/map'
-import { vehicleDrivenBy } from '../../lib/vehicle'
+import { passengerIdsOf, vehicleDrivenBy } from '../../lib/vehicle'
 import { type Seat, companionSpots, entourageNear, entourageSeats, type Companion } from '../../lib/travelTogether'
 import { type HostResult } from './resultadoDaSessao'
 import { podeAcompanhar } from '../../lib/congelar'
@@ -95,13 +95,16 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
    * DESFAZER: a `ficha` de volta em `antes`, o lugar de onde saiu, com o piso e o lado de lá. Alguém parou nele enquanto isso: volta ao
    * lado, sem empilhar (a de baixo sumia). TAMANHO AO ENTRAR: a volta também é entrar na cena de origem (o padrão dela, se tiver), a não
    * ser que quem desfaz saiba o lado de antes da ida: aí volta com ele. `sentadas`: as que já voltaram nesta mesma volta. A que voltou ao
-   * próprio lugar já dividia este com a `ficha` (a coruja no ombro, a caravana), e não o ocupa; a `desviada`, sim.
+   * próprio lugar já dividia este com a `ficha` (a coruja no ombro, a caravana), e não o ocupa; a `desviada`, sim. Quem está parado ali
+   * ela vê com os olhos de todas as que já voltaram: a sem dona (o ferido) não tem os seus, e sozinha não veria ninguém.
    */
   function casaDeAntes(playerId: string, to: MapData, ficha: Token, antes: Omit<LugarDeAntes, 'tokenId'>, saem: ReadonlySet<string>, sentadas: readonly FichaQueVoltou[]): FichaQueVoltou {
     const onde = { x: antes.x, y: antes.y, piso: antes.piso }
     const size = ladoDeAntes(antes) ?? noLadoDeChegada(ficha, to, true).size
-    const chegada = seenOnArrival(playerId, to, ficha, onde, saem)
-    const comAsQueVoltaram = (outras: readonly FichaQueVoltou[]): MapData => mapaDoPiso({ ...chegada.mapa, tokens: [...chegada.mapa.tokens, ...outras.map(({ nela }) => nela)] }, onde.piso ?? 0)
+    const moradoras = to.tokens.filter((t) => !saem.has(t.id))
+    const chegada = seenOnArrival(playerId, { ...to, tokens: [...moradoras, ...sentadas.map(({ nela }) => nela)] }, ficha, onde, new Set([ficha.id]))
+    const paradas = chegada.mapa.tokens.filter((t) => !saem.has(t.id))
+    const comAsQueVoltaram = (outras: readonly FichaQueVoltou[]): MapData => mapaDoPiso({ ...chegada.mapa, tokens: [...paradas, ...outras.map(({ nela }) => nela)] }, onde.piso ?? 0)
     const tomado = seatIsTaken(withPlayerVisibleTokens(comAsQueVoltaram(sentadas.filter((outra) => outra.desviada))), onde, size)
     const { x, y } = tomado ? freeSeatNear(comAsQueVoltaram(sentadas), onde, size, ficha.id, (p) => !chegada.cortada(onde, p)) : onde
     return { nela: { ...ficha, ...onde, size, x, y }, desviada: x !== onde.x || y !== onde.y }
@@ -422,10 +425,12 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       }
     },
 
-    chaoDaDona(tokenId, to, onde) {
+    chaoDaDona(tokenId, to, onde, soAsDaTela = false) {
       const dona = Object.keys(ownership).find((playerId) => ownership[playerId]?.includes(tokenId))
+      if (dona === undefined) return null
       // Da ficha só o lugar conta: a sala secreta em que ela já está dentro é a que está aberta para ela.
-      return dona === undefined ? null : chaoDeQuemChega(dona, to, { id: tokenId, characterId: null, name: '', size: 1, image: null, ...onde })
+      const ficha: Token = { id: tokenId, characterId: null, name: '', size: 1, image: null, ...onde }
+      return soAsDaTela ? seenOnArrival(dona, to, ficha, onde, new Set([tokenId])) : chaoDeQuemChega(dona, to, ficha)
     },
 
     returnPlayer(playerId, tokenId, back, source) {
@@ -442,14 +447,23 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       // Quem foi junto na ida e ainda está com ela volta ao lugar exato de antes; a escondida pelo mestre fica, como em toda viagem.
       const outras = onBoardTokens(from.map).filter((t) => t.id !== tokenId && (ownership[playerId] ?? []).includes(t.id))
       const aoLado = new Set(entourageNear(token, outras, from.map.grid).map((t) => t.id))
-      const antesDasJuntas = new Map([...(back.sePerto ?? []).filter((lugar) => aoLado.has(lugar.tokenId)), ...(back.juntas ?? [])].map((lugar) => [lugar.tokenId, lugar]))
-      const juntas = outras.filter((t) => antesDasJuntas.has(t.id))
+      const [juntasNaIda, sePerto] = [back.juntas ?? [], back.sePerto ?? []]
+      const porFicha = (lugares: readonly LugarDeAntes[]): ReadonlyMap<string, LugarDeAntes> => new Map(lugares.map((lugar) => [lugar.tokenId, lugar]))
+      const antesDasJuntas = porFicha([...sePerto.filter((lugar) => aoLado.has(lugar.tokenId)), ...juntasNaIda])
+      const delaDeVolta = outras.filter((t) => antesDasJuntas.has(t.id))
+      // LEVAR FICHA JUNTO: a que não é de ninguém (o ferido, o NPC escoltado) foi com quem a leva e volta com ela, também a escondida. Vai
+      // depois, para o vínculo seguir. A que o mestre soltou lá, ou prendeu a outra ficha, fica.
+      const quemVolta = new Set([tokenId, ...delaDeVolta.map((t) => t.id), ...passengerIdsOf(from.map, tokenId)])
+      const antesDasLevadas = porFicha([...sePerto, ...juntasNaIda])
+      const comDona = allPlayerTokens(ownership)
+      const levadas = from.map.tokens.filter((t) => antesDasLevadas.has(t.id) && !comDona.has(t.id) && !quemVolta.has(t.id) && quemVolta.has(carrierIdOf(t) ?? ''))
+      const juntas = [...delaDeVolta, ...levadas]
       const saem = new Set([tokenId, ...juntas.map((t) => t.id)])
       const daFrente = casaDeAntes(playerId, to.map, token, back, saem, [])
       const spot = daFrente.nela
       const deVolta = [daFrente]
       const casasDasJuntas = juntas.map((junta): EntourageSeat => {
-        const antes = antesDasJuntas.get(junta.id) ?? junta
+        const antes = antesDasJuntas.get(junta.id) ?? antesDasLevadas.get(junta.id) ?? junta
         const voltou = casaDeAntes(playerId, to.map, junta, antes, saem, deVolta)
         const { nela } = voltou
         deVolta.push(voltou)
@@ -474,7 +488,7 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
         ...(casasDasJuntas.length === 0 ? {} : { entourage: casasDasJuntas }),
       }
       // Quem está perto e a linha não conta volta junto também: o "Desfazer" não deixa o pônei na cena errada.
-      const naPlanta = deVolta.flatMap(({ nela }) => (nela === spot || pisoDe(nela) !== pisoDe(spot) ? [] : [{ x: nela.x, y: nela.y, size: nela.size }]))
+      const naPlanta = deVolta.flatMap(({ nela }) => (nela === spot || nela.hidden === true || pisoDe(nela) !== pisoDe(spot) ? [] : [{ x: nela.x, y: nela.y, size: nela.size }]))
       withEntourage(applyTransfer, from.map, token, to.map, naPlanta, null)
       return { outbound: record.clientId === null ? [] : [{ clientId: record.clientId, msg: { type: 'scene.changed', by: 'master' } }], applyTransfer }
     },

@@ -109,6 +109,8 @@ export interface ContextoDoVolante {
   inPausedScene: (scene: HostScene) => boolean
   /** O chão como a dona da ficha o tem na tela (`lib/nevoa/chegadaDela.ts`): a parede que ela não vê não segura a mão dela. */
   chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token) => ChaoDaChegada
+  /** O mesmo, só com as fichas da tela dela: a casa em que ela assenta. */
+  seenOnArrival: (playerId: string, to: MapData, lead: Token, at: { x: number; y: number; piso?: number }, going: ReadonlySet<string>) => ChaoDaChegada
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
   /** O último recorte de cada jogadora: é dele que saem os nomes que ela conhece. */
   telaDoJogador: ReadonlyMap<string, MapData>
@@ -364,9 +366,10 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   function voltarAoLugar(veiculo: Token, fora: HostScene, world: HostWorld): Mudanca {
     const id = driverOf(fora.map, veiculo.id)
     const ficha = fora.map.tokens.find((t) => t.id === id)
-    const volta = ficha === undefined ? null : lugarDeVolta(allScenes(world), fora.sceneId, veiculo, ficha)
-    if (ficha === undefined || volta === null) return { volante: [], outbound: [] }
+    if (ficha === undefined) return { volante: [], outbound: [] }
     const dono = donoDe(ficha.id)
+    const volta = lugarDeVolta(allScenes(world), fora.sceneId, veiculo, ficha, (map, onde) => (dono === null ? null : ctx.seenOnArrival(dono, map, ficha, onde, new Set([ficha.id]))))
+    if (volta === null) return { volante: [], outbound: [] }
     // A tela só troca de cena com ela olhando esta ficha: quem joga com duas e está noutra cena fica onde está.
     const olhando = dono !== null && ctx.statusOf(dono) === 'playing' && ctx.sceneFor(dono, world) === fora
     return { volante: [travessia(ficha.id, dono, fora, volta.cena, volta, volta.piso)], outbound: olhando ? chegou(dono, volta.cena) : [] }

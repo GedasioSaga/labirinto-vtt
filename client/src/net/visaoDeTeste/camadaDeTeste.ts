@@ -357,6 +357,11 @@ export function destinoDaCamada(camada: CamadaDeTeste, mundoBase: () => HostWorl
       if (mapId !== null) camada.registrar(mapId, transform, passoDe)
     },
     salvarPersonagem: (personagem) => camada.registrarPersonagem(personagem),
+    // No teste nada vai ao Lobby: não há quem recuse.
+    salvarPersonagens: (personagens) => {
+      personagens.forEach((personagem) => camada.registrarPersonagem(personagem))
+      return true
+    },
     cenaComMarca(markId) {
       // A marca pode ter sido deixada no próprio teste: procura no mundo como o teste o vê.
       const mundo = camada.aplicarNoMundo(mundoBase())

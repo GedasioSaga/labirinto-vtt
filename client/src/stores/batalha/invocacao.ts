@@ -3,13 +3,11 @@
  * no mapa, cancelar, e agir com o invocado na vez do bando.
  */
 import {
-  chaveDoGastoDoInvocado,
   comBandosEmDia,
   comunsQueSaem,
   desvioAoNascer,
   ficaNoMolde,
   invocadoDaPendencia,
-  membrosDoBando,
   moldeDaPendencia,
   motivoDaInvocacao,
   nomeDaColocacao,
@@ -33,13 +31,14 @@ import { travaDoToken } from '../../lib/batalha/condicoes'
 import { acoesDaCarta } from '../../lib/batalha/golpe'
 import { recursoDoCusto } from '../../lib/batalha/leituraDaFicha'
 import { novoIdDeLinha, type Reversao } from '../../lib/batalha/registro'
-import { cartaDaVez, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
+import { cartaDaVez, type TurnosDaCena } from '../../lib/batalha/turnos'
 import { cartaoPorId as cartaoEmQualquerNivel, NOME_DO_OCULTO, ocultoNaBatalha } from '../../lib/habilidadeOculta'
 import type { BatalhaState } from './tipos'
-import { MESTRE, GASTO_ZERO, comMudanca, quemNaFicha, nomeDoTokenNa, nomeDoBandoNa, partesDosLembretes } from './cena'
+import { MESTRE, comMudanca, quemNaFicha, nomeDoTokenNa, nomeDoBandoNa, partesDosLembretes } from './cena'
 import { tirarDoMapa, mexerNaFicha, textoDosQueSairam, reversaoDaFicha } from './naMesa'
 import type { NucleoDaBatalha } from './nucleo'
 import type { GolpeNaStore } from './golpe'
+import { invocadoNaVez } from './doGolpe/cartaDoInvocado'
 
 /**
  * L2 (laboratório §3.2, "Reação", decisão 8 do dono): o invocado sem desvio na peça nasce com esta pílula. Antes era
@@ -75,22 +74,12 @@ export function criarInvocacao(nucleo: NucleoDaBatalha, fatiaDoGolpe: GolpeNaSto
   const { agirComACarta } = fatiaDoGolpe
 
   const acoes: Pick<BatalhaState, 'agirComInvocado' | 'invocar' | 'colocarInvocado' | 'cancelarInvocacao'> = {
-    agirComInvocado: (sceneKey, vez, tokenId, pedido, autor = MESTRE) => {
+    agirComInvocado: (sceneKey, vez, tokenId, pedido, autor = MESTRE, tela) => {
       if ((pedido.tipo !== 'atacar' && pedido.tipo !== 'habilidade') || pedido.contraDe !== undefined) return false
       const cena = cenaDe(sceneKey)
-      if (cena === undefined) return false
-      const { turnos } = cena
-      if (turnos.vez !== vez.cartaId || turnos.rodada !== vez.rodada) return false
-      const bando = cartaDaVez(turnos)
-      const invocado = bando === null ? undefined : membrosDoBando(turnos, bando).find((membro) => membro.tokenId === tokenId)
-      if (bando === null || invocado === undefined) return false
-      // L2 (§3.2): o jogador só joga o bando da peça "o dono comanda" (o host já conferiu que o dono é dele).
-      if (autor.tipo === 'jogador' && invocado.comanda !== 'dono') return false
-      // O invocado age como se fosse a carta da vez, com o gasto DELE (a Simples de cada um é dele).
-      const chave = chaveDoGastoDoInvocado(bando.id, tokenId)
-      const carta: CartaDaOrdem = { id: bando.id, tokenId, personagemId: invocado.personagemId, nome: invocado.nome }
-      const doInvocado: TurnosDaCena = { ...turnos, gastos: { ...turnos.gastos, [bando.id]: turnos.gastos[chave] ?? GASTO_ZERO } }
-      return agirComACarta(sceneKey, cena, autor, carta, doInvocado, chave, pedido)
+      const daVez = cena === undefined ? null : invocadoNaVez(cena.turnos, autor, vez, tokenId, tela)
+      if (cena === undefined || daVez === null) return false
+      return agirComACarta(sceneKey, cena, autor, daVez.carta, daVez.turnos, daVez.chave, pedido, daVez.tela)
     },
 
     invocar: (sceneKey, autor, pedido) => {

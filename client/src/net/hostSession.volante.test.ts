@@ -69,7 +69,7 @@ function mesa(inicio: HostWorld, nomes: readonly string[], ponteDaBatalha?: Host
   const gravar = (sceneId: string | null | undefined, map: MapData): void => {
     w = sceneId === undefined || sceneId === w.open.sceneId ? { ...w, open: { ...w.open, map } } : { ...w, background: w.background.map((c) => (c.sceneId === sceneId ? { ...c, map } : c)) }
   }
-  const mudancas = createPlayerChanges({ aplicar: (sceneId, mudar) => gravar(sceneId, mudar(mapaDe(sceneId))), cenaComMarca: () => null, salvarPersonagem: () => undefined })
+  const mudancas = createPlayerChanges({ aplicar: (sceneId, mudar) => gravar(sceneId, mudar(mapaDe(sceneId))), cenaComMarca: () => null, salvarPersonagem: () => undefined, salvarPersonagens: () => true })
   const receber = (mensagens: Mensagens): void => {
     fio.push(...mensagens)
     for (const { clientId, msg } of mensagens) if (msg.type === 'volante.estado') sabe.set(clientId, msg.volante)

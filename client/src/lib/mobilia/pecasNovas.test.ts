@@ -1152,7 +1152,7 @@ describe('peças novas: registro', () => {
     // Os 133 das 8 salas (20/12/2026) ficam de fora: o redondo deles vem da curadoria do estúdio. Da arte nova
     // (22/12/2026), o tapete redondo, o poste de tora e a roda da fogueira apagada.
     const redondos = PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && !ehMovelDasSalas(tipo) && !ehMovelDaArteNova(tipo))
-    expect(PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && ehMovelDaArteNova(tipo))).toEqual(['tapeteRedondo', 'posteDeTora', 'fogueiraApagada'])
+    expect(PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && ehMovelDaArteNova(tipo))).toEqual(['tapeteRedondo', 'posteDeTora', 'fogueiraApagada', 'cilindroDeOxigenio'])
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
       'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
@@ -1333,7 +1333,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // As 18 da Marinha (25/12/2026) e as 23 do Cassino (26/12/2026) chegam pelo mesmo caminho dos móveis de imagem.
     // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia. E as 12 da delegacia (28/12/2026), depois dela.
     // E as 9 do transporte e os 10 aparelhos (28/12/2026), no fim das de código. E as 20 da loja, da lanchonete e da rua (28/12/2026).
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 133 + 18 + 23)
+    // E as 18 da casa de hoje e do hospital (28/12/2026), no fim.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 133 + 18 + 23)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)

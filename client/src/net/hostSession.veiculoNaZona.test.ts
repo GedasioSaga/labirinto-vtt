@@ -4,6 +4,7 @@
  * que sai, a cada jogadora e à TV, tem de ser a mesma. O veículo em que elas vão, e o que largaram ali, seguem à vista.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
+import { applyItemChange } from '../lib/items'
 import { createEmptyMap } from '../lib/mapFactory'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import { useMapStore } from '../stores/mapStore'
@@ -11,6 +12,7 @@ import type { Agua, MapData, Pin, Prop, RegionPoint, Token } from '../types/map'
 import { createHostSession, type HostResult } from './hostSession'
 import { hostPlayerChanges } from './playerChanges'
 import type { HostMessage } from './protocol'
+import type { MochilaResultadoMessage } from './protocoloDaMochila'
 
 const G = 50
 const CODIGO = 'ZONA27'
@@ -28,7 +30,7 @@ const ALCAPAO: Pin = { id: 'p-alcapao', x: 18 * G, y: 26 * G, kind: 'exclamacao'
 
 interface Recado {
   para: string
-  msg: HostMessage
+  msg: HostMessage | MochilaResultadoMessage
 }
 
 /** Uma mesa com a Ana, a Bia e a TV; `manda` faz o pedido, aplica no mapa e difunde. */
@@ -41,7 +43,7 @@ function abrirMesa(comZona: boolean) {
     offFloor: 'free',
     aguas: [RIO],
     props: [objeto('bote', 'bote', 10.5, 18.5), objeto('carro', 'carroModerno', 8, 23)],
-    tokens: [ficha('ana', 10.5, 20.5, { playerCharacter: true }), ficha('bia', 9.5, 20.5, { playerCharacter: true }), ficha('ferido', 11.5, 21.5, { levadoPor: 'ana' })],
+    tokens: [ficha('ana', 10.5, 20.5, { playerCharacter: true, mochila: [{ id: 'faca', nome: 'Faca' }, { id: 'corda', nome: 'Corda' }, { id: 'odre', nome: 'Odre' }] }), ficha('bia', 9.5, 20.5, { playerCharacter: true }), ficha('ferido', 11.5, 21.5, { levadoPor: 'ana' })],
   }
   const recheio: Partial<MapData> = {
     concealZones: [{ id: 'z', name: 'segredo-zona', revealed: false, points: ZONA }],
@@ -68,8 +70,13 @@ function abrirMesa(comZona: boolean) {
 
   const manda = (quem: string, msg: Record<string, unknown>): HostMessage | undefined => {
     agora += 1000
-    const r = s.handleMessage(quem, JSON.stringify(msg), mapa())
+    let r = s.handleMessage(quem, JSON.stringify(msg), mapa())
     guarda(r)
+    // O mestre aprova na hora o item que ela pede.
+    if (r.itemRequest !== undefined) guarda((r = s.approveItemRequest(r.itemRequest.requestId, mapa())))
+    if (r.respostaDaMochila !== undefined) recados.push({ para: quem, msg: r.respostaDaMochila.msg })
+    const itens = r.applyItems
+    if (itens !== undefined) useMapStore.getState().applyPlayerChange((m) => applyItemChange(m, itens))
     if (r.applyVehicle !== undefined) hostPlayerChanges.applyVehicle(r.applyVehicle)
     if (r.applyMove !== undefined) hostPlayerChanges.applyMove(r.applyMove.tokenId, r.applyMove.x, r.applyMove.y, r.applyMove.sceneId, r.applyMove.rumo)
     guarda(s.broadcast(mapa()))
@@ -91,12 +98,15 @@ function abrirMesa(comZona: boolean) {
   const sobe = (quem: string, veiculo: string) => manda(quem, { type: 'vehicle.board', reqId: 's', tokenId: quem, vehicleId: veiculo })
   const desce = (quem: string) => manda(quem, { type: 'vehicle.leave', reqId: 'd', tokenId: quem })
   const anda = (quem: string, x: number, y: number) => manda(quem, { type: 'token.move', reqId: 'm', tokenId: quem, x: x * G, y: y * G })
-  /** As fichas da última tela de `quem`. */
-  const naTelaDe = (quem: string): string[] => {
-    const tela = recados.filter((r) => r.para === quem).map((r) => r.msg).filter((m) => m.type === 'snapshot').at(-1)
-    return (tela?.map.tokens ?? []).map((t) => t.id).sort()
-  }
-  return { recados, mapa, sobe, desce, anda, dirige, naTelaDe }
+  /** Larga aos pés dela ou, com `casa`, na casa escolhida. */
+  const larga = (quem: string, vagaId: string, casa?: [number, number]) =>
+    manda(quem, { type: casa === undefined ? 'mochila.largar' : 'mochila.soltar', reqId: 'l', tokenId: quem, vagaId, quantidade: 1, ...(casa === undefined ? {} : { col: casa[0], row: casa[1] }) })
+  const pega = (quem: string, item: string) => manda(quem, { type: 'pin.take', pinId: item })
+  const ultimaTela = (quem: string): MapData | undefined => recados.filter((r) => r.para === quem).map((r) => r.msg).filter((m) => m.type === 'snapshot').at(-1)?.map
+  /** As fichas e os objetos da última tela de `quem`. */
+  const naTelaDe = (quem: string): string[] => (ultimaTela(quem)?.tokens ?? []).map((t) => t.id).sort()
+  const objetosDe = (quem: string): string[] => (ultimaTela(quem)?.props ?? []).map((p) => p.id).sort()
+  return { recados, mapa, sobe, desce, anda, dirige, larga, pega, naTelaDe, objetosDe }
 }
 
 type Mesa = ReturnType<typeof abrirMesa>
@@ -109,6 +119,7 @@ function comparar(passeio: (mesa: Mesa) => void): void {
   const com = abrirMesa(true)
   passeio(com)
   expect(JSON.stringify(com.recados)).not.toContain('segredo')
+  expect(JSON.stringify(com.recados)).not.toContain('largadaNaZona')
   com.recados.forEach((r, i) => expect(r, `mensagem ${i}`).toEqual(sem.recados[i]))
   expect(com.recados.length).toBe(sem.recados.length)
 }
@@ -147,6 +158,32 @@ describe('o veículo na zona oculta', () => {
       mesa.desce('ana')
       expect(mesa.naTelaDe('ana')).toEqual(TODOS)
     })
+  })
+
+  it('o item que ela larga ali fica à vista de todas, aos pés dela, na casa ao lado e só com a beira na zona; alguém o pega e o larga fora', () => {
+    comparar((mesa) => {
+      mesa.anda('ana', 11.8, 23.5)
+      mesa.larga('ana', 'odre')
+      mesa.anda('ana', 13.5, 23.5)
+      mesa.larga('ana', 'faca')
+      mesa.larga('ana', 'corda', [14, 23])
+      for (const tela of ['ana', 'bia', 'tv']) expect(mesa.objetosDe(tela), tela).toEqual(['corda', 'faca', 'odre'])
+      mesa.anda('bia', 13.5, 24.5)
+      mesa.pega('bia', 'faca')
+      expect(mesa.objetosDe('ana')).toEqual(['corda', 'odre'])
+      mesa.anda('bia', 9.5, 22.5)
+      mesa.larga('bia', 'faca')
+      expect(mesa.objetosDe('ana')).toEqual(['corda', 'faca', 'odre'])
+    })
+    // O mestre manda: o item que ele muda de lugar lá dentro volta a ser dele, e o que ele mesmo põe nunca apareceu.
+    const mesa = abrirMesa(true)
+    mesa.anda('ana', 13.5, 23.5)
+    mesa.larga('ana', 'faca')
+    expect(mesa.objetosDe('ana')).toEqual(['faca'])
+    useMapStore.getState().moveProp('faca', 16 * G, 23 * G)
+    useMapStore.getState().addProp(objeto('segredo-bote', 'bote', 15, 25))
+    mesa.anda('ana', 14.5, 23.5)
+    expect(mesa.objetosDe('ana')).toEqual([])
   })
 
   it('o que o mestre esconde segue escondido: o veículo que ninguém trouxe, e o que elas largaram depois que ele o muda de lugar', () => {

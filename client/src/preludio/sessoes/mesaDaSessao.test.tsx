@@ -143,7 +143,7 @@ it('o cartão escolhido se mostra só com nome e retrato, trocar de cartão não
   expect(anotado()).toEqual(['A ponte caiu', 'Beto fug'])
 
   // Mostrado só a uma jogadora, e agora é para todos: a linha diz o que passa a ir aos outros.
-  await act(async () => usePreludio.getState().revelar('mar', mudancasDeTudo(daLoja('ana'), {}, ['conta-ana'])))
+  await act(async () => usePreludio.getState().revelar('mar', mudancasDeTudo(daLoja('ana'), {}, new Map(), ['conta-ana'])))
   await escolherNoQuadro('ana')
   await clicar('Revelar hoje')
   expect(topo()?.textContent).toMatch(/Eles veem: nome, resumo.*Revelar a todos.*Vai a todos: nome, resumo/)

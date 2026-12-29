@@ -119,7 +119,7 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
           aoVencer={() => connection.venceuObjeto()}
           aoFechar={() => connection.fecharObjeto()}
           desfecho={state.objeto.desfecho}
-          recusa={state.objeto.recusa === null ? null : textoDaRecusaDoObjeto(state.objeto.recusa)}
+          recusa={state.objeto.recusa === null ? null : (state.objeto.recusaTexto ?? textoDaRecusaDoObjeto(state.objeto.recusa))}
           direto={state.objeto.trancado !== undefined}
         />
       )}

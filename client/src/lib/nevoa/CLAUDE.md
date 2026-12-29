@@ -18,7 +18,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   com sufixo. A prova é `net/hostSession.zonaOculta.test.ts`: a mesa com a zona e o recheio manda as mesmas mensagens
   que a mesa sem nada ali. Campo novo no recorte tem de passar nela. A exceção é o que o mestre mostra com o pincel de
   revelar, e a ficha de colega, que continua à vista lá dentro com quem vai com ela (o veículo e todos a bordo, quem ela
-  leva junto, e o veículo que ela largou ali: `Token.largadaNaZona`, 27/12/2026). O passo segue a mesma régua: o que está
+  leva junto, o veículo que ela largou ali, `Token.largadaNaZona`, e o item que ela soltou, `Prop.largadaNaZona`, 28/12/2026: uma régua só, `largadoNaZona.ts`). O passo segue a mesma régua: o que está
   na tela dela segura lá dentro como em volta. Prova: `net/hostSession.veiculoNaZona.test.ts`.
 - Teste da área: `npx vitest run src/lib/fogFilter src/lib/juntarMundo.fogFilter src/lib/espiar.recorte`.
 - AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA e com o MEIO à vista (o objeto preso na parede, por um lado dela): a que chega só por uma ponta na luz não avisa, porque o aviso se desenha por cima do escuro; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
@@ -52,7 +52,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   `net/hostSession.abismoNaZona.test.ts`.
 - `chegadaDela.ts` (28/12/2026): `chaoDaChegada`, o mapa em que se procura a casa de uma ficha, só com as paredes da tela da
   dona naquele andar, e onde ela não pode ser posta: `cortada` (de um ponto a outro), `naSecreta` e `presa` (`espacoFechado.ts`). A casa cortada é pulada na
-  procura (o `serve` de `gatherSpots`), nunca trocada depois; `casasJuntoDe` cuida de quem fica junto de outra ficha. Passar por
+  procura (o `serve` de `gatherSpots`), nunca trocada depois; `casasJuntoDe` cuida de quem fica junto de outra ficha. Quem ocupa casa é quem está na
+  tela dela (`seenOnArrival` no host, `chaoNaTelaDela` nas stores). Passar por
   um pino (também a bordo), Mandar para, Enviar para perto de, Desfazer, Trazer, Reunir, Viajar junto, desembarcar, descer do veículo e a saída do cômodo sem porta usam
   esta conta; ação nova que põe ficha em algum lugar também. Provas:
   `net/hostSession.mestreNaTelaDela.test.ts` e `net/hostSession.ajudanteViagem.test.ts`.

@@ -18,7 +18,8 @@ const SHA_DOS_IDS = '2f058902916d53f4ed3dbd706aa269b175d7feb81a5500cc734f172fb55
 
 /** Para onde cada grupo de antes pode ir, pela tabela "Para onde vai cada objeto" da PARTE-3. */
 const DESTINOS: Readonly<Record<string, readonly IdDoGrupoDeObjeto[]>> = {
-  salaEQuarto: ['mesasEAssentos', 'sala', 'quarto', 'escritorioEDelegacia'],
+  // Os Tapetes, luz e enfeites saíram da Sala em 28/12/2026, quando ela passou de 30.
+  salaEQuarto: ['mesasEAssentos', 'sala', 'enfeites', 'quarto', 'escritorioEDelegacia'],
   cidadeEVila: ['ruaECalcada', 'esgotoECanal', 'fazenda', 'veiculos', 'castelo'],
   descansoEBrincadeira: ['esporteELazer'],
   ruaEJardim: ['ruaEJardim', 'ruaECalcada'],
@@ -76,12 +77,14 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       // A cena do crime (28/12/2026) soma 10 na Perícia e laboratório. A delegacia (28/12/2026), 11 no Escritório e 1 na Prisão.
       // O transporte (28/12/2026) soma 9 nos Veículos, e os 10 aparelhos do mesmo dia abrem um grupo novo.
       // A rua de hoje (28/12/2026) soma 10. A loja ganha 8 e cede 5 à Lanchonete, grupo novo, que nasce com a cabine e a máquina de café.
-      ['Mesas e assentos', 15], ['Sala', 30], ['Quarto', 25], ['Cozinha', 30], ['Banheiro', 36],
+      // A casa de hoje (28/12/2026) soma 9: a Sala passaria de 30 e cede 15 ao grupo dos tapetes, da luz e dos enfeites; a cadeira de
+      // bebê vai da Cozinha para os assentos. O hospital do mesmo dia soma 9.
+      ['Mesas e assentos', 18], ['Sala', 20], ['Tapetes, luz e enfeites', 15], ['Quarto', 26], ['Cozinha', 30], ['Banheiro', 36],
       ['Rua e calçada', 30], ['Veículos e transporte', 14], ['Jardim e quintal', 21], ['Esgoto e canal', 9], ['Loja e mercado', 29],
       ['Lanchonete e café', 7],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
       ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Cassino', 23], ['Armazenagem', 30],
-      ['Escritório e delegacia', 18], ['Hospital e necrotério', 7], ['Perícia e laboratório', 13], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 4],
+      ['Escritório e delegacia', 18], ['Hospital e necrotério', 16], ['Perícia e laboratório', 13], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 4],
       ['Ferraria e mina', 30], ['Fábrica e usina', 25], ['Fazenda', 17], ['Porto e navio', 19],
       ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 18], ['Tesouro', 9], ['Destroços e sucata', 17],
       ['Templo e ruína', 19], ['Prisão e cela', 20], ['Masmorra e armadilha', 22], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 16],
@@ -96,5 +99,22 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       const achados = new Set<string>(acharObjetos(itens, consulta).map((item) => item.tipo))
       expect(ANTES[grupo].filter((tipo) => !achados.has(tipo)), consulta).toEqual([])
     }
+  })
+
+  it('os 22 nomes da lista da casa moderna e do hospital (28/12/2026) acham a peça, a nova ou a que já existia', () => {
+    const titulo = new Map<string, string>(GRUPOS_DE_OBJETO.map((grupo) => [grupo.id, grupo.titulo]))
+    const itens = TIPOS_DO_OBJETO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: titulo.get(grupoDoObjeto(tipo)) ?? '' }))
+    const nomes: readonly (readonly [string, TipoMobilia])[] = [
+      ['fogão a gás', 'fogaoAGas'], ['micro-ondas', 'microOndas'], ['armário de cozinha', 'armario'], ['cama box', 'camaBox'], ['cômoda', 'comoda'],
+      ['ventilador de pé', 'ventiladorDePe'], ['ar-condicionado', 'arCondicionado'], ['luminária de chão', 'luminariaDeChao'], ['estante moderna', 'estanteModerna'],
+      ['mesa de centro de vidro', 'mesaDeCentroDeVidro'], ['sofá moderno', 'sofaModerno'], ['poltrona reclinável', 'poltronaReclinavel'],
+      ['suporte de soro', 'suporteDeSoro'], ['monitor cardíaco', 'monitorCardiaco'], ['cadeira de rodas', 'cadeiraDeRodas'], ['biombo hospitalar', 'biomboHospitalar'],
+      ['armário de remédios', 'armarioDeRemedios'], ['carrinho de emergência', 'carrinhoDeEmergencia'], ['longarina de espera', 'bancoDeEspera'],
+      ['mesa de cirurgia com foco', 'mesaDeCirurgia'], ['cilindro de oxigênio', 'cilindroDeOxigenio'], ['lixeira hospitalar', 'lixeiraHospitalar'],
+    ]
+    expect(nomes).toHaveLength(22)
+    for (const [nome, tipo] of nomes) expect(acharObjetos(itens, nome).map((item) => item.tipo), nome).toContain(tipo)
+    // Quem procura a luminária acha as duas: a de hoje primeiro, e o abajur de pé.
+    expect(acharObjetos(itens, 'luminária de chão').map((item) => item.tipo)).toEqual(['luminariaDeChao', 'abajurDePe'])
   })
 })

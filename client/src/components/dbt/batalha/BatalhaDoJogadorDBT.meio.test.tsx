@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpcaoDaPendencia } from '../../../lib/dbt/batalha/tipos'
 import type { PendenciaDBTParaJogador, VistaDBT } from '../../../lib/dbt/batalha/vista'
 import { BatalhaDoJogadorDBT, type EnvioDaBatalhaDBT } from './BatalhaDoJogadorDBT'
+import { FaixaDoJogadorDBT } from './FaixaDoJogadorDBT'
 
 /**
  * Conserto de 18/11/2026 ("às vezes não aparecia para reagir"; "às vezes
@@ -77,5 +78,18 @@ describe('BatalhaDoJogadorDBT: a resposta esperada vai para o meio', () => {
     act(() => root.render(<BatalhaDoJogadorDBT vista={vistaCom([pendencia('p2', false, 'Reação na fila')])} enviar={envio().enviar} />))
     expect(container.querySelector('.dbb-jogador-reacao')).toBeNull()
     expect(container.querySelector('.dbb-jogador-menu')?.textContent).toContain('Na fila: responde quando chegar a vez desta.')
+  })
+
+  it('a faixa da ordem diz onde acaba, para o cronômetro da mesa começar embaixo dela, e tira a medida ao sair', () => {
+    const alto = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(110)
+    const fundo = () => document.documentElement.style.getPropertyValue('--pp-faixa-fundo')
+    document.documentElement.style.setProperty('--pp-alarm-space', '40px')
+    act(() => root.render(<FaixaDoJogadorDBT className="pp-batalha-faixa" vista={vistaCom([])} enviar={envio().enviar} fichas={[]} sistema={null} />))
+    // O alarme desce a faixa sem mudar o tamanho dela: fica na conta, não no número.
+    expect(fundo()).toBe('calc(70px + var(--pp-alarm-space, 0px))')
+    act(() => root.render(null))
+    expect(fundo()).toBe('')
+    document.documentElement.style.removeProperty('--pp-alarm-space')
+    alto.mockRestore()
   })
 })

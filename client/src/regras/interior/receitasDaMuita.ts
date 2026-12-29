@@ -35,6 +35,10 @@ const semMesaDeEscrever = (c: CenaDoMeio): boolean => c.quantas('escrivaninha') 
 const escrivaninha = (c: CenaDoMeio): GrupoDoMeio | null => (semMesaDeEscrever(c) ? mesaNaParede('escrivaninha', cadeiraDaCena(c), { sul: 1 }) : null)
 
 const ENFERMARIA = ['enfermaria']
+/** A lanchonete de hoje: barril e saco de grão são da taverna. */
+const LANCHONETE = ['lanchonete']
+/** Um só, e nunca na sala de época. */
+const AR_CONDICIONADO = uma('arCondicionado', { ...X, padroes: DE_POSSE, fora: ['salaVitoriana'], seFalta: true })
 const LATRINA = ['latrina']
 const VASO = uma('vaso', { enfeite: true })
 const CABIDE = uma('cabideDeParede', { seFalta: true })
@@ -45,7 +49,7 @@ export const RECEITAS_DA_MUITA: Readonly<Record<ModeloDaRegua, readonly ReceitaD
   quarto: [
     uma('comoda'), uma('guardaRoupa', { padroes: DE_POSSE, seFalta: true }), uma('bau', { padroes: DE_POSSE }), uma('estanteDeLivros', { padroes: DE_POSSE }), uma('poltrona', { padroes: DE_POSSE, seFalta: true }),
     uma('caixa', { padroes: POBRE, vezes: 2 }), uma('trouxaDeRoupa', { padroes: POBRE }), uma('barril', { ...M, padroes: POBRE }), grupo(escrivaninha, { padroes: DE_POSSE }),
-    uma('cestoDeRoupa'), CABIDE, uma('espelhoDeParede', { padroes: DE_POSSE, enfeite: true }), VASO,
+    uma('cestoDeRoupa'), CABIDE, uma('espelhoDeParede', { padroes: DE_POSSE, enfeite: true }), AR_CONDICIONADO, VASO,
   ],
   banheiro: [
     uma('cestoDeRoupa', { fora: LATRINA }), uma('balde', { ...M }), uma('lixeiraDePedal', { ...X, seFalta: true }), uma('armarioDeBanheiro', { fora: LATRINA }), uma('toalheiro', { fora: LATRINA }),
@@ -71,8 +75,9 @@ export const RECEITAS_DA_MUITA: Readonly<Record<ModeloDaRegua, readonly ReceitaD
     uma('cabideDeParede', { variantes: ['refemNobre'], seFalta: true }), uma('vaso', { variantes: ['refemNobre'], enfeite: true }),
   ],
   templo: [
-    uma('bancoCorrido', { vezes: 2 }), uma('estatua', { fora: ENFERMARIA, vezes: 2 }), uma('candelabroDeChao', { ...M, vezes: 2 }), uma('velasEOferendas', { fora: ENFERMARIA, vezes: 2 }), uma('pedestalComLivro', { seFalta: true }),
-    uma('bau', { padroes: DE_POSSE }), uma('aparador', { variantes: ENFERMARIA }), uma('prateleiraDeFrascos', { variantes: ENFERMARIA }), uma('balde', { variantes: ENFERMARIA }), uma('vaso', { vezes: 2, enfeite: true }),
+    uma('bancoCorrido', { ...M, vezes: 2 }), uma('bancoCorrido', { ...X, fora: ENFERMARIA, vezes: 2 }), uma('bancoDeEspera', { ...X, variantes: ENFERMARIA, vezes: 2 }), uma('estatua', { fora: ENFERMARIA, vezes: 2 }), uma('candelabroDeChao', { ...M, vezes: 2 }), uma('velasEOferendas', { fora: ENFERMARIA, vezes: 2 }), uma('pedestalComLivro', { seFalta: true }),
+    uma('bau', { padroes: DE_POSSE }), uma('aparador', { ...M, variantes: ENFERMARIA }), uma('armarioDeRemedios', { ...X, variantes: ENFERMARIA }), uma('prateleiraDeFrascos', { variantes: ENFERMARIA }), uma('balde', { ...M, variantes: ENFERMARIA }),
+    uma('lixeiraHospitalar', { ...X, variantes: ENFERMARIA }), uma('vaso', { vezes: 2, enfeite: true }),
     uma('tapecariaDeParede', { ...M, vezes: 2, enfeite: true }), uma('estandarteDePe', { ...M, padroes: DE_POSSE, enfeite: true }),
   ],
   deposito: [
@@ -92,11 +97,12 @@ export const RECEITAS_DA_MUITA: Readonly<Record<ModeloDaRegua, readonly ReceitaD
     uma('carrinhoDeMao', { seFalta: true }), uma('vaso', { vezes: 3, enfeite: true }), uma('balde'), grupo((c) => (c.quantas('mesaDePatio') > 0 ? null : mesaCom('patio', 'mesaDePatio', cadeiraDaCena(c), { norte: 1, sul: 1 }))),
   ],
   taverna: [
-    uma('barril', { vezes: 3 }), uma('barrisDeitados'), uma('caixa', { vezes: 2 }), uma('aparador'), uma('bancoCorrido', { vezes: 2 }), uma('pilhaDeCaixas'), uma('sacosDeGrao'), uma('alvoDeDardos', { seFalta: true, enfeite: true }), CABIDE, TOCHA, VASO,
+    uma('barril', { fora: LANCHONETE, vezes: 3 }), uma('barrisDeitados', { fora: LANCHONETE }), uma('caixa', { vezes: 2 }), uma('aparador'), uma('bancoCorrido', { vezes: 2 }), uma('pilhaDeCaixas'), uma('sacosDeGrao', { fora: LANCHONETE }),
+    uma('engradados', { ...X, variantes: LANCHONETE, vezes: 2 }), uma('alvoDeDardos', { seFalta: true, enfeite: true }), CABIDE, TOCHA, VASO,
   ],
   loja: [
-    uma('prateleiraDeDeposito', { fora: ['livraria', 'boticario'], vezes: 2 }), uma('estanteDeLivros', { variantes: ['livraria'], vezes: 2 }), uma('prateleiraDePotes', { variantes: ['base', 'boticario'], vezes: 2 }), uma('caixa', { vezes: 2 }), uma('barril', { fora: ['livraria', 'alfaiate'], vezes: 2 }),
-    uma('sacosDeGrao', { variantes: ['base', 'boticario'] }), uma('cestoDeVime', { vezes: 2 }), uma('bau'), uma('aparador', { padroes: DE_POSSE }), uma('rolosDeTecido', { variantes: ['alfaiate', 'base'], vezes: 2 }), uma('bancoCorrido', { seFalta: true }), CABIDE, VASO,
+    uma('prateleiraDeDeposito', { fora: ['livraria', 'boticario'], vezes: 2 }), uma('estanteDeLivros', { variantes: ['livraria'], vezes: 2 }), uma('prateleiraDePotes', { variantes: ['base', 'boticario'], vezes: 2 }), uma('caixa', { vezes: 2 }), uma('barril', { ...M, fora: ['livraria', 'alfaiate'], vezes: 2 }),
+    uma('sacosDeGrao', { ...M, variantes: ['base', 'boticario'] }), uma('cestoDeVime', { ...M, vezes: 2 }), uma('bau', { ...M }), uma('engradados', { ...X, vezes: 2 }), uma('freezerHorizontal', { ...X, variantes: ['base', 'conveniencia'], seFalta: true }), uma('aparador', { padroes: DE_POSSE }), uma('rolosDeTecido', { variantes: ['alfaiate', 'base'], vezes: 2 }), uma('bancoCorrido', { seFalta: true }), CABIDE, VASO,
   ],
   cozinha: [
     uma('armario', { padroes: DE_POSSE }), uma('aparador'), uma('prateleiraDePotes', { vezes: 2 }), uma('barril', { vezes: 2 }), uma('sacosDeGrao', { vezes: 2 }), uma('cestoDeVime', { vezes: 2 }), uma('caixa'), uma('balde', { ...M }), uma('lixeiraDePedal', { ...X, seFalta: true }),
@@ -104,6 +110,6 @@ export const RECEITAS_DA_MUITA: Readonly<Record<ModeloDaRegua, readonly ReceitaD
   ],
   salaDeEstar: [
     uma('estanteDeLivros', { padroes: DE_POSSE }), uma('aparador'), uma('bau'), uma('comoda', { padroes: DE_POSSE }), uma('caixa', { padroes: POBRE }), uma('barril', { ...M, padroes: POBRE }), uma('bancoCorrido', { padroes: POBRE, ...M }), uma('cestoDeVime'),
-    uma('relogioDePe', { padroes: DE_POSSE, seFalta: true, enfeite: true }), uma('globoTerrestre', { padroes: DE_POSSE, seFalta: true, enfeite: true }), CABIDE, uma('vaso', { vezes: 2, enfeite: true }),
+    uma('relogioDePe', { padroes: DE_POSSE, seFalta: true, enfeite: true }), uma('globoTerrestre', { padroes: DE_POSSE, seFalta: true, enfeite: true }), AR_CONDICIONADO, CABIDE, uma('vaso', { vezes: 2, enfeite: true }),
   ],
 }

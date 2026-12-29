@@ -31,7 +31,7 @@ function bonecosDoVerbete(verbeteId: string, verbetes: ReadonlyMap<string, Verbe
   const personagens = personagensAtivos(aventura)
   return useMapStore
     .getState()
-    .map.tokens.filter((token) => verbeteDoBoneco({ nomeDoVerbete: token.nomeDoVerbete, pastaId, fichas: fichasDoBoneco(token.characterId, personagens) }, verbetes) === verbeteId)
+    .map.tokens.filter((token) => verbeteDoBoneco({ nomeDoVerbete: token.nomeDoVerbete, pagina: token.paginaDoPreludio, pastaId, fichas: fichasDoBoneco(token.characterId, personagens) }, verbetes) === verbeteId)
     .map((token) => token.id)
 }
 

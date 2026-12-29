@@ -281,7 +281,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     broadcastNow: () => broadcastNow(),
     completeItems: (result, change) => completeItems(result, change),
   })
-  const { aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
+  const { gravarDesafio, aplicarObjetoAberto, aplicarPuzzle, aplicarDocumento } = criarDesafiosNaPonte({ deps, toastSink, broadcastNow: () => broadcastNow() })
 
   // O VULTO COM ID PRÓPRIO: a mesma lista na saída (`saidaNaPonte.ts`) e na entrada (`mensagensNaPonte.ts`).
   const apelidos = criarApelidosDoVulto()
@@ -620,6 +620,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyJogosDeMesaIfChanged,
     aplicarDesfechoDaDanca,
     notifyAlavancaIfChanged,
+    gravarDesafio,
     aplicarObjetoAberto,
     aplicarPuzzle,
     aplicarDocumento,

@@ -4,7 +4,7 @@ import type { HostSession, HostSessionOptions } from './contratoDaSessao'
 import type { CenarioLidoMessage } from './protocol'
 import type { MapData } from '../types/map'
 import { ACERVO_DA_VAGA } from '../lib/nuvem/mochilaDoJogador'
-import { periodoDaCena } from '../lib/periodo'
+import { horaDaLoja } from '../regras/populacao/loja/balcao'
 import { type LoanTerms } from '../lib/tokenLoan'
 import { pisoDoJogador, type SceneAlarm } from '../lib/fogFilter'
 import { type HostDiceRoll } from '../lib/dice'
@@ -520,7 +520,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   porJogador.registrar('conexao', maosPorJogador)
   // O VOLANTE (sessao/volanteNaSessao.ts): quem dirige o veículo, quem pede, quem passa e quem larga.
   const { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante } = criarVolanteNaSessao({
-    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
+    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, seenOnArrival, backgroundSceneId, telaDoJogador, currentScene, tellScene, now, randomId, reply,
     saiuDaOrdem: (scene, tokenId) => Object.hasOwn(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.foraDoMapa ?? {}, tokenId),
     esquecerTela: (playerId) => {
       forgetSentView(playerId)
@@ -543,7 +543,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
     barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista, itemParaElas,
-    periodoAqui: (map) => periodoDaCena(map, sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
+    periodoAqui: () => horaDaLoja(sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
   })
   porJogador.registrar('jogador', memoriaDoBalcao.ultimoPedido)
   porJogador.registrar('jogador', memoriaDoBalcao.atendidos)
@@ -702,7 +702,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleDocumento,
     metodosDosPuzzles,
   } = criarPuzzlesNaSessao({
-    recadoDoMestre: (playerId, texto) => metodosDaMesaAoVivo.masterSussurro(playerId, texto).outbound,
+    recadoDoMestre: (playerId, texto) => {
+      const { outbound, sent } = metodosDaMesaAoVivo.masterSussurro(playerId, texto)
+      const id = sent ? sussurrosDoMestre().at(-1)?.id : undefined
+      const desfazer = () => {
+        if (id !== undefined) metodosDaMesaAoVivo.masterSussurroDelete(id)
+      }
+      return { outbound, desfazer }
+    },
     options,
     now,
     randomId,

@@ -144,8 +144,9 @@ function PilhaDosCronometros({ children }: { children: ReactNode }) {
       // Medida de layout (offset*), não a caixa na tela: a entrada desliza 8 px e não pode encolher o espaço.
       const ultima = pilha.lastElementChild
       const altoDaUltima = ultima instanceof HTMLElement ? ultima.offsetHeight : pilha.offsetHeight
-      const fundo = pilha.offsetTop + pilha.offsetHeight + Math.ceil(altoDaUltima * FOLGA_DO_PULSO) + MARGEM_DO_RECADO_PX
-      raiz.style.setProperty(FUNDO_DA_PILHA_VAR, `${fundo}px`)
+      const daPilha = pilha.offsetHeight + Math.ceil(altoDaUltima * FOLGA_DO_PULSO) + MARGEM_DO_RECADO_PX
+      // O alto é o do CSS, não a medida de agora: a faixa da ordem cresce sem a pilha mudar de tamanho, e o pé desce junto.
+      raiz.style.setProperty(FUNDO_DA_PILHA_VAR, `calc(var(--pp-crono-topo) + ${daPilha}px)`)
     }
     aplicar()
     const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(aplicar)

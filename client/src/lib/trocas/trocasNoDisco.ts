@@ -89,7 +89,11 @@ const listasDaMesa = (map: MapData): [lista: string, itens: readonly { id: strin
   ['desafios', map.desafios ?? []],
 ]
 
-const coisasDe = (map: MapData): Set<string> => new Set(listasDaMesa(map).flatMap(([lista, itens]) => itens.map(({ id }) => `${lista}/${id}`)))
+/** Cada coisa da mesa (`tokens/t_ana`) e o lugar dela no mapa, como num passo. */
+const lugaresDe = (map: MapData): Map<string, Degrau[]> =>
+  new Map(listasDaMesa(map).flatMap(([lista, itens]) => itens.map(({ id }): [string, Degrau[]] => [`${lista}/${id}`, [lista, { chave: 'id', valor: id }]])))
+
+const coisasDe = (map: MapData): Set<string> => new Set(lugaresDe(map).keys())
 
 /** Por arquivo de cena, o que ele tem com o diário por cima, pelo que esta abertura leu ou gravou. */
 const coisasNoArquivo = new Map<string, Set<string>>()
@@ -117,6 +121,8 @@ export function passosDoArquivo(trocas: readonly Troca[], arquivo: string): Pass
 export interface MesaDaTroca {
   cena: MapData
   outras: ReadonlyMap<string, MapData>
+  /** A cena acabou de ir inteira ao disco (`cenaNovaNoDisco.ts`): não lhe falta nada, e o que está nela sai de onde ainda constava. */
+  cenaNova?: boolean
 }
 
 /**
@@ -124,7 +130,8 @@ export interface MesaDaTroca {
  * está lá: o passo por dentro dele não acharia lugar, e elas sumiriam. Ele vai inteiro. Se veio de outra cena, sai do
  * arquivo de lá: nas duas, levaria em dobro o que já tinha.
  */
-function comOQueFalta(dir: string, troca: Troca, { cena, outras }: MesaDaTroca): Troca[] {
+function comOQueFalta(dir: string, troca: Troca, { cena, outras, cenaNova }: MesaDaTroca): Troca[] {
+  if (cenaNova === true) return [troca, ...saidasDasOutras(dir, troca.ordem, lugaresDe(cena), outras)]
   const temos = coisasNoArquivo.get(chaveDaCena(dir, troca.arquivo))
   if (temos === undefined) return [troca]
   const faltam = new Map<string, Passo>()
@@ -136,13 +143,18 @@ function comOQueFalta(dir: string, troca: Troca, { cena, outras }: MesaDaTroca):
   }
   if (faltam.size === 0) return [troca]
   const inteiras = [...faltam.values()]
-  const saidas = [...outras].flatMap(([arquivo, map]): Troca[] => {
+  const lugares = new Map([...faltam].map(([coisa, { em }]) => [coisa, em]))
+  return [{ ...troca, passos: [...semOsRefeitos(troca.passos, inteiras), ...inteiras] }, ...saidasDasOutras(dir, troca.ordem, lugares, outras)]
+}
+
+/** O que está em `lugares` e veio de outra cena, saindo do arquivo de lá. */
+function saidasDasOutras(dir: string, ordem: number, lugares: ReadonlyMap<string, Degrau[]>, outras: MesaDaTroca['outras']): Troca[] {
+  return [...outras].flatMap(([arquivo, map]): Troca[] => {
     const la = coisasNoArquivo.get(chaveDaCena(dir, arquivo))
     const aindaLa = coisasDe(map)
-    const passos = [...faltam].flatMap(([coisa, { em }]): Passo[] => (la?.has(coisa) === true && !aindaLa.has(coisa) ? [{ em }] : []))
-    return passos.length === 0 ? [] : [{ ordem: troca.ordem, arquivo, passos }]
+    const passos = [...lugares].flatMap(([coisa, em]): Passo[] => (la?.has(coisa) === true && !aindaLa.has(coisa) ? [{ em }] : []))
+    return passos.length === 0 ? [] : [{ ordem, arquivo, passos }]
   })
-  return [{ ...troca, passos: [...semOsRefeitos(troca.passos, inteiras), ...inteiras] }, ...saidas]
 }
 
 /** O que a troca pôs inteiro na cena, ou tirou da outra, já está assim no disco. */
@@ -160,6 +172,7 @@ function lembrarAsCoisas(dir: string, novas: readonly Troca[]): void {
 
 /** Guarda mais uma troca. Só dentro de `naFilaDasTrocas`. O que ela refaz sai das anteriores: o diário não cresce com a sessão. */
 export async function anotarTroca(dir: string, troca: Troca, mesa: MesaDaTroca): Promise<void> {
+  if (mesa.cenaNova === true) lembrarCena(dir, troca.arquivo, mesa.cena)
   const novas = comOQueFalta(dir, troca, mesa)
   const lido = await lerDiario(dir)
   // Não deu para ler o que estava lá: fica ao lado, byte a byte, antes de outro entrar no lugar.

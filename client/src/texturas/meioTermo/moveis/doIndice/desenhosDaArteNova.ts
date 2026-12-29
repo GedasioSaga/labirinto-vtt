@@ -226,6 +226,42 @@ import { montarQuiosqueDePraca } from '../quiosqueDePraca'
 import { versoesDoQuiosqueDePraca } from '../versoes/quiosqueDePracaVersoes'
 import { montarPlacaDeRua } from '../placaDeRua'
 import { versoesDaPlacaDeRua } from '../versoes/placaDeRuaVersoes'
+import { montarMicroOndas } from '../microOndas'
+import { versoesDoMicroOndas } from '../versoes/microOndasVersoes'
+import { montarCamaBox } from '../camaBox'
+import { versoesDaCamaBox } from '../versoes/camaBoxVersoes'
+import { montarVentiladorDePe } from '../ventiladorDePe'
+import { versoesDoVentiladorDePe } from '../versoes/ventiladorDePeVersoes'
+import { montarArCondicionado } from '../arCondicionado'
+import { versoesDoArCondicionado } from '../versoes/arCondicionadoVersoes'
+import { montarLuminariaDeChao } from '../luminariaDeChao'
+import { versoesDaLuminariaDeChao } from '../versoes/luminariaDeChaoVersoes'
+import { montarEstanteModerna } from '../estanteModerna'
+import { versoesDaEstanteModerna } from '../versoes/estanteModernaVersoes'
+import { montarMesaDeCentroDeVidro } from '../mesaDeCentroDeVidro'
+import { versoesDaMesaDeCentroDeVidro } from '../versoes/mesaDeCentroDeVidroVersoes'
+import { montarSofaModerno } from '../sofaModerno'
+import { versoesDoSofaModerno } from '../versoes/sofaModernoVersoes'
+import { montarPoltronaReclinavel } from '../poltronaReclinavel'
+import { versoesDaPoltronaReclinavel } from '../versoes/poltronaReclinavelVersoes'
+import { montarSuporteDeSoro } from '../suporteDeSoro'
+import { versoesDoSuporteDeSoro } from '../versoes/suporteDeSoroVersoes'
+import { montarMonitorCardiaco } from '../monitorCardiaco'
+import { versoesDoMonitorCardiaco } from '../versoes/monitorCardiacoVersoes'
+import { montarCadeiraDeRodas } from '../cadeiraDeRodas'
+import { versoesDaCadeiraDeRodas } from '../versoes/cadeiraDeRodasVersoes'
+import { montarBiomboHospitalar } from '../biomboHospitalar'
+import { versoesDoBiomboHospitalar } from '../versoes/biomboHospitalarVersoes'
+import { montarArmarioDeRemedios } from '../armarioDeRemedios'
+import { versoesDoArmarioDeRemedios } from '../versoes/armarioDeRemediosVersoes'
+import { montarCarrinhoDeEmergencia } from '../carrinhoDeEmergencia'
+import { versoesDoCarrinhoDeEmergencia } from '../versoes/carrinhoDeEmergenciaVersoes'
+import { montarMesaDeCirurgia } from '../mesaDeCirurgia'
+import { versoesDaMesaDeCirurgia } from '../versoes/mesaDeCirurgiaVersoes'
+import { montarCilindroDeOxigenio } from '../cilindroDeOxigenio'
+import { versoesDoCilindroDeOxigenio } from '../versoes/cilindroDeOxigenioVersoes'
+import { montarLixeiraHospitalar } from '../lixeiraHospitalar'
+import { versoesDaLixeiraHospitalar } from '../versoes/lixeiraHospitalarVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -338,6 +374,24 @@ export const MONTADORES_DA_ARTE_NOVA = {
   bicicletario: montarBicicletario,
   quiosqueDePraca: montarQuiosqueDePraca,
   placaDeRua: montarPlacaDeRua,
+  microOndas: montarMicroOndas,
+  camaBox: montarCamaBox,
+  ventiladorDePe: montarVentiladorDePe,
+  arCondicionado: montarArCondicionado,
+  luminariaDeChao: montarLuminariaDeChao,
+  estanteModerna: montarEstanteModerna,
+  mesaDeCentroDeVidro: montarMesaDeCentroDeVidro,
+  sofaModerno: montarSofaModerno,
+  poltronaReclinavel: montarPoltronaReclinavel,
+  suporteDeSoro: montarSuporteDeSoro,
+  monitorCardiaco: montarMonitorCardiaco,
+  cadeiraDeRodas: montarCadeiraDeRodas,
+  biomboHospitalar: montarBiomboHospitalar,
+  armarioDeRemedios: montarArmarioDeRemedios,
+  carrinhoDeEmergencia: montarCarrinhoDeEmergencia,
+  mesaDeCirurgia: montarMesaDeCirurgia,
+  cilindroDeOxigenio: montarCilindroDeOxigenio,
+  lixeiraHospitalar: montarLixeiraHospitalar,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -451,4 +505,22 @@ export const VERSOES_DA_ARTE_NOVA = {
   bicicletario: versoesDoBicicletario,
   quiosqueDePraca: versoesDoQuiosqueDePraca,
   placaDeRua: versoesDaPlacaDeRua,
+  microOndas: versoesDoMicroOndas,
+  camaBox: versoesDaCamaBox,
+  ventiladorDePe: versoesDoVentiladorDePe,
+  arCondicionado: versoesDoArCondicionado,
+  luminariaDeChao: versoesDaLuminariaDeChao,
+  estanteModerna: versoesDaEstanteModerna,
+  mesaDeCentroDeVidro: versoesDaMesaDeCentroDeVidro,
+  sofaModerno: versoesDoSofaModerno,
+  poltronaReclinavel: versoesDaPoltronaReclinavel,
+  suporteDeSoro: versoesDoSuporteDeSoro,
+  monitorCardiaco: versoesDoMonitorCardiaco,
+  cadeiraDeRodas: versoesDaCadeiraDeRodas,
+  biomboHospitalar: versoesDoBiomboHospitalar,
+  armarioDeRemedios: versoesDoArmarioDeRemedios,
+  carrinhoDeEmergencia: versoesDoCarrinhoDeEmergencia,
+  mesaDeCirurgia: versoesDaMesaDeCirurgia,
+  cilindroDeOxigenio: versoesDoCilindroDeOxigenio,
+  lixeiraHospitalar: versoesDaLixeiraHospitalar,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

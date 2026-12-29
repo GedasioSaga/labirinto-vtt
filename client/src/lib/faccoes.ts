@@ -33,11 +33,13 @@ export const ALERTA_DA_CENA_NA_TELA: boolean = false
 /**
  * Cores do filtro, chapadas e translúcidas por cima do chão (estilo minimapa:
  * sem textura, sem contorno próprio). Distintas entre si e da cor do perigo.
+ * As frias (azul, roxo, ciano e rosa) são vivas: por cima do chão quente a cor
+ * apagada delas vira cinza, e a legenda mostraria outra cor (28/12/2026).
  */
-const PALETA_FACCOES: readonly number[] = [0xc0504d, 0x4f81bd, 0x9bbb59, 0xf2c14e, 0x8064a2, 0x4bacc6, 0xf79646, 0xd67ab1]
+const PALETA_FACCOES: readonly number[] = [0xc0504d, 0x2563eb, 0x9bbb59, 0xf2c14e, 0x8b3fd6, 0x06b0d6, 0xf79646, 0xe0489c]
 
-/** Transparência da cor da facção: o chão e a parede fina continuam legíveis por baixo. */
-export const FACCAO_FILL_ALPHA = 0.3
+/** Transparência da cor da facção: a cor é a da legenda, e o chão e a parede fina continuam legíveis por baixo. */
+export const FACCAO_FILL_ALPHA = 0.5
 
 /** O alerta da cena; mapa sem o campo está calmo. */
 export function alertaDaCena(map: MapData): NivelAlerta {

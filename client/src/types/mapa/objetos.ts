@@ -298,6 +298,11 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   y: number
   width: number
   height: number
+  /**
+   * O ITEM QUE A JOGADORA SOLTOU NUMA ZONA OCULTA (28/12/2026): onde caiu, como o veículo (`Token.largadaNaZona`). Parado ali, segue à
+   * vista (`lib/nevoa/largadoNaZona.ts`); mudou de lugar, não vale mais. Nunca vai ao jogador.
+   */
+  largadaNaZona?: { x: number; y: number }
   linkedMapPath: string | null
   /** CONTEÚDO do baú, da caixa e do barril (`ConteudoDoObjeto`). Só do mestre: nunca sai no recorte. */
   conteudo?: ConteudoDoObjeto
