@@ -17,7 +17,7 @@ import { createHostSession, type HostResult } from './hostSession'
  */
 const CASA = 50
 const ISCA = /ISCA/i
-const verbete: Verbete = { formato: 1, id: 'vb-ISCA', tipo: 'pessoa', titulo: 'ISCA-TITULO', apelidos: [], campanhas: ['camp-1'], formaAtivaId: 'f', formas: [{ id: 'f', nome: 'Hoje', resumo: 'ISCA-RESUMO', imagens: [], secoes: [] }] }
+const verbete: Verbete = { formato: 1, id: 'vb-ISCA', tipo: 'personagem', titulo: 'ISCA-TITULO', apelidos: [], campanhas: ['camp-1'], formaAtivaId: 'f', formas: [{ id: 'f', nome: 'Hoje', resumo: 'ISCA-RESUMO', imagens: [], secoes: [] }] }
 const foto = (n: number, resto: Partial<ItemDoQuadro> = {}): ItemDoQuadro => ({ id: `fISCA${n}`, tipo: 'foto', imagem: `midia:ISCA${n}`, legenda: `ISCA-LEGENDA-${n}`, x: 100 + n * 30, y: 300, ...resto }) as ItemDoQuadro // o teste só junta campos comuns às três coisas
 
 const VISTO: ItemDoQuadro = { id: 'b1', tipo: 'bilhete', texto: 'A porta estava aberta', x: 500, y: 100, vistoPor: 'todos' }
