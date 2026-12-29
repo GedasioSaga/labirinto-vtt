@@ -10,7 +10,7 @@ import { ehPiso, PISO_MAX, PISO_MIN, pisoDe } from './pisoDaEntidade'
 
 // Ler e validar o piso de UMA entidade mora em `pisoDaEntidade.ts` (puro, sem o editor);
 // reexportado aqui para quem já importava de `lib/pisos`.
-export { ehPiso, PISO_MAX, PISO_MIN, pisoDe, pisoLido } from './pisoDaEntidade'
+export { ehPiso, PISO_MAX, PISO_MIN, pisoDe, pisoLido, type LugarNoPiso } from './pisoDaEntidade'
 
 /**
  * PISOS NA MESMA CENA — lógica pura. A cena tem pisos numerados (inteiros;

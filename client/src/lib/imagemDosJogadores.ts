@@ -48,7 +48,7 @@ export function comAsZonasComoChao(map: MapData): { readonly map: MapData; reado
   const zonas = faseDasZonasOcultas({ map, revealedToPlayer: NUNCA })
   // A zona é anotação do mestre: nem o contorno dela sai.
   if (zonas.zones.length === 0) return { map: { ...map, concealZones: [] }, naZona: NUNCA }
-  const cortado = mapaSemOQueMoraNaZona({ map, mapaInteiro: map, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA }).map
+  const cortado = mapaSemOQueMoraNaZona({ map, mapaInteiro: map, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA, delaMesma: NENHUMA_FICHA }).map
   return { map: { ...cortado, concealZones: [] }, naZona: zonas.inConcealZone }
 }
 

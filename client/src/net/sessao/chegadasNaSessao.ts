@@ -6,7 +6,7 @@ import { type Token, type MapData, type Pin, type MarcaNoLugar, type RegionPoint
 import { companionArrivals } from '../../lib/carryArrival'
 import { type AwayMessage, type PinAnswerMessage, type MarkPlaceMessage, type MarkPlaceRefusal, type PinPeekRequestMessage, type PinPeekRejection, type HostMessage } from '../protocol'
 import { type ValidTravel, type PlayerRecord, type PendingTravel, type Barra } from './registrosDaSessao'
-import { pisoDe } from '../../lib/pisos'
+import { pisoDe, type LugarNoPiso } from '../../lib/pisos'
 import { passengerIdsOf } from '../../lib/vehicle'
 import { veiculoDaPorta } from '../../lib/veiculo/mapaDeDentro'
 import { veiculoQuePassa } from '../../regras/veiculo/passagem'
@@ -91,7 +91,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     carrierId: string,
     from: HostScene,
     to: HostScene,
-    spot: { x: number; y: number },
+    spot: LugarNoPiso,
     world: HostWorld,
     by: 'master' | 'gather',
     chegada: ChaoDaChegada,
@@ -212,7 +212,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const leadNaChegada = noLadoDeChegada(lead, travel.to.map, mudaDeCena)
     // Saindo de um veículo, primeiro uma casa fora da água; sem nenhuma, o mestre deixou assim mesmo.
     const noChao = veiculoDaPorta(travel.to.map, travel.partner) === null ? null : casaDeSaida(seen, travel.partner, leadNaChegada, leadNaChegada.size, escondidosDosJogadores(seen), (casa) => !chegada.cortada(travel.partner, casa))
-    const spot = noChao ?? casaNoPino(chegada, travel.partner, leadNaChegada)
+    const spot: LugarNoPiso = { ...(noChao ?? casaNoPino(chegada, travel.partner, leadNaChegada)), piso: pisoDoPar }
     // A cena dele passa a ser a de destino a partir daqui: é ela que o
     // próximo broadcast manda, com a memória que ele tem DELA.
     currentScene.set(playerId, sceneKey(travel.to))
@@ -401,7 +401,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
   /** O chão de `to` para `playerId`, com a `ficha` dele já no lugar em que chega (`null` = ainda sem lugar): só com as paredes da tela dele. */
   function chaoDeQuemChega(playerId: string, to: MapData, ficha: Token | null): ChaoDaChegada {
     const memory = existingMemory(playerId, to, ficha === null ? 0 : pisoDe(ficha))
-    return chaoDaChegada(to, ficha, { playerId, secretReveals, salasDescobertas: memory?.secretRooms, paredesEsbarradas: esbarradasNoLugar(to.walls, memory?.paredesReveladas) })
+    return chaoDaChegada(to, ficha, { playerId, secretReveals, salasDescobertas: memory?.secretRooms, paredesEsbarradas: esbarradasNoLugar(to.walls, memory?.paredesReveladas), fichasDela: ownership[playerId] ?? [] })
   }
 
   /**
@@ -550,7 +550,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
    * viaja: empilhado ainda é melhor que perdido em outra cena. A casa `cortada`
    * por uma parede que ela não vê é pulada.
    */
-  function loanedFollowers(playerId: string, fromMap: MapData, chegada: ChaoDaChegada, traveler: Token, spot: RegionPoint, mudaDeCena: boolean): TransferCompanion[] {
+  function loanedFollowers(playerId: string, fromMap: MapData, chegada: ChaoDaChegada, traveler: Token, spot: LugarNoPiso, mudaDeCena: boolean): TransferCompanion[] {
     const toMap = chegada.mapa
     const loaned = loansFor(playerId)
     const following = fromMap.tokens.filter((t) => t.id !== traveler.id && loaned.has(t.id))

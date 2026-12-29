@@ -302,6 +302,7 @@ function recorteDoGrupo(
   const olhosNoMapaTodo = faseDasCamadasEDosOlhos({ loans, map: mapaComAZona, mapaDaCena, playerId, secretReveals, viewers })
   const zonas = faseDasZonasOcultas({ map: mapaComAZona, revealedToPlayer: olhosNoMapaTodo.revealedToPlayer })
   const { zones, inConcealZone } = zonas
+  const delaMesma = olhoDeCima ? SEM_FICHAS : olhosNoMapaTodo.owned
   /**
    * ZONA OCULTA É CHÃO (0.6.39): o que mora nela sai do mapa AQUI, e tudo daqui para baixo roda sem saber que ela existe
    * (`nevoa/zonaComoChao.ts`). Sem zona ativa (quase toda mesa), o mapa é o mesmo e nada é refeito.
@@ -315,7 +316,7 @@ function recorteDoGrupo(
           remembered: lembrancaDaPlanta,
           zonas,
           fichasQueFicam: new Set([...olhosNoMapaTodo.owned, ...(watchTargets ?? []), ...(companionOf?.keys() ?? []), ...(pinoOf?.keys() ?? [])]),
-          delaMesma: olhoDeCima ? SEM_FICHAS : olhosNoMapaTodo.owned,
+          delaMesma,
         })
   const mapaSemVao = corte === null ? mapaComAZona : corte.map
   const mapaInteiro = corte === null ? mapaDaCena : corte.mapaInteiro
@@ -345,7 +346,7 @@ function recorteDoGrupo(
       piso: pisoDela,
       viewers,
       naCamadaDoJogador,
-      abriu: { salasDescobertas: new Set([...(discoveredSecretRooms ?? []), ...openSecretIds]), reveladoAEla: olhosNoMapaTodo.revealedToPlayer, paredesEsbarradas },
+      abriu: { salasDescobertas: new Set([...(discoveredSecretRooms ?? []), ...openSecretIds]), reveladoAEla: olhosNoMapaTodo.revealedToPlayer, paredesEsbarradas, fichasDela: delaMesma },
     }))
   const { chaoDaVisao, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision } = faseDasParedesTetosEVisao({ noMorro, camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, olhoDeCima, owned, ownTokens, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones, luzesDeFora, paredesDeVerdade: corte === null ? null : paredesComVaoDasPortas(mapaComAZona.walls), paredesEsbarradas })
   const { cobertoDeCima, isVisible, isStrictlyInsideReadableRoom, knownComodos, knownComodoIds, unseenComodos, unseenComodoIds, inUnseenComodo, roofsInsideComodo, roomsInsideComodo, inKnownComodo, inComodoSeenNow, inHiddenPlace, escondidoSemASalaSecreta, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, chaveDoEscondidoDaAgua, isSeenFromAfar, isShapeVisible, isPointExploredOpen, exploredShapeOpen, isPointKnown, isShapeKnown, carimboConhecido, exploradoEmLote } = faseDosComodos({ authoritySegmentsOf, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, olhoDeCima, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds })

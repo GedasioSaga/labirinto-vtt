@@ -4,24 +4,28 @@
  *
  *  1. parada num salão, com outro salão no mapa e outro atrás de uma parede de 1 quadrado;
  *  2. cavar com ela olhando;                       3. encher por cima do que ela viu, longe e perto dela;
- *  4. a fresta (por onde o olhar passa, passa a ficha); 5. a caverna de outro andar;
- *  6. zona oculta num túnel, num salão aberto e aberta só para uma jogadora;
+ *  4. a fresta (por onde o olhar passa, passa a ficha); 5. a caverna de outro andar, e quem chega ou solta um item nele;
+ *  6. zona oculta num túnel, com ela fora e dentro dele, num salão aberto e aberta só para uma jogadora;
  *  7. sala secreta encostada no salão;             8. camada Terreno escondida;
  *  9. borda do mapa que diminuiu;                 10. duas jogadoras, cada uma com o que viu;
  * 11. TV e Visão de jogador;                      12. mesa retomada;
  * 13. luz própria do outro lado da rocha;         14. mapa exportado e planta revelada;
  * 15. a caverna vista por fora;                   16. a caverna apagada, longe e perto dela.
- * Em cada uma o passo é recusado no mapa do mestre onde é recusado no desenho dela. Abismo, ponte e níveis ainda não existem.
+ * Em cada uma a mesa recusa o passo onde o desenho dela o recusa. Abismo, ponte e níveis ainda não existem.
  */
 import { describe, expect, it } from 'vitest'
 import { filterMapForGroup, filterMapForPlayer, planOfWholeMap } from '../lib/fogFilter'
+import { gatherSpots } from '../lib/gatherParty'
 import { createEmptyMap } from '../lib/mapFactory'
 import { mapForImageExport } from '../lib/mapImageExport'
 import { validateTokenMove } from '../lib/moveValidation'
+import { comoElaConhece } from '../lib/nevoa/escondidoDela'
+import { casasParaSoltar } from '../lib/soltarNaCasa'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { cavar, encher, encherOResto, type CenaDaCaverna, type GestoFeito } from '../regras/caverna/gestos'
 import { CELULAS, CHAO, DESCONHECIDA, ROCHA, SEM, celulaEm, lerBlocos } from '../regras/caverna/malha'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
+import { rochaNoPonto } from '../regras/caverna/paredes'
 import type { MapData } from '../types/map'
 import { createHostSession, type HostSession } from './hostSession'
 import type { HostMessage } from './protocol'
@@ -93,12 +97,24 @@ const secretaEm = (lugar: Lugar, meio: number): MapData['regions'][number] => ({
 
 const anda = (map: MapData, [x, y]: Lugar): boolean => validateTokenMove(map, { playerId: 'p1', tokenId: 'ana', x: x * G, y: y * G }, { p1: ['ana'] }).ok
 
-/** Os lugares em volta dela em que o mapa do mestre e o desenho dela respondem diferente ao mesmo passo. */
-function passosQueDivergem(map: MapData, de: Lugar): string[] {
-  const mesa = comAna(map, de)
-  const tela = telaDaAna([mesa])
+type Ficha = MapData['tokens'][number]
+
+/** O pedido dela pela mesa, com o que mais houver no mapa. `dela`: outras fichas que também são dela. */
+function mesaDaAna(map: MapData, de: Lugar, outras: readonly Ficha[] = [], dela: readonly string[] = []) {
+  const mesa: MapData = { ...map, tokens: [ficha('ana', de), ...outras] }
+  const s = abrirMesa()
+  const { id } = entrar(s, 'ana', mesa)
+  for (const outra of dela) s.assignToken(id, outra)
+  const tela = telaDe(para('ana', s.broadcast(mesa)))
+  const aceita = ([x, y]: Lugar): boolean => s.handleMessage('ana', { type: 'token.move', reqId: 'r', tokenId: 'ana', x: x * G, y: y * G }, mesa).outbound.some((o) => o.msg.type === 'token.move.accepted')
+  return { tela, aceita }
+}
+
+/** Os lugares em volta dela em que a mesa e o desenho dela respondem diferente ao mesmo passo. */
+function passosQueDivergem(map: MapData, de: Lugar, outras: readonly Ficha[] = [], dela: readonly string[] = []): string[] {
+  const { tela, aceita } = mesaDaAna(map, de, outras, dela)
   const passos = [1.5, 3, 4.5].flatMap((longe) => Array.from({ length: 16 }, (_, k): Lugar => [de[0] + Math.cos((k * Math.PI) / 8) * longe, de[1] + Math.sin((k * Math.PI) / 8) * longe]))
-  return passos.filter((p) => anda(mesa, p) !== anda(tela, p)).map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`)
+  return passos.filter((p) => aceita(p) !== anda(tela, p)).map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`)
 }
 
 const PROIBIDAS = /"(cavernas|total|casca|piso|reservas)":/
@@ -147,6 +163,15 @@ describe('a caverna no fio da jogadora', () => {
     expect(fioDaAna([comAna(emCima, AQUI)])).toEqual(fioDaAna([comAna(so, AQUI)]))
     const noAlto = telaDaAna([comAna(emCima, [35, 9], 1)])
     expect([celula(noAlto, [35, 9]), celula(noAlto, [10, 9])]).toEqual([CHAO, DESCONHECIDA])
+    // Quem se reúne e o item solto ficam no chão da caverna daquele andar, e a rocha dos outros andares não os segura.
+    const soEmCima = abre(cheio(vazio, 1), [[10, 9], [20, 9]], 1.5, 1)
+    for (const piso of [0, 1, 2]) {
+      const aqui = { x: 15.5 * G, y: 9.5 * G, piso }
+      const livres = [...gatherSpots(soEmCima, aqui, [1, 1, 1, 1]), ...casasParaSoltar(soEmCima, { ...aqui, size: 1 }).map(({ col, row }) => ({ x: (col + 0.5) * G, y: (row + 0.5) * G }))]
+      expect(livres.filter((p) => p === null || rochaNoPonto(soEmCima, p, piso)), `andar ${piso}`).toEqual([])
+      // As 4 que se reúnem, mais as casas de soltar: 3 por 3 em volta dela. O túnel, de 8,25 a 9,75, pega o centro de duas das três fileiras.
+      expect(livres.length, `andar ${piso}`).toBe(4 + (piso === 1 ? 2 : 3) * 3)
+    }
 
     // 6. Zona oculta: o túnel vira rocha, o meio do salão segue chão e a coluna de lá não aparece.
     const comTunel = abre(so, [[14, 9], [24, 9]], 2.5)
@@ -156,6 +181,23 @@ describe('a caverna no fio da jogadora', () => {
     expect(celula(daZona, [18, 9])).not.toBe(CHAO)
     expect(anda(comAna(tapada, [14, 9]), [19, 9])).toBe(false)
     expect(passosQueDivergem(tapada, [14, 9])).toEqual([])
+    // Com ela dentro, o túnel segue aberto na tela e a pedra em volta segue pedra: a pé, dirigindo, e com outra ficha dela lá.
+    const doisTuneis = abre(abre(so, [[14, 9], [32, 9]], 2.5), [[20, 14], [32, 14]], 2.5)
+    const comElaDentro: MapData = { ...doisTuneis, concealZones: [zonaEm([27, 9], 9)] }
+    const DENTRO: Lugar = [27, 9]
+    expect(celula(telaDaAna([comAna(comElaDentro, DENTRO)]), DENTRO)).toBe(CHAO)
+    expect(passosQueDivergem(comElaDentro, DENTRO)).toEqual([])
+    const carrinho: Ficha = { ...ficha('carrinho', DENTRO), veiculo: { lugares: 2, passageiros: ['ana'] } }
+    const dirigindo = mesaDaAna(comElaDentro, DENTRO, [carrinho])
+    const aPe = mesaDaAna(comElaDentro, DENTRO)
+    for (const { aceita } of [aPe, dirigindo]) expect([aceita([29, 9]), aceita([27, 12]), aceita([27, 14])]).toEqual([true, false, false])
+    const capanga = ficha('capanga', DENTRO)
+    expect(passosQueDivergem(comElaDentro, [15, 9])).toEqual([])
+    expect(passosQueDivergem(comElaDentro, [15, 9], [capanga], ['capanga'])).toEqual([])
+    expect([mesaDaAna(comElaDentro, [15, 9], [capanga]), mesaDaAna(comElaDentro, [15, 9], [capanga], ['capanga'])].map(({ aceita }) => aceita([19, 9]))).toEqual([false, true])
+    // A bala do canhão, que o mestre conta pelo que ela sabe, acha esse túnel como está na tela dela.
+    const seguraABala = (fichasDela?: ReadonlySet<string>): boolean => rochaNoPonto(comoElaConhece(comAna(comElaDentro, DENTRO), 0, { fichasDela }), { x: DENTRO[0] * G, y: DENTRO[1] * G })
+    expect([seguraABala(), seguraABala(new Set(['ana']))]).toEqual([true, false])
     // Posta depois, a zona tapa a lembrança; desligada, a lembrança volta.
     expect(celula(telaDaAna([comAna(comTunel, [14, 9]), comAna(tapada, [6, 9])]), [18, 9])).not.toBe(CHAO)
     expect(celula(telaDaAna([comAna(comTunel, [14, 9]), comAna(tapada, [6, 9]), comAna(comTunel, [6, 9])]), [18, 9])).toBe(CHAO)
@@ -222,7 +264,7 @@ describe('a caverna no fio da jogadora', () => {
     expect(fioDaAna([comAna(comLuz, AQUI)])).toEqual(fioDaAna([comAna(escuro, AQUI)]))
 
     // 14. A imagem dos jogadores tapa o mesmo que a tela dela; a planta revelada traz os dois salões, e não o que a zona esconde.
-    const daImagem = mapForImageExport(tapada, { grid: false, masterOnly: false })
+    const daImagem = mapForImageExport(comAna(tapada, AQUI), { grid: false, masterOnly: false })
     expect([doMestre(daImagem, [18, 9]), doMestre(daImagem, AQUI)]).toEqual([ROCHA, CHAO])
     const planta = planOfWholeMap(tapada).caverna
     const daPlanta = { ...vazio, cavernaVista: planta?.blocos }

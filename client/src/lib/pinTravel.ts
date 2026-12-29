@@ -6,6 +6,7 @@ import { PIN_HEAD_OFFSET, PIN_HEAD_RADIUS, PIN_HEIGHT, passageOf, pinSummary } f
 import { SCENE_TRAIL_SEPARATOR } from './adventure'
 import { seatTokenCenter } from './tokenSize'
 import { snapPointForTarget } from '../pixi/tokenInteraction'
+import { pisoDe, type LugarNoPiso } from './pisoDaEntidade'
 
 /**
  * PINO DE VIAGEM — as regras da ligação, puras: sem store, sem DOM, sem Pixi.
@@ -790,7 +791,7 @@ function longeDaPedraDoBueiro(
   const longe = chegadaLongeDaPedra(boca, spot, raio, map.grid)
   if (longe === spot) return spot
   const cobreACabeca = Math.hypot(head.x - longe.x, head.y - longe.y) < raio + head.radius
-  return !cobreACabeca && seatChecker(withPlayerVisibleTokens(map), moving)(longe, tokenCells) ? longe : spot
+  return !cobreACabeca && seatChecker(withPlayerVisibleTokens(map), moving, pisoDe(partner))(longe, tokenCells) ? longe : spot
 }
 
 /** Até quantas casas do centro a chegada sem pino procura uma que sirva, quando o centro é um lugar em que ela pode ficar. */
@@ -843,7 +844,7 @@ function casasEmVoltaDe(map: MapData, centro: { x: number; y: number }, tokenCel
  * onde saiu — e alguém pode ter parado nela enquanto isso. `podeFicar`: a casa ao
  * lado também precisa passar por ela.
  */
-export function freeSeatNear(map: MapData, point: { x: number; y: number }, tokenCells: number, arrivingTokenId?: string, podeFicar?: (casa: { x: number; y: number }) => boolean): { x: number; y: number } {
+export function freeSeatNear(map: MapData, point: LugarNoPiso, tokenCells: number, arrivingTokenId?: string, podeFicar?: (casa: { x: number; y: number }) => boolean): { x: number; y: number } {
   const moving = new Set(arrivingTokenId === undefined ? [] : [arrivingTokenId])
   const visible = withPlayerVisibleTokens(map)
   if (!seatIsTaken(visible, point, tokenCells, moving)) return point

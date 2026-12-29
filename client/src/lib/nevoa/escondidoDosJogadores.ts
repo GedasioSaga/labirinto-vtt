@@ -12,7 +12,7 @@ import { barrancoSemOQueMora } from '../barranco'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { segmentsIntersect } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
-import { mapaDoPiso, pisoDe } from '../pisos'
+import { mapaDoPiso, pisoDe, type LugarNoPiso } from '../pisos'
 import { subtreeIds } from '../roomNesting'
 import { cavernasSemASecreta, cavernasSemAZona } from './cavernaEscondida'
 import { cidadeSemAsDaSecreta, cidadeSemOQueMora } from './cidadeEscondida'
@@ -188,7 +188,7 @@ function semAsCasasDaSecreta(map: MapData, piso: number, { olhos, descobertas }:
  * CAVERNA (29/12/2026): a rocha que segura quem joga é a que a tela dela desenha, com a camada, a zona oculta e a sala secreta na
  * mesma ordem do recorte. `fichas`: as dela, porque o túnel em que uma delas pisa continua aberto. Só o andar em que se anda volta.
  */
-function comACavernaDela(map: MapData, piso: number, fichas: readonly Token[], fechadas: (doPiso: MapData) => readonly Region[], zonaAberta: (id: string) => boolean = () => false): MapData {
+function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPiso[], fechadas: (doPiso: MapData) => readonly Region[], zonaAberta: (id: string) => boolean = () => false): MapData {
   if (map.cavernas === undefined) return map
   if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return { ...map, cavernas: undefined }
   const doPiso = mapaDoPiso(map, piso)
@@ -196,7 +196,7 @@ function comACavernaDela(map: MapData, piso: number, fichas: readonly Token[], f
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
   const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chaveDasZonas(zonas.playerConcealZones), zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
   const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, fechadas(doPiso))
-  return cavernas === doPiso.cavernas ? map : { ...map, cavernas }
+  return cavernas === doPiso.cavernas && cavernas?.length === map.cavernas.length ? map : { ...map, cavernas }
 }
 
 /**
@@ -231,11 +231,11 @@ export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
 /**
  * O mesmo para uma jogadora só: a zona que o mestre abriu a ela ("Revelar para…") não esconde nada na tela dela, e as paredes de lá
  * seguram. É o mapa das perguntas do mestre que não são um passo: o item que ela solta, o que a mão dela alcança, onde ela desce e
- * onde ela chega. A resposta "tem uma parede" onde ela vê chão contaria a sala.
+ * onde ela chega. A resposta "tem uma parede" onde ela vê chão contaria a sala. `fichas`: as dela neste mapa, no lugar em que ficam.
  */
-export function semParedesDaZonaPara(map: MapData, piso: number, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>): MapData {
+export function semParedesDaZonaPara(map: MapData, piso: number, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>, fichas: readonly LugarNoPiso[]): MapData {
   const semAsAbertas = semAsZonasAbertasA(map, playerId, secretReveals)
-  return semParedesDaZona(comACavernaDela(semAsAbertas, piso, [], secretRoomsOf), piso)
+  return semParedesDaZona(comACavernaDela(semAsAbertas, piso, fichas, secretRoomsOf), piso)
 }
 
 /**
@@ -309,7 +309,7 @@ export function mapaDoPasso(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'p
     const abertas = new Set(salasSecretasPara(doPiso, quem.olhos, quem.descobertas).abertas.map((sala) => sala.id))
     return secretRoomsOf(doPiso).filter((sala) => !abertas.has(sala.id))
   }
-  const comARocha = comACavernaDela(map, piso, quem.olhos, fechadas, quem.zonaAberta)
+  const comARocha = comACavernaDela(map, piso, quem.dela ?? quem.olhos, fechadas, quem.zonaAberta)
   const semOEscondido = semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso)
   const walls = semAParedeSobEla(semOEscondido.walls, ficha)
   return comAsSecretasAbertas(walls === semOEscondido.walls ? semOEscondido : { ...semOEscondido, walls }, piso, quem)

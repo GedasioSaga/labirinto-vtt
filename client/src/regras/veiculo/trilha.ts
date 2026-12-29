@@ -45,7 +45,7 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   if (saida === undefined || poses.length === 0 || Math.hypot(saida.x - veiculo.x, saida.y - veiculo.y) > MESMA_SAIDA * grid) return null
   // `trilha[i]` é a pose de antes de `poses[i]`.
   if (poses.some((p, i) => Math.hypot(p.x - (trilha[i]?.x ?? p.x), p.y - (trilha[i]?.y ?? p.y)) > SALTO * grid)) return null
-  const doPasso = mapaDoPasso(map, veiculo, { olhos: [], descobertas: naTela?.salasAbertas })
+  const doPasso = mapaDoPasso(map, veiculo, { olhos: [], descobertas: naTela?.salasAbertas, dela: naTela?.dela })
   // Contado no mapa do passo, a sala secreta que ela abriu já é sala comum: o que há nela segura o carro como a ela a pé.
   const escondidos = escondidosDosJogadores(mapaDoPiso(doPasso, pisoDe(veiculo)))
   const estrada = estradaDoVeiculo(doPasso, veiculo, { escondidos, naTela, sobra: SOBRA })
@@ -77,9 +77,9 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
  * O CAMINHO DO VEÍCULO DE DISCO na tela do mestre (27/12/2026): por onde a mão dela o levou, para ele repetir a curva em vez de
  * cortar por cima do cais. Só desenho: quem anda é o passo reto, já conferido, que acaba em `fim`. `undefined` = a trilha não é
  * deste passo, ou atravessa uma parede, e ele desliza em linha reta. A mão leva a ficha de quem dirige; o veículo vai ao lado.
- * `salasAbertas`: as secretas que ela já descobriu.
+ * `naTela`: as secretas que ela já descobriu e as fichas dela.
  */
-export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionPoint, trilha: readonly Pose[], fim: RegionPoint, salasAbertas?: ReadonlySet<string>): Pose[] | undefined {
+export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionPoint, trilha: readonly Pose[], fim: RegionPoint, naTela: Pick<NaTelaDeQuemDirige, 'salasAbertas' | 'dela'> = {}): Pose[] | undefined {
   const { grid } = map
   const poses = trilha.map(({ x, y }): Pose => ({ x: x + veiculo.x - quemDirige.x, y: y + veiculo.y - quemDirige.y, rotation: 0 }))
   const [saida, chegada] = [poses[0], poses[poses.length - 1]]
@@ -87,7 +87,7 @@ export function caminhoDoDisco(map: MapData, veiculo: Token, quemDirige: RegionP
   if (!perto(saida, veiculo) || !perto(chegada, fim)) return undefined
   const [xs, ys] = [poses.map((p) => p.x), poses.map((p) => p.y)]
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const andar = mapaDoPiso(mapaDoPasso(map, veiculo, { olhos: [], descobertas: salasAbertas }), pisoDe(veiculo))
+  const andar = mapaDoPiso(mapaDoPasso(map, veiculo, { olhos: [], descobertas: naTela.salasAbertas, dela: naTela.dela }), pisoDe(veiculo))
   const paredes = paredesDoChaoParaAFicha(andar.walls, andar, veiculo).filter((w) => Math.max(w.x1, w.x2) >= minX && Math.min(w.x1, w.x2) <= maxX && Math.max(w.y1, w.y2) >= minY && Math.min(w.y1, w.y2) <= maxY)
   const caminho = poses.slice(1)
   return caminho.some((p, i) => paredes.some((w) => moveCrossesWall(poses[i] ?? p, p, w))) ? undefined : caminho
