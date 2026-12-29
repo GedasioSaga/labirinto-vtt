@@ -8,7 +8,7 @@ import type { createGlideDaCamera } from '../glideDaCamera'
 import type { createJudgeDoMapa } from '../judgeDoMapa'
 import { snapToPhysicalPixel } from '../pixelAlign'
 import { createDebouncedTask, syncWorldTextResolution } from '../textResolution'
-import { type Bounds, type Camera, contentBounds, fitCamera, freeArea, freeAreaCenter, type PassoDaCamera, type Point, revealScale } from '../world'
+import { type Bounds, type Camera, contentBounds, escalaMinimaDoMapa, fitCamera, freeArea, freeAreaCenter, type PassoDaCamera, type Point, revealScale } from '../world'
 import { prefersReducedMotion } from './apoioDoCanvas'
 import type { Application, Container } from 'pixi.js'
 import type { RefObject, useRef } from 'react'
@@ -152,7 +152,7 @@ export function criarCameraDoEditor(ctx: ContextoDaCameraDoEditor) {
     const alvo = (soTemPinos ? mapBoundsRect(mapa) : null) ?? contentBounds(mapa)
     if (alvo === null) return
     const livre = freeArea({ width: ctx.app.screen.width, height: ctx.app.screen.height }, ctx.focusObstaclesRef.current?.() ?? [])
-    const enquadrada = fitCamera(alvo, { width: livre.maxX - livre.minX, height: livre.maxY - livre.minY }, FIT_MARGIN)
+    const enquadrada = fitCamera(alvo, { width: livre.maxX - livre.minX, height: livre.maxY - livre.minY }, FIT_MARGIN, escalaMinimaDoMapa(mapa))
     applyCamera({ ...enquadrada, x: enquadrada.x + livre.minX, y: enquadrada.y + livre.minY }, origin)
   }
   // Fit automático ao ABRIR o mapa (item #9): PixiCanvas monta de novo

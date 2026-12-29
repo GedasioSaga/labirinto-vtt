@@ -5,8 +5,8 @@
  * camada escondida já saiu do mapa antes da visão (`cidadeEscondida.ts`); aqui só se corta a lembrança. Pura.
  */
 import { blocoCom, lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
-import { dentroDoContorno } from '../../regras/cidade/contas'
-import { cantosDoLugar, tintaDaCasa } from '../../regras/cidade/modelos'
+import { dentroDoContorno, retangulosSeTocam } from '../../regras/cidade/contas'
+import { cantosDoLugar, contornoVisto, tintaDaCasa } from '../../regras/cidade/modelos'
 import { nomeDoLugar } from '../../regras/cidade/paredes'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa } from '../../types/mapa/cidade'
@@ -14,9 +14,8 @@ import { amostrasNosAneis, boxOf, type Box, type BoxedRing } from './caixas'
 import { blocoSemOEscondido, caixaDoBloco, casaMora, lugarDaVista, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
 import type { PlanMemory } from './tiposDaVista'
 
-/** O contorno é visto por fora: a parede da casa segura o olhar bem em cima da linha. Em casas da grade. */
-const FOLGA_DO_CONTORNO = 0.15
-const AMOSTRAS_POR_LADO = 4
+/** Quanto uma casa entra na outra para dizer que está no lugar dela, em casas da grade: as geminadas só se encostam. */
+const ENTRA = 0.4
 
 interface CasaNoMundo {
   readonly grade: number
@@ -39,14 +38,7 @@ function vistaDaCasa(casa: CasaLeve, tinta: number): CasaVista {
 function casaNoMundo(casa: CasaVista, grade: number): CasaNoMundo {
   const antes = noMundo.get(casa)
   if (antes !== undefined && antes.grade === grade) return antes
-  const cantos = cantosDoLugar(lugarDaVista(casa), FOLGA_DO_CONTORNO)
-  const contorno = cantos.flatMap(([x, y], i) => {
-    const [fx, fy] = cantos[(i + 1) % cantos.length]
-    return Array.from({ length: AMOSTRAS_POR_LADO }, (_, k): RegionPoint => {
-      const t = k / AMOSTRAS_POR_LADO
-      return { x: (x + (fx - x) * t) * grade, y: (y + (fy - y) * t) * grade }
-    })
-  })
+  const contorno = contornoVisto(lugarDaVista(casa), grade)
   const nova = { grade, contorno, caixa: boxOf(contorno) }
   noMundo.set(casa, nova)
   return nova
@@ -139,7 +131,19 @@ function casasDela({ lembranca, rings, pintado, aVista, explorado, fichas }: Olh
   }
   // `agora` já vem na ordem do lugar: as novas de um passo não contam a ordem em que nasceram.
   for (const [id, casa] of agora) if (!dela.has(id) && vejo(casa)) dela.set(id, casa)
+  tirarAsDeBaixo(dela, agora, vejo)
   return dela
+}
+
+/** A casa que ela vê agora está de pé no lugar de uma que não existe mais (o Sorteio novo): a lembrança daquela sai. A que ela não viu nada muda. */
+function tirarAsDeBaixo(dela: Map<string, CasaVista>, agora: ReadonlyMap<string, CasaVista>, vejo: (casa: CasaVista) => boolean): void {
+  const sumidas = [...dela].filter(([id]) => !agora.has(id))
+  if (sumidas.length === 0) return
+  const dePe = [...agora].filter(([id, casa]) => dela.get(id) === casa && vejo(casa)).map(([, casa]) => cantosDoLugar(lugarDaVista(casa), -ENTRA / 2))
+  for (const [id, antiga] of sumidas) {
+    const cantos = cantosDoLugar(lugarDaVista(antiga), -ENTRA / 2)
+    if (dePe.some((P) => retangulosSeTocam(P, cantos))) dela.delete(id)
+  }
 }
 
 function quintalDela({ lembranca, rings, pintado, aVista, explorado }: OlharNaCidade, agora: ReadonlyMap<string, BlocoDoQuintal>, grade: number): ReadonlyMap<string, BlocoDoQuintal> {

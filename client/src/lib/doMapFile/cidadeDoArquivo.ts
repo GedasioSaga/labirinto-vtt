@@ -35,6 +35,7 @@ function lerEscolhas(v: unknown): EscolhasDoBairro {
     tamanho: fracao(e.tamanho, ESCOLHAS_PADRAO.tamanho),
     becos: e.becos !== false,
     patio: e.patio !== false,
+    ...(typeof e.campo === 'boolean' ? { campo: e.campo } : {}),
   }
 }
 

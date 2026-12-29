@@ -5,6 +5,9 @@ import type { EscolhasDoBairro, PaletaDoBairro } from '../types/mapa/cidade'
 
 /** O modo da ferramenta, o que o próximo bairro e a próxima rua vão ter, o que está escolhido e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
 
+/** A tecla de cada modo, com a ferramenta Bairro na mão. O 4 espera a Muralha, que no cartão fica entre a Rua e o Apagar. */
+export const TECLA_DO_MODO: Readonly<Record<ModoDoBairro, number>> = { mover: 1, bairro: 2, rua: 3, apagar: 5 }
+
 export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'apagar'
 
 export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number } | { readonly tipo: 'rua'; readonly id: string }

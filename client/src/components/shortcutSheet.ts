@@ -166,6 +166,8 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Fechar o traço', combo: { keys: ['Enter'] } },
     { what: 'Tirar o último ponto', combo: { keys: ['Backspace'] }, action: { kind: 'undoDraftPoint' }, when: { hasPointDraft: true } },
     { what: 'Cancelar o traço', combo: { keys: ['Esc'] }, action: { kind: 'cancel' } },
+    // CIDADE: fora do mapa de teclas, quem ouve é o gesto do bairro (`TECLA_DO_MODO`, pixi/bairroNoEditor.ts).
+    { what: 'Bairro: Mover, Bairro, Rua ou Apagar', combo: { keys: ['1, 2, 3 ou 5'] } },
   ],
 }
 

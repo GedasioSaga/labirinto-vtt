@@ -1,9 +1,9 @@
 import { paredeDoGesto } from '../../../lib/abrirVao'
 import { avisarCamadaTravada } from '../../../lib/avisoCamadaTravada'
-import { gestoNoPino } from '../../../lib/camadas/trava'
+import { camadaTravada, gestoNoPino } from '../../../lib/camadas/trava'
 import { camadaTravadaNoPiso, trilhoNoClique } from '../../../lib/pisoEmEdicao'
 import { findDoorAt, findSelectableAt } from '../../../lib/selectionHitTest'
-import type { SelectionItem } from '../../../lib/selectionModel'
+import { EMPTY_SELECTION, type SelectionItem } from '../../../lib/selectionModel'
 import { useMapStore } from '../../../stores/mapStore'
 import { WALL_GESTURE_HIT_TOLERANCE } from '../../wallGesture'
 import type { ContextoDoPonteiro } from './contexto'
@@ -69,6 +69,15 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
           ctx.setMenuDaSelecao({ x: local.x, y: local.y })
           return
         }
+      }
+      // CIDADE (P45): o direito no telhado pega a casa, como o esquerdo. Quem mexe nela é o cartão.
+      if (comSelecionar && ctx.gestoDoBairro.telhadoNaSeta(ponto)) {
+        if (camadaTravada(estado.map, 'telhados') !== null) avisarCamadaTravada('telhados')
+        else {
+          if (estado.selection.length > 0) estado.setSelection(EMPTY_SELECTION)
+          ctx.gestoDoBairro.escolherNaSeta(ponto)
+        }
+        return
       }
       // O trilho por cima da sala, como no clique esquerdo.
       const trilho = comSelecionar ? trilhoNoClique(estado.map, estado.pisoAtivo, ponto, ctx.pinosNoToque(estado.map)) : null

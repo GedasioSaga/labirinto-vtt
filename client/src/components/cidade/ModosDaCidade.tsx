@@ -1,4 +1,4 @@
-import { useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
+import { TECLA_DO_MODO, useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
 
 const MODOS: readonly { readonly id: ModoDoBairro; readonly nome: string; readonly traco: string }[] = [
   { id: 'mover', nome: 'Mover', traco: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6c-3 0-4.4-1.6-5.7-4L4.6 13.7a1.5 1.5 0 0 1 2.6-1.5L9 14.5V8' },
@@ -14,7 +14,7 @@ export function ModosDaCidade() {
   return (
     <div className="lb-cidade-modos" role="group" aria-label="O que fazer na cidade">
       {MODOS.map((m) => (
-        <button key={m.id} type="button" className="lb-cidade-modo" aria-pressed={modo === m.id} onClick={() => setModo(m.id)}>
+        <button key={m.id} type="button" className="lb-cidade-modo" aria-pressed={modo === m.id} title={`${m.nome} (${TECLA_DO_MODO[m.id]})`} aria-keyshortcuts={String(TECLA_DO_MODO[m.id])} onClick={() => setModo(m.id)}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={m.traco} />
           </svg>
