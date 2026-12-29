@@ -2,12 +2,15 @@ import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
 import { criarCidadeNoPalco, type CidadeNoPalco } from '../../pixi/cidade/cidadeNoPalco'
-import type { MapData } from '../../types/map'
+import type { MapData, RegionPoint } from '../../types/map'
 import { prefersReducedMotion } from './constantes'
+import { criarVeuDosTelhados, type VeuDosTelhados } from './veuDosTelhados'
 
 export interface CidadeNaCena {
   /** `comRuas: false` (o modo leve, a camada sem pintura): a rua fica na cor lisa do chão, como todo Caminho. */
   atualizar: (map: MapData, comRuas: boolean) => void
+  /** O telhado que ela só lembra escurece como o chão lembrado. Depois de `atualizar`. */
+  escurecer: (map: MapData, visao: RegionPoint[][], brilho: number) => void
   ajustarAVista: (vista: Caixa | null) => void
 }
 
@@ -34,7 +37,7 @@ export function mostrarNoChao(chao: Container, quem: 'terreno' | 'ruas', tem: bo
 
 /**
  * A CIDADE NA TELA DA JOGADORA (P30): só as casas e os fundos que o recorte trouxe. As ruas vão junto do terreno e os fundos vão sob a máscara do conhecido; o telhado
- * vai inteiro, por cima da névoa, porque a casa vem inteira ou não vem. O pintor só nasce na primeira casa: a cena sem cidade não paga.
+ * vai inteiro, por cima da névoa, porque a casa vem inteira ou não vem, e o véu dele (`veuDosTelhados.ts`) escurece a que ela só lembra. O pintor só nasce na primeira casa: a cena sem cidade não paga.
  */
 export function montarCidadeNaCena(
   el: HTMLElement,
@@ -46,6 +49,7 @@ export function montarCidadeNaCena(
   const cidadeTelhados = faixa('cidadeTelhados')
   cidadeQuintal.mask = cidadeQuintalMask
   let palco: CidadeNoPalco | null = null
+  let veu: VeuDosTelhados | null = null
   let vista: Caixa | null = null
   let desenhado: readonly unknown[] = []
   const contar = (): void => {
@@ -53,7 +57,10 @@ export function montarCidadeNaCena(
     el.dataset.casasDaCidade = String(conta?.casas ?? 0)
     el.dataset.cidadeFaltam = String(conta?.faltam ?? 0)
   }
-  cidadeTelhados.on('destroyed', () => palco?.destruir())
+  cidadeTelhados.on('destroyed', () => {
+    palco?.destruir()
+    veu?.destruir()
+  })
   return {
     cidadeQuintalMask,
     cidadeQuintal,
@@ -75,7 +82,8 @@ export function montarCidadeNaCena(
           palco.ajustarAVista(vista)
           terreno.addChild(palco.ruas)
           cidadeQuintal.addChild(palco.quintal)
-          cidadeTelhados.addChild(palco.telhados)
+          veu = criarVeuDosTelhados(pedir)
+          cidadeTelhados.addChild(palco.telhados, veu.no)
         }
         mostrarNoChao(terreno, 'ruas', comRuas && cidade !== null && cidade.ruas.some((r) => r.pintada !== undefined))
         if (palco !== null) palco.ruas.renderable = comRuas
@@ -83,6 +91,9 @@ export function montarCidadeNaCena(
         cidadeTelhados.visible = cidade !== null
         palco?.atualizar(cidade, map.id)
         contar()
+      },
+      escurecer(map, visao, brilho) {
+        veu?.atualizar(map, visao, brilho)
       },
       ajustarAVista(nova) {
         vista = nova
