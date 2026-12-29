@@ -739,8 +739,8 @@ function PlayerViewDoCanvas({
   const temFundoDaCena = fundoDaCena !== undefined
   // O FUNDO DA CENA: a câmera ele lê sozinho; aqui só o que o mestre escolheu, o tamanho do mapa e a luz.
   useEffect(() => {
-    fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ width: map.width, height: map.height, grid: map.grid }), lugarDoFundo({ fundoNoEscuro, fundoTransparente }))
-  }, [fundoDaCena, fundoNoEscuro, fundoTransparente, map.width, map.height, map.grid])
+    fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ id: map.id, width: map.width, height: map.height, grid: map.grid }), lugarDoFundo({ fundoNoEscuro, fundoTransparente }))
+  }, [fundoDaCena, fundoNoEscuro, fundoTransparente, map.id, map.width, map.height, map.grid])
   useEffect(() => {
     fundoDaCenaRef.current?.viajar(viagem ?? null)
   }, [viagem])
