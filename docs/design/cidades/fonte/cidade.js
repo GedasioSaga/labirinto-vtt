@@ -1,0 +1,822 @@
+/**
+ * CIDADE: a conta do bairro, da rua e da muralha. Pura: sem tela, sem relógio, sem `Math.random`; a mesma
+ * entrada dá a mesma cidade no node e na página. Medida em quadrados do mapa. Vira `client/src/regras/cidade/`
+ * na próxima fatia (plano: `docs/planos/cidades-plano-2026-12-27.md`, seções 2 a 5).
+ *
+ * O estado é imutável: todo gesto devolve `{ estado, saiu, nasceu, avisos }` com um estado novo, e o desfazer é
+ * a pilha dos antigos. Casa que o gesto não toca continua a MESMA tupla, por isso "o resto não se mexe" se
+ * confere com `===`.
+ *
+ * Casa leve (a tupla que vai para o arquivo): [n, x, y, giro, modelo, pintura, cor, bairro, marcas].
+ * `n` nunca é reusado. A frente é o lado +y da casa sem giro (o "sul" do gerador de plantas do programa).
+ */
+import {
+  Blocos, CASA, FORA, LIVRE, MURO, RESERVADO, RUA,
+  caixaDosPontos, cantosDoRetangulo, comprimento, cruzamentoDosTrechos, curto, curva, dentroDoContorno,
+  distanciaAoTrecho, distanciaDoRetangulo, entre, enxugar, medirLinha, mistura, naMalha, novaMalha,
+  pontoMaisPerto, retangulosSeTocam, sorte, varrerContorno, varrerLinha,
+} from './contas.js'
+
+const [N, X, Y, GIRO, MODELO, PINTURA, COR, BAIRRO, MARCAS] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+export const ABERTA = 1
+
+/** Frente x fundo de cada modelo, em quadrados inteiros (é o que a planta de cômodos pede), do menor ao maior. */
+export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8]]
+
+/** As cores do bairro: 6 tons por paleta, cada um com a sua telha. Croma contido, da régua do telhado do programa. */
+export const PALETAS = [
+  { id: 'barro', nome: 'Barro', tons: [['telhas', '#a1654a'], ['telhas', '#8a5a46'], ['telhas', '#b0755a'], ['telhas', '#784635'], ['tabuinhas', '#7f7062'], ['telhas', '#96583f']] },
+  { id: 'vinho', nome: 'Vinho', tons: [['telhas', '#85443a'], ['telhas', '#6a3f33'], ['telhas', '#97584a'], ['telhas', '#5f3a36'], ['ardosia', '#6f6963'], ['telhas', '#8f4e3e']] },
+  { id: 'ardosia', nome: 'Ardósia', tons: [['ardosia', '#5b6670'], ['ardosia', '#6f7c88'], ['ardosia', '#4d5762'], ['telhas', '#656b72'], ['ardosia', '#625b69'], ['ardosia', '#7f8789']] },
+  { id: 'musgo', nome: 'Musgo', tons: [['telhas', '#6b7455'], ['telhas', '#606a50'], ['telhas', '#7d8263'], ['telhas', '#525d47'], ['tabuinhas', '#7b7259'], ['telhas', '#6f7a63']] },
+  { id: 'palha', nome: 'Palha', tons: [['palha', '#b39a5e'], ['palha', '#9a8155'], ['palha', '#c3aa72'], ['palha', '#a39478'], ['tabuinhas', '#745649'], ['palha', '#8c7c54']] },
+]
+
+export const ESCOLHAS_PADRAO = { aperto: 0.8, torto: 0.35, tamanho: 0.5, becos: true, patio: true }
+export const RUA_PADRAO = { largura: 3, chao: 'paralelepipedo' }
+export const MURALHA_PADRAO = { largura: 2, cadaTorre: 20, quina: 25 }
+
+/** Até onde, do traço, pode nascer casa nova: sem este limite nasciam casas a 73 quadrados do gesto. */
+export const ALCANCE_DO_GESTO = 14
+/** Quanto a ponta de uma rua procura outra para grudar, e a ponta da muralha o começo dela. */
+const GRUDA_NA_RUA = 2
+const FECHA_A_MURALHA = 4
+const FOLGA_DA_RUA = 0.15
+const FOLGA_DO_MURO = 1
+const LARGURA_DO_BECO = 1.5
+/** No máximo 5% das casas podem ficar na segunda fila (as outras 95% dão para a rua). */
+const PARTE_DA_SEGUNDA_FILA = 0.045
+const RAIO_DO_TORREAO = 1.5
+
+/** `semente` é a do campo em volta (roças e árvores): a de cada bairro é dele, para o Sorteio novo não trocar o campo. */
+export function criarEstado(largura, altura, semente = 1) {
+  return { largura, altura, semente, proximo: 1, bairros: [], ruas: [], pracas: [], muralhas: [], casas: [] }
+}
+
+// ---------------------------------------------------------------- leitura
+
+const linhas = new WeakMap()
+
+/** A linha curva da rua, amostrada. A rua guarda só os pontos que o mestre deu. */
+export function linhaDaRua(rua) {
+  let linha = linhas.get(rua)
+  if (!linha) linhas.set(rua, (linha = rua.reta ? rua.p : curva(rua.p)))
+  return linha
+}
+
+export const tamanhoDaCasa = (casa) => MODELOS[casa[MODELO]]
+export const estaAberta = (casa) => (casa[MARCAS] & ABERTA) !== 0
+export const lugarDaCasa = (casa) => ({ n: casa[N], x: casa[X], y: casa[Y], giro: casa[GIRO], modelo: casa[MODELO], bairro: casa[BAIRRO] })
+export function cantosDaCasa(casa, folga = 0) {
+  const [w, d] = MODELOS[casa[MODELO]]
+  return cantosDoRetangulo(casa[X], casa[Y], casa[GIRO], w, d, folga)
+}
+
+/**
+ * O número da pintura guarda a forma do telhado: águas (0 quatro, 1 duas, 2 meia-tacaniça), cumeeira de través,
+ * chaminé e mansarda. A cor fica fora: trocar a paleta não mexe na casa.
+ */
+export const lerPintura = (p) => ({ aguas: p % 3, atraves: Math.floor(p / 3) % 2 === 1, chamine: Math.floor(p / 6) % 2 === 1, mansarda: Math.floor(p / 12) % 2 === 1 })
+
+function sortearPintura(semente, x, y, [w, d]) {
+  const q = (k) => sorte(semente, 31, Math.round(x * 4), Math.round(y * 4), k)
+  const quaseQuadrada = Math.abs(w - d) <= 1
+  const r = q(0)
+  const aguas = r < (quaseQuadrada ? 0.5 : 0.66) ? 1 : r < 0.84 ? 2 : 0
+  const aoComprido = d > w
+  const atraves = q(1) < (quaseQuadrada ? 0.5 : 0.12) ? !aoComprido : aoComprido
+  return aguas + (atraves ? 3 : 0) + (q(2) < 0.4 ? 6 : 0) + (w * d >= 40 && q(3) < 0.35 ? 12 : 0)
+}
+
+const bairroDaCasa = (estado, casa) => estado.bairros.find((b) => b.id === casa[BAIRRO])
+
+/** O que o desenho precisa de um telhado: nada aqui diz qual casa é, nem se tem algo dentro. */
+export function telhadoDaCasa(estado, casa) {
+  const paleta = PALETAS.find((p) => p.id === (bairroDaCasa(estado, casa) || {}).paleta) || PALETAS[0]
+  const [telha, cor] = paleta.tons[casa[COR]]
+  return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor }
+}
+
+export function casaNoPonto(estado, x, y) {
+  return estado.casas.find((c) => Math.abs(c[X] - x) < 8 && Math.abs(c[Y] - y) < 8 && dentroDoContorno(cantosDaCasa(c), x, y)) || null
+}
+
+const contornoDaMuralha = (m) => (m.fechada ? [...m.p, m.p[0]] : m.p)
+
+/** O que está debaixo do ponto, do mais alto ao mais baixo: `{ tipo, id }` ou `null`. */
+export function noPonto(estado, x, y) {
+  const casa = casaNoPonto(estado, x, y)
+  if (casa) return { tipo: 'casa', id: casa[N] }
+  for (const m of estado.muralhas) if (pontoMaisPerto(contornoDaMuralha(m), x, y).d <= m.largura / 2 + 0.6) return { tipo: 'muralha', id: m.id }
+  let rua = null
+  let perto = Infinity
+  for (const r of estado.ruas) {
+    const d = pontoMaisPerto(linhaDaRua(r), x, y).d - r.largura / 2
+    if (d <= 0.3 && d < perto && r.praca === undefined) {
+      perto = d
+      rua = r
+    }
+  }
+  if (rua) return { tipo: 'rua', id: rua.id }
+  const bairro = estado.bairros.find((b) => dentroDoContorno(b.contorno, x, y))
+  return bairro ? { tipo: 'bairro', id: bairro.id } : null
+}
+
+// ---------------------------------------------------------------- o terreno de um bairro
+
+function trechosDasRuas(ruas) {
+  const segs = new Blocos()
+  for (const rua of ruas) {
+    const linha = linhaDaRua(rua)
+    for (let i = 1; i < linha.length; i += 1) segs.por(caixaDosPontos([linha[i - 1], linha[i]], rua.largura / 2 + 1), { a: linha[i - 1], b: linha[i], r: rua.largura / 2, rua })
+  }
+  return segs
+}
+
+/** A malha do bairro com tudo o que já existe riscado nela, mais os índices da conta exata. */
+function terrenoDoBairro(estado, bairro, casas) {
+  const caixa = caixaDosPontos(bairro.contorno, 2)
+  const M = novaMalha(caixa)
+  const risca = (codigo) => (q) => {
+    if (M.m[q] !== FORA) M.m[q] = codigo
+  }
+  varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
+  for (const p of estado.pracas) varrerContorno(M, p.p, risca(RESERVADO))
+  const ruas = estado.ruas.filter((r) => {
+    const c = caixaDosPontos(linhaDaRua(r), r.largura)
+    return c[0] < caixa[2] && c[2] > caixa[0] && c[1] < caixa[3] && c[3] > caixa[1]
+  })
+  for (const r of ruas) varrerLinha(M, linhaDaRua(r), r.largura / 2, risca(RUA))
+  const muros = new Blocos()
+  for (const m of estado.muralhas) {
+    const linha = contornoDaMuralha(m)
+    varrerLinha(M, linha, m.largura / 2 + FOLGA_DO_MURO, risca(MURO))
+    for (let i = 1; i < linha.length; i += 1) muros.por(caixaDosPontos([linha[i - 1], linha[i]], m.largura / 2 + 2), { a: linha[i - 1], b: linha[i], r: m.largura / 2 })
+  }
+  const T = { M, bairro, ruas, segs: trechosDasRuas(ruas), muros, casas: new Blocos(16), risca }
+  for (const [x, y, giro, w, d] of bairro.vazios) T.casas.por(caixaDosPontos(cantosDoRetangulo(x, y, giro, w, d)), { P: cantosDoRetangulo(x, y, giro, w, d), folga: 0 })
+  for (const c of casas) if (Math.abs(c[X] - mistura(caixa[0], caixa[2], 0.5)) < (caixa[2] - caixa[0]) / 2 + 8) guardarCasa(T, c)
+  return T
+}
+
+function guardarCasa(T, casa) {
+  const P = cantosDaCasa(casa)
+  T.casas.por(caixaDosPontos(P), { P, casa, folga: 0.05 })
+  varrerContorno(T.M, P, T.risca(CASA))
+}
+
+/** O lote serve? Primeiro a malha (barato, recusa quase tudo), depois a conta exata. */
+function cabe(T, x, y, giro, w, d, folgaDaRua = FOLGA_DA_RUA) {
+  const P = cantosDoRetangulo(x, y, giro, w, d)
+  for (let e = 0; e < 4; e += 1) {
+    const p = P[e]
+    const q = P[(e + 1) % 4]
+    for (let k = 0; k < 6; k += 1) {
+      const px = mistura(p[0], q[0], k / 6)
+      const py = mistura(p[1], q[1], k / 6)
+      if (naMalha(T.M, mistura(px, x, 0.12), mistura(py, y, 0.12)) !== LIVRE) return false
+    }
+  }
+  for (const [px, py] of P) if (!dentroDoContorno(T.bairro.contorno, px, py)) return false
+  const caixa = caixaDosPontos(P, 0.2)
+  for (const o of T.casas.perto(caixa)) if (retangulosSeTocam(P, o.P, o.folga)) return false
+  for (const s of T.segs.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r + folgaDaRua) return false
+  for (const s of T.muros.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r + FOLGA_DO_MURO) return false
+  return true
+}
+
+// ---------------------------------------------------------------- becos
+
+/** Distância (em quadrados) até a rua mais perto e até a beira do bairro, em malha de 1 quadrado. */
+function campoDosBecos(M) {
+  const L = M.L >> 1
+  const A = M.A >> 1
+  const rua = new Float32Array(L * A).fill(99)
+  const beira = new Float32Array(L * A).fill(99)
+  for (let j = 0; j < A; j += 1) {
+    for (let i = 0; i < L; i += 1) {
+      const c = M.m[j * 2 * M.L + i * 2]
+      if (c === RUA) rua[j * L + i] = 0
+      if (c === FORA) beira[j * L + i] = 0
+    }
+  }
+  for (const d of [rua, beira]) {
+    const passa = (q, viz, custo) => { if (d[viz] + custo < d[q]) d[q] = d[viz] + custo }
+    for (let j = 1; j < A; j += 1) for (let i = 1; i < L - 1; i += 1) { const q = j * L + i; passa(q, q - 1, 1); passa(q, q - L, 1); passa(q, q - L - 1, 1.414); passa(q, q - L + 1, 1.414) }
+    for (let j = A - 2; j >= 0; j -= 1) for (let i = L - 2; i > 0; i -= 1) { const q = j * L + i; passa(q, q + 1, 1); passa(q, q + L, 1); passa(q, q + L + 1, 1.414); passa(q, q + L - 1, 1.414) }
+  }
+  return { L, A, rua, beira }
+}
+
+function andarAteBater(M, x, y, dx, dy, limite) {
+  let t = 0
+  let v = LIVRE
+  while (t < limite && v === LIVRE) {
+    t += 0.5
+    v = naMalha(M, x + dx * t, y + dy * t)
+  }
+  return { t, v, x: x + dx * t, y: y + dy * t }
+}
+
+/**
+ * Os becos: enquanto houver um miolo fundo demais, um beco passa pelo ponto mais fundo dele, na direção que liga
+ * duas ruas pelo caminho mais curto. Bairro sem rua nenhuma ganha antes uma rua, na corda mais longa.
+ */
+function tracarBecos(estado, bairro, casas, proximo) {
+  const T = terrenoDoBairro(estado, bairro, casas)
+  const { M } = T
+  const novas = []
+  const porRuaNova = (p, largura, chao) => {
+    const rua = { id: proximo + novas.length, p: p.map(([x, y]) => [curto(x), curto(y)]), largura, chao, bairro: bairro.id, chave: 10000 + novas.length }
+    if (largura === LARGURA_DO_BECO) rua.beco = true
+    novas.push(rua)
+    varrerLinha(M, linhaDaRua(rua), largura / 2, T.risca(RUA))
+    return rua
+  }
+  if (T.ruas.length === 0 && bairro.escolhas.becos) porRuaNova(cordaMaisLonga(bairro, M), 3, 'paralelepipedo')
+  if (!bairro.escolhas.becos) return novas
+  const C = campoDosBecos(M)
+  const limite = mistura(14, 8, bairro.escolhas.aperto)
+  for (let volta = 0; volta < 220; volta += 1) {
+    let pior = limite
+    let q = -1
+    for (let j = 1; j < C.A - 1; j += 1) {
+      for (let i = 1; i < C.L - 1; i += 1) {
+        const k = j * C.L + i
+        // Perto da beira o fundo conta menos: a última fila dá as costas para o campo, não precisa de beco.
+        const e = Math.min(C.rua[k], C.beira[k] + 3)
+        if (e > pior && M.m[j * 2 * M.L + i * 2] === LIVRE) {
+          pior = e
+          q = k
+        }
+      }
+    }
+    if (q < 0) break
+    const x = M.x0 + (q % C.L) + 0.25
+    const y = M.y0 + Math.floor(q / C.L) + 0.25
+    let melhor = null
+    for (let k = 0; k < 24; k += 1) {
+      const a = (k / 24) * Math.PI
+      const p = [1, -1].map((s) => andarAteBater(M, x, y, Math.cos(a) * s, Math.sin(a) * s, 70))
+      const nota = p[0].t + p[1].t + (p[0].v !== RUA) * 25 + (p[1].v !== RUA) * 25 + Math.abs(p[0].t - p[1].t) * 0.3
+      if (!melhor || nota < melhor.nota) melhor = { nota, p }
+    }
+    const [A, B] = melhor.p
+    const total = A.t + B.t
+    if (total < 8) {
+      C.rua[q] = 0
+      continue
+    }
+    // O meio sai um pouco da reta: beco de régua denuncia o computador.
+    const torce = (sorte(bairro.semente, 41, volta) - 0.5) * Math.min(3, total * 0.12)
+    const meio = [x - ((B.y - A.y) / total) * torce, y + ((B.x - A.x) / total) * torce]
+    const linha = linhaDaRua(porRuaNova([[A.x, A.y], meio, [B.x, B.y]], LARGURA_DO_BECO, 'terra-batida'))
+    const caixa = caixaDosPontos(linha, 40)
+    for (let j = Math.max(0, Math.floor(caixa[1] - M.y0)); j < Math.min(C.A, caixa[3] - M.y0); j += 1) {
+      for (let i = Math.max(0, Math.floor(caixa[0] - M.x0)); i < Math.min(C.L, caixa[2] - M.x0); i += 1) {
+        const k = j * C.L + i
+        if (C.rua[k] === 0) continue
+        const px = M.x0 + i + 0.25
+        const py = M.y0 + j + 0.25
+        const d = Math.min(distanciaAoTrecho(px, py, A.x, A.y, meio[0], meio[1]), distanciaAoTrecho(px, py, meio[0], meio[1], B.x, B.y)) - LARGURA_DO_BECO / 2
+        if (d < C.rua[k]) C.rua[k] = Math.max(0, d)
+      }
+    }
+  }
+  return novas
+}
+
+function cordaMaisLonga(bairro, M) {
+  const [x0, y0, x1, y1] = caixaDosPontos(bairro.contorno)
+  let cx = 0
+  let cy = 0
+  for (const [x, y] of bairro.contorno) {
+    cx += x / bairro.contorno.length
+    cy += y / bairro.contorno.length
+  }
+  if (naMalha(M, cx, cy) !== LIVRE) [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2]
+  let melhor = null
+  for (let k = 0; k < 24; k += 1) {
+    const a = (k / 24) * Math.PI
+    const p = [1, -1].map((s) => andarAteBater(M, cx, cy, Math.cos(a) * s, Math.sin(a) * s, 500))
+    if (!melhor || p[0].t + p[1].t > melhor.t) melhor = { t: p[0].t + p[1].t, p, a }
+  }
+  const [A, B] = melhor.p
+  const torce = (sorte(bairro.semente, 43) - 0.5) * melhor.t * 0.14
+  return [[A.x, A.y], [cx - Math.sin(melhor.a) * torce, cy + Math.cos(melhor.a) * torce], [B.x, B.y]]
+}
+
+// ---------------------------------------------------------------- as casas, pela beira da rua
+
+/**
+ * Anda pelos dois lados de cada rua pondo casa por casa: sorteia um modelo, alinha pela corda da frente, entorta
+ * um pouco; não coube, tenta um menor; nenhum coube, anda meio quadrado. A frente fica na rua por construção.
+ * `zona` (opcional) só deixa nascer casa na parte mexida pelo gesto.
+ */
+function encher(estado, bairro, zona = null) {
+  const { aperto, torto, tamanho, becos } = bairro.escolhas
+  const { semente } = bairro
+  const T = terrenoDoBairro(estado, bairro, estado.casas)
+  const vao = mistura(2.6, 0.1, Math.sqrt(aperto))
+  const novas = []
+  let n = estado.proximo
+  const por = (x, y, giro, modelo) => {
+    const casa = [n, x, y, giro, modelo, sortearPintura(semente, x, y, MODELOS[modelo]), -1, bairro.id, 0]
+    n += 1
+    novas.push(casa)
+    guardarCasa(T, casa)
+  }
+  // A praça escolhe primeiro (é o que se vê de longe), depois as ruas largas e por fim os becos.
+  const vez = (r) => (r.praca === undefined ? r.largura : 99)
+  const ruas = [...T.ruas].sort((a, b) => vez(b) - vez(a) || a.chave - b.chave)
+  for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELOS.length - 1)
+  // O repasse põe casa pequena nas falhas que as grandes deixaram: sem ele a fila fica banguela.
+  if (aperto >= 0.5) for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, 3)
+  if (!becos) segundaFila()
+  return { casas: pintarSemRepetir(estado, bairro, novas), proximo: n }
+
+  function andarPelaRua(rua, lado, teto) {
+    const medida = medirLinha(linhaDaRua(rua))
+    const meia = rua.largura / 2
+    let s = 0
+    while (s < medida.total - 3) {
+      const g = Math.round(s * 2)
+      const q = (k) => sorte(semente, rua.chave, lado, g, k)
+      const A = medida.em(s)
+      const B = medida.em(s + 2)
+      const a = Math.atan2(B[1] - A[1], B[0] - A[0])
+      const [fx, fy] = [(A[0] + B[0]) / 2 - Math.sin(a) * lado * (meia + 2), (A[1] + B[1]) / 2 + Math.cos(a) * lado * (meia + 2)]
+      if (naMalha(T.M, fx, fy) !== LIVRE || (zona && !zona.perto(fx, fy))) {
+        s += 0.5
+        continue
+      }
+      // Em volta da praça as casas são as maiores do bairro: a praça se lê de longe.
+      const puxa = rua.praca === undefined ? 1.7 - 1.35 * tamanho : 0.35
+      const maior = Math.min(teto, Math.floor(q(0) ** puxa * MODELOS.length))
+      const passo = tentarLote(medida, meia, lado, s, A, maior, q)
+      s += passo ? passo + vao * (0.4 + q(2) * 1.2) : 0.5
+    }
+  }
+
+  function tentarLote(medida, meia, lado, s, A, maior, q) {
+    const entorta = ((q(1) - 0.5) * 2 * torto * 6 * Math.PI) / 180
+    for (let m = maior; m >= 0; m -= 1) {
+      const [w, d] = MODELOS[m]
+      if (s + w > medida.total) continue
+      const Z = medida.em(s + w)
+      const a = Math.atan2(Z[1] - A[1], Z[0] - A[0])
+      const giro = Math.round((a + (lado > 0 ? Math.PI : 0) + entorta) * 1000) / 1000
+      for (const recuo of [0.2, 0.55, 0.9]) {
+        const f = meia + recuo + d / 2
+        const x = curto((A[0] + Z[0]) / 2 - Math.sin(a) * lado * f)
+        const y = curto((A[1] + Z[1]) / 2 + Math.cos(a) * lado * f)
+        if (zona && !zona.aceita(x, y)) continue
+        if (cabe(T, x, y, giro, w, d)) {
+          por(x, y, giro, m)
+          return w
+        }
+      }
+    }
+    return 0
+  }
+
+  /** Sem becos, o miolo fundo recebe umas poucas casas de fundo, cada uma com a sua passagem de 1,5 até a rua. */
+  function segundaFila() {
+    const teto = Math.floor((estado.casas.filter((c) => c[BAIRRO] === bairro.id).length + novas.length) * PARTE_DA_SEGUNDA_FILA)
+    const { M } = T
+    const candidatos = []
+    for (let j = 6; j < M.A - 6; j += 5) for (let i = 6; i < M.L - 6; i += 5) if (M.m[j * M.L + i] === LIVRE) candidatos.push([M.x0 + i / 2, M.y0 + j / 2, sorte(semente, 51, i + Math.round(M.x0) * 2, j + Math.round(M.y0) * 2)])
+    candidatos.sort((a, b) => a[2] - b[2])
+    let postas = 0
+    for (const [x, y] of candidatos) {
+      if (postas >= teto) return
+      if (zona && !zona.aceita(x, y)) continue
+      for (let k = 0; k < 12; k += 1) {
+        const a = (k / 12) * Math.PI * 2
+        const co = Math.cos(a)
+        const si = Math.sin(a)
+        const passagens = [-0.75, 0.75].map((v) => andarAteBater(M, x - si * v, y + co * v, co, si, 18))
+        if (passagens.some((p) => p.v !== RUA)) continue
+        const m = 2 + Math.floor(sorte(semente, 53, Math.round(x), Math.round(y)) * 4)
+        const giro = Math.round((a - Math.PI / 2) * 1000) / 1000
+        if (!cabe(T, x, y, giro, ...MODELOS[m], 1)) continue
+        por(curto(x), curto(y), giro, m)
+        varrerLinha(M, [[x, y], [passagens[0].x, passagens[0].y]], 1, T.risca(RESERVADO))
+        postas += 1
+        break
+      }
+    }
+  }
+}
+
+/** A cor vem de um sorteio só dela; vizinha a até 2 quadrados com o mesmo modelo nunca leva a mesma cor. */
+function pintarSemRepetir(estado, bairro, novas) {
+  const perto = new Blocos(16)
+  const guardar = (casa, P) => perto.por(caixaDosPontos(P, 1), { casa, P })
+  for (const c of estado.casas) guardar(c, cantosDaCasa(c))
+  return novas.map((casa) => {
+    const P = cantosDaCasa(casa)
+    const usadas = new Set()
+    for (const o of perto.perto(caixaDosPontos(P, 1))) if (o.casa[MODELO] === casa[MODELO] && retangulosSeTocam(P, o.P, 2)) usadas.add(o.casa[COR])
+    const tons = PALETAS[0].tons.length
+    let cor = Math.floor(sorte(bairro.semente, 77, Math.round(casa[X] * 4), Math.round(casa[Y] * 4)) * tons)
+    for (let t = 0; t < tons && usadas.has(cor); t += 1) cor = (cor + 1) % tons
+    const pronta = [...casa]
+    pronta[COR] = cor
+    guardar(pronta, P)
+    return pronta
+  })
+}
+
+// ---------------------------------------------------------------- gestos
+
+const semMudar = (estado, ...avisos) => ({ estado, saiu: [], nasceu: [], avisos })
+const caixasSeTocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
+const trocar = (lista, id, novo) => lista.map((v) => (v.id === id ? novo : v))
+
+/** A parte mexida: os lotes que saíram e a faixa em volta do traço. */
+function zonaDoGesto(lotes, linha, alcance = ALCANCE_DO_GESTO) {
+  const caixa = linha ? caixaDosPontos(linha, alcance) : null
+  const contornos = lotes.map((c) => ({ P: cantosDaCasa(c, 1), x: c[X], y: c[Y] }))
+  const noTraco = (x, y, limite) => {
+    if (!caixa || x < caixa[0] - 8 || y < caixa[1] - 8 || x > caixa[2] + 8 || y > caixa[3] + 8) return false
+    return pontoMaisPerto(linha, x, y).d <= limite
+  }
+  return {
+    aceita: (x, y) => noTraco(x, y, alcance) || contornos.some((c) => dentroDoContorno(c.P, x, y)),
+    perto: (x, y) => noTraco(x, y, alcance + 4) || contornos.some((c) => comprimento(c.x - x, c.y - y) < 9),
+  }
+}
+
+/** Refaz só a zona: as casas que ficam são obstáculo, e casa nova só nasce lá dentro. */
+function encherZona(estado, zona, caixa) {
+  let e = estado
+  const nasceu = []
+  for (const b of estado.bairros) {
+    if (!caixasSeTocam(caixaDosPontos(b.contorno), caixa)) continue
+    const r = encher(e, b, zona)
+    nasceu.push(...r.casas.map((c) => c[N]))
+    e = { ...e, casas: [...e.casas, ...r.casas], proximo: r.proximo }
+  }
+  return { estado: e, nasceu }
+}
+
+function abrirEspaco(estado, linha, margem) {
+  const caixa = caixaDosPontos(linha, margem + 8)
+  const saiu = []
+  const presas = []
+  const casas = estado.casas.filter((c) => {
+    if (c[X] < caixa[0] || c[X] > caixa[2] || c[Y] < caixa[1] || c[Y] > caixa[3]) return true
+    const P = cantosDaCasa(c)
+    let toca = false
+    for (let i = 1; i < linha.length && !toca; i += 1) toca = distanciaDoRetangulo(P, linha[i - 1], linha[i]) < margem
+    if (!toca) return true
+    if (estaAberta(c)) {
+      presas.push(c)
+      return true
+    }
+    saiu.push(c)
+    return false
+  })
+  return { casas, saiu, presas }
+}
+
+/** As casas que um traço ainda não solto tiraria do lugar (a página as desbota enquanto o mestre puxa). */
+export const casasNoCaminho = (estado, linha, largura, muralha = false) => abrirEspaco(estado, linha, largura / 2 + (muralha ? FOLGA_DO_MURO : FOLGA_DA_RUA)).saiu
+
+const avisoDasPresas = (oQue, presas) =>
+  presas.length ? [`${oQue} passa por cima de ${presas.length === 1 ? 'uma casa aberta, que ficou' : `${presas.length} casas abertas, que ficaram`} no lugar. Feche o telhado para ela abrir espaço.`] : []
+
+/** Refaz o bairro inteiro com a semente dele. Casa aberta fica; lote apagado continua vazio. */
+function refazer(estado, bairro) {
+  const ficam = estado.casas.filter((c) => c[BAIRRO] !== bairro.id || estaAberta(c))
+  const base = { ...estado, bairros: trocar(estado.bairros, bairro.id, bairro), ruas: estado.ruas.filter((r) => r.bairro !== bairro.id), casas: ficam }
+  const becos = tracarBecos(base, bairro, ficam, base.proximo)
+  const comBecos = { ...base, ruas: [...base.ruas, ...becos], proximo: base.proximo + becos.length }
+  const r = encher(comBecos, bairro)
+  const avisos = r.casas.length || comBecos.ruas.length ? [] : ['Este bairro não tem rua. Puxe uma rua por dentro dele ou ligue Becos.']
+  const fica = new Set(ficam)
+  return { estado: { ...comBecos, casas: [...ficam, ...r.casas], proximo: r.proximo }, saiu: estado.casas.filter((c) => !fica.has(c)).map((c) => c[N]), nasceu: r.casas.map((c) => c[N]), avisos }
+}
+
+/** Contorna um bairro: as casas nascem de frente para as ruas que já passam por ele e para os becos novos. */
+export function porBairro(estado, contorno, { semente = 1, escolhas = {}, paleta = 'barro' } = {}) {
+  const p = enxugar(contorno, 0.6).map(([x, y]) => [curto(entre(x, 0, estado.largura)), curto(entre(y, 0, estado.altura))])
+  const [x0, y0, x1, y1] = p.length > 2 ? caixaDosPontos(p) : [0, 0, 0, 0]
+  if (x1 - x0 < 8 || y1 - y0 < 8) return semMudar(estado, 'O bairro ficou pequeno demais: precisa de pelo menos 8 x 8 quadrados.')
+  const bairro = { id: estado.proximo, contorno: p, semente, escolhas: { ...ESCOLHAS_PADRAO, ...escolhas }, paleta, vazios: [] }
+  const r = refazer({ ...estado, bairros: [...estado.bairros, bairro], proximo: estado.proximo + 1 }, bairro)
+  return { ...r, id: bairro.id }
+}
+
+/** Praça: o miolo calçado e uma rua em volta dele, que é por onde as casas dela dão a frente. */
+export function porPraca(estado, contorno, { largura = 2.5 } = {}) {
+  const p = contorno.map(([x, y]) => [curto(x), curto(y)])
+  const id = estado.proximo
+  const volta = { id: id + 1, chave: id + 1, p: [...p, p[0]], reta: true, largura, chao: 'lajotas', praca: id }
+  return { estado: { ...estado, pracas: [...estado.pracas, { id, p }], ruas: [...estado.ruas, volta], proximo: id + 2 }, saiu: [], nasceu: [], avisos: [], id }
+}
+
+/** A ponta que chega perto de outra rua gruda no meio dela: o cruzamento emenda sozinho. */
+function grudar(estado, [x, y], ignorar) {
+  let melhor = null
+  for (const r of estado.ruas) {
+    if (r.beco || r.id === ignorar) continue
+    const p = pontoMaisPerto(linhaDaRua(r), x, y)
+    if (p.d <= r.largura / 2 + GRUDA_NA_RUA && (!melhor || p.d < melhor.d)) melhor = p
+  }
+  return melhor ? [curto(melhor.x), curto(melhor.y)] : [curto(x), curto(y)]
+}
+
+/** Puxa uma rua: as casas do caminho saem, a beira dela se enche, e nenhuma outra casa se mexe. */
+export function porRua(estado, traco, { largura = RUA_PADRAO.largura, chao = RUA_PADRAO.chao } = {}) {
+  const enxuto = enxugar(traco, 0.6)
+  if (enxuto.length < 2 || medirLinha(enxuto).total < 4) return semMudar(estado, 'A rua ficou curta demais: puxe pelo menos 4 quadrados.')
+  const p = enxuto.map((v) => [curto(v[0]), curto(v[1])])
+  p[0] = grudar(estado, p[0])
+  p[p.length - 1] = grudar(estado, p[p.length - 1])
+  const rua = { id: estado.proximo, chave: estado.proximo, p, largura, chao }
+  return { ...comARua(estado, rua, [...estado.ruas, rua], estado.proximo + 1), id: rua.id }
+}
+
+function comARua(estado, rua, ruas, proximo) {
+  const linha = linhaDaRua(rua)
+  const { casas, saiu, presas } = abrirEspaco(estado, linha, rua.largura / 2 + FOLGA_DA_RUA)
+  const base = { ...estado, ruas, casas, proximo }
+  const r = encherZona(base, zonaDoGesto(saiu, linha), caixaDosPontos(linha, ALCANCE_DO_GESTO + 6))
+  return { estado: r.estado, saiu: saiu.map((c) => c[N]), nasceu: r.nasceu, avisos: avisoDasPresas('A rua', presas) }
+}
+
+/** Muda a largura ou o chão de uma rua que já existe. Só a largura mexe em casa. */
+export function mudarRua(estado, id, muda) {
+  const antes = estado.ruas.find((r) => r.id === id)
+  if (!antes) return semMudar(estado)
+  const rua = { ...antes, ...muda }
+  const ruas = trocar(estado.ruas, id, rua)
+  if (rua.largura === antes.largura) return { ...semMudar(estado), estado: { ...estado, ruas } }
+  return comARua(estado, rua, ruas, estado.proximo)
+}
+
+/** Puxa a muralha: retas entre quinas; a ponta perto do começo fecha a volta. */
+export function porMuralha(estado, traco, { largura = MURALHA_PADRAO.largura, cadaTorre = MURALHA_PADRAO.cadaTorre, quina = MURALHA_PADRAO.quina } = {}) {
+  let p = enxugar(traco, 1.5).map(([x, y]) => [curto(x), curto(y)])
+  const total = p.length > 1 ? medirLinha(p).total : 0
+  if (total < 6) return semMudar(estado, 'A muralha ficou curta demais: puxe pelo menos 6 quadrados.')
+  const fechada = p.length > 3 && comprimento(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) <= FECHA_A_MURALHA
+  if (fechada) p = p.slice(0, -1)
+  const m = { id: estado.proximo, p, fechada, largura, cadaTorre, quina }
+  return { ...comAMuralha(estado, m, [...estado.muralhas, m], estado.proximo + 1), id: m.id }
+}
+
+function comAMuralha(estado, m, muralhas, proximo) {
+  const linha = contornoDaMuralha(m)
+  const { casas, saiu, presas } = abrirEspaco(estado, linha, m.largura / 2 + FOLGA_DO_MURO)
+  const r = encherZona({ ...estado, muralhas, casas, proximo }, zonaDoGesto(saiu, linha), caixaDosPontos(linha, ALCANCE_DO_GESTO + 6))
+  return { estado: r.estado, saiu: saiu.map((c) => c[N]), nasceu: r.nasceu, avisos: avisoDasPresas('A muralha', presas) }
+}
+
+export function mudarMuralha(estado, id, muda) {
+  const antes = estado.muralhas.find((m) => m.id === id)
+  if (!antes) return semMudar(estado)
+  const m = { ...antes, ...muda }
+  const muralhas = trocar(estado.muralhas, id, m)
+  if (m.largura === antes.largura) return { ...semMudar(estado), estado: { ...estado, muralhas } }
+  return comAMuralha(estado, m, muralhas, estado.proximo)
+}
+
+/** Apaga o que `noPonto` devolveu. Rua e muralha devolvem o chão para as casas; o lote de uma casa fica vazio. */
+export function apagar(estado, { tipo, id }) {
+  if (tipo === 'casa') {
+    const casa = estado.casas.find((c) => c[N] === id)
+    if (!casa) return semMudar(estado)
+    const vazio = [casa[X], casa[Y], casa[GIRO], ...MODELOS[casa[MODELO]]]
+    const bairros = estado.bairros.map((b) => (b.id === casa[BAIRRO] ? { ...b, vazios: [...b.vazios, vazio] } : b))
+    return { estado: { ...estado, bairros, casas: estado.casas.filter((c) => c !== casa) }, saiu: [id], nasceu: [], avisos: [] }
+  }
+  if (tipo === 'bairro') {
+    const saiu = estado.casas.filter((c) => c[BAIRRO] === id)
+    return { estado: { ...estado, bairros: estado.bairros.filter((b) => b.id !== id), ruas: estado.ruas.filter((r) => r.bairro !== id), casas: estado.casas.filter((c) => c[BAIRRO] !== id) }, saiu: saiu.map((c) => c[N]), nasceu: [], avisos: [] }
+  }
+  if (tipo === 'rua') return apagarRua(estado, id)
+  const m = estado.muralhas.find((v) => v.id === id)
+  if (tipo !== 'muralha' || !m) return semMudar(estado)
+  const linha = contornoDaMuralha(m)
+  const r = encherZona({ ...estado, muralhas: estado.muralhas.filter((v) => v !== m) }, zonaDoGesto([], linha, m.largura / 2 + 9), caixaDosPontos(linha, 16))
+  return { estado: r.estado, saiu: [], nasceu: r.nasceu, avisos: [] }
+}
+
+function apagarRua(estado, id) {
+  const rua = estado.ruas.find((r) => r.id === id)
+  if (!rua) return semMudar(estado)
+  const ruas = estado.ruas.filter((r) => r !== rua)
+  const linha = linhaDaRua(rua)
+  const segs = trechosDasRuas(ruas)
+  // A casa que só dava para esta rua ficaria sem frente: sai junto.
+  const saiu = estado.casas.filter((c) => !estaAberta(c) && distanciaDaFrente(c, linha) - rua.largura / 2 <= 1.2 && distanciaDaFrenteNosTrechos(c, segs) > 1.2)
+  const fora = new Set(saiu)
+  const r = encherZona({ ...estado, ruas, casas: estado.casas.filter((c) => !fora.has(c)) }, zonaDoGesto(saiu, linha), caixaDosPontos(linha, ALCANCE_DO_GESTO + 6))
+  return { estado: r.estado, saiu: saiu.map((c) => c[N]), nasceu: r.nasceu, avisos: [] }
+}
+
+const meioDaFrente = (casa) => {
+  const P = cantosDaCasa(casa)
+  return [(P[2][0] + P[3][0]) / 2, (P[2][1] + P[3][1]) / 2]
+}
+const distanciaDaFrente = (casa, linha) => pontoMaisPerto(linha, ...meioDaFrente(casa)).d
+function distanciaDaFrenteNosTrechos(casa, segs) {
+  const [x, y] = meioDaFrente(casa)
+  let menor = Infinity
+  for (const s of segs.perto([x - 2, y - 2, x + 2, y + 2])) menor = Math.min(menor, distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) - s.r)
+  return menor
+}
+
+/** Lotes apagados voltam a ter casa. */
+export function encherVazios(estado, id) {
+  const antes = estado.bairros.find((b) => b.id === id)
+  if (!antes || !antes.vazios.length) return semMudar(estado)
+  const lotes = antes.vazios.map(([x, y, giro, w, d]) => [0, x, y, giro, MODELOS.findIndex((m) => m[0] === w && m[1] === d)])
+  const bairro = { ...antes, vazios: [] }
+  const base = { ...estado, bairros: trocar(estado.bairros, id, bairro) }
+  const r = encher(base, bairro, zonaDoGesto(lotes, null))
+  return { estado: { ...base, casas: [...estado.casas, ...r.casas], proximo: r.proximo }, saiu: [], nasceu: r.casas.map((c) => c[N]), avisos: [] }
+}
+
+export function mudarEscolhas(estado, id, muda) {
+  const antes = estado.bairros.find((b) => b.id === id)
+  return antes ? refazer(estado, { ...antes, escolhas: { ...antes.escolhas, ...muda } }) : semMudar(estado)
+}
+
+/** A cor é da paleta, não da casa: nenhuma casa sai do lugar. */
+export function mudarPaleta(estado, id, paleta) {
+  const antes = estado.bairros.find((b) => b.id === id)
+  return antes ? { ...semMudar(estado), estado: { ...estado, bairros: trocar(estado.bairros, id, { ...antes, paleta }) } } : semMudar(estado)
+}
+
+export function sortearDeNovo(estado, id, semente) {
+  const antes = estado.bairros.find((b) => b.id === id)
+  return antes ? refazer(estado, { ...antes, semente }) : semMudar(estado)
+}
+
+export function abrirCasa(estado, n, aberta = true) {
+  const casas = estado.casas.map((c) => (c[N] === n ? [...c.slice(0, MARCAS), aberta ? c[MARCAS] | ABERTA : c[MARCAS] & ~ABERTA] : c))
+  return { ...semMudar(estado), estado: { ...estado, casas } }
+}
+
+// ---------------------------------------------------------------- as partes da muralha
+
+const partes = new WeakMap()
+
+/**
+ * Torres, portões e panos da muralha: calculados, nunca gravados, por isso a rua puxada depois ganha portão sozinha.
+ * Torre em quina acima de `quina` graus, nas pontas da muralha aberta e a cada `cadaTorre` na reta; os dois torreões
+ * do portão valem como a torre da quina colada nele.
+ */
+export function partesDaMuralha(estado, m) {
+  const guardada = partes.get(m)
+  if (guardada && guardada.ruas === estado.ruas) return guardada.partes
+  const linha = contornoDaMuralha(m)
+  const medida = medirLinha(linha)
+  const ate = [0]
+  for (let i = 1; i < linha.length; i += 1) ate.push(ate[i - 1] + comprimento(linha[i][0] - linha[i - 1][0], linha[i][1] - linha[i - 1][1]))
+  const L = medida.total
+  const distancia = (a, b) => (m.fechada ? Math.min(Math.abs(a - b), L - Math.abs(a - b)) : Math.abs(a - b))
+  const em = (s) => medida.em(m.fechada ? ((s % L) + L) % L : entre(s, 0, L))
+
+  const portoes = []
+  for (const rua of estado.ruas) {
+    if (rua.beco) continue
+    const r = linhaDaRua(rua)
+    for (let i = 1; i < linha.length; i += 1) {
+      const [a, b] = [linha[i - 1], linha[i]]
+      const caixa = caixaDosPontos([a, b])
+      for (let k = 1; k < r.length; k += 1) {
+        if (!caixasSeTocam(caixa, caixaDosPontos([r[k - 1], r[k]], 0.01))) continue
+        const x = cruzamentoDosTrechos(a, b, r[k - 1], r[k])
+        if (!x) continue
+        const comp = ate[i] - ate[i - 1]
+        const seno = Math.abs((b[0] - a[0]) * (r[k][1] - r[k - 1][1]) - (b[1] - a[1]) * (r[k][0] - r[k - 1][0])) / (comp * comprimento(r[k][0] - r[k - 1][0], r[k][1] - r[k - 1][1]))
+        const s = ate[i - 1] + comprimento(x[0] - a[0], x[1] - a[1])
+        const vao = (rua.largura + 1) / Math.max(0.55, seno)
+        const junto = portoes.find((p) => distancia(p.s, s) < (p.vao + vao) / 2 + 1)
+        // Dois cruzamentos colados (a rua que passa bem na quina, duas ruas juntas) viram um portão só, mais largo.
+        if (junto) junto.vao = Math.max(junto.vao, 2 * distancia(junto.s, s) + vao)
+        else portoes.push({ s, vao, giro: Math.atan2(b[1] - a[1], b[0] - a[0]) })
+      }
+    }
+  }
+  const torres = []
+  const noPortao = (s, folga) => portoes.some((p) => distancia(p.s, s) <= p.vao / 2 + folga)
+  const porTorre = (s, raio) => {
+    const [x, y] = em(s)
+    torres.push({ x: curto(x), y: curto(y), raio })
+  }
+  for (const p of portoes) {
+    const [x, y] = em(p.s)
+    p.x = curto(x)
+    p.y = curto(y)
+    p.vao = curto(p.vao)
+    for (const lado of [-1, 1]) porTorre(p.s + lado * (p.vao / 2 + RAIO_DO_TORREAO * 0.8), RAIO_DO_TORREAO)
+  }
+
+  // Quinas fortes viram torre; entre duas delas, torres a cada tantos quadrados, encostadas nas quinas leves.
+  const n = m.p.length
+  const fortes = []
+  const leves = []
+  for (let i = 0; i < n; i += 1) {
+    if (!m.fechada && (i === 0 || i === n - 1)) {
+      fortes.push(ate[i])
+      continue
+    }
+    const a = m.p[(i + n - 1) % n]
+    const b = m.p[i]
+    const c = m.p[(i + 1) % n]
+    let vira = Math.abs(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]))
+    if (vira > Math.PI) vira = Math.PI * 2 - vira
+    if ((vira * 180) / Math.PI > m.quina) fortes.push(ate[i])
+    else leves.push(ate[i])
+  }
+  const raio = curto(Math.max(1.8, m.largura / 2 + 1))
+  for (const s of fortes) if (!noPortao(s, RAIO_DO_TORREAO * 2.6)) porTorre(s, raio)
+  const cortes = fortes.length ? fortes.map((s, i) => [s, i + 1 < fortes.length ? fortes[i + 1] : m.fechada ? fortes[0] + L : null]).filter((c) => c[1] !== null) : [[0, L]]
+  if (!fortes.length && !noPortao(0, 4)) porTorre(0, raio)
+  for (const [s0, s1] of cortes) {
+    const quantas = Math.ceil((s1 - s0) / m.cadaTorre - 0.01)
+    for (let k = 1; k < quantas; k += 1) {
+      const s = s0 + ((s1 - s0) * k) / quantas
+      const leve = leves.find((v) => Math.min(Math.abs(v - s), Math.abs(v + L - s)) < 3)
+      const onde = leve === undefined ? s : leve
+      if (!noPortao(onde, RAIO_DO_TORREAO * 2.6)) porTorre(onde, raio)
+    }
+  }
+  const prontas = { torres, portoes: portoes.map(({ x, y, vao, giro }) => ({ x, y, vao, giro })), panos: panosDaMuralha(linha, ate, portoes, L, m.fechada) }
+  partes.set(m, { ruas: estado.ruas, partes: prontas })
+  return prontas
+}
+
+/** O muro sem os vãos dos portões, em pedaços curtos: é o que tapa a visão e o passo. */
+function panosDaMuralha(linha, ate, portoes, L, fechada) {
+  const vaos = portoes.flatMap(({ s, vao }) => {
+    const [a, b] = [s - vao / 2, s + vao / 2]
+    if (!fechada) return [[a, b]]
+    return [[a, b], [a + L, b + L], [a - L, b - L]]
+  })
+  const panos = []
+  for (let i = 1; i < linha.length; i += 1) {
+    const comp = ate[i] - ate[i - 1]
+    let livres = [[ate[i - 1], ate[i]]]
+    for (const [a, b] of vaos) livres = livres.flatMap(([p, q]) => [[p, Math.min(q, a)], [Math.max(p, b), q]].filter(([u, v]) => v - u > 0.05))
+    for (const [p, q] of livres) {
+      const no = (s) => [curto(mistura(linha[i - 1][0], linha[i][0], (s - ate[i - 1]) / comp)), curto(mistura(linha[i - 1][1], linha[i][1], (s - ate[i - 1]) / comp))]
+      panos.push([no(p), no(q)])
+    }
+  }
+  return panos
+}
+
+// ---------------------------------------------------------------- conferência
+
+/** As faltas da cidade, por uma conta à parte da que põe as casas. Tudo zero = pronta. */
+export function conferir(estado) {
+  const faltas = { casas: estado.casas.length, sobrepostas: 0, naRua: 0, noMuro: 0, longeDaRua: 0, repetidas: 0, quinaSemTorre: 0, cruzamentoSemPortao: 0 }
+  const segs = trechosDasRuas(estado.ruas)
+  const perto = new Blocos(16)
+  for (const casa of estado.casas) {
+    const P = cantosDaCasa(casa)
+    const caixa = caixaDosPontos(P, 1)
+    for (const o of perto.perto(caixa)) {
+      if (retangulosSeTocam(P, o.P)) faltas.sobrepostas += 1
+      if (o.casa[MODELO] === casa[MODELO] && o.casa[COR] === casa[COR] && retangulosSeTocam(P, o.P, 2)) faltas.repetidas += 1
+    }
+    perto.por(caixa, { casa, P })
+    if (!estaAberta(casa)) {
+      if (segs.perto(caixa).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r)) faltas.naRua += 1
+      if (estado.muralhas.some((m) => contornoDaMuralha(m).some((p, i, l) => i > 0 && distanciaDoRetangulo(P, l[i - 1], p) < m.largura / 2))) faltas.noMuro += 1
+    }
+    if (distanciaDaFrenteNosTrechos(casa, segs) > 1) faltas.longeDaRua += 1
+  }
+  for (const m of estado.muralhas) {
+    const { torres, portoes } = partesDaMuralha(estado, m)
+    const linha = contornoDaMuralha(m)
+    for (let i = 0; i < m.p.length; i += 1) {
+      const n = m.p.length
+      const [a, b, c] = [m.p[(i + n - 1) % n], m.p[i], m.p[(i + 1) % n]]
+      const u = [b[0] - a[0], b[1] - a[1]]
+      const v = [c[0] - b[0], c[1] - b[1]]
+      const angulo = (Math.acos(entre((u[0] * v[0] + u[1] * v[1]) / (comprimento(...u) * comprimento(...v)), -1, 1)) * 180) / Math.PI
+      const ponta = !m.fechada && (i === 0 || i === n - 1)
+      const alcance = Math.max(4.5, ...portoes.filter((p) => comprimento(p.x - b[0], p.y - b[1]) < p.vao).map((p) => p.vao / 2 + 3))
+      if ((ponta || angulo > m.quina) && !torres.some((t) => comprimento(t.x - b[0], t.y - b[1]) <= alcance)) faltas.quinaSemTorre += 1
+    }
+    for (const rua of estado.ruas) {
+      if (rua.beco) continue
+      const r = linhaDaRua(rua)
+      for (let i = 1; i < linha.length; i += 1) {
+        for (let k = 1; k < r.length; k += 1) {
+          const x = cruzamentoDosTrechos(linha[i - 1], linha[i], r[k - 1], r[k])
+          if (x && !portoes.some((p) => comprimento(p.x - x[0], p.y - x[1]) <= p.vao / 2 + 0.1)) faltas.cruzamentoSemPortao += 1
+        }
+      }
+    }
+  }
+  return faltas
+}

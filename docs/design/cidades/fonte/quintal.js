@@ -1,0 +1,251 @@
+/**
+ * QUINTAL: a vida das cunhas, dos fundos, dos pátios e do campo em volta. Pura e com semente, como `cidade.js`:
+ * cada coisa nasce do lugar dela (a casa, o ponto da grade), nunca de uma fila, para um gesto num canto não
+ * trocar o quintal do outro. Nada daqui se grava nem segura passo: é só o que se vê.
+ */
+import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
+import { cantosDaCasa, linhaDaRua, lugarDaCasa, partesDaMuralha, tamanhoDaCasa } from './cidade.js'
+
+const VOLTA = Math.PI * 2
+const COPAS = ['copa0', 'copa1', 'copa2', 'copa3']
+const COPAS_GRANDES = ['copa4', 'copa5', 'copa6']
+const MOITAS = ['moita0', 'moita0', 'moita1', 'moita2']
+/** Diâmetro pintado de cada peça que muda de tamanho, em quadrados. */
+const DIAMETRO = { copa0: 3.1, copa1: 3.1, copa2: 3.1, copa3: 3.2, copa4: 5.5, copa5: 5.5, copa6: 4.7, moita0: 1.6, moita1: 2, moita2: 1.1 }
+
+/** `enfeites`: tudo com `tipo`, `x` e `y`; é a mesma lista para o mestre e, recortada pelo que ela viu, para a jogadora. */
+export function quintais(estado) {
+  const M = novaMalha([0, 0, estado.largura, estado.altura])
+  const marca = (codigo) => (q) => { M.m[q] = codigo }
+  for (const b of estado.bairros) varrerContorno(M, b.contorno, marca(LIVRE))
+  for (const p of estado.pracas) varrerContorno(M, p.p, marca(RESERVADO))
+  for (const r of estado.ruas) varrerLinha(M, linhaDaRua(r), r.largura / 2 + (r.beco ? 0.1 : 0.3), marca(RUA))
+  for (const m of estado.muralhas) varrerLinha(M, m.fechada ? [...m.p, m.p[0]] : m.p, m.largura / 2 + 0.6, marca(MURO))
+  for (const c of estado.casas) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
+  const enfeites = []
+  const por = (nome, x, y, giro = 0, tam = 1) => enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
+  const livre = (x, y) => {
+    const v = naMalha(M, x, y)
+    return v === LIVRE || v === FORA
+  }
+  const cabeCirculo = (x, y, r) => {
+    if (!livre(x, y)) return false
+    for (let k = 0; k < 10; k += 1) if (!livre(x + Math.cos((k / 10) * VOLTA) * r, y + Math.sin((k / 10) * VOLTA) * r)) return false
+    return r < 1.2 || cabeCirculo(x, y, r / 2)
+  }
+  const cabeRetangulo = (x, y, giro, w, d) => {
+    const co = Math.cos(giro)
+    const si = Math.sin(giro)
+    for (let u = -w / 2; u <= w / 2 + 0.01; u += w / Math.ceil(w * 2)) for (let v = -d / 2; v <= d / 2 + 0.01; v += d / Math.ceil(d * 2)) if (!livre(x + u * co - v * si, y + u * si + v * co)) return false
+    return true
+  }
+  const reservar = (P) => varrerContorno(M, P, marca(RESERVADO))
+  const reservarCirculo = (x, y, r) => reservar(Array.from({ length: 10 }, (_, k) => [x + Math.cos((k / 10) * VOLTA) * r, y + Math.sin((k / 10) * VOLTA) * r]))
+  const copa = (x, y, raio, h) => {
+    const nome = raio > 1.9 ? COPAS_GRANDES[Math.floor(h * 3)] : COPAS[Math.floor(h * 4)]
+    por(nome, x, y, 0, Math.min(1.15, (raio * 2) / DIAMETRO[nome]))
+    reservarCirculo(x, y, raio * 0.75)
+  }
+
+  estado.pracas.forEach(vidaDaPraca)
+  estado.bairros.forEach(patios)
+  // Do menor `n` para o maior: casa nova entra no fim e não rouba o quintal de quem já estava.
+  for (const c of estado.casas) fundosDaCasa(c)
+  lavouras()
+  arvores()
+  return enfeites
+
+  /** Chafariz no meio, feira em volta e umas árvores na beira. */
+  function vidaDaPraca(praca) {
+    const [x0, y0, x1, y1] = caixaDosPontos(praca.p)
+    const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2]
+    const raio = Math.min(x1 - x0, y1 - y0) / 2
+    const q = (k) => sorte(61, Math.round(x), Math.round(y), k)
+    por(raio > 6 ? 'chafariz' : 'poco', x, y)
+    const quantas = Math.floor(raio * 1.1)
+    for (let k = 0; k < quantas; k += 1) {
+      const a = ((k + q(k) * 0.5) / quantas) * VOLTA
+      const r = raio * mistura(0.55, 0.72, q(20 + k))
+      const [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r]
+      const s = q(40 + k)
+      if (s < 0.5) por(s < 0.25 ? 'barraca0' : 'barraca1', px, py, 0)
+      else if (s < 0.62) por('carroca', px, py, (q(60 + k) - 0.5) * 0.8)
+      else if (s < 0.86) por(COPAS[Math.floor(q(80 + k) * 4)], px, py, 0, 0.75)
+      else por('barril', px, py)
+    }
+  }
+
+  /** O miolo de 6 x 6 ou mais vira pátio calçado, com poço, estátua ou árvore; sem Pátio, vira pomar. */
+  function patios(bairro) {
+    const [x0, y0, x1, y1] = caixaDosPontos(bairro.contorno)
+    const candidatos = []
+    for (let y = Math.ceil(y0) + 2; y < y1 - 2; y += 1) {
+      for (let x = Math.ceil(x0) + 2; x < x1 - 2; x += 1) {
+        if (naMalha(M, x, y) !== LIVRE) continue
+        let r = 0
+        while (r < 4.5 && circuloDoBairro(x, y, r + 0.5)) r += 0.5
+        if (r >= 3) candidatos.push([x, y, r, sorte(63, x, y)])
+      }
+    }
+    candidatos.sort((a, b) => b[2] - a[2] || a[3] - b[3])
+    const postos = []
+    for (const [x, y, r, h] of candidatos) {
+      if (postos.some((p) => comprimento(p[0] - x, p[1] - y) < p[2] + r + 5)) continue
+      postos.push([x, y, r])
+      if (!bairro.escolhas.patio) {
+        for (let k = 0; k < 4; k += 1) {
+          const a = (k / 4 + h) * VOLTA
+          copa(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, 1.15, sorte(64, x, y, k))
+        }
+        continue
+      }
+      enfeites.push({ tipo: 'patio', x, y, raio: curto(r - 0.4), jeito: Math.floor(h * 1000) })
+      if (h < 0.34) por('poco', x, y)
+      else if (h < 0.5) por('estatua', x, y)
+      else if (h < 0.62 && r > 3.8) por('chafariz', x, y, 0, 0.85)
+      else copa(x, y, Math.min(2.6, r * 0.62), sorte(65, x, y))
+      for (let k = 0; k < 4; k += 1) {
+        const a = (k / 4 + h * 3) * VOLTA
+        const [px, py] = [x + Math.cos(a) * (r - 0.9), y + Math.sin(a) * (r - 0.9)]
+        const s = sorte(66, x, y, k)
+        if (s < 0.3) por('laranjeira', px, py, 0, 0.85)
+        else if (s < 0.45) por('barril', px, py)
+        else if (s < 0.6) deitado('troncos', px, py, a, 0.9)
+      }
+      reservarCirculo(x, y, r)
+    }
+  }
+  function circuloDoBairro(x, y, r) {
+    for (let k = 0; k < 12; k += 1) if (naMalha(M, x + Math.cos((k / 12) * VOLTA) * r, y + Math.sin((k / 12) * VOLTA) * r) !== LIVRE) return false
+    return true
+  }
+
+  /** Peça comprida: a pintada deitada ou a em pé, com o giro que sobra; assim a luz nela erra no máximo 45 graus. */
+  function deitado(nome, x, y, giro, tam = 1) {
+    let g = giro % Math.PI
+    if (g < -Math.PI / 4) g += Math.PI
+    if (g >= (3 * Math.PI) / 4) g -= Math.PI
+    por(`${nome}${g < Math.PI / 4 ? 0 : 90}`, x, y, g, tam)
+  }
+
+  /** Atrás de cada casa: o puxado, a mureta que divide os lotes, e horta, galinheiro, varal ou lenha. */
+  function fundosDaCasa(casa) {
+    const { x, y, giro } = lugarDaCasa(casa)
+    const [w, d] = tamanhoDaCasa(casa)
+    const q = (k) => sorte(71, Math.round(x * 8), Math.round(y * 8), k)
+    const ate = (u, v) => [x + u * Math.cos(giro) - v * Math.sin(giro), y + u * Math.sin(giro) + v * Math.cos(giro)]
+    let fundo = d / 2 + 0.2
+    if (q(0) < 0.42) {
+      const pw = 2 + Math.floor(q(1) * 2)
+      const pd = 1.6 + q(2) * 1.4
+      const u = (q(3) < 0.5 ? -1 : 1) * (w / 2 - pw / 2)
+      const [px, py] = ate(u, -(d / 2 + pd / 2 + 0.2))
+      if (cabeRetangulo(px, py, giro, pw - 0.2, pd - 0.3)) {
+        const P = cantosDoRetangulo(px, py, giro, pw, pd + 0.4)
+        enfeites.push({ tipo: 'puxado', x: curto(px), y: curto(py), cantos: P.map((p) => p.map(curto)), jeito: Math.floor(q(4) * 1000) })
+        reservar(P)
+        fundo += pd * (q(5) < 0.5 ? 0 : 1)
+      }
+    }
+    if (q(6) < 0.36) {
+      const u = (q(7) < 0.5 ? -1 : 1) * (w / 2 - 0.1)
+      let t = 0
+      while (t < 7 && livre(...ate(u, -(d / 2 + 0.4 + t)))) t += 0.25
+      if (t > 1.4) {
+        const [a, b] = [ate(u, -(d / 2 - 0.1)), ate(u, -(d / 2 + 0.2 + t))]
+        enfeites.push({ tipo: 'mureta', x: curto((a[0] + b[0]) / 2), y: curto((a[1] + b[1]) / 2), a: a.map(curto), b: b.map(curto), sebe: q(8) < 0.4 })
+        varrerLinha(M, [a, b], 0.3, marca(RESERVADO))
+      }
+    }
+    const s = q(9)
+    const coisas = s < 0.34 ? ['horta', 3, 2] : s < 0.46 ? ['galinheiro', 3, 2] : s < 0.62 ? ['troncos', 1.8, 0.9] : s < 0.74 ? ['varal', 3, 0.6] : null
+    if (!coisas) return
+    const [nome, cw, cd] = coisas
+    for (const u of [0, (w - cw) / 2, -(w - cw) / 2]) {
+      for (const vira of [0, Math.PI / 2]) {
+        const longe = (vira ? cw : cd) / 2
+        const [px, py] = ate(u, -(fundo + longe + 0.25))
+        if (!cabeRetangulo(px, py, giro + vira, cw, cd)) continue
+        deitado(nome, px, py, giro + vira)
+        reservar(cantosDoRetangulo(px, py, giro + vira, cw, cd))
+        return
+      }
+    }
+  }
+
+  /** Roças fora da cidade, viradas para a rua que passa mais perto. */
+  function lavouras() {
+    if (!estado.ruas.length) return
+    const passo = 21
+    for (let j = 0; j * passo < estado.altura; j += 1) {
+      for (let i = 0; i * passo < estado.largura; i += 1) {
+        const q = (k) => sorte(81, i, j, k, estado.semente)
+        if (q(0) < 0.22) continue
+        const x = (i + 0.5 + (q(1) - 0.5) * 0.3) * passo
+        const y = (j + 0.5 + (q(2) - 0.5) * 0.3) * passo
+        if (naMalha(M, x, y) !== FORA) continue
+        let giro = 0
+        let perto = 60
+        for (const r of estado.ruas) {
+          if (r.beco || r.praca !== undefined) continue
+          const linha = linhaDaRua(r)
+          const p = pontoMaisPerto(linha, x, y)
+          if (p.d < perto) {
+            perto = p.d
+            giro = Math.atan2(p.y - y, p.x - x)
+          }
+        }
+        for (const t of [1, 0.75, 0.5]) {
+          const w = mistura(13, 21, q(3)) * t
+          const d = mistura(11, 17, q(4)) * t
+          if (!cabeRetangulo(x, y, giro, w + 2, d + 2)) continue
+          const P = cantosDoRetangulo(x, y, giro, w, d)
+          if (P.some(([px, py]) => naMalha(M, px, py) !== FORA)) break
+          // A roça é uma colcha de tiras, cada dono com a sua planta, como nas fotos de referência.
+          const tiras = 2 + Math.floor(q(5) * 3)
+          for (let k = 0; k < tiras; k += 1) {
+            const [u0, u1] = [k / tiras, (k + 0.94) / tiras]
+            const naBeira = (a, b, u) => [curto(mistura(a[0], b[0], u)), curto(mistura(a[1], b[1], u))]
+            const cantos = [naBeira(P[0], P[1], u0), naBeira(P[0], P[1], u1), naBeira(P[3], P[2], u1), naBeira(P[3], P[2], u0)]
+            enfeites.push({ tipo: 'lavoura', x: curto((cantos[0][0] + cantos[2][0]) / 2), y: curto((cantos[0][1] + cantos[2][1]) / 2), cantos, jeito: Math.floor(q(10 + k) * 4), ao: false })
+          }
+          reservar(P)
+          break
+        }
+      }
+    }
+  }
+
+  /** Copas e moitas no que sobrou: ralas dentro do bairro, em cordão por fora da muralha e em capões no campo. */
+  function arvores() {
+    const passo = 2.6
+    const muros = estado.muralhas.map((m) => (m.fechada ? [...m.p, m.p[0]] : m.p))
+    const torres = estado.muralhas.flatMap((m) => partesDaMuralha(estado, m).torres)
+    for (let j = 0; j * passo < estado.altura; j += 1) {
+      for (let i = 0; i * passo < estado.largura; i += 1) {
+        const h = sorte(91, i, j, estado.semente)
+        const x = (i + 0.5 + (sorte(92, i, j) - 0.5) * 0.9) * passo
+        const y = (j + 0.5 + (sorte(93, i, j) - 0.5) * 0.9) * passo
+        const onde = naMalha(M, x, y)
+        if (onde !== LIVRE && onde !== FORA) continue
+        let vontade = 0.62
+        if (onde === FORA) {
+          let doMuro = Infinity
+          for (const linha of muros) doMuro = Math.min(doMuro, pontoMaisPerto(linha, x, y).d)
+          const capao = sorte(94, Math.floor(x / 13), Math.floor(y / 13), estado.semente)
+          vontade = doMuro > 3 && doMuro < 8 ? 0.6 : capao > 0.72 ? 0.5 : 0.045
+        }
+        if (h > vontade) continue
+        const t = h / vontade
+        const raio = mistura(1, 2.5, t * t)
+        if (torres.some((v) => comprimento(v.x - x, v.y - y) < v.raio + raio + 0.4)) continue
+        const cabe = [raio, 1.5, 1].find((r) => r <= raio && cabeCirculo(x, y, r))
+        if (cabe) copa(x, y, cabe, sorte(95, i, j))
+        else if (cabeCirculo(x, y, 0.55)) {
+          const nome = MOITAS[Math.floor(sorte(96, i, j) * MOITAS.length)]
+          por(nome, x, y, 0, mistura(0.65, 1, sorte(97, i, j)))
+        }
+      }
+    }
+  }
+}
