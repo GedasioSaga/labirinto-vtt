@@ -93,6 +93,7 @@ import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { fichaComCorpoDoArquivo } from './doMapFile/corpoDoArquivo'
 import { lerPinoDoArquivo, semNotaDoMestre } from './doMapFile/pinoDoArquivo'
 import { movelComPlantaDoArquivo, paredeComPlantaDoArquivo, salaComPlantaDoArquivo } from './doMapFile/marcasDaPlanta'
+import { lerPecasDoFormato36 } from './doMapFile/formato36'
 import { camposNovosDoMapa, fichaDoFormato8, objetoDoFormato8, paredeDoFormato8, salaDoFormato8 } from './doMapFile/camposDoFormato8'
 
 export { lerMinigameDoArquivo } from './doMapFile/minigamesDoArquivo'
@@ -529,7 +530,8 @@ function lerObjetoDoArquivo(p: Prop): Prop {
   // O QUE SE COLHE AQUI (25/12/2026, `regras/colheita/leitura.ts`): novo e opcional, torto sai e o resto fica; `colheNaTela` é campo de fio e sai.
   // DAQUI SE PILOTA (26/12/2026, `lib/veiculo/comando.ts`): novo e opcional, só o `true` fica.
   // ABRE E FECHA (26/12/2026, `regras/abreEFecha/`): novo e opcional, torto sai; `passagemNaTela` é campo de fio e sai.
-  return objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerAbreEFechaDoArquivo(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))))))))))
+  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026, `lib/doMapFile/formato36.ts`): novos e opcionais, torto sai.
+  return lerPecasDoFormato36(objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerAbreEFechaDoArquivo(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))))))))))
 }
 
 function deserializeMapFields(json: string): MapData {

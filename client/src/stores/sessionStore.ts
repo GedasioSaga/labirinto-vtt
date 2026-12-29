@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { MapData } from '../types/map'
 import { useMapStore } from './mapStore'
+import { raizDoMapa } from './raizDoMapa'
 
 /**
  * FRENTE D (onda 2, plano de refinamento — item 11: NÃO PERDER TRABALHO).
@@ -21,6 +22,9 @@ import { useMapStore } from './mapStore'
  * exatamente à versão salva: `map` volta a ser a MESMA referência que
  * `lastSyncedMap`, logo `isDirty` volta a `false`, sem precisar de
  * comparação profunda de conteúdo.
+ *
+ * O NPC que anda sozinho também troca a referência, e não é trabalho do mestre (29/12/2026): a comparação é entre as
+ * RAÍZES dos dois mapas (`raizDoMapa.ts`).
  */
 
 interface SessionState {
@@ -49,12 +53,22 @@ interface SessionState {
  */
 let lastSyncedMap: MapData | null = null
 
+/** O mapa em memória tem trabalho do mestre que o arquivo não tem? */
+function temTrabalho(map: MapData): boolean {
+  return lastSyncedMap === null || raizDoMapa(map) !== raizDoMapa(lastSyncedMap)
+}
+
+/** O mapa aberto difere do arquivo em alguma coisa, nem que seja só no lugar de um NPC? */
+export function mapaDifereDoArquivo(): boolean {
+  return useMapStore.getState().map !== lastSyncedMap
+}
+
 export const useSessionStore = create<SessionState>()((set) => ({
   isDirty: false,
   markSaved: (saved) => {
     const current = useMapStore.getState().map
     lastSyncedMap = saved ?? current
-    set({ isDirty: current !== lastSyncedMap })
+    set({ isDirty: temTrabalho(current) })
   },
 }))
 
@@ -93,7 +107,7 @@ export function subscribeToDirtyFlag(): () => void {
   return useMapStore.subscribe(
     (state) => state.map,
     (map) => {
-      useSessionStore.setState({ isDirty: map !== lastSyncedMap })
+      useSessionStore.setState({ isDirty: temTrabalho(map) })
     },
   )
 }

@@ -59,6 +59,8 @@ export const NO_MAPA: readonly string[] = [
   '.lb-canhao-dela__pegar',
   '.lb-colheita-dela__cartao',
   '.lb-colheita-dela__bt',
+  '.qj-topo',
+  '.qj-perto__papel',
   '.bt-queda',
   '.pp-batalha-reacao',
   '.pp-batalha-reacao-botao',

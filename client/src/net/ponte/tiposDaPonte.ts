@@ -119,6 +119,8 @@ export interface HostBridgeDeps {
   applyNivelDaAgua?: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string) => void
   /** A GRADE, A JAULA E O PORTÃO (26/12/2026): a peça que a jogadora moveu, já validada; `destranca` = foi com a chave. Ausente = ninguém move com a mão. */
   applyPassagem?: (propId: string, abrir: boolean, destranca: boolean, sceneId?: string) => void
+  /** O QUADRO E O EXTINTOR (29/12/2026): a mudança da jogadora numa peça, já validada (`HostResult.applyNaPeca`). Ausente = nada muda. */
+  applyNaPeca?: (mudar: (map: MapData) => MapData, sceneId?: string) => void
   /** A alavanca de porta ou de água foi puxada por uma jogadora: o aviso dela some, se é dos que somem (`regras/avisoDeUso.ts`). */
   applyUsoDoAviso?: (pinId: string, sceneId?: string) => void
   /**

@@ -431,6 +431,12 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       broadcastNow()
       toastSink.push('info', texto)
     }
+    if (result.applyNaPeca !== undefined) {
+      const { mudar, sceneId, aviso } = result.applyNaPeca
+      deps.applyNaPeca?.(mudar, sceneId)
+      broadcastNow()
+      if (aviso !== undefined) toastSink.push('info', aviso)
+    }
     // Antes da porta e da água: a tela que elas difundem já vai sem o aviso que some depois de usado.
     if (result.usoDaAlavanca !== undefined) deps.applyUsoDoAviso?.(result.usoDaAlavanca.pinId, result.usoDaAlavanca.sceneId)
     const eco = result.usoDaAlavanca === undefined ? null : ecoDaPonte.pedidoDe({ tipo: 'pino', id: result.usoDaAlavanca.pinId }, result.usoDaAlavanca.sceneId)

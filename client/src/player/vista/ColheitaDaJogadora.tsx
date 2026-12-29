@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { ImagemOuIniciais } from '../../components/FichaPecas'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { nomeDoObjeto } from '../../regras/automacao/nomes'
-import { alcancaAColheita } from '../../regras/colheita/alcance'
+import { alcancaNaTela } from '../../regras/colheita/alcance'
 import { fraseDaVolta, fraseDoQueLevou, textoDaRecusa } from '../../regras/colheita/textos'
 import type { VistaDaColheita } from '../../regras/colheita/vista'
 import { ITEM_DESCONHECIDO } from '../../regras/nomeDoVerbete'
@@ -31,7 +31,7 @@ function objetoEncostado(map: MapData, minhas: readonly string[]): Prop | null {
   const fichas = map.tokens.filter((t) => minhas.includes(t.id))
   const perto = map.props.flatMap((p) => {
     if (p.colheNaTela !== true) return []
-    const longe = Math.min(...fichas.filter((t) => alcancaAColheita(p, t, map)).map((t) => distanciaAoObjeto(p, t)))
+    const longe = Math.min(...fichas.filter((t) => alcancaNaTela(p, t, map)).map((t) => distanciaAoObjeto(p, t)))
     return Number.isFinite(longe) ? [{ p, longe }] : []
   })
   return perto.sort((a, b) => a.longe - b.longe)[0]?.p ?? null
@@ -108,7 +108,7 @@ export function ColheitaDaJogadora({ map, minhasFichas, colheita, connection }: 
   const encostado = useMemo(() => (map === null ? null : objetoEncostado(map, minhasFichas)), [map, minhasFichas])
   const objeto = aberta === undefined ? undefined : map?.props.find(({ id }) => id === aberta.propId)
   const noAlcance = useMemo(
-    () => map !== null && objeto?.colheNaTela === true && map.tokens.some((t) => minhasFichas.includes(t.id) && alcancaAColheita(objeto, t, map)),
+    () => map !== null && objeto?.colheNaTela === true && map.tokens.some((t) => minhasFichas.includes(t.id) && alcancaNaTela(objeto, t, map)),
     [map, minhasFichas, objeto],
   )
 

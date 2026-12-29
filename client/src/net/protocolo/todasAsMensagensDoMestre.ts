@@ -44,6 +44,7 @@ import type { CronometroHostMessage } from '../protocoloDoCronometro'
 import type { CanhaoHostMessage } from '../protocoloDoCanhao'
 import type { ColheitaHostMessage } from '../protocoloDaColheita'
 import type { PassagemHostMessage } from '../protocoloDaPassagem'
+import type { PecaDeUsoHostMessage } from '../protocoloDasPecasDeUso'
 import type { VolanteHostMessage } from '../protocoloDoVolante'
 import type { BalcaoConversaMessage } from '../protocoloDoBalcao'
 import type { VistaDoPredioHostMessage } from '../protocoloDaVista'
@@ -303,6 +304,8 @@ export type HostMessage =
   | ColheitaHostMessage
   // A GRADE, A JAULA E O PORTÃO: por que a peça não se moveu, só a quem tentou (`protocoloDaPassagem.ts`).
   | PassagemHostMessage
+  // O QUADRO DE INVESTIGAÇÃO, O EXTINTOR E O PÓRTICO COM METAL: a vista montada para quem olha, a resposta e o apito (`protocoloDasPecasDeUso.ts`).
+  | PecaDeUsoHostMessage
   // O VOLANTE: quem dirige e o que ela pode fazer, só a quem está no veículo (`protocoloDoVolante.ts`).
   | VolanteHostMessage
   // SOM PELA PORTA: o que as fichas dela ouvem do som das salas, abafado pela porta fechada (`protocoloDoSomPelaPorta.ts`).

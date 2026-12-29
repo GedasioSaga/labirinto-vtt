@@ -49,7 +49,9 @@ atual". 1 casa = 1 metro (a cama tem 1 x 2).
 - O pórtico, o armário de evidências, o extintor e a cela moderna o Mobiliar não põe sozinho: são escolha do mestre.
 - O extintor cresceu de fábrica em 28/12/2026, no lote M9, para se reconhecer no zoom de 100%. O que já está no mapa guarda a medida dele,
   também ao trocar de versão (No suporte de 0,3 casa vira Usado de 0,9 x 0,7, e volta).
-- Não entrou: o pórtico **apitar só para quem leva metal** (ler a mochila). Fica para outro item.
+- Entrou em 29/12/2026: o pórtico **apitar só para quem leva metal** ("Só apita com metal", na ficha; o item leva "É de metal"), o
+  gaveteiro, o armário de evidências e a mesa de escritório **guardarem itens**, o extintor **apagar fogo** e o quadro de investigação
+  **receber fotos, bilhetes e cartões do Prelúdio**. Tudo nasce desligado.
 
 ## Referências
 

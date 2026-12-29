@@ -24,6 +24,7 @@ import { MINIGAME_PESCA_PADRAO, type MinigamePesca } from './pesca/tipos'
 import { MINIGAME_TIRO_PADRAO, type MinigameTiro } from './tiro/tipos'
 import { CONVITE_DA_CENA_ALAVANCA, MINIGAME_ALAVANCA_PADRAO, NOME_DO_DESAFIO_DA_CENA_ALAVANCA, type MinigameAlavanca } from './alavanca/tipos'
 import type { JogoDoMinigame, MinigameDoPino, MinigameVisivel } from './tipos'
+import { ehMovelQueGuarda, MOVEIS_QUE_GUARDAM } from '../lib/conteudoDoObjeto'
 import { JOGOS_PORTADOS, type JogoDoObjeto } from './abrir/objeto'
 import { puzzleDoModelo } from '../puzzles/padroes'
 import { VERSAO_DO_PUZZLE, type MinigamePuzzle } from '../puzzles/tipos'
@@ -383,5 +384,6 @@ export function recorteDoMinigame(minigame: MinigameDoPino | undefined, legivel:
  * três vezes, e a última apagaria as outras.
  */
 export function jogoDeObjetoDoMovel(tipo: string | undefined): JogoDoObjeto | null {
-  return JOGOS_PORTADOS.find((jogo) => jogo === tipo) ?? null
+  const doMovel = ehMovelQueGuarda(tipo) ? MOVEIS_QUE_GUARDAM[tipo].jogo : tipo
+  return JOGOS_PORTADOS.find((jogo) => jogo === doMovel) ?? null
 }

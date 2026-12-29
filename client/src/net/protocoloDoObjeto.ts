@@ -16,6 +16,9 @@
  * o mestre: a errada volta no `objeto.recusado` com o `texto` dele. Página antiga ignora o `trancado`, joga o
  * minigame e o mestre recusa a vitória sem senha.
  *
+ * OS MÓVEIS DE ESCRITÓRIO (29/12/2026): a gaveta e o armário são telas novas de `objeto.jogo`; página antiga não as conhece e ignora
+ * a mensagem. COM CHAVE, a recusa `trancado` diz "Está trancado." e nunca o nome dela.
+ *
  * O conteúdo nunca sai antes da vitória: até lá o jogador só sabe que o
  * objeto se abre (`Prop.abrivel`). Falhar não tem consequência e não manda
  * nada: a tela tenta de novo sozinha.
@@ -29,8 +32,8 @@ import { leitorTolerante } from '../lib/fio/leitorTolerante'
 import { COMBINACAO_MAX, DICA_MAX, DIFICULDADES_DA_FECHADURA, type DificuldadeDaFechadura } from '../lib/fechaduras/tipos'
 import { LOCK_ANSWER_MAX_LENGTH } from '../lib/pinLock'
 
-export type JogoDoObjetoNoFio = 'bau' | 'cofre' | 'caixa' | 'barril'
-const JOGOS: readonly JogoDoObjetoNoFio[] = ['bau', 'cofre', 'caixa', 'barril']
+export type JogoDoObjetoNoFio = 'bau' | 'cofre' | 'caixa' | 'barril' | 'gaveta' | 'armario'
+const JOGOS: readonly JogoDoObjetoNoFio[] = ['bau', 'cofre', 'caixa', 'barril', 'gaveta', 'armario']
 export type DificuldadeDoObjeto = 'normal' | 'dificil'
 const DIFICULDADES: readonly DificuldadeDoObjeto[] = ['normal', 'dificil']
 export type ArmadilhaNoFio = 'cobra' | 'aranha'

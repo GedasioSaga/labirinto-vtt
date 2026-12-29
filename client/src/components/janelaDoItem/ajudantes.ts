@@ -1,9 +1,11 @@
 import type { ItemDoCatalogo } from '../../lib/acervoDeItens'
+import { ETIQUETA_DO_METAL, ETIQUETAS_MAX, temEtiqueta } from '../../lib/batalha/etiquetas'
 import { ITEM_PRECO_MAX } from '../../lib/items'
 import type { AlvoDoAcervo } from '../../lib/party'
 import type { LuzDoItem, PecasDoEfeito } from '../../types/map'
 import type { BalaDoItem, BonusDoEquipamento, TipoDoItem } from '../../lib/itens/modelo'
-import type { OndeDaPeca } from '../../lib/itens/editorDoItem'
+import { comOTipo, type OndeDaPeca } from '../../lib/itens/editorDoItem'
+import { ehDeMetal } from '../../regras/metalNaMochila'
 
 /* As contas pequenas da janela do item (ItemDoCatalogoDialog): sem React, sem store. */
 
@@ -46,6 +48,24 @@ export const TIPOS_COM_ETIQUETA: ReadonlySet<TipoDoItem> = new Set(['corpo', 'fo
 export function comEtiquetas(item: ItemDoCatalogo, etiquetas: readonly string[]): ItemDoCatalogo {
   const { etiquetas: _antes, ...sem } = item
   return etiquetas.length === 0 ? sem : { ...sem, etiquetas: [...etiquetas] }
+}
+
+/**
+ * "É de metal" ligado ou desligado. É a mesma marca da etiqueta "Metálico": nos tipos com etiqueta liga por ela, e a batalha também a
+ * lê; nos outros, ou com as etiquetas cheias, pelo campo. Desligar tira as duas.
+ */
+export function comMetal(item: ItemDoCatalogo, metal: boolean): ItemDoCatalogo {
+  const { metal: _antes, ...semCampo } = item
+  const outras = (item.etiquetas ?? []).filter((etiqueta) => !temEtiqueta([etiqueta], ETIQUETA_DO_METAL))
+  if (!metal) return comEtiquetas(semCampo, outras)
+  const porEtiqueta = item.tipo !== undefined && TIPOS_COM_ETIQUETA.has(item.tipo) && outras.length < ETIQUETAS_MAX
+  return porEtiqueta ? comEtiquetas(semCampo, [...outras, ETIQUETA_DO_METAL]) : { ...semCampo, metal: true }
+}
+
+/** O item com outro tipo. O que é de metal continua sendo, pela marca que o tipo novo usa. */
+export function comOutroTipo(item: ItemDoCatalogo, tipo: TipoDoItem): ItemDoCatalogo {
+  const trocado = comOTipo(item, tipo)
+  return ehDeMetal(item) ? comMetal(trocado, true) : trocado
 }
 
 export function chaveDoAlvo(alvo: Pick<AlvoDoAcervo, 'tokenId' | 'sceneId'>): string {

@@ -68,13 +68,22 @@ export function montarRastro(pe: Forma, pisar: (p: Pisada) => void): MontarMovel
 
 const BARRO: Rgb = [0x54, 0x3f, 0x33]
 const BARRO_SECO: Rgb = [0x7d, 0x63, 0x4e]
+/** A beira que já secou, clara: sem ela, o barro tem o mesmo escuro do calçamento e do asfalto, e a pegada some. */
+const BEIRA_SECA: Rgb = [0xb7, 0x97, 0x72]
 /** Os torrões que caem da sola, em volta do pé (px). */
 const TORROES: readonly (readonly [number, number, number])[] = [[-1.7, 3.6, 0.75], [9.4, 1.9, 0.6], [2.2, -4.4, 0.65], [-8.6, -1.2, 0.55]]
 
-/** O barro que a sola larga: cheio na beira, falhado no meio, com torrões em volta. */
+/** O barro que a sola larga: a beira já seca e clara, cheio por dentro dela, falhado no meio, com torrões em volta. */
 export function deBarro({ por, pe, lugar, forca, k, i }: Pisada): void {
   const forma = comBeira(pe, 0.34 * k, 3.3 + i, 0.6)
   const noChao = levada(forma, lugar)
+  // 29/12/2026: por baixo, a beira de barro seco, um pouco mais larga que a sola (o anel da pegada de poeira é o molde).
+  por({ b: [pe.b[0] - 1.6 * k, pe.b[1] - 1.6 * k, pe.b[2] + 1.6 * k, pe.b[3] + 1.6 * k], d: (x, y) => pe.d(x, y) - 1.15 * k }, liso(BEIRA_SECA), {
+    tabua: 0, bisel: 0, contorno: 0, suave: 1.3, semente: 80 + i,
+    textura: (_u, _v, x, y, p, s) => {
+      s[5] = 0.72 * forca * preso(0.6 + ruido(x * 0.32 + p.su, y * 0.32 + p.sv) * 1.3, 0.12, 1)
+    },
+  })
   por(forma, liso(BARRO), {
     tabua: 0, bisel: 0, contorno: 0, suave: 0.8, semente: 20 + i,
     textura: (_u, _v, x, y, p, s) => {

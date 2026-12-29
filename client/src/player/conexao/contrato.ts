@@ -234,6 +234,15 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   largarCanhao(): void
   /** A GRADE, A JAULA E O PORTÃO: pede para abrir ou fechar a peça encostada. O "não" chega em `PlayerState.passagem`. `false` = nada saiu. */
   moverPassagem(propId: string, abrir: boolean): boolean
+  /** AS PEÇAS QUE SE USAM (29/12/2026): pede para olhar o quadro encostado. A vista chega em `PlayerState.pecasDeUso`. `false` = nada saiu. */
+  olharQuadro(propId: string): boolean
+  fecharQuadro(): void
+  /** Prende um bilhete no quadro aberto, se o mestre deixou. */
+  prenderNoQuadro(texto: string): boolean
+  /** Tira um bilhete que ela mesma prendeu. */
+  tirarDoQuadro(itemId: string): boolean
+  /** O extintor encostado: a resposta diz se apagou. */
+  usarExtintor(propId: string): boolean
   /** O QUE SE COLHE AQUI: pede a lista do objeto `propId`, encostada. A resposta chega em `PlayerState.colheita`. `false` = nada saiu. */
   abrirColheita(propId: string): boolean
   /** Colhe do objeto aberto: a `linha`, ou tudo. */
