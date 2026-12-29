@@ -24,11 +24,13 @@ interface Trecho {
   readonly caixa: Box | null
 }
 
-/** Diz se a peça de chão desta cena sai em trechos. `temBairro`: quem já tirou do mapa as casas da camada escondida responde por ele. */
+/**
+ * Diz se a peça de chão desta cena sai em trechos. A rua da cidade sai assim também na cena que já não tem bairro: depois do desfazer,
+ * a que ela só viu num pedaço ia inteira. `temBairro`: quem já tirou do mapa as casas da camada escondida responde por ele.
+ */
 export function ruasQueSaemEmTrechos(map: Pick<MapData, 'cidade' | 'offFloor' | 'floor'>, temBairro = map.cidade !== undefined): (peca: FloorPiece) => boolean {
-  if (!temBairro) return () => false
   const livre = foraDoChaoLivre(map)
-  return (peca) => peca.op === 'add' && peca.material !== undefined && peca.shape.kind === 'corridor' && peca.hidden !== true && (peca.soPintura === true || livre)
+  return (peca) => (temBairro || peca.rua === true) && peca.op === 'add' && peca.material !== undefined && peca.shape.kind === 'corridor' && peca.hidden !== true && (peca.soPintura === true || livre)
 }
 
 /** A curva que a tela desenha, já girada, com um ponto a cada casa no máximo. */

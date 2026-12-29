@@ -12,7 +12,7 @@ import { copaDoTamanho } from './copas'
 import { abrirEEncher, casasNoCaminho } from './gestosDaRua'
 import { BAIRRO } from './modelos'
 import type { ResultadoDoGesto } from './resultado'
-import { assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
+import { assinaturaDaRua, idDaRuaDoBairro, pecaDaRua, ruaDoBairro } from './ruas'
 import { linhaDaMuralha, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 const VOLTA = Math.PI * 2
@@ -129,8 +129,9 @@ function calcar(r: ResultadoDoGesto, bairro: BairroDoMapa, praca: PracaDoBairro)
     { chave: CHAVE_DO_MIOLO_DA_PRACA, pontos: contornoDaPraca(praca, 0.5), largura: praca.raio },
     { chave: CHAVE_DA_VOLTA_DA_PRACA, pontos: contornoDaPraca(praca, 1), largura: LARGURA_DA_VOLTA },
   ].flatMap(({ chave, pontos, largura }) => {
-    while (ocupados.has(`cidade-rua-${proximo}`)) proximo += 1
-    const curva = pecaDaRua(`cidade-rua-${proximo}`, pontos, largura, LAJE, cena.grade)
+    const { id, numero } = idDaRuaDoBairro(bairro.semente, proximo, ocupados)
+    proximo = numero
+    const curva = pecaDaRua(id, pontos, largura, LAJE, cena.grade)
     if (curva === null) return []
     const peca = emRetas(curva)
     const rua = ruaDoBairro(peca, chave, bairro.id, cena.grade)

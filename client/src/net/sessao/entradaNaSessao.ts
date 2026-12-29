@@ -33,7 +33,7 @@ import { type SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { type MarcaDaBase } from '../nuvem/emissor'
 import { type CondicaoPropria, type TokenContract } from '../../types/map'
 import { type PecaDeColecao } from '../../lib/colecao'
-import { type SentView, type SnapshotMessage, type TelaMontada } from '../telaEnviadaNoHost'
+import { type SentView, type SnapshotMessage, type TelaMontada, type TelaSemRev } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
 import { type LeituraDoPatch } from '../viewPatch'
 import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
@@ -132,6 +132,8 @@ export interface ContextoDaEntrada {
   pendingNoteFor: (clientId: string, playerId: string, view: HostMessage | undefined) => Outbound[]
   dropPlanGrants: (playerId: string, sceneId: string | null) => void
   seedSentView: (clientId: string, playerId: string, world: HostWorld, snapshot: SnapshotMessage) => void
+  /** CIDADE GRANDE (P35): a tela só com o pedaço da cidade que cabe nesta mensagem. */
+  emPedacos: (clientId: string, playerId: string, world: HostWorld, tela: TelaSemRev, jaTem: null) => TelaSemRev
   forgetSentView: (playerId: string) => void
   waitStateOf: (wait: PlayerWait | undefined) => HostMessage
   reply: (clientId: string, msg: HostMessage) => HostResult
@@ -171,7 +173,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNaSessao, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao, avancarOwnershipRev, avancarViewEpoch, waits,
     lerWaitsEndedInViews, zerarWaitsEndedInViews, statusOf, nextPlaceId, viewFor, colecoesMessage, notebookMessage, takeUnseenLetters,
-    pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, forgetSentView, waitStateOf, reply, awayMessage,
+    pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, emPedacos, forgetSentView, waitStateOf, reply, awayMessage,
     waitingIfLostLast, withPendingSecretChecks, syncAlarms, uniqueName, handleTableJoin, personagensUpdate,
     criadasUpdate, conexaoNaBatalha, conexaoNaBatalhaDBT, chatSceneUpdate, chatGlobalUpdate, pruneDestinations,
     destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta, nevoaDoGrupo,
@@ -430,7 +432,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     const [montada, ...cards] = statusOf(playerId) === 'playing' ? viewFor(playerId, world, 'always') : waiting
     // O CARIMBO (R0.2b): a tela sai agora com o `rev` seguinte DESTA conexão. Se ela já tinha tela (a "Ana (2)" que
     // virou Ana, a aba que volta na mesma conexão), o número segue o dela e a página não a descarta como velha.
-    const next = revPorConexao.carimbarTela(clientId, montada)
+    const next = revPorConexao.carimbarTela(clientId, montada.type === 'snapshot' ? emPedacos(clientId, playerId, world, montada, null) : montada)
     const outbound: Outbound[] = []
     // Retomada de quem está no Volto já: a tela sabe que está fora ANTES de o mapa chegar.
     if (awayPlayers.has(playerId)) outbound.push({ clientId, msg: awayMessage(playerId) })

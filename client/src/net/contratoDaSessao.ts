@@ -995,4 +995,5 @@ export interface HostSession extends SessaoDoVolante, SessaoDasRodadas, SessaoDo
    * ainda. Cada conexão conta só o que saiu para ela, de 1 em 1.
    */
   revDaConexao(clientId: string): number
+  telasPorCompletar(): import('./sessao/cidadeEmPedacos').TelaPorCompletar[] // P35: quem ainda não tem a cidade toda que conhece (`cidadeEmPedacos.ts`); a ponte manda o resto.
 }

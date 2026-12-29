@@ -296,6 +296,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     gzipClients,
     notifyPinCluesIfChanged,
     notifyPlayersIfChanged: () => notifyPlayersIfChanged(),
+    completarTelas: () => completarTelas(),
     reportError,
   })
 
@@ -396,7 +397,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     clearLoanTimer,
     armLoanTimer,
     lerPendingBroadcast,
-    difundirDepoisDoTique, difundirQuemFoiLevado,
+    difundirDepoisDoTique, difundirQuemFoiLevado, completarTelas,
   } = criarDifusaoNaPonte({
     deps,
     toastSink,
