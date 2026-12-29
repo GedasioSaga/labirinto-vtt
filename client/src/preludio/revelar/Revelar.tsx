@@ -4,7 +4,7 @@ import { Pop } from '../../components/grimorio/Pop'
 import { classes } from '../../components/grimorio/comum'
 import { oQueChega, oQueFaltaChegar, partesEmTexto } from '../../lib/preparo/mostrarOVerbete'
 import { podeIrAoJogador } from '../../lib/preparo/pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, mudancaDoNome, paraDe, paraNormal, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, mudancaDoNome, paraDe, paraNormal, quemTemOCartao, revelacoesPorAlvo, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from '../../lib/preparo/revelado'
 import type { AlvoDaRevelacao, Campanha, Forma, Revelacao, Verbete } from '../../lib/preparo/tipos'
 import { usePreludio } from '../estado/preludio'
 import { usePreludioNaMesa } from '../../stores/preludioNaMesaStore'
@@ -169,6 +169,8 @@ interface ControleDeRevelacaoProps {
   readonly doItem?: boolean
   /** O verbete ou a forma de cima ainda está oculto: o estado fica tracejado e o pop avisa. */
   readonly acimaOculto?: string | null
+  /** O verbete nasceu de um boneco do mapa: os jogadores leem o nome nele, e nenhum cartão foi aberto. */
+  readonly soNoMapa?: boolean
   /** Bloqueio desta parte; vence o da campanha. */
   readonly bloqueio?: string | null
   /** Uma ação a mais no pé do pop, quando alguém vê. */
@@ -193,6 +195,7 @@ export function ControleDeRevelacao({
   mudancaDoAlvo,
   doItem = false,
   acimaOculto = null,
+  soNoMapa = false,
   bloqueio = null,
   extra,
 }: ControleDeRevelacaoProps) {
@@ -211,7 +214,7 @@ export function ControleDeRevelacao({
     ({ alvo: outro }) => outro.tipo === 'secao' && paraDe(revelacoes.porAlvo, outro) !== null && (alvo.tipo === 'forma' ? outro.verbeteId === alvo.verbeteId && outro.formaId === alvo.id : outro.verbeteId === alvo.id),
   )
   const foraAsSecoes = algumaSecao ? ', fora as seções reveladas uma a uma' : ''
-  const estado = `${estadoEmTexto(para, contas, feminino)}${soORetrato ? ', só nome e retrato' : soOTitulo ? (algumaSecao ? ', em parte' : ', só o título') : ''}`
+  const estado = `${estadoEmTexto(para, contas, feminino)}${soORetrato ? ', só nome e retrato' : soOTitulo ? (algumaSecao ? ', em parte' : ', só o título') : soNoMapa ? ', só o nome' : ''}`
   const marcadas = para === null || para === 'todos' ? [] : para
 
   /** Trocar quem vê não solta o que ainda não foi mostrado: marcar mais uma conta levaria o resumo junto. */
@@ -351,6 +354,7 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
         ...outra.secoes.filter((secao, indice) => indice === 0 && secao.titulo === '' && !secao.segredo).map((secao) => alvoDaSecao(verbete.id, outra.id, secao.id)),
       ])
     : []
+  const soNoMapa = paraDaPagina !== null && quemTemOCartao(revelacoes.porAlvo, verbete) === null
   // A página mostrada só com o título espera inteira.
   const soOTitulo = junto.some((alvo) => soNomeERetrato(revelacoes.porAlvo, alvo))
   const falta = (alvo: AlvoDaRevelacao) => soNomeERetrato(revelacoes.porAlvo, alvo) || JSON.stringify(paraNormal(paraDe(revelacoes.porAlvo, alvo))) !== JSON.stringify(paraNormal(paraDaPagina))
@@ -382,12 +386,15 @@ export function RevelarVerbete({ verbete, forma, documento, campanha, revelacoes
             ? 'O jogador lê a página inteira, menos os blocos e as seções de segredo.'
             : paraDaPagina === null
               ? `Vai: ${comONome}. A forma e cada seção se revelam no botão delas.`
-              : `Eles veem: ${comONome}. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.`
+              : soNoMapa
+                ? 'Eles leem o nome no boneco do mapa; nenhum cartão foi aberto. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.'
+                : `Eles veem: ${comONome}. A forma e cada seção se revelam no botão delas, ou pelo atalho abaixo.`
         }
         mudancaDoAlvo={documento ? undefined : mudarONome}
         feminino={documento}
         junto={junto}
         acimaOculto={atrasados.length > 0 && !soOTitulo ? 'Parte do texto desta página ainda está oculta: foi começada depois de a página ser revelada.' : null}
+        soNoMapa={soNoMapa}
         bloqueio={bloqueioDoVerbete(verbete)}
         extra={
           documento

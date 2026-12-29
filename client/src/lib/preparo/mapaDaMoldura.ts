@@ -109,8 +109,9 @@ export function jaNoMapa(mapas: Iterable<MapaComCoisas>, fichas: readonly ComIte
   for (const { tokens, pins, props } of mapas) {
     for (const token of tokens) {
       guardar(token.nomeDoVerbete)
+      guardar(token.paginaDoPreludio)
       const nome = nomeParaComparar(token.name)
-      if (token.nomeDoVerbete === undefined && nome !== '') nomes.add(nome)
+      if (token.nomeDoVerbete === undefined && token.paginaDoPreludio === undefined && nome !== '') nomes.add(nome)
       if (token.characterId !== null) comBoneco.add(token.characterId)
     }
     for (const pin of pins) {
