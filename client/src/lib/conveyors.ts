@@ -6,6 +6,7 @@ import { pointInRing, signedArea } from './floorContour'
 import { NO_OWNER_RADII, seenOccupant, type OwnerVisionRadii } from './imposedOccupancy'
 import { tokensOccupy } from './movementRules'
 import { mapaDoPiso, pisoDe, temPisos } from './pisos'
+import { semQuemVaiNoTunel } from '../regras/ferrovia/naCena'
 
 /**
  * MOVIMENTO IMPOSTO — esteira e corrente. Regra pura, sem DOM, sem Pixi, sem
@@ -245,6 +246,13 @@ export function advanceConveyors(map: MapData, radii: OwnerVisionRadii = NO_OWNE
   return imposedMovement(map, radii).map
 }
 
+/** O chão depois do passo, com quem vai por baixo dele, no túnel do trem, de volta ao lugar: não foi empurrado nem segurou ninguém. */
+function comQuemVaiNoTunel(map: MapData, noChao: MapData, andado: MapData): MapData {
+  if (andado === noChao) return map
+  const andou = new Map(andado.tokens.map((t) => [t.id, t]))
+  return { ...andado, tokens: map.tokens.map((t) => andou.get(t.id) ?? t) }
+}
+
 /** Um Avançar inteiro: o mapa desta cena depois dele e quem a cabine leva ao par, em outra cena. */
 export interface ImposedMovement {
   map: MapData
@@ -257,6 +265,11 @@ export interface ImposedMovement {
  * cena. Quem a esteira moveu, ou já pegou cabine nesta cena, não vai.
  */
 export function imposedMovement(map: MapData, radii: OwnerVisionRadii = NO_OWNER_RADII): ImposedMovement {
+  const noChao = semQuemVaiNoTunel(map)
+  if (noChao !== map) {
+    const passo = imposedMovement(noChao, radii)
+    return { ...passo, map: comQuemVaiNoTunel(map, noChao, passo.map) }
+  }
   if (!temPisos(map)) return imposedMovementOnFloor(map, radii)
   // PISOS NA MESMA CENA: a sala da esteira, a parede que segura, o pino da
   // cabine e quem ocupa a casa são do piso da ficha (`mapaDoPiso`). A ficha do
@@ -297,6 +310,8 @@ function imposedMovementOnFloor(map: MapData, radii: OwnerVisionRadii): ImposedM
  */
 export function advanceRoomConveyor(map: MapData, roomId: string, radii: OwnerVisionRadii = NO_OWNER_RADII): MapData {
   if (conveyorOfRoom(map, roomId) === null) return map
+  const noChao = semQuemVaiNoTunel(map)
+  if (noChao !== map) return comQuemVaiNoTunel(map, noChao, advanceRoomConveyor(noChao, roomId, radii))
   if (!temPisos(map)) return roomConveyorOnFloor(map, roomId, radii)
   const changed = new Map<string, Token>()
   for (const piso of new Set(map.tokens.map(pisoDe))) {

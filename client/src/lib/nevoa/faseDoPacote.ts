@@ -17,6 +17,7 @@ import { gasSugado } from '../../regras/ralo'
 import { plataformasParaJogador } from './plataformasParaJogador'
 import { bordasVistasDoJogador } from './bordasParaJogador'
 import { chaveDosObjetos } from './cortesDaZona'
+import { estacoesParaJogador } from './estacoesParaJogador'
 import { trilhosParaJogador, trilhosSemASala } from './trilhosParaJogador'
 import { tetosAbertosDoRecorte } from './tetosAbertos'
 import { lerCoberturas } from '../../regras/coberturas'
@@ -87,6 +88,8 @@ export function faseDoPacote(ctx: {
   lines: ReturnType<typeof faseDaMemoria>['lines']
   loans: PlayerOnlyView['loans']
   map: MapData
+  /** A cena como o mestre a tem, sem corte nenhum. */
+  mapaDaCena: MapData
   mapaInteiro: MapData
   mapSemConfronto: ReturnType<typeof faseDosObjetosEPinos>['mapSemConfronto']
   mapTokenIds: ReturnType<typeof faseDasFichasELuzes>['mapTokenIds']
@@ -124,7 +127,7 @@ export function faseDoPacote(ctx: {
   unseenComodoIds: ReturnType<typeof faseDosComodos>['unseenComodoIds']
   viewers: readonly GroupViewer[]
 }) {
-  const { camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, naCamadaDoJogador, occupiedRooms, oneWayExits, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
+  const { camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDaCena, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, naCamadaDoJogador, occupiedRooms, oneWayExits, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
 
   /** Os "?" que passaram por toda regra do pino e saem vazios por não ter entrada para ele (ver `PlayerMapView.perguntasCaladas`). */
   const perguntasCaladas: string[] = []
@@ -326,6 +329,11 @@ export function faseDoPacote(ctx: {
             escondidoSemASalaSecreta,
           )
         : undefined,
+    // As estações: o piso e as placas que ela conhece, medidos na linha inteira (`estacoesParaJogador`).
+    estacoes: undefined,
+    estacoesVistas: terrenoVisivel
+      ? estacoesParaJogador(mapaDaCena, { piso: pisoDoGrupo(mapaInteiro, viewers, loans), conhece: conhecidoSemASalaSecreta, mora: moraEscondido, escondido: escondidoSemASalaSecreta })
+      : undefined,
     // PRÉDIO POR FORA (Cidade viva, A5): os efeitos da cena só com um prédio que ela recebe.
     predios: efeitosParaJogador(map.predios, temPredioDela),
     // A ÉPOCA DA CENA: escrita sempre, para nunca vir pelo `...map`; dita sem prédio, ela contaria do que a cena é.

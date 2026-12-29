@@ -1,7 +1,7 @@
 import { LUGAR_INTEIRO, type LeitorDoPreludio, type LigacaoComVerbete, type OQueElaLe, type PreludioDaMesa, type VerbeteRevelado } from '../../regras/reveladoNoPino'
 import { imagemDaForma } from './doVerbeteParaOMapa'
 import { formaDaImagem, montarPacoteDoJogador, textoDoPacoteEmLinhas, type FormaDoPacote, type PacoteDoJogador, type VerbeteDoPacote } from './pacoteDoJogador'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, formasQueEsperam, mudancaDoNome, paraDe, paraNormal, quemLia, revelacoesPorAlvo, soDe, soNomeERetrato, type MudancaDeRevelacao } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, chaveDoAlvo, contemPublico, formasQueEsperam, juntarPublicos, mudancaDoNome, paraDe, paraNormal, quemLia, revelacoesPorAlvo, soDe, soNomeERetrato, type MudancaDeRevelacao, type ParaQuem } from './revelado'
 import type { AlvoDaRevelacao, Campanha, Revelacao, Revelado, Verbete } from './tipos'
 
 /**
@@ -53,35 +53,43 @@ export function campanhaDoVerbeteNaMesa(verbete: Pick<Verbete, 'campanhas'> | un
 type PorAlvo = ReadonlyMap<string, Revelacao>
 
 /**
- * Revelar estas fontes a todos, e só elas. Só o nome (`soONome`) leva o nome; o lugar inteiro, a forma toda (o texto dele é
+ * Revelar estas fontes a `para` (a todos, no mapa), e só elas. Só o nome (`soONome`) leva o nome; o lugar inteiro, a forma toda (o texto dele é
  * o resumo); uma seção, o nome, o retrato e a seção, com o resumo e o resto da forma à espera. O que estava revelado e só
- * esperava o verbete, ou a forma, sair não pega carona: fica com quem já o lia. Nada do que alguém já leu se tira.
+ * esperava o verbete, ou a forma, sair não pega carona: fica com quem já o lia. Nada do que alguém já leu se tira: quem já
+ * lia continua, junto com `para`.
  */
-export function mudancasParaRevelar(fontes: Iterable<LigacaoComVerbete>, porAlvo: PorAlvo, verbetes: ReadonlyMap<string, Verbete>): MudancaDeRevelacao[] {
+export function mudancasParaRevelar(fontes: Iterable<LigacaoComVerbete>, porAlvo: PorAlvo, verbetes: ReadonlyMap<string, Verbete>, para: ParaQuem = 'todos'): MudancaDeRevelacao[] {
   const porVerbete = new Map<string, LigacaoComVerbete[]>()
   for (const fonte of fontes) porVerbete.set(fonte.verbeteId, [...(porVerbete.get(fonte.verbeteId) ?? []), fonte])
   return [...porVerbete].flatMap(([id, dele]) => {
     const verbete = verbetes.get(id)
-    return verbete === undefined ? [] : mudancasDoVerbete(verbete, dele, porAlvo)
+    return verbete === undefined ? [] : mudancasDoVerbete(verbete, dele, porAlvo, para)
   })
 }
 
-function mudancasDoVerbete(verbete: Verbete, fontes: readonly LigacaoComVerbete[], porAlvo: PorAlvo): MudancaDeRevelacao[] {
+function mudancasDoVerbete(verbete: Verbete, fontes: readonly LigacaoComVerbete[], porAlvo: PorAlvo, para: ParaQuem): MudancaDeRevelacao[] {
   const pedidas = new Map<string, MudancaDeRevelacao>()
   const pedir = (mudanca: MudancaDeRevelacao) => {
     const chave = chaveDoAlvo(mudanca.alvo)
     if (chave !== null) pedidas.set(chave, mudanca)
   }
+  const comQuemLia = (alvo: AlvoDaRevelacao): ParaQuem => juntarPublicos(quemLia(porAlvo, alvo), para)
   const doVerbete = alvoDoVerbete(verbete.id)
-  if (paraDe(porAlvo, doVerbete) !== 'todos') pedir(mudancaDoNome(porAlvo, verbete, 'todos'))
+  if (!contemPublico(paraDe(porAlvo, doVerbete), para)) pedir(mudancaDoNome(porAlvo, verbete, comQuemLia(doVerbete)))
   const inteiras = new Set(fontes.filter(({ secaoId }) => secaoId === LUGAR_INTEIRO).map(({ formaId }) => formaId))
   for (const { formaId, secaoId } of fontes) {
     if (formaId === '') continue
     const alvo = alvoDaForma(verbete.id, formaId)
-    pedir(inteiras.has(formaId) || jaVaiInteira(verbete, alvo, porAlvo) ? { alvo, para: 'todos' } : { alvo, para: 'todos', so: 'nomeERetrato' })
-    if (secaoId !== LUGAR_INTEIRO) pedir({ alvo: alvoDaSecao(verbete.id, formaId, secaoId), para: 'todos' })
+    const daForma = { alvo, para: comQuemLia(alvo) }
+    pedir(inteiras.has(formaId) || jaVaiInteira(verbete, alvo, porAlvo) ? daForma : { ...daForma, so: 'nomeERetrato' })
+    if (secaoId === LUGAR_INTEIRO) continue
+    const daSecao = alvoDaSecao(verbete.id, formaId, secaoId)
+    pedir({ alvo: daSecao, para: comQuemLia(daSecao) })
   }
-  const abreAMais = (alvo: AlvoDaRevelacao): boolean => pedidas.has(chaveDoAlvo(alvo) ?? '') && paraDe(porAlvo, alvo) !== 'todos'
+  const abreAMais = (alvo: AlvoDaRevelacao): boolean => {
+    const pedida = pedidas.get(chaveDoAlvo(alvo) ?? '')
+    return pedida !== undefined && !contemPublico(paraDe(porAlvo, alvo), pedida.para ?? [])
+  }
   for (const [chave, { alvo, so }] of porAlvo) {
     if (alvo.verbeteId !== verbete.id || pedidas.has(chave)) continue
     if (!abreAMais(doVerbete) && (alvo.formaId === undefined || !abreAMais(alvoDaForma(verbete.id, alvo.formaId)))) continue

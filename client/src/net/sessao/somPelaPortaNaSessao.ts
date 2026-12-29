@@ -6,6 +6,7 @@ import { criarSomPelaPortaNoHost, sonsPelaPortaParaJogadora } from '../somPelaPo
 import { type HostMapSource, type HostScene, type HostWorld, toWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PlayerStatus } from './tiposDosPedidos'
+import { semQuemVaiNoTunel } from '../../regras/ferrovia/naCena'
 
 /**
  * SOM PELA PORTA (ideia 7): a cada jogadora em jogo, a lista do que as fichas dela ouvem do som das salas da cena DELA
@@ -40,7 +41,7 @@ export function criarSomPelaPortaNaSessao(ctx: ContextoDoSomPelaPortaNaSessao) {
         presentes.add(clientId)
         const scene = ctx.statusOf(playerId) === 'playing' ? ctx.sceneFor(playerId, world) : null
         const minhas = new Set(ctx.ownership[playerId] ?? [])
-        const fichas = scene === null ? [] : scene.map.tokens.filter((t) => minhas.has(t.id))
+        const fichas = scene === null ? [] : semQuemVaiNoTunel(scene.map).tokens.filter((t) => minhas.has(t.id))
         const conhecidas = scene === null ? new Set<string>() : (ctx.existingMemory(playerId, scene.map)?.secretRooms ?? new Set<string>())
         const lista = scene === null ? [] : sonsPelaPortaParaJogadora(scene.map, fichas, conhecidas, (salaId) => noHost.apelido(salaId), (zoneId) => ctx.secretReveals.get(zoneId)?.has(playerId) === true, noHost.escolhaDoVideo(clientId, scene.map, fichas, (video) => videoFalhou(playerId, video)))
         const daVez = noHost.videoAtual(clientId)

@@ -31,6 +31,18 @@ export const IDS_DA_RUA_MODERNA = [
   'fradinho', 'bicicletario', 'quiosqueDePraca', 'placaDeRua',
 ] as const
 
+/** A casa de hoje e o hospital (28/12/2026, lotes M4 e M5): as fichas moram em `casaModerna.ts` e `hospital.ts`, ao lado. */
+export const IDS_DA_CASA_MODERNA = [
+  'microOndas', 'camaBox', 'ventiladorDePe', 'arCondicionado', 'luminariaDeChao', 'estanteModerna',
+  'mesaDeCentroDeVidro', 'sofaModerno', 'poltronaReclinavel',
+] as const
+export const IDS_DO_HOSPITAL = [
+  'suporteDeSoro', 'monitorCardiaco', 'cadeiraDeRodas', 'biomboHospitalar', 'armarioDeRemedios',
+  'carrinhoDeEmergencia', 'mesaDeCirurgia', 'cilindroDeOxigenio', 'lixeiraHospitalar',
+] as const
+
+export type IdDaCasaModerna = (typeof IDS_DA_CASA_MODERNA)[number]
+export type IdDoHospital = (typeof IDS_DO_HOSPITAL)[number]
 export type IdDaLojaEMercado = (typeof IDS_DA_LOJA_E_MERCADO)[number]
 export type IdDaRuaModerna = (typeof IDS_DA_RUA_MODERNA)[number]
 export type IdDoTransporte = (typeof IDS_DO_TRANSPORTE)[number]
@@ -54,6 +66,8 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DOS_ELETRONICOS,
   ...IDS_DA_LOJA_E_MERCADO,
   ...IDS_DA_RUA_MODERNA,
+  ...IDS_DA_CASA_MODERNA,
+  ...IDS_DO_HOSPITAL,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

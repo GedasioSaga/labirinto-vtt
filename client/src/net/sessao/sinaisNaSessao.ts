@@ -20,6 +20,7 @@ import type { DiceRolarMessage } from '../protocoloDosDados'
 import { medidaCabeNoMapa } from '../../lib/batalha/ferramentasDoJogador'
 import { isPointInsideMap, POINT_ACTION_MIN_INTERVAL_MS, MAX_PENDING_POINT_ACTIONS_PER_PLAYER, roomNameAt, hiddenCluesAt, type PointActionKind } from '../../lib/pointActions'
 import { type PlayerMemory } from '../memoriaNoHost'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // SINAIS NA SESSÃO: o que o jogador aponta na mesa. O sinal (e o eco aos colegas), a espiada
 // pela porta, o dado, o destino marcado, o laser, a medida mandada ao mestre e a ação no ponto.
@@ -292,7 +293,7 @@ export function criarSinaisNaSessao(ctx: ContextoDosSinais) {
     if (wall.door.open) return { outbound: [] }
     // Depois da visibilidade: porta que ele não vê recusa como qualquer parede, sem dizer que é porta.
     if (wall.door.semEspiar === true) return reject('no_peek')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const near = view.map.tokens.some((t) => owned.has(t.id) && tokenReachesDoor(t, wall, map.grid))
     if (!near) return reject('far')
     peeks.set(playerId, { sceneKey: sceneKey(scene), wallId: wall.id, until: at + PEEK_DURATION_MS })

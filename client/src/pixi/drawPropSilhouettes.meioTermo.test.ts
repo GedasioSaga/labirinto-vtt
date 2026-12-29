@@ -239,7 +239,8 @@ describe('drawPropSilhouettes com o Meio-Termo ligado', () => {
       const cena = montarCena({ ...chave.desenho, giro: 0 })
       const perfil = perfilDoTresQuartos(chave.desenho.tipo, chave.desenho.lado)
       const pontos = [[0, 0], [-0.35, -0.2], [0.35, -0.2]].map(([x, y]) => subidaDoPontoNaTresQuartos(cena, perfil, (x * prop.width * G) / GRADE_DE_REFERENCIA, (y * prop.height * G) / GRADE_DE_REFERENCIA))
-      const desenhada = (Math.max(...pontos) * GRADE_DE_REFERENCIA) / G
+      // O foco da mesa de cirurgia passa por cima do meio dela: ali quem conta é a mesa, nas pontas.
+      const desenhada = (Math.max(...pontos.slice(tipo === 'mesaDeCirurgia' ? 1 : 0)) * GRADE_DE_REFERENCIA) / G
       return Math.abs(desenhada - alturaDoTampo(tipo)) <= 4 ? [] : [`${tipo}: ${alturaDoTampo(tipo)} e a 3/4 sobe ${desenhada.toFixed(0)}`]
     })
     expect(erradas).toEqual([])

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { andar6, GUARDA, SINDICATO } from './__fixtures__/andar6'
 import {
   alertaDaCena,
+  corCss,
   coresDasFaccoes,
+  FACCAO_FILL_ALPHA,
   FACCAO_MAX_LENGTH,
   faccaoDaSala,
   faccaoHerdada,
@@ -13,6 +15,8 @@ import {
   ROTULO_ALERTA,
 } from './faccoes'
 import { setRoomFaccao, setSceneAlerta } from './mapFactory'
+import { sala } from './perigoPlanta.fixture'
+import { TEXTURAS_EMBUTIDAS } from '../texturas/embutidas'
 
 /**
  * FACÇÃO POR TERRITÓRIO E NÍVEL DE ALERTA — a regra pura: quem manda em cada
@@ -97,6 +101,42 @@ describe('coresDasFaccoes — a legenda do filtro', () => {
     expect(legenda.map((l) => l.faccao)).toEqual([GUARDA, SINDICATO])
     expect(legenda.map((l) => l.salas)).toEqual([2, 2])
     expect(new Set(legenda.map((l) => l.cor)).size).toBe(2)
+  })
+})
+
+describe('a cor da legenda é a cor no mapa', () => {
+  type Rgb = [number, number, number]
+  const rgb = (cor: number): Rgb => [(cor >> 16) & 255, (cor >> 8) & 255, cor & 255]
+  /** O quanto a cor é cor, e não cinza. */
+  const croma = (c: Rgb): number => Math.max(...c) - Math.min(...c)
+  /** O matiz em graus. */
+  const matiz = (c: Rgb): number => {
+    const [[r, g, b], maior, d] = [c, Math.max(...c), croma(c)]
+    const terco = maior === r ? (g - b) / d : maior === g ? (b - r) / d + 2 : (r - g) / d + 4
+    return terco * 60
+  }
+  const distancia = (a: number, b: number): number => Math.abs(((((a - b) % 360) + 540) % 360) - 180)
+  /** A cor média do chão, por pontos espalhados no ladrilho. */
+  const corDoChao = (id: string): Rgb => {
+    const chao = TEXTURAS_EMBUTIDAS.find((t) => t.id === id)
+    if (chao === undefined) throw new Error(`sem o chão ${id}`)
+    const lado = 32
+    const pontos = Array.from({ length: lado * lado }, (_, i) => rgb(chao.cor(((i % lado) + 0.5) / lado, (Math.floor(i / lado) + 0.5) / lado)))
+    const media = (canal: 0 | 1 | 2): number => pontos.reduce((soma, p) => soma + p[canal], 0) / pontos.length
+    return [media(0), media(1), media(2)]
+  }
+  const oito = coresDasFaccoes(Array.from({ length: 8 }, (_, i) => sala(`s${i}`, `Sala ${i}`, 0, 0, 100, 100, { room: { shape: 'rect', name: `Sala ${i}`, faccao: `Facção ${i}` } })))
+
+  it.each(['tabua-envernizada', 'assoalho-claro', 'lajotas', 'lajotas-do-esgoto', 'rua-de-tijolos', 'laje-de-templo'])('sobre %s, as 8 cores se leem como na legenda', (id) => {
+    const chao = corDoChao(id)
+    const foraDaCor = oito.flatMap(({ cor }) => {
+      const canal = (i: 0 | 1 | 2): number => rgb(cor)[i] * FACCAO_FILL_ALPHA + chao[i] * (1 - FACCAO_FILL_ALPHA)
+      const noMapa: Rgb = [canal(0), canal(1), canal(2)]
+      const [graus, viva] = [Math.round(distancia(matiz(noMapa), matiz(rgb(cor)))), Math.round(croma(noMapa))]
+      return graus <= 35 && viva >= 45 ? [] : [`${corCss(cor)}: ${graus} graus, croma ${viva}`]
+    })
+    expect(new Set(oito.map((l) => l.cor)).size).toBe(8)
+    expect(foraDaCor).toEqual([])
   })
 })
 

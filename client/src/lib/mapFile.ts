@@ -5,6 +5,7 @@ import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
+import { estacoesDoArquivo } from './doMapFile/estacoesDoArquivo'
 import { semMarcaDeOutroTrem, trensDoArquivo } from './doMapFile/trensDoArquivo'
 import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
 import { comEnchentesParaGravar } from './doMapFile/enchenteDoArquivo'
@@ -547,7 +548,8 @@ function deserializeMapFields(json: string): MapData {
   // PERIGO QUE SE ALASTRA: campo opcional — ausente continua ausente, torto some (`perigosFromFile`).
   const perigos = perigosFromFile(parsed.perigos)
   // TRENS (28/12/2026): campo opcional, grava o formato 29; o trem de linha que não abriu sai com ela.
-  const trens = trensDoArquivo(parsed.trens, trilhosDoArquivo(parsed.trilhos).trilhos)
+  const linhas = trilhosDoArquivo(parsed.trilhos)
+  const trens = trensDoArquivo(parsed.trens, linhas.trilhos)
 
   return {
     ...(perigos === undefined ? {} : { perigos }),
@@ -798,8 +800,9 @@ function deserializeMapFields(json: string): MapData {
     // RASTROS (16/12/2026): campo opcional, grava o formato 5; mapa sem ele abre igual (as marcas nunca vão ao arquivo).
     ...rastrosDoArquivo(parsed.rastros),
     // TRILHOS (28/12/2026): campo opcional, grava o formato 24; mapa sem ele abre igual.
-    ...trilhosDoArquivo(parsed.trilhos),
+    ...linhas,
     ...trens,
+    ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

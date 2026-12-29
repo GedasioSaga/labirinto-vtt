@@ -16,6 +16,7 @@ import { ladoNaBatalha, mesmoLadoNaBatalha, quemLutaPeloDono } from '../../lib/b
 import { equiparNaMochila, guardarNaMochila, ehRecusa, recarregarForaDaBatalha, mochilaComArmaPadrao, type AcervoDaMochila, vagaQueSai, mochilaComOPenteDevolvido } from '../../lib/mochila/armaNaMochila'
 import { motivoParaNaoSoltar, centroDaCasaDoMapa } from '../../lib/soltarNaCasa'
 import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
+import { comAMarcaDaZona } from '../../lib/nevoa/largadoNaZona'
 import { dropItemChange } from '../../lib/itemNoMapa'
 import { type TrocaPlayerMessage, type TrocaEntregueMessage, type EstadoDaTroca, type TrocaResultadoMessage, TROCA_MOTIVO_MAX } from '../protocoloDaTroca'
 import { type HostSessionOptions } from '../contratoDaSessao'
@@ -380,9 +381,9 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     const queCai = pilhaCom(vagaQueSai(vagaApagada(vaga)), msg.quantidade)
     // O largar de sempre sobre uma mochila só com o que cai: a mochila de verdade é a de baixo.
     const noChao = dropItemChange(scene.map, { ...token, ...onde, mochila: [queCai] }, vaga.id, randomId())
-    if (noChao === null) return recusa(`Não deu para largar ${vaga.nome}.`)
+    if (noChao?.addProp === undefined) return recusa(`Não deu para largar ${vaga.nome}.`)
     const fica = resta > 0 ? mochila.map((item) => (item === vaga ? pilhaCom(item, resta) : item)) : semAVaga(mochila, vaga.id, acervo)
-    return feito({ ...noChao, mochilas: [{ tokenId: token.id, mochila: fica }] })
+    return feito({ ...noChao, addProp: comAMarcaDaZona(scene.map, noChao.addProp), mochilas: [{ tokenId: token.id, mochila: fica }] })
   }
 
   /** A mochila sem a vaga que saiu inteira; a arma devolve antes as balas do pente à mochila (A8). */

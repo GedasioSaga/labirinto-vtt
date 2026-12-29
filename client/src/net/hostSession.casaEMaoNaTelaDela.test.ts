@@ -124,6 +124,50 @@ describe('a casa dela', () => {
     expect(Math.max(Math.abs(doGrande.x - alvo.x), Math.abs(doGrande.y - alvo.y)), 'fora do corpo do alvo').toBeGreaterThanOrEqual(2 * G)
   })
 
+  it('largar o volante: a parede, o objeto e a ficha que ela não vê não mudam a casa a que ela volta, junto do timão ou pela porta; à vista, mudam', () => {
+    const timao = objeto('timao', 275, 50, 50, { mobilia: 'timao', comando: true })
+    const saida: Ponto = { x: 800, y: 400 }
+    const lugares = { 'junto do timão': { de: { x: timao.x, y: timao.y }, veioDe: 'timao', props: [timao] }, 'pela porta': { de: saida, veioDe: 'saida', props: [] } }
+    for (const [como, { de, veioDe, props }] of Object.entries(lugares)) {
+      /** A casa em que ela volta para dentro, e tudo o que a mesa manda a ela por isso. */
+      const larga = (extra: Partial<MapData>): { casa: Ponto; fio: string } => {
+        const w = noConves({ tokens: [], ...extra, props: [...props, ...(extra.props ?? [])] })
+        const [conves] = w.background
+        const aBordo = { lugares: 8, passageiros: ['ana'], motorista: 'ana', motoristaVeioDe: veioDe, entrada: 'porta' }
+        const porto: MapData = { ...w.open.map, tokens: [ficha('navio', { x: 700, y: 500 }, { size: 4, veiculo: aBordo }), ficha('ana', { x: 700, y: 500 })] }
+        const { s, pede } = mesa({ ...w, open: { ...w.open, map: porto } })
+        const r = pede({ type: 'volante.largar' })
+        const ida = r.volante?.find((passo) => passo.tipo === 'travessia')
+        if (ida?.tipo !== 'travessia' || conves === undefined) throw new Error(`${como}: ela deveria voltar para dentro`)
+        const casa = { x: ida.transfer.x, y: ida.transfer.y }
+        const depois: HostWorld = {
+          open: { ...w.open, map: { ...porto, tokens: [ficha('navio', { x: 700, y: 500 }, { size: 4, veiculo: { lugares: 8, passageiros: [], entrada: 'porta' } })] } },
+          background: [{ ...conves, map: { ...conves.map, tokens: [...conves.map.tokens, ficha('ana', casa)] } }],
+        }
+        return { casa, fio: JSON.stringify([r.outbound, s.broadcast(depois).outbound]) }
+      }
+      const vazia = larga({}).casa
+      const meio = { x: (de.x + vazia.x) / 2, y: (de.y + vazia.y) / 2 }
+      const [dx, dy] = [vazia.y - de.y, de.x - vazia.x]
+      const parede: Wall = { id: 'segredo-parede', x1: meio.x - dx, y1: meio.y - dy, x2: meio.x + dx, y2: meio.y + dy, blocksLight: false, blocksMove: true, door: null }
+      const zona = { id: 'segredo-zona', name: 'segredo', revealed: false, points: caixa(vazia.x - 70, vazia.y - 70, vazia.x + 70, vazia.y + 70) }
+      const noCaminho: Record<string, Partial<MapData>> = {
+        parede: { walls: [parede] },
+        ficha: { tokens: [ficha('segredo-npc', vazia)] },
+        ...(props.length === 0 ? {} : { objeto: { props: [{ ...objeto('segredo-movel', vazia.x, 40, 40, { barraPassagem: true }), y: vazia.y }] } }),
+      }
+      const soZona = larga({ concealZones: [zona] })
+      expect.soft(soZona.casa, `${como}: só a zona`).toEqual(vazia)
+      for (const [oque, extra] of Object.entries(noCaminho)) {
+        expect.soft(larga(extra).casa, `${como}, ${oque}: o controle, à vista`).not.toEqual(vazia)
+        const { casa, fio } = larga({ ...extra, concealZones: [zona] })
+        expect.soft(casa, `${como}, ${oque}: na zona oculta`).toEqual(vazia)
+        expect.soft(fio, `${como}, ${oque}: no fio`).toBe(soZona.fio)
+        expect.soft(fio, `${como}, ${oque}: a isca`).not.toContain('segredo')
+      }
+    }
+  })
+
   it('a coluna fechada na zona oculta: quem chega, com pino ou sem ele, não fica preso dentro dela; com uma porta, a casa é a de sempre', () => {
     const pino = (id: string, p: Ponto, sceneId: string, pinId: string): Pin => ({ id, ...p, kind: 'viagem', description: id, image: null, destino: { sceneId, pinId } })
     const mundo = (porao: Partial<MapData>): HostWorld => ({

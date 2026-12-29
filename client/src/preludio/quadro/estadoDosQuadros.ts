@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { DocumentoLido } from '../../lib/preparo/disco'
-import { lerFoto, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
+import { lerFoto, type EscritoLido, type LeituraDoQuadro } from '../../lib/preparo/leituraDoQuadro'
 import type { MapaDaMoldura } from '../../lib/preparo/mapaDaMoldura'
 import {
   caminhosSemMidia,
@@ -451,13 +451,23 @@ export async function lerQuadroAtual(id: string): Promise<QuadroAtual> {
 }
 
 /** "1 nota", "5 notas"; nada quando não há. */
-export function contaDe(quantos: number, um: string, varios: string): readonly string[] {
+function contaDe(quantos: number, um: string, varios: string): readonly string[] {
   return quantos === 0 ? [] : [quantos === 1 ? `1 ${um}` : `${quantos} ${varios}`]
 }
 
-/** O que a linha da sessão diz do quadro dela: "6 molduras", "14 cartões", "20 imagens". As setas ficam de fora: ligam, não são o que se vai usar. */
-export function oQueHaNoQuadro({ molduras, cartoes, imagens, textos }: ContagemDoQuadro): readonly string[] {
-  return [...contaDe(molduras, 'moldura', 'molduras'), ...contaDe(cartoes, 'cartão', 'cartões'), ...contaDe(imagens, 'imagem', 'imagens'), ...contaDe(textos, 'texto', 'textos')]
+/**
+ * O que há no quadro, ou num pedaço dele: "6 molduras", "14 cartões", "2 notas", "1 texto", "20 imagens". Uma conta só para a
+ * lista das sessões e para as molduras da aba Roteiro. As setas ficam de fora: ligam, não são o que se vai usar.
+ */
+export function oQueHaNoQuadro({ molduras = [], cartoes, escritos, imagens }: { molduras?: readonly unknown[]; cartoes: readonly unknown[]; escritos: readonly Pick<EscritoLido, 'tipo'>[]; imagens: readonly unknown[] }): readonly string[] {
+  const quantos = (qual: EscritoLido['tipo']) => escritos.filter(({ tipo }) => tipo === qual).length
+  return [
+    ...contaDe(molduras.length, 'moldura', 'molduras'),
+    ...contaDe(cartoes.length, 'cartão', 'cartões'),
+    ...contaDe(quantos('nota'), 'nota', 'notas'),
+    ...contaDe(quantos('texto'), 'texto', 'textos'),
+    ...contaDe(imagens.length, 'imagem', 'imagens'),
+  ]
 }
 
 /** "12 cartões, 3 setas e 47 imagens"; "Vazio" quando não há forma. */

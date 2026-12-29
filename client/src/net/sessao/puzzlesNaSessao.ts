@@ -43,6 +43,7 @@ import type { Documento } from '../../documentos/tipos'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { type HostMessage } from '../protocol'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // OBJETO, PUZZLE E DOCUMENTO NA SESSÃO: abrir o baú, a caixa e o barril; entrar,
 // jogar e sair do puzzle (fechadura, estátua); ler o papel no chão e o da lista.
@@ -207,7 +208,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.props.some((p) => p.id === prop.id)) return 'indisponivel'
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const pelosObjetos = alcancePeloObjeto(view.map)
     const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && fichaAlcancaObjeto(t, prop, map.grid, pelosObjetos))
     if (encostadas.length === 0) return 'longe'
@@ -235,7 +236,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), memory.seenRooms)
     if (!view.map.pins.some((p) => p.id === pin.id)) return 'indisponivel'
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const pelosObjetos = alcancePeloObjeto(view.map)
     const encostadas = view.map.tokens.filter((t) => owned.has(t.id) && (tokenId === undefined || t.id === tokenId) && alcancaPino(t, pin, map.grid, pelosObjetos))
     if (encostadas.length === 0) return 'longe'
@@ -629,7 +630,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       papeisDaSessao(),
     )
     if (!(view.map.papeisNoChao ?? []).some((noChao) => noChao.id === papel.id)) return 'indisponivel'
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     const pelosObjetos = alcancePeloObjeto(view.map)
     const pisoDoPapel = ponto.piso ?? 0
     const encostadas = view.map.tokens.filter(

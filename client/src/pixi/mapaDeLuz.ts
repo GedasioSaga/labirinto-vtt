@@ -401,9 +401,9 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       return
     }
     if (obstaculosGuardados === null || obstaculosGuardados.revisao !== quadro.revisao) obstaculosGuardados = { revisao: quadro.revisao, lista: quadro.obstaculos() }
-    // O fogo sempre treme, menos a lanterna do farol (o facho é o movimento dela); do carimbo, só o que a tabela manda.
+    // O fogo sempre treme, menos a lanterna do farol (o facho é o movimento dela) e a lâmpada de hoje; do carimbo, só o que a tabela manda.
     const luzes: LuzQueTalvezTreme[] = [
-      ...luzesDosFogos(lista, obstaculosGuardados.lista, tinta.fatorDaLuz, poligonosDosFogos, quadro.casa).map((luz) => ({ ...luz, treme: luz.facho === undefined })),
+      ...luzesDosFogos(lista, obstaculosGuardados.lista, tinta.fatorDaLuz, poligonosDosFogos, quadro.casa).map((luz) => ({ ...luz, treme: luz.facho === undefined && luz.semTremer !== true })),
       ...luzesDosPontosDeCarimbo(pontosDosCarimbos, obstaculosGuardados.lista, tinta.fatorDaLuz, poligonosDosFogos, quadro.casa),
     ]
     const vivas = new Set(luzes.map((l) => `${l.id}|${l.x}|${l.y}|${l.raio}`))

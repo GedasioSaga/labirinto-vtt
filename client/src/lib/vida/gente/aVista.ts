@@ -3,6 +3,7 @@ import { hasLineOfSight } from '../../visibility'
 import { pisoDe } from '../../pisos'
 import { segmentosDoPiso } from '../cones'
 import type { Figurante, Ponto } from '../tipos'
+import { semQuemVaiNoTunel } from '../../../regras/ferrovia/naCena'
 
 /**
  * À VISTA DE UM JOGADOR (R1.1 da rotina de NPC, "ninguém nasce à vista"): um ponto da cena que alguma ficha de jogador
@@ -17,7 +18,7 @@ export const VISTA_AO_NASCER_CASAS = 40
 /** A conta para o `passoDaGente` (`EntradaDaGente.aVista`); sem ficha de jogador na cena: `undefined` (ninguém olha). */
 export function vistaDosJogadores(map: MapData, jogadores: ReadonlySet<string>): ((ponto: Ponto, piso: number) => boolean) | undefined {
   if (jogadores.size === 0 || map.grid <= 0) return undefined
-  const olhos = map.tokens.filter((t) => jogadores.has(t.id))
+  const olhos = semQuemVaiNoTunel(map).tokens.filter((t) => jogadores.has(t.id))
   if (olhos.length === 0) return undefined
   const alcance = VISTA_AO_NASCER_CASAS * map.grid
   return (ponto, piso) =>

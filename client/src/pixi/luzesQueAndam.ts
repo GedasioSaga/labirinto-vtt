@@ -22,6 +22,9 @@ import { giroDaImagem } from './moveis/chaveDoMovel'
  * de rua e o do letreiro luminoso (`lib/mobilia/letreiros.ts`) sobem igual, em uma ou duas linhas. O letreiro e o freezer enchem a
  * pegada esticada, e a luz e a letra vão de ponta a ponta com eles.
  *
+ * O VENTILADOR E O MONITOR CARDÍACO (28/12/2026): as pás são três clarões firmes presos pela ponta no miolo, que dão a volta juntos;
+ * desligadas, ficam à vista e paradas. No monitor, um claro corre a linha do batimento da esquerda para a direita e deixa rastro.
+ *
  * SEM PISCAR: o claro passeia de lâmpada em lâmpada em onda, e cada uma sobe e desce devagar, uma vez a cada
  * `CICLO_MS`, bem abaixo de três vezes por segundo; o giroflex dá menos de dois claros por segundo, contando as duas cores. Com
  * "menos movimento" todas ficam acesas por igual, paradas, e a bolinha da roleta fica onde começa.
@@ -47,6 +50,13 @@ const ALFA_MINIMO_DO_RESPIRO = 0.5
 const ATRASO_DO_RESPIRO = 0.37
 /** Uma volta da bolinha na roleta. */
 export const VOLTA_DA_BOLA_MS = 2600
+/** Uma passada do claro pela linha do monitor cardíaco, e o pedaço dela que o rastro cobre. */
+export const PASSADA_DO_PULSO_MS = 2000
+const RASTRO_DO_PULSO = 0.55
+/** Uma volta do ventilador na velocidade cheia. Mais depressa que isto, de quadro em quadro as três pás parecem andar para trás. */
+export const VOLTA_DO_VENTILADOR_MS = 900
+/** O vão entre o meio do ventilador e a raiz da pá, em comprimentos dela: o miolo. */
+const VAO_DO_MIOLO = 0.24
 /** O halo tem este tanto de raios da lâmpada. */
 const HALO = 3.4
 const HALO_DA_BOLA = 1.7
@@ -83,8 +93,9 @@ interface LuzNoPalco {
   /** Cada objeto no seu atraso: dois lado a lado não andam juntos. */
   readonly fase: number
   desenhado: number
-  /** A bolinha desligada fica parada na pista: sem ela, a roleta girando ficaria sem bolinha nenhuma. */
+  /** A bolinha desligada fica parada na pista, e as pás, na grade: sem elas, a roleta e o ventilador ficariam sem uma peça. */
   presa: boolean
+  forca: number
 }
 
 export interface LuzesQueAndam {
@@ -122,10 +133,17 @@ function claroQueRespira(indice: number, tempoMs: number): number {
   return ALFA_MINIMO_DO_RESPIRO + (1 - ALFA_MINIMO_DO_RESPIRO) * onda
 }
 
+/** O claro do ponto `indice` da linha do monitor: cheio onde a passada está, sumindo no rastro atrás dela. */
+export function claroDoPulso(indice: number, quantos: number, tempoMs: number): number {
+  const atras = (((tempoMs / PASSADA_DO_PULSO_MS - indice / quantos) % 1) + 1) % 1
+  return atras > RASTRO_DO_PULSO ? 0 : (1 - atras / RASTRO_DO_PULSO) ** 1.5
+}
+
 /** O claro da lâmpada `i` agora, de 0 a 1, antes da força do mestre. `fase` = o atraso do objeto, de 0 a 1. */
 function claroDeAgora({ corre, pontos }: LampadasDoObjeto, i: number, tempoMs: number, fase: number, parada: boolean): number {
   const noAuge = pontos[i][3]?.claro ?? 1
-  if (corre === 'fixa') return noAuge
+  if (corre === 'fixa' || corre === 'gira') return noAuge
+  if (corre === 'pulso') return i === 0 ? noAuge : noAuge * (parada ? ALFA_PARADO : claroDoPulso(i - 1, pontos.length - 1, tempoMs + fase * PASSADA_DO_PULSO_MS))
   if (corre === 'respira') return noAuge * (parada ? 1 : claroQueRespira(i, tempoMs + fase * RESPIRO_MS))
   if (parada) return noAuge * ALFA_PARADO
   return noAuge * (corre === 'alterna' ? claroDoGiroflex(i, tempoMs) : claroDaLampada(i, pontos.length, tempoMs + fase * CICLO_MS))
@@ -147,6 +165,8 @@ type Parada = readonly [number, number]
 const HALO_DA_LAMPADA: readonly Parada[] = [[0, 1], [0.26, 0.95], [0.42, 0.42], [1, 0]]
 /** O clarão não tem miolo: some do meio para fora sem nenhum degrau. */
 const CLARAO: readonly Parada[] = [[0, 0.8], [0.35, 0.6], [0.7, 0.18], [1, 0]]
+/** A pá do ventilador é uma peça, não uma luz: cheia quase até a beira. */
+const PA: readonly Parada[] = [[0, 0.92], [0.66, 0.86], [0.88, 0.6], [1, 0]]
 
 function texturaRedonda(paradas: readonly Parada[]): Texture {
   const tela = document.createElement('canvas')
@@ -201,6 +221,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
   const luzes = new Map<string, LuzNoPalco>()
   let halo: Texture | null = null
   let clarao: Texture | null = null
+  let pa: Texture | null = null
 
   function remover(id: string): void {
     const luz = luzes.get(id)
@@ -215,6 +236,14 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     if (lampadas.corre === 'bola') {
       const { x, y } = lugarDaBola(lampadas.pontos, parada || luz.presa ? 0 : tempoMs + luz.fase * VOLTA_DA_BOLA_MS)
       sprites[0].position.set(x * luz.escalaX, y * luz.escalaY)
+      return
+    }
+    if (lampadas.corre === 'gira') {
+      const volta = parada || luz.presa ? luz.fase : luz.fase + (tempoMs * luz.forca) / VOLTA_DO_VENTILADOR_MS
+      sprites.forEach((sprite, i) => {
+        sprite.alpha = claroDeAgora(lampadas, i, tempoMs, luz.fase, parada)
+        sprite.rotation = 2 * Math.PI * ((volta % 1) + i / sprites.length)
+      })
       return
     }
     const passo = Math.floor(tempoMs / PASSO_DA_LUZ_MS)
@@ -235,10 +264,13 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     luz.desenhado = -1
     if (lampadas !== null) {
       halo ??= texturaRedonda(HALO_DA_LAMPADA)
-      if (lampadas.pontos.some(([, , , jeito]) => jeito?.clarao !== undefined)) clarao ??= texturaRedonda(CLARAO)
+      const gira = lampadas.corre === 'gira'
+      if (gira) pa ??= texturaRedonda(PA)
+      else if (lampadas.pontos.some(([, , , jeito]) => jeito?.clarao !== undefined)) clarao ??= texturaRedonda(CLARAO)
+      const larga = gira ? pa : clarao
       const pontos = lampadas.corre === 'bola' ? lampadas.pontos.slice(0, 1) : lampadas.pontos
       for (const [, , , jeito] of pontos) {
-        const sprite = new Sprite({ texture: jeito?.clarao === undefined || clarao === null ? halo : clarao, anchor: 0.5, tint: jeito?.cor ?? lampadas.cor })
+        const sprite = new Sprite({ texture: jeito?.clarao === undefined || larga === null ? halo : larga, anchor: gira ? { x: -VAO_DO_MIOLO, y: 0.5 } : 0.5, tint: jeito?.cor ?? lampadas.cor })
         luz.sprites.push(sprite)
         luz.luzes.addChild(sprite)
       }
@@ -280,7 +312,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
       const acesa = versaoAcesa(tipo, versao)
       const doTipo = acesa ? lampadasDoTipo(tipo, versao) : null
-      const presa = !ligado && doTipo?.corre === 'bola'
+      const presa = !ligado && (doTipo?.corre === 'bola' || doTipo?.corre === 'gira')
       const lampadas = ligado || presa ? doTipo : null
       const temTamanho = prop.width > 0 && prop.height > 0 && Number.isFinite(prop.x) && Number.isFinite(prop.y)
       if (tipo === undefined || !temTamanho || (lampadas === null && (texto ?? '') === '')) {
@@ -297,7 +329,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
         const camada = new Container()
         no.addChild(camada)
         no.eventMode = 'none'
-        luz = { no, luzes: camada, sprites: [], letra: null, lugar: null, chave: '', lampadas: null, escalaX: 1, escalaY: 1, esticouX: 1, esticouY: 1, fase: faseDe(prop.id), desenhado: -1, presa }
+        luz = { no, luzes: camada, sprites: [], letra: null, lugar: null, chave: '', lampadas: null, escalaX: 1, escalaY: 1, esticouX: 1, esticouY: 1, fase: faseDe(prop.id), desenhado: -1, forca, presa }
         luzes.set(prop.id, luz)
       }
       const deFabrica = pegadaDeFabrica(tipo, versao, 1, 'frente', 'retangular')
@@ -321,8 +353,9 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       }
       luz.no.position.set(prop.x, prop.y)
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
-      // A bolinha da roleta é uma coisa, não uma luz: a força é só das lâmpadas.
-      luz.luzes.alpha = lampadas?.corre === 'bola' ? 1 : forca
+      // A bolinha da roleta e a pá do ventilador são coisas, não luzes: a força é só das lâmpadas (e a velocidade das pás).
+      luz.luzes.alpha = lampadas?.corre === 'bola' || lampadas?.corre === 'gira' ? 1 : forca
+      luz.forca = forca
       posicionar(luz, giroDaImagem(prop), sobe)
       luz.desenhado = -1
       luz.presa = presa
@@ -356,9 +389,10 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     quantas: () => luzes.size,
     destruir() {
       for (const id of [...luzes.keys()]) remover(id)
-      for (const textura of [halo, clarao]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
+      for (const textura of [halo, clarao, pa]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
       halo = null
       clarao = null
+      pa = null
     },
   }
 }

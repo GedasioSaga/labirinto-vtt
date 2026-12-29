@@ -4,6 +4,7 @@
  */
 import { expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { idDaLuzSemDona } from '../lib/nevoa/idOpaco'
 import { VULTO_NAME } from '../lib/tokenVulto'
 import { EMPTY_LAST_SEEN, rememberSnapshot } from '../player/lastSeen'
 import type { Light, MapData, Token } from '../types/map'
@@ -11,7 +12,7 @@ import { criarApelidosDoVulto } from './apelidosDoVulto'
 import { createHostBridge } from './hostBridge'
 import { PATCH_MIN_SNAPSHOT_LENGTH } from './hostSession'
 import type { HostMessage } from './protocol'
-import { applyMapPatch } from './viewPatch'
+import { applyMapPatch, diffMap } from './viewPatch'
 
 const ROOM = { code: 'VULT02', urls: ['http://192.168.0.2:7777'], qrSvg: '<svg/>' }
 const DUDA = 'ficha-da-duda'
@@ -180,4 +181,40 @@ it('quem aparece sem rosto é um desconhecido: id novo a cada vez, dele e da luz
     return [...memoria.ghosts.keys()]
   })
   expect(contornos).toEqual([[], [LADINO], [LADINO], [], ['apelido', 'xara'], ['xara'], ['xara'], ['xara', 'v2'], ['xara']])
+})
+
+it.each([['z', 'a', 'm'], ['a', 'z', 'm'], ['m', 'a', 'z']])('as luzes de quem não está na tela vão na ordem do sorteio (%s, %s, %s), e não na do mapa: na tela inteira, no que mudou e no que apagou', (...sorteio) => {
+  const fila = [...sorteio, 'y', 'b']
+  const porta = criarApelidosDoVulto(() => fila.shift() ?? 'acabou')
+  const [um, dois, tres] = ['segredo-1', 'segredo-2', 'segredo-3'].map((id) => luz(idDaLuzSemDona(id), 300))
+  const base: MapData = { ...salao(null), tokens: [ficha(DUDA, 'Guerreira', 100)] }
+  const lampioes = Array.from({ length: 8 }, (_, i) => luz(`poste-${i}`, 200 + i * 50))
+  const POSTES = lampioes.map((l) => l.id)
+  let tela: MapData | null = null
+  let rev = 0
+  /** O mapa dela depois do que o mestre manda (inteiro, ou só o que mudou), e os ids das luzes como foram no fio. */
+  const manda = (antes: Light[] | null, agora: Light[]): { naTela: string[]; noFio: string[] } => {
+    rev += 1
+    const map = { ...base, lights: agora }
+    const msg = antes === null ? { type: 'snapshot', rev, map, ownTokens: [DUDA] } : { type: 'patch', rev, base: rev - 1, map: diffMap({ ...base, lights: antes }, map) }
+    const fio: HostMessage = JSON.parse(JSON.stringify(porta.naSaida('c1', msg)))
+    if (fio.type === 'snapshot') tela = fio.map
+    else if (fio.type === 'patch' && fio.map !== undefined && tela !== null) tela = applyMapPatch(tela, fio.map)
+    const pedaco = fio.type === 'patch' ? fio.map?.items?.lights : undefined
+    const inteiras = fio.type === 'snapshot' ? fio.map.lights : fio.type === 'patch' ? (fio.map?.set.lights ?? []) : []
+    const luzesNoFio = [...[...inteiras, ...(pedaco?.change ?? [])].map((l) => l.id), ...(pedaco?.remove ?? [])]
+    return { naTela: tela?.lights.map((l) => l.id) ?? [], noFio: luzesNoFio.filter((id) => !POSTES.includes(id)) }
+  }
+  const emOrdem = (quantas: number): string[] => sorteio.slice(0, quantas).sort()
+  const andou = (l: Light): Light => ({ ...l, x: l.x + 50 })
+
+  const duas = [um, ...lampioes, dois]
+  expect(manda(null, duas)).toEqual({ naTela: [...POSTES, ...emOrdem(2)], noFio: emOrdem(2) })
+  const andaram = [andou(um), ...lampioes, andou(dois)]
+  expect(manda(duas, andaram), 'andaram').toEqual({ naTela: [...POSTES, ...emOrdem(2)], noFio: emOrdem(2) })
+  const comATerceira = [andou(um), ...lampioes, tres, andou(dois)]
+  expect(manda(andaram, comATerceira), 'a terceira se acende').toEqual({ naTela: [...POSTES, ...emOrdem(3)], noFio: [sorteio[2]] })
+  expect(manda(comATerceira, lampioes), 'apagam').toEqual({ naTela: POSTES, noFio: emOrdem(3) })
+  // Mudou quase tudo: a lista vai inteira, com um sorteio novo.
+  expect(manda(lampioes, [um, ...lampioes.map(andou), dois]), 'inteira').toEqual({ naTela: [...POSTES, 'b', 'y'], noFio: ['b', 'y'] })
 })

@@ -4,6 +4,8 @@
  * (`fotoDoInvocado`): antes o token nascido sozinho ficava com o disco de iniciais.
  */
 import { describe, expect, it, vi } from 'vitest'
+import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
+import type { PedidoDeDeslocamento } from '../lib/batalha/mesa'
 import type { Region, Token, Wall } from '../types/map'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
@@ -67,5 +69,36 @@ describe('a mesa do app: o empurrão que para na parede (28/12/2026)', () => {
     expect(aVista).toMatchObject({ casas: 2, parou: 'parede' })
     expect(aVista).not.toHaveProperty('paredeEscondida')
     expect(empurrar(true)).toEqual({ ...aVista, paredeEscondida: true })
+  })
+})
+
+describe('a mesa do app: o deslocamento que só a tela dela deixa (28/12/2026)', () => {
+  /** A parede atravessada em x = `col` casas. */
+  const paredeEm = (col: number): Wall => ({ id: `w${col}`, x1: col * GRADE, y1: 0, x2: col * GRADE, y2: 10 * GRADE, blocksLight: true, blocksMove: true, door: null })
+  const salto: PedidoDeDeslocamento = { de: { col: 5, row: 2 }, rumo: 'salto', casas: 4 }
+  const peloChao: PedidoDeDeslocamento = { ...salto, rumo: 'ate' }
+  const outra = token('outra', 5, 2)
+  type Caso = { pedido: PedidoDeDeslocamento; walls?: Wall[]; tokens?: Token[]; naTela?: boolean; sai?: string; so: boolean }
+  const CASOS: Record<string, Caso> = {
+    'livre': { pedido: salto, so: false },
+    'parede que ela não vê': { pedido: salto, walls: [paredeEm(4)], so: true },
+    'parede à vista': { pedido: salto, walls: [paredeEm(4)], naTela: true, so: false },
+    'ficha que ela não vê': { pedido: salto, tokens: [outra], so: true },
+    'ficha à vista': { pedido: salto, tokens: [outra], naTela: true, so: false },
+    'a ficha que já deixou a casa': { pedido: salto, tokens: [outra], sai: 'outra', so: false },
+    'longe demais': { pedido: { ...salto, casas: 2 }, walls: [paredeEm(4)], so: false },
+    'pelo chão, parede colada nela': { pedido: peloChao, walls: [paredeEm(3)], so: true },
+    'pelo chão, anda parte e para': { pedido: peloChao, walls: [paredeEm(4)], so: false },
+    'a referência fora da cena': { pedido: { ...salto, de: 'sumiu' }, walls: [paredeEm(4)], so: false },
+  }
+  it.each(Object.entries(CASOS))('%s', (_caso, { pedido, walls = [], tokens = [], naTela = false, sai, so }) => {
+    const semNada = { ...createEmptyMap(CENA, 'Salto', 16, 10, GRADE), tokens: [token('kael', 2, 2)] }
+    const doMestre = { ...semNada, walls, tokens: [...semNada.tokens, ...tokens] }
+    useMapStore.setState({ map: doMestre })
+    const dela = naTela ? doMestre : semNada
+    const tela = { mapaDoAlcance: () => mapaDoAlcance(dela, 0), fichas: new Set(dela.tokens.map(({ id }) => id)) }
+    expect(mesaDaAventura.soNaTelaDela?.(CENA, 'kael', pedido, tela, sai)).toBe(so)
+    expect(mesaDaAventura.soNaTelaDela?.(CENA, 'kael', pedido, { mapaDoAlcance: () => null }), 'sem tela da cena').toBe(false)
+    expect(useMapStore.getState().map, 'só lê').toBe(doMestre)
   })
 })

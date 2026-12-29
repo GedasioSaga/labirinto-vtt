@@ -246,6 +246,8 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   sobradoDeArdosia: { rotulo: 'Versão', opcoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'apagado', nome: 'Apagado' }, { id: 'comTorreta', nome: 'Com torreta' }] },
   tanqueDeVidro: { rotulo: 'Versão', opcoes: [{ id: 'liquido', nome: 'Com líquido' }, { id: 'vulto', nome: 'Com um vulto' }, { id: 'quebrado', nome: 'Quebrado', semLuz: true }] },
   // A arte nova (22/12/2026, item 16): as versões vêm da ficha de cada móvel (`doMovelDaArteNova/moveis.ts`).
+  // O armário de cozinha de hoje (28/12/2026, lote M4 da Cidade viva).
+  armario: { rotulo: 'Versão', opcoes: [{ id: 'deMadeira', nome: 'De madeira' }, { id: 'deHoje', nome: 'De hoje' }, { id: 'deHojeAberto', nome: 'De hoje, aberto' }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

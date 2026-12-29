@@ -9,21 +9,32 @@
  *   Unificação do combate (U2, 10/11/2026): na vez da ficha que ele opera (a
  *   emprestada, o NPC controlado) o motivo da regra sai também.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
 import { lerInvocacao } from '../lib/batalha/invocacao'
 import { ABA_DAS_TECNICAS } from '../lib/batalha/leituraDaFicha'
 import type { PecaInvocacao } from '../lib/batalha/mecanica/pecas'
 import { camposComTextoGerado } from '../lib/batalha/mecanica/textoGerado'
 import { CACA, siegCom } from '../lib/batalha/fichasDaFatiaF.testkit'
-import type { PonteDaBatalha, VezEsperada } from '../lib/batalha/ponte'
+import type { PonteDaBatalha, TelaDoPedido, VezEsperada } from '../lib/batalha/ponte'
 import { cartaDaVez, combatentesIniciais } from '../lib/batalha/turnos'
+import { comAs, saltoIlusorio, SISTEMA_DO_LABORATORIO, substituicao, tecnica, yumeEncantadora } from '../lib/laboratorio/personas.testkit'
+import { createEmptyMap } from '../lib/mapFactory'
 import type { CartaoDaFicha, MecanicaGuardada } from '../lib/personagem'
+import type { SistemaDeRpg } from '../lib/sistemaDeRpg'
 import { LIA, lutadoresDe, MARINHEIRO, SISTEMA_DO_TESTE, ze } from '../lib/treino/fichasDeTreino.testkit'
 import { criarMesaEmMemoria } from '../lib/treino/mesaEmMemoria'
 import { criarBatalhaStore, type LojaDaBatalha } from '../stores/batalhaFabrica'
+import { useMapStore } from '../stores/mapStore'
+import { mesaDaAventura } from '../stores/mesaDaAventura'
+import type { MapData, Token, Wall } from '../types/map'
 import { criarBatalhaNoHost, type ConexaoNaBatalha } from './batalhaNoHost'
 import { parseBatalhaEstado, parseBatalhaResultado } from './protocoloDaBatalha'
+
+vi.mock('@tauri-apps/plugin-fs', () => ({ exists: vi.fn(async () => false), readTextFile: vi.fn(async () => ''), writeTextFile: vi.fn(async () => undefined) }))
+vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn(async () => null), open: vi.fn(async () => null) }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined), isTauri: () => false }))
 
 const CENA = 'cena_da_batalha'
 
@@ -34,16 +45,22 @@ function ponteDa(loja: LojaDaBatalha): PonteDaBatalha {
     passarVez: (sceneKey, autor, esperado) => s().passarVez(sceneKey, autor, esperado),
     desfazer: (sceneKey, linhaId, autor) => s().desfazer(sceneKey, linhaId, autor),
     registrarAjuste: () => {},
-    agir: (sceneKey, autor, vez, pedido) => s().agir(sceneKey, autor, vez, pedido),
-    motivoDoAgir: (sceneKey, autor, vez, pedido) => s().motivoDoAgir(sceneKey, autor, vez, pedido),
+    agir: (sceneKey, autor, vez, pedido, tela) => s().agir(sceneKey, autor, vez, pedido, tela),
+    motivoDoAgir: (sceneKey, autor, vez, pedido, tela, invocado) => s().motivoDoAgir(sceneKey, autor, vez, pedido, tela, invocado),
     reagir: (sceneKey, autor, pedido) => s().reagir(sceneKey, autor, pedido),
     darDano: (sceneKey, autor, tokenId, valor) => s().darDano(sceneKey, autor, tokenId, valor),
     escolherArmas: (sceneKey, autor, personagemId, armas) => s().escolherArmas(sceneKey, autor, personagemId, armas),
     zerarCarga: (sceneKey, autor, personagemId) => s().zerarCarga(sceneKey, autor, personagemId),
     evoluir: (sceneKey, autor, pedido) => s().evoluir(sceneKey, autor, pedido),
     motivoDoEvoluir: (sceneKey, autor, pedido) => s().motivoDoEvoluir(sceneKey, autor, pedido),
-    agirComInvocado: (sceneKey, autor, vez, tokenId, pedido) => s().agirComInvocado(sceneKey, vez, tokenId, pedido, autor),
+    agirComInvocado: (sceneKey, autor, vez, tokenId, pedido, tela) => s().agirComInvocado(sceneKey, vez, tokenId, pedido, autor, tela),
   }
+}
+
+/** O cartão da técnica que só tem a peça Invocação `peca`. */
+function cartaoDaInvocacao(id: string, nome: string, peca: PecaInvocacao, sistema: SistemaDeRpg): CartaoDaFicha {
+  const mecanica: MecanicaGuardada = { versao: 8, acao: 'simples', custos: [], alvo: { quem: 'escolha', forma: { tipo: 'um' } }, teste: { tipo: 'reacao' }, pecas: [peca] }
+  return { id, nome, campos: camposComTextoGerado({}, mecanica, sistema, 'tecnica'), extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica }
 }
 
 /**
@@ -149,6 +166,105 @@ describe('bug 1: a recusa diz por quê', () => {
   })
 })
 
+describe('o golpe que leva quem usa, medido com a tela dela (28/12/2026)', () => {
+  const GRADE = 50
+  const ponto = (col: number, row: number) => ({ x: (col + 0.5) * GRADE, y: (row + 0.5) * GRADE })
+  const [DELA, DO_ALIADO, ALVO] = [ponto(2, 2), ponto(5, 2), { col: 4, row: 2 }]
+  const paredeEm = (col: number): Wall => ({ id: 'segredo-parede', x1: col * GRADE, y1: 0, x2: col * GRADE, y2: 10 * GRADE, blocksLight: true, blocksMove: true, door: null })
+  const vulto = (p: { x: number; y: number }): Token => ({ id: 'segredo-npc', characterId: null, name: 'segredo-npc', ...p, size: 1, image: null })
+  const passoPeloChao = (dono: Parameters<typeof saltoIlusorio>[0]): CartaoDaFicha =>
+    tecnica('Passo', dono, (golpe) => ({ ...golpe, custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'quadrado', lado: 1, centro: 'ponto' }, alcance: 4 }, teste: { tipo: 'naoErra' }, dano: undefined, efeitos: [{ tipo: 'mover', quem: 'quemUsa', rumo: 'perto', casas: 4, ate: 'casa', pelo: 'chao' }] }))
+  const GOLPES = { salto: saltoIlusorio, passo: passoPeloChao, troca: substituicao }
+
+  /** Quem usa o golpe: a Yume, ou a cópia que ela pôs no mapa e comanda (também a que está fora da tela dela). */
+  type QuemUsa = 'a Yume' | 'o invocado' | 'o invocado fora da tela'
+
+  /** `quem` usa `golpe` com `oculto` no mapa do mestre; `aVista`: a tela dela também o tem. O que ela recebe, onde `quem` fica e o que mudou na luta. */
+  const usa = (golpe: keyof typeof GOLPES, oculto: Partial<Pick<MapData, 'walls' | 'tokens'>>, aVista = false, quem: QuemUsa = 'a Yume') => {
+    const base = yumeEncantadora.ficha
+    const carta = GOLPES[golpe](base)
+    const espelho = cartaoDaInvocacao('tec_espelho', 'Espelho', { tipo: 'invocacao', nome: 'Reflexo', vida: 60, dano: 0, casas: 2, max: 1, concentracao: 0, ultra: false, carga: 3, comanda: 'dono', molde: { copia: true }, tecnicas: [carta.id] }, SISTEMA_DO_LABORATORIO)
+    const emMemoria = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([{ ficha: comAs(base, [carta, espelho]), lado: 'a' }, { ficha: LIA, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), undefined, true)
+    const { posicaoDoToken, deslocarToken, voltarEmpurrao, soNaTelaDela } = mesaDaAventura
+    const loja = criarBatalhaStore({ ...emMemoria, posicaoDoToken, deslocarToken, voltarEmpurrao, soNaTelaDela, mapaDoAlcance: mesaDaAventura.mapaDoAlcance }, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+    const tokens = emMemoria.tokens()
+    const [dela, doAliado] = [tokens.find((token) => token.name === base.nome), tokens.find((token) => token.name === 'Lia')]
+    const yume = emMemoria.personagens().find((personagem) => personagem.id === dela?.characterId)
+    if (dela === undefined || doAliado === undefined || yume === undefined) throw new Error('sem a Yume ou a Lia')
+    loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, emMemoria.personagens(), emMemoria.sistema(), new Set(tokens.map(({ id }) => id))), regras: null, desempate: 'd20' })
+    const cena = () => {
+      const atual = loja.getState().cenas[CENA]
+      if (atual === undefined) throw new Error('sem a cena')
+      return atual
+    }
+    for (let passe = 0; passe < 3 && cartaDaVez(cena().turnos)?.tokenId !== dela.id; passe += 1) loja.getState().passarVez(CENA)
+    /** Ela põe a cópia no mapa e passa a vez, que vai para a carta do bando dela. */
+    const porOInvocado = (): string => {
+      const opcao = lerInvocacao(espelho, { personagem: yume, sistema: SISTEMA_DO_LABORATORIO, carga: 0 })?.opcoes[0]
+      if (opcao === undefined) throw new Error('a peça não leu')
+      loja.getState().invocar(CENA, { tipo: 'mestre' }, { tipo: 'invocar', tokenId: dela.id, cartaoId: espelho.id, opcao: opcao.chave, custo: null, acao: 'simples' })
+      const pendente = cena().turnos.invocacoes?.[0]
+      const colocado = pendente === undefined ? null : loja.getState().colocarInvocado(CENA, pendente.id, { x: 25, y: 25 })
+      if (colocado === null) throw new Error('a cópia não nasceu')
+      loja.getState().passarVez(CENA)
+      return colocado
+    }
+    const invocado = quem === 'a Yume' ? undefined : porOInvocado()
+    const quemUsa = invocado ?? dela.id
+    const lugares = new Map([[quemUsa, DELA], [doAliado.id, DO_ALIADO]])
+    const semNada: MapData = { ...createEmptyMap(CENA, 'Luta', 12, 10, GRADE), tokens: emMemoria.tokens().map(({ id, characterId, name }) => ({ id, characterId, name, image: null, ...(lugares.get(id) ?? ponto(10, 8)), size: 1 })) }
+    const doMestre: MapData = { ...semNada, walls: oculto.walls ?? [], tokens: [...(oculto.tokens ?? []), ...semNada.tokens] }
+    useMapStore.setState({ map: doMestre })
+    const doRecorte = aVista ? doMestre : semNada
+    const naTela: MapData = quem === 'o invocado fora da tela' ? { ...doRecorte, tokens: doRecorte.tokens.filter(({ id }) => id !== quemUsa) } : doRecorte
+    const idsNaTela = new Set(naTela.tokens.map(({ id }) => id))
+    const tela: TelaDoPedido = { mapaDoAlcance: (tokenId) => (idsNaTela.has(tokenId) ? mapaDoAlcance(naTela, 0) : null), fichas: idsNaTela }
+    const antes = cena()
+    const { vez, rodada } = antes.turnos
+    if (vez === null) throw new Error('sem vez')
+    const host = criarBatalhaNoHost({ ponte: ponteDa(loja), agora: () => 1_000, paraOFio: (personagem) => personagem })
+    const ana: ConexaoNaBatalha = {
+      clientId: 'c-ana',
+      playerId: 'jogador_ana',
+      nome: 'Ana',
+      lugar: { sceneKey: CENA, meusTokens: new Set([dela.id]), fichasNaTela: naTela.tokens.map(({ id, name }) => ({ id, name })), meusPersonagens: new Set([yume.id]), personagemDaFicha: new Map([[dela.id, yume.id]]), tela },
+    }
+    const pedido: PedidoDeAcao = { tipo: 'habilidade', cartaoId: carta.id, armaId: null, alvos: golpe === 'troca' ? [{ tokenId: doAliado.id, dano: null }] : [], surpresa: false, perfurante: false, custo: null, acao: null, ...(golpe === 'troca' ? {} : { ponto: ALVO }), ...(aVista ? { foraDoAlcance: true } : {}) }
+    const { saidas } = host.agir(ana, { type: 'batalha.agir', reqId: 'r1', vez: { cartaId: vez, rodada }, pedido, ...(invocado === undefined ? {} : { invocado }) })
+    const onde = useMapStore.getState().map.tokens.find(({ id }) => id === quemUsa)
+    return { saidas, casa: onde === undefined ? null : Math.floor(onde.x / GRADE), nadaMudou: cena() === antes }
+  }
+
+  it('o que ela não vê e não a deixaria sair do lugar (nem o invocado que ela comanda) devolve o golpe inteiro, com uma frase só; à vista, o golpe sai e gasta, como sempre', () => {
+    const debaixoDela = { tokens: [vulto(DELA)] }
+    const noAlvo = { tokens: [vulto(ponto(ALVO.col, ALVO.row))] }
+    const casos: [keyof typeof GOLPES, string, Parameters<typeof usa>[1]][] = [
+      ['salto', 'parede', { walls: [paredeEm(3)] }],
+      ['salto', 'ficha', noAlvo],
+      ['passo', 'parede', { walls: [paredeEm(3)] }],
+      ['passo', 'ficha', { tokens: [vulto(ponto(3, 2))] }],
+      ['troca', 'parede', { walls: [paredeEm(3)] }],
+      ['troca', 'ficha na casa dela', debaixoDela],
+    ]
+    for (const quem of ['a Yume', 'o invocado', 'o invocado fora da tela'] as const) {
+      for (const [golpe, oque, oculto] of casos) {
+        const caso = `${quem}: ${golpe}, ${oque}`
+        const { saidas, casa, nadaMudou } = usa(golpe, oculto, false, quem)
+        expect.soft(saidas.map(({ msg }) => msg), caso).toEqual([{ type: 'batalha.resultado', reqId: 'r1', ok: false, motivo: 'Não dá para chegar lá agora. Nada foi gasto.' }])
+        expect.soft([casa, nadaMudou], `${caso}: nada gasto nem escrito`).toEqual([2, true])
+        expect.soft(JSON.stringify(saidas), `${caso}: a isca`).not.toMatch(/segredo|parede/i)
+        const visto = usa(golpe, oculto, true, quem)
+        expect.soft([visto.saidas[0]?.msg, visto.casa, visto.nadaMudou], `${caso}: à vista`).toEqual([expect.objectContaining({ ok: true }), 2, false])
+      }
+    }
+    // Livre: chega. Pelo chão, o que ela não vê mais adiante para a ficha antes, e o golpe vale.
+    expect.soft([usa('salto', {}).casa, usa('passo', {}).casa, usa('troca', {}).casa], 'livre').toEqual([4, 4, 5])
+    expect.soft(usa('salto', {}, false, 'o invocado').casa, 'livre, o invocado').toBe(4)
+    const parteDoCaminho = usa('passo', { walls: [paredeEm(4)] })
+    expect.soft([parteDoCaminho.saidas[0]?.msg, parteDoCaminho.casa], 'anda parte').toEqual([expect.objectContaining({ ok: true }), 3])
+  })
+})
+
 describe('F2 (revisão da fatia F): o Evoluir recusado diz por quê', () => {
   it('o Siegfried (jogador) sem a Melodia ligada no +20 pede o Evoluir da CAÇA: a recusa traz a regra', () => {
     const mesa = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe([{ ficha: siegCom(), lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]))
@@ -180,8 +296,7 @@ describe('F2 (revisão da fatia F): o Evoluir recusado diz por quê', () => {
 describe('L2 (G1): o jogador dono comanda o invocado da peça "o dono comanda" pela tela dele', () => {
   it('na vez do bando: outro jogador é recusado; o dono golpeia com o Lobo e passa a vez; o recorte e os aliados dele levam o comando', () => {
     const peca: PecaInvocacao = { tipo: 'invocacao', nome: 'Lobo', vida: 60, dano: 12, casas: 1, max: 1, concentracao: 0, ultra: false, carga: 3, comanda: 'dono' }
-    const mecanica: MecanicaGuardada = { versao: 8, acao: 'simples', custos: [], alvo: { quem: 'escolha', forma: { tipo: 'um' } }, teste: { tipo: 'reacao' }, pecas: [peca] }
-    const lobos: CartaoDaFicha = { id: 'tec_lobos_do_ze', nome: 'Lobos', campos: camposComTextoGerado({}, mecanica, SISTEMA_DO_TESTE, 'tecnica'), extras: [], atributos: [], imagem: null, modificadores: [], subcartoes: [], mecanica }
+    const lobos = cartaoDaInvocacao('tec_lobos_do_ze', 'Lobos', peca, SISTEMA_DO_TESTE)
     const doZeComLobos = ze(60)
     const mesa = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe([{ ficha: { ...doZeComLobos, abas: { ...doZeComLobos.abas, [ABA_DAS_TECNICAS]: [lobos] } }, lado: 'a' }, { ficha: MARINHEIRO, lado: 'b' }]), undefined, true)
     const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })

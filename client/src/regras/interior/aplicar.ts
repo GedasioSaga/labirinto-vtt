@@ -145,7 +145,7 @@ export function mobiliarSala<M extends MapData>(map: M, pedido: PedidoDoInterior
       faltas: (pecas) => conferirSala({ mapa: { ...troca.map, props: [...troca.map.props, ...pecas.map((p, n) => movelDaPeca(p, map.grid, `conta-${n}`, piso))] }, salaId: sala.id, modelo: daRegua, epoca: opcoes.epoca ?? EPOCA_PADRAO })?.length ?? 0,
     })
     // O ACABAMENTO (22/12/2026, `acabamento/indice.ts`): o que fica em cima dos móveis, já postos e conferidos.
-    const pecas = acabarNoMundo(grade, comMeio, { modeloId: modelo.id, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos, naQuantidade })
+    const pecas = acabarNoMundo(grade, comMeio, { modeloId: modelo.id, variante: arranjo.variante, epoca: opcoes.epoca, padrao: opcoes.padrao, quantidade: opcoes.quantidade, ajustes: opcoes.acabamento, semente: vez, fixos, naQuantidade })
     return { vez, arranjo, pecas }
   }
   const { vez, arranjo, pecas } = pedido.outro === true ? outraSala(naVez, pedido.vez, map.props.filter((p) => doCliqueAnterior.tirados.includes(p.id))) : naVez(pedido.vez)

@@ -82,7 +82,7 @@ function noRecorte(grade: GradeDaSala, paredes: readonly Wall[], planta: PlantaG
   const arranjo = mobiliarOComodo(recorte, modelo, comodo, pedido)
   const comParedes: GradeDaSala = { ...recorte, paredes: paredes.map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, meia: meiaDoCorpo(w, grade.lado), porta: w.door !== null })) }
   const { pecas } = conferirNoMundo(comParedes, arranjo.pecas, arranjo.pecas.map((p) => ehMovelDoChao(p.tipo)), [], true)
-  return { recorte, arranjo: { ...arranjo, pecas: acabarNoMundo(recorte, pecas, { ...pedido, modeloId: modelo.id, fixos: [] }) } }
+  return { recorte, arranjo: { ...arranjo, pecas: acabarNoMundo(recorte, pecas, { ...pedido, modeloId: modelo.id, variante: arranjo.variante, fixos: [] }) } }
 }
 
 /**

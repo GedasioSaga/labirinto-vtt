@@ -215,7 +215,7 @@ describe('PlayerView — nomes dos lugares', () => {
     // O TÚNEL: a pedra fica sob a névoa e estes, por cima. Enquanto ele dura, cada um leva a máscara inversa da visão; na saída voltam inteiros.
     let noTunel = true
     const trens: TrensNaPagina = {
-      quadros: () => [{ t: 0, vagoes: new Map([[1, { x: 4, y: 4, ang: 0, de: 0, ate: 0, andando: true }]]), gente: [{ tokenId: 'ana', n: 1, frente: 0, lado: 0 }], tunel: noTunel }],
+      quadros: () => [{ t: 0, vagoes: new Map([[1, { x: 4, y: 4, ang: 0, de: 0, ate: 0, andando: true, portas: 0 }]]), gente: [{ tokenId: 'ana', n: 1, frente: 0, lado: 0 }], tunel: noTunel }],
       cara: () => ({ tipo: 'fechado', comprimento: 3, largura: 1.2, fumaca: 0, balanco: 0, som: 0, apito: 0 }),
       hora: () => 0,
       ouvir: () => () => undefined,

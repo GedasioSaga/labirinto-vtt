@@ -6,6 +6,7 @@ import type { CoisaPesada } from '../../regras/ecoDoMecanismo'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { PlayerMemory } from '../memoriaNoHost'
 import { inAnyRing } from './utilidadesDaSessao'
+import { semQuemVaiNoTunel } from '../../regras/ferrovia/naCena'
 
 /**
  * O QUE ELA SABE DO QUE SE MEXEU (27/12/2026): a porta ou o objeto que a alavanca ou o estado do mundo moveu já estava no mapa
@@ -52,7 +53,7 @@ export function comoElaConheceAsPassagens(map: MapData, memoria: PlayerMemory | 
 
 export function oQueElaSabe({ existingMemory, ownership, secretReveals }: ContextoDoQueElaSabe, playerId: string, antes: MapData, agora: MapData, piso: number, moveram: readonly CoisaQueSeMexeu[]): OQueElaSabe {
   const memoria = existingMemory(playerId, antes)
-  const fichas = agora.tokens.filter((t) => (ownership[playerId] ?? []).includes(t.id) && (t.piso ?? 0) === piso)
+  const fichas = semQuemVaiNoTunel(agora).tokens.filter((t) => (ownership[playerId] ?? []).includes(t.id) && (t.piso ?? 0) === piso)
   const abriu = { salasDescobertas: memoria?.secretRooms, reveladoAEla: zonaAbertaA(playerId, secretReveals) }
   /** Uma parede ou um objeto do mapa que o recorte guardou dela. */
   const naoVai = (map: MapData): ((coisa: CoisaQueSeMexeu) => boolean) => {

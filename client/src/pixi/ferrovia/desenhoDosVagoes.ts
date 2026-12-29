@@ -4,10 +4,12 @@
  * Quem chama diz onde cada carro está a cada quadro; aqui não há relógio.
  */
 import { Container, Rectangle, Sprite, Texture } from 'pixi.js'
-import { MEDIDAS, PARTES_DO_CARRO } from '../../regras/ferrovia/composicao'
+import { LINHA_DO_CARRO, MEDIDAS, PARTES_DO_CARRO } from '../../regras/ferrovia/composicao'
+import type { PortasAbertas } from '../../regras/ferrovia/estacao'
 import { ESCAPE_DO_DIESEL, MEIO_ENGATE, SOBRA_DA_SOMBRA, SOBRA_DO_LADO } from '../../texturas/meioTermo/trem'
 import type { CargaDoMinerio, TipoDeVagao } from '../../types/mapa/trens'
 import { abrirPinturasDoTrem } from './pinturasDoTrem'
+import { criarPortasDoMetro, type PortasDoCarro } from './portasDoMetro'
 
 export interface VagaoNoDesenho {
   chave: string
@@ -32,6 +34,8 @@ export interface VagaoNoDesenho {
   /** De 0 a 100. */
   fumaca: number
   balanco: number
+  /** As do metrô que estão abertas, ou abrindo. Ausente = nenhuma. */
+  portas?: PortasAbertas
 }
 
 /** A sombra cai para baixo e para a direita, em casas. */
@@ -50,6 +54,8 @@ interface NoDoVagao {
   /** A parte do túnel, só no mestre. */
   escuro: Sprite | null
   brilhos: Sprite[]
+  /** Só depois da primeira vez que abriram. */
+  portas: PortasDoCarro | null
   recorte: Texture | null
   de: string
   soltou: number
@@ -76,6 +82,8 @@ export interface DesenhoDosVagoes {
   mostrar: (vagoes: readonly VagaoNoDesenho[], grid: number, dt: number, calmo: boolean) => void
   /** Ainda há fumaça no ar. */
   temFumaca: () => boolean
+  /** Alguma porta ainda abre ou fecha. */
+  portasMexendo: () => boolean
   quantos: () => number
   /** Todas as pinturas pedidas já estão prontas. */
   pronto: () => boolean
@@ -111,7 +119,7 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
     no.addChild(corpo)
     sombras.addChild(sombra)
     corpos.addChild(no)
-    const novo: NoDoVagao = { no, sombra, corpo, escuro: null, brilhos: [], recorte: null, de: '', soltou: 0, fase: acaso() * 6.3 }
+    const novo: NoDoVagao = { no, sombra, corpo, escuro: null, brilhos: [], portas: null, recorte: null, de: '', soltou: 0, fase: acaso() * 6.3 }
     nos.set(chave, novo)
     return novo
   }
@@ -230,7 +238,13 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
       for (const [chave, n] of [...nos]) if (!vivos.has(chave)) soltar(chave, n)
       let casa = grid
       for (const v of vagoes) {
+        const jaEstava = nos.has(v.chave)
         const n = nos.get(v.chave) ?? criar(v.chave)
+        if (n.portas === null && v.portas !== undefined && v.portas !== 0) {
+          // O carro que entra na vista já de portas abertas não as abre de novo.
+          n.portas = criarPortasDoMetro(!jaEstava)
+          n.no.addChild(n.portas.no)
+        }
         const { comprimento, largura } = MEDIDAS[v.tipo]
         // A casa deste carro: a bitola escala o trem.
         casa = v.comprimento / comprimento
@@ -240,7 +254,8 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
         if (corpo !== null) {
           vestir(n, v, corpo)
           n.corpo.scale.set(((comprimento + 2 * MEIO_ENGATE) * casa) / corpo.width, ((largura + 2 * SOBRA_DO_LADO) * casa) / corpo.height)
-          brilhar(n, v, casa, calmo)
+          // As rodas do metrô ficam debaixo do carro: do alto não se veem.
+          if (LINHA_DO_CARRO[v.tipo] === 'carga') brilhar(n, v, casa, calmo)
           if (v.alfaDoTunel !== undefined && (v.parte === null || v.parte[1] - v.parte[0] < PARTES_DO_CARRO)) {
             if (n.escuro === null) {
               n.escuro = new Sprite(corpo)
@@ -253,6 +268,7 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
             n.escuro.visible = true
           } else if (n.escuro !== null) n.escuro.visible = false
         }
+        n.portas?.mostrar(v.portas ?? 0, casa, v.parte, dt, calmo)
         // Balança mais quanto mais corre, e para de balançar com ele.
         const quanto = calmo ? 0 : (v.balanco / 50) * BALANCO * casa * Math.min(1, Math.abs(v.v) / 2.5)
         const treme = quanto * (Math.sin(v.andou * 1.9 + n.fase) * 0.6 + Math.sin(v.andou * 3.1 + n.fase * 2) * 0.4)
@@ -273,6 +289,7 @@ export function criarDesenhoDosVagoes(aoPintar: () => void): DesenhoDosVagoes {
       envelhecer(casa, dt, calmo)
     },
     temFumaca: () => tufos.length > 0,
+    portasMexendo: () => [...nos.values()].some((n) => n.portas?.mexendo() === true),
     quantos: () => nos.size,
     pronto: () => pinturas.pendentes() === 0,
     destruir() {

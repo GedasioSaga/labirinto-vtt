@@ -5,7 +5,7 @@ import { posicaoValida, type RetanguloGirado } from '../../posicaoValida'
 import type { QuantidadeDoInterior } from '../arranjo'
 import type { PecaPosta } from '../colocacao'
 import { COISAS_EM_CIMA } from '../limites'
-import { ACENDEM, miudezaDaEpoca, temaDoModelo, UMA_POR_SALA, type NomeDaMiudeza, type PecaDaMiudeza, type TemaDaSala } from './miudos'
+import { ACENDEM, miudezaDaEpoca, MIUDEZAS, temaDoModelo, UMA_POR_SALA, type NomeDaMiudeza, type PecaDaMiudeza, type TemaDaSala } from './miudos'
 import { pende, pousaNoTampo } from './penduradas'
 import { dentroDoTampo, doMundoAoTampo, doTampoAoMundo, ehMovelDeApoio, naPegada, tampoNoMundo, type TampoNoMundo } from './superficies'
 
@@ -353,9 +353,18 @@ function porEmRodadas(arrumacoes: readonly Arrumacao[]): readonly (readonly Peca
   return arrumacoes.map((m, i) => (m.oMeioPrimeiro ? [...doMeio[i].slice(0, 1), ...m.postas, ...doMeio[i].slice(1)] : [...m.postas, ...doMeio[i]]))
 }
 
+/**
+ * O que é um por sala e a arrumação já pôs (a balança no balcão da loja) conta como usado: sem isto a loja saía com duas
+ * (28/12/2026). Só na época moderna: na medieval a conta trocaria as coisas de toda sala que já era assim.
+ */
+function jaNaSala(pecas: readonly PecaPosta[]): Map<NomeDaMiudeza, number> {
+  const postos = new Set(pecas.map((q) => q.tipo))
+  return new Map([...UMA_POR_SALA].filter((nome) => MIUDEZAS[nome].some(({ id }) => postos.has(id))).map((nome) => [nome, 1]))
+}
+
 /** As coisas de cima dos móveis já postos: só as novas, na ordem dos móveis. */
 export function coisasEmCima(pecas: readonly PecaPosta[], o: PedidoDeCima, lado: number): PecaPosta[] {
-  const tema = temaDoModelo(o.modeloId)
+  const tema = temaDoModelo(o.modeloId, o.epoca)
   const deCima = pecas.filter(pousaNoTampo)
   const penduradas = pecas.filter(pende)
   const apoios: Apoio[] = []
@@ -367,7 +376,7 @@ export function coisasEmCima(pecas: readonly PecaPosta[], o: PedidoDeCima, lado:
   }
   const altos = apoios.filter((a) => a.tampo.jeito !== 'baixo')
   const acesas = deCima.filter((q) => q.tipo === 'velaNoPires').length
-  const memoria: Memoria = { usos: new Map(), luzes: limitar(Math.ceil(altos.length / 2), 1, LUZES_POR_SALA) - acesas }
+  const memoria: Memoria = { usos: o.epoca === 'moderno' ? jaNaSala(pecas) : new Map(), luzes: limitar(Math.ceil(altos.length / 2), 1, LUZES_POR_SALA) - acesas }
   const arrumacoes = altos.map((a) => {
     const mostra = quantasNoMovel(o, a.tampo, lado)
     const lugares = a.tampo.jeito === 'mesa' && a.tampo.meiaAltura * 2 >= FUNDO_DE_MESA * lado ? lugaresDaMesa(a, pecas, lado) : []

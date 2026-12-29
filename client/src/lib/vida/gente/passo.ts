@@ -42,6 +42,7 @@ import {
   VELOCIDADE_DO_FIGURANTE,
   virar,
 } from '../tipos'
+import { semQuemVaiNoTunel } from '../../../regras/ferrovia/naCena'
 
 /**
  * O PASSO DA GENTE DE FUNDO (R0.1), o `Gente.passo` do protótipo
@@ -653,7 +654,8 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
   const orcamento = { resta: e.motor.orcamentoDoTique }
   const fichasPorPiso = new Map<number, readonly Token[]>()
   const fichasDoPiso = (piso: number): readonly Token[] => {
-    const achadas = fichasPorPiso.get(piso) ?? mapaDoPiso(e.map, piso).tokens
+    // Quem vai por baixo, no túnel do trem, não é visto nem abre caminho na rua de cima.
+    const achadas = fichasPorPiso.get(piso) ?? semQuemVaiNoTunel(mapaDoPiso(e.map, piso)).tokens
     fichasPorPiso.set(piso, achadas)
     return achadas
   }

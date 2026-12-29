@@ -47,6 +47,8 @@ const TAMPOS: Readonly<Partial<Record<TipoMobilia, Tampo>>> = {
   mesaDePatio: tampo('mesa', 0.04, 0.35, 0.96, 0.69),
   // Entre os dois bancos desenhados; os molhos ficam na ponta de cima.
   mesaDeLanchonete: tampo('mesa', 0.34, 0.26, 0.66, 0.9),
+  // O vidro inteiro, menos a beira (28/12/2026).
+  mesaDeCentroDeVidro: tampo('aparador', 0.05, 0.08, 0.95, 0.92),
   balcao: tampo('balcao', 0.03, 0.05, 0.97, 0.72),
   // A serra e o cabo da banca ocupam do meio para a direita; na B, o esquadro e a tábua.
   bancaDeCarpinteiro: tampo('bancada', 0.03, 0.07, 0.35, 0.74),
@@ -54,6 +56,7 @@ const TAMPOS: Readonly<Partial<Record<TipoMobilia, Tampo>>> = {
   // A tábua de cima e um dedo da frente: o que está em pé nela cobre a ponta das lombadas e dos potes.
   estanteDeLivros: tampo('estante', 0.03, 0.02, 0.97, 0.66, { jaTem: { x1: 0.17, y1: 0.12, x2: 0.3, y2: 0.44 } }),
   prateleiraDeDeposito: tampo('estante', 0.03, 0.02, 0.97, 0.56),
+  estanteModerna: tampo('estante', 0.03, 0.02, 0.97, 0.68),
   armario: tampo('estante', 0.05, 0.03, 0.95, 0.66),
   guardaRoupa: tampo('aparador', 0.04, 0.04, 0.96, 0.62),
   aparador: tampo('aparador', 0.03, 0.05, 0.97, 0.74),
@@ -76,7 +79,7 @@ const JA_VEM_CHEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'estanteDePocoes', 'estanteDeAdega', 'prateleiraDeGarrafas', 'prateleiraDePotes', 'prateleiraDeFrascos', 'nichoDeCopos',
   'gaveteiroDeBoticario', 'armarioVitrine', 'armarioDeFerro', 'aparadorDeBaixela', 'comoda', 'comodaComEspelho', 'tvComRack', 'altar',
   'altarRedondo', 'lavatorioComJarro', 'pedestalComLivro', 'mesaDeEscritorio', 'mesaDeInterrogatorio', 'balcaoDeAtendimento', 'gaveteiroDeArquivo',
-  'armarioDeEvidencias', 'balcaoComCaixa',
+  'armarioDeEvidencias', 'balcaoComCaixa', 'mesaDeCirurgia', 'carrinhoDeEmergencia', 'armarioDeRemedios',
 ])
 
 /** O tampo livre do móvel, ou `undefined` (não tem tampo, ou já vem com coisas desenhadas). */

@@ -42,6 +42,8 @@ export type UsoDoObjeto =
       /** Quantos sentam lado a lado; mais de 1 é banco (o sofá, o banco corrido, a fileira da capela). */
       readonly lugares: number
       readonly frente: readonly LadoDoObjeto[]
+      /** As versões em que o lugar do meio é uma mesinha, e não assento: ninguém senta ali. */
+      readonly mesinhaNoMeio?: readonly string[]
     }
   | {
       readonly papel: 'mesa' | 'balcao'
@@ -120,7 +122,7 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   // A mesa vem com as 6 cadeiras desenhadas, em volta.
   mesaRedondaDeSeis: { papel: 'mesa', frente: LADOS_DO_OBJETO, lugares: 6 },
   // O escritório e a delegacia (28/12/2026). A `mesaDeEscritorio` é lugar de trabalhar, como a do computador, e não está aqui.
-  bancoDeEspera: { papel: 'assento', lugares: 3, frente: SUL },
+  bancoDeEspera: { papel: 'assento', lugares: 3, frente: SUL, mesinhaNoMeio: ['comMesinha'] },
   mesaDeInterrogatorio: MESA_SOLTA,
   // O público fica embaixo, do lado da testeira.
   balcaoDeAtendimento: { papel: 'balcao', frente: SUL },
@@ -128,6 +130,11 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   // e se entra nela por baixo, pela ponta que não encosta na parede.
   balcaoComCaixa: { papel: 'balcao', frente: SUL },
   mesaDeLanchonete: { papel: 'mesa', frente: LESTE_E_OESTE, lugares: 4, entrada: 'sul' },
+  // A casa de hoje e o hospital (28/12/2026): os três têm o encosto em cima. A mesinha de vidro fica na frente do sofá.
+  sofaModerno: { papel: 'assento', lugares: 3, frente: SUL },
+  poltronaReclinavel: CADEIRA,
+  cadeiraDeRodas: CADEIRA,
+  mesaDeCentroDeVidro: { papel: 'mesa', frente: NORTE_E_SUL },
   // Os móveis de imagem das 8 salas (20/12/2026) que sentam ou apoiam: o uso vem da curadoria (`doMovelDeImagem/`).
   ...usosDosMoveisDasSalas(),
 }

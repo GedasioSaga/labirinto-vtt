@@ -1135,6 +1135,25 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   bicicletario: [lugar('pintura', 'Arcos', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'inox')],
   quiosqueDePraca: [lugar('pintura', 'Listras', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'vinho')],
   placaDeRua: [lugar('pintura', 'Chapa', ['inox', 'marmore', 'ardosia', 'vinho', 'azul', 'musgo', 'ocre', 'linho'], 'azul')],
+  // A casa de hoje e o hospital (28/12/2026).
+  microOndas: [],
+  camaBox: [lugar('colcha', 'Colcha', TECIDOS, 'azul')],
+  ventiladorDePe: [],
+  arCondicionado: [],
+  luminariaDeChao: [],
+  estanteModerna: [lugar('madeira', 'Madeira', MADEIRAS, 'pinho')],
+  mesaDeCentroDeVidro: [],
+  sofaModerno: [lugar('estofado', 'Estofado', TECIDOS_DE_TAPETE, 'cinza')],
+  poltronaReclinavel: [lugar('estofado', 'Estofado', TECIDOS_DE_TAPETE, 'ocre')],
+  suporteDeSoro: [],
+  monitorCardiaco: [],
+  cadeiraDeRodas: [],
+  biomboHospitalar: [lugar('pano', 'Pano', TECIDOS, 'linho')],
+  armarioDeRemedios: [],
+  carrinhoDeEmergencia: [],
+  mesaDeCirurgia: [],
+  cilindroDeOxigenio: [],
+  lixeiraHospitalar: [],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */
