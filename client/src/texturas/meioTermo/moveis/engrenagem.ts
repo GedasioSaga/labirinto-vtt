@@ -28,6 +28,7 @@
  */
 import { hash, passoSuave } from '../../ruido'
 import type { AnimacaoDoMovel } from '../../../lib/mobilia/animadores'
+import { DENTES_DA_RODA, MODULO_DAS_RODAS, periodoDaRoda, raioDaPonta, raioDaRaiz, raioPrimitivo, type RodaDentada } from '../../../regras/engrenagem/rodas'
 import { anel, barra, cadeia, caixa, capsula, elipse, menos, poligono, uniao, type Caixa, type Forma, type Ponto } from './formas'
 import { contato, ruido, texturaDaClasse, type Cena, type MaterialDaPeca, type Textura } from './motor'
 import type { ContextoDoMovel, MontarMovel } from './contexto'
@@ -41,27 +42,20 @@ const RAIO_DO_EIXO = 5
 
 type PerfilDoDente = 'reto' | 'serra'
 
-/** Uma roda, em px do desenho (meio da pegada em 0, 0; y para baixo). */
-interface Roda {
-  readonly cx: number
-  readonly cy: number
-  readonly dentes: number
-  /** O módulo: o raio primitivo é `modulo * dentes / 2`; o dente sobe `modulo` acima dele e desce 1,25 abaixo. */
-  readonly modulo: number
-  /** O ângulo de repouso (rad) do meio do 1º dente. */
-  readonly fase: number
+/** Uma roda, em px do desenho (meio da pegada em 0, 0; y para baixo). A conta dos dentes está em `regras/engrenagem/rodas.ts`. */
+export interface Roda extends RodaDentada {
   readonly perfil: PerfilDoDente
   /** Quantos raios de metal (0 = alma cheia com quatro furos). A roda de madeira tem sempre a cruz. */
   readonly raios: number
   readonly semente: number
+  /** A largura do aro, da raiz para dentro. Ausente = uma vez e meia o módulo; a roda grande pede mais, para não virar arame. */
+  readonly aro?: number
+  /** Os pedaços arrancados da beira: o ângulo do meio e a meia largura de cada um, em radianos. */
+  readonly partida?: readonly (readonly [number, number])[]
 }
 
-const raioPrimitivo = (r: Roda): number => (r.modulo * r.dentes) / 2
-const raioDaPonta = (r: Roda): number => raioPrimitivo(r) + r.modulo
-const raioDaRaiz = (r: Roda): number => raioPrimitivo(r) - 1.25 * r.modulo
-
 /** SIMPLES: a roda de 26 dentes, no meio. */
-const RODA_SIMPLES: Roda = { cx: 0, cy: 0, dentes: 26, modulo: 3.4, fase: -Math.PI / 2, perfil: 'reto', raios: 6, semente: 41000 }
+const RODA_SIMPLES: Roda = { cx: 0, cy: 0, dentes: DENTES_DA_RODA.media, modulo: MODULO_DAS_RODAS, fase: -Math.PI / 2, perfil: 'reto', raios: 6, semente: 41000 }
 
 /** PAR: a grande em cima à esquerda e a pequena embaixo à direita, na diagonal, com a distância dos raios primitivos. */
 const MODULO_DO_PAR = 3.3
@@ -100,7 +94,7 @@ const PINO_DA_LINGUETA: Ponto = [44, 23]
 const RUMO_DA_LINGUETA = (19 * Math.PI) / 180
 
 /** Os períodos de uma volta (ms): roda pesada, devagar; a pequena do par na razão dos dentes. */
-const PERIODO_DA_SIMPLES = 18000
+const PERIODO_DA_SIMPLES = periodoDaRoda(DENTES_DA_RODA.media)
 const PERIODO_DA_GRANDE = 14000
 const PERIODO_DA_CATRACA = 24000
 
@@ -132,7 +126,7 @@ function alturaDoDente(perfil: PerfilDoDente, f: number): number {
  * inclinação do flanco (sem isso o chanfro sairia fino no flanco e grosso na ponta). Barata: três contas por pixel,
  * sem polígono de centenas de lados.
  */
-function formaDaRoda(r: Roda, k: number): Forma {
+export function formaDaRoda(r: RodaDentada & { readonly perfil: PerfilDoDente }, k: number): Forma {
   const cx = r.cx * k
   const cy = r.cy * k
   const raiz = raioDaRaiz(r) * k
@@ -204,6 +198,14 @@ function rebite(c: ContextoDoMovel, cena: Cena, x: number, y: number, r: number,
   cena.partes.push(c.peca(elipse(x, y, r, r), mat, { tabua: 0, bisel: r * 0.9, tom: 1.24, metal: 0.55, contorno: 0.24, semente }))
 }
 
+/** O pedaço arrancado da beira: a cunha de borda torta, que come os dentes e um tanto do aro. */
+function lascaArrancada(r: Roda, k: number, rumo: number, meia: number): Forma {
+  const longe = (raioDaPonta(r) + 4) * k
+  const fundo = (raioDaRaiz(r) - 3) * k
+  const em = (a: number, raio: number): Ponto => [r.cx * k + Math.cos(a) * raio, r.cy * k + Math.sin(a) * raio]
+  return poligono([em(rumo - meia, longe), em(rumo - meia * 0.86, fundo), em(rumo - meia * 0.3, fundo - 2.4 * k), em(rumo + meia * 0.14, fundo + 1.8 * k), em(rumo + meia * 0.62, fundo - 1.2 * k), em(rumo + meia, longe), em(rumo, longe + 3 * k)])
+}
+
 /** A roda de metal: o corpo com os dentes e as janelas, a alma rebaixada, o cubo, os parafusos e a porca do eixo. */
 function rodaDeMetal(c: ContextoDoMovel, cena: Cena, r: Roda, k: number): void {
   const P = c.peca
@@ -212,7 +214,7 @@ function rodaDeMetal(c: ContextoDoMovel, cena: Cena, r: Roda, k: number): void {
   const cy = r.cy * k
   const primitivo = raioPrimitivo(r) * k
   const raiz = raioDaRaiz(r) * k
-  const aro = Math.max(2.2, 1.5 * r.modulo) * k
+  const aro = (r.aro ?? Math.max(2.2, 1.5 * r.modulo)) * k
   const cubo = Math.max(5.5, 0.23 * raioPrimitivo(r)) * k
   const fora = raiz - aro
   const dentro = cubo + 2.4 * k
@@ -220,7 +222,7 @@ function rodaDeMetal(c: ContextoDoMovel, cena: Cena, r: Roda, k: number): void {
     r.raios > 0
       ? janelas(cx, cy, fora, dentro, r.raios, Math.max(3.2, 0.15 * raioPrimitivo(r)) * k, r.fase + Math.PI / r.raios, 1.6 * k)
       : furosDaAlma(cx, cy, (fora + dentro) / 2, (fora - dentro) * 0.34, r.fase)
-  const corpo = menos(formaDaRoda(r, k), vazado)
+  const corpo = (r.partida ?? []).reduce((resta, [rumo, meia]) => menos(resta, lascaArrancada(r, k, rumo, meia)), menos(formaDaRoda(r, k), vazado))
   const tex = texDaRoda(cx, cy, primitivo, raioDaPonta(r) * k)
   cena.partes.push(P(corpo, mat, { tabua: 0, bisel: 1.5 * k, tom: 0.95, metal: 0.5, contorno: 0.3, projeta: { dist: 1.4 * k, forca: 0.3 }, textura: tex, semente: r.semente }))
   // A alma rebaixada (entre o aro e o cubo): mais escura, com a beira de cima à esquerda fazendo sombra dentro.
@@ -298,7 +300,7 @@ function rodaDeMadeira(c: ContextoDoMovel, cena: Cena, r: Roda, k: number): void
 }
 
 /** Uma roda, de metal ou de madeira conforme o material escolhido. */
-function roda(c: ContextoDoMovel, cena: Cena, r: Roda, k: number): void {
+export function roda(c: ContextoDoMovel, cena: Cena, r: Roda, k: number): void {
   cena.corDoPiso = ESCURO_DO_METAL
   if (c.m.engrenagem.classe === 'madeira') rodaDeMadeira(c, cena, r, k)
   else rodaDeMetal(c, cena, r, k)
@@ -311,7 +313,7 @@ function roda(c: ContextoDoMovel, cena: Cena, r: Roda, k: number): void {
  * coroa é estreita de propósito: a 3/4 sobe a peça cujo meio cai dentro dela, e o meio dos braços e da ponte fica
  * entre o cubo e a raiz.
  */
-function sombrasDaRoda(cena: Cena, r: Roda, k: number): void {
+export function sombrasDaRoda(cena: Cena, r: Roda, k: number): void {
   const [cx, cy] = [r.cx * k, r.cy * k]
   const meioDosDentes = ((raioDaRaiz(r) + raioDaPonta(r)) / 2) * k
   const fundoDaJanela = (raioDaRaiz(r) - 0.5) * k
@@ -372,7 +374,7 @@ function peEmCruz(c: ContextoDoMovel, cena: Cena, r: Roda, k: number, alcance: n
   mancal(c, cena, cx, cy, 11 * k, semente + 20)
 }
 
-const reguaDe = (c: ContextoDoMovel): number => Math.min(c.w, c.h) / LADO_DO_DESENHO
+const reguaDe = (c: ContextoDoMovel, lado = LADO_DO_DESENHO): number => Math.min(c.w, c.h) / lado
 
 /** SIMPLES, a parte parada: o óleo, o pé em cruz e as sombras da roda. */
 export const montarEngrenagem: MontarMovel = (c, cena) => {
@@ -450,6 +452,41 @@ const montarEngrenagemCatracaParada: MontarMovel = (c, cena) => {
   cena.partes.push(P(lamina, c.m.base, { tabua: 0, bisel: 0.6 * k, tom: 1.22, metal: 0.6, contorno: 0.28, projeta: { dist: 0.7 * k, forca: 0.26 }, semente: 41754 }))
 }
 
+/** As rodas dos outros tamanhos (29/12/2026), com o dente da média: a pequena, a grande e a gigante. O lado é o do desenho de cada uma. */
+const semGiro = { cx: 0, cy: 0, modulo: MODULO_DAS_RODAS, fase: -Math.PI / 2, perfil: 'reto' } as const
+export const RODA_DE_UMA_CASA: Roda = { ...semGiro, dentes: DENTES_DA_RODA.pequena, raios: 0, semente: 41800 }
+export const RODA_DE_QUATRO: Roda = { ...semGiro, dentes: DENTES_DA_RODA.grande, raios: 8, semente: 41900, aro: 15 }
+export const RODA_DE_SEIS: Roda = { ...semGiro, dentes: DENTES_DA_RODA.gigante, raios: 10, semente: 42000, aro: 22 }
+export const RODA_QUEBRADA: Roda = { ...RODA_SIMPLES, semente: 42100, fase: -1.3, partida: [[-0.5, 0.3], [2.2, 0.16]] }
+const LADO_DE_UMA_CASA = LADO_DO_DESENHO / 2
+const LADO_DE_QUATRO = LADO_DO_DESENHO * 2
+const LADO_DE_SEIS = LADO_DO_DESENHO * 3
+
+/** O pé e as sombras da roda de outro tamanho; `grosso` engrossa os braços na proporção dela. */
+const peDaRoda = (r: Roda, lado: number, alcance: number, grosso: number, [ox, oy, oleo]: readonly [number, number, number]): MontarMovel => (c, cena) => {
+  const k = reguaDe(c, lado)
+  cena.corDoPiso = ESCURO_DO_METAL
+  manchaDeOleo(c, cena, ox * k, oy * k, oleo * k, r.semente + 500)
+  sombrasDaRoda(cena, r, k)
+  peEmCruz(c, cena, r, k * grosso, alcance / grosso, r.semente + 510)
+}
+
+/** Os dois pedaços da roda quebrada, caídos ao lado, com os dentes deles. */
+const pedacosCaidos: MontarMovel = (c, cena) => {
+  const k = reguaDe(c)
+  for (const [i, [x, y, giro, meia]] of ([[43, -36, 0.9, 0.24], [-41, 42, 2.6, 0.13]] as const).entries()) {
+    const longe = raioDaPonta(RODA_QUEBRADA)
+    const solta: Roda = { ...RODA_QUEBRADA, cx: x - Math.cos(giro) * (longe - 6), cy: y - Math.sin(giro) * (longe - 6), fase: giro }
+    const cunha = poligono([0, 1, 2, 3].map((q): Ponto => {
+      const [a, raio] = [giro + (q === 0 || q === 3 ? -meia : meia), q < 2 ? longe + 5 : raioDaRaiz(RODA_QUEBRADA) - 3 - q]
+      return [(solta.cx + Math.cos(a) * raio) * k, (solta.cy + Math.sin(a) * raio) * k]
+    }))
+    const pedaco = menos(formaDaRoda(solta, k), { b: formaDaRoda(solta, k).b, d: (px, py) => -cunha.d(px, py) })
+    cena.sombras.push(contato(pedaco, 0.34))
+    cena.partes.push(c.peca(pedaco, c.m.engrenagem, { tabua: 0, bisel: 1.4 * k, tom: 0.9, metal: 0.4, contorno: 0.34, projeta: { dist: 1.4 * k, forca: 0.32 }, semente: 42120 + i }))
+  }
+}
+
 // ---------- as peças que giram ----------
 
 export const montarEngrenagemQueMexe: MontarMovel = (c, cena) => roda(c, cena, RODA_SIMPLES, reguaDe(c))
@@ -470,6 +507,11 @@ export interface PecaQueGira {
   readonly sentido: 1 | -1
 }
 
+/** A roda sozinha no meio da peça, na volta que os dentes dela pedem. */
+export function rodaNoMeio(r: Roda, lado: number): PecaQueGira {
+  return { montar: (c, cena) => roda(c, cena, r, reguaDe(c, lado)), animacao: { animador: 'girar', pivo: { x: 0.5, y: 0.5 }, periodoMs: periodoDaRoda(r.dentes) }, sentido: 1 }
+}
+
 /** As rodas que giram em cada versão. No PAR, a pequena gira ao contrário, no período da grande vezes 11/20. */
 export const PECAS_QUE_GIRAM_DA_ENGRENAGEM: Readonly<Record<string, readonly PecaQueGira[]>> = {
   simples: [{ montar: montarEngrenagemQueMexe, animacao: ANIMACAO_DO_ENGRENAGEM, sentido: 1 }],
@@ -478,6 +520,9 @@ export const PECAS_QUE_GIRAM_DA_ENGRENAGEM: Readonly<Record<string, readonly Pec
     { montar: pequenaQueMexe, animacao: { animador: 'girar', pivo: pivoDe(RODA_PEQUENA), periodoMs: Math.round((PERIODO_DA_GRANDE * DENTES_DA_PEQUENA) / DENTES_DA_GRANDE) }, sentido: -1 },
   ],
   catraca: [{ montar: catracaQueMexe, animacao: { animador: 'girar', pivo: pivoDe(RODA_DA_CATRACA), periodoMs: PERIODO_DA_CATRACA }, sentido: 1 }],
+  pequena: [rodaNoMeio(RODA_DE_UMA_CASA, LADO_DE_UMA_CASA)],
+  grande: [rodaNoMeio(RODA_DE_QUATRO, LADO_DE_QUATRO)],
+  gigante: [rodaNoMeio(RODA_DE_SEIS, LADO_DE_SEIS)],
 }
 
 /** A parte parada de cada versão (o que fica embaixo das rodas que giram). */
@@ -485,6 +530,9 @@ export const PARTES_PARADAS_DA_ENGRENAGEM: Readonly<Record<string, MontarMovel>>
   simples: montarEngrenagem,
   par: montarEngrenagemParParada,
   catraca: montarEngrenagemCatracaParada,
+  pequena: peDaRoda(RODA_DE_UMA_CASA, LADO_DE_UMA_CASA, 32, 0.62, [18, 18, 8]),
+  grande: peDaRoda(RODA_DE_QUATRO, LADO_DE_QUATRO, 134, 1.8, [66, 70, 26]),
+  gigante: peDaRoda(RODA_DE_SEIS, LADO_DE_SEIS, 202, 2.6, [98, 104, 40]),
 }
 
 /** A imagem inteira (a parte parada e as rodas em repouso): a do catálogo e a de "menos movimento". */
@@ -499,3 +547,15 @@ function inteira(versao: string): MontarMovel {
 export const montarEngrenagemSimples: MontarMovel = inteira('simples')
 export const montarEngrenagemPar: MontarMovel = inteira('par')
 export const montarEngrenagemComCatraca: MontarMovel = inteira('catraca')
+export const montarEngrenagemPequena: MontarMovel = inteira('pequena')
+export const montarEngrenagemGrande: MontarMovel = inteira('grande')
+export const montarEngrenagemGigante: MontarMovel = inteira('gigante')
+/** QUEBRADA (29/12/2026): dois pedaços arrancados da beira, caídos ao lado. Não gira. */
+export const montarEngrenagemQuebrada: MontarMovel = (c, cena) => {
+  const k = reguaDe(c)
+  manchaDeOleo(c, cena, 37 * k, 35 * k, 15 * k, 42140)
+  sombrasDaRoda(cena, RODA_QUEBRADA, k)
+  peEmCruz(c, cena, RODA_QUEBRADA, k, 66, 42150)
+  roda(c, cena, RODA_QUEBRADA, k)
+  pedacosCaidos(c, cena)
+}

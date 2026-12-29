@@ -126,7 +126,9 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   // A mina do dono (29/12/2026): a de forja é o desenho de sempre.
   bigorna: { rotulo: 'Versão', opcoes: [{ id: 'deForja', nome: 'De forja' }, { id: 'deCampo', nome: 'De campo' }] },
   // Lote L05: o esgoto. A saída Escorrendo tem o fio de água do animador (`pixi/fioDeAgua.ts`).
-  cano: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'comValvula', nome: 'Com válvula' }] },
+  cano: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'comValvula', nome: 'Com válvula' }, { id: 'cruz', nome: 'Cruz' }, { id: 'comRegistro', nome: 'Com registro' }, { id: 'juntaVazando', nome: 'Junta vazando' }, { id: 'bocaAberta', nome: 'Boca aberta' }] },
+  // O fole do ferreiro é o de sempre; o de fábrica e o rasgado são do céu steampunk (29/12/2026), como as outras versões de vapor desta lista.
+  fole: { rotulo: 'Versão', opcoes: [{ id: 'deFerreiro', nome: 'De ferreiro' }, { id: 'deFabrica', nome: 'De fábrica', tamanho: { largura: 2.4, altura: 1.2 } }, { id: 'rasgado', nome: 'Rasgado' }] },
   saidaDeEsgoto: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'escorrendo', nome: 'Escorrendo' }] },
   // A comporta abre e fecha no meio do jogo (14/12/2026, `lib/agua/comporta.ts`): a outra versão fica pré-pintada.
   // Os dois pares da cancela e o da ponte (29/12/2026): a 1ª versão de cada uma é o desenho de sempre.
@@ -182,9 +184,17 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   estacaComCranio: { rotulo: 'Versão', opcoes: [{ id: 'uma', nome: 'Uma' }, { id: 'tres', nome: 'Três' }] },
   caldeirao: { rotulo: 'Versão', opcoes: [{ id: 'caldo', nome: 'Caldo' }, { id: 'verde', nome: 'Verde borbulhando' }] },
   // Lote L10: os mecanismos. A caldeira fria não tem o fogo da fornalha.
-  engrenagem: { rotulo: 'Versão', opcoes: [{ id: 'simples', nome: 'Simples' }, { id: 'par', nome: 'Par engrenado' }, { id: 'catraca', nome: 'Com catraca' }] },
+  // A média era a "Simples": só o nome mudou (29/12/2026). Os dentes têm o mesmo tamanho em todas (`regras/engrenagem/rodas.ts`).
+  engrenagem: {
+    rotulo: 'Versão',
+    opcoes: [
+      { id: 'simples', nome: 'Média' }, { id: 'par', nome: 'Par engrenado' }, { id: 'catraca', nome: 'Com catraca' }, { id: 'pequena', nome: 'Pequena', tamanho: { largura: 1, altura: 1 } },
+      { id: 'grande', nome: 'Grande', tamanho: { largura: 4, altura: 4 } }, { id: 'gigante', nome: 'Gigante', tamanho: { largura: 6, altura: 6 } }, { id: 'quebrada', nome: 'Quebrada' },
+    ],
+  },
   relogioDePe: { rotulo: 'Versão', opcoes: [{ id: 'classico', nome: 'Clássico' }, { id: 'quebrado', nome: 'Quebrado' }] },
-  caldeiraAVapor: { rotulo: 'Versão', opcoes: [{ id: 'ligada', nome: 'Ligada' }, { id: 'fria', nome: 'Fria', semLuz: true }] },
+  caldeiraAVapor: { rotulo: 'Versão', opcoes: [{ id: 'ligada', nome: 'Ligada' }, { id: 'fria', nome: 'Fria', semLuz: true }, { id: 'rachada', nome: 'Rachada', semLuz: true }] },
+  painelDeValvulas: { rotulo: 'Versão', opcoes: [{ id: 'comValvulas', nome: 'Com válvulas' }, { id: 'comManometros', nome: 'Com manômetros' }, { id: 'estourado', nome: 'Estourado' }] },
   automato: { rotulo: 'Versão', opcoes: [{ id: 'deCorda', nome: 'De corda' }, { id: 'aVapor', nome: 'A vapor' }, { id: 'desmontado', nome: 'Desmontado' }] },
   mostradorDeRelogio: { rotulo: 'Versão', opcoes: [{ id: 'inteiro', nome: 'Inteiro' }, { id: 'quebrado', nome: 'Quebrado' }] },
   esferaArmilar: { rotulo: 'Versão', opcoes: [{ id: 'armilar', nome: 'Esfera armilar' }, { id: 'planetario', nome: 'Planetário' }] },
@@ -213,12 +223,12 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   tubulao: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'valvulao', nome: 'Com válvula' }, { id: 'boca', nome: 'Boca aberta' }, { id: 'rompido', nome: 'Rompido' }] },
   tubulaoVertical: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }, { id: 'comEscada', nome: 'Com escada' }] },
   feixeDeCanos: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'descendo', nome: 'Descendo no ralo' }] },
-  chamineIndustrial: { rotulo: 'Versão', opcoes: [{ id: 'aco', nome: 'De aço' }, { id: 'tijolo', nome: 'De tijolo' }, { id: 'apagada', nome: 'Apagada' }] },
+  chamineIndustrial: { rotulo: 'Versão', opcoes: [{ id: 'aco', nome: 'De aço' }, { id: 'tijolo', nome: 'De tijolo' }, { id: 'apagada', nome: 'Apagada' }, { id: 'deLatao', nome: 'De latão' }] },
   caldeiraColossal: { rotulo: 'Versão', opcoes: [{ id: 'acesa', nome: 'Acesa' }, { id: 'fria', nome: 'Fria', semLuz: true }, { id: 'rachada', nome: 'Rachada', semLuz: true }] },
   tamborQuimico: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }, { id: 'tombado', nome: 'Tombado' }] },
   vigaTrelicada: { rotulo: 'Versão', opcoes: [{ id: 'reta', nome: 'Reta' }, { id: 'comPassarela', nome: 'Com passarela' }, { id: 'partida', nome: 'Partida' }] },
   guardaCorpoDeAco: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'canto', nome: 'Canto' }, { id: 'quebrado', nome: 'Quebrado' }] },
-  respiroBlindado: { rotulo: 'Versão', opcoes: [{ id: 'redondo', nome: 'Redondo' }, { id: 'persiana', nome: 'Persiana' }, { id: 'soltandoGas', nome: 'Soltando gás' }] },
+  respiroBlindado: { rotulo: 'Versão', opcoes: [{ id: 'redondo', nome: 'Redondo' }, { id: 'persiana', nome: 'Persiana' }, { id: 'soltandoGas', nome: 'Soltando gás' }, { id: 'soltandoVapor', nome: 'Soltando vapor' }] },
   guindasteDeTorre: { rotulo: 'Versão', opcoes: [{ id: 'comCarga', nome: 'Com a carga' }, { id: 'vazio', nome: 'Vazio' }] },
   // A fortaleza: o canhão pronto ou aberto, recolhido, recuado; a pedra inteira ou quebrada; a estufa quebrada não ilumina.
   // O canhão visto de frente não tem versão.
@@ -234,7 +244,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   estufaDeVidro: { rotulo: 'Versão', opcoes: [{ id: 'acesa', nome: 'Acesa' }, { id: 'quebrada', nome: 'Quebrada', semLuz: true }] },
   // A leva de 15/12/2026. A versão apagada do cadinho, da coluna de descarga, da bússola de pedestal e do tanque não
   // ilumina (`semLuz`); o canhão órgão e a mesa de calibragem têm uma versão só.
-  bombaDePistao: { rotulo: 'Versão', opcoes: [{ id: 'batendo', nome: 'Batendo' }, { id: 'parada', nome: 'Parada' }] },
+  bombaDePistao: { rotulo: 'Versão', opcoes: [{ id: 'batendo', nome: 'Batendo' }, { id: 'parada', nome: 'Parada' }, { id: 'vazando', nome: 'Vazando' }] },
   cadinhoDeFundicao: { rotulo: 'Versão', opcoes: [{ id: 'cheio', nome: 'Cheio' }, { id: 'vazio', nome: 'Vazio', semLuz: true }] },
   colunaDeDescarga: { rotulo: 'Versão', opcoes: [{ id: 'ativa', nome: 'Ativa' }, { id: 'apagada', nome: 'Apagada', semLuz: true }] },
   cubaDeComposto: { rotulo: 'Versão', opcoes: [{ id: 'cheia', nome: 'Cheia' }, { id: 'vazia', nome: 'Vazia' }, { id: 'transbordando', nome: 'Transbordando' }] },

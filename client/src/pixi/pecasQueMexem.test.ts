@@ -134,7 +134,7 @@ function desenho(tipo: TipoComTextura, versao: string | undefined, parte?: Desen
 
 describe('o registro dos móveis que mexem', () => {
   it('a lista da tela é a do registro, e toda animação é usável', () => {
-    expect([...TIPOS_QUE_MEXEM].sort()).toEqual([...TIPOS_COM_PECA_QUE_MEXE, ...TIPOS_COM_VAPOR].sort())
+    expect([...TIPOS_QUE_MEXEM].sort()).toEqual([...new Set([...TIPOS_COM_PECA_QUE_MEXE, ...TIPOS_COM_VAPOR])].sort())
     expect([...TIPOS_COM_VAPOR_NA_TELA].sort()).toEqual([...TIPOS_COM_VAPOR].sort())
     const animacoes: AnimacaoDoMovel[] = []
     for (const tipo of [...TIPOS_COM_PECA_QUE_MEXE, ...TIPOS_COM_VAPOR]) {
@@ -211,14 +211,17 @@ describe('o registro dos móveis que mexem', () => {
         const rotulo = `${tipo}/${versao ?? '1ª'}`
         if (naBoca === undefined || naTres === undefined) throw new Error(`${rotulo}: nada desenhado na boca`)
         const sobe = subidaDoPontoNaTresQuartos(cima, perfil, pv.x, pv.y)
-        expect(sobe, rotulo).toBeGreaterThan(0)
+        // O painel de válvulas fica rente à parede: na 3/4 ele é o desenho de cima, e a boca não sobe.
+        if (tipo === 'painelDeValvulas') expect(sobe, rotulo).toBe(0)
+        else expect(sobe, rotulo).toBeGreaterThan(0)
         expect(sobe, rotulo).toBeCloseTo(naBoca.dy - naTres.dy, 6)
         conferidos += 1
       }
     }
     // Três de antes e quatro da leva de 14/12/2026: a chaminé de aço e a de tijolo, a caldeira colossal e o respiro com gás.
-    // E o destilador da leva de 15/12/2026.
-    expect(conferidos).toBe(8)
+    // E o destilador da leva de 15/12/2026. O céu steampunk (29/12/2026) soma 24: 16 das máquinas, a junta do cano grosso e as 7 versões
+    // novas das peças de antes.
+    expect(conferidos).toBe(32)
   })
 })
 

@@ -8,6 +8,7 @@
  */
 import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
 import type { MontarMovel } from '../contexto'
+import { soOsDesenhos, VERSOES_NOVAS_DE_ANTES } from '../vapor/indice'
 import { versoesDoNichoFunerario } from './nichoFunerarioVersoes'
 import { versoesDoPiramideEmDegraus } from './piramideEmDegrausVersoes'
 import { versoesDoBau } from './bauVersoes'
@@ -282,6 +283,9 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   armario: versoesDoArmario,
   // A cadeira giratória de escritório (29/12/2026, a sala de rádio).
   cadeiraGiratoria: versoesDaCadeiraGiratoria,
+  // O fole de fábrica e o rasgado, o painel de manômetros e o estourado (29/12/2026, o céu steampunk).
+  fole: soOsDesenhos(VERSOES_NOVAS_DE_ANTES.fole),
+  painelDeValvulas: soOsDesenhos(VERSOES_NOVAS_DE_ANTES.painelDeValvulas),
   ...VERSOES_DA_ARTE_NOVA,
 }
 
