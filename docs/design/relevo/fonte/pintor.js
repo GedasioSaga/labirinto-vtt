@@ -8,7 +8,7 @@
  */
 import { pintarPedaco, sementeDoChao, torcaoDaTextura } from '@programa/texturas/meioTermo/chaoNoMundo'
 import { FOLGA_DA_GRADE, N, PEDACO, RES, criarCampo } from './campo.js'
-import { LADO_DO_AZULEJO as S, NIVEIS, PX, ladoEmQuadrados } from './cena.js'
+import { ALCANCE_DO_FOGO, LADO_DO_AZULEJO as S, LUZES, NIVEIS, PX, ladoEmQuadrados } from './cena.js'
 import { entre, mistura, naFaixa, ruido, sorte, suave } from './contas.js'
 import { MATERIAIS, perfil } from './malha.js'
 import { larguraDaFace } from './montanha.js'
@@ -22,15 +22,7 @@ const [GRAMA, TERRA, PEDRA, , NEVE] = MATERIAIS.map((_, i) => i)
 /** Quanto de cinza e quanto de luz entra em cada chão do programa: ele cobre o mapa inteiro e a pedra clara tem de saltar. */
 const AJUSTE = [[0.5, 0.67], [0.04, 0.85], [0.4, 1], [0.12, 0.95], [0, 0.96], [0.25, 0.98]]
 
-/** A luz de cada hora: a cor do dia, a cor do que fica na sombra e a da névoa. */
-export const LUZES = {
-  manha: { dia: [1.02, 0.97, 0.91], sombra: [0.44, 0.49, 0.62], nevoa: [205, 208, 206] },
-  dia: { dia: [1, 1, 1], sombra: [0.4, 0.43, 0.48], nevoa: [158, 178, 190] },
-  tarde: { dia: [1.08, 0.92, 0.75], sombra: [0.4, 0.4, 0.54], nevoa: [214, 178, 150] },
-  noite: { dia: [0.47, 0.5, 0.78], sombra: [0.4, 0.42, 0.56], nevoa: [44, 72, 132] },
-}
 const FOGO = [1.25, 0.66, 0.22]
-export const ALCANCE_DO_FOGO = 9
 const sorteDoDegrau = (n) => sorte(91, n)
 /** A cor do que a jogadora não viu. */
 const ESCURO = [12, 12, 14]
@@ -752,4 +744,4 @@ function prepararPeca(o) {
 }
 
 
-export { cenaDoMestre, cenaDaJogadora, mudancas, ladoEmQuadrados } from './cena.js'
+export { LUZES, cenaDoMestre, ladoEmQuadrados } from './cena.js'

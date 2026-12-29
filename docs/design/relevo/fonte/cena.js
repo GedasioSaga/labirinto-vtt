@@ -18,6 +18,16 @@ const [GRAMA, TERRA, PEDRA, AREIA, NEVE, VULCANICA] = MATERIAIS.map((_, i) => i)
 /** Por hora: quantos quadrados de sombra por 1 de altura e quanto o sol gira. A luz continua vindo de cima à esquerda. */
 const SOL = { manha: [1.6, -20], dia: [1.15, 0], tarde: [1.9, 20], noite: [1.2, 0] }
 
+/** A luz de cada hora: a cor do dia, a cor do que fica na sombra e a da névoa. */
+export const LUZES = {
+  manha: { dia: [1.02, 0.97, 0.91], sombra: [0.44, 0.49, 0.62], nevoa: [205, 208, 206] },
+  dia: { dia: [1, 1, 1], sombra: [0.4, 0.43, 0.48], nevoa: [158, 178, 190] },
+  tarde: { dia: [1.08, 0.92, 0.75], sombra: [0.4, 0.4, 0.54], nevoa: [214, 178, 150] },
+  noite: { dia: [0.47, 0.5, 0.78], sombra: [0.4, 0.42, 0.56], nevoa: [44, 72, 132] },
+}
+/** Até onde a fogueira ilumina, em quadrados, e só no andar dela. */
+export const ALCANCE_DO_FOGO = 9
+
 export function solDaHora(hora) {
   const [comprida, giro] = SOL[hora]
   const a = Math.atan2(DIRECAO_DA_SOMBRA.y, DIRECAO_DA_SOMBRA.x) + (giro * Math.PI) / 180
@@ -126,7 +136,7 @@ export function cenaDoMestre(estado) {
   const c = { L: M.L, A: M.A, H: M.H, mat: M.mat, face: M.face, agua: M.agua, pass: M.pass, conhecido: null }
   return acabar({
     largura: estado.largura, altura: estado.altura, L: M.L, A: M.A,
-    H: M.H, mat: M.mat, beira: M.beira, agua: M.agua, cai: M.cachoeira, conhecido: null,
+    H: M.H, Z: M.Z, mat: M.mat, beira: M.beira, agua: M.agua, cai: M.cachoeira, conhecido: null,
     passagens: M.passagens.map((p) => faixaPronta({ ...p, za: p.de, zb: p.para })),
     pontes: M.pontes.map((p) => faixaPronta({ ...p, tipo: p.que })),
     hora: estado.hora, nevoa: estado.nevoa, alto,
@@ -138,8 +148,9 @@ export function cenaDaJogadora(pacote) {
   const [largura, altura] = pacote.mapa
   const [L, A] = [largura * 2, altura * 2]
   const n = L * A
-  const { onde, H: hs, mat: ms, beira: bs, agua: as, face: fs, cai: cs } = pacote.celulas
+  const { onde, H: hs, mat: ms, beira: bs, agua: as, face: fs, cai: cs, Z: zs } = pacote.celulas
   const [H, mat, beira, agua, face, cai, conhecido, pass] = [new Int8Array(n), new Uint8Array(n), new Uint8Array(n), new Uint8Array(n), new Uint8Array(n), new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)]
+  const Z = new Float32Array(n)
   const fila = new Int32Array(n)
   let fim = 0
   onde.forEach((q, k) => {
@@ -149,6 +160,7 @@ export function cenaDaJogadora(pacote) {
     agua[q] = as[k]
     face[q] = fs[k]
     cai[q] = cs[k]
+    Z[q] = zs[k]
     conhecido[q] = 1
     fila[fim++] = q
   })
@@ -161,6 +173,7 @@ export function cenaDaJogadora(pacote) {
       tem[v] = 1
       H[v] = H[q]
       mat[v] = mat[q]
+      Z[v] = H[q]
       fila[fim++] = v
     }
   }
@@ -170,10 +183,10 @@ export function cenaDaJogadora(pacote) {
     for (let s = 0; s <= l; s += 0.25) for (let v = -p.largura / 2; v <= p.largura / 2; v += 0.25) pass[Math.floor((p.a[1] + uy * s + ux * v) * 2) * L + Math.floor((p.a[0] + ux * s - uy * v) * 2)] = 1
   }
   return acabar({
-    largura, altura, L, A, H, mat, beira, agua, cai, conhecido,
+    largura, altura, L, A, H, Z, mat, beira, agua, cai, conhecido,
     passagens: pacote.passagens.map(faixaPronta), pontes: pacote.pontes.map(faixaPronta),
     // A névoa conta a partir dos pés dela: o ponto mais alto do mapa não viaja.
-    hora: pacote.hora, nevoa: pacote.nevoa, alto: pacote.ela.z + 2.5,
+    hora: pacote.hora, nevoa: pacote.nevoa, alto: Math.round(pacote.ela.z / 3) * 3 + 2.5,
   }, { L, A, H, mat, face, agua, pass, conhecido }, pacote.pecas, pacote.enfeites)
 }
 

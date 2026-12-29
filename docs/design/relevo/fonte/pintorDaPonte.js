@@ -98,6 +98,7 @@ function comAPonta(p) {
 /** Ponto do arco de pedra: devolve a opacidade e põe a cor. `desce` > 0 é a frente dele, embaixo da beira. */
 function pontoDaPedra(x, y, z, desce, o, cor) {
   const { s, v, l, meia, t, passo } = o
+  if (Math.abs(v) > meia * 1.45 + 0.4 || s < -FOLGA || s > l + FOLGA) return 0
   // Pedras menores que as da beira: a ponte é fina e um bloco largo a cortaria em gomos.
   blocoDaBeira(x * 1.6, y * 1.6)
   const bloco = cel.f1

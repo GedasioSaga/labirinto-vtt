@@ -77,11 +77,12 @@ export function vistaDaJogadora(estado, dela, memoria) {
   const sabe = memoria.celulas && memoria.celulas.length === ve.length ? memoria.celulas.slice() : new Uint8Array(ve.length)
   for (let q = 0; q < ve.length; q += 1) if (ve[q] > sabe[q]) sabe[q] = ve[q]
 
-  const [onde, H, mat, beira, agua, face, cai] = [[], [], [], [], [], [], []]
+  const [onde, H, Z, mat, beira, agua, face, cai] = [[], [], [], [], [], [], [], []]
   for (let q = 0; q < sabe.length; q += 1) {
     if (!sabe[q]) continue
     onde.push(q)
     H.push(M.H[q])
+    Z.push(curto(M.Z[q]))
     mat.push(M.mat[q])
     beira.push(M.beira[q])
     agua.push(sabe[q] === SO_A_BEIRA ? 0 : M.agua[q])
@@ -109,14 +110,23 @@ export function vistaDaJogadora(estado, dela, memoria) {
     mapa: [estado.largura, estado.altura],
     hora: estado.hora,
     nevoa: estado.nevoa,
+    enfeites: estado.enfeites,
+    queda: avisoDaQueda(M, dela, ve),
     ela: { x: dela.x, y: dela.y, z: curto(olhos.pe), naPonte: dela.camada !== 'chao' },
-    celulas: { onde, H, mat, beira, agua, face, cai },
+    celulas: { onde, H, Z, mat, beira, agua, face, cai },
     passagens: passagens.sort(porLugar),
     pontes: pontes.sort(porLugar),
     fichas: estado.fichas.filter((f) => f.id !== dela.id && aVista(f, alturaDaFicha(M, f))).map((f) => ({ x: f.x, y: f.y, z: curto(alturaDaFicha(M, f)), cor: f.cor, naPonte: f.camada !== 'chao' })).sort((a, b) => a.x - b.x || a.y - b.y),
     pecas: estado.pecas.filter((p) => sabe[celulaEm(M, p.x, p.y)] === TUDO).map((p) => ({ peca: p.peca, x: p.x, y: p.y, giro: p.giro })).sort((a, b) => a.x - b.x || a.y - b.y),
   }
   return { pacote, ve, memoria: { celulas: sabe, pontes: memoria.pontes } }
+}
+
+/** O que ela lê perto da beira: o tamanho da queda, ou só que o fundo não aparece. */
+function avisoDaQueda(M, dela, ve) {
+  const q = quedaPerto(M, dela)
+  if (!q) return null
+  return ve[celulaEm(M, q.x, q.y)] === TUDO ? { altura: q.altura, metros: q.metros } : { semFundo: true }
 }
 
 /** Os trechos seguidos de uma faixa que ela já viu: `[{ tipo, a, b, za, zb, largura, comeca, acaba }]`. */

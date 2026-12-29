@@ -3,9 +3,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { sorte } from './fonte/contas.js'
+import { criarMesa } from './fonte/mesa.js'
 import {
-  andar, celulaEm, criarEstado, malhaDe, passarPincel, pisoDaPonte, porLago, porMontanha, porPassagem, porPenhasco, porRio, quedasDoRio,
+  alturaDaFicha, andar, celulaEm, criarEstado, malhaDe, mudarForma, passarPincel, pisoDaPonte, porFicha, porLago, porMontanha, porPassagem, porPeca,
+  porPenhasco, porRio, quedasDoRio, sortearDeNovo,
 } from './fonte/relevo.js'
+import { semMemoria, vistaDaJogadora } from './fonte/visao.js'
 
 const SEMENTES = 200
 const BEIRAS = ['rochosa', 'aPique', 'emDegraus']
@@ -98,4 +101,125 @@ test('200 sementes: ninguém atravessa andar, toda escada liga dois andares, tod
   }
   // O sorteio tem de ter posto de tudo, senão o teste passaria vazio.
   assert.ok(vistos.passagem > 200 && vistos.ponte > 40 && vistos.rio > 100 && vistos.queda > 40 && vistos.passo > 20000, JSON.stringify(vistos))
+})
+
+test('gestos: o que está longe não se mexe, por cima e por baixo da ponte não se encontram, e o que perde o apoio volta no Ctrl+Z', () => {
+  let mudou = 0
+  for (let semente = 1; semente <= SEMENTES; semente += 1) {
+    const s = (k) => sorte(semente, k, 78)
+    let e = criarEstado(80, 48, semente)
+    e = porMontanha(e, { x: 62, y: 24, raio: 9, altura: 6, andares: 2, irregular: 0.6, semente }).estado
+    const m = porMontanha(e, { x: 18 + s(1) * 4, y: 20 + s(2) * 8, raio: 6 + s(3) * 5, altura: 3 + Math.floor(s(4) * 9), andares: 1 + Math.floor(s(5) * 3), irregular: s(6), semente: semente * 3 })
+    const [x, y] = [18 + s(7) * 6, 20 + s(8) * 8]
+    const f = m.estado.formas.find((v) => v.id === m.id)
+    const longe = f.raio * 1.9 + 7
+    // Sem escada: a da própria montanha muda de lado quando o pincel tira o chão dela, e isso é o certo.
+    const lisa = mudarForma(m.estado, m.id, { trilha: false }).estado
+    for (const [gesto, antes, depois, raio] of [
+      ['Sorteio novo', m.estado, sortearDeNovo(m.estado, m.id, semente * 5 + 1).estado, longe],
+      ['pincel', lisa, passarPincel(lisa, [[x, y], [x + 4, y + 2]], { tamanho: 5, degrau: 2, desce: s(9) < 0.5 }).estado, 13],
+    ]) {
+      const [A, B] = [malhaDe(antes), malhaDe(depois)]
+      const [cx, cy] = gesto === 'pincel' ? [x + 2, y + 1] : [f.x, f.y]
+      for (let q = 0; q < A.H.length; q += 1) {
+        const igual = A.H[q] === B.H[q] && A.Z[q] === B.Z[q] && A.mat[q] === B.mat[q] && A.face[q] === B.face[q] && Boolean(A.pass[q]) === Boolean(B.pass[q])
+        if (igual) continue
+        mudou += 1
+        const [px, py] = [((q % A.L) + 0.5) / 2, (Math.floor(q / A.L) + 0.5) / 2]
+        assert.ok(Math.hypot(px - cx, py - cy) < raio, `semente ${semente}: ${gesto} mexeu em ${px},${py}`)
+      }
+    }
+  }
+  assert.ok(mudou > 10000, 'os gestos não mudaram nada')
+
+  // Um vale entre dois paredões, com a ponte de um lado ao outro.
+  let vale = criarEstado(48, 32, 1)
+  vale = porPenhasco(vale, [[18, -1], [18, 33]], { lado: -1, altura: 6, fundo: 16 }).estado
+  vale = porPenhasco(vale, [[30, -1], [30, 33]], { lado: 1, altura: 6, fundo: 16 }).estado
+  const comPonte = porPassagem(vale, [16, 16], [32, 16], { tipo: 'pedra' })
+  const M = malhaDe(comPonte.estado)
+  assert.equal(M.pontes.length, 1, 'a ponte não coube')
+  const cy = Math.floor(M.pontes[0].a[1]) + 0.5
+  let emCima = { x: 14.5, y: cy, camada: 'chao' }
+  let embaixo = { x: 24.5, y: cy - 6, camada: 'chao' }
+  let cruzou = false
+  for (let k = 0; k < 20; k += 1) {
+    emCima = andar(M, emCima, 1, 0)
+    if (k >= 4 && k < 16) embaixo = andar(M, embaixo, 0, 1)
+    if (emCima.x !== embaixo.x || emCima.y !== embaixo.y) continue
+    cruzou = true
+    assert.notEqual(emCima.camada, embaixo.camada, 'as duas na mesma camada')
+    assert.ok(alturaDaFicha(M, emCima) - alturaDaFicha(M, embaixo) > 5, 'as duas na mesma altura')
+  }
+  assert.ok(cruzou, 'as duas não chegaram ao mesmo lugar')
+  assert.deepEqual([emCima.x, emCima.camada, embaixo.y, embaixo.camada], [34.5, 'chao', cy + 6, 'chao'], 'alguém parou no caminho')
+
+  const mesa = criarMesa('desfiladeiro')
+  const antes = mesa.estado
+  const ponte = malhaDe(antes).pontes[0]
+  const apoio = antes.formas.find((f) => f.tipo === 'montanha' && Math.hypot(f.x - ponte.a[0], f.y - ponte.a[1]) < f.raio)
+  mesa.apagar({ tipo: 'montanha', id: apoio.id })
+  assert.ok(!mesa.estado.formas.some((f) => f.id === ponte.id), 'a ponte ficou no ar')
+  assert.match(mesa.recado.texto, /ponte.* o apoio/)
+  mesa.desfazer()
+  assert.equal(mesa.estado, antes, 'o Ctrl+Z não devolveu tudo')
+
+  const beira = porPenhasco(criarEstado(48, 32, 1), [[4, 16], [44, 16]], { altura: 5, fundo: 10 })
+  const [norte, sul] = [[24, 12], [24, 20]]
+  const alturas = (e) => [norte, sul].map((p) => malhaDe(e).H[celulaEm(malhaDe(e), ...p)])
+  assert.deepEqual(alturas(beira.estado), [5, 0])
+  assert.deepEqual(alturas(mudarForma(beira.estado, beira.id, { lado: -beira.estado.formas[0].lado }).estado), [0, 5], 'virar não trocou o lado')
+})
+
+test('jogadora: de baixo ela não recebe nada do que há em cima, e do alto recebe quem está embaixo', () => {
+  const PODE = new Set(['mapa', 'hora', 'nevoa', 'enfeites', 'queda', 'altura', 'metros', 'semFundo', 'ela', 'x', 'y', 'z', 'naPonte', 'celulas', 'onde', 'H', 'Z', 'mat', 'beira', 'agua', 'face', 'cai',
+    'passagens', 'pontes', 'tipo', 'a', 'b', 'za', 'zb', 'largura', 'comeca', 'acaba', 'fichas', 'cor', 'pecas', 'peca', 'giro'])
+  const chaves = (v, o = new Set()) => {
+    if (v && typeof v === 'object') for (const [k, w] of Object.entries(v)) { if (!Array.isArray(v)) o.add(k); chaves(w, o) }
+    return o
+  }
+  const passeio = (e) => {
+    const M = malhaDe(e)
+    let memoria = semMemoria()
+    let ela = e.fichas[0]
+    const recebeu = []
+    for (let k = 0; k < 60; k += 1) {
+      const r = vistaDaJogadora(e, ela, memoria)
+      memoria = r.memoria
+      recebeu.push(JSON.stringify(r.pacote))
+      for (const nome of chaves(r.pacote)) assert.ok(PODE.has(nome), `o pacote leva "${nome}"`)
+      assert.ok(r.pacote.celulas.onde.every((q) => memoria.celulas[q]), 'recebeu lugar que não viu')
+      ela = andar(M, ela, k < 30 ? 1 : 0, k < 30 ? 0 : -1)
+    }
+    return recebeu
+  }
+  let base = criarEstado(72, 54, 1)
+  const m = porMontanha(base, { x: 36, y: 24, raio: 15, altura: 6, andares: 1, irregular: 0.3, trilha: false, semente: 8 })
+  base = porFicha(m.estado, 16.5, 48.5, { cor: '#fff', dela: true })
+  const esperado = passeio(base)
+
+  const comGente = porFicha(base, 36.5, 24.5, { cor: '#f00', dela: false })
+  const outros = {
+    'uma ficha': comGente,
+    'um lago': porLago(base, [[34, 22], [37, 24]], { tamanho: 6 }).estado,
+    'uma barraca': porPeca(base, 'tenda0', 36, 24),
+    'mais um andar': porMontanha(base, { x: 36, y: 24, raio: 5, altura: 4, andares: 1, irregular: 0.2, trilha: false, semente: 3 }).estado,
+    'outra semente': { ...base, semente: 999 },
+  }
+  for (const [nome, e] of Object.entries(outros)) {
+    assert.ok(e !== base && (nome !== 'mais um andar' || Math.max(...malhaDe(e).H) === 10), `${nome}: não entrou no mapa`)
+    const passo = passeio(e).findIndex((r, k) => r !== esperado[k])
+    assert.equal(passo, -1, `de baixo dá para saber no passo ${passo}: ${nome} em cima`)
+  }
+
+  // Trocando de lugar: ela em cima, perto da beira, e a outra no pé.
+  const M = malhaDe(comGente)
+  const H = (x, y) => M.H[celulaEm(M, x, y)]
+  let beira = 24.5
+  while (H(36.5, beira + 1) === 6 && !M.face[celulaEm(M, 36.5, beira + 1)]) beira += 1
+  const e = { ...comGente, fichas: [{ ...comGente.fichas[0], x: 36.5, y: beira }, { ...comGente.fichas[1], x: 36.5, y: beira + 9 }] }
+  const { pacote } = vistaDaJogadora(e, e.fichas[0], semMemoria())
+  assert.deepEqual(pacote.fichas.map((f) => [f.x, f.y, f.z]), [[36.5, beira + 9, 0]], 'do alto ela não vê quem está no pé')
+  assert.deepEqual(pacote.queda, { altura: 6, metros: 9 })
+  assert.deepEqual(vistaDaJogadora(e, e.fichas[1], semMemoria()).pacote.fichas, [], 'do pé ela vê quem está em cima')
 })

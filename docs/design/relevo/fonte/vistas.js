@@ -40,6 +40,27 @@ export function doMapa({ vista, cx = 0, cy = 0 }, sx, sy, altura) {
   return [sx, sy]
 }
 
+/** Na vista inclinada, o `y` do mapa de cada linha da tela (de cima para baixo) numa coluna, com uma varrida só. */
+export function colunaDoMapa(x, linhas, altura) {
+  const o = new Array(linhas.length)
+  let k = linhas.length - 1
+  for (let y = linhas[k] + 20 * SUBIDA; k >= 0; y -= PASSO) {
+    const sobe = y - altura(x, y) * SUBIDA
+    while (k >= 0 && sobe <= linhas[k]) {
+      o[k] = y
+      k -= 1
+    }
+  }
+  return o
+}
+
+/** O ponto do mapa de um plano na altura `z`: é a conta de quem puxa uma montanha que ainda não existe. */
+export function doPlano({ vista, cx = 0, cy = 0 }, sx, sy, z) {
+  if (vista === 'inclinada') return [sx, sy + z * SUBIDA]
+  const k = vista === 'andares' ? 1 + CRESCE * z : 1
+  return [cx + (sx - cx) / k, cy + (sy - cy) / k]
+}
+
 /** Há montanha na frente deste ponto, na vista inclinada? É quando a ficha vira um anel fraco. */
 export function tapado({ vista }, x, y, z, altura) {
   if (vista !== 'inclinada') return false

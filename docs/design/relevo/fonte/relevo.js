@@ -102,10 +102,13 @@ function comContaDeAndares(r) {
 export function porPenhasco(estado, traco, escolhas = {}) {
   const linha = enxugar(traco, 0.35).map((p) => p.map(curto))
   if (linha.length < 2 || medida(linha) < TRACO_MINIMO) return nada(estado, 'Puxe um traço mais comprido para o penhasco.')
-  // O lado alto começa em cima na tela, puxe da esquerda ou da direita.
+  return juntar(estado, { tipo: 'penhasco', linha, lado: ladoDeCima(linha), ...PENHASCO_PADRAO, ...escolhas })
+}
+
+/** O lado alto começa em cima na tela, puxe da esquerda ou da direita. */
+export function ladoDeCima(linha) {
   const [dx, dy] = [linha[linha.length - 1][0] - linha[0][0], linha[linha.length - 1][1] - linha[0][1]]
-  const lado = Math.abs(dx) > Math.abs(dy) * 0.3 ? (dx > 0 ? 1 : -1) : dy > 0 ? -1 : 1
-  return juntar(estado, { tipo: 'penhasco', linha, lado, ...PENHASCO_PADRAO, ...escolhas })
+  return Math.abs(dx) > Math.abs(dy) * 0.3 ? (dx > 0 ? 1 : -1) : dy > 0 ? -1 : 1
 }
 
 const medida = (linha) => linha.reduce((s, p, i) => (i ? s + comprimento(p[0] - linha[i - 1][0], p[1] - linha[i - 1][1]) : 0), 0)
@@ -191,6 +194,17 @@ const RECUSAS = {
 }
 const dizerRecusa = (r, tipo) => (typeof RECUSAS[r] === 'string' ? RECUSAS[r] : RECUSAS[r][tipo])
 
+/** Como a passagem ficaria se ele soltasse agora: as faixas, ou o motivo de não caber. */
+export function preverPassagem(estado, p0, p1, { tipo, largura }) {
+  const M = malhaDe(estado)
+  if (tipo === 'pedra' || tipo === 'corda') {
+    const { ponte, recusa } = encaixarPonte(M, p0, p1, tipo)
+    return recusa ? { faixas: [], recusa: dizerRecusa(recusa, tipo) } : { faixas: [ponte], recusa: null }
+  }
+  const { lances, recusa } = lancesNaLinha(M, p0, p1, largura, tipo)
+  return recusa ? { faixas: [], recusa: dizerRecusa(recusa, tipo) } : { faixas: lances.map((l) => ({ ...l, largura })), recusa: null }
+}
+
 export function porPassagem(estado, p0, p1, { tipo, largura = 2 }) {
   const M = malhaDe(estado)
   if (tipo === 'pedra' || tipo === 'corda') {
@@ -244,6 +258,13 @@ export function levar(estado, coisa, x, y) {
   } else if (pisavel(M, celulaEm(M, cx, cy)) && !M.pass[celulaEm(M, cx, cy)]) onde = { x: cx, y: cy }
   if (!onde) return nada(estado, 'Aqui não dá para ficar de pé.')
   const novo = { ...estado, [lista]: estado[lista].map((v) => (v.id === coisa.id ? { ...v, ...onde } : v)) }
+  guardarMalha(estado, novo)
+  return { estado: novo, id: null, avisos: [], saiu: [] }
+}
+
+/** A ficha onde ela parou depois de andar pela tela da jogadora. */
+export function guardarFicha(estado, ficha) {
+  const novo = { ...estado, fichas: estado.fichas.map((f) => (f.id === ficha.id ? ficha : f)) }
   guardarMalha(estado, novo)
   return { estado: novo, id: null, avisos: [], saiu: [] }
 }
