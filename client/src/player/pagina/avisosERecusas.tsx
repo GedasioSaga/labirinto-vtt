@@ -34,7 +34,7 @@ import { mapSharedNoticeText } from '../PlayerMapShare'
 import { hazardNoticeText } from '../../lib/hazards'
 import { textoDoFimDaEspera } from '../../lib/encontroMarcado'
 
-type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'measureArmed' | 'measuredRoute' | 'puzzleFechado' | 'revelacao'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'moveNoticeShown' | 'actionReply' | 'actionNotice'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'dismissSharedRoute' | 'askRoutePeers' | 'openPointMenu' | 'menuDaFichaAberto' | 'auraDoMenu' | 'jeitoDoMenu' | 'closeWaitEnded'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setPointMenu' | 'pointMenuLegs' | 'closePointMenu' | 'setMenuDaFicha' | 'fecharMenuDaFicha'> & {
+type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'measureArmed' | 'measuredRoute' | 'puzzleFechado' | 'revelacao'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'moveNoticeShown' | 'actionReply' | 'actionNotice'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'dismissSharedRoute' | 'askRoutePeers' | 'openPointMenu' | 'menuDaFichaAberto' | 'auraDoMenu' | 'jeitoDoMenu' | 'closeWaitEnded'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setPointMenu' | 'pointMenuLegs' | 'porqueNaoAnda' | 'closePointMenu' | 'setMenuDaFicha' | 'fecharMenuDaFicha'> & {
   state: EstadoNaMesa
 }
 
@@ -53,7 +53,7 @@ function tentarAbrir(map: EstadoNaMesa['map'], ownTokens: readonly string[], wal
 export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
   const {
     measureArmed, measuredRoute, otherFloor, state, dismissSharedRoute, askRoutePeers, connection, ownTokens, puzzleFechado, openPointMenu,
-    setPointMenu, pointMenuLegs, closePointMenu, menuDaFichaAberto, auraDoMenu, jeitoDoMenu, setMenuDaFicha, fecharMenuDaFicha, moveNoticeShown, actionReply,
+    setPointMenu, pointMenuLegs, porqueNaoAnda, closePointMenu, menuDaFichaAberto, auraDoMenu, jeitoDoMenu, setMenuDaFicha, fecharMenuDaFicha, moveNoticeShown, actionReply,
     actionNotice, closeWaitEnded, revelacao,
   } = ctx
   return (
@@ -187,6 +187,7 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
               ? undefined
               : {
                   canWalk: pointMenuLegs !== null,
+                  porque: porqueNaoAnda ?? undefined,
                   onWalk: () => {
                     // Cada trecho vai ao mestre como um movimento comum, validado lá; a recusa aparece no aviso de baixo.
                     if (pointMenuLegs !== null && openPointMenu.tokenId !== null) connection.requestWalk(openPointMenu.tokenId, pointMenuLegs)

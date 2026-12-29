@@ -25,20 +25,20 @@ import { anel, cadeia, caixa, capsula, elipse, type Forma, type Ponto } from '..
 import { ruido, texturaDaClasse, type Cena, type CriarPeca, type MaterialDaPeca, type OpcoesDaPeca, type Sombra, type Textura } from '../motor'
 
 // ---------- copiado de gaiolaSuspensa.ts: o lugar da gaiola, o sino, a portinhola, a ferrugem e o corte das faixas ----------
-const GAIOLA_X = 0.12
-const LINHA_Y = -0.25
+const GAIOLA_X = 0.2
+const LINHA_Y = -0.2
 const ESCALA_MINIMA = 0.8
 const ESCALA_MAXIMA = 1.5
 const FUNDO = 14
 const CINTURA = 40
 const OMBRO = 64
-const RAIO_DO_FUNDO = 12.2
-const RAIO_DA_CINTURA = 9.4
-const RAIO_DO_OMBRO = 9.8
+const RAIO_DO_FUNDO = 21
+const RAIO_DA_CINTURA = 16.5
+const RAIO_DO_OMBRO = 17
 const ACHATADO = 0.36
 const TIRAS = 8
-const MEIA_TIRA = 0.95
-const MEIO_ARO = 1.05
+const MEIA_TIRA = 1.6
+const MEIO_ARO = 1.7
 const PE_DA_PORTA = 22
 const ALTO_DA_PORTA = 54
 const SOBRA_DA_PORTA = 0.7
@@ -302,9 +302,10 @@ function portaAbertaDeCima(g: Gaiola, ferro: MaterialDaPeca, abertura = ABERTURA
   const [fx, fy] = deCima(t1)
   const [mx, my] = deCima(g.porta)
   const op = (semente: number, tom: number): OpcoesDaPeca => ({ tabua: 0, bisel: 0.6 * k, tom, contorno: 0.28, metal: BRILHO_DO_FERRO, textura: texFerrugem(FERRUGEM_DAS_CINTAS), semente })
+  // Mais clara que as tiras: é a porta que se procura de longe.
   return [
-    { forma: capsula(hx, hy, fx, fy, 1 * k), mat: ferro, o: op(8840, 0.86) },
-    ...[[hx, hy], [mx, my], [fx, fy]].map(([x, y], i): Desenho => ({ forma: elipse(x, y, 0.95 * k, 0.95 * k), mat: ferro, o: op(8841 + i, 1.12) })),
+    { forma: capsula(hx, hy, fx, fy, 1.7 * k), mat: ferro, o: op(8840, 1.2) },
+    ...[[hx, hy], [mx, my], [fx, fy]].map(([x, y], i): Desenho => ({ forma: elipse(x, y, 1.3 * k, 1.3 * k), mat: ferro, o: op(8841 + i, 1.4) })),
   ]
 }
 

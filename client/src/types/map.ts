@@ -87,6 +87,7 @@ export type { AreaPresa, AreaVista } from './mapa/areaPresa'
 export type { GolpesDaCena } from '../regras/visualDoGolpe'
 export type { DesgasteDoObjeto } from './mapa/objetos'
 export type { AbreEFecha, PassagemNaTela } from './mapa/abreEFecha'
+export type { PlacaDePressao } from './mapa/placa'
 export type { EstadoDoInterior, NomeDoEstado } from './mapa/regioesEAreas'
 
 /**

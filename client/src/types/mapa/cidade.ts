@@ -48,6 +48,22 @@ export interface BlocoDoQuintal {
   p: string
 }
 
+/**
+ * A casa que o mestre abriu: virou sala de verdade no mapa (região, paredes e móveis) e saiu de `casas`. `c` é o telhado
+ * que ela era: com ele `regras/cidade/abertas.ts` a fecha de volta para a mesa e para as contas do bairro.
+ */
+export interface CasaAberta {
+  readonly c: CasaLeve
+  /** O id da sala (`Region`) que ela virou. */
+  readonly sala: string
+  /** Os ids do que já estava em cima do telhado quando ele a abriu. É da rua, não da casa: a mesa segue vendo como via. */
+  readonly jaEstavam?: readonly string[]
+  /** O mestre cobriu os cômodos com o telhado de novo. Só muda o desenho dele. */
+  readonly telhado?: 'fechado'
+  /** A mesa já viu por dentro: não volta a ser só telhado para ela. */
+  readonly mostrada?: true
+}
+
 export interface CidadeDoMapa {
   /** Tamanho da casa da grade, em px, quando a cidade nasceu. */
   grade: number
@@ -56,6 +72,8 @@ export interface CidadeDoMapa {
   bairros: readonly BairroDoMapa[]
   casas: readonly CasaLeve[]
   quintal: readonly BlocoDoQuintal[]
+  /** Ausente = nenhuma casa aberta. Nunca vai à mesa: `mapaDaMesa` troca cada uma pelo telhado ou pela sala. */
+  abertas?: readonly CasaAberta[]
 }
 
 /**

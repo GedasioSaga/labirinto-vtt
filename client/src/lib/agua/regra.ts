@@ -6,6 +6,7 @@ import { corteDoRio, noTrechoSecoDoRecorte } from './comporta'
 import { aguasNoInstante } from './enchente'
 import { larguraDoRio } from './dados'
 import { curvaGuardada, distanciaAoTraco } from './forma'
+import { abreEFechaLigado, passagemFechada } from '../../regras/abreEFecha/estado'
 import { aguaPorCasa, chaveDaCasaDaAgua, type AguaPorCasa } from './porCasa'
 
 /**
@@ -59,9 +60,9 @@ const CAMINHOS_SOBRE_A_AGUA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'degrausParaOCanal',
 ])
 
-/** O objeto é caminho por cima da água (`CAMINHOS_SOBRE_A_AGUA`)? */
-export function ehCaminhoSobreAAgua(prop: Pick<Prop, 'mobilia'>): boolean {
-  return prop.mobilia !== undefined && CAMINHOS_SOBRE_A_AGUA.has(prop.mobilia)
+/** O objeto é caminho por cima da água (`CAMINHOS_SOBRE_A_AGUA`)? A ponte levadiça erguida não é: embaixo dela é o fosso. */
+export function ehCaminhoSobreAAgua(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'abreEFecha' | 'passagemNaTela'>): boolean {
+  return prop.mobilia !== undefined && CAMINHOS_SOBRE_A_AGUA.has(prop.mobilia) && !(abreEFechaLigado(prop) && passagemFechada(prop))
 }
 
 /** As pontes do piso que o jogador recebe, com medidas que servem (arquivo estragado não abre nada). */

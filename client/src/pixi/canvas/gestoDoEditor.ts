@@ -270,7 +270,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     hasPointDraft,
   }
   const {
-    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor,
+    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro,
     unsubscribeContaGotasCursor, resolveHoverAtIdle, unsubscribeActiveTool, unsubscribeFloorShape,
     unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho, unsubscribeRascunhoDaZona,
   } = criarCursorERascunho(contextoDoCursorERascunho)
@@ -560,7 +560,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   // O que a limpeza (`limpezaDoEditor.ts`) usa daqui.
   return { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
-    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribePisoDoRascunho,
+    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribePisoDoRascunho,
     unsubscribeRascunhoDaZona
   }
 }

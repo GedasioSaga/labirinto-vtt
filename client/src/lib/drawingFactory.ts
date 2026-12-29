@@ -114,7 +114,7 @@ export function buildRegionFromPoints(id: string, points: RegionPoint[], tag = '
  *
  * `wallIds.length` deve ser exatamente `points.length`.
  */
-function buildRoomEdgeWalls(regionId: string, points: RegionPoint[], wallIds: string[]): Wall[] {
+export function buildRoomEdgeWalls(regionId: string, points: RegionPoint[], wallIds: string[]): Wall[] {
   return wallIds.map((wallId, edgeIndex) => {
     const from = points[edgeIndex]
     const to = points[(edgeIndex + 1) % points.length]

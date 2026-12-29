@@ -119,7 +119,7 @@ export function PointActionMenu({ screenX, screenY, onSignal, onChoose, walk, on
       <button type="button" role="menuitem" className="pp-pointmenu__item" onClick={onSignal}>
         Sinalizar
       </button>
-      {walk !== undefined && <WalkHereItem canWalk={walk.canWalk} onWalk={walk.onWalk} />}
+      {walk !== undefined && <WalkHereItem {...walk} />}
       {POINT_ACTION_KINDS.map((action) => (
         <button key={action} type="button" role="menuitem" className="pp-pointmenu__item" onClick={() => onChoose(action)}>
           {pointActionLabel(action)}

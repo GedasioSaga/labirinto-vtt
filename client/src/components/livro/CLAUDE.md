@@ -126,6 +126,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   `ComportaDoObjetoFicha.tsx` (aqui), da água escolhida (`AguaControls.tsx`), da porta e da luz (`PropertiesPanel.tsx`) e
   da sala (`painelDePropriedades/regiao.tsx`). Sem ninguém ligado, não aparece. O gás ainda não tem.
 - A seção "Abre e fecha" (`components/abreEFecha/AbreEFechaDoObjeto.tsx`, 26/12/2026) aparece nos objetos de `regras/abreEFecha/tabela.ts`; ligada, o seletor de Versão some (`MobiliaControls.tsx`), porque a versão é o aberto e o fechado.
+- A seção "Placa de pressão" (`components/placa/PlacaDoObjeto.tsx`, 29/12/2026) vem antes do "Ao acionar": feitio, quando funciona, quem pesa, esconder e som; a frase do alto diz se ela está solta ou afundada e quem está em cima. Desligada, o mestre escolhe o desenho (solta ou afundada). Com ela ligada o "Ao acionar" perde "Puxar de novo" e "só de perto" (`naPlaca` em `components/aoAcionar/OpcoesDoAcionavel.tsx`), porque as duas perguntas já estão respondidas na placa.
 - Na seção "Ao acionar" (`AoAcionarFicha.tsx`): "Acionar agora" (`AcionarAgora.tsx`, pela fachada `servicos/automacao.ts`;
   a frase do que fez sai de `regras/automacao/fraseDoFeito.ts`), "Outros eventos" e "Modelos" (`MenuDaFicha.tsx`, menu de
   ações com setas, Esc e o item indisponível esmaecido com o motivo; a caixa fica no fluxo da seção, logo embaixo do

@@ -19,6 +19,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'pedrasERochas', 'pedraDesabada', 'carroca', 'carrocaQuebrada', 'carroAntigo', 'viaturaDePolicia', 'carroBatido', 'catapulta', 'balista', 'tonelDeAdega', 'tubulao', 'cadinhoDeFundicao', 'conteinerDeLixo', 'cacambaDeEntulho',
   // Cercas e muretas: a cerca de alambrado passa de uma casa, mas é feita para se escalar.
   'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias',
+  // O braço da cancela, na altura da cintura: quem escala pula, quem voa passa.
+  'cancelaListrada',
   // Canhões que se carregam do chão.
   'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
@@ -41,6 +43,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'estatuaDeCavalo', 'estatuaDeCavaloSemPedestal', 'cabecaColossal', 'armadura', 'automato', 'estelaMaia', 'guilhotina', 'arvoreSeca', 'laranjeiraEmCanteiro', 'bocaDeCaverna', 'palicadaDeToras', 'esfinge',
   // As chamas, as máquinas e as peças de fortaleza que passam de uma pessoa.
   'muroDeFogo', 'torretaEmDomo', 'destiladorIndustrial', 'bombaDePistao', 'cubaDeComposto', 'bussolaDePedestal',
+  // A ponte levadiça erguida: em pé, é uma parede de pranchas; a pegada dela é o fosso, que não se escala.
+  'ponteLevadica',
   // Os veículos fechados e altos e os gabinetes de aparelho (28/12/2026).
   'ambulancia', 'onibus', 'furgao', 'caminhao', 'foodTruck', 'rackDeServidor', 'caixaEletronico',
   // A estante da casa de hoje e o que é alto no hospital (28/12/2026).

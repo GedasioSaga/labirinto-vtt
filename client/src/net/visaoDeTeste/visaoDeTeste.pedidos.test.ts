@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { agruparAvisos, deixarTodos } from '../../components/caixaDeAvisos'
+import { cantosNoMundo } from '../../regras/cidade/abrirCasa'
+import { mapaDeUmBairro } from '../../regras/cidade/cidadeGrande.testkit'
+import { N, X, Y } from '../../regras/cidade/modelos'
+import { abrirCasa } from '../../stores/cidade/abrirCasa'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore, type ToastMessage } from '../../stores/toastStore'
 import type { Pin, Stair } from '../../types/map'
@@ -164,6 +168,43 @@ describe('Visão de jogador: os pedidos do teste chegam ao editor e o mestre res
     expect(conexao.getState().transicao?.escolha).toEqual({ id: 'escada-pedra-descendo' })
     expect(naCaixaDoTeste()).toEqual([])
     expect(bancada.controlador.estado().fantasma).toMatchObject({ tokenId: ANA.id, mapId: MAPA_PATIO })
+    expect(editorSerializado()).toBe(antes)
+  })
+
+  it('batida na casa da cidade: "Abrir esta casa" nunca abre a porta da casa que o mestre já abriu, e "Abrir a porta" mostra os cômodos só na janela', async () => {
+    const bairro = mapaDeUmBairro(3, {}, 50)
+    const [casa] = [...(bairro.cidade?.casas ?? [])].sort((a, b) => a[Y] - b[Y])
+    const [, , direita, esquerda] = cantosNoMundo(casa, 50)
+    const meio = { x: casa[X] * 50, y: casa[Y] * 50 }
+    const frente = { x: (direita.x + esquerda.x) / 2, y: (direita.y + esquerda.y) / 2 }
+    const passo = 40 / Math.hypot(frente.x - meio.x, frente.y - meio.y)
+    const ana = { ...ANA, x: frente.x + (frente.x - meio.x) * passo, y: frente.y + (frente.y - meio.y) * passo }
+    useMapStore.getState().loadMap({ ...bairro, id: MAPA_LAB, offFloor: 'free', tokens: [ana] })
+    const janela = await bancada.jogarCom(ANA.id)
+    const conexao = janela.conexao()
+    const bater = (): boolean => conexao.walkTo(ANA.id, meio.x, meio.y)
+    const salas = (): number => conexao.getState().map?.regions.length ?? 0
+    await vi.waitFor(() => expect(conexao.getState().map?.casasVistas?.length ?? 0).toBeGreaterThan(0))
+
+    expect(bater()).toBe(false)
+    const antiga = await pedidoNaCaixa()
+    expect(antiga.actions?.map((a) => a.label)).toEqual(['Abrir esta casa'])
+    // O mestre abre a casa por conta própria, para preparar, e só depois toca no aviso que ficou na Caixa.
+    expect(await abrirCasa(casa[N])).toBe(true)
+    const antes = editorSerializado()
+    responder(antiga, 'Abrir esta casa')
+    expect(useMapStore.getState().map.walls.some((w) => w.door?.open === true)).toBe(false)
+
+    // Da próxima vez o botão já é o da porta, e só ele mostra a casa: no teste, nunca no mapa do mestre.
+    await vi.waitFor(() => {
+      bater()
+      expect(naCaixaDoTeste()).toHaveLength(1)
+    }, { timeout: 5000, interval: 300 })
+    const [daPorta] = naCaixaDoTeste()
+    expect(daPorta.actions?.map((a) => a.label)).toEqual(['Abrir a porta'])
+    expect(salas()).toBe(0)
+    responder(daPorta, 'Abrir a porta')
+    await vi.waitFor(() => expect(salas()).toBeGreaterThan(0))
     expect(editorSerializado()).toBe(antes)
   })
 

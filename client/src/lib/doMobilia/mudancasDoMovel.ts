@@ -125,7 +125,10 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   const movel = comDetector(comLuminoso(comOOcultoDoTipoNovo(comPassagem, prop.mobilia, tipo), prop.luminoso), prop.detector)
   // O "Abre e fecha" é da grade, da jaula e do portão: a cadeira que era jaula não guarda tranca nem chave.
   const { abreEFecha, ...semRegras } = movel
-  const comRegras = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras
+  const daPassagem = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras
+  // As escolhas da placa de pressão também são só dela.
+  const { placa, ...semPlaca } = daPassagem
+  const comRegras = placa === undefined || tipo === 'placaDePressao' ? daPassagem : semPlaca
   if (!ehPecaNova(tipo) || !('mobiliaPreenchido' in comRegras)) return comRegras
   const { mobiliaPreenchido: _preenchido, ...semPreenchido } = comRegras
   return semPreenchido
@@ -519,6 +522,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('emCima' in prop) &&
     !('desgaste' in prop) &&
     !('abreEFecha' in prop) &&
+    !('placa' in prop) &&
     !('luminoso' in prop) &&
     !('detector' in prop)
   ) {
@@ -541,6 +545,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     emCima: _emCima,
     desgaste: _desgaste,
     abreEFecha: _abreEFecha,
+    placa: _placa,
     luminoso: _luminoso,
     detector: _detector,
     tracado: _tracado,

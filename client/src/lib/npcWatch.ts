@@ -89,9 +89,12 @@ export function readTokenWatch(raw: unknown): TokenWatch | null {
   }
 }
 
-/** A vigia de uma ficha, ou `null` se ela não vigia. */
-export function tokenWatchOf(token: { vigia?: unknown }): TokenWatch | null {
-  return readTokenWatch(token.vigia)
+/**
+ * A vigia que vale na ficha, ou `null` se ela não vigia. A do Guarda se cala: quem manda nele é o "Ao flagrar", com o cone e a marca
+ * dele, e as duas juntas punham "!" e "?" na mesma ficha. O campo fica gravado, e volta a valer se ela deixa de ser Guarda.
+ */
+export function tokenWatchOf(token: { vigia?: unknown; vida?: { jeito?: unknown } }): TokenWatch | null {
+  return token.vida?.jeito === 'guarda' ? null : readTokenWatch(token.vigia)
 }
 
 /** Guarda de leitura da marca: só "?" e "!" viram balão. */

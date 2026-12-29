@@ -7,8 +7,8 @@ import { propBoundingBox } from '../lib/objectTransform'
 import type { MapData, Prop } from '../types/map'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { comportaFechada, ehComporta } from '../lib/agua/comporta'
-import { abreEFechaLigado, passagemFechada, passagemQuebrada } from '../regras/abreEFecha/estado'
-import { verboDaPassagem } from '../regras/abreEFecha/textos'
+import { abreEFechaLigado, passagemQuebrada } from '../regras/abreEFecha/estado'
+import { verboDaPassagemAgora } from '../regras/abreEFecha/textos'
 import { ehMovelDoChao } from '../lib/mobilia'
 import { aceitaTresQuartos, movelEmTresQuartos, tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { useAdventureStore } from '../stores/adventureStore'
@@ -447,7 +447,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
           }}
           onClick={abrirOuFecharComporta}
         >
-          <span>{passagem !== undefined ? verboDaPassagem(passagem, passagemFechada(passagem)) : comporta !== undefined && comportaFechada(comporta) ? 'Abrir comporta' : 'Fechar comporta'}</span>
+          <span>{passagem !== undefined ? verboDaPassagemAgora(passagem) : comporta !== undefined && comportaFechada(comporta) ? 'Abrir comporta' : 'Fechar comporta'}</span>
         </button>
       )}
       <button

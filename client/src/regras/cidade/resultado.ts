@@ -1,0 +1,26 @@
+/** O que um gesto da cidade devolve, seja ele do bairro (`gestos.ts`) ou da rua (`gestosDaRua.ts`). */
+import type { FloorPiece } from '../../types/map'
+import type { Caixa } from './contas'
+import { TETO_DE_CASAS } from './encher'
+import type { CenaDaCidade } from './terreno'
+
+export interface ResultadoDoGesto {
+  readonly cena: CenaDaCidade
+  /** Os Caminhos que o bairro criou. */
+  readonly ruasNovas: readonly FloorPiece[]
+  /** Os Caminhos do mestre que o gesto pôs ou mudou. */
+  readonly ruasTrocadas: readonly FloorPiece[]
+  /** Os que saem do chão. */
+  readonly ruasQueSaem: readonly string[]
+  readonly nasceram: number
+  readonly sairam: number
+  readonly avisos: readonly string[]
+  /** O bairro que o gesto criou ou mexeu. */
+  readonly bairro?: number
+  /** Até onde o gesto pode ter mudado alguma coisa, em casas da grade. Ausente = a cidade toda. */
+  readonly mexida?: Caixa
+}
+
+export const semMudar = (cena: CenaDaCidade, ...avisos: string[]): ResultadoDoGesto => ({ cena, ruasNovas: [], ruasTrocadas: [], ruasQueSaem: [], nasceram: 0, sairam: 0, avisos })
+
+export const AVISO_DO_TETO = `A cena chegou ao limite de ${TETO_DE_CASAS.toLocaleString('pt-BR')} casas. Apague algumas ou comece outra cena.`

@@ -8,7 +8,7 @@
  * o roda com `rodarPassoAtrasado` sobre o mundo DAQUELA hora.
  */
 import type { AutomacaoDoAcionavel, MapData } from '../../types/map'
-import { comecarPlano, rodarPasso, rodarPassos } from './aplicador'
+import { comecarPlano, rodarPasso, rodarPassos, type AplicadorDeEfeitos } from './aplicador'
 import { aplicadorDaAutomacao } from './efeitos/indice'
 import { comMapa, type MundoDaAutomacao } from './mundo'
 import { passosDaVolta, type PassoDoPlano, type PlanoDoToque } from './plano'
@@ -39,9 +39,15 @@ export interface ToqueRodado {
   depois: PassoDoPlano[]
 }
 
-/** Começa o plano e roda os passos de agora (atraso 0). */
-export function rodarToque(acionavel: AcionavelNoMapa, automacao: AutomacaoDoAcionavel, plano: PlanoDoToque, mundo: MundoDaAutomacao): ToqueRodado {
-  const feito = rodarPassos(comecarPlano(automacao, plano), plano.passos.filter((p) => p.atrasoS === 0), mundo, aplicadorDaAutomacao)
+/** Começa o plano e roda os passos de agora (atraso 0). `aplicador` é outro só na placa "enquanto há peso" (`placa/seguram.ts`). */
+export function rodarToque(
+  acionavel: AcionavelNoMapa,
+  automacao: AutomacaoDoAcionavel,
+  plano: PlanoDoToque,
+  mundo: MundoDaAutomacao,
+  aplicador: AplicadorDeEfeitos<MundoDaAutomacao> = aplicadorDaAutomacao,
+): ToqueRodado {
+  const feito = rodarPassos(comecarPlano(automacao, plano), plano.passos.filter((p) => p.atrasoS === 0), mundo, aplicador)
   return {
     mundo: comMapa(feito.mundo, comAutomacaoNoMapa(feito.mundo.mapa, acionavel, feito.acionavel)),
     depois: plano.passos.filter((p) => p.atrasoS > 0),
@@ -52,10 +58,15 @@ export function rodarToque(acionavel: AcionavelNoMapa, automacao: AutomacaoDoAci
  * Um passo com atraso, sobre o mundo de agora. A lista é a do mapa de agora: o efeito que o mestre trocou ou tirou
  * nesse meio não roda (`rodarPasso`); o acionável que sumiu não faz nada.
  */
-export function rodarPassoAtrasado(acionavel: AcionavelNoMapa, passo: PassoDoPlano, mundo: MundoDaAutomacao): MundoDaAutomacao {
+export function rodarPassoAtrasado(
+  acionavel: AcionavelNoMapa,
+  passo: PassoDoPlano,
+  mundo: MundoDaAutomacao,
+  aplicador: AplicadorDeEfeitos<MundoDaAutomacao> = aplicadorDaAutomacao,
+): MundoDaAutomacao {
   const automacao = automacaoNoMapa(mundo.mapa, acionavel)
   if (automacao === undefined) return mundo
-  const feito = rodarPasso(automacao, passo, mundo, aplicadorDaAutomacao)
+  const feito = rodarPasso(automacao, passo, mundo, aplicador)
   return comMapa(feito.mundo, comAutomacaoNoMapa(feito.mundo.mapa, acionavel, feito.acionavel))
 }
 

@@ -5,6 +5,7 @@
  * resposta: despachar, avisar o mestre, gravar e refazer as vistas. Saiu do
  * `createHostBridge` (Fase 3).
  */
+import type { BatidaNaCasa } from '../sessao/resultadoDaSessao'
 import { linhasDoAviso } from '../../lib/ajusteDaFicha'
 import { isRecord } from '../../lib/fio/validar'
 import { useTentativasNasFechadurasStore } from '../../stores/tentativasNasFechadurasStore'
@@ -103,6 +104,7 @@ export interface ContextoDasMensagens {
   announceDoacao: (doacao: Doacao) => void
   askBarDispute: (dispute: BarDispute) => void
   askDoor: (request: DoorRequest) => void
+  avisarBatida: (batida: BatidaNaCasa) => void
   askHide: (request: HideRequest) => void
   announceCall: (call: MasterCall) => void
   pruneCallToasts: () => void
@@ -187,6 +189,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     announceDoacao,
     askBarDispute,
     askDoor,
+    avisarBatida,
     askHide,
     announceCall,
     pruneCallToasts,
@@ -481,6 +484,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       if (deps.unlockAndOpenDoor === undefined) void dispatch(session.denyDoorRequest(result.doorRequest.requestId))
       else askDoor(result.doorRequest)
     }
+    if (result.batidaNaCasa !== undefined) avisarBatida(result.batidaNaCasa)
     if (result.hideRequest !== undefined) {
       // Integrador sem quem esconda a ficha: "Deixar" não teria o que fazer.
       if (deps.hideToken === undefined) void dispatch(session.denyHide(result.hideRequest.requestId))

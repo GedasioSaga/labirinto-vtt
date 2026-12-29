@@ -8,9 +8,10 @@ import { moveCrossesWall } from '../../lib/collision'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { obstaculosDeObjeto, pontoNoObstaculo } from '../../lib/obstaculosDeObjeto'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { temCorpo } from '../veiculo/corpo'
+import { cantosDoCorpo, temCorpo } from '../veiculo/corpo'
+import { naoPisaNoChao } from '../movimento/jeito'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
-import { abreEFechaLigado, comPassagem, naPlantaDaPeca, noMundoDaPeca, passagemFechada, passagemQuebrada, regrasLimpas } from './estado'
+import { abreEFechaLigado, comoNaPlanta, comPassagem, naPlantaDaPeca, noMundoDaPeca, passagemFechada, passagemQuebrada, regrasLimpas } from './estado'
 import { pecaQueAbre } from './tabela'
 import { debaixoDaTerra } from '../ferrovia/naCena'
 
@@ -31,10 +32,29 @@ export function fichasSobAFolha(map: Pick<MapData, 'tokens' | 'trens' | 'trilhos
   })
 }
 
-/** Os lugares a tentar, do lado mais perto para o mais longe: o meio da 1ª casa livre da folha e, se ela não servir, rente à folha. */
-function lugaresAoLado(map: MapData, prop: Prop, ficha: Token): readonly RegionPoint[] {
+/**
+ * Quem segura a ponte embaixo: o meio da ficha, ou qualquer canto do veículo, em cima dela. Quem voa não pisa nela. A ficha oculta não
+ * segura: a ponte que não sobe sem ninguém à vista contaria que há alguém ali.
+ */
+export function quemEstaNaPonte(map: Pick<MapData, 'tokens' | 'trens' | 'trilhos' | 'grid'>, prop: Prop): readonly Token[] {
   const peca = pecaQueAbre(prop.mobilia)
+  if (peca?.naoFechaComGente !== true) return []
+  const { x0, y0, x1, y1 } = peca.folha
+  const dentro = (ponto: RegionPoint): boolean => {
+    const p = naPlantaDaPeca(prop, peca.largura, peca.altura, ponto)
+    return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1
+  }
+  return map.tokens.filter((ficha) => {
+    if (ficha.hidden === true || naoPisaNoChao(ficha) || pisoDe(ficha) !== pisoDe(prop) || debaixoDaTerra(map, ficha)) return false
+    return dentro(ficha) || (temCorpo(ficha) && cantosDoCorpo(ficha, map.grid).some(dentro))
+  })
+}
+
+/** Os lugares a tentar, do lado mais perto para o mais longe: o meio da 1ª casa livre da folha e, se ela não servir, rente à folha. */
+function lugaresAoLado(map: MapData, objeto: Prop, ficha: Token): readonly RegionPoint[] {
+  const peca = pecaQueAbre(objeto.mobilia)
   if (peca === undefined) return []
+  const prop = comoNaPlanta(objeto)
   const { folha, eixo, largura, altura } = peca
   const noMundo = noMundoDaPeca(prop, largura, altura)
   const p = naPlantaDaPeca(prop, largura, altura, ficha)
@@ -81,18 +101,29 @@ function comEmpurrao(map: MapData, prop: Prop): MapData {
 
 /**
  * O mapa com a peça aberta ou fechada, já com o empurrão. Nada a trocar devolve o MESMO mapa. `destranca` = foi com a chave: a tranca
- * sai, como na porta.
+ * sai, como na porta. A ponte com gente em cima não sobe: fica esperando (`comEsperasDaPonte`), e mandar de novo desfaz a espera.
  */
 export function comPassagemNoMapa(map: MapData, id: string, abrir: boolean, destranca = false): MapData {
   const antes = map.props.find((p) => p.id === id)
   if (antes === undefined) return map
   // A peça de um mapa antigo, que o mestre mandou mover sem ligar a seção, liga agora.
-  const { trancado, ...semTranca } = antes.abreEFecha ?? {}
-  const ligada = antes.abreEFecha === undefined || (destranca && trancado === true) ? { ...antes, abreEFecha: semTranca } : antes
+  const { trancado, espera, ...regras } = antes.abreEFecha ?? {}
+  const fica = trancado === true && !destranca ? { trancado } : {}
+  const muda = antes.abreEFecha === undefined || espera === true || (destranca && trancado === true)
+  const ligada = muda ? { ...antes, abreEFecha: { ...fica, ...regras } } : antes
+  const comObjeto = (novo: Prop): MapData => ({ ...map, props: map.props.map((p) => (p === antes ? novo : p)) })
   const depois = comPassagem(ligada, abrir)
-  if (depois === ligada) return map
-  const trocado = { ...map, props: map.props.map((p) => (p === antes ? depois : p)) }
-  return abrir || antes.abreEFecha?.naoEmpurra === true ? trocado : comEmpurrao(trocado, depois)
+  if (depois === ligada) return espera === true ? comObjeto(ligada) : map
+  if (!abrir && regras.sobeComGente !== true && quemEstaNaPonte(map, ligada).length > 0) {
+    return espera === true ? map : comObjeto({ ...ligada, abreEFecha: { ...ligada.abreEFecha, espera: true } })
+  }
+  const trocado = comObjeto(depois)
+  return abrir || regras.naoEmpurra === true ? trocado : comEmpurrao(trocado, depois)
+}
+
+/** Ergue as pontes que esperavam e já esvaziaram. Nenhuma pronta devolve o MESMO mapa. */
+export function comEsperasDaPonte(map: MapData): MapData {
+  return map.props.reduce((mapa, { id, abreEFecha }) => (abreEFecha?.espera === true ? comPassagemNoMapa(mapa, id, false) : mapa), map)
 }
 
 /** A arrombada volta a ser a peça aberta de antes, e já pode fechar. */

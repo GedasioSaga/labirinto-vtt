@@ -18,8 +18,8 @@ import {
   voltaDaCerca,
   type RegiaoDoMovel,
 } from '../lib/mobilia'
-import { abreEFechaLigado } from '../regras/abreEFecha/estado'
-import { pecaQueAbre } from '../regras/abreEFecha/tabela'
+import { abreEFechaLigado, parDaPassagem } from '../regras/abreEFecha/estado'
+import { ehPlaca, placaApertada, versaoDaPlaca } from '../regras/placa/estado'
 import { comoNoPasso } from './passagens/comoNoPasso'
 import { artesDeReserva } from '../lib/canhao/pecaViva'
 import { tentarDeNovo } from '../lib/tentarDeNovo'
@@ -567,13 +567,18 @@ function drawTexturedFurniture(
   }
   if (abreEFechaLigado(prop)) {
     // A versão do outro estado também: a peça abre no meio do jogo, e a primeira vez não pode mostrar o provisório.
-    const peca = pecaQueAbre(prop.mobilia)
-    for (const versao of peca === undefined ? [] : [peca.aberta, peca.fechada]) {
+    const par = parDaPassagem(prop)
+    for (const versao of par === undefined ? [] : [par.aberta, par.fechada]) {
       const outra = { ...prop, mobiliaVersao: normalizarVersaoDoMovel(prop.mobilia, versao), semFolha: undefined }
       raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
     }
     const semFolha = comoNoPasso(prop)
     if (vista === undefined) for (const parte of ['parada', 'peca:0'] as const) raster.imagemParaDesenhar(semFolha, cameraScale, rendererResolution, vista, gradeDoMapa, parte)
+  }
+  if (ehPlaca(prop)) {
+    // A placa também: o pé de alguém a afunda no meio do jogo, e o movimento usa os dois desenhos.
+    const outra = { ...prop, mobiliaVersao: versaoDaPlaca(prop, !placaApertada(prop)) }
+    raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
   }
   // O canhão na mão de alguém (26/12/2026): a arte recuada e a do quarto de volta são pedidas junto, e a que já estava
   // na tela segue nela até a nova ficar pronta.

@@ -5,6 +5,7 @@
  * camada escondida já saiu do mapa antes da visão (`cidadeEscondida.ts`); aqui só se corta a lembrança. Pura.
  */
 import { blocoCom, lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { dentroDoContorno } from '../../regras/cidade/contas'
 import { cantosDoLugar, tintaDaCasa } from '../../regras/cidade/modelos'
 import { nomeDoLugar } from '../../regras/cidade/paredes'
 import type { MapData, RegionPoint } from '../../types/map'
@@ -76,6 +77,8 @@ export interface OlharNaCidade {
   readonly aVista: Escondido
   /** Sem memória da planta (mesa retomada), vale o que ela explorou. */
   readonly explorado: (pontos: readonly RegionPoint[]) => boolean
+  /** Onde estão as fichas dela. */
+  readonly fichas: readonly RegionPoint[]
   readonly naSecreta: Escondido
   readonly telhadosAVista: boolean
   readonly terrenoAVista: boolean
@@ -114,16 +117,22 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
 const perto = (caixa: Box | null, rings: readonly BoxedRing[]): boolean =>
   caixa !== null && rings.some((r) => caixa.maxX >= r.minX && caixa.minX <= r.maxX && caixa.maxY >= r.minY && caixa.minY <= r.maxY)
 
-function casasDela({ lembranca, rings, pintado, aVista, explorado }: OlharNaCidade, agora: ReadonlyMap<string, CasaVista>, grade: number): ReadonlyMap<string, CasaVista> {
+function casasDela({ lembranca, rings, pintado, aVista, explorado, fichas }: OlharNaCidade, agora: ReadonlyMap<string, CasaVista>, grade: number): ReadonlyMap<string, CasaVista> {
   const vejo = (casa: CasaVista): boolean => {
     const { contorno, caixa } = casaNoMundo(casa, grade)
     if (pintado) return contorno.some(aVista)
     return perto(caixa, rings) && amostrasNosAneis(contorno, rings).some(aVista)
   }
+  const estouDentro = (casa: CasaVista): boolean => {
+    const cantos = cantosDoLugar(lugarDaVista(casa))
+    return fichas.some((f) => dentroDoContorno(cantos, f.x / grade, f.y / grade))
+  }
   if (lembranca === undefined) return new Map([...agora].filter(([, casa]) => vejo(casa) || explorado(casaNoMundo(casa, grade).contorno)))
   const dela = new Map<string, CasaVista>()
   for (const [id, antiga] of lembranca.casas ?? []) {
     const atual = agora.get(id)
+    // De dentro, com a porta fechada, ela não vê o contorno: o telhado lembrado taparia os cômodos em que ela está.
+    if (atual === undefined && estouDentro(antiga)) continue
     if (atual === antiga || !vejo(antiga)) dela.set(id, antiga)
     // O lugar está à vista e mudou: fica a de agora, ou o lote vazio.
     else if (atual !== undefined) dela.set(id, atual)

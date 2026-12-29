@@ -6,11 +6,13 @@
  */
 import type { TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { MontarMovel } from './contexto'
+import { montarBracoDaCancela, montarCancelaSemBraco } from './cancelaListrada'
 import { montarCelaModernaSemPorta, montarPortaDaCelaModerna } from './celaModerna'
 import { montarFolhaDaGradeDeCorredor, montarGradeSemFolha } from './gradeDeCorredor'
 import { montarFerroDaJaula, montarJaulaSemPorta, montarPortaDaJaula } from './jaulaDeChao'
 import type { Cena } from './motor'
 import { montarFolhaDaGradeDoPortao, montarPortaoSemGrade } from './portaoComGradeLevadica'
+import { montarPonteSemTabuleiro, montarTabuleiroDaPonte } from './ponteLevadica'
 import { montarFolhaDoPortaoDeJaula, montarPortaoDeJaulaSemFolha } from './portaoDeJaula'
 import { montarCelaSemPorta, montarPortaDaCela } from './versoes/celaComGradeVersoes'
 import { montarGaiolaSemPorta, montarGradesDaGaiola, montarPortaDaGaiola } from './versoes/gaiolaSuspensaVersoes'
@@ -43,8 +45,16 @@ const PASSAGENS: Readonly<Partial<Record<TipoMobilia, PassagemDesenhada>>> = {
   celaModerna: { parada: montarCelaModernaSemPorta, folha: montarPortaDaCelaModerna },
   portaoDeJaula: { parada: montarPortaoDeJaulaSemFolha, folha: montarFolhaDoPortaoDeJaula },
   gradeDeCorredor: { parada: montarGradeSemFolha, folha: montarFolhaDaGradeDeCorredor },
+  cancelaListrada: { parada: montarCancelaSemBraco(false), folha: montarBracoDaCancela },
+  ponteLevadica: { parada: montarPonteSemTabuleiro, folha: montarTabuleiroDaPonte },
 }
 
-export function passagemDesenhada(tipo: TipoMobilia): PassagemDesenhada | null {
-  return Object.hasOwn(PASSAGENS, tipo) ? (PASSAGENS[tipo] ?? null) : null
+/** O feitio que tem a parte parada ou a folha diferentes das do tipo, pela versão com que a tela a pede (a aberta: `comoNoPasso`). */
+const DO_FEITIO: Readonly<Partial<Record<TipoMobilia, Readonly<Partial<Record<string, PassagemDesenhada>>>>>> = {
+  cancelaListrada: { deTremErguida: { parada: montarCancelaSemBraco(true), folha: montarBracoDaCancela } },
+}
+
+export function passagemDesenhada(tipo: TipoMobilia, versao?: string): PassagemDesenhada | null {
+  if (!Object.hasOwn(PASSAGENS, tipo)) return null
+  return (versao === undefined ? undefined : DO_FEITIO[tipo]?.[versao]) ?? PASSAGENS[tipo] ?? null
 }

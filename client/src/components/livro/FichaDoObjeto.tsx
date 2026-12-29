@@ -27,7 +27,7 @@ import { MudaOMundoFicha } from './MudaOMundoFicha'
 import { AoAcionarFicha } from './AoAcionarFicha'
 import { gestoDoAcionavel } from '../../regras/automacao/nomes'
 import { resumoDaSecao } from '../aoAcionar/rotulosDoAoAcionar'
-import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
+import { objetoComLista, objetoMudaOMundo } from '../../regras/mundoQueMuda'
 import { AlarmeDoObjetoFicha } from '../vida/AlarmeDoObjetoFicha'
 import { resumoDoAlarme, SECAO_DO_ALARME } from '../vida/rotulosDoAlarme'
 import { alarmeLigado, alcanceDoAlarme } from '../../regras/vida/alarme'
@@ -40,6 +40,8 @@ import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { AbreEFechaDoObjeto, resumoDoAbreEFecha } from '../abreEFecha/AbreEFechaDoObjeto'
+import { ehPlaca, modoDaPlaca, placaLigada } from '../../regras/placa/estado'
+import { PlacaDoObjeto, resumoDaPlaca } from '../placa/PlacaDoObjeto'
 import { abreSemJogo, conteudoDe, ehMovelQueGuarda, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { temSecaoDeColheita } from '../../regras/colheita/moveis'
 import { DaquiSePilota, resumoDeOndeSePilota, temDaquiSePilota, useVeiculoDaCena } from '../veiculo/DaquiSePilota'
@@ -181,9 +183,14 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
       <Fichas>
         {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca, a válvula ou a roda roda sozinha.
             No alto, como o canhão: é para isto que a peça existe. */}
-        {objetoMudaOMundo(prop.mobilia) && (
+        {ehPlaca(prop) && (
+          <FichaDoObjetoLembrada id="placa" titulo="Placa de pressão" icone="alavanca" padrao resumo={resumoDaPlaca(prop)}>
+            <PlacaDoObjeto prop={prop} esconder={transform.onSecretChange} />
+          </FichaDoObjetoLembrada>
+        )}
+        {objetoComLista(prop.mobilia) && (!ehPlaca(prop) || placaLigada(prop)) && (
           <FichaDoObjetoLembrada id="ao-acionar" titulo="Ao acionar" icone="alavanca" padrao resumo={resumoDaSecao(prop.automacao?.efeitos.length ?? 0)}>
-            <AoAcionarFicha acionavel={{ tipo: 'objeto', id: prop.id }} gesto={gestoDoAcionavel(prop.mobilia)} />
+            <AoAcionarFicha acionavel={{ tipo: 'objeto', id: prop.id }} gesto={gestoDoAcionavel(prop.mobilia)} enquanto={ehPlaca(prop) && modoDaPlaca(prop) === 'enquanto'} />
           </FichaDoObjetoLembrada>
         )}
         {/* O MUNDO QUE MUDA (ideia 8): alavanca, roda de válvula, painel e disjuntor trocam um estado da aventura. */}

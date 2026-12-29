@@ -351,6 +351,8 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   extintor?: import('./quadro').ExtintorDaPeca
   /** Campo de FIO, só no recorte do jogador: este extintor ainda apaga. A leitura do disco o descarta. */
   extintorNaTela?: true
+  /** A PLACA DE PRESSÃO (29/12/2026, `./placa.ts`): as escolhas do mestre. Ausente = só enfeite. O estado é a `mobiliaVersao`. Nunca vai à jogadora. Grava o formato 37. */
+  placa?: import('./placa').PlacaDePressao
   /** "DAQUI SE PILOTA" (V2 dos veículos, 26/12/2026): o timão, o painel, no mapa de dentro. Só do mestre: a página sabe pelo aviso do volante. */
   comando?: true
   /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `./avisoDeUso.ts`), só do objeto que se aciona. Ausente = segue a cena. Só do mestre. */

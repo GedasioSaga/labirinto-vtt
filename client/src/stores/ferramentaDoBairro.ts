@@ -1,35 +1,58 @@
 import { create } from 'zustand'
 import { ESCOLHAS_PADRAO, PALETA_PADRAO } from '../regras/cidade/gestos'
+import { MATERIAL_DA_RUA } from '../regras/cidade/ruas'
 import type { EscolhasDoBairro, PaletaDoBairro } from '../types/mapa/cidade'
 
-/** O que o próximo bairro contornado vai ter, o que está escolhido e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
+/** O modo da ferramenta, o que o próximo bairro e a próxima rua vão ter, o que está escolhido e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
 
-export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number }
+export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'apagar'
+
+export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number } | { readonly tipo: 'rua'; readonly id: string }
+
+export interface RuaNova {
+  /** Em casas da grade. */
+  readonly largura: number
+  readonly chao: string
+}
 
 interface FerramentaDoBairro {
+  modo: ModoDoBairro
   escolhas: EscolhasDoBairro
   paleta: PaletaDoBairro
+  ruaNova: RuaNova
   escolhido: EscolhidoNaCidade | null
   /** O que o último gesto fez ("312 casas nasceram."); vazio = nada a dizer. */
   recado: string
   /** Uma conta em curso que passou do tempo de um piscar. */
   fazendo: boolean
+  /** Um traço quina por quina está aberto. */
+  riscando: boolean
+  setModo: (modo: ModoDoBairro) => void
   setEscolhas: (muda: Partial<EscolhasDoBairro>) => void
   setPaleta: (paleta: PaletaDoBairro) => void
+  setRuaNova: (muda: Partial<RuaNova>) => void
   escolher: (escolhido: EscolhidoNaCidade | null) => void
   dizer: (recado: string) => void
   setFazendo: (fazendo: boolean) => void
+  setRiscando: (riscando: boolean) => void
 }
 
 export const useFerramentaDoBairro = create<FerramentaDoBairro>((set) => ({
+  modo: 'bairro',
   escolhas: { ...ESCOLHAS_PADRAO },
   paleta: PALETA_PADRAO,
+  ruaNova: { largura: 3, chao: MATERIAL_DA_RUA },
   escolhido: null,
   recado: '',
   fazendo: false,
+  riscando: false,
+  // Pegar outro modo volta ao cartão dele: o do que estava escolhido ficaria por cima.
+  setModo: (modo) => set({ modo, escolhido: null, recado: '' }),
   setEscolhas: (muda) => set((s) => ({ escolhas: { ...s.escolhas, ...muda } })),
   setPaleta: (paleta) => set({ paleta }),
+  setRuaNova: (muda) => set((s) => ({ ruaNova: { ...s.ruaNova, ...muda } })),
   escolher: (escolhido) => set({ escolhido, recado: '' }),
   dizer: (recado) => set({ recado }),
   setFazendo: (fazendo) => set({ fazendo }),
+  setRiscando: (riscando) => set({ riscando }),
 }))
