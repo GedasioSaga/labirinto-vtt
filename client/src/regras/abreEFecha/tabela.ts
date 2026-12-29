@@ -19,7 +19,7 @@ export interface ParDeVersoes {
   readonly fechada: string
 }
 
-/** Como a tela fala da peça que não se diz "aberta" nem "fechada": a cancela se ergue, a ponte se baixa. */
+/** Como a tela fala da peça que não se diz "aberta" nem "fechada": a cancela se ergue, a ponte se baixa, o portão é "aberto". */
 interface PalavrasDaPeca {
   readonly aberta: string
   readonly fechada: string
@@ -64,6 +64,8 @@ export interface PecaQueAbre extends ParDeVersoes {
   readonly barrasPorCima?: true
   /** Quanto a porta aberta passa da pegada, em lados da peça: a sombra dela no chão vai até lá. */
   readonly portaPassa?: number
+  /** De pedra cheia, sem fresta: o que barra também tapa a visão, como a parede (`lib/obstaculosDeObjeto.ts`). Ausente = de barras, vê-se através. */
+  readonly macica?: true
 }
 
 /**
@@ -193,13 +195,16 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     fechada: 'fechado',
     largura: 2,
     altura: 0.8,
-    // Aberta, a laje corre para a frente da rocha: o que ela ocupa ali já barrava.
+    // Aberta, a laje corre para a frente da rocha: o que ela ocupa ali já barrava. A rocha vai até a beira da pegada, onde a parede acaba:
+    // uma fresta de um fio deixaria ver a sala de trás.
     fixas: [
-      { x0: -0.98, y0: -0.36, x1: LAJE_DO_PORTAO.x0, y1: 0.36 },
+      { x0: -1, y0: -0.36, x1: LAJE_DO_PORTAO.x0, y1: 0.36 },
       { x0: LAJE_DO_PORTAO.x1, y0: -0.36, x1: 1, y1: 0.36 },
     ],
     folha: { ...LAJE_DO_PORTAO, y0: 0.05, y1: 0.32 },
     eixo: 'y',
+    macica: true,
+    palavras: { aberta: 'Aberto', fechada: 'Fechado', abrir: 'Abrir', fechar: 'Fechar', abriu: 'abriu', fechou: 'fechou', abre: 'abre', fecha: 'fecha' },
     nome: 'o portão',
     segundos: 2.6,
   },

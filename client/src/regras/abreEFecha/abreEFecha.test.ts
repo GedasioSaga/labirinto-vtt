@@ -150,6 +150,19 @@ describe('a grade, a jaula e o portão', () => {
     expect(depois.props.map(({ mobilia, mobiliaVersao }) => [mobilia, mobiliaVersao])).toEqual([['portaoDeRocha', 'aberto'], ['dinamite', 'estourada'], ['detonador', undefined]])
     // A lista do que ele move fica com o mestre.
     expect(JSON.stringify(dela(depois))).not.toMatch(/automacao|"efeitos"|"alvo"/)
+    // O portão é de pedra: fechado no vão da parede, o que está atrás nem chega a ela, de nenhum ponto dela, e ela vê o portão. Aberto,
+    // só a metade de rocha tapa. O secreto não chega nem tapa, e o mestre pode desligar.
+    const [pelaLaje, pelaRocha] = [{ ...ficha(casa(6.5, 3.5)), id: 'pelaLaje' }, { ...ficha(casa(3.5, 3.5)), id: 'pelaRocha' }]
+    const chega = (map: MapData, bia: RegionPoint, portao: Partial<Prop> = {}): string[] => {
+      const cena: MapData = { ...map, walls: paredeComVao(6, 5, 7), tokens: [ficha(bia), pelaLaje, pelaRocha], props: map.props.filter((p) => p.id === 'portaoDeRocha').map((p) => ({ ...p, ...portao })) }
+      const vista = dela(cena)
+      return [...vista.props.map((p) => p.id), ...vista.tokens.map((t) => t.id).filter((id) => id !== 'bia')]
+    }
+    for (const x of [1.5, 4.4, 5.5, 6.5, 7.6, 10.5]) expect(chega(armada, casa(x, 7.2)), `fechado, de ${x}`).toEqual(['portaoDeRocha'])
+    expect(chega(depois, casa(6.5, 7.5)), 'aberto, pelo vão').toEqual(['portaoDeRocha', 'pelaLaje'])
+    expect(chega(depois, casa(7.5, 8.5)), 'aberto, de través').toEqual(['portaoDeRocha', 'pelaLaje'])
+    expect(chega(armada, casa(6.5, 7.5), { secret: true })).toEqual(['pelaLaje', 'pelaRocha'])
+    expect(chega(armada, casa(6.5, 7.5), { tapaVisao: false })).toEqual(['portaoDeRocha', 'pelaLaje', 'pelaRocha'])
   })
 
   it('a ponte levadiça não sobe com gente em cima: espera, e sobe quando esvazia; erguida, não cruza a água, e o clique diz quem barra', () => {

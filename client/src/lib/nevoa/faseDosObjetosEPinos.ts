@@ -174,7 +174,8 @@ export function faseDosObjetosEPinos(ctx: {
       const aoLongo = amostrasAoLongoDoMuro(p, map.grid / 2)
       return aoLongo.length > 0 ? aoLongo.some(isVisible) : isVisible({ x: p.x, y: p.y })
     }
-    return propSamplePoints(p).some(isVisible)
+    // O portão de rocha tapa e fica na própria sombra: conta também a volta dele, por fora, como na construção.
+    return propSamplePoints(p).some(isVisible) || amostrasDaConstrucao(p).some(isVisible)
   }
   // A silhueta inteira responde à sala, não só o centro: sala secreta ou teto
   // fechado leva junto o objeto com qualquer amostra dela lá dentro
