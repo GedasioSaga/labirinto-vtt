@@ -5,11 +5,12 @@
  * na soleira da armadilha de espinhos) e, nos cantos, os quatro PINOS de ferro que a prendem ao mecanismo. Em volta,
  * a sujeira que junta na fresta.
  *
- * Três versões no mesmo tipo (`versoes/placaDePressaoVersoes.ts`):
+ * Quatro versões no mesmo tipo (`versoes/placaDePressaoVersoes.ts`; a de metal e a rente ao piso moram em `placaDePressaoDeMetal.ts`):
  * - QUADRADA (a 1ª, `montarPlacaDePressao`);
  * - LOSANGO (`montarPlacaDePressaoLosango`): a mesma placa de quina, menor para a ponta caber na pegada;
  * - AFUNDADA (`montarPlacaDePressaoAfundada`): a quadrada já pisada. A placa desceu: a beira de cima e da esquerda da
- *   moldura faz sombra nela, a parede de baixo e da direita da cova pega a luz, e a fresta abre.
+ *   moldura faz sombra nela, a parede de baixo e da direita da cova pega a luz, e a fresta abre;
+ * - LOSANGO AFUNDADO (`montarPlacaDePressaoLosangoAfundado`, 29/12/2026): o losango já pisado.
  *
  * Objeto de chão (as fichas passam por cima), rente: na 3/4 fica como de cima. A 1x (50 px por casa) sobram o
  * quadrado claro, a fresta escura em volta e o anel do meio: "laje que não é do chão". Tudo sai do menor lado da
@@ -121,4 +122,8 @@ export const montarPlacaDePressaoLosango: MontarMovel = (c, cena) => {
 
 export const montarPlacaDePressaoAfundada: MontarMovel = (c, cena) => {
   montarPlaca(c, cena, { giro: 0, afundada: true })
+}
+
+export const montarPlacaDePressaoLosangoAfundado: MontarMovel = (c, cena) => {
+  montarPlaca(c, cena, { giro: Math.PI / 4, afundada: true })
 }

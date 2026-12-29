@@ -20,8 +20,8 @@ export interface NomeNaFrase {
   valor?: string
 }
 
-/** O gesto de quem aciona, que abre a frase: "Ao puxar", "Ao girar", "Ao acionar". */
-export type GestoDoAcionavel = 'puxar' | 'girar' | 'acionar'
+/** O gesto de quem aciona, que abre a frase: "Ao puxar", "Ao girar", "Ao acionar", "Ao pisar". */
+export type GestoDoAcionavel = 'puxar' | 'girar' | 'acionar' | 'pisar'
 
 /** O efeito em duas partes: o verbo (que vira o botão que alterna) e o resto da frase. */
 export interface PartesDaFrase {
@@ -182,24 +182,27 @@ export function verboDaVolta(efeito: EfeitoDaAutomacao): string | null {
   }
 }
 
+const verbosDaVolta = (ligados: readonly EfeitoDaAutomacao[]): string[] => [...new Set(ligados.flatMap((efeito) => verboDaVolta(efeito) ?? []))]
+
 function fraseDoDeNovo(deNovo: DeNovoDaLista, ligados: readonly EfeitoDaAutomacao[]): string {
   if (deNovo === 'nada') return 'nada'
   if (deNovo === 'repete') return 'faz tudo de novo'
-  const verbos = [...new Set(ligados.flatMap((efeito) => verboDaVolta(efeito) ?? []))]
+  const verbos = verbosDaVolta(ligados)
   // Sem nada que volte, puxar de novo refaz a ida (`planoDoToque`).
   return verbos.length === 0 ? 'faz tudo de novo' : juntarNaFrase(verbos)
 }
 
 /**
  * A FRASE DA LISTA, como a ficha a mostra: "Ao puxar: fechar a Grande Comporta. Puxar de novo: abre." Só os efeitos
- * ligados entram; `nomeDe` dá o nome de cada alvo (nulo = sumiu).
+ * ligados entram; `nomeDe` dá o nome de cada alvo (nulo = sumiu). `enquanto` = a placa que volta quando o peso sai: "Quando o peso sai: fecha."
  */
-export function fraseDaLista(automacao: AutomacaoDoAcionavel | undefined, nomeDe: (efeito: EfeitoDaAutomacao) => NomeNaFrase | null, gesto: GestoDoAcionavel = 'puxar'): string {
+export function fraseDaLista(automacao: AutomacaoDoAcionavel | undefined, nomeDe: (efeito: EfeitoDaAutomacao) => NomeNaFrase | null, gesto: GestoDoAcionavel = 'puxar', enquanto = false): string {
   const efeitos = automacao?.efeitos ?? []
   const ligados = efeitos.filter((efeito) => efeito.ligado)
   if (efeitos.length === 0) return `Ao ${gesto}: nada ainda.`
   if (ligados.length === 0) return `Ao ${gesto}: nada (os eventos estão desligados).`
   const ida = juntarNaFrase(ligados.map((efeito) => efeitoNaLista(efeito, nomeDe(efeito))))
+  if (enquanto) return `Ao ${gesto}: ${comPontoFinal(ida)} Quando o peso sai: ${comPontoFinal(juntarNaFrase(verbosDaVolta(ligados)) || 'nada muda')}`
   return `Ao ${gesto}: ${comPontoFinal(ida)} ${comMaiuscula(gesto)} de novo: ${comPontoFinal(fraseDoDeNovo(automacao?.deNovo ?? 'volta', ligados))}`
 }
 

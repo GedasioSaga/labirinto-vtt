@@ -4,13 +4,15 @@
  * o estado já trocou, e a tela só mostra o caminho.
  */
 import { abreEFechaLigado, passagemFechada, segundosParaAbrir } from '../../regras/abreEFecha/estado'
+import { ehPlaca, placaApertada } from '../../regras/placa/estado'
 import type { Prop } from '../../types/map'
 
 /**
  * `sobe` = a grade pesada, na corrente; `gira` = a porta na dobradiça; `corre` = a grade de lado, no trilho; `ponte` = o tabuleiro que
- * desce e sobe no eixo; `cancela` e `cancelaDeTrem` = o braço, igual nas duas, com o som de cada uma.
+ * desce e sobe no eixo; `cancela` e `cancelaDeTrem` = o braço, igual nas duas, com o som de cada uma; `afunda` e `afundaDeMetal` = a placa
+ * de pressão, em que "abrir" é afundar.
  */
-export type JeitoDaFolha = 'sobe' | 'gira' | 'corre' | 'ponte' | 'cancela' | 'cancelaDeTrem'
+export type JeitoDaFolha = 'sobe' | 'gira' | 'corre' | 'ponte' | 'cancela' | 'cancelaDeTrem' | 'afunda' | 'afundaDeMetal'
 
 export interface MovimentoDaPassagem {
   readonly jeito: JeitoDaFolha
@@ -22,7 +24,9 @@ export interface MovimentoDaPassagem {
 }
 
 /** Fechar é mais rápido que abrir: a grade cai pelo próprio peso, e a porta é empurrada. A ponte é o contrário: fechar é erguer. */
-const FECHAR: Readonly<Record<JeitoDaFolha, number>> = { sobe: 0.4, gira: 0.7, corre: 0.8, ponte: 1.2, cancela: 1, cancelaDeTrem: 1 }
+const FECHAR: Readonly<Record<JeitoDaFolha, number>> = { sobe: 0.4, gira: 0.7, corre: 0.8, ponte: 1.2, cancela: 1, cancelaDeTrem: 1, afunda: 1.75, afundaDeMetal: 1.75 }
+/** A placa cede debaixo do pé depressa, e volta mais devagar (`FECHAR`). Em segundos. */
+const PLACA_AFUNDA_EM = 0.16
 /** O caminho curto ainda leva este tanto do tempo: menos que isso é um pulo. */
 const MENOR_CAMINHO = 0.3
 /** Os puxões da corrente até a grade ficar em cima. */
@@ -56,6 +60,9 @@ const noBatente = (t: number): number => (t < 0.6 ? 1.2 * t * t : 1 - 0.568 * ((
 /** No trilho: o ferro ganha embalo logo (parado no começo, o clique parecia não ter valido), corre e freia no batente, nos dois sentidos. */
 const noTrilho = (t: number): number => 1 - (1 - t ** 1.5) ** 1.8
 
+/** A placa cede e para: sai depressa e assenta, nos dois sentidos. */
+const cede = (t: number): number => 1 - (1 - t) ** 3
+
 const CAMINHO: Readonly<Record<JeitoDaFolha, { readonly abrir: (t: number) => number; readonly fechar: (t: number) => number }>> = {
   sobe: { abrir: naCorrente, fechar: queda(BATE_EM, QUIQUE) },
   gira: { abrir: naDobradica, fechar: noBatente },
@@ -63,6 +70,8 @@ const CAMINHO: Readonly<Record<JeitoDaFolha, { readonly abrir: (t: number) => nu
   ponte: { abrir: queda(PONTE_BATE_EM, QUIQUE_DA_PONTE), fechar: naCorrente },
   cancela: { abrir: noMotor, fechar: noMotor },
   cancelaDeTrem: { abrir: noMotor, fechar: noMotor },
+  afunda: { abrir: cede, fechar: cede },
+  afundaDeMetal: { abrir: cede, fechar: cede },
 }
 
 /** Quanto a folha está aberta em `agora`. */
@@ -107,13 +116,14 @@ export function acompanharPassagens(rastro: RastroDasPassagens, props: readonly 
   const fechadas = new Map<string, boolean>()
   const mudaram: PassagemQueMudou[] = []
   for (const prop of props) {
-    if (!abreEFechaLigado(prop)) continue
-    const fechada = passagemFechada(prop)
+    const placa = ehPlaca(prop)
+    if (!placa && !abreEFechaLigado(prop)) continue
+    const fechada = placa ? !placaApertada(prop) : passagemFechada(prop)
     fechadas.set(prop.id, fechada)
     const antes = outroMapa ? undefined : rastro.fechadas.get(prop.id)
     if (antes === undefined || antes === fechada) continue
     const jeito = opcoes.jeito(prop)
-    const movimento = jeito === null ? null : novoMovimento(jeito, !fechada, segundosParaAbrir(prop), opcoes.agora, rastro.andando.get(prop.id))
+    const movimento = jeito === null ? null : novoMovimento(jeito, !fechada, placa ? PLACA_AFUNDA_EM : segundosParaAbrir(prop), opcoes.agora, rastro.andando.get(prop.id))
     if (movimento === null) rastro.andando.delete(prop.id)
     else rastro.andando.set(prop.id, movimento)
     mudaram.push({ prop, abrir: !fechada, movimento })

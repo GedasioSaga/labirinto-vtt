@@ -9,17 +9,18 @@ export const SECAO = 'Ao acionar'
 export const LIGAR = 'Ligar a um evento'
 export const LIGAR_MAIS = 'Ligar a mais um evento'
 export const CANCELAR = 'Cancelar'
-export const NO_TETO = 'Chegou ao teto de 12 eventos nesta alavanca. Tire um para ligar outro.'
+export const NO_TETO = 'Chegou ao teto de 12 eventos nesta peça. Tire um para ligar outro.'
 export const NADA_ALI = 'Aí não há nada para ligar. Clique numa comporta, grade, jaula, ralo, porta, água, luz, gás ou sala.'
-export const NAO_COUBE = 'Não deu para ligar: esta alavanca já tem 12 eventos.'
+export const NAO_COUBE = 'Não deu para ligar: esta peça já tem 12 eventos.'
 
 /** O aviso sobre o mapa enquanto o clique está armado. */
 export function avisoNoMapa(): string {
-  return 'Clique no que esta alavanca mexe'
+  return 'Clique no que esta peça mexe'
 }
 
 /** A dica embaixo da frase, sem nenhum evento ainda. */
 export function dicaSemEvento(gesto: GestoDoAcionavel): string {
+  if (gesto === 'pisar') return 'Aponte no mapa o que esta placa mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.'
   return gesto === 'girar' ? 'Aponte no mapa o que esta válvula mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.' : 'Aponte no mapa o que esta alavanca mexe: a comporta, uma grade, uma jaula, uma porta, uma água, uma luz, a sala ou o gás.'
 }
 
@@ -33,6 +34,15 @@ export const DICA_DO_QUEM: Readonly<Record<QuemAciona, string>> = {
   sozinho: 'O jogador toca e tudo acontece na hora. O aviso traz Desfazer.',
   aprova: 'O jogador toca e você lê o pedido em Pedidos: Deixar ou Recusar.',
   mestre: 'Os jogadores não acionam. Só você.',
+}
+
+/** Na placa de pressão ninguém toca com a mão: o pé aciona, e as três escolhas falam dele. */
+export const QUEM_ACIONA_NA_PLACA = 'Quando alguém pisa'
+export const ROTULO_DO_QUEM_NA_PLACA: Readonly<Record<QuemAciona, string>> = { sozinho: 'Acontece', aprova: 'Eu aprovo', mestre: 'Só afunda' }
+export const DICA_DO_QUEM_NA_PLACA: Readonly<Record<QuemAciona, string>> = {
+  sozinho: 'Tudo acontece na hora. O aviso traz Desfazer.',
+  aprova: 'Você lê o pedido na Caixa: Deixar ou Recusar.',
+  mestre: 'A placa afunda e nada mais. Quem aciona é você, em Acionar agora.',
 }
 
 export const MAIS_OPCOES = 'Mais opções'
@@ -62,6 +72,12 @@ export const IR_PARA_AVENTURA = 'Ir para Aventura'
 export function resumoDasOpcoes(soDePerto: boolean, deNovo: DeNovoDaLista, travaS: number, emperrada: boolean): string {
   const partes = [soDePerto ? 'Só de perto' : 'De qualquer lugar', `De novo: ${ROTULO_DO_DE_NOVO[deNovo].toLowerCase()}`, travaS === 0 ? 'Sem trava' : `Trava de ${travaS} s`]
   if (emperrada) partes.push('Pode emperrar')
+  return partes.join(' · ')
+}
+
+/** O mesmo resumo na placa: a trava só existe quando cada pisada vale. */
+export function resumoDasOpcoesDaPlaca(enquanto: boolean, travaS: number, emperrada: boolean): string {
+  const partes = [...(enquanto ? [] : [travaS === 0 ? 'Sem trava' : `Trava de ${travaS} s`]), ...(emperrada ? ['Pode emperrar'] : enquanto ? ['Nunca emperra'] : [])]
   return partes.join(' · ')
 }
 

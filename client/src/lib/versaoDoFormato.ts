@@ -22,6 +22,7 @@ import { usaCampoDoFormato30, type MapaDoFormato30 } from './doMapFile/formato30
 import { usaCampoDoFormato31, type MapaDoFormato31 } from './doMapFile/formato31'
 import { usaCampoDoFormato33, type MapaDoFormato33 } from './doMapFile/formato33'
 import { usaCampoDoFormato34, type MapaDoFormato34 } from './doMapFile/formato34'
+import { usaCampoDoFormato37, type MapaDoFormato37 } from './doMapFile/formato37'
 import { usaCampoDoFormato8, type MapaDoFormato8 } from './doMapFile/formato8'
 import { usaCampoDoFormato9, type MapaDoFormato9 } from './doMapFile/formato9'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO, formatoDesconhecido } from './formatoDosArquivos'
@@ -94,7 +95,8 @@ function usaCampoDoFormato7(map: Pick<MapData, 'props' | 'pins'>): boolean {
 }
 
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato24 & MapaDoFormato25 & MapaDoFormato26 & MapaDoFormato27 & MapaDoFormato28 & MapaDoFormato29 & MapaDoFormato30 & MapaDoFormato31 & MapaDoFormato33 & MapaDoFormato34): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato24 & MapaDoFormato25 & MapaDoFormato26 & MapaDoFormato27 & MapaDoFormato28 & MapaDoFormato29 & MapaDoFormato30 & MapaDoFormato31 & MapaDoFormato33 & MapaDoFormato34 & MapaDoFormato37): number | null {
+  if (usaCampoDoFormato37(map)) return 37
   if (usaCampoDoFormato34(map)) return 34
   if (usaCampoDoFormato33(map)) return 33
   if (usaCampoDoFormato31(map)) return 31

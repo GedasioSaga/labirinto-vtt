@@ -26,6 +26,7 @@ import {
   automacaoNoMapa,
   novoMundo,
   planoDoDesfazer,
+  passosDaIda,
   planoDoToque,
   rodarPassoAtrasado,
   rodarToque,
@@ -82,6 +83,10 @@ export interface MotorDaAutomacao {
   previa(onde: OndeAcionar): PreviaDaAutomacao | null
   /** Roda a lista do acionável e devolve o que o aviso mostra, com o Desfazer. `null` = nada a rodar. */
   rodar(onde: OndeAcionar, modo: ModoDoMapa, fixas: ReadonlySet<string>, aoRodar: AoRodar): AutomacaoFeita | null
+  /** A PLACA DE PRESSÃO "enquanto há peso": a ida, mesmo com a marca de uma ida antiga. `null` = nada a rodar. */
+  apertar(onde: OndeAcionar, fixas: ReadonlySet<string>, aoRodar: AoRodar): AutomacaoFeita | null
+  /** O peso saiu: o que ainda não rodou não roda mais, e o que rodou volta na hora, com o eco. */
+  soltar(onde: OndeAcionar, fixas: ReadonlySet<string>, aoRodar: AoRodar): void
 }
 
 const MS_POR_S = 1000
@@ -235,7 +240,45 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
     if (map !== null && comUsoDoAviso(map, onde.acionavel, usado) !== map) dono.gravarMapa(onde.sceneId, (m) => comUsoDoAviso(m, onde.acionavel, usado), 'jogador')
   }
 
+  /** Os relógios do que a placa segura agora: quem sai antes da hora os cancela. */
+  const seguros = new Map<string, Entrega['relogios']>()
+  const chaveDo = (map: MapData, { acionavel }: OndeAcionar): string => `${map.id}|${acionavel.tipo}|${acionavel.id}`
+
+  /** O Desfazer do aviso: cancela o que falta e roda a volta de tudo o que a ida fez. É do jogador, fora do Ctrl+Z; o do mestre é o próprio Ctrl+Z. */
+  const desfazerDe = (entrega: Entrega): void => {
+    const { onde } = entrega
+    entrega.relogios.cancelar()
+    const map = dono.mapaDaCena(onde.sceneId)
+    const automacao = map === null ? undefined : automacaoNoMapa(map, onde.acionavel)
+    const volta = automacao === undefined ? null : planoDoDesfazer(automacao)
+    if (volta !== null) rodarPlano({ ...entrega, relogios: relogiosDaLista(dono.esperar), semEco: true }, volta, 'jogador')
+  }
+
   return {
+    apertar(onde, fixas, aoRodar) {
+      const map = dono.mapaDaCena(onde.sceneId)
+      const automacao = map === null ? undefined : automacaoNoMapa(map, onde.acionavel)
+      if (map === null || automacao === undefined) return null
+      const passos = passosDaIda(automacao, dono.estados())
+      if (passos.length === 0) return null
+      const entrega: Entrega = { onde, fixas, aoRodar, relogios: relogiosDaLista(dono.esperar) }
+      seguros.get(chaveDo(map, onde))?.cancelar()
+      seguros.set(chaveDo(map, onde), entrega.relogios)
+      if (!rodarPlano(entrega, { sentido: 'ida', aprovar: false, passos }, 'jogador')) return null
+      return { nome: nomeDoAcionavel(map, onde.acionavel), quantas: passos.length, desfazer: () => desfazerDe(entrega) }
+    },
+    soltar(onde, fixas, aoRodar) {
+      const map = dono.mapaDaCena(onde.sceneId)
+      if (map === null) return
+      seguros.get(chaveDo(map, onde))?.cancelar()
+      seguros.delete(chaveDo(map, onde))
+      const automacao = automacaoNoMapa(map, onde.acionavel)
+      // Desfeita pelo mestre, ou nunca rodada: não há o que voltar.
+      if (automacao?.puxada !== true) return
+      // Sem nada que volte, o plano vazio só tira a marca.
+      const volta = planoDoDesfazer(automacao) ?? { sentido: 'volta' as const, aprovar: false, passos: [] }
+      rodarPlano({ onde, fixas, aoRodar, relogios: relogiosDaLista(dono.esperar) }, volta, 'jogador')
+    },
     previa(onde) {
       const agora = planoDeAgora(onde)
       return agora === null ? null : { nome: agora.nome, quantas: agora.plano.passos.length }
@@ -249,13 +292,8 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
       if (modo === 'jogador') marcarUso(onde, true)
       if (!rodarPlano(entrega, agora.plano, modo)) return null
       const desfazer = () => {
-        entrega.relogios.cancelar()
         if (modo === 'jogador') marcarUso(onde, jaUsado)
-        const map = dono.mapaDaCena(onde.sceneId)
-        const automacao = map === null ? undefined : automacaoNoMapa(map, onde.acionavel)
-        const volta = automacao === undefined ? null : planoDoDesfazer(automacao)
-        // O Desfazer do aviso é do jogador (fora do Ctrl+Z); o do mestre é o próprio Ctrl+Z.
-        if (volta !== null) rodarPlano({ ...entrega, relogios: relogiosDaLista(dono.esperar), semEco: true }, volta, 'jogador')
+        desfazerDe(entrega)
       }
       return { nome: agora.nome, quantas: agora.plano.passos.length, desfazer }
     },

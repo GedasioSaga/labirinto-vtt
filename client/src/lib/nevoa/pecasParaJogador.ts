@@ -17,6 +17,7 @@ import { lerFormaDaLuz } from '../luzViva'
 import { videoParaJogador } from '../videoDoObjeto'
 import { marcaDoCanhao } from '../../regras/canhao'
 import { marcaDaPassagem } from '../../regras/abreEFecha/estado'
+import { marcaDaPlaca } from '../../regras/placa/estado'
 import { colheitaLigada } from '../../regras/colheita/vista'
 import { alturaLida } from '../../regras/sombra/leitura'
 import { idDaLuzSemDona } from './idOpaco'
@@ -280,7 +281,7 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // O QUE SE COLHE AQUI (25/12): só "aqui se colhe". A lista, as regras e o que já saiu ficam no mestre; quem encosta pede.
   if (colheitaLigada(prop) !== null) forPlayer.colheNaTela = true
   // ABRE E FECHA (26/12): o que muda a tela dela. A tranca, a chave, o dano e a alavanca ficam no mestre.
-  const passagem = marcaDaPassagem(prop)
+  const passagem = marcaDaPassagem(prop) ?? marcaDaPlaca(prop)
   if (passagem !== undefined) forPlayer.passagemNaTela = passagem
   // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
   const anda = andam.get(prop.id)

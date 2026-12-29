@@ -35,9 +35,11 @@ const SEPARADOR = '\u0000'
 export interface AoAcionarFichaProps {
   acionavel: AcionavelDoMapa
   gesto: GestoDoAcionavel
+  /** A placa de pressão que só vale enquanto há peso em cima. */
+  enquanto?: boolean
 }
 
-export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
+export function AoAcionarFicha({ acionavel, gesto, enquanto = false }: AoAcionarFichaProps) {
   const automacao = useMapStore((s) => automacaoDe(s.map, acionavel))
   // Os estados da aventura e os relógios da mesa pelo nome (fatia d2: antes a frase dizia só "o relógio").
   const nomes = useNomesDeFora()
@@ -49,7 +51,7 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
     useShallow((s) => {
       const a = automacaoDe(s.map, acionavel)
       const nomeDe = (efeito: Parameters<typeof nomeDoAlvo>[1]) => nomeDoAlvo(s.map, efeito, nomes)
-      return [fraseDaLista(a, nomeDe, gesto), ...(a?.efeitos ?? []).map((efeito) => {
+      return [fraseDaLista(a, nomeDe, gesto, enquanto), ...(a?.efeitos ?? []).map((efeito) => {
         const { verbo, resto } = partesDoEfeito(efeito, nomeDe(efeito))
         return `${verbo}${SEPARADOR}${resto}`
       })]
@@ -93,9 +95,10 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
         </p>
       )}
       <AcoesDaLista acionavel={acionavel} nomes={nomes} abrirMaisOpcoes={() => setAbrirMais((n) => n + 1)} />
-      <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} estados={estados} abrirMais={abrirMais} />
+      <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} enquanto={enquanto} estados={estados} abrirMais={abrirMais} />
       <EcoDoAcionavel acionavel={acionavel} />
-      <AvisoDeUsoDaPeca key={`${acionavel.tipo}:${acionavel.id}`} acionavel={acionavel} />
+      {/* "Dá para usar" é convite para a mão: a placa ninguém usa, pisa. */}
+      {gesto !== 'pisar' && <AvisoDeUsoDaPeca key={`${acionavel.tipo}:${acionavel.id}`} acionavel={acionavel} />}
     </section>
   )
 }

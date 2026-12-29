@@ -85,7 +85,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   alcapao: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
   armadilhaDeEspinhos: { rotulo: 'Versão', opcoes: [{ id: 'armada', nome: 'Armada' }, { id: 'recolhida', nome: 'Recolhida' }] },
   gaiolaSuspensa: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'abertaVazia', nome: 'Aberta vazia' }, { id: 'comOssos', nome: 'Com ossos' }] },
-  placaDePressao: { rotulo: 'Versão', opcoes: [{ id: 'quadrada', nome: 'Quadrada' }, { id: 'losango', nome: 'Losango' }, { id: 'afundada', nome: 'Afundada' }] },
+  placaDePressao: { rotulo: 'Versão', opcoes: [{ id: 'quadrada', nome: 'Quadrada' }, { id: 'losango', nome: 'Losango' }, { id: 'afundada', nome: 'Afundada' }, { id: 'losangoAfundado', nome: 'Losango afundado' }, { id: 'metal', nome: 'De metal' }, { id: 'metalAfundada', nome: 'De metal, afundada' }, { id: 'escondida', nome: 'Rente ao piso' }, { id: 'escondidaAfundada', nome: 'Rente, afundada' }] },
   escadaDeMao: { rotulo: 'Versão', opcoes: [{ id: 'encostada', nome: 'Encostada' }, { id: 'deitada', nome: 'Deitada' }] },
   correntePendurada: { rotulo: 'Versão', opcoes: [{ id: 'comGancho', nome: 'Com gancho' }, { id: 'comGrilhao', nome: 'Com grilhão' }] },
   portaoDeJaula: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },

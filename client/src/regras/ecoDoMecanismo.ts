@@ -11,7 +11,7 @@ import { pecaQueAbre, type RetanguloDaPlanta } from './abreEFecha/tabela'
 import { cortarFrase } from './automacao/limites'
 import type { PecaDoMapa } from './avisoDeUso'
 import { limitarNaFaixa, type Faixa } from './faixa'
-import { objetoMudaOMundo } from './mundoQueMuda'
+import { objetoComLista } from './mundoQueMuda'
 
 /** Até onde se ouve, em casas: porta fechada custa 4 e parede 8, como no Ruído. PALPITE: 14. */
 export const ALCANCE_DO_ECO: Faixa = { minimo: 4, maximo: 30, padrao: 14 }
@@ -150,7 +150,7 @@ function pecaComEcoDoArquivo<T extends ComEco>(peca: T, leva: boolean): T {
   return { ...resto, ...(eco === undefined ? {} : { eco }) } as T
 }
 
-export const objetoComEcoDoArquivo = (prop: Prop): Prop => pecaComEcoDoArquivo(prop, objetoMudaOMundo(prop.mobilia))
+export const objetoComEcoDoArquivo = (prop: Prop): Prop => pecaComEcoDoArquivo(prop, objetoComLista(prop.mobilia))
 export const pinoComEcoDoArquivo = (pin: Pin): Pin => pecaComEcoDoArquivo(pin, pin.kind === 'alavanca')
 
 /** Alguma peça com o campo? O desligado com frase escrita também sobe o formato: o app de antes apagaria a frase. */

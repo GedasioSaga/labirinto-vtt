@@ -119,6 +119,17 @@ const sinoDoTrem = (s: number): readonly Voz[] =>
     ]
   }).flat()
 
+/** A placa de pedra: a laje raspa na moldura e bate no fundo da cova. Na volta, só o raspão e um toque. */
+const placaDesce = (s: number): readonly Voz[] => [
+  { fonte: 'ruido', inicio: 0, ataque: 0.01, duracao: s, pico: 0.13, filtro: { tipo: 'bandpass', hz: 760, q: 0.9 } },
+  { fonte: 'osc', forma: 'sine', hzIni: 104, hzFim: 48, inicio: s * 0.8, ataque: 0.002, duracao: 0.16, pico: 0.28 },
+  { fonte: 'ruido', inicio: s * 0.8, ataque: 0.001, duracao: 0.07, pico: 0.12, filtro: { tipo: 'lowpass', hz: 460 } },
+]
+const placaVolta = (s: number): readonly Voz[] => [
+  { fonte: 'ruido', inicio: 0, ataque: s * 0.3, duracao: s, pico: 0.09, filtro: { tipo: 'bandpass', hz: 900, q: 0.9 } },
+  { fonte: 'osc', forma: 'sine', hzIni: 132, hzFim: 88, inicio: s * 0.9, ataque: 0.002, duracao: 0.08, pico: 0.1 },
+]
+
 const RECEITAS: Readonly<Record<JeitoDaFolha, { readonly abrir: (s: number) => readonly Voz[]; readonly fechar: (s: number) => readonly Voz[] }>> = {
   sobe: { abrir: gradeSobe, fechar: gradeCai },
   gira: { abrir: portaAbre, fechar: portaFecha },
@@ -127,6 +138,9 @@ const RECEITAS: Readonly<Record<JeitoDaFolha, { readonly abrir: (s: number) => r
   ponte: { abrir: ponteDesce, fechar: ponteSobe },
   cancela: { abrir: motorDaCancela, fechar: motorDaCancela },
   cancelaDeTrem: { abrir: motorDaCancela, fechar: (s) => [...motorDaCancela(s), ...sinoDoTrem(s)] },
+  afunda: { abrir: placaDesce, fechar: placaVolta },
+  // A de metal: a chapa estala ao descer e a mola a devolve num clique mais agudo.
+  afundaDeMetal: { abrir: (s) => [...ferro(0, 560, 0.08, 0.05), ...ferro(s * 0.8, 230, 0.2, 0.16)], fechar: (s) => ferro(s * 0.85, 690, 0.11, 0.09) },
 }
 
 export const receitaDaPassagem = (jeito: JeitoDaFolha, abrir: boolean, segundos: number): readonly Voz[] => RECEITAS[jeito][abrir ? 'abrir' : 'fechar'](segundos)
