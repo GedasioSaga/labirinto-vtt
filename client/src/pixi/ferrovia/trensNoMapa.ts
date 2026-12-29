@@ -1,6 +1,9 @@
 /**
  * OS TRENS NO MAPA DO MESTRE (28/12/2026): os vagões da cena aberta, no piso em edição, andando entre dois tiques do `trensStore`. Quem
  * vai em cima acompanha a cada quadro. O pedaço que está no túnel aparece fraco: só o mestre sabe que há trem lá dentro.
+ *
+ * Uma segunda (`embaixo`) mora no piso de baixo que ele vê por baixo do que edita (`pixi/pisoDeBaixoNoEditor.ts`): só os vagões passando,
+ * sem som, sem fumaça e sem mexer em ficha.
  */
 import { Container, type Ticker } from 'pixi.js'
 import { pisoDe } from '../../lib/pisoDaEntidade'
@@ -10,6 +13,7 @@ import { folgaDoCarro } from '../../regras/ferrovia/naFrente'
 import { lugarNoMapa } from '../../regras/ferrovia/quemVai'
 import { forcaDoEfeito } from '../../regras/ferrovia/trem'
 import { carrosEm, type PreviaDoTrem } from '../../stores/arrastarOTrem'
+import { useAndarDeBaixoNoEditor } from '../../stores/andarDeBaixoNoEditorStore'
 import { useMapStore } from '../../stores/mapStore'
 import { portasDe, quemVaiNoTrem, TIQUE_DO_TREM_MS, type TremVivo, useTrensStore } from '../../stores/trensStore'
 import { cenaAbertaDaVida } from '../../stores/vidaStore'
@@ -38,13 +42,18 @@ export interface ContextoDosTrensNoMapa {
   readonly relogio: Pick<Ticker, 'add' | 'remove'>
   readonly calmo: () => boolean
   readonly buscar: (tokenId: string) => Container | null
+  /** Os do piso de baixo, no lugar dos do piso em edição. */
+  readonly embaixo?: true
 }
 
 /** Os trens da cena aberta, no piso em que o mestre está. */
-function trensAqui(): TremVivo[] {
+const trensAqui = (): TremVivo[] => trensNoPiso(useMapStore.getState().pisoAtivo)
+/** Os que ele vê embaixo do piso em edição. Em "Não ver", nenhum. */
+const trensEmbaixo = (): TremVivo[] => (useAndarDeBaixoNoEditor.getState().modo === 'oculto' ? [] : trensNoPiso(useMapStore.getState().pisoAtivo - 1))
+
+function trensNoPiso(piso: number): TremVivo[] {
   const cena = cenaAbertaDaVida()
-  const { pisoAtivo } = useMapStore.getState()
-  return [...useTrensStore.getState().trens.values()].filter((v) => v.sceneId === cena && v.percurso.piso === pisoAtivo)
+  return [...useTrensStore.getState().trens.values()].filter((v) => v.sceneId === cena && v.percurso.piso === piso)
 }
 
 /** Onde a frente do trem está agora, entre os dois tiques; na volta fechada, pelo lado mais curto. */
@@ -63,7 +72,8 @@ export function tremNoPonto(map: MapData, ponto: RegionPoint): string | null {
   return vivo.trem.id
 }
 
-export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTrensNoMapa): TrensNoMapa {
+export function criarTrensNoMapa({ el, relogio, calmo, buscar, embaixo }: ContextoDosTrensNoMapa): TrensNoMapa {
+  const osMeus = embaixo ? trensEmbaixo : trensAqui
   const desenho = criarDesenhoDosVagoes(() => acordar())
   const andados = new Map<string, { s: number; andou: number }>()
   let acordado = false
@@ -81,7 +91,7 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
     const agora = Date.now()
     const dt = Math.min(QUADRO_MAX_S, (agora - antes) / 1000)
     antes = agora
-    const vivos = trensAqui()
+    const vivos = osMeus()
     const vagoes: VagaoNoDesenho[] = []
     let andando = false
     for (const vivo of vivos) {
@@ -97,7 +107,7 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
       const andou = (la?.andou ?? 0) + (Math.abs(passo) < 4 ? passo * estado.rumo : 0)
       andados.set(trem.id, { s, andou })
       const v = previa === null ? estado.v * estado.dir : 0
-      const [fumaca, balanco] = [v !== 0 ? forcaDoEfeito(trem.efeitos, 'fumaca') : 0, forcaDoEfeito(trem.efeitos, 'balanco')]
+      const [fumaca, balanco] = [v !== 0 && embaixo === undefined ? forcaDoEfeito(trem.efeitos, 'fumaca') : 0, forcaDoEfeito(trem.efeitos, 'balanco')]
       for (const carro of carros) {
         const { vagao, x, y, ang, comprimento, largura, parte } = carro
         vagoes.push({ chave: `${trem.id}|${vagao.id}`, tipo: vagao.tipo, cor: vagao.cor, carga: vagao.carga, x, y, ang, comprimento, largura, parte, alfaDoTunel: NO_TUNEL, andou, v, fumaca, balanco, portas: previa === null ? portasDe(vivo) : 0, ...(previa?.cabe === false ? { alfa: SEM_LUGAR } : {}) })
@@ -106,8 +116,10 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
     }
     for (const id of [...andados.keys()]) if (!vivos.some((v) => v.trem.id === id)) andados.delete(id)
     desenho.mostrar(vagoes, useMapStore.getState().map.grid, dt, calmo())
-    if (vagoes.length > 0) el.dataset.vagoes = String(vagoes.length)
-    else delete el.dataset.vagoes
+    if (embaixo === undefined) {
+      if (vagoes.length > 0) el.dataset.vagoes = String(vagoes.length)
+      else delete el.dataset.vagoes
+    }
     if (andando || desenho.temFumaca() || desenho.portasMexendo()) return
     acordado = false
     relogio.remove(quadro)
@@ -135,11 +147,13 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar }: ContextoDosTren
   }
 
   const largar = [
-    ouvirOsTrens(trensAqui, () => {
-      const meio = desenho.carros.toLocal({ x: el.clientWidth / 2, y: el.clientHeight / 2 })
-      const beira = desenho.carros.toLocal({ x: el.clientWidth, y: el.clientHeight / 2 })
-      return { meio, meia: beira.x - meio.x }
-    }),
+    embaixo
+      ? useAndarDeBaixoNoEditor.subscribe(acordar)
+      : ouvirOsTrens(trensAqui, () => {
+          const meio = desenho.carros.toLocal({ x: el.clientWidth / 2, y: el.clientHeight / 2 })
+          const beira = desenho.carros.toLocal({ x: el.clientWidth, y: el.clientHeight / 2 })
+          return { meio, meia: beira.x - meio.x }
+        }),
     useTrensStore.subscribe((agora, de) => {
       if (agora.trens !== de.trens) acordar()
     }),

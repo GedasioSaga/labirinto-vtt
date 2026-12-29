@@ -1,11 +1,12 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Graphics, Text, type Container } from 'pixi.js'
+import { Graphics, Point, Text, type Container } from 'pixi.js'
 import { createEmptyMap, setTipoDeMapa } from '../lib/mapFactory'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { ficha, sala, torre } from '../lib/__fixtures__/hazardTower'
-import type { MapData, Region, RegionPoint } from '../types/map'
+import type { MapData, Region, RegionPoint, Wall } from '../types/map'
+import type { CasaVista } from '../types/mapa/cidade'
 import type { EntradaDosNomes, MovimentoDasPilulas } from '../pixi/drawNomesDosLugares'
 import type { TrensNaPagina } from './conexao/tremNaConexao'
 import { DEFAULT_PLAYER_SETTINGS, type PlayerViewSettings } from './PlayerPanel'
@@ -31,7 +32,7 @@ const registro = vi.hoisted(() => {
   const apps: { stage: Container }[] = []
   /** Quem se inscreveu no relógio: o teste roda à mão só o que interessa. */
   const relogio = new Set<() => void>()
-  return { entradas, apps, relogio }
+  return { entradas, apps, relogio, semPintura: false }
 })
 
 vi.mock('pixi.js', async (importOriginal) => {
@@ -74,7 +75,7 @@ vi.mock('../pixi/drawNomesDosLugares', async (importOriginal) => {
 // A pedra do túnel é pintada num canvas 2D, que o jsdom não tem.
 vi.mock('../pixi/ferrovia/pinturasDoTrem', async () => {
   const { Texture } = await import('pixi.js')
-  return { abrirPinturasDoTrem: () => ({ carro: () => null, sombra: () => null, fumaca: () => null, pedraDoTunel: () => Texture.WHITE, pendentes: () => 0, largar: () => undefined }) }
+  return { abrirPinturasDoTrem: () => ({ carro: () => null, sombra: () => null, fumaca: () => null, pedraDoTunel: () => (registro.semPintura ? null : Texture.WHITE), pendentes: () => 0, largar: () => undefined }) }
 })
 
 const VISAO: RegionPoint[][] = [
@@ -119,6 +120,7 @@ describe('PlayerView — nomes dos lugares', () => {
     registro.entradas.length = 0
     registro.apps.length = 0
     registro.relogio.clear()
+    registro.semPintura = false
     Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal(
       'ResizeObserver',
@@ -236,6 +238,42 @@ describe('PlayerView — nomes dos lugares', () => {
     noTunel = false
     umQuadro()
     expect([recortados(), ondeVaoOsCarros()]).toEqual([[], 'trensDoMapa'])
+  })
+
+  it('quem já chega no túnel vê a pedra no primeiro quadro; a casa que toca a volta sai inteira, a de longe fica e a parede não risca a pedra', async () => {
+    registro.semPintura = true
+    const casa = (id: string, x: number): Region => ({ ...lugar(id, x, 100, x + 200, 300, ''), room: { shape: 'polygon', name: '', roof: true } })
+    const parede: Wall = { id: 'p', x1: 400, y1: 0, x2: 400, y2: 400, blocksMove: true, blocksLight: true, door: null, material: 'tijolo', thickness: 'thick' }
+    // As casas leves da cidade: 160 x 200 px, com o meio em (x, 350).
+    const leve = (x: number): CasaVista => ({ id: `leve-${x}`, c: [x / 40, 350 / 40, 0, 0, 0, 0] })
+    const mapa: MapData = { ...CONTINENTE, regions: [casa('perto', 360), casa('longe', 700)], walls: [parede], casasVistas: [leve(420), leve(720)], gradeDasCasas: 40 }
+    let noTunel = true
+    const trens: TrensNaPagina = {
+      quadros: () => [{ t: 0, vagoes: new Map([[1, { x: 4, y: 4, ang: 0, de: 0, ate: 0, andando: true, portas: 0 }]]), gente: [{ tokenId: 'ana', n: 1, frente: 0, lado: 0 }], tunel: noTunel }],
+      cara: () => ({ tipo: 'fechado', comprimento: 3, largura: 1.2, fumaca: 0, balanco: 0, som: 0, apito: 0 }),
+      hora: () => 0,
+      ouvir: () => () => undefined,
+    }
+    await act(async () => {
+      root.render(<PlayerView map={mapa} vision={VISAO} trens={trens} ownTokens={['ana']} settings={DEFAULT_PLAYER_SETTINGS} focusTokenId={null} focusSeq={0} onMove={() => {}} />)
+    })
+    const umQuadro = () => [...registro.relogio].forEach((quadro) => quadro())
+    umQuadro()
+    const faixa = palco().getChildByLabel('tunelDoTrem', true)
+    const pedra = faixa?.getChildByLabel('pedraDoTunel')
+    expect([faixa?.visible, pedra?.alpha]).toEqual([true, 1])
+    const dentroDaMascara = (no: Container | null | undefined, x: number, y: number): boolean => no?.mask instanceof Graphics && no.mask.containsPoint(new Point(x, y))
+    const telhado = palco().getChildByLabel('roofs', true)
+    const portas = palco().getChildByLabel('portasNoTelhado', true)
+    for (const camada of [telhado, portas]) expect([[380, 200], [550, 290], [720, 200]].map(([x, y]) => dentroDaMascara(camada, x, y))).toEqual([true, true, false])
+    const cidade = palco().getChildByLabel('cidadeTelhados', true)
+    // A que toca a volta sai até a beira dela, e não mais: a vizinha pode estar encostada.
+    expect([[380, 350], [480, 400], [510, 400], [720, 400]].map(([x, y]) => dentroDaMascara(cidade, x, y))).toEqual([true, true, false, false])
+    expect(dentroDaMascara(faixa, 408, 200)).toBe(false)
+    // Na saída tudo volta, e o corpo da parede também.
+    noTunel = false
+    umQuadro()
+    expect([dentroDaMascara(telhado, 380, 200), dentroDaMascara(faixa, 408, 200)]).toEqual([false, true])
   })
 
   it('"Nomes" desmarcado: a camada das pílulas some junto com os nomes', async () => {

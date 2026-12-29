@@ -2,13 +2,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { portasAbertas, saiEm } from '../../regras/ferrovia/estacao'
 import { ESPERA_NA_PONTA, type PorqueParado } from '../../regras/ferrovia/trem'
+import { useAdventureStore } from '../../stores/adventureStore'
 import { useBatalhaDBTStore } from '../../stores/batalhaDBTStore'
 import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
+import { useFollowStore } from '../../stores/followStore'
 import { useMapStore } from '../../stores/mapStore'
 import { usePausaDosNpcsStore } from '../../stores/pausaDosNpcsStore'
-import { cenaParada, chaveDoTrem, quemVaiNoTrem, useTrensStore } from '../../stores/trensStore'
-import { cenaAbertaDaVida } from '../../stores/vidaStore'
+import { cenaDoTrem, cenaParada, chaveDoTrem, quemVaiNoTrem, useTrensStore } from '../../stores/trensStore'
 import type { Trem } from '../../types/mapa/trens'
 import { MontarOTrem } from './MontarOTrem'
 import { nomeDoTrem } from './nomes'
@@ -18,7 +19,8 @@ import './trem.css'
 
 /**
  * O CONSOLE DO TREM (28/12/2026), no pé do mapa do mestre, como a barra do canhão: acelerar, frear, inverter, apitar e deixar andar
- * sozinho; "Montar" abre os vagões. O trem anda cinco vezes por segundo: a barra só se refaz quando o que ela diz muda.
+ * sozinho; "Montar" abre os vagões. Quando o mestre vai para dentro do metrô, a barra vai com ele, só com os comandos: "Montar" e "Andar
+ * sozinho" mexem no mapa aberto, e ali ele é outro. O trem anda cinco vezes por segundo: a barra só se refaz quando o que ela diz muda.
  */
 const velocidadeEscrita = (v: number): string => (v === 0 ? 'Parado' : `${v} ${v === 1 ? 'casa' : 'casas'} por segundo`)
 
@@ -47,7 +49,7 @@ interface NaParada {
 }
 
 /** Tudo de que a barra fala: quem sobe no trem parado muda só o mapa, e a batalha que começa, só a store dela. */
-const DE_ONDE_SAI: readonly { subscribe: (avisar: () => void) => () => void }[] = [useTrensStore, useMapStore, useBatalhaStore, useBatalhaDBTStore, usePausaDosNpcsStore]
+const DE_ONDE_SAI: readonly { subscribe: (avisar: () => void) => () => void }[] = [useTrensStore, useMapStore, useAdventureStore, useBatalhaStore, useBatalhaDBTStore, usePausaDosNpcsStore]
 function ouvirTudo(avisar: () => void): () => void {
   const largar = DE_ONDE_SAI.map((store) => store.subscribe(avisar))
   return () => largar.forEach((solta) => solta())
@@ -55,16 +57,16 @@ function ouvirTudo(avisar: () => void): () => void {
 
 /** O que a barra diz agora, em texto: o mesmo enquanto nada muda. */
 function lerSituacao(tremId: string): string {
-  const cena = cenaAbertaDaVida()
-  const vivo = useTrensStore.getState().trens.get(chaveDoTrem(cena, tremId))
-  if (vivo === undefined) return ''
-  const { map } = useMapStore.getState()
+  const cena = cenaDoTrem(tremId)
+  const vivo = cena === null ? undefined : useTrensStore.getState().trens.get(chaveDoTrem(cena.sceneId, tremId))
+  if (cena === null || vivo === undefined) return ''
+  const { sceneId, map } = cena
   const { v, marcha, invertendo, naEstacao } = vivo.estado
   const metro = vivo.percurso.tipo === 'metro'
   const falta = naEstacao === null ? null : saiEm(naEstacao, metro)
   const parada = naEstacao === null ? null : { nome: map.estacoes?.find((e) => e.id === naEstacao.id)?.nome ?? null, sai: falta === null ? null : Math.ceil(falta), abertas: metro && portasAbertas(naEstacao) !== 0 }
   const nomes = quemVaiNoTrem(vivo, map.tokens).flatMap((p) => map.tokens.find((t) => t.id === p.tokenId)?.name ?? [])
-  const situacao: Situacao = { v: v === 0 ? 0 : Math.max(1, Math.round(v)), marcha, invertendo, nomes, parou: vivo.bloqueio?.nome ?? null, cenaParada: cenaParada(cena, map), porque: vivo.porque, metro, parada }
+  const situacao: Situacao = { v: v === 0 ? 0 : Math.max(1, Math.round(v)), marcha, invertendo, nomes, parou: vivo.bloqueio?.nome ?? null, cenaParada: cenaParada(sceneId, map), porque: vivo.porque, metro, parada }
   return JSON.stringify(situacao)
 }
 
@@ -88,19 +90,27 @@ function dizer({ v, marcha, invertendo, cenaParada: semAndar, porque, parada }: 
   return velocidadeEscrita(v)
 }
 
-function Barra({ trem, indice, caminhoDoMapa }: { trem: Trem; indice: number; caminhoDoMapa: string | null }) {
+function voltarAosTrilhos(sceneId: string): void {
+  // Trocar de cena à mão desliga o "Seguir", como na lista de Cenas.
+  useFollowStore.getState().stop()
+  useAdventureStore.getState().switchScene(sceneId)
+}
+
+/** `trilhosEm`: a cena dos trilhos, com o mestre dentro do metrô; `null` = ele está nela. */
+function Barra({ trem, indice, caminhoDoMapa, trilhosEm }: { trem: Trem; indice: number; caminhoDoMapa: string | null; trilhosEm: string | null }) {
   const { abrir, acelerar, frear, inverter, apitar, deixarPassar, mexerNasPortas } = useTrensStore.getState()
   const mudarTrem = useMapStore((s) => s.mudarTrem)
   const [montando, setMontando] = useState(false)
   const situacao = useSituacao(trem.id)
   if (situacao === null) return null
-  const { v, marcha, nomes, parou, porque, metro, parada } = situacao
+  const { v, marcha, nomes, parou, porque, metro, parada, cenaParada: semAndar } = situacao
+  const naoAcelera = semAndar || porque !== null
   // Andando não abrem, e as que já estão fechando terminam.
   const portasPresas = v > 0 || (parada !== null && !parada.abertas)
   const nome = nomeDoTrem(trem, indice)
   return (
     <div className="lb-trem" role="group" aria-label={nome}>
-      {montando && <MontarOTrem trem={trem} caminhoDoMapa={caminhoDoMapa} />}
+      {montando && trilhosEm === null && <MontarOTrem trem={trem} caminhoDoMapa={caminhoDoMapa} />}
       {parou !== null && (
         <div className="lb-trem__aviso" role="status">
           <span>O trem parou: {parou} está no trilho.</span>
@@ -124,7 +134,7 @@ function Barra({ trem, indice, caminhoDoMapa }: { trem: Trem; indice: number; ca
               <i key={m} data-acesa={marcha >= m || undefined} />
             ))}
           </span>
-          <button type="button" className="lb-btn lb-btn--primary lb-btn--compact" aria-disabled={marcha === 2 || porque !== null} onClick={() => porque === null && acelerar(trem.id)}>
+          <button type="button" className="lb-btn lb-btn--primary lb-btn--compact" aria-disabled={marcha === 2 || naoAcelera} onClick={() => !naoAcelera && acelerar(trem.id)}>
             Acelerar
           </button>
           <button type="button" className="lb-btn lb-btn--compact" title="Parado, vira na hora; andando, freia e volta." onClick={() => inverter(trem.id)}>
@@ -143,18 +153,26 @@ function Barra({ trem, indice, caminhoDoMapa }: { trem: Trem; indice: number; ca
           <button type="button" className="lb-btn lb-btn--compact" title="Quem está a até 60 casas ouve, mesmo sem ver o trem." onClick={() => apitar(trem.id)}>
             Apitar
           </button>
-          <button
-            type="button"
-            className="lb-btn lb-btn--compact"
-            aria-pressed={trem.sozinho !== undefined}
-            title="Dá a volta sem parar; numa linha com ponta, vai e volta."
-            onClick={() => mudarTrem(trem.id, ({ sozinho, ...resto }) => (sozinho === undefined ? { ...resto, sozinho: { esperaS: ESPERA_NA_PONTA.fabrica } } : resto))}
-          >
-            Andar sozinho
-          </button>
-          <button type="button" className="lb-btn lb-btn--compact" aria-expanded={montando} onClick={() => setMontando(!montando)}>
-            Montar
-          </button>
+          {trilhosEm === null ? (
+            <>
+              <button
+                type="button"
+                className="lb-btn lb-btn--compact"
+                aria-pressed={trem.sozinho !== undefined}
+                title="Dá a volta sem parar; numa linha com ponta, vai e volta."
+                onClick={() => mudarTrem(trem.id, ({ sozinho, ...resto }) => (sozinho === undefined ? { ...resto, sozinho: { esperaS: ESPERA_NA_PONTA.fabrica } } : resto))}
+              >
+                Andar sozinho
+              </button>
+              <button type="button" className="lb-btn lb-btn--compact" aria-expanded={montando} onClick={() => setMontando(!montando)}>
+                Montar
+              </button>
+            </>
+          ) : (
+            <button type="button" className="lb-btn lb-btn--compact" onClick={() => voltarAosTrilhos(trilhosEm)}>
+              Voltar aos trilhos
+            </button>
+          )}
           <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={() => abrir(null)}>
             Fechar
           </button>
@@ -190,20 +208,23 @@ function AvisoDoClique({ texto }: { texto: string }) {
   )
 }
 
+/** O trem do console, da cena aberta ou da dos trilhos; o mesmo objeto enquanto ele não muda no mapa. */
+const oTrem = (aberto: string | null): Trem | undefined => (aberto === null ? undefined : cenaDoTrem(aberto)?.map.trens?.find((t) => t.id === aberto))
+
 /** `caminhoDoMapa`: o do mapa solto aberto, que vira aventura quando o metrô ganha a cena de dentro. */
 export function ConsoleDoTrem({ caminhoDoMapa }: { caminhoDoMapa: string | null }) {
   const aberto = useTrensStore((s) => s.aberto)
   const ondeClicar = useEscolhaNoMapaStore((s) => ONDE_CLICAR[s.escolha?.dono ?? ''])
-  const trens = useMapStore((s) => s.map.trens)
-  const indice = (trens ?? []).findIndex((t) => t.id === aberto)
-  const trem = trens?.[indice]
+  const daquiMesmo = useMapStore((s) => s.map.trens?.some((t) => t.id === aberto) === true)
+  const trem = useSyncExternalStore(ouvirTudo, () => oTrem(aberto))
   if (ondeClicar === undefined && trem === undefined) return null
   const casca = document.querySelector<HTMLElement>('.lb-editor__canvas')
   if (casca === null) return null
+  const cena = trem === undefined ? null : cenaDoTrem(trem.id)
   return createPortal(
     <div className="lb-trem-pe">
       {ondeClicar !== undefined && <AvisoDoClique texto={ondeClicar} />}
-      {trem !== undefined && <Barra key={trem.id} trem={trem} indice={indice} caminhoDoMapa={caminhoDoMapa} />}
+      {trem !== undefined && cena !== null && <Barra key={trem.id} trem={trem} indice={(cena.map.trens ?? []).indexOf(trem)} caminhoDoMapa={caminhoDoMapa} trilhosEm={daquiMesmo ? null : cena.sceneId} />}
     </div>,
     casca,
   )

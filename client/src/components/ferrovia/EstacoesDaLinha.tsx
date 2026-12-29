@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { longeDaPonta } from '../../lib/estacoesNosTrilhos'
 import { ESPERA_NA_ESTACAO, TETO_DO_NOME_DA_ESTACAO } from '../../regras/ferrovia/estacao'
 import { PLATAFORMA, pecasDaEstacao } from '../../regras/ferrovia/plataforma'
 import { useMapStore } from '../../stores/mapStore'
@@ -6,16 +7,22 @@ import type { Trilho } from '../../types/map'
 import type { Estacao } from '../../types/mapa/estacoes'
 import { Toggle } from '../Toggle'
 import { Regua } from '../TrilhosControls'
-import { armarMudancaDaEstacao, armarNovaEstacao } from './porEstacao'
+import { armarMudancaDaEstacao, armarNovaEstacao, ondeOTremPara } from './porEstacao'
 import './estacoes.css'
 
 /** AS ESTAÇÕES DESTA LINHA (28/12/2026), na ficha dela: pôr uma, o nome da placa, a espera, o lado e a plataforma. */
 
 const nomeNaLista = ({ nome }: Estacao): string => (nome.trim() === '' ? 'Estação sem nome' : nome)
 
-function FichaDaEstacao({ estacao, escondida }: { estacao: Estacao; escondida: boolean }) {
+function FichaDaEstacao({ estacao, escondida, naPonta }: { estacao: Estacao; escondida: boolean; naPonta: boolean }) {
   const { mudarEstacao, apagarEstacao } = useMapStore.getState()
   const { id, nome, esperaS, plataforma = PLATAFORMA.fabrica, secret } = estacao
+  const comPlataforma = (casas: number): void => {
+    const maior = casas > plataforma
+    const mudada = { ...estacao, plataforma: casas }
+    const nova = maior ? ondeOTremPara(mudada) : mudada
+    mudarEstacao(id, () => nova, 'plataforma')
+  }
   return (
     <div className="lb-estacao">
       <div className="lb-field">
@@ -30,8 +37,9 @@ function FichaDaEstacao({ estacao, escondida }: { estacao: Estacao; escondida: b
       <Regua id="lb-estacao-espera" rotulo="Tempo parado" valor={esperaS} min={ESPERA_NA_ESTACAO.minima} max={ESPERA_NA_ESTACAO.maxima} passo={1} texto={`${esperaS} s`} onChange={(valor) => mudarEstacao(id, (de) => ({ ...de, esperaS: valor }), 'espera')} />
       <Toggle label="Desenhar a plataforma" checked={plataforma > 0} onChange={(liga) => mudarEstacao(id, ({ plataforma: _antes, ...resto }) => (liga ? resto : { ...resto, plataforma: 0 }))} />
       {plataforma > 0 && (
-        <Regua id="lb-estacao-plataforma" rotulo="Comprimento" valor={plataforma} min={PLATAFORMA.minima} max={PLATAFORMA.maxima} passo={1} texto={`${plataforma} casas`} onChange={(valor) => mudarEstacao(id, (de) => ({ ...de, plataforma: valor }), 'plataforma')} />
+        <Regua id="lb-estacao-plataforma" rotulo="Comprimento" valor={plataforma} min={PLATAFORMA.minima} max={PLATAFORMA.maxima} passo={1} texto={`${plataforma} casas`} onChange={comPlataforma} />
       )}
+      {naPonta && <p className="lb-field__hint">Perto demais da ponta: a plataforma ou o trem não cabe inteiro aqui. Use Mudar de lugar.</p>}
       <Toggle label="Oculta para jogadores" checked={secret === true} describedBy="lb-estacao-oculta-dica" onChange={(liga) => mudarEstacao(id, ({ secret: _antes, ...resto }) => (liga ? { ...resto, secret: true } : resto))} />
       <p className="lb-field__hint" id="lb-estacao-oculta-dica">
         {secret === true ? 'O trem para nela do mesmo jeito, e isso eles veem.' : 'Os jogadores só conhecem a placa e a plataforma que já viram.'}
@@ -53,7 +61,8 @@ function FichaDaEstacao({ estacao, escondida }: { estacao: Estacao; escondida: b
 }
 
 export function EstacoesDaLinha({ trilho }: { trilho: Trilho }) {
-  const { estacoes = [], trilhos, grid } = useMapStore((s) => s.map)
+  const map = useMapStore((s) => s.map)
+  const { estacoes = [], trilhos, grid } = map
   const [aberta, setAberta] = useState<string | null>(null)
   const delas = estacoes.filter((e) => e.trilho === trilho.id).sort((a, b) => a.pos - b.pos)
   if (trilho.tipo === 'mina') {
@@ -67,7 +76,7 @@ export function EstacoesDaLinha({ trilho }: { trilho: Trilho }) {
           <button type="button" className="lb-btn" aria-expanded={aberta === estacao.id} onClick={() => setAberta(aberta === estacao.id ? null : estacao.id)}>
             {nomeNaLista(estacao)}
           </button>
-          {aberta === estacao.id && <FichaDaEstacao estacao={estacao} escondida={pecasDaEstacao(estacao, trilhos, grid)?.escondida === true} />}
+          {aberta === estacao.id && <FichaDaEstacao estacao={estacao} escondida={pecasDaEstacao(estacao, trilhos, grid)?.escondida === true} naPonta={longeDaPonta(estacao, map) !== null} />}
         </div>
       ))}
       <button type="button" className="lb-btn" onClick={() => armarNovaEstacao(trilho.id, setAberta)}>

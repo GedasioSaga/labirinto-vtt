@@ -515,6 +515,9 @@
  * conhece, e desfaz o passo sem frase. O mapa de dentro do metrô: mestre -> jogador, `trem.dentro`, só a quem está lá; `trem.recusa`
  * ganha `a_bordo`. A página antiga entra e vê os vagões como uma cena qualquer, sem o botão de sair: o mestre a tira.
  *
+ * 29/12/2026 (o trem visto do alto), aditivo. Mestre -> jogador: `trem.abaixo`, na forma de `trem.vista`, com os vagões que ela vê passar
+ * no piso de baixo (`snapshot.alto`). A página antiga ignora o tipo e segue vendo só os trilhos.
+ *
  * 29/12/2026 (a ficha recusada pelo Lobby, `protocolo/fichaRecusada.ts`), aditivo. Mestre -> jogador: `pin.take.rejected`,
  * `pin.buy.rejected`, `item.give.rejected`, `coins.give.rejected`, `trade.closed`, `balcao.conversa`, `colheita.recusado`,
  * `alquimia.recusado` e `documento.conteudo` levam `fichaRecusada`. A página antiga ignora o campo e lê o motivo de sempre; no papel,

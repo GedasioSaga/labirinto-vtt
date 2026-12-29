@@ -456,7 +456,7 @@ function PlayerViewDoCanvas({
       // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (sob a névoa e a penumbra desde o R1.3, abaixo dos telhados, das fichas e da luz).
       genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion })
       genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
-      definirTrens(scene, latestRef.current.trens, latestRef.current.map.grid, latestRef.current.ownTokens)
+      definirTrens(scene, latestRef.current.trens, latestRef.current.map.grid, latestRef.current.ownTokens, () => redraw(scene))
       // RASTROS: as marcas no chão que ela vê, na faixa `rastrosDoMapa` (sob a névoa, logo abaixo da gente).
       rastrosRef.current = criarRastrosNaCena({ pai: rastrosDoMapa, el })
       rastrosRef.current.mostrar(latestRef.current.rastros, latestRef.current.map.grid)
@@ -703,7 +703,8 @@ function PlayerViewDoCanvas({
 
   // TREM: os vagões andam no relógio da camada; aqui só se troca o que ela ouve.
   useEffect(() => {
-    if (sceneRef.current) definirTrens(sceneRef.current, trens, map.grid, ownTokens)
+    const scene = sceneRef.current
+    if (scene) definirTrens(scene, trens, map.grid, ownTokens, () => redraw(scene))
   }, [trens, map.grid, ownTokens])
 
   // A VIDA (R0.3): cada tela nova traz a gente e os avisos já recortados; o deslize entre tiques é da camada.
@@ -738,8 +739,8 @@ function PlayerViewDoCanvas({
   const temFundoDaCena = fundoDaCena !== undefined
   // O FUNDO DA CENA: a câmera ele lê sozinho; aqui só o que o mestre escolheu, o tamanho do mapa e a luz.
   useEffect(() => {
-    fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ width: map.width, height: map.height, grid: map.grid }), lugarDoFundo({ fundoNoEscuro, fundoTransparente }))
-  }, [fundoDaCena, fundoNoEscuro, fundoTransparente, map.width, map.height, map.grid])
+    fundoDaCenaRef.current?.mostrar(fundoDaCena ?? null, mapaDoFundo({ id: map.id, width: map.width, height: map.height, grid: map.grid }), lugarDoFundo({ fundoNoEscuro, fundoTransparente }))
+  }, [fundoDaCena, fundoNoEscuro, fundoTransparente, map.id, map.width, map.height, map.grid])
   useEffect(() => {
     fundoDaCenaRef.current?.viajar(viagem ?? null)
   }, [viagem])

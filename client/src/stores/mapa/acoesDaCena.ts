@@ -572,6 +572,8 @@ export interface AcoesDaCena {
    * nunca chega aqui (o pedido dele passa por `validateTokenMove` no host).
    */
   moveTokenLive: (id: string, targetX: number, targetY: number, atravessar?: boolean, muralha?: readonly Casa[]) => void
+  /** O veículo com corpo solto pelo mestre acaba a curva no lugar, se couber virado. SEM histórico, par de `commitDragHistory`. */
+  virarNoFimDoArrasto: (id: string, corda: PontoDoMundo) => void
   movePropLive: (id: string, x: number, y: number) => void
   /** Esc no meio de mover objeto: os objetos voltam aos de `before` (a cópia do Alt some), SEM
    *  histórico; a seleção perde o que deixou de existir. */

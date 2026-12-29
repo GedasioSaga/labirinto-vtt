@@ -153,6 +153,9 @@ export interface EstadoDoGesto {
   tokenDragOrigin: Point | null
   // As paradas pousadas no meio do arrasto da ficha (22/12/2026, item 30), na ordem. Vazia = arrasto direto.
   tokenDragParadas: Point[]
+  // O veículo com corpo (29/12/2026): a corda esticada atrás dele no arrasto que saiu de `origem`; o soltar acaba a curva por ela.
+  // Presa à origem, a do arrasto de antes não vale no seguinte.
+  tokenDragCorda: { origem: Point; ponta: Point } | null
   // MAPA DE CONTINENTE: de onde o ponteiro pegou o pino (ficha − ponteiro,
   // em mundo). O pino se pega pela cabeça, bem acima do ponto da ficha; sem
   // isto o pé pulava para baixo do ponteiro no primeiro passo. Disco segue
@@ -382,6 +385,7 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
     measureDraftStart: null,
     tokenDragOrigin: null,
     tokenDragParadas: [],
+    tokenDragCorda: null,
     tokenDragPegada: { x: 0, y: 0 },
     tokenDragLastShown: null,
     tokenDragLifted: false,
