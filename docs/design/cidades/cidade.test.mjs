@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { quintaisDoEstado } from './fonte/cena.js'
 import { cenaPronta } from './fonte/cenaPronta.js'
+import { cidadeGrande } from './fonte/cidadeGrande.js'
 import { abrirCasa, ALCANCE_DO_GESTO, apagar, conferir, linhaDaRua, lugarDaCasa, porMuralha, porRua, sortearDeNovo } from './fonte/cidade.js'
 import { pontoMaisPerto, sorte } from './fonte/contas.js'
 import { andar, lugarLivre, semMemoria, vistaDaJogadora } from './fonte/vista.js'
@@ -38,6 +39,11 @@ test('200 sorteios: nenhuma casa sobre outra, na rua ou repetida ao lado, frente
     }
   }
   assert.ok(longe / casas <= 0.05, `${longe} de ${casas} casas com a frente longe da rua`)
+
+  // Treze bairros encostados: o beco de um não pode entrar na casa do vizinho.
+  const cheia = faltas([...cidadeGrande(7)].pop())
+  assert.deepEqual(cheia.resto, PRONTA, 'a cidade grande')
+  assert.ok(cheia.casas >= 2900, `a cidade grande só tem ${cheia.casas} casas`)
 })
 
 test('100 ruas e 100 muralhas puxadas: abrem espaço, ganham torre e portão, e o resto da cidade não se mexe', () => {

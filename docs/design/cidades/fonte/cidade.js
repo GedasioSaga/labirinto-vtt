@@ -261,16 +261,18 @@ function tracarBecos(estado, bairro, casas, proximo) {
       const nota = p[0].t + p[1].t + (p[0].v !== RUA) * 25 + (p[1].v !== RUA) * 25 + Math.abs(p[0].t - p[1].t) * 0.3
       if (!melhor || nota < melhor.nota) melhor = { nota, p }
     }
-    const [A, B] = melhor.p
+    // Quem morre na beira para antes dela: a ponta redonda do beco entrava na casa do bairro vizinho.
+    const [A, B] = melhor.p.map((p) => (p.v === RUA ? p : recuar(p, x, y, LARGURA_DO_BECO)))
     const total = A.t + B.t
-    if (total < 8) {
-      C.rua[q] = 0
-      continue
-    }
     // O meio sai um pouco da reta: beco de régua denuncia o computador.
     const torce = (sorte(bairro.semente, 41, volta) - 0.5) * Math.min(3, total * 0.12)
     const meio = [x - ((B.y - A.y) / total) * torce, y + ((B.x - A.x) / total) * torce]
-    const linha = linhaDaRua(porRuaNova([[A.x, A.y], meio, [B.x, B.y]], LARGURA_DO_BECO, 'terra-batida'))
+    const pontos = [[A.x, A.y], meio, [B.x, B.y]]
+    if (total < 8 || pisaEmCasa(pontos)) {
+      C.rua[q] = 0
+      continue
+    }
+    const linha = linhaDaRua(porRuaNova(pontos, LARGURA_DO_BECO, 'terra-batida'))
     const caixa = caixaDosPontos(linha, 40)
     for (let j = Math.max(0, Math.floor(caixa[1] - M.y0)); j < Math.min(C.A, caixa[3] - M.y0); j += 1) {
       for (let i = Math.max(0, Math.floor(caixa[0] - M.x0)); i < Math.min(C.L, caixa[2] - M.x0); i += 1) {
@@ -284,6 +286,20 @@ function tracarBecos(estado, bairro, casas, proximo) {
     }
   }
   return novas
+
+  /** De viés, o beco passa rente à casa do bairro vizinho mesmo com o meio dele em chão livre. */
+  function pisaEmCasa(p) {
+    const linha = linhaDaRua({ p })
+    const perto = T.casas.perto(caixaDosPontos(linha, LARGURA_DO_BECO))
+    return linha.some((b, i) => i > 0 && perto.some(({ P }) => distanciaDoRetangulo(P, linha[i - 1], b) < LARGURA_DO_BECO / 2 + 0.05))
+  }
+}
+
+/** A ponta `p`, `d` quadrados mais perto de (x, y). */
+function recuar(p, x, y, d) {
+  const t = Math.max(0, p.t - d)
+  const f = p.t ? t / p.t : 0
+  return { ...p, x: x + (p.x - x) * f, y: y + (p.y - y) * f, t }
 }
 
 function cordaMaisLonga(bairro, M) {
