@@ -11,6 +11,7 @@ import { buildFloorOutline } from '../lib/floorContour'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
 import { foraDoChaoLivre } from '../lib/offFloor'
 import { doorStateOf, savedDoorOf, type SavedSceneMemory } from '../lib/savedTable'
+import type { BaixoNoFio } from './protocoloDaVista'
 
 /**
  * O que uma FICHA lembra de um mapa (MEMÓRIA POR FICHA): células exploradas e
@@ -144,6 +145,11 @@ export interface PlayerMemory extends SceneMemory {
    * apaga junto. Não vai para a mesa gravada, como a memória de piso nenhum acima do térreo. Ausente = nunca olhou para baixo.
    */
   deCima?: LembrancaDeCima
+  /**
+   * A SACADA E O BURACO PARA OUTRA CENA (`net/vistaDoPredioNoHost.ts`), por id: a última vista de cada um, sem as fichas. Também não
+   * vai para a mesa gravada.
+   */
+  aberturas?: Map<string, BaixoNoFio>
 }
 
 /** O que ela lembra do piso de baixo por ter olhado dali de cima. Só o host a tem; pela rede vai `noFio`. */
@@ -189,6 +195,11 @@ export function rememberDoor(memory: Pick<SceneMemory, 'doors' | 'doorSeen'>, do
  */
 export function inheritMemory(target: SceneMemory, source: SceneMemory, forbidden: readonly RegionPoint[][]): void {
   mergeExploration(target.exp, source.exp, forbidden)
+  herdarPortas(target, source)
+}
+
+/** Cada porta fica com a vista mais nova das duas memórias. */
+export function herdarPortas(target: Pick<SceneMemory, 'doors' | 'doorSeen'>, source: Pick<SceneMemory, 'doors' | 'doorSeen'>): void {
   for (const [doorId, door] of source.doors) {
     const seenAt = source.doorSeen.get(doorId) ?? 0
     if ((target.doorSeen.get(doorId) ?? -1) >= seenAt) continue

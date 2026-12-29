@@ -7,10 +7,14 @@
  *   nada; a imagem é montada pelo mestre (`HostSessionOptions.comporRetrato`) só com os pedaços conhecidos.
  * - Fundo da cena: qual é, a cor, a hora e o efeito da altura (`regras/vistaDoPredio.ts`).
  * - Olhar para baixo: cada abertura que ela enxerga; o andar de baixo já levado para a tela dela, só o que cai na
- *   abertura, e as fichas só no "Ao vivo". Ver de cima não conta como visitar: nada aqui cria memória. O andar passa
- *   antes pelo corte do recorte (`lib/nevoa/andarVistoDeCima.ts`): sala secreta, zona oculta, camada e piso.
+ *   abertura, e as fichas só no "Ao vivo". Ver de cima não conta como visitar: o andar de baixo não ganha memória. O andar
+ *   passa antes pelo corte do recorte (`lib/nevoa/andarVistoDeCima.ts`): sala secreta, zona oculta, camada e piso.
+ * - A LEMBRANÇA DA ABERTURA (29/12/2026, a regra de `net/sessao/lembrancaDeCima.ts`): a última vista de cada uma fica na memória
+ *   do piso em que ela está (`PlayerMemory.aberturas`), sem as fichas, e vai apagada quando ela se afasta. O que o mestre muda lá
+ *   embaixo só chega quando ela olha de novo.
  */
 import type { AberturaParaBaixo, MapData, PedidoDoRetrato, RegionPoint } from '../types/map'
+import { isPointExplored } from '../lib/exploration'
 import { allPlayerTokens, type PlayerMapView } from '../lib/fogFilter'
 import { andarVistoDeCima } from '../lib/nevoa/andarVistoDeCima'
 import { tokenAsSeenByPlayer } from '../lib/tokenPublicName'
@@ -32,11 +36,22 @@ export type ComporRetrato = (pedido: PedidoDoRetrato) => string | null
 export interface ContextoDaVistaNoHost {
   /** Por jogador, a chave do que saiu da última vez. Registrado como `'conexao'`: a conexão nova recebe de novo. */
   enviadas: Map<string, string>
-  existingMemory: (playerId: string, map: MapData, piso: number) => Pick<PlayerMemory, 'secretRooms'> | undefined
+  /** `piso` ausente = o piso em que ela está. */
+  existingMemory: (playerId: string, map: MapData, piso?: number) => Pick<PlayerMemory, 'secretRooms' | 'aberturas' | 'exp'> | undefined
   ownership: Record<string, string[]>
   /** "Revelar para…": por zona, a quem o mestre a abriu. Ausente = a zona ativa esconde de todos. */
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   comporRetrato?: ComporRetrato
+}
+
+/** Quem anda lá embaixo nunca vira lembrança. */
+function semAsFichas({ fichas: _fichas, ...planta }: BaixoNoFio): BaixoNoFio {
+  return planta
+}
+
+/** A abertura é a que ela viu: mesmo lugar, mesma altura e mesmo fundo. Mudou, a lembrança não vale mais. */
+function ehAMesma(a: AberturaParaBaixo, vista: BaixoNoFio): boolean {
+  return a.altura === vista.altura && a.fundo === vista.fundo && a.pontos.length === vista.pontos.length && a.pontos.every((p, i) => p.x === vista.pontos[i]?.x && p.y === vista.pontos[i]?.y)
 }
 
 export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
@@ -116,15 +131,33 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
 
   function baixosDe(playerId: string, scene: HostScene, world: HostWorld, view: PlayerMapView): BaixoNoFio[] {
     const aberturas = scene.map.aberturas ?? []
-    if (aberturas.length === 0) return []
+    const memoria = existingMemory(playerId, scene.map)
+    if (aberturas.length === 0 && memoria?.aberturas === undefined) return []
     const casa = scene.map.grid
     const olhos = olhosDela(playerId, scene.map)
     const enxerga = (p: RegionPoint) => view.vision.some((anel) => dentroDoPoligono(p, anel))
     const lista: BaixoNoFio[] = []
+    const aVista = new Set<string>()
     for (const a of aberturas) {
       if (!amostrasDaAbertura(a).some(enxerga)) continue
+      aVista.add(a.id)
+      const olho = alcancaAbertura(a, olhos, enxerga, casa)
+      const guardada = memoria?.aberturas?.get(a.id)
+      if (olho === null && guardada?.alcanca === true && ehAMesma(a, guardada)) {
+        lista.push({ ...guardada, lembrada: true })
+        continue
+      }
       const deBaixo = a.cenaDeBaixo === undefined ? undefined : allScenes(world).find((s) => s.sceneId === a.cenaDeBaixo)?.map
-      lista.push(baixoDe(playerId, a, alcancaAbertura(a, olhos, enxerga, casa), deBaixo, casa))
+      const vista = baixoDe(playerId, a, olho, deBaixo, casa)
+      if (memoria !== undefined) (memoria.aberturas ??= new Map()).set(a.id, semAsFichas(vista))
+      lista.push(vista)
+    }
+    // As que ela lembra e não vê, até ver o lugar sem elas. A lembrança dura enquanto o chão em volta estiver lembrado.
+    for (const [id, vista] of memoria?.aberturas ?? []) {
+      if (aVista.has(id)) continue
+      const pontos = amostrasDaAbertura(vista)
+      if (memoria === undefined || pontos.some(enxerga) || !pontos.some((p) => isPointExplored(memoria.exp, p))) memoria?.aberturas?.delete(id)
+      else lista.push(vista)
     }
     return lista
   }

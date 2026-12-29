@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import type { AberturaParaBaixo, MapData, Region, SceneFloor, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostScene, type HostWorld } from './hostSession'
+import { parseVistaDoPredio, type BaixoNoFio } from './protocoloDaVista'
 import type { PedidoDoRetrato } from './vistaDoPredioNoHost'
 
 const CODE = 'VIS001'
@@ -81,6 +82,40 @@ describe('a vista do jogador não entrega o segredo', () => {
     expect(pedidos.flatMap((p) => p.pedacos.map((x) => x.rotulo))).not.toContain('N07')
     // Nada mudou: a vista não sai de novo (a imagem não viaja a cada passo).
     expect(paraBia(s.broadcast(mundo('aoVivo'))).some((m) => m.type === 'vista.predio')).toBe(false)
+  })
+
+  it('a sacada fica lembrada quando ela se afasta: como ela viu, sem ninguém; o que o mestre mudou lá só chega quando ela volta', () => {
+    const adega = (fillColor: string): Region => ({ ...ADEGA, fillColor })
+    const em = (x: number, cor: string, aberturas = [abertura('aoVivo')], muro = false): HostWorld => {
+      const { open, background } = mundo('aoVivo')
+      const parede: Wall = { id: 'muro', x1: 700, y1: 0, x2: 700, y2: 500, blocksLight: true, blocksMove: true, door: null }
+      return {
+        open: { ...open, map: { ...open.map, aberturas, walls: muro ? [parede] : [], tokens: [ficha('bia', 'Bia', x, 200)] } },
+        background: background.map((s) => (s.sceneId === 's-n07' ? { ...s, map: { ...s.map, regions: [adega(cor)] } } : s)),
+      }
+    }
+    const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => 'id' })
+    const [ANTES, DEPOIS] = ['#553322', '#118844']
+    const welcome = s.handleMessage('c-bia', { type: 'join', code: CODE, name: 'Bia' }, em(275, ANTES)).outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'bia')
+    let ultima: BaixoNoFio | undefined
+    const passo = (mundoDeAgora: HostWorld): BaixoNoFio | undefined => {
+      const vista = paraBia(s.broadcast(mundoDeAgora)).find((m) => m.type === 'vista.predio')
+      if (vista?.type === 'vista.predio') ultima = parseVistaDoPredio(JSON.parse(JSON.stringify(vista)))?.baixo?.[0]
+      return ultima
+    }
+    const naBeira = passo(em(275, ANTES))
+    expect([naBeira?.salas?.[0]?.cor, naBeira?.fichas?.length, naBeira?.lembrada]).toEqual([ANTES, 1, undefined])
+    const { fichas: _fichas, ...planta } = naBeira ?? {}
+    // À vista, longe da beira: apagada. Atrás do muro: a mesma, e quem a escurece é a névoa dela.
+    expect(passo(em(650, DEPOIS))).toEqual({ ...planta, lembrada: true })
+    expect(passo(em(900, DEPOIS, undefined, true))).toEqual(planta)
+    expect(passo(em(900, DEPOIS, [], true))).toEqual(planta)
+    // Ela vê o lugar sem a abertura, e esquece. A abertura volta: de longe, o escuro de sempre; da beira, a de agora.
+    expect(passo(em(650, DEPOIS, []))).toBeUndefined()
+    expect(passo(em(650, DEPOIS))).toMatchObject({ alcanca: false })
+    expect(passo(em(275, DEPOIS))?.salas?.[0]?.cor).toBe(DEPOIS)
   })
 
   /** O que a Bia recebe pela abertura "Ao vivo", com o N07 acrescido de `extra`. */
