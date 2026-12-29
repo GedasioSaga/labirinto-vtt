@@ -23,6 +23,8 @@ export interface QuintalDaCidade {
   readonly pecas: readonly PecaDoQuintal[]
   /** Quantos pátios couberam em cada bairro. */
   readonly patios: ReadonlyMap<number, number>
+  /** Quantas roças e copas nasceram no campo em volta. */
+  readonly noCampo: number
 }
 
 type Deitavel = 'horta' | 'galinheiro' | 'troncos' | 'varal'
@@ -36,8 +38,9 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
     if (conta(bairro)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
   })
   for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas)
+  const nosBairros = pecas.length
   if (onde === undefined || temChaoForaDosBairros(cena, onde)) campoDaCidade(cena, pecas)
-  return { pecas, patios }
+  return { pecas, patios, noCampo: pecas.length - nosBairros }
 }
 
 /** Põe em `pecas` o quintal deste bairro e devolve quantos pátios couberam. `antes` = os que já têm o deles: chão em comum é do primeiro. */

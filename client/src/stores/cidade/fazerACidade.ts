@@ -149,6 +149,7 @@ function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
 
 const quantasAbertas = (map: MapData): number => map.cidade?.abertas?.length ?? 0
 
+const SEM_CAMPO = 'O campo só nasce em cima de grama. Pinte o chão em volta com Campo.'
 
 /** Bairro apertado não tem onde pôr pátio: sem dizer isso, a chave parecia quebrada. */
 function contarPatios(ligou: boolean, patios: number, antes: number): string {
@@ -189,10 +190,10 @@ function contarApagadas(nCasas: number, nMuralhas: number, sairam: number): stri
 }
 
 function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQueSairam: number): string {
-  const { nasceram, sairam, patios, patiosDeAntes = 0, igual } = resposta
+  const { nasceram, sairam, patios, patiosDeAntes = 0, semCampo, igual } = resposta
   if (igual) return ''
   switch (gesto.tipo) {
-    case 'contornar':
+    case 'contornar': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.${semCampo === true ? ` ${SEM_CAMPO}` : ''}`
     case 'encher': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
     case 'sortear': return 'Sorteio novo: as casas abertas e os lotes vazios ficaram.'
     case 'apagarCasas': return contarApagadas(gesto.casas.length, gesto.muralhas?.length ?? 0, sairam)
@@ -205,7 +206,7 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'muralhaEmVolta': return contarNaMuralha(resposta, 'Muralha com')
     case 'mudarMuralha': return contarNaMuralha(resposta, 'A muralha ficou com')
     case 'apagarMuralha': return contarApagadas(0, 1, sairam)
-    case 'escolhas': return gesto.muda.praca !== undefined ? contarAPraca(gesto.muda.praca, resposta) : gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
+    case 'escolhas': return semCampo === true ? SEM_CAMPO : gesto.muda.praca !== undefined ? contarAPraca(gesto.muda.praca, resposta) : gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
     case 'paleta':
     case 'arredoresMudaram': return ''
   }

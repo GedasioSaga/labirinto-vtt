@@ -29,6 +29,31 @@ const VIZINHANCA = 3
 const CHAO: readonly AndarDaCidade[] = ['rua', 'quintal']
 const TELHADO: readonly AndarDaCidade[] = ['telhado']
 
+const textos = new WeakMap<object, string>()
+
+/** Uma lista em texto, cada item escrito uma vez só: o que não mudou volta no mesmo objeto (`cenaDaCidade.ts`). */
+function listaEmTexto<T extends object>(itens: readonly T[], escrever: (item: T) => string = (item) => JSON.stringify(item)): string {
+  const partes = itens.map((item) => {
+    const texto = textos.get(item) ?? escrever(item)
+    textos.set(item, texto)
+    return texto
+  })
+  return `[${partes.join()}]`
+}
+
+/** O traço da rua vai até o centésimo de casa: menos que um pixel no nível mais perto, e metade do texto. */
+const centesimo = (v: number): number => Math.round(v * 100) / 100
+const ruaEmTexto = (rua: CenaDoPintor['ruas'][number]): string => JSON.stringify({ ...rua, linha: rua.linha.map(([x, y]) => [centesimo(x), centesimo(y)]) })
+
+/** A cena em texto, a mesma do `JSON.stringify`: na cidade de 10.000 casas, inteira a cada gesto, ela segurava a tela. */
+export function cenaEmTexto({ casas, quintal, muro, ruas, tampas }: CenaDoPintor): string {
+  const partes = [`"casas":${listaEmTexto(casas)}`, `"quintal":${listaEmTexto(quintal)}`]
+  if (muro !== undefined) partes.push(`"muro":${listaEmTexto(muro)}`)
+  partes.push(`"ruas":${listaEmTexto(ruas, ruaEmTexto)}`)
+  if (tampas !== undefined) partes.push(`"tampas":{"grade":${tampas.grade},"pecas":${listaEmTexto(tampas.pecas)}}`)
+  return `{${partes.join()}}`
+}
+
 interface Mao {
   /** O que ela pinta, em grupos: só passa ao seguinte sem nada do anterior na fila. */
   readonly andares: readonly (readonly AndarDaCidade[])[]
@@ -78,7 +103,7 @@ export function abrirMaosDaCidade(aoChegar: (azulejo: AzulejoPintado) => void): 
           if (!viva) return
           if (p.tipo === 'cena') {
             versao = p.versao
-            // O texto é o `JSON.stringify` de `trocarCena`, logo abaixo.
+            // O texto é o de `cenaEmTexto`, logo acima.
             pronto.trocarCena(JSON.parse(p.cena) as CenaDoPintor)
           } else setTimeout(() => viva && chegou(mao, { chave: p.chave, versao, pixels: pronto.pintarAzulejo(p.andar, p.nivel, p.i, p.j) }), 0)
         })
@@ -114,7 +139,7 @@ export function abrirMaosDaCidade(aoChegar: (azulejo: AzulejoPintado) => void): 
 
   return {
     trocarCena(versao, cena) {
-      ultimaCena = { tipo: 'cena', versao, cena: JSON.stringify(cena) }
+      ultimaCena = { tipo: 'cena', versao, cena: cenaEmTexto(cena) }
       for (const mao of maos) mao.mandar(ultimaCena)
     },
     repartir(fila) {

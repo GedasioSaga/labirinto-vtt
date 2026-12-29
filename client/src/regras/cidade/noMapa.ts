@@ -33,6 +33,8 @@ export interface RespostaDaCidade {
   readonly patios: number
   /** Quantos ele tinha antes de o mestre desligar o Pátio. */
   readonly patiosDeAntes?: number
+  /** O mestre ligou o Campo em volta e nada nasceu: não há grama ali. */
+  readonly semCampo?: true
   /** A muralha que o gesto criou ou mexeu, e o que ela tem agora. */
   readonly muralha?: { readonly id: number; readonly torres: number; readonly portoes: number }
   /** Ausente = nenhum portão nasceu, andou ou saiu. */
@@ -109,7 +111,8 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
   if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0) return { ...comum, cidade: null, patios: 0 }
   const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
-  return { ...comum, ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
+  const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)
+  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
 }
 
 /** A casa que não mudou continua a MESMA tupla: a resposta do worker chega em cópia, e o desenho só refaz o que é outro. */
