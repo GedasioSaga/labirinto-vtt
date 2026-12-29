@@ -38,7 +38,7 @@ import type { RespostasDoPedido } from '../../lib/batalha/perguntaNaHora'
 import { medidoresDaFicha, nivelNosSelos, perguntasDosRequisitos } from './requisitosNoMenu'
 import { LembretesDaPassiva, lembretesNaTela, passivasNoRecorte, recursosParaSair, type LembreteNaTela } from './PassivasDaBatalha'
 import type { ConexaoDaBatalha } from './pedidosDaVez'
-import { quedasDoRecorte } from './dadosDaQueda'
+import { quedasDoRecorte, quemEstaNoChao } from './dadosDaQueda'
 import { PerguntaDaQueda } from './PerguntaDaQueda'
 import { MOTIVO_DE_QUEM_CAIU, NOME_DO_DE_PE, podeFicarDePe } from '../../lib/batalha/queda'
 import './batalha.css'
@@ -540,6 +540,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
     [responderQueda, estado.meus, meus, aliados, sistema, selosQueSomam, nomeDe, operaComoMestre],
   )
   const segura = useCallback((tokenId: string) => estado.cartas.some((carta) => carta.tokenId === tokenId && carta.selos?.some((selo) => selo.nome === NOME_DO_DE_PE) === true), [estado.cartas])
+  const tokenDaVez = cartaDaVez === undefined || cartaDaVez.bando !== undefined ? null : cartaDaVez.tokenId
+  const noChao = useMemo(() => quemEstaNoChao(estado.cartas, tokenDaVez, vidaDe, segura), [estado.cartas, tokenDaVez, vidaDe, segura])
 
   // ---- Tipos de habilidade F4: o Evoluir na leitura das Habilidades. O jogador, só na vez dele (o contra-ataque guardado é
   // fora dela); na Arena o mestre opera e evolui sempre. A regra da ficha é a do host (`motivoDoEvoluirNaFicha`); ele confere de novo
@@ -695,6 +697,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
         onPalco={setPalco}
         vidaDe={vidaDe}
         segura={segura}
+        noChao={noChao}
       />
       {mostrarMenu && !esperandoOContra && <div className="pp-batalha-veu" aria-hidden="true" data-palco={noPalco} />}
       {mostrarMenu && (
@@ -801,7 +804,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
           {lembretes.length > 0 && conexao.passiva !== undefined && <LembretesDaPassiva itens={lembretes} sistema={sistema} aplicarLivre={operaComoMestre} onPedir={conexao.passiva} />}
         </div>
       )}
-      {responderQueda !== undefined && <PerguntaDaQueda itens={perguntasDaQueda} onResponder={responderQueda} lugar="centro" palco={noPalco} />}
+      {responderQueda !== undefined && <PerguntaDaQueda itens={perguntasDaQueda} onResponder={responderQueda} lugar="centro" palco={noPalco} consulta={consulta} />}
       <div className="pp-batalha-reacao-botao">
         <BotaoDeReacao
           esperando={reacoes.length}

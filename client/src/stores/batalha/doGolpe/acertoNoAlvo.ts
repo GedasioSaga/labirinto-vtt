@@ -2,7 +2,7 @@
  * O acerto no alvo, do golpe da batalha One Piece (saiu de `batalha/golpe.ts`, Fase 3): o dano final na ficha do alvo,
  * o que sai com o dano, a marca, a guarda, o "toma 0" e os cortes do dano. Funções puras sobre a mesa: não leem a store.
  */
-import { comOsSegredos, type AlvoDoGolpe, type GolpeDaBatalha, type SeloDaBatalha, type TesteNaTela } from '../../../lib/batalha/combate'
+import { comOsSegredos, DANO_MAX, type AlvoDoGolpe, type GolpeDaBatalha, type SeloDaBatalha, type TesteNaTela } from '../../../lib/batalha/combate'
 import { efeitosDosTestes } from '../../../lib/batalha/efeitoDoTeste'
 import { acertoNaMarca, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../../lib/batalha/marca'
 import { soltosPeloDano } from '../../../lib/batalha/agarrao'
@@ -29,6 +29,15 @@ import { saidasNoToken } from '../saidasNoToken'
 import { type EfeitoNovo, quemNaFicha, personagemDoTokenNa } from '../cena'
 import { mexerNaFicha, type Recusada, reversaoDaFicha } from '../naMesa'
 
+/** O "+40" da cura na tela: só a vida que entrou de verdade. Nada entrou = nenhum efeito. */
+export function efeitosDaCura(tokenId: string, entrou: number): EfeitoNovo[] {
+  const valor = Math.min(DANO_MAX, Math.round(entrou))
+  return valor > 0 ? [{ tipo: 'cura', tokenId, valor }] : []
+}
+
+/** As saídas que têm palavra sobre a ficha ("ESQUIVOU"): o número delas aparece mesmo num golpe que não dá dano. */
+const SAIDAS_COM_PALAVRA: ReadonlySet<string> = new Set(['critico', 'esquiva', 'contra', 'metade'])
+
 /**
  * O dano final do alvo na ficha dele, com o efeito "dano". Golpe perfurante (Q4) não gasta o Escudo; com `perfuracao`, só
  * aquela porcentagem pula o Escudo. `'recusada'` (bug 11): a mesa não gravou o dano; quem chama para sem linha e sem animação.
@@ -54,7 +63,9 @@ export function danoNoAlvo(
   const cura = partes === null || quemBateu === null ? 0 : curaComOsSelos(recupera, selos, golpe.atacanteTokenId ?? '')
   const curou = cura === 0 || quemBateu === null ? null : mexerNaFicha(mesa, quemBateu, (atual, sistema) => ajustesDaCura(atual, sistema, cura), quemNaFicha(autor))
   if (curou !== null && curou !== 'recusada' && quemBateu !== null) reversao.push(...reversaoDaFicha(quemBateu, curou))
-  // A animação toca sempre (esquiva também: "ESQUIVOU" sobre a ficha).
+  // A animação toca sempre (esquiva também: "ESQUIVOU" sobre a ficha), menos na técnica que não dá dano (a cura, a ajuda):
+  // o "0" sobre quem foi curado era lido como erro.
+  if (alvo.dano === null && valor === 0 && !SAIDAS_COM_PALAVRA.has(alvo.saida)) return { partes: reversao, efeito: null }
   return { partes: reversao, efeito: { tipo: 'dano', tokenId: alvo.tokenId, valor, saida: alvo.saida } }
 }
 

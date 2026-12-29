@@ -19,7 +19,7 @@ import { chavesDoDono, itemQueATecnicaGasta, mecanicaDoCartao, reacaoAMaoDe, reb
 import { contaDaVolta, motivoDaReacaoComTecnica, motivoDasSaidasTiradas, MOTIVO_FICHA_SEM_PERSONAGEM, quantoVolta, reagirComTecnica, type PedidoDeTecnica } from '../../../lib/batalha/reacaoComTecnica'
 import { pegadaDaFicha } from '../../../lib/batalha/area'
 import { tecnicaPorId } from '../../../lib/batalha/leituraDaFicha'
-import { ajustesDaCura, rolarComVantagem, rolarODadoDaEsquiva } from '../../../lib/batalha/reacao'
+import { ajustesDaCura, curaQueCabe, rolarComVantagem, rolarODadoDaEsquiva } from '../../../lib/batalha/reacao'
 import { comAsNotas, novoIdDeLinha, type Reversao } from '../../../lib/batalha/registro'
 import { contraGanhoAgora, type AutorDaAcao, type TurnosDaCena } from '../../../lib/batalha/turnos'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
@@ -33,7 +33,7 @@ import { MESTRE, type LinhaNova, comMudanca, type EfeitoNovo, comEfeitos, quemNa
 import { mexerNaFicha, gastarConsumivelNaMesa, reversaoDaFicha } from '../naMesa'
 import { gastarOsRequisitos, notaDaLinha } from '../gastosDosRequisitos'
 import { comOSelado } from '../selos'
-import { acertoComMarca, acertoComOsCortes, danoNoAlvo, notaDosCortes, novoIdDaMarca, saidasDoDano } from './acertoNoAlvo'
+import { acertoComMarca, acertoComOsCortes, danoNoAlvo, efeitosDaCura, notaDosCortes, novoIdDaMarca, saidasDoDano } from './acertoNoAlvo'
 import { comGolpe, comOsSaltosParados, comOsSaltosQueParam } from './listaDeGolpes'
 import type { BaseDoGolpe } from './base'
 
@@ -385,6 +385,9 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
       // F2 (fatia E, Recuperação de forças): 20% do dano que chegava volta em vida (até o máximo); só o mestre usa (ele confirmou o fogo ou a explosão).
       // CURA REDUZIDA (25/11/2026): cortada pelos selos de quem reage, e a linha diz o corte.
       const cura = curaComOsSelos(feita.cura ?? 0, novos.selos, reageTokenId)
+      // O que cabe na vida de quem reage AGORA (depois do dano deste golpe), lido antes de gravar.
+      const quemReageAgora = mesa.personagens().find((candidato) => candidato.id === personagemId)
+      const coube = quemReageAgora === undefined ? 0 : curaQueCabe(quemReageAgora, sistema, cura)
       const curou = cura <= 0 ? null : mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDaCura(atual, sistemaDaMesa, cura), quem)
       if (curou === 'recusada') {
         recusarAcao(sceneKey, cena, partes, autor)
@@ -392,6 +395,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
       }
       if (curou !== null) {
         partes.push(...reversaoDaFicha(personagemId, curou))
+        efeitos.push(...efeitosDaCura(reageTokenId, coube))
         textoDoRebate += ` · come o golpe e cura ${cura}${notaDosSelosNaCura(novos.selos, reageTokenId)} (o mestre confirmou: fogo ou explosão)`
         // Rework das condições (E3, sair ao receber cura): a vida que voltou tira o que sai com cura.
         const saiuComACura = saidasNoToken(novos, reageTokenId, { tipo: 'cura' }, nomeDoTokenNa(novos, personagens))

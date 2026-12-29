@@ -10,7 +10,10 @@ import type { Container, Ticker } from 'pixi.js'
  *   recuarFicha  a ficha atingida recua ~10 px (na direção do golpe) em 90 ms
  *                e volta em 180 ms (o clarão de ~90 ms é do DOM, por cima);
  *   tombarFicha  a ficha que caiu tomba 12° em 320 ms e fica esmaecida até
- *                levantar (`levantarFicha`, `levantarTodas`).
+ *                levantar (`levantarFicha`, `levantarTodas`);
+ *   acertarCaidas  quem a tela sabe que está no chão (a página recarregada, a
+ *                cura, o Desfazer), sem animação. `porCaidasNasTelas` repete isso
+ *                na ficha que o desenho acabou de criar.
  *
  * Mexe só no `pivot`, na `rotation` e no `tint` do invólucro: o desenho das
  * fichas escreve a posição e o alpha dele a cada quadro, e nenhum dos três.
@@ -30,6 +33,10 @@ interface TelaDasFichas {
 
 const telas = new Set<TelaDasFichas>()
 const caidas = new Set<string>()
+/** Os desenhos já deitados: o que nasce depois (a página recarregada, o zoom que refaz a ficha) ainda não está aqui. */
+const deitados = new WeakSet<Container>()
+/** Movimento reduzido: a queda só esmaece. */
+let semGiro = false
 
 const RECUO_PX = 10
 const RECUO_IDA_MS = 90
@@ -115,10 +122,12 @@ export function fichaNasTelas(tokenId: string): { ficha: Container; relogio: Rel
 /** A ficha caiu: tomba 12° e fica esmaecida até levantar. */
 export function tombarFicha(tokenId: string, reduzido: boolean) {
   caidas.add(tokenId)
+  semGiro = reduzido
   for (const tela of telas) {
     const ficha = tela.buscar(tokenId)
     if (ficha === null || ficha.destroyed) continue
     ficha.tint = TINTA_DA_CAIDA
+    deitados.add(ficha)
     if (reduzido) continue
     const de = ficha.rotation
     tocar(tela.relogio, TOMBO_MS, (t) => {
@@ -135,7 +144,30 @@ export function levantarFicha(tokenId: string) {
     if (ficha === null || ficha.destroyed) continue
     ficha.rotation = 0
     ficha.tint = SEM_TINTA
+    deitados.delete(ficha)
   }
+}
+
+/** Deita, sem animação, o desenho de quem já caiu. Chame depois de desenhar as fichas: sai na hora quando ninguém caiu. */
+export function porCaidasNasTelas() {
+  if (caidas.size === 0) return
+  for (const tokenId of caidas) {
+    for (const { ficha } of fichaNasTelas(tokenId)) {
+      if (deitados.has(ficha)) continue
+      deitados.add(ficha)
+      ficha.tint = TINTA_DA_CAIDA
+      if (!semGiro) ficha.rotation = TOMBO_RAD
+    }
+  }
+}
+
+/** Só `noChao` fica deitado: quem saiu da lista levanta, quem entrou deita na hora. */
+export function acertarCaidas(noChao: readonly string[], reduzido: boolean) {
+  const devem = new Set(noChao)
+  for (const tokenId of [...caidas]) if (!devem.has(tokenId)) levantarFicha(tokenId)
+  for (const tokenId of devem) caidas.add(tokenId)
+  semGiro = reduzido
+  porCaidasNasTelas()
 }
 
 /** A batalha acabou: todas de pé. */

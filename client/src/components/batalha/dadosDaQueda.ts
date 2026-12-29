@@ -17,6 +17,25 @@ import { nomeDaFicha, type MesaDoMestre } from './mesaDoMestre'
  * As duas saem da mesma conta (`tecnicaNaTela`), com as frases que a carta da habilidade usa. Puro.
  */
 
+/**
+ * Quem está deitado no mapa agora: a carta com a vida à vista em 0, menos quem segura a queda ("De pé") e quem está com a
+ * vez (a vez levanta a ficha). A ficha sem vida nesta tela (`null`) não entra: a tela não conta o que ela não sabe.
+ */
+export function quemEstaNoChao(
+  cartas: readonly { tokenId: string; bando?: unknown }[],
+  daVez: string | null,
+  vidaDe: (tokenId: string) => { atual: number; maximo: number } | null,
+  segura: (tokenId: string) => boolean,
+): string[] {
+  const caidas = new Set<string>()
+  for (const { tokenId, bando } of cartas) {
+    if (bando !== undefined || tokenId === daVez || segura(tokenId)) continue
+    const vida = vidaDe(tokenId)
+    if (vida !== null && vida.maximo > 0 && vida.atual <= 0) caidas.add(tokenId)
+  }
+  return [...caidas].sort()
+}
+
 export interface TecnicaNaQueda {
   cartaoId: string
   nome: string

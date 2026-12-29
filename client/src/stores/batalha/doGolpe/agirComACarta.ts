@@ -48,7 +48,7 @@ import { gastarOsRequisitos, notaDaLinha } from '../gastosDosRequisitos'
 import { nomeDaAcaoDaAjuda, pedirAjuda, pedirAoMestre } from '../ajuda'
 import { comOSelado } from '../selos'
 import { tirarDaFichaPeloEspelho } from '../condicoesNaFicha'
-import { acertoComMarca, danoNoAlvo, saidasDoDano } from './acertoNoAlvo'
+import { acertoComMarca, danoNoAlvo, efeitosDaCura, saidasDoDano } from './acertoNoAlvo'
 import { comGolpe } from './listaDeGolpes'
 import type { BaseDoGolpe } from './base'
 import { motivoDaCasaDela } from './casaNaTelaDela'
@@ -569,6 +569,8 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
             return false
           }
           if (curou !== null && alvo.personagemId !== null) partes.push(...reversaoDaFicha(alvo.personagemId, curou))
+          // A vida que entrou nas duas curas do alvo sai num número só na tela.
+          let vidaQueEntrou = curou !== null && recursoDaCura === 'hp' ? coube : 0
           // Rework das condições (E3, sair ao receber cura): a vida curada tira o que sai com cura (o Sangrando).
           const saiuComACura = curou !== null && recursoDaCura === 'hp' && cura > 0 ? saidasNoToken(novos, alvo.tokenId, { tipo: 'cura' }, nomeDoTokenNa(novos, mesa.personagens())) : null
           if (saiuComACura !== null) {
@@ -592,8 +594,10 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
               return false
             }
             if (curouOutra !== null) partes.push(...reversaoDaFicha(alvo.personagemId, curouOutra))
+            if (curouOutra !== null && recursoDaOutra === 'hp') vidaQueEntrou += coubeOutra
             daOutra = `, ${recursoDaOutra === 'hp' ? `${notaDaCura(outra, coubeOutra)}${notaDosSelosNaCura(novos.selos, alvo.tokenId)}` : notaDoRecursoDaCura(recursoDaOutra, outra, coubeOutra)}`
           }
+          efeitos.push(...efeitosDaCura(alvo.tokenId, vidaQueEntrou))
           // F2 (fatia F, Medicina): a nota diz o item gasto ("curou 100, gastou 1 Kit Médico").
           // Fase 5: pelo cartão (a montada tem o item nas peças, não na tabela pelo id).
           const item = gastoDaTecnica?.nome
@@ -646,6 +650,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
           }
           if (voltou !== null) partes.push(...reversaoDaFicha(alvo.personagemId, voltou))
           const coube = Math.min(volta, vidaDoAlvo.maximo - vidaDoAlvo.atual)
+          efeitos.push(...efeitosDaCura(alvo.tokenId, coube))
           golpe = golpeComOAlvo(golpe, { ...alvo, nota: `levantou com ${coube} de vida` })
           novos = comOErguidoMarcado(novos, { tokenId: alvo.tokenId, quemPos: carta.personagemId, cartaoId: pedido.tipo === 'habilidade' ? pedido.cartaoId : null, ficha: fichaDoAlvo ?? null, sistema: ctx.sistema, regras: ctx.regras, bando: reviver.bando })
         }
@@ -656,12 +661,16 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
         const lida = lerCura(emQuemUsa.formula, { personagem: ctx.personagem, sistema: ctx.sistema, arma: null, vidaDoAlvo: null, bonusDaBatalha: bonusDaBatalhaNaCena(novos, carta.tokenId, ctx.personagem, ctx.sistema), acumuladores: acumuladoresDeQuemUsa })
         const base = lida.tipo === 'valor' ? lida.valor : 0
         const cura = emQuemUsa.recurso === 'hp' ? curaComOsSelos(base, novos.selos, carta.tokenId) : base
+        // O que cabe na vida de quem usa AGORA (os alvos já foram resolvidos), lido antes de gravar.
+        const quemUsaAgora = mesa.personagens().find((candidato) => candidato.id === carta.personagemId)
+        const coube = emQuemUsa.recurso !== 'hp' || quemUsaAgora === undefined ? 0 : curaQueCabe(quemUsaAgora, ctx.sistema, cura)
         const curou = cura <= 0 ? null : mexerNaFicha(mesa, carta.personagemId, (atual, sistema) => (emQuemUsa.recurso === 'hp' ? ajustesDaCura(atual, sistema, cura) : ajustesDoRecursoDaCura(atual, sistema, emQuemUsa.recurso, cura)), quem)
         if (curou === 'recusada') {
           recusarAcao(sceneKey, cena, partes, autor)
           return false
         }
         if (curou !== null) partes.push(...reversaoDaFicha(carta.personagemId, curou))
+        if (curou !== null) efeitos.push(...efeitosDaCura(carta.tokenId, coube))
         // Rework das condições (E3, sair ao receber cura): a vida curada em quem usa tira o que sai com cura, com nota na linha.
         const saiuComACura = curou !== null && emQuemUsa.recurso === 'hp' ? saidasNoToken(novos, carta.tokenId, { tipo: 'cura' }, nomeDoTokenNa(novos, mesa.personagens())) : null
         if (saiuComACura !== null && saiuComACura.partes.length > 0) {

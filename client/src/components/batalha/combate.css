@@ -2667,6 +2667,10 @@
   color: var(--lb-color-parchment-dim);
   text-shadow: none;
 }
+.bt-ef-numero[data-tipo='cura'] {
+  color: var(--bt-buff);
+  text-shadow: 5px 6px 0 var(--bt-buff-tinta);
+}
 .bt-ef-numero[data-tipo='critico'] {
   color: var(--lb-color-brass-bright);
   /* D4: o crítico bate 1,25x maior (a mesma batida de 260 ms). */

@@ -12,6 +12,7 @@ import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { lembreteDoSelo, motivoDoBloqueio, regrasDoSelo, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
 import { soOMestreReage } from '../../lib/batalha/mecanicasAMao'
 import { seloDePeDe, travaDaQueda } from '../../lib/batalha/queda'
+import { quemEstaNoChao } from './dadosDaQueda'
 import { avisoDasReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import { alvosDeMod, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
@@ -758,6 +759,7 @@ export function EfeitosDoMestre({ sceneKey, onTremor }: { sceneKey: string; onTr
   const selos = turnos?.selos
   const segura = useMemo(() => (tokenId: string) => seloDePeDe(selos, tokenId) !== null, [selos])
   const carta = turnos === undefined ? null : cartaDaVez(turnos)
+  const tokenDaVez = carta === null || carta.bando !== undefined ? null : carta.tokenId
   const vez =
     carta === null || turnos === undefined
       ? null
@@ -771,8 +773,9 @@ export function EfeitosDoMestre({ sceneKey, onTremor }: { sceneKey: string; onTr
           dono: ehDoMestre(carta.personagemId, personagens) ? 'mestre' : null,
           ...(carta.bando === undefined ? { tokenId: carta.tokenId } : {}),
         }
+  const noChao = useMemo(() => quemEstaNoChao(cartas ?? [], tokenDaVez, vidaDe, segura), [cartas, tokenDaVez, vidaDe, segura])
   // D7: `cameraSegue` fica ausente de propósito: ausente = a chave guardada neste computador (`BotaoDaCameraDaBatalha`), lida na hora.
-  return <EfeitosDaBatalha efeitos={efeitos} consulta={consultaDoMestre} nomeDe={nomeDe} imagemDe={imagemDe} vez={vez} onTremor={onTremor} vidaDe={vidaDe} segura={segura} />
+  return <EfeitosDaBatalha efeitos={efeitos} consulta={consultaDoMestre} nomeDe={nomeDe} imagemDe={imagemDe} vez={vez} onTremor={onTremor} vidaDe={vidaDe} segura={segura} noChao={noChao} />
 }
 
 /** Os diálogos do mestre (menu da carta e painel da vez). */
