@@ -14,6 +14,8 @@ import { idOpaco } from './idOpaco'
 
 /** O polígono em que vira o círculo que a borda corta sai no máximo isto do redondo, em px: o traço de dentro não muda de lugar. */
 const DESVIO_DO_CIRCULO = 0.25
+/** A curva que a borda corta vira traçado aberto, a no máximo isto da curva, em px, por mais longe que os pontos fiquem um do outro. */
+const DESVIO_DA_CURVA = 0.1
 const LADOS_DO_CIRCULO = { minimo: 48, maximo: 720 }
 
 /** Quantos lados cabem no desvio: a flecha de cada lado é `raio × (1 − cos(π / lados))`. */
@@ -95,7 +97,7 @@ const desenhoNaBorda = guardado<Drawing>((d, borda) => {
     case 'curve': {
       if (d.points.every((p) => dentroDaBorda(borda, p))) return [d]
       // Cortar os pontos de controle mudaria a curva inteira: corta-se o traçado já aberto, que segue o mesmo do lado de dentro.
-      return tracoNaBorda(borda, flattenCurve(d.points)).map((points, i) => ({ ...d, id: idDoPedaco(d.id, i), points }))
+      return tracoNaBorda(borda, flattenCurve(d.points, DESVIO_DA_CURVA)).map((points, i) => ({ ...d, id: idDoPedaco(d.id, i), points }))
     }
     case 'freehand':
     case 'path': {
