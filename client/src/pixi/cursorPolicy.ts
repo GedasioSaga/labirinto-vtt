@@ -1,4 +1,5 @@
 import type { DrawingTool } from '../types/tools'
+import type { ModoDaCaverna } from '../stores/ferramentaDaCaverna'
 
 /**
  * FRENTE A (ONDA 1, item #1 do PLANO-REFINAMENTO.md) — política de cursor.
