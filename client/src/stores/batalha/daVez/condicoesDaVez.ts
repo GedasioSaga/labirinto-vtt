@@ -357,7 +357,7 @@ export function criarCondicoesDaVez({ nucleo, fatiaDosSelos }: ContextoDasCondic
       return partes
     }
     const danos = efeitos.filter((efeito) => efeito.tipo === 'dano')
-    const rastreado = rastrear(novos, danos, partes)
+    const rastreado = rastrear(sceneKey, novos, danos, partes)
     partes.push(...rastreado.partes)
     const caidos = semOsCaidos(mesa, sceneKey, rastreado.turnos)
     partes.push(...caidos.partes)

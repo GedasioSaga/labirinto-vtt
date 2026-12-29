@@ -176,9 +176,11 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
       case 'diminui':
       // P5: as perguntas do selo saem ao usar, como as da Pergunta na hora.
       case 'seloPelasRespostas':
-      // O De pé é ativado (na queda ou na vez): a passiva e a reação não ativam nada.
-      case 'dePe':
         if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
+        break
+      // O De pé espera um "Ativar" (na queda, na vez ou na reação): vale em toda Ação que alguém usa.
+      case 'dePe':
+        if (passiva) return `${nome} não vale na passiva: ela vale sozinha, e na queda a batalha pergunta se a pessoa ativa. Escolha outra Ação`
         break
     }
   }

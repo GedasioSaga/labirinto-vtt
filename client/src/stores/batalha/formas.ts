@@ -454,7 +454,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
         notaDosRequisitos = notaDaLinha(gastosDoPortao.texto, notaDosRequisitos)
         // REQUISITOS D: o SP que o "Para ligar" gastou sobe o acumulador "a cada N SP gastos" (gatilho gastaSp). Só as partes
         // dos gastos: o atual que a troca de Parte mexe (o máximo que cai) não é gasto.
-        const rastreado = rastrear(novos, [], gastosDoPortao.partes)
+        const rastreado = rastrear(sceneKey, novos, [], gastosDoPortao.partes)
         partes.push(...rastreado.partes)
         novos = rastreado.turnos
       }
@@ -578,7 +578,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       partes.push({ tipo: 'combate', personagemId, antes: combateAntes, depois: combate }, ...doCustoNaLinha)
       novos = { ...turnos, combate: { ...(turnos.combate ?? {}), [personagemId]: combate } }
       // REQUISITOS D: o SP que a forma ligada paga na vez sobe o acumulador "a cada N SP gastos" (gatilho gastaSp).
-      const rastreado = rastrear(novos, [], doCustoNaLinha)
+      const rastreado = rastrear(sceneKey, novos, [], doCustoNaLinha)
       partes.push(...rastreado.partes)
       novos = rastreado.turnos
       texto = `${dono} mantém ${nome} (paga ${textoDoCustoPorTurno(custo, sistema)})`
@@ -615,7 +615,7 @@ export function criarFormas(nucleo: NucleoDaBatalha) {
       }
       // M2 (D5): o SP que a Parte de baixo paga sobe o acumulador "a cada N SP gastos", como no Aplicar.
       if (pago !== null) {
-        const rastreado = rastrear(novos, [], pago.linha)
+        const rastreado = rastrear(sceneKey, novos, [], pago.linha)
         partes.push(...rastreado.partes)
         novos = rastreado.turnos
       }

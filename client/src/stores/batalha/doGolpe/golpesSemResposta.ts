@@ -82,7 +82,7 @@ export function criarGolpesSemResposta({ nucleo, fatiaDosSelos, paraAnular }: Pi
       efeitos.push(...efeitosDoLote(testesDoAcerto))
       novos = { ...novos, golpes: comGolpe(novos.golpes, golpe) }
       // REQUISITOS B3: o golpe fechado e o dano, no rastro.
-      const rastreado = rastrear(novos, efeitos, partes, [{ antes, depois: golpe }])
+      const rastreado = rastrear(sceneKey, novos, efeitos, partes, [{ antes, depois: golpe }])
       partes.push(...rastreado.partes)
       novos = rastreado.turnos
       const lembrados = lembrarDepoisDoDano(novos)

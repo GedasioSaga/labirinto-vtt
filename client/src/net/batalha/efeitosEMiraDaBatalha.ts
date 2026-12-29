@@ -83,7 +83,7 @@ function lerEfeito(value: unknown): EfeitoParaJogador | 'desconhecido' | null {
     case 'transformacao': {
       const { tokenId, forma, imagem } = value
       if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !textoAte(forma, 0, NOME_DA_FORMA_MAX) || (imagem !== null && !ehImagemDaMesa(imagem))) return null
-      const efeito: EfeitoParaJogador = { seq, tipo: 'transformacao', tokenId, forma, imagem }
+      const efeito: EfeitoParaJogador = { seq, tipo: 'transformacao', tokenId, forma, imagem, ...(value.dePe === true ? { dePe: true } : {}) }
       // Fase 2 da arrumação: a prévia torta sai sozinha com aviso e a forma liga sem ela.
       const numeros = opcionalNosEfeitos('numeros', value.numeros, (item) => cheia(lerLista(item, NUMEROS_DA_FORMA_MAX, lerNumeroDaForma)))
       if (numeros !== undefined) efeito.numeros = numeros

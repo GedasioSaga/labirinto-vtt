@@ -3,7 +3,7 @@ import { fraseDasCondicoes, fraseDoFimDoDePe, fraseDosTurnosDePe } from '../../l
 import { primeiraMaiuscula } from '../../lib/batalha/mecanica/doResumo/numerosNaFrase'
 import { temCondicao } from '../../lib/batalha/mecanica/pecas'
 import { bonusDaBatalhaNaCena, comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
-import { atributosDaQueda, custoNaQueda, motivoDeNaoPagarAQueda, tecnicasDaQueda, type TecnicaDaQueda } from '../../lib/batalha/queda'
+import { atributosDaQueda, cansaNaQueda, custoNaQueda, motivoDeNaoPagarAQueda, perguntasDaQueda, tecnicasDaQueda, type TecnicaDaQueda } from '../../lib/batalha/queda'
 import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
 import { bonusDaBatalha, type SeloQueSoma } from '../../lib/batalha/selos'
 import type { CombateParaJogador } from '../../lib/batalha/vistaDoJogador'
@@ -37,15 +37,16 @@ function precoDaTecnica({ leitura }: TecnicaDaQueda): string {
   return custo.tipo === 'valor' && custo.valor > 0 ? `${custo.valor} ${custo.recurso.toUpperCase()}` : 'de graça'
 }
 
-function tecnicaNaTela(tecnica: TecnicaDaQueda, personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, bonus: BonusDaBatalha | undefined): TecnicaNaQueda {
+function tecnicaNaTela(tecnica: TecnicaDaQueda, { personagem, sistema, combate, bonus, quem }: QuemCaiu): TecnicaNaQueda {
   const { cartao, peca } = tecnica
   const atributos = atributosDaQueda(personagem, sistema, bonus)
   const linhas = [
     { rotulo: 'Preço', texto: precoDaTecnica(tecnica) },
     ...(temCondicao(peca.entrada) ? [{ rotulo: 'Para ativar', texto: primeiraMaiuscula(fraseDasCondicoes(peca.entrada, atributos.nomeDe)) }] : []),
     { rotulo: 'Ganha', texto: fraseDosTurnosDePe(peca) },
-    ...(temCondicao(peca.cadaTurno) ? [{ rotulo: 'A cada turno', texto: `${primeiraMaiuscula(fraseDasCondicoes(peca.cadaTurno, atributos.nomeDe))}; se falhar, cai` }] : []),
+    ...(temCondicao(peca.cadaTurno) ? [{ rotulo: 'A cada turno', texto: `${primeiraMaiuscula(fraseDasCondicoes(peca.cadaTurno, atributos.nomeDe, quem === null ? 'na sua vez' : undefined))}; se falhar, cai` }] : []),
     { rotulo: 'Depois', texto: primeiraMaiuscula(fraseDoFimDoDePe(peca)) },
+    ...(cansaNaQueda(tecnica, personagem, sistema) ? [{ rotulo: 'Cansaço', texto: 'Atributos pela metade até o fim da batalha, como todo Overload' }] : []),
   ]
   return { cartaoId: cartao.id, nome: cartao.nome.trim() || 'a técnica', linhas, motivo: motivoDeNaoPagarAQueda(tecnica, personagem, sistema, combate, atributos) }
 }
@@ -61,31 +62,35 @@ interface QuemCaiu {
   bonus: BonusDaBatalha | undefined
 }
 
-function quedaNaTela({ tokenId, quem, abertas, personagem, sistema, combate, bonus }: QuemCaiu): QuedaNaTela {
+function quedaNaTela(caiu: QuemCaiu): QuedaNaTela {
+  const { tokenId, quem, abertas, personagem, sistema, combate } = caiu
   const tecnicas = tecnicasDaQueda(personagem, sistema, combate).filter((tecnica) => abertas.includes(tecnica.cartao.id))
-  return { tokenId, quem, tecnicas: tecnicas.map((tecnica) => tecnicaNaTela(tecnica, personagem, sistema, combate, bonus)) }
+  return { tokenId, quem, tecnicas: tecnicas.map((tecnica) => tecnicaNaTela(tecnica, caiu)) }
 }
 
 export interface RecorteDaQueda {
   combates: readonly CombateParaJogador[] | undefined
   meus: readonly Personagem[]
+  /** As fichas que a tela tem sem serem dele: a do companion que caiu vem aqui, junto da pergunta. */
+  emprestadas?: readonly Personagem[]
   sistema: SistemaDeRpg | null
   selos: readonly SeloQueSoma[]
   nomeDe: (tokenId: string) => string
-  /** Diz o nome de quem caiu no lugar de "Você" (quem tem mais de uma ficha, e o mestre na Arena). */
+  /** Diz o nome de quem caiu no lugar de "Você" (quem tem mais de uma ficha, e o mestre na Arena). O companion sempre tem nome. */
   comNome: boolean
 }
 
-/** As perguntas que esperam o jogador, uma por ficha dele que caiu. */
-export function quedasDoRecorte({ combates, meus, sistema, selos, nomeDe, comNome }: RecorteDaQueda): QuedaNaTela[] {
+/** As perguntas que esperam o jogador, uma por ficha dele que caiu (a dele, ou a do companion dele). */
+export function quedasDoRecorte({ combates, meus, emprestadas = [], sistema, selos, nomeDe, comNome }: RecorteDaQueda): QuedaNaTela[] {
   if (sistema === null) return []
   return (combates ?? []).flatMap((meu): QuedaNaTela[] => {
     const { queda } = meu
-    const personagem = meus.find((candidato) => candidato.id === meu.personagemId)
+    const daPessoa = meus.find((candidato) => candidato.id === meu.personagemId)
+    const personagem = daPessoa ?? emprestadas.find((candidato) => candidato.id === meu.personagemId)
     if (queda === undefined || personagem === undefined) return []
     const combate = combateDoJogador(meu, null)
     const bonus = comOBonusDasPassivas(bonusDaBatalha(selos, queda.tokenId), personagem, sistema, combate, nomesDosSelos(selos, queda.tokenId))
-    return [quedaNaTela({ tokenId: queda.tokenId, quem: comNome ? nomeDe(queda.tokenId) : null, abertas: queda.tecnicas, personagem, sistema, combate, bonus })]
+    return [quedaNaTela({ tokenId: queda.tokenId, quem: comNome || daPessoa === undefined ? nomeDe(queda.tokenId) : null, abertas: queda.tecnicas, personagem, sistema, combate, bonus })]
   })
 }
 
@@ -94,9 +99,9 @@ export function quedasDaCena(mesa: MesaDoMestre, de: 'npc' | 'jogador'): QuedaNa
   const { sistema } = mesa
   const turnos = mesa.cena?.turnos
   if (turnos === undefined || sistema === null) return []
-  return Object.entries(turnos.quedas ?? {}).flatMap(([personagemId, queda]): QuedaNaTela[] => {
+  return perguntasDaQueda(turnos).flatMap(({ personagemId, queda }): QuedaNaTela[] => {
     const personagem = mesa.personagens.find((candidato) => candidato.id === personagemId)
-    if (queda.fase !== 'pergunta' || personagem === undefined || (personagem.tipo === 'npc') !== (de === 'npc')) return []
+    if (personagem === undefined || (personagem.tipo === 'npc') !== (de === 'npc')) return []
     const { tokenId } = queda
     return [quedaNaTela({ tokenId, quem: nomeDaFicha(mesa, tokenId), abertas: queda.tecnicas ?? [], personagem, sistema, combate: turnos.combate?.[personagemId], bonus: bonusDaBatalhaNaCena(turnos, tokenId, personagem, sistema) })]
   })

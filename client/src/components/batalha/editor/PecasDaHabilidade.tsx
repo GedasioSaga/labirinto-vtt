@@ -285,7 +285,7 @@ export function MedalhaoDaPeca({ familia }: { familia: FamiliaDaPeca }) {
   return <Medalhao icone={icone} cor={cor} />
 }
 
-/** O medalhão de um desenho solto: o modelo que não monta peça nenhuma (o Overload por derrubados) também tem o seu. */
+/** O medalhão de um desenho solto: o modelo que não monta peça nenhuma (os que abrem por derrubados) também tem o seu. */
 export function Medalhao({ icone, cor }: { icone: string; cor: string }) {
   const pintar = useVariavelCss('--cor-peca', cor)
   return (
