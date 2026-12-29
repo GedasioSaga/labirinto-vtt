@@ -7,10 +7,11 @@ import { segmentsIntersect } from '../../lib/collision'
 import { paredesComVaoDasPortas } from '../vaoDaPorta'
 import type { MapData, Wall } from '../../types/map'
 import type { MuralhaDoMapa } from '../../types/mapa/cidade'
-import { mapaDeUmBairro } from './cidadeGrande.testkit'
+import { comBairro, mapaDeUmBairro } from './cidadeGrande.testkit'
 import { conferir } from './conferir.testkit'
 import { comprimento, cruzamentoDosTrechos, distanciaDaLinha, distanciaDoRetangulo, sorte, type Ponto } from './contas'
 import type { GestoDaCidade } from './gestos'
+import { muralhaEmVoltaDe } from './gestosDaMuralha'
 import { MURALHA_PADRAO } from './muralha'
 import { PORTAO, TORRE, TRECHO, cantosDaCasa } from './modelos'
 import { cenaDoMapa, comACidade, contaDoGesto, type RespostaDaCidade } from './noMapa'
@@ -191,4 +192,18 @@ describe('a muralha da cidade', () => {
     expect(nasceram).toBeGreaterThan(60)
     expect(pecasLonge).toBeGreaterThan(300)
   }, 240_000)
+
+  it('em volta do bairro encostado na borda do mapa: o segundo clique não levanta outra igual', () => {
+    const map = comBairro({ ...mapaDeUmBairro(4), cidade: undefined }, [[0, 0.5], [40, 0.5], [40, 36], [0, 36]], 5)
+    const [bairro] = map.cidade?.bairros ?? []
+    const gesto: GestoDaCidade = { tipo: 'muralhaEmVolta', bairro: bairro.id, medidas: MURALHA_PADRAO }
+    const uma = fazer(map, gesto).map
+    expect(muralhaEmVoltaDe(bairro.contorno, uma.cidade?.muralhas ?? [])).toBe(doMapa(uma))
+    const outra = fazer(uma, gesto)
+    expect([outra.map.cidade?.muralhas?.length, portas(outra.map).length, outra.r.avisos.length]).toEqual([1, portas(uma).length, 1])
+    // O muro que só corta o bairro não é a volta dele.
+    const cortado = fazer(map, { tipo: 'puxarMuralha', traco: [[4, 4], [30, 4], [30, 30], [4, 30], [4, 4]], medidas: MURALHA_PADRAO }).map
+    expect(doMapa(cortado).fechada).toBe(true)
+    expect(muralhaEmVoltaDe(bairro.contorno, cortado.cidade?.muralhas ?? [])).toBeUndefined()
+  })
 })

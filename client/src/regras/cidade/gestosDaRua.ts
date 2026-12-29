@@ -106,11 +106,14 @@ function avisoDasPresas(quem: QuemPassa, presas: readonly CasaLeve[]): string[] 
 /** Quem abre espaço, como o aviso diz. */
 export type QuemPassa = 'A rua' | 'A muralha' | 'A praça'
 
-/** `cena` já vem com as ruas e as muralhas de depois. Tira quem está no caminho ou ficou sem rua, e enche só a zona do gesto. */
-export function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], entraram: readonly TracoDaRua[], quem: QuemPassa = 'A rua'): Pick<ResultadoDoGesto, 'cena' | 'nasceram' | 'sairam' | 'avisos' | 'mexida'> {
+/**
+ * `cena` já vem com as ruas e as muralhas de depois. Tira quem está no caminho ou ficou sem rua, e enche só a zona do gesto.
+ * `daFrente` = as casas que também dão o lote, sem estar no caminho: a que o mestre mexeu fica, e sem aviso.
+ */
+export function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], entraram: readonly TracoDaRua[], quem: QuemPassa = 'A rua', daFrente: readonly CasaLeve[] = []): Pick<ResultadoDoGesto, 'cena' | 'nasceram' | 'sairam' | 'avisos' | 'mexida'> {
   const noCaminho = new Set(entraram.flatMap((traco) => casasNoCaminho(() => cena.casas, traco)))
   const presas = [...noCaminho].filter((c) => c[MARCAS] !== 0)
-  const saem = new Set([...noCaminho, ...semFrente(cena, sairam.filter((t) => t.folga === undefined))].filter((c) => c[MARCAS] === 0))
+  const saem = new Set([...noCaminho, ...daFrente, ...semFrente(cena, sairam.filter((t) => t.folga === undefined))].filter((c) => c[MARCAS] === 0))
   const lotes = [...saem]
   const tracos = [...sairam, ...entraram]
   const zona = zonaDoGesto(lotes, tracos)

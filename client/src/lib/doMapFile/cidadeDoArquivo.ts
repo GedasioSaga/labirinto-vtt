@@ -68,9 +68,9 @@ function lerMuralha(v: unknown): MuralhaDoMapa | null {
   }
   const pecas = lista(v.pecas).slice(0, TETO_DE_PECAS).flatMap((q): PecaDoMuro[] => (numeros(q, 6) && inteiro(q[0], PORTAO + 1) && medida(q[4]) && medida(q[5]) ? [[q[0], q[1], q[2], q[3], q[4], q[5]]] : []))
   const portoes = lista(v.portoes).slice(0, TETO_DE_PECAS).flatMap((q): PortaoDaMuralha[] => {
-    if (!Array.isArray(q) || q.length !== 3) return []
-    const [parede, x, y]: unknown[] = q
-    return typeof parede === 'string' && parede !== '' && numero(x) && numero(y) ? [[parede, x, y]] : []
+    if (!Array.isArray(q) || q.length !== 5) return []
+    const [parede, x, y, s, vao]: unknown[] = q
+    return typeof parede === 'string' && parede !== '' && numero(x) && numero(y) && numero(s) && numero(vao) ? [[parede, x, y, s, vao]] : []
   })
   return { id: v.id, p, fechada, largura: daRegua('largura'), cadaTorre: daRegua('cadaTorre'), quina: daRegua('quina'), pecas, portoes }
 }

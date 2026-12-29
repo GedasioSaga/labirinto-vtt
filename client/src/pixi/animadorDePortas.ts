@@ -12,6 +12,8 @@ import { assinarFolhasDesenhadas, folhaDesenhada, publicarPortasAnimando } from 
  */
 export interface OpcoesDoAnimador {
   comParedeDesenhada?: boolean
+  /** Quem pinta as portas, no lugar de `drawDoors`: o portão da muralha tem a grade dele (`cidade/portoesNoPalco.ts`). */
+  desenhar?: typeof drawDoors
 }
 
 /**
@@ -157,6 +159,7 @@ function mesmosIds(animando: ReadonlyMap<string, PortaAnimando>, ids: ReadonlySe
 export function createAnimadorDePortas(movimento?: MovimentoDasPortas, opcoes?: OpcoesDoAnimador): AnimadorDePortas {
   const relogio = movimento?.now ?? (() => performance.now())
   const comParede = opcoes?.comParedeDesenhada === true
+  const pintarTodas = opcoes?.desenhar ?? drawDoors
   const folhaDaParede = comParede ? folhaDesenhada : undefined
   /** O dono das portas animando que este animador publica. */
   const dono = {}
@@ -274,18 +277,18 @@ export function createAnimadorDePortas(movimento?: MovimentoDasPortas, opcoes?: 
     const acima = animando.size === 0 ? null : camadaAcima(graphics)
     if (acima === null) {
       // Nada andando, ou Graphics sem pai: todas no mesmo, como sempre foi.
-      drawDoors(graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede)
+      pintarTodas(graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede)
       soltarCamada()
     } else {
       if (tudo || !mesmosIds(animando, idsNaCamada)) {
         const paradas: Wall[] = []
         const andando: Wall[] = []
         for (const wall of walls) (animando.has(wall.id) ? andando : paradas).push(wall)
-        drawDoors(graphics, paradas, selectedWallId, cameraScale, rendererResolution, toCross, undefined, folhaDaParede)
+        pintarTodas(graphics, paradas, selectedWallId, cameraScale, rendererResolution, toCross, undefined, folhaDaParede)
         naCamada = andando
         idsNaCamada = new Set(animando.keys())
       }
-      drawDoors(acima, naCamada, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede)
+      pintarTodas(acima, naCamada, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede)
     }
     if (caminhos.size === 0) desligarRelogio()
   }

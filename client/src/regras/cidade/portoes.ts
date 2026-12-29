@@ -63,23 +63,26 @@ export function comAsMuralhas(cena: CenaDaCidade): { readonly cena: CenaDaCidade
   const novas: Wall[] = []
   const mudam: ParedeDoPortao[] = []
   const prontas = muralhas.map((m): MuralhaDoMapa => {
-    const pecas = mesmasPecas(m.pecas, pecasDaMuralha(partesDaMuralha(m, cena.ruas), m.largura))
+    const partes = partesDaMuralha(m, cena.ruas)
+    const pecas = mesmasPecas(m.pecas, pecasDaMuralha(partes, m.largura))
     const vaos = pecas.filter(([tipo]) => tipo === PORTAO)
     const casados = casar(vaos, m.portoes)
-    const portoes = vaos.map((vao): PortaoDaMuralha => {
+    const portoes = vaos.map((vao, i): PortaoDaMuralha => {
       const antigo = casados.get(vao)
+      const { s, vao: abertura } = partes.vaos[i]
       const pontas = pontasDoPortao(vao, cena.grade)
       if (antigo === undefined) {
         const id = idDoPortao(vao, ocupados)
         ocupados.add(id)
         novas.push({ id, ...pontas, blocksLight: true, blocksMove: true, door: { open: true, locked: false, kind: 'gate' } })
-        return [id, vao[1], vao[2]]
+        return [id, vao[1], vao[2], s, abertura]
       }
       const [id] = antigo
       ficam.add(id)
       const viva = vivas.get(id)
       if (viva !== undefined && !mesmasPontas(viva, pontas)) mudam.push({ id, ...pontas })
-      return antigo[1] === vao[1] && antigo[2] === vao[2] ? antigo : [id, vao[1], vao[2]]
+      const novo: PortaoDaMuralha = [id, vao[1], vao[2], s, abertura]
+      return novo.every((v, k) => v === antigo[k]) ? antigo : novo
     })
     const mesmos = portoes.length === m.portoes.length && portoes.every((p, i) => p === m.portoes[i])
     return pecas === m.pecas && mesmos ? m : { ...m, pecas, portoes: mesmos ? m.portoes : portoes }

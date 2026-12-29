@@ -18,6 +18,7 @@ import type { PlanMemory } from './tiposDaVista'
 
 /** Quanto uma casa entra na outra para dizer que está no lugar dela, em casas da grade: as geminadas só se encostam. */
 const ENTRA = 0.4
+const encolhido = (casa: CasaVista) => cantosDoLugar(lugarDaVista(casa), -ENTRA / 2)
 
 interface CasaNoMundo {
   readonly grade: number
@@ -70,6 +71,44 @@ export function cidadeInteira(cidade: CidadeDoMapa): { readonly casas: ReadonlyM
   const nova = { casas: new Map(casas.map((c) => [c.id, c])), quintal: new Map([...cidade.quintal].sort(porLugar).map((b) => [b.id, b])) }
   deCadaCidade.set(cidade, nova)
   return nova
+}
+
+type Plano = ReadonlyMap<string, CasaVista>
+
+/**
+ * A lembrança depois que o muro foi refeito sem um portão escondido (`cidadeEscondida.ts`). As peças refeitas são outras, em
+ * outros lugares: a que sumiu dá a vez às que estão agora no lugar dela, senão o buraco no muro lembrado mostraria o portão.
+ */
+export function lembrancaDoMuroRefeito(lembradas: readonly CasaVista[], antes: Plano | undefined, depois: Plano | undefined): CasaVista[] {
+  const sumidas: ReturnType<typeof encolhido>[] = []
+  const ficam = lembradas.flatMap((c): CasaVista[] => {
+    const [inteira, refeita] = [antes?.get(c.id), depois?.get(c.id)]
+    if (c.m === undefined || inteira === undefined || inteira === refeita) return [c]
+    if (refeita !== undefined) return [refeita]
+    sumidas.push(encolhido(c))
+    return []
+  })
+  if (sumidas.length === 0 || depois === undefined) return ficam
+  const ids = new Set(ficam.map((c) => c.id))
+  const noLugar = [...depois.values()].filter((c) => c.m !== undefined && antes?.get(c.id) !== c && !ids.has(c.id) && sumidas.some((P) => retangulosSeTocam(P, encolhido(c))))
+  return [...ficam, ...noLugar]
+}
+
+/** O portão que virou secreto longe dela sai também da lembrança: a memória nunca devolve o que o mestre esconde. Nada saiu: a mesma. */
+export function lembrancaSemPortoesSecretos(plan: PlanMemory, doMestre: MapData, semEles: MapData): PlanMemory {
+  if (doMestre === semEles) return plan
+  const ficaram = new Set(semEles.walls.map((w) => w.id))
+  const sairam = doMestre.walls.filter((w) => !ficaram.has(w.id) && plan.walls.has(w.id)).map((w) => w.id)
+  const [antes, depois] = [doMestre.cidade, semEles.cidade].map((c) => (c === undefined ? undefined : cidadeInteira(c).casas))
+  const lembradas = [...(plan.casas?.values() ?? [])]
+  const casas = lembrancaDoMuroRefeito(lembradas, antes, depois)
+  const mesmas = casas.length === lembradas.length && casas.every((c, i) => c === lembradas[i])
+  if (sairam.length === 0 && mesmas) return plan
+  return {
+    ...plan,
+    walls: new Map([...plan.walls].filter(([id]) => !sairam.includes(id))),
+    ...(mesmas ? {} : { casas: new Map(casas.map((c) => [c.id, c])) }),
+  }
 }
 
 export interface OlharNaCidade {
@@ -155,9 +194,9 @@ function casasDela({ lembranca, rings, pintado, aVista, explorado, fichas }: Olh
 function tirarAsDeBaixo(dela: Map<string, CasaVista>, agora: ReadonlyMap<string, CasaVista>, vejo: (casa: CasaVista) => boolean): void {
   const sumidas = [...dela].filter(([id]) => !agora.has(id))
   if (sumidas.length === 0) return
-  const dePe = [...agora].filter(([id, casa]) => dela.get(id) === casa && vejo(casa)).map(([, casa]) => ({ muro: casa.m !== undefined, P: cantosDoLugar(lugarDaVista(casa), -ENTRA / 2) }))
+  const dePe = [...agora].filter(([id, casa]) => dela.get(id) === casa && vejo(casa)).map(([, casa]) => ({ muro: casa.m !== undefined, P: encolhido(casa) }))
   for (const [id, antiga] of sumidas) {
-    const cantos = cantosDoLugar(lugarDaVista(antiga), -ENTRA / 2)
+    const cantos = encolhido(antiga)
     if (dePe.some(({ muro, P }) => !(muro && antiga.m !== undefined) && retangulosSeTocam(P, cantos))) dela.delete(id)
   }
 }

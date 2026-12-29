@@ -137,7 +137,7 @@ export function riscarAMuralha({ g, z }: Pena, map: MapData, muralha: TracoDaMur
     g.fill(cor)
   }
   // No vão do portão, só a pedra da passagem: a rua continua à vista.
-  for (const vao of vaos) porALinha(g, naTela(vao, grade), false)
+  for (const { pontas } of vaos) porALinha(g, naTela(pontas, grade), false)
   g.stroke({ width: muralha.largura * grade, color: PEDRA, alpha: 0.55 })
 }
 

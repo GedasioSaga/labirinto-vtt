@@ -9,17 +9,21 @@ import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA, ehDaPraca } from './becos'
 import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDaLinha, entre, mistura, pontoMaisPerto, sorte, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho } from './copas'
-import { abrirEEncher } from './gestosDaRua'
+import { abrirEEncher, casasNoCaminho } from './gestosDaRua'
+import { BAIRRO } from './modelos'
 import type { ResultadoDoGesto } from './resultado'
 import { assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
 import { linhaDaMuralha, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 const VOLTA = Math.PI * 2
-const RAIO_DA_PRACA: readonly [menor: number, maior: number] = [5, 10]
-/** O raio em parte do lado do bairro: uma vila tem um largo, a cidade tem uma praça de feira. */
+/** O menor é o em que a fonte, os bancos em volta dela e a feira ainda cabem. */
+const RAIO_DA_PRACA: readonly [menor: number, maior: number] = [7, 10]
+/** O raio em parte do lado do bairro: a praça da cidade é maior que a da vila. */
 const PARTE_DO_BAIRRO = 0.09
 const LARGURA_DA_VOLTA = 2.5
 const LAJE = 'lajotas'
+/** Da volta da praça, em casas: quem está até aqui dá o lote para as casas dela, que são as maiores do bairro. */
+const PRIMEIRA_FILA = 7
 /** Até onde da beira de outra rua a ponta ainda conta como esquina. */
 const FOLGA_DA_ESQUINA = 0.6
 /** Da volta da praça até a borda do mapa ou o meio de uma muralha. */
@@ -126,7 +130,9 @@ function calcar(r: ResultadoDoGesto, bairro: BairroDoMapa, praca: PracaDoBairro)
   })
   const ruasDele: RuaDoBairro[] = [...bairro.ruasDele, ...partes.map(({ peca, rua }): RuaDoBairro => [rua.id, rua.chave, assinaturaDaRua(peca)])]
   const comEla = comBairro({ ...cena, proximo, ruas: [...cena.ruas, ...partes.map((p) => p.rua)] }, { ...bairro, praca, ruasDele })
-  return somar(r, abrirEEncher(comEla, [], partes.map((p) => p.rua), 'A praça'), { ruasNovas: partes.map((p) => p.peca) })
+  const daqui = cena.casas.filter((c) => c[BAIRRO] === bairro.id)
+  const daFrente = partes.flatMap(({ rua }) => (rua.chave === CHAVE_DA_VOLTA_DA_PRACA ? casasNoCaminho(() => daqui, { ...rua, folga: PRIMEIRA_FILA }) : []))
+  return somar(r, abrirEEncher(comEla, [], partes.map((p) => p.rua), 'A praça', daFrente), { ruasNovas: partes.map((p) => p.peca) })
 }
 
 /** A praça sai com as lajes que ainda são dela; a que o mestre mudou à mão fica no chão. */
@@ -172,20 +178,17 @@ export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[
   const por = (peca: NomeDaPecaDoQuintal, px: number, py: number, giro = 0): void => {
     pecas.push({ tipo: 'objeto', peca, x: curto(px), y: curto(py), giro, tam: 1 })
   }
-  const grande = raio > 6
-  por(grande ? 'chafariz' : 'poco', x, y)
+  por('chafariz', x, y)
   // Bancos olhando para a água e, nas diagonais, um canteiro entre dois deles, longe da fila das barracas.
-  if (grande) {
-    for (let k = 0; k < 4; k += 1) {
-      const a = (k / 4) * VOLTA
-      por(k % 2 === 0 ? 'banco90' : 'banco0', x + Math.cos(a) * raio * 0.38, y + Math.sin(a) * raio * 0.38)
-      por('canteiro', x + Math.cos(a + VOLTA / 8) * raio * 0.46, y + Math.sin(a + VOLTA / 8) * raio * 0.46)
-    }
+  for (let k = 0; k < 4; k += 1) {
+    const a = (k / 4) * VOLTA
+    por(k % 2 === 0 ? 'banco90' : 'banco0', x + Math.cos(a) * raio * 0.38, y + Math.sin(a) * raio * 0.38)
+    por('canteiro', x + Math.cos(a + VOLTA / 8) * raio * 0.46, y + Math.sin(a + VOLTA / 8) * raio * 0.46)
   }
   const quantas = Math.floor(raio * 1.1)
   for (let k = 0; k < quantas; k += 1) {
     const a = ((k + q(k) * 0.5) / quantas) * VOLTA
-    const r = raio * mistura(grande ? 0.68 : 0.6, 0.8, q(20 + k))
+    const r = raio * mistura(0.68, 0.8, q(20 + k))
     const [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r]
     const s = q(40 + k)
     if (s < 0.4) por(s < 0.2 ? 'barraca0' : 'barraca1', px, py)

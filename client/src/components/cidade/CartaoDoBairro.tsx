@@ -143,7 +143,7 @@ export function CartaoDoBairro() {
   return (
     <section className="lb-section" aria-label="Bairro" aria-busy={fazendo}>
       <ModosDaCidade />
-      <p className="lb-field__hint lb-cidade-recado" role="status">{fazendo ? 'Fazendo as casas...' : riscando ? DICA_DO_TRACADO : recado === '' ? DICAS[modo] : recado}</p>
+      <p className="lb-field__hint lb-cidade-recado" role="status">{fazendo ? 'Fazendo a cidade...' : riscando ? DICA_DO_TRACADO : recado === '' ? DICAS[modo] : recado}</p>
       <CartaoDoEscolhido senao={<CartaoDoModo />} />
     </section>
   )

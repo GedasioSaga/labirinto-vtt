@@ -4,7 +4,7 @@
  * os refaz depois, pelas ruas de agora (`portoes.ts`). Puro.
  */
 import type { MuralhaDoMapa } from '../../types/mapa/cidade'
-import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, entre, enxugar, medirLinha, type Caixa, type Ponto } from './contas'
+import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDaLinha, entre, enxugar, medirLinha, type Caixa, type Ponto } from './contas'
 import { ALCANCE_DO_GESTO, abrirEEncher, type TracoDaRua } from './gestosDaRua'
 import { LIMITES_DA_MURALHA, type MedidasDaMuralha } from './muralha'
 import { semMudar, type ResultadoDoGesto } from './resultado'
@@ -111,13 +111,22 @@ export function voltaDoBairro(contorno: readonly Ponto[], tamanho: { readonly la
   })
 }
 
+/** Na borda do mapa a volta entra um pouco no bairro, até o canto dela. */
+const ENTRA_NO_BAIRRO = DA_BORDA * Math.SQRT2 + 0.1
+
 /** A muralha que já dá a volta neste bairro. */
-export const muralhaEmVoltaDe = (contorno: readonly Ponto[], muralhas: readonly MuralhaDoMapa[]): MuralhaDoMapa | undefined =>
-  muralhas.find((m) => m.fechada && contorno.every(([x, y]) => dentroDoContorno(m.p, x, y)))
+export function muralhaEmVoltaDe(contorno: readonly Ponto[], muralhas: readonly MuralhaDoMapa[]): MuralhaDoMapa | undefined {
+  return muralhas.find((m) => {
+    const linha = linhaDaMuralha(m)
+    return m.fechada && contorno.every(([x, y]) => dentroDoContorno(m.p, x, y) || distanciaDaLinha(linha, x, y) <= ENTRA_NO_BAIRRO)
+  })
+}
 
 function muralhaEmVolta(cena: CenaDaCidade, numero: number, medidas: MedidasDaMuralha): ResultadoDoGesto {
   const bairro = cena.bairros.find((b) => b.id === numero)
   if (bairro === undefined) return semMudar(cena)
+  // O segundo clique, dado antes de a primeira ficar pronta.
+  if (muralhaEmVoltaDe(bairro.contorno, cena.muralhas ?? []) !== undefined) return semMudar(cena, 'Este bairro já tem uma muralha em volta.')
   const p = voltaDoBairro(bairro.contorno, cena.terreno)
   if (p.length < 3) return semMudar(cena, 'A muralha não coube em volta deste bairro.')
   return levantar(cena, { p, fechada: true }, medidas)

@@ -509,7 +509,7 @@ function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>
   if (cidade === undefined || (cidade.abertas === undefined && cidade.muralhas === undefined)) return copia
   const novo = (id: string): string => trocados.get(id) ?? id
   const abertas = cidade.abertas?.map((a) => ({ ...a, sala: novo(a.sala), ...(a.jaEstavam === undefined ? {} : { jaEstavam: a.jaEstavam.map(novo) }) }))
-  const muralhas = cidade.muralhas?.map((m) => ({ ...m, portoes: m.portoes.map(([parede, x, y]) => [novo(parede), x, y] as const) })) // as const: o portão como trio
+  const muralhas = cidade.muralhas?.map((m) => ({ ...m, portoes: m.portoes.map(([parede, ...lugar]) => [novo(parede), ...lugar] as const) })) // as const: o portão como tupla
   return { ...copia, cidade: { ...cidade, ...(abertas === undefined ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas }) } }
 }
 

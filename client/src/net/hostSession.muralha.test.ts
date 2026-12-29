@@ -143,6 +143,31 @@ describe('a muralha no fio da jogadora', () => {
       expect(JSON.stringify(fio([comAna({ ...murada, ...cerco }, AQUI)], true))).not.toContain('portao-')
       expect(ALTURAS.filter((y) => cruza({ ...murada, ...cerco }, y))).toEqual([])
     }
+    // O MESMO FIO do muro que nunca teve aquela rua: nem o tamanho dos pedaços em volta conta que ali há um portão. O outro fica.
+    const comDuasRuas: MapData = { ...soLa, floor: [...soLa.floor, caminho('viela', [[2, 13.2], [66, 13.4]], 2, G)] }
+    const traco: readonly Lugar[] = [[X_DO_MURO, 1], [X_DO_MURO, 17.5]]
+    const duas = puxar(comDuasRuas, ...traco)
+    const semEla = (rua: string): MapData => ({ ...puxar({ ...comDuasRuas, floor: comDuasRuas.floor.filter((p) => p.id !== rua) }, ...traco), floor: comDuasRuas.floor })
+    const portaDaRua = (map: MapData, y: number): MapData['walls'][number] => {
+      const achada = portas(map).find((w) => Math.abs((w.y1 + w.y2) / 2 - y * G) < G)
+      if (achada === undefined) throw new Error(`sem portão em y = ${y}`)
+      return achada
+    }
+    expect([portas(duas).length, portas(semEla('rua')).length]).toEqual([2, 1])
+    const alisado = (qual: string, com: Partial<MapData>, sem: Partial<MapData>): void => {
+      deUmaVez(qual, [comAna({ ...duas, ...com }, AQUI)], [comAna({ ...semEla('rua'), ...sem }, AQUI)])
+      const lembrado = (depois: MapData, porem: Partial<MapData>): unknown => new Set(pecas(tela(comAna(duas, AQUI), comAna(duas, LONGE), comAna({ ...depois, ...porem }, LONGE))).map((c) => c.id))
+      expect(lembrado(duas, com), `${qual}, na lembrança`).toEqual(new Set(pecas(tela(comAna(semEla('rua'), AQUI))).map((c) => c.id)))
+    }
+    const soNaRua = zona(quadrado([X_DO_MURO, 9], 3, 1))
+    alisado('portão na zona', soNaRua, soNaRua)
+
+    // PORTÃO SECRETO: o mesmo, sem zona nenhuma. Barra como o muro, aberto ou não, e volta quando o mestre o mostra.
+    const comSegredo = (secret: boolean): MapData['walls'] => duas.walls.map((w) => (w.id === portaDaRua(duas, 9).id && w.door !== null ? { ...w, door: { ...w.door, secret } } : w))
+    alisado('portão secreto', { walls: comSegredo(true) }, {})
+    expect([cruza(duas, 9), cruza({ ...duas, walls: comSegredo(true) }, 9), cruza({ ...duas, walls: comSegredo(true) }, 13.3)]).toEqual([true, false, true])
+    expect(portas(tela(comAna({ ...duas, walls: comSegredo(true) }, AQUI), comAna({ ...duas, walls: comSegredo(false) }, AQUI)))).toHaveLength(2)
+
     // Ligada depois, com ela longe, vale para a lembrança; desligada, o portão volta.
     const ligou = [comAna(murada, AQUI), comAna(murada, LONGE), comAna({ ...murada, ...soNoPortao }, LONGE)]
     expect([quantas(tela(...ligou), PORTAO), quantas(tela(...ligou), TORRE), portas(tela(...ligou)).length]).toEqual([0, 2, 0])

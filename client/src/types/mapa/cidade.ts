@@ -68,8 +68,11 @@ export interface BairroDoMapa {
  */
 export type PecaDoMuro = readonly [tipo: number, x: number, y: number, giro: number, comprimento: number, largura: number]
 
-/** Um portão: `[id da parede com a porta, x, y]`. A parede apagada pelo mestre continua anotada: a passagem fica livre. */
-export type PortaoDaMuralha = readonly [parede: string, x: number, y: number]
+/**
+ * Um portão: `[id da parede com a porta, x, y, s, vao]`. A parede apagada pelo mestre continua anotada: a passagem fica livre.
+ * `s` (o meio dele, em casas andadas na linha) e `vao` refazem o muro sem o portão que o mestre esconde.
+ */
+export type PortaoDaMuralha = readonly [parede: string, x: number, y: number, s: number, vao: number]
 
 /** A linha é do mestre; as peças e os portões saem dela e das ruas que passam (`regras/cidade/muralha.ts`). */
 export interface MuralhaDoMapa {

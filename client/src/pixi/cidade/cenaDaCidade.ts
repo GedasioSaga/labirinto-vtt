@@ -126,7 +126,11 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
   const ruas = ruasDoChao(map.floor, grade)
   if (casasVistas.length === 0 && quintalVisto.length === 0 && !temRuaPintada(ruas)) return null
   const casas = casasVistas.flatMap((v) => (v.m === undefined ? [v.c] : []))
-  return { grade, casas, quintal: quintalVisto, ...comOMuro(casasVistas.flatMap((v) => pecaDaVista(v) ?? [])), ...ruas }
+  const muro = casasVistas.flatMap((v): PecaDoMuro[] => {
+    const peca = pecaDaVista(v)
+    return peca === null ? [] : [peca]
+  })
+  return { grade, casas, quintal: quintalVisto, ...comOMuro(muro), ...ruas }
 }
 
 export const cantosNaTela = ([x, y, giro, modelo]: NaTela, folga = 0) => cantosDoLugar({ x, y, giro, modelo }, folga)

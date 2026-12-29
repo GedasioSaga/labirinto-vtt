@@ -14,7 +14,7 @@ import { segmentsIntersect } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { subtreeIds } from '../roomNesting'
-import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes } from './cidadeEscondida'
+import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes, semPortoesSecretos } from './cidadeEscondida'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { mapaAteABorda } from './mapaAteABorda'
@@ -171,7 +171,7 @@ function cidadeForaDaZona(map: MapData, piso: number): MapData['cidade'] {
   if (map.cidade === undefined || piso !== 0) return map.cidade
   const zonas = faseDasZonasOcultas({ map: mapaDoPiso(map, piso), revealedToPlayer: () => false })
   if (zonas.zones.length === 0) return map.cidade
-  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, true)
+  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, bordaDoMapa(map))
 }
 
 /** CIDADE (P30): sem as casas da sala secreta que continua fechada para `quem`. */
@@ -283,10 +283,10 @@ function semOQueEstaAlem(map: MapData, ficha: Pick<Token, 'x' | 'y'>): MapData {
  * O MAPA EM QUE QUEM JOGA ANDA, para a `ficha` (a dela, a levada ou o veículo): sem o relevo e as paredes que o recorte nunca entrega,
  * sem a parede bem embaixo dela, e com a sala secreta que já abriu como sala comum. É a porta única do passo, a pé e no veículo.
  * As abertas vêm por último: o barranco e a zona guardam a conta pela lista de salas. Nada saiu nem abriu: o mesmo mapa.
- * O que está além da borda sai antes de tudo (`semOQueEstaAlem`).
+ * O que está além da borda sai antes de tudo (`semOQueEstaAlem`), e o portão secreto da muralha, antes dela.
  */
 export function mapaDoPasso(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData {
-  const map = semOQueEstaAlem(doMestre, ficha)
+  const map = semOQueEstaAlem(semPortoesSecretos(doMestre), ficha)
   const piso = pisoDe(ficha)
   const semOEscondido = semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(map, piso, quem), piso, quem), piso)
   const walls = semAParedeSobEla(semOEscondido.walls, ficha)

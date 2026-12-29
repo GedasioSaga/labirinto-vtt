@@ -250,7 +250,7 @@ export function criarRedesenho(
     naCamada('trilhos', () => scene.trilhos.atualizar(currentMap.trilhosVistos, currentMap.estacoesVistas, currentMap.grid))
     // CIDADE (P30): as casas do recorte; só os azulejos que mudaram são pintados de novo.
     naCamada('cidade', () => {
-      scene.cidade.atualizar(currentMap, comTerreno && planta.salas)
+      scene.cidade.atualizar(currentMap, comTerreno && planta.salas, { visao: currentVision, porAtravessar: latestRef.current.porAtravessar })
       scene.cidade.escurecer(currentMap, currentVision, currentSettings.exploredBrightness)
     })
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem

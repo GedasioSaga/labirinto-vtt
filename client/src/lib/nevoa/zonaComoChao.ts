@@ -9,6 +9,7 @@
  * Só roda com zona ativa para este jogador: sem ela, o recorte segue com o mapa de sempre, sem custo.
  */
 import type { Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, RegionPoint, Token } from '../../types/map'
+import { bordaDoMapa } from '../../regras/bordaDoMapa'
 import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
@@ -28,7 +29,7 @@ import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
 import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondida'
-import { cidadeInteira } from './cidadeParaJogador'
+import { cidadeInteira, lembrancaDoMuroRefeito } from './cidadeParaJogador'
 import { ruaForaDo, ruasQueSaemEmTrechos } from './ruaEmTrechos'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
 
@@ -211,7 +212,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(map.trilhos, escondido, chave, map.grid) }),
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
-    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, true) }),
+    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, bordaDoMapa(map)) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
     ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
@@ -267,15 +268,11 @@ export function mapaSemOQueMoraNaZona(ctx: {
     return porId
   }
   const gradeDaCidade = map.cidade?.grade ?? map.grid
-  /** A MURALHA (P32) que só passa pela zona fica inteira também na lembrança, com o portão de lá já liso: o buraco no muro mostraria a zona. */
+  /** A MURALHA (P32) que só passa pela zona fica inteira também na lembrança, refeita sem o portão de lá: o buraco no muro mostraria a zona. */
   const semAZonaNasCasas = (lista: CasaVista[]): CasaVista[] => {
     const [antes, depois] = [map.cidade, cortado.cidade].map((c) => (c?.muralhas === undefined ? undefined : cidadeInteira(c).casas))
-    const saida = lista.flatMap((c): CasaVista[] => {
-      const [inteira, cortada] = [antes?.get(c.id), depois?.get(c.id)]
-      if (c.m === undefined || inteira === undefined) return casaMora(lugarDaVista(c), gradeDaCidade, mora) ? [] : [c]
-      if (inteira === cortada) return [c]
-      return cortada === undefined ? [] : [cortada]
-    })
+    const doMuro = (c: CasaVista): boolean => c.m !== undefined && antes?.has(c.id) === true
+    const saida = lembrancaDoMuroRefeito(lista.filter((c) => doMuro(c) || !casaMora(lugarDaVista(c), gradeDaCidade, mora)), antes, depois)
     return saida.length === lista.length && saida.every((c, i) => c === lista[i]) ? lista : saida
   }
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {

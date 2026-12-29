@@ -5,6 +5,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { pisoDe } from '../../lib/pisoDaEntidade'
 import { comBairro, mapaDeCapim } from '../../regras/cidade/cidadeGrande.testkit'
 import { N } from '../../regras/cidade/modelos'
 import { cenaDoMapa, comACidade, contaDoGesto } from '../../regras/cidade/noMapa'
@@ -71,4 +72,10 @@ it('a casa tem sempre a mesma família, também depois de outra sair, e ninguém
   const depois = familias(moradores)
   expect(comGente.filter((c) => depois.get(c[N])?.join() !== antes.get(c[N])?.join()), 'nenhuma outra família mudou').toEqual([])
   expect(cartao(comGente[5])).toEqual(familia)
+
+  // PÔR NA RUA com o mestre noutro andar: a ficha nasce diante da casa, no térreo, e ele vai junto.
+  act(() => useMapStore.setState({ pisoAtivo: 1 }))
+  act(() => [...caixa.querySelectorAll('button')].find((b) => b.textContent === 'Pôr na rua')?.click())
+  const { map, pisoAtivo } = useMapStore.getState()
+  expect([map.tokens.map(pisoDe), pisoAtivo]).toEqual([[0], 0])
 })

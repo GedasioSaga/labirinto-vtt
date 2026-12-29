@@ -31,20 +31,21 @@ const MENOR_PEDACO = 0.05
 /** Dois centésimos empatados não dependem do erro da conta: sem isto, mexer num canto movia a torre do outro lado em 0,01. */
 const firme = (v: number): number => curto(v - 1e-6)
 
-interface Vao {
+/** Onde uma passagem fica na linha: `s` até o meio dela, e a abertura. É o que basta para refazer o muro sem saber das ruas. */
+export interface VaoDaMuralha {
   readonly s: number
   readonly vao: number
 }
 
 export interface PartesDaMuralha {
   readonly torres: readonly { readonly x: number; readonly y: number; readonly raio: number }[]
-  /** O vão de cada portão, de ponta a ponta. */
-  readonly vaos: readonly (readonly [Ponto, Ponto])[]
+  /** O vão de cada portão, com as duas pontas dele. */
+  readonly vaos: readonly (VaoDaMuralha & { readonly pontas: readonly [Ponto, Ponto] })[]
   readonly panos: readonly (readonly [Ponto, Ponto])[]
 }
 
 /** Onde as ruas cruzam o muro. O beco acaba na pedra, e a volta da praça não sai da cidade. */
-function cruzamentos(linha: readonly Ponto[], ate: readonly number[], ruas: readonly RuaDaCena[], distancia: (a: number, b: number) => number): Vao[] {
+function cruzamentos(linha: readonly Ponto[], ate: readonly number[], ruas: readonly RuaDaCena[], distancia: (a: number, b: number) => number): VaoDaMuralha[] {
   const vaos: { s: number; vao: number }[] = []
   const inteira = caixaDosPontos(linha)
   for (const rua of ruas) {
@@ -85,7 +86,21 @@ function quinas({ p, fechada, quina }: TracoDaMuralha, ate: readonly number[]): 
   return { fortes, leves }
 }
 
+/** Passagem menor que isto, em casas, não é portão. */
+const MENOR_VAO = 0.5
+
 export function partesDaMuralha(m: TracoDaMuralha, ruas: readonly RuaDaCena[]): PartesDaMuralha {
+  return partesComOsVaos(m, ({ linha, ate, L, distancia }) => cruzamentos(linha, ate, ruas, distancia).map(({ s, vao }) => ({ s, vao: Math.min(vao, L / 2) })))
+}
+
+interface LinhaMedida {
+  readonly linha: readonly Ponto[]
+  readonly ate: readonly number[]
+  readonly L: number
+  readonly distancia: (a: number, b: number) => number
+}
+
+function partesComOsVaos(m: TracoDaMuralha, acharVaos: (medida: LinhaMedida) => readonly VaoDaMuralha[]): PartesDaMuralha {
   const linha = linhaDaMuralha(m)
   const medida = medirLinha(linha)
   const L = medida.total
@@ -97,7 +112,10 @@ export function partesDaMuralha(m: TracoDaMuralha, ruas: readonly RuaDaCena[]): 
     return [firme(x), firme(y)]
   }
 
-  const portoes = cruzamentos(linha, ate, ruas, distancia).map(({ s, vao }) => ({ s, vao: Math.min(vao, L / 2) }))
+  // De ponta a ponta do vão, e não na direção do lado: o portão em cima de uma quina leve não deixa fresta.
+  const portoes = acharVaos({ linha, ate, L, distancia })
+    .map(({ s, vao }) => ({ s, vao, pontas: [em(s - vao / 2), em(s + vao / 2)] as const })) // as const: o par como tupla
+    .filter(({ pontas: [a, b] }) => comprimento(b[0] - a[0], b[1] - a[1]) > MENOR_VAO)
   const torres: { readonly x: number; readonly y: number; readonly raio: number }[] = []
   const noPortao = (s: number, folga: number): boolean => portoes.some((p) => distancia(p.s, s) <= p.vao / 2 + folga)
   const porTorre = (s: number, raio: number): void => {
@@ -120,12 +138,11 @@ export function partesDaMuralha(m: TracoDaMuralha, ruas: readonly RuaDaCena[]): 
       if (!noPortao(onde, PERTO_DO_PORTAO)) porTorre(onde, raio)
     }
   }
-  // De ponta a ponta do vão, e não na direção do lado: o portão em cima de uma quina leve não deixa fresta.
-  return { torres, vaos: portoes.map(({ s, vao }) => [em(s - vao / 2), em(s + vao / 2)] as const), panos: panosDaMuralha(linha, ate, portoes, L, m.fechada) } // as const: o par como tupla
+  return { torres, vaos: portoes, panos: panosDaMuralha(linha, ate, portoes, L, m.fechada) }
 }
 
 /** O muro sem os vãos dos portões, um pedaço por lado. */
-function panosDaMuralha(linha: readonly Ponto[], ate: readonly number[], portoes: readonly Vao[], L: number, fechada: boolean): [Ponto, Ponto][] {
+function panosDaMuralha(linha: readonly Ponto[], ate: readonly number[], portoes: readonly VaoDaMuralha[], L: number, fechada: boolean): [Ponto, Ponto][] {
   const vaos = portoes.flatMap(({ s, vao }) => {
     const [a, b] = [s - vao / 2, s + vao / 2]
     return fechada ? [[a, b], [a + L, b + L], [a - L, b - L]] : [[a, b]]
@@ -169,8 +186,17 @@ export function pecasDaMuralha({ torres, vaos, panos }: PartesDaMuralha, largura
   return [
     ...trechos,
     ...torres.map((t): PecaDoMuro => [TORRE, t.x, t.y, 0, curto(t.raio * 2), curto(t.raio * 2)]),
-    ...vaos.filter(([a, b]) => comprimento(b[0] - a[0], b[1] - a[1]) > 0.5).map(([a, b]) => pecaReta(PORTAO, a, b, largura)),
+    ...vaos.map(({ pontas: [a, b] }) => pecaReta(PORTAO, a, b, largura)),
   ]
+}
+
+/**
+ * As peças dela como se estes portões não existissem. É a conta do gesto, de novo: só alisar a passagem deixaria no muro os
+ * tamanhos de pedaço que ela cria em volta, e por eles se acharia o portão que o mestre esconde.
+ */
+export function pecasSemOsPortoes(m: MuralhaDoMapa, sairam: ReadonlySet<string>): readonly PecaDoMuro[] {
+  const ficam = m.portoes.flatMap(([id, , , s, vao]) => (sairam.has(id) ? [] : [{ s, vao }]))
+  return mesmasPecas(m.pecas, pecasDaMuralha(partesComOsVaos(m, () => ficam), m.largura))
 }
 
 const mesmaPeca = (a: PecaDoMuro, b: PecaDoMuro): boolean => a.every((v, i) => v === b[i])

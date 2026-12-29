@@ -187,7 +187,7 @@ const CIDADE_DA_VILA: CidadeDoMapa = {
   muralhas: [{
     id: 6, p: [[1, 14.5], [11, 14.5]], fechada: false, largura: 1.6, cadaTorre: 22, quina: 35,
     pecas: [[1, 1, 14.5, 0, 3.4, 3.4], [0, 3.5, 14.5, 0, 5, 1.6], [2, 7, 14.5, 0, 2, 1.6], [0, 9.5, 14.5, 0, 3, 1.6]],
-    portoes: [['portao_da_vila', 7, 14.5]],
+    portoes: [['portao_da_vila', 7, 14.5, 6, 2]],
   }],
   casas: [[3, 1.8, 11.4, 0, 0, 2, 4, 1, 0], [4, 18, 2.5, 1.57, 1, 1, 0, 1, 2]],
   // A casa que o mestre abriu, com o telhado posto de volta para ele, e que a mesa já viu por dentro.

@@ -1,15 +1,16 @@
-import { Container, Graphics } from 'pixi.js'
+import { Container } from 'pixi.js'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { selectionSingle } from '../../lib/selectionModel'
 import type { Caixa } from '../../lib/texturas'
-import { portoesDePe } from '../../regras/cidade/portoes'
+import { portoesDePe, type PortaoDePe } from '../../regras/cidade/portoes'
 import { aquecerAConta } from '../../stores/cidade/fazerACidade'
 import { pegarOnda } from '../../stores/cidade/onda'
 import { useMapStore } from '../../stores/mapStore'
+import type { MovimentoDasPortas } from '../animadorDePortas'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
-import { desenharPortoes } from './portoesNoPalco'
+import { criarPortoesNoPalco } from './portoesNoPalco'
 
 export interface CidadeNoMapa {
   /** As ruas da cidade: moram dentro da camada do terreno, por cima dele. */
@@ -21,6 +22,8 @@ export interface CidadeNoMapa {
   ajustarAVista: (vista: Caixa | null) => void
 }
 
+const SEM_PORTOES: ReadonlyMap<string, PortaoDePe> = new Map()
+
 function faixaDaCidade(nome: string, dentro: Container): Container {
   const no = new Container({ label: nome })
   no.eventMode = 'none'
@@ -29,8 +32,15 @@ function faixaDaCidade(nome: string, dentro: Container): Container {
   return no
 }
 
+interface ContextoDaCidade {
+  readonly el: HTMLElement
+  readonly pedirQuadro: () => void
+  /** O das outras portas: o portão da muralha abre, fecha e soa como elas. Ausente, troca de estado na hora. */
+  readonly movimento?: MovimentoDasPortas
+}
+
 /** A CIDADE NO EDITOR (P30): só no térreo. Assina a store sozinha e se desliga com a camada dos telhados. */
-export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElement; readonly pedirQuadro: () => void }): CidadeNoMapa {
+export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCidade): CidadeNoMapa {
   const contar = (): void => {
     const { casas, faltam } = palco.conta()
     el.dataset.casasDaCidade = String(casas)
@@ -47,13 +57,13 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
   const quintal = faixaDaCidade('cidadeQuintal', palco.quintal)
   const telhados = faixaDaCidade('cidadeTelhados', palco.telhados)
   // OS PORTÕES DA MURALHA (P32): por cima da passarela, com a cara da porta de agora. O escolhido acende.
-  const portoes = new Graphics()
-  telhados.addChild(portoes)
+  const portoes = criarPortoesNoPalco(movimento)
+  telhados.addChild(portoes.no)
   function mostrarPortoes(): void {
     const { map, pisoAtivo, selection } = useMapStore.getState()
     const escolha = selectionSingle(selection)
-    portoes.scale.set(map.cidade?.grade ?? 1)
-    desenharPortoes(portoes, pisoAtivo === 0 && map.cidade?.muralhas !== undefined ? [...portoesDePe(map).values()] : [], escolha?.kind === 'wall' ? escolha.id : null)
+    const dePe = pisoAtivo === 0 && map.cidade?.muralhas !== undefined ? portoesDePe(map) : SEM_PORTOES
+    portoes.atualizar(map.id, dePe, map.cidade?.grade ?? 1, { escolhido: escolha?.kind === 'wall' ? escolha.id : null })
     pedirQuadro()
   }
 
@@ -121,6 +131,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     pararDasRuas()
     pararDaFerramenta()
     if (quadro !== null) cancelAnimationFrame(quadro)
+    portoes.destruir()
     palco.destruir()
   })
   return { ruas, quintal, telhados, ajustarAVista: palco.ajustarAVista }

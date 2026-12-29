@@ -32,6 +32,9 @@ export function porNaRua(casa: CasaLeve, cidade: Cidade, zona: Zona, pessoa: Pes
     useToastStore.getState().push('info', CENSO_CHEIO)
     return
   }
+  // A casa é do térreo: a ficha nasce lá, com o mestre olhando.
+  const { pisoAtivo, setPisoAtivo } = useMapStore.getState()
+  if (pisoAtivo !== 0) setPisoAtivo(0)
   const cor = corDaRoupa(valoresDaZona(zona).lugar, pessoa.rosto.roupa, zona.padrao)
   if (criarToken(pessoa.nome, { at: dianteDaPorta(casa), npc: true, cor, censo: censoDaPessoa(cidade, pessoa) }, null) === null) return
   consultarPessoa(cidade.id, endereco)
