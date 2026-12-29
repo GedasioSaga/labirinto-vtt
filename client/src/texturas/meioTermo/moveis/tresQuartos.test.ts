@@ -148,7 +148,9 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // A cena do crime (28/12/2026), rente ao chão ou miúda.
     'marcadorDeProva', 'contornoDeGiz', 'capsulasNoChao', 'pegadasNoChao', 'marcaDeArrasto', 'manchaDeLuminol', 'pistolaNoChao', 'celularNoChao',
     // O poste de rede (28/12/2026), porque o fio esticado não sobe na 3/4, e a faixa de pedestre, que é tinta no asfalto.
-    'posteDeRede', 'faixaDePedestre']
+    'posteDeRede', 'faixaDePedestre',
+    // A sala de rádio (29/12/2026): o que se vê de frente na parede, o radar inclinado e a escada, que descem do próprio desenho.
+    'radarDeParede', 'mapaDeParede', 'papeisPregados', 'bandeiraComprida', 'escadaLarga']
   // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
   const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da

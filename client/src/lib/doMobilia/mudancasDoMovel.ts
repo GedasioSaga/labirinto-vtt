@@ -18,6 +18,7 @@ import { ehPonte, gravarFormaDaPonte, type FormaDaPonte } from '../mobilia/ponte
 import { ehCova, gravarFormaDaCova, type FormaDaCova } from '../mobilia/cova'
 import { ehMontanha, gravarNeveDaMontanha, type NeveDaMontanha } from '../mobilia/montanha'
 import {
+  aceitaImagemDoMestre,
   ehPintura,
   gravarOpcoesDaPintura,
   MEDIDAS_DO_TAMANHO,
@@ -298,13 +299,15 @@ export interface MudancaDaPintura {
 /**
  * A PINTURA com a mudança do painel (28/11/2026): a pintura (a versão), a moldura, o tamanho e a imagem do mestre.
  * O TAMANHO troca a pegada pela da folha (`MEDIDAS_DO_TAMANHO`), no mesmo centro; a moldura, a pintura e a imagem
- * não mexem nela. Outro tipo, ou nada mudando, devolve o mesmo objeto.
+ * não mexem nela. Os panos com imagem (a bandeira comprida e o tapete com barra) trocam só a versão e a imagem. Outro tipo, ou
+ * nada mudando, devolve o mesmo objeto.
  */
 export function movelComOutraPintura(prop: Prop, mudanca: MudancaDaPintura, grade: number): Prop {
-  if (!ehPintura(prop.mobilia)) return prop
+  if (!aceitaImagemDoMestre(prop.mobilia)) return prop
+  const ehQuadro = ehPintura(prop.mobilia)
   const atual = opcoesDaPintura(prop.mobiliaForma)
-  const tamanho = mudanca.tamanho ?? atual.tamanho
-  let movel = comFormaGravada(prop, gravarOpcoesDaPintura(mudanca.moldura ?? atual.moldura, tamanho))
+  const tamanho = (ehQuadro ? mudanca.tamanho : undefined) ?? atual.tamanho
+  let movel = ehQuadro ? comFormaGravada(prop, gravarOpcoesDaPintura(mudanca.moldura ?? atual.moldura, tamanho)) : prop
   if (mudanca.imagem !== undefined) movel = comImagemGravada(movel, normalizarImagemDaPintura(prop.mobilia, mudanca.imagem))
   if (mudanca.versao !== undefined) movel = movelComOutraVersao(movel, mudanca.versao, grade)
   if (tamanho === atual.tamanho) return movel
@@ -631,7 +634,7 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // A VERSÃO (I0-a): só um id da tabela do tipo que não seja o 1º; a 1ª não vira campo.
   const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
   if (versao !== undefined) paraJogador.mobiliaVersao = versao
-  // A IMAGEM DO MESTRE na pintura: só na versão "Imagem sua" (a guardada atrás de uma pintura de fábrica não viaja),
+  // A IMAGEM DO MESTRE na pintura, na bandeira e no tapete: só na versão "Imagem sua" (a guardada atrás de uma de fábrica não viaja),
   // e só a referência de mídia e o enquadramento. O jogador busca a mídia pela rota da sala, como o retrato.
   const imagem = normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
   if (imagem !== undefined && versao === VERSAO_IMAGEM_SUA) paraJogador.mobiliaImagem = imagem

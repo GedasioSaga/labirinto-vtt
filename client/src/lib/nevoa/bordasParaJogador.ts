@@ -4,13 +4,14 @@
  * peça, e a falta aponta o segredo. As peças vão prontas (`bordasVistas`), da conta da mesa. Pura.
  */
 import { emLinha } from '../../regras/bordas/formas'
-import { beirasDoBloco, gravarBloco, lerBloco, pecasDasBordas, type PecaDaBorda } from '../../regras/bordas/pecas'
+import { beirasDoBloco, gravarBloco, lerBloco, pecasDosBlocos, type PecaDaBorda } from '../../regras/bordas/pecas'
 import { limparParaAMesa, type SegredosDaMesa } from '../../regras/bordas/mesa'
 import { ehCaminhoPintado } from '../../regras/bordas/tabelas'
 import type { MapData, PinceladaDeTextura, RegionPoint } from '../../types/map'
 import type { BlocoDeBordas, BordasDoMapa, EncontroDeChaos } from '../../types/mapa/bordas'
 import { distanciaAoTraco } from '../agua/forma'
 import { formaDoBalde } from '../baldeDeTextura'
+import { talvezConhecido, type Conhecido } from '../conhecidoPorCaixa'
 import { texturasUsadas } from '../texturas'
 
 /**
@@ -34,7 +35,7 @@ function soComOsChaosDele(encontro: EncontroDeChaos, texturas: readonly Pincelad
 
 export interface OlhosDasBordas extends SegredosDaMesa {
   /** O ponto é conhecido e não é escondido? */
-  conhece: (p: RegionPoint) => boolean
+  conhece: Conhecido
   /** O desenho vai neste recorte? E a sala? */
   vaiODesenho: (id: string) => boolean
   vaiASala: (id: string) => boolean
@@ -81,7 +82,7 @@ export function bordasVistasDoJogador(map: MapData, olhos: OlhosDasBordas): Bloc
   if (map.bordas === undefined) return undefined
   const limpo = limparParaAMesa(map, olhos)
   const naoVai = deTrilhaQueNaoVai(limpo, olhos)
-  const vistas = pecasDasBordas(limpo).flatMap((bloco) => {
+  const vistas = pecasDosBlocos(limpo, (caixa) => talvezConhecido(olhos.conhece, caixa)).flatMap((bloco) => {
     const pecas = pecasDoBloco(bloco, map.grid)
     const beiras = beirasDoBloco(bloco)
     const dele = pecas.filter((p, i) => {

@@ -1,20 +1,17 @@
 /**
  * O QUINTAL DAS CASAS (P30): pátios, puxados, muretas, hortas e copas no chão que sobrou dentro do bairro. Só enfeite:
  * não segura passo nem visão. Cada coisa nasce do lugar dela (a casa, o ponto da grade), nunca de uma fila, para um gesto
- * num canto não trocar o quintal do outro. Fora do bairro nada nasce: o campo é do mestre. Puro.
+ * num canto não trocar o quintal do outro. Fora do bairro só nasce o campo em volta, se ligado (`campo.ts`). Puro.
  */
 import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
+import { campoDaCidade } from './campo'
 import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Ponto } from './contas'
+import { copaDoTamanho, moitaDaSorte } from './copas'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
 import { riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
 
 const VOLTA = Math.PI * 2
-const COPAS: readonly NomeDaPecaDoQuintal[] = ['copa0', 'copa1', 'copa2', 'copa3']
-const COPAS_GRANDES: readonly NomeDaPecaDoQuintal[] = ['copa4', 'copa5', 'copa6']
-const MOITAS: readonly NomeDaPecaDoQuintal[] = ['moita0', 'moita0', 'moita1', 'moita2']
-/** Diâmetro pintado de cada copa, em casas. */
-const DIAMETRO: Partial<Record<NomeDaPecaDoQuintal, number>> = { copa0: 3.1, copa1: 3.1, copa2: 3.1, copa3: 3.2, copa4: 5.5, copa5: 5.5, copa6: 4.7 }
 const PASSO_DAS_COPAS = 2.6
 /** Dos pontos da grade, quantos tentam uma copa ou moita. */
 const VONTADE_DE_COPA = 0.62
@@ -33,6 +30,7 @@ export function quintalDaCidade(cena: CenaDaCidade): QuintalDaCidade {
   const pecas: PecaDoQuintal[] = []
   const patios = new Map<number, number>()
   cena.bairros.forEach((bairro, i) => patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas)))
+  campoDaCidade(cena, pecas)
   return { pecas, patios }
 }
 
@@ -65,8 +63,7 @@ function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes: readon
   const reservar = (P: readonly Ponto[]): void => varrerContorno(M, P, riscar(M, RESERVADO))
   const reservarCirculo = (x: number, y: number, r: number): void => reservar(Array.from({ length: 10 }, (_, k): Ponto => [x + Math.cos((k / 10) * VOLTA) * r, y + Math.sin((k / 10) * VOLTA) * r]))
   const copa = (x: number, y: number, raio: number, h: number): void => {
-    const nome = raio > 1.9 ? COPAS_GRANDES[Math.floor(h * 3)] : COPAS[Math.floor(h * 4)]
-    por(nome, x, y, 0, Math.min(1.15, (raio * 2) / (DIAMETRO[nome] ?? 3)))
+    pecas.push(copaDoTamanho(x, y, raio, h))
     reservarCirculo(x, y, raio * 0.75)
   }
   /** Peça comprida: a pintada deitada ou a em pé, com o giro que sobra; assim a luz nela erra no máximo 45 graus. */
@@ -184,7 +181,7 @@ function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes: readon
         const raio = mistura(1, 2.5, t * t)
         const cabido = [raio, 1.5, 1].find((r) => r <= raio && cabeCirculo(x, y, r))
         if (cabido !== undefined) copa(x, y, cabido, sorte(95, i, j))
-        else if (cabeCirculo(x, y, 0.55)) por(MOITAS[Math.floor(sorte(96, i, j) * MOITAS.length)], x, y, 0, mistura(0.65, 1, sorte(97, i, j)))
+        else if (cabeCirculo(x, y, 0.55)) pecas.push(moitaDaSorte(x, y, sorte(96, i, j), sorte(97, i, j)))
       }
     }
   }

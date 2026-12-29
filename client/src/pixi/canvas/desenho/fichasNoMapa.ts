@@ -16,6 +16,7 @@ import { useMapStore } from '../../../stores/mapStore'
 import type { MapData, Token } from '../../../types/map'
 import type { CarimbosComCopas } from '../../copas/carimbosComCopas'
 import { fantasmaNaCena } from '../../drawFantasmaDeTeste'
+import { porCaidasNasTelas } from '../../impactoNasFichas'
 import { alertasNoEditor } from '../../drawNpcWatch'
 import type { createFantasmaDeTesteRenderer } from '../../fantasmaDeTeste'
 import type { createJudgeDoMapa } from '../../judgeDoMapa'
@@ -169,6 +170,8 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
       campo.fichas,
       { ...aparenciaDasFichas(map), corpo: { resolucao: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis } },
     )
+    // A ficha desenhada agora de quem já caiu na batalha nasce deitada.
+    porCaidasNasTelas()
     naPlataforma.mostrar(vistas, fichasDoPiso, !prefersReducedMotion())
     ctx.redrawBarras()
     ctx.redesenharFios(campo)

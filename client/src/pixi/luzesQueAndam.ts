@@ -2,7 +2,7 @@ import { Container, Sprite, Text, Texture } from 'pixi.js'
 import type { Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
 import { pegadaDeFabrica } from '../lib/doMobilia/tamanhoDaVersao'
-import { lampadasDoTipo, luminosoEmVigor, versaoAcesa, type LampadasDoObjeto } from '../lib/mobilia/luminosos'
+import { forcaQueSeVe, lampadasDoTipo, luminosoEmVigor, versaoAcesa, type LampadasDoObjeto } from '../lib/mobilia/luminosos'
 import { ehMovelDasSalas } from '../lib/mobilia/doMovelDeImagem/todos'
 import { letreiroDoTipo, lugarDoLetreiro, lugarEsticado, lugarNaPeca, quebrarEmLinhas, type LetreiroDoTipo, type LugarDoLetreiro } from '../lib/mobilia/letreiros'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
@@ -24,6 +24,9 @@ import { giroDaImagem } from './moveis/chaveDoMovel'
  *
  * O QUE GIRA (28/12/2026; o ventilador, a centrífuga, a betoneira): as pás são clarões firmes presos pela ponta no miolo, que dão a volta
  * juntos; desligadas, param onde estão e ficam à vista. Mudar a velocidade vale dali em diante: o ângulo não pula.
+ *
+ * O RADAR (29/12/2026): o ponteiro é o que gira, com o rastro atrás, e cada ponto da tela acende quando ele passa e vai sumindo até a volta
+ * seguinte. Os pontos são do desenho, iguais para todo mundo. Desligado, somem o ponteiro e os pontos: fica a tela escura do desenho.
  *
  * O MONITOR CARDÍACO: a linha do batimento é só daqui, sempre à vista inteira, e um claro a percorre da esquerda para a direita.
  *
@@ -61,6 +64,13 @@ const ALFA_MINIMO_DO_PULSO = 0.3
 export const VOLTA_DO_VENTILADOR_MS = 900
 /** O vão entre o meio do ventilador e a raiz da pá, em comprimentos dela: o miolo. */
 const VAO_DO_MIOLO = 0.24
+/** O pedaço da volta em que o ponto do radar ainda se vê sumindo, e o mais fraco que ele fica: apaga antes de o ponteiro voltar. */
+const RASTRO_DO_RADAR = 0.8
+const ALFA_MINIMO_DO_RADAR = 0.12
+/** O rastro do ponteiro na tela: um quarto de volta, em fatias finas que clareiam até ele. */
+const ABERTURA_DO_RASTRO = Math.PI / 2
+const FATIAS_DO_RASTRO = 40
+const LADO_DO_PONTEIRO = 256
 /** O halo tem este tanto de raios da lâmpada. */
 const HALO = 3.4
 const HALO_DA_BOLA = 1.7
@@ -76,6 +86,8 @@ const LETRA_ACESA = { cor: '#fff1f6', tubo: '#ff4f93' } as const
 const LETRA_APAGADA = { cor: '#4b4650', tubo: '#2c2930' } as const
 /** A letra das peças de hoje. O contorno escuro da pintada é fino: na chapa clara é ele que a faz ler. */
 const LETRA_PINTADA = { cor: '#f6f4ec', contorno: '#20262e', fio: 7 } as const
+/** A do visor é luz verde no vidro escuro; apagada, mal se lê. */
+const LETRA_DO_VISOR = { acesa: '#b9f5bd', apagada: '#6f8078', clarao: '#4fd07a' } as const
 const LETRA_DA_CAIXA = { acesa: '#a8281e', apagada: '#4b4650', clarao: '#fff3d6' } as const
 
 interface LuzNoPalco {
@@ -147,6 +159,16 @@ export function claroDoPulso(indice: number, quantos: number, tempoMs: number): 
   return ALFA_MINIMO_DO_PULSO + (1 - ALFA_MINIMO_DO_PULSO) * doRastro
 }
 
+/**
+ * O claro de um ponto do radar: cheio logo depois que o ponteiro passa por ele, descendo até o mínimo antes da volta seguinte.
+ * `anguloDoPonto` = onde o ponto está em volta do meio da tela, em radianos; `giro` = quantas voltas o ponteiro já deu.
+ */
+export function claroDoRadar(anguloDoPonto: number, giro: number): number {
+  const atras = (((giro - anguloDoPonto / (2 * Math.PI)) % 1) + 1) % 1
+  const doRastro = atras > RASTRO_DO_RADAR ? 0 : (1 - atras / RASTRO_DO_RADAR) ** 1.5
+  return ALFA_MINIMO_DO_RADAR + (1 - ALFA_MINIMO_DO_RADAR) * doRastro
+}
+
 /** O claro da lâmpada `i` agora, de 0 a 1, antes da força do mestre. `fase` = o atraso do objeto, de 0 a 1. */
 function claroDeAgora({ corre, pontos }: LampadasDoObjeto, i: number, tempoMs: number, fase: number, parada: boolean): number {
   const noAuge = pontos[i][3]?.claro ?? 1
@@ -191,13 +213,40 @@ function texturaRedonda(paradas: readonly Parada[]): Texture {
   return Texture.from(tela, true)
 }
 
-/** A letra da placa de rua e do letreiro luminoso, no meio do lugar dela. */
+/** O ponteiro do radar apontado para a direita, com o rastro atrás dele: gira em volta do meio da textura. */
+function texturaDoPonteiro(): Texture {
+  const tela = document.createElement('canvas')
+  tela.width = LADO_DO_PONTEIRO
+  tela.height = LADO_DO_PONTEIRO
+  const c = tela.getContext('2d')
+  if (c === null) return Texture.WHITE
+  const meio = LADO_DO_PONTEIRO / 2
+  const fatia = ABERTURA_DO_RASTRO / FATIAS_DO_RASTRO
+  for (let i = 0; i < FATIAS_DO_RASTRO; i += 1) {
+    c.fillStyle = `rgba(255,255,255,${0.5 * (1 - i / FATIAS_DO_RASTRO) ** 1.8})`
+    c.beginPath()
+    c.moveTo(meio, meio)
+    c.arc(meio, meio, meio - 1, -(i + 1) * fatia, -i * fatia)
+    c.fill()
+  }
+  c.strokeStyle = 'rgba(255,255,255,0.95)'
+  c.lineWidth = 3
+  c.beginPath()
+  c.moveTo(meio, meio)
+  c.lineTo(LADO_DO_PONTEIRO - 2, meio)
+  c.stroke()
+  return Texture.from(tela, true)
+}
+
+/** A letra da placa de rua, do letreiro luminoso e do visor do rádio, no meio do lugar dela. */
 function criarLetraDeHoje(texto: string, estilo: LetreiroDoTipo['estilo'], acesa: boolean): Text {
   const daCaixa = { fill: acesa ? LETRA_DA_CAIXA.acesa : LETRA_DA_CAIXA.apagada, ...(acesa ? { dropShadow: { color: LETRA_DA_CAIXA.clarao, alpha: 0.9, blur: 14, distance: 0, angle: 0 } } : {}) }
+  const doVisor = { fill: acesa ? LETRA_DO_VISOR.acesa : LETRA_DO_VISOR.apagada, ...(acesa ? { dropShadow: { color: LETRA_DO_VISOR.clarao, alpha: 0.9, blur: 12, distance: 0, angle: 0 } } : {}) }
   const pintada = { fill: LETRA_PINTADA.cor, stroke: { color: LETRA_PINTADA.contorno, width: LETRA_PINTADA.fio, join: 'round' as const } }
+  const doEstilo = { caixa: daCaixa, visor: doVisor, pintada }[estilo]
   const letra = new Text({
     text: texto,
-    style: { fontFamily: FONTE_DO_LETREIRO, fontSize: LETRA_PX, fontWeight: '700', letterSpacing: 2, lineHeight: LETRA_PX, align: 'center', padding: 16, ...(estilo === 'caixa' ? daCaixa : pintada) },
+    style: { fontFamily: FONTE_DO_LETREIRO, fontSize: LETRA_PX, fontWeight: '700', letterSpacing: 2, lineHeight: LETRA_PX, align: 'center', padding: 16, ...doEstilo },
   })
   letra.anchor.set(0.5)
   return letra
@@ -224,11 +273,14 @@ function criarLetra(texto: string, acesa: boolean): Text {
 
 /** Leva o que gira até `agora`, na velocidade em que ele vinha. Parado, não anda, e a conta recomeça de onde ele está. */
 function girarAte(luz: LuzNoPalco, agora: number, parada: boolean): void {
-  if (luz.lampadas?.corre !== 'gira') return
+  if (!daVolta(luz.lampadas)) return
   const andou = parada || luz.presa || luz.giradoAte === null ? 0 : (Math.max(0, agora - luz.giradoAte) * luz.forca) / voltaDe(luz.lampadas)
   luz.girado = (luz.girado + andou) % 1
   luz.giradoAte = parada || luz.presa ? null : agora
 }
+
+/** A pá e o ponteiro do radar dão a volta no ângulo que o nó guarda. */
+const daVolta = (lampadas: LampadasDoObjeto | null): boolean => lampadas?.corre === 'gira' || lampadas?.corre === 'radar'
 
 const voltaDe = (lampadas: LampadasDoObjeto | null): number => lampadas?.voltaMs ?? VOLTA_DO_VENTILADOR_MS
 
@@ -240,6 +292,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
   let halo: Texture | null = null
   let clarao: Texture | null = null
   let pa: Texture | null = null
+  let ponteiro: Texture | null = null
 
   function remover(id: string): void {
     const luz = luzes.get(id)
@@ -264,6 +317,19 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       })
       return
     }
+    if (lampadas.corre === 'radar') {
+      girarAte(luz, tempoMs, parada)
+      const [cx, cy] = lampadas.pontos[0]
+      sprites.forEach((sprite, i) => {
+        const [x, y, , jeito] = lampadas.pontos[i]
+        const noAuge = jeito?.claro ?? 1
+        if (i === 0) {
+          sprite.alpha = noAuge
+          sprite.rotation = 2 * Math.PI * luz.girado
+        } else sprite.alpha = noAuge * (parada ? ALFA_PARADO : claroDoRadar(Math.atan2(y - cy, x - cx), luz.girado))
+      })
+      return
+    }
     const passo = Math.floor(tempoMs / PASSO_DA_LUZ_MS)
     if (!parada && passo === luz.desenhado) return
     luz.desenhado = parada ? -1 : passo
@@ -284,8 +350,9 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       halo ??= texturaRedonda(HALO_DA_LAMPADA)
       const gira = lampadas.corre === 'gira'
       if (gira) pa ??= texturaRedonda(PA)
+      else if (lampadas.corre === 'radar') ponteiro ??= texturaDoPonteiro()
       else if (lampadas.pontos.some(([, , , jeito]) => jeito?.clarao !== undefined)) clarao ??= texturaRedonda(CLARAO)
-      const larga = gira ? pa : clarao
+      const larga = gira ? pa : lampadas.corre === 'radar' ? ponteiro : clarao
       const pontos = lampadas.corre === 'bola' ? lampadas.pontos.slice(0, 1) : lampadas.pontos
       for (const [, , , jeito] of pontos) {
         const sprite = new Sprite({ texture: jeito?.clarao === undefined || larga === null ? halo : larga, anchor: gira ? { x: -VAO_DO_MIOLO, y: 0.5 } : 0.5, tint: jeito?.cor ?? lampadas.cor })
@@ -329,7 +396,9 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       const { texto, forca, ligado } = luminosoEmVigor(prop)
       const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
       const acesa = versaoAcesa(tipo, versao)
-      const doTipo = acesa ? lampadasDoTipo(tipo, versao) : null
+      const daFicha = acesa ? lampadasDoTipo(tipo, versao) : null
+      // A peça que gira é do desenho: quem a move é `pecasQueMexem.ts`, e aqui não há lâmpada dela.
+      const doTipo = daFicha?.corre === 'peca' ? null : daFicha
       const presa = !ligado && (doTipo?.corre === 'bola' || doTipo?.corre === 'gira')
       const lampadas = ligado || presa ? doTipo : null
       const temTamanho = prop.width > 0 && prop.height > 0 && Number.isFinite(prop.x) && Number.isFinite(prop.y)
@@ -375,8 +444,8 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       }
       luz.no.position.set(prop.x, prop.y)
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
-      // A bolinha da roleta e a pá do ventilador são coisas, não luzes: a força é só das lâmpadas (e a velocidade das pás).
-      luz.luzes.alpha = lampadas?.corre === 'bola' || lampadas?.corre === 'gira' ? 1 : forca
+      // A bolinha da roleta e a pá do ventilador são coisas, não luzes: a força é só das lâmpadas (e a velocidade das pás e do radar).
+      luz.luzes.alpha = lampadas?.corre === 'bola' || daVolta(lampadas) ? 1 : forcaQueSeVe(forca)
       luz.forca = forca
       posicionar(luz, giroDaImagem(prop), sobe)
       luz.desenhado = -1
@@ -411,10 +480,11 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
     quantas: () => luzes.size,
     destruir() {
       for (const id of [...luzes.keys()]) remover(id)
-      for (const textura of [halo, clarao, pa]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
+      for (const textura of [halo, clarao, pa, ponteiro]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
       halo = null
       clarao = null
       pa = null
+      ponteiro = null
     },
   }
 }

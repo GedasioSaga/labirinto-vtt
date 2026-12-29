@@ -10,6 +10,8 @@ import type { PecaPosta } from '../colocacao'
  * fica com os móveis velhos dela, e a sala vitoriana, com os de época. O barril, o saco de grão e o cesto de vime da cozinha e o
  * baú da sala, porém, saem também das duas: são de taverna medieval, não de casa pobre nem de época. Puro. Quem chama: `indice.ts`, antes de as coisas
  * irem para cima dos móveis.
+ *
+ * A sala que pede uma versão certa do móvel (29/12/2026, a de rádio) também a ganha aqui, e essa vale nas duas épocas.
  */
 
 export interface PedidoDeVestir {
@@ -60,6 +62,11 @@ const TROCAS: readonly Troca[] = [
   { de: 'bau', por: 'comoda', modelos: ['salaDeEstar'], naPobre: true, doTamanhoDela: true },
 ]
 
+/** A versão do móvel em cada modelo, nas duas épocas: a cadeira do operador é a de couro, e não a de hospital. */
+const VERSOES_DO_MODELO: Readonly<Partial<Record<string, Readonly<Partial<Record<TipoMobilia, string>>>>>> = {
+  salaDeRadio: { cadeiraGiratoria: 'deCouro', gaveteiroDeArquivo: 'deMadeira' },
+}
+
 /**
  * Qual das peças novas entra ali. Sai do lugar da peça, nunca da ordem dela na sala: a escolha "Pouca" é parte da "Média", e a mesma
  * peça tem de virar a mesma coisa nas duas.
@@ -82,6 +89,13 @@ function noLugarDela(antiga: PecaPosta, troca: Troca, lado: number): PecaPosta {
 }
 
 export function vestirDeHoje(pecas: readonly PecaPosta[], { modeloId, variante, epoca, padrao, lado }: PedidoDeVestir): PecaPosta[] {
+  const versoes = VERSOES_DO_MODELO[modeloId]
+  if (versoes !== undefined) {
+    return pecas.map((peca) => {
+      const versao = versoes[peca.tipo]
+      return versao === undefined ? peca : { ...peca, versao }
+    })
+  }
   if (epoca !== 'moderno' || !DA_CASA.has(modeloId)) return [...pecas]
   const trocas = TROCAS.filter((t) => (padrao !== 'pobre' || t.naPobre === true) && t.modelos?.includes(modeloId) !== false && (t.padrao ?? padrao) === padrao && (variante !== VITORIANA || t.naVitoriana !== false))
   const jaTrocou = new Set<Troca>()

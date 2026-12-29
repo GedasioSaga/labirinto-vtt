@@ -31,6 +31,8 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'grama-morta': '032da1ab64fbeca5a99813632a7d7e1269fd23ec11a1f1c4939c98434f054324',
   // As texturas do lote das referências nasceram depois da F5 (16/11/2026): o hash é o do código que as criou.
   'grama-escura': 'e32e84d8b1de7c2902a7d8ed8f569efccbe76e7387c92409f1e2e90096a71247',
+  // A Calma (P45, 29/12/2026), o campo do protótipo da cidade: o hash é o do código que a criou.
+  'grama-calma': 'c8574e10ca5452cd1348e09d99942c232a7a920ac75749ac1784e8a4e9275932',
   floresta: 'd3e6a04ed6ab39fb5d086bd9973bc369503cdbbc4fd011e3e8d594abbf35a9da',
   bosque: '5fc2a6a3de25c32017ab735a103db42cea789881da445e2b6324c5ec8564c95b',
   pinheiros: '279160d3a7f4eea0e5afdb2615b2094cd5752af3439255ac0c138e76c0158c04',
@@ -69,6 +71,9 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'pedras-com-lama': 'fbcdef106776ad415f39dfec0c4744ab5bc880274ec3bd30828bde26de9717a9',
   'marmore-negro': '1239a9a39ea54e7615c48222f1829133b79222a14bf5c30c696a27143621720d',
   'moldura-entalhada': '07bd36f0353642afaa1ecc3c5cc685b7bdecf56f2929053af1b6551560076b7e',
+  // O Mármore com faixa (29/12/2026): o hash é o do código que o criou.
+  'marmore-com-faixa': '46e5012fc90530741ceed90bdd1b3eb270803583f201ce61ea702ec06dc702ce',
+  'marmore-com-faixa-em-pe': '892d9849963f35df0ac88b20e414bf39813cc7b5deb6646fa335956e4e8ea8a4',
   concreto: 'cf339783f28235f312238e747c6ff58d2ff70a277054f90ac31e09f6296b0338',
   'asfalto-faixa': 'e058b8bc85288cccd2befae472706709ed697588feebc7b0ddb899943b280926',
   'lona-camuflagem': 'cafda43d227050997edded6730a2f11aa335e006e2cda1b51fbfbc27ac1e948e',

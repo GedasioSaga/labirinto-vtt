@@ -2,9 +2,9 @@ import { Rectangle, Sprite, Texture } from 'pixi.js'
 import { rotationToRadians } from '../lib/itemTransform'
 import {
   VERSAO_IMAGEM_SUA,
-  geometriaDaPintura,
+  aceitaImagemDoMestre,
+  janelaDaImagem,
   normalizarImagemDaPintura,
-  opcoesDaPintura,
   recorteDaImagem,
   type ImagemDaPintura,
 } from '../lib/mobilia/pintura'
@@ -16,12 +16,14 @@ import type { Prop } from '../types/map'
  * mestre escolheu no encaixe (`EncaixeDaPintura`). O desenho da moldura (`texturas/meioTermo/moveis/pintura.ts`)
  * deixa a janela escura por baixo: a imagem que ainda carrega (ou que não abriu) mostra a tela vazia, não um buraco.
  *
+ * Desde 29/12/2026 a bandeira comprida e o tapete com barra também: a janela deles é o miolo do pano (`janelaDaImagem`).
+ *
  * A imagem viaja como as dos retratos: a referência `midia:<id>` no objeto, o arquivo na mídia da mesa.
  */
 
-/** A imagem que a pintura mostra agora: só na versão "Imagem sua" e com a referência válida. */
+/** A imagem que o objeto mostra agora: só na versão "Imagem sua" e com a referência válida. */
 export function imagemMostradaNaPintura(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'mobiliaImagem'>): ImagemDaPintura | undefined {
-  if (prop.mobilia !== 'pintura' || prop.mobiliaVersao !== VERSAO_IMAGEM_SUA) return undefined
+  if (!aceitaImagemDoMestre(prop.mobilia) || prop.mobiliaVersao !== VERSAO_IMAGEM_SUA) return undefined
   return normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
 }
 
@@ -35,13 +37,12 @@ export interface JanelaNoMapa {
 }
 
 /**
- * A janela da moldura no mapa: a mesma conta do desenho (`geometriaDaPintura`, com a pegada em casas), posta na
+ * A janela da imagem no mapa: a mesma conta do desenho (`janelaDaImagem`, com a pegada em casas), posta na
  * caixa do objeto e girada em torno do centro dele, como o desenho. Sem a grade (o teste), a pegada de fábrica.
  */
-export function janelaNoMapa(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobiliaForma'>, grade: number | undefined): JanelaNoMapa {
-  const { moldura, tamanho } = opcoesDaPintura(prop.mobiliaForma)
+export function janelaNoMapa(prop: Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaForma'>, grade: number | undefined): JanelaNoMapa {
   const comGrade = grade !== undefined && Number.isFinite(grade) && grade > 0
-  const { janela } = comGrade ? geometriaDaPintura(tamanho, moldura, [prop.width / grade, prop.height / grade]) : geometriaDaPintura(tamanho, moldura)
+  const janela = janelaDaImagem(prop.mobilia, prop.mobiliaForma, comGrade ? [prop.width / grade, prop.height / grade] : undefined)
   const w = (janela.x1 - janela.x0) * prop.width
   const h = (janela.y1 - janela.y0) * prop.height
   // O meio da janela, no referencial do objeto (o centro dele na origem).

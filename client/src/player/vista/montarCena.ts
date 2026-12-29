@@ -71,6 +71,7 @@ import { avisarCamadaQueFalhou } from './naCamada'
 import { montarAguaNaCena } from './aguaNaCena'
 import { criarCarimbosNaCena } from './carimbosNaCena'
 import { criarFaixaDoFundo, temImagemDoMestre } from './fundoNaCena'
+import { mostrarNoChao } from './cidadeNaCena'
 import { montarVisualNovoNaCena } from './visualNovoNaCena'
 import { montarPocasNaCena } from './pocasNaCena'
 import { montarPlataformasNaCena } from './plataformasNaCena'
@@ -232,7 +233,7 @@ export function montarCena(
     palco: { renderer: app.renderer, ticker: app.ticker },
     cacheDoChao: texturas.cacheDoChao(),
     aoMudarVisibilidade: (visivel) => {
-      if (!terrenoContainer.destroyed) terrenoContainer.visible = visivel
+      mostrarNoChao(terrenoContainer, 'terreno', visivel)
     },
   })
   terrenoContainer.addChild(terreno.camada)
@@ -348,7 +349,7 @@ export function montarCena(
   peekedRoofs.eventMode = 'none'
   const peekMask = new Graphics()
   // O VISUAL NOVO (goal de 22/12/2026, `visualNovoNaCena.ts`): sombras, claro da janela, bordas, áreas, telhado de dentro e vídeos.
-  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo), escala: () => sceneRef.current?.camera.scale ?? 1 })
+  const visualNovo = montarVisualNovoNaCena(el, { conhecido: knownMask, visao: visionMask }, { app, desenho, terreno: terrenoContainer, leve: modoLeve, buscar: (id) => tokenViews.get(id) ?? null, temImagem: () => temImagemDoMestre(faixaDoFundo), escala: () => sceneRef.current?.camera.scale ?? 1 })
   const portasNoTelhado = new Graphics()
   portasNoTelhado.label = 'portasNoTelhado'
   portasNoTelhado.eventMode = 'none'

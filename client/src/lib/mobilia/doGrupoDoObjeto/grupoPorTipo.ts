@@ -597,6 +597,11 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
   ],
   // O que um cassino também tem e já existia (26/12/2026).
   cassino: ['mesaDeJogo', 'mesaDeSinuca', 'pebolim', 'cofre', 'banqueta', 'piano', 'sofa', 'poltrona', 'lustreDeVelas'],
+  // O que a sala de rádio também tem e já existia no mar, no quartel, no lazer, na delegacia e na fábrica (29/12/2026).
+  radioETransmissao: [
+    'caracolTelefone', 'radioDeCampanha', 'mesaDeComunicacoes', 'painelComunicador', 'torreDeComunicacoes', 'mastroDeAntena', 'globoTerrestre', 'cadeiraGiratoria',
+    'gaveteiroDeArquivo', 'feixeDeCanos', 'torreDeRadio', 'antenaParabolica',
+  ],
   // Os aparelhos que já existiam em outros grupos (28/12/2026).
   eletronicos: ['tvComRack', 'celularNoChao', 'mesaComComputador', 'radioComRetratos', 'radioDeCampanha', 'microOndas', 'ventiladorDePe', 'arCondicionado', 'monitorCardiaco'],
   // O que a loja, a lanchonete e a rua de hoje também têm (28/12/2026).

@@ -485,6 +485,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   pisosNaVista.push(trilhosNoMapa)
   // CIDADE (P30): os azulejos chegam sozinhos do worker; cada um pede o quadro dele.
   const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
+  // As ruas da cidade são chão: por cima do terreno e dentro da camada dele, com a altura e o apagador dela.
+  terreno.camada.addChild(cidadeNoMapa.ruas)
   const gestoDoBairro = criarGestoDoBairro({ rascunho: draftGraphics, avisar: avisarSemRepetir })
   pisosNaVista.push(cidadeNoMapa)
   // AS SETE ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.

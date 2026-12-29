@@ -11,6 +11,7 @@ import { NOME_DO_SELO_MAX, type SeloDaBatalha } from '../../lib/batalha/combate'
 import { regrasDoSelo, saidasTiradas } from '../../lib/batalha/condicoes'
 import { ehNomeDeSelo, NOME_DO_SELO_PADRAO } from '../../lib/batalha/selos'
 import { mudancaDoSelo } from './alcance'
+import { moraNaTecnica } from './regraDaFicha'
 
 /** O selo como o corte o lê (o da batalha, no host). */
 export type SeloDoCorte = Pick<SeloDaBatalha, 'nome' | 'alcance'> & Partial<Pick<SeloDaBatalha, 'semRegra' | 'regras' | 'regra'>>
@@ -19,7 +20,8 @@ export type SeloDoCorte = Pick<SeloDaBatalha, 'nome' | 'alcance'> & Partial<Pick
 export function seloQueATelaConfere(selo: SeloDoCorte): boolean {
   // Selo comum não tem regra (`null`) e regra sem bloqueio não tem a lista: os dois são "não confere".
   const bloqueios = regrasDoSelo(selo)?.bloqueios ?? []
-  return mudancaDoSelo(selo) !== null || bloqueios.length > 0 || saidasTiradas([selo]).length > 0
+  // B36: a regra que mora na técnica conta sempre, seja qual for: ficar ou não no corte não pode dizer o que ela faz.
+  return moraNaTecnica(selo) || mudancaDoSelo(selo) !== null || bloqueios.length > 0 || saidasTiradas([selo]).length > 0
 }
 
 /** O nome com que o selo vai no fio: o dele, no teto. Torto = `null` (fica de fora), menos no que a tela confere, que vai limpo. */

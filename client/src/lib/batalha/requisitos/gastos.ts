@@ -32,6 +32,8 @@ export interface GastosNaLinha {
   doAliado: readonly { aliadoTokenId: string; de: RecursoDoAliado; n: number }[]
   /** "gastou Polaridade 2 e 50 SP"; nada gasto = `null`. */
   texto: string | null
+  /** B36: a mesma frase para quem não lê a ficha de NPC, sem os acumuladores ("gastou 50 SP"); só eles = `null`. */
+  textoPublico: string | null
 }
 
 /** A carga depois do gasto, no tipo da concentração (0 a 3). */
@@ -43,6 +45,10 @@ function cargaQueFica(tem: CombateDoPersonagem['carga'], gasta: number): Combate
 function juntarComE(partes: readonly string[]): string {
   if (partes.length <= 1) return partes[0] ?? ''
   return `${partes.slice(0, -1).join(', ')} e ${partes[partes.length - 1] ?? ''}`
+}
+
+function fraseDosGastos(gastos: readonly string[]): string | null {
+  return gastos.length === 0 ? null : `gastou ${juntarComE(gastos)}`
 }
 
 /**
@@ -58,6 +64,11 @@ export function aplicarGastos(combate: CombateDoPersonagem, gastos: readonly Gas
   const itens: { item: Referencia; n: number }[] = []
   const doAliado: { aliadoTokenId: string; de: RecursoDoAliado; n: number }[] = []
   const textos: string[] = []
+  const publicos: string[] = []
+  const dizer = (texto: string): void => {
+    textos.push(texto)
+    publicos.push(texto)
+  }
   for (const gasto of gastos) {
     switch (gasto.recurso) {
       case 'sp':
@@ -78,36 +89,36 @@ export function aplicarGastos(combate: CombateDoPersonagem, gastos: readonly Gas
         const fica = cargaQueFica(tem, gasto.n)
         if (fica !== tem) {
           novo = { ...novo, carga: fica }
-          textos.push(`${tem - fica} ${tem - fica === 1 ? 'carga' : 'cargas'}`)
+          dizer(`${tem - fica} ${tem - fica === 1 ? 'carga' : 'cargas'}`)
         }
         break
       }
       case 'reacao':
         if (novo.semReacao !== true) {
           novo = comOEventoNosAcumuladores({ ...novo, semReacao: true }, definicoes, { quando: 'gastaReacao' }, rodada)
-          textos.push('a reação')
+          dizer('a reação')
         }
         break
       case 'derrubados':
         novo = comAContaZerada(novo)
-        textos.push('a conta de derrubados')
+        dizer('a conta de derrubados')
         break
       case 'item':
         itens.push({ item: gasto.item, n: gasto.n })
-        textos.push(`${gasto.n} ${gasto.item.nome}`)
+        dizer(`${gasto.n} ${gasto.item.nome}`)
         break
       case 'municao':
         municao += gasto.n
-        textos.push(`${gasto.n} ${gasto.n === 1 ? 'bala' : 'balas'}`)
+        dizer(`${gasto.n} ${gasto.n === 1 ? 'bala' : 'balas'}`)
         break
       case 'doAliado':
         doAliado.push({ aliadoTokenId: gasto.aliadoTokenId, de: gasto.de, n: gasto.n })
         break
     }
   }
-  if (sp > 0) textos.push(`${sp} SP`)
-  if (hp > 0) textos.push(`${hp} HP`)
-  return { sp, hp, combate: novo, itens, municao, doAliado, texto: textos.length === 0 ? null : `gastou ${juntarComE(textos)}` }
+  if (sp > 0) dizer(`${sp} SP`)
+  if (hp > 0) dizer(`${hp} HP`)
+  return { sp, hp, combate: novo, itens, municao, doAliado, texto: fraseDosGastos(textos), textoPublico: fraseDosGastos(publicos) }
 }
 
 /** Os ajustes da ficha de quem usa: o SP e o HP dos gastos, tirados do que ela tem AGORA (depois do custo normal), nunca abaixo de 0. */

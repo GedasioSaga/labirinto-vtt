@@ -4,6 +4,8 @@ import { CampoTexto } from './grimorio/CampoTexto'
 import { letreiroDoTipo } from '../lib/mobilia/letreiros'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor, tetoDoCampoDoLetreiro, versaoAcesa } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
+import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
+import { useMapStore } from '../stores/mapStore'
 import type { LuminosoDoObjeto, Prop } from '../types/mapa/objetos'
 
 const POR_CENTO = 100
@@ -21,6 +23,9 @@ export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
   const lampadas = lampadasDoTipo(prop.mobilia, versao)
   const acesa = versaoAcesa(prop.mobilia, versao)
   const daRoleta = lampadas?.corre === 'bola'
+  const vistaDoMapa = useMapStore((state) => state.map.vistaDosMoveis)
+  /** A peça que gira só mexe na vista de cima (`pixi/pecasQueMexem.ts`): o painel diz por que ela está parada. */
+  const paradaNaVista = lampadas?.corre === 'peca' && tresQuartosAtivo(prop, vistaDoMapa)
   return (
     <>
       {texto !== null && <CampoTexto rotulo={letreiroDoTipo(prop.mobilia)?.rotulo ?? 'Texto do letreiro'} valor={texto} maxLength={tetoDoCampoDoLetreiro(prop.mobilia)} onChange={(novo) => onMudar({ texto: novo })} />}
@@ -39,6 +44,7 @@ export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
               onChange={(nova) => onMudar({ forca: nova / POR_CENTO })}
             />
           )}
+          {paradaNaVista && <p className="lb-field__hint">Na vista 3/4 ela fica parada.</p>}
         </>
       )}
     </>

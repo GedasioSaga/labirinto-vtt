@@ -234,6 +234,8 @@ export interface EstadoDoGesto {
   // Peça sob o cursor quando o laço abriu com Ctrl em cima dela: um
   // Ctrl+clique parado a seleciona, como o clique comum (pointerup).
   areaMarqueeClickItem: SelectionItem | null
+  // CIDADE (P45): o laço abriu em cima de um telhado; o clique parado pega a casa, no ponto em que ele começou.
+  casaNoClique: boolean
   // A ficha sob o aperto com Ctrl (`ctrlPressPicksToken`): o gesto nasce
   // laço, e o clique parado segue sendo dele; passada a folga de arrasto
   // vira o arrasto DESTA ficha, que atravessa parede. `pegouEm` é o ponto
@@ -421,6 +423,7 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
     resizingPropSnapshot: null,
     areaMarqueeStart: null,
     areaMarqueeClickItem: null,
+    casaNoClique: false,
     ctrlTokenPress: null,
     areaSelectionDragBefore: null,
     tokenDragSnapshot: null,

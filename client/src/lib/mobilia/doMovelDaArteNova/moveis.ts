@@ -28,6 +28,8 @@ import { FICHAS_DA_LOJA_E_MERCADO } from './lojaEMercado'
 import { FICHAS_DA_OBRA } from './obra'
 import { anel, linha, type Risco } from './riscos'
 import { FICHAS_DA_RUA_MODERNA } from './ruaModerna'
+import { FICHAS_DA_SALA_DE_RADIO } from './salaDeRadio'
+import { FICHAS_DA_TRANSMISSAO } from './transmissao'
 import { FICHAS_DO_TRANSPORTE } from './transporte'
 
 export interface MovelDaArteNova extends FichaDaPecaNova {
@@ -803,6 +805,8 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DO_HOSPITAL,
   ...FICHAS_DO_LABORATORIO,
   ...FICHAS_DA_OBRA,
+  ...FICHAS_DA_TRANSMISSAO,
+  ...FICHAS_DA_SALA_DE_RADIO,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -967,5 +971,29 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     sacosDeCimento: valor(m.sacosDeCimento),
     cavaleteDeObra: valor(m.cavaleteDeObra),
     banheiroQuimico: valor(m.banheiroQuimico),
+    bancadaDeRadio: valor(m.bancadaDeRadio),
+    radioDeMesa: valor(m.radioDeMesa),
+    gravadorDeRolo: valor(m.gravadorDeRolo),
+    telegrafo: valor(m.telegrafo),
+    microfoneDeMesa: valor(m.microfoneDeMesa),
+    foneDeOuvido: valor(m.foneDeOuvido),
+    telefoneConcha: valor(m.telefoneConcha),
+    cornetaDeSom: valor(m.cornetaDeSom),
+    radarDeParede: valor(m.radarDeParede),
+    consoleDeControle: valor(m.consoleDeControle),
+    antenaGiratoria: valor(m.antenaGiratoria),
+    torreDeHastes: valor(m.torreDeHastes),
+    mapaDeParede: valor(m.mapaDeParede),
+    mesaDeMapas: valor(m.mesaDeMapas),
+    estanteDeRolos: valor(m.estanteDeRolos),
+    bauDeViagem: valor(m.bauDeViagem),
+    papeisPregados: valor(m.papeisPregados),
+    luminariaDeLatao: valor(m.luminariaDeLatao),
+    lustreDeLanternas: valor(m.lustreDeLanternas),
+    lanternaDeLatao: valor(m.lanternaDeLatao),
+    feixeDeCabos: valor(m.feixeDeCabos),
+    escadaLarga: valor(m.escadaLarga),
+    tapeteComBarra: valor(m.tapeteComBarra),
+    bandeiraComprida: valor(m.bandeiraComprida),
   }
 }

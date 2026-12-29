@@ -69,15 +69,24 @@ export const MIUDEZAS = {
   balanca: [p('balancaDeMostrador', 0.44, 0.44), p('balancaDeMercador', 0.6, 0.42)],
   radio: [p('radioComRetratos', 0.5, 0.4)],
   maquina: [p('maquinaDeEscrever', 0.5, 0.4)],
+  // Os aparelhos da sala de rádio (29/12/2026).
+  telefone: [p('telefoneConcha', 0.6, 0.51, { versoes: ['', 'buzio', 'nautilo'] })],
+  telegrafo: [p('telegrafo', 0.54, 0.45, { versoes: ['', 'comFita'] })],
+  // Só o de fábrica: o braço do de haste sai 0,07 casa da caixa (`tintaEmCima.test.ts`).
+  microfone: [p('microfoneDeMesa', 0.42, 0.42)],
+  fone: [p('foneDeOuvido', 0.42, 0.42, { versoes: ['', 'naMesa'] })],
+  radioDeMesa: [p('radioDeMesa', 0.7, 0.48, { versoes: ['', 'deMadeira'] })],
+  gravador: [p('gravadorDeRolo', 0.6, 0.52, { versoes: ['', 'deMadeira'] })],
+  luminaria: [p('luminariaDeLatao', 0.44, 0.44, { versoes: ['', 'deBraco'] })],
 } satisfies Readonly<Record<string, readonly PecaDaMiudeza[]>>
 
 export type NomeDaMiudeza = keyof typeof MIUDEZAS
 
 /** As que acendem: a sala não vira um altar de velas (`emCima.ts` limita). */
-export const ACENDEM: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['vela', 'luz', 'lampiao'])
+export const ACENDEM: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['vela', 'luz', 'lampiao', 'luminaria'])
 
 /** O que ninguém tem dois na mesma sala: repetido em duas estantes, parece carimbo. */
-export const UMA_POR_SALA: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['globo', 'navio', 'bussola', 'cranio', 'radio', 'balanca', 'maquina', 'centro', 'assado', 'livroSagrado', 'jogo', 'almofariz', 'microOndas'])
+export const UMA_POR_SALA: ReadonlySet<NomeDaMiudeza> = new Set<NomeDaMiudeza>(['globo', 'navio', 'bussola', 'cranio', 'radio', 'balanca', 'maquina', 'centro', 'assado', 'livroSagrado', 'jogo', 'almofariz', 'microOndas', 'telefone', 'telegrafo', 'gravador'])
 
 /** A peça do catálogo para a miudeza nesta época, ou `null` (a máquina de escrever na sala medieval). */
 export function miudezaDaEpoca(nome: NomeDaMiudeza, epoca: Epoca): PecaDaMiudeza | null {
@@ -198,6 +207,13 @@ const TEMAS: Readonly<Partial<Record<string, TemaDaSala>>> = {
     fila: ['remedios', 'papeis', 'livros'],
     alto: ['remedios', 'livros', 'vaso'],
     baixo: ['remedios'],
+  },
+  salaDeRadio: {
+    lugar: ['fone', 'papeis', 'microfone'],
+    meio: ['papeis', 'luminaria', 'canecas'],
+    fila: ['microfone', 'telefone', 'papeis', 'radioDeMesa', 'telegrafo', 'fone', 'luminaria', 'gravador', 'canecas'],
+    alto: ['radioDeMesa', 'livros', 'mapa', 'globo'],
+    baixo: ['fone', 'papeis'],
   },
   deposito: {
     lugar: ['papeis', 'canecas'],

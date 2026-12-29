@@ -13,13 +13,25 @@ import { drawMapLines, drawMapMarkers } from '../../pixi/drawMapLines'
 import { pecasLisas } from '../../lib/terrenoDoChao'
 import type { ConhecidoDoRelevo } from '../../lib/relevo'
 import { assinaturaDosLugares, lugaresComNome, lugaresConhecidos } from '../../lib/nomesDosLugares'
+import { bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis, planoVisivel } from '../../regras/camadas'
 import { isRasterMode, floorKey, emptyContentKey, sameRefs, contentChanged, rasterizeMap, visibleWalls } from './chaoDoMapa'
 import { temImagemDoMestre } from './fundoNaCena'
 import type { Scene } from './cena'
 
+/** Os quatro lados do mapa: o clarão da luz da beira para neles, como tudo na tela dela (`regras/bordaDoMapa.ts`). */
+function ladosDoMapa(map: MapData): Segment[] {
+  const { largura, altura } = bordaDoMapa(map)
+  return [
+    { x1: 0, y1: 0, x2: largura, y2: 0 },
+    { x1: largura, y1: 0, x2: largura, y2: altura },
+    { x1: largura, y1: altura, x2: 0, y2: altura },
+    { x1: 0, y1: altura, x2: 0, y2: 0 },
+  ]
+}
+
 /**
- * O que barra a luz (paredes que o jogador enxerga + borda do chão), o mesmo
+ * O que barra a luz (paredes que o jogador enxerga + borda do chão + borda do mapa, onde o mapa acaba), o mesmo
  * para o halo e para o mapa de luz (Luz L4b). Memorizado pela revisão de
  * paredes, chão e camadas: contornar o chão da cena inteira é a parte cara, e
  * a troca de período (que refaz o mapa de luz) não muda nada disso.
@@ -27,9 +39,9 @@ import type { Scene } from './cena'
 export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | 'obstaculosDasLuzes'>, map: MapData): Segment[] {
   // O chão que LIMITA (`chaoQueLimita`): o mestre trocar o "Fora do Chão" da cena refaz os obstáculos.
   // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão (a que ele recebe) segura a luz; os objetos entram na revisão.
-  const revisao = scene.revisaoDosObstaculos.de([map.walls, chaoQueLimita(map), map.hiddenLayers, map.props, map.casasVistas])
+  const revisao = scene.revisaoDosObstaculos.de([map.walls, chaoQueLimita(map), map.hiddenLayers, map.props, map.casasVistas, map.width, map.height, map.grid])
   if (scene.obstaculosDasLuzes !== null && scene.obstaculosDasLuzes.revisao === revisao) return scene.obstaculosDasLuzes.segmentos
-  const segmentos = visionSegments({ ...map, walls: visibleWalls(map) })
+  const segmentos = [...visionSegments({ ...map, walls: visibleWalls(map) }), ...ladosDoMapa(map)]
   scene.obstaculosDasLuzes = { revisao, segmentos }
   return segmentos
 }

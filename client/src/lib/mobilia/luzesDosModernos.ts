@@ -1,5 +1,5 @@
 /**
- * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2 a M6 e M8 a M10 da Cidade viva): o giroflex da viatura e da ambulância, o brilho das
+ * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2 a M6 e M8 a M10 da Cidade viva, e a sala de rádio de 29/12/2026): o giroflex da viatura e da ambulância, o brilho das
  * telas e as luzinhas. É a mesma luz do Cassino (`luminosos.ts` e `pixi/luzesQueAndam.ts`), com o mesmo liga e desliga e a mesma
  * força da ficha: aqui mora só onde cada lâmpada fica. A imagem da tela é a VERSÃO da peça, pintada no desenho; esta luz é o
  * clarão em volta. Versão sem linha não tem luz, e a ficha não mostra chave nenhuma.
@@ -244,6 +244,61 @@ const TELEFONE_CRESCEU = 0.55 / 0.45
 const CAMERA_CRESCEU = 0.65 / 0.5
 const DOMO_CRESCEU = 0.5 / 0.4
 
+// ---------- a transmissão e a sala de rádio (29/12/2026) ----------
+
+/** O visor verde da bancada e o que ele clareia no tampo (`Y_DO_VISOR` e `Z_DO_VISOR`, no desenho). */
+const DO_VISOR_DO_RADIO: LampadasDoObjeto = { ...daTela([lampada(0, -14.6, 11, 44, { claro: EM_VOLTA_DA_TELA, clarao: 3.1 })], 'respira', VERDE), nome: 'Luz do visor' }
+/** A janela do mostrador do rádio (`MOSTRADOR_DO_RADIO`). */
+const DO_MOSTRADOR: LampadasDoObjeto = { nome: 'Luz do mostrador', cor: AMBAR, corre: 'fixa', pontos: [lampada(9, 0.4, 7, 16, { claro: 0.55, clarao: 1.5 })] }
+const DO_CONSOLE = daTela([lampada(0, -4.4, 9, 40, { claro: EM_VOLTA_DA_TELA, clarao: 1.8 })], 'respira', AMBAR)
+
+/** As três janelas de cada rolo do gravador, uma de um rolo e outra do outro (`ROLOS`, `Z_DOS_ROLOS` e `JANELA_DO_ROLO`): giram os dois juntos. */
+const MEIOS_DOS_ROLOS = [-10.8, 10.8] as const
+const DO_GRAVADOR: LampadasDoObjeto = {
+  nome: 'Rolos girando',
+  rotuloDaForca: 'Velocidade',
+  cor: '#5a544e',
+  corre: 'gira',
+  voltaMs: 2600,
+  pontos: Array.from({ length: 6 }, (_nada, i) => lampada(MEIOS_DOS_ROLOS[i % 2], -6.6, 2.6, 14, { clarao: 1.24 })),
+}
+
+/** Com a força de fábrica (0,8) o ponteiro dá uma volta em 4 segundos. */
+const VOLTA_DO_RADAR_MS = 3200
+/** Os pontos da tela, na régua do desenho médio: enfeite, nunca o lugar de ninguém no mapa. */
+const PONTOS_DO_RADAR = [[9.8, -20.3], [-12.4, -14.1], [-5.3, -26.5], [16, -0.8], [-17.7, 1], [3.5, 9]] as const
+/** O ponteiro no meio da tela (`TELA_DO_RADAR`) e os pontos. A peça é vista de frente e não sobe na 3/4: tudo fica na altura 0. */
+const doRadar = (cresceu: number): LampadasDoObjeto => ({
+  nome: 'Radar ligado',
+  rotuloDaForca: 'Velocidade',
+  cor: VERDE,
+  corre: 'radar',
+  voltaMs: VOLTA_DO_RADAR_MS,
+  pontos: [lampada(0, -8.4, 25.2, 0, { claro: 0.85, clarao: 1 }, cresceu), ...PONTOS_DO_RADAR.map(([x, y]) => lampada(x, y, 1.5, 0, {}, cresceu))],
+})
+
+/** O prato da antena é peça do desenho (`antenaGiratoria.ts`): daqui saem só a chave e a velocidade. */
+const DO_PRATO: LampadasDoObjeto = { nome: 'Girando', rotuloDaForca: 'Velocidade', cor: CLARO, corre: 'peca', pontos: [] }
+
+/** A cúpula de latão não deixa a luz passar: ela aparece em volta. `CUPULA` e `CUPULA_DO_BRACO`, no desenho. */
+const daCupulaDeLatao = (x: number, y: number, raio: number, alto: number): LampadasDoObjeto => ({
+  nome: 'Luz da luminária',
+  cor: DA_CUPULA,
+  corre: 'fixa',
+  pontos: [lampada(x, y, raio * 2.3, alto - 7, { claro: 0.5, clarao: 1 }), lampada(x, y, raio * 1.2, alto, { claro: 0.3, clarao: 1 })],
+})
+
+/** O vidro de uma lanterna de latão e o claro em volta dela. */
+const daLanterna = (x: number, y: number, raio: number, alto: number): readonly PontoDeLuz[] => [
+  lampada(x, y, raio * 1.25, alto + 4, { claro: 0.6, clarao: 1 }), lampada(x, y, raio * 2.4, alto + 4, { claro: 0.34, clarao: 1 }),
+]
+const luzDaLanterna = (pontos: readonly PontoDeLuz[], nome = 'Luz da lanterna'): LampadasDoObjeto => ({ nome, cor: DA_CUPULA, corre: 'fixa', pontos })
+/** As seis do lustre, em roda (`LANTERNAS_DO_LUSTRE` e `Z_DO_LUSTRE`). */
+const DO_LUSTRE = luzDaLanterna(Array.from({ length: 6 }, (_nada, i) => {
+  const giro = (i / 6) * Math.PI * 2 + 0.26
+  return daLanterna(42 * Math.cos(giro), 42 * Math.sin(giro), 10.6, 74)
+}).flat(), 'Luz do lustre')
+
 export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<string, LampadasDoObjeto>>>> = {
   viaturaDePolicia: {
     seda: daViatura(-7.3, 58),
@@ -317,6 +372,17 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   capelaDeExaustao: { acesa: DA_CAPELA, vidroFechado: DA_CAPELA, derramada: DA_CAPELA },
   betoneira: { girando: girando(3, [-8, 0], 8, 61.6, 2.8, DA_MASSA, VOLTA_DA_BETONEIRA_MS) },
   cavaleteDeObra: { listrado: DO_CAVALETE, dePolicia: DO_CAVALETE },
+  // A transmissão e a sala de rádio (29/12/2026). As versões desligada, quebrada, tombada e caída não têm luz; o gravador parado, rolo que gire.
+  bancadaDeRadio: { ligada: DO_VISOR_DO_RADIO, deMetal: DO_VISOR_DO_RADIO },
+  radioDeMesa: { ligado: DO_MOSTRADOR, deMadeira: DO_MOSTRADOR },
+  consoleDeControle: { ligado: DO_CONSOLE, deMetal: DO_CONSOLE },
+  gravadorDeRolo: { gravando: DO_GRAVADOR, deMadeira: DO_GRAVADOR },
+  radarDeParede: { medio: doRadar(1), grande: doRadar(1.5) },
+  antenaGiratoria: { grande: DO_PRATO, pequena: DO_PRATO },
+  torreDeHastes: { inteira: { nome: 'Luz do topo', cor: VERMELHO, corre: 'fixa', pontos: [lampada(0, 0, 3.4, 104), lampada(0, 0, 18, 104, { claro: 0.5, clarao: 1 })] } },
+  luminariaDeLatao: { deCupula: daCupulaDeLatao(0, -1.6, 10.4, 24), deBraco: daCupulaDeLatao(4.6, -5, 7.6, 28) },
+  lustreDeLanternas: { pendurado: DO_LUSTRE },
+  lanternaDeLatao: { naParede: luzDaLanterna(daLanterna(0, 3.6, 10.6, 50)), pendurada: luzDaLanterna(daLanterna(0, 0.6, 12.4, 62)) },
 }
 
 /**

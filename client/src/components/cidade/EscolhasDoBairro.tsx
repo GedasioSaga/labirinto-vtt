@@ -30,11 +30,13 @@ function CorDosTelhados({ valor, aoMudar }: { readonly valor: PaletaDoBairro; re
   )
 }
 
-export function EscolhasDoBairro({ chave, valor, paleta, aoMudar, aoTrocarACor }: {
+export function EscolhasDoBairro({ chave, valor, paleta, novo = false, aoMudar, aoTrocarACor }: {
   /** Outro bairro escolhido: as réguas começam de novo, com os valores dele. */
   readonly chave: string
   readonly valor: Escolhas
   readonly paleta: PaletaDoBairro
+  /** O cartão do próximo bairro: o campo em volta ainda não está decidido. */
+  readonly novo?: boolean
   readonly aoMudar: (muda: Partial<Escolhas>, juntar?: string) => void
   readonly aoTrocarACor: (paleta: PaletaDoBairro) => void
 }) {
@@ -46,11 +48,15 @@ export function EscolhasDoBairro({ chave, valor, paleta, aoMudar, aoTrocarACor }
       <Regua key={`tamanho-${chave}`} id="lb-cidade-tamanho" rotulo="Tamanho das casas" menos="Pequenas" mais="Grandes" valor={valor.tamanho} aoMudar={(tamanho, juntar) => aoMudar({ tamanho }, juntar)} />
       <div className="lb-field">
         <Toggle label="Becos" checked={valor.becos} describedBy="lb-cidade-becos-dica" onChange={(becos) => aoMudar({ becos })} />
-        <p className="lb-field__hint" id="lb-cidade-becos-dica">Caminhos de terra pelo meio do quarteirão</p>
+        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-becos-dica">Caminhos de terra pelo meio do quarteirão</p>
       </div>
       <div className="lb-field">
         <Toggle label="Pátio" checked={valor.patio} describedBy="lb-cidade-patio-dica" onChange={(patio) => aoMudar({ patio })} />
-        <p className="lb-field__hint" id="lb-cidade-patio-dica">Largo calçado onde sobra espaço; sem ele, vira pomar</p>
+        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-patio-dica">Largo calçado onde sobra espaço; sem ele, vira pomar</p>
+      </div>
+      <div className="lb-field">
+        <Toggle label="Campo em volta" checked={valor.campo ?? novo} describedBy="lb-cidade-campo-dica" onChange={(campo) => aoMudar({ campo })} />
+        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-campo-dica">{novo && valor.campo === undefined ? 'Roças e árvores no capim livre. Perto de outras coisas, nasce desligado' : 'Roças e árvores no capim livre, nunca em cima do que já está no mapa'}</p>
       </div>
     </>
   )

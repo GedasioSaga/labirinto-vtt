@@ -35,6 +35,7 @@ import { linhasDaDecisaoDe, linhasQueSeguemAQueda, reacoesComTecnicaDe, golpesDa
 import { criarNucleo, maximosDaFadigaEmDia } from './batalha/nucleo'
 import { criarFormas } from './batalha/formas'
 import { criarSelos } from './batalha/selos'
+import { criarCondicaoEditada } from './batalha/condicaoEditada'
 import { criarGolpe } from './batalha/golpe'
 import { criarQueda } from './batalha/queda'
 import { criarVez } from './batalha/vez'
@@ -108,6 +109,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
   const fatiaDosSelos = criarSelos(nucleo)
   // L5d: a pega da aura e da zona que junta N pilhas estoura na hora, pela mesma regra da fatia dos selos.
   nucleo.ligarOEstouroDasPilhas(fatiaDosSelos.estouroDasPilhas)
+  const fatiaDaCondicaoEditada = criarCondicaoEditada(nucleo, fatiaDosSelos)
   const fatiaDoGolpe = criarGolpe(nucleo, fatiaDasFormas, fatiaDosSelos)
   nucleo.ligarATecnicaForaDaVez(fatiaDoGolpe.tecnicaForaDaVez)
   // L10b (FRM): o "acaba quando" das formas, conferido pelo núcleo depois de cada linha que avisa quem caiu.
@@ -398,6 +400,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
     recalcularAuras: nucleo.recalcularAuras,
     ...fatiaDasFormas.acoes,
     ...fatiaDosSelos.acoes,
+    ...fatiaDaCondicaoEditada.acoes,
     ...fatiaDoGolpe.acoes,
     ...fatiaDaVez.acoes,
     ...fatiaDaOrdem.acoes,

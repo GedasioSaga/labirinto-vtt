@@ -4,7 +4,9 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import { arredoresMudaram, type GestoDosArredores } from './arredores'
 import { tracarBecos, type FazerRua } from './becos'
+import { longeDeTudo } from './campo'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
 import { encher, type ZonaDoGesto } from './encher'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
@@ -32,7 +34,7 @@ export type GestoDoBairro =
   | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua
+export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDosArredores
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' }> | MudancaDaRua
 
@@ -88,7 +90,8 @@ function contornar(cena: CenaDaCidade, gesto: Extract<GestoDoBairro, { tipo: 'co
   const contorno = enxugar(gesto.contorno, TOLERANCIA_DO_CONTORNO).map(([x, y]): Ponto => [curto(x), curto(y)])
   const [x0, y0, x1, y1] = contorno.length > 2 ? caixaDosPontos(contorno) : [0, 0, 0, 0]
   if (x1 - x0 < LADO_MINIMO || y1 - y0 < LADO_MINIMO) return semMudar(cena, 'O bairro ficou pequeno demais: precisa de pelo menos 8 x 8 quadrados.')
-  const bairro: BairroDoMapa = { id: cena.proximo, contorno, semente: gesto.semente, escolhas: { ...gesto.escolhas }, paleta: gesto.paleta, vazios: [], ruasDele: [] }
+  const escolhas: EscolhasDoBairro = { ...gesto.escolhas, campo: gesto.escolhas.campo ?? longeDeTudo(cena, contorno) }
+  const bairro: BairroDoMapa = { id: cena.proximo, contorno, semente: gesto.semente, escolhas, paleta: gesto.paleta, vazios: [], ruasDele: [] }
   return refazer({ ...cena, bairros: [...cena.bairros, bairro], proximo: cena.proximo + 1 }, bairro)
 }
 
@@ -96,9 +99,9 @@ function mudarEscolhas(cena: CenaDaCidade, bairro: BairroDoMapa, muda: Partial<E
   const escolhas: EscolhasDoBairro = { ...bairro.escolhas, ...muda }
   const antes = bairro.escolhas
   const mudouACasa = antes.aperto !== escolhas.aperto || antes.torto !== escolhas.torto || antes.tamanho !== escolhas.tamanho || antes.becos !== escolhas.becos
-  if (!mudouACasa && antes.patio === escolhas.patio) return semMudar(cena)
+  if (!mudouACasa && antes.patio === escolhas.patio && (antes.campo === true) === (escolhas.campo === true)) return semMudar(cena)
   const novo: BairroDoMapa = { ...bairro, escolhas }
-  // O pátio é só do quintal: refazer o bairro por ele tirava quase todas as casas do lugar.
+  // O pátio e o campo em volta são só do quintal: refazer o bairro por eles tirava quase todas as casas do lugar.
   return mudouACasa ? refazer(cena, novo) : { ...semMudar({ ...cena, bairros: comBairro(cena, novo) }), bairro: bairro.id }
 }
 
@@ -146,6 +149,7 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
   switch (gesto.tipo) {
     case 'contornar': return contornar(cena, gesto)
     case 'apagarCasas': return apagarCasas(cena, gesto.casas)
+    case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':
     case 'mudarRua':
     case 'apagarRua':

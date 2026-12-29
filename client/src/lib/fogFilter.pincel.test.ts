@@ -51,7 +51,7 @@ function cena(): MapData {
     ],
   }
   return {
-    ...createEmptyMap('m', 'Ala do Pincel', 20, 12, 50),
+    ...createEmptyMap('m', 'Ala do Pincel', 22, 12, 50),
     tokens: [ficha('tok-lanterna', 'Lanterna', 420, 300), ficha('tok-sentinela', 'Sentinela', 800, 450), ficha('tok-espiao', 'Espiao', 600, 180)],
     concealZones: [zona],
   }

@@ -396,7 +396,7 @@ const ARRANJO_COM_ACABAMENTO: ArranjoSalvo = {
 }
 
 function abertaPeloGrupo(mapa: MapData, piso: number, mexidaEm: number, extra: Partial<SavedGroupScene> = {}): SavedGroupScene {
-  const exploracao = createExploration(mapa)
+  const exploracao = createExploration({ width: mapa.width * mapa.grid, height: mapa.height * mapa.grid, grid: mapa.grid })
   markRings(exploracao, [retangulo(0, 0, 5, 5)])
   return { mapId: mapa.id, piso, width: mapa.width, height: mapa.height, grid: mapa.grid, explored: encodeExploration(exploracao), mexidaEm, ...extra }
 }

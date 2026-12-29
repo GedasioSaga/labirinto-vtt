@@ -14,7 +14,10 @@ import type { RuaDaCena } from './terreno'
 /** O chão da rua que o bairro cria e da que o mestre puxa sem escolher outro. */
 export const MATERIAL_DA_RUA = 'paralelepipedo'
 export const MATERIAL_DO_BECO = 'terra-batida'
-const BORDA_DA_RUA = 0.6
+export const BORDA_DA_RUA = 0.6
+/** Os chãos que o pintor da cidade sabe calçar. A rua que o mestre pinta com outro volta a ser um Caminho do terreno. */
+export const CHAOS_DA_RUA = ['terra-batida', 'cascalho', 'paralelepipedo', 'lajotas'] as const
+export type ChaoDaRua = (typeof CHAOS_DA_RUA)[number]
 
 /** A forma e o material num texto curto: mudou, o mestre mexeu na rua e ela não se refaz mais com o bairro. */
 export function assinaturaDaRua(peca: FloorPiece): string {
@@ -28,7 +31,32 @@ export function pecaDaRua(id: string, pontos: readonly Ponto[], largura: number,
   const naTela = pontos.map(([x, y]) => ({ x: Math.round(x * grade * 10) / 10, y: Math.round(y * grade * 10) / 10 }))
   const shape = buildCaminhoShape(naTela, largura * grade, grade)
   if (shape === null) return null
-  return comTerreno({ id, shape, op: 'add', modifiers: {} }, { material, larguraEmCasas: largura, borda: BORDA_DA_RUA, contaComoChao: false })
+  return { ...comTerreno({ id, shape, op: 'add', modifiers: {} }, { material, larguraEmCasas: largura, borda: BORDA_DA_RUA, contaComoChao: false }), rua: true }
+}
+
+/**
+ * O chão da rua que o pintor da cidade desenha; `null` = a peça é do terreno, como todo Caminho de antes. O Paralelepípedo
+ * só existe como rua: vale também para o Caminho. A largura que muda no meio e a peça girada ficam com o terreno.
+ */
+export function chaoDaRuaPintada(peca: FloorPiece): ChaoDaRua | null {
+  const chao = CHAOS_DA_RUA.find((c) => c === peca.material)
+  if (chao === undefined || (peca.rua !== true && chao !== MATERIAL_DA_RUA) || !serveDeRua(peca)) return null
+  if (peca.shape.kind !== 'corridor' || (peca.rotation ?? 0) !== 0 || peca.modifiers.noise !== undefined || (peca.modifiers.grow ?? 0) !== 0) return null
+  const [primeiro, ...resto] = peca.shape.points
+  return resto.length > 0 && resto.every((p) => Math.abs(p.width - primeiro.width) < 0.5) ? chao : null
+}
+
+const semRuas = new WeakMap<FloorPiece[], FloorPiece[]>()
+
+/** O chão que o terreno pinta: tudo menos as ruas do pintor da cidade. A mesma lista devolve a mesma referência. */
+export function semAsRuasPintadas(floor: FloorPiece[]): FloorPiece[] {
+  let resto = semRuas.get(floor)
+  if (resto === undefined) {
+    resto = floor.filter((p) => chaoDaRuaPintada(p) === null)
+    if (resto.length === floor.length) resto = floor
+    semRuas.set(floor, resto)
+  }
+  return resto
 }
 
 const dosBairros = new WeakMap<CidadeDoMapa, ReadonlySet<string>>()

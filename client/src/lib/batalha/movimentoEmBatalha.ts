@@ -1,4 +1,5 @@
 import type { Point } from '../../pixi/world'
+import { dentroDoMapa } from '../../regras/bordaDoMapa'
 import { menorCaminhoComCusto, type CustoDaCasa } from '../../regras/movimento/caminhoComCusto'
 import { pegadaDaFicha, type PegadaNaGrade } from './area'
 import { casaDoPonto, centroDaCasa, chegaAoCentro, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type MapaDosBlocos, type ParedeDoPasso } from './blocos'
@@ -147,7 +148,9 @@ export function passoEmBatalha(pedido: PedidoEmBatalha): PassoEmBatalha {
   const { grid } = pedido
   const deslocamento = deslocamentoDaFicha(pedido.tamanho, grid)
   const pontoDaCasa = (casa: Casa): Point => pontoDaCasaDaFicha(casa, pedido.tamanho, grid)
-  const origem = casaDaFicha(pedido.de, deslocamento, grid)
+  // Quem ficou além da borda do mapa começa pela casa da beira mais perto: do lado de fora não há casa.
+  const casaDela = casaDaFicha(pedido.de, deslocamento, grid)
+  const origem = dentroDoMapa({ width: pedido.colunas, height: pedido.linhas, grid }, pedido.de) ? casaDela : limitarAoMapa(casaDela, pedido.colunas, pedido.linhas)
   const destino = limitarAoMapa(casaDaFicha(pedido.para, deslocamento, grid), pedido.colunas, pedido.linhas)
   if (!pedido.noChao(pontoDaCasa(destino))) return { ok: false, reason: 'outside_floor' }
 

@@ -32,7 +32,7 @@ export interface MaterialDoChao {
   readonly nome: string
   /** Solta pedras inteiras na borda (calçamento, cascalho). */
   readonly pedras: boolean
-  /** A cor da amostra no painel (a média do material, do protótipo aprovado). */
+  /** A cor da amostra no painel e do chão liso de espera: a média do que o mapa mostra (`pintor.rua.test.ts` confere). */
   readonly amostra: string
   /**
    * A cor lisa com que o app de antes pintava esse chão (Caminho e tintas do Chão): o "Dar material" acha o material por
@@ -43,13 +43,16 @@ export interface MaterialDoChao {
 
 /** Os materiais do painel, na ordem do protótipo aprovado; a Terra pisada (22/12/2026, item 16) entra ao lado da batida. */
 export const MATERIAIS_DO_CHAO: readonly MaterialDoChao[] = [
-  { textura: 'calcamento', nome: 'Calçamento', pedras: true, amostra: '#c9c4b8', hoje: '#6e6e72' },
-  { textura: 'terra', nome: 'Terra batida', pedras: false, amostra: '#977b55', hoje: '#8a6a45' },
+  { textura: 'calcamento', nome: 'Calçamento', pedras: true, amostra: '#4c4b48', hoje: '#6e6e72' },
+  // A rua da cidade (P45): quem a calça é o pintor dela (`regras/cidade/ruas.ts`), sem as pedras soltas do terreno.
+  { textura: 'paralelepipedo', nome: 'Paralelepípedo', pedras: false, amostra: '#938b7f', hoje: null },
+  { textura: 'terra', nome: 'Terra batida', pedras: false, amostra: '#987d56', hoje: '#8a6a45' },
   { textura: 'terra-batida', nome: 'Terra pisada', pedras: false, amostra: '#c0aa81', hoje: null },
-  { textura: 'cascalho', nome: 'Cascalho', pedras: true, amostra: '#b2a68e', hoje: '#8f8a80' },
-  { textura: 'areia', nome: 'Areia', pedras: false, amostra: '#cfbb82', hoje: '#cbb57e' },
-  { textura: 'conves', nome: 'Tábuas', pedras: false, amostra: '#8d6239', hoje: '#8d6239' },
-  { textura: 'grama', nome: 'Grama', pedras: false, amostra: '#7fc468', hoje: '#4a6b35' },
+  { textura: 'cascalho', nome: 'Cascalho', pedras: true, amostra: '#a7997e', hoje: '#8f8a80' },
+  { textura: 'areia', nome: 'Areia', pedras: false, amostra: '#d1bc83', hoje: '#cbb57e' },
+  { textura: 'conves', nome: 'Tábuas', pedras: false, amostra: '#2e1b0c', hoje: '#8d6239' },
+  { textura: 'grama', nome: 'Grama', pedras: false, amostra: '#7dc267', hoje: '#4a6b35' },
+  { textura: 'grama-calma', nome: 'Campo', pedras: false, amostra: '#84a762', hoje: null },
   { textura: null, nome: 'Liso', pedras: false, amostra: '#a8776a', hoje: '#a8776a' },
 ]
 
@@ -67,6 +70,9 @@ export function lerBorda(valor: unknown): number | undefined {
   return typeof valor === 'number' && Number.isFinite(valor) && valor > 0 ? Math.min(1, valor) : undefined
 }
 
+/** A marca de rua da cidade só vale num caminho com material. */
+const ruaServe = (peca: FloorPiece): boolean => peca.rua === undefined || (peca.rua === true && temMaterial(peca) && peca.shape?.kind === 'corridor')
+
 /**
  * Os campos do terreno de uma peça lida do arquivo: só o que serve fica.
  * Material torto, borda fora de número, `soPintura` que não é `true` e
@@ -80,13 +86,14 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   const borda = lerBorda(peca.borda)
   const shape = peca.shape
   const suaveTorto = shape?.kind === 'corridor' && shape.suave !== undefined && shape.suave !== true
-  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto) return peca
+  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
   if (borda === undefined) delete limpa.borda
   else limpa.borda = borda
   if (limpa.soPintura !== true) delete limpa.soPintura
+  if (!ruaServe(limpa)) delete limpa.rua
   if (shape?.kind === 'corridor' && suaveTorto) {
     const semSuave = { ...shape }
     delete semSuave.suave
@@ -118,6 +125,7 @@ export function semMaterial(peca: FloorPiece): FloorPiece {
     lisa = { ...peca }
     delete lisa.material
     delete lisa.borda
+    delete lisa.rua
     lisaPorPeca.set(peca, lisa)
   }
   return lisa

@@ -8,6 +8,7 @@ import { NOME_DO_CANSACO } from '../lib/batalha/recursosDaBatalha'
 import { derrubadosNaBatalha } from '../lib/batalha/derrubados'
 import { MOTIVO_DE_QUEM_CAIU, NOME_DO_DE_PE } from '../lib/batalha/queda'
 import type { CartaoDaFicha, Personagem } from '../lib/personagem'
+import { selosNasFichasDoMestre } from '../components/batalha/marcasNoMapa'
 import { CENA, MESTRE, HEROI, PIRATA, pirata, semTecnica, doModelo, comPeca, comForma, heroina, queSegura, type Prova, batalha, contraUm, cena, naVezDe, passar, token, pessoa, recurso, fase, caido, selosDe, ultima, atacar, bater, ativar, cair, vidaNaFicha } from './batalhaFabrica.queda.testkit'
 
 describe('a pergunta da queda', () => {
@@ -122,6 +123,32 @@ describe('de pé: a cobrança de cada turno', () => {
     vidaNaFicha(prova, 50)
     for (let vezes = 0; vezes < 5; vezes += 1) naVezDe(prova, HEROI, true)
     expect([fase(prova), recurso(prova, 'sp'), recurso(prova, 'hp'), [...new Set(selosDe(prova))]]).toEqual(['inteiro', 80, 50, [NOME_DO_CANSACO]])
+  })
+
+  // D33 (29/12/2026): oito atributos não cabem num selo; a tela mostra um efeito só, e mexer nele mexe nas duas partes.
+  it('o Cansaço do Overload nasce em duas partes e aparece uma vez: editar e tirar valem para o efeito inteiro, com um Desfazer', () => {
+    const prova = contraUm(queSegura())
+    bater(prova, PIRATA, [HEROI])
+    ativar(prova)
+    vidaNaFicha(prova, 50)
+    for (let vezes = 0; vezes < 5; vezes += 1) naVezDe(prova, HEROI, true)
+    const partes = () => (cena(prova).turnos.selos ?? []).filter((selo) => selo.tokenId === token(prova))
+    const marcas = () => selosNasFichasDoMestre(cena(prova).turnos)?.get(token(prova))
+    const desfazer = () => prova.loja.getState().desfazer(CENA, cena(prova).registro.at(-1)?.id ?? '', MESTRE)
+    const nascido = partes()
+    const mods = nascido.flatMap((parte) => parte.mods ?? [])
+    expect([nascido.length, mods.length, marcas()]).toEqual([2, 8, [{ nome: NOME_DO_CANSACO, turnos: null, natureza: 'debuff' }]])
+
+    const [aberta] = nascido
+    const mudados = mods.map((mod, i) => (i === 5 ? { ...mod, delta: -1 } : mod))
+    expect(prova.loja.getState().editarSelo(CENA, aberta.id, { nome: NOME_DO_CANSACO, turnos: 3, mods: mudados })).toBe(true)
+    expect([partes().map((parte) => [parte.id, parte.turnos]), partes().flatMap((parte) => parte.mods ?? []), marcas()?.length]).toEqual([nascido.map((parte) => [parte.id, 3]), mudados, 1])
+    expect([desfazer(), partes()]).toEqual([true, nascido])
+
+    const linhas = cena(prova).registro.length
+    expect(prova.loja.getState().tirarSelo(CENA, aberta.id)).toBe(true)
+    expect([partes(), cena(prova).registro.length]).toEqual([[], linhas + 1])
+    expect([desfazer(), partes()]).toEqual([true, nascido])
   })
 
   it('os turnos acabam: cai; com o "aguentou, fica com N" ligado, continua viva com N', () => {

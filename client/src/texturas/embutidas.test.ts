@@ -98,7 +98,7 @@ describe('biblioteca inicial de texturas', () => {
       // A arte nova (22/12/2026, item 16): as areias com ondinhas, as quatro gramas, o folhiço, a terra batida e os pisos gastos, cada
       // cartão logo depois do parente de antes.
       'areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja',
-      'grama', 'grama-amarela', 'grama-morta', 'grama-escura',
+      'grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma',
       'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-de-laminas-mata', 'grama-de-laminas-noite',
       'grama-com-folhagem-miuda', 'grama-com-folhagem', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite',
       'capim-de-outono', 'capim-de-outono-ferrugem', 'capim-de-outono-seco', 'grama-gasta', 'grama-gasta-umida', 'grama-gasta-cinza', 'grama-gasta-terra',
@@ -106,7 +106,7 @@ describe('biblioteca inicial de texturas', () => {
       'pantano', 'terra', 'terra-rachada', 'terra-batida', 'terra-batida-lisa', 'terra-batida-ocre', 'terra-batida-escura', 'terra-batida-fria',
       'cascalho', 'pedra', 'neve', 'conves', 'lajotas', 'lajotas-escuras', 'piso-de-masmorra', 'calcamento', 'chao-de-metal', 'chao-de-metal-xadrez', 'chao-de-metal-grade', 'chao-de-metal-paineis',
       'assoalho-claro', 'tabua-envernizada', 'taco-espinha', 'parque-cesta', 'madeira-gasta', 'troncos', 'tabuas-com-frestas', 'assoalho-empenado', 'assoalho-empenado-avermelhado', 'assoalho-empenado-bege', 'assoalho-empenado-em-pe', 'assoalho-empenado-remendado',
-      'paralelepipedo', 'marmore', 'pedra-musgo', 'laje-de-templo', 'rocha-de-caverna', 'basalto-hexagonal', 'pedras-com-lama', 'marmore-negro', 'moldura-entalhada', 'ladrilho-azulado', 'laje-gasta', 'laje-gasta-mato', 'laje-gasta-terra', 'laje-gasta-areia', 'laje-gasta-patio',
+      'paralelepipedo', 'marmore', 'pedra-musgo', 'laje-de-templo', 'rocha-de-caverna', 'basalto-hexagonal', 'pedras-com-lama', 'marmore-negro', 'moldura-entalhada', 'marmore-com-faixa', 'marmore-com-faixa-em-pe', 'ladrilho-azulado', 'laje-gasta', 'laje-gasta-mato', 'laje-gasta-terra', 'laje-gasta-areia', 'laje-gasta-patio',
       // O 2º lote da arte nova: três lajes de interior e as duas cavernas depois delas, as neves depois do gelo, a
       // vulcânica entre as cinzas e o basalto, e o claro de sol depois da sombra de pintar.
       'laje-de-quina-clara', 'laje-de-quina-clara-gasta', 'laje-de-quina-clara-trincada', 'laje-de-quina-clara-falhada', 'laje-de-quina-clara-com-areia',
@@ -449,7 +449,7 @@ describe('Campo em duas formas, Verde e Amarelo (pedido de 13/10/2026)', () => {
     ])
     expect(daArteNova.size).toBe(80)
     expect([...daArteNova].filter((t) => t.vida === undefined)).toEqual([])
-    expect(TEXTURAS_EMBUTIDAS.filter((t) => t.vida !== undefined && !daArteNova.has(t)).map((t) => t.id)).toEqual(['grama', 'grama-amarela', 'grama-escura'])
+    expect(TEXTURAS_EMBUTIDAS.filter((t) => t.vida !== undefined && !daArteNova.has(t)).map((t) => t.id)).toEqual(['grama', 'grama-amarela', 'grama-escura', 'grama-calma'])
   })
 
   it('a Escura (lote das referências, 15/11/2026) é a quarta forma: verde fundo e apagado, com o desenho da Verde', () => {

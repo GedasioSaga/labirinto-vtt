@@ -227,6 +227,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   // roomDraftStart abaixo: um draft "solto fora do canvas" descarta, não
   // commita com o último ponto conhecido).
   ctx.gesto.ctrlTokenPress = null
+  ctx.gesto.casaNoClique = false
   if (ctx.gesto.areaMarqueeStart) {
     ctx.gesto.areaMarqueeStart = null
     ctx.areaMarqueeGraphics.clear()

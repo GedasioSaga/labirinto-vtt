@@ -1301,9 +1301,11 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* O d20 centra na altura só quando cabe: com rolagem, o alto do miolo continua alcançável. */
+/* O d20 centra na altura só quando cabe: com rolagem, o alto do miolo continua alcançável. Ele tem 72 px e gira: a linha dele
+   nunca encolhe abaixo disso; faltando altura, rola a caixa inteira (D33, 29/12/2026). */
 .pp-batalha-reacao > .bt-reacao > .bt-reacao__linha {
   align-items: safe center;
+  min-height: 88px;
 }
 
 /* Janela estreita: a faixa desce para baixo da barra (largura toda); o menu
@@ -6415,8 +6417,12 @@ button.pp-colecao__casa:focus-visible {
 .pp-note--secret {
   top: auto;
   bottom: 168px;
-  /* A casa, o respiro com o filete (26 px) e 12 px até o alto; o que a pilha do pé subir (rodape.css) sai da altura. */
-  max-height: calc(100% - 206px - var(--pp-alarm-space, 0px) - var(--pp-pe-subida, 0px));
+  /* A casa, o respiro com o filete (26 px) e 12 px até o alto, a faixa da ordem ou o cronômetro; o que a pilha do pé subir
+     (rodape.css) sai da altura. O piso é para o cartão nunca sumir, como na mesa. */
+  max-height: max(
+    96px,
+    calc(100% - 194px - max(calc(12px + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-fundo, 0px) + 12px), var(--pp-crono-fundo, 0px)) - var(--pp-pe-subida, 0px))
+  );
 }
 
 .pp-secret__form {

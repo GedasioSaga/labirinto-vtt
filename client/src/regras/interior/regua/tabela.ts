@@ -5,7 +5,7 @@
  * salas de 22/12 julgadas a olho antes da régua). Tudo em casas do catálogo (1 casa = 1,5 m).
  */
 
-/** Os 16 modelos que a régua conhece (`MODELOS_DE_INTERIOR`). A Casa inteira não entra: ela é uma sala por zona. */
+/** Os 17 modelos que a régua conhece (`MODELOS_DE_INTERIOR`). A Casa inteira não entra: ela é uma sala por zona. */
 export type ModeloDaRegua =
   | 'quarto'
   | 'salaDeEstar'
@@ -18,6 +18,7 @@ export type ModeloDaRegua =
   | 'delegacia'
   | 'cela'
   | 'templo'
+  | 'salaDeRadio'
   | 'hospital'
   | 'deposito'
   | 'estabulo'
@@ -151,7 +152,7 @@ export const REGRAS_DA_REGUA: TabelaDaRegua = {
     unidade: 'parte do chão com móvel (0 a 1)',
     // O depósito: 16 peças por 100 casas na adega de verdade (adega.md §6), de uma casa cada ou menos; o paiol vai com ele.
     // O hospital deixa a volta dos leitos e da mesa de cirurgia livre para a maca passar.
-    porModelo: { ferraria: 0.12, templo: 0.12, hospital: 0.12, quintal: 0.12, taverna: 0.15, loja: 0.15, cela: 0.15, delegacia: 0.15, deposito: 0.15, paiol: 0.15 },
+    porModelo: { ferraria: 0.12, templo: 0.12, hospital: 0.12, salaDeRadio: 0.12, quintal: 0.12, taverna: 0.15, loja: 0.15, cela: 0.15, delegacia: 0.15, deposito: 0.15, paiol: 0.15 },
     fonte: 'como-se-mobilia-um-comodo.md G4 (25% a 45%) e a §6 de cada cômodo; ajustado pelas fotos',
   },
   ocupacaoMaxima: {
@@ -170,8 +171,8 @@ export const REGRAS_DA_REGUA: TabelaDaRegua = {
     unidade: 'parte do chão que é um retângulo só sem nada (0 a 1), quando ele passa de 12 casas²',
     // O maior vazio medido num cômodo de morar é 4x3 (E33): até ele, é o giro do cômodo, por menor que a sala seja.
     aPartirDe: 12,
-    // A taverna vai até 4x4 (R12); a oficina, o celeiro, o depósito e o hospital vivem nas paredes, com o meio livre (O-13).
-    porModelo: { taverna: 0.25, ferraria: 0.5, hospital: 0.5, estabulo: 0.5, quintal: 0.5, deposito: 0.65, paiol: 0.65 },
+    // A taverna vai até 4x4 (R12); a oficina, o celeiro, o depósito, o hospital e a sala de rádio vivem nas paredes, com o meio livre (O-13).
+    porModelo: { taverna: 0.25, ferraria: 0.5, hospital: 0.5, salaDeRadio: 0.5, estabulo: 0.5, quintal: 0.5, deposito: 0.65, paiol: 0.65 },
     fonte: 'o "maior vazio" da §6 de cada cômodo (E33 4x3 em 42 = 0,29; C32 3x3 em 36 = 0,25; R12 4x4 em 208); a parte, ajustada pelas fotos',
   },
   mesasEmGrade: {

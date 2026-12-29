@@ -99,6 +99,7 @@ import { DERRUBADOS_MAX } from '../../lib/batalha/derrubados'
 import type { ContaDeDerrubados } from '../../lib/batalha/requisitos/contexto'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../../lib/batalha/requisitos/modelo'
 import { lerAreaADedo } from '../../regras/areaADedo'
+import { bloqueiosLidos } from '../../regras/batalha/bloqueiosNaTela'
 import { regraDaFichaLida } from '../../regras/batalha/regraDaFicha'
 import { NOME_NA_VIDA_MAX, ROTULO_DA_VIDA_MAX, VIDAS_NA_LINHA_MAX } from '../../regras/batalha/vidasNoRegistro'
 import { avisarCampoIgnorado, leitorTolerante, lerSoVerdadeiro, type LerOpcional } from '../../lib/fio/leitorTolerante'
@@ -279,6 +280,8 @@ function lerSeloVisto(value: unknown): SeloParaJogador | null {
   if (textoAte(value.criada, 1, ID_DA_BATALHA_MAX)) selo.criada = value.criada
   // B34: a regra que mora numa técnica, aditiva; torta = incerta, para a mira não voltar a ler pelo nome.
   if (value.regraDaFicha !== undefined) selo.regraDaFicha = regraDaFichaLida(value.regraDaFicha)
+  // B36: o que a condição proíbe, igual: torto = incertos.
+  if (value.bloqueios !== undefined) selo.bloqueios = bloqueiosLidos(value.bloqueios)
   return selo
 }
 
