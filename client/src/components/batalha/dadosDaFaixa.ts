@@ -462,7 +462,9 @@ function turnosAteAMinha(estado: EstadoParaJogador): number | null {
 
 function cartaDoJogador(carta: CartaParaJogador, ficha: FichaNaFaixa | undefined, personagem: Personagem | undefined, sistema: SistemaDeRpg | null, aparencia: string | undefined, retrato: string | undefined): DadosDaCarta {
   const recursos = carta.lado !== 'outro' && personagem !== undefined ? recursosDaCarta(personagem, sistema) : []
-  const vida: VidaNaCarta = carta.lado === 'outro' ? 'oculta' : recursos.length > 0 ? 'numeros' : 'sem'
+  // A ficha do companion só chega na vez dele: até lá esta tela não sabe a vida, e "sem vida na ficha" seria mentira.
+  const naoSabe = carta.lado === 'outro' || (personagem === undefined && carta.personagemId !== undefined)
+  const vida: VidaNaCarta = naoSabe ? 'oculta' : recursos.length > 0 ? 'numeros' : 'sem'
   return {
     id: carta.id,
     tokenId: carta.tokenId,

@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { RespostaDaQueda } from '../../lib/batalha/combate'
+import { trazerQuemCaiu } from '../../pixi/cameraDaBatalha'
 import type { QuedaNaTela, TecnicaNaQueda } from './dadosDaQueda'
 import { lugarDaQueda, type LugarDaQueda } from './lugarDaQueda'
 import type { ConsultaDaFicha } from './MiraDoGolpe'
@@ -92,11 +93,13 @@ export interface PerguntaDaQuedaProps {
 
 /**
  * O pé ou o alto da tela, medido ao abrir, a cada `resize`, quando a lista muda e quando o corte do golpe sai (a câmera pode
- * ter andado). Lê a caixa pelo `offset*`: a entrada dela (transform) não entra na conta.
+ * ter andado). Lê a caixa pelo `offset*`: a entrada dela (transform) não entra na conta. Cobrindo quem caiu nos dois lugares,
+ * a câmera traz a ficha para fora da caixa.
  */
 function useLugarDaCaixa(itens: readonly QuedaNaTela[], ligado: boolean, palco: 'sim' | undefined, consulta: ConsultaDaFicha | undefined) {
   const lista = useRef<HTMLUListElement>(null)
   const [onde, setOnde] = useState<LugarDaQueda>('pe')
+  const [coberta, setCoberta] = useState<string | null>(null)
   const quemCaiu = useRef(itens)
   quemCaiu.current = itens
   const chave = itens.map((item) => `${item.tokenId}:${item.tecnicas.length}`).join(' ')
@@ -111,23 +114,30 @@ function useLugarDaCaixa(itens: readonly QuedaNaTela[], ligado: boolean, palco: 
       const tela = raiz.getBoundingClientRect()
       const estilo = getComputedStyle(raiz)
       const esquerda = tela.left + Math.min(...caixas.map((caixa) => caixa.offsetLeft))
-      setOnde(
-        lugarDaQueda(
-          {
-            esquerda,
-            direita: esquerda + Math.max(...caixas.map((caixa) => caixa.offsetWidth)),
-            altura: ultima.offsetTop + ultima.offsetHeight - primeira.offsetTop,
-            alto: tela.top + (Number.parseFloat(estilo.paddingTop) || 0),
-            pe: tela.bottom - (Number.parseFloat(estilo.paddingBottom) || 0),
-          },
-          quemCaiu.current.flatMap((item) => consulta(item.tokenId) ?? []),
-        ),
+      const lugar = lugarDaQueda(
+        {
+          esquerda,
+          direita: esquerda + Math.max(...caixas.map((caixa) => caixa.offsetWidth)),
+          altura: ultima.offsetTop + ultima.offsetHeight - primeira.offsetTop,
+          alto: tela.top + (Number.parseFloat(estilo.paddingTop) || 0),
+          pe: tela.bottom - (Number.parseFloat(estilo.paddingBottom) || 0),
+        },
+        quemCaiu.current.flatMap(({ tokenId }) => {
+          const ponto = consulta(tokenId)
+          return ponto === null ? [] : [{ ...ponto, tokenId }]
+        }),
       )
+      setOnde(lugar.onde)
+      setCoberta(lugar.coberta)
     }
     medir()
     window.addEventListener('resize', medir)
     return () => window.removeEventListener('resize', medir)
   }, [chave, ligado, palco, consulta])
+  // Depois da pintura do lugar escolhido: a câmera pergunta à tela onde o mapa aparece, e a caixa já tem de estar lá.
+  useEffect(() => {
+    if (coberta !== null && palco !== 'sim') trazerQuemCaiu(coberta)
+  }, [coberta, onde, palco])
   return { lista, onde }
 }
 

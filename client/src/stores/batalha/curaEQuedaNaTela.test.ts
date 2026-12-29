@@ -7,14 +7,17 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Container } from 'pixi.js'
 import { expect, it, vi } from 'vitest'
+import { faixaDoJogador } from '../../components/batalha/dadosDaFaixa'
 import { quemEstaNoChao } from '../../components/batalha/dadosDaQueda'
+import { lugarDaQueda } from '../../components/batalha/lugarDaQueda'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
 import { EfeitosDaBatalha } from '../../components/batalha/EfeitosDaBatalha'
 import { mecanicaDoModelo } from '../../lib/batalha/mecanica/modelos'
-import { efeitosParaJogador } from '../../lib/batalha/vistaDoJogador'
+import { efeitosParaJogador, type CartaParaJogador, type EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
 import { novoCartao } from '../../lib/personagem'
 import { SISTEMA_DO_TESTE } from '../../lib/treino/fichasDeTreino.testkit'
 import { parseBatalhaEfeitos } from '../../net/protocoloDaBatalha'
+import { aVezTrocou, registrarCameraDaBatalha, trazerQuemCaiu } from '../../pixi/cameraDaBatalha'
 import { registrarFichasDoImpacto } from '../../pixi/impactoNasFichas'
 import { batalha, cena, CENA, comMais, HEROI, MESTRE, naVezDe, pirata, recurso, semTecnica, token, vidaNaFicha } from '../batalhaFabrica.queda.testkit'
 
@@ -46,4 +49,33 @@ it('a tela que abre com a luta em curso deita quem está com 0 de vida, e deixa 
   expect([...fichas].filter(([, { rotation }]) => rotation !== 0).map(([tokenId]) => tokenId)).toEqual(['tok_caida'])
   act(() => root.unmount())
   desligar()
+})
+
+it('a carta do companion fora da vez dele não diz que ele não tem vida: a tela da dona só não recebeu a ficha', () => {
+  const vidaNaCarta = (personagemId?: string) => {
+    const carta: CartaParaJogador = { id: 'carta_raposa', tokenId: 'tok_raposa', nome: 'Raposa', lado: 'eu', companionDe: HEROI, ...(personagemId === undefined ? {} : { personagemId }) }
+    const estado: EstadoParaJogador = { rodada: 1, turno: { n: 1, m: 1 }, vez: null, proxima: null, minhaVez: false, vezForaDaVista: false, cartas: [carta], registro: [], regras: null }
+    return faixaDoJogador({ estado, fichas: [], personagens: [], sistema: SISTEMA_DO_TESTE }).cartas.map(({ vida }) => vida)
+  }
+  expect([vidaNaCarta('p_raposa'), vidaNaCarta()]).toEqual([['oculta'], ['sem']])
+})
+
+it('com duas técnicas numa tela de 768, a ficha que a caixa cobriria nos dois lugares vem para onde o mapa aparece', () => {
+  // Os números da tela: o painel aberto à esquerda, a faixa da ordem no alto e a caixa de 896 x 384.
+  const caixa = { esquerda: 376, direita: 1272, altura: 384, alto: 198, pe: 672 }
+  const caida = { tokenId: 'tok_caida', x: 575, y: 420, raio: 40 }
+  expect(lugarDaQueda(caixa, [caida])).toEqual({ onde: 'pe', coberta: 'tok_caida' })
+  expect(lugarDaQueda(caixa, [{ ...caida, y: 640 }])).toEqual({ onde: 'alto', coberta: null })
+
+  const [canvas, tapa] = [document.createElement('canvas'), document.createElement('div')]
+  const naCaixa = (x: number, y: number) => x > caixa.esquerda && x < caixa.direita && y > caixa.pe - caixa.altura && y < caixa.pe
+  Reflect.set(document, 'elementFromPoint', (x: number, y: number) => (x < 286 || y < 186 || naCaixa(x, y) ? tapa : canvas))
+  const irPara = vi.fn<(alvo: { scale: number; x: number; y: number }) => void>()
+  const desligar = registrarCameraDaBatalha({ pontoDaFicha: () => caida, camera: () => ({ scale: 1, x: 0, y: 0 }), tela: () => ({ width: 1366, height: 768 }), irPara, elemento: () => canvas })
+  aVezTrocou('tok_da_vez')
+  trazerQuemCaiu(caida.tokenId)
+  desligar()
+  Reflect.deleteProperty(document, 'elementFromPoint')
+  const destino = irPara.mock.calls.map(([alvo]) => ({ x: caida.x + alvo.x, y: caida.y + alvo.y }))
+  expect(destino.map(({ x, y }) => [x > 286 && y > 186, naCaixa(x, y)])).toEqual([[true, false]])
 })

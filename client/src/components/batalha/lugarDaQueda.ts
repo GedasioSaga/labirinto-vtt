@@ -1,6 +1,7 @@
 /**
  * Onde a caixa "Você caiu" mora: no pé da tela, como sempre, ou no alto, quando o pé cobriria a ficha que caiu. Cobrindo nos
- * dois (a tela baixa, a ficha no meio), o que cobre menos; no empate, o pé. Puro.
+ * dois (a tela baixa, a ficha no meio), o que cobre menos, e a ficha coberta sai dita para a câmera trazê-la; no empate, o
+ * pé. Puro.
  */
 
 export type LugarDaQueda = 'pe' | 'alto'
@@ -21,8 +22,10 @@ function coberto({ x, y, raio }: { x: number; y: number; raio: number }, caixa: 
   return largura > 0 && altura > 0 ? largura * altura : 0
 }
 
-export function lugarDaQueda(caixa: CaixaDaQueda, fichas: readonly { x: number; y: number; raio: number }[]): LugarDaQueda {
+export function lugarDaQueda(caixa: CaixaDaQueda, fichas: readonly { tokenId: string; x: number; y: number; raio: number }[]): { onde: LugarDaQueda; coberta: string | null } {
   const altura = Math.min(caixa.altura, Math.max(0, caixa.pe - caixa.alto))
   const soma = (topo: number, fundo: number) => fichas.reduce((total, ficha) => total + coberto(ficha, caixa, topo, fundo), 0)
-  return soma(caixa.alto, caixa.alto + altura) < soma(caixa.pe - altura, caixa.pe) ? 'alto' : 'pe'
+  const onde = soma(caixa.alto, caixa.alto + altura) < soma(caixa.pe - altura, caixa.pe) ? 'alto' : 'pe'
+  const topo = onde === 'alto' ? caixa.alto : caixa.pe - altura
+  return { onde, coberta: fichas.find((ficha) => coberto(ficha, caixa, topo, topo + altura) > 0)?.tokenId ?? null }
 }
