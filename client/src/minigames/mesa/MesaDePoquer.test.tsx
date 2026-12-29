@@ -39,3 +39,22 @@ it('no empate acendem as cinco cartas de cada um que ganhou, e a de quem perdeu 
   expect(relato(tela(depois, antes.vezDe))).toMatch(/^Seu tempo acabou\. /)
   expect(relato(tela(depois, (antes.vezDe + 1) % 3))).toMatch(new RegExp(`^O tempo de ${NOMES[antes.vezDe]} acabou\\. `))
 })
+
+it('o tempo que fecha a rodada aparece dos dois lados: com a rua nova na mesa e quando a mão acaba ali', () => {
+  const estourar = (e: EstadoPoquer): EstadoPoquer => poquer.relogio?.acabou(e) ?? e
+  const antes = poquer.comecar(2, 7)
+  const quem = antes.vezDe
+  const outro = 1 - quem
+  const pagar = poquer.lancesValidos(antes, quem).find((l) => l.tipo === 'pagar')
+  const pago = pagar === undefined ? undefined : poquer.jogar(antes, quem, pagar)
+  if (pago?.ok !== true) throw new Error('quem fala primeiro não pagou')
+  const rua = estourar(pago.estado)
+  expect(rua.mesa).toHaveLength(3)
+  expect(relato(tela(rua, outro))).toMatch(/^Seu tempo acabou\. Você passou\. Vieram /)
+  expect(relato(tela(rua, quem))).toMatch(new RegExp(`^O tempo de ${NOMES[outro]} acabou\\. ${NOMES[outro]} passou\\. Vieram `))
+
+  const fim = estourar(antes)
+  expect(fim.fase).toBe('fimDaMao')
+  expect(relato(tela(fim, quem))).toMatch(new RegExp(`^Seu tempo acabou\\. ${NOMES[outro]} ganhou `))
+  expect(relato(tela(fim, outro))).toMatch(new RegExp(`^O tempo de ${NOMES[quem]} acabou\\. Você ganhou `))
+})

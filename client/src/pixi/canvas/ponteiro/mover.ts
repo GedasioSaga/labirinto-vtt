@@ -1,6 +1,7 @@
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaRect, MARQUEE_DRAG_THRESHOLD_SCREEN_PX } from '../../../lib/areaSelection'
 import { rotuloDaCurvaDaCerca } from '../../../lib/cercaCurva'
+import type { PontaQueCresce } from '../../../lib/encostarParede'
 import { dimensionLabel } from '../../../lib/dimensionText'
 import { measureDistance } from '../../../lib/measurement'
 import { resizeTokenSize } from '../../../lib/objectTransform'
@@ -12,7 +13,7 @@ import { useMiraNoMapa } from '../../../stores/batalha/miraNoMapa'
 import { isLaserArmed, useLaserStore } from '../../../stores/laserStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { useNoiseStore } from '../../../stores/noiseStore'
-import { drawCircleDraft, drawCurveDraft, drawEllipseDraft, drawFreehandDraft, drawLightDraft, drawLineDraft, drawPolygonDraft, drawRectDraft, drawRegionDraft, drawRegularPolygonDraft, drawRoomDraft, drawStairDraft, drawWallDraft } from '../../drawDraft'
+import { drawCircleDraft, drawCurveDraft, drawEllipseDraft, drawFreehandDraft, drawLightDraft, drawLineDraft, drawPolygonDraft, drawPontasQueChegam, drawRectDraft, drawRegionDraft, drawRegularPolygonDraft, drawRoomDraft, drawStairDraft, drawWallDraft } from '../../drawDraft'
 import { drawFloorDraft } from '../../drawFloor'
 import { drawSelectionMarquee } from '../../drawSelectionMarquee'
 import { panBy } from '../../world'
@@ -22,6 +23,13 @@ import type { ContextoDoPonteiro } from './contexto'
 import { girarCone } from './giroDoCone'
 import { moverPincelDaZona } from './pincelDaZona'
 import { moverPincelDoConjunto } from './pincelDoConjunto'
+
+/** As paredes que crescem até a ponta puxada: guardadas para o soltar (`fecharArrastoDePonta`) e mostradas agora. */
+function mostrarQuemChega(ctx: ContextoDoPonteiro, vizinhas: readonly PontaQueCresce[]): void {
+  if (vizinhas.length === 0 && ctx.gesto.pontasQueChegam.length === 0) return
+  ctx.gesto.pontasQueChegam = vizinhas
+  drawPontasQueChegam(ctx.draftGraphics, vizinhas)
+}
 
 /**
  * O POINTERMOVE DO EDITOR (`PixiCanvas.tsx`, Fase 3 da arrumação): o passo de
@@ -231,6 +239,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // dezenas de Ctrl+Z.
     if (magnet) {
       ctx.showGuides({ guides: [], gaps: [] })
+      mostrarQuemChega(ctx, [])
       useMapStore.getState().updateWallPointLive(ctx.gesto.draggingWallPointId, ctx.gesto.draggingWallPointIndex, magnet.x, magnet.y)
       ctx.mostrarPontaPuxada(ctx.gesto.pointDragAnchors, magnet)
       return
@@ -238,7 +247,13 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // Sem ímã, a grade e a guia (borda e centro das caixas vizinhas e as
     // pontas das outras paredes, pedido 3, fatia 2) e, por último, o
     // grude de ângulo na outra ponta (`pontoComGrude`).
-    const ponta = ctx.pontaComGuiaEGrude(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
+    const guiada = ctx.pontaComGuiaEGrude(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
+    // Por cima, a parede vizinha a até 1/3 de casa (28/12/2026), como no traço novo. A ponta que mudou de lugar não mostra
+    // guia: ela prometeria o alinhamento de antes. Quem cresce até ela é prévia até soltar.
+    const oposta = ctx.gesto.pointDragAnchors.at(0)
+    const { ate: ponta, vizinhas } = livre || oposta === undefined ? { ate: guiada, vizinhas: [] } : ctx.pontaEncostada(ctx.gesto.draggingWallPointId, oposta, guiada)
+    if (ponta !== guiada) ctx.showGuides({ guides: [], gaps: [] })
+    mostrarQuemChega(ctx, vizinhas)
     useMapStore.getState().updateWallPointLive(ctx.gesto.draggingWallPointId, ctx.gesto.draggingWallPointIndex, ponta.x, ponta.y)
     ctx.mostrarPontaPuxada(ctx.gesto.pointDragAnchors, ponta)
     return

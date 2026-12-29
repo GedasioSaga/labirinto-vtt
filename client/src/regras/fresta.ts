@@ -4,8 +4,9 @@
  * medido em casas (em px ele mudaria com o zoom de quem desenhou e com a casa do mapa), e a EMENDA, o trecho que o fecha.
  *
  * Quem usa: o passo solto (`lib/collision.ts`), o passo em blocos da batalha (`lib/batalha/blocos.ts`), a saída do cômodo
- * sem porta (`regras/movimento/saidaDoComodo.ts`) e a ferramenta Parede (`lib/encostarParede.ts`). O mesmo número nos
- * quatro: o que não passa é o que o desenho fecha.
+ * sem porta (`regras/movimento/saidaDoComodo.ts`), as ferramentas Parede e Sala livre (`lib/encostarParede.ts`) e o botão que
+ * fecha as frestas de um mapa pronto (`lib/frestasDoMapa.ts`). O mesmo número em todos: o que não passa é o que o desenho fecha.
+ * A luz e a visão não leem isto: elas param quando a parede cresce.
  */
 import type { RegionPoint } from '../types/map'
 

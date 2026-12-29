@@ -1,5 +1,6 @@
 import type { AltMeasure } from '../../lib/altMeasure'
 import type { AreaBounds } from '../../lib/areaSelection'
+import type { PontaQueCresce } from '../../lib/encostarParede'
 import type { HoverTarget } from '../../lib/hoverHitTest'
 import type { Corner } from '../../lib/objectTransform'
 import { ROOM_CIRCLE_SIDES } from '../../lib/roomCircle'
@@ -59,6 +60,8 @@ export interface EstadoDoGesto {
   // ao soltar: 0 de 2 tentativas no passeio cego de 16/09/2026.
   regionDraftStart: Point | null
   regionDraftRawStart: Point | null
+  /** Os cantos da Sala livre clicados com o Ctrl: ali nada encosta (28/12/2026). */
+  regionDraftSoltos: readonly Point[]
   freehandDraftPoints: Point[]
   lineDraftStart: Point | null
   circleDraftCenter: Point | null
@@ -175,6 +178,8 @@ export interface EstadoDoGesto {
   // ponta da parede, ou os dois vizinhos do vértice —, parados o gesto inteiro.
   pointDragSnapshot: MapData | null
   pointDragAnchors: Point[]
+  /** As pontas soltas de outras paredes que crescem até a ponta puxada: prévia no arrasto, mapa ao soltar. */
+  pontasQueChegam: readonly PontaQueCresce[]
   draggingWallBodyId: string | null
   draggingRegionBodyId: string | null
   // Alt+arrastar de Sala: id da sala original da cópia arrastada (senão `null`).
@@ -339,6 +344,7 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
     regionDraftPoints: [],
     regionDraftStart: null,
     regionDraftRawStart: null,
+    regionDraftSoltos: [],
     freehandDraftPoints: [],
     lineDraftStart: null,
     circleDraftCenter: null,
@@ -385,6 +391,7 @@ export function criarEstadoDoGesto(): EstadoDoGesto {
     draggingRegionPointIndex: 0,
     pointDragSnapshot: null,
     pointDragAnchors: [],
+    pontasQueChegam: [],
     draggingWallBodyId: null,
     draggingRegionBodyId: null,
     altDragRegionSource: null,

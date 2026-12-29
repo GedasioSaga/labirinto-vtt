@@ -1,5 +1,6 @@
 import { useDocumentosDoMestreStore } from '../../../components/documentos/documentosDoMestreStore'
 import { STAIR_CLICK_WITHOUT_DRAG_TEXT } from '../../../components/labels'
+import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaRect, classifyMarqueeGesture } from '../../../lib/areaSelection'
 import { findConcealZoneAt } from '../../../lib/concealZones'
 import { buildCircleDrawing, buildCurveDrawing, buildEllipseDrawing, buildFreehandDrawing, buildLineDrawing, buildRectDrawing, buildRegularPolygonRoomFromDraft, buildRoomFromDraft, buildWallFromDraft, isValidCircleDraft, isValidCurveDraft, isValidEllipseDraft, isValidFreehandDraft, isValidLineDraft, isValidRectDraft, isValidRegularPolygonDraft, isValidRoomDraft, isValidWallDraft } from '../../../lib/drawingFactory'
@@ -330,7 +331,11 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       ctx.draftGraphics.clear()
     } else {
       // O canto gruda na reta do anterior, como a prévia mostrou (`cantoDoTracado`).
-      ctx.gesto.regionDraftPoints = [...ctx.gesto.regionDraftPoints, ctx.cantoDoTracado(start, rawStart, event)]
+      const canto = ctx.cantoDoTracado(start, rawStart, event)
+      // O Ctrl do clique deixa aquele canto solto das paredes vizinhas; clicar de novo no mesmo lugar sem ele desfaz.
+      const outrosSoltos = ctx.gesto.regionDraftPoints.length === 0 ? [] : ctx.gesto.regionDraftSoltos.filter((p) => p.x !== canto.x || p.y !== canto.y)
+      ctx.gesto.regionDraftSoltos = isFreeMoveModifier(event) ? [...outrosSoltos, canto] : outrosSoltos
+      ctx.gesto.regionDraftPoints = [...ctx.gesto.regionDraftPoints, canto]
       ctx.drawRegionDraftPreview(null)
     }
   }

@@ -116,7 +116,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   // mais o que a Região não tem e é o motivo desta ferramenta existir: o
   // resultado é Sala, com parede em todo lado e porta possível.
   roomFree:
-    'Clique canto a canto para desenhar uma sala com o formato que quiser. Duplo clique ou Enter fecha (mín. 3 cantos), Backspace/Ctrl+Z tira o último canto, Esc cancela. Nasce com parede em todos os lados — para a entrada, use Porta (D).',
+    'Clique canto a canto para desenhar uma sala com o formato que quiser. Duplo clique ou Enter fecha (mín. 3 cantos), Backspace/Ctrl+Z tira o último canto, Esc cancela. Nasce com parede em todos os lados — para a entrada, use Porta (D). As paredes que param perto dela encostam sozinhas; segure Ctrl no clique para deixar solta.',
   stair: 'Clique e arraste para desenhar um lance de escada.',
   token: 'Clique no mapa para colocar um token — escolha uma imagem depois no painel, ou deixe o círculo genérico.',
   prop: 'Clique no mapa e escolha uma imagem — vira um objeto que pode ser arrastado depois (ferramenta Selecionar).',
@@ -173,7 +173,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
  * cantos", "para a entrada, use Porta") ensinaria o gesto errado.
  */
 export const ROOM_FREE_WALL_HINT =
-  'Clique ponto a ponto para traçar a parede. Duplo clique ou Enter termina (mín. 2 pontos); termine no primeiro ponto para fechar o contorno. Backspace/Ctrl+Z tira o último ponto, Esc cancela.'
+  'Clique ponto a ponto para traçar a parede. Duplo clique ou Enter termina (mín. 2 pontos); termine no primeiro ponto para fechar o contorno. Perto de outra parede, a ponta encosta nela sozinha; segure Ctrl no clique para deixar solta. Backspace/Ctrl+Z tira o último ponto, Esc cancela.'
 
 /**
  * A dica curta da cabeça da ficha da ferramenta (página Ficha, fatia 7 do

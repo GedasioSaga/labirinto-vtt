@@ -2,6 +2,7 @@ import { expect, vi } from 'vitest'
 import { ADVENTURE_VERSION, type Adventure } from '../../lib/adventure'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { hostWorldOf, useAdventureStore } from '../../stores/adventureStore'
+import { mundoComAsFichasNaMao } from '../../stores/mapa/naMaoDoMestre'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData, Pin, Token, Wall } from '../../types/map'
 import { createPlayerConnection, type PlayerConnection, type PlayerConnectionOptions, type StorageLike } from '../../player/playerConnection'
@@ -123,7 +124,7 @@ export function criarBancada(automacao?: DepsDaVisao['automacao']): Bancada {
   const controlador = criarControladorDaVisao({
     ...(automacao === undefined ? {} : { automacao }),
     getMap: () => useMapStore.getState().map,
-    getWorld: () => hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map),
+    getWorld: () => mundoComAsFichasNaMao(hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map), null),
     avisos: PILHA_DO_EDITOR,
     // Um par novo a cada abertura: fechar o teste fecha o lado do host.
     abrirCanal: () => {
