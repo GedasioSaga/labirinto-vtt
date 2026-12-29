@@ -2,10 +2,10 @@
  * A MESA: o estado da página do mestre. Guarda o relevo, a ferramenta na mão, o que está escolhido, o jeito de ver e a
  * pilha do desfazer (um passo por gesto). Não conhece tela nem painel: os dois escutam e chamam.
  */
-import { CENAS, mapaGrande } from './cenas.js'
+import { CENAS, mapaGrande, mapaVazio } from './cenas.js'
 import {
   MONTANHA_PADRAO, PENHASCO_PADRAO,
-  apagar, criarEstado, guardarFicha, levar, malhaDe, mudarForma, mudarMapa, outraSemente, passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, sortearDeNovo,
+  apagar, guardarFicha, levar, malhaDe, mudarForma, mudarMapa, outraSemente, passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, sortearDeNovo,
 } from './relevo.js'
 
 const PASSOS_GUARDADOS = 80
@@ -116,7 +116,7 @@ export function criarMesa(idDaCena) {
       mesa.olhar.vista = c.vista
       trocarTudo(c.fazer(), `${c.nome}. Ctrl+Z traz o mapa de antes.`)
     },
-    comecarVazio: () => trocarTudo(criarEstado(72, 54, mesa.semente()), 'Mapa vazio. Pegue Montanha, aperte no meio e puxe.'),
+    comecarVazio: () => trocarTudo(mapaVazio(mesa.semente()), 'Mapa vazio, só com as três fichas. Pegue Montanha, aperte no meio e puxe.'),
     abrirMapaGrande: () => trocarTudo(mapaGrande(), 'Mapa grande, 160 por 120. Ctrl+Z traz o mapa de antes.'),
   }
   return mesa
@@ -193,7 +193,7 @@ export function criarMesa(idDaCena) {
     mesa.estado = r.estado
     if (tipo) mesa.escolhido = { tipo, id: r.id }
     soltarOQueSumiu()
-    if (r.avisos.length) mesa.recado = { texto: r.avisos.join(' '), tom: r.saiu.length ? 'ruim' : '' }
+    if (r.avisos.length) mesa.recado = { texto: r.avisos.join(' '), tom: r.saiu.length || r.pelaMetade ? 'ruim' : '' }
     else mesa.recado = texto === null ? null : { texto, tom: '' }
     avisar('relevo', onde ? { ...onde, dura } : null)
     return true

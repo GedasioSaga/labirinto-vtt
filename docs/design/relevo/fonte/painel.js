@@ -4,7 +4,7 @@
  * assunto, para o controle deslizante não perder a alça no meio do gesto.
  */
 import { CENAS } from './cenas.js'
-import { METROS_POR_ALTURA, PONTES, RAIO_DA_MONTANHA, alturaDaFicha, degrausDaMontanha, malhaDe, quedasDoRio } from './relevo.js'
+import { ESTREITA, METROS_POR_ALTURA, PONTES, RAIO_DA_MONTANHA, alturaDaFicha, degrausDaMontanha, malhaDe, quedasDoRio } from './relevo.js'
 import { VISTAS } from './vistas.js'
 
 const FERRAMENTAS = [
@@ -246,7 +246,7 @@ export function criarPainel({ mesa, verComo }) {
         opcoes('O que é', NOMES_DAS_PASSAGENS, () => ler().tipo, (v) => clica({ tipo: v }), 'gr-seg--dois'),
         ...(ponte
           ? [nota(`Vai até ${quadrados(ponte.vao)}, com até ${ponte.desnivel} de diferença entre as pontas. A ficha passa por cima e por baixo.`)]
-          : [medida('Largura', 1, 4, 1, quadrados, () => ler().largura, (v) => ({ largura: v }), anda, para), nota(tipo === 'escada' ? 'Talhada na rocha. Se o traço cruza vários andares, nasce uma escada em cada um.' : 'Comprida e suave: precisa de mais chão que a escada.')]),
+          : [medida('Largura', ESTREITA, 4, 0.5, quadrados, () => ler().largura, (v) => ({ largura: v }), anda, para), nota(tipo === 'escada' ? 'Talhada na rocha. Se o traço cruza vários andares, nasce uma escada em cada um onde couber, e o recado diz qual faltou.' : 'Comprida e suave: ocupa o dobro do chão da escada. Em andares apertados pode não caber, e o recado diz qual faltou.')]),
       ),
     ]
   }

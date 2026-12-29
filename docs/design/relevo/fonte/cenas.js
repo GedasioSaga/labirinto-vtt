@@ -102,6 +102,9 @@ export const CENAS = [
 ]
 export const cena = (id) => CENAS.find((c) => c.id === id).fazer()
 
+/** O mapa em branco já com as três fichas, embaixo, fora do lugar onde ele vai puxar a primeira montanha. */
+export const mapaVazio = (semente) => comFichas(criarEstado(72, 54, semente), [[36.5, 47.5], [33.5, 47.5], [39.5, 47.5]])
+
 /** 160 x 120 cheio de montanha: é o teste de peso. */
 export function mapaGrande(semente = 1) {
   let e = criarEstado(160, 120, 900 + semente)

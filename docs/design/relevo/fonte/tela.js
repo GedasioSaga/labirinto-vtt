@@ -6,8 +6,8 @@
  */
 import { comprimento, entre } from './contas.js'
 import { PX, cenaDoMestre, mudancas } from './cena.js'
-import { RAIO_DA_MONTANHA, alturaDaFicha, ladoDeCima, malhaDe, noPonto, pisoDaPonte } from './relevo.js'
-import { CRESCE, SUBIDA, doMapa, doPlano, paraTela, tapado } from './vistas.js'
+import { RAIO_DA_MONTANHA, alturaDaFicha, ladoDeCima, malhaDe, noPonto, quadradoDaPonte } from './relevo.js'
+import { CRESCE, SUBIDA, doMapa, doPlano, lugarTocado, paraTela, ponteNaTela, tapado } from './vistas.js'
 import { criarRiscos, quedaDaFicha } from './riscos.js'
 import { PASSO_DO_VIVO, criarVivos } from './vivos.js'
 
@@ -161,16 +161,16 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
       const [a, b] = paraTela(proj, f.x, f.y, alturaDaFicha(M, f))
       return comprimento(a - sx, b - sy) < 0.6
     })
-    const ponte = M.pontes.find((p) => pisoDaPonte(p, ...doPlano(proj, sx, sy, (p.za + p.zb) / 2), 0.1) !== null)
-    const naPonte = ponte ? doPlano(proj, sx, sy, (ponte.za + ponte.zb) / 2) : null
+    const achada = ponteNaTela(proj, sx, sy, M.pontes)
+    const ponte = achada && achada.ponte
+    const naPonte = achada && [achada.x, achada.y]
     const coisa = ficha ? { tipo: 'ficha', id: ficha.id } : ponte ? { tipo: 'ponte', id: ponte.id } : noPonto(mesa.estado, x, y, { pinceis: mesa.ferramenta === 'apagar' })
     return { x, y, coisa, ponte, naPonte }
   }
 
   /** Há uma ponte entre o olho e esta ficha? */
   function embaixoDaPonte(proj, f) {
-    const [sx, sy] = paraTela(proj, f.x, f.y, f.z)
-    return cena.pontes.some((p) => pisoDaPonte(p, ...doPlano(proj, sx, sy, (p.za + p.zb) / 2), 0.1) !== null)
+    return ponteNaTela(proj, ...paraTela(proj, f.x, f.y, f.z), cena.pontes) !== null
   }
 
   // -------------------------------------------------------------- o relevo mudou
@@ -227,6 +227,8 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
       deOndeSaiu = { ...alvo, jeito }
       jogadora.entrar(mesa.estado)
       cena = jogadora.cena()
+      // A água e o fogo também: até o primeiro passo dela eles seriam os do mestre.
+      vivos.trocarCena(cena, chaoDaCena)
       seguirAFicha(performance.now(), ZOOM_DELA)
       Object.assign(camera, alvo)
     } else {
@@ -352,7 +354,7 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     if (leva && andou) {
       const { x, y, ponte, naPonte } = mira(e.offsetX, e.offsetY)
       const emCima = ponte && leva.tipo === 'ficha' && !e.shiftKey
-      mesa.levar({ ...leva, naPonte: emCima }, ...(emCima ? naPonte : [x, y]))
+      mesa.levar({ ...leva, naPonte: emCima }, ...(emCima ? quadradoDaPonte(ponte, ...naPonte) : [x, y]))
     } else if (mover) {
       if (!andou && botao === 0 && !espaco) tocar(e.offsetX, e.offsetY)
     } else if (traco) terminarTraco(andou)
@@ -361,7 +363,11 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
 
   function tocar(px, py) {
     if (vendo === 'jogadora') {
-      jogadora.tocar(...noMapa(px, py))
+      const [x, y] = noMapa(px, py)
+      const lugares = [lugarTocado(projecao(), ...naCamera(px, py), cena.pontes, chaoDaCena)]
+      // Vista de cima, a ponte e o chão embaixo dela são o mesmo ponto: se não dá para subir nela, ela passa por baixo.
+      if (jeito !== 'inclinada' && lugares[0].piso !== null) lugares.push({ x, y, piso: null })
+      jogadora.tocar(lugares)
       return
     }
     const { x, y, coisa } = mira(px, py)

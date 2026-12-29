@@ -104,7 +104,7 @@ export function criarRiscos({ mesa }) {
 
   // -------------------------------------------------------------- o que está sendo puxado
 
-  /** `t`: o gesto em andamento (`tela.js`). Devolve a recusa, se ele soltasse agora. */
+  /** `t`: o gesto em andamento (`tela.js`). Devolve o que não cabe (tudo ou uma parte), se ele soltasse agora. */
   function traco(ctx, v, t) {
     if (t.tipo === 'montanha') return aMontanha(ctx, v, t)
     if (t.tipo === 'penhasco') return oPenhasco(ctx, v, t)
@@ -210,7 +210,7 @@ export function criarRiscos({ mesa }) {
   }
 
   function aPassagem(ctx, v, { a, b }) {
-    const { faixas, recusa } = preverPassagem(mesa.estado, a, b, mesa.novo.passagem)
+    const { faixas, faltou, recusa, aviso } = preverPassagem(mesa.estado, a, b, mesa.novo.passagem)
     caminho(ctx, v, [a, b], false)
     ctx.setLineDash([6 * v.dpr, 6 * v.dpr])
     riscar(ctx, v, recusa ? BRASA : LATAO, 2)
@@ -226,7 +226,17 @@ export function criarRiscos({ mesa }) {
       riscar(ctx, v, LATAO, 1.5)
       rotulo(ctx, v, v.naTela((f.a[0] + f.b[0]) / 2, (f.a[1] + f.b[1]) / 2, (za + zb) / 2), `${Math.round(za)} a ${Math.round(zb)}`)
     }
-    return recusa
+    // O andar em que não cabe fica marcado no lugar dele: sem isso a escada pela metade parece inteira.
+    for (const f of faltou) {
+      const [p, q] = [v.naTela(...f.a, f.de), v.naTela(...f.b, f.para)]
+      ctx.beginPath()
+      ctx.moveTo(...p)
+      ctx.lineTo(...q)
+      riscar(ctx, v, BRASA, 4)
+      // Uma linha acima: num andar estreito ele cairia em cima do número da escada que coube.
+      rotulo(ctx, v, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 28 * v.dpr], `${f.de} a ${f.para}: não cabe`, BRASA)
+    }
+    return recusa || aviso
   }
 
   function oRio(ctx, v, { pontos }) {

@@ -43,7 +43,10 @@ async function abrir() {
       clearTimeout(marcada)
       marcada = setTimeout(() => tela.trocarRelevo(efeito), 0)
     }
-    if (oQue === 'mapa') tela.novoMapa()
+    if (oQue === 'mapa') {
+      jogadora.esquecer()
+      tela.novoMapa()
+    }
     if (oQue === 'olhar') tela.trocarJeito()
     if (oQue === 'ferramenta') tela.largarTraco()
     tela.pedir()

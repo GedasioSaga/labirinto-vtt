@@ -451,14 +451,17 @@ export function criarPintor({ objetos, ladrilhos }) {
   function desenharObjeto(o) {
     const deLado = T.deLado
     const ehArvore = o.alto > 0.9 && !o.nome.startsWith('pedra')
-    const peca = pecas.get(o.nome)
+    // Na vista inclinada a barraca, o barril e o mastro são os da 3/4 do programa, com a frente à mostra e o giro pintado.
+    const emPe = deLado ? pecas.get(`${o.nome}|${((Math.round(o.giro / (Math.PI / 2)) % 4) + 4) % 4}`) : undefined
+    const peca = emPe || pecas.get(o.nome)
+    const giro = emPe ? 0 : o.giro
     const ergue = deLado && ehArvore ? 1.05 * o.tam : 0
     if (ergue) desenharTronco(o, ergue)
     // De lado a copa fica um pouco achatada, como tudo que é redondo visto assim.
     const achata = deLado && ehArvore ? 0.84 : 1
     const alcance = (Math.hypot(Math.max(-peca.x, peca.x + peca.w), Math.max(-peca.y, peca.y + peca.h)) / PX) * o.tam
-    const co = Math.cos(o.giro) / o.tam
-    const si = Math.sin(o.giro) / o.tam
+    const co = Math.cos(giro) / o.tam
+    const si = Math.sin(giro) / o.tam
     const m = entre(Math.round(Math.log2((2 ** T.nivel / o.tam) * 0.9)), 0, peca.mips.length - 1)
     const { L, A, px } = peca.mips[m]
     const k = 1 / 2 ** m

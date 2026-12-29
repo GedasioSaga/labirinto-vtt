@@ -4,10 +4,9 @@
  */
 import { entre, mistura } from './contas.js'
 import { cenaDaJogadora, mudancas } from './cena.js'
-import { andar, caminhoAte, celulaEm, malhaDe } from './relevo.js'
+import { andar, caminhoAte, celulaEm, malhaDe, pisoDaPonte } from './relevo.js'
 import { TUDO, semMemoria, vistaDaJogadora } from './visao.js'
-import { CORES_DAS_FICHAS } from './cenas.js'
-import { colunaDoMapa, doMapa } from './vistas.js'
+import { colunaDoMapa, doMapa, paraTela, ponteNaTela, tapado } from './vistas.js'
 import { dizerQueda } from './riscos.js'
 
 const TEMPO_DO_PASSO = 140
@@ -26,6 +25,7 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
   let ficha = null
   let memoria = semMemoria()
   let pacote = null
+  let pontesAVista = []
   let cena = null
   let de = null
   let passo = 0
@@ -38,14 +38,19 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
   let feito = ''
   const teclas = new Set()
 
-  return { entrar, sair, parar, tecla, tocar, quadro, onde, veuPorCima, aviso, cena: () => cena, fichas, altura: () => pacote.ela.z }
+  return { entrar, sair, esquecer, parar, tecla, tocar, quadro, onde, veuPorCima, aviso, cena: () => cena, fichas, altura: () => pacote.ela.z }
 
-  /** Entra (ou volta) com o relevo de agora. Outro mapa, outra memória. */
+  /** Abriu outra cena: o que ela viu era de outro mapa, mesmo que a cena seja a mesma. */
+  function esquecer() {
+    estado = null
+  }
+
+  /** Entra (ou volta) com o relevo de agora. Outro mapa, outra memória. Todo mapa nasce com a ficha dela. */
   function entrar(novo) {
     const mesmoMapa = estado && estado.semente === novo.semente && estado.largura === novo.largura && estado.altura === novo.altura
     estado = novo
     M = malhaDe(novo)
-    ficha = novo.fichas.find((f) => f.dela) || { id: -1, x: novo.largura / 2, y: novo.altura / 2, camada: 'chao', cor: CORES_DAS_FICHAS[0], dela: true }
+    ficha = novo.fichas.find((f) => f.dela)
     comecou = ficha
     if (!mesmoMapa || agoraVe.length !== M.H.length) {
       memoria = semMemoria()
@@ -62,7 +67,7 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
   /** Devolve a ficha onde ela parou, se andou. */
   function sair() {
     parar()
-    return ficha.x !== comecou.x || ficha.y !== comecou.y || ficha.camada !== comecou.camada ? (ficha.id < 0 ? null : ficha) : null
+    return ficha.x !== comecou.x || ficha.y !== comecou.y || ficha.camada !== comecou.camada ? ficha : null
   }
   function parar() {
     teclas.clear()
@@ -73,6 +78,7 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
     const r = vistaDaJogadora(estado, ficha, memoria)
     memoria = r.memoria
     pacote = r.pacote
+    pontesAVista = r.pontesAVista
     for (let q = 0; q < querVer.length; q += 1) querVer[q] = r.ve[q] ? 1 : memoria.celulas[q] ? 1 - LEMBRANCA : 0
     abrindo = true
     const antes = cena
@@ -92,9 +98,18 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
     return true
   }
 
-  /** Um clique leva a ficha até lá, só por onde ela já viu. A recusa é sempre a mesma: não conta o porquê. */
-  function tocar(x, y) {
-    const rota = caminhoAte(M, ficha, x, y, (a, b) => memoria.celulas[celulaEm(M, a, b)] === TUDO)
+  /** Ela já viu este passo: o chão dele, ou o pedaço de ponte em que ele pisa. */
+  function conhece(f) {
+    return f.camada === 'chao' ? memoria.celulas[celulaEm(M, f.x, f.y)] === TUDO : pacote.pontes.some((p) => pisoDaPonte(p, f.x, f.y, 0.3) !== null)
+  }
+
+  /**
+   * Um clique leva a ficha até lá, só por onde ela já viu: `lugares` são os pontos que o clique pode querer dizer, em
+   * ordem (`{ x, y, piso }`). A recusa é sempre a mesma: não conta o porquê.
+   */
+  function tocar(lugares) {
+    let rota = null
+    for (const l of lugares) rota ||= caminhoAte(M, ficha, l.x, l.y, conhece, l.piso)
     if (!rota) {
       dizer(RECUSA)
       return
@@ -155,7 +170,8 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
 
   /**
    * O véu, feito num quadriculado grosso preso ao mapa (senão ele treme quando a câmera anda) e esticado macio. Cada
-   * ponto da tela pergunta que chão se vê ali, em qualquer jeito de ver.
+   * ponto da tela pergunta que chão se vê ali, em qualquer jeito de ver. A ponte abre o véu por conta própria: ela se vê
+   * por cima de um fundo que ainda está escuro.
    */
   function veuPorCima(ctx, { x, y, escala }, v) {
     const g = Math.max(0.4, 9 / escala)
@@ -180,9 +196,31 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
           img.data[o + 3] = q < 0 ? 0 : (1 - agoraVe[q]) * 255
         }
       }
+      abrirNasPontes(img, { i0, j0, g, linhas }, v, pacote.pontes, LEMBRANCA)
+      abrirNasPontes(img, { i0, j0, g, linhas }, v, pontesAVista, 0)
       veu.putImageData(img, 0, 0)
     }
     ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(veu.canvas, (i0 * g - x) * escala, (j0 * g - y) * escala, L * g * escala, A * g * escala)
+  }
+}
+
+/** Clareia no véu os pontos em que se vê o piso de uma ponte. `escuro` = quanto sobra do véu ali, de 0 a 1. */
+function abrirNasPontes(img, { i0, j0, g, linhas }, v, pontes, escuro) {
+  const pontos = (p, eixo, primeiro, quantos) => {
+    const [a, b] = [paraTela(v.proj, ...p.a, p.za)[eixo], paraTela(v.proj, ...p.b, p.zb)[eixo]]
+    return [Math.min(a, b) - p.largura, Math.max(a, b) + p.largura].map((s) => entre(Math.floor(s / g) - primeiro, 0, quantos - 1))
+  }
+  for (const p of pontes) {
+    const [i1, i2] = pontos(p, 0, i0, img.width)
+    const [j1, j2] = pontos(p, 1, j0, img.height)
+    for (let j = j1; j <= j2; j += 1) {
+      for (let i = i1; i <= i2; i += 1) {
+        const achada = ponteNaTela(v.proj, (i0 + i + 0.5) * g, linhas[j], [p])
+        if (!achada || tapado(v.proj, achada.x, achada.y, pisoDaPonte(p, achada.x, achada.y, 0.1), v.chao)) continue
+        const o = (j * img.width + i) * 4 + 3
+        img.data[o] = Math.min(img.data[o], escuro * 255)
+      }
+    }
   }
 }

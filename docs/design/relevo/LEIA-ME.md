@@ -11,14 +11,16 @@ O que dá para fazer:
 3. **Subir e descer:** pinte para erguer ou afundar o chão. Alt inverte. O chão vai de -5 a +20.
 4. **Penhasco:** puxe a linha da beira. A tecla F vira o lado alto.
 5. **Passagem:** escada, rampa, ponte de pedra ou ponte de corda. A ficha passa por cima da ponte e também por baixo
-   (segure Shift ao soltar a ficha para deixá-la embaixo).
+   (segure Shift ao soltar a ficha para deixá-la embaixo). Um traço que cruza vários andares faz uma escada em cada um, e
+   o recado diz qual não coube.
 6. **Água:** puxe o rio pelos andares e ele cai em cachoeira. O lago fica num andar só.
 7. **Material:** seis chãos. "Neve só no alto" embranquece os topos e deixa o resto como está.
 8. **Fichas:** arraste. Elas só mudam de andar por escada, rampa ou ponte, e perto da beira aparece o tamanho da queda.
-9. **Ver como jogadora:** as setas andam. Embaixo ela vê só a parede; no alto vê longe e vê quem está embaixo.
+9. **Ver como jogadora:** as setas andam, e o clique leva até onde ela já viu, também para cima de uma ponte. Embaixo ela
+   vê só a parede; no alto vê longe e vê quem está embaixo.
 10. **O mapa** (nada selecionado): as três cenas prontas, a hora do dia, a névoa e a altura escrita, que só você vê.
 
-Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Começar vazio" limpa o mapa. "Mapa grande" é o teste de peso.
+Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Começar vazio" limpa o mapa e deixa só as três fichas. "Mapa grande" é o teste de peso.
 
 Três perguntas para você responder depois de brincar:
 

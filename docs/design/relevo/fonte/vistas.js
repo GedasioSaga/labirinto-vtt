@@ -5,6 +5,8 @@
  * pintado: visto de cima, a tela é o mapa. andares: visto de cima, cada altura um pouco maior que a de baixo, a partir
  * de um centro (a câmera, com a paralaxe ligada). inclinada: a altura sobe na tela.
  */
+import { pisoDaPonte, quadradoDaPonte } from './passagens.js'
+
 export const VISTAS = ['pintado', 'andares', 'inclinada']
 /** Quanto cresce cada 1 de altura no jeito em andares. */
 export const CRESCE = 0.012
@@ -70,6 +72,36 @@ export function doPlano({ vista, cx = 0, cy = 0 }, sx, sy, z) {
   if (vista === 'inclinada') return [sx, sy + z * SUBIDA]
   const k = vista === 'andares' ? 1 + CRESCE * z : 1
   return [cx + (sx - cx) / k, cy + (sy - cy) / k]
+}
+
+/** A ponte que passa num ponto da tela e o ponto dela que está ali: `{ ponte, x, y }`, ou `null`. */
+export function ponteNaTela(proj, sx, sy, pontes) {
+  for (const ponte of pontes) {
+    let z = (ponte.za + ponte.zb) / 2
+    let [x, y] = doPlano(proj, sx, sy, z)
+    // A ponte de corda pode ligar alturas diferentes: a altura do piso no ponto acerta o ponto, e assim por diante.
+    for (let k = 0; k < 3; k += 1) {
+      z = pisoDaPonte(ponte, x, y, 3) ?? z
+      ;[x, y] = doPlano(proj, sx, sy, z)
+    }
+    if (pisoDaPonte(ponte, x, y, 0.1) !== null) return { ponte, x, y }
+  }
+  return null
+}
+
+/**
+ * Onde um clique cai: na ponte, se é ela que se vê ali, ou no chão. `{ x, y, piso }`, com `piso` = a altura da ponte ou
+ * `null` no chão. Na vista inclinada a ponte aparece longe do chão que há embaixo dela, e os dois não podem se confundir.
+ */
+export function lugarTocado(proj, sx, sy, pontes, altura) {
+  const achada = ponteNaTela(proj, sx, sy, pontes)
+  if (achada) {
+    const [x, y] = quadradoDaPonte(achada.ponte, achada.x, achada.y)
+    const piso = pisoDaPonte(achada.ponte, x, y, 0.3)
+    if (piso !== null && !tapado(proj, x, y, piso, altura)) return { x, y, piso }
+  }
+  const [x, y] = doMapa(proj, sx, sy, altura)
+  return { x, y, piso: null }
 }
 
 /** Há montanha na frente deste ponto, na vista inclinada? É quando a ficha vira um anel fraco. */

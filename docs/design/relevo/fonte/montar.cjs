@@ -23,6 +23,11 @@ const MOVEIS = [
   ['tenda0', 'tenda', 2, 2.5, 0, 3, 'simples'], ['tenda1', 'tenda', 2.2, 2.8, 0, 5, 'beduina'], ['tenda2', 'tenda', 2, 2.5, 0, 9, 'comNeve'],
   ['fogueira', 'fogueira', 1.4, 1.4, 0, 3], ['banco', 'bancoDeTronco', 1.5, 0.5, 0, 3], ['barril', 'barril', 0.9, 0.9, 0, 3], ['mastro', 'mastroComBandeira', 1, 1, 0, 3],
 ]
+/**
+ * As mesmas peças na vista 3/4 do programa (o tampo sobe, a frente aparece embaixo), para a vista inclinada. O giro vai
+ * pintado, em quartos de volta: a frente fica sempre para baixo na tela, então girar a imagem pronta a deitaria.
+ */
+const GIROS_DE_LADO = { banco: [0, 1] }
 /** [nome, módulo, exportação, giro, semente] */
 const CARIMBOS = [
   ['copa0', 'copaRedonda', 'carimbo', 0.4, 2], ['copa1', 'copaRedonda', 'oliva', 2.9, 7], ['copa2', 'copaRedonda', 'aneis', 0.9, 4],
@@ -61,6 +66,7 @@ function pintarObjetos() {
   const pronto = (nome, i) => ({ nome, x: i.limites.x0 * ESCALA, y: i.limites.y0 * ESCALA, w: i.limites.W, h: i.limites.H, pixels: Buffer.from(i.pixels.buffer, i.pixels.byteOffset, i.pixels.byteLength) })
   return [
     ...MOVEIS.map(([nome, tipo, casasW, casasH, giro, semente, versao]) => pronto(nome, p.pintarMovel({ tipo, lado: 'lado', materiais: [], casasW, casasH, giro, semente, versao }, ESCALA))),
+    ...MOVEIS.flatMap(([nome, tipo, casasW, casasH, , semente, versao]) => (GIROS_DE_LADO[nome] || [0]).map((quarto) => pronto(`${nome}|${quarto}`, p.pintarMovel({ tipo, lado: 'frente', materiais: [], casasW, casasH, giro: quarto * 90, semente, versao, vista: 'tres-quartos' }, ESCALA)))),
     ...CARIMBOS.map(([nome, modulo, qual, giro, semente]) => pronto(nome, p.pintarCena(p[modulo][qual].cena(giro, semente), ESCALA))),
   ]
 }

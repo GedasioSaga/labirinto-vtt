@@ -194,15 +194,31 @@ const RECUSAS = {
 }
 const dizerRecusa = (r, tipo) => (typeof RECUSAS[r] === 'string' ? RECUSAS[r] : RECUSAS[r][tipo])
 
-/** Como a passagem ficaria se ele soltasse agora: as faixas, ou o motivo de não caber. */
+const comSinal = (v) => (v > 0 ? `+${v}` : String(v))
+
+/** O recado da escada que nasceu pela metade: quantas couberam, qual falta e o que fazer. `null` se está inteira. */
+function dizerFaltas({ lances, faltou }, tipo) {
+  if (!faltou.length) return null
+  // Um traço que sobe, desce e sobe de novo pode cruzar o mesmo par de andares mais de uma vez.
+  const quais = [...new Set(faltou.map((f) => `a do andar ${comSinal(f.de)} ao ${comSinal(f.para)}`))]
+  const lista = quais.length > 1 ? `${quais.slice(0, -1).join(', ')} e ${quais[quais.length - 1]}` : quais[0]
+  const saida = tipo === 'rampa' ? 'Tente a escada: ela ocupa metade do chão.' : 'Puxe a que falta em outro ponto da beira.'
+  return `${lances.length === 1 ? 'Coube 1' : `Couberam ${lances.length}`} das ${lances.length + faltou.length} ${NOMES[tipo][1]}: ${quais.length === 1 ? 'falta' : 'faltam'} ${lista}. ${saida}`
+}
+
+/**
+ * Como a passagem ficaria se ele soltasse agora: `{ faixas, faltou, recusa, aviso }`. `recusa` é o motivo de não caber
+ * nada; `aviso`, o que falta quando só uma parte cabe.
+ */
 export function preverPassagem(estado, p0, p1, { tipo, largura }) {
   const M = malhaDe(estado)
   if (tipo === 'pedra' || tipo === 'corda') {
     const { ponte, recusa } = encaixarPonte(M, p0, p1, tipo)
-    return recusa ? { faixas: [], recusa: dizerRecusa(recusa, tipo) } : { faixas: [ponte], recusa: null }
+    return { faixas: recusa ? [] : [ponte], faltou: [], recusa: recusa ? dizerRecusa(recusa, tipo) : null, aviso: null }
   }
-  const { lances, recusa } = lancesNaLinha(M, p0, p1, largura, tipo)
-  return recusa ? { faixas: [], recusa: dizerRecusa(recusa, tipo) } : { faixas: lances.map((l) => ({ ...l, largura })), recusa: null }
+  const r = lancesNaLinha(M, p0, p1, largura, tipo)
+  if (r.recusa) return { faixas: [], faltou: [], recusa: dizerRecusa(r.recusa, tipo), aviso: null }
+  return { faixas: r.lances.map((l) => ({ ...l, largura })), faltou: r.faltou, recusa: null, aviso: dizerFaltas(r, tipo) }
 }
 
 export function porPassagem(estado, p0, p1, { tipo, largura = 2 }) {
@@ -212,9 +228,11 @@ export function porPassagem(estado, p0, p1, { tipo, largura = 2 }) {
     if (recusa) return nada(estado, dizerRecusa(recusa, tipo))
     return juntar(estado, { ...ponte, tipo: 'ponte', que: tipo, a: ponte.a.map(curto), b: ponte.b.map(curto) })
   }
-  const { lances, recusa } = lancesNaLinha(M, p0, p1, largura, tipo)
-  if (recusa) return nada(estado, dizerRecusa(recusa, tipo))
-  return juntar(estado, ...lances.map((l) => ({ ...l, tipo: 'passagem', que: tipo, a: l.a.map(curto), b: l.b.map(curto) })))
+  const pedida = lancesNaLinha(M, p0, p1, largura, tipo)
+  if (pedida.recusa) return nada(estado, dizerRecusa(pedida.recusa, tipo))
+  const r = juntar(estado, ...pedida.lances.map((l) => ({ ...l, tipo: 'passagem', que: tipo })))
+  const falta = dizerFaltas(pedida, tipo)
+  return falta ? { ...r, avisos: [falta, ...r.avisos], pelaMetade: true } : r
 }
 
 // ---------------------------------------------------------------- mexer no que já existe
