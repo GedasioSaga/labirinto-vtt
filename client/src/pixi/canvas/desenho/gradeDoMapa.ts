@@ -120,7 +120,7 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
       // Quadrada: cada linha no pixel físico, `lineWidth` em px de tela.
       const pixel = pixelGrid(ctx.camera.scale, ctx.app.renderer.resolution, map.gridSettings.lineWidth)
       const linhas = computeAlignedGridLines(map.grid, map.gridOffset ?? { x: 0, y: 0 }, viewport)
-      drawGrid(ctx.gridGraphics, ctx.exportScene === null ? linhas : semLinhaNaBeira(linhas, ctx.exportScene.viewport), viewport, lineSettings, pixel)
+      drawGrid(ctx.gridGraphics, ctx.exportScene === null ? linhas : semLinhaNaBeira(linhas, ctx.exportScene.viewport, 1 / ctx.camera.scale), viewport, lineSettings, pixel)
     }
     applyGridStyle()
   }

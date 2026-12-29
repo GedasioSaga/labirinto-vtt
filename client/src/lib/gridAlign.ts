@@ -146,14 +146,15 @@ export function computeAlignedGridLines(cellSize: number, offset: Point, viewpor
   return lines
 }
 
-/** Folga da comparação com a beira, em px de mundo: a posição vem de somas da casa. */
-const NA_BEIRA = 1e-6
+/** Folga da conta: a posição da linha vem de somas da casa. */
+const FOLGA_DA_SOMA = 1e-6
 
 /**
  * As linhas sem a que cai em cima da beira do papel, na imagem exportada: encostada no pixel (`alignToPixel`), a do alto e a da esquerda
- * ficavam dentro do papel e as outras duas fora, e a imagem saía com 1 px de grade em dois lados só.
+ * ficavam dentro do papel e as outras duas fora, e a imagem saía com 1 px de grade em dois lados só. `pixel` = um ponto da imagem, em
+ * px de mundo: a grade alinhada ao fundo por uma fração dele pinta a mesma beira.
  */
-export function semLinhaNaBeira(linhas: readonly GridLine[], papel: Viewport): GridLine[] {
+export function semLinhaNaBeira(linhas: readonly GridLine[], papel: Viewport, pixel: number): GridLine[] {
   const beiras = { x: [papel.left, papel.right], y: [papel.top, papel.bottom] }
-  return linhas.filter(({ axis, position }) => !beiras[axis].some((beira) => Math.abs(position - beira) < NA_BEIRA))
+  return linhas.filter(({ axis, position }) => !beiras[axis].some((beira) => Math.abs(position - beira) < pixel - FOLGA_DA_SOMA))
 }
