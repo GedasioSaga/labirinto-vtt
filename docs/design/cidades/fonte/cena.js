@@ -10,6 +10,7 @@ import { quintais } from './quintal.js'
 import { partesDaRua } from './ruas.js'
 import { caixasDeHoje, cenaDeHoje } from './hoje/cenaDeHoje.js'
 import { caixasDoAlto, relevoDaCena } from './altas/cenaDoAlto.js'
+import { relevoDoPacote } from './altas/vistaDoAlto.js'
 
 export const LADO_DO_AZULEJO = 256
 /** Pixels do mapa por quadrado (o do programa) no nível 0; cada nível tem a metade do anterior. */
@@ -72,14 +73,15 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
 }
 
 const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
-/** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a água da cena anterior. */
+/** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a cena anterior dela. */
 export function cenaDaJogadora(pacote, largura, altura, antes = null) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua } = pacote
-  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
   if (!agua) return seca
   const { cor, ondas, margem, fundo } = agua
-  const igual = antes && antes.de && mesmosNumeros(antes.de.margem, margem) && mesmosNumeros(antes.de.fundo, fundo)
-  return { ...seca, obras, agua: { cor, ondas, campo: igual ? antes.campo : campoConhecido(agua, largura, altura), de: { margem, fundo } } }
+  const daAgua = antes && antes.agua
+  const igual = daAgua && daAgua.de && mesmosNumeros(daAgua.de.margem, margem) && mesmosNumeros(daAgua.de.fundo, fundo)
+  return { ...seca, obras, agua: { cor, ondas, campo: igual ? daAgua.campo : campoConhecido(agua, largura, altura), de: { margem, fundo } } }
 }
 
 /** As mansardas de um telhado: duas aguinhas viradas para fora, no meio da descida. */

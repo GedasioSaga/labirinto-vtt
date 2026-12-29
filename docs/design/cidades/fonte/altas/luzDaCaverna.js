@@ -67,6 +67,5 @@ export function luzesDaCaverna(estado, relevo, enfeites) {
 
 function pontoEGiro(medida, s) {
   const [a, b] = [medida.em(Math.max(0, s - 0.3)), medida.em(Math.min(medida.total, s + 0.3))]
-  const [ax, ay, bx, by] = [a.x ?? a[0], a.y ?? a[1], b.x ?? b[0], b.y ?? b[1]]
-  return { x: (ax + bx) / 2, y: (ay + by) / 2, giro: Math.atan2(by - ay, bx - ax) }
+  return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, giro: Math.atan2(b[1] - a[1], b[0] - a[0]) }
 }

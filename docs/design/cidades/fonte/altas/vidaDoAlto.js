@@ -114,6 +114,8 @@ function vidaDaCaverna(estado, { M, por, cabeCirculo, reservarCirculo }) {
   const s = estado.semente
   const marcos = estado.marcos || []
   const passo = 2.1
+  const naParede = []
+  let cristais = 0
   for (let j = 0; j * passo < estado.altura; j += 1) {
     for (let i = 0; i * passo < estado.largura; i += 1) {
       const h = sorte(211, i, j, s)
@@ -133,6 +135,7 @@ function vidaDaCaverna(estado, { M, por, cabeCirculo, reservarCirculo }) {
       if (daParede < 2.6) {
         if (h < 0.34 * longeDaCidade) peca = reino < 0.36 ? `cristal${Math.floor(sorte(217, i, j) * 3)}` : reino < 0.62 ? `cogumelo${Math.floor(sorte(217, i, j) * 3)}` : `estalagmite${Math.floor(sorte(217, i, j) * 3)}`
         else if (h < 0.6 * longeDaCidade) peca = `pedraDaGruta${Math.floor(sorte(217, i, j) * 3)}`
+        else naParede.push([x, y, h])
       } else if (daAgua > -3.4 && h < 0.3) {
         peca = reino < 0.55 && estado.fundo !== 'lava' ? `cogumelo${Math.floor(sorte(217, i, j) * 3)}` : `pedraDaGruta${Math.floor(sorte(217, i, j) * 3)}`
         tam *= 0.8
@@ -141,8 +144,21 @@ function vidaDaCaverna(estado, { M, por, cabeCirculo, reservarCirculo }) {
       if (!peca) continue
       const raio = (/cristal|estalagmite/.test(peca) ? 1.05 : 0.9) * tam
       if (!cabeCirculo(x, y, raio)) continue
+      if (peca.startsWith('cristal')) cristais += 1
       por(peca, x, y, (sorte(218, i, j) - 0.5) * 0.8, tam)
       reservarCirculo(x, y, raio * 0.8)
     }
+  }
+  // Caverna que não ganhou cristal no sorteio ganha um veio: seis juntos num canto da parede.
+  if (cristais || !naParede.length) return
+  const [cx, cy] = naParede[Math.floor(sorte(219, s) * naParede.length)]
+  let faltam = 6
+  for (const [x, y, h] of naParede.sort((a, b) => comprimento(a[0] - cx, a[1] - cy) - comprimento(b[0] - cx, b[1] - cy))) {
+    const tam = mistura(0.55, 1.05, h)
+    if (!faltam) break
+    if (!cabeCirculo(x, y, tam)) continue
+    por(`cristal${Math.floor(sorte(217, s) * 3)}`, x, y, (h - 0.5) * 0.8, tam)
+    reservarCirculo(x, y, tam * 0.8)
+    faltam -= 1
   }
 }

@@ -2,7 +2,7 @@
  * O que a cena do alto leva além das outras: o campo de andares, ladeiras, escadarias, pontes, torres e as fachadas das
  * casas escavadas. Também diz que pedaço do mapa um gesto no relevo muda.
  */
-import { caixaDosPontos, comprimento } from '../contas.js'
+import { caixaDosPontos, comprimento, sorte } from '../contas.js'
 import { TAMANHO_DO_MARCO, ehEscavada, estaAberta, tamanhoDaCasa } from '../cidade.js'
 import { partesDaRua } from '../ruas.js'
 import { ROCHA, andaresDoEstado, andaresMudados, lerAndar } from './andares.js'
@@ -22,7 +22,7 @@ export function fachadaDaCasa(estado, casa) {
   const [w] = tamanhoDaCasa(casa)
   const p = portaDaEscavada(estado, casa, tamanhoDaCasa(casa))
   const curto = (v) => Math.round(v * 100) / 100
-  const fachada = { x: curto(p.x), y: curto(p.y), nx: curto(p.nx), ny: curto(p.ny), w: curto(w * 0.86), face: curto(p.face), jeito: casa[0] * 7 % 1000 }
+  const fachada = { x: curto(p.x), y: curto(p.y), nx: curto(p.nx), ny: curto(p.ny), w: curto(w * 0.86), face: curto(p.face), jeito: Math.floor(sorte(232, Math.round(p.x * 4), Math.round(p.y * 4)) * 1000) }
   fachadas.set(casa, { campo, fachada })
   return fachada
 }

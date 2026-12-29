@@ -194,7 +194,7 @@ export function criarCorreio({ aosPintores }) {
       const pisou = [...r.memoria.pisado].filter((q) => !dela.pisado.has(q))
       for (const q of pisou) dela.pisado.add(q)
       dela = { ...dela, ficha, memoria: r.memoria }
-      const cena = estado.tema ? cenaDelaHoje(r.pacote, estado.largura, estado.altura) : cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada && pintada.agua)
+      const cena = estado.tema ? cenaDelaHoje(r.pacote, estado.largura, estado.altura) : cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada)
       return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena) }
     },
     /** Os barcos que passam na frente dela agora. */

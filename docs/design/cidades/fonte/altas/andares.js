@@ -18,12 +18,13 @@ export const sePisa = (nivel) => nivel > ABISMO && nivel <= ANDAR_MAIS_ALTO
 
 /** Mapa maior que este usa malha de 1 quadrado, como a água. */
 const LADO_DA_MALHA_FINA = 520
-const ESCALA = 256
+export const ESCALA = 256
 /** Além disto da beira, o quanto exato não importa. */
 export const LONGE = 60
 /** O maior desvio do tremor da beira: é a faixa em que o andar se confere ponto a ponto. */
 const DESVIO = 1.1
-const NENHUM = 255
+/** Onde não há beira nenhuma por perto. */
+export const NENHUM = 255
 
 /** Quanto do chão de baixo a face do penhasco come, vista de cima. */
 export const larguraDaFace = (queda) => entre(0.7 + 0.42 * queda, 0.9, 4.2)
@@ -193,7 +194,7 @@ function medirBeiras(base, formas, nivel, passo, L, A) {
  * Leva a distância da beira para o resto do andar, em duas passadas com saltos de cavalo. `sentido` 1 é a beira que
  * desce (só anda por chão igual ou mais alto), -1 a que sobe.
  */
-function espalharBeira(longe, qual, nivel, L, A, passo, sentido) {
+export function espalharBeira(longe, qual, nivel, L, A, passo, sentido) {
   const [xs, ys] = [[-1, 0, -1, 1, -2, 2, -1, 1], [0, -1, -1, -1, -1, -1, -2, -2]]
   const custos = [1, 1, 1.4142, 1.4142, 2.2361, 2.2361, 2.2361, 2.2361].map((c) => c * passo)
   for (const s of [1, -1]) {
@@ -395,7 +396,7 @@ export function andarDoContorno(campo, contorno) {
 
 /** Os quarteirões em que dois campos diferem; `null` se as malhas nem se comparam. */
 export function andaresMudados(a, b, lado) {
-  if (a.L !== b.L || a.A !== b.A || a.passo !== b.passo || a.alturas.join() !== b.alturas.join()) return null
+  if (a.L !== b.L || a.A !== b.A || a.passo !== b.passo || a.alturas.some((v, k) => v !== b.alturas[k] && v !== null)) return null
   const quais = new Set()
   /** Longe da beira a distância não aparece no desenho; na serra e na rocha, sim, até a crista. */
   const visto = (v) => Math.min(v, 16 * ESCALA)

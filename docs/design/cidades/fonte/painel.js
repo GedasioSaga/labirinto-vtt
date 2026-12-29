@@ -4,9 +4,10 @@
  * para o controle deslizante não perder a alça no meio do gesto.
  */
 import { CORES_DA_AGUA, campoPronto } from './agua.js'
-import { PALETAS, estaAberta, lugarDaCasa, tamanhoDaCasa } from './cidade.js'
+import { NOME_DO_TERRENO, criarCartoesDoAlto, dicaDoAlto } from './altas/painelDoAlto.js'
+import { ehEscavada, estaAberta, lugarDaCasa, paletasDoEstado, tamanhoDaCasa } from './cidade.js'
 import { DICAS_DE_HOJE, criarCartoesDeHoje } from './hoje/painelDeHoje.js'
-import { DA_AGUA } from './mesa.js'
+import { DA_AGUA, DO_ALTO } from './mesa.js'
 import { FEITIOS, TRAVESSIAS, partesDaRua } from './ruas.js'
 import { TIPOS } from './tipos.js'
 
@@ -18,6 +19,7 @@ const FERRAMENTAS = [
   ['apagar', 'Apagar', 'm8.5 19-4.7-4.7a1.5 1.5 0 0 1 0-2.1l8.4-8.4a1.5 1.5 0 0 1 2.1 0l5.4 5.4a1.5 1.5 0 0 1 0 2.1L12 19zM8 8l7.5 7.5M8.5 19H20'],
   ['agua', 'Água', 'M3 8c1.8 0 1.8 1.6 3.6 1.6S8.4 8 10.2 8s1.8 1.6 3.6 1.6S15.6 8 17.4 8 19.2 9.6 21 9.6M3 13c1.8 0 1.8 1.6 3.6 1.6s1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6 1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6M3 18c1.8 0 1.8 1.6 3.6 1.6s1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6 1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6'],
   ['cais', 'Cais', 'M12 8.5V21M12 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M8 11.5h8M4.5 14c0 4 3.4 7 7.5 7s7.5-3 7.5-7M3 15.8 4.5 14l1.8 1.5M17.7 15.5l1.8-1.5 1.5 1.8'],
+  ['terreno', 'Terraço', 'M3 20h18M3 20v-4h6v-5h6V6h6v14M12 8V3.5M9.8 5.6 12 3.4l2.2 2.2'],
 ]
 const DICAS = {
   mover: 'Arraste para andar no mapa e use a roda para chegar perto. Clique numa casa, numa rua ou na muralha para mexer nela.',
@@ -40,7 +42,7 @@ const O_QUE_FAZ_O_CAIS = {
   quebramar: 'Puxe pela água. As ondas batem nele, e a ponta de fora ganha um farol.',
   farol: 'Clique no lugar dele: na ponta de uma pedra, numa ilha pequena.',
 }
-const NOMES_DOS_MARCOS = { farol: 'Farol', ruina: 'Ruína', naufragio: 'Naufrágio' }
+const NOMES_DOS_MARCOS = { farol: 'Farol', ruina: 'Ruína', naufragio: 'Naufrágio', vigia: 'Torre de vigia', menagem: 'Torre do castelo', sineira: 'Torre do sino', mina: 'Mina', fornalha: 'Fornalha', claraboia: 'Abertura do teto' }
 const LETRAS_DE_UMA_LINHA = 30
 const LARGURAS_DA_RUA = [[2, 'Estreita'], [3, 'Média'], [4, 'Larga']]
 const CHAOS_DA_RUA = [['paralelepipedo', 'Pedra'], ['cascalho', 'Cascalho'], ['terra-batida', 'Terra'], ['lajotas', 'Laje']]
@@ -74,6 +76,7 @@ export function criarPainel({ mesa, verComo }) {
   let acertos = []
   let assunto = null
   const hoje = criarCartoesDeHoje({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga, fim, quantas })
+  const alto = criarCartoesDoAlto({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga })
 
   const botoes = FERRAMENTAS.map(([id, nome, d], i) => el('button', { type: 'button', className: 'ferr', title: `${nome} (tecla ${i + 1})`, onclick: () => mesa.pegar(id) }, icone(d), nome))
   $('ferramentas').append(...botoes)
@@ -92,12 +95,14 @@ export function criarPainel({ mesa, verComo }) {
 
   function acertar() {
     const molhada = Boolean(mesa.estado.agua)
+    const { relevo } = mesa.estado
     botoes.forEach((b, i) => {
       const [id] = FERRAMENTAS[i]
       b.setAttribute('aria-pressed', String(id === mesa.ferramenta))
-      b.hidden = (DA_AGUA.includes(id) && !molhada) || (id === 'muralha' && mesa.estado.tema === 'moderna')
+      b.hidden = (DA_AGUA.includes(id) && !molhada) || (DO_ALTO.includes(id) && !relevo) || (id === 'muralha' && mesa.estado.tema === 'moderna')
       if (id === 'muralha') b.lastChild.textContent = mesa.estado.tema ? 'Escudo' : 'Muralha'
-      if (id === 'muralha') b.title = `${b.lastChild.textContent} (tecla ${i + 1})`
+      if (id === 'terreno' && relevo) b.lastChild.textContent = NOME_DO_TERRENO[relevo.feitio]
+      if (id === 'muralha' || id === 'terreno') b.title = `${b.lastChild.textContent} (tecla ${i + 1})`
     })
     $('desfazer').disabled = !mesa.podeDesfazer()
     $('refazer').disabled = !mesa.podeRefazer()
@@ -108,7 +113,7 @@ export function criarPainel({ mesa, verComo }) {
       $('cartao').replaceChildren(...cartao())
     }
     for (const f of acertos) f()
-    falar(mesa.recado ? mesa.recado.texto : (molhada && DICAS_DO_MAR[mesa.ferramenta]) || (mesa.estado.tema && DICAS_DE_HOJE[mesa.ferramenta]) || DICAS[mesa.ferramenta], mesa.recado ? mesa.recado.tom : '')
+    falar(mesa.recado ? mesa.recado.texto : (molhada && DICAS_DO_MAR[mesa.ferramenta]) || (mesa.estado.tema && DICAS_DE_HOJE[mesa.ferramenta]) || (relevo && dicaDoAlto(mesa)) || DICAS[mesa.ferramenta], mesa.recado ? mesa.recado.tom : '')
   }
 
   function falar(texto, tom = '') {
@@ -130,7 +135,7 @@ export function criarPainel({ mesa, verComo }) {
       if (!e) return ({ bairro: hoje.bairroNovo, rua: hoje.viaNova, muralha: hoje.escudoNovo }[mesa.ferramenta] || aCidade)()
       return { bairro: hoje.oBairro, casa: hoje.aConstrucao, muralha: hoje.oEscudo }[e.tipo]?.(e.id) || hoje.aVia(e.tipo, e.id)
     }
-    if (!e) return ({ bairro: bairroNovo, rua: ruaNova, muralha: muralhaNova, agua: aguaNova, cais: caisNovo }[mesa.ferramenta] || aCidade)()
+    if (!e) return ({ bairro: bairroNovo, rua: ruaNova, muralha: muralhaNova, agua: aguaNova, cais: caisNovo, terreno: alto.terrenoNovo }[mesa.ferramenta] || aCidade)()
     return { bairro: oBairro, rua: aRua, muralha: aMuralha, casa: aCasa, agua: aAgua, marco: oMarco }[e.tipo](e.id)
   }
 
@@ -152,7 +157,7 @@ export function criarPainel({ mesa, verComo }) {
       cabeca('A cidade', () => (mesa.estado.casas.length ? `${quantas(mesa.estado.casas.length, uma, muitas)} em ${quantas(mesa.estado.bairros.length, 'bairro', 'bairros')}` : `Nenhuma ${uma} ainda`)),
       corpo(
         opcoes('Tipo de cidade', TIPOS.map((t) => [t.id, t.nome]), () => mesa.tipo().id, mesa.trocarTipo),
-        ...(mesa.estado.tema ? hoje.noite() : []),
+        ...(mesa.estado.tema ? hoje.noite() : mesa.estado.relevo ? alto.daCidade() : []),
         el('p', { className: 'gr-nota' }, `Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa ${uma} abrem e fecham ${mesa.estado.tema ? 'um andar dela' : 'o telhado'}.`),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.cidadePronta }, 'Outra cidade pronta'),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.comecarVazio }, 'Começar vazio'),
@@ -197,7 +202,7 @@ export function criarPainel({ mesa, verComo }) {
   }
 
   function bairroNovo() {
-    const ler = () => mesa.novo.bairro
+    const ler = () => mesa.novoDaqui().bairro
     const muda = (m) => {
       if (m.paleta) ler().paleta = m.paleta
       else Object.assign(ler().escolhas, m)
@@ -239,10 +244,10 @@ export function criarPainel({ mesa, verComo }) {
 
   function ruaNova() {
     const muda = (m) => {
-      Object.assign(mesa.novo.rua, m)
+      Object.assign(mesa.novoDaqui().rua, m)
       acertar()
     }
-    return [cabeca('Rua nova', () => 'Vale para a próxima que você puxar'), corpo(...escolhasDaRua(() => mesa.novo.rua, muda))]
+    return [cabeca('Rua nova', () => 'Vale para a próxima que você puxar'), corpo(...escolhasDaRua(() => mesa.novoDaqui().rua, muda))]
   }
   function aRua(id) {
     const ler = () => mesa.estado.ruas.find((r) => r.id === id)
@@ -251,6 +256,7 @@ export function criarPainel({ mesa, verComo }) {
   }
   /** Só a rua que cruza a água tem o que escolher; qual cruza, quem sabe é a conta, um instante depois do gesto. */
   function naTravessia(id, ler) {
+    if (mesa.estado.relevo) return alto.naPassagem(id, ler)
     if (!mesa.estado.agua) return []
     const campo = opcoes('Na água', TRAVESSIAS, () => ler().travessia || 'auto', (travessia) => mesa.mudar('rua', id, { travessia }))
     const nota = el('p', { className: 'gr-nota' })
@@ -345,7 +351,7 @@ export function criarPainel({ mesa, verComo }) {
     const abre = el('button', { type: 'button', className: 'gr-bt gr-bt--primario gr-bt--largo', onclick: () => mesa.abrir(n, !estaAberta(ler())) })
     acertos.push(() => { abre.textContent = estaAberta(ler()) ? 'Fechar o telhado' : 'Abrir esta casa' })
     return [
-      cabeca('Casa', () => tamanhoDaCasa(ler()).join(' x ') + ' quadrados'),
+      cabeca(ehEscavada(ler()) ? 'Casa na rocha' : 'Casa', () => tamanhoDaCasa(ler()).join(' x ') + ' quadrados'),
       corpo(
         abre,
         el('p', { className: 'gr-nota' }, 'Só você vê os cômodos. Para a jogadora ela continua fechada, igual às outras.'),
@@ -388,20 +394,23 @@ export function criarPainel({ mesa, verComo }) {
     const caixa = grupo(rotulo, itens, ler, muda, (_, nome) => nome, 'gr-seg')
     for (const b of caixa.children) b.className = 'gr-seg__op'
     // Nomes compridos demais para uma linha só vão em duas.
-    if (itens.reduce((n, [, nome]) => n + nome.length, 0) > LETRAS_DE_UMA_LINHA) caixa.classList.add('gr-seg--duas')
+    // Com muitos nomes, cada um leva a largura dele: em colunas iguais o mais comprido seria cortado.
+    if (itens.length > 6) caixa.classList.add('gr-seg--soltos')
+    else if (itens.reduce((n, [, nome]) => n + nome.length, 0) > LETRAS_DE_UMA_LINHA) caixa.classList.add('gr-seg--duas')
     return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, rotulo), caixa)
   }
 
   function paletas(ler, muda) {
+    const daqui = paletasDoEstado(mesa.estado)
     const nome = el('output')
-    acertos.push(() => { nome.textContent = PALETAS.find((p) => p.id === ler()).nome })
-    const amostra = (id) => el('span', { className: 'paleta__cores' }, PALETAS.find((p) => p.id === id).tons.slice(0, 4).map(([, cor]) => {
+    acertos.push(() => { nome.textContent = daqui.find((p) => p.id === ler()).nome })
+    const amostra = (id) => el('span', { className: 'paleta__cores' }, daqui.find((p) => p.id === id).tons.slice(0, 4).map(([, cor]) => {
       const i = el('i')
       i.style.background = cor
       return i
     }))
-    const caixa = grupo('Cor dos telhados', PALETAS.map((p) => [p.id, p.nome]), ler, muda, (id) => amostra(id), 'paletas')
-    ;[...caixa.children].forEach((b, i) => Object.assign(b, { className: 'paleta', title: PALETAS[i].nome, ariaLabel: PALETAS[i].nome }))
+    const caixa = grupo('Cor dos telhados', daqui.map((p) => [p.id, p.nome]), ler, muda, (id) => amostra(id), 'paletas')
+    ;[...caixa.children].forEach((b, i) => Object.assign(b, { className: 'paleta', title: daqui[i].nome, ariaLabel: daqui[i].nome }))
     return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, 'Cor dos telhados', nome), caixa)
   }
 

@@ -112,6 +112,8 @@ button:disabled { cursor: not-allowed; }
 .gr-seg__op { flex: 1 1 auto; min-width: 0; min-height: 28px; padding: 0 6px; border-radius: 6px; color: var(--dim); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease-out); }
 .gr-seg--duas { flex-wrap: wrap; }
 .gr-seg--duas .gr-seg__op { flex-basis: 31%; }
+.gr-seg--soltos { flex-wrap: wrap; }
+.gr-seg--soltos .gr-seg__op { min-width: max-content; }
 .gr-seg__op:active { transform: scale(0.97); }
 .gr-seg__op[aria-checked='true'] { background: var(--cartao-alto); color: var(--parchment); box-shadow: inset 0 0 0 1px var(--filete-latao), 0 1px 2px rgba(0, 0, 0, 0.4); }
 .gr-seg__op[aria-checked='true']:focus-visible { box-shadow: var(--foco); }

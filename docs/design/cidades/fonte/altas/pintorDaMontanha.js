@@ -16,6 +16,8 @@ const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 const NENHUM = 255
 /** Números da tinta em `tingir`: a rocha do vale é parda, a do alto é cinza. */
 const [PARDA, CINZA] = [0, 2]
+/** A altura do topo de uma cidade comum, para a vista da jogadora: a de verdade contaria quantos andares ela não viu. */
+const ALTO_DE_COSTUME = 20
 /** Largura da pedra clara em cima da beira. */
 const FAIXA_DA_BEIRA = 1.35
 /** Junto da rua o penhasco é muro de arrimo: até esta distância dela. */
@@ -31,7 +33,7 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
   let campo = null
   /** Distância até a rua ou a casa mais perto, por quadrado: é o que troca a rocha por muro e afasta a neve. */
   let gente = null
-  let altoDaCidade = 20
+  let altoDaCidade = ALTO_DE_COSTUME
   let quedas = null
   const H = new Float32Array(N * N)
   const tinta = new Float32Array(3)
@@ -43,7 +45,7 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
     cena = nova
     campo = cena.relevo.campo
     gente = distanciaDaGente()
-    altoDaCidade = Math.max(8, campo.alturas[SERRA] - 6)
+    altoDaCidade = campo.parcial ? ALTO_DE_COSTUME : Math.max(8, campo.alturas[SERRA] - 6)
     quedas = new Blocos(16)
     for (const v of cena.relevo.quedas) quedas.por([v.x - 6, v.y - 6, v.x + 6, v.y + 6], v)
   }

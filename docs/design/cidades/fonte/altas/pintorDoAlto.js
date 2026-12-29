@@ -198,6 +198,9 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
     })
   }
 
+  /** Onde a ponte acaba mesmo; na vista da jogadora, a cabeceira que ela não viu não tem estaca. */
+  const acaba = ({ medida: { total }, pontas = [true, true] }) => [0.35, total - 0.35].filter((_, k) => pontas[k])
+
   /** A ponte de corda: tábuas com vão entre elas, estreita no meio, e as cordas que afundam. */
   function pontePorCima(T, p) {
     const meia = Math.min(1.1, p.largura / 2)
@@ -225,7 +228,7 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
         const torcida = 1 + Math.sin(s * 26) * 0.1 * fina
         if (naCorda > 0) for (let e = 0; e < 3; e += 1) cor[c + e] = mistura(cor[c + e], CORDA[e] * torcida * (lado > 0 ? 0.82 : 1), naCorda * 0.95)
         // As estacas dos dois lados, onde a corda se amarra.
-        for (const onde of [0.35, total - 0.35]) {
+        for (const onde of acaba(p)) {
           const d = comprimento(s - onde, w - lado * (aberta + 0.28))
           const estaca = 1 - suave(0.2, 0.2 + Math.max(0.05, T.passo), d)
           if (estaca > 0) for (let e = 0; e < 3; e += 1) cor[c + e] = mistura(cor[c + e], TABUA[e] * (0.98 - d * 1.6), estaca)
