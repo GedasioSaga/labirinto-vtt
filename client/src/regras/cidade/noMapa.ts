@@ -2,6 +2,7 @@
  * A CIDADE NO MAPA (P30): lê do mapa o que o gesto do bairro precisa saber, faz a conta e devolve o mapa com a cidade e o
  * chão trocados juntos. A conta corre no worker (`conta.worker.ts`) ou aqui mesmo, com o mesmo resultado. Pura.
  */
+import { pisoDe } from '../../lib/pisos'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
 import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
@@ -12,7 +13,7 @@ import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
 import { MARCAS, MARCA_ABERTA, N } from './modelos'
 import { obstaculosDoMapa } from './obstaculos'
 import { quintalDaCidade } from './quintal'
-import { ruasDoMapa } from './ruas'
+import { ruasDoMapa, serveDeRua } from './ruas'
 import type { CenaDaCidade } from './terreno'
 
 export interface RespostaDaCidade {
@@ -57,6 +58,7 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   return {
     grade, bairros, proximo: cidade?.proximo ?? 1, casas: abertas.length === 0 ? casas : [...casas, ...abertas.map((a) => casaFixa(a.c))],
     ruas: ruasDoMapa(map, bairros, grade), barrado: obstaculosDoMapa(fechado, grade),
+    terreno: { largura: (map.width * map.grid) / grade, altura: (map.height * map.grid) / grade, chao: map.floor.filter((p) => pisoDe(p) === 0 && p.hidden !== true && !serveDeRua(p)) },
   }
 }
 

@@ -65,7 +65,7 @@ function BairroNovo() {
   return (
     <>
       <Cabeca titulo="Bairro novo">Vale para o próximo que você contornar</Cabeca>
-      <EscolhasDoBairro chave="novo" valor={f.escolhas} paleta={f.paleta} aoMudar={f.setEscolhas} aoTrocarACor={f.setPaleta} />
+      <EscolhasDoBairro novo chave="novo" valor={f.escolhas} paleta={f.paleta} aoMudar={f.setEscolhas} aoTrocarACor={f.setPaleta} />
     </>
   )
 }

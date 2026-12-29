@@ -153,6 +153,9 @@ function diferentes<T>(antes: readonly T[], depois: readonly T[], chave: (v: T) 
   return [...sairam.filter((v) => !kb.has(chave(v))), ...chegaram.filter((v) => !ka.has(chave(v)))].flatMap(caixas)
 }
 
+/** Quanto uma peça do quintal passa do bloco dela, em casas: a tira de roça, a maior de todas. */
+const ALCANCE_DO_QUINTAL = 6.5
+
 export interface CaixasMudadas {
   readonly rua: readonly Caixa[]
   readonly telhado: readonly Caixa[]
@@ -164,7 +167,7 @@ export function caixasMudadas(antes: CenaDoPintor, depois: CenaDoPintor): Caixas
   const casas = diferentes(antes.casas, depois.casas, (c) => c.join(), (c) => [caixaDosPontos(cantosNaTela(c), FOLGA_DA_PINTURA)])
   const quintal = diferentes(antes.quintal, depois.quintal, (b) => `${b.id}|${b.p}`, (b) => {
     const cantos = cantosDoBloco(b)
-    return cantos.length === 0 ? [] : [caixaDosPontos(cantos, 5)]
+    return cantos.length === 0 ? [] : [caixaDosPontos(cantos, ALCANCE_DO_QUINTAL)]
   })
   const ruas = diferentes(antes.ruas, depois.ruas, textoDaRua, caixasDaRua(FOLGA_DA_PINTURA))
   const [a, b] = [antes, depois].map((c) => c.ruas.filter((r) => r.pintada !== undefined))

@@ -64,6 +64,10 @@ const FORCA_DA_SOMBRA = 0.4
 const SARJETA = 0.2
 const MEIO_GASTO = 0.07
 const GUARDA_DE_TELHADOS = 40 * 1024 * 1024
+/** O claro e o escuro das leiras de cada planta: o trigo, a verdura, a terra arada e o pasto. */
+const TINTAS_DA_ROCA: readonly (readonly [claro: readonly [number, number, number], escuro: readonly [number, number, number]])[] = [
+  [[178, 158, 104], [156, 134, 84]], [[130, 154, 92], [112, 138, 80]], [[150, 122, 90], [130, 102, 72]], [[146, 164, 100], [132, 152, 92]],
+]
 /** Quanto sobra em volta da casa na imagem guardada, em pixels do nível: a beira macia. */
 const SOBRA_DO_TELHADO = 3
 const GUARDA_DE_CHAO = 60
@@ -296,7 +300,7 @@ export function criarPintor(): PintorDaCidade {
           const t = telhadoDoPuxado(p)
           puxados.por(caixaDosPontos(t.cantos, 1.5), t)
         } else {
-          const folga = p.tipo === 'patio' ? p.raio + 1 : p.tipo === 'mureta' ? p.comp / 2 + 1 : 4
+          const folga = p.tipo === 'patio' ? p.raio + 1 : p.tipo === 'mureta' ? p.comp / 2 + 1 : p.tipo === 'roca' ? comprimento(p.frente, p.fundo) / 2 + 0.5 : 4
           pecas.por([p.x - folga, p.y - folga, p.x + folga, p.y + folga], p)
         }
       }
@@ -445,6 +449,26 @@ export function criarPintor(): PintorDaCidade {
       const luz = luzDoChao * (1 - 0.2 * suave(-0.38, -0.02, d)) * (1 + 0.05 * suave(0.5, 1.6, -d)) * (1 + ruido(x * 0.6, y * 0.6) * 0.09)
       const o = q * 4
       por(q, tinta[o] * luz + 3, tinta[o + 1] * luz, tinta[o + 2] * luz - 4, cobre)
+    })
+  }
+
+  /** Um pedaço de tira de roça, com as leiras atravessadas nela. */
+  function pintarRoca(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'roca' }>): void {
+    const [ux, uy] = [Math.cos(e.giro), Math.sin(e.giro)]
+    const [claro, escuro] = TINTAS_DA_ROCA[e.planta]
+    const [w, d] = [e.frente / 2, e.fundo / 2]
+    // De longe as leiras viram um tom só: sem isto elas cintilam.
+    const longe = entre(T.passo * 3 - 0.4, 0, 1)
+    cadaPixel(T, caixaDosPontos(cantosDoRetangulo(e.x, e.y, e.giro, e.frente, e.fundo), 0.5), (q, x, y) => {
+      const u = (x - e.x) * ux + (y - e.y) * uy
+      const v = (y - e.y) * ux - (x - e.x) * uy
+      const naEmenda = v * e.metade + d
+      if (naEmenda < 0) return
+      const cobre = suave(-0.1, 0.35, Math.min(w - Math.abs(u), d - v * e.metade) + ruido(x * 0.9, y * 0.9) * 0.5)
+      if (cobre <= 0) return
+      const leira = (0.5 + 0.5 * Math.cos((y * ux - x * uy) * 7.4 + ruido(x, y) * 1.5)) * (1 - longe) + 0.5 * longe
+      const luz = 0.97 + ruido(x * 0.4, y * 0.4) * 0.16 + ruido(x * 5, y * 5) * 0.12
+      por(q, mistura(escuro[0], claro[0], leira) * luz, mistura(escuro[1], claro[1], leira) * luz, mistura(escuro[2], claro[2], leira) * luz, cobre * 0.92)
     })
   }
 
@@ -709,6 +733,7 @@ export function criarPintor(): PintorDaCidade {
     const baixos = [...puxados.perto(T.caixa)]
     pintarTerra(T)
     if (daqui.length === 0 && baixos.length === 0) return true
+    for (const e of daqui) if (e.tipo === 'roca') pintarRoca(T, e)
     for (const e of daqui) if (e.tipo === 'patio') pintarPatio(T, e)
     for (const e of daqui) {
       if (e.tipo === 'mureta') pintarMureta(T, e)

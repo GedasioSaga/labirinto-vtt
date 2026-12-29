@@ -1,6 +1,7 @@
 /**
  * O TERRENO DE UM BAIRRO (P30): a malha com tudo o que já existe riscado nela, e a pergunta "este lote serve?". Puro.
  */
+import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
@@ -34,7 +35,16 @@ export interface Barrado {
 
 export const NADA_BARRADO: Barrado = { linhas: [], areas: [] }
 
+/** O mapa em que o campo em volta pode nascer: as peças de chão do térreo que não são rua, na ordem delas, e o tamanho do mapa em casas. */
+export interface TerrenoDoCampo {
+  readonly largura: number
+  readonly altura: number
+  readonly chao: readonly FloorPiece[]
+}
+
 export interface CenaDaCidade {
+  /** Ausente = nenhum campo em volta nasce. */
+  readonly terreno?: TerrenoDoCampo
   readonly grade: number
   readonly proximo: number
   readonly bairros: readonly BairroDoMapa[]
