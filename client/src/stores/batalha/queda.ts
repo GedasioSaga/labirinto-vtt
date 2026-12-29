@@ -64,8 +64,10 @@ interface Obra {
 
 /** A vez que passou, como o `comecarAVez` a conta. */
 export interface VezNaQueda {
-  /** Os turnos de antes de a vez andar: a pergunta só vence se já esperava na vez que acabou. */
+  /** Os turnos de antes de a vez andar (já com os "Não reagiu" da virada). */
   antes: TurnosDaCena
+  /** As quedas de antes desses "Não reagiu": a pergunta só vence se já esperava na vez que acabou, nunca a que a virada abriu. */
+  esperavam: TurnosDaCena['quedas']
   sai: CartaDaOrdem | null
   entra: CartaDaOrdem | null
   acabaram: readonly SeloDaBatalha[]
@@ -331,7 +333,7 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
    * O fim da vez dele: a pergunta que já esperava vence, o "derrubar alguém" é julgado, e o tempo de pé que acabou o deixa
    * vivo (curado, ou com o "fica com N de vida") ou o derruba. Devolve o que mudou sem linha própria.
    */
-  const fimDaVez = (sceneKey: string, { antes, sai, acabaram }: VezNaQueda): Reversao[] => {
+  const fimDaVez = (sceneKey: string, { antes, esperavam, sai, acabaram }: VezNaQueda): Reversao[] => {
     const cena = cenaDe(sceneKey)
     if (cena === undefined || sai === null || sai.personagemId === null || sai.bando !== undefined) return []
     const quem: QuemCai = { personagemId: sai.personagemId, tokenId: sai.tokenId }
@@ -339,7 +341,8 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     if (queda === undefined) return []
     const obra = obraNova(sceneKey, cena.turnos, MESTRE)
     if (queda.fase === 'pergunta') {
-      if (cena.turnos.quedas?.[quem.personagemId]?.fase === 'pergunta') cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não respondeu até o fim da vez e caiu' })
+      const esperava = esperavam?.[quem.personagemId]?.fase === 'pergunta'
+      if (esperava && cena.turnos.quedas?.[quem.personagemId]?.fase === 'pergunta') cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não respondeu até o fim da vez e caiu' })
       return []
     }
     const acabado = acabaram.find((selo) => selo.tokenId === quem.tokenId && selo.dePe !== undefined)
