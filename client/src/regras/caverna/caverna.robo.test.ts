@@ -71,6 +71,11 @@ describe('a caverna em 200 sementes', () => {
       expect(fazer(cavado, semente, (c) => porTunel(c, caminho, 1.5)).map, `semente ${semente}: o mesmo túnel de novo`).toBe(cavado)
       if (semente % 20 === 0) expect(deserializeMap(serializeMap(map)).cavernas).toEqual(map.cavernas)
     }
+    // A rocha contorna o que já estava no mapa, e o lugar que sobra em volta tem piso: nunca um buraco sem nada.
+    const mesa: MapData = { ...vazio(), props: [{ id: 'mesa', src: '', x: 20 * GRID, y: 20 * GRID, width: GRID, height: GRID, linkedMapPath: null }] }
+    const cheio = fazer(mesa, 1, encherOResto).map
+    expect(cenaDaCaverna(cheio, 0, JEITO).celulas.every((v) => v === ROCHA || v === CHAO), 'sem buraco no mapa cheio').toBe(true)
+    expect(rochaNoPonto(cheio, px([20, 20])), 'a mesa fica no chão').toBe(false)
   }, 240_000)
 
   it('ninguém atravessa a rocha, e o túnel de 1,5 deixa a ficha passar de ponta a ponta', () => {
