@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { MOEDAS_MAX, TRADE_ITEMS_MAX, tradeSideText } from '../lib/troca'
 import type { CarriedItem } from '../types/map'
+import { EsperaDoPe } from './EsperaDoPe'
 import type { TradePhase, TradeOfferState } from './playerConnection'
 
 export interface PlayerTradeCardProps {
@@ -50,6 +51,7 @@ export function PlayerTradeCard({ troca, mochila, moedas, onAnswer, onCounter, o
 
   return (
     <section className="pp-note pp-troca" aria-labelledby={titleId}>
+      <EsperaDoPe>{troca.phase === 'open' ? `A oferta de ${troca.de} espera você reagir.` : PHASE_TEXT[troca.phase]}</EsperaDoPe>
       <h2 id={titleId} className="pp-note__title">
         Oferta de {troca.de}
       </h2>

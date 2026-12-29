@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react'
 import { SECRET_CHECK_RESULT_MAX, SECRET_CHECK_RESULT_MIN, isSecretCheckResult } from '../net/protocol'
+import { EsperaDoPe } from './EsperaDoPe'
 import type { SecretCheckNoticeKind } from './playerConnection'
 
 export interface PlayerSecretCheckCardProps {
@@ -57,6 +58,7 @@ export function PlayerSecretCheckCard({ label, onAnswer }: PlayerSecretCheckCard
 
   return (
     <section className="pp-note pp-note--secret" aria-labelledby={titleId}>
+      <EsperaDoPe>O teste secreto espera você reagir.</EsperaDoPe>
       <h2 id={titleId} className="pp-note__title">
         Teste secreto
       </h2>

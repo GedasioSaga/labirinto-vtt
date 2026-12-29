@@ -87,6 +87,32 @@ function useCantoOcupa(className: string | undefined) {
   }, [className])
 }
 
+/** Onde a faixa acaba (player.css): o cronômetro da mesa, que mora no meio do alto, começa abaixo. Na One Piece quem mede é `player/lugarDaFaixa.ts`. */
+const FAIXA_FUNDO_VAR = '--pp-faixa-fundo'
+
+function useFundoDaFaixa(className: string | undefined) {
+  useLayoutEffect(() => {
+    const faixa = className === undefined ? null : document.querySelector<HTMLElement>(`.${className.split(' ')[0]}`)
+    if (faixa === null) return
+    const raiz = document.documentElement
+    const px = (valor: string) => Number.parseFloat(valor) || 0
+    const medir = () => {
+      // O alarme desce a faixa sem mudar o tamanho dela, e aqui ninguém mediria de novo: ele fica na conta do CSS.
+      const semAlarme = px(getComputedStyle(faixa).top) - px(getComputedStyle(raiz).getPropertyValue('--pp-alarm-space'))
+      raiz.style.setProperty(FAIXA_FUNDO_VAR, `calc(${Math.round(semAlarme + faixa.offsetHeight)}px + var(--pp-alarm-space, 0px))`)
+    }
+    const tamanho = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
+    tamanho?.observe(faixa)
+    window.addEventListener('resize', medir)
+    medir()
+    return () => {
+      tamanho?.disconnect()
+      window.removeEventListener('resize', medir)
+      raiz.style.removeProperty(FAIXA_FUNDO_VAR)
+    }
+  }, [className])
+}
+
 /** Espera a resposta do host; `null` = saiu sem recusa (sem resposta conta como saiu). */
 async function recusaDe(fazer: () => RespostaDoEnvioDBT | Promise<RespostaDoEnvioDBT>): Promise<string | null> {
   try {
@@ -139,6 +165,7 @@ export function FaixaDoJogadorDBT({ vista, enviar, meus = NINGUEM, aliados = NIN
   }, [perfilId, perfil])
 
   useCantoOcupa(className)
+  useFundoDaFaixa(className)
 
   const daVez = vista.minhaVez ? vista.meus.find((meu) => meu.tokenId === vista.vez && meu.vez !== null) : undefined
   const passar = () => {

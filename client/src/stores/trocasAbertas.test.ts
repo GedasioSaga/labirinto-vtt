@@ -23,13 +23,14 @@ import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
 import { ARQUIVO_DAS_TROCAS, trocasGuardadas } from '../lib/trocas/trocasNoDisco'
 import { iniciarNuvem, pausarLobbyParaVoltar } from '../net/nuvem/nuvemNoApp'
 import { hostPlayerChanges } from '../net/playerChanges'
-import { comprarFichas, contaDaFicha } from '../regras/cassino/fichas'
+import { comprarFichas, contaDaFicha, venderFichas, type TrocaNoBalcao } from '../regras/cassino/fichas'
 import type { CarriedItem, MapData, Pin, Prop, Token } from '../types/map'
 import { applyItemsInScene, personagensAtivos, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { captureEditorWork, restoreRecoveryCopy } from './recoveryAutosave'
 import { gravarPastaDoMapa } from './rpgDaPasta'
 import { useSessionStore } from './sessionStore'
+import { useToastStore } from './toastStore'
 import { trocasDepoisDaCopia } from './trocasAbertas'
 
 vi.mock('@tauri-apps/api/path', () => ({
@@ -327,5 +328,65 @@ describe('a moeda ao fechar: a troca entre a ficha e a cena', () => {
     expect((await importMapFolder(PASTA_EXPORTADA, MAPAS)).path).toBe(CAMINHO)
     const importada = await openMapFile(CAMINHO)
     expect([contaDaFicha(importada.map.cassino, quem).compradas, importada.trocasPorSalvar], 'o mapa importado abre como veio').toEqual([10, undefined])
+  })
+
+  it('a cena nova, nunca salva: a primeira compra a leva ao disco, com quem veio de outra cena; descartar não perde moeda, não dobra item, e o resto do mapa espera o Salvar', async () => {
+    const pastaId = await montarAFeira()
+    await abrir()
+    await ligarOLobby(pastaId)
+    useToastStore.setState({ toasts: [] })
+    const bonecoDe = (id: string) => ({ id, characterId: 'p_kai', name: 'Kai' })
+    /** Uma cena nova, aberta, com um cassino e um boneco do Kai. */
+    const cenaNova = (nome: string, kai: string): string => {
+      const id = useAdventureStore.getState().createScene(nome, null)
+      useMapStore.getState().ajustarCassino({ modo: 'moedas', cotacao: 10 })
+      useMapStore.getState().addToken(boneco(kai, 'Kai', 'p_kai', 320))
+      return id
+    }
+    const noBalcao = (kai: string, troca: TrocaNoBalcao | null) => {
+      if (troca === null) throw new Error('o balcão não trocou')
+      applyItemsInScene({ mochilas: [], bolsas: [{ tokenId: kai, moedas: troca.moedas }], cassino: { contas: [troca.conta] } })
+    }
+    const moedasDoKai = () => fichaNaMesa('p_kai').moedas ?? 0
+    const fichasDoKai = (kai: string) => contaDaFicha(mapa().cassino, bonecoDe(kai)).compradas ?? 0
+    const bonecosDa = (sceneId: string): string[] => {
+      const { activeSceneId, cache } = useAdventureStore.getState()
+      const slot = cache[sceneId]
+      const tokens = sceneId === activeSceneId ? mapa().tokens : slot?.status === 'ok' ? slot.map.tokens : []
+      return tokens.map(({ id }) => id)
+    }
+
+    // O baú muda de lugar na feira, a Dara vai para o porão novo, e lá o Kai compra 5 moedas de fichas.
+    useMapStore.getState().moveProp('o_bau', 900, 700)
+    const porao = cenaNova('Porão', 't_kai_porao')
+    useAdventureStore.getState().transferToken('t_dara', 's_feira', porao, 448, 320)
+    noBalcao('t_kai_porao', comprarFichas(mapa().cassino, contaDaFicha(mapa().cassino, bonecoDe('t_kai_porao')), 1200, 5))
+    await trocasGuardadas()
+    await vi.waitFor(async () => expect(await jogadoresNoDisco(pastaId)).toEqual([['Kai', 1195, 0]]), ESPERA_DO_DISCO)
+    expect(useToastStore.getState().toasts.map(({ text }) => text)).toEqual(['A cena "Porão" foi guardada, porque a mesa já comprou ou pegou algo nela. O resto do mapa ainda espera o Salvar.'])
+    fechar()
+
+    await abrir()
+    expect(mapa().props.find(({ id }) => id === 'o_bau')?.x, 'o resto do mapa volta ao último Salvar').toBe(128)
+    useAdventureStore.getState().switchScene(porao)
+    expect([moedasDoKai(), fichasDoKai('t_kai_porao')], 'comprou 5 e descartou').toEqual([1195, 50])
+    expect([bonecosDa(porao), bonecosDa('s_feira').includes('t_dara')], 'a Dara está numa cena só').toEqual([['t_kai_porao', 't_dara'], false])
+
+    // Vende as 50 de volta; noutra cena nova compra 5, vende tudo e larga a Poção que pegou na feira.
+    noBalcao('t_kai_porao', venderFichas(mapa().cassino, contaDaFicha(mapa().cassino, bonecoDe('t_kai_porao')), 1195, 5))
+    applyItemsInScene({ sceneId: 's_feira', removePinId: POCAO.id, mochilas: [{ tokenId: 't_kai', mochila: [POCAO] }] })
+    const sotao = cenaNova('Sótão', 't_kai_sotao')
+    noBalcao('t_kai_sotao', comprarFichas(mapa().cassino, contaDaFicha(mapa().cassino, bonecoDe('t_kai_sotao')), 1200, 5))
+    noBalcao('t_kai_sotao', venderFichas(mapa().cassino, contaDaFicha(mapa().cassino, bonecoDe('t_kai_sotao')), 1195, 5))
+    applyItemsInScene({ addPin: noChao(POCAO), mochilas: [{ tokenId: 't_kai_sotao', mochila: [] }] })
+    await trocasGuardadas()
+    await vi.waitFor(async () => expect(await jogadoresNoDisco(pastaId)).toEqual([['Kai', 1200, 0]]), ESPERA_DO_DISCO)
+    fechar()
+
+    await abrir()
+    const pocoesNaFeira = mapa().pins.filter(({ id }) => id === POCAO.id).length
+    useAdventureStore.getState().switchScene(sotao)
+    expect([moedasDoKai(), fichasDoKai('t_kai_sotao')], 'comprou, vendeu tudo e descartou').toEqual([1200, 0])
+    expect([pocoesNaFeira, mapa().pins.filter(({ id }) => id === POCAO.id).length, fichaNaMesa('p_kai').mochila?.length ?? 0], 'uma Poção só, no chão do sótão').toEqual([0, 1, 0])
   })
 })

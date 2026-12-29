@@ -63,6 +63,8 @@ export interface ContextoDasMensagens {
   notifyJogosDeMesaIfChanged: () => void
   aplicarDesfechoDaDanca: (sinal: DancaDesfechoSinal) => void
   notifyAlavancaIfChanged: () => void
+  /** Grava o baú, o puzzle e o documento antes da resposta; `false` = a ficha foi recusada e nada mudou (`desafiosNaPonte.ts`). */
+  gravarDesafio: (result: HostResult) => boolean
   aplicarObjetoAberto: (aplicado: AppliedObjetoAberto) => void
   aplicarPuzzle: (aplicado: AppliedPuzzle) => void
   aplicarDocumento: (aplicado: AppliedDocumento) => void
@@ -151,6 +153,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     notifyJogosDeMesaIfChanged,
     aplicarDesfechoDaDanca,
     notifyAlavancaIfChanged,
+    gravarDesafio,
     aplicarObjetoAberto,
     aplicarPuzzle,
     aplicarDocumento,
@@ -352,6 +355,11 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       // e libera a vaga no Rust. O código errado de verdade o Rust já barra antes
       // de chegar aqui; esta recusa é a defesa da sessão, não o caminho comum.
       void sendThenKick(result, clientId)
+      return
+    }
+    // O baú, o puzzle e o papel gravam antes da resposta: "você levou" com a ficha recusada seria mentira.
+    if (!gravarDesafio(result)) {
+      void dispatch({ outbound: result.seNaoGravar?.() ?? [] })
       return
     }
     // Pino livre: a passagem já vem decidida. O `scene.changed` do resultado

@@ -3,6 +3,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { Pin, Stair } from '../types/map'
 import { CabecaDoPino } from './PlayerPinCard'
 import { rotuloNaEscolha, tituloDaEscolha } from './pinChooser'
+import { foiFora } from './toqueFora'
 
 interface PlayerPinChooserProps {
   /** Os pinos sob o dedo, já do recorte e na ordem do toque (do mais perto ao mais longe). */
@@ -45,7 +46,7 @@ export function PlayerPinChooser({ pins, stairs, onChoose, onClose }: PlayerPinC
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const alvo = event.target
-      if (alvo instanceof Node && cardRef.current?.contains(alvo)) return
+      if (!foiFora(alvo, cardRef.current)) return
       onClose()
       // No mapa o toque só fecha; nos painéis ao lado segue para o controle tocado.
       if (alvo instanceof HTMLCanvasElement) {

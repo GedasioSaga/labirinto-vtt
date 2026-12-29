@@ -6,6 +6,7 @@ import { isEditableTarget } from '../lib/keymap'
 import { formatNoteTime } from './PlayerNotebook'
 import type { ClueShow, CluePeers } from './playerConnection'
 import { lerDeNovo } from './cenarioNaTela'
+import { foiFora } from './toqueFora'
 
 /**
  * MINHAS PISTAS no Caderno: uma linha por pista, a mais nova em cima, pelo
@@ -176,7 +177,7 @@ export function PlayerClueCard({ clue, title, onClose, share, escapeCloses = tru
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const alvo = event.target
-      if (alvo instanceof Node && cardRef.current?.contains(alvo)) return
+      if (!foiFora(alvo, cardRef.current)) return
       onClose()
       // No mapa o toque só fecha (não arrasta nem abre outro pino); nos painéis segue para o controle tocado.
       if (alvo instanceof HTMLCanvasElement) {

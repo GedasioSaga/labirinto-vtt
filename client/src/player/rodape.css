@@ -1,0 +1,95 @@
+/*
+ * QUEM MORA NO RODAPÉ DA JOGADORA (28/12/2026). Uma regra só, no lugar de z-index por cartão: a REAÇÃO tem prazo, então ela
+ * manda. Com a caixa dela aberta, a oferta de troca, o "Jogar nesta mesa" (com os convites) e o teste secreto esperam acima
+ * dela, cada um numa linha, e voltam ao tamanho quando ela sai. Sem REAÇÃO ficam inteiros, um acima do outro. Quem mede e
+ * escreve a subida é o `pilhaDoPe.ts`; as casas de cada um moram no player.css.
+ */
+.pp-troca,
+.pp-note--secret,
+.pp-jogo-de-mesa-cartoes {
+  translate: 0 calc(-1 * var(--pp-pe-subida, 0px));
+}
+
+.pp-pe__linha {
+  display: none;
+}
+
+/* O teste secreto é o de cima: a troca e a mesa cheias o deixavam sem altura nenhuma. A mesa rola para ele caber. */
+body:has(.pp-note--secret) {
+  --pp-lugar-do-teste: 160px;
+  --pp-espera-do-teste: 44px;
+}
+
+/* O que cada um que espera ocupa acima da REAÇÃO, a linha e o vão: a caixa encolhe isso (player.css) e a pilha não passa do alto. */
+body:has(.pp-troca) {
+  --pp-espera-da-troca: 44px;
+}
+body:has(.pp-jogo-de-mesa-cartoes > .pp-pe__linha) {
+  --pp-espera-da-mesa: 44px;
+}
+body:has(.pp-jogo-de-mesa-cartoes > .pp-notice) {
+  --pp-espera-do-aviso-da-mesa: 44px;
+}
+
+/* A casa é o pé da caixa REAÇÃO, no meio do mapa à vista; a pilha põe cada um acima dela. */
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-note.pp-troca,
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-note.pp-note--secret,
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes {
+  bottom: calc(var(--pp-chao, 12px) + 58px);
+  left: calc(50% + var(--pp-painel-ocupa, 0px) / 2);
+  width: min(540px, calc(100% - 24px - var(--pp-painel-ocupa, 0px)));
+  max-height: none;
+  overflow: hidden;
+}
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-note.pp-troca,
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-note.pp-note--secret,
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes > .pp-pe__linha,
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes > .pp-notice.pp-notice--travel {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 14px;
+}
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-troca > :not(.pp-pe__linha),
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-note--secret > :not(.pp-pe__linha),
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes > .jm-cartao {
+  display: none;
+}
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-pe__linha {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--lb-font-sans, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 34px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lb-color-parchment, #eceae4);
+}
+/* A caixa dos cartões da mesa não tem pele: a linha dela veste a do recado. */
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes > .pp-pe__linha {
+  width: 100%;
+  background: var(--lb-color-stone, #131317);
+  border: 1px solid var(--lb-color-line-panel, rgba(255, 255, 255, 0.18));
+  border-radius: 8px;
+}
+/* O aviso da mesa ("O convite foi recusado.") mora na caixa dela: aqui não vale a coluna da direita dos outros avisos. */
+body:has(.pp-batalha-reacao, .dbb-jogador-reacao) .pp-jogo-de-mesa-cartoes > .pp-notice.pp-notice--travel {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 34px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  translate: none;
+}
+
+/* A reação do Dragon Ball mora no mesmo lugar e reserva o mesmo para quem espera. */
+body .dbb-jogador-reacao {
+  max-height: min(
+    60vh,
+    calc(
+      100% - var(--pp-chao, 12px) - 12px - max(calc(var(--pp-faixa-fundo, 0px) + 12px), var(--pp-crono-fundo, 0px)) - var(--pp-espera-da-troca, 0px) -
+        var(--pp-espera-da-mesa, 0px) - var(--pp-espera-do-aviso-da-mesa, 0px) - var(--pp-espera-do-teste, 0px)
+    )
+  );
+}

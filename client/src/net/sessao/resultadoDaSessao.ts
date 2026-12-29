@@ -59,7 +59,7 @@ export interface HostResult {
   telaMudou?: true
   /** CASSINO: alguém ganhou bem; o mapa do mestre festeja em `emMs`, depois do último rolo de quem joga. */
   festaDoCassino?: FestaNoMapaDoCassino
-  /** O mapa do mestre não aceitou o `applyItems` (a ficha foi recusada): o gesto volta a não ter acontecido, e isto é o que se diz a ela. */
+  /** O mestre não aceitou o `applyItems`, o `applyObjetoAberto`, o `applyPuzzle` ou o `applyDocumento` (a ficha foi recusada): o gesto volta a não ter acontecido, e isto é o que se diz a ela. */
   seNaoGravar?: () => Outbound[]
   /** O LOJISTA ATENDEU (População, fatia 2): o aviso discreto do mestre, só depois de gravar. */
   avisoDaLoja?: string
