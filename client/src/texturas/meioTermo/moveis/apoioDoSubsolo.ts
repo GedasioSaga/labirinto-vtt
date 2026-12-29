@@ -111,14 +111,14 @@ export function pincelDaRocha(q: number, altoEm: (x: number, y: number) => numbe
   }
 }
 
+/** A altura de um morro de pedra com o pé em `forma`: sobe depressa na beira e chega ao alto em `saia` px. */
+export const morroDaRocha = (forma: Forma, alto: number, saia: number) => (x: number, y: number): number =>
+  alto * (1 - (1 - Math.min(1, Math.max(0, -forma.d(x, y) / saia))) ** BOJO)
+
 /** A rocha em pé: o pé roído, as fatias que encolhem até o alto e o relevo pintado por cima de todas. */
 export function porRocha(o: Obra, q: number, r: RochaDaObra): void {
   const { forma, alto, saia, camada = 1, z0 = 0 } = r
-  const altoEm = (x: number, y: number): number => {
-    const t = Math.min(1, Math.max(0, -forma.d(x, y) / saia))
-    return alto * (1 - (1 - t) ** BOJO)
-  }
-  const pincel = pincelDaRocha(q, altoEm, r)
+  const pincel = pincelDaRocha(q, morroDaRocha(forma, alto, saia), r)
   if (r.sombra !== 0) o.sombra(forma, alto * 0.62, r.sombra ?? 0.28)
   const todas = alturas(0, alto, PASSO_DA_ROCHA)
   todas.forEach((z, i) => {

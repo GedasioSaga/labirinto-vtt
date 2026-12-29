@@ -21,7 +21,7 @@ export const FICHAS_DA_CAVERNA: Readonly<Record<IdDaCaverna, MovelDaArteNova>> =
     redonda: true,
     alturaDaSombra: 3,
     barra: true,
-    palavras: ['coluna', 'pilar', 'estalactite', 'estalagmite', 'pedra', 'rocha', 'gruta', 'caverna', 'subsolo'],
+    palavras: ['coluna de pedra', 'pilar', 'estalactite', 'estalagmite', 'pedra', 'rocha', 'gruta', 'caverna', 'subsolo'],
     versoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'fina', nome: 'Fina', tamanho: { largura: 1, altura: 1 } }, { id: 'partida', nome: 'Partida', tamanho: { largura: 2.2, altura: 1.4 } }],
     riscos: [anel(0, 0, 0.9, 0.9), anel(0, 0, 0.56, 0.56)],
   },

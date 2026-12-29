@@ -370,7 +370,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
     alturaDaSombra: 1.6,
     grupo: 'masmorraEArmadilha',
     epoca: 'ambas',
-    palavras: ['caverna', 'gruta', 'mina', 'entrada', 'túnel', 'toca', 'buraco', 'rocha', 'pedra', 'montanha', 'encosta', 'trilho'],
+    palavras: ['caverna', 'gruta', 'mina', 'boca de mina', 'entrada', 'túnel', 'toca', 'buraco', 'rocha', 'pedra', 'montanha', 'encosta', 'trilho'],
     versoes: [{ id: 'toca', nome: 'Toca de bicho' }, { id: 'lisa', nome: 'De rocha lisa' }, { id: 'arco', nome: 'Com pedras em meia-lua' }, { id: 'mina', nome: 'De mina, com trilho' }, { id: 'tapada', nome: 'De mina, tapada com tábuas' }],
     riscos: [linha(-0.97, -0.93, 0.97, -0.96, 0.98, 0.2, 0.78, 0.5, 0.5, 0.42, 0.45, 0.12, 0.28, 0.27, -0.02, 0.3, -0.36, 0.2, -0.44, 0.12, -0.42, 0.52, -0.66, 0.66, -0.94, 0.55, -0.97, -0.93), linha(-0.44, 0.12, -0.56, -0.26, -0.4, -0.62, 0, -0.82, 0.42, -0.64, 0.57, -0.26, 0.45, 0.12), linha(-0.56, -0.26, -0.1, -0.36, 0.2, -0.06, 0.57, -0.26), linha(-0.36, 0.2, -0.28, 0.56, 0.02, 0.76, 0.32, 0.56, 0.38, 0.2)],
   },

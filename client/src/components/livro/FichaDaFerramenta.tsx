@@ -3,19 +3,20 @@ import type { DrawingTool } from '../../types/tools'
 import { TOOL_SHORTCUTS } from '../../lib/keymap'
 import { CAMADAS_DO_CHAO } from '../../lib/camadasDoChao'
 import { BaldeIcon, EllipseIcon, FloorIcon, PathIcon, RegularPolygonIcon, RoomIcon } from '../icons'
-import { CONSTRUCAO_TIPO_GROUP, TOOL_VARIANTS, clusterVariantGroups, type ToolVariantGroup, type ToolVariantStoreKey } from '../../lib/toolVariants'
+import { ATALHO_DA_ARVORE, CONSTRUCAO_TIPO_GROUP, TOOL_VARIANTS, clusterVariantGroups, type ToolVariantGroup, type ToolVariantStoreKey } from '../../lib/toolVariants'
 import { NOME_DA_FERRAMENTA_CONSTRUCAO } from '../../lib/mobilia/construcoes'
 import { useConfiguracoesDoMapaStore } from '../../stores/configuracoesDoMapaStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { DICAS_DA_FICHA, DICA_DA_FICHA_PENHASCO_FORA_DO_CONTINENTE, DICA_DA_FICHA_SALA_LIVRE_PAREDE, TOOL_LABELS, clusterOfTool } from '../labels'
 import { isContinente } from '../../lib/marcadorDeContinente'
 import { useMapStore } from '../../stores/mapStore'
-import { eixoDaVariante, type ToolVariantBindings } from '../ToolVariantMenu'
+import { eixoDaVariante, type OpcaoDoEixo, type ToolVariantBindings } from '../ToolVariantMenu'
+import { BLOCOS_VISTOS_DE_CIMA, acharNosBlocos } from '../carimbos/biblioteca'
 import { TOOL_ICONS } from '../toolIcons'
 import { Cabeca, CabecaMedalha } from '../grimorio/Cabeca'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import { Nota, type NotaProps } from '../grimorio/Nota'
-import { EscolhaDoObjeto } from './EscolhaDoObjeto'
+import { EscolhaDoObjeto, acharNasOpcoes, type DaOutraFerramenta } from './EscolhaDoObjeto'
 import { ehObjetoTracado, jeitoDoFio } from '../../lib/mobilia/fio'
 import { FrestasDoMapa } from './FrestasDoMapa'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
@@ -135,17 +136,46 @@ function grupoValeAgora(grupo: ToolVariantGroup, variantes: ToolVariantBindings)
   return true
 }
 
+/** Os carimbos vistos de cima que a busca do Objeto acha, com o desenho da ferramenta deles. */
+function acharCarimbos(consulta: string): OpcaoDoEixo[] {
+  const Icone = TOOL_ICONS[ATALHO_DA_ARVORE.ferramenta]
+  return acharNosBlocos(BLOCOS_VISTOS_DE_CIMA, consulta).flatMap(({ azulejos }) => azulejos.map(({ cara, nome }) => ({ id: cara.id, label: nome, icon: Icone && <Icone size={TAMANHO_DA_OPCAO} /> })))
+}
+
+/**
+ * O que a busca do Objeto acha em outras ferramentas. As construções são decisão do mestre (12/11/2026): escolher uma leva
+ * à ferramenta Construção com ela escolhida, para quem procura "torre" onde sempre procurou não achar que sumiu. Os
+ * carimbos entraram em 29/12/2026, pela mesma razão: a pedra solta, a raiz e a estalagmite são carimbo.
+ */
+function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] {
+  const construcoes = eixoDaVariante(CONSTRUCAO_TIPO_GROUP, variantes, iconeDaOpcao)
+  return [
+    {
+      nome: NOME_DA_FERRAMENTA_CONSTRUCAO,
+      achar: (consulta) => acharNasOpcoes(construcoes.opcoes, consulta),
+      escolher: (id) => {
+        construcoes.escolher(id)
+        variantes.drawShape.onChange('construcao')
+      },
+    },
+    {
+      nome: TOOL_LABELS[ATALHO_DA_ARVORE.ferramenta] ?? 'Carimbos',
+      achar: acharCarimbos,
+      escolher: (id) => {
+        const { setCarimboEscolhido, setCarimboModo } = useMapStore.getState()
+        setCarimboEscolhido(id)
+        // Com a Borracha como última escolha, o clique no mapa apagaria carimbos em vez de pôr este (o atalho da árvore).
+        setCarimboModo('carimbo')
+        variantes.drawShape.onChange(ATALHO_DA_ARVORE.ferramenta)
+      },
+    },
+  ]
+}
+
 function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; variantes: ToolVariantBindings }) {
   const { opcoes, marcada, escolher } = eixoDaVariante(grupo, variantes, iconeDaOpcao)
   // Os 48 objetos não cabem numa grade só: grupos, busca e "Usados há pouco" (pedido de 10/11/2026).
   if (grupo.storeKey === 'mobiliaTipo') {
-    // Decisão do mestre (12/11/2026): a busca do Objeto também acha as construções; escolher uma leva à
-    // ferramenta Construção com ela escolhida, para quem procura "torre" onde sempre procurou não achar que sumiu.
-    const construcoes = eixoDaVariante(CONSTRUCAO_TIPO_GROUP, variantes, iconeDaOpcao)
-    const levarParaAConstrucao = (id: string) => {
-      construcoes.escolher(id)
-      variantes.drawShape.onChange('construcao')
-    }
     return (
       <>
         {/* O muro de fogo (15/11/2026) é traçado, não posto: o jeito de traçar fica em cima da lista, à vista sem rolar. */}
@@ -155,7 +185,7 @@ function CampoDaVariante({ grupo, variantes }: { grupo: ToolVariantGroup; varian
           opcoes={opcoes}
           marcada={marcada}
           escolher={escolher}
-          daOutraFerramenta={{ nome: NOME_DA_FERRAMENTA_CONSTRUCAO, opcoes: construcoes.opcoes, escolher: levarParaAConstrucao }}
+          dasOutrasFerramentas={outrasFerramentas(variantes)}
         />
       </>
     )
