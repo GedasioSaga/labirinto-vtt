@@ -155,7 +155,8 @@ test('200 sementes por combinação: nada na rua, na água ou sobreposto, só ba
       for (const passo of grandeDoTipo(tipoPeloId(tipo), 7, pedidas, { ...BRANCA, jeito })) cheia = passo.estado
       const { casas, longeDaRua, ...faltas } = conferir(cheia)
       assert.ok(longeDaRua / casas <= 0.05, `${tipo} branca de ${pedidas}: ${longeDaRua} casas com a frente longe da rua`)
-      assert.ok(casas >= pedidas * 0.97 && casas <= pedidas * 1.08, `${tipo} branca de ${pedidas}: nasceram ${casas}`)
+      // As casas em cima da ponte saem quando só dá para ir de barco, e cada moinho abre espaço.
+      assert.ok(casas >= pedidas * 0.95 && casas <= pedidas * 1.08, `${tipo} branca de ${pedidas}: nasceram ${casas}`)
       assert.deepEqual(Object.entries(faltas).filter(([, quantos]) => quantos), [], `${tipo} branca de ${pedidas}`)
       assert.ok(cenaDoMestre(cheia).telhados.every((t) => t.veste), `${tipo} branca de ${pedidas}: casa sem o estilo`)
     }
