@@ -1,0 +1,16 @@
+/* O convite mora um andar acima dos avisos do pé: o "Trancada" e o "Chegue mais perto" vêm e vão embaixo dele. O meio dele é o do mapa
+ * à vista, ao lado do painel aberto, e a frase longa quebra antes da coluna do zoom. No celular ele é a faixa da porta
+ * (`.pp-notice--door`, player.css), e a pilha do pé o sobe quando os dois se cruzam. */
+@media (min-width: 700px) and (min-height: 481px) {
+  .pp-notice.pp-notice--convite {
+    bottom: calc(68px + var(--pp-avisos-sobem, 0px));
+    left: calc(50% + var(--pp-painel-ocupa, 0px) / 2);
+    width: max-content;
+    max-width: max(260px, calc(100vw - var(--pp-painel-ocupa, 0px) - 2 * var(--pp-coluna-de-pedra, 64px)));
+  }
+}
+
+.pp-notice--convite .pp-notice__action {
+  border-color: var(--lb-color-brass, #e0a44a);
+  color: var(--lb-color-brass, #e0a44a);
+}

@@ -5,8 +5,8 @@ import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { carrierIdOf } from '../../lib/carry'
 import { describeBlockedMove } from '../../lib/moveValidation'
 import { BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, MURALHA_SEGURA_A_FICHA_TEXT } from '../../components/labels'
-import { useToastStore, type ToastAction } from '../toastStore'
-import { useFechaduraDoMestreStore } from '../fechaduraDoMestreStore'
+import { useToastStore, type ToastExtras } from '../toastStore'
+import { CHAVE_DO_AVISO_DA_FECHADURA, useFechaduraDoMestreStore } from '../fechaduraDoMestreStore'
 import { fechaduraParaOMestre } from '../../net/fechaduraDoMestre'
 import { ehParedeDoBarranco } from '../../lib/barranco'
 import type { Casa } from '../../lib/batalha/area'
@@ -33,12 +33,11 @@ export const BLOCKED_MOVE_TOAST_MS = 8000
 let lastMoveNotice: { key: string; at: number } | null = null
 
 /** Avisa uma vez por motivo: repete só depois do aviso anterior ter sumido. */
-export function noticeMoveOnce(key: string, text: string, actions?: ToastAction[]): void {
+export function noticeMoveOnce(key: string, text: string, extras?: Pick<ToastExtras, 'actions' | 'chave'>): void {
   const now = Date.now()
   if (lastMoveNotice !== null && lastMoveNotice.key === key && now - lastMoveNotice.at < BLOCKED_MOVE_TOAST_MS) return
   lastMoveNotice = { key, at: now }
-  if (actions === undefined) useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS)
-  else useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS, { actions })
+  useToastStore.getState().push('info', text, BLOCKED_MOVE_TOAST_MS, extras)
 }
 
 /** A ficha barrada por uma porta trancada COM fechadura (o aviso leva "Tentar abrir"). */
@@ -132,7 +131,8 @@ export function moveTokenExplaining(map: MapData, token: Token, targetX: number,
   // FECHADURA (decisão do dono, 01/12/2026): a ficha barrada pela porta trancada com fechadura não manda desligar
   // "Trancada" (era o caminho de abrir direto); o aviso oferece tentar abrir com ELA, no minigame.
   if (blocked.reason === 'door_locked' && fechaduraParaOMestre(map, blocked.wallId) !== null) {
-    noticeMoveOnce(`fechadura:${blocked.wallId}`, DOOR_COM_FECHADURA_TEXT, [{ label: 'Tentar abrir', run: () => useFechaduraDoMestreStore.getState().pedir(blocked.wallId, [token.id]) }])
+    const tentar = { label: 'Tentar abrir', run: () => useFechaduraDoMestreStore.getState().pedir(blocked.wallId, [token.id]) }
+    noticeMoveOnce(`fechadura:${blocked.wallId}`, DOOR_COM_FECHADURA_TEXT, { actions: [tentar], chave: CHAVE_DO_AVISO_DA_FECHADURA })
     return map
   }
 

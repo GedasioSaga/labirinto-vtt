@@ -157,7 +157,8 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
       */}
       <div className="pp-lugar">
         <PeekDoorButton map={state.map} ownTokens={ownTokens} onPeek={(wallId) => connection.peekDoor(wallId)} />
-        {/* FECHADURAS: "Tentar abrir" a porta trancada com fechadura em que a ficha encosta, e a moldura do minigame. */}
+        {/* FECHADURAS: "Tentar abrir" a porta trancada com fechadura em que a ficha encosta, o convite da porta que chama
+            sozinha (nunca com cartão aberto, em pausa, em batalha ou olhando outro andar) e a moldura do minigame. */}
         <FechaduraDoJogador
           map={state.map}
           ownTokens={ownTokens}
@@ -166,6 +167,8 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
           onSair={(wallId) => connection.sairDaFechadura(wallId)}
           fichaDoToken={fichaDoToken}
           atributosDoSistema={sistemaDoJogador?.atributos ?? SEM_ATRIBUTOS}
+          podeChamar={noCardOnTop && otherFloor === null && state.paused !== true && state.batalha !== true && state.batalhaDBTEstado === undefined}
+          portaDoAviso={state.doorNotice?.reason === 'locked' ? state.doorNotice.wallId : undefined}
         />
         {/* Com cartão aberto por cima, o botão sai: um toque nele não pode fechar o cartão e trancar junto. */}
         {noCardOnTop && (

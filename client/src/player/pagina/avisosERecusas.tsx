@@ -8,6 +8,8 @@ import type { SessionProps, EstadoNaMesa } from './tipos'
 import type { usarFichasEInventario } from './usarFichasEInventario'
 import type { usarMenusNotasECaminho } from './usarMenusNotasECaminho'
 import { PlayerSharedRouteNotice, PlayerRouteShare } from '../PlayerRouteShare'
+import { portasDoJogador } from '../fechadura/FechaduraDoJogador'
+import { usePedidoDeFechadura } from '../fechadura/pedidoDeFechadura'
 import { textoDaRecusaDoObjeto } from '../../net/protocoloDoObjeto'
 import { EmpurrarEstatua } from '../puzzle/EmpurrarEstatua'
 import { textoDaRecusaDoPuzzle } from '../../net/protocoloDoPuzzle'
@@ -34,6 +36,15 @@ import { textoDoFimDaEspera } from '../../lib/encontroMarcado'
 
 type EntradaDeAvisosERecusas = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'measureArmed' | 'measuredRoute' | 'puzzleFechado' | 'revelacao'> & Pick<ReturnType<typeof calcularTelaDaMesa>, 'otherFloor' | 'moveNoticeShown' | 'actionReply' | 'actionNotice'> & Pick<ReturnType<typeof usarMedidaEConversa>, 'dismissSharedRoute' | 'askRoutePeers' | 'openPointMenu' | 'menuDaFichaAberto' | 'auraDoMenu' | 'jeitoDoMenu' | 'closeWaitEnded'> & Pick<SessionProps, 'connection'> & Pick<ReturnType<typeof usarFichasEInventario>, 'ownTokens'> & Pick<ReturnType<typeof usarMenusNotasECaminho>, 'setPointMenu' | 'pointMenuLegs' | 'closePointMenu' | 'setMenuDaFicha' | 'fecharMenuDaFicha'> & {
   state: EstadoNaMesa
+}
+
+/** O "Tentar abrir" do aviso "Trancada"; ausente = a porta não tem fechadura, ou nenhuma ficha dele encosta nela. */
+function tentarAbrir(map: EstadoNaMesa['map'], ownTokens: readonly string[], wallId: string, fecharAviso: () => void): (() => void) | undefined {
+  if (!portasDoJogador(map, ownTokens).some((porta) => porta.wallId === wallId)) return undefined
+  return () => {
+    usePedidoDeFechadura.getState().pedir(wallId)
+    fecharAviso()
+  }
 }
 
 /**
@@ -236,13 +247,15 @@ export function avisosERecusas(ctx: EntradaDeAvisosERecusas) {
         </p>
       )}
       {/* Porta e movimento avisam no mesmo lugar: vale o mais novo (`latestActionNotice`).
-          A porta "Trancada" traz o "Pedir ao mestre" com o "o que você faz?" (e o "Usar <chave>" de quem a tem). */}
+          A porta "Trancada" traz o "Pedir ao mestre" com o "o que você faz?" (e o "Usar <chave>" de quem a tem, e o
+          "Tentar abrir" de quem encosta numa porta com fechadura: a moldura é da `FechaduraDoJogador`). */}
       {state.doorNotice && !moveNoticeShown && (
         <PlayerDoorNotice
           key={state.doorNotice.id}
           notice={state.doorNotice}
           onRequest={(wallId, how, texto) => connection.requestDoor(wallId, how, texto)}
           onUseKey={(wallId) => connection.useDoorKey(wallId)}
+          onTentarAbrir={tentarAbrir(state.map, ownTokens, state.doorNotice.wallId, () => connection.dismissDoorNotice())}
           onClose={() => connection.dismissDoorNotice()}
         />
       )}

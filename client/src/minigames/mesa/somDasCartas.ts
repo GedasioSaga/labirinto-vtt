@@ -1,7 +1,5 @@
-import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
-import { tocarReceita } from '../../lib/sons/sintetizador'
-import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
+import { tocadorDaMesa } from './tocadorDaMesa'
 
 /**
  * Os sons da mesa de cartas, sintetizados na mesma saída dos sons de clima:
@@ -82,16 +80,4 @@ export const RECEITAS_DAS_CARTAS: Readonly<Record<SomDasCartas, readonly Voz[]>>
   ],
 }
 
-/** O mesmo som não repete antes disto: duas jogadas coladas não viram matraca. */
-const INTERVALO_MS = 60
-const ultimoToque = new Map<SomDasCartas, number>()
-
-export function tocarSomDasCartas(id: SomDasCartas): void {
-  const preferencia = preferenciaDoCanal('efeitos')
-  if (estaCalado(preferencia)) return
-  const agora = performance.now()
-  if (agora - (ultimoToque.get(id) ?? Number.NEGATIVE_INFINITY) < INTERVALO_MS) return
-  const saida = obterSaidaDeSom()
-  if (saida === null || saida.ctx.state !== 'running') return
-  if (tocarReceita(saida, RECEITAS_DAS_CARTAS[id], preferencia.volume)) ultimoToque.set(id, agora)
-}
+export const tocarSomDasCartas = tocadorDaMesa(RECEITAS_DAS_CARTAS)
