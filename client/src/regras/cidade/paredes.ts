@@ -106,10 +106,14 @@ export function casaLeveNoPonto(map: MapaComCasas, p: RegionPoint): CasaDePe | n
   return oQueCobreOPonto(map, p).find((c) => c.muro !== true) ?? null
 }
 
-/** Os trechos que seguram o olhar e a luz. `naoTapam`: os lugares das casas que contêm quem olha. */
-export function trechosDasCasas(map: MapaComCasas, naoTapam?: ReadonlySet<string>): readonly Segment[] {
+/**
+ * Os trechos que seguram o olhar e a luz. `naoTapam`: os lugares das casas que contêm quem olha. `alcance`: as caixas (px de mundo) de
+ * onde o olhar chega; as casas de fora delas não mudam nada, e numa cidade de 10.000 são quase todas.
+ */
+export function trechosDasCasas(map: MapaComCasas, naoTapam?: ReadonlySet<string>, alcance?: readonly Caixa[]): readonly Segment[] {
   const cidade = casasDoMapa(map)
   if (cidade === null) return []
+  if (alcance !== undefined) return [...new Set(alcance.flatMap((c) => cidade.indice.perto(c)))].flatMap((c) => (naoTapam?.has(c.lugar) === true ? [] : c.paredes))
   if (naoTapam === undefined || !cidade.casas.some((c) => naoTapam.has(c.lugar))) return cidade.paredes
   return cidade.casas.flatMap((c) => (naoTapam.has(c.lugar) ? [] : c.paredes))
 }
