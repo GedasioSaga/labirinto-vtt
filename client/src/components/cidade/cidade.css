@@ -1,7 +1,8 @@
 /* O cartão da cidade (P30, P31): só o que as peças do programa não têm. */
+/* Cada coluna do tamanho do nome dela: em cinco iguais, "Muralha" encostava em "Apagar". */
 .lb-cidade-modos {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, auto);
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--lb-color-line-strong);
