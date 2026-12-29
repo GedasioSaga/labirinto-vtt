@@ -69,23 +69,26 @@ function quedaNaTela({ tokenId, quem, abertas, personagem, sistema, combate, bon
 export interface RecorteDaQueda {
   combates: readonly CombateParaJogador[] | undefined
   meus: readonly Personagem[]
+  /** As fichas que a tela tem sem serem dele: a do companion que caiu vem aqui, junto da pergunta. */
+  emprestadas?: readonly Personagem[]
   sistema: SistemaDeRpg | null
   selos: readonly SeloQueSoma[]
   nomeDe: (tokenId: string) => string
-  /** Diz o nome de quem caiu no lugar de "Você" (quem tem mais de uma ficha, e o mestre na Arena). */
+  /** Diz o nome de quem caiu no lugar de "Você" (quem tem mais de uma ficha, e o mestre na Arena). O companion sempre tem nome. */
   comNome: boolean
 }
 
-/** As perguntas que esperam o jogador, uma por ficha dele que caiu. */
-export function quedasDoRecorte({ combates, meus, sistema, selos, nomeDe, comNome }: RecorteDaQueda): QuedaNaTela[] {
+/** As perguntas que esperam o jogador, uma por ficha dele que caiu (a dele, ou a do companion dele). */
+export function quedasDoRecorte({ combates, meus, emprestadas = [], sistema, selos, nomeDe, comNome }: RecorteDaQueda): QuedaNaTela[] {
   if (sistema === null) return []
   return (combates ?? []).flatMap((meu): QuedaNaTela[] => {
     const { queda } = meu
-    const personagem = meus.find((candidato) => candidato.id === meu.personagemId)
+    const daPessoa = meus.find((candidato) => candidato.id === meu.personagemId)
+    const personagem = daPessoa ?? emprestadas.find((candidato) => candidato.id === meu.personagemId)
     if (queda === undefined || personagem === undefined) return []
     const combate = combateDoJogador(meu, null)
     const bonus = comOBonusDasPassivas(bonusDaBatalha(selos, queda.tokenId), personagem, sistema, combate, nomesDosSelos(selos, queda.tokenId))
-    return [quedaNaTela({ tokenId: queda.tokenId, quem: comNome ? nomeDe(queda.tokenId) : null, abertas: queda.tecnicas, personagem, sistema, combate, bonus })]
+    return [quedaNaTela({ tokenId: queda.tokenId, quem: comNome || daPessoa === undefined ? nomeDe(queda.tokenId) : null, abertas: queda.tecnicas, personagem, sistema, combate, bonus })]
   })
 }
 
