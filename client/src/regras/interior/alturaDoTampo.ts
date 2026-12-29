@@ -44,6 +44,10 @@ const ALTURA_DO_TAMPO: Readonly<Partial<Record<TipoMobilia, number>>> = {
   mesaDeCirurgia: 41,
   carrinhoDeEmergencia: 46,
   armarioDeRemedios: 66,
+  // O laboratório de hoje (28/12/2026).
+  mesaDeLuz: 36,
+  estanteDeReagentes: 58,
+  armarioDeInflamaveis: 57,
 }
 
 /** Quanto o tampo deste móvel sobe na 3/4. O móvel de imagem tem um desenho só: não sobe nada. */

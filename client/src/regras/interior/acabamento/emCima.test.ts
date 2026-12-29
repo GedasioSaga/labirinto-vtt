@@ -9,18 +9,18 @@ import { aplicarPlanta } from '../planta/aplicarPlanta'
 import { casaPlanejada } from '../planta/casaPlanejada.fixture'
 import { ACABAMENTO_PADRAO } from '../meusArranjos'
 import { GRADE_DE_PROVA, retangulo, salaDeProva } from '../salasDeProva.fixture'
-import { dentroDoTampo, ehMovelDeApoio, naPegada, tampoDe, tampoNoMundo } from './superficies'
+import { dentroDoTampo, ehMovelDeApoio, naPegada, tampoDe, tampoInteiro, tampoNoMundo } from './superficies'
 
 /*
  * ACEITE DO ITEM 15 (22/12/2026): "Mesa, estante, bancada e balcão saem com coisas em cima nos 15 modelos, sem nada
- * pendurado para fora." 15 modelos, 3 tamanhos, 40 sementes, nas duas épocas e nas três quantidades.
+ * pendurado para fora." Os 15 de então e o Hospital (28/12/2026), 3 tamanhos, 40 sementes, nas duas épocas e nas três quantidades.
  */
 
 const SEMENTES = 40
 /** A sala média de cada modelo, em casas; as outras duas são 0,8 e 1,4 dela. */
 const MEDIA: Readonly<Record<string, readonly [number, number]>> = {
   quarto: [6, 5], salaDeEstar: [7, 5], cozinha: [6, 5], banheiro: [4, 3], taverna: [18, 12], loja: [6, 5], ferraria: [7, 6], escritorio: [6, 5],
-  delegacia: [7, 6], cela: [4, 3], templo: [8, 10], deposito: [6, 5], estabulo: [8, 6], paiol: [6, 6], quintal: [8, 6],
+  hospital: [8, 6], delegacia: [7, 6], cela: [4, 3], templo: [8, 10], deposito: [6, 5], estabulo: [8, 6], paiol: [6, 6], quintal: [8, 6],
 }
 const QUANTIDADES = ['pouca', 'media', 'cheia'] as const
 /** Pendem do teto ou da parede: o móvel só com uma destas está vazio, e a lista do teste não vem da regra testada. */
@@ -54,7 +54,7 @@ function penduradaNaParede(vara: Prop, modeloId: string, escala: number): boolea
 }
 
 describe('coisas em cima dos móveis (item 15)', () => {
-  it('nos 15 modelos, todo tampo livre sai com coisa em cima, até o pedido, inteira nele e sem encostar em outra', () => {
+  it('nos 16 modelos, todo tampo livre sai com coisa em cima, até o pedido, inteira nele e sem encostar em outra', () => {
     const salasSemApoio: string[] = []
     const vazios: string[] = []
     const demais: string[] = []
@@ -92,7 +92,8 @@ describe('coisas em cima dos móveis (item 15)', () => {
             if (tampo.jeito !== 'baixo' && nele.length === 0) vazios.push(`${onde}: ${p.mobilia}`)
             const novas = nele.filter((c) => c.emCima === true)
             if (nele.length > quantos) demais.push(`${onde}: ${p.mobilia} com ${nele.length} de ${quantos}`)
-            for (const c of novas) if (!dentroDoTampo(tampo, pegada(c))) paraFora.push(`${onde}: ${c.mobilia} em ${p.mobilia}`)
+            // O micro-ondas é tão fundo quanto a bancada: ele vai até a beira do móvel, nunca além.
+            for (const c of novas) if (!dentroDoTampo(c.mobilia === 'microOndas' ? (tampoInteiro(movel) ?? tampo) : tampo, pegada(c))) paraFora.push(`${onde}: ${c.mobilia} em ${p.mobilia}`)
             for (const c of novas) {
               const outras = nele.filter((q) => q.id !== c.id).map(pegada)
               if (!posicaoValida(pegada(c), { paredes: [], portas: [], lado: GRADE_DE_PROVA, outras }).ok) encostam.push(`${onde}: ${c.mobilia} em ${p.mobilia}`)
@@ -109,8 +110,8 @@ describe('coisas em cima dos móveis (item 15)', () => {
     expect(demais.slice(0, 20)).toEqual([])
     expect(vazios.slice(0, 20)).toEqual([])
     expect(salasSemApoio.slice(0, 20)).toEqual([])
-    // 40 s sozinho: a Pouca e a Muita conferem a régua a cada peça. Com a máquina cheia passava dos 60.
-  }, 120_000)
+    // 40 s sozinho: a Pouca e a Muita conferem a régua a cada peça. Com a máquina cheia passava dos 60, e com o Hospital, dos 120.
+  }, 240_000)
 
   it('aumentar a régua só acrescenta: de até 1 a até 6, nada sai de cima de móvel nenhum', () => {
     const sumiram: string[] = []

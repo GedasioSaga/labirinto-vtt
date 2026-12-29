@@ -73,7 +73,7 @@ function umaPorVez(grade: GradeDaSala, modelo: ModeloDeInterior, opcoes: OpcoesD
   const sorte = sorteioDaSemente(vez)
   const sala = salaApertada(grade, epoca, sorte)
   if (sala === null) return null
-  const variante = varianteDaVez(grade, modelo, epoca, padrao, vez, opcoes.variante)
+  const variante = varianteDaVez(grade, modelo, epoca, padrao, vez, opcoes.variante, opcoes.varianteDoNome)
   const vem = (p: PecaDoModelo): number => (p.id === variante.principal ? 0 : p.obrigatoria ? 1 : 2)
   const faltou: Arranjo['faltou'][number][] = []
   for (const peca of [...variante.pecas].sort((a, b) => vem(a) - vem(b))) {

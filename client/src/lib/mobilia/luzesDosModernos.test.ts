@@ -101,6 +101,50 @@ describe('as luzes das peças modernas (28/12/2026)', () => {
     expect([giros(parado, 0).length, giros(parado, VOLTA_DO_VENTILADOR_MS / 4)]).toEqual([3, giros(parado, 0)])
   })
 
+  it('mudar a Velocidade não pula o ângulo, a linha do monitor é a da chave, e o laboratório e a obra apagam e enfraquecem na tela da jogadora', () => {
+    const luzes = criarLuzesQueAndam(() => 0.3)
+    const angulo = (prop: Prop, tempo: number): number => luzes.colocar(prop, tempo, false)?.children[0]?.children[0]?.rotation ?? NaN
+    const naVelocidade = (prop: Prop, forca: number): Prop => comAparenciaDoMovel(prop, { luminoso: { forca } })
+    for (const [tipo, versao] of [['ventiladorDePe', 'dePe'], ['centrifuga', 'girando'], ['betoneira', 'girando']] as const) { // o literal é o tipo do catálogo
+      const girando = peca(tipo, versao, tipo)
+      angulo(girando, 60_000)
+      const antes = angulo(girando, 60_100)
+      expect(angulo(naVelocidade(girando, 0.2), 60_100), `${tipo} mais devagar`).toBeCloseTo(antes, 9)
+      expect(angulo(naVelocidade(girando, 1), 60_100), `${tipo} mais depressa`).toBeCloseTo(antes, 9)
+      const depois = angulo(naVelocidade(girando, 1), 60_150)
+      expect(depois, `${tipo} segue girando`).not.toBeCloseTo(antes, 3)
+      // Desligado para onde está; ligado de novo parte dali, por mais que tenha ficado parado.
+      const parado = comAparenciaDoMovel(girando, { luminoso: { desligado: true, forca: 1 } })
+      expect([angulo(parado, 60_150), angulo(parado, 90_000), angulo(naVelocidade(girando, 1), 90_000)].map((a) => a.toFixed(6)), `${tipo} parado`).toEqual(Array(3).fill(depois.toFixed(6)))
+    }
+    luzes.destruir()
+
+    // O monitor: nenhum ponto da linha some entre uma passada e outra, e um encosta no seguinte até na subida do pico.
+    const monitor = peca('monitorCardiaco', 'batendo')
+    for (const tempo of [0, 700, 1900]) expect(Math.min(...clarosNaTela(monitor, 0, tempo).slice(1))).toBeGreaterThanOrEqual(0.3)
+    const linha = (lampadasDoTipo('monitorCardiaco', 'batendo')?.pontos ?? []).slice(1)
+    const saltos = linha.slice(1).map(([x, y, , jeito], i) => Math.hypot(x - linha[i][0], y - (jeito?.alto ?? 0) - (linha[i][1] - (linha[i][3]?.alto ?? 0))))
+    expect(Math.max(...saltos)).toBeLessThan(0.036)
+    expect(clarosNaTela(comAparenciaDoMovel(monitor, { luminoso: { desligado: true } }), 0, 0)).toEqual([])
+
+    for (const [tipo, versao] of [['centrifuga', 'girando'], ['mesaDeLuz', 'comNegativos'], ['capelaDeExaustao', 'acesa'], ['betoneira', 'girando'], ['cavaleteDeObra', 'listrado'], ['cavaleteDeObra', 'dePolicia']] as const) { // idem
+      const nome = `${tipo} ${versao}`
+      const acesa = peca(tipo, versao)
+      const [fraca, apagada] = [{ forca: 0.3 }, { desligado: true }].map((luminoso) => comAparenciaDoMovel(acesa, { luminoso }))
+      expect([ehLuminoso(tipo), clarosNaTela(acesa, 0, 0).length > 0], nome).toEqual([true, true])
+      expect([mobiliaParaJogador(fraca).luminoso, mobiliaParaJogador(apagada).luminoso], nome).toEqual([{ forca: 0.3 }, { desligado: true }])
+      const naTelaDela = (prop: Prop): Prop => ({ id: prop.id, x: prop.x, y: prop.y, width: prop.width, height: prop.height, rotation: prop.rotation, ...mobiliaParaJogador(prop) } as Prop) // as: o que a jogadora recebe do objeto
+      for (const prop of [acesa, fraca, apagada]) expect(clarosNaTela(naTelaDela(prop), 0, 430), nome).toEqual(clarosNaTela(prop, 0, 430))
+      const gira = lampadasDoTipo(tipo, versao)?.corre === 'gira'
+      expect(clarosNaTela(apagada, 0, 0).length > 0, `${nome} desligada`).toBe(gira)
+      const doMapa = [acesa, fraca, apagada].map((prop) => luzDoObjeto(prop)?.forca ?? 0)
+      if (tipo === 'mesaDeLuz' || tipo === 'capelaDeExaustao') expect([doMapa[0] > doMapa[1], doMapa[1] > 0, doMapa[2]], `${nome} no mapa`).toEqual([true, true, 0])
+      else expect(doMapa, `${nome} no mapa`).toEqual([0, 0, 0])
+      expect(luzDoObjeto({ ...acesa, hidden: true }), `${nome} escondida`).toBeNull()
+    }
+    expect([versaoAcesa('mesaDeLuz', 'apagada'), versaoAcesa('capelaDeExaustao', 'apagada'), versaoAcesa('betoneira', 'parada'), versaoAcesa('cavaleteDeObra', 'tombado')]).toEqual([false, false, false, false])
+  })
+
   it('a boca do fogão nasce apagada, e a chave da luminária e do foco apaga a luz do mapa junto com o brilho', () => {
     const fogao = criarMovel('fogaoAGas', { x: 0, y: 0 }, G, 'fogao')
     expect([ehLuminoso('fogaoAGas'), clarosNaTela(fogao, 0, 0).length]).toEqual([true, 0])

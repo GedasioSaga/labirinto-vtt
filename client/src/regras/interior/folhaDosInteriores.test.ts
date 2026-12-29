@@ -2,7 +2,10 @@ import { it, vi } from 'vitest'
 import type { RegionPoint } from '../../types/map'
 import { tracosDoGlifo } from '../../lib/mobilia'
 import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
-import { emPng, escrever, novaTela, type Tela } from '../../texturas/meioTermo/moveis/folhaDeContato.testkit'
+import { chaveDoMovel } from '../../pixi/rasterDosMoveis'
+import { escalaDoNivel, GRADE_DE_REFERENCIA, pintarMovel } from '../../texturas/meioTermo/moveis'
+import { colar, emPng, escrever, novaTela, type Tela } from '../../texturas/meioTermo/moveis/folhaDeContato.testkit'
+import { mobiliada } from './comodosDaMesa.testkit'
 import type { OpcoesDoArranjo } from './arranjo'
 import { arranjarNaSala } from './casaInteira'
 import { faixaLivre } from './faixaLivre'
@@ -412,4 +415,56 @@ it.skipIf(PEDIDO_DO_P4B === undefined)('folha de contato do P4b: estábulo, paio
     })
   })
   await gravar(t, SAIDA_DO_P4B)
+})
+
+/**
+ * A FOLHA DO HOSPITAL (28/12/2026): as quatro salas de hoje e a enfermaria medieval, em Pouca e em Muita, mobiliadas pelo caminho do
+ * app e com o DESENHO DE VERDADE de cada peça, de cima. O móvel de imagem, que não é pintado por código, sai como caixa cinza. A
+ * saída é o valor da variável: `FOLHA_DO_HOSPITAL=../tmp/hospital.png`.
+ */
+const PEDIDO_DO_HOSPITAL: unknown = import.meta.env.FOLHA_DO_HOSPITAL
+const SALAS_DO_HOSPITAL = [
+  { variante: 'base', epoca: 'moderno', largura: 8, altura: 6 },
+  { variante: 'recepcao', epoca: 'moderno', largura: 8, altura: 6 },
+  { variante: 'cirurgia', epoca: 'moderno', largura: 6, altura: 6 },
+  { variante: 'consultorio', epoca: 'moderno', largura: 5, altura: 5 },
+  { variante: 'base', epoca: 'medieval', largura: 8, altura: 6 },
+] as const // o literal é a época do modelo
+/** Quantas vezes o tamanho de mesa (50 px por casa). */
+const ZOOM_DO_HOSPITAL = 1.2
+
+it.skipIf(typeof PEDIDO_DO_HOSPITAL !== 'string')('folha de contato do Hospital, com o desenho de cada peça', { timeout: 240_000 }, async () => {
+  const casa = GRADE_DE_REFERENCIA * ZOOM_DO_HOSPITAL
+  const [larguraDaSala, alturaDaSala] = [8 * casa + 40, 6 * casa + 60]
+  const t = novaTela(MARGEM * 2 + SALAS_DO_HOSPITAL.length * larguraDaSala, MARGEM * 2 + 2 * alturaDaSala, FUNDO)
+  SALAS_DO_HOSPITAL.forEach(({ variante, epoca, largura, altura }, coluna) =>
+    (['pouca', 'cheia'] as const).forEach((quantidade, linha) => {
+      const sala = mobiliada({ modelo: 'hospital', semente: 2, epoca, largura, altura, opcoes: { variante, padrao: 'medio', quantidade } })
+      const cantos = sala.mapa.regions[0].points
+      const [x0, y0] = [Math.min(...cantos.map((p) => p.x)), Math.min(...cantos.map((p) => p.y))]
+      const [xDaSala, yDaSala] = [MARGEM + coluna * larguraDaSala + 14, MARGEM + linha * alturaDaSala + 30]
+      const naFolha = (px: number): number => (px / GRADE_DE_PROVA) * casa
+      escrever(t, `${variante} ${epoca} ${quantidade}`.toUpperCase(), xDaSala, yDaSala - 24, 2, TEXTO)
+      for (let y = -8; y < altura * casa + 8; y += 1)
+        for (let x = -8; x < largura * casa + 8; x += 1) pintar(t, xDaSala + x, yDaSala + y, x < 0 || y < 0 || x >= largura * casa || y >= altura * casa ? PAREDE : CHAO)
+      for (const w of sala.mapa.walls.filter((parede) => parede.door !== null))
+        for (let y = -8; y <= 8; y += 1)
+          for (let x = -8; x <= 8; x += 1) pintar(t, Math.round(xDaSala + naFolha((w.x1 + w.x2) / 2 - x0) + x), Math.round(yDaSala + naFolha((w.y1 + w.y2) / 2 - y0) + y), PORTA)
+      // Primeiro o que é do chão, depois os móveis, por cima as coisas de mesa: a ordem do app.
+      const camada = (p: (typeof sala.mapa.props)[number]): number => (p.emCima === true ? 2 : p.mobilia !== undefined && ehMovelDoChao(p.mobilia) ? 0 : 1)
+      for (const prop of [...sala.mapa.props].sort((a, b) => camada(a) - camada(b))) {
+        const [x, y] = [xDaSala + naFolha(prop.x - x0), yDaSala + naFolha(prop.y - y0)]
+        const chave = chaveDoMovel({ ...prop, width: (prop.width / GRADE_DE_PROVA) * GRADE_DE_REFERENCIA, height: (prop.height / GRADE_DE_PROVA) * GRADE_DE_REFERENCIA }, 1, 1)
+        if (chave === null) {
+          const deitado = Math.abs(Math.round((prop.rotation ?? 0) / 90)) % 2 === 1
+          const [w, h] = [naFolha(deitado ? prop.height : prop.width) / 2, naFolha(deitado ? prop.width : prop.height) / 2]
+          for (let j = -h; j < h; j += 1) for (let i = -w; i < w; i += 1) pintar(t, Math.round(x + i), Math.round(y + j), [120, 124, 130])
+          continue
+        }
+        const { limites, pixels } = pintarMovel(chave.desenho, escalaDoNivel(ZOOM_DO_HOSPITAL))
+        colar(t, pixels, limites.W, limites.H, Math.round(x + limites.x0), Math.round(y + limites.y0))
+      }
+    }),
+  )
+  await gravar(t, PEDIDO_DO_HOSPITAL as string) // as: o `skipIf` acima garante o texto
 })
