@@ -5,6 +5,7 @@ import { GRUPOS_DE_OBJETO, acharObjetos, grupoDoObjeto, partesDoObjeto, type IdD
 import { ehMovelDeImagem } from '../moveisDeImagem'
 import { TIPOS_DO_OBJETO } from '../pecasNovas'
 import type { TipoMobilia } from '../tipos'
+import { opcoesDoPainel } from '../versoes'
 import ANTES from './gruposAntesDe18-12.json'
 
 /**
@@ -78,13 +79,13 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       // O transporte (28/12/2026) soma 9 nos Veículos, e os 10 aparelhos do mesmo dia abrem um grupo novo.
       // A rua de hoje (28/12/2026) soma 10. A loja ganha 8 e cede 5 à Lanchonete, grupo novo, que nasce com a cabine e a máquina de café.
       // A casa de hoje (28/12/2026) soma 9: a Sala passaria de 30 e cede 15 ao grupo dos tapetes, da luz e dos enfeites; a cadeira de
-      // bebê vai da Cozinha para os assentos. O hospital do mesmo dia soma 9.
+      // bebê vai da Cozinha para os assentos. O hospital do mesmo dia soma 9. O laboratório soma 8 na Perícia, e a obra, 8 no Canteiro.
       ['Mesas e assentos', 18], ['Sala', 20], ['Tapetes, luz e enfeites', 15], ['Quarto', 26], ['Cozinha', 30], ['Banheiro', 36],
       ['Rua e calçada', 30], ['Veículos e transporte', 14], ['Jardim e quintal', 21], ['Esgoto e canal', 9], ['Loja e mercado', 29],
       ['Lanchonete e café', 7],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
       ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Cassino', 23], ['Armazenagem', 30],
-      ['Escritório e delegacia', 18], ['Hospital e necrotério', 16], ['Perícia e laboratório', 13], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 4],
+      ['Escritório e delegacia', 18], ['Hospital e necrotério', 16], ['Perícia e laboratório', 21], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 12],
       ['Ferraria e mina', 30], ['Fábrica e usina', 25], ['Fazenda', 17], ['Porto e navio', 19],
       ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 18], ['Tesouro', 9], ['Destroços e sucata', 17],
       ['Templo e ruína', 19], ['Prisão e cela', 20], ['Masmorra e armadilha', 22], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 16],
@@ -116,5 +117,24 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
     for (const [nome, tipo] of nomes) expect(acharObjetos(itens, nome).map((item) => item.tipo), nome).toContain(tipo)
     // Quem procura a luminária acha as duas: a de hoje primeiro, e o abajur de pé.
     expect(acharObjetos(itens, 'luminária de chão').map((item) => item.tipo)).toEqual(['luminariaDeChao', 'abajurDePe'])
+  })
+
+  it('os 16 nomes da lista do laboratório e da obra (28/12/2026) acham a peça, e a caçamba e o cavalete de antes só ficam em quem já os tem', () => {
+    const titulo = new Map<string, string>(GRUPOS_DE_OBJETO.map((grupo) => [grupo.id, grupo.titulo]))
+    const itens = TIPOS_DO_OBJETO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: titulo.get(grupoDoObjeto(tipo)) ?? '' }))
+    const nomes: readonly (readonly [string, TipoMobilia])[] = [
+      ['microscópio', 'microscopio'], ['centrífuga', 'centrifuga'], ['capela de exaustão', 'capelaDeExaustao'], ['estante de reagentes', 'estanteDeReagentes'],
+      ['geladeira de amostras', 'geladeiraDeAmostras'], ['mesa de luz', 'mesaDeLuz'], ['armário de inflamáveis', 'armarioDeInflamaveis'], ['lava-olhos', 'lavaOlhos'],
+      ['andaime', 'andaime'], ['betoneira', 'betoneira'], ['caçamba de entulho', 'cacambaDeEntulho'], ['tapume', 'tapume'], ['pilha de tijolos', 'pilhaDeTijolos'],
+      ['sacos de cimento', 'sacosDeCimento'], ['cavalete de obra', 'cavaleteDeObra'], ['banheiro químico', 'banheiroQuimico'],
+    ]
+    expect(nomes).toHaveLength(16)
+    const achados = (nome: string) => acharObjetos(itens, nome).map((item) => item.tipo)
+    for (const [nome, tipo] of nomes) expect(achados(nome), nome).toContain(tipo)
+    expect([achados('caçamba').includes('lixeiraDeRua'), achados('cavalete').includes('coneDeTransito')]).toEqual([false, false])
+    // As versões pequenas se aposentaram: quem está nelas num mapa salvo as vê; as outras peças, não.
+    const versoes = (tipo: TipoMobilia, emVigor?: string) => opcoesDoPainel(tipo, emVigor).map((opcao) => opcao.id)
+    expect([versoes('lixeiraDeRua'), versoes('coneDeTransito')]).toEqual([['lixeira'], ['cone', 'barril']])
+    expect([versoes('lixeiraDeRua', 'cacamba'), versoes('coneDeTransito', 'cavalete')]).toEqual([['lixeira', 'cacamba'], ['cone', 'cavalete', 'barril']])
   })
 })

@@ -127,6 +127,13 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   'carrinhoDeEmergencia/comDesfibrilador': 52, mesaDeCirurgia: [73, 39, 53, 68], 'mesaDeCirurgia/coberta': 39, 'mesaDeCirurgia/usada': 39,
   cilindroDeOxigenio: 53, 'cilindroDeOxigenio/noCarrinho': 63, 'cilindroDeOxigenio/caido': 9, lixeiraHospitalar: 33,
   'lixeiraHospitalar/perfurocortante': 18, 'lixeiraHospitalar/tombada': 16,
+  microscopio: [29, 33, 37, 33], 'microscopio/coberto': 24, centrifuga: 17, 'centrifuga/aberta': [39, 27, 15, 27], capelaDeExaustao: [75, 71, 45, 71],
+  estanteDeReagentes: 59, 'estanteDeReagentes/revirada': [58, 57, 35, 57], geladeiraDeAmostras: 67, mesaDeLuz: 32, armarioDeInflamaveis: 55,
+  lavaOlhos: 38, 'lavaOlhos/comChuveiro': [76, 74, 55, 75], 'lavaOlhos/naParede': [66, 64, 40, 64], andaime: 70, 'andaime/desmontado': 4,
+  betoneira: [43, 39, 42, 30], 'betoneira/despejando': [49, 18, 44, 28], cacambaDeEntulho: 44, 'cacambaDeEntulho/coberta': [52, 46, 52, 46],
+  tapume: 72, 'tapume/derrubado': 0, pilhaDeTijolos: 24, 'pilhaDeTijolos/soltos': 0, 'pilhaDeTijolos/blocos': 31, sacosDeCimento: 20,
+  'sacosDeCimento/umSaco': 0, 'sacosDeCimento/rasgado': 0, cavaleteDeObra: [49, 48, 41, 48], 'cavaleteDeObra/tombado': [9, 4, 4, 4],
+  banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

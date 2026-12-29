@@ -80,6 +80,7 @@ const JA_VEM_CHEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'gaveteiroDeBoticario', 'armarioVitrine', 'armarioDeFerro', 'aparadorDeBaixela', 'comoda', 'comodaComEspelho', 'tvComRack', 'altar',
   'altarRedondo', 'lavatorioComJarro', 'pedestalComLivro', 'mesaDeEscritorio', 'mesaDeInterrogatorio', 'balcaoDeAtendimento', 'gaveteiroDeArquivo',
   'armarioDeEvidencias', 'balcaoComCaixa', 'mesaDeCirurgia', 'carrinhoDeEmergencia', 'armarioDeRemedios',
+  'mesaDeLuz', 'estanteDeReagentes', 'armarioDeInflamaveis',
 ])
 
 /** O tampo livre do móvel, ou `undefined` (não tem tampo, ou já vem com coisas desenhadas). */
