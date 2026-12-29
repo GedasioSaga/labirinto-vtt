@@ -40,7 +40,7 @@ import type { OpcoesDaLoja } from './ganchosDaLoja'
 import { cadeirasEmVolta } from './conjunto'
 import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
-import { conferirNoMundo, empurrarAFila } from './naFace'
+import { conferirNoMundo, empurrarAFila, semCadeiraPerdida } from './naFace'
 import { FATOR_DA_QUANTIDADE } from './quantidade'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
@@ -978,5 +978,5 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
     const conta = p.peca === modelo.principal || doModelo?.obrigatoria === true || (doModelo?.quantas.min ?? 0) > 0
     if (conta && !faltou.some((f) => f.peca === p.peca)) faltou.push({ peca: p.peca, motivo: 'nao-coube', tipo: p.tipo })
   }
-  return { pecas: noMundo.pecas, faltou, variante: variante.id }
+  return { pecas: modeloDaEscolha.cadeiraSaiComAMesa === true ? semCadeiraPerdida(noMundo) : noMundo.pecas, faltou, variante: variante.id }
 }

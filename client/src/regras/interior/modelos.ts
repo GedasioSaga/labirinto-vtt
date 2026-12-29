@@ -7,6 +7,7 @@ import { CASA_INTEIRA } from './modelos/casaInteira'
 import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
 import { HOSPITAL } from './modelos/hospital'
 import { CELA, DELEGACIA } from './modelos/misterio'
+import { SALA_DE_RADIO } from './modelos/salaDeRadio'
 import { ESCRITORIO, FERRARIA, TEMPLO } from './modelos/trabalho'
 
 /**
@@ -315,6 +316,8 @@ export interface ModeloDeInterior {
    * e quem a arruma é `casaInteira.ts`. Fica fora de `MODELOS_DE_INTERIOR` (os cartões e os testes dos 12).
    */
   readonly casaInteira?: boolean
+  /** A mesa que não coube na conferência leva as cadeiras dela (`semCadeiraPerdida`, em `naFace.ts`). */
+  readonly cadeiraSaiComAMesa?: true
   /** As arrumações do salão da variante de base (`VarianteDoInterior.arrumacao`). */
   readonly arrumacao?: readonly ArrumacaoDoSalao[]
   /** As arrumações da sala de estar da variante de base (`VarianteDoInterior.arrumacaoDaSala`). */
@@ -332,7 +335,7 @@ export interface ModeloDeInterior {
 }
 
 /**
- * Os modelos, na ordem dos cartões: os 12 da primeira leva (I2), o Hospital (28/12/2026) e os 3 anexos da casa grande (P4b
+ * Os modelos, na ordem dos cartões: os 12 da primeira leva (I2), a Sala de rádio (29/12/2026), o Hospital (28/12/2026) e os 3 anexos da casa grande (P4b
  * da parte 5: Estábulo, Paiol e Quintal). Os dados moram em `modelos/`.
  */
 export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
@@ -347,6 +350,7 @@ export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
   DELEGACIA,
   CELA,
   TEMPLO,
+  SALA_DE_RADIO,
   HOSPITAL,
   DEPOSITO,
   ESTABULO,
