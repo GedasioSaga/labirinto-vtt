@@ -42,7 +42,13 @@ const DIFICULDADE_DO_DISCO: Readonly<Record<DificuldadeDaFechadura, string>> = {
 /** Quantos números tem a combinação que o app sorteia ao escolher o disco. */
 const NUMEROS_AO_ESCOLHER = 3
 
-const LUGAR: Readonly<Record<MobiliaQueAbre, { este: string }>> = { cofre: { este: 'este cofre' }, bau: { este: 'este baú' } }
+const LUGAR: Readonly<Record<MobiliaQueAbre, { este: string }>> = {
+  cofre: { este: 'este cofre' },
+  bau: { este: 'este baú' },
+  gaveteiroDeArquivo: { este: 'este gaveteiro' },
+  armarioDeEvidencias: { este: 'este armário' },
+  mesaDeEscritorio: { este: 'esta mesa' },
+}
 
 function resumo(fechadura: Fechadura | undefined): string {
   if (fechadura === undefined) return 'Sem senha'

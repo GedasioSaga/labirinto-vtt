@@ -21,6 +21,7 @@ import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjetoFicha'
 import { ColheitaDoObjetoFicha, resumoDaColheita } from './ColheitaDoObjetoFicha'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
+import { GuardaItens } from './conteudo/GuardaItens'
 import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha'
 import { MudaOMundoFicha } from './MudaOMundoFicha'
 import { AoAcionarFicha } from './AoAcionarFicha'
@@ -39,7 +40,7 @@ import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { AbreEFechaDoObjeto, resumoDoAbreEFecha } from '../abreEFecha/AbreEFechaDoObjeto'
-import { abreSemJogo, conteudoDe, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
+import { abreSemJogo, conteudoDe, ehMovelQueGuarda, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { temSecaoDeColheita } from '../../regras/colheita/moveis'
 import { DaquiSePilota, resumoDeOndeSePilota, temDaquiSePilota, useVeiculoDaCena } from '../veiculo/DaquiSePilota'
 import { temVirarVeiculo, VirarVeiculo } from '../veiculo/VirarVeiculo'
@@ -211,10 +212,11 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             <ColheitaDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
-        {/* CONTEÚDO (baú, cofre, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. */}
-        {conteudoDoObjeto !== null && (
-          <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
-            <ConteudoDoObjetoFicha prop={prop} />
+        {/* CONTEÚDO (baú, cofre, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. O móvel de escritório (29/12/2026) a tem com "Guarda itens". */}
+        {!ehItem && (conteudoDoObjeto !== null || ehMovelQueGuarda(prop.mobilia)) && (
+          <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={conteudoDoObjeto === null ? 'Não guarda itens' : resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
+            {ehMovelQueGuarda(prop.mobilia) && <GuardaItens prop={prop} />}
+            {conteudoDoObjeto !== null && <ConteudoDoObjetoFicha prop={prop} />}
           </FichaDoObjetoLembrada>
         )}
         {/* MESA DE ALQUIMIA (23/12/2026, docs/design/alquimia/ENCAIXE.md): liga e desliga o preparo de poções nesta mesa. */}
